@@ -5,7 +5,7 @@
    (smcHak.aivideo.acik === true) ve oturum varsa tek bir /gen/quota isteği atılır. Dosya adları birleştirerek kurulur. */
 (function (w, d) {
   'use strict';
-  var V = 'p1', yuklendi = false, soruldu = false, gordu = false;   // gordu: quota yanıtı sarmadan geçti (ek istek yok)
+  var V = 'p2', VK = 'p1', yuklendi = false, soruldu = false, gordu = false;   // VK: kp1 Pro çekirdeği (yönetim sayfasıyla ortak, değişmedi); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -30,7 +30,7 @@
     var l = d.createElement('link');
     l.rel = 'stylesheet'; l.href = ON + '.css?v=' + V;
     d.head.appendChild(l);
-    [ON + '.js?v=' + V, ON + '-surucu.js?v=' + V, ON + '-arayuz.js?v=' + V].forEach(function (s) {
+    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-arayuz.js?v=' + V].forEach(function (s) {
       var e = d.createElement('script');
       e.src = s; e.async = false;
       d.body.appendChild(e);
@@ -41,10 +41,10 @@
     if (soruldu || yuklendi || gordu) return;
     var api = meta('api-base').replace(/\/+$/, ''), t = jeton();
     if (!api || !t || typeof fetch !== 'function') return;   // oturum yoksa Pro olamaz: istek yok
-    soruldu = true;
     var a = '';
     try { a = w.localStorage.getItem('smc-anon') || ''; } catch (e) { a = ''; }
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)) return;   // anon henüz yok: sonraki olayda yeniden sorulur
+    soruldu = true;   // yalnız istek gerçekten gönderilirken
     fetch(api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
       body: JSON.stringify({ anon: a }), credentials: 'omit', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; }).then(yanit, function () { /* sessiz: Pro görünmez */ });

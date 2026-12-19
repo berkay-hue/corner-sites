@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f32" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p1" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p2" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +138,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p1"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p2"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p1", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p1", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p1", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p2", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p2", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -189,4 +189,17 @@ test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/a
   const z = ortam({ hak: undefined, yanit: { aivideo_pro: PRO } });
   await z.olay({ acik: false });
   assert.equal(z.istek.length, 0);
+});
+
+test("yükleyici: anon ilk soruda yoksa 'soruldu' kilitlenmez; anon sonra gelince olayda tek istek atılır", async () => {
+  const o = ortam({ anon: null, hak: { aivideo: { acik: true } }, yanit: { ok: true, aivideo_pro: PRO } });
+  await o.bekle(); await o.olay({ acik: true });
+  assert.equal(o.istek.length, 0, "anon yok: istek yok");
+  o.window.localStorage.setItem("smc-anon", ANON);
+  await o.olay({ acik: true });
+  assert.equal(o.istek.length, 1, "anon geldi: sonraki olayda sorulur");
+  assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
+  assert.equal(o.body.length, 3);
+  await o.olay({ acik: true });
+  assert.equal(o.istek.length, 1, "bir kez");
 });

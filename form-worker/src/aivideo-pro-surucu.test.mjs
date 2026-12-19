@@ -83,9 +83,11 @@ function sunucu(o = {}) {
 function kur(o = {}) {
   const olaylar = [], depo = o.depo || depoYap(), Pro = o.Pro || proYap(o);
   let zaman = 0;
-  const s = S.olustur({ api: API + "/", fetch: o.f, jeton: o.jeton || (() => "J".repeat(43)), depo, Pro, en: o.en, olay: (t, v) => olaylar.push([t, v]),
+  const uykular = [];
+  const uyku = o.uyku || (async ms => { uykular.push(ms); });
+  const s = S.olustur({ api: API + "/", fetch: o.f, jeton: o.jeton || (() => "J".repeat(43)), depo, Pro, en: o.en, olay: (t, v) => olaylar.push([t, v]), uyku,
     simdi: o.simdi || (() => (zaman += o.adimMs ?? 0)) });
-  return { s, olaylar, depo, Pro, tip: t => olaylar.filter(x => x[0] === t).map(x => x[1]) };
+  return { s, olaylar, depo, Pro, uykular, tip: t => olaylar.filter(x => x[0] === t).map(x => x[1]) };
 }
 
 test("sürücü: sabitler — p1, 90 sn mesaj aralığı, Pro uçları, dondurulmuş", () => {
@@ -107,7 +109,7 @@ test("sürücü: TR/EN parite — HATA, ADIM, MESAJ aynı anahtarlar, boş metin
   for (const k of Object.keys(S.MESAJ.tr)) assert.equal(S.MESAJ.tr[k].length, S.MESAJ.en[k].length, k);
   // sunucunun döndürdüğü her hata kodunun metni var
   for (const k of ["not_found", "login_required", "email_unverified", "bad_input", "migration_pending", "pro_mesgul", "pro_gunluk",
-    "tavan", "tavan_video", "durum", "tur_sira", "suruyor", "deneme_yok", "imza", "llm_busy", "llm_timeout", "llm_fail", "refused", "server", "kilit"]) {
+    "tavan", "tavan_video", "durum", "tur_sira", "suruyor", "adim_suruyor", "deneme_yok", "imza", "llm_busy", "llm_timeout", "llm_fail", "refused", "server", "kilit"]) {
     assert.ok(S.HATA.tr[k] && S.HATA.en[k], k);
   }
   assert.equal(S.hataMetni("yok_boyle", false), S.HATA.tr.genel);
@@ -323,6 +325,7 @@ test("iptal: süren istek abort edilir → 'iptal'; depo silinir; iptal sonrası
   const { s, tip, depo } = kur({ f });
   const p = s.baslat({ istem: "abc" });
   await assert.rejects(s.baslat({ istem: "def" }), e => e.kod === "pro_mesgul");
+  assert.equal(tip("hata").at(-1).kod, "pro_mesgul", "pro_mesgul sessiz kalmaz: hata olayı arayüze gider");
   for (let i = 0; i < 50 && !birak; i++) await new Promise(r => setTimeout(r, 1));
   assert.ok(birak, "sayfa isteği beklemede");
   assert.equal(s.durum().calisiyor, true);
@@ -333,6 +336,173 @@ test("iptal: süren istek abort edilir → 'iptal'; depo silinir; iptal sonrası
   assert.equal(depo.m.has(S.DEPO_ANAHTAR), false);
   assert.equal(tip("hata").at(-1).kod, "iptal");
   assert.equal(s.durum().calisiyor, false);
+});
+
+/* ---- 409 'suruyor' (sunucu llmAdim kilidi, PRO_KILIT_MS 300 sn): sürdürmede sınırlı bekle + /is + yeniden dene ---- */
+const depoIs = () => depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+const suruyor = () => js({ ok: false, error: "suruyor" }, 409);
+
+test("sürdürme: /pro/sahne 409 suruyor → 'bekle' adımı + 25 sn uyku + /is yeniden okunur → aynı sahne yeniden istenir; başka çağrı bitirdiyse atlanır", async () => {
+  let kapakSuruyor = 2, cevapBitir = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st) => {
+      if (yol !== S.YOL.sahne) return null;
+      if (g.sahne === "kapak" && kapakSuruyor-- > 0) return suruyor();
+      if (g.sahne === "cevap_1" && cevapBitir) {   // önceki sekme bu sahneyi bekleme sırasında bitirdi
+        cevapBitir = false;
+        st.kodlar.cevap_1 = "sahne(function (c, t, y) { /* eski sekme */ });";
+        return suruyor();
+      }
+      return null;
+    },
+  });
+  const { s, tip, uykular } = kur({ f, depo: depoIs(), simdi: () => 1 });
+  const r = await s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.deepEqual(uykular, [25000, 25000, 25000]);
+  const bek = tip("adim").filter(a => a.adim === "bekle");
+  assert.equal(bek.length, 3);
+  assert.equal(bek[0].metin, S.ADIM.tr.bekle);
+  assert.deepEqual(bek.map(a => [a.bekle_i, a.bekle_n]), [[1, 13], [2, 13], [1, 13]], "başarılı sahne bekleme sayacını sıfırlar");
+  const sahneIst = st.istekler.filter(i => i.yol === S.YOL.sahne).map(i => i.govde.sahne);
+  assert.deepEqual(sahneIst, ["kapak", "kapak", "kapak", "cevap_1", "kapanis"], "bitmiş sahne yeniden istenmez; bekleme deneme hakkı yemez");
+  // her bekleme sonrası /is yeniden okunur
+  const yollar = st.istekler.map(i => i.yol);
+  assert.equal(yollar.filter(y => y === S.YOL.is).length >= 1 + 3, true);
+  assert.equal(r.sahneler.find(x => x.id === "cevap_1").kod.includes("eski sekme"), true);
+});
+
+test("sürdürme: /pro/sayfa 409 suruyor → bekle + /is (hâlâ bu turu bekliyor) → aynı sayfa + aynı imza yeniden; yeniden çizim/imza yok", async () => {
+  let sayfaSuruyor = 2;
+  const { st, f } = sunucu({
+    ozel: (yol) => (yol.startsWith(S.YOL.sayfa) && sayfaSuruyor-- > 0 ? suruyor() : null),
+  });
+  st.durum = "tur"; st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const { s, tip, uykular, Pro } = kur({ f, depo: depoIs(), simdi: () => 1 });
+  const r = await s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.deepEqual(uykular, [25000, 25000]);
+  assert.equal(Pro.cagri.length, 1, "temas sayfası bir kez çizilir");
+  assert.equal(st.istekler.filter(i => i.yol === S.YOL.imza).length, 1, "imza bir kez");
+  const sayfalar = st.istekler.filter(i => i.yol.startsWith(S.YOL.sayfa));
+  assert.equal(sayfalar.length, 3);
+  assert.ok(sayfalar.every(x => x.yol === sayfalar[0].yol && x.govde === sayfalar[0].govde), "aynı tur/imza/blob");
+  // bekleme ile sayfa arasında /is okunur
+  const i1 = st.istekler.indexOf(sayfalar[0]), i2 = st.istekler.indexOf(sayfalar[1]);
+  assert.ok(st.istekler.slice(i1 + 1, i2).some(x => x.yol === S.YOL.is));
+  const ad = tip("adim").map(a => a.adim);
+  assert.ok(ad.indexOf("bekle") > ad.indexOf("elestiri"));
+  assert.equal(ad[ad.lastIndexOf("bekle") + 1], "elestiri", "bekleme sonrası eleştiri adımına döner");
+});
+
+test("sürdürme: /pro/sayfa suruyor iken başka çağrı turu bitirdiyse → 'durum' → /is yeniden okunur → sonuç (hata değil)", async () => {
+  let bir = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st) => {
+      if (yol.startsWith(S.YOL.sayfa) && bir) { bir = false; st.tur_no = 2; st.durum = "bitti"; return suruyor(); }
+      return null;
+    },
+  });
+  st.durum = "tur"; st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const { s, tip } = kur({ f, depo: depoIs(), simdi: () => 1 });
+  const r = await s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.equal(st.istekler.filter(i => i.yol.startsWith(S.YOL.sayfa)).length, 1, "bitmiş tur yeniden gönderilmez");
+});
+
+test("suruyor sınırı: 13 bekleme (> 5 dk kilit) sonra 'adim_suruyor' (TR/EN metin), sonsuz bekleme yok; ilerleyen adım sayacı sıfırlar", async () => {
+  const sonsuz = sunucu({ ozel: (yol) => (yol === S.YOL.sahne ? suruyor() : null) });
+  const k = kur({ f: sonsuz.f, depo: depoIs(), simdi: () => 1 });
+  await assert.rejects(k.s.devam(), e => e.kod === "adim_suruyor" && e.metin === S.HATA.tr.adim_suruyor && e.is_id === IS);
+  assert.equal(k.uykular.length, 13);
+  assert.ok(13 * 25000 > 300000, "bekleme toplamı sunucu kilidinden uzun");
+  assert.equal(k.tip("hata").at(-1).kod, "adim_suruyor");
+  const ks = kur({ f: sunucu({ ozel: (yol) => (yol.startsWith(S.YOL.sayfa) ? suruyor() : null) }).f, en: true, simdi: () => 1 });
+  await assert.rejects(ks.s.baslat({ istem: "abc" }), e => e.kod === "adim_suruyor" && e.metin === S.HATA.en.adim_suruyor);
+  assert.equal(ks.uykular.length, 13);
+  // her sahnede 10 bekleme (toplam 30 > 13) → başarılı istek sayacı sıfırladığı için hata yok
+  const say = {};
+  const ara = sunucu({ ozel: (yol, g) => (yol === S.YOL.sahne && (say[g.sahne] = (say[g.sahne] || 0) + 1) <= 10 ? suruyor() : null) });
+  const k3 = kur({ f: ara.f });
+  const r = await k3.s.baslat({ istem: "abc" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(k3.uykular.length, 30);
+});
+
+test("suruyor beklemesinde iptal: uyku abort ile hemen biter → 'iptal', yeni istek yok", async () => {
+  const { st, f } = sunucu({ ozel: (yol) => (yol === S.YOL.sahne ? suruyor() : null) });
+  let uyudu;
+  const uyku = () => new Promise(r => { uyudu = r; });
+  const { s } = kur({ f, uyku });
+  const p = s.baslat({ istem: "abc" });
+  for (let i = 0; i < 50 && !uyudu; i++) await new Promise(r => setTimeout(r, 1));
+  assert.ok(uyudu);
+  const n = st.istekler.length;
+  s.iptal(); uyudu();
+  await assert.rejects(p, e => e.kod === "iptal");
+  assert.equal(st.istekler.length, n);
+});
+
+test("iptal + hemen yeniden başlat: yeni koşu eskinin kapanmasını bekler, kaybolmaz; eskinin geç 'iptal' olayı yeni ekranı ezmez", async () => {
+  let birak = null, ilk = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st, init) => {
+      if (yol === S.YOL.yonet && ilk) {
+        ilk = false;
+        return new Promise((_, red) => { init.signal.addEventListener("abort", () => { birak = () => red(new DOMException("abort", "AbortError")); }); });
+      }
+      return null;
+    },
+  });
+  const { s, tip, olaylar } = kur({ f });
+  const p1 = s.baslat({ istem: "eski" });
+  await new Promise(r => setTimeout(r, 1));
+  s.iptal();                                    // eski istek abort sinyali aldı ama henüz kapanmadı
+  const p2 = s.baslat({ istem: "yeni" });       // hemen yeniden gönder
+  await assert.rejects(s.baslat({ istem: "üçüncü" }), e => e.kod === "pro_mesgul");
+  assert.equal(tip("hata").at(-1).kod, "pro_mesgul");
+  const once = olaylar.length;
+  birak();                                      // eski koşu şimdi kapanır
+  await assert.rejects(p1, e => e.kod === "iptal");
+  const r = await p2;
+  assert.equal(r.durum, "bitti");
+  const sonra = olaylar.slice(once);
+  assert.equal(sonra.some(([t, v]) => t === "hata"), false, "eski koşunun 'iptal' olayı susturuldu");
+  assert.equal(sonra.at(-1)[0], "son");
+  assert.deepEqual(st.istekler.filter(i => i.yol === S.YOL.yonet).map(i => i.govde.istem), ["eski", "yeni"]);
+  assert.equal(s.durum().calisiyor, false);
+});
+
+test("iptal + yeniden başlat + yeni koşu sırada beklerken yine iptal → yeni koşu hiç istek atmadan 'iptal'", async () => {
+  let birak = null, ilk = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st, init) => {
+      if (yol === S.YOL.yonet && ilk) {
+        ilk = false;
+        return new Promise((_, red) => { init.signal.addEventListener("abort", () => { birak = () => red(new DOMException("abort", "AbortError")); }); });
+      }
+      return null;
+    },
+  });
+  const { s, tip } = kur({ f });
+  const p1 = s.baslat({ istem: "eski" });
+  await new Promise(r => setTimeout(r, 1));
+  s.iptal();
+  const p2 = s.baslat({ istem: "yeni" });
+  s.iptal();
+  birak();
+  await assert.rejects(p1, e => e.kod === "iptal");
+  await assert.rejects(p2, e => e.kod === "iptal");
+  assert.equal(st.istekler.filter(i => i.yol === S.YOL.yonet).length, 1);
+  assert.equal(tip("hata").at(-1).kod, "iptal");
+  // sonra temiz başlangıç
+  const r = await s.baslat({ istem: "son" });
+  assert.equal(r.durum, "bitti");
 });
 
 test("insan mesajı: en çok 90 sn'de bir (#47) — sabit saatte tüm akış boyunca 1 mesaj; saat ilerleyince adım başına döner", async () => {

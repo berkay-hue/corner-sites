@@ -18,6 +18,11 @@
   const DONGU_UST = 40;            // savunma: sunucu durumu ilerlemezse sonsuz döngü yok
   const IS_RE = /^[0-9a-f]{32}$/;   // sunucu IS_ID_RE (aivideo-pro.js)
   const YENIDEN_OKU = ['durum', 'tur_sira', 'tavan_video'];   // iş başka yere geçti: /pro/is yeniden okunur
+  /* /pro/sahne ve /pro/sayfa 409 'suruyor' = aynı adımı başka çağrı (önceki sekme/kopan bağlantı) hâlâ yürütüyor (sunucu
+     llmAdim kilidi PRO_KILIT_MS 300 sn). Sınırlı bekle + /pro/is'i yeniden oku + aynı adımı yeniden dene; 13 × 25 sn > 5 dk:
+     bayat kilit sunucuda devralınır. Sınır aşılırsa 'adim_suruyor'. */
+  const BEKLE_MS = 25 * 1000;
+  const BEKLE_UST = 13;
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
     imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa',
@@ -88,6 +93,7 @@
       durum: 'İş beklenen aşamada değil; durum yeniden okunuyor.',
       tur_sira: 'Tur sırası kaydı; iş son kaydedilen turdan sürecek.',
       suruyor: 'Yönetmen hâlâ planı yazıyor. Birkaç dakika sonra sayfayı yenile.',
+      adim_suruyor: 'Önceki adım hâlâ sürüyor. Birkaç dakika sonra sayfayı yenile; iş kaldığı yerden sürer.',
       deneme_yok: 'Bu iş için ücretsiz yeniden deneme hakkı yok.',
       sahne_yok: 'Sahne bulunamadı.',
       imza: 'Sayfa doğrulaması tutmadı. Tekrar dene.',
@@ -116,6 +122,7 @@
       durum: 'The job is not at the expected step; reloading its state.',
       tur_sira: 'Round order shifted; the job will continue from the last saved round.',
       suruyor: 'The director is still writing the plan. Reload the page in a few minutes.',
+      adim_suruyor: 'The previous step is still running. Reload the page in a few minutes; the job continues where it left off.',
       deneme_yok: 'There is no free retry left for this job.',
       sahne_yok: 'Scene not found.',
       imza: 'Page verification failed. Please try again.',
@@ -133,9 +140,11 @@
   };
   const ADIM = {
     tr: { yonet: 'Yönetmen planı yazıyor', sahne: 'Sahneler kodlanıyor', temas: 'Sahneler çiziliyor', imza: 'Sayfa doğrulanıyor',
-      elestiri: 'Eleştirmen inceliyor', son: 'Son video hazırlanıyor', bitti: 'Hazır', devam: 'Kaldığın yerden sürüyor' },
+      elestiri: 'Eleştirmen inceliyor', son: 'Son video hazırlanıyor', bitti: 'Hazır', devam: 'Kaldığın yerden sürüyor',
+      bekle: 'Önceki adım bitiyor, bekleniyor' },
     en: { yonet: 'Director is writing the plan', sahne: 'Coding the scenes', temas: 'Drawing the scenes', imza: 'Verifying the page',
-      elestiri: 'Critic is reviewing', son: 'Preparing the final video', bitti: 'Ready', devam: 'Resuming where you left off' },
+      elestiri: 'Critic is reviewing', son: 'Preparing the final video', bitti: 'Ready', devam: 'Resuming where you left off',
+      bekle: 'Waiting for the previous step to finish' },
   };
   const MESAJ = {
     tr: {
@@ -145,6 +154,7 @@
       imza: ['Temas sayfası mühürleniyor.'],
       elestiri: ['Eleştirmen kareleri tek tek inceliyor.', 'Okunurluk ve tempo puanlanıyor.', 'Düzeltmeler bir sonraki tura işleniyor.'],
       son: ['Son dokunuşlar yapılıyor.'],
+      bekle: ['Bu iş başka bir sekmede ya da kopan bağlantıda sürüyordu; o adımın bitmesini bekliyoruz.'],
     },
     en: {
       yonet: ['The director is splitting the story into scenes.', 'Planning the hook, flow and ending.', 'The plan is almost ready; scenes are next.'],
@@ -153,6 +163,7 @@
       imza: ['Sealing the contact sheet.'],
       elestiri: ['The critic is reviewing every frame.', 'Scoring readability and pacing.', 'Fixes go into the next round.'],
       son: ['Final touches.'],
+      bekle: ['This job was running in another tab or a dropped connection; waiting for that step to finish.'],
     },
   };
 
@@ -236,10 +247,18 @@
     const depo = o.depo || null;
     const aralik = Number(o.mesajAralik) > 0 ? Number(o.mesajAralik) : MESAJ_ARALIK;
     const Pro = () => o.Pro || kok.SmcAvPro;
+    /* sira/sus: iptal edilen koşu henüz kapanmadan yeni koşu istenirse yeni koşu onun bitmesini bekler; eski koşunun
+       geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
-      mesajSon: -Infinity, mesajSay: {}, sonuc: null, hata: null };
+      mesajSon: -Infinity, mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false };
+    const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
+      const sinyal = D.ac && D.ac.signal;
+      const t = setTimeout(coz, ms);
+      if (sinyal) sinyal.addEventListener('abort', () => { clearTimeout(t); coz(); }, { once: true });
+    });
 
-    function olay(tip, veri) { try { olayCb(tip, veri); } catch (e) { /* arayüz hatası sürücüyü durdurmaz */ } }
+    function olayZorla(tip, veri) { try { olayCb(tip, veri); } catch (e) { /* arayüz hatası sürücüyü durdurmaz */ } }
+    function olay(tip, veri) { if (!D.sus) olayZorla(tip, veri); }
     function mesajDene(adim) {
       const t = simdi();
       if (t - D.mesajSon < aralik) return;
@@ -304,6 +323,15 @@
 
     async function isOku(is_id) { return istek(YOL.is, { is_id }); }
 
+    /* 'suruyor' sonrası sınırlı bekleme: hak kaldıysa ayrı adım iletisi + uyku; hak bittiyse 'adim_suruyor' */
+    async function suruyorBekle(is_id) {
+      if (D.bekleSay >= BEKLE_UST) throw ProHata('adim_suruyor', 409, { is_id }, en);
+      D.bekleSay++;
+      adim('bekle', { bekle_i: D.bekleSay, bekle_n: BEKLE_UST });
+      await uyku(BEKLE_MS);
+      kontrol();
+    }
+
     async function sahnelerYap(is_id, d) {
       const bekleyen = (d.sahneler || []).filter(s => s && !s.kod && !s.yedek);
       D.sahneN = (d.sahneler || []).length;
@@ -314,8 +342,18 @@
           let r;
           try { r = await istek(YOL.sahne, { is_id, sahne: s.id, akis: true }); } catch (e) {
             if (YENIDEN_OKU.indexOf(e.kod) >= 0) return;  // iş artık 'sahne' değil (taslak/tur): /pro/is yeniden okunur
-            throw e;
+            if (e.kod !== 'suruyor') throw e;
+            /* bu sahneyi başka çağrı yazıyor: bekle → /pro/is → bittiyse sıradakine geç, değilse aynı sahneyi yeniden iste */
+            await suruyorBekle(is_id);
+            const g = await isOku(is_id);
+            if (g.durum !== 'sahne') return;
+            const gs = (Array.isArray(g.sahneler) ? g.sahneler : []).find(x => x && x.id === s.id);
+            if (gs && (gs.kod || gs.yedek)) break;
+            adim('sahne');
+            k--;   // bekleme deneme sayılmaz; sınır BEKLE_UST
+            continue;
           }
+          D.bekleSay = 0;
           if (r.kod || r.yedek) break;
           if (typeof r.durum === 'string' && r.durum !== 'sahne') return;
         }
@@ -342,7 +380,19 @@
       const im = await istek(YOL.imza, { is_id, tur_no: D.tur, sha256: sha });
       adim('elestiri');
       const q = '?is=' + encodeURIComponent(is_id) + '&tur=' + D.tur + '&imza=' + encodeURIComponent(im.imza) + '&akis=1';
-      const r = await istek(YOL.sayfa + q, ts.blob, { ham: true });
+      let r;
+      for (;;) {
+        try { r = await istek(YOL.sayfa + q, ts.blob, { ham: true }); break; } catch (e) {
+          if (e.kod !== 'suruyor') throw e;
+          /* aynı turun eleştirisini başka çağrı yürütüyor: bekle → /pro/is; iş hâlâ bu turu bekliyorsa aynı sayfa + imza
+             yeniden gönderilir (imza süresiz, yeniden çizim/yeni imza yok); iş ilerlediyse 'durum' → ilerlet yeniden okur */
+          await suruyorBekle(is_id);
+          const g = await isOku(is_id);
+          if (g.durum !== 'tur' || Number(g.tur_no) !== D.tur - 1) throw ProHata('durum', 409, { is_id }, en);
+          adim('elestiri');
+        }
+      }
+      D.bekleSay = 0;
       olay('tur', { tur: D.tur, tur_max: D.tur_max, puan: r.puan, esik: r.esik, durum: r.durum, notlar: r.notlar, uygulanan: r.uygulanan });
       return r;
     }
@@ -403,17 +453,38 @@
     }
 
     async function calistir(f) {
-      if (D.calisiyor) throw ProHata('pro_mesgul', 0, null, en);
-      D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
-      D.mesajSon = -Infinity; D.mesajSay = {};
-      D.ac = typeof AbortController === 'function' ? new AbortController() : null;
-      try { return await f(); } catch (e) {
-        const h = e && e.name === 'ProHata' ? e : ProHata(D.iptal ? 'iptal' : 'genel', 0, null, en);
-        if (!h.is_id && D.is_id) h.is_id = D.is_id;
-        D.hata = h;
-        olay('hata', h);
+      if (D.sira || (D.calisiyor && !D.iptal)) {
+        const h = ProHata('pro_mesgul', 0, null, en);
+        olayZorla('hata', h);   // sessiz kayıp yok: arayüz hata ekranını kurar
         throw h;
-      } finally { D.calisiyor = false; D.ac = null; }
+      }
+      if (D.calisiyor) {
+        /* önceki koşu iptal edildi ama henüz kapanmadı: onu bekle, geç olaylarını sustur */
+        D.sira = true; D.siraIptal = false; D.sus = true;
+        try { await D.onceki; } catch (e) { /* iptal edilen koşunun hatası */ }
+        D.sira = false; D.sus = false;
+        if (D.siraIptal) {
+          D.siraIptal = false;
+          const h = ProHata('iptal', 0, null, en);
+          D.hata = h;
+          olay('hata', h);
+          throw h;
+        }
+      }
+      D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
+      D.mesajSon = -Infinity; D.mesajSay = {}; D.bekleSay = 0;
+      D.ac = typeof AbortController === 'function' ? new AbortController() : null;
+      const p = (async () => {
+        try { return await f(); } catch (e) {
+          const h = e && e.name === 'ProHata' ? e : ProHata(D.iptal ? 'iptal' : 'genel', 0, null, en);
+          if (!h.is_id && D.is_id) h.is_id = D.is_id;
+          D.hata = h;
+          olay('hata', h);
+          throw h;
+        } finally { D.calisiyor = false; D.ac = null; }
+      })();
+      D.onceki = p;
+      return p;
     }
 
     function yonetBasla(govde) {
@@ -445,6 +516,7 @@
         return calistir(async () => { adim('devam'); return ilerlet(is_id); });
       },
       iptal() {
+        if (D.sira) D.siraIptal = true;
         D.iptal = true;
         depoSil();
         if (D.ac) { try { D.ac.abort(); } catch (e) { /* yok */ } }

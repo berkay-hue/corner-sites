@@ -103,7 +103,21 @@
     function temizle() { if (oniz) { oniz.kapat(); oniz = null; } govde.textContent = ''; G = {}; }
 
     const surucu = S.olustur({ api: meta('api-base'), jeton, depo, en: EN, olay: olayAl });
-    let sonIstem = '', aktif = false;
+    let sonIstem = '', aktif = false, kosu = 0;
+    /* her başlatma kendi numarasını alır: reddedilen söz yalnız hâlâ güncel koşuysa ve hata olayı ekranı kurmadıysa
+       hata ekranını kurar (sessiz kayıp yok); iptal kosu'yu ilerletir, eski koşunun geç reddi ekranı ezmez */
+    function calis(baslat, baslik) {
+      const no = ++kosu;
+      bekle(baslik);
+      aktif = true;
+      let p;
+      try { p = baslat(); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).catch(h => {
+        if (no !== kosu || !aktif) return;
+        aktif = false;
+        hata(h && typeof h.metin === 'string' && h.kod ? h : { kod: 'genel', metin: S.hataMetni('genel', EN) });
+      });
+    }
 
     /* ---- giriş formu ---- */
     function form(not, hataMi) {
@@ -163,9 +177,7 @@
         const g = { istem: ist, bicim: bc ? bc.value : 'oto', dil: EN ? 'en' : 'tr' };
         const sn = sc ? Number(sc.value) : 0;
         if (sn > 0) g.sure_sn = sn;
-        bekle();
-        aktif = true;
-        surucu.baslat(g).catch(() => { /* hata olayı ekranı kurar */ });
+        calis(() => surucu.baslat(g));
       });
       govde.appendChild(fm);
     }
@@ -184,7 +196,7 @@
       b.appendChild(el('p', 'av-yazi avp-not', M.notSure + ' ' + M.kapatUyari));
       const ey = el('div', 'av-eylem');
       ey.appendChild(dugme(M.iptal, 'btn-cizgi', () => {   // sürücü sonraki adımı beklemeden durur; ekran hemen forma döner
-        aktif = false; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); bas.focus();
+        aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); bas.focus();
       }));
       b.appendChild(ey);
       govde.appendChild(b);
@@ -231,7 +243,7 @@
       govde.appendChild(n);
       const ey = el('div', 'av-eylem');
       if (h.is_id && Number(h.ek && h.ek.deneme_hak) > 0) {
-        const t = dugme(M.tekrar, 'btn-ana', () => { bekle(); aktif = true; surucu.tekrar(h.is_id).catch(() => { /* olay */ }); });
+        const t = dugme(M.tekrar, 'btn-ana', () => calis(() => surucu.tekrar(h.is_id)));
         t.setAttribute('data-birincil', '');
         ey.appendChild(t);
       }
@@ -415,7 +427,7 @@
     }
 
     /* açılış: yarım kalmış iş varsa (sekme kapandı/yenilendi) D1'deki son turundan sürer (#44 A) */
-    if (surucu.bekleyen()) { aktif = true; bekle(S.ADIM[EN ? 'en' : 'tr'].devam); surucu.devam().catch(() => { /* olay */ }); }
+    if (surucu.bekleyen()) calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam);
     else form();
     w.SmcAvProArayuz = { surucu };
   }
