@@ -36,7 +36,7 @@ export const SES_EK = Object.freeze({ adet: 6, tl: 299, usd: 7 });
 // alabilir), pro 1 Viral / 0 Viral Pro; enterprise users.plan_limits.viral (yoksa ENTERPRISE_VIRAL) ve plan_limits.viral_pro (yoksa
 // ENTERPRISE_VIRAL_PRO). Hiçbir planda Viral Pro dahil değil. planLimits'e (ve /gen/quota limits'ine) girmez: viralHak ayrı okur.
 // Ay dönümünde (Europe/Istanbul, genDay ayı) sıfırlanır; sayaç gen_usage day "viral:YYYY-MM" (aivideo-viral-kota.js).
-// VIRAL_PAKET: satın alınan paketler (KDV dahil, 12 ay geçerli; ödeme akışı yok, hak yönetimden elle verilir, aivideo_bakiye 0043).
+// VIRAL_PAKET: satın alınan paketler (KDV dahil, 12 ay geçerli; ödeme akışı yok, hak yönetimden elle verilir, aivideo_bakiye 0044).
 // Sitedeki karşılığı SMC_PLANS.viral (plans.test.mjs).
 export const VIRAL_DAHIL = Object.freeze({
   demo: Object.freeze({ vr: 0, vp: 0 }),

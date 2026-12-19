@@ -1,6 +1,5 @@
 -- F18-8 Viral / Viral Pro paket bakiyesi (plan ~/smc-ai-video/F18-VIRAL-PLAN.md, karar 24–27).
--- 0042_aivideo_puan_ogren.sql'den sonra uygulanır. NOT: F18-2 (smc-f18-2) de 0043 kullanıyor (0043_aivideo_kaynak.sql); hangisi
--- önce birleşirse öteki PR açılırken o anki origin/main'e göre bir sonraki numaraya taşınmalı.
+-- 0043_aivideo_kaynak.sql'den (F18-2) sonra uygulanır. İlk taslakta 0043'tü; F18-2 #904 0043'ü aldığı için 0044'e taşındı.
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- Göçten önce yeni kod çökmez: bakiye okuması tablo yoksa 0 sayar, hak düşümü yalnız plana dahil hakka bakar, yönetimin
 -- "Viral hakkı ver" ucu 503 not_ready döner; hesap silme tablo yoksa atlar.

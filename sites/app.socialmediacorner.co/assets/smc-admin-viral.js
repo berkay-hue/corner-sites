@@ -62,7 +62,8 @@ function kur(){
       if(j._s===200){
         var v=j.viral||{};
         not.textContent='Tanımlandı: #'+id+' için '+adet+' '+TUR_AD[t.value]+' (son kullanma '+(j.son_kullanma||g.value)+'). Kalan: Viral '+
-          ((v.dahil_kalan||0)+(v.paket_kalan||0))+', Viral Pro '+((v.pro_dahil_kalan||0)+(v.pro_paket_kalan||0))+'.';
+          ((v.dahil_kalan||0)+(v.paket_kalan||0))+', Viral Pro '+((v.pro_dahil_kalan||0)+(v.pro_paket_kalan||0))+'.'+
+          (v.kilitli?' Hesap demo/denemede: hak plan yükseltilince kullanılabilir.':'');
         return;
       }
       hata.textContent=HATA[j.error]||('Tanımlanamadı (Kod: '+(j.error||j._s)+').');

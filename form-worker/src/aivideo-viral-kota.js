@@ -4,7 +4,7 @@
 // Dahil hak (plans.js viralHak): Pro ayda 1 Viral; Enterprise plan_limits.viral (vars. 2) / viral_pro (vars. 0); basic/demo 0.
 //   Sayaç gen_usage day "viral:YYYY-MM" (genDay ayı, Europe/Istanbul; ay dönümünde yeni satır = sıfır):
 //   Viral key "u:<id>" kind 'vr', Viral Pro key "p:u:<id>" kind 'vp' (PK (day, key) olduğundan iki tür aynı key'i paylaşamaz).
-// Paket (0043 aivideo_bakiye): tekli/5'li Viral, tekli/3'lü Viral Pro; 12 ay geçerli. Süresi dolan satır silinmez, atlanır
+// Paket (0044 aivideo_bakiye): tekli/5'li Viral, tekli/3'lü Viral Pro; 12 ay geçerli. Süresi dolan satır silinmez, atlanır
 //   (son_kullanma ms = kullanılamaz olduğu ilk an). Basic paket alabilir; demo (ve deneme süresi biten) kilitli.
 // Düşme sırası: önce dahil hak, sonra son kullanması en yakın paket. Proje başına günlük işaret (avy kalıbı): gen_usage
 //   day genDay, key keyOf(salt|gün|avv|uid:tur:proje), kind '<tur>?' (işlemde) → '<tur>d' (dahil) | '<tur>p' (paket, n = paket id).
@@ -39,8 +39,10 @@ export async function viralAcik(c, uid) {
 const kilitli = P => !P || P.plan === "demo" || Boolean(P.trial_ended);
 
 // → { dahil_kalan, paket_kalan, pro_dahil_kalan, pro_paket_kalan } (tablolar yoksa 0)
+// Kilitli (demo / deneme bitti) hesapta hakDus hiç düşmez: hepsi 0 + kilitli:true (bakiye satırları durur, plan yükselince görünür).
 export async function viralDurum(db, user, P, now = Date.now()) {
-  const id = user.id, hak = kilitli(P) ? { vr: 0, vp: 0 } : viralHak(user), ay = viralAyi(now);
+  if (kilitli(P)) return { dahil_kalan: 0, paket_kalan: 0, pro_dahil_kalan: 0, pro_paket_kalan: 0, kilitli: true };
+  const id = user.id, hak = viralHak(user), ay = viralAyi(now);
   const kul = { vr: 0, vp: 0 }, pak = { vr: 0, vp: 0 };
   try {
     const { results = [] } = await db.prepare("SELECT key, n FROM gen_usage WHERE day = ? AND key IN (?, ?)").bind(ay, AY_KEY.vr(id), AY_KEY.vp(id)).all();
@@ -64,6 +66,7 @@ export async function viralKredi(c, a, now = Date.now()) {
   const d = await viralDurum(c.db, a.user, a.P, now);
   const v = { dahil_kalan: d.dahil_kalan, paket_kalan: d.paket_kalan, pro_paket_kalan: d.pro_paket_kalan };
   if (d.pro_dahil_kalan > 0) v.pro_dahil_kalan = d.pro_dahil_kalan;
+  if (d.kilitli) v.kilitli = true;
   return v;
 }
 
@@ -83,22 +86,34 @@ export async function hakDus(c, a, tur, proje, { now = Date.now() } = {}) {
     return { ok: true, tekrar: true, kaynak: v.kind === tur + "p" ? "paket" : "dahil" };
   }
   const isaretle = (kind, n) => db.prepare("UPDATE gen_usage SET kind = ?, n = ? WHERE day = ? AND key = ?").bind(kind, n, day, key).run();
-  // 1) dahil hak (tavan 0 iken INSERT yolu koşulsuz yazacağından hiç denenmez)
-  const tavan = viralHak(a.user)[tur];
-  if (tavan > 0) {
-    const r = await db.prepare(`INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + 1
-      WHERE gen_usage.n + 1 <= ? RETURNING n`).bind(viralAyi(now), AY_KEY[tur](uid), tur, tavan).first();
-    if (r) { await isaretle(tur + "d", 1); return { ok: true, kaynak: "dahil", day }; }
-  }
-  // 2) son kullanması en yakın geçerli paket (süresi dolan atlanır, silinmez)
-  let p = null;
+  const isaretSil = () => db.prepare("DELETE FROM gen_usage WHERE day = ? AND key = ? AND kind IN (?, ?, ?)").bind(day, key, tur + "?", tur + "d", tur + "p").run();
+  let dusen = null;  // 'd' | paket id: hata olursa geri alınacak düşüm
   try {
-    p = await db.prepare(`UPDATE aivideo_bakiye SET kalan = kalan - 1 WHERE id = (SELECT id FROM aivideo_bakiye WHERE user_id = ? AND tur = ? AND kalan > 0
-      AND son_kullanma > ? ORDER BY son_kullanma, id LIMIT 1) AND kalan >= 1 RETURNING id`).bind(uid, tur, now).first();
-  } catch (e) { if (!noTable(e)) throw e; }
-  if (p) { await isaretle(tur + "p", p.id); return { ok: true, kaynak: "paket", paket_id: p.id, day }; }
-  await db.prepare("DELETE FROM gen_usage WHERE day = ? AND key = ? AND kind = ?").bind(day, key, tur + "?").run();
-  return { ok: false, hata: "hak_yok" };
+    // 1) dahil hak (tavan 0 iken INSERT yolu koşulsuz yazacağından hiç denenmez)
+    const tavan = viralHak(a.user)[tur];
+    if (tavan > 0) {
+      const r = await db.prepare(`INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + 1
+        WHERE gen_usage.n + 1 <= ? RETURNING n`).bind(viralAyi(now), AY_KEY[tur](uid), tur, tavan).first();
+      if (r) { dusen = "d"; await isaretle(tur + "d", 1); return { ok: true, kaynak: "dahil", day }; }
+    }
+    // 2) son kullanması en yakın geçerli paket (süresi dolan atlanır, silinmez)
+    let p = null;
+    try {
+      p = await db.prepare(`UPDATE aivideo_bakiye SET kalan = kalan - 1 WHERE id = (SELECT id FROM aivideo_bakiye WHERE user_id = ? AND tur = ? AND kalan > 0
+        AND son_kullanma > ? ORDER BY son_kullanma, id LIMIT 1) AND kalan >= 1 RETURNING id`).bind(uid, tur, now).first();
+    } catch (e) { if (!noTable(e)) throw e; }
+    if (p) { dusen = p.id; await isaretle(tur + "p", p.id); return { ok: true, kaynak: "paket", paket_id: p.id, day }; }
+    await db.prepare("DELETE FROM gen_usage WHERE day = ? AND key = ? AND kind = ?").bind(day, key, tur + "?").run();
+    return { ok: false, hata: "hak_yok" };
+  } catch (e) {
+    // Yarıda kalan işlem: '?' işareti 2 gün "islemde" kilidi bırakmasın, düşülen hak kaybolmasın (en iyi çaba, sonra hata yükselir).
+    try { await isaretSil(); } catch {}
+    try {
+      if (dusen === "d") await db.prepare("UPDATE gen_usage SET n = n - 1 WHERE day = ? AND key = ? AND n >= 1").bind(viralAyi(now), AY_KEY[tur](uid)).run();
+      else if (dusen !== null) await db.prepare("UPDATE aivideo_bakiye SET kalan = kalan + 1 WHERE id = ? AND user_id = ? AND kalan < adet").bind(dusen, uid).run();
+    } catch {}
+    throw e;
+  }
 }
 
 // İade: day = hakDus'un döndürdüğü gün (vars. bugün). → { iade:true, kaynak } | { iade:false }

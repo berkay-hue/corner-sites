@@ -1,5 +1,5 @@
 // node --test src/aivideo-viral-kota.test.mjs — F18-8 Viral / Viral Pro kota + hak.
-// Kapsam: 0043 göçü (yalnız ekleme), dahil hak (Pro 1, Enterprise plan_limits), düşme sırası (dahil → en erken biten paket),
+// Kapsam: 0044 göçü (yalnız ekleme), dahil hak (Pro 1, Enterprise plan_limits), düşme sırası (dahil → en erken biten paket),
 // proje+gün işaretiyle tekrar koruması, iade (iadeKontrol kalıbı), süresi dolan paket atlanır silinmez, ay dönümü, demo kilidi,
 // /gen/quota aivideo_kredi.viral (AIVIDEO_F18.viral bayrağı), yönetim "Viral hakkı ver" ucu (doğrulama, 404, perm_log, 503),
 // hesap silme, plan limitleri, istemci dosyaları (kart, fiyat notu, script etiketleri). D1 yerine node:sqlite; gerçek ağ yok.
@@ -29,7 +29,7 @@ const { hakDus, hakIade, viralDurum, viralKredi, viralBayrak, sonKullanma, viral
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const M = n => read(`../migrations/${n}.sql`);
-const M0043 = M("0043_aivideo_bakiye");
+const M0044 = M("0044_aivideo_bakiye");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(M);
 const kodsuz = s => s.replace(/^\s*--.*$/gm, "").replace(/--[^\n]*/g, "");
 
@@ -69,7 +69,7 @@ function freshDb({ bakiye = true } = {}) {
   db.exec(SCHEMA);
   for (const m of BASE) db.exec(m);
   for (const n of ["0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0041_aivideo_puan", "0042_aivideo_puan_ogren"]) db.exec(M(n));
-  if (bakiye) db.exec(M0043);
+  if (bakiye) db.exec(M0044);
   const u = (ch, plan, created = "datetime('now')", site = SMC) => {
     const id = Number(db.prepare(`INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, NULL, ${created})`)
       .run(site, `${ch.toLowerCase()}@ornek.test`, plan).lastInsertRowid);
@@ -115,16 +115,16 @@ async function pcall(db, method, path, { who = "B", body } = {}) {
   return { status: res.status, body: await res.json() };
 }
 
-// ---- göç 0043 ----
-test("0043 yalnız ekleme: CREATE TABLE/INDEX IF NOT EXISTS; DROP/UPDATE/DELETE/INSERT/AUTOINCREMENT/sqlite_sequence yok; iki kez uygulanabilir", () => {
-  const k = kodsuz(M0043);
+// ---- göç 0044 ----
+test("0044 yalnız ekleme: CREATE TABLE/INDEX IF NOT EXISTS; DROP/UPDATE/DELETE/INSERT/AUTOINCREMENT/sqlite_sequence yok; iki kez uygulanabilir", () => {
+  const k = kodsuz(M0044);
   const deyim = k.split(";").map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
   assert.equal(deyim.length, 2);
   for (const d of deyim) assert.match(d, /^CREATE (TABLE|INDEX) IF NOT EXISTS aivideo_bakiye/, d.slice(0, 80));
   assert.ok(!/\b(DROP|UPDATE|DELETE|INSERT|REPLACE|AUTOINCREMENT|ALTER)\b/i.test(k));
   assert.ok(!/sqlite_sequence/i.test(k));
   const db = freshDb();
-  db.exec(M0043);
+  db.exec(M0044);
   assert.throws(() => paket(db, 1, "xx", 1, Date.now() + GUN), /CHECK/);
   assert.throws(() => paket(db, 1, "vr", 0, Date.now() + GUN), /CHECK/);
   assert.throws(() => paket(db, 1, "vr", 2, Date.now() + GUN, 3), /CHECK/, "kalan ≤ adet");
@@ -177,8 +177,9 @@ test("hakDus: geçersiz tür, demo/deneme kilidi, işlemdeki işaret, hak yok", 
   assert.deepEqual(await hakDus(c, hesap(db, 1), "__proto__", "p"), { ok: false, hata: "bad_tur" });
   assert.deepEqual(await hakDus(c, hesap(db, 4), "vr", "p"), { ok: false, hata: "demo_kilit" });
   assert.deepEqual(await hakDus(c, hesap(db, 5), "vr", "p"), { ok: false, hata: "demo_kilit" });
-  assert.deepEqual(await viralDurum(c.db, user(db, 4), planLimits(user(db, 4)), now), { dahil_kalan: 0, paket_kalan: 5, pro_dahil_kalan: 0, pro_paket_kalan: 0 },
-    "bakiye görünür ama düşülmez");
+  assert.deepEqual(await viralDurum(c.db, user(db, 4), planLimits(user(db, 4)), now), { dahil_kalan: 0, paket_kalan: 0, pro_dahil_kalan: 0, pro_paket_kalan: 0, kilitli: true },
+    "kilitli hesap kullanılamayan paketi görmez (satır durur)");
+  assert.deepEqual(await viralDurum(c.db, user(db, 5), planLimits(user(db, 5)), now), { dahil_kalan: 0, paket_kalan: 0, pro_dahil_kalan: 0, pro_paket_kalan: 0, kilitli: true });
   assert.equal(n(db, "SELECT SUM(kalan) n FROM aivideo_bakiye"), 10);
   // basic: dahil yok, paket yok → hak_yok; paket gelince düşer
   assert.deepEqual(await hakDus(c, hesap(db, 1), "vr", "q1", { now }), { ok: false, hata: "hak_yok" });
@@ -194,6 +195,32 @@ test("hakDus: geçersiz tür, demo/deneme kilidi, işlemdeki işaret, hak yok", 
   db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'vr?', 0)").run(genDay(now), key);
   assert.deepEqual(await hakDus(c, hesap(db, 1), "vr", "q2", { now }), { ok: false, hata: "islemde" });
   assert.equal(kalan(db, p2), 1);
+});
+
+test("hakDus: işaretleme yarıda hata verirse '?' kilidi kalmaz, düşülen hak geri döner, hata yükselir; yeniden deneme çalışır", async () => {
+  const db = freshDb(), now = Date.now(), base = d1(db);
+  let bozuk = 0;  // > 0 iken işaret UPDATE'i (kind = '<tur>d|p') atar
+  const c = { env: { GEN_SALT: "s" }, db: { ...base, prepare: sql => {
+    const st = base.prepare(sql);
+    if (!/^UPDATE gen_usage SET kind = \?/.test(sql)) return st;
+    const sar = x => ({ ...x, bind: (...a) => sar(x.bind(...a)), run: async () => { if (bozuk > 0) { bozuk--; throw new Error("D1 düştü"); } return x.run(); } });
+    return sar(st);
+  } } };
+  const a = hesap(db, 6);
+  const pid = paket(db, 6, "vr", 2, now + 30 * GUN);
+  bozuk = 1;
+  await assert.rejects(hakDus(c, a, "vr", "h1", { now }), /D1 düştü/);
+  assert.equal(aySayac(db, "u:6", now), 0, "dahil hak iade edildi");
+  assert.equal(n(db, "SELECT COUNT(*) n FROM gen_usage WHERE kind LIKE 'vr%' AND kind != 'vr'"), 0, "işaret kalmadı");
+  assert.deepEqual((await hakDus(c, a, "vr", "h1", { now })).kaynak, "dahil", "yeniden deneme islemde'ye takılmaz");
+  // paket yolu: dahil bitti → paket düşer, işaret hata verir → paket geri döner
+  bozuk = 1;
+  await assert.rejects(hakDus(c, a, "vr", "h2", { now }), /D1 düştü/);
+  assert.equal(kalan(db, pid), 2, "paket iade edildi");
+  assert.equal(n(db, "SELECT COUNT(*) n FROM gen_usage WHERE kind LIKE 'vr%' AND kind != 'vr'"), 1, "yalnız h1'in işareti");
+  const r = await hakDus(c, a, "vr", "h2", { now });
+  assert.deepEqual([r.kaynak, r.paket_id, kalan(db, pid)], ["paket", pid, 1]);
+  assert.equal(aySayac(db, "u:6", now), 1);
 });
 
 test("hakIade: dahil sayaca, paket aynı pakete döner; ikinci iade 0; başka kullanıcının/projenin işareti iade edilmez", async () => {
@@ -233,7 +260,7 @@ test("ay dönümü: dahil hak yeni ayda yenilenir; Enterprise plan_limits.viral/
   assert.deepEqual(await hakDus(c, e, "vr", "e4", { now: t0 }), { ok: false, hata: "hak_yok" });
 });
 
-test("0043 yokken: durum 0 paket, dahil hak yine düşer, paket yolu hak_yok", async () => {
+test("0044 yokken: durum 0 paket, dahil hak yine düşer, paket yolu hak_yok", async () => {
   const db = freshDb({ bakiye: false }), c = ctx(db), a = hesap(db, 6);
   assert.deepEqual(await viralDurum(c.db, a.user, a.P), { dahil_kalan: 1, paket_kalan: 0, pro_dahil_kalan: 0, pro_paket_kalan: 0 });
   assert.equal((await hakDus(c, a, "vr", "z1")).kaynak, "dahil");
@@ -334,6 +361,16 @@ test("smcAdminPlan: Enterprise viral/viral_pro 0..100 kabul, dışı 400; hesap 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(r.body.plan_limits, { ...temel, viral: 0, viral_pro: 4 });
   assert.deepEqual(viralHak(user(db, 3)), { vr: 0, vp: 4 });
+  // viral/viral_pro gönderilmeyen güncelleme (eski form) mevcut Enterprise değerlerini sıfırlamaz; gönderilen kazanır
+  const r1 = await pcall(db, "POST", P, { body: { plan: "enterprise", limits: { linkedin_blog: 20, video_gorsel: 30 } } });
+  assert.deepEqual([r1.status, r1.body.plan_limits], [200, { linkedin_blog: 20, video_gorsel: 30, viral: 0, viral_pro: 4 }]);
+  const r1b = await pcall(db, "POST", P, { body: { plan: "enterprise", limits: { ...temel, viral_pro: 1 } } });
+  assert.deepEqual(r1b.body.plan_limits, { ...temel, viral_pro: 1, viral: 0 });
+  // Enterprise olmayan hesaptan geçişte taşınacak eski değer yok; plan düşünce plan_limits NULL
+  assert.equal((await pcall(db, "POST", P, { body: { plan: "pro" } })).body.plan_limits, null);
+  const r1c = await pcall(db, "POST", P, { body: { plan: "enterprise", limits: temel } });
+  assert.deepEqual(r1c.body.plan_limits, temel);
+  await pcall(db, "POST", P, { body: { plan: "enterprise", limits: { ...temel, viral: 0, viral_pro: 4 } } });
   // silme: aylık sayaçlar + bakiye gider, başkasınınki kalır
   const c = ctx(db), now = Date.now();
   paket(db, 6, "vr", 2, now + 30 * GUN); paket(db, 1, "vr", 2, now + 30 * GUN);
