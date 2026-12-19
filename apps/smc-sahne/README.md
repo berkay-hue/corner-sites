@@ -15,6 +15,15 @@ yerel ikonlar; `cizgi`/`dolu` (kapalı yolu olmayan ya da 2'den çok kapalı par
 `y.sekil`, `y.egri`, `y.gradyan` (yalnız palet anahtarları), `y.golge`, `y.hacim`, `y.doku`; `daire`/`kutu`/`cizgi`'ye
 `titre`. `titre` verilmezse çıktı k2 ile aynıdır. Yayın sırası yine: önce bu Pages projesi (k3), sonra site.
 
+`kp1.html` (F19-4, Viral Pro "Yönetmen", henüz yayında değil; yalnız yönetim hesabının `aivideo-pro.js` istemcisi ister):
+k5'in kopyası + `y.pro` (elle çizilmiş vektör kütüphane: 16 karakter × 8 ifade, balon, ≤16 hücreli kafes, kapak, telefon
+sohbeti, sayaç/skor, 6 geçiş; tohumdan belirlenimci, dondurulmuş, sahne kodu değiştiremez) + `y.veri.pro` (sahneler arası
+durum, düz JSON süzgeci, ≤`VERI_MAX` 16384). Sahne kodu tavanı 12288 bayt, toplam 36864; istemci 24 sahne, 3 etkin iframe.
+k5 dosyası değişmez (test: kp1 eksi eklemeler = k5). API metni `form-worker/src/aivideo-pro-kutuphane-doc.js` (test kabukla eşler).
+Yayın sırası: önce bu Pages projesi (kp1), sonra site. Yayından önce `kp1?v=1` adresini çağırmayın (immutable önbellek).
+Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
+k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.
+
 İkon verisi `araclar/` altında üretilir (elle düzeltme yapma):
 
 - `araclar/ikon-adlari.json`: hangi Tabler/yerel ikon, kategori, eşanlamlar.
@@ -26,7 +35,7 @@ Testler:
 
 - `node --test apps/smc-sahne/test/kabuk.test.mjs` — Node `vm` içinde kabuk mantığı, statik denetim, `_headers`, `test/kotu/*` reddi
   (dizin argümanı `node --test` ile çalışmaz; dosya yolu verin).
-- `node apps/smc-sahne/test/guvenlik.mjs [--ayrinti] [--yalniz k2|k3] [--sure] [--kotu <ad>.js]` — tek headless Chrome; ebeveyn `http://localhost:P1` (gerçek
+- `node apps/smc-sahne/test/guvenlik.mjs [--ayrinti] [--yalniz k2|k3|k5|kp1] [--sure] [--kotu <ad>.js]` — tek headless Chrome; ebeveyn `http://localhost:P1` (gerçek
   `aivideo-sahne-host.js`), kabuk `http://127.0.0.1:P2` (`_headers` başlıklarıyla, ayrı site → ayrı süreç). `test/kotu/*.js`
   üç kabuk çeşidine verilir:
   - `k2.html` (yayındaki): hepsi statik denetimde `yasak`.
@@ -38,7 +47,9 @@ Testler:
     `webrtc 'block'` etkisiz). Yayındaki kabukta bunlar statik denetim + gölge + `KAPAT` ile kapalıdır.
   - Ek: aynı sahne iki yüklemede aynı bitmap; `contentWindow.document` erişimi hata verir; üçüncü sandbox çerçevenin sahte
     mesajları yok sayılır; Manrope `font-src 'self'` ile opak kökenden yüklenir.
-  - Aynı üç çeşit k3 için de koşar (`k3.html`, `k3-denetimsiz.html`, `k3-ciplak.html`).
+  - Aynı üç çeşit k3, k5 ve kp1 için de koşar (`k3.html`, `k3-denetimsiz.html`, `k3-ciplak.html`, …). kp1'de ek: `y.pro`
+    gerçek bağlamda (hazır, iki yüklemede aynı bitmap, istek yok) ve k5 kayıt/oynatma kancaları.
   - İlk bölüm 1080x1920 kare süresi: ağır (k2 uyumlu) sahnede k3 medyanı k2'nin en çok 1,3 katı; ikon ve doku ağır k3
-    sahnelerinin medyanı yazılır (hedef < 16 ms, aşarsa bulgu). Zamanlama oynarsa `--sure` ile tek başına yeniden koşun.
+    sahnelerinin medyanı yazılır (hedef < 16 ms, aşarsa bulgu). kp1: k5 ağır sahnesi en çok 1,3 kat; Pro ağır sahne
+    medyanı bulgu olarak yazılır (hedef ≤33 ms). Zamanlama oynarsa `--sure` ile tek başına yeniden koşun.
   Çıkış kodu 0 = tüm beklentiler tuttu. Profil klasörü bitince `trash` ile Çöp'e taşınır.

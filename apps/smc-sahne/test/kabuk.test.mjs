@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const KOK = path.dirname(fileURLToPath(import.meta.url));
 // Ortak testler iki kabukta da koşar (k3, k2'nin tam üst kümesi olmalı); k3'e özgü testler dosyanın sonunda.
-const SURUMLER = ['k2', 'k3', 'k5'].map((ad) => {
+const SURUMLER = ['k2', 'k3', 'k5', 'kp1'].map((ad) => {
   const HTML = fs.readFileSync(path.join(KOK, '..', 'public', ad + '.html'), 'utf8');
   return { ad, HTML, KAYNAK: HTML.match(/<script>([\s\S]*?)<\/script>/)[1] };
 });
@@ -670,7 +670,7 @@ function grup(S) {
 
   return { kabuk, ciz };
 }
-const [K2, K3, K5] = SURUMLER.map(grup);
+const [K2, K3, K5, KP1] = SURUMLER.map(grup);
 
 // ================= k3'e özgü (F12-2): ikon, sekil, egri, gradyan, golge, hacim, doku, titre =================
 const test = nodeTest;
@@ -2046,4 +2046,153 @@ test('k5 D1 (k24-s02): görünmez metin delik/atlama doğurmaz; soluk (belirmekt
     assert.equal(r.m.olcum.atlanan, 0, 't=' + t + ' blob atlanmadı');
     if (t <= 0.3) assert.equal(eoKlip(r.m.bmp.ops), 0, 't=' + t + ' görünmez metin için delik yok');
   }
+});
+
+// ================= kp1'e özgü (F19-4): y.pro elle çizilmiş kütüphane =================
+const KP1_HTML = SURUMLER[3].HTML, K5_HTML = SURUMLER[2].HTML;
+const PRO_AD = ['karakter', 'balon', 'kafes', 'kapak', 'sohbet', 'skor', 'gecis'];
+async function kareP(govde, { t = 1, tohum = 42, denetim = 1, onsoz = GERCEK_CTX, kabukYap = KP1.kabuk, veri = {} } = {}) {
+  const k = kabukYap({ onsozEk: onsoz });
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri }], { palet: PAL8, tohum });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, govde.slice(0, 160));
+  const r = k.kare(1, 'a', t, 1080, 1920, denetim ? { denetim: 1 } : {});
+  assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+  return { ops: JSON.parse(JSON.stringify(r.m.bmp.ops)), kayit: r.m.kayit ? JSON.parse(JSON.stringify(r.m.kayit)) : null, olcum: r.m.olcum };
+}
+const yazilarP = (ops) => ops.filter((o) => o[0] === 'fillText').map((o) => o[1]);
+// kütüphanenin her öğesini bir karede çizen örnek sahne gövdesi (guvenlik.mjs IYI_PRO ile aynı biçim)
+const PRO_HEPSI = 'var P = y.pro, g = y.guvenli, v = y.veri.pro;' +
+  'P.kapak(c, y.veri.baslik, t, { ust: v.ust, alt: v.alt });' +
+  'var k = P.kafes(c, 3, 2, { alan: { x: g.x, y: g.y + g.h * 0.55, w: g.w, h: g.h * 0.2 }, etiketler: y.veri.etiketler, secili: 1, ilerleme: 1 });' +
+  'P.karakter(c, "ada", g.x + g.w * 0.25, g.y + g.h * 0.5, g.h * 0.25, { ifade: "gulen", t: t, konus: true });' +
+  'P.karakter(c, 7, g.x + g.w * 0.75, g.y + g.h * 0.5, g.h * 0.25, { ifade: "saskin", t: t, ayna: true });' +
+  'P.balon(c, v.balon, g.x + g.w * 0.3, g.y + g.h * 0.22, { tur: "konusma" });' +
+  'P.skor(c, 1250, 0.7, { y: g.y + g.h * 0.85, etiket: v.etiket, sonEk: " TL" });' +
+  'P.sohbet(c, v.mesajlar, t * 3, { alan: { x: g.x, y: g.y + g.h * 0.05, w: g.w * 0.4, h: g.h * 0.3 }, baslik: v.ust, kim: "can" });' +
+  'P.gecis(c, "iris", 0.3);';
+// F19 §2.2c: sahneye özgü durum y.veri.pro altında (kp1 süzer); baslik/etiketler standart alanlar
+const PRO_VERI = { baslik: 'Satış ekibi neden kaçırıyor?', etiketler: ['Ara', 'Yaz', 'Teklif', 'Takip', 'Kapat', 'Ölç'],
+  pro: { ust: 'Bölüm 1', alt: 'Üç hata, üç çözüm', balon: 'Bu teklif hâlâ geçerli mi?', etiket: 'Kazanılan',
+    mesajlar: ['Merhaba!', 'Teklifi gördünüz mü?', { yazi: 'Evet, bugün dönüyorum', ben: false }] } };
+
+test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, pro: PRO); k5 dosyası y.pro içermez', () => {
+  assert.ok(KP1_HTML.includes('kabuğu kp1'));
+  assert.ok(!K5_HTML.includes('pro: PRO') && !K5_HTML.includes('karakterCiz'), 'k5 değişmedi');
+  let s = KP1_HTML;
+  const bas = s.indexOf('  /* ---------- kp1: y.pro elle'), son = s.indexOf("  /* E9: grup sarmalayıcıları YARDIM");
+  assert.ok(bas > 0 && son > bas);
+  s = s.slice(0, bas) + s.slice(son);
+  const pb = s.indexOf('  /* kp1: y.pro grupları'), ps = s.indexOf('  var YARDIM = _dondur({');
+  assert.ok(pb > 0 && ps > pb);
+  s = s.slice(0, pb) + s.slice(ps);
+  s = s.split(', pro: PRO\n').join('\n');
+  s = s.split('    var pv = proVeriTemizle(v.pro);\n    if (pv !== undefined) o.pro = pv;\n').join('');
+  const vb = s.indexOf('  /* kp1 (F19 §2.2c): Pro sahne durumu'), vs = s.indexOf('  function projeTemizle(p) {');
+  assert.ok(vb > 0 && vs > vb);
+  s = s.slice(0, vb) + s.slice(vs);
+  s = s.replace(/\/\* SMC AI Video sahne kabuğu kp1 \([\s\S]*?Taban k5 \(F12-8;/, '/* SMC AI Video sahne kabuğu k5 (F12-8;');
+  assert.equal(s, K5_HTML, 'kp1 eksi eklemeler = k5');
+});
+
+test('kp1: y.pro dondurulmuş; 7 işlev + 16 karakter, 8 ifade, 6 geçiş listesi; k5 y.pro vermez', async () => {
+  const govde = 'var P = y.pro; c.fillText(Object.keys(P).join(","), 0, 0); c.fillText(String(Object.isFrozen(P) && Object.isFrozen(P.karakterler)), 0, 0);' +
+    'c.fillText(P.karakterler.length + "/" + P.ifadeler.length + "/" + P.gecisler.length, 0, 0); c.fillText(String(Object.isFrozen(P.ifadeler) && Object.isFrozen(P.gecisler)), 0, 0);';
+  const { ops } = await kareP(govde);
+  const s = yazilarP(ops);
+  assert.deepEqual(s[0].split(','), [...PRO_AD, 'karakterler', 'ifadeler', 'gecisler']);
+  assert.equal(s[1], 'true');
+  assert.equal(s[2], '16/8/6');
+  assert.equal(s[3], 'true');
+  const k5 = await kareP('c.fillText(typeof y.pro, 0, 0);', { kabukYap: K5.kabuk });
+  assert.deepEqual(yazilarP(k5.ops), ['undefined']);
+});
+
+test('kp1: tüm öğeler hata atmadan çizer; dış görsel yok; save/restore dengeli; sonuçlar dondurulmuş kutular', async () => {
+  const govde = PRO_HEPSI.replace('var k = P.kafes(', 'var kk = P.kafes(') +
+    'var r = [P.karakter(c, "zeynep", 500, 1500, 300), P.balon(c, "a", 500, 900), P.kapak(c, "b", 1), P.sohbet(c, ["x"], 1), P.skor(c, 3, 1), P.gecis(c, "perde", 0.2)];' +
+    'c.fillText(r.map(function (v) { return v && Object.isFrozen(v) ? "d" : "x"; }).join("") + "/" + kk.length + "/" + Object.isFrozen(kk[0]), 0, 0);';
+  for (const onsoz of ['', GERCEK_CTX]) {
+    const { ops } = await kareP(govde, { onsoz, veri: PRO_VERI, denetim: onsoz ? 1 : 0 });
+    assert.ok(yazilarP(ops).includes('dddddd/6/true'), JSON.stringify(yazilarP(ops)));
+    assert.equal(ops.filter((o) => o[0] === 'drawImage' || o[0] === 'createPattern').length, 0, 'dış görsel/desen yok');
+    if (!onsoz) assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'save/restore dengesi');
+    assert.ok(ops.length > 200);
+  }
+});
+
+test('kp1: belirlenimci (aynı tohum aynı işlemler); tohum değişince karakter oynaması değişir', async () => {
+  const a = await kareP(PRO_HEPSI, { veri: PRO_VERI, t: 1.37 }), b = await kareP(PRO_HEPSI, { veri: PRO_VERI, t: 1.37 });
+  assert.deepEqual(a.ops, b.ops);
+  const k = 'y.pro.karakter(c, "ada", 540, 1400, 600, { t: t });';
+  const x = await kareP(k, { tohum: 1 }), z = await kareP(k, { tohum: 2 });
+  assert.notDeepEqual(x.ops, z.ops);
+});
+
+test('kp1: yanlış argüman undefined döner (hata atmaz); kafes 16 hücreyi aşamaz', async () => {
+  const govde = 'var P = y.pro, h = function () { throw 1; }, kotu = { get ifade() { return h(); } };' +
+    'var r = [P.karakter(c, {}, 1, 1, 1), P.karakter(c, "ada", 1, 1, -5), P.karakter(c, "ada", 1, 1, 10, kotu), P.karakter(null, "ada", 1, 1, 1),' +
+    'P.kafes(c, 5, 3), P.kafes(c, 4, 5), P.kafes(c, 0, 1), P.kafes(c, 2.5, 2), P.kafes(c, "2", 2), P.balon(c, "", 1, 1), P.balon(c, "a", "1", 1),' +
+    'P.gecis(c, "yok", 0.5), P.gecis(c, "perde", 0), P.skor(c, "x", 1), P.kapak(c, "", 0), P.sohbet(c, "x", 1), P.kafes({}, 2, 2)];' +
+    'c.fillText(r.map(function (v) { return typeof v; }).join(","), 0, 0);' +
+    'c.fillText(P.kafes(c, 4, 4).length + "/" + P.kafes(c, 3, 4).length + "/" + P.kafes(c, 1, 1).length, 0, 0);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  const s = yazilarP(ops);
+  assert.deepEqual(s[0].split(','), Array(17).fill('undefined'));
+  assert.equal(s[1], '16/12/1');
+  assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'hata yolunda da restore');
+});
+
+test('kp1: karakter kim: ad, tamsayı (mod 16), bilinmeyen ad özetle; 16 × 8 ifade çizilir', async () => {
+  const govde = 'var P = y.pro, n = 0; for (var i = 0; i < 16; i++) for (var j = 0; j < 8; j++) { if (P.karakter(c, P.karakterler[i], 60 + i * 60, 200 + j * 200, 120, { ifade: P.ifadeler[j], t: t })) n++; }' +
+    'var a = P.karakter(c, 3, 100, 1800, 100), b = P.karakter(c, 19, 100, 1800, 100), d = P.karakter(c, "can", 100, 1800, 100);' +
+    'c.fillText(n + "/" + (a.r === b.r && a.basY === d.basY) + "/" + typeof P.karakter(c, "kimsebilmez", 1, 1, 10), 0, 0);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  assert.deepEqual(yazilarP(ops), ['128/true/object']);
+});
+
+test('kp1: denetim grupları (tür = ad, sıra); kütüphane içindeki metin kendi grubunda', async () => {
+  const { kayit } = await kareP(PRO_HEPSI, { veri: PRO_VERI });
+  const g = kayit.grup.map((x) => [x.tur, x.ad, x.sira]);
+  assert.deepEqual(g, [['kapak', 'kapak', 0], ['kafes', 'kafes', 0], ['karakter', 'karakter', 0], ['karakter', 'karakter', 1],
+    ['balon', 'balon', 0], ['skor', 'skor', 0], ['sohbet', 'sohbet', 0], ['gecis', 'gecis', 0]]);
+  const metinG = kayit.islem.filter((o) => o.ad === 'fillText');
+  assert.ok(metinG.length > 0);
+});
+
+test('kp1: dilsiz kütüphane: yalnız sahnenin verdiği dizgiler çizilir (sayı biçimi dışında)', async () => {
+  const { ops } = await kareP(PRO_HEPSI, { veri: PRO_VERI, t: 3.9, onsoz: '', denetim: 0 });
+  const V = PRO_VERI.pro, verilen = [PRO_VERI.baslik, V.ust, V.alt, ...PRO_VERI.etiketler, V.balon, V.etiket, 'Merhaba!', 'Teklifi gördünüz mü?', 'Evet, bugün dönüyorum'];
+  const cizilen = yazilarP(ops);
+  for (const x of [V.ust, V.balon, V.etiket, 'Merhaba!']) assert.ok(cizilen.some((s) => s.includes(x.slice(0, 6))), 'y.veri.pro dizgisi çizilmedi: ' + x);
+  for (const s of cizilen) {
+    if (/^[0-9.,]+ TL$/.test(s)) continue;
+    assert.ok(verilen.some((v) => v.includes(s) || s.includes('…') && v.startsWith(s.replace('…', '').trim())), 'kütüphane kendi metnini çizdi: ' + s);
+  }
+});
+
+test('kp1: kısmi geçiş önce saydam tam örtüyle bekleyen metni boşaltır (metin geçişin altında kalır); p=1 tam örtü', async () => {
+  const { ops } = await kareP(YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 150, 230); y.pro.gecis(c, "perde", 0.5);');
+  const yi = ops.findIndex((o) => o[0] === 'fillText' && o[1] === 'abcd'), fi = ops.map((o) => o[0]).lastIndexOf('fill');
+  assert.ok(yi >= 0 && fi > yi, 'metin geçişten önce: ' + yi + ' < ' + fi);
+  const tam = await kareP('y.pro.gecis(c, "iris", 1, { renk: "vurgu" });');
+  assert.ok(tam.ops.some((o) => o[0] === 'fillRect' && o[1] === 0 && o[2] === 0 && o[3] === 1080 && o[4] === 1920));
+});
+
+test('kp1: y.veri.pro düz JSON süzgeci — derin dondurulur, sınırlar (derinlik, dizi, anahtar, dizgi, toplam), bozuk kök yok sayılır', async () => {
+  const govde = 'var p = y.veri.pro; if (!p) { c.fillText("yok", 0, 0); return; }' +
+    'c.fillText([Object.isFrozen(p), Object.isFrozen(p.a), Object.isFrozen(p.a[2]), p.a.length, p.s.length, typeof p.f, typeof p.u, String(p.d && p.d.x && p.d.x.y && p.d.x.y.z),' +
+    ' Object.keys(p).join("+"), p.c, p.n === null, p.b].join("|"), 0, 0);';
+  const pro = { a: [1, 'x', { k: 2 }, ...Array(40).fill(0)], s: 'q'.repeat(900), f: function () {}, u: undefined, d: { x: { y: { z: { w: 1 } } } },
+    c: 'a\u0000b\u001fc', n: null, b: true, 'kotu-ad': 1, sayi: Infinity };
+  const { ops } = await kareP(govde, { veri: { pro }, onsoz: '', denetim: 0 });
+  const [x] = yazilarP(ops);
+  assert.equal(x, 'true|true|true|24|400|undefined|undefined|undefined|a+s+d+c+n+b|a b c|true|true');
+  for (const bozuk of [[1, 2], 'x', 5, null, { s: 'ğ'.repeat(400), t: Array(24).fill('ş'.repeat(400)) }]) {
+    const r = await kareP(govde, { veri: { pro: bozuk }, onsoz: '', denetim: 0 });
+    assert.deepEqual(yazilarP(r.ops), ['yok'], JSON.stringify(bozuk).slice(0, 60));
+  }
+  const ana = await kareP('c.fillText(Object.keys(y.veri).join("+"), 0, 0);', { veri: { pro: { a: 1 }, baslik: 'b' }, onsoz: '', denetim: 0 });
+  assert.deepEqual(yazilarP(ana.ops), ['baslik+metinler+sayilar+etiketler+pro']);
+  const k5 = await kareP('c.fillText(typeof y.veri.pro, 0, 0);', { veri: { pro: { a: 1 } }, kabukYap: K5.kabuk, onsoz: '', denetim: 0 });
+  assert.deepEqual(yazilarP(k5.ops), ['undefined'], 'k5 veri.pro geçirmez');
 });
