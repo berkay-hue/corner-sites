@@ -1,0 +1,608 @@
+// node --test src/aivideo-pro-surucu.test.mjs — F19-9: Viral Pro istemci sürücüsü (assets/aivideo-pro-surucu.js).
+// Durum makinesi sahte sunucuya karşı (gerçek ağ/LLM yok); son bölümde aynı sürücü gerçek worker yollarına (generate + node:sqlite,
+// sahte LLM akışı) bağlanır: istemci–sunucu sözleşmesi uçtan uca.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { denetleOnar } from "./aivideo-sahne-kontrol.js";
+import {
+  generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER,
+} from "./aivideo-pro-test-ortam.mjs";
+
+const require = createRequire(import.meta.url);
+const YOL = fileURLToPath(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-pro-surucu.js", import.meta.url));
+const S = require(YOL);
+
+const API = "https://api.test";
+const IS = "0123456789abcdef0123456789abcdef";
+const ndj = (...satirlar) => new Response(satirlar.map(s => JSON.stringify(s)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
+const js = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+const sha = async blob => createHash("sha256").update(new Uint8Array(await blob.arrayBuffer())).digest("hex");
+
+function depoYap(ilk = {}) {
+  const m = new Map(Object.entries(ilk));
+  return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+}
+// Sahte SmcAvPro: temas sayfası = küçük PNG baytı, özet = gerçek sha256; çağrıları kaydeder.
+function proYap(o = {}) {
+  const cagri = [];
+  return {
+    cagri,
+    temasSayfasi: async (proje, sahneler, s) => {
+      cagri.push({ proje, sahneler });
+      if (s && s.ilerleme) s.ilerleme(1);
+      if (o.temasHata) throw new Error("çizilemedi");
+      return { blob: new Blob([png(256, cagri.length)], { type: "image/png" }) };
+    },
+    sayfaOzet: sha,
+  };
+}
+const sahneler = (kod = null) => ["kapak", "cevap_1", "kapanis"].map((id, i) => ({ id, sure: 3 + i, veri: { pro: { sahne: id, duzen: "metin" } }, kod, yedek: false }));
+const PROJE = { tohum: 77, dil: "tr", palet: { zemin: "#101010", metin: "#fafafa", vurgu: "#ffb71b", ikincil: "#3a6ea5" } };
+
+// Kurgulanabilir sahte sunucu: yonet → is (sahne) → sahne×n → is (tur) → [imza → sayfa]×tur. puanlar[k] bitti eşiğini belirler.
+function sunucu(o = {}) {
+  const st = { durum: "sahne", tur_no: 0, tur_max: o.tur_max ?? 3, kodlar: {}, istekler: [], deneme_hak: o.deneme_hak ?? 0 };
+  const puanlar = o.puanlar || [6, 9];
+  const f = async (u, init) => {
+    const yol = u.replace(API, "");
+    const govde = init.headers["content-type"] === "image/png" ? init.body : JSON.parse(init.body);
+    st.istekler.push({ yol, govde, init });
+    const ozel = o.ozel && o.ozel(yol, govde, st, init);
+    if (ozel) return ozel;
+    if (yol === S.YOL.yonet) return ndj({ t: "bekle" }, { t: "bekle" }, { t: "son", durum: 200, is_id: IS, proje: PROJE });
+    if (yol === S.YOL.is) {
+      return js({ ok: true, is_id: IS, durum: st.durum, tur_no: st.tur_no, tur_max: st.tur_max, proje: PROJE, deneme_hak: st.deneme_hak,
+        sahneler: sahneler().map(s => ({ ...s, kod: st.kodlar[s.id] ?? null, yedek: st.kodlar[s.id] === null })) });
+    }
+    if (yol === S.YOL.sahne) {
+      const y = o.yedek && o.yedek.includes(govde.sahne);
+      st.kodlar[govde.sahne] = y ? null : `sahne(function (c, t, y) { /* ${govde.sahne} */ });`;
+      if (Object.keys(st.kodlar).length === 3) st.durum = "tur";
+      return ndj({ t: "bekle" }, { t: "son", durum: 200, sahne: govde.sahne, kod: st.kodlar[govde.sahne], yedek: !!y });
+    }
+    if (yol === S.YOL.imza) return js({ ok: true, imza: "e".repeat(64) });
+    if (yol.startsWith(S.YOL.sayfa)) {
+      const q = new URL(API + yol).searchParams;
+      assert.equal(q.get("is"), IS);
+      assert.equal(q.get("akis"), "1");
+      assert.equal(q.get("imza"), "e".repeat(64));
+      st.tur_no = Number(q.get("tur"));
+      const puan = puanlar[st.tur_no - 1] ?? 5;
+      const bitti = puan >= 8;
+      st.durum = bitti ? "bitti" : st.tur_no >= st.tur_max ? "taslak" : "tur";
+      return ndj({ t: "bekle" }, { t: "son", durum: st.durum, tur: st.tur_no, tur_max: st.tur_max, puan, esik: 8, bitti, notlar: "not " + st.tur_no,
+        uygulanan: 1, deneme_hak: st.deneme_hak, sahneler: [{ id: "kapak", kod: `sahne(function (c, t, y) { /* tur ${st.tur_no} */ });`, yedek: false }] });
+    }
+    throw new Error("beklenmeyen yol " + yol);
+  };
+  return { st, f };
+}
+function kur(o = {}) {
+  const olaylar = [], depo = o.depo || depoYap(), Pro = o.Pro || proYap(o);
+  let zaman = 0;
+  const uykular = [];
+  const uyku = o.uyku || (async ms => { uykular.push(ms); });
+  const s = S.olustur({ api: API + "/", fetch: o.f, jeton: o.jeton || (() => "J".repeat(43)), depo, Pro, en: o.en, olay: (t, v) => olaylar.push([t, v]), uyku,
+    simdi: o.simdi || (() => (zaman += o.adimMs ?? 0)) });
+  return { s, olaylar, depo, Pro, uykular, tip: t => olaylar.filter(x => x[0] === t).map(x => x[1]) };
+}
+
+test("sürücü: sabitler — p1, 90 sn mesaj aralığı, Pro uçları, dondurulmuş", () => {
+  assert.equal(S.SURUM, "p1");
+  assert.equal(S.MESAJ_ARALIK, 90000);
+  assert.equal(S.DEPO_ANAHTAR, "smc-avpro-is");
+  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa"].map(x => "/gen/aivideo/pro/" + x));
+  assert.ok(Object.isFrozen(S));
+});
+
+test("sürücü: TR/EN parite — HATA, ADIM, MESAJ aynı anahtarlar, boş metin yok", () => {
+  for (const T of [S.HATA, S.ADIM, S.MESAJ]) {
+    assert.deepEqual(Object.keys(T.tr).sort(), Object.keys(T.en).sort());
+    for (const dil of ["tr", "en"]) for (const v of Object.values(T[dil])) {
+      if (Array.isArray(v)) { assert.ok(v.length); v.forEach(x => assert.ok(typeof x === "string" && x.trim())); }
+      else assert.ok(typeof v === "string" && v.trim());
+    }
+  }
+  for (const k of Object.keys(S.MESAJ.tr)) assert.equal(S.MESAJ.tr[k].length, S.MESAJ.en[k].length, k);
+  // sunucunun döndürdüğü her hata kodunun metni var
+  for (const k of ["not_found", "login_required", "email_unverified", "bad_input", "migration_pending", "pro_mesgul", "pro_gunluk",
+    "tavan", "tavan_video", "durum", "tur_sira", "suruyor", "adim_suruyor", "deneme_yok", "imza", "llm_busy", "llm_timeout", "llm_fail", "refused", "server", "kilit"]) {
+    assert.ok(S.HATA.tr[k] && S.HATA.en[k], k);
+  }
+  assert.equal(S.hataMetni("yok_boyle", false), S.HATA.tr.genel);
+  assert.equal(S.hataMetni("tavan", true), S.HATA.en.tavan);
+});
+
+test("sürücü: YEDEK_KOD sunucu denetiminden (denetleOnar) geçer, onarımsız", () => {
+  const r = denetleOnar(S.YEDEK_KOD);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.onarim, undefined);
+  assert.equal(r.kod, S.YEDEK_KOD);
+});
+
+test("sürücü: kabukProje palet eşlemesi + sahneListe yedek doldurma", () => {
+  const k = S.kabukProje(PROJE);
+  assert.deepEqual(k.palet, { bg: "#101010", fg: "#fafafa", vurgu: "#ffb71b", ikincil: "#3a6ea5" });
+  assert.deepEqual([k.w, k.h, k.fps, k.tohum, k.dil], [1080, 1920, 30, 77, "tr"]);
+  assert.equal(S.kabukProje(null).tohum, 1);
+  const L = S.sahneListe([{ id: "a", sure: 0, kod: null }, { id: "b", sure: 4, kod: "x" }, null, { sure: 2 }]);
+  assert.equal(L.length, 2);
+  assert.deepEqual([L[0].sure, L[0].kod === S.YEDEK_KOD, L[0].yedek], [3, true, true]);
+  assert.deepEqual([L[1].kod, L[1].yedek], ["x", false]);
+});
+
+test("ndjsonOku: bekle satırları geri çağrılır, son satır sayı durum = http, dizgi durum = iş durumu; parçalı akış; son yoksa 'ag'", async () => {
+  let bekle = 0;
+  const a = await S.ndjsonOku(ndj({ t: "bekle" }, { t: "bekle" }, { t: "son", durum: 200, is_id: IS }), () => bekle++);
+  assert.equal(bekle, 2);
+  assert.deepEqual(a, { tamam: true, http: 200, govde: { is_id: IS } });
+  const b = await S.ndjsonOku(ndj({ t: "son", durum: "taslak", tur: 2 }));
+  assert.deepEqual(b, { tamam: true, http: 200, govde: { durum: "taslak", tur: 2 } });
+  const c = await S.ndjsonOku(ndj({ t: "hata", durum: 409, ok: false, error: "tur_sira" }));
+  assert.deepEqual([c.tamam, c.http, c.govde.error], [false, 409, "tur_sira"]);
+  // satır ortasından bölünmüş parçalar + bozuk satır yok sayılır
+  const enc = new TextEncoder(), metin = '{"t":"bekle"}\nbozuk{\n{"t":"son","durum":200,"kod":"ş"}';
+  const parcalar = [metin.slice(0, 5), metin.slice(5, 22), metin.slice(22)];
+  const rs = new ReadableStream({ pull(ctrl) { const p = parcalar.shift(); if (p === undefined) ctrl.close(); else ctrl.enqueue(enc.encode(p)); } });
+  const d = await S.ndjsonOku(new Response(rs), () => bekle++);
+  assert.equal(d.govde.kod, "ş");
+  await assert.rejects(S.ndjsonOku(ndj({ t: "bekle" })), e => e.kod === "ag");
+});
+
+test("akış: yonet → sahneler → 2 tur (puan 6 → 9) → bitti; istemci tur/harcama göndermez; kp1 kabuk + güncel kod", async () => {
+  const { st, f } = sunucu();
+  const { s, tip, depo, Pro } = kur({ f });
+  const r = await s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const yollar = st.istekler.map(i => i.yol.split("?")[0].replace("/gen/aivideo/pro/", ""));
+  assert.deepEqual(yollar, ["yonet", "is", "sahne", "sahne", "sahne", "is", "imza", "sayfa", "imza", "sayfa"]);
+  const yonet = st.istekler[0];
+  assert.deepEqual(yonet.govde, { istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30, akis: true });
+  assert.equal(yonet.init.headers.authorization, "Bearer " + "J".repeat(43));
+  assert.equal(yonet.init.credentials, "omit");
+  assert.ok(st.istekler.every(i => !/tur_max|usd|esik|puan/.test(typeof i.govde === "string" ? i.govde : JSON.stringify(i.govde ?? ""))));
+  // imza gövdesi: tur_no 1 sonra 2, sha256 = gönderilen PNG'nin özeti
+  const imzalar = st.istekler.filter(i => i.yol === S.YOL.imza);
+  assert.deepEqual(imzalar.map(i => i.govde.tur_no), [1, 2]);
+  const sayfa1 = st.istekler.find(i => i.yol.startsWith(S.YOL.sayfa));
+  assert.equal(imzalar[0].govde.sha256, await sha(sayfa1.govde));
+  assert.equal(sayfa1.init.headers["content-type"], "image/png");
+  // sonuç
+  assert.equal(r.durum, "bitti");
+  assert.deepEqual([r.tur, r.tur_max, r.puan, r.esik], [2, 3, 9, 8]);
+  assert.equal(r.kabuk.palet.bg, "#101010");
+  assert.match(r.sahneler[0].kod, /tur 2/);
+  assert.equal(r.sahneler.every(x => !x.yedek), true);
+  // 2. turun temas sayfası 1. turun düzeltilmiş kodunu çizer
+  assert.match(Pro.cagri[1].sahneler[0].kod, /tur 1/);
+  assert.equal(Pro.cagri[0].proje.w, 1080);
+  // olaylar
+  assert.equal(tip("son").length, 1);
+  assert.equal(tip("hata").length, 0);
+  assert.deepEqual(tip("tur").map(t => t.puan), [6, 9]);
+  assert.ok(tip("ilerleme").length >= 2);
+  assert.deepEqual(tip("is").map(x => x.is_id), [IS]);
+  const adimlar = tip("adim").map(a => a.adim);
+  for (const a of ["yonet", "sahne", "temas", "imza", "elestiri", "bitti"]) assert.ok(adimlar.includes(a), a);
+  assert.equal(tip("adim").find(a => a.adim === "elestiri").tur, 1);
+  // iş depoda kalır (yenilemede sonucu yeniden göstermek için); temizle siler
+  assert.equal(s.bekleyen(), IS);
+  assert.equal(JSON.parse(depo.m.get(S.DEPO_ANAHTAR)).is_id, IS);
+  s.temizle();
+  assert.equal(s.bekleyen(), null);
+  assert.equal(s.durum().calisiyor, false);
+});
+
+test("akış: tur_max dolunca sunucu taslak der → son durum 'taslak'; yedek sahne kp1 YEDEK_KOD ile çizilir", async () => {
+  const { f } = sunucu({ puanlar: [5, 6], tur_max: 2, yedek: ["cevap_1"] });
+  const { s, Pro } = kur({ f });
+  const r = await s.baslat({ istem: "abc", bicim: "oto" });
+  assert.equal(r.durum, "taslak");
+  assert.equal(r.tur, 2);
+  const y = r.sahneler.find(x => x.id === "cevap_1");
+  assert.deepEqual([y.kod === S.YEDEK_KOD, y.yedek], [true, true]);
+  assert.equal(Pro.cagri[0].sahneler.find(x => x.id === "cevap_1").kod, S.YEDEK_KOD);
+});
+
+test("akış: sahne ucu kod/yedek dönmezse en çok 4 kez dener; iş 'sahne' dışına geçerse /is yeniden okunur", async () => {
+  let n = 0;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st) => {
+      if (yol === S.YOL.sahne && g.sahne === "kapak" && n++ < 3) return ndj({ t: "son", durum: 200, sahne: "kapak", kod: null, yedek: false });
+      return null;
+    },
+  });
+  const { s } = kur({ f });
+  const r = await s.baslat({ istem: "abc" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(st.istekler.filter(i => i.yol === S.YOL.sahne && i.govde.sahne === "kapak").length, 4);
+});
+
+test("tavan_video: imza 409 tavan_video → /is yeniden okunur → taslak sonuç (hata değil)", async () => {
+  const { st, f } = sunucu({
+    ozel: (yol, g, st) => {
+      if (yol === S.YOL.imza && st.tur_no === 1) { st.durum = "taslak"; return js({ ok: false, error: "tavan_video", taslak: true }, 409); }
+      return null;
+    },
+  });
+  const { s, tip } = kur({ f });
+  const r = await s.baslat({ istem: "abc" });
+  assert.equal(r.durum, "taslak");
+  assert.equal(tip("hata").length, 0);
+  assert.equal(st.istekler.at(-1).yol, S.YOL.is);
+});
+
+test("arıza: /is durum ariza → 'ariza' (is_id + deneme_hak ile); ariza=tavan → 'tavan_video'; tekrar() yonet'e tekrar gönderir", async () => {
+  for (const [ariza, kod] of [["llm", "ariza"], ["tavan", "tavan_video"]]) {
+    const { f } = sunucu({
+      deneme_hak: 1,
+      ozel: (yol, g, st) => (yol === S.YOL.is ? js({ ok: true, durum: "ariza", ariza, deneme_hak: 1, tur_no: 0, tur_max: 3, proje: PROJE, sahneler: [] }) : null),
+    });
+    const { s, tip } = kur({ f });
+    await assert.rejects(s.baslat({ istem: "abc" }), e => e.kod === kod && e.is_id === IS && e.ek.deneme_hak === 1);
+    assert.equal(tip("hata")[0].kod, kod);
+    assert.equal(s.durum().hata.kod, kod);
+  }
+  const { st, f } = sunucu();
+  const { s } = kur({ f });
+  await s.tekrar(IS);
+  assert.deepEqual(st.istekler[0].govde, { tekrar: IS, akis: true });
+});
+
+test("hata kodları: sunucu kodu → TR/EN metin; 404 gövdesiz → not_found; ağ kopması → 'ag'", async () => {
+  const kodlar = [["pro_gunluk", 429], ["pro_mesgul", 429], ["tavan", 503], ["llm_busy", 503], ["refused", 422], ["bad_input", 400], ["email_unverified", 403], ["login_required", 401], ["migration_pending", 503]];
+  for (const [kod, http] of kodlar) {
+    for (const en of [false, true]) {
+      const { s, tip } = kur({ f: async () => js({ ok: false, error: kod }, http), en });
+      await assert.rejects(s.baslat({ istem: "abc" }), e => e.kod === kod && e.http === http);
+      assert.equal(tip("hata")[0].metin, S.HATA[en ? "en" : "tr"][kod]);
+    }
+  }
+  // NDJSON içinde hata satırı (yonet akışı)
+  const { s: s1 } = kur({ f: async () => ndj({ t: "bekle" }, { t: "hata", durum: 503, ok: false, error: "llm_timeout" }) });
+  await assert.rejects(s1.baslat({ istem: "abc" }), e => e.kod === "llm_timeout" && e.http === 503);
+  const { s: s2 } = kur({ f: async () => new Response("Not found", { status: 404 }) });
+  await assert.rejects(s2.baslat({ istem: "abc" }), e => e.kod === "not_found");
+  const { s: s3 } = kur({ f: async () => { throw new TypeError("Failed to fetch"); } });
+  await assert.rejects(s3.baslat({ istem: "abc" }), e => e.kod === "ag");
+  // geçersiz is_id → server
+  const { s: s4 } = kur({ f: async () => ndj({ t: "son", durum: 200, is_id: "kisa" }) });
+  await assert.rejects(s4.baslat({ istem: "abc" }), e => e.kod === "server");
+  // api yoksa istek yok
+  const b = S.olustur({ api: "", fetch: async () => { throw new Error("çağrılmamalı"); } });
+  await assert.rejects(b.baslat({ istem: "abc" }), e => e.kod === "ag");
+});
+
+test("temas: tarayıcıda çizim başarısız → 'temas' (imza/sayfa çağrılmaz)", async () => {
+  const { st, f } = sunucu();
+  const { s } = kur({ f, temasHata: true });
+  await assert.rejects(s.baslat({ istem: "abc" }), e => e.kod === "temas" && e.is_id === IS);
+  assert.equal(st.istekler.some(i => i.yol === S.YOL.imza), false);
+});
+
+test("sürdürme: depodaki iş /is'ten son turundan sürer (#44 A); bayat/bozuk kayıt silinir; /is 404 → kayıt silinir", async () => {
+  const { st, f } = sunucu();
+  st.durum = "tur"; st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const depo = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+  const { s, tip } = kur({ f, depo, simdi: () => 1000 });
+  assert.equal(s.bekleyen(), IS);
+  const r = await s.devam();
+  assert.equal(st.istekler[0].yol, S.YOL.is);
+  assert.equal(st.istekler.some(i => i.yol === S.YOL.yonet || i.yol === S.YOL.sahne), false);
+  assert.deepEqual(st.istekler.filter(i => i.yol === S.YOL.imza).map(i => i.govde.tur_no), [2]);
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("adim")[0].adim, "devam");
+  // bayat (24 sa+) ve bozuk kayıt
+  const eski = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+  const k1 = kur({ f, depo: eski, simdi: () => 25 * 3600 * 1000 });
+  assert.equal(k1.s.bekleyen(), null);
+  assert.equal(eski.m.has(S.DEPO_ANAHTAR), false);
+  assert.equal(await k1.s.devam(), null);
+  const bozuk = depoYap({ [S.DEPO_ANAHTAR]: "{x" });
+  assert.equal(kur({ f, depo: bozuk }).s.bekleyen(), null);
+  const kotuId = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: "../x", zaman: 0 }) });
+  assert.equal(kur({ f, depo: kotuId, simdi: () => 1 }).s.bekleyen(), null);
+  // sunucu işi tanımıyor (başka hesap / silinmiş) → not_found + kayıt silinir
+  const d404 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+  const k2 = kur({ f: async () => js({ ok: false, error: "not_found" }, 404), depo: d404, simdi: () => 1 });
+  await assert.rejects(k2.s.devam(), e => e.kod === "not_found");
+  assert.equal(d404.m.has(S.DEPO_ANAHTAR), false);
+  // yönetmen hâlâ yazıyor
+  const k3 = kur({ f: async () => js({ ok: true, durum: "plan", tur_no: 0, tur_max: 4, sahneler: [] }), depo: depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) }), simdi: () => 1 });
+  await assert.rejects(k3.s.devam(), e => e.kod === "suruyor");
+});
+
+test("iptal: süren istek abort edilir → 'iptal'; depo silinir; iptal sonrası yeni istek yok; çalışırken ikinci başlat → pro_mesgul", async () => {
+  let birak;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st, init) => (yol.startsWith(S.YOL.sayfa)
+      ? new Promise((_, red) => { birak = () => {}; init.signal.addEventListener("abort", () => red(new DOMException("abort", "AbortError"))); })
+      : null),
+  });
+  const { s, tip, depo } = kur({ f });
+  const p = s.baslat({ istem: "abc" });
+  await assert.rejects(s.baslat({ istem: "def" }), e => e.kod === "pro_mesgul");
+  assert.equal(tip("hata").at(-1).kod, "pro_mesgul", "pro_mesgul sessiz kalmaz: hata olayı arayüze gider");
+  for (let i = 0; i < 50 && !birak; i++) await new Promise(r => setTimeout(r, 1));
+  assert.ok(birak, "sayfa isteği beklemede");
+  assert.equal(s.durum().calisiyor, true);
+  const n = st.istekler.length;
+  s.iptal();
+  await assert.rejects(p, e => e.kod === "iptal");
+  assert.equal(st.istekler.length, n);
+  assert.equal(depo.m.has(S.DEPO_ANAHTAR), false);
+  assert.equal(tip("hata").at(-1).kod, "iptal");
+  assert.equal(s.durum().calisiyor, false);
+});
+
+/* ---- 409 'suruyor' (sunucu llmAdim kilidi, PRO_KILIT_MS 300 sn): sürdürmede sınırlı bekle + /is + yeniden dene ---- */
+const depoIs = () => depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+const suruyor = () => js({ ok: false, error: "suruyor" }, 409);
+
+test("sürdürme: /pro/sahne 409 suruyor → 'bekle' adımı + 25 sn uyku + /is yeniden okunur → aynı sahne yeniden istenir; başka çağrı bitirdiyse atlanır", async () => {
+  let kapakSuruyor = 2, cevapBitir = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st) => {
+      if (yol !== S.YOL.sahne) return null;
+      if (g.sahne === "kapak" && kapakSuruyor-- > 0) return suruyor();
+      if (g.sahne === "cevap_1" && cevapBitir) {   // önceki sekme bu sahneyi bekleme sırasında bitirdi
+        cevapBitir = false;
+        st.kodlar.cevap_1 = "sahne(function (c, t, y) { /* eski sekme */ });";
+        return suruyor();
+      }
+      return null;
+    },
+  });
+  const { s, tip, uykular } = kur({ f, depo: depoIs(), simdi: () => 1 });
+  const r = await s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.deepEqual(uykular, [25000, 25000, 25000]);
+  const bek = tip("adim").filter(a => a.adim === "bekle");
+  assert.equal(bek.length, 3);
+  assert.equal(bek[0].metin, S.ADIM.tr.bekle);
+  assert.deepEqual(bek.map(a => [a.bekle_i, a.bekle_n]), [[1, 13], [2, 13], [1, 13]], "başarılı sahne bekleme sayacını sıfırlar");
+  const sahneIst = st.istekler.filter(i => i.yol === S.YOL.sahne).map(i => i.govde.sahne);
+  assert.deepEqual(sahneIst, ["kapak", "kapak", "kapak", "cevap_1", "kapanis"], "bitmiş sahne yeniden istenmez; bekleme deneme hakkı yemez");
+  // her bekleme sonrası /is yeniden okunur
+  const yollar = st.istekler.map(i => i.yol);
+  assert.equal(yollar.filter(y => y === S.YOL.is).length >= 1 + 3, true);
+  assert.equal(r.sahneler.find(x => x.id === "cevap_1").kod.includes("eski sekme"), true);
+});
+
+test("sürdürme: /pro/sayfa 409 suruyor → bekle + /is (hâlâ bu turu bekliyor) → aynı sayfa + aynı imza yeniden; yeniden çizim/imza yok", async () => {
+  let sayfaSuruyor = 2;
+  const { st, f } = sunucu({
+    ozel: (yol) => (yol.startsWith(S.YOL.sayfa) && sayfaSuruyor-- > 0 ? suruyor() : null),
+  });
+  st.durum = "tur"; st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const { s, tip, uykular, Pro } = kur({ f, depo: depoIs(), simdi: () => 1 });
+  const r = await s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.deepEqual(uykular, [25000, 25000]);
+  assert.equal(Pro.cagri.length, 1, "temas sayfası bir kez çizilir");
+  assert.equal(st.istekler.filter(i => i.yol === S.YOL.imza).length, 1, "imza bir kez");
+  const sayfalar = st.istekler.filter(i => i.yol.startsWith(S.YOL.sayfa));
+  assert.equal(sayfalar.length, 3);
+  assert.ok(sayfalar.every(x => x.yol === sayfalar[0].yol && x.govde === sayfalar[0].govde), "aynı tur/imza/blob");
+  // bekleme ile sayfa arasında /is okunur
+  const i1 = st.istekler.indexOf(sayfalar[0]), i2 = st.istekler.indexOf(sayfalar[1]);
+  assert.ok(st.istekler.slice(i1 + 1, i2).some(x => x.yol === S.YOL.is));
+  const ad = tip("adim").map(a => a.adim);
+  assert.ok(ad.indexOf("bekle") > ad.indexOf("elestiri"));
+  assert.equal(ad[ad.lastIndexOf("bekle") + 1], "elestiri", "bekleme sonrası eleştiri adımına döner");
+});
+
+test("sürdürme: /pro/sayfa suruyor iken başka çağrı turu bitirdiyse → 'durum' → /is yeniden okunur → sonuç (hata değil)", async () => {
+  let bir = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st) => {
+      if (yol.startsWith(S.YOL.sayfa) && bir) { bir = false; st.tur_no = 2; st.durum = "bitti"; return suruyor(); }
+      return null;
+    },
+  });
+  st.durum = "tur"; st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const { s, tip } = kur({ f, depo: depoIs(), simdi: () => 1 });
+  const r = await s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(tip("hata").length, 0);
+  assert.equal(st.istekler.filter(i => i.yol.startsWith(S.YOL.sayfa)).length, 1, "bitmiş tur yeniden gönderilmez");
+});
+
+test("suruyor sınırı: 13 bekleme (> 5 dk kilit) sonra 'adim_suruyor' (TR/EN metin), sonsuz bekleme yok; ilerleyen adım sayacı sıfırlar", async () => {
+  const sonsuz = sunucu({ ozel: (yol) => (yol === S.YOL.sahne ? suruyor() : null) });
+  const k = kur({ f: sonsuz.f, depo: depoIs(), simdi: () => 1 });
+  await assert.rejects(k.s.devam(), e => e.kod === "adim_suruyor" && e.metin === S.HATA.tr.adim_suruyor && e.is_id === IS);
+  assert.equal(k.uykular.length, 13);
+  assert.ok(13 * 25000 > 300000, "bekleme toplamı sunucu kilidinden uzun");
+  assert.equal(k.tip("hata").at(-1).kod, "adim_suruyor");
+  const ks = kur({ f: sunucu({ ozel: (yol) => (yol.startsWith(S.YOL.sayfa) ? suruyor() : null) }).f, en: true, simdi: () => 1 });
+  await assert.rejects(ks.s.baslat({ istem: "abc" }), e => e.kod === "adim_suruyor" && e.metin === S.HATA.en.adim_suruyor);
+  assert.equal(ks.uykular.length, 13);
+  // her sahnede 10 bekleme (toplam 30 > 13) → başarılı istek sayacı sıfırladığı için hata yok
+  const say = {};
+  const ara = sunucu({ ozel: (yol, g) => (yol === S.YOL.sahne && (say[g.sahne] = (say[g.sahne] || 0) + 1) <= 10 ? suruyor() : null) });
+  const k3 = kur({ f: ara.f });
+  const r = await k3.s.baslat({ istem: "abc" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(k3.uykular.length, 30);
+});
+
+test("suruyor beklemesinde iptal: uyku abort ile hemen biter → 'iptal', yeni istek yok", async () => {
+  const { st, f } = sunucu({ ozel: (yol) => (yol === S.YOL.sahne ? suruyor() : null) });
+  let uyudu;
+  const uyku = () => new Promise(r => { uyudu = r; });
+  const { s } = kur({ f, uyku });
+  const p = s.baslat({ istem: "abc" });
+  for (let i = 0; i < 50 && !uyudu; i++) await new Promise(r => setTimeout(r, 1));
+  assert.ok(uyudu);
+  const n = st.istekler.length;
+  s.iptal(); uyudu();
+  await assert.rejects(p, e => e.kod === "iptal");
+  assert.equal(st.istekler.length, n);
+});
+
+test("iptal + hemen yeniden başlat: yeni koşu eskinin kapanmasını bekler, kaybolmaz; eskinin geç 'iptal' olayı yeni ekranı ezmez", async () => {
+  let birak = null, ilk = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st, init) => {
+      if (yol === S.YOL.yonet && ilk) {
+        ilk = false;
+        return new Promise((_, red) => { init.signal.addEventListener("abort", () => { birak = () => red(new DOMException("abort", "AbortError")); }); });
+      }
+      return null;
+    },
+  });
+  const { s, tip, olaylar } = kur({ f });
+  const p1 = s.baslat({ istem: "eski" });
+  await new Promise(r => setTimeout(r, 1));
+  s.iptal();                                    // eski istek abort sinyali aldı ama henüz kapanmadı
+  const p2 = s.baslat({ istem: "yeni" });       // hemen yeniden gönder
+  await assert.rejects(s.baslat({ istem: "üçüncü" }), e => e.kod === "pro_mesgul");
+  assert.equal(tip("hata").at(-1).kod, "pro_mesgul");
+  const once = olaylar.length;
+  birak();                                      // eski koşu şimdi kapanır
+  await assert.rejects(p1, e => e.kod === "iptal");
+  const r = await p2;
+  assert.equal(r.durum, "bitti");
+  const sonra = olaylar.slice(once);
+  assert.equal(sonra.some(([t, v]) => t === "hata"), false, "eski koşunun 'iptal' olayı susturuldu");
+  assert.equal(sonra.at(-1)[0], "son");
+  assert.deepEqual(st.istekler.filter(i => i.yol === S.YOL.yonet).map(i => i.govde.istem), ["eski", "yeni"]);
+  assert.equal(s.durum().calisiyor, false);
+});
+
+test("iptal + yeniden başlat + yeni koşu sırada beklerken yine iptal → yeni koşu hiç istek atmadan 'iptal'", async () => {
+  let birak = null, ilk = true;
+  const { st, f } = sunucu({
+    ozel: (yol, g, st, init) => {
+      if (yol === S.YOL.yonet && ilk) {
+        ilk = false;
+        return new Promise((_, red) => { init.signal.addEventListener("abort", () => { birak = () => red(new DOMException("abort", "AbortError")); }); });
+      }
+      return null;
+    },
+  });
+  const { s, tip } = kur({ f });
+  const p1 = s.baslat({ istem: "eski" });
+  await new Promise(r => setTimeout(r, 1));
+  s.iptal();
+  const p2 = s.baslat({ istem: "yeni" });
+  s.iptal();
+  birak();
+  await assert.rejects(p1, e => e.kod === "iptal");
+  await assert.rejects(p2, e => e.kod === "iptal");
+  assert.equal(st.istekler.filter(i => i.yol === S.YOL.yonet).length, 1);
+  assert.equal(tip("hata").at(-1).kod, "iptal");
+  // sonra temiz başlangıç
+  const r = await s.baslat({ istem: "son" });
+  assert.equal(r.durum, "bitti");
+});
+
+test("insan mesajı: en çok 90 sn'de bir (#47) — sabit saatte tüm akış boyunca 1 mesaj; saat ilerleyince adım başına döner", async () => {
+  const a = sunucu();
+  const k = kur({ f: a.f, simdi: () => 5000 });
+  await k.s.baslat({ istem: "abc" });
+  assert.equal(k.tip("mesaj").length, 1);
+  assert.equal(k.tip("mesaj")[0].adim, "yonet");
+  assert.ok(k.tip("bekle").length >= 3);
+  // her saat okumasında +30 sn: ardışık mesajlar arası ≥ 90 sn
+  const b = sunucu();
+  const zamanlar = [];
+  let t = 0;
+  const k2 = kur({ f: b.f, simdi: () => (t += 30000) });
+  const asil = k2.olaylar;
+  await k2.s.baslat({ istem: "abc" });
+  const ms = asil.filter(x => x[0] === "mesaj");
+  assert.ok(ms.length >= 3, String(ms.length));
+  // mesaj zamanı = mesajDene içindeki saat okuması: olay sırası ile tekrar hesaplanır
+  const k3 = kur({ f: sunucu().f, simdi: () => { const v = (t += 30000); zamanlar.push(v); return v; } });
+  zamanlar.length = 0;
+  const mesajZaman = [];
+  const orj = k3.olaylar.push.bind(k3.olaylar);
+  k3.olaylar.push = x => { if (x[0] === "mesaj") mesajZaman.push(zamanlar.at(-1)); return orj(x); };
+  await k3.s.baslat({ istem: "abc" });
+  for (let i = 1; i < mesajZaman.length; i++) assert.ok(mesajZaman[i] - mesajZaman[i - 1] >= 90000);
+  // EN metin
+  const k4 = kur({ f: sunucu().f, en: true, simdi: () => 1 });
+  await k4.s.baslat({ istem: "abc" });
+  assert.equal(k4.tip("mesaj")[0].metin, S.MESAJ.en.yonet[0]);
+  assert.equal(k4.tip("adim")[0].metin, S.ADIM.en.yonet);
+});
+
+test("sunucu ilerlemezse döngü sınırı: sonsuz döngü yok → 'server'", async () => {
+  // /is hep 'sahne' der ama sahne ucu 'durum' 409 döner → her döngü /is'i yeniden okur
+  const { st, f } = sunucu({
+    ozel: (yol) => (yol === S.YOL.sahne ? js({ ok: false, error: "durum" }, 409) : null),
+  });
+  const { s } = kur({ f });
+  await assert.rejects(s.baslat({ istem: "abc" }), e => e.kod === "server");
+  assert.ok(st.istekler.length <= 2 + 40 * 2);
+});
+
+/* ---- sözleşme: aynı sürücü gerçek worker yollarına (generate) bağlanır; LLM sahte akış, ağ yok ---- */
+const elestiri = (o = {}) => akis({ bitti: false, puan: 6, notlar: "Halka küçük.", yamalar: [], ...o });
+function workerFetch(db, llm, env = {}) {
+  const ENV = { DB: d1(db), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: "s", TURNSTILE_SECRET: "t", GEN_MODEL: "claude-sonnet-5-5",
+    GEN_PER_DAY: "3", GEN_IP_PER_DAY: "10", GEN_DAILY_CAP: "300", AIVIDEO_ENABLED: "1", AIVIDEO_F18: F18({ acik: "" }), ...env };
+  const kayit = [];
+  const f = async (u, init) => {
+    const url = new URL(u);
+    assert.equal(url.origin, API);
+    const bayt = init.body instanceof Blob ? new Uint8Array(await init.body.arrayBuffer()) : new TextEncoder().encode(init.body);
+    const headers = { ...init.headers, "cf-connecting-ip": IP, "content-length": String(bayt.length) };
+    const req = new Request("https://forms.test" + url.pathname + url.search, { method: init.method, headers, body: bayt });
+    const pending = [];
+    const res = await generate(req, new URL(req.url), ENV, APP, { waitUntil: p => pending.push(p) }, { fetch: llm });
+    const metin = await res.text();
+    await Promise.all(pending);
+    kayit.push({ yol: url.pathname, status: res.status });
+    return new Response(metin, { status: res.status, headers: { "content-type": res.headers.get("content-type") || "" } });
+  };
+  return { f, kayit };
+}
+
+test("sözleşme: gerçek worker uçları — yonet → 6 sahne → tur 1 (puan 6) → tur 2 (bitti) ; iş D1'de 'bitti'", async () => {
+  const db = freshDb();
+  const llm = sahteFetch(akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
+  const w = workerFetch(db, llm.f);
+  const Pro = proYap();
+  const { s, tip } = kur({ f: w.f, Pro, jeton: () => tok("B") });
+  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(tip("hata").length, 0, JSON.stringify(tip("hata")[0]));
+  assert.equal(r.durum, "bitti");
+  assert.equal(r.tur, 2);
+  assert.equal(r.tur_max, 4);
+  assert.deepEqual(r.sahneler.map(x => x.id), SAHNE_IDLER);
+  assert.equal(r.sahneler.every(x => !x.yedek && typeof x.kod === "string"), true);
+  assert.equal(isOku(db, r.is_id).durum, "bitti");
+  assert.equal(llm.istekler.length, 1 + 6 + 2);
+  assert.ok(w.kayit.every(k => k.status === 200), JSON.stringify(w.kayit));
+  assert.equal(Pro.cagri.length, 2);
+  assert.equal(Pro.cagri[0].sahneler.length, 6);
+});
+
+test("sözleşme: üye (Pro kapalı) → yonet 404 → not_found; tavan_video → taslak sonucu", async () => {
+  const db = freshDb();
+  const w = workerFetch(db, async () => { throw new Error("LLM çağrılmamalı"); });
+  const S0 = S.olustur({ api: API, fetch: w.f, jeton: () => tok("A"), Pro: proYap() });
+  await assert.rejects(S0.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" }), e => e.kod === "not_found" && e.http === 404);
+  // video tavanı çok düşük: yönetmen sonrası ilk sahne tahmini tavanı aşar → sahne 409 tavan_video → /is taslak → sonuç (hata değil)
+  const db2 = freshDb();
+  const llm = sahteFetch(akis());
+  const w2 = workerFetch(db2, llm.f, { AIVIDEO_F18: F18({ acik: "", tavan: 0.2 }) });
+  const { s, tip } = kur({ f: w2.f, Pro: proYap(), jeton: () => tok("B") });
+  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec" });
+  assert.equal(r.durum, "taslak");
+  assert.equal(isOku(db2, r.is_id).durum, "taslak");
+  assert.equal(llm.istekler.length, 1);   // tavan sahne çağrısından ÖNCE kesti; ek LLM yok
+  assert.equal(r.sahneler.every(x => x.yedek && x.kod === S.YEDEK_KOD), true);   // kodsuz sahneler yedek çizimle önizlenir
+  assert.equal(tip("hata").length, 0);
+  assert.equal(tip("son").length + tip("hata").length, 1);
+});
