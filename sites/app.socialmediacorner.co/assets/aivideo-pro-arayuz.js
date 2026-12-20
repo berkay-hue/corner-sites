@@ -5,6 +5,9 @@
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
    F19-11: beta etiketi sunucunun beta listesi VEYA SmcAvPro.bicimBilgi(id).beta (biçim üst verisi) ile konur (betaMi):
    burç ızgarası, ilk ne gördün, mum seç testi; worker eski beta listesini gönderse de etiket görünür.
+   Viral Pro sonuç ekranı: açılır sonuç paneli (details, varsayılan açık; kapalıyken başlık + puan + süre), Hazır/Taslak rozeti +
+   taslak nedeni (sunucu taslak_neden: tavan/tur/esik/denetim; yoksa genel metin), geniş ekranda önizleme | eylemler + bilgi +
+   geri bildirim (1–5 yıldız, ≤ 500 karakter not, hızlı not çipleri; Gönder → /pro/geri, Revize → /pro/yonet {revize, not}), Ayrıntılar.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -26,7 +29,20 @@
       bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', turHazirlik: 'Hazırlık', sahneSay: 'Sahne {i} / {n}',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.', kapatUyari: 'Sekmeyi kapatırsan iş kaldığı turdan sürer.',
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
-      sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Bütçe tavanı doldu; eldeki en iyi sürüm gösteriliyor.',
+      sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Eldeki en iyi sürüm gösteriliyor.',
+      taslakTavan: 'Bu videonun bütçe tavanı doldu; eldeki en iyi sürüm gösteriliyor.', taslakTur: 'İnceleme turları bitti; eldeki en iyi sürüm gösteriliyor.',
+      taslakEsik: 'Kalite eşiğine ulaşılamadı; eldeki en iyi sürüm gösteriliyor.', taslakDenetim: 'Video planı denetimden geçmedi; eldeki sürüm gösteriliyor.',
+      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Eleştirmen eşiğini geçti.', ozetPuan: 'Puan {p}', ozetSure: '{n} sn',
+      geriTurNot: 'Tur {n} sürümü gösteriliyor; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
+      aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'İnceleme turu', aYedek: 'Yedek düzenle çizilen sahne', aIstem: 'İstem',
+      gbBaslik: 'Geri bildirim', gbYildiz: 'Puanın', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
+      gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı not ekle',
+      cipTempo: 'Daha hızlı tempo', cipKisa: 'Metinleri kısalt', cipRenk: 'Renkler daha canlı', cipKanca: 'Kancayı güçlendir',
+      gbGonder: 'Geri bildirimi gönder', gbGonderiliyor: 'Gönderiliyor…', gbTamam: 'Teşekkürler, geri bildirimin kaydedildi.',
+      gbBos: 'Bir yıldız seç ya da not yaz.', notKisa: 'Revize için en az 3 karakterlik not yaz.', notUzun: 'Not en çok 500 karakter olabilir.',
+      notGecersiz: 'Not geçersiz. 3 ile 500 karakter arasında yaz.', puanGecersiz: 'Puan 1 ile 5 arasında olmalı.',
+      revize: 'Bu notla revize et', revizeNot: 'Revize, notunla yeni bir Pro video başlatır.', revizeBaslik: 'Notunla revize hazırlanıyor',
+      sonucaDon: 'Sonuca dön',
       puan: 'Eleştirmen puanı {p} (eşik {e})', yedekNot: '{n} sahne yedek düzenle çizildi.',
       oynat: 'Oynat', durdur: 'Durdur', hazirla: 'Videoyu hazırla', hazirlaniyor: 'Video hazırlanıyor… %{p}', indir: 'İndir',
       disaYok: 'Bu tarayıcı videoyu dışa aktaramıyor. Chrome ya da Edge ile dene.', disaHata: 'Video hazırlanamadı. Tekrar dene.',
@@ -45,7 +61,20 @@
       bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', turHazirlik: 'Preparation', sahneSay: 'Scene {i} / {n}',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.', kapatUyari: 'If you close the tab, the job resumes from its last round.',
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
-      sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'The budget cap was reached; showing the best version so far.',
+      sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'Showing the best version so far.',
+      taslakTavan: 'This video reached its budget cap; showing the best version so far.', taslakTur: 'All review rounds were used; showing the best version so far.',
+      taslakEsik: 'The quality threshold was not reached; showing the best version so far.', taslakDenetim: 'The video plan did not pass checks; showing the version we have.',
+      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the critic threshold.', ozetPuan: 'Score {p}', ozetSure: '{n} s',
+      geriTurNot: 'Showing the round {n} version; later rounds scored lower.', ayrinti: 'Details',
+      aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Review round', aYedek: 'Scenes drawn with the fallback layout', aIstem: 'Prompt',
+      gbBaslik: 'Feedback', gbYildiz: 'Your rating', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
+      gbNotYer: 'What did you like, and what should change?', gbCip: 'Add a quick note',
+      cipTempo: 'Faster pacing', cipKisa: 'Shorten the text', cipRenk: 'More vivid colors', cipKanca: 'Stronger hook',
+      gbGonder: 'Send feedback', gbGonderiliyor: 'Sending…', gbTamam: 'Thanks, your feedback was saved.',
+      gbBos: 'Pick a star rating or write a note.', notKisa: 'Write a note of at least 3 characters to revise.', notUzun: 'The note can be up to 500 characters.',
+      notGecersiz: 'The note is not valid. Write between 3 and 500 characters.', puanGecersiz: 'The rating must be between 1 and 5.',
+      revize: 'Revise with this note', revizeNot: 'Revising starts a new Pro video with your note.', revizeBaslik: 'Preparing a revision with your note',
+      sonucaDon: 'Back to the result',
       puan: 'Critic score {p} (threshold {e})', yedekNot: 'Scenes drawn with the fallback layout: {n}.',
       oynat: 'Play', durdur: 'Stop', hazirla: 'Prepare video', hazirlaniyor: 'Preparing video… {p}%', indir: 'Download',
       disaYok: 'This browser cannot export the video. Try Chrome or Edge.', disaHata: 'The video could not be prepared. Please try again.',
@@ -118,6 +147,7 @@
     function calis(baslat, baslik) {
       const no = ++kosu;
       bekle(baslik);
+      bas.focus();   // basılan düğme (Başla/Revize/Tekrar) DOM'dan kalktı: odak başlığa, body'ye düşmez
       aktif = true;
       let p;
       try { p = baslat(); } catch (e) { p = Promise.reject(e); }
@@ -131,6 +161,7 @@
     /* ---- giriş formu ---- */
     function form(not, hataMi) {
       temizle();
+      sonR = null;
       govde.appendChild(el('p', 'av-yazi', M.aciklama));
       const fm = el('form', 'avp-form');
       fm.noValidate = true;
@@ -246,7 +277,7 @@
       if (h.kod === 'iptal') { form(M.iptalNot, false); bas.focus(); return; }
       temizle();
       bas.textContent = M.hataBaslik;
-      const n = el('p', 'not not-hata', h.metin);
+      const n = el('p', 'not not-hata', h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin);
       n.setAttribute('role', 'alert');
       govde.appendChild(n);
       const ey = el('div', 'av-eylem');
@@ -255,42 +286,188 @@
         t.setAttribute('data-birincil', '');
         ey.appendChild(t);
       }
+      if (sonR) { const x = sonR; ey.appendChild(dugme(M.sonucaDon, 'btn-cizgi', () => son(x))); }   // revize hatası: önceki sonuç kaybolmaz
       ey.appendChild(dugme(M.geri, 'btn-cizgi', () => { surucu.temizle(); bas.textContent = M.baslik; form(); }));
       govde.appendChild(ey);
       bas.focus();
     }
 
-    /* ---- son: önizleme + dışa aktarım + paylaşım ---- */
+    /* ---- son: durum rozeti + açılır sonuç paneli (önizleme | eylemler, bilgi, geri bildirim) + ayrıntılar ---- */
+    const NEDEN = { tavan: 'taslakTavan', tur: 'taslakTur', esik: 'taslakEsik', denetim: 'taslakDenetim' };
+    const CIPLER = ['cipTempo', 'cipKisa', 'cipRenk', 'cipKanca'];
+    const NOT_MAX = 500, NOT_MIN = 3;   // sunucu REVIZE_NOT_MAX / REVIZE_NOT_MIN (aivideo-pro.js)
+    const harf = s => Array.from(String(s || '')).length;
+    let sonR = null, indirUrl = null;   // sonR: revize hatasında "Sonuca dön" için son sonuç
+    function nedenMetni(r) {
+      if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || M.taslakNot;   // eski sunucu: genel metin
+      return typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik ? M.hazirNeden : '';
+    }
     function son(r) {
       temizle();
-      const taslak = r.durum === 'taslak';
+      sonR = r;
+      const taslak = r.durum === 'taslak', L = r.sahneler || [], toplam = zamanla(L).toplam;
       bas.textContent = taslak ? M.taslakBaslik : M.sonBaslik;
-      if (taslak) govde.appendChild(el('p', 'not not-uyari', M.taslakNot));
-      const bilgi = [];
-      if (typeof r.puan === 'number' && typeof r.esik === 'number') bilgi.push(f(M.puan, { p: r.puan, e: r.esik }));
-      if (r.tur_max > 0 && r.tur > 0) bilgi.push(f(M.tur, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }));
-      const yedek = (r.sahneler || []).filter(s => s.yedek).length;
-      if (yedek) bilgi.push(f(M.yedekNot, { n: yedek }));
-      if (bilgi.length) govde.appendChild(el('p', 'av-yazi', bilgi.join(' · ')));
+      const ad = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80) || M.baslik;
+      const neden = nedenMetni(r);
+      const kutu = el('details', 'avp-sonuc');
+      kutu.open = true;
+      const oz = el('summary', 'avp-sonuc-ozet');
+      oz.appendChild(el('span', 'avp-durum ' + (taslak ? 'avp-durum-taslak' : 'avp-durum-hazir'), taslak ? M.durumTaslak : M.durumHazir));
+      if (neden) oz.appendChild(el('span', 'avp-sonuc-neden', neden));
+      const sat = el('span', 'avp-sonuc-satir'), ozk = [];
+      sat.appendChild(el('span', 'avp-sonuc-ad', ad));
+      if (typeof r.puan === 'number') ozk.push(f(M.ozetPuan, { p: r.puan }));
+      if (toplam > 0) ozk.push(f(M.ozetSure, { n: Math.round(toplam) }));
+      if (ozk.length) sat.appendChild(el('span', 'avp-sonuc-ek', ozk.join(' · ')));
+      oz.appendChild(sat); kutu.appendChild(oz);
+
+      const izg = el('div', 'avp-sonuc-izgara'), sag = el('div', 'avp-sonuc-sag');
       const ob = el('div', 'av-onizleme avp-onizleme'), cv = el('canvas', 'av-tuval avp-tuval');
       cv.width = ONIZ.w; cv.height = ONIZ.h;
       cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.onizlemeAd);
-      ob.appendChild(cv); govde.appendChild(ob);
-      const ey = el('div', 'av-eylem');
+      ob.appendChild(cv); izg.appendChild(ob);
+      const ey = el('div', 'av-eylem avp-sonuc-arac');
       const oy = dugme(M.oynat, 'btn-cizgi', () => { if (oniz) oniz.oynat(oy); });
-      const hz = dugme(M.hazirla, 'btn-ana', () => disaAktar(r, hz, durumP, yayin));
+      const hz = dugme(M.hazirla, 'btn-ana', () => disaAktar(r, hz, durumP, yayin, ind));
       hz.setAttribute('data-birincil', '');
-      ey.appendChild(oy); ey.appendChild(hz);
-      ey.appendChild(dugme(M.yeni, 'btn-cizgi', () => { surucu.temizle(); sonIstem = ''; bas.textContent = M.baslik; form(); bas.focus(); }));
-      govde.appendChild(ey);
+      const ind = el('a', 'btn btn-cizgi avp-indir', M.indir);
+      ind.hidden = true;   // video hazırlanınca açılır
+      ey.appendChild(oy); ey.appendChild(hz); ey.appendChild(ind); sag.appendChild(ey);
       const durumP = el('p', 'av-yazi avp-disa');
       durumP.setAttribute('role', 'status');
-      govde.appendChild(durumP);
+      sag.appendChild(durumP);
       const yayin = el('div', 'avp-yayin');
-      govde.appendChild(yayin);
+      sag.appendChild(yayin);
+      const yedekler = L.map((s, i) => (s && s.yedek ? i + 1 : 0)).filter(Boolean);
+      const bilgi = [];
+      if (typeof r.puan === 'number' && typeof r.esik === 'number') bilgi.push(f(M.puan, { p: r.puan, e: r.esik }));
+      if (r.tur_max > 0 && r.tur > 0) bilgi.push(f(M.tur, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }));
+      if (yedekler.length) bilgi.push(f(M.yedekNot, { n: yedekler.length }));
+      if (Number(r.geri_tur) > 0) bilgi.push(f(M.geriTurNot, { n: r.geri_tur }));
+      if (bilgi.length) { const ul = el('ul', 'avp-sonuc-bilgi'); bilgi.forEach(x => ul.appendChild(el('li', null, x))); sag.appendChild(ul); }
+      if (r.is_id) sag.appendChild(geriBildirim(r));
+      izg.appendChild(sag); kutu.appendChild(izg);
+
+      const ay = el('details', 'avp-ayrinti'), dl = el('dl', 'avp-ayrinti-liste');
+      ay.appendChild(el('summary', null, M.ayrinti));
+      const satir = (k, v) => { if (v === '' || v == null) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, String(v))); };
+      const bc = r.proje && typeof r.proje.bicim === 'string' ? r.proje.bicim : '';
+      satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
+      satir(M.aSahne, L.length || '');
+      satir(M.aSure, toplam > 0 ? f(M.ozetSure, { n: Math.round(toplam) }) : '');
+      satir(M.aTur, r.tur_max > 0 && r.tur > 0 ? f(M.tur, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }) : '');
+      satir(M.aYedek, yedekler.join(', '));
+      satir(M.aIstem, sonIstem);
+      satir(M.aIs, typeof r.is_id === 'string' ? r.is_id : '');
+      ay.appendChild(dl); kutu.appendChild(ay);
+      govde.appendChild(kutu);
+
+      const alt = el('div', 'av-eylem avp-sonuc-alt');
+      alt.appendChild(dugme(M.yeni, 'btn-cizgi', () => { surucu.temizle(); sonIstem = ''; bas.textContent = M.baslik; form(); bas.focus(); }));
+      govde.appendChild(alt);
       oniz = onizleme(r, cv, durumP);
       bas.focus();
-      duyur(bas.textContent);
+      duyur(bas.textContent + (neden ? ' ' + neden : ''));
+    }
+
+    /* geri bildirim: 1–5 yıldız + ≤ 500 karakter not + hızlı not çipleri; Gönder yalnız kaydeder (/pro/geri),
+       Revize aynı notla yeni Pro işi başlatır (/pro/yonet {revize, not}) */
+    function alanHata(h) {
+      const fl = h && h.ek && h.ek.field;
+      if (h && h.kod === 'bad_input' && fl === 'not') return M.notGecersiz;
+      if (h && h.kod === 'bad_input' && fl === 'puan') return M.puanGecersiz;
+      return S.hataMetni(h && h.kod ? h.kod : 'genel', EN);
+    }
+    function geriBildirim(r) {
+      const b = el('section', 'avp-geri'), hb = el('h3', 'avp-geri-baslik', M.gbBaslik);
+      hb.id = kimlik('gb'); b.setAttribute('aria-labelledby', hb.id); b.appendChild(hb);
+      let puan = 0, gidiyor = false;
+      const yl = el('p', 'avp-geri-etiket', M.gbYildiz), ys = el('div', 'avp-yildizlar'), yb = [];
+      /* radiogroup + roving tabindex + oklar/Home/End (F13 aivideo-puan.js ile aynı); seçili yıldıza tekrar basmak = 0 */
+      yl.id = kimlik('yl'); ys.setAttribute('role', 'radiogroup'); ys.setAttribute('aria-labelledby', yl.id);
+      const yildizYaz = () => yb.forEach((x, i) => {
+        x.setAttribute('aria-checked', i + 1 === puan ? 'true' : 'false');
+        x.tabIndex = (puan ? i + 1 === puan : i === 0) ? 0 : -1;
+        x.className = 'btn avp-yildiz' + (i < puan ? ' avp-yildiz-dolu' : '');
+      });
+      const yildizSec = (n, odak) => {
+        puan = n; yildizYaz(); dp.textContent = '';
+        if (odak) yb[Math.max(n, 1) - 1].focus();
+      };
+      for (let i = 1; i <= 5; i++) {
+        const y = dugme('★', 'avp-yildiz', () => yildizSec(puan === i ? 0 : i, false));
+        y.setAttribute('role', 'radio');
+        y.setAttribute('aria-label', f(M.yildiz, { n: i }));
+        y.addEventListener('keydown', e => {
+          const k = e.key, h = k === 'ArrowRight' || k === 'ArrowUp' ? (i >= 5 ? 1 : i + 1)
+            : k === 'ArrowLeft' || k === 'ArrowDown' ? (i <= 1 ? 5 : i - 1) : k === 'Home' ? 1 : k === 'End' ? 5 : 0;
+          if (!h) return;
+          e.preventDefault();
+          yildizSec(h, true);
+        });
+        yb.push(y); ys.appendChild(y);
+      }
+      yildizYaz();
+      b.appendChild(yl); b.appendChild(ys);
+
+      const alan = el('div', 'alan-k avp-geri-not'), lb = el('label', null, M.gbNot), ta = el('textarea', 'st-girdi');
+      ta.id = kimlik('gn'); lb.htmlFor = ta.id; ta.rows = 3; ta.maxLength = NOT_MAX * 2; ta.placeholder = M.gbNotYer;   // maxLength UTF-16 sayar; sınır harf() ile (kod noktası, sunucu ile aynı)
+      ta.setAttribute('autocomplete', 'off');
+      const sy = el('p', 'avp-sayac'), ah = el('p', 'alan-hata');
+      sy.id = kimlik('sy'); ah.id = kimlik('gh'); ah.hidden = true;
+      ta.setAttribute('aria-describedby', sy.id);
+      const say = () => { sy.textContent = f(M.sayac, { n: harf(ta.value), m: NOT_MAX }); };
+      function notUyar(yazi) {
+        ah.textContent = yazi; ah.hidden = !yazi;
+        if (yazi) { ta.setAttribute('aria-invalid', 'true'); ta.setAttribute('aria-describedby', sy.id + ' ' + ah.id); }
+        else { ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id); }
+      }
+      ta.addEventListener('input', () => { say(); notUyar(harf(ta.value.trim()) > NOT_MAX ? M.notUzun : ''); });
+      say();
+      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(sy); alan.appendChild(ah); b.appendChild(alan);
+
+      const cs = el('div', 'avp-cipler');
+      cs.setAttribute('role', 'group'); cs.setAttribute('aria-label', M.gbCip);
+      CIPLER.forEach(k => cs.appendChild(dugme(M[k], 'btn-cizgi avp-cip', () => {
+        const v = ta.value.trim(), x = M[k];
+        if (v.indexOf(x) < 0) {
+          const yeni = v ? v + (/[.!?]$/.test(v) ? ' ' : '. ') + x : x;
+          if (harf(yeni) <= NOT_MAX) { ta.value = yeni; say(); notUyar(''); }
+        }
+        ta.focus();
+      })));
+      b.appendChild(cs);
+
+      const ey = el('div', 'av-eylem avp-geri-eylem');
+      const gd = dugme(M.gbGonder, 'btn-cizgi', gonder), rv = dugme(M.revize, 'btn-cizgi', revizeEt);
+      ey.appendChild(gd); ey.appendChild(rv); b.appendChild(ey);
+      b.appendChild(el('p', 'avp-not', M.revizeNot + (Number(B.hak) > 0 ? ' ' + f(M.notHak, { n: B.hak }) : '')));
+      const dp = el('p', 'av-yazi avp-geri-durum');
+      dp.setAttribute('role', 'status');
+      b.appendChild(dp);
+
+      function gonder() {
+        if (gidiyor) return;
+        const v = ta.value.trim();
+        if (!puan && !v) { dp.textContent = M.gbBos; return; }
+        if (v && (harf(v) < NOT_MIN || harf(v) > NOT_MAX)) { notUyar(harf(v) > NOT_MAX ? M.notUzun : M.notGecersiz); ta.focus(); return; }
+        gidiyor = true; gd.setAttribute('aria-disabled', 'true'); dp.textContent = M.gbGonderiliyor;
+        let p;
+        try { p = surucu.geri(r.is_id, puan || null, v); } catch (e) { p = Promise.reject(e); }
+        Promise.resolve(p).then(() => { dp.textContent = M.gbTamam; }, h => {
+          const yazi = alanHata(h);
+          if (yazi === M.notGecersiz) notUyar(yazi);
+          dp.textContent = yazi;
+        }).then(() => { gidiyor = false; gd.removeAttribute('aria-disabled'); });
+      }
+      function revizeEt() {
+        const v = ta.value.trim(), n = harf(v);
+        const uyari = n < NOT_MIN ? M.notKisa : n > NOT_MAX ? M.notUzun : '';
+        notUyar(uyari);
+        if (uyari) { ta.focus(); return; }
+        calis(() => surucu.revize(r.is_id, v), M.revizeBaslik);
+      }
+      return b;
     }
 
     function zamanla(L) {
@@ -345,7 +522,7 @@
       };
     }
 
-    async function disaAktar(r, b, durumP, yayin) {
+    async function disaAktar(r, b, durumP, yayin, ind) {
       if (b.getAttribute('aria-disabled') === 'true' || !oniz || !oniz.H) return;
       b.setAttribute('aria-disabled', 'true');
       durumP.textContent = f(M.hazirlaniyor, { p: 0 });
@@ -360,9 +537,9 @@
       } catch (e) { durumP.textContent = M.disaHata; return; } finally { b.removeAttribute('aria-disabled'); }
       durumP.textContent = '';
       yayin.textContent = '';
-      const url = URL.createObjectURL(sonuc.blob), a = el('a', 'btn btn-cizgi avp-indir', M.indir);
-      a.href = url; a.download = 'viral-pro.' + sonuc.uzanti;
-      const ey = el('div', 'av-eylem'); ey.appendChild(a); yayin.appendChild(ey);
+      if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } }
+      indirUrl = URL.createObjectURL(sonuc.blob);
+      ind.href = indirUrl; ind.download = 'viral-pro.' + sonuc.uzanti; ind.hidden = false;   // araç çubuğunda İndir
       const Y = w.SmcYayin;
       if (!Y || typeof Y.ac !== 'function') { yayin.appendChild(el('p', 'not not-uyari', M.yayinYok)); return; }
       const ilk = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80);

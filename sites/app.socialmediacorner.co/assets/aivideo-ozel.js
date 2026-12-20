@@ -178,7 +178,7 @@
 
     /* ---------- kip seçici: yalnız aivideo_kredi.yaratici_acik doğruysa görünür; kredi yetmezse Yaratıcı pasif + gerekçe ---------- */
     /* F11d-5: degisti(kip) isteğe bağlı; seçim değişince 'yaratici' | 'standart' bildirir (radyo değişimi kapta dinlenir, ciz yeniden çizse de
-       kap kalır; kredi gelip Yaratıcı pasifleşir ya da kip gizlenirse 'standart'). Dönüş anahtarları {kok, yaratici} değişmez. */
+       kap kalır; kredi gelip Yaratıcı pasifleşir ya da kip gizlenirse 'standart'). Dönüş {kok, yaratici, sec}. */
     function kip(degisti) {
       var kap = el('div', 'av-kip'), sec = null, son = false;
       kap.hidden = true;
@@ -217,9 +217,20 @@
       dinle = ciz;
       if (KREDI) ciz(KREDI);
       oku().then(function (K) { if (dinle === ciz && K) ciz(K); });
+      /* Viral ↔ Yaratıcı: sec(deger) programatik seçim ('standart' | 'yaratici'); change olayı yerine bildir() çağrılır, degisti tetiklenir
+         (Stil ızgarası/brif/KA görünürlüğü güncellenir). Kip gizliyse ya da Yaratıcı pasifken 'yaratici' istenirse dokunmaz. Dönüş: durum değiştiyse true */
+      function secYap(deger) {
+        if (!sec || kap.hidden || (deger !== 'standart' && deger !== 'yaratici')) return false;
+        if (deger === 'yaratici' && sec.radyolar[1].disabled) return false;
+        var once = durum();
+        sec.value = deger;
+        bildir();
+        return durum() !== once;
+      }
       return {
         kok: kap,
-        yaratici: durum
+        yaratici: durum,
+        sec: secYap
       };
     }
 

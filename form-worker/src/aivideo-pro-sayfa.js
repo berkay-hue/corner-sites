@@ -5,9 +5,12 @@
 // şart koşar). Yükleme yolu ikili gövdeyi JSON'a çevirmez; imza gövdenin gerçek SHA-256'sına bağlıdır (başka/değiştirilmiş PNG 403).
 // PNG çözülmez (10 ms CPU): yalnız 8 baytlık imza denetlenir, bayt dizisi base64'e çevrilip Opus'a görsel blok olarak gider.
 // Kalite kapısı ve tur sayısı sunucudadır (AIVIDEO_F18.pro esik/tur); istemci yalnız sıradaki turu gönderebilir.
+// Erken çıkış (F19-8): her turda değerlendirilen kodlar 'kod' adımına yazılır (anlık görüntü). Puan önceki en iyi turun altına düşerse
+// o turun yamaları uygulanmaz, kodlar en iyi turun görüntüsüne döner (teslim puanı = en iyi). Art arda iki tur en iyi puanı
+// geçemezse döngü durur. Tavan/tur/eşik değerleri değişmez; yalnız gereksiz turlar kesilir.
 
 import { json, fail } from "./generate.js";
-import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, TASLAK_SET, ndjson, PRO_TUR_UST } from "./aivideo-pro.js";
+import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, taslakYaz, ilkIsMi, ndjson, PRO_TUR_UST } from "./aivideo-pro.js";
 import { proOn, isYukle, llmAdim, projeOku } from "./aivideo-pro-is.js";
 import { yamaUygula, utf8 } from "./aivideo-pro-yama.js";
 import { elestiriIstem, elestiriTemizle, ELESTIRI_SEMA, ELESTIRI_MAX_TOKENS, KURAL_MAX, PRO_ELESTIRI_SURUM } from "./aivideo-pro-elestir.js";
@@ -87,7 +90,32 @@ const sayfaGovde = (is, pro, tur, durum, e, yama, sahneler, tekrar) => ({
   ok: true, is_id: is.is_id, tur, tur_max: turMax(pro), durum, surum: PRO_ELESTIRI_SURUM,
   puan: e?.puan ?? 0, esik: kaliteEsik(pro), bitti: e?.bitti === true, notlar: e?.notlar ?? "", yamalar: e?.yamalar ?? [],
   uygulanan: yama?.uygulanan ?? [], hatalar: yama?.hatalar ?? [], sahneler, deneme_hak: Number(is.deneme_hak) || 0, tekrar,
+  teslim_puan: Number.isFinite(yama?.teslim) ? yama.teslim : e?.puan ?? 0, geri_tur: Number(yama?.geri) || 0,
+  taslak_neden: durum === "taslak" ? is.taslak_neden || null : null,
 });
+
+// Önceki turlar: eleştiri puanları (tur sırasıyla) + en iyi puanlı turun kod görüntüsü (eşitlikte sonraki tur)
+export async function turGecmisi(c, isId, tur) {
+  const bos = { puanlar: [], enIyi: -1, enIyiTur: 0, goruntu: null };
+  if (tur <= 1) return bos;
+  const { results = [] } = await c.db.prepare("SELECT tur_no, adim, sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no BETWEEN 1 AND ? AND adim IN ('elestiri', 'kod')")
+    .bind(isId, tur - 1).all();
+  const oku = r => { try { return JSON.parse(r?.sonuc ?? "null"); } catch { return null; } };
+  const g = { ...bos };
+  for (let t = 1; t < tur; t++) {
+    const p = Number(oku(results.find(r => Number(r.tur_no) === t && r.adim === "elestiri"))?.puan);
+    if (!Number.isFinite(p)) continue;
+    g.puanlar.push(p);
+    const k = oku(results.find(r => Number(r.tur_no) === t && r.adim === "kod"));
+    if (nesne(k) && p >= g.enIyi) Object.assign(g, { enIyi: p, enIyiTur: t, goruntu: k });
+  }
+  return g;
+}
+// Puan dizisinde son iki tur, kendinden önceki en iyiyi geçemediyse durgun (en az 3 tur)
+export function durgunMu(puanlar) {
+  const n = puanlar.length, artis = k => puanlar[k] > Math.max(...puanlar.slice(0, k));
+  return n >= 3 && !artis(n - 1) && !artis(n - 2);
+}
 
 async function tekrarYanit(c, pro, isId, uid, tur) {
   const { is } = await isYukle(c, uid, isId);
@@ -111,34 +139,49 @@ async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
     ozellik: "avpro_elestiri", durum: "tur", ilerle });
   if (r.hata) return { durum: r.hata[1], govde: { ok: false, error: r.hata[0], charged: false, ...(r.hata[2] || {}) } };
   const e = elestiriTemizle(r.obj);
-  const y = yamaUygula(sahneler, e.yamalar);
-  const son = tur >= tm, now = Date.now();
-  // kalite kapısı sunucuda: eşik + (model bitti dedi ya da son tur) → bitti; kapı geçilmeden döngü biterse taslak (iadesiz, 1 ücretsiz deneme)
-  const yeni = e.puan >= kaliteEsik(pro) && (e.bitti || son) ? "bitti" : e.bitti || son ? "taslak" : "tur";
-  const set = yeni === "bitti" ? ["durum = 'bitti', bitis = ?", [now]] : yeni === "taslak" ? [TASLAK_SET, [now]] : ["durum = 'tur'", []];
-  const yamaKayit = { uygulanan: y.uygulanan, hatalar: y.hatalar };
-  const degisen = new Set(y.uygulanan.map(i => e.yamalar[i]?.sahne));
+  // erken çıkış: puan önceki en iyinin altındaysa yamalar uygulanmaz, kodlar en iyi turun görüntüsüne döner
+  const gc = await turGecmisi(c, isId, tur);
+  const geri = gc.goruntu !== null && e.puan < gc.enIyi;
+  const y = geri
+    ? { sahneler: sahneler.map(s => ({ ...s, kod: typeof gc.goruntu[s.id] === "string" ? gc.goruntu[s.id] : s.kod })), uygulanan: [], hatalar: [] }
+    : yamaUygula(sahneler, e.yamalar);
+  const son = tur >= tm, now = Date.now(), esik = kaliteEsik(pro);
+  const teslim = geri ? gc.enIyi : e.puan, durgun = durgunMu([...gc.puanlar, e.puan]);
+  // kalite kapısı sunucuda: eşik + (model bitti dedi / son tur / durgunluk / en iyiye dönüş) → bitti; kapı geçilmeden döngü biterse
+  // taslak (iadesiz, 1 ücretsiz deneme). Neden: son tur → 'tur', aksi halde eşik altı → 'esik'.
+  const kapanis = son || durgun || (geri ? gc.enIyi >= esik : e.bitti);
+  const yeni = kapanis ? (teslim >= esik ? "bitti" : "taslak") : "tur";
+  const neden = yeni === "taslak" ? (son ? "tur" : "esik") : null;
+  const set = yeni === "bitti" ? ["durum = 'bitti', bitis = ?", [now]] : yeni === "taslak" ? [null, [now]] : ["durum = 'tur'", []];
+  const yamaKayit = { uygulanan: y.uygulanan, hatalar: y.hatalar, teslim, geri: geri ? gc.enIyiTur : 0 };
+  const degisen = geri
+    ? new Set(y.sahneler.filter((s, i) => s.kod !== sahneler[i].kod).map(s => s.id))
+    : new Set(y.uygulanan.map(i => e.yamalar[i]?.sahne));
+  const goruntu = JSON.stringify(Object.fromEntries(sahneler.filter(s => typeof s.kod === "string").map(s => [s.id, s.kod])));
   // bekçi: istek başına rastgele yazım işareti. Sahne/yama yazımları yalnız BU istekte ana UPDATE uygulandıysa geçer; aynı (tur, sha)
   // eşzamanlı ikinci istek (eski is okuyup erken tekrar denetimini geçen) zaten yamalı kodu bir kez daha yamalayamaz.
   const yazim = hex(crypto.getRandomValues(new Uint8Array(16)));
   const bekci = "EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND yazim = ?)";
-  const sorgular = [
-    c.db.prepare(`UPDATE aivideo_pro_is SET tur_no = ?, son_hash = ?, yazim = ?, ${set[0]} WHERE is_id = ? AND durum = 'tur' AND tur_no = ?`)
+  const sorgular = ds => [
+    c.db.prepare(`UPDATE aivideo_pro_is SET tur_no = ?, son_hash = ?, yazim = ?, ${ds} WHERE is_id = ? AND durum = 'tur' AND tur_no = ?`)
       .bind(tur, sha, yazim, ...set[1], isId, tur - 1),
     ...y.sahneler.filter(s => degisen.has(s.id)).map(s =>
       c.db.prepare(`UPDATE aivideo_pro_sahne SET kod = ?, guncelleme = ? WHERE is_id = ? AND sahne = ? AND ${bekci}`)
         .bind(s.kod, now, isId, s.id, isId, yazim)),
     c.db.prepare(`INSERT OR REPLACE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) SELECT ?, ?, 'yama', ?, 0, ? WHERE ${bekci}`)
       .bind(isId, tur, JSON.stringify(yamaKayit), now, isId, yazim),
+    c.db.prepare(`INSERT OR REPLACE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) SELECT ?, ?, 'kod', ?, 0, ? WHERE ${bekci}`)
+      .bind(isId, tur, goruntu, now, isId, yazim),
   ];
-  const sonuc = await c.db.batch(sorgular);
+  // batch atomik: taslak_neden sütunu yoksa (0048 öncesi) hiçbir şey yazılmamış olur, taslakYaz nedensiz yeniden dener
+  const sonuc = yeni === "taslak" ? await taslakYaz(neden, ds => c.db.batch(sorgular(ds))) : await c.db.batch(sorgular(set[0]));
   if (Number(sonuc?.[0]?.meta?.changes) !== 1) {
     // yarış: aynı PNG başka istekle işlendiyse kayıtlı sonuç; başka bir tur işlendiyse sıra hatası
     const s = await c.db.prepare("SELECT tur_no, son_hash FROM aivideo_pro_is WHERE is_id = ?").bind(isId).first();
     if (Number(s?.tur_no) === tur && s?.son_hash === sha) return tekrarYanit(c, pro, isId, uid, tur);
     return { durum: 409, govde: { ok: false, error: "tur_sira", charged: false } };
   }
-  const guncel = { ...is, deneme_hak: yeni === "taslak" && !is.kaynak_is && Number(is.deneme_hak) === 0 ? 1 : is.deneme_hak };
+  const guncel = { ...is, deneme_hak: yeni === "taslak" && ilkIsMi(is) && Number(is.deneme_hak) === 0 ? 1 : is.deneme_hak, taslak_neden: neden };
   return { durum: 200, govde: sayfaGovde(guncel, pro, tur, yeni, e, yamaKayit, y.sahneler.map(s => ({ id: s.id, kod: s.kod, yedek: s.yedek })), r.tekrar === true) };
 }
 

@@ -187,17 +187,37 @@ export async function arizaYaz(c, isId, uid, kod, now = Date.now()) {
   return Number(r?.meta?.changes) === 1 ? iadeYaz(c, isId, uid, kod, now) : 0;
 }
 // Kalite kapısı geçilmedi / video tavanı doldu / tur bitti: son geçerli sürüm iadesiz teslim; iş ücretsiz denemenin kendisi değilse
-// 1 ücretsiz yeniden deneme hakkı (aynı istem, yeni tohum). ek: aynı UPDATE'e eklenecek "sütun = ?" çiftleri.
-export const TASLAK_SET = `durum = 'taslak', bitis = ?, deneme_hak = CASE WHEN kaynak_is IS NULL AND deneme_hak = 0 THEN 1 ELSE deneme_hak END`;
+// 1 ücretsiz yeniden deneme hakkı (aynı istem, yeni tohum). Revize işi (girdi.revize.kaynak = kaynak_is) ücretli yeni iştir, o da hak alır;
+// ücretsiz denemenin kendisi (kaynak_is ≠ revize kaynağı) almaz. Bağlanacak tek değer: bitis.
+export const TASLAK_SET = `durum = 'taslak', bitis = ?, deneme_hak = CASE WHEN (kaynak_is IS NULL OR kaynak_is = json_extract(girdi, '$.revize.kaynak')) AND deneme_hak = 0 THEN 1 ELSE deneme_hak END`;
+// Taslak nedeni (göç 0048): tavan = iş başı bütçe tavanı, tur = tur sınırı, esik = eşik altı / iyileşme durdu, denetim = proje denetimi.
+// Dizgiye yalnız bu sabit listeden değer girer (bağlama sırası TASLAK_SET ile aynı kalır).
+export const TASLAK_NEDEN = Object.freeze(["tavan", "tur", "esik", "denetim"]);
+export const taslakSet = neden => `${TASLAK_SET}, taslak_neden = '${TASLAK_NEDEN.includes(neden) ? neden : "esik"}'`;
+// 0048 uygulanmadan yayınlanan worker'a karşı savunma: taslak_neden sütunu yoksa aynı yazım nedensiz (TASLAK_SET) tekrarlanır; iş yine
+// taslakta kapanır, deneme hakkı yine doğar. kos(set) yazımı yapar (tek UPDATE ya da atomik batch; ilk deneme hiçbir şey yazmamış olur).
+export const nedenYok = e => /no such column\W*taslak_neden/i.test(String(e?.message || ""));
+export async function taslakYaz(neden, kos) {
+  try { return await kos(taslakSet(neden)); }
+  catch (e) { if (nedenYok(e)) return kos(TASLAK_SET); throw e; }
+}
+// TASLAK_SET CASE'inin JS karşılığı: iş ücretsiz deneme hakkı alabilir mi (ücretsiz denemenin kendisi değil)
+export function ilkIsMi(is) {
+  if (!is?.kaynak_is) return true;
+  try { return JSON.parse(is.girdi)?.revize?.kaynak === is.kaynak_is; } catch { return false; }
+}
 
 // Asıl iş: rezerv (tavan/kilit/adet) → iş kaydı → yönetmen çağrısı → ölçüm → rezerv kapanışı → denetim → iş kaydı güncellemesi.
 // Dönüş { durum, govde } (yanıt biçiminden bağımsız; JSON ve NDJSON paylaşır). kaydet ctx'siz çağrılır (beklenir): rezerv ancak gerçek
 // ölçüm yazıldıktan sonra düşer. kaynak: ücretsiz yeniden denemede kaynak iş (girdi onun girdisidir; hak rezerv alındıktan sonra atomik düşer).
-async function yonet(c, a, pro, g, ilerle, kaynak = null) {
+// Revize (g.revize = {kaynak, not}): ücretli yeni iş, kaynak_is = revize kaynağı; önceki proje + kullanıcı notu yönetmene ayrı veri bloğunda
+// gider. Tavan, rezerv, tek açık iş ve günlük adet kuralları aynen geçerlidir. onceki: proYonetRoute'un sahip denetimiyle okuduğu proje.
+async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
-  const istem = proIstem({ ...g, tohum });
+  const istem = proIstem({ ...g, tohum, ...(g.revize && onceki && { revize: { onceki, not: g.revize.not } }) });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
+  const isKaynak = kaynak || g.revize?.kaynak || null;
   let rez;
   try { rez = await rezervAl(c, pro, uid, rezervTahmin(istem, maxTokens)); }
   catch (e) { if (noTable(e)) return { durum: 503, govde: { ok: false, error: "migration_pending", charged: false } }; throw e; }
@@ -212,7 +232,7 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null) {
       if (Number(h?.meta?.changes) !== 1) { kalan = 0; return { durum: 409, govde: { ok: false, error: "deneme_yok", charged: false } }; }
     }
     await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
-      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now, JSON.stringify(g), tohum, kaynak).run();
+      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now, JSON.stringify(g), tohum, isKaynak).run();
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
     } catch (e) {
@@ -240,9 +260,9 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null) {
   const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil });
   const usd = musdOf(r.usage, fiyatOf(r.model));
   // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
-  await c.db.prepare(denetim.ok ? "UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?"
-    : `UPDATE aivideo_pro_is SET usd = ?, proje = ?, ${TASLAK_SET} WHERE is_id = ?`)
-    .bind(...(denetim.ok ? [usd, JSON.stringify(proje), isId] : [usd, JSON.stringify(proje), Date.now(), isId])).run();
+  if (denetim.ok) await c.db.prepare("UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?").bind(usd, JSON.stringify(proje), isId).run();
+  else await taslakYaz("denetim", set => c.db.prepare(`UPDATE aivideo_pro_is SET usd = ?, proje = ?, ${set} WHERE is_id = ?`)
+    .bind(usd, JSON.stringify(proje), Date.now(), isId).run());
   const u = r.usage;
   return {
     durum: 200,
@@ -283,8 +303,13 @@ export async function proYonetRoute(c) {
   // e-posta kapısı: index.js GATED bu yolu içermez (paylaşılan dosya değişmesin); aynı koşul burada (platform.js emailUnverified)
   if (a.site === SMC_APP && a.user.email_verified === 0 && smtpReady(env)) return fail("email_unverified", 403, origin);
   // ücretsiz yeniden deneme: { tekrar: is_id } — aynı istem (kaynak işin girdisi), yeni tohum; hak kaynakta 1 ise
-  let girdi, kaynak = null;
-  if (body && typeof body === "object" && "tekrar" in body) {
+  // revize: { revize: is_id, not } — bitmiş/taslak işin projesi + kullanıcı notu ile ücretli yeni iş (aynı istem, bicim, dil, süre)
+  let girdi, kaynak = null, onceki = null;
+  if (nesne(body) && "revize" in body) {
+    const r = await revizeGirdi(c, a, body);
+    if (r.hata) return fail(r.hata[0], r.hata[1], origin, r.hata[2]);
+    ({ girdi, onceki } = r);
+  } else if (body && typeof body === "object" && "tekrar" in body) {
     if (typeof body.tekrar !== "string" || !IS_ID_RE.test(body.tekrar)) return fail("bad_input", 400, origin, { field: "tekrar" });
     let k;
     try { k = await c.db.prepare("SELECT girdi, deneme_hak FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.tekrar, a.user.id).first(); }
@@ -293,13 +318,49 @@ export async function proYonetRoute(c) {
     if (Number(k.deneme_hak) !== 1) return fail("deneme_yok", 409, origin);
     try { girdi = JSON.parse(k.girdi); } catch { return fail("server", 500, origin); }
     kaynak = body.tekrar;
+    // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa düz istemle sürer
+    if (girdi?.revize?.kaynak) onceki = await oncekiProje(c, a.user.id, girdi.revize.kaynak);
   } else {
     const g = proGovde(body);
     if (g.hata) return fail(g.hata[0], g.hata[1], origin, g.hata[2]);
     girdi = g.girdi;
   }
   const pro = proAyar(env);
-  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak));
-  const s = await yonet(c, a, pro, girdi, undefined, kaynak);
+  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki));
+  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki);
   return json(s.govde, s.durum, origin);
+}
+
+// ---- revize (F19-8) ----
+export const REVIZE_NOT_MAX = 500, REVIZE_NOT_MIN = 3;
+// Kullanıcı notu: NFC + kırpma; üst sınır ham metinde (kod noktası), alt sınır temizlenmiş metinde (istemTemizle) → { not } | { hata }
+export function notDenetle(not, { bos = false } = {}) {
+  if (not === undefined || not === null) return bos ? { not: "" } : { hata: ["bad_input", 400, { field: "not", min: REVIZE_NOT_MIN, max: REVIZE_NOT_MAX }] };
+  if (typeof not !== "string") return { hata: ["bad_input", 400, { field: "not" }] };
+  const n = not.normalize("NFC").trim();
+  if ([...n].length > REVIZE_NOT_MAX) return { hata: ["bad_input", 400, { field: "not", min: REVIZE_NOT_MIN, max: REVIZE_NOT_MAX }] };
+  const temiz = [...istemTemizle(n).replace(/&(?:amp|lt|gt);/g, "x")].length;
+  if (bos && temiz === 0) return { not: "" };
+  if (temiz < REVIZE_NOT_MIN) return { hata: ["bad_input", 400, { field: "not", min: REVIZE_NOT_MIN, max: REVIZE_NOT_MAX }] };
+  return { not: n };
+}
+async function oncekiProje(c, uid, isId) {
+  const k = await c.db.prepare("SELECT proje FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(isId, uid).first().catch(() => null);
+  try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; }
+}
+// → { girdi, onceki } | { hata }. Sahibi olmayan ya da bulunmayan iş 404; bitmemiş ya da projesiz iş 409 durum.
+async function revizeGirdi(c, a, body) {
+  if (typeof body.revize !== "string" || !IS_ID_RE.test(body.revize)) return { hata: ["bad_input", 400, { field: "revize" }] };
+  const nd = notDenetle(body.not);
+  if (nd.hata) return nd;
+  let k;
+  try { k = await c.db.prepare("SELECT girdi, proje, durum FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.revize, a.user.id).first(); }
+  catch (e) { if (noTable(e)) return { hata: ["migration_pending", 503] }; throw e; }
+  if (!k) return { hata: ["not_found", 404] };
+  if ((k.durum !== "bitti" && k.durum !== "taslak") || !k.proje) return { hata: ["durum", 409] };
+  let eski, onceki;
+  try { eski = JSON.parse(k.girdi); onceki = JSON.parse(k.proje); } catch { return { hata: ["server", 500] }; }
+  if (!nesne(eski) || !nesne(onceki)) return { hata: ["server", 500] };
+  const { istem, bicim, dil, sure_sn } = eski;
+  return { girdi: { istem, bicim, dil, sure_sn, revize: { kaynak: body.revize, not: nd.not } }, onceki };
 }

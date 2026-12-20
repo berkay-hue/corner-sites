@@ -61,7 +61,7 @@ function freshDb({ usage = true, dusunme = true, rezerv = true, dogrula = false 
   for (const m of BASE) db.exec(m);
   if (usage) db.exec(M("0036_llm_usage"));
   if (usage && dusunme) db.exec(M("0045_llm_usage_dusunme"));
-  if (rezerv) { db.exec(M("0046_aivideo_pro_rezerv")); db.exec(M("0047_aivideo_pro_is")); }
+  if (rezerv) { db.exec(M("0046_aivideo_pro_rezerv")); db.exec(M("0047_aivideo_pro_is")); db.exec(M("0048_aivideo_pro_geri")); }
   if (dogrula) db.exec(M("0023_email_verify"));
   const u = (ch, plan) => {
     const id = Number(db.prepare("INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, NULL, datetime('now'))")

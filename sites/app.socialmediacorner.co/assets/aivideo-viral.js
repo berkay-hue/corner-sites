@@ -24,12 +24,18 @@
       b: 'B kancasını dene', a: 'A kancasına dön', kancaNot: 'Kanca seçimi deneysel, garanti değil.',
       bDuyur: 'B kancası açılış sahnesine kondu.', aDuyur: 'A kancası geri kondu.',
       viral_hak: 'Viral video hakkın kalmadı.', viral_kilit: 'Viral video deneme hesabında ve süresi biten denemede açık değil.',
-      isleniyor: 'Bu proje için viral video zaten hazırlanıyor; biraz sonra tekrar dene.' },
+      isleniyor: 'Bu proje için viral video zaten hazırlanıyor; biraz sonra tekrar dene.',
+      yarNot: 'Yaratıcı moddayken işaretlersen mod Standart\'a alınır.',
+      stdDuyur: 'Viral video Standart modda üretilir; mod Standart\'a alındı.',
+      yarDuyur: 'Yaratıcı modda viral seçeneği kullanılmaz; Viral işareti kaldırıldı.' },
     en: { etiket: 'Viral video (experimental)', not: 'Short scenes and an opening picked from 3–5 hook candidates. The viral choice is experimental, not a guarantee. Uses 1 Viral video.',
       b: 'Try hook B', a: 'Back to hook A', kancaNot: 'Hook choice is experimental, not a guarantee.',
       bDuyur: 'Hook B is now in the opening scene.', aDuyur: 'Hook A is back.',
       viral_hak: 'You have no Viral videos left.', viral_kilit: 'Viral video is not available on the demo or an ended trial.',
-      isleniyor: 'A viral video for this project is already being prepared; try again shortly.' },
+      isleniyor: 'A viral video for this project is already being prepared; try again shortly.',
+      yarNot: 'Ticking it in Creative mode switches the mode to Standard.',
+      stdDuyur: 'Viral videos are made in Standard mode; the mode was switched to Standard.',
+      yarDuyur: 'The viral option is not used in Creative mode; Viral was unticked.' },
   };
   function sayi(x) { return typeof x === 'number' && isFinite(x) && x >= 0 ? x : null; }
   /* gosterilsinMi(quota) → true yalnız plan basic, viral alanı var ve dahil+paket = 0 */
@@ -88,7 +94,10 @@
     var v = q && q.aivideo_kredi && q.aivideo_kredi.viral;
     return !!v && typeof v === 'object' && v.kilitli !== true;
   }
-  /* kipAnahtar(d, en) → { kok, viral(), goster(b), kapat(b) }; gizli başlar */
+  /* kipAnahtar(d, en) → { kok, viral(), goster(b), yaratici(b), isaretle(b), degisti(fn, duyur) }; gizli başlar.
+     Sunucu kipi tek değerli (viral ya da yaratici): anahtar hiç pasifleşmez, iki seçim birbirini kapatır.
+     yaratici(b): Yaratıcı kipe geçişte ipucuna davranış notu eklenir; anahtar görünür ve işaretliyse işaret kalkar → duyuru metni döner ('' değilse).
+     degisti(fn, duyur): kullanıcı işaretleyince fn() çağrılır (Yaratıcıdaysa kipi Standart'a alır, aldıysa true) → duyur(stdDuyur) */
   function kipAnahtar(d, en) {
     var M = KIP_METIN[en ? 'en' : 'tr'];
     var kok = d.createElement('div'); kok.className = 'av-viral-kip'; kok.hidden = true;
@@ -97,8 +106,21 @@
     lb.appendChild(inp); lb.appendChild(d.createTextNode(' ' + M.etiket)); kok.appendChild(lb);
     var p = d.createElement('p'); p.className = 'ipucu'; p.id = 'av-viral-kip-not'; p.textContent = M.not; kok.appendChild(p);
     inp.setAttribute('aria-describedby', 'av-viral-kip-not');
-    return { kok: kok, viral: function () { return !kok.hidden && inp.checked && !inp.disabled; },
-      goster: function (b) { kok.hidden = !b; }, kapat: function (b) { inp.disabled = !!b; } };
+    /* viral(): F15 üretim kilidi kutuyu disabled yapar; seçim kilitte de okunur (gönderimde kilit gövdeden önce kurulur) */
+    var dinle = [];
+    inp.addEventListener('change', function () {
+      if (!inp.checked) return;
+      dinle.forEach(function (x) { var r = false; try { r = x.fn(); } catch (_) { r = false; } if (r && typeof x.duyur === 'function') x.duyur(M.stdDuyur); });
+    });
+    return { kok: kok, viral: function () { return !kok.hidden && inp.checked; },
+      goster: function (b) { kok.hidden = !b; },
+      yaratici: function (b) {
+        p.textContent = b ? M.not + ' ' + M.yarNot : M.not;
+        if (!b || kok.hidden || !inp.checked) return '';
+        inp.checked = false; return M.yarDuyur;
+      },
+      isaretle: function (b) { inp.checked = !!b; },
+      degisti: function (fn, duyur) { if (typeof fn === 'function') dinle.push({ fn: fn, duyur: duyur }); } };
   }
   /* kancaAl(x) → 1–4 satır, satır başına ≤48 karakter metin dizisi ya da null (sunucu kancaBol ≤2 satır üretir; kullanıcı düzeltmesi 4'e kadar) */
   function kancaAl(x) {

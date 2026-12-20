@@ -90,19 +90,26 @@ test("sayfa: PNG Opus'a base64 görsel blok gider; yamalar sunucuda uygulanır, 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const ist = s.istekler[0].body;
   assert.equal(ist.model, "claude-opus-5-5");
-  const [gorsel, metin] = ist.messages[0].content;
+  // avpe3 sırası: veri (proje, önbellekli) → kodlar (önbellekli) → görsel → küçük tur metni
+  const [veri, kodBlok, gorsel, metin] = ist.messages[0].content;
+  assert.equal(veri.type, "text");
+  assert.deepEqual(veri.cache_control, { type: "ephemeral", ttl: "1h" });
+  assert.match(veri.text, /<proje>/);
+  assert.deepEqual(kodBlok.cache_control, { type: "ephemeral", ttl: "1h" });
+  assert.match(kodBlok.text, /var n=12/);
   assert.equal(gorsel.type, "image");
   assert.equal(gorsel.source.media_type, "image/png");
   assert.equal(gorsel.source.data, Buffer.from(p).toString("base64"));
+  assert.equal(metin.cache_control, undefined);
   assert.match(metin.text, /Tur 1 \/ 4/);
   assert.match(metin.text, /"kontrast":3.1/);
-  assert.match(metin.text, /var n=12/);
+  assert.doesNotMatch(metin.text, /var n=12/);
   // yanıt
   assert.equal(r.body.tur, 1);
   assert.equal(r.body.durum, "tur");
   assert.equal(r.body.puan, 6);
   assert.equal(r.body.esik, 8);
-  assert.equal(r.body.surum, "avpe2");
+  assert.equal(r.body.surum, "avpe3");
   assert.deepEqual(r.body.uygulanan, [0]);
   assert.deepEqual(r.body.hatalar.map(h => [h.i, h.hata]), [[1, "denetim:yasak:window"], [2, "yok"]]);
   assert.equal(r.body.tekrar, false);
