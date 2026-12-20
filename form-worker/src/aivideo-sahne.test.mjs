@@ -2415,22 +2415,18 @@ test("F12-7f inceleme: Geliştir'de değişmeyen (ebeveyn) sahnede kabuk tekrar�
   assert.equal(one(db, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", eb).durum, "cizildi");
 });
 
-test("F12-7f inceleme: kabuk:geri yazılamazsa önbellek onaylı ('cizildi') eski kodu, onaylanmamış yeni tekrar satırına yeğler; yeni kod onaylanınca o döner", async () => {
+test("F12-7f inceleme 2: önbellek en yeni hatasız satırı döndürür (onayı yazılamamış daha yeni kod eski 'cizildi'yi geçer); kabuk:geri yazılınca eski kod döner", async () => {
   const db = freshDb({ gd: true });
   const { pid } = await hepsiKaydet(db, { film: NES_FILM(), gd: "gb" });
   const a = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3 }, { q: [kodLlm(KOD2)] });
   let r = await sonuc(db, { kod_id: a.body.kod_id, ok: true, kabuk: 3 });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  const b = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3, tekrar: true, onceki_hata: "kabuk:atlanan", onceki_adlar: "sekil" }, { q: [kodLlm(KOD3)] });
+  // elle yeniden üretim (tekrar:true): sahne_sonuc ok:true ulaşmadı, satır 'uretildi' kaldı → yeniden yüklemede yeni kod döner
+  const b = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3, tekrar: true }, { q: [kodLlm(KOD3)] });
   assert.deepEqual([b.body.ok, b.body.kod], [true, KOD3], JSON.stringify(b.body));
-  // istemci karşılaştırmayı bitiremedi (sayfa kapandı / kabuk:geri düştü): elenmiş olabilecek yeni kod dönmez
+  assert.equal(one(db, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", b.body.kod_id).durum, "uretildi");
   r = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3 });
-  assert.deepEqual([r.body.kod_id, r.body.kod, r.body.onbellek, r.f.llm], [a.body.kod_id, KOD2, true, 0]);
-  // yeni kod tutuldu (ok:true) → artık o döner
-  r = await sonuc(db, { kod_id: b.body.kod_id, ok: true, kabuk: 3 });
-  assert.equal(r.status, 200);
-  r = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3 });
-  assert.deepEqual([r.body.kod_id, r.body.onbellek], [b.body.kod_id, true]);
+  assert.deepEqual([r.body.kod_id, r.body.kod, r.body.onbellek, r.f.llm], [b.body.kod_id, KOD3, true, 0]);
   // kabuk:geri yazıldıysa ('hata') eski kod döner
   const db2 = freshDb({ gd: true });
   const { pid: p2 } = await hepsiKaydet(db2, { film: NES_FILM(), gd: "gb" });

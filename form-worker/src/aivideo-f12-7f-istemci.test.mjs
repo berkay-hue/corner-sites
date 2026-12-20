@@ -122,7 +122,7 @@ function eleman(at) {
   const a = { ...at };
   return { textContent: "", a, setAttribute(k, v) { a[k] = String(v); }, removeAttribute(k) { delete a[k]; }, getAttribute(k) { return a[k] ?? null; } };
 }
-function kurulum({ cevap, eskiDeger = 2, yeniDeger = 0, yeniHazir = "hazir" }) {
+function kurulum({ cevap, eskiDeger = 2, yeniDeger = 0, yeniHazir = "hazir", film: filmVer }) {
   const gonderilen = [], kayitlar = [], olcler = [];
   const w = {
     console: { warn() {}, info(m) { kayitlar.push(m); } },
@@ -153,8 +153,9 @@ function kurulum({ cevap, eskiDeger = 2, yeniDeger = 0, yeniHazir = "hazir" }) {
     kapat() {},
     sahnelerYap: (f) => f.sahneler.map((s, i) => ({ id: "s" + i + "_" + s.ozel.kod_id, i, sure: 4, kod: s.ozel.kod })),
     projeYap: () => ({ film: 1 }),
-    durum: (id) => (id.endsWith("_600") && yeniHazir !== "hazir" ? "bekliyor" : durumlar[id]),
-    hazirBekle: () => Promise.resolve(yeniHazir),
+    /* yeniHazir: "hazir" | "yedek" (host yeni kodu yedeğe düşürdü) | "sure" (13 sn bekleme doldu; host durumu değişmedi) */
+    durum: (id) => (id.endsWith("_600") && yeniHazir !== "hazir" ? (yeniHazir === "sure" ? "bekliyor" : "yedek") : durumlar[id]),
+    hazirBekle: () => Promise.resolve(yeniHazir === "sure" ? "yedek" : yeniHazir),
     olc: (id, t, en, boy, opt) => {
       olcler.push({ id, t, en, boy, den: !!(opt && opt.denetim) });
       const v = id.endsWith("_600") ? yeniDeger : eskiDeger;
@@ -168,7 +169,7 @@ function kurulum({ cevap, eskiDeger = 2, yeniDeger = 0, yeniHazir = "hazir" }) {
   } };
   const o = OZ.kur(c);
   o.ayarla({ kalan: 0 });
-  const film = { sahneler: [{ tur: "ozel", ozel: { kod_id: 10, kod: "eski", teknik: "cv" } }, { tur: "ozel", ozel: { kod_id: 11, kod: "diger", teknik: "cv" } }] };
+  const film = filmVer || { sahneler: [{ tur: "ozel", ozel: { kod_id: 10, kod: "eski", teknik: "cv" } }, { tur: "ozel", ozel: { kod_id: 11, kod: "diger", teknik: "cv" } }] };
   const P = { id: "pk", film, oran: "9:16" };
   const N = o.onizleme({ P: () => P, oy: () => ({ cal: true }), liste: () => liste, ciz() {} });
   return { N, film, dinle, gonderilen, kayitlar, olcler, rozet, not, yuklemeler: () => yuklemeler };
@@ -311,4 +312,69 @@ test("F12-7f inceleme: kabuk:geri ağ hatasında bir kez yeniden denenir; 4xx ye
     assert.equal(sonuclar(k).filter((x) => x[2] === "kabuk:geri").length, beklenen);
     k.N.kapat();
   }
+});
+
+test("F12-7f inceleme 2: sunucu kabuk tekrarını 400/ağ hatasıyla reddederse OTO bırakılır; sonraki host hatası tek otomatik onarımı (hataTekrar) yine tetikler", async () => {
+  for (const ret of [() => Promise.resolve(yanitYap(400, { error: "bad_input", field: "onceki_hata" })), () => Promise.reject(new TypeError("ag"))]) {
+    let n = 0;
+    const k = kurulum({ cevap: (g) => {
+      if (g.mod === "sahne" && g.onceki_hata === "kabuk:atlanan") { n++; return ret(); }
+      if (g.mod === "sahne") return yanitYap(200, { ok: true, kod_id: 700, kod: "onarim", teknik: "cv" });
+      return yanitYap(200, { ok: true });
+    } });
+    k.N.yukle(); await bekle();
+    await kareler(k, "s0_10", 2, 12);
+    await bekle(150);
+    assert.equal(n, 1);
+    assert.equal(k.film.sahneler[0].ozel.kod_id, 10);
+    assert.equal(k.rozet.a["aria-busy"], undefined);
+    k.dinle.yedek({ id: "s0_10", neden: "zaman" });
+    await bekle(150);
+    const t = sahneIstek(k);
+    assert.equal(t.length, 2, JSON.stringify(t));
+    assert.deepEqual(t[1], { mod: "sahne", kabuk: 3, proje_id: "pk", sahne_i: 0, tekrar: true, onceki_kod_id: 10, onceki_hata: "zaman" });
+    assert.equal(k.film.sahneler[0].ozel.kod_id, 700, "onarım kodu yazılır");
+    /* kabuk tekrarı yine bir kez: yeni kod da atlasa istek yok */
+    await kareler(k, "s0_700", 3, 30); await bekle(60);
+    assert.equal(sahneIstek(k).filter((g) => g.onceki_hata === "kabuk:atlanan").length, 1);
+    k.N.kapat();
+  }
+});
+
+test("F12-7f inceleme 2: sunucu tekrarı kabul ettiyse (kabuk_tekrar LLM hatası) host hatası ikinci otomatik tekrar açmaz", async () => {
+  const k = kurulum({ cevap: (g) => yanitYap(200, g.mod === "sahne" ? { ok: false, error: "llm_hata", yedek: false, kabuk_tekrar: true } : { ok: true }) });
+  k.N.yukle(); await bekle();
+  await kareler(k, "s0_10", 2, 12);
+  await bekle(150);
+  k.dinle.yedek({ id: "s0_10", neden: "zaman" });
+  await bekle(150);
+  assert.equal(sahneIstek(k).length, 1, "sahne başına tek otomatik tekrar");
+  k.N.kapat();
+});
+
+test("F12-7f inceleme 2: sunucu ön koşulu aynası — yaratıcı olmayan filmde ve klipli sahnede ölçüm/istek yok", async () => {
+  const standart = { sahneler: [{ tur: "metin", ozel: { kod_id: 9, kod: "x" } }, { tur: "ozel", ozel: { kod_id: 10, kod: "eski", teknik: "cv" } }, { tur: "kapanis", ozel: { kod_id: 12, kod: "y" } }] };
+  const klipli = { sahneler: [{ tur: "ozel", klip: "pexels:1", ozel: { kod_id: 10, kod: "eski", teknik: "cv" } }, { tur: "ozel", ozel: { kod_id: 11, kod: "diger", teknik: "cv" } }] };
+  for (const [film, id] of [[standart, "s1_10"], [klipli, "s0_10"]]) {
+    const k = kurulum({ film, cevap: () => yanitYap(200, { ok: true }) });
+    k.N.yukle(); await bekle();
+    await kareler(k, id, 3, 20);
+    await bekle(80);
+    assert.equal(sahneIstek(k).length, 0);
+    assert.equal(k.olcler.length, 0, "ölçüm karesi çizilmez");
+    assert.equal(olaylar(k).length, 0);
+    k.N.kapat();
+  }
+});
+
+test("F12-7f inceleme 2: yeni kod 13 sn içinde hazır olmazsa (host yedeğe düşürmedi) eski koda dönülür ama satır 'hata' yapılmaz (kabuk:sure)", async () => {
+  const k = kurulum({ yeniHazir: "sure", cevap: (g) => yanitYap(200, g.mod === "sahne" ? { ok: true, kod_id: 600, kod: "yeni", teknik: "cv" } : { ok: true }) });
+  k.N.yukle(); await bekle();
+  await kareler(k, "s0_10", 2, 12);
+  await bekle(150);
+  assert.equal(k.film.sahneler[0].ozel.kod_id, 10);
+  assert.deepEqual(sonuclar(k).filter((x) => x[0] === 600), [], "kabuk:geri yazılmaz");
+  assert.equal(olaylar(k)[0].neden, "kabuk:sure");
+  assert.equal(k.rozet.a["aria-busy"], undefined);
+  k.N.kapat();
 });
