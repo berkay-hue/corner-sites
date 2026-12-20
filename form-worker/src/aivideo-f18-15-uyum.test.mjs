@@ -51,7 +51,7 @@ test("aivideo.js: paylaş kartına aiUretim filmden (SmcAvPlatform.aiUretimMi) g
   assert.ok(KART.includes("c.AI=!!o.aiEtiketi;c.AIU=o.aiUretim===true;"));
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    assert.ok(h.indexOf("/assets/aivideo-platform.js?v=f2") < h.indexOf("/assets/aivideo.js?v=f32"), f);
+    assert.ok(h.indexOf("/assets/aivideo-platform.js?v=f2") < h.indexOf("/assets/aivideo.js?v=f33"), f);
   }
 });
 

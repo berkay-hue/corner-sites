@@ -428,7 +428,7 @@ function sahteDom() {
 }
 const VR = req(KOK + "assets/aivideo-viral.js");
 
-test("istemci kipGoster/kipAnahtar: viral alanı yoksa ya da kilitliyse gizli; seçim yalnız görünür + işaretli + Yaratıcı değilken; deneysel etiketi", () => {
+test("istemci kipGoster/kipAnahtar: viral alanı yoksa ya da kilitliyse gizli; seçim yalnız görünür + işaretli; deneysel etiketi", () => {
   assert.equal(VR.kipGoster(null), false);
   assert.equal(VR.kipGoster({ aivideo_kredi: {} }), false);
   assert.equal(VR.kipGoster({ aivideo_kredi: { viral: { dahil_kalan: 0, paket_kalan: 0, pro_paket_kalan: 0, kilitli: true } } }), false);
@@ -440,10 +440,10 @@ test("istemci kipGoster/kipAnahtar: viral alanı yoksa ya da kilitliyse gizli; s
     assert.equal(k.viral(), false, "gizliyken seçilmez");
     k.goster(true);
     assert.equal(k.viral(), true);
-    k.kapat(true);
-    assert.equal(k.viral(), false, "Yaratıcı kipte kapalı");
-    k.kapat(false);
-    assert.equal(k.viral(), true);
+    assert.equal(k.kapat, undefined, "anahtar hiç pasifleşmez (kapat API'si kalktı)");
+    inp.disabled = true;
+    assert.equal(k.viral(), true, "F15 üretim kilidi (disabled) seçimi silmez");
+    inp.disabled = false;
     assert.match(k.kok.children[0].children[1].text, en ? /\(experimental\)/ : /\(deneysel\)/);
   }
   for (const L of ["tr", "en"]) {
@@ -508,7 +508,7 @@ test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası
   assert.match(JS, /VRM\.filmIsle\(r\.film,y\)/);
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
-    assert.ok(H.includes('/assets/aivideo-viral.js?v=f3"'), h);
+    assert.ok(H.includes('/assets/aivideo-viral.js?v=f4"'), h);
     assert.ok(H.includes('/assets/aivideo-disa.js?v=f12"'), h);
     assert.ok(H.indexOf("/assets/aivideo-viral.js?v=") < H.indexOf("/assets/aivideo.js?v="), h);
   }

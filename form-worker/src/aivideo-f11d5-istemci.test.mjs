@@ -68,7 +68,7 @@ test("F11d-5 kip(degisti): seçim değişince bildirir; yeniden çizimde dinleyi
   const { o } = kipKurulum(), bild = [];
   const k = o.kip((x) => bild.push(x));
   await bekle0(); await bekle0();
-  assert.deepEqual(Object.keys(k).sort(), ["kok", "yaratici"], "dönüş anahtarları değişmez");
+  assert.deepEqual(Object.keys(k).sort(), ["kok", "sec", "yaratici"], "dönüş anahtarları: kok, yaratici + sec (Viral ↔ Yaratıcı)");
   assert.equal(k.kok.hidden, false);
   assert.deepEqual(bild, [], "ilk çizim standart: bildirim yok");
   degistir(k, "yaratici");

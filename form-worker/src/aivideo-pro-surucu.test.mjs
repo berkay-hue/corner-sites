@@ -94,7 +94,7 @@ test("sürücü: sabitler — p1, 90 sn mesaj aralığı, Pro uçları, dondurul
   assert.equal(S.SURUM, "p1");
   assert.equal(S.MESAJ_ARALIK, 90000);
   assert.equal(S.DEPO_ANAHTAR, "smc-avpro-is");
-  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa"].map(x => "/gen/aivideo/pro/" + x));
+  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa", "geri"].map(x => "/gen/aivideo/pro/" + x));
   assert.ok(Object.isFrozen(S));
 });
 
@@ -605,4 +605,62 @@ test("sözleşme: üye (Pro kapalı) → yonet 404 → not_found; tavan_video �
   assert.equal(r.sahneler.every(x => x.yedek && x.kod === S.YEDEK_KOD), true);   // kodsuz sahneler yedek çizimle önizlenir
   assert.equal(tip("hata").length, 0);
   assert.equal(tip("son").length + tip("hata").length, 1);
+});
+
+/* ---- Görev A: sonuç ekranı alanları, revize, geri bildirim ---- */
+test("sürücü: kuralOlc — yedek kareler + red listesi, sınırlar ve kırpma", () => {
+  const kareler = Array.from({ length: 20 }, (_, i) => ({ k: i, sahne: "s" + i + "x".repeat(60), durum: i % 2 ? "yedek" : "ok" }));
+  const red = Array.from({ length: 30 }, (_, i) => ({ id: "r" + i, hata: "h".repeat(40) }));
+  const o = S.kuralOlc({ kareler, red, boyut: 1234 });
+  assert.equal(o.kare, 20);
+  assert.equal(o.cizilemeyen.length, 10);
+  assert.equal(o.cizilemeyen[0].k, 1);
+  assert.equal(o.cizilemeyen[0].sahne.length, 40);
+  assert.equal(o.red.length, 24);
+  assert.equal(o.red[0].hata.length, 24);
+  assert.equal(o.boyut, 1234);
+  assert.deepEqual(S.kuralOlc(null), { kare: 0, cizilemeyen: [], red: [], boyut: 0 });
+  assert.ok(JSON.stringify(S.kuralOlc({ kareler: Array(200).fill({ k: 1, sahne: "y".repeat(99), durum: "yedek" }), red })).length < 8192);
+});
+
+test("sürücü: sonucEk — teslim_puan önceliği, geçersiz neden null, eski sunucu alanları yok", () => {
+  assert.deepEqual(S.sonucEk({ puan: 5, teslim_puan: 9, esik: 8, taslak_neden: "tur", geri_tur: 2, deneme_hak: 1 }),
+    { deneme_hak: 1, puan: 9, esik: 8, taslak_neden: "tur", geri_tur: 2 });
+  assert.equal(S.sonucEk({ puan: 6 }).puan, 6);
+  assert.equal(S.sonucEk({ taslak_neden: "uydurma" }).taslak_neden, null);
+  assert.deepEqual(S.sonucEk({}), { deneme_hak: 0, puan: null, esik: null, taslak_neden: null, geri_tur: 0 });
+  for (const n of ["tavan", "tur", "esik", "denetim"]) assert.equal(S.sonucEk({ taslak_neden: n }).taslak_neden, n);
+});
+
+test("sürücü: revize → yonet {revize, not ≤500 kod noktası, akis}; geri → bağımsız istek, geçersiz puan/boş not atılır", async () => {
+  const sv = sunucu({ ozel: (yol, g) => (yol === S.YOL.geri ? js({ ok: true, is_id: g.is_id }) : null) });
+  const { s } = kur({ f: sv.f });
+  const r = await s.revize(IS, "ş".repeat(600));
+  assert.equal(r.durum, "bitti");
+  const y = sv.st.istekler.find(x => x.yol === S.YOL.yonet).govde;
+  assert.equal(y.revize, IS);
+  assert.equal(y.akis, true);
+  assert.equal(Array.from(y.not).length, S.NOT_MAX);
+  const g1 = await s.geri(IS, 4, "güzel");
+  assert.equal(g1.ok, true);
+  await s.geri(IS, 7, "   ");
+  await s.geri(IS, 2.5, "x".repeat(700));
+  const geriler = sv.st.istekler.filter(x => x.yol === S.YOL.geri).map(x => x.govde);
+  assert.deepEqual(geriler[0], { is_id: IS, puan: 4, not: "güzel" });
+  assert.deepEqual(geriler[1], { is_id: IS });
+  assert.equal(geriler[2].puan, undefined);
+  assert.equal(geriler[2].not.length, 500);
+  assert.equal(sv.st.istekler.filter(x => x.yol === S.YOL.geri).every(x => !x.init.signal), true);
+});
+
+test("sürücü: taslak sonucunda taslak_neden/puan/esik aktarılır; imza isteğinde kurallar var", async () => {
+  const sv = sunucu({ puanlar: [5, 6, 7], tur_max: 3 });
+  const { s } = kur({ f: sv.f });
+  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" });
+  assert.equal(r.durum, "taslak");
+  assert.equal(r.puan, 7);
+  assert.equal(r.esik, 8);
+  const im = sv.st.istekler.find(x => x.yol === S.YOL.imza).govde;
+  assert.equal(typeof im.kurallar, "object");
+  assert.equal(typeof im.kurallar.kare, "number");
 });

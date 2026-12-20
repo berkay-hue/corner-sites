@@ -25,8 +25,35 @@
   const BEKLE_UST = 13;
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
-    imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa',
+    imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa', geri: '/gen/aivideo/pro/geri',
   };
+  const NOT_MAX = 500;             // sunucu REVIZE_NOT_MAX (aivideo-pro.js)
+  const TASLAK_NEDEN = ['tavan', 'tur', 'esik', 'denetim'];
+
+  /* kuralOlc(ts) → temas sayfasının deterministik ölçümü (/pro/imza 'kurallar', ≤ 8 KB): çizilemeyen kareler ve reddedilen sahneler.
+     Eleştirmen bunu görselle birlikte görür; LLM yok, ek ücret yok. */
+  function kuralOlc(ts) {
+    const kr = Array.isArray(ts && ts.kareler) ? ts.kareler : [];
+    const kes = (v, n) => String(v == null ? '' : v).slice(0, n);
+    return {
+      kare: kr.length,
+      cizilemeyen: kr.filter(k => k && k.durum === 'yedek').slice(0, 12).map(k => ({ k: Number(k.k) || 0, sahne: kes(k.sahne, 40) })),
+      red: (Array.isArray(ts && ts.red) ? ts.red : []).slice(0, 24).map(r => ({ sahne: kes(r && r.id, 40), hata: kes(r && r.hata, 24) })),
+      boyut: Number(ts && ts.boyut) || 0,
+    };
+  }
+  /* Sunucu yanıtından sonuç ekranı alanları (eski sunucuda alan yoksa null) */
+  function sonucEk(r) {
+    const sayi = v => (typeof v === 'number' && isFinite(v) ? v : null);
+    const tp = sayi(r && r.teslim_puan);
+    return {
+      deneme_hak: Number(r && r.deneme_hak) || 0,
+      puan: tp !== null ? tp : sayi(r && r.puan),
+      esik: sayi(r && r.esik),
+      taslak_neden: r && TASLAK_NEDEN.indexOf(r.taslak_neden) >= 0 ? r.taslak_neden : null,
+      geri_tur: Number(r && r.geri_tur) || 0,
+    };
+  }
   const SON_DURUM = ['bitti', 'taslak'];
   const KABUK = { w: 1080, h: 1920, fps: 30, guvenli: { x: 80, y: 200, w: 920, h: 1520 } };
 
@@ -291,17 +318,17 @@
 
     async function istek(yol, govde, s) {
       s = s || {};
-      kontrol();
+      if (!s.bagimsiz) kontrol();
       if (!getir || !api0) throw ProHata('ag', 0, null, en);
       const h = {};
       const tk = jeton();
       if (tk) h.authorization = 'Bearer ' + tk;
       h['content-type'] = s.ham ? 'image/png' : 'application/json';
       const init = { method: 'POST', headers: h, body: s.ham ? govde : JSON.stringify(govde), credentials: 'omit', cache: 'no-store' };
-      if (D.ac) init.signal = D.ac.signal;
+      if (D.ac && !s.bagimsiz) init.signal = D.ac.signal;
       let yanit;
-      try { yanit = await getir(api0 + yol, init); } catch (e) { throw ProHata(D.iptal ? 'iptal' : 'ag', 0, null, en); }
-      kontrol();
+      try { yanit = await getir(api0 + yol, init); } catch (e) { throw ProHata(D.iptal && !s.bagimsiz ? 'iptal' : 'ag', 0, null, en); }
+      if (!s.bagimsiz) kontrol();
       let r;
       const ct = (yanit.headers && typeof yanit.headers.get === 'function' && yanit.headers.get('content-type')) || '';
       try {
@@ -314,9 +341,9 @@
         }
       } catch (e) {
         if (e && e.name === 'ProHata') throw e;
-        throw ProHata(D.iptal ? 'iptal' : 'ag', 0, null, en);
+        throw ProHata(D.iptal && !s.bagimsiz ? 'iptal' : 'ag', 0, null, en);
       }
-      kontrol();
+      if (!s.bagimsiz) kontrol();
       if (!r.tamam) throw ProHata(r.govde.error || (r.http === 404 ? 'not_found' : 'server'), r.http, r.govde, en);
       return r.govde;
     }
@@ -377,7 +404,7 @@
       if (!ts || !ts.blob) throw ProHata('temas', 0, null, en);
       const sha = await P.sayfaOzet(ts.blob);
       adim('imza');
-      const im = await istek(YOL.imza, { is_id, tur_no: D.tur, sha256: sha });
+      const im = await istek(YOL.imza, { is_id, tur_no: D.tur, sha256: sha, kurallar: kuralOlc(ts) });
       adim('elestiri');
       const q = '?is=' + encodeURIComponent(is_id) + '&tur=' + D.tur + '&imza=' + encodeURIComponent(im.imza) + '&akis=1';
       let r;
@@ -422,7 +449,7 @@
         }
         const durum = d.durum;
         if (SON_DURUM.indexOf(durum) >= 0) {
-          return sonYap(is_id, durum, proje, L, { deneme_hak: Number(d.deneme_hak) || 0 });
+          return sonYap(is_id, durum, proje, L, sonucEk(d));
         }
         if (durum === 'ariza') throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, { is_id, deneme_hak: d.deneme_hak }, en);
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
@@ -444,7 +471,7 @@
         });
         if (SON_DURUM.indexOf(r.durum) >= 0 || r.bitti === true) {
           return sonYap(is_id, SON_DURUM.indexOf(r.durum) >= 0 ? r.durum : 'bitti', proje, L,
-            { deneme_hak: Number(r.deneme_hak) || 0, puan: r.puan, esik: r.esik, notlar: r.notlar });
+            Object.assign(sonucEk(r), { notlar: r.notlar }));
         }
         if (r.durum === 'ariza') throw ProHata('ariza', 0, { is_id, deneme_hak: r.deneme_hak }, en);
         d = { durum: r.durum || 'tur', tur_no: D.tur, tur_max: D.tur_max, deneme_hak: r.deneme_hak };
@@ -509,6 +536,15 @@
         return yonetBasla(govde);
       },
       tekrar(is_id) { return yonetBasla({ tekrar: String(is_id || '') }); },
+      /* önceki işin projesi + kullanıcı notu → yeni ücretli iş (kaynak_is = önceki; tavan/rezerv/günlük adet aynı) */
+      revize(is_id, not) { return yonetBasla({ revize: String(is_id || ''), not: Array.from(String(not || '')).slice(0, NOT_MAX).join('') }); },
+      /* yalnız kaydeder (LLM yok, ücret yok); çalışan koşudan bağımsız */
+      geri(is_id, puan, not) {
+        const g = { is_id: String(is_id || '') };
+        if (Number.isInteger(puan) && puan >= 1 && puan <= 5) g.puan = puan;
+        if (typeof not === 'string' && not.trim()) g.not = Array.from(not).slice(0, NOT_MAX).join('');
+        return istek(YOL.geri, g, { bagimsiz: true });
+      },
       bekleyen() { return depoOku(); },
       devam() {
         const is_id = depoOku();
@@ -529,6 +565,6 @@
     });
   }
 
-  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, YOL, olustur, hataMetni, kabukProje,
-    sahneListe, ndjsonOku, ProHata });
+  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
+    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk });
 });

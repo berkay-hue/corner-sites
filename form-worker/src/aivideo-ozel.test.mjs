@@ -260,7 +260,7 @@ test("F11c seçici kalktı", async () => {
   const { o, segmentler } = kipKurulum();
   const k = o.kip();
   await bekle0(); await bekle0();
-  assert.deepEqual(Object.keys(k).sort(), ["kok", "yaratici"], "kip() → { kok, yaratici() }; sayi() yok");
+  assert.deepEqual(Object.keys(k).sort(), ["kok", "sec", "yaratici"], "kip() → { kok, yaratici(), sec() }; sayi() yok");
   assert.ok(segmentler.length >= 1);
   for (const sg of segmentler) assert.deepEqual(sg.liste.map((x) => x[0]), ["standart", "yaratici"], "her çizimde yalnız Standart / Yaratıcı segmenti");
   assert.equal(k.kok.childNodes.length, 3, "kip kökünde segment + kredi notu + kalan; sayı seçicisi yok");

@@ -13,12 +13,11 @@ import { yonetimMi } from "./aivideo.js";
 import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
-import { denetleOnar } from "./aivideo-sahne-kontrol.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
-  turMax, sahneModel, TASLAK_SET, arizaYaz, PRO_KILIT_MS, ndjson,
+  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik,
 } from "./aivideo-pro.js";
-import { proSahneVeri, sahneIstem, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
+import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 
 const SMC_APP = "app.socialmediacorner.co";
 export const HATA_SINIR = 3;                 // işte bu kadar geçici LLM arızası → arıza + iade
@@ -76,7 +75,7 @@ export async function llmAdim(c, a, pro, is, turNo, adim, o) {
     .bind(est, isId, durum, est, videoTavanMusd(pro)).run();
   if (Number(v?.meta?.changes) !== 1) {
     await birak().run();
-    const t = await c.db.prepare(`UPDATE aivideo_pro_is SET ${TASLAK_SET} WHERE is_id = ? AND durum = ?`).bind(now, isId, durum).run();
+    const t = await taslakYaz("tavan", set => c.db.prepare(`UPDATE aivideo_pro_is SET ${set} WHERE is_id = ? AND durum = ?`).bind(now, isId, durum).run());
     return Number(t?.meta?.changes) === 1 ? { hata: ["tavan_video", 409, { taslak: true }] } : { hata: ["durum", 409] };
   }
   const geriAl = () => c.db.batch([c.db.prepare("UPDATE aivideo_pro_is SET usd = usd - ? WHERE is_id = ?").bind(est, isId), birak()]);
@@ -135,6 +134,17 @@ async function sahneSatir(c, isId) {
   return new Map(results.map(r => [r.sahne, r]));
 }
 
+// Son değerlendirilen turun teslim puanı: yama kaydındaki 'teslim' (erken çıkışta en iyi tur), yoksa eleştiri puanı; tur yoksa null
+async function sonPuan(c, is) {
+  const tur = Number(is.tur_no);
+  if (!(tur >= 1)) return null;
+  const { results = [] } = await c.db.prepare("SELECT adim, sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = ? AND adim IN ('yama', 'elestiri')")
+    .bind(is.is_id, tur).all();
+  const oku = ad => { try { return JSON.parse(results.find(r => r.adim === ad)?.sonuc ?? "null"); } catch { return null; } };
+  const p = Number(oku("yama")?.teslim ?? oku("elestiri")?.puan);
+  return Number.isFinite(p) ? p : null;
+}
+
 export async function proIsRoute(c) {
   const on = await proOn(c);
   if (on.yanit) return on.yanit;
@@ -151,6 +161,7 @@ export async function proIsRoute(c) {
   const govde = {
     ok: true, is_id: is.is_id, durum: is.durum, tur_no: Number(is.tur_no), tur_max: turMax(pro), proje, sahneler,
     deneme_hak: Number(is.deneme_hak), iade: Number(is.iade), ariza: is.ariza || null,
+    taslak_neden: is.taslak_neden || null, esik: kaliteEsik(pro), puan: await sonPuan(c, is),
   };
   if (await yonetimMi(c, a.user.id)) Object.assign(govde, { usd: Number(is.usd) / 1e6, tavan_usd: videoTavanMusd(pro) / 1e6 });
   return json(govde, 200, origin);
@@ -174,7 +185,7 @@ async function sahneYaz(c, a, pro, is, sahneId, ilerle) {
   let onceki = "";
   if (deneme > 0) {
     const p = await c.db.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 0 AND adim = ?").bind(isId, `sahne:${sahneId}:${deneme - 1}`).first();
-    try { const o = JSON.parse(p?.sonuc || "null"); onceki = o?.red ? "model reddi" : denetleOnar(o?.kod).hata || ""; } catch { onceki = ""; }
+    try { const o = JSON.parse(p?.sonuc || "null"); onceki = o?.red ? "model reddi" : sahneOnar(o?.kod).hata || ""; } catch { onceki = ""; }
   }
   const { model, effort } = sahneModel(pro);
   const istem = sahneIstem(proje, sahneId, v.veri, onceki);
@@ -190,7 +201,8 @@ async function sahneYaz(c, a, pro, is, sahneId, ilerle) {
       ON CONFLICT(is_id, tur_no, adim) DO UPDATE SET sonuc = excluded.sonuc WHERE aivideo_pro_adim.sonuc IS NULL`)
       .bind(isId, adim, JSON.stringify(obj), Date.now()).run();
   } else obj = r.obj;
-  const d = obj?.red ? { ok: false, hata: "red" } : denetleOnar(obj?.kod);
+  // ücretli yeniden yazımdan önce ücretsiz yerel onarım (sahneOnar: denetleOnar + top → ustY)
+  const d = obj?.red ? { ok: false, hata: "red" } : sahneOnar(obj?.kod);
   const yeni = deneme + 1, yedek = !d.ok && yeni >= SAHNE_DENEME_MAX ? 1 : 0, now = Date.now();
   await c.db.prepare(`INSERT INTO aivideo_pro_sahne (is_id, sahne, kod, deneme, yedek, guncelleme) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(is_id, sahne) DO UPDATE SET kod = excluded.kod, deneme = excluded.deneme, yedek = excluded.yedek, guncelleme = excluded.guncelleme

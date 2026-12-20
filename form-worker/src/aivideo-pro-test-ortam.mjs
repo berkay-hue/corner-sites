@@ -50,7 +50,7 @@ export const sha = t => createHash("sha256").update(t).digest("hex");
 export const tok = ch => ch.repeat(43);
 export const IP = "203.0.113.7";
 
-// Kullanıcılar: A=1 basic, B=2 basic + admin, P=3 pro. is: 0047 (iş tabloları) uygulanır mı
+// Kullanıcılar: A=1 basic, B=2 basic + admin, P=3 pro. is: 0047+0048 (iş tabloları) uygulanır mı
 export function freshDb({ is = true } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
@@ -58,7 +58,7 @@ export function freshDb({ is = true } = {}) {
   db.exec(M("0036_llm_usage"));
   db.exec(M("0045_llm_usage_dusunme"));
   db.exec(M("0046_aivideo_pro_rezerv"));
-  if (is) db.exec(M("0047_aivideo_pro_is"));
+  if (is) { db.exec(M("0047_aivideo_pro_is")); db.exec(M("0048_aivideo_pro_geri")); }
   const u = (ch, plan) => {
     const id = Number(db.prepare("INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, NULL, datetime('now'))")
       .run(SMC, `${ch.toLowerCase()}@ornek.test`, plan).lastInsertRowid);
