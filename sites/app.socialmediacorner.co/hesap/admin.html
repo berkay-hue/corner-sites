@@ -31,7 +31,7 @@
 <script src="/assets/aivideo-pro.js?v=p2" defer></script>
 <script src="/assets/aivideo-gorsel-dil.js?v=f1" defer></script>
 <script src="/assets/aivideo-puan-etiket.js?v=f1" defer></script>
-<script src="/assets/smc-admin.js?v=a43" defer></script>
+<script src="/assets/smc-admin.js?v=a44" defer></script>
 <script src="/assets/smc-hesap.js?v=f26" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f14" defer></script>
@@ -365,7 +365,7 @@
                 <div class="alan-k"><label class="etiket" for="ad-m-puan_agirlik">Puan: seçim ağırlıkları</label><select class="kutu ad-m-bayrak" id="ad-m-puan_agirlik" data-anahtar="puan_agirlik"><option value="0">0 · Kapalı</option><option value="1">1 · Gölge</option><option value="2">2 · Yalnız yönetim</option><option value="3">3 · Herkes</option></select></div>
                 <div class="alan-k"><label class="etiket" for="ad-m-puan_rapor">Puan: haftalık rapor</label><select class="kutu ad-m-bayrak" id="ad-m-puan_rapor" data-anahtar="puan_rapor"><option value="0">0 · Kapalı</option><option value="1">1 · Açık</option></select></div>
                 <div class="alan-k"><label class="etiket" for="ad-m-puan_kontrol_pay">Puan: kontrol kolu payı (%)</label><input class="kutu ad-m-bayrak" type="number" id="ad-m-puan_kontrol_pay" data-anahtar="puan_kontrol_pay" min="0" max="50" step="1" inputmode="numeric" aria-describedby="ad-m-pay-ipucu"><p class="ince" id="ad-m-pay-ipucu">0–50; boşsa 20. Kontrol kolundaki projelerde puandan öğrenme etkileri kapalıdır.</p></div>
-                <div class="alan-k"><label class="etiket" for="ad-m-tts_model">Seslendirme modeli (ElevenLabs)</label><select class="kutu ad-m-tts" id="ad-m-tts_model" data-anahtar="tts_model" aria-describedby="ad-m-tts-ipucu"><option value="">Varsayılan (eleven_multilingual_v2)</option></select><p class="ince" id="ad-m-tts-ipucu">v3 hata verirse istek kendiliğinden v2 ile tekrarlanır. Karar öncesi aşağıdaki A/B dinlemesini kullan.</p></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-tts_model">Seslendirme modeli (ElevenLabs)</label><select class="kutu ad-m-tts" id="ad-m-tts_model" data-anahtar="tts_model" aria-describedby="ad-m-tts-ipucu"><option value="">Varsayılan (eleven_multilingual_v2)</option></select><p class="ince" id="ad-m-tts-ipucu">v3 ya da v4 hata verirse istek kendiliğinden v2 ile tekrarlanır. Karar öncesi aşağıdaki A/B dinlemesini kullan.</p></div>
                 <div class="alan-k"><label class="etiket" for="ad-m-tts_model_viral">Seslendirme modeli: viral mod</label><select class="kutu ad-m-tts" id="ad-m-tts_model_viral" data-anahtar="tts_model_viral"><option value="">Genel ayarı kullan</option></select></div>
               </div>
               <p class="ad-hata" id="ad-m-ayar-hata" role="alert"></p>
@@ -375,13 +375,14 @@
           <div class="ad-bolum">
             <h2>Ses modeli A/B</h2>
             <form class="ad-m-form" id="ad-m-ttsab-form" novalidate>
-              <p class="ince">Aynı kısa Türkçe metin iki modelle (eleven_multilingual_v2 ve eleven_v3) seslendirilir; ikisini dinleyip karşılaştır. Yalnız yönetim; günde en çok 5 deneme (tüm yöneticiler toplamı), en çok 300 karakter. Kullanıcı hakkı harcanmaz.</p>
+              <p class="ince">Aynı kısa Türkçe metin seçtiğin 1–3 modelle seslendirilir (varsayılan v2 ve v3); klipleri dinleyip karşılaştır. Yalnız yönetim; günde en çok 10 deneme (tüm yöneticiler toplamı), en çok 300 karakter. Her model metin uzunluğu kadar aylık karakter bütçesi harcar; kullanıcı hakkı harcanmaz.</p>
               <div class="ad-m-alanlar">
-                <div class="alan-k"><label class="etiket" for="ad-m-ttsab-metin">Metin</label><textarea class="kutu" id="ad-m-ttsab-metin" rows="3" maxlength="300" aria-describedby="ad-m-ttsab-say">Merhaba! Bu kısa deneme, iki ses modelini aynı metinle karşılaştırmak için hazırlandı.</textarea><p class="ince" id="ad-m-ttsab-say" aria-live="polite"></p></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-ttsab-metin">Metin</label><textarea class="kutu" id="ad-m-ttsab-metin" rows="3" maxlength="300" aria-describedby="ad-m-ttsab-say">Merhaba! Bu kısa deneme, ses modellerini aynı metinle karşılaştırmak için hazırlandı.</textarea><p class="ince" id="ad-m-ttsab-say" aria-live="polite"></p></div>
                 <div class="alan-k"><label class="etiket" for="ad-m-ttsab-ses">Ses</label><select class="kutu" id="ad-m-ttsab-ses"><option value="">İlk Türkçe ses</option></select></div>
+                <fieldset class="secim-grup alan-k" id="ad-m-ttsab-modeller"><legend>Modeller (1–3)</legend><div class="secim-sira" id="ad-m-ttsab-model-sira"></div></fieldset>
               </div>
               <p class="ad-hata" id="ad-m-ttsab-hata" role="alert"></p>
-              <div class="ad-m-gonder"><button type="submit" class="btn btn-ana" id="ad-m-ttsab-kaydet">İki modelle seslendir</button></div>
+              <div class="ad-m-gonder"><button type="submit" class="btn btn-ana" id="ad-m-ttsab-kaydet">Seçili modellerle seslendir</button></div>
             </form>
             <div class="ad-m-form" id="ad-m-ttsab-sonuc" aria-live="polite" hidden></div>
           </div>

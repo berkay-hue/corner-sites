@@ -958,7 +958,7 @@ window.smcAdminBasla=function(api){
     kaynak:'Kaynak en çok 120 karakter olabilir ve denetim karakteri içeremez.',kur_try:'Kur 1 ile 1000 arasında olmalı.',
     gunluk_usd_tavan:'Günlük tavan 0 ile 10000 USD arasında olmalı.',aivideo_model:'Bu model AI video listesinde yok.',
     puan_kutuphane:'Kütüphane bayrağı 0–3 olmalı.',puan_ornek:'Örnek bayrağı 0–3 olmalı.',puan_agirlik:'Ağırlık bayrağı 0–3 olmalı.',puan_rapor:'Rapor bayrağı 0 ya da 1 olmalı.',puan_kontrol_pay:'Kontrol kolu payı 0 ile 50 arasında tam sayı olmalı.',tts_model:'Bu seslendirme modeli izin listesinde yok.',tts_model_viral:'Bu seslendirme modeli izin listesinde yok.',
-    metin_bos:'Metin boş olamaz.',metin_uzun:'Metin en çok 300 karakter olabilir.',ses_gecersiz:'Ses bulunamadı.',tts_kapali:'Seslendirme şu an kapalı (anahtar tanımlı değil).',tts_ab_limit:'Bugünkü A/B deneme sınırı doldu (günde 5). Yarın yeniden dene.',tts_ab_kredi:'Bu ayın seslendirme karakter bütçesi dolu; A/B denemesi yapılamaz.',empty:'Değiştirilecek bir alan yok.',
+    metin_bos:'Metin boş olamaz.',metin_uzun:'Metin en çok 300 karakter olabilir.',ses_gecersiz:'Ses bulunamadı.',tts_kapali:'Seslendirme şu an kapalı (anahtar tanımlı değil).',tts_ab_limit:'Bugünkü A/B deneme sınırı doldu (günde 10). Yarın yeniden dene.',model_gecersiz:'1 ile 3 arasında model seç.',tts_ab_kredi:'Bu ayın seslendirme karakter bütçesi dolu; A/B denemesi yapılamaz.',empty:'Değiştirilecek bir alan yok.',
     date:'Tarih geçersiz.',gecerli_gun:'Geçerli gün 14.12.2026 ile bugün arasında olmalı.',
     gecerli_gun_dolu:'Bu modelin o günde ya da öncesinde zaten fiyatı var; geçmiş fiyat değiştirilemez. Geçmiş gün yalnız fiyatsız günleri doldurmak içindir.',range:'Aralık geçersiz: başlangıç bitişten sonra olamaz ve en çok 92 gün seçilebilir.',grup:'Gruplama geçersiz.',
     tz:'Gün etiketi geçersiz.',site:'Site geçersiz.',user:'Kullanıcı geçersiz.',not_found:'Kayıt bulunamadı.',
@@ -1441,20 +1441,25 @@ window.smcAdminBasla=function(api){
       if(x.tagName==='SELECT'&&!x.querySelector('option[value="'+v+'"]'))v='0';x.value=v;x.setAttribute('data-ilk',v)});
     /* F18-9 seslendirme modeli: izin listesi sunucudan (tts_modeller); boş = varsayılan/genel ayar */
     var TL=j.tts_modeller||[];
-    $$('.ad-m-tts').forEach(function(x){while(x.options.length>1)x.remove(1);TL.forEach(function(m){var o=el('option',null,m);o.value=m;x.appendChild(o)});
+    $$('.ad-m-tts').forEach(function(x){while(x.options.length>1)x.remove(1);TL.forEach(function(m){var o=el('option',null,ttsAd(m));o.value=m;x.appendChild(o)});
       var a=A[x.getAttribute('data-anahtar')],v=a&&TL.indexOf(String(a.deger))>=0?String(a.deger):'';x.value=v;x.setAttribute('data-ilk',v)});
     ttsAbDoldur(j);
     MH.ayarDoldu=true;
   }
-  /* ---- F18-9 Ses modeli A/B: POST /app/admin/tts-ab → iki modelin MP3'ü base64 (yalnız yönetim, günde 5, ≤300 karakter).
+  /* ElevenLabs model kimliği → seçici etiketi (bilinmeyen kimlik olduğu gibi) */
+  var TTS_AD={eleven_multilingual_v2:'v2 · eleven_multilingual_v2',eleven_v3:'v3 · eleven_v3',eleven_v4:'v4 · eleven_v4'};
+  function ttsAd(m){return Object.prototype.hasOwnProperty.call(TTS_AD,m)?TTS_AD[m]:m}
+  /* ---- F18-9 Ses modeli A/B: POST /app/admin/tts-ab → seçilen 1–3 modelin MP3'ü base64 (yalnız yönetim, günde 10, ≤300 karakter).
+     Model kutuları tts_modeller'dan; ilk işaretler tts_ab.modeller_varsayilan (v2 + v3).
      CSP media-src data: içermez; base64 Blob'a çevrilip blob: URL ile çalınır, yeni sonuçta eskiler bırakılır. */
   var AB={url:[],max:300};
   function ttsAbDoldur(j){
-    var t=j.tts_ab||{},s=$('#ad-m-ttsab-ses'),L=t.sesler||[];
+    var t=j.tts_ab||{},s=$('#ad-m-ttsab-ses'),L=t.sesler||[],ms=$('#ad-m-ttsab-model-sira'),TL=j.tts_modeller||[],V=t.modeller_varsayilan||TL.slice(0,2);
     if(sonlu(t.max_metin))AB.max=t.max_metin;
     $('#ad-m-ttsab-metin').setAttribute('maxlength',String(AB.max));
     while(s.options.length>1)s.remove(1);
     L.forEach(function(v){var o=el('option',null,v.ad+' · '+(v.cok?'çok dilli':String(v.dil||'').toUpperCase()));o.value=v.id;s.appendChild(o)});
+    if(ms){ms.textContent='';TL.forEach(function(m,i){var w=el('span','secim'),c=el('input'),l=el('label',null,ttsAd(m));c.type='checkbox';c.name='ttsab-model';c.id='ad-m-ttsab-m'+i;c.value=m;c.checked=V.indexOf(m)>=0;l.htmlFor=c.id;w.appendChild(c);w.appendChild(l);ms.appendChild(w)})}
     ttsAbSay();
   }
   function ttsAbSay(){var m=$('#ad-m-ttsab-metin').value;$('#ad-m-ttsab-say').textContent=Array.from(m).length+'/'+AB.max+' karakter'}
@@ -1463,9 +1468,9 @@ window.smcAdminBasla=function(api){
   function ttsAbCiz(j){
     var k=$('#ad-m-ttsab-sonuc');ttsAbBirak();k.textContent='';
     (j.sonuc||[]).forEach(function(r){
-      var w=el('div','alan-k');w.appendChild(el('p','ad-m-form-bas',r.model));
+      var w=el('div','alan-k');w.appendChild(el('p','ad-m-form-bas',ttsAd(r.model)));
       if(r.ok&&typeof r.b64==='string'){
-        var a=el('audio');a.controls=true;a.preload='metadata';a.setAttribute('aria-label',r.model+' ses örneği');
+        var a=el('audio');a.controls=true;a.preload='metadata';a.setAttribute('aria-label',ttsAd(r.model)+' ses örneği');
         try{var u=URL.createObjectURL(b64Blob(r.b64));AB.url.push(u);a.src=u}catch(pz){}
         w.appendChild(a);w.appendChild(el('p','ince',altMetin([sayi(r.ms)+' ms',sayi(Math.round((r.bayt||0)/1024))+' KB'])));
       }else w.appendChild(el('p','ad-hata','Üretilemedi'+(r.neden||r.code||r.hata?' ('+(r.neden||r.code||r.hata)+')':'')+(r.status?' · HTTP '+r.status:'')+(sonlu(r.ms)?' · '+sayi(r.ms)+' ms':'')));
@@ -1480,14 +1485,16 @@ window.smcAdminBasla=function(api){
     if(!m){alanHata(f,mx,M_HATA.metin_bos,'#ad-m-ttsab-hata');return}
     if(Array.from(m).length>AB.max){alanHata(f,mx,M_HATA.metin_uzun,'#ad-m-ttsab-hata');return}
     if(sv)g.ses=sv;
+    var mk=$$('#ad-m-ttsab-model-sira input'),sec=mk.filter(function(x){return x.checked}).map(function(x){return x.value});
+    if(mk.length){if(sec.length<1||sec.length>3){alanHata(f,mk[0],M_HATA.model_gecersiz,'#ad-m-ttsab-hata');return}g.modeller=sec}
     alanHata(f,null,'','#ad-m-ttsab-hata');
     var bitir=mesgul(b,'Seslendiriliyor…');
     istek('/app/admin/tts-ab','POST',g).then(function(j){
       bitir();
-      if(j._s!==200){if(j._s===400||j._s===403||j._s===415||j._s===429||j._s===503||j._s===0){var c=kod(j);alanHata(f,c==='metin_bos'||c==='metin_uzun'?mx:c==='ses_gecersiz'?$('#ad-m-ttsab-ses'):null,mHata(j),'#ad-m-ttsab-hata');return}
+      if(j._s!==200){if(j._s===400||j._s===403||j._s===415||j._s===429||j._s===503||j._s===0){var c=kod(j);alanHata(f,c==='metin_bos'||c==='metin_uzun'?mx:c==='ses_gecersiz'?$('#ad-m-ttsab-ses'):c==='model_gecersiz'?$('#ad-m-ttsab-model-sira input'):null,mHata(j),'#ad-m-ttsab-hata');return}
         cevapHata(j);return}
       ttsAbCiz(j);
-      bildir('İki model hazır; dinleyip karşılaştır. Kalan deneme: '+sayi(j.kalan)+'.','ok');
+      bildir('Klipler hazır; dinleyip karşılaştır. Kalan deneme: '+sayi(j.kalan)+'.','ok');
     });
   }
   function ayarGonder(){
