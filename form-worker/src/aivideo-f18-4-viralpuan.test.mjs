@@ -544,7 +544,7 @@ test("istemci bağlantısı: aivideo.js viral puan paneli + tazele + kapat; ≤8
     assert.ok(html.includes('<script src="/assets/aivideo-viral-puan.js?v=f2" defer></script>'), h);
     assert.ok(html.includes("/assets/aivideo.js?v=f34"), h); assert.ok(html.includes("/assets/aivideo-klip.js?v=f5"), h);
     const s = x => html.indexOf(x);
-    assert.ok(s("aivideo-viral.js?v=f5") < s("aivideo-viral-puan.js?v=f2"), "viral modülü önce (VRM)");
+    assert.ok(s("aivideo-viral.js?v=f6") < s("aivideo-viral-puan.js?v=f2"), "viral modülü önce (VRM)");
     assert.ok(s("aivideo-viral-puan.js") < s("/assets/aivideo.js?v="), "aivideo.js'den önce (SmcAvPlatform çağrı anında ctx'ten okunur, sıra gerekmez)");
   }
   const src = read(A + "aivideo-viral-puan.js");

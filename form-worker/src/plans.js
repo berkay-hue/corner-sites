@@ -36,8 +36,10 @@ export const SES_EK = Object.freeze({ adet: 6, tl: 299, usd: 7 });
 // alabilir), pro 1 Viral / 0 Viral Pro; enterprise users.plan_limits.viral (yoksa ENTERPRISE_VIRAL) ve plan_limits.viral_pro (yoksa
 // ENTERPRISE_VIRAL_PRO). Hiçbir planda Viral Pro dahil değil. planLimits'e (ve /gen/quota limits'ine) girmez: viralHak ayrı okur.
 // Ay dönümünde (Europe/Istanbul, genDay ayı) sıfırlanır; sayaç gen_usage day "viral:YYYY-MM" (aivideo-viral-kota.js).
-// VIRAL_PAKET: satın alınan paketler (KDV dahil, 12 ay geçerli; ödeme akışı yok, hak yönetimden elle verilir, aivideo_bakiye 0044).
-// Sitedeki karşılığı SMC_PLANS.viral (plans.test.mjs).
+// VIRAL_PAKET: satın alınan paketler (KDV dahil, 12 ay geçerli; aivideo_bakiye 0044). F18-14: panelden iyzico ile satın alınır
+// (odeme-paket.js, tek seferlik ödeme); yönetim elle de verebilir. Sitedeki karşılığı SMC_PLANS.viral (plans.test.mjs).
+// VIRAL_EK: aylık Viral ek paketi (iyzico aboneliği abonelik.tur='viral'; her başarılı dönemde 5 Viral, dönem sonunda geçersiz).
+// PAKET_KATALOG: /odeme/paket anahtarları (fiyat kodda, secret'ta değil); vr_test 1 TL yönetici denemesi (USD yok).
 export const VIRAL_DAHIL = Object.freeze({
   demo: Object.freeze({ vr: 0, vp: 0 }),
   basic: Object.freeze({ vr: 0, vp: 0 }),
@@ -49,6 +51,14 @@ export const VIRAL_PAKET = Object.freeze({
   vr: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 299, usd: 7 }), besli: Object.freeze({ adet: 5, tl: 1099, usd: 25 }) }),
   vp: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 899, usd: 19 }), uclu: Object.freeze({ adet: 3, tl: 2299, usd: 49 }) }),
   gecerlilik_ay: 12,
+});
+export const VIRAL_EK = Object.freeze({ adet: 5, tl: 1099, usd: 25 });
+export const PAKET_KATALOG = Object.freeze({
+  vr_tekli: Object.freeze({ tur: "vr", ...VIRAL_PAKET.vr.tekli }),
+  vr_besli: Object.freeze({ tur: "vr", ...VIRAL_PAKET.vr.besli }),
+  vp_tekli: Object.freeze({ tur: "vp", ...VIRAL_PAKET.vp.tekli }),
+  vp_uclu: Object.freeze({ tur: "vp", ...VIRAL_PAKET.vp.uclu }),
+  vr_test: Object.freeze({ tur: "vr", adet: 1, tl: 1, usd: null, test: true }),
 });
 
 // Yayın kuyruğu (src/publish.js, app.socialmediacorner.co) yalnız bu planlarda; fiyat sayfası ve assets/plans.js kuyruk

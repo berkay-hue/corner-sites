@@ -24,7 +24,14 @@ function kur({ durum = { ok: true, acik: true, para: ['try'], test: false }, dur
     closest() { return this._kap || null; }
   }
   const byId = {};
-  for (const id of ['od-durum', 'od-kapali', 'od-aktif', 'od-dogrula', 'od-hata', 'od-donem-grup', 'oz-plan', 'oz-donem', 'oz-tutar', 'oz-yenile', 'od-ulke-k', 'od-tel-ipucu', 'od-plan-test-k', 'od-eposta']) byId[id] = new E(id);
+  for (const id of ['od-durum', 'od-kapali', 'od-aktif', 'od-dogrula', 'od-hata', 'od-donem-grup', 'oz-plan', 'oz-donem', 'oz-tutar', 'oz-yenile', 'od-ulke-k', 'od-tel-ipucu', 'od-plan-test-k', 'od-eposta',
+    // F18-14 paket / ek kipi + kayıtlı fatura
+    'od-plan-grup', 'od-paket-grup', 'od-ek-plan', 'od-ek-aktif', 'od-paket-kilit', 'od-pk-vr-tekli', 'od-pk-vr-besli', 'od-pk-vp-tekli', 'od-pk-vp-uclu', 'od-pk-vr-test',
+    'oz-plan-e', 'oz-donem-e', 'od-kayitli-k', 'od-kayitli', 'od-kayitli-ozet', 'od-fatura-alan', 'h-od-plan', 'od-alt-not']) byId[id] = new E(id);
+  for (const id of ['od-ek-aktif', 'od-paket-kilit', 'od-paket-grup', 'od-pk-vp-tekli', 'od-pk-vp-uclu', 'od-pk-vr-test', 'od-kayitli-k']) byId[id].hidden = true;
+  for (const id of ['od-ek-plan', 'od-paket-grup', 'od-kayitli']) byId[id].disabled = true;
+  byId['h-od-plan'].textContent = 'Plan ve fatura'; byId['od-alt-not'].textContent = 'Abonelik notu';
+  byId['od-kayitli'].name = 'fatura';
   for (const id of ['od-kapali', 'od-aktif', 'od-dogrula', 'od-hata', 'od-plan-test-k']) byId[id].hidden = true; // HTML'deki gibi
   byId['od-durum'].setAttribute('aria-busy', 'true');
   const elements = {};
@@ -35,7 +42,8 @@ function kur({ durum = { ok: true, acik: true, para: ['try'], test: false }, dur
     el._hata = hata;
     elements[n] = el;
   }
-  const radyo = { plan: ['basic', 'pro', 'test'].map((v) => new E('r-' + v, { name: 'plan', value: v })), donem: ['aylik', 'yillik'].map((v) => new E('r-' + v, { name: 'donem', value: v })) };
+  const radyo = { plan: ['basic', 'pro', 'test'].map((v) => new E('r-' + v, { name: 'plan', value: v })), donem: ['aylik', 'yillik'].map((v) => new E('r-' + v, { name: 'donem', value: v })),
+    paket: ['vr_tekli', 'vr_besli', 'vp_tekli', 'vp_uclu', 'vr_test'].map((v) => new E('r-' + v, { name: 'paket', value: v })) };
   const btn = new E('btn'); btn.textContent = 'Ödemeye geç';
   const f = new E('f-odeme', { elements });
   f.hidden = true;
@@ -200,4 +208,129 @@ test('e-posta doğrulanmamış üye: uyarı görünür, düğme kapalı; ad/soya
   assert.equal(s.byId['od-dogrula'].hidden, false);
   assert.equal(s.btn.disabled, true);
   assert.deepEqual([s.elements.ad.value, s.elements.soyad.value, s.byId['od-eposta'].value], ['Ayşe Nur', 'Yılmaz', 'a@b.co']);
+});
+
+// ---- F18-14: Viral paketi (tek seferlik) ve aylık Viral ek paketi ----
+const PK = (...a) => ({ acik: true, paketler: a.map((anahtar) => ({ anahtar })), test: false });
+
+test('F18-14 istemci fiyatları worker PAKET_KATALOG / VIRAL_EK ile aynı', async () => {
+  const { PAKET_KATALOG, VIRAL_EK } = await import('./plans.js');
+  const pk = JSON.parse(JS.match(/var PAKET\s*=\s*(\{.*?\});/s)[1]);
+  const ek = JSON.parse(JS.match(/var EK\s*=\s*(\{.*?\});/s)[1]);
+  assert.deepEqual(Object.keys(pk).sort(), Object.keys(PAKET_KATALOG).sort());
+  for (const [k, v] of Object.entries(PAKET_KATALOG)) assert.deepEqual(pk[k], { adet: v.adet, tl: v.tl, usd: v.usd }, k);
+  assert.deepEqual(ek, { adet: VIRAL_EK.adet, tl: VIRAL_EK.tl, usd: VIRAL_EK.usd });
+});
+
+test('F18-14 paket kipi: ?urun=paket&paket=vr_besli → plan grubu kapalı, yalnız satılabilir paketler, gönderim /odeme/paket', async () => {
+  const s = kur({ search: '?urun=paket&paket=vr_besli', durum: { ok: true, acik: true, para: ['try'], test: false, paket: PK('vr_tekli', 'vr_besli') } });
+  await s.bekle();
+  assert.equal(s.f.hidden, false);
+  assert.equal(s.secili('paket'), 'vr_besli');
+  assert.deepEqual([s.byId['od-plan-grup'].hidden, s.byId['od-plan-grup'].disabled, s.byId['od-paket-grup'].hidden, s.byId['od-paket-grup'].disabled], [true, true, false, false]);
+  assert.equal(s.byId['od-donem-grup'].hidden, true);
+  assert.deepEqual(['od-pk-vr-tekli', 'od-pk-vr-besli', 'od-pk-vp-tekli', 'od-pk-vp-uclu', 'od-pk-vr-test'].map((id) => s.byId[id].hidden), [false, false, true, true, true]);
+  assert.equal(s.radyo.paket.find((r) => r.value === 'vp_tekli').disabled, true);
+  assert.equal(s.byId['oz-plan'].textContent, 'Viral · 5’li paket');
+  assert.equal(s.byId['oz-tutar'].textContent, `${(1099).toLocaleString('tr-TR')} TL (KDV dahil)`);
+  assert.match(s.byId['oz-donem'].textContent, /Tek seferlik/);
+  assert.equal(s.byId['h-od-plan'].textContent, 'Viral paketi');
+  assert.equal(s.elements.test.disabled, true);
+  // abonelik varken de paket alınabilir; Pro paketleri sunucu listelerse görünür
+  s.radyo.paket.find((r) => r.value === 'vr_tekli').checked = true;
+  s.f.fire('change', { target: { name: 'paket' } });
+  assert.equal(s.byId['oz-tutar'].textContent, '299 TL (KDV dahil)');
+  s.doldur();
+  assert.equal(s.gonder(), false);
+  assert.equal(s.f.getAttribute('action'), 'https://api.test/odeme/paket');
+  assert.equal(s.elements.access_token.value, TOKEN);
+
+  const pro = kur({ lang: 'en', search: '?urun=paket&paket=vp_uclu', durum: { ok: true, acik: true, para: ['try', 'usd'], abonelik: { durum: 'aktif' }, paket: PK('vr_tekli', 'vr_besli', 'vp_tekli', 'vp_uclu') } });
+  await pro.bekle();
+  assert.equal(pro.f.hidden, false, 'aktif abonelik paket alımını engellemez');
+  assert.equal(pro.secili('paket'), 'vp_uclu');
+  assert.equal(pro.byId['oz-tutar'].textContent, '$49 (VAT included)');
+  assert.equal(pro.byId['od-pk-vr-test'].hidden, true);
+});
+
+test('F18-14 paket kipi: kilitli → #od-paket-kilit; kapalı/boş liste → kapalı notu; vr_test yalnız yönetici + test modu + TL', async () => {
+  let s = kur({ search: '?urun=paket', durum: { ok: true, acik: true, para: ['try'], paket: { acik: false, paketler: [], kilitli: true } } });
+  await s.bekle();
+  assert.equal(s.f.hidden, true);
+  assert.equal(s.byId['od-paket-kilit'].hidden, false);
+  s = kur({ search: '?urun=paket', durum: { ok: true, acik: true, para: ['try'], paket: { acik: false, paketler: [] } } });
+  await s.bekle();
+  assert.equal(s.f.hidden, true);
+  assert.equal(s.byId['od-kapali'].hidden, false);
+  const d = { ok: true, acik: true, para: ['try'], test: true, paket: { ...PK('vr_tekli', 'vr_besli', 'vr_test'), test: true } };
+  s = kur({ search: '?urun=paket&paket=vr_test', durum: d, testModu: true, uye: { admin: false } });
+  await s.bekle();
+  assert.equal(s.byId['od-pk-vr-test'].hidden, true, 'yönetici değil');
+  assert.equal(s.secili('paket'), 'vr_tekli');
+  s = kur({ search: '?urun=paket&paket=vr_test', durum: d, testModu: true, uye: { admin: true } });
+  await s.bekle();
+  assert.equal(s.byId['od-pk-vr-test'].hidden, false);
+  assert.equal(s.secili('paket'), 'vr_test');
+  assert.equal(s.byId['oz-tutar'].textContent, '1 TL');
+  assert.equal(s.elements.test.disabled, false, 'vr_test gönderiminde test=1 gider');
+  assert.equal(s.kayit.fetch[0][0], 'https://api.test/odeme/durum?test=1');
+  // test modunda (sandbox anahtarı) gerçek paketler de test=1 ile gider; yoksa sunucu 503 'ödeme kapalı' der
+  s.radyo.paket.find((r) => r.value === 'vr_tekli').checked = true;
+  s.f.fire('change', { target: { name: 'paket' } });
+  assert.equal(s.byId['oz-tutar'].textContent, '299 TL (KDV dahil)');
+  assert.equal(s.elements.test.disabled, false, 'test modunda vr_tekli de test=1 gönderir');
+  s = kur({ search: '?urun=ek', durum: { ok: true, acik: true, para: ['try'], test: true, viral_ek: { acik: true, para: ['try'], abonelik: null } }, testModu: true, uye: { admin: true } });
+  await s.bekle();
+  assert.equal(s.f.hidden, false);
+  assert.equal(s.elements.test.disabled, false, 'test modunda ek paket de test=1 gönderir');
+});
+
+test('F18-14 ek kipi: ?urun=ek → plan=viral açılır, aylık tutar, /odeme/sayfa; açık ek abonelik → #od-ek-aktif', async () => {
+  const ve = { acik: true, para: ['try', 'usd'], abonelik: null };
+  let s = kur({ search: '?urun=ek', durum: { ok: true, acik: true, para: ['try', 'usd'], abonelik: { durum: 'aktif' }, viral_ek: ve } });
+  await s.bekle();
+  assert.equal(s.f.hidden, false, 'ana plan aboneliği ek paketi engellemez');
+  assert.equal(s.byId['od-ek-plan'].disabled, false);
+  assert.deepEqual([s.byId['od-plan-grup'].disabled, s.byId['od-paket-grup'].disabled, s.byId['od-donem-grup'].hidden], [true, true, true]);
+  assert.equal(s.byId['oz-tutar'].textContent, `${(1099).toLocaleString('tr-TR')} TL/ay (KDV dahil)`);
+  assert.match(s.byId['oz-yenile'].textContent, /sonraki aya geçmez/);
+  assert.equal(s.elements.test.disabled, true);
+  s.doldur();
+  assert.equal(s.gonder(), false);
+  assert.equal(s.f.getAttribute('action'), 'https://api.test/odeme/sayfa');
+  const en = kur({ lang: 'en', search: '?urun=ek', durum: { ok: true, acik: true, para: ['try', 'usd'], viral_ek: ve } });
+  await en.bekle();
+  assert.equal(en.byId['oz-tutar'].textContent, '$25/month (VAT included)');
+  for (const abonelik of [{ durum: 'aktif' }, { durum: 'iptal', donem_bitis: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 19).replace('T', ' ') }]) {
+    s = kur({ search: '?urun=ek', durum: { ok: true, acik: true, para: ['try'], viral_ek: { ...ve, abonelik } } });
+    await s.bekle();
+    assert.equal(s.f.hidden, true);
+    assert.equal(s.byId['od-ek-aktif'].hidden, false);
+  }
+  s = kur({ search: '?urun=ek', durum: { ok: true, acik: true, para: ['try'], viral_ek: { acik: false, para: [], abonelik: null } } });
+  await s.bekle();
+  assert.equal(s.f.hidden, true);
+  assert.equal(s.byId['od-kapali'].hidden, false);
+});
+
+test('F18-14 kayıtlı fatura: varsa işaretli gelir, alanlar gizli+kapalı, doğrulama atlanır; kaldırılınca alanlar döner', async () => {
+  const fk = { ad: 'Ayşe', soyad: 'Yılmaz', sehir: 'İstanbul', ulke: 'Türkiye', adres_kisa: 'Atatürk Cad…', tckn_son4: '1234' };
+  const s = kur({ durum: { ok: true, acik: true, para: ['try'], fatura_kayitli: fk } });
+  await s.bekle();
+  assert.equal(s.byId['od-kayitli-k'].hidden, false);
+  assert.equal(s.byId['od-kayitli'].checked, true);
+  assert.equal(s.byId['od-fatura-alan'].hidden, true);
+  assert.equal(s.elements.ad.disabled, true);
+  assert.equal(s.byId['od-kayitli-ozet'].textContent, 'Ayşe Yılmaz · Atatürk Cad… · İstanbul · TCKN …1234');
+  s.elements.onbilgi.checked = true; s.elements.mesafeli.checked = true;
+  assert.equal(s.gonder(), false, 'kayıtlı faturayla boş alanlar engel değil');
+  s.byId['od-kayitli'].checked = false;
+  s.f.fire('change', { target: { name: 'fatura' } });
+  assert.equal(s.byId['od-fatura-alan'].hidden, false);
+  assert.equal(s.elements.ad.disabled, false);
+  assert.equal(s.elements.ulke.disabled, true, 'TL ödemede ülke kapalı kalır');
+  const yok = kur({});
+  await yok.bekle();
+  assert.equal(yok.byId['od-kayitli-k'].hidden, true);
+  assert.equal(yok.byId['od-kayitli'].disabled, true);
 });

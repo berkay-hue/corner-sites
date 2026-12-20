@@ -161,7 +161,7 @@ async function route(req, env, ctx) {
   if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
   // iyzico (odeme modülü): ödeme formu dönüşü (tarayıcı iyzico'dan gelir) ve webhook (iyzico sunucusu) Origin/IP yasağı/e-posta
   // kapılarının dışında; ikisi de sonucu iyzico'dan ya da imzadan doğrular. Öbür /odeme/* uçları aşağıda normal kapılardan geçer.
-  if (/^\/odeme\/(donus|webhook)\/?$/.test(url.pathname)) return odeme(req, url, env, origin, ctx);
+  if (/^\/odeme\/(donus|webhook|paket\/donus)\/?$/.test(url.pathname)) return odeme(req, url, env, origin, ctx);
   // 01.12 IP yasağı kapısı (platform modülü smcIpBanned; yönetimden IP yasakla): app.socialmediacorner.co'dan gelen ve istemci IP'si
   // ip_bans'ta olan istek /auth, /app, /gen, /publish uçlarında 403 banned (giriş, kayıt, üretim, yayın). Yönetim uçları (/app/admin)
   // hariç: yasak yanlış IP'ye düşerse yönetici kaldırabilsin. Öbür siteler sorgusuz geçer; 0024 uygulanmadan kapı açık.

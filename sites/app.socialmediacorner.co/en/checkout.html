@@ -31,11 +31,11 @@
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/smc-hesap.css?v=f16">
-<link rel="stylesheet" href="/assets/odeme.css?v=f1">
-<script src="/assets/smc-hesap.js?v=f26" defer></script>
+<link rel="stylesheet" href="/assets/odeme.css?v=f2">
+<script src="/assets/smc-hesap.js?v=f27" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f14" defer></script>
-<script src="/assets/odeme.js?v=f1" defer></script>
+<script src="/assets/odeme.js?v=f3" defer></script>
 </head>
 <body class="hs-govde" data-sayfa="odeme" data-korumali>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -75,6 +75,8 @@
       <p class="bildirim bildirim-bilgi" id="od-durum" role="status" aria-busy="true"><span>Loading payment details…</span></p>
       <p class="bildirim bildirim-uyari" id="od-kapali" role="status" hidden><span>Online payment is closed right now. To get a plan, write to us through the <a class="bag" href="https://socialmediacorner.co/en/contact#form">contact form</a> and we’ll get back to you shortly.</span></p>
       <p class="bildirim bildirim-bilgi" id="od-aktif" role="status" hidden><span>You already have a running subscription. Manage your plan and renewal in <a class="bag" href="/en/hesap/settings?sekme=plan">Settings › Plan and usage</a>.</span></p>
+      <p class="bildirim bildirim-bilgi" id="od-ek-aktif" role="status" hidden><span>Your Viral add-on is already active. Manage or cancel it in <a class="bag" href="/en/hesap/settings?sekme=plan">Settings › Plan and usage</a>.</span></p>
+      <p class="bildirim bildirim-uyari" id="od-paket-kilit" role="status" hidden><span>Viral packs work with a Basic or Pro plan. <a class="bag" href="/en/pricing">Pick a plan</a> first.</span></p>
       <p class="bildirim bildirim-uyari" id="od-dogrula" role="status" hidden><span>Verify your email address before paying. Click the link in your email, or request a new link from <a class="bag" href="/en/hesap/settings">Settings</a>.</span></p>
 
       <form class="sheet form" id="f-odeme" method="post" novalidate aria-labelledby="h-odeme" hidden>
@@ -82,9 +84,10 @@
         <input type="hidden" name="para" value="usd">
         <input type="hidden" name="test" value="1" disabled>
         <input type="hidden" name="access_token" value="">
+        <input type="hidden" id="od-ek-plan" name="plan" value="viral" disabled>
 
         <h2 id="h-od-plan">Plan and billing period</h2>
-        <fieldset class="secim-grup">
+        <fieldset class="secim-grup" id="od-plan-grup">
           <legend>Plan</legend>
           <div class="secim-sira">
             <span class="secim"><input type="radio" id="od-plan-basic" name="plan" value="basic" checked><label for="od-plan-basic">Basic</label></span>
@@ -99,10 +102,20 @@
             <span class="secim"><input type="radio" id="od-donem-yillik" name="donem" value="yillik"><label for="od-donem-yillik">Yearly (14% off)</label></span>
           </div>
         </fieldset>
+        <fieldset class="secim-grup" id="od-paket-grup" hidden disabled>
+          <legend>Viral pack</legend>
+          <div class="secim-sira">
+            <span class="secim" id="od-pk-vr-tekli"><input type="radio" id="od-paket-vr-tekli" name="paket" value="vr_tekli"><label for="od-paket-vr-tekli">Viral · single video</label></span>
+            <span class="secim" id="od-pk-vr-besli"><input type="radio" id="od-paket-vr-besli" name="paket" value="vr_besli"><label for="od-paket-vr-besli">Viral · 5-pack</label></span>
+            <span class="secim" id="od-pk-vp-tekli" hidden><input type="radio" id="od-paket-vp-tekli" name="paket" value="vp_tekli"><label for="od-paket-vp-tekli">Viral Pro · single video</label></span>
+            <span class="secim" id="od-pk-vp-uclu" hidden><input type="radio" id="od-paket-vp-uclu" name="paket" value="vp_uclu"><label for="od-paket-vp-uclu">Viral Pro · 3-pack</label></span>
+            <span class="secim" id="od-pk-vr-test" hidden><input type="radio" id="od-paket-vr-test" name="paket" value="vr_test"><label for="od-paket-vr-test">Test (1 TL)</label></span>
+          </div>
+        </fieldset>
         <div class="od-ozet" aria-live="polite">
           <dl class="dokum">
-            <div><dt>Plan</dt><dd id="oz-plan">Basic</dd></div>
-            <div><dt>Period</dt><dd id="oz-donem">Monthly</dd></div>
+            <div><dt id="oz-plan-e">Plan</dt><dd id="oz-plan">Basic</dd></div>
+            <div><dt id="oz-donem-e">Period</dt><dd id="oz-donem">Monthly</dd></div>
             <div><dt>Total</dt><dd id="oz-tutar">$39 (VAT included)</dd></div>
           </dl>
           <p class="ince" id="oz-yenile">Renews every month with the same card. Cancel anytime in Settings › Plan and usage.</p>
@@ -114,6 +127,11 @@
           <input class="kutu" id="od-eposta" type="email" readonly aria-describedby="od-eposta-ipucu">
           <p class="ipucu" id="od-eposta-ipucu">Invoices and payment notices go to your account email.</p>
         </div>
+        <div class="alan-k onay-k" id="od-kayitli-k" hidden>
+          <label class="onay"><input type="checkbox" id="od-kayitli" name="fatura" value="kayitli" disabled aria-describedby="od-kayitli-ozet"><span>Use my saved billing details</span></label>
+          <p class="ipucu" id="od-kayitli-ozet"></p>
+        </div>
+        <div class="od-fatura-alan" id="od-fatura-alan">
         <div class="od-iki">
           <div class="alan-k">
             <label class="etiket" for="od-ad">First name</label>
@@ -171,6 +189,7 @@
             <p class="alan-hata" id="od-ulke-hata"></p>
           </div>
         </div>
+        </div>
 
         <div class="alan-k onay-k">
           <label class="onay"><input type="checkbox" id="od-onbilgi" name="onbilgi" value="1" required aria-describedby="od-onbilgi-hata od-onbilgi-bag"><span>I have read and accept the Preliminary Information Form.</span></label>
@@ -185,7 +204,7 @@
 
         <p class="bildirim bildirim-hata" id="od-hata" role="alert" hidden></p>
         <button type="submit" class="btn btn-ana btn-tam">Continue to payment</button>
-        <p class="ince">Payments are processed securely by iyzico. Your subscription renews with the same card at the end of each period; if you cancel, you keep access until the period ends.</p>
+        <p class="ince" id="od-alt-not">Payments are processed securely by iyzico. Your subscription renews with the same card at the end of each period; if you cancel, you keep access until the period ends.</p>
       </form>
     </div>
   </section>

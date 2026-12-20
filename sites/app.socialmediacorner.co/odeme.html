@@ -32,11 +32,11 @@
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/smc-hesap.css?v=f16">
-<link rel="stylesheet" href="/assets/odeme.css?v=f1">
-<script src="/assets/smc-hesap.js?v=f26" defer></script>
+<link rel="stylesheet" href="/assets/odeme.css?v=f2">
+<script src="/assets/smc-hesap.js?v=f27" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f14" defer></script>
-<script src="/assets/odeme.js?v=f1" defer></script>
+<script src="/assets/odeme.js?v=f3" defer></script>
 </head>
 <body class="hs-govde" data-sayfa="odeme" data-korumali>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -76,6 +76,8 @@
       <p class="bildirim bildirim-bilgi" id="od-durum" role="status" aria-busy="true"><span>Ödeme bilgileri yükleniyor…</span></p>
       <p class="bildirim bildirim-uyari" id="od-kapali" role="status" hidden><span>Online ödeme şu an kapalı. Plan almak için <a class="bag" href="https://socialmediacorner.co/iletisim#form">iletişim formundan</a> bize yaz; sana kısa sürede dönelim.</span></p>
       <p class="bildirim bildirim-bilgi" id="od-aktif" role="status" hidden><span>Zaten süren bir aboneliğin var. Planını ve yenilemeyi <a class="bag" href="/hesap/ayarlar?sekme=plan">Ayarlar › Plan ve kullanım</a> bölümünden yönetebilirsin.</span></p>
+      <p class="bildirim bildirim-bilgi" id="od-ek-aktif" role="status" hidden><span>Viral ek paketin zaten açık. Durumunu ve iptali <a class="bag" href="/hesap/ayarlar?sekme=plan">Ayarlar › Plan ve kullanım</a> bölümünden yönetebilirsin.</span></p>
+      <p class="bildirim bildirim-uyari" id="od-paket-kilit" role="status" hidden><span>Viral paketleri Basic ya da Pro planla kullanılır. Önce <a class="bag" href="/fiyatlar">bir plan seç</a>.</span></p>
       <p class="bildirim bildirim-uyari" id="od-dogrula" role="status" hidden><span>Ödemeden önce e-posta adresini doğrulaman gerekiyor. E-postandaki bağlantıya tıkla ya da bağlantıyı <a class="bag" href="/hesap/ayarlar">Ayarlar</a> sayfasından yeniden iste.</span></p>
 
       <form class="sheet form" id="f-odeme" method="post" novalidate aria-labelledby="h-odeme" hidden>
@@ -83,9 +85,10 @@
         <input type="hidden" name="para" value="try">
         <input type="hidden" name="test" value="1" disabled>
         <input type="hidden" name="access_token" value="">
+        <input type="hidden" id="od-ek-plan" name="plan" value="viral" disabled>
 
         <h2 id="h-od-plan">Plan ve dönem</h2>
-        <fieldset class="secim-grup">
+        <fieldset class="secim-grup" id="od-plan-grup">
           <legend>Plan</legend>
           <div class="secim-sira">
             <span class="secim"><input type="radio" id="od-plan-basic" name="plan" value="basic" checked><label for="od-plan-basic">Basic</label></span>
@@ -100,10 +103,20 @@
             <span class="secim"><input type="radio" id="od-donem-yillik" name="donem" value="yillik"><label for="od-donem-yillik">Yıllık (%14 indirimli)</label></span>
           </div>
         </fieldset>
+        <fieldset class="secim-grup" id="od-paket-grup" hidden disabled>
+          <legend>Viral paketi</legend>
+          <div class="secim-sira">
+            <span class="secim" id="od-pk-vr-tekli"><input type="radio" id="od-paket-vr-tekli" name="paket" value="vr_tekli"><label for="od-paket-vr-tekli">Viral · tek video</label></span>
+            <span class="secim" id="od-pk-vr-besli"><input type="radio" id="od-paket-vr-besli" name="paket" value="vr_besli"><label for="od-paket-vr-besli">Viral · 5’li paket</label></span>
+            <span class="secim" id="od-pk-vp-tekli" hidden><input type="radio" id="od-paket-vp-tekli" name="paket" value="vp_tekli"><label for="od-paket-vp-tekli">Viral Pro · tek video</label></span>
+            <span class="secim" id="od-pk-vp-uclu" hidden><input type="radio" id="od-paket-vp-uclu" name="paket" value="vp_uclu"><label for="od-paket-vp-uclu">Viral Pro · 3’lü paket</label></span>
+            <span class="secim" id="od-pk-vr-test" hidden><input type="radio" id="od-paket-vr-test" name="paket" value="vr_test"><label for="od-paket-vr-test">Test (1 TL)</label></span>
+          </div>
+        </fieldset>
         <div class="od-ozet" aria-live="polite">
           <dl class="dokum">
-            <div><dt>Plan</dt><dd id="oz-plan">Basic</dd></div>
-            <div><dt>Dönem</dt><dd id="oz-donem">Aylık</dd></div>
+            <div><dt id="oz-plan-e">Plan</dt><dd id="oz-plan">Basic</dd></div>
+            <div><dt id="oz-donem-e">Dönem</dt><dd id="oz-donem">Aylık</dd></div>
             <div><dt>Tutar</dt><dd id="oz-tutar">1.799 TL (KDV dahil)</dd></div>
           </dl>
           <p class="ince" id="oz-yenile">Her ay aynı kartla otomatik yenilenir. Ayarlar › Plan ve kullanım’dan istediğin zaman iptal edebilirsin.</p>
@@ -115,6 +128,11 @@
           <input class="kutu" id="od-eposta" type="email" readonly aria-describedby="od-eposta-ipucu">
           <p class="ipucu" id="od-eposta-ipucu">Fatura ve ödeme bildirimleri hesabının e-posta adresine gider.</p>
         </div>
+        <div class="alan-k onay-k" id="od-kayitli-k" hidden>
+          <label class="onay"><input type="checkbox" id="od-kayitli" name="fatura" value="kayitli" disabled aria-describedby="od-kayitli-ozet"><span>Kayıtlı fatura bilgilerimi kullan</span></label>
+          <p class="ipucu" id="od-kayitli-ozet"></p>
+        </div>
+        <div class="od-fatura-alan" id="od-fatura-alan">
         <div class="od-iki">
           <div class="alan-k">
             <label class="etiket" for="od-ad">Ad</label>
@@ -172,6 +190,7 @@
             <p class="alan-hata" id="od-ulke-hata"></p>
           </div>
         </div>
+        </div>
 
         <div class="alan-k onay-k">
           <label class="onay"><input type="checkbox" id="od-onbilgi" name="onbilgi" value="1" required aria-describedby="od-onbilgi-hata od-onbilgi-bag"><span>Ön Bilgilendirme Formu’nu okudum ve onaylıyorum.</span></label>
@@ -186,7 +205,7 @@
 
         <p class="bildirim bildirim-hata" id="od-hata" role="alert" hidden></p>
         <button type="submit" class="btn btn-ana btn-tam">Ödemeye geç</button>
-        <p class="ince">Ödeme iyzico güvencesiyle alınır. Abonelik her dönem sonunda aynı kartla yenilenir; iptal edince dönem sonuna kadar kullanmaya devam edersin.</p>
+        <p class="ince" id="od-alt-not">Ödeme iyzico güvencesiyle alınır. Abonelik her dönem sonunda aynı kartla yenilenir; iptal edince dönem sonuna kadar kullanmaya devam edersin.</p>
       </form>
     </div>
   </section>

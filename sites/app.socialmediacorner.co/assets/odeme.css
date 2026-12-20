@@ -4,3 +4,6 @@ body[data-sayfa="odeme"] .od-kol .ekran-bas{margin-bottom:0}
 body[data-sayfa="odeme"] .od-kol .sheet h2{margin:0}
 .od-iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g2)}
 @media (max-width:600px){.od-iki{grid-template-columns:minmax(0,1fr)}}
+/* F18-14: kayıtlı fatura seçilince fatura alanları gizlenir; sarmalayıcı yerleşime karışmaz */
+.od-fatura-alan{display:contents}
+.od-fatura-alan[hidden]{display:none}

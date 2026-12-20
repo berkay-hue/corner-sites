@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { PLANS, MONTH_KIND, KIND_NAME, planOf, planLimits, ENTERPRISE_CMS_SITES, CMS_FREQS, ENTERPRISE_CMS_PER_WEEK, SES_EK, ENTERPRISE_RAKIP_RADAR, VIRAL_DAHIL, VIRAL_PAKET, ENTERPRISE_VIRAL, ENTERPRISE_VIRAL_PRO, viralHak } from "./plans.js";
+import { PLANS, MONTH_KIND, KIND_NAME, planOf, planLimits, ENTERPRISE_CMS_SITES, CMS_FREQS, ENTERPRISE_CMS_PER_WEEK, SES_EK, ENTERPRISE_RAKIP_RADAR, VIRAL_DAHIL, VIRAL_PAKET, ENTERPRISE_VIRAL, ENTERPRISE_VIRAL_PRO, viralHak, VIRAL_EK } from "./plans.js";
 
 const SRC = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/plans.js", import.meta.url), "utf8");
 const site = () => { const window = {}; vm.runInNewContext(SRC, { window }); return window.SMC_PLANS; };
@@ -159,6 +159,9 @@ test("F18-8: Viral hakları ve paket fiyatları worker ile site aynı; Pro 1 Vir
   assert.deepEqual(VIRAL_PAKET.vp, { tekli: { adet: 1, tl: 899, usd: 19 }, uclu: { adet: 3, tl: 2299, usd: 49 } });
   assert.equal(S.viral.gecerlilik_ay, 12);
   assert.equal(VIRAL_PAKET.gecerlilik_ay, 12);
+  // F18-14: aylık Viral ek paketi worker VIRAL_EK ile aynı (5 Viral, 1.099 TL / $25)
+  assert.deepEqual({ ...S.viral.ek }, { ...VIRAL_EK });
+  assert.deepEqual({ ...VIRAL_EK }, { adet: 5, tl: 1099, usd: 25 });
   // planLimits (ve /gen/quota limits) değişmez: viral alanı girmez
   for (const p of ["demo", "basic", "pro", "enterprise"]) assert.ok(!("viral" in planLimits({ plan: p })), p);
 });

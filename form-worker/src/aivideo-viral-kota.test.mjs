@@ -23,7 +23,7 @@ globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"
 const { generate, genDay } = await import("./generate.js");
 const { platform } = await import("./platform.js");
 const VK = await import("./aivideo-viral-kota.js");
-const { VIRAL_PAKET, viralHak } = await import("./plans.js");
+const { VIRAL_PAKET, viralHak, VIRAL_EK, PAKET_KATALOG } = await import("./plans.js");
 const { hakDus, hakIade, viralDurum, viralKredi, viralBayrak, sonKullanma, viralAyi } = VK;
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -389,13 +389,14 @@ test("smcAdminPlan: Enterprise viral/viral_pro 0..100 kabul, dışı 400; hesap 
 
 // ---- istemci ----
 const SITE = p => read(`../../sites/app.socialmediacorner.co/${p}`);
-test("istemci aivideo-viral.js: kart yalnız basic + bakiye 0 + alan varken; bağlantı https taban ister; metinler fiyatlarla aynı", () => {
+test("istemci aivideo-viral.js: kart kilitsiz planda bakiye 0 + alan varken; bağlantı https taban ister; metinler fiyatlarla aynı", () => {
   const AV = createRequire(import.meta.url)("../../sites/app.socialmediacorner.co/assets/aivideo-viral.js");
   const q = (plan, v) => ({ plan, aivideo_kredi: v === undefined ? {} : { viral: v } });
   assert.equal(AV.gosterilsinMi(q("basic", { dahil_kalan: 0, paket_kalan: 0, pro_paket_kalan: 0 })), true);
   assert.equal(AV.gosterilsinMi(q("basic", { dahil_kalan: 0, paket_kalan: 1, pro_paket_kalan: 0 })), false);
   assert.equal(AV.gosterilsinMi(q("basic")), false, "bayrak kapalı");
-  assert.equal(AV.gosterilsinMi(q("pro", { dahil_kalan: 0, paket_kalan: 0 })), false);
+  assert.equal(AV.gosterilsinMi(q("pro", { dahil_kalan: 0, paket_kalan: 0 })), true, "F18-14: tüm kilitsiz planlarda");
+  assert.equal(AV.gosterilsinMi(q("pro", { dahil_kalan: 0, paket_kalan: 0, kilitli: true })), false, "kilitli: kart yok");
   assert.equal(AV.gosterilsinMi(q("demo", { dahil_kalan: 0, paket_kalan: 0 })), false, "demo kilitli: kart yok");
   assert.equal(AV.gosterilsinMi(q("basic", { dahil_kalan: "0", paket_kalan: 0 })), false);
   assert.equal(AV.gosterilsinMi(null), false);
@@ -406,7 +407,34 @@ test("istemci aivideo-viral.js: kart yalnız basic + bakiye 0 + alan varken; ba�
   assert.ok(AV.METIN.tr.govde.includes(`${vr.tekli.tl.toLocaleString("tr-TR")} TL`) && AV.METIN.tr.govde.includes(`${vr.besli.tl.toLocaleString("tr-TR")} TL`) && AV.METIN.tr.govde.includes("KDV dahil"));
   assert.ok(AV.METIN.en.govde.includes(`$${vr.tekli.usd}`) && AV.METIN.en.govde.includes(`$${vr.besli.usd}`) && AV.METIN.en.govde.includes("VAT included"));
   assert.match(AV.METIN.tr.not, /1 iş günü içinde tanımlanır/);
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f5" defer><\/script>/, p);
+  // F18-14: satın alma düğmeleri ödeme sayfasına
+  assert.deepEqual(AV.FIYAT.vr_tekli, { tl: PAKET_KATALOG.vr_tekli.tl, usd: PAKET_KATALOG.vr_tekli.usd });
+  assert.deepEqual(AV.FIYAT.vr_besli, { tl: PAKET_KATALOG.vr_besli.tl, usd: PAKET_KATALOG.vr_besli.usd });
+  assert.deepEqual(AV.FIYAT.ek, { tl: VIRAL_EK.tl, usd: VIRAL_EK.usd });
+  const sq = (plan, v, sa) => q(plan, { dahil_kalan: v, paket_kalan: 0, pro_paket_kalan: 0, ...(sa ? { satin_al: sa } : {}) });
+  const SA = { paket: ["vr_tekli", "vr_besli"], ek: true, para: ["try", "usd"] };
+  assert.equal(AV.satinAl(sq("basic", 0)), null, "ödeme kapalı: iletişim yedeği");
+  assert.deepEqual(AV.satinAl(sq("basic", 0, SA)), SA);
+  assert.equal(AV.satinAl(sq("basic", 0, { paket: [], ek: false, para: [] })), null);
+  assert.equal(AV.hakAlGoster(sq("basic", 2, SA)), true);
+  assert.equal(AV.hakAlGoster(sq("basic", 0, SA)), false, "bakiye 0: kart gösterilir");
+  assert.equal(AV.hakAlGoster(sq("basic", 2)), false, "satın alma kapalı");
+  assert.equal(AV.hakAlGoster(q("basic", { dahil_kalan: 2, paket_kalan: 0, kilitli: true, satin_al: SA })), false);
+  assert.deepEqual(AV.secenekler(false, SA), [
+    { ad: "Tek video · 299 TL", href: "/odeme?urun=paket&paket=vr_tekli" },
+    { ad: "5’li paket · 1.099 TL", href: "/odeme?urun=paket&paket=vr_besli" },
+    { ad: "Aylık ek paket · 5 video · 1.099 TL/ay", href: "/odeme?urun=ek" }]);
+  assert.deepEqual(AV.secenekler(true, SA).map(x => x.href), ["/en/checkout?urun=paket&paket=vr_tekli", "/en/checkout?urun=paket&paket=vr_besli", "/en/checkout?urun=ek"]);
+  assert.match(AV.secenekler(true, SA)[2].ad, /\$25\/month$/);
+  assert.deepEqual(AV.secenekler(false, { paket: ["vr_tekli"], ek: false, para: ["try"] }).map(x => x.href), ["/odeme?urun=paket&paket=vr_tekli"]);
+  assert.deepEqual(AV.secenekler(false, null), []);
+  const ana = k => Object.keys(k).sort();
+  assert.deepEqual(ana(AV.METIN.tr), ana(AV.METIN.en), "TR/EN anahtarları eş");
+  assert.deepEqual(ana(AV.METIN.tr.donus), ["bekliyor", "ek", "hata", "tamam"]);
+  assert.deepEqual(ana(AV.METIN.en.donus), ana(AV.METIN.tr.donus));
+  const kaynak = SITE("assets/aivideo-viral.js");
+  assert.ok(!/innerHTML\s*=/.test(kaynak), "innerHTML yok");
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f6" defer><\/script>/, p);
 });
 
 test("fiyat sayfaları: Viral paket notu gizli başlar, fiyatlar VIRAL_PAKET ile aynı (TR TL, EN USD, KDV dahil); yönetim formu yüklenir", () => {
@@ -418,12 +446,55 @@ test("fiyat sayfaları: Viral paket notu gizli başlar, fiyatlar VIRAL_PAKET ile
   for (const x of [vr.tekli.usd, vr.besli.usd, vp.tekli.usd, vp.uclu.usd]) assert.ok(en.includes(`$${x}`), `$${x}`);
   assert.match(tr, /KDV dahil, 12 ay geçerli/);
   assert.match(en, /VAT included, valid for 12 months/);
-  assert.match(tr, /href="https:\/\/socialmediacorner\.co\/iletisim\?konu=Viral%20paketi#form"/);
-  for (const p of ["fiyatlar.html", "en/pricing.html"]) assert.match(SITE(p), /<script src="\/assets\/fiyat-viral\.js\?v=1" defer><\/script>/, p);
+  assert.match(tr, /href="\/odeme\?urun=paket"/);
+  assert.match(en, /href="\/en\/checkout\?urun=paket"/);
+  assert.match(tr, /<span data-viral-ek-tutar>1\.099<\/span> TL\/ay \(KDV dahil\)/);
+  assert.match(en, /\$<span data-viral-ek-tutar>25<\/span>\/month \(VAT included\)/);
+  for (const p of ["fiyatlar.html", "en/pricing.html"]) assert.match(SITE(p), /<script src="\/assets\/fiyat-viral\.js\?v=2" defer><\/script>/, p);
+  // Satın al / aylık ek paket parçaları gizli başlar; iletişim yedeği görünür (ödeme kapalıyken "Talep et" kalır)
+  assert.match(tr, /<span data-viral-talep>[^<]*1 iş günü[^<]*<a class="bag" href="https:\/\/socialmediacorner\.co\/iletisim\?konu=Viral%20paketi#form">Talep et<\/a><\/span>/);
+  assert.match(en, /<span data-viral-talep>[^<]*1 business day[^<]*<a class="bag" href="https:\/\/socialmediacorner\.co\/en\/contact\?konu=Viral%20pack#form">Request it<\/a><\/span>/);
+  for (const h of [tr, en]) {
+    assert.match(h, /<span data-viral-satin hidden>[^<]*<a class="bag" href="\/(en\/checkout|odeme)\?urun=paket">/);
+    assert.match(h, /<span data-viral-ek hidden>[\s\S]*data-viral-ek-tutar[\s\S]*href="\/(en\/checkout|odeme)\?urun=ek"/);
+  }
   assert.match(SITE("assets/fiyat-viral.js"), /aivideo_kredi[\s\S]*viral/);
-  assert.match(SITE("hesap/admin.html"), /<script src="\/assets\/smc-admin-viral\.js\?v=a1" defer><\/script>/);
+  assert.match(SITE("hesap/admin.html"), /<script src="\/assets\/smc-admin-viral\.js\?v=a2" defer><\/script>/);
   const adm = SITE("assets/smc-admin-viral.js");
   assert.match(adm, /\/viral-ver/);
   assert.match(adm, /Viral hakkı ver/);
+  assert.match(adm, /'\/app\/admin\/cost-paket\?limit=50'/, "F18-14 satın alım listesi");
+  assert.match(adm, /Paket satın alımları/);
+  assert.match(adm, /\[data-sekme="maliyet"\]/);
   assert.ok(!/innerHTML\s*=/.test(adm), "yönetim formu innerHTML kullanmaz");
+});
+
+test("fiyat-viral.js: satin_al yoksa iletişim yedeği, paket varsa Satın al, ek true ise aylık ek paket görünür", async () => {
+  const vm = await import("node:vm");
+  const kaynak = SITE("assets/fiyat-viral.js");
+  assert.ok(!/innerHTML\s*=/.test(kaynak), "innerHTML yok");
+  const calistir = async viral => {
+    const el = () => ({ hidden: true });
+    const parca = { satin: el(), talep: { hidden: false }, ek: el() };
+    const not = { hidden: true, querySelectorAll: s => [parca[s.match(/data-viral-(\w+)/)[1]]] };
+    const depo = { "smc-oturum": "a".repeat(43), "smc-anon": "12345678-1234-1234-1234-123456789abc" };
+    const st = { getItem: k => depo[k] ?? null, setItem: () => {} };
+    let istek = null;
+    const ctx = {
+      window: null, sessionStorage: st, localStorage: st, AbortController, setTimeout: () => 0, clearTimeout: () => {},
+      document: { querySelectorAll: () => [not], querySelector: () => ({ content: "https://api.ornek.test/" }) },
+      fetch: async (u, o) => { istek = { u, o }; return { ok: true, json: async () => ({ aivideo_kredi: viral === undefined ? {} : { viral } }) }; },
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(kaynak, ctx);
+    for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+    return { not: not.hidden, satin: parca.satin.hidden, talep: parca.talep.hidden, ek: parca.ek.hidden, istek };
+  };
+  const gizli = await calistir(undefined);
+  assert.equal(gizli.not, true, "viral alanı yok: not gizli");
+  assert.equal(gizli.istek.u, "https://api.ornek.test/gen/quota");
+  assert.deepEqual(await calistir({ dahil_kalan: 0 }).then(({ istek, ...r }) => r), { not: false, satin: true, talep: false, ek: true }, "ödeme kapalı: yalnız Talep et");
+  assert.deepEqual(await calistir({ satin_al: { paket: ["vr_tekli"], ek: false, para: ["try"] } }).then(({ istek, ...r }) => r), { not: false, satin: false, talep: true, ek: true }, "ek paket ref'i yok: ek gizli");
+  assert.deepEqual(await calistir({ satin_al: { paket: ["vr_tekli", "vr_besli"], ek: true, para: ["try"] } }).then(({ istek, ...r }) => r), { not: false, satin: false, talep: true, ek: false });
+  assert.deepEqual(await calistir({ satin_al: { paket: [], ek: false, para: [] } }).then(({ istek, ...r }) => r), { not: false, satin: true, talep: false, ek: true });
 });
