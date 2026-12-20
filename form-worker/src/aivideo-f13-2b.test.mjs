@@ -427,7 +427,7 @@ test("index.js: cron puanRaporTick'i saatlik dalda en sonda, kalan bütçe + ağ
   const m = src.match(/let d1 = Math\.max\(0, 50 - 1 - results\.length((?: - \d+)+)\);/);
   assert.ok(m, "bütçe satırı");
   const sabit = m[1].split(" - ").filter(Boolean).reduce((a, x) => a + Number(x), 0);
-  assert.equal(sabit, 23, "cleanup 5 + YouTube 5 + taslak 6 + 3 gün 2 + chatbot 4 + smc 1");
+  assert.equal(sabit, 25, "cleanup 5 + YouTube 5 + taslak 8 (K1 varlık temizliği +2) + 3 gün 2 + chatbot 4 + smc 1");
   assert.match(src, /const kalan = n => \{ d1 = Math\.max\(0, d1 - \(Number\(n\) \|\| 0\)\); \};/);
   assert.match(src, /if \(d1 >= pt\.length\) \{/);
   // sıra: puan saklama → ödeme → senkron → radar → rapor (rapor en sonda; ondan sonra D1 harcayan iş yok)

@@ -37,6 +37,9 @@ export const APP_ROUTES = Object.freeze([
   "GET /gen/bot",
   // F3 AI Video (src/aivideo.js aivideoRoute): /gen/* yönlendiricisi bu listeye bakmaz; uç oturumun sitesinde arar (yoksa 404).
   "POST /gen/aivideo",
+  // K1 Kütüphane deposu (src/varlik.js; AIVIDEO_F18 "kutuphane" kapalıyken 404). PUT gövdesi dosyanın kendisi (R2'ye akar).
+  "GET /app/varlik", "POST /app/varlik", "GET /app/varlik/:id", "POST /app/varlik/:id", "POST /app/varlik/:id/sil",
+  "GET /app/varlik/:id/kucuk", "GET /app/varlik/:id/imza", "PUT /app/varlik/:id/dosya", "PUT /app/varlik/:id/kucuk",
 ]);
 
 export const SITES = {
