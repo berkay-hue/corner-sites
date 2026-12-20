@@ -20,7 +20,11 @@ k5'in kopyası + `y.pro` (elle çizilmiş vektör kütüphane: 16 karakter × 8 
 sohbeti, sayaç/skor, 6 geçiş; F19-11 beta: `burc`/`burcIzgara` 12 elle çizilmiş burç işareti, `ilkGor` iç içe 10 motif, `mum`; tohumdan belirlenimci, dondurulmuş, sahne kodu değiştiremez) + `y.veri.pro` (sahneler arası
 durum, düz JSON süzgeci, ≤`VERI_MAX` 16384). Sahne kodu tavanı 12288 bayt, toplam 36864; istemci 24 sahne, 3 etkin iframe.
 k5 dosyası değişmez (test: kp1 eksi eklemeler = k5). API metni `form-worker/src/aivideo-pro-kutuphane-doc.js` (test kabukla eşler).
-Yayın sırası: önce bu Pages projesi (kp1), sonra site. Yayından önce `kp1?v=2` adresini çağırmayın (immutable önbellek).
+Yayın sırası (F19-11): 1) bu Pages projesi (kp1, `?v=2`), 2) site (`aivideo-pro.js?v=p2`, `aivideo-vp-kapi.js?v=p3`,
+arayüz/sürücü/css p3), 3) en son worker (`wrangler deploy`). Worker'ın sahne istemi (avps2) ve yönetmen istemi (avp2)
+`y.pro.burc`/`burcIzgara`/`ilkGor`/`mum` çağırtır; bunlar yalnız `kp1?v=2`'de var — worker siteden önce çıkarsa eski
+`kp1?v=1` açan yönetim işi yedek sahneye düşer. Pages, site birleştirilmeden (blog-deploy) ÖNCE yayınlanmalı.
+Yayından önce `kp1?v=2` ve yeni p2/p3 adreslerini çağırmayın (immutable önbellek).
 Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.

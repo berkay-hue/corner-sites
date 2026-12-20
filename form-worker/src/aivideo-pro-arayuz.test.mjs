@@ -221,6 +221,17 @@ test("F19-11 betaMi: sunucu listesi VEYA üst veri beta bayrağı; bilinmeyen bi
   assert.equal(A.betaMi("ikili_sec", {}, { bicimBilgi: () => ({ beta: "evet" }) }), false, "yalnız beta === true");
 });
 
+test("F19-11 biçim adları tek kaynak: arayüz METIN b_<id> = istemci BICIMLER = sunucu PRO_BICIM_BILGI (tr + en)", () => {
+  assert.deepEqual(A.BICIM_SIRA, [...PRO_BICIM]);
+  for (const b of PRO_BICIM) {
+    const u = PRO_BICIM_BILGI.find(x => x.id === b);
+    for (const dil of ["tr", "en"]) {
+      assert.equal(A.METIN[dil]["b_" + b], u[dil], `${b} ${dil} (arayüz = sunucu)`);
+      assert.equal(PRO_CEKIRDEK.bicimBilgi(b)[dil], u[dil], `${b} ${dil} (istemci üst veri = sunucu)`);
+    }
+  }
+});
+
 // sahte DOM: kur() yalnız giriş formunu kurar (bekleyen iş yok)
 function sahteDom(lang) {
   const dugum = tag => {

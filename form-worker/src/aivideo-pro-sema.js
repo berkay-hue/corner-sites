@@ -15,8 +15,8 @@ export const PRO_BICIM_BILGI = Object.freeze([
   Object.freeze({ id: "ikili_sec", tr: "İkili SEÇ", en: "Pick one", beta: false }),
   Object.freeze({ id: "sohbet", tr: "Sohbet", en: "Chat", beta: false }),
   Object.freeze({ id: "burc_izgara", tr: "Burç ızgarası", en: "Zodiac grid", beta: true }),
-  Object.freeze({ id: "ilk_ne_gordun", tr: "İlk ne gördün?", en: "What did you see first?", beta: true }),
-  Object.freeze({ id: "test", tr: "Mum seç (cevap sonraki videoda)", en: "Pick a candle (answer in the next video)", beta: true }),
+  Object.freeze({ id: "ilk_ne_gordun", tr: "İlk ne gördün", en: "What did you see first", beta: true }),
+  Object.freeze({ id: "test", tr: "Mum seç testi", en: "Candle pick quiz", beta: true }),
 ]);
 // Sunucu bilgisi (/gen/quota aivideo_pro.beta) ve istemci çipleri için hazır liste: ["burc_izgara", "ilk_ne_gordun", "test"]
 export const PRO_BICIM_BETA = Object.freeze(PRO_BICIM_BILGI.filter(b => b.beta).map(b => b.id));
