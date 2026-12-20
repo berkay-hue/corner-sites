@@ -10,6 +10,16 @@ import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
 export const PRO_SEMA_SURUM = "pro1";
 // Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta
 export const PRO_BICIM = Object.freeze(["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+// F19-11: biçim üst verisi (istemci seçim çipleri bunu gösterir). beta=true → arayüzde "beta" etiketi; sıra PRO_BICIM ile aynı.
+export const PRO_BICIM_BILGI = Object.freeze([
+  Object.freeze({ id: "ikili_sec", tr: "İkili SEÇ", en: "Pick one", beta: false }),
+  Object.freeze({ id: "sohbet", tr: "Sohbet", en: "Chat", beta: false }),
+  Object.freeze({ id: "burc_izgara", tr: "Burç ızgarası", en: "Zodiac grid", beta: true }),
+  Object.freeze({ id: "ilk_ne_gordun", tr: "İlk ne gördün", en: "What did you see first", beta: true }),
+  Object.freeze({ id: "test", tr: "Mum seç testi", en: "Candle pick quiz", beta: true }),
+]);
+// Sunucu bilgisi (/gen/quota aivideo_pro.beta) ve istemci çipleri için hazır liste: ["burc_izgara", "ilk_ne_gordun", "test"]
+export const PRO_BICIM_BETA = Object.freeze(PRO_BICIM_BILGI.filter(b => b.beta).map(b => b.id));
 export const PRO_DIL = Object.freeze(["tr", "en"]);
 export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis"]);
 export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
@@ -27,6 +37,9 @@ export const PRO_SINIR = Object.freeze({
   SECENEK_MAX: 16, SECENEK_ETIKET_MAX: 40,
   IKILI_SECENEK: Object.freeze([4, 6, 8, 16]), BURC_SECENEK: 12,
   SOHBET_MESAJ_MIN: 6, SOHBET_MESAJ_MAX: 12,
+  ILK_SECENEK_MIN: 2, ILK_SECENEK_MAX: 4,  // F19-11 beta: algı resminde 2–4 okuma
+  TEST_SECENEK_MIN: 2, TEST_SECENEK_MAX: 8, // F19-11 beta: mum seç (cevap sonraki videoda)
+  TEST_SURE_MAX_MS: 45000,                  // F19-11 beta: test kısa (kapak + ≤1 merak/sayaç + kapanış); hedef süre istemde buna kırpılır
   VERI_MAX: 16384,                      // kabuğa veri olarak verilen proje JSON'u (§2.2 c, değişmez)
 });
 
@@ -69,6 +82,12 @@ const BAGLANTI_RE = /https?:\/\/|\bwww\.[a-z0-9-]+\.[a-z]/i;  // öğrenilen kur
 const KONTROL_RE = /[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;  // \n serbest; yön/ayraç hileleri yok
 const IST_RE = /kullanici_istemi|kullanıcı_istemi/i;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+// F19-11: burç işareti (♈–♓, ⛎) ve emoji ekranda metin olarak yazılmaz; işaretler kp1'de vektörle çizilir (y.pro.burc).
+// Yalnız burç + emoji aralıkları: Extended_Pictographic ©, ®, ™, ↔ gibi sıradan tipografik karakterleri de yakalıyordu
+// (marka adı "Acme™" kullanıcı ifadesi olarak aynen korunur, F11d-7). FE0F = emoji sunum seçicisi (☺️ gibi metin varsayılanlı simgeler).
+const BURC_ISARET_RE = /[\u2648-\u2653\u26ce\ufe0f\u{1F300}-\u{1FAFF}]|\p{Emoji_Presentation}/u;
+// F19-11 test biçimi: kapanış çağrısı cevabın sonraki videoda olduğunu söyler
+const SONRAKI_RE = /sonrak[iıİI]\s+(video|bölüm|bolum|klip)|yeni\s+videoda|devam\s+videosu|2\.\s?bölüm|ikinci\s+bölüm|next\s+(video|part|episode|clip)|part\s?(2|two)|follow-?up\s+video/i;
 
 const cp = s => [...s].length;
 const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -215,5 +234,35 @@ function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
     if (!sohbetSahne) h.push({ yol: "sahneler", kod: "sohbet_sahnesi_yok" });
     if (mesaj < PRO_SINIR.SOHBET_MESAJ_MIN || mesaj > PRO_SINIR.SOHBET_MESAJ_MAX)
       h.push({ yol: "sahneler", kod: "mesaj_sayisi", min: PRO_SINIR.SOHBET_MESAJ_MIN, max: PRO_SINIR.SOHBET_MESAJ_MAX, n: mesaj });
+  } else if (obj.bicim === "ilk_ne_gordun") {
+    // beta: kapak = tek algı resmi + "İlk ne gördün?"; her okuma (seçenek) kapak dışı bir sahnede kısa cevapla açılır
+    if (n < PRO_SINIR.ILK_SECENEK_MIN || n > PRO_SINIR.ILK_SECENEK_MAX)
+      h.push({ yol: "secenekler", kod: "secenek_sayisi", min: PRO_SINIR.ILK_SECENEK_MIN, max: PRO_SINIR.ILK_SECENEK_MAX, n });
+    else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
+    // cevap sahnesi kapak ve kapanış arasında olmalı: kapanışa sıkıştırılan cevaplar CTA ile aynı karede kalır (okuma kendi sahnesinde açılmaz)
+    else obj.secenekler.forEach((s, i) => {
+      if (!sahneler.some((sh, j) => j > 0 && j < sahneler.length - 1 && sh.secenekler.includes(s.id) && sh.metinler.some(m => m.rol === "cevap")))
+        h.push({ yol: `secenekler.${i}`, kod: "cevap_yok" });
+    });
+  } else if (obj.bicim === "test") {
+    // beta: "mum seç, cevap sonraki videoda" — bu videoda cevap yok, kapanış sonraki videoyu söyler
+    if (n < PRO_SINIR.TEST_SECENEK_MIN || n > PRO_SINIR.TEST_SECENEK_MAX)
+      h.push({ yol: "secenekler", kod: "secenek_sayisi", min: PRO_SINIR.TEST_SECENEK_MIN, max: PRO_SINIR.TEST_SECENEK_MAX, n });
+    else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
+    if (obj.sure_ms > PRO_SINIR.TEST_SURE_MAX_MS + PRO_SINIR.SURE_TOLERANS_MS) h.push({ yol: "sure_ms", kod: "test_sure", max: PRO_SINIR.TEST_SURE_MAX_MS, n: obj.sure_ms });
+    sahneler.forEach((sh, i) => sh.metinler.forEach((m, j) => {
+      if (m.rol === "cevap") h.push({ yol: `sahneler.${i}.metinler.${j}`, kod: "test_cevap_var" });
+    }));
+    // "SONRAKİ VİDEO": /i İ'yi i'ye katlamaz → Türkçe küçük harfle de dene (İngilizce "VIDEO" düz küçük harfle yakalanır)
+    if (!son.metinler.some(m => m.rol === "cta" && (SONRAKI_RE.test(m.metin) || SONRAKI_RE.test(m.metin.toLocaleLowerCase("tr")))))
+      h.push({ yol: `sahneler.${sahneler.length - 1}`, kod: "sonraki_video_cta" });
+  }
+  if (obj.bicim === "burc_izgara") {
+    const ekran = [["baslik", obj.baslik], ["kapanis", obj.kapanis]];
+    // rol ve ifade de y.veri.pro ile sahne koduna gider; sahne yazarı ekrana basabilir
+    obj.karakterler.forEach((k, i) => ekran.push([`karakterler.${i}.ad`, k.ad], [`karakterler.${i}.rol`, k.rol], [`karakterler.${i}.ifade`, k.ifade]));
+    obj.secenekler.forEach((s, i) => ekran.push([`secenekler.${i}.etiket`, s.etiket]));
+    sahneler.forEach((sh, i) => sh.metinler.forEach((m, j) => ekran.push([`sahneler.${i}.metinler.${j}.metin`, m.metin])));
+    for (const [yol, v] of ekran) if (BURC_ISARET_RE.test(v)) h.push({ yol, kod: "burc_isaret" });
   }
 }

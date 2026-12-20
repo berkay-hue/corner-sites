@@ -37,7 +37,7 @@ import { f18Acik } from "./aivideo-posttan.js";
 import { hakemRoute, hakemIsaret } from "./gonderi-hakem.js";
 import { zamanliYanit } from "./aivideo-altyazi.js";
 import { proYonetRoute, proGorunur, proAyar, turMax, sayiAyar, PRO_VARSAYILAN } from "./aivideo-pro.js";
-import { PRO_BICIM } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_BICIM_BETA } from "./aivideo-pro-sema.js";
 import { PRO_SURE_SN } from "./aivideo-pro-istem.js";
 import { proIsRoute, proSahneRoute } from "./aivideo-pro-is.js";
 import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
@@ -896,12 +896,13 @@ async function refinePlan(c, v, a) {
   return json({ ok: false, error: code, charged: false, ...pq(after) }, status, origin);
 }
 
-// F19-9: Pro kartının sunucu bilgisi. Biçim sırası plan #49 (PRO_BICIM); "test" beta. Pro AI Video hakkından düşmez,
+// F19-9: Pro kartının sunucu bilgisi. Biçim sırası plan #49 (PRO_BICIM); beta listesi biçim üst verisinden (F19-11: PRO_BICIM_BETA =
+// burç ızgarası, ilk ne gördün, test). Pro AI Video hakkından düşmez,
 // kullanıcı başı günlük Pro işi sınırı (gunluk) ve tur üst sınırı sunucu ayarından gelir; istemci bunları göndermez, yalnız gösterir.
 function proBilgi(env) {
   const p = proAyar(env);
   if (!p) return null;
-  return { bicim: [...PRO_BICIM], beta: ["test"], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p), gunluk: Math.floor(sayiAyar(p.gunluk, PRO_VARSAYILAN.gunluk)), hak: 0 };
+  return { bicim: [...PRO_BICIM], beta: [...PRO_BICIM_BETA], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p), gunluk: Math.floor(sayiAyar(p.gunluk, PRO_VARSAYILAN.gunluk)), hak: 0 };
 }
 
 async function quotaRoute(c) {

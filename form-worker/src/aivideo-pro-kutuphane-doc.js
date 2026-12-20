@@ -3,19 +3,23 @@
 // PRO_DOC, yönetmen (F19-5/6) sahne istemine eklenecek kısa API metnidir: kod parçası değil, sözleşmedir.
 // Eşleme testi (aivideo-pro-kutuphane.test.mjs): kp1'deki PRO anahtarları = PRO_AD + PRO_LISTE, karakter/ifade/geçiş
 // adları kp1 tablolarıyla aynı ve PRO_DOC kabuğun YASAK_SOZ sözcüklerinden hiçbirini içermez.
+// F19-11: beta biçimler için burc / burcIzgara / ilkGor / mum işlevleri ile burclar / motifler listeleri (BURC_AD, MOTIF_AD eşlenir).
 // Bağımsız modül: hiçbir şey içe aktarmaz, Worker'a bağlanmaz (F19-5'te istem modülü içe aktarır).
 
 export const PRO_KABUK = "kp1";
 export const PRO_KUTUPHANE_SURUM = "pro1";
 
 // y.pro işlevleri (kp1 PRO nesnesindeki sırayla)
-export const PRO_AD = Object.freeze(["karakter", "balon", "kafes", "kapak", "sohbet", "skor", "gecis"]);
+export const PRO_AD = Object.freeze(["karakter", "balon", "kafes", "kapak", "sohbet", "skor", "gecis", "burc", "burcIzgara", "ilkGor", "mum"]);
 // y.pro salt okunur ad listeleri
-export const PRO_LISTE = Object.freeze(["karakterler", "ifadeler", "gecisler"]);
+export const PRO_LISTE = Object.freeze(["karakterler", "ifadeler", "gecisler", "burclar", "motifler"]);
 
 export const PRO_KARAKTER = Object.freeze(["ada", "arda", "beren", "can", "deniz", "ece", "emre", "kaan", "lale", "mert", "nil", "ozan", "selin", "tuna", "yaren", "zeynep"]);
 export const PRO_IFADE = Object.freeze(["notr", "mutlu", "gulen", "uzgun", "saskin", "kizgin", "dusunceli", "utangac"]);
 export const PRO_GECIS = Object.freeze(["perde", "iris", "serit", "capraz", "solma", "nokta"]);
+// F19-11 (beta): burç sırası koc..balik (0..11), algı resmi motifleri (0..9)
+export const PRO_BURC = Object.freeze(["koc", "boga", "ikizler", "yengec", "aslan", "basak", "terazi", "akrep", "yay", "oglak", "kova", "balik"]);
+export const PRO_MOTIF = Object.freeze(["kus", "balik", "kalp", "ay", "yildiz", "goz", "agac", "ev", "kedi", "yuz"]);
 
 export const PRO_DOC = `y.pro: elle çizilmiş vektör kütüphane (yalnız kp1). Dış görsel yok; aynı tohum aynı kareyi verir.
 Her işlev c ilk argümandır, ölçüler 1080x1920 piksel; renkler palet rolü (bg, fg, vurgu, ikincil, vurguMetin, vurguUstu, soluk) ya da #rrggbb.
@@ -59,6 +63,26 @@ y.pro.gecis(c, tur, p, o) -> {tur, p}
   Sahne geçişi örtüsü; sahnenin EN SONUNDA çağır. p 0..1 örtü oranı (0 = yok, 1 = tam kare). Önce çizilen metin örtünün altında kalır.
   tur: ${PRO_GECIS.join(", ")}.
   o: renk (varsayılan vurgu), yon (sol | sag | yukari | asagi; perde, serit ve capraz için), x, y (iris merkezi).
+
+y.pro.burc(c, ad, x, y, boy, o) -> {x, y, w, h, ad}
+  Elle çizilmiş burç işareti (yazı tipi ya da emoji değil, vektör çizgi); (x, y) merkez, boy kare kenarı.
+  ad: y.pro.burclar içinden ad ya da 0..11 tamsayı. Burçlar: ${PRO_BURC.join(", ")}.
+  o: renk, kalinlik, zemin (true ya da renk: arkada rozet dairesi), t (saniye: hafif salınım), ilerleme (çizgi çizilerek belirir).
+
+y.pro.burcIzgara(c, o) -> [{x, y, w, h, i, ad}, ...12]
+  3 sütun x 4 satır burç ızgarası (koc..balik sırası); her hücrede işaret, etiket ve kısa satır, hücreler sırayla açılır.
+  o: alan {x, y, w, h}, etiketler (12 kısa dizgi, ör. burç adları), satirlar (12 kısa satır), secili (0..11; diğerleri soluklaşır),
+     dolgu (hücre rengi; varsayılan ikincil), vurgu (seçili hücre), renk (işaret rengi), yaziRenk, bosluk, ilerleme.
+
+y.pro.ilkGor(c, parcalar, t, o) -> {x, y, w, h, parcalar: [{x, y, w, h, i, ad}, ...]}
+  "İlk ne gördün?" algı resmi: 1..4 motif iç içe, aynı kalemle çizilir; kamuflaj eğrileri motifleri birbirine bağlar.
+  parcalar: y.pro.motifler içinden ad ya da 0..9 tamsayı dizisi. Motifler: ${PRO_MOTIF.join(", ")}.
+  o: alan {x, y, w, h}, renk, zemin (true ya da renk: daire zemin), vurgu (parça no: o parça vurguRenk ile kalın, diğerleri soluk;
+     cevap sahnesinde kullan), vurguRenk, kamuflaj (0..1, varsayılan 0.4), kalinlik, ilerleme.
+
+y.pro.mum(c, x, y, boy, o) -> {x, y, w, h}
+  Titreyen alevli mum ("bir mum seç" test biçimi); (x, y) merkez, boy yükseklik.
+  o: renk (gövde; varsayılan vurgu), t (saniye: alev titremesi), yanik (false: alev yok), secili (true: büyük hale, false: soluk), ilerleme.
 
 y.veri.pro (yalnız kp1): sahneler arası durum (ör. kim konuşuyor, skor, sohbet geçmişi) proje JSON + tohumdan türetilir ve
   her sahneye düz JSON olarak gelir. Dizgi ≤400, dizi ≤24, nesne ≤32 anahtar, derinlik ≤4, toplam ≤16384 bayt; aşan alan atılır.

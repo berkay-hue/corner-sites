@@ -16,8 +16,8 @@ const KAYNAK_METIN = readFileSync(YOL, "utf8");
 const kod = (n, c = "a") => "sahne(function (c, t, y) { /*" + c.repeat(Math.max(0, n - 35)) + "*/ });";
 const sahne = (id, sure = 4, ek = {}) => Object.assign({ id, sure, kod: "sahne(function (c, t, y) { c.fillRect(0, 0, 1, 1); });" }, ek);
 
-test("pro istemci: sabitler — kp1?v=1, Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
-  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=1");
+test("pro istemci: sabitler — kp1?v=2, Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
+  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=2");
   assert.equal(P.SURUM, "pro1");
   assert.deepEqual([P.PRO_SAHNE_MAX, P.AKTIF_IFRAME, P.VERI_MAX, P.KOD_MAX, P.TOPLAM_MAX], [24, 3, 16384, 12288, 40960]);
   assert.deepEqual({ ...P.SAYFA }, { w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
@@ -206,7 +206,7 @@ test("pro istemci: temasSayfasi — host verilmezse SmcAvSahne.olustur({kaynak: 
     const T = sahteTuval();
     await P.temasSayfasi({ w: 1080, h: 1920 }, [sahne("a", 2)], { tuval: T.tuval });
     assert.equal(acilan.length, 1);
-    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=1");
+    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=2");
     assert.equal(acilan[0].o.motor(), null, "motor bağlanmaz (k5 varsayılan örneğine dokunulmaz)");
     assert.equal(acilan[0].o.sahneMax, 24, "Pro hattı 24 sahne ister (host yalnız 24'ü tanır)");
     assert.equal(acilan[0].h.kayit.kapat, 1);
@@ -256,7 +256,7 @@ test("pro istemci: sayfaOzet — SHA-256 onaltılık", async () => {
   await assert.rejects(P.sayfaOzet(null), /ozet/);
 });
 
-test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (?v=p1, sahne host'tan sonra)", () => {
+test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (?v=p2, sahne host'tan sonra)", () => {
   const govde = KAYNAK_METIN.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   for (const yasak of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /EventSource/, /\beval\s*\(/, /new Function/, /innerHTML/, /importScripts/]) {
     assert.ok(!yasak.test(govde), String(yasak));
@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f14" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p1" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p2" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -293,4 +293,16 @@ test("pro istemci: host (f12) — veri.pro düz nesnesi geçer, yoksa çıktı a
   assert.equal(H.sahnelerTemizle(L, 24).tamam.length, 24);
   assert.equal(H.sahnelerTemizle(L, 30).tamam.length, 16);
   assert.equal(H.sahnelerTemizle(L, 24).red.length, 1);
+});
+
+test("pro istemci: F19-11 BICIMLER — sunucu PRO_BICIM_BILGI ile birebir (id, tr, en, beta), donuk; bicimBilgi", async () => {
+  const { PRO_BICIM, PRO_BICIM_BILGI, PRO_BICIM_BETA } = await import("./aivideo-pro-sema.js");
+  assert.deepEqual(P.BICIMLER.map((b) => ({ ...b })), PRO_BICIM_BILGI.map((b) => ({ ...b })));
+  assert.deepEqual(P.BICIMLER.map((b) => b.id), [...PRO_BICIM]);
+  assert.deepEqual(P.BICIMLER.filter((b) => b.beta).map((b) => b.id), [...PRO_BICIM_BETA]);
+  assert.deepEqual([...PRO_BICIM_BETA], ["burc_izgara", "ilk_ne_gordun", "test"]);
+  assert.ok(Object.isFrozen(P.BICIMLER) && P.BICIMLER.every((b) => Object.isFrozen(b)));
+  assert.equal(P.bicimBilgi("burc_izgara").beta, true);
+  assert.equal(P.bicimBilgi("ikili_sec").beta, false);
+  assert.equal(P.bicimBilgi("yok"), null);
 });

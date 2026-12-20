@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PRO_AD, PRO_LISTE, PRO_KARAKTER, PRO_IFADE, PRO_GECIS, PRO_DOC, PRO_KABUK } from "./aivideo-pro-kutuphane-doc.js";
+import { PRO_AD, PRO_LISTE, PRO_KARAKTER, PRO_IFADE, PRO_GECIS, PRO_BURC, PRO_MOTIF, PRO_DOC, PRO_KABUK } from "./aivideo-pro-kutuphane-doc.js";
 
 const KOK = new URL("../../apps/smc-sahne/public/", import.meta.url);
 const KP1 = readFileSync(new URL("kp1.html", KOK), "utf8");
@@ -34,5 +34,18 @@ test("pro doc: kabuğun yasak sözcüklerinden hiçbirini içermez (istem örne�
   assert.ok(yasak.length > 60);
   const re = new RegExp(`\\b(${yasak.join("|")})\\b`);
   assert.equal(PRO_DOC.match(re), null);
-  assert.ok(PRO_DOC.length > 1500 && PRO_DOC.length < 6000, String(PRO_DOC.length));
+  assert.ok(PRO_DOC.length > 1500 && PRO_DOC.length < 9000, String(PRO_DOC.length));
+});
+
+test("pro doc (F19-11 beta): burç ve motif adları kp1 BURC_AD / MOTIF_AD ile aynı; beta işlevleri ve listeleri belgede", () => {
+  assert.deepEqual(dizi(/var BURC_AD = \[([^\]]*)\]/), [...PRO_BURC]);
+  assert.deepEqual(dizi(/var MOTIF_AD = \[([^\]]*)\]/), [...PRO_MOTIF]);
+  assert.equal(PRO_BURC.length, 12);
+  assert.equal(PRO_MOTIF.length, 10);
+  for (const ad of ["burc", "burcIzgara", "ilkGor", "mum"]) assert.ok(PRO_AD.includes(ad) && PRO_DOC.includes(`y.pro.${ad}(c, `), ad);
+  for (const ad of ["burclar", "motifler"]) assert.ok(PRO_LISTE.includes(ad) && PRO_DOC.includes(`y.pro.${ad}`), ad);
+  for (const ad of [...PRO_BURC, ...PRO_MOTIF]) assert.ok(new RegExp(`\\b${ad}\\b`).test(PRO_DOC), ad);
+  assert.ok(KP1.includes("burclar: _dondur(BURC_AD.slice()), motifler: _dondur(MOTIF_AD.slice())"));
+  // belge glif yazı tipi / emoji önermez: burç Unicode işaretleri (U+2648..2653) yok
+  assert.equal(/[\u2648-\u2653]/.test(PRO_DOC), false);
 });

@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { freshDb, call, F18 } from "./aivideo-pro-test-ortam.mjs";
-import { PRO_BICIM } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_BICIM_BILGI, PRO_BICIM_BETA } from "./aivideo-pro-sema.js";
 import { PRO_SURE_SN } from "./aivideo-pro-istem.js";
 
 const require = createRequire(import.meta.url);
@@ -18,14 +18,14 @@ const ANON = "11111111-2222-4333-8444-555555555555";
 // ---- /gen/quota: aivideo_pro yalnız yönetim hesabında ----
 const quota = (db, who, env = {}) => call(db, { anon: ANON }, { path: "/gen/quota", who, env });
 
-test("quota: yönetim hesabı (B) aivideo_pro alır; biçim sırası #49, test beta, hak 0", async () => {
+test("quota: yönetim hesabı (B) aivideo_pro alır; biçim sırası #49, beta = burç/ilk ne gördün/test (üst veri), hak 0", async () => {
   const db = freshDb();
   const r = await quota(db, "B");
   assert.equal(r.status, 200);
   assert.equal(r.body.ok, true);
   assert.ok(r.body.aivideo, "standart AI Video alanları korunur");
   const p = r.body.aivideo_pro;
-  assert.deepEqual(p, { bicim: [...PRO_BICIM], beta: ["test"], sure_sn: [...PRO_SURE_SN], tur_max: 4, gunluk: 10, hak: 0 });
+  assert.deepEqual(p, { bicim: [...PRO_BICIM], beta: ["burc_izgara", "ilk_ne_gordun", "test"], sure_sn: [...PRO_SURE_SN], tur_max: 4, gunluk: 10, hak: 0 });
   assert.equal(p.bicim[0], "ikili_sec");
 });
 
@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f32" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p2" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p3" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +138,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p2"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p3"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
-    ["script", "/assets/aivideo-pro.js?v=p1", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p2", false],
+    ["script", "/assets/aivideo-pro.js?v=p2", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p3", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p3", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -202,4 +202,87 @@ test("yükleyici: anon ilk soruda yoksa 'soruldu' kilitlenmez; anon sonra gelinc
   assert.equal(o.body.length, 3);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "bir kez");
+});
+
+// ---- F19-11: beta biçim çipleri (üst veri beta bayrağı) ----
+const PRO_CEKIRDEK = require(new URL("assets/aivideo-pro.js", SITE).pathname);
+
+test("F19-11 betaMi: sunucu listesi VEYA üst veri beta bayrağı; bilinmeyen biçim ve bozuk girdi beta değil", () => {
+  const ESKI = { beta: ["test"] };   // F19-9 worker'ı yalnız "test" gönderir
+  for (const b of PRO_BICIM) {
+    const bek = PRO_BICIM_BILGI.find(x => x.id === b).beta;
+    assert.equal(A.betaMi(b, ESKI, PRO_CEKIRDEK), bek, b);
+    assert.equal(A.betaMi(b, { beta: [...PRO_BICIM_BETA] }, null), bek, b + " (yalnız sunucu)");
+    assert.equal(A.betaMi(b, {}, PRO_CEKIRDEK), bek, b + " (yalnız üst veri)");
+  }
+  assert.equal(A.betaMi("yok", { beta: [] }, PRO_CEKIRDEK), false);
+  assert.equal(A.betaMi("burc_izgara", null, null), false);
+  assert.equal(A.betaMi("burc_izgara", { beta: "burc_izgara" }, { bicimBilgi: () => { throw new Error("x"); } }), false);
+  assert.equal(A.betaMi("ikili_sec", {}, { bicimBilgi: () => ({ beta: "evet" }) }), false, "yalnız beta === true");
+});
+
+test("F19-11 biçim adları tek kaynak: arayüz METIN b_<id> = istemci BICIMLER = sunucu PRO_BICIM_BILGI (tr + en)", () => {
+  assert.deepEqual(A.BICIM_SIRA, [...PRO_BICIM]);
+  for (const b of PRO_BICIM) {
+    const u = PRO_BICIM_BILGI.find(x => x.id === b);
+    for (const dil of ["tr", "en"]) {
+      assert.equal(A.METIN[dil]["b_" + b], u[dil], `${b} ${dil} (arayüz = sunucu)`);
+      assert.equal(PRO_CEKIRDEK.bicimBilgi(b)[dil], u[dil], `${b} ${dil} (istemci üst veri = sunucu)`);
+    }
+  }
+});
+
+// sahte DOM: kur() yalnız giriş formunu kurar (bekleyen iş yok)
+function sahteDom(lang) {
+  const dugum = tag => {
+    const n = { tag, children: [], className: "", hidden: false, attrs: {}, _t: "",
+      appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener() {}, querySelector() { return null; }, focus() {} };
+    Object.defineProperty(n, "textContent", {
+      get() { return n._t + n.children.map(c => c.textContent).join(""); },
+      set(v) { n._t = String(v); n.children = []; },
+    });
+    return n;
+  };
+  const ebeveyn = { eklenen: [], insertBefore(k) { this.eklenen.push(k); } };
+  const hedef = { parentNode: ebeveyn };
+  const document = {
+    documentElement: { getAttribute: () => lang }, createElement: dugum, querySelector: () => null,
+    getElementById: id => (id === "aivideo-kok" ? hedef : null),
+  };
+  const depo = { getItem: () => null, setItem() {} };
+  const w = {
+    document, sessionStorage: depo, localStorage: depo, setTimeout,
+    SmcAvProBilgi: Object.freeze({ bicim: [...PRO_BICIM], beta: ["test"], sure_sn: [15, 30], tur_max: 4, gunluk: 10, hak: 0 }),
+    SmcAvProSurucu: { olustur: () => ({ bekleyen: () => false }), ADIM: { tr: {}, en: {} }, hataMetni: () => "" },
+    SmcAvPro: PRO_CEKIRDEK,
+  };
+  A.kur(w);
+  return ebeveyn.eklenen[0];
+}
+const bul = (n, f, out = []) => { if (f(n)) out.push(n); for (const c of n.children || []) bul(c, f, out); return out; };
+
+test("F19-11 arayüz: biçim çiplerinde burç ızgarası, ilk ne gördün, mum seç testi 'beta' etiketli (TR/EN), diğerleri etiketsiz", () => {
+  for (const [lang, dil] of [["tr", "tr"], ["en", "en"]]) {
+    const kart = sahteDom(lang);
+    assert.ok(kart && kart.id === "avp-kart", lang);
+    const fs = bul(kart, n => n.tag === "fieldset" && /avp-bicim/.test(n.className))[0];
+    assert.ok(fs, "biçim alanı " + lang);
+    const etiketler = bul(fs, n => n.tag === "label");
+    assert.equal(etiketler.length, PRO_BICIM.length);
+    PRO_BICIM.forEach((b, i) => {
+      const l = etiketler[i], rozet = bul(l, n => n.tag === "span" && n.className === "avp-beta");
+      const bek = PRO_BICIM_BILGI.find(x => x.id === b).beta;
+      assert.equal(rozet.length, bek ? 1 : 0, `${lang} ${b}`);
+      if (bek) assert.equal(rozet[0].textContent, A.METIN[dil].beta);
+      assert.ok(l.textContent.startsWith(A.METIN[dil]["b_" + b]), `${lang} ${b} adı`);
+    });
+    assert.equal(A.METIN[dil].beta, "beta");
+  }
+});
+
+test("F19-11 kapı: ai-video yükleyicisi Pro çekirdeğini yönetim sayfasıyla aynı ?v ile ister (p2)", () => {
+  const kapi = oku("assets/aivideo-vp-kapi.js"), adm = oku("hesap/admin.html");
+  const vk = kapi.match(/VK = '(p\d+)'/)[1];
+  assert.ok(adm.includes(`<script src="/assets/aivideo-pro.js?v=${vk}" defer></script>`), vk);
 });

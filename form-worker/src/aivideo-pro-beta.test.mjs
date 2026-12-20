@@ -1,0 +1,209 @@
+// node --test src/aivideo-pro-beta.test.mjs — F19-11: beta biçimleri (burç ızgarası, ilk ne gördün, mum seç → cevap sonraki videoda).
+// Şema kuralları (proDenetle), biçim üst verisi (PRO_BICIM_BILGI, beta), yönetmen istemi avp2 (1) ikili_sec ve 2) sohbet satırları
+// sha256 ile sabit; önbellek bloğu düzeni aynı). Saf fonksiyonlar; LLM/ağ/D1 yok.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+
+const { PRO_BICIM, PRO_BICIM_BILGI, PRO_SINIR, PRO_SEMA, proDenetle } = await import("./aivideo-pro-sema.js");
+const { PRO_SISTEM_BLOK, PRO_ISTEM_SURUM, proIstem } = await import("./aivideo-pro-istem.js");
+
+const PALET = { zemin: "#fff7e6", metin: "#1a1a1a", vurgu: "#ffb71b", ikincil: "#3a6ea5" };
+const kodlar = r => r.hatalar.map(h => h.kod);
+const yollar = r => r.hatalar.map(h => `${h.yol}:${h.kod}`);
+const sha = s => createHash("sha256").update(s, "utf8").digest("hex");
+const bos = { karakterler: [], yonerge: "", seslendirme: "" };
+
+// ilk_ne_gordun: 3 okuma; kapak 4000 + 3 × cevap 6000 + kapanış 5000 = 27000
+function ilk() {
+  const sec = [["kus", "Kuş"], ["yuz", "Yüz"], ["agac", "Ağaç"]];
+  return {
+    sema: "pro1", bicim: "ilk_ne_gordun", dil: "tr", baslik: "İlk ne gördün?", sure_ms: 27000, tohum: 4242, palet: { ...PALET },
+    karakterler: [],
+    secenekler: sec.map(([id, etiket]) => ({ id, etiket, karakter: "" })),
+    sahneler: [
+      { id: "kapak", duzen: "kapak", sure_ms: 4000, ...bos, metinler: [{ rol: "baslik", metin: "İlk ne gördün? Yorumlara yaz" }, ...sec.map(([, e]) => ({ rol: "secenek", metin: e }))], secenekler: sec.map(([id]) => id), yonerge: "Ağaç gövdesi, iki yüz profili ve dallarda kuş iç içe." },
+      ...sec.map(([id, e], i) => ({ id: `cevap_${i + 1}`, duzen: "cevap", sure_ms: 6000, ...bos, metinler: [{ rol: "baslik", metin: `Önce ${e.toLocaleLowerCase("tr")} gördüysen` }, { rol: "cevap", metin: "Ayrıntıları yakalarsın; müşteri yorumlarını sen oku." }], secenekler: [id] })),
+      { id: "son", duzen: "kapanis", sure_ms: 5000, ...bos, metinler: [{ rol: "cta", metin: "Sen ne gördün? Yorumla, kaydet." }], secenekler: [] },
+    ],
+    kapanis: "Takip et.", aciklama: "Algı testi, eğlence amaçlıdır.", etiketler: ["algi"],
+  };
+}
+// test (mum seç): 4 mum; kapak 5000 + sayaç 4000 + kapanış 5000 = 14000
+function mum(dil = "tr") {
+  const sec = ["mum_1", "mum_2", "mum_3", "mum_4"];
+  return {
+    sema: "pro1", bicim: "test", dil, baslik: dil === "en" ? "Pick a candle" : "Bir mum seç", sure_ms: 14000, tohum: 8, palet: { ...PALET },
+    karakterler: [],
+    secenekler: sec.map((id, i) => ({ id, etiket: `${i + 1}`, karakter: "" })),
+    sahneler: [
+      { id: "kapak", duzen: "kapak", sure_ms: 5000, ...bos, metinler: [{ rol: "baslik", metin: dil === "en" ? "Pick a candle, comment below" : "Bir mum seç, yorumlara yaz" }], secenekler: [...sec] },
+      { id: "sayac", duzen: "sayac", sure_ms: 4000, ...bos, metinler: [{ rol: "alt", metin: "3… 2… 1…" }], secenekler: [...sec] },
+      { id: "son", duzen: "kapanis", sure_ms: 5000, ...bos, metinler: [{ rol: "cta", metin: dil === "en" ? "Answers in the next video, follow!" : "Cevaplar sonraki videoda, takip et." }], secenekler: [] },
+    ],
+    kapanis: "Takip et.", aciklama: "", etiketler: [],
+  };
+}
+// burc_izgara: 12 burç; kapak ızgara + kapanış (kural denetimi için kısa)
+function burc() {
+  const ad = ["Koç", "Boğa", "İkizler", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Oğlak", "Kova", "Balık"];
+  const k = ad.map((_, i) => `b${i + 1}`);
+  return {
+    sema: "pro1", bicim: "burc_izgara", dil: "tr", baslik: "Burçlar indirim gününde", sure_ms: 12000, tohum: 1, palet: { ...PALET },
+    karakterler: k.map((id, i) => ({ id, ad: ad[i], rol: "", ifade: "" })),
+    secenekler: k.map((id, i) => ({ id: `s${i + 1}`, etiket: ad[i], karakter: id })),
+    sahneler: [
+      { id: "kapak", duzen: "izgara", sure_ms: 6000, ...bos, metinler: [{ rol: "baslik", metin: "Burcun ne alır?" }], karakterler: [...k], secenekler: k.map((_, i) => `s${i + 1}`) },
+      { id: "son", duzen: "kapanis", sure_ms: 6000, ...bos, metinler: [{ rol: "cta", metin: "Burcunu yorumlara yaz." }], secenekler: [] },
+    ],
+    kapanis: "Takip et.", aciklama: "", etiketler: [],
+  };
+}
+
+test("beta örnekler: ilk_ne_gordun (3 okuma), test (4 mum, tr + en), burc_izgara (12 adlı) hatasız", () => {
+  for (const [ad, o] of [["ilk", ilk()], ["mum", mum()], ["mum-en", mum("en")], ["burc", burc()]]) assert.deepEqual(proDenetle(o).hatalar, [], ad);
+});
+
+test("PRO_BICIM_BILGI: PRO_BICIM ile aynı sıra, TR/EN ad, beta yalnız burç/ilk/test; donmuş", () => {
+  assert.deepEqual(PRO_BICIM_BILGI.map(b => b.id), [...PRO_BICIM]);
+  assert.deepEqual(PRO_BICIM_BILGI.filter(b => b.beta).map(b => b.id), ["burc_izgara", "ilk_ne_gordun", "test"]);
+  for (const b of PRO_BICIM_BILGI) {
+    assert.deepEqual(Object.keys(b), ["id", "tr", "en", "beta"]);
+    assert.ok(b.tr && b.en && typeof b.beta === "boolean");
+    assert.ok(Object.isFrozen(b));
+  }
+  assert.ok(Object.isFrozen(PRO_BICIM_BILGI));
+  assert.deepEqual(PRO_SEMA.properties.bicim.enum, [...PRO_BICIM], "şema enum değişmedi");
+});
+
+test("ilk_ne_gordun: 2–4 okuma, kapakta hepsi, her okuma kapak dışı bir sahnede 'cevap' ile", () => {
+  let o = ilk(); o.secenekler = o.secenekler.slice(0, 1); o.sahneler[0].secenekler = ["kus"];
+  o.sahneler = [o.sahneler[0], o.sahneler[1], o.sahneler[4]]; o.sure_ms = 15000;
+  assert.deepEqual(kodlar(proDenetle(o)), ["secenek_sayisi"]);
+  o = ilk(); for (const id of ["ev", "ay"]) { o.secenekler.push({ id, etiket: id, karakter: "" }); o.sahneler[0].secenekler.push(id); }
+  assert.deepEqual(kodlar(proDenetle(o)), ["secenek_sayisi"]);
+  o = ilk(); o.sahneler[0].secenekler.pop();
+  assert.deepEqual(kodlar(proDenetle(o)), ["kapak_tum_secenek"]);
+  o = ilk(); o.sahneler[2].metinler[1].rol = "alt";
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.1:cevap_yok"]);
+  o = ilk(); o.sahneler[3].secenekler = [];
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.2:cevap_yok"]);
+  // kapaktaki "cevap" sayılmaz
+  o = ilk(); o.sahneler[1].metinler[1].rol = "alt"; o.sahneler[0].metinler.push({ rol: "cevap", metin: "Kuş: dikkatlisin" });
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.0:cevap_yok"]);
+  // tek sahnede iki okuma da geçerli
+  o = ilk(); o.sahneler[1].secenekler = ["kus", "yuz"];
+  assert.deepEqual(kodlar(proDenetle(o)), []);
+  // kapanıştaki "cevap" sayılmaz: okumalar CTA ile aynı karede sıkışmasın (kapak + kapanış = 2 sahnelik proje reddedilir)
+  o = ilk(); o.sahneler[4].secenekler = ["kus", "yuz", "agac"];
+  o.sahneler[4].metinler.unshift({ rol: "cevap", metin: "Kuş: aceleci" }, { rol: "cevap", metin: "Yüz: sosyal" }, { rol: "cevap", metin: "Ağaç: sabırlı" });
+  o.sahneler = [o.sahneler[0], o.sahneler[4]]; o.sure_ms = 9000;
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.0:cevap_yok", "secenekler.1:cevap_yok", "secenekler.2:cevap_yok"]);
+  // bir okuma ara sahnede, ikisi yalnız kapanışta → yalnız o ikisi eksik
+  o = ilk(); o.sahneler[4].secenekler = ["yuz", "agac"]; o.sahneler[4].metinler.unshift({ rol: "cevap", metin: "Yüz ya da ağaç" });
+  o.sahneler = [o.sahneler[0], o.sahneler[1], o.sahneler[4]]; o.sure_ms = 15000;
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.1:cevap_yok", "secenekler.2:cevap_yok"]);
+});
+
+test("test (mum seç): 2–8 seçenek, kapakta hepsi, bu videoda cevap yok, kapanış sonraki videoyu söyler", () => {
+  let o = mum(); o.secenekler = o.secenekler.slice(0, 1); o.sahneler[0].secenekler = ["mum_1"]; o.sahneler[1].secenekler = ["mum_1"];
+  assert.deepEqual(kodlar(proDenetle(o)), ["secenek_sayisi"]);
+  o = mum(); o.sahneler[0].secenekler = ["mum_1", "mum_2"];
+  assert.deepEqual(kodlar(proDenetle(o)), ["kapak_tum_secenek"]);
+  o = mum(); o.sahneler[1].metinler.push({ rol: "cevap", metin: "1: cesursun" });
+  assert.deepEqual(yollar(proDenetle(o)), ["sahneler.1.metinler.1:test_cevap_var"]);
+  o = mum(); o.sahneler[2].metinler[0].metin = "Takip et, yorumlara yaz.";
+  assert.deepEqual(yollar(proDenetle(o)), ["sahneler.2:sonraki_video_cta"]);
+  // kapanış metninde değil başka rolde sonraki video denmesi yetmez
+  o = mum(); o.sahneler[2].metinler = [{ rol: "cta", metin: "Takip et." }, { rol: "not", metin: "Cevaplar sonraki videoda" }];
+  assert.deepEqual(kodlar(proDenetle(o)), ["sonraki_video_cta"]);
+  for (const cta of ["Sonraki videoda açıklıyorum", "SONRAKİ VİDEO yarın", "Yeni videoda cevaplar", "2. bölümde cevap", "Part 2 tomorrow", "Answer in my follow-up video", "next part soon"]) {
+    o = mum(); o.sahneler[2].metinler[0].metin = cta;
+    assert.deepEqual(kodlar(proDenetle(o)), [], cta);
+  }
+  // toplam süre ≤ 45 sn (+ tolerans): 3 sahne × 15 sn = 45 sn geçer, daha uzun reddedilir
+  o = mum(); o.sahneler.forEach(sh => { sh.sure_ms = 15000; }); o.sure_ms = 45000;
+  assert.deepEqual(kodlar(proDenetle(o)), []);
+  o = mum(); o.sahneler.splice(2, 0, { ...o.sahneler[1], id: "merak" }); o.sahneler.forEach(sh => { sh.sure_ms = 15000; }); o.sure_ms = 60000;
+  assert.deepEqual(yollar(proDenetle(o)), ["sure_ms:test_sure"]);
+  // 8 seçenek sınırı
+  o = mum(); for (let i = 5; i <= 9; i++) { o.secenekler.push({ id: `mum_${i}`, etiket: `${i}`, karakter: "" }); o.sahneler[0].secenekler.push(`mum_${i}`); }
+  assert.deepEqual(kodlar(proDenetle(o)), ["secenek_sayisi"]);
+  o.secenekler.pop(); o.sahneler[0].secenekler.pop();
+  assert.deepEqual(kodlar(proDenetle(o)), []);
+});
+
+test("burc_izgara: burç simgesi ve emoji ekran metninde reddedilir (işaret kp1'de çizilir)", () => {
+  const vakalar = [
+    [o => { o.secenekler[0].etiket = "\u2648 Koç"; }, "secenekler.0.etiket"],
+    [o => { o.karakterler[11].ad = "Balık \u2653"; }, "karakterler.11.ad"],
+    [o => { o.baslik = "Burçlar \u2728"; }, "baslik"],
+    [o => { o.kapanis = "Takip et \u{1F525}"; }, "kapanis"],
+    [o => { o.sahneler[1].metinler[0].metin = "Burcunu yaz \u264C\uFE0F"; }, "sahneler.1.metinler.0.metin"],
+    [o => { o.sahneler[0].metinler[0].metin = "Yılancı \u26CE"; }, "sahneler.0.metinler.0.metin"],
+    [o => { o.karakterler[0].rol = "\u2648 lider"; }, "karakterler.0.rol"],
+    [o => { o.karakterler[1].ifade = "mutlu \u{1F60A}"; }, "karakterler.1.ifade"],
+    [o => { o.secenekler[2].etiket = "İkizler \u263A\uFE0F"; }, "secenekler.2.etiket"],
+    [o => { o.baslik = "Burçlar \u{1F9FF}"; }, "baslik"],
+  ];
+  for (const [boz, yol] of vakalar) {
+    const o = burc(); boz(o);
+    assert.deepEqual(yollar(proDenetle(o)), [`${yol}:burc_isaret`], yol);
+  }
+  // sıradan tipografik karakterler burç/emoji değildir: marka ifadesi aynen korunur (F11d-7)
+  for (const t of ["Acme\u2122 indirim günü", "X\u00AE ve Y\u00A9", "Al \u2194 sat", "\u2605 Yıldız müşteri", "Tamam \u2713", "1–12 arası #1", "Koç: \"hemen!\" — 50% indirim"]) {
+    const o = burc(); o.baslik = t; o.karakterler[0].rol = t;
+    assert.deepEqual(kodlar(proDenetle(o)), [], t);
+  }
+  // açıklama ekran metni değildir; diğer biçimler etkilenmez (mevcut akış aynı)
+  let o = burc(); o.aciklama = "\u2648 Koç burcu";
+  assert.deepEqual(kodlar(proDenetle(o)), []);
+  o = mum(); o.baslik = "Bir mum seç \u2728";
+  assert.deepEqual(kodlar(proDenetle(o)), []);
+});
+
+test("PRO_SINIR: yeni beta sınırları eklenti; eski değerler aynı", () => {
+  assert.deepEqual([PRO_SINIR.ILK_SECENEK_MIN, PRO_SINIR.ILK_SECENEK_MAX, PRO_SINIR.TEST_SECENEK_MIN, PRO_SINIR.TEST_SECENEK_MAX], [2, 4, 2, 8]);
+  assert.deepEqual([...PRO_SINIR.IKILI_SECENEK], [4, 6, 8, 16]);
+  assert.deepEqual([PRO_SINIR.BURC_SECENEK, PRO_SINIR.SOHBET_MESAJ_MIN, PRO_SINIR.SOHBET_MESAJ_MAX, PRO_SINIR.VERI_MAX], [12, 6, 12, 16384]);
+});
+
+// ---- yönetmen istemi avp2 ----
+test("istem avp2: 1) ikili_sec ve 2) sohbet satırları bayt bayt sabit (sha256), §1 girişi ve §2–§5 aynı", () => {
+  assert.equal(PRO_ISTEM_SURUM, "avp2");
+  const satir = PRO_SISTEM_BLOK.split("\n");
+  const bul = on => { const s = satir.filter(x => x.startsWith(on)); assert.equal(s.length, 1, on); return s[0]; };
+  assert.equal(sha(bul("1) ikili_sec")), "f115712e14616b8ff2bfc5ce91b59e60aaefd2cc971251c1315ac31cf674cb36");
+  assert.equal(sha(bul("2) sohbet")), "524ed34451a9b76f1a895d221895b9ce97cb0a370e8bf588f60e937c72d4263b");
+  // avp1 ile aynı kalan parçalar: başlangıçtan 3. biçim satırına kadar ve "# 2." ile "# 6." arası
+  assert.equal(sha(PRO_SISTEM_BLOK.slice(0, PRO_SISTEM_BLOK.indexOf("3) burc_izgara"))), "31103ad76ac051ae2b49fa2c6d9fdb0003879dfcd0e087b31d9744ec36e2b8c1");
+  assert.equal(sha(PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf("# 2."), PRO_SISTEM_BLOK.indexOf("# 6."))), "a0d2ce8a8482b931e735e1b87ba1eca12cdc1b8b1ae35f593aa2ddd70e161363");
+});
+
+test("istem avp2: beta satırları — burç simgesi yok, algı resmi motifleri, mum seç sonraki video; önbellek düzeni tek blok", () => {
+  const b3 = PRO_SISTEM_BLOK.split("\n").find(x => x.startsWith("3) burc_izgara"));
+  const b4 = PRO_SISTEM_BLOK.split("\n").find(x => x.startsWith("4) ilk_ne_gordun"));
+  const b5 = PRO_SISTEM_BLOK.split("\n").find(x => x.startsWith("5) test"));
+  for (const s of [b3, b4, b5]) assert.match(s, /\(beta\)/);
+  assert.match(b3, /emoji/);
+  assert.ok(!/[\u2648-\u2653\u26CE]|\p{Extended_Pictographic}/u.test(PRO_SISTEM_BLOK), "istemde simge/emoji yok");
+  assert.match(b4, /motif kütüphanesi/);
+  assert.ok(!PRO_SISTEM_BLOK.includes("kedi"), "örnek kullanıcı konusu (kedi) blokta geçmez — sema testi sabitler");
+  assert.match(b4, /2–4 seçenek/);
+  assert.match(b5, /sonraki videoda/);
+  assert.match(b5, /2–8 seçenek/);
+  assert.match(PRO_SISTEM_BLOK, /ilk_ne_gordun için kapak \+ her okuma için bir cevap sahnesi \+ kapanış; test için kapak/);
+  const a = proIstem({ istem: "mum seç", bicim: "test", dil: "tr", sure_sn: 15, tohum: 3 });
+  const c = proIstem({ istem: "kuş mu yüz mü", bicim: "ilk_ne_gordun", dil: "en", sure_sn: 30, tohum: 9 });
+  assert.equal(a.system.length, 1);
+  assert.deepEqual(a.system[0].cache_control, { type: "ephemeral" });
+  assert.equal(JSON.stringify(a.system), JSON.stringify(c.system));
+  assert.match(a.user, /- bicim: test \(yalnız bu biçim\)/);
+  assert.match(b5, /toplam en çok 45 sn/);
+  // test hedef süresi 45 sn'ye kırpılır; diğer biçimlerde 60 sn olduğu gibi kalır
+  assert.match(proIstem({ istem: "mum seç", bicim: "test", dil: "tr", sure_sn: 60, tohum: 3 }).user, /- hedef_sure_sn: 45 \(sure_ms ≈ 45000\)/);
+  assert.match(proIstem({ istem: "mum seç", bicim: "test", dil: "tr", sure_sn: 30, tohum: 3 }).user, /- hedef_sure_sn: 30 \(/);
+  for (const bicim of ["oto", "ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun"])
+    assert.match(proIstem({ istem: "konu", bicim, dil: "tr", sure_sn: 60, tohum: 3 }).user, /- hedef_sure_sn: 60 \(sure_ms ≈ 60000\)/, bicim);
+  assert.match(c.user, /- bicim: ilk_ne_gordun \(yalnız bu biçim\)/);
+});

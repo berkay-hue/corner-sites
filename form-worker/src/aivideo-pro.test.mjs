@@ -271,7 +271,7 @@ test("yönetici: akışlı yönetmen → 200 proje + denetim, tohum sunucunun, i
   assert.equal(r.status, 200);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.sema, "pro1");
-  assert.equal(r.body.istem_surum, "avp1");
+  assert.equal(r.body.istem_surum, "avp2");
   assert.equal(r.body.proje.baslik, "1–4 arası bir kutu seç");
   assert.notEqual(r.body.proje.tohum, 999);          // model tohumu ezilir
   assert.ok(Number.isInteger(r.body.proje.tohum) && r.body.proje.tohum >= 0);
