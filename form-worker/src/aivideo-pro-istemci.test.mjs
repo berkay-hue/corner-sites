@@ -272,7 +272,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   gez(SITE);
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
-  const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f14" defer></script>');
+  const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
   const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p2" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);

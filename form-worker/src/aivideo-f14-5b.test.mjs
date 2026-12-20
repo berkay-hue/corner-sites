@@ -389,7 +389,7 @@ test("motor: gerçek SmcAvKlip kur([]) ve klipsiz filmde kayıtlıyken kare, mod
 test("YARK yk3: sürüm, kural 11 tek anlamlı (kart bg/fg ya da vurgu/vurguUstu, en az biri vurgu) + sona dek hareket; ≤ 6144 B; YAR3 izi pinli (F12-7 8b)", () => {
   const Y = SI.SAHNE_SISTEM_YARK_BLOK, Y3 = SI.SAHNE_SISTEM_YAR3_BLOK;
   assert.equal(SI.SAHNE_YARK_SURUM, "av-sahne10-yk3");
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y", "YAR3 sürümü (F12-7e)");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y", "YAR3 sürümü (F12-7g)");
   assert.equal(h16(Y3), "708281afc41ff6ae", "YAR3 bloğu (F12-7e; F12-7d F12-7c k17 döngü; YARK aynı kaldı)");
   assert.ok(Buffer.byteLength(Y) <= 6144, String(Buffer.byteLength(Y)));
   const k11 = Y.match(/\n11\.[^\n]*/)[0];

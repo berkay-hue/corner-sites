@@ -180,7 +180,7 @@ test("istem: YARK ≤6144 B, sabit iz; YAR3/YAR/SISTEM bayt bayt aynı; YARK zem
   assert.equal(h16(SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95");
   assert.equal(h16(SAHNE_SISTEM_BLOK), "a92abfef3424c1b9");
   assert.equal(SAHNE_YARK_SURUM, "av-sahne10-yk3");
-  assert.equal(SAHNE_YAR_SURUM, "av-sahne14-y");
+  assert.equal(SAHNE_YAR_SURUM, "av-sahne15-y");
   assert.notEqual(SAHNE_SISTEM_YARK_BLOK, SAHNE_SISTEM_YAR3_BLOK);
   assert.ok(!SAHNE_SISTEM_YARK_BLOK.includes("doku("), "doku yardımcısı yok");
   assert.ok(!SAHNE_SISTEM_YARK_BLOK.includes("önce zemini"));

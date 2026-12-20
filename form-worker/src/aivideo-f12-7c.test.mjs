@@ -21,7 +21,7 @@ const V = { i: 2, n: 7, sure: 4, oran: "9:16", dil: "tr", brif: "Haftalık rapor
   ikonlar: ["musteri", "roket"], aile: "kesik_katman", onceAile: "akiskan_egri", sekilDili: "keskin", fotoHissi: true, gorselFikir: ["roket", "grafik"], gd: "gb", k3: true };
 
 test("F12-7c sürüm + damga: av-sahne12-y; eski k3 kodları (7..11) k3 kalır", () => {
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y");  // F12-7g
   assert.equal(SH.K3_SURUM, SI.SAHNE_YAR_SURUM);
   for (const d of ["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", "av-sahne12-y"]) assert.ok(SH.K3_DAMGA.includes(d), d);
   assert.ok(!SH.K3_DAMGA.includes("av-sahne6-y"), "k2 damgası k3 sayılmaz");
@@ -86,7 +86,7 @@ test("F12-7c içerik eşdeğerliği: eski k3 mesajının veri satırları (ŞEK�
 test("F12-7c bayt: önbelleksiz kısım (B3) eski tek dizgi k3 mesajından küçük; B1 ≤1908 B (F12-7d ANA ÖĞE cümlesi 1428 + F12-7e bütçesi 480)", () => {
   const eski = boy(SI.sahneMesajiYar(V)), B = SI.sahneMesajiYarBloklar(V);
   assert.ok(boy(B[2].text) < eski, `${boy(B[2].text)} < ${eski}`);
-  assert.ok(boy(SI.SAHNE_MESAJ_SABIT_K3) <= 1908, String(boy(SI.SAHNE_MESAJ_SABIT_K3)));
+  assert.ok(boy(SI.SAHNE_MESAJ_SABIT_K3.replace("ana öğe dolgusu zeminle belirgin karşıtlıkta (≥3:1) bir palet rengi; ikincil yalnız yardımcı öğede; ", "")) <= 1908, String(boy(SI.SAHNE_MESAJ_SABIT_K3))); // F12-7g: ONAY 51 karşıtlık cümlesi (112 B) bütçenin üstünde, onaylı ek
 });
 
 test("F12-7c k2, klip ve standart mesaj değişmedi (tek dizgi; k2 BİÇİM DİLİ içermez)", () => {
@@ -178,5 +178,5 @@ test("F12-7c inceleme: B1 öncelik cümlesi — SAHNE parçası kazanır, ama G�
   const B1 = SI.SAHNE_MESAJ_SABIT_K3;
   assert.ok(B1.includes("Çelişkide SAHNE kazanır; yalnız GÖRSEL DİL KARTI ve ŞEKİL DİLİ hep üstündür."), B1);
   assert.ok(!B1.includes("Çelişkide SAHNE parçası kazanır."));
-  assert.ok(boy(B1) <= 1908, String(boy(B1)));
+  assert.ok(boy(B1.replace("ana öğe dolgusu zeminle belirgin karşıtlıkta (≥3:1) bir palet rengi; ikincil yalnız yardımcı öğede; ", "")) <= 1908, String(boy(B1))); // F12-7g: ONAY 51 cümlesi (112 B) onaylı ek, bütçe dışı
 });

@@ -1127,7 +1127,7 @@ test("F11c sahneMesaji av-sahne3 içeriği", async () => {
   assert.deepEqual(r.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR_BLOK));
   const um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("Haftalık rapor") && um.includes("üç adım sırayla") && um.includes("GÖRSEL İPUCU") && !/TEKN[İI]K/.test(um));
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e: B1 YERLEŞİM + k12 ham yol/gölge; F12-7d: y. önekli yardımcılar + k9/k17 + ANA ÖĞE + 1 saat önbellek; F12-7c: k3 mesajı önbellekli bloklar + BICIM_ODAK; F12-7 8b: k15 biçim kuralı + BİÇİM DİLİ; F12-8d: istem sadeleşmesi (F12-5: şekil dili / foto hissi / görsel fikir satırları)
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y");  // F12-7g: B1 ANA ÖĞE karşıtlık (ONAY 51); F12-7e: B1 YERLEŞİM + k12 ham yol/gölge; F12-7d: y. önekli yardımcılar + k9/k17 + ANA ÖĞE + 1 saat önbellek; F12-7c: k3 mesajı önbellekli bloklar + BICIM_ODAK; F12-7 8b: k15 biçim kuralı + BİÇİM DİLİ; F12-8d: istem sadeleşmesi (F12-5: şekil dili / foto hissi / görsel fikir satırları)
   assert.equal(SI.SAHNE_YAR2_SURUM, "av-sahne6-y");
   assert.equal(one(db2, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id).istem_surum, SI.SAHNE_YAR2_SURUM);
   assert.ok(!um.includes("ÖNERİLEN İKONLAR"));
@@ -2014,7 +2014,7 @@ test("F12-3 nesneler: yaraticiAta hepsi'de ik (yalnız kanonik ikon adı), bilin
   assert.deepEqual(sahneTemizle({ ...taban, nesneler: ["  roket  ", "", 5, "kalp", "ev", "araba"] }).nesneler, ["roket", "kalp", "ev"]);
 });
 
-test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİL AİLESİ + av-sahne14-y; diğer her değer k2 (eski blok, satır yok, av-sahne6-y); önbellek k3 kodunu k2'ye vermez", async () => {
+test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİL AİLESİ + av-sahne15-y; diğer her değer k2 (eski blok, satır yok, av-sahne6-y); önbellek k3 kodunu k2'ye vermez", async () => {
   const db = freshDb({ gd: true });
   const { pid } = await hepsiKaydet(db, { film: NES_FILM(), gd: "gb" });
   const log = console.log, yazilan = [];
@@ -2032,7 +2032,7 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİ
   assert.equal(c3[0].text, SI.SAHNE_MESAJ_SABIT_K3);
   assert.ok(JSON.stringify(r3.f.bodies[0]).split('"cache_control"').length - 1 <= 4);
   assert.ok(um3.includes("ÖNERİLEN İKONLAR: musteri, roket") && !um3.includes("rocket") && !um3.includes("bilinmeyen"));
-  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne14-y");
+  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne15-y");
   // F12-4: atamadaki sa (sahne 2) k3 mesajında ŞEKİL AİLESİ satırı olur; önceki sahnenin (1) ailesi de yazılır
   const atS = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", pid).atama).s;
   const sa2 = atS.find(x => x.sahne_i === 2).sa, sa1 = atS.find(x => x.sahne_i === 1).sa;

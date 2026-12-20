@@ -137,7 +137,7 @@ test("VIRAL_ISTEM_SURUM avv1; standart/yaratıcı/sahne istem sürümleri deği�
   assert.equal(VK.VIRAL_ISTEM_SURUM, "avv1");
   assert.equal(I.ISTEM_SURUM, "av1.4");
   assert.equal(AVM.YAR_SURUM, "av1.3-y7");
-  assert.equal(SAHNE_YAR_SURUM, "av-sahne14-y");
+  assert.equal(SAHNE_YAR_SURUM, "av-sahne15-y");
 });
 
 const BRIF = { konu: "Muhasebe yazılımımızın yeni e-fatura özelliği", kitle: "KOBİ sahipleri", amac: "tanitim", ton: "samimi", kaynakli_rakam: "", sablon: "otomatik", sure: 30, oran: "9:16", dil: "tr", palet: "smc-amber", tarz: "oto", kacin: [] };

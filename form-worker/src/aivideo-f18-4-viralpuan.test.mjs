@@ -407,7 +407,7 @@ test("istemci WHOOSH/VURGU = aivideo-ses.js; logoSon = aivideo-disa.js logoSonAr
 });
 
 test("viral olmayan istemler değişmedi (origin/main baytları) + sürümler; viral puan istemi ayrı", () => {
-  assert.equal(I.ISTEM_SURUM, "av1.4"); assert.equal(AVM.YAR_SURUM, "av1.3-y7"); assert.equal(SAHNE_YAR_SURUM, "av-sahne14-y");
+  assert.equal(I.ISTEM_SURUM, "av1.4"); assert.equal(AVM.YAR_SURUM, "av1.3-y7"); assert.equal(SAHNE_YAR_SURUM, "av-sahne15-y");
   assert.equal(sha(I.SISTEM_BLOK), "242f1b67a9b3f8ef74beffb2ead7d837ce149c1d017d66189c5eab2d4e528e5c");
   assert.equal(sha(I.SISTEM_YAR_BLOK), "20698803cc6e3e071c64b37c40239199149e93c06556ceb0d42f7e401a9cf949");
   assert.equal(sha(AVM.FILM_SEMA), "2940faad4e43268ab6e1f819cf801a0a144e40a9da954e9a443aac15b0137be2");

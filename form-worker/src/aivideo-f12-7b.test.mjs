@@ -16,7 +16,7 @@ const h16 = x => createHash("sha256").update(x).digest("hex").slice(0, 16);
 
 test("8b blok: av-sahne11-y, ≤6144 B; k15 biçim kuralı; k12/k16/k17 (≤4 ikon, ≤1 soluk şekil) aynı; YARK/k2/standart izleri aynı", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y"); // F12-7e: k12 ham yol/gölge; F12-7d: y. önekli yardımcılar, k9/k17 yeni metin (F12-7c: k17 döngü ikon sınırı + bloklu mesaj)
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y"); // F12-7g: B1 karşıtlık; F12-7e: k12 ham yol/gölge; F12-7d: y. önekli yardımcılar, k9/k17 yeni metin (F12-7c: k17 döngü ikon sınırı + bloklu mesaj)
   assert.ok(Buffer.byteLength(B) <= 6144, String(Buffer.byteLength(B)));
   assert.match(B, /\n15\. Biçimi y\.sekil, y\.egri, y\.hacim, y\.ikon kurar; kutu\/daire yalnız metin kartı\.\n/);
   assert.ok(!B.includes("Kompozisyonu"), "eski k15 yok (k13 + k17 taşır)");

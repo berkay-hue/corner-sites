@@ -116,8 +116,8 @@ test("F12-7d denetim:ikon tekrar kuralı: ONCEKI_HATA_KABUL + ONCEKI_CUMLE; HATA
 });
 
 test("F12-7d sürüm + damga: av-sahne13-y; av-sahne12-y k3 sayılır", () => {
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e
-  assert.equal(SH.K3_SURUM, "av-sahne14-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y");  // F12-7g
+  assert.equal(SH.K3_SURUM, "av-sahne15-y");
   for (const d of ["av-sahne12-y", "av-sahne13-y"]) assert.ok(SH.K3_DAMGA.includes(d), d);
 });
 
@@ -140,7 +140,7 @@ test("F12-7d B1 (SAHNE_MESAJ_SABIT_K3): ANA ÖĞE satırı BİÇİM DİLİ'nden 
   const i = B1.indexOf("ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim ile (ham yol değil) kaplar");
   assert.ok(i > 0 && i > B1.indexOf("BİÇİM DİLİ"), B1);
   assert.ok(B1.includes("yalnız odak ikonu ≥ y.w*0.35"));
-  assert.ok(boy(B1) <= 1908, String(boy(B1)));
+  assert.ok(boy(B1.replace("ana öğe dolgusu zeminle belirgin karşıtlıkta (≥3:1) bir palet rengi; ikincil yalnız yardımcı öğede; ", "")) <= 1908, String(boy(B1))); // F12-7g: ONAY 51 cümlesi (112 B) onaylı ek, bütçe dışı
 });
 
 test("F12-7d BİÇİM DİLİ (inceleme W4): kontursuz cizgi kipi ana öğe dolgusunu söyler (B1 ANA ÖĞE ile uyumlu); kontur kipi dolgu önermez", () => {
