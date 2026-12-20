@@ -1,9 +1,11 @@
-// node --test src/aivideo-viral-yaratici.test.mjs — Viral ↔ Yaratıcı (Berkay şikâyeti: Yaratıcı seçiliyken "Viral video (deneysel)" tıklanamıyordu).
-// Sunucu kipi tek değerli (viral ya da yaratici; birleşim yeni fiyat kararı ister): anahtar hiç pasifleşmez, iki seçim birbirini kapatır.
-//   1) kipAnahtar: yaratici(b) ipucu notu + işaret kaldırma, isaretle(b), degisti(fn, duyur); disabled hiç yazılmaz
-//   2) OZ.kip().sec(deger): programatik seçim degisti geri çağrısını tetikler; gizli kip / pasif Yaratıcı dokunulmaz
-//   3) uçtan uca (gerçek tarzKip + kipAnahtar + kip seçici): Yaratıcıda Viral işaretlenirse kip Standart'a geçer ve duyurulur;
-//      Viral işaretliyken Yaratıcı seçilirse işaret kalkar ve duyurulur; gönderim kipi tek değerli kalır
+// node --test src/aivideo-viral-yaratici.test.mjs — Yaratıcı + Viral birlikte (Berkay: "viral videolar standart ile yapılır bilgisini
+// verelim; yaratıcı + viral de olabilsin"). #921'deki karşılıklı dışlama kalktı: Viral anahtarı kip seçiciden bağımsızdır.
+//   1) kipAnahtar: iki ipucu hep görünür (not + yarBirlikte: varsayılan Standart, Yaratıcıyla birlikte iki düşüm); disabled yazılmaz;
+//      yaratici/degisti yok
+//   2) OZ.kip().sec(deger): programatik seçim (başka akışlar kullanır) değişmedi
+//   3) uçtan uca (gerçek tarzKip + kipAnahtar + kip seçici): Yaratıcı seçmek Viral işaretini kaldırmaz; Yaratıcıda Viral işaretlemek
+//      kipi değiştirmez; gönderim kip:'yaratici' + viral:true (Standartta kip:'viral')
+//   4) filmIsle: kip:'yaratici' + viral:{kaynak} yanıtı viral filmdir
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -39,57 +41,39 @@ function sahteDom() {
     appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, fn) { this.on[t] = fn; } });
   return { createElement: el, createTextNode: (t) => ({ text: t }) };
 }
-const parcala = (k) => ({ inp: k.kok.children[0].children[0], ipucu: k.kok.children[1] });
+const parcala = (k) => ({ inp: k.kok.children[0].children[0], ipucu: k.kok.children[1], yarIpucu: k.kok.children[2] });
 
 /* ---------- 1) kipAnahtar ---------- */
-test("kipAnahtar: TR/EN yeni metinler eş; yaratici(b) ipucuna davranış notu ekler, görünür + işaretliyse işareti kaldırıp duyuru metni döndürür", () => {
-  for (const L of ["tr", "en"]) {
-    const M = VR.KIP_METIN[L];
-    for (const a of ["yarNot", "stdDuyur", "yarDuyur"]) assert.ok(typeof M[a] === "string" && M[a].length > 10, L + " " + a);
-  }
-  assert.equal(VR.KIP_METIN.tr.stdDuyur, "Viral video Standart modda üretilir; mod Standart'a alındı.");
-  assert.equal(VR.KIP_METIN.tr.yarDuyur, "Yaratıcı modda viral seçeneği kullanılmaz; Viral işareti kaldırıldı.");
+test("kipAnahtar: TR/EN yarBirlikte metni birebir; iki ipucu hep görünür ve aria-describedby'de; eski dışlama anahtarları yok", () => {
+  assert.equal(VR.KIP_METIN.tr.yarBirlikte, "Viral video varsayılan olarak Standart modla üretilir. Yaratıcı ile birlikte seçersen Yaratıcı kredisi ve 1 Viral hakkı düşer.");
+  assert.equal(VR.KIP_METIN.en.yarBirlikte, "Viral videos are made in Standard mode by default. If you pick it with Creative, Creative credits and 1 Viral credit are used.");
+  for (const L of ["tr", "en"]) for (const a of ["yarNot", "stdDuyur", "yarDuyur"]) assert.equal(VR.KIP_METIN[L][a], undefined, L + " " + a);
+  assert.deepEqual(Object.keys(VR.KIP_METIN.tr).sort(), Object.keys(VR.KIP_METIN.en).sort(), "TR/EN anahtarları eş");
   for (const en of [false, true]) {
     const M = VR.KIP_METIN[en ? "en" : "tr"];
-    const k = VR.kipAnahtar(sahteDom(), en), { inp, ipucu } = parcala(k);
+    const k = VR.kipAnahtar(sahteDom(), en), { inp, ipucu, yarIpucu } = parcala(k);
+    assert.deepEqual(Object.keys(k).sort(), ["goster", "isaretle", "kok", "viral"], "yaratici/degisti yok");
+    assert.equal(k.kok.children.length, 3);
     assert.equal(ipucu.textContent, M.not);
-    assert.equal(k.yaratici(true), "", "işaretsiz: duyuru yok");
-    assert.equal(ipucu.textContent, M.not + " " + M.yarNot, "Yaratıcıda ipucu davranışı söyler");
-    assert.equal(inp.disabled, false, "anahtar pasifleşmez");
+    assert.equal(ipucu.attrs.id ?? ipucu.id, "av-viral-kip-not");
+    assert.equal(yarIpucu.textContent, M.yarBirlikte);
+    assert.equal(yarIpucu.id, "av-viral-kip-yar");
+    assert.equal(yarIpucu.className, "ipucu");
+    assert.equal(yarIpucu.hidden, false, "her zaman görünür (kök görünürken)");
+    assert.equal(inp.attrs["aria-describedby"], "av-viral-kip-not av-viral-kip-yar");
+    assert.deepEqual(Object.keys(inp.on), [], "change dinleyicisi yok (kipe dokunmaz)");
+    assert.equal(k.viral(), false, "gizliyken seçim yok");
     k.isaretle(true);
-    assert.equal(inp.checked, true);
-    assert.equal(k.yaratici(true), "", "gizli anahtar sessizce kalır (viral() zaten false)");
-    assert.equal(inp.checked, true);
+    assert.equal(k.viral(), false, "gizli anahtar işaretli olsa da viral değil");
     k.goster(true);
     assert.equal(k.viral(), true);
-    assert.equal(k.yaratici(true), M.yarDuyur, "görünür + işaretli → işaret kalkar, duyuru metni");
-    assert.equal(inp.checked, false);
-    assert.equal(k.viral(), false);
-    assert.equal(k.yaratici(false), "");
-    assert.equal(ipucu.textContent, M.not, "Standartta ipucu eski hâli");
-    assert.equal(inp.disabled, false);
     k.isaretle(false);
-    assert.equal(inp.checked, false);
+    assert.equal(k.viral(), false);
+    assert.equal(inp.disabled, false);
   }
-  assert.doesNotMatch(kes(VR_JS, "function kipAnahtar("), /disabled\s*=/, "kipAnahtar disabled yazmaz");
-});
-
-test("kipAnahtar degisti(fn, duyur): yalnız işaretlemede fn çağrılır; fn true dönerse stdDuyur duyurulur; hata yutulur", () => {
-  const k = VR.kipAnahtar(sahteDom(), false), { inp } = parcala(k);
-  const duy = [];
-  let cagri = 0, donus = true;
-  k.degisti(() => { cagri++; return donus; }, (m) => duy.push(m));
-  k.degisti(() => { throw new Error("x"); }, (m) => duy.push("olmamalı " + m));
-  inp.checked = true; inp.on.change();
-  assert.equal(cagri, 1);
-  assert.deepEqual(duy, [VR.KIP_METIN.tr.stdDuyur]);
-  inp.checked = false; inp.on.change();
-  assert.equal(cagri, 1, "işaret kaldırmada fn çağrılmaz");
-  donus = false;
-  inp.checked = true; inp.on.change();
-  assert.equal(cagri, 2);
-  assert.equal(duy.length, 1, "kip değişmediyse duyuru yok");
-  assert.equal(inp.checked, true, "işaret kullanıcıda kalır");
+  const KA_SRC = kes(VR_JS, "function kipAnahtar(");
+  assert.doesNotMatch(KA_SRC, /disabled\s*=/, "kipAnahtar disabled yazmaz");
+  assert.doesNotMatch(KA_SRC, /innerHTML/, "metin textContent ile");
 });
 
 /* ---------- 2) OZ.kip().sec ---------- */
@@ -139,9 +123,7 @@ test("OZ.kip().sec: programatik seçim degisti'yi tetikler, değiştiyse true; g
   assert.deepEqual(bild, ["yaratici", "standart"]);
 });
 
-/* ---------- 3) uçtan uca: gerçek tarzKip + kipAnahtar + kip seçici + aivideo.js'teki bağlama satırı ---------- */
-const BAGLA = BAS.match(/vrA\.degisti\(function\(\)\{return kipU\.yaratici\(\)&&kipU\.sec\('standart'\)\},duyur\);/);
-
+/* ---------- 3) uçtan uca: gerçek tarzKip + kipAnahtar + kip seçici (aivideo.js'te bağlama satırı yok) ---------- */
 async function kur(EN) {
   const ekler = [];
   const parent = { insertBefore(x, ref) { ekler.push({ x, ref }); x.parentNode = parent; return x; } };
@@ -154,55 +136,79 @@ async function kur(EN) {
   ctx.kipU = oz.kip(tarzKip);
   ctx.vrA = VR.kipAnahtar(sahteDom(), EN);
   ctx.vrA.goster(true);
-  vm.runInContext(BAGLA[0], ctx);
   await bekle0(); await bekle0();
   return { ctx, tarz, duyurular, ...parcala(ctx.vrA), M: VR.KIP_METIN[EN ? "en" : "tr"], tarzNot: () => ekler[0] && ekler[0].x.textContent };
 }
+// aivideo.js gönderim satırı (yar + vir → gövde) vm'de çalıştırılır
+const GOVDE = "var vir=!!vrA&&vrA.viral();if(vir){if(yar)govde.viral=true;else govde.kip='viral'}";
+const govdeKur = (ctx) => { const g = { mod: "plan" }; const yar = ctx.kipU.yaratici(); if (yar) g.kip = "yaratici";
+  vm.runInContext("(function(govde,yar){" + GOVDE + "})", ctx)(g, yar); return g; };
 
-test("uçtan uca: Yaratıcıda Viral işaretlenince kip Standart'a geçer (Stil geri gelir) ve duyurulur; Viral işaretliyken Yaratıcı seçilince işaret kalkar ve duyurulur", async () => {
-  assert.ok(BAGLA, "aivideo.js bağlama satırı");
+test("uçtan uca: Yaratıcı seçmek Viral işaretini korur; Yaratıcıda Viral işaretlemek kipi değiştirmez; duyuru yalnız Stil notu; gövde kip yaratici + viral:true", async () => {
   for (const EN of [false, true]) {
-    const { ctx, tarz, duyurular, inp, ipucu, M, tarzNot } = await kur(EN);
+    const { ctx, tarz, duyurular, inp, ipucu, yarIpucu, M, tarzNot } = await kur(EN);
+    // Viral işaretliyken Yaratıcı seçilir
+    ctx.vrA.isaretle(true);
     degistir(ctx.kipU, "yaratici");
     assert.equal(ctx.kipU.yaratici(), true);
     assert.equal(tarz.hidden, true);
-    assert.deepEqual(duyurular, [tarzNot()], "işaretsizken yalnız Stil notu");
-    assert.equal(ipucu.textContent, M.not + " " + M.yarNot, "Yaratıcıda ipucu davranışı söyler");
-    assert.equal(inp.disabled, false, "Yaratıcıda da tıklanabilir");
-    // kullanıcı Viral'i işaretler
-    inp.checked = true; inp.on.change();
-    assert.equal(ctx.kipU.yaratici(), false, "kip Standart'a alındı");
-    assert.equal(ctx.kipU.kok.childNodes[0].value, "standart");
-    assert.equal(tarz.hidden, false, "tarzKip('standart') çalıştı: Stil ızgarası geri geldi");
-    assert.equal(ipucu.textContent, M.not);
+    assert.equal(inp.checked, true, "Viral işareti kalmaz kalkmaz");
     assert.equal(ctx.vrA.viral(), true);
-    assert.equal(duyurular.at(-1), M.stdDuyur);
-    assert.equal(duyurular.length, 2);
-    // Viral işaretliyken Yaratıcı seçilir
-    degistir(ctx.kipU, "yaratici");
-    assert.equal(ctx.kipU.yaratici(), true);
-    assert.equal(inp.checked, false, "Viral işareti kalktı");
-    assert.equal(ctx.vrA.viral(), false);
-    assert.equal(duyurular.at(-1), M.yarDuyur + " " + tarzNot(), "tek duyuruda iki not");
+    assert.deepEqual(duyurular, [tarzNot()], "yalnız Stil notu duyurulur");
+    assert.equal(ipucu.textContent, M.not, "ipucu kipten bağımsız");
+    assert.equal(yarIpucu.textContent, M.yarBirlikte);
     assert.equal(inp.disabled, false);
-    // Standart'ta Viral işaretlemek kipe dokunmaz, duyuru yok
+    assert.deepEqual(govdeKur(ctx), { mod: "plan", kip: "yaratici", viral: true });
+    // Yaratıcıda Viral kaldırılıp yeniden işaretlenir: kip yaratıcı kalır
+    ctx.vrA.isaretle(false);
+    assert.deepEqual(govdeKur(ctx), { mod: "plan", kip: "yaratici" });
+    ctx.vrA.isaretle(true);
+    assert.equal(ctx.kipU.yaratici(), true);
+    assert.equal(ctx.kipU.kok.childNodes[0].value, "yaratici");
+    assert.equal(duyurular.length, 1);
+    // Standart'a dönülür: işaret kalır, gövde kip viral
     degistir(ctx.kipU, "standart");
-    const n = duyurular.length;
-    inp.checked = true; inp.on.change();
-    assert.equal(ctx.kipU.yaratici(), false);
-    assert.equal(duyurular.length, n);
+    assert.equal(tarz.hidden, false);
     assert.equal(ctx.vrA.viral(), true);
+    assert.deepEqual(govdeKur(ctx), { mod: "plan", kip: "viral" });
+    ctx.vrA.isaretle(false);
+    assert.deepEqual(govdeKur(ctx), { mod: "plan" });
+    // anahtar gizliyse (viral alanı yok / kilitli) Yaratıcı gövdesi viral taşımaz
+    degistir(ctx.kipU, "yaratici");
+    ctx.vrA.isaretle(true); ctx.vrA.goster(false);
+    assert.deepEqual(govdeKur(ctx), { mod: "plan", kip: "yaratici" });
   }
 });
 
-test("aivideo.js: anahtar pasifleştirilmez; gönderim kipi tek değerli (yar → yaratici, değilse vir → viral); satır bütçesi", () => {
-  assert.doesNotMatch(JS, /vrA\.kapat\(/, "vrA.kapat çağrısı yok");
-  assert.ok(BAS.includes("f.appendChild(vrA.kok);vrA.yaratici(kipU.yaratici());vrA.degisti("), "ilk durumda ipucu Yaratıcıya göre");
-  assert.ok(BAS.includes("var vY=typeof vrA!=='undefined'&&vrA?vrA.yaratici(y):'';if(y)duyur((vY?vY+' ':'')+tarzYok.textContent)}"));
+test("aivideo.js: dışlama bağlantısı kalktı; gönderim yar+vir → kip yaratici + viral:true; tarzKip yalnız Stil notu duyurur; satır bütçesi", () => {
+  assert.doesNotMatch(BAS, /vrA\.(yaratici|degisti|kapat)\(/, "vrA.yaratici/degisti/kapat çağrısı yok");
+  assert.doesNotMatch(JS, /kipU\.sec\('standart'\)/, "Viral işaretlemek kipi Standart'a almaz");
+  assert.ok(BAS.includes("f.appendChild(vrA.kok);if(aiAcik())"), "anahtar kip seçiciden bağımsız eklenir");
+  assert.ok(BAS.includes("if(y)duyur(tarzYok.textContent)}"));
   assert.ok(BAS.includes("if(yar)govde.kip='yaratici';"));
-  assert.ok(BAS.includes("var vir=!yar&&!!vrA&&vrA.viral();if(vir)govde.kip='viral';"));
+  assert.ok(BAS.includes(GOVDE));
   // gönderimde F15 kilidi (mesgulYap) viral okumasından önce kurulur: viral() disabled'a bakmamalı
-  assert.ok(BAS.indexOf("mesgulYap(gonder);il.hidden=false") < BAS.indexOf("var vir=!yar"), "kilit viral okumasından önce");
+  assert.ok(BAS.indexOf("mesgulYap(gonder);il.hidden=false") < BAS.indexOf("var vir=!!vrA"), "kilit viral okumasından önce");
+  assert.ok(BAS.indexOf("if(yar)govde.kip='yaratici';") < BAS.indexOf("var vir=!!vrA"), "yar önce, viral sonra");
   const sat = JS.split("\n").length - (JS.endsWith("\n") ? 1 : 0);
   assert.ok(sat <= 889, String(sat));
+});
+
+/* ---------- 4) filmIsle: Yaratıcı + Viral yanıtı ---------- */
+test("filmIsle: kip yaratici + viral:{kaynak} → film.kip viral + kanca_b; düz yaratıcı ve geçersiz viral alanı filme dokunmaz", () => {
+  const film = () => ({ sahneler: [{ satirlar: ["A"] }] });
+  const f1 = VR.filmIsle(film(), { kip: "yaratici", viral: { kaynak: "dahil" }, kanca_b: ["Kanca B"] });
+  assert.equal(f1.kip, "viral");
+  assert.deepEqual(f1.kanca_b, ["Kanca B"]);
+  const f1t = VR.filmIsle(film(), { kip: "yaratici", viral: { kaynak: "dahil", tekrar: true } });
+  assert.equal(f1t.kip, "viral");
+  assert.equal(f1t.kanca_b, undefined);
+  for (const y of [{ kip: "yaratici" }, { kip: "yaratici", viral: true }, { kip: "yaratici", viral: { iade: true } }, { kip: "yaratici", viral: null }, { kip: "standart", viral: { kaynak: "dahil" } }]) {
+    const f = VR.filmIsle(film(), y);
+    assert.equal(f.kip, undefined, JSON.stringify(y));
+    assert.equal(f.kanca_b, undefined);
+  }
+  // kancaDegistir film.kip 'viral' olduğundan Yaratıcı + Viral filminde de çalışır
+  assert.equal(VR.kancaDegistir(f1), "b");
+  assert.deepEqual(f1.sahneler[0].satirlar, ["Kanca B"]);
 });

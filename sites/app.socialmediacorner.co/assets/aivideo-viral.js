@@ -4,7 +4,9 @@
    (taban menüdeki a[data-teklif] kökeninden okunur, kodda sabit dış adres yok). Ağ: yalnız POST /gen/quota (Bearer).
    DOM yalnız textContent/createElement.
    F18-3: Viral kip anahtarı (kipAnahtar; yalnız aivideo_kredi.viral varsa ve kilitli değilse görünür), B kancası değişimi
-   (kancaDegistir/kancaDugme) ve viral hata metinleri. /gen/quota isteği sayfa başına bir kez (quotaAl, paylaşılan söz). */
+   (kancaDegistir/kancaDugme) ve viral hata metinleri. /gen/quota isteği sayfa başına bir kez (quotaAl, paylaşılan söz).
+   Yaratıcı + Viral: anahtar Standart ve Yaratıcı kiple birlikte seçilebilir (birbirini kapatmaz); varsayılan Standart'tır,
+   Yaratıcıyla birlikte gövde kip:'yaratici' + viral:true olur, Yaratıcı kredisi ve 1 Viral hakkı düşer (ipucu hep görünür). */
 (function (kok, kur) {
   'use strict';
   var api = kur(kok);
@@ -13,9 +15,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok) {
   'use strict';
   var METIN = {
-    tr: { baslik: 'Viral paketi al', govde: 'Viral video hakkın kalmadı. Tek video 239 TL, 5’li paket 899 TL (KDV dahil, 12 ay geçerli).',
+    tr: { baslik: 'Viral paketi al', govde: 'Viral video hakkın kalmadı. Tek video 299 TL, 5’li paket 1.099 TL (KDV dahil, 12 ay geçerli).',
       not: 'Ödeme sonrası 1 iş günü içinde tanımlanır.', dugme: 'Paket talep et' },
-    en: { baslik: 'Buy a Viral pack', govde: 'You have no Viral videos left. Single video $5, pack of 5 $19 (VAT included, valid for 12 months).',
+    en: { baslik: 'Buy a Viral pack', govde: 'You have no Viral videos left. Single video $7, pack of 5 $25 (VAT included, valid for 12 months).',
       not: 'Added within 1 business day after payment.', dugme: 'Request a pack' },
   };
   /* F18-3: viral kip metinleri; puan/kanca seçimi her yerde "deneysel, garanti değil" */
@@ -25,17 +27,13 @@
       bDuyur: 'B kancası açılış sahnesine kondu.', aDuyur: 'A kancası geri kondu.',
       viral_hak: 'Viral video hakkın kalmadı.', viral_kilit: 'Viral video deneme hesabında ve süresi biten denemede açık değil.',
       isleniyor: 'Bu proje için viral video zaten hazırlanıyor; biraz sonra tekrar dene.',
-      yarNot: 'Yaratıcı moddayken işaretlersen mod Standart\'a alınır.',
-      stdDuyur: 'Viral video Standart modda üretilir; mod Standart\'a alındı.',
-      yarDuyur: 'Yaratıcı modda viral seçeneği kullanılmaz; Viral işareti kaldırıldı.' },
+      yarBirlikte: 'Viral video varsayılan olarak Standart modla üretilir. Yaratıcı ile birlikte seçersen Yaratıcı kredisi ve 1 Viral hakkı düşer.' },
     en: { etiket: 'Viral video (experimental)', not: 'Short scenes and an opening picked from 3–5 hook candidates. The viral choice is experimental, not a guarantee. Uses 1 Viral video.',
       b: 'Try hook B', a: 'Back to hook A', kancaNot: 'Hook choice is experimental, not a guarantee.',
       bDuyur: 'Hook B is now in the opening scene.', aDuyur: 'Hook A is back.',
       viral_hak: 'You have no Viral videos left.', viral_kilit: 'Viral video is not available on the demo or an ended trial.',
       isleniyor: 'A viral video for this project is already being prepared; try again shortly.',
-      yarNot: 'Ticking it in Creative mode switches the mode to Standard.',
-      stdDuyur: 'Viral videos are made in Standard mode; the mode was switched to Standard.',
-      yarDuyur: 'The viral option is not used in Creative mode; Viral was unticked.' },
+      yarBirlikte: 'Viral videos are made in Standard mode by default. If you pick it with Creative, Creative credits and 1 Viral credit are used.' },
   };
   function sayi(x) { return typeof x === 'number' && isFinite(x) && x >= 0 ? x : null; }
   /* gosterilsinMi(quota) → true yalnız plan basic, viral alanı var ve dahil+paket = 0 */
@@ -94,10 +92,8 @@
     var v = q && q.aivideo_kredi && q.aivideo_kredi.viral;
     return !!v && typeof v === 'object' && v.kilitli !== true;
   }
-  /* kipAnahtar(d, en) → { kok, viral(), goster(b), yaratici(b), isaretle(b), degisti(fn, duyur) }; gizli başlar.
-     Sunucu kipi tek değerli (viral ya da yaratici): anahtar hiç pasifleşmez, iki seçim birbirini kapatır.
-     yaratici(b): Yaratıcı kipe geçişte ipucuna davranış notu eklenir; anahtar görünür ve işaretliyse işaret kalkar → duyuru metni döner ('' değilse).
-     degisti(fn, duyur): kullanıcı işaretleyince fn() çağrılır (Yaratıcıdaysa kipi Standart'a alır, aldıysa true) → duyur(stdDuyur) */
+  /* kipAnahtar(d, en) → { kok, viral(), goster(b), isaretle(b) }; gizli başlar. Kip seçiciden bağımsızdır: Standart ve Yaratıcıyla
+     birlikte seçilebilir, hiç pasifleşmez. İki ipucu hep görünür: davranış notu + Standart varsayılanı / Yaratıcıyla birlikte maliyet. */
   function kipAnahtar(d, en) {
     var M = KIP_METIN[en ? 'en' : 'tr'];
     var kok = d.createElement('div'); kok.className = 'av-viral-kip'; kok.hidden = true;
@@ -105,22 +101,12 @@
     inp.type = 'checkbox'; inp.id = 'av-viral-kip'; inp.name = 'viral';
     lb.appendChild(inp); lb.appendChild(d.createTextNode(' ' + M.etiket)); kok.appendChild(lb);
     var p = d.createElement('p'); p.className = 'ipucu'; p.id = 'av-viral-kip-not'; p.textContent = M.not; kok.appendChild(p);
-    inp.setAttribute('aria-describedby', 'av-viral-kip-not');
+    var py = d.createElement('p'); py.className = 'ipucu'; py.id = 'av-viral-kip-yar'; py.textContent = M.yarBirlikte; kok.appendChild(py);
+    inp.setAttribute('aria-describedby', 'av-viral-kip-not av-viral-kip-yar');
     /* viral(): F15 üretim kilidi kutuyu disabled yapar; seçim kilitte de okunur (gönderimde kilit gövdeden önce kurulur) */
-    var dinle = [];
-    inp.addEventListener('change', function () {
-      if (!inp.checked) return;
-      dinle.forEach(function (x) { var r = false; try { r = x.fn(); } catch (_) { r = false; } if (r && typeof x.duyur === 'function') x.duyur(M.stdDuyur); });
-    });
     return { kok: kok, viral: function () { return !kok.hidden && inp.checked; },
       goster: function (b) { kok.hidden = !b; },
-      yaratici: function (b) {
-        p.textContent = b ? M.not + ' ' + M.yarNot : M.not;
-        if (!b || kok.hidden || !inp.checked) return '';
-        inp.checked = false; return M.yarDuyur;
-      },
-      isaretle: function (b) { inp.checked = !!b; },
-      degisti: function (fn, duyur) { if (typeof fn === 'function') dinle.push({ fn: fn, duyur: duyur }); } };
+      isaretle: function (b) { inp.checked = !!b; } };
   }
   /* kancaAl(x) → 1–4 satır, satır başına ≤48 karakter metin dizisi ya da null (sunucu kancaBol ≤2 satır üretir; kullanıcı düzeltmesi 4'e kadar) */
   function kancaAl(x) {
@@ -133,9 +119,11 @@
     }
     return a;
   }
-  /* filmIsle(film, y) → film; y (plan yanıtı ya da kayıtlı film) viralse film.kip/kanca_b/kanca_sec yazılır (temizlik bu alanları düşürür) */
+  /* filmIsle(film, y) → film; y (plan yanıtı ya da kayıtlı film) viralse film.kip/kanca_b/kanca_sec yazılır (temizlik bu alanları düşürür).
+     Yaratıcı + Viral yanıtı kip:'yaratici' + viral:{ kaynak } taşır: o da viraldir (film.kip 'viral'; Yaratıcı ayrımı sahnelerden) */
+  function viralMi(y) { return y.kip === 'viral' || (y.kip === 'yaratici' && !!y.viral && typeof y.viral === 'object' && typeof y.viral.kaynak === 'string'); }
   function filmIsle(film, y) {
-    if (!film || typeof film !== 'object' || !y || y.kip !== 'viral') return film;
+    if (!film || typeof film !== 'object' || !y || !viralMi(y)) return film;
     film.kip = 'viral';
     var b = kancaAl(y.kanca_b);
     if (b) film.kanca_b = b; else delete film.kanca_b;

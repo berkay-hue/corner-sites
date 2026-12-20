@@ -159,7 +159,7 @@ AIVIDEO_ENABLED = "1"
 # F11 yaratıcı kip (migrations/0039_aivideo_sahne.sql; bayrak AIVIDEO_ENABLED biçimiyle aynı): "" yalnız yöneticiler, "6,12" bu
 # kullanıcılar + yöneticiler, "1" herkes; dışındakilere kip "yaratici" ve mod sahne/sahne_sonuc 404. Kredi = video_gorsel birimi ×
 # AV_KREDI_BIRIM: standart plan AV_KREDI_STANDART, yaratıcı AV_KREDI_YARATICI (aynı gün aynı proje standart ödendiyse yalnız fark).
-# AV_KREDI_* burada YOK: kod varsayılanı 5/5/15 (aivideo-sahne.js krediAyar); değiştirmek gerekirse buraya eklenir (secret+var ≤64).
+# AV_KREDI_* burada YOK: kod varsayılanı birim 5 / standart 5 / yaratıcı 20 / geliştir 15 / benzer 20 (aivideo-sahne.js krediAyar, 20.12 Berkay); değiştirmek gerekirse buraya eklenir (secret+var ≤64).
 AIVIDEO_YARATICI = "6"
 # F18 tek JSON bayrak (aivideo-posttan.js f18Deger): her anahtar ""=yalnız yönetim, "3,7"=bu kullanıcılar + yönetim, "1"=herkes.
 # posttan: "Posttan videoya" (F18-2, Berkay onayı 18.12 "1"); viral/altyazi/hakem sonraki F18 adımlarının yeri (henüz okunmaz).

@@ -2,7 +2,7 @@
 // paylaşılan kütüphane. Tek uç /gen/aivideo içinde; kapılar (oturum, köken, deneme, demo, gövde boyutu) aivideoRoute'ta.
 //
 // Kredi: aylık video_gorsel hakkı (gen_month vg) birim kredisi AV_KREDI_BIRIM ile gösterilir. Standart plan vg_std, yaratıcı plan
-// vg_yar düşer (varsayılan 5/15 kredi = 1/3 vg). Aynı gün aynı proje: standart sonra yaratıcı farkı öder, yaratıcı sonra her şey bedava.
+// vg_yar düşer (varsayılan 5/20 kredi = 1/4 vg). Aynı gün aynı proje: standart sonra yaratıcı farkı öder, yaratıcı sonra her şey bedava.
 // Özel sahnelerin hiçbiri çizilemezse fark (vg_yar − vg_std) bir kez iade edilir (aivideo_yaratici.iade).
 //
 // Kütüphane: müşteri metni taşımayan (denetle → aday) ve istemcide çizilebilen kod aday olarak kaydedilir; başka kullanıcılara yalnız
@@ -53,7 +53,7 @@ const k3Kutuphane = async (db, id) => !!id && !!(await db.prepare(K3_KUTUPHANE_S
 const k3Satir = async (db, k) => !!k && (k3Damga(k.istem_surum) || k3Kod(k.kod) || await k3Kutuphane(db, k.kutuphane_id));
 
 // ---- kredi ----
-const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
+const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 20, AV_KREDI_GELISTIR: 15, AV_KREDI_BENZER: 20 };
 function krediSayi(env, ad) {
   const ham = env[ad];
   if (ham === undefined || ham === null || ham === "") return KREDI_VARSAYILAN[ad];

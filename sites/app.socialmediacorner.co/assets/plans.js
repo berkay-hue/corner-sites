@@ -23,6 +23,6 @@ window.SMC_PLANS=don({
   pro:{linkedin_blog:40,video_gorsel:12,marka_sesi:3,pexels:true,pexels_deneme:0,kuyruk:'yakinda',otomatik_paylasim:'yakinda',cms_sites:1,cms_per_week:3,seslendirme:6,rakip_radar:5},
   enterprise:{pro_dahil:true,sozlesme:true,ekip_hazirlar:false,cms_sites:1,cms_per_week:7,seslendirme:'teklif',rakip_radar:5},
   seslendirme_ek:{adet:6,tl:299,usd:7},
-  viral:{dahil:{demo:0,basic:0,pro:1,enterprise:2},pro_dahil:{demo:0,basic:0,pro:0,enterprise:0},paket:{vr:{tekli:{adet:1,tl:239,usd:5},besli:{adet:5,tl:899,usd:19}},vp:{tekli:{adet:1,tl:899,usd:19},uclu:{adet:3,tl:2299,usd:49}}},gecerlilik_ay:12}
+  viral:{dahil:{demo:0,basic:0,pro:1,enterprise:2},pro_dahil:{demo:0,basic:0,pro:0,enterprise:0},paket:{vr:{tekli:{adet:1,tl:299,usd:7},besli:{adet:5,tl:1099,usd:25}},vp:{tekli:{adet:1,tl:899,usd:19},uclu:{adet:3,tl:2299,usd:49}}},gecerlilik_ay:12}
 });
 })();
