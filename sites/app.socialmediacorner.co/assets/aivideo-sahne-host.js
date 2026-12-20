@@ -10,6 +10,7 @@
    F12-4c geç tetik: sayfa askıya alınınca (örtülü pencere, App Nap, uyku) zamanlayıcılar geç tetiklenir; geçen süre beklenenin
    2 katını aşarsa bekçi düşürmez, süreyi yeniden kurar (ac/hazir/kare/hazirBekle 1 kez, nabız üst üste GEC_MAX 3 kez; nabız gelince sıfırlanır). ceil(N/2) iframe bekçiyle düşerse
    sinir_video: yeni iframe açılmaz, bitmap'i olan sahne özel kalır, olmayan yedek. N > 16 ya da toplam kod > 192 KB → fazlası 'sinir'.
+   F12-7f §2E: olc(id, t, w, h, {denetim}) önbelleksiz ölçüm karesi (olcum + k6 denetim adları; bitmap hemen kapanır, 'kare' olayı ve yedek sayacı yok).
    F19-4: olustur({sahneMax: 24}) yalnız yönetim Pro hattında (kp1) 24 sahneye izin verir; veri.pro düz nesnesi geçer (yoksa çıktı aynı).
    Yedek = motor sahneyi ozel.yedek_tur şablonuyla çizer; video her durumda çıkar.
    Bitmap sahipliği bu modüldedir: önbellek (havuz geneli LRU 90, piksel bütçesi) çıkardığı bitmap'i kapatır; çağıran kapatmaz.
@@ -254,7 +255,7 @@
       b.bitti = true;
       if (b.zm !== null) { zSil(b.zm); b.zm = null; }
       bekleyen.delete(b.n); bekAnahtar.delete(b.k);
-      if (deger === null && neden) yay('kare_yedek', { id: b.id, n: b.n, neden });
+      if (deger === null && neden && !b.olc) yay('kare_yedek', { id: b.id, n: b.n, neden });
       b.coz(deger);
     }
     function bekleyenBitir() { for (const b of [...bekleyen.values()]) bitir(b, null); }
@@ -262,8 +263,11 @@
     function ornekBekleyenBitir(O, neden) { for (const b of [...bekleyen.values()]) if (b.O === O) bitir(b, null, neden); }
     function kareGonder(b) {
       b.gitti = true;
-      gonder(b.O, { v: 1, tur: 'kare', n: b.n, id: b.id, t: b.t, w: b.w, h: b.h });
-      bekciKur(b, 'zm', () => kareZaman(b), SURE.kare, 1);
+      const m = { v: 1, tur: 'kare', n: b.n, id: b.id, t: b.t, w: b.w, h: b.h };
+      if (b.olc && b.den) m.denetim = 1;
+      gonder(b.O, m);
+      /* F12-7f §2E: ölçüm karesi (olc) zaman aşımında yalnız kendisi biter; sahne zaman/yedek sayacına girmez */
+      bekciKur(b, 'zm', () => (b.olc ? bitir(b, null) : kareZaman(b)), b.olc ? 2 * SURE.kare : SURE.kare, 1);
     }
     /* kare 2 sn: YALNIZ o kare yedek; aynı sahnede üst üste ZAMAN_MAX aşım → sahne yedek ('zaman') */
     function kareZaman(b) {
@@ -395,14 +399,34 @@
       let say = 0;
       for (const ad of Object.keys(o)) {
         if (++say > 32) break;
-        if (!/^[a-zA-Z]{1,24}$/.test(ad)) continue;
+        if (!/^[a-zA-Z]{1,24}$/.test(ad) && ad !== 'atlanan_oge') continue;   // F12-7f §2E: k6 mantıksal atlanan öğe sayımı
         const x = o[ad];
         if (sayi(x)) t[ad] = Math.max(0, Math.min(1e9, x));
         else if (ad === 'ikonAd' && Array.isArray(x)) t.ikonAd = x.slice(0, 8).filter(a => typeof a === 'string').map(a => a.slice(0, 40));
       }
       return t;
     }
+    /* F12-7f §2E: denetim dökümündeki atlama kayıtlarından yalnız düz kısa alanlar (ImageData vb. alınmaz) */
+    function atlamaTemiz(d) {
+      const a = duzNesne(d) && Array.isArray(d.atlamalar) ? d.atlamalar : null;
+      if (!a) return [];
+      const o = [];
+      for (let i = 0; i < a.length && o.length < 64; i++) {
+        const x = a[i];
+        if (!duzNesne(x)) continue;
+        o.push({ yer: typeof x.yer === 'string' ? x.yer.slice(0, 8) : '', tur: typeof x.tur === 'string' ? x.tur.slice(0, 24) : '', ad: typeof x.ad === 'string' ? x.ad.slice(0, 40) : '' });
+      }
+      return o;
+    }
+    /* ölçüm karesi: bitmap kapatılır, önbelleğe/son kareye girmez, 'kare' olayı yayılmaz; hata sahne sayaçlarına yazılmaz */
+    function olcAl(b, d) {
+      if (IBmi(d.bmp)) kapatBmp(d.bmp);
+      if (d.bmp === undefined || d.hata) { bitir(b, null); return; }
+      const ol = olcumTemiz(d.olcum);
+      bitir(b, ol ? { olcum: ol, atlamalar: b.den ? atlamaTemiz(d.denetim) : [] } : null);
+    }
     function kareAl(b, d) {
+      if (b.olc) { olcAl(b, d); return; }
       const s = sahneler.get(b.id);
       const bmp = d.bmp;
       if (bmp !== undefined) {
@@ -501,6 +525,22 @@
       if (O.durum === 'hazir') kareGonder(b);
       return b.soz;
     }
+    /* F12-7f §2E olc(id, t, w, h, {denetim}) → Promise<{olcum, atlamalar}|null>: önbelleği atlayan ölçüm karesi (kabuk tekrar kararı).
+       Görüntü kullanılmaz; sahne hazır değilse null. denetim:1 kabuktan atlama dökümünü ister (yalnız yer/tur/ad alanları geçer). */
+    function olc(id, t, w, h, opt) {
+      const s = sahneler.get(id);
+      if (!s || s.durum !== 'hazir' || !proje) return Promise.resolve(null);
+      if (!sayi(t) || t < 0 || !Number.isInteger(w) || !Number.isInteger(h) || w < 16 || h < 16 || w > 4096 || h > 4096) return Promise.resolve(null);
+      if (bekleyen.size >= BEKLEYEN_MAX) return Promise.resolve(null);
+      const O = ornekAc(id, false);
+      if (!O) return Promise.resolve(null);
+      const k = anahtar(id, t, w, h) + '|o' + (sayac + 1);
+      const b = { n: ++sayac, id, t, w, h, k, O, zm: null, gitti: false, bitti: false, coz: null, soz: null, olc: true, den: !!(opt && opt.denetim) };
+      b.soz = new Promise(r => { b.coz = r; });
+      bekleyen.set(b.n, b); bekAnahtar.set(k, b);
+      if (O.durum === 'hazir') kareGonder(b);
+      return b.soz;
+    }
     /* hazirBekle(id, ms) → Promise<'hazir'|'yedek'> — sahnenin örneğini açar; ms dolarsa 'yedek' (host durumu değişmez) */
     function hazirBekle(id, ms) {
       const s = sahneler.get(id);
@@ -567,7 +607,7 @@
       return { canli, yeniden, bekleyen: bekleyen.size, onbellek: onbellek.size, piksel, iframe: el, iframeSay: ornekler.size,
         havuz: [...ornekler.values()].map(O => ({ id: O.sahne, durum: O.durum })), sinirVideo, dusme, aktif: aktifMax, yenileniyor: false };
     };
-    return { ac, yukle, kare, son, durum, kapat, on, ozelKaynak, motoraBagla, hazirBekle, onden, aktif, dolu, _ic: ic };
+    return { ac, yukle, kare, olc, son, durum, kapat, on, ozelKaynak, motoraBagla, hazirBekle, onden, aktif, dolu, _ic: ic };
   }
 
   const ortak = { olustur, projeYap, sahnelerYap, sahneVeri, projeTemizle, sahnelerTemizle, veriTemizle, utf8,

@@ -380,7 +380,7 @@ test("F11c host hatası geri bildirimi", async () => {
     assert.ok(OZ.HATA_KODU.includes(OZ.HOST_HATA[k]), k + " → " + OZ.HOST_HATA[k] + " HATA_KODU içinde");
     assert.ok(HOST.includes("'" + k + "'"), k + " host kaynağında üretilir");
   }
-  assert.deepEqual(OZ.HATA_KODU, ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme", "denetim:bicim_son", "denetim:ikon"]);  // F12-7d 2b: ikon döngüsü reddi
+  assert.deepEqual(OZ.HATA_KODU, ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme", "denetim:bicim_son", "denetim:ikon", "kabuk:atlanan"]);  // F12-7d 2b: ikon döngüsü reddi; F12-7f 2E: kabuk geri bildirimli tek tekrar
   const durumlar = [], sira = [];
   const SON = {};
   const { o, gonderilen, w } = kurulum({ cevap: (u, g) => {
