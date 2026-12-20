@@ -5,6 +5,11 @@
    - Küçük resim istemcide: görsel canvas 320 px webp (yoksa jpeg, <=64 KB); video yerel File'dan 1. sn karesi; PDF küçük resimsiz;
      SVG logo canvas -> PNG'ye çevrilir (sunucu SVG'yi 415 ile reddeder, olduğu gibi yüklenmez).
    - Görseller Bearer ile çekilip blob: URL önbelleğinde tutulur (img-src blob:); video imzalı URL ile oynar (media-src https:).
+     Tam boy blob yalnız önizleme/indirme süresince (V.tamBirak); küçük resimler en çok KUCUK_ONB adet (LRU, ızgaradakiler korunur;
+     V.kucukBirakHaric ızgarada olmayanları bırakır). Video/PDF indirmesi imzalı URL ile (sunucu attachment + filename*), belleğe alınmaz.
+   - İmza önbelleği istemci saatine güvenmez: alındığı andan IMZA_ONB sn (sunucu 900 sn verir) geçerli sayılır; V.imzaYenile zorla yeniler.
+   - POST'tan sonra dosya PUT'u kalıcı olmayan bir nedenle düşerse yarım satır en iyi çabayla silinir (kota 24 sa tutulmasın),
+     sonuç kaldirildi:true. 415 icerik'te sunucu satırı zaten siler; 401/403/404/409'da dokunulmaz.
    - Saf işlevler (boyutYaz, kotaYaz, turBul, hataMesaj, etiketAyir, kucukOlcu, adTemiz) DOM'suz; Node testi require eder.
    Hata metinleri HATA sözlüğünde (tr/en aynı anahtarlar; tools/i18n-parity.mjs bu dosyayı denetler). Sunucu error/detail metni
    hiçbir zaman ekrana çıkmaz; yalnız kod -> metin eşlemesi. */
@@ -29,6 +34,7 @@
     network:'Bağlantı kurulamadı. İnternetinizi kontrol edip yeniden deneyin.',
     oturum:'Oturumunuz sona erdi. Yeniden giriş yapın.',
     kucuk:'Önizleme hazırlanamadı.',
+    yarim:'Yarıda kaldı, kaldırıldı.',
     genel:'Bir sorun oluştu. Biraz sonra yeniden deneyin.'
   },en:{
     size:'The file is too large for this type. Maximum {max}.',
@@ -49,6 +55,7 @@
     network:'Could not connect. Check your internet and try again.',
     oturum:'Your session has ended. Sign in again.',
     kucuk:'Preview could not be prepared.',
+    yarim:'Interrupted; the incomplete file was removed.',
     genel:'Something went wrong. Try again in a moment.'
   }};
 
@@ -168,7 +175,7 @@
   function olustur(m){return jsonIstek('/app/varlik','POST',m)}
   function guncelle(id,m){return jsonIstek('/app/varlik/'+encodeURIComponent(id),'POST',m)}
   function sil(id){
-    blobBirak(id);imzaOnb.delete(String(id));
+    blobBirak(id,'hepsi');imzaOnb.delete(String(id));
     return jsonIstek('/app/varlik/'+encodeURIComponent(id)+'/sil','POST',{});
   }
   /* PUT ham gövde (File/Blob doğrudan; belleğe okunmaz). XHR: upload.onprogress için. */
@@ -188,31 +195,58 @@
   function dosyaPut(id,blob,mime,ilerle){return ham('/app/varlik/'+encodeURIComponent(id)+'/dosya',blob,mime,ilerle)}
   function kucukPut(id,blob){return ham('/app/varlik/'+encodeURIComponent(id)+'/kucuk',blob,blob.type||'image/webp',null)}
 
-  /* blob: önbelleği (görsel ve küçük resim). Anahtar "id" ya da "id:k". */
-  var blobOnb=new Map();
+  /* blob: önbelleği. Anahtar "id" (tam boy görsel) ya da "id:k" (küçük resim); değer {p: Promise<url>, u: url|null}.
+     Tam boy yalnız önizleme/indirme süresince tutulur: çağıran iş bitince tamBirak(id) der. Küçük resim LRU: isabet sona taşır,
+     KUCUK_ONB aşılınca en eski ÇÖZÜLMÜŞ ve ızgarada olmayan (gorunur dışı) küçük resim bırakılır. */
+  var blobOnb=new Map(),KUCUK_ONB=200,gorunur=null;
+  function anahtarBirak(k){
+    var o=blobOnb.get(k);if(!o)return;blobOnb.delete(k);
+    o.p.then(function(u){try{URL.revokeObjectURL(u)}catch(e){}},function(){});
+  }
+  function kucukBuda(){
+    var ks=[];blobOnb.forEach(function(o,k){if(/:k$/.test(k))ks.push(k)});
+    var fazla=ks.length-KUCUK_ONB;
+    for(var i=0;i<ks.length&&fazla>0;i++){
+      var o=blobOnb.get(ks[i]);if(!o||!o.u)continue;
+      if(gorunur&&gorunur.has(ks[i].slice(0,-2)))continue;
+      anahtarBirak(ks[i]);fazla--;
+    }
+  }
   function blobUrl(id,kucuk){
-    var k=String(id)+(kucuk?':k':'');if(blobOnb.has(k))return blobOnb.get(k);
-    var API=apiTaban();
-    var p=!API?Promise.reject(new Error('api')):fetch(API+'/app/varlik/'+encodeURIComponent(id)+(kucuk?'/kucuk':''),{headers:basliklar({}),credentials:'omit',cache:'no-store'})
+    var k=String(id)+(kucuk?':k':''),o=blobOnb.get(k);
+    if(o){blobOnb.delete(k);blobOnb.set(k,o);return o.p}
+    var API=apiTaban();o={p:null,u:null};
+    o.p=!API?Promise.reject(new Error('api')):fetch(API+'/app/varlik/'+encodeURIComponent(id)+(kucuk?'/kucuk':''),{headers:basliklar({}),credentials:'omit',cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error('durum');return r.blob()})
-      .then(function(b){return URL.createObjectURL(b)});
-    p.catch(function(){blobOnb.delete(k)});
-    blobOnb.set(k,p);return p;
+      .then(function(b){o.u=URL.createObjectURL(b);if(kucuk)kucukBuda();return o.u});
+    o.p.catch(function(){if(blobOnb.get(k)===o)blobOnb.delete(k)});
+    blobOnb.set(k,o);return o.p;
   }
-  function blobBirak(id){
-    [String(id),String(id)+':k'].forEach(function(k){var p=blobOnb.get(k);if(!p)return;blobOnb.delete(k);p.then(function(u){try{URL.revokeObjectURL(u)}catch(e){}},function(){})});
+  /* kip: 'tam' (yalnız tam boy), 'kucuk' (yalnız küçük resim), 'hepsi' (varsayılan; silmede). */
+  function blobBirak(id,kip){
+    kip=kip||'hepsi';
+    if(kip!=='kucuk')anahtarBirak(String(id));
+    if(kip!=='tam')anahtarBirak(String(id)+':k');
   }
-  function hepsiniBirak(){Array.from(blobOnb.keys()).forEach(function(k){blobBirak(k.replace(/:k$/,''))})}
-  /* İmzalı URL (video oynatma). son-60 sn'ye kadar önbellekte. */
-  var imzaOnb=new Map();
+  function tamBirak(id){blobBirak(id,'tam')}
+  /* Izgarada olan id'ler dışındaki küçük resimleri bırakır ve bunları LRU'da korunan küme yapar. */
+  function kucukBirakHaric(ids){
+    gorunur=new Set((ids||[]).map(String));
+    Array.from(blobOnb.keys()).forEach(function(k){if(/:k$/.test(k)&&!gorunur.has(k.slice(0,-2)))anahtarBirak(k)});
+  }
+  function hepsiniBirak(){Array.from(blobOnb.keys()).forEach(anahtarBirak);gorunur=null}
+  /* İmzalı URL (video oynatma, video/PDF indirme). İstemci saati sunucuyla kayık olabilir: sunucunun "son" değerine
+     değil, alındığı yerel ana göre IMZA_ONB sn geçerli sayılır (sunucu ömrü 900 sn; 300 sn pay). */
+  var imzaOnb=new Map(),IMZA_ONB=600;
   function imza(id){
     var k=String(id),o=imzaOnb.get(k),simdi=Date.now()/1000;
-    if(o&&o.son-60>simdi)return Promise.resolve(o);
+    if(o&&o.alindi<=simdi&&simdi<o.alindi+IMZA_ONB)return Promise.resolve(o);
     return jsonIstek('/app/varlik/'+encodeURIComponent(id)+'/imza','GET').then(function(j){
-      if(j&&j.url&&j._s===200){var v={url:String(j.url),son:Number(j.son)||simdi+600};imzaOnb.set(k,v);return v}
+      if(j&&j.url&&j._s===200){var v={url:String(j.url),son:Number(j.son)||0,alindi:Date.now()/1000};imzaOnb.set(k,v);return v}
       throw j;
     });
   }
+  function imzaYenile(id){imzaOnb.delete(String(id));return imza(id)}
 
   /* ---- Yerel dosyadan küçük resim + ölçüler ---- */
   function tuvalBlob(c,tip,kalite){return new Promise(function(coz){try{c.toBlob(function(b){coz(b)},tip,kalite)}catch(e){coz(null)}})}
@@ -306,7 +340,15 @@
         if(!j||!j.ok||!j.id)return {ok:false,hata:j||{}};
         var id=j.id;ilerle('dosya',0);
         return dosyaPut(id,h.govde,h.mime,function(a,b){ilerle('dosya',b?a/b:0)}).then(function(p){
-          if(!p||p._s<200||p._s>=300)return {ok:false,hata:p||{},id:id};
+          if(!p||p._s<200||p._s>=300){
+            p=p||{};
+            /* Kalıcı satır kalmasın: ağ/zaman aşımı/5xx/411/413/400'de satır 'yukleniyor' kalır ve 24 sa kotayı tutar.
+               415 icerik'te sunucu satırı zaten sildi; 401/403 (oturum), 404 (yok), 409 (yüklenmiş) satıra dokunulmaz. */
+            var dokunma=p._s===401||p._s===403||p._s===404||p._s===409||(p._s===415&&p.error==='icerik');
+            if(dokunma)return {ok:false,hata:p,id:id};
+            return sil(id).then(function(sj){return {ok:false,hata:p,id:id,kaldirildi:!!(sj&&sj._s>=200&&sj._s<300)}},
+              function(){return {ok:false,hata:p,id:id,kaldirildi:false}});
+          }
           if(!h.kucuk){ilerle('bitti',1);return {ok:true,id:id,kucuk:false}}
           ilerle('kucuk',1);
           return kucukPut(id,h.kucuk).then(function(k){ilerle('bitti',1);return {ok:true,id:id,kucuk:!!(k&&k._s===200)}});
@@ -316,6 +358,7 @@
   }
 
   V.liste=liste;V.olustur=olustur;V.guncelle=guncelle;V.sil=sil;V.dosyaPut=dosyaPut;V.kucukPut=kucukPut;
-  V.blobUrl=blobUrl;V.blobBirak=blobBirak;V.hepsiniBirak=hepsiniBirak;V.imza=imza;V.hazirla=hazirla;V.yukle=yukle;
+  V.blobUrl=blobUrl;V.blobBirak=blobBirak;V.tamBirak=tamBirak;V.kucukBirakHaric=kucukBirakHaric;V.hepsiniBirak=hepsiniBirak;
+  V.imza=imza;V.imzaYenile=imzaYenile;V.hazirla=hazirla;V.yukle=yukle;
   kok.smcVarlik=V;
 })(typeof window!=='undefined'?window:null);

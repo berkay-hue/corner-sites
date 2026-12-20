@@ -252,3 +252,117 @@ test('varlik-sayfa.js: sayfa yalnız iletişim kutusu kimliklerini kullanır, in
   assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|\bconfirm\(|\balert\(/.test(S));
   for (const id of ['dlg-vk-sil', 'vk-sil-evet', 'dlg-vk-duz', 'vk-duz-form', 'dlg-vk-oniz', 'vk-oniz-govde', 'vk-kok']) assert.ok(S.includes(id), id);
 });
+
+/* ---- varlik.js tarayıcı tarafı (vm; sahte fetch/XHR/URL) ---- */
+const VSRC = oku('assets/varlik.js');
+function tarayici({ imzaSon = 0, put = { s: 200, j: { ok: true } } } = {}) {
+  const k = { fetch: [], revoke: [], olustur: 0, saat: { v: 1_700_000_000_000 } };
+  const c = {
+    document: { querySelector: (s) => (s === 'meta[name="api-base"]' ? { getAttribute: () => 'https://api.test' } : null) },
+    sessionStorage: { getItem: () => null }, localStorage: { getItem: () => null },
+    setTimeout, clearTimeout,
+    URL: { createObjectURL: (b) => 'blob:' + b.yol + '#' + (++k.olustur), revokeObjectURL: (u) => k.revoke.push(u) },
+    fetch: (url, o = {}) => {
+      const yol = url.replace('https://api.test', ''), yontem = o.method || 'GET';
+      k.fetch.push(yontem + ' ' + yol);
+      const yanit = (status, j) => Promise.resolve({ status, ok: status >= 200 && status < 300, json: () => Promise.resolve(j),
+        blob: () => Promise.resolve({ yol }) });
+      if (/\/imza$/.test(yol)) return yanit(200, { ok: true, url: 'https://api.test/v/1?s=' + k.fetch.length, son: imzaSon });
+      if (/\/sil$/.test(yol)) return yanit(200, { ok: true, silindi: true });
+      if (yontem === 'POST' && yol === '/app/varlik') return yanit(200, { ok: true, id: 7 });
+      return yanit(200, {});
+    },
+    XMLHttpRequest: function () {
+      this.upload = {}; this.open = () => {}; this.setRequestHeader = () => {};
+      this.send = () => setImmediate(() => {
+        if (put.s === 0) { this.onerror(); return }
+        this.status = put.s; this.responseText = JSON.stringify(put.j); this.onload();
+      });
+    },
+  };
+  c.window = c;
+  vm.createContext(c);
+  c.__saat = k.saat;
+  vm.runInContext('Date.now=function(){return __saat.v}', c);
+  vm.runInContext(VSRC, c);
+  return { V: c.smcVarlik, k };
+}
+const bekle = () => new Promise((r) => setImmediate(r));
+
+test('varlik.js blob önbelleği: tamBirak küçük resmi korur; kip tam/kucuk/hepsi', async () => {
+  const { V: W, k } = tarayici();
+  const kucuk = await W.blobUrl(1, true), tam = await W.blobUrl(1, false);
+  W.tamBirak(1); await bekle();
+  assert.deepEqual(k.revoke, [tam]);
+  assert.equal(await W.blobUrl(1, true), kucuk);
+  assert.equal(k.fetch.filter((f) => f === 'GET /app/varlik/1/kucuk').length, 1, 'küçük resim yeniden çekilmez');
+  await W.blobUrl(1, false); W.blobBirak(1, 'kucuk'); await bekle();
+  assert.deepEqual(k.revoke, [tam, kucuk]);
+  const t2 = await W.blobUrl(1, false), k2 = await W.blobUrl(1, true);
+  W.blobBirak(1); await bekle();
+  assert.deepEqual(k.revoke.slice(2).sort(), [t2, k2].sort(), 'varsayılan hepsi');
+});
+
+test('varlik.js küçük resim LRU: 200 üstü en eskiyi bırakır, ızgaradakiler korunur, ızgara dışı bırakılır', async () => {
+  const { V: W, k } = tarayici();
+  const u = [];
+  for (let i = 1; i <= 205; i++) u[i] = await W.blobUrl(i, true);
+  await bekle();
+  assert.deepEqual(k.revoke, u.slice(1, 6), 'en eski 5 küçük resim');
+  await W.blobUrl(6, true); // isabet → sona taşınır
+  await W.blobUrl(206, true); await bekle();
+  assert.equal(k.revoke.at(-1), u[7], 'isabet alan 6 değil 7 bırakılır');
+
+  const b = tarayici();
+  b.V.kucukBirakHaric(Array.from({ length: 210 }, (_, i) => String(i + 1)));
+  for (let i = 1; i <= 210; i++) await b.V.blobUrl(i, true);
+  await bekle();
+  assert.equal(b.k.revoke.length, 0, 'ızgaradakiler tavan aşılsa da bırakılmaz');
+  b.V.kucukBirakHaric(['3']); await bekle();
+  assert.equal(b.k.revoke.length, 209, 'ızgara dışı küçük resimler bırakılır');
+  assert.ok(!b.k.revoke.some((x) => x.startsWith('blob:/app/varlik/3/')), '3 kalır');
+});
+
+test('varlik.js imza: önbellek istemci saatine değil alındığı ana göre 600 sn; imzaYenile zorlar', async () => {
+  for (const son of [1, 9_999_999_999]) { // saat çok ileri / çok geri kaymış istemci
+    const { V: W, k } = tarayici({ imzaSon: son });
+    const say = () => k.fetch.filter((f) => f.endsWith('/imza')).length;
+    const a1 = await W.imza(1);
+    k.saat.v += 599_000; assert.equal((await W.imza(1)).url, a1.url); assert.equal(say(), 1);
+    k.saat.v += 2_000; await W.imza(1); assert.equal(say(), 2, 'son ' + son + ': 600 sn sonra yenilenir');
+    await W.imzaYenile(1); assert.equal(say(), 3);
+  }
+});
+
+test('varlik.js yukle: PUT kalıcı olmayan hatada yarım satırı siler; 415 icerik/409/404/401 dokunmaz', async () => {
+  const pdf = { type: 'application/pdf', name: 'a.pdf', size: 1000 };
+  const durumlar = [
+    [{ s: 0, j: {} }, true], [{ s: 500, j: { ok: false } }, true], [{ s: 400, j: { ok: false, error: 'length' } }, true],
+    [{ s: 415, j: { ok: false, error: 'icerik' } }, false], [{ s: 415, j: { ok: false, error: 'mime' } }, true],
+    [{ s: 409, j: { ok: false, error: 'hazir' } }, false], [{ s: 404, j: { ok: false } }, false], [{ s: 401, j: { ok: false } }, false],
+  ];
+  for (const [put, sil] of durumlar) {
+    const { V: W, k } = tarayici({ put });
+    const r = await W.yukle(pdf, {});
+    assert.equal(r.ok, false); assert.equal(r.id, 7);
+    assert.equal(k.fetch.includes('POST /app/varlik/7/sil'), sil, JSON.stringify(put));
+    assert.equal(!!r.kaldirildi, sil);
+  }
+  const { V: W, k } = tarayici();
+  assert.deepEqual(JSON.parse(JSON.stringify(await W.yukle(pdf, {}))), { ok: true, id: 7, kucuk: false });
+  assert.ok(!k.fetch.some((f) => f.endsWith('/sil')));
+  assert.equal(W.metin('yarim', 'tr'), 'Yarıda kaldı, kaldırıldı.');
+});
+
+test('varlik-sayfa.js bellek: video/PDF indirme imzalı URL, tam boy bırakılır, video imzası yenilenir, yarım satır metni', () => {
+  const S = oku('assets/varlik-sayfa.js');
+  const indir = kes(S, 'function indir(');
+  assert.match(indir, /if\(v\.tur==='video'\|\|v\.tur==='pdf'\)\{\s*V\.imza\(id\)/);
+  assert.ok(indir.indexOf('V.blobUrl(id,false)') > indir.indexOf("v.tur==='pdf'"), 'blob yolu yalnız görselde');
+  assert.match(indir, /V\.tamBirak\(id\)/);
+  assert.match(kes(S, 'function videoKoru('), /V\.imzaYenile\(id\)/);
+  assert.match(S, /videoKoru\(vd,id\);vd\.src=r\.url/);
+  assert.match(S, /dOn\.addEventListener\('close'[^]*?V\.tamBirak\(onId\)/);
+  assert.match(kes(S, 'function ciz('), /V\.kucukBirakHaric\(/);
+  assert.match(S, /r\.kaldirildi\?' '\+V\.metin\('yarim',DIL\)/);
+});

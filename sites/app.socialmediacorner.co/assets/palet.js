@@ -1,5 +1,5 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f16')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f17')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
    verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f4')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).

@@ -5,6 +5,9 @@
    Süzgeç: tür (Tümü/Logo/Görsel/Video/PDF, aria-pressed) + etiket araması (ilk etiket; sunucu tek etiket alır).
    Izgara: küçük resim (blob:), ad, tür · boyut, etiketler; Önizle / Düzenle / İndir / Sil. Toplu seçim + toplu sil (onay diyaloğu).
    Bayrak kapalıyken liste 404 döner: sayfa "henüz açık değil" kartı gösterir. ÖRNEK kipte örnek dosyalar, değişiklik kaydedilmez.
+   Bellek: ızgara her çizimde görünmeyen küçük resimleri bırakır (V.kucukBirakHaric); tam boy görsel önizleme kapanınca ve
+   indirmeden 60 sn sonra bırakılır (V.tamBirak). Video/PDF indirmesi imzalı URL'ye bağlantıdır (sunucu attachment), belleğe alınmaz.
+   Önizlemedeki video imzası (15 dk) dolup Range 403 verirse 'error'da imza yenilenir, konum korunur.
    Veri yalnız textContent/createElement ile yazılır. Satır içi stil yok (CSP style-src 'self'). */
 (function(){
 'use strict';
@@ -163,6 +166,7 @@ window.smcKutuphaneBasla=function(a){
   function ciz(){
     izgara.textContent='';
     S.ogeler.forEach(function(v){izgara.appendChild(kart(v))});
+    if(!a.ORNEK)V.kucukBirakHaric(S.ogeler.map(function(v){return str(v.id)}));
     var filtre=!!(S.tur||S.etiket);
     bos.hidden=S.ogeler.length>0;
     bos.textContent=filtre?L('Bu süzgece uyan dosya yok.','No files match this filter.'):L('Kütüphaneniz boş. İlk logonuzu ya da görselinizi yükleyin.','Your library is empty. Upload your first logo or image.');
@@ -221,7 +225,7 @@ window.smcKutuphaneBasla=function(a){
       is.cub.setAttribute('value',String(y));
     }).then(function(r){
       if(r.ok){is.li.classList.add('vk-is--ok');is.cub.setAttribute('value','100');is.dm.textContent=L('Yüklendi','Uploaded');return true}
-      var j=r.hata||{};is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL);
+      var j=r.hata||{};is.li.classList.add('vk-is--hata');is.dm.textContent=V.hataMesaj(j,DIL)+(r.kaldirildi?' '+V.metin('yarim',DIL):'');
       if(j._s===401||j._s===403){a.genelHata(j);S.kuyruk.forEach(function(k){k.dm.textContent=L('Durduruldu','Stopped')});S.kuyruk=[];return false}
       if(j._s===413&&(j.error==='kota_adet'||j.error==='kota_boyut')||j._s===429){
         S.kuyruk.forEach(function(k){k.li.classList.add('vk-is--hata');k.dm.textContent=V.hataMesaj(j,DIL)});S.kuyruk=[];
@@ -294,22 +298,50 @@ window.smcKutuphaneBasla=function(a){
       dDuz.close();hataYaz(j);
     });
   });
+  var onId=null;
+  /* İmza süresi dolunca (Range 403) video 'error' verir: imzayı yenile, konumu ve oynatma durumunu koru.
+     Yenilenen adres de hata verirse sonsuz döngü olmasın: oynatılabilir olana (canplay) kadar en çok 2 deneme. */
+  function videoKoru(vd,id){
+    var deneme=0;
+    vd.addEventListener('canplay',function(){deneme=0});
+    vd.addEventListener('error',function(){
+      if(!dOn.open||onId!==id||!vd.isConnected||deneme>=2)return;deneme++;
+      var t=vd.currentTime||0,durdu=vd.paused;
+      V.imzaYenile(id).then(function(r){
+        if(!dOn.open||onId!==id||!vd.isConnected)return;
+        vd.addEventListener('loadedmetadata',function(){
+          try{if(t>0)vd.currentTime=t}catch(e){}
+          if(!durdu){var pp=vd.play();if(pp&&pp.catch)pp.catch(function(){})}
+        },{once:true});
+        vd.src=r.url;
+      },function(){});
+    });
+  }
   function onizAc(id,tetik){
-    var v=bul(id);if(!v||!dOn)return;onBas.textContent=str(v.ad);onGovde.textContent='';
+    var v=bul(id);if(!v||!dOn)return;if(onId&&onId!==id)V.tamBirak(onId);onId=id;onBas.textContent=str(v.ad);onGovde.textContent='';
     if(a.ORNEK){onGovde.appendChild(el('p','giris-p',L('Örnek kipte önizleme yok.','No preview in sample mode.')));a.dlgAc(dOn,tetik);return}
     var bek=el('p','giris-p',L('Önizleme hazırlanıyor…','Preparing preview…'),{role:'status'});onGovde.appendChild(bek);a.dlgAc(dOn,tetik);
-    var p=v.tur==='video'?V.imza(id).then(function(r){var vd=el('video','vk-oniz__medya',null,{controls:'',preload:'metadata',playsinline:''});vd.src=r.url;return vd})
+    var p=v.tur==='video'?V.imza(id).then(function(r){var vd=el('video','vk-oniz__medya',null,{controls:'',preload:'metadata',playsinline:''});videoKoru(vd,id);vd.src=r.url;return vd})
       :V.blobUrl(id,false).then(function(u){var im=el('img','vk-oniz__medya',null,{alt:str(v.ad)});im.src=u;return im});
-    p.then(function(m){if(!dOn.open)return;onGovde.textContent='';onGovde.appendChild(m)},function(j){if(!dOn.open)return;onGovde.textContent='';
+    p.then(function(m){if(!dOn.open||onId!==id)return;onGovde.textContent='';onGovde.appendChild(m)},function(j){if(!dOn.open||onId!==id)return;onGovde.textContent='';
       onGovde.appendChild(el('p','giris-p',j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('kucuk',DIL)))});
   }
-  if(dOn)dOn.addEventListener('close',function(){var m=$('video',onGovde);if(m){try{m.pause()}catch(e){}m.removeAttribute('src');try{m.load()}catch(e){}}onGovde.textContent=''});
+  if(dOn)dOn.addEventListener('close',function(){var m=$('video',onGovde);if(m){try{m.pause()}catch(e){}m.removeAttribute('src');try{m.load()}catch(e){}}onGovde.textContent='';
+    if(onId){V.tamBirak(onId);onId=null}});
   function indir(id,b){
     var v=bul(id);if(!v)return;if(ornekMi())return;if(a.bosMu(b))return;
     var bit=a.mesgul(b,L('İndiriliyor…','Downloading…'));
+    function tikla(href,ad){var x=el('a','sr',null,ad?{href:href,download:ad}:{href:href});d.body.appendChild(x);x.click();x.remove()}
+    /* Video/PDF (50/20 MB'a kadar) belleğe blob olarak alınmaz: imzalı URL'ye bağlantı; sunucu content-disposition attachment
+       + filename* gönderir, tarayıcı sayfadan çıkmadan akışla indirir (çapraz köken: download özniteliği yok sayılır). */
+    if(v.tur==='video'||v.tur==='pdf'){
+      V.imza(id).then(function(r){bit();tikla(r.url,'')},function(j){bit();a.bildir(j&&j._s!=null?V.hataMesaj(j,DIL):V.metin('genel',DIL),'hata')});
+      return;
+    }
+    /* Görsel (≤10 MB): oturumlu blob; indirme başladıktan 60 sn sonra tam boy bırakılır (önizleme açıksa kapanınca). */
     V.blobUrl(id,false).then(function(u){bit();
-      var x=el('a','sr',null,{href:u,download:str(v.ad)||'dosya'});d.body.appendChild(x);x.click();x.remove();
-      if(v.tur==='video')setTimeout(function(){V.blobBirak(id)},60000);
+      tikla(u,str(v.ad)||'dosya');
+      setTimeout(function(){if(onId!==id)V.tamBirak(id)},60000);
     },function(){bit();a.bildir(V.metin('genel',DIL),'hata')});
   }
 

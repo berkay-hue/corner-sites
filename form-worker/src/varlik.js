@@ -6,7 +6,8 @@
 // gövdeyi FixedLengthStream ile R2'ye akıtır (worker baytlara dokunmaz, ücretsiz plan 10 ms CPU) → put SONRASI ilk 16 bayt R2
 // range okumasıyla sihirli bayt denetimi (tutmazsa nesne + satır silinir, 415; yeniden deneme yeni POST) → 'hazir'. Küçük resim istemcide üretilir (webp/jpeg ≤64 KB).
 // Gösterim: görsel/küçük resim oturumla akış (istemci blob: yapar); video 15 dk geçerli HMAC imzalı /v/<id> adresi (Range → 206,
-// ACAO yalnız app kökeni; <video crossOrigin="anonymous"> tuvali kirletmez). İmza anahtarı GEN_SALT (yeni secret yok).
+// ACAO yalnız app kökeni; <video crossOrigin="anonymous"> tuvali kirletmez; video/PDF indirmesi de bu adresle, dosya adı
+// content-disposition filename*). İmza anahtarı GEN_SALT (yeni secret yok).
 // Sahiplik her uçta user_id + site (publish-media.js mediaGet sahiplik denetlemez; o kalıp kopyalanmadı). SVG kabul edilmez.
 import { f18Acik } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
@@ -70,6 +71,20 @@ const dosyaBaslik = (mime, extra) => ({
   "cache-control": "private, no-store", "accept-ranges": "bytes", ...extra,
 });
 const izinliMime = m => (Object.values(TUR_MIME).flat().includes(m) ? m : "application/octet-stream");
+// İmzalı /v/ yanıtı tarayıcıda doğrudan indirilir (istemci blob'a almaz; çapraz kökende a[download] yok sayılır): dosya adı
+// başlıktan gelir. Ad satırdaki ad (denetim karakteri yok, ≤120); uzantı mime'dan eksikse eklenir. filename ASCII yedek
+// (tırnak/ters bölü/ASCII dışı → _), filename* RFC 5987 UTF-8.
+const UZANTI = { "image/png": ["png"], "image/jpeg": ["jpg", "jpeg"], "image/webp": ["webp"], "video/mp4": ["mp4"],
+  "video/quicktime": ["mov"], "video/webm": ["webm"], "application/pdf": ["pdf"] };
+export function indirBaslik(ad, mime, id) {
+  const uz = UZANTI[mime] || [];
+  let n = String(ad ?? "").replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "\ufffd").trim() || `dosya-${id}`; // tek vekil encodeURIComponent'i düşürür
+  if (uz.length && !uz.some(u => n.toLowerCase().endsWith(`.${u}`))) n += `.${uz[0]}`;
+  const ascii = n.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]|["\\]/g, "_");
+  const utf = encodeURIComponent(n).replace(/['()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${utf}`;
+}
 
 const ctypeOf = req => String(req?.headers?.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
 function uzunluk(req) {
@@ -364,17 +379,18 @@ export async function varlikImzaGet(req, url, env) {
   if (Number(s) < simdi || Number(s) > simdi + IMZA_SN + 60) return plain(403, "imza");
   let r;
   try {
-    r = await env.DB.prepare("SELECT anahtar, mime, boyut FROM marka_varlik WHERE id = ? AND durum = 'hazir'").bind(id).first();
+    r = await env.DB.prepare("SELECT anahtar, mime, boyut, ad FROM marka_varlik WHERE id = ? AND durum = 'hazir'").bind(id).first();
   } catch (e) {
     if (noTable(e)) return plain(503, "not_ready");
     throw e;
   }
   if (!r || !esit(await imzaHex(env, imzaMsg(id, r.anahtar, s)), h)) return plain(403, "imza");
   const size = Number(r.boyut), mime = izinliMime(r.mime);
+  const cd = { "content-disposition": indirBaslik(r.ad, mime, id) };
   const a = aralik(req.headers.get("range"), size);
-  if (a?.bos) return new Response(null, { status: 416, headers: { ...dosyaBaslik(mime), ...V_CORS, "content-range": `bytes */${size}` } });
+  if (a?.bos) return new Response(null, { status: 416, headers: { ...dosyaBaslik(mime, cd), ...V_CORS, "content-range": `bytes */${size}` } });
   const len = a ? a.e - a.s + 1 : size;
-  const hdr = { ...dosyaBaslik(mime), ...V_CORS, "content-length": String(len), ...(a && { "content-range": `bytes ${a.s}-${a.e}/${size}` }) };
+  const hdr = { ...dosyaBaslik(mime, cd), ...V_CORS, "content-length": String(len), ...(a && { "content-range": `bytes ${a.s}-${a.e}/${size}` }) };
   if (req.method === "HEAD") return new Response(null, { status: a ? 206 : 200, headers: hdr });
   const o = await env.VARLIK.get(r.anahtar, a ? { range: { offset: a.s, length: len } } : undefined);
   if (!o) return plain(404, "not_found");
