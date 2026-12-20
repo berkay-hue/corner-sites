@@ -276,3 +276,39 @@ test("F12-7f akış: örnekleme kalıcılığı doğrulamazsa istek yok; sunucu 
   assert.equal(olaylar(cc)[0].neden, "yedek");
   cc.N.kapat();
 });
+
+test("F12-7f inceleme: sunucu aynı kodu (ebeveyn ya da aynı kod_id) döndürürse yeniden yükleme, ölçüm ve kabuk:geri yok", async () => {
+  for (const z of [{ ok: true, kod_id: 10, kod: "eski", teknik: "cv", kaynak: "ebeveyn" }, { ok: true, kod_id: 10, kod: "eski", teknik: "cv" }]) {
+    const k = kurulum({ cevap: (g) => yanitYap(200, g.mod === "sahne" ? z : { ok: true }) });
+    k.N.yukle(); await bekle();
+    const y0 = k.yuklemeler();
+    await kareler(k, "s0_10", 2, 12);
+    await bekle(150);
+    assert.equal(sahneIstek(k).length, 1);
+    assert.equal(k.yuklemeler(), y0, "yeniden yükleme yok");
+    assert.equal(k.olcler.filter((x) => x.id === "s0_10").length, 12, "yalnız eski kodun ölçümü");
+    assert.deepEqual(sonuclar(k).filter((x) => x[2] === "kabuk:geri"), [], "ebeveyn satırına kabuk:geri yazılmaz");
+    assert.equal(k.film.sahneler[0].ozel.kod_id, 10);
+    assert.equal(olaylar(k)[0].neden, "ayni_kod");
+    assert.equal(k.rozet.a["aria-busy"], undefined);
+    k.N.kapat();
+  }
+});
+
+test("F12-7f inceleme: kabuk:geri ağ hatasında bir kez yeniden denenir; 4xx yeniden denenmez", async () => {
+  for (const [hata, beklenen] of [[() => Promise.reject(new TypeError("ag")), 2], [() => Promise.resolve(yanitYap(404, { error: "not_found" })), 1]]) {
+    let geri = 0;
+    const k = kurulum({ yeniDeger: 2, cevap: (g) => {
+      if (g.mod === "sahne") return yanitYap(200, { ok: true, kod_id: 600, kod: "yeni", teknik: "cv" });
+      if (g.hata === "kabuk:geri" && ++geri === 1) return hata();
+      return yanitYap(200, { ok: true });
+    } });
+    k.N.yukle(); await bekle();
+    await kareler(k, "s0_10", 3, 12);
+    await bekle(150);
+    await gec(2200); await bekle();
+    assert.equal(k.film.sahneler[0].ozel.kod_id, 10);
+    assert.equal(sonuclar(k).filter((x) => x[2] === "kabuk:geri").length, beklenen);
+    k.N.kapat();
+  }
+});

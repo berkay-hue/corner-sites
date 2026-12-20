@@ -635,7 +635,8 @@ export async function sahne(c, a) {
   if (oncekiHata === "denetim:klip" && !klip) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   // F12-7f 2E: kabuk tekrarı yalnız klipsiz k3 yaratıcı sahnede ve tekrar:true ile (kodu zaten çizilmiş sahne; önbellek/kütüphane atlanır)
   const kabukTekrar = oncekiHata === KABUK_HATA;
-  if (kabukTekrar && (!tekrar || !k3 || klip || typeof s.gorsel !== "string")) return fail("bad_input", 400, origin, { field: "onceki_hata" });
+  // İnceleme: Geliştir'de değişmeyen (ebeveyn) sahnede tekrar ebeveynin aynı kodunu döndürürdü; kabuk:geri ebeveyn satırını bozmasın diye 400
+  if (kabukTekrar && (!tekrar || !k3 || klip || typeof s.gorsel !== "string" || s.kaynak === "ebeveyn")) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   if (body.onceki_adlar !== undefined && typeof body.onceki_adlar !== "string" && !Array.isArray(body.onceki_adlar)) return fail("bad_input", 400, origin, { field: "onceki_adlar" });
 
   // F11b Geliştir, değişmeyen özel sahne: ebeveynin kodu (sahiplik kontrollü) döner. LLM yok, yeni satır yok, ozel_ok/ozel_hata yok;
@@ -652,10 +653,11 @@ export async function sahne(c, a) {
   }
 
   if (!tekrar) {  // aynı plan için üretilmiş, hatasız son kod bedava döner
+    // F12-7f 2E inceleme: istemcinin onayladığı ('cizildi') kod, onaylanmamış daha yeni satırdan önce gelir (kabuk:geri yazılamadıysa elenen kod dönmez)
     // F12-3: k2 istemciye k3 damgalı kod ve k3 kaynaklı kütüphane kodu önbellekten dönmez (en yeni uygun satır döner ya da yeniden üretilir)
     const eski = await db.prepare(`SELECT id, kod, teknik, kaynak FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
       AND created_at >= ?${k3 ? (klip ? " AND istem_surum = ?" : " AND (istem_surum IS NULL OR istem_surum != ?)") : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${K3_YER})) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
-      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum IN (${K3_YER})))`} ORDER BY id DESC LIMIT 1`)
+      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum IN (${K3_YER})))`} ORDER BY (durum = 'cizildi') DESC, id DESC LIMIT 1`)
       .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [SAHNE_YARK_SURUM] : [...K3_TUM, ...K3_TUM])).first();
     // İnceleme: SQL damga/kütüphane zinciriyle eler; zinciri kopmuş (NULL kaynak_kod_id) k3 kod içerikle elenir, yeniden üretime düşer
     if (eski && (k3 || !k3Kod(eski.kod))) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true }, 200, origin);
