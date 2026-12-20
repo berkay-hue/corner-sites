@@ -482,6 +482,7 @@
       motoraBagla();
       dinle();
       if (k !== projeAnahtar) {
+        kusak++; sirada = null;   // F12-7g: eski projenin sıradaki isteği bitir'in mikro görevinde yeni projeyle açılmasın
         hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
         proje = p; projeAnahtar = k;
       }

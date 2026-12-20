@@ -1036,3 +1036,28 @@ test("F12-7g ozelKaynak: kapat ve yeni yukle sırayı atar; eski kuşağın iste
   assert.equal(E.host._ic().arka, 0);
   assert.equal(E.host.ozelKaynak("s0", 4, 100, 200), null);
 });
+
+test("F12-7g ac: proje değişince sıradaki eski istek yeni projeyle açılmaz (yukle'den önce yeni iframe / yukle mesajı yok)", async () => {
+  const E = ortam();
+  await hazir(E, ["s0", "s1"]);
+  E.host.ozelKaynak("s1", 0, 100, 200);
+  E.host.ozelKaynak("s0", 4, 100, 200);
+  assert.deepEqual(E.host._ic().sirada, { id: "s0", t: 4 });
+  const iframeOnce = E.iframeler.length;
+  const yukleOnce = E.tum("yukle").length;
+  const kareOnce = E.tum("kare").length;
+  let araIframe = -1, araYukle = -1, araKare = -1;
+  const y = E.host.ac({ proje: Object.assign({}, PROJE, { tohum: 8 }) }).then(() => {
+    araIframe = E.iframeler.length; araYukle = E.tum("yukle").length; araKare = E.tum("kare").length;
+    return E.host.yukle([sahne("s9")]);
+  });
+  await bosalt();
+  assert.equal(araIframe, iframeOnce, "ac ile yukle arasında yeni iframe açılmadı");
+  assert.equal(araYukle, yukleOnce, "ac ile yukle arasında yukle mesajı gitmedi");
+  assert.equal(araKare, kareOnce, "eski s0@4 kare isteği gitmedi");
+  assert.equal(E.host._ic().sirada, null);
+  assert.equal(E.host._ic().arka, 0);
+  await kabuklar(E);
+  await y;
+  assert.ok(!E.tum("yukle").some(x => x.m.sahneler.some(s => s.id === "s0") && x.m.proje && x.m.proje.tohum === 8), "eski s0 yeni projeyle yüklenmedi");
+});
