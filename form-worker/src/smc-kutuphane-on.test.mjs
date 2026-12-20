@@ -1,0 +1,254 @@
+// SMC Kütüphane K2 (21.12): istemci sayfası + menü bağlantısı + paylaşılan kabuk kayıtları.
+// - 39 menülü sayfada (kök, en/, hesap/, en/hesap/) "Bağlı hesaplar"ın hemen ardından tek [data-kutuphane] bağlantısı.
+// - YOL / R_RE / DONUS_RE / YEREL_TAM / palet satırları; hak-cip ku() vm'de (bayrak → görünürlük + önbellek + olay).
+// - varlik.js saf işlevleri (Node require), yeni sayfaların yapısı ve ?v değerleri.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
+const oku = (p) => readFileSync(new URL(p, kok), 'utf8');
+const HAK = oku('assets/hak-cip.js');
+const HESAP = oku('assets/smc-hesap.js');
+const UST = oku('assets/ust-hesap.js');
+const KABUK = oku('assets/studyo-kabuk.js');
+const PALET = oku('assets/palet-veri.js');
+const SAYFA = { tr: oku('kutuphane.html'), en: oku('en/library.html') };
+const V = createRequire(import.meta.url)(fileURLToPath(new URL('assets/varlik.js', kok)));
+
+function kes(src, bas) {
+  const i = src.indexOf(bas);
+  assert.ok(i >= 0, 'bulunamadı: ' + bas);
+  let j = src.indexOf('{', i), der = 0, q = null;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (q) { if (c === '\\') { j++; continue } if (c === q) q = null; continue }
+    if (c === "'" || c === '"' || c === '`') { q = c; continue }
+    if (c === '{') der++;
+    else if (c === '}' && --der === 0) return src.slice(i, j + 1);
+  }
+  throw new Error('kapanmadı: ' + bas);
+}
+const regexAl = (src, ad) => {
+  const m = src.match(new RegExp(ad + '=(\\/\\^.*?\\$\\/)[,;]'));
+  assert.ok(m, ad + ' bulunamadı');
+  return vm.runInNewContext(m[1]);
+};
+
+const menulu = [];
+for (const on of ['', 'en/', 'hesap/', 'en/hesap/']) {
+  for (const f of readdirSync(new URL(on || '.', kok))) {
+    if (!f.endsWith('.html')) continue;
+    const H = oku(on + f);
+    if (H.includes('class="st-rail')) menulu.push([on + f, H]);
+  }
+}
+
+const IKON = '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m15 5.2 3.7-1 3 14.6-3.7 1z"/></svg>';
+const link = (en, kendi) => {
+  const [yol, ad] = en ? ['/en/library', 'Library'] : ['/kutuphane', 'Kütüphane'];
+  return `<a class="st-link" href="${yol}" ${kendi ? 'aria-current="page"' : 'hidden'} data-kutuphane data-ipucu="${ad}" aria-label="${ad}">${IKON}<span class="st-link-ad ck-yan__metin">${ad}</span></a>`;
+};
+
+test(`menü: ${menulu.length} sayfada "Bağlı hesaplar"ın hemen ardından tek Kütüphane bağlantısı (tam biçim)`, () => {
+  assert.equal(menulu.length, 39, 'menülü sayfa sayısı ' + menulu.length);
+  for (const [ad, H] of menulu) {
+    const en = ad.startsWith('en/'), kendi = ad === 'kutuphane.html' || ad === 'en/library.html';
+    assert.equal((H.match(/\sdata-kutuphane[\s>]/g) || []).length, 1, ad + ': tek data-kutuphane');
+    const beklenen = link(en, kendi);
+    assert.equal(H.split(beklenen).length - 1, 1, ad + ': bağlantı biçimi');
+    const bag = en ? '/en/hesap/connections' : '/hesap/baglantilar';
+    const i = H.indexOf(`<a class="st-link" href="${bag}"`);
+    assert.ok(i > 0, ad + ': Bağlı hesaplar bağlantısı');
+    const son = H.indexOf('</a>', i) + 4;
+    assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': Bağlı hesaplar\'ın hemen ardından');
+    assert.equal((H.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+  }
+});
+
+test('smc-hesap: YOL, R_RE, YEREL_TAM ve sayfa başlatıcısı', () => {
+  assert.ok(HESAP.includes("kutuphane:['/kutuphane','/en/library']"));
+  const R = regexAl(HESAP, 'R_RE');
+  for (const y of ['/kutuphane', '/en/library']) assert.ok(R.test(y), 'R_RE ' + y);
+  const yerel = (src) => { const m = src.match(/YEREL_TAM=\[([^\]]*)\]/); assert.ok(m); return m[1] };
+  assert.ok(yerel(HESAP).includes("'smc-kutuphane'"), 'smc-hesap YEREL_TAM');
+  assert.ok(yerel(UST).includes("'smc-kutuphane'"), 'ust-hesap YEREL_TAM');
+  assert.match(HESAP, /else if\(SAYFA==='kutuphane'\)\{ekran\('ana'\);if\(typeof window\.smcKutuphaneBasla==='function'\)window\.smcKutuphaneBasla\(\{istek:istek,/);
+});
+
+test('studyo-kabuk: DONUS_RE Kütüphane yollarını kabul eder', () => {
+  const R = regexAl(KABUK, 'DONUS_RE');
+  for (const y of ['/kutuphane', '/en/library']) assert.ok(R.test(y), 'DONUS_RE ' + y);
+  assert.ok(!R.test('/kutuphane/../x'));
+});
+
+test('palet-veri: Marka/Brand Kütüphane satırı yalnız bayrak önbellekte açıkken', () => {
+  assert.ok(PALET.includes("['Marka','Kütüphane','/kutuphane','ku']"));
+  assert.ok(PALET.includes("['Brand','Library','/en/library','ku']"));
+  assert.ok(PALET.includes("'/kutuphane':") && PALET.includes("'/en/library':"), 'ESAN anahtarları');
+  assert.ok(PALET.includes("function kuAcik(){try{return sessionStorage.getItem('smc-kutuphane')==='1'}catch(e){return false}}"));
+  assert.ok(PALET.includes("if(r[3]==='ku'&&!kuAcik())return;"));
+});
+
+/* ---- vm: hak-cip.js ku() ---- */
+function kuBaglam(depo, linkler) {
+  const olaylar = [];
+  const d = {
+    querySelectorAll: (s) => { assert.equal(s, '.st-rail a.st-link[data-kutuphane]'); return linkler },
+    dispatchEvent: (e) => { olaylar.push(e) },
+  };
+  const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
+  class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail } }
+  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar };
+  vm.createContext(c);
+  const kuk = HAK.match(/^var KUK='smc-kutuphane';$/m);
+  assert.ok(kuk, 'KUK satırı');
+  vm.runInContext([kuk[0], kes(HAK, 'function kuLink('), kes(HAK, 'function ku(')].join('\n'), c);
+  return c;
+}
+
+test('hak-cip ku(): açık → görünür + önbellek + olay; kapalı → gizli + silinir; hata → değişmez; kendi sayfası gizlenmez', () => {
+  const depo = {}, at = () => null, kendi = { hidden: false, getAttribute: (k) => (k === 'aria-current' ? 'page' : null) };
+  const linkler = [{ hidden: true, getAttribute: at }, { hidden: true, getAttribute: at }];
+  const c = kuBaglam(depo, [...linkler, kendi]);
+  c.ku({ kutuphane: true });
+  assert.ok(linkler.every((a) => a.hidden === false));
+  assert.equal(depo['smc-kutuphane'], '1');
+  assert.equal(c.H.kutuphane.acik, true);
+  assert.equal(c.olaylar.at(-1).type, 'smc:kutuphane');
+  c.ku(null);
+  assert.ok(linkler.every((a) => a.hidden === false));
+  assert.equal(depo['smc-kutuphane'], '1');
+  assert.equal(c.H.kutuphane.acik, null);
+  for (const r of [{}, { kutuphane: false }, { kutuphane: 'true' }, { kutuphane: 1 }]) {
+    linkler.forEach((a) => { a.hidden = false }); depo['smc-kutuphane'] = '1';
+    c.ku(r);
+    assert.ok(linkler.every((a) => a.hidden === true), JSON.stringify(r));
+    assert.equal(kendi.hidden, false, 'aria-current="page" gizlenmez');
+    assert.ok(!('smc-kutuphane' in depo));
+    assert.equal(c.H.kutuphane.acik, false);
+  }
+  assert.equal(c.olaylar.length, 6);
+});
+
+test('hak-cip: av() ku()\'yu çağırır, smcHak.ku dışa açık, önbellek geri yükleme stüdyo sayfasında da çalışır', () => {
+  assert.ok(HAK.includes('ku:ku,kutuphane:null'));
+  assert.ok(HAK.includes("if(typeof H.ku==='function')H.ku(r)}"));
+  const geri = "try{if(sessionStorage.getItem(KUK)==='1')kuLink(true)}catch(e){}";
+  assert.ok(HAK.includes(geri));
+  assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
+});
+
+/* ---- varlik.js saf işlevler ---- */
+test('varlik.js boyutYaz/kotaYaz: ondalık birimler, TR/EN', () => {
+  assert.equal(V.kotaYaz({ bayt: 320e6, bayt_max: 500e6, adet: 42 }, 'tr'), '320 MB / 500 MB · 42 dosya');
+  assert.equal(V.kotaYaz({ bayt: 320e6, bayt_max: 500e6, adet: 1 }, 'en'), '320 MB / 500 MB · 1 file');
+  assert.equal(V.kotaYaz({ bayt: 0, bayt_max: 500e6, adet: 0 }, 'en'), '0 B / 500 MB · 0 files');
+  assert.equal(V.boyutYaz(999, 'tr'), '999 B');
+  assert.equal(V.boyutYaz(1500, 'tr'), '1,5 KB');
+  assert.equal(V.boyutYaz(1500, 'en'), '1.5 KB');
+  assert.equal(V.boyutYaz(2.5e6, 'en'), '2.5 MB');
+  assert.equal(V.boyutYaz(-5, 'tr'), '0 B');
+  assert.equal(V.boyutYaz('x', 'tr'), '0 B');
+});
+
+test('varlik.js turBul: mime/uzantı → tür; SVG logo PNG olur; desteklenmeyen null', () => {
+  assert.deepEqual(V.turBul('image/png', 'a.png', false), { tur: 'gorsel', mime: 'image/png' });
+  assert.deepEqual(V.turBul('image/png', 'a.png', true), { tur: 'logo', mime: 'image/png' });
+  assert.deepEqual(V.turBul('image/jpg', 'a.jpg'), { tur: 'gorsel', mime: 'image/jpeg' });
+  assert.deepEqual(V.turBul('', 'Klip.MOV'), { tur: 'video', mime: 'video/quicktime' });
+  assert.deepEqual(V.turBul('application/octet-stream', 'x.pdf'), { tur: 'pdf', mime: 'application/pdf' });
+  assert.deepEqual(V.turBul('image/svg+xml', 'logo.svg'), { tur: 'logo', mime: 'image/png', svg: true });
+  assert.equal(V.turBul('image/gif', 'a.gif'), null);
+  assert.equal(V.turBul('', 'a.exe'), null);
+});
+
+test('varlik.js hataMesaj: her sunucu kodu TR/EN metne eşlenir, sunucu metni sızmaz', () => {
+  const durum = [
+    [{ _s: 0 }, 'network'], [{ _s: 401 }, 'oturum'], [{ _s: 415, error: 'mime' }, 'mime'], [{ _s: 415, error: 'icerik' }, 'icerik'],
+    [{ _s: 503, error: 'not_ready' }, 'not_ready'], [{ _s: 404, error: 'not_found' }, 'not_found'], [{ _s: 411, error: 'length' }, 'length'],
+    [{ _s: 409, error: 'hazir' }, 'hazir'], [{ _s: 403, error: 'email_unverified' }, 'email_unverified'],
+    [{ _s: 400, error: 'length' }, 'length'], [{ _s: 400, error: 'empty' }, 'empty'],
+    [{ _s: 400, error: 'bad_input', field: 'etiket' }, 'bad_etiket'], [{ _s: 400, error: 'bad_input', field: 'ad' }, 'bad_ad'],
+    [{ _s: 400, error: 'bad_input', field: 'tur' }, 'bad_input'], [{ _s: 500, error: 'x', detail: 'GİZLİ' }, 'genel'],
+  ];
+  for (const dil of ['tr', 'en']) {
+    for (const [j, k] of durum) assert.equal(V.hataMesaj(j, dil), V.HATA[dil][k], dil + ' ' + JSON.stringify(j));
+    assert.ok(!V.hataMesaj({ _s: 500, error: 'x', detail: 'GİZLİ' }, dil).includes('GİZLİ'));
+  }
+  assert.equal(V.hataMesaj({ _s: 413, error: 'size', max: 10e6 }, 'tr'), 'Dosya bu tür için çok büyük. En fazla 10 MB.');
+  assert.match(V.hataMesaj({ _s: 413, error: 'kota_adet', max: 250 }, 'tr'), /en fazla 250 dosya/);
+  assert.match(V.hataMesaj({ _s: 413, error: 'kota_boyut', max: 5e8 }, 'en'), /500 MB/);
+  assert.match(V.hataMesaj({ _s: 429, error: 'rate', limit: 60 }, 'tr'), /\(60 dosya\)/);
+  assert.equal(V.metin('yok-boyle-anahtar', 'en'), V.HATA.en.genel);
+});
+
+test('varlik.js HATA: TR ve EN aynı anahtarlar, boş metin yok', () => {
+  assert.deepEqual(Object.keys(V.HATA.tr).sort(), Object.keys(V.HATA.en).sort());
+  for (const dil of ['tr', 'en']) for (const [k, s] of Object.entries(V.HATA[dil])) assert.ok(s.trim().length > 5, dil + '.' + k);
+});
+
+test('varlik.js etiketAyir/adTemiz/kucukOlcu/turUygunMu', () => {
+  const e = V.etiketAyir(' Logo, KAMPANYA ,logo,, İstanbul ');
+  assert.deepEqual(e.liste, ['logo', 'kampanya', 'istanbul']);
+  assert.equal(e.metin, 'logo,kampanya,istanbul');
+  assert.equal(e.hata, null);
+  assert.equal(V.etiketAyir('a'.repeat(41)).hata, 'bad_etiket');
+  assert.equal(V.etiketAyir(Array.from({ length: 30 }, (_, i) => 'etiket' + i).join(',')).hata, 'bad_etiket');
+  assert.deepEqual(V.etiketAyir(null).liste, []);
+  assert.equal(V.adTemiz('  a\u0000b\n  c  '), 'a b c');
+  assert.equal(V.adTemiz('x'.repeat(200)).length, 120);
+  assert.deepEqual(V.kucukOlcu(1920, 1080), { w: 320, h: 180 });
+  assert.deepEqual(V.kucukOlcu(100, 50), { w: 100, h: 50 });
+  assert.deepEqual(V.kucukOlcu(0, 0), { w: 320, h: 320 });
+  assert.equal(V.turUygunMu('gorsel', 'image/png', 1000), null);
+  assert.deepEqual(V.turUygunMu('gorsel', 'video/mp4', 1000), { _s: 415, error: 'mime' });
+  assert.deepEqual(V.turUygunMu('pdf', 'application/pdf', 0), { _s: 400, error: 'empty' });
+  assert.deepEqual(V.turUygunMu('video', 'video/mp4', 50e6 + 1), { _s: 413, error: 'size', max: 50e6 });
+});
+
+test('varlik.js sunucu sınırlarıyla aynı (TUR_MAX, MIME)', () => {
+  // sunucu modülü cloudflare: içe aktardığı için Node'da yüklenmez; sabit satırları vm'de değerlendirilir
+  const S = readFileSync(new URL('./varlik.js', import.meta.url), 'utf8');
+  const satir = (re) => { const m = S.match(re); assert.ok(m, String(re)); return m[0].replace(/^export /, '') };
+  const c = vm.createContext({});
+  vm.runInContext([satir(/^export const TUR_MAX = .*;$/m), satir(/^const RESIM = .*;$/m), satir(/^export const TUR_MIME = .*;$/m),
+    'globalThis.S={TUR_MAX,TUR_MIME}'].join('\n'), c);
+  assert.deepEqual(JSON.parse(JSON.stringify(V.TUR_MAX)), JSON.parse(JSON.stringify(c.S.TUR_MAX)));
+  assert.deepEqual(JSON.parse(JSON.stringify(V.MIME)), JSON.parse(JSON.stringify(c.S.TUR_MIME)));
+});
+
+/* ---- sayfalar ---- */
+for (const [dil, H] of Object.entries(SAYFA)) {
+  test(`sayfa ${dil}: yapı, ?v, CSP uyumu, iletişim kutuları`, () => {
+    const en = dil === 'en';
+    assert.match(H, new RegExp(`<html lang="${dil}">`));
+    assert.match(H, /<body class="hs-govde" data-sayfa="kutuphane" data-korumali>/);
+    assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f1">'));
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f1" defer', '/assets/smc-hesap.js?v=f28" defer',
+      '/assets/ust-hesap.js?v=f20" defer', '/assets/hak-cip.js?v=f15" defer'].map((s) => H.indexOf(s));
+    assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');
+    assert.equal((H.match(/<div id="vk-kok"><\/div>/g) || []).length, 1);
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(H), 'satır içi betik yok');
+    assert.ok(!/<style[\s>]/.test(H) && !/\sstyle="/.test(H), 'satır içi stil yok');
+    assert.ok(!/\son[a-z]+="/.test(H), 'satır içi olay yok');
+    for (const id of ['dlg-vk-sil', 'vk-sil-b', 'vk-sil-metin', 'vk-sil-evet', 'dlg-vk-duz', 'vk-duz-form', 'vk-duz-ad', 'vk-duz-ad-hata',
+      'vk-duz-et', 'vk-duz-et-ipucu', 'vk-duz-et-hata', 'dlg-vk-oniz', 'vk-oniz-b', 'vk-oniz-govde']) {
+      assert.equal((H.match(new RegExp(`\\sid="${id}"`, 'g')) || []).length, 1, 'id ' + id);
+    }
+    assert.ok(!H.includes('/assets/rakip-radar'), 'radar kalıntısı yok');
+    assert.ok(!H.includes('dlg-rr-'), 'radar iletişim kutusu kalıntısı yok');
+  });
+}
+
+test('varlik-sayfa.js: sayfa yalnız iletişim kutusu kimliklerini kullanır, innerHTML/confirm yok', () => {
+  const S = oku('assets/varlik-sayfa.js');
+  assert.ok(S.includes('window.smcKutuphaneBasla'));
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|\bconfirm\(|\balert\(/.test(S));
+  for (const id of ['dlg-vk-sil', 'vk-sil-evet', 'dlg-vk-duz', 'vk-duz-form', 'dlg-vk-oniz', 'vk-oniz-govde', 'vk-kok']) assert.ok(S.includes(id), id);
+});
