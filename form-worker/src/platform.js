@@ -21,7 +21,7 @@ import { RADAR_ROUTES } from "./radar.js";
 // iyzico aboneliği (odeme modülü platform.js'ten import eder; döngü yalnız çağrı anında kullanılır)
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
-import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, ttsAb, ttsSesler } from "./generate.js";
+import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
@@ -163,7 +163,7 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   "POST /app/radartakip/add", "POST /app/radartakip/:id/edit", "POST /app/radartakip/:id/delete",
   // F2 Maliyet sekmesi (APP_RE üç parçalı yol taşımaz: /app/admin/cost, /app/admin/cost-price, /app/admin/cost-ayar)
   "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar",
-  // F18-9 TTS A/B (yönetim; v2 ve v3 aynı metin)
+  // F18-9 TTS A/B (yönetim; aynı metin seçilen 1–3 modelde, varsayılan v2 + v3)
   "POST /app/admin/tts-ab",
   // F11 AI Video yaratıcı sahne kütüphanesi (aday → onayli/gizli)
   "GET /app/admin/sahne", "POST /app/admin/sahne-karar",
@@ -2432,7 +2432,7 @@ const smcAdminCost = costRoute(async c => {
     aivideo_modeller: AIVIDEO_MODELLER,
     // F18-9: TTS model beyaz listesi + A/B kartı (açık yuvalar; vid dönmez)
     tts_modeller: TTS_MODELLER,
-    tts_ab: { max_metin: TTS_AB_MAX, gunluk: TTS_AB_GUN, sesler: ttsSesler(env).map(v => ({ id: v.id, ad: v.ad, dil: v.dil, cok: v.cok })) },
+    tts_ab: { max_metin: TTS_AB_MAX, gunluk: TTS_AB_GUN, modeller_varsayilan: TTS_AB_VARSAYILAN, sesler: ttsSesler(env).map(v => ({ id: v.id, ad: v.ad, dil: v.dil, cok: v.cok })) },
     yaratici,
     yaratici_dipnot: YARATICI_DIPNOT,
   });
@@ -2509,7 +2509,7 @@ const smcAdminCostAyar = costRoute(async c => {
   return ok(c, { degisen, ayar: ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar")) });
 });
 
-// F18-9 {metin ≤ 300, ses?, dil?}: aynı metin v2 ve v3 ile (yedeksiz), iki klip base64 mp3. Yalnız yönetim + tam köken + JSON;
+// F18-9 {metin ≤ 300, ses?, dil?, modeller?}: aynı metin seçilen 1–3 modelle (yoksa v2 + v3; yedeksiz), model başına bir klip base64 mp3. Yalnız yönetim + tam köken + JSON;
 // günde TTS_AB_GUN (gen_usage 'tb', global). Fetch genel fetch (testte globalThis.fetch sahtesi).
 const smcAdminTtsAb = costRoute(async c => {
   costYazma(c);
