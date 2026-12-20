@@ -155,7 +155,7 @@ test("F18-8: Viral hakları ve paket fiyatları worker ile site aynı; Pro 1 Vir
   assert.deepEqual([VIRAL_DAHIL.demo.vr, VIRAL_DAHIL.basic.vr, VIRAL_DAHIL.pro.vr, ENTERPRISE_VIRAL], [0, 0, 1, 2]);
   assert.deepEqual([VIRAL_DAHIL.demo.vp, VIRAL_DAHIL.basic.vp, VIRAL_DAHIL.pro.vp, ENTERPRISE_VIRAL_PRO], [0, 0, 0, 0]);
   assert.deepEqual(JSON.parse(JSON.stringify(S.viral.paket)), JSON.parse(JSON.stringify({ vr: VIRAL_PAKET.vr, vp: VIRAL_PAKET.vp })));
-  assert.deepEqual(VIRAL_PAKET.vr, { tekli: { adet: 1, tl: 239, usd: 5 }, besli: { adet: 5, tl: 899, usd: 19 } });
+  assert.deepEqual(VIRAL_PAKET.vr, { tekli: { adet: 1, tl: 299, usd: 7 }, besli: { adet: 5, tl: 1099, usd: 25 } });
   assert.deepEqual(VIRAL_PAKET.vp, { tekli: { adet: 1, tl: 899, usd: 19 }, uclu: { adet: 3, tl: 2299, usd: 49 } });
   assert.equal(S.viral.gecerlilik_ay, 12);
   assert.equal(VIRAL_PAKET.gecerlilik_ay, 12);

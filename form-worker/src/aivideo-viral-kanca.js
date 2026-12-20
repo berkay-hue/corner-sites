@@ -1,7 +1,7 @@
 // F18-3 (plan §2 A1 + A3): viral kip — kanca adayları + Sonnet hakem + B kancası.
 // Standart / yaratıcı istem baytları DEĞİŞMEZ: viral ek yalnız ayrı blok (VIRAL_SISTEM) ve ayrı mesaj kuyruğu (planMesajiViral) olarak gider.
 // Puan/kanca seçimi deneysel bir sıralamadır; hiçbir metin viral olma garantisi vermez.
-import { SISTEM, planMesaji, kacir } from "./aivideo-istem.js";
+import { SISTEM, planMesaji, planMesajiYar, kacir } from "./aivideo-istem.js";
 import { HAKEM_MODEL, garantiSil } from "./gonderi-hakem.js";
 import { yemBul } from "./aivideo-platform.js";
 import { llmJson, LlmError } from "./llm.js";
@@ -41,6 +41,20 @@ const SON = "\nSMC-AV v1 film JSON'u üret.";
 export function planMesajiViral(b) {
   const m = planMesaji(b), bas = m.endsWith(SON) ? m.slice(0, -SON.length) : m;
   return `${bas}\nViral kip: sahne başına en çok ${VIRAL_SAHNE_SN} sn; ${KANCA.MIN}–${KANCA.MAX} kanca adayı (kancalar) üret.${SON}`;
+}
+
+// Yaratıcı + Viral: yaratıcı sistem bloğu (SISTEM_YAR_BLOK) ve planMesajiYar baytları DEĞİŞMEZ; kısa viral ek yalnız mesaj kuyruğuna
+// (son satırdan önce) girer, şema yaratıcı şema + kancalar. Önbellek anahtarında düz viralin "avv1"i yerine bu sürüm durur
+// (düz yaratıcı, düz viral ve yaratıcı+viral ayrı anahtar). VIRAL_YAR_EK / planMesajiYarViral / FILM_SEMA_YAR*_VIRAL değişince artır.
+export const VIRAL_YAR_SURUM = "avv1-y1";
+const SON_YAR = "\nSMC-AV v1 JSON'u üret.";
+export const VIRAL_YAR_EK = `\nViral kip (kısa dikey video; yukarıdaki kurallar geçerli, şunlar ek):
+- Sahneler olabildiğince kısa: her sahne ekranda en çok ${VIRAL_SAHNE_SN} sn kalmayı hedefler; satırlar tek bakışta okunur.
+- İlk sahne (sahneler[0]) kancadır: ilk 1–2 saniyede kaydırmayı durdurur ve videonun vaadini söyler.
+- kancalar: ilk sahnenin yerine geçebilecek ${KANCA.MIN}–${KANCA.MAX} farklı kanca yaz (en iyisi önce). Her biri tek satır, en çok ${KANCA.KAR} karakter, filmin dilinde; açıları farklı (soru, iddia, merak), ilk kelimeleri farklı; etiket (#), emoji, parantez, tırnak ve sonda nokta yok; etkileşim yemi, viral olma vaadi ya da garanti yok; brifte olmayan rakam ya da iddia uydurma; kancalar[0] ile sahneler[0] aynı fikri taşır.`;
+export function planMesajiYarViral(b) {
+  const m = planMesajiYar(b), bas = m.endsWith(SON_YAR) ? m.slice(0, -SON_YAR.length) : m;
+  return `${bas}${VIRAL_YAR_EK}${SON_YAR}`;
 }
 
 // ---- kanca temizliği ----

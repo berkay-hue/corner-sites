@@ -31,7 +31,7 @@ import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
 import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js"; import { posttan, f18Acik } from "./aivideo-posttan.js";  // F18-2
 import { puan, puanlar } from "./aivideo-puan.js"; import { PUAN_BAYRAK_SQL, puanBayrak } from "./aivideo-puan-ogren.js"; import { platformKod, etiketSiniri } from "./aivideo-platform.js";  // F13-2a bayraklar, F18-6 platform tablosu (yaprak modüller)
 import { semaEksik, SEKIL_DILI, FOTO_HISSI, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js"; import { viralKredi } from "./aivideo-viral-kota.js";  // F18-8
-import { VIRAL_ISTEM_SURUM, SISTEM_VIRAL_BLOK, planMesajiViral, SAHTE_KANCA, viralYapi, viralDus, viralIade, viralKanca, viralIsaretle, viralYanit, viralRed } from "./aivideo-viral-kanca.js"; import { viralPuan } from "./aivideo-viral-puan.js";  // F18-3 + F18-4 viral puanı (mod viralpuan)
+import { VIRAL_ISTEM_SURUM, VIRAL_YAR_SURUM, SISTEM_VIRAL_BLOK, planMesajiViral, planMesajiYarViral, SAHTE_KANCA, viralYapi, viralDus, viralIade, viralKanca, viralIsaretle, viralYanit, viralRed } from "./aivideo-viral-kanca.js"; import { viralPuan } from "./aivideo-viral-puan.js";  // F18-3 + F18-4 viral puanı (mod viralpuan)
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
@@ -133,6 +133,8 @@ export const FILM_SEMA_YAR = O({ v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(
 // (≤4 kelime; sahneTemizle küçültür/kırpar). Klip kapalıyken FILM_SEMA_YAR birebir gider.
 export const SAHNE_SEMA_YARK = O({ satirlar: A(S), gorsel: S, vurus: I, veri: VERI_SEMA_YAR, nesneler: A(S), klip: S }, ["satirlar", "gorsel", "vurus", "klip"]);
 export const FILM_SEMA_YARK = O({ v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), sahneler: A(SAHNE_SEMA_YARK), aciklama: S, etiketler: A(S) });
+export const FILM_SEMA_YAR_VIRAL = O({ ...FILM_SEMA_YAR.properties, kancalar: A(S) }, [...FILM_SEMA_YAR.required, "kancalar"]);  // Yaratıcı + Viral (YAR/YARK baytları aynı)
+export const FILM_SEMA_YARK_VIRAL = O({ ...FILM_SEMA_YARK.properties, kancalar: A(S) }, [...FILM_SEMA_YARK.required, "kancalar"]);
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
 export const REVIZE_SEMA_YAR = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA_YAR })) });
 // İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
@@ -884,6 +886,9 @@ function planGirdi(b) {
     ...(platformKod(b.platform) ? { platform: platformKod(b.platform) } : {}),  // F18-6: isteğe bağlı hedef platform; geçersiz sessizce düşer, yoksa v'ye anahtar girmez
   };
   for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip"]) if (v[k] === undefined) return { field: k };
+  // Yaratıcı + Viral: viral yalnız boolean, true yalnız yaratici/viral kiple; v'ye yalnız yaratıcıda girer (standart/düz viral kanonu aynı)
+  if (b.viral !== undefined && b.viral !== null && (typeof b.viral !== "boolean" || (b.viral && !yarK && v.kip !== "viral"))) return { field: "viral" };
+  if (yarK && b.viral === true) v.viral = true;
   // F12-5: brif_ek yalnız yaratıcıda okunur (standartta yok sayılır, v'ye anahtar girmez → standart kanon/istem aynı)
   if (yarK) {
     const be = brifEkTemizle(b.brif_ek, konu);
@@ -1015,7 +1020,7 @@ async function onbellekYaz(c, uid, proje, hash, mod, sonuc) {
 export const sahteMi = env => env.GEN_PROVIDER === "fake" && Boolean(env.DEV_ORIGINS);
 // Yalnız yerel geliştirme (canlıda DEV_ORIGINS yok): model çağrılmaz, örnek film/gönderilen sahneler döner; kaydet "fake"i yazmaz.
 function sahte(mod, v) {
-  const obj = mod === "plan" ? (v.kip === "viral" ? { ...structuredClone(ORNEK_FILM_1), kancalar: [...SAHTE_KANCA[v.dil === "en" ? "en" : "tr"]] } : structuredClone(ORNEK_FILM_1)) : mod === "istem"
+  const obj = mod === "plan" ? (v.kip === "viral" || v.viral === true ? { ...structuredClone(ORNEK_FILM_1), kancalar: [...SAHTE_KANCA[v.dil === "en" ? "en" : "tr"]] } : structuredClone(ORNEK_FILM_1)) : mod === "istem"
     ? { konu: v.fikir, kitle: v.dil === "en" ? "Small business owners" : "KOBİ sahipleri", amac: "tanitim", ton: "samimi", tarz: TARZ[0],
       ...(v.yar ? { ana_mesajlar: [v.fikir.slice(0, 80)], zorunlu_ifadeler: [], gorsel_oneriler: [], sekil_dili: "oto", foto_hissi: "yok" } : {}) }
     : { sahneler: v.sahneler };
@@ -1036,10 +1041,11 @@ async function modelCagir(c, mod, v, model, ms) {
   }
   const plan = mod === "plan", yar = v.kip === "yaratici";
   if (plan && v.kip === "viral") return llmJson(c.env, c.io.fetch, { system: SISTEM_VIRAL_BLOK, user: planMesajiViral(v), schema: FILM_SEMA_VIRAL, maxTokens: AV.MAX_TOK_PLAN, timeout: ms || AV.T_PLAN, model, tekDeneme: true });  // F18-3 ayrı blok/mesaj/şema
-  // F11c §1.4: yaratıcı kip (plan + revize) bağlamsız SISTEM_YAR_BLOK ile gider; standart istek baytları değişmez
+  // F11c §1.4: yaratıcı kip (plan + revize) bağlamsız SISTEM_YAR_BLOK ile gider; standart istek baytları değişmez. yv: Yaratıcı + Viral plan (ek + kancalar)
+  const yv = plan && yar && v.viral === true;
   return llmJson(c.env, c.io.fetch, {
-    system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
-    schema: plan ? (yar ? (v.klip === true ? FILM_SEMA_YARK : FILM_SEMA_YAR) : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
+    system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yv ? planMesajiYarViral(v) : yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
+    schema: plan ? (yar ? (v.klip === true ? (yv ? FILM_SEMA_YARK_VIRAL : FILM_SEMA_YARK) : yv ? FILM_SEMA_YAR_VIRAL : FILM_SEMA_YAR) : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
     maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: ms || (plan ? AV.T_PLAN : AV.T_REVIZE), model, tekDeneme: true,
   });
 }
@@ -1188,12 +1194,12 @@ export async function plan(c, a, v, secenek = {}) {
   const ben = benzerAl(secenek.benzer);
   if (ben === false) return fail("bad_input", 400, origin, { field: "benzer" });
   // F11d-5: benzerde ebeveynin tarzı taşınmaz (yaratıcı şablondan bağımsız); yalnız yonetim ebeveynden
-  if (ben) v = { ...v, kip: "yaratici", yonetim: ben.yonetim ?? v.yonetim };
+  if (ben) { v = { ...v, kip: "yaratici", yonetim: ben.yonetim ?? v.yonetim }; delete v.viral; }  // benzer viral taşımaz (istem/kanon yaratıcıyla aynı)
   // F11d-5: yaratıcı kip şablon/tarz paketinden bağımsızdır: istemcinin tarz ve kacin'i (son stiller) yok sayılır, kanon, görsel dil
   // kartı (kartBelirle), temizleyici ve film.tarz (yedek çizim için hep "minimal") bunlardan etkilenmez. Standart v'ye dokunulmaz.
   if (v.kip === "yaratici") v = brifYar(yaraticiNotr(v));
   const uid = a.user.id, proje = ben ? ben.cocuk_id : body.proje_id, P = a.P;
-  const yar = v.kip === "yaratici", vir = v.kip === "viral";
+  const yar = v.kip === "yaratici", vir = v.kip === "viral" || (yar && !ben && v.viral === true);  // Yaratıcı + Viral: yaratıcı yolu + viral hak/kanca, iki bayrak
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   if (vir && !(await f18Acik(c, uid, "viral"))) return fail("not_found", 404, origin);  // F18-3: AIVIDEO_F18.viral
   if (yar && await klipAcik(c, uid)) v = { ...v, klip: true };  // F14-3: klip kapısı (F14-2) açıksa plan şeması/istemi klip sorgusu ister
@@ -1203,7 +1209,7 @@ export async function plan(c, a, v, secenek = {}) {
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : []), ...(vir ? [{ vr: VIRAL_ISTEM_SURUM }] : []), ...(v.platform ? [{ p: v.platform }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
+    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : []), ...(vir ? [{ vr: yar ? VIRAL_YAR_SURUM : VIRAL_ISTEM_SURUM }] : []), ...(v.platform ? [{ p: v.platform }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, yon, hash } = o0, month = day.slice(0, 7);
@@ -1238,8 +1244,8 @@ export async function plan(c, a, v, secenek = {}) {
   // gün dönümünde isabet ödemesiz yeni satır + sahne hakkı açmasın; avy yoksa normal (ücretli) plan yoluna düşer.
   if (o0.hit?.film && (!yar || odendi)) {
     const yanit = { ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true };
-    const d = vir && !yon ? await viralDus(c, a, proje, () => {}) : null;  // F18-3: isabet de proje başına günlük viral hakkı ister (bugün ödendiyse tekrar:true)
-    if (d && !d.ok) return viralRed(d.hata, origin, kalan(m.vg, n));
+    const d = vir && !yon ? await viralDus(c, a, proje, () => avytIade()) : null;  // F18-3: isabet de proje başına günlük viral hakkı ister (bugün ödendiyse tekrar:true)
+    if (d && !d.ok) return viralRed(d.hata, origin, kalan(m.vg, n));  // yaratıcı+viral: ayrılan yeniden plan hakkını viralDus geri verdi (hata/istisnada da)
     if (vir) Object.assign(yanit, { kip: "viral", ...(o0.hit.kanca_b ? { kanca_b: o0.hit.kanca_b } : {}), viral: viralYanit(d) });
     // F11b: isabette de kart seçilir ve yazılır (bayrak kapalıysa yanıt F11 ile aynı)
     const kart = ben ? ben.gorsel_dil : yar || await yaraticiAcik(c, uid) ? await kartBelirle(db, uid, proje, day, v) : null;
@@ -1270,10 +1276,10 @@ export async function plan(c, a, v, secenek = {}) {
   // istekler ayrı ayrı hak ayırır (her biri boş yer ister); işareti ikinci koyan kendi hakkını iade eder → proje başına günde tek düşüm.
   // F11: standart vg_std (bugün bu proje düştüyse 0); yaratıcı vg_yar, bugün standart ödendiyse yalnız fark, yaratıcı ödendiyse 0 ('avy').
   const ayrildi = n.idem >= 1;
-  const inc = vir ? 0 : !yar ? (ayrildi ? 0 : K.vg_std) : odendi ? 0 : ben ? K.vg_ben : ucretliYeniden || !ayrildi ? K.vg_yar : K.vg_yar - K.vg_std;
+  const inc = vir && !yar ? 0 : !yar ? (ayrildi ? 0 : K.vg_std) : odendi ? 0 : ben ? K.vg_ben : ucretliYeniden || !ayrildi ? K.vg_yar : K.vg_yar - K.vg_std;
   const tohum = v.tohum ?? (parseInt(hash.slice(0, 8), 16) >>> 0);
   // F11c §1.2: yaratıcıda arketip yok; sahne sayısı yalnız süreden (yonetim.sahne_sayisi aralığa kıstırılır)
-  const yYapi = yar ? yaraticiYapi(tohum, v.yonetim, v.sure) : null;
+  const yYapi = yar ? (y0 => vir ? viralYapi(y0, v, y0.ust) : y0)(yaraticiYapi(tohum, v.yonetim, v.sure)) : null;  // Yaratıcı + Viral: sahne ≤3 sn, yaratıcı üst sınırı içinde
   // F11c [D#8] kapasite rezervasyonu: ödemeden (kredi + avy/avyu) ÖNCE sahne alt tavanında N sahnelik yer yoksa 503 (aynı tavanDurum okuması)
   if (yar && inc > 0) {
     const N = v.eski ? Math.min(yYapi.sahne, v.ozel_sayi ?? AV.OZEL_SAYI) : yYapi.sahne;
@@ -1313,11 +1319,11 @@ export async function plan(c, a, v, secenek = {}) {
   let charged = inc > 0, odenen = inc;
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
-  const dus = vir && !yon ? await viralDus(c, a, proje, () => batchLater(c.ctx, db, decr(db, day, gunluk))) : null;  // F18-3: LLM'den önce
+  const dus = vir && !yon ? await viralDus(c, a, proje, () => batchLater(c.ctx, db, decr(db, day, [...hak, ...gunluk]))) : null;  // F18-3: LLM'den önce (yaratıcı+viral: kredi ve yeniden plan hakkı da geri; düz viralde hak boş)
   if (dus && !dus.ok) return viralRed(dus.hata, origin, kalan(m.vg, n));
 
   v.yapi = yar ? yYapi : arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
-  if (vir) v.yapi = viralYapi(v.yapi, v, AV.SAHNE);  // F18-3 A3: sahne ≤3 sn
+  if (vir && !yar) v.yapi = viralYapi(v.yapi, v, AV.SAHNE);  // F18-3 A3: sahne ≤3 sn (yaratıcıda yYapi içinde)
   if (ben) iskeletUygula(v, ben);
   let o, err, temiz;
   const t0 = Date.now();  // F11d §5: süre düzeltme çağrısının kalan süresi bundan ölçülür
@@ -1365,10 +1371,15 @@ export async function plan(c, a, v, secenek = {}) {
           if (t2?.ok && uzak(t2.film) < uzak(temiz.film)) { temiz = t2; ku = ku2; o = o2; }
         }
       }
+      if (vir) {  // Yaratıcı + Viral: hakem kazananı SEÇİLEN planın 1. sahnesine (kancalar ham çıktıda), sonra temizlik yeniden
+        const ham = { ...o.obj }, ku3 = [], kb = await viralKanca(c, uid, ham, v, { day, yon, kalanMs: AV.T_PLAN - (Date.now() - t0) }), t3 = yTemizle({ ...o, obj: ham }, ku3);
+        if (t3.ok) { temiz = t3; ku = ku3; kancaB = kb; }
+      }
       yaraticiSureKapisi(temiz.film, v.sure, temiz.uyarilar);
       temiz.uyarilar.unshift(...ku);
       const gelen = temiz.film.sahneler.length;
       if (gelen < v.yapi.alt || (v.yonetim?.sahne_sayisi && gelen !== v.yapi.sahne)) temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yapi.sahne, gelen });
+      if (vir) viralIsaretle(temiz);  // K3 uyarısı + film.kip "viral" (yaratıcı ayrımı sahnelerden, film.kip'ten değil)
     }
   } else if (o) {
     const ham = o.obj && typeof o.obj === "object" ? { ...o.obj, tohum, yonetim: v.yonetim } : o.obj;  // F18-3 A1: hakem kazananı 1. sahneye, ikincisi B
@@ -1430,7 +1441,7 @@ export async function plan(c, a, v, secenek = {}) {
     const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true });
     if (iade) vg = Math.max(0, vg - iade / K.birim);
     const kl = iade ? {} : await klipYanit(c, { uid, proje, day, n: sonuc.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v] });  // F14-2: kapı kapalıysa {} (yanıt aynı)
-    return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
+    return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ...(vir ? { viral: viralYanit(dus) } : {}), ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
       ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, sonuc.film), ...kl }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);

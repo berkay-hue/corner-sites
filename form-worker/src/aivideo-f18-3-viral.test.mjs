@@ -508,7 +508,7 @@ test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası
   assert.match(JS, /VRM\.filmIsle\(r\.film,y\)/);
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
-    assert.ok(H.includes('/assets/aivideo-viral.js?v=f4"'), h);
+    assert.ok(H.includes('/assets/aivideo-viral.js?v=f5"'), h);
     assert.ok(H.includes('/assets/aivideo-disa.js?v=f12"'), h);
     assert.ok(H.indexOf("/assets/aivideo-viral.js?v=") < H.indexOf("/assets/aivideo.js?v="), h);
   }

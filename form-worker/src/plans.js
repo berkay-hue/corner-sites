@@ -46,7 +46,7 @@ export const VIRAL_DAHIL = Object.freeze({
 export const ENTERPRISE_VIRAL = 2;
 export const ENTERPRISE_VIRAL_PRO = 0;
 export const VIRAL_PAKET = Object.freeze({
-  vr: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 239, usd: 5 }), besli: Object.freeze({ adet: 5, tl: 899, usd: 19 }) }),
+  vr: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 299, usd: 7 }), besli: Object.freeze({ adet: 5, tl: 1099, usd: 25 }) }),
   vp: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 899, usd: 19 }), uclu: Object.freeze({ adet: 3, tl: 2299, usd: 49 }) }),
   gecerlilik_ay: 12,
 });

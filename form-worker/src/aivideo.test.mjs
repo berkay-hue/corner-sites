@@ -1347,7 +1347,7 @@ test("F10 istem: fikirdeki kurgu isteği brif.yonetim olarak döner (önbellekte
 });
 
 // ---- F11b A0 sözleşme ----
-test("aivideo_kredi gelistir=10 benzer=15 ve yaratici_acik korunur", async () => {
+test("aivideo_kredi gelistir=15 benzer=20 ve yaratici_acik korunur", async () => {
   const db = freshDb();
   let q = await call(db, "/gen/quota", { anon: ANON });
   assert.equal(q.status, 200);
@@ -1357,7 +1357,7 @@ test("aivideo_kredi gelistir=10 benzer=15 ve yaratici_acik korunur", async () =>
   assert.ok(!("begeni_n" in q.body));
   q = await call(db, "/gen/quota", { anon: ANON }, { env: { AIVIDEO_YARATICI: "1" } });
   assert.equal(q.body.aivideo_kredi.yaratici_acik, true);
-  assert.deepEqual([q.body.aivideo_kredi.gelistir, q.body.aivideo_kredi.benzer], [10, 15]);
+  assert.deepEqual([q.body.aivideo_kredi.gelistir, q.body.aivideo_kredi.benzer], [15, 20]);
   assert.equal(q.body.begeni_n, 0);  // 0040 yok: semaEksik → 0
 });
 
