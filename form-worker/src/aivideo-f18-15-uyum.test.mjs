@@ -137,7 +137,7 @@ test("viral olmayan istem baytları değişmedi (standart/yaratıcı SISTEM, sah
     assert.equal(h(I.SISTEM), "dfcbc5ac47b2cd98684d36360bb48824b7516ab1790502895602b9aa056411a8");
     assert.equal(h(I.SISTEM_YAR), "61d1b2b57c1069e394d5115bd4dabaf9626418f2ffb4b5a8209dfe2c728541ed");
   }
-  if (SI.SAHNE_YAR_SURUM === "av-sahne14-y") {
+  if (SI.SAHNE_YAR_SURUM === "av-sahne14-y" || SI.SAHNE_YAR_SURUM === "av-sahne15-y") { // F12-7g yalnız B1 kullanıcı bloğunu değiştirir; sistem blokları aynı
     assert.equal(h(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b93ce27db691fcc71ad442a3c4fe087bc31efd6aaedabd8ea2");
     assert.equal(h(SI.SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95307558cede191705a81661a817776bd5d4f05c1ef3ebc01e");
     assert.equal(h(SI.SAHNE_SISTEM_YAR3_BLOK), "708281afc41ff6ae1afff9c9d5d18691dcb8110b564de194eafd192d3694d387");

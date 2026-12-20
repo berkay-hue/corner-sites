@@ -19,10 +19,10 @@ const sar = g => "sahne(function(c,t,y){" + g + "});";
 const B1_ONCE = 1428;  // F12-7d B1 baytı (av-sahne13-y)
 
 /* ---------- sürüm + damga ---------- */
-test("F12-7e sürüm + damga: av-sahne14-y; av-sahne13-y ve eski k3 damgaları k3 kalır", () => {
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");
-  assert.equal(SH.K3_SURUM, "av-sahne14-y");
-  for (const d of ["av-sahne7-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y"]) assert.ok(SH.K3_DAMGA.includes(d), d);
+test("F12-7e sürüm + damga: av-sahne14-y (F12-7g sonrası av-sahne15-y); av-sahne13-y/14-y ve eski k3 damgaları k3 kalır", () => {
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y");
+  assert.equal(SH.K3_SURUM, "av-sahne15-y");
+  for (const d of ["av-sahne7-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y", "av-sahne15-y"]) assert.ok(SH.K3_DAMGA.includes(d), d);
   for (const d of ["av-sahne4-y", "av-sahne5-y", "av-sahne6-y"]) assert.ok(!SH.K3_DAMGA.includes(d), d);
 });
 
@@ -57,7 +57,8 @@ test("F12-7e B1: YERLEŞİM satırı ANA ÖĞE'den sonra; boyut bütçesi, ham y
   assert.ok(!yer.includes("ekrana grafik"));
   // ik'siz sahnede "ÖNERİLEN İKONLAR" satırı yok testi B1 yüzünden bozulmaz (büyük harf etiket yalnız veri satırında)
   assert.ok(!B1.includes("ÖNERİLEN İKONLAR"));
-  assert.ok(boy(B1) <= B1_ONCE + 480, String(boy(B1)));
+  // F12-7g (ONAY 51): karşıtlık cümlesi onaylı ek, 480 B bütçesinin dışında sayılır
+  assert.ok(boy(B1.replace("ana öğe dolgusu zeminle belirgin karşıtlıkta (≥3:1) bir palet rengi; ikincil yalnız yardımcı öğede; ", "")) <= B1_ONCE + 480, String(boy(B1)));
   assert.ok(boy(B1) - B1_ONCE > 0);
 });
 

@@ -177,6 +177,7 @@
     const ornekler = new Map(), cwHarita = new Map();   // örnek no → örnek; contentWindow → örnek
     const bekleyen = new Map(), bekAnahtar = new Map();
     let sayac = 0, ornekSay = 0, yeniden = 0, arka = 0, odak = 0, aktifMax = AKTIF_IFRAME, dusme = 0, sinirVideo = false, kusak = 0;
+    let sirada = null, siraPlan = false;    // F12-7g: arka yuva doluyken ıskalanan son ozelKaynak isteği (derinlik 1, son gelen kazanır)
     const onbellek = new Map(), sonlar = new Map();
     let piksel = 0;
     const olaylar = { yedek: [], hazir: [], kare: [], sinir: [], sinir_video: [], kare_yedek: [] };
@@ -255,6 +256,10 @@
       b.bitti = true;
       if (b.zm !== null) { zSil(b.zm); b.zm = null; }
       bekleyen.delete(b.n); bekAnahtar.delete(b.k);
+      // F12-7g: arka yuva olaydan ÖNCE senkron boşalır (eskiden söz mikro görevinde boşalıyordu: 'kare' olayıyla yeniden çizim
+      // yuvayı dolu görüp önceki sahnenin doğru zamanını hiç istemiyor, sınır karesi yanlış zamanlı son() ile kalıyordu)
+      if (b.arka) { b.arka = false; arka--; }
+      if (sirada && !siraPlan) { siraPlan = true; Promise.resolve().then(siradakiIste); }
       if (deger === null && neden && !b.olc) yay('kare_yedek', { id: b.id, n: b.n, neden });
       b.coz(deger);
     }
@@ -477,6 +482,7 @@
       motoraBagla();
       dinle();
       if (k !== projeAnahtar) {
+        kusak++; sirada = null;   // F12-7g: eski projenin sıradaki isteği bitir'in mikro görevinde yeni projeyle açılmasın
         hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
         proje = p; projeAnahtar = k;
       }
@@ -486,6 +492,7 @@
     async function yukle(liste) {
       if (!proje) throw new Error('ac');
       const { tamam, red } = sahnelerTemizle(liste, sahneMax);
+      sirada = null;
       hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
       for (const s of sahneler.values()) sahneCoz(s, 'yedek');
       sahneler = new Map(); sira = []; yeniden = 0; dusme = 0; sinirVideo = false; odak = 0;
@@ -568,7 +575,7 @@
     const son = id => sonlar.get(id) || null;
     function durum(id) { const s = sahneler.get(id); return s ? s.durum : 'yedek'; }
     function kapat() {
-      kusak++;
+      kusak++; sirada = null;
       hepsiniKapat('kapali'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
       for (const s of sahneler.values()) { if (s.durum !== 'yedek') { s.durum = 'yedek'; s.neden = 'kapali'; } sahneCoz(s, 'yedek'); }
       if (dinliyor) { try { W.removeEventListener('message', mesaj); } catch (e) { /* yok */ } dinliyor = false; }
@@ -581,18 +588,42 @@
       olaylar[olay].push(fn);
       return () => { const i = olaylar[olay].indexOf(fn); if (i >= 0) olaylar[olay].splice(i, 1); };
     }
+    /* arka yuvada istek: açılırsa (ya da aynı anahtar zaten bekliyorsa) yuvayı tutar; bitir yuvayı senkron boşaltır */
+    function arkaIste(id, tq, w, h) {
+      kare(id, tq, w, h);
+      const b = bekAnahtar.get(anahtar(id, tq, w, h));
+      if (!b || b.bitti) return false;
+      if (!b.arka) { b.arka = true; arka++; }
+      return true;
+    }
+    /* F12-7g: bir istek bitince (mikro görev) yuva boşsa sıradaki ıskalanan isteği açar; yeni kuşakta/yedek sahnede atılır */
+    function siradakiIste() {
+      siraPlan = false;
+      const x = sirada;
+      if (!x || arka >= 1) return;
+      sirada = null;
+      if (x.kusak !== kusak || !proje) return;
+      const s = sahneler.get(x.id);
+      if (!s || s.durum === 'yedek' || onbellekAl(x.k)) return;
+      if (!arkaIste(x.id, x.tq, x.w, x.h)) sirada = x;   // açılamadı (kuyruk dolu/iframe yok): sonraki bitişte yeniden
+    }
     /* ozelKaynak(id, t, w, h) → ImageBitmap|null (senkron; motorun önizleme yolu). Önbellekte yoksa son kareyi verir ve
-       arka planda en çok 1 istek açar (sahnenin iframe'i yoksa açılır); sonraki sahne önden açılır. Kare gelince "kare" olayı. */
+       arka planda en çok 1 istek açar (sahnenin iframe'i yoksa açılır); sonraki sahne önden açılır. Kare gelince "kare" olayı.
+       F12-7g: yuva doluyken ıskalanan son istek sıraya alınır (derinlik 1) ve yuva boşalınca açılır; sahne sınırında motor
+       gelen sahneyi ısıtırken önceki sahnenin doğru zamanı böylece kaybolmaz (k25/k29 son sınır bos_kare). */
     function ozelKaynak(id, t, w, h) {
       const s = sahneler.get(id);
       if (!s || s.durum === 'yedek' || !proje) return null;
       odak = s.i;
       w = Math.round(w); h = Math.round(h);
       const tq = Math.round((sayi(t) ? Math.max(0, t) : 0) * proje.fps) / proje.fps;
-      const c = onbellekAl(anahtar(id, tq, w, h));
-      if (!c && arka < 1) {
-        arka++;
-        kare(id, tq, w, h).then(() => { arka--; }, () => { arka--; });
+      const k = anahtar(id, tq, w, h);
+      const c = onbellekAl(k);
+      if (!c) {
+        if (sirada && sirada.k === k) sirada = null;
+        if (bekAnahtar.has(k)) { /* zaten yolda */ }
+        else if (arka < 1) { if (!arkaIste(id, tq, w, h)) sirada = { id, tq, w, h, k, kusak }; }
+        else sirada = { id, tq, w, h, k, kusak };
       }
       if (sira[s.i + 1]) onden(sira[s.i + 1]);
       return c || son(id);
@@ -605,7 +636,8 @@
       let canli = false, el = null;
       for (const O of ornekler.values()) { if (O.canli) canli = true; el = O.el; }
       return { canli, yeniden, bekleyen: bekleyen.size, onbellek: onbellek.size, piksel, iframe: el, iframeSay: ornekler.size,
-        havuz: [...ornekler.values()].map(O => ({ id: O.sahne, durum: O.durum })), sinirVideo, dusme, aktif: aktifMax, yenileniyor: false };
+        havuz: [...ornekler.values()].map(O => ({ id: O.sahne, durum: O.durum })), sinirVideo, dusme, aktif: aktifMax, yenileniyor: false,
+        arka, sirada: sirada ? { id: sirada.id, t: sirada.tq } : null };
     };
     return { ac, yukle, kare, olc, son, durum, kapat, on, ozelKaynak, motoraBagla, hazirBekle, onden, aktif, dolu, _ic: ic };
   }

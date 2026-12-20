@@ -121,7 +121,7 @@ const h16 = x => createHash("sha256").update(typeof x === "string" ? x : JSON.st
 test("F12-5 sabitler: avf4, av1.3-y7, av-sahne12-y (F12-7c); PLAN_BODY 4096 / PLAN_YAR_BODY 6144, MAX_TOK_ISTEM 1000; ISTEM_SURUM/SISTEM_BLOK ve standart istem baytları aynı", () => {
   assert.equal(ISTEM_FIKIR_SURUM, "avf4");
   assert.equal(YAR_SURUM, "av1.3-y7");
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y");  // F12-7g (F12-7e av-sahne14-y)
   assert.equal(AV.PLAN_BODY, 4096);
   assert.equal(AV.PLAN_YAR_BODY, 6144);
   assert.equal(AV.MAX_TOK_ISTEM, 1000);
@@ -274,7 +274,7 @@ test("inceleme I4/G5: sadakat sahneler arası birleştirmez", () => {
 });
 
 test("inceleme A2: k3 damga listesi F12-3/F12-4/F12-5 damgalarını içerir, k2 damgasını içermez", () => {
-  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y", "av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
+  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y", "av-sahne15-y", "av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
   assert.ok(K3_DAMGA.includes(SI.SAHNE_YAR_SURUM));
   assert.ok(!K3_DAMGA.includes(SI.SAHNE_YAR2_SURUM) && !K3_DAMGA.includes("av-sahne6-y"));
   assert.ok(Object.isFrozen(K3_DAMGA));

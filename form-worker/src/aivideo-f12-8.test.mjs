@@ -112,7 +112,7 @@ test("F12-8d kodDenetim: palet dışı renk yalnız 7 anahtar/mevcut/hex dışı
 
 test("F12-8d k3 bloğu: av-sahne11-y (F12-7 8b), ≤6144 B; kutu/cubuk sol-üst + y.palet.<ad>, durum t'den, globalAlpha 1, bant kuralı, kavram kuralı; 18 yok", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne15-y");  // F12-7g
   assert.ok(SH.K3_DAMGA.includes("av-sahne10-y") && SH.K3_DAMGA.includes("av-sahne9-y"), "eski k3 kodları k3 kalır");
   assert.ok(Buffer.byteLength(B) <= 6144, String(Buffer.byteLength(B)));
   for (const p of ["kutu/cubuk x,y SOL-ÜST köşe, ikon/sekil/hacim x,y merkez", "renk/dolgu/cizgi/iz: y.palet.<ad> (hex)",

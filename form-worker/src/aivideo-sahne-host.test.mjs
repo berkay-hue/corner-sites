@@ -947,3 +947,117 @@ test("F12-7f olc: hata/zaman aşımı yalnız null döner; sahne çalışma/zama
   assert.equal(await E.host.olc("s0", 0, 8, 64), null);
   assert.equal(E.tum("kare").length, n0);
 });
+
+/* F12-7g: son sahne sınırı bos_kare (k25 sn-025, k29 sn-023). Motorun notrGecis'i sınırda önce GELEN sahneyi ısıtır
+   (tek arka yuvayı alır), sonra ÖNCEKİ sahneyi t=süre'de ister → ıskalanır, son() (yanlış zamanlı) döner. Eskiden yuva söz
+   mikro görevinde boşaldığından 'kare' olayıyla yeniden çizim yuvayı dolu görüyor, önceki sahnenin doğru zamanı hiç istenmiyordu. */
+const istekler = E => E.tum("kare").map(x => `${x.m.id}@${x.m.t}`);
+test("F12-7g ozelKaynak: sınırda gelen sahne gelince 'kare' olayındaki yeniden çizim önceki sahnenin doğru zamanını ister", async () => {
+  const E = ortam();
+  await hazir(E, ["s0", "s1"]);
+  const ciz = () => [E.host.ozelKaynak("s1", 0, 100, 200), E.host.ozelKaynak("s0", 4, 100, 200)];
+  let son = null;
+  E.host.on("kare", () => { son = ciz(); });
+  ciz();
+  await bosalt();
+  assert.deepEqual(istekler(E), ["s1@0"], "tek arka yuva: önce gelen sahne");
+  assert.deepEqual(E.host._ic().sirada, { id: "s0", t: 4 }, "önceki sahnenin ıskalanan zamanı sırada");
+  await kareYanit(E, {}, E.sahneEl("s1"));
+  assert.deepEqual(istekler(E), ["s1@0", "s0@4"], "yeniden çizim aynı olayda s0@4'ü açtı");
+  assert.equal(E.host._ic().sirada, null);
+  assert.equal(E.host._ic().arka, 1);
+  const k = await kareYanit(E, {}, E.sahneEl("s0"));
+  assert.equal(k.t, 4);
+  const [b1, b0] = son;
+  assert.ok(b1 && b0 && b0 !== b1, "sınır karesi s0'ın t=4 bitmap'iyle çizildi");
+  assert.equal(E.host.ozelKaynak("s0", 4, 100, 200), b0);
+  assert.equal(E.host._ic().arka, 0);
+});
+
+test("F12-7g ozelKaynak: yeniden çizim olmasa da sıradaki istek yuva boşalınca (başarı, hata, zaman aşımı) açılır; son gelen kazanır", async () => {
+  const E = ortam();
+  await hazir(E, ["s0", "s1"]);
+  E.host.ozelKaynak("s1", 0, 100, 200);
+  E.host.ozelKaynak("s0", 3, 100, 200);
+  E.host.ozelKaynak("s0", 4, 100, 200);       // son gelen kazanır: s0@3 hiç istenmez
+  await bosalt();
+  await kareYanit(E, {}, E.sahneEl("s1"));
+  assert.deepEqual(istekler(E), ["s1@0", "s0@4"]);
+  // hata yanıtı da yuvayı boşaltır → sıradaki açılır
+  E.host.ozelKaynak("s1", 1, 100, 200);
+  await bosalt();
+  await kareYanit(E, { hata: "calisma" }, E.sahneEl("s0"));
+  assert.deepEqual(istekler(E), ["s1@0", "s0@4", "s1@1"]);
+  // zaman aşımı (2 sn) da yuvayı boşaltır
+  E.host.ozelKaynak("s0", 5, 100, 200);
+  await bosalt();
+  assert.deepEqual(E.host._ic().sirada, { id: "s0", t: 5 });
+  await E.ilerle(2000);
+  assert.deepEqual(istekler(E), ["s1@0", "s0@4", "s1@1", "s0@5"]);
+  assert.equal(E.host._ic().sirada, null);
+  assert.equal(E.host._ic().arka, 1);
+});
+
+test("F12-7g ozelKaynak: aynı anahtar doğrudan istenince sıra temizlenir; yolda olan anahtar yuvayı ikinci kez almaz", async () => {
+  const E = ortam();
+  await hazir(E, ["s0", "s1"]);
+  E.host.ozelKaynak("s1", 0, 100, 200);
+  E.host.ozelKaynak("s1", 0, 100, 200);       // yolda: sıraya girmez
+  assert.equal(E.host._ic().sirada, null);
+  E.host.ozelKaynak("s0", 4, 100, 200);
+  assert.deepEqual(E.host._ic().sirada, { id: "s0", t: 4 });
+  await bosalt();
+  await kareYanit(E, {}, E.sahneEl("s1"));
+  E.host.ozelKaynak("s0", 4, 100, 200);       // mikro görevden önce senkron: doğrudan açılır, sıra temizlenir
+  assert.equal(E.host._ic().sirada, null);
+  await bosalt();
+  assert.deepEqual(istekler(E), ["s1@0", "s0@4"], "s0@4 tek kez");
+});
+
+test("F12-7g ozelKaynak: kapat ve yeni yukle sırayı atar; eski kuşağın isteği açılmaz, yuva sayacı sıfırlanır", async () => {
+  const E = ortam();
+  await hazir(E, ["s0", "s1"]);
+  E.host.ozelKaynak("s1", 0, 100, 200);
+  E.host.ozelKaynak("s0", 4, 100, 200);
+  await bosalt();
+  const y = E.host.yukle([sahne("s0"), sahne("s1")]);
+  await bosalt();
+  assert.equal(E.host._ic().sirada, null);
+  assert.equal(E.host._ic().arka, 0);
+  await kabuklar(E);
+  await y;
+  await bosalt();
+  assert.deepEqual(istekler(E), ["s1@0"], "yeni kuşakta eski s0@4 açılmadı");
+  E.host.ozelKaynak("s1", 0, 100, 200);
+  E.host.ozelKaynak("s0", 4, 100, 200);
+  E.host.kapat();
+  await bosalt();
+  assert.equal(E.host._ic().sirada, null);
+  assert.equal(E.host._ic().arka, 0);
+  assert.equal(E.host.ozelKaynak("s0", 4, 100, 200), null);
+});
+
+test("F12-7g ac: proje değişince sıradaki eski istek yeni projeyle açılmaz (yukle'den önce yeni iframe / yukle mesajı yok)", async () => {
+  const E = ortam();
+  await hazir(E, ["s0", "s1"]);
+  E.host.ozelKaynak("s1", 0, 100, 200);
+  E.host.ozelKaynak("s0", 4, 100, 200);
+  assert.deepEqual(E.host._ic().sirada, { id: "s0", t: 4 });
+  const iframeOnce = E.iframeler.length;
+  const yukleOnce = E.tum("yukle").length;
+  const kareOnce = E.tum("kare").length;
+  let araIframe = -1, araYukle = -1, araKare = -1;
+  const y = E.host.ac({ proje: Object.assign({}, PROJE, { tohum: 8 }) }).then(() => {
+    araIframe = E.iframeler.length; araYukle = E.tum("yukle").length; araKare = E.tum("kare").length;
+    return E.host.yukle([sahne("s9")]);
+  });
+  await bosalt();
+  assert.equal(araIframe, iframeOnce, "ac ile yukle arasında yeni iframe açılmadı");
+  assert.equal(araYukle, yukleOnce, "ac ile yukle arasında yukle mesajı gitmedi");
+  assert.equal(araKare, kareOnce, "eski s0@4 kare isteği gitmedi");
+  assert.equal(E.host._ic().sirada, null);
+  assert.equal(E.host._ic().arka, 0);
+  await kabuklar(E);
+  await y;
+  assert.ok(!E.tum("yukle").some(x => x.m.sahneler.some(s => s.id === "s0") && x.m.proje && x.m.proje.tohum === 8), "eski s0 yeni projeyle yüklenmedi");
+});
