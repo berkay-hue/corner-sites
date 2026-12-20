@@ -89,7 +89,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f32", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f12",
-    "aivideo-sahne-host.js": "f13", "aivideo-ozel.js": "f9", "aivideo-gorsel-dil.js": "f1",
+    "aivideo-sahne-host.js": "f14", "aivideo-ozel.js": "f10",
+    /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
+    "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
     "aivideo-brif.js": "f2",
     /* F13-1: puan bileşeni + etiket kataloğu */
@@ -131,8 +133,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-kompozitor.js",
     /* F10 U5: akış formu + varyasyon, aivideo.js'ten önce */
     "aivideo-akis.js",
-    /* F11: özel sahne modülü */
-    "aivideo-ozel.js",
+    /* F11: özel sahne modülü; F12-7f: kabuk tekrar karar modülü */
+    "aivideo-ozel.js", "aivideo-kabuk-tekrar.js",
     /* F12-6: brif modülü */
     "aivideo-brif.js",
     /* F14: klip katmanı + klip arayüzü yalnız iki AI Video sayfasında */

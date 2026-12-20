@@ -11,7 +11,7 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip, ONB_1SA } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip, ONB_1SA, kabukAdlar } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli, maskele } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
@@ -31,7 +31,10 @@ export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denet
 // F11d §3: onceki_hata kabul listesi = HATA_KODU + "denetim:bicim_son" (yalnız yaratıcı yolda sunucu üretir: biçim reddi + 'son:' ayrıntısı,
 // yani kod yarıda kaldı / `});` ile bitmedi). HATA_KODU değişmez (site ve öteki testler onu birebir bekler).
 // F12-7d 2c: "denetim:ikon" (kodDenetim ikon döngüsü, yalnız ilk deneme reddi) da kabul edilir
-export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son", "denetim:ikon"]);
+// F12-7f 2E (karar 23): "kabuk:atlanan" = önizlemede k6 kabuğu öğeleri kalıcı atladı; yalnız tekrar:true + kabuk:3 + klipsiz yaratıcı sahne,
+// sahne başına plan turunda bir kez ('avsk' max 1, avsd yerine). Gövde onceki_adlar (dizi/dizgi) kabukAdlar ile ≤60 karaktere süzülür.
+export const KABUK_HATA = "kabuk:atlanan";
+export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son", "denetim:ikon", KABUK_HATA]);
 // F12-3: kabuk kapısı. İstemci mod "sahne" gövdesinde kabuk:3 gönderirse k3 istemi (y.ikon/y.sekil/y.hacim…) kullanılır ve kod
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
@@ -630,6 +633,11 @@ export async function sahne(c, a) {
   // çizilmez: YARK istemi, av-sahne10-yk damgası, kütüphane/önbellek/ebeveyn klipsiz kodla karışmaz, kod aday olmaz.
   const klipAt = at["klip_" + sahne_i], klip = k3 && klipGecerli(klipAt), klipKisi = klip && klipAt.kisi === true;
   if (oncekiHata === "denetim:klip" && !klip) return fail("bad_input", 400, origin, { field: "onceki_hata" });
+  // F12-7f 2E: kabuk tekrarı yalnız klipsiz k3 yaratıcı sahnede ve tekrar:true ile (kodu zaten çizilmiş sahne; önbellek/kütüphane atlanır)
+  const kabukTekrar = oncekiHata === KABUK_HATA;
+  // İnceleme: Geliştir'de değişmeyen (ebeveyn) sahnede tekrar ebeveynin aynı kodunu döndürürdü; kabuk:geri ebeveyn satırını bozmasın diye 400
+  if (kabukTekrar && (!tekrar || !k3 || klip || typeof s.gorsel !== "string" || s.kaynak === "ebeveyn")) return fail("bad_input", 400, origin, { field: "onceki_hata" });
+  if (body.onceki_adlar !== undefined && typeof body.onceki_adlar !== "string" && !Array.isArray(body.onceki_adlar)) return fail("bad_input", 400, origin, { field: "onceki_adlar" });
 
   // F11b Geliştir, değişmeyen özel sahne: ebeveynin kodu (sahiplik kontrollü) döner. LLM yok, yeni satır yok, ozel_ok/ozel_hata yok;
   // 429 sınırından ve günlük sahne sayacından ÖNCE (bedava). Bu kod_id'ye gelen sahne_sonuc no-op (durum zaten 'cizildi').
@@ -645,6 +653,8 @@ export async function sahne(c, a) {
   }
 
   if (!tekrar) {  // aynı plan için üretilmiş, hatasız son kod bedava döner
+    // F12-7f 2E inceleme 2: sıra yalnız id DESC (hata satırları süzülür); 'cizildi' önceliği elle yeniden üretilen, onayı henüz yazılamamış
+    // daha yeni kodu eski onaylı kodla gölgelerdi. Kabuk tekrarında elenen kod kabuk:geri ile 'hata' olur (bir kez yeniden denenir).
     // F12-3: k2 istemciye k3 damgalı kod ve k3 kaynaklı kütüphane kodu önbellekten dönmez (en yeni uygun satır döner ya da yeniden üretilir)
     const eski = await db.prepare(`SELECT id, kod, teknik, kaynak FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
       AND created_at >= ?${k3 ? (klip ? " AND istem_surum = ?" : " AND (istem_surum IS NULL OR istem_surum != ?)") : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${K3_YER})) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
@@ -666,6 +676,9 @@ export async function sahne(c, a) {
   // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
   // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
   if (r.day !== genDay() && r.day !== genDay(Date.now() - 864e5)) return json({ ok: false, error: "eski", yedek: true }, 200, origin);
+  // F12-7f 2E: kabuk tekrarı yalnız bu plan turunda çizilmiş (hatasız) kodu olan sahneye; yoksa üçüncü LLM denemesine kapı olmaz
+  if (kabukTekrar && !(await db.prepare("SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND created_at >= ? AND durum != 'hata' LIMIT 1")
+    .bind(uid, proje, sahne_i, r.created_at).first())) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   // F11c §2.3–2.4: sahne başı deneme 'avsd' (plan günü r.day, anahtarda r.created_at → yeniden plan sayaçları sıfırlar [D#6]) proje +2 sınırının
   // yerine; günlük 'avs2' etkin max = min(SAHNE_GUN, SAHNE_VIDEO × bugün ödenen yaratıcı video 'avyu') [D#9]. avyu en az 1 sayılır:
   // dün planlanıp bugün çizilen proje de 20 sahne alır.
@@ -675,13 +688,18 @@ export async function sahne(c, a) {
   const yu = await db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, yuK).first();
   const yon = await yonetimMi(c, uid);  // yönetim test hesabı: günlük sahne ve kullanıcı USD payı sınırı yok (18.12: tavan kendi havuzunda, × YONETIM_TAVAN_KAT)
   const sMax = yon ? SINIRSIZ : Math.min(AV.SAHNE_GUN, AV.SAHNE_VIDEO * Math.max(1, Number(yu?.n) || 0));
-  const sayac = [{ name: "d", kind: "avsd", key: dK, inc: 1, max: AV.SAHNE_DENEME, day: r.day }, { name: "s", kind: "avs2", key: sK, inc: 1, max: sMax }];
+  // F12-7f 2E: kabuk tekrarı avsd yerine 'avsk' (aynı sahne anahtarı, max 1): sahnenin hata tekrar hakkından bağımsız, tam bir kez. avs2 günlük
+  // sayaç ve USD tavanları (tavanDurum, kullaniciSahneUsd, llm_usage feature aivideo_sahne) aynen sayar.
+  const sayac = [kabukTekrar ? { name: "k", kind: "avsk", key: await keyOf(env, r.day, "avsk", sahneAnahtar), inc: 1, max: 1, day: r.day }
+    : { name: "d", kind: "avsd", key: dK, inc: 1, max: AV.SAHNE_DENEME, day: r.day }, { name: "s", kind: "avs2", key: sK, inc: 1, max: sMax }];
   const g = await reserve(db, day, sayac);
-  if (!g.ok) return g.failed.includes("d") ? fail("sahne_limit", 429, origin, { yedek: true }) : fail("daily_limit", 429, origin, { scope: "sahne" });
-  const geriAl = () => batchLater(c.ctx, db, decr(db, day, sayac));  // LLM'e gitmeyen hata: avs2 + avsd (her biri kendi günüyle)
+  if (!g.ok) return g.failed.includes("d") || g.failed.includes("k") ? fail("sahne_limit", 429, origin, { yedek: true }) : fail("daily_limit", 429, origin, { scope: "sahne" });
+  // F12-7f 2E: kabuk tekrarının 'avsk' sayacı geri alınmaz (meşgul/tavan sonrası da tam bir kez); avs2 her zamanki gibi iade olur
+  const geriAl = () => batchLater(c.ctx, db, decr(db, day, sayac.filter(x => x.name !== "k")));  // LLM'e gitmeyen hata: avs2 + avsd (her biri kendi günüyle)
   // F11c §2.5: hataSay yalnız sahnenin bu plan turundaki İLK kesin hatasında ('avsh' max 1): ozel_hata = kesin başarısız AYRI sahne sayısı,
   // N=14'te 7 sahne × 2 deneme erken iade etmez. Kesin: son deneme hatası, tavan/kullanici_tavan/limit/faturasız, aynı sahnede ikinci meşgul.
-  const kesin = async () => (await reserve(db, r.day, [{ name: "h", kind: "avsh", key: hK, inc: 1, max: 1 }])).ok ? hataSay(c, uid, proje, r) : 0;
+  // F12-7f 2E: kabuk tekrarında sahnenin çizilmiş kodu durur; tekrarın hatası kesin hata değildir (hataSay/iade yok)
+  const kesin = async () => kabukTekrar ? 0 : (await reserve(db, r.day, [{ name: "h", kind: "avsh", key: hK, inc: 1, max: 1 }])).ok ? hataSay(c, uid, proje, r) : 0;
   const iadeAlan = iade => iade ? { iade: { kredi: iade } } : {};
   // [D#11] ozel_ok yalnız sahnenin bu plan turundaki İLK kodunda artar (kodKaydet'ten önce bakılır)
   const ilkKod = async () => !(await db.prepare("SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND created_at >= ? LIMIT 1")
@@ -734,7 +752,11 @@ export async function sahne(c, a) {
   if (yar && oncekiHata) {
     onceki = { hata: oncekiHata };
     const kid = body.onceki_kod_id;
-    if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
+    // F12-7f 2E: kabuk tekrarında onceki_kod gönderilmez (istem_token <1000); yalnız süzülmüş adlar
+    if (kabukTekrar) {
+      onceki.adlar = kabukAdlar(body.onceki_adlar);
+      console.log("aivideo sahne kabuk_tekrar", sahne_i, Array.from(onceki.adlar).length);
+    } else if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
       const ok = await db.prepare("SELECT kod, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
         .bind(kid, uid, proje, sahne_i).first();
       if (typeof ok?.kod === "string" && (k3 ? (ok.istem_surum === SAHNE_YARK_SURUM) === klip : (!k3Damga(ok.istem_surum) && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
@@ -825,6 +847,8 @@ export async function sahne(c, a) {
     const denetim = err.why?.startsWith?.("denetim:");
     const kod = denetim ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
     if (err.kind === "busy" || err.kind === "limit" || err.faturasiz) await geriAl();
+    // F12-7f 2E: kabuk tekrarı başarısız → istemci eski kodu korur; ikinci tekrar, avsb/hataSay/iade yok
+    if (kabukTekrar) return json({ ok: false, error: kod, yedek: false, kabuk_tekrar: true }, 200, origin);
     // [D#10] Anthropic aşırı yükü geçici: sahnenin ilk meşgulü kesin hata değil (sayaçlar geri alındı), istemci bekleyip yeniden ister
     if (err.kind === "busy" && (await reserve(db, r.day, [{ name: "b", kind: "avsb", key: bK, inc: 1, max: 1 }])).ok)
       return json({ ok: false, error: kod, yedek: true, tekrar_var: true, bekle_ms: MESGUL_BEKLE_MS }, 200, origin);

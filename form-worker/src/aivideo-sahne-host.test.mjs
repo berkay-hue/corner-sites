@@ -874,3 +874,76 @@ test("F12-8b kare olcum'u: k5 yanıtındaki olcum 'kare' olayına süzülerek ge
   assert.ok(await p3);
   assert.deepEqual(olay.at(-1), { id: "s0" });
 });
+
+/* ---------- F12-7f §2E: ölçüm karesi (olc) + atlanan_oge ---------- */
+test("F12-7f olcumTemiz: k6 atlanan_oge 'kare' olayına geçer (alt çizgili tek ad), öteki alt çizgili adlar süzülür", async () => {
+  const E = ortam();
+  await hazir(E);
+  const olay = [];
+  E.host.on("kare", x => olay.push(x));
+  const p = E.host.kare("s0", 0, 64, 64);
+  await kareYanit(E, { olcum: { atlanan: 4, kural: 1, atlanan_oge: 2, atlanan_net: 9, x_y: 1 } });
+  await p;
+  assert.deepEqual(olay.at(-1), { id: "s0", olcum: { atlanan: 4, kural: 1, atlanan_oge: 2 } });
+});
+
+test("F12-7f olc: önbelleği atlar, denetim:1 ister, bitmap kapatılır, 'kare' olayı yok, önbellek/son kare değişmez", async () => {
+  const E = ortam();
+  await hazir(E);
+  const olay = [];
+  E.host.on("kare", x => olay.push(x));
+  const p0 = E.host.kare("s0", 0, 64, 64);
+  await kareYanit(E, { olcum: { atlanan: 0 } });
+  const b0 = await p0;
+  const on0 = E.host._ic().onbellek;
+  assert.equal(olay.length, 1);
+  /* aynı anahtar önbellekte olsa da olc kabuğa yeni istek yollar */
+  const p = E.host.olc("s0", 0, 64, 64, { denetim: true });
+  await bosalt();
+  const m = E.tum("kare").at(-1).m;
+  assert.equal(m.denetim, 1);
+  const bmp = new Bmp(64, 64);
+  await kareYanit(E, { bmp, olcum: { atlanan: 3, kural: 0, atlanan_oge: 2 },
+    denetim: { metin: { veri: 1 }, atlamalar: [{ yer: "G4", tur: "kutu", ad: "fiyat", b: [0, 0, 1, 1] }, "x", { yer: 7, tur: "fillRect", ad: null }] } });
+  const r = await p;
+  assert.deepEqual(r, { olcum: { atlanan: 3, kural: 0, atlanan_oge: 2 }, atlamalar: [{ yer: "G4", tur: "kutu", ad: "fiyat" }, { yer: "", tur: "fillRect", ad: "" }] });
+  assert.equal(bmp.kapali, true, "ölçüm bitmap'i kapatılır");
+  assert.equal(olay.length, 1, "olc 'kare' olayı yaymaz");
+  assert.equal(E.host._ic().onbellek, on0);
+  assert.equal(E.host.son("s0"), b0, "son kare değişmez");
+  /* denetimsiz olc: denetim alanı gitmez, atlamalar boş */
+  const p2 = E.host.olc("s0", 0.5, 64, 64);
+  await bosalt();
+  assert.equal("denetim" in E.tum("kare").at(-1).m, false);
+  await kareYanit(E, { olcum: { atlanan: 1 } });
+  assert.deepEqual(await p2, { olcum: { atlanan: 1 }, atlamalar: [] });
+});
+
+test("F12-7f olc: hata/zaman aşımı yalnız null döner; sahne çalışma/zaman sayacı ve kare_yedek etkilenmez; hazır olmayan sahne null", async () => {
+  const E = ortam();
+  await hazir(E);
+  const ky = [], yd = [];
+  E.host.on("kare_yedek", x => ky.push(x));
+  E.host.on("yedek", x => yd.push(x));
+  for (let i = 0; i < 4; i++) {
+    const p = E.host.olc("s0", i / 30, 64, 64);
+    await bosalt();
+    await kareYanit(E, { hata: "calisma" });
+    assert.equal(await p, null);
+  }
+  for (let i = 0; i < 4; i++) {
+    const p = E.host.olc("s0", 1 + i / 30, 64, 64);
+    await bosalt();
+    await E.ilerle(2000); await nabizlar(E, 2 + i);
+    await E.ilerle(2100); await nabizlar(E, 3 + i);
+    assert.equal(await p, null);
+  }
+  assert.equal(E.host.durum("s0"), "hazir", "olc hataları sahneyi yedeğe düşürmez");
+  assert.deepEqual(ky, []);
+  assert.deepEqual(yd, []);
+  /* bilinmeyen sahne, geçersiz boyut → null (istek gitmez) */
+  const n0 = E.tum("kare").length;
+  assert.equal(await E.host.olc("yok", 0, 64, 64), null);
+  assert.equal(await E.host.olc("s0", 0, 8, 64), null);
+  assert.equal(E.tum("kare").length, n0);
+});

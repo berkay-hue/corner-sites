@@ -17,7 +17,8 @@
   /* F11c §0.3 [D#14]: kabuk kodu → sunucu onceki_hata (HATA_KODU beyaz listesi). Tek kaynak burası; eşlemesiz kod onceki_hata'sız tekrar:true ile gider */
   var HOST_HATA = { yasak: 'denetim:yasak', boyut: 'denetim:boyut', kayit_yok: 'derleme', derleme: 'derleme', calisma: 'calisma', zaman: 'zaman' };
   /* F11d §3: denetim:bicim_son = biçim reddi + 'son:' ayrıntısı (kod yarıda kaldı / `});` ile bitmedi); sunucu kural olarak döner */
-  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme', 'denetim:bicim_son', 'denetim:ikon'];
+  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme', 'denetim:bicim_son', 'denetim:ikon', 'kabuk:atlanan'];
+  /* F12-7f §2E: kabuk:atlanan = önizlemede kalıcı atlama (aivideo-kabuk-tekrar.js kararı); sahne başı tek tekrar, onceki_kod gitmez, onceki_adlar gider */
   /* F12-7d 2c: denetim:ikon = statik y.ikon döngüsü kare başı 6'yı aştı (yalnız ilk denemede ret); sunucu kural olarak döner */
   /* F11c §3.2: kod kuyruğunda en çok 3 eşzamanlı sahne isteği; sahne başı 70 sn; ilerleme en çok 1 güncelleme/sn */
   var ESZAMANLI = 3, SAHNE_MS = 70000, ILERLE_MS = 1000, MESGUL_MS = 2000, MESGUL_MAX = 5000;
@@ -32,7 +33,7 @@
 
   function kur(c) {
     var w = c.w, T = c.T, el = c.el, sayi = c.sayi, duyur = c.duyur;
-    var KREDI = null, soz = null, dinle = null, OZSI = {}, SONUC = {}, OTO = {};
+    var KREDI = null, soz = null, dinle = null, OZSI = {}, SONUC = {}, OTO = {}, KBK = {}, EBV = {};
     /* F11c [D#18]: geçerli kod kuyruğu; yeni plan ya da sayfadan çıkış (iptal) turu artırır, bekleyen istekler kesilir */
     var KUYRUK = { tur: 0, pid: null, ac: null };
     function saat(f, ms) { return (w.setTimeout || setTimeout)(f, ms); }
@@ -122,6 +123,7 @@
       oz.kod_id = y.kod_id;
       if (typeof y.teknik === 'string' && c.S.TEKNIK_RE && c.S.TEKNIK_RE.test(y.teknik)) oz.teknik = y.teknik;
       OZSI[y.kod_id] = s;
+      if (y.kaynak === 'ebeveyn') EBV[y.kod_id] = 1;   /* Geliştir'de değişmeyen sahne: sunucu kabuk tekrarına 400 döner */
       return true;
     }
     function yogun(z) { return z.error === 'busy' || z.error === 'llm_busy'; }
@@ -337,6 +339,127 @@
         if (r) { var P = o.P(); r.textContent = rozetMetin(yedek, yaraticiFilm(P && P.film)); }   // F11d [7]: rozet gerçek durumla
       }
       function tazele() { var oy = o.oy(); if (oy && !oy.cal) o.ciz(); }
+      /* ---------- F12-7f §2E: kabuk geri bildirimli tek tekrar ----------
+         'kare' olayındaki olcum (atlanan_oge; yoksa atlanan) sahne kimliği başına toplanır (IZ; kimlik kod_id içerir, yeni kod yeni iz).
+         Ortak karar (SmcAvKabukTekrar.karar) 'tekrar' derse sahne başına BİR kez: eski kod aynı anlarda ölçülür (H.olc, önbelleksiz),
+         kalıcılık doğrulanırsa sunucudan tekrar:true + onceki_hata 'kabuk:atlanan' + onceki_adlar istenir (onceki_kod gitmez).
+         Yeni kod yüklenir, aynı anlarda ölçülür; YALNIZ kalıcı atlama azaldıysa kalır (sahne_sonuc ok:true), yoksa eski koda dönülür
+         (yeni kod_id sahne_sonuc ok:false 'kabuk:geri' ile yazılır; sunucu önbelleği eski kodu verir). İstek/çizim başarısızsa eski kod kalır. */
+      var KT = c.KT || w.SmcAvKabukTekrar || null, IZ = {};
+      function rozetAl(id) { var l = o.liste(); return l && l.querySelector('[data-ozel-rozet="' + id + '"]'); }
+      function izle(e) {
+        var a = son0;
+        if (!KT || !e || !e.olcum || !a || a.harita[e.id] === undefined) return;
+        var j = a.harita[e.id], kid = a.kidler[j];
+        if (!kodIdSayi(kid)) return;
+        var z0 = IZ[e.id] || (IZ[e.id] = KT.yeni());
+        KT.ekle(z0, e.olcum);
+        if (KT.karar(z0) === 'tekrar') kabukTekrar(a, e.id);
+      }
+      /* olcSira: sahnenin örnek anlarında sırayla ölçüm; ad dökümü (denetim) adlar bulunana dek en çok 3 karede istenir */
+      function olcSira(id, ts, en, boy) {
+        var d = KT.yeni(), ad = [], den = 0, i = 0;
+        function adim() {
+          if (i >= ts.length) return Promise.resolve({ d: d, adlar: ad });
+          var dn = !ad.length && den < 3;
+          if (dn) den++;
+          return H.olc(id, ts[i++], en, boy, { denetim: dn }).then(function (r) {
+            if (r && r.olcum) {
+              KT.ekle(d, r.olcum);
+              if (dn && KT.deger(r.olcum) > 0) ad = KT.adlar(r.atlamalar);
+            }
+            return adim();
+          });
+        }
+        return adim();
+      }
+      function kabukTekrar(a, id) {
+        var P = o.P(), j = a.harita[id], x = a.l[j], s = P && P.film === a.f0 ? a.f0.sahneler[x.i] : null;
+        if (!s || !s.ozel || s.ozel.kod_id !== a.kidler[j] || !c.aiAcik() || typeof H.olc !== 'function') return;
+        var kid = s.ozel.kod_id, k = si(s.ozel, x.i), an = P.id + '|' + k;
+        if (EBV[kid]) return;   // ebeveyn kodu: tekrar aynı kodu döndürür, ölçüm boşa gider
+        // İnceleme: sunucu ön koşullarının aynası (yaratıcı film, klipsiz sahne); tutmayan sahnede ölçüm/istek yok
+        if (!yaraticiFilm(a.f0) || (typeof s.klip === 'string' && s.klip)) return;
+        if (KBK[an] || OTO[an]) return;   // sahne başına tek otomatik tekrar (host hatası tekrarı dahil)
+        KBK[an] = 1; OTO[an] = 1;
+        // İnceleme: OTO yalnız sunucu tekrarı kabul ettiyse (yeni kod ya da kabuk_tekrar yanıtı) kalır; 400/ağ/ölçüm doğrulanmadıysa
+        // silinir, böylece sonraki host hatasında hataTekrar (tek otomatik onarım) yine çalışır. KBK kalır (kabuk tekrarı bir kez).
+        var kabul = false;
+        function birak() { if (!kabul) delete OTO[an]; }
+        var f0 = a.f0, ol = c.M.olcuSec(P.oran), en = ol.w, boy = ol.h, ts = KT.zamanlar(x.sure, c.FPS, KT.ORNEK_SAYI);
+        var r0 = rozetAl(id), once = null, yk = null, eski = null, yid = null;
+        if (r0) { r0.textContent = T('Düzeltiliyor…', 'Fixing…'); r0.setAttribute('aria-busy', 'true'); }
+        function guncelMi(kd) { var P1 = o.P(); return !!(o.oy() && P1 && P1.film === f0 && f0.sahneler[x.i] === s && s.ozel && s.ozel.kod_id === kd); }
+        function rozetBitir(yeniId) {
+          var r = r0 || rozetAl(id);
+          if (!r) return;
+          r.removeAttribute('aria-busy');
+          if (yeniId) {
+            r.setAttribute('data-ozel-rozet', yeniId);
+            var l = o.liste(), n = l && l.querySelector('[data-ozel-id="' + id + '"]');
+            if (n) n.setAttribute('data-ozel-id', yeniId);
+          }
+          r.textContent = rozetMetin(false, yaraticiFilm(f0));
+        }
+        function kayit(sonra, tut, neden) {
+          if (w.console) w.console.info('[kalite] ' + JSON.stringify({ ev: 'tekrar', id: id, sahne_i: k, once: KT.ozet(once), sonra: KT.ozet(sonra), tut: !!tut, neden: neden || null }));
+        }
+        olcSira(id, ts, en, boy).then(function (r) {
+          if (!guncelMi(kid)) { birak(); return null; }
+          once = r.d;
+          if (!KT.kalici(once)) { kayit(null, false, 'dogrulanmadi'); birak(); rozetBitir(); return null; }
+          return istek({ mod: 'sahne', kabuk: KABUK, proje_id: P.id, sahne_i: k, tekrar: true, onceki_hata: KT.HATA, onceki_adlar: r.adlar }, SAHNE_MS);
+        }).then(function (z) {
+          if (!z) return null;
+          if (z.iade && sayi(z.iade.kredi)) iade(z.iade.kredi);
+          if (z.ok ? !(z.kaynak === 'ebeveyn' || z.kod_id === kid) : z.kabuk_tekrar === true) kabul = true;
+          if (!guncelMi(kid)) { birak(); return null; }
+          eski = { kod: s.ozel.kod, kod_id: s.ozel.kod_id, teknik: s.ozel.teknik };
+          if (z.ok && !kabul) { kayit(null, false, 'ayni_kod'); birak(); rozetBitir(); return null; }   // geri yazılacak yeni satır yok
+          if (!z.ok) birak();
+          if (!z.ok || !kodYaz(s.ozel, z, k)) { kayit(null, false, z.ok ? 'kod' : String(z.error || 'yanit').slice(0, 40)); rozetBitir(); return null; }
+          yk = s.ozel.kod_id;
+          yid = c.S.ozelId(s, x.i);
+          SONUC[yk] = 1;   // sonucu karşılaştırmadan sonra bu akış yazar
+          return Promise.resolve(yukle()).then(function () {
+            if (!guncelMi(yk)) return 'eski';
+            return H.durum(yid) === 'hazir' ? 'hazir' : H.hazirBekle(yid, 13000);
+          });
+        }).then(function (dr) {
+          if (!dr || dr === 'eski') return null;
+          return (dr === 'hazir' ? olcSira(yid, ts, en, boy) : Promise.resolve(null)).then(function (r) {
+            if (!guncelMi(yk)) return null;
+            var sonra = r && r.d, tut = !!sonra && KT.iyiMi(once, sonra);
+            // İnceleme: 13 sn bekleme dolduysa (host yedeğe düşürmedi, yavaş cihaz) kod hatası sayılmaz: eski koda dönülür, satır 'hata' yapılmaz
+            var sure = dr !== 'hazir' && H.durum(yid) !== 'yedek';
+            kayit(sonra, tut, dr === 'hazir' ? null : sure ? 'kabuk:sure' : 'yedek');
+            if (tut) {
+              SONUC[yk] = 0;
+              sonucYaz(yk, { ok: true });
+              rozetBitir(yid);
+              return null;
+            }
+            s.ozel.kod = eski.kod; s.ozel.kod_id = eski.kod_id;
+            if (eski.teknik === undefined) delete s.ozel.teknik; else s.ozel.teknik = eski.teknik;
+            if (!sure) geriYaz(yk, 1);
+            rozetBitir();
+            yukle();
+            return null;
+          });
+        }).then(null, function (e) {
+          if (w.console) w.console.warn('[aivideo] kabuk tekrarı alınamadı', e && e.kod);
+          kayit(null, false, String(e && e.kod || 'hata').slice(0, 40));
+          birak();
+          rozetBitir();
+        });
+      }
+      /* kabuk:geri bir kez yeniden denenir (4xx/oturum hariç); yine yazılamazsa satır 'uretildi' kalır (istemci zaten eski koda döndü) */
+      function geriYaz(yk, n) {
+        return istek({ mod: 'sahne_sonuc', kod_id: yk, ok: false, hata: 'kabuk:geri', kabuk: KABUK }, 20000).then(null, function (e) {
+          if (n > 0 && !(e && (e.kod === 'oturum' || (e.durum >= 400 && e.durum < 500)))) return new Promise(function (r) { saat(r, 2000); }).then(function () { return geriYaz(yk, n - 1); });
+          return null;
+        });
+      }
       function sonucYaz(kid, d0) {
         if (!kodIdSayi(kid) || SONUC[kid] || !c.aiAcik()) return Promise.resolve(false);
         var hk = d0.ok ? '' : String(d0.hata || '');
@@ -390,10 +513,11 @@
         try { pr = H.projeYap(P.film, { w: ol.w, h: ol.h, fps: c.FPS }); k = JSON.stringify([pr, l]); } catch (e) { return; }
         if (k === anahtar) return;
         var ilk = !anahtar;
+        IZ = {};
         anahtar = k;
         if (ilk && !l.length) return;
         if (!abone.length) abone = [
-          H.on('kare', tazele),
+          H.on('kare', function (e) { izle(e); tazele(); }),
           H.on('hazir', function (e) { durum[e.id] = 'hazir'; notYaz(e.id, false); isle(son0, e.id, { ok: true }); tazele(); }),
           H.on('yedek', function (e) { durum[e.id] = 'yedek'; notYaz(e.id, true); isle(son0, e.id, { ok: false, hata: e.neden }); tazele(); })];
         var f0 = P.film;
@@ -402,7 +526,7 @@
         l.forEach(function (x, j) { harita[x.id] = j; });
         var a0 = son0 = { f0: f0, l: l, kidler: kidler, harita: harita };
         durum = {};
-        H.ac({ proje: pr }).then(function () { return H.yukle(l); }).then(function (r) {
+        return H.ac({ proje: pr }).then(function () { return H.yukle(l); }).then(function (r) {
           var P1 = o.P();
           if (!o.oy() || !P1 || P1.film !== f0 || !r) return;
           l.forEach(function (x) {
