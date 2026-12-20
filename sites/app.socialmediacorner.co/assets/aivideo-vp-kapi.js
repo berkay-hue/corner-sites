@@ -5,7 +5,7 @@
    (smcHak.aivideo.acik === true) ve oturum varsa tek bir /gen/quota isteği atılır. Dosya adları birleştirerek kurulur. */
 (function (w, d) {
   'use strict';
-  var V = 'p2', VK = 'p1', yuklendi = false, soruldu = false, gordu = false;   // VK: kp1 Pro çekirdeği (yönetim sayfasıyla ortak, değişmedi); gordu: quota yanıtı sarmadan geçti
+  var V = 'p3', VK = 'p2', yuklendi = false, soruldu = false, gordu = false;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

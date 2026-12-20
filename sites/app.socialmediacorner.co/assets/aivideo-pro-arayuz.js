@@ -3,7 +3,9 @@
    Giriş: serbest istem (sohbet gibi), Pro rozeti, biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
-   Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA } (parite testi). */
+   F19-11: beta etiketi sunucunun beta listesi VEYA SmcAvPro.bicimBilgi(id).beta (biçim üst verisi) ile konur (betaMi):
+   burç ızgarası, ilk ne gördün, mum seç testi; worker eski beta listesini gönderse de etiket görünür.
+   Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -17,7 +19,7 @@
       aciklama: 'Yönetmen, sahne kodlayıcı ve eleştirmen birlikte çalışır: video turlar hâlinde çizilir, incelenir ve düzeltilir.',
       istem: 'Ne anlatalım?', istemYer: 'Örnek: Ofiste kahve mi çay mı? İki seçenekli, esprili bir video; son karede takip et çağrısı.',
       bicim: 'Biçim', sure: 'Süre', sn: 'sn',
-      b_ikili_sec: 'İkili SEÇ', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Test',
+      b_ikili_sec: 'İkili SEÇ', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHakYok: 'AI Video hakkından düşmez.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
       notGunluk: 'Günde en çok {n} Pro video.', notTur: 'En çok {n} inceleme turu.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
@@ -36,7 +38,7 @@
       aciklama: 'A director, a scene coder and a critic work together: the video is drawn, reviewed and fixed in rounds.',
       istem: 'What should the video say?', istemYer: 'Example: Coffee or tea at the office? A funny two-choice video ending with a follow call.',
       bicim: 'Format', sure: 'Length', sn: 's',
-      b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Quiz',
+      b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
       notSure: 'It takes 4–8 minutes.', notHakYok: 'It does not use AI Video credits.', notHak: 'Each Pro video uses {n} AI Video credits.',
       notGunluk: 'Up to {n} Pro videos a day.', notTur: 'Up to {n} review rounds.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
@@ -51,6 +53,13 @@
       onizlemeAd: 'Pro video preview', onizlemeHata: 'The preview could not open. Reload the page and try again.',
     },
   };
+  /* biçim beta mı: sunucu listesi (B.beta) ya da istemci üst verisi (P.bicimBilgi(id).beta === true); bilinmeyen biçim beta değil */
+  function betaMi(b, B, P) {
+    if (B && Array.isArray(B.beta) && B.beta.indexOf(b) >= 0) return true;
+    let u = null;
+    try { u = P && typeof P.bicimBilgi === 'function' ? P.bicimBilgi(b) : null; } catch (e) { u = null; }
+    return !!u && u.beta === true;
+  }
   const ONIZ = { w: 360, h: 640 }, DISA = { w: 720, h: 1280, fps: 30, bit: 4e6 };
   const AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42e01f'];
 
@@ -133,7 +142,6 @@
       alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); fm.appendChild(alan);
 
       const bicimler = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
-      const beta = Array.isArray(B.beta) ? B.beta : [];
       const varsay = bicimler.indexOf('ikili_sec') >= 0 ? 'ikili_sec' : bicimler[0];
       const bs = el('fieldset', 'cipler avp-bicim'), bsira = el('div', 'cip-sira');
       bs.appendChild(el('legend', null, M.bicim)); bs.appendChild(bsira);
@@ -141,7 +149,7 @@
       bicimler.forEach(b => {
         const c = el('div', 'cip'), i = el('input'), l = el('label', null, M['b_' + b] || b);
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); l.htmlFor = i.id; i.checked = b === varsay;
-        if (beta.indexOf(b) >= 0) l.appendChild(el('span', 'avp-beta', M.beta));
+        if (betaMi(b, B, P)) l.appendChild(el('span', 'avp-beta', M.beta));
         c.appendChild(i); c.appendChild(l); bsira.appendChild(c);
       });
       if (bicimler.length > 1) fm.appendChild(bs);
@@ -432,5 +440,5 @@
     w.SmcAvProArayuz = { surucu };
   }
 
-  return Object.freeze({ METIN, BICIM_SIRA, kur });
+  return Object.freeze({ METIN, BICIM_SIRA, betaMi, kur });
 });
