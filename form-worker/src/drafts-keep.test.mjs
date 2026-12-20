@@ -142,7 +142,7 @@ test("A15: saatlik cron D1 bütçesi: sabit ifadeler index.js'deki düşümle ay
   assert.deepEqual(dusum, gercek.slice(0, 6), "index.js düşümü: cleanup, ytRetention, genCleanup, keepDays, botCleanup, smcRetention");
   assert.equal(gercek[6], 3, "puanTemizlik (pt.length)");
   const sabit = 1 + gercek.reduce((a, b) => a + b, 0);
-  assert.equal(sabit, 27); // F13-2a: puan saklama +3 (ip_iz boşaltma, eski/sahipsiz puan, örnek izi); F1 (0036): genCleanup 2 → 4 ifade (llm_usage, llm_ayar_log); F3 (0037): 4 → 6 (aivideo_sonuc, aivideo_proje)
+  assert.equal(sabit, 29); // K1 (0050): genCleanup 6 → 8 (varlikCleanup seçim + silme); F13-2a: puan saklama +3 (ip_iz boşaltma, eski/sahipsiz puan, örnek izi); F1 (0036): genCleanup 2 → 4 ifade (llm_usage, llm_ayar_log); F3 (0037): 4 → 6 (aivideo_sonuc, aivideo_proje)
   // bekleyen e-posta yokken senkrona kalan pay + sabitler = 50
   assert.equal(sabit + (50 - sabit), 50);
   assert.ok(50 - sabit > 0);

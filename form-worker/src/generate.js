@@ -44,6 +44,8 @@ import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
 import { proGeriRoute } from "./aivideo-pro-geri.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
+// K1 Kütüphane: bekleyen (yüklenmemiş) varlık temizliği genCleanup sonunda (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
+import { varlikCleanup } from "./varlik.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
 
 export const genEnabled = env => env?.GEN_ENABLED === "1" && Boolean(env.ANTHROPIC_API_KEY && env.GEN_SALT && env.TURNSTILE_SECRET);
@@ -929,7 +931,9 @@ async function quotaRoute(c) {
       const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40));
       // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
       const pro = av && (await proGorunur(c)) ? proBilgi(env) : null;
-      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }) }, 200, origin);
+      // K1 Kütüphane: { kutuphane: true|false } yalnız GET /app/varlik uç listesinde olan sitede (bayrak AIVIDEO_F18 "kutuphane", f18Acik)
+      const kut = siteConf(a.site).routes?.includes("GET /app/varlik") ? { kutuphane: await f18Acik(c, a.user.id, "kutuphane") } : null;
+      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut }, 200, origin);
     }
   }
   const [anonK, ipK, allK] = await Promise.all([keyOf(env, day, "anon", body.anon), keyOf(env, day, "ip", ipPrefix(ip)), keyOf(env, day, "all")]);
@@ -1771,7 +1775,8 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
 }
 
 // Saatlik cron (index.js scheduled): 2 günden eski sayaç satırları ve 13 aydan eski aylık plan sayaçları (0018 gen_month)
-// silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
+// silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi) + K1 (0050) bekleyen varlık temizliği (2 ifade, varlikCleanup:
+// 1 günden eski yarım yüklemenin R2 nesnesi tek delete çağrısıyla, satırı tek DELETE ile; toplam 8); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
 // ömür boyu kalır: yalnız tarih biçimli günler silinir. 30 günlük iki temizlik (aivideo_proje, F18-2 aivideo_kaynak) saat tek/çift
 // sırayla döner (saat: UTC saat, verilmezse şimdiki): saatlik D1 bütçesi değişmez, 30 güne en çok 1 saat eklenir.
 export async function genCleanup(env, saat = new Date().getUTCHours()) {
@@ -1794,6 +1799,7 @@ export async function genCleanup(env, saat = new Date().getUTCHours()) {
       if (!noTable(e)) throw e;
     }
   }
+  await varlikCleanup(env);
 }
 
 // F3 aivideo.js bu yardımcıları kullanır (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)

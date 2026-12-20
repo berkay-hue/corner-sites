@@ -387,7 +387,8 @@ test("/gen/quota: girişli plan + month + cap (kullanıcı günlük); anonimde p
   await gen(s, "video", auth("basic"));
   const q = await s.call("/gen/quota", { anon: ANON }, auth("basic"));
   assert.equal(q.status, 200);
-  assert.deepEqual(Object.keys(q.body).sort(), ["cap", "charged", "left", "month", "ok", "plan", "reset_at", "scope", "seslendirme", "stock", "stock_trial"]);
+  assert.deepEqual(Object.keys(q.body).sort(), ["cap", "charged", "kutuphane", "left", "month", "ok", "plan", "reset_at", "scope", "seslendirme", "stock", "stock_trial"]);
+  assert.equal(q.body.kutuphane, false, "K1: bayrak \"\" → yalnız yönetim; basic hesapta kapalı");
   // A13: basic aylık 8/2 günlük 40'tan dar → left = iki türün büyük kalanı (8-3=5), scope plan; cap yine günlük tavan
   // 25.11: basic'in kullanılmamış Pexels deneme hakkı → stock true, stock_trial {limit 1, used 0}
   assert.deepEqual([q.body.plan, q.body.stock, q.body.cap, q.body.left, q.body.scope], ["basic", true, 40, 5, "plan"]);

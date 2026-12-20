@@ -28,6 +28,8 @@ import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 import { etiketYon } from "./aivideo-puan-etiket.js";
 import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHANE_YONETIM_SIRA, kutuphaneP, kutuphaneCarpan } from "./aivideo-puan-ogren.js";
 import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-viral-kota.js";  // F18-8 Viral hakkı ver
+// K1 Kütüphane deposu (varlik.js → generate.js döngüsü yalnız istek anında kullanılır)
+import { varlikHandler, varlikAkis } from "./varlik.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -73,7 +75,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
   // origin index.js'te ALLOWED_HOSTS/DEV_ORIGINS süzgecinden geçmiştir (yoksa null): izinli ama hesap sitesi olmayan
   // (ya da bayrağı kapalı) origin 403'ü CORS başlığıyla alır, istemci "origin" kodunu okuyabilir (smc-hesap.js kapali ekranı)
   if (!site) return reply({ ok: false, error: "origin" }, 403, origin);
-  const c = { env, origin, api: url.origin, site, deliver, ctx, ip:req.headers.get("cf-connecting-ip") || "", ctype: req.headers.get("content-type") || "", body: {}, query: Object.fromEntries(url.searchParams) };
+  const c = { env, origin, api: url.origin, site, deliver, ctx, req, ip:req.headers.get("cf-connecting-ip") || "", ctype: req.headers.get("content-type") || "", body: {}, query: Object.fromEntries(url.searchParams) };
   try {
     const route = `${req.method} ${url.pathname.replace(/\/+$/, "")}`;
     const m = route.match(APP_RE);
@@ -87,7 +89,8 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       c.user = await sessionUser(env, bearerToken(req), site);
       if (!c.user || !(await isAdmin(c))) throw new Bad("not_found", 404);
     }
-    if (req.method === "POST" || req.method === "PUT") {
+    // K1: PUT /app/varlik/:id/dosya|kucuk gövdesi dosyanın kendisi; okunmaz, varlik.js R2'ye akıtır (c.req)
+    if ((req.method === "POST" || req.method === "PUT") && !varlikAkis(req.method, url.pathname)) {
       const text = await req.text();
       // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; diğer uçlar MAX_BODY
       if (text.length > (url.pathname.replace(/\/+$/, "") === "/app/posts/import" ? MAX_IMPORT_BODY : MAX_BODY)) throw new Bad("size", 413);
@@ -124,7 +127,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {
@@ -990,6 +993,8 @@ async function exportData(c) {
     aivideo_puan: await listOr(env, puanExportSql(true), user.id).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), user.id); throw e; }),
     // F18-2 (0043): "Posttan videoya" kaynak kopyaları (30 gün; tablo yoksa boş)
     aivideo_kaynak: await listOr(env, `SELECT id, tur, kaynak_id, platform, topic, body, created_at FROM aivideo_kaynak WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // K1 (0050): Kütüphane dosyalarının üst verisi (dosyaların kendisi değil; her biri GET /app/varlik/:id ile indirilir; tablo yoksa boş)
+    marka_varlik: await listOr(env, `SELECT id, site, tur, mime, boyut, ad, etiket, en, boy, sure, durum, created_at FROM marka_varlik WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1096,6 +1101,8 @@ async function purgeUser(env, site, user) {
   add(["aivideo_puan"], q("DELETE FROM aivideo_puan WHERE user_id = ?", id));
   // F18-2 (0043): "Posttan videoya" kaynak kopyaları
   add(["aivideo_kaynak"], q("DELETE FROM aivideo_kaynak WHERE user_id = ?", id));
+  // K1 (0050): Kütüphane satırları (R2 nesneleri aşağıda D1 silinmeden ÖNCE silinir)
+  add(["marka_varlik"], q("DELETE FROM marka_varlik WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
@@ -1109,7 +1116,21 @@ async function purgeUser(env, site, user) {
   add(["mail_log"], q("DELETE FROM mail_log WHERE user_id = ?", id));
   steps.push(q("DELETE FROM password_resets WHERE user_id = ?", id), q("DELETE FROM sessions WHERE user_id = ?", id));
   steps.push(q("DELETE FROM users WHERE id = ? AND site = ?", id, site));
+  // K1 KVKK: Kütüphane nesneleri (dosya + küçük resim) D1 satırları silinmeden önce R2'den toplu silinir (çağrı başı ≤1000 anahtar;
+  // 250 dosya + 250 küçük resim tavanı tek çağrıya sığar). R2 silme hata atarsa D1 silinmez, hesap silme tekrar denenebilir.
+  // Satırlar silindikten sonra aynı anahtarlar (+ .k) bir kez daha silinir: arada biten eşzamanlı PUT'un nesnesi yetim kalmasın
+  // (batch'ten sonra biten PUT'u varlik.js koşullu UPDATE'i yakalar ve kendi nesnesini siler). İkinci tur en iyi çaba.
+  let rest = [];
+  if (have.has("marka_varlik") && env.VARLIK) {
+    const rows = await listOr(env, "SELECT anahtar, kucuk FROM marka_varlik WHERE user_id = ?", id);
+    const keys = rows.flatMap(r => [r.anahtar, r.kucuk]).filter(Boolean);
+    for (let i = 0; i < keys.length; i += 1000) await env.VARLIK.delete(keys.slice(i, i + 1000));
+    rest = rows.flatMap(r => [r.anahtar, `${r.anahtar}.k`]);
+  }
   await env.DB.batch(steps);
+  try {
+    for (let i = 0; i < rest.length; i += 1000) await env.VARLIK.delete(rest.slice(i, i + 1000));
+  } catch (e) { console.log("purge varlik", String(e?.message || "").slice(0, 80)); }
 }
 
 async function updateProfile(c) {

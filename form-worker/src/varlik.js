@@ -1,0 +1,404 @@
+// K1 Kütüphane deposu (göç 0050 marka_varlik, R2 bağlaması VARLIK = smc-varlik): kullanıcının kalıcı dosyaları (logo, görsel,
+// video, PDF). Yalnız uç listesi olan sitede (app.socialmediacorner.co, sites.js APP_ROUTES) ve AIVIDEO_F18 "kutuphane" bayrağı
+// açıkken (f18Acik: "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). Bağlama yoksa 503 not_ready, tablo yoksa
+// (göçten önce) 503 not_ready.
+// Akış: POST /app/varlik üst veriyle satır açar (durum 'yukleniyor'; tür/mime/boyut/kota/gün burada reddedilir) → PUT …/dosya
+// gövdeyi FixedLengthStream ile R2'ye akıtır (worker baytlara dokunmaz, ücretsiz plan 10 ms CPU) → put SONRASI ilk 16 bayt R2
+// range okumasıyla sihirli bayt denetimi (tutmazsa nesne + satır silinir, 415; yeniden deneme yeni POST) → 'hazir'. Küçük resim istemcide üretilir (webp/jpeg ≤64 KB).
+// Gösterim: görsel/küçük resim oturumla akış (istemci blob: yapar); video 15 dk geçerli HMAC imzalı /v/<id> adresi (Range → 206,
+// ACAO yalnız app kökeni; <video crossOrigin="anonymous"> tuvali kirletmez). İmza anahtarı GEN_SALT (yeni secret yok).
+// Sahiplik her uçta user_id + site (publish-media.js mediaGet sahiplik denetlemez; o kalıp kopyalanmadı). SVG kabul edilmez.
+import { f18Acik } from "./aivideo-posttan.js";
+import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
+
+export const VARLIK_MAX_ADET = 250; // K0: kullanıcı başı dosya
+export const VARLIK_MAX_BAYT = 500_000_000; // K0: kullanıcı başı toplam 500 MB (küçük resimler sayılmaz, ≤64 KB)
+export const VARLIK_GUN = 60; // K0: kullanıcı başı günlük yükleme (POST /app/varlik)
+export const KUCUK_MAX = 65_536; // küçük resim üst sınırı (64 KB)
+export const IMZA_SN = 900; // imzalı okuma adresi 15 dk
+export const SAYFA = 50;
+// K0 dosya başı sınırlar (video 50 MB; Free plan istek gövdesi 100 MB altında)
+export const TUR_MAX = { logo: 10_000_000, gorsel: 10_000_000, video: 50_000_000, pdf: 20_000_000 };
+const RESIM = ["image/png", "image/jpeg", "image/webp"];
+export const TUR_MIME = { logo: RESIM, gorsel: RESIM, video: ["video/mp4", "video/quicktime", "video/webm"], pdf: ["application/pdf"] };
+const KUCUK_MIME = ["image/webp", "image/jpeg"];
+const APP_KOK = "https://app.socialmediacorner.co"; // imzalı okumanın tek CORS kökeni (§0.7)
+const AD_MAX = 120, ETIKET_MAX = 200, ETIKET_TEK = 40;
+const V_PATH = /^\/v\/([1-9]\d{0,15})$/;
+
+// ---- sihirli bayt (ilk 16 bayt; bildirilen mime ile eşleşmeli) ----
+const bas = (b, dizi, o = 0) => dizi.every((x, i) => b[o + i] === x);
+const asc = (b, s, o = 0) => bas(b, [...s].map(ch => ch.charCodeAt(0)), o);
+const BMFF = b => asc(b, "ftyp", 4);
+const SIHIR = {
+  "image/png": b => bas(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  "image/jpeg": b => bas(b, [0xff, 0xd8, 0xff]),
+  "image/webp": b => asc(b, "RIFF") && asc(b, "WEBP", 8),
+  "video/mp4": BMFF,
+  // eski QuickTime dosyaları ftyp'siz başlayabilir: ilk atom moov/mdat/wide/free/skip
+  "video/quicktime": b => BMFF(b) || ["moov", "mdat", "wide", "free", "skip"].some(a => asc(b, a, 4)),
+  "video/webm": b => bas(b, [0x1a, 0x45, 0xdf, 0xa3]),
+  "application/pdf": b => asc(b, "%PDF-"),
+};
+export const sihirTutar = (mime, b) => Boolean(SIHIR[mime]?.(b));
+
+// ---- yardımcılar ----
+// publish-media.js L25-36 kalıbı (kopya; o dosyaya dokunulmaz): gövdeyi bildirilen uzunlukta akıtır, Node testinde akış aynen
+function fixed(src, size) {
+  if (typeof FixedLengthStream !== "function") return { body: src, err: () => null };
+  const { readable, writable } = new FixedLengthStream(size);
+  let why = null;
+  src.pipeTo(writable).catch(e => { why = e ?? new Error("pipe"); });
+  return { body: readable, err: () => why };
+}
+const lengthErr = e => /FixedLengthStream/.test(String(e?.message ?? e ?? ""));
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
+const enc = new TextEncoder();
+
+const json = (body, status, origin, extra) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "content-type": "application/json", "cache-control": "no-store", ...(origin && { "access-control-allow-origin": origin, vary: "Origin" }), ...extra },
+});
+class VErr extends Error {
+  constructor(code, status, extra) { super(code); this.code = code; this.status = status; this.extra = extra; }
+}
+const hata = (code, status, extra) => { throw new VErr(code, status, extra); };
+
+// Dosya yanıtı başlıkları (§0.10): content-type yalnız beyaz listeden, nosniff, attachment (PDF dahil), private no-store
+const dosyaBaslik = (mime, extra) => ({
+  "content-type": mime, "x-content-type-options": "nosniff", "content-disposition": "attachment",
+  "cache-control": "private, no-store", "accept-ranges": "bytes", ...extra,
+});
+const izinliMime = m => (Object.values(TUR_MIME).flat().includes(m) ? m : "application/octet-stream");
+
+const ctypeOf = req => String(req?.headers?.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+function uzunluk(req) {
+  const raw = req?.headers?.get("content-length");
+  if (raw == null || !/^\d{1,12}$/.test(raw.trim())) hata("length", 411);
+  return Number(raw);
+}
+
+// Etiketler: virgüllü dizi ya da dizi → küçük harf (tr), kırpılmış, tekrarsız, her biri ≤40; toplam ≤200.
+// Dizi öğelerindeki virgül de ayırır (saklanan biçim virgüllü; "a,b" tek etiket kalırsa süzgeç ve tekrar denetimi bozulur).
+function etiketler(v) {
+  if (v == null || v === "") return "";
+  const parca = x => (typeof x === "string" ? x.split(",") : hata("bad_input", 400, { field: "etiket" }));
+  const liste = Array.isArray(v) ? v.flatMap(parca) : typeof v === "string" ? parca(v) : hata("bad_input", 400, { field: "etiket" });
+  const out = [];
+  for (const x of liste) {
+    const t = x.replace(/[\u0000-\u001f\u007f]/g, "").trim().toLocaleLowerCase("tr-TR");
+    if (!t) continue;
+    if (t.length > ETIKET_TEK) hata("bad_input", 400, { field: "etiket" });
+    if (!out.includes(t)) out.push(t);
+  }
+  const s = out.join(",");
+  if (s.length > ETIKET_MAX) hata("bad_input", 400, { field: "etiket" });
+  return s;
+}
+function adOf(v) {
+  if (v == null) return "";
+  if (typeof v !== "string") hata("bad_input", 400, { field: "ad" });
+  const s = v.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (s.length > AD_MAX) hata("bad_input", 400, { field: "ad" });
+  return s;
+}
+const olcu = (v, alan, max, tam) => {
+  if (v == null || v === "") return null;
+  if (typeof v !== "number" || !Number.isFinite(v) || v <= 0 || v > max || (tam && !Number.isInteger(v))) hata("bad_input", 400, { field: alan });
+  return v;
+};
+
+const COLS = "id, tur, mime, boyut, ad, etiket, en, boy, sure, durum, kucuk IS NOT NULL AS kucuk, created_at";
+const satirOut = r => ({ ...r, kucuk: Boolean(r.kucuk) });
+
+async function sahip(c, id, ek = "") {
+  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ?${ek}`)
+    .bind(id, c.user.id, c.site).first();
+  return r || hata("not_found", 404);
+}
+const KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ?";
+
+// ---- uçlar ----
+// GET /app/varlik?tur=&etiket=&once=<id>: en yeniden eskiye 50'lik sayfa; sonraki = bir sonraki sayfanın once değeri (yoksa null)
+async function liste(c) {
+  const q = c.query || {}, binds = [c.user.id, c.site];
+  let where = "user_id = ? AND site = ?";
+  if (q.tur) {
+    if (!Object.hasOwn(TUR_MAX, q.tur)) hata("bad_input", 400, { field: "tur" });
+    where += " AND tur = ?"; binds.push(q.tur);
+  }
+  if (q.etiket) {
+    const e = etiketler(String(q.etiket));
+    if (e.includes(",")) hata("bad_input", 400, { field: "etiket" }); // tek etiketle süzülür
+    if (e) { where += " AND instr(',' || etiket || ',', ',' || ? || ',') > 0"; binds.push(e); }
+  }
+  if (q.once) {
+    if (!/^[1-9]\d{0,15}$/.test(String(q.once))) hata("bad_input", 400, { field: "once" });
+    where += " AND id < ?"; binds.push(Number(q.once));
+  }
+  const db = c.env.DB, day = genDay();
+  const gk = await keyOf(c.env, day, "vy", c.user.id);
+  const [l, k, g] = await db.batch([
+    db.prepare(`SELECT ${COLS} FROM marka_varlik WHERE ${where} ORDER BY id DESC LIMIT ${SAYFA + 1}`).bind(...binds),
+    db.prepare(KOTA_SQL).bind(c.user.id, c.site),
+    db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, gk),
+  ]);
+  const rows = (l.results || []).map(satirOut);
+  const sonraki = rows.length > SAYFA ? rows[SAYFA - 1].id : null;
+  const kt = k.results?.[0] || {};
+  return {
+    varliklar: rows.slice(0, SAYFA), sonraki,
+    kota: { adet: Number(kt.adet) || 0, adet_max: VARLIK_MAX_ADET, bayt: Number(kt.bayt) || 0, bayt_max: VARLIK_MAX_BAYT, gun: Number(g.results?.[0]?.n) || 0, gun_max: VARLIK_GUN },
+  };
+}
+
+// POST /app/varlik {tur, mime, boyut, ad?, etiket?, en?, boy?, sure?} → { id, max } (dosya sonra PUT …/dosya ile)
+async function olustur(c) {
+  const b = c.body || {}, env = c.env, db = env.DB;
+  // typeof: ["logo"] gibi dizi hasOwn'da "logo"ya çevrilir, sonra TUR_MIME[dizi] → TypeError 500 olurdu
+  if (typeof b.tur !== "string" || !Object.hasOwn(TUR_MAX, b.tur)) hata("bad_input", 400, { field: "tur" });
+  const mime = String(b.mime ?? "").toLowerCase();
+  if (!TUR_MIME[b.tur].includes(mime)) hata("mime", 415);
+  if (!Number.isSafeInteger(b.boyut) || b.boyut <= 0) hata("bad_input", 400, { field: "boyut" });
+  if (b.boyut > TUR_MAX[b.tur]) hata("size", 413, { max: TUR_MAX[b.tur] });
+  const ad = adOf(b.ad), etiket = etiketler(b.etiket);
+  const en = olcu(b.en, "en", 20000, true), boy = olcu(b.boy, "boy", 20000, true), sure = olcu(b.sure, "sure", 36000, false);
+  const k = await db.prepare(KOTA_SQL).bind(c.user.id, c.site).first();
+  if ((Number(k?.adet) || 0) >= VARLIK_MAX_ADET) hata("kota_adet", 413, { max: VARLIK_MAX_ADET });
+  if ((Number(k?.bayt) || 0) + b.boyut > VARLIK_MAX_BAYT) hata("kota_boyut", 413, { max: VARLIK_MAX_BAYT });
+  // Günlük yükleme sayacı (gen_usage, tür "vy"; genCleanup 2 günden eskiyi siler). Satır açılınca düşer, geri verilmez
+  // (koşullu ekleme kota yarışında reddedilirse geri verilir).
+  const day = genDay(), gk = await keyOf(env, day, "vy", c.user.id);
+  const gun = await db.prepare(UPSERT).bind(day, gk, "vy", 1, VARLIK_GUN).all();
+  if (!gun.results?.length) hata("rate", 429, { limit: VARLIK_GUN });
+  // Kota yarışına karşı ekleme koşullu (iki eşzamanlı istekten biri geçer)
+  const anahtar = `v/${c.user.id}/${hex(16)}`;
+  const r = await db.prepare(
+    `INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, en, boy, sure)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ?) < ?
+       AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ?) + ? <= ? RETURNING id`,
+  ).bind(c.user.id, c.site, b.tur, mime, b.boyut, anahtar, ad, etiket, en, boy, sure, c.user.id, c.site, VARLIK_MAX_ADET, c.user.id, c.site, b.boyut, VARLIK_MAX_BAYT).first();
+  if (!r) {
+    // Yarışı kaybeden istek: sayaç geri, hata kodu o anki kotadan (adet mi boyut mu)
+    await db.prepare(DECR).bind(1, day, gk).run();
+    const k2 = await db.prepare(KOTA_SQL).bind(c.user.id, c.site).first();
+    if ((Number(k2?.adet) || 0) >= VARLIK_MAX_ADET) hata("kota_adet", 413, { max: VARLIK_MAX_ADET });
+    hata("kota_boyut", 413, { max: VARLIK_MAX_BAYT });
+  }
+  return { id: r.id, max: TUR_MAX[b.tur] };
+}
+
+// R2'ye akıt + put sonrası sihirli bayt; tutmazsa nesne silinir. Uzunluk hatası 400 length. VErr ile dönerse anahtarda nesne
+// kalmaz (put düşse de önceki sürüm, örn. eski küçük resim, silinir; satır ona göre güncellenir).
+async function yaz(env, req, key, size, mime) {
+  const src = fixed(req.body, size);
+  try {
+    await env.VARLIK.put(key, src.body, { httpMetadata: { contentType: mime } });
+  } catch (e) {
+    if (lengthErr(e) || lengthErr(src.err())) { await env.VARLIK.delete(key); hata("length", 400); }
+    throw e;
+  }
+  const o = await env.VARLIK.get(key, { range: { offset: 0, length: 16 } });
+  const b = o ? new Uint8Array(await o.arrayBuffer()) : new Uint8Array(0);
+  if (!o || !sihirTutar(mime, b)) { await env.VARLIK.delete(key); hata("icerik", 415); }
+  // FixedLengthStream'in olmadığı ortamda (Node testi) bildirilen boyut nesne boyutuyla da denetlenir
+  if (Number.isFinite(o.size) && o.size !== size) { await env.VARLIK.delete(key); hata("length", 400); }
+}
+
+// PUT /app/varlik/:id/dosya: gövde dosyanın kendisi; content-type ve content-length POST'taki mime/boyut ile aynı olmalı
+async function dosyaYukle(c, id) {
+  const r = await sahip(c, id);
+  if (r.durum === "hazir") hata("hazir", 409);
+  const req = c.req, size = uzunluk(req);
+  if (ctypeOf(req) !== r.mime) hata("mime", 415);
+  if (size === 0 || !req.body) hata("empty", 400);
+  if (size !== r.boyut) hata("length", 400);
+  const db = c.env.DB, own = [id, c.user.id, c.site, r.anahtar];
+  try {
+    await yaz(c.env, req, r.anahtar, size, r.mime);
+  } catch (e) {
+    // İçerik/uzunluk reddi (R2'ye yazılmıştı) satırı kapatır: yeniden deneme yeni POST ister, günlük sayaçtan düşer
+    if (e instanceof VErr) {
+      const d = await db.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? AND durum = 'yukleniyor' RETURNING kucuk").bind(...own).first();
+      if (d?.kucuk) await c.env.VARLIK.delete(d.kucuk);
+    }
+    throw e;
+  }
+  // Koşullu: put sürerken satır silindiyse (silme, hesap silme, temizlik; id yeniden kullanılmış olabilir → anahtar da eşleşir)
+  // nesne yetim kalmasın diye silinir
+  const ok = await db.prepare("UPDATE marka_varlik SET durum = 'hazir' WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? RETURNING id").bind(...own).first();
+  if (!ok) { await c.env.VARLIK.delete(r.anahtar); hata("not_found", 404); }
+  return { id, durum: "hazir" };
+}
+
+// PUT /app/varlik/:id/kucuk: webp/jpeg ≤64 KB; nesne anahtarı <anahtar>.k (yeniden yükleme üzerine yazar)
+async function kucukYukle(c, id) {
+  const r = await sahip(c, id);
+  const req = c.req, size = uzunluk(req), mime = ctypeOf(req);
+  if (!KUCUK_MIME.includes(mime)) hata("mime", 415);
+  if (size === 0 || !req.body) hata("empty", 400);
+  if (size > KUCUK_MAX) hata("size", 413, { max: KUCUK_MAX });
+  const key = `${r.anahtar}.k`, db = c.env.DB, own = [id, c.user.id, c.site, r.anahtar];
+  try {
+    await yaz(c.env, req, key, size, mime);
+  } catch (e) {
+    // Reddedilen yeniden yükleme eski küçük resmi de sildi (aynı anahtar): satır silinmiş nesneyi göstermesin
+    if (e instanceof VErr) await db.prepare("UPDATE marka_varlik SET kucuk = NULL WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ?").bind(...own).run();
+    throw e;
+  }
+  const ok = await db.prepare("UPDATE marka_varlik SET kucuk = ? WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? RETURNING id").bind(key, ...own).first();
+  if (!ok) { await c.env.VARLIK.delete(key); hata("not_found", 404); }
+  return { id, kucuk: true };
+}
+
+// GET /app/varlik/:id ve …/kucuk: oturumlu akış (görseller/PDF; video için imzalı adres)
+async function oku(c, id, kucuk) {
+  const r = await sahip(c, id, " AND durum = 'hazir'");
+  const key = kucuk ? r.kucuk : r.anahtar;
+  if (!key) hata("not_found", 404);
+  const o = await c.env.VARLIK.get(key);
+  if (!o) hata("not_found", 404);
+  const ct = o.httpMetadata?.contentType;
+  const mime = kucuk ? (KUCUK_MIME.includes(ct) ? ct : "application/octet-stream") : izinliMime(r.mime);
+  return new Response(fixed(o.body, o.size).body, {
+    status: 200,
+    headers: dosyaBaslik(mime, { "content-length": String(o.size), ...(c.origin && { "access-control-allow-origin": c.origin, vary: "Origin" }) }),
+  });
+}
+
+async function imzaHex(env, msg) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(String(env.GEN_SALT ?? "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)))].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+const imzaMsg = (id, anahtar, s) => `v1|${id}|${anahtar}|${s}`;
+const esit = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
+// GET /app/varlik/:id/imza → { url, son } (son: saniye cinsinden bitiş). Adres worker'ın kendi kökünde (api.socialmediacorner.co)
+async function imza(c, id) {
+  if (!c.env.GEN_SALT) hata("not_ready", 503);
+  const r = await sahip(c, id, " AND durum = 'hazir'");
+  const s = Math.floor(Date.now() / 1000) + IMZA_SN;
+  const h = await imzaHex(c.env, imzaMsg(id, r.anahtar, s));
+  return { url: `${c.api}/v/${id}?s=${s}&h=${h}`, son: s };
+}
+
+// POST /app/varlik/:id {ad?, etiket?}
+async function guncelle(c, id) {
+  const b = c.body || {};
+  if (b.ad === undefined && b.etiket === undefined) hata("bad_input", 400, { field: "ad" });
+  const r = await sahip(c, id);
+  const ad = b.ad === undefined ? null : adOf(b.ad), etiket = b.etiket === undefined ? null : etiketler(b.etiket);
+  await c.env.DB.prepare("UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket) WHERE id = ? AND user_id = ? AND site = ?")
+    .bind(ad, etiket, r.id, c.user.id, c.site).run();
+  const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ?`).bind(r.id).first();
+  return { varlik: satirOut(s) };
+}
+
+// POST /app/varlik/:id/sil: D1 satırı + nesne + küçük resim aynı istekte. Önce satır (RETURNING): eşzamanlı PUT'un koşullu
+// UPDATE'i satırı bulamaz ve kendi yazdığı nesneyi siler; önce depo silinseydi o arada biten PUT nesneyi yetim bırakırdı.
+async function sil(c, id) {
+  const r = await c.env.DB.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? RETURNING anahtar, kucuk").bind(id, c.user.id, c.site).first();
+  if (!r) hata("not_found", 404);
+  await c.env.VARLIK.delete([r.anahtar, r.kucuk].filter(Boolean));
+  return { id, silindi: true };
+}
+
+// Bayrak → bağlama → tablo → uç. Kapalı bayrak 404 (var olmayan uç gibi). JSON dönen uç nesne verir, akış dönen Response.
+const gate = (fn, kimlikli) => async (c, id) => {
+  try {
+    if (!(await f18Acik({ env: c.env, db: c.env.DB }, c.user.id, "kutuphane"))) hata("not_found", 404);
+    if (!c.env.VARLIK) hata("not_ready", 503);
+    if (kimlikli && !(Number.isSafeInteger(id) && id > 0)) hata("not_found", 404);
+    const out = await fn(c, id);
+    return out instanceof Response ? out : json({ ok: true, ...out }, 200, c.origin);
+  } catch (e) {
+    if (e instanceof VErr) return json({ ok: false, error: e.code, ...e.extra }, e.status, c.origin);
+    if (noTable(e)) return json({ ok: false, error: "not_ready" }, 503, c.origin);
+    throw e;
+  }
+};
+
+export const ROUTES = {
+  "GET varlik": gate(liste),
+  "POST varlik": gate(olustur),
+  "GET varlik/:id": gate((c, id) => oku(c, id, false), true),
+  "POST varlik/:id": gate(guncelle, true),
+  "POST varlik/:id/sil": gate(sil, true),
+  "GET varlik/:id/kucuk": gate((c, id) => oku(c, id, true), true),
+  "GET varlik/:id/imza": gate(imza, true),
+  "PUT varlik/:id/dosya": gate(dosyaYukle, true),
+  "PUT varlik/:id/kucuk": gate(kucukYukle, true),
+};
+// platform.js: "<YÖNTEM> varlik[/:id][/son]" → işleyici (c, id) ya da null
+export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : null);
+// platform.js gövde okumasını atlar (PUT gövdesi dosyanın kendisi, R2'ye akar)
+export const varlikAkis = (method, pathname) => method === "PUT" && /^\/app\/varlik\/\d+\/(dosya|kucuk)\/?$/.test(pathname);
+
+// ---- GET/HEAD /v/<id>?s=&h= (oturumsuz, imzalı; index.js IP yasağı ve e-posta kapısından ÖNCE) ----
+// Sıra: biçim → süre → satır (hazir) → HMAC. Süresi geçmiş, yanlış ya da başka id'ye taşınmış imza ve satırı olmayan id 403.
+// Bayrak burada yeniden okunmaz (imza en çok 15 dk yaşar). Range: bytes=a-b | a- | -n → 206 + content-range; karşılanamaz 416.
+export const isVarlikGet = (req, url) => (req.method === "GET" || req.method === "HEAD") && V_PATH.test(url.pathname);
+const V_CORS = { "access-control-allow-origin": APP_KOK, vary: "Origin", "access-control-expose-headers": "content-range, content-length, accept-ranges" };
+
+export function aralik(h, size) {
+  const m = /^bytes=(\d{0,15})-(\d{0,15})$/.exec(String(h ?? "").trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null; // yok, çoklu ya da bozuk → tam yanıt
+  if (m[1] === "") { // son n bayt
+    const n = Number(m[2]);
+    if (n === 0) return { bos: true };
+    const s = Math.max(0, size - n);
+    return { s, e: size - 1 };
+  }
+  const s = Number(m[1]), e = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  if (s >= size || e < s) return { bos: true };
+  return { s, e };
+}
+
+export async function varlikImzaGet(req, url, env) {
+  const plain = (status, error) => new Response(JSON.stringify({ ok: false, error }), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...V_CORS } });
+  if (!env?.VARLIK || !env?.DB || !env?.GEN_SALT) return plain(503, "not_ready");
+  const id = Number(url.pathname.match(V_PATH)[1]);
+  const s = url.searchParams.get("s") ?? "", h = url.searchParams.get("h") ?? "";
+  if (!/^\d{1,12}$/.test(s) || !/^[0-9a-f]{64}$/.test(h)) return plain(403, "imza");
+  const simdi = Math.floor(Date.now() / 1000);
+  if (Number(s) < simdi || Number(s) > simdi + IMZA_SN + 60) return plain(403, "imza");
+  let r;
+  try {
+    r = await env.DB.prepare("SELECT anahtar, mime, boyut FROM marka_varlik WHERE id = ? AND durum = 'hazir'").bind(id).first();
+  } catch (e) {
+    if (noTable(e)) return plain(503, "not_ready");
+    throw e;
+  }
+  if (!r || !esit(await imzaHex(env, imzaMsg(id, r.anahtar, s)), h)) return plain(403, "imza");
+  const size = Number(r.boyut), mime = izinliMime(r.mime);
+  const a = aralik(req.headers.get("range"), size);
+  if (a?.bos) return new Response(null, { status: 416, headers: { ...dosyaBaslik(mime), ...V_CORS, "content-range": `bytes */${size}` } });
+  const len = a ? a.e - a.s + 1 : size;
+  const hdr = { ...dosyaBaslik(mime), ...V_CORS, "content-length": String(len), ...(a && { "content-range": `bytes ${a.s}-${a.e}/${size}` }) };
+  if (req.method === "HEAD") return new Response(null, { status: a ? 206 : 200, headers: hdr });
+  const o = await env.VARLIK.get(r.anahtar, a ? { range: { offset: a.s, length: len } } : undefined);
+  if (!o) return plain(404, "not_found");
+  return new Response(fixed(o.body, len).body, { status: a ? 206 : 200, headers: hdr });
+}
+
+// ---- saatlik temizlik (generate.js genCleanup içinden; index.js cron bütçesi 2 D1 ifadesi) ----
+// 24 saatten eski 'yukleniyor' satırları: önce anahtarlar okunur, nesneler (≤100 anahtar; saat başı CPU/alt istek sınırı) silinir,
+// sonra satırlar. Kalanı sonraki saate. İki ifade her durumda hazırlanır (bütçe testi hazırlanan ifadeyi sayar).
+export async function varlikCleanup(env) {
+  const db = env?.DB;
+  if (!db) return;
+  const sec = db.prepare("SELECT id, anahtar, kucuk FROM marka_varlik WHERE durum = 'yukleniyor' AND created_at < datetime('now', '-1 day') ORDER BY id LIMIT 50");
+  const del = db.prepare("DELETE FROM marka_varlik WHERE durum = 'yukleniyor' AND id IN (SELECT value FROM json_each(?))");
+  if (!env.VARLIK) return;
+  let rows;
+  try { rows = (await sec.all()).results || []; } catch (e) { if (noTable(e)) return; throw e; }
+  if (!rows.length) return;
+  const keys = [], ids = [];
+  for (const r of rows) {
+    const k = [r.anahtar, r.kucuk].filter(Boolean);
+    if (keys.length + k.length > 100) break;
+    keys.push(...k); ids.push(r.id);
+  }
+  await env.VARLIK.delete(keys);
+  await del.bind(JSON.stringify(ids)).run();
+}

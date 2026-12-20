@@ -13,6 +13,8 @@ import { radarTick } from "./radar.js";
 import { odeme, odemeCron } from "./odeme.js";
 import { chatbot, botCleanup } from "./chatbot.js";
 import { SITES } from "./sites.js";
+// K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
+import { isVarlikGet, varlikImzaGet } from "./varlik.js";
 import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 
@@ -89,9 +91,13 @@ const cmsGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k &
 // firma ve kayıt silme serbest (kullanıcı verisini her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
 const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete", "POST radartakip/:id/delete"]);
 const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit|takip)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
+// K1 Kütüphane (varlik modülü, /app/varlik…): oluşturma, dosya/küçük resim yükleme ve düzenleme kapıda; silme serbest
+// (kullanıcı dosyasını her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
+const VARLIK_FREE = new Set(["POST varlik/:id/sil"]);
+const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ varlik(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
 const gatedPath = (m, p) => {
   if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
-  if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p);
+  if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p) || varlikGated(m, p);
   return GATED.has(`${m} ${p}`);
 };
 const seoCheck = async req => { try { return (await req.clone().json())?.check === true; } catch { return false; } };
@@ -143,6 +149,8 @@ async function route(req, env, ctx) {
   // Yayın videosu (publish-media.js): GET/HEAD /publish/media/<key> herkese açık (Meta/TikTok sunucuları çeker; Origin, oturum,
   // IP yasağı ve e-posta kapısı yok). PUBLISH_ENABLED kapalıyken 503. harden() yalnız eksik CSP/nosniff ekler, content-type kalır.
   if (isMediaGet(req, url)) return mediaGet(req, url, env);
+  // K1 Kütüphane varlığı imzalı okuma (varlik modülü): oturumsuz, imza süresi 15 dk, Range destekli
+  if (isVarlikGet(req, url)) return varlikImzaGet(req, url, env);
   if (url.pathname.startsWith("/rakip/")) return rakip(req, url, env, origin);
   // Meta'nın deauthorize ve veri silme geri çağrıları (oauth modülü; imzalı, sunucudan sunucuya)
   if (/^\/oauth\/instagram\/(deauthorize|delete)$/.test(url.pathname)) return metaCallback(req, url, env);
@@ -237,7 +245,7 @@ export default {
     try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
     // YouTube saklama kuralı (oauth modülü ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
     try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
-    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje ve F18-2 aivideo_kaynak (30 gün, saat çift/tek sırayla: her saat 6 ifade)
+    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje ve F18-2 aivideo_kaynak (30 gün, saat çift/tek sırayla) ve K1 yarım kalmış varlık yüklemeleri (1 gün; R2 nesnesi de silinir): her saat 8 ifade
     try { await genCleanup(env, new Date(event?.scheduledTime || Date.now()).getUTCHours()); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
     // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
@@ -247,11 +255,11 @@ export default {
     // smc form kayıtları saklama (platform modülü smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
     try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
     // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu): bekleyen listesi (1), e-posta başına işaret (1),
-    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası (6 ifade; proje/kaynak saat sırayla), 3 gün saklama
+    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası + K1 yarım varlık (8 ifade; proje/kaynak saat sırayla), 3 gün saklama
     // (2 ifade), chatbot saklama (4 ifade), smc form saklama (1 ifade) düşülür; kalan d1 sırayla puan saklamaya, ödemeye, senkrona,
     // radara ve haftalık rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş
     // o saat atlanır, sonraki saat dener. (Bekleyen e-posta > 26 ise sabit işler yine çalışır: önceden var olan sınır, LIMIT 50.)
-    let d1 = Math.max(0, 50 - 1 - results.length - 5 - 5 - 6 - 2 - 4 - 1);
+    let d1 = Math.max(0, 50 - 1 - results.length - 5 - 5 - 8 - 2 - 4 - 1);
     const kalan = n => { d1 = Math.max(0, d1 - (Number(n) || 0)); };
     // F13-2a puan saklama (aivideo-puan-ogren modülü puanTemizlikDeyim, 3 ifade): 92 günden eski ip_iz boşaltılır,
     // 365 günden eski ya da kullanıcısı silinmiş puan satırı ve 90 günden eski örnek izi silinir. 0042 yoksa sessiz.
