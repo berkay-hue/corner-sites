@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/smc-hesap.css?v=f16">
-<script src="/assets/smc-hesap.js?v=f26" defer></script>
+<script src="/assets/smc-hesap.js?v=f27" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f14" defer></script>
 </head>
@@ -106,6 +106,17 @@
             <div class="alt-sira"><button type="button" class="btn btn-tehlike" id="ab-iptal-evet" aria-describedby="ab-onay-metin">Yes, cancel</button><button type="button" class="btn btn-cizgi" id="ab-vazgec">Keep subscription</button></div>
           </div>
           <div class="bildirim" id="ab-sonuc" role="status" aria-live="polite"></div>
+          <dl class="dokum" id="ay-viral-ek" hidden>
+            <div><dt>Add-on</dt><dd>Viral · 5 videos every month</dd></div>
+            <div><dt>Status</dt><dd id="ve-durum"></dd></div>
+            <div><dt id="ve-tarih-ad">Next renewal</dt><dd id="ve-tarih"></dd></div>
+          </dl>
+          <div class="alt-sira" id="ve-iptal-sira" hidden><button type="button" class="btn btn-cizgi" id="ve-iptal-ac" aria-expanded="false" aria-controls="ve-onay">Cancel Viral add-on</button></div>
+          <div class="bildirim bildirim-uyari" id="ve-onay" hidden>
+            <p id="ve-onay-metin"></p>
+            <div class="alt-sira"><button type="button" class="btn btn-tehlike" id="ve-iptal-evet" aria-describedby="ve-onay-metin">Yes, cancel</button><button type="button" class="btn btn-cizgi" id="ve-vazgec">Keep add-on</button></div>
+          </div>
+          <div class="bildirim" id="ve-sonuc" role="status" aria-live="polite"></div>
           <div class="ay-kota" id="ay-kota" aria-busy="true"><span class="ck-gizli">Loading…</span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
           <div class="alt-sira"><a class="btn btn-cizgi" href="/en/pricing">See plans</a></div>
         </section>

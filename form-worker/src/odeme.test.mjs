@@ -50,7 +50,7 @@ function freshDb({ tablo = true } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(read("../schema.sql"));
   for (const f of MIG) {
-    if (!tablo && f.startsWith("0031")) continue;
+    if (!tablo && (f.startsWith("0031") || f.startsWith("0049"))) continue;  // 0049 abonelik tablosunu ALTER eder
     try { db.exec(read(`../migrations/${f}`)); } catch (e) { if (!/duplicate column/.test(e.message)) throw e; }
   }
   const u = (email, plan, t) => {
@@ -135,8 +135,8 @@ test("webhook V3 imzası: merchantId + secret + olay + abonelik + sipariş + mü
 test("planBul: ref → plan/dönem/para; test planı basic/aylik/try test:true; bilinmeyen null; USD dördü eksikse yalnız TRY", () => {
   const c = iyzCfg(IYZ);
   assert.deepEqual(c.para, ["try", "usd"]);
-  assert.deepEqual(planBul(c, "ref-py-try"), { plan: "pro", donem: "yillik", para: "try" });
-  assert.deepEqual(planBul(c, "ref-ba-usd"), { plan: "basic", donem: "aylik", para: "usd" });
+  assert.deepEqual(planBul(c, "ref-py-try"), { plan: "pro", donem: "yillik", para: "try", tur: "plan" });
+  assert.deepEqual(planBul(c, "ref-ba-usd"), { plan: "basic", donem: "aylik", para: "usd", tur: "plan" });
   assert.deepEqual(planBul(c, "ref-test"), { plan: "basic", donem: "aylik", para: "try", test: true });
   assert.equal(planBul(c, "yok"), null);
   assert.equal(planBul(c, ""), null);
@@ -155,7 +155,7 @@ test("planBul: ref → plan/dönem/para; test planı basic/aylik/try test:true; 
   const TEK = { ODEME_ENABLED: "1", IYZICO: JSON.stringify({ k: "canli-anahtar", s: "gizli-deger", m: "123456", planlar: PLANLAR }) };
   const t1 = iyzCfg(TEK);
   assert.deepEqual([t1.k, t1.s, t1.m, t1.para, t1.test, t1.sandbox], ["canli-anahtar", "gizli-deger", "123456", ["try", "usd"], "ref-test", false]);
-  assert.deepEqual(planBul(t1, "ref-pa-try"), { plan: "pro", donem: "aylik", para: "try" });
+  assert.deepEqual(planBul(t1, "ref-pa-try"), { plan: "pro", donem: "aylik", para: "try", tur: "plan" });
   assert.equal(iyzCfg({ ...IYZ, IYZICO: TEK.IYZICO }).k, "canli-anahtar");
   assert.equal(iyzCfg({ ...IYZ, IYZICO: JSON.stringify({ k: "yeni", s: "y", m: "9", planlar: PLANLAR }) }).k, "yeni");
   // planlar string JSON da olur; bozuk/eksik tek secret → kapalı, eski 4 secret'a düşmez
@@ -642,7 +642,7 @@ test("iyzico kurulum: kurulum betiğinin yazdığı tek secret IYZICO worker'ın
   assert.equal(c.base, "https://api.iyzipay.com");
   assert.equal(c.k, "anahtar");
   assert.equal(c.m, "123");
-  assert.deepEqual(planBul(c, "r4"), { plan: "pro", donem: "yillik", para: "try" });
+  assert.deepEqual(planBul(c, "r4"), { plan: "pro", donem: "yillik", para: "try", tur: "plan" });
   assert.deepEqual(planBul(c, "r5"), { plan: "basic", donem: "aylik", para: "try", test: true });
   assert.equal(planBul(c, "yok"), null);
 });

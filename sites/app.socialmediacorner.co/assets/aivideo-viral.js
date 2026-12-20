@@ -6,7 +6,11 @@
    F18-3: Viral kip anahtarı (kipAnahtar; yalnız aivideo_kredi.viral varsa ve kilitli değilse görünür), B kancası değişimi
    (kancaDegistir/kancaDugme) ve viral hata metinleri. /gen/quota isteği sayfa başına bir kez (quotaAl, paylaşılan söz).
    Yaratıcı + Viral: anahtar Standart ve Yaratıcı kiple birlikte seçilebilir (birbirini kapatmaz); varsayılan Standart'tır,
-   Yaratıcıyla birlikte gövde kip:'yaratici' + viral:true olur, Yaratıcı kredisi ve 1 Viral hakkı düşer (ipucu hep görünür). */
+   Yaratıcıyla birlikte gövde kip:'yaratici' + viral:true olur, Yaratıcı kredisi ve 1 Viral hakkı düşer (ipucu hep görünür).
+   F18-14: viral.satin_al varsa (ödeme açık) kart doğrudan uygulama içi ödeme sayfasına bağlanır (/odeme?urun=paket&paket=…,
+   EN /en/checkout; satin_al.ek ise aylık ek paket /odeme?urun=ek); yoksa iletişim formu yedeği kalır. Kart tüm kilitsiz planlarda
+   bakiye 0 iken; bakiye > 0 iken kip anahtarının altında "Hak al" (#av-viral-al). Dönüş ?viral=tamam|ek|bekliyor|hata →
+   role=status bildirimi, parametre history.replaceState ile silinir; bekliyor'da 20 sn sonra tek yeniden /gen/quota. */
 (function (kok, kur) {
   'use strict';
   var api = kur(kok);
@@ -16,9 +20,15 @@
   'use strict';
   var METIN = {
     tr: { baslik: 'Viral paketi al', govde: 'Viral video hakkın kalmadı. Tek video 299 TL, 5’li paket 1.099 TL (KDV dahil, 12 ay geçerli).',
-      not: 'Ödeme sonrası 1 iş günü içinde tanımlanır.', dugme: 'Paket talep et' },
+      not: 'Ödeme sonrası 1 iş günü içinde tanımlanır.', dugme: 'Paket talep et',
+      notAl: 'Haklar ödeme anında tanımlanır.', tekli: 'Tek video', besli: '5’li paket', ek: 'Aylık ek paket · 5 video', ay: '/ay', hakAl: 'Viral hakkı al',
+      donus: { tamam: 'Ödemen alındı, Viral hakların tanımlandı.', ek: 'Viral ek paketin açıldı, bu ayın 5 hakkı tanımlandı.',
+        bekliyor: 'Ödemen doğrulanıyor; birkaç dakika içinde hakların görünecek.', hata: 'Ödeme tamamlanamadı. Kartından çekim yapıldıysa bize yaz.' } },
     en: { baslik: 'Buy a Viral pack', govde: 'You have no Viral videos left. Single video $7, pack of 5 $25 (VAT included, valid for 12 months).',
-      not: 'Added within 1 business day after payment.', dugme: 'Request a pack' },
+      not: 'Added within 1 business day after payment.', dugme: 'Request a pack',
+      notAl: 'Credits are added as soon as the payment goes through.', tekli: 'Single video', besli: 'Pack of 5', ek: 'Monthly add-on · 5 videos', ay: '/month', hakAl: 'Get Viral credits',
+      donus: { tamam: 'Payment received, your Viral credits have been added.', ek: 'Your Viral add-on is active; this month’s 5 credits have been added.',
+        bekliyor: 'We’re confirming your payment; your credits will appear in a few minutes.', hata: 'The payment didn’t go through. If your card was charged, write to us.' } },
   };
   /* F18-3: viral kip metinleri; puan/kanca seçimi her yerde "deneysel, garanti değil" */
   var KIP_METIN = {
@@ -35,13 +45,40 @@
       isleniyor: 'A viral video for this project is already being prepared; try again shortly.',
       yarBirlikte: 'Viral videos are made in Standard mode by default. If you pick it with Creative, Creative credits and 1 Viral credit are used.' },
   };
+  /* F18-14: düğme tutarları (worker PAKET_KATALOG / VIRAL_EK ile aynı; aivideo-viral-kota.test.mjs denetler) */
+  var FIYAT = { vr_tekli: { tl: 299, usd: 7 }, vr_besli: { tl: 1099, usd: 25 }, ek: { tl: 1099, usd: 25 } };
   function sayi(x) { return typeof x === 'number' && isFinite(x) && x >= 0 ? x : null; }
-  /* gosterilsinMi(quota) → true yalnız plan basic, viral alanı var ve dahil+paket = 0 */
-  function gosterilsinMi(q) {
+  /* bakiye(quota) → dahil + paket Viral hakkı ya da null (alan yok / bozuk) */
+  function bakiye(q) {
     var v = q && q.aivideo_kredi && q.aivideo_kredi.viral;
-    if (!q || q.plan !== 'basic' || !v || typeof v !== 'object') return false;
+    if (!q || q.plan === 'demo' || !v || typeof v !== 'object' || v.kilitli === true) return null;
     var a = sayi(v.dahil_kalan), b = sayi(v.paket_kalan);
-    return a !== null && b !== null && a + b === 0;
+    return a !== null && b !== null ? a + b : null;
+  }
+  /* gosterilsinMi(quota) → true: viral alanı var, kilitli değil (demo / biten deneme hariç tüm planlar) ve dahil+paket = 0 */
+  function gosterilsinMi(q) { return bakiye(q) === 0; }
+  /* satinAl(quota) → { paket:[…], ek:bool, para:[…] } ya da null (ödeme kapalı → iletişim yedeği) */
+  function satinAl(q) {
+    var v = q && q.aivideo_kredi && q.aivideo_kredi.viral, sa = v && v.satin_al;
+    if (!sa || typeof sa !== 'object' || !Array.isArray(sa.paket) || !Array.isArray(sa.para) || !sa.para.length) return null;
+    return { paket: sa.paket.filter(function (k) { return typeof k === 'string'; }), ek: sa.ek === true, para: sa.para };
+  }
+  /* hakAlGoster(quota) → bakiye > 0 ve satın alma açık: kip anahtarının altında "Hak al" */
+  function hakAlGoster(q) { var b = bakiye(q); return b !== null && b > 0 && !!satinAl(q); }
+  /* odemeYolu(en, sorgu) → uygulama içi ödeme sayfası (sabit dış adres yok) */
+  function odemeYolu(en, sorgu) { return (en ? '/en/checkout' : '/odeme') + (sorgu ? '?' + sorgu : ''); }
+  function tutarYaz(en, sa, n) {
+    var usd = en && sa.para.indexOf('usd') >= 0;
+    return usd ? '$' + n.usd : n.tl.toLocaleString('tr-TR') + ' TL';
+  }
+  /* secenekler(en, sa) → [{ ad, href }] kart düğmeleri: tek video, 5'li paket (satin_al.paket'te varsa), aylık ek paket (ek ise) */
+  function secenekler(en, sa) {
+    var M = METIN[en ? 'en' : 'tr'], l = [];
+    if (!sa) return l;
+    if (sa.paket.indexOf('vr_tekli') >= 0) l.push({ ad: M.tekli + ' · ' + tutarYaz(en, sa, FIYAT.vr_tekli), href: odemeYolu(en, 'urun=paket&paket=vr_tekli') });
+    if (sa.paket.indexOf('vr_besli') >= 0) l.push({ ad: M.besli + ' · ' + tutarYaz(en, sa, FIYAT.vr_besli), href: odemeYolu(en, 'urun=paket&paket=vr_besli') });
+    if (sa.ek) l.push({ ad: M.ek + ' · ' + tutarYaz(en, sa, FIYAT.ek) + M.ay, href: odemeYolu(en, 'urun=ek') });
+    return l;
   }
   function baglanti(en, taban) {
     taban = String(taban || '').replace(/\/+$/, '');
@@ -55,15 +92,19 @@
       return u && u.protocol === 'https:' ? u.origin : '';
     } catch (_) { return ''; }
   }
-  /* kart(d, en, href) → <section>; href boşsa düğme yok */
-  function kart(d, en, href) {
-    var M = METIN[en ? 'en' : 'tr'];
+  /* kart(d, en, href, sa) → <section>; sa (satin_al) varsa ödeme sayfası düğmeleri, yoksa iletişim yedeği (href boşsa düğme yok) */
+  function kart(d, en, href, sa) {
+    var M = METIN[en ? 'en' : 'tr'], sc = secenekler(en, sa);
     var s = d.createElement('section'); s.className = 'ck-kart av-kart av-viral'; s.id = 'av-viral';
     s.setAttribute('aria-labelledby', 'h-av-viral');
     var h = d.createElement('h2'); h.id = 'h-av-viral'; h.textContent = M.baslik; s.appendChild(h);
     var p = d.createElement('p'); p.textContent = M.govde; s.appendChild(p);
-    var n = d.createElement('p'); n.className = 'ince'; n.textContent = M.not; s.appendChild(n);
-    if (href) { var a = d.createElement('a'); a.className = 'btn btn-cizgi'; a.href = href; a.textContent = M.dugme; s.appendChild(a); }
+    var n = d.createElement('p'); n.className = 'ince'; n.textContent = sc.length ? M.notAl : M.not; s.appendChild(n);
+    if (sc.length) {
+      var g = d.createElement('div'); g.className = 'ck-btn-grup av-viral-al';
+      sc.forEach(function (x, i) { var b = d.createElement('a'); b.className = i ? 'btn btn-cizgi' : 'btn'; b.href = x.href; b.textContent = x.ad; g.appendChild(b); });
+      s.appendChild(g);
+    } else if (href) { var a = d.createElement('a'); a.className = 'btn btn-cizgi'; a.href = href; a.textContent = M.dugme; s.appendChild(a); }
     return s;
   }
   function jeton(w) {
@@ -103,6 +144,13 @@
     var p = d.createElement('p'); p.className = 'ipucu'; p.id = 'av-viral-kip-not'; p.textContent = M.not; kok.appendChild(p);
     var py = d.createElement('p'); py.className = 'ipucu'; py.id = 'av-viral-kip-yar'; py.textContent = M.yarBirlikte; kok.appendChild(py);
     inp.setAttribute('aria-describedby', 'av-viral-kip-not av-viral-kip-yar');
+    /* F18-14: bakiye > 0 iken "Hak al" (paket seçimi ödeme sayfasında); quota gelince HA_YAZ ile açılır */
+    var hk = d.createElement('p'); hk.className = 'ipucu av-viral-al-k'; hk.hidden = true;
+    var ha = d.createElement('a'); ha.id = 'av-viral-al'; ha.href = odemeYolu(en, 'urun=paket'); ha.textContent = METIN[en ? 'en' : 'tr'].hakAl;
+    hk.appendChild(ha); kok.appendChild(hk);
+    var hy = function (q) { hk.hidden = !hakAlGoster(q); };
+    HA_YAZ = HA_YAZ.filter(function (f) { return f.kok.isConnected !== false; });
+    hy.kok = kok; HA_YAZ.push(hy); if (SON_Q) hy(SON_Q);
     /* viral(): F15 üretim kilidi kutuyu disabled yapar; seçim kilitte de okunur (gönderimde kilit gövdeden önce kurulur) */
     return { kok: kok, viral: function () { return !kok.hidden && inp.checked; },
       goster: function (b) { kok.hidden = !b; },
@@ -171,7 +219,8 @@
     return k === 'viral_hak' || k === 'viral_kilit' || k === 'isleniyor' ? M[k] : '';
   }
   /* quotaAl(w) → Promise<quota|null>; sayfa başına tek POST /gen/quota (kart ve kip anahtarı paylaşır) */
-  var QS = null;
+  var QS = null, SON_Q = null, HA_YAZ = [];
+  function quotaYaz(q) { SON_Q = q; HA_YAZ.forEach(function (f) { try { f(q); } catch (_) {} }); }
   function quotaAl(w) {
     if (QS) return QS;
     var d = w.document, m = d.querySelector('meta[name="api-base"]');
@@ -181,29 +230,55 @@
     QS = w.fetch(API + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
       body: JSON.stringify({ anon: an }), credentials: 'omit', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
-      .then(function (q) { if (!q) QS = null; return q; });
+      .then(function (q) { if (!q) QS = null; else quotaYaz(q); return q; });
     return QS;
+  }
+  /* donus(w, yer) → ödeme dönüşü ?viral=… bildirimi (role=status) + parametre temizliği; kod ya da '' */
+  var DONUS_SINIF = { tamam: 'ck-uyari ck-uyari--ok', ek: 'ck-uyari ck-uyari--ok', bekliyor: 'ck-uyari', hata: 'ck-uyari ck-uyari--hata' };
+  function donus(w, yer) {
+    var k = '';
+    try { k = new URLSearchParams(w.location.search).get('viral') || ''; } catch (_) { k = ''; }
+    if (!Object.prototype.hasOwnProperty.call(DONUS_SINIF, k)) return '';
+    var d = w.document, en = d.documentElement.lang === 'en';
+    if (yer && yer.parentNode && !d.getElementById('av-viral-donus')) {
+      var p = d.createElement('p'); p.id = 'av-viral-donus'; p.className = DONUS_SINIF[k]; p.setAttribute('role', 'status');
+      p.textContent = METIN[en ? 'en' : 'tr'].donus[k];
+      yer.parentNode.insertBefore(p, yer);
+    }
+    try {
+      var u = new URL(w.location.href); u.searchParams.delete('viral');
+      w.history.replaceState(w.history.state, '', u.pathname + u.search + u.hash);
+    } catch (_) {}
+    return k;
+  }
+  /* ciz(w, q) → kart quota'ya göre eklenir/kaldırılır (bekliyor sonrası yeniden sorguda hak geldiyse kart kalkar) */
+  function ciz(w, q) {
+    var d = w.document, yer = d.getElementById('aivideo-kok'), var_ = d.getElementById('av-viral');
+    if (!gosterilsinMi(q)) { if (var_ && var_.parentNode) var_.parentNode.removeChild(var_); return false; }
+    if (var_ || !yer || !yer.parentNode) return !!var_;
+    var en = d.documentElement.lang === 'en';
+    yer.parentNode.insertBefore(kart(d, en, baglanti(en, tanitimKoku(d)), satinAl(q)), yer);
+    return true;
   }
   /* calistir(w): oturum ya da anon kimliği (smc-anon; yoksa öteki modüller gibi üretilir) yoksa hiçbir istek gitmez */
   function calistir(w) {
     var d = w.document, m = d.querySelector('meta[name="api-base"]');
     var API = ((m && m.getAttribute('content')) || '').trim().replace(/\/+$/, '');
-    var tok = jeton(w), an = anon(w), yer = d.getElementById('aivideo-kok');
+    var yer = d.getElementById('aivideo-kok'), dk = donus(w, yer);
+    var tok = jeton(w), an = anon(w);
     if (!API || !tok || !an || !yer || !w.fetch || d.getElementById('av-viral')) return Promise.resolve(false);
-    return quotaAl(w)
-      .then(function (q) {
-        if (!gosterilsinMi(q) || d.getElementById('av-viral')) return false;
-        var en = d.documentElement.lang === 'en';
-        yer.parentNode.insertBefore(kart(d, en, baglanti(en, tanitimKoku(d))), yer);
-        return true;
-      }, function () { return false; });
+    if (dk === 'bekliyor' && typeof w.setTimeout === 'function') {
+      w.setTimeout(function () { QS = null; quotaAl(w).then(function (q) { if (q) ciz(w, q); }, function () {}); }, 20000);
+    }
+    return quotaAl(w).then(function (q) { return ciz(w, q); }, function () { return false; });
   }
   if (kok && kok.document && typeof module === 'undefined') {
     var d = kok.document;
     var bas = function () { calistir(kok); };
     if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', bas); else bas();
   }
-  return { METIN: METIN, gosterilsinMi: gosterilsinMi, baglanti: baglanti, tanitimKoku: tanitimKoku, kart: kart, calistir: calistir,
+  return { METIN: METIN, FIYAT: FIYAT, gosterilsinMi: gosterilsinMi, baglanti: baglanti, tanitimKoku: tanitimKoku, kart: kart, calistir: calistir,
+    satinAl: satinAl, hakAlGoster: hakAlGoster, secenekler: secenekler, odemeYolu: odemeYolu, donus: donus,
     KIP_METIN: KIP_METIN, kipGoster: kipGoster, kipAnahtar: kipAnahtar, kancaAl: kancaAl, filmIsle: filmIsle, kancaDegistir: kancaDegistir,
     kancaDugme: kancaDugme, hata: hata, quotaAl: quotaAl };
 });

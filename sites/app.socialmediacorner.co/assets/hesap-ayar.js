@@ -37,6 +37,12 @@ if(dil==='en')C.en({"Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.":
 "Abonelik şu an iptal edilemedi. Biraz sonra yeniden dene. (Kod: {k})":"The subscription couldn’t be cancelled right now. Try again in a little while. (Code: {k})",
 "İptal ödeme sağlayıcısında yapıldı ama hesabına henüz yansımadı. Yenileme durdu; birkaç dakika sonra sayfayı yenile, sorun sürerse bize yaz. (Kod: {k})":"The cancellation went through at the payment provider but isn’t on your account yet. Renewal has stopped; reload the page in a few minutes and write to us if it persists. (Code: {k})",
 "Ödeme sistemi şu an kapalı. Biraz sonra yeniden dene. (Kod: {k})":"Payments are unavailable right now. Try again in a little while. (Code: {k})",
+"Emin misin? Bu dönemin Viral hakları {t} tarihine kadar kullanılabilir; ek paket sonra yenilenmez.":"Are you sure? This period’s Viral credits stay usable until {t}; the add-on won’t renew after that.",
+"Emin misin? Bu dönemin Viral hakları dönem sonuna kadar kullanılabilir; ek paket sonra yenilenmez.":"Are you sure? This period’s Viral credits stay usable until the end of the period; the add-on won’t renew after that.",
+"Viral ek paketin iptal edildi. Bu dönemin hakları {t} tarihine kadar geçerli; sonra yenilenmez.":"Your Viral add-on is cancelled. This period’s credits stay valid until {t}; it won’t renew after that.",
+"Viral ek paketin iptal edildi. Bu dönemin hakları dönem sonuna kadar geçerli; sonra yenilenmez.":"Your Viral add-on is cancelled. This period’s credits stay valid until the end of the period; it won’t renew after that.",
+"İptal edilecek etkin bir Viral ek paketi bulunamadı. Sayfayı yenileyip yeniden bak. (Kod: {k})":"No active Viral add-on to cancel was found. Reload the page and check again. (Code: {k})",
+"ÖRNEK: Viral ek paketin iptal edildi.":"SAMPLE: Your Viral add-on is cancelled.",
 "ÖRNEK: Aboneliğin iptal edildi.":"SAMPLE: Your subscription is cancelled.",
 "Ödemen alındı, planın açıldı.":"Payment received, your plan is now active.",
 "Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.":"The payment couldn’t be completed. You can try again or write to us.",
@@ -154,7 +160,7 @@ function aboneCiz(){
   var ip=abIptalEdilir(a);if(sira)sira.hidden=!ip;if(!ip)abOnay(false);
   k.hidden=false;
 }
-function aboneDurum(){var k=$('#ay-abone'),s=k&&k.closest('.sheet');if(s)koru(s,aboneCiz,['#ab-iptal-ac','#ay-kota']);else aboneCiz()}
+function aboneDurum(){var k=$('#ay-abone'),s=k&&k.closest('.sheet');function f(){aboneCiz();veCiz()}if(s)koru(s,f,['#ab-iptal-ac','#ve-iptal-ac','#ay-kota']);else f()}
 function iptalKur(){
   var ac=$('#ab-iptal-ac'),ev=$('#ab-iptal-evet'),vz=$('#ab-vazgec'),on=$('#ab-onay');if(!ac||!ev||!vz||!on)return;
   ac.addEventListener('click',function(){if(bosMu(ac)||!abIptalEdilir(abone()))return;var acik=on.hidden;abSonuc('');abOnay(acik);if(acik)ev.focus()});
@@ -182,6 +188,56 @@ function iptalKur(){
     });
   });
 }
+/* ---- F18-14: Viral ek paketi (aylık 5 Viral video). /auth/me viral_ek {durum, para, donem_bitis[, iptal_zaman]}; yoksa bölüm gizli.
+   İptal ana planla aynı iki adım; POST /odeme/iptal {"tur":"viral"} yalnız ek paketi iptal eder → {ok, viral_ek}. Dönemin hakları bitişe kadar kalır. */
+function vEk(){var u=KU(),a=u&&u.viral_ek;return a&&typeof a==='object'&&/^(aktif|odenmedi|iptal|bitti)$/.test(a.durum)?a:null}
+function veSonuc(tr,tur,p){var k=$('#ve-sonuc');if(!k)return;k.className='bildirim'+(tur?' bildirim-'+tur:'');k.textContent='';if(tr)k.appendChild(el('p',null,t(tr,p)))}
+function veOnay(ac){var on=$('#ve-onay'),b=$('#ve-iptal-ac');if(!on||!b)return;
+  if(ac){var tr=abTarih((vEk()||{}).donem_bitis);$('#ve-onay-metin').textContent=tr?t('Emin misin? Bu dönemin Viral hakları {t} tarihine kadar kullanılabilir; ek paket sonra yenilenmez.',{t:tr}):t('Emin misin? Bu dönemin Viral hakları dönem sonuna kadar kullanılabilir; ek paket sonra yenilenmez.')}
+  on.hidden=!ac;b.setAttribute('aria-expanded',ac?'true':'false')}
+function veCiz(){
+  var k=$('#ay-viral-ek');if(!k)return;var a=vEk(),sira=$('#ve-iptal-sira');
+  if(!a){k.hidden=true;if(sira)sira.hidden=true;veOnay(false);return}
+  var tr=abTarih(a.donem_bitis),gecti=abMs(a.donem_bitis)<Date.now(),durum=$('#ve-durum'),rz;
+  durum.textContent='';
+  if(a.durum==='aktif')rz=['rozet-ok','Etkin'];
+  else if(a.durum==='odenmedi')rz=['rozet-uyari','Ödeme alınamadı'];
+  else if(a.durum==='iptal'&&tr&&!gecti)rz=null;
+  else if(a.durum==='iptal'&&!tr)rz=['rozet-sessiz','İptal edildi'];
+  else rz=['rozet-sessiz','Sona erdi'];
+  if(rz)durum.appendChild(el('span','rozet '+rz[0],t(rz[1])));
+  else durum.appendChild(el('span',null,t('İptal edildi, {t} tarihine kadar açık',{t:tr})));
+  $('#ve-tarih-ad').textContent=t(a.durum==='aktif'?'Sonraki yenileme':'Bitiş tarihi');
+  $('#ve-tarih').textContent=tr;$('#ve-tarih').parentNode.hidden=!tr;
+  var ip=abIptalEdilir(a);if(sira)sira.hidden=!ip;if(!ip)veOnay(false);
+  k.hidden=false;
+}
+function veIptalKur(){
+  var ac=$('#ve-iptal-ac'),ev=$('#ve-iptal-evet'),vz=$('#ve-vazgec'),on=$('#ve-onay');if(!ac||!ev||!vz||!on)return;
+  ac.addEventListener('click',function(){if(bosMu(ac)||!abIptalEdilir(vEk()))return;var acik=on.hidden;veSonuc('');veOnay(acik);if(acik)ev.focus()});
+  vz.addEventListener('click',function(){if(bosMu(ev))return;veOnay(false);ac.focus()});
+  on.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bosMu(ev)){e.preventDefault();veOnay(false);ac.focus()}});
+  ev.addEventListener('click',function(){
+    if(bosMu(ev))return;var bitir=mesgul(ev,'İptal ediliyor…');
+    function bitti(a){bitir();if(a)KU().viral_ek=a;veOnay(false);veCiz();
+      var tr=abTarih(a&&a.donem_bitis);veSonuc(tr?'Viral ek paketin iptal edildi. Bu dönemin hakları {t} tarihine kadar geçerli; sonra yenilenmez.':'Viral ek paketin iptal edildi. Bu dönemin hakları dönem sonuna kadar geçerli; sonra yenilenmez.','ok',{t:tr});
+      var h=$('#h-ay-plan');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus()}}
+    if(ORNEK){zaman(function(){var a=vEk(),y={};for(var x in a)y[x]=a[x];y.durum='iptal';bitti(y);veSonuc('ÖRNEK: Viral ek paketin iptal edildi.','ok')},600);return}
+    istek('/odeme/iptal','POST',{tur:'viral'}).then(function(j){
+      if(j._s===200&&j.ok){bitti(j.viral_ek&&typeof j.viral_ek==='object'?j.viral_ek:null);return}
+      bitir();
+      if(j._s===401){C.oturumBitti();return}
+      var m={abonelik_yok:'İptal edilecek etkin bir Viral ek paketi bulunamadı. Sayfayı yenileyip yeniden bak. (Kod: {k})',
+        iptal_edilemedi:'Abonelik şu an iptal edilemedi. Biraz sonra yeniden dene. (Kod: {k})',
+        kayit_yazilamadi:'İptal ödeme sağlayıcısında yapıldı ama hesabına henüz yansımadı. Yenileme durdu; birkaç dakika sonra sayfayı yenile, sorun sürerse bize yaz. (Kod: {k})',
+        odeme_kapali:'Ödeme sistemi şu an kapalı. Biraz sonra yeniden dene. (Kod: {k})'};
+      var tr=typeof j.error==='string'&&Object.prototype.hasOwnProperty.call(m,j.error)?m[j.error]:'';
+      if(tr){veSonuc(tr,'hata',{k:j.error});if(j.error==='kayit_yazilamadi'||j.error==='abonelik_yok')veOnay(false);return}
+      if(j._s===0){veSonuc('Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})','hata',{k:'network'});return}
+      genelHata(j);
+    });
+  });
+}
 /* ödeme dönüşü (/odeme/donus → ?odeme=tamam|hata): bildirim satırı + Plan sekmesi; parametre adresten silinir (yenilemede tekrar çıkmaz) */
 function odemeDonus(){
   var q=/(?:^|[?&])odeme=([^&]*)/.exec(location.search);if(!q)return;
@@ -193,7 +249,7 @@ function odemeDonus(){
   else if(q[1]==='hata')bildir('Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.','hata');
 }
 
-C.indirKur();ayarKur();epostaKur();iptalKur();odemeDonus();
+C.indirKur();ayarKur();epostaKur();iptalKur();veIptalKur();odemeDonus();
 return {dogrulaDurum:function(){dogrulaDurum();aboneDurum()}};
 }};
 })();

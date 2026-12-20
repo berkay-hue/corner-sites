@@ -51,8 +51,8 @@ for (const [yol, b] of Object.entries(SAYFALAR)) {
     for (const s of h.match(/<script[^>]*>/g) || []) assert.match(s, /src="\//, s);
   });
   test(`${yol}: kabuk, sürüm, noindex, tek h1, sözleşmeler`, () => {
-    assert.ok(h.includes('/assets/odeme.js?v=f1'));
-    assert.ok(h.includes('/assets/odeme.css?v=f1'));
+    assert.ok(h.includes('/assets/odeme.js?v=f3'));
+    assert.ok(h.includes('/assets/odeme.css?v=f2'));
     assert.ok(h.includes('giris-kapisi.js'));
     assert.match(h, /data-sayfa="odeme"[^>]*data-korumali|data-korumali[^>]*data-sayfa="odeme"/);
     assert.match(h, /<meta name="robots" content="noindex/);

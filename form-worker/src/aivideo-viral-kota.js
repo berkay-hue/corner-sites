@@ -14,7 +14,10 @@
 // Bayrak AIVIDEO_F18.viral (aivideo-posttan.js f18Acik ile aynı anlam): ""=yalnız yönetim, "3,7"=bu kullanıcılar + yönetim, "1"=herkes.
 import { keyOf, genDay, noTable } from "./generate.js";
 import { yonetimMi } from "./aivideo.js";
-import { viralHak, VIRAL_PAKET } from "./plans.js";
+import { viralHak, VIRAL_PAKET, planOf } from "./plans.js";
+// F18-14 satin_al: döngüsel içe aktarma (odeme → odeme-paket → bu modül); bağlar yalnız fonksiyon içinde kullanılır.
+import { iyzCfg, ENGEL_EK_SQL, ODEME_PARA } from "./odeme.js";
+import { proGorunur } from "./aivideo-pro.js";
 
 export const VIRAL_TUR = Object.freeze(["vr", "vp"]);
 const AY_KEY = Object.freeze({ vr: id => "u:" + id, vp: id => "p:u:" + id });
@@ -36,7 +39,7 @@ export async function viralAcik(c, uid) {
   return yonetimMi(c, uid);
 }
 
-const kilitli = P => !P || P.plan === "demo" || Boolean(P.trial_ended);
+export const kilitli = P => !P || P.plan === "demo" || Boolean(P.trial_ended);
 
 // → { dahil_kalan, paket_kalan, pro_dahil_kalan, pro_paket_kalan } (tablolar yoksa 0)
 // Kilitli (demo / deneme bitti) hesapta hakDus hiç düşmez: hepsi 0 + kilitli:true (bakiye satırları durur, plan yükselince görünür).
@@ -67,7 +70,25 @@ export async function viralKredi(c, a, now = Date.now()) {
   const v = { dahil_kalan: d.dahil_kalan, paket_kalan: d.paket_kalan, pro_paket_kalan: d.pro_paket_kalan };
   if (d.pro_dahil_kalan > 0) v.pro_dahil_kalan = d.pro_dahil_kalan;
   if (d.kilitli) v.kilitli = true;
+  const sa = await satinAl(c, a);
+  if (sa) v.satin_al = sa;
   return v;
+}
+
+// F18-14: ödeme açıkken satın alma seçenekleri → { paket: [...], ek: bool, para: [...] } | null (alan yok → istemci iletişim yedeği).
+// Sandbox anahtarlarıyla (yalnız ?test=1 akışı) düğme gösterilmez. vp paketleri yalnız Viral Pro kapısı açıkken.
+// ek = ek paket plan ref'i var + ana plan basic/pro + açık/ödenmemiş ek abonelik yok (+1 D1 sorgusu, yalnız bayrak açık kullanıcıda).
+export async function satinAl(c, a) {
+  const cfg = iyzCfg(c.env);
+  if (!cfg || cfg.sandbox) return null;
+  const paket = ["vr_tekli", "vr_besli"];
+  if (await proGorunur(c).catch(() => false)) paket.push("vp_tekli", "vp_uclu");
+  let ek = ODEME_PARA.some(p => cfg.para.includes(p) && cfg.ek?.[p]) && ["basic", "pro"].includes(planOf(a.user));
+  if (ek) {
+    try { ek = !(await c.db.prepare(ENGEL_EK_SQL).bind(a.user.id).first()); }
+    catch (e) { if (!noTable(e)) throw e; ek = false; }
+  }
+  return { paket, ek, para: [...cfg.para] };
 }
 
 const isaretKey = (env, day, uid, tur, proje) => keyOf(env, day, "avv", `${uid}:${tur}:${proje}`);

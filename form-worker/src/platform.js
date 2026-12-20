@@ -19,7 +19,7 @@ import { CMS_ROUTES, siteOut } from "./cms.js";
 // Faz 13 Rakip Radarı (radar modülü yalnız plans.js'i import eder; döngü yok)
 import { RADAR_ROUTES } from "./radar.js";
 // iyzico aboneliği (odeme modülü platform.js'ten import eder; döngü yalnız çağrı anında kullanılır)
-import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
+import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar, ekOzet } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
@@ -112,10 +112,12 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     // Yönetici ise admin: true; kendi yetkileri (admin hariç) perms, yoksa alan yok. A15: yalnız app.socialmediacorner.co'da
     // (plan sütunu varsa) plan; demo'da ayrıca trial_ends_at (ISO) + trial_ended. Öbür sitelerin yanıtı aynen.
     // iyzico aboneliği (0031): smc'de satır varsa abonelik {plan, donem, para, durum, donem_bitis[, iptal_zaman]}; yoksa alan yok.
+    // F18-14 (0049): Viral ek paket aboneliği varsa viral_ek {durum, para, donem_bitis[, iptal_zaman]}; yoksa alan yok.
     if (route === "GET /auth/me") {
       const p = await perms(c) || [], own = p.filter(x => x !== "admin");
       const abone = site === SMC_APP ? await aboneOzet(env, c.user.id) : null;
-      return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(abone && { abonelik: abone }), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
+      const ek = site === SMC_APP ? await ekOzet(env, c.user.id) : null;
+      return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(abone && { abonelik: abone }), ...(ek && { viral_ek: ek }), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
     }
     if (route === "POST /auth/logout") {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
@@ -171,7 +173,9 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   // F11 AI Video yaratıcı sahne kütüphanesi (aday → onayli/gizli)
   "GET /app/admin/sahne", "POST /app/admin/sahne-karar",
   // F13-1 AI Video puanlama yönetim özeti (yalnız okuma); F13-2b haftalık rapor (yalnız okuma)
-  "GET /app/admin/puan", "GET /app/admin/puan-rapor"]);
+  "GET /app/admin/puan", "GET /app/admin/puan-rapor",
+  // F18-14 Viral paket satın alımları + ek paket abonelikleri (yalnız okuma; APP_RE üç parçalı yol taşımaz → tireli)
+  "GET /app/admin/cost-paket"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -777,6 +781,8 @@ const ACCT = {
   "GET admin/puan": c => smcAdminPuan(c),
   // F13-2b haftalık puan raporu (cron yazar, burası yalnız okur; 0042 yoksa 503 migration_pending)
   "GET admin/puan-rapor": c => smcAdminPuanRapor(c),
+  // F18-14 paket satın alımları (SMC_EXTRA; 0049 yoksa 503 migration_pending)
+  "GET admin/cost-paket": c => smcAdminCostPaket(c),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -988,6 +994,9 @@ async function exportData(c) {
     // F18-8 (0044): Viral / Viral Pro paket bakiyeleri (tablo yoksa boş; ödeme referansı ve tutar kullanıcının kendi satın alması)
     aivideo_bakiye: await listOr(env, `SELECT id, tur, adet, kalan, kaynak, odeme_ref, tutar, para, created_at, son_kullanma FROM aivideo_bakiye
       WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // F18-14 (0049): tek seferlik paket siparişleri (tablo yoksa boş). token_hash, conv_id, fatura_json verilmez
+    paket_siparis: await listOr(env, `SELECT id, paket, tur, adet, tutar, para, durum, iyz_odeme_ref, odenen, created_at FROM paket_siparis
+      WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez); F13-2a (0042): ip_iz (IP öneki
     // izi, ham IP saklanmaz; 0042 öncesi sütun yoksa alan verilmez)
     aivideo_puan: await listOr(env, puanExportSql(true), user.id).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), user.id); throw e; }),
@@ -1070,6 +1079,7 @@ async function purgeUser(env, site, user) {
   // F18-8 (0044): Viral / Viral Pro aylık dahil hak sayaçları ("viral:YYYY-MM", key u:<id> ve p:u:<id>) ve paket bakiyeleri
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key IN (?, ?) AND day GLOB 'viral:*'", "u:" + id, "p:u:" + id));
   add(["aivideo_bakiye"], q("DELETE FROM aivideo_bakiye WHERE user_id = ?", id));
+  // F18-14 (0049): paket_siparis silinmez (abonelik ile aynı gerekçe: ödeme/fatura kaydı, e-Arşiv ve iade takibi elle)
   // Faz 13 Rakip Radarı (0029): içerik ve durum firma üzerinden, elle kayıtlar ve firmalar user_id ile
   add(["radar_blog", "radar_firma"], q("DELETE FROM radar_blog WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
   add(["radar_durum", "radar_firma"], q("DELETE FROM radar_durum WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
@@ -2472,6 +2482,42 @@ const sayiIn = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v
 // yoksa kabul edilir (409 gecerli_gun_dolu): yalnız fiyatsız kalmış günleri doldurur, fiyatlanmış bir günün maliyetini değiştiremez.
 const COST_ILK_GUN = "2026-12-14";
 const PRICE_ALAN = [["in", "in_per_m"], ["out", "out_per_m"], ["cache_read", "cr_per_m"], ["cache_write_5m", "cw5_per_m"], ["cache_write_1h", "cw1h_per_m"]];
+// ---- F18-14 GET admin/cost-paket?limit=50 (0049; tablo yoksa 503 migration_pending) ----
+// siparisler: paket_siparis son N (tüm durumlar; hata satırları iade takibi için görünür). ek: Viral ek paket abonelikleri
+// (abonelik tur='viral', bekliyor hariç) + yenilenen dönem sayısı (aivideo_bakiye odeme_ref 'ek:<ref>:%'). toplam_30g: son 30 gün
+// ödenmiş (test hariç) paket tutarı + ek paket dönemleri (para birimine göre kuruş/cent) ve vr/vp adet. token_hash/fatura/conv_id/iyz_odeme_ref dönmez;
+// odenen (iyzico'nun bildirdiği ödenen tutar) dolu bir hata satırı iade takibi ister.
+const PAKET_LIMIT_MAX = 200;
+const smcAdminCostPaket = costRoute(async c => {
+  const { env } = c, ham = c.query.limit ?? "";
+  need(ham === "" || /^[1-9]\d{0,3}$/.test(ham), "limit", 400);
+  const limit = ham === "" ? 50 : Math.min(PAKET_LIMIT_MAX, Number(ham));
+  const [sip, ek, top, ekTop] = await Promise.all([
+    listAll(env, `SELECT s.id, s.user_id, u.email, s.paket, s.tur, s.adet, s.tutar, s.para, s.durum, s.test, s.hata_kod, s.odenen, s.created_at
+      FROM paket_siparis s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id DESC LIMIT ?`, limit),
+    listAll(env, `SELECT a.user_id, u.email, a.durum, a.para, a.donem_bitis, a.created_at,
+      (SELECT count(*) FROM aivideo_bakiye b WHERE a.iyz_abonelik_ref IS NOT NULL AND b.odeme_ref LIKE 'ek:' || a.iyz_abonelik_ref || ':%') AS donem_sayisi
+      FROM abonelik a LEFT JOIN users u ON u.id = a.user_id WHERE a.tur = 'viral' AND a.durum <> 'bekliyor' ORDER BY a.id DESC LIMIT ?`, limit),
+    listAll(env, `SELECT para, tur, SUM(tutar) AS t, SUM(adet) AS n FROM paket_siparis WHERE durum = 'odendi' AND test = 0
+      AND created_at > datetime('now', '-30 days') GROUP BY para, tur`),
+    listAll(env, `SELECT para, SUM(tutar) AS t, SUM(adet) AS n FROM aivideo_bakiye WHERE kaynak = 'odeme' AND odeme_ref LIKE 'ek:%'
+      AND created_at > ? GROUP BY para`, Date.now() - 30 * 864e5),
+  ]);
+  const toplam = { TRY: 0, USD: 0, adet_vr: 0, adet_vp: 0 };
+  for (const r of top) {
+    if (r.para in toplam) toplam[r.para] += Number(r.t) || 0;
+    if (r.tur === "vr" || r.tur === "vp") toplam["adet_" + r.tur] += Number(r.n) || 0;
+  }
+  for (const r of ekTop) { if (r.para in toplam) toplam[r.para] += Number(r.t) || 0; toplam.adet_vr += Number(r.n) || 0; }
+  return ok(c, {
+    siparisler: sip.map(r => ({ id: r.id, user_id: r.user_id, email: r.email ?? null, paket: r.paket, tur: r.tur, adet: r.adet, tutar: r.tutar,
+      para: r.para, durum: r.durum, test: r.test === 1, hata_kod: r.hata_kod ?? null, odenen: r.odenen ?? null, created_at: r.created_at })),
+    ek: ek.map(r => ({ user_id: r.user_id, email: r.email ?? null, durum: r.durum, para: r.para, donem_bitis: r.donem_bitis ?? null,
+      created_at: r.created_at, donem_sayisi: r.donem_sayisi || 0 })),
+    toplam_30g: toplam,
+  });
+});
+
 const smcAdminCostPrice = costRoute(async c => {
   costYazma(c);
   const { env } = c, b = c.body, model = b.model;

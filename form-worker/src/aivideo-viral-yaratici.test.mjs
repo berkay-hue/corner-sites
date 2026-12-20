@@ -53,7 +53,9 @@ test("kipAnahtar: TR/EN yarBirlikte metni birebir; iki ipucu hep görünür ve a
     const M = VR.KIP_METIN[en ? "en" : "tr"];
     const k = VR.kipAnahtar(sahteDom(), en), { inp, ipucu, yarIpucu } = parcala(k);
     assert.deepEqual(Object.keys(k).sort(), ["goster", "isaretle", "kok", "viral"], "yaratici/degisti yok");
-    assert.equal(k.kok.children.length, 3);
+    assert.equal(k.kok.children.length, 4, "F18-14: 4. çocuk gizli Hak al ipucu");
+    assert.equal(k.kok.children[3].hidden, true);
+    assert.equal(k.kok.children[3].children[0].href, en ? "/en/checkout?urun=paket" : "/odeme?urun=paket");
     assert.equal(ipucu.textContent, M.not);
     assert.equal(ipucu.attrs.id ?? ipucu.id, "av-viral-kip-not");
     assert.equal(yarIpucu.textContent, M.yarBirlikte);

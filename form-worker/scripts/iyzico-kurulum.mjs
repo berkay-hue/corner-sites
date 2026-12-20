@@ -1,8 +1,11 @@
 // app.socialmediacorner.co — iyzico abonelik kurulumu (Berkay çalıştırır, her ortam için BİR kez):
-//   node form-worker/scripts/iyzico-kurulum.mjs [--usd] [--test]
+//   node form-worker/scripts/iyzico-kurulum.mjs [--usd] [--test] [--viral]
 // 1) Fiyat sayfalarındaki (fiyatlar.html, en/pricing.html) tutarları aşağıdaki sabitlerle karşılaştırır; uyuşmazsa durur.
 // 2) iyzico'da "Social Media Corner Stüdyo" ürününü (ya da yapıştırılan ürün ref'ini) ve fiyat planlarını oluşturur:
-//    TRY basic/pro × aylık/yıllık (KDV dahil); --usd ile *_usd planları; --test ile 1 TL'lik test_aylik_try (yalnız yönetici).
+//    TRY basic/pro × aylık/yıllık (KDV dahil); --usd ile *_usd planları; --test ile 1 TL'lik test_aylik_try (yalnız yönetici);
+//    --viral ile aylık Viral ek paket planı viral_aylik_try (--usd ile viral_aylik_usd) (F18-14).
+//    Ürünün mevcut planlarından tanınan HER bilinen anahtar bayraktan bağımsız JSON'a eklenir (ör. --viral tek başına
+//    çalıştırılınca USD/test anahtarları düşmez); yazmadan önce yalnız anahtar adları listelenir ve onay istenir.
 //    Ürün ref'i yapıştırılırsa o ürünün mevcut planları okunur; aynı ad + para + tutar + dönemli plan varsa yeniden
 //    kullanılır, yalnız eksikler oluşturulur (yarıda kalan çalıştırma tekrarlanınca kopya plan açılmaz).
 // 3) Tek secret IYZICO = {"k","s","m","planlar"} JSON'unu corner-forms worker'ına `npx wrangler secret put` ile stdin'den
@@ -22,6 +25,8 @@ export const PLAN_FIYAT = Object.freeze({
   TRY: Object.freeze({ basic: Object.freeze({ aylik: 1799, yillik: 18566 }), pro: Object.freeze({ aylik: 3299, yillik: 34046 }) }),
   USD: Object.freeze({ basic: Object.freeze({ aylik: 39, yillik: 402 }), pro: Object.freeze({ aylik: 79, yillik: 815 }) }),
 });
+// F18-14 aylık Viral ek paket (KDV dahil; form-worker/src/plans.js VIRAL_EK ile aynı). Ayrı sabit: PLAN_FIYAT'ın TRY/USD yapısı bozulmasın.
+export const VIRAL_EK_FIYAT = Object.freeze({ TRY: 1099, USD: 25 });
 export const URUN_AD = "Social Media Corner Stüdyo";
 const PLAN_AD = { basic: "Basic", pro: "Pro" };
 
@@ -51,6 +56,22 @@ export function fiyatKarsilastir(para, html) {
     if (s[plan][donem] !== PLAN_FIYAT[para][plan][donem]) fark.push(`${para} ${plan} ${donem}: sayfa ${s[plan][donem]}, betik ${PLAN_FIYAT[para][plan][donem]}`);
   }
   return fark;
+}
+
+// F18-14: fiyat sayfasında [data-viral-ek-tutar] varsa değeri ("1.099 TL" / "$25" ya da öznitelik değeri) → sayı; yoksa null.
+export function viralEkFiyatOku(html) {
+  const m = /<[^>]*\bdata-viral-ek-tutar(?:="([^"]*)")?[^>]*>([^<]*)/.exec(String(html || ""));
+  if (!m) return null;
+  const n = Number(String(m[1] || m[2] || "").replace(/[^\d]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : NaN;
+}
+
+// --viral: sayfada tutar varsa VIRAL_EK_FIYAT ile karşılaştırılır (uyuşmazlık listesi); öğe yoksa denetim atlanır (boş liste).
+export function viralFiyatKarsilastir(para, html) {
+  const n = viralEkFiyatOku(html);
+  if (n === null) return [];
+  if (Number.isNaN(n)) return [`${para} viral ek: data-viral-ek-tutar okunamadı`];
+  return n === VIRAL_EK_FIYAT[para] ? [] : [`${para} viral ek: sayfa ${n}, betik ${VIRAL_EK_FIYAT[para]}`];
 }
 
 // Gizli giriş: terminalde ham kip (raw mode), karakterler ekrana HİÇ yazılmaz (readline yankısı yok; geri silme, yapıştırma,
@@ -117,7 +138,8 @@ async function iyz(c, yol, body) {
 }
 
 // Kurulacak planlar (sıra = oluşturma sırası). Ad + para + tutar + dönem, mevcut planla eşleştirmenin anahtarı.
-export function istenenPlanlar(paralar, test) {
+// viral (F18-14, isteğe bağlı 3. parametre): para başına "Viral Ek Paket Aylık" MONTHLY planı eklenir.
+export function istenenPlanlar(paralar, test, { viral = false } = {}) {
   const out = [];
   for (const para of paralar) for (const plan of ["basic", "pro"]) for (const donem of ["aylik", "yillik"]) {
     const fiyat = PLAN_FIYAT[para][plan][donem];
@@ -128,6 +150,11 @@ export function istenenPlanlar(paralar, test) {
       etiket: `${PLAN_AD[plan]} ${donem}: ${para === "USD" ? `$${fiyat}` : `${fiyat.toLocaleString("tr-TR")} TL`} (KDV dahil)`,
     });
   }
+  if (viral) for (const para of paralar) out.push({
+    anahtar: `viral_aylik_${para.toLowerCase()}`, name: `Viral Ek Paket Aylık${para === "USD" ? " (USD)" : ""}`,
+    price: VIRAL_EK_FIYAT[para], currencyCode: para, paymentInterval: "MONTHLY", viral: true,
+    etiket: `Viral ek paket aylık (${para}): ${para === "USD" ? `$${VIRAL_EK_FIYAT[para]}` : `${VIRAL_EK_FIYAT[para].toLocaleString("tr-TR")} TL`} (KDV dahil)`,
+  });
   if (test) out.push({
     anahtar: "test_aylik_try", name: "Test Aylık", price: 1, currencyCode: "TRY", paymentInterval: "MONTHLY", test: true,
     etiket: "Test aylık: 1 TL (yalnız yönetici, localStorage smc_odeme_test=1)",
@@ -140,6 +167,17 @@ export function mevcutPlanlar(mevcut, ist) {
   return (Array.isArray(mevcut) ? mevcut : []).filter(p => p && typeof p.referenceCode === "string" && p.referenceCode
     && p.name === ist.name && p.currencyCode === ist.currencyCode && Number(p.price) === ist.price
     && p.paymentInterval === ist.paymentInterval && Number(p.paymentIntervalCount ?? 1) === 1);
+}
+
+// Kayıp önleme (F18-14): ürünün mevcut planları içinden bayraktan bağımsız tanınan HER bilinen anahtar → ilk ref.
+// Bilinen = TRY+USD × basic/pro × aylık/yıllık, test_aylik_try, viral_aylik_try/usd (ad + para + tutar + dönem aynı).
+export function bilinenAnahtarlar(mevcut) {
+  const out = {};
+  for (const ist of istenenPlanlar(["TRY", "USD"], true, { viral: true })) {
+    const v = mevcutPlanlar(mevcut, ist);
+    if (v.length) out[ist.anahtar] = v[0].referenceCode;
+  }
+  return out;
 }
 
 // Worker'ın okuduğu tek secret (odeme.js iyzCfg)
@@ -181,10 +219,11 @@ function secretYaz(ad, deger) {
 }
 
 async function main() {
-  const usd = process.argv.includes("--usd"), test = process.argv.includes("--test");
+  const usd = process.argv.includes("--usd"), test = process.argv.includes("--test"), viral = process.argv.includes("--viral");
   const paralar = usd ? ["TRY", "USD"] : ["TRY"];
   for (const para of paralar) {
-    const fark = fiyatKarsilastir(para, readFileSync(FIYAT_SAYFA[para], "utf8"));
+    const html = readFileSync(FIYAT_SAYFA[para], "utf8");
+    const fark = [...fiyatKarsilastir(para, html), ...(viral ? viralFiyatKarsilastir(para, html) : [])];
     if (fark.length) { console.log(`Fiyat sayfası ile betik sabitleri uyuşmuyor, çıkılıyor:\n  ${fark.join("\n  ")}`); process.exit(1); }
   }
   console.log(`Fiyatlar sayfalarla aynı (${paralar.join(", ")}).`);
@@ -217,7 +256,8 @@ async function main() {
     console.log(`  ✓ Ürün oluşturuldu (yarıda kalırsa tekrar çalıştırırken bu kodu yapıştır: ${urunRef})`);
   }
 
-  const eslesme = {};
+  // Bayraktan bağımsız: üründe zaten olan bilinen planlar korunur (secret tek JSON olarak baştan yazılıyor)
+  const eslesme = bilinenAnahtarlar(mevcut);
   const planYap = async ist => {
     const var_ = mevcutPlanlar(mevcut, ist);
     if (var_.length) {
@@ -233,7 +273,7 @@ async function main() {
     eslesme[ist.anahtar] = p.referenceCode;
     console.log(`  ✓ ${ist.etiket} — oluşturuldu`);
   };
-  for (const ist of istenenPlanlar(paralar, test)) {
+  for (const ist of istenenPlanlar(paralar, test, { viral })) {
     if (!ist.test) { await planYap(ist); continue; }
     try { await planYap(ist); } catch (e) { console.log(`  ! Test planı hazırlanamadı, onsuz devam ediliyor: ${e.message}`); }
   }
@@ -242,6 +282,11 @@ async function main() {
   console.log(`\nÜrün: ${urunRef}`);
   for (const [a, r] of Object.entries(eslesme)) console.log(`  ${a}: ${r}`);
 
+  // Yazmadan önce yalnız anahtar adları (ref ve sırlar yazılmaz) + onay
+  console.log(`\nSecret'a yazılacak plan anahtarları (${Object.keys(eslesme).length}): ${Object.keys(eslesme).join(", ")}`);
+  let onay = "";
+  while (!onay) onay = (await sor("IYZICO secret'ı bu anahtarlarla baştan yazılsın mı? (evet/hayır): ")).toLocaleLowerCase("tr");
+  if (onay !== "evet") { console.log("Vazgeçildi; secret yazılmadı (iyzico'da açılan planlar ürün ref'iyle tekrar çalıştırınca yeniden kullanılır)."); process.exit(0); }
   console.log("\nCloudflare secret'ı yazılıyor (corner-forms)…");
   secretYaz("IYZICO", iyzicoSecret(k, s, m, eslesme));
   console.log("\nBitti. Sırada: iyzico panelinde abonelik bildirim adresi https://api.socialmediacorner.co/odeme/webhook,");

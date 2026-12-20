@@ -13,22 +13,27 @@
 // Yenileme/başarısız çekim: POST /odeme/webhook (X-IYZ-SIGNATURE-V3). Dönem bitişi + 3 gün: saatlik odemeCron.
 import { platformSite, bearerToken, sessionUser, smcIpBanned, noEmail } from "./platform.js";
 import { smtpReady, smtpSend, smtpFrom } from "./smtp.js";
+import { planOf, VIRAL_EK } from "./plans.js";
+import { viralAcik } from "./aivideo-viral-kota.js";
+// F18-14 tek seferlik paket akışı (döngüsel içe aktarma: iki modül de birbirinin bağlarını yalnız fonksiyon içinde kullanır)
+import { paketSayfa, paketDonus, paketWebhook, paketCron, paketDurum, sonFatura, faturaGet } from "./odeme-paket.js";
 
-const API = "https://api.socialmediacorner.co";
-const APP = "https://app.socialmediacorner.co";
-const SMC = "app.socialmediacorner.co";
+export const API = "https://api.socialmediacorner.co";
+export const APP = "https://app.socialmediacorner.co";
+export const SMC = "app.socialmediacorner.co";
 export const ODEME_PLAN = Object.freeze(["basic", "pro"]);
 export const ODEME_DONEM = Object.freeze(["aylik", "yillik"]);
 export const ODEME_PARA = Object.freeze(["try", "usd"]);
 export const DONEM_AY = Object.freeze({ aylik: 1, yillik: 12 });
-const REF_RE = /^[A-Za-z0-9_-]{1,80}$/;
+export const REF_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const GUN = 864e5;
 const enc = new TextEncoder();
-const noTable = e => /no such table/i.test(String(e?.message || e));
-const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async s => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
-const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-const str = (v, n) => String(v ?? "").trim().slice(0, n);
+// F18-14: "no such column" da göç eksikliği sayılır (0049 abonelik.tur göçten önce deploy edilirse ödeme 503 kapalı, 500 değil)
+export const noTable = e => /no such (table|column)/i.test(String(e?.message || e));
+export const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+export const sha256 = async s => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+export const str = (v, n) => String(v ?? "").trim().slice(0, n);
 
 // ---- yapılandırma ----
 // bayraksiz: ODEME_ENABLED'a bakmadan anahtarlar (dönüş, webhook, iptal, cron, hesap silme). Eksik/bozuk → null.
@@ -59,15 +64,20 @@ export function iyzCfg(env, { bayraksiz = false } = {}) {
   }
   if (!para.includes("try")) return null;
   const test = typeof p.test_aylik_try === "string" && REF_RE.test(p.test_aylik_try) ? p.test_aylik_try : null;
+  // F18-14 aylık Viral ek paketi (iyzico abonelik planı): para birimi başına ref ya da null. Bozuk/eksik → null, ana cfg yine geçerli.
+  const ek = {};
+  for (const pr of ODEME_PARA) { const v = p[`viral_aylik_${pr}`]; ek[pr] = typeof v === "string" && REF_RE.test(v) && para.includes(pr) ? v : null; }
   const sandbox = String(k).startsWith("sandbox-");
-  return { k: String(k), s: String(s), m: String(m), planlar, para, test, sandbox, base: sandbox ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
+  return { k: String(k), s: String(s), m: String(m), planlar, para, test, ek, sandbox, base: sandbox ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
 }
 
-// iyzico fiyat planı ref'i → {plan, donem, para[, test]}; bilinmeyen null. Test planı basic/aylik/try sayılır, test:true.
+// iyzico fiyat planı ref'i → {plan, donem, para, tur[, test]}; bilinmeyen null. Test planı basic/aylik/try sayılır, test:true
+// (test nesnesi F18-14 öncesiyle aynı; tur alanı yok = 'plan'). Viral ek paketi → {plan:'viral', donem:'aylik', para, tur:'viral'}.
 export function planBul(c, ref) {
   if (!c || !ref) return null;
   if (c.test && ref === c.test) return { plan: "basic", donem: "aylik", para: "try", test: true };
-  for (const [k, v] of Object.entries(c.planlar)) if (v === ref) { const [plan, donem, para] = k.split("_"); return { plan, donem, para }; }
+  for (const [k, v] of Object.entries(c.planlar)) if (v === ref) { const [plan, donem, para] = k.split("_"); return { plan, donem, para, tur: "plan" }; }
+  for (const pr of ODEME_PARA) if (c.ek?.[pr] && c.ek[pr] === ref) return { plan: "viral", donem: "aylik", para: pr, tur: "viral" };
   return null;
 }
 
@@ -139,12 +149,12 @@ const donemUzat = (bitisMs, donem, now) => {
 };
 
 // ---- ortak yanıtlar ----
-const jsonY = (body, status, origin, extra = {}) => new Response(JSON.stringify(body), {
+export const jsonY = (body, status, origin, extra = {}) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json", "cache-control": "no-store", ...(origin && { "access-control-allow-origin": origin, vary: "Origin" }), ...extra },
 });
-const kapali = origin => jsonY({ ok: false, error: "odeme_kapali" }, 503, origin);
+export const kapali = origin => jsonY({ ok: false, error: "odeme_kapali" }, 503, origin);
 
-const METIN = {
+export const METIN = {
   tr: {
     plans: "/fiyatlar", geri: "Planlara dön", iletisim: "Bizimle iletişime geçin", iletisimUrl: "https://socialmediacorner.co/iletisim",
     kapali: ["Online ödeme kapalı", "Online ödeme şu an açık değil. Plan için bizimle iletişime geçebilirsiniz."],
@@ -158,7 +168,12 @@ const METIN = {
     cok: ["Çok fazla deneme", "Son bir saatte çok fazla ödeme denemesi yapıldı. Lütfen biraz sonra tekrar deneyin."],
     hata: ["Ödeme başlatılamadı", "Ödeme şu an başlatılamadı. Lütfen biraz sonra tekrar deneyin ya da bizimle iletişime geçin."],
     odemeBaslik: "Güvenli ödeme", odemeNot: "Kart bilgileriniz Social Media Corner'a değil, doğrudan iyzico'ya iletilir.", vazgec: "Vazgeç",
-    f: { ad: "Ad ve soyad gerekli.", tel: "Cep telefonu 05xx xxx xx xx biçiminde olmalı.", tckn: "T.C. kimlik no 11 hane olmalı (boş bırakabilirsiniz).",
+    ekKapali: ["Ek paket açık değil", "Aylık Viral ek paketi şu an online satın alınamıyor. Bizimle iletişime geçebilirsiniz."],
+    viralKapali: ["Viral açık değil", "Viral videolar hesabınızda henüz açık değil."],
+    anaPlanYok: ["Önce bir plan gerekli", "Viral satın almak için hesabınızda geçerli bir Basic ya da Pro planı olmalı."],
+    ekVar: ["Ek paketiniz zaten var", "Hesabınızda açık bir aylık Viral ek paketi var. Hesap ayarlarından yönetebilirsiniz."],
+    paketBaslik: "Viral paketi · güvenli ödeme", paketNot: "Tek seferlik ödeme; haklar ödeme anında tanımlanır ve 12 ay geçerlidir.",
+    f: { kayitli: "Kayıtlı fatura bilgisi bulunamadı; lütfen fatura alanlarını doldurun.", ad: "Ad ve soyad gerekli.", tel: "Cep telefonu 05xx xxx xx xx biçiminde olmalı.", tckn: "T.C. kimlik no 11 hane olmalı (boş bırakabilirsiniz).",
       vkn: "Vergi no 10 hane olmalı (boş bırakabilirsiniz).", adres: "Fatura adresi eksik görünüyor.", sehir: "Şehir gerekli.", ulke: "Ülke gerekli." },
   },
   en: {
@@ -174,18 +189,23 @@ const METIN = {
     cok: ["Too many attempts", "Too many payment attempts in the last hour. Please try again later."],
     hata: ["Could not start payment", "Payment could not be started right now. Please try again later or contact us."],
     odemeBaslik: "Secure payment", odemeNot: "Your card details go straight to iyzico, not to Social Media Corner.", vazgec: "Cancel",
-    f: { ad: "First and last name are required.", tel: "Enter a valid mobile number with country code (e.g. +44…).", tckn: "Turkish ID number must be 11 digits (optional).",
+    ekKapali: ["Add-on not available", "The monthly Viral add-on can't be bought online right now. Contact us instead."],
+    viralKapali: ["Viral is not enabled", "Viral videos are not enabled on your account yet."],
+    anaPlanYok: ["A plan is required first", "You need an active Basic or Pro plan to buy Viral."],
+    ekVar: ["You already have the add-on", "Your account already has an active monthly Viral add-on. Manage it in Account settings."],
+    paketBaslik: "Viral pack · secure payment", paketNot: "One-time payment; credits are added as soon as you pay and stay valid for 12 months.",
+    f: { kayitli: "No saved billing details found; please fill in the billing fields.", ad: "First and last name are required.", tel: "Enter a valid mobile number with country code (e.g. +44…).", tckn: "Turkish ID number must be 11 digits (optional).",
       vkn: "Tax number must be 10 digits (optional).", adres: "The billing address looks incomplete.", sehir: "City is required.", ulke: "Country is required." },
   },
 };
-const dilOf = v => (v === "en" ? "en" : "tr");
+export const dilOf = v => (v === "en" ? "en" : "tr");
 
 // Küçük sonuç sayfası (CSP: betik yok, yalnız satır içi stil)
 const SAYFA_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 const SAYFA_STIL = "body{margin:0;background:#f6f6f4;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1a1a1a}"
   + "main{max-width:560px;margin:48px auto;padding:0 18px}h1{font-size:21px;margin:0 0 10px}p{margin:0 0 14px;color:#444;font-size:15px;line-height:1.5}"
   + "a{color:#7a4b00}.b{display:inline-block;margin-right:14px}";
-function sayfa(dil, [baslik, govde], status) {
+export function sayfa(dil, [baslik, govde], status) {
   const t = METIN[dil];
   const html = `<!doctype html><html lang="${dil}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<meta name="robots" content="noindex"><title>${esc(baslik)} · Social Media Corner</title><style>${SAYFA_STIL}</style></head>`
@@ -195,13 +215,13 @@ function sayfa(dil, [baslik, govde], status) {
 }
 
 // İstek kökeni: Origin, yoksa (ya da "null") Referer'in kökeni
-function istekKoken(req) {
+export function istekKoken(req) {
   const o = req.headers.get("origin");
   if (o && o !== "null") return o;
   try { return new URL(req.headers.get("referer") || "").origin; } catch { return null; }
 }
 
-async function admin(env, userId) {
+export async function admin(env, userId) {
   try { return !!(await env.DB.prepare("SELECT 1 FROM user_perms WHERE user_id = ? AND perm = 'admin'").bind(userId).first()); }
   catch (e) { if (noTable(e)) return false; throw e; }
 }
@@ -228,9 +248,11 @@ export function faturaOku(f, dil, para) {
   return { ad, soyad, gsm: tel, tckn, vkn, firma, vergi_dairesi: vd, adres, sehir, ulke };
 }
 
-// Kullanıcının yeni satın almayı engelleyen aboneliği: aktif, ya da dönemi süren iptal/ödenmedi
+// Kullanıcının yeni satın almayı engelleyen aboneliği: aktif, ya da dönemi süren iptal/ödenmedi.
+// F18-14: tür başına ayrı (0049 abonelik.tur): ana plan ('plan') ek paketi ('viral') engellemez, tersi de.
 const ENGEL_KOSUL = "(durum = 'aktif' OR (durum IN ('iptal', 'odenmedi') AND donem_bitis IS NOT NULL AND datetime(donem_bitis) > datetime('now')))";
-const ENGEL_SQL = `SELECT id FROM abonelik WHERE user_id = ? AND ${ENGEL_KOSUL} LIMIT 1`;
+const ENGEL_SQL = `SELECT id FROM abonelik WHERE user_id = ? AND tur = 'plan' AND ${ENGEL_KOSUL} LIMIT 1`;
+export const ENGEL_EK_SQL = `SELECT id FROM abonelik WHERE user_id = ? AND tur = 'viral' AND ${ENGEL_KOSUL} LIMIT 1`;
 
 // ---- uçlar ----
 // index modülü: /odeme/donus ve /odeme/webhook Origin/IP/e-posta kapılarının dışında; öbürleri burada.
@@ -241,6 +263,9 @@ export async function odeme(req, url, env, origin, ctx) {
   if (p === "/odeme/iptal" && req.method === "POST") return iptal(req, env, origin, ctx);
   if (p === "/odeme/donus" && (req.method === "GET" || req.method === "POST")) return donus(req, url, env, ctx);
   if (p === "/odeme/webhook" && req.method === "POST") return webhook(req, env, ctx);
+  // F18-14 tek seferlik Viral / Viral Pro paketi (odeme-paket.js)
+  if (p === "/odeme/paket" && req.method === "POST") return paketSayfa(req, env);
+  if (p === "/odeme/paket/donus" && (req.method === "GET" || req.method === "POST")) return paketDonus(req, url, env, ctx);
   return jsonY({ ok: false }, 404, origin);
 }
 
@@ -249,16 +274,18 @@ async function durum(req, url, env, origin) {
   const c = iyzCfg(env);
   if (!c) return kapali(origin);
   const test = url.searchParams.get("test") === "1";
-  let abonelik = null;
+  let abonelik = null, user = null;
   const token = bearerToken(req);
   if (token && platformSite(env, origin) === SMC) {
-    const user = await sessionUser(env, token, SMC);
+    user = await sessionUser(env, token, SMC);
     if (user) {
       try { abonelik = await aboneOzet(env, user.id); }
       catch (e) { if (!noTable(e)) throw e; return kapali(origin); }
     }
   }
-  return jsonY({ ok: true, acik: !c.sandbox || test, test, sandbox: c.sandbox, para: c.para, abonelik }, 200, origin);
+  // F18-14: viral_ek (aylık ek paket), paket (tek seferlik), fatura_kayitli (maskeli son fatura) — odeme-paket.js paketDurum
+  const ek = await paketDurum(env, c, user, test, token);
+  return jsonY({ ok: true, acik: !c.sandbox || test, test, sandbox: c.sandbox, para: c.para, abonelik, ...ek }, 200, origin);
 }
 
 // POST /odeme/sayfa (form): iyzico ödeme formunu başlatır, nonce'lu CSP'li sayfada gösterir
@@ -279,10 +306,20 @@ async function odemeSayfa(req, env) {
   // Sandbox anahtarıyla yalnız test akışı (durum ucu acik:false der; doğrudan POST da geçmez)
   if (c.sandbox && !istekTest) return sayfa(dil, t.kapali, 503);
   const testPlan = str(f.get("plan"), 20) === "test";
-  let plan, donem, para, ref;
+  // F18-14 aylık Viral ek paketi: plan=viral (dönem hep aylık). Ana plan ENGEL'i bu yolda sorulmaz; ek paket ENGEL'i sorulur.
+  const ekPlan = str(f.get("plan"), 20) === "viral";
+  let plan, donem, para, ref, tur = "plan";
   if (testPlan) {
     if (!istekTest || !c.test || !(await admin(env, user.id))) return sayfa(dil, t.plan, 400);
     [plan, donem, para, ref] = ["basic", "aylik", "try", c.test];
+  } else if (ekPlan) {
+    [plan, donem, tur] = ["viral", "aylik", "viral"];
+    para = str(f.get("para"), 5).toLowerCase() || (dil === "en" ? "usd" : "try");
+    if (!ODEME_PARA.includes(para)) return sayfa(dil, t.plan, 400);
+    ref = c.ek?.[para] || null;
+    if (!ref) return sayfa(dil, t.ekKapali, 503);
+    if (!(await viralAcik({ env, db: env.DB }, user.id))) return sayfa(dil, t.viralKapali, 403);
+    if (!["basic", "pro"].includes(planOf(user))) return sayfa(dil, t.anaPlanYok, 409);
   } else {
     plan = str(f.get("plan"), 20); donem = str(f.get("donem"), 10); para = str(f.get("para"), 5).toLowerCase() || (dil === "en" ? "usd" : "try");
     if (!c.para.includes(para) && dil === "en" && !f.get("para")) para = "try";
@@ -290,10 +327,13 @@ async function odemeSayfa(req, env) {
     if (!ref) return sayfa(dil, t.plan, 400);
   }
   if (f.get("onbilgi") !== "1" || f.get("mesafeli") !== "1") return sayfa(dil, t.onay, 400);
-  const fa = faturaOku(f, dil, para);
+  let fa;
+  try { fa = await faturaSec(env, f, dil, para, user.id); }
+  catch (e) { if (noTable(e)) return sayfa(dil, t.kapali, 503); throw e; }
   if (fa.hata) return sayfa(dil, [t.fatura, fa.hata], 400);
   try {
-    if (await env.DB.prepare(ENGEL_SQL).bind(user.id).first()) return sayfa(dil, t.aktif, 409);
+    if (ekPlan) { if (await env.DB.prepare(ENGEL_EK_SQL).bind(user.id).first()) return sayfa(dil, t.ekVar, 409); }
+    else if (await env.DB.prepare(ENGEL_SQL).bind(user.id).first()) return sayfa(dil, t.aktif, 409);
     const n = await env.DB.prepare("SELECT count(*) AS n FROM abonelik WHERE user_id = ? AND durum = 'bekliyor' AND created_at > datetime('now', '-1 hour')").bind(user.id).first();
     if ((n?.n || 0) >= 10) return sayfa(dil, t.cok, 429);
   } catch (e) { if (noTable(e)) return sayfa(dil, t.kapali, 503); throw e; }
@@ -310,13 +350,30 @@ async function odemeSayfa(req, env) {
   if (!icerik || !token) return sayfa(dil, t.hata, 502);
   const fatura = { ...fa, eposta: user.email, dil, ...(testPlan && { test: true }) };
   try {
-    await env.DB.prepare("INSERT INTO abonelik (user_id, plan, donem, para, durum, iyz_plan_ref, token_hash, fatura_json) VALUES (?, ?, ?, ?, 'bekliyor', ?, ?, ?)")
+    // Ana plan INSERT'i tur sütununu yazmaz (DEFAULT 'plan'): 0049 göçünden önce deploy edilse de ana ödeme bozulmaz
+    if (ekPlan) await env.DB.prepare("INSERT INTO abonelik (user_id, plan, donem, para, durum, iyz_plan_ref, token_hash, fatura_json, tur) VALUES (?, ?, ?, ?, 'bekliyor', ?, ?, ?, ?)")
+      .bind(user.id, plan, donem, para.toUpperCase(), ref, await sha256(token), JSON.stringify(fatura), tur).run();
+    else await env.DB.prepare("INSERT INTO abonelik (user_id, plan, donem, para, durum, iyz_plan_ref, token_hash, fatura_json) VALUES (?, ?, ?, ?, 'bekliyor', ?, ?, ?)")
       .bind(user.id, plan, donem, para.toUpperCase(), ref, await sha256(token), JSON.stringify(fatura)).run();
   } catch (e) { console.log("odeme bekliyor yazılamadı", String(e?.message || e).slice(0, 80)); return sayfa(dil, t.hata, 500); }
+  return odemeHtml(dil, t.odemeBaslik, t.odemeNot, icerik);
+}
+
+// Kayıtlı fatura (F18-14 §3.5): fatura=kayitli → son fatura kaydı faturaOku ile yeniden doğrulanır; yoksa form alanları.
+export async function faturaSec(env, f, dil, para, userId) {
+  if (f.get("fatura") !== "kayitli") return faturaOku(f, dil, para);
+  const k = await sonFatura(env, userId);
+  if (!k) return { hata: METIN[dil].f.kayitli };
+  return faturaOku(faturaGet(k), dil, para);
+}
+
+// iyzico ödeme formu sayfası (nonce'lu CSP). /odeme/sayfa ve /odeme/paket ortak.
+export function odemeHtml(dil, baslik, not, icerik) {
+  const t = METIN[dil];
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
   const html = `<!doctype html><html lang="${dil}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
-    + `<meta name="robots" content="noindex"><title>${esc(t.odemeBaslik)} · Social Media Corner</title><style>${SAYFA_STIL}</style></head>`
-    + `<body><main><h1>${esc(t.odemeBaslik)}</h1><p>${esc(t.odemeNot)} <a href="${APP}${t.plans}">${esc(t.vazgec)}</a></p>`
+    + `<meta name="robots" content="noindex"><title>${esc(baslik)} · Social Media Corner</title><style>${SAYFA_STIL}</style></head>`
+    + `<body><main><h1>${esc(baslik)}</h1><p>${esc(not)} <a href="${APP}${t.plans}">${esc(t.vazgec)}</a></p>`
     + `<div id="iyzipay-checkout-form" class="responsive"></div>${icerik.replace(/<script\b/gi, `<script nonce="${nonce}"`)}</main></body></html>`;
   return new Response(html, { headers: {
     "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer",
@@ -326,8 +383,12 @@ async function odemeSayfa(req, env) {
 
 // iyzico ödeme formu sonucu (tarayıcı iyzico'dan gelir; Origin kapısı yok). Sonuç iyzico'dan doğrulanır, token bekleyen satırla eşleşir.
 async function donus(req, url, env, ctx) {
-  let dil = "tr";
-  const geri = d => new Response(null, { status: 303, headers: { location: `${APP}${dil === "en" ? "/en/hesap/settings" : "/hesap/ayarlar"}?odeme=${d}`, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+  let dil = "tr", viral = false;
+  // F18-14: ek paket (tur='viral') dönüşü AI Video sayfasına: başarı ?viral=ek, öteki her sonuç ?viral=hata
+  const geri = d => new Response(null, { status: 303, headers: {
+    location: viral ? `${APP}${dil === "en" ? "/en/ai-video" : "/ai-video"}?viral=${d === "tamam" ? "ek" : "hata"}`
+      : `${APP}${dil === "en" ? "/en/hesap/settings" : "/hesap/ayarlar"}?odeme=${d}`,
+    "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   const c = iyzCfg(env, { bayraksiz: true });
   if (!c) return geri("hata");
   let token = "";
@@ -339,7 +400,8 @@ async function donus(req, url, env, ctx) {
   try {
     row = await env.DB.prepare("SELECT * FROM abonelik WHERE token_hash = ? ORDER BY id DESC LIMIT 1").bind(th).first();
   } catch (e) { if (noTable(e)) return geri("hata"); throw e; }
-  if (row) { try { dil = dilOf(JSON.parse(row.fatura_json || "{}").dil); } catch {} }
+  if (row) { try { dil = dilOf(JSON.parse(row.fatura_json || "{}").dil); } catch {} viral = row.tur === "viral"; }
+  const rowTur = row?.tur === "viral" ? "viral" : "plan";
   // Aynı dönüş iki kez gelirse (geri tuşu, iyzico POST + GET) ikincisi zaten aktif satırı görür
   if (row && row.durum === "aktif") return geri("tamam");
   if (!row || row.durum !== "bekliyor" || (zamanOku(row.created_at) ?? 0) < Date.now() - 3 * 36e5) { console.log("odeme dönüş: bekleyen satır yok"); return geri("hata"); }
@@ -347,7 +409,7 @@ async function donus(req, url, env, ctx) {
   const d = r.ok ? r.d : null;
   if (!d || String(d.subscriptionStatus || "").toUpperCase() !== "ACTIVE") { console.log("odeme dönüş: abonelik ACTIVE değil", str(d?.subscriptionStatus, 20)); return geri("hata"); }
   const pl = planBul(c, d.pricingPlanReferenceCode);
-  if (!pl || pl.plan !== row.plan || pl.donem !== row.donem || pl.para.toUpperCase() !== row.para || d.pricingPlanReferenceCode !== row.iyz_plan_ref) { console.log("odeme dönüş: plan uyuşmadı"); return geri("hata"); }
+  if (!pl || pl.plan !== row.plan || pl.donem !== row.donem || pl.para.toUpperCase() !== row.para || (pl.tur || "plan") !== rowTur || d.pricingPlanReferenceCode !== row.iyz_plan_ref) { console.log("odeme dönüş: plan uyuşmadı"); return geri("hata"); }
   const aboneRef = str(d.referenceCode, 80);
   if (!REF_RE.test(aboneRef)) return geri("hata");
   const now = Date.now();
@@ -360,19 +422,21 @@ async function donus(req, url, env, ctx) {
   let fazla = null;
   try {
     if (!(await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(row.user_id).first())) fazla = "hesap_yok";
-    else if (await env.DB.prepare(`SELECT id FROM abonelik WHERE user_id = ? AND id <> ? AND ${ENGEL_KOSUL} LIMIT 1`).bind(row.user_id, row.id).first()) fazla = "cift";
+    else if (await env.DB.prepare(`SELECT id FROM abonelik WHERE user_id = ? AND id <> ? AND tur = ? AND ${ENGEL_KOSUL} LIMIT 1`).bind(row.user_id, row.id, rowTur).first()) fazla = "cift";
   } catch (e) { console.log("odeme dönüş D1", String(e?.message || e).slice(0, 80)); return geri("hata"); }
   if (fazla) return fazlaKapat(env, c, row, aboneRef, musteriRef, fazla, geri);
   // Sıra önemli: perm_log ve users yalnız ilk ifade satırı değiştirdiyse (changes() aynı bağlantıdaki son ifade) yazılır;
   // iki dönüş yarışırsa ikincisi hiçbir şey yazmaz. NOT EXISTS: aynı anda öbür sekmenin dönüşü aktif yaptıysa bu satır bekliyor kalır.
   const st = [
     env.DB.prepare(`UPDATE abonelik SET durum = 'aktif', iyz_abonelik_ref = ?, iyz_musteri_ref = ?, donem_bitis = ?, updated_at = datetime('now') WHERE id = ? AND durum = 'bekliyor'
-      AND NOT EXISTS (SELECT 1 FROM abonelik b WHERE b.user_id = ? AND b.id <> ? AND ${ENGEL_KOSUL.replace(/\b(durum|donem_bitis)\b/g, "b.$1")})`)
-      .bind(aboneRef, musteriRef, bitis, row.id, row.user_id, row.id),
+      AND NOT EXISTS (SELECT 1 FROM abonelik b WHERE b.user_id = ? AND b.id <> ? AND b.tur = ? AND ${ENGEL_KOSUL.replace(/\b(durum|donem_bitis)\b/g, "b.$1")})`)
+      .bind(aboneRef, musteriRef, bitis, row.id, row.user_id, row.id, rowTur),
     env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT NULL, ?, ?, 1 WHERE changes() > 0").bind(row.user_id, `odeme:${fa.test ? "test" : row.plan}_${row.donem}`),
   ];
+  // Ek paket: users.plan'a dokunulmaz; ilk dönemin 5 Viral hakkı aynı batch'te (changes() zinciri: yalnız UPDATE değiştirdiyse)
+  if (viral) st.push(...ekKrediSt(env.DB, row, bitis, now, aboneRef));
   // Test satırı plan açmaz; enterprise elle verilmiş plan korunur. changes(): bir önceki INSERT (yalnız ilk UPDATE değiştirdiyse 1)
-  if (!fa.test) st.push(env.DB.prepare("UPDATE users SET plan = ? WHERE id = ? AND (plan IS NULL OR plan IN ('demo', 'basic', 'pro')) AND changes() > 0").bind(row.plan, row.user_id));
+  else if (!fa.test) st.push(env.DB.prepare("UPDATE users SET plan = ? WHERE id = ? AND (plan IS NULL OR plan IN ('demo', 'basic', 'pro')) AND changes() > 0").bind(row.plan, row.user_id));
   let res;
   try { res = await env.DB.batch(st); }
   catch (e) { console.log("odeme dönüş D1", String(e?.message || e).slice(0, 80)); return geri("hata"); }
@@ -411,6 +475,8 @@ async function webhook(req, env, ctx) {
   let b;
   try { b = JSON.parse(await req.text()); } catch { console.log("iyzico webhook: gövde okunamadı"); return new Response("ok"); }
   const tur = str(b?.iyziEventType, 60), sub = str(b?.subscriptionReferenceCode, 80), ord = str(b?.orderReferenceCode, 80), cus = str(b?.customerReferenceCode, 80);
+  // F18-14 tek seferlik paket ödemesi (Checkout Form bildirimi): abonelik ref'i yok, ödeme id + token + conv var
+  if (!sub && b?.iyziPaymentId != null && b?.token && b?.paymentConversationId) return paketWebhook(env, c, b, req.headers.get("x-iyz-signature-v3") || "");
   if (!tur || !sub || !ord) return new Response("ok");
   const imza = req.headers.get("x-iyz-signature-v3") || "";
   if (!iyzEsit(imza, await webhookImza(c, { iyziEventType: tur, subscriptionReferenceCode: sub, orderReferenceCode: ord, customerReferenceCode: cus }))) {
@@ -434,7 +500,9 @@ async function webhook(req, env, ctx) {
     if (b0 == null || b0 - now <= 7 * GUN || row.durum === "bitti") bitis = sqlZaman(donemUzat(b0, row.donem, now));
     st.push(env.DB.prepare(`UPDATE abonelik SET durum = 'aktif', donem_bitis = ?, updated_at = datetime('now') WHERE id = ? AND durum IN ('aktif', 'odenmedi', 'bitti') AND ${yeni}`)
       .bind(bitis, row.id, tur, sub, ord));
-    if (!fa.test) st.push(env.DB.prepare(`UPDATE users SET plan = ? WHERE id = ? AND (plan IS NULL OR plan IN ('demo', 'basic', 'pro')) AND plan IS NOT ? AND ${yeni}`)
+    // Ek paket: dönemin 5 hakkı (odeme_ref dönem bitiş gününe bağlı: ilk siparişin webhook'u dönüşle aynı ref'e düşer, yazılmaz)
+    if (row.tur === "viral") st.push(...ekKrediSt(env.DB, row, bitis, now));
+    else if (!fa.test) st.push(env.DB.prepare(`UPDATE users SET plan = ? WHERE id = ? AND (plan IS NULL OR plan IN ('demo', 'basic', 'pro')) AND plan IS NOT ? AND ${yeni}`)
       .bind(row.plan, row.user_id, row.plan, tur, sub, ord));
   } else {
     st.push(env.DB.prepare(`UPDATE abonelik SET durum = 'odenmedi', updated_at = datetime('now') WHERE id = ? AND durum = 'aktif' AND ${yeni}`)
@@ -455,16 +523,19 @@ async function iptal(req, env, origin, ctx) {
   if (!c) return kapali(origin);
   const user = await sessionUser(env, bearerToken(req), SMC);
   if (!user) return jsonY({ ok: false, error: "auth" }, 401, origin);
+  // F18-14: isteğe bağlı JSON {"tur":"viral"} yalnız ek paketi iptal eder; gövde yok/bozuk/başka değer → ana plan (geri uyumlu)
+  let tur = "plan";
+  try { if (JSON.parse((await req.text()) || "{}")?.tur === "viral") tur = "viral"; } catch {}
   let row;
   try {
-    row = await env.DB.prepare("SELECT * FROM abonelik WHERE user_id = ? AND durum IN ('aktif', 'odenmedi') AND iyz_abonelik_ref IS NOT NULL ORDER BY id DESC LIMIT 1").bind(user.id).first();
+    row = await env.DB.prepare("SELECT * FROM abonelik WHERE user_id = ? AND tur = ? AND durum IN ('aktif', 'odenmedi') AND iyz_abonelik_ref IS NOT NULL ORDER BY id DESC LIMIT 1").bind(user.id, tur).first();
   } catch (e) { if (noTable(e)) return kapali(origin); throw e; }
   if (!row) return jsonY({ ok: false, error: "abonelik_yok" }, 404, origin);
   if (!(await iyzIptalEt(c, row.iyz_abonelik_ref))) return jsonY({ ok: false, error: "iptal_edilemedi" }, 502, origin);
   try {
     const res = await env.DB.batch([
       env.DB.prepare("UPDATE abonelik SET durum = 'iptal', iptal_zaman = datetime('now'), updated_at = datetime('now') WHERE id = ? AND durum IN ('aktif', 'odenmedi')").bind(row.id),
-      env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, 'odeme:iptal', 0)").bind(user.id, user.id),
+      env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 0)").bind(user.id, user.id, tur === "viral" ? "odeme:viral_iptal" : "odeme:iptal"),
     ]);
     if (!res?.[0]?.meta?.changes) throw new Error("satır değişmedi");
   } catch (e) {
@@ -473,13 +544,14 @@ async function iptal(req, env, origin, ctx) {
     return jsonY({ ok: false, error: "kayit_yazilamadi" }, 500, origin);
   }
   arkaPlan(ctx, eposta(env, user.id, "iptal", { plan: row.plan, donem: row.donem, bitis: row.donem_bitis }));
+  if (tur === "viral") return jsonY({ ok: true, viral_ek: await ekOzet(env, user.id) }, 200, origin);
   return jsonY({ ok: true, abonelik: await aboneOzet(env, user.id) }, 200, origin);
 }
 
 // iyzico'da iptal. İptal isteği reddedilirse abonelik iyzico'dan okunur: zaten CANCELED/EXPIRED ise (önceki iptal D1'e
 // yazılamamış, iyzico'da elle kapatılmış) yenileme durmuş demektir → true. Okunamazsa ya da başka durumdaysa false.
 const IPTAL_DURUM = new Set(["CANCELED", "CANCELLED", "EXPIRED"]);
-async function iyzIptalEt(c, ref) {
+export async function iyzIptalEt(c, ref) {
   const yol = `/v2/subscription/subscriptions/${encodeURIComponent(ref)}`;
   const r = await iyzFetch(c, "POST", `${yol}/cancel`, {});
   if (r.ok) return true;
@@ -494,13 +566,34 @@ async function iyzIptalEt(c, ref) {
 export async function aboneOzet(env, userId) {
   let r;
   try {
-    r = await env.DB.prepare("SELECT plan, donem, para, durum, donem_bitis, iptal_zaman FROM abonelik WHERE user_id = ? AND durum <> 'bekliyor' ORDER BY id DESC LIMIT 1").bind(userId).first();
+    r = await env.DB.prepare("SELECT plan, donem, para, durum, donem_bitis, iptal_zaman FROM abonelik WHERE user_id = ? AND tur = 'plan' AND durum <> 'bekliyor' ORDER BY id DESC LIMIT 1").bind(userId).first();
   } catch (e) { if (noTable(e)) return null; throw e; }
   return r ? { plan: r.plan, donem: r.donem, para: r.para, durum: r.durum, donem_bitis: r.donem_bitis, ...(r.iptal_zaman && { iptal_zaman: r.iptal_zaman }) } : null;
 }
+// F18-14 /auth/me, /odeme/durum, /odeme/iptal: son (bekleyen dışı) aylık Viral ek paketinin özeti; yoksa / göç yoksa null
+export async function ekOzet(env, userId) {
+  let r;
+  try {
+    r = await env.DB.prepare("SELECT durum, para, donem_bitis, iptal_zaman FROM abonelik WHERE user_id = ? AND tur = 'viral' AND durum <> 'bekliyor' ORDER BY id DESC LIMIT 1").bind(userId).first();
+  } catch (e) { if (noTable(e)) return null; throw e; }
+  return r ? { durum: r.durum, para: r.para, donem_bitis: r.donem_bitis, ...(r.iptal_zaman && { iptal_zaman: r.iptal_zaman }) } : null;
+}
+// Ek paket dönemi hakkı: abonelik UPDATE'inin HEMEN arkasına konur (changes() o deyime bakar). 5 vr, son_kullanma = dönem bitişi,
+// odeme_ref "ek:<abonelik ref>:<bitiş günü>" UNIQUE (dönüş, webhook, cron aynı dönemi bir kez yazar). Dönen 2 deyim: bakiye + perm_log.
+export function ekKrediSt(db, row, bitisSql, now = Date.now(), aboneRef = row.iyz_abonelik_ref) {
+  const usd = String(row.para || "").toUpperCase() === "USD";
+  const bitisMs = zamanOku(bitisSql) ?? (now + 31 * GUN);
+  const ref = `ek:${aboneRef}:${String(bitisSql).slice(0, 10)}`;
+  return [
+    db.prepare(`INSERT INTO aivideo_bakiye (user_id, tur, adet, kalan, kaynak, odeme_ref, tutar, para, created_at, son_kullanma)
+      SELECT ?, 'vr', ?, ?, 'odeme', ?, ?, ?, ?, ? WHERE changes() > 0 ON CONFLICT(odeme_ref) DO NOTHING`)
+      .bind(row.user_id, VIRAL_EK.adet, VIRAL_EK.adet, ref, (usd ? VIRAL_EK.usd : VIRAL_EK.tl) * 100, usd ? "USD" : "TRY", now, bitisMs),
+    db.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT NULL, ?, ?, 1 WHERE changes() > 0").bind(row.user_id, `odeme:viral_aylik:+${VIRAL_EK.adet}`),
+  ];
+}
 // Yönetimde plan değişikliği uyarısı: iyzico'da yenilenen abonelik var mı
 export async function aktifAbonelikVar(env, userId) {
-  try { return !!(await env.DB.prepare("SELECT 1 FROM abonelik WHERE user_id = ? AND durum IN ('aktif', 'odenmedi') LIMIT 1").bind(userId).first()); }
+  try { return !!(await env.DB.prepare("SELECT 1 FROM abonelik WHERE user_id = ? AND tur = 'plan' AND durum IN ('aktif', 'odenmedi') LIMIT 1").bind(userId).first()); }
   catch (e) { if (noTable(e)) return false; throw e; }
 }
 // Hesap silme: yenilenen her aboneliği iyzico'da iptal et. Yoksa / tablo yoksa true; biri iptal edilemezse (anahtar yok dahil) false.
@@ -531,7 +624,7 @@ export async function odemeCron(env, butce = {}) {
   let rows;
   try {
     d1++;
-    rows = (await env.DB.prepare("SELECT id FROM abonelik WHERE durum IN ('iptal', 'odenmedi') AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now') ORDER BY id LIMIT 20").all()).results || [];
+    rows = (await env.DB.prepare("SELECT id, tur FROM abonelik WHERE durum IN ('iptal', 'odenmedi') AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now') ORDER BY id LIMIT 20").all()).results || [];
   } catch (e) { if (noTable(e)) return { sub, d1 }; throw e; }
   const temizle = env.DB.prepare("DELETE FROM abonelik WHERE durum = 'bekliyor' AND created_at < datetime('now', '-7 days')");
   d1 += rows.length ? 4 : 1;
@@ -541,9 +634,9 @@ export async function odemeCron(env, butce = {}) {
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT NULL, user_id, 'odeme:bitti', 0 FROM abonelik WHERE id IN (${IDS}) AND durum IN ('iptal', 'odenmedi')`).bind(ids),
       env.DB.prepare(`UPDATE users SET plan = 'demo' WHERE plan IN ('basic', 'pro')
-        AND EXISTS (SELECT 1 FROM abonelik a WHERE a.user_id = users.id AND a.id IN (${IDS}) AND a.durum IN ('iptal', 'odenmedi') AND a.plan = users.plan
+        AND EXISTS (SELECT 1 FROM abonelik a WHERE a.user_id = users.id AND a.id IN (${IDS}) AND a.tur = 'plan' AND a.durum IN ('iptal', 'odenmedi') AND a.plan = users.plan
           AND json_extract(a.fatura_json, '$.test') IS NULL)
-        AND NOT EXISTS (SELECT 1 FROM abonelik b WHERE b.user_id = users.id AND b.id NOT IN (${IDS})
+        AND NOT EXISTS (SELECT 1 FROM abonelik b WHERE b.user_id = users.id AND b.id NOT IN (${IDS}) AND b.tur = 'plan'
           AND (b.durum = 'aktif' OR (b.durum IN ('iptal', 'odenmedi') AND datetime(b.donem_bitis, '+3 days') >= datetime('now'))))`).bind(ids, ids),
       env.DB.prepare(`UPDATE abonelik SET durum = 'bitti', updated_at = datetime('now') WHERE id IN (${IDS}) AND durum IN ('iptal', 'odenmedi')`).bind(ids),
       temizle,
@@ -551,30 +644,59 @@ export async function odemeCron(env, butce = {}) {
   } else await temizle.run();
   const c = iyzCfg(env, { bayraksiz: true });
   const n = Math.min(20, subMax, d1Max - d1 - 1);
-  if (!c || n < 1) return { sub, d1 };
-  d1++;
-  const gec = (await env.DB.prepare("SELECT id, donem, donem_bitis, iyz_abonelik_ref FROM abonelik WHERE durum = 'aktif' AND iyz_abonelik_ref IS NOT NULL AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now') ORDER BY donem_bitis LIMIT ?").bind(n).all()).results || [];
-  const st = [], now = Date.now();
-  for (const r of gec) {
-    sub++;
-    const x = await iyzFetch(c, "GET", `/v2/subscription/subscriptions/${encodeURIComponent(r.iyz_abonelik_ref)}`);
-    if (!x.ok) continue; // ağ/iyzico hatası: sonraki saat
-    const d = Array.isArray(x.d?.items) ? x.d.items[0] : x.d;
-    const s = String(d?.subscriptionStatus || "").toUpperCase();
-    if (s === "ACTIVE") st.push(env.DB.prepare("UPDATE abonelik SET donem_bitis = ?, updated_at = datetime('now') WHERE id = ? AND durum = 'aktif'").bind(sqlZaman(donemUzat(zamanOku(r.donem_bitis), r.donem, now)), r.id));
-    else if (s) st.push(env.DB.prepare("UPDATE abonelik SET durum = 'odenmedi', updated_at = datetime('now') WHERE id = ? AND durum = 'aktif'").bind(r.id));
+  if (c && n >= 1) {
+    d1++;
+    const gec = (await env.DB.prepare("SELECT id, user_id, tur, para, donem, donem_bitis, iyz_abonelik_ref FROM abonelik WHERE durum = 'aktif' AND iyz_abonelik_ref IS NOT NULL AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now') ORDER BY donem_bitis LIMIT ?").bind(n).all()).results || [];
+    const st = [], now = Date.now();
+    for (const r of gec) {
+      sub++;
+      const x = await iyzFetch(c, "GET", `/v2/subscription/subscriptions/${encodeURIComponent(r.iyz_abonelik_ref)}`);
+      if (!x.ok) continue; // ağ/iyzico hatası: sonraki saat
+      const d = Array.isArray(x.d?.items) ? x.d.items[0] : x.d;
+      const s = String(d?.subscriptionStatus || "").toUpperCase();
+      if (s === "ACTIVE") {
+        const yeniBitis = sqlZaman(donemUzat(zamanOku(r.donem_bitis), r.donem, now));
+        st.push(env.DB.prepare("UPDATE abonelik SET donem_bitis = ?, updated_at = datetime('now') WHERE id = ? AND durum = 'aktif'").bind(yeniBitis, r.id));
+        // Ek paket: webhook kaçtıysa dönemin 5 hakkı burada (aynı ref, webhook sonra gelirse yazılmaz)
+        if (r.tur === "viral") st.push(...ekKrediSt(env.DB, r, yeniBitis, now));
+      } else if (s) st.push(env.DB.prepare("UPDATE abonelik SET durum = 'odenmedi', updated_at = datetime('now') WHERE id = ? AND durum = 'aktif'").bind(r.id));
+    }
+    if (st.length) { d1 += st.length; await env.DB.batch(st); }
   }
-  if (st.length) { d1 += st.length; await env.DB.batch(st); }
+  // 3) F18-14 K6: ana planı Demo'ya düşmüş kullanıcının yenilenen Viral ek paketi iyzico'da durdurulur (saatte 1 satır)
+  if (c && sub < subMax && d1Max - d1 >= 4) {
+    d1++;
+    const k6 = await env.DB.prepare(`SELECT a.id, a.user_id, a.iyz_abonelik_ref FROM abonelik a JOIN users u ON u.id = a.user_id
+      WHERE a.tur = 'viral' AND a.durum IN ('aktif', 'odenmedi') AND a.iyz_abonelik_ref IS NOT NULL AND COALESCE(u.plan, 'demo') = 'demo' ORDER BY a.id LIMIT 1`).first();
+    if (k6) {
+      sub++;
+      if (await iyzIptalEt(c, k6.iyz_abonelik_ref)) {
+        d1 += 2;
+        await env.DB.batch([
+          env.DB.prepare("UPDATE abonelik SET durum = 'iptal', iptal_zaman = datetime('now'), updated_at = datetime('now') WHERE id = ? AND durum IN ('aktif', 'odenmedi')").bind(k6.id),
+          env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT NULL, ?, 'odeme:viral_iptal_otomatik', 0 WHERE changes() > 0").bind(k6.user_id),
+        ]);
+      }
+    }
+  }
+  // 4) F18-14 tek seferlik paket siparişleri: dönüşü kaçan "bekliyor" satırlarını iyzico'dan teyit + eskileri temizle
+  const kalan = { sub: Math.max(0, subMax - sub), d1: Math.max(0, d1Max - d1) };
+  if (c && kalan.d1 >= 3) {
+    const p = await paketCron(env, c, kalan);
+    sub += p?.sub || 0; d1 += p?.d1 || 0;
+  }
   return { sub, d1 };
 }
 
 // ---- e-posta ----
 const PLAN_AD = { basic: "Basic", pro: "Pro" };
+const PLAN_AD_DIL = { tr: { viral: "Viral ek paket" }, en: { viral: "Viral add-on" } };
 const MAIL = {
   tr: {
     donem: { aylik: "aylık", yillik: "yıllık" },
     alindi: (p, d, b) => ["Ödemeniz alındı", `Social Media Corner ${p} (${d}) aboneliğiniz başladı. Sonraki yenileme: ${b}. Faturanız e-posta ile ayrıca gönderilecek.`],
     alinamadi: (p, d, b) => ["Ödemeniz alınamadı", `${p} (${d}) aboneliğinizin yenileme ödemesi alınamadı. Kartınızı kontrol edin; sorun sürerse planınız ${b} tarihinden 3 gün sonra Demo'ya döner. Yardım için bizimle iletişime geçin.`],
+    alinamadi_ek: (p, d, b) => ["Ödemeniz alınamadı", `${p} (${d}) yenileme ödemesi alınamadı. Kartınızı kontrol edin; ödeme alınamazsa bu dönem için 5 Viral hakkı eklenmez. Ana planınız etkilenmez.`],
     iptal: (p, d, b) => ["Aboneliğiniz iptal edildi", `${p} (${d}) aboneliğinizin otomatik yenilemesi durduruldu. Planınız ${b} tarihine kadar açık kalır.`],
     ayar: "Hesap ayarları",
   },
@@ -582,19 +704,21 @@ const MAIL = {
     donem: { aylik: "monthly", yillik: "yearly" },
     alindi: (p, d, b) => ["Payment received", `Your Social Media Corner ${p} (${d}) subscription has started. Next renewal: ${b}. Your invoice will be sent separately by email.`],
     alinamadi: (p, d, b) => ["Payment failed", `We could not collect the renewal payment for your ${p} (${d}) subscription. Please check your card; if it keeps failing your plan returns to Demo 3 days after ${b}. Contact us if you need help.`],
+    alinamadi_ek: (p, d, b) => ["Payment failed", `We could not collect the renewal payment for your ${p} (${d}). Please check your card; without payment the 5 Viral credits for this period are not added. Your main plan is not affected.`],
     iptal: (p, d, b) => ["Subscription cancelled", `Auto-renewal for your ${p} (${d}) subscription is off. Your plan stays active until ${b}.`],
     ayar: "Account settings",
   },
 };
 const tarihYaz = (v, dil) => { const ms = zamanOku(v); return ms == null ? "-" : new Date(ms).toLocaleDateString(dil === "en" ? "en-GB" : "tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" }); };
-const arkaPlan = (ctx, p) => { const q = p.catch(e => console.log("odeme e-posta", String(e?.message || e).slice(0, 80))); if (ctx?.waitUntil) ctx.waitUntil(q); return q; };
+export const arkaPlan = (ctx, p) => { const q = p.catch(e => console.log("odeme e-posta", String(e?.message || e).slice(0, 80))); if (ctx?.waitUntil) ctx.waitUntil(q); return q; };
 
 async function eposta(env, userId, tur, { plan, donem, bitis }) {
   if (!smtpReady(env)) return;
   const u = await env.DB.prepare("SELECT id, name, email, lang FROM users WHERE id = ?").bind(userId).first();
   if (!u?.email) return;
   const dil = dilOf(u.lang), m = MAIL[dil];
-  const [konu, govde] = m[tur](PLAN_AD[plan] || plan, m.donem[donem] || donem, tarihYaz(bitis, dil));
+  if (plan === "viral" && m[tur + "_ek"]) tur += "_ek";
+  const [konu, govde] = m[tur](PLAN_AD_DIL[dil][plan] || PLAN_AD[plan] || plan, m.donem[donem] || donem, tarihYaz(bitis, dil));
   const link = `${APP}${dil === "en" ? "/en/hesap/settings" : "/hesap/ayarlar"}`;
   const hi = dil === "en" ? `Hi ${u.name},` : `Merhaba ${u.name},`;
   let err = null;

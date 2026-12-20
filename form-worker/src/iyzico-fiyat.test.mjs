@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { PLAN_FIYAT, FIYAT_SAYFA, fiyatOku, fiyatKarsilastir, gizliSor, istenenPlanlar, mevcutPlanlar } from "../scripts/iyzico-kurulum.mjs";
+import { PLAN_FIYAT, FIYAT_SAYFA, fiyatOku, fiyatKarsilastir, gizliSor, istenenPlanlar, mevcutPlanlar,
+  VIRAL_EK_FIYAT, viralEkFiyatOku, viralFiyatKarsilastir, bilinenAnahtarlar } from "../scripts/iyzico-kurulum.mjs";
+import { VIRAL_EK } from "./plans.js";
 
 for (const para of ["TRY", "USD"]) {
   test(`iyzico kurulum: ${para} sabitleri fiyat sayfasıyla aynı`, () => {
@@ -101,4 +103,35 @@ test("iyzico kurulum: mevcut plan yalnız ad + para + tutar + dönem aynıysa ye
   assert.deepEqual(mevcutPlanlar([], ist), []);
   assert.deepEqual(mevcutPlanlar(undefined, ist), []);
   assert.equal(mevcutPlanlar([{ ...mevcut[0], price: "1799.0" }], ist).length, 1);
+});
+
+// F18-14 §7: Viral ek paket aylık planı (--viral)
+test("iyzico kurulum: --viral TRY/USD viral_aylik planı ekler; fiyat plans.js VIRAL_EK ile aynı", () => {
+  assert.deepEqual(VIRAL_EK_FIYAT, { TRY: VIRAL_EK.tl, USD: VIRAL_EK.usd });
+  assert.deepEqual(istenenPlanlar(["TRY"], true).map(p => p.anahtar).filter(a => a.startsWith("viral")), []);
+  const v = istenenPlanlar(["TRY", "USD"], false, { viral: true }).filter(p => p.viral);
+  assert.deepEqual(v.map(p => [p.anahtar, p.price, p.currencyCode, p.paymentInterval]),
+    [["viral_aylik_try", 1099, "TRY", "MONTHLY"], ["viral_aylik_usd", 25, "USD", "MONTHLY"]]);
+  assert.notEqual(v[0].name, v[1].name, "TRY ve USD plan adları ayrı");
+  assert.equal(istenenPlanlar(["TRY", "USD"], false, { viral: true }).length, 10);
+});
+
+test("iyzico kurulum: bilinenAnahtarlar bayraktan bağımsız USD/test/viral anahtarlarını korur", () => {
+  const hepsi = istenenPlanlar(["TRY", "USD"], true, { viral: true });
+  const mevcut = hepsi.map((p, i) => ({ name: p.name, price: p.price, currencyCode: p.currencyCode, paymentInterval: p.paymentInterval, referenceCode: `ref-${i}` }));
+  const b = bilinenAnahtarlar(mevcut);
+  assert.equal(Object.keys(b).length, hepsi.length);
+  assert.ok(b.viral_aylik_try && b.viral_aylik_usd && b.test_aylik_try && b.basic_aylik_usd);
+  assert.deepEqual(bilinenAnahtarlar([]), {});
+  assert.deepEqual(bilinenAnahtarlar([{ ...mevcut[0], price: 1 }]), {});
+});
+
+test("iyzico kurulum: viral fiyat sayfa denetimi (öznitelik yoksa atlanır, uyuşmazlık mesaj verir)", () => {
+  assert.equal(viralEkFiyatOku("<p>yok</p>"), null);
+  assert.deepEqual(viralFiyatKarsilastir("TRY", "<p>yok</p>"), []);
+  assert.deepEqual(viralFiyatKarsilastir("TRY", '<b data-viral-ek-tutar="1099">1.099 TL</b>'), []);
+  assert.deepEqual(viralFiyatKarsilastir("USD", '<b data-viral-ek-tutar="25">$25</b>'), []);
+  const m = viralFiyatKarsilastir("TRY", '<b data-viral-ek-tutar="999">999 TL</b>');
+  assert.equal(m.length, 1);
+  assert.match(m[0], /1099|999/);
 });

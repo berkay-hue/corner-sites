@@ -1,6 +1,9 @@
 /* F18-8 Planlar sayfası: Viral paket fiyat notu ([data-viral-paket], HTML'de hidden).
    Not yalnız girişli kullanıcının /gen/quota yanıtında aivideo_kredi.viral varsa açılır (sunucu AIVIDEO_F18 'viral' bayrağı;
-   varsayılan yalnız yönetim). Oturum yoksa, istek başarısızsa ya da alan yoksa not gizli kalır. Ağ: yalnız POST /gen/quota. */
+   varsayılan yalnız yönetim). Oturum yoksa, istek başarısızsa ya da alan yoksa not gizli kalır. Ağ: yalnız POST /gen/quota.
+   F18-14: viral.satin_al (sunucu yalnız ödeme açıkken verir) → paket listesi doluysa [data-viral-satin] açılır, [data-viral-talep]
+   (iletişim yedeği) gizlenir; satin_al.ek true ise (ek paket ref'i var, plan uygun, açık ek abonelik yok) [data-viral-ek] açılır.
+   satin_al yoksa not eski "Talep et" metniyle kalır, aylık ek paket hiç gösterilmez. */
 (function () {
   var d = document, w = window;
   var not = d.querySelectorAll('[data-viral-paket]');
@@ -37,7 +40,14 @@
       clearTimeout(sure);
       var v = q && q.aivideo_kredi && q.aivideo_kredi.viral;
       if (!v || typeof v !== 'object') return;
-      [].forEach.call(not, function (p) { p.hidden = false; });
+      var sa = v.satin_al && typeof v.satin_al === 'object' ? v.satin_al : null;
+      var satin = !!(sa && Array.isArray(sa.paket) && sa.paket.length), ek = !!(sa && sa.ek === true);
+      [].forEach.call(not, function (p) {
+        [].forEach.call(p.querySelectorAll('[data-viral-satin]'), function (e) { e.hidden = !satin; });
+        [].forEach.call(p.querySelectorAll('[data-viral-talep]'), function (e) { e.hidden = satin; });
+        [].forEach.call(p.querySelectorAll('[data-viral-ek]'), function (e) { e.hidden = !ek; });
+        p.hidden = false;
+      });
     })
     .catch(function () { clearTimeout(sure); });
 })();
