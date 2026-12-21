@@ -1,4 +1,4 @@
-/* varlik-sayfa.js?v=f10 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f11 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
    f9 (K-sira): "Ada göre" Türk alfabesiyle (ç/ğ/ı/ö/ş/ü kendi yerinde; büyük/küçük harf duyarsız, I → ı, İ → i). İstemci yedek
    sıralaması TR ve EN'de sunucuyla aynı anahtarı (adAnahtar, form-worker/src/varlik.js ikizi) ve id kararlılığını kullanır.
    f10 (K-sira inceleme): â/î/û temel harfe iner; EN sayfa sirala=ad ile dil=en gönderir (I → i: "IMG_1"/"Index" i bloğunda), TR'de
@@ -423,7 +423,7 @@ window.smcKutuphaneBasla=function(a){
   function bul(id){for(var i=0;i<S.ogeler.length;i++)if(str(S.ogeler[i].id)===id)return S.ogeler[i];return null}
 
   /* ---- Liste ---- */
-  var istekNo=0,copSorgu=false;
+  var istekNo=0,copSorgu=false,listeYuklendi=false;   /* listeYuklendi: iskelet yalnız ilk başarılı listeye kadar (boş durum filtre/arama/sıralamada titremez) */
   /* Arama yalnız yüklenen sayfalarda süzer: arama açıkken devam sayfaları sırayla (en çok ARA_MAX) kendiliğinden yüklenir */
   var ARA_MAX=10,araSayfa=0;
   /* K2/K-sira: VC.liste + en çok bir yeniden deneme (ana liste ve çöp aynı). 400 bad_param: eski worker (arama()===false) ya da
@@ -438,15 +438,16 @@ window.smcKutuphaneBasla=function(a){
   function araDevam(){if(sunucuSuzdu()||S.gorunum!=='ana')return;if(S.ara&&S.sonraki&&araSayfa<ARA_MAX&&!a.ORNEK){araSayfa++;yukleListe(true)}}
   function yukleListe(devam){
     var no=++istekNo;izgara.setAttribute('aria-busy','true');dahaB.setAttribute('aria-busy','true');
-    if(!devam&&!S.ogeler.length&&!a.ORNEK)iskeletCiz();
+    if(!devam&&!S.ogeler.length&&!a.ORNEK&&!listeYuklendi)iskeletCiz();
     /* K2: varlik-cop.js varsa liste onunla (q + sirala); eski worker 400 bad_param derse bir kez K2'siz yeniden istenir */
     var k2={cop:false,tur:S.tur,q:S.gorunum==='ana'?S.araHam:'',sirala:S.sirala,dil:DIL,once:devam?S.sonraki:''};
     var p=a.ORNEK?Promise.resolve(ornekVeri()).then(function(j){
       j.varliklar=j.varliklar.filter(function(v){return !S.tur||v.tur===S.tur});return j})
       :VC?listeIste(k2).then(function(r){if(r.bastan)devam=false;return r.j})
       :V.liste({tur:S.tur,once:devam?S.sonraki:''});
+    /* Dönüş: yerine yeni istek geçtiyse false, liste çizildiyse true (çağıran odak kodu yalnız true'da çalışır) */
     return p.then(function(j){
-      if(no!==istekNo)return;
+      if(no!==istekNo)return false;
       siraGuncelle();
       izgara.removeAttribute('aria-busy');dahaB.removeAttribute('aria-busy');
       if(j&&j._s===404){kapaliK.hidden=false;kilitK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;return}
@@ -463,13 +464,14 @@ window.smcKutuphaneBasla=function(a){
       if(!devam){S.ogeler=[];araSayfa=0}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
       j.varliklar.forEach(function(v){if(!var_.has(str(v.id)))S.ogeler.push(v)});
-      S.sonraki=j.sonraki||null;if(j.kota)S.kota=j.kota;
+      S.sonraki=j.sonraki||null;if(j.kota)S.kota=j.kota;listeYuklendi=true;
       ciz();
       if(S.gorunum==='ana')durum.textContent=sonucMetni(gorunen().length);
       /* K1: çöp kutusu desteği ilk başarılı listeden sonra bir kez sorulur (eski worker → sil düğmeleri "Sil" olur) */
       if(!copSorgu&&!a.ORNEK&&VC&&VC.destek()===null){copSorgu=true;VC.durumAl().then(function(){copSayac();if(VC.destek()===false)ciz()},function(){})}
       else copSayac();
       araDevam();
+      return true;
     });
   }
 
@@ -686,8 +688,8 @@ window.smcKutuphaneBasla=function(a){
       if(h)h.focus({focusVisible:false});
       if(S.secKip&&!S.secili.size)secKipAyarla(false);
       copSayac();
-      yukleListe(false).then(function(){
-        if(sira<0||!tasinan.length||d.activeElement!==h)return;
+      yukleListe(false).then(function(ok){
+        if(!ok||sira<0||!tasinan.length||d.activeElement!==h)return;
         var kartlar=$$('.vk-kart',izgara),k=kartlar[Math.min(sira,kartlar.length-1)],m=k&&($('.vk-birincil',k)||$('.vk-menu',k));
         if(m)m.focus();
       });

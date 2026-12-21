@@ -135,8 +135,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
 }
 @media (max-width:860px){
-  /* studyo.css ≤860 px alt sekme çubuğu (fixed) yapışkan Seç çubuğunu örtmesin */
-  .vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--s2))}
+  /* studyo.css ≤860 px alt sekme çubuğu (fixed) ve açık çerez bandı (--cerez-h, studyo.css ile aynı) yapışkan Seç çubuğunu örtmesin */
+  .vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--cerez-h,0px) + var(--s2))}
 }
 @media (max-width:560px){
   /* Yükle paneli tetikleyiciye değil baş satırına göre konumlanır: 320–560 px'te iki kenardan da taşmaz */
