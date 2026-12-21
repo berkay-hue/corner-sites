@@ -9,7 +9,8 @@
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
-// iki logo süzgeci) ve varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch). video yolları sahte sağlayıcı yerine sabit bir
+// iki logo süzgeci), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
+// plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı). video yolları ve aivideo_kutuphane sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -29,9 +30,10 @@ const LLM_VIDEO = JSON.stringify({ id: "msg_cpu", model: "claude-sonnet-5-5", st
   content: [{ type: "text", text: JSON.stringify({ drafts: [{ angle: "video", title: "Haftalık rapor tek ekranda", q: "office desk", caption: "Raporlama artık tek ekranda. #rapor #verimlilik",
     scenes: Array.from({ length: 6 }, (_, i) => ({ text: `Sahne ${i + 1} anlatımı kısa ve net`, sub: i ? "Alt yazı satırı" : "", secs: 5, q: "team meeting whiteboard",
       ...(i === 1 && { varlik_id: 60 }), ...(i === 3 && { varlik_id: 999999 }) })) }] }) }] });
+let LLM_YANIT = LLM_VIDEO;  // aivideo_kutuphane kendi yanıtını koyar
 globalThis.fetch = async url => {
   if (String(url).startsWith("https://challenges.cloudflare.com/")) return Response.json({ success: true });
-  if (String(url) === "https://api.anthropic.com/v1/messages") return new Response(LLM_VIDEO, { headers: { "content-type": "application/json" } });
+  if (String(url) === "https://api.anthropic.com/v1/messages") return new Response(LLM_YANIT, { headers: { "content-type": "application/json" } });
   throw new Error("gerçek ağ çağrısı yasak: " + url);
 };
 
@@ -46,6 +48,8 @@ if (!["standart", "yaratici"].includes(KIP) || ![15, 30, 45, 60].includes(SURE))
 const giris = ["index.js", "worker.js"].map(f => `${PAKET}/${f}`).find(existsSync);
 if (!giris) { console.error(`paket yok: ${PAKET} (önce wrangler deploy --dry-run --outdir)`); process.exit(2); }
 const W = (await import(pathToFileURL(giris).href)).default;
+await import("../src/aivideo.js");  // döngüsel içe aktarma sırası (aivideo-istem ↔ viral-kanca) testlerdeki gibi
+const { ORNEK_FILM_1 } = await import("../src/aivideo-istem.js");  // yalnız veri (aivideo_kutuphane sabit yanıtı)
 
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
@@ -124,6 +128,24 @@ const videoBody = o => ({ anon: "11111111-2222-4333-8444-555555555555", topic: "
   lang: "tr", kind: "video", length: "30", rid: `00000000-0000-4000-8000-${String(++rN).padStart(12, "0")}`, t: 4000, ts: "tok", hp: "", ...o });
 async function tur(yol) {
   const db = tazeDb(), env = ortam(db);
+  LLM_YANIT = LLM_VIDEO;
+  if (yol === "aivideo_kutuphane") {  // K5: 60 hazır görsel/video (uzun ad + etiket), sahne 0 en yeni id'yi, sahne 1 uydurma id'yi işaretler
+    const { GEN_PROVIDER: _, ...gercek } = env;
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, ?, 'image/png', 1000, ?, ?, ?, 'hazir')");
+    let son = 0;
+    for (let i = 1; i <= 60; i++) son = Number(ins.run(uid, SITE, i % 3 ? "gorsel" : "video", `v/${uid}/k5-${i}`, `Ürün fotoğrafı ${i} <ofis> masası, ekip toplantısı ve beyaz tahta`.padEnd(70, "x"),
+      Array.from({ length: 12 }, (_, k) => `etiket${i}-${k}`).join(",")).lastInsertRowid);
+    const film = { ...ORNEK_FILM_1, ozel_aday: [2, 4], sahneler: ORNEK_FILM_1.sahneler.map((x, i) => (i === 0 ? { ...x, varlik_id: son } : i === 1 ? { ...x, varlik_id: 999999 } : x)) };
+    LLM_YANIT = JSON.stringify({ id: "msg_cpu", model: "claude-sonnet-5-5", stop_reason: "end_turn", usage: { input_tokens: 9000, output_tokens: 2500 }, content: [{ type: "text", text: JSON.stringify(film) }] });
+    const r = await istek(gercek, planBody({ kip: "yaratici", kutuphane: true }));
+    if (r.status === 200) {  // ölçülen yol gerçekten kütüphaneli mi: listedeki id kalır + klip kaydı, uydurma id düşer
+      const S = r.body?.film?.sahneler || [];
+      if (S[0]?.varlik_id !== son || Object.hasOwn(S[1] || {}, "varlik_id") || !r.body?.klip?.some(k => k.sahne_i === 0 && k.kaynak === "varlik" && k.id === son))
+        return { status: 599, body: { hata: "kutuphane yolu işlemedi", v: S.map(x => x.varlik_id), klip: r.body?.klip }, ms: 0 };
+    }
+    return r;
+  }
   if (yol === "video" || yol === "video_kutuphane") {
     const { GEN_PROVIDER: _, ...gercek } = env;  // sahte sağlayıcı yerine sabit Anthropic yanıtı (yukarıda)
     if (yol === "video_kutuphane") {  // 60 hazır görsel, uzun ad + etiket (blok kurulumu en ağır hâliyle)

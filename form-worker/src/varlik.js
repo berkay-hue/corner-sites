@@ -11,6 +11,9 @@
 import { f18Acik } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
+import { siteConf } from "./sites.js";
+import { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni } from "./varlik-blok.js";
+export { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni, kutuphaneMedyaBlok, semaVarlik } from "./varlik-blok.js";
 
 export const VARLIK_MAX_ADET = 250; // K0: kullanıcı başı dosya
 export const VARLIK_MAX_BAYT = 500_000_000; // K0: kullanıcı başı toplam 500 MB (küçük resimler sayılmaz, ≤64 KB)
@@ -520,7 +523,7 @@ export const varlikRefId = s => {
   const n = m ? Number(m[1]) : 0;
   return Number.isSafeInteger(n) ? n : 0;
 };
-export const KUTUPHANE_ADET = 60, KUTUPHANE_AD = 60, KUTUPHANE_ETIKET = 100;
+// KUTUPHANE_ADET/AD/ETIKET, istemMetni, kutuphaneMedyaBlok, semaVarlik: varlik-blok.js (içe aktarmasız yaprak; aivideo-istem.js de kullanır)
 export const kutuphaneAcik = (env, uid) => f18Acik({ env, db: env.DB }, uid, "kutuphane");
 
 // Verilen id'lerden kullanıcının (user_id + site) hazır olanları → Map id → tur; başkasının ya da olmayan id yer almaz.
@@ -544,16 +547,6 @@ export async function kutuphaneListe(db, uid, site) {
     return (r.results || []).slice(0, KUTUPHANE_ADET);
   } catch (e) { if (noTable(e)) return []; throw e; }
 }
-
-// İsteme giren kullanıcı metni: denetim/biçim karakterleri (bidi, ALM U+061C, ara notasyon U+FFF9–FFFB, Unicode etiket U+E0000–E007F) boşluk, her türlü açılı ayraç ‹ › (etiket kurulamaz), boşluk tekleşir,
-// kod noktasıyla kırpılır.
-export const istemMetni = (s, max) => {
-  const t = String(s ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu, " ")
-    .replace(/[<\uff1c\ufe64\u2329\u27e8\u3008\u2039]/g, "‹").replace(/[>\uff1e\ufe65\u232a\u27e9\u3009\u203a]/g, "›")
-    .replace(/\s+/g, " ").trim();
-  const cp = [...t];
-  return cp.length > max ? cp.slice(0, max).join("").trimEnd() + "…" : t;
-};
 
 // /gen/video kullanıcı istemine eklenen blok (system değişmez). Yalnız ad + etiket; dosya, adres, anahtar girmez.
 export function kutuphaneBlok(list) {
@@ -587,3 +580,53 @@ export const varlikIdSuz = (drafts, izin) => (Array.isArray(drafts) ? drafts.map
     return r;
   }) }
   : d)) : drafts);
+
+// ---- K5: AI Video yaratıcı planında kütüphane (yalnız D1 üst verisi + sahiplik; R2'ye dokunulmaz) ----
+// Sahneye konabilen türler: görsel/logo (durağan zemin) ve video (klip gibi oynar). pdf hiçbir sahneye girmez.
+export const VARLIK_SAHNE_TUR = ["gorsel", "logo", "video"];
+// İsteme girecek medya listesi: kullanıcının (user_id + site) hazır görsel/logo/video varlıkları, en yeni ≤60. Tablo yoksa [].
+export async function kutuphaneMedyaListe(db, uid, site) {
+  try {
+    const r = await db.prepare(`SELECT id, ad, etiket, tur FROM marka_varlik WHERE user_id = ? AND site = ? AND durum = 'hazir' AND tur IN ('gorsel', 'logo', 'video') ORDER BY id DESC LIMIT ${KUTUPHANE_ADET}`)
+      .bind(uid, site).all();
+    return (r.results || []).slice(0, KUTUPHANE_ADET);
+  } catch (e) { if (noTable(e)) return []; throw e; }
+}
+// K5 plan kapısı: kutuphane:true + sitede kütüphane uçları + AIVIDEO_F18.kutuphane → hazır medya listesi; aksi ya da okuma hatasında []
+// (çağıran boş listede v'ye hiçbir şey koymaz: istek, şema, önbellek anahtarı bayt bayt aynı).
+// Kütüphane kapısı (AI Video tarafı): sitede kütüphane uçları + AIVIDEO_F18.kutuphane (yönetim her zaman açık).
+export const kutuphaneKapi = async (c, uid, site) => Boolean(siteConf(site)?.routes?.includes("GET /app/varlik")) && await f18Acik(c, uid, "kutuphane");
+export async function kutuphanePlan(c, uid, site, istek) {
+  if (istek !== true || !(await kutuphaneKapi(c, uid, site))) return [];
+  try { return await kutuphaneMedyaListe(c.db, uid, site); } catch (e) { console.log("aivideo kutuphane", e?.message?.slice(0, 60)); return []; }
+}
+// K5 tüketim anı doğrulaması (sahne çizimi, klip_oku): atamadaki {kaynak:"varlik"} kayıtları plandan sonra silinmiş, başka duruma
+// geçmiş ya da kütüphane kapanmış olabilir (Geliştir çocuğu kaydı ebeveynden olduğu gibi kalıtır). Kapı (acik verilmezse kutuphaneKapi)
+// + sahiplik (user_id + site + hazir) + sahneye konabilen tür yeniden sorulur; tür D1'den gelir. Kayıt yoksa hiçbir sorgu yok.
+// Okuma hatası/tablo yok → [] (kapalı: sahne zeminli çizilir, istemci o sahneye varlık bindirmez).
+export async function varlikKlipDogrula(c, uid, site, kayitlar, acik) {
+  const k = (Array.isArray(kayitlar) ? kayitlar : []).filter(x => x && Number.isInteger(x.sahne_i) && Number.isSafeInteger(x.id) && x.id > 0);
+  if (!k.length) return [];
+  try {
+    if (!(typeof acik === "boolean" ? acik : await kutuphaneKapi(c, uid, site))) return [];
+    const tur = await varlikSahipTurler(c.db, uid, site, [...new Set(k.map(x => x.id))]);
+    return k.flatMap(x => { const t = tur.get(x.id); return t && VARLIK_SAHNE_TUR.includes(t) ? [{ sahne_i: x.sahne_i, kaynak: "varlik", id: x.id, tur: t }] : []; });
+  } catch (e) { if (!noTable(e)) console.log("varlik klip_dogrula", e?.message?.slice(0, 60)); return []; }
+}
+// Sahnelerdeki varlik_id'leri sahiplik (user_id + site + hazir) ve türle (VARLIK_SAHNE_TUR) süzer: geçmeyen alan sahneden silinir
+// (yerinde). Dönüş: geçenler [{ sahne_i, id, tur }] (sahne_i = film dizini). Tablo yoksa ya da okuma hatasında hepsi silinir, [] döner
+// (plan ücreti alındıktan sonra çağrılır; hata planı bozmaz).
+export async function varlikSahneSuz(db, uid, site, sahneler) {
+  const S = Array.isArray(sahneler) ? sahneler : [];
+  const ids = [...new Set(S.flatMap(s => (s && Number.isSafeInteger(s.varlik_id) && s.varlik_id > 0 ? [s.varlik_id] : [])))];
+  let tur = new Map();
+  try { if (ids.length) tur = await varlikSahipTurler(db, uid, site, ids); } catch (e) { if (!noTable(e)) console.log("varlik sahne_suz", e?.message?.slice(0, 60)); }  // okunamazsa kapalı: hepsi düşer
+  const out = [];
+  S.forEach((s, i) => {
+    if (!s || !Object.hasOwn(s, "varlik_id")) return;
+    const t = tur.get(s.varlik_id);
+    if (t && VARLIK_SAHNE_TUR.includes(t)) out.push({ sahne_i: i, id: s.varlik_id, tur: t });
+    else delete s.varlik_id;
+  });
+  return out;
+}
