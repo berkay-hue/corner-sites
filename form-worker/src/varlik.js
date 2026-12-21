@@ -78,6 +78,10 @@ class VErr extends Error {
   constructor(code, status, extra) { super(code); this.code = code; this.status = status; this.extra = extra; }
 }
 const hata = (code, status, extra) => { throw new VErr(code, status, extra); };
+// R2 okuma hatası (SSE-C anahtarı tutmuyor: VARLIK_ANAHTAR değişmiş vb.) yakalanmamış istisna (1101, CORS'suz) olmasın: 503 not_ready
+async function depoOkuG(env, key, opt) {
+  try { return await depoOku(env, key, opt); } catch (e) { console.error("varlik depoOku", e?.message || e); return hata("not_ready", 503); }
+}
 
 // Dosya yanıtı başlıkları (§0.10): content-type yalnız beyaz listeden, nosniff, attachment (PDF dahil), private no-store
 const dosyaBaslik = (mime, extra) => ({
@@ -290,7 +294,7 @@ async function oku(c, id, kucuk) {
   const r = await sahip(c, id, " AND durum = 'hazir'");
   const key = kucuk ? r.kucuk : r.anahtar;
   if (!key) hata("not_found", 404);
-  const o = await depoOku(c.env, key, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
+  const o = await depoOkuG(c.env, key, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
   if (!o) hata("not_found", 404);
   const ct = o.httpMetadata?.contentType;
   const mime = kucuk ? (KUCUK_MIME.includes(ct) ? ct : "application/octet-stream") : izinliMime(r.mime);
@@ -499,7 +503,7 @@ async function yayin(c, id) {
   // istemcinin "bu biçim yayınlanamaz" iletisini ve ızgarada Yayınla'yı gizlemesini sağlar (liste de mime döner).
   const rm = String(r.mime || "").toLowerCase();
   if (rm && !mediaTypeOk(rm)) hata("media_type", 415, { mime: rm });
-  const o = await depoOku(c.env, r.anahtar, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
+  const o = await depoOkuG(c.env, r.anahtar, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
   if (!o?.body) hata("not_found", 404);
   const type = String(o.httpMetadata?.contentType || r.mime || "").split(";")[0].trim().toLowerCase();
   const size = Number(o.size);
@@ -569,7 +573,10 @@ export async function varlikImzaGet(req, url, env) {
   const len = a ? a.e - a.s + 1 : size;
   const hdr = { ...dosyaBaslik(mime, cd), ...V_CORS, "content-length": String(len), ...(a && { "content-range": `bytes ${a.s}-${a.e}/${size}` }) };
   if (req.method === "HEAD") return new Response(null, { status: a ? 206 : 200, headers: hdr });
-  const o = await depoOku(env, r.anahtar, { range: a ? { offset: a.s, length: len } : undefined, sk });
+  // HEAD R2'ye gitmez (ek okuma maliyeti); okuma hatası yalnız GET'te görülür
+  let o;
+  try { o = await depoOku(env, r.anahtar, { range: a ? { offset: a.s, length: len } : undefined, sk }); }
+  catch (e) { console.error("varlik /v/ depoOku", e?.message || e); return plain(503, "not_ready"); }
   if (!o) return plain(404, "not_found");
   return new Response(fixed(o.body, len).body, { status: a ? 206 : 200, headers: hdr });
 }

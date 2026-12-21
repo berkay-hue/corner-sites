@@ -391,13 +391,15 @@ test("uçtan uca kapılar: OPTIONS PUT'a izin verir; doğrulanmamış e-posta y�
   const v = await s.v(url);
   assert.deepEqual([v.status, v.body], [503, { ok: false, error: "not_ready" }]);
   assert.equal(s.R2.store.size, n0);
-  // Başka (yanlış) ana sırla: imza geçerli ama türetilen anahtar R2'de tutmaz. Gerçek R2 hata atar; worker bunu yakalamıyor
-  // (bkz. aşağıdaki test.todo). Burada yalnız sahte R2'nin reddettiği doğrulanır.
+  // Başka (yanlış) ana sırla: imza geçerli ama türetilen anahtar R2'de tutmaz; R2 okuması hata atar → 1101 değil 503 not_ready
   s.env.VARLIK_ANAHTAR = randomBytes(32).toString("hex");
   const yeni = await hesapAnahtar(s.env, 1, SMC);
   await assert.rejects(s.R2.get(s.satir(id).anahtar, { ssecKey: yeni }), /yanlış anahtar/);
+  const g = await s.v(url, { origin: APP });
+  assert.deepEqual([g.status, g.body], [503, { ok: false, error: "not_ready" }], "GET /v/ yakalanır");
+  assert.ok(g.headers.get("access-control-allow-origin"), "503 yanıtı CORS başlıklı");
+  const o2 = await s.api("GET", `/app/varlik/${id}`);
+  assert.deepEqual([o2.status, o2.body?.error], [503, "not_ready"], "GET /app/varlik/:id 500 değil 503");
+  // HEAD R2'ye gitmez (bilerek): imza geçerliyse 200
+  assert.equal((await s.v(url, { method: "HEAD" })).status, 200);
 });
-
-// Bilinen açık (varlik.js'e bu işte dokunulmadı): ana sır değişirse ya da R2 SSE-C okuması hata atarsa GET /v/ istisnayı
-// worker.fetch'ten dışarı atar (Cloudflare 1101, CORS'suz), HEAD /v/ R2'ye gitmediği için 200 der, GET /app/varlik/:id 500 server.
-test.todo("SSE-C okuma hatasında (yanlış/döndürülmüş VARLIK_ANAHTAR) GET /v/ yakalanmamış istisna atar, HEAD /v/ 200 der; beklenen: ikisi de 503 not_ready (varlik.js varlikImzaGet depoOku çağrısında try/catch yok)");
