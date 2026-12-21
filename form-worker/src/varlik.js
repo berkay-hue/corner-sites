@@ -301,6 +301,7 @@ async function sil(c, id) {
   const r = await c.env.DB.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? RETURNING anahtar, kucuk").bind(id, c.user.id, c.site).first();
   if (!r) hata("not_found", 404);
   await c.env.VARLIK.delete([r.anahtar, r.kucuk].filter(Boolean));
+  await kitLogoBirak(c.env.DB, c.user.id, c.site, id);
   return { id, silindi: true };
 }
 
@@ -330,8 +331,94 @@ export const ROUTES = {
   "PUT varlik/:id/dosya": gate(dosyaYukle, true),
   "PUT varlik/:id/kucuk": gate(kucukYukle, true),
 };
-// platform.js: "<YÖNTEM> varlik[/:id][/son]" → işleyici (c, id) ya da null
-export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : null);
+
+// ---- K4 marka kiti (göç 0051 marka_kit; kullanıcı + site başına tek satır) ----
+// Aynı kapı (bayrak kutuphane → VARLIK bağlaması → tablo yoksa 503 not_ready). PUT e-posta kapısında (index.js varlikGated),
+// GET ve silme serbest. Logo alanları kullanıcının hazır logo/görsel varlığı olmalı (varlikSahipTurler).
+export const KIT_FONTLAR = ["sans", "serif"]; // stüdyo motorunun yazı tipi listesi (studyo-motor.js font: 'sans' | 'serif')
+export const KIT_RENK_MIN = 2, KIT_RENK_MAX = 5;
+const KIT_LOGO = ["logo_id", "logo_koyu_id"];
+const KIT_LOGO_TUR = ["logo", "gorsel"];
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+// Varlık silinince kitteki başvuru NULL (id'ler AUTOINCREMENT'sız; en büyük id silinirse yeni varlık aynı id'yi alabilir).
+// Tablo yoksa (0051'den önce) sessiz geçer.
+async function kitLogoBirak(db, uid, site, id) {
+  try {
+    await db.prepare(`UPDATE marka_kit SET logo_id = CASE WHEN logo_id = ? THEN NULL ELSE logo_id END,
+      logo_koyu_id = CASE WHEN logo_koyu_id = ? THEN NULL ELSE logo_koyu_id END
+      WHERE user_id = ? AND site = ? AND (logo_id = ? OR logo_koyu_id = ?)`).bind(id, id, uid, site, id, id).run();
+  } catch (e) { if (!noTable(e)) throw e; }
+}
+
+const renkOku = s => { try { const a = JSON.parse(s); return Array.isArray(a) ? a.filter(x => typeof x === "string" && HEX.test(x)) : []; } catch { return []; } };
+
+// GET /app/marka-kit → { kit: null | {logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at}, fontlar }
+// Logo id'si artık kullanıcının hazır logo/görsel varlığı değilse null döner (tek sorgu).
+const KIT_LOGO_SQL = f => `(SELECT v.id FROM marka_varlik v WHERE v.id = k.${f} AND v.user_id = k.user_id AND v.site = k.site AND v.durum = 'hazir' AND v.tur IN ('logo', 'gorsel'))`;
+async function kitOku(c) {
+  const r = await c.env.DB.prepare(`SELECT ${KIT_LOGO_SQL("logo_id")} AS logo_id, ${KIT_LOGO_SQL("logo_koyu_id")} AS logo_koyu_id,
+    k.renkler, k.font_baslik, k.font_govde, k.updated_at FROM marka_kit k WHERE k.user_id = ? AND k.site = ?`).bind(c.user.id, c.site).first();
+  const kit = r && {
+    logo_id: r.logo_id == null ? null : Number(r.logo_id), logo_koyu_id: r.logo_koyu_id == null ? null : Number(r.logo_koyu_id),
+    renkler: renkOku(r.renkler),
+    font_baslik: KIT_FONTLAR.includes(r.font_baslik) ? r.font_baslik : null, font_govde: KIT_FONTLAR.includes(r.font_govde) ? r.font_govde : null,
+    updated_at: r.updated_at,
+  };
+  return { kit: kit || null, fontlar: KIT_FONTLAR };
+}
+
+// PUT /app/marka-kit {logo_id?, logo_koyu_id?, renkler?, font_baslik?, font_govde?}: tam yazım (gelmeyen alan null / []).
+function kitGirdi(b) {
+  const out = {};
+  for (const f of KIT_LOGO) {
+    const v = b[f];
+    if (v != null && !(Number.isSafeInteger(v) && v > 0)) hata("bad_input", 400, { field: f });
+    out[f] = v ?? null;
+  }
+  const rk = b.renkler ?? [];
+  if (!Array.isArray(rk) || (rk.length && (rk.length < KIT_RENK_MIN || rk.length > KIT_RENK_MAX)) || !rk.every(x => typeof x === "string" && HEX.test(x))) {
+    hata("bad_input", 400, { field: "renkler" });
+  }
+  out.renkler = rk.map(x => x.toUpperCase());
+  for (const f of ["font_baslik", "font_govde"]) {
+    const v = b[f];
+    if (v != null && !KIT_FONTLAR.includes(v)) hata("bad_input", 400, { field: f });
+    out[f] = v ?? null;
+  }
+  return out;
+}
+async function kitYaz(c) {
+  const k = kitGirdi(c.body || {}), db = c.env.DB;
+  const ids = [...new Set(KIT_LOGO.map(f => k[f]).filter(x => x != null))];
+  const turler = await varlikSahipTurler(db, c.user.id, c.site, ids);
+  for (const f of KIT_LOGO) {
+    if (k[f] == null) continue;
+    if (!turler.has(k[f])) hata("varlik", 403, { field: f }); // başkasının, olmayan ya da yüklenmemiş varlık
+    if (!KIT_LOGO_TUR.includes(turler.get(k[f]))) hata("varlik_tur", 400, { field: f }); // video / pdf
+  }
+  const r = await db.prepare(`INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    ON CONFLICT (user_id, site) DO UPDATE SET logo_id = excluded.logo_id, logo_koyu_id = excluded.logo_koyu_id, renkler = excluded.renkler,
+      font_baslik = excluded.font_baslik, font_govde = excluded.font_govde, updated_at = excluded.updated_at RETURNING updated_at`)
+    .bind(c.user.id, c.site, k.logo_id, k.logo_koyu_id, JSON.stringify(k.renkler), k.font_baslik, k.font_govde).first();
+  return { kit: { ...k, updated_at: r?.updated_at ?? null }, fontlar: KIT_FONTLAR };
+}
+
+// POST /app/marka-kit/sil → { silindi: true|false } (kit yoksa false; istemci eski davranışa döner)
+async function kitSil(c) {
+  const r = await c.env.DB.prepare("DELETE FROM marka_kit WHERE user_id = ? AND site = ? RETURNING user_id").bind(c.user.id, c.site).first();
+  return { silindi: Boolean(r) };
+}
+
+// K1 ROUTES sayısı varlik.test.mjs'te sabit; kit uçları ayrı tabloda
+export const KIT_ROUTES = {
+  "GET marka-kit": gate(kitOku),
+  "PUT marka-kit": gate(kitYaz),
+  "POST marka-kit/sil": gate(kitSil),
+};
+// platform.js: "<YÖNTEM> varlik[/:id][/son]" ya da "<YÖNTEM> marka-kit[/sil]" → işleyici (c, id) ya da null
+export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : Object.hasOwn(KIT_ROUTES, k) ? KIT_ROUTES[k] : null);
 // platform.js gövde okumasını atlar (PUT gövdesi dosyanın kendisi, R2'ye akar)
 export const varlikAkis = (method, pathname) => method === "PUT" && /^\/app\/varlik\/\d+\/(dosya|kucuk)\/?$/.test(pathname);
 

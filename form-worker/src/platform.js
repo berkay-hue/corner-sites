@@ -64,9 +64,10 @@ export function platformSite(env, origin) {
   return previewSite(env, h, hosts);
 }
 
-// /app/… yönlendirme kalıbı: yöntem, bölüm, isteğe bağlı :id ve son parça (son parça tireli olabilir, 27.11 admin/:id/ses-ek).
+// /app/… yönlendirme kalıbı: yöntem, bölüm, isteğe bağlı :id ve son parça (son parça tireli olabilir, 27.11 admin/:id/ses-ek;
+// bölüm de tireli olabilir, K4 marka-kit — tireli bölüm önceden eşleşmezdi ve izin listesinde değilse yine 404).
 // appKey aynı kalıpla "POST cms/:id/run" biçiminde anahtar verir (index modülü doğrulama kapısı, uç eşlemesiyle birebir); eşleşmezse null.
-const APP_RE = /^(GET|POST|PUT) \/app\/([a-z]+)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/;
+const APP_RE = /^(GET|POST|PUT) \/app\/([a-z]+(?:-[a-z]+)*)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/;
 export const appKey = (method, pathname) => { const m = `${method} ${pathname.replace(/\/+$/, "")}`.match(APP_RE); return m && `${m[1]} ${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; };
 
 // ctx (Worker ExecutionContext) varsa forgot e-postası ctx.waitUntil'de gider; yoksa (testler) satır içinde beklenir
@@ -1054,6 +1055,8 @@ async function exportData(c) {
     aivideo_kaynak: await listOr(env, `SELECT id, tur, kaynak_id, platform, topic, body, created_at FROM aivideo_kaynak WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     // K1 (0050): Kütüphane dosyalarının üst verisi (dosyaların kendisi değil; her biri GET /app/varlik/:id ile indirilir; tablo yoksa boş)
     marka_varlik: await listOr(env, `SELECT id, site, tur, mime, boyut, ad, etiket, en, boy, sure, durum, created_at FROM marka_varlik WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // K4 (0051): marka kiti (logo id'leri, renkler JSON, yazı tipleri; tablo yoksa boş)
+    marka_kit: await listOr(env, "SELECT site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at FROM marka_kit WHERE user_id = ? ORDER BY site", user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1163,6 +1166,8 @@ async function purgeUser(env, site, user) {
   add(["aivideo_kaynak"], q("DELETE FROM aivideo_kaynak WHERE user_id = ?", id));
   // K1 (0050): Kütüphane satırları (R2 nesneleri aşağıda D1 silinmeden ÖNCE silinir)
   add(["marka_varlik"], q("DELETE FROM marka_varlik WHERE user_id = ?", id));
+  // K4 (0051): marka kiti
+  add(["marka_kit"], q("DELETE FROM marka_kit WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
