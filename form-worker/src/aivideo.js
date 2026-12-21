@@ -1184,7 +1184,7 @@ function iskeletUygula(v, ben) {
 // F11b sözleşmesi (plan §0.3): dışa açık; benzer (aivideo-turev.js) doğrulanmış v ve secenek.benzer = { ebeveyn_id, cocuk_id,
 // gorsel_dil, imza, tarz, yonetim, teknikler, ebeveyn_hashler, uyari? } ile çağırır. v verilmezse gövde planGirdi ile doğrulanır.
 // benzer: kip zorla yaratıcı; kredi vg_ben, idempotans 'avb' (çocuk proje + gün); kart ebeveynin kartı (son 5 kontrolü yok); yonetim
-// ebeveynden (F11d-5: tarz taşınmaz); iskelet ipucu imzadan (v.yapi açılış/kapanış/sahne + v.iskelet); kütüphane kapalı; tercih ebeveyn teknikleri; yaratıcı satırı
+// ebeveynden (F11d-5: tarz taşınmaz); iskelet ipucu imzadan (v.yapi açılış/kapanış/sahne + v.iskelet); sahne-kod kütüphanesi kapalı (K5 medya kütüphanesi ayrı: kutuphane:true); tercih ebeveyn teknikleri; yaratıcı satırı
 // tur='benzer'; aivideo_gorsel.ebeveyn_id. kanon'a { benzer: { gd, imza6 } } yalnız benzer çağrısında eklenir (plan anahtarı değişmez).
 // aivideo_turev durumunu (tamam/hata + sonuc) çağıran (B) bu yanıttan yazar.
 export async function plan(c, a, v, secenek = {}) {

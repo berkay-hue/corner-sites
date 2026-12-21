@@ -594,9 +594,24 @@ export async function kutuphaneMedyaListe(db, uid, site) {
 }
 // K5 plan kapısı: kutuphane:true + sitede kütüphane uçları + AIVIDEO_F18.kutuphane → hazır medya listesi; aksi ya da okuma hatasında []
 // (çağıran boş listede v'ye hiçbir şey koymaz: istek, şema, önbellek anahtarı bayt bayt aynı).
+// Kütüphane kapısı (AI Video tarafı): sitede kütüphane uçları + AIVIDEO_F18.kutuphane (yönetim her zaman açık).
+export const kutuphaneKapi = async (c, uid, site) => Boolean(siteConf(site)?.routes?.includes("GET /app/varlik")) && await f18Acik(c, uid, "kutuphane");
 export async function kutuphanePlan(c, uid, site, istek) {
-  if (istek !== true || !siteConf(site)?.routes?.includes("GET /app/varlik") || !(await f18Acik(c, uid, "kutuphane"))) return [];
+  if (istek !== true || !(await kutuphaneKapi(c, uid, site))) return [];
   try { return await kutuphaneMedyaListe(c.db, uid, site); } catch (e) { console.log("aivideo kutuphane", e?.message?.slice(0, 60)); return []; }
+}
+// K5 tüketim anı doğrulaması (sahne çizimi, klip_oku): atamadaki {kaynak:"varlik"} kayıtları plandan sonra silinmiş, başka duruma
+// geçmiş ya da kütüphane kapanmış olabilir (Geliştir çocuğu kaydı ebeveynden olduğu gibi kalıtır). Kapı (acik verilmezse kutuphaneKapi)
+// + sahiplik (user_id + site + hazir) + sahneye konabilen tür yeniden sorulur; tür D1'den gelir. Kayıt yoksa hiçbir sorgu yok.
+// Okuma hatası/tablo yok → [] (kapalı: sahne zeminli çizilir, istemci o sahneye varlık bindirmez).
+export async function varlikKlipDogrula(c, uid, site, kayitlar, acik) {
+  const k = (Array.isArray(kayitlar) ? kayitlar : []).filter(x => x && Number.isInteger(x.sahne_i) && Number.isSafeInteger(x.id) && x.id > 0);
+  if (!k.length) return [];
+  try {
+    if (!(typeof acik === "boolean" ? acik : await kutuphaneKapi(c, uid, site))) return [];
+    const tur = await varlikSahipTurler(c.db, uid, site, [...new Set(k.map(x => x.id))]);
+    return k.flatMap(x => { const t = tur.get(x.id); return t && VARLIK_SAHNE_TUR.includes(t) ? [{ sahne_i: x.sahne_i, kaynak: "varlik", id: x.id, tur: t }] : []; });
+  } catch (e) { if (!noTable(e)) console.log("varlik klip_dogrula", e?.message?.slice(0, 60)); return []; }
 }
 // Sahnelerdeki varlik_id'leri sahiplik (user_id + site + hazir) ve türle (VARLIK_SAHNE_TUR) süzer: geçmeyen alan sahneden silinir
 // (yerinde). Dönüş: geçenler [{ sahne_i, id, tur }] (sahne_i = film dizini). Tablo yoksa ya da okuma hatasında hepsi silinir, [] döner

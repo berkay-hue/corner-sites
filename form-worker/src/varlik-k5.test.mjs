@@ -434,3 +434,117 @@ test("kredi değişmez: kütüphaneli plan kapalıyla aynı aylık vg ve günlü
   const goc = (await import("node:fs")).readdirSync(new URL("../migrations/", import.meta.url)).filter(n => /^\d{4}_/.test(n)).sort().at(-1);
   assert.ok(goc <= "0051_marka_kit.sql", "K5 yeni göç eklemez: " + goc);
 });
+
+// ---------- inceleme: tüketim anı (klip_oku, sahne çizimi) varlık kaydını yeniden doğrular ----------
+const { yaraticiAta, yaraticiKaydet } = await import("./aivideo-sahne.js");
+const SI = await import("./aivideo-sahne-istem.js");
+const istekOf = t => { const b = JSON.parse(t); return { sys: Array.isArray(b.system) ? b.system.map(x => x.text).join("") : b.system, user: (c => (Array.isArray(c) ? c.map(x => x.text).join("") : c))(b.messages[0].content) }; };
+const kodLlm = kod => llmOk({ kod, teknik: "par", aciklama: "x" });
+let kN = 0;
+// Yaratıcı (hepsi:true) satırı; kayıtlar { sahne_i: klip_<i> }
+async function kurSahne(db, uid, kayit) {
+  const pid = `proje-k5s-${String(++kN).padStart(4, "0")}`;
+  const a = await yaraticiAta({ db: d1(db), env: {} }, { uid, proje: pid, day: genDay(), film: structuredClone(ORNEK_FILM_1), oran: "9:16", dil: "tr", brif: ["Haftalık rapor"], hepsi: true });
+  for (const [i, k] of Object.entries(kayit)) a.atama["klip_" + i] = k;
+  await yaraticiKaydet(d1(db), { uid, proje: pid, day: genDay(), vg: 3, atama: a.atama });
+  return pid;
+}
+const okuJ = r => JSON.parse(r.text);
+
+test("klip_oku: kutuphane:true varlık kayıtlarını döner (Pexels kapalıyken de); klip:true tek başına K5 öncesi yanıt; iki kapı kapalı 404", async () => {
+  const db = freshDb();
+  const g = varlikEkle(db), vd = varlikEkle(db, { tur: "video" });
+  const pid = await kurSahne(db, 2, { 1: { kaynak: "varlik", id: vd, tur: "video" }, 2: PEX, 4: { kaynak: "varlik", id: g, tur: "gorsel" } });
+  const oku = (o, opt) => call(db, { mod: "klip_oku", proje_id: pid, ...o }, { q: [], ...opt });
+
+  let r = await oku({ kutuphane: true });  // aivideo_klip ayarı yok → Pexels kapalı, kütüphane açık (B yönetim)
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(okuJ(r), { ok: true, klip: [{ sahne_i: 1, kaynak: "varlik", id: vd, tur: "video" }, { sahne_i: 4, kaynak: "varlik", id: g, tur: "gorsel" }], sorgu: {} });
+  assert.equal((await oku({})).status, 404, "iki kapı da kapalı");
+  assert.equal((await oku({ klip: true })).status, 404, "Pexels kapalı, kutuphane istenmedi");
+  for (const k of [1, "1", "true"]) assert.equal((await oku({ kutuphane: k })).status, 404, "boolean değil: " + k);
+
+  ayar(db, "aivideo_klip", "1");
+  const yalniz = await oku({ klip: true });
+  assert.equal(yalniz.status, 200, yalniz.text);
+  assert.deepEqual(okuJ(yalniz), { ok: true, klip: [{ sahne_i: 2, ...PEX }], sorgu: {} }, "kutuphane istenmezse yalnız Pexels (K5 öncesi biçim)");
+  r = await oku({ klip: true, kutuphane: true });
+  assert.deepEqual(okuJ(r).klip.map(k => [k.sahne_i, k.kaynak ?? "pexels"]), [[1, "varlik"], [2, "pexels"], [4, "varlik"]], "birleşik, sahne sırasında");
+
+  // tüketim anı doğrulaması: silinen / hazir olmayan varlık dönmez
+  db.prepare("DELETE FROM marka_varlik WHERE id = ?").run(g);
+  db.prepare("UPDATE marka_varlik SET durum = 'yukleniyor' WHERE id = ?").run(vd);
+  r = await oku({ klip: true, kutuphane: true });
+  assert.deepEqual(okuJ(r), okuJ(yalniz), "geçersiz varlıklar düştü → yanıt yalnız Pexels ile aynı");
+  r = await oku({ kutuphane: true });
+  assert.deepEqual(okuJ(r), { ok: true, klip: [], sorgu: {} });
+});
+
+test("klip_oku: bayrak kapalı (E yönetim değil) 404; liste açınca açılır; başkasının varlığı/başka site dönmez; 0050 yoksa boş", async () => {
+  const db = freshDb();
+  const g = varlikEkle(db, { uid: 3 }), yab = varlikEkle(db, { uid: 1 }), ds = varlikEkle(db, { uid: 3, site: DIGER }), pdf = varlikEkle(db, { uid: 3, tur: "pdf" });
+  const pid = await kurSahne(db, 3, { 0: { kaynak: "varlik", id: g, tur: "gorsel" }, 1: { kaynak: "varlik", id: yab, tur: "gorsel" }, 2: { kaynak: "varlik", id: ds, tur: "video" }, 3: { kaynak: "varlik", id: pdf, tur: "gorsel" } });
+  const oku = env => call(db, { mod: "klip_oku", kutuphane: true, proje_id: pid }, { who: "E", q: [], env });
+  assert.equal((await oku({ AIVIDEO_F18: F18("") })).status, 404, "'' yalnız yönetim");
+  assert.equal((await oku({ AIVIDEO_F18: F18("2") })).status, 404, "listede E yok");
+  const r = await oku({ AIVIDEO_F18: F18("3") });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(okuJ(r).klip, [{ sahne_i: 0, kaynak: "varlik", id: g, tur: "gorsel" }], "yabancı, başka site ve pdf (kayıtta gorsel dese de) düşer; tür D1'den");
+  // başka kullanıcının projesi okunamaz (satır yok → 404)
+  assert.equal((await call(db, { mod: "klip_oku", kutuphane: true, proje_id: pid }, { who: "B", q: [] })).status, 404);
+
+  const db2 = freshDb({ varlik: false });
+  const pid2 = await kurSahne(db2, 2, { 0: { kaynak: "varlik", id: 1, tur: "gorsel" } });
+  const r2 = await call(db2, { mod: "klip_oku", kutuphane: true, proje_id: pid2 }, { q: [] });
+  assert.equal(r2.status, 200, r2.text);
+  assert.deepEqual(okuJ(r2).klip, [], "tablo yok → kapalı");
+});
+
+test("sahne çizimi: geçerli varlık kaydı YARK (zeminsiz); silinen varlık, kapalı bayrak ya da yabancı varlık → YAR3 (zeminli)", async () => {
+  const db = freshDb();
+  const g = varlikEkle(db, { uid: 3 }), yab = varlikEkle(db, { uid: 1 });
+  const AC = { AIVIDEO_F18: F18("3") };
+  const pid = await kurSahne(db, 3, { 2: { kaynak: "varlik", id: g, tur: "gorsel" }, 3: { kaynak: "varlik", id: yab, tur: "gorsel" } });
+  const ciz = (i, env, kod = SI.sahteKodKlip) => call(db, { mod: "sahne", proje_id: pid, sahne_i: i, kabuk: 3 }, { who: "E", q: [kodLlm(kod)], env });
+
+  let r = await ciz(2, AC);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(okuJ(r).ok, true, r.text);
+  assert.equal(istekOf(r.f.llm[0]).sys, SI.SAHNE_SISTEM_YARK_BLOK, "geçerli varlık → klip sahnesi gibi zeminsiz");
+  assert.match(istekOf(r.f.llm[0]).user, /KLİP: altta video klip oynar/);
+
+  r = await ciz(3, AC, SI.sahteKod);
+  assert.equal(okuJ(r).ok, true, r.text);
+  assert.equal(istekOf(r.f.llm[0]).sys, SI.SAHNE_SISTEM_YAR3_BLOK, "başkasının varlığı → zeminli");
+  assert.ok(!istekOf(r.f.llm[0]).user.includes("KLİP"));
+
+  const pid2 = await kurSahne(db, 3, { 2: { kaynak: "varlik", id: g, tur: "gorsel" } });
+  r = await call(db, { mod: "sahne", proje_id: pid2, sahne_i: 2, kabuk: 3 }, { who: "E", q: [kodLlm(SI.sahteKod)], env: { AIVIDEO_F18: F18("") } });
+  assert.equal(okuJ(r).ok, true, r.text);
+  assert.equal(istekOf(r.f.llm[0]).sys, SI.SAHNE_SISTEM_YAR3_BLOK, "bayrak kapandı → zeminli");
+
+  db.prepare("DELETE FROM marka_varlik WHERE id = ?").run(g);
+  const pid3 = await kurSahne(db, 3, { 2: { kaynak: "varlik", id: g, tur: "gorsel" } });  // ör. Geliştir çocuğuna klipKalit ile geçmiş kayıt
+  r = await call(db, { mod: "sahne", proje_id: pid3, sahne_i: 2, kabuk: 3 }, { who: "E", q: [kodLlm(SI.sahteKod)], env: AC });
+  assert.equal(okuJ(r).ok, true, r.text);
+  assert.equal(istekOf(r.f.llm[0]).sys, SI.SAHNE_SISTEM_YAR3_BLOK, "silinen varlık → zeminli (boş zemin yok)");
+
+  // Pexels kaydı K5 öncesi gibi: kütüphane kapısına bakılmaz
+  const pid4 = await kurSahne(db, 3, { 2: PEX });
+  r = await call(db, { mod: "sahne", proje_id: pid4, sahne_i: 2, kabuk: 3 }, { who: "E", q: [kodLlm(SI.sahteKodKlip)], env: { AIVIDEO_F18: F18("") } });
+  assert.equal(istekOf(r.f.llm[0]).sys, SI.SAHNE_SISTEM_YARK_BLOK);
+});
+
+test("varlikKlipDogrula birim: boş liste sorgusuz; acik:false kapalı; biçimsiz kayıt düşer", async () => {
+  const db = freshDb();
+  const g = varlikEkle(db), lg = varlikEkle(db, { tur: "logo" });
+  let n = 0; const sayac = d1(db), dbS = { prepare: s => { n++; return sayac.prepare(s); }, batch: sayac.batch };
+  const c = { env: { ...ENV }, db: dbS };
+  assert.deepEqual(await V.varlikKlipDogrula(c, 2, SMC, []), []);
+  assert.equal(n, 0, "kayıt yoksa sorgu yok");
+  assert.deepEqual(await V.varlikKlipDogrula(c, 2, SMC, [{ sahne_i: 0, id: g }], false), []);
+  assert.equal(n, 0, "acik:false → sorgu yok");
+  assert.deepEqual(await V.varlikKlipDogrula(c, 2, SMC, [{ sahne_i: 0, id: g }, { sahne_i: 1, id: "1" }, { sahne_i: 2, id: lg }, { sahne_i: 3, id: 999 }]),
+    [{ sahne_i: 0, kaynak: "varlik", id: g, tur: "gorsel" }, { sahne_i: 2, kaynak: "varlik", id: lg, tur: "logo" }]);
+  assert.deepEqual(await V.varlikKlipDogrula(c, 2, DIGER, [{ sahne_i: 0, id: g }]), [], "kütüphanesiz site kapalı");
+});

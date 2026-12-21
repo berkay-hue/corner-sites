@@ -521,7 +521,9 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
 export function klipKalit(eb, s) {
   const o = {};
   if (!eb || typeof eb !== "object") return o;
-  let pex = 0;  // K5: kütüphane varlığı kayıtları da kalıtılır (çocuk sahnenin zeminsiz kodu ona dayanır); arama işaretleri yalnız Pexels kaydıyla
+  // K5: kütüphane varlığı kayıtları da olduğu gibi kalıtılır (çocuk sahnenin zeminsiz kodu ona dayanır); burada yeniden doğrulanmaz, çünkü
+  // her tüketici (sahne çizimi, klip_oku) varlikKlipDogrula ile sahiplik/hazir/kapıyı tüketim anında sorar. Arama işaretleri yalnız Pexels kaydıyla.
+  let pex = 0;
   for (const x of s) { const k = eb["klip_" + x.sahne_i]; if (klipGecerli(k)) { o["klip_" + x.sahne_i] = k; pex++; } else if (varlikKlipGecerli(k)) o["klip_" + x.sahne_i] = k; }
   if (!pex) return o;
   if (eb.klip_ara === 1) o.klip_ara = 1;
