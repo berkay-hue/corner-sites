@@ -21,6 +21,7 @@
 .eap-gb{display:flex;flex-direction:column;gap:var(--s1b)}
 .eap-gb-soru{margin:0;font:var(--t-14-o)}
 .eap-gb-sayac{margin:0;text-align:end}
+.eap-gb-sayac-fazla{color:var(--danger);font-weight:var(--ck-fw-kalin)}
 .eap-gb-iyi[aria-pressed="true"],.eap-gb-kotu[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 .eap-gb-durum{margin:0;color:var(--ink)}
 

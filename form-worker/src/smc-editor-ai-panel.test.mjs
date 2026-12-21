@@ -268,6 +268,7 @@ test("kurgu: İptal → signal aborted, projeYaz yok, 'İstek durduruldu'; pence
   assert.equal(a.st.yazilan.length, 0);
   assert.equal(a.q("eap-durum").textContent, AI.hataMetin({ error: "iptal" }, "tr"));
   assert.equal(a.q("eap-baslat").disabled, false);
+  assert.deepEqual(a.st.kredi, [null]); // istek gitmişti: bakiye yeniden okunur
   // pencere kapanışı (Esc) uçuştaki isteği durdurur
   const k2 = asili();
   const b = kurulum({ istek: k2.f });
@@ -309,6 +310,7 @@ test("kurgu: çift tıklamada tek istek, düğme meşgul; istek sürerken proje 
   coz(KURGU_OK());
   await bekle();
   assert.equal(a.st.yazilan.length, 0);
+  assert.deepEqual(a.st.kredi, [null]); // sunucu yanıt verdi (kredi düşmüş olabilir) ama uygulanmadı → bakiye yeniden okunur
   assert.equal(b.disabled, false);
   assert.ok(a.q("eap-dlg").tum("eap-hata")[0].textContent.length > 0);
 });
@@ -453,18 +455,23 @@ test("geri al/yinele: kısayollar (metin alanında ve pencere açıkken yok), d�
     yeni.metinler[0].metin = "v" + (i + 1);
     a.p.adim(once);
     a.st.proje = Object.assign({}, a.st.proje, { json: yeni });
+    a.p.guncelle(); // sözleşme: her elle değişiklikten sonra
   }
+  // ilk elle değişiklikte m1 hemen kilitlendi (tek 'elle' yazımı), sonrakiler zaten kilitli
+  assert.deepEqual(a.st.yazilan.map((x) => x.neden), ["elle"]);
+  assert.equal(a.st.proje.json.metinler[0].ai.kilit, true);
+  const taban = a.st.yazilan.length;
   assert.equal(geri.disabled, false); assert.equal(yin.disabled, true);
   // metin alanında yazarken tetiklenmez
   const ta = new E("textarea", a.d);
   let ev = a.d.tus({ key: "z", metaKey: true, target: ta });
-  assert.equal(ev.pd, false); assert.equal(a.st.yazilan.length, 0);
+  assert.equal(ev.pd, false); assert.equal(a.st.yazilan.length, taban);
   ev = a.d.tus({ key: "z", ctrlKey: true, target: { tagName: "DIV", isContentEditable: true } });
-  assert.equal(a.st.yazilan.length, 0);
+  assert.equal(a.st.yazilan.length, taban);
   // pencere açıkken tetiklenmez
   a.p.ac();
   a.d.tus({ key: "z", metaKey: true, target: a.d.body });
-  assert.equal(a.st.yazilan.length, 0);
+  assert.equal(a.st.yazilan.length, taban);
   a.p.kapat();
   // Cmd+Z → geri
   ev = a.d.tus({ key: "z", metaKey: true, target: a.d.body });
@@ -475,8 +482,11 @@ test("geri al/yinele: kısayollar (metin alanında ve pencere açıkken yok), d�
   a.d.tus({ key: "Z", ctrlKey: true, shiftKey: true, target: a.d.body });
   assert.equal(a.st.yazilan.at(-1).neden, "yinele");
   assert.equal(a.st.proje.json.metinler[0].metin, "v60");
-  // düğme ile yinele pasif (yığın boş)
+  // düğme ile yinele pasif (yığın boş); yinelenecek bir şey yokken kısayol yutulmaz (tarayıcı / editör kısayolu çalışır)
   assert.equal(yin.disabled, true);
+  const sayi = a.st.yazilan.length;
+  ev = a.d.tus({ key: "y", ctrlKey: true, target: a.d.body });
+  assert.equal(ev.pd, false); assert.equal(a.st.yazilan.length, sayi);
   // en çok 50 adım geri
   let n = 0;
   while (a.p.geriAl()) n++;
@@ -484,6 +494,8 @@ test("geri al/yinele: kısayollar (metin alanında ve pencere açıkken yok), d�
   assert.ok(AI.SABIT.YIGIN >= 50);
   assert.equal(a.st.proje.json.metinler[0].metin, "v10");
   assert.equal(geri.disabled, true); assert.equal(yin.disabled, false);
+  ev = a.d.tus({ key: "z", metaKey: true, target: a.d.body }); // geri alınacak adım kalmadı
+  assert.equal(ev.pd, false);
   yin.click();
   assert.equal(a.st.proje.json.metinler[0].metin, "v11");
   geri.click();
@@ -563,6 +575,7 @@ test("geçmiş: projeYaz 409 dönerse 'Proje başka sekmede değişti'; liste ha
   assert.equal(h.hidden, false);
   assert.equal(h.textContent, "Proje başka sekmede değişti");
   assert.equal(satir.tum("eap-don-evet")[0].disabled, false);
+  assert.equal(a.q("eap-geri").disabled, true); // reddedilen dönüş geri al yığınına sahte adım eklemez
   // EN + sunucu 409 (gecmisOku'da) aynı ileti
   const b = kurulum({ dil: "en", kayitli: 12, istek: (y, yon) => Promise.resolve(yon === "GET" ? { gecmis: gecmisSatirlari(2), _s: 200 } : { error: "surum", _s: 409 }) });
   b.q("eap-gecmis-ac").click(); await bekle();
@@ -584,7 +597,8 @@ test("geri bildirim: puansız gönderilemez, 500 sınırı (501 → istek yok), 
   const gb = a.q("eap-gb"), gonder = a.q("eap-gb-gonder"), not = a.q("eap-gb-not");
   assert.equal(gb.hidden, false);
   assert.equal(gonder.disabled, true);
-  assert.equal(not.maxLength, 500);
+  // maxLength YOK: tarayıcı UTF-16 birimi sayar, çekirdek karakter (kod noktası) sayar; sınır sayaç + aria-invalid ile
+  assert.equal(not.maxLength, -1);
   a.q("eap-gb-kotu").click();
   assert.equal(a.q("eap-gb-kotu").getAttribute("aria-pressed"), "true");
   assert.equal(a.q("eap-gb-iyi").getAttribute("aria-pressed"), "false");
@@ -596,17 +610,24 @@ test("geri bildirim: puansız gönderilemez, 500 sınırı (501 → istek yok), 
   not.value = "ş".repeat(501);
   not.dispatchEvent({ type: "input" });
   assert.equal(a.q("eap-gb-sayac").textContent, "501 / 500");
+  assert.ok(a.q("eap-gb-sayac").className.includes("eap-gb-sayac-fazla"));
+  assert.equal(not.getAttribute("aria-invalid"), "true");
   gonder.click(); await bekle();
   assert.equal(a.st.istekler.length, once); // yerel sınır: istek yok
   assert.equal(gb.tum("eap-hata")[0].hidden, false);
   assert.equal(gonder.disabled, false);
-  not.value = "ş".repeat(500);
+  // 500 emoji = 1000 UTF-16 birimi ama 500 karakter: sayaç ve çekirdek aynı sayar, gönderilebilir
+  not.value = "😀".repeat(500);
+  not.dispatchEvent({ type: "input" });
+  assert.equal(a.q("eap-gb-sayac").textContent, "500 / 500");
+  assert.ok(!a.q("eap-gb-sayac").className.includes("eap-gb-sayac-fazla"));
+  assert.equal(not.getAttribute("aria-invalid"), null);
   gonder.click();
   gonder.dispatchEvent({ type: "click" }); // gönderilirken ikinci tıklama
   await bekle();
   assert.equal(a.st.istekler.length, once + 1);
   assert.deepEqual(a.st.istekler.at(-1).yol, "/app/editor/7/geri");
-  assert.deepEqual(a.st.istekler.at(-1).govde, { kip: "kurgu", puan: 1, not: "ş".repeat(500) });
+  assert.deepEqual(a.st.istekler.at(-1).govde, { kip: "kurgu", puan: 1, not: "😀".repeat(500) });
   assert.equal(a.q("eap-gb-durum").textContent, PANEL.metin("tr", "gb_tesekkur"));
   assert.equal(gonder.hidden, true);
   assert.equal(a.q("eap-gb-iyi").disabled, true);
@@ -682,4 +703,118 @@ test("kapsam: dal yalnız 3 yeni dosya ekler (mevcut dosya değişmez)", { skip:
     try { execFileSync("git", ["-C", DEPO, "cat-file", "-e", "origin/smc-editor-ai-cekirdek:" + f], { stdio: "ignore" }); } catch { varMi = false; }
     assert.equal(varMi, false, f + " ref'te var: mevcut dosya değişmiş");
   }
+});
+
+/* ---------- kaydedilmemiş elle değişiklikler + yaşam döngüsü ---------- */
+test("elle kilit: kaydetmeden AI isteği → önce elle değişen öğe kilitlenir (gövdede kilit:true), AI onu ezmez; guncelle rozeti hemen kilitli gösterir", async () => {
+  const yanit = { ok: true, kurgu: {
+    klipler: [{ id: "k1", kaynak: "varlik:1", araliklar: [[0, 2]] }, { id: "k2", kaynak: "varlik:2", araliklar: [[0, 2]] }],
+    metinler: [{ id: "m1", t_bas: 0, t_bit: 1, metin: "Selam" }, { id: "m2", t_bas: 2, t_bit: 3, metin: "Kilitli yazı" }] },
+    kredi: { dusen: 5, bakiye: 0 }, _s: 200 };
+  const a = kurulum({ proje: PROJE_AI(), istek: () => Promise.resolve(yanit) });
+  // editör guncelle'yi çağırmadan (unutsa bile) elle değişiklik: m1 metni
+  const j = a.st.proje.json, elle = kopya(j);
+  elle.metinler[0].metin = "Elle yazdım";
+  a.p.adim(j);
+  a.st.proje = Object.assign({}, a.st.proje, { json: elle });
+  a.q("eap-revize-not").value = "Kısalt";
+  a.q("eap-duzelt").click(); await bekle();
+  assert.equal(a.st.istekler.length, 1);
+  const g = a.st.istekler[0].govde;
+  assert.deepEqual(g.kurgu.metinler.map((m) => [m.id, !!m.kilit]), [["m1", true], ["m2", true]]);
+  assert.deepEqual(a.st.yazilan.map((x) => x.neden), ["elle", "ai_revize"]);
+  const y = a.st.yazilan.at(-1).yeni;
+  assert.equal(y.metinler.find((m) => m.ai.id === "m1").metin, "Elle yazdım");
+  assert.equal(y.metinler.find((m) => m.ai.id === "m1").ai.kilit, true);
+
+  // guncelle: elle değişiklikten hemen sonra rozet kilitli görünür (kayıt beklenmez)
+  const b = kurulum({ proje: PROJE_AI() });
+  const once = b.st.proje.json, yeni = kopya(once);
+  yeni.klipler[0].bit = 2.5;
+  b.p.adim(once);
+  b.st.proje = Object.assign({}, b.st.proje, { json: yeni });
+  b.p.guncelle();
+  assert.equal(b.st.yazilan.at(-1).neden, "elle");
+  assert.equal(b.p.rozet(b.st.proje.json.klipler[0], "klip", 0).getAttribute("aria-pressed"), "true");
+  assert.equal(b.q("eap-kilitsiz").textContent, PANEL.metin("tr", "kilitsiz", { n: 1 }));
+  // ardından kaydetOncesi aynı json'u aynen döndürür (kilit zaten işlendi)
+  assert.equal(b.p.kaydetOncesi(b.st.proje.json), b.st.proje.json);
+
+  // kilit rozeti tıklaması da önce elle değişikliği işler: kayıtsız m1 düzenlemesi kaybolmaz, kilitlenir
+  const c = kurulum({ proje: PROJE_AI() });
+  const c0 = c.st.proje.json, c1 = kopya(c0);
+  c1.metinler[0].metin = "Elle";
+  c.p.adim(c0);
+  c.st.proje = Object.assign({}, c.st.proje, { json: c1 });
+  c.p.rozet(c.st.proje.json.klipler[0], "klip", 0).click();
+  const son = c.st.yazilan.at(-1);
+  assert.equal(son.neden, "kilit");
+  assert.equal(son.yeni.klipler[0].ai.kilit, true);
+  assert.equal(son.yeni.metinler[0].metin, "Elle");
+  assert.equal(son.yeni.metinler[0].ai.kilit, true);
+  assert.equal(c.p.kaydetOncesi(c.st.proje.json), c.st.proje.json);
+});
+
+test("eski: analiz sürerken proje değişirse istek hiç gitmez (kredi yok); kurgu gövdesi id ve sürümü aynı anlık görüntüden alır", async () => {
+  const a = kurulum({ istek: () => Promise.resolve(KURGU_OK()) });
+  a.p.ac(); a.q("eap-baslat").click();
+  // analiz (async) bitmeden elle değişiklik
+  a.st.proje = Object.assign({}, a.st.proje, { json: Object.assign({}, a.st.proje.json, { oran: "1:1" }) });
+  await bekle(6);
+  assert.equal(a.st.istekler.length, 0);
+  assert.equal(a.st.yazilan.length, 0);
+  assert.deepEqual(a.st.kredi, []); // istek gitmedi → bakiye okunmaz
+  assert.ok(a.q("eap-dlg").tum("eap-hata")[0].textContent.length > 0);
+  assert.equal(a.q("eap-baslat").disabled, false);
+  // revize de aynı
+  const b = kurulum({ proje: PROJE_AI(), istek: () => Promise.resolve({ _s: 500 }) });
+  b.q("eap-revize-not").value = "Kısalt";
+  b.q("eap-duzelt").click();
+  b.st.proje = Object.assign({}, b.st.proje, { json: Object.assign({}, b.st.proje.json, { oran: "1:1" }) });
+  await bekle(6);
+  assert.equal(b.st.istekler.length, 0);
+  // değişiklik yoksa: gövde surum'u ile yol id'si aynı proje anlık görüntüsünden
+  const c = kurulum({ proje: Object.assign(PROJE_KULLANICI(), { id: 9, surum: 21 }), istek: () => Promise.resolve(KURGU_OK()) });
+  c.p.ac(); c.q("eap-baslat").click(); await bekle(6);
+  assert.equal(c.st.istekler.length, 1);
+  assert.equal(c.st.istekler[0].yol, "/app/editor/9/ai");
+  assert.equal(c.st.istekler[0].govde.surum, 21);
+});
+
+test("yaşam döngüsü: sifirla tabanı ve yığını sıfırlar; başka proje kilit üretmez; kaydedildi açık geçmişi yeniden okur; yokEt odağı kaldırılan düğmeye döndürmez", async () => {
+  const a = kurulum({ proje: PROJE_AI() });
+  const j = a.st.proje.json, yuklenen = kopya(j);
+  yuklenen.metinler[0].metin = "Sunucudaki yeni hali";
+  a.p.adim(j);
+  // 409 → Yeniden yükle: editör projeyi sunucudan kurar ve sifirla çağırır
+  a.st.proje = Object.assign({}, a.st.proje, { surum: 9, json: yuklenen });
+  a.p.sifirla();
+  assert.equal(a.q("eap-geri").disabled, true);
+  assert.equal(a.p.kaydetOncesi(a.st.proje.json), a.st.proje.json); // yüklenen hal elle değişiklik sayılmaz
+  assert.equal(a.st.yazilan.length, 0);
+  // başka id'li proje açıldı (sifirla unutulsa bile) → karşılaştırma yapılmaz
+  const b = kurulum({ proje: PROJE_AI() });
+  const diger = PROJE_AI(); diger.id = 8; diger.json.metinler[0].metin = "Başka proje";
+  b.st.proje = diger;
+  b.p.guncelle();
+  assert.equal(b.st.yazilan.length, 0);
+  assert.equal(b.p.kaydetOncesi(b.st.proje.json), b.st.proje.json);
+  // kaydedildi: geçmiş açıksa yeniden okunur, kapalıysa istek yok
+  const c = kurulum({ istek: () => Promise.resolve({ gecmis: gecmisSatirlari(2), _s: 200 }) });
+  c.p.kaydedildi(); await bekle();
+  assert.equal(c.st.istekler.length, 0);
+  c.q("eap-gecmis-ac").click(); await bekle();
+  assert.equal(c.st.istekler.length, 1);
+  c.p.kaydedildi(); await bekle();
+  assert.equal(c.st.istekler.length, 2);
+  assert.equal(c.st.istekler[1].yontem, "GET");
+  // yokEt: pencere açıkken bile odak kaldırılan Kurgula düğmesine dönmez
+  const d = kurulum();
+  const odak = new E("button", d.d); d.d.body.appendChild(odak); odak.focus();
+  d.q("eap-kurgula").click();
+  assert.equal(d.q("eap-dlg").open, true);
+  const kurgula = d.q("eap-kurgula");
+  d.p.yokEt();
+  assert.notEqual(d.d.activeElement, kurgula);
+  assert.equal(d.kap.children.length, 0);
 });

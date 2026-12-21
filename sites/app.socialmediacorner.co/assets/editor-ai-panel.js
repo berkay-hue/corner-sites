@@ -6,22 +6,29 @@
        dil: "tr" | "en",
        istek(yol, yontem, govde, secenek) → Promise<JSON + _s>,   // E1a API sarmalayıcısı (smc-hesap istek kalıbı)
        projeAl() → {id, surum, json},                             // surum = veritabanı sürümü (GET/PUT proje.surum), json = proje modeli
-       projeYaz(yeniJson, {neden}) → void | Promise<sonuç>,         // neden: ai_kurgu | ai_revize | kilit | geri | yinele | gecmis
+       projeYaz(yeniJson, {neden}) → void | sonuç | Promise<sonuç>, // YEREL yazım (PUT değil); neden: ai_kurgu | ai_revize | kilit |
+                                                                  //   elle | geri | yinele | gecmis; reddederse {_s:409} | {durum:'cakisma'}
        kayitliSurumAl() → sayı,                                   // son başarılı PUT'un sürümü (geçmişte "şu anki kayıt")
        klipBilgileri() → [{kaynak, tur, url, sure?, en?, boy?, not?}], // smcEditorSinyal.analizHepsi girdisi (imzalı URL'ler)
        yenile(kaynak) → Promise<url | null>,                      // süresi dolan imzalı URL'yi yeniler
        krediYenile?(kredi | null), duyur?(metin), ai?, sinyal?     // ai/sinyal verilmezse window.smcEditorAI / smcEditorSinyal
      });
-   → {ac(), kapat(), geriAl(), yinele(), kaydetOncesi(json) → json, rozet(oge, tur, i) → Element, adim(oncekiJson), guncelle(), yokEt()}
+   → {ac(), kapat(), geriAl(), yinele(), kaydetOncesi(json) → json, rozet(oge, tur, i) → Element, adim(oncekiJson), guncelle(),
+      sifirla(), kaydedildi(), yokEt()}
 
    İSTEK PARAMETRESİ SÖZLEŞMESİ (#940 BAĞLAMA KONTROL MADDESİ): AI çağrısı istek("/app/editor/:id/ai", "POST", govde, {signal}) ile
    yapılır. Bağlanan sarmalayıcı (1) secenek.signal'i fetch'e geçirmeli (İptal ve panel kapanınca istek gerçekten durur), (2) bu yol
    için en az 75 sn zaman aşımı kullanmalıdır (sunucu LLM zaman aşımı 60 sn). Bugünkü smc-hesap istek(yol, yontem, govde) signal almaz
    ve 12 sn'de kendini keser: öyle bağlanırsa kredi düşer ama kurgu kaybolur. Bu dosya istek'i yalnız çağırır, sarmalamaz.
 
-   projeYaz kuralı: panelin kendi yazdığı değişiklikler (AI, kilit, geri al, geçmiş) için editör panel.adim'i ÇAĞIRMAZ; panel adımı
-   kendisi kaydeder. Kullanıcının elle yaptığı her değişiklikten önce editör panel.adim(oncekiJson) çağırır; PUT'tan hemen önce
-   json = panel.kaydetOncesi(json) (elle değişen AI öğeleri kilitlenir). Kullanıcı ve AI metni yalnız textContent ile yazılır. */
+   projeYaz kuralı: projeYaz yalnız editörün YEREL proje durumunu değiştirir (e5 editöründe jsonKur + degisti; PUT yalnız Kaydet'te).
+   Panelin kendi yazdığı değişiklikler (AI, kilit, elle kilit, geri al, geçmiş) için editör panel.adim'i ÇAĞIRMAZ; panel adımı kendisi
+   kaydeder. Kullanıcının elle yaptığı her değişiklikten ÖNCE editör panel.adim(oncekiJson), SONRA panel.guncelle() çağırır (guncelle
+   elle değişen AI öğelerini hemen kilitler: rozet kilit gösterir, AI onları ezmez). PUT'tan hemen önce json = panel.kaydetOncesi(json),
+   başarılı PUT'tan sonra panel.kaydedildi() (geçmiş listesi + "şu anki kayıt" yenilenir); proje yeniden yüklenince / başka proje
+   açılınca (projeKur, 409 Yeniden yükle) panel.sifirla() (karşılaştırma tabanı + geri al yığını sıfırlanır). Her AI isteği, kilit,
+   geri al / yinele ve sürüme dönüş başlamadan önce panel bu elle kilitlemeyi kendisi de çalıştırır (editör guncelle'yi unutsa bile).
+   Kullanıcı ve AI metni yalnız textContent ile yazılır. */
 (function(kok){
 'use strict';
 var has=Object.prototype.hasOwnProperty;
@@ -230,7 +237,7 @@ function kur(kap,o){
   var dil=o.dil==='en'?'en':'tr',SB=A.SABIT,on='eap'+(++sayac)+'-';
   var duyurF=typeof o.duyur==='function'?o.duyur:null;
   var den=A.denetleyici({istek:o.istek});
-  var s={yigin:A.yiginYeni(SB.YIGIN),ref:null,calisan:null,analizAc:null,onbellek:new Map(),dlgAcik:false,dlgTetik:null,
+  var s={yigin:A.yiginYeni(SB.YIGIN),ref:null,refId:null,calisan:null,analizAc:null,onbellek:new Map(),dlgAcik:false,dlgTetik:null,
     sonNot:null,gb:{durum:'yok',kip:null,puan:0},gecBilet:0,yok:false};
   function T(k,p){return metin(dil,k,p)}
   function el(tag,cls,txt,ozn){
@@ -297,8 +304,8 @@ function kur(kap,o){
   var gbKotu=dugme('btn btn-cizgi btn-kucuk eap-gb-kotu',T('gb_kotu'),{'aria-pressed':'false'});
   gbSira.appendChild(gbIyi);gbSira.appendChild(gbKotu);
   var gbEt=el('label','etiket',T('gb_not'),{'for':on+'gb-not'});
+  /* maxLength yok: tarayıcı UTF-16 birimi sayar, çekirdek (GERI_NOT) Array.from ile karakter sayar; sınır sayaç + aria-invalid ile */
   var gbNot=el('textarea','kutu eap-gb-not',null,{id:on+'gb-not',rows:'2','aria-describedby':on+'gb-sayac'});
-  gbNot.maxLength=SB.GERI_NOT;
   var gbSayac=el('p','ince eap-gb-sayac',T('gb_sayac',{n:0,max:SB.GERI_NOT}),{id:on+'gb-sayac'});
   var gbGonder=dugme('btn btn-ana btn-kucuk eap-gb-gonder',T('gb_gonder'));
   var gbDurum=el('p','ince eap-gb-durum',null,{role:'status'});gbDurum.hidden=true;
@@ -361,7 +368,21 @@ function kur(kap,o){
   kap.appendChild(kok2);
 
   /* ---- durum ---- */
-  function guncelle(){
+  /* Elle kilitleme: son bilinen durum (s.ref) ile güncel json karşılaştırılır; elle değişen AI öğeleri kilitlenip YEREL olarak yazılır
+     (adım kaydedilmez: elle değişikliğin adımını editör adim() ile zaten kaydetti). Proje değiştiyse (başka id) karşılaştırma yapılmaz. */
+  function esitle(){
+    if(s.yok)return;
+    var p=proje(),j=nesne(p.json)?p.json:{};
+    if(!s.ref||s.refId!==p.id){s.ref=j;s.refId=p.id;return}
+    if(s.ref===j)return;
+    var r=A.elleEsitle(s.ref,j);
+    s.ref=r;
+    if(r!==j&&typeof o.projeYaz==='function')o.projeYaz(r,{neden:'elle'});
+  }
+  /* Dışa açık guncelle: editör her elle değişiklikten sonra çağırır (önce elle kilitleme, sonra çizim). Panel içi çağrılar yalnız
+     ciz() kullanır: adim() editörün değişikliği SÜRERKEN çağrılır, o anda projeYaz ile araya girmek editörün yazımını ezebilir. */
+  function guncelle(){if(s.yok)return;esitle();ciz()}
+  function ciz(){
     if(s.yok)return;
     var j=json(),n=kilitsizSay(j,A.kilitliMi),top=ogeSay(j),bos=top===0;
     revSay.textContent=bos?T('bos_proje'):T('kilitsiz',{n:n});
@@ -382,14 +403,19 @@ function kur(kap,o){
     }else{
       revDurdurB.hidden=!acik;revNot.disabled=acik;
     }
-    guncelle();
+    ciz();
   }
   function adim(onceki){
     if(s.yok||!nesne(onceki))return;
     s.yigin=A.yiginKaydet(s.yigin,onceki);
-    guncelle();
+    ciz();
   }
-  function yazProje(yeni,neden){s.ref=yeni;return typeof o.projeYaz==='function'?o.projeYaz(yeni,{neden:neden}):undefined}
+  /* Panelin kendi yazımı. Çağıran önce esitle() çalıştırmış olmalı (elle değişiklikler s.ref'e işlenmiş olur). Taban (s.ref) yazımdan
+     ÖNCE yeni duruma alınır: projeYaz içinde editör guncelle() çağırırsa esitle yeni durumu elle değişiklik saymaz. */
+  function yazProje(yeni,neden){
+    s.ref=yeni;s.refId=proje().id;
+    return typeof o.projeYaz==='function'?o.projeYaz(yeni,{neden:neden}):undefined;
+  }
 
   /* ---- sinyal analizi ---- */
   function bilgiler(j){
@@ -431,7 +457,8 @@ function kur(kap,o){
   function gbAc(kip){
     s.gb={durum:'acik',kip:kip,puan:0};
     [gbIyi,gbKotu].forEach(function(b){b.disabled=false;b.setAttribute('aria-pressed','false')});
-    gbNot.disabled=false;gbNot.value='';gbSayac.textContent=T('gb_sayac',{n:0,max:SB.GERI_NOT});
+    gbNot.disabled=false;gbNot.value='';gbNot.removeAttribute('aria-invalid');
+    gbSayac.className='ince eap-gb-sayac';gbSayac.textContent=T('gb_sayac',{n:0,max:SB.GERI_NOT});
     gbGonder.disabled=true;gbGonder.hidden=false;gbGonder.removeAttribute('aria-busy');
     yaz(gbDurum,'');yaz(gbHata,'');
     gbK.hidden=false;sonucK.hidden=false;
@@ -449,9 +476,11 @@ function kur(kap,o){
       gbAc(kip);
       if(kip==='kurgu')dlgKapat();else revNot.value='';
       bildir(T(kip+'_tamam'));
-      guncelle();
+      ciz();
       return;
     }
+    // istek sunucuya gittiyse ve yanıt uygulanmadıysa (eski / iptal) kredi düşmüş olabilir: bakiye yeniden okunur
+    if(r.gitti&&(r.durum==='eski'||r.durum==='iptal')&&typeof o.krediYenile==='function')o.krediYenile(null);
     if(r.durum==='iptal'){bildir(A.hataMetin({error:'iptal'},dil));return}
     var h=r.durum==='hata'?r.hata:{error:r.durum};
     if(nesne(h)&&h._s===402&&typeof h.error!=='string'){var c={error:'kredi'};for(var k in h)if(has.call(h,k)&&k!=='error')c[k]=h[k];h=c}
@@ -469,10 +498,17 @@ function kur(kap,o){
     if(ton.value)n.ton=T('ton_'+ton.value);
     return n;
   }
+  /* Analiz sürerken editör düzenlemeye açıktır: analiz başında alınan imza istekten önce karşılaştırılır; proje değiştiyse istek
+     hiç gönderilmez ("eski", kredi düşmez). İstek sürerken değişiklik denetleyicinin yerelSurumAl kontrolüyle yakalanır. */
+  function istekGonder(oz,govdeKur){
+    var g2=proje(),g=govdeKur(g2);
+    if(!g.ok)return {durum:'hata',hata:g.hata};
+    return den.calistir({projeId:g2.id,govde:g.govde,yerelSurumAl:imza}).then(function(r){r.ozet=oz;r.gitti=true;return r});
+  }
   function kurguBaslat(){
     if(s.yok||s.calisan)return;
     yaz(dlgHata,'');yaz(hataP,'');
-    var p=proje();
+    esitle();
     var nh=A.notHazirla(notOku(),true);
     if(!nh.ok){yaz(dlgHata,A.hataMetin(nh.hata,dil));return}
     var L=bilgiler(json());
@@ -480,13 +516,13 @@ function kur(kap,o){
     s.sonNot={platform:nh.not.platform};
     if(nh.not.amac)s.sonNot.amac=nh.not.amac;
     if(nh.not.ton)s.sonNot.ton=nh.not.ton;
+    var bas=imza();
     mesgul('kurgu',true);
     analiz(L,'kurgu').then(function(oz){
       if(!oz.klipler.length)return {durum:'hata',hata:{error:'ozet_eksik'}};
-      var g=A.kurguGovde(proje().surum,nh.not,oz.klipler);
-      if(!g.ok)return {durum:'hata',hata:g.hata};
+      if(imza()!==bas)return {durum:'eski'};
       prog.value=1;ilerP.textContent=T('istek_gidiyor');
-      return den.calistir({projeId:p.id,govde:g.govde,yerelSurumAl:imza}).then(function(r){r.ozet=oz;return r});
+      return istekGonder(oz,function(g2){return A.kurguGovde(g2.surum,nh.not,oz.klipler)});
     },analizSonu).then(function(r){bitir('kurgu',r,L,dlgHata)});
   }
 
@@ -494,20 +530,21 @@ function kur(kap,o){
   function revizeBaslat(){
     if(s.yok||s.calisan)return;
     yaz(hataP,'');
+    esitle();
     var ist=revNot.value;
     if(!A.duz(ist)){yaz(hataP,A.hataMetin({error:'bad_input',field:'istek'},dil));revNot.focus();return}
-    if(kilitsizSay(json(),A.kilitliMi)===0){guncelle();return}
+    if(kilitsizSay(json(),A.kilitliMi)===0){ciz();return}
     var L=bilgiler(json());
     if(!L.length){yaz(hataP,T('bos_proje'));return}
+    var bas=imza();
     mesgul('revize',true);
     bildir(T('analiz'));
     analiz(L,'revize').then(function(oz){
-      var g2=proje(),ku=A.kurguCikar(g2.json,oz.klipler);
+      if(imza()!==bas)return {durum:'eski'};
+      var ku=A.kurguCikar(json(),oz.klipler);
       if(ku.hata)return {durum:'hata',hata:ku.hata};
-      var g=A.revizeGovde(g2.surum,ist,s.sonNot,oz.klipler,ku.kurgu);
-      if(!g.ok)return {durum:'hata',hata:g.hata};
       bildir(T('revize_gidiyor'));
-      return den.calistir({projeId:g2.id,govde:g.govde,yerelSurumAl:imza}).then(function(r){r.ozet=oz;return r});
+      return istekGonder(oz,function(g2){return A.revizeGovde(g2.surum,ist,s.sonNot,oz.klipler,ku.kurgu)});
     },analizSonu).then(function(r){bitir('revize',r,L,hataP)});
   }
 
@@ -531,13 +568,13 @@ function kur(kap,o){
     s.dlgAcik=true;
     (s.calisan==='kurgu'?durdurB:amac).focus();
   }
-  function dlgKapat(){
+  function dlgKapat(odaksiz){
     if(!s.dlgAcik)return;
     if(s.calisan==='kurgu')durdur();
     s.dlgAcik=false;
     if(typeof dlg.close==='function'&&dlg.open)dlg.close();else{dlg.hidden=true;dlg.removeAttribute('open')}
     var t=s.dlgTetik;s.dlgTetik=null;
-    if(t&&typeof t.focus==='function'&&t.isConnected!==false)t.focus();
+    if(!odaksiz&&t&&typeof t.focus==='function'&&t.isConnected!==false)t.focus();
   }
   dlg.addEventListener('keydown',function(ev){
     if(ev.key==='Escape'||ev.key==='Esc'){ev.preventDefault();dlgKapat();return}
@@ -549,40 +586,44 @@ function kur(kap,o){
     else if(!ev.shiftKey&&(i===son||i<0)){ev.preventDefault();L[0].focus()}
   });
   dlg.addEventListener('cancel',function(ev){ev.preventDefault();dlgKapat()});
+  vazgecB.addEventListener('click',function(){dlgKapat()});
 
   /* ---- geri al / yinele ---- */
   function geriAl(){
     if(s.yok||s.calisan)return false;
+    esitle();
     var r=A.geriAl(s.yigin,json());
     if(!r.durum)return false;
-    s.yigin=r.yigin;yazProje(r.durum,'geri');guncelle();bildir(T('geri_alindi'));
+    s.yigin=r.yigin;yazProje(r.durum,'geri');ciz();bildir(T('geri_alindi'));
     return true;
   }
   function yinele(){
     if(s.yok||s.calisan)return false;
+    esitle();
     var r=A.yinele(s.yigin,json());
     if(!r.durum)return false;
-    s.yigin=r.yigin;yazProje(r.durum,'yinele');guncelle();bildir(T('yinelendi'));
+    s.yigin=r.yigin;yazProje(r.durum,'yinele');ciz();bildir(T('yinelendi'));
     return true;
   }
   function tusDinle(ev){
     if(s.yok||s.dlgAcik)return;
     var k=kisayol(ev);
     if(!k||metinAlaniMi(ev.target))return;
-    ev.preventDefault();
-    if(k==='geri')geriAl();else yinele();
+    // yalnız işlem gerçekten yapıldıysa tarayıcının / editörün kısayolu yutulur
+    if(k==='geri'?geriAl():yinele())ev.preventDefault();
   }
   d.addEventListener('keydown',tusDinle);
 
   /* ---- kilit rozeti ---- */
   function kilitDegis(tur,i){
     if(s.yok||s.calisan)return;
+    esitle();
     var j=json(),L=tur==='metin'?j.metinler:j.klipler,x=Array.isArray(L)?L[i]:null;
     if(!nesne(x))return;
     var kilitli=tur==='gecis'?!!(nesne(x.ai)&&nesne(x.ai.gecis)&&x.ai.gecis.kilit===true):A.kilitliMi(x);
     var yeni=kilitli?A.kilitAc(j,tur,i):A.kilitle(j,tur,i);
     if(yeni===j)return;
-    adim(j);yazProje(yeni,'kilit');guncelle();bildir(T(kilitli?'kilit_acildi':'kilitlendi'));
+    adim(j);yazProje(yeni,'kilit');ciz();bildir(T(kilitli?'kilit_acildi':'kilitlendi'));
   }
   function rozet(oge,tur,i){
     tur=tur==='metin'||tur==='gecis'?tur:'klip';
@@ -600,8 +641,8 @@ function kur(kap,o){
   /* PUT'tan hemen önce: son bilinen durumla karşılaştırıp elle değişen AI öğelerini kilitler; kaydedilecek json'u döndürür. */
   function kaydetOncesi(j){
     if(s.yok||!nesne(j))return j;
-    var r=s.ref&&s.ref!==j?A.elleEsitle(s.ref,j):j;
-    s.ref=r;guncelle();
+    var id=proje().id,r=s.ref&&s.ref!==j&&s.refId===id?A.elleEsitle(s.ref,j):j;
+    s.ref=r;s.refId=id;ciz();
     return r;
   }
 
@@ -659,11 +700,13 @@ function kur(kap,o){
     Promise.resolve(A.gecmisOku(o.istek,p.id,surum)).then(function(j){
       if(s.yok)return;
       if(!basariliMi(j)||!nesne(j.json)){yaz(gecHata,A.hataMetin(j,dil));return}
-      var once=json();
-      adim(once);
+      esitle();
+      var once=json(),ref=s.ref,refId=s.refId;
       return Promise.resolve(yazProje(j.json,'gecmis')).then(function(y){
         if(s.yok)return;
-        if(cakismaMi(y)){yaz(gecHata,A.hataMetin({_s:409},dil));return}
+        // editör yazımı reddetti: proje değişmedi, taban eski haline döner, geri al yığınına adım eklenmez
+        if(cakismaMi(y)){s.ref=ref;s.refId=refId;yaz(gecHata,A.hataMetin({_s:409},dil));ciz();return}
+        adim(once);
         onayKapat(li);
         bildir(T('dondu',{s:surum}));
       });
@@ -709,7 +752,6 @@ function kur(kap,o){
   kurgulaB.addEventListener('click',function(){dlgAc(kurgulaB)});
   baslatB.addEventListener('click',kurguBaslat);
   durdurB.addEventListener('click',durdur);
-  vazgecB.addEventListener('click',dlgKapat);
   duzeltB.addEventListener('click',revizeBaslat);
   revDurdurB.addEventListener('click',durdur);
   geriB.addEventListener('click',geriAl);
@@ -718,10 +760,15 @@ function kur(kap,o){
   gbIyi.addEventListener('click',function(){gbPuan(1)});
   gbKotu.addEventListener('click',function(){gbPuan(-1)});
   gbGonder.addEventListener('click',gbGonderF);
-  gbNot.addEventListener('input',function(){gbSayac.textContent=T('gb_sayac',{n:Array.from(gbNot.value).length,max:SB.GERI_NOT})});
+  gbNot.addEventListener('input',function(){
+    var n=Array.from(gbNot.value).length,fazla=n>SB.GERI_NOT;
+    gbSayac.textContent=T('gb_sayac',{n:n,max:SB.GERI_NOT});
+    gbSayac.className='ince eap-gb-sayac'+(fazla?' eap-gb-sayac-fazla':'');
+    if(fazla)gbNot.setAttribute('aria-invalid','true');else gbNot.removeAttribute('aria-invalid');
+  });
 
-  s.ref=json();
-  guncelle();
+  s.ref=json();s.refId=proje().id;
+  ciz();
 
   return {
     ac:function(){dlgAc(kurgulaB)},
@@ -732,9 +779,19 @@ function kur(kap,o){
     rozet:rozet,
     adim:adim,
     guncelle:guncelle,
+    /* proje yeniden yüklendi / başka proje açıldı: elle karşılaştırma tabanı ve geri al yığını sıfırlanır (eski taban yanlış kilit üretmesin) */
+    sifirla:function(){
+      if(s.yok)return;
+      durdur();
+      s.ref=json();s.refId=proje().id;s.yigin=A.yiginYeni(SB.YIGIN);
+      if(!gecK.hidden)gecmisYukle();
+      ciz();
+    },
+    /* başarılı PUT sonrası: açık geçmiş listesi yeniden okunur ("şu anki kayıt" işareti kayitliSurumAl'a göre yenilenir) */
+    kaydedildi:function(){if(!s.yok&&!gecK.hidden)gecmisYukle()},
     yokEt:function(){
       if(s.yok)return;
-      durdur();dlgKapat();
+      durdur();dlgKapat(true);
       s.yok=true;s.gecBilet++;
       d.removeEventListener('keydown',tusDinle);
       if(kok2.parentNode)kok2.parentNode.removeChild(kok2);
