@@ -100,15 +100,16 @@ test('H4 kural: 600 sn kaynaktan 10 sn klip destekli bayrakla geçer, desteksiz 
   assert.equal(D.kaynakSure(k, C, false), 600);
 });
 
-test('H4 metinler: klip_kirp / sinir_klip_kirp TR+EN; desteksiz yolda E6a metni aynen; TR-EN anahtar eşliği', () => {
+test('H4 metinler: klip_kirp / sinir_klip_kirp TR+EN; desteksiz yolda kırpmanın yetmediği söylenir (E6c-ek); TR-EN anahtar eşliği', () => {
   const kirp = D.klipUyari(parca(1, 600, 0, 200), C, { aralik: true }), eski = D.klipUyari(vid(1, 600), C, { aralik: false });
-  assert.equal(D.metin('tr', 'klip_uzun', kirp.p), 'Bu klip 3 dakikadan uzun; dışa aktarmak için klibi 3 dakikaya kadar kırp ya da bu klibi sil.');
-  assert.equal(D.metin('en', 'klip_uzun', kirp.p), 'This clip is longer than 3 minutes; to export, trim it to 3 minutes or less, or delete this clip.');
-  assert.equal(D.metin('tr', 'klip_uzun', eski.p), 'Bu video 3 dakikadan uzun; dışa aktarmak için videonun 3 dakikadan kısa bir sürümünü yükle ya da bu klibi sil.');
-  assert.equal(D.metin('en', 'klip_uzun', eski.p), 'This video is longer than 3 minutes; to export, upload a version under 3 minutes or delete this clip.');
-  assert.equal(D.metin('tr', 'klip_uzun_rozet', kirp.p), '3 dk üstü');
-  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 2, s: 200, m: 180 }, 'tr'), '2. klip 3 dk 20 sn uzunluğunda; dışa aktarma klip başına en çok 3 dk destekler. Klibi kırp. Dışa aktarma başlamadı.');
-  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 2, s: 200, m: 180 }, 'en'), 'Clip 2 is 3 min 20 s long; export supports at most 3 min per clip. Trim the clip. Export did not start.');
+  assert.equal(D.metin('tr', 'klip_uzun', kirp.p), 'Bu klip 3 dakikadan uzun; dışa aktarmak için klibi kırp (en fazla 3 dk). Videonun uzun olması sorun değil, yalnız kullandığın bölüm sayılır.');
+  assert.equal(D.metin('en', 'klip_uzun', kirp.p), 'This clip is longer than 3 minutes; to export, trim the clip (at most 3 min). A long video is fine; only the part you use counts.');
+  assert.equal(D.metin('tr', 'klip_uzun', eski.p), 'Bu video 3 dakikadan uzun; bu tarayıcıda videonun tamamı okunduğu için kırpmak yetmez. Dışa aktarmak için videonun 3 dakikadan kısa bir sürümünü yükle ya da bu klibi sil.');
+  assert.equal(D.metin('en', 'klip_uzun', eski.p), 'This video is longer than 3 minutes; this browser reads the whole video, so trimming will not help. To export, upload a version under 3 minutes or delete this clip.');
+  assert.equal(D.metin('tr', 'klip_uzun_rozet', kirp.p), 'Kırp: en çok 3 dk');
+  assert.equal(D.metin('tr', 'klip_uzun_rozet', eski.p), '3 dk üstü');
+  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 2, s: 200, m: 180 }, 'tr'), '2. klip 3 dk 20 sn uzunluğunda; dışa aktarma klip başına en çok 3 dk destekler. Klibi kırp (en fazla 3 dk); videonun uzun olması sorun değil. Dışa aktarma başlamadı.');
+  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 2, s: 200, m: 180 }, 'en'), 'Clip 2 is 3 min 20 s long; export supports at most 3 min per clip. Trim the clip (at most 3 min); a long video is fine. Export did not start.');
   assert.ok(D.hataMetin(Object.assign(new Error('x'), { kod: 'sinir_klip_kirp', p: { n: 1, s: 200, m: 180 } }), 'tr').includes('Klibi kırp'));
   assert.deepEqual(Object.keys(D.M.tr).sort(), Object.keys(D.M.en).sort());
   for (const k of ['klip_kirp', 'sinir_klip_kirp']) {
@@ -396,10 +397,10 @@ test('H4 aralikDestek / aralikYokla: özellik denetimi (AudioDecoder + EncodedAu
 test('E6c ?v: editor-oynat f5, editor-disa f6 (iki sayfada aynı); başlıklar eşleşir', () => {
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
     assert.ok(s.includes('/assets/editor-oynat.js?v=f5"'));
-    assert.ok(s.includes('/assets/editor-disa.js?v=f6"'));
+    assert.ok(s.includes('/assets/editor-disa.js?v=f7"'));
   }
   assert.ok(oku('assets/editor-oynat.js').startsWith('/* editor-oynat.js?v=f5'));
-  assert.ok(DISA_SRC.startsWith('/* editor-disa.js?v=f6'));
+  assert.ok(DISA_SRC.startsWith('/* editor-disa.js?v=f7'));
 });
 
 test('H4 sesHazirla: geçici hata (ağ, 5xx, yarım gövde) bir kez yeniden denenir; iki kez olursa uzun kaynakta ses_aralik_yok + anlaşılır metin', async () => {

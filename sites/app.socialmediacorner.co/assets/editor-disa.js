@@ -1,4 +1,4 @@
-/* editor-disa.js?v=f6 — SMC Editör E1b+E2+E6c: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f7 — SMC Editör E1b+E2+E6c+E6c-ek: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
    klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (E6c: destekleyen
    tarayıcıda yalnız kullanılan [bas, bit] aralıkları Range + AivideoMux demux + WebCodecs AudioDecoder ile çözülür; olmazsa
@@ -9,7 +9,8 @@
    AudioDecoder + EncodedAudioChunk + AivideoMux + fetch, AAC yoklaması olumsuz değil) KLİP süresine, değilse (bellek: ses tüm
    dosyadan çözülür) KAYNAK dosya süresine uygulanır. Aralıklı çözme dışa aktarmada başarısız olursa (Range/CORS yok, MP4/AAC
    değil, çözücü yok; geçici ağ hatasında bir kez yeniden denenir) o kaynak için eski yol kullanılır; kaynak > 3 dk ise tamamı
-   çözülmez, ses_aralik_yok (yeniden dene / kısa sürüm yükle) ile durulur.
+   çözülmez, ses_aralik_yok (yeniden dene / kısa sürüm yükle) ile durulur. E6c-ek: WebM klipte (k.bicim) aralıklı çözme olmadığı
+   için sınır aralik açıkken de KAYNAK süresine uygulanır (sinir_klip_webm, ön denetimde; kırpmak yetmez, MP4 / kısa sürüm).
    Kaynaklar: <video>/<img> öğeleri son kullanıldıkları klipten sonra, iptal/hata/bitişte HEPSİ bırakılır (src kaldırılır,
    load()); AudioContext kapatılır. Yüklenemeyen varlık havuzda kalıcı hatalı sayılır (id başına tek yükleme turu = ilk URL + bir
    taze imza); gerçek zamanlı yolda da hata klip_hata ile dışa aktarmayı durdurur (önceki kare dondurulup "bitti" denmez).
@@ -42,7 +43,8 @@
     iptal_edildi:'Dışa aktarma iptal edildi.',
     bos:'Dışa aktarmak için önce çizelgeye klip ekle.',
     sinir_klip_sayi:'Projede {n} klip var; dışa aktarma en çok {m} klip destekler. Dışa aktarma başlamadı.',
-    sinir_klip_sure:'{n}. klibin kaynağı {s}; dışa aktarma klip başına en çok {m} kaynak destekler. Dışa aktarma başlamadı.',
+    sinir_klip_sure:'{n}. klibin kaynağı {s}; bu tarayıcıda videonun tamamı okunduğu için klip başına en çok {m} kaynak desteklenir, kırpmak yetmez. Videonun {m} altındaki bir sürümünü yükle. Dışa aktarma başlamadı.',
+    sinir_klip_webm:'{n}. klibin WebM kaynağı {s}; WebM’de yalnız kullanılan bölüm okunamadığı için kaynak en çok {m} olabilir, kırpmak yetmez. Videonun MP4 ya da {m} altındaki bir sürümünü yükle. Dışa aktarma başlamadı.',
     ses_aralik_yok:'{n}. klibin sesi yalnız kullanılan bölümden okunamadı (bağlantı kesildi ya da video biçimi desteklenmiyor); kaynak {s} olduğu için tamamı da açılamıyor (en çok {m}). Bağlantını denetleyip yeniden dene; sürerse videonun {m} altındaki bir sürümünü yükle.',
     sinir_cikti:'Video süresi {s}; en çok {m} dışa aktarılabilir. Klipleri kısalt. Dışa aktarma başlamadı.',
     sinir_cozunurluk:'Çıktı çözünürlüğü en çok {m}p olabilir. Dışa aktarma başlamadı.',
@@ -65,10 +67,14 @@
     dk:'{m} dk',
     sn:'{s} sn',
     dk_sn:'{m} dk {s} sn',
-    klip_uzun:'Bu video {d} dakikadan uzun; dışa aktarmak için videonun {d} dakikadan kısa bir sürümünü yükle ya da bu klibi sil.',
+    klip_uzun:'Bu video {d} dakikadan uzun; bu tarayıcıda videonun tamamı okunduğu için kırpmak yetmez. Dışa aktarmak için videonun {d} dakikadan kısa bir sürümünü yükle ya da bu klibi sil.',
     klip_uzun_rozet:'{d} dk üstü',
-    sinir_klip_kirp:'{n}. klip {s} uzunluğunda; dışa aktarma klip başına en çok {m} destekler. Klibi kırp. Dışa aktarma başlamadı.',
-    klip_kirp:'Bu klip {d} dakikadan uzun; dışa aktarmak için klibi {d} dakikaya kadar kırp ya da bu klibi sil.'
+    sinir_klip_kirp:'{n}. klip {s} uzunluğunda; dışa aktarma klip başına en çok {m} destekler. Klibi kırp (en fazla {m}); videonun uzun olması sorun değil. Dışa aktarma başlamadı.',
+    klip_kirp:'Bu klip {d} dakikadan uzun; dışa aktarmak için klibi kırp (en fazla {d} dk). Videonun uzun olması sorun değil, yalnız kullandığın bölüm sayılır.',
+    klip_kirp_rozet:'Kırp: en çok {d} dk',
+    klip_webm:'Bu WebM video {d} dakikadan uzun; WebM’de yalnız kullandığın bölüm okunamadığı için kırpmak yetmez. Dışa aktarmak için videonun MP4 ya da {d} dakikadan kısa bir sürümünü yükle veya bu klibi sil.',
+    klip_sure_yok:'Bu WebM videonun süresi okunamadı; {d} dakikadan uzunsa dışa aktarma tamamlanmayabilir. Sorun olursa videonun MP4 sürümünü yükle.',
+    klip_sure_yok_rozet:'Süre bilinmiyor'
   },en:{
     disa:'Export as MP4',
     baslik:'Export',
@@ -84,7 +90,8 @@
     iptal_edildi:'Export cancelled.',
     bos:'Add a clip to the timeline before exporting.',
     sinir_klip_sayi:'The project has {n} clips; export supports at most {m}. Export did not start.',
-    sinir_klip_sure:'The source of clip {n} is {s}; export supports sources of at most {m} per clip. Export did not start.',
+    sinir_klip_sure:'The source of clip {n} is {s}; this browser reads the whole video, so sources can be at most {m} per clip and trimming will not help. Upload a version under {m}. Export did not start.',
+    sinir_klip_webm:'The WebM source of clip {n} is {s}; the part you use cannot be read on its own from WebM, so the source can be at most {m} and trimming will not help. Upload an MP4 version or one under {m}. Export did not start.',
     ses_aralik_yok:'The audio of clip {n} could not be read from just the part you use (the connection dropped or the video format is not supported), and its {s} source is too long to read whole (at most {m}). Check your connection and try again; if it persists, upload a version under {m}.',
     sinir_cikti:'The video is {s} long; at most {m} can be exported. Shorten the clips. Export did not start.',
     sinir_cozunurluk:'Output resolution can be at most {m}p. Export did not start.',
@@ -107,15 +114,26 @@
     dk:'{m} min',
     sn:'{s} s',
     dk_sn:'{m} min {s} s',
-    klip_uzun:'This video is longer than {d} minutes; to export, upload a version under {d} minutes or delete this clip.',
+    klip_uzun:'This video is longer than {d} minutes; this browser reads the whole video, so trimming will not help. To export, upload a version under {d} minutes or delete this clip.',
     klip_uzun_rozet:'Over {d} min',
-    sinir_klip_kirp:'Clip {n} is {s} long; export supports at most {m} per clip. Trim the clip. Export did not start.',
-    klip_kirp:'This clip is longer than {d} minutes; to export, trim it to {d} minutes or less, or delete this clip.'
+    sinir_klip_kirp:'Clip {n} is {s} long; export supports at most {m} per clip. Trim the clip (at most {m}); a long video is fine. Export did not start.',
+    klip_kirp:'This clip is longer than {d} minutes; to export, trim the clip (at most {d} min). A long video is fine; only the part you use counts.',
+    klip_kirp_rozet:'Trim to {d} min',
+    klip_webm:'This WebM video is longer than {d} minutes; the part you use cannot be read on its own from WebM, so trimming will not help. To export, upload an MP4 version or one under {d} minutes, or delete this clip.',
+    klip_sure_yok:'The length of this WebM video could not be read; if it is longer than {d} minutes, export may not finish. If that happens, upload an MP4 version.',
+    klip_sure_yok_rozet:'Unknown length'
   }};
 
   function sozluk(dil) { return M[dil === 'en' ? 'en' : 'tr']; }
   function metin(dil, k, p) {
-    if (k === 'klip_uzun' && p && p.kirp) k = 'klip_kirp';   // E6c: aralıklı çözmede öneri "kısa sürüm yükle" değil "kırp"
+    /* E6c: aralıklı çözmede öneri "kısa sürüm yükle" değil "kırp"; E6c-ek: WebM kaynakta "MP4 ya da kısa sürüm yükle",
+       WebM süresi okunamadıysa uyarı (klipUyari p bayrakları: kirp | webm | bilinmiyor; rozet anahtarları da aynı eşleme) */
+    if ((k === 'klip_uzun' || k === 'klip_uzun_rozet') && p) {
+      const ek = k === 'klip_uzun_rozet' ? '_rozet' : '';
+      if (p.bilinmiyor) k = 'klip_sure_yok' + ek;
+      else if (p.webm) k = ek ? k : 'klip_webm';
+      else if (p.kirp) k = 'klip_kirp' + ek;
+    }
     const s = sozluk(dil), t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : k;
     return t.replace(/\{(\w+)\}/g, (x, a) => (p && p[a] != null ? String(p[a]) : x));
   }
@@ -125,7 +143,7 @@
     if (!m) return metin(dil, 'sn', { s });
     return s ? metin(dil, 'dk_sn', { m, s }) : metin(dil, 'dk', { m });
   }
-  const SURE_ALAN = { sinir_klip_sure: ['s', 'm'], sinir_klip_kirp: ['s', 'm'], ses_aralik_yok: ['s', 'm'], sinir_cikti: ['s', 'm'] };
+  const SURE_ALAN = { sinir_klip_sure: ['s', 'm'], sinir_klip_kirp: ['s', 'm'], sinir_klip_webm: ['s', 'm'], ses_aralik_yok: ['s', 'm'], sinir_cikti: ['s', 'm'] };
   /* uyariMetin(kod, p, dil) → kullanıcı metni (süre alanları biçimlenir) */
   function uyariMetin(kod, p, dil) {
     const q = Object.assign({}, p || {});
@@ -155,16 +173,24 @@
   }
   /* aralikAcik(sec) → sec.aralik verildiyse o, yoksa bu tarayıcının aralikDestek() sonucu (Node'da false) */
   function aralikAcik(sec) { return sec && sec.aralik != null ? !!sec.aralik : aralikDestek(); }
+  /* E6c-ek bicimBul(mime, ad) → 'webm' | null: video türü/uzantısı WebM mi (editor.js klibe bicim:'webm' yazar; sunucu bilinmeyen
+     klip alanlarını korur, kirp/bol kopyalar). webmMi(k): WebM video klibi — aralıklı ses çözme yalnız MP4/AAC'de çalışır, WebM'de
+     ses kaynağın tamamından çözülür: aralik açık olsa da sınır KAYNAK süresine uygulanır (kırpmak yetmez). */
+  function bicimBul(mime, ad) {
+    return /(^|\/)webm($|;|\s)/i.test(String(mime || '').trim()) || /\.webm$/i.test(String(ad || '').trim()) ? 'webm' : null;
+  }
+  function webmMi(k) { return klipVideoMu(k) && k.bicim === 'webm'; }
   /* sinirDenetle(json, C, kisa=1080, sec) → null | {kod, p}. Sıra: boş → klip sayısı → klip süresi → çıktı süresi → çözünürlük. Ağ yok.
-     sec.aralik (varsayılan aralikDestek()): doğruysa klip süresi > KLIP_SN → sinir_klip_kirp; değilse kaynak süresi → sinir_klip_sure. */
+     sec.aralik (varsayılan aralikDestek()): doğruysa klip süresi > KLIP_SN → sinir_klip_kirp; değilse kaynak süresi → sinir_klip_sure.
+     E6c-ek: aralik açık ama klip WebM ise kaynak süresi → sinir_klip_webm (dışa aktarmanın ortasında ses_aralik_yok yerine baştan). */
   function sinirDenetle(json, C, kisa, sec) {
     const kl = json && Array.isArray(json.klipler) ? json.klipler : [];
     if (!kl.length || !(C.toplamSure(kl) > 0)) return { kod: 'bos' };
     if (kl.length > SINIR.KLIP_MAX) return { kod: 'sinir_klip_sayi', p: { n: kl.length, m: SINIR.KLIP_MAX } };
     const aralik = aralikAcik(sec);
     for (let i = 0; i < kl.length; i++) {
-      const s = kaynakSure(kl[i], C, aralik);
-      if (s > SINIR.KLIP_SN) return { kod: aralik ? 'sinir_klip_kirp' : 'sinir_klip_sure', p: { n: i + 1, s, m: SINIR.KLIP_SN } };
+      const w = aralik && webmMi(kl[i]), s = kaynakSure(kl[i], C, aralik && !w);
+      if (s > SINIR.KLIP_SN) return { kod: w ? 'sinir_klip_webm' : aralik ? 'sinir_klip_kirp' : 'sinir_klip_sure', p: { n: i + 1, s, m: SINIR.KLIP_SN } };
     }
     const t = C.toplamSure(kl);
     if (t > SINIR.CIKTI_SN) return { kod: 'sinir_cikti', p: { s: t, m: SINIR.CIKTI_SN } };
@@ -176,10 +202,22 @@
      aktarmadan ÖNCE gösterilen saf ön denetim; sinirDenetle ile aynı kural. Aralıklı çözme yoksa (sec.aralik false; varsayılan
      aralikDestek()): kaynak > KLIP_SN, ikinci bağımsız değişken sayıysa kaynak süresi, değilse kaynakSure(klip, C) — E6a aynen.
      Varsa (E6c): klip süresi (C.klipSure; C yoksa bit − bas) > KLIP_SN ve p.kirp = 1 → metin('klip_uzun') "klibi kırp" metnini
-     verir. Görselde (ekranda kalma ≤ 60 sn) uyarı yok. */
+     verir. Görselde (ekranda kalma ≤ 60 sn) uyarı yok.
+     E6c-ek WebM (k.bicim 'webm'): kaynak süresi (sayı verildiyse o, yoksa k.sure) > KLIP_SN → p.webm = 1 (aralik açık olsa da;
+     metin "MP4 ya da kısa sürüm yükle"); süre geçersizse (MediaRecorder WebM: Infinity/0) ve klibin kendisi sınırı aşmıyorsa
+     p.bilinmiyor = 1 → engellemeyen uyarı ("süre okunamadı"); klip > KLIP_SN ise s = klip sonu (alt sınır) ile p.webm. */
   function klipUyari(klip, C, sec) {
     if (!klip || typeof klip !== 'object' || !klipVideoMu(klip)) return null;
     const aralik = aralikAcik(sec), d = Math.round(SINIR.KLIP_SN / 60);
+    if (webmMi(klip)) {
+      const ks = C && typeof C.klipSure === 'function' ? C.klipSure(klip) : (sayi(klip.bit) && sayi(klip.bas) ? klip.bit - klip.bas : 0);
+      let s = sayi(C) ? C : (sayi(klip.sure) && klip.sure > 0 ? klip.sure : null);
+      if (s == null) {
+        if (!(ks > SINIR.KLIP_SN) && !(sayi(klip.bit) && klip.bit > SINIR.KLIP_SN)) return { kod: 'klip_uzun', p: { m: SINIR.KLIP_SN, d, bilinmiyor: 1 } };
+        s = Math.max(ks, sayi(klip.bit) ? klip.bit : 0);
+      }
+      return s > SINIR.KLIP_SN ? { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d, webm: 1 } } : null;
+    }
     if (aralik) {
       const s = C && typeof C.klipSure === 'function' ? C.klipSure(klip)
         : (sayi(klip.bit) && sayi(klip.bas) ? klip.bit - klip.bas : (sayi(C) ? C : 0));
@@ -188,6 +226,30 @@
     const s = sayi(C) ? C : (C && typeof C.klipSure === 'function' ? kaynakSure(klip, C) : (sayi(klip.sure) ? klip.sure : 0));
     if (!(s > SINIR.KLIP_SN)) return null;
     return { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d } };
+  }
+  /* E6c-ek sureOku(v, ms=SURE_MS) → Promise<number | null>: loadedmetadata sonrası <video> süresi. MediaRecorder WebM'lerinde
+     duration çoğu zaman Infinity (ya da 0/NaN; dosyada süre başlığı yok): sona seek (currentTime = 1e101) tarayıcıyı dosyanın
+     sonunu okumaya zorlar, gerçek süre durationchange / seeked / timeupdate ile gelir. ms içinde gelmezse null (çağıran "süre
+     okunamadı" der). Dinleyiciler her yolda kaldırılır; öğeyi bırakmak çağıranın işi. */
+  const SURE_MS = 6000;
+  function sureOku(v, ms) {
+    const iyi = x => sayi(x) && x > 0;
+    if (!v) return Promise.resolve(null);
+    if (iyi(v.duration)) return Promise.resolve(v.duration);
+    return new Promise(coz => {
+      const olaylar = ['durationchange', 'seeked', 'timeupdate'];
+      let bitti = false, z = 0;
+      function son(x) {
+        if (bitti) return;
+        bitti = true; clearTimeout(z);
+        olaylar.forEach(a => { try { v.removeEventListener(a, bak); } catch (_) { /* yok */ } });
+        coz(iyi(x) ? x : null);
+      }
+      function bak() { if (iyi(v.duration)) son(v.duration); }
+      olaylar.forEach(a => v.addEventListener(a, bak));
+      z = setTimeout(() => son(v.duration), ms > 0 ? ms : SURE_MS);
+      try { v.currentTime = 1e101; } catch (_) { son(null); }
+    });
   }
   /* E6c H10 akisKarar(aktif:{el, index}, simdi:{el, index, cur, hedef, seeking}) → 'baslat' | 'seek' | 'sira' | null. Gerçek
      zamanlı kayıtta: başka öğe → baslat (durdur/konumla/oynat); aynı öğe ama klip sırası değişti (aynı kaynaktan ardışık parça) →
@@ -373,7 +435,9 @@
       const n = { n: ilk.get(id) + 1 };
       if (o.aralik) {
         let basarili = false;
-        for (let deneme = 0; deneme < 2 && !basarili; deneme++) {
+        /* E6c-ek: WebM kaynakta aralıklı çözme yapısal olarak olmaz (moov yok) → Range isteği atılmadan eski yola */
+        const webm = kl.some(k => webmMi(k) && C.varlikId(k.kaynak) === id);
+        for (let deneme = 0; deneme < 2 && !basarili && !webm; deneme++) {
           try {
             yer += await aralikSes({ getir: o.getir, url: o.url.get(id), klipler: kl, id, C, g, sinyal: o.sinyal, Mux: o.Mux || (g && g.AivideoMux), out, kazanc: o.kazanc });
             basarili = true;
@@ -988,7 +1052,7 @@
     }
   }
 
-  const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, klipUyari, varlikDenetle, kareEsle,
+  const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, klipUyari, bicimBul, webmMi, sureOku, SURE_MS, varlikDenetle, kareEsle,
     yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, baglamKur, aktar,
     ARALIK, akisKarar, aralikDestek, aralikYokla, sesAraliklari, ornekSec, bayParcalari, aralikAl, moovBul, sesIzi, ascAl, ascBilgi, aralikCoz, aralikSes };
   /* E6c: AAC çözücü yoklaması sayfa açılışında (sonuç gelene dek aralikDestek iyimser) */

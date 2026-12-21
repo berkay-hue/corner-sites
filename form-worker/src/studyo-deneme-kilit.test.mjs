@@ -95,11 +95,11 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f1",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f5", "editor-cizelge.js": "f5", "editor-oynat.js": "f5", "editor.js": "f13",
+    "editor.css": "f5", "editor-cizelge.js": "f5", "editor-oynat.js": "f5", "editor.js": "f14",
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */
     "editor-iz.js": "f1",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
-    "editor-disa.js": "f6",
+    "editor-disa.js": "f7",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
     "editor-ses.js": "f2",
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */

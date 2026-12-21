@@ -63,8 +63,8 @@ test('sınır uyarıları: boş, klip sayısı, klip kaynağı, çıktı süresi
 test('sınır uyarı metinleri TR/EN: süreler okunur biçimde, "başlamadı" açıkça söylenir', () => {
   const tr = D.uyariMetin('sinir_klip_sure', { n: 2, s: 181, m: 180 }, 'tr');
   const en = D.uyariMetin('sinir_klip_sure', { n: 2, s: 181, m: 180 }, 'en');
-  assert.equal(tr, '2. klibin kaynağı 3 dk 1 sn; dışa aktarma klip başına en çok 3 dk kaynak destekler. Dışa aktarma başlamadı.');
-  assert.equal(en, 'The source of clip 2 is 3 min 1 s; export supports sources of at most 3 min per clip. Export did not start.');
+  assert.equal(tr, '2. klibin kaynağı 3 dk 1 sn; bu tarayıcıda videonun tamamı okunduğu için klip başına en çok 3 dk kaynak desteklenir, kırpmak yetmez. Videonun 3 dk altındaki bir sürümünü yükle. Dışa aktarma başlamadı.');
+  assert.equal(en, 'The source of clip 2 is 3 min 1 s; this browser reads the whole video, so sources can be at most 3 min per clip and trimming will not help. Upload a version under 3 min. Export did not start.');
   assert.match(D.uyariMetin('sinir_cikti', { s: 200.2, m: 180 }, 'tr'), /3 dk 21 sn.*en çok 3 dk/);
   assert.match(D.uyariMetin('sinir_cikti', { s: 200.2, m: 180 }, 'en'), /3 min 21 s long; at most 3 min/);
   assert.match(D.uyariMetin('sinir_klip_sayi', { n: 41, m: 40 }, 'tr'), /41 klip.*en çok 40 klip.*başlamadı/);
@@ -505,7 +505,7 @@ test('TR/EN sözlük eşliği ve yer tutucular aynı', () => {
 });
 
 test('kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on* yok), stil yalnız setProperty, sınırlar kod sabiti', () => {
-  assert.match(DISA, /^\/\* editor-disa\.js\?v=f6 /);
+  assert.match(DISA, /^\/\* editor-disa\.js\?v=f7 /);
   assert.doesNotMatch(DISA, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|\.style\.[a-z]/i);
   assert.match(DISA, /const SINIR = Object\.freeze\(\{ KLIP_SN: 180, CIKTI_SN: 180, KLIP_MAX: 40, KISA: 1080 \}\)/);
   assert.match(DISA, /credentials: 'omit'/);
@@ -523,7 +523,7 @@ test('sayfalar: ilerleme çubuğu editor.js\'te role=progressbar, dışa aktar d
   assert.match(ED, /role:'progressbar'|'role','progressbar'|role="progressbar"/);
   for (const [dil, s] of Object.entries(SAYFA)) {
     assert.match(s, dil === 'tr' ? />MP4 dışa aktar<\/button>/ : />Export MP4<\/button>/, dil);
-    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f6', 'editor-ses.js?v=f2', 'editor.js?v=f13'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f7', 'editor-ses.js?v=f2', 'editor.js?v=f14'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
   }
