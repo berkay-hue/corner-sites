@@ -1,4 +1,4 @@
-/* editor-ses.js?v=f1 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
+/* editor-ses.js?v=f2 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
    (window.smcEditorSes). Önizleme (editor-oynat) ve dışa aktarma (editor-disa) AYNI çizim/miks işlevlerini kullanır.
    - Yeni proje alanları üst düzeyde (metinler gibi): muzik{parca,duzey,giris,cikis}, seslendirme{metin,ses},
      altyazi{acik,kip:'oto'|'elle',metin}, logo{kaynak:'varlik:N',konum,opaklik}; klipte ses{duzey 0..2,sessiz}, gecis:'soluk'.
@@ -6,7 +6,11 @@
      mevcut hak + onay metinleri); logo marka kitinden (varlik-kit, tembel yükleme) varlik:N olarak.
    - Ses dosyası projede saklanmaz (64 KB JSON); seslendirme hak oturumu (rid) proje başına bellekte tutulur.
    - Önizlemede klip sesi <video>.volume ile çalar (en çok 1): %100 üstü yalnız dışa aktarmada uygulanır (arayüz bunu söyler).
-   - Ağ/jeton/depolama kodu yalnız bu dosyada (editor.js ve editor-oynat.js ağ yasağı, e1a). */
+   - Ağ/jeton/depolama kodu yalnız bu dosyada (editor.js ve editor-oynat.js ağ yasağı, e1a).
+   - f2 (E8 düzen): gruplar data-ed8 (muzik/ses/altyazi/logo) ile işaretli — editor.js denetçi sekmelerine dağıtır; müzik seçimi +
+     düzey aynı satır, ses seçimi + Seslendir aynı satır, altyazı kaynağı kit segment denetimi (#ed-e2-kip radiogroup).
+     "Örneği dinle": seçili sesin ücretsiz örneği (mevcut /gen/tts {ornek:true}; hak/kredi düşmez, günlük sınır sunucuda) —
+     aivideo-seslendir ttsIste + sesCoz, aivideo-ses baglam/oynat; örnek ses+dil başına bellekte (ORNEK_ON). */
 (function(kok){
   'use strict';
   var M={
@@ -18,6 +22,8 @@
       ses_bekle:'Seslendirme hazırlanıyor…',ses_hazir:'Seslendirme hazır ({s}).',ses_eski:'Metin ya da ses değişti; yeniden seslendir.',
       ses_yok:'Henüz seslendirme yok.',ses_kayit_not:'Ses dosyası projede saklanmaz; projeyi yeniden açınca tekrar seslendirmen gerekir.',
       metin_bos:'Önce seslendirme metnini yaz.',
+      dinle:'Örneği dinle',durdur:'Durdur',dinle_not:'Seçili sesin kısa örneği; ücretsizdir, hak kullanmaz.',
+      dinle_yok:'Tarayıcın ses çalmayı desteklemiyor.',
       onay_baslik:'Seslendirme 1 hak kullanır.',
       onay_metin:'{n} sahne, {k} karakter seslendirilecek. Bu video için 1 seslendirme hakkı kullanılır; 24 saat içindeki değişiklikler ek hak harcamaz.',
       onay_tamam:'Onayla · 1 hak',onay_iptal:'Vazgeç',
@@ -38,6 +44,8 @@
       ses_bekle:'Preparing the voiceover…',ses_hazir:'Voiceover ready ({s}).',ses_eski:'The text or voice changed; generate the voiceover again.',
       ses_yok:'No voiceover yet.',ses_kayit_not:'The voiceover audio is not stored in the project; you will need to generate it again after reopening.',
       metin_bos:'Write the voiceover text first.',
+      dinle:'Preview voice',durdur:'Stop',dinle_not:'A short sample of the selected voice; free, uses no credit.',
+      dinle_yok:'Your browser can’t play audio.',
       onay_baslik:'Voiceover uses 1 credit.',
       onay_metin:'{n} scene(s), {k} characters will be voiced. This uses 1 voiceover credit for this video; changes within 24 hours use no extra credit.',
       onay_tamam:'Confirm · 1 credit',onay_iptal:'Cancel',
@@ -292,7 +300,7 @@
     var m=belge&&belge.querySelector?belge.querySelector('meta[name="api-base"]'):null;
     return m?String(m.getAttribute('content')||'').replace(/\/+$/,''):'';
   }
-  var DURUM=new Map(),HAZIR=new Map();
+  var DURUM=new Map(),HAZIR=new Map(),ORNEK_ON=new Map(),ORNEK_MAX=8;
   /* HAZIR yalnız son açılan projenin seslendirmesini tutar (başka projeye geçince eskisinin AudioBuffer'ı bırakılır) */
   function hazirKoy(pid,v){var k=String(pid||0),x=HAZIR.get(k);HAZIR.clear();if(v)HAZIR.set(k,v);else if(x&&v===undefined)HAZIR.set(k,x)}
   function projeDurum(pid){var k=String(pid||0);if(!DURUM.has(k))DURUM.set(k,{rid:'',ridSon:0,ridKar:0});return DURUM.get(k)}
@@ -320,7 +328,7 @@
     var d=o.belge,dil=o.dil==='en'?'en':'tr',C=o.C||Cz(),V=o.V,T=function(k,p){return metin(dil,k,p)};
     hazirKoy(o.projeId);
     var hz={seslendirme:HAZIR.get(String(o.projeId||0))||null,logo:null},logoUrl=null,logoId=0;
-    var oz={K:null,anahtar:'',el:null,tur:0,ac:null,soz:null,sozA:'',son:0},ttsAc=null,ui={},yokEdildi=false;
+    var oz={K:null,anahtar:'',el:null,tur:0,ac:null,soz:null,sozA:'',son:0},ttsAc=null,ui={},yokEdildi=false,dn={el:null,ac:null,tur:0};
     function el(tag,cls,txt,ozn){var x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;if(ozn)for(var k in ozn)if(Object.prototype.hasOwnProperty.call(ozn,k))x.setAttribute(k,ozn[k]);return x}
     function js(){return o.al()}
     function bildir(m,t){if(o.bildir)o.bildir(m,t)}
@@ -369,6 +377,39 @@
           if(e&&e.kod==='iptal')return;
           bildir(hataYazi(e),'hata');
         });
+    }
+    /* seçili sesin ücretsiz örneği: ikinci basış ya da ses değişimi durdurur; AudioContext jest içinde eşzamanlı alınır (iOS) */
+    function dinleDur(){
+      dn.tur++;
+      if(dn.ac){try{dn.ac.abort()}catch(_){}dn.ac=null}
+      if(dn.el){try{dn.el.durdur()}catch(_){}dn.el=null}
+      if(ui.dinB){ui.dinB.textContent=T('dinle');ui.dinB.removeAttribute('aria-busy')}
+    }
+    function dinle(){
+      var calar=!!(dn.el||dn.ac);dinleDur();if(calar)return;
+      if(o.ornek){bildir(T('ornek'),'bilgi');return}
+      var V2=SV(),S=Ses(),api=apiBase(d);
+      if(!V2||!S){bildir(T('dinle_yok'),'hata');return}
+      if(!api||!kok.fetch){bildir(V2.hataMetni({kod:'ag'},dil==='en'),'hata');return}
+      var c=null;try{c=S.baglam()}catch(_){c=null}
+      if(!c){bildir(T('dinle_yok'),'hata');return}
+      var ses=ui.sesS.value||V2.sesFiltre([],dil)[0].id,a=ses+'|'+dil,tur=dn.tur;
+      var ac=typeof kok.AbortController==='function'?new kok.AbortController():null;dn.ac=ac||{};
+      ui.dinB.textContent=T('durdur');ui.dinB.setAttribute('aria-busy','true');
+      var h=ORNEK_ON.get(a);
+      var p=h?Promise.resolve(h):V2.ttsIste({api:api,jeton:jeton(),govde:{ornek:true,ses:ses,dil:dil},fetch:kok.fetch.bind(kok),sinyal:ac?ac.signal:null})
+        .then(function(r){return V2.sesCoz(r.ab,c)}).then(function(buf){if(ORNEK_ON.size>=ORNEK_MAX)ORNEK_ON.clear();ORNEK_ON.set(a,buf);return buf});
+      p.then(function(buf){
+        if(tur!==dn.tur||yokEdildi)return;
+        dn.ac=null;ui.dinB.removeAttribute('aria-busy');
+        var y=S.oynat(buf,{baglam:c});if(!y){dinleDur();return}
+        dn.el=y;y.bitince(function(){if(tur===dn.tur)dinleDur()});
+      },function(e){
+        if(tur!==dn.tur||yokEdildi)return;
+        dinleDur();
+        if(e&&e.kod==='iptal')return;
+        bildir(V2.hataMetni(e,dil==='en'),'hata');
+      });
     }
     /* ttsAl ret metni M / aivideo-seslendir.hataMetni'nden gelir (ham ayrıntı yok) */
     function hataYazi(x){return x&&typeof x.metin==='string'&&x.metin?x.metin:T('ses_yok')}
@@ -424,17 +465,20 @@
       // müzik
       var mz=nesne(j.muzik)?j.muzik:null,S=Ses(),g1=el('fieldset','ed-e2-grup');g1.appendChild(el('legend','ed-e2-bas',T('muzik')));
       var pl=[['',T('muzik_yok')]].concat(S?S.PARCALAR.map(function(p){return [p.id,p.ad[dil]]}):[]);
-      var mS=secim('ed-e2-muzik',pl,mz?mz.parca:'');g1.appendChild(alan(T('muzik'),'ed-e2-muzik',mS,T('alcalt_not')));
+      // E8: seçim + düzey aynı satırda; legend zaten "Arka plan müziği" — etiket yalnız ekran okuyucuya (çift başlık yok)
+      var mS=secim('ed-e2-muzik',pl,mz?mz.parca:''),mSat=el('div','ed-e2-sira'),mA=alan(T('muzik'),'ed-e2-muzik',mS,T('alcalt_not'));
+      mA.firstChild.className='ed-etiket sr';mSat.appendChild(mA);g1.appendChild(mSat);
       var mAy=el('div','ed-e2-ay');
       var yz=function(v){return T('yuzde',{n:Math.round(v*100)})},sn=function(v){return T('sn',{n:String(v).replace('.',dil==='en'?'.':',')})};
       var dR=kaydirac('ed-e2-mduzey',0,1,0.05,mz?deger(mz.duzey,0,1,0.5):0.5,yz),gR=kaydirac('ed-e2-mgiris',0,5,0.5,mz?deger(mz.giris,0,5,1):1,sn),cR=kaydirac('ed-e2-mcikis',0,5,0.5,mz?deger(mz.cikis,0,5,2):2,sn);
-      mAy.appendChild(alan(T('muzik_duzey'),'ed-e2-mduzey',dR));mAy.appendChild(alan(T('giris'),'ed-e2-mgiris',gR));mAy.appendChild(alan(T('cikis'),'ed-e2-mcikis',cR));
-      mAy.hidden=!mz;g1.appendChild(mAy);sec.appendChild(g1);
+      var dA=alan(T('muzik_duzey'),'ed-e2-mduzey',dR);mSat.appendChild(dA);mAy.appendChild(alan(T('giris'),'ed-e2-mgiris',gR));mAy.appendChild(alan(T('cikis'),'ed-e2-mcikis',cR));
+      function mGoster(v){mAy.hidden=!v;dA.hidden=!v}
+      mGoster(!!mz);g1.appendChild(mAy);g1.setAttribute('data-ed8','muzik');sec.appendChild(g1);
       function muzikYaz(){
-        if(!mS.value){guncelle({muzik:undefined},'e2');mAy.hidden=true;return}
+        if(!mS.value){guncelle({muzik:undefined},'e2');mGoster(false);return}
         var m={parca:mS.value},dv=yuv(Number(dR.value)),gv=yuv(Number(gR.value)),cv=yuv(Number(cR.value));
         if(dv!==MUZIK_VAR.duzey)m.duzey=dv;if(gv!==MUZIK_VAR.giris)m.giris=gv;if(cv!==MUZIK_VAR.cikis)m.cikis=cv;
-        guncelle({muzik:m},'e2');mAy.hidden=false;
+        guncelle({muzik:m},'e2');mGoster(true);
       }
       mS.addEventListener('change',muzikYaz);
       [[dR,yz],[gR,sn],[cR,sn]].forEach(function(x){x[0].addEventListener('change',muzikYaz);x[0].addEventListener('input',function(){x[0].setAttribute('aria-valuetext',x[1](Number(x[0].value)))})});
@@ -442,34 +486,53 @@
       var sl=nesne(j.seslendirme)?j.seslendirme:null,g2=el('fieldset','ed-e2-grup');g2.appendChild(el('legend','ed-e2-bas',T('seslendirme')));
       ui.sesM=el('textarea','kutu ed-e2-metin',null,{id:'ed-e2-smetin',rows:'3',maxlength:String(METIN_MAX)});ui.sesM.value=sl?sl.metin:'';
       g2.appendChild(alan(T('ses_metin'),'ed-e2-smetin',ui.sesM,T('ses_kayit_not')));
-      ui.sesS=el('select','kutu ed-e2-sec',null,{id:'ed-e2-ses'});g2.appendChild(alan(T('ses_sec'),'ed-e2-ses',ui.sesS));
+      // E8: ses seçimi + Seslendir düğmesi + durum tek satırda (tek grup)
+      var sSat=el('div','ed-e2-sira');ui.sesS=el('select','kutu ed-e2-sec',null,{id:'ed-e2-ses'});sSat.appendChild(alan(T('ses_sec'),'ed-e2-ses',ui.sesS));
       var sat=el('div','ed-e2-satir');ui.sesB=el('button','btn btn-cizgi btn-kucuk',T('seslendir'),{type:'button'});
-      ui.sesD=el('span','ince ed-e2-durum',null,{role:'status'});sat.appendChild(ui.sesB);sat.appendChild(ui.sesD);g2.appendChild(sat);
+      ui.dinB=el('button','btn btn-cizgi btn-kucuk ed-e2-dinle',T('dinle'),{type:'button','aria-describedby':'ed-e2-dinle-n'});
+      ui.sesD=el('span','ince ed-e2-durum',null,{role:'status'});sat.appendChild(ui.dinB);sat.appendChild(ui.sesB);sat.appendChild(ui.sesD);sSat.appendChild(sat);g2.appendChild(sSat);
+      g2.appendChild(el('p','ince ed-e2-not',T('dinle_not'),{id:'ed-e2-dinle-n'}));
       ui.onaySat=el('div','ed-e2-onay');ui.onaySat.hidden=true;ui.onayM=el('p','ed-e2-onay-m');
       ui.onayE=el('button','btn btn-ana btn-kucuk',T('onay_tamam'),{type:'button'});ui.onayH=el('button','btn btn-metin btn-kucuk',T('onay_iptal'),{type:'button'});
-      ui.onaySat.appendChild(ui.onayM);ui.onaySat.appendChild(ui.onayE);ui.onaySat.appendChild(ui.onayH);g2.appendChild(ui.onaySat);sec.appendChild(g2);
+      ui.onaySat.appendChild(ui.onayM);ui.onaySat.appendChild(ui.onayE);ui.onaySat.appendChild(ui.onayH);g2.appendChild(ui.onaySat);g2.setAttribute('data-ed8','ses');sec.appendChild(g2);
       function sesYaz(){
         var m=ui.sesM.value;
         if(!m.trim()&&!ui.sesS.value)guncelle({seslendirme:undefined},'e2');
         else{var s={metin:m.slice(0,METIN_MAX)};if(ui.sesS.value)s.ses=ui.sesS.value;guncelle({seslendirme:s},'e2')}
         sesDurumYaz();
       }
-      ui.sesM.addEventListener('input',sesYaz);ui.sesS.addEventListener('change',sesYaz);ui.sesB.addEventListener('click',function(){seslendir(false)});
+      ui.sesM.addEventListener('input',sesYaz);ui.sesS.addEventListener('change',function(){dinleDur();sesYaz()});ui.sesB.addEventListener('click',function(){seslendir(false)});
+      ui.dinB.addEventListener('click',dinle);
       // altyazı
       var ay=nesne(j.altyazi)?j.altyazi:null,g3=el('fieldset','ed-e2-grup');g3.appendChild(el('legend','ed-e2-bas',T('altyazi')));
       var aC=el('input',null,null,{id:'ed-e2-altyazi',type:'checkbox'});aC.checked=!!(ay&&ay.acik);
       var aL=el('label','ed-e2-kutu');aL.appendChild(aC);aL.appendChild(d.createTextNode(' '+T('altyazi_ac')));g3.appendChild(aL);
       var aAy=el('div','ed-e2-ay');
-      var kS=secim('ed-e2-kip',[['oto',T('kip_oto')],['elle',T('kip_elle')]],ay?ay.kip:'oto');aAy.appendChild(alan(T('kip'),'ed-e2-kip',kS,T('altyazi_ipucu')));
+      // E8: kaynak kit segment denetimi (radio grubu; ok tuşları kit segBagla), metin alanı yalnız "Elle yaz"da
+      var kip=ay&&ay.kip==='elle'?'elle':'oto',kA=el('div','ed-e2-alan');kA.appendChild(el('span','ed-etiket',T('kip'),{id:'ed-e2-kip-b'}));
+      var kG=el('div','ck-seg ed-e2-seg',null,{id:'ed-e2-kip',role:'radiogroup','aria-labelledby':'ed-e2-kip-b','aria-describedby':'ed-e2-kip-i'});
+      [['elle',T('kip_elle')],['oto',T('kip_oto')]].forEach(function(x){
+        var b=el('button',null,x[1],{type:'button',role:'radio','aria-checked':x[0]===kip?'true':'false','data-deger':x[0]});b.tabIndex=x[0]===kip?0:-1;kG.appendChild(b);
+      });
+      kA.appendChild(kG);kA.appendChild(el('p','ince ed-ipucu',T('altyazi_ipucu'),{id:'ed-e2-kip-i'}));aAy.appendChild(kA);
+      function kipSec(v){if(v!=='elle'&&v!=='oto')return;kip=v;altYaz()}
+      kG.addEventListener('ck-secim',function(ev){kipSec(ev&&ev.detail&&ev.detail.deger)});
+      var ckV=kok&&kok.ck&&typeof kok.ck.baslat==='function';
+      if(!ckV)kG.addEventListener('click',function(ev){
+        var b=ev.target&&ev.target.closest?ev.target.closest('[role="radio"]'):null;if(!b)return;
+        Array.prototype.forEach.call(kG.querySelectorAll('[role="radio"]'),function(x){x.setAttribute('aria-checked',x===b?'true':'false');x.tabIndex=x===b?0:-1});
+        kipSec(b.getAttribute('data-deger'));
+      });
       var aM=el('textarea','kutu ed-e2-metin',null,{id:'ed-e2-ametin',rows:'3',maxlength:String(METIN_MAX)});aM.value=ay&&ay.metin||'';
-      var aMk=alan(T('altyazi_metin'),'ed-e2-ametin',aM);aAy.appendChild(aMk);g3.appendChild(aAy);sec.appendChild(g3);
-      function altGoster(){aAy.hidden=!aC.checked;aMk.hidden=kS.value!=='elle'}
+      var aMk=alan(T('altyazi_metin'),'ed-e2-ametin',aM);aAy.appendChild(aMk);g3.appendChild(aAy);g3.setAttribute('data-ed8','altyazi');sec.appendChild(g3);
+      if(ckV)kok.ck.baslat(g3);
+      function altGoster(){aAy.hidden=!aC.checked;aMk.hidden=kip!=='elle'}
       function altYaz(){
         if(!aC.checked&&!aM.value)guncelle({altyazi:undefined},'e2');
-        else{var a={acik:aC.checked,kip:kS.value==='elle'?'elle':'oto'};if(aM.value)a.metin=aM.value.slice(0,METIN_MAX);guncelle({altyazi:a},'e2')}
+        else{var a={acik:aC.checked,kip:kip==='elle'?'elle':'oto'};if(aM.value)a.metin=aM.value.slice(0,METIN_MAX);guncelle({altyazi:a},'e2')}
         altGoster();
       }
-      aC.addEventListener('change',altYaz);kS.addEventListener('change',altYaz);aM.addEventListener('input',altYaz);altGoster();
+      aC.addEventListener('change',altYaz);aM.addEventListener('input',altYaz);altGoster();
       // logo
       var lg=nesne(j.logo)?j.logo:null,g4=el('fieldset','ed-e2-grup');g4.appendChild(el('legend','ed-e2-bas',T('logo')));
       ui.logoC=el('input',null,null,{id:'ed-e2-logo',type:'checkbox'});ui.logoC.checked=!!lg;
@@ -479,7 +542,7 @@
       var opV=lg?deger(lg.opaklik,0.1,1,LOGO_VAR.opaklik):LOGO_VAR.opaklik;
       ui.opR=kaydirac('ed-e2-opak',0.1,1,0.05,opV,yz);
       ui.logoAy.appendChild(alan(T('konum'),'ed-e2-konum',ui.konS));ui.logoAy.appendChild(alan(T('opaklik'),'ed-e2-opak',ui.opR));
-      g4.appendChild(ui.logoAy);sec.appendChild(g4);
+      g4.appendChild(ui.logoAy);g4.setAttribute('data-ed8','logo');sec.appendChild(g4);
       function logoYaz(){var l=js().logo;if(!nesne(l))return;guncelle({logo:{kaynak:l.kaynak,konum:ui.konS.value,opaklik:yuv(Number(ui.opR.value))}},'e2')}
       ui.logoC.addEventListener('change',function(){logoAc(ui.logoC.checked)});
       ui.konS.addEventListener('change',logoYaz);ui.opR.addEventListener('change',logoYaz);
@@ -565,7 +628,7 @@
     /* dışa aktarma eki (editor-disa aktar o.E2) */
     function disa(){return {mod:api,hazir:{seslendirme:hz.seslendirme,logo:hz.logo}}}
     function dogrula(){var e=e2Dogrula(js());return e?T('gecersiz',{alan:e.alan}):''}
-    function yokEt(){yokEdildi=true;sesSifirla();if(ttsAc&&ttsAc.abort){try{ttsAc.abort()}catch(_){}}ttsAc=null;logoBirak()}
+    function yokEt(){yokEdildi=true;dinleDur();sesSifirla();if(ttsAc&&ttsAc.abort){try{ttsAc.abort()}catch(_){}}ttsAc=null;logoBirak()}
     return {panel:panel,klipAyar:klipAyar,ek:ek,disa:disa,dogrula:dogrula,yokEt:yokEt,sesDur:sesDur};
   }
 

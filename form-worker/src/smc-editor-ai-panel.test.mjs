@@ -82,7 +82,7 @@ const PROJE_AI = () => ({ id: 7, surum: 4, json: { surum: 1, oran: "9:16",
   ] } });
 const KURGU_OK = () => ({ ok: true, kurgu: { klipler: [{ kaynak: "varlik:1", araliklar: [[0, 3]] }], metinler: [{ t_bas: 0, t_bit: 2, metin: "Yeni ürün" }] }, kredi: { dusen: 10, bakiye: 5 }, uyari: ["kilit_sure_disi", "bilinmeyen_kod"], _s: 200 });
 
-function kurulum({ dil = "tr", proje, istek, projeYaz, kayitli = 3, duyur } = {}) {
+function kurulum({ dil = "tr", proje, istek, projeYaz, kayitli = 3, duyur, sonucGoster } = {}) {
   const d = belge();
   const kap = new E("div", d); d.body.appendChild(kap);
   const st = { proje: proje || PROJE_KULLANICI(), yazilan: [], istekler: [], kredi: [] };
@@ -97,6 +97,7 @@ function kurulum({ dil = "tr", proje, istek, projeYaz, kayitli = 3, duyur } = {}
     krediYenile: (k) => { st.kredi.push(k) },
   };
   if (duyur) o.duyur = duyur;
+  if (sonucGoster) o.sonucGoster = sonucGoster;
   const p = PANEL.kur(kap, o);
   const q = (c) => kap.tum(c)[0];
   return { d, kap, p, q, st };
@@ -110,7 +111,7 @@ function asili() {
 
 /* ---------- saf yardımcılar ---------- */
 test("panel: dışa açılan API, TR/EN anahtar eşitliği, kur eksik bağımlılıkta null", () => {
-  for (const k of ["M", "metin", "kur", "kilitsizSay", "metinAlaniMi", "kisayol", "cakismaMi", "tarihMetin"]) assert.ok(k in PANEL, k);
+  for (const k of ["M", "metin", "kur", "gorselMi", "kilitsizSay", "metinAlaniMi", "kisayol", "cakismaMi", "tarihMetin"]) assert.ok(k in PANEL, k);
   assert.deepEqual(Object.keys(PANEL.M.tr).sort(), Object.keys(PANEL.M.en).sort());
   assert.equal(PANEL.metin("en", "kurgula"), "Edit with AI");
   assert.equal(PANEL.metin("tr", "kredi", { n: 10 }), "Bu işlem 10 kredi kullanır.");
@@ -316,16 +317,21 @@ test("kurgu: çift tıklamada tek istek, düğme meşgul; istek sürerken proje 
 });
 
 /* ---------- E4 revize ---------- */
-test("revize: hepsi kilitliyken Düzelt pasif + açıklama; kilitsiz sayısı; gövdede kilitli öğeler kilit:true; 5 kredi; signal", async () => {
-  const a = kurulum();
-  assert.equal(a.q("eap-duzelt").disabled, true);
+test("revize: hepsi kilitliyken Düzelt basılabilir ama istek yok → Tümünün kilidini aç'a yönlendirir; kilitsiz sayısı; gövdede kilitli öğeler kilit:true; 5 kredi; signal", async () => {
+  const duyurlar = [];
+  const a = kurulum({ duyur: (m) => duyurlar.push(m) });
+  assert.equal(a.q("eap-duzelt").disabled, false, "E8: pasif düğme nedenini söylemez; basınca yönlendirir");
   assert.equal(a.q("eap-hepsi-kilitli").hidden, false);
   assert.equal(a.q("eap-hepsi-kilitli").textContent, PANEL.metin("tr", "hepsi_kilitli"));
   assert.equal(a.q("eap-kilitsiz").textContent, PANEL.metin("tr", "kilitsiz", { n: 0 }));
-  a.q("eap-revize-not").value = "Kısalt";
-  a.q("eap-duzelt").dispatchEvent({ type: "click" }); // pasifken bile tetiklense istek yok
+  a.q("eap-revize-not").value = "Arka planı değiştir"; // görüntü isteği olsa da önce kilit söylenir
+  a.q("eap-duzelt").dispatchEvent({ type: "click" });
   await bekle();
-  assert.equal(a.st.istekler.length, 0);
+  assert.equal(a.st.istekler.length, 0, "kredi harcanmaz");
+  assert.equal(a.d.activeElement, a.q("eap-tumunu-ac"), "odak Tümünün kilidini aç düğmesine");
+  assert.equal(duyurlar.at(-1), PANEL.metin("tr", "hepsi_kilitli"));
+  assert.equal(a.q("eap-gorsel").hidden, true, "görüntü uyarısı kilit yönlendirmesini örtmez");
+  assert.ok(PANEL.metin("tr", "hepsi_kilitli").includes("Kredi harcanmadı") && PANEL.metin("en", "hepsi_kilitli").includes("No credits were used"));
   // boş projede ayrı ileti
   const bos = kurulum({ proje: { id: 7, surum: 1, json: { surum: 1, oran: "9:16", klipler: [], metinler: [] } } });
   assert.equal(bos.q("eap-kilitsiz").textContent, PANEL.metin("tr", "bos_proje"));
@@ -369,6 +375,128 @@ test("revize: hepsi kilitliyken Düzelt pasif + açıklama; kilitsiz sayısı; g
   assert.equal(b.q("eap-gb").hidden, false);
 });
 
+test("E8 sonucGoster: AI sonucu uygulanınca (kurgu ve düzelt) editör AI bölümünü görünür yapsın diye kip ile çağrılır; hata/iptalde çağrılmaz", async () => {
+  const kipler = [];
+  const a = kurulum({ istek: () => Promise.resolve(KURGU_OK()), sonucGoster: (k) => kipler.push(k) });
+  a.p.ac(); a.q("eap-baslat").click(); await bekle();
+  assert.deepEqual(kipler, ["kurgu"]);
+  const yanit = { ok: true, kurgu: { klipler: [{ id: "k1", kaynak: "varlik:1", araliklar: [[0, 2]] }, { id: "k2", kaynak: "varlik:2", araliklar: [[0, 2]] }],
+    metinler: [{ id: "m1", t_bas: 0, t_bit: 1, metin: "Selam" }, { id: "m2", t_bas: 2, t_bit: 3, metin: "Kilitli yazı" }] }, kredi: { dusen: 5, bakiye: 0 }, _s: 200 };
+  const r = []; const b = kurulum({ proje: PROJE_AI(), istek: () => Promise.resolve(yanit), sonucGoster: (k) => r.push(k) });
+  b.q("eap-revize-not").value = "Kısalt"; b.q("eap-duzelt").click(); await bekle();
+  assert.deepEqual(r, ["revize"]);
+  const h = []; const c = kurulum({ istek: () => Promise.resolve({ error: "insufficient_credits", _s: 402 }), sonucGoster: (k) => h.push(k) });
+  c.p.ac(); c.q("eap-baslat").click(); await bekle();
+  assert.deepEqual(h, []);
+});
+
+/* ---------- E8: düzelt anlaşılırlığı ---------- */
+test("E8 gorselMi: görüntü düzenlemesi istekleri (TR/EN) yakalanır; kurgu istekleri ve yüzde/facebook gibi sözcükler yakalanmaz", () => {
+  for (const m of ["Adama takım elbise giydir", "Arabanın rengini kırmızı yap", "Arka planı değiştir", "Arkaplandaki nesneyi sil",
+    "Yüzünü bulanıklaştır", "Saçını sarı yap", "İNSANLARIN YÜZLERİNİ GİZLE", "Make him wear a suit", "Change the background colour",
+    "Blur the face", "Remove the object on the left", "Recolor the car", "Arka planı maviye boya", "Arka planı bulanıklaştır",
+    "Change the color of the car", "Replace the background", "Arka planı mavi yap", "Arabanın rengini değiştir", "Arka planın rengini değiştir"])
+    assert.equal(PANEL.gorselMi(m), true, m);
+  // kurgu bağlamı (müzik, sahne, geçiş, yazı) ya da bağlamsız fiil görüntü isteği sayılmaz
+  for (const m of ["Erase the logo", "Arka plan müziğini kıs", "Lower the background music", "Reduce the background music volume",
+    "Erase the last scene", "Sahne arka planını değiştir", "Renkli geçiş ekle", "Add a colorful transition", "Filtre ekle", "Add a filter",
+    "Yazı rengini değiştir", "Change the text color"])
+    assert.equal(PANEL.gorselMi(m), false, m);
+  for (const m of ["", "   ", "Kısalt", "Merhaba yazısını değiştir", "İlk sahneyi kısalt", "Sona çağrı metni ekle", "Geçişleri yumuşat",
+    "İkinci klibi kaldır", "Süreyi yüzde 20 kısalt", "Facebook için 30 saniyeye indir", "Shorten the first scene", "Add a call to action at the end",
+    "Smooth the transitions", "Remove the second clip", null, 5])
+    assert.equal(PANEL.gorselMi(m), false, String(m));
+});
+
+test("E8 düzelt: kapsam satırı + örnek çipler metin kutusuna yazar; görüntü isteği kredi harcamadan uyarır, Yine de gönder gönderir", async () => {
+  const duyurlar = [];
+  const yanit = { ok: true, kurgu: { klipler: [{ id: "k1", kaynak: "varlik:1", araliklar: [[0, 2]] }, { id: "k2", kaynak: "varlik:2", araliklar: [[0, 2]] }],
+    metinler: [{ id: "m1", t_bas: 0, t_bit: 1, metin: "Selam" }, { id: "m2", t_bas: 2, t_bit: 3, metin: "Kilitli yazı" }] }, kredi: { dusen: 5, bakiye: 0 }, _s: 200 };
+  const a = kurulum({ proje: PROJE_AI(), istek: () => Promise.resolve(yanit), duyur: (m) => duyurlar.push(m) });
+  assert.equal(a.q("eap-kapsam").textContent, PANEL.metin("tr", "kapsam"));
+  assert.match(a.q("eap-revize-not").getAttribute("aria-describedby"), /rev-kapsam/);
+  assert.equal(a.q("eap-revize-not").getAttribute("rows"), "3");
+  const cipler = a.kap.tum("eap-ornek");
+  assert.deepEqual(cipler.map((c) => c.textContent), ["ornek1", "ornek2", "ornek3"].map((k) => PANEL.metin("tr", k)));
+  assert.equal(a.q("eap-ornekler").getAttribute("role"), "group");
+  cipler[2].click();
+  assert.equal(a.q("eap-revize-not").value, PANEL.metin("tr", "ornek3"));
+  assert.equal(a.d.activeElement, a.q("eap-revize-not"));
+  // görüntü isteği: yazarken uyarı görünür, Düzelt istek göndermez, duyurulur
+  const not = a.q("eap-revize-not");
+  not.value = "Arka planı maviye boya"; not.dispatchEvent({ type: "input" });
+  assert.equal(a.q("eap-gorsel").hidden, false);
+  assert.equal(a.q("eap-gorsel").textContent.includes(PANEL.metin("tr", "gorsel_uyari")), true);
+  a.q("eap-duzelt").click(); await bekle();
+  assert.equal(a.st.istekler.length, 0);
+  assert.ok(duyurlar.includes(PANEL.metin("tr", "gorsel_uyari")));
+  // yazı görüntü isteği olmaktan çıkınca uyarı kalkar; tekrar yazınca Yine de gönder → tek istek
+  not.value = "Kısalt"; not.dispatchEvent({ type: "input" });
+  assert.equal(a.q("eap-gorsel").hidden, true);
+  not.value = "Arka planı maviye boya"; not.dispatchEvent({ type: "input" });
+  a.q("eap-yine-gonder").click(); await bekle();
+  assert.equal(a.st.istekler.length, 1);
+  assert.equal(a.st.istekler[0].govde.istek, "Arka planı maviye boya");
+  assert.equal(a.q("eap-gorsel").hidden, true);
+  // EN metinler
+  const e = kurulum({ dil: "en", proje: PROJE_AI() });
+  assert.equal(e.q("eap-kapsam").textContent, PANEL.metin("en", "kapsam"));
+  assert.equal(e.q("eap-yine-gonder").textContent, "Send anyway");
+});
+
+test("E8 düzelt: hepsi kilitliyken Tümünün kilidini aç → tek geri al adımı, Düzelt açılır, duyurulur; Ctrl+Z geri kilitler; hata sonraki denemede temizlenir", async () => {
+  const duyurlar = [];
+  const kilitliAI = () => { const p = PROJE_AI(); p.json.klipler[0].ai.kilit = true; p.json.metinler[0].ai.kilit = true; p.json.klipler[0].ai.gecis = { id: "g1", tur: "sol", kilit: true }; p.json.klipler.push({ kaynak: "varlik:3", tur: "gorsel", bas: 0, bit: 1 }); return p };
+  const a = kurulum({ proje: kilitliAI(), duyur: (m) => duyurlar.push(m) });
+  const once = kopya(a.st.proje.json);
+  assert.equal(a.q("eap-duzelt").disabled, false);
+  assert.equal(a.q("eap-tumunu-ac").hidden, false);
+  assert.equal(a.q("eap-hepsi-kilitli").hidden, false);
+  assert.equal(a.p.durum().geri, false);
+  a.q("eap-tumunu-ac").click();
+  assert.equal(a.st.yazilan.length, 1);
+  assert.equal(a.st.yazilan[0].neden, "kilit");
+  const y = a.st.yazilan[0].yeni;
+  assert.equal(AI.kilitliListe(y).length, 0);
+  assert.equal(PANEL.kilitsizSay(y, AI.kilitliMi), 5);
+  assert.equal(y.klipler[2].ai.id.length > 0, true); // kullanıcı klibi AI'a açıldı (kural değişmedi: ai alanı verildi)
+  assert.equal(a.q("eap-duzelt").disabled, false);
+  assert.equal(a.q("eap-tumunu-ac").hidden, true);
+  assert.equal(a.q("eap-hepsi-kilitli").hidden, true);
+  assert.equal(duyurlar.at(-1), PANEL.metin("tr", "tumu_acildi", { n: 5 }));
+  assert.equal(a.p.durum().geri, true);
+  // tek adım: bir geri al her şeyi eski haline döndürür
+  const ev = a.d.tus({ key: "z", ctrlKey: true, target: a.d.body });
+  assert.equal(ev.pd, true);
+  assert.deepEqual(a.st.proje.json, once);
+  assert.equal(a.p.durum().geri, false);
+  assert.equal(a.q("eap-tumunu-ac").hidden, false);
+  // odak not kutusuna geçer; kutuya henüz yazılmadıysa Ctrl+Z yine kilidi geri alır, yazıldıysa tarayıcının metin geri almasına kalır
+  const f = kurulum({ proje: kilitliAI() });
+  const fo = kopya(f.st.proje.json);
+  f.q("eap-tumunu-ac").click();
+  assert.equal(f.d.activeElement, f.q("eap-revize-not"));
+  const ev2 = f.d.tus({ key: "z", ctrlKey: true, target: f.q("eap-revize-not") });
+  assert.equal(ev2.pd, true, "boş not kutusunda Ctrl+Z kilidi geri alır");
+  assert.deepEqual(f.st.proje.json, fo);
+  f.q("eap-tumunu-ac").click();
+  const nt = f.q("eap-revize-not"); nt.value = "Kısalt"; nt.dispatchEvent({ type: "input" });
+  const ev3 = f.d.tus({ key: "z", ctrlKey: true, target: nt });
+  assert.notEqual(ev3.pd, true, "yazı varken metin geri alma korunur");
+  assert.equal(AI.kilitliListe(f.st.proje.json).length, 0);
+  // hata afişi düzelt alanında; yazmaya başlayınca kalkar
+  const b = kurulum({ proje: PROJE_AI() });
+  b.q("eap-duzelt").click();
+  const h = b.q("eap-revize").tum("eap-hata")[0];
+  assert.equal(h.hidden, false);
+  b.q("eap-revize-not").value = "K"; b.q("eap-revize-not").dispatchEvent({ type: "input" });
+  assert.equal(h.hidden, true);
+  // EN
+  const e = kurulum({ dil: "en" });
+  assert.equal(e.q("eap-tumunu-ac").textContent, "Unlock all");
+  assert.equal(e.q("eap-hepsi-kilitli").textContent, PANEL.metin("en", "hepsi_kilitli"));
+});
+
 test("revize: İptal düğmesi uçuştaki isteği durdurur, projeYaz yok", async () => {
   const k = asili();
   const a = kurulum({ proje: PROJE_AI(), istek: k.f });
@@ -410,7 +538,7 @@ test("kilit: rozet aria-pressed + TR/EN etiket; tıklama kilitle/aç → projeYa
   const b = kurulum({ proje: PROJE_AI() });
   b.p.rozet(b.st.proje.json.klipler[0], "klip", 0).click();
   b.p.rozet(b.st.proje.json.metinler[0], "metin", 0).click();
-  assert.equal(b.q("eap-duzelt").disabled, true);
+  assert.equal(b.q("eap-duzelt").disabled, false, "E8: hepsi kilitliyken de basılabilir (yönlendirir)");
   assert.equal(b.q("eap-hepsi-kilitli").hidden, false);
   // kullanıcı öğesi: kilitli (ai yok); açınca AI etiketi alır
   const c = kurulum({ dil: "en" });

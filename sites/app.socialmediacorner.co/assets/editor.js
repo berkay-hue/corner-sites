@@ -1,4 +1,4 @@
-/* editor.js?v=f11 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f12 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -79,6 +79,13 @@ var M={tr:{
   bos_cizelge:'Çizelge boş. Kütüphaneden ya da bilgisayarından klip ekle.',
   klip:'Klip {n}: {tur}, {s}',
   secili:'Seçili klip',
+  ed8_denetci:'Düzenleme bölümleri',
+  ed8_klip:'Klip',
+  ed8_metin:'Metin',
+  ed8_ses:'Ses',
+  ed8_altyazi:'Altyazı',
+  ed8_logo:'Logo',
+  ed8_ai:'AI',
   secili_yok:'Düzenlemek için çizelgeden bir klip seç.',
   baslangic:'Başlangıç',
   bitis:'Bitiş',
@@ -241,6 +248,13 @@ var M={tr:{
   bos_cizelge:'The timeline is empty. Add clips from your library or your computer.',
   klip:'Clip {n}: {tur}, {s}',
   secili:'Selected clip',
+  ed8_denetci:'Editing sections',
+  ed8_klip:'Clip',
+  ed8_metin:'Text',
+  ed8_ses:'Audio',
+  ed8_altyazi:'Captions',
+  ed8_logo:'Logo',
+  ed8_ai:'AI',
   secili_yok:'Select a clip in the timeline to edit it.',
   baslangic:'Start',
   bitis:'End',
@@ -647,6 +661,12 @@ function yukleKur(o){
   };
 }
 /* ---- E6b yükleme bölgesi sonu ---- */
+/* ---- E8 düzen: denetçi sekmesi belleği ----
+   Seçili denetçi sekmesi yalnız 'smc-ed8-sekme' anahtarında (proje verisi değil, yalnız arayüz tercihi); depolama kapalıysa sessiz. */
+var ED8_SEKMELER=['klip','metin','ses','altyazi','logo','ai'],ED8_ANAHTAR='smc-ed8-sekme';
+function sekmeOku(w){var v='';try{v=w&&w.localStorage?String(w.localStorage.getItem(ED8_ANAHTAR)||''):''}catch(_){v=''}return ED8_SEKMELER.indexOf(v)>=0?v:''}
+function sekmeYaz(w,v){if(ED8_SEKMELER.indexOf(v)<0)return;try{if(w&&w.localStorage)w.localStorage.setItem(ED8_ANAHTAR,v)}catch(_){}}
+/* ---- E8 sekme belleği sonu ---- */
 /* AI yanıtı proje json'unu değiştirirken E2 alanları (muzik, seslendirme, altyazi, logo — ve AI'ın dokunmadığı başka üst alanlar)
    kaybolmasın: yeni json'da yoksa eskisinden geri konur. klipler/metinler/ai AI'ındır. Değişiklik yoksa aynı nesne döner. */
 var E2_ALAN=['muzik','seslendirme','altyazi','logo'],AI_ALAN={klipler:1,metinler:1,ai:1};
@@ -841,7 +861,7 @@ function basla(a){
     var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,
       setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
       AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
-    var disaB=d.getElementById('ed-disa'),DS=null,SON=null;
+    var disaB=d.getElementById('ed-disa'),DS=null,SON=null,disaYuva=disaB&&disaB.parentNode,kolEl=kokEl&&kokEl.closest?kokEl.closest('.ed-kol'):null;
     /* E6a: YY yerel geri al yığını (AI paneli yokken), geriTus belge düzeyi Cmd/Ctrl+Z (yalnız AI yokken; AI paneli kendi dinler),
        silZ silme sonrası "Geri al" satırının zamanlayıcısı, bekleyen proje listesine bırakılan dosyalar (yeni proje kurulunca eklenir),
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
@@ -892,11 +912,14 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
+    function oynaticiKapat(){ed8Kapat();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
       YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}yerParti++}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
       if(bekleyen&&bekleyen.id!==null)bekleyen=null;
+      if(disaB&&disaYuva&&disaB.parentNode!==disaYuva)disaYuva.appendChild(disaB);
+      if(disaYuva)disaYuva.hidden=false;
+      if(kolEl)kolEl.classList.remove('ed8-acik');
       temizle(kokEl);
       var bol=el('section','ed-liste',null,{'aria-labelledby':'ed-liste-b'});
       var bas=el('div','ed-liste-bas');
@@ -1123,7 +1146,8 @@ function basla(a){
       mk.appendChild(mUl);mk.appendChild(mBos);bol.appendChild(mk);
       // E2 ses ve görünüm (editor-ses.js; yoksa bölüm yok)
       var e2El=e2Kur(p);
-      if(e2El)bol.appendChild(e2El);
+      // E8 düzen: önizleme + çizelge solda, denetçi sekmeleri sağda (dar ekranda açılır-kapanır); E2 grupları sekmelere dağılır
+      if(!ed8Kur(bol,{duzen:duzen,cb:cb,sk:sk,mk:mk,aiK:AI?aiK:null,e2El:e2El,kayitK:kayitK,kaydetB:kaydetB}))if(e2El)bol.appendChild(e2El);
       kokEl.appendChild(bol);
       if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(ayar);
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.kutB=kutB;U.ad=adI;
@@ -1184,9 +1208,115 @@ function basla(a){
       U.e2El=E2.panel();return U.e2El;
     }
     function e2Yenile(p){
+      if(ED8&&ED8.tut){
+        if(!E2)return;E2.yokEt();E2=null;var t=ED8.tut;[t.ses,t.altyazi,t.logo].forEach(temizle);
+        var y8=e2Kur(p);if(y8)ed8Dagit(y8,t);return;
+      }
       var eski=U.e2El,ust=eski&&eski.parentNode;if(!E2||!ust)return;
       E2.yokEt();E2=null;var yeni=e2Kur(p);
       if(yeni)ust.replaceChild(yeni,eski);else ust.removeChild(eski);
+    }
+    /* ---- E8 düzen: geniş ekranda (≥1100 px) iki sütun — solda AI araç satırı + önizleme + çizelge, sağda yapışkan denetçi
+       (Klip · Metin · Ses · Altyazı · Logo · AI sekmeleri; role=tablist, ok/Home/End, seçili sekme sekmeYaz ile hatırlanır);
+       dar ekranda aynı paneller açılır-kapanır bölümler (düğme + aria-expanded). Düğümler id ve olay bağlarıyla yalnız TAŞINIR. ---- */
+    var ED8=null,ED8_GENIS='(min-width: 1100px)';
+    function ed8Dagit(e2El,tut){
+      Array.prototype.forEach.call(e2El.querySelectorAll('[data-ed8]'),function(g){
+        var ad=g.getAttribute('data-ed8'),h=ad==='muzik'?tut.ses:tut[ad];if(!h)return;
+        // sekme adı grup başlığıyla aynıysa başlık yalnız ekran okuyucuya (çift başlık yok); Ses sekmesinde Müzik / Seslendirme ayrımı görünür kalır
+        if(ad==='altyazi'||ad==='logo'){var lg=g.querySelector('legend');if(lg)lg.classList.add('sr')}
+        h.appendChild(g);
+      });
+    }
+    function ed8Kur(bol,o){
+      if(!o||!o.duzen||!o.cb||!o.sk||!o.mk)return false;
+      ed8Kapat();
+      var alan=el('div','ed8-alan'),sol=el('div','ed8-sol'),sag=el('div','ed8-denetci');
+      bol.insertBefore(alan,o.duzen);
+      // AI ile kurgula · Geri al · Yinele · Sürüm geçmişi önizlemenin hemen üstünde (pencere de buraya: gizli sekmede açılamaz)
+      var as=null;
+      if(o.aiK){
+        as=el('div','ed8-arac-satir');
+        ['.eap-arac','.eap-durum','.eap-kurgu-hata','dialog'].forEach(function(q){var x=o.aiK.querySelector(q);if(x)as.appendChild(x)});
+        if(as.firstChild)sol.appendChild(as);else as=null;
+      }
+      sol.appendChild(o.duzen);sol.appendChild(o.cb);
+      [o.sk,o.mk].forEach(function(b){var h=b.querySelector('h2');if(h)h.classList.add('sr')});
+      var bolumler=[['klip',o.sk],['metin',o.mk]],tut=null;
+      if(o.e2El){
+        tut={ses:el('div','ed8-tut'),altyazi:el('div','ed8-tut'),logo:el('div','ed8-tut')};ed8Dagit(o.e2El,tut);
+        bolumler.push(['ses',tut.ses],['altyazi',tut.altyazi],['logo',tut.logo]);
+      }
+      if(o.aiK)bolumler.push(['ai',o.aiK]);
+      var liste=el('div','ck-sekmeler__liste ed8-sekmeler',null,{role:'tablist','aria-label':T('ed8_denetci')});
+      sag.appendChild(liste);
+      var s={alan:alan,liste:liste,ad:[],t:{},p:{},a:{},acik:{},sec:'klip',secildi:false,genis:true,mq:null,dinle:null,tut:tut};
+      bolumler.forEach(function(b){
+        var ad=b[0],ti='ed8-t-'+ad,pi='ed8-p-'+ad,ai='ed8-a-'+ad;
+        var t=dugme('ck-sekme ed8-sekme',T('ed8_'+ad),{id:ti,role:'tab','aria-controls':pi,'aria-selected':'false'});t.tabIndex=-1;
+        var a=dugme('ed8-akordeon',null,{id:ai,'aria-expanded':'false','aria-controls':pi});
+        a.appendChild(el('span','ed8-akordeon-ad',T('ed8_'+ad)));a.appendChild(el('span','ed8-ok',null,{'aria-hidden':'true'}));
+        var pn=el('div','ck-sekme-panel ed8-panel',null,{id:pi});pn.appendChild(b[1]);
+        liste.appendChild(t);sag.appendChild(a);sag.appendChild(pn);
+        s.ad.push(ad);s.t[ad]=t;s.p[ad]=pn;s.a[ad]=a;
+        t.addEventListener('click',function(){ed8Sec(ad,false,true)});
+        a.addEventListener('click',function(){
+          var ac=a.getAttribute('aria-expanded')!=='true';s.acik[ad]=ac;if(ac){s.sec=ad;s.secildi=true;sekmeYaz(kok,ad)}ed8Goster();
+        });
+      });
+      liste.addEventListener('keydown',function(e){
+        var i=s.ad.indexOf(s.sec),n=s.ad.length,j=-1;
+        if(e.key==='ArrowRight')j=(i+1)%n;else if(e.key==='ArrowLeft')j=(i-1+n)%n;else if(e.key==='Home')j=0;else if(e.key==='End')j=n-1;
+        if(j<0)return;e.preventDefault();ed8Sec(s.ad[j],true,true);
+      });
+      if(as){var gb=as.querySelector('.eap-gecmis-ac');if(gb)gb.addEventListener('click',function(){if(gb.getAttribute('aria-expanded')==='true')ed8Sec('ai',false,false)})}
+      var kayitli=sekmeOku(kok);if(kayitli&&s.p[kayitli]){s.sec=kayitli;s.secildi=true}
+      s.acik[s.sec]=true;
+      alan.appendChild(sol);alan.appendChild(sag);
+      // üst çubuk tek satır: ← Projeler · ad · kayıt durumu · Kaydet · MP4 dışa aktar (sayfa başındaki düğme taşınır, listeye dönüşte geri gider)
+      if(o.kayitK&&o.kaydetB&&U.kayitDurum)o.kayitK.insertBefore(U.kayitDurum,o.kaydetB);
+      if(o.kayitK&&disaB)o.kayitK.appendChild(disaB);
+      // sayfa başındaki eylem kutusu boşaldı (MP4 düğmesi üst çubukta): boşluk kalmasın (:empty boşluk metni yüzünden eşleşmez)
+      if(disaYuva&&disaB&&disaB.parentNode!==disaYuva)disaYuva.hidden=true;
+      // "Proje adı" etiketi görsel olarak gizli (ekran okuyucu okur): üst çubuk tek satır kalır
+      var adEt=o.kayitK&&o.kayitK.parentNode?o.kayitK.parentNode.querySelector('.ed-ad .etiket'):null;if(adEt)adEt.classList.add('sr');
+      if(kolEl)kolEl.classList.add('ed8-acik');
+      ED8=s;
+      var mq=typeof kok.matchMedia==='function'?kok.matchMedia(ED8_GENIS):null;
+      if(mq){
+        s.mq=mq;s.genis=!!mq.matches;s.dinle=function(){s.genis=!!mq.matches;ed8Goster()};
+        if(typeof mq.addEventListener==='function')mq.addEventListener('change',s.dinle);else if(typeof mq.addListener==='function')mq.addListener(s.dinle);
+      }
+      ed8Goster();
+      return true;
+    }
+    /* geniş: yalnız seçili sekmenin paneli; dar: her bölüm kendi aç/kapa durumunda (sekme listesi gizli, bölüm düğmeleri görünür) */
+    function ed8Goster(){
+      var s=ED8;if(!s)return;
+      s.alan.classList.toggle('ed8-genis',s.genis);s.liste.hidden=!s.genis;
+      s.ad.forEach(function(ad){
+        var t=s.t[ad],a=s.a[ad],pn=s.p[ad],on=ad===s.sec,ac=!!s.acik[ad];
+        t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;
+        a.hidden=s.genis;a.setAttribute('aria-expanded',ac?'true':'false');
+        if(s.genis){pn.setAttribute('role','tabpanel');pn.setAttribute('aria-labelledby',t.id);pn.tabIndex=0;pn.hidden=!on}
+        else{pn.setAttribute('role','region');pn.setAttribute('aria-labelledby',a.id);pn.removeAttribute('tabindex');pn.hidden=!ac}
+      });
+    }
+    /* kalici: kullanıcı seçimi (hatırlanır); bağlamdan açılış (klip seçimi, geçmiş) hatırlanmaz */
+    function ed8Sec(ad,odak,kalici){
+      var s=ED8;if(!s||!s.p[ad])return;
+      s.sec=ad;s.acik[ad]=true;if(kalici){s.secildi=true;sekmeYaz(kok,ad)}ed8Goster();
+      if(odak&&s.genis&&s.t[ad].focus)s.t[ad].focus();
+    }
+    /* klip seçimi bağlamı: kullanıcı hiç sekme seçmediyse ya da Klip/Metin açıksa Klip'e geçer; açık Ses/Altyazı/Logo/AI ezilmez */
+    function ed8Baglam(ad){
+      var s=ED8;if(!s)return;
+      if(s.secildi&&s.sec!=='klip'&&s.sec!=='metin')return;
+      ed8Sec(ad,false,false);
+    }
+    function ed8Kapat(){
+      var s=ED8;ED8=null;if(!s||!s.mq||!s.dinle)return;
+      if(typeof s.mq.removeEventListener==='function')s.mq.removeEventListener('change',s.dinle);else if(typeof s.mq.removeListener==='function')s.mq.removeListener(s.dinle);
     }
     function e2Imza(j){try{return JSON.stringify(E2_ALAN.map(function(k){return j&&j[k]}))}catch(_){return ''}}
 
@@ -1293,7 +1423,8 @@ function basla(a){
         projeAl:function(){var q=S.proje;return q?{id:q.id,surum:q.surum,json:q.json}:{id:null,surum:null,json:{}}},
         projeYaz:function(yeni,sec){return aiYaz(p,yeni,sec)},
         kayitliSurumAl:function(){return S.proje?S.proje.surum:null},
-        klipBilgileri:aiKlipler,yenile:aiYenile,duyur:duyur,durumDegisti:function(){aracCiz()}});
+        klipBilgileri:aiKlipler,yenile:aiYenile,duyur:duyur,durumDegisti:function(){aracCiz()},
+        sonucGoster:function(){ed8Sec('ai',false,false)}});
     }
     /* metin düzenlenirken liste yeniden çizilmez (odak kalsın): yalnız rozetler tazelenir */
     function metinRozetYenile(){
@@ -1312,7 +1443,7 @@ function basla(a){
       if(U.tNot){delete U.tNot.dataset.hata;U.tNot.hidden=true}
       cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
       if(P)P.yukle(js.klipler,js.oran,kipAl(js),js.metinler,E2?E2.ek():null);
-      zamanCiz();kirliKur();disaDurum();aracCiz(true);
+      zamanCiz();kirliKur();disaDurum();aracCiz(true);bolGizle();
       // E6a: silmeden sonra gelen her değişiklik (yeni adım, geri al, yinele) "Klip silindi. Geri al" satırını kapatır; satırdaki
       // Geri al böylece hep silmenin kendisini geri alır (klipSil satırı degisti'den SONRA açar)
       silGizle();
@@ -1368,7 +1499,7 @@ function basla(a){
       var k=kl();if(i<0||i>=k.length)return;S.sec=i;S.secler=Array.isArray(coklu)&&coklu.length>1?coklu.slice():null;
       var bas=C.klipBaslangic(k,i),t=P?P.t():0;
       if(P&&(t<bas||t>=bas+C.klipSure(k[i])))P.git(bas);
-      cizelgeCiz(true);seciliCiz();
+      bolGizle();cizelgeCiz(true);seciliCiz();ed8Baglam('klip');
     }
     function tasi(from,to){
       var k=kl(),y=C.tasi(k,from,to);if(y===k)return;
@@ -1416,7 +1547,7 @@ function basla(a){
     }
     function bol(){
       var k=kl(),t=P?P.t():0,y=C.bol(k,t);
-      if(y===k){a.bildir(T('bolunemez'),'uyari');return}
+      if(y===k){bolUyar();return}
       var z=C.zamanKlip(k,t);jsonKur({klipler:y});S.sec=z?z.index+1:S.sec;degisti(true);duyur(T('bolundu'));
     }
 
@@ -1429,9 +1560,16 @@ function basla(a){
       kok.addEventListener('click',function(ev){
         var b=ev.target&&ev.target.closest?ev.target.closest('[data-ed6="bol"]'):null;
         if(!b||!U.arac||b!==U.arac.b||b.getAttribute('aria-disabled')!=='true'||!kl().length)return;
-        a.bildir(T('bolunemez'),'uyari');
+        bolUyar();
       },true);
     }
+    /* E8: "Bu konumda bölünemez" artık sayfa başındaki kendiliğinden kapanmayan afiş değil; araç çubuğunun hemen altında satır içi
+       not. Sonraki işlemde (başarılı değişiklik, geri al/yinele, seçim değişimi, Böl yeniden mümkün olunca) kalkar */
+    function bolUyar(){
+      var A=U.arac;if(!A){a.bildir(T('bolunemez'),'uyari');return}
+      A.bn.textContent=T('bolunemez');A.bn.hidden=false;duyur(T('bolunemez'));
+    }
+    function bolGizle(){var A=U.arac;if(A&&!A.bn.hidden){A.bn.hidden=true;A.bn.textContent=''}}
     function aracKur(){
       bolPasifDinle();
       var k=el('div','ed6-arac-k');
@@ -1460,19 +1598,20 @@ function basla(a){
       bilgi.appendChild(sayac);bilgi.appendChild(bolIp);
       bilgi.appendChild(el('span','ince ed6-kisayol',T('kisayol_ipucu')));
       var uy=el('ul','ed6-uyari');uy.hidden=true;
+      var bn=el('p','ed6-uyari ed6-bol-not',null,{id:'ed6-bol-not'});bn.hidden=true;
       var silS=el('div','ed6-sil');silS.hidden=true;
       var silM=el('span','ed6-sil-m',T('sil_geri'));
       var silG=dugme('btn btn-metin btn-kucuk ed6-sil-geri',T('geri_al'));
       silG.addEventListener('click',function(){geriAlE();silGizle()});
       silS.appendChild(silM);silS.appendChild(silG);
-      k.appendChild(bar);k.appendChild(bilgi);k.appendChild(uy);k.appendChild(silS);
-      return {k:k,g:gB,y:yB,b:bB,s:sB,sayac:sayac,uy:uy,sil:silS,ozet:''};
+      k.appendChild(bar);k.appendChild(bilgi);k.appendChild(bn);k.appendChild(uy);k.appendChild(silS);
+      return {k:k,g:gB,y:yB,b:bB,s:sB,sayac:sayac,uy:uy,bn:bn,sil:silS,ozet:''};
     }
     function pasif(b,p){var v=p?'true':null;if(b.getAttribute('aria-disabled')!==v){if(v)b.setAttribute('aria-disabled',v);else b.removeAttribute('aria-disabled')}}
     function aracCiz(tam){
       var A=U.arac;if(!A||!S.proje)return;
       var k=kl(),g=geriDurum(),t=P?P.t():0,bolOk=k.length>0&&C.bol(k,t)!==k;
-      pasif(A.g,!g.geri);pasif(A.y,!g.yinele);pasif(A.s,!(S.sec>=0&&S.sec<k.length));pasif(A.b,!bolOk);
+      pasif(A.g,!g.geri);pasif(A.y,!g.yinele);pasif(A.s,!(S.sec>=0&&S.sec<k.length));pasif(A.b,!bolOk);if(bolOk)bolGizle();
       var db=bolOk?null:'ed6-bol-ipucu';if(A.b.getAttribute('aria-describedby')!==db){if(db)A.b.setAttribute('aria-describedby',db);else A.b.removeAttribute('aria-describedby')}
       if(!tam)return;
       var D=kok.smcEditorDisa,m=D&&D.SINIR?D.SINIR.KLIP_MAX:40,sa=sinirAsim(k.length,m);
@@ -2009,7 +2148,7 @@ function basla(a){
   }
 }
 
-var E={M:M,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,anonOku:anonOku,krediKalan:krediKalan,oturumSar:oturumSar,jetonOku:jetonOku,apiTaban:apiTaban,AI_ZAMAN:AI_ZAMAN,E2_ALAN:E2_ALAN,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
+var E={M:M,sekmeOku:sekmeOku,sekmeYaz:sekmeYaz,ED8_SEKMELER:ED8_SEKMELER,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,anonOku:anonOku,krediKalan:krediKalan,oturumSar:oturumSar,jetonOku:jetonOku,apiTaban:apiTaban,AI_ZAMAN:AI_ZAMAN,E2_ALAN:E2_ALAN,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
   tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla,
   YAYIN_PLATFORM:YAYIN_PLATFORM,YAYIN_MAX:YAYIN_MAX,yayinDenetle:yayinDenetle,mbYaz:mbYaz,kanalMetin:kanalMetin,videoMime:videoMime,kayitDosya:kayitDosya,
   kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur,
