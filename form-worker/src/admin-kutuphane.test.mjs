@@ -23,7 +23,7 @@ const { VARLIK_MAX_ADET, VARLIK_MAX_BAYT, VARLIK_GUN } = await import("./varlik.
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const TEMEL = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans"];
-const KUTUPHANE = ["0014_gen", "0050_marka_varlik", "0052_editor_proje", "0054_varlik_sifre"];
+const KUTUPHANE = ["0014_gen", "0050_marka_varlik", "0052_editor_proje", "0054_varlik_sifre", "0055_varlik_cop"];
 
 // D1 gibi: batch içindeki SELECT'ler results döner (gerçek D1 batch'i her ifade için D1Result verir)
 function d1(db) {

@@ -40,6 +40,8 @@ export const APP_ROUTES = Object.freeze([
   // K1 Kütüphane deposu (src/varlik.js; AIVIDEO_F18 "kutuphane" kapalıyken 404). PUT gövdesi dosyanın kendisi (R2'ye akar).
   "GET /app/varlik", "POST /app/varlik", "GET /app/varlik/:id", "POST /app/varlik/:id", "POST /app/varlik/:id/sil",
   "GET /app/varlik/:id/kucuk", "GET /app/varlik/:id/imza", "PUT /app/varlik/:id/dosya", "PUT /app/varlik/:id/kucuk",
+  // Çöp kutusu (src/varlik.js COP_ROUTES; göç 0055). Liste GET /app/varlik?cop=1. Boşaltma tireli (APP_RE üç parçalı yol taşımaz)
+  "POST /app/varlik/:id/geri", "POST /app/varlik/:id/kalici-sil", "POST /app/varlik/cop-bosalt",
   // K4 marka kiti (src/varlik.js; aynı bayrak/kapı, göç 0051)
   "GET /app/marka-kit", "PUT /app/marka-kit", "POST /app/marka-kit/sil",
   // K6 kütüphaneden yayın (src/varlik.js YAYIN_ROUTES; aynı bayrak/kapı + /publish/media plan/sayaç, göç yok)

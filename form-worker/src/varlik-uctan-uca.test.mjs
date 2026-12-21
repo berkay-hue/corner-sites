@@ -27,7 +27,7 @@ const { IMZA_SN } = await import("./varlik.js");
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql") + read("../migrations/0055_varlik_cop.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -340,9 +340,12 @@ test("uçtan uca imza süresi: verilen adres 15 dk içinde açılır, süresi do
   assert.equal((await s.v(u.href)).status, 403);
   u.searchParams.set("s", s0); u.searchParams.set("h", (h0[0] === "a" ? "b" : "a") + h0.slice(1));
   assert.equal((await s.v(u.href)).status, 403);
-  // Dosya silinince eski imza 403 ve kovada nesne yok
+  // Dosya çöpe atılınca eski imza 403 (nesne kovada durur); kalıcı silinince de 403 ve kovada nesne yok
   const id = Number(new URL(url).pathname.split("/").pop()), anahtar = s.satir(id).anahtar;
   assert.equal((await s.api("POST", `/app/varlik/${id}/sil`, { json: {} })).status, 200);
+  assert.equal(s.R2.store.has(anahtar), true);
+  assert.equal((await s.v(url)).status, 403);
+  assert.equal((await s.api("POST", `/app/varlik/${id}/kalici-sil`, { json: {} })).status, 200);
   assert.equal(s.R2.store.has(anahtar), false);
   assert.equal((await s.v(url)).status, 403);
 });

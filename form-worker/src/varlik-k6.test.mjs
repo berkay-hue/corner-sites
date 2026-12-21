@@ -32,7 +32,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0016_publish", "0018_plans", "0023_email_verify", "0025_user_disable"]
   .map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql") + read("../migrations/0055_varlik_cop.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -350,7 +350,7 @@ test("e-posta kapısı (index.js varlikGated): doğrulanmamış oturumda 403 ema
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.deepEqual(Object.keys(ok.body).sort(), ["ok", "size", "type", "url"]);
   const src = read("./index.js");
-  assert.match(src, /const VARLIK_FREE = new Set\(\["POST varlik\/:id\/sil", "POST marka-kit\/sil"\]\);/);
+  assert.match(src, /const VARLIK_FREE = new Set\(\["POST varlik\/:id\/sil", "POST marka-kit\/sil", "POST varlik\/:id\/kalici-sil", "POST varlik\/cop-bosalt"\]\);/);
   assert.doesNotMatch(src, /varlik\/:id\/yayin/);
 });
 

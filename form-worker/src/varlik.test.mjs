@@ -29,7 +29,7 @@ const { varlikImzaGet, varlikCleanup, sihirTutar, aralik, ROUTES, VARLIK_MAX_ADE
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql") + read("../migrations/0055_varlik_cop.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -351,11 +351,24 @@ test("yarış: PUT sürerken satır silinirse (id yeniden kullanılsa bile) nesn
   const n0 = R2.dels.length;
   assert.equal((await call("POST", `/app/varlik/${id2}/sil`, { body: {} })).status, 404);
   assert.equal(R2.dels.length, n0);
-  // silme ile PUT arası: silme put'tan sonra gelir → silme nesneyi de siler, PUT 404 (ya da sihirli bayt okuması boş → 415), yetim yok
+  // silme ile PUT arası: kalıcı silme put'tan sonra gelir → silme nesneyi de siler, PUT 404 (ya da sihirli bayt okuması boş → 415), yetim yok
   const id3 = (await p()).body.id, a3 = anahtarOf(id3);
-  araya(async () => { assert.equal((await call("POST", `/app/varlik/${id3}/sil`, { body: {} })).status, 200); });
+  araya(async () => { assert.equal((await call("POST", `/app/varlik/${id3}/kalici-sil`, { body: {} })).status, 200); });
   assert.equal((await put(id3, PNG(64))).status, 404);
   assert.equal(R2.store.has(a3), false);
+  // çöpe atma PUT sürerken gelir (0055): PUT satırı hazır işaretlemez, nesneyi siler, 404; satır çöpte yarım kalır
+  const id4 = (await p()).body.id, a4 = anahtarOf(id4);
+  araya(async () => { assert.equal((await call("POST", `/app/varlik/${id4}/sil`, { body: {} })).status, 200); });
+  assert.equal((await put(id4, PNG(64))).status, 404);
+  assert.equal(R2.store.has(a4), false);
+  assert.equal(db.prepare("SELECT durum FROM marka_varlik WHERE id = ?").get(id4).durum, "yukleniyor");
+  // küçük resim yüklemesi sürerken çöpe atılır: .k silinir, satır onu göstermez
+  const id5 = (await p()).body.id, a5 = anahtarOf(id5);
+  assert.equal((await put(id5, PNG(64))).status, 200);
+  assert.equal((await put(id5, WEBP(64), { son: "kucuk", ct: "image/webp" })).status, 200);
+  araya(async () => { assert.equal((await call("POST", `/app/varlik/${id5}/sil`, { body: {} })).status, 200); });
+  assert.equal((await put(id5, WEBP(64), { son: "kucuk", ct: "image/webp" })).status, 404);
+  assert.deepEqual([R2.store.has(`${a5}.k`), db.prepare("SELECT kucuk FROM marka_varlik WHERE id = ?").get(id5).kucuk], [false, null]);
 });
 
 test("kota yarışı: ön denetimi geçip koşullu eklemede kaybeden POST sayacı geri verir, doğru kodu döner", async () => {
@@ -444,20 +457,26 @@ test("kota: 250 dosya 413 kota_adet, 500 MB 413 kota_boyut, günde 60 yükleme 4
   assert.equal((await p(10, tok("M"))).status, 200, "gün sayacı kullanıcı başı");
 });
 
-test("silme: nesne + küçük resim R2'den, satır D1'den; ikinci silme 404; yarım yüklenmiş de silinir", async () => {
+test("silme: sil çöpe atar (R2'ye dokunmaz), kalici-sil nesne + küçük resmi R2'den, satırı D1'den siler; ikinci silme 404; yarım yüklenmiş de silinir", async () => {
   const { db, R2, call, put, yukle } = setup();
   const { id, anahtar } = await yukle(PNG(64));
   assert.equal((await put(id, WEBP(64), { son: "kucuk", ct: "image/webp" })).status, 200);
   const { anahtar: diger } = await yukle(PNG(70));
   const r = await call("POST", `/app/varlik/${id}/sil`, { body: {} });
-  assert.deepEqual([r.status, r.body], [200, { ok: true, id, silindi: true }]);
+  assert.deepEqual([r.status, r.body], [200, { ok: true, id, silindi: true, cop: true, kalan_gun: 30, budanan: 0 }]);
+  assert.deepEqual(R2.dels, []);
+  assert.notEqual(db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(id).silindi_at, null);
+  assert.equal((await call("POST", `/app/varlik/${id}/sil`, { body: {} })).status, 404, "çöptekini yeniden çöpe atma 404");
+  const k = await call("POST", `/app/varlik/${id}/kalici-sil`, { body: {} });
+  assert.deepEqual([k.status, k.body], [200, { ok: true, id, silindi: true, kalici: true }]);
   assert.deepEqual(R2.dels, [[anahtar, `${anahtar}.k`]]);
   assert.deepEqual([R2.store.has(anahtar), R2.store.has(`${anahtar}.k`), R2.store.has(diger)], [false, false, true]);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", id), 0);
+  assert.equal((await call("POST", `/app/varlik/${id}/kalici-sil`, { body: {} })).status, 404);
   assert.equal((await call("POST", `/app/varlik/${id}/sil`, { body: {} })).status, 404);
   const y = (await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/mp4", boyut: 400 } })).body.id;
   const ya = db.prepare("SELECT anahtar FROM marka_varlik WHERE id = ?").get(y).anahtar;
-  assert.equal((await call("POST", `/app/varlik/${y}/sil`, { body: {} })).status, 200);
+  assert.equal((await call("POST", `/app/varlik/${y}/kalici-sil`, { body: {} })).status, 200, "çöpe atılmamış satır da doğrudan kalıcı silinir");
   assert.deepEqual(R2.dels.at(-1), [ya]);
 });
 
@@ -745,8 +764,10 @@ test("şifreli depo: yeni yükleme sifre=1 + hesap anahtarıyla yazılır; okuma
   for (const x of [o, t, r]) for (const [, val] of x.headers) assert.ok(!val.includes(skA), "başlıkta anahtar yok");
   const liste = await call("GET", "/app/varlik");
   assert.ok(!JSON.stringify(liste.body).includes(skA) && !JSON.stringify(liste.body).includes("sifre"), "listede anahtar/sifre alanı yok");
-  // silme anahtarsız: nesne + küçük resim gider
+  // silme anahtarsız: çöpe atma nesneye dokunmaz, kalıcı silme nesne + küçük resmi götürür (0055)
   assert.equal((await call("POST", `/app/varlik/${id}/sil`, { body: {} })).status, 200);
+  assert.equal(R2.store.has(anahtar) && R2.store.has(kucuk), true);
+  assert.equal((await call("POST", `/app/varlik/${id}/kalici-sil`, { body: {} })).status, 200);
   assert.equal(R2.store.has(anahtar) || R2.store.has(kucuk), false);
 });
 
@@ -787,8 +808,9 @@ test("VARLIK_ANAHTAR yoksa: yükleme ve şifreli okuma 503 not_ready (sayaç/kot
   const yid = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, durum, sifre) VALUES (1, ?, 'gorsel', 'image/png', 64, 'v/1/yarim', 'yukleniyor', 1)").run(SMC).lastInsertRowid);
   assert.deepEqual((await put(yid, PNG(64))).status, 503);
   assert.equal(R2.store.has("v/1/yarim"), false);
-  // silme ana sırsız da çalışır
+  // silme (çöpe atma + kalıcı silme) ana sırsız da çalışır
   assert.equal((await call("POST", `/app/varlik/${sid}/sil`, { body: {} })).status, 200);
+  assert.equal((await call("POST", `/app/varlik/${sid}/kalici-sil`, { body: {} })).status, 200);
   assert.equal(R2.store.has("v/1/sifreli"), false);
   // eski şifresiz nesne: anahtarsız okunur (oturumlu + imzalı)
   const did = Number(ins.run(SMC, "v/1/duz", null, 0).lastInsertRowid);
