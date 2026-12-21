@@ -1250,9 +1250,28 @@ async function purgeMedyaKeys(env, id) {
   return [...keys];
 }
 
+// SMC "AI ile üretildi" etiketi tercihi (users.profile.ai_etiket; yeni sütun yok): "ac" | "kapali"; yoksa sorulmadı (yayın kartı
+// ilk AI paylaşımında bir kez sorar). Gönderilmezse eski değer kalır (profil bütün olarak değişse de silinmez); başka değer 400.
+const AI_ETIKET = ["ac", "kapali"];
+function aiEtiket(body, p, old) {
+  const v = body.ai_etiket !== undefined ? body.ai_etiket : p.ai_etiket;
+  if (v === undefined) return AI_ETIKET.includes(old.ai_etiket) ? old.ai_etiket : undefined;
+  if (!AI_ETIKET.includes(v)) throw new Bad("ai_etiket");
+  return v;
+}
+const profilOku = u => { try { const o = JSON.parse(u.profile || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } };
+
 async function updateProfile(c) {
   const { env, user, body } = c;
   const p = body.profile && typeof body.profile === "object" ? body.profile : {};
+  const smc = c.site === SMC_APP;
+  const old = smc ? profilOku(user) : {};
+  const ai = smc ? aiEtiket(body, p, old) : undefined;
+  // Yalnız {ai_etiket} gönderen kısmi istek (yayın kartı sorusu, Ayarlar): ada ve öbür profil alanlarına dokunmaz
+  if (smc && body.ai_etiket !== undefined && body.profile === undefined && body.name === undefined && body.email === undefined) {
+    const u = await env.DB.prepare("UPDATE users SET profile = ? WHERE id = ? RETURNING *").bind(JSON.stringify({ ...old, ai_etiket: ai }), user.id).first();
+    return ok(c, { user: { ...me(u), ...(await pendingOut(c, u)) } });
+  }
   const profile = {
     bio: text(p.bio, 500), city: text(p.city, 100), website: link(p.website),
     // Nişler üç rolde de saklanır (en çok 5); marka/ajans için eşleşme dayanağı ve "Profilini tamamla" kontrolü
@@ -1265,6 +1284,7 @@ async function updateProfile(c) {
         .map(x => ({ platform: x.platform, handle: text(x.handle, 60), followers: int(x.followers, 0, 1e9) })),
       listed: p.listed === true,
     }),
+    ...(ai && { ai_etiket: ai }),
   };
   const name = body.name === undefined ? user.name : text(body.name, 100);
   if (!name) throw new Bad("name");

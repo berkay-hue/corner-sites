@@ -15,7 +15,7 @@
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
 // not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş), editor_revize (E4: aynı uç kip
 // "revize", çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN 4000) sığan en büyük girdi: 40 klip × 2 aralık yarısı kilitli + 30 metin + 39
-// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi). editor_yaz E4'ten beri geçmişi de yazar (proje
+// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi), profil_ai (POST /app/profile yalnız {ai_etiket}, kısmi kayıt). editor_yaz E4'ten beri geçmişi de yazar (proje
 // ≈60 KB + 1 saat önceki 10 geçmiş satırı, yani 60 sn birleştirme dolmuş: eski hâl INSERT + en yeni 10'u tutan DELETE aynı batch'te). video yolları, aivideo_kutuphane, editor_ai ve editor_revize sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
@@ -319,6 +319,10 @@ async function tur(yol) {
     if (r.status === 200 && (!(r.body?.kurgu?.klipler?.length > 0) || r.body?.kredi?.dusen !== 10 || r.body.kurgu.klipler.some(k => k.kaynak === "varlik:999999")))
       return { status: 599, body: { hata: "editor_ai kurgu dönmedi", body: r.body }, ms: 0 };
     return r;
+  }
+  if (yol === "profil_ai") {  // AI etiketi tercihi: POST /app/profile yalnız {ai_etiket} (kısmi kayıt: profil JSON oku + tek UPDATE)
+    db.prepare("UPDATE users SET profile = ? WHERE id = 1").run(JSON.stringify({ company: "Örnek A.Ş.", sector: "Yazılım", platforms: ["linkedin", "instagram"], bio: "x".repeat(400) }));
+    return istek(env, { ai_etiket: "kapali" }, "/app/profile");
   }
   if (yol === "plan") return istek(env, planBody());
   if (yol === "sahne" || yol === "sahne_sonuc") {

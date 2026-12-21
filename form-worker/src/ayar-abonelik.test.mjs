@@ -1,5 +1,5 @@
 // node --test src/ayar-abonelik.test.mjs — Ayarlar > Plan ve haklar: iyzico abonelik özeti, iki adımlı iptal, ?odeme= dönüşü.
-// Statik: HTML kimlikleri (TR + EN), CSP kuralları (innerHTML/confirm yok), sürüm pini (MV hesap-ayar f3). F18-14: Viral ek paketi bölümü (#ay-viral-ek, iptal {tur:'viral'}).
+// Statik: HTML kimlikleri (TR + EN), CSP kuralları (innerHTML/confirm yok), sürüm pini (MV hesap-ayar f4). F18-14: Viral ek paketi bölümü (#ay-viral-ek, iptal {tur:'viral'}).
 // vm: hesap-ayar.js küçük sahte DOM ile kurulur; durum metinleri, onay satırı, POST /odeme/iptal ve adres temizliği.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +32,7 @@ test('statik: iki sayfada aynı kimlikler, bölüm gizli başlar, sonuç satır�
 test('statik: CSP ve sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|confirm\(|alert\(|prompt\(/.test(JS), 'innerHTML/confirm/alert yok');
   assert.match(JS, /istek\('\/odeme\/iptal','POST'\)/);
-  assert.match(HESAP, /'hesap-ayar\.js':'f3'/);
+  assert.match(HESAP, /'hesap-ayar\.js':'f4'/);
   assert.match(JS, /istek\('\/odeme\/iptal','POST',\{tur:'viral'\}\)/);
   assert.match(JS, /return \{dogrulaDurum:function\(\)\{dogrulaDurum\(\);aboneDurum\(\)\}\};/);
 });
@@ -178,8 +178,8 @@ test('statik: Viral ek paketi bölümü iki sayfada, Plan sekmesinde, gizli baş
   }
   assert.match(SAYFA.tr, />Viral ek paketini iptal et</);
   assert.match(SAYFA.en, />Cancel Viral add-on</);
-  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f29/);
-  assert.match(SAYFA.en, /smc-hesap\.js\?v=f29/);
+  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f30/);
+  assert.match(SAYFA.en, /smc-hesap\.js\?v=f30/);
 });
 
 test('vm: viral_ek yoksa bölüm gizli; plan özeti etkilenmez', () => {

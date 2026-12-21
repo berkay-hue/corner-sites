@@ -46,7 +46,12 @@ if(dil==='en')C.en({"Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.":
 "ÖRNEK: Aboneliğin iptal edildi.":"SAMPLE: Your subscription is cancelled.",
 "Ödemen alındı, planın açıldı.":"Payment received, your plan is now active.",
 "Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.":"The payment couldn’t be completed. You can try again or write to us.",
-"Aboneliğin iptal edilemediği için hesabın silinmedi. Biraz sonra yeniden dene.":"Your account wasn’t deleted because the subscription couldn’t be cancelled. Try again in a little while."});
+"Aboneliğin iptal edilemediği için hesabın silinmedi. Biraz sonra yeniden dene.":"Your account wasn’t deleted because the subscription couldn’t be cancelled. Try again in a little while.",
+"Henüz seçilmedi; ilk AI paylaşımında sorulur.":"Not chosen yet; you’ll be asked on your first AI post.",
+"AI ile ürettiğin paylaşımlara etiket eklenir.":"The label is added to posts you make with AI.",
+"AI ile ürettiğin paylaşımlara etiket eklenmez.":"The label isn’t added to posts you make with AI.",
+"Kaydediliyor…":"Saving…",
+"Tercihin kaydedilemedi. Biraz sonra yeniden dene.":"Your choice couldn’t be saved. Try again in a little while."});
 
 /* ---- ayarlar: hesabı sil ---- */
 function ayarKur(){
@@ -123,6 +128,34 @@ function epostaKur(){
       if(j._s===429){bildir('Çok fazla deneme. Biraz bekleyip yeniden dene.','hata');return}
       if(j._s===503&&j.error==='mail'){bildir('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','hata');return}
       genelHata(j);
+    });
+  });
+}
+
+/* ---- ayarlar: Profil > AI etiketi (21.12, firmanın tercihi) ----
+   users.profile.ai_etiket: 'ac' | 'kapali'; yoksa seçilmedi (yayın kartı ilk AI paylaşımında bir kez sorar). Kayıt yalnız {ai_etiket}
+   gönderir; sunucu öbür profil alanlarına ve ada dokunmaz. Gerçekçi AI görüntülü videoda etiket platform kuralıyla her zaman eklenir. */
+function aiEtiketKur(){
+  var g=$('#ay-ai-etiket'),dr=$('#ay-ai-durum');if(!g||!dr)return;
+  function tercih(){var p=KU()&&KU().profile,v=p&&p.ai_etiket;return v==='ac'||v==='kapali'?v:null}
+  function goster(){
+    var v=tercih(),rr=g.querySelectorAll('[role="radio"]');
+    if(v&&typeof g.ckSec==='function')g.ckSec(v);
+    else for(var i=0;i<rr.length;i++){var bu=!!v&&rr[i].getAttribute('data-deger')===v;rr[i].setAttribute('aria-checked',bu?'true':'false');rr[i].tabIndex=bu||(!v&&i===0)?0:-1}
+    dr.textContent=t(v==='ac'?'AI ile ürettiğin paylaşımlara etiket eklenir.':v==='kapali'?'AI ile ürettiğin paylaşımlara etiket eklenmez.':'Henüz seçilmedi; ilk AI paylaşımında sorulur.');
+  }
+  goster();
+  var sira=0;
+  g.addEventListener('ck-secim',function(e){
+    var v=e.detail&&e.detail.deger;if((v!=='ac'&&v!=='kapali')||v===tercih())return;
+    var my=++sira;dr.textContent=t('Kaydediliyor…');
+    if(ORNEK){zaman(function(){if(my!==sira)return;var u=KU();if(u){u.profile=u.profile||{};u.profile.ai_etiket=v}goster()},400);return}
+    istek('/app/profile','POST',{ai_etiket:v}).then(function(j){
+      if(my!==sira)return;
+      if(j._s===200&&j.user){var u=KU();if(u){u.profile=(j.user.profile&&typeof j.user.profile==='object')?j.user.profile:(u.profile||{});u.profile.ai_etiket=v}goster();return}
+      goster();
+      if(j._s===403&&j.error==='email_unverified'){bildir('E-posta adresin henüz doğrulanmadı. İçerik üretmek için e-postandaki bağlantıya tıkla; bağlantı 24 saat geçerli.','uyari');return}
+      bildir('Tercihin kaydedilemedi. Biraz sonra yeniden dene.','hata');
     });
   });
 }
@@ -249,7 +282,7 @@ function odemeDonus(){
   else if(q[1]==='hata')bildir('Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.','hata');
 }
 
-C.indirKur();ayarKur();epostaKur();iptalKur();veIptalKur();odemeDonus();
+C.indirKur();ayarKur();epostaKur();aiEtiketKur();iptalKur();veIptalKur();odemeDonus();
 return {dogrulaDurum:function(){dogrulaDurum();aboneDurum()}};
 }};
 })();

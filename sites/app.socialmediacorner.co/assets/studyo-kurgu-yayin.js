@@ -55,6 +55,15 @@ function slugYap(m){
 /* "AI ile üretildi" etiketi açıklamanın sonuna bir kez eklenir (E13); saf, idempotent. Düz beyan, hashtag değil
    (boşluklu "#AI ile …" platformlarda yalnız "#AI" diye bağlanırdı); TR/EN aynı biçimde. */
 function aiEkle(m,en){var e=en?'Made with AI':'AI ile üretildi';m=String(m==null?'':m);if(m.indexOf(e)>=0)return m;var t=m.replace(/\s+$/,'');return t?t+'\n\n'+e:e}
+/* 21.12 (Berkay): etiket firmanın tercihi (hesap profili ai_etiket: 'ac' | 'kapali'; yoksa sorulmadı). Saf: AI kaynaklı paylaşımda
+   tercih yoksa bir kez sorulur (soru gelene dek bugünkü gibi işaretli), varsa kutunun varsayılanı tercihtir (elle değişebilir).
+   Gerçekçi AI medya (AIU, F18-15) platform zorunluluğu: tercih ne olursa olsun işaretli ve kilitli. AI kaynaklı değilse işaretsiz. */
+function aiVarsayilan(tercih,ai,aiu){
+  if(aiu)return {sor:false,isaretli:true,kilitli:true};
+  if(!ai)return {sor:false,isaretli:false,kilitli:false};
+  if(tercih==='ac'||tercih==='kapali')return {sor:false,isaretli:tercih==='ac',kilitli:false};
+  return {sor:true,isaretli:true,kilitli:false};
+}
 var c=GENEL?yerel():kc,S=GENEL?{durum:(S0&&S0.durum)||function(m){if(typeof window.ckDuyur==='function')window.ckDuyur(m)},medya:null,kopyala:(S0&&S0.kopyala)||function(t,ok,fail){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fail);else if(fail)fail()}}:S0;
 var GORSEL=!c.VID;
@@ -255,6 +264,11 @@ function planDenetle(v,o){
 var listeP=null;
 function listeAl(yeni){if(!listeP||yeni)listeP=api('GET','/publish/jobs');return listeP}
 var ttP=null;
+/* hesap tercihi (ai_etiket): sayfa başına bir kez okunur; undefined = bilinmiyor, null = sorulmadı; okunamazsa false (soru yok, varsayılan bugünkü gibi) */
+var aiTercih,aiTercihP=null;
+function aiTercihAl(){if(!aiTercihP)aiTercihP=api('GET','/app/profile').then(function(y){
+  if(!(y.data&&y.data.ok&&y.data.user)){aiTercihP=null;return false}
+  var t=y.data.user.profile&&y.data.user.profile.ai_etiket;aiTercih=t==='ac'||t==='kapali'?t:null;if(!aiTercih)aiTercihP=null;return aiTercih});return aiTercihP}
 function ttAl(yeni){if(!ttP||yeni)ttP=api('GET','/publish/tiktok/creator').then(function(y){if(!(y.data&&y.data.ok))ttP=null;return y});return ttP}
 
 var sayac=0,ackEsitle=null;
@@ -350,9 +364,40 @@ function kartKur(pn){
   /* GENEL (AI Video): "AI ile üretildi" etiketi (E13), kendi müzik uyarısı, kapak önizlemesi + indir. Köprü sayfalarında yok. */
   var aiK=null;
   if(GENEL){
+    var aiV=aiVarsayilan(aiTercih,c.AI,c.AIU);
     aiK=onay(T('“AI ile üretildi” etiketini açıklamaya ekle','Add the “Made with AI” label to the caption'),c.AI||c.AIU);aiK.l.classList.add('kr-yy-ai');
     if(c.AIU)aiK.k.disabled=true; /* F18-15: gerçekçi AI medyada etiket kaldırılamaz */
+    else if(aiTercih!==undefined)aiK.k.checked=aiV.isaretli;
     form.appendChild(aiK.l);aiK.k.addEventListener('change',sayYaz);
+    if(c.AIU)form.appendChild(el('p','ipucu kr-yy-ai-zorunlu',T('Bu video gerçekçi AI görüntü içeriyor; platform kuralı gereği etiket her zaman eklenir.','This video contains realistic AI imagery; platform rules require the label to always be added.')));
+    /* kullanıcı kutuya elle dokunduysa sonradan gelen tercih kutuyu değiştirmez (programla gönderilen change isTrusted=false) */
+    var aiElle=false;aiK.k.addEventListener('change',function(ev){if(ev.isTrusted!==false)aiElle=true});
+    var aiS=el('div','kr-yy-hizli kr-yy-ai-sor');aiS.hidden=true;aiS.setAttribute('role','group');aiS.setAttribute('aria-labelledby',on+'ai-sor-h');form.appendChild(aiS);
+    var aiUygula=function(v){if(aiK.k.disabled||aiK.k.checked===v)return;aiK.k.checked=v;aiK.k.dispatchEvent(new Event('change'))};
+    var aiSor=function(){
+      if(!aiS.hidden||!k.isConnected)return;
+      var sh=el('p','kr-yy-hz-baslik',T('AI ile ürettiğin paylaşımlara “AI ile üretildi” etiketi eklensin mi?','Add the “Made with AI” label to posts you make with AI?'));sh.id=on+'ai-sor-h';aiS.appendChild(sh);
+      var sr=el('div','kr-yy-hz-sira'),ev=el('button','btn btn-cizgi kr-yy-ai-evet',T('Evet, ekle','Yes, add it')),hy=el('button','btn btn-cizgi kr-yy-ai-hayir',T('Hayır, ekleme','No, don’t add it'));
+      ev.type='button';hy.type='button';sr.appendChild(ev);sr.appendChild(hy);aiS.appendChild(sr);
+      aiS.appendChild(el('p','ipucu',T('Bunu Ayarlar’dan değiştirebilirsin.','You can change this in Settings.')));
+      var aiH=el('p','alan-hata kr-yy-ai-hata');aiH.setAttribute('role','alert');aiH.hidden=true;aiS.appendChild(aiH);
+      var sec=function(v){
+        if(c.pasifMi(ev))return;
+        aiUygula(v==='ac');aiElle=true;aiH.hidden=true;c.pasif(ev,true);c.pasif(hy,true);
+        api('POST','/app/profile',{ai_etiket:v}).then(function(y){
+          c.pasif(ev,false);c.pasif(hy,false);
+          if(y.data&&y.data.ok){aiTercih=v;aiTercihP=Promise.resolve(v);aiS.hidden=true;aiK.k.focus();
+            S.durum(v==='ac'?T('Kaydedildi: AI ile ürettiğin paylaşımlara etiket eklenecek.','Saved: the label will be added to posts you make with AI.'):T('Kaydedildi: AI ile ürettiğin paylaşımlara etiket eklenmeyecek.','Saved: the label won’t be added to posts you make with AI.'));return}
+          aiH.textContent=hataKodu(y)==='email_unverified'?c.DOGRULA:T('Tercihin kaydedilemedi; bu paylaşımda uygulandı. Tekrar dene.','Your choice couldn’t be saved; it was applied to this post. Try again.');aiH.hidden=false;
+        });
+      };
+      ev.addEventListener('click',function(){sec('ac')});hy.addEventListener('click',function(){sec('kapali')});
+      aiS.hidden=false;
+    };
+    if(c.AI&&!c.AIU){
+      if(aiTercih===undefined)aiTercihAl().then(function(t){if(t===false||!k.isConnected)return;var v=aiVarsayilan(t,c.AI,c.AIU);if(v.sor)aiSor();else if(!aiElle)aiUygula(v.isaretli)});
+      else if(aiV.sor)aiSor();
+    }
     form.appendChild(el('p','ipucu kr-yy-ai-ip',T('İşaretliyse paylaşımda açıklamanın sonuna eklenir; TikTok’ta ayrıca “Yapay zekâ ile üretildi” etiketi açılır.','When ticked it is added to the end of the caption when posting; on TikTok the “AI-generated” label is also turned on.')));
     aiP=el('p','ipucu kr-yy-ai-pl');aiP.hidden=true;form.appendChild(aiP);plUyar();
     if(c.MUZIK)form.appendChild(el('p','not not-uyari kr-yy-muzik',T('Kendi müziğinizi kullandınız; yayın hakkınız olduğundan emin olun.','You used your own music; make sure you have the rights to publish it.')));
@@ -400,6 +445,7 @@ function kartKur(pn){
   if(aiK){ttYz.k.checked=aiK.k.checked;aiK.k.addEventListener('change',function(){ttYz.k.checked=aiK.k.checked});
     ttYz.k.addEventListener('change',function(){if(aiK.k.checked!==ttYz.k.checked){aiK.k.checked=ttYz.k.checked;sayYaz()}})}
   if(c.AIU){ttYz.k.checked=true;ttYz.k.disabled=true}
+  if(aiK)ttYz.k.addEventListener('change',function(ev){if(ev.isTrusted!==false)aiElle=true}); /* TikTok kutusundan elle seçim de geç gelen tercihi ezmez */
   var sureNot=el('p','ipucu');sureNot.hidden=true;tf.appendChild(sureNot);
   var rizaP=el('p','ipucu kr-yy-riza');tf.appendChild(rizaP);
   tf.appendChild(el('p','ipucu',T('Onaylanınca video seçtiğin saatte TikTok\'a yüklenir; TikTok videoyu işlediği için paylaşım birkaç dakika sürebilir.','Once approved, the video is uploaded to TikTok at the time you picked; posting can take a few minutes while TikTok processes the video.')));
@@ -1028,7 +1074,7 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       return {kok:kk,yol:ky.yol,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
         if(c.M===M0){c.M=null;c.st=null;c.KAPAK=null;c.onSonuc=null}}};
     },
-    _aiEkle:aiEkle,_atifEkle:atifEkle,_slug:slugYap,
+    _aiEkle:aiEkle,_aiVarsayilan:aiVarsayilan,_atifEkle:atifEkle,_slug:slugYap,
     _plan:{oku:istOku,deger:istDeger,denetle:planDenetle,hata:planHata,ERKEN:ERKEN_GENEL,UZAK:UZAK_MEDYA}
   };
 }
