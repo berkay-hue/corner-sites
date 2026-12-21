@@ -75,7 +75,7 @@ test(`menü: ${menulu.length} sayfada AI Video'nun hemen ardından tek Editör b
     assert.ok(i > 0, ad + ': AI Video bağlantısı');
     const son = H.indexOf('</a>', i) + 4;
     assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': AI Video\'nun hemen ardından');
-    const serit = H.match(/<nav class="ck-sekmeler av-serit"[^]*?<\/nav>/);   // E1r: /ai-video'daki AI Video | Viral Pro şeridinin etkin sekmesi ayrıca sayılır
+    const serit = H.match(/<div class="ck-sekmeler av-serit"[^]*?<\/div><\/div>/);   // E1r: /ai-video'daki AI Video | Viral Pro sekme şeridi (kit APG sekmeleri, aria-selected) ayrıca sayılır
     assert.ok(((serit ? H.replace(serit[0], '') : H).match(/aria-current="page"/g) || []).length <= 1, ad + ': en çok bir aria-current');
     assert.equal(Boolean(serit), /^(en\/)?ai-video\.html$/.test(ad), ad + ': şerit yalnız AI Video sayfasında');
     if (kendi) {

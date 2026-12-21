@@ -505,16 +505,18 @@ form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 .av-brif-ekle input{flex:1 1 12rem;min-width:0}
 .av-brif[hidden],.av-brif-liste[hidden]{display:none}
 @media (forced-colors:active){.av-brif-rozet[data-kaynak="sen"]{border-color:Highlight}}
-/* E1r (f19) AI Video alt sekme şeridi (AI Video | Viral Pro; sınıf .av-serit; .av-sekme aivideo-arayuz sekme düğmelerinindir): kit .ck-sekmeler görünümü ama <a> bağlantıları; etkin sekme aria-current="page"
-   (kit yalnız aria-selected'ı boyar). Dar ekranda liste yatay kayar (kit overflow-x + data-tasma maskesi, aivideo-sekme.js). */
+/* E1r (f19) AI Video alt sekme şeridi (AI Video | Viral Pro; sınıf .av-serit; .av-sekme aivideo-arayuz sekme düğmelerinindir): kit APG sekmesi
+   (role=tablist/tab, etkin sekme aria-selected="true"; .av-serit .ck-sekme soluk rengi kitin seçili rengini ezdiği için seçili kural burada yinelenir).
+   Dar ekranda liste yatay kayar (kit overflow-x + data-tasma maskesi). #aivideo-kok şerit görünürken sekme panelidir (vp-kapi). */
 .av-serit{min-width:0;max-width:var(--olcu);margin-bottom:var(--g2)}
 .av-serit[hidden]{display:none}
 .av-serit .ck-sekme{flex-direction:column;align-items:flex-start;justify-content:center;gap:var(--ck-s2);padding:var(--ck-s8) var(--ck-s12);text-decoration:none;color:var(--ck-mute)}
 .av-serit .ck-sekme:hover{color:var(--ck-fg)}
-.av-serit .ck-sekme[aria-current="page"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
+.av-serit .ck-sekme[aria-selected="true"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
+#aivideo-kok[role="tabpanel"]:focus-visible{outline-offset:var(--ck-s4);border-radius:var(--ck-r)}
 .av-serit-ad{font-weight:var(--ck-fw-orta)}
 .av-serit-not{font-size:var(--ck-fs-12);font-weight:var(--ck-fw-normal);color:var(--ck-mute)}
-@media (forced-colors:active){.av-serit .ck-sekme[aria-current="page"]{border-color:Highlight;color:Highlight}}
+@media (forced-colors:active){.av-serit .ck-sekme[aria-selected="true"]{border-color:Highlight;color:Highlight}}
 #avp-panel{max-width:none}
 #icerik[data-av-sekme="viral-pro"] .av-paylas{display:none}
 /* E1r inceleme: dar ekranda iki sekme genişliği paylaşır, açıklama alt satıra kayar (EN 360 px'de yatay taşma yok); sayfa açıklaması AI Video'nundur,

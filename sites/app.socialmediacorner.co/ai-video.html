@@ -58,10 +58,10 @@
   </nav>
   <main class="st-icerik" id="icerik" tabindex="-1" aria-labelledby="h-aivideo">
     <div class="st-bas"><div><h1 id="h-aivideo" tabindex="-1">AI Video</h1><p>Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; hareketli sahneler ve kinetik yazıyla videonu oluştur, önizlemede anında düzenle.</p></div></div>
-    <nav class="ck-sekmeler av-serit" aria-label="AI Video bölümleri" data-viralpro hidden><div class="ck-sekmeler__liste"><a class="ck-sekme" href="/ai-video" data-av-sekme="ai-video" aria-current="page"><span class="av-serit-ad">AI Video</span><span class="av-serit-not">Metninden sahneli video</span></a><a class="ck-sekme" href="/ai-video?sekme=viral-pro" data-av-sekme="viral-pro"><span class="av-serit-ad">Viral Pro</span><span class="av-serit-not">Viral kalıplarla kısa video</span></a></div></nav>
+    <div class="ck-sekmeler av-serit" data-viralpro hidden><div class="ck-sekmeler__liste" role="tablist" aria-label="AI Video bölümleri"><a class="ck-sekme" id="avs-ai-video" role="tab" href="/ai-video" data-av-sekme="ai-video" aria-controls="aivideo-kok" aria-selected="true"><span class="av-serit-ad">AI Video</span><span class="av-serit-not">Metninden sahneli video</span></a><a class="ck-sekme" id="avs-viral-pro" role="tab" href="/ai-video?sekme=viral-pro" data-av-sekme="viral-pro" aria-controls="avp-panel" aria-selected="false" tabindex="-1"><span class="av-serit-ad">Viral Pro</span><span class="av-serit-not">Viral kalıplarla kısa video</span></a></div></div>
     <noscript><p class="not not-uyari">Bu araç JavaScript ile çalışır.</p></noscript>
     <div id="aivideo-kok"></div>
-    <section class="avp-panel" id="avp-panel" aria-label="Viral Pro" hidden></section>
+    <section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>
     <section class="ck-kart av-kart av-paylas" id="av-paylas" aria-labelledby="h-av-paylas" hidden>
       <h2 class="av-baslik" id="h-av-paylas" tabindex="-1">Paylaş veya planla</h2>
       <p class="av-yazi">Videonu hemen yayınla, Türkiye saatiyle ileri bir güne planla ya da indirip hızlı paylaş.</p>

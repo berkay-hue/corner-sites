@@ -105,11 +105,13 @@ test(`menü: ${menulu.length} sayfada Kısa video'nun hemen ardından tek AI Vid
     const kap = H.indexOf('</a>', i);
     assert.ok(H.slice(i, kap).includes('<span class="st-link-ad ck-yan__metin">AI Video</span>'), ad + ': görünür ad');
     assert.ok(H.slice(i, kap).includes('aria-hidden="true" focusable="false"'), ad + ': ikon gizli');
-    /* E1r: AI Video sekme şeridi (nav.av-serit: AI Video | Viral Pro) kendi etkin sekmesinde ayrıca aria-current taşır; şerit dışında en çok bir tane */
-    const serit = H.match(/<nav class="ck-sekmeler av-serit"[^]*?<\/nav>/);
-    const disi = serit ? H.replace(serit[0], '') : H;
-    assert.equal((disi.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
-    if (serit) assert.equal((serit[0].match(/aria-current="page"/g) || []).length, 1, ad + ': şeritte tek etkin sekme');
+    /* E1r: AI Video sekme şeridi (.av-serit: AI Video | Viral Pro) kit APG sekmesidir: etkin sekme aria-selected, aria-current yok */
+    const serit = H.match(/<div class="ck-sekmeler av-serit"[^]*?<\/div><\/div>/);
+    assert.equal((H.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+    if (serit) {
+      assert.equal((serit[0].match(/aria-selected="true"/g) || []).length, 1, ad + ': şeritte tek etkin sekme');
+      assert.equal(serit[0].includes('aria-current'), false, ad + ': şeritte aria-current yok');
+    }
     assert.equal(Boolean(serit), kendi, ad + ': sekme şeridi yalnız AI Video sayfalarında');
     /* E1r (UX-PLAN §10): AI Video ve Editör ayrı öğeler; Oluştur sırası LinkedIn, Kısa video, AI Video, Editör, Görsel, Blog, Diğer araçlar */
     const g0 = H.indexOf('data-grup="olustur"'), g1 = H.indexOf('</div></details></div>', g0);

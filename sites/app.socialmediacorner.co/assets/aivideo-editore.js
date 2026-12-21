@@ -102,8 +102,8 @@ function kur(o){
   var b=el('button','btn btn-cizgi av-ed-dugme',M.dugme);b.type='button';
   var kl=el('a','btn btn-cizgi av-ed-kilit');kl.href=FIY;kl.appendChild(d.createTextNode(M.dugme+' '));
   var rz=el('span','ck-rozet ck-rozet--bilgi','Pro');rz.setAttribute('data-pro-rozet','');kl.appendChild(rz);kl.setAttribute('aria-describedby',notId);
-  var kn=el('span','sr',M.kilitNot);kn.id=notId;kl.appendChild(kn);kl.title=M.kilitNot;
-  sar.appendChild(b);sar.appendChild(kl);
+  var kn=el('span','sr',M.kilitNot);kn.id=notId;kn.hidden=true;kl.title=M.kilitNot;
+  sar.appendChild(b);sar.appendChild(kl);sar.appendChild(kn);
   if(o.sonra&&o.sonra.parentNode===o.yer)o.yer.insertBefore(sar,o.sonra.nextSibling);else o.yer.appendChild(sar);
   var dur=el('div','av-ed-durum');dur.setAttribute('role','status');dur.setAttribute('aria-live','polite');dur.hidden=true;
   if(o.yer.parentNode)o.yer.parentNode.insertBefore(dur,o.yer.nextSibling);

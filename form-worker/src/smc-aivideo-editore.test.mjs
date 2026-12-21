@@ -8,6 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire, registerHooks } from 'node:module';
 
 registerHooks({
@@ -147,6 +148,10 @@ test('kilit: Pro rozetli bağlantı fiyat sayfasına (#pl-pro), plan hatasında 
   assert.ok(SRC.includes("FIY=EN?'/en/pricing#pl-pro':'/fiyatlar#pl-pro'"));
   assert.ok(SRC.includes("kl.href=FIY") && SRC.includes("rz.setAttribute('data-pro-rozet','')") && SRC.includes("el('span','ck-rozet ck-rozet--bilgi','Pro')"));
   assert.ok(SRC.includes("kl.setAttribute('aria-describedby',notId)"), 'kilit notu ekran okuyucuya bağlı');
+  // İnceleme: not bağlantının İÇİNDE olursa hem ada hem açıklamaya girer (iki kez okunur). Not bağlantının dışında, gizli
+  // (aria-describedby gizli öğeyi de okur), yalnız açıklama olarak duyulur.
+  assert.ok(SRC.includes("kn.id=notId;kn.hidden=true;") && SRC.includes("sar.appendChild(kl);sar.appendChild(kn);"), 'not bağlantının dışında');
+  assert.equal(SRC.includes('kl.appendChild(kn)'), false, 'not bağlantının adına girmez');
   assert.ok(SRC.includes('if(plan){var a=el(\'a\',\'btn btn-cizgi btn-kucuk av-ed-plan\',M.planB);a.href=FIY'));
   assert.ok(SRC.includes("b.hidden=s!=='acik';kl.hidden=s!=='kilit';sar.hidden=s==='yok'"));
   assert.ok(SRC.includes("d.addEventListener('smc:editor',goster)"));
@@ -173,4 +178,15 @@ test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f37\'den önce; aivideo.j
   const CZ = oku('assets/editor-cizelge.js');
   assert.ok(CZ.includes("ORAN:['9:16','4:5','1:1','16:9']") && CZ.includes("oran==='4:5'?{w:n,h:Math.round(n*5/4)}"), 'Editör 4:5 projeyi açar ve önizler');
   assert.ok(oku('editor.html').includes('9:16, 4:5, 1:1 ya da 16:9') && oku('en/editor.html').includes('4:5'));
+});
+
+// İnceleme (21.12): editor-cizelge.js E6a diliminde de değişiyor. ?v=f3 adı bu (E1r: 4:5) içeriğe aittir; kenar ?v'yi
+// immutable önbelleğe alır, aynı adla farklı içerik yayınlanırsa eski dosya sunulur. İçerik değiştiyse ?v'yi f4'e çıkar,
+// editor.html + en/editor.html + studyo-deneme-kilit.test.mjs pinlerini güncelle ve bu testi yeni sürüme göre düzenle.
+test('editor-cizelge.js?v=f3 içeriği sabit (aynı ?v ile farklı içerik yayınlanmaz)', () => {
+  const CZ = oku('assets/editor-cizelge.js');
+  if (!CZ.startsWith('/* editor-cizelge.js?v=f3')) return;
+  const h = createHash('sha256').update(readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/editor-cizelge.js', import.meta.url))).digest('hex');
+  assert.equal(h, '87dbc88b6a3c713722f0c6a9f3c7083136d6a5d9dccfb8853c7b07dd7718da47',
+    'editor-cizelge.js değişti ama ?v hâlâ f3: f4\'e çıkar (editor.html, en/editor.html, pin testleri)');
 });
