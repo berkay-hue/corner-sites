@@ -1,6 +1,7 @@
 /* Stüdyo · Kurgu — ek bölümler: dışa aktarma düğmeleri, marka alanları, sahne taşı/sil, örnek kurgu
    (Faz 9'da studyo-kurgu.js'ten ayrıldı). Kurgu'dan önce defer yüklenir; kurgu S.kurguEk(ctx) ile çağırır.
-   Faz 11: aktarma işi, görsel değiştir penceresi ve stok seçici tembel kurgu-degis.js modülünde (ctx.aktar / degisAc / secici). */
+   Faz 11: aktarma işi, görsel değiştir penceresi ve stok seçici tembel kurgu-degis.js modülünde (ctx.aktar / degisAc / secici).
+   K4: Marka bölümünde logo boşsa marka kitinden dolar (varlik-kit.js f1, yalnız kutDurum()===true; kapalıysa eski akış). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -74,7 +75,20 @@ function markaKur(){
   yk.appendChild(yukleAlani('arka',T('Arka plan fotoğrafı','Background photo'),T('Fotoğraf yükle','Upload photo'),iid));
   ic.appendChild(yk);
   var ip=el('p','ipucu',T('Logo köşede küçük görünür; fotoğrafın üstüne okunurluk için koyu katman eklenir. PNG, JPG ya da WebP, en fazla 5 MB; dosyalar yalnız bu tarayıcıda kalır.','The logo shows small in the corner; a dark layer keeps text readable on the photo. PNG, JPG or WebP, up to 5 MB; files stay in this browser.'));ip.id=iid;ic.appendChild(ip);
+  /* K4: logo boşsa marka kitinden (kutDurum true; null → smc:kutuphane bir kez; false → eski akış, ağ isteği yok) */
+  KN=el('p','ipucu kr-kit-not');KN.hidden=true;KN.appendChild(d.createTextNode(T('Marka kitinden dolduruldu — ','Filled from your brand kit — ')));
+  var ka=el('a',null,T('değiştir','change'));ka.href=EN?'/en/library#marka-kit':'/kutuphane#marka-kit';KN.appendChild(ka);ic.appendChild(KN);
+  if(ctx.marka.logoKit)KN.hidden=false;kitDoldur();
   return ic;
+}
+var KN=null,KD=false,KIT_V='f1';
+function kitDoldur(){
+  if(KD)return;var kd=ctx.kutDurum?ctx.kutDurum():false;if(kd===false)return;
+  if(kd!==true){d.addEventListener('smc:kutuphane',function f(){d.removeEventListener('smc:kutuphane',f);if(ctx.kutDurum()===true)kitDoldur()});return}
+  KD=true;var m=ctx.marka;if(m.logo||m.logoVarlik)return;
+  var Y=window.ckModulAl||function(a,v){return import('/assets/'+a+'?v='+v)};
+  Promise.resolve().then(function(){return Y('varlik-kit.js',KIT_V)}).then(function(){var K=window.smcKit;return K&&typeof K.yukle==='function'?K.yukle():null})
+    .then(function(r){var id=r&&r.durum==='acik'&&r.kit?r.kit.logo_id:0;if(id)markaVarlik('logo',id,T('Marka kiti','Brand kit'),{geri:true,kit:true})},function(){});
 }
 function metinAlani(ad,etiket,deger,max,ph,yaz){
   var k=el('div','kr-girdi-k'),id='kr-'+MOD+'-'+ad;
@@ -86,27 +100,31 @@ function metinAlani(ad,etiket,deger,max,ph,yaz){
 /* K3: marka görseli kütüphaneden gelebilir (ctx.marka[tur+'Varlik']); blob'u varlik.js önbelleğinindir, revoke edilmez, bırakılır */
 var MY={},MBEK={};
 function markaBirak(tur){
-  var m=ctx.marka,id=m[tur+'Varlik'];
+  var m=ctx.marka,id=m[tur+'Varlik'];m[tur+'Kit']=false;if(tur==='logo'&&KN)KN.hidden=true;
   if(id){m[tur+'Varlik']=0;if(ctx.varlikBirak)ctx.varlikBirak(id)}else if(m[tur+'Url'])URL.revokeObjectURL(m[tur+'Url']);
 }
 function markaYokMetni(){return ctx.kutYokMetni?ctx.kutYokMetni():T('Görsel kütüphaneden silindi','Image was removed from your library')}
-/* id kütüphanede: blob → Image; o.geri: kayıttan geri yükleme (kullanıcı seçimi değil, mevcut dosyanın üstüne yazmaz) */
+/* id kütüphanede: blob → Image; o.geri: kayıttan geri yükleme (kullanıcı seçimi değil, mevcut dosyanın üstüne yazmaz).
+   K4 o.kit: marka kitinden ön doldurma — yalnız boşken; sayaç artırmaz (o sırada başlayan seçim/geri yükleme kazanır), hata sessiz;
+   kitten gelen logonun üstüne kayıttan geri yükleme yazabilir (m[tur+'Kit']) */
 function markaVarlik(tur,id,ad,o){
   o=o||{};if(!id||!ctx.varlikSrc)return;
   var m=ctx.marka,bas=tur==='logo'?T('Logo','Logo'):T('Arka plan fotoğrafı','Background photo');
-  if(o.geri&&(m[tur]||m[tur+'Varlik']))return;
-  var zaman=MBEK[tur+'Z']=(MBEK[tur+'Z']|0)+1;
+  function ezme(){return o.geri&&(m[tur]||m[tur+'Varlik'])&&(o.kit||!m[tur+'Kit'])}
+  if(ezme())return;
+  var zaman=o.kit?(MBEK[tur+'Z']=MBEK[tur+'Z']|0):(MBEK[tur+'Z']=(MBEK[tur+'Z']|0)+1);
   ctx.varlikSrc(id).then(function(r){
     return new Promise(function(coz,red){var im=new Image();im.onload=function(){if(im.naturalWidth>0)coz({im:im,url:r.url});else red(new Error('img'))};im.onerror=function(){red(new Error('img'))};im.src=r.url});
   }).then(function(x){
-    if(MBEK[tur+'Z']!==zaman||(o.geri&&(m[tur]||m[tur+'Varlik']))){if(ctx.varlikBirak&&m[tur+'Varlik']!==id)ctx.varlikBirak(id);return}
+    if(MBEK[tur+'Z']!==zaman||ezme()){if(ctx.varlikBirak&&m[tur+'Varlik']!==id)ctx.varlikBirak(id);return}
     markaBirak(tur);
     m[tur]=x.im;m[tur+'Url']=x.url;m[tur+'Ad']=String(ad||T('Kütüphanenden','From your library')).slice(0,60);m[tur+'Varlik']=id;
+    if(o.kit){m[tur+'Kit']=true;if(KN)KN.hidden=false}
     MBEK[tur]='';var u=MY[tur];if(u){u.hata('');u.yaz()}
     if(o.geri){ctx.st.geri=true;guncelle();ctx.st.geri=false}else{guncelle();S.durum(T(bas+' kütüphanenden eklendi.',bas+' added from your library.'))}
   },function(){
     if(MBEK[tur+'Z']!==zaman)return;
-    if(ctx.varlikBirak)ctx.varlikBirak(id);
+    if(ctx.varlikBirak)ctx.varlikBirak(id);if(o.kit)return;
     var msg=markaYokMetni()+'.';MBEK[tur]=msg;var u=MY[tur];if(u)u.hata(msg);
     if(!o.geri){S.durum(msg);S.toast(msg)}
   });
