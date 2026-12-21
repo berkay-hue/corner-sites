@@ -548,7 +548,7 @@ test("disa.kareCiz: kelime çizimi true ise sahne altyazısı atlanır, false/yo
 test("HTML: aivideo-altyazi.js seslendir'den sonra, disa'dan önce defer yüklenir (TR + EN)", () => {
   for (const f of ["../../sites/app.socialmediacorner.co/ai-video.html", "../../sites/app.socialmediacorner.co/en/ai-video.html"]) {
     const h = readFileSync(new URL(f, import.meta.url), "utf8");
-    const a = h.indexOf('/assets/aivideo-seslendir.js?v=f5"'), b = h.indexOf('/assets/aivideo-altyazi.js?v=f1" defer'), c = h.indexOf('/assets/aivideo-disa.js?v=f12"');
+    const a = h.indexOf('/assets/aivideo-seslendir.js?v=f5"'), b = h.indexOf('/assets/aivideo-altyazi.js?v=f1" defer'), c = h.indexOf('/assets/aivideo-disa.js?v=f13"');
     assert.ok(a > 0 && b > a && c > b, f);
   }
 });

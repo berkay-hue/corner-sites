@@ -1,0 +1,558 @@
+/* editor-disa.js?v=f2 — SMC Editör E1b: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+   Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
+   klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (kaynakların
+   ses izleri decodeAudioData ile 48 kHz'e çözülür, kesim/sıraya göre tek AudioBuffer'a yerleşir) → SmcVideoKodla.kodlaSonuc.
+   Her çıktı karesi: çizelge anı → zamanKlip (kesim + sıra) → kaynak <video> seek (görselde <img>) → tuvale kapla/sığdır
+   yerleşimi → metin katmanı (editor-oynat metinCiz, aktifMetinler yarı açık [bas, bas+sure)).
+   Sınırlar kod sabiti (SINIR): kaynak klip ≤ 3 dk (ses tüm dosyadan çözülür), çıktı ≤ 3 dk, ≤ 40 klip, ≤ 1080p.
+   Kaynaklar: <video>/<img> öğeleri son kullanıldıkları klipten sonra, iptal/hata/bitişte HEPSİ bırakılır (src kaldırılır,
+   load()); AudioContext kapatılır. Yüklenemeyen varlık havuzda kalıcı hatalı sayılır (id başına tek yükleme turu = ilk URL + bir
+   taze imza); gerçek zamanlı yolda da hata klip_hata ile dışa aktarmayı durdurur (önceki kare dondurulup "bitti" denmez).
+   AudioContext tıklamada eşzamanlı kurulur (baglamKur, editor.js disaBaslat) ve o.baglam ile verilir; jest dışı bağlam
+   Safari/WebKit'te askıda kalır (aivideo-disa ile aynı kural). İndirme: a[download] + objectURL, tıklamadan sonra objectURL geri alınır.
+   Klasik <script defer>: video-kodla.js (ve aivideo-mux.js) SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
+(function (kok) {
+  'use strict';
+
+  const SINIR = Object.freeze({ KLIP_SN: 180, CIKTI_SN: 180, KLIP_MAX: 40, KISA: 1080 });
+  const SR = 48000;
+  const SEEK_MS = 8000;
+  const YUKLE_MS = 20000;
+  const KENAR = 96;           // klip sınırında ses yumuşatma (örnek)
+  const SAPMA = 0.3;          // gerçek zamanlı kayıtta oynayan videonun izin verilen kayması (sn)
+
+  var M = {tr:{
+    disa:'MP4 olarak dışa aktar',
+    baslik:'Dışa aktarma',
+    hazir:'Dışa aktarmaya hazır.',
+    denetim:'Klipler denetleniyor…',
+    ses:'Ses hazırlanıyor…',
+    kodlama:'Kodlanıyor… %{p}',
+    kayit:'Gerçek zamanlı kaydediliyor… %{p}',
+    yeniden:'Dosya büyük çıktı; daha düşük bit hızıyla yeniden kodlanıyor…',
+    yaziliyor:'MP4 dosyası yazılıyor…',
+    bitti:'{ad} indirildi.',
+    iptal:'İptal',
+    iptal_edildi:'Dışa aktarma iptal edildi.',
+    bos:'Dışa aktarmak için önce çizelgeye klip ekle.',
+    sinir_klip_sayi:'Projede {n} klip var; dışa aktarma en çok {m} klip destekler. Dışa aktarma başlamadı.',
+    sinir_klip_sure:'{n}. klibin kaynağı {s}; dışa aktarma klip başına en çok {m} kaynak destekler. Dışa aktarma başlamadı.',
+    sinir_cikti:'Video süresi {s}; en çok {m} dışa aktarılabilir. Klipleri kısalt. Dışa aktarma başlamadı.',
+    sinir_cozunurluk:'Çıktı çözünürlüğü en çok {m}p olabilir. Dışa aktarma başlamadı.',
+    varlik_yok:'{n}. klibin dosyasına artık erişilemiyor (silinmiş ya da hazır değil). Klibi çizelgeden çıkar ya da değiştir; dışa aktarma başlamadı.',
+    ag:'Bağlantı kurulamadı; dışa aktarma başlamadı. Yeniden dene.',
+    genel:'Dışa aktarma tamamlanamadı. Yeniden dene.',
+    destek:'Bu tarayıcı cihazda video kodlamayı desteklemiyor. Güncel Chrome, Edge ya da Safari ile dene.',
+    gercek_zaman:'Bu tarayıcıda dışa aktarma gerçek zamanlı kayıtla yapılır: video süresi kadar sürer, sekmeyi açık tut.',
+    aac_yok:'Bu tarayıcı AAC ses kodlamıyor; ses için gerçek zamanlı kayıt kullanılıyor.',
+    ses_eklenemedi:'Bu tarayıcıda ses kodlanamıyor; video sessiz dışa aktarılacak.',
+    webm:'Bu tarayıcı MP4 kaydetmiyor; dosya WebM olarak inecek.',
+    kalite_720:'Bu cihaz 1080p kodlamıyor; video 720p dışa aktarılacak.',
+    klip_hata:'{n}. klip okunamadı; dışa aktarma durdu. Yeniden dene.',
+    arkaplan:'Sekme arka planda kaldığı için kodlama kesildi. Sekmeyi açık tutup yeniden dene.',
+    denetim_hata:'Oluşan dosya denetimden geçmedi. Yeniden dene.',
+    kayit_hata:'Kayıt tamamlanamadı. Yeniden dene.',
+    gizli:'Sekme gizli: kodlama duraklatıldı, sekmeye dönünce sürer.',
+    ilerleme_etiket:'Dışa aktarma ilerlemesi',
+    dk:'{m} dk',
+    sn:'{s} sn',
+    dk_sn:'{m} dk {s} sn'
+  },en:{
+    disa:'Export as MP4',
+    baslik:'Export',
+    hazir:'Ready to export.',
+    denetim:'Checking clips…',
+    ses:'Preparing audio…',
+    kodlama:'Encoding… {p}%',
+    kayit:'Recording in real time… {p}%',
+    yeniden:'The file came out large; re-encoding at a lower bitrate…',
+    yaziliyor:'Writing the MP4 file…',
+    bitti:'{ad} downloaded.',
+    iptal:'Cancel',
+    iptal_edildi:'Export cancelled.',
+    bos:'Add a clip to the timeline before exporting.',
+    sinir_klip_sayi:'The project has {n} clips; export supports at most {m}. Export did not start.',
+    sinir_klip_sure:'The source of clip {n} is {s}; export supports sources of at most {m} per clip. Export did not start.',
+    sinir_cikti:'The video is {s} long; at most {m} can be exported. Shorten the clips. Export did not start.',
+    sinir_cozunurluk:'Output resolution can be at most {m}p. Export did not start.',
+    varlik_yok:'The file for clip {n} is no longer available (deleted or not ready). Remove or replace the clip; export did not start.',
+    ag:'Could not connect; export did not start. Please try again.',
+    genel:'Export could not be completed. Please try again.',
+    destek:'This browser cannot encode video on the device. Try an up-to-date Chrome, Edge or Safari.',
+    gercek_zaman:'In this browser, export records in real time: it takes as long as the video. Keep this tab open.',
+    aac_yok:'This browser cannot encode AAC audio; real-time recording is used for sound.',
+    ses_eklenemedi:'This browser cannot encode audio; the video will be exported without sound.',
+    webm:'This browser cannot record MP4; the file will download as WebM.',
+    kalite_720:'This device cannot encode 1080p; the video will be exported at 720p.',
+    klip_hata:'Clip {n} could not be read; export stopped. Please try again.',
+    arkaplan:'Encoding stopped because the tab stayed in the background. Keep the tab open and try again.',
+    denetim_hata:'The generated file failed its check. Please try again.',
+    kayit_hata:'Recording could not be completed. Please try again.',
+    gizli:'Tab hidden: encoding is paused and resumes when you return.',
+    ilerleme_etiket:'Export progress',
+    dk:'{m} min',
+    sn:'{s} s',
+    dk_sn:'{m} min {s} s'
+  }};
+
+  function sozluk(dil) { return M[dil === 'en' ? 'en' : 'tr']; }
+  function metin(dil, k, p) {
+    const s = sozluk(dil), t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : k;
+    return t.replace(/\{(\w+)\}/g, (x, a) => (p && p[a] != null ? String(p[a]) : x));
+  }
+  /* sureYaz(sn, dil) → "3 dk" / "2 dk 5 sn" / "45 sn" (yukarı yuvarlanmış saniye) */
+  function sureYaz(sn, dil) {
+    const n = Math.max(0, Math.ceil(Number(sn) - 1e-9) || 0), m = Math.floor(n / 60), s = n % 60;
+    if (!m) return metin(dil, 'sn', { s });
+    return s ? metin(dil, 'dk_sn', { m, s }) : metin(dil, 'dk', { m });
+  }
+  const SURE_ALAN = { sinir_klip_sure: ['s', 'm'], sinir_cikti: ['s', 'm'] };
+  /* uyariMetin(kod, p, dil) → kullanıcı metni (süre alanları biçimlenir) */
+  function uyariMetin(kod, p, dil) {
+    const q = Object.assign({}, p || {});
+    (SURE_ALAN[kod] || []).forEach(a => { if (q[a] != null) q[a] = sureYaz(q[a], dil); });
+    return metin(dil, kod, q);
+  }
+  /* video-kodla hata kodları → sözlük anahtarı */
+  const KODLA_HATA = { iptal: 'iptal_edildi', arkaplan: 'arkaplan', kodlama: 'genel', denetim: 'denetim_hata', destek: 'destek', kayit: 'kayit_hata' };
+  /* hataMetin(e, dil) → hata nesnesinden genel, anlaşılır metin (ham ayrıntı sızmaz) */
+  function hataMetin(e, dil) {
+    const kod = e && typeof e.kod === 'string' ? e.kod : '';
+    if (Object.prototype.hasOwnProperty.call(KODLA_HATA, kod)) return metin(dil, KODLA_HATA[kod]);
+    if (kod && Object.prototype.hasOwnProperty.call(sozluk(dil), kod)) return uyariMetin(kod, e.p, dil);
+    return metin(dil, 'genel');
+  }
+  function hata(kod, p) { const e = new Error('editor-disa: ' + kod); e.kod = kod; if (p) e.p = p; return e; }
+  const iptalMi = s => !!(s && s.aborted);
+  const sayi = v => typeof v === 'number' && isFinite(v);
+
+  /* ---------- saf denetimler ---------- */
+  function klipVideoMu(k) { return !!k && k.tur !== 'gorsel'; }
+  /* kaynakSure(k, C) → sınır için klibin kaynak süresi: videoda dosya süresi (sure; yoksa bit), görselde ekranda kalma süresi */
+  function kaynakSure(k, C) {
+    if (!klipVideoMu(k)) return C.klipSure(k);
+    return sayi(k.sure) && k.sure > 0 ? k.sure : (sayi(k.bit) ? k.bit : 0);
+  }
+  /* sinirDenetle(json, C, kisa=1080) → null | {kod, p}. Sıra: boş → klip sayısı → klip süresi → çıktı süresi → çözünürlük. Ağ yok. */
+  function sinirDenetle(json, C, kisa) {
+    const kl = json && Array.isArray(json.klipler) ? json.klipler : [];
+    if (!kl.length || !(C.toplamSure(kl) > 0)) return { kod: 'bos' };
+    if (kl.length > SINIR.KLIP_MAX) return { kod: 'sinir_klip_sayi', p: { n: kl.length, m: SINIR.KLIP_MAX } };
+    for (let i = 0; i < kl.length; i++) {
+      const s = kaynakSure(kl[i], C);
+      if (s > SINIR.KLIP_SN) return { kod: 'sinir_klip_sure', p: { n: i + 1, s, m: SINIR.KLIP_SN } };
+    }
+    const t = C.toplamSure(kl);
+    if (t > SINIR.CIKTI_SN) return { kod: 'sinir_cikti', p: { s: t, m: SINIR.CIKTI_SN } };
+    const k = kisa == null ? SINIR.KISA : Number(kisa), o = C.oranBoyut(json.oran, k);
+    if (!(k > 0) || k > SINIR.KISA || Math.min(o.w, o.h) > SINIR.KISA) return { kod: 'sinir_cozunurluk', p: { m: SINIR.KISA } };
+    return null;
+  }
+  /* ilkKullanim(klipler, C) → Map(id → ilk klip sırası); sonKullanim → Map(id → son klip sırası) */
+  function kullanim(klipler, C, son) {
+    const h = new Map();
+    for (let i = 0; i < klipler.length; i++) {
+      const id = C.varlikId(klipler[i] && klipler[i].kaynak);
+      if (id && (son || !h.has(id))) h.set(id, i);
+    }
+    return h;
+  }
+  /* varlikDenetle(klipler, C, V, sinyal) → {ok:true, url:Map(id→url)} | {ok:false, kod, p}. Her benzersiz varlık için taze imza
+     (V.imzaYenile); ilk hatada durur. 404/403/410 → varlik_yok (n = o varlığı kullanan ilk klip), _s 0 → ag, diğer → genel. */
+  async function varlikDenetle(klipler, C, V, sinyal) {
+    const kl = Array.isArray(klipler) ? klipler : [];
+    for (let i = 0; i < kl.length; i++) if (!C.varlikId(kl[i] && kl[i].kaynak)) return { ok: false, kod: 'varlik_yok', p: { n: i + 1 } };
+    const ilk = kullanim(kl, C, false), url = new Map();
+    for (const [id, i] of ilk) {
+      if (iptalMi(sinyal)) throw hata('iptal');
+      try {
+        const r = await V.imzaYenile(id);
+        if (!r || typeof r.url !== 'string' || !r.url) return { ok: false, kod: 'genel', p: { n: i + 1 } };
+        url.set(id, r.url);
+      } catch (j) {
+        if (iptalMi(sinyal)) throw hata('iptal');
+        const s = j && typeof j._s === 'number' ? j._s : -1;
+        if (s === 404 || s === 403 || s === 410) return { ok: false, kod: 'varlik_yok', p: { n: i + 1 } };
+        return { ok: false, kod: s === 0 ? 'ag' : 'genel', p: { n: i + 1 } };
+      }
+    }
+    return { ok: true, url };
+  }
+  /* kareEsle(klipler, t, C) → null | {index, id, tur, kaynakT, yerel}: çıktı anı → klip (sıra) + kaynaktaki an (kesim) */
+  function kareEsle(klipler, t, C) {
+    const z = C.zamanKlip(klipler, t);
+    if (!z) return null;
+    const k = klipler[z.index];
+    return { index: z.index, id: C.varlikId(k.kaynak), tur: klipVideoMu(k) ? 'video' : 'gorsel', kaynakT: z.kaynakT, yerel: z.yerel };
+  }
+
+  /* ---------- kodlayıcı yolu ---------- */
+  function yolSec(d, o) {
+    d = d || {}; o = o || {};
+    const ses = o.ses !== false, mr = d.mr || {};
+    const mrYol = mr.mp4 ? { yol: 'mediarecorder-mp4', mime: mr.mp4, uyarilar: [] }
+      : mr.webm ? { yol: 'mediarecorder-webm', mime: mr.webm, uyarilar: ['webm'] } : null;
+    if (d.avc) {
+      if (d.aac || !ses) return { yol: 'webcodecs', uyarilar: [] };
+      if (mr.mp4) return { yol: 'mediarecorder-mp4', mime: mr.mp4, uyarilar: ['aac_yok'] };
+      return { yol: 'webcodecs-sessiz', uyarilar: ['ses_eklenemedi'] };
+    }
+    return mrYol || { yol: 'yok', uyarilar: [] };
+  }
+  function ortam(g) {
+    g = g || kok || {};
+    const HC = g.HTMLCanvasElement;
+    return {
+      VideoEncoder: g.VideoFrame ? g.VideoEncoder : undefined,
+      AudioEncoder: g.AudioData ? g.AudioEncoder : undefined,
+      MediaRecorder: g.MediaRecorder,
+      canvasAkis: !!(HC && HC.prototype && typeof HC.prototype.captureStream === 'function' && g.MediaStream),
+    };
+  }
+  async function avcBul(VE, K, w, h) {
+    for (const codec of K.AVC) {
+      try {
+        const r = await VE.isConfigSupported({ codec, width: w, height: h, bitrate: K.AZAMI_BIT, framerate: K.FPS, avc: { format: 'avc' } });
+        if (r && r.supported) return codec;
+      } catch (_) { /* bu profil yok */ }
+    }
+    return null;
+  }
+  /* yolBul(env, K, {oran, kisa, ses}, C) → {yol, mime, codec, olcu:{w,h}, uyarilar[]} */
+  async function yolBul(env, K, o, C) {
+    const d = { avc: null, aac: false, mr: { mp4: null, webm: null }, uyarilar: [] };
+    let olcu = C.oranBoyut(o.oran, o.kisa || SINIR.KISA);
+    const VE = env.VideoEncoder;
+    if (VE && typeof VE.isConfigSupported === 'function') {
+      d.avc = await avcBul(VE, K, olcu.w, olcu.h);
+      if (!d.avc && Math.min(olcu.w, olcu.h) > 720) {
+        const o7 = C.oranBoyut(o.oran, 720), c = await avcBul(VE, K, o7.w, o7.h);
+        if (c) { d.avc = c; olcu = o7; d.uyarilar.push('kalite_720'); }
+      }
+    }
+    const AE = env.AudioEncoder;
+    if (AE && typeof AE.isConfigSupported === 'function') {
+      try { const r = await AE.isConfigSupported(Object.assign({ bitrate: K.SES_BIT }, K.AAC)); d.aac = !!(r && r.supported); } catch (_) { d.aac = false; }
+    }
+    const MR = env.MediaRecorder;
+    if (MR && typeof MR.isTypeSupported === 'function' && env.canvasAkis !== false) {
+      const tip = t => { try { return !!MR.isTypeSupported(t); } catch (_) { return false; } };
+      const opusMp4 = tip('video/mp4;codecs=opus') || tip('video/mp4;codecs=avc1,opus');
+      d.mr.mp4 = K.MR_MP4.find(t => tip(t) && (t !== 'video/mp4' || !opusMp4)) || null;
+      d.mr.webm = K.MR_WEBM.find(tip) || null;
+    }
+    const y = yolSec(d, { ses: o.ses });
+    const uyarilar = d.uyarilar.concat(y.uyarilar);
+    if (y.yol.indexOf('mediarecorder') === 0) uyarilar.push('gercek_zaman');
+    return { yol: y.yol, mime: y.mime || null, codec: d.avc, olcu, uyarilar };
+  }
+
+  /* ---------- ses ---------- */
+  /* sesYerlestir(out, klipler, id, kaynak, C) → yerleşen örnek sayısı. out: 2 kanallı çıktı AudioBuffer (SR); kaynak: çözülmüş
+     AudioBuffer. id'yi kullanan her video klibin [bas, bit) kaynak aralığı, çizelgedeki başlangıcına kopyalanır; tek kanal iki
+     kanala gider; klip sınırlarında KENAR örneklik yumuşatma (çıt sesi olmasın). */
+  function sesYerlestir(out, klipler, id, kaynak, C) {
+    if (!out || !kaynak || !(kaynak.length > 0)) return 0;
+    const osr = out.sampleRate || SR, ksr = kaynak.sampleRate || osr, oran = ksr / osr;
+    const kn = Math.max(1, kaynak.numberOfChannels || 1), cikis = [], giris = [];
+    for (let c = 0; c < Math.min(2, out.numberOfChannels || 2); c++) cikis.push(out.getChannelData(c));
+    for (let c = 0; c < kn; c++) giris.push(kaynak.getChannelData(c));
+    let toplam = 0;
+    for (let i = 0; i < klipler.length; i++) {
+      const k = klipler[i];
+      if (!klipVideoMu(k) || C.varlikId(k.kaynak) !== id) continue;
+      const bas = Math.round(C.klipBaslangic(klipler, i) * osr), n = Math.round((C.klipBaslangic(klipler, i) + C.klipSure(k)) * osr) - bas;
+      const ko = Math.round(k.bas * ksr);
+      for (let c = 0; c < cikis.length; c++) {
+        const hedef = cikis[c], kaynakK = giris[Math.min(c, kn - 1)];
+        for (let j = 0; j < n; j++) {
+          const oi = bas + j, ki = ko + Math.floor(j * oran);
+          if (oi >= hedef.length) break;
+          if (ki < 0 || ki >= kaynakK.length) continue;
+          const g = Math.min(1, j / KENAR, (n - 1 - j) / KENAR);
+          hedef[oi] = kaynakK[ki] * (g > 0 ? g : 0);
+        }
+      }
+      toplam += n;
+    }
+    return toplam;
+  }
+  function bufferYap(g, uzunluk) {
+    const AB = g.AudioBuffer;
+    if (typeof AB === 'function') {
+      try { return new AB({ length: uzunluk, numberOfChannels: 2, sampleRate: SR }); } catch (_) { /* eski tarayıcı */ }
+    }
+    const OAC = g.OfflineAudioContext || g.webkitOfflineAudioContext;
+    return new OAC(2, 1, SR).createBuffer(2, uzunluk, SR);
+  }
+  function coz(g, ab) {
+    const OAC = g.OfflineAudioContext || g.webkitOfflineAudioContext;
+    if (typeof OAC !== 'function') return Promise.resolve(null);
+    const ctx = new OAC(2, 1, SR);
+    return new Promise(ok => {
+      let bitti = false;
+      const son = b => { if (!bitti) { bitti = true; ok(b || null); } };
+      try {
+        const p = ctx.decodeAudioData(ab, son, () => son(null));
+        if (p && typeof p.then === 'function') p.then(son, () => son(null));
+      } catch (_) { son(null); }
+    });
+  }
+  /* sesHazirla({klipler, url:Map, C, g, getir, sinyal, ilerleme}) → AudioBuffer | null (hiçbir klipte ses yoksa).
+     Kaynaklar sırayla indirilir/çözülür (bellek: aynı anda tek kaynak). İndirme hatası → klip_hata; çözülemeyen (sessiz) dosya → sessiz. */
+  async function sesHazirla(o) {
+    const kl = o.klipler, C = o.C, g = o.g;
+    const ilk = kullanim(kl, C, false), videoIdler = [];
+    ilk.forEach((i, id) => { if (kl.some(k => klipVideoMu(k) && C.varlikId(k.kaynak) === id)) videoIdler.push(id); });
+    if (!videoIdler.length) return null;
+    const out = bufferYap(g, Math.max(1, Math.ceil(C.toplamSure(kl) * SR)));
+    let yer = 0;
+    for (let x = 0; x < videoIdler.length; x++) {
+      const id = videoIdler[x];
+      if (iptalMi(o.sinyal)) throw hata('iptal');
+      const n = { n: ilk.get(id) + 1 };
+      let ab;
+      try {
+        const r = await o.getir(o.url.get(id), { signal: o.sinyal, credentials: 'omit' });
+        if (!r || !r.ok) throw hata('klip_hata', n);
+        ab = await r.arrayBuffer();
+      } catch (e) {
+        if (iptalMi(o.sinyal)) throw hata('iptal');
+        throw e && e.kod === 'klip_hata' ? e : hata('klip_hata', n);
+      }
+      if (iptalMi(o.sinyal)) throw hata('iptal');
+      const buf = await coz(g, ab);
+      ab = null;
+      if (buf) yer += sesYerlestir(out, kl, id, buf, C);
+      if (o.ilerleme) o.ilerleme((x + 1) / videoIdler.length);
+    }
+    return yer > 0 ? out : null;
+  }
+
+  /* ---------- kaynak havuzu (video/görsel öğeleri) ---------- */
+  function olayBekle(el, olay, ms, basla) {
+    return new Promise((ok, red) => {
+      let z = 0;
+      const bit = b => { clearTimeout(z); el.removeEventListener(olay, iy); el.removeEventListener('error', kt); if (b) ok(); else red(hata('klip_hata')); };
+      const iy = () => bit(true), kt = () => bit(false);
+      el.addEventListener(olay, iy); el.addEventListener('error', kt);
+      z = setTimeout(() => bit(false), ms);
+      try { basla(); } catch (_) { bit(false); }
+    });
+  }
+  function seek(el, t, ms) {
+    const sure = sayi(el.duration) && el.duration > 0 ? el.duration : Infinity;
+    const hedef = Math.max(0, Math.min(t, sure - 0.001));
+    if (Math.abs((el.currentTime || 0) - hedef) < 1e-4 && el.readyState >= 2 && !el.seeking) return Promise.resolve();
+    return olayBekle(el, 'seeked', ms, () => { el.currentTime = hedef; });
+  }
+  /* havuz({belge, V, url, C, klipler, ms}) → {al(index)→Promise<el>, hazir(id)→el|null, hataBul(id)→klip_hata|null, birakOnce(index), hepsi()}.
+     Bir id'nin yükleme turu (ilk URL + bir taze imza) başarısızsa al() aynı hatayla hemen reddeder; yeniden yükleme/imza yok. */
+  function havuz(o) {
+    const C = o.C, kl = o.klipler, belge = o.belge, harita = new Map(), son = kullanim(kl, C, true), ilk = kullanim(kl, C, false);
+    const yuklemeMs = o.yukleMs || YUKLE_MS;
+    function bosalt(el) {
+      try { if (typeof el.pause === 'function') el.pause(); } catch (_) { /* yok */ }
+      try { el.removeAttribute('src'); } catch (_) { /* yok */ }
+      try { if (typeof el.load === 'function') el.load(); } catch (_) { /* yok */ }
+    }
+    const kalici = new Map();     // id → klip_hata: yüklenemeyen varlık yeniden denenmez (imza isteği seli olmasın)
+    async function yukle(id, video) {
+      const n = { n: ilk.get(id) + 1 };
+      for (let deneme = 0; deneme < 2; deneme++) {
+        let url = deneme === 0 && o.url && o.url.get(id);
+        try {
+          if (!url) url = (await (deneme ? o.V.imzaYenile(id) : o.V.imza(id))).url;
+        } catch (_) { throw hata('klip_hata', n); }
+        const el = belge.createElement(video ? 'video' : 'img');
+        el.crossOrigin = 'anonymous';
+        if (video) { el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; }
+        else el.decoding = 'async';
+        const kayit = { el, video };
+        harita.set(id, kayit);
+        try {
+          await olayBekle(el, video ? 'loadeddata' : 'load', yuklemeMs, () => { el.src = url; });
+          return el;
+        } catch (_) {
+          bosalt(el); harita.delete(id);
+          if (o.url) o.url.delete(id);
+        }
+      }
+      throw hata('klip_hata', n);
+    }
+    function yukleKalici(id, video) {
+      return yukle(id, video).catch(e => { const x = e && e.kod ? e : hata('klip_hata', { n: ilk.get(id) + 1 }); kalici.set(id, x); throw x; });
+    }
+    const bekleyen = new Map();
+    function al(index) {
+      const k = kl[index], id = C.varlikId(k.kaynak);
+      if (kalici.has(id)) return Promise.reject(kalici.get(id));
+      const h = harita.get(id);
+      if (h && !bekleyen.has(id)) return Promise.resolve(h.el);
+      if (!bekleyen.has(id)) {
+        const p = yukleKalici(id, klipVideoMu(k)).finally(() => bekleyen.delete(id));
+        bekleyen.set(id, p);
+      }
+      return bekleyen.get(id);
+    }
+    function hazir(id) { const h = harita.get(id); return h && !bekleyen.has(id) ? h.el : null; }
+    /* hataBul(id) → yükleme turu başarısız olduysa klip_hata nesnesi, yoksa null */
+    function hataBul(id) { return kalici.get(id) || null; }
+    /* birakOnce(index): son kullanımı index'ten önce kalan öğeler bırakılır */
+    function birakOnce(index) {
+      harita.forEach((h, id) => { if ((son.get(id) || 0) < index && !bekleyen.has(id)) { bosalt(h.el); harita.delete(id); } });
+    }
+    function hepsi() { harita.forEach(h => bosalt(h.el)); harita.clear(); }
+    return { al, hazir, hataBul, birakOnce, hepsi, boyut: () => harita.size };
+  }
+  function ciz(ctx, el, w, h, kip, C) {
+    const kw = el.videoWidth || el.naturalWidth || el.width || 0, kh = el.videoHeight || el.naturalHeight || el.height || 0;
+    if (!(kw > 0 && kh > 0)) return false;
+    const y = C.yerlesim(kw, kh, w, h, kip);
+    ctx.drawImage(el, y.x, y.y, y.w, y.h);
+    return true;
+  }
+  function siyah(ctx, w, h) { ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, w, h); }
+
+  /* guvenliAd(ad, uzanti) → indirme adı: Türkçe harfler sadeleşir, [a-z0-9-], en çok 60 karakter; boşsa editor-video */
+  const TR_HARF = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' };
+  function guvenliAd(ad, uzanti) {
+    let s = String(ad == null ? '' : ad).replace(/İ/g, 'i').replace(/I/g, 'i').toLocaleLowerCase('en-US');
+    s = s.replace(/[çğıöşüâîû]/g, x => TR_HARF[x]).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '');
+    const u = String(uzanti || 'mp4').replace(/[^a-z0-9]/gi, '').slice(0, 5).toLocaleLowerCase('en-US');
+    return (s || 'editor-video') + (u ? '.' + u : '');
+  }
+  /* indir(blob, ad, belge, URLs, bekleMs=1500) → Promise (objectURL geri alınınca çözülür) */
+  function indir(blob, ad, belge, URLs, bekleMs) {
+    const u = URLs.createObjectURL(blob), a = belge.createElement('a');
+    a.href = u; a.download = ad; a.rel = 'noopener';
+    belge.body.appendChild(a);
+    try { a.click(); } finally { if (a.parentNode) a.parentNode.removeChild(a); }
+    return new Promise(ok => setTimeout(() => { URLs.revokeObjectURL(u); ok(u); }, bekleMs == null ? 1500 : bekleMs));
+  }
+
+  /* baglamKur(g) → AudioContext | null. Dışa aktar TIKLAMASININ içinde, await'ten ÖNCE eşzamanlı çağrılır (Safari/WebKit jest dışı
+     bağlamı askıda başlatır, resume() çözülmeyebilir); resume burada, jestte istenir. aktar(o.baglam) sonunda kapatır. */
+  function baglamKur(g) {
+    g = g || kok || {};
+    const AC = g.AudioContext || g.webkitAudioContext;
+    if (typeof AC !== 'function') return null;
+    let b = null;
+    try { b = new AC({ sampleRate: SR }); } catch (_) { try { b = new AC(); } catch (__) { b = null; } }
+    if (b && b.state !== 'running' && typeof b.resume === 'function') {
+      try { const p = b.resume(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (_) { /* jest yok */ }
+    }
+    return b;
+  }
+
+  /* ---------- dışa aktarma ---------- */
+  /* aktar({json, ad, kip, sinyal, ilerleme(oran, asama), uyari(kod), C, O, V, Kodla, belge, g, env, getir, kisa, baglam})
+     → Promise<{blob, uzanti, tur, boyut, sure, sesVar, yol, ad}>. Hata: e.kod (+ e.p); metni hataMetin(e, dil).
+     baglam: tıklamada baglamKur ile kurulan AudioContext (MediaRecorder + ses yolunda kullanılır); her durumda sonunda kapatılır. */
+  async function aktar(o) {
+    o = o || {};
+    const disBaglam = o.baglam && o.baglam.state !== 'closed' ? o.baglam : null;
+    const kapat = b => { if (b && typeof b.close === 'function' && b.state !== 'closed') { try { const p = b.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (_) { /* kapalı */ } } };
+    try { return await aktarIc(o, disBaglam); } finally { kapat(disBaglam); }
+  }
+  async function aktarIc(o, disBaglam) {
+    const C = o.C, O = o.O, V = o.V, K = o.Kodla, g = o.g || kok || {}, belge = o.belge || g.document;
+    const json = o.json || {}, kl = Array.isArray(json.klipler) ? json.klipler : [], sinyal = o.sinyal;
+    const ilerle = (r, a) => { if (o.ilerleme) o.ilerleme(Math.max(0, Math.min(1, r)), a); };
+    const uyari = k => { if (o.uyari) o.uyari(k); };
+    const kip = o.kip === 'sigdir' ? 'sigdir' : 'kapla', metinler = Array.isArray(json.metinler) ? json.metinler : [];
+    const s = sinirDenetle(json, C, o.kisa);
+    if (s) throw hata(s.kod, s.p);
+    if (!C || !O || !V || !K || !belge) throw hata('destek');
+    if (iptalMi(sinyal)) throw hata('iptal');
+    ilerle(0, 'denetim');
+    const vd = await varlikDenetle(kl, C, V, sinyal);
+    if (!vd.ok) throw hata(vd.kod, vd.p);
+    const videoVar = kl.some(klipVideoMu);
+    const yb = await yolBul(o.env || ortam(g), K, { oran: json.oran, kisa: o.kisa, ses: videoVar }, C);
+    if (yb.yol === 'yok') throw hata('destek');
+    yb.uyarilar.forEach(uyari);
+    if (iptalMi(sinyal)) throw hata('iptal');
+    const w = yb.olcu.w, h = yb.olcu.h, sure = C.toplamSure(kl), gercek = yb.yol.indexOf('mediarecorder') === 0;
+    const H = havuz({ belge, V, url: vd.url, C, klipler: kl, yukleMs: o.yukleMs });
+    let baglam = null, aktifVideo = null;
+    try {
+      let ses = null;
+      if (videoVar && yb.yol !== 'webcodecs-sessiz') {
+        ilerle(0.05, 'ses');
+        ses = await sesHazirla({ klipler: kl, url: vd.url, C, g, getir: o.getir || (g.fetch && g.fetch.bind(g)), sinyal, ilerleme: r => ilerle(0.05 + 0.1 * r, 'ses') });
+        if (ses && gercek) {
+          /* tıklamada kurulan bağlam (jest içinde sürdürüldü); verilmediyse yedek (jest dışı: Safari'de askıda kalabilir,
+             video-kodla resume beklemesini iptal + zaman aşımıyla yarıştırır) */
+          baglam = disBaglam || baglamKur(g);
+          if (!baglam) { ses = null; uyari('ses_eklenemedi'); }
+        }
+      }
+      if (iptalMi(sinyal)) throw hata('iptal');
+      const seekMs = o.seekMs || SEEK_MS;
+      /* kare kesin: her kare için seek beklenir (WebCodecs yolu ve kaydın ilk karesi) */
+      async function kesinCiz(ctx, t) {
+        const e = kareEsle(kl, t, C);
+        siyah(ctx, w, h);
+        if (e) {
+          const el = await H.al(e.index);
+          if (e.tur === 'video') {
+            try { await seek(el, e.kaynakT, seekMs); } catch (_) { await seek(el, e.kaynakT, seekMs).catch(() => { throw hata('klip_hata', { n: e.index + 1 }); }); }
+          }
+          ciz(ctx, el, w, h, kip, C);
+          H.birakOnce(e.index);
+        }
+        O.metinCiz(ctx, w, h, C.aktifMetinler(metinler, t));
+      }
+      /* gerçek zamanlı (MediaRecorder): senkron; oynayan video kaynakT'ye yakın tutulur, yüklenirken önceki kare kalır.
+         Yükleme hatası (bu ya da sıradaki klip) akisHata'ya yazılır; sonraki karede klip_hata atılır → kayıt durur, klip atlanmaz
+         ve donmuş kareyle "bitti" denmez (kesinCiz ile aynı sonuç). Havuz başarısız id'yi yeniden yüklemez. */
+      let akisHata = null;
+      const akisYakala = x => { if (!akisHata) akisHata = x && x.kod ? x : hata('klip_hata'); };
+      function akisCiz(ctx, t) {
+        if (akisHata) throw akisHata;
+        const e = kareEsle(kl, t, C);
+        if (!e) return;
+        const hx = H.hataBul(e.id);
+        if (hx) throw hx;
+        H.al(e.index).catch(akisYakala);
+        if (e.index + 1 < kl.length) H.al(e.index + 1).catch(akisYakala);
+        const el = H.hazir(e.id);
+        if (!el) return;
+        if (e.tur === 'video') {
+          if (aktifVideo !== el) {
+            if (aktifVideo) { try { aktifVideo.pause(); } catch (_) { /* yok */ } }
+            aktifVideo = el;
+            try { el.currentTime = e.kaynakT; } catch (_) { /* yok */ }
+            const p = el.play && el.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } else if (!el.seeking && Math.abs((el.currentTime || 0) - e.kaynakT) > SAPMA) {
+            try { el.currentTime = e.kaynakT; } catch (_) { /* yok */ }
+          }
+          if (!(el.readyState >= 2)) return;
+        } else if (aktifVideo) { try { aktifVideo.pause(); } catch (_) { /* yok */ } aktifVideo = null; }
+        siyah(ctx, w, h);
+        ciz(ctx, el, w, h, kip, C);
+        H.birakOnce(e.index);
+        O.metinCiz(ctx, w, h, C.aktifMetinler(metinler, t));
+      }
+      const r = await K.kodlaSonuc({
+        w, h, fps: K.FPS, sure, ses, baglam, yol: yb.yol, codec: yb.codec, mime: yb.mime, sinyal, onek: 'editor-disa', ios: o.ios,
+        ilerleme: (x, a) => ilerle(0.15 + 0.85 * x, a),
+        gorunurluk: gz => { if (gz) uyari('gizli'); },
+        kareCiz: (ctx, t, b) => (b && b.gercekZaman ? akisCiz(ctx, t) : kesinCiz(ctx, t)),
+      });
+      r.yol = yb.yol; r.ad = guvenliAd(o.ad, r.uzanti);
+      return r;
+    } finally {
+      H.hepsi();
+      if (baglam && baglam !== disBaglam && typeof baglam.close === 'function') { try { baglam.close(); } catch (_) { /* kapalı */ } }
+    }
+  }
+
+  const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, varlikDenetle, kareEsle,
+    yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, baglamKur, aktar };
+  if (kok) kok.smcEditorDisa = D;
+  if (typeof module === 'object' && module.exports) module.exports = D;
+})(typeof window !== 'undefined' ? window : null);
