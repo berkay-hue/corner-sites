@@ -1,13 +1,14 @@
 // E1a Editör projeleri (göç 0052 editor_proje): kullanıcının elle kurguladığı video projesi (zaman çizelgesi JSON'u).
 // Yalnız uç listesi olan sitede (app.socialmediacorner.co, sites.js APP_ROUTES) ve AIVIDEO_F18 "editor" bayrağı açıkken
-// (f18Acik: anahtar yoksa ya da "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). Tablo yoksa 503 not_ready.
+// (f18PlanDurum: anahtar yoksa ya da "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). S fazı: bayrak "1" iken
+// yalnız pro/enterprise kullanır, demo/basic 403 plan_required {plan:"pro"} (yönetim her zaman açık). Tablo yoksa 503 not_ready.
 // Gerçek kapı sırası (öbür /app uçlarıyla, ör. varlik, aynı):
 //   1. index.js: Origin süzgeci, IP yasağı 403 banned, ardından POST /app/editor, PUT /app/editor/:id, POST /app/editor/:id/ai ve
 //      POST /app/editor/:id/geri için e-posta
 //      doğrulama kapısı (editorGated; oturumu açık ama e-postası doğrulanmamış hesap → 403 email_unverified). Bu kapı platform()'dan
 //      ÖNCE çalışır: doğrulanmamış hesap bayrak kapalıyken de, tablo yokken de, gövde 128 KB'ı aşsa da 403 email_unverified alır.
 //   2. platform(): site uç izin listesi 404 → gövde (POST/PUT) > 128 KB 413 size / bozuk JSON 400 json → oturum yok 401 auth.
-//   3. burada: bayrak kapalı 404 not_found → bozuk id 404 → tablo yok 503 not_ready → uca özgü denetimler.
+//   3. burada: bayrak kapalı 404 not_found → planda editör yok 403 plan_required → bozuk id 404 → tablo yok 503 not_ready → uca özgü denetimler.
 // Silme ve GET'ler e-posta kapısında değil.
 // E4: başarılı PUT eski hâli editor_surum'a yazar (son EDITOR_GECMIS), silme geçmişi de siler; geçmiş/geri bildirim uçları editor-gecmis.js.
 // Kredi ve AI burada yok: E3 AI kurgu ayrı dosyada (editor-ai.js, POST /app/editor/:id/ai; hata/gate/varlikDenetle buradan); dışa aktarma E1b. Klip kaynağı yalnız "varlik:<id>": kullanıcının (user_id + site) hazır
@@ -19,7 +20,7 @@
 // durum='hazir' (+ tür) yeniden denetlemelidir; saklı JSON'a güvenmek IDOR olur.
 // Proje id'si de yeniden verilebilir (editor_proje AUTOINCREMENT'sız): PUT gövdesindeki isteğe bağlı created_at, sekmede açık
 // proje silinip aynı id'yle yenisi açıldıysa eski sekmenin (surum 1 = surum 1) yeni projeyi ezmesini 404 ile önler.
-import { f18Acik } from "./aivideo-posttan.js";
+import { f18PlanDurum } from "./aivideo-posttan.js";
 import { noTable } from "./generate.js";
 import { varlikRefId, varlikSahipTurler } from "./varlik.js";
 
@@ -208,10 +209,13 @@ async function sil(c, id) {
   return { id, silindi: true };
 }
 
-// Bayrak → id → uç (tablo yoksa ilk sorgu "no such table" → 503 not_ready). Kapalı bayrak 404.
+// Bayrak → plan → id → uç (tablo yoksa ilk sorgu "no such table" → 503 not_ready). Kapalı bayrak 404; bayrak "1" iken planda
+// editör yoksa (demo/basic) 403 plan_required {plan:"pro"} (cms.js kalıbı; silme dahil her uç).
 export const gate = (fn, kimlikli) => async (c, id) => {
   try {
-    if (!(await f18Acik({ env: c.env, db: c.env.DB }, c.user.id, "editor"))) hata("not_found", 404);
+    const d = await f18PlanDurum({ env: c.env, db: c.env.DB }, c.user, "editor");
+    if (d === "kapali") hata("not_found", 404);
+    if (d === "kilit") hata("plan_required", 403, { plan: "pro" });
     if (kimlikli && !(Number.isSafeInteger(id) && id > 0)) hata("not_found", 404);
     return json({ ok: true, ...(await fn(c, id)) }, 200, c.origin);
   } catch (e) {

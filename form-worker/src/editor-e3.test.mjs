@@ -453,7 +453,7 @@ test("kapılar: bayrak kapalı 404, başkasının projesi 404, başkasının var
   globalThis.fetch = YASAK;
 });
 
-test("kapılar: günlük USD tavanı dolu → 429 daily_usd_cap (kredi düşmez); demo 402 plan", async () => {
+test("kapılar: günlük USD tavanı dolu → 429 daily_usd_cap (kredi düşmez); demo 403 plan_required (S fazı editör kilidi, LLM'den önce)", async () => {
   const istekler = sahteLlm(mesaj({}));
   const s = setup();
   const v = s.varlik(1), pid = s.proje();
@@ -461,7 +461,7 @@ test("kapılar: günlük USD tavanı dolu → 429 daily_usd_cap (kredi düşmez)
   assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: govde([v]) }), { status: 429, body: { ok: false, error: "daily_usd_cap" } });
   s.db.prepare("UPDATE llm_ayar SET deger = '10' WHERE anahtar = 'gunluk_usd_tavan'").run();
   s.db.prepare("UPDATE users SET plan = 'demo' WHERE id = 1").run();
-  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: govde([v]) }), { status: 402, body: { ok: false, error: "plan", need: "basic" } });
+  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: govde([v]) }), { status: 403, body: { ok: false, error: "plan_required", plan: "pro" } });
   assert.equal(istekler.length, 0);
   assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM gen_month"), 0);
   globalThis.fetch = YASAK;

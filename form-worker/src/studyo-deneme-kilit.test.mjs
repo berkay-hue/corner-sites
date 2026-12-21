@@ -73,7 +73,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f21", "studyo-kabuk.js": "f23", "hak-cip.js": "f16", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
+    "studyo.css": "f21", "studyo-kabuk.js": "f23", "hak-cip.js": "f17", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f18", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f30", "ust-hesap.js": "f21", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
@@ -85,7 +85,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     /* K2: Kütüphane (varlik.js API sarmalı + sayfa) */
-    "varlik.js": "f1", "varlik-sayfa.js": "f4", "varlik.css": "f2", "varlik-kit.js": "f1",
+    "varlik.js": "f1", "varlik-sayfa.js": "f5", "varlik.css": "f2", "varlik-kit.js": "f1",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
     "varlik-yayin.js": "f2",
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
@@ -95,7 +95,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f8",
+    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f9",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f3",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */

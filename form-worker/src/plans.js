@@ -23,12 +23,15 @@
 // rakip_radar (Faz 13, radar.js; Faz 14'ten beri): Rakip Radarı'nda izlenebilen FİRMA TAKİBİ sayısı (kullanıcının kendi firması ya da
 // müşterisi; her takipte 1–6 rakip, radar.js RD_RAKIP; rakip sayısı plana bağlı değil); demo/basic 1, pro 5, enterprise
 // users.plan_limits.rakip_radar, yoksa/geçersizse ENTERPRISE_RAKIP_RADAR. Sitedeki karşılığı SMC_PLANS.<plan>.rakip_radar.
+// kutuphane / editor (S fazı, 21.12): Kütüphane (varlik.js uçları + marka kiti, AI Video/üretimde kütüphane) ve Video editörü
+// (editor.js uçları) yalnız pro/enterprise'ta KULLANILIR; demo/basic görür ama kilitli (403 plan_required {plan:"pro"}). Bayrak
+// AIVIDEO_F18 (f18PlanDurum, aivideo-posttan.js) yine önce gelir. Sitedeki karşılığı SMC_PLANS.<plan>.kutuphane/.editor (plans.test.mjs).
 export const TRIAL_DAYS = 14;
 export const PLANS = Object.freeze({
-  demo: Object.freeze({ linkedin_blog: 4, video_gorsel: 1, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 0, rakip_radar: 1 }),
-  basic: Object.freeze({ linkedin_blog: 8, video_gorsel: 2, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 1, rakip_radar: 1 }),
-  pro: Object.freeze({ linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 3, seslendirme: 6, rakip_radar: 5 }),
-  enterprise: Object.freeze({ linkedin_blog: null, video_gorsel: null, stock: true, stock_trial: 0, cms_sites: null, cms_per_week: 7, seslendirme: null, ekip_hazirlar: false, rakip_radar: null }),
+  demo: Object.freeze({ linkedin_blog: 4, video_gorsel: 1, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 0, rakip_radar: 1, kutuphane: false, editor: false }),
+  basic: Object.freeze({ linkedin_blog: 8, video_gorsel: 2, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 1, rakip_radar: 1, kutuphane: false, editor: false }),
+  pro: Object.freeze({ linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 3, seslendirme: 6, rakip_radar: 5, kutuphane: true, editor: true }),
+  enterprise: Object.freeze({ linkedin_blog: null, video_gorsel: null, stock: true, stock_trial: 0, cms_sites: null, cms_per_week: 7, seslendirme: null, ekip_hazirlar: false, rakip_radar: null, kutuphane: true, editor: true }),
 });
 export const SES_EK = Object.freeze({ adet: 6, tl: 299, usd: 7 });
 
@@ -108,7 +111,7 @@ export function trialMonth(user) {
   return t === null ? null : new Date(t + 3 * 3600e3).toISOString().slice(0, 7);
 }
 
-// {plan, linkedin_blog, video_gorsel, stock, stock_trial, cms_sites, cms_per_week, seslendirme, rakip_radar}; plan null ise null. demo'da ayrıca trial_ends_at, trial_ended.
+// {plan, linkedin_blog, video_gorsel, stock, stock_trial, cms_sites, cms_per_week, seslendirme, rakip_radar, kutuphane, editor}; plan null ise null. demo'da ayrıca trial_ends_at, trial_ended.
 export function planLimits(user, now = Date.now()) {
   const plan = planOf(user);
   if (!plan) return null;
@@ -126,8 +129,17 @@ export function planLimits(user, now = Date.now()) {
     cms_per_week: CMS_FREQS.includes(j?.cms_per_week) ? j.cms_per_week : ENTERPRISE_CMS_PER_WEEK,
     seslendirme: nonneg(j?.seslendirme) ?? PLANS.pro.seslendirme,
     rakip_radar: pos(j?.rakip_radar) ?? ENTERPRISE_RAKIP_RADAR,
+    kutuphane: true,
+    editor: true,
   };
 }
+
+// S fazı: planda özellik (kutuphane | editor) var mı; plan null (0018 yok) ya da alan bilinmiyorsa false (kilitli).
+export const PLAN_OZELLIK = Object.freeze(["kutuphane", "editor"]);
+export const ozellikPlanda = (user, ad) => {
+  const p = planOf(user);
+  return Boolean(p && PLAN_OZELLIK.includes(ad) && PLANS[p][ad] === true);
+};
 
 // F18-8: planın aylık dahil Viral hakları {vr, vp}; plan null (0018 yok) ya da demo ise {0, 0}. Enterprise plan_limits.viral /
 // viral_pro (0 geçerli, en çok 1000), yoksa/geçersizse ENTERPRISE_VIRAL / ENTERPRISE_VIRAL_PRO.

@@ -122,11 +122,11 @@ function edBaglam(depo, linkler) {
   };
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
   class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail } }
-  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar };
+  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar, T: (a) => a };
   vm.createContext(c);
   const edk = HAK.match(/^var EDK='smc-editor';$/m);
   assert.ok(edk, 'EDK satırı');
-  vm.runInContext([edk[0], kes(HAK, 'function edLink('), kes(HAK, 'function ed(')].join('\n'), c);
+  vm.runInContext([edk[0], kes(HAK, 'function proRozet('), kes(HAK, 'function edLink('), kes(HAK, 'function ed(')].join('\n'), c);
   return c;
 }
 
@@ -155,12 +155,30 @@ test('hak-cip ed(): açık → görünür + önbellek + olay; kapalı → gizli 
   assert.equal(c.olaylar.length, 7);
 });
 
+test('hak-cip ed() S fazı: bayrak açık ama plan kilitli (editor_kilit) → bağlantı görünür, önbellek "k", smcHak.editor {acik:false,kilit:true}', () => {
+  const depo = {}, at = () => null;
+  const linkler = [{ hidden: true, getAttribute: at }, { hidden: true, getAttribute: at }];
+  const c = edBaglam(depo, linkler);
+  c.ed({ editor: false, editor_kilit: true });
+  assert.ok(linkler.every((a) => a.hidden === false), 'kilitli de görünür');
+  assert.equal(depo['smc-editor'], 'k');
+  assert.equal(c.H.editor.acik, false);
+  assert.equal(c.H.editor.kilit, true);
+  assert.equal(c.olaylar.at(-1).detail.kilit, true);
+  c.ed({ editor: true, editor_kilit: true });
+  assert.equal(c.H.editor.kilit, false, 'açıkken kilit yok sayılır');
+  assert.equal(depo['smc-editor'], '1');
+  c.ed({ editor: false });
+  assert.ok(linkler.every((a) => a.hidden === true));
+  assert.ok(!('smc-editor' in depo));
+});
+
 test('hak-cip: ku() ed()\'yi çağırır (av → ku → ed), smcHak.ed dışa açık, önbellek geri yükleme KABUK dönüşünden önce', () => {
   assert.ok(HAK.includes('ed:ed,editor:null'));
   assert.ok(HAK.includes("if(typeof H.ku==='function')H.ku(r)}"), 'av → ku değişmedi');
   const ku = kes(HAK, 'function ku(');
   assert.ok(ku.endsWith("if(typeof H.ed==='function')H.ed(r)}"), 'ku → ed');
-  const geri = "try{if(sessionStorage.getItem(EDK)==='1')edLink(true)}catch(e){}";
+  const geri = "try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}";
   assert.ok(HAK.includes(geri));
   assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
 });
@@ -187,8 +205,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f2" defer', '/assets/editor-oynat.js?v=f4" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f3" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f1" defer',
-      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f1" defer', '/assets/editor.js?v=f8" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
-      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
+      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f1" defer', '/assets/editor.js?v=f9" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
+      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f17" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
     for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
@@ -565,7 +583,7 @@ const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
 const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f8'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f9'));
   assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f4'));
   // E3/E4 bağlama: AI ucu (≥75 sn + sinyal) için tek istisna bölgesi; bölge yalnız /app/editor/:id/ai'yi kendi fetch'iyle çağırır
   // (öbür yollar a.istek'e gider: smc-editor-ai-bagla.test.mjs). Bölge dışında yasaklar aynen geçerli.
@@ -631,10 +649,10 @@ function sahteDugum(tag) {
     addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); } };
 }
 function sahteBelge() {
-  const kokEl = sahteDugum('div'), kapali = { hidden: true }, dinleyici = {}, cizilen = [];
+  const kokEl = sahteDugum('div'), kapali = { hidden: true }, kilit = { hidden: true }, dinleyici = {}, cizilen = [];
   return {
-    kokEl, kapali, dinleyici, cizilen,
-    getElementById: (id) => (id === 'ed-kok' ? kokEl : id === 'ed-kapali' ? kapali : null),
+    kokEl, kapali, kilit, dinleyici, cizilen,
+    getElementById: (id) => (id === 'ed-kok' ? kokEl : id === 'ed-kapali' ? kapali : id === 'ed-kilit' ? kilit : null),
     addEventListener: (t, f) => { (dinleyici[t] = dinleyici[t] || []).push(f); },
     removeEventListener: (t, f) => { dinleyici[t] = (dinleyici[t] || []).filter((g) => g !== f); },
     createElement: (t) => { const e = sahteDugum(t); cizilen.push(e); return e; },
@@ -664,6 +682,18 @@ test('basla (vm): bayrak kapalı → boş durum görünür, #ed-kok gizli, HİÇ
   assert.equal(r.bildirim.length, 0);
   assert.equal(r.zaman.length, 0, 'bekleme zamanlayıcısı kurulmaz');
   assert.equal(r.d.cizilen.length, 0, 'DOM çizilmez');
+});
+
+test('basla (vm) S fazı: plan kilitli → #ed-kilit görünür, #ed-kapali ve #ed-kok gizli, HİÇ istek yok', () => {
+  const r = baslaVm({ editor: { acik: false, kilit: true } });
+  assert.equal(r.istekler.length, 0);
+  assert.equal(r.d.kilit.hidden, false);
+  assert.equal(r.d.kapali.hidden, true);
+  assert.equal(r.d.kokEl.hidden, true);
+  assert.equal(r.d.cizilen.length, 0);
+  const o = baslaVm(undefined, { olay: { acik: false, kilit: true } });
+  assert.equal(o.istekler.length, 0, 'geç gelen kilit olayı da istek atmaz');
+  assert.equal(o.d.kilit.hidden, false);
 });
 
 test('basla (vm): hak-cip yanıtı yoksa smc:editor beklenir; olay kapalı → istek yok; 15 sn yedek de istek atmaz', () => {
@@ -1130,3 +1160,14 @@ test('kaydedilmemiş değişiklik: projeAc kirliyken onay sorar (409 Yeniden yü
   const yb = kes(kod, "yenidenB.addEventListener('click'");
   assert.ok(/projeAc\(/.test(yb), 'Yeniden yükle projeAc ile');
 });
+
+/* ---- S fazı: kilit durumu işaretlemesi ---- */
+for (const [dil, H] of Object.entries(SAYFA)) {
+  test(`sayfa ${dil} S fazı: #ed-kilit gizli başlar, "Pro" rozeti + yükseltme bağlantısı (data-ck-yukselt)`, () => {
+    const en = dil === 'en';
+    assert.ok(H.includes('<div class="sheet ed-kapali" id="ed-kilit" role="status" hidden>'));
+    assert.ok(H.includes(en ? 'Available on Pro' : 'Pro’da var'));
+    assert.ok(H.includes(`<a class="ck-yukselt__bag" href="${en ? '/en/pricing' : '/fiyatlar'}" data-ck-yukselt>`));
+    assert.ok(H.indexOf('id="ed-kilit"') < H.indexOf('id="ed-kok"'));
+  });
+}

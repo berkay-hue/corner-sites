@@ -1206,7 +1206,7 @@ export async function plan(c, a, v, secenek = {}) {
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   if (vir && !(await f18Acik(c, uid, "viral"))) return fail("not_found", 404, origin);  // F18-3: AIVIDEO_F18.viral
   if (yar && await klipAcik(c, uid)) v = { ...v, klip: true };  // F14-3: klip kapısı (F14-2) açıksa plan şeması/istemi klip sorgusu ister
-  const kt = yar ? await kutuphanePlan(c, uid, a.site, body.kutuphane) : [];  // K5: liste boşsa v'ye hiçbir şey girmez (istek/şema/anahtar aynı)
+  const kt = yar ? await kutuphanePlan(c, a.user, a.site, body.kutuphane) : [];  // K5: liste boşsa v'ye hiçbir şey girmez (istek/şema/anahtar aynı)
   if (kt.length) v = { ...v, kutuphane: kt };
   if (v.platform && !(await f18Acik(c, uid, "platform"))) { v = { ...v }; delete v.platform; }  // F18-6: AIVIDEO_F18.platform kapalıysa yok sayılır
   if (vir) v = { ...v, platform: v.platform || "instagram" };  // F18-3: viral platformsuz olmaz (platform bayrağından bağımsız)

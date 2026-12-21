@@ -172,7 +172,7 @@ AIVIDEO_YARATICI = "6"
 # platform (F18-6): plan gövdesindeki isteğe bağlı hedef platform → istem satırı + etiket tavanı; platform gönderilmeyen istekte çıktı değişmez.
 # kutuphane (K1): /app/varlik uçları + /gen/quota kutuphane alanı; kapalıyken uçlar 404 (var olmayan uç gibi).
 # editor (E1a): /app/editor uçları + /gen/quota editor alanı; aynı anlam (anahtar yoksa da yalnız yönetim).
-AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"","editor":""}'
+AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1"}'
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]

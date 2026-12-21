@@ -551,7 +551,7 @@ export async function klipDegistir(c, a) {
 // Pexels kayıtları için. Pexels kapısı kapalı olsa da varlık okunur (iki kapı da kapalıysa 404). Varlık kaydı yoksa yanıt K5 öncesiyle bayt bayt aynı.
 export async function klipOku(c, a) {
   const { body, origin } = c, uid = a.user.id;
-  const pex = await klipAcik(c, uid), kut = body.kutuphane === true && await kutuphaneKapi(c, uid, a.site);
+  const pex = await klipAcik(c, uid), kut = body.kutuphane === true && await kutuphaneKapi(c, a.user, a.site);
   if (!pex && !kut) return fail("not_found", 404, origin);
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   const sat = await klipSatir(c, uid, body.proje_id);

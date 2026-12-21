@@ -11,6 +11,7 @@ import { json, fail, sha, counts, decr, noTable, batchLater, olcum, keyOf, genDa
 import { llmJson, LlmError } from "./llm.js";
 import { AV, AMAC, TON, SURE, SURE_SAHNE, metin, brifAlanTemizle, yonetimMi, tavanDurum, sahteMi, SINIRSIZ } from "./aivideo.js";
 import { kacir } from "./aivideo-istem.js";
+import { ozellikPlanda } from "./plans.js";
 
 export const POSTTAN_BODY = 512;
 export const POSTTAN_MODEL = "claude-haiku-5-5";
@@ -37,6 +38,21 @@ export async function f18Acik(c, uid, ad) {
   if (f.split(",").map(x => x.trim()).filter(Boolean).includes(String(uid))) return true;
   return yonetimMi(c, uid);
 }
+// S fazı (Kütüphane/Editör herkese görünür, Pro'da kilit): bayrak + plan → "acik" | "kilit" | "kapali". ad = "kutuphane" | "editor".
+// Bayrak "1" (herkes): planda özellik varsa (plans.js ozellikPlanda: pro/enterprise) "acik", yoksa yönetim "acik", değilse "kilit"
+// (uç 403 plan_required {plan:"pro"}, /gen/quota <ad>_kilit). Bayrakta kullanıcı listesi ("3,7") elle verilmiş erişimdir: listedeki
+// plana bakılmadan "acik". Aksi (""/bozuk/eksik): yönetim "acik", değilse "kapali" (uç 404, eskisi gibi).
+// kim: users satırı (plan alanıyla) ya da yalnız uid; uid verilirse plan gerektiğinde c.db'den okunur (okunamazsa plan yok = kilit).
+export async function f18PlanDurum(c, kim, ad) {
+  const f = f18Deger(c.env, ad), uid = kim && typeof kim === "object" ? kim.id : kim;
+  if (f === "1" && ozellikPlanda(kim && typeof kim === "object" ? kim : await planSatiri(c, uid), ad)) return "acik";
+  if (f !== "1" && f.split(",").map(x => x.trim()).filter(Boolean).includes(String(uid))) return "acik";
+  if (await yonetimMi(c, uid)) return "acik";
+  return f === "1" ? "kilit" : "kapali";
+}
+const planSatiri = async (c, uid) => {
+  try { return (await c.db.prepare("SELECT id, plan FROM users WHERE id = ?").bind(uid).first()) || null; } catch { return null; }
+};
 
 // ---- şema (döngüsel içe aktarma: AMAC/TON modül yüklenirken henüz yok → tembel) ----
 const S = { type: "string" };

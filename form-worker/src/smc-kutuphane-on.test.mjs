@@ -99,15 +99,37 @@ function kuBaglam(depo, linkler) {
   const d = {
     querySelectorAll: (s) => { assert.equal(s, '.st-rail a.st-link[data-kutuphane]'); return linkler },
     dispatchEvent: (e) => { olaylar.push(e) },
+    createElement: (t) => yeniDugum(t, 1),
+    createTextNode: (x) => ({ nodeType: 3, textContent: x, parentNode: null }),
   };
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
   class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail } }
-  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar };
+  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar, T: (a) => a };
   vm.createContext(c);
   const kuk = HAK.match(/^var KUK='smc-kutuphane';$/m);
   assert.ok(kuk, 'KUK satırı');
-  vm.runInContext([kuk[0], kes(HAK, 'function kuLink('), kes(HAK, 'function ku(')].join('\n'), c);
+  vm.runInContext([kuk[0], kes(HAK, 'function proRozet('), kes(HAK, 'function kuLink('), kes(HAK, 'function ku(')].join('\n'), c);
   return c;
+}
+/* S fazı: rozet testi için küçük DOM taklidi (öznitelik, çocuk ekleme/silme, [data-pro-rozet] ve .st-link-ad araması) */
+function yeniDugum(tag, nodeType) {
+  const n = { tagName: tag, nodeType, ozn: {}, cocuk: [], parentNode: null, className: '', textContent: '', hidden: false,
+    setAttribute(k, v) { this.ozn[k] = String(v) }, getAttribute(k) { return k in this.ozn ? this.ozn[k] : null },
+    appendChild(x) { x.parentNode = this; this.cocuk.push(x); return x },
+    removeChild(x) { this.cocuk = this.cocuk.filter((y) => y !== x); x.parentNode = null; return x },
+    get previousSibling() { const p = this.parentNode; if (!p) return null; const i = p.cocuk.indexOf(this); return i > 0 ? p.cocuk[i - 1] : null },
+    querySelector(s) {
+      const ara = (k) => { for (const x of k.cocuk || []) { if (x.nodeType === 1 && ((s === '[data-pro-rozet]' && 'data-pro-rozet' in x.ozn) || (s === '.st-link-ad' && x.className.split(' ').includes('st-link-ad')))) return x; const y = ara(x); if (y) return y } return null };
+      return ara(this);
+    } };
+  return n;
+}
+function menuLink(ad, ozn) {
+  const a = yeniDugum('a', 1), m = yeniDugum('span', 1);
+  m.className = 'st-link-ad ck-yan__metin'; m.textContent = ad; a.appendChild(m);
+  a.hidden = true; a.setAttribute('aria-label', ad); a.setAttribute('data-ipucu', ad);
+  for (const k of Object.keys(ozn || {})) a.setAttribute(k, ozn[k]);
+  return a;
 }
 
 test('hak-cip ku(): açık → görünür + önbellek + olay; kapalı → gizli + silinir; hata → değişmez; kendi sayfası gizlenmez', () => {
@@ -134,10 +156,45 @@ test('hak-cip ku(): açık → görünür + önbellek + olay; kapalı → gizli 
   assert.equal(c.olaylar.length, 6);
 });
 
+test('S fazı hak-cip ku(): bayrak açık + plan kilitli → bağlantı görünür, "Pro" rozeti, depo "k", smcHak.kutuphane.kilit; açılınca rozet kalkar', () => {
+  const depo = {}, a = menuLink('Kütüphane'), kendi = menuLink('Kütüphane', { 'aria-current': 'page' });
+  const c = kuBaglam(depo, [a, kendi]);
+  c.ku({ kutuphane: false, kutuphane_kilit: true });
+  assert.equal(a.hidden, false, 'kilitliyken de görünür');
+  assert.equal(depo['smc-kutuphane'], 'k');
+  assert.deepEqual({ ...c.H.kutuphane }, { acik: false, kilit: true });
+  assert.deepEqual({ ...c.olaylar.at(-1).detail }, { acik: false, kilit: true });
+  const r = a.querySelector('[data-pro-rozet]');
+  assert.ok(r, 'rozet eklendi');
+  assert.equal(r.className, 'ck-rozet ck-rozet--bilgi');
+  assert.equal(r.textContent, 'Pro');
+  assert.equal(r.getAttribute('aria-hidden'), 'true');
+  assert.equal(r.parentNode.className, 'st-link-ad ck-yan__metin', 'rozet ad içinde (dar rayda adla birlikte gizlenir)');
+  assert.equal(a.getAttribute('aria-label'), 'Kütüphane · Pro’da var');
+  assert.equal(a.getAttribute('data-ipucu'), 'Kütüphane · Pro’da var');
+  c.ku({ kutuphane: false, kutuphane_kilit: true });
+  assert.equal(a.querySelector('.st-link-ad').cocuk.filter((x) => x.nodeType === 1).length, 1, 'ikinci rozet eklenmez');
+  c.ku({ kutuphane: true });
+  assert.equal(a.hidden, false);
+  assert.equal(a.querySelector('[data-pro-rozet]'), null, 'açılınca rozet kalkar');
+  assert.equal(a.querySelector('.st-link-ad').cocuk.length, 0, 'boşluk düğümü de kalkar');
+  assert.equal(a.getAttribute('aria-label'), 'Kütüphane');
+  assert.equal(depo['smc-kutuphane'], '1');
+  assert.equal(c.H.kutuphane.kilit, false);
+  c.ku({ kutuphane: false, kutuphane_kilit: true });
+  c.ku({ kutuphane: false });
+  assert.equal(a.hidden, true, 'bayrak kapalı → gizli');
+  assert.equal(a.querySelector('[data-pro-rozet]'), null);
+  assert.ok(!('smc-kutuphane' in depo));
+  assert.equal(kendi.hidden, false, 'aria-current="page" bağlantısı gizlenmez');
+  c.ku({ kutuphane_kilit: true, kutuphane: true });
+  assert.deepEqual({ ...c.H.kutuphane }, { acik: true, kilit: false }, 'açık kilidi ezer');
+});
+
 test('hak-cip: av() ku()\'yu çağırır, smcHak.ku dışa açık, önbellek geri yükleme stüdyo sayfasında da çalışır', () => {
   assert.ok(HAK.includes('ku:ku,kutuphane:null'));
   assert.ok(HAK.includes("if(typeof H.ku==='function')H.ku(r)}"));
-  const geri = "try{if(sessionStorage.getItem(KUK)==='1')kuLink(true)}catch(e){}";
+  const geri = "try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}";
   assert.ok(HAK.includes(geri));
   assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
 });
@@ -229,8 +286,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.match(H, /<body class="hs-govde" data-sayfa="kutuphane" data-korumali>/);
     assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f2">'));
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f4" defer', '/assets/smc-hesap.js?v=f30" defer',
-      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f5" defer', '/assets/smc-hesap.js?v=f30" defer',
+      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f17" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');
     assert.equal((H.match(/<div id="vk-kok"><\/div>/g) || []).length, 1);
