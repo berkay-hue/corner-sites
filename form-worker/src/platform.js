@@ -33,6 +33,7 @@ import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-vir
 import { depoSil } from "./varlik-depo.js";  // Kütüphane R2 nesneleri yalnız bu yardımcıyla silinir (SSE-C kapısı)
 import { selfMediaKey } from "./publish-media.js";
 import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
+import { kutuphaneKullanim } from "./admin-kutuphane.js";  // S fazı izleme: yönetim "Kütüphane kullanımı"
 // E1a Editör projeleri (editor.js → varlik.js döngüsü yalnız istek anında kullanılır)
 import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
 // E3 AI kurgu (POST editor/:id/ai; ayrı uç tablosu, editor.js kapı/denetimlerini kullanır)
@@ -186,7 +187,9 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   // F13-1 AI Video puanlama yönetim özeti (yalnız okuma); F13-2b haftalık rapor (yalnız okuma)
   "GET /app/admin/puan", "GET /app/admin/puan-rapor",
   // F18-14 Viral paket satın alımları + ek paket abonelikleri (yalnız okuma; APP_RE üç parçalı yol taşımaz → tireli)
-  "GET /app/admin/cost-paket"]);
+  "GET /app/admin/cost-paket",
+  // S fazı izleme: Kütüphane kullanımı (yalnız okuma; admin-kutuphane.js)
+  "GET /app/admin/kutuphane"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -794,6 +797,8 @@ const ACCT = {
   "GET admin/puan-rapor": c => smcAdminPuanRapor(c),
   // F18-14 paket satın alımları (SMC_EXTRA; 0049 yoksa 503 migration_pending)
   "GET admin/cost-paket": c => smcAdminCostPaket(c),
+  // S fazı izleme: Kütüphane kullanımı (SMC_EXTRA; 0050/0014 yoksa 503 migration_pending)
+  "GET admin/kutuphane": c => smcAdminKutuphane(c),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -2644,6 +2649,9 @@ const smcAdminCostPaket = costRoute(async c => {
     toplam_30g: toplam,
   });
 });
+
+// S fazı izleme: GET admin/kutuphane (yalnız yönetici + SMC; sorgular admin-kutuphane.js)
+const smcAdminKutuphane = costRoute(async c => ok(c, await kutuphaneKullanim(c.env, c.site)));
 
 const smcAdminCostPrice = costRoute(async c => {
   costYazma(c);

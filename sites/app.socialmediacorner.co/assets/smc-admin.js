@@ -1576,13 +1576,97 @@ window.smcAdminBasla=function(api){
     $$('#ad-m-fiyat-form .kutu, #ad-m-ayar-form .kutu').forEach(function(x){x.addEventListener('input',function(){x.removeAttribute('aria-invalid')})});
   })();
 
+  /* S fazı izleme: Özet sekmesinde "Kütüphane kullanımı" kartı (GET /app/admin/kutuphane; yalnız yönetici, öteki herkese 404).
+     Yalnız okuma, İstanbul günü. Kart JS ile kurulur; özet yüklenince ve "Yenile" ile yüklenir. E-posta kullanıcı verisidir:
+     tablo() hücreleri textContent ile yazar (HTML dizgisi yok). Dil <html lang>'dan (en → EN, öteki TR). */
+  var KK_METIN={
+    tr:{baslik:'Kütüphane kullanımı',yenile:'Yenile',yukleniyor:'Yükleniyor…',
+      bugun:'Bugün ({gun}, İstanbul): {adet} yükleme · {mb} MB · günlük sayaç {sayac} yükleme, {hesap} hesap',
+      saklanan:'Saklanan (MB)',dosya:'Dosya',hesap:'Kullanan hesap',yarim:'Yarım kalan yükleme',yarimAlt:'{n} tanesi 1 saatten eski',
+      yakinDepo:'Kotaya yakın (depo)',yakinDepoAlt:'{adet} dosya · {bayt} dolu',yakinGun:'Kotaya yakın (bugün)',yakinGunAlt:'en az {n} yükleme',
+      editor:'Editör projesi',editorAlt:'{hesap} hesap · son 7 günde {son7}',editorYok:'yok',
+      gunlerBas:'Son 7 gün (İstanbul)',gun:'Gün',yukleme:'Yükleme',mb:'MB',buyukBas:'En çok yer kaplayan 5 hesap',
+      kullanici:'Kullanıcı',eposta:'E-posta',kota:'Kota doluluğu',yuzde:'%{n}',bos:'Henüz yükleme yok.',
+      yok:'Kütüphane tabloları henüz yok (Kod: migration_pending).',hata:'Kullanım okunamadı. Biraz sonra yeniden dene. (Kod: {kod})',
+      not1:'K0 kotası kullanıcı başı {mb} MB, {adet} dosya ve günde {gun} yükleme; kotanın %{esik} ve üstü "yakın" sayılır.',
+      not2:'Günlük sayaç açılan her yüklemeyi sayar (sonradan silinenler dahil); hangi hesaba ait olduğu sayaçtan çıkarılamaz.',
+      not3:'Silinen dosyalar günlük satırlarda görünmez; küçük resimler MB toplamına girmez.'},
+    en:{baslik:'Library usage',yenile:'Refresh',yukleniyor:'Loading…',
+      bugun:'Today ({gun}, Istanbul): {adet} uploads · {mb} MB · daily counter {sayac} uploads, {hesap} accounts',
+      saklanan:'Stored (MB)',dosya:'Files',hesap:'Accounts using it',yarim:'Unfinished uploads',yarimAlt:'{n} older than 1 hour',
+      yakinDepo:'Near quota (storage)',yakinDepoAlt:'{adet} by files · {bayt} by size',yakinGun:'Near quota (today)',yakinGunAlt:'at least {n} uploads',
+      editor:'Editor projects',editorAlt:'{hesap} accounts · {son7} in last 7 days',editorYok:'none',
+      gunlerBas:'Last 7 days (Istanbul)',gun:'Day',yukleme:'Uploads',mb:'MB',buyukBas:'Top 5 accounts by storage',
+      kullanici:'User',eposta:'Email',kota:'Quota used',yuzde:'{n}%',bos:'No uploads yet.',
+      yok:'Library tables do not exist yet (Code: migration_pending).',hata:'Could not load usage. Try again in a moment. (Code: {kod})',
+      not1:'K0 quota per user: {mb} MB, {adet} files and {gun} uploads a day; {esik}% of a quota or more counts as "near".',
+      not2:'The daily counter counts every upload started (including later deleted ones); it cannot tell which account it belongs to.',
+      not3:'Deleted files do not show in the daily rows; thumbnails are not included in MB totals.'}
+  };
+  var KK_DIL=/^en\b/i.test(d.documentElement.lang||'')?'en':'tr',KK=KK_METIN[KK_DIL],KK_YER=KK_DIL==='en'?'en-US':'tr-TR',KKS={nes:0};
+  function kkT(k,p){return String(KK[k]).replace(/\{(\w+)\}/g,function(x,a){return p&&p[a]!=null?p[a]:x})}
+  function kkSayi(n,o){var v=Number(n);if(n==null||!isFinite(v))return '—';try{return v.toLocaleString(KK_YER,o)}catch(e){return String(v)}}
+  function kkMb(n){return kkSayi(n,{maximumFractionDigits:1})}
+  function kkKur(){
+    var kap=$('#ad-kutuphane');if(kap)return kap;
+    var iz=$('[data-sekme="ozet"] .ad-izgara');if(!iz)return null;
+    var s=el('div','ad-bolum ad-bolum-tam'),h=el('h2',null,KK.baslik);h.id='ad-kutuphane-bas';s.setAttribute('role','region');s.setAttribute('aria-labelledby','ad-kutuphane-bas');
+    var ar=el('div','ad-m-arac'),b=el('button','btn btn-cizgi btn-kucuk',KK.yenile);b.type='button';b.id='ad-kutuphane-yenile';ar.appendChild(b);
+    kap=el('div','ad-m-tavan');kap.id='ad-kutuphane';kap.setAttribute('aria-live','polite');
+    s.appendChild(h);s.appendChild(ar);s.appendChild(kap);iz.appendChild(s);
+    b.addEventListener('click',function(){if(!bosMu(b))kutuphaneYukle(b)});
+    return kap;
+  }
+  function kkKutu(dl,ad,deger,alt){var w=el('div','sheet ad-kutu');w.appendChild(el('dt',null,ad));w.appendChild(el('dd',null,deger));if(alt)w.appendChild(el('span','ad-m-alt',alt));dl.appendChild(w)}
+  function kutuphaneCiz(kap,j){
+    kap.textContent='';
+    var T=j.toplam||{},B=j.bugun||{},Y=j.kotaya_yakin||{},K=j.kota||{},E=j.editor,es=Math.round((Number(K.esik)||0.8)*100);
+    kap.appendChild(el('p','ad-m-satir',kkT('bugun',{gun:j.gun||'',adet:kkSayi(B.adet||0),mb:kkMb(B.mb||0),sayac:kkSayi(B.sayac||0),hesap:kkSayi(B.sayac_hesap||0)})));
+    var dl=el('dl','ad-ozet');
+    kkKutu(dl,KK.saklanan,kkMb(T.mb||0));
+    kkKutu(dl,KK.dosya,kkSayi(T.adet||0));
+    kkKutu(dl,KK.hesap,kkSayi(T.hesap||0));
+    kkKutu(dl,KK.yarim,kkSayi(T.yukleniyor||0),kkT('yarimAlt',{n:kkSayi(T.yukleniyor_eski||0)}));
+    kkKutu(dl,KK.yakinDepo,kkSayi(Y.depo||0),kkT('yakinDepoAlt',{adet:kkSayi(Y.adet||0),bayt:kkSayi(Y.bayt||0)}));
+    kkKutu(dl,KK.yakinGun,kkSayi(Y.gun||0),kkT('yakinGunAlt',{n:kkSayi(Math.ceil((Number(K.gun_max)||0)*es/100))}));
+    if(E)kkKutu(dl,KK.editor,kkSayi(E.proje||0),kkT('editorAlt',{hesap:kkSayi(E.hesap||0),son7:kkSayi(E.son7||0)}));
+    else kkKutu(dl,KK.editor,KK.editorYok);
+    kap.appendChild(dl);
+    kap.appendChild(el('h3','ad-m-satir',KK.gunlerBas));
+    var g=el('div');kap.appendChild(g);
+    tablo(g,[{b:KK.gun,v:function(r){return r.gun}},{b:KK.yukleme,s:'ad-sayi',v:function(r){return kkSayi(r.adet)}},{b:KK.mb,s:'ad-sayi',v:function(r){return kkMb(r.mb)}}],
+      Array.isArray(j.gunler)?j.gunler.slice().reverse():[],KK.bos);
+    kap.appendChild(el('h3','ad-m-satir',KK.buyukBas));
+    var t=el('div');kap.appendChild(t);
+    tablo(t,[{b:KK.kullanici,v:function(r){return '#'+r.user_id}},{b:KK.eposta,s:'ad-eposta',v:function(r){return r.email==null?'—':String(r.email)}},
+      {b:KK.dosya,s:'ad-sayi',v:function(r){return kkSayi(r.adet)}},{b:KK.mb,s:'ad-sayi',v:function(r){return kkMb(r.mb)}},
+      {b:KK.kota,s:'ad-sayi',v:function(r){var a=K.adet_max?r.adet/K.adet_max:0,y=K.bayt_max?r.bayt/K.bayt_max:0;return kkT('yuzde',{n:kkSayi(Math.round(Math.max(a,y)*100))})}}],
+      Array.isArray(j.en_buyuk)?j.en_buyuk:[],KK.bos);
+    var ul=el('ul','ad-m-dipnot');
+    [kkT('not1',{mb:kkSayi(K.mb_max),adet:kkSayi(K.adet_max),gun:kkSayi(K.gun_max),esik:es}),KK.not2,KK.not3].forEach(function(x){ul.appendChild(el('li',null,x))});
+    kap.appendChild(ul);
+  }
+  function kutuphaneYukle(dugme){
+    var kap=kkKur();if(!kap)return;
+    var n=++KKS.nes,bitir=dugme?mesgul(dugme,KK.yukleniyor):null;
+    kap.setAttribute('aria-busy','true');
+    istek('/app/admin/kutuphane').then(function(j){
+      if(bitir)bitir();
+      if(n!==KKS.nes)return;
+      kap.removeAttribute('aria-busy');
+      if(j._s===200&&j.ok!==false){kutuphaneCiz(kap,j);return}
+      kap.textContent='';
+      kap.appendChild(el('p','ad-bos',j._s===503&&j.error==='migration_pending'?KK.yok:kkT('hata',{kod:kod(j)})));
+    });
+  }
+
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */
   function ozetYukle(ilk){
     if(ucusta.ozet)return;ucusta.ozet=1;mesgulPanel('ozet',true);
     istek('/app/admin').then(function(j){
       ucusta.ozet=0;mesgulPanel('ozet',false);
       if(j._s!==200){if(ilk)cevapHata(j,true);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (Kod: not_ready).','uyari');else cevapHata(j);return}
-      yuklendi.ozet=true;ozetCiz(j);sekmeTaze('ozet');
+      yuklendi.ozet=true;ozetCiz(j);sekmeTaze('ozet');kutuphaneYukle();
       /* Faz 10 (C): özet ile kullanıcı tablosu ayrı görevlerde çizilir; ekran tablo hazır olunca açılır (yarış yok) */
       sira(function(){
         if(ilk||!yuklendi.kullanici){kullanicilar={};kullaniciCiz(j.users||[],false);dahaAyarla('kullanici',j.next);yuklendi.kullanici=true;sekmeTaze('kullanici')}
