@@ -182,8 +182,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f2">'));
     assert.ok(!H.includes('/assets/varlik.css'), 'varlik.css yok');
     // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → editor.js, smc-hesap'tan ÖNCE (defer sırası)
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f1" defer', '/assets/editor-oynat.js?v=f1" defer',
-      '/assets/editor.js?v=f1" defer', '/assets/smc-hesap.js?v=f29" defer',
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f1" defer', '/assets/editor-oynat.js?v=f2" defer',
+      '/assets/editor.js?v=f2" defer', '/assets/smc-hesap.js?v=f29" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, editor, smc-hesap, ust-hesap, hak-cip');
@@ -561,8 +561,8 @@ const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
 const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f1'));
-  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f1'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f2'));
+  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f2'));
   for (const [ad, src] of [['editor.js', ED_SRC], ['editor-oynat.js', OYN_SRC]]) {
     const kod = kodYalin(src);
     for (const yasak of ['fetch(', 'XMLHttpRequest', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'eval(', 'new Function', 'document.write',
@@ -612,19 +612,27 @@ test('bayrakKarar: ÖRNEK → ornek; acik true → acik; false → kapali; null 
   for (const v of [1, 'true', undefined, {}]) assert.equal(E.bayrakKarar({ editor: { acik: v } }, false), 'kapali');
 });
 
+function sahteDugum(tag) {
+  return { tag, children: [], parentNode: null, className: '', textContent: '', type: '', attr: {}, dinle: {}, hidden: false,
+    setAttribute(k, v) { this.attr[k] = String(v); },
+    appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
+    removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; },
+    addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); } };
+}
 function sahteBelge() {
-  const kokEl = { hidden: false }, kapali = { hidden: true }, dinleyici = {};
+  const kokEl = sahteDugum('div'), kapali = { hidden: true }, dinleyici = {}, cizilen = [];
   return {
-    kokEl, kapali, dinleyici,
+    kokEl, kapali, dinleyici, cizilen,
     getElementById: (id) => (id === 'ed-kok' ? kokEl : id === 'ed-kapali' ? kapali : null),
     addEventListener: (t, f) => { (dinleyici[t] = dinleyici[t] || []).push(f); },
     removeEventListener: (t, f) => { dinleyici[t] = (dinleyici[t] || []).filter((g) => g !== f); },
-    createElement: () => { throw new Error('DOM çizilmemeli'); },
+    createElement: (t) => { const e = sahteDugum(t); cizilen.push(e); return e; },
   };
 }
 function baslaVm(hak, { ornek = false, olay } = {}) {
   const d = sahteBelge(), istekler = [], bildirim = [], zaman = [];
-  const win = { document: d, smcHak: hak, location: { search: '?proje=7', pathname: '/editor', hash: '' } };
+  const win = { document: d, smcHak: hak, location: { search: '?proje=7', pathname: '/editor', hash: '', yenilendi: 0,
+    reload() { this.yenilendi++; } } };
   win.window = win;
   vm.runInNewContext(ED_SRC, { window: win, setTimeout: (f, ms) => { zaman.push([f, ms]); return zaman.length; }, clearTimeout: () => {} });
   const a = {
@@ -644,6 +652,7 @@ test('basla (vm): bayrak kapalı → boş durum görünür, #ed-kok gizli, HİÇ
   assert.equal(r.d.kokEl.hidden, true);
   assert.equal(r.bildirim.length, 0);
   assert.equal(r.zaman.length, 0, 'bekleme zamanlayıcısı kurulmaz');
+  assert.equal(r.d.cizilen.length, 0, 'DOM çizilmez');
 });
 
 test('basla (vm): hak-cip yanıtı yoksa smc:editor beklenir; olay kapalı → istek yok; 15 sn yedek de istek atmaz', () => {
@@ -658,16 +667,61 @@ test('basla (vm): hak-cip yanıtı yoksa smc:editor beklenir; olay kapalı → i
   r.zaman[0][0](); // geç kalan yedek: çift karar yok
   assert.equal(r.istekler.length, 0);
   assert.equal(r.bildirim.length, 0);
-  // yedek süre doldu, hak hâlâ yok → hata bildirimi, istek yok
+  // yedek süre doldu, hak hâlâ yok → kalıcı hata durumu (#ed-kok'ta) + Yeniden dene, istek yok
   const r2 = baslaVm(undefined);
   r2.zaman[0][0]();
   assert.equal(r2.istekler.length, 0);
   assert.equal(r2.d.kapali.hidden, true, 'hata kapalı durumu göstermez');
-  assert.deepEqual(r2.bildirim, [[E.M.tr.ag, 'hata']]);
-  // hak okunamadı (null) → hata bildirimi, istek yok
+  assert.equal(r2.bildirim.length, 0, 'yalnız geçici bildirim değil');
+  const he = hataDurumu(r2.d);
+  assert.equal(he.metin, E.M.tr.bayrak_hata);
+  assert.equal(he.dugme.textContent, E.M.tr.yeniden_dene);
+  assert.equal(he.dugme.type, 'button');
+});
+
+function hataDurumu(d) {
+  assert.equal(d.kokEl.children.length, 1, '#ed-kok içinde tek hata kutusu');
+  const k = d.kokEl.children[0];
+  assert.equal(k.attr.role, 'alert');
+  assert.ok(/\bsheet\b/.test(k.className));
+  const p = k.children.find((x) => x.tag === 'p'), sira = k.children.find((x) => x.tag === 'div');
+  const dugme = sira && sira.children.find((x) => x.tag === 'button');
+  assert.ok(p && dugme, 'metin + düğme');
+  return { kutu: k, metin: p.textContent, dugme };
+}
+
+test('basla (vm): bayrak okunamadı → kalıcı hata durumu; geç gelen smc:editor kararı uygular; Yeniden dene hak varsa uygular yoksa sayfayı yeniler', () => {
+  // hak okunamadı (null): toast değil kalıcı durum, istek yok, geç olay dinleniyor
   const r3 = baslaVm({ editor: { acik: null } });
   assert.equal(r3.istekler.length, 0);
-  assert.equal(r3.bildirim.length, 1);
+  assert.equal(r3.bildirim.length, 0);
+  hataDurumu(r3.d);
+  assert.equal((r3.d.dinleyici['smc:editor'] || []).length, 1, 'geç olay dinleniyor');
+  // geç olay kapalı → boş durum, hata kutusu kalkar, dinleyici kalkar; çift karar yok
+  for (const f of r3.d.dinleyici['smc:editor']) f({ detail: { acik: false } });
+  assert.equal(r3.d.kapali.hidden, false);
+  assert.equal(r3.d.kokEl.children.length, 0, 'hata kutusu kaldırıldı');
+  assert.equal((r3.d.dinleyici['smc:editor'] || []).length, 0);
+  // geç olay yine null → hata durumu kalır (ikinci kutu açılmaz)
+  const r4 = baslaVm(undefined);
+  r4.zaman[0][0]();
+  for (const f of r4.d.dinleyici['smc:editor'] || []) f({ detail: { acik: null } });
+  assert.equal(r4.d.kokEl.children.length, 1);
+  // Yeniden dene: hak hâlâ yok → sayfa yenilenir (hak-cip /gen/quota'yı yeniden ister), istek yok
+  const he4 = hataDurumu(r4.d);
+  he4.dugme.dinle.click[0]();
+  assert.equal(r4.win.location.yenilendi, 1);
+  assert.equal(r4.istekler.length, 0);
+  // Yeniden dene: hak bu arada geldi (kapalı) → yenilemeden uygular
+  r4.win.smcHak = { editor: { acik: false } };
+  he4.dugme.dinle.click[0]();
+  assert.equal(r4.win.location.yenilendi, 1, 'yeniden yüklenmedi');
+  assert.equal(r4.d.kapali.hidden, false);
+  assert.equal(r4.d.kokEl.children.length, 0);
+  // kaynak: hata yolunda bildir yok, karar tek sefer
+  const kod = kodYalin(ED_SRC);
+  assert.ok(!/a\.bildir\(T\('ag'\),'hata'\)/.test(kod), 'eski toast yolu kalktı');
+  assert.ok(kod.includes('if(kararVerildi)return;'));
 });
 
 test('basla (vm): bayrak açık ama modüller yoksa genel hata, istek yok; açıkken ?proje= ile GET /app/editor/:id', () => {
@@ -887,4 +941,180 @@ test('olustur (vm, sahte DOM): uzun çizelgede git() ile gezinirken en çok 2 <v
   assert.ok(urller.some((u) => u.startsWith('gorsel ')), 'görsel için URL');
   P.yokEt();
   assert.ok(videolar.every((v) => !v.src), 'yokEt tüm src\'leri bırakır');
+});
+
+/* ---- Oynatıcı inceleme düzeltmeleri: tek rVFC zinciri, URL yenilemede yeniden başlatma, sessiz kip ---- */
+const bekleMikro = () => new Promise((r) => setImmediate(r));
+function oynatVm({ iptal = true, playSonuc, yenile } = {}) {
+  const videolar = [];
+  let cizim = 0, kimlik = 0;
+  const sahteEl = (tag) => {
+    const e = { tag, attr: {}, dinle: {}, src: '', _t: 0, seeking: false, paused: true, muted: false, error: null,
+      videoWidth: 640, videoHeight: 360, cagri: new Map(), oynatSay: 0,
+      get currentTime() { return this._t; }, set currentTime(v) { this._t = v; this.seeking = true; },
+      setAttribute(k, v) { this.attr[k] = v; }, removeAttribute(k) { delete this.attr[k]; if (k === 'src') this.src = ''; },
+      addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, removeEventListener() {},
+      load() { this._t = 0; this.seeking = false; }, pause() { this.paused = true; },
+      play() { this.oynatSay++; const s = playSonuc ? playSonuc(this) : null; if (s) return Promise.reject(s); this.paused = false; return Promise.resolve(); },
+      requestVideoFrameCallback(f) { const id = ++kimlik; this.cagri.set(id, f); return id; } };
+    if (iptal) e.cancelVideoFrameCallback = function (id) { this.cagri.delete(id); };
+    if (tag === 'video') videolar.push(e);
+    return e;
+  };
+  const belge = { createElement: sahteEl };
+  const tuval = { width: 0, height: 0, getContext: () => ({ clearRect() {}, drawImage() { cizim++; } }) };
+  const win = { document: belge, performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame() {} };
+  vm.runInNewContext(OYN_SRC, { window: win, Promise, Map, Math, Date, setTimeout, clearTimeout });
+  const olaylar = [];
+  const P = win.smcEditorOynat.olustur({ belge, C, tuval, url: (k) => 'https://x/' + k, yenile, olay: (t, v) => olaylar.push([t, v]), birak() {} });
+  const ates = (v, t) => { for (const f of v.dinle[t] || []) f({}); };
+  // tarayıcı gibi: o karede kayıtlı TÜM geri çağırmalar (iptal edilmemiş) çağrılır; bu sırada yeni kayıtlar sonraki kareye kalır
+  const kare = (v, mediaTime) => { const fs = [...v.cagri.values()]; v.cagri.clear(); for (const f of fs) f(0, { mediaTime }); };
+  const vid = (k) => videolar.find((v) => v.src === 'https://x/varlik:' + k);
+  return { P, videolar, olaylar, ates, kare, vid, cizim: () => cizim };
+}
+async function hazirla(r, L, k) {
+  r.P.yukle(L, '9:16', 'kapla');
+  await bekleMikro();
+  const v = r.vid(k);
+  assert.ok(v, 'video yuvası kaynak ' + k);
+  r.ates(v, 'loadeddata'); v.seeking = false;
+  return v;
+}
+
+test('oynatıcı (vm): yuva başına tek rVFC zinciri — Durdur→Oynat ve oynarken git() zincir biriktirmez; durdur iptal eder', async () => {
+  const r = oynatVm();
+  const v = await hazirla(r, [VK(1, 0, 8), VK(2, 0, 3)], 1);
+  r.P.oynat();
+  assert.equal(v.cagri.size, 1, 'oynat: tek zincir');
+  r.P.durdur();
+  assert.equal(v.cagri.size, 0, 'durdur bekleyen geri çağırmayı iptal eder');
+  r.P.oynat();
+  assert.equal(v.cagri.size, 1, 'Durdur→Oynat: yine tek zincir');
+  for (const t of [1, 1.5, 2, 2.5, 3]) { r.P.git(t); v.seeking = false; }
+  assert.equal(v.cagri.size, 1, 'konum kaydırıcısı sürüklenirken tek zincir');
+  const once = r.cizim();
+  r.kare(v, 3.2);
+  assert.equal(r.cizim() - once, 1, 'karede tek drawImage');
+  assert.equal(v.cagri.size, 1, 'zincir kendini bir kez yeniler');
+});
+
+test('oynatıcı (vm): cancelVideoFrameCallback yoksa da eski zincir nesil sayacıyla susar (tek çizim/adım)', async () => {
+  const r = oynatVm({ iptal: false });
+  const v = await hazirla(r, [VK(1, 0, 8), VK(2, 0, 3)], 1);
+  r.P.oynat(); r.P.durdur(); r.P.oynat(); r.P.git(1); v.seeking = false; r.P.git(2); v.seeking = false;
+  assert.ok(v.cagri.size > 1, 'iptal yok: eski geri çağırmalar tarayıcıda kayıtlı kalır');
+  const once = r.cizim();
+  r.kare(v, 2.5);
+  assert.equal(r.cizim() - once, 1, 'yalnız güncel zincir çizer');
+  assert.equal(v.cagri.size, 1, 'yalnız güncel zincir yeniden kaydolur');
+  assert.equal(r.P.t(), 2.5);
+});
+
+test('oynatıcı (vm): aynı videodan sırası değişmiş klipler ([5-10] → [0-5]) eski kare/arama yüzünden atlanmaz', async () => {
+  for (const iptal of [true, false]) {
+    const r = oynatVm({ iptal });
+    const L = [VK(1, 5, 10), VK(1, 0, 5)];
+    const v = await hazirla(r, L, 1);
+    assert.equal(r.videolar.length, 1, 'tek kaynak tek yuva');
+    r.P.oynat(); r.P.durdur(); r.P.oynat(); // eski hata: burada iki zincir oluşuyordu
+    v.seeking = false;
+    r.kare(v, 7);
+    assert.equal(r.P.t(), 2);
+    // 1. klibin sonu: sonraki() 2. klibe geçer (konum 0'a aranır); aynı karedeki eski geri çağırma 10'u yeni klibe uygulamamalı
+    r.kare(v, 10);
+    assert.equal(r.P.oynuyorMu(), true, 'iptal=' + iptal + ': oynatma sürüyor');
+    assert.equal(r.P.t(), 5, '2. klibin başında');
+    assert.ok(!r.olaylar.some(([t]) => t === 'bitti'), 'bitti olayı yok');
+    assert.equal(v.currentTime, 0, '2. klip kaynağın 0. saniyesine arandı');
+    // arama sürerken gelen kare eski konumdan (10): adım sayılmaz
+    assert.equal(v.seeking, true);
+    r.kare(v, 10);
+    assert.equal(r.P.t(), 5, 'arama sürerken adım yok');
+    assert.equal(r.P.oynuyorMu(), true);
+    assert.equal(v.cagri.size, 1, 'zincir arama boyunca sürer');
+    v.seeking = false;
+    r.kare(v, 1);
+    assert.equal(r.P.t(), 6);
+    r.kare(v, 5);
+    assert.ok(r.olaylar.some(([t]) => t === 'bitti'), 'gerçek sonda bitti');
+    assert.equal(v.cagri.size, 0, 'bitince zincir kalmaz');
+  }
+});
+
+test('oynatıcı (vm): imzalı URL oynatma sırasında dolarsa yeni URL yüklenince oynatma sürer (play yeniden çağrılır, donmaz)', async () => {
+  const yenilenen = [];
+  const r = oynatVm({ yenile: (k) => { yenilenen.push(k); return 'https://x/varlik:1?yeni'; } });
+  const v = await hazirla(r, [VK(1, 0, 8)], 1);
+  r.P.oynat();
+  await bekleMikro();
+  assert.equal(v.oynatSay, 1);
+  v.seeking = false; v._t = 3; r.kare(v, 3);
+  assert.equal(r.P.t(), 3);
+  v.paused = true; v.error = { code: 2 }; // Range isteği 403 → error, tarayıcı duraklatır
+  r.ates(v, 'error');
+  await bekleMikro();
+  assert.deepEqual(yenilenen, ['varlik:1']);
+  assert.equal(v.src, 'https://x/varlik:1?yeni');
+  v.error = null;
+  r.ates(v, 'loadeddata');
+  assert.equal(v.currentTime, 3, 'konum korunur');
+  assert.equal(v.oynatSay, 2, 'loadeddata oynatırken play() çağırır');
+  assert.equal(v.paused, false);
+  assert.equal(r.P.oynuyorMu(), true);
+  assert.equal(v.cagri.size, 1, 'kare zinciri yeniden kuruldu (tek)');
+  v.seeking = false;
+  r.kare(v, 3.5);
+  assert.equal(r.P.t(), 3.5, 'önizleme ilerliyor');
+  // duraklatılmışken gelen loadeddata play çağırmaz
+  r.P.durdur();
+  r.ates(v, 'loadeddata');
+  assert.equal(v.oynatSay, 2);
+});
+
+test('oynatıcı (vm): otomatik oynatma reddi (NotAllowedError) yuvayı sessize alır, Oynat sesi geri açar; AbortError sessize almaz', async () => {
+  let ret = { name: 'NotAllowedError' };
+  const r = oynatVm({ playSonuc: (v) => (v.oynatSay === 1 ? ret : null) });
+  const v = await hazirla(r, [VK(1, 0, 8), VK(2, 0, 3)], 1);
+  r.P.oynat();
+  await bekleMikro();
+  assert.equal(v.muted, true, 'red → sessiz + yeniden play');
+  assert.equal(v.oynatSay, 2);
+  r.P.durdur();
+  r.P.oynat();
+  assert.equal(v.muted, false, 'Oynat (kullanıcı hareketi) sesi açar');
+  r.P.durdur();
+  // AbortError (yükleme play'i kesti): sessize almaz
+  const r2 = oynatVm({ playSonuc: (x) => (x.oynatSay === 1 ? { name: 'AbortError' } : null) });
+  const v2 = await hazirla(r2, [VK(1, 0, 8)], 1);
+  r2.P.oynat();
+  await bekleMikro();
+  assert.equal(v2.muted, false);
+  assert.equal(v2.oynatSay, 1, 'AbortError sonrası play loadeddata\'ya kalır');
+  ret = null;
+});
+
+test('silSonuc: 200 → "Proje silindi" (ok); 404 → proje bulunamadı (uyari); diğerleri null — ekran okuyucu duyurusu görünür bildirimle aynı', () => {
+  assert.deepEqual(E.silSonuc({ _s: 200 }, 'tr'), { metin: E.M.tr.sil_ok, tur: 'ok' });
+  assert.deepEqual(E.silSonuc({ _s: 404 }, 'tr'), { metin: E.M.tr.proje_yok, tur: 'uyari' });
+  assert.deepEqual(E.silSonuc({ _s: 404 }, 'en'), { metin: E.M.en.proje_yok, tur: 'uyari' });
+  assert.equal(E.silSonuc({ _s: 500 }, 'tr'), null);
+  assert.equal(E.silSonuc(null, 'tr'), null);
+  const kod = kodYalin(ED_SRC);
+  assert.ok(kod.includes('a.bildir(ss.metin,ss.tur);duyur(ss.metin)'), 'duyuru silSonuc metniyle');
+  assert.ok(!kod.includes("duyur(T('sil_ok'))"), 'koşulsuz "silindi" duyurusu yok');
+});
+
+test('kaydedilmemiş değişiklik: projeAc kirliyken onay sorar (409 Yeniden yükle dahil); onay metni değişikliklerin kaybolacağını söyler', () => {
+  const kod = kodYalin(ED_SRC);
+  assert.match(kod, /function projeAc\(id,b,onayli\)\{\s*if\(!onayli&&S\.proje&&kirliMi\(\)&&terkDlg\)\{terkSor\('yeniden',b,function\(\)\{projeAc\(id,b,true\)\}\);return\}/);
+  assert.match(kod, /terkSor\('cik',/, 'Geri düğmesi de aynı kutuyu kullanır');
+  for (const dil of ['tr', 'en']) {
+    assert.ok(E.M[dil].terk_yeniden && E.M[dil].terk_yeniden_evet, dil);
+  }
+  assert.match(E.M.tr.terk_yeniden, /kaybolur/);
+  assert.match(E.M.en.terk_yeniden, /lost/);
+  // 409 şeridindeki Yeniden yükle projeAc'tan geçer (koruma devrede), doğrudan yüklemez
+  const yb = kes(kod, "yenidenB.addEventListener('click'");
+  assert.ok(/projeAc\(/.test(yb), 'Yeniden yükle projeAc ile');
 });

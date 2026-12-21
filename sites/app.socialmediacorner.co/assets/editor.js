@@ -1,9 +1,12 @@
-/* editor.js?v=f1 — SMC Editör (E1a) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f2 — SMC Editör (E1a) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
-     atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı bir kez beklenir (15 sn yedek).
+     atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
+     yanıt gecikti) #ed-kok'ta kalıcı hata durumu + Yeniden dene; geç gelen 'smc:editor' olayı yine dinlenir ve kararı uygular.
    - Proje: liste / yeni / aç / kaydet / sil (/app/editor uçları). Otomatik kayıt yok: açık Kaydet düğmesi; kaydedilmemiş değişiklik
-     varken beforeunload uyarısı. PUT gövdesi {json, surum, created_at[, ad]}; 409 (sürüm) "Proje başka sekmede değişti" + Yeniden yükle.
+     varken beforeunload uyarısı; açık projeden çıkış (Projelere dön) ya da projeyi yeniden açma (409 Yeniden yükle) kaydedilmemiş
+     değişiklik varken #dlg-ed-terk onayı ister. PUT gövdesi {json, surum, created_at[, ad]}; 409 (sürüm) "Proje başka sekmede değişti"
+     + Yeniden yükle.
    - Çizelge (editor-cizelge.js): sürükle-bırak ve klavye (Alt + sol/sağ ok taşır, Delete siler) ile sıralama; kırpma tutamakları
      (aralık girdileri), oynatma konumundan bölme, silme; oran 9:16 / 1:1 / 16:9, yerleşim kapla / sığdır (json.kip, sunucu korur).
    - Klip ekleme: kütüphaneden (video/görsel, #dlg-ed-sec) ya da bilgisayardan (varlik.js yukle akışı; kopya yok).
@@ -87,7 +90,11 @@ var M={tr:{
   varlik_tur:'Çizelgedeki bir dosyanın türü uygun değil.',
   not_ready:'Editör şu an hazırlanıyor. Biraz sonra yeniden dene.',
   genel:'Bir sorun oldu. Yeniden dene.',
-  ag:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.'
+  ag:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',
+  bayrak_hata:'Editörün hesabında açık olup olmadığı denetlenemedi. Bağlantını kontrol edip yeniden dene.',
+  yeniden_dene:'Yeniden dene',
+  terk_yeniden:'Yeniden yüklersen bu sekmedeki kaydedilmemiş değişiklikler kaybolur.',
+  terk_yeniden_evet:'Değişiklikleri at ve yükle'
 },en:{
   projeler:'Projects',
   yeni:'New project',
@@ -163,7 +170,11 @@ var M={tr:{
   varlik_tur:'A file in the timeline has an unsupported type.',
   not_ready:'The editor is getting ready. Try again shortly.',
   genel:'Something went wrong. Try again.',
-  ag:'Couldn’t connect. Check your internet and try again.'
+  ag:'Couldn’t connect. Check your internet and try again.',
+  bayrak_hata:'Couldn’t check whether the editor is on for your account. Check your connection and try again.',
+  yeniden_dene:'Try again',
+  terk_yeniden:'If you reload, the unsaved changes in this tab will be lost.',
+  terk_yeniden_evet:'Discard changes and reload'
 }};
 var HEVC_TIP='video/mp4; codecs="hvc1"',BEKLE_MS=15000,YOKLA_MS=8000;
 
@@ -207,6 +218,13 @@ function kayitYorum(j,dil){
   if(!s||s===401||(s===403&&j.error!=='varlik'))return {durum:'genel'};
   return {durum:'hata',metin:hataMetin(j,dil)};
 }
+/* Silme yanıtı → bildirim + ekran okuyucu duyurusu aynı metin: 200 silindi (ok), 404 bulunamadı (uyari); öbürleri null (hata yolu) */
+function silSonuc(j,dil){
+  var s=j&&typeof j==='object'?j._s:0;
+  if(s===200)return {metin:metin(dil,'sil_ok'),tur:'ok'};
+  if(s===404)return {metin:metin(dil,'proje_yok'),tur:'uyari'};
+  return null;
+}
 /* HEVC/.mov kararı. dosya {type,name}; hvc = canPlayType(HEVC_TIP) boş değil; yoklama true (açıldı) | false (açılmadı) | null (bilinmiyor).
    Dönüş null (sorun yok) ya da {engel, kod}: engel=true eklenmez. */
 function hevcKarar(dosya,hvc,yoklama){
@@ -240,11 +258,34 @@ function basla(a){
   if(!kokEl)return;
   function T(k,p){return metin(DIL,k,p)}
   function kapaliGoster(){if(kapali)kapali.hidden=false;kokEl.hidden=true}
+  var kararVerildi=false,hataEl=null;
   function karar(k){
-    if(k==='kapali'){kapaliGoster();return}
-    if(k==='acik'||k==='ornek'){uygulama(k==='ornek');return}
-    a.bildir(T('ag'),'hata');
+    if(kararVerildi)return;
+    if(k==='kapali'||k==='acik'||k==='ornek'){
+      kararVerildi=true;d.removeEventListener('smc:editor',gecDinle);
+      if(hataEl&&hataEl.parentNode)hataEl.parentNode.removeChild(hataEl);hataEl=null;
+      if(k==='kapali')kapaliGoster();else uygulama(k==='ornek');
+      return;
+    }
+    hataGoster();
   }
+  /* Bayrak okunamadı: kalıcı durum + Yeniden dene (o an hak-cip yanıtı geldiyse onu uygular, yoksa sayfayı yeniler — /gen/quota'yı
+     hak-cip tek kez ister). Bu arada gelen 'smc:editor' olayı kararı kendiliğinden uygular. İstek atılmaz. */
+  function hataGoster(){
+    if(hataEl)return;
+    hataEl=d.createElement('div');hataEl.className='sheet ed-kapali';hataEl.setAttribute('role','alert');
+    var p=d.createElement('p');p.textContent=T('bayrak_hata');hataEl.appendChild(p);
+    var sira=d.createElement('div');sira.className='alt-sira';
+    var b=d.createElement('button');b.type='button';b.className='btn btn-cizgi';b.textContent=T('yeniden_dene');
+    b.addEventListener('click',function(){
+      var k=bayrakKarar(kok.smcHak,false);
+      if(k==='acik'||k==='kapali'){karar(k);return}
+      try{kok.location.reload()}catch(_){}
+    });
+    sira.appendChild(b);hataEl.appendChild(sira);kokEl.appendChild(hataEl);
+    d.addEventListener('smc:editor',gecDinle);
+  }
+  function gecDinle(ev){var k=bayrakKarar({editor:ev&&ev.detail},false);if(k==='acik'||k==='kapali')karar(k)}
   var k0=bayrakKarar(kok.smcHak,!!a.ORNEK);
   if(k0!=='bekle'){karar(k0);return}
   var bitti=false,zm=0;
@@ -367,14 +408,16 @@ function basla(a){
         bitir();silHedef=null;
         if(j._s===200||j._s===404){
           silDlg.close();S.liste=S.liste.filter(function(x){return x.id!==p.id});if(U.listeCiz)U.listeCiz();
-          a.bildir(j._s===200?T('sil_ok'):T('proje_yok'),j._s===200?'ok':'uyari');duyur(T('sil_ok'));return;
+          var ss=silSonuc(j,DIL);a.bildir(ss.metin,ss.tur);duyur(ss.metin);return;
         }
         silDlg.close();hataBildir(j);
       });
     });
 
     /* ================= proje açma ================= */
-    function projeAc(id,b){
+    function projeAc(id,b,onayli){
+      // açık projede kaydedilmemiş değişiklik varken (ör. 409 Yeniden yükle) yerel düzenlemeler onaysız silinmez
+      if(!onayli&&S.proje&&kirliMi()&&terkDlg){terkSor('yeniden',b,function(){projeAc(id,b,true)});return}
       if(ORNEK){projeKur(ornekProje());return}
       if(b&&a.bosMu(b))return;
       var bitir=b?a.mesgul(b,T('yukleniyor')):function(){};
@@ -482,7 +525,7 @@ function basla(a){
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.yk=yk;U.ykM=ykM;U.ykP=ykP;U.kutB=kutB;U.ad=adI;
 
       // olaylar
-      geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){a.dlgAc(terkDlg,geri);return}listeGoster(true)});
+      geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){terkSor('cik',geri,function(){listeGoster(true)});return}listeGoster(true)});
       adI.addEventListener('input',function(){if(S.proje===p){p.ad=adI.value;kirliKur()}});
       kaydetB.addEventListener('click',function(){kaydet(kaydetB)});
       yenidenB.addEventListener('click',function(){if(ORNEK){projeKur(ornekProje());return}projeAc(p.id,yenidenB)});
@@ -654,11 +697,21 @@ function basla(a){
         a.bildir(y.metin,'hata');
       });
     }
-    var terkDlg=d.getElementById('dlg-ed-terk'),terkEvet=d.getElementById('ed-terk-evet');
-    /* dlgKur kapanışta odağı tetikleyiciye (geri) döndürür; liste o 'close' işlendikten sonra kurulur ki odak başlığa geçsin */
+    var terkDlg=d.getElementById('dlg-ed-terk'),terkEvet=d.getElementById('ed-terk-evet'),terkMetin=d.getElementById('ed-terk-metin'),
+      terkEylem=null,terkIlk={metin:terkMetin?terkMetin.textContent:'',evet:terkEvet?terkEvet.textContent:''};
+    /* Kaydedilmemiş değişiklik onayı: tip 'cik' (Projelere dön; HTML metni) ya da 'yeniden' (409 Yeniden yükle / projeyi yeniden aç) */
+    function terkSor(tip,b,eylem){
+      terkEylem=eylem;
+      if(terkMetin)terkMetin.textContent=tip==='yeniden'?T('terk_yeniden'):terkIlk.metin;
+      if(terkEvet)terkEvet.textContent=tip==='yeniden'?T('terk_yeniden_evet'):terkIlk.evet;
+      a.dlgAc(terkDlg,b);
+    }
+    /* dlgKur kapanışta odağı tetikleyiciye döndürür; eylem o 'close' işlendikten sonra çalışır ki odak yeni görünüme geçsin */
     if(terkEvet&&terkDlg)terkEvet.addEventListener('click',function(){
-      terkDlg.addEventListener('close',function(){setTimeout(function(){listeGoster(true)},0)},{once:true});terkDlg.close();
+      var f=terkEylem;terkEylem=null;if(!f)return;
+      terkDlg.addEventListener('close',function(){setTimeout(f,0)},{once:true});terkDlg.close();
     });
+    if(terkDlg)terkDlg.addEventListener('close',function(){if(terkEylem)terkEylem=null});
 
     /* ---- kütüphaneden ekle (#dlg-ed-sec) ---- */
     var secDlg=d.getElementById('dlg-ed-sec'),secIz=d.getElementById('ed-sec-izgara'),secDurum=d.getElementById('ed-sec-durum'),
@@ -765,7 +818,7 @@ function basla(a){
   }
 }
 
-var E={M:M,metin:metin,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,hevcKarar:hevcKarar,
+var E={M:M,metin:metin,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
   tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla};
 if(kok){kok.smcEditor=E;kok.smcEditorBasla=basla}
 if(typeof module==='object'&&module.exports){module.exports=E}

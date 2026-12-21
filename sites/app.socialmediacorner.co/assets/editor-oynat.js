@@ -1,11 +1,16 @@
-/* editor-oynat.js?v=f1 — SMC Editör (E1a): önizleme oynatıcısı (window.smcEditorOynat). editor.js kurar, editor-cizelge.js'e dayanır.
+/* editor-oynat.js?v=f2 — SMC Editör (E1a): önizleme oynatıcısı (window.smcEditorOynat). editor.js kurar, editor-cizelge.js'e dayanır.
    - Bileşim tuvalde: her an tek klip; kaynak C.yerlesim ile "kapla" (kırp, boşluk yok) ya da "sigdir" (tamamı görünür) çizilir.
      Tuval boyu C.oranBoyut(oran, 540) (önizleme; dışa aktarma E1b'de). Renk yazılmaz: boş alan tuvalin CSS zemininden (editor.css) görünür.
    - Video: <video crossOrigin="anonymous"> (imzalı URL, sunucu ACAO yalnız app kökeni; tuval kirlenmez). Kare requestVideoFrameCallback
      ile çizilir (kare anı mediaTime'dan); rVFC yoksa timeupdate + rAF yedeği. Klip sonu bit'te; sıradaki klibe geçilir.
+     Her yuvada tek rVFC zinciri: y.kare nesil sayacı her kareIste/durdur'da artar, eski zincirin geri çağırması (varsa
+     cancelVideoFrameCallback ile de iptal edilir) hiçbir şey yapmaz. Arama sürerken (seeking) gelen kare adım saymaz: aynı videodan
+     sırası değişmiş kliplerde ([5-10] → [0-5]) eski mediaTime yeni klibi atlatmaz.
    - Bellek: aynı anda en çok HAVUZ (2) <video> yüklü — şimdiki klibin kaynağı + sıradaki farklı kaynaklı video (havuzPlan, slotAta saf).
      Plandan düşen yuvanın src'si kaldırılıp load() ile bırakılır. Görseller de en çok 2 (şimdiki + sıradaki), düşen o.birak ile bırakılır.
-   - İmzalı URL 15 dk geçerli: yuvada hata olursa bir kez o.yenile ile yeni URL alınır, konum korunur; yine olmazsa olay('hata').
+   - İmzalı URL 15 dk geçerli: yuvada hata olursa bir kez o.yenile ile yeni URL alınır, konum korunur; oynatma sürüyorsa yeni URL
+     yüklenince (loadeddata) klip yeniden başlatılır (donmaz); yine olmazsa olay('hata').
+   - Otomatik oynatma politikası play()'i reddederse (NotAllowedError) yuva sessize alınır; kullanıcı Oynat'a basınca ses geri açılır.
      MEDIA_ERR_SRC_NOT_SUPPORTED (4) "oynatilamaz" (çoğunlukla HEVC/.mov), öbürleri "yuklenemedi".
    - Görsel klip: sabit süre (klibin bit değeri), saat rAF + performance.now.
    Ağ isteğini oynatıcı yapmaz: URL'yi o.url(kaynak, tur) verir (null = medya yok, ör. ÖRNEK kip). DOM'suz saf işlevler module.exports ile
@@ -73,11 +78,13 @@ function olustur(o){
   function yuvaYap(){
     var v=d.createElement('video');
     v.crossOrigin='anonymous';v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');v.muted=false;
-    var y={el:v,kaynak:'',hazir:false,hata:'',yenilendi:false,bekleyen:null,nesil:0,yok:false};
+    var y={el:v,kaynak:'',hazir:false,hata:'',yenilendi:false,bekleyen:null,nesil:0,yok:false,kare:0,kareId:0};
     v.addEventListener('loadeddata',function(){y.hazir=true;y.yenilendi=false;y.hata='';
       if(y.bekleyen!=null){var t=y.bekleyen;y.bekleyen=null;konumla(y,t)}
       else if(y===simdikiYuva()&&!D.oynuyor)ciz(v,v.videoWidth,v.videoHeight);
-      if(y===simdikiYuva())olay('bekle',false)});
+      if(y===simdikiYuva()){olay('bekle',false);
+        // URL yenilendi ya da ilk yükleme oynatma sırasında bitti: video duraklamış olabilir, klibi yeniden başlat (play + kare zinciri)
+        if(D.oynuyor)klipBaslat()}});
     v.addEventListener('seeked',function(){if(y===simdikiYuva()&&!D.oynuyor)ciz(v,v.videoWidth,v.videoHeight)});
     v.addEventListener('error',function(){
       if(!y.kaynak)return;
@@ -97,8 +104,12 @@ function olustur(o){
     return y;
   }
   function yuvaHata(y,kod){y.hata=kod;y.hazir=false;if(y===simdikiYuva()){if(D.oynuyor)durdur();olay('bekle',false);olay('hata',{kod:kod,kaynak:y.kaynak})}}
+  function kareKes(y){
+    y.kare++;var id=y.kareId;y.kareId=0;
+    if(id&&typeof y.el.cancelVideoFrameCallback==='function')try{y.el.cancelVideoFrameCallback(id)}catch(e){}
+  }
   function yuvaBosalt(y){
-    y.nesil++;y.kaynak='';y.hazir=false;y.hata='';y.bekleyen=null;y.yenilendi=false;
+    kareKes(y);y.nesil++;y.kaynak='';y.hazir=false;y.hata='';y.bekleyen=null;y.yenilendi=false;
     try{y.el.pause();y.el.removeAttribute('src');y.el.load()}catch(e){}
   }
   function yuvaYukle(y,kaynak){
@@ -164,14 +175,21 @@ function olustur(o){
     D.t=C.yuvarla(videoAn(bas,k,medya));olay('zaman',D.t);
     if(medya>=k.bit-SON_PAY)sonraki();
   }
+  // Yuva başına TEK zincir: yeni istek eskisini geçersiz kılar (nesil) ve varsa iptal eder
   function kareIste(y){
+    kareKes(y);
     if(!rvfc||!D.oynuyor)return;
-    y.el.requestVideoFrameCallback(function(now,meta){
+    var g=y.kare;
+    y.kareId=y.el.requestVideoFrameCallback(function(now,meta){
+      if(g!==y.kare)return;y.kareId=0;
       if(!D.oynuyor||y!==simdikiYuva())return;
-      sonKare=simdi();ciz(y.el,y.el.videoWidth,y.el.videoHeight);
-      videoAdim(meta&&typeof meta.mediaTime==='number'?meta.mediaTime:y.el.currentTime);
-      if(D.oynuyor&&y===simdikiYuva())kareIste(y);
-    });
+      sonKare=simdi();
+      // arama sürüyorsa kare eski konumdan: adım sayma, yalnız zinciri sürdür
+      if(!y.el.seeking){ciz(y.el,y.el.videoWidth,y.el.videoHeight);
+        videoAdim(meta&&typeof meta.mediaTime==='number'?meta.mediaTime:y.el.currentTime)}
+      // videoAdim sonraki() ile klip değiştirdiyse yeni zinciri klipBaslat kurdu (g eskidi): burada ikinci zincir açılmaz
+      if(g===y.kare&&D.oynuyor&&y===simdikiYuva())kareIste(y);
+    })||0;
   }
   function dongu(){
     raf=0;if(!D.oynuyor)return;
@@ -201,8 +219,9 @@ function olustur(o){
       if(Math.abs(y.el.currentTime-z.kaynakT)>0.05)konumla(y,z.kaynakT);
       if(!y.hazir&&!y.yok)olay('bekle',true);
       var p;try{p=y.el.play()}catch(e){p=null}
-      if(p&&typeof p.catch==='function')p.catch(function(){if(!D.oynuyor||y!==simdikiYuva())return;y.el.muted=true;
-        var q;try{q=y.el.play()}catch(e){q=null}if(q&&typeof q.catch==='function')q.catch(function(){})});
+      // yalnız otomatik oynatma reddi (NotAllowedError) sessize alır; yükleme yüzünden kesilen play (AbortError) loadeddata'da yeniden başlar
+      if(p&&typeof p.catch==='function')p.catch(function(e){if(!D.oynuyor||y!==simdikiYuva()||!(e&&e.name==='NotAllowedError'))return;y.el.muted=true;
+        var q;try{q=y.el.play()}catch(e2){q=null}if(q&&typeof q.catch==='function')q.catch(function(){})});
       kareIste(y);
     }
     if(!raf)raf=istekKare(dongu);
@@ -215,12 +234,14 @@ function olustur(o){
   function oynat(){
     if(D.oynuyor||!D.klipler.length)return;
     if(bitti||D.t>=C.toplamSure(D.klipler)-SON_PAY){D.t=0;bitti=false;var z=C.zamanKlip(D.klipler,0);indexKur(z?z.index:-1)}
+    // Oynat kullanıcı hareketi: önceki otomatik oynatma reddinin sessize alması kalkar
+    yuvalar.forEach(function(y){y.el.muted=false});
     D.oynuyor=true;olay('durum',{oynuyor:true});klipBaslat();
   }
   function durdur(){
     if(!D.oynuyor)return;
     D.oynuyor=false;iptalKare(raf);raf=0;
-    yuvalar.forEach(function(y){try{y.el.pause()}catch(e){}});
+    yuvalar.forEach(function(y){kareKes(y);try{y.el.pause()}catch(e){}});
     olay('durum',{oynuyor:false});
   }
   function yukle(klipler,oran,kip){
