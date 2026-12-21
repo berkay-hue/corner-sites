@@ -43,3 +43,26 @@ test("kilitli bloklarda fiyatsız 'Planları gör' kalmadı (Stüdyo görsel kil
   assert.doesNotMatch(oku("assets/studyo-kabuk.js"), /'Planları gör'/);
   assert.doesNotMatch(oku("assets/cms.js"), /L\('Pro’ya yükselt','Upgrade to Pro'\)/);
 });
+
+// S fazı: Kütüphane + Video editörü yalnız Pro/Enterprise (plans.js kutuphane/editor) — karşılaştırma tablosunda
+// Basic "Yok/No", Pro ve Enterprise "Var/Yes"; TR/EN aynı satır sayısı.
+test("S fazı: fiyat tablosunda Kütüphane ve Video editörü satırı Basic yok, Pro + Enterprise var (TR/EN eşit)", () => {
+  const satir = (html, ad) => {
+    const m = new RegExp(`<tr><th scope="row">${ad.replace(/[()]/g, "\\$&")}</th>(.*?)</tr>`).exec(html);
+    assert.ok(m, `satır yok: ${ad}`);
+    return m[1];
+  };
+  for (const [html, adlar, yok, varr] of [
+    [TR, ["Kütüphane (firma görselleri, logolar, videolar)", "Video editörü"], "Yok", "Var"],
+    [EN, ["Library (company images, logos, videos)", "Video editor"], "No", "Yes"],
+  ]) {
+    for (const ad of adlar) {
+      const s = satir(html, ad);
+      assert.match(s, new RegExp(`<td data-etiket="Basic"><span class="pl-h pl-yok">.*?</svg>${yok}</span></td>`));
+      assert.match(s, new RegExp(`<td data-etiket="Pro" class="pl-sutun-one"><span class="pl-h pl-var">.*?</svg>${varr}</span></td>`));
+      assert.match(s, new RegExp(`<td data-etiket="Enterprise"><span class="pl-h pl-var">.*?</svg>${varr}</span></td>`));
+    }
+  }
+  const say = (h) => (h.match(/<tr><th scope="row">/g) || []).length;
+  assert.equal(say(TR), say(EN), "TR/EN tablo satır sayısı");
+});

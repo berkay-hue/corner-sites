@@ -33,7 +33,7 @@ import { makeLlm, LlmError, SPECS, videoSpec } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { seoRoute } from "./seo.js";
 import { aivideoRoute, aivideoDurum, aivideoGorunur } from "./aivideo.js";
-import { f18Acik } from "./aivideo-posttan.js";
+import { f18Acik, f18PlanDurum } from "./aivideo-posttan.js";
 import { hakemRoute, hakemIsaret } from "./gonderi-hakem.js";
 import { zamanliYanit } from "./aivideo-altyazi.js";
 import { proYonetRoute, proGorunur, proAyar, turMax, sayiAyar, PRO_VARSAYILAN } from "./aivideo-pro.js";
@@ -512,7 +512,8 @@ async function blog(c) {
 const videoPost = v => v.kind === "video"
   ? d => (Array.isArray(d) ? d.map(x => (x && Array.isArray(x.scenes) ? { ...x, scenes: sahneSesButcesi(x.scenes, v.length, v.lang) } : x)) : d)
   : undefined;
-// K3 Kütüphane: istekte kutuphane === true + hesaplı oturum + kütüphane uçlu site + bayrak (AIVIDEO_F18 "kutuphane") + en az bir
+// K3 Kütüphane: istekte kutuphane === true + hesaplı oturum + kütüphane uçlu site + bayrak (AIVIDEO_F18 "kutuphane"; S fazı: planda
+// kütüphane, f18PlanDurum "acik" — kilitli demo/basic'te kapalı) + en az bir
 // hazır görsel varsa kullanıcı istemine yalnız ad+etiket listesi (<kutuphane>, ≤60) eklenir, şema sahneye isteğe bağlı varlik_id
 // alan kopyadır. Dönen varlik_id listedeki (sahiplik süzgeçli) id'lerle süzülür. Kredi ve llm_usage adı (gen_video) aynı; R2'ye
 // dokunulmaz. Liste produce içinde yavaşlık/limit/Turnstile/ayırmadan SONRA okunur (reddedilecek istek D1'e gitmez).
@@ -521,7 +522,7 @@ async function kutuphaneOf(c) {
   if (c.body?.kutuphane !== true) return null;
   try {
     const a = await account(c);
-    if (!a || !siteConf(a.site).routes?.includes("GET /app/varlik") || !(await f18Acik(c, a.user.id, "kutuphane"))) return null;
+    if (!a || !siteConf(a.site).routes?.includes("GET /app/varlik") || (await f18PlanDurum(c, a.user, "kutuphane")) !== "acik") return null;
     const list = await kutuphaneListe(c.db, a.user.id, a.site);
     return list.length ? list : null;
   } catch (e) {
@@ -960,10 +961,15 @@ async function quotaRoute(c) {
       const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40));
       // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
       const pro = av && (await proGorunur(c)) ? proBilgi(env) : null;
-      // K1 Kütüphane: { kutuphane: true|false } yalnız GET /app/varlik uç listesinde olan sitede (bayrak AIVIDEO_F18 "kutuphane", f18Acik)
-      const kut = siteConf(a.site).routes?.includes("GET /app/varlik") ? { kutuphane: await f18Acik(c, a.user.id, "kutuphane") } : null;
-      // E1a Editör: { editor: true|false } yalnız GET /app/editor uç listesinde olan sitede (bayrak AIVIDEO_F18 "editor", f18Acik)
-      const edt = siteConf(a.site).routes?.includes("GET /app/editor") ? { editor: await f18Acik(c, a.user.id, "editor") } : null;
+      // K1 Kütüphane / E1a Editör: { kutuphane|editor: true|false } yalnız GET /app/varlik|editor uç listesinde olan sitede; true =
+      // KULLANILABİLİR (bayrak AIVIDEO_F18 + S fazı plan, f18PlanDurum "acik"). Bayrak "1" iken planda yoksa (demo/basic) ek olarak
+      // { kutuphane_kilit|editor_kilit: true } (istemci menüde görür, sayfada "Pro'da var" gösterir); kapalı bayrakta alan yok.
+      const ozDurum = async (uc, ad) => {
+        if (!siteConf(a.site).routes?.includes(uc)) return null;
+        const d = await f18PlanDurum(c, a.user, ad);
+        return { [ad]: d === "acik", ...(d === "kilit" && { [`${ad}_kilit`]: true }) };
+      };
+      const kut = await ozDurum("GET /app/varlik", "kutuphane"), edt = await ozDurum("GET /app/editor", "editor");
       return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
     }
   }

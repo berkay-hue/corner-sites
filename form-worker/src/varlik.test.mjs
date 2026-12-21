@@ -838,3 +838,65 @@ test("izolasyon: başka hesap (aynı site / başka site) id'yi bilse de 404; ad�
   assert.ok(!JSON.stringify(g.body).includes("M gizli"));
   assert.equal(s.db.prepare("SELECT ad FROM marka_varlik WHERE id = ?").get(x).ad, "M gizli", "M'nin satırı değişmedi");
 });
+
+// S fazı: Kütüphane herkese görünür, plan kapısı Pro/Enterprise (+ yönetim + bayrakta adı geçen uid). demo/basic → 403 plan_required.
+test("S fazı plan kapısı: bayrak \"1\" iken basic/demo 403 plan_required {plan:'pro'}; pro/enterprise/yönetim 200; bayrak \"\" yönetim dışı 404", async () => {
+  const durum = async (plan, { bayrak = "1", admin = false, yol = "/app/varlik" } = {}) => {
+    const db = freshDb();
+    db.prepare("UPDATE users SET plan = ? WHERE id = 1").run(plan);
+    if (admin) db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (1, 'admin')").run();
+    const { call } = setup({ db, bayrak });
+    const r = await call("GET", yol);
+    return [r.status, r.body.error, r.body.plan];
+  };
+  const kilit = [403, "plan_required", "pro"];
+  assert.deepEqual(await durum("basic"), kilit);
+  assert.deepEqual(await durum("demo"), kilit);
+  assert.deepEqual(await durum("basic", { yol: "/app/marka-kit" }), kilit);
+  assert.deepEqual(await durum("basic", { yol: "/app/varlik/1" }), kilit);
+  assert.equal((await durum("pro"))[0], 200);
+  assert.equal((await durum("enterprise"))[0], 200);
+  assert.equal((await durum("basic", { admin: true }))[0], 200);
+  assert.equal((await durum("basic", { bayrak: "1,7" }))[0], 200, "bayrakta adı geçen uid planından bağımsız açık");
+  assert.deepEqual(await durum("pro", { bayrak: "" }), [404, "not_found", undefined]);
+  assert.deepEqual(await durum("basic", { bayrak: "" }), [404, "not_found", undefined]);
+  assert.equal((await durum("basic", { bayrak: "", admin: true }))[0], 200);
+  // kilitli planda POST de 403 ve satır yazılmaz
+  const db = freshDb(); db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  const { call } = setup({ db });
+  const p = await call("POST", "/app/varlik", { body: { tur: "gorsel", mime: "image/png", boyut: 4 } });
+  assert.equal(p.status, 403); assert.equal(p.body.error, "plan_required");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM marka_varlik").get().n, 0);
+});
+
+test("S fazı /gen/quota: kutuphane = kullanılabilir mi; bayrak açık + plan uygun değilse kutuphane_kilit:true; aksi halde alan yok", async () => {
+  const q = async (bayrak, plan, admin = false) => {
+    const db = freshDb();
+    db.prepare("UPDATE users SET plan = ? WHERE id = 1").run(plan);
+    if (admin) db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (1, 'admin')").run();
+    const env = { DB: d1(db), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: SALT, TURNSTILE_SECRET: "t", AIVIDEO_F18: F18(bayrak) };
+    const body = JSON.stringify({ anon: "11111111-2222-4333-8444-555555555555" });
+    const req = new Request("https://forms.test/gen/quota", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.7", "content-length": String(body.length), authorization: `Bearer ${tok("A")}` }, body });
+    const res = await generate(req, new URL(req.url), env, APP, { waitUntil() {} }, { fetch: async () => { throw new Error("ağ"); } });
+    const j = await res.json();
+    return [res.status, j.kutuphane, j.kutuphane_kilit];
+  };
+  assert.deepEqual(await q("1", "basic"), [200, false, true]);
+  assert.deepEqual(await q("1", "demo"), [200, false, true]);
+  assert.deepEqual(await q("1", "pro"), [200, true, undefined]);
+  assert.deepEqual(await q("1", "enterprise"), [200, true, undefined]);
+  assert.deepEqual(await q("1", "basic", true), [200, true, undefined]);
+  assert.deepEqual(await q("", "basic"), [200, false, undefined]);
+  assert.deepEqual(await q("", "pro"), [200, false, undefined]);
+});
+
+test("S fazı dolaylı kullanım: kutuphaneAcik (satır veya uid) basic/demo planda kapalı, pro/enterprise açık", async () => {
+  for (const [plan, beklenen] of [["basic", false], ["demo", false], ["pro", true], ["enterprise", true]]) {
+    const db = freshDb();
+    db.prepare("UPDATE users SET plan = ? WHERE id = 1").run(plan);
+    const { env } = setup({ db });
+    const kim = db.prepare("SELECT * FROM users WHERE id = 1").get();
+    assert.equal(await V.kutuphaneAcik(env, kim), beklenen, `kutuphaneAcik ${plan} (satır)`);
+    assert.equal(await V.kutuphaneAcik(env, 1), beklenen, `kutuphaneAcik ${plan} (uid)`);
+  }
+});

@@ -1002,7 +1002,7 @@ async function draftMedia(c, id) {
 // yüklenmekte olan / türü uymayan (pdf, foto yerine video ...) id → 400 varlik. Silme taslaklardaki başvuruyu temizlemez:
 // çözüm anında (istemci yer tutucu, K5) yeniden denetlenir.
 async function varlikRefDenetle(c, refs) {
-  if (!siteConf(c.site).routes?.includes("GET /app/varlik") || !(await kutuphaneAcik(c.env, c.user.id))) throw new Bad("host");
+  if (!siteConf(c.site).routes?.includes("GET /app/varlik") || !(await kutuphaneAcik(c.env, c.user))) throw new Bad("host");
   let sahip;
   try { sahip = await varlikSahipTurler(c.env.DB, c.user.id, c.site, [...refs.keys()]); } catch (e) { if (noTable(e)) throw new Bad("not_ready", 503); throw e; }
   for (const [id, istenen] of refs) {

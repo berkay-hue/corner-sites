@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f4 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f5 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f5 (S fazı): Kütüphane yalnız Pro/Enterprise'ta kullanılır. smcHak.kutuphane {acik,kilit} (hak-cip.js) ya da oturum deposu
+   'smc-kutuphane' ('1' açık, 'k' kilitli) kilit derse liste İSTENMEZ: "Pro’da var" + Planını yükselt kartı (#vk-kilit) çizilir.
+   Durum bilinmiyorsa 'smc:kutuphane' olayı beklenir (15 sn yedek; sonra sunucu karar verir). Liste ya da başka bir uç 403
+   plan_required dönerse de aynı kart gösterilir.
    K6 (f3): kütüphane açıkken (smcVarlikYayin.kutDurum()===true) yayınlanabilir kartta "Yayınla": POST /app/varlik/:id/yayin
    (varlik-yayin.js; çift tıklamada tek istek) -> {url,type,size} sessionStorage 'smc-kut-yayin'e, sonra yayın kuyruğu
    ?kutuphane=<id> ile açılır (kuyruk formu media_url'i doldurur; yayın hattı aynı). WebP/MOV ve 25 MB üstü pasif + neden; PDF'te düğme yok.
@@ -106,14 +110,30 @@ window.smcKutuphaneBasla=function(a){
   ekle(kapaliK,el('h2','vk-h2',L('Kütüphane henüz açık değil','The library is not open yet')),
     el('p','giris-p',L('Bu özellik hesabınızda kademeli olarak açılıyor. Açıldığında logolarınızı, görsellerinizi, videolarınızı ve PDF’lerinizi burada saklayabileceksiniz.',
       'This feature is rolling out gradually. Once it is on, you can keep your logos, images, videos and PDFs here.')));
+  var kilitK=el('div','vk-kapali sheet',null,{id:'vk-kilit',role:'status'});kilitK.hidden=true;
+  ekle(kilitK,el('h2','vk-h2',L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans')),
+    ekle(el('p'),el('span','ck-rozet ck-rozet--bilgi',L('Pro’da var','Available on Pro'))),
+    el('p','giris-p',L('Logolarını, firma görsellerini, videolarını ve PDF’lerini tek yerde saklamak ve içeriklerinde kullanmak için planını yükselt.',
+      'Upgrade your plan to keep your logos, company images, videos and PDFs in one place and use them in your content.')),
+    ekle(el('p','ck-yukselt'),el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':''})));
   var ana=el('div','vk-ana'),kitK=null;
   ekle(ana,ust,suz,toplu,durum,izgara,bos,dahaB);
-  ekle(kok,kapaliK,ana);
+  ekle(kok,kapaliK,kilitK,ana);
 
   /* ---- Yardımcılar ---- */
   function ornekMi(){if(!a.ORNEK)return false;a.bildir(L('Örnek kipte değişiklik kaydedilmez.','Changes are not saved in sample mode.'),'bilgi');return true}
+  /* S fazı: plan kilidi kararı — 'acik' | 'kilit' | 'kapali' (bayrak kapalı; liste 404 döner) | 'bilinmiyor' (hak-cip henüz yanıt almadı) */
+  function kuKarar(){
+    var H=window.smcHak&&window.smcHak.kutuphane;
+    if(H&&typeof H==='object'){if(H.acik===true)return 'acik';if(H.kilit===true)return 'kilit';if(H.acik===false)return 'kapali'}
+    var s='';try{s=sessionStorage.getItem('smc-kutuphane')||''}catch(e){}
+    return s==='1'?'acik':s==='k'?'kilit':'bilinmiyor';
+  }
+  function proMu(j){return !!j&&j._s===403&&j.error==='plan_required'}
+  function kilitGoster(){kilitK.hidden=false;kapaliK.hidden=true;ana.hidden=true}
   function hataYaz(j){
     if(!j)j={};
+    if(proMu(j)){kilitGoster();return}
     if(j._s===401||j._s===403){a.genelHata(j);return}
     a.bildir(V.hataMesaj(j,DIL),'hata');
   }
@@ -229,9 +249,10 @@ window.smcKutuphaneBasla=function(a){
     return p.then(function(j){
       if(no!==istekNo)return;
       izgara.removeAttribute('aria-busy');dahaB.removeAttribute('aria-busy');
-      if(j&&j._s===404){kapaliK.hidden=false;ana.hidden=true;return}
+      if(j&&j._s===404){kapaliK.hidden=false;kilitK.hidden=true;ana.hidden=true;return}
+      if(proMu(j)){kilitGoster();return}
       if(!j||j.ok===false||!Array.isArray(j.varliklar)){if(j&&j._s===503){a.bildir(V.hataMesaj(j,DIL),'hata');return}a.genelHata(j||{});return}
-      kapaliK.hidden=true;ana.hidden=false;
+      kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=false;
       if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK)ana.insertBefore(kitK,ust)}
       if(!devam){S.ogeler=[];S.secili.clear()}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
@@ -399,10 +420,23 @@ window.smcKutuphaneBasla=function(a){
   topluSil.addEventListener('click',function(){silSor(Array.from(S.secili),topluSil)});
   window.addEventListener('pagehide',function(){V.hepsiniBirak()});
 
-  /* K6: kütüphane bayrağı geç gelirse (hak-cip) ızgara Yayınla düğmeleriyle yeniden çizilir */
-  d.addEventListener('smc:kutuphane',function(){if(S.ogeler.length)ciz()});
+  /* S fazı: liste yalnız kütüphane kullanılabilirken (ya da durum bilinmeyip 15 sn geçince) istenir; kilitliyken hiç istek yok */
+  var basladi=false,bekZ=0;
+  function baslat(){if(basladi)return;basladi=true;clearTimeout(bekZ);kilitK.hidden=true;ana.hidden=false;yukleListe(false)}
+  var k0=a.ORNEK?'acik':kuKarar();
+  if(k0==='acik'||k0==='kapali')baslat();
+  else{ana.hidden=true;if(k0==='kilit')kilitGoster();else bekZ=setTimeout(baslat,15000)}
+
+  /* K6: kütüphane bayrağı geç gelirse (hak-cip) ızgara Yayınla düğmeleriyle yeniden çizilir; S fazı: geç gelen karar uygulanır */
+  d.addEventListener('smc:kutuphane',function(ev){
+    var r=ev&&ev.detail;r=r&&typeof r==='object'?r:{};
+    if(a.ORNEK){if(S.ogeler.length)ciz();return}
+    if(r.acik===true){if(!basladi)baslat();else if(S.ogeler.length)ciz();return}
+    if(r.kilit===true){clearTimeout(bekZ);kilitGoster();return}
+    if(!basladi&&(r.acik===false||k0==='bilinmiyor'))baslat();
+    else if(S.ogeler.length)ciz();
+  });
 
   seciliGuncelle();
-  yukleListe(false);
 };
 })();

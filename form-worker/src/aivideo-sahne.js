@@ -636,7 +636,7 @@ export async function sahne(c, a) {
   // Varlık kaydı tüketim anında yeniden doğrulanır (kütüphane kapısı + sahiplik + hazir + tür): plandan sonra silinmiş varlık, kapanmış
   // bayrak ya da Geliştir çocuğuna kalıtılmış kayıt boş zemin bırakmasın → geçersizse sahne zeminli (YAR3) çizilir. Sorgu yalnız varlık kaydında.
   const klipAt = at["klip_" + sahne_i];
-  const klip = k3 && (klipGecerli(klipAt) || (varlikKlipGecerli(klipAt) && (await varlikKlipDogrula(c, uid, a.site, [{ sahne_i, id: klipAt.id }])).length > 0)), klipKisi = klip && klipAt.kisi === true;
+  const klip = k3 && (klipGecerli(klipAt) || (varlikKlipGecerli(klipAt) && (await varlikKlipDogrula(c, a.user, a.site, [{ sahne_i, id: klipAt.id }])).length > 0)), klipKisi = klip && klipAt.kisi === true;
   if (oncekiHata === "denetim:klip" && !klip) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   // F12-7f 2E: kabuk tekrarı yalnız klipsiz k3 yaratıcı sahnede ve tekrar:true ile (kodu zaten çizilmiş sahne; önbellek/kütüphane atlanır)
   const kabukTekrar = oncekiHata === KABUK_HATA;

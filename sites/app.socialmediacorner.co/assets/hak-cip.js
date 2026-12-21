@@ -151,23 +151,32 @@ function av(r){var acik=r&&typeof r==='object'?r.aivideo===true:null,k=acik&&r.a
   if(acik!==null){avLink(acik);try{if(acik)sessionStorage.setItem(AVK,'1');else sessionStorage.removeItem(AVK)}catch(e){}
     avptAcik=acik&&r.aivideo_posttan===true;try{if(avptAcik)sessionStorage.setItem(AVPT,'1');else sessionStorage.removeItem(AVPT)}catch(e){}avptYaz()}
   H.aivideo={acik:acik,kalan:k};try{d.dispatchEvent(new CustomEvent('smc:aivideo',{detail:H.aivideo}))}catch(e){}if(typeof H.ku==='function')H.ku(r)}
-/* K2 Kütüphane: menüdeki [data-kutuphane] bağlantısı yalnız /gen/quota kutuphane:true iken görünür (av() ile aynı desen);
-   son durum sessionStorage smc-kutuphane'de. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:kutuphane' {acik}. */
+/* K2 Kütüphane: menüdeki [data-kutuphane] bağlantısı /gen/quota kutuphane:true iken görünür (av() ile aynı desen);
+   S fazı: kutuphane_kilit:true (bayrak açık, plan Basic/deneme) iken de görünür, adının yanında "Pro" rozeti (proRozet).
+   Son durum sessionStorage smc-kutuphane'de: '1' açık, 'k' kilitli (okuyanlar ==='1' bakar, 'k' kapalı sayılır).
+   Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:kutuphane' {acik,kilit}. */
 var KUK='smc-kutuphane';
-function kuLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-kutuphane]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
-function ku(r){var acik=r&&typeof r==='object'?r.kutuphane===true:null;
-  if(acik!==null){kuLink(acik);try{if(acik)sessionStorage.setItem(KUK,'1');else sessionStorage.removeItem(KUK)}catch(e){}}
-  H.kutuphane={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:kutuphane',{detail:H.kutuphane}))}catch(e){}if(typeof H.ed==='function')H.ed(r)}
+/* kilitli öğe: .st-link-ad içine ck-rozet (dar rayda ad ile birlikte gizlenir); ad + ipucu "· Pro'da var" alır, kilit kalkınca geri döner */
+function proRozet(a,on){if(!a||typeof a.querySelector!=='function')return;var r=a.querySelector('[data-pro-rozet]'),m=a.querySelector('.st-link-ad');
+  if(a._smcAd==null)a._smcAd=a.getAttribute('aria-label')||'';
+  if(on&&!r&&m){r=d.createElement('span');r.className='ck-rozet ck-rozet--bilgi';r.setAttribute('data-pro-rozet','');r.setAttribute('aria-hidden','true');r.textContent='Pro';m.appendChild(d.createTextNode(' '));m.appendChild(r)}
+  else if(!on&&r){var o=r.previousSibling;if(o&&o.nodeType===3)o.parentNode.removeChild(o);r.parentNode.removeChild(r)}
+  if(!a._smcAd)return;var ad=a._smcAd+(on?T(' · Pro’da var',' · Available on Pro'):'');a.setAttribute('aria-label',ad);a.setAttribute('data-ipucu',ad)}
+function kuLink(acik,kilit){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-kutuphane]'),function(a){a.hidden=!acik&&!kilit&&a.getAttribute('aria-current')!=='page';proRozet(a,!acik&&!!kilit)})}
+function ku(r){var o=!!r&&typeof r==='object',acik=o?r.kutuphane===true:null,kilit=o&&!acik&&r.kutuphane_kilit===true;
+  if(acik!==null){kuLink(acik,kilit);try{if(acik)sessionStorage.setItem(KUK,'1');else if(kilit)sessionStorage.setItem(KUK,'k');else sessionStorage.removeItem(KUK)}catch(e){}}
+  H.kutuphane={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:kutuphane',{detail:H.kutuphane}))}catch(e){}if(typeof H.ed==='function')H.ed(r)}
 /* E1a Editör: menüdeki [data-editor] bağlantısı yalnız /gen/quota editor:true iken görünür (ku() ile aynı desen);
-   son durum sessionStorage smc-editor'da. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:editor' {acik}. */
+   S fazı: editor_kilit:true iken de görünür + "Pro" rozeti. Son durum sessionStorage smc-editor'da ('1' açık, 'k' kilitli).
+   Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:editor' {acik,kilit}. */
 var EDK='smc-editor';
-function edLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
-function ed(r){var acik=r&&typeof r==='object'?r.editor===true:null;
-  if(acik!==null){edLink(acik);try{if(acik)sessionStorage.setItem(EDK,'1');else sessionStorage.removeItem(EDK)}catch(e){}}
-  H.editor={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}}
+function edLink(acik,kilit){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&!kilit&&a.getAttribute('aria-current')!=='page';proRozet(a,!acik&&!!kilit)})}
+function ed(r){var o=!!r&&typeof r==='object',acik=o?r.editor===true:null,kilit=o&&!acik&&r.editor_kilit===true;
+  if(acik!==null){edLink(acik,kilit);try{if(acik)sessionStorage.setItem(EDK,'1');else if(kilit)sessionStorage.setItem(EDK,'k');else sessionStorage.removeItem(EDK)}catch(e){}}
+  H.editor={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}}
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
-try{if(sessionStorage.getItem(KUK)==='1')kuLink(true)}catch(e){}
-try{if(sessionStorage.getItem(EDK)==='1')edLink(true)}catch(e){}
+try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}
+try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
 function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};

@@ -1,6 +1,7 @@
 // K1 Kütüphane deposu (göç 0050 marka_varlik, R2 bağlaması VARLIK = smc-varlik): kullanıcının kalıcı dosyaları (logo, görsel,
 // video, PDF). Yalnız uç listesi olan sitede (app.socialmediacorner.co, sites.js APP_ROUTES) ve AIVIDEO_F18 "kutuphane" bayrağı
-// açıkken (f18Acik: "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). Bağlama yoksa 503 not_ready, tablo yoksa
+// açıkken (f18PlanDurum: "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). S fazı: bayrak "1" iken yalnız
+// pro/enterprise kullanır, demo/basic 403 plan_required {plan:"pro"} (yönetim her zaman açık). Bağlama yoksa 503 not_ready, tablo yoksa
 // (göçten önce) 503 not_ready.
 // Akış: POST /app/varlik üst veriyle satır açar (durum 'yukleniyor'; tür/mime/boyut/kota/gün burada reddedilir) → PUT …/dosya
 // gövdeyi FixedLengthStream ile R2'ye akıtır (worker baytlara dokunmaz, ücretsiz plan 10 ms CPU) → put SONRASI ilk 16 bayt R2
@@ -12,7 +13,7 @@
 // Şifreleme (0054): yeni satırlar sifre = 1; dosya ve küçük resim R2'ye hesaba özgü anahtarla (varlik-depo.js, SSE-C) yazılır,
 // okuma da satır sahibinin (user_id + site) anahtarıyla. VARLIK_ANAHTAR yoksa yeni yükleme ve şifreli okuma 503 not_ready;
 // sifre = 0 (0054 öncesi) nesneler anahtarsız okunur. 0054 uygulanmadan (sifre sütunu yok) uçlar 503 not_ready.
-import { f18Acik } from "./aivideo-posttan.js";
+import { f18PlanDurum } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
 import { siteConf } from "./sites.js";
@@ -354,10 +355,13 @@ async function sil(c, id) {
 // Göç eksik (tablo yok, ya da 0054 öncesi sifre sütunu yok) ya da şifreleme anahtarı yok → 503 not_ready
 const hazirDegil = e => e instanceof DepoHazirDegil || noTable(e) || /no such column/i.test(String(e?.message || ""));
 
-// Bayrak → bağlama → tablo → uç. Kapalı bayrak 404 (var olmayan uç gibi). JSON dönen uç nesne verir, akış dönen Response.
+// Bayrak → plan → bağlama → tablo → uç. Kapalı bayrak 404 (var olmayan uç gibi). S fazı: bayrak "1" iken planda kütüphane yoksa
+// (demo/basic) 403 plan_required {plan:"pro"} (cms.js kalıbı; silme dahil her uç). JSON dönen uç nesne verir, akış dönen Response.
 const gate = (fn, kimlikli) => async (c, id) => {
   try {
-    if (!(await f18Acik({ env: c.env, db: c.env.DB }, c.user.id, "kutuphane"))) hata("not_found", 404);
+    const d = await f18PlanDurum({ env: c.env, db: c.env.DB }, c.user, "kutuphane");
+    if (d === "kapali") hata("not_found", 404);
+    if (d === "kilit") hata("plan_required", 403, { plan: "pro" });
     if (!c.env.VARLIK) hata("not_ready", 503);
     if (kimlikli && !(Number.isSafeInteger(id) && id > 0)) hata("not_found", 404);
     const out = await fn(c, id);
@@ -601,7 +605,8 @@ export const varlikRefId = s => {
   return Number.isSafeInteger(n) ? n : 0;
 };
 // KUTUPHANE_ADET/AD/ETIKET, istemMetni, kutuphaneMedyaBlok, semaVarlik: varlik-blok.js (içe aktarmasız yaprak; aivideo-istem.js de kullanır)
-export const kutuphaneAcik = (env, uid) => f18Acik({ env, db: env.DB }, uid, "kutuphane");
+// kim: users satırı ya da uid (f18PlanDurum); yalnız KULLANILABİLİR ("acik") iken true — kilitli planda kapalı sayılır (S fazı).
+export const kutuphaneAcik = async (env, kim) => (await f18PlanDurum({ env, db: env.DB }, kim, "kutuphane")) === "acik";
 
 // Verilen id'lerden kullanıcının (user_id + site) hazır olanları → Map id → tur; başkasının ya da olmayan id yer almaz.
 // Tablo yoksa atar (çağıran noTable).
@@ -671,21 +676,25 @@ export async function kutuphaneMedyaListe(db, uid, site) {
 }
 // K5 plan kapısı: kutuphane:true + sitede kütüphane uçları + AIVIDEO_F18.kutuphane → hazır medya listesi; aksi ya da okuma hatasında []
 // (çağıran boş listede v'ye hiçbir şey koymaz: istek, şema, önbellek anahtarı bayt bayt aynı).
-// Kütüphane kapısı (AI Video tarafı): sitede kütüphane uçları + AIVIDEO_F18.kutuphane (yönetim her zaman açık).
-export const kutuphaneKapi = async (c, uid, site) => Boolean(siteConf(site)?.routes?.includes("GET /app/varlik")) && await f18Acik(c, uid, "kutuphane");
-export async function kutuphanePlan(c, uid, site, istek) {
-  if (istek !== true || !(await kutuphaneKapi(c, uid, site))) return [];
+// Kütüphane kapısı (AI Video tarafı): sitede kütüphane uçları + AIVIDEO_F18.kutuphane (yönetim her zaman açık) + S fazı plan
+// (bayrak "1" iken yalnız pro/enterprise; kilitli planda kapalı: kütüphane kutusu/varlık sahnesi yok). kim: users satırı ya da uid.
+export const kutuphaneKapi = async (c, kim, site) => Boolean(siteConf(site)?.routes?.includes("GET /app/varlik")) && (await f18PlanDurum(c, kim, "kutuphane")) === "acik";
+const uidOf = kim => (kim && typeof kim === "object" ? kim.id : kim);
+export async function kutuphanePlan(c, kim, site, istek) {
+  const uid = uidOf(kim);
+  if (istek !== true || !(await kutuphaneKapi(c, kim, site))) return [];
   try { return await kutuphaneMedyaListe(c.db, uid, site); } catch (e) { console.log("aivideo kutuphane", e?.message?.slice(0, 60)); return []; }
 }
 // K5 tüketim anı doğrulaması (sahne çizimi, klip_oku): atamadaki {kaynak:"varlik"} kayıtları plandan sonra silinmiş, başka duruma
 // geçmiş ya da kütüphane kapanmış olabilir (Geliştir çocuğu kaydı ebeveynden olduğu gibi kalıtır). Kapı (acik verilmezse kutuphaneKapi)
 // + sahiplik (user_id + site + hazir) + sahneye konabilen tür yeniden sorulur; tür D1'den gelir. Kayıt yoksa hiçbir sorgu yok.
 // Okuma hatası/tablo yok → [] (kapalı: sahne zeminli çizilir, istemci o sahneye varlık bindirmez).
-export async function varlikKlipDogrula(c, uid, site, kayitlar, acik) {
+export async function varlikKlipDogrula(c, kim, site, kayitlar, acik) {
+  const uid = uidOf(kim);
   const k = (Array.isArray(kayitlar) ? kayitlar : []).filter(x => x && Number.isInteger(x.sahne_i) && Number.isSafeInteger(x.id) && x.id > 0);
   if (!k.length) return [];
   try {
-    if (!(typeof acik === "boolean" ? acik : await kutuphaneKapi(c, uid, site))) return [];
+    if (!(typeof acik === "boolean" ? acik : await kutuphaneKapi(c, kim, site))) return [];
     const tur = await varlikSahipTurler(c.db, uid, site, [...new Set(k.map(x => x.id))]);
     return k.flatMap(x => { const t = tur.get(x.id); return t && VARLIK_SAHNE_TUR.includes(t) ? [{ sahne_i: x.sahne_i, kaynak: "varlik", id: x.id, tur: t }] : []; });
   } catch (e) { if (!noTable(e)) console.log("varlik klip_dogrula", e?.message?.slice(0, 60)); return []; }

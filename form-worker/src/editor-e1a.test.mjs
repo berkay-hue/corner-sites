@@ -455,3 +455,49 @@ test("kapı sırası (index.js): doğrulanmamış e-posta POST/PUT'ta bayrak, ta
   assert.deepEqual(await hk("POST", "/app/editor/1/sil", "{}"), { status: 404, body: { ok: false, error: "not_found" } });
   assert.deepEqual(await ht("GET", "/app/editor"), { status: 503, body: { ok: false, error: "not_ready" } });
 });
+
+// S fazı: Editör herkese görünür, plan kapısı Pro/Enterprise (+ yönetim + bayrakta adı geçen uid). demo/basic → 403 plan_required.
+test("S fazı plan kapısı (editor): bayrak \"1\" iken basic/demo 403 plan_required {plan:'pro'}; pro/enterprise/yönetim 200; bayrak \"\" yönetim dışı 404", async () => {
+  const durum = async (plan, { bayrak = "1", admin = false, method = "GET", yol = "/app/editor", body } = {}) => {
+    const db = freshDb();
+    db.prepare("UPDATE users SET plan = ? WHERE id = 1").run(plan);
+    if (admin) db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (1, 'admin')").run();
+    const { call } = setup({ db, bayrak });
+    const r = await call(method, yol, { body });
+    return [r.status, r.body.error, r.body.plan, db];
+  };
+  const kilit = [403, "plan_required", "pro"];
+  assert.deepEqual((await durum("basic")).slice(0, 3), kilit);
+  assert.deepEqual((await durum("demo")).slice(0, 3), kilit);
+  assert.deepEqual((await durum("basic", { yol: "/app/editor/1" })).slice(0, 3), kilit);
+  const [s, e, , db] = await durum("basic", { method: "POST", body: { ad: "X", json: proje() } });
+  assert.deepEqual([s, e], [403, "plan_required"]);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM editor_proje").get().n, 0, "kilitli planda proje yazılmaz");
+  assert.equal((await durum("pro"))[0], 200);
+  assert.equal((await durum("enterprise"))[0], 200);
+  assert.equal((await durum("basic", { admin: true }))[0], 200);
+  assert.equal((await durum("basic", { bayrak: "1,7" }))[0], 200);
+  assert.deepEqual((await durum("pro", { bayrak: "" })).slice(0, 2), [404, "not_found"]);
+  assert.deepEqual((await durum("basic", { bayrak: "" })).slice(0, 2), [404, "not_found"]);
+  assert.equal((await durum("basic", { bayrak: "", admin: true }))[0], 200);
+});
+
+test("S fazı /gen/quota (editor): editor = kullanılabilir mi; bayrak açık + plan uygun değilse editor_kilit:true", async () => {
+  const q = async (bayrak, plan, admin = false) => {
+    const db = freshDb();
+    db.prepare("UPDATE users SET plan = ? WHERE id = 1").run(plan);
+    if (admin) db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (1, 'admin')").run();
+    const env = { DB: d1(db), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: "test-salt", TURNSTILE_SECRET: "t", AIVIDEO_F18: F18(bayrak) };
+    const body = JSON.stringify({ anon: "11111111-2222-4333-8444-555555555555" });
+    const req = new Request("https://forms.test/gen/quota", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.7", "content-length": String(body.length), authorization: `Bearer ${tok("A")}` }, body });
+    const res = await generate(req, new URL(req.url), env, APP, { waitUntil() {} }, { fetch: async () => { throw new Error("ağ"); } });
+    const j = await res.json();
+    return [res.status, j.editor, j.editor_kilit, j.kutuphane, j.kutuphane_kilit];
+  };
+  assert.deepEqual(await q("1", "basic"), [200, false, true, false, true]);
+  assert.deepEqual(await q("1", "demo"), [200, false, true, false, true]);
+  assert.deepEqual(await q("1", "pro"), [200, true, undefined, true, undefined]);
+  assert.deepEqual(await q("1", "enterprise"), [200, true, undefined, true, undefined]);
+  assert.deepEqual(await q("1", "basic", true), [200, true, undefined, true, undefined]);
+  assert.deepEqual(await q("", "basic"), [200, false, undefined, false, true]);
+});

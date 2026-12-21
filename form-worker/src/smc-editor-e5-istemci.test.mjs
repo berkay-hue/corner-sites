@@ -362,7 +362,7 @@ test('studyo-kurgu-yayin GENEL kip: window.Studyo yoksa (editör) genel duyurula
 /* ---- 6. sayfalar, CSS, ?v ---- */
 test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 (defer, tek), smc-hesap\'tan önce; editor.css f5', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
-    const sira = ['editor-disa.js?v=f3', 'editor-ses.js?v=f1', 'editor.js?v=f8', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f30']
+    const sira = ['editor-disa.js?v=f3', 'editor-ses.js?v=f1', 'editor.js?v=f9', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f30']
       .map((x) => h.indexOf('<script src="/assets/' + x + '" defer></script>'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
@@ -373,7 +373,7 @@ test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
     assert.match(h, /<meta name="api-base" content="[^"]+">/, dil + ': kart api-base okur');
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f8'));
+  assert.ok(ED.startsWith('/* editor.js?v=f9'));
   assert.ok(CSS.startsWith('/* editor.css?v=f5'));
   assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin başlığı');
 });

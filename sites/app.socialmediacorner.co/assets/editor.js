@@ -1,7 +1,8 @@
-/* editor.js?v=f8 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f9 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
-   - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
-     atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
+   - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
+     atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
+     HİÇBİR istek atılmaz; liste/yeni proje isteği 403 plan_required dönerse de aynı kilit durumuna geçilir. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
      yanıt gecikti) #ed-kok'ta kalıcı hata durumu + Yeniden dene; geç gelen 'smc:editor' olayı yine dinlenir ve kararı uygular.
    - Proje: liste / yeni / aç / kaydet / sil (/app/editor uçları). Otomatik kayıt yok: açık Kaydet düğmesi; kaydedilmemiş değişiklik
      varken beforeunload uyarısı; açık projeden çıkış (Projelere dön) ya da projeyi yeniden açma (409 Yeniden yükle) kaydedilmemiş
@@ -271,12 +272,13 @@ function metin(dil,k,p){
   if(p)r=r.replace(/\{(\w+)\}/g,function(m,a){return p[a]!=null?String(p[a]):m});
   return r;
 }
-/* Bayrak kararı: 'ornek' | 'acik' | 'kapali' | 'hata' (hak okunamadı) | 'bekle' (hak-cip henüz yanıt almadı) */
+/* Bayrak kararı: 'ornek' | 'acik' | 'kilit' (bayrak açık, plan Pro değil) | 'kapali' | 'hata' (hak okunamadı) | 'bekle' (hak-cip henüz yanıt almadı) */
 function bayrakKarar(H,ornek){
   if(ornek)return 'ornek';
   var e=H&&typeof H==='object'?H.editor:null;
   if(!e||typeof e!=='object')return 'bekle';
   if(e.acik===true)return 'acik';
+  if(e.kilit===true)return 'kilit';
   if(e.acik===null)return 'hata';
   return 'kapali';
 }
@@ -526,17 +528,19 @@ function sonucKur(o){
 function basla(a){
   if(!kok||!kok.document||!a)return;
   var d=kok.document,DIL=a.dil==='en'?'en':'tr';
-  var kokEl=d.getElementById('ed-kok'),kapali=d.getElementById('ed-kapali');
+  var kokEl=d.getElementById('ed-kok'),kapali=d.getElementById('ed-kapali'),kilitEl=d.getElementById('ed-kilit');
   if(!kokEl)return;
   function T(k,p){return metin(DIL,k,p)}
   function kapaliGoster(){if(kapali)kapali.hidden=false;kokEl.hidden=true}
+  function kilitGoster(){if(!kilitEl){kapaliGoster();return}kilitEl.hidden=false;if(kapali)kapali.hidden=true;kokEl.hidden=true}
+  function proMu(j){return !!j&&j._s===403&&j.error==='plan_required'}
   var kararVerildi=false,hataEl=null;
   function karar(k){
     if(kararVerildi)return;
-    if(k==='kapali'||k==='acik'||k==='ornek'){
+    if(k==='kapali'||k==='kilit'||k==='acik'||k==='ornek'){
       kararVerildi=true;d.removeEventListener('smc:editor',gecDinle);
       if(hataEl&&hataEl.parentNode)hataEl.parentNode.removeChild(hataEl);hataEl=null;
-      if(k==='kapali')kapaliGoster();else uygulama(k==='ornek');
+      if(k==='kapali')kapaliGoster();else if(k==='kilit')kilitGoster();else uygulama(k==='ornek');
       return;
     }
     hataGoster();
@@ -551,13 +555,13 @@ function basla(a){
     var b=d.createElement('button');b.type='button';b.className='btn btn-cizgi';b.textContent=T('yeniden_dene');
     b.addEventListener('click',function(){
       var k=bayrakKarar(kok.smcHak,false);
-      if(k==='acik'||k==='kapali'){karar(k);return}
+      if(k==='acik'||k==='kapali'||k==='kilit'){karar(k);return}
       try{kok.location.reload()}catch(_){}
     });
     sira.appendChild(b);hataEl.appendChild(sira);kokEl.appendChild(hataEl);
     d.addEventListener('smc:editor',gecDinle);
   }
-  function gecDinle(ev){var k=bayrakKarar({editor:ev&&ev.detail},false);if(k==='acik'||k==='kapali')karar(k)}
+  function gecDinle(ev){var k=bayrakKarar({editor:ev&&ev.detail},false);if(k==='acik'||k==='kapali'||k==='kilit')karar(k)}
   var k0=bayrakKarar(kok.smcHak,!!a.ORNEK);
   if(k0!=='bekle'){karar(k0);return}
   var bitti=false,zm=0;
@@ -606,7 +610,7 @@ function basla(a){
     }
     function duyur(m){if(typeof kok.ckDuyur==='function')kok.ckDuyur(m)}
     function genelMi(j){var s=j&&j._s;return !s||s===401||(s===403&&j.error!=='varlik')}
-    function hataBildir(j){if(genelMi(j))a.genelHata(j);else a.bildir(hataMetin(j,DIL),'hata')}
+    function hataBildir(j){if(proMu(j)){kilitGoster();return}if(genelMi(j))a.genelHata(j);else a.bildir(hataMetin(j,DIL),'hata')}
     function urlYaz(id){try{kok.history.replaceState(null,'',kok.location.pathname+(id?'?proje='+id:'')+kok.location.hash)}catch(_){}}
     function tarihYaz(s){var t=tarihCoz(s);if(!t||!TF)return '';try{return TF.format(t)}catch(_){return ''}}
     function kl(){return S.proje?S.proje.json.klipler:[]}
@@ -663,6 +667,7 @@ function basla(a){
         if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();return}
         durum.textContent='';
         if(j._s===404){kapaliGoster();return}
+        if(proMu(j)){kilitGoster();return}
         hataBildir(j);
       });
     }
@@ -674,6 +679,7 @@ function basla(a){
         bitir();
         if(j._s===200&&j.proje&&j.proje.id){projeAc(j.proje.id,null);return}
         if(j._s===404){kapaliGoster();return}
+        if(proMu(j)){kilitGoster();return}
         hataBildir(j);
       });
     }
