@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f3 — SMC Editör E4 (+E6c-ek): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f4 — SMC Editör E4 (+E6c-ek, E4-ek): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -11,6 +11,8 @@
    (1080/720/480; hattın o.kisa'sı; 1080 kodlanamazsa hat 720'ye düşer ve uyarır). Ön denetim sinirDenetle + klipUyari ile
    (E6c-ek: aynı klibin sinir_klip_sure / _kirp / _webm satırı klipUyari satırını tekrarlamaz; WebM süresi okunamayan klip
    engellemeyen 'uyari' satırıdır).
+   E4-ek: bitti'de kartın "Yayınla / Paylaş" düğmesi altlığın sağına taşınır (ikincil solda, birincil sağda; tek öğe, aynı
+   işleyici) ve odak ona gider; mobilde altlık tam genişlik sütun, DOM sırası = görsel sıra (birincil en altta).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -333,13 +335,39 @@
       else if (durum === 'onay') h = U.devam;
       else if (durum === 'hata') h = U.ayarla;
       else if (durum === 'iptal') h = U.baslat;
-      else if (durum === 'bitti') h = (U.kap && U.kap.querySelector('.ed-sonuc button')) || U.kapat;
+      else if (durum === 'bitti') h = (tasinan && tasinan.b) || (U.kap && U.kap.querySelector('.ed-sonuc button')) || U.kapat;
       if (!h || typeof h.focus !== 'function' || once === durum) return;
       h.focus();
       /* gizli kapta (ör. sonuç kutusu görünmezken) odak düşerse pencerenin Kapat'ına */
       if (d.activeElement !== h && U.kapat && h !== U.kapat) U.kapat.focus();
     }
     function goster(x, v) { if (x) x.hidden = !v; }
+    /* E4-ek: bitti'de sonuç kartının birincili (editor.js sonucKur "Yayınla / Paylaş", .ed-sonuc-yayinla) altlığın sağına
+       taşınır: tek öğe, aynı işleyici (çift düğme yok); altlıkta btn-kucuk düşer (44 px dokunma). bitti dışında (ayar, kapali…)
+       kartta eski yerine döner. Kart bırakıldıysa (editor.js birak / yeni sonuç) taşınan düğme altlıktan çıkarılır. */
+    var tasinan = null;
+    function yayinYerlestir(s) {
+      var kart = U.kap && U.kap.querySelector('.ed-sonuc');
+      if (tasinan && tasinan.kart !== kart) {
+        if (tasinan.b.parentNode === U.alt) U.alt.removeChild(tasinan.b);
+        tasinan.b.removeAttribute('data-ck-birincil'); tasinan = null;
+      }
+      if (s === 'bitti' && kart && U.alt) {
+        if (!tasinan) {
+          var b = kart.querySelector('.ed-sonuc-yayinla');
+          if (!b || !b.parentNode) return;
+          tasinan = { b: b, kart: kart, ev: b.parentNode, sonraki: b.nextElementSibling, kucuk: b.classList.contains('btn-kucuk') };
+          b.classList.remove('btn-kucuk');
+        }
+        if (U.alt.lastElementChild !== tasinan.b) U.alt.appendChild(tasinan.b);
+        tasinan.b.setAttribute('data-ck-birincil', '');
+      } else if (tasinan) {
+        var t = tasinan; tasinan = null;
+        if (t.sonraki && t.sonraki.parentNode === t.ev) t.ev.insertBefore(t.b, t.sonraki); else t.ev.appendChild(t.b);
+        if (t.kucuk) t.b.classList.add('btn-kucuk');
+        t.b.removeAttribute('data-ck-birincil');
+      }
+    }
     function birincilYap(b, on) {
       b.classList.toggle('btn-ana', on); b.classList.toggle('btn-cizgi', !on);
       if (on) b.setAttribute('data-ck-birincil', ''); else b.removeAttribute('data-ck-birincil');
@@ -364,6 +392,7 @@
       /* hata'da aynı ayarla yeniden denemek çoğu zaman aynı hatayı verir: birincil "Ayarları değiştir" (sona taşınır),
          "Yeniden dene" ikincil. DOM sırası = görsel sıra (column-reverse yok). */
       var hataK = s === 'hata';
+      yayinYerlestir(s);
       if (U.baslat) {
         U.baslat.textContent = hataK ? T('yeniden') : (s === 'iptal' ? T('yeniden_baslat') : T('baslat'));
         birincilYap(U.baslat, s === 'ayar' || s === 'iptal');
@@ -377,8 +406,6 @@
       }
       if (U.sonucB) U.sonucB.textContent = s === 'bitti' ? T('bitti_b') : (s === 'hata' ? T('hata_b') : (s === 'iptal' ? T('iptal_b') : ''));
       if (U.sonuc) U.sonuc.setAttribute('data-tur', s);
-      var yy = U.kap && U.kap.querySelector('.ed-sonuc .btn-ana');
-      if (yy) { if (s === 'bitti') yy.setAttribute('data-ck-birincil', ''); else yy.removeAttribute('data-ck-birincil'); }
       birincil();
     }
     function ilerlemeYaz(y, asama, m) {

@@ -1,4 +1,4 @@
-/* editor.js?v=f15 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f16 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -794,6 +794,8 @@ function sonucKur(o){
     if(s.birakildi)return;s.birakildi=true;
     if(s.yayin){try{s.yayin.kapat()}catch(_){}s.yayin=null}
     if(kutu.parentNode)kutu.parentNode.removeChild(kutu);
+    /* E4-ek: pencere bitti'de Yayınla'yı altlığa taşımış olabilir; kartla birlikte gider (altlıkta yetim düğme kalmaz) */
+    if(yayB.parentNode&&yayB.parentNode!==sira)yayB.parentNode.removeChild(yayB);
     s.blob=null;
   }
   return {birak:birak,odak:indirB,durum:s};
@@ -1829,7 +1831,8 @@ function basla(a){
         if(ayni)SON=sonucKur({belge:d,kap:U.disa,r:r,dil:DIL,baslik:p.ad||T('adsiz'),a:a,V:V,D:D,URLs:kok.URL,
           Y:function(){return kok.SmcYayin},hak:function(){return kok.smcHak}});
         disaBitir(ds,T('hazir_sonuc',{ad:r.ad}),'ok');
-        if(ayni&&SON)SON.odak.focus();
+        /* E4-ek: pencere bitti'deyse odağı pencere verir (altlıktaki birincil Yayınla); İndir'e çekilmez */
+        if(ayni&&SON&&!(DP&&DP.durum()==='bitti'))SON.odak.focus();
       },function(e){
         disaBitir(ds,D.hataMetin(e,DIL),e&&e.kod==='iptal'?'bilgi':'hata');
       });
