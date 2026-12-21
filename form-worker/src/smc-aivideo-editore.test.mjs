@@ -181,12 +181,12 @@ test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f37\'den önce; aivideo.j
 });
 
 // İnceleme (21.12): editor-cizelge.js E6a diliminde de değişiyor. ?v=f3 adı bu (E1r: 4:5) içeriğe aittir; kenar ?v'yi
-// immutable önbelleğe alır, aynı adla farklı içerik yayınlanırsa eski dosya sunulur. İçerik değiştiyse ?v'yi f4'e çıkar,
+// immutable önbelleğe alır, aynı adla farklı içerik yayınlanırsa eski dosya sunulur. f4 = E1r+E6a birleşimi; içerik değiştiyse ?v'yi f5'e çıkar,
 // editor.html + en/editor.html + studyo-deneme-kilit.test.mjs pinlerini güncelle ve bu testi yeni sürüme göre düzenle.
-test('editor-cizelge.js?v=f3 içeriği sabit (aynı ?v ile farklı içerik yayınlanmaz)', () => {
+test('editor-cizelge.js?v=f4 içeriği sabit (E1r 4:5 + E6a) (aynı ?v ile farklı içerik yayınlanmaz)', () => {
   const CZ = oku('assets/editor-cizelge.js');
-  if (!CZ.startsWith('/* editor-cizelge.js?v=f3')) return;
+  if (!CZ.startsWith('/* editor-cizelge.js?v=f4')) return;
   const h = createHash('sha256').update(readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/editor-cizelge.js', import.meta.url))).digest('hex');
-  assert.equal(h, '87dbc88b6a3c713722f0c6a9f3c7083136d6a5d9dccfb8853c7b07dd7718da47',
-    'editor-cizelge.js değişti ama ?v hâlâ f3: f4\'e çıkar (editor.html, en/editor.html, pin testleri)');
+  assert.equal(h, 'fd1d9182fb4c0a2e7e9dd91cc68c8b919a736619af64d0a84507d1ef7d837069',
+    'editor-cizelge.js değişti ama ?v hâlâ f4: f5\'e çıkar (editor.html, en/editor.html, pin testleri)');
 });
