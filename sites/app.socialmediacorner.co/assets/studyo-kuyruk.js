@@ -11,6 +11,10 @@
    PDF belge başlık ister, çoklu görsel 2–10 öğe); "Yok" seçilirse medya ve opts gönderilmez.
    Medya düğmeleri (studyo-medya-sec.js): stüdyo kayıtları (IndexedDB smc-ek), içerik geçmişi ya da dosya yükleme
    (POST /publish/media). ?ek=<id> stüdyodan gelen kaydı yükleyip formda seçili açar (?taslak ile birlikte de).
+   K6 (f23): kutDurum()===true iken seçicide 4. sekme "Kütüphanem" (varlik.js + varlik-yayin.js ilk gerekince yüklenir; seçilen
+   varlık POST /app/varlik/:id/yayin ile media_url olur). ?kutuphane=<id>: ızgaradaki "Yayınla" yanıtı (sessionStorage
+   smc-kut-yayin) formda seçili açılır. Kapı kapalı/bilinmiyorsa eski üç sekmeli seçici aynen.
+   f24: Kütüphanem sayfalı (kutListe(once) → liste {once}); /yayin 404'ünde liste doğrulanır (bayrak kapalıysa nötr metin).
    ÖRNEK kip yalnız yerel ya da önizleme adresinde (#ornek): sahte sunucu bellekte çalışır, hiçbir ağ isteği yapılmaz.
    Kurallar: kullanıcı/sunucu metni yalnız textContent ile yazılır; satır içi stil yok. Oturum anahtarı smc-oturum yalnız
    okunur. Saatler İstanbul saatidir (GMT+3). Metin uzunluğu publish.js gibi kod noktası sayılır. */
@@ -260,6 +264,45 @@
     return /^ek-[a-z0-9-]{6,40}$/.test(v) ? v : '';
   })();
   var ekBekliyor = EK_ID;
+  // K6 ?kutuphane=<id>: Kütüphane ızgarasındaki "Yayınla" (varlik-sayfa.js) POST /app/varlik/:id/yayin yanıtını sessionStorage
+  // smc-kut-yayin'e yazıp buraya gelir; form o url media_url olarak seçili açılır (ikinci yayin isteği atılmaz, günlük sayaç ortak)
+  var KUT_ID = (function () {
+    var m = /[?&]kutuphane=([^&#]*)/.exec(location.search);
+    return m && /^[1-9]\d{0,14}$/.test(m[1]) ? m[1] : '';
+  })();
+  var kutBekliyor = KUT_ID;
+  /* ---- K6: Kütüphane (yalnız kutDurum()===true iken seçicide 4. sekme "Kütüphanem"; kapalı/bilinmiyorsa eski üç sekme) ---- */
+  // studyo-kurgu.js kutDurum ile aynı: true | false | null (bilinmiyor; son bilinen açık durum sessionStorage smc-kutuphane)
+  function kutDurum() {
+    var hk = window.smcHak; if (!hk) return false;
+    var k = hk.kutuphane; if (k && (k.acik === true || k.acik === false)) return k.acik;
+    try { return window.sessionStorage.getItem('smc-kutuphane') === '1' ? true : null; } catch (e) { return null; }
+  }
+  var KUT_MV = { 'varlik.js': 'f1', 'varlik-yayin.js': 'f2' }, kutP = null;
+  // varlik.js (liste, küçük resim önbelleği) + varlik-yayin.js (uygunluk, tek uçuş, hata metni) ilk gerekince yüklenir
+  function kutModul() {
+    if (window.smcVarlik && window.smcVarlik.liste && window.smcVarlikYayin) return Promise.resolve();
+    if (kutP) return kutP;
+    var Y = window.ckModulAl || function (a, v) { return import('/assets/' + a + '?v=' + v); };
+    kutP = Promise.all([Y('varlik.js', KUT_MV['varlik.js']), Y('varlik-yayin.js', KUT_MV['varlik-yayin.js'])]).then(function () {
+      if (!window.smcVarlik || !window.smcVarlik.liste || !window.smcVarlikYayin) throw new Error('module_load');
+    });
+    kutP.then(null, function () { kutP = null; });
+    return kutP;
+  }
+  // once: sunucu sayfa imleci (önceki yanıtın sonraki'si); medya seçici "Daha fazla göster" ile sonraki sayfayı ister
+  function kutListe(once) { return kutModul().then(function () { return window.smcVarlik.liste(once ? { once: once } : {}); }); }
+  function kutResim(id) { return kutModul().then(function () { return window.smcVarlik.blobUrl(id, true); }); }
+  function kutYayin(id) {
+    return kutModul().then(function () {
+      // 404'te liste bir kez sorulur (o da 404 → bayrak kapalı, nötr metin; varlik-yayin.js f2)
+      return window.smcVarlikYayin.yayinla(id, function (yol) { return api('POST', yol, {}); }, function () { return window.smcVarlik.liste({}); });
+    }, function () { return { ok: false, res: { status: 0, data: { ok: false, error: 'network' } } }; });
+  }
+  function kutHata(res, tur) {
+    var VY = window.smcVarlikYayin;
+    return VY ? VY.hataMesaj(res, EN ? 'en' : 'tr', tur) : L('Kütüphane dosyası hazırlanamadı. Yeniden dene.', 'The library file could not be prepared. Try again.');
+  }
 
   // Oturum: smc-oturum (önce sessionStorage, sonra localStorage); düz anahtar ya da {"token":…}. Yalnız okunur.
   function oturum() {
@@ -655,6 +698,7 @@
     if (ORNEK && 'planla' in p) return taslakYukle(ORNEK_TASLAK.id, my);
     if (taslakBekliyor && !bekleyenEngel) return taslakYukle(taslakBekliyor, my);
     if (ekBekliyor && !bekleyenEngel) return ekYukle(my);
+    if (kutBekliyor && !bekleyenEngel) return kutYukle(my);
     if ('gecmis' in p) return gecmisSec(my);
     if ('yeni' in p) return formGoster(null, p.gun || '', my);
     if (p.duzenle) return isYukle(p.duzenle, my, true);
@@ -967,6 +1011,7 @@
         : L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından dolduruldu. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from draft #' + on.id + ' in Content history. Review the text, pick a day and time, and send it for approval.') }));
     }
     if (on && on.ek) kok.appendChild(ekNot(on));
+    if (on && on.kut) kok.appendChild(kutNot(on));
     var form = h('form', { class: 'sheet kq-form', novalidate: true, 'data-sk-noform': true });
     var formHata = h('div', { class: 'kq-form-hata', tabindex: '-1' });
 
@@ -1596,6 +1641,12 @@
         yukleKapandi: function () { medyaYukle = false; medyaYukleBtn.hidden = true; },
         gecmis: medyaGecmis,
         izin: medyaIzin,
+        // K6: kapı kapalı/bilinmiyorsa (false/null, 404/503) bu üçü verilmez ve seçici eski üç sekmeyle açılır
+        kutuphane: !ORNEK && kutDurum() === true,
+        varlikListe: kutListe,
+        varlikResim: kutResim,
+        yayinVarlik: kutYayin,
+        kutHata: kutHata,
         tetik: btn,
         sec: medyaSecildi
       });
@@ -2679,6 +2730,53 @@
     }).then(function (on) {
       if (!on || my !== tur) return;
       ekAdresTemizle();
+      formGoster(null, '', my, on);
+    });
+  }
+  /* ---- Kütüphaneden planla (?kutuphane=<id>) ---- */
+  function kutAdresTemizle() {
+    var q = location.search.replace(/([?&])kutuphane=[^&#]*(&|$)/, function (m, a, b) { return b ? a : ''; });
+    if (q === '?') q = '';
+    try { history.replaceState(null, '', location.pathname + q + location.hash); } catch (e) { /* adres aynı kalır */ }
+  }
+  // Izgaranın bıraktığı yayın yanıtı: aynı id, https url, en çok 10 dk önce. Okununca silinir (yenilemede yeniden kullanılmaz).
+  function kutOku(id) {
+    var x = null;
+    try { x = JSON.parse(window.sessionStorage.getItem('smc-kut-yayin') || 'null'); } catch (e) { x = null; }
+    try { window.sessionStorage.removeItem('smc-kut-yayin'); } catch (e) { /* kapalı */ }
+    var yas = x ? Date.now() - Number(x.t) : NaN;
+    if (!x || typeof x !== 'object' || String(x.id) !== String(id) || typeof x.url !== 'string' || !/^https:\/\//.test(x.url) || x.url.length > MAX_MEDIA || !(yas >= 0 && yas < 600000)) return null;
+    return x;
+  }
+  function kutOn(x) {
+    var on = { kut: true };
+    if (!x) { on.kutHata = true; return on; }
+    var mime = String(x.mime || x.type || '').toLowerCase(), video = x.tur === 'video' || /^video/.test(mime); // lint-izin: MIME ASCII anahtar
+    on.media_url = x.url;
+    on.media_type = video ? 'video' : 'image';
+    on.li_bicim = video ? 'video' : 'image';
+    on.kutAd = String(x.ad || '').slice(0, 120);
+    on.platform = 'linkedin';
+    // WebM: LinkedIn ve Instagram MP4 ister; kanal TikTok/YouTube'a geçer (?ek= ile aynı kural)
+    if (video && mime !== 'video/mp4' && !/\.mp4$/i.test(urlYol(x.url))) { on.kutWebm = true; on.platform = ttAcik() ? 'tiktok' : ytAcik() ? 'youtube' : 'linkedin'; }
+    return on;
+  }
+  function kutNot(on) {
+    if (on.kutHata) return h('p', { class: 'bildirim bildirim-uyari', text: L('Kütüphane dosyası forma aktarılamadı (sayfa yenilendi ya da 10 dakikadan eski). Kütüphanede yeniden Yayınla\'ya bas ya da Medya seç › Kütüphanem sekmesini kullan.', 'The library file couldn\'t be added to the form (the page was refreshed or it is older than 10 minutes). Press Publish in the Library again, or use Choose media › My library.') });
+    if (on.kutWebm) return h('p', { class: 'bildirim bildirim-uyari', text: L('Kütüphanedeki WebM video forma eklendi. LinkedIn ve Instagram yalnız MP4 kabul eder; bu video yalnız TikTok ya da YouTube\'da yayınlanabilir.', 'The WebM video from your library was added to the form. LinkedIn and Instagram only accept MP4, so this video can only go to TikTok or YouTube.') });
+    var ad = on.kutAd || L('dosya', 'file');
+    return h('p', { class: 'bildirim bildirim-bilgi', text: L('Kütüphanedeki “' + ad + '” yayına hazırlandı ve forma eklendi. Metni yaz, gün ve saat seç, onaya gönder.', '“' + ad + '” from your library is ready to publish and was added to the form. Write the text, pick a day and time, and send it for approval.') });
+  }
+  function kutYukle(my) {
+    yukleniyor();
+    api('GET', '/publish/jobs').then(function (res) {
+      if (my !== tur) return;
+      if (!res.data || !res.data.ok) { sayfaHata(res, my); return; }
+      destekYaz(res.data);
+      var id = kutBekliyor;
+      kutBekliyor = '';
+      var on = kutOn(kutOku(id));
+      kutAdresTemizle();
       formGoster(null, '', my, on);
     });
   }
