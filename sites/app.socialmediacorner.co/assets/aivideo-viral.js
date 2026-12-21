@@ -19,12 +19,12 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok) {
   'use strict';
   var METIN = {
-    tr: { baslik: 'Viral paketi al', govde: 'Viral video hakkın kalmadı. Tek video 299 TL, 5’li paket 1.099 TL (KDV dahil, 12 ay geçerli).',
+    tr: { baslik: 'Viral paketi al', aciklama: 'Viral video hakkın kalmadı. Tek video 299 TL, 5’li paket 1.099 TL (KDV dahil, 12 ay geçerli).',
       not: 'Ödeme sonrası 1 iş günü içinde tanımlanır.', dugme: 'Paket talep et',
       notAl: 'Haklar ödeme anında tanımlanır.', tekli: 'Tek video', besli: '5’li paket', ek: 'Aylık ek paket · 5 video', ay: '/ay', hakAl: 'Viral hakkı al',
       donus: { tamam: 'Ödemen alındı, Viral hakların tanımlandı.', ek: 'Viral ek paketin açıldı, bu ayın 5 hakkı tanımlandı.',
         bekliyor: 'Ödemen doğrulanıyor; birkaç dakika içinde hakların görünecek.', hata: 'Ödeme tamamlanamadı. Kartından çekim yapıldıysa bize yaz.' } },
-    en: { baslik: 'Buy a Viral pack', govde: 'You have no Viral videos left. Single video $7, pack of 5 $25 (VAT included, valid for 12 months).',
+    en: { baslik: 'Buy a Viral pack', aciklama: 'You have no Viral videos left. Single video $7, pack of 5 $25 (VAT included, valid for 12 months).',
       not: 'Added within 1 business day after payment.', dugme: 'Request a pack',
       notAl: 'Credits are added as soon as the payment goes through.', tekli: 'Single video', besli: 'Pack of 5', ek: 'Monthly add-on · 5 videos', ay: '/month', hakAl: 'Get Viral credits',
       donus: { tamam: 'Payment received, your Viral credits have been added.', ek: 'Your Viral add-on is active; this month’s 5 credits have been added.',
@@ -98,7 +98,7 @@
     var s = d.createElement('section'); s.className = 'ck-kart av-kart av-viral'; s.id = 'av-viral';
     s.setAttribute('aria-labelledby', 'h-av-viral');
     var h = d.createElement('h2'); h.id = 'h-av-viral'; h.textContent = M.baslik; s.appendChild(h);
-    var p = d.createElement('p'); p.textContent = M.govde; s.appendChild(p);
+    var p = d.createElement('p'); p.textContent = M.aciklama; s.appendChild(p);
     var n = d.createElement('p'); n.className = 'ince'; n.textContent = sc.length ? M.notAl : M.not; s.appendChild(n);
     if (sc.length) {
       var g = d.createElement('div'); g.className = 'ck-btn-grup av-viral-al';

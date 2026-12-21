@@ -90,8 +90,9 @@
     function notNorm(s) {
       return String(s || '').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]/g, '').replace(/\s+/g, ' ').trim();
     }
+    function kiyas(x, y) { return x < y ? -1 : x > y ? 1 : 0; }   // yalnız eşitlik karşılaştırması: sabit kod sırası yeter
     function esit(a, b) {
-      return a.yildiz === b.yildiz && notNorm(a.not) === notNorm(b.not) && a.etiketler.slice().sort().join(',') === b.etiketler.slice().sort().join(',');
+      return a.yildiz === b.yildiz && notNorm(a.not) === notNorm(b.not) && a.etiketler.slice().sort(kiyas).join(',') === b.etiketler.slice().sort(kiyas).join(',');
     }
 
     /* ---------- kayıt kuyruğu: art arda değişiklikler birleşir, uçuştaki istek bitince son durum gider; hata = son kayıtlıya dön ---------- */

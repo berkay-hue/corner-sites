@@ -69,8 +69,8 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
   for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
-    const i = h.indexOf('<script src="/assets/aivideo.js?v=f39" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p7" defer></script>');
+    const i = h.indexOf('<script src="/assets/aivideo.js?v=f40" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p8" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +138,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p5"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p6"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p5", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p6", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p6", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p7", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);

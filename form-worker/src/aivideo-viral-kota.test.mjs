@@ -404,8 +404,8 @@ test("istemci aivideo-viral.js: kart kilitsiz planda bakiye 0 + alan varken; ba�
   assert.equal(AV.baglanti(true, "https://socialmediacorner.co"), "https://socialmediacorner.co/en/contact?konu=Viral%20pack#form");
   assert.equal(AV.baglanti(false, "javascript:alert(1)"), "");
   const { vr } = VIRAL_PAKET;
-  assert.ok(AV.METIN.tr.govde.includes(`${vr.tekli.tl.toLocaleString("tr-TR")} TL`) && AV.METIN.tr.govde.includes(`${vr.besli.tl.toLocaleString("tr-TR")} TL`) && AV.METIN.tr.govde.includes("KDV dahil"));
-  assert.ok(AV.METIN.en.govde.includes(`$${vr.tekli.usd}`) && AV.METIN.en.govde.includes(`$${vr.besli.usd}`) && AV.METIN.en.govde.includes("VAT included"));
+  assert.ok(AV.METIN.tr.aciklama.includes(`${vr.tekli.tl.toLocaleString("tr-TR")} TL`) && AV.METIN.tr.aciklama.includes(`${vr.besli.tl.toLocaleString("tr-TR")} TL`) && AV.METIN.tr.aciklama.includes("KDV dahil"));
+  assert.ok(AV.METIN.en.aciklama.includes(`$${vr.tekli.usd}`) && AV.METIN.en.aciklama.includes(`$${vr.besli.usd}`) && AV.METIN.en.aciklama.includes("VAT included"));
   assert.match(AV.METIN.tr.not, /1 iş günü içinde tanımlanır/);
   // F18-14: satın alma düğmeleri ödeme sayfasına
   assert.deepEqual(AV.FIYAT.vr_tekli, { tl: PAKET_KATALOG.vr_tekli.tl, usd: PAKET_KATALOG.vr_tekli.usd });
@@ -434,7 +434,7 @@ test("istemci aivideo-viral.js: kart kilitsiz planda bakiye 0 + alan varken; ba�
   assert.deepEqual(ana(AV.METIN.en.donus), ana(AV.METIN.tr.donus));
   const kaynak = SITE("assets/aivideo-viral.js");
   assert.ok(!/innerHTML\s*=/.test(kaynak), "innerHTML yok");
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f6" defer><\/script>/, p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f7" defer><\/script>/, p);
 });
 
 test("fiyat sayfaları: Viral paket notu gizli başlar, fiyatlar VIRAL_PAKET ile aynı (TR TL, EN USD, KDV dahil); yönetim formu yüklenir", () => {

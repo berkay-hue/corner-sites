@@ -252,7 +252,7 @@
     const nes = (Array.isArray(x.nesneler) ? x.nesneler.slice(0, 8) : []).filter(v => typeof v === 'string').map(v => metin(v, 24)).filter(Boolean).slice(0, 3);
     if (nes.length) s.nesneler = nes;
     // F14-3 klip sorgusu (sunucu sahneTemizle ile BİREBİR; küçük harf [a-z0-9], ≤4 kelime, ≤40 karakter)
-    const kq = typeof x.klip === 'string' ? x.klip.slice(0, 200).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 4) : [];
+    const kq = typeof x.klip === 'string' ? x.klip.slice(0, 200).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 4) : [];   // lint-izin: ASCII sorgu anahtarı, sunucu sahneTemizle ile birebir
     while (kq.length && kq.join(' ').length > 40) kq.pop();
     if (kq.length) s.klip = kq.join(' ');
     const h = hareketTemizle(x.hareket);

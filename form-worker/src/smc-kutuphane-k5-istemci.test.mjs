@@ -673,12 +673,12 @@ test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f1) ile
   assert.doesNotMatch(src + oku("assets/aivideo-klip.js"), /createObjectURL/, "varlık blob değil, imzalı adres");
 });
 
-test("?v + CSP: iki AI Video sayfası aivideo-klip f7 + aivideo-klip-arayuz f5; aivideo.js bütçede (≤889 satır, K5 satırı yok); img-src api alan adı", () => {
+test("?v + CSP: iki AI Video sayfası aivideo-klip f7 + aivideo-klip-arayuz f6; aivideo.js bütçede (≤889 satır, K5 satırı yok); img-src api alan adı", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.ok(h.includes('<script src="/assets/aivideo-klip.js?v=f7" defer></script>'), p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f5" defer></script>'), p);
-    assert.ok(!/aivideo-klip(-arayuz)?\.js\?v=f[0-46]"/.test(h), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f6" defer></script>'), p);
+    assert.ok(!/aivideo-klip(-arayuz)?\.js\?v=f[0-5]"/.test(h), p);
   }
   const av = oku("assets/aivideo.js");
   assert.ok(av.split("\n").length - 1 <= 889, "aivideo.js satır bütçesi");
