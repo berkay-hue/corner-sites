@@ -167,7 +167,7 @@ test('hak-cip: ku() ed()\'yi çağırır (av → ku → ed), smcHak.ed dışa a�
 
 /* ---- sayfalar ---- */
 for (const [dil, H] of Object.entries(SAYFA)) {
-  test(`sayfa ${dil}: yapı, ?v, CSP uyumu, kapalı durum, Dışa aktar Yakında`, () => {
+  test(`sayfa ${dil}: yapı, ?v, CSP uyumu, kapalı durum, MP4 dışa aktar (E1b)`, () => {
     const en = dil === 'en';
     const T = (tr, e) => (en ? e : tr);
     assert.match(H, new RegExp(`<html lang="${dil}">`));
@@ -179,15 +179,17 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes(`<title>${T('Editör', 'Editor')} · Social Media Corner</title>`));
     // dil değiştirici karşı sayfanın Editör'üne gider
     assert.ok(H.includes(T('<a href="/en/editor" hreflang="en" lang="en" data-sabit>', '<a href="/editor" hreflang="tr" lang="tr" data-sabit>')), 'dil bağlantısı');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f2">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f3">'));
     assert.ok(!H.includes('/assets/varlik.css'), 'varlik.css yok');
-    // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → editor.js, smc-hesap'tan ÖNCE (defer sırası)
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f1" defer', '/assets/editor-oynat.js?v=f2" defer',
-      '/assets/editor.js?v=f2" defer', '/assets/smc-hesap.js?v=f29" defer',
+    // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → (E1b) aivideo-mux → video-kodla → editor-disa → editor.js,
+    // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f2" defer', '/assets/editor-oynat.js?v=f3" defer',
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f1" defer', '/assets/editor-disa.js?v=f1" defer',
+      '/assets/editor.js?v=f3" defer', '/assets/smc-hesap.js?v=f29" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, editor, smc-hesap, ust-hesap, hak-cip');
-    for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, aivideo-mux, video-kodla, editor-disa, editor, smc-hesap, ust-hesap, hak-cip');
+    for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
     // Kütüphane sayfa betikleri taşınmadı
     for (const yok of ['/assets/varlik-sayfa.js', '/assets/varlik-kit.js', '/assets/rakip-radar']) {
       assert.ok(!H.includes(yok), 'olmamalı: ' + yok);
@@ -196,8 +198,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes(`<h1 id="h-editor" tabindex="-1">${T('Editör', 'Editor')}</h1>`));
     assert.ok(H.includes('<section data-ekran="ana" aria-labelledby="h-editor" hidden>'));
     assert.equal((H.match(/<div id="ed-kok" class="ed-kok"><\/div>/g) || []).length, 1);
-    assert.ok(H.includes(`<button type="button" class="btn btn-cizgi" id="ed-disa" disabled aria-describedby="ed-disa-not">${T('Dışa aktar', 'Export')}</button>`));
-    assert.ok(H.includes(`<span class="ed-rozet" id="ed-disa-not">${T('Yakında', 'Coming soon')}</span>`));
+    assert.ok(H.includes(`<button type="button" class="btn btn-cizgi" id="ed-disa" disabled>${T('MP4 dışa aktar', 'Export MP4')}</button>`));
+    assert.ok(!H.includes('ed-rozet') && !H.includes('ed-disa-not'), 'Yakında rozeti kalktı (E1b)');
     assert.ok(H.includes('<div class="sheet ed-kapali" id="ed-kapali" role="status" hidden>'), 'kapalı durum gizli başlar');
     assert.ok(H.includes(`<h2 class="ed-kapali-b">${T('Bu özellik henüz hesabında açık değil', 'This feature isn’t enabled on your account yet')}</h2>`));
     assert.ok(H.includes(`<a class="btn btn-cizgi" href="${T('/kutuphane', '/en/library')}">${T('Kütüphaneyi aç', 'Open library')}</a>`));
@@ -213,7 +215,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
 }
 
 test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli, forced-colors bloğu', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f2'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f3'));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(CSS), 'hex renk yok');
   assert.ok(!/\brgba?\(|\bhsla?\(/.test(CSS), 'rgb/hsl yok');
   assert.ok(!/z-index\s*:\s*-?\d/.test(CSS), 'sayısal z-index yok');
@@ -224,7 +226,7 @@ test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli,
 });
 
 test('editor-cizelge.js: DOM/ağ yok, window.smcEditorCizelge + module.exports, ?v başlığı', () => {
-  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f1'));
+  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f2'));
   const kod = CIZ_SRC.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const yasak of ['document', 'fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'innerHTML', 'eval(', 'Function(', 'setTimeout']) {
     assert.ok(!kod.includes(yasak), 'yasak: ' + yasak);
@@ -561,8 +563,8 @@ const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
 const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f2'));
-  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f2'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f3'));
+  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f3'));
   for (const [ad, src] of [['editor.js', ED_SRC], ['editor-oynat.js', OYN_SRC]]) {
     const kod = kodYalin(src);
     for (const yasak of ['fetch(', 'XMLHttpRequest', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'eval(', 'new Function', 'document.write',
@@ -830,15 +832,16 @@ test('HEVC: canPlayType tipi; .mov açılamazsa engel (hevc / oynatilamaz), aç�
   assert.ok(/HEVC/.test(E.M.tr.hevc) && /HEVC/.test(E.M.en.hevc));
 });
 
-test('Dışa aktar: HTML\'de devre dışı + Yakında/Coming soon; editor.js etkinleştirmez ve dinlemez', () => {
+test('Dışa aktar (E1b): HTML\'de devre dışı başlar, rozet yok; editor.js proje+klip varken etkinleştirir ve dinler', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
     const m = H.match(/<button[^>]*id="ed-disa"[^>]*>/);
     assert.ok(m && /\sdisabled[\s>]/.test(m[0]), dil + ' disabled');
-    assert.ok(H.includes(dil === 'en' ? '>Coming soon</span>' : '>Yakında</span>'), dil + ' rozet');
+    assert.ok(!H.includes('>Coming soon</span>') && !H.includes('>Yakında</span>'), dil + ' rozet yok');
   }
   const kod = kodYalin(ED_SRC);
-  assert.ok(!kod.includes('ed-disa'), 'editor.js dışa aktar düğmesine dokunmaz (E1b)');
-  assert.ok(!/\.disabled\s*=\s*false/.test(kod) || !kod.includes('ed-disa'));
+  assert.ok(kod.includes("d.getElementById('ed-disa')"), 'editor.js düğmeyi bulur');
+  assert.ok(kod.includes("disaB.addEventListener('click',disaBaslat)"), 'tıklama dinlenir');
+  assert.ok(kod.includes('disaB.disabled=!S.proje||!kl().length||!!DS'), 'yalnız proje + klip varken ve dışa aktarma sürmüyorken etkin');
 });
 
 test('editor.html / en: E1a iletişim kutuları (kütüphane seçici video/görsel, sil, çık) ve EN metinleri', () => {

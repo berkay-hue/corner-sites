@@ -93,7 +93,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f1",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f2", "editor-cizelge.js": "f1", "editor-oynat.js": "f2", "editor.js": "f2",
+    "editor.css": "f3", "editor-cizelge.js": "f2", "editor-oynat.js": "f3", "editor.js": "f3",
+    /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
+    "editor-disa.js": "f1",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
@@ -125,15 +127,16 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
   /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */
-  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js", "editor-disa.js"]) assert.equal(sayi[ad], 2, ad);
+  /* E1b: aivideo-mux.js + video-kodla.js iki AI Video + iki Editör sayfasında */
+  for (const ad of ["aivideo-mux.js", "video-kodla.js"]) assert.equal(sayi[ad], 4, ad);
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);
   /* AI Video projeleri modülü (F8b) yalnız içerik geçmişinde (hesap/gecmis.html + en/hesap/history.html); ai-video sayfaları kendi DB kodunu kullanır */
   assert.equal(sayi["aivideo-projeler.js"], 2);
-  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js",
-    /* E1b: kodlayıcı/mux/ses ortak modülü; şimdilik yalnız iki AI Video sayfasında (mux'tan sonra, disa'dan önce) */
-    "video-kodla.js",
+  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js",
+    /* E1b: aivideo-mux.js + video-kodla.js Editör sayfalarında da yüklenir (yukarıda 4 sayfa denetimi) */
     /* F9D2: paket kaydı + hareket paketleri yalnız ai-video sayfalarında, motordan önce */
     "aivideo-paket/kayit.js", "aivideo-paket/neon.js", "aivideo-paket/editoryal.js", "aivideo-paket/brutal.js", "aivideo-paket/sinematik.js",
     /* F9D3: dört paket daha */
