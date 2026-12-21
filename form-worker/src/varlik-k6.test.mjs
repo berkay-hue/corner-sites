@@ -218,9 +218,18 @@ test("tür: pdf 400 varlik_tur; KV'nin almadığı içerik türü (webp, quickti
   const s = setup();
   fails(await s.yayin(s.varlik(1, "pdf")), 400, "varlik_tur");
   assert.equal(s.R2.gets.length, 0);
-  fails(await s.yayin(s.varlik(1, "gorsel", { mime: "image/webp" })), 415, "media_type");
-  fails(await s.yayin(s.varlik(1, "video", { mime: "video/quicktime" })), 415, "media_type");
-  assert.equal(s.R2.cancels.length, 2);
+  // Satırın mime'ı yayın deposunda yok: R2 okunmadan 415 { mime } (istemci iletisi / Yayınla gizleme için)
+  const w = await s.yayin(s.varlik(1, "gorsel", { mime: "image/webp" }));
+  fails(w, 415, "media_type");
+  assert.deepEqual(w.body, { ok: false, error: "media_type", mime: "image/webp" });
+  const q = await s.yayin(s.varlik(1, "video", { mime: "video/quicktime" }));
+  assert.deepEqual(q.body, { ok: false, error: "media_type", mime: "video/quicktime" });
+  assert.equal(s.R2.gets.length, 0, "satır mime'ı R2'den önce");
+  // Satır uygun ama R2 httpMetadata uygun değil (tutarsız nesne): R2 akışı iptal, 415 { mime } nesnenin türüyle
+  const t = await s.yayin(s.varlik(1, "gorsel", { mime: "image/png", ct: "image/webp" }));
+  assert.deepEqual(t.body, { ok: false, error: "media_type", mime: "image/webp" });
+  assert.equal(t.status, 415);
+  assert.equal(s.R2.cancels.length, 1);
   assert.equal(s.MEDYA.puts.length, 0, "sayaç da artmaz");
 });
 

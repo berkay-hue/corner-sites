@@ -449,8 +449,8 @@ export const KIT_ROUTES = {
 // Hazır görsel/logo/video, yayın kuyruğunun geçici deposuna (MEDYA KV, 7 gün) kopyalanır; dönen adres işin media_url'i olur.
 // Sıra: bayrak 404 → R2 bağlaması 503 (gate) → yayın kapıları/site/MEDYA 503 not_ready + Pro planı 403 plan_required (publish.js
 // mediaKapi = POST /publish/media'nın needPlan'ı) → sahiplik user_id + site + hazir 404 → tür (pdf) 400 varlik_tur → boyut
-// (satır, sonra R2 nesnesi) 413 size → içerik türü (R2 httpMetadata, yoksa satırın mime'ı) KV listesinde değilse (webp,
-// quicktime) 415 media_type → publish-media.js mediaStore: /publish/media ile ORTAK günlük sayaç (aynı anahtar/tavan, 429 rate)
+// (satır, sonra R2 nesnesi) 413 size → içerik türü (önce satırın mime'ı R2'den önce, sonra R2 httpMetadata, yoksa satırın
+// mime'ı) KV listesinde değilse (webp, quicktime) 415 media_type { mime } → publish-media.js mediaStore: /publish/media ile ORTAK günlük sayaç (aynı anahtar/tavan, 429 rate)
 // + KV yazımı + aynı { ok, url, type, size } yanıtı. Bayt JS'e kopyalanmaz: R2 get().body doğrudan KV put'a akar.
 const YAYIN_TUR = ["gorsel", "logo", "video"];
 const akisBirak = b => { try { b?.cancel?.()?.catch?.(() => {}); } catch { /* akış kilitli/kapalı */ } };
@@ -460,6 +460,10 @@ async function yayin(c, id) {
   const r = await sahip(c, id, " AND durum = 'hazir'");
   if (!YAYIN_TUR.includes(r.tur)) hata("varlik_tur", 400);
   if (Number(r.boyut) > MEDIA_MAX) hata("size", 413, { max: MEDIA_MAX }); // R2'ye gitmeden
+  // Kütüphane webp/quicktime alır, yayın deposu (/publish/media TYPES) almaz: satırın mime'ıyla R2'ye gitmeden 415; { mime }
+  // istemcinin "bu biçim yayınlanamaz" iletisini ve ızgarada Yayınla'yı gizlemesini sağlar (liste de mime döner).
+  const rm = String(r.mime || "").toLowerCase();
+  if (rm && !mediaTypeOk(rm)) hata("media_type", 415, { mime: rm });
   const o = await c.env.VARLIK.get(r.anahtar);
   if (!o?.body) hata("not_found", 404);
   const type = String(o.httpMetadata?.contentType || r.mime || "").split(";")[0].trim().toLowerCase();
@@ -467,7 +471,7 @@ async function yayin(c, id) {
   try {
     if (!Number.isSafeInteger(size) || size <= 0) hata("not_found", 404);
     if (size > MEDIA_MAX) hata("size", 413, { max: MEDIA_MAX });
-    if (!mediaTypeOk(type)) hata("media_type", 415);
+    if (!mediaTypeOk(type)) hata("media_type", 415, { mime: type });
   } catch (e) { akisBirak(o.body); throw e; }
   let out;
   try { out = await mediaStore(c.env, new URL(c.api), c.user, type, size, o.body); } catch (e) { akisBirak(o.body); throw e; }
