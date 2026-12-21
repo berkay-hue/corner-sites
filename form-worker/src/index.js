@@ -96,9 +96,12 @@ const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k
 // K4 marka kiti: PUT kapıda, silme serbest
 const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil"]);
 const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ (varlik|marka-kit)(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
+// E1a editör projeleri (editor modülü, /app/editor…): oluşturma (POST) ve kaydetme (PUT) kapıda; silme serbest
+const EDITOR_FREE = new Set(["POST editor/:id/sil"]);
+const editorGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ editor(\/|$)/.test(k) && !EDITOR_FREE.has(k); };
 const gatedPath = (m, p) => {
   if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
-  if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p) || varlikGated(m, p);
+  if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p) || varlikGated(m, p) || editorGated(m, p);
   return GATED.has(`${m} ${p}`);
 };
 const seoCheck = async req => { try { return (await req.clone().json())?.check === true; } catch { return false; } };

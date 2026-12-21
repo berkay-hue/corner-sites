@@ -44,6 +44,8 @@ export const APP_ROUTES = Object.freeze([
   "GET /app/marka-kit", "PUT /app/marka-kit", "POST /app/marka-kit/sil",
   // K6 kütüphaneden yayın (src/varlik.js YAYIN_ROUTES; aynı bayrak/kapı + /publish/media plan/sayaç, göç yok)
   "POST /app/varlik/:id/yayin",
+  // E1a editör projeleri (src/editor.js EDITOR_ROUTES; AIVIDEO_F18 "editor" kapalıyken 404, göç 0052)
+  "GET /app/editor", "POST /app/editor", "GET /app/editor/:id", "PUT /app/editor/:id", "POST /app/editor/:id/sil",
 ]);
 
 export const SITES = {
