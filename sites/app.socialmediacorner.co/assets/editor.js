@@ -740,10 +740,11 @@ function sonucKur(o){
   var sira=el('div','ed-sonuc-sira');
   var indirB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-indir',T('indir'));
   var kayB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-kaydet',T('kutuphane_kaydet'));
-  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false'});
+  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false','aria-describedby':'ed-sonuc-kanal ed-sonuc-uyari'});
   sira.appendChild(indirB);sira.appendChild(kayB);sira.appendChild(yayB);kutu.appendChild(sira);
-  kutu.appendChild(el('p','ed-sonuc-kanal',kanalMetin(dil)));
-  var uy=el('p','ed-sonuc-uyari','');uy.hidden=true;kutu.appendChild(uy);
+  /* E4-ek: kanal satırı + 25 MB uyarısı Yayınla'nın açıklaması (düğme pencere altlığına taşınsa da bağ kalır) */
+  kutu.appendChild(el('p','ed-sonuc-kanal',kanalMetin(dil),{id:'ed-sonuc-kanal'}));
+  var uy=el('p','ed-sonuc-uyari','',{id:'ed-sonuc-uyari'});uy.hidden=true;kutu.appendChild(uy);
   var not=el('p','ed-sonuc-not','',{role:'status'});kutu.appendChild(not);
   var host=el('div','ed-yy-kart',null,{id:'ed-yy-kart'});kutu.appendChild(host);
   o.kap.appendChild(kutu);
@@ -783,6 +784,8 @@ function sonucKur(o){
     if(yayinDenetle(s.blob)==='boyut')a.bildir(boyutUyari(),'uyari');
     s.yayin=Y.ac({blob:s.blob,mime:videoMime(s.blob,s.uzanti),sureSn:s.sure,caption:'',baslik:o.baslik||'',aiEtiketi:false,aiUretim:false,kok:host});
     yayB.setAttribute('aria-expanded',s.yayin?'true':'false');
+    /* E4-ek: düğme pencere altlığındaysa kart DOM'da ondan önce açılır; odak (ve kaydırma) kartın başlığına */
+    if(s.yayin&&yayB.parentNode!==sira)kartOdak();
     if(!s.yayin)yaz(T('yayin_yok'),'hata');
   });
   function kartAcik(){var k=s.yayin&&s.yayin.kok;return !!k&&k.isConnected!==false}

@@ -12,7 +12,8 @@
    (E6c-ek: aynı klibin sinir_klip_sure / _kirp / _webm satırı klipUyari satırını tekrarlamaz; WebM süresi okunamayan klip
    engellemeyen 'uyari' satırıdır).
    E4-ek: bitti'de kartın "Yayınla / Paylaş" düğmesi altlığın sağına taşınır (ikincil solda, birincil sağda; tek öğe, aynı
-   işleyici) ve odak ona gider; mobilde altlık tam genişlik sütun, DOM sırası = görsel sıra (birincil en altta).
+   işleyici) ve odak ona gider; mobilde altlık tam genişlik sütun, DOM sırası = görsel sıra (birincil en altta). Yayın kartı
+   açılınca (aria-expanded="true") altlıktaki düğme ikincile döner; odağı editor.js karta verir.
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -344,8 +345,10 @@
     function goster(x, v) { if (x) x.hidden = !v; }
     /* E4-ek: bitti'de sonuç kartının birincili (editor.js sonucKur "Yayınla / Paylaş", .ed-sonuc-yayinla) altlığın sağına
        taşınır: tek öğe, aynı işleyici (çift düğme yok); altlıkta btn-kucuk düşer (44 px dokunma). bitti dışında (ayar, kapali…)
-       kartta eski yerine döner. Kart bırakıldıysa (editor.js birak / yeni sonuç) taşınan düğme altlıktan çıkarılır. */
-    var tasinan = null;
+       kartta eski yerine döner. Kart bırakıldıysa (editor.js birak / yeni sonuç) taşınan düğme altlıktan çıkarılır.
+       Yayın kartı açıkken (aria-expanded="true") düğme yalnız karta odak taşır: altlıkta ikincile döner (dolgu yanlış eylemde
+       kalmaz); editor.js işleyicisinden SONRA çalışan dinleyici yeniden yerleştirir. */
+    var tasinan = null, dinli = null;
     function yayinYerlestir(s) {
       var kart = U.kap && U.kap.querySelector('.ed-sonuc');
       if (tasinan && tasinan.kart !== kart) {
@@ -356,15 +359,21 @@
         if (!tasinan) {
           var b = kart.querySelector('.ed-sonuc-yayinla');
           if (!b || !b.parentNode) return;
-          tasinan = { b: b, kart: kart, ev: b.parentNode, sonraki: b.nextElementSibling, kucuk: b.classList.contains('btn-kucuk') };
+          tasinan = { b: b, kart: kart, ev: b.parentNode, sonraki: b.nextElementSibling, kucuk: b.classList.contains('btn-kucuk'),
+            ana: b.classList.contains('btn-ana'), cizgi: b.classList.contains('btn-cizgi') };
           b.classList.remove('btn-kucuk');
+          if (dinli !== b) {
+            dinli = b;
+            b.addEventListener('click', function () { if (tasinan && tasinan.b === b && durum === 'bitti') yayinYerlestir('bitti'); });
+          }
         }
         if (U.alt.lastElementChild !== tasinan.b) U.alt.appendChild(tasinan.b);
-        tasinan.b.setAttribute('data-ck-birincil', '');
+        birincilYap(tasinan.b, tasinan.b.getAttribute('aria-expanded') !== 'true');
       } else if (tasinan) {
         var t = tasinan; tasinan = null;
         if (t.sonraki && t.sonraki.parentNode === t.ev) t.ev.insertBefore(t.b, t.sonraki); else t.ev.appendChild(t.b);
         if (t.kucuk) t.b.classList.add('btn-kucuk');
+        t.b.classList.toggle('btn-ana', t.ana); t.b.classList.toggle('btn-cizgi', t.cizgi);
         t.b.removeAttribute('data-ck-birincil');
       }
     }

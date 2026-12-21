@@ -312,7 +312,8 @@ function sonucKart(belge, panel) {
   const b = (c) => { const x = belge.createElement('button'); x.className = c; sira.appendChild(x); return x; };
   const ind = b('btn btn-cizgi btn-kucuk ed-sonuc-indir'), kay = b('btn btn-cizgi btn-kucuk ed-sonuc-kaydet'), yay = b('btn btn-ana btn-kucuk ed-sonuc-yayinla');
   const yuva = belge.createElement('div'); yuva.className = 'ed-yy-kart'; kart.appendChild(yuva);
-  let tik = 0; yay.addEventListener('click', () => { tik++; });
+  // editor.js yayB işleyicisi gibi: kart açılınca aria-expanded="true"
+  let tik = 0; yay.addEventListener('click', () => { tik++; yay.setAttribute('aria-expanded', 'true'); });
   panel.appendChild(kart);
   return { kart, sira, ind, kay, yay, yuva, tik: () => tik };
 }
@@ -430,6 +431,37 @@ test('E4-ek pencere: bitti\'de kartın birincili altlığın sağında (ikincil 
   assert.equal(inst.durum(), 'kapali');
   assert.equal(K.yay.parentNode, K.sira);
   assert.equal(alt.querySelectorAll('.ed-sonuc-yayinla').length, 0);
+});
+
+test('E4-ek inceleme: yayın kartı açılınca altlıktaki Yayınla ikincile döner (tek dolgulu birincil işi yapmayan düğmede kalmaz); karta dönünce özgün sınıflar', () => {
+  const { inst, belge, dlg, $ } = pencereKur();
+  const alt = $('ed-dp-alt');
+  inst.ac(); $('ed-dp-baslat').click();
+  const K = sonucKart(belge, $('ed-disa-panel'));
+  inst.bitti('ok', 'video.mp4 hazır');
+  assert.ok(K.yay.classList.contains('btn-ana') && K.yay.hasAttribute('data-ck-birincil'), 'kart kapalıyken birincil');
+  K.yay.click();
+  assert.equal(K.tik(), 1);
+  assert.equal(K.yay.getAttribute('aria-expanded'), 'true');
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false, 'kart açık: altlıktaki düğme birincil değil');
+  assert.ok(K.yay.classList.contains('btn-cizgi') && !K.yay.classList.contains('btn-ana'));
+  assert.equal(dlg.querySelectorAll('[data-ck-birincil]').filter((x) => !x.hidden).length, 0, 'dolgulu yanlış eylem yok');
+  assert.equal(alt.lastChild, K.yay, 'yeri değişmez');
+  // ayar → karta döner: özgün sınıflar (btn-ana, btn-kucuk), birincil işareti yok
+  $('ed-dp-ayarla').click();
+  assert.equal(K.yay.parentNode, K.sira);
+  assert.ok(K.yay.classList.contains('btn-ana') && !K.yay.classList.contains('btn-cizgi') && K.yay.classList.contains('btn-kucuk'));
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
+  // Hazır videoya dön: kart hâlâ açık → altlıkta ikincil, odak düğmede (tıklayınca editor.js karta taşır)
+  $('ed-dp-sonuca').click();
+  assert.equal(alt.lastChild, K.yay);
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
+  assert.ok(K.yay.classList.contains('btn-cizgi'));
+  assert.equal(belge.activeElement, K.yay);
+  // ikinci tıklama dinleyiciyi çoğaltmaz, durum aynı
+  K.yay.click();
+  assert.equal(K.tik(), 2);
+  assert.ok(K.yay.classList.contains('btn-cizgi'));
 });
 
 test('E4-ek pencere: kart bırakılınca (yeni aktarma / proje değişimi) altlıkta yetim Yayınla kalmaz; yeni kartın düğmesi taşınır; onay düzeni değişmez', () => {
@@ -629,6 +661,11 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
   assert.match(CSS, /\.ed-dp-kap \.ed-sonuc-sira \.btn\{min-block-size:var\(--ck-h-md\)/);
   assert.match(CSS, /@media \(max-width:599\.98px\)\{[^@]*\.ed-dp-kap \.ed-sonuc-sira\{flex-direction:column;align-items:stretch\}/);
   assert.match(CSS, /\.ed-dp-alt\{justify-content:flex-end\}/, 'masaüstü: birincil sağda');
+  // E4-ek inceleme: <600 px'te ayak düğmeleri 48 px (--ck-h-lg), kart düğmeleri ince işaretçide de --dokunma (--ck-h-md 40'ı ezer)
+  const dar = CSS.slice(CSS.indexOf('@media (max-width:599.98px){'));
+  assert.match(dar, /^@media \(max-width:599\.98px\)\{[^@]*\.ed-dp-alt \.btn,\.ed-dp-onay-e \.btn\{min-block-size:var\(--ck-h-lg\)\}/);
+  assert.match(dar, /^@media \(max-width:599\.98px\)\{[^@]*\.ed-dp-kap \.ed-sonuc-sira \.btn\{min-block-size:var\(--dokunma\)\}/);
+  assert.ok(CSS.indexOf('.ed-dp-kap .ed-sonuc-sira .btn{min-block-size:var(--ck-h-md)') < CSS.indexOf('.ed-dp-kap .ed-sonuc-sira .btn{min-block-size:var(--dokunma)}'), 'dar ekran kuralı sonra (aynı özgüllük)');
   assert.match(CSS, /body\.ed-mb-acik \.st-ust-orta \.pn-menu\{display:inline-grid\}/, 'mobilde menü düğmesi üst çubukta');
   assert.match(CSS, /#ed-bos-sec>\.ed-sec-durum\{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset\(50%\)/);
 });
@@ -678,6 +715,10 @@ test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bild
   // E4-ek: pencere bitti'deyse İndir'e odak çekilmez; birak altlığa taşınmış Yayınla'yı da kaldırır
   assert.ok(ED.includes("if(ayni&&SON&&!(DP&&DP.durum()==='bitti'))SON.odak.focus();"));
   assert.ok(ED.includes('if(yayB.parentNode&&yayB.parentNode!==sira)yayB.parentNode.removeChild(yayB);'));
+  // E4-ek inceleme: altlıktaki Yayınla kartı açınca odak karta (kart DOM'da düğmeden önce); kanal/uyarı düğmenin açıklaması
+  assert.ok(ED.includes("yayB.setAttribute('aria-expanded',s.yayin?'true':'false');\n    /* E4-ek"));
+  assert.ok(ED.includes('if(s.yayin&&yayB.parentNode!==sira)kartOdak();'));
+  assert.ok(ED.includes("'aria-describedby':'ed-sonuc-kanal ed-sonuc-uyari'"));
   assert.ok(KOD.includes("kart.querySelector('.ed-sonuc-yayinla')"), 'pencere kartın birincilini sınıfla bulur (yayın kartındaki .btn-ana değil)');
   assert.ok(ED.includes('if(DP)DP.bosListe(durum,yeniB,!S.liste.length);'));
   assert.ok(ED.includes('if(DP)DP.bosSec(secDurum,!secIz.children.length);'));
