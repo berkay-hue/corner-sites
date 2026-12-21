@@ -2,12 +2,14 @@
 // Yalnız uç listesi olan sitede (app.socialmediacorner.co, sites.js APP_ROUTES) ve AIVIDEO_F18 "editor" bayrağı açıkken
 // (f18Acik: anahtar yoksa ya da "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). Tablo yoksa 503 not_ready.
 // Gerçek kapı sırası (öbür /app uçlarıyla, ör. varlik, aynı):
-//   1. index.js: Origin süzgeci, IP yasağı 403 banned, ardından POST /app/editor, PUT /app/editor/:id ve POST /app/editor/:id/ai için e-posta
+//   1. index.js: Origin süzgeci, IP yasağı 403 banned, ardından POST /app/editor, PUT /app/editor/:id, POST /app/editor/:id/ai ve
+//      POST /app/editor/:id/geri için e-posta
 //      doğrulama kapısı (editorGated; oturumu açık ama e-postası doğrulanmamış hesap → 403 email_unverified). Bu kapı platform()'dan
 //      ÖNCE çalışır: doğrulanmamış hesap bayrak kapalıyken de, tablo yokken de, gövde 128 KB'ı aşsa da 403 email_unverified alır.
 //   2. platform(): site uç izin listesi 404 → gövde (POST/PUT) > 128 KB 413 size / bozuk JSON 400 json → oturum yok 401 auth.
 //   3. burada: bayrak kapalı 404 not_found → bozuk id 404 → tablo yok 503 not_ready → uca özgü denetimler.
 // Silme ve GET'ler e-posta kapısında değil.
+// E4: başarılı PUT eski hâli editor_surum'a yazar (son EDITOR_GECMIS), silme geçmişi de siler; geçmiş/geri bildirim uçları editor-gecmis.js.
 // Kredi ve AI burada yok: E3 AI kurgu ayrı dosyada (editor-ai.js, POST /app/editor/:id/ai; hata/gate/varlikDenetle buradan); dışa aktarma E1b. Klip kaynağı yalnız "varlik:<id>": kullanıcının (user_id + site) hazır
 // video/görsel varlığı; kayıtta tek sorguyla denetlenir (varlikSahipTurler). Dosya baytına dokunulmaz (yalnız D1).
 // Belgenin HERHANGİ bir yerindeki (bilinmeyen alanlar dahil) tam "varlik:<id>" dizgesi de aynı sorguda sahiplik denetiminden geçer
@@ -27,6 +29,7 @@ export const EDITOR_LISTE = 100; // GET /app/editor en çok
 export const EDITOR_KLIP_MAX = 200;
 export const EDITOR_AD_MAX = 80;
 export const EDITOR_ORAN = ["9:16", "1:1", "16:9"];
+export const EDITOR_GECMIS = 10; // E4: proje başına saklanan eski sürüm (editor_surum)
 export const EDITOR_KLIP_TUR = ["video", "gorsel"]; // pdf ve logo klip olamaz
 // platform.js gövde sınırı (MAX_BODY 20 KB yetmez): 64 KB proje + ad + kaçışlar; bunu aşan gövde platform'da 413 size,
 // altındaki ama 64 KB'ı aşan proje burada 413 boyut { max } (istemci açık ileti gösterir)
@@ -148,9 +151,29 @@ async function yaz(c, id) {
   const ad = b.ad === undefined ? null : adOf(b.ad);
   const p = projeDogrula(b.json);
   await varlikDenetle(c, p);
-  const r = await db.prepare(`UPDATE editor_proje SET ad = COALESCE(?, ad), json = ?, surum = surum + 1, updated_at = datetime('now')
+  const guncelle = db.prepare(`UPDATE editor_proje SET ad = COALESCE(?, ad), json = ?, surum = surum + 1, updated_at = datetime('now')
     WHERE ${SAHIP} AND surum = ? AND created_at = COALESCE(?, created_at) RETURNING id, ad, surum, updated_at, created_at`)
-    .bind(ad, p.metin, ...own, b.surum, ca).first();
+    .bind(ad, p.metin, ...own, b.surum, ca);
+  let r;
+  try {
+    // E4 geçmiş (0053 editor_surum): aynı batch'te (tek işlem) ESKİ hâl, UPDATE ile aynı koşulla kopyalanır (UPDATE eşleşmezse kopya da
+    // olmaz), ardından proje başına en yeni EDITOR_GECMIS dışındakiler silinir. Proje JSON'una gömülmez.
+    const res = await db.batch([
+      db.prepare(`INSERT INTO editor_surum (proje_id, user_id, surum, json, boyut, created_at)
+        SELECT id, user_id, surum, json, length(CAST(json AS BLOB)), updated_at FROM editor_proje
+        WHERE ${SAHIP} AND surum = ? AND created_at = COALESCE(?, created_at)`).bind(...own, b.surum, ca),
+      guncelle,
+      db.prepare(`DELETE FROM editor_surum WHERE proje_id = ? AND user_id = ? AND id NOT IN
+        (SELECT id FROM editor_surum WHERE proje_id = ? AND user_id = ? ORDER BY surum DESC, id DESC LIMIT ${EDITOR_GECMIS})`)
+        .bind(id, c.user.id, id, c.user.id),
+    ]);
+    r = res[1]?.results?.[0] || null;
+  } catch (e) {
+    // 0053 uygulanmadıysa PUT yine çalışır (geçmiş atlanır, günlüğe yazılır); başka hata aynen
+    if (!(noTable(e) && /editor_surum/.test(String(e?.message)))) throw e;
+    console.log(JSON.stringify({ editor_gecmis: "migration_pending", proje: id }));
+    r = await guncelle.first();
+  }
   if (r) return { proje: r };
   const son = await simdi();
   if (!son || (ca !== null && ca !== son.created_at)) hata("not_found", 404);
@@ -158,8 +181,23 @@ async function yaz(c, id) {
 }
 
 // POST /app/editor/:id/sil → { id, silindi: true }; yoksa 404
+// E4: geçmiş (editor_surum) aynı batch'te silinir; proje bu kullanıcının değilse user_id koşulu yüzünden başkasının geçmişine dokunulmaz
+// (ve proje silme satırı dönmez → 404, batch'te silinen geçmiş yalnız bu kullanıcının o id'deki satırlarıdır). 0053 yoksa yalnız proje.
 async function sil(c, id) {
-  const r = await c.env.DB.prepare(`DELETE FROM editor_proje WHERE ${SAHIP} RETURNING id`).bind(id, c.user.id, c.site).first();
+  const db = c.env.DB;
+  const projeSil = db.prepare(`DELETE FROM editor_proje WHERE ${SAHIP} RETURNING id`).bind(id, c.user.id, c.site);
+  let r;
+  try {
+    const res = await db.batch([
+      db.prepare(`DELETE FROM editor_surum WHERE proje_id = ? AND user_id = ?
+        AND EXISTS (SELECT 1 FROM editor_proje WHERE ${SAHIP})`).bind(id, c.user.id, id, c.user.id, c.site),
+      projeSil,
+    ]);
+    r = res[1]?.results?.[0] || null;
+  } catch (e) {
+    if (!(noTable(e) && /editor_surum/.test(String(e?.message)))) throw e;
+    r = await projeSil.first();
+  }
   if (!r) hata("not_found", 404);
   return { id, silindi: true };
 }

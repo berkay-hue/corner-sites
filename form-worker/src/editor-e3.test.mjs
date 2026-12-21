@@ -2,7 +2,7 @@
 // temizleyici (geçersiz aralık, eksik/yabancı klip, uzun metin, klip notunda istem sızdırma, süre hedefi, uydurma sayı/iddia, sayı değeri),
 // kredi (düşüm, LLM hatasında ve boş sonuçta iade, iade hatasında asıl kod, 402 yetersiz, yönetim sınırsız), llm_usage editor_ai satırı,
 // günlük USD tavanı (editor_ai harcaması sayılır),
-// kapılar (e-posta 403, bayrak 404, başkasının projesi 404, başkasının varlığı 403, surum 409, kip revize 400, 64 KB 413),
+// kapılar (e-posta 403, bayrak 404, başkasının projesi 404, başkasının varlığı 403, surum 409, bilinmeyen kip 400, 64 KB 413),
 // istem (system/user ayrımı, cache_control, <veri> kaçışı, görsel yok). LLM fetch sahte; gerçek ağ yok. Ayrı uç tablosu
 // (EDITOR_AI_ROUTES): E1a testindeki EDITOR_ROUTES anahtar listesi değişmez.
 import { test } from "node:test";
@@ -426,7 +426,7 @@ test("kapılar: bayrak kapalı 404, başkasının projesi 404, başkasının var
   assert.deepEqual(await ai(govde([pdf])), { status: 400, body: { ok: false, error: "varlik_tur", id: pdf } });
   s.db.prepare("UPDATE editor_proje SET surum = 4 WHERE id = ?").run(pid);
   assert.deepEqual(await ai(govde([v])), { status: 409, body: { ok: false, error: "surum", surum: 4 } });
-  assert.deepEqual(await ai(govde([v], { kip: "revize", surum: 4 })), { status: 400, body: { ok: false, error: "kip" } });
+  assert.deepEqual(await ai(govde([v], { kip: "baska", surum: 4 })), { status: 400, body: { ok: false, error: "kip" } });
   assert.deepEqual(await ai(govde([v], { kip: undefined, surum: 4 })), { status: 400, body: { ok: false, error: "kip" } });
   const alan = async (o, field) => assert.deepEqual(await ai(govde([v], { surum: 4, ...o })), { status: 400, body: { ok: false, error: "bad_input", field } }, field);
   await alan({ surum: "4" }, "surum");
