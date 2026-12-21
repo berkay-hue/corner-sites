@@ -56,12 +56,12 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     assert.equal(H.includes('editor-sekme.js'), false);
   });
 
-  test(`${ad}: #avp-panel #aivideo-kok ardından boş ve gizli; sıra aivideo.js f38 → aivideo-sekme f1 → vp-kapi p7; aivideo.css f19`, () => {
+  test(`${ad}: #avp-panel #aivideo-kok ardından boş ve gizli; sıra aivideo.js f39 → aivideo-sekme f1 → vp-kapi p7; aivideo.css f19`, () => {
     const H = oku(ad);
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(H.indexOf('id="av-paylas"') > p, 'paylaş kartı panelden sonra');
-    const av = H.indexOf('/assets/aivideo.js?v=f38'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p7');
+    const av = H.indexOf('/assets/aivideo.js?v=f39'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p7');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f19">'));
   });

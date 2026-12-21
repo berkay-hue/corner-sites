@@ -1,11 +1,12 @@
-/* aivideo-taslak-yaz.js?v=f1 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-yaz.js?v=f2 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
    - kaydet: tek readwrite işlemde (sekmeler arası yarış yok) başka sahibin kayıtlarını siler (hesap değişimi temizliği korunur);
      kendi taslak sayısı SAKLA'ya (10) ulaştıysa YENİ id yazılmaz → {ok:false,dolu:true}. Aynı id üzerine yazma her zaman serbest.
      Hiçbir kendi taslağı kendiliğinden silinmez (eski "en yeni 10 kalsın" kırpması kalktı).
      Karşılaştırılan sahip (ben) çağırandan gelir (güncel sahip()); kaydın sahibi ben değilse (bellekte bekleyen eski hesap kaydı)
      hiçbir şey silinmez ve yazılmaz → {ok:false,sahip:true}.
-   - sil: ham kaydı (logo Blob dahil) aynı işlemde okuyup siler ve döndürür; geriYaz ham kaydı aynen geri koyar (sınır uygulanmaz:
-     geri alma hiçbir şeyi kaybettirmez). Aynı id'nin daha yeni sürümü yazılmışsa (başka sekme) ezmez → false.
+   - sil: ham kaydı (logo Blob dahil) aynı işlemde okuyup siler ve döndürür; geriYaz ham kaydı aynı işlemde aynen geri koyar.
+     Aynı id'nin daha yeni sürümü yazılmışsa (başka sekme) ezmez → false. Bu arada boşalan yer dolduysa (bekleyen kayıt yazıldı
+     ya da başka sekmede yeni taslak) 11. taslak YAZILMAZ → 'dolu': çağıran ham kaydı bekle() ile bellekte tutar, kayıp yok.
    - bekle/bekleyenler/birak/bosalt: cihaz doluyken kaydedilemeyen üretim sonucu bellekte tutulur, taslak silinince yazılır;
      bekleyen varken sayfadan çıkışta tarayıcı uyarısı (beforeunload). bosalt sahibi güncel sahip olmayan bekleyeni yazmaz, bırakır.
    - uyari/durumYaz/geriBildirim: 10/10 uyarısı + "Bir taslak sil" düğmesi; düzenleyicide kısa durum satırı + ayrı uyarı kutusu;
@@ -21,11 +22,13 @@
     tr: { dolu: 'Bu cihazda 10/10 AI taslağı var. Yeni taslak için birini sil.',
       kaydedilmedi: 'Bu cihazda 10/10 AI taslağı var; bu proje henüz kaydedilmedi. Bir taslak silince otomatik kaydedilir.',
       kisa: 'Kaydedilmedi: cihazda 10/10 taslak var.',
-      silGit: 'Bir taslak sil', silindi: 'Taslak silindi.', geriAl: 'Geri al' },
+      silGit: 'Bir taslak sil', silindi: 'Taslak silindi.', geriAl: 'Geri al',
+      geriDolu: 'Taslak geri alındı ama cihazda 10/10 taslak var; henüz kaydedilmedi. Bir taslak silince otomatik kaydedilir.' },
     en: { dolu: 'This device holds 10/10 AI drafts. Delete one to start a new draft.',
       kaydedilmedi: 'This device holds 10/10 AI drafts; this project is not saved yet. It is saved automatically once you delete a draft.',
       kisa: 'Not saved: 10/10 drafts on this device.',
-      silGit: 'Delete a draft', silindi: 'Draft deleted.', geriAl: 'Undo' }
+      silGit: 'Delete a draft', silindi: 'Draft deleted.', geriAl: 'Undo',
+      geriDolu: 'Draft restored, but this device holds 10/10 drafts; it is not saved yet. It is saved automatically once you delete a draft.' }
   };
   function metin(ad, en) { var x = M[en ? 'en' : 'tr']; return Object.prototype.hasOwnProperty.call(x, ad) ? x[ad] : ''; }
 
@@ -82,13 +85,16 @@
     });
   }
 
-  /* aynı işlemde bakar: kayıt yoksa ya da var olan daha eskiyse yazar (true); daha yeni sürüm varsa ezmez (false) */
-  function geriYaz(db, kayit) {
+  /* aynı işlemde bakar: daha yeni sürüm varsa ezmez (false); id yoksa ve kendi taslak sayısı SAKLA'ya ulaştıysa yazmaz ('dolu');
+     aksi halde yazar (true). gecerli = görünür taslak süzgeci (kaydet ile aynı); sınır kaydın kendi sahibine göre sayılır */
+  function geriYaz(db, kayit, gecerli) {
     return islem(db, 'readwrite', function (st, son) {
-      var rq = st.get(kayit.id);
+      var rq = st.getAll();
       rq.onsuccess = function () {
-        var v = rq.result, t = function (x) { return x && typeof x.tarih === 'number' && isFinite(x.tarih) ? x.tarih : 0; };
+        var l = Array.isArray(rq.result) ? rq.result : [], v = null, t = function (x) { return x && typeof x.tarih === 'number' && isFinite(x.tarih) ? x.tarih : 0; };
+        l.forEach(function (x) { if (x && x.id === kayit.id) v = x; });
         if (v && t(v) >= t(kayit)) { son(false); return; }
+        if (!v && karar(l, kayit.id, String(kayit.sahip || ''), gecerli).dolu) { son('dolu'); return; }
         st.put(kayit); son(true);
       };
     });
@@ -138,11 +144,13 @@
     if (dolu && !kutu.firstChild) kutu.appendChild(uyari(kutu.ownerDocument, en, git, 'kaydedilmedi'));
     kutu.hidden = !dolu;
   }
-  /* "Geri al" bildirimi: sure verilmez → kitin eylemli toast'u kendiliğinden kapanmaz (WCAG 2.2.1), kit Esc zinciri kapatır; ck yoksa null */
+  /* "Geri al" bildirimi: sure verilmez → kitin eylemli toast'u kendiliğinden kapanmaz (WCAG 2.2.1), kit Esc zinciri kapatır; ck yoksa null.
+     Kit canlı bölgeye metin + ". " + eylem yazar: metnin son noktası atılır (yoksa "Taslak silindi.. Geri al" okunur) */
   function geriBildirim(o) {
     var CK = w && w.ck;
     if (!CK || typeof CK.toast !== 'function') return null;
-    return CK.toast({ metin: metin('silindi', o.en) + (o.ek ? ' ' + o.ek : ''), tur: 'basari', eylem: metin('geriAl', o.en), eylemFn: o.geriFn, odakGeri: o.odakGeri }) || null;
+    var m = (metin('silindi', o.en) + (o.ek ? ' ' + o.ek : '')).replace(/[.\s]+$/, '');
+    return CK.toast({ metin: m, tur: 'basari', eylem: metin('geriAl', o.en), eylemFn: o.geriFn, odakGeri: o.odakGeri }) || null;
   }
 
   return { SAKLA: SAKLA, M: M, metin: metin, karar: karar, kaydet: kaydet, say: say, sil: sil, geriYaz: geriYaz,

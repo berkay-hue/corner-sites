@@ -684,6 +684,20 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   const p402 = V.hataYaz(new Dugum("p"), { kod: "kredi_yetersiz", gerek: 20, kalanKredi: 5, durum: 402 });
   assert.match(p402.textContent, /20 kredi/); assert.equal(p402.sinifli("bag")[0].getAttribute("href"), "/fiyatlar");
   assert.equal(E2.hataYaz(new Dugum("p"), { durum: 402 }).sinifli("bag")[0].getAttribute("href"), "/en/pricing");
+  // E3' (f8): o.hataEk(r, kapat) bir öğe dönerse metnin ardına eklenir (10/10 taslak reddinde "Bir taslak sil")
+  const ekCagri = [];
+  const E3 = AR.turev({ EN: false, istek: () => Promise.resolve({ ok: true }), fiyat: () => null, kap: govdeYap(),
+    hataYazi: (r) => r.kod === "taslak_dolu" ? "Cihazda 10/10 taslak var." : "",
+    hataEk: (r, kapat) => { ekCagri.push([r.kod, kapat]); return r.kod === "taslak_dolu" ? new Dugum("button") : null; } });
+  const kapatFn = () => {};
+  const pDolu = E3.hataYaz(new Dugum("p"), { kod: "taslak_dolu" }, "", kapatFn);
+  assert.equal(pDolu.children[pDolu.children.length - 1].tagName, "BUTTON", "ek düğme metnin ardında");
+  assert.match(pDolu.textContent, /^Cihazda 10\/10 taslak var\. /);
+  assert.deepEqual(ekCagri[0], ["taslak_dolu", kapatFn], "kapatıcı kancaya geçer");
+  const pDiger = E3.hataYaz(new Dugum("p"), { kod: "baska" });
+  assert.equal(pDiger.children.length, 0, "ek dönmezse hiçbir şey eklenmez");
+  assert.equal(V.hataYaz(new Dugum("p"), { kod: "taslak_dolu" }).children.length, 0, "hataEk verilmezse eski davranış");
+  assert.equal((KAYNAK.match(/hataYaz\(hata, r, '', \(\) => d\.kapat\(\)\)/g) || []).length, 2, "Geliştir + Benzerini yap paneli kapatıcıyı geçer");
 
   // sekmeler: tablist, aria-selected + roving tabindex, ok tuşları otomatik etkinleştirir
   const tum = new Dugum("div"), beg = new Dugum("div"), secilen = [];
