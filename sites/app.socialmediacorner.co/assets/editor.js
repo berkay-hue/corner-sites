@@ -1,4 +1,4 @@
-/* editor.js?v=f7 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f8 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
@@ -21,6 +21,13 @@
      window.SmcYayin.ac, GENEL kip, aynı Blob; kanallar YAYIN_PLATFORM = publish.js PLATFORMS; /publish/media sınırı 25 MB: aşımda
      bilgi uyarısı, kart yine açılır, hızlı paylaş her boyutta çalışır, otomatik yayın sınırını kart denetler; kart açıkken düğme
      yeni kart açmaz, karta odaklanır). Blob tek elde: yeni dışa aktarma, projeden çıkış, başka proje ya da pagehide eski sonucu bırakır (kart kapanır).
+   - E3/E4 (AI ile kurgula / düzelt): editor-ai-panel.js (window.smcEditorAIPanel) yalnız bayrak açıkken (ÖRNEK değil) projeye kurulur;
+     ÖRNEK ve bayrak kapalıyken DOM ve davranış E2 ile aynıdır. AI ayrı bayrak taşımaz: sunucuda E3/E4 uçları editör bayrağının
+     arkasındadır. Bağlama: her elle değişiklikten önce panel.adim(önceki json), değişiklikten sonra panel.guncelle() (elle değişen AI
+     öğesi kilitlenir); PUT'tan hemen önce json = panel.kaydetOncesi(json), başarılı PUT'tan sonra panel.kaydedildi(); proje değişince
+     (projeKur, liste, 409 Yeniden yükle) panel.yokEt() ve yeni projede yeniden kur. Panelin kendi yazımı (projeYaz) yalnız YEREL json'u
+     değiştirir; AI yazımında E2 alanları (muzik, seslendirme, altyazi, logo) e2Koru ile korunur; geri al / geçmiş E2 alanlarını
+     değiştirdiyse E2 paneli yeniden kurulur. AI isteği aiIstekKur ile (sinyal + 90 sn), öbür istekler a.istek ile (12 sn).
    DOM'suz saf işlevler module.exports ile Node testine açılır. Metinler M sözlüğünde (tr/en aynı anahtarlar). */
 (function(kok){
 'use strict';
@@ -135,6 +142,7 @@ var M={tr:{
   kutuphane_kota:'Kütüphane kotan dolu. Kütüphaneden kullanmadığın varlıkları silip yeniden dene; videoyu bu arada indirebilirsin.',
   kutuphane_boyut:'Video kütüphane için çok büyük. Daha kısa bir kurgu dışa aktar ya da videoyu indir.',
   kutuphane_ag:'Bağlantı kurulamadı; video kütüphaneye kaydedilmedi. İnternet bağlantını denetleyip yeniden dene.',
+  ai_kredi:'Kalan AI Video kredisi: {n}',
   yayinla:'Yayınla / Paylaş',
   yayin_boyut:'Video {mb} MB; otomatik yayın en çok 25 MB kabul eder. Hızlı paylaş (indir, açıklamayı kopyala, sayfayı aç) her boyutta çalışır; otomatik yayın için daha kısa bir kurgu dışa aktar.',
   yayin_yok:'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.',
@@ -250,6 +258,7 @@ var M={tr:{
   kutuphane_kota:'Your library quota is full. Delete assets you no longer use from the library and try again; you can download the video meanwhile.',
   kutuphane_boyut:'The video is too large for the library. Export a shorter edit or download the video.',
   kutuphane_ag:'Could not connect; the video was not saved to your library. Check your internet connection and try again.',
+  ai_kredi:'AI Video credits left: {n}',
   yayinla:'Publish / Share',
   yayin_boyut:'The video is {mb} MB; automatic publishing accepts up to 25 MB. Quick share (download, copy the caption, open the page) works at any size; export a shorter edit for automatic publishing.',
   yayin_yok:'The sharing component did not load; download the video and share it manually.',
@@ -329,6 +338,87 @@ function projeJson(C,ham){
 }
 function kipAl(j){return j&&j.kip==='sigdir'?'sigdir':'kapla'}
 function kopya(o,ek){var y={},a;for(a in o)if(Object.prototype.hasOwnProperty.call(o,a))y[a]=o[a];for(a in ek)y[a]=ek[a];return y}
+
+/* ---- E3/E4 bağlama: AI isteği ----
+   smc-hesap.js istek() 12 sn'de keser ve sinyal almaz; AI ucu (sunucuda LLM sınırı 60 sn) bu sürede yanıt veremeyebilir. smc-hesap.js
+   33 sayfada yüklenir ve 6 pin testi ?v'sine bağlı; değiştirmek paralel dallarla çakışır. Bu yüzden YALNIZ /app/editor/:id/ai için
+   burada kendi fetch'imiz var (aynı başlıklar, aynı {_s} biçimi), öbür bütün çağrılar a.istek'e (12 sn) değişmeden gider.
+   o = {fetch, api, jeton(), istek, setTimeout, clearTimeout, AbortController, zaman?}.
+   Dönüş istek(yol, yontem, govde, {signal}) → Promise<json>: süre dolunca {error:'zaman', _s:0}; ağ hatası {error:'network', _s:0};
+   dışarıdan iptal (signal) → reject (editor-ai denetleyicisi 'iptal' sayar).
+   editor.js'te fetch ve oturum deposu YALNIZ bu bölgede geçer (E1a testi bölge dışını yasaklar; bölge sonu işaretlidir). */
+var AI_ZAMAN=90000,AI_YOL=/^\/app\/editor\/\d{1,15}\/ai$/,TOKEN_RE=/^[A-Za-z0-9_-]{43}$/;
+/* smc-hesap tokenAl ve API ile aynı kaynak: önce sessionStorage, sonra localStorage 'smc-oturum'; meta[name="api-base"] */
+function jetonOku(w){
+  var r=null;
+  ['sessionStorage','localStorage'].some(function(k){try{var s=w&&w[k],v=s&&s.getItem('smc-oturum');if(v&&TOKEN_RE.test(v)){r=v;return true}}catch(_){}return false});
+  return r;
+}
+function apiTaban(belge){
+  var m=belge&&typeof belge.querySelector==='function'?belge.querySelector('meta[name="api-base"]'):null;
+  return m?String(m.getAttribute('content')||'').trim().replace(/\/+$/,''):'';
+}
+function aiFetch(w){return function(u,ist){return w.fetch(u,ist)}}
+/* AI kredi bakiyesi (krediYenile(null)) /gen/quota'dan okunur (a.istek, 12 sn); sunucu gövdede anon UUID ister (girişli hesapta yalnız biçimi
+   denetlenir). smc-anon YALNIZ okunur (yazılmaz); yoksa ya da geçersizse geçici UUID (crypto.randomUUID), o da yoksa '' (istek atılmaz). */
+var ANON_RE=/^[0-9a-f-]{36}$/;
+function anonOku(w){
+  var v='';try{v=w&&w.localStorage?String(w.localStorage.getItem('smc-anon')||''):''}catch(_){v=''}
+  if(ANON_RE.test(v))return v;
+  var c=w&&w.crypto;try{v=c&&typeof c.randomUUID==='function'?String(c.randomUUID()):''}catch(_){v=''}
+  return ANON_RE.test(v)?v:'';
+}
+function aiIstekKur(o){
+  var sinir=Number(o.zaman)>0?Number(o.zaman):AI_ZAMAN;
+  return function(yol,yontem,govde,sec){
+    if(!AI_YOL.test(String(yol||'')))return o.istek(yol,yontem,govde);
+    var dis=sec&&sec.signal?sec.signal:null;
+    if(dis&&dis.aborted)return Promise.reject(new Error('iptal'));
+    var h={'Accept':'application/json'},tok=typeof o.jeton==='function'?o.jeton():null;
+    var ist={method:yontem||'POST',headers:h,credentials:'omit',cache:'no-store',mode:'cors'};
+    if(tok)h.Authorization='Bearer '+tok;
+    if(govde!==undefined){h['Content-Type']='application/json';ist.body=JSON.stringify(govde)}
+    var AC=o.AbortController,ac=typeof AC==='function'?new AC():null,doldu=false,z=null;
+    function dur(){if(ac&&!ac.signal.aborted)ac.abort()}
+    if(ac){ist.signal=ac.signal;z=o.setTimeout(function(){doldu=true;dur()},sinir)}
+    if(dis&&typeof dis.addEventListener==='function')dis.addEventListener('abort',dur);
+    function temiz(){if(z!==null)o.clearTimeout(z);z=null;if(dis&&typeof dis.removeEventListener==='function')dis.removeEventListener('abort',dur)}
+    var p;
+    try{p=Promise.resolve(o.fetch(String(o.api||'')+yol,ist))}catch(e){p=Promise.reject(e)}
+    return p.then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(_){j={}}
+      if(!j||typeof j!=='object'||Array.isArray(j))j={veri:j};j._s=r.status;temiz();return j})})
+    .then(null,function(e){
+      temiz();
+      if(dis&&dis.aborted&&!doldu)throw e instanceof Error?e:new Error('iptal');
+      return doldu?{error:'zaman',_s:0}:{error:'network',_s:0};
+    });
+  };
+}
+/* ---- E3/E4 AI isteği bölgesi sonu ---- */
+/* AI yanıtı proje json'unu değiştirirken E2 alanları (muzik, seslendirme, altyazi, logo — ve AI'ın dokunmadığı başka üst alanlar)
+   kaybolmasın: yeni json'da yoksa eskisinden geri konur. klipler/metinler/ai AI'ındır. Değişiklik yoksa aynı nesne döner. */
+var E2_ALAN=['muzik','seslendirme','altyazi','logo'],AI_ALAN={klipler:1,metinler:1,ai:1};
+function e2Koru(onceki,yeni){
+  if(!onceki||typeof onceki!=='object'||!yeni||typeof yeni!=='object')return yeni;
+  var has=Object.prototype.hasOwnProperty,ek=null,k;
+  for(k in onceki){
+    if(!has.call(onceki,k)||has.call(AI_ALAN,k)||has.call(yeni,k)||onceki[k]===undefined)continue;
+    if(!ek)ek={};ek[k]=onceki[k];
+  }
+  return ek?kopya(yeni,ek):yeni;
+}
+/* /gen/quota yanıtı → AI Video kredi bakiyesi (aivideo_kredi.kalan; editör AI'ı aynı aylık vg havuzundan düşer) | null (alan yok/geçersiz) */
+function krediKalan(r){var k=r&&typeof r==='object'&&r._s!==0&&r.aivideo_kredi;var n=k&&typeof k==='object'?k.kalan:null;return typeof n==='number'&&isFinite(n)&&n>=0?Math.floor(n):null}
+/* AI panelinin istekleri (AI ucu, geçmiş, geri bildirim) 401'de editörün öbür çağrıları gibi smc-hesap genelHata'ya gider (oturum bitti
+   yönlendirmesi); yanıt panele aynen döner (panel kendi metnini de yazar). Öbür durumlar (ağ, zaman, 402, 409…) panelde kalır. */
+function oturumSar(istek,genelHata){
+  return function(yol,yontem,govde,sec){
+    return Promise.resolve(istek(yol,yontem,govde,sec)).then(function(j){
+      if(j&&typeof j==='object'&&j._s===401&&typeof genelHata==='function'){try{genelHata(j)}catch(_){}}
+      return j;
+    });
+  };
+}
 
 /* ---- E5: dışa aktarma sonucu (İndir / Kütüphaneye kaydet / Yayınla / Paylaş) ----
    Yayın kanalları form-worker publish.js PLATFORMS ile birebir (test denetler); kart (studyo-kurgu-yayin.js, GENEL kip) aynı dört
@@ -488,6 +578,15 @@ function basla(a){
     var HVC=false;
     try{var tv=d.createElement('video');HVC=typeof tv.canPlayType==='function'&&tv.canPlayType(HEVC_TIP)!==''}catch(_){HVC=false}
     var S={liste:[],proje:null,sec:-1,kaydedildi:false},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
+    /* E3/E4: AI paneli (yalnız bayrak açıkken), panelin yerel yazımı sürerken guncelle çağrılmaz (aiYaziyor), adım birleştirme
+       (aiSon: aynı sürekli değişiklik — kırpma, metin yazma, E2 kaydırıcı — 1,5 sn içinde tek geri al adımı), imzalı URL önbelleği */
+    var AI=null,aiYaziyor=false,aiKalsin,aiSon={a:null,t:0},aiUrl=new Map();
+    /* aiNesil: proje değişince artar; eski projeden geç dönen imza sözleri (V.imza / imzaYenile) yeni projenin önbelleğine yazmaz.
+       aiKrediEl: AI paneli altındaki bakiye satırı (krediYenile), aiKrediSira: yalnız en son bakiye okuması yazar */
+    var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0;
+    var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,
+      setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
+      AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
     var disaB=d.getElementById('ed-disa'),DS=null,SON=null;
 
     /* ---- küçük DOM yardımcıları ---- */
@@ -529,7 +628,7 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}}
+    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0}}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;U={};kirliKur();urlYaz(0);disaDurum();
       temizle(kokEl);
@@ -671,6 +770,13 @@ function basla(a){
       var dpIptal=dugme('btn btn-cizgi btn-kucuk ed-disa-iptal',disaMetin('iptal'));
       dp.appendChild(dpDurum);dp.appendChild(dpP);dp.appendChild(dpU);dp.appendChild(dpIptal);bol.appendChild(dp);
       U.disa=dp;U.disaDurum=dpDurum;U.disaP=dpP;U.disaUyari=dpU;U.disaIptal=dpIptal;
+      // E3/E4 AI paneli: yalnız bayrak açıkken (ÖRNEK'te ve bayrak kapalıyken yok → DOM E2 ile aynı)
+      if(!ORNEK&&kok.smcEditorAIPanel&&typeof kok.smcEditorAIPanel.kur==='function'){
+        var aiK=el('div','ed-ai');bol.appendChild(aiK);
+        AI=aiKur(aiK,p);
+        if(!AI)bol.removeChild(aiK);
+        else{aiKrediEl=el('p','ince eap-kredi ed-ai-kredi');aiKrediEl.hidden=true;aiK.appendChild(aiKrediEl);aiKrediIlk()}
+      }
       // önizleme + ayarlar
       var duzen=el('div','ed-duzen');
       var on=el('div','ed-onizleme',null,{role:'group','aria-label':T('onizleme')});
@@ -724,12 +830,8 @@ function basla(a){
       var mUl=el('ul','ed-metin-liste');var mBos=el('p','ince ed-bos',T('metin_bos'));
       mk.appendChild(mUl);mk.appendChild(mBos);bol.appendChild(mk);
       // E2 ses ve görünüm (editor-ses.js; yoksa bölüm yok)
-      var ES=kok.smcEditorSes;
-      if(ES&&typeof ES.kur==='function'){
-        E2=ES.kur({belge:d,dil:DIL,projeId:p.id,ornek:!!ORNEK,V:V,C:C,bildir:a.bildir,
-          al:function(){return S.proje.json},kur:jsonKur,degisti:function(k){if(S.proje===p)degisti(false,k)}});
-        bol.appendChild(E2.panel());
-      }
+      var e2El=e2Kur(p);
+      if(e2El)bol.appendChild(e2El);
       kokEl.appendChild(bol);
       if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(ayar);
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.yk=yk;U.ykM=ykM;U.ykP=ykP;U.kutB=kutB;U.ad=adI;
@@ -754,8 +856,8 @@ function basla(a){
 
       P=O.olustur({belge:d,C:C,tuval:tuval,kap:medya,olay:oynatOlay,
         url:function(kaynak,tur){if(ORNEK)return null;var id=C.varlikId(kaynak);if(!id)return null;
-          return tur==='gorsel'?V.blobUrl(id,false):V.imza(id).then(function(r){return r&&r.url})},
-        yenile:function(kaynak){var id=C.varlikId(kaynak);return id?V.imzaYenile(id).then(function(r){return r&&r.url}):Promise.resolve(null)},
+          return tur==='gorsel'?V.blobUrl(id,false):V.imza(id).then(function(r){var u=r&&r.url;if(u)aiUrl.set(kaynak,u);return u})},
+        yenile:aiYenile,
         birak:function(kaynak){var id=C.varlikId(kaynak);if(id&&typeof V.tamBirak==='function')V.tamBirak(id)}});
       degisti(false);
       var h=d.getElementById('ed-proje-b');if(h&&h.focus)h.focus();
@@ -773,7 +875,100 @@ function basla(a){
       U.konum.max=String(top);U.konum.value=String(x);U.konum.setAttribute('aria-valuetext',C.sureBicim(x));
       U.konum.disabled=!kl().length;U.oynat.disabled=!kl().length;
     }
-    function jsonKur(ek){S.proje.json=kopya(S.proje.json,ek)}
+    function jsonKur(ek,anahtar){aiAdim(anahtar);S.proje.json=kopya(S.proje.json,ek)}
+
+    /* ---- E2 kurulumu (geri al / geçmiş E2 üst alanlarını değiştirirse yeniden kurulur: E2 paneli json'dan bir kez çizilir) ---- */
+    function e2Kur(p){
+      var ES=kok.smcEditorSes;if(!(ES&&typeof ES.kur==='function'))return null;
+      E2=ES.kur({belge:d,dil:DIL,projeId:p.id,ornek:!!ORNEK,V:V,C:C,bildir:a.bildir,
+        al:function(){return S.proje.json},kur:function(ek){jsonKur(ek,'e2:'+Object.keys(ek||{}).join(','))},
+        degisti:function(k){if(S.proje===p)degisti(false,k)}});
+      U.e2El=E2.panel();return U.e2El;
+    }
+    function e2Yenile(p){
+      var eski=U.e2El,ust=eski&&eski.parentNode;if(!E2||!ust)return;
+      E2.yokEt();E2=null;var yeni=e2Kur(p);
+      if(yeni)ust.replaceChild(yeni,eski);else ust.removeChild(eski);
+    }
+    function e2Imza(j){try{return JSON.stringify(E2_ALAN.map(function(k){return j&&j[k]}))}catch(_){return ''}}
+
+    /* ---- E3/E4 AI paneli bağlantısı ---- */
+    /* elle değişiklikten ÖNCE geri al adımı; aynı sürekli değişiklik (anahtar) 1,5 sn içinde tek adım sayılır */
+    function aiAdim(anahtar){
+      if(!AI||aiYaziyor||!S.proje)return;
+      var t=Date.now();
+      if(anahtar&&anahtar===aiSon.a&&t-aiSon.t<1500){aiSon.t=t;return}
+      AI.adim(S.proje.json);aiSon={a:anahtar||null,t:t};
+    }
+    /* panelin YEREL yazımı (PUT yok; kayıt Kaydet'te). Başka proje açıldıysa 409 gibi reddedilir. */
+    function aiYaz(p,yeni,sec){
+      if(S.proje!==p||!yeni||typeof yeni!=='object')return {_s:409};
+      var neden=sec&&sec.neden,eski=p.json;
+      if(neden==='ai_kurgu'||neden==='ai_revize')yeni=e2Koru(eski,yeni);
+      if(!Array.isArray(yeni.klipler))yeni=projeJson(C,yeni);
+      aiYaziyor=true;
+      try{
+        p.json=yeni;aiSon={a:null,t:0};
+        if(neden!=='elle'&&E2&&e2Imza(eski)!==e2Imza(yeni))e2Yenile(p);
+        degisti(false,neden==='elle'?aiKalsin:undefined);
+      }finally{aiYaziyor=false}
+    }
+    function aiKlipler(){
+      var gor={},out=[];
+      kl().forEach(function(x){
+        var k=x&&x.kaynak;if(typeof k!=='string'||gor[k])return;gor[k]=1;
+        var tur=x.tur==='gorsel'?'gorsel':'video',b={kaynak:k,tur:tur,url:tur==='video'?(aiUrl.get(k)||null):null};
+        if(typeof x.sure==='number'&&x.sure>0)b.sure=x.sure;
+        out.push(b);
+      });
+      return out;
+    }
+    function aiYenile(k){
+      var id=C.varlikId(k),n=aiNesil;if(!id)return Promise.resolve(null);
+      return V.imzaYenile(id).then(function(r){var u=r&&r.url||null;if(u&&n===aiNesil)aiUrl.set(k,u);return u});
+    }
+    /* sinyal analizi eşzamanlı klipBilgileri ister: video kaynaklarının imzalı URL'si önceden alınır (V.imza önbellekli).
+       Isıtma kaydı (aiIsit) ve önbellek proje değişince sıfırlanır (oynaticiKapat); geç dönen eski nesil söz hiçbir şey yazmaz. */
+    function aiUrlIsit(){
+      if(!AI||ORNEK)return;
+      kl().forEach(function(x){
+        var k=x&&x.kaynak;if(x.tur==='gorsel'||typeof k!=='string'||aiUrl.has(k)||aiIsit[k])return;
+        var id=C.varlikId(k);if(!id)return;
+        var n=aiNesil,is=aiIsit;is[k]=1;
+        V.imza(id).then(function(r){delete is[k];var u=r&&r.url;if(u&&n===aiNesil)aiUrl.set(k,u)},function(){delete is[k]});
+      });
+    }
+    /* krediYenile: {dusen, bakiye} (AI yanıtı) → bakiye doğrudan; null (eski / iptal / 402) → /gen/quota yeniden okunur. Bakiye satırı
+       yalnız sayı bilinince görünür; yalnız en son okuma ve yalnız aynı projede yazar. */
+    function aiKrediYaz(n){
+      if(!aiKrediEl)return;
+      if(typeof n!=='number'||!isFinite(n)||n<0){aiKrediEl.hidden=true;aiKrediEl.textContent='';return}
+      aiKrediEl.textContent=T('ai_kredi',{n:String(Math.floor(n))});aiKrediEl.hidden=false;
+    }
+    function aiKrediYenile(k){
+      if(ORNEK)return;
+      var sira=++aiKrediSira;
+      if(k&&typeof k==='object'&&typeof k.bakiye==='number'){aiKrediYaz(k.bakiye);return}
+      var an=anonOku(kok);if(!an)return;
+      a.istek('/gen/quota','POST',{anon:an}).then(function(r){if(sira!==aiKrediSira||!AI)return;var n=krediKalan(r);if(n!==null)aiKrediYaz(n)});
+    }
+    function aiKrediIlk(){var H=kok.smcHak;aiKrediYaz(H&&H.hazir?krediKalan(H.son):null)}
+    function aiKur(kap,p){
+      return kok.smcEditorAIPanel.kur(kap,{dil:DIL,istek:oturumSar(aiIstek,a.genelHata),krediYenile:aiKrediYenile,
+        projeAl:function(){var q=S.proje;return q?{id:q.id,surum:q.surum,json:q.json}:{id:null,surum:null,json:{}}},
+        projeYaz:function(yeni,sec){return aiYaz(p,yeni,sec)},
+        kayitliSurumAl:function(){return S.proje?S.proje.surum:null},
+        klipBilgileri:aiKlipler,yenile:aiYenile,duyur:duyur});
+    }
+    /* metin düzenlenirken liste yeniden çizilmez (odak kalsın): yalnız rozetler tazelenir */
+    function metinRozetYenile(){
+      if(!AI||!U.metinUl)return;
+      var m=mt();
+      Array.prototype.forEach.call(U.metinUl.querySelectorAll('.ed-metin-ust'),function(bas,i){
+        var r=bas.querySelector('.eap-rozet,.eap-rozet-yok');if(r)bas.removeChild(r);
+        if(m[i])bas.insertBefore(AI.rozet(m[i],'metin',i),bas.lastChild);
+      });
+    }
     /* Her değişiklikten sonra: çizelge + paneller + oynatıcı + kirli durum. kalsin: o an sürüklenen paneli yeniden kurma
        ('secili' kırpma, 'metin' metin düzenleme) */
     function degisti(odakla,kalsin){
@@ -783,6 +978,8 @@ function basla(a){
       cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
       if(P)P.yukle(js.klipler,js.oran,kipAl(js),js.metinler,E2?E2.ek():null);
       zamanCiz();kirliKur();disaDurum();
+      if(AI&&!aiYaziyor){aiKalsin=kalsin;try{AI.guncelle()}finally{aiKalsin=undefined}if(kalsin==='metin')metinRozetYenile()}
+      aiUrlIsit();
     }
 
     /* ---- çizelge ---- */
@@ -811,7 +1008,9 @@ function basla(a){
           try{ev.dataTransfer.dropEffect='move'}catch(_){}});
         li.addEventListener('dragleave',function(){li.classList.remove('ed-klip--hedef')});
         li.addEventListener('drop',function(ev){if(surukle<0)return;ev.preventDefault();var f=surukle;surukle=-1;tasi(f,i)});
-        li.appendChild(b);ol.appendChild(li);
+        li.appendChild(b);
+        if(AI){li.appendChild(AI.rozet(x,'klip',i));if(x.ai&&x.ai.gecis)li.appendChild(AI.rozet(x,'gecis',i))}
+        ol.appendChild(li);
       });
       if(odakla){var bs=ol.querySelectorAll('.ed-klip-sec');if(S.sec>=0&&bs[S.sec])bs[S.sec].focus();else if(U.kutB)U.kutB.focus()}
     }
@@ -887,6 +1086,7 @@ function basla(a){
 
     /* ---- metin katmanı ---- */
     function metinKur(y,kalsin){
+      aiAdim(kalsin==='metin'?'metin':null);
       var j=kopya(S.proje.json,{metinler:y});
       if(!y.length)delete j.metinler; // boş katman kayıtlı belgeyle aynı kalsın (kirli sayılmasın)
       S.proje.json=j;degisti(false,kalsin);
@@ -914,6 +1114,7 @@ function basla(a){
         bas.appendChild(el('h3','ed-metin-b',T('metin_oge',{n:i+1}),{id:on+'-b'}));
         var silB=dugme('btn btn-metin btn-kucuk',T('metin_sil'),{'aria-label':T('metin_sil_ad',{n:i+1})});
         silB.addEventListener('click',function(){metinSilTik(i)});
+        if(AI)bas.appendChild(AI.rozet(x,'metin',i));
         bas.appendChild(silB);li.appendChild(bas);
         var ak=el('div','alan-k ed-metin-alan');
         ak.appendChild(el('label','etiket',T('metin_alan'),{'for':on+'-m'}));
@@ -1001,6 +1202,8 @@ function basla(a){
       var ad=C.adDogrula(U.ad?U.ad.value:p.ad);
       if(ad===null){a.bildir(T('ad_gecersiz'),'hata');if(U.ad)U.ad.focus();return}
       p.ad=ad;if(U.ad)U.ad.value=ad;
+      // E3/E4: PUT'tan hemen önce elle değişen AI öğeleri kilitlenir (yerel yazım; değiştiyse görünüm de tazelenir)
+      if(AI){var kj=AI.kaydetOncesi(p.json);if(kj!==p.json)aiYaz(p,kj,{neden:'elle'})}
       var h=C.dogrula(p.json);
       if(h){a.bildir(h.hata==='boyut'?T('boyut_asim'):T('dogrula'),'hata');return}
       if(C.metinlerDogrula(p.json.metinler)){a.bildir(T('metin_kayit'),'hata');return}
@@ -1014,6 +1217,7 @@ function basla(a){
           p.surum=y.surum;p.kayitli=gonderilen;p.kayitliAd=govde.ad!=null?govde.ad:p.kayitliAd;
           if(j.proje.updated_at)p.updated_at=j.proje.updated_at;
           S.kaydedildi=true;kirliKur();
+          if(AI)AI.kaydedildi();
           if(bd.uyari)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari');else a.bildir(T('kaydedildi'),'ok');
           return;
         }
@@ -1143,7 +1347,7 @@ function basla(a){
   }
 }
 
-var E={M:M,metin:metin,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
+var E={M:M,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,anonOku:anonOku,krediKalan:krediKalan,oturumSar:oturumSar,jetonOku:jetonOku,apiTaban:apiTaban,AI_ZAMAN:AI_ZAMAN,E2_ALAN:E2_ALAN,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
   tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla,
   YAYIN_PLATFORM:YAYIN_PLATFORM,YAYIN_MAX:YAYIN_MAX,yayinDenetle:yayinDenetle,mbYaz:mbYaz,kanalMetin:kanalMetin,videoMime:videoMime,kayitDosya:kayitDosya,
   kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur};
