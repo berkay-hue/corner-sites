@@ -78,22 +78,28 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-hesap.js": "f29", "ust-hesap.js": "f21", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f22", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a44", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f24", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a44", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
-    "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
+    "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     /* K2: Kütüphane (varlik.js API sarmalı + sayfa) */
-    "varlik.js": "f1", "varlik-sayfa.js": "f2", "varlik.css": "f2", "varlik-kit.js": "f1",
-    "studyo-kurgu-yayin.js": "f12", "studyo-linkedin-yayin.js": "f2",
+    "varlik.js": "f1", "varlik-sayfa.js": "f4", "varlik.css": "f2", "varlik-kit.js": "f1",
+    /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
+    "varlik-yayin.js": "f2",
+    "studyo-kurgu-yayin.js": "f13", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f12",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f2", "editor-cizelge.js": "f1", "editor-oynat.js": "f2", "editor.js": "f2",
+    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f7",
+    /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
+    "editor-disa.js": "f3",
+    /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
+    "editor-ses.js": "f1",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
@@ -101,7 +107,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f2", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
-    "aivideo-klip.js": "f5", "aivideo-viral-puan.js": "f2", "aivideo-klip-arayuz.js": "f3",
+    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f2", "aivideo-klip-arayuz.js": "f5",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };
@@ -121,17 +127,22 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en) + 2 Editör (E1a, TR+en); fiyat sayfalarında #hak yok, betik de yok */
   assert.equal(sayi["hak-cip.js"], 41);
   /* K2: varlik.js/varlik-sayfa.js/varlik.css yalnız Kütüphane sayfalarında (kutuphane.html + en/library.html) */
-  for (const ad of ["varlik-sayfa.js", "varlik.css", "varlik-kit.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["varlik-sayfa.js", "varlik.css", "varlik-kit.js", "varlik-yayin.js"]) assert.equal(sayi[ad], 2, ad);
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
   /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */
-  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js", "editor-disa.js", "editor-ses.js"]) assert.equal(sayi[ad], 2, ad);
+  /* E2: aivideo-ses.js + aivideo-seslendir.js + aivideo-altyazi.js iki AI Video + iki Editör sayfasında */
+  for (const ad of ["aivideo-ses.js", "aivideo-seslendir.js", "aivideo-altyazi.js"]) assert.equal(sayi[ad], 4, ad);
+  /* E1b: aivideo-mux.js + video-kodla.js iki AI Video + iki Editör sayfasında */
+  for (const ad of ["aivideo-mux.js", "video-kodla.js"]) assert.equal(sayi[ad], 4, ad);
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);
   /* AI Video projeleri modülü (F8b) yalnız içerik geçmişinde (hesap/gecmis.html + en/hesap/history.html); ai-video sayfaları kendi DB kodunu kullanır */
   assert.equal(sayi["aivideo-projeler.js"], 2);
-  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js",
+  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-arayuz.js", "aivideo-disa.js",
+    /* E1b: aivideo-mux.js + video-kodla.js Editör sayfalarında da yüklenir (yukarıda 4 sayfa denetimi) */
     /* F9D2: paket kaydı + hareket paketleri yalnız ai-video sayfalarında, motordan önce */
     "aivideo-paket/kayit.js", "aivideo-paket/neon.js", "aivideo-paket/editoryal.js", "aivideo-paket/brutal.js", "aivideo-paket/sinematik.js",
     /* F9D3: dört paket daha */
@@ -148,9 +159,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F12-6: brif modülü */
     "aivideo-brif.js",
     /* F14: klip katmanı + klip arayüzü yalnız iki AI Video sayfasında */
-    "aivideo-klip.js", "aivideo-klip-arayuz.js",
-    /* F18-1: kelime kelime altyazı katmanı yalnız iki AI Video sayfasında */
-    "aivideo-altyazi.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-klip.js", "aivideo-klip-arayuz.js"
+    /* F18-1: aivideo-altyazi.js (ve aivideo-ses/seslendir) E2'den beri Editör'de de; yukarıda 4 sayfa denetimi */
+    ]) assert.equal(sayi[m], 2, m);
   /* F11: sahne sandbox host iki AI Video sayfasında + yönetim Sahne kütüphanesi önizlemesinde */
   assert.equal(sayi["aivideo-sahne-host.js"], 3);
   /* F11b: görsel dil kataloğu iki AI Video sayfasında (paletten önce) + yönetim Sahne kütüphanesinde (görsel dil adı) */
@@ -167,9 +178,10 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["rakip-radar.js"], 2);
   assert.equal(sayi["rakip-radar.css"], 2);
   assert.equal(sayi["studyo-kurgu.js"], 4);
-  /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra; 14.12 AI Video F7: ai-video (TR + en) GENEL kipte, aivideo.js'ten önce */
-  assert.equal(sayi["studyo-kurgu-yayin.js"], 6);
-  assert.equal(sayi["aivideo-platform.js"], 6);
+  /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra; 14.12 AI Video F7: ai-video (TR + en) GENEL kipte, aivideo.js'ten önce;
+     E5: Editör (TR + en) GENEL kipte, editor.js'ten sonra (SmcYayin dışa aktarma bitince tıklamada okunur) */
+  assert.equal(sayi["studyo-kurgu-yayin.js"], 8);
+  assert.equal(sayi["aivideo-platform.js"], 8);
   /* LinkedIn ve Blog "Yayınla / Paylaş" kartları yalnız kendi sayfalarında (TR + en), ana betikten hemen sonra, defer */
   assert.equal(sayi["studyo-linkedin-yayin.js"], 2);
   assert.equal(sayi["studyo-blog-yayin.js"], 2);
@@ -178,7 +190,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     ["blog.html", "studyo-blog.js", "studyo-blog-yayin.js"], ["en/blog.html", "studyo-blog.js", "studyo-blog-yayin.js"],
     ["video.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"], ["en/video.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"],
     ["gorsel.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"], ["en/visual.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"],
-    ["ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"], ["en/ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"]]) {
+    ["ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"], ["en/ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"],
+    ["editor.html", "editor.js", "studyo-kurgu-yayin.js"], ["en/editor.html", "editor.js", "studyo-kurgu-yayin.js"]]) {
     const h = oku(f), a = h.indexOf(`/assets/${ana}?v=`), k = h.indexOf(`/assets/${kart}?v=`);
     assert.ok(a > 0 && k > a, `${f}: ${kart} ${ana}'den sonra gelmeli`);
     assert.match(h, new RegExp(`<script src="/assets/${kart.replace(/\./g, "\\.")}\\?v=[A-Za-z0-9]+" defer></script>`), `${f}: ${kart} defer değil`);

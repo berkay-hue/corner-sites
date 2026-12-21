@@ -253,7 +253,7 @@ test("aivideo.js: renk 3 seçenek, türetim seçili kipe göre, durum satırı T
 test("sürüm: ai-video TR/EN disa f10 + aivideo f27", () => {
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
-    assert.ok(H.includes('/assets/aivideo-disa.js?v=f12"'), h);
+    assert.ok(H.includes('/assets/aivideo-disa.js?v=f13"'), h);
     assert.ok(H.includes('/assets/aivideo.js?v=f35"'), h);
   }
 });

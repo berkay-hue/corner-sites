@@ -50,6 +50,16 @@ export async function mediaUpload(env, req, url, user) {
   const size = Number(raw);
   if (size > MEDIA_MAX) return [413, { ok: false, error: "size", max: MEDIA_MAX }];
   if (size === 0 || !req.body) return [400, { ok: false, error: "empty" }];
+  return mediaStore(env, url, user, type, size, req.body);
+}
+
+// Türü KV'de barındırılabilir mi (yükleme ve K6 kütüphaneden yayın aynı beyaz liste)
+export const mediaTypeOk = type => Object.hasOwn(TYPES, type);
+
+// Ortak kayıt: günlük sayaç + KV yazımı + yanıt biçimi. POST /publish/media (mediaUpload) ve K6 POST /app/varlik/:id/yayin
+// (varlik.js, R2 akışı) aynı sayacı, aynı tavanı, aynı hatayı ve aynı { ok, url, type, size } yanıtını paylaşır. Çağıran türü
+// (mediaTypeOk) ve boyutu (0 < size ≤ MEDIA_MAX) önceden denetler. body: ReadableStream (belleğe okunmaz). [status, body] döner.
+export async function mediaStore(env, url, user, type, size, body) {
   // Günlük sayaç (get + put; yarış durumunda birkaç fazla yükleme geçebilir, kabul). Video yazılmadan önce artar: yarıda kesilen
   // yükleme de sayılır.
   const cnt = `cnt:${user.id}:${day()}`;
@@ -57,7 +67,7 @@ export async function mediaUpload(env, req, url, user) {
   if (n >= MEDIA_PER_DAY) return [429, { ok: false, error: "rate", limit: MEDIA_PER_DAY }];
   await env.MEDYA.put(cnt, String(n + 1), { expirationTtl: 2 * 86400 });
   const key = `${hex(32)}.${TYPES[type]}`;
-  const src = fixed(req.body, size);
+  const src = fixed(body, size);
   try {
     await env.MEDYA.put(key, src.body, { expirationTtl: MEDIA_TTL, metadata: { type, size, user: user.id } });
   } catch (e) {

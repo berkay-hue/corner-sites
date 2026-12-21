@@ -11,6 +11,8 @@ const YOL = "../../sites/app.socialmediacorner.co/assets/aivideo-disa.js";
 const D = req(YOL);
 const S = req("../../sites/app.socialmediacorner.co/assets/aivideo-sema.js");
 const KAYNAK = readFileSync(new URL(YOL, import.meta.url), "utf8");
+// E1b: kodlayıcı/mux/ses/MediaRecorder döngüsü video-kodla.js'e taşındı; o iç yapıya bakan kaynak kuralları KODLA'yı okur
+const KODLA = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/video-kodla.js", import.meta.url), "utf8");
 
 function film(satirlar, bpm = 120) {
   const r = S.sablonUret(S.SABLONLAR[0].id, { baslik: "Deneme" }, { dil: "tr", sure: 15 });
@@ -251,18 +253,21 @@ test("kaynak kuralları: ağ yok, eval yok, innerHTML yok, AudioContext yalnız 
   assert.ok(!/\beval\(|new Function|innerHTML|insertAdjacentHTML|outerHTML/.test(KAYNAK));
   assert.ok(!/new (webkit)?AudioContext/.test(KAYNAK));
   assert.ok(!/toLowerCase\(\)|toUpperCase\(\)/.test(KAYNAK));
-  assert.ok(/keyFrame: k % anahtar === 0/.test(KAYNAK));
-  assert.ok(/o\.ios \? 2 : 6/.test(KAYNAK));
+  assert.ok(!/fetch\(|XMLHttpRequest|https?:\/\//.test(KODLA));
+  assert.ok(!/\beval\(|new Function|innerHTML|insertAdjacentHTML|outerHTML/.test(KODLA));
+  assert.ok(!/new (webkit)?AudioContext/.test(KODLA));
+  assert.ok(/keyFrame: k % anahtar === 0/.test(KODLA));
+  assert.ok(/o\.ios \? 2 : 6/.test(KODLA));
 });
 
 test("kaynak kuralları: flush/durdu sonrası iptal, AudioData her durumda kapanır, arka planda kısılmayan bırakma, gizlenince duraklama", () => {
-  assert.ok(/await ae\.flush\(\);\s*if \(iptalMi\(o\.sinyal\)\) throw hataYap\('iptal'\)/.test(KAYNAK));
-  assert.ok(/await ve\.flush\(\);\s*if \(iptalMi\(o\.sinyal\)\) throw hataYap\('iptal'\)/.test(KAYNAK));
-  assert.ok(/await durdu;\s*if \(iptalMi\(o\.sinyal\)\) throw hataYap\('iptal'\)/.test(KAYNAK));
-  assert.ok(/try \{ ae\.encode\(ad\); \} finally \{ ad\.close\(\); \}/.test(KAYNAK));
-  assert.ok(!/bekle\(0\)/.test(KAYNAK), "kodlama döngüsü setTimeout(0) ile bırakmaz");
-  assert.ok(/MessageChannel/.test(KAYNAK));
-  const wc = KAYNAK.slice(KAYNAK.indexOf("async function webcodecsBir"), KAYNAK.indexOf("async function webcodecsAktar"));
+  assert.ok(/await ae\.flush\(\);\s*if \(iptalMi\(o\.sinyal\)\) throw hataYap\('iptal'\)/.test(KODLA));
+  assert.ok(/await ve\.flush\(\);\s*if \(iptalMi\(o\.sinyal\)\) throw hataYap\('iptal'\)/.test(KODLA));
+  assert.ok(/await durdu;\s*if \(iptalMi\(o\.sinyal\)\) throw hataYap\('iptal'\)/.test(KODLA));
+  assert.ok(/try \{ ae\.encode\(ad\); \} finally \{ ad\.close\(\); \}/.test(KODLA));
+  assert.ok(!/bekle\(0\)/.test(KAYNAK) && !/bekle\(0\)/.test(KODLA), "kodlama döngüsü setTimeout(0) ile bırakmaz");
+  assert.ok(/MessageChannel/.test(KODLA));
+  const wc = KODLA.slice(KODLA.indexOf("async function webcodecsBir"), KODLA.indexOf("async function webcodecsAktar"));
   assert.ok(/visibilitychange/.test(wc) && /o\.gorunurluk/.test(wc) && /'arkaplan'/.test(wc));
   assert.ok(/decoderConfig\.description/.test(wc.slice(wc.indexOf("AudioEncoder"))), "ses ASC'si kodlayıcıdan");
 });
@@ -295,9 +300,9 @@ test("sesKuyrukSiniri: düşük bellekte 8, yoksa 32", () => {
 
 test("AAC_ONCU 1024 ve aktar mux'a oncu geçirir; ses döngüsü tek ara tampon kullanır", () => {
   assert.equal(D.AAC_ONCU, 1024);
-  assert.match(KAYNAK, /oncu: AAC_ONCU/);
-  assert.match(KAYNAK, /const tam = new Float32Array\(SES_PARCA \* ch\)/);
-  assert.doesNotMatch(KAYNAK.slice(KAYNAK.indexOf("const tam =")), /^\s*const d = new Float32Array/m);
+  assert.match(KODLA, /oncu: AAC_ONCU/);
+  assert.match(KODLA, /const tam = new Float32Array\(SES_PARCA \* ch\)/);
+  assert.doesNotMatch(KODLA.slice(KODLA.indexOf("const tam =")), /^\s*const d = new Float32Array/m);
 });
 
 test("yayinMetni: açıklama + etiketler; sahne yazısı ve başlık yedeği; temizlik ve tekilleştirme", () => {
@@ -523,9 +528,14 @@ test("kaynak kuralları (F11): kapak, webcodecs ve kayıt ilk karesi ozelAl bekl
   assert.equal((KAYNAK.match(/await ozelAl\(/g) || []).length, 3, "kapak + webcodecs + kayıt ilk karesi");
   // F11 D: MediaRecorder döngüsü duvar saatiyle akar; kabuğu beklemek kaydı dondurur → senkron ozelKaynak (cizO.ozel = null)
   const kayit = KAYNAK.slice(KAYNAK.indexOf("async function kayitAktar"), KAYNAK.indexOf("function aktar(", KAYNAK.indexOf("async function kayitAktar")));
-  const dongu = kayit.slice(kayit.indexOf("for (;;)"));
-  assert.ok(dongu.length > 100 && !/await ozelAl\(/.test(dongu), "kayıt döngüsünde ozelAl beklenmez");
-  assert.match(dongu, /cizO\.ozel = null;\s*kareCiz\(ctx, film, k \/ FPS, cizO\)/);
+  // E1b: for (;;) döngüsü video-kodla.js'te; gerçek zamanlı karede kareCiz senkron çağrılır, disa'nın gercekZaman dalı beklemez
+  const kd = KODLA.slice(KODLA.indexOf("async function kayitAktar"));
+  const dongu = kd.slice(kd.indexOf("for (;;)"), kd.indexOf("kayit.stop();"));
+  assert.ok(dongu.length > 100 && !/await o\.kareCiz\(/.test(dongu), "kayıt döngüsünde kare beklenmez");
+  assert.match(dongu, /o\.kareCiz\(ctx, k \/ fps, \{ k, gercekZaman: true \}\)/);
+  const gz = kayit.slice(kayit.indexOf("if (b.gercekZaman)"), kayit.indexOf("return (async")).replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(gz.length > 50 && !/await /.test(gz), "gerçek zamanlı dalda ozelAl beklenmez");
+  assert.match(gz, /cizO\.ozel = null;\s*kareCiz\(ctx, film, t, cizO\)/);
   const govde = KAYNAK.slice(KAYNAK.indexOf("async function ozelAl"), KAYNAK.indexOf("function kareCiz"));
   assert.ok(!/\.close\(/.test(govde));
 });
@@ -683,11 +693,11 @@ test("F11c ozelAl paralel ve önden okuma", async () => {
   assert.equal(globalThis.SmcAvMotor, gk);
 
   /* 6) kaynak: webcodecs döngüsü d'yi geçirir, kapat bitir'i çağırır, sonuçta yedekKare var */
-  assert.match(KAYNAK, /const dd = disaDurum\(film\);/);
+  assert.match(KAYNAK, /denemeBasla: \(\) => \{ dd = disaDurum\(film\); \}/);
   assert.match(KAYNAK, /cizO\.ozel = await ozelAl\(film, k \/ FPS, w, h, dd\);/);
   assert.match(KAYNAK, /if \(dd\.bitir\) dd\.bitir\(\);/);
   assert.match(KAYNAK, /yedekKare: dd\.yedekKare/);
-  assert.match(KAYNAK, /yedekKare: r\.yedekKare/);
+  assert.match(KAYNAK, /denemeBitir: \(\) => \{ if \(dd\.bitir\) dd\.bitir\(\); \}/);
   assert.match(KAYNAK, /' kare yedekle çizildi'/);
 });
 
