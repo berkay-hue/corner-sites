@@ -23,11 +23,13 @@ var SON=null;
 function yenMetin(reset){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!reset)return g;var dk=Math.max(1,Math.round((Date.parse(reset)-Date.now())/6e4));if(!isFinite(dk))return g;
   return g+T(', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra',', in about '+Math.floor(dk/60)+' h '+(dk%60)+' min')}
 function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
+/* E1: yönetim hesabında sınırlar SINIRSIZ (W/aivideo.js 1e6); sayı yerine "Sınırsız" yazılır */
+function sinirsiz(n){return typeof n==='number'&&n>=1e6}
 function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;return {kalan:Math.max(0,a.limit-a.used),limit:a.limit,ad:AD[tur]}}
 /* balon satırları: iki tür + seslendirme (studyo-kurgu.js sesHakYaz ile aynı metin) */
 function satirlar(st){var s=[];
   ['linkedin_blog','video_gorsel'].forEach(function(t){var a=ayAl(st.ay,t);if(!a)return;
-    s.push(a.limit===0?T(a.ad+': planınıza dahil değil',a.ad+': not in your plan'):T(a.ad+': '+a.kalan+'/'+a.limit+' kaldı',a.ad+': '+a.kalan+'/'+a.limit+' left'))});
+    s.push(a.limit===0?T(a.ad+': planınıza dahil değil',a.ad+': not in your plan'):sinirsiz(a.limit)?T(a.ad+': sınırsız',a.ad+': unlimited'):T(a.ad+': '+a.kalan+'/'+a.limit+' kaldı',a.ad+': '+a.kalan+'/'+a.limit+' left'))});
   var v=st.ses;if(v&&typeof v.limit==='number'){var ana=Math.max(0,v.limit-(v.used||0)),ek=v.ek||0;
     s.push(v.limit===0&&!ek?T('Seslendirme Basic ve Pro planlarda · ses örnekleri ücretsiz','Voiceover comes with Basic and Pro · voice samples are free'):
       T('Bu ay: '+ana+'/'+v.limit+' seslendirme hakkı'+(ek?' · Ek: '+ek:''),'This month: '+ana+'/'+v.limit+' voiceover credits'+(ek?' · Extra: '+ek:'')))}
@@ -61,7 +63,8 @@ function formAltCiz(e,st){
   else if(st.bel||L==null||!st.plan||st.plan==='anon'){e.hidden=true;e.textContent='';return}
   else if(ay&&ay.limit===0){m=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.');bag=true}
   else{n=ay?ay.kalan:Math.max(0,L);
-    if(n>0)m=st.plan==='demo'?T('Denemede '+n+' hakkınız kaldı.','You have '+n+' trial credits left.'):T('Bu ay '+n+' hakkınız kaldı.','You have '+n+' credits left this month.');
+    if(sinirsiz(n))m=T('Bu ay hakkınız sınırsız.','Your credits are unlimited this month.');
+    else if(n>0)m=st.plan==='demo'?T('Denemede '+n+' hakkınız kaldı.','You have '+n+' trial credits left.'):T('Bu ay '+n+' hakkınız kaldı.','You have '+n+' credits left this month.');
     else{m=T('Bu ay hakkınız bitti.','You have no credits left this month.');bag=true;
       if(st.plan!=='demo'){var t1=tarihMetin(ayYenile());if(t1)m+=' '+T(t1+' tarihinde yenilenir.','Renews on '+t1+'.')}}}
   if(!m){e.hidden=true;e.textContent='';return}
@@ -88,14 +91,15 @@ function yaz(st){
     if(ay.limit===0){ust=T('Planınıza dahil değil','Not included in your plan');alt=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.')}
     else if(st.plan==='demo'){var bt=tarihMetin(st.dSon);ust=T('Deneme: '+ay.kalan+'/'+ay.limit+' kaldı','Trial: '+ay.kalan+'/'+ay.limit+' left');
       alt=T('14 günlük ücretsiz denemede '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Deneme hakkı yenilenmez','Your 14-day free trial includes '+ay.limit+' '+ay.ad+'; '+ay.kalan+' left. The trial allowance doesn’t renew')+(bt?T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.'):'.')}
+    else if(sinirsiz(ay.limit)){ust=T('Sınırsız','Unlimited');alt=T('Planındaki aylık '+ay.ad+' hakkı sınırsız.','Your plan’s monthly '+ay.ad+' allowance is unlimited.')}
     else{ust=T('Bu ay '+ay.kalan+'/'+ay.limit+' kaldı',ay.kalan+'/'+ay.limit+' left this month');
       alt=T('Planındaki aylık '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Your plan’s monthly '+ay.ad+' allowance is '+ay.limit+'; '+ay.kalan+' left. Each generation uses 1 credit; it renews on the 1st of the month.')}
-    if(L<ay.kalan)alt+=' '+T('Bugün en çok '+L+' üretim daha yapabilirsin; yenilenme: ','You can make at most '+L+' more today; renews: ')+yenMetin(st.reset)+'.';
+    if(L<ay.kalan&&!sinirsiz(L))alt+=' '+T('Bugün en çok '+L+' üretim daha yapabilirsin; yenilenme: ','You can make at most '+L+' more today; renews: ')+yenMetin(st.reset)+'.';
     veri=ay.limit===0||L<=0?'0':L===1?'1':'2';
   }
   else{
-    ust=L===1?T('1 hak kaldı','1 credit left'):T(L+' hak kaldı',L+' credits left');
-    alt=(L<=0?T('Bugünkü '+cap+' hakkını kullandın.','You’ve used today’s '+cap+' credits.'):T('Her üretim 1 hak kullanır; bugün '+cap+' hakkından '+L+' kaldı.','Each generation uses 1 credit; '+L+' of today’s '+cap+' left.'))+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';
+    ust=L===1?T('1 hak kaldı','1 credit left'):sinirsiz(L)?T('Sınırsız','Unlimited'):T(L+' hak kaldı',L+' credits left');
+    alt=sinirsiz(L)?T('Hakkın sınırsız.','Your credits are unlimited.'):(L<=0?T('Bugünkü '+cap+' hakkını kullandın.','You’ve used today’s '+cap+' credits.'):T('Her üretim 1 hak kullanır; bugün '+cap+' hakkından '+L+' kaldı.','Each generation uses 1 credit; '+L+' of today’s '+cap+' left.'))+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';
     veri=L<=0?'0':L===1?'1':'2';
   }
   y.textContent=ust;if(tur){var s=d.createElement('span');s.className='hak-tur';s.textContent=' · '+tur;y.appendChild(s)}p.setAttribute('data-hak',veri);
@@ -135,7 +139,7 @@ if(k&&p){
   /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }
-var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null};
+var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null,vp:vp,viralpro:null};
 /* AI Video F5: menüdeki AI Video bağlantısı (a.st-link[data-aivideo], statikte hidden) yalnız /gen/quota yanıtı aivideo:true taşırsa
    görünür (sunucu bayrağı AIVIDEO_ENABLED: "" yalnız yönetici, "6" gibi virgüllü kullanıcı id listesi, "1" herkes). Son açık durum
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
@@ -168,15 +172,27 @@ function ku(r){var o=!!r&&typeof r==='object',acik=o?r.kutuphane===true:null,kil
   H.kutuphane={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:kutuphane',{detail:H.kutuphane}))}catch(e){}if(typeof H.ed==='function')H.ed(r)}
 /* E1a Editör: menüdeki [data-editor] bağlantısı yalnız /gen/quota editor:true iken görünür (ku() ile aynı desen);
    S fazı: editor_kilit:true iken de görünür + "Pro" rozeti. Son durum sessionStorage smc-editor'da ('1' açık, 'k' kilitli).
+   E1 tek Editör: menüde ayrı AI Video bağlantısı yok; editor kapalı ama aivideo açıksa (smc-aivideo / r.aivideo) Editör öğesi
+   rozetsiz görünür ve /ai-video'ya (EN /en/ai-video) gider; editor açık ya da kilitliyse /editor'a döner.
    Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:editor' {acik,kilit}. */
 var EDK='smc-editor';
-function edLink(acik,kilit){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&!kilit&&a.getAttribute('aria-current')!=='page';proRozet(a,!acik&&!!kilit)})}
+function edLink(acik,kilit,avA){var v=!acik&&!!avA,h=v?(EN?'/en/ai-video':'/ai-video'):(EN?'/en/editor':'/editor');
+  [].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&!v&&!kilit&&a.getAttribute('aria-current')!=='page';a.setAttribute('href',h);proRozet(a,!acik&&!v&&!!kilit)})}
 function ed(r){var o=!!r&&typeof r==='object',acik=o?r.editor===true:null,kilit=o&&!acik&&r.editor_kilit===true;
-  if(acik!==null){edLink(acik,kilit);try{if(acik)sessionStorage.setItem(EDK,'1');else if(kilit)sessionStorage.setItem(EDK,'k');else sessionStorage.removeItem(EDK)}catch(e){}}
-  H.editor={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}}
+  if(acik!==null){edLink(acik,kilit,r.aivideo===true);try{if(acik)sessionStorage.setItem(EDK,'1');else if(kilit)sessionStorage.setItem(EDK,'k');else sessionStorage.removeItem(EDK)}catch(e){}}
+  H.editor={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}if(typeof H.vp==='function')H.vp(r)}
+/* E1 Viral Pro: [data-viralpro] öğeleri (Editör sekmesi) yalnız /gen/quota aivideo_pro alanı varken görünür (sunucu alanı yalnız
+   proGorunur iken ekler; ed() ile aynı desen). Son durum sessionStorage smc-viralpro'da ('1'): /editor ve /ai-video, Pro betiğini
+   yüklemeden sekmeyi doğru gösterir. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:viralpro' {acik}. */
+var VPK='smc-viralpro';
+function vpLink(acik){[].forEach.call(d.querySelectorAll('[data-viralpro]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
+function vp(r){var acik=r&&typeof r==='object'?!!r.aivideo_pro&&typeof r.aivideo_pro==='object':null;
+  if(acik!==null){vpLink(acik);try{if(acik)sessionStorage.setItem(VPK,'1');else sessionStorage.removeItem(VPK)}catch(e){}}
+  H.viralpro={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:viralpro',{detail:H.viralpro}))}catch(e){}}
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}
-try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}
+try{var ev=sessionStorage.getItem(EDK),ea=sessionStorage.getItem(AVK)==='1';if(ev==='1'||ev==='k'||ea)edLink(ev==='1',ev==='k',ea)}catch(e){}
+try{if(sessionStorage.getItem(VPK)==='1')vpLink(true)}catch(e){}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
 function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};

@@ -306,6 +306,8 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
 // hidden gelir (kendi sayfasında görünür + etkin), ayrıntısı smc-aivideo-on.test.mjs'te.
 // 21.12 E1a: Oluştur'da AI Video'nun ardından Editör (/editor, /en/editor; 39 sayfa), aynı hidden deseni (data-editor); ayrıntı smc-editor-e1a-istemci.test.mjs.
 // 21.12 K2: Marka'da Bağlı hesaplar'ın ardından Kütüphane (/kutuphane, /en/library; 37 sayfa), aynı hidden deseni; ayrıntı smc-kutuphane-on.test.mjs.
+// 21.12 E1 (UX-PLAN): menüde tek Editör; AI Video bağlantısı (data-aivideo) kalktı, Editör Kısa video'nun ardında. ai-video sayfalarında etkin öğe
+// Editör (/editor, /en/editor; hak-cip.js edLink yalnız aivideo açıkken href'i /ai-video yapar); ayrıntı smc-aivideo-on + smc-editor-e1a-istemci.
 test("yan menü: 39 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, Diğer araçlar katlanır, en çok bir etkin sayfa, teklif kartı yok", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "ai-video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "kutuphane", "editor", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
@@ -317,19 +319,20 @@ test("yan menü: 39 sayfada aynı dört grup (Çalışma alanı başta), aynı s
   const BEKLENEN = {
     tr: {
       ad: ["Çalışma alanı", "Oluştur", "Otomasyon", "Marka"],
-      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/video", "/ai-video", "/editor", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar", "/kutuphane"]],
+      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/video", "/editor", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar", "/kutuphane"]],
       menu: "Ana menü",
       diger: "Diğer araçlar",
     },
     en: {
       ad: ["Workspace", "Create", "Automate", "Brand"],
-      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/video", "/en/ai-video", "/en/editor", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections", "/en/library"]],
+      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/video", "/en/editor", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections", "/en/library"]],
       menu: "Main menu",
       diger: "More tools",
     },
   };
   const GRUP = /<div class="st-grup" data-grup="([a-z]+)" role="group" aria-labelledby="([^"]+)"><p class="st-grup-ad" id="([^"]+)">([^<]*)<\/p>([^\n]*)/g;
-  const kendiYolu = (s) => (s === "index" ? "/" : s === "en/index" ? "/en/" : "/" + s);
+  // E1: ai-video sayfasında menüdeki etkin öğe Editör (statik href /editor; istemci aivideo açıkken /ai-video yapar).
+  const kendiYolu = (s) => (s === "index" ? "/" : s === "en/index" ? "/en/" : s === "ai-video" ? "/editor" : s === "en/ai-video" ? "/en/editor" : "/" + s);
   for (const s of [...TR, ...EN]) {
     const b = BEKLENEN[s.startsWith("en/") ? "en" : "tr"];
     const html = readFileSync(new URL(s + ".html", site), "utf8");
@@ -365,8 +368,8 @@ test("yan menü: 39 sayfada aynı dört grup (Çalışma alanı başta), aynı s
     const dm = ol.match(DIGER);
     assert.ok(dm, s + ": Diğer araçlar bloğu yok ya da Oluştur'un sonunda değil");
     assert.deepEqual([dm[2], dm[3]], [b.diger, b.diger], s + ": Diğer araçlar etiketi sayfa dilinde değil");
-    assert.deepEqual(dm[4].match(/href="([^"]*)"/g).map((h) => h.slice(6, -1)), b.href[1].slice(6), s + ": Diğer araçlar içindeki bağlantılar");
-    assert.equal(Boolean(dm[1]), b.href[1].slice(6).includes(kendiYolu(s)), s + ": Diğer araçlar yalnız kendi araç sayfasında açık gelmeli");
+    assert.deepEqual(dm[4].match(/href="([^"]*)"/g).map((h) => h.slice(6, -1)), b.href[1].slice(5), s + ": Diğer araçlar içindeki bağlantılar");
+    assert.equal(Boolean(dm[1]), b.href[1].slice(5).includes(kendiYolu(s)), s + ": Diğer araçlar yalnız kendi araç sayfasında açık gelmeli");
     assert.equal(ray.split("st-diger\"").length - 1, 1, s + ": tek Diğer araçlar bloğu");
     assert.equal(ray.split("st-teklif-kart").length - 1, 0, s + ": teklif kartı yan menüden kalktı (Teklif al kullanıcı menüsünde)");
   }

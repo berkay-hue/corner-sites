@@ -1,6 +1,8 @@
 // SMC Editör E1a (21.12) istemci, 1. adım: sayfa iskeleti + menü bağlantısı + paylaşılan kabuk kayıtları + editor-cizelge.js saf işlevleri.
-// - 41 menülü sayfada (kök, en/, hesap/, en/hesap/) AI Video'nun hemen ardından tek [data-editor] bağlantısı (tam biçim).
-// - YOL / R_RE / DONUS_RE / YEREL_TAM / palet satırları; hak-cip ed() vm'de (bayrak → görünürlük + önbellek + olay), ku() → ed() zinciri.
+// - 41 menülü sayfada (kök, en/, hesap/, en/hesap/) Kısa video'nun hemen ardından tek [data-editor] bağlantısı (tam biçim; E1: ayrı AI Video
+//   bağlantısı yok, ai-video.html ve editor.html'de Editör aria-current taşır).
+// - YOL / R_RE / DONUS_RE / YEREL_TAM / palet satırları; hak-cip ed() vm'de (bayrak → görünürlük + önbellek + olay), ku() → ed() zinciri;
+//   E1: editor kapalı + aivideo açık → Editör görünür ve /ai-video'ya gider; vp() [data-viralpro] + smc-viralpro; ≥1e6 → "Sınırsız".
 // - editor.html + en/editor.html yapısı, CSP (satır içi betik/stil/olay yok), ?v değerleri; editor.css yalnız kit/panel belirteçleri.
 // - editor-cizelge.js (Node require): kırpma sınırları, oynatma başında bölme uç durumları, sıra, silme, toplam süre, an → klip,
 //   sunucu şemasıyla uyumlu serileştirme, UTF-8 bayt ile 64 KB sınırı. Sunucu editor.js bu dalda yoksa (E1a sunucu main'de) sunucu
@@ -62,22 +64,20 @@ const link = (en, kendi) => {
 };
 
 /* ---- menü + kabuk ---- */
-test(`menü: ${menulu.length} sayfada AI Video'nun hemen ardından tek Editör bağlantısı (tam biçim)`, () => {
+test(`menü: ${menulu.length} sayfada Kısa video'nun hemen ardından tek Editör bağlantısı (tam biçim), AI Video bağlantısı yok`, () => {
   assert.equal(menulu.length, 41, 'menülü sayfa sayısı ' + menulu.length);
   for (const [ad, H] of menulu) {
-    const en = ad.startsWith('en/'), kendi = ad === 'editor.html' || ad === 'en/editor.html';
+    const en = ad.startsWith('en/'), kendi = /^(en\/)?(editor|ai-video)\.html$/.test(ad);
     assert.equal((H.match(/\sdata-editor[\s>]/g) || []).length, 1, ad + ': tek data-editor');
+    assert.ok(!/\sdata-aivideo[\s>=]/.test(H), ad + ': data-aivideo yok');
     const beklenen = link(en, kendi);
     assert.equal(H.split(beklenen).length - 1, 1, ad + ': bağlantı biçimi');
-    const i = H.indexOf(`<a class="st-link" href="${en ? '/en/ai-video' : '/ai-video'}"`);
-    assert.ok(i > 0, ad + ': AI Video bağlantısı');
+    const i = H.indexOf(en ? 'data-ipucu="Short video"' : 'data-ipucu="Kısa video"');
+    assert.ok(i > 0, ad + ': Kısa video bağlantısı');
     const son = H.indexOf('</a>', i) + 4;
-    assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': AI Video\'nun hemen ardından');
+    assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': Kısa video\'nun hemen ardından');
     assert.ok((H.match(/aria-current="page"/g) || []).length <= 1, ad + ': en çok bir aria-current');
-    if (kendi) {
-      assert.ok(H.includes(`href="${en ? '/en/ai-video' : '/ai-video'}" hidden data-aivideo`), ad + ': AI Video kendi sayfası değil, gizli başlar');
-      assert.ok(H.includes(`href="${en ? '/en/library' : '/kutuphane'}" hidden data-kutuphane`), ad + ': Kütüphane gizli başlar');
-    }
+    if (kendi) assert.ok(H.includes(`href="${en ? '/en/library' : '/kutuphane'}" hidden data-kutuphane`), ad + ': Kütüphane gizli başlar');
   }
 });
 
@@ -114,7 +114,9 @@ test('palet-veri: Oluştur/Create Editör satırı AI Video\'nun ardından, yaln
 });
 
 /* ---- vm: hak-cip.js ed() ---- */
-function edBaglam(depo, linkler) {
+/* menü bağlantısı taklidi: hidden + href (edLink E1'de href yazar) */
+const lk = (kendi) => { const o = { hidden: true, href: null, getAttribute: (k) => (k === 'aria-current' && kendi ? 'page' : k === 'href' ? o.href : null), setAttribute: (k, v) => { if (k === 'href') o.href = v } }; return o };
+function edBaglam(depo, linkler, en) {
   const olaylar = [];
   const d = {
     querySelectorAll: (s) => { assert.equal(s, '.st-rail a.st-link[data-editor]'); return linkler },
@@ -122,7 +124,7 @@ function edBaglam(depo, linkler) {
   };
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
   class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail } }
-  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar, T: (a) => a };
+  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar, T: (a) => a, EN: !!en };
   vm.createContext(c);
   const edk = HAK.match(/^var EDK='smc-editor';$/m);
   assert.ok(edk, 'EDK satırı');
@@ -131,8 +133,8 @@ function edBaglam(depo, linkler) {
 }
 
 test('hak-cip ed(): açık → görünür + önbellek + olay; kapalı → gizli + silinir; hata (null) → değişmez; kendi sayfası gizlenmez', () => {
-  const depo = {}, at = () => null, kendi = { hidden: false, getAttribute: (k) => (k === 'aria-current' ? 'page' : null) };
-  const linkler = [{ hidden: true, getAttribute: at }, { hidden: true, getAttribute: at }];
+  const depo = {}, kendi = lk(true);kendi.hidden = false;
+  const linkler = [lk(), lk()];
   const c = edBaglam(depo, [...linkler, kendi]);
   c.ed({ editor: true });
   assert.ok(linkler.every((a) => a.hidden === false));
@@ -156,8 +158,8 @@ test('hak-cip ed(): açık → görünür + önbellek + olay; kapalı → gizli 
 });
 
 test('hak-cip ed() S fazı: bayrak açık ama plan kilitli (editor_kilit) → bağlantı görünür, önbellek "k", smcHak.editor {acik:false,kilit:true}', () => {
-  const depo = {}, at = () => null;
-  const linkler = [{ hidden: true, getAttribute: at }, { hidden: true, getAttribute: at }];
+  const depo = {};
+  const linkler = [lk(), lk()];
   const c = edBaglam(depo, linkler);
   c.ed({ editor: false, editor_kilit: true });
   assert.ok(linkler.every((a) => a.hidden === false), 'kilitli de görünür');
@@ -178,9 +180,129 @@ test('hak-cip: ku() ed()\'yi çağırır (av → ku → ed), smcHak.ed dışa a�
   assert.ok(HAK.includes("if(typeof H.ku==='function')H.ku(r)}"), 'av → ku değişmedi');
   const ku = kes(HAK, 'function ku(');
   assert.ok(ku.endsWith("if(typeof H.ed==='function')H.ed(r)}"), 'ku → ed');
-  const geri = "try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}";
+  const geri = "try{var ev=sessionStorage.getItem(EDK),ea=sessionStorage.getItem(AVK)==='1';if(ev==='1'||ev==='k'||ea)edLink(ev==='1',ev==='k',ea)}catch(e){}";
   assert.ok(HAK.includes(geri));
   assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
+  assert.ok(HAK.indexOf("var AVK='smc-aivideo';") < HAK.indexOf(geri), 'AVK geri yüklemeden önce tanımlı');
+});
+
+/* ---- E1: tek Editör (aivideo koşulu), Viral Pro görünürlüğü, Sınırsız çip ---- */
+test('hak-cip ed() E1: yalnız aivideo açıkken Editör görünür, rozetsiz ve /ai-video\'ya gider; editor açık/kilitliyse /editor\'a döner', () => {
+  for (const en of [false, true]) {
+    const depo = {}, linkler = [lk(), lk()], kendi = lk(true);
+    const c = edBaglam(depo, [...linkler, kendi], en);
+    const av = en ? '/en/ai-video' : '/ai-video', ed = en ? '/en/editor' : '/editor';
+    c.ed({ aivideo: true, editor: false });
+    assert.ok(linkler.every((a) => a.hidden === false), 'aivideo açık → görünür');
+    assert.ok([...linkler, kendi].every((a) => a.href === av), 'href /ai-video');
+    assert.ok(!('smc-editor' in depo), 'editor önbelleği açılmaz');
+    assert.equal(c.H.editor.acik, false);
+    c.ed({ aivideo: true, editor: false, editor_kilit: true });
+    assert.ok(linkler.every((a) => a.hidden === false && a.href === av), 'kilit + aivideo → AI Video\'ya, Pro rozeti yok');
+    assert.equal(depo['smc-editor'], 'k');
+    c.ed({ aivideo: true, editor: true });
+    assert.ok(linkler.every((a) => a.hidden === false && a.href === ed), 'editor açık → /editor');
+    c.ed({ aivideo: false, editor: false, editor_kilit: true });
+    assert.ok(linkler.every((a) => a.hidden === false && a.href === ed), 'yalnız kilit → /editor');
+    c.ed({ aivideo: false, editor: false });
+    assert.ok(linkler.every((a) => a.hidden === true), 'ikisi de kapalı → gizli');
+    assert.equal(kendi.hidden, false, 'aria-current="page" (ai-video/editor sayfası) gizlenmez');
+    assert.ok([...linkler, kendi].every((a) => a.href === ed));
+    c.ed(null);
+    assert.ok(linkler.every((a) => a.href === ed && a.hidden === true), 'hata yanıtı değiştirmez');
+  }
+});
+
+test('hak-cip: Editör önbellek geri yüklemesi smc-aivideo ile de çalışır (vm)', () => {
+  const depo = { 'smc-aivideo': '1' }, linkler = [lk(), lk()];
+  const c = edBaglam(depo, linkler);
+  const geri = HAK.match(/^try\{var ev=sessionStorage\.getItem\(EDK\),ea=.*$/m);
+  assert.ok(geri);
+  vm.runInContext("var AVK='smc-aivideo';\n" + geri[0], c);
+  assert.ok(linkler.every((a) => a.hidden === false && a.href === '/ai-video'));
+  depo['smc-editor'] = '1';
+  vm.runInContext(geri[0], c);
+  assert.ok(linkler.every((a) => a.hidden === false && a.href === '/editor'));
+});
+
+function vpBaglam(depo, ogeler) {
+  const olaylar = [];
+  const d = {
+    querySelectorAll: (s) => { assert.equal(s, '[data-viralpro]'); return ogeler },
+    dispatchEvent: (e) => { olaylar.push(e) },
+  };
+  const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
+  class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail } }
+  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar };
+  vm.createContext(c);
+  const vpk = HAK.match(/^var VPK='smc-viralpro';$/m);
+  assert.ok(vpk, 'VPK satırı');
+  vm.runInContext([vpk[0], kes(HAK, 'function vpLink('), kes(HAK, 'function vp(')].join('\n'), c);
+  return c;
+}
+
+test('hak-cip vp(): aivideo_pro alanı → [data-viralpro] görünür + smc-viralpro "1" + olay; alan yok → gizli + silinir; null → değişmez', () => {
+  const depo = {}, ogeler = [lk(), lk()], kendi = lk(true);
+  const c = vpBaglam(depo, [...ogeler, kendi]);
+  c.vp({ aivideo: true, aivideo_pro: { bicim: ['9:16'], hak: 0 } });
+  assert.ok(ogeler.every((a) => a.hidden === false));
+  assert.equal(depo['smc-viralpro'], '1');
+  assert.equal(c.H.viralpro.acik, true);
+  assert.equal(c.olaylar.at(-1).type, 'smc:viralpro');
+  c.vp(null);
+  assert.ok(ogeler.every((a) => a.hidden === false));
+  assert.equal(depo['smc-viralpro'], '1');
+  assert.equal(c.H.viralpro.acik, null);
+  for (const r of [{}, { aivideo: true }, { aivideo_pro: true }, { aivideo_pro: null }]) {
+    ogeler.forEach((a) => { a.hidden = false }); kendi.hidden = false; depo['smc-viralpro'] = '1';
+    c.vp(r);
+    assert.ok(ogeler.every((a) => a.hidden === true), JSON.stringify(r));
+    assert.equal(kendi.hidden, false, 'aria-current="page" gizlenmez');
+    assert.ok(!('smc-viralpro' in depo));
+  }
+  assert.equal(c.olaylar.length, 6);
+});
+
+test('hak-cip: ed() vp()\'yi çağırır (av → ku → ed → vp), smcHak.vp dışa açık, smc-viralpro geri yüklemesi KABUK dönüşünden önce', () => {
+  assert.ok(HAK.includes('vp:vp,viralpro:null'));
+  assert.ok(kes(HAK, 'function ed(').endsWith("if(typeof H.vp==='function')H.vp(r)}"), 'ed → vp');
+  const geri = "try{if(sessionStorage.getItem(VPK)==='1')vpLink(true)}catch(e){}";
+  assert.ok(HAK.includes(geri));
+  assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
+});
+
+/* hak çipi metni (yaz) vm'de: yönetim hesabında sınırlar 1e6 (W/aivideo.js SINIRSIZ) → "Sınırsız"/"Unlimited" */
+function cipBaglam(en) {
+  const el = () => ({ textContent: '', hidden: false, attrs: {}, cocuk: [], setAttribute(k, v) { this.attrs[k] = v }, appendChild(x) { this.cocuk.push(x); return x } });
+  const y = el(), p = el(), bl = el();
+  const d = {
+    documentElement: { lang: en ? 'en' : 'tr' },
+    getElementById: (id) => ({ hak: p, 'hak-yazi': y, 'hak-balon': bl }[id] || null),
+    querySelector: () => null, querySelectorAll: () => [],
+    createElement: () => el(), createTextNode: (t) => ({ textContent: t }),
+  };
+  const c = { document: d, window: {}, location: { hostname: 'app.socialmediacorner.co', hash: '' }, sessionStorage: { getItem: () => null }, localStorage: { getItem: () => null }, setTimeout, Date, Math, isFinite };
+  vm.createContext(c);
+  /* IIFE yalnız yaz'ı window.smcHak'e koyar; fetch yok (KABUK/ORNEK dalları öncesi), meta yok → API boş → ORNEK; ORNEK örnek çizer, sonra test kendi durumunu yazar */
+  c.fetch = () => new Promise(() => {});
+  vm.runInContext(HAK, c);
+  return { c, y, bl };
+}
+
+test('hak-cip yaz(): ≥1e6 sınır "Sınırsız" (TR) / "Unlimited" (EN) yazar, sayı göstermez', () => {
+  for (const en of [false, true]) {
+    const { c, y, bl } = cipBaglam(en);
+    const st = { plan: 'enterprise', left: 1e6, cap: 1e6, tur: 'linkedin_blog', ay: { linkedin_blog: { limit: 1e6, used: 3 }, video_gorsel: { limit: 1e6, used: 0 } } };
+    c.window.smcHak.yaz(st);
+    assert.equal(y.textContent, en ? 'Unlimited' : 'Sınırsız');
+    const metin = bl.textContent + bl.cocuk.map((x) => x.textContent || '').join(' ');
+    assert.ok(!/1000000|999997/.test(metin), 'balonda ham sayı yok: ' + metin);
+    assert.ok(metin.includes(en ? 'unlimited' : 'sınırsız'), metin);
+    c.window.smcHak.yaz({ plan: 'anon', left: 1e6, cap: 1e6 });
+    assert.equal(y.textContent, en ? 'Unlimited' : 'Sınırsız');
+    c.window.smcHak.yaz({ plan: 'basic', left: 7, cap: 20, tur: 'linkedin_blog', ay: { linkedin_blog: { limit: 8, used: 1 } } });
+    assert.equal(y.textContent, en ? '7/8 left this month' : 'Bu ay 7/8 kaldı', 'normal plan değişmez');
+  }
 });
 
 /* ---- sayfalar ---- */
@@ -206,7 +328,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f3" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f1" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f1" defer', '/assets/editor.js?v=f9" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
-      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f17" defer'].map((s) => H.indexOf(s));
+      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f18" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
     for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);

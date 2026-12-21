@@ -86,26 +86,36 @@ test('studyo.css: gizli ray bağlantısı display:flex\'e yenilmez', () => {
   assert.match(STUDYO_CSS, /\.st-link\[hidden\]\{display:none\}/);
 });
 
-test(`menü: ${menulu.length} sayfada Kısa video'nun hemen ardından tek AI Video bağlantısı`, () => {
+/* E1 (UX-PLAN Dalga 1): menüde ayrı AI Video bağlantısı yok; AI Video sayfası tek Editör öğesinin altındadır (hak-cip edLink
+   editor kapalı ama aivideo açıkken öğeyi /ai-video'ya yönlendirir). ai-video.html ve editor.html'de Editör aria-current taşır. */
+test(`menü: ${menulu.length} sayfada data-aivideo yok, Kısa video'nun hemen ardından tek Editör bağlantısı`, () => {
   assert.equal(menulu.length, 41, 'menülü sayfa sayısı ' + menulu.length);
   for (const [ad, H] of menulu) {
-    const EN = ad.startsWith('en/'), kendi = ad === 'ai-video.html' || ad === 'en/ai-video.html';
-    const yol = EN ? '/en/ai-video' : '/ai-video';
-    assert.equal((H.match(/\sdata-aivideo[\s>]/g) || []).length, 1, ad + ': tek data-aivideo');
-    const ac = kendi
-      ? `<a class="st-link" href="${yol}" aria-current="page" data-aivideo data-ipucu="AI Video" aria-label="AI Video">`
-      : `<a class="st-link" href="${yol}" hidden data-aivideo data-ipucu="AI Video" aria-label="AI Video">`;
+    const EN = ad.startsWith('en/'), kendi = /^(en\/)?(ai-video|editor)\.html$/.test(ad);
+    const yol = EN ? '/en/editor' : '/editor', isim = EN ? 'Editor' : 'Editör';
+    assert.equal((H.match(/\sdata-aivideo[\s>=]/g) || []).length, 0, ad + ': data-aivideo kalmamalı');
+    const nav = H.slice(H.indexOf('<nav class="st-rail'), H.indexOf('</nav>', H.indexOf('<nav class="st-rail')));
+    assert.ok(nav.length > 0 && !nav.includes('href="' + (EN ? '/en/ai-video' : '/ai-video') + '"'), ad + ': menüde /ai-video bağlantısı yok');
+    assert.equal((H.match(/\sdata-editor[\s>]/g) || []).length, 1, ad + ': tek data-editor');
+    const ac = `<a class="st-link" href="${yol}" ${kendi ? 'aria-current="page"' : 'hidden'} data-editor data-ipucu="${isim}" aria-label="${isim}">`;
     const i = H.indexOf(ac);
-    assert.ok(i > 0, ad + ': AI Video bağlantısı biçimi');
+    assert.ok(i > 0, ad + ': Editör bağlantısı biçimi');
     const kv = EN ? 'data-ipucu="Short video"' : 'data-ipucu="Kısa video"';
     const k = H.lastIndexOf(kv, i);
     assert.ok(k > 0, ad + ': Kısa video önce gelmeli');
-    assert.ok(H.slice(k, i).endsWith('</a>'), ad + ': AI Video, Kısa video\'nun hemen ardından');
+    assert.ok(H.slice(k, i).endsWith('</a>'), ad + ': Editör, Kısa video\'nun hemen ardından');
     assert.ok(!/<a\b/.test(H.slice(k, i).replace(/^[^>]*>/, '')), ad + ': arada başka bağlantı yok');
     const kap = H.indexOf('</a>', i);
-    assert.ok(H.slice(i, kap).includes('<span class="st-link-ad ck-yan__metin">AI Video</span>'), ad + ': görünür ad');
+    assert.ok(H.slice(i, kap).includes(`<span class="st-link-ad ck-yan__metin">${isim}</span>`), ad + ': görünür ad');
     assert.ok(H.slice(i, kap).includes('aria-hidden="true" focusable="false"'), ad + ': ikon gizli');
     assert.equal((H.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+    /* Oluştur grubu sırası: LinkedIn, Kısa video, Editör, Görsel, Blog, Diğer araçlar */
+    const g0 = H.indexOf('data-grup="olustur"'), g1 = H.indexOf('</div></details></div>', g0);
+    assert.ok(g0 > 0 && g1 > g0, ad + ': Oluştur grubu');
+    const sira = (H.slice(g0, g1).match(/data-ipucu="[^"]+"/g) || []).slice(0, 6).map((x) => x.slice(12, -1));
+    assert.deepEqual(sira, EN
+      ? ['LinkedIn post', 'Short video', 'Editor', 'Images &amp; carousels', 'Blog post', 'More tools']
+      : ['LinkedIn gönderisi', 'Kısa video', 'Editör', 'Görsel ve karusel', 'Blog yazısı', 'Diğer araçlar'], ad + ': Oluştur sırası');
   }
 });
 
@@ -166,8 +176,8 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f35', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f17', 'ust-hesap.js': 'f21' });
-    const sira = ['/assets/hak-cip.js?v=f17" defer', '/assets/studyo-kabuk.js?v=f23" defer', '/assets/ust-hesap.js?v=f21" defer',
+    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f35', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f18', 'ust-hesap.js': 'f21' });
+    const sira = ['/assets/hak-cip.js?v=f18" defer', '/assets/studyo-kabuk.js?v=f23" defer', '/assets/ust-hesap.js?v=f21" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f10" defer', '/assets/aivideo-klip.js?v=f7" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
       '/assets/aivideo-paket/brutal.js?v=f2" defer', '/assets/aivideo-paket/sinematik.js?v=f2" defer',
