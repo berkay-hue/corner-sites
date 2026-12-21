@@ -26,6 +26,7 @@ import {
   keyOf, genDay, ipPrefix, reserve, planCounts,
 } from "./generate.js";
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
+import { kutuphanePlan, varlikSahneSuz, semaVarlik } from "./varlik.js";  // K5: yaratıcı planda kütüphane (mantık varlik.js / varlik-blok.js)
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
 import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js"; import { posttan, f18Acik } from "./aivideo-posttan.js";  // F18-2
@@ -420,6 +421,7 @@ export function sahneTemizle(x, opt = {}) {
   const kq = typeof x.klip === "string" ? x.klip.slice(0, 200).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).slice(0, 4) : [];
   while (kq.length && kq.join(" ").length > 40) kq.pop();
   if (kq.length) s.klip = kq.join(" ");
+  if (opt.varlik === true && Number.isSafeInteger(x.varlik_id) && x.varlik_id > 0) s.varlik_id = x.varlik_id;  // K5: yalnız biçim; sahiplik/tür plan() varlikSahneSuz
   const h = hareketTemizle(x.hareket);
   if (h) s.hareket = h;
   return s;
@@ -570,7 +572,7 @@ export function aivideoTemizle(raw, hedef = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, neden: "bicim" };
   const uyarilar = [], yar = hedef.yaratici === true;
   const dil = sec(hedef.dil, DIL) || sec(raw.dil, DIL, "tr"), tr = dil === "tr";
-  const opt = { tr, kaynakli: hedef.kaynakli !== false };
+  const opt = { tr, kaynakli: hedef.kaynakli !== false, ...(hedef.varlik === true ? { varlik: true } : {}) };
   const sahneler = [], ham = Array.isArray(raw.sahneler) ? raw.sahneler.slice(0, AV.SAHNE_HAM) : [];
   for (let k = 0; k < ham.length; k++) {
     const s = sahneTemizle(yar ? yaraticiSahne(ham[k], k === ham.length - 1) : ham[k], opt);
@@ -1024,6 +1026,7 @@ function sahte(mod, v) {
     ? { konu: v.fikir, kitle: v.dil === "en" ? "Small business owners" : "KOBİ sahipleri", amac: "tanitim", ton: "samimi", tarz: TARZ[0],
       ...(v.yar ? { ana_mesajlar: [v.fikir.slice(0, 80)], zorunlu_ifadeler: [], gorsel_oneriler: [], sekil_dili: "oto", foto_hissi: "yok" } : {}) }
     : { sahneler: v.sahneler };
+  if (mod === "plan" && Array.isArray(v.kutuphane) && v.kutuphane.length && obj.sahneler.length > 1) { obj.sahneler[0].varlik_id = v.kutuphane[0].id; obj.sahneler[1].varlik_id = 2147483000; }  // K5: 1. sahne listedeki ilk öğe, 2. uydurma id (süzgeç düşürür)
   return { obj, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
 }
 
@@ -1045,7 +1048,7 @@ async function modelCagir(c, mod, v, model, ms) {
   const yv = plan && yar && v.viral === true;
   return llmJson(c.env, c.io.fetch, {
     system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yv ? planMesajiYarViral(v) : yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
-    schema: plan ? (yar ? (v.klip === true ? (yv ? FILM_SEMA_YARK_VIRAL : FILM_SEMA_YARK) : yv ? FILM_SEMA_YAR_VIRAL : FILM_SEMA_YAR) : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
+    schema: plan ? (yar ? (f => (Array.isArray(v.kutuphane) && v.kutuphane.length ? semaVarlik(f) : f))(v.klip === true ? (yv ? FILM_SEMA_YARK_VIRAL : FILM_SEMA_YARK) : yv ? FILM_SEMA_YAR_VIRAL : FILM_SEMA_YAR) : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
     maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: ms || (plan ? AV.T_PLAN : AV.T_REVIZE), model, tekDeneme: true,
   });
 }
@@ -1203,13 +1206,15 @@ export async function plan(c, a, v, secenek = {}) {
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   if (vir && !(await f18Acik(c, uid, "viral"))) return fail("not_found", 404, origin);  // F18-3: AIVIDEO_F18.viral
   if (yar && await klipAcik(c, uid)) v = { ...v, klip: true };  // F14-3: klip kapısı (F14-2) açıksa plan şeması/istemi klip sorgusu ister
+  const kt = yar ? await kutuphanePlan(c, uid, a.site, body.kutuphane) : [];  // K5: liste boşsa v'ye hiçbir şey girmez (istek/şema/anahtar aynı)
+  if (kt.length) v = { ...v, kutuphane: kt };
   if (v.platform && !(await f18Acik(c, uid, "platform"))) { v = { ...v }; delete v.platform; }  // F18-6: AIVIDEO_F18.platform kapalıysa yok sayılır
   if (vir) v = { ...v, platform: v.platform || "instagram" };  // F18-3: viral platformsuz olmaz (platform bayrağından bağımsız)
   if (yar && v.eski) console.log("aivideo eski_istemci"); // [D#16] uyumluluk dalı: 14 gün görülmezse kaldırılır (llm_usage ayrımı yok)
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : []), ...(vir ? [{ vr: yar ? VIRAL_YAR_SURUM : VIRAL_ISTEM_SURUM }] : []), ...(v.platform ? [{ p: v.platform }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
+    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : []), ...(v.kutuphane ? [{ kt: v.kutuphane.map(x => [x.id, x.ad, x.etiket, x.tur]) }] : []), ...(vir ? [{ vr: yar ? VIRAL_YAR_SURUM : VIRAL_ISTEM_SURUM }] : []), ...(v.platform ? [{ p: v.platform }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, yon, hash } = o0, month = day.slice(0, 7);
@@ -1266,7 +1271,8 @@ export async function plan(c, a, v, secenek = {}) {
     }
     await kartKaydet(c, uid, proje, v, yanit.film, kart, onceki, ben?.ebeveyn_id);
     yanit.film.gorsel_dil = kart;
-    const kl = await klipYanit(c, { uid, proje, day, n: yanit.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v] });  // F14-2: kapı kapalıysa {} (yanıt aynı)
+    const kl = await klipYanit(c, { uid, proje, day, n: yanit.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v],
+      varlik: v.kutuphane ? await varlikSahneSuz(db, uid, a.site, yanit.film.sahneler) : [] });  // K5: önbellekteki varlık sonradan silinmiş olabilir  // F14-2: kapı kapalıysa {} (yanıt aynı)
     return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, yanit.film), ...kl }, 200, origin);
   }
   if (t.dolu) return avytIade(fail("daily_usd_cap", 503, origin));
@@ -1338,7 +1344,7 @@ export async function plan(c, a, v, secenek = {}) {
     // bağlam sayılır); modelin tarzı yok sayılır; F11d-5: v.tarz hep oto → film.tarz nötr "minimal" (yalnız yedek çizim/müzik). n < alt kabul edilir, yalnız uyarı.
     // F11d §4b: yaratici: true → sade sahneler (tur/bolum/teknik alanlar sunucuda türer, akis/doruk yok).
     const yTemizle = (oo, ku) => aivideoTemizle(oo.obj && typeof oo.obj === "object" ? { ...oo.obj, sahneler: yaraticiKirp(oo.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : oo.obj,
-      { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true, platform: v.platform });
+      { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true, ...(v.kutuphane ? { varlik: true } : {}), platform: v.platform });
     let ku = [];
     temiz = yTemizle(o, ku);
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
@@ -1418,6 +1424,7 @@ export async function plan(c, a, v, secenek = {}) {
         odenen -= K.vg_std;  // vg aynı kalır: kendi fazlası iade (−vg_std), standart istek bu arada vg_std düştü (+vg_std)
       }
     }
+    const vl = yar && v.kutuphane ? await varlikSahneSuz(db, uid, a.site, temiz.film.sahneler) : [];  // K5: sahiplik/site/hazır/tür; geçmeyen sahne Pexels/F14'e kalır
     // yapi: istemde istenen açılış/kapanış; kompozitör bunu izler (aksi halde kendi tohum akışından başka arketip çeker)
     const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: yar ? { sahne: v.yapi.sahne, alt: v.yapi.alt, ust: v.yapi.ust } : { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis }, ...(vir && kancaB ? { kanca_b: kancaB } : {}) };
     if (!yar) {
@@ -1440,7 +1447,7 @@ export async function plan(c, a, v, secenek = {}) {
     // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir (bos: ozel_plan = 0 korumasının tek istisnası)
     const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true });
     if (iade) vg = Math.max(0, vg - iade / K.birim);
-    const kl = iade ? {} : await klipYanit(c, { uid, proje, day, n: sonuc.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v] });  // F14-2: kapı kapalıysa {} (yanıt aynı)
+    const kl = iade ? {} : await klipYanit(c, { uid, proje, day, n: sonuc.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v], varlik: vl });  // F14-2: kapı kapalıysa {} (yanıt aynı)
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ...(vir ? { viral: viralYanit(dus) } : {}), ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
       ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, sonuc.film), ...kl }, 200, origin);
   }

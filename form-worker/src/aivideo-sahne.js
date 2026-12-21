@@ -12,7 +12,7 @@ import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genD
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip, ONB_1SA, kabukAdlar } from "./aivideo-sahne-istem.js";
-import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli, maskele } from "./aivideo-sahne-kontrol.js";
+import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli, maskele, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 import { kol as puanKol, kutuphaneKip, kutuphaneP, kutuphaneCarpan, KUTUPHANE_PUAN_JOIN, KUTUPHANE_PUAN_SUTUN, kutuphaneIkiHavuz, ozetYok, ozetYokIsaretle } from "./aivideo-puan-ogren.js";
@@ -631,7 +631,8 @@ export async function sahne(c, a) {
   if (!s) return fail("bad_input", 400, origin, { field: "sahne_i" });
   // F14-3 (bayrak arkasında): klip sahnesi = k3 + atamada geçerli klip_<sahne_i> (klipYanit yazar; bayrak kapalıyken hiç yok). Klipte zemin
   // çizilmez: YARK istemi, av-sahne10-yk damgası, kütüphane/önbellek/ebeveyn klipsiz kodla karışmaz, kod aday olmaz.
-  const klipAt = at["klip_" + sahne_i], klip = k3 && klipGecerli(klipAt), klipKisi = klip && klipAt.kisi === true;
+  // K5: kütüphane varlığı zeminli sahne ({kaynak:"varlik"}) da klip sahnesi gibi zeminsiz çizilir (altta kullanıcının görseli/videosu); kisi yok
+  const klipAt = at["klip_" + sahne_i], klip = k3 && (klipGecerli(klipAt) || varlikKlipGecerli(klipAt)), klipKisi = klip && klipAt.kisi === true;
   if (oncekiHata === "denetim:klip" && !klip) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   // F12-7f 2E: kabuk tekrarı yalnız klipsiz k3 yaratıcı sahnede ve tekrar:true ile (kodu zaten çizilmiş sahne; önbellek/kütüphane atlanır)
   const kabukTekrar = oncekiHata === KABUK_HATA;
