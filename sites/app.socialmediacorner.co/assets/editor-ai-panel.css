@@ -1,0 +1,67 @@
+/* editor-ai-panel.css?v=f1 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
+   geri bildirim). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır. */
+.eap{display:flex;flex-direction:column;gap:var(--s2);color:var(--ink)}
+.eap-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
+.eap-revize,.eap-sonuc,.eap-gecmis{display:flex;flex-direction:column;gap:var(--s1b);padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.eap-alt-baslik{margin:0;font:var(--t-14-k);font-weight:var(--ck-fw-kalin);color:var(--ink)}
+.eap-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
+.eap-kredi{margin:0;color:var(--ink2)}
+.eap-kilitsiz,.eap-hepsi-kilitli{margin:0}
+.eap-hepsi-kilitli{color:var(--ink)}
+.eap-durum{margin:0;color:var(--ink2)}
+.eap-hata{margin:0;padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--danger-soft);color:var(--danger-on-soft);font:var(--t-13)}
+.eap-revize-not,.eap-gb-not,.eap-amac{width:100%;resize:vertical}
+.eap [hidden]{display:none}
+
+/* uyarılar */
+.eap-uyari{display:flex;flex-direction:column;gap:var(--s1)}
+.eap-uyarilar{margin:0;padding-inline-start:var(--s3);display:flex;flex-direction:column;gap:var(--s1);font:var(--t-13);color:var(--ink)}
+
+/* geri bildirim */
+.eap-gb{display:flex;flex-direction:column;gap:var(--s1b)}
+.eap-gb-soru{margin:0;font:var(--t-14-o)}
+.eap-gb-sayac{margin:0;text-align:end}
+.eap-gb-sayac-fazla{color:var(--danger);font-weight:var(--ck-fw-kalin)}
+.eap-gb-iyi[aria-pressed="true"],.eap-gb-kotu[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.eap-gb-durum{margin:0;color:var(--ink)}
+
+/* sürüm geçmişi */
+.eap-gecmis-durum{margin:0}
+.eap-gecmis-liste{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--s1)}
+.eap-gecmis-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1b);padding:var(--s1b) var(--s2);border:1px solid var(--line);border-radius:var(--r-s);background:var(--yuzey-2)}
+.eap-gecmis-bilgi{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1b);min-width:0}
+.eap-gecmis-ad{font:var(--t-14-k);font-weight:var(--ck-fw-kalin)}
+.eap-gecmis-simdiki{color:var(--accent)}
+.eap-onay{flex-basis:100%;display:flex;flex-direction:column;gap:var(--s1);padding-top:var(--s1);border-top:1px solid var(--line)}
+.eap-onay-soru{margin:0;font:var(--t-13)}
+
+/* AI ile kurgula penceresi */
+.eap-dlg .sheet{display:flex;flex-direction:column;gap:var(--s1b)}
+.eap-hedef{margin:0;padding:0;border:0;min-width:0}
+.eap-hedef-seg{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.eap-hedef-et{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--dokunma);padding:0 var(--s2);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);cursor:pointer;font:var(--t-14-o)}
+.eap-hedef-et:has(.eap-radyo:checked){border-color:var(--accent);background:var(--accent-soft)}
+.eap-hedef-et:has(.eap-radyo:focus-visible){outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.eap-radyo{margin:0;accent-color:var(--accent)}
+.eap-ilerleme{display:flex;flex-direction:column;gap:var(--s1)}
+.eap-ilerleme .ck-ilerleme{width:100%}
+.eap-ilerleme-metin{margin:0}
+
+/* kilit rozeti (zaman çizelgesi öğesinde) */
+.eap-rozet{display:inline-flex;align-items:center;gap:var(--s0);min-height:var(--ikon-s);padding:0 var(--s1);border:1px solid var(--accent);border-radius:var(--r-s);background:var(--accent-soft);color:var(--ink);font:var(--t-12-k);font-weight:var(--ck-fw-kalin);cursor:pointer;transition:background-color var(--sure-hizli) var(--egri),border-color var(--sure-hizli) var(--egri)}
+.eap-rozet:hover{background:var(--surface)}
+.eap-rozet:focus-visible,.eap button:focus-visible,.eap textarea:focus-visible,.eap select:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.eap-rozet-kilitli{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.eap-rozet-kullanici{border-color:var(--line);background:var(--sunken);color:var(--ink2)}
+.eap-ikon{width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eap-rozet .eap-ikon{width:calc(var(--ikon-s) * 0.75);height:calc(var(--ikon-s) * 0.75)}
+.eap [aria-busy="true"]{cursor:progress}
+
+@media (prefers-reduced-motion:reduce){
+  .eap-rozet{transition:none}
+}
+@media (forced-colors:active){
+  .eap-rozet,.eap-hedef-et,.eap-gecmis-satir{border-color:CanvasText}
+  .eap-rozet-kilitli,.eap-hedef-et:has(.eap-radyo:checked),.eap-gb-iyi[aria-pressed="true"],.eap-gb-kotu[aria-pressed="true"]{border-color:Highlight;forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .eap-hata{border:1px solid CanvasText}
+}
