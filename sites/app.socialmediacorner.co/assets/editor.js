@@ -142,6 +142,7 @@ var M={tr:{
   kutuphane_kota:'Kütüphane kotan dolu. Kütüphaneden kullanmadığın varlıkları silip yeniden dene; videoyu bu arada indirebilirsin.',
   kutuphane_boyut:'Video kütüphane için çok büyük. Daha kısa bir kurgu dışa aktar ya da videoyu indir.',
   kutuphane_ag:'Bağlantı kurulamadı; video kütüphaneye kaydedilmedi. İnternet bağlantını denetleyip yeniden dene.',
+  ai_kredi:'Kalan AI Video kredisi: {n}',
   yayinla:'Yayınla / Paylaş',
   yayin_boyut:'Video {mb} MB; otomatik yayın en çok 25 MB kabul eder. Hızlı paylaş (indir, açıklamayı kopyala, sayfayı aç) her boyutta çalışır; otomatik yayın için daha kısa bir kurgu dışa aktar.',
   yayin_yok:'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.',
@@ -257,6 +258,7 @@ var M={tr:{
   kutuphane_kota:'Your library quota is full. Delete assets you no longer use from the library and try again; you can download the video meanwhile.',
   kutuphane_boyut:'The video is too large for the library. Export a shorter edit or download the video.',
   kutuphane_ag:'Could not connect; the video was not saved to your library. Check your internet connection and try again.',
+  ai_kredi:'AI Video credits left: {n}',
   yayinla:'Publish / Share',
   yayin_boyut:'The video is {mb} MB; automatic publishing accepts up to 25 MB. Quick share (download, copy the caption, open the page) works at any size; export a shorter edit for automatic publishing.',
   yayin_yok:'The sharing component did not load; download the video and share it manually.',
@@ -357,6 +359,15 @@ function apiTaban(belge){
   return m?String(m.getAttribute('content')||'').trim().replace(/\/+$/,''):'';
 }
 function aiFetch(w){return function(u,ist){return w.fetch(u,ist)}}
+/* AI kredi bakiyesi (krediYenile(null)) /gen/quota'dan okunur (a.istek, 12 sn); sunucu gövdede anon UUID ister (girişli hesapta yalnız biçimi
+   denetlenir). smc-anon YALNIZ okunur (yazılmaz); yoksa ya da geçersizse geçici UUID (crypto.randomUUID), o da yoksa '' (istek atılmaz). */
+var ANON_RE=/^[0-9a-f-]{36}$/;
+function anonOku(w){
+  var v='';try{v=w&&w.localStorage?String(w.localStorage.getItem('smc-anon')||''):''}catch(_){v=''}
+  if(ANON_RE.test(v))return v;
+  var c=w&&w.crypto;try{v=c&&typeof c.randomUUID==='function'?String(c.randomUUID()):''}catch(_){v=''}
+  return ANON_RE.test(v)?v:'';
+}
 function aiIstekKur(o){
   var sinir=Number(o.zaman)>0?Number(o.zaman):AI_ZAMAN;
   return function(yol,yontem,govde,sec){
@@ -395,6 +406,18 @@ function e2Koru(onceki,yeni){
     if(!ek)ek={};ek[k]=onceki[k];
   }
   return ek?kopya(yeni,ek):yeni;
+}
+/* /gen/quota yanıtı → AI Video kredi bakiyesi (aivideo_kredi.kalan; editör AI'ı aynı aylık vg havuzundan düşer) | null (alan yok/geçersiz) */
+function krediKalan(r){var k=r&&typeof r==='object'&&r._s!==0&&r.aivideo_kredi;var n=k&&typeof k==='object'?k.kalan:null;return typeof n==='number'&&isFinite(n)&&n>=0?Math.floor(n):null}
+/* AI panelinin istekleri (AI ucu, geçmiş, geri bildirim) 401'de editörün öbür çağrıları gibi smc-hesap genelHata'ya gider (oturum bitti
+   yönlendirmesi); yanıt panele aynen döner (panel kendi metnini de yazar). Öbür durumlar (ağ, zaman, 402, 409…) panelde kalır. */
+function oturumSar(istek,genelHata){
+  return function(yol,yontem,govde,sec){
+    return Promise.resolve(istek(yol,yontem,govde,sec)).then(function(j){
+      if(j&&typeof j==='object'&&j._s===401&&typeof genelHata==='function'){try{genelHata(j)}catch(_){}}
+      return j;
+    });
+  };
 }
 
 /* ---- E5: dışa aktarma sonucu (İndir / Kütüphaneye kaydet / Yayınla / Paylaş) ----
@@ -558,6 +581,9 @@ function basla(a){
     /* E3/E4: AI paneli (yalnız bayrak açıkken), panelin yerel yazımı sürerken guncelle çağrılmaz (aiYaziyor), adım birleştirme
        (aiSon: aynı sürekli değişiklik — kırpma, metin yazma, E2 kaydırıcı — 1,5 sn içinde tek geri al adımı), imzalı URL önbelleği */
     var AI=null,aiYaziyor=false,aiKalsin,aiSon={a:null,t:0},aiUrl=new Map();
+    /* aiNesil: proje değişince artar; eski projeden geç dönen imza sözleri (V.imza / imzaYenile) yeni projenin önbelleğine yazmaz.
+       aiKrediEl: AI paneli altındaki bakiye satırı (krediYenile), aiKrediSira: yalnız en son bakiye okuması yazar */
+    var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0;
     var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,
       setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
       AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
@@ -602,7 +628,7 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiSon={a:null,t:0}}
+    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0}}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;U={};kirliKur();urlYaz(0);disaDurum();
       temizle(kokEl);
@@ -749,6 +775,7 @@ function basla(a){
         var aiK=el('div','ed-ai');bol.appendChild(aiK);
         AI=aiKur(aiK,p);
         if(!AI)bol.removeChild(aiK);
+        else{aiKrediEl=el('p','ince eap-kredi ed-ai-kredi');aiKrediEl.hidden=true;aiK.appendChild(aiKrediEl);aiKrediIlk()}
       }
       // önizleme + ayarlar
       var duzen=el('div','ed-duzen');
@@ -897,21 +924,37 @@ function basla(a){
       return out;
     }
     function aiYenile(k){
-      var id=C.varlikId(k);if(!id)return Promise.resolve(null);
-      return V.imzaYenile(id).then(function(r){var u=r&&r.url||null;if(u)aiUrl.set(k,u);return u});
+      var id=C.varlikId(k),n=aiNesil;if(!id)return Promise.resolve(null);
+      return V.imzaYenile(id).then(function(r){var u=r&&r.url||null;if(u&&n===aiNesil)aiUrl.set(k,u);return u});
     }
-    /* sinyal analizi eşzamanlı klipBilgileri ister: video kaynaklarının imzalı URL'si önceden alınır (V.imza önbellekli) */
-    var aiIsit={};
+    /* sinyal analizi eşzamanlı klipBilgileri ister: video kaynaklarının imzalı URL'si önceden alınır (V.imza önbellekli).
+       Isıtma kaydı (aiIsit) ve önbellek proje değişince sıfırlanır (oynaticiKapat); geç dönen eski nesil söz hiçbir şey yazmaz. */
     function aiUrlIsit(){
       if(!AI||ORNEK)return;
       kl().forEach(function(x){
         var k=x&&x.kaynak;if(x.tur==='gorsel'||typeof k!=='string'||aiUrl.has(k)||aiIsit[k])return;
-        var id=C.varlikId(k);if(!id)return;aiIsit[k]=1;
-        V.imza(id).then(function(r){delete aiIsit[k];var u=r&&r.url;if(u)aiUrl.set(k,u)},function(){delete aiIsit[k]});
+        var id=C.varlikId(k);if(!id)return;
+        var n=aiNesil,is=aiIsit;is[k]=1;
+        V.imza(id).then(function(r){delete is[k];var u=r&&r.url;if(u&&n===aiNesil)aiUrl.set(k,u)},function(){delete is[k]});
       });
     }
+    /* krediYenile: {dusen, bakiye} (AI yanıtı) → bakiye doğrudan; null (eski / iptal / 402) → /gen/quota yeniden okunur. Bakiye satırı
+       yalnız sayı bilinince görünür; yalnız en son okuma ve yalnız aynı projede yazar. */
+    function aiKrediYaz(n){
+      if(!aiKrediEl)return;
+      if(typeof n!=='number'||!isFinite(n)||n<0){aiKrediEl.hidden=true;aiKrediEl.textContent='';return}
+      aiKrediEl.textContent=T('ai_kredi',{n:String(Math.floor(n))});aiKrediEl.hidden=false;
+    }
+    function aiKrediYenile(k){
+      if(ORNEK)return;
+      var sira=++aiKrediSira;
+      if(k&&typeof k==='object'&&typeof k.bakiye==='number'){aiKrediYaz(k.bakiye);return}
+      var an=anonOku(kok);if(!an)return;
+      a.istek('/gen/quota','POST',{anon:an}).then(function(r){if(sira!==aiKrediSira||!AI)return;var n=krediKalan(r);if(n!==null)aiKrediYaz(n)});
+    }
+    function aiKrediIlk(){var H=kok.smcHak;aiKrediYaz(H&&H.hazir?krediKalan(H.son):null)}
     function aiKur(kap,p){
-      return kok.smcEditorAIPanel.kur(kap,{dil:DIL,istek:aiIstek,
+      return kok.smcEditorAIPanel.kur(kap,{dil:DIL,istek:oturumSar(aiIstek,a.genelHata),krediYenile:aiKrediYenile,
         projeAl:function(){var q=S.proje;return q?{id:q.id,surum:q.surum,json:q.json}:{id:null,surum:null,json:{}}},
         projeYaz:function(yeni,sec){return aiYaz(p,yeni,sec)},
         kayitliSurumAl:function(){return S.proje?S.proje.surum:null},
@@ -1304,7 +1347,7 @@ function basla(a){
   }
 }
 
-var E={M:M,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,jetonOku:jetonOku,apiTaban:apiTaban,AI_ZAMAN:AI_ZAMAN,E2_ALAN:E2_ALAN,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
+var E={M:M,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,anonOku:anonOku,krediKalan:krediKalan,oturumSar:oturumSar,jetonOku:jetonOku,apiTaban:apiTaban,AI_ZAMAN:AI_ZAMAN,E2_ALAN:E2_ALAN,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
   tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla,
   YAYIN_PLATFORM:YAYIN_PLATFORM,YAYIN_MAX:YAYIN_MAX,yayinDenetle:yayinDenetle,mbYaz:mbYaz,kanalMetin:kanalMetin,videoMime:videoMime,kayitDosya:kayitDosya,
   kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur};

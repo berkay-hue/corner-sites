@@ -135,7 +135,7 @@ test('bayrak kapalı / ÖRNEK (kaynak): AI yalnız !ORNEK dalında kurulur; büt
 test('proje değişince: oynaticiKapat AI.yokEt + AI=null; projeKur önce kapatır sonra çizer; listeye dönüş de kapatır', () => {
   const ok = islev(ED_SRC, 'oynaticiKapat');
   assert.ok(ok.includes('if(AI){AI.yokEt();AI=null}'), 'yokEt + null');
-  assert.ok(ok.includes('aiUrl.clear();aiSon={a:null,t:0}'), 'imzalı URL önbelleği ve adım birleştirme sıfırlanır');
+  assert.ok(ok.includes('aiUrl.clear();') && ok.includes('aiSon={a:null,t:0}'), 'imzalı URL önbelleği ve adım birleştirme sıfırlanır');
   const pk = islev(ED_SRC, 'projeKur');
   assert.ok(pk.indexOf('oynaticiKapat();') >= 0 && pk.indexOf('oynaticiKapat();') < pk.indexOf('projeGoster();'), 'önce yokEt sonra kur');
   // listeye dönüş yolu (S.proje=null) da oynaticiKapat çağırır
@@ -268,7 +268,7 @@ test('a.istek değişmedi: smc-hesap.js istek() 12 sn ve 3 parametre; editor.js 
   assert.ok(HESAP_SRC.includes('function istek(yolu,yontem,govde){'));
   assert.ok(HESAP_SRC.includes('z=zaman(function(){ac.abort()},12000)'));
   assert.ok(ED_SRC.includes('var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,'));
-  assert.ok(islev(ED_SRC, 'aiKur').includes('istek:aiIstek,'));
+  assert.ok(islev(ED_SRC, 'aiKur').includes('istek:oturumSar(aiIstek,a.genelHata),'), 'panel isteği oturumSar ile sarılı (401 → genelHata)');
   // editor.js'in kendi istekleri a.istek ile kalır (AI dışında aiIstek kullanılmaz)
   assert.equal(ED_SRC.split('aiIstek').length - 1, 2 + (ED_SRC.split('aiIstekKur').length - 1), 'aiIstek yalnız tanım + panel');
 });
@@ -432,4 +432,155 @@ test('TR/EN: panel editörün dilini alır; AI modülü ve panelde TR/EN anahtar
   const tr = oku('editor.html'), en = oku('en/editor.html');
   const ad = (h) => [...h.matchAll(/src="\/assets\/([\w.-]+\?v=\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(ad(en), ad(tr), 'EN ve TR aynı betik/?v');
+});
+
+// ───────────────────────── inceleme düzeltmeleri: kredi bakiyesi, 401, geç imza ─────────────────────────
+
+test('krediKalan: /gen/quota aivideo_kredi.kalan → tam sayı; alan yok / negatif / ağ hatası → null', () => {
+  assert.equal(E.krediKalan({ _s: 200, aivideo_kredi: { kalan: 35 } }), 35);
+  assert.equal(E.krediKalan({ _s: 200, aivideo_kredi: { kalan: 0 } }), 0);
+  assert.equal(E.krediKalan({ _s: 200, aivideo_kredi: { kalan: 12.7 } }), 12);
+  assert.equal(E.krediKalan({ aivideo_kredi: { kalan: 5 } }), 5, 'smcHak.son (_s yok)');
+  for (const r of [null, undefined, 'x', {}, { _s: 200 }, { _s: 200, aivideo_kredi: null }, { _s: 200, aivideo_kredi: { kalan: -1 } },
+    { _s: 200, aivideo_kredi: { kalan: '9' } }, { _s: 200, aivideo_kredi: { kalan: Infinity } }, { _s: 0, error: 'network', aivideo_kredi: { kalan: 9 } }]) {
+    assert.equal(E.krediKalan(r), null, JSON.stringify(r));
+  }
+});
+
+test('anonOku: smc-anon geçerliyse o; değilse crypto.randomUUID; o da yoksa \'\'; localStorage\'a ASLA yazmaz', () => {
+  const U = '0f8fad5b-d9cb-469f-a165-70867728950e', U2 = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+  const yaz = [];
+  const dep = (v) => ({ getItem: (k) => (k === 'smc-anon' ? v : null), setItem: (...x) => yaz.push(x), removeItem: (...x) => yaz.push(x) });
+  assert.equal(E.anonOku({ localStorage: dep(U), crypto: { randomUUID: () => U2 } }), U);
+  assert.equal(E.anonOku({ localStorage: dep('bozuk'), crypto: { randomUUID: () => U2 } }), U2);
+  assert.equal(E.anonOku({ localStorage: dep(null), crypto: { randomUUID: () => U2 } }), U2);
+  assert.equal(E.anonOku({ get localStorage() { throw new Error('engelli'); }, crypto: { randomUUID: () => U2 } }), U2);
+  assert.equal(E.anonOku({ localStorage: dep(null) }), '');
+  assert.equal(E.anonOku({ localStorage: dep(null), crypto: { randomUUID: () => 'kisa' } }), '');
+  assert.equal(E.anonOku({ localStorage: dep(null), crypto: { randomUUID: () => { throw new Error('x'); } } }), '');
+  assert.equal(E.anonOku(null), '');
+  assert.equal(yaz.length, 0, 'setItem/removeItem çağrılmadı');
+  assert.ok(!/smc-anon'[^\n]*setItem|setItem\('smc-anon'/.test(ED_SRC), 'editor.js smc-anon yazmaz');
+});
+
+test('oturumSar: 401 → genelHata (yanıt panele aynen döner); 200/0/402/409 → genelHata yok; 4. argüman (sinyal) geçer', async () => {
+  const hata = [], cagri = [];
+  const yanitlar = { a: { _s: 401, error: 'unauthorized' }, b: { _s: 200, ok: true }, c: { _s: 0, error: 'network' },
+    d: { _s: 402, error: 'kredi' }, e: { _s: 409, error: 'surum' } };
+  const ist = (y, m, g, s) => { cagri.push([y, m, g, s]); return Promise.resolve(yanitlar[y]); };
+  const f = E.oturumSar(ist, (j) => hata.push(j));
+  const sin = { aborted: false };
+  assert.equal(await f('a', 'POST', { x: 1 }, { signal: sin }), yanitlar.a);
+  assert.deepEqual(hata, [yanitlar.a]);
+  assert.equal(cagri[0][3].signal, sin, 'sinyal aynen geçer');
+  for (const k of ['b', 'c', 'd', 'e']) assert.equal(await f(k, 'GET'), yanitlar[k]);
+  assert.equal(hata.length, 1, 'yalnız 401 genelHata');
+  // genelHata fırlatsa da yanıt döner; genelHata yoksa da çalışır
+  assert.equal(await E.oturumSar(ist, () => { throw new Error('x'); })('a'), yanitlar.a);
+  assert.equal(await E.oturumSar(ist, null)('a'), yanitlar.a);
+  // eşzamanlı (Promise olmayan) dönüş de sarılır
+  assert.deepEqual(await E.oturumSar(() => ({ _s: 401 }), (j) => hata.push(j))('z'), { _s: 401 });
+  assert.equal(hata.length, 2);
+});
+
+/* aiKrediYaz/aiKrediYenile/aiKrediIlk'i kaynaktan çıkarıp sahte kapanışla çalıştırır */
+function krediVm(ornek, hak) {
+  const istek = [];
+  let coz = [];
+  const c = {
+    ORNEK: ornek, AI: {}, aiKrediSira: 0, aiKrediEl: { hidden: true, textContent: '' },
+    kok: { smcHak: hak, localStorage: { getItem: (k) => (k === 'smc-anon' ? '0f8fad5b-d9cb-469f-a165-70867728950e' : null) } },
+    anonOku: E.anonOku, krediKalan: E.krediKalan,
+    T: (k, v) => k + ':' + v.n,
+    a: { istek: (...x) => { istek.push(x); return new Promise((ok) => coz.push(ok)); } },
+  };
+  vm.runInNewContext(['aiKrediYaz', 'aiKrediYenile', 'aiKrediIlk'].map((n) => islev(ED_SRC, n)).join('\n') +
+    ';this.aiKrediYaz=aiKrediYaz;this.aiKrediYenile=aiKrediYenile;this.aiKrediIlk=aiKrediIlk;', c);
+  return { c, istek, coz: () => coz };
+}
+const bekle = () => new Promise((r) => setImmediate(r));
+
+test('krediYenile (vm): {bakiye} doğrudan yazılır; null → POST /gen/quota {anon}; yalnız en son okuma ve AI varken yazar; ÖRNEK no-op', async () => {
+  const k = krediVm(false, { hazir: true, son: { aivideo_kredi: { kalan: 40 } } });
+  k.c.aiKrediIlk();
+  assert.deepEqual([k.c.aiKrediEl.hidden, k.c.aiKrediEl.textContent], [false, 'ai_kredi:40'], 'ilk değer smcHak.son');
+  k.c.aiKrediYenile({ dusen: 10, bakiye: 30 });
+  assert.deepEqual([k.c.aiKrediEl.hidden, k.c.aiKrediEl.textContent], [false, 'ai_kredi:30']);
+  assert.equal(k.istek.length, 0, 'bakiye varken istek yok');
+  // null → quota; iki okuma üst üste: yalnız ikincisi yazar
+  k.c.aiKrediYenile(null);
+  k.c.aiKrediYenile(null);
+  assert.deepEqual(duz(k.istek), [['/gen/quota', 'POST', { anon: '0f8fad5b-d9cb-469f-a165-70867728950e' }], ['/gen/quota', 'POST', { anon: '0f8fad5b-d9cb-469f-a165-70867728950e' }]]);
+  k.coz()[1]({ _s: 200, aivideo_kredi: { kalan: 25 } });
+  await bekle();
+  assert.equal(k.c.aiKrediEl.textContent, 'ai_kredi:25');
+  k.coz()[0]({ _s: 200, aivideo_kredi: { kalan: 99 } });
+  await bekle();
+  assert.equal(k.c.aiKrediEl.textContent, 'ai_kredi:25', 'eski okuma yazmaz');
+  // proje kapandı (AI null) → yazmaz; ağ hatası → dokunmaz
+  k.c.aiKrediYenile(null); k.c.AI = null; k.coz()[2]({ _s: 200, aivideo_kredi: { kalan: 1 } }); await bekle();
+  assert.equal(k.c.aiKrediEl.textContent, 'ai_kredi:25');
+  k.c.AI = {}; k.c.aiKrediYenile(null); k.coz()[3]({ _s: 0, error: 'network' }); await bekle();
+  assert.equal(k.c.aiKrediEl.textContent, 'ai_kredi:25');
+  // geçersiz bakiye → satır gizlenir
+  k.c.aiKrediYaz(-3);
+  assert.deepEqual([k.c.aiKrediEl.hidden, k.c.aiKrediEl.textContent], [true, '']);
+  // smcHak hazır değil → satır gizli kalır
+  const h = krediVm(false, { hazir: false, son: null }); h.c.aiKrediIlk();
+  assert.equal(h.c.aiKrediEl.hidden, true);
+  // aiKrediEl yoksa (bayrak kapalı / kur başarısız) hiçbir şey yazmaz, fırlatmaz
+  h.c.aiKrediEl = null; h.c.aiKrediYaz(5); h.c.aiKrediIlk();
+  // ÖRNEK: istek yok
+  const o = krediVm(true, null);
+  o.c.aiKrediYenile(null); o.c.aiKrediYenile({ bakiye: 3 });
+  assert.equal(o.istek.length, 0);
+  assert.equal(o.c.aiKrediEl.textContent, '');
+});
+
+test('kredi bağlantısı (kaynak): panele krediYenile verilir; bakiye satırı yalnız AI kurulunca eklenir (bayrak kapalı DOM aynı); TR/EN metni', () => {
+  assert.ok(islev(ED_SRC, 'aiKur').includes('krediYenile:aiKrediYenile,'));
+  const pg = islev(ED_SRC, 'projeGoster');
+  const kur = pg.indexOf('AI=aiKur(aiK,p);'), sat = pg.indexOf("aiKrediEl=el('p',");
+  assert.ok(kur > 0 && sat > kur, 'satır kurulumdan sonra');
+  assert.ok(/if\(!AI\)bol\.removeChild\(aiK\);\s*else\{aiKrediEl=el\('p',/.test(pg), 'yalnız AI kurulduysa');
+  assert.equal(ED_SRC.split("aiKrediEl=el(").length - 1, 1, 'satır tek yerde oluşur');
+  assert.ok(/ai_kredi:'Kalan AI Video kredisi: \{n\}'/.test(ED_SRC) && /ai_kredi:'AI Video credits left: \{n\}'/.test(ED_SRC));
+  assert.equal(E.M.tr.ai_kredi.includes('{n}') && E.M.en.ai_kredi.includes('{n}'), true);
+  // panel sözleşmesi: krediYenile(r.yanit.kredi) başarıda, null eski/iptal ve kredi hatasında
+  const PS = oku('assets/editor-ai-panel.js');
+  assert.ok(PS.includes('krediYenile'), 'panel krediYenile çağırır');
+});
+
+test('geç imza (kaynak): proje değişince aiIsit sıfırlanır, aiNesil artar; imza sözleri yalnız aynı nesilde aiUrl\'e yazar', () => {
+  const ok = islev(ED_SRC, 'oynaticiKapat');
+  for (const s of ['aiUrl.clear();', 'aiIsit={};', 'aiNesil++;', 'aiKrediEl=null;', 'aiKrediSira++;']) assert.ok(ok.includes(s), s);
+  const ui = islev(ED_SRC, 'aiUrlIsit');
+  assert.ok(ui.includes('var n=aiNesil,is=aiIsit;is[k]=1;'));
+  assert.ok(ui.includes('delete is[k];var u=r&&r.url;if(u&&n===aiNesil)aiUrl.set(k,u)'));
+  assert.ok(islev(ED_SRC, 'aiYenile').includes('if(u&&n===aiNesil)aiUrl.set(k,u)'));
+  assert.equal(ED_SRC.split('var aiIsit=').length - 1, 0, 'aiIsit kapanış başında tek tanım (var aiNesil=0,aiIsit={}…)');
+  assert.ok(ED_SRC.includes('var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0;'));
+});
+
+test('geç imza (vm): eski projenin imza sözü yeni projenin aiUrl önbelleğine yazmaz; aynı projede yazar', async () => {
+  const sozler = [];
+  let klipler = [{ tur: 'video', kaynak: 'varlik:11' }];
+  const c = { AI: {}, ORNEK: false, aiNesil: 0, aiIsit: {}, aiUrl: new Map(), C, kl: () => klipler,
+    V: { imza: (id) => new Promise((ok) => sozler.push({ id, ok })) } };
+  vm.runInNewContext(islev(ED_SRC, 'aiUrlIsit') + ';this.aiUrlIsit=aiUrlIsit;', c);
+  c.aiUrlIsit();
+  c.aiUrlIsit(); // ısınırken ikinci istek yok
+  assert.equal(sozler.length, 1);
+  // proje değişti (oynaticiKapat eşleniği)
+  c.aiUrl.clear(); c.aiIsit = {}; c.aiNesil++;
+  c.aiUrlIsit(); // yeni projede aynı varlık yeniden ısıtılır (eski aiIsit taşınmadı)
+  assert.equal(sozler.length, 2);
+  sozler[0].ok({ url: 'https://eski' }); await bekle();
+  assert.equal(c.aiUrl.has('varlik:11'), false, 'eski nesil yazmaz');
+  sozler[1].ok({ url: 'https://yeni' }); await bekle();
+  assert.equal(c.aiUrl.get('varlik:11'), 'https://yeni');
+  klipler = [{ tur: 'video', kaynak: 'varlik:12' }];
+  c.aiUrlIsit(); sozler[2].ok({ url: 'https://k2' }); await bekle();
+  assert.equal(c.aiUrl.get('varlik:12'), 'https://k2');
+  assert.deepEqual(duz(c.aiIsit), {}, 'ısıtma kaydı temizlenir');
 });

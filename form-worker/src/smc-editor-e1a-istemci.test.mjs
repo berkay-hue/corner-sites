@@ -584,7 +584,7 @@ test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ 
   // oynatıcı hiç ağ isteği yapmaz (URL'yi o.url verir); istek yalnız editor.js'te ve yalnız /app/editor uçlarına
   assert.ok(!kodYalin(OYN_SRC).includes('istek('), 'oynatıcıda istek yok');
   const yollar = [...ED_SRC.matchAll(/a\.istek\('([^']*)'(?:\+[^,]*)?,'([A-Z]+)'/g)].map((m) => m[2] + ' ' + m[1]);
-  assert.deepEqual(yollar.sort(), ['GET /app/editor', 'GET /app/editor/', 'POST /app/editor', 'POST /app/editor/', 'PUT /app/editor/'].sort());
+  assert.deepEqual(yollar.sort(), ['GET /app/editor', 'GET /app/editor/', 'POST /app/editor', 'POST /app/editor/', 'PUT /app/editor/', 'POST /gen/quota'].sort());
   assert.ok(ED_SRC.includes("a.istek('/app/editor/'+p.id+'/sil','POST')"), 'sil ucu');
   // tüm istekler uygulama() içinde: bayrak kararından sonra
   const ui = ED_SRC.indexOf('function uygulama(');
