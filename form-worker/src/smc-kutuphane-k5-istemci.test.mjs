@@ -1,5 +1,7 @@
 // node --test src/smc-kutuphane-k5-istemci.test.mjs — SMC Kütüphane K5 istemci (21.12): AI Video'da kütüphane varlığı.
-// Yalnız ön yüz (assets/aivideo-klip.js f6 + assets/aivideo-klip-arayuz.js f4 + _headers img-src); sunucu (aivideo*.js, varlik.js) değişmez.
+// Yalnız ön yüz (assets/aivideo-klip.js f7 + assets/aivideo-klip-arayuz.js f5 + _headers img-src); sunucu (aivideo*.js, varlik.js) değişmez.
+// h) İnceleme bulguları: kayıtsız özel sahnede seçenek yok (sunucu opak çizer), sayı değişen revizyonda kilit kod_id ile gider,
+//    video imzası dolmadan önden yenilenir (stalled/waiting/klipCiz/tekHazir), boş kütüphanede fazladan klip_oku yok.
 // a) Bayrak kapalı / bilinmiyor / kutu işaretsiz → plan gövdesi, klip_oku gövdesi, form DOM'u ve kart düğmeleri aynen; depo yazılmaz.
 //    Bayrak açık + hazır varlık → "Kütüphanemden görsel/video kullan" kutusu; işaretli → kutuphane:true.
 // b) Plan yanıtındaki {kaynak:"varlik"} kaydı özel sahnesine bağlanır (imzalı /v/ adresi, blob değil); özel olmayan sahne bağlanmaz.
@@ -139,7 +141,7 @@ beforeEach(() => {
   while (KL.disaMi()) KL.disaBitir();
   gorseller = []; videolar = []; log = [];
   KL.kur([], {
-    kirli: null, tuval: null, imza: null,
+    kirli: null, tuval: null, imza: null, simdi: null,
     resim: () => { const r = new SahteResim(); gorseller.push(r); return r; },
     olustur: () => { const v = new SahteVideo(); videolar.push(v); return v; },
   });
@@ -412,11 +414,12 @@ test("F14-6 kilidi varlıkta: dışa aktarma sürerken önizleme çizmez, disaCi
 test("Kütüphaneden değiştir: seçici (f1) açılır, seçim elle kilit olur (sunucuya klip_degistir yok); Pexels 'Klibi değiştir' aynen çalışır", async () => {
   const { U, w, d, V, sec } = ortam({ hak: true });
   const film = filmYap();
-  U.yanit({ film, klip: [pex(2)] }, "p1");
+  U.yanit({ film, klip: [pex(2), vk(1, 7)] }, "p1");
   const P = { id: "p1", film: { bpm: 120, sahneler: film.sahneler.map(s => ({ ...s })) } };
   U.ac(P, null);
   await bekle();
   assert.equal(U.dugme(3), null, "özel olmayan sahnede yok");
+  assert.equal(U.dugme(0), null, "sunucu kaydı olmayan özel sahnede yok (sunucu orayı opak çizer)");
   const k1 = U.dugme(1);
   assert.equal(k1.className, "av-klip-deg av-kut-deg");
   const b = k1.bul(x => x.tagName === "button");
@@ -438,12 +441,12 @@ test("Kütüphaneden değiştir: seçici (f1) açılır, seçim elle kilit olur 
   assert.equal(d.head.childNodes.filter(x => x.href === "/assets/varlik.css?v=f2").length, 1, "seçici CSS bir kez");
   sec.cb({ id: "42", tur: "gorsel", ad: "Logo" });
   await bekle();
-  assert.deepEqual(V.cagri.filter(x => x[0] === "imza").map(x => x[1]), [42]);
+  assert.deepEqual(V.cagri.filter(x => x[0] === "imza").map(x => x[1]), [7, 42]);
   assert.deepEqual(KL.varlik(1), { id: 42, tur: "gorsel" });
   assert.equal(k1.childNodes[1].textContent, "Sahne arka planı kütüphaneden değiştirildi.");
   assert.equal(k1.childNodes[1].getAttribute("role"), "status");
   assert.ok(duyular.includes("Sahne arka planı kütüphaneden değiştirildi."));
-  assert.deepEqual(kvAl(w), { p1: { 1: { id: 42, tur: "gorsel", e: 1 } } });
+  assert.deepEqual(kvAl(w), { p1: { 1: { id: 42, tur: "gorsel", e: 1, z: 1 } } });
   assert.deepEqual(istekler.map(x => x[0].mod), [], "sunucu klip kaydı değişmez");
 
   // Pexels akışı: istek gövdesi ve yanıt aynen
@@ -465,16 +468,17 @@ test("Kütüphaneden değiştir: seçici (f1) açılır, seçim elle kilit olur 
   // geçersiz seçim yok sayılır
   sec.cb({ id: "0", tur: "gorsel" }); sec.cb({ id: 5, tur: "pdf" }); sec.cb(null);
   await bekle();
-  assert.deepEqual(kvAl(w).p1, { 1: { id: 42, tur: "gorsel", e: 1 }, 2: { id: 43, tur: "logo", e: 1 } });
+  assert.deepEqual(kvAl(w).p1, { 1: { id: 42, tur: "gorsel", e: 1, z: 1 }, 2: { id: 43, tur: "logo", e: 1, z: 1 } });
   U.kapat();
   assert.equal(sec.kapandi, 1, "kapatınca seçici kapanır");
 });
 
 test("elle kilit: revizyon (tüm sahne nesneleri yenilenir) ve taşıma sonrası sahneyle gider; yeniden açılışta sunucu varlığının önüne geçer", async () => {
   const { U, w, sec } = ortam({ hak: true });
+  cevap = g => Promise.resolve(g.mod === "klip_oku" ? { ok: true, klip: [vk(1, 7)] } : { ok: false });
   const P = { id: "p1", film: filmYap() };
   U.ac(P, null);
-  await bekle();
+  await bekle(6);
   U.dugme(1).bul(x => x.tagName === "button").click();
   await bekle();
   sec.cb({ id: 42, tur: "gorsel" });
@@ -490,7 +494,7 @@ test("elle kilit: revizyon (tüm sahne nesneleri yenilenir) ve taşıma sonrası
   assert.equal(U.esitle(), true);
   assert.deepEqual(KL.varlik(0), { id: 42, tur: "gorsel" });
   assert.equal(KL.varlik(1), null);
-  assert.deepEqual(kvAl(w).p1, { 0: { id: 42, tur: "gorsel", e: 1 } }, "depo yeni dizinle");
+  assert.deepEqual(kvAl(w).p1, { 0: { id: 42, tur: "gorsel", e: 1, z: 1 } }, "depo yeni dizinle");
   // yeniden açılış: sunucu aynı sahneye başka varlık (9) dönse de elle seçim kalır
   U.kapat();
   istekler = [];
@@ -504,13 +508,13 @@ test("elle kilit: revizyon (tüm sahne nesneleri yenilenir) ve taşıma sonrası
 
 test("Geliştir çocuğu (tv.ebeveyn_id): kendi kaydı yoksa ebeveynin elle seçimleri kopyalanır (sunucudan hatırlananlar değil)", async () => {
   const { U, w } = ortam({ hak: true, kv: { p1: { 1: { id: 42, tur: "gorsel", e: 1 }, 0: { id: 9, tur: "video", e: 0 } } } });
-  cevap = () => Promise.resolve({ ok: true, klip: [] });
+  cevap = () => Promise.resolve({ ok: true, klip: [vk(1, 7)] }); // Geliştir çocuğu ebeveynin klip_<i> kayıtlarını devralır
   U.ac({ id: "p2", tv: { tur: "gelistir", ebeveyn_id: "p1" }, film: filmYap() }, null);
   await bekle(5);
   assert.deepEqual(istekler.map(x => x[0]), [{ mod: "klip_oku", klip: true, proje_id: "p2", kutuphane: true }]);
   assert.deepEqual(KL.varlik(1), { id: 42, tur: "gorsel" });
   assert.equal(KL.varlik(0), null);
-  assert.deepEqual(kvAl(w).p2, { 1: { id: 42, tur: "gorsel", e: 1 } });
+  assert.deepEqual(kvAl(w).p2, { 1: { id: 42, tur: "gorsel", e: 1, z: 1 } });
   assert.ok(kvAl(w).p1, "ebeveyn kaydı kalır");
 });
 
@@ -620,6 +624,7 @@ test("Pexels yolu aynen: bayrak açık/kapalı aynı kur, atıf, metin ve Pexels
 test("TR/EN metinler: kutu, ipucu, düğme, başarı, açılamadı, kütüphane açılamadı, silinmiş not", async () => {
   for (const EN of [false, true]) {
     const T = (tr, en) => EN ? en : tr;
+    cevap = g => Promise.resolve(g.mod === "klip_oku" ? { ok: true, klip: [vk(0, 5)] } : { ok: false });
     const { U, sec } = ortam({ hak: true, EN, V: Vyap({ yok: [13] }) });
     const kap = form(U);
     await bekle();
@@ -627,7 +632,7 @@ test("TR/EN metinler: kutu, ipucu, düğme, başarı, açılamadı, kütüphane 
     assert.equal(kap.childNodes[1].childNodes[1].textContent, T("Uygun sahnelerin arkasına kütüphanendeki görsel ve videolar konur; yazılar okunur kalır.", "Puts images and videos from your library behind suitable scenes; text stays readable."));
     const at = U.ac({ id: "p1", film: filmYap() }, null);
     const dis = new Dugum("div"); dis.appendChild(at);
-    await bekle();
+    await bekle(6);
     const k = U.dugme(0), b = k.bul(x => x.tagName === "button");
     assert.equal(b.textContent, T("Kütüphaneden değiştir", "Replace from library"));
     b.click(); await bekle(); sec.cb({ id: 12, tur: "gorsel" }); await bekle();
@@ -638,7 +643,7 @@ test("TR/EN metinler: kutu, ipucu, düğme, başarı, açılamadı, kütüphane 
     // seçici modülü yüklenemezse
     const y = ortam({ hak: true, EN, secici: false });
     y.U.ac({ id: "p1", film: filmYap() }, null);
-    await bekle();
+    await bekle(6);
     const k2 = y.U.dugme(0);
     k2.bul(x => x.tagName === "button").click();
     await bekle();
@@ -648,7 +653,7 @@ test("TR/EN metinler: kutu, ipucu, düğme, başarı, açılamadı, kütüphane 
 
 test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f1) ile istenir; varlık modülü yoksa yüklenir", async () => {
   const d = belge(), w = { localStorage: depo(), smcHak: { kutuphane: { acik: true } }, ckModul: {} }, yuk = [];
-  const U = A.kur({ w, d, OZ: { K: () => ({ klip: false }), istek: () => Promise.resolve({ ok: true, klip: [] }) }, KL: KLs,
+  const U = A.kur({ w, d, OZ: { K: () => ({ klip: false }), istek: () => Promise.resolve({ ok: true, klip: [vk(0, 5)] }) }, KL: KLs,
     yukle: (a, v) => {
       yuk.push(a + "?v=" + v);
       if (a === "varlik.js") w.smcVarlik = Vyap();
@@ -657,7 +662,7 @@ test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f1) ile
   form(U);
   await bekle();
   U.ac({ id: "p1", film: filmYap() }, null);
-  await bekle();
+  await bekle(6);
   U.dugme(0).bul(x => x.tagName === "button").click();
   await bekle();
   assert.deepEqual(yuk, ["varlik.js?v=f1", "kutuphane-secici.js?v=f1"]);
@@ -668,12 +673,12 @@ test("modül yükleme: varlik.js ve kutuphane-secici.js k3 ile aynı ?v (f1) ile
   assert.doesNotMatch(src + oku("assets/aivideo-klip.js"), /createObjectURL/, "varlık blob değil, imzalı adres");
 });
 
-test("?v + CSP: iki AI Video sayfası aivideo-klip f6 + aivideo-klip-arayuz f4; aivideo.js bütçede (≤889 satır, K5 satırı yok); img-src api alan adı", () => {
+test("?v + CSP: iki AI Video sayfası aivideo-klip f7 + aivideo-klip-arayuz f5; aivideo.js bütçede (≤889 satır, K5 satırı yok); img-src api alan adı", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip.js?v=f6" defer></script>'), p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f4" defer></script>'), p);
-    assert.ok(!/aivideo-klip(-arayuz)?\.js\?v=f[0-35]"/.test(h), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip.js?v=f7" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f5" defer></script>'), p);
+    assert.ok(!/aivideo-klip(-arayuz)?\.js\?v=f[0-46]"/.test(h), p);
   }
   const av = oku("assets/aivideo.js");
   assert.ok(av.split("\n").length - 1 <= 889, "aivideo.js satır bütçesi");
@@ -685,4 +690,172 @@ test("?v + CSP: iki AI Video sayfası aivideo-klip f6 + aivideo-klip-arayuz f4; 
     assert.match(csp, /img-src 'self' data: blob: https:\/\/images\.pexels\.com https:\/\/api\.socialmediacorner\.co;/, yol);
     assert.match(csp, /media-src 'self' blob: https:;/, yol);
   }
+});
+
+/* ================= h) inceleme bulguları ================= */
+test("bulgu 1: sunucu kaydı olmayan özel sahnede 'Kütüphaneden değiştir' yok; klip_oku sürerken gizli yer tutucu yanıtla dolar; başarısız seçim Pexels kartını gizlemez; z:1 yeniden açılışta beklemeden çizer", async () => {
+  let coz = null;
+  cevap = g => g.mod === "klip_oku" ? new Promise(r => { coz = r; }) : Promise.resolve({ ok: false });
+  /* sahne 0'da eski (z'siz) elle kilit: sunucuda klip_0 yok → sunucu opak çizer, istemci de çizmez */
+  const { U, w, sec } = ortam({ hak: true, V: Vyap({ yok: [13] }), kv: { p1: { 0: { id: 42, tur: "gorsel", e: 1 } } } });
+  const P = { id: "p1", film: filmYap() };
+  U.ac(P, null);
+  await bekle(6);
+  assert.equal(KL.varlik(0), null, "kayıtsız sahnede elle kilit çizilmez");
+  const y0 = U.dugme(0), y1 = U.dugme(1);
+  assert.equal(y0.className, "av-klip-dugmeler");
+  const [p0, k0] = y0.childNodes, [p1, k1] = y1.childNodes;
+  for (const x of [p0, k0, p1, k1]) { assert.equal(x.hidden, true); assert.equal(x.childNodes.length, 0); }
+  coz({ ok: true, klip: [vk(1, 7), pex(2)], sorgu: { 2: "ocean" } });
+  await bekle(8);
+  assert.equal(k1.hidden, false, "kaydı gelen sahnede düğme belirir");
+  assert.equal(k1.bul(x => x.tagName === "button").textContent, "Kütüphaneden değiştir");
+  assert.equal(k0.hidden, true); assert.equal(k0.childNodes.length, 0, "kayıtsız sahnede boş kalır");
+  assert.equal(KL.varlik(0), null);
+  assert.deepEqual(KL.varlik(1), { id: 7, tur: "gorsel" });
+  assert.equal(U.dugme(0), null, "kayıtsız özel sahnede seçenek yok");
+  assert.equal(U.dugme(3), null);
+  // başarılı seçim (kaydı olan sahne 1) → z:1
+  k1.bul(x => x.tagName === "button").click(); await bekle();
+  sec.cb({ id: 12, tur: "gorsel" }); await bekle(6);
+  assert.deepEqual(KL.varlik(1), { id: 12, tur: "gorsel" });
+  assert.deepEqual(kvAl(w).p1[1], { id: 12, tur: "gorsel", e: 1, z: 1 });
+  // başarısız seçim (imza 404) Pexels kartını gizlemez, başarı yazmaz
+  const y2 = U.dugme(2), [pk2, kk2] = y2.childNodes;
+  assert.equal(pk2.hidden, false);
+  kk2.bul(x => x.tagName === "button").click(); await bekle();
+  sec.cb({ id: 13, tur: "gorsel" }); await bekle(6);
+  assert.equal(pk2.hidden, false, "varlık çizilemedi: Pexels kartı görünür kalır");
+  assert.equal(kk2.childNodes[1].textContent, "Seçilen dosya şu an açılamadı; sahne varsayılan arka planla kaldı.");
+  assert.equal(KL.kaynak(2), "pexels");
+  // yeniden açılış: klip_oku hiç dönmese de z:1 kilit çizilir ve düğmesi hemen görünür
+  U.kapat();
+  coz = null;
+  cevap = g => g.mod === "klip_oku" ? new Promise(() => {}) : Promise.resolve({ ok: false });
+  U.ac({ id: "p1", film: filmYap() }, null);
+  await bekle(6);
+  assert.deepEqual(KL.varlik(1), { id: 12, tur: "gorsel" });
+  assert.equal(KL.varlik(0), null);
+  const k1b = U.dugme(1).childNodes[1];
+  assert.equal(k1b.hidden, false);
+  assert.equal(k1b.bul(x => x.tagName === "button").textContent, "Kütüphaneden değiştir");
+});
+
+test("bulgu 2: sahne sayısı değişen revizyonda (sahne düşer/eklenir) elle kilit aynı kod_id'li sahneye gider; depo yeni dizinle", async () => {
+  const oz = (k, x = {}) => ({ tur: "ozel", vurus: 8, ozel: { kod_id: k }, ...x });
+  cevap = g => Promise.resolve(g.mod === "klip_oku" ? { ok: true, klip: [vk(1, 7), vk(2, 8)] } : { ok: false });
+  const { U, w, sec } = ortam({ hak: true });
+  const P = { id: "p1", film: { bpm: 120, sahneler: [oz(11), oz(12), oz(13, { klip: "ocean" }), { tur: "kapanis", vurus: 8 }] } };
+  U.ac(P, null);
+  await bekle(6);
+  U.dugme(1).bul(x => x.tagName === "button").click(); await bekle();
+  sec.cb({ id: 42, tur: "gorsel" }); await bekle(6);
+  assert.deepEqual(KL.varlik(1), { id: 42, tur: "gorsel" });
+  // revizyon sahne 0'ı düşürür; kalanlar yeni nesne
+  P.film.sahneler = P.film.sahneler.slice(1).map(s => ({ ...s }));
+  U.esitle();
+  assert.deepEqual(KL.varlik(0), { id: 42, tur: "gorsel" }, "kilit kod_id 12 ile gider");
+  assert.deepEqual(KL.varlik(1), { id: 8, tur: "gorsel" }, "sunucu varlığı da kod_id ile");
+  assert.deepEqual(kvAl(w).p1, { 0: { id: 42, tur: "gorsel", e: 1, z: 1 }, 1: { id: 8, tur: "gorsel", e: 0 } });
+  // revizyon başa sahne ekler
+  P.film.sahneler = [oz(99), ...P.film.sahneler.map(s => ({ ...s }))];
+  U.esitle();
+  assert.equal(KL.varlik(0), null, "yeni sahneye geçmez");
+  assert.deepEqual(KL.varlik(1), { id: 42, tur: "gorsel" });
+  assert.deepEqual(kvAl(w).p1[1], { id: 42, tur: "gorsel", e: 1, z: 1 });
+  // kod_id'si olmayan filmde eski kural: sayı değişince taşınmaz (yanlış sahneye binmez)
+  assert.deepEqual(istekler.map(x => x[0].mod), ["klip_oku"]);
+});
+
+test("bulgu 3: video varlık imzası dolmadan önden yenilenir (stalled/waiting, klipCiz, tekHazir); önden yenileme düşerse bozuk sayılmaz, TAZE_BEKLE sonra yeniden; görsel önden yenilenmez", async () => {
+  let T = 1e12, red = false;
+  const istenen = [];
+  KL.ayarla({ simdi: () => T, imza: no => { istenen.push(no); return red ? Promise.reject(new Error("ag")) : Promise.resolve(VU(no, "t" + istenen.length)); } });
+  const film = filmYap();
+  KL.kur([{ ...vk(1, 6, "video"), url: VU(6), alindi: T }]);
+  const c = cYap(film);
+  KL.klipCiz(c, 1, 2.0);
+  const v = videolar[0];
+  v.metadata(12); v.veri();
+  v.yay("stalled"); v.yay("waiting"); await bekle();
+  assert.deepEqual(istenen, [], "süre dolmadan yenileme yok");
+  T += 780000;
+  v.yay("stalled"); await bekle();
+  assert.deepEqual(istenen, [6], "stalled + süre doldu → önden yenileme");
+  assert.equal(v.src, VU(6, "t1"));
+  v.yay("waiting"); await bekle();
+  assert.deepEqual(istenen, [6], "yenileme sürerken ikinci istek yok");
+  v.veri();
+  v.yay("waiting"); await bekle();
+  assert.deepEqual(istenen, [6], "yeni imza taze");
+  // klipCiz
+  T += 780000;
+  KL.klipCiz(c, 1, 2.0); await bekle();
+  assert.deepEqual(istenen, [6, 6]);
+  assert.equal(v.src, VU(6, "t2"));
+  v.veri();
+  // tekHazir (dışa aktarma): önce yenilenir, sonra yeni src'de konum istenir
+  T += 780000;
+  v._ct = 0; log = [];
+  const bek = KL.klipHazir(film, 4 + 2.5, { motor: { ozelKareler: () => [{ i: 1, t: 2.5 }] }, sure: 1000 });
+  await bekle();
+  assert.deepEqual(istenen, [6, 6, 6]);
+  assert.equal(v.src, VU(6, "t3"));
+  assert.ok(log.some(x => x[0] === "seek" && x[1] === v.no), "yeni src'de seek");
+  v.seekBitir();
+  assert.equal(await bek, 1);
+  v.veri();
+  assert.deepEqual(KL.durum().bozuk, []);
+  // önden yenileme düşerse: bozuk değil, eski adres sürer; TAZE_BEKLE dolmadan yeniden denenmez
+  red = true;
+  T += 780000;
+  v.yay("stalled"); await bekle();
+  assert.deepEqual(istenen, [6, 6, 6, 6]);
+  assert.deepEqual(KL.durum().bozuk, [], "yumuşak hata bozuk saymaz");
+  assert.equal(v.src, VU(6, "t3"));
+  v.yay("stalled"); await bekle();
+  assert.equal(istenen.length, 4, "TAZE_BEKLE dolmadan yeniden deneme yok");
+  T += 30000; red = false;
+  v.yay("waiting"); await bekle();
+  assert.equal(istenen.length, 5);
+  assert.equal(v.src, VU(6, "t5"));
+  // alindi yoksa imza 3 dk kısa sayılır
+  KL.kur([{ ...vk(1, 9, "video"), url: VU(9) }]);
+  KL.klipCiz(c, 1, 2.0);
+  const v2 = videolar.at(-1);
+  assert.equal(v2.src, VU(9));
+  v2.metadata(12); v2.veri();
+  T += 179000; v2.yay("stalled"); await bekle();
+  assert.equal(istenen.length, 5);
+  T += 1000; v2.yay("stalled"); await bekle();
+  assert.deepEqual(istenen.slice(5), [9]);
+  // görsel varlık önden yenilenmez (yalnız error ile)
+  KL.kur([{ ...vk(0, 5), url: VU(5), alindi: T - 9e6 }]);
+  KL.klipCiz(c, 0, 0.5);
+  gorseller.at(-1).yukle();
+  KL.klipCiz(c, 0, 0.5);
+  assert.equal(await KL.klipHazir(film, 0.2, { motor: { ozelKareler: () => [{ i: 0, t: 0.2 }] }, sure: 50 }), 1);
+  assert.equal(istenen.length, 6);
+});
+
+test("bulgu 4: bayrak açık + kütüphane boş biliniyor + depoda kayıt yok → sorgusuz özel sahneli filmde klip_oku atılmaz; depoda kayıt varsa atılır, istek düşerse e:0 kaydı kalır", async () => {
+  const sorgusuz = id => ({ id, film: { sahneler: [{ tur: "ozel" }, { tur: "ozel" }] } });
+  const bos = ortam({ hak: true, V: Vyap({ liste: [] }) });
+  form(bos.U); await bekle(6);
+  bos.U.ac(sorgusuz("p3"), null);
+  await bekle();
+  assert.deepEqual(istekler, [], "kutu hiç kullanılmadı: fazladan istek yok");
+  assert.equal(bos.w.localStorage.yaz, 0);
+  const kvli = ortam({ hak: true, V: Vyap({ liste: [] }), kv: { p4: { 1: { id: 7, tur: "gorsel", e: 0 } } } });
+  form(kvli.U); await bekle(6);
+  cevap = () => Promise.reject(new Error("ag"));
+  kvli.U.ac(sorgusuz("p4"), null);
+  await bekle(6);
+  assert.deepEqual(istekler.map(x => x[0]), [{ mod: "klip_oku", klip: true, proje_id: "p4", kutuphane: true }]);
+  assert.deepEqual(kvAl(kvli.w).p4, { 1: { id: 7, tur: "gorsel", e: 0 } }, "istek düştü: hatırlanan kayıt silinmez");
+  // sorgulu filmde istek eskisi gibi
+  istekler = [];
+  bos.U.ac({ id: "p5", film: filmYap() }, null);
+  await bekle();
+  assert.deepEqual(istekler.map(x => x[0].proje_id), ["p5"]);
 });

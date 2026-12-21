@@ -46,6 +46,9 @@
      Video: Pexels ile aynı seek/cover/ping-pong havuzu (anahtar 'v' + id, AZAMI_KLIP'e sayılmaz). Görsel/logo: <img crossOrigin=anonymous>
      cover kırpma, sahnenin [i−1, i+2] penceresinde tutulur. İmza süresi dolunca (/v/ 403 → error) ayarla({ imza }) ile bir kez yenilenir,
      src yeni URL'ye geçer ve çizim/seek kaldığı yerden sürer; başarılı yüklemeye dek ikinci yenileme yok, kayıt başına en çok YENILE_AZAMI.
+     Video imzası ayrıca süresi dolmadan önce yenilenir (kayıt alindi ms + GECERLI_MS ≤ şimdi: klipCiz, tekHazir, stalled/waiting) —
+     403 alan Range isteği her tarayıcıda 'error' vermez (Chrome yalnız stalled/waiting verebilir; klip donar, dışa aktarma durur).
+     Önden yenileme düşerse video bozulmaz (eski adres sürer, TAZE_BEKLE sonra yeniden denenir); alindi yoksa imza GECERLI_MS'den 3 dk kısa sayılır.
      Yenileme de düşerse bozuk (zemin). Varlıkta atıf yok (atif → null), kisi → null. F14-6 kilidi varlık için de aynen geçerli.
    Tek genel ad window.SmcAvKlip; Node'da module.exports (test: sahte video/tuval, ayarla({ olustur, tuval })). */
 (function (kok, kur) {
@@ -75,18 +78,25 @@
   const VARLIK_TUR = Object.freeze(['gorsel', 'logo', 'video']); // K5: sunucu VARLIK_SAHNE_TUR ile aynı
   const VARLIK_URL_RE = /^https:\/\/[^/?#\s]+\/v\/([1-9]\d{0,15})\?/; // K5: imzalı /v/<id>?s=…&h=…
   const YENILE_AZAMI = 8;   // K5: kayıt başına en çok imza yenileme (900 sn imza → uzun dışa aktarmada da yeter)
+  const GECERLI_MS = 780000; // K5: imza 900 sn geçerli; alındıktan 13 dk sonra video imzası önden yenilenir (2 dk pay)
+  const TAZE_BEKLE = 30000;  // K5: önden yenileme düşerse yeniden denemeden önce beklenen süre (ms)
 
   let kayit = new Map();    // sahne_i → kayıt
   const havuz = new Map();  // F16: video id → { id, i (açan sahne), v, k, hata, konum, yuk, son }
   const resimler = new Map(); // K5: varlık görseli id ('v' + no) → { id, i, v (<img>), k, hata, hazir, dur }
   const parlak = new Map(); // F16: video id → ölçülen ortalama parlaklık Y (0–255; ölçülemediyse null). kur() silmez (aynı video aynı perde)
-  const ayar = { belge: null, olustur: null, kirli: null, tuval: null, resim: null, imza: null };
+  const ayar = { belge: null, olustur: null, kirli: null, tuval: null, resim: null, imza: null, simdi: null };
   let sonEkran = null;      // titreme: bırakılan videonun son geçerli karesi { t (tuval), id } — yeni klip kare verene dek yedek
   let disa = 0, izin = false, bekleyenKur = null; // F14-6: dışa aktarma kilidi (sayaç) + disaCiz içindeyiz
 
   const sonlu = x => typeof x === 'number' && Number.isFinite(x);
   const metin = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
   const httpsUrl = x => typeof x === 'string' && /^https:\/\//.test(x) && x.length <= 500 ? x : '';
+  /* simdi() → ms; test ayarla({ simdi }) ile saati verir */
+  function simdi() {
+    if (typeof ayar.simdi === 'function') { try { const t = Number(ayar.simdi()); if (sonlu(t)) return t; } catch (e) { /* yok */ } }
+    return Date.now();
+  }
 
   /* varlikUrl(u, no) → u yalnız imzalı /v/<no>? adresiyse (no URL'dekiyle aynı), değilse '' */
   function varlikUrl(u, no) {
@@ -101,8 +111,9 @@
       if (!Number.isInteger(i) || i < 0 || !Number.isSafeInteger(no) || no <= 0 || !VARLIK_TUR.includes(k.tur)) return null;
       const url = varlikUrl(k.url, no);
       if (!url) return null;
+      const t = simdi(), alindi = sonlu(k.alindi) && k.alindi > 0 ? Math.min(k.alindi, t) : t - 600000; // K5: imzanın alındığı an (ms)
       return {
-        sahne_i: i, kaynak: 'varlik', vid: no, id: 'v' + no, tur: k.tur, resim: k.tur !== 'video', url,
+        sahne_i: i, kaynak: 'varlik', vid: no, id: 'v' + no, tur: k.tur, resim: k.tur !== 'video', url, alindi,
         w: 0, h: 0, sure: 0, yazar: '', yazar_url: '', pexels_url: '', kisi: false, bozuk: false, bas: 0, yenilendi: false, yenileSay: 0,
       };
     }
@@ -143,11 +154,12 @@
     return kayit.size;
   }
 
-  /* ayarla({ belge, olustur, kirli, tuval, resim, imza }) — olustur(): sahte video (test); kirli(): önizlemede seeked/loadeddata sonrası yeniden çiz;
+  /* ayarla({ belge, olustur, kirli, tuval, resim, imza, simdi }) — olustur(): sahte video (test); kirli(): önizlemede seeked/loadeddata sonrası yeniden çiz;
      tuval(w, h): F16 parlaklık ölçümü / son kare için tuval (test; yoksa belge.createElement('canvas') ya da OffscreenCanvas);
-     K5 resim(): sahte <img> (test); imza(no) → yeni imzalı URL (dize ya da { url }; Promise olabilir) — süresi dolan varlık için */
+     K5 resim(): sahte <img> (test); imza(no) → yeni imzalı URL (dize ya da { url }; Promise olabilir) — süresi dolan varlık için;
+     simdi() → ms (test saati; yoksa Date.now) */
   function ayarla(o) {
-    for (const a of ['belge', 'olustur', 'kirli', 'tuval', 'resim', 'imza']) if (o && a in o) ayar[a] = o[a] || null;
+    for (const a of ['belge', 'olustur', 'kirli', 'tuval', 'resim', 'imza', 'simdi']) if (o && a in o) ayar[a] = o[a] || null;
   }
 
   /* kapak(vw, vh, w, h) → { sx, sy, sw, sh } kaynak dikdörtgeni: object-fit: cover (ortadan kırp, en-boy korunur) */
@@ -213,21 +225,38 @@
   }
   /* yenile(g, uygula) → bool: imza süresi dolmuş (ya da 403) varlık için ayar.imza(no) ile bir kez yeni URL ister; gelince aynı varlığı
      paylaşan kayıtların url'si güncellenir ve öğe hâlâ havuzdaysa uygula(url) (src değişir, kaldığı yerden sürer). Başarılı yüklemeye
-     dek ikinci yenileme yok (sonsuz döngü yok); kayıt başına en çok YENILE_AZAMI. false → çağıran bozuk sayar. */
-  function yenile(g, uygula) {
+     dek ikinci yenileme yok (sonsuz döngü yok); kayıt başına en çok YENILE_AZAMI. false → çağıran bozuk sayar.
+     yumusak (önden yenileme): düşerse bozuk sayılmaz (öğe hata vermediyse eski adres sürer), TAZE_BEKLE sonra yeniden denenir.
+     g.yp: yenileme bitince (src değişince ya da düşünce) çözülen söz (tekHazir bekler). */
+  function yenile(g, uygula, yumusak) {
     const k = g.k;
     if (k.kaynak !== 'varlik' || k.yenilendi || k.yenileSay >= YENILE_AZAMI || typeof ayar.imza !== 'function') return false;
     for (const x of kayit.values()) if (x.id === k.id) { x.yenilendi = true; x.yenileSay = (x.yenileSay || 0) + 1; }
     g.yeniliyor = true;
     const K0 = kayit;
-    new Promise(r => r(ayar.imza(k.vid))).then(x => {
-      const u = varlikUrl(x && typeof x === 'object' ? x.url : x, k.vid);
+    const dus = () => {
       if (kayit !== K0) return; // film/kayıt değişti: eski öğe zaten bırakıldı
-      if (!u) return bozukDus(g);
-      for (const y of kayit.values()) if (y.id === k.id) y.url = u;
+      if (!yumusak || g.hata || g.v && g.v.error) return bozukDus(g);
+      g.yeniliyor = false; g.tazeT = simdi() + TAZE_BEKLE;
+      for (const x of kayit.values()) if (x.id === k.id) x.yenilendi = false;
+    };
+    g.yp = new Promise(r => r(ayar.imza(k.vid))).then(x => {
+      const u = varlikUrl(x && typeof x === 'object' ? x.url : x, k.vid);
+      if (kayit !== K0) return;
+      if (!u) return dus();
+      const t = simdi();
+      for (const y of kayit.values()) if (y.id === k.id) { y.url = u; y.alindi = t; }
       if (gSahip(g) && !g.hata) uygula(u); else g.yeniliyor = false;
-    }, () => { if (kayit === K0) bozukDus(g); });
+    }, dus).then(() => {}, () => {});
     return true;
+  }
+  /* taze(g) → bool: varlık videosunun imzası dolmak üzereyse (alindi + GECERLI_MS) önden yenilemeyi başlatır (src değişir) */
+  function taze(g) {
+    const k = g && g.k;
+    if (!k || k.kaynak !== 'varlik' || k.resim || g.hata || g.yeniliyor || !g.uygula || havuz.get(g.id) !== g) return false;
+    const t = simdi();
+    if (!sonlu(k.alindi) || t < k.alindi + GECERLI_MS || (g.tazeT && t < g.tazeT)) return false;
+    return yenile(g, g.uygula, true);
   }
   function resimYap() {
     if (ayar.resim) return ayar.resim();
@@ -362,9 +391,11 @@
       v.muted = true;
       v.playsInline = true;
       if (typeof v.setAttribute === 'function') { v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); } // F14-5b inceleme: iOS Safari öznitelik ister
+      g.uygula = u => { g.konum = false; g.yuk = false; v.src = u; }; // K5: yeni imzalı adres → src değişir, seek kaldığı yerden sürer
       v.addEventListener('error', () => {
-        if (k.kaynak === 'varlik') { // K5: imza süresi doldu (403) → bir kez yenile, src değişir, seek kaldığı yerden sürer
-          if (havuz.get(id) === g && yenile(g, u => { g.konum = false; g.yuk = false; v.src = u; })) return;
+        if (k.kaynak === 'varlik') { // K5: imza süresi doldu (403) → bir kez yenile
+          if (havuz.get(id) === g && g.yeniliyor && !g.hata) return; // önden yenileme sürüyor: yeni src gelir
+          if (havuz.get(id) === g && yenile(g, g.uygula)) return;
           g.yeniliyor = false;
           durBildir(g, false);
         }
@@ -373,6 +404,11 @@
       const kirli = () => { if (ayar.kirli && !disa) try { ayar.kirli(i); } catch (e) { /* yok */ } };
       v.addEventListener('seeked', kirli);
       v.addEventListener('loadeddata', () => { if (k.kaynak === 'varlik') basarili(g); parlakOlc(g); kirli(); });
+      if (k.kaynak === 'varlik') { // K5: 403 Range isteği error yerine yalnız stalled/waiting verebilir → süresi dolduysa yenile
+        const tz = () => { if (taze(g)) kirli(); };
+        v.addEventListener('stalled', tz);
+        v.addEventListener('waiting', tz);
+      }
       havuz.set(id, g);
       v.src = k.url;
       return g;
@@ -528,6 +564,7 @@
       let kaynak = null, r = null, pid = g.id;
       if (g.k.resim) { const b = boyut(g); if (b) { kaynak = v; r = kapak(b[0], b[1], c.w, c.h); } } // K5: varlık görseli (cover)
       else {
+        taze(g); // K5: imza dolmak üzere → önden yenile (seek yeni src'de sürer)
         const hedef = hedefZaman(t, sureAl(g), basAl(c.film, sahne, c.fps, c.K));
         if (v.readyState >= 1 && !v.seeking && !g.yeniliyor && Math.abs((Number(v.currentTime) || 0) - hedef) > ESIK) {
           sonKareAl(g, c); // F16: seek'ten önce görünen kare (seeking sırasında yedek)
@@ -590,9 +627,10 @@
     const g = gAl(i);
     if (!g || g.hata) return Promise.resolve(false);
     if (g.k.resim) return resimHazir(g, ms);
+    if (taze(g)) return g.yp.then(() => tekHazir(i, yt, ms, bas)); // K5: imza dolmak üzere → önce yenile, yeni src'de bekle
     const v = g.v, id = g.id;
     return new Promise(coz => {
-      let bitti = false, istendi = false, zam = null;
+      let bitti = false, istendi = false, zam = null, src0 = v.src;
       const olaylar = ['loadedmetadata', 'loadeddata', 'canplay', 'seeked', 'error'];
       const son = ok => {
         if (bitti) return;
@@ -606,6 +644,7 @@
       function dinle(e) {
         if (g.yeniliyor && !g.hata && e && e.type === 'error') { istendi = false; return; } // K5: imza yenileniyor, yeni src'yi bekle
         if (g.hata || (e && e.type === 'error')) return son(false);
+        if (v.src !== src0) { src0 = v.src; istendi = false; } // K5: src yenilendi → konum yeniden istenir
         if (v.readyState < 1) return;
         if (istendi && e && e.type === 'seeked') return son(v.readyState >= 2);
         const hedef = hedefZaman(yt, sureAl(g), bas);
