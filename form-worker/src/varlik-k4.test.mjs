@@ -341,3 +341,74 @@ test("hesap: dışa aktarma marka_kit'i içerir (yalnız kendi); hesap silme kit
   assert.equal((await s0.call("POST", "/app/account/delete", { body: { password: "parola-12345" } })).status, 200);
   assert.equal(n(s0.db, "SELECT COUNT(*) AS n FROM users WHERE id = 1"), 0);
 });
+
+// Yarış kancası: varlikSahipTurler sorgusu (json_each) döndükten SONRA bir kez çalışır (denetim ile yazım arası)
+function denetimSonra(env, kanca) {
+  const orig = env.DB.prepare;
+  const sar = st => ({ ...st, bind: (...a) => sar(st.bind(...a)), all: async () => { const r = await st.all(); const k = kanca; kanca = null; k?.(); return r; } });
+  env.DB = { ...env.DB, prepare: sql => (/json_each/.test(sql) ? sar(orig(sql)) : orig(sql)) };
+}
+
+test("yarış: PUT denetimi ile yazımı arasında logo silinirse kit yazılmaz (403 varlik); mevcut kit değişmez; id yeniden kullanılsa da kitte görünmez", async () => {
+  const { db, env, call, varlik } = setup();
+  const eski = varlik(1, "gorsel"), logo = varlik(1, "logo");
+  // kit yokken: denetim geçer, yazımdan önce logo (en büyük id) silinir → satır açılmaz
+  denetimSonra(env, () => db.prepare("DELETE FROM marka_varlik WHERE id = ?").run(logo));
+  const r = await call("PUT", "/app/marka-kit", { body: { logo_id: logo, renkler: ["#000000", "#FFFFFF"] } });
+  assert.deepEqual([r.status, r.body], [403, { ok: false, error: "varlik", field: "logo_id" }]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_kit"), 0);
+  // aynı kullanıcının sonraki hazır logosu aynı id'yi alır; kit ona işaret etmez (kit hiç yazılmadı)
+  assert.equal(varlik(1, "logo"), logo);
+  assert.equal((await call("GET", "/app/marka-kit")).body.kit, null);
+  // kit varken: koyu logo yarışta silinir → eski kit aynen kalır, hata alanı logo_koyu_id
+  assert.equal((await call("PUT", "/app/marka-kit", { body: { logo_id: eski, renkler: ["#111111", "#222222"] } })).status, 200);
+  const once = kitSatir(db);
+  const koyu = varlik(1, "logo");
+  denetimSonra(env, () => db.prepare("DELETE FROM marka_varlik WHERE id = ?").run(koyu));
+  const r2 = await call("PUT", "/app/marka-kit", { body: { logo_id: eski, logo_koyu_id: koyu, renkler: ["#333333", "#444444"] } });
+  assert.deepEqual([r2.status, r2.body], [403, { ok: false, error: "varlik", field: "logo_koyu_id" }]);
+  assert.deepEqual(kitSatir(db), once);
+  // yarışta tür değişirse (gorsel → video) yazım yine reddedilir
+  denetimSonra(env, () => db.prepare("UPDATE marka_varlik SET tur = 'video' WHERE id = ?").run(eski));
+  const r3 = await call("PUT", "/app/marka-kit", { body: { logo_id: eski } });
+  assert.deepEqual([r3.status, r3.body], [400, { ok: false, error: "varlik_tur", field: "logo_id" }]);
+  assert.deepEqual(kitSatir(db), once);
+});
+
+test("varlık silme: kit NULL'lama satır silmeyle aynı batch'te ve R2'den önce; R2 silmesi hata verse de kit silinmiş id'yi tutmaz", async () => {
+  const { db, R2, call, varlik } = setup();
+  const logo = varlik(1, "logo");
+  assert.equal((await call("PUT", "/app/marka-kit", { body: { logo_id: logo, logo_koyu_id: logo } })).status, 200);
+  R2.delete = async () => { throw new Error("r2 kapalı"); };
+  const r = await call("POST", `/app/varlik/${logo}/sil`, { body: {} });
+  assert.equal(r.status, 500);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", logo), 0);
+  assert.deepEqual([kitSatir(db).logo_id, kitSatir(db).logo_koyu_id], [null, null]);
+  // aynı id'yi alan yeni logo kitte görünmez
+  assert.equal(varlik(1, "logo"), logo);
+  assert.equal(kitSatir(db).logo_id, null);
+  assert.deepEqual([(await call("GET", "/app/marka-kit")).body.kit.logo_id], [null]);
+  // başkasının / olmayan id'yi silme denemesi 404 ve kendi kitine dokunmaz
+  const benim = varlik(1, "gorsel"), onun = varlik(2, "logo");
+  assert.equal((await call("PUT", "/app/marka-kit", { body: { logo_id: benim } })).status, 200);
+  assert.equal((await call("POST", `/app/varlik/${onun}/sil`, { body: {} })).status, 404);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", onun), 1);
+  assert.equal(kitSatir(db).logo_id, benim);
+});
+
+test("kapı sırası: 0051 (ya da 0050) yokken PUT gövde/sahiplik denetiminden ÖNCE 503 not_ready", async () => {
+  const s = setup({ db: freshDb({ kit: false }) });
+  const onun = s.varlik(2, "logo"), video = s.varlik(1, "video");
+  // (JSON dizi gövde platform.js gövde okumasında 400 json alır: uçtan önceki ortak adım, değişmedi)
+  for (const body of [{ renkler: ["#FFF"] }, { logo_id: "x" }, { font_baslik: "Arial" }, { logo_id: onun }, { logo_id: video }, { logo_id: 99999 }]) {
+    const r = await s.call("PUT", "/app/marka-kit", { body });
+    assert.deepEqual([r.status, r.body], [503, { ok: false, error: "not_ready" }], JSON.stringify(body));
+  }
+  const s2 = setup({ db: freshDb({ kit: false, varlik: false }) });
+  assert.deepEqual((await s2.call("PUT", "/app/marka-kit", { body: { renkler: ["bozuk"] } })).body, { ok: false, error: "not_ready" });
+  // tablolar varken aynı gövdeler eski kodlarını alır (bayrak/bağlama sırası değişmedi)
+  const s3 = setup();
+  assert.equal((await s3.call("PUT", "/app/marka-kit", { body: { renkler: ["#FFF"] } })).status, 400);
+  assert.equal((await setup({ bayrak: "", db: freshDb({ kit: false }) }).call("PUT", "/app/marka-kit", { body: { renkler: ["#FFF"] } })).status, 404);
+  assert.equal((await setup({ depo: false, db: freshDb({ kit: false }) }).call("PUT", "/app/marka-kit", { body: { renkler: ["#FFF"] } })).body.error, "not_ready");
+});

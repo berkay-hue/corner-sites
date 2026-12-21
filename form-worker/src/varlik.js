@@ -297,11 +297,22 @@ async function guncelle(c, id) {
 
 // POST /app/varlik/:id/sil: D1 satırı + nesne + küçük resim aynı istekte. Önce satır (RETURNING): eşzamanlı PUT'un koşullu
 // UPDATE'i satırı bulamaz ve kendi yazdığı nesneyi siler; önce depo silinseydi o arada biten PUT nesneyi yetim bırakırdı.
+// Satır silme ile kitteki logo başvurusunun NULL'a çekilmesi tek db.batch'te (tek işlem) ve R2'den ÖNCE: R2 silmesi hata
+// verse de kit silinmiş id'yi tutmaz (id'ler AUTOINCREMENT'sız; en büyük id silinirse yeni varlık aynı id'yi alabilir).
+// marka_kit yoksa (0051'den önce) batch bütünüyle geri alınır, yalnız satır silinir.
 async function sil(c, id) {
-  const r = await c.env.DB.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? RETURNING anahtar, kucuk").bind(id, c.user.id, c.site).first();
+  const db = c.env.DB, own = [id, c.user.id, c.site];
+  const del = () => db.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? RETURNING anahtar, kucuk").bind(...own);
+  let r;
+  try {
+    const [d] = await db.batch([del(), db.prepare(KIT_LOGO_BIRAK).bind(id, id, c.user.id, c.site, id, id)]);
+    r = d.results?.[0];
+  } catch (e) {
+    if (!noTable(e)) throw e;
+    r = await del().first();
+  }
   if (!r) hata("not_found", 404);
   await c.env.VARLIK.delete([r.anahtar, r.kucuk].filter(Boolean));
-  await kitLogoBirak(c.env.DB, c.user.id, c.site, id);
   return { id, silindi: true };
 }
 
@@ -341,15 +352,10 @@ const KIT_LOGO = ["logo_id", "logo_koyu_id"];
 const KIT_LOGO_TUR = ["logo", "gorsel"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-// Varlık silinince kitteki başvuru NULL (id'ler AUTOINCREMENT'sız; en büyük id silinirse yeni varlık aynı id'yi alabilir).
-// Tablo yoksa (0051'den önce) sessiz geçer.
-async function kitLogoBirak(db, uid, site, id) {
-  try {
-    await db.prepare(`UPDATE marka_kit SET logo_id = CASE WHEN logo_id = ? THEN NULL ELSE logo_id END,
-      logo_koyu_id = CASE WHEN logo_koyu_id = ? THEN NULL ELSE logo_koyu_id END
-      WHERE user_id = ? AND site = ? AND (logo_id = ? OR logo_koyu_id = ?)`).bind(id, id, uid, site, id, id).run();
-  } catch (e) { if (!noTable(e)) throw e; }
-}
+// Varlık silinince kitteki başvuru NULL (sil() içinde satır silmeyle aynı batch'te). bind: id, id, uid, site, id, id
+const KIT_LOGO_BIRAK = `UPDATE marka_kit SET logo_id = CASE WHEN logo_id = ? THEN NULL ELSE logo_id END,
+  logo_koyu_id = CASE WHEN logo_koyu_id = ? THEN NULL ELSE logo_koyu_id END
+  WHERE user_id = ? AND site = ? AND (logo_id = ? OR logo_koyu_id = ?)`;
 
 const renkOku = s => { try { const a = JSON.parse(s); return Array.isArray(a) ? a.filter(x => typeof x === "string" && HEX.test(x)) : []; } catch { return []; } };
 
@@ -388,21 +394,36 @@ function kitGirdi(b) {
   }
   return out;
 }
+// Tablo yoklaması (satır okumaz): 0050/0051 yoksa noTable → gate 503 not_ready, gövde doğrulamasından ve sahiplikten ÖNCE
+const KIT_TABLO_SQL = "SELECT (SELECT 1 FROM marka_kit WHERE 0) AS k, (SELECT 1 FROM marka_varlik WHERE 0) AS v";
+// Logo alanı boş ya da yazım anında kullanıcının hazır logo/görsel varlığı (bind: id, id, uid, site)
+const KIT_LOGO_VAR = `(? IS NULL OR EXISTS (SELECT 1 FROM marka_varlik v WHERE v.id = ? AND v.user_id = ? AND v.site = ? AND v.durum = 'hazir'
+  AND v.tur IN ('logo', 'gorsel')))`;
 async function kitYaz(c) {
-  const k = kitGirdi(c.body || {}), db = c.env.DB;
+  const db = c.env.DB, uid = c.user.id, site = c.site;
+  await db.prepare(KIT_TABLO_SQL).first();
+  const k = kitGirdi(c.body || {});
   const ids = [...new Set(KIT_LOGO.map(f => k[f]).filter(x => x != null))];
-  const turler = await varlikSahipTurler(db, c.user.id, c.site, ids);
-  for (const f of KIT_LOGO) {
-    if (k[f] == null) continue;
-    if (!turler.has(k[f])) hata("varlik", 403, { field: f }); // başkasının, olmayan ya da yüklenmemiş varlık
-    if (!KIT_LOGO_TUR.includes(turler.get(k[f]))) hata("varlik_tur", 400, { field: f }); // video / pdf
-  }
+  const denetle = async () => {
+    const turler = await varlikSahipTurler(db, uid, site, ids);
+    for (const f of KIT_LOGO) {
+      if (k[f] == null) continue;
+      if (!turler.has(k[f])) hata("varlik", 403, { field: f }); // başkasının, olmayan ya da yüklenmemiş varlık
+      if (!KIT_LOGO_TUR.includes(turler.get(k[f]))) hata("varlik_tur", 400, { field: f }); // video / pdf
+    }
+  };
+  await denetle();
+  // Sahiplik yazımla aynı ifadede yeniden denetlenir: denetim ile yazım arasında varlık silinirse (sil() batch'i kiti
+  // NULL'lar ama henüz yazılmamış kite dokunamaz) satır yazılmaz; silinmiş id kitte kalıp sonra aynı id'yi alan dosyayı göstermez.
+  // INSERT … SELECT … WHERE: SQLite upsert'te SELECT'in WHERE'i ON CONFLICT ayrıştırma belirsizliğini de giderir.
   const r = await db.prepare(`INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    SELECT ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE ${KIT_LOGO_VAR} AND ${KIT_LOGO_VAR}
     ON CONFLICT (user_id, site) DO UPDATE SET logo_id = excluded.logo_id, logo_koyu_id = excluded.logo_koyu_id, renkler = excluded.renkler,
       font_baslik = excluded.font_baslik, font_govde = excluded.font_govde, updated_at = excluded.updated_at RETURNING updated_at`)
-    .bind(c.user.id, c.site, k.logo_id, k.logo_koyu_id, JSON.stringify(k.renkler), k.font_baslik, k.font_govde).first();
-  return { kit: { ...k, updated_at: r?.updated_at ?? null }, fontlar: KIT_FONTLAR };
+    .bind(uid, site, k.logo_id, k.logo_koyu_id, JSON.stringify(k.renkler), k.font_baslik, k.font_govde,
+      k.logo_id, k.logo_id, uid, site, k.logo_koyu_id, k.logo_koyu_id, uid, site).first();
+  if (!r) { await denetle(); hata("varlik", 403, { field: "logo_id" }); } // yarışı kaybetti: alanı yeniden denetimden
+  return { kit: { ...k, updated_at: r.updated_at ?? null }, fontlar: KIT_FONTLAR };
 }
 
 // POST /app/marka-kit/sil → { silindi: true|false } (kit yoksa false; istemci eski davranışa döner)
