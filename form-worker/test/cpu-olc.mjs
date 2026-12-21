@@ -6,7 +6,9 @@
 //   node form-worker/test/cpu-olc.mjs --cpu --paket /private/tmp/claude-501/f11b-dry --yollar plan,sahne,sahne_sonuc --n 200
 //   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar plan,sahne,sahne_sonuc --kip yaratici --sure 60 --n 200   (F11c §7)
 // --kip yaratici: plan yolu da yaratıcı kipte ölçülür (tüm sahneler özel); --sure: plan/sahne kurulumunun video süresi (varsayılan 30).
-// Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler. Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
+// Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
+// video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru). video yolları sahte sağlayıcı yerine sabit bir
+// Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
@@ -20,8 +22,14 @@ registerHooks({
     return next(spec, ctx);
   },
 });
+// video yolları için önceden kurulmuş Anthropic yanıtı (6 sahne, biri kütüphanedeki id'yi, biri uydurma id'yi işaretler)
+const LLM_VIDEO = JSON.stringify({ id: "msg_cpu", model: "claude-sonnet-5-5", stop_reason: "end_turn", usage: { input_tokens: 2400, output_tokens: 600 },
+  content: [{ type: "text", text: JSON.stringify({ drafts: [{ angle: "video", title: "Haftalık rapor tek ekranda", q: "office desk", caption: "Raporlama artık tek ekranda. #rapor #verimlilik",
+    scenes: Array.from({ length: 6 }, (_, i) => ({ text: `Sahne ${i + 1} anlatımı kısa ve net`, sub: i ? "Alt yazı satırı" : "", secs: 5, q: "team meeting whiteboard",
+      ...(i === 1 && { varlik_id: 60 }), ...(i === 3 && { varlik_id: 999999 }) })) }] }) }] });
 globalThis.fetch = async url => {
   if (String(url).startsWith("https://challenges.cloudflare.com/")) return Response.json({ success: true });
+  if (String(url) === "https://api.anthropic.com/v1/messages") return new Response(LLM_VIDEO, { headers: { "content-type": "application/json" } });
   throw new Error("gerçek ağ çağrısı yasak: " + url);
 };
 
@@ -40,7 +48,7 @@ const W = (await import(pathToFileURL(giris).href)).default;
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
 const GOC = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable",
-  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev"]
+  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik"]
   .filter(n => existsSync(new URL(`migrations/${n}.sql`, kok))).map(n => oku(`migrations/${n}.sql`));
 const SEMA = oku("schema.sql");
 
@@ -86,12 +94,12 @@ function tazeDb() {
 const ortam = db => ({
   DB: d1(db), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: "s", TURNSTILE_SECRET: "t",
   GEN_MODEL: "claude-sonnet-5-5", GEN_PER_DAY: "3", GEN_IP_PER_DAY: "1000", GEN_DAILY_CAP: "100000",
-  AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8787", ALLOWED_HOSTS: "socialmediacorner.co,app.socialmediacorner.co",
+  AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", AIVIDEO_F18: JSON.stringify({ kutuphane: "1" }), GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8787", ALLOWED_HOSTS: "socialmediacorner.co,app.socialmediacorner.co",
 });
 
-async function istek(env, body) {
+async function istek(env, body, yol = "/gen/aivideo") {
   const text = JSON.stringify(body);
-  const req = new Request("https://forms.test/gen/aivideo", { method: "POST", body: text, headers: {
+  const req = new Request("https://forms.test" + yol, { method: "POST", body: text, headers: {
     "content-type": "application/json", origin: APP, authorization: `Bearer ${TOK}`, "cf-connecting-ip": "203.0.113.7", "content-length": String(Buffer.byteLength(text)) } });
   const bekleyen = [];
   dbMs = 0;
@@ -109,8 +117,34 @@ const proje = () => `cpu-proje-${String(++pN).padStart(6, "0")}`;
 const planBody = (o = {}) => ({ mod: "plan", proje_id: proje(), konu: "Haftalık raporlama özelliği tek ekranda", sure: SURE, ts: "tok", ...(KIP === "yaratici" ? { kip: "yaratici" } : {}), ...o });
 
 // Bir tur: yolların her biri taze veritabanında bir kez ölçülür (kurulum ölçülmez)
+let rN = 0;
+const videoBody = o => ({ anon: "11111111-2222-4333-8444-555555555555", topic: "Haftalık raporlama özelliği tek ekranda", sector: "Yazılım", tone: "samimi",
+  lang: "tr", kind: "video", length: "30", rid: `00000000-0000-4000-8000-${String(++rN).padStart(12, "0")}`, t: 4000, ts: "tok", hp: "", ...o });
 async function tur(yol) {
   const db = tazeDb(), env = ortam(db);
+  if (yol === "video" || yol === "video_kutuphane") {
+    const { GEN_PROVIDER: _, ...gercek } = env;  // sahte sağlayıcı yerine sabit Anthropic yanıtı (yukarıda)
+    if (yol === "video_kutuphane") {  // 60 hazır görsel, uzun ad + etiket (blok kurulumu en ağır hâliyle)
+      const uid = db.prepare("SELECT id FROM users").get().id;
+      const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, 'gorsel', 'image/png', 1000, ?, ?, ?, 'hazir')");
+      for (let i = 1; i <= 60; i++) ins.run(uid, SITE, `v/${uid}/cpu${i}`, `Ürün fotoğrafı ${i} <ofis> masası, ekip toplantısı ve beyaz tahta`.padEnd(70, "x"),
+        Array.from({ length: 12 }, (_, k) => `etiket${i}-${k}`).join(","));
+    }
+    const r = await istek(gercek, videoBody(yol === "video_kutuphane" ? { kutuphane: true } : {}), "/gen/video");
+    if (yol === "video_kutuphane" && r.status === 200) {  // ölçülen yol gerçekten kütüphaneli mi: uydurma id düşer, listedeki kalır
+      const sc = r.body?.drafts?.[0]?.scenes || [];
+      if (sc[1]?.varlik_id !== 60 || Object.hasOwn(sc[3] || {}, "varlik_id")) return { status: 599, body: { hata: "kutuphane yolu işlemedi", sc: sc.map(x => x.varlik_id) }, ms: 0 };
+    }
+    return r;
+  }
+  if (yol === "taslak_varlik") {  // K3: taslak kurgusunda 60 ayrı kütüphane başvurusu (sahiplik + tür denetimi, tek D1 sorgusu)
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, 'gorsel', 'image/png', 1000, ?, ?, '', 'hazir')");
+    const ids = Array.from({ length: 60 }, (_, i) => Number(ins.run(uid, SITE, `v/${uid}/t${i}`, `Görsel ${i}`).lastInsertRowid));
+    const did = Number(db.prepare("INSERT INTO drafts (user_id, site, platform, topic, body) VALUES (?, ?, 'video', 'konu', 'metin')").run(uid, SITE).lastInsertRowid);
+    const media = { template: "t1", scenes: Array.from({ length: 30 }, (_, i) => ({ text: `Sahne ${i}`, img: `varlik:${ids[i]}`, varlik_id: ids[i + 30], bg: { kaynak: "varlik", id: ids[i] } })) };
+    return istek(env, { media }, `/app/drafts/${did}/media`);
+  }
   if (yol === "plan") return istek(env, planBody());
   if (yol === "sahne" || yol === "sahne_sonuc") {
     const p = await istek(env, planBody({ kip: "yaratici" }));
