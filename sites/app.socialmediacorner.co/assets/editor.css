@@ -1,0 +1,16 @@
+/* editor.css?v=f1 — SMC Editör (E1a) sayfası: /editor, /en/editor.
+   İskelet: başlık + "Dışa aktar / Export" (devre dışı, Yakında rozeti) + bayrak kapalı boş durumu + #ed-kok (editor.js çizer).
+   Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te); satır içi stil yok. 320 px'te taşma yok (min-width:0, sarma). */
+body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
+.ed-kol{display:grid;gap:var(--g2);min-width:0}
+.ed-bas{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--s3) var(--g2);min-width:0}
+.ed-bas-metin{display:grid;gap:var(--s1);min-width:0;flex:1 1 20rem}
+.ed-bas-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+.ed-rozet{display:inline-block;padding:var(--s0) var(--s2);border:1px solid var(--line);border-radius:var(--r-hap);background:var(--yuzey-2);color:var(--ink2);font:var(--t-12-o)}
+.ed-kapali{display:grid;gap:var(--s2);min-width:0}
+.ed-kapali[hidden],.ed-kok[hidden]{display:none}
+.ed-kapali-b{font:var(--t-16-k);color:var(--ink);overflow-wrap:anywhere}
+.ed-kok{display:grid;gap:var(--g2);min-width:0}
+@media (forced-colors:active){
+  .ed-rozet{border-color:CanvasText}
+}

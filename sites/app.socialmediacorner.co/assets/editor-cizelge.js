@@ -1,0 +1,182 @@
+/* editor-cizelge.js?v=f1 — SMC Editör (E1a): zaman çizelgesi saf işlevleri (window.smcEditorCizelge).
+   DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
+   başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
+   Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
+   (JSON.stringify'ın UTF-8 baytı), en çok 200 klip, iç içe derinlik < 32; klip { kaynak:"varlik:<id>", bas>=0, bit>bas } (saniye).
+   Bilinmeyen alanlar sunucuda korunur: istemci klipte tur ("video"|"gorsel") ve sure (videonun kaynak süresi, kırpma üst sınırı) tutar.
+   Video klipte bas/bit kaynak içindeki aralıktır; görsel klipte bas her zaman 0, bit ekranda kalma süresidir.
+   Zaman aralıkları yarı açık [başlangıç, bitiş): sınırdaki an sonraki klibe düşer; son anın kendisi son klibin sonudur. */
+(function(kok){
+'use strict';
+var S={SURUM:1,MAX_BAYT:65536,KLIP_MAX:200,AD_MAX:80,DERINLIK:32,ORAN:['9:16','1:1','16:9'],KLIP_TUR:['video','gorsel'],
+  MIN_SURE:0.1,GORSEL_SURE:3,GORSEL_MAX:60,UYARI_ORAN:0.9};
+var VARLIK_REF=/^varlik:([1-9]\d{0,15})$/;
+
+function sayi(v){return typeof v==='number'&&isFinite(v)}
+function nesne(v){return v!==null&&typeof v==='object'&&!Array.isArray(v)}
+function yuvarla(t){return sayi(t)?Math.round(t*1000)/1000:0}
+function sinirla(v,alt,ust){return v<alt?alt:(v>ust?ust:v)}
+function kopya(k,ek){var o={},a;for(a in k)if(Object.prototype.hasOwnProperty.call(k,a))o[a]=k[a];for(a in ek)o[a]=ek[a];return o}
+
+// "varlik:<id>" <-> id (sunucu varlikRefId ile aynı: 1..16 hane, baştaki 0 yok, güvenli tamsayı; geçersizde ""/0)
+function varlikRef(id){var n=typeof id==='string'&&/^\d+$/.test(id)?Number(id):id;return typeof n==='number'&&Number.isSafeInteger(n)&&n>0&&n<1e16?'varlik:'+n:''}
+function varlikId(kaynak){var m=typeof kaynak==='string'?VARLIK_REF.exec(kaynak):null,n=m?Number(m[1]):0;return Number.isSafeInteger(n)?n:0}
+
+// Proje adı (sunucu adOf): kırpılmış, boş değil, en çok 80 karakter (kod noktası); geçersizse null
+function adDogrula(ad){var s=typeof ad==='string'?ad.trim():'';return s&&Array.from(s).length<=S.AD_MAX?s:null}
+
+function yeniProje(oran){return {surum:S.SURUM,oran:S.ORAN.indexOf(oran)>=0?oran:S.ORAN[0],klipler:[]}}
+
+// Kütüphane varlığından klip: {id, tur, sure?} -> {kaynak, tur, bas, bit[, sure]} ya da null
+function klipYap(v){
+  if(!nesne(v))return null;
+  var kaynak=varlikRef(v.id);if(!kaynak||S.KLIP_TUR.indexOf(v.tur)<0)return null;
+  if(v.tur==='gorsel')return {kaynak:kaynak,tur:'gorsel',bas:0,bit:S.GORSEL_SURE};
+  var sure=yuvarla(v.sure);if(!sayi(v.sure)||sure<S.MIN_SURE)return null;
+  return {kaynak:kaynak,tur:'video',bas:0,bit:sure,sure:sure};
+}
+
+function klipSure(k){return nesne(k)&&sayi(k.bas)&&sayi(k.bit)&&k.bit>k.bas?yuvarla(k.bit-k.bas):0}
+function toplamSure(klipler){var t=0;if(!Array.isArray(klipler))return 0;for(var i=0;i<klipler.length;i++)t=yuvarla(t+klipSure(klipler[i]));return t}
+function klipBaslangic(klipler,i){var t=0;if(!Array.isArray(klipler))return 0;for(var j=0;j<i&&j<klipler.length;j++)t=yuvarla(t+klipSure(klipler[j]));return t}
+
+// Çizelge anı -> {index, bas (klibin çizelgedeki başlangıcı), yerel (klip içi süre), kaynakT (kaynak dosyadaki an)}; boş çizelgede null.
+// t<0 ya da sayı değilse 0; t>=toplam ise son klibin sonu. Süresi 0 (bozuk) klipler atlanır.
+function zamanKlip(klipler,t){
+  if(!Array.isArray(klipler)||!klipler.length)return null;
+  var x=sayi(t)&&t>0?yuvarla(t):0,bas=0,son=-1;
+  for(var i=0;i<klipler.length;i++){
+    var s=klipSure(klipler[i]);if(!s)continue;son=i;
+    var bit=yuvarla(bas+s);
+    if(x<bit){var yerel=yuvarla(x-bas);return {index:i,bas:bas,yerel:yerel,kaynakT:yuvarla(klipler[i].bas+yerel)}}
+    bas=bit;
+  }
+  if(son<0)return null;
+  var k=klipler[son],sn=klipSure(k);
+  return {index:son,bas:yuvarla(bas-sn),yerel:sn,kaynakT:yuvarla(k.bit)};
+}
+
+// Kırpma: {bas?, bit?} (kaynak saniyesi). Video: 0 <= bas, bit <= sure (bilinmiyorsa üst sınır yok), bit-bas >= MIN_SURE.
+// Görsel: bas hep 0, bit [MIN_SURE, GORSEL_MAX]. Geçersiz index/değer ya da değişiklik yoksa aynı dizi.
+function kirp(klipler,i,d){
+  if(!Array.isArray(klipler)||!nesne(klipler[i])||!nesne(d))return klipler;
+  var k=klipler[i],basVar=sayi(d.bas),bitVar=sayi(d.bit),bas,bit;
+  if(k.tur==='gorsel'){
+    if(!bitVar)return klipler;
+    bas=0;bit=yuvarla(sinirla(d.bit,S.MIN_SURE,S.GORSEL_MAX));
+  }else{
+    if(!basVar&&!bitVar)return klipler;
+    var ust=sayi(k.sure)&&k.sure>0?k.sure:Infinity;
+    bas=k.bas;bit=k.bit;
+    if(basVar)bas=Math.max(0,Math.min(d.bas,(bitVar?ust:k.bit)-S.MIN_SURE));
+    if(bitVar)bit=sinirla(d.bit,bas+S.MIN_SURE,Math.max(ust,bas+S.MIN_SURE));
+    bas=yuvarla(bas);bit=yuvarla(bit);
+  }
+  if(bas===k.bas&&bit===k.bit)return klipler;
+  var y=klipler.slice();y[i]=kopya(k,{bas:bas,bit:bit});return y;
+}
+
+// Oynatma başında bölme: t klibin içinde ve iki parça da >= MIN_SURE olmalı; sınırda, sonda, boşta ya da KLIP_MAX doluysa aynı dizi.
+// Video parçaları [bas, bas+yerel) ve [bas+yerel, bit); görsel parçaları 0..yerel ve 0..(süre-yerel). Öbür alanlar kopyalanır.
+function bol(klipler,t){
+  if(!Array.isArray(klipler)||klipler.length>=S.KLIP_MAX||!sayi(t)||t<0)return klipler;
+  if(t>=toplamSure(klipler))return klipler;
+  var z=zamanKlip(klipler,t);if(!z)return klipler;
+  var k=klipler[z.index],s=klipSure(k);
+  if(z.yerel<S.MIN_SURE||yuvarla(s-z.yerel)<S.MIN_SURE)return klipler;
+  var a,b;
+  if(k.tur==='gorsel'){a=kopya(k,{bas:0,bit:z.yerel});b=kopya(k,{bas:0,bit:yuvarla(s-z.yerel)})}
+  else{var orta=yuvarla(k.bas+z.yerel);a=kopya(k,{bit:orta});b=kopya(k,{bas:orta})}
+  var y=klipler.slice();y.splice(z.index,1,a,b);return y;
+}
+
+function tamIndex(d,i){return typeof i==='number'&&Number.isInteger(i)&&i>=0&&i<d.length}
+// Sıra değiştirme: from'daki klip to'ya (sürüklemede ve klavyede); geçersizde ya da from===to ise aynı dizi
+function tasi(klipler,from,to){
+  if(!Array.isArray(klipler)||!tamIndex(klipler,from)||!tamIndex(klipler,to)||from===to)return klipler;
+  var y=klipler.slice(),k=y.splice(from,1)[0];y.splice(to,0,k);return y;
+}
+function sil(klipler,i){
+  if(!Array.isArray(klipler)||!tamIndex(klipler,i))return klipler;
+  var y=klipler.slice();y.splice(i,1);return y;
+}
+// Ekleme: i yoksa sona; KLIP_MAX doluysa ya da klip nesne değilse aynı dizi
+function ekle(klipler,klip,i){
+  if(!Array.isArray(klipler)||!nesne(klip)||klipler.length>=S.KLIP_MAX)return klipler;
+  var n=typeof i==='number'&&Number.isInteger(i)?sinirla(i,0,klipler.length):klipler.length;
+  var y=klipler.slice();y.splice(n,0,klip);return y;
+}
+
+// UTF-8 bayt sayısı (TextEncoder yoksa elle; eşlenmemiş vekil 3 bayt, TextEncoder'ın U+FFFD'si gibi)
+function bayt(s){
+  s=String(s);
+  if(typeof TextEncoder==='function')return new TextEncoder().encode(s).length;
+  var n=0;
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c<0x80)n+=1;else if(c<0x800)n+=2;
+    else if(c>=0xd800&&c<=0xdbff&&i+1<s.length&&(s.charCodeAt(i+1)&0xfc00)===0xdc00){n+=4;i++}
+    else n+=3;
+  }
+  return n;
+}
+function serilestir(p){return JSON.stringify(p)}
+function ayristir(metin){try{var j=JSON.parse(metin);return nesne(j)?j:null}catch(e){return null}}
+// Kayıttan önce boyut: uyari >= %90, asim > 64 KB (sunucu 413 boyut verir)
+function boyutDurum(p){var b=bayt(serilestir(p));return {bayt:b,max:S.MAX_BAYT,uyari:b>=S.MAX_BAYT*S.UYARI_ORAN,asim:b>S.MAX_BAYT}}
+
+// Sunucunun projeVarlikIdleri derinlik kuralı: d >= DERINLIK'teki nesne/dizi reddedilir (yığınla, özyinelemesiz)
+function derinlikTamam(j){
+  var yigin=[[j,0]];
+  while(yigin.length){
+    var e=yigin.pop(),v=e[0],d=e[1];
+    if(v===null||typeof v!=='object')continue;
+    if(d>=S.DERINLIK)return false;
+    var xs=Array.isArray(v)?v:Object.keys(v).map(function(a){return v[a]});
+    for(var i=0;i<xs.length;i++)yigin.push([xs[i],d+1]);
+  }
+  return true;
+}
+// projeDogrula'nın aynısı, aynı sırada: null (geçerli) ya da {hata, alan[, index][, max][, derinlik]}.
+// Sahiplik ve varlık türü (403 varlik / 400 varlik_tur) yalnız sunucuda denetlenir.
+function dogrula(j){
+  function h(hata,alan,ek){var o={hata:hata,alan:alan};for(var a in ek)o[a]=ek[a];return o}
+  if(!nesne(j))return h('bad_input','json');
+  if(bayt(serilestir(j))>S.MAX_BAYT)return h('boyut','json',{max:S.MAX_BAYT});
+  if(!derinlikTamam(j))return h('bad_input','json',{derinlik:S.DERINLIK});
+  if(j.surum!==S.SURUM)return h('bad_input','json.surum');
+  if(S.ORAN.indexOf(j.oran)<0)return h('bad_input','json.oran');
+  if(!Array.isArray(j.klipler)||j.klipler.length>S.KLIP_MAX)return h('bad_input','json.klipler',{max:S.KLIP_MAX});
+  for(var i=0;i<j.klipler.length;i++){
+    var k=j.klipler[i];
+    if(!nesne(k))return h('bad_input','json.klipler',{index:i});
+    if(!varlikId(k.kaynak))return h('bad_input','kaynak',{index:i});
+    if(!sayi(k.bas)||k.bas<0)return h('bad_input','bas',{index:i});
+    if(!sayi(k.bit)||k.bit<=k.bas)return h('bad_input','bit',{index:i});
+  }
+  return null;
+}
+
+// Çıktı boyutu: kısa kenar (varsayılan 1080) -> {w, h}
+function oranBoyut(oran,kisa){
+  var n=sayi(kisa)&&kisa>0?Math.round(kisa):1080,u=Math.round(n*16/9);
+  return oran==='16:9'?{w:u,h:n}:oran==='1:1'?{w:n,h:n}:{w:n,h:u};
+}
+// Kaynağı hedef kareye yerleştirme: kip "kapla" (kırp, boşluk yok) ya da "sigdir" (tamamı görünür, kenar boşluğu); ortalı {x,y,w,h}
+function yerlesim(kw,kh,hw,hh,kip){
+  if(!(kw>0&&kh>0&&hw>0&&hh>0))return {x:0,y:0,w:hw>0?hw:0,h:hh>0?hh:0};
+  var o=kip==='sigdir'?Math.min(hw/kw,hh/kh):Math.max(hw/kw,hh/kh),w=kw*o,h=kh*o;
+  return {x:(hw-w)/2,y:(hh-h)/2,w:w,h:h};
+}
+// Süre gösterimi: "m:ss.d" (negatif/bozuk 0)
+function sureBicim(t){
+  var ds=Math.round((sayi(t)&&t>0?t:0)*10),m=Math.floor(ds/600),s=Math.floor(ds%600/10),d=ds%10;
+  return m+':'+(s<10?'0':'')+s+'.'+d;
+}
+
+var C={SABIT:S,yuvarla:yuvarla,varlikRef:varlikRef,varlikId:varlikId,adDogrula:adDogrula,yeniProje:yeniProje,klipYap:klipYap,
+  klipSure:klipSure,toplamSure:toplamSure,klipBaslangic:klipBaslangic,zamanKlip:zamanKlip,kirp:kirp,bol:bol,tasi:tasi,sil:sil,ekle:ekle,
+  bayt:bayt,serilestir:serilestir,ayristir:ayristir,boyutDurum:boyutDurum,dogrula:dogrula,oranBoyut:oranBoyut,yerlesim:yerlesim,sureBicim:sureBicim};
+if(kok)kok.smcEditorCizelge=C;
+if(typeof module==='object'&&module.exports){module.exports=C}
+})(typeof window!=='undefined'?window:null);

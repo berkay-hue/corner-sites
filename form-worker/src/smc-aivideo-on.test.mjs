@@ -87,7 +87,7 @@ test('studyo.css: gizli ray bağlantısı display:flex\'e yenilmez', () => {
 });
 
 test(`menü: ${menulu.length} sayfada Kısa video'nun hemen ardından tek AI Video bağlantısı`, () => {
-  assert.equal(menulu.length, 39, 'menülü sayfa sayısı ' + menulu.length);
+  assert.equal(menulu.length, 41, 'menülü sayfa sayısı ' + menulu.length);
   for (const [ad, H] of menulu) {
     const EN = ad.startsWith('en/'), kendi = ad === 'ai-video.html' || ad === 'en/ai-video.html';
     const yol = EN ? '/en/ai-video' : '/ai-video';
@@ -166,8 +166,8 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f35', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f22', 'hak-cip.js': 'f15', 'ust-hesap.js': 'f20' });
-    const sira = ['/assets/hak-cip.js?v=f15" defer', '/assets/studyo-kabuk.js?v=f22" defer', '/assets/ust-hesap.js?v=f20" defer',
+    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f35', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f16', 'ust-hesap.js': 'f21' });
+    const sira = ['/assets/hak-cip.js?v=f16" defer', '/assets/studyo-kabuk.js?v=f23" defer', '/assets/ust-hesap.js?v=f21" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f10" defer', '/assets/aivideo-klip.js?v=f5" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
       '/assets/aivideo-paket/brutal.js?v=f2" defer', '/assets/aivideo-paket/sinematik.js?v=f2" defer',

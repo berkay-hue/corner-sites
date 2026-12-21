@@ -73,9 +73,9 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f21", "studyo-kabuk.js": "f22", "hak-cip.js": "f15", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
+    "studyo.css": "f21", "studyo-kabuk.js": "f23", "hak-cip.js": "f16", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f18", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f28", "ust-hesap.js": "f20", "studyo-hesap.css": "f15",
+    "smc-hesap.js": "f29", "ust-hesap.js": "f21", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f22", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a44", "smc-app.css": "f5",
@@ -92,6 +92,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f12",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
+    /* E1a: Editör sayfası (editor.html + en/editor.html) */
+    "editor.css": "f1", "editor-cizelge.js": "f1",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
@@ -116,10 +118,14 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   }
   assert.ok(sayi["studyo.css"] >= 31, `studyo.css ${sayi["studyo.css"]} sayfada`);
   assert.equal(sayi["studyo-kabuk.js"], 20);
-  /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en); fiyat sayfalarında #hak yok, betik de yok */
-  assert.equal(sayi["hak-cip.js"], 39);
+  /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en) + 2 Editör (E1a, TR+en); fiyat sayfalarında #hak yok, betik de yok */
+  assert.equal(sayi["hak-cip.js"], 41);
   /* K2: varlik.js/varlik-sayfa.js/varlik.css yalnız Kütüphane sayfalarında (kutuphane.html + en/library.html) */
-  for (const ad of ["varlik.js", "varlik-sayfa.js", "varlik.css", "varlik-kit.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["varlik-sayfa.js", "varlik.css", "varlik-kit.js"]) assert.equal(sayi[ad], 2, ad);
+  /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
+  assert.equal(sayi["varlik.js"], 4, "varlik.js");
+  /* E1a: editor.css + editor-cizelge.js yalnız Editör sayfalarında */
+  for (const ad of ["editor.css", "editor-cizelge.js"]) assert.equal(sayi[ad], 2, ad);
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);
