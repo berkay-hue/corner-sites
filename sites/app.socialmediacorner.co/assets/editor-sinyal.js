@@ -20,6 +20,7 @@ var M={
     uzun:'Klip 10 dakikadan uzun; AI yalnız ilk 10 dakikayı görür.',
     ses_yok:'Klibin sesi okunamadı; sessiz bölümler bulunamadı.',
     kare_yok:'Klibin görüntüsü okunamadı; sahne geçişleri bulunamadı.',
+    kare_kismi:'Klibin görüntüsü yavaş yüklendi; sahne geçişleri yalnız okunabilen bölümde arandı.',
     cok_klip:'AI en çok 40 klip inceleyebilir; fazlası özete eklenmedi.',
     kirpma:'Özet çok büyüktü; bazı sessiz bölüm ve sahne işaretleri çıkarıldı.',
     gecersiz:'Bir klibin süresi okunamadı; özete eklenmedi.'
@@ -29,6 +30,7 @@ var M={
     uzun:'The clip is longer than 10 minutes; AI only sees the first 10 minutes.',
     ses_yok:'Couldn’t read the clip’s audio; silent parts weren’t detected.',
     kare_yok:'Couldn’t read the clip’s frames; scene changes weren’t detected.',
+    kare_kismi:'The clip’s video loaded slowly; scene changes were only searched in the part that could be read.',
     cok_klip:'AI can review up to 40 clips; the rest weren’t added to the summary.',
     kirpma:'The summary was too large; some silence and scene markers were removed.',
     gecersiz:'Couldn’t read a clip’s duration; it wasn’t added to the summary.'
@@ -176,7 +178,7 @@ function klipOzet(g){
     if(g.kirpildi)uyarilar.push('kirpildi');
   }
   if(typeof g.not==='string'){var nt=kes(duz(g.not),S.NOT);if(nt)oz.not=nt}
-  (Array.isArray(g.uyarilar)?g.uyarilar:[]).forEach(function(u){if((u==='ses_yok'||u==='kare_yok')&&uyarilar.indexOf(u)<0)uyarilar.push(u)});
+  (Array.isArray(g.uyarilar)?g.uyarilar:[]).forEach(function(u){if((u==='ses_yok'||u==='kare_yok'||u==='kare_kismi')&&uyarilar.indexOf(u)<0)uyarilar.push(u)});
   return {ozet:oz,uyarilar:uyarilar};
 }
 /* girdiler → { klipler:[özet…], uyarilar:[{kaynak?, kod}…], atilan:[kaynak…] }. Aynı kaynak bir kez (ilk), en çok 40 klip.
@@ -296,10 +298,18 @@ function kareOku(url,sure,o,ilerle){
   var ilk=bekle('loadeddata');
   v.src=url;
   return ilk.then(function(){
-    var son=Math.min(sayi(v.duration)&&v.duration>0?v.duration:sure,S.ANALIZ_SN),adim=1/S.KARE_HZ,farklar=[],onceki=null,t=0;
+    /* tam: videonun kendi süresi (ses çözülemezse ve varlık süresi boşsa analizEt bunu kullanır) */
+    var tam=sayi(v.duration)&&v.duration>0?v.duration:null;
+    var son=Math.min(tam||(sayi(sure)&&sure>0?sure:0),S.ANALIZ_SN),adim=1/S.KARE_HZ,farklar=[],onceki=null,t=0;
+    var sonuc=function(kismi){
+      var r={farklar:farklar,en:v.videoWidth||0,boy:v.videoHeight||0,sure:tam};
+      if(kismi)r.kismi=true;
+      return r;
+    };
+    if(!(son>0))return sonuc(false);
     var don=function(){
       if(iptalMi(o.signal))throw iptalNesne();
-      if(t>son+1e-9)return {farklar:farklar,en:v.videoWidth||0,boy:v.videoHeight||0};
+      if(t>son+1e-9)return sonuc(false);
       var b=bekle('seeked');
       v.currentTime=Math.min(t,Math.max(0,son-0.01));
       return b.then(function(){
@@ -310,6 +320,10 @@ function kareOku(url,sure,o,ilerle){
         if(ilerle)ilerle(son>0?Math.min(1,t/son):1);
         t+=adim;
         return don();
+      },function(x){
+        /* tek bir seek zaman aşımına uğradıysa o ana kadarki farklar atılmaz: kısmi sonuç döner (uyarı "kare_kismi") */
+        if(x&&x.kod==='zaman'&&farklar.length)return sonuc(true);
+        throw x;
       });
     };
     return don();
@@ -318,7 +332,8 @@ function kareOku(url,sure,o,ilerle){
 /* bilgi { kaynak, tur, url, sure?, en?, boy?, not?, kullanim? }; o { signal?, ilerleme?(oran 0..1, asama "ses"|"kare"), yenile?(kaynak) →
    Promise<url|null>, onbellek?: Map (kaynak → ham sinyal), belge?, fetch?, OfflineAudioContext? }
    → Promise<klipOzet girdisi { kaynak, tur, sure, en, boy, not, sessiz, sahne, kirpildi, uyarilar }>. İptalde { kod:"iptal" } ile reddeder.
-   Ses ya da görüntü okunamazsa reddetmez: uyarilar "ses_yok" / "kare_yok" ile özetin geri kalanı döner. */
+   Ses ya da görüntü okunamazsa reddetmez: uyarilar "ses_yok" / "kare_yok" ile özetin geri kalanı döner; görüntü yarıda zaman aşımına
+   uğrarsa o ana kadarki sahne noktaları korunur ("kare_kismi"). Varlık ve ses süresi yoksa süre videonun kendisinden alınır. */
 function analizEt(bilgi,o){
   o=o||{};
   var ilerleme=typeof o.ilerleme==='function'?o.ilerleme:function(){};
@@ -346,6 +361,9 @@ function analizEt(bilgi,o){
   }).then(function(r){
     if(!g.en&&r.en)g.en=r.en;
     if(!g.boy&&r.boy)g.boy=r.boy;
+    /* varlık süresi ve ses süresi yoksa (sessiz ekran kaydı, çözülemeyen ses) videonun kendi süresi; yoksa klip özete giremez */
+    if((!sayi(g.sure)||g.sure<=0)&&sayi(r.sure)&&r.sure>0)g.sure=r.sure;
+    if(r.kismi)g.uyarilar.push('kare_kismi');
     g.sahne=sahneNoktalari(r.farklar,{sure:Math.min(sayi(g.sure)?g.sure:Infinity,S.ANALIZ_SN)});
   },function(x){
     if(x&&x.kod==='iptal')throw x;

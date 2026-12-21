@@ -34,6 +34,7 @@ var M={
     surum_yok:'Bu kayıt artık geçmişte yok.',
     cakisma:'Proje başka sekmede değişti',
     boyut:'Proje AI için çok büyük. Bazı klipleri ya da metinleri çıkarıp yeniden dene.',
+    engel:'Bu bağlantıdan erişim şu an engelli. Destek ekibiyle iletişime geç.',
     cok_buyuk:'Kurgu, AI ile düzeltmek için çok uzun. Bazı klipleri ya da metinleri çıkarıp yeniden dene.',
     reddedildi:'AI bu isteği yanıtlamadı; kredin iade edildi. Notunu değiştirip yeniden dene.',
     gun_siniri:'Bugünkü AI kurgu hakkın doldu ({max}). Yarın yeniden dene.',
@@ -89,6 +90,7 @@ var M={
     surum_yok:'This version is no longer in the history.',
     cakisma:'Project changed in another tab',
     boyut:'The project is too large for AI. Remove some clips or texts and try again.',
+    engel:'Access from this connection is currently blocked. Contact support.',
     cok_buyuk:'The edit is too long to revise with AI. Remove some clips or texts and try again.',
     reddedildi:'AI declined this request; your credits were refunded. Change your note and try again.',
     gun_siniri:'You’ve used today’s AI edits ({max}). Try again tomorrow.',
@@ -596,9 +598,16 @@ function uygula(proje,yanit,o){
   var toplam=toplamSure(out);
 
   // 3) metinler
-  var outM=[],metinEkle=function(m){if(outM.length>=S.METIN_MAX){uyariEkle('metin_cok');return}outM.push(m)};
+  /* kilitli metinler METIN_MAX sınırına takılmaz (her zaman korunur); sınır yalnız kilitsiz AI metinlerine uygulanır ve
+     kilitli metin sayısı kadar daralır → AI 20+ metin döndürse de kilitli metin atılmaz */
+  var kilitliSay=0;
+  if(kip==='kurgu')eskiMetin.forEach(function(m){if(nesne(m)&&kilitliMi(m))kilitliSay++});
+  else Object.keys(eskiMetinId).forEach(function(mid){if(eskiMetinId[mid].kilit)kilitliSay++});
+  var serbest=Math.max(0,S.METIN_MAX-kilitliSay),serbestSay=0;
+  var outM=[],kilitliEkle=function(m){outM.push(m)};
+  var metinEkle=function(m){if(serbestSay>=serbest){uyariEkle('metin_cok');return}serbestSay++;outM.push(m)};
   if(kip==='kurgu'){
-    eskiMetin.forEach(function(m){if(nesne(m)&&kilitliMi(m))metinEkle(kopya(m))});
+    eskiMetin.forEach(function(m){if(nesne(m)&&kilitliMi(m))kilitliEkle(kopya(m))});
   }
   var yerM={},kilitM=[];
   rMetin.forEach(function(rm){
@@ -607,7 +616,7 @@ function uygula(proje,yanit,o){
     if(em&&em.kilit){
       if(has.call(yerM,rm.id))return;
       yerM[rm.id]=1;kilitM.push(rm.id);
-      metinEkle(kopya(eskiMetin[em.idx]));
+      kilitliEkle(kopya(eskiMetin[em.idx]));
       return;
     }
     var m=metinUret(rm,em?eskiMetin[em.idx]:null,null,toplam);
@@ -621,7 +630,6 @@ function uygula(proje,yanit,o){
       if(!em.kilit||has.call(yerM,mid))return;
       yerM[mid]=1;
       var m=kopya(eskiMetin[em.idx]);
-      if(outM.length>=S.METIN_MAX){uyariEkle('metin_cok');return}
       outM.splice(Math.min(em.idx,outM.length),0,m);
       uyariEkle('kilit_geri');
     });
@@ -808,7 +816,7 @@ function geriBildirim(istek,id,g){
 
 /* ---- hata / uyarı iletileri ---- */
 var KOD={
-  network:'ag', zaman:'zaman', session:'oturum', plan:'plan', email_unverified:'eposta', trial_ended:'deneme_bitti',
+  network:'ag', zaman:'zaman', auth:'oturum', invalid:'oturum', size:'boyut', json:'istek_bozuk', banned:'engel', plan:'plan', email_unverified:'eposta', trial_ended:'deneme_bitti',
   varlik:'varlik', varlik_tur:'varlik_tur', not_found:'proje_yok', surum_yok:'surum_yok', surum:'cakisma', boyut:'boyut',
   cok_buyuk:'cok_buyuk', refused:'reddedildi', daily_limit:'gun_siniri', daily_usd_cap:'gun_tavan', limit:'geri_siniri',
   ai_bos:'ai_bos', llm_fail:'llm_hata', llm_busy:'llm_yogun', llm_timeout:'llm_gecikti', not_ready:'not_ready',
@@ -840,6 +848,7 @@ function hataMetin(j,dil){
   if(has.call(KOD,kod))return metin(dil,KOD[kod]);
   if(j._s===429)return metin(dil,'cok_istek');
   if(j._s===401)return metin(dil,'oturum');
+  if(j._s===413)return metin(dil,'boyut');
   if(j._s===409)return metin(dil,'cakisma');
   if(j._s===0)return metin(dil,'ag');
   return metin(dil,'genel');
@@ -853,6 +862,10 @@ function uyariMetin(kod,dil){
 /* ---- tek uçuş denetleyicisi ---- */
 /* o.istek: E1a API sarmalayıcısı (yol, yontem, govde, secenek{signal}); sunucu LLM zaman aşımı 60 sn olduğundan bağlamada 12 sn'lik
    varsayılan yerine ≥ 75 sn zaman aşımlı bir sarmalayıcı verilmelidir.
+   BAĞLAMA KONTROL MADDESİ (E1b sonrası bağlama PR'ı): bugünkü smc-hesap istek(yol,yontem,govde) signal almaz, 12 sn'de kendini
+   keser ve {error:'network',_s:0} ile çözülür. Olduğu gibi verilirse (1) LLM 12 sn'yi aşınca kullanıcı "Bağlantı kurulamadı" görür
+   ama sunucu isteği işler ve krediyi (kurgu 10, revize 5) düşer, kurgu kaybolur; (2) iptal() fetch'i gerçekten kesmez.
+   Bağlanacak sarmalayıcı secenek.signal'i fetch'e geçirmeli ve zaman aşımı ≥ 75 sn olmalı.
    calistir({projeId, govde, yerelSurumAl?}) → Promise<{durum, yanit?, hata?}>:
      "tamam": yanit uygulanabilir · "mesgul": aynı projede istek sürüyor (yeni istek atılmadı) · "iptal": iptal(projeId) çağrıldı ·
      "eski": istek sürerken proje yerelde değişti (yerelSurumAl() farklı) ya da istek geçersiz kılındı; yanıt UYGULANMAZ ·

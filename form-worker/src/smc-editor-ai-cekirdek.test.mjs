@@ -186,6 +186,77 @@ test("sinyal: analizEt — iptal, ses hatası, görsel klip, analizHepsi", async
   assert.ok(adim.length >= 2 && adim.at(-1)[0] === 1);
 });
 
+// sahte belge: <video> (loadeddata / seeked olayları, duration) + <canvas> (kareyi currentTime'a göre üretir; 5. sn'de sahne değişir)
+function sahteBelge({ sure, takil = Infinity }) {
+  const seekler = [];
+  return {
+    seekler,
+    createElement(tur) {
+      if (tur === "canvas") {
+        let son = 0;
+        return { width: 0, height: 0, getContext: () => ({
+          drawImage: v => { son = v.currentTime; },
+          getImageData: (x, y, g, h) => { const d = new Uint8ClampedArray(g * h * 4); d.fill(son < 5 ? 20 : 230); return { data: d }; },
+        }) };
+      }
+      const dinle = {};
+      const v = {
+        duration: NaN, videoWidth: 0, videoHeight: 0, _t: 0,
+        addEventListener: (o, f) => { (dinle[o] ||= new Set()).add(f); },
+        removeEventListener: (o, f) => { dinle[o] && dinle[o].delete(f); },
+        removeAttribute() {}, load() {},
+        set src(u) { if (!u) return; setTimeout(() => { v.duration = sure; v.videoWidth = 1280; v.videoHeight = 720; for (const f of [...(dinle.loadeddata || [])]) f(); }, 0); },
+        get currentTime() { return v._t; },
+        set currentTime(t) { v._t = t; seekler.push(t); if (seekler.length > takil) return; setTimeout(() => { for (const f of [...(dinle.seeked || [])]) f(); }, 0); },
+      };
+      return v;
+    },
+  };
+}
+
+test("sinyal: analizEt — ses yok ve varlık süresi boşsa süre videodan alınır, klip özete girer", async () => {
+  const belge = sahteBelge({ sure: 8 });
+  const r = await Sg.analizEt({ kaynak: "varlik:5", tur: "video", url: "u" }, { belge, fetch: async () => ({ ok: false, status: 500, headers: { get: () => null } }) });
+  assert.ok(r.uyarilar.includes("ses_yok"));
+  assert.ok(!r.uyarilar.includes("kare_yok"));
+  assert.equal(r.sure, 8);
+  assert.deepEqual([r.en, r.boy], [1280, 720]);
+  assert.ok(r.sahne.some(t => Math.abs(t - 5) <= 0.5), JSON.stringify(r.sahne));
+  const oz = Sg.klipOzet(r);
+  assert.ok(oz && oz.ozet, "klip özete girmeli");
+  assert.equal(oz.ozet.sure, 8);
+  const h = Sg.ozetKur([r]);
+  assert.equal(h.klipler.length, 1);
+  assert.equal(h.klipler[0].kaynak, "varlik:5");
+  // ne varlık ne ses ne video süresi: seek denenmez, NaN currentTime yazılmaz
+  const b2 = sahteBelge({ sure: NaN });
+  const r2 = await Sg.analizEt({ kaynak: "varlik:6", tur: "video", url: "u" }, { belge: b2, fetch: async () => ({ ok: false, status: 500, headers: { get: () => null } }) });
+  assert.deepEqual(b2.seekler, []);
+  assert.ok(!(r2.sure > 0));
+});
+
+test("sinyal: analizEt — seek zaman aşımında o ana kadarki kare farkları atılmaz (kısmi sonuç + uyarı)", async () => {
+  const eski = Sg.SABIT.ARAMA_MS;
+  Sg.SABIT.ARAMA_MS = 30;
+  try {
+    const belge = sahteBelge({ sure: 9, takil: 14 }); // 14. seek'ten sonra seeked gelmez (t = 7 sn)
+    const r = await Sg.analizEt({ kaynak: "varlik:7", tur: "video", url: "u", sure: 9 }, { belge, fetch: async () => ({ ok: false, status: 500, headers: { get: () => null } }) });
+    assert.ok(!r.uyarilar.includes("kare_yok"), JSON.stringify(r.uyarilar));
+    assert.ok(r.uyarilar.includes("kare_kismi"));
+    assert.ok(r.sahne.some(t => Math.abs(t - 5) <= 0.5), JSON.stringify(r.sahne));
+    const oz = Sg.klipOzet(r);
+    assert.ok(oz.uyarilar.includes("kare_kismi"));
+    assert.ok(Sg.uyariMetni("kare_kismi", "tr") !== Sg.uyariMetni("kare_kismi", "en"));
+    // ilk karede (fark yokken) zaman aşımı: kısmi sonuç olmaz, eskisi gibi kare_yok
+    const b2 = sahteBelge({ sure: 9, takil: 0 });
+    const r2 = await Sg.analizEt({ kaynak: "varlik:8", tur: "video", url: "u", sure: 9 }, { belge: b2, fetch: async () => ({ ok: false, status: 500, headers: { get: () => null } }) });
+    assert.ok(r2.uyarilar.includes("kare_yok"));
+    assert.ok(!r2.uyarilar.includes("kare_kismi"));
+  } finally {
+    Sg.SABIT.ARAMA_MS = eski;
+  }
+});
+
 // ───────────────────────── editor-ai.js: istek gövdesi ─────────────────────────
 
 const OZET = [{ kaynak: "varlik:11", sure: 10, en: 1080, boy: 1920, sessiz: [[1, 2]], sahne: [4], not: "açılış" }, { kaynak: "varlik:12", sure: 8 }, { kaynak: "varlik:13", sure: 5 }];
@@ -317,6 +388,26 @@ test("ai: uygula revize — kilitli klip/metin/geçiş istemcide de korunur, eks
   }
 });
 
+test("ai: uygula — AI 20+ metin döndürse de kilitli metin atılmaz (sınır yalnız kilitsiz metinlere)", () => {
+  const p = PROJE();
+  const coklu = Array.from({ length: 25 }, (_, i) => ({ t_bas: 0, t_bit: 1, metin: "Yeni " + i }));
+  // revize: kilitli m2 yanıtta yok → geri konur; kilitsizler 19'da kesilir
+  const r = AI.uygula(p, { kurgu: { klipler: [{ id: "k1", kaynak: "varlik:11", araliklar: [[0, 4]] }, { id: "k2", kaynak: "varlik:12", araliklar: [[2, 6]] }], metinler: coklu } }, { kip: "revize", ozet: OZET });
+  assert.ok(r.proje, JSON.stringify(r.hata));
+  assert.ok(r.proje.metinler.length <= AI.SABIT.METIN_MAX);
+  assert.deepEqual(r.proje.metinler.find(x => x.ai && x.ai.id === "m2"), p.metinler[1]);
+  assert.ok(r.uyari.includes("metin_cok") && r.uyari.includes("kilit_geri"));
+  // revize: kilitli m2 yanıtın SONUNDA (21. sırada) gelse de korunur
+  const r2 = AI.uygula(p, { kurgu: { klipler: [{ id: "k1", kaynak: "varlik:11", araliklar: [[0, 4]] }], metinler: [...coklu, { id: "m2", t_bas: 0, t_bit: 1, metin: "Değişti" }] } }, { kip: "revize", ozet: OZET });
+  assert.deepEqual(r2.proje.metinler.find(x => x.ai && x.ai.id === "m2"), p.metinler[1]);
+  assert.equal(r2.proje.metinler.length, AI.SABIT.METIN_MAX);
+  // kurgu: kilitli metin önde, kilitsizler kalan yere sığar
+  const r3 = AI.uygula(p, { kurgu: { klipler: [{ kaynak: "varlik:11", araliklar: [[0, 4]] }], metinler: coklu } }, { kip: "kurgu", ozet: OZET });
+  assert.equal(r3.proje.metinler.length, AI.SABIT.METIN_MAX);
+  assert.deepEqual(r3.proje.metinler[0], p.metinler[1]);
+  assert.ok(r3.uyari.includes("metin_cok"));
+});
+
 test("ai: elle düzeltme kilitler; kilitle / kilitAc / kilitliListe", () => {
   const p = PROJE();
   assert.equal(AI.elleEsitle(p, p), p);
@@ -427,7 +518,7 @@ test("ai: denetleyici — tek uçuş, eski yanıt uygulanmaz, iptal, ağ hatası
 
 test("ai: her hata kodu için TR + EN ileti", () => {
   const kodlar = [
-    ["network", 0], ["zaman", 0], ["session", 401], ["kredi", 402], ["plan", 402], ["email_unverified", 403], ["trial_ended", 403], ["varlik", 403],
+    ["network", 0], ["zaman", 0], ["auth", 401], ["invalid", 401], ["size", 413], ["json", 400], ["banned", 403], ["kredi", 402], ["plan", 402], ["email_unverified", 403], ["trial_ended", 403], ["varlik", 403],
     ["varlik_tur", 400], ["not_found", 404], ["surum_yok", 404], ["surum", 409], ["boyut", 413], ["cok_buyuk", 413], ["refused", 422],
     ["daily_limit", 429], ["daily_usd_cap", 429], ["limit", 429], ["ai_bos", 502], ["llm_fail", 502], ["llm_busy", 503], ["llm_timeout", 503],
     ["not_ready", 503], ["migration_pending", 503], ["kip", 400], ["id", 400], ["bad_input", 400], ["kilit_kisa"], ["ozet_eksik"], ["sure_disi"],
@@ -448,6 +539,13 @@ test("ai: her hata kodu için TR + EN ileti", () => {
   assert.match(AI.hataMetin({ error: "kredi", gerekli: 5, bakiye: 0 }, "en"), /5/);
   assert.match(AI.hataMetin({ error: "daily_limit", max: 20 }, "tr"), /20/);
   assert.notEqual(AI.hataMetin({ _s: 429 }, "tr"), genelTr);
+  // platform katmanı: 401 auth/invalid → oturum, 413 size → boyut, 403 banned → "yeniden dene" değil engel iletisi
+  assert.equal(AI.hataMetin({ error: "auth", _s: 401 }, "tr"), AI.metin("tr", "oturum"));
+  assert.equal(AI.hataMetin({ error: "invalid", _s: 401 }, "en"), AI.metin("en", "oturum"));
+  assert.equal(AI.hataMetin({ error: "size", _s: 413 }, "tr"), AI.metin("tr", "boyut"));
+  assert.equal(AI.hataMetin({ _s: 413 }, "en"), AI.metin("en", "boyut"));
+  assert.doesNotMatch(AI.hataMetin({ error: "banned", _s: 403 }, "tr"), /Yeniden dene/);
+  assert.doesNotMatch(AI.hataMetin({ error: "banned", _s: 403 }, "en"), /Try again/);
   assert.notEqual(AI.hataMetin({ _s: 401 }, "tr"), genelTr);
   assert.equal(AI.hataMetin({ _s: 0 }, "tr"), AI.hataMetin({ error: "network" }, "tr"));
   assert.notEqual(AI.hataMetin({ error: "bad_input", field: "not.hedef_sn" }, "tr"), AI.hataMetin({ error: "bad_input", field: "istek" }, "tr"));
