@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import vm from 'node:vm';
 
 const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
 const yol = (p) => fileURLToPath(new URL(p, kok));
@@ -215,6 +216,12 @@ test('E2 doğrulama + kayıt round-trip yeni alanlarla', () => {
   assert.deepEqual(bozuk({ logo: { kaynak: 'varlik:1', konum: 'sag-ust', opaklik: 0 } }), { alan: 'logo' });
   assert.deepEqual(bozuk({ klipler: [klip(3, { ses: { duzey: 3 } })] }), { alan: 'klip_ses', i: 0 });
   assert.deepEqual(bozuk({ klipler: [klip(3), klip(3, { gecis: 'kaydir' })] }), { alan: 'gecis', i: 1 });
+  // metin alanı tam 'varlik:N' olamaz (sunucu her dizgeyi varlık başvurusu sayıp sahiplik denetler → kayıt 400/403)
+  assert.deepEqual(bozuk({ seslendirme: { metin: 'varlik:5' } }), { alan: 'seslendirme' });
+  assert.deepEqual(bozuk({ seslendirme: { metin: ' varlik:7 ' } }), { alan: 'seslendirme' });
+  assert.deepEqual(bozuk({ altyazi: { acik: true, kip: 'elle', metin: 'varlik:3' } }), { alan: 'altyazi' });
+  assert.equal(bozuk({ seslendirme: { metin: 'varlik:5 bugün yayında' } }), null, 'cümle içinde geçebilir');
+  assert.equal(bozuk({ altyazi: { acik: true, kip: 'elle', metin: 'Yeni varlik:3 sürümü' } }), null);
   assert.equal(ES.e2Dogrula(proje()), null, 'E2 alanı olmayan eski proje geçerli');
 });
 
@@ -347,4 +354,185 @@ test('E2 AI Video modülleri ve editor-cizelge değişmedi', () => {
   for (const ad of ['parcaGecerli', 'sentezHam', 'sentezHamDilimli', 'seslendirmeYerlestir', 'soldur', 'limitle']) assert.equal(typeof S[ad], 'function', ad);
   for (const ad of ['calistir', 'hataMetni', 'sesFiltre', 'fnv32']) assert.equal(typeof V[ad], 'function', ad);
   for (const ad of ['cizelge', 'ciz']) assert.equal(typeof A[ad], 'function', ad);
+});
+
+/* ---- İnceleme düzeltmeleri: miks yalnız gerektiğinde, logo eksik uyarısı, önizleme sesi video saatine bağlı, iOS muted ---- */
+test('E2 miksGerek: E2 ayarı yoksa dışa aktarma miks/limitleyici çalıştırmaz (E1b ham klip sesi)', () => {
+  assert.equal(ES.miksGerek(proje(), null, C), false, 'ayarsız proje');
+  assert.equal(ES.miksGerek(proje({ klipler: [klip(3, { ses: { duzey: 0.5 } }), klip(3, { ses: { sessiz: true } })] }), null, C), false, '≤%100 düzey kazançla uygulanır, limitleyici gerekmez');
+  assert.equal(ES.miksGerek(proje({ muzik: { parca: 'minimal' } }), null, C), true, 'müzik');
+  assert.equal(ES.miksGerek(proje({ klipler: [klip(3), klip(3, { gecis: 'soluk' })] }), null, C), true, 'kararma');
+  assert.equal(ES.miksGerek(proje({ klipler: [klip(3, { ses: { duzey: 1.5 } })] }), null, C), true, '%100 üstü');
+  const js = proje({ klipler: [klip(3)], seslendirme: { metin: 'Merhaba', ses: 'tr-TR-Kadin' } });
+  assert.equal(ES.miksGerek(js, null, C), false, 'seslendirme hazır değil');
+  assert.equal(ES.miksGerek(js, { seslendirme: { anahtar: ES.sesAnahtar(js.seslendirme), buffer: sahteBuffer(1, 8000), kelimeler: [] } }, C), true, 'seslendirme hazır');
+  const DISA = oku('assets/editor-disa.js');
+  assert.match(DISA, /const e2Miks = !!\(E2 && \(typeof E2\.mod\.miksGerek !== 'function' \|\| E2\.mod\.miksGerek\(json, E2\.hazir, C\)\)\);/);
+  assert.match(DISA, /if \(e2Miks && \(ses \|\| e2Ses\)\) \{/);
+  assert.ok(!/if \(E2 && \(ses \|\| e2Ses\)\)/.test(DISA), 'eski koşul kalmadı');
+});
+
+test('E2 logo eksik: yüklenmeyen logo dışa aktarmada uyarılır (sessizce logosuz çıkmaz); hata logoyu bırakır', () => {
+  const js = proje({ logo: { kaynak: 'varlik:4', konum: 'sag-ust' } });
+  assert.equal(ES.logoEksik(proje(), null), false, 'logo yok');
+  assert.equal(ES.logoEksik(js, null), true);
+  assert.equal(ES.logoEksik(js, { logo: null }), true);
+  assert.equal(ES.logoEksik(js, { logo: { kaynak: 'varlik:9', img: { naturalWidth: 64 } } }), true, 'başka logo');
+  assert.equal(ES.logoEksik(js, { logo: { kaynak: 'varlik:4', img: { naturalWidth: 0 } } }), true, 'bozuk görüntü');
+  assert.equal(ES.logoEksik(js, { logo: { kaynak: 'varlik:4', img: { naturalWidth: 64 } } }), false);
+  const DISA = oku('assets/editor-disa.js');
+  assert.match(DISA, /logo_eksik: ?'Logo yüklenmedi; video logosuz dışa aktarılacak\./);
+  assert.match(DISA, /logo_eksik: ?'The logo is not loaded; the video will be exported without it\./);
+  assert.match(DISA, /E2\.mod\.logoEksik\(json, E2\.hazir\)\) uyari\('logo_eksik'\)/);
+  // görüntü/URL hatası: eski isteğin hatası yok sayılır, güncel olanda logo bırakılır (objectURL serbest, hz.logo boş)
+  const h = SRC.match(/logoBirak\(\);bildir\(T\('logo_hata'\),'hata'\)/g) || [];
+  assert.equal(h.length, 2, 'img error + URL reddi');
+  assert.equal((SRC.match(/if\(yokEdildi\|\|logoId!==id\)return;logoBirak\(\)/g) || []).length, 2);
+});
+
+test('E2 bellek + gereksiz sıfırlama: HAZIR yalnız son projeyi tutar; guncelle miks anahtarı değişmedikçe sesi atmaz', () => {
+  assert.match(SRC, /function hazirKoy\(pid,v\)\{[^}]*HAZIR\.clear\(\)/);
+  assert.match(SRC, /hazirKoy\(o\.projeId\);/);
+  assert.match(SRC, /hz\.seslendirme=r;hazirKoy\(o\.projeId,r\)/);
+  assert.ok(!/HAZIR\.set\(String\(o\.projeId/.test(SRC), 'doğrudan HAZIR.set yok');
+  assert.match(SRC, /function guncelle\(ek,kalsin\)\{var a0=miksAnahtar\(js\(\)\);o\.kur\(ek\);if\(miksAnahtar\(js\(\)\)!==a0\)sesSifirla\(\);o\.degisti\(kalsin\)\}/);
+});
+
+/* sahte WebAudio bağlamı (aivideo-ses.baglam globalThis.AudioContext kullanır); /gen/tts çağrılmaz */
+class SahteBaglam {
+  constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; this.basla = []; }
+  resume() { return Promise.resolve(); }
+  createBuffer(k, n) { const ch = Array.from({ length: k }, () => new Float32Array(n)); return { getChannelData: (i) => ch[i] }; }
+  createBufferSource() { const b = this; return { connect() {}, disconnect() {}, start(_, o) { b.basla.push(o); }, stop() {} }; }
+  createGain() { return { gain: { value: 1, setTargetAtTime() {} }, connect() {}, disconnect() {} }; }
+}
+const bekleKosul = async (f, ms = 4000) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) throw new Error('zaman aşımı'); await new Promise((r) => setTimeout(r, 5)); } };
+
+test('E2 önizleme sesi (kur): WebAudio video saatinden >80 ms saparsa t\'den yeniden başlar; askıda/yakın/erken dokunmaz', async () => {
+  const once = globalThis.AudioContext;
+  globalThis.AudioContext = SahteBaglam;
+  try {
+    const js = proje({ klipler: [klip(3)], muzik: { parca: 'minimal' } });
+    const o = ES.kur({ belge: {}, dil: 'tr', projeId: 77, al: () => js, kur() {}, degisti() {}, C });
+    const e = o.ek();
+    assert.equal(typeof e.sesHizala, 'function');
+    assert.equal(e.sesHizala(1), false, 'ses çalmıyorsa hizalama yok');
+    const bg = S.baglam();
+    bg.basla.length = 0; bg.currentTime = 10; bg.state = 'running';
+    e.sesOynat(0); e.sesOynat(0); // art arda: aynı anahtar, tek sentez, tek kaynak
+    await bekleKosul(() => bg.basla.length >= 1);
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(bg.basla.length, 1, 'son sesOynat kazanır, tek başlatma');
+    bg.currentTime = 10.3;
+    assert.equal(e.sesHizala(5), false, 'son başlatmadan 0,5 sn geçmeden dokunmaz');
+    bg.currentTime = 11;
+    assert.equal(e.sesHizala(1 + ES.KAYMA_SN / 2), false, 'kayma ≤80 ms');
+    bg.state = 'suspended';
+    assert.equal(e.sesHizala(2), false, 'bağlam askıda');
+    bg.state = 'running';
+    assert.equal(e.sesHizala(1.4), true, 'video takıldı/ileri: 400 ms kayma');
+    await bekleKosul(() => bg.basla.length >= 2);
+    assert.ok(Math.abs(bg.basla[1] - 1.4) < 1e-9, 'video konumundan başlar: ' + bg.basla[1]);
+    bg.currentTime = 11.2;
+    assert.equal(e.sesHizala(1.6), false, 'yeniden başlatma hemen tekrar etmez');
+    o.yokEt();
+  } finally {
+    if (once === undefined) delete globalThis.AudioContext; else globalThis.AudioContext = once;
+  }
+});
+
+/* editor-oynat (vm): iOS muted + bekleme/sürme + hizalama çağrıları */
+const OYN_SRC = oku('assets/editor-oynat.js');
+const VK = (id, bas = 0, bit = 3) => ({ kaynak: 'varlik:' + id, tur: 'video', bas, bit });
+function oynatVm({ playSonuc } = {}) {
+  const videolar = [];
+  let kimlik = 0;
+  const sahteEl = (tag) => {
+    const e = { tag, attr: {}, dinle: {}, src: '', _t: 0, seeking: false, paused: true, muted: false, volume: 1, error: null,
+      videoWidth: 640, videoHeight: 360, cagri: new Map(),
+      get currentTime() { return this._t; }, set currentTime(v) { this._t = v; this.seeking = true; },
+      setAttribute(k, v) { this.attr[k] = v; }, removeAttribute(k) { delete this.attr[k]; if (k === 'src') this.src = ''; },
+      addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, removeEventListener() {},
+      load() { this._t = 0; this.seeking = false; }, pause() { this.paused = true; },
+      play() { const s = playSonuc ? playSonuc(this) : null; if (s) return Promise.reject(s); this.paused = false; return Promise.resolve(); },
+      requestVideoFrameCallback(f) { const id = ++kimlik; this.cagri.set(id, f); return id; },
+      cancelVideoFrameCallback(id) { this.cagri.delete(id); } };
+    if (tag === 'video') videolar.push(e);
+    return e;
+  };
+  const belge = { createElement: sahteEl };
+  const tuval = { width: 0, height: 0, getContext: () => ({ clearRect() {}, drawImage() {} }) };
+  const win = { document: belge, performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame() {} };
+  vm.runInNewContext(OYN_SRC, { window: win, Promise, Map, Math, Date, setTimeout, clearTimeout });
+  const P = win.smcEditorOynat.olustur({ belge, C, tuval, url: (k) => 'https://x/' + k, olay() {}, birak() {} });
+  const ates = (v, t) => { for (const f of v.dinle[t] || []) f({}); };
+  const kare = (v, mediaTime) => { const fs = [...v.cagri.values()]; v.cagri.clear(); for (const f of fs) f(0, { mediaTime }); };
+  const vid = (k) => videolar.find((v) => v.src === 'https://x/varlik:' + k);
+  return { P, ates, kare, vid };
+}
+const bekleMikro = () => new Promise((r) => setImmediate(r));
+function sahteEk(kazanc) {
+  const kayit = [];
+  return { kayit, kazanc: () => kazanc.g, alfa: () => 0,
+    sesOynat: (t) => kayit.push(['oynat', t]), sesDur: (t) => kayit.push(['dur', t]), sesHizala: (t) => kayit.push(['hizala', t]) };
+}
+async function hazirlaEk(r, L, k, ek) {
+  r.P.yukle(L, '9:16', 'kapla', [], ek);
+  await bekleMikro();
+  const v = r.vid(k);
+  assert.ok(v, 'video yuvası');
+  r.ates(v, 'loadeddata'); v.seeking = false;
+  return v;
+}
+
+test('E2 oynatıcı (vm): sessiz / %0 düzey muted ile uygulanır (iOS volume salt okunur); otomatik oynatma reddi sessizi korunur', async () => {
+  const g = { g: 0 };
+  const r = oynatVm();
+  const v = await hazirlaEk(r, [VK(1, 0, 8)], 1, sahteEk(g));
+  r.P.oynat();
+  assert.equal(v.muted, true, 'sessiz klip → muted');
+  g.g = 0.6; r.kare(v, 1);
+  assert.equal(v.muted, false, 'düzey açılınca muted kalkar');
+  assert.ok(Math.abs(v.volume - 0.6) < 0.01);
+  g.g = 1.8; r.kare(v, 1.2);
+  assert.equal(v.volume, 1, 'önizleme %100\'e kırpar');
+  r.P.durdur();
+
+  let ilk = true;
+  const r2 = oynatVm({ playSonuc: () => { if (ilk) { ilk = false; const e = new Error('x'); e.name = 'NotAllowedError'; return e; } return null; } });
+  const g2 = { g: 1 };
+  const v2 = await hazirlaEk(r2, [VK(2, 0, 8)], 2, sahteEk(g2));
+  r2.P.oynat();
+  await bekleMikro(); await bekleMikro();
+  assert.equal(v2.muted, true, 'otomatik oynatma reddi → sessiz');
+  r2.kare(v2, 1);
+  assert.equal(v2.muted, true, 'düzey 1 olsa da sesAyar reddi geri açmaz');
+  r2.P.durdur(); r2.P.oynat();
+  assert.equal(v2.muted, false, 'Oynat (kullanıcı jesti) sessizi kaldırır');
+});
+
+test('E2 oynatıcı (vm): video beklerken önizleme sesi durur, sürünce D.t\'den başlar; karede hizalama istenir', async () => {
+  const g = { g: 1 }, ek = sahteEk(g);
+  const r = oynatVm();
+  const v = await hazirlaEk(r, [VK(3, 0, 8)], 3, ek);
+  r.P.oynat();
+  assert.deepEqual(ek.kayit.at(-1), ['oynat', 0]);
+  r.kare(v, 1.5);
+  assert.deepEqual(ek.kayit.at(-1), ['hizala', 1.5], 'her karede video saatiyle hizala');
+  ek.kayit.length = 0;
+  r.ates(v, 'waiting');
+  assert.deepEqual(ek.kayit, [['dur', 1.5]], 'tampon bekleme → ses durur');
+  r.ates(v, 'waiting');
+  assert.equal(ek.kayit.length, 1, 'ikinci waiting tekrar durdurmaz');
+  r.kare(v, 1.5);
+  assert.ok(!ek.kayit.some((x) => x[0] === 'hizala'), 'beklerken hizalama yok');
+  r.ates(v, 'playing');
+  assert.deepEqual(ek.kayit.at(-1), ['oynat', 1.5], 'sürünce video konumundan');
+  ek.kayit.length = 0;
+  r.ates(v, 'playing');
+  assert.equal(ek.kayit.length, 0, 'bekleme yokken playing sesi yeniden başlatmaz');
+  r.P.durdur();
+  ek.kayit.length = 0;
+  r.ates(v, 'waiting'); r.ates(v, 'playing');
+  assert.equal(ek.kayit.length, 0, 'durmuşken olaylar yok sayılır');
 });

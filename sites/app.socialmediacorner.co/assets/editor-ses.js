@@ -69,8 +69,8 @@
   function Cz(){return dep('smcEditorCizelge','editor-cizelge.js')}
 
   var GECIS_SN=0.5,KONUMLAR=['sol-ust','sag-ust','sol-alt','sag-alt'],KIPLER=['oto','elle'];
-  var MUZIK_VAR={duzey:0.5,giris:1,cikis:2},LOGO_VAR={konum:'sag-ust',opaklik:0.9},METIN_MAX=1500,VARLIK_RE=/^varlik:[1-9]\d{0,15}$/;
-  var TAVAN=Math.pow(10,-1/20),HEDEF_DB=-16,ALCALT_DB=-10,ONIZ_SR=24000;
+  var MUZIK_VAR={duzey:0.5,giris:1,cikis:2},LOGO_VAR={konum:'sag-ust',opaklik:0.9},METIN_MAX=1500,VARLIK_RE=/^varlik:[1-9]\d{0,15}$/,DIZGE_RE=/^varlik:\d+$/;
+  var TAVAN=Math.pow(10,-1/20),HEDEF_DB=-16,ALCALT_DB=-10,ONIZ_SR=24000,KAYMA_SN=0.08,HIZALA_ARA_SN=0.5;
 
   function sayi(v){return typeof v==='number'&&isFinite(v)}
   function kis(v,a,b){return v<a?a:v>b?b:v}
@@ -78,6 +78,8 @@
   function nesne(v){return !!v&&typeof v==='object'&&!Array.isArray(v)}
   function aralikMi(v,a,b){return v===undefined||(sayi(v)&&v>=a&&v<=b)}
   function deger(v,a,b,vars){return sayi(v)?kis(v,a,b):vars}
+  /* metin alanı tam 'varlik:N' olamaz: sunucu her dizgeyi varlık başvurusu sayıp sahiplik denetler (E1b metinTemiz ile aynı kural) */
+  function dizgeMi(v){return typeof v==='string'&&DIZGE_RE.test(v.trim())}
 
   /* ---------- klip ses düzeyi + geçiş ---------- */
   function klipKazanc(k){
@@ -134,13 +136,13 @@
     }
     var s=js.seslendirme;
     if(s!=null){
-      if(!nesne(s)||typeof s.metin!=='string'||s.metin.length>METIN_MAX)return {alan:'seslendirme'};
+      if(!nesne(s)||typeof s.metin!=='string'||s.metin.length>METIN_MAX||dizgeMi(s.metin))return {alan:'seslendirme'};
       var V=SV();if(s.ses!==undefined&&(typeof s.ses!=='string'||!V||!V.TTS_ID.test(s.ses)))return {alan:'seslendirme'};
     }
     var a=js.altyazi;
     if(a!=null){
       if(!nesne(a)||typeof a.acik!=='boolean'||KIPLER.indexOf(a.kip)<0)return {alan:'altyazi'};
-      if(a.metin!==undefined&&(typeof a.metin!=='string'||a.metin.length>METIN_MAX))return {alan:'altyazi'};
+      if(a.metin!==undefined&&(typeof a.metin!=='string'||a.metin.length>METIN_MAX||dizgeMi(a.metin)))return {alan:'altyazi'};
     }
     var l=js.logo;
     if(l!=null){
@@ -226,6 +228,20 @@
     if(nesne(js.muzik)&&Ses()&&Ses().parcaGecerli(js.muzik.parca))return true;
     return !!seslendirmeHazir(js,hz);
   }
+  /* miksGerek(js,hz) → dışa aktarmada miks/limitleyici gerekir mi: müzik/seslendirme, kararma geçişi ya da %100 üstü klip düzeyi.
+     Hiçbiri yoksa klip sesi E1b'deki gibi ham kalır (limitleyici yok). */
+  function miksGerek(js,hz,C){
+    if(sesVarMi(js,hz))return true;
+    var kl=js&&Array.isArray(js.klipler)?js.klipler:[];
+    if(gecisNoktalari(kl,C).length)return true;
+    for(var i=0;i<kl.length;i++)if(klipKazanc(kl[i])>1)return true;
+    return false;
+  }
+  /* logoEksik(js,hz) → projede logo var ama görüntüsü yüklenmedi (dışa aktarma logosuz çıkar; uyarı için) */
+  function logoEksik(js,hz){
+    var l=js&&nesne(js.logo)?js.logo:null;if(!l)return false;
+    return !(hz&&hz.logo&&hz.logo.kaynak===l.kaynak&&hz.logo.img&&hz.logo.img.naturalWidth>0);
+  }
   /* muzikUret(js,{sr,sure,dilimli=true,sinyal}) → Promise<Float32Array[2] (n=round(sure*sr))> | null. Ağ yok; PARCALAR sentezi. */
   function muzikUret(js,o){
     o=o||{};var S=Ses(),m=js&&js.muzik;
@@ -277,6 +293,8 @@
     return m?String(m.getAttribute('content')||'').replace(/\/+$/,''):'';
   }
   var DURUM=new Map(),HAZIR=new Map();
+  /* HAZIR yalnız son açılan projenin seslendirmesini tutar (başka projeye geçince eskisinin AudioBuffer'ı bırakılır) */
+  function hazirKoy(pid,v){var k=String(pid||0),x=HAZIR.get(k);HAZIR.clear();if(v)HAZIR.set(k,v);else if(x&&v===undefined)HAZIR.set(k,x)}
   function projeDurum(pid){var k=String(pid||0);if(!DURUM.has(k))DURUM.set(k,{rid:'',ridSon:0,ridKar:0});return DURUM.get(k)}
   /* ttsAl({json, durum, dil, onayli, api, jeton, fetch, coz, sinyal}) → Promise<{anahtar, metin, buffer, kelimeler, kalan}>
      Hata: {kod, metin} (metin aivideo-seslendir.hataMetni, TR/EN). Geçerli rid yoksa ve onayli değilse istek atmadan
@@ -300,12 +318,15 @@
   /* kur({belge, dil, projeId, al()→json, kur(ek), degisti(kalsin), bildir(m,tur), V, C, ornek}) */
   function kur(o){
     var d=o.belge,dil=o.dil==='en'?'en':'tr',C=o.C||Cz(),V=o.V,T=function(k,p){return metin(dil,k,p)};
+    hazirKoy(o.projeId);
     var hz={seslendirme:HAZIR.get(String(o.projeId||0))||null,logo:null},logoUrl=null,logoId=0;
-    var oz={K:null,anahtar:'',el:null,tur:0,ac:null},ttsAc=null,ui={},yokEdildi=false;
+    var oz={K:null,anahtar:'',el:null,tur:0,ac:null,soz:null,sozA:'',son:0},ttsAc=null,ui={},yokEdildi=false;
     function el(tag,cls,txt,ozn){var x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;if(ozn)for(var k in ozn)if(Object.prototype.hasOwnProperty.call(ozn,k))x.setAttribute(k,ozn[k]);return x}
     function js(){return o.al()}
     function bildir(m,t){if(o.bildir)o.bildir(m,t)}
-    function guncelle(ek,kalsin){o.kur(ek);sesSifirla();o.degisti(kalsin)}
+    /* önizleme sesi yalnız miks anahtarı (müzik, toplam süre, seslendirme) değişince sıfırlanır; altyazı/logo/opaklık değişimi
+       sentezlenmiş müziği atmaz */
+    function guncelle(ek,kalsin){var a0=miksAnahtar(js());o.kur(ek);if(miksAnahtar(js())!==a0)sesSifirla();o.degisti(kalsin)}
     function alan(etiket,id,girdi,ipucu){
       var k=el('div','ed-e2-alan');k.appendChild(el('label','ed-etiket',etiket,{'for':id}));k.appendChild(girdi);
       if(ipucu){var p=el('p','ince ed-ipucu',ipucu,{id:id+'-i'});girdi.setAttribute('aria-describedby',id+'-i');k.appendChild(p)}
@@ -341,7 +362,7 @@
       ttsAl({json:j,durum:projeDurum(o.projeId),dil:dil,onayli:onayli,api:apiBase(d),jeton:jeton(),fetch:kok.fetch?kok.fetch.bind(kok):null,sinyal:ac?ac.signal:null})
         .then(function(r){
           ttsAc=null;if(yokEdildi)return;ui.sesB.disabled=false;
-          hz.seslendirme=r;HAZIR.set(String(o.projeId||0),r);sesSifirla();sesDurumYaz();o.degisti('e2');
+          hz.seslendirme=r;hazirKoy(o.projeId,r);sesSifirla();sesDurumYaz();o.degisti('e2');
         },function(e){
           ttsAc=null;if(yokEdildi)return;ui.sesB.disabled=false;sesDurumYaz();
           if(e&&e.kod==='hak_onay_gerek'&&!onayli){var m=s.metin.trim();onay(1,m.length).then(function(ok){if(ok&&!yokEdildi)seslendir(true)});return}
@@ -379,9 +400,9 @@
         if(yokEdildi||logoId!==id||!u)return;
         var img=new kok.Image();img.decoding='async';
         img.addEventListener('load',function(){if(yokEdildi||logoId!==id)return;logoUrl=u;hz.logo={kaynak:kaynak,img:img};o.degisti('e2')});
-        img.addEventListener('error',function(){bildir(T('logo_hata'),'hata')});
+        img.addEventListener('error',function(){if(yokEdildi||logoId!==id)return;logoBirak();bildir(T('logo_hata'),'hata')});
         img.src=u;
-      },function(){if(!yokEdildi)bildir(T('logo_hata'),'hata')});
+      },function(){if(yokEdildi||logoId!==id)return;logoBirak();bildir(T('logo_hata'),'hata')});
     }
     function logoAc(acik){
       if(!acik){logoBirak();guncelle({logo:undefined},'e2');konumGoster();return}
@@ -495,18 +516,23 @@
     }
 
     /* önizleme sesi: müzik + seslendirme WebAudio ile (klip sesi <video> öğesinde, editor-oynat) */
-    function sesSifirla(){sesDur();oz.K=null;oz.anahtar='';if(oz.ac){try{oz.ac.abort()}catch(_){}oz.ac=null}}
-    function miksAnahtar(j){return JSON.stringify([j.muzik||null,C.toplamSure(j.klipler),(seslendirmeHazir(j,hz)||{}).anahtar||''])}
+    function sesSifirla(){sesDur();oz.K=null;oz.anahtar='';oz.soz=null;oz.sozA='';if(oz.ac){try{oz.ac.abort()}catch(_){}oz.ac=null}}
+    function miksAnahtar(j){return JSON.stringify([j&&j.muzik||null,C.toplamSure(j&&j.klipler||[]),(seslendirmeHazir(j,hz)||{}).anahtar||''])}
+    /* aynı anahtar için süren sentez paylaşılır (art arda oynat/git/hizala aynı müziği iki kez sentezlemez) */
     function onizMiks(){
       var j=js(),S=Ses();if(!S||!sesVarMi(j,hz))return Promise.resolve(null);
       var a=miksAnahtar(j);if(oz.K&&oz.anahtar===a)return Promise.resolve(oz.K);
+      if(oz.soz&&oz.sozA===a)return oz.soz;
       var top=C.toplamSure(j.klipler);if(!(top>0))return Promise.resolve(null);
-      var ac=typeof kok.AbortController==='function'?new kok.AbortController():null;oz.ac=ac;
-      return muzikUret(j,{sr:ONIZ_SR,sure:top,sinyal:ac?ac.signal:null}).then(function(mk){
+      if(oz.ac){try{oz.ac.abort()}catch(_){}}
+      var ac=kok&&typeof kok.AbortController==='function'?new kok.AbortController():null;oz.ac=ac;
+      var p=muzikUret(j,{sr:ONIZ_SR,sure:top,sinyal:ac?ac.signal:null}).then(function(mk){
         var n=Math.max(1,Math.round(top*ONIZ_SR)),K=[new Float32Array(n),new Float32Array(n)];
         miksUygula(K,j,{muzik:mk,hazir:hz,sr:ONIZ_SR,klipSesi:false});
-        if(oz.ac===ac)oz.ac=null;oz.K=K;oz.anahtar=a;return K;
-      });
+        if(oz.ac===ac)oz.ac=null;if(oz.soz===p){oz.soz=null;oz.sozA=''}
+        oz.K=K;oz.anahtar=a;return K;
+      },function(e){if(oz.ac===ac)oz.ac=null;if(oz.soz===p){oz.soz=null;oz.sozA=''}throw e});
+      oz.soz=p;oz.sozA=a;return p;
     }
     function sesOynat(t,tAl){
       var S=Ses();sesDur();if(!S||!sesVarMi(js(),hz))return;
@@ -515,8 +541,17 @@
       onizMiks().then(function(K){
         if(!K||tur!==oz.tur||yokEdildi)return;
         var b=typeof tAl==='function'?tAl():t;
-        oz.el=S.oynat(K,{bas:Math.max(0,b),baglam:bg,ornekHizi:ONIZ_SR});
+        oz.el=S.oynat(K,{bas:Math.max(0,b),baglam:bg,ornekHizi:ONIZ_SR});oz.son=bg.currentTime;
       },function(){});
+    }
+    /* sesHizala(t): WebAudio saati video saatinden KAYMA_SN'den çok saparsa sesi t'den yeniden başlatır (bekleme/takılma,
+       görsel klipte duvar saati). Bağlam çalışmıyorsa (askıda) ya da son başlatmadan HIZALA_ARA_SN geçmediyse dokunmaz. */
+    function sesHizala(t){
+      var e=oz.el;if(!e||!sayi(t)||!e.baglam)return false;
+      var bg=e.baglam,n=bg.currentTime;if(bg.state&&bg.state!=='running')return false;
+      if(n-oz.son<HIZALA_ARA_SN)return false;
+      if(Math.abs((n-e.baslangic)-t)<=KAYMA_SN)return false;
+      sesOynat(t);return true;
     }
     function sesDur(){oz.tur++;if(oz.el){try{oz.el.durdur()}catch(_){}oz.el=null}}
     /* oynatıcı eki (editor-oynat yukle 5. bağımsız değişken) */
@@ -525,7 +560,7 @@
       return {gecisCiz:kt.gecisCiz,ustCiz:kt.ustCiz,ciz:true,
         kazanc:function(i){var k=js().klipler[i];return klipKazanc(k)},
         alfa:function(t){return gecisAlfa(js().klipler,t,C)},
-        sesOynat:sesOynat,sesDur:sesDur};
+        sesOynat:sesOynat,sesDur:sesDur,sesHizala:sesHizala};
     }
     /* dışa aktarma eki (editor-disa aktar o.E2) */
     function disa(){return {mod:api,hazir:{seslendirme:hz.seslendirme,logo:hz.logo}}}
@@ -536,8 +571,8 @@
 
   var api={M:M,metin:metin,GECIS_SN:GECIS_SN,KONUMLAR:KONUMLAR,MUZIK_VAR:MUZIK_VAR,LOGO_VAR:LOGO_VAR,TAVAN:TAVAN,
     klipKazanc:klipKazanc,klipSesKur:klipSesKur,gecisKur:gecisKur,gecisNoktalari:gecisNoktalari,gecisAlfa:gecisAlfa,gecisZarf:gecisZarf,
-    e2Dogrula:e2Dogrula,sozcukZamanla:sozcukZamanla,seslendirmeHazir:seslendirmeHazir,sesAnahtar:sesAnahtar,altyaziCizelge:altyaziCizelge,
-    logoKonum:logoKonum,katman:katman,sesVarMi:sesVarMi,muzikUret:muzikUret,miksUygula:miksUygula,ttsAl:ttsAl,projeDurum:projeDurum,
+    e2Dogrula:e2Dogrula,KAYMA_SN:KAYMA_SN,sozcukZamanla:sozcukZamanla,seslendirmeHazir:seslendirmeHazir,sesAnahtar:sesAnahtar,altyaziCizelge:altyaziCizelge,
+    logoKonum:logoKonum,katman:katman,sesVarMi:sesVarMi,miksGerek:miksGerek,logoEksik:logoEksik,muzikUret:muzikUret,miksUygula:miksUygula,ttsAl:ttsAl,projeDurum:projeDurum,
     jeton:jeton,apiBase:apiBase,kur:kur};
   if(kok)kok.smcEditorSes=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;

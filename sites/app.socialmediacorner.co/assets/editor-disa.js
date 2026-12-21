@@ -46,6 +46,7 @@
     gercek_zaman:'Bu tarayıcıda dışa aktarma gerçek zamanlı kayıtla yapılır: video süresi kadar sürer, sekmeyi açık tut.',
     aac_yok:'Bu tarayıcı AAC ses kodlamıyor; ses için gerçek zamanlı kayıt kullanılıyor.',
     ses_eklenemedi:'Bu tarayıcıda ses kodlanamıyor; video sessiz dışa aktarılacak.',
+    logo_eksik:'Logo yüklenmedi; video logosuz dışa aktarılacak. Logoyu kapatıp yeniden açarak tekrar dene.',
     webm:'Bu tarayıcı MP4 kaydetmiyor; dosya WebM olarak inecek.',
     kalite_720:'Bu cihaz 1080p kodlamıyor; video 720p dışa aktarılacak.',
     klip_hata:'{n}. klip okunamadı; dışa aktarma durdu. Yeniden dene.',
@@ -82,6 +83,7 @@
     gercek_zaman:'In this browser, export records in real time: it takes as long as the video. Keep this tab open.',
     aac_yok:'This browser cannot encode AAC audio; real-time recording is used for sound.',
     ses_eklenemedi:'This browser cannot encode audio; the video will be exported without sound.',
+    logo_eksik:'The logo is not loaded; the video will be exported without it. Turn the logo off and on again to retry.',
     webm:'This browser cannot record MP4; the file will download as WebM.',
     kalite_720:'This device cannot encode 1080p; the video will be exported at 720p.',
     klip_hata:'Clip {n} could not be read; export stopped. Please try again.',
@@ -476,10 +478,13 @@
     /* E2 (editor-ses): müzik/seslendirme/klip düzeyi/geçiş miksi ve kararma + altyazı + logo katmanı — önizlemeyle aynı işlevler */
     const E2 = o.E2 && o.E2.mod ? o.E2 : null, e2Ses = !!(E2 && E2.mod.sesVarMi(json, E2.hazir));
     const kt = E2 ? E2.mod.katman(json, E2.hazir, C) : null;
+    /* miks yalnız gerektiğinde (müzik/seslendirme, kararma, %100 üstü düzey): E2 ayarı yoksa klip sesi E1b'deki gibi ham kalır */
+    const e2Miks = !!(E2 && (typeof E2.mod.miksGerek !== 'function' || E2.mod.miksGerek(json, E2.hazir, C)));
     const sesGerek = videoVar || e2Ses;
     const yb = await yolBul(o.env || ortam(g), K, { oran: json.oran, kisa: o.kisa, ses: sesGerek }, C);
     if (yb.yol === 'yok') throw hata('destek');
     yb.uyarilar.forEach(uyari);
+    if (E2 && typeof E2.mod.logoEksik === 'function' && E2.mod.logoEksik(json, E2.hazir)) uyari('logo_eksik');
     if (iptalMi(sinyal)) throw hata('iptal');
     const w = yb.olcu.w, h = yb.olcu.h, sure = C.toplamSure(kl), gercek = yb.yol.indexOf('mediarecorder') === 0;
     const H = havuz({ belge, V, url: vd.url, C, klipler: kl, yukleMs: o.yukleMs });
@@ -492,7 +497,7 @@
           ses = await sesHazirla({ klipler: kl, url: vd.url, C, g, getir: o.getir || (g.fetch && g.fetch.bind(g)), sinyal, ilerleme: r => ilerle(0.05 + 0.1 * r, 'ses'),
             kazanc: E2 ? k => E2.mod.klipKazanc(k) : null });
         }
-        if (E2 && (ses || e2Ses)) {
+        if (e2Miks && (ses || e2Ses)) {
           if (!ses) ses = bufferYap(g, Math.max(1, Math.ceil(sure * SR)));
           const mk = e2Ses ? await E2.mod.muzikUret(json, { sr: SR, sure: ses.length / SR, sinyal }) : null;
           if (iptalMi(sinyal)) throw hata('iptal');

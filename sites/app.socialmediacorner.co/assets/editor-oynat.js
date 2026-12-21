@@ -98,7 +98,7 @@ function olustur(o){
   var olay=typeof o.olay==='function'?o.olay:function(){};
   var D={klipler:[],metinler:[],oran:'9:16',kip:'kapla',t:0,oynuyor:false,index:-1,ek:null};
   var yuvalar=[],resimler=new Map(),raf=0,sonKare=0,duvar=0,duvarT=0,bitti=false;
-  var rvfc=false;
+  var rvfc=false,sesBekle=false;
 
   function simdi(){return kok&&kok.performance&&typeof kok.performance.now==='function'?kok.performance.now():Date.now()}
   function istekKare(f){return kok&&typeof kok.requestAnimationFrame==='function'?kok.requestAnimationFrame(f):0}
@@ -112,13 +112,19 @@ function olustur(o){
     if(D.metinler.length&&C.aktifMetinler)metinCiz(ctx,tuval.width,tuval.height,C.aktifMetinler(D.metinler,D.t));
     if(e&&typeof e.ustCiz==='function')e.ustCiz(ctx,tuval.width,tuval.height,D.t);
   }
-  // E2 klip ses düzeyi: <video>.volume en çok 1 (önizleme %100'e kırpar; üstü dışa aktarmada), kararmada ses de söner
+  // E2 klip ses düzeyi: <video>.volume en çok 1 (önizleme %100'e kırpar; üstü dışa aktarmada), kararmada ses de söner.
+  // iOS Safari'de volume salt okunur: sessiz / %0 / kararmanın dibi muted ile uygulanır (otomatik oynatma reddi sessizi korunur)
   function sesAyar(y){
     var e=D.ek;if(!y||!e||typeof e.kazanc!=='function')return;
     var g=e.kazanc(D.index),a=typeof e.alfa==='function'?e.alfa(D.t):0,v=g*(1-a);
     v=v>1?1:(v>0?v:0);if(Math.abs(y.el.volume-v)>0.005){try{y.el.volume=v}catch(e2){}}
+    var m=!!y.otoSessiz||v<0.01;if(y.el.muted!==m)y.el.muted=m;
   }
-  function ekSes(ad){var e=D.ek;if(e&&typeof e[ad]==='function')e[ad](D.t,function(){return D.t})}
+  function ekSes(ad){var e=D.ek;if(ad==='sesOynat'||ad==='sesDur')sesBekle=false;if(e&&typeof e[ad]==='function')e[ad](D.t,function(){return D.t})}
+  // E2 önizleme sesi (WebAudio) video saatine bağlı kalır: video beklerken durur, sürünce D.t'den yeniden başlar; kayma ek'te ölçülür
+  function sesBeklet(){if(!sesBekle){ekSes('sesDur');sesBekle=true}}
+  function sesSurdur(){if(sesBekle)ekSes('sesOynat')}
+  function sesHizala(){var e=D.ek;if(!sesBekle&&D.oynuyor&&e&&typeof e.sesHizala==='function')e.sesHizala(D.t)}
   function temizle(){if(ctx&&tuval){ctx.clearRect(0,0,tuval.width,tuval.height);katman()}}
   function ciz(el,w,h){
     if(!ctx||!tuval||!(w>0&&h>0))return false;
@@ -134,7 +140,7 @@ function olustur(o){
   function yuvaYap(){
     var v=d.createElement('video');
     v.crossOrigin='anonymous';v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');v.muted=false;
-    var y={el:v,kaynak:'',hazir:false,hata:'',yenilendi:false,bekleyen:null,nesil:0,yok:false,kare:0,kareId:0};
+    var y={el:v,kaynak:'',hazir:false,hata:'',yenilendi:false,bekleyen:null,nesil:0,yok:false,kare:0,kareId:0,otoSessiz:false};
     v.addEventListener('loadeddata',function(){y.hazir=true;y.yenilendi=false;y.hata='';
       if(y.bekleyen!=null){var t=y.bekleyen;y.bekleyen=null;konumla(y,t)}
       else if(y===simdikiYuva()&&!D.oynuyor)ciz(v,v.videoWidth,v.videoHeight);
@@ -154,6 +160,8 @@ function olustur(o){
       yuvaHata(y,kod);
     });
     v.addEventListener('timeupdate',function(){if(!rvfc&&y===simdikiYuva()&&D.oynuyor)videoAdim(v.currentTime)});
+    v.addEventListener('waiting',function(){if(y===simdikiYuva()&&D.oynuyor)sesBeklet()});
+    v.addEventListener('playing',function(){if(y===simdikiYuva()&&D.oynuyor)sesSurdur()});
     // Klibin bit'i gerçek süreyi aşıyorsa (kütüphane süresi 0,1'e yuvarlı) video 'ended' olur: sıradaki klibe geç, takılma
     v.addEventListener('ended',function(){if(y===simdikiYuva()&&D.oynuyor)sonraki()});
     if(o.kap&&o.kap.appendChild)o.kap.appendChild(v);
@@ -228,7 +236,7 @@ function olustur(o){
   function videoAdim(medya){
     var k=klip(),z=C.zamanKlip(D.klipler,D.t);if(!k||!z||!videoMu(k))return;
     var bas=C.klipBaslangic(D.klipler,D.index);
-    D.t=C.yuvarla(videoAn(bas,k,medya));sesAyar(simdikiYuva());olay('zaman',D.t);
+    D.t=C.yuvarla(videoAn(bas,k,medya));sesAyar(simdikiYuva());sesHizala();olay('zaman',D.t);
     if(medya>=k.bit-SON_PAY)sonraki();
   }
   // Yuva başına TEK zincir: yeni istek eskisini geçersiz kılar (nesil) ve varsa iptal eder
@@ -254,7 +262,7 @@ function olustur(o){
     if(gorselMu(k)||(vy&&vy.yok)){
       var bas=C.klipBaslangic(D.klipler,D.index),t=duvarT+(simdi()-duvar)/1000;
       var r=gorselMu(k)?resimler.get(k.kaynak):null;if(r&&r.hazir&&r.img)ciz(r.img,r.img.naturalWidth,r.img.naturalHeight);else if(D.metinler.length||D.ek)temizle();
-      D.t=C.yuvarla(Math.min(t,bas+C.klipSure(k)));olay('zaman',D.t);
+      D.t=C.yuvarla(Math.min(t,bas+C.klipSure(k)));sesHizala();olay('zaman',D.t);
       if(t>=bas+C.klipSure(k)-SON_PAY){sonraki();if(!D.oynuyor)return}
     }else if(videoMu(k)){
       var y=yuvaBul(k.kaynak);
@@ -270,16 +278,16 @@ function olustur(o){
     if(videoMu(k)){
       var y=yuvaBul(k.kaynak);if(!y){durdur();return}
       if(y.hata){durdur();olay('hata',{kod:y.hata,kaynak:k.kaynak});return}
-      if(y.yok){if(!raf)raf=istekKare(dongu);return}
+      if(y.yok){sesSurdur();if(!raf)raf=istekKare(dongu);return}
       rvfc=typeof y.el.requestVideoFrameCallback==='function';sesAyar(y);
       if(Math.abs(y.el.currentTime-z.kaynakT)>0.05)konumla(y,z.kaynakT);
       if(!y.hazir&&!y.yok)olay('bekle',true);
       var p;try{p=y.el.play()}catch(e){p=null}
       // yalnız otomatik oynatma reddi (NotAllowedError) sessize alır; yükleme yüzünden kesilen play (AbortError) loadeddata'da yeniden başlar
-      if(p&&typeof p.catch==='function')p.catch(function(e){if(!D.oynuyor||y!==simdikiYuva()||!(e&&e.name==='NotAllowedError'))return;y.el.muted=true;
+      if(p&&typeof p.catch==='function')p.catch(function(e){if(!D.oynuyor||y!==simdikiYuva()||!(e&&e.name==='NotAllowedError'))return;y.otoSessiz=true;y.el.muted=true;
         var q;try{q=y.el.play()}catch(e2){q=null}if(q&&typeof q.catch==='function')q.catch(function(){})});
       kareIste(y);
-    }
+    }else sesSurdur();
     if(!raf)raf=istekKare(dongu);
   }
   function sonraki(){
@@ -291,7 +299,7 @@ function olustur(o){
     if(D.oynuyor||!D.klipler.length)return;
     if(bitti||D.t>=C.toplamSure(D.klipler)-SON_PAY){D.t=0;bitti=false;var z=C.zamanKlip(D.klipler,0);indexKur(z?z.index:-1)}
     // Oynat kullanıcı hareketi: önceki otomatik oynatma reddinin sessize alması kalkar
-    yuvalar.forEach(function(y){y.el.muted=false});
+    yuvalar.forEach(function(y){y.otoSessiz=false;y.el.muted=false});
     D.oynuyor=true;olay('durum',{oynuyor:true});klipBaslat();if(D.oynuyor)ekSes('sesOynat');
   }
   function durdur(){
