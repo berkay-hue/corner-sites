@@ -40,6 +40,16 @@ export const APP_ROUTES = Object.freeze([
   // K1 Kütüphane deposu (src/varlik.js; AIVIDEO_F18 "kutuphane" kapalıyken 404). PUT gövdesi dosyanın kendisi (R2'ye akar).
   "GET /app/varlik", "POST /app/varlik", "GET /app/varlik/:id", "POST /app/varlik/:id", "POST /app/varlik/:id/sil",
   "GET /app/varlik/:id/kucuk", "GET /app/varlik/:id/imza", "PUT /app/varlik/:id/dosya", "PUT /app/varlik/:id/kucuk",
+  // K4 marka kiti (src/varlik.js; aynı bayrak/kapı, göç 0051)
+  "GET /app/marka-kit", "PUT /app/marka-kit", "POST /app/marka-kit/sil",
+  // K6 kütüphaneden yayın (src/varlik.js YAYIN_ROUTES; aynı bayrak/kapı + /publish/media plan/sayaç, göç yok)
+  "POST /app/varlik/:id/yayin",
+  // E1a editör projeleri (src/editor.js EDITOR_ROUTES; AIVIDEO_F18 "editor" kapalıyken 404, göç 0052)
+  "GET /app/editor", "POST /app/editor", "GET /app/editor/:id", "PUT /app/editor/:id", "POST /app/editor/:id/sil",
+  // E3 AI kurgu + E4 AI ile düzelt (src/editor-ai.js EDITOR_AI_ROUTES; aynı bayrak/kapı, kurgu 10 / revize 5 kredi, göç yok)
+  "POST /app/editor/:id/ai",
+  // E4 geçmiş + AI geri bildirimi (src/editor-gecmis.js EDITOR_E4_ROUTES; aynı bayrak, geri e-posta kapısında, göç 0053)
+  "GET /app/editor/:id/gecmis", "POST /app/editor/:id/gecmis", "POST /app/editor/:id/geri",
 ]);
 
 export const SITES = {
