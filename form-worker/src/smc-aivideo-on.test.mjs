@@ -108,7 +108,11 @@ test(`menü: ${menulu.length} sayfada data-aivideo yok, Kısa video'nun hemen ar
     const kap = H.indexOf('</a>', i);
     assert.ok(H.slice(i, kap).includes(`<span class="st-link-ad ck-yan__metin">${isim}</span>`), ad + ': görünür ad');
     assert.ok(H.slice(i, kap).includes('aria-hidden="true" focusable="false"'), ad + ': ikon gizli');
-    assert.equal((H.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+    /* E2: Editör sekme şeridi (nav.ed-sekme) kendi etkin sekmesinde ayrıca aria-current taşır; şerit dışında en çok bir tane */
+    const serit = H.match(/<nav class="ck-sekmeler ed-sekme"[^]*?<\/nav>/);
+    const disi = serit ? H.replace(serit[0], '') : H;
+    assert.equal((disi.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+    if (serit) assert.equal((serit[0].match(/aria-current="page"/g) || []).length, 1, ad + ': şeritte tek etkin sekme');
     /* Oluştur grubu sırası: LinkedIn, Kısa video, Editör, Görsel, Blog, Diğer araçlar */
     const g0 = H.indexOf('data-grup="olustur"'), g1 = H.indexOf('</div></details></div>', g0);
     assert.ok(g0 > 0 && g1 > g0, ad + ': Oluştur grubu');
@@ -176,7 +180,7 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f36', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f18', 'ust-hesap.js': 'f21' });
+    }, { 'aivideo.css': 'f18', 'aivideo.js': 'f36', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f18', 'ust-hesap.js': 'f21' });
     const sira = ['/assets/hak-cip.js?v=f18" defer', '/assets/studyo-kabuk.js?v=f23" defer', '/assets/ust-hesap.js?v=f21" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f10" defer', '/assets/aivideo-klip.js?v=f7" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',

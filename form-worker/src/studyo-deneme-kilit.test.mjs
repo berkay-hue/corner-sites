@@ -89,11 +89,11 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f36", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f36", "aivideo.css": "f18", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f9",
+    "editor.css": "f6", "editor-sekme.js": "f1", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f9",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f3",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
@@ -134,6 +134,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   for (const ad of ["aivideo-ses.js", "aivideo-seslendir.js", "aivideo-altyazi.js"]) assert.equal(sayi[ad], 4, ad);
   /* E1b: aivideo-mux.js + video-kodla.js iki AI Video + iki Editör sayfasında */
   for (const ad of ["aivideo-mux.js", "video-kodla.js"]) assert.equal(sayi[ad], 4, ad);
+  /* Dalga 2 / E2: Editör sekme şeridi betiği iki Editör + iki AI Video sayfasında */
+  assert.equal(sayi["editor-sekme.js"], 4, "editor-sekme.js");
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);

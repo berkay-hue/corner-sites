@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f21">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/editor.css?v=f5">
+<link rel="stylesheet" href="/assets/editor.css?v=f6">
 <link rel="stylesheet" href="/assets/editor-ai-panel.css?v=f1">
 <script src="/assets/varlik.js?v=f1" defer></script>
 <script src="/assets/editor-cizelge.js?v=f2" defer></script>
@@ -52,6 +52,7 @@
 <script src="/assets/smc-hesap.js?v=f30" defer></script>
 <script src="/assets/ust-hesap.js?v=f21" defer></script>
 <script src="/assets/hak-cip.js?v=f18" defer></script>
+<script src="/assets/editor-sekme.js?v=f1" defer></script>
 </head>
 <body class="hs-govde" data-sayfa="editor" data-korumali>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -90,10 +91,10 @@
           <p class="giris-p">Put the videos and images from your library on a timeline: reorder, trim and split them, then preview in 9:16, 1:1 or 16:9.</p>
         </div>
         <div class="ed-bas-eylem">
-          <a class="btn btn-cizgi" href="/en/ai-video" data-av-gecis hidden>AI Video</a>
           <button type="button" class="btn btn-cizgi" id="ed-disa" disabled>Export MP4</button>
         </div>
       </div>
+      <nav class="ck-sekmeler ed-sekme" aria-label="Editor sections"><div class="ck-sekmeler__liste"><a class="ck-sekme" href="/en/editor" data-ed-sekme="projeler" aria-current="page">Projects</a><a class="ck-sekme" href="/en/ai-video" data-ed-sekme="ai-video" hidden>AI Video</a><a class="ck-sekme" href="/en/ai-video?tab=viral-pro" data-ed-sekme="viral-pro" data-viralpro hidden>Viral Pro</a></div></nav>
       <div class="sheet ed-kapali" id="ed-kapali" role="status" hidden>
         <h2 class="ed-kapali-b">This feature isn’t enabled on your account yet</h2>
         <p>When the editor is turned on for your account, your projects will appear here. Meanwhile you can keep using your library.</p>

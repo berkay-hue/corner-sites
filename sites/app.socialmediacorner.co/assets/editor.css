@@ -1,4 +1,5 @@
-/* editor.css?v=f5 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f6 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+   f6 (Dalga 2 / E2 sekme şeridi): başlık altında Projeler / AI Video / Viral Pro bağlantı şeridi (.ed-sekme, kit .ck-sekmeler).
    İskelet: başlık + "MP4 dışa aktar / Export MP4" (proje açık ve klip varken etkin) + bayrak kapalı boş durumu + #ed-kok (editor.js çizer).
    f5 (E2): "Ses ve görünüm" bölümü (.ed-e2: müzik, seslendirme + satır içi hak onayı, altyazı, logo) + seçili klipte ses düzeyi/sessiz/geçiş (.ed-e2-klip).
    f4 (E5): dışa aktarma sonucu (.ed-sonuc: İndir / Kütüphaneye kaydet / Yayınla / Paylaş, kanal satırı, 25 MB uyarısı) + yayın kartı
@@ -211,3 +212,11 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-cakisma{border-color:CanvasText}
   .ed-tuval-k{border:1px solid CanvasText}
 }
+/* f6 Editör sekme şeridi (Projeler / AI Video / Viral Pro): kit .ck-sekmeler görünümü ama <a> bağlantıları; etkin sekme aria-current="page"
+   (kit yalnız aria-selected'ı boyar). Dar ekranda liste yatay kayar (kit overflow-x + data-tasma maskesi, editor-sekme.js). */
+.ed-sekme{min-width:0;max-width:100%}
+.ed-sekme .ck-sekme{text-decoration:none;color:var(--ck-mute)}
+.ed-sekme .ck-sekme:hover{color:var(--ck-fg)}
+.ed-sekme .ck-sekme[aria-current="page"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
+.ed-sekme .ck-sekme[hidden]{display:none}
+@media (forced-colors:active){.ed-sekme .ck-sekme[aria-current="page"]{border-color:Highlight;color:Highlight}}

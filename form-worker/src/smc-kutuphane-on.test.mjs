@@ -65,7 +65,7 @@ test(`menü: ${menulu.length} sayfada "Bağlı hesaplar"ın hemen ardından tek 
     assert.ok(i > 0, ad + ': Bağlı hesaplar bağlantısı');
     const son = H.indexOf('</a>', i) + 4;
     assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': Bağlı hesaplar\'ın hemen ardından');
-    assert.equal((H.match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+    assert.equal((H.replace(/<nav class="ck-sekmeler ed-sekme"[^]*?<\/nav>/, "").match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
     /* E1: Oluştur grubu LinkedIn, Kısa video, Editör, Görsel, Blog, Diğer araçlar (ayrı AI Video yok); Kütüphane Marka grubunda kalır */
     const g0 = H.indexOf('data-grup="olustur"'), g1 = H.indexOf('<details class="st-diger"', g0);
     const hrefler = (H.slice(g0, g1).match(/<a class="st-link" href="[^"]+"/g) || []).map((x) => x.slice(25, -1));

@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f36" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p4" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p5" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -98,7 +98,7 @@ function ortam({ kok = true, api = "https://api.test", jeton = "J".repeat(43), a
   const depo = ilk => { const m = new Map(Object.entries(ilk)); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
   const document = {
     querySelector: s => (s === 'meta[name="api-base"]' && api ? { getAttribute: () => api } : null),
-    getElementById: id => (id === "aivideo-kok" && kok ? {} : null),
+    getElementById: id => (id === "avp-panel" && kok ? {} : null),
     createElement: t => ({ tag: t }),
     head: { appendChild: e => head.push(e) },
     body: { appendChild: e => body.push(e) },
@@ -138,17 +138,17 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p4"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p5"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p4", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p5", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p5", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
 });
 
-test("yükleyici: #aivideo-kok yoksa veya biçim listesi boşsa yüklemez", () => {
+test("yükleyici: #avp-panel (E2 Viral Pro sekmesi) yoksa veya biçim listesi boşsa yüklemez", () => {
   const o = ortam({ kok: false, hak: { av: () => 0 } });
   o.window.smcHak.av({ aivideo_pro: PRO });
   assert.equal(o.head.length + o.body.length, 0);
@@ -244,11 +244,13 @@ function sahteDom(lang) {
     });
     return n;
   };
-  const ebeveyn = { eklenen: [], insertBefore(k) { this.eklenen.push(k); } };
-  const hedef = { parentNode: ebeveyn };
+  const panel = dugum("section");   // E2: kur() #avp-panel'in içine kurar (kart çerçevesi ve insertBefore yok)
+  panel.id = "avp-panel";
+  panel.attrs["aria-label"] = "Viral Pro";
+  panel.appendChild(dugum("p"));   // vp-kapi'nin "yükleniyor" satırı
   const document = {
     documentElement: { getAttribute: () => lang }, createElement: dugum, querySelector: () => null,
-    getElementById: id => (id === "aivideo-kok" ? hedef : null),
+    getElementById: id => (id === "avp-panel" ? panel : id === "avp-baslik" ? (panel.children.find(c => c.tag === "div") ? {} : null) : null),
   };
   const depo = { getItem: () => null, setItem() {} };
   const w = {
@@ -258,14 +260,18 @@ function sahteDom(lang) {
     SmcAvPro: PRO_CEKIRDEK,
   };
   A.kur(w);
-  return ebeveyn.eklenen[0];
+  return panel;
 }
 const bul = (n, f, out = []) => { if (f(n)) out.push(n); for (const c of n.children || []) bul(c, f, out); return out; };
 
 test("F19-11 arayüz: biçim çiplerinde burç ızgarası, ilk ne gördün, mum seç testi 'beta' etiketli (TR/EN), diğerleri etiketsiz", () => {
   for (const [lang, dil] of [["tr", "tr"], ["en", "en"]]) {
     const kart = sahteDom(lang);
-    assert.ok(kart && kart.id === "avp-kart", lang);
+    assert.ok(kart && kart.id === "avp-panel", lang);
+    assert.equal(kart.children[0].tag, "div", "yükleniyor satırı temizlendi " + lang);
+    assert.equal(kart.attrs["aria-labelledby"], "avp-baslik");
+    assert.equal(kart.attrs["aria-label"], undefined);
+    assert.equal(/ck-kart|av-kart/.test(kart.className), false, "kart çerçevesi yok");
     const fs = bul(kart, n => n.tag === "fieldset" && /avp-bicim/.test(n.className))[0];
     assert.ok(fs, "biçim alanı " + lang);
     const etiketler = bul(fs, n => n.tag === "label");

@@ -1,6 +1,7 @@
 /* AI Video sekmesi (F5+F6, F9): başlangıç istem alanı + Ayrıntılar (tarz kartları), taslak listesi, düzenleyici (önizleme + sahneler) ve Dışa aktar paneli.
    Renk, boşluk ve yazı yalnız kit/panel token'larıyla; ham renk, z-index, url() ve !important yok.
-   Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle. */
+   Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle.
+   f18 (Dalga 2 / E2): Editör sekme şeridi (.ed-sekme) + Viral Pro sekmesi #avp-panel; Viral Pro sekmesinde sayfa altı paylaş kartı gizli. */
 #aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu);--av-isaret:var(--accent-isaret);--av-zemin-soft:var(--accent-soft)}
 /* F8d renk uyumu: --av-vurgu/--av-onizleme-zemin JS'ten (SmcAvArayuz.temaUygula, .av-duzen üstünde). İşaret rengi tema mürekkebiyle
    karıştırılır: açık temada koyulaşır, koyuda açılır; 7 palet × açık/koyu yüzeye karşı ≥3:1 (aivideo-arayuz.test.mjs). Metin vurgu renginde yazılmaz. */
@@ -492,3 +493,13 @@ form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 .av-brif-ekle input{flex:1 1 12rem;min-width:0}
 .av-brif[hidden],.av-brif-liste[hidden]{display:none}
 @media (forced-colors:active){.av-brif-rozet[data-kaynak="sen"]{border-color:Highlight}}
+/* E2 (f18) Editör sekme şeridi (Projeler / AI Video / Viral Pro): kit .ck-sekmeler görünümü ama <a> bağlantıları; etkin sekme aria-current="page"
+   (kit yalnız aria-selected'ı boyar). Dar ekranda liste yatay kayar (kit overflow-x + data-tasma maskesi, editor-sekme.js). */
+.ed-sekme{min-width:0;max-width:100%;margin-bottom:var(--g2)}
+.ed-sekme .ck-sekme{text-decoration:none;color:var(--ck-mute)}
+.ed-sekme .ck-sekme:hover{color:var(--ck-fg)}
+.ed-sekme .ck-sekme[aria-current="page"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
+.ed-sekme .ck-sekme[hidden]{display:none}
+@media (forced-colors:active){.ed-sekme .ck-sekme[aria-current="page"]{border-color:Highlight;color:Highlight}}
+#avp-panel{max-width:none}
+#icerik[data-ed-sekme="viral-pro"] .av-paylas{display:none}
