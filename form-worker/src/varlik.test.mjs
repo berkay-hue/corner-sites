@@ -922,3 +922,90 @@ test("S fazı dolaylı kullanım: kutuphaneAcik (satır veya uid) basic/demo pla
     assert.equal(await V.kutuphaneAcik(env, 1), beklenen, `kutuphaneAcik ${plan} (uid)`);
   }
 });
+
+// E6c-ek-3: süresiz (MediaRecorder WebM, sure NULL) video kaydına Editör'ün okuduğu süre geriye dönük yazılır (POST /app/varlik/:id {sure})
+test("süre onarımı: yalnız sahibin video satırı, yalnız sure NULL iken; 0,1..36000 sn, 0,1 sn'ye yuvarlanır; var olan süre ezilmez", async () => {
+  const { db, call } = setup();
+  const p = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64, ad: "kayit.webm" } });
+  assert.equal(p.status, 200);
+  const id = p.body.id, sureDb = () => db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(id).sure;
+  assert.equal(sureDb(), null, "yüklemede süre yok");
+  // aralık ve tür: geçersiz değer 400 {field:"sure"}, satıra dokunulmaz
+  for (const sure of [0, 0.09, -1, 36000.01, Infinity, NaN, "12", true, [5], { s: 5 }]) {
+    const r = await call("POST", `/app/varlik/${id}`, { body: { sure } });
+    // JSON'da Infinity/NaN null olur → yalnız sure:null gövdesi: alan yok sayılır, başka alan da yok → 400 field ad
+    const alan = JSON.parse(JSON.stringify({ sure })).sure === null ? "ad" : "sure";
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", alan], String(sure));
+  }
+  assert.equal(sureDb(), null);
+  // başka kullanıcı (M) ve başka site (B) 404/401: IDOR yok, satır değişmez
+  assert.equal((await call("POST", `/app/varlik/${id}`, { token: tok("M"), body: { sure: 9 } })).status, 404);
+  assert.equal((await call("POST", `/app/varlik/${id}`, { token: tok("B"), body: { sure: 9 } })).status, 401);
+  assert.equal(sureDb(), null);
+  // geçerli: 0,1 sn'ye yuvarlanır, yanıt satırı taşır
+  const ok = await call("POST", `/app/varlik/${id}`, { body: { sure: 12.345 } });
+  assert.deepEqual([ok.status, ok.body.varlik.id, ok.body.varlik.sure, ok.body.varlik.ad], [200, id, 12.3, "kayit.webm"]);
+  assert.equal(sureDb(), 12.3);
+  // ezmez: ikinci istek 200 ama süre aynı kalır (yanıtta eski değer)
+  const iki = await call("POST", `/app/varlik/${id}`, { body: { sure: 40 } });
+  assert.deepEqual([iki.status, iki.body.varlik.sure], [200, 12.3]);
+  assert.equal(sureDb(), 12.3);
+  // yüklemede süresi olan video da ezilmez; ad ile birlikte gelirse ad yazılır, süre kalır
+  const q = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/mp4", boyut: 64, sure: 5 } });
+  const r2 = await call("POST", `/app/varlik/${q.body.id}`, { body: { sure: 7.5, ad: "mp4 adı" } });
+  assert.deepEqual([r2.status, r2.body.varlik.sure, r2.body.varlik.ad], [200, 5, "mp4 adı"]);
+  // sınırlar dahil: 0,1 ve 36000; 0,14 → 0,1; 35999,96 → 36000
+  for (const [gir, cik] of [[0.1, 0.1], [36000, 36000], [0.14, 0.1], [35999.96, 36000]]) {
+    const v = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+    const r = await call("POST", `/app/varlik/${v.body.id}`, { body: { sure: gir } });
+    assert.deepEqual([r.status, r.body.varlik.sure], [200, cik], String(gir));
+  }
+  // video dışı tür: 400 {field:"sure"}, ad da yazılmaz (tek istek bütün)
+  const g = await call("POST", "/app/varlik", { body: { tur: "gorsel", mime: "image/png", boyut: 64, ad: "görsel" } });
+  const rg = await call("POST", `/app/varlik/${g.body.id}`, { body: { sure: 3, ad: "değişmesin" } });
+  assert.deepEqual(rg.body, { ok: false, error: "bad_input", field: "sure" });
+  assert.deepEqual({ ...db.prepare("SELECT ad, sure FROM marka_varlik WHERE id = ?").get(g.body.id) }, { ad: "görsel", sure: null });
+  // çöpteki satır 404
+  const c = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+  assert.equal((await call("POST", `/app/varlik/${c.body.id}/sil`, { body: {} })).status, 200);
+  assert.equal((await call("POST", `/app/varlik/${c.body.id}`, { body: { sure: 4 } })).status, 404);
+  assert.equal(db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(c.body.id).sure, null);
+  // sure:null tek başına alan sayılmaz (eski gövde kuralı: ad/etiket yoksa field ad)
+  assert.deepEqual((await call("POST", `/app/varlik/${id}`, { body: { sure: null } })).body, { ok: false, error: "bad_input", field: "ad" });
+});
+
+test("süre onarımı yarışı: sahiplik denetiminden sonra satır başkasına geçse de onun süresi yazılmaz; arada süre yazılırsa ezilmez", async () => {
+  const s = setup();
+  const v = await s.call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+  const x = v.body.id, p0 = s.env.DB.prepare;
+  // 1) arada başka sekme süreyi yazdı: koşullu UPDATE ezmez
+  s.env.DB.prepare = sql => {
+    if (/^\s*UPDATE marka_varlik SET ad = COALESCE/.test(sql)) { s.env.DB.prepare = p0; s.db.prepare("UPDATE marka_varlik SET sure = 8.8 WHERE id = ?").run(x); }
+    return p0(sql);
+  };
+  const r = await s.call("POST", `/app/varlik/${x}`, { body: { sure: 3 } });
+  assert.deepEqual([r.status, r.body.varlik.sure], [200, 8.8]);
+  // 2) arada satır silinip aynı id M'nin süresiz videosuna geçti: A 404, M'nin satırı değişmez
+  const v2 = await s.call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+  const y = v2.body.id;
+  s.env.DB.prepare = sql => {
+    if (/^\s*UPDATE marka_varlik SET ad = COALESCE/.test(sql)) {
+      s.env.DB.prepare = p0;
+      s.db.prepare("DELETE FROM marka_varlik WHERE id = ?").run(y);
+      s.db.prepare("INSERT INTO marka_varlik (id, user_id, site, tur, mime, boyut, anahtar, durum) VALUES (?, 2, ?, 'video', 'video/webm', 10, 'v/2/m', 'hazir')").run(y, SMC);
+    }
+    return p0(sql);
+  };
+  const r2 = await s.call("POST", `/app/varlik/${y}`, { body: { sure: 3 } });
+  assert.deepEqual([r2.status, r2.body.error], [404, "not_found"]);
+  assert.equal(s.db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(y).sure, null, "M'nin satırı değişmedi");  // 3) sahiplik denetiminden sonra satır çöpe atıldı: UPDATE çöpteki satıra yazmaz (silindi_at IS NULL), yanıt 404
+  const v3 = await s.call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+  const z = v3.body.id;
+  s.env.DB.prepare = sql => {
+    if (/^\s*UPDATE marka_varlik SET ad = COALESCE/.test(sql)) { s.env.DB.prepare = p0; s.db.prepare("UPDATE marka_varlik SET silindi_at = '2026-12-22 10:00:00' WHERE id = ?").run(z); }
+    return p0(sql);
+  };
+  const r3 = await s.call("POST", `/app/varlik/${z}`, { body: { sure: 6, ad: "çöpte" } });
+  assert.deepEqual([r3.status, r3.body.error], [404, "not_found"]);
+  assert.deepEqual({ ...s.db.prepare("SELECT ad, sure FROM marka_varlik WHERE id = ?").get(z) }, { ad: "", sure: null }, "çöpteki satır değişmedi");
+});

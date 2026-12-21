@@ -153,6 +153,14 @@ const olcu = (v, alan, max, tam) => {
   return v;
 };
 
+// Video süresi (sn): POST /app/varlik'ta ve POST /app/varlik/:id onarımında aynı üst sınır (10 sa)
+const SURE_MIN = 0.1, SURE_MAX = 36000;
+// E6c-ek-3 onarım değeri: sonlu sayı SURE_MIN..SURE_MAX, 0,1 sn'ye yuvarlanır; değilse 400 bad_input {field:"sure"}
+const sureOnar = v => {
+  if (typeof v !== "number" || !Number.isFinite(v) || v < SURE_MIN || v > SURE_MAX) hata("bad_input", 400, { field: "sure" });
+  return Math.round(v * 10) / 10;
+};
+
 const COLS = "id, tur, mime, boyut, ad, etiket, en, boy, sure, durum, kucuk IS NOT NULL AS kucuk, created_at";
 const satirOut = r => ({ ...r, kucuk: Boolean(r.kucuk) });
 
@@ -310,7 +318,7 @@ async function olustur(c) {
   if (!Number.isSafeInteger(b.boyut) || b.boyut <= 0) hata("bad_input", 400, { field: "boyut" });
   if (b.boyut > TUR_MAX[b.tur]) hata("size", 413, { max: TUR_MAX[b.tur] });
   const ad = adOf(b.ad), etiket = etiketler(b.etiket);
-  const en = olcu(b.en, "en", 20000, true), boy = olcu(b.boy, "boy", 20000, true), sure = olcu(b.sure, "sure", 36000, false);
+  const en = olcu(b.en, "en", 20000, true), boy = olcu(b.boy, "boy", 20000, true), sure = olcu(b.sure, "sure", SURE_MAX, false);
   // Şifreleme anahtarı yoksa yükleme kapalı (düz nesne yazılmaz); sayaç ve satırdan önce
   if (!sifreHazir(env)) hata("not_ready", 503);
   const k = await db.prepare(KOTA_SQL).bind(c.user.id, c.site).first();
@@ -441,14 +449,23 @@ async function imza(c, id) {
   return { url: `${c.api}/v/${id}?s=${s}&h=${h}`, son: s };
 }
 
-// POST /app/varlik/:id {ad?, etiket?}
+// POST /app/varlik/:id {ad?, etiket?, sure?}
+// sure (E6c-ek-3, kendi kendini onarma): MediaRecorder WebM'lerinde tarayıcı yüklemede süre okuyamaz, satır sure NULL kalır; Editör
+// süreyi sonradan okuyunca buraya yazar. Yalnız video satırında (başka türde 400 bad_input {field:"sure"}) ve yalnız sure NULL iken
+// yazılır: koşul UPDATE'in içinde (yarışsız), var olan süre ezilmez (istek yine 200, yanıttaki varlik.sure eski değer). Sahiplik sahip()
+// + UPDATE/SELECT'teki user_id/site ile (IDOR yok); UPDATE de çöpteki satıra yazmaz (sahip() ile UPDATE arasında çöpe atılırsa).
+// Gün sayacı yok: satır başına en çok bir kez yazılabilir, sınırı satır kotası koyar.
 async function guncelle(c, id) {
   const b = c.body || {};
-  if (b.ad === undefined && b.etiket === undefined) hata("bad_input", 400, { field: "ad" });
+  if (b.ad === undefined && b.etiket === undefined && b.sure == null) hata("bad_input", 400, { field: "ad" });
   const r = await sahip(c, id);
   const ad = b.ad === undefined ? null : adOf(b.ad), etiket = b.etiket === undefined ? null : etiketler(b.etiket);
-  await c.env.DB.prepare("UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket) WHERE id = ? AND user_id = ? AND site = ?")
-    .bind(ad, etiket, r.id, c.user.id, c.site).run();
+  const sure = b.sure == null ? null : sureOnar(b.sure);
+  if (sure != null && r.tur !== "video") hata("bad_input", 400, { field: "sure" });
+  await c.env.DB.prepare(`UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket),
+      sure = CASE WHEN ? IS NOT NULL AND tur = 'video' AND sure IS NULL THEN ? ELSE sure END
+      WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL`)
+    .bind(ad, etiket, sure, sure, r.id, c.user.id, c.site).run();
   // Okuma da sahiplikle (id yeniden kullanılabilir: arada silinip başkasına geçen id'nin satırı dönmez)
   const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL`).bind(r.id, c.user.id, c.site).first();
   if (!s) hata("not_found", 404);
