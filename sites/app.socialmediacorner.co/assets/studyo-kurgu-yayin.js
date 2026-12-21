@@ -268,7 +268,7 @@ var ttP=null;
 var aiTercih,aiTercihP=null;
 function aiTercihAl(){if(!aiTercihP)aiTercihP=api('GET','/app/profile').then(function(y){
   if(!(y.data&&y.data.ok&&y.data.user)){aiTercihP=null;return false}
-  var t=y.data.user.profile&&y.data.user.profile.ai_etiket;aiTercih=t==='ac'||t==='kapali'?t:null;return aiTercih});return aiTercihP}
+  var t=y.data.user.profile&&y.data.user.profile.ai_etiket;aiTercih=t==='ac'||t==='kapali'?t:null;if(!aiTercih)aiTercihP=null;return aiTercih});return aiTercihP}
 function ttAl(yeni){if(!ttP||yeni)ttP=api('GET','/publish/tiktok/creator').then(function(y){if(!(y.data&&y.data.ok))ttP=null;return y});return ttP}
 
 var sayac=0,ackEsitle=null;
