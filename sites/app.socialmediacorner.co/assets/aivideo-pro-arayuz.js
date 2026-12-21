@@ -1,6 +1,8 @@
 /* F19-9 Viral Pro arayüzü (yalnız aivideo-vp-kapi.js yükler: /gen/quota aivideo_pro alanı = sunucu kapısı geçti).
    E2/E1r: AI Video › Viral Pro sekmesinin #avp-panel bölümüne kurulur (kart çerçevesi yok, kökün önüne eklenmez; sekme geçişi vp-kapi'de);
    aivideo.js'e ve standart/Yaratıcı/Viral akışına dokunmaz.
+   E1r-ek (?v=p6): panel role=tabpanel ve onu denetleyen sekme (.av-serit [role=tab][aria-controls=avp-panel], id'li) varsa
+   erişilebilir ad o sekmeden gelir (APG); şerit/sekme yoksa (eski düzen) yedek ad panelin kendi başlığıdır (#avp-baslik).
    Giriş: serbest istem (sohbet gibi), Pro rozeti, biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
@@ -126,7 +128,8 @@
     panel.textContent = '';   // vp-kapi'nin "yükleniyor" satırı
     panel.removeAttribute('aria-label');
     panel.removeAttribute('aria-busy');
-    panel.setAttribute('aria-labelledby', 'avp-baslik');
+    const sekme = panel.getAttribute('role') === 'tabpanel' ? d.querySelector('.av-serit [role="tab"][aria-controls="avp-panel"]') : null;
+    panel.setAttribute('aria-labelledby', sekme && sekme.id ? sekme.id : 'avp-baslik');   // APG: tabpanel adını sekmesinden alır
     const kart = panel;
     const ust = el('div', 'avp-ust'), bas = el('h2', 'av-baslik', M.baslik), roz = el('span', 'av-ozel-rozet avp-rozet', M.rozet);
     bas.id = 'avp-baslik'; bas.tabIndex = -1;
