@@ -14,6 +14,7 @@
    K6 (f23): kutDurum()===true iken seçicide 4. sekme "Kütüphanem" (varlik.js + varlik-yayin.js ilk gerekince yüklenir; seçilen
    varlık POST /app/varlik/:id/yayin ile media_url olur). ?kutuphane=<id>: ızgaradaki "Yayınla" yanıtı (sessionStorage
    smc-kut-yayin) formda seçili açılır. Kapı kapalı/bilinmiyorsa eski üç sekmeli seçici aynen.
+   f24: Kütüphanem sayfalı (kutListe(once) → liste {once}); /yayin 404'ünde liste doğrulanır (bayrak kapalıysa nötr metin).
    ÖRNEK kip yalnız yerel ya da önizleme adresinde (#ornek): sahte sunucu bellekte çalışır, hiçbir ağ isteği yapılmaz.
    Kurallar: kullanıcı/sunucu metni yalnız textContent ile yazılır; satır içi stil yok. Oturum anahtarı smc-oturum yalnız
    okunur. Saatler İstanbul saatidir (GMT+3). Metin uzunluğu publish.js gibi kod noktası sayılır. */
@@ -277,7 +278,7 @@
     var k = hk.kutuphane; if (k && (k.acik === true || k.acik === false)) return k.acik;
     try { return window.sessionStorage.getItem('smc-kutuphane') === '1' ? true : null; } catch (e) { return null; }
   }
-  var KUT_MV = { 'varlik.js': 'f1', 'varlik-yayin.js': 'f1' }, kutP = null;
+  var KUT_MV = { 'varlik.js': 'f1', 'varlik-yayin.js': 'f2' }, kutP = null;
   // varlik.js (liste, küçük resim önbelleği) + varlik-yayin.js (uygunluk, tek uçuş, hata metni) ilk gerekince yüklenir
   function kutModul() {
     if (window.smcVarlik && window.smcVarlik.liste && window.smcVarlikYayin) return Promise.resolve();
@@ -289,11 +290,13 @@
     kutP.then(null, function () { kutP = null; });
     return kutP;
   }
-  function kutListe() { return kutModul().then(function () { return window.smcVarlik.liste({}); }); }
+  // once: sunucu sayfa imleci (önceki yanıtın sonraki'si); medya seçici "Daha fazla göster" ile sonraki sayfayı ister
+  function kutListe(once) { return kutModul().then(function () { return window.smcVarlik.liste(once ? { once: once } : {}); }); }
   function kutResim(id) { return kutModul().then(function () { return window.smcVarlik.blobUrl(id, true); }); }
   function kutYayin(id) {
     return kutModul().then(function () {
-      return window.smcVarlikYayin.yayinla(id, function (yol) { return api('POST', yol, {}); });
+      // 404'te liste bir kez sorulur (o da 404 → bayrak kapalı, nötr metin; varlik-yayin.js f2)
+      return window.smcVarlikYayin.yayinla(id, function (yol) { return api('POST', yol, {}); }, function () { return window.smcVarlik.liste({}); });
     }, function () { return { ok: false, res: { status: 0, data: { ok: false, error: 'network' } } }; });
   }
   function kutHata(res, tur) {

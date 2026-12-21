@@ -1,7 +1,9 @@
-/* varlik-sayfa.js?v=f3 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f4 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
    K6 (f3): kütüphane açıkken (smcVarlikYayin.kutDurum()===true) yayınlanabilir kartta "Yayınla": POST /app/varlik/:id/yayin
    (varlik-yayin.js; çift tıklamada tek istek) -> {url,type,size} sessionStorage 'smc-kut-yayin'e, sonra yayın kuyruğu
    ?kutuphane=<id> ile açılır (kuyruk formu media_url'i doldurur; yayın hattı aynı). WebP/MOV ve 25 MB üstü pasif + neden; PDF'te düğme yok.
+   f4: /yayin 404'ünde liste bir kez doğrulanır (V.liste); o da 404 ise bayrak oturum sırasında kapanmıştır: nötr "Kütüphane şu an
+   kullanılamıyor" metni, kapı kapatılır (VY.kapali) ve ızgaradaki tüm Yayınla düğmeleri + nedenleri kalkar ("başka hesaba ait" denmez).
    K4 (f2): liste ilk kez açılınca üstte "Marka kiti" kartı (window.smcKit.kartKur, varlik-kit.js); kit 404/503 ise kart gizli kalır.
    smc-hesap.js'ten ÖNCE (defer) yüklenir; smc-hesap window.smcKutuphaneBasla(a) çağırır:
    a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}. API işi window.smcVarlik'te (varlik.js).
@@ -194,16 +196,25 @@ window.smcKutuphaneBasla=function(a){
     if(b.getAttribute('data-pasif')==='1'){a.bildir(VY.neden(VY.durum(v),v,DIL),'bilgi');return}
     if(ornekMi())return;if(a.bosMu(b))return;
     var bit=a.mesgul(b,L('Yayına hazırlanıyor…','Preparing to publish…'));
-    VY.yayinla(id,function(yol){return a.istek(yol,'POST',{})}).then(function(r){
+    VY.yayinla(id,function(yol){return a.istek(yol,'POST',{})},function(){return V.liste({})}).then(function(r){
       if(!r.ok){
         bit();var res=r.res||{};
         if(res.status===401){a.genelHata({_s:401,error:'auth'});return}
+        if(VY.kapaliMu&&VY.kapaliMu(res))yayinKaldir();
         a.bildir(VY.hataMesaj(res,DIL,v.tur),VY.proMu(res)?'uyari':'hata');
         if(VY.proMu(res)){var np=$('#not p');if(np){np.appendChild(d.createTextNode(' '));np.appendChild(el('a','bag',VY.metin('pro',DIL),{href:VY.PRO_YOL[DIL]}))}}
         return;
       }
       try{window.sessionStorage.setItem('smc-kut-yayin',JSON.stringify({id:id,url:r.url,type:r.type,size:r.size,ad:str(v.ad),tur:str(v.tur),mime:str(v.mime),t:Date.now()}))}catch(e){}
       window.location.assign(KUYRUK+'?kutuphane='+encodeURIComponent(id));
+    });
+  }
+  /* bayrak kapandı: Yayınla düğmeleri ve neden satırları kalkar (yeniden çizimde kutDurum artık true değil, düğme gelmez) */
+  function yayinKaldir(){
+    [].forEach.call(d.querySelectorAll('[data-vk="yayin"]'),function(b){
+      var nid=b.getAttribute('aria-describedby'),p=nid&&d.getElementById(nid);
+      if(p&&p.parentNode)p.parentNode.removeChild(p);
+      if(b.parentNode)b.parentNode.removeChild(b);
     });
   }
   function bul(id){for(var i=0;i<S.ogeler.length;i++)if(str(S.ogeler[i].id)===id)return S.ogeler[i];return null}

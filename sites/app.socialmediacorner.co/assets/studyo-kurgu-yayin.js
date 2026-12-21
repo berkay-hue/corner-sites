@@ -17,10 +17,7 @@
    sayfaları köprüyle eskisi gibi çalışır (SmcYayin tanımlanmaz). kaynak yalnız 'aivideo' ise POST /publish/jobs gövdesine girer.
    14.12 (AI Video F8, GENEL kip planla): "Planla" gün/saati Türkiye saatiyle (Europe/Istanbul) okunur (sunucu parseRunAt ile aynı
    yöntem); en erken 10 dakika sonrası, en geç 6 gün (yüklenen video 7 gün saklanır). Geçmiş, olmayan (saat geçişi) ve 6 günden uzak
-   saat için ayrı hata metni. Köprü kipi (Video/Görsel) eskisi gibi cihaz saatiyle, 5 dakika sınırıyla çalışır.
-   21.12 (Kütüphane K6, f13): SmcYayin.ac({..., varlikId}) kütüphaneden yayın yolu: dosya gövdesi yerine POST /app/varlik/:id/yayin
-   (gövde {}) çağrılır; yanıt /publish/media ile aynı ({ok,url,type,size}), sonrası (iş aç, onay, planla) aynen. İstemci 25 MB
-   denetimi bu yolda atlanır (sunucu 413 size döner); 404 not_found sahiplik metniyle, 400 varlik_tur ayrı metinle yazılır. */
+   saat için ayrı hata metni. Köprü kipi (Video/Görsel) eskisi gibi cihaz saatiyle, 5 dakika sınırıyla çalışır. */
 (function(){'use strict';
 var S0=window.Studyo,kc=S0&&S0.kurguKopru,GENEL=!(kc&&kc.kok);
 /* yerel köprü (GENEL): studyo-kurgu.js yardımcılarının aynısı; st/M SmcYayin.ac içinde hazır videoyla doldurulur */
@@ -32,7 +29,7 @@ function yerel(){
   function ikon(ad,cls){var s=dd.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
     s.setAttribute('class','ikon'+(cls?' '+cls:''));var p=dd.createElementNS(NS,'path');p.setAttribute('d',IK[ad]||'');s.appendChild(p);return s}
   function dugme(cls,ik,metin){var b=e1('button','btn '+cls);b.type='button';b.appendChild(ikon(ik));b.appendChild(e1('span',null,metin));return b}
-  var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,VARLIK:null,KAPAK:null,AI:false,AIU:false,MUZIK:false,slugMetin:'',onSonuc:null,
+  var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,KAPAK:null,AI:false,AIU:false,MUZIK:false,slugMetin:'',onSonuc:null,
     DOGRULA:t('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),
     MESGUL_NEDEN:t('Önceki istek sürüyor.','The previous request is still running.'),
     hesapYolu:function(){return en?'/en/hesap/settings':'/hesap/ayarlar'},
@@ -138,12 +135,7 @@ function medyaYukle(blob,tur){
   var t=oturum();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
   return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':tur},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku,ag);
 }
-/* K6: kütüphane varlığı seçiliyse medya /app/varlik/:id/yayin ile hazırlanır (yanıt /publish/media ile aynı); yoksa ham yükleme */
-function medyaKaynak(blob,tur){return c&&c.VARLIK?api('POST','/app/varlik/'+encodeURIComponent(c.VARLIK)+'/yayin',{}).then(function(y){if(y&&typeof y==='object')y.__varlik=true;return y}):medyaYukle(blob,tur)}
-function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)k=String(k);else if(y&&y.status===401)k='auth';else if(y&&y.status===503)k='not_ready';else k='server';
-  /* K6: kütüphane yolunda sahiplik 404'ü ve 413 kendi metniyle (kuyruk işinin not_found'u ile karışmaz) */
-  if(c&&c.VARLIK&&y&&y.__varlik){if(k==='not_found')return 'varlik_yok';if(k==='size')return 'varlik_size'}
-  return k}
+function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
 var HATA={
   not_found:T('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.','This post was not found. It may have been removed or belong to another account.'),
   state:T('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.','The status of this post changed in the meantime. Refresh to see the current version.'),
@@ -183,10 +175,6 @@ var HATA={
     :T('Video boyutu okunamadı. Sayfayı yenileyip yeniden dene.','The video size could not be read. Refresh the page and try again.'),
   rate:GORSEL?T('Bugünkü 20 görsel/video yükleme hakkın doldu. Yarın yeniden dene ya da görselleri indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 image/video uploads. Try again tomorrow, or download the images and add them by link in the queue.')
     :T('Bugünkü 20 video yükleme hakkın doldu. Yarın yeniden dene ya da videoyu indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 video uploads. Try again tomorrow, or download the video and add it by link in the queue.'),
-  /* POST /app/varlik/:id/yayin (K6) */
-  varlik_tur:T('Bu kütüphane dosyası yayınlanamaz. Yalnız görsel, logo ve video yayınlanır.','This library file can’t be published. Only images, logos and videos can be published.'),
-  varlik_yok:T('Bu dosya bulunamadı ya da başka bir hesaba ait. Kütüphaneyi yenileyip yeniden dene.','This file was not found or belongs to another account. Refresh the library and try again.'),
-  varlik_size:GORSEL?T('Bu dosya yayın sınırını aşıyor (25 MB).','This file exceeds the publishing limit (25 MB).'):T('Bu video yayın sınırını aşıyor (25 MB).','This video exceeds the publishing limit (25 MB).'),
   empty:GORSEL?T('Görsel boş üretildi. Yeniden dene.','The image came out empty. Try again.'):T('Video boş üretildi. Yeniden dene.','The video came out empty. Try again.')
 };
 /* GENEL kip planla: istemci denetimi metinleri (sunucunun 400 run_at cevabı HATA.run_at / run_at_media ile yazılır) */
@@ -840,9 +828,9 @@ function kartKur(pn){
       }
       s=dg2;
       if(o.taslak){indirBir();return Promise.all(s.map(function(p){return kanalIs(p,o)})).then(function(l){sonucYaz(l,o)})}
-      if(!c.VARLIK&&blob.size>MAX){ciktiYaz([hataMetni('size')],'hata');return null}
+      if(blob.size>MAX){ciktiYaz([hataMetni('size')],'hata');return null}
       S.durum(T('Video yükleniyor…','Uploading the video…'));
-      return medyaKaynak(blob,'video/'+ext).then(function(y){
+      return medyaYukle(blob,'video/'+ext).then(function(y){
         var kod=hataKodu(y);
         if(y.status===503||kod==='not_ready'){
           /* medya deposu kapalı: yedek yol (indir + medyasız taslak) */
@@ -976,12 +964,12 @@ function kartKur(pn){
       if(o.taslak)return taslakYol();
       /* yüklenecekler: karusel varsa ilk 10, yoksa yalnız 1. slayt */
       var yuk=jl.slice(0,s.some(function(p){return p.f==='carousel'})?KARUSEL_EN:1);
-      if(!c.VARLIK&&yuk.some(function(b){return b.size>MAX})){ciktiYaz([hataMetni('size')],'hata');return null}
+      if(yuk.some(function(b){return b.size>MAX})){ciktiYaz([hataMetni('size')],'hata');return null}
       var urls=[],dur=null,z=Promise.resolve();
       yuk.forEach(function(b,i){z=z.then(function(){
         if(dur)return null;
         S.durum(yuk.length>1?T('Görseller yükleniyor… ('+(i+1)+'/'+yuk.length+')','Uploading the images… ('+(i+1)+'/'+yuk.length+')'):T('Görsel yükleniyor…','Uploading the image…'));
-        return medyaKaynak(b,'image/jpeg').then(function(y){
+        return medyaYukle(b,'image/jpeg').then(function(y){
           if(y.data&&y.data.ok&&typeof y.data.url==='string'){urls.push(y.data.url);return}
           dur=y;
         });
@@ -1028,7 +1016,7 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
       c.st={aciklama:atifEkle(String(o.caption||''),o.atif),toplam:Math.max(0,Number(o.sureSn)||0),sahneler:[],mesgul:false,t:null};
       c.M={videoFormat:function(){return {ext:ext}},exportVideo:function(){return Promise.resolve({blob:blob,ext:ext})}};
-      c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.VARLIK=/^[1-9]\d{0,14}$/.test(String(o.varlikId==null?'':o.varlikId))?String(o.varlikId):null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.AIU=o.aiUretim===true;c.MUZIK=!!o.kullaniciMuzik;
+      c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.AIU=o.aiUretim===true;c.MUZIK=!!o.kullaniciMuzik;
       c.slugMetin=String(o.baslik||'');c.onSonuc=typeof o.onSonuc==='function'?o.onSonuc:null;
       var eski=host.querySelectorAll('.kr-yayin');for(var i=0;i<eski.length;i++)eski[i].remove();
       var ky=kartKur(host);

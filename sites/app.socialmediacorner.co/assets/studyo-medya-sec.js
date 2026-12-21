@@ -1,9 +1,11 @@
-/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m2).
+/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m3).
    window.Studyo.medyaSec = { ac(o), ekOku(id), hazirla(kayit, o), dosyaTur(mime) }
    Üç sekmeli kit modalı (ck-modal + ck-sekmeler); K6 (m2): o.kutuphane === true (çağıran kutDurum()===true ise verir) ve
    o.varlikListe + o.yayinVarlik varsa 4. sekme "Kütüphanem": varlık listesi varlik.js'ten (o.varlikListe → GET /app/varlik
    yanıtı; uygunluk/neden window.smcVarlikYayin.durum/neden), seçilen varlık o.yayinVarlik(id) → POST /app/varlik/:id/yayin
    ile media_url olur (dosya yüklenmez). Kapı kapalıysa sekme ve panel hiç kurulmaz: DOM eski üç sekmeyle aynı.
+   m3: Kütüphanem sayfalı (o.varlikListe(once) → {varliklar, sonraki}; "Daha fazla göster", uygun öğesiz sayfa atlanır). Liste ya da
+   yayin yanıtı bayrak kapalı derse (liste 404 / res.data.error 'kutuphane_kapali') nötr metin, kütüphane seçimleri düşer, kapı kapanır.
      · Stüdyoda üretilenler: bu tarayıcıdaki IndexedDB 'smc-ek' › 'dosya' kayıtları (yalnız okunur; sürüm 1, YÜKSELTİLMEZ,
        süpürme/silme yok — o iş studyo-linkedin.js'te). Kayıt bu hesabın değilse (sahip farklı) gösterilmez.
      · İçerik geçmişi: o.gecmis() → [{url,type,ad}] (çağıran /app/drafts + /publish/jobs'tan derler, tekilleştirir).
@@ -361,32 +363,84 @@
         panel.gecmis.appendChild(h('p', { class: 'ms-bos', text: L('İçerik geçmişi yüklenemedi. Sekmeyi yeniden açıp dene.', 'Content history could not be loaded. Reopen the tab to try again.') }));
       });
     }
-    // Kütüphanem (K6): yalnız kut; ilk açılışta bir kez listelenir (gorsel/logo/video, hazır)
-    var kutYuklendi = false;
-    function kutYukle() {
-      if (!kut || kutYuklendi) return;
-      kutYuklendi = true;
+    // Kütüphanem (K6, m3): yalnız kut; sayfalı (kutuphane-secici.js ile aynı: liste {once: sonraki}, "Daha fazla göster").
+    // Sunucu sayfası PDF ve yarım yüklemeleri de sayar; uygun öğesi olmayan sayfada bir sonrakine kendiliğinden geçilir (en çok 5).
+    // Liste 404 = kütüphane bayrağı kapalı (sunucu tüm /app/varlik yollarında 404): nötr metin + kapı kapanır.
+    var kutYuklendi = false, kutSonraki = null, kutGor = {}, kutUl = null, kutMesgul = false, kutKapandi = false, kutDaha = null;
+    if (kut) {
+      kutDaha = h('button', { type: 'button', class: 'ck-btn ck-btn--b ck-btn--ikincil ms-daha', hidden: true, text: L('Daha fazla göster', 'Show more') });
+      kutDaha.addEventListener('click', function () { kutYukle(true); });
+    }
+    function kutMetin(m) {
       bosalt(panel.kutuphane);
-      panel.kutuphane.appendChild(h('p', { class: 'ms-bos', text: L('Yükleniyor…', 'Loading…') }));
-      Promise.resolve(o.varlikListe()).then(function (j) {
+      kutUl = null;
+      panel.kutuphane.appendChild(h('p', { class: 'ms-bos', text: m }));
+    }
+    function kutKapat() {
+      var VY = W.smcVarlikYayin;
+      kutKapandi = true; kutSonraki = null;
+      if (VY && VY.kapali) VY.kapali();
+      secili = secili.filter(function (k) { return !(adaylar[k] && adaylar[k].kaynak === 'kutuphane'); });
+      kutMetin(VY && VY.metin ? VY.metin('kutuphane_kapali', EN ? 'en' : 'tr') : L('Kütüphane şu an kullanılamıyor. Sayfayı yenileyip yeniden dene.', 'Your library is not available right now. Refresh the page and try again.'));
+      isaretle();
+    }
+    function kutAday(v, VY) {
+      var st = VY.durum(v);
+      if (!st) return null; // PDF, yarım kalmış: listelenmez
+      var id = String(v.id), mime = String(v.mime || '').toLowerCase(); // lint-izin: MIME ASCII anahtar
+      if (kutGor[id]) return null;
+      kutGor[id] = 1;
+      var a = { anahtar: 'vk:' + id, kaynak: 'kutuphane', varlikId: id, tur: v.tur === 'video' ? 'video' : 'image', adet: 1,
+        ad: String(v.ad || '').slice(0, 120) || L('Adsız dosya', 'Untitled file'), mime: mime, boyut: Number(v.boyut) || 0, kucuk: !!v.kucuk };
+      if (st !== 'uygun') a.vkNeden = VY.neden(st, v, EN ? 'en' : 'tr');
+      else if (o.jpeg && mime === 'image/png') a.vkNeden = L('Instagram JPEG ister; kütüphanedeki PNG doğrudan gönderilemez. Bilgisayarından yükle sekmesinden ekle (JPEG’e çevrilir).', 'Instagram needs JPEG; a PNG from the library can’t be sent as is. Add it from Upload from device (it is converted to JPEG).');
+      return a;
+    }
+    function kutYukle(ek, atla) {
+      if (!kut || kutKapandi) return;
+      if (ek ? (kutMesgul || !kutSonraki) : (kutYuklendi && !atla)) return;
+      kutYuklendi = true; kutMesgul = true;
+      atla = atla || 0;
+      if (!ek && !atla) { kutGor = {}; kutUl = null; kutSonraki = null; kutMetin(L('Yükleniyor…', 'Loading…')); }
+      if (ek) { kutDaha.setAttribute('aria-disabled', 'true'); durumYaz(L('Yükleniyor…', 'Loading…')); }
+      var oncekiSay = kutUl ? kutUl.children.length : 0;
+      Promise.resolve(o.varlikListe(ek || atla ? kutSonraki : undefined)).then(function (j) {
+        kutMesgul = false;
+        if (ek) { kutDaha.removeAttribute('aria-disabled'); durumYaz(''); }
         var VY = W.smcVarlikYayin;
+        if (j && Number(j._s) === 404) { kutKapat(); return; }
         if (!VY || !j || j.ok === false || !Array.isArray(j.varliklar)) throw new Error('kutuphane');
-        var l = [];
-        j.varliklar.forEach(function (v) {
-          var st = VY.durum(v);
-          if (!st) return; // PDF, yarım kalmış: listelenmez
-          var id = String(v.id), mime = String(v.mime || '').toLowerCase(); // lint-izin: MIME ASCII anahtar
-          var a = { anahtar: 'vk:' + id, kaynak: 'kutuphane', varlikId: id, tur: v.tur === 'video' ? 'video' : 'image', adet: 1,
-            ad: String(v.ad || '').slice(0, 120) || L('Adsız dosya', 'Untitled file'), mime: mime, boyut: Number(v.boyut) || 0, kucuk: !!v.kucuk };
-          if (st !== 'uygun') a.vkNeden = VY.neden(st, v, EN ? 'en' : 'tr');
-          else if (o.jpeg && mime === 'image/png') a.vkNeden = L('Instagram JPEG ister; kütüphanedeki PNG doğrudan gönderilemez. Bilgisayarından yükle sekmesinden ekle (JPEG’e çevrilir).', 'Instagram needs JPEG; a PNG from the library can’t be sent as is. Add it from Upload from device (it is converted to JPEG).');
-          l.push(a);
-        });
-        listeKur(panel.kutuphane, l, L('Kütüphanende yayınlanabilir görsel, logo ya da video yok. Kütüphane sayfasından yükleyip burada seçebilirsin.', 'There are no publishable images, logos or videos in your library. Upload them on the Library page, then pick them here.'));
+        kutSonraki = j.sonraki != null && j.sonraki !== '' ? j.sonraki : null;
+        var l = j.varliklar.map(function (v) { return kutAday(v, VY); }).filter(Boolean);
+        if (l.length) {
+          if (!kutUl) { bosalt(panel.kutuphane); kutUl = h('ul', { class: 'ms-liste', role: 'list' }); panel.kutuphane.appendChild(kutUl); }
+          var ilkYeni = null;
+          l.forEach(function (x) { var li = ogeYap(x); if (!ilkYeni) ilkYeni = li; kutUl.appendChild(li); });
+          panel.kutuphane.appendChild(kutDaha);
+          isaretle();
+          if (ek) {
+            durumYaz(L((kutUl.children.length - oncekiSay) + ' dosya daha listelendi.', (kutUl.children.length - oncekiSay) + ' more files listed.'));
+            var b = ilkYeni && ilkYeni.querySelector && ilkYeni.querySelector('.ms-oge');
+            if (b && b.focus) { try { b.focus(); } catch (x) { /* yok */ } }
+          }
+        } else if (kutSonraki && atla < 5) {
+          // Bu sayfada yayınlanabilir öğe yok (PDF/yarım): sıradaki sayfaya kendiliğinden geç
+          kutYukle(ek, atla + 1); return;
+        }
+        if (!kutUl) {
+          kutMetin(L('Kütüphanende yayınlanabilir görsel, logo ya da video yok. Kütüphane sayfasından yükleyip burada seçebilirsin.', 'There are no publishable images, logos or videos in your library. Upload them on the Library page, then pick them here.'));
+          if (kutSonraki) panel.kutuphane.appendChild(kutDaha);
+        }
+        kutDaha.hidden = !kutSonraki;
       }).catch(function () {
-        kutYuklendi = false;
-        bosalt(panel.kutuphane);
-        panel.kutuphane.appendChild(h('p', { class: 'ms-bos', text: L('Kütüphane yüklenemedi. Sekmeyi yeniden açıp dene.', 'Your library could not be loaded. Reopen the tab to try again.') }));
+        kutMesgul = false;
+        if (ek || (atla && kutUl)) {
+          kutDaha.removeAttribute('aria-disabled'); durumYaz('');
+          uyariYaz(L('Daha fazla dosya yüklenemedi. Yeniden dene.', 'More files could not be loaded. Try again.'));
+          return;
+        }
+        kutYuklendi = false; kutSonraki = null;
+        kutMetin(L('Kütüphane yüklenemedi. Sekmeyi yeniden açıp dene.', 'Your library could not be loaded. Reopen the tab to try again.'));
       });
     }
     // Yükle
@@ -492,6 +546,8 @@
         ekle.removeAttribute('aria-disabled'); dlg.removeAttribute('aria-busy');
         if (!r.ok) {
           if (r.kod === 'not_ready') { yukleAcik = false; if (o.yukleKapandi) o.yukleKapandi(); yukleKur(); }
+          var VYk = W.smcVarlikYayin;
+          if (r.kod === 'kutuphane' && VYk && VYk.kapaliMu && VYk.kapaliMu(r.res)) kutKapat();
           var m = r.kod === 'kutuphane' ? (o.kutHata ? o.kutHata(r.res || { status: 0, data: { ok: false, error: 'network' } }, r.tur) : L('Kütüphane dosyası hazırlanamadı. Yeniden dene.', 'The library file could not be prepared. Try again.'))
             : YEREL_HATA[r.kod] && !r.res ? YEREL_HATA[r.kod] : o.hataMetni ? o.hataMetni(r.res || { status: 0, data: { ok: false, error: r.kod } }) : YEREL_HATA.media_type;
           durumYaz('');

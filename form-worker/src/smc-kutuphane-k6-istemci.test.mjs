@@ -1,10 +1,11 @@
 // SMC Kütüphane K6 (21.12): kütüphaneden yayınla — yalnız ön yüz (varlik-yayin.js + varlik-sayfa.js + studyo-medya-sec.js +
-// studyo-kuyruk.js + studyo-kurgu-yayin.js); sunucu kodu değişmez (sözleşme form-worker/src/varlik.js "K6").
+// studyo-kuyruk.js); sunucu kodu değişmez (sözleşme form-worker/src/varlik.js "K6"). studyo-kurgu-yayin.js K4 tabanında kalır.
 // a) Saf işlevler (varlik-yayin.js): uygunluk (tür/mime/boyut), hata metinleri TR+EN (403/404/400/413/415/429/503), tek uçuş, url aynen.
 // b) Kapı: kutDurum false/null (404/503 → bayrak kapalı/bilinmiyor) iken ızgarada Yayınla yok, medya seçici eski 3 sekme AYNEN.
 // c) Izgara: uygun türde Yayınla; webp/quicktime/25 MB üstü pasif + neden; pdf'te yok; çift tıklamada tek istek; url sessionStorage'a aynen.
 // d) Medya seçici 4. sekme "Kütüphanem": rol/aria-selected/ok tuşları; seçilen varlık yayin url'si o.sec'e (→ media_url) aynen.
-// e) Kuyruk ?kutuphane=<id>: kutOn media_url = yayin url'si aynen; kurgu-yayin kütüphane yolu; ?v sabitleri.
+// e) Kuyruk ?kutuphane=<id>: kutOn media_url = yayin url'si aynen; kurgu-yayin'de kütüphane yolu YOK (ölü yol kaldırıldı); ?v sabitleri.
+// Düzeltme turu: Kütüphanem sayfalı (d5); /yayin ya da liste 404'ü bayrak kapalıysa nötr metin + kapı kapanır (a5, c4, d6).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -175,9 +176,39 @@ test("a4) kutDurum: smcHak yok → false; acik false → false; acik true → tr
   assert.equal(VY.kutDurum(), false, "pencere yoksa (node) kapalı");
 });
 
+test("a5) yayinla + dogrula: /yayin 404 iken liste de 404 → 'kutuphane_kapali' (nötr metin, kapı kapanır); liste 200 → not_found kalır", async () => {
+  const kur = (hak) => { const oturum = new Depo({ "smc-kutuphane": "1" }); const win = { smcHak: hak, sessionStorage: oturum }; vm.runInNewContext(VY_SRC, { window: win }); return { vy: win.smcVarlikYayin, oturum } };
+  const ku = [];
+  const { vy } = kur({ ku: (x) => ku.push(x) });
+  let sorgu = 0;
+  const r = await vy.yayinla(31, () => Promise.resolve({ status: 404, data: { ok: false, error: "not_found" } }), () => { sorgu++; return Promise.resolve({ _s: 404, ok: false, error: "not_found" }) });
+  assert.equal(sorgu, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { ok: false, res: { status: 404, data: { ok: false, error: "kutuphane_kapali" } } });
+  assert.equal(vy.kapaliMu(r.res), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(ku)), [{ kutuphane: false }], "smcHak.ku ile kapı kapanır (menü gizlenir, smc:kutuphane olayı)");
+  for (const dil of ["tr", "en"]) {
+    assert.equal(vy.hataMesaj(r.res, dil, "gorsel"), VY.METIN[dil].kutuphane_kapali);
+    assert.doesNotMatch(vy.hataMesaj(r.res, dil), /başka bir hesaba|another account/);
+  }
+  const s200 = await vy.yayinla(32, () => Promise.resolve({ status: 404, data: { ok: false, error: "not_found" } }), () => Promise.resolve({ _s: 200, ok: true, varliklar: [] }));
+  assert.equal(s200.res.data.error, "not_found", "bayrak açık: sahiplik 404'ü");
+  assert.equal(vy.hataMesaj(s200.res, "tr"), VY.METIN.tr.not_found);
+  const red = await vy.yayinla(33, () => Promise.resolve({ status: 404, data: { ok: false, error: "not_found" } }), () => Promise.reject(new Error("ag")));
+  assert.equal(red.res.data.error, "not_found", "doğrulama ağ hatası → özgün yanıt");
+  let sorulmadi = true;
+  await vy.yayinla(34, () => Promise.resolve({ status: 413, data: { error: "size" } }), () => { sorulmadi = false; return {} });
+  await vy.yayinla(35, () => Promise.resolve({ status: 200, data: { ok: true, url: URL_Y } }), () => { sorulmadi = false; return {} });
+  assert.ok(sorulmadi, "yalnız 404'te doğrulanır");
+  const yok = kur(undefined);
+  await yok.vy.yayinla(36, () => Promise.resolve({ status: 404, data: { error: "not_found" } }), () => ({ _s: 404 }));
+  assert.equal(yok.oturum.getItem("smc-kutuphane"), null, "smcHak yoksa oturum önbelleği silinir");
+  assert.deepEqual(Object.keys(VY.METIN.tr).sort(), Object.keys(VY.METIN.en).sort(), "TR/EN anahtarlar eşit");
+});
+
 /* ---------- b+c) ızgara (varlik-sayfa.js yayinDugme/yayinla) ---------- */
-function izgaraKur({ lang = "tr", kapi = true, yanit } = {}) {
-  const d = belge(lang), istekler = [], bildirim = [], gidis = [], oturum = new Depo();
+function izgaraKur({ lang = "tr", kapi = true, yanit, liste } = {}) {
+  const d = belge(lang), istekler = [], bildirim = [], gidis = [], oturum = new Depo(), listeCagri = [];
+  d.querySelectorAll = (sel) => d.body.querySelectorAll(sel);
   const notP = new E("p", d);
   const ogeler = [
     { id: 11, ad: "Logo <b>x</b>", tur: "logo", mime: "image/png", boyut: 2000, durum: "hazir" },
@@ -201,13 +232,14 @@ function izgaraKur({ lang = "tr", kapi = true, yanit } = {}) {
   const EN = lang === "en";
   const ctx = {
     window: win, d, EN, DIL: EN ? "en" : "tr", KUYRUK: EN ? "/en/publish-queue" : "/yayin-kuyrugu", a, S: { ogeler },
+    V: { liste: (f) => { listeCagri.push(f); return Promise.resolve(liste ? liste() : { _s: 200, ok: true, varliklar: [] }) } },
     L: (tr, en) => (EN ? en : tr), str: (x) => (x == null ? "" : String(x)), ornekMi: () => false,
     $: (s) => (s === "#not p" ? notP : null), JSON, Date, encodeURIComponent,
     el: (tag, cls, txt, ozn) => { const e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (ozn) Object.keys(ozn).forEach((k) => e.setAttribute(k, ozn[k])); return e },
   };
-  vm.runInNewContext([kes(SAYFA, "function yayinDugme("), kes(SAYFA, "function yayinla("), kes(SAYFA, "function bul(")].join("\n") + "\nthis.yayinDugme=yayinDugme;this.yayinla=yayinla;", ctx);
+  vm.runInNewContext([kes(SAYFA, "function yayinDugme("), kes(SAYFA, "function yayinla("), kes(SAYFA, "function bul("), kes(SAYFA, "function yayinKaldir(")].join("\n") + "\nthis.yayinDugme=yayinDugme;this.yayinla=yayinla;", ctx);
   const dugme = (id) => { const v = ogeler.find((x) => x.id === id); return ctx.yayinDugme(v, String(id), v.ad) };
-  return { ctx, dugme, istekler, bildirim, gidis, oturum, notP, d };
+  return { ctx, dugme, istekler, bildirim, gidis, oturum, notP, d, listeCagri };
 }
 
 test("b1) kapı kapalı (kutDurum false / null = 404 bayrak kapalı ya da 503 bilinmiyor): ızgarada hiçbir kartta Yayınla yok", () => {
@@ -297,6 +329,27 @@ test("c3) pasif düğme istek atmaz, nedeni bildirir; hata yanıtları TR+EN met
   o.ctx.yayinla("11", o.dugme(11).b);
   await bekle(10);
   assert.deepEqual(o.bildirim, [{ m: "genel", t: 401 }], "401 → oturum akışı (genelHata)");
+});
+
+test("c4) ızgara: /yayin 404 + liste 404 (bayrak oturumda kapandı / eski sessionStorage) → tüm Yayınla düğmeleri kalkar, nötr metin (TR+EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const g = izgaraKur({ lang, yanit: () => ({ _s: 404, ok: false, error: "not_found" }), liste: () => ({ _s: 404, ok: false, error: "not_found" }) });
+    const kartlar = [11, 12, 13].map((id) => { const x = g.dugme(id); const k = g.d.createElement("div"); k.appendChild(x.b); if (x.p) k.appendChild(x.p); g.d.body.appendChild(k); return x });
+    g.ctx.yayinla("11", kartlar[0].b);
+    await bekle(10);
+    assert.equal(g.listeCagri.length, 1, "404'te liste bir kez sorulur");
+    assert.equal(g.bildirim[0].m, VY.METIN[lang].kutuphane_kapali, lang);
+    assert.doesNotMatch(g.bildirim[0].m, /başka bir hesaba|another account/);
+    assert.equal(g.d.body.querySelectorAll('[data-vk="yayin"]').length, 0, "düğmeler kalkar");
+    assert.equal(g.d.body.querySelectorAll('[id="vk-yn-13"]').length, 0, "pasif nedeni de kalkar");
+    assert.equal(g.gidis.length, 0);
+  }
+  const s = izgaraKur({ yanit: () => ({ _s: 404, ok: false, error: "not_found" }) });
+  const x = s.dugme(12); s.d.body.appendChild(x.b);
+  s.ctx.yayinla("12", x.b);
+  await bekle(10);
+  assert.equal(s.bildirim[0].m, VY.METIN.tr.not_found, "liste 200 → sahiplik metni");
+  assert.equal(s.d.body.querySelectorAll('[data-vk="yayin"]').length, 1, "düğme kalır");
 });
 
 /* ---------- d) medya seçici (studyo-medya-sec.js) ---------- */
@@ -411,6 +464,97 @@ test("d4) Kütüphanem hata: 403/404/413/415/429 → kutHata metni (TR+EN) uyar�
   assert.match(png.querySelector(".ms-oge-neden").textContent, /Instagram JPEG ister/);
 });
 
+const kutP = (dlg) => dlg.querySelectorAll(".ms-panel").find((p) => /-p-kutuphane$/.test(p.getAttribute("id") || ""));
+
+test("d5) Kütüphanem sayfalı: ilk sayfa + 'Daha fazla göster' sonraki sayfayı (once=sonraki) ekler; uygun öğesiz sayfa atlanır; tekrarlar elenir", async () => {
+  const v = (id, tur = "gorsel", mime = "image/jpeg") => ({ id, ad: "D" + id, tur, mime, boyut: 1000, durum: "hazir" });
+  const pdf = (id) => ({ id, ad: "P" + id, tur: "pdf", mime: "application/pdf", boyut: 1000, durum: "hazir" });
+  const SAY = {
+    "": { _s: 200, ok: true, varliklar: [v(1), v(2), pdf(3)], sonraki: "c2" },
+    c2: { _s: 200, ok: true, varliklar: [pdf(4), pdf(5), { id: 6, ad: "Yarım", tur: "gorsel", mime: "image/png", durum: "bekliyor" }], sonraki: "c3" },
+    c3: { _s: 200, ok: true, varliklar: [v(2), v(7, "video", "video/mp4")], sonraki: "c4" },
+    c4: { _s: 200, ok: true, varliklar: [v(8)], sonraki: null },
+  };
+  for (const lang of ["tr", "en"]) {
+    const { MS } = seciciKur(lang);
+    const cagri = [];
+    const dlg = MS.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: (once) => { cagri.push(once == null ? "" : once); return Promise.resolve(SAY[once || ""]) }, yayinVarlik: () => Promise.resolve({}) });
+    await bekle(10);
+    const anahtar = () => dlg.querySelectorAll(".ms-oge").map((b) => b.getAttribute("data-anahtar"));
+    assert.deepEqual(anahtar(), ["vk:1", "vk:2"]);
+    const daha = dlg.querySelector(".ms-daha");
+    assert.ok(daha, "Daha fazla göster düğmesi");
+    assert.equal(daha.hidden, false);
+    assert.equal(daha.textContent, lang === "en" ? "Show more" : "Daha fazla göster");
+    assert.equal(daha.getAttribute("type"), "button");
+    daha.click(); daha.click();
+    await bekle(20);
+    assert.deepEqual(cagri, ["", "c2", "c3"], "çift tıklama tek istek; PDF/yarım sayfası (c2) kendiliğinden atlanır");
+    assert.deepEqual(anahtar(), ["vk:1", "vk:2", "vk:7"], "tekrarlanan 2 elenir, yeni öğe sona eklenir");
+    assert.match(dlg.querySelector(".ms-durum").textContent, lang === "en" ? /1 more files listed/ : /1 dosya daha listelendi/);
+    daha.click();
+    await bekle(20);
+    assert.deepEqual(anahtar(), ["vk:1", "vk:2", "vk:7", "vk:8"]);
+    assert.equal(daha.hidden, true, "son sayfada gizlenir");
+  }
+  // İlk sayfada uygun öğe yoksa (yalnız PDF) ikinci sayfa kendiliğinden gelir; hiç yoksa boş metin
+  const { MS } = seciciKur();
+  const ilk = MS.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: (once) => Promise.resolve(once ? { _s: 200, ok: true, varliklar: [v(9)] } : { _s: 200, ok: true, varliklar: [pdf(1)], sonraki: "x" }), yayinVarlik: () => Promise.resolve({}) });
+  await bekle(20);
+  assert.deepEqual(ilk.querySelectorAll(".ms-oge").map((b) => b.getAttribute("data-anahtar")), ["vk:9"]);
+  const bos = MS.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: () => Promise.resolve({ _s: 200, ok: true, varliklar: [pdf(1)] }), yayinVarlik: () => Promise.resolve({}) });
+  await bekle(10);
+  assert.match(kutP(bos).querySelector(".ms-bos").textContent, /yayınlanabilir görsel, logo ya da video yok/);
+  // "Daha fazla" ağ hatası: eldeki öğeler kalır, uyarı yazılır, düğme yeniden denenebilir
+  let n = 0;
+  const hata = MS.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: () => (n++ ? Promise.reject(new Error("ag")) : Promise.resolve({ _s: 200, ok: true, varliklar: [v(1)], sonraki: "s" })), yayinVarlik: () => Promise.resolve({}) });
+  await bekle(10);
+  hata.querySelector(".ms-daha").click();
+  await bekle(10);
+  assert.equal(hata.querySelectorAll(".ms-oge").length, 1);
+  assert.match(hata.querySelector(".ms-uyari").textContent, /Daha fazla dosya yüklenemedi/);
+  assert.equal(hata.querySelector(".ms-daha").hidden, false);
+  assert.match(KUY, /function kutListe\(once\) \{ return kutModul\(\)\.then\(function \(\) \{ return window\.smcVarlik\.liste\(once \? \{ once: once \} : \{\}\); \}\); \}/, "kuyruk once'ı varlik.js liste'ye geçirir (kutuphane-secici ile aynı)");
+});
+
+test("d6) Kütüphanem bayrak kapalı: liste 404 → nötr metin + kapı kapanır; /yayin 'kutuphane_kapali' → kütüphane seçimi düşer, nötr metin", async () => {
+  for (const lang of ["tr", "en"]) {
+    const { MS } = seciciKur(lang);
+    const dlg0 = MS.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: () => Promise.resolve({ _s: 404, ok: false, error: "not_found" }), yayinVarlik: () => Promise.resolve({}) });
+    await bekle(10);
+    assert.equal(kutP(dlg0).querySelector(".ms-bos").textContent, VY.METIN[lang].kutuphane_kapali, lang);
+    assert.equal(dlg0.querySelectorAll(".ms-oge").length, 0);
+    const dh = dlg0.querySelector(".ms-daha");
+    assert.ok(!dh || dh.hidden, "Daha fazla göster görünmez");
+  }
+  // /yayin yanıtı bayrak kapalı derse: uyarı nötr, seçim düşer, panel nötr metne döner
+  const d = belge("tr");
+  let kapali = 0;
+  const win = { smcVarlikYayin: Object.assign({}, VY, { kapali: () => { kapali++ } }) };
+  const ctx = { window: win, document: d, URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} }, Blob, Image: class {}, Promise, setTimeout, console };
+  vm.runInNewContext(MS_SRC, ctx);
+  let secildi = false;
+  const res = { status: 404, data: { ok: false, error: "kutuphane_kapali" } };
+  const dlg = win.Studyo.medyaSec.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: () => Promise.resolve(LISTE), yayinVarlik: () => Promise.resolve({ ok: false, res }), kutHata: (r, tur) => VY.hataMesaj(r, "tr", tur), sec: () => { secildi = true } });
+  await bekle(10);
+  dlg.querySelector('[data-anahtar="vk:24"]').click();
+  dlg.querySelector(".ms-ekle").click();
+  await bekle(10);
+  assert.equal(dlg.querySelector(".ms-uyari").textContent, VY.METIN.tr.kutuphane_kapali);
+  assert.equal(kapali, 1, "kapı kapanır (VY.kapali)");
+  assert.equal(dlg.querySelectorAll(".ms-oge").length, 0, "kütüphane öğeleri kalkar");
+  assert.equal(kutP(dlg).querySelector(".ms-bos").textContent, VY.METIN.tr.kutuphane_kapali);
+  dlg.querySelector(".ms-ekle").click();
+  await bekle(10);
+  assert.equal(dlg.querySelector(".ms-uyari").textContent, "Önce bir öğe seç.", "seçim düştü");
+  assert.equal(secildi, false);
+  // liste 404'te de VY.kapali çağrılır
+  const dlg2 = win.Studyo.medyaSec.ac({ kutuphane: true, sekme: "kutuphane", varlikListe: () => Promise.resolve({ _s: 404, ok: false }), yayinVarlik: () => Promise.resolve({}) });
+  await bekle(10);
+  assert.equal(kapali, 2, "liste 404 → VY.kapali");
+  assert.equal(kutP(dlg2).querySelector(".ms-bos").textContent, VY.METIN.tr.kutuphane_kapali);
+});
+
 /* ---------- e) kuyruk + yayın kartı + ?v ---------- */
 test("e1) kuyruk ?kutuphane=<id>: kutOku aynı id/https/10 dk; kutOn media_url = yayin url'si AYNEN; WebM TikTok/YouTube'a geçer", () => {
   const oturum = new Depo();
@@ -429,36 +573,21 @@ test("e1) kuyruk ?kutuphane=<id>: kutOku aynı id/https/10 dk; kutOn media_url =
   assert.equal(ctx.kutOn(null).kutHata, true);
   const webm = ctx.kutOn({ id: "9", url: "https://medya.ornek.test/m/v.webm", tur: "video", mime: "video/webm" });
   assert.equal(webm.media_url, "https://medya.ornek.test/m/v.webm"); assert.equal(webm.platform, "tiktok"); assert.equal(webm.kutWebm, true);
-  assert.match(KUY, /return window\.smcVarlikYayin\.yayinla\(id, function \(yol\) \{ return api\('POST', yol, \{\}\); \}\);/, "seçici yolu da tek uçuşlu yayinla + gövde {}");
+  assert.ok(KUY.includes("return window.smcVarlikYayin.yayinla(id, function (yol) { return api('POST', yol, {}); }, function () { return window.smcVarlik.liste({}); });"), "seçici yolu da tek uçuşlu yayinla + gövde {} + 404 doğrulaması (liste)");
 });
 
-test("e2) yayın kartı (studyo-kurgu-yayin.js): varlikId verilince /publish/media yerine POST /app/varlik/:id/yayin; sonrası aynı; sahiplik/413 metinleri TR+EN", async () => {
-  const yollar = [];
-  const ctx = { c: { VARLIK: "77" }, encodeURIComponent, api: (y, yol, g) => { yollar.push([y, yol, g]); return Promise.resolve({ status: 404, data: { ok: false, error: "not_found" } }) }, medyaYukle: () => { throw new Error("dosya yüklenmemeli") } };
-  vm.runInNewContext(kes(KY, "function medyaKaynak(") + "\n" + kes(KY, "function hataKodu(") + "\nthis.medyaKaynak=medyaKaynak;this.hataKodu=hataKodu;", ctx);
-  const y = await ctx.medyaKaynak(new Blob(["x"]), "image/jpeg");
-  assert.deepEqual(JSON.parse(JSON.stringify(yollar)), [["POST", "/app/varlik/77/yayin", {}]]);
-  assert.equal(ctx.hataKodu(y), "varlik_yok", "sahiplik 404'ü kuyruk not_found'undan ayrı");
-  assert.equal(ctx.hataKodu({ status: 413, data: { error: "size" }, __varlik: true }), "varlik_size");
-  assert.equal(ctx.hataKodu({ status: 429, data: { error: "rate" }, __varlik: true }), "rate");
-  ctx.c.VARLIK = null;
-  let yuklendi = 0;
-  ctx.medyaYukle = () => { yuklendi++; return Promise.resolve({ status: 200 }) };
-  await ctx.medyaKaynak(new Blob(["x"]), "video/mp4");
-  assert.equal(yuklendi, 1, "varlikId yoksa eski /publish/media yolu");
-  assert.equal(ctx.hataKodu({ status: 404, data: { error: "not_found" } }), "not_found");
-  assert.match(KY, /varlik_yok:T\('Bu dosya bulunamadı ya da başka bir hesaba ait\. Kütüphaneyi yenileyip yeniden dene\.','This file was not found or belongs to another account\. Refresh the library and try again\.'\)/);
-  assert.match(KY, /T\('Bu video yayın sınırını aşıyor \(25 MB\)\.','This video exceeds the publishing limit \(25 MB\)\.'\)/);
-  assert.match(KY, /c\.VARLIK=\/\^\[1-9\]\\d\{0,14\}\$\/\.test\(/, "varlikId yalnız pozitif tam sayı");
+test("e2) yayın kartı (studyo-kurgu-yayin.js): kütüphane yolu YOK (ölü kod kaldırıldı, K4 tabanıyla aynı); yükleme yalnız /publish/media", () => {
+  assert.doesNotMatch(KY, /\/app\/varlik|VARLIK|medyaKaynak|varlik_yok|varlik_size/, "kartta kütüphane dalı yok (karuselde N kez /yayin riski)");
+  assert.equal((KY.match(/medyaYukle\(/g) || []).length, 3, "tanım + video + görsel/karusel çağrısı");
 });
 
 test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; varlik-yayin.js kütüphane sayfasında varlik-sayfa'dan önce; innerHTML yok", () => {
   const bekl = [
-    ["kutuphane.html", "varlik-yayin.js", "f1"], ["en/library.html", "varlik-yayin.js", "f1"],
-    ["kutuphane.html", "varlik-sayfa.js", "f3"], ["en/library.html", "varlik-sayfa.js", "f3"],
-    ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m2"], ["en/publish-queue.html", "studyo-medya-sec.js", "m2"],
-    ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f23"], ["en/publish-queue.html", "studyo-kuyruk.js", "f23"],
-    ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f13"]),
+    ["kutuphane.html", "varlik-yayin.js", "f2"], ["en/library.html", "varlik-yayin.js", "f2"],
+    ["kutuphane.html", "varlik-sayfa.js", "f4"], ["en/library.html", "varlik-sayfa.js", "f4"],
+    ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m3"], ["en/publish-queue.html", "studyo-medya-sec.js", "m3"],
+    ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f24"], ["en/publish-queue.html", "studyo-kuyruk.js", "f24"],
+    ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f12"]),
   ];
   for (const [s, dosya, v] of bekl) {
     const h = oku(s);
@@ -468,9 +597,9 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
   }
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const h = oku(s);
-    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f1") < h.indexOf("/assets/varlik-sayfa.js?v=f3"), s);
-    assert.match(h, /<script src="\/assets\/varlik-yayin\.js\?v=f1" defer><\/script>/);
+    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f4"), s);
+    assert.match(h, /<script src="\/assets\/varlik-yayin\.js\?v=f2" defer><\/script>/);
   }
-  assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f1', 'varlik-yayin\.js': 'f1' \}/);
+  assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f1', 'varlik-yayin\.js': 'f2' \}/);
   for (const [ad, src] of [["varlik-yayin.js", VY_SRC], ["medya-sec", MS_SRC], ["varlik-sayfa", SAYFA]]) assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|outerHTML/, ad);
 });
