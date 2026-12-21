@@ -9,6 +9,9 @@
 // ACAO yalnız app kökeni; <video crossOrigin="anonymous"> tuvali kirletmez; video/PDF indirmesi de bu adresle, dosya adı
 // content-disposition filename*). İmza anahtarı GEN_SALT (yeni secret yok).
 // Sahiplik her uçta user_id + site (publish-media.js mediaGet sahiplik denetlemez; o kalıp kopyalanmadı). SVG kabul edilmez.
+// Şifreleme (0054): yeni satırlar sifre = 1; dosya ve küçük resim R2'ye hesaba özgü anahtarla (varlik-depo.js, SSE-C) yazılır,
+// okuma da satır sahibinin (user_id + site) anahtarıyla. VARLIK_ANAHTAR yoksa yeni yükleme ve şifreli okuma 503 not_ready;
+// sifre = 0 (0054 öncesi) nesneler anahtarsız okunur. 0054 uygulanmadan (sifre sütunu yok) uçlar 503 not_ready.
 import { f18Acik } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
@@ -18,6 +21,8 @@ import { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni } from "./va
 // (varlik → publish → platform → varlik) yalnız istek anında kullanılır.
 import { mediaKapi } from "./publish.js";
 import { MEDIA_MAX, mediaStore, mediaTypeOk } from "./publish-media.js";
+// R2 VARLIK'e erişimin tek kapısı + hesap anahtarlı SSE-C şifreleme (göç 0054 sifre, secret VARLIK_ANAHTAR)
+import { DepoHazirDegil, sifreHazir, satirAnahtar, depoYaz, depoOku, depoSil } from "./varlik-depo.js";
 export { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni, kutuphaneMedyaBlok, semaVarlik } from "./varlik-blok.js";
 
 export const VARLIK_MAX_ADET = 250; // K0: kullanıcı başı dosya
@@ -135,7 +140,7 @@ const COLS = "id, tur, mime, boyut, ad, etiket, en, boy, sure, durum, kucuk IS N
 const satirOut = r => ({ ...r, kucuk: Boolean(r.kucuk) });
 
 async function sahip(c, id, ek = "") {
-  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ?${ek}`)
+  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum, sifre FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ?${ek}`)
     .bind(id, c.user.id, c.site).first();
   return r || hata("not_found", 404);
 }
@@ -186,6 +191,8 @@ async function olustur(c) {
   if (b.boyut > TUR_MAX[b.tur]) hata("size", 413, { max: TUR_MAX[b.tur] });
   const ad = adOf(b.ad), etiket = etiketler(b.etiket);
   const en = olcu(b.en, "en", 20000, true), boy = olcu(b.boy, "boy", 20000, true), sure = olcu(b.sure, "sure", 36000, false);
+  // Şifreleme anahtarı yoksa yükleme kapalı (düz nesne yazılmaz); sayaç ve satırdan önce
+  if (!sifreHazir(env)) hata("not_ready", 503);
   const k = await db.prepare(KOTA_SQL).bind(c.user.id, c.site).first();
   if ((Number(k?.adet) || 0) >= VARLIK_MAX_ADET) hata("kota_adet", 413, { max: VARLIK_MAX_ADET });
   if ((Number(k?.bayt) || 0) + b.boyut > VARLIK_MAX_BAYT) hata("kota_boyut", 413, { max: VARLIK_MAX_BAYT });
@@ -197,8 +204,8 @@ async function olustur(c) {
   // Kota yarışına karşı ekleme koşullu (iki eşzamanlı istekten biri geçer)
   const anahtar = `v/${c.user.id}/${hex(16)}`;
   const r = await db.prepare(
-    `INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, en, boy, sure)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ?) < ?
+    `INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, en, boy, sure, sifre)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1 WHERE (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ?) < ?
        AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ?) + ? <= ? RETURNING id`,
   ).bind(c.user.id, c.site, b.tur, mime, b.boyut, anahtar, ad, etiket, en, boy, sure, c.user.id, c.site, VARLIK_MAX_ADET, c.user.id, c.site, b.boyut, VARLIK_MAX_BAYT).first();
   if (!r) {
@@ -213,19 +220,20 @@ async function olustur(c) {
 
 // R2'ye akıt + put sonrası sihirli bayt; tutmazsa nesne silinir. Uzunluk hatası 400 length. VErr ile dönerse anahtarda nesne
 // kalmaz (put düşse de önceki sürüm, örn. eski küçük resim, silinir; satır ona göre güncellenir).
-async function yaz(env, req, key, size, mime) {
+// sk: satırın şifreleme anahtarı (sifre = 1) ya da undefined (eski düz satır); denetim okuması da aynı anahtarla.
+async function yaz(env, req, key, size, mime, sk) {
   const src = fixed(req.body, size);
   try {
-    await env.VARLIK.put(key, src.body, { httpMetadata: { contentType: mime } });
+    await depoYaz(env, key, src.body, mime, sk);
   } catch (e) {
-    if (lengthErr(e) || lengthErr(src.err())) { await env.VARLIK.delete(key); hata("length", 400); }
+    if (lengthErr(e) || lengthErr(src.err())) { await depoSil(env, key); hata("length", 400); }
     throw e;
   }
-  const o = await env.VARLIK.get(key, { range: { offset: 0, length: 16 } });
+  const o = await depoOku(env, key, { range: { offset: 0, length: 16 }, sk });
   const b = o ? new Uint8Array(await o.arrayBuffer()) : new Uint8Array(0);
-  if (!o || !sihirTutar(mime, b)) { await env.VARLIK.delete(key); hata("icerik", 415); }
+  if (!o || !sihirTutar(mime, b)) { await depoSil(env, key); hata("icerik", 415); }
   // FixedLengthStream'in olmadığı ortamda (Node testi) bildirilen boyut nesne boyutuyla da denetlenir
-  if (Number.isFinite(o.size) && o.size !== size) { await env.VARLIK.delete(key); hata("length", 400); }
+  if (Number.isFinite(o.size) && o.size !== size) { await depoSil(env, key); hata("length", 400); }
 }
 
 // PUT /app/varlik/:id/dosya: gövde dosyanın kendisi; content-type ve content-length POST'taki mime/boyut ile aynı olmalı
@@ -237,20 +245,21 @@ async function dosyaYukle(c, id) {
   if (size === 0 || !req.body) hata("empty", 400);
   if (size !== r.boyut) hata("length", 400);
   const db = c.env.DB, own = [id, c.user.id, c.site, r.anahtar];
+  const sk = await satirAnahtar(c.env, c.user.id, c.site, r.sifre); // anahtar yoksa R2'ye gitmeden 503
   try {
-    await yaz(c.env, req, r.anahtar, size, r.mime);
+    await yaz(c.env, req, r.anahtar, size, r.mime, sk);
   } catch (e) {
     // İçerik/uzunluk reddi (R2'ye yazılmıştı) satırı kapatır: yeniden deneme yeni POST ister, günlük sayaçtan düşer
     if (e instanceof VErr) {
       const d = await db.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? AND durum = 'yukleniyor' RETURNING kucuk").bind(...own).first();
-      if (d?.kucuk) await c.env.VARLIK.delete(d.kucuk);
+      if (d?.kucuk) await depoSil(c.env, d.kucuk);
     }
     throw e;
   }
   // Koşullu: put sürerken satır silindiyse (silme, hesap silme, temizlik; id yeniden kullanılmış olabilir → anahtar da eşleşir)
   // nesne yetim kalmasın diye silinir
   const ok = await db.prepare("UPDATE marka_varlik SET durum = 'hazir' WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? RETURNING id").bind(...own).first();
-  if (!ok) { await c.env.VARLIK.delete(r.anahtar); hata("not_found", 404); }
+  if (!ok) { await depoSil(c.env, r.anahtar); hata("not_found", 404); }
   return { id, durum: "hazir" };
 }
 
@@ -262,15 +271,16 @@ async function kucukYukle(c, id) {
   if (size === 0 || !req.body) hata("empty", 400);
   if (size > KUCUK_MAX) hata("size", 413, { max: KUCUK_MAX });
   const key = `${r.anahtar}.k`, db = c.env.DB, own = [id, c.user.id, c.site, r.anahtar];
+  const sk = await satirAnahtar(c.env, c.user.id, c.site, r.sifre); // küçük resim dosyayla aynı kipte (satırın sifre'si)
   try {
-    await yaz(c.env, req, key, size, mime);
+    await yaz(c.env, req, key, size, mime, sk);
   } catch (e) {
     // Reddedilen yeniden yükleme eski küçük resmi de sildi (aynı anahtar): satır silinmiş nesneyi göstermesin
     if (e instanceof VErr) await db.prepare("UPDATE marka_varlik SET kucuk = NULL WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ?").bind(...own).run();
     throw e;
   }
   const ok = await db.prepare("UPDATE marka_varlik SET kucuk = ? WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? RETURNING id").bind(key, ...own).first();
-  if (!ok) { await c.env.VARLIK.delete(key); hata("not_found", 404); }
+  if (!ok) { await depoSil(c.env, key); hata("not_found", 404); }
   return { id, kucuk: true };
 }
 
@@ -279,7 +289,7 @@ async function oku(c, id, kucuk) {
   const r = await sahip(c, id, " AND durum = 'hazir'");
   const key = kucuk ? r.kucuk : r.anahtar;
   if (!key) hata("not_found", 404);
-  const o = await c.env.VARLIK.get(key);
+  const o = await depoOku(c.env, key, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
   if (!o) hata("not_found", 404);
   const ct = o.httpMetadata?.contentType;
   const mime = kucuk ? (KUCUK_MIME.includes(ct) ? ct : "application/octet-stream") : izinliMime(r.mime);
@@ -300,6 +310,7 @@ const esit = (a, b) => { if (a.length !== b.length) return false; let d = 0; for
 async function imza(c, id) {
   if (!c.env.GEN_SALT) hata("not_ready", 503);
   const r = await sahip(c, id, " AND durum = 'hazir'");
+  if (Number(r.sifre) === 1 && !sifreHazir(c.env)) hata("not_ready", 503); // adres verilse de okunamazdı
   const s = Math.floor(Date.now() / 1000) + IMZA_SN;
   const h = await imzaHex(c.env, imzaMsg(id, r.anahtar, s));
   return { url: `${c.api}/v/${id}?s=${s}&h=${h}`, son: s };
@@ -313,7 +324,9 @@ async function guncelle(c, id) {
   const ad = b.ad === undefined ? null : adOf(b.ad), etiket = b.etiket === undefined ? null : etiketler(b.etiket);
   await c.env.DB.prepare("UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket) WHERE id = ? AND user_id = ? AND site = ?")
     .bind(ad, etiket, r.id, c.user.id, c.site).run();
-  const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ?`).bind(r.id).first();
+  // Okuma da sahiplikle (id yeniden kullanılabilir: arada silinip başkasına geçen id'nin satırı dönmez)
+  const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ?`).bind(r.id, c.user.id, c.site).first();
+  if (!s) hata("not_found", 404);
   return { varlik: satirOut(s) };
 }
 
@@ -334,9 +347,12 @@ async function sil(c, id) {
     r = await del().first();
   }
   if (!r) hata("not_found", 404);
-  await c.env.VARLIK.delete([r.anahtar, r.kucuk].filter(Boolean));
+  await depoSil(c.env, [r.anahtar, r.kucuk].filter(Boolean));
   return { id, silindi: true };
 }
+
+// Göç eksik (tablo yok, ya da 0054 öncesi sifre sütunu yok) ya da şifreleme anahtarı yok → 503 not_ready
+const hazirDegil = e => e instanceof DepoHazirDegil || noTable(e) || /no such column/i.test(String(e?.message || ""));
 
 // Bayrak → bağlama → tablo → uç. Kapalı bayrak 404 (var olmayan uç gibi). JSON dönen uç nesne verir, akış dönen Response.
 const gate = (fn, kimlikli) => async (c, id) => {
@@ -348,7 +364,7 @@ const gate = (fn, kimlikli) => async (c, id) => {
     return out instanceof Response ? out : json({ ok: true, ...out }, 200, c.origin);
   } catch (e) {
     if (e instanceof VErr) return json({ ok: false, error: e.code, ...e.extra }, e.status, c.origin);
-    if (noTable(e)) return json({ ok: false, error: "not_ready" }, 503, c.origin);
+    if (hazirDegil(e)) return json({ ok: false, error: "not_ready" }, 503, c.origin);
     throw e;
   }
 };
@@ -479,7 +495,7 @@ async function yayin(c, id) {
   // istemcinin "bu biçim yayınlanamaz" iletisini ve ızgarada Yayınla'yı gizlemesini sağlar (liste de mime döner).
   const rm = String(r.mime || "").toLowerCase();
   if (rm && !mediaTypeOk(rm)) hata("media_type", 415, { mime: rm });
-  const o = await c.env.VARLIK.get(r.anahtar);
+  const o = await depoOku(c.env, r.anahtar, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
   if (!o?.body) hata("not_found", 404);
   const type = String(o.httpMetadata?.contentType || r.mime || "").split(";")[0].trim().toLowerCase();
   const size = Number(o.size);
@@ -533,12 +549,15 @@ export async function varlikImzaGet(req, url, env) {
   if (Number(s) < simdi || Number(s) > simdi + IMZA_SN + 60) return plain(403, "imza");
   let r;
   try {
-    r = await env.DB.prepare("SELECT anahtar, mime, boyut, ad FROM marka_varlik WHERE id = ? AND durum = 'hazir'").bind(id).first();
+    r = await env.DB.prepare("SELECT anahtar, mime, boyut, ad, user_id, site, sifre FROM marka_varlik WHERE id = ? AND durum = 'hazir'").bind(id).first();
   } catch (e) {
-    if (noTable(e)) return plain(503, "not_ready");
+    if (hazirDegil(e)) return plain(503, "not_ready");
     throw e;
   }
   if (!r || !esit(await imzaHex(env, imzaMsg(id, r.anahtar, s)), h)) return plain(403, "imza");
+  // Şifre çözme anahtarı satırın sahibinden (imza anahtarı bilinse de başka hesabın anahtarı türetilemez); yoksa HEAD de 503
+  let sk;
+  try { sk = await satirAnahtar(env, r.user_id, r.site, r.sifre); } catch (e) { if (e instanceof DepoHazirDegil) return plain(503, "not_ready"); throw e; }
   const size = Number(r.boyut), mime = izinliMime(r.mime);
   const cd = { "content-disposition": indirBaslik(r.ad, mime, id) };
   const a = aralik(req.headers.get("range"), size);
@@ -546,7 +565,7 @@ export async function varlikImzaGet(req, url, env) {
   const len = a ? a.e - a.s + 1 : size;
   const hdr = { ...dosyaBaslik(mime, cd), ...V_CORS, "content-length": String(len), ...(a && { "content-range": `bytes ${a.s}-${a.e}/${size}` }) };
   if (req.method === "HEAD") return new Response(null, { status: a ? 206 : 200, headers: hdr });
-  const o = await env.VARLIK.get(r.anahtar, a ? { range: { offset: a.s, length: len } } : undefined);
+  const o = await depoOku(env, r.anahtar, { range: a ? { offset: a.s, length: len } : undefined, sk });
   if (!o) return plain(404, "not_found");
   return new Response(fixed(o.body, len).body, { status: a ? 206 : 200, headers: hdr });
 }
@@ -569,7 +588,7 @@ export async function varlikCleanup(env) {
     if (keys.length + k.length > 100) break;
     keys.push(...k); ids.push(r.id);
   }
-  await env.VARLIK.delete(keys);
+  await depoSil(env, keys);
   await del.bind(JSON.stringify(ids)).run();
 }
 

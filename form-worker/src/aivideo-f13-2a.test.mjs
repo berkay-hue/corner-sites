@@ -439,7 +439,7 @@ test("statik: not_metin sızmaz, satır sınırları, D1 bütçe satırı, yöne
   assert.ok(/smc-admin\.js\?v=a44\b/.test(admin), "?v F13-2b a41 → 18.12 tavan havuzları a42 → F18-9 TTS A/B a43 → 21.12 TTS v4 a44");
   const pj = read("./aivideo-puan.js");
   assert.match(pj, /const SAHNE_YAR_RE = \/\^av-sahne\\d\+-y\(\?:k\\d\*\)\?\$\/;/);
-  // gizlilik metinleri v9
-  assert.match(read("../../sites/app.socialmediacorner.co/kvkk.html"), /Metin sürümü: v9/);
-  assert.match(read("../../sites/app.socialmediacorner.co/en/privacy.html"), /Text version: v9/);
+  // gizlilik metinleri v10 (21.12 Kütüphane şifreleme)
+  assert.match(read("../../sites/app.socialmediacorner.co/kvkk.html"), /Metin sürümü: v10/);
+  assert.match(read("../../sites/app.socialmediacorner.co/en/privacy.html"), /Text version: v10/);
 });

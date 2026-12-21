@@ -46,7 +46,7 @@
 
 <main id="icerik" class="belge" tabindex="-1" aria-labelledby="h-kvkk">
   <h1 id="h-kvkk" tabindex="-1">KVKK Aydınlatma Metni</h1>
-  <p class="belge-tarih">Son güncelleme: 18 Aralık 2026 · Metin sürümü: v9</p>
+  <p class="belge-tarih">Son güncelleme: 21 Aralık 2026 · Metin sürümü: v10</p>
   <p>Bu metin, Social Media Corner Stüdyo’yu (app.socialmediacorner.co) kullanırken kişisel verilerinin nasıl işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 10. maddesi uyarınca anlatır.</p>
 
   <section class="belge-ozet" aria-labelledby="ozet">
@@ -54,6 +54,7 @@
     <ul>
       <li>Araçlar yalnız hesabınla giriş yaptığında çalışır. Yazdığın konu taslak üretmek için yapay zekâ sağlayıcısına (ABD) iletilir; taslaklar konusuyla birlikte hesabındaki geçmişe kaydedilir, 3 gün saklanır, sonra otomatik silinir.</li>
       <li>Hesap açarsan adın, e-postan ve marka sesin sen silene kadar saklanır. Taslakların 3 gün saklanır, sonra otomatik silinir.</li>
+      <li>Kütüphaneye yüklediğin dosyalar hesabına özel bir anahtarla şifreli saklanır ve yalnız senin hesabından görülebilir; başka firmalar erişemez.</li>
       <li>Verilerini Ayarlar’dan indirebilir, hesabını aynı yerden silebilirsin.</li>
       <li>Verilerin satılmaz ve reklam için kullanılmaz.</li>
       <li>Soru ve talepler için: <a href="mailto:info@saascorner.co">info@saascorner.co</a></li>
@@ -131,6 +132,12 @@
         <li>yayının sonucu.</li>
       </ul>
       Hiçbir gönderi senin onayın olmadan yayınlanmaz.</li>
+    <li><strong>Kütüphaneye yüklediğin dosyalar:</strong> Kütüphane’yi kullanırsan şunlar saklanır:
+      <ul>
+        <li>yüklediğin logo, görsel, video ve PDF dosyaları ile tarayıcında üretilen küçük resimleri,</li>
+        <li>dosyaların adı, etiketleri, türü, boyutu, en-boy ve süre bilgisi ile yüklenme zamanı.</li>
+      </ul>
+      Dosyalar ve küçük resimler Cloudflare R2 depolamasında, hesabına özel bir anahtarla şifrelenmiş olarak saklanır. Bu anahtar hesabına özgüdür ve sunucumuzda gizli tutulan bir ana anahtardan türetilir; tarayıcına, yanıtlara ya da yapay zekâ istemlerine girmez. Dosyalar yalnız senin hesabınla giriş yaptığında görülebilir; başka firmaların hesapları senin dosyalarını listeleyemez, açamaz ya da indiremez. Video oynatmak ya da video veya PDF indirmek için 15 dakika geçerli, yalnız o dosyaya ait imzalı bir bağlantı oluşturulur. Yapay zekâ özelliklerine dosyanın kendisi gönderilmez (6. bölüm). Kütüphane’den bir dosyayı yayınladığında, platformun dosyayı indirebilmesi için yayın kuyruğunun geçici deposuna tahmin edilemez bir adresle şifresiz bir kopyası konur; bu kopya 7 gün sonra kendiliğinden silinir.</li>
     <li><strong>Otomatik blog:</strong> Blog siteni bağlarsan şunlar işlenir:
       <ul>
         <li>sitenin adresi ve platformu, seçtiğin ayarlar (günler, saat, dil, ton, site tanımı ve konu listesi),</li>
@@ -172,7 +179,7 @@
   <h2 id="aktarim">5. Kimlere aktarıyoruz</h2>
   <p>Kişisel verilerin yalnız hizmeti sunmak için gerektiği kadar şu alıcılara aktarılır:</p>
   <ul>
-    <li><strong>Cloudflare, Inc. (ABD):</strong> barındırma, veritabanı, bot doğrulaması (Turnstile) ve e-posta yönlendirme.</li>
+    <li><strong>Cloudflare, Inc. (ABD):</strong> barındırma, veritabanı, Kütüphane dosyalarının depolanması (R2; hesabına özel anahtarla şifreli), bot doğrulaması (Turnstile) ve e-posta yönlendirme.</li>
     <li><strong>Anthropic, PBC (ABD):</strong> yapay zekâ ile taslak üretimi. Ayrıntısı 6. bölümde.</li>
     <li><strong>Google LLC (Google Workspace):</strong> şifre sıfırlama gibi hesap e-postalarının gönderimi ve ekibimize iletilen form ve kayıt bildirimlerinin e-posta kutusunda tutulması.</li>
     <li><strong>iyzico Ödeme Hizmetleri A.Ş. (Türkiye):</strong> Ücretli plan için kartla ödeme yaptığında ödemenin alınması ve işlenmesi için. Kart bilgilerini doğrudan iyzico’nun ödeme ekranına girersin; kart bilgilerini biz görmeyiz ve saklamayız.</li>
@@ -189,6 +196,7 @@
     <li>Taslak istediğinde konu metnin, seçimlerin ve varsa marka sesin Anthropic’in yapay zekâ hizmetine gönderilir. Taslaklar bu hizmette otomatik olarak üretilir.</li>
     <li>AI video istediğinde brifin (konu, hedef kitle, verdiğin rakamlar ve seçimlerin) video planını üretmek için Anthropic’e gönderilir; kullanım kayıtlarımızda yalnız token sayıları tutulur, istem ve yanıt metni saklanmaz. Üretilen plan, aynı istek için hakkın ikinci kez düşmesin diye 24 saat saklanır.</li>
     <li>AI videoya verdiğin puan (yıldız, seçtiğin etiketler ve yazdığın not) videoları geliştirmek için saklanır; notun hiçbir yapay zekâ istemine girmez. Puan verdiğinde kötüye kullanımı (aynı kişinin birçok hesapla oy vermesini) önlemek için IP adresinin kısaltılmış hâlinden (IPv4'te son kısmı, IPv6'da ilk 48 bitten sonrası atılır) tek yönlü şifrelenmiş bir iz üretilir; IP adresinin kendisi saklanmaz. Bu iz 92 gün sonra silinir.</li>
+    <li>Taslak ya da AI video Kütüphane’ndeki dosyaları kullandığında Anthropic’e her dosyadan yalnız kimlik numarası, türü, adı ve etiketleri gönderilir. Editörde yapay zekâyla kurgu ya da düzeltme istediğinde yazdığın amaç, ton ve düzeltme isteği, seçtiğin platform ve hedef süre, kurgudaki metinler ve başlık, kliplerin kimlik numarası ve tarayıcında çıkarılan özeti (süre, en-boy, sessiz aralıklar, sahne geçişleri) ile klibe yazdığın not gönderilir. Dosyanın kendisi, görüntüsü ya da sesi yapay zekâya gönderilmez.</li>
     <li>Araçlar yalnız hesabınla çalışır. Üretilen taslaklar konusu ile birlikte senin taslak geçmişine yazılır ve 3 gün saklanır.</li>
     <li><strong>Konu alanına ve marka sesi örneklerine kişisel veri yazma.</strong> Bunlara başkalarının adı, iletişim bilgisi, müşteri bilgisi, sağlık ya da diğer özel nitelikli veriler dahildir.</li>
     <li>Yapay zekâ çıktıları yanlış, eksik veya uygunsuz olabilir. Bir taslağı paylaşmadan önce oku ve düzelt.</li>
@@ -200,6 +208,7 @@
     <li><strong>Taslak geçmişi:</strong> 3 gün; sonra otomatik silinir. Taslakları daha önce tek tek de silebilirsin.</li>
     <li><strong>Otomatik blog yazılarının metni:</strong> yazı gönderildikten, yayınlandıktan, iptal edildikten ya da başarısız olduktan 3 gün sonra silinir; başlık ve durum kaydı kalır.</li>
     <li><strong>Hesap bilgileri, marka sesi, bağlı hesaplar, bağlı blog siteleri ve yayın işleri:</strong> sen silene ya da hesabını silene kadar. Bir sosyal hesabın ya da blog sitesinin bağlantısını kaldırınca ona ait anahtarlar hemen silinir.</li>
+    <li><strong>Kütüphane dosyaları ve küçük resimleri:</strong> sen silene ya da hesabını silene kadar. Bir dosyayı sildiğinde dosya ve küçük resmi depodan hemen silinir. Yarıda kalan yüklemeler 24 saat sonra temizlenir. Yayınladığın dosyanın geçici kopyası 7 gün sonra kendiliğinden silinir.</li>
     <li><strong>Oturum:</strong> en çok 30 gün ya da çıkış yapana kadar.</li>
     <li><strong>Güvenlik kayıtları (IP adresi ve e-posta):</strong> 1 gün.</li>
     <li><strong>AI video puanları:</strong> en çok 365 gün; puandaki kısaltılmış, tek yönlü şifrelenmiş IP izi 92 gün.</li>
@@ -207,7 +216,7 @@
     <li><strong>Kullanım sınırı özetleri:</strong> 2 gün. Kişiyle ilişkilendirilemeyen toplam günlük sayılar süresiz tutulabilir.</li>
     <li><strong>Form kayıtları (bekleme listesi, teklif formu ve kayıt bildirimi):</strong> en çok 12 ay. Gönderildiği tarihten 12 ay sonra sunucumuzdan otomatik silinir; silinmesini istersen daha önce elle sileriz. Kayıt bildirimi hesabını silince de hemen silinir. Ekibimize giden e-posta kopyaları bu otomatik silmeye girmez; istediğinde elle silinir.</li>
   </ul>
-  <p>Hesabını sildiğinde hesabına bağlı tüm kayıtlar hemen silinir. Bağlı platformların erişim anahtarları da silinir. Uygulamaya verdiğin izni LinkedIn, Instagram ya da TikTok ayarlarından ayrıca kaldırabilirsin. Güvenlik kayıtları ise 1 gün içinde kendiliğinden silinir.</p>
+  <p>Hesabını sildiğinde hesabına bağlı tüm kayıtlar hemen silinir. Kütüphane dosyaların ve küçük resimleri depodan, yayın işlerinde kullanılan geçici kopyalar da yayın deposundan silinir; kalan geçici kopyalar en geç 7 gün içinde kendiliğinden silinir. Bağlı platformların erişim anahtarları da silinir. Uygulamaya verdiğin izni LinkedIn, Instagram ya da TikTok ayarlarından ayrıca kaldırabilirsin. Güvenlik kayıtları ise 1 gün içinde kendiliğinden silinir.</p>
 
   <h2 id="cerez">8. Çerezler ve tarayıcında tutulanlar</h2>
   <p>Bu bölüm aynı zamanda panelin <strong>Çerez Politikası</strong>’dır. Panel reklam, profilleme ya da izleme çerezi kullanmaz ve kendi çerezini koymaz; oturumun bile çerezde değil, tarayıcının yerel deposunda (localStorage ya da sessionStorage) durur. Aşağıdakilerin hepsi panelin çalışması ya da senin seçtiğin ayarları hatırlaması için gereklidir; bu yüzden ayrıca onay istemiyoruz. Tabloda isteklerle sunucumuza gittiği yazmayanlar tarayıcından çıkmaz. Ana sitenin (socialmediacorner.co) çerezleri için <a href="https://socialmediacorner.co/cerez-politikasi">Çerez Politikası</a> sayfasına bak.</p>
@@ -285,7 +294,7 @@
   <ul>
     <li><strong>Hesabın varsa:</strong> <a href="/hesap/ayarlar">Ayarlar</a> sayfasında şu iki işlemi hemen yapabilirsin:
       <ul>
-        <li>“Verilerimi indir” ile hesabına ait verileri tek dosya olarak indirmek,</li>
+        <li>“Verilerimi indir” ile hesabına ait verileri tek dosya olarak indirmek (Kütüphane’den dosyaların listesi ve üst verisi bu dosyaya girer; dosyaların kendisini Kütüphane’den tek tek indirebilirsin),</li>
         <li>“Hesabı sil” ile hesabını ve bağlı tüm kayıtları silmek.</li>
       </ul></li>
     <li><strong>E-postayla:</strong> <a href="mailto:info@saascorner.co">info@saascorner.co</a> adresine, kimliğini doğrulayabilmemiz için mümkünse hesabında ya da formda kullandığın e-posta adresinden yaz.</li>
