@@ -1,6 +1,6 @@
 // node --test src/smc-editor-e6c-istemci.test.mjs — Editör E6c (önizleme/kayıt geçişleri + aralıklı ses çözme) istemci testleri.
 // H9: editor-oynat.js havuzPlan/slotAta — aynı kaynaktan ardışık parça öbür yuvaya önceden yüklenir (anahtar "kaynak#sıra").
-// H10: editor-disa.js akisKarar — klip sırası değişince eşikten bağımsız seek; klip içinde SAPMA eşiği.
+// H10: editor-disa.js akisKarar — klip sırası değişince SAPMA'dan bağımsız (kayma > SINIR_ESIK) seek, hedefteyse 'sira'; klip içinde SAPMA.
 // H4: editor-disa.js aralıklı çözme — sinirDenetle/klipUyari kuralı (destekli: klip süresi, desteksiz: kaynak süresi, E6a aynen),
 //     sesAraliklari, ornekSec, bayParcalari, moovBul (Range), sesIzi (AivideoMux ile kurulmuş MP4), aralikCoz (sahte AudioDecoder:
 //     yerleşim + başarı/iptal/hata yolunda close), aralikSes / sesHazirla uçtan uca ve eski yola dönüş (bellek koruması).
@@ -47,22 +47,28 @@ test('H9 havuzPlan: aynı kaynaktan ardışık parçalar [A0-5, A5-10, A10-15, B
 });
 
 /* ---------------- H10 ---------------- */
-test('H10 akisKarar: başka öğe → baslat; aynı öğe + klip sırası değişti → eşikten bağımsız seek; klip içinde SAPMA (0,3) eşiği', () => {
+test('H10 akisKarar: başka öğe → baslat; aynı öğe + klip sırası değişti → kayma > 0,05 ise seek, değilse sira; klip içinde SAPMA (0,3)', () => {
   const el = {}, el2 = {};
   assert.equal(D.akisKarar({ el: null, index: -1 }, { el, index: 0, cur: 0, hedef: 0, seeking: false }), 'baslat');
   assert.equal(D.akisKarar({ el: el2, index: 0 }, { el, index: 1, cur: 0, hedef: 0, seeking: false }), 'baslat');
   // [A0-5][A5.2-10]: sınırda cur 5,0, hedef 5,2 → fark 0,2 < SAPMA; eski kural null verirdi (0,2 sn kayma kalırdı)
   assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5, hedef: 5.2, seeking: false }), 'seek');
-  assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5, hedef: 5, seeking: true }), 'seek', 'sınırda seek sürse de koşulsuz');
+  assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5, hedef: 5.2, seeking: true }), 'seek', 'sınırda seek sürse de');
+  assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5.1, hedef: 5, seeking: false }), 'seek', 'geride de');
+  assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5.06, hedef: 5, seeking: false }), 'seek', '~2 kare kayma kalmaz');
+  // kesintisiz bölme [A0-5][A5-10]: öğe zaten hedefte → gereksiz seek yok (kare donmaz), yalnız sıra güncellenir
+  assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5, hedef: 5, seeking: false }), 'sira');
+  assert.equal(D.akisKarar({ el, index: 0 }, { el, index: 1, cur: 5.03, hedef: 5, seeking: false }), 'sira', '1 kare içinde');
   assert.equal(D.akisKarar({ el, index: 1 }, { el, index: 1, cur: 5, hedef: 5.2, seeking: false }), null);
   assert.equal(D.akisKarar({ el, index: 1 }, { el, index: 1, cur: 5, hedef: 5.5, seeking: false }), 'seek');
   assert.equal(D.akisKarar({ el, index: 1 }, { el, index: 1, cur: 5, hedef: 5.5, seeking: true }), null, 'seek sürerken tekrar yok');
-  // akisCiz kararı akisKarar'dan alır ve seek'te aktifIndex'i günceller
+  // akisCiz kararı akisKarar'dan alır; seek ve sira'da aktifIndex'i günceller, sira'da currentTime'a dokunmaz
   const i = DISA_SRC.indexOf('function akisCiz(');
   const govde = DISA_SRC.slice(i, DISA_SRC.indexOf('const r = await K.kodlaSonuc', i));
   assert.ok(/akisKarar\(\{ el: aktifVideo, index: aktifIndex \}/.test(govde));
   assert.ok(/karar === 'seek'\) \{\s*aktifIndex = e\.index;/.test(govde));
-  assert.ok(!/SAPMA/.test(govde), 'eşik yalnız akisKarar içinde');
+  assert.ok(/karar === 'sira'\) aktifIndex = e\.index;/.test(govde));
+  assert.ok(!/SAPMA|SINIR_ESIK/.test(govde), 'eşikler yalnız akisKarar içinde');
 });
 
 /* ---------------- H4: kural ---------------- */
@@ -335,14 +341,15 @@ test('H4 sesHazirla (aralik): 600 sn kaynaktan 2–3 sn klip yalnız Range ile �
   assert.equal(durum.kapanan, durum.decoderlar.length);
 });
 
-test('H4 sesHazirla eski yola dönüş: Range yoksa kaynak > 180 sn → sinir_klip_sure (tam dosya indirilmez); ≤ 180 → yedek + decodeAudioData', async () => {
+test('H4 sesHazirla eski yola dönüş: Range yoksa kaynak > 180 sn → ses_aralik_yok (tam dosya indirilmez, yeniden deneme yok); ≤ 180 → yedek + decodeAudioData', async () => {
   const buf = mp4Kur(), { AD } = sahteDecoder();
   const gUzun = { AudioDecoder: AD, EncodedAudioChunk: SahteChunk, AudioBuffer: function (o) { return tamponYap(o.length); } };
   const uz = sahteGetir(buf, { aralikYok: true });
   const k = parca(1, 600, 100, 110), url = new Map([[C.varlikId(k.kaynak), 'A']]);
   await assert.rejects(D.sesHazirla({ klipler: [k], url, C, g: gUzun, getir: uz.getir, aralik: true, Mux: X }),
-    (e) => e.kod === 'sinir_klip_sure' && e.p.n === 1 && e.p.s === 600 && e.p.m === 180);
+    (e) => e.kod === 'ses_aralik_yok' && e.p.n === 1 && e.p.s === 600 && e.p.m === 180);
   assert.ok(!uz.log.includes('tam'), 'uzun kaynakta tam dosya istenmedi (bellek koruması)');
+  assert.equal(uz.log.length, 1, 'yapısal aralik_yok: yeniden denenmez');
   // kısa kaynak: yedek çağrılır, eski yol (tam indirme + decodeAudioData)
   const kisa = parca(1, 100, 10, 12), yedek = [];
   let cozuldu = 0;
@@ -386,11 +393,63 @@ test('H4 aralikDestek / aralikYokla: özellik denetimi (AudioDecoder + EncodedAu
   assert.ok(DISA_SRC.includes('sinirDenetle(json, C, o.kisa, { aralik })'));
 });
 
-test('E6c ?v: editor-oynat f5, editor-disa f5 (iki sayfada aynı); başlıklar eşleşir', () => {
+test('E6c ?v: editor-oynat f5, editor-disa f6 (iki sayfada aynı); başlıklar eşleşir', () => {
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
     assert.ok(s.includes('/assets/editor-oynat.js?v=f5"'));
-    assert.ok(s.includes('/assets/editor-disa.js?v=f5"'));
+    assert.ok(s.includes('/assets/editor-disa.js?v=f6"'));
   }
   assert.ok(oku('assets/editor-oynat.js').startsWith('/* editor-oynat.js?v=f5'));
-  assert.ok(DISA_SRC.startsWith('/* editor-disa.js?v=f5'));
+  assert.ok(DISA_SRC.startsWith('/* editor-disa.js?v=f6'));
+});
+
+test('H4 sesHazirla: geçici hata (ağ, 5xx, yarım gövde) bir kez yeniden denenir; iki kez olursa uzun kaynakta ses_aralik_yok + anlaşılır metin', async () => {
+  const buf = mp4Kur(), gt = sahteGetir(buf);
+  const k = parca(1, 600, 2, 3), url = new Map([[C.varlikId(k.kaynak), 'A']]);
+  const yap = () => { const d = sahteDecoder(); return { d, g: { AudioDecoder: d.AD, EncodedAudioChunk: SahteChunk, AudioBuffer: function (o) { return tamponYap(o.length); } } }; };
+  // 1. deneme: ilk istek ağ hatası (TypeError gibi, kod yok) → 2. deneme başarılı, sonuç tek denemeyle aynı (yerleştirme yazar)
+  let ilk = true;
+  const ag = (u, i) => { if (ilk) { ilk = false; return Promise.reject(new TypeError('Failed to fetch')); } return gt.getir(u, i); };
+  const a = yap(), yedek = [];
+  const out = await D.sesHazirla({ klipler: [k], url, C, g: a.g, getir: ag, aralik: true, Mux: X, yedek: (id) => yedek.push(id) });
+  const b = yap(), ref = await D.sesHazirla({ klipler: [k], url, C, g: b.g, getir: gt.getir, aralik: true, Mux: X });
+  assert.deepEqual(yedek, [], 'eski yola düşmedi');
+  assert.deepEqual(Array.from(out.getChannelData(0)), Array.from(ref.getChannelData(0)));
+  // 5xx hep → iki deneme, sonra ses_aralik_yok (tam dosya istenmez)
+  const log = [];
+  const s503 = async (u, i) => { log.push((i && i.headers && i.headers.Range) || 'tam'); return { status: 503, headers: { get: () => null }, body: { cancel: () => Promise.resolve() } }; };
+  const c = yap();
+  await assert.rejects(D.sesHazirla({ klipler: [k], url, C, g: c.g, getir: s503, aralik: true, Mux: X }), (e) => e.kod === 'ses_aralik_yok' && e.p.s === 600);
+  assert.equal(log.length, 2, 'bir kez yeniden denendi');
+  assert.ok(!log.includes('tam'));
+  // yarım gövde → aralik_ag
+  const yarim = async (u, i) => { const r = await gt.getir(u, i); return Object.assign({}, r, { arrayBuffer: async () => (await r.arrayBuffer()).slice(1) }); };
+  await assert.rejects(D.aralikAl(yarim, 'u', 0, 99), (e) => e.kod === 'aralik_ag');
+  // metin: "başlamadı" demez, yeniden dene + kısa sürüm önerir; süreler biçimlenir
+  const e = Object.assign(new Error('x'), { kod: 'ses_aralik_yok', p: { n: 2, s: 600, m: 180 } });
+  const tr = D.hataMetin(e, 'tr'), en = D.hataMetin(e, 'en');
+  assert.ok(/yeniden dene/.test(tr) && !/başlamadı/.test(tr) && tr.includes('2.'), tr);
+  assert.ok(/try again/.test(en) && !/did not start/.test(en), en);
+  assert.ok(!/\{[nsm]\}/.test(tr + en), 'yer tutucu kalmadı');
+});
+
+test('H4 aralikCoz: bir Range isteği hata verince uçuştaki kardeş istekler iç AbortController ile iptal edilir; kullanıcı iptali bağlanır', async () => {
+  const buf = mp4Kur(), { AD } = sahteDecoder();
+  const moov = await D.moovBul(sahteGetir(buf).getir, 'u'), iz = D.sesIzi(moov, X);
+  const izU = Object.assign({}, iz, { stts: [[50, 1024]], ornekSayisi: 50, kayma: 0, ofs: Array.from({ length: 50 }, (_, i) => i * 1000000), boy: Array(50).fill(6) });
+  const sinyaller = [];
+  let n = 0;
+  const getir = (u, i) => {
+    const sig = i.signal; sinyaller.push(sig); n++;
+    if (n === 1) return Promise.reject(new TypeError('Failed to fetch'));
+    return new Promise((ok, red) => { sig.addEventListener('abort', () => red(Object.assign(new Error('abort'), { name: 'AbortError' }))); });
+  };
+  await assert.rejects(D.aralikCoz({ getir, url: 'u', iz: izU, bas: 0, bit: 1, g: { AudioDecoder: AD, EncodedAudioChunk: SahteChunk } }), /Failed to fetch/);
+  assert.equal(sinyaller.length, D.ARALIK.ESZAMAN);
+  assert.ok(sinyaller.every(s => s && s.aborted), 'kardeş istekler iptal');
+  // kullanıcı iptali (gerçek AbortSignal) iç sinyale geçer
+  const ac = new AbortController(), d = sahteDecoder();
+  let m = 0;
+  const getir2 = (u, i) => new Promise((ok, red) => { m++; if (m === 1) setTimeout(() => ac.abort(), 5); i.signal.addEventListener('abort', () => red(Object.assign(new Error('abort'), { name: 'AbortError' }))); });
+  await assert.rejects(D.aralikCoz({ getir: getir2, url: 'u', iz: izU, bas: 0, bit: 1, g: { AudioDecoder: d.AD, EncodedAudioChunk: SahteChunk }, sinyal: ac.signal }));
+  assert.equal(d.durum.kapanan, 1, 'iptal yolunda close');
 });

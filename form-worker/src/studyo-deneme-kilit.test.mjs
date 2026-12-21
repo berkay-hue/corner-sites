@@ -99,7 +99,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */
     "editor-iz.js": "f1",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
-    "editor-disa.js": "f5",
+    "editor-disa.js": "f6",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
     "editor-ses.js": "f2",
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */

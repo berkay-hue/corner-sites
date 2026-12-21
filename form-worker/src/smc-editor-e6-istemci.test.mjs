@@ -397,7 +397,7 @@ test('editor-e6.css yalnız token: ham renk yok, z-index token, editor.css\'ten 
     const i6 = s.indexOf('/assets/editor-e6.css?v=f3'), i0 = s.indexOf('/assets/editor.css?v=');
     assert.ok(i6 > 0 && i0 > 0 && i6 > i0, dil + ': editor-e6.css editor.css\'ten sonra');
     assert.equal(s.split('editor-e6.css').length - 1, 1, dil + ': tek bağlantı');
-    for (const v of ['editor-cizelge.js?v=f5', 'editor-iz.js?v=f1', 'editor-disa.js?v=f5', 'editor-ai-panel.js?v=f3', 'editor.js?v=f12']) assert.ok(s.includes(v), dil + ' ' + v);
+    for (const v of ['editor-cizelge.js?v=f5', 'editor-iz.js?v=f1', 'editor-disa.js?v=f6', 'editor-ai-panel.js?v=f3', 'editor.js?v=f12']) assert.ok(s.includes(v), dil + ' ' + v);
   }
   assert.ok(ED.startsWith('/* editor.js?v=f12'), 'editor.js başlık sürümü');
 });
