@@ -2,25 +2,27 @@
    Sözleşme form-worker/src/varlik.js KIT_ROUTES: GET /app/marka-kit → {kit:null|{logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at}, fontlar};
    PUT /app/marka-kit TAM YAZIM (gönderilmeyen alan null / [] olur; putGovde her zaman beş alanı yollar); POST /app/marka-kit/sil {} → {silindi}.
    Bayrak kapalıysa 404, tablo/bağ yoksa 503: al() sessizce null döner, çağıranlar eski davranışta kalır (kit yok = K3 öncesi akış).
-   Renk kuralı: [] ya da 2–5 farklı #RRGGBB (sunucu büyük harfe çevirir; istemci de çevirir, tekrar istemcide reddedilir).
+   Renk kuralı: [] ya da 2–5 #RRGGBB (sunucu büyük harfe çevirir; istemci de çevirir). Tekrar eden renk sunucuda geçerli olduğundan istemcide de geçerli
+   (eski/API kaydındaki tekrarlı kit kartta açılıp başka alan değiştirilince kayıt engellenmez).
    kartKur(a): Kütüphane sayfasının üstündeki "Marka kiti / Brand kit" kartı (logo + koyu logo kütüphaneden, K3 kutuphane-secici.js ile;
    2–5 renk seçici + HEX alanı; başlık/gövde yazı tipi sans|serif; Kaydet / Kiti sil, onay satır içinde).
-   tasiSorulsunMu: AI Video'daki eski yerel logoyu "Kütüphaneye taşı?" diye bir kez sorar; Hayır = localStorage smc-kit-tasi=hayir, bir daha sorulmaz.
+   tasiSorulsunMu: AI Video'daki eski yerel logoyu "Kütüphaneye taşı?" diye oturumda bir kez, toplam en çok TASI_MAX oturum sorar (gösterim sayacı
+   localStorage smc-kit-tasi-sayi; görmezden gelinen öneri sonsuza dek dönmez); Hayır = localStorage smc-kit-tasi=hayir, bir daha sorulmaz.
    aiBagla(c): AI Video'da boş logo/renk ön doldurma + taşı kutusu (aivideo.js kitBagla yükler). Onaysız taşıma yok: taşıma yalnız kullanıcının bastığı düğmeyle. Sunucu hata metni ekrana çıkmaz (kod → metin).
    DOM yalnız createElement/textContent/setAttribute; satır içi stil yok. Saf işlevler Node testleri için module.exports ile dışa açılır. */
 (function(kok){
 'use strict';
-var KIT_YOL='/app/marka-kit',TASI_ANAHTAR='smc-kit-tasi',TASI_OTURUM='smc-kit-tasi-soruldu',RENK_MIN=2,RENK_MAX=5,FONTLAR=['sans','serif'];
+var KIT_YOL='/app/marka-kit',TASI_ANAHTAR='smc-kit-tasi',TASI_OTURUM='smc-kit-tasi-soruldu',TASI_SAYI='smc-kit-tasi-sayi',TASI_MAX=3,RENK_MIN=2,RENK_MAX=5,FONTLAR=['sans','serif'];
 var HEX_GIRDI=/^#?[0-9a-fA-F]{6}$/;
 var HATA={
   tr:{renk_hex:'Renkleri #RRGGBB biçiminde yaz (ör. #FFB71B).',renk_sayi:'Renk eklemeyeceksen hepsini kaldır; ekleyeceksen en az 2, en çok 5 renk seç.',
-    renk_tekrar:'Aynı rengi iki kez ekleme.',bad_input:'Bilgiler geçersiz; alanları kontrol edip tekrar dene.',
+    bad_input:'Bilgiler geçersiz; alanları kontrol edip tekrar dene.',
     varlik:'Seçtiğin logo kütüphanende bulunamadı; başka bir dosya seç.',varlik_tur:'Logo olarak yalnız görsel ya da logo dosyası seçilebilir.',
     email_unverified:'Kaydetmek için önce e-posta adresini doğrula.',not_ready:'Marka kiti şu an kullanılamıyor; biraz sonra tekrar dene.',
     network:'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.',oturum:'Oturumun sona erdi; yeniden giriş yap.',
     genel:'Bir şeyler ters gitti; tekrar dene.',kaydedildi:'Marka kiti kaydedildi.',silindi:'Marka kiti silindi.',yok:'Silinecek marka kiti yok.'},
   en:{renk_hex:'Enter colors as #RRGGBB (e.g. #FFB71B).',renk_sayi:'Remove all colors, or choose at least 2 and at most 5.',
-    renk_tekrar:'Don’t add the same color twice.',bad_input:'Some details are invalid; check the fields and try again.',
+    bad_input:'Some details are invalid; check the fields and try again.',
     varlik:'The logo you picked isn’t in your library; choose another file.',varlik_tur:'Only an image or logo file can be used as a logo.',
     email_unverified:'Verify your email address before saving.',not_ready:'The brand kit isn’t available right now; try again shortly.',
     network:'Couldn’t connect. Check your internet and try again.',oturum:'Your session ended; sign in again.',
@@ -33,11 +35,11 @@ function kucukHex(s){return s.replace(/[A-F]/g,function(c){return 'abcdef'.charA
 /* '#abc123' | 'abc123' → '#ABC123'; geçersizse null */
 function hexNorm(s){if(typeof s!=='string')return null;s=s.trim();if(!HEX_GIRDI.test(s))return null;return buyukHex(s.charAt(0)==='#'?s:'#'+s)}
 function hexKucuk(s){var h=hexNorm(s);return h?kucukHex(h):null}
-/* liste → {ok:true, renkler:[#RRGGBB]} | {ok:false, kod:'renk_hex'|'renk_sayi'|'renk_tekrar', sira} ([] geçerli: kitte renk yok) */
+/* liste → {ok:true, renkler:[#RRGGBB]} | {ok:false, kod:'renk_hex'|'renk_sayi', sira} ([] geçerli: kitte renk yok; tekrar sunucudaki gibi geçerli) */
 function renkDenetle(liste){
   if(!Array.isArray(liste))return {ok:false,kod:'renk_sayi',sira:-1};
   var r=[];
-  for(var i=0;i<liste.length;i++){var h=hexNorm(liste[i]);if(!h)return {ok:false,kod:'renk_hex',sira:i};if(r.indexOf(h)>=0)return {ok:false,kod:'renk_tekrar',sira:i};r.push(h)}
+  for(var i=0;i<liste.length;i++){var h=hexNorm(liste[i]);if(!h)return {ok:false,kod:'renk_hex',sira:i};r.push(h)}
   if(r.length&&(r.length<RENK_MIN||r.length>RENK_MAX))return {ok:false,kod:'renk_sayi',sira:-1};
   return {ok:true,renkler:r};
 }
@@ -71,14 +73,17 @@ function doldurPlan(kit,dr){
 function depoOku(s,k){try{return s&&typeof s.getItem==='function'?s.getItem(k):null}catch(e){return null}}
 function depoYaz(s,k,v){try{if(s&&typeof s.setItem==='function')s.setItem(k,v)}catch(e){}}
 /* "Kütüphaneye taşı?" sorulsun mu: kütüphane açık (sunucu yanıt verdi) + yerel logo var + kitte logo yok + daha önce karar verilmemiş
-   (localStorage hayir|tasindi) + bu oturumda henüz gösterilmemiş. depo/oturum okunamazsa sormaz (bayrak yazılamazsa her seferinde sorardı). */
+   (localStorage hayir|tasindi) + bu oturumda henüz gösterilmemiş + toplam gösterim TASI_MAX'tan az (localStorage sayaç).
+   depo/oturum okunamazsa sormaz (bayrak yazılamazsa her seferinde sorardı). */
 function tasiSorulsunMu(a){
   a=a||{};if(a.kutAcik!==true||!a.yerelLogoVar)return false;
   var k=kitNorm(a.kit);if(k&&k.logo_id)return false;
-  try{if(!a.depo||a.depo.getItem(TASI_ANAHTAR))return false;if(a.oturum&&a.oturum.getItem(TASI_OTURUM))return false}catch(e){return false}
+  try{if(!a.depo||a.depo.getItem(TASI_ANAHTAR))return false;if(gosterimSayi(a.depo)>=TASI_MAX)return false;if(a.oturum&&a.oturum.getItem(TASI_OTURUM))return false}catch(e){return false}
   return true;
 }
-function tasiSoruldu(oturum){depoYaz(oturum,TASI_OTURUM,'1')}
+function gosterimSayi(depo){var n=parseInt(depoOku(depo,TASI_SAYI),10);return n>0&&n<1e6?n:0}
+/* gösterildi: oturum bayrağı + kalıcı sayaç (görmezden gelinirse en çok TASI_MAX oturum) */
+function tasiSoruldu(oturum,depo){depoYaz(oturum,TASI_OTURUM,'1');if(depo)depoYaz(depo,TASI_SAYI,String(gosterimSayi(depo)+1))}
 /* karar: 'hayir' (bir daha sorma) | 'tasindi' */
 function tasiKarar(depo,karar){if(karar==='hayir'||karar==='tasindi')depoYaz(depo,TASI_ANAHTAR,karar)}
 function metin(kod,dil){var L=HATA[dil==='en'?'en':'tr'];return Object.prototype.hasOwnProperty.call(L,kod)?L[kod]:L.genel}
@@ -93,7 +98,7 @@ function hataMesaj(j,dil){
   return metin('genel',dil);
 }
 
-var V={HATA:HATA,FONTLAR:FONTLAR,RENK_MIN:RENK_MIN,RENK_MAX:RENK_MAX,TASI_ANAHTAR:TASI_ANAHTAR,TASI_OTURUM:TASI_OTURUM,
+var V={HATA:HATA,FONTLAR:FONTLAR,RENK_MIN:RENK_MIN,RENK_MAX:RENK_MAX,TASI_ANAHTAR:TASI_ANAHTAR,TASI_OTURUM:TASI_OTURUM,TASI_SAYI:TASI_SAYI,TASI_MAX:TASI_MAX,
   hexNorm:hexNorm,hexKucuk:hexKucuk,renkDenetle:renkDenetle,kitNorm:kitNorm,putGovde:putGovde,doldurPlan:doldurPlan,
   tasiSorulsunMu:tasiSorulsunMu,tasiSoruldu:tasiSoruldu,tasiKarar:tasiKarar,metin:metin,hataMesaj:hataMesaj};
 if(typeof module==='object'&&module.exports){module.exports=V}
@@ -336,26 +341,38 @@ function aiBagla(c){
       var t=null;for(var i=0;i<l.length;i++)if(typeof Blob!=='undefined'&&l[i]&&l[i].logo instanceof Blob){t=l[i];break}
       if(!t||!c.s.isConnected)return;var depo=null,ot=null;try{depo=kok.localStorage;ot=kok.sessionStorage}catch(e){return}
       if(!tasiSorulsunMu({kutAcik:true,kit:kit,yerelLogoVar:true,depo:depo,oturum:ot}))return;
-      tasiSoruldu(ot);tasiSor(c,kit,t.logo,depo);
+      tasiSoruldu(ot,depo);tasiSor(c,t.logo,depo);
     },function(){});
   },function(){})});
 }
-/* "Kütüphaneye taşı?" kutusu: Taşı = varlik.js ile yükle + kiti TAM YAZIMLA güncelle; Hayır = bir daha sorma. Kendiliğinden hiçbir şey taşınmaz. */
-function tasiSor(c,kit,blob,depo){
-  var EN=!!c.EN,L=function(t,e){return EN?e:t},DIL=EN?'en':'tr',duyur=typeof c.duyur==='function'?c.duyur:function(){};
+/* "Kütüphaneye taşı?" kutusu: Taşı = varlik.js ile yükle + GÜNCEL kiti (önbelleksiz GET) TAM YAZIMLA güncelle; Hayır = bir daha sorma.
+   Kendiliğinden hiçbir şey taşınmaz. Sayfa açılışındaki kit kullanılmaz: başka sekmede kartta değişen renk/font/koyu logo eski değerle ezilmesin;
+   bu arada kite logo eklendiyse o logo ezilmez (dosya yine kütüphaneye taşınır). Yükleme başarılı olup kit yazımı düşerse yeniden denemede dosya
+   ikinci kez yüklenmez. Odak: düğmeler gizlenince/kutu kapanınca durum satırına (tabindex -1) taşınır, body'ye düşmez. */
+function tasiSor(c,blob,depo){
+  var EN=!!c.EN,L=function(t,e){return EN?e:t},DIL=EN?'en':'tr';
   var kut=el('div','not av-kit-tasi',null,{role:'group'}),p=el('p',null,L('Bu cihazdaki logonu Kütüphanene taşıyalım mı? Taşınınca marka kitine eklenir ve her cihazda kullanılır.','Move the logo on this device to your Library? It will be added to your brand kit and work on every device.'),{id:'av-kit-tasi-m'});
   kut.setAttribute('aria-labelledby','av-kit-tasi-m');kut.appendChild(p);
-  var sira=el('div','av-eylem'),dur=el('p','ipucu',null,{'aria-live':'polite'});
+  var sira=el('div','av-eylem'),dur=el('p','ipucu',null,{'aria-live':'polite',tabindex:'-1'}),yuklenenId=0;
   var evet=el('button','btn btn-ana btn-kucuk',L('Kütüphaneye taşı','Move to Library'),{type:'button'}),hayir=el('button','btn btn-cizgi btn-kucuk',L('Hayır, bir daha sorma','No, don’t ask again'),{type:'button'});
-  function bitir(m){sira.hidden=true;dur.textContent=m;duyur(m)}
-  function hata(m){evet.disabled=false;hayir.disabled=false;dur.textContent=m||L('Logo taşınamadı; tekrar dene.','The logo could not be moved; try again.')}
+  /* odak kutunun düğmelerindeyse (ya da düşmüşse) hedefe taşı; kullanıcı bu arada başka yere geçtiyse dokunma */
+  function odakKaydi(){var ae=d.activeElement;return !ae||ae===d.body||ae===evet||ae===hayir}
+  function odak(h){if(odakKaydi()&&h&&typeof h.focus==='function')h.focus()}
+  function bitir(m){var o=odakKaydi();sira.hidden=true;dur.textContent=m;if(o)dur.focus()}
+  function hata(m){evet.disabled=false;hayir.disabled=false;dur.textContent=m||L('Logo taşınamadı; tekrar dene.','The logo could not be moved; try again.');odak(evet)}
   evet.addEventListener('click',function(){
     if(evet.disabled)return;evet.disabled=true;hayir.disabled=true;dur.textContent=L('Taşınıyor…','Moving…');
-    modulAl('varlik.js','f1').then(function(){
+    (yuklenenId?Promise.resolve(yuklenenId):modulAl('varlik.js','f1').then(function(){
       var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')throw {m:null};
       return X.yukle(blob,{logo:true,ad:'Logo'}).then(function(r){
         if(!r||!r.ok||!idNorm(r.id))throw {m:r&&r.hata&&typeof X.hataMesaj==='function'?X.hataMesaj(r.hata,DIL):null};
-        return kaydet(putGovde(kit,{logo_id:r.id})).then(function(k){
+        yuklenenId=idNorm(r.id);return yuklenenId;
+      });
+    })).then(function(id){
+      return yukle(true).then(function(g){
+        if(!g||g.durum!=='acik')throw {m:hataMesaj(g&&g.durum==='kapali'?{_s:503}:{error:'network',_s:0},DIL)};
+        if(g.kit&&g.kit.logo_id){tasiKarar(depo,'tasindi');bitir(L('Logo Kütüphanene taşındı; marka kitindeki mevcut logo değiştirilmedi.','The logo was moved to your Library; the logo already in your brand kit was kept.'));return}
+        return kaydet(putGovde(g.kit,{logo_id:id})).then(function(k){
           if(!k||!k.ok)throw {m:hataMesaj(k&&k.j,DIL)};
           tasiKarar(depo,'tasindi');bitir(L('Logo Kütüphanene taşındı ve marka kitine eklendi.','The logo was moved to your Library and added to your brand kit.'));
         });
@@ -363,7 +380,7 @@ function tasiSor(c,kit,blob,depo){
     }).catch(function(x){var m=x&&typeof x.m==='string'?x.m:null;
       hata(m)});
   });
-  hayir.addEventListener('click',function(){tasiKarar(depo,'hayir');kut.remove();duyur(L('Tamam, bir daha sorulmayacak.','OK, we won’t ask again.'))});
+  hayir.addEventListener('click',function(){if(hayir.disabled)return;tasiKarar(depo,'hayir');bitir(L('Tamam, bir daha sorulmayacak.','OK, we won’t ask again.'))});
   sira.appendChild(evet);sira.appendChild(hayir);kut.appendChild(sira);kut.appendChild(dur);
   if(c.sonK&&c.sonK.parentNode===c.s)c.s.insertBefore(kut,c.sonK.nextSibling);else c.s.insertBefore(kut,c.s.firstChild);
 }

@@ -3,6 +3,8 @@
 // b) Geri uyum: kit yok (null) / 404 / 503 / bayrak kapalı → ağdan sonra hiçbir şey değişmez, not yok, taşı sorusu yok.
 // c) Dolu alan ezilmez: seçili logo, dokunulmuş renk/palet kitle değişmez; yalnız boş alan dolar + "Marka kitinden dolduruldu — değiştir" (TR/EN).
 // d) "Kütüphaneye taşı?" bir kez sorulur; Hayır = bir daha sorulmaz; düğmeye basılmadan yükleme/PUT yok (onaysız taşıma yok).
+//    Görmezden gelinirse en çok TASI_MAX oturum; Taşı taze kiti (önbelleksiz GET) yazar, kitte logo varsa ezmez; yeniden deneme ikinci yükleme yapmaz;
+//    odak düğmeler gizlenince durum satırına taşınır. kitBagla (aivideo.js) modülü yalnız kütüphane bayrağı açıkken yükler.
 // e) markaKur (studyo-kurgu-ek.js): kutDurum false/null → eski akış (modül yüklenmez); true + boş logo → kitten; dolu logo ezilmez.
 // f) ?v sabitleri + sayfa bağları.
 import { test } from "node:test";
@@ -50,6 +52,7 @@ class E {
   removeEventListener(t, f) { const l = this._l[t] || []; const i = l.indexOf(f); if (i >= 0) l.splice(i, 1) }
   dispatchEvent(e) { (this._l[e.type] || []).slice().forEach((f) => f.call(this, e)); if (e.bubbles && this.parentNode) this.parentNode.dispatchEvent(e); return true }
   click() { this.dispatchEvent({ type: "click" }) }
+  focus() { if (this._doc) this._doc.activeElement = this }
   tum(sinif) { const o = []; const gez = (n) => n.children.forEach((c) => { if (c.className && c.className.split(/\s+/).includes(sinif)) o.push(c); gez(c) }); gez(this); return o }
   dugmeler() { const o = []; const gez = (n) => n.children.forEach((c) => { if (c.tagName === "BUTTON") o.push(c); gez(c) }); gez(this); return o }
 }
@@ -60,6 +63,7 @@ function belge(lang) {
   d.createElementNS = (ns, t) => new E(t, d);
   d.createTextNode = (s) => { const e = new E("#text", d); e._t = String(s); return e };
   d.body = new E("body", d);
+  d.activeElement = d.body;
   d.documentElement = { getAttribute: (k) => (k === "lang" ? lang : null) };
   d.querySelector = (s) => (s === 'meta[name="api-base"]' ? { getAttribute: () => "https://api.ornek.test" } : null);
   d.addEventListener = (t, f) => { (d._l[t] = d._l[t] || []).push(f) };
@@ -97,14 +101,15 @@ test("a1) HEX doğrulama: #RRGGBB / RRGGBB kabul, büyük harfe çevrilir; kısa
   assert.match(K.hexKucuk("#FFB71B"), /^#[0-9a-f]{6}$/, "aivideo.js HEX kalıbına uyar");
 });
 
-test("a2) renk sayısı kuralı: [] ya da 2–5 farklı renk; 1 ve 6 reddedilir; tekrar reddedilir", () => {
+test("a2) renk sayısı kuralı: [] ya da 2–5 renk; 1 ve 6 reddedilir; tekrar KABUL (sunucu varlik.js gibi)", () => {
   assert.deepEqual(K.renkDenetle([]), { ok: true, renkler: [] });
   assert.deepEqual(K.renkDenetle(["#ffb71b", "1b1f24"]), { ok: true, renkler: ["#FFB71B", "#1B1F24"] });
   assert.equal(K.renkDenetle(["#111111", "#222222", "#333333", "#444444", "#555555"]).ok, true);
   assert.deepEqual(K.renkDenetle(["#111111"]), { ok: false, kod: "renk_sayi", sira: -1 });
   assert.equal(K.renkDenetle(["#111111", "#222222", "#333333", "#444444", "#555555", "#666666"]).kod, "renk_sayi");
   assert.deepEqual(K.renkDenetle(["#111111", "#12345"]), { ok: false, kod: "renk_hex", sira: 1 });
-  assert.deepEqual(K.renkDenetle(["#aaaaaa", "#AAAAAA"]), { ok: false, kod: "renk_tekrar", sira: 1 });
+  assert.deepEqual(K.renkDenetle(["#aaaaaa", "#AAAAAA"]), { ok: true, renkler: ["#AAAAAA", "#AAAAAA"] }, "sunucu tekrarı kabul eder; istemci reddetmez");
+  assert.ok(!("renk_tekrar" in K.HATA.tr) && !("renk_tekrar" in K.HATA.en), "artık kullanılmayan hata metni yok");
   assert.equal(K.renkDenetle("#111111").ok, false);
   assert.equal(K.RENK_MIN, 2); assert.equal(K.RENK_MAX, 5);
 });
@@ -169,6 +174,16 @@ test("a7) taşı sorusu: yalnız açık + yerel logo + kitte logo yok + karar yo
   const e = temel(); K.tasiKarar(e.depo, "evet-zorla"); assert.equal(e.depo.getItem(K.TASI_ANAHTAR), null, "bilinmeyen karar yazılmaz");
   const bozuk = temel(); bozuk.depo = { getItem() { throw new Error("SecurityError") } }; assert.equal(K.tasiSorulsunMu(bozuk), false, "depo okunamazsa sormaz");
   assert.equal(K.tasiSorulsunMu({ kutAcik: true, kit: { logo_id: null }, yerelLogoVar: true, depo: new Depo(), oturum: null }), true, "kit var ama logosuz → sorulur");
+  /* görmezden gelinen soru: kalıcı sayaç, en çok TASI_MAX oturum */
+  assert.equal(K.TASI_MAX, 3);
+  const depo = new Depo();
+  for (let i = 1; i <= K.TASI_MAX; i++) {
+    const t = Object.assign(temel(), { depo });
+    assert.equal(K.tasiSorulsunMu(t), true, i + ". oturum sorulur");
+    K.tasiSoruldu(t.oturum, depo); assert.equal(depo.getItem(K.TASI_SAYI), String(i));
+  }
+  assert.equal(K.tasiSorulsunMu(Object.assign(temel(), { depo })), false, "TASI_MAX oturumdan sonra sorulmaz");
+  for (const v of ["abc", "-4", "0"]) assert.equal(K.tasiSorulsunMu(Object.assign(temel(), { depo: new Depo({ [K.TASI_SAYI]: v }) })), true, "bozuk sayaç = 0: " + v);
 });
 
 /* ---------- b) ağ katmanı ---------- */
@@ -201,11 +216,16 @@ test("b2) kaydet: PUT /app/marka-kit gövdesi beş alanlı tam yazım; sil: POST
 });
 
 /* ---------- c/d) AI Video bağı (aiBagla) ---------- */
-function aiOrtam({ lang = "tr", hak = { kutuphane: { acik: true } }, kit = null, durum = 200, logoVar = false, taslak = null, depo, oturum, varlik } = {}) {
+/* kit / durum: değer ya da (n = kaçıncı GET) → değer; put(o) → {status, body} verilirse PUT yanıtı o olur */
+function aiOrtam({ lang = "tr", hak = { kutuphane: { acik: true } }, kit = null, durum = 200, logoVar = false, taslak = null, depo, oturum, varlik, put } = {}) {
+  let getSay = 0;
   const yan = (yol, o) => {
-    if (yol === "/app/marka-kit" && (o.method || "GET") === "GET") return durum === 200 ? { status: 200, body: { ok: true, kit, fontlar: [] } } : { status: durum, body: { ok: false, error: durum === 404 ? "not_found" : "not_ready" } };
+    if (yol === "/app/marka-kit" && (o.method || "GET") === "GET") {
+      const n = ++getSay, ds = typeof durum === "function" ? durum(n) : durum;
+      return ds === 200 ? { status: 200, body: { ok: true, kit: typeof kit === "function" ? kit(n) : kit, fontlar: [] } } : { status: ds, body: { ok: false, error: ds === 404 ? "not_found" : "not_ready" } };
+    }
     if (yol.startsWith("/app/varlik/")) return { status: 200, blob: new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }) };
-    if (yol === "/app/marka-kit" && o.method === "PUT") return { status: 200, body: { ok: true, kit: Object.assign({}, kit, JSON.parse(o.body)) } };
+    if (yol === "/app/marka-kit" && o.method === "PUT") return put ? put(o) : { status: 200, body: { ok: true, kit: Object.assign({}, typeof kit === "function" ? null : kit, JSON.parse(o.body)) } };
     return { status: 404, body: {} };
   };
   const k = kitKur({ lang, yanit: yan, hak, depo, oturum, varlik });
@@ -303,10 +323,16 @@ test("d1) taşı: yerel logo + kitte logo yok → bir kez sorulur; düğmesiz hi
   assert.equal(yuklenen.length, 1); assert.equal(yuklenen[0][0], taslak.logo); assert.equal(yuklenen[0][1].logo, true);
   const put = z.istekler.find((i) => i.yontem === "PUT");
   assert.deepEqual(put.govde, { logo_id: 77, logo_koyu_id: 5, renkler: [], font_baslik: "serif", font_govde: null });
+  const sira = z.istekler.map((i) => i.yontem + " " + i.yol).filter((x) => x.includes("marka-kit"));
+  assert.deepEqual(sira.slice(-2), ["GET /app/marka-kit", "PUT /app/marka-kit"], "PUT'tan hemen önce önbelleksiz GET");
   assert.equal(depo.getItem(K.TASI_ANAHTAR), "tasindi");
+  const dur = kut[0].children[kut[0].children.length - 1];
+  assert.equal(dur.textContent, "Logo Kütüphanene taşındı ve marka kitine eklendi.");
+  assert.equal(dur.getAttribute("tabindex"), "-1"); assert.equal(dur.getAttribute("aria-live"), "polite");
+  assert.equal(z.d.activeElement, dur, "düğmeler gizlenince odak durum satırına (body'ye düşmez)");
 });
 
-test("d2) Hayır: kalıcı bayrak, kutu kalkar, yeni oturumda da sorulmaz; yükleme/PUT yok", async () => {
+test("d2) Hayır: kalıcı bayrak, düğmeler gizlenir + odak durum satırında (body değil), yeni oturumda da sorulmaz; yükleme/PUT yok", async () => {
   const taslak = { logo: new Blob([new Uint8Array([1])], { type: "image/jpeg" }) };
   const yuklenen = [], depo = new Depo();
   const varlik = { yukle: () => { yuklenen.push(1); return Promise.resolve({ ok: true, id: 1 }) } };
@@ -314,9 +340,19 @@ test("d2) Hayır: kalıcı bayrak, kutu kalkar, yeni oturumda da sorulmaz; yükl
   const kut = z.s.tum("av-kit-tasi")[0]; assert.ok(kut);
   const [evet, hayir] = kut.dugmeler();
   assert.equal(evet.textContent, "Move to Library"); assert.equal(hayir.textContent, "No, don’t ask again");
-  hayir.click(); await bekle();
+  hayir.focus(); hayir.click(); await bekle();
   assert.equal(depo.getItem(K.TASI_ANAHTAR), "hayir");
-  assert.equal(z.s.tum("av-kit-tasi").length, 0);
+  assert.equal(z.s.tum("av-kit-tasi").length, 1, "kutu kalır (odak kaybolmasın)");
+  assert.equal(hayir.parentNode.hidden, true, "düğmeler gizlenir");
+  const dur = kut.children[kut.children.length - 1];
+  assert.equal(dur.textContent, "OK, we won’t ask again.");
+  assert.equal(z.d.activeElement, dur, "odak durum satırına taşınır");
+  assert.ok(dur.isConnected, "odaklanan öğe belgede");
+  /* kullanıcı başka yere geçtiyse odak çalınmaz */
+  const w = aiOrtam({ kit: null, taslak, depo: new Depo(), oturum: new Depo(), varlik }); w.bagla(); await bekle(10);
+  const baska = w.f.appendChild(new E("input", w.d)); baska.focus();
+  w.s.tum("av-kit-tasi")[0].dugmeler()[1].click(); await bekle();
+  assert.equal(w.d.activeElement, baska, "odak başka öğedeyse yerinde kalır");
   assert.equal(yuklenen.length, 0); assert.ok(!z.istekler.some((i) => i.yontem !== "GET"));
   const yeni = aiOrtam({ kit: null, taslak, depo, oturum: new Depo(), varlik }); yeni.bagla(); await bekle(10);
   assert.equal(yeni.s.tum("av-kit-tasi").length, 0, "bir daha sorulmaz");
@@ -340,6 +376,84 @@ test("d4) kitte logo varsa ya da yerel logo yoksa taşı sorulmaz", async () => 
   assert.equal(a.s.tum("av-kit-tasi").length, 0);
   const b = aiOrtam({ kit: null, taslak: { logo: null }, depo: new Depo(), oturum: new Depo() }); b.bagla(); await bekle(10);
   assert.equal(b.s.tum("av-kit-tasi").length, 0);
+});
+
+test("d5) Taşı GÜNCEL kiti yazar: sayfa açılışındaki kit değil, önbelleksiz GET (başka sekmedeki renk/font/koyu logo ezilmez)", async () => {
+  const taslak = { logo: new Blob([new Uint8Array([137, 80])], { type: "image/png" }) };
+  const varlik = { yukle: () => Promise.resolve({ ok: true, id: 77 }) };
+  const ESKI = { logo_id: null, logo_koyu_id: null, renkler: [], font_baslik: null, font_govde: null };
+  const YENI = { logo_id: null, logo_koyu_id: 9, renkler: ["#112233", "#445566"], font_baslik: "serif", font_govde: "sans" };
+  const z = aiOrtam({ kit: (n) => (n === 1 ? ESKI : YENI), taslak, depo: new Depo(), oturum: new Depo(), varlik }); z.bagla(); await bekle(10);
+  z.s.tum("av-kit-tasi")[0].dugmeler()[0].click(); await bekle(10);
+  const put = z.istekler.filter((i) => i.yontem === "PUT"); assert.equal(put.length, 1);
+  assert.deepEqual(put[0].govde, { logo_id: 77, logo_koyu_id: 9, renkler: ["#112233", "#445566"], font_baslik: "serif", font_govde: "sans" }, "taze kit + yeni logo");
+  assert.equal(z.istekler.filter((i) => i.yontem === "GET" && i.yol === "/app/marka-kit").length, 2, "açılış GET + taşı öncesi taze GET");
+});
+
+test("d6) bu arada kite logo eklendiyse ezilmez: dosya kütüphaneye taşınır, PUT yok, kullanıcıya söylenir", async () => {
+  const taslak = { logo: new Blob([new Uint8Array([137, 80])], { type: "image/png" }) }, depo = new Depo(), yuklenen = [];
+  const varlik = { yukle: () => { yuklenen.push(1); return Promise.resolve({ ok: true, id: 77 }) } };
+  const z = aiOrtam({ kit: (n) => (n === 1 ? null : { logo_id: 40, logo_koyu_id: null, renkler: [], font_baslik: null, font_govde: null }), taslak, depo, oturum: new Depo(), varlik }); z.bagla(); await bekle(10);
+  const kut = z.s.tum("av-kit-tasi")[0], [evet] = kut.dugmeler(); evet.focus(); evet.click(); await bekle(10);
+  assert.equal(yuklenen.length, 1);
+  assert.ok(!z.istekler.some((i) => i.yontem === "PUT"), "mevcut kit logosu ezilmez");
+  assert.equal(depo.getItem(K.TASI_ANAHTAR), "tasindi");
+  const dur = kut.children[kut.children.length - 1];
+  assert.equal(dur.textContent, "Logo Kütüphanene taşındı; marka kitindeki mevcut logo değiştirilmedi.");
+  assert.equal(z.d.activeElement, dur);
+});
+
+test("d7) kit yazımı düşerse yeniden deneme dosyayı ikinci kez yüklemez; taze GET kapalı/ağ hatası → genel metin, PUT yok", async () => {
+  const taslak = { logo: new Blob([new Uint8Array([137, 80])], { type: "image/png" }) }, depo = new Depo(), yuklenen = [];
+  const varlik = { yukle: () => { yuklenen.push(1); return Promise.resolve({ ok: true, id: 77 }) } };
+  let putSay = 0;
+  const put = (o) => (++putSay === 1 ? { status: 500, body: { ok: false, error: "internal", message: "iç ayrıntı" } } : { status: 200, body: { ok: true, kit: JSON.parse(o.body) } });
+  const z = aiOrtam({ kit: null, taslak, depo, oturum: new Depo(), varlik, put }); z.bagla(); await bekle(10);
+  const kut = z.s.tum("av-kit-tasi")[0], [evet, hayir] = kut.dugmeler();
+  evet.focus(); evet.click(); await bekle(10);
+  assert.equal(evet.disabled, false); assert.equal(hayir.disabled, false);
+  assert.equal(z.d.activeElement, evet, "hata: odak Taşı düğmesinde kalır");
+  assert.ok(!kut.textContent.includes("iç ayrıntı"));
+  assert.equal(depo.getItem(K.TASI_ANAHTAR), null);
+  evet.click(); await bekle(10);
+  assert.equal(yuklenen.length, 1, "dosya bir kez yüklenir");
+  assert.equal(putSay, 2); assert.equal(z.istekler.filter((i) => i.yontem === "PUT")[1].govde.logo_id, 77);
+  assert.equal(depo.getItem(K.TASI_ANAHTAR), "tasindi");
+  /* taze GET 503 (bayrak bu arada kapandı) ya da ağ hatası → PUT yok, karar yok, düğmeler geri gelir */
+  for (const [ds, beklenen] of [[503, K.HATA.tr.not_ready], [500, K.HATA.tr.network]]) {
+    const dp = new Depo(), y = aiOrtam({ kit: null, durum: (n) => (n === 1 ? 200 : ds), taslak, depo: dp, oturum: new Depo(), varlik }); y.bagla(); await bekle(10);
+    const yk = y.s.tum("av-kit-tasi")[0], [e2, h2] = yk.dugmeler(); e2.click(); await bekle(10);
+    assert.ok(!y.istekler.some((i) => i.yontem === "PUT"), ds + ": PUT yok");
+    assert.equal(e2.disabled, false); assert.equal(h2.disabled, false); assert.equal(dp.getItem(K.TASI_ANAHTAR), null);
+    assert.equal(yk.children[yk.children.length - 1].textContent, beklenen, String(ds));
+  }
+});
+
+test("c7) kitBagla varlik-kit.js'yi yalnız kütüphane bayrağı açıkken yükler (true → hemen, false → hiç, null → olay bir kez)", async () => {
+  const govde = kes(AV, "function kitBagla(");
+  const kur = (hak) => {
+    const d = belge("tr"), yuk = [], bag = [];
+    const w = { smcHak: hak, ckModulAl(a, v) { yuk.push(a + "?v=" + v); w.smcKit = { aiBagla: (c) => bag.push(c) }; return Promise.resolve() } };
+    const c = { o: { renk: { girdiler: [{ value: "#000000" }] } } };
+    vm.runInNewContext(govde + ";kitBagla(c);", { w, d, c, Promise, KIT_V: "f1", EN: false, aiAcik: () => true, logoDogrula() {}, sonTaslaklar() {}, duyur() {} });
+    return { d, yuk, bag, c };
+  };
+  const a = kur({ kutuphane: { acik: true } }); await bekle();
+  assert.deepEqual(a.yuk, ["varlik-kit.js?v=f1"]); assert.equal(a.bag.length, 1); assert.deepEqual(a.c.ilk, ["#000000"]);
+  const b = kur({ kutuphane: { acik: false } }); await bekle();
+  assert.deepEqual(b.yuk, [], "bayrak kapalı → modül yüklenmez");
+  assert.equal((b.d._l["smc:kutuphane"] || []).length, 0, "dinleyici de kurulmaz");
+  const n = kur({ kutuphane: { acik: null } }); await bekle();
+  assert.deepEqual(n.yuk, [], "bilinmiyor → bekler");
+  n.d.olay("smc:kutuphane", { acik: false }); await bekle();
+  assert.deepEqual(n.yuk, [], "false gelirse yüklenmez");
+  n.d.olay("smc:kutuphane", { acik: true }); await bekle();
+  assert.deepEqual(n.yuk, [], "dinleyici bir kez");
+  for (const hak of [undefined, {}]) {
+    const u = kur(hak); await bekle(); assert.deepEqual(u.yuk, []);
+    u.d.olay("smc:kutuphane", { acik: true }); await bekle();
+    assert.deepEqual(u.yuk, ["varlik-kit.js?v=f1"], "smcHak henüz yok → olay true ile yüklenir");
+  }
 });
 
 test("c6) aivideo.js bağı: tek satırlık kitBagla, aiAcik arkasında, ilk renkler yüklemeden önce alınır; ≤889 satır; doğrudan ağ yok", () => {
