@@ -1,4 +1,4 @@
-/* editor-disa.js?v=f1 — SMC Editör E1b: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f2 — SMC Editör E1b: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
    klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (kaynakların
    ses izleri decodeAudioData ile 48 kHz'e çözülür, kesim/sıraya göre tek AudioBuffer'a yerleşir) → SmcVideoKodla.kodlaSonuc.
@@ -6,7 +6,10 @@
    yerleşimi → metin katmanı (editor-oynat metinCiz, aktifMetinler yarı açık [bas, bas+sure)).
    Sınırlar kod sabiti (SINIR): kaynak klip ≤ 3 dk (ses tüm dosyadan çözülür), çıktı ≤ 3 dk, ≤ 40 klip, ≤ 1080p.
    Kaynaklar: <video>/<img> öğeleri son kullanıldıkları klipten sonra, iptal/hata/bitişte HEPSİ bırakılır (src kaldırılır,
-   load()); AudioContext kapatılır. İndirme: a[download] + objectURL, tıklamadan sonra objectURL geri alınır.
+   load()); AudioContext kapatılır. Yüklenemeyen varlık havuzda kalıcı hatalı sayılır (id başına tek yükleme turu = ilk URL + bir
+   taze imza); gerçek zamanlı yolda da hata klip_hata ile dışa aktarmayı durdurur (önceki kare dondurulup "bitti" denmez).
+   AudioContext tıklamada eşzamanlı kurulur (baglamKur, editor.js disaBaslat) ve o.baglam ile verilir; jest dışı bağlam
+   Safari/WebKit'te askıda kalır (aivideo-disa ile aynı kural). İndirme: a[download] + objectURL, tıklamadan sonra objectURL geri alınır.
    Klasik <script defer>: video-kodla.js (ve aivideo-mux.js) SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -343,7 +346,8 @@
     if (Math.abs((el.currentTime || 0) - hedef) < 1e-4 && el.readyState >= 2 && !el.seeking) return Promise.resolve();
     return olayBekle(el, 'seeked', ms, () => { el.currentTime = hedef; });
   }
-  /* havuz({belge, V, url, C, klipler, ms}) → {al(index)→Promise<el>, hazir(id)→el|null, on(index), birakOnce(index), hepsi()} */
+  /* havuz({belge, V, url, C, klipler, ms}) → {al(index)→Promise<el>, hazir(id)→el|null, hataBul(id)→klip_hata|null, birakOnce(index), hepsi()}.
+     Bir id'nin yükleme turu (ilk URL + bir taze imza) başarısızsa al() aynı hatayla hemen reddeder; yeniden yükleme/imza yok. */
   function havuz(o) {
     const C = o.C, kl = o.klipler, belge = o.belge, harita = new Map(), son = kullanim(kl, C, true), ilk = kullanim(kl, C, false);
     const yuklemeMs = o.yukleMs || YUKLE_MS;
@@ -352,6 +356,7 @@
       try { el.removeAttribute('src'); } catch (_) { /* yok */ }
       try { if (typeof el.load === 'function') el.load(); } catch (_) { /* yok */ }
     }
+    const kalici = new Map();     // id → klip_hata: yüklenemeyen varlık yeniden denenmez (imza isteği seli olmasın)
     async function yukle(id, video) {
       const n = { n: ilk.get(id) + 1 };
       for (let deneme = 0; deneme < 2; deneme++) {
@@ -375,24 +380,30 @@
       }
       throw hata('klip_hata', n);
     }
+    function yukleKalici(id, video) {
+      return yukle(id, video).catch(e => { const x = e && e.kod ? e : hata('klip_hata', { n: ilk.get(id) + 1 }); kalici.set(id, x); throw x; });
+    }
     const bekleyen = new Map();
     function al(index) {
       const k = kl[index], id = C.varlikId(k.kaynak);
+      if (kalici.has(id)) return Promise.reject(kalici.get(id));
       const h = harita.get(id);
       if (h && !bekleyen.has(id)) return Promise.resolve(h.el);
       if (!bekleyen.has(id)) {
-        const p = yukle(id, klipVideoMu(k)).finally(() => bekleyen.delete(id));
+        const p = yukleKalici(id, klipVideoMu(k)).finally(() => bekleyen.delete(id));
         bekleyen.set(id, p);
       }
       return bekleyen.get(id);
     }
     function hazir(id) { const h = harita.get(id); return h && !bekleyen.has(id) ? h.el : null; }
+    /* hataBul(id) → yükleme turu başarısız olduysa klip_hata nesnesi, yoksa null */
+    function hataBul(id) { return kalici.get(id) || null; }
     /* birakOnce(index): son kullanımı index'ten önce kalan öğeler bırakılır */
     function birakOnce(index) {
       harita.forEach((h, id) => { if ((son.get(id) || 0) < index && !bekleyen.has(id)) { bosalt(h.el); harita.delete(id); } });
     }
     function hepsi() { harita.forEach(h => bosalt(h.el)); harita.clear(); }
-    return { al, hazir, birakOnce, hepsi, boyut: () => harita.size };
+    return { al, hazir, hataBul, birakOnce, hepsi, boyut: () => harita.size };
   }
   function ciz(ctx, el, w, h, kip, C) {
     const kw = el.videoWidth || el.naturalWidth || el.width || 0, kh = el.videoHeight || el.naturalHeight || el.height || 0;
@@ -421,10 +432,31 @@
     return new Promise(ok => setTimeout(() => { URLs.revokeObjectURL(u); ok(u); }, bekleMs == null ? 1500 : bekleMs));
   }
 
+  /* baglamKur(g) → AudioContext | null. Dışa aktar TIKLAMASININ içinde, await'ten ÖNCE eşzamanlı çağrılır (Safari/WebKit jest dışı
+     bağlamı askıda başlatır, resume() çözülmeyebilir); resume burada, jestte istenir. aktar(o.baglam) sonunda kapatır. */
+  function baglamKur(g) {
+    g = g || kok || {};
+    const AC = g.AudioContext || g.webkitAudioContext;
+    if (typeof AC !== 'function') return null;
+    let b = null;
+    try { b = new AC({ sampleRate: SR }); } catch (_) { try { b = new AC(); } catch (__) { b = null; } }
+    if (b && b.state !== 'running' && typeof b.resume === 'function') {
+      try { const p = b.resume(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (_) { /* jest yok */ }
+    }
+    return b;
+  }
+
   /* ---------- dışa aktarma ---------- */
-  /* aktar({json, ad, kip, sinyal, ilerleme(oran, asama), uyari(kod), C, O, V, Kodla, belge, g, env, getir, kisa})
-     → Promise<{blob, uzanti, tur, boyut, sure, sesVar, yol, ad}>. Hata: e.kod (+ e.p); metni hataMetin(e, dil). */
+  /* aktar({json, ad, kip, sinyal, ilerleme(oran, asama), uyari(kod), C, O, V, Kodla, belge, g, env, getir, kisa, baglam})
+     → Promise<{blob, uzanti, tur, boyut, sure, sesVar, yol, ad}>. Hata: e.kod (+ e.p); metni hataMetin(e, dil).
+     baglam: tıklamada baglamKur ile kurulan AudioContext (MediaRecorder + ses yolunda kullanılır); her durumda sonunda kapatılır. */
   async function aktar(o) {
+    o = o || {};
+    const disBaglam = o.baglam && o.baglam.state !== 'closed' ? o.baglam : null;
+    const kapat = b => { if (b && typeof b.close === 'function' && b.state !== 'closed') { try { const p = b.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (_) { /* kapalı */ } } };
+    try { return await aktarIc(o, disBaglam); } finally { kapat(disBaglam); }
+  }
+  async function aktarIc(o, disBaglam) {
     const C = o.C, O = o.O, V = o.V, K = o.Kodla, g = o.g || kok || {}, belge = o.belge || g.document;
     const json = o.json || {}, kl = Array.isArray(json.klipler) ? json.klipler : [], sinyal = o.sinyal;
     const ilerle = (r, a) => { if (o.ilerleme) o.ilerleme(Math.max(0, Math.min(1, r)), a); };
@@ -451,8 +483,9 @@
         ilerle(0.05, 'ses');
         ses = await sesHazirla({ klipler: kl, url: vd.url, C, g, getir: o.getir || (g.fetch && g.fetch.bind(g)), sinyal, ilerleme: r => ilerle(0.05 + 0.1 * r, 'ses') });
         if (ses && gercek) {
-          const AC = g.AudioContext || g.webkitAudioContext;
-          try { baglam = new AC({ sampleRate: SR }); } catch (_) { baglam = null; }
+          /* tıklamada kurulan bağlam (jest içinde sürdürüldü); verilmediyse yedek (jest dışı: Safari'de askıda kalabilir,
+             video-kodla resume beklemesini iptal + zaman aşımıyla yarıştırır) */
+          baglam = disBaglam || baglamKur(g);
           if (!baglam) { ses = null; uyari('ses_eklenemedi'); }
         }
       }
@@ -472,12 +505,19 @@
         }
         O.metinCiz(ctx, w, h, C.aktifMetinler(metinler, t));
       }
-      /* gerçek zamanlı (MediaRecorder): senkron; oynayan video kaynakT'ye yakın tutulur, hazır değilse önceki kare kalır */
+      /* gerçek zamanlı (MediaRecorder): senkron; oynayan video kaynakT'ye yakın tutulur, yüklenirken önceki kare kalır.
+         Yükleme hatası (bu ya da sıradaki klip) akisHata'ya yazılır; sonraki karede klip_hata atılır → kayıt durur, klip atlanmaz
+         ve donmuş kareyle "bitti" denmez (kesinCiz ile aynı sonuç). Havuz başarısız id'yi yeniden yüklemez. */
+      let akisHata = null;
+      const akisYakala = x => { if (!akisHata) akisHata = x && x.kod ? x : hata('klip_hata'); };
       function akisCiz(ctx, t) {
+        if (akisHata) throw akisHata;
         const e = kareEsle(kl, t, C);
         if (!e) return;
-        H.al(e.index).catch(() => {});
-        if (e.index + 1 < kl.length) H.al(e.index + 1).catch(() => {});
+        const hx = H.hataBul(e.id);
+        if (hx) throw hx;
+        H.al(e.index).catch(akisYakala);
+        if (e.index + 1 < kl.length) H.al(e.index + 1).catch(akisYakala);
         const el = H.hazir(e.id);
         if (!el) return;
         if (e.tur === 'video') {
@@ -507,12 +547,12 @@
       return r;
     } finally {
       H.hepsi();
-      if (baglam && typeof baglam.close === 'function') { try { baglam.close(); } catch (_) { /* kapalı */ } }
+      if (baglam && baglam !== disBaglam && typeof baglam.close === 'function') { try { baglam.close(); } catch (_) { /* kapalı */ } }
     }
   }
 
   const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, varlikDenetle, kareEsle,
-    yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, aktar };
+    yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, baglamKur, aktar };
   if (kok) kok.smcEditorDisa = D;
   if (typeof module === 'object' && module.exports) module.exports = D;
 })(typeof window !== 'undefined' ? window : null);

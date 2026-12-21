@@ -319,6 +319,94 @@ test('klip okunamazsa (yükleme hatası, iki deneme) dışa aktarma klip numaras
   assert.match(D.hataMetin({ kod: 'klip_hata', p: { n: 2 } }, 'en'), /^Clip 2 could not be read/);
 });
 
+test('gerçek zamanlı (MediaRecorder) yol: klip yüklenemezse klip_hata ile durur (donmuş kareyle "bitti" yok); imza seli yok', async () => {
+  const kb = sahteBelge({ hataSrc: /bozuk/ });
+  const imza = { 1: 0, 2: 0 };
+  const V = {
+    imzaYenile: async (id) => { imza[id]++; return { url: id === 2 ? 'bozuk2' : 'u' + id }; },
+    imza: async (id) => { imza[id]++; return { url: id === 2 ? 'bozuk2' : 'u' + id }; },
+  };
+  let kare = 0;
+  const Kd = {
+    ...sahteKodla(),
+    // video-kodla kayitAktar taklidi: ilk kare beklenir, sonra kareCiz senkron; senkron hata döngüyü bitirir
+    async kodlaSonuc(o) {
+      await o.kareCiz(sahteCtx(), 0, { k: 0, gercekZaman: false });
+      for (let k = 1; k < 60; k++) {
+        o.kareCiz(sahteCtx(), k / 30, { k, gercekZaman: true });
+        kare++;
+        await new Promise((s) => setTimeout(s, 2));
+      }
+      return { blob: {}, uzanti: 'mp4', tur: 'video/mp4', boyut: 1, sure: 2, sesVar: false, gercekZaman: true };
+    },
+  };
+  const envMr = { VideoEncoder: undefined, AudioEncoder: undefined, MediaRecorder: { isTypeSupported: (t) => t === 'video/mp4;codecs=avc1,mp4a' }, canvasAkis: true };
+  const g = sesOrtam();
+  await assert.rejects(D.aktar({ json: proje([vk(1, 0, 1, 1), vk(2, 0, 1, 1)]), C, O, V, Kodla: Kd, belge: kb.belge, g, env: envMr, getir: g.getir, yukleMs: 200 }),
+    (e) => e.kod === 'klip_hata' && e.p.n === 2);
+  assert.ok(kare < 59, 'döngü sonuna kadar sürmedi');
+  // denetimde 1 + havuzda en çok 1 yeniden deneme; sonraki karelerde yeniden yükleme yok
+  assert.ok(imza[2] <= 2, 'id 2 için imza isteği: ' + imza[2]);
+  assert.ok(kb.ogeler.every((e) => !e.src));
+});
+
+test('havuz: başarısız id kalıcı hata; sonraki al() hemen aynı klip_hata ile reddeder, yeniden imza/öğe yok; hataBul', async () => {
+  const kb = sahteBelge({ hataSrc: /bozuk/ });
+  let yenile = 0;
+  const kl = [vk(1, 0, 1, 1), vk(2, 0, 1, 1)];
+  const H = D.havuz({ belge: kb.belge, V: { imza: async () => ({ url: 'bozuk' }), imzaYenile: async () => { yenile++; return { url: 'bozuk' }; } }, C, klipler: kl, yukleMs: 100 });
+  assert.equal(H.hataBul(2), null);
+  const e1 = await H.al(1).catch((e) => e);
+  assert.equal(e1.kod, 'klip_hata'); assert.equal(e1.p.n, 2);
+  const oge = kb.ogeler.length, y = yenile;
+  for (let i = 0; i < 20; i++) assert.equal(await H.al(1).catch((e) => e), e1);
+  assert.equal(kb.ogeler.length, oge);
+  assert.equal(yenile, y);
+  assert.equal(H.hataBul(2), e1);
+  assert.equal(H.hazir(2), null);
+});
+
+test('baglamKur: tıklamada senkron kurar + resume çağırır; AudioContext yoksa null; sampleRate desteklenmezse varsayılan', () => {
+  const kurulan = [];
+  const g = { AudioContext: function (o) { const b = { o, state: 'suspended', rs: 0, resume() { b.rs++; return Promise.resolve(); } }; kurulan.push(b); return b; } };
+  const b = D.baglamKur(g);
+  assert.ok(b && !(b instanceof Promise));
+  assert.deepEqual(b.o, { sampleRate: D.SR });
+  assert.equal(b.rs, 1);
+  assert.equal(D.baglamKur({}), null);
+  const g2 = { webkitAudioContext: function (o) { if (o) throw new Error('NotSupported'); return { state: 'running', resume() { throw new Error('gerekmez'); } }; } };
+  assert.equal(D.baglamKur(g2).state, 'running');
+});
+
+test('aktar: verilen bağlam (tıklamada kurulmuş) kullanılır, yenisi açılmaz; başarıda da hatada da kapatılır', async () => {
+  const envMr = { VideoEncoder: undefined, AudioEncoder: undefined, MediaRecorder: { isTypeSupported: (t) => t === 'video/mp4;codecs=avc1,mp4a' }, canvasAkis: true };
+  const V = { imzaYenile: async (id) => ({ url: 'u' + id }), imza: async (id) => ({ url: 'u' + id }) };
+  for (const hatali of [false, true]) {
+    const g = sesOrtam();
+    const bg = { state: 'running', kapandi: 0, close() { bg.kapandi++; bg.state = 'closed'; } };
+    let gelen = null;
+    const Kd = { ...sahteKodla(), async kodlaSonuc(o) { gelen = o.baglam; if (hatali) { const e = new Error('x'); e.kod = 'kayit'; throw e; } return { blob: {}, uzanti: 'mp4', tur: 'video/mp4', boyut: 1, sure: 1, sesVar: true }; } };
+    const p = D.aktar({ json: proje([vk(1, 0, 1, 1)]), C, O, V, Kodla: Kd, belge: sahteBelge().belge, g, env: envMr, getir: g.getir, baglam: bg });
+    if (hatali) await assert.rejects(p, (e) => e.kod === 'kayit'); else await p;
+    assert.equal(gelen, bg);
+    assert.equal(g.baglamlar.length, 0, 'yeni AudioContext açılmadı');
+    assert.equal(bg.kapandi, 1);
+  }
+  // WebCodecs yolunda bağlam kullanılmaz ama yine kapatılır; denetim hatasında da
+  const bg2 = { state: 'suspended', kapandi: 0, close() { bg2.kapandi++; bg2.state = 'closed'; } };
+  await assert.rejects(D.aktar({ json: proje([vk(1, 0, 1, 1)]), C, O, V: { imzaYenile: async () => { throw { _s: 404 }; } }, Kodla: sahteKodla(), belge: sahteBelge().belge, g: {}, env: env(), baglam: bg2 }));
+  assert.equal(bg2.kapandi, 1);
+});
+
+test('editor.js: AudioContext dışa aktarma tıklamasında, aktar\'dan önce ve await olmadan kurulur ve aktar\'a verilir', () => {
+  const i = ED.indexOf('function disaBaslat(){');
+  const govde = ED.slice(i, ED.indexOf('disaB.addEventListener', i));
+  const kur = govde.indexOf('D.baglamKur(kok)'), akt = govde.indexOf('D.aktar(');
+  assert.ok(kur > 0 && akt > kur);
+  assert.doesNotMatch(govde.slice(0, akt).replace(/\/\*[\s\S]*?\*\//g, ''), /\bawait\b|\.then\(/);
+  assert.match(govde, /baglam:bg/);
+});
+
 /* ---------- ses yerleşimi ---------- */
 test('sesYerlestir: kaynak [bas, bit) çizelgedeki başlangıca; görsel boşluk sessiz; tek kanal iki kanala', () => {
   const SR = 1000;
@@ -417,7 +505,7 @@ test('TR/EN sözlük eşliği ve yer tutucular aynı', () => {
 });
 
 test('kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on* yok), stil yalnız setProperty, sınırlar kod sabiti', () => {
-  assert.match(DISA, /^\/\* editor-disa\.js\?v=f1 /);
+  assert.match(DISA, /^\/\* editor-disa\.js\?v=f2 /);
   assert.doesNotMatch(DISA, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|\.style\.[a-z]/i);
   assert.match(DISA, /const SINIR = Object\.freeze\(\{ KLIP_SN: 180, CIKTI_SN: 180, KLIP_MAX: 40, KISA: 1080 \}\)/);
   assert.match(DISA, /credentials: 'omit'/);
@@ -434,7 +522,7 @@ test('sayfalar: ilerleme çubuğu editor.js\'te role=progressbar, dışa aktar d
   assert.match(ED, /role:'progressbar'|'role','progressbar'|role="progressbar"/);
   for (const [dil, s] of Object.entries(SAYFA)) {
     assert.match(s, dil === 'tr' ? />MP4 dışa aktar<\/button>/ : />Export MP4<\/button>/, dil);
-    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f1', 'editor-disa.js?v=f1', 'editor.js?v=f3'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f2', 'editor.js?v=f4'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
   }

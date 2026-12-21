@@ -1,4 +1,4 @@
-/* editor.js?v=f3 — SMC Editör (E1a + E1b) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f4 — SMC Editör (E1a + E1b) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
@@ -820,7 +820,10 @@ function basla(a){
       temizle(U.disaUyari);U.disa.hidden=false;U.disaP.value=0;U.disaP.setAttribute('aria-valuetext','0%');
       U.disaDurum.textContent=D.metin(DIL,'denetim');U.disaIptal.hidden=false;U.disaIptal.disabled=false;U.disaIptal.focus();
       function canli(){return DS===ds&&U.disa===ds.panel}
-      D.aktar({json:p.json,ad:p.ad||T('adsiz'),kip:kipAl(p.json),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,
+      /* AudioContext bu tıklamada (jest içinde) kurulur ve sürdürülür; Safari'de await zinciri sonrası kurulan bağlam askıda kalır.
+         aktar her durumda kapatır. */
+      var bg=typeof D.baglamKur==='function'?D.baglamKur(kok):null;
+      D.aktar({json:p.json,ad:p.ad||T('adsiz'),kip:kipAl(p.json),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,baglam:bg,
         ilerleme:function(r,asama){
           if(!canli())return;var y=Math.round(r*100),m=D.metin(DIL,asama,{p:y});
           U.disaP.value=y;U.disaP.setAttribute('aria-valuetext',m);

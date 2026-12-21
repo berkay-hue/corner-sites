@@ -354,6 +354,61 @@ test("MediaRecorder yolu: captureStream yoksa 'destek'; iptal → 'iptal'", asyn
   } finally { iz2.geri(); }
 });
 
+/* sahte askıdaki AudioContext: resume() hiç çözülmez (Safari, jest dışı) ya da çözülür (cozul:true) */
+function askidaBaglam(o = {}) {
+  const b = {
+    state: "suspended", currentTime: 0, resumeSay: 0,
+    resume() { b.resumeSay++; if (o.cozul) { b.state = "running"; return Promise.resolve(); } if (o.red) return Promise.reject(new Error("izin")); return new Promise(() => {}); },
+    suspend: () => Promise.resolve(),
+    createMediaStreamDestination: () => ({ stream: { getAudioTracks: () => [{ stop() { } }] } }),
+    createBufferSource: () => ({ connect() { }, start() { }, stop() { }, disconnect() { } }),
+  };
+  return b;
+}
+
+test("surdur: askıdaki bağlamın resume beklemesi iptal ve zaman aşımıyla yarışır (Safari jest dışı resume asılı kalmaz)", async () => {
+  const hy = (kod) => { const e = new Error(kod); e.kod = kod; return e; };
+  // çözülen resume → tamam
+  const b1 = askidaBaglam({ cozul: true });
+  await K.surdur(b1, null, 50, hy);
+  assert.equal(b1.resumeSay, 1);
+  // asılı resume + zaman aşımı → 'kayit'
+  const t0 = Date.now();
+  assert.equal((await kod(K.surdur(askidaBaglam(), null, 30, hy))).kod, "kayit");
+  assert.ok(Date.now() - t0 < 1000);
+  // asılı resume + iptal → 'iptal' (zaman aşımını beklemeden)
+  const ac = new AbortController();
+  const p = K.surdur(askidaBaglam(), ac.signal, 60000, hy);
+  setTimeout(() => ac.abort(), 5);
+  const t1 = Date.now();
+  assert.equal((await kod(p)).kod, "iptal");
+  assert.ok(Date.now() - t1 < 1000);
+  // baştan iptal → resume çağrılmaz
+  const ac2 = new AbortController(); ac2.abort();
+  const b2 = askidaBaglam();
+  assert.equal((await kod(K.surdur(b2, ac2.signal, 50, hy))).kod, "iptal");
+  assert.equal(b2.resumeSay, 0);
+  // reddedilen resume → 'kayit'
+  assert.equal((await kod(K.surdur(askidaBaglam({ red: true }), null, 50, hy))).kod, "kayit");
+  // asılı resume ama zaman aşımında bağlam çalışıyor → tamam
+  const b3 = askidaBaglam(); setTimeout(() => { b3.state = "running"; }, 5);
+  await K.surdur(b3, null, 30, hy);
+});
+
+test("MediaRecorder + ses: askıdaki bağlamda resume asılı kalırsa İptal çalışır, zaman aşımında 'kayit'; kayıt hiç başlamaz", async () => {
+  const iz = ortam({ akis: true });
+  try {
+    const ac = new AbortController();
+    const p = K.kodlaSonuc({ w: 8, h: 8, sure: 1, yol: "mediarecorder-mp4", mime: "video/mp4", ses: sesTampon(1), baglam: askidaBaglam(), sinyal: ac.signal, kareCiz: () => {} });
+    setTimeout(() => ac.abort(), 20);
+    assert.equal((await kod(p)).kod, "iptal");
+    assert.ok(!iz.olay.some((x) => x.startsWith("start")), "kayıt başlamadı");
+    const e = await kod(K.kodlaSonuc({ w: 8, h: 8, sure: 1, yol: "mediarecorder-mp4", mime: "video/mp4", ses: sesTampon(1), baglam: askidaBaglam(), sesBaslaMs: 30, kareCiz: () => {} }));
+    assert.equal(e.kod, "kayit");
+    assert.ok(!iz.olay.some((x) => x.startsWith("start")));
+  } finally { iz.geri(); }
+});
+
 test("AI Video bağlantısı: aivideo-disa sabit/işlevleri video-kodla'nınkilerle aynı nesne; aktar kodlaSonuc'a yaslanır", () => {
   for (const a of ["SINIR", "AZAMI_BIT", "SES_BIT", "AVC", "AAC", "MR_MP4", "MR_WEBM", "AAC_ONCU", "bitHizi", "yenidenKodla", "sesKuyrukSiniri"]) {
     assert.equal(D[a], K[a], a);

@@ -6,7 +6,8 @@
    - o: {w, h, fps=30, sure (sn) | kareSayisi, kareCiz(ctx, t, {k, gercekZaman}) → void|Promise, ses: AudioBuffer|null,
      sinyal: AbortSignal, ilerleme(oran, asama), yol ('webcodecs' varsayılan | 'webcodecs-sessiz' | 'mediarecorder-mp4' |
      'mediarecorder-webm'), codec (avc1.*), mime (MediaRecorder), baglam (AudioContext, MediaRecorder + ses), ios, dusuk,
-     gorunurluk(gizli), denemeBasla(deneme), denemeBitir(), onek (hata öneki)}.
+     gorunurluk(gizli), denemeBasla(deneme), denemeBitir(), onek (hata öneki), sesBaslaMs (askıdaki bağlamı sürdürme süresi, 4 sn)}.
+   - Askıdaki AudioContext'in resume() beklemesi iptal sinyali ve zaman aşımıyla yarışır (jest dışı bağlam asılı kalmaz → 'kayit').
    - Kare sayısı = ceil(sure·fps) (kareSayisi verilirse o); kare k'nin damgası round(k·1e6/fps) µs; 2 sn'de bir anahtar kare;
      kuyruk ≤ 6 (iOS ≤ 2). Ses 1024 örneklik AudioData parçaları (tek ara tampon) → AAC; mux'a oncu 1024. 25 MB üstü → bir kez
      %80 bit hızıyla yeniden. Öz-denetim AivideoMux.incele (moov, video izi, süre ± 0,1 + 1/fps, ses izi).
@@ -73,6 +74,27 @@
   }
   const bekle = ms => new Promise(r => setTimeout(r, ms));
   const iptalMi = s => !!(s && s.aborted);
+  const SES_BASLA_MS = 4000;
+  /* surdur(ac, sinyal, ms, hataYap) — askıdaki AudioContext'i sürdürür; resume() jest dışında (Safari/WebKit) hiç çözülmeyebilir:
+     iptal sinyaliyle ('iptal') ve ms zaman aşımıyla ('kayit'; bağlam o an çalışıyorsa sürer) yarışır, asılı kalmaz. */
+  function surdur(ac, sinyal, ms, hataYap) {
+    return new Promise((ok, red) => {
+      let bitti = false, z = 0;
+      const son = (f, v) => {
+        if (bitti) return;
+        bitti = true; clearTimeout(z);
+        if (sinyal && typeof sinyal.removeEventListener === 'function') sinyal.removeEventListener('abort', ab);
+        f(v);
+      };
+      const ab = () => son(red, hataYap('iptal'));
+      if (iptalMi(sinyal)) { ab(); return; }
+      if (sinyal && typeof sinyal.addEventListener === 'function') sinyal.addEventListener('abort', ab);
+      z = setTimeout(() => (ac.state === 'running' ? son(ok) : son(red, hataYap('kayit'))), ms > 0 ? ms : SES_BASLA_MS);
+      let p;
+      try { p = ac.resume(); } catch (x) { son(red, hataYap('kayit', x)); return; }
+      Promise.resolve(p).then(() => son(ok), x => son(red, hataYap('kayit', x)));
+    });
+  }
   /* ver() → bir sonraki göreve bırakır. MessageChannel görevleri arka plan zamanlayıcı kısıtına (setTimeout ≥1 sn) takılmaz. */
   function ver() {
     return new Promise(r => {
@@ -293,7 +315,7 @@
       akis.getTracks().forEach(t => { try { t.stop(); } catch (_) { /* durdu */ } });
     };
     try {
-      if (ac && ac.state === 'suspended' && ac.resume) await ac.resume();
+      if (kaynak && ac.state === 'suspended' && typeof ac.resume === 'function') await surdur(ac, o.sinyal, o.sesBaslaMs, hataYap);
       kayit.start(1000);
       if (kaynak) { t0 = ac.currentTime + 0.05; kaynak.start(t0); } else t0 = simdi();
       if (vt.requestFrame) vt.requestFrame();
@@ -344,6 +366,6 @@
 
   return {
     FPS, ANAHTAR_SN, SINIR, AZAMI_BIT, ASGARI_BIT, SES_BIT, SES_PARCA, AAC_ONCU, AVC, AAC, MR_MP4, MR_WEBM,
-    bitHizi, yenidenKodla, kareSayisi, sesKuyrukSiniri, kodla, kodlaSonuc,
+    bitHizi, yenidenKodla, kareSayisi, sesKuyrukSiniri, surdur, kodla, kodlaSonuc,
   };
 });
