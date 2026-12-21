@@ -919,6 +919,15 @@ test("bildirim: üretilemeyen yazıda hata e-postası (hak iade metni); gönderi
 // ---- önden hazırlama + yaklaşan yazı yönetimi (25.11) ----
 const sqlT = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 const NO_NET = async () => { throw new Error("ağ yok"); };
+// Yuva takvim üstünde olsun (canlıda next_run_at hep nextRunAt'tan gelir): ms'den sonraki tam saat, sitenin günü/saati o yuvanın
+// İstanbul günü/saati (haftada 1) → sıradaki yuva tam 7 gün sonra. Varsayılan takvim (Salı 10:00) kullanılırsa Pzt 10:00–Salı 07:00
+// arası koşan testte gerçek Salı yuvası da 24 saatlik önden pencereye girer ve ikinci yazı zamanlanır (21.12'de kalan test).
+const IST_MS = 3 * 3600e3, DAY_MS = 86400e3;
+const onCal = (db, siteId, ms) => {
+  const at = Math.ceil(ms / 3600e3) * 3600e3, l = new Date(at + IST_MS), slot = sqlT(at);
+  db.prepare("UPDATE cms_sites SET days = ?, hour = ?, next_run_at = ? WHERE id = ?").run(JSON.stringify([l.getUTCDay() || 7]), l.getUTCHours(), slot, siteId);
+  return slot;
+};
 
 test("önden hazırlama: yuvadan 3 saat önce üretilir, yuvaya dek bekler, 'yazın hazır' e-postası; yuva gelince gönderilir", async t => {
   stubProviders(t);
@@ -926,8 +935,7 @@ test("önden hazırlama: yuvadan 3 saat önce üretilir, yuvaya dek bekler, 'yaz
   stubPush(t, async () => { pushes++; return { ok: true, remote_id: "9", url: "https://blog.example.test/x" }; });
   const { db, env, call } = setup(freshDb(), { ...MAIL_ENV, CMS_LEAD_HOURS: "24" });
   const s = (await connect(call)).body.site;
-  const slot = sqlT(Date.now() + 3 * 3600e3);
-  db.prepare("UPDATE cms_sites SET next_run_at = ? WHERE id = ?").run(slot, s.id);
+  const slot = onCal(db, s.id, Date.now() + 3 * 3600e3); // 3–4 saat sonra
   const { sent, mail } = mailSpy();
   // tik bütçesi: zamanlama turları üretimi bir sonraki tike (cron'da bir dakika sonra) bırakabilir
   const tick2 = async () => { const a = await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail }), b = await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail });
@@ -936,7 +944,7 @@ test("önden hazırlama: yuvadan 3 saat önce üretilir, yuvaya dek bekler, 'yaz
   assert.deepEqual([out.scheduled, out.produced, out.pushed], [1, 1, 0], JSON.stringify(out));
   const p = db.prepare("SELECT * FROM cms_posts WHERE cms_site_id = ?").get(s.id);
   assert.deepEqual([p.state, p.slot, p.next_try_at], ["hazir", slot, slot]);
-  assert.ok(db.prepare("SELECT next_run_at FROM cms_sites WHERE id = ?").get(s.id).next_run_at > slot, "sonraki yuva bu yuvadan sonra");
+  assert.equal(db.prepare("SELECT next_run_at FROM cms_sites WHERE id = ?").get(s.id).next_run_at, sqlT(Date.parse(slot.replace(" ", "T") + "Z") + 7 * DAY_MS), "sonraki yuva bir hafta sonra");
   assert.equal(sent.length, 1, JSON.stringify(out));
   assert.match(sent[0].subject, /^Sıradaki yazın hazır: Başlık$/);
   assert.match(sent[0].text, /taslak olarak gönderilecek/);
@@ -957,13 +965,57 @@ test("önden hazırlama: yuvaya 2 saatten az kaldıysa 'hazır' e-postası yok; 
   stubProviders(t);
   const { db, env, call } = setup(freshDb(), { ...MAIL_ENV, CMS_LEAD_HOURS: "24" });
   const s = (await connect(call)).body.site;
-  db.prepare("UPDATE cms_sites SET next_run_at = ? WHERE id = ?").run(sqlT(Date.now() + 30 * 60e3), s.id);
+  const slot = onCal(db, s.id, Date.now() + 30 * 60e3); // 30–90 dakika sonra
   const { sent, mail } = mailSpy();
-  await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail });
+  const a = await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail });
   const out = await cmsTick(env, async () => LLM_OK(), { log: () => {}, mail });
-  assert.equal(out.produced, 1, JSON.stringify(out));
+  assert.equal(a.scheduled + out.scheduled, 1, JSON.stringify([a, out]));
+  assert.equal(a.produced + out.produced, 1, JSON.stringify([a, out]));
+  assert.deepEqual(db.prepare("SELECT slot, state FROM cms_posts WHERE cms_site_id = ?").all(s.id).map(r => [r.slot, r.state]), [[slot, "hazir"]]);
   assert.equal(sent.length, 0);
 });
+
+// Çift zamanlama yok (21.12): sahte saatle 20 dakikalık tikler, hafta sonu + ay/yıl sonu; her takvim yuvası tek yazı, tek kredi,
+// yuvasından en çok CMS_LEAD_HOURS önce zamanlanır, yuvasından önce gönderilmez. Günlük (önden pencerede birden çok yuva) ve haftada 3.
+for (const [lead, days, plan] of [[24, [1, 2, 3, 4, 5, 6, 7], "enterprise"], [72, [1, 2, 3, 4, 5, 6, 7], "enterprise"], [24, [1, 3, 5], "pro"]]) {
+  test(`önden hazırlama: sahte saatle ardışık tikler, her yuva bir kez (lead ${lead} s, günler ${days.join("")})`, async t => {
+    stubProviders(t);
+    let pushes = 0;
+    stubPush(t, async () => { pushes++; return { ok: true, remote_id: "9", url: "https://blog.example.test/x" }; });
+    const ms = v => Date.parse(v.replace(" ", "T") + "Z"), STEP = 20 * 60e3, LEAD = lead * 3600e3;
+    const start = Date.parse("2026-12-25T21:10:00Z"), end = start + 9 * DAY_MS; // İstanbul Cmt 26.12 00:10 → 04.01 (ay + yıl sonu)
+    const { db, env, call } = setup(freshDb(), { CMS_LEAD_HOURS: String(lead) });
+    db.prepare("UPDATE users SET plan = ?, plan_limits = ? WHERE id = 1").run(plan, plan === "enterprise" ? '{"linkedin_blog":500}' : null);
+    const s = (await connect(call)).body.site;
+    // İstanbul 23:00 (= 20:00 UTC): yuva ile gece yarısı arası bir saat
+    db.prepare("UPDATE cms_sites SET per_week = ?, days = ?, hour = 23, next_run_at = ? WHERE id = ?").run(Math.min(days.length, 3), JSON.stringify(days), nextRunAt(days, 23, start), s.id); // sütun 1–3; sıklık weekOf = days
+    const seen = new Map(), sentAt = new Map();
+    let clock = start;
+    for (; clock < end; clock += STEP) {
+      const o = await cmsTick(env, async () => LLM_OK(), { log: () => {}, now: () => clock });
+      assert.equal(o.quota + o.produce_failed + o.push_failed + o.plan_paused, 0, JSON.stringify(o));
+      for (const r of db.prepare("SELECT id, slot, state FROM cms_posts WHERE cms_site_id = ?").all(s.id)) {
+        if (!seen.has(r.id)) seen.set(r.id, clock);
+        if (r.state === "gonderildi" && !sentAt.has(r.id)) sentAt.set(r.id, clock);
+      }
+    }
+    const posts = db.prepare("SELECT id, slot, state, charged FROM cms_posts WHERE cms_site_id = ? ORDER BY slot").all(s.id);
+    const want = []; // son tik anı + lead'e kadar her takvim yuvası
+    for (let x = nextRunAt(days, 23, start); x && ms(x) <= clock - STEP + LEAD; x = nextRunAt(days, 23, ms(x))) want.push(x);
+    assert.deepEqual(posts.map(p => p.slot), want, "her takvim yuvası tam bir yazı");
+    assert.ok(posts.every(p => p.charged === 1));
+    assert.equal(db.prepare("SELECT COALESCE(SUM(n), 0) n FROM gen_month WHERE user_id = 1 AND kind = 'lb'").get().n, posts.length, "yuva başına tek kredi");
+    for (const p of posts) {
+      const sm = ms(p.slot), at = seen.get(p.id);
+      assert.ok(sm - at <= LEAD, `${p.slot} önden pencereden erken zamanlandı`);
+      // başlangıçta pencerede birikmiş yuvalar tik başına SCHEDULE_PER_TICK (2) ile birkaç tikte alınır; sonrası pencereye girdiği tikte
+      assert.ok(sm - LEAD <= start ? at < start + 2 * STEP : sm - at > LEAD - STEP, `${p.slot} geç zamanlandı`);
+      if (sentAt.has(p.id)) assert.ok(sentAt.get(p.id) >= sm && sentAt.get(p.id) < sm + STEP, `${p.slot} yuvasında gönderilmedi`);
+      else assert.ok(sm > clock - 2 * STEP, `${p.slot} gönderilmedi`);
+    }
+    assert.equal(pushes, sentAt.size);
+  });
+}
 
 const prepPost = async (t, extra) => {
   stubProviders(t);
