@@ -120,7 +120,7 @@ function kur(o){
     var f=o.film(),or=o.oran(),n=f&&f.sahneler?f.sahneler.length:0,ck=kok.ck;
     if(!ck||!ck.modal||typeof ck.baslat!=='function')return Promise.resolve(true);
     return new Promise(function(coz){
-      var id='av-ed-'+Math.random().toString(36).slice(2,8),sarK=el('div'),dlg=el('dialog','ck-modal');dlg.setAttribute('aria-labelledby',id+'-b');dlg.setAttribute('aria-describedby',id+'-g');
+      var id='av-ed-'+Math.random().toString(36).slice(2,8),sarK=el('div'),dlg=el('dialog','ck-modal av-ed-dlg');dlg.setAttribute('aria-labelledby',id+'-b');dlg.setAttribute('aria-describedby',id+'-g');
       var fm=el('form','ck-modal__ic');fm.method='dialog';
       var bs=el('div','ck-modal__bas'),h=el('h2','ck-modal__baslik',M.baslik);h.id=id+'-b';bs.appendChild(h);fm.appendChild(bs);
       var gv=el('div','ck-modal__govde av-ed-govde'),g=el('p',null,M.giris);g.id=id+'-g';gv.appendChild(g);

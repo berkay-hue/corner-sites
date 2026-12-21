@@ -517,11 +517,19 @@ form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 @media (forced-colors:active){.av-serit .ck-sekme[aria-current="page"]{border-color:Highlight;color:Highlight}}
 #avp-panel{max-width:none}
 #icerik[data-av-sekme="viral-pro"] .av-paylas{display:none}
+/* E1r inceleme: dar ekranda iki sekme genişliği paylaşır, açıklama alt satıra kayar (EN 360 px'de yatay taşma yok); sayfa açıklaması AI Video'nundur,
+   Viral Pro sekmesinde gizlenir; Pro betikleri gelmezse vp-kapi #avp-panel'e .avp-hata koyar (Tekrar dene + AI Video'ya dön) */
+@media (max-width:560px){.av-serit .ck-sekme{flex:1 1 0;min-width:0;white-space:normal}}
+#icerik[data-av-sekme="viral-pro"] .st-bas p{display:none}
+.avp-hata{display:grid;justify-items:start;gap:var(--s3);min-width:0}
+.avp-hata>p{margin:0;color:var(--ink)}
 /* E1r §10.1 m4: "Editörde düzenle" (aivideo-editore.js) — dışa aktarma eylem satırında; kilitte Pro rozetli bağlantı; durum satırı + onay penceresi listeleri */
 .av-ed{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .av-ed[hidden],.av-ed .btn[hidden],.av-ed-durum[hidden]{display:none}
 .av-ed-kilit{gap:var(--s1)}
 .av-ed-durum{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
+/* koyu temada site düğme sıfırlaması (studyo.css button{color:inherit}, katmansız) kit .ck-btn rengini ezer: pencere düğmeleri kit değişkenine döner */
+.av-ed-dlg .ck-btn{color:var(--_fg)}
 .av-ed-govde{display:grid;gap:var(--s3)}
 .av-ed-govde p{margin:0}
 .av-ed-blok{display:grid;gap:var(--s1)}

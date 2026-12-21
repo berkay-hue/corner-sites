@@ -139,7 +139,7 @@ test('onay metni: aktarılan (sıra, süre, oran, medya) ve aktarılamayan alanl
   assert.ok(/videoya işlenir/.test(A.METIN.tr.gitmezL[0]) && /burned into the video/.test(A.METIN.en.gitmezL[0]));
   const ac = SRC.indexOf('function onayAc('), tik = SRC.indexOf("b.addEventListener('click'");
   assert.ok(ac > 0 && tik > ac && /onayAc\(\)\.then\(function\(ok\)\{\s*if\(!ok/.test(SRC.slice(tik)), 'aktarım yalnız onaydan sonra');
-  assert.ok(SRC.includes("dlg=el('dialog','ck-modal')") && SRC.includes('ck.modal.ac(dlg,b)'), 'kit ck-modal');
+  assert.ok(SRC.includes("dlg=el('dialog','ck-modal av-ed-dlg')") && SRC.includes('ck.modal.ac(dlg,b)'), 'kit ck-modal');
   assert.ok(SRC.includes("ip.setAttribute('autofocus','')"), 'odak Vazgeç\'te');
 });
 

@@ -289,3 +289,80 @@ test('vp-kapi: EN tıklamada ?tab=viral-pro yazar; #avp-panel yoksa (eski sayfa)
   assert.equal(E.head.length + E.body.length, 0);
   assert.equal(E.ids['aivideo-kok'].hidden, false);
 });
+
+test('vp-kapi (E1r inceleme): tıklama geçmişe yazar (pushState), Geri/İleri popstate ile sekme değişir; başlık + #durum duyurusu; odak sekmede', () => {
+  const S = sayfa({ depo: { 'smc-aivideo': '1' } });
+  const yigin = [];
+  S.window.history.pushState = (s, t, u) => { yigin.push([s, u]); const q = u.indexOf('?'); S.window.location.search = q < 0 ? '' : u.slice(q); };
+  S.document.title = 'AI Video · Social Media Corner';
+  S.ids.durum = oge('p');
+  S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+  S.window.smcHak.av({ aivideo_pro: PRO });
+  S.sekmeler[1].focus();
+  assert.equal(S.tikla(S.sekmeler[1]), true);
+  assert.equal(JSON.stringify(yigin), JSON.stringify([[{ avSekme: 'viral-pro' }, '/ai-video?sekme=viral-pro']]), 'yeni geçmiş kaydı');
+  assert.equal(S.adres.length, 0, 'tıklamada replaceState yok');
+  assert.equal(S.document.title, 'Viral Pro · AI Video · Social Media Corner');
+  assert.equal(S.ids.durum.textContent, 'Viral Pro sekmesi açık');
+  assert.equal(ad(S.document.activeElement), 'viral-pro', 'odak tıklanan sekmede kalır');
+  // Geri: adres sekmesiz → AI Video, yeni kayıt yazılmaz
+  S.window.location.search = '';
+  for (const fn of S.wdinle.popstate || []) fn({ state: null });
+  assert.equal(etkinAd(S), 'ai-video');
+  assert.equal(S.ids['avp-panel'].hidden, true);
+  assert.equal(S.document.title, 'AI Video · Social Media Corner');
+  assert.equal(yigin.length, 1); assert.equal(S.adres.length, 0);
+  // İleri: adres yine viral-pro
+  S.window.location.search = '?sekme=viral-pro';
+  for (const fn of S.wdinle.popstate || []) fn({ state: { avSekme: 'viral-pro' } });
+  assert.equal(etkinAd(S), 'viral-pro');
+  // hak yoksa popstate Viral Pro'ya geçmez
+  const H = sayfa({ arama: '?sekme=viral-pro' });
+  H.calistir(SEKME_JS); H.calistir(KAPI_JS);
+  H.window.smcHak.av({ aivideo: { acik: true } });
+  for (const fn of H.wdinle.popstate || []) fn({ state: null });
+  assert.equal(etkinAd(H), 'ai-video');
+});
+
+test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine hata bloğu (role=alert, Tekrar dene + AI Video\'ya dön); Pro arayüzü kurulduysa dokunmaz', () => {
+  const S = sayfa({ arama: '?sekme=viral-pro', depo: { 'smc-viralpro': '1', 'smc-aivideo': '1' } });
+  S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+  const panel = S.ids['avp-panel'];
+  assert.equal(panel.children[0].attrs['data-vp-yukle'], '', 'yükleme satırı işaretli');
+  S.window.smcHak.av({ aivideo_pro: PRO });
+  assert.equal(S.body.length, 3);
+  assert.equal(typeof S.body[2].onerror, 'function', 'betik hatası dinlenir');
+  S.body[2].onerror();
+  const k = panel.children[0];
+  assert.equal(k.className, 'avp-hata'); assert.equal(k.attrs.role, 'alert');
+  assert.equal(k.children[0].textContent, 'Viral Pro açılamadı. Bağlantını kontrol edip tekrar dene.');
+  const [tekrar, don] = k.children[1].children;
+  assert.equal(tekrar.textContent, 'Tekrar dene'); assert.equal(don.textContent, "AI Video'ya dön");
+  assert.equal(tekrar.type, 'button'); assert.equal(tekrar.className, 'btn btn-ana'); assert.equal(don.className, 'btn btn-cizgi');
+  don.dinle.click[0]();
+  assert.equal(etkinAd(S), 'ai-video'); assert.equal(panel.hidden, true);
+  assert.equal(ad(S.document.activeElement), 'ai-video', 'odak AI Video sekmesine');
+  // Pro arayüzü paneli doldurduysa (yükleme satırı yok) hata bloğu gelmez
+  const T = sayfa({ lang: 'en', arama: '?tab=viral-pro', depo: { 'smc-viralpro': '1', 'smc-aivideo': '1' } });
+  T.calistir(SEKME_JS); T.calistir(KAPI_JS);
+  T.window.smcHak.av({ aivideo_pro: PRO });
+  T.ids['avp-panel'].textContent = '';
+  T.ids['avp-panel'].appendChild(oge('div'));
+  T.body[0].onerror();
+  assert.notEqual(T.ids['avp-panel'].children[0].className, 'avp-hata');
+  // EN metni
+  const E = sayfa({ lang: 'en', arama: '?tab=viral-pro', depo: { 'smc-viralpro': '1', 'smc-aivideo': '1' } });
+  E.calistir(SEKME_JS); E.calistir(KAPI_JS);
+  E.window.smcHak.av({ aivideo_pro: PRO });
+  E.body[0].onerror();
+  assert.equal(E.ids['avp-panel'].children[0].children[0].textContent, "Viral Pro couldn't load. Check your connection and try again.");
+});
+
+test('E1r inceleme CSS + Viral tek yer + pencere düğme rengi', () => {
+  const AV = oku('assets/aivideo.css'), AVJ = oku('assets/aivideo.js'), EK = oku('assets/aivideo-editore.js');
+  assert.ok(AV.includes('@media (max-width:560px){.av-serit .ck-sekme{flex:1 1 0;min-width:0;white-space:normal}}'), 'dar ekranda iki sekme sığar');
+  assert.ok(AV.includes('#icerik[data-av-sekme="viral-pro"] .st-bas p{display:none}'), 'AI Video açıklaması Viral Pro sekmesinde gizli');
+  assert.ok(AV.includes('.avp-hata{') && AV.includes('.av-ed-dlg .ck-btn{color:var(--_fg)}'));
+  assert.ok(EK.includes("dlg=el('dialog','ck-modal av-ed-dlg')"));
+  assert.ok(AVJ.includes('vrA.goster(VRM.kipGoster(q)&&!(q&&q.aivideo_pro&&Array.isArray(q.aivideo_pro.bicim)&&q.aivideo_pro.bicim.length>0))'), 'Pro hesapta viral anahtarı gizli');
+});
