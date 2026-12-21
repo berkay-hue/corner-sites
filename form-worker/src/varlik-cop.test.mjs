@@ -2,7 +2,8 @@
 // yumuşak silme (POST /app/varlik/:id/sil) satırı her okumada gizler (liste, kota, GET, imza, /v/, çözümleyiciler, kit) ama R2'ye
 // ve kite dokunmaz; GET /app/varlik?cop=1 (silindi_at + kalan_gun); POST …/geri (kota yeniden denetlenir, 409 kota); POST
 // …/kalici-sil (satır + nesne + küçük resim + kit NULL); POST /app/varlik/cop-bosalt (≤200 satır/istek, kalan); saatlik temizlik
-// (30 günden eski çöp, ≤50 satır); plan kilidi (silme serbest, liste/geri kilitli); e-posta kapısı; hesap silme; 0055 yokken 503.
+// (30 günden eski çöp, ≤50 satır); çöp tavanı (250 dosya / 500 MB, sil'de en eski budanır, budanan); süresi geçmiş çöp
+// listede yok; çöp küçük resmi okunur; logo çöpteyken kit PUT logo id'sini korur; plan kilidi (silme serbest, liste/geri kilitli); e-posta kapısı; hesap silme; 0055 yokken 503.
 // D1 yerine node:sqlite, R2 yerine bellek içi sahte; gerçek ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -151,7 +152,7 @@ test("yumuşak silme: satır liste/kota/GET/imza//v//çözümleyiciler/kitten gi
   assert.equal((await call("GET", "/app/marka-kit")).body.kit.logo_id, a);
 
   const r = await call("POST", `/app/varlik/${a}/sil`);
-  assert.deepEqual([r.status, r.body], [200, { ok: true, id: a, silindi: true, cop: true, kalan_gun: 30 }]);
+  assert.deepEqual([r.status, r.body], [200, { ok: true, id: a, silindi: true, cop: true, kalan_gun: 30, budanan: 0 }]);
   assert.deepEqual(R2.dels, [], "yumuşak silme R2'ye dokunmaz");
   assert.ok(R2.store.has(anahtar(a)));
   assert.ok(db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(a).silindi_at);
@@ -202,12 +203,12 @@ test("yumuşak silme: satır liste/kota/GET/imza//v//çözümleyiciler/kitten gi
   assert.deepEqual(R2.dels, []);
 });
 
-test("kalan_gun ve süre: 10 gün → 20; 29 gün → 1; 31 gün → 0 ve geri 404; başkasının çöpü 404", async () => {
+test("kalan_gun ve süre: 10 gün → 20; 29 gün → 1; 31 gün listede yok ve geri 404; başkasının çöpü 404", async () => {
   const { call, varlik } = setup();
   const g10 = varlik(1, "gorsel", { silindi: "-10 days" }), g29 = varlik(1, "gorsel", { silindi: "-29 days" }), g31 = varlik(1, "gorsel", { silindi: "-31 days" });
   const m = varlik(2, "gorsel", { silindi: true });
   const cl = await call("GET", "/app/varlik?cop=1");
-  assert.deepEqual(cl.body.varliklar.map(x => [x.id, x.kalan_gun]), [[g31, 0], [g29, 1], [g10, 20]]);
+  assert.deepEqual(cl.body.varliklar.map(x => [x.id, x.kalan_gun]), [[g29, 1], [g10, 20]], "süresi geçmiş çöp (31 gün) listede yok");
   assert.deepEqual((await call("POST", `/app/varlik/${g31}/geri`)).body, { ok: false, error: "not_found" }, "süresi geçmiş çöp geri alınmaz");
   assert.equal((await call("POST", `/app/varlik/${m}/geri`)).status, 404, "başkasının çöpü");
   assert.equal((await call("POST", `/app/varlik/${g29}/geri`)).status, 200);
@@ -413,4 +414,144 @@ test("0055 uygulanmamışken: çöp/liste/kit uçları 503 not_ready, /v/ 503, t
   await assert.rejects(varlikSahipTurler(env.DB, 1, SMC, [1]), /no such table/);
   assert.deepEqual(await kutuphaneListe(env.DB, 1, SMC), []);
   assert.deepEqual(await kutuphaneMedyaListe(env.DB, 1, SMC), []);
+});
+
+// ── Çöp tavanı (copBuda), süresi geçmiş çöpün gizlenmesi, çöp küçük resmi, kitte çöpteki logonun korunması ──
+
+test("çöp tavanı (adet): 250 çöp doluyken çöpe atmak en eski çöpü kalıcı siler (R2 + küçük resim + kit NULL); cop_kota", async () => {
+  const { db, R2, call, varlik, anahtar, kit, kitSatir } = setup();
+  assert.equal(V.COP_MAX_ADET, 250);
+  assert.equal(V.COP_MAX_BAYT, 500_000_000);
+  const cop = [];
+  for (let i = 0; i < 250; i++) cop.push(varlik(1, i === 0 ? "logo" : "gorsel", { silindi: `-${250 - i} minutes`, kucuk: i === 0 }));
+  const enEski = cop[0], ka = anahtar(enEski);
+  kit(1, enEski);
+  const m = varlik(2, "gorsel", { silindi: "-300 minutes" });
+  const a = varlik(1, "gorsel");
+  const r = await call("POST", `/app/varlik/${a}/sil`);
+  assert.deepEqual([r.status, r.body], [200, { ok: true, id: a, silindi: true, cop: true, kalan_gun: 30, budanan: 1 }]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", enEski), 0, "en eski çöp kalıcı silindi");
+  assert.deepEqual(R2.dels, [[ka, `${ka}.k`]], "R2: nesne + küçük resim tek çağrıda");
+  assert.equal(kitSatir().logo_id, null, "kit başvurusu NULL");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE user_id = 1 AND silindi_at IS NOT NULL"), 250, "çöp tavanda kalır");
+  assert.ok(db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(a).silindi_at, "az önce atılan çöpte");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", m), 1, "başkasının çöpüne dokunulmaz");
+  const cl = await call("GET", "/app/varlik?cop=1");
+  assert.deepEqual(cl.body.cop_kota, { adet: 250, adet_max: 250, bayt: 2500, bayt_max: 500_000_000 });
+  assert.ok(!("cop_kota" in (await call("GET", "/app/varlik")).body), "normal listede cop_kota yok");
+  // bir sonraki silme yine tam bir satır budar (sıradaki en eski)
+  const b = varlik(1, "gorsel");
+  assert.equal((await call("POST", `/app/varlik/${b}/sil`)).body.budanan, 1);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", cop[1]), 0);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE user_id = 1 AND silindi_at IS NOT NULL"), 250);
+});
+
+test("çöp tavanı (bayt): birikimli boyut 500 MB'ı aşınca en eskiler budanır; tavan altındaysa hiçbir şey; az önce atılan (en yeni) satır budanmaz", async () => {
+  const { db, R2, call, varlik } = setup();
+  const t1 = varlik(1, "video", { boyut: 300 * MB, silindi: "-3 hours" });
+  const t2 = varlik(1, "video", { boyut: 150 * MB, silindi: "-2 hours" });
+  const t3 = varlik(1, "gorsel", { boyut: 40 * MB, silindi: "-1 hours" });
+  const m = varlik(2, "video", { boyut: 600 * MB, silindi: true });
+  const v = varlik(1, "video", { boyut: 20 * MB });
+  // en yeniden: v 20, t3 60, t2 210, t1 510 > 500 → t1
+  assert.equal((await call("POST", `/app/varlik/${v}/sil`)).body.budanan, 1);
+  assert.deepEqual(db.prepare("SELECT id FROM marka_varlik WHERE user_id = 1 ORDER BY id").all().map(x => x.id), [t2, t3, v]);
+  assert.equal(R2.dels.length, 1);
+  // w 50, v 70, t3 110, t2 260 → tavan altında
+  const w = varlik(1, "video", { boyut: 50 * MB });
+  assert.equal((await call("POST", `/app/varlik/${w}/sil`)).body.budanan, 0);
+  assert.equal(R2.dels.length, 1, "tavan altında R2 çağrısı yok");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", m), 1, "başkasının 600 MB çöpü kendi silmesine kadar kalır");
+  // kullanıcı 2: kendi tek dosyası tavanı aşsa da (600 MB, eski sınır) en yeni satır budanmaz; eklenen yeni çöp onu iter
+  const m2 = varlik(2, "gorsel", { boyut: 10 });
+  const r2b = await call("POST", `/app/varlik/${m2}/sil`, { token: tok("M") });
+  assert.equal(r2b.body.budanan, 1);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", m), 0);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", m2), 1, "az önce atılan kalır");
+});
+
+test("çöp tavanı: süresi geçmiş (30 gün+) çöp, çöpe atan istekte de kalıcı silinir; 29 günlük ve çöp dışı kalır", async () => {
+  const { db, R2, call, varlik, anahtar } = setup();
+  const eski = varlik(1, "logo", { silindi: "-31 days", kucuk: true }), taze = varlik(1, "gorsel", { silindi: "-29 days" }), canli = varlik(1, "gorsel");
+  const ke = anahtar(eski);
+  const a = varlik(1, "gorsel");
+  assert.equal((await call("POST", `/app/varlik/${a}/sil`)).body.budanan, 1);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", eski), 0);
+  assert.deepEqual(R2.dels, [[ke, `${ke}.k`]]);
+  for (const id of [taze, canli, a]) assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik WHERE id = ?", id), 1, String(id));
+  assert.equal(db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(canli).silindi_at, null);
+  // budama hatası (R2 delete düşer) çöpe atmayı bozmaz: 200, budanan 0, satır çöpte
+  const s2 = setup();
+  s2.varlik(1, "gorsel", { silindi: "-31 days" });
+  const b = s2.varlik(1, "gorsel");
+  s2.R2.delete = async () => { throw new Error("r2 düştü"); };
+  const hata = console.error; console.error = () => {};
+  try {
+    const r = await s2.call("POST", `/app/varlik/${b}/sil`);
+    assert.deepEqual([r.status, r.body.budanan], [200, 0]);
+  } finally { console.error = hata; }
+  assert.ok(s2.db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(b).silindi_at);
+});
+
+test("süresi geçmiş çöp: ?cop=1 listesi gizler; cop_kota temizliği bekleyeni de sayar (R2'de duruyor)", async () => {
+  const { call, varlik } = setup();
+  const eski = varlik(1, "gorsel", { silindi: "-31 days", boyut: 7 }), taze = varlik(1, "gorsel", { silindi: "-1 days", boyut: 5 });
+  const cl = await call("GET", "/app/varlik?cop=1");
+  assert.deepEqual(cl.body.varliklar.map(x => x.id), [taze]);
+  assert.ok(!cl.body.varliklar.some(x => x.id === eski));
+  assert.deepEqual([cl.body.cop_kota.adet, cl.body.cop_kota.bayt], [2, 12], "R2'de duran her çöp satırı sayılır (temizlik bekleyen dahil)");
+});
+
+test("çöp küçük resmi: çöpteki satırın …/kucuk'u okunur (liste kucuk:true); dosya, imza, /v/ kapalı; süresi geçmiş ve başkasınınki 404", async () => {
+  const { env, call, varlik } = setup();
+  const a = varlik(1, "gorsel", { kucuk: true }), v = varlik(1, "video", { kucuk: true });
+  const eski = varlik(1, "gorsel", { silindi: "-31 days", kucuk: true }), m = varlik(2, "gorsel", { silindi: true, kucuk: true });
+  const im = await call("GET", `/app/varlik/${a}/imza`);
+  assert.equal(im.status, 200);
+  for (const id of [a, v]) assert.equal((await call("POST", `/app/varlik/${id}/sil`)).status, 200);
+  const cl = await call("GET", "/app/varlik?cop=1");
+  assert.deepEqual(cl.body.varliklar.map(x => [x.id, x.kucuk]), [[v, true], [a, true]]);
+  for (const id of [a, v]) {
+    assert.equal((await call("GET", `/app/varlik/${id}/kucuk`)).status, 200, `çöpteki ${id} küçük resmi`);
+    assert.equal((await call("GET", `/app/varlik/${id}`)).status, 404, `çöpteki ${id} dosyası kapalı`);
+    assert.equal((await call("GET", `/app/varlik/${id}/imza`)).status, 404);
+  }
+  assert.equal(await vGet(env, im.body.url), 403, "/v/ çöpü okumaz");
+  assert.equal((await call("GET", `/app/varlik/${eski}/kucuk`)).status, 404, "süresi geçmiş çöp");
+  assert.equal((await call("GET", `/app/varlik/${m}/kucuk`)).status, 404, "başkasının çöpü");
+  assert.equal((await call("GET", `/app/varlik/${m}/kucuk`, { token: tok("M") })).status, 200, "sahibi okur");
+  // kalıcı silinince 404
+  assert.equal((await call("POST", `/app/varlik/${a}/kalici-sil`)).status, 200);
+  assert.equal((await call("GET", `/app/varlik/${a}/kucuk`)).status, 404);
+});
+
+test("kit: logo çöpteyken PUT (logo alanı gelmeden) logo id'sini korur, geri alınca kite döner; açık yeni logo ve kalıcı silme yine yazar", async () => {
+  const { call, varlik, kit, kitSatir } = setup();
+  const a = varlik(1, "logo"), b = varlik(1, "logo"), c = varlik(1, "gorsel");
+  kit(1, a, b);
+  assert.equal((await call("POST", `/app/varlik/${a}/sil`)).status, 200);
+  assert.equal((await call("POST", `/app/varlik/${b}/sil`)).status, 200);
+  // istemci GET'te ikisini de null görür, yalnız renk kaydeder
+  const g = await call("GET", "/app/marka-kit");
+  assert.deepEqual([g.body.kit.logo_id, g.body.kit.logo_koyu_id], [null, null]);
+  const p = await call("PUT", "/app/marka-kit", { body: { renkler: ["#000000", "#FFFFFF"] } });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  assert.deepEqual([p.body.kit.logo_id, p.body.kit.logo_koyu_id], [null, null], "yanıt GET gibi çöpü göstermez");
+  assert.deepEqual(kitSatir(), { logo_id: a, logo_koyu_id: b }, "çöpteki logo id'leri korunur");
+  assert.equal((await call("POST", `/app/varlik/${a}/geri`)).status, 200);
+  const g2 = await call("GET", "/app/marka-kit");
+  assert.deepEqual([g2.body.kit.logo_id, g2.body.kit.renkler], [a, ["#000000", "#FFFFFF"]], "geri alınca logo + yeni renkler");
+  // canlı logo + null → temizlenir (tam yazım değişmedi)
+  assert.equal((await call("PUT", "/app/marka-kit", { body: {} })).status, 200);
+  assert.deepEqual(kitSatir(), { logo_id: null, logo_koyu_id: b }, "canlı a null'landı; çöpteki b korunur");
+  // çöpteki koyu logo yerine açık yeni değer yazılır
+  assert.equal((await call("PUT", "/app/marka-kit", { body: { logo_koyu_id: c } })).status, 200);
+  assert.deepEqual(kitSatir(), { logo_id: null, logo_koyu_id: c });
+  // kalıcı silme kiti NULL'lar, sonra PUT korunacak bir şey bulmaz
+  await call("PUT", "/app/marka-kit", { body: { logo_id: a } });
+  assert.equal((await call("POST", `/app/varlik/${a}/sil`)).status, 200);
+  assert.equal((await call("POST", `/app/varlik/${a}/kalici-sil`)).status, 200);
+  assert.equal(kitSatir().logo_id, null);
+  assert.equal((await call("PUT", "/app/marka-kit", { body: {} })).status, 200);
+  assert.deepEqual(kitSatir(), { logo_id: null, logo_koyu_id: null });
 });

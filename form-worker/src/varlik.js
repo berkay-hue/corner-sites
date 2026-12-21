@@ -17,6 +17,8 @@
 // listede, kotada, sahiplik denetiminde, imzalı /v/ okumasında ve çözümleyicide (editör, AI Video, yayın, K3–K6, kit) görünmez.
 // Kota yalnız çöp dışı satırları sayar (silmek yer açar); geri alma kotayı yeniden denetler (409 kota). COP_GUN günden eski çöp
 // saatlik temizlikte kalıcı silinir (R2 + küçük resim + kit NULL). Kalıcı silme: …/kalici-sil, …/cop-bosalt. 0055 yoksa uçlar 503.
+// Çöpün kendi tavanı var (COP_MAX_ADET / COP_MAX_BAYT): çöpe atınca aşan en eski çöp ve süresi geçmiş çöp kalıcı silinir (copBuda).
+// Çöpteki satırın yalnız küçük resmi okunur (çöp ızgarası); dosya, imza ve /v/ kapalı. Kit, logo çöpteyken kaydedilirse logo id'sini korur.
 import { f18PlanDurum } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
@@ -38,6 +40,10 @@ export const IMZA_SN = 900; // imzalı okuma adresi 15 dk
 export const SAYFA = 50;
 export const COP_GUN = 30; // çöpteki satır bu kadar gün sonra saatlik temizlikte kalıcı silinir
 export const COP_PARTI = 200; // POST /app/varlik/cop-bosalt istek başına en çok satır (≤400 R2 anahtarı, tek delete çağrısı; 10 ms CPU)
+// Çöp tavanı: çöp kotaya sayılmadığı için ayrı sınır (hesap başı R2 ≤ canlı 500 MB + çöp 500 MB). Aşan en eski çöp, çöpe atan
+// istekte (sil → copBuda) kalıcı silinir; süresi (COP_GUN) geçmiş çöp de aynı anda. Yoksa günlük yükleme × 30 gün ≈ 90 GB birikirdi.
+export const COP_MAX_ADET = 250;
+export const COP_MAX_BAYT = 500_000_000;
 // K0 dosya başı sınırlar (video 50 MB; Free plan istek gövdesi 100 MB altında)
 export const TUR_MAX = { logo: 10_000_000, gorsel: 10_000_000, video: 50_000_000, pdf: 20_000_000 };
 const RESIM = ["image/png", "image/jpeg", "image/webp"];
@@ -150,8 +156,10 @@ const olcu = (v, alan, max, tam) => {
 const COLS = "id, tur, mime, boyut, ad, etiket, en, boy, sure, durum, kucuk IS NOT NULL AS kucuk, created_at";
 const satirOut = r => ({ ...r, kucuk: Boolean(r.kucuk) });
 
-async function sahip(c, id, ek = "") {
-  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum, sifre FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL${ek}`)
+// copDahil: süresi geçmemiş çöpteki satır da (yalnız küçük resim okuması; çöp ızgarası)
+async function sahip(c, id, ek = "", copDahil = false) {
+  const cop = copDahil ? COP_ICINDE : "silindi_at IS NULL";
+  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum, sifre FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND ${cop}${ek}`)
     .bind(id, c.user.id, c.site).first();
   return r || hata("not_found", 404);
 }
@@ -159,15 +167,20 @@ async function sahip(c, id, ek = "") {
 const KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL";
 // Çöpte kalan gün: COP_GUN − geçen tam gün (en az 0; saatlik temizlik en çok bir saat gecikir)
 const KALAN_GUN = `MAX(0, ${COP_GUN} - CAST(julianday('now') - julianday(silindi_at) AS INTEGER))`;
+// Süresi geçmemiş çöp (geri alınabilir); süresi geçen çöp listede görünmez, geri alınamaz, temizliği bekler
+const COP_TAZE = `silindi_at >= datetime('now', '-${COP_GUN} days')`;
+const COP_ICINDE = `(silindi_at IS NULL OR ${COP_TAZE})`;
+const COP_KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL";
 
 // ---- uçlar ----
 // GET /app/varlik?tur=&etiket=&once=<id>: en yeniden eskiye 50'lik sayfa; sonraki = bir sonraki sayfanın once değeri (yoksa null)
-// ?cop=1: yalnız çöpteki satırlar (aynı süzgeç/sayfa), her satırda silindi_at + kalan_gun; kota her iki kipte çöp dışı.
+// ?cop=1: yalnız süresi geçmemiş çöpteki satırlar (aynı süzgeç/sayfa), her satırda silindi_at + kalan_gun; kota her iki kipte çöp
+// dışı; çöp kipinde ayrıca cop_kota {adet, bayt, adet_max, bayt_max} (tavan dolunca en eski çöp kalıcı silinir).
 async function liste(c) {
   const q = c.query || {}, binds = [c.user.id, c.site];
   const cop = q.cop === "1";
   if (q.cop != null && q.cop !== "" && q.cop !== "0" && !cop) hata("bad_input", 400, { field: "cop" });
-  let where = `user_id = ? AND site = ? AND silindi_at ${cop ? "IS NOT NULL" : "IS NULL"}`;
+  let where = `user_id = ? AND site = ? AND ${cop ? `silindi_at IS NOT NULL AND ${COP_TAZE}` : "silindi_at IS NULL"}`;
   if (q.tur) {
     if (!Object.hasOwn(TUR_MAX, q.tur)) hata("bad_input", 400, { field: "tur" });
     where += " AND tur = ?"; binds.push(q.tur);
@@ -183,17 +196,19 @@ async function liste(c) {
   }
   const db = c.env.DB, day = genDay();
   const gk = await keyOf(c.env, day, "vy", c.user.id);
-  const [l, k, g] = await db.batch([
+  const [l, k, g, ck] = await db.batch([
     db.prepare(`SELECT ${COLS}${cop ? `, silindi_at, ${KALAN_GUN} AS kalan_gun` : ""} FROM marka_varlik WHERE ${where} ORDER BY id DESC LIMIT ${SAYFA + 1}`).bind(...binds),
     db.prepare(KOTA_SQL).bind(c.user.id, c.site),
     db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, gk),
+    ...(cop ? [db.prepare(COP_KOTA_SQL).bind(c.user.id, c.site)] : []),
   ]);
   const rows = (l.results || []).map(satirOut);
   const sonraki = rows.length > SAYFA ? rows[SAYFA - 1].id : null;
-  const kt = k.results?.[0] || {};
+  const kt = k.results?.[0] || {}, ct = ck?.results?.[0] || {};
   return {
     varliklar: rows.slice(0, SAYFA), sonraki,
     kota: { adet: Number(kt.adet) || 0, adet_max: VARLIK_MAX_ADET, bayt: Number(kt.bayt) || 0, bayt_max: VARLIK_MAX_BAYT, gun: Number(g.results?.[0]?.n) || 0, gun_max: VARLIK_GUN },
+    ...(cop && { cop_kota: { adet: Number(ct.adet) || 0, adet_max: COP_MAX_ADET, bayt: Number(ct.bayt) || 0, bayt_max: COP_MAX_BAYT } }),
   };
 }
 
@@ -305,9 +320,10 @@ async function kucukYukle(c, id) {
   return { id, kucuk: true };
 }
 
-// GET /app/varlik/:id ve …/kucuk: oturumlu akış (görseller/PDF; video için imzalı adres)
+// GET /app/varlik/:id ve …/kucuk: oturumlu akış (görseller/PDF; video için imzalı adres). Küçük resim çöpteki (süresi geçmemiş)
+// satır için de okunur: çöp listesi kucuk:true döner, ızgara hangi dosyanın geri alınacağını gösterebilsin. Dosyanın kendisi kapalı.
 async function oku(c, id, kucuk) {
-  const r = await sahip(c, id, " AND durum = 'hazir'");
+  const r = await sahip(c, id, " AND durum = 'hazir'", kucuk);
   const key = kucuk ? r.kucuk : r.anahtar;
   if (!key) hata("not_found", 404);
   const o = await depoOkuG(c.env, key, { sk: await satirAnahtar(c.env, c.user.id, c.site, r.sifre) });
@@ -351,13 +367,50 @@ async function guncelle(c, id) {
   return { varlik: satirOut(s) };
 }
 
-// POST /app/varlik/:id/sil → { id, silindi: true, cop: true, kalan_gun }: yumuşak silme (çöp). R2 nesnesine ve kitteki başvuruya
-// dokunulmaz; satır her okumada (sahip, liste, kota, /v/, çözümleyiciler, kit) görünmez olur. Çöpteki satıra yeniden 404.
+// POST /app/varlik/:id/sil → { id, silindi: true, cop: true, kalan_gun, budanan }: yumuşak silme (çöp). R2 nesnesine ve kitteki
+// başvuruya dokunulmaz; satır her okumada (sahip, liste, kota, /v/, çözümleyiciler, kit) görünmez olur. Çöpteki satıra yeniden 404.
+// Sonra çöp tavanı (copBuda): budanan = tavanı aşan en eski / süresi geçmiş çöpten kalıcı silinen satır sayısı (çoğunlukla 0).
 async function sil(c, id) {
   const r = await c.env.DB.prepare("UPDATE marka_varlik SET silindi_at = datetime('now') WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL RETURNING id")
     .bind(id, c.user.id, c.site).first();
   if (!r) hata("not_found", 404);
-  return { id, silindi: true, cop: true, kalan_gun: COP_GUN };
+  // Budama hatası çöpe atmayı bozmaz (satır zaten çöpte): yanıt 200, budanan 0; bir sonraki sil / saatlik temizlik yeniden dener
+  let budanan = 0;
+  try { budanan = await copBuda(c.env, c.user.id, c.site); } catch (e) { console.error("copBuda", e?.message || e); }
+  return { id, silindi: true, cop: true, kalan_gun: COP_GUN, budanan };
+}
+
+// Çöp tavanı: kullanıcının (user_id + site) çöpü en yeniden eskiye sıralanır; sıra > COP_MAX_ADET, birikimli bayt > COP_MAX_BAYT ya da
+// COP_GUN'ü geçmiş satırlar kalıcı silinir (en çok COP_PARTI, en eskiden; R2 tek delete çağrısı). Az önce atılan dosya en yenidir,
+// tek dosya (≤50 MB) tavanı aşamaz: hiç budanmaz. Her sil çöpü en çok bir satır büyüttüğü için çöp tavanın üstünde kalmaz.
+// Seçim tek SELECT (dizin marka_varlik_cop); silme copSilIds ile (yeniden "çöpte" koşuluyla: arada geri alınan satır silinmez).
+const COP_TASAN_SQL = `SELECT id FROM (SELECT id, silindi_at,
+    ROW_NUMBER() OVER w AS sira, SUM(boyut) OVER w AS kum
+    FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL
+    WINDOW w AS (ORDER BY silindi_at DESC, id DESC ROWS UNBOUNDED PRECEDING))
+  WHERE sira > ? OR kum > ? OR silindi_at < datetime('now', '-${COP_GUN} days') ORDER BY sira DESC LIMIT ${COP_PARTI}`;
+async function copBuda(env, u, s) {
+  const rows = (await env.DB.prepare(COP_TASAN_SQL).bind(u, s, COP_MAX_ADET, COP_MAX_BAYT).all()).results || [];
+  return rows.length ? copSilIds(env, u, s, rows.map(r => Number(r.id))) : 0;
+}
+
+// Çöpteki verilen id'leri kalıcı siler → silinen satır sayısı. Sıra kaliciSil gibi: satırlar + kit NULL tek batch, sonra R2 (tek
+// delete çağrısı). DELETE yeniden "çöpte" koşuluyla: arada geri alınan satır silinmez; kit yalnız gerçekten silinen id'ler için
+// NULL'lanır (KIT_COK_BIRAK NOT EXISTS). marka_kit yoksa (0051 öncesi) yalnız satırlar.
+async function copSilIds(env, u, s, idList) {
+  const db = env.DB, ids = JSON.stringify(idList);
+  const del = () => db.prepare(`DELETE FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL
+    AND id IN (SELECT value FROM json_each(?)) RETURNING anahtar, kucuk`).bind(u, s, ids);
+  let d;
+  try {
+    [d] = await db.batch([del(), db.prepare(KIT_COK_BIRAK).bind(ids, ids, ids, ids)]);
+  } catch (e) {
+    if (!noTable(e)) throw e;
+    d = await del().all();
+  }
+  const silinen = d.results || [];
+  await depoSil(env, silinen.flatMap(r => [r.anahtar, r.kucuk].filter(Boolean)));
+  return silinen.length;
 }
 
 // POST /app/varlik/:id/geri → { varlik } (liste satırı biçimi): çöpten geri alma. Koşullu UPDATE kotayı aynı ifadede denetler
@@ -366,13 +419,13 @@ async function sil(c, id) {
 async function geri(c, id) {
   const db = c.env.DB, u = c.user.id, s = c.site;
   const r = await db.prepare(`UPDATE marka_varlik SET silindi_at = NULL WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NOT NULL
-      AND silindi_at >= datetime('now', '-${COP_GUN} days')
+      AND ${COP_TAZE}
       AND (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) < ?
       AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) + boyut <= ?
     RETURNING ${COLS}`).bind(id, u, s, u, s, VARLIK_MAX_ADET, u, s, VARLIK_MAX_BAYT).first();
   if (r) return { varlik: satirOut(r) };
   const x = await db.prepare(`SELECT boyut FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NOT NULL
-    AND silindi_at >= datetime('now', '-${COP_GUN} days')`).bind(id, u, s).first();
+    AND ${COP_TAZE}`).bind(id, u, s).first();
   if (!x) hata("not_found", 404);
   const k = await db.prepare(KOTA_SQL).bind(u, s).first();
   if ((Number(k?.adet) || 0) >= VARLIK_MAX_ADET) hata("kota", 409, { neden: "adet", max: VARLIK_MAX_ADET });
@@ -403,29 +456,16 @@ async function kaliciSil(c, id) {
   return { id, silindi: true, kalici: true };
 }
 
-// POST /app/varlik/cop-bosalt → { silinen, kalan }: kullanıcının (user_id + site) çöpündeki satırları kalıcı siler; istek başına en
-// çok COP_PARTI satır (kalan: true → istemci yeniden çağırır). Yol tireli: platform.js APP_RE üç parçalı yol (varlik/cop/bosalt)
-// taşımaz. Sıra kaliciSil gibi: satırlar + kit NULL tek batch, sonra R2 (tek delete çağrısı). DELETE yeniden "çöpte" koşuluyla:
-// arada geri alınan satır silinmez; kit yalnız gerçekten silinen id'ler için NULL'lanır (KIT_COK_BIRAK NOT EXISTS).
+// POST /app/varlik/cop-bosalt → { silinen, kalan }: kullanıcının (user_id + site) çöpündeki satırları (süresi geçmişler dahil) kalıcı
+// siler; istek başına en çok COP_PARTI satır (kalan: true → istemci yeniden çağırır). Yol tireli: platform.js APP_RE üç parçalı yol
+// (varlik/cop/bosalt) taşımaz. Silme copSilIds ile (satır + kit tek batch, sonra R2).
 async function copBosalt(c) {
   const db = c.env.DB, u = c.user.id, s = c.site;
   const rows = (await db.prepare(`SELECT id FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL ORDER BY id LIMIT ${COP_PARTI + 1}`)
     .bind(u, s).all()).results || [];
   const parti = rows.slice(0, COP_PARTI);
   if (!parti.length) return { silinen: 0, kalan: false };
-  const ids = JSON.stringify(parti.map(r => Number(r.id)));
-  const del = () => db.prepare(`DELETE FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL
-    AND id IN (SELECT value FROM json_each(?)) RETURNING anahtar, kucuk`).bind(u, s, ids);
-  let d;
-  try {
-    [d] = await db.batch([del(), db.prepare(KIT_COK_BIRAK).bind(ids, ids, ids, ids)]);
-  } catch (e) {
-    if (!noTable(e)) throw e;
-    d = await del().all();
-  }
-  const silinen = d.results || [];
-  await depoSil(c.env, silinen.flatMap(r => [r.anahtar, r.kucuk].filter(Boolean)));
-  return { silinen: silinen.length, kalan: rows.length > COP_PARTI };
+  return { silinen: await copSilIds(c.env, u, s, parti.map(r => Number(r.id))), kalan: rows.length > COP_PARTI };
 }
 
 // Göç eksik (tablo yok, ya da 0054 öncesi sifre sütunu yok) ya da şifreleme anahtarı yok → 503 not_ready
@@ -507,6 +547,9 @@ async function kitOku(c) {
 }
 
 // PUT /app/marka-kit {logo_id?, logo_koyu_id?, renkler?, font_baslik?, font_govde?}: tam yazım (gelmeyen alan null / []).
+// İstisna: saklanan logo id'si kullanıcının çöpteki varlığıysa (GET onu null gösterir) gelen null onu silmez, id korunur: logo
+// çöpteyken renk/yazı tipi kaydetmek geri alınca logonun kite dönmesini bozmaz. Kalıcı silinince (kaliciSil, çöp boşaltma/tavan,
+// temizlik) kit zaten NULL'lanır. Yanıttaki kit GET gibi çöpteki logoyu null gösterir.
 function kitGirdi(b) {
   const out = {};
   for (const f of KIT_LOGO) {
@@ -531,6 +574,9 @@ const KIT_TABLO_SQL = "SELECT (SELECT 1 FROM marka_kit WHERE 0) AS k, (SELECT si
 // Logo alanı boş ya da yazım anında kullanıcının hazır logo/görsel varlığı (bind: id, id, uid, site)
 const KIT_LOGO_VAR = `(? IS NULL OR EXISTS (SELECT 1 FROM marka_varlik v WHERE v.id = ? AND v.user_id = ? AND v.site = ? AND v.durum = 'hazir'
   AND v.silindi_at IS NULL AND v.tur IN ('logo', 'gorsel')))`;
+// Upsert güncellemesinde: gelen null + saklanan id kullanıcının çöpteki varlığı → saklanan id kalır; aksi gelen değer
+const KIT_COP_KORU = f => `CASE WHEN excluded.${f} IS NULL AND EXISTS (SELECT 1 FROM marka_varlik v WHERE v.id = marka_kit.${f}
+  AND v.user_id = marka_kit.user_id AND v.site = marka_kit.site AND v.silindi_at IS NOT NULL) THEN marka_kit.${f} ELSE excluded.${f} END`;
 async function kitYaz(c) {
   const db = c.env.DB, uid = c.user.id, site = c.site;
   await db.prepare(KIT_TABLO_SQL).first();
@@ -550,7 +596,7 @@ async function kitYaz(c) {
   // INSERT … SELECT … WHERE: SQLite upsert'te SELECT'in WHERE'i ON CONFLICT ayrıştırma belirsizliğini de giderir.
   const r = await db.prepare(`INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at)
     SELECT ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE ${KIT_LOGO_VAR} AND ${KIT_LOGO_VAR}
-    ON CONFLICT (user_id, site) DO UPDATE SET logo_id = excluded.logo_id, logo_koyu_id = excluded.logo_koyu_id, renkler = excluded.renkler,
+    ON CONFLICT (user_id, site) DO UPDATE SET logo_id = ${KIT_COP_KORU("logo_id")}, logo_koyu_id = ${KIT_COP_KORU("logo_koyu_id")}, renkler = excluded.renkler,
       font_baslik = excluded.font_baslik, font_govde = excluded.font_govde, updated_at = excluded.updated_at RETURNING updated_at`)
     .bind(uid, site, k.logo_id, k.logo_koyu_id, JSON.stringify(k.renkler), k.font_baslik, k.font_govde,
       k.logo_id, k.logo_id, uid, site, k.logo_koyu_id, k.logo_koyu_id, uid, site).first();

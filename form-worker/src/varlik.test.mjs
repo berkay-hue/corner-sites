@@ -463,7 +463,7 @@ test("silme: sil çöpe atar (R2'ye dokunmaz), kalici-sil nesne + küçük resmi
   assert.equal((await put(id, WEBP(64), { son: "kucuk", ct: "image/webp" })).status, 200);
   const { anahtar: diger } = await yukle(PNG(70));
   const r = await call("POST", `/app/varlik/${id}/sil`, { body: {} });
-  assert.deepEqual([r.status, r.body], [200, { ok: true, id, silindi: true, cop: true, kalan_gun: 30 }]);
+  assert.deepEqual([r.status, r.body], [200, { ok: true, id, silindi: true, cop: true, kalan_gun: 30, budanan: 0 }]);
   assert.deepEqual(R2.dels, []);
   assert.notEqual(db.prepare("SELECT silindi_at FROM marka_varlik WHERE id = ?").get(id).silindi_at, null);
   assert.equal((await call("POST", `/app/varlik/${id}/sil`, { body: {} })).status, 404, "çöptekini yeniden çöpe atma 404");
