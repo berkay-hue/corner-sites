@@ -11,7 +11,7 @@ import { parseUtc } from "./plans.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
-import { izCikar, klipGecerli } from "./aivideo-sahne-kontrol.js";
+import { izCikar, klipGecerli, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
 import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
@@ -521,8 +521,11 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
 export function klipKalit(eb, s) {
   const o = {};
   if (!eb || typeof eb !== "object") return o;
-  for (const x of s) { const k = eb["klip_" + x.sahne_i]; if (klipGecerli(k)) o["klip_" + x.sahne_i] = k; }
-  if (!Object.keys(o).length) return o;
+  // K5: kütüphane varlığı kayıtları da olduğu gibi kalıtılır (çocuk sahnenin zeminsiz kodu ona dayanır); burada yeniden doğrulanmaz, çünkü
+  // her tüketici (sahne çizimi, klip_oku) varlikKlipDogrula ile sahiplik/hazir/kapıyı tüketim anında sorar. Arama işaretleri yalnız Pexels kaydıyla.
+  let pex = 0;
+  for (const x of s) { const k = eb["klip_" + x.sahne_i]; if (klipGecerli(k)) { o["klip_" + x.sahne_i] = k; pex++; } else if (varlikKlipGecerli(k)) o["klip_" + x.sahne_i] = k; }
+  if (!pex) return o;
   if (eb.klip_ara === 1) o.klip_ara = 1;
   if (typeof eb.klip_sorgu === "string" && eb.klip_sorgu) o.klip_sorgu = eb.klip_sorgu.slice(0, 200);
   return o;

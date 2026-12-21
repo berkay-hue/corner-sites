@@ -4040,6 +4040,21 @@ const GEN_OK = ["POST /gen/tts", "GET /gen/tts/sesler", "GET /gen/bot", "POST /g
 // K1 Kütüphane deposu (src/varlik.js ROUTES): yalnız app izin listesinde
 const { ROUTES: VARLIK_ROUTES } = await import("./varlik.js");
 const VARLIK_OK = Object.keys(VARLIK_ROUTES);
+// K4 marka kiti (src/varlik.js KIT_ROUTES): yalnız app izin listesinde
+const { KIT_ROUTES } = await import("./varlik.js");
+const KIT_OK = Object.keys(KIT_ROUTES);
+// K6 kütüphaneden yayın (src/varlik.js YAYIN_ROUTES): yalnız app izin listesinde
+const { YAYIN_ROUTES } = await import("./varlik.js");
+const YAYIN_OK = Object.keys(YAYIN_ROUTES);
+// E1a editör projeleri (src/editor.js EDITOR_ROUTES): yalnız app izin listesinde
+const { EDITOR_ROUTES } = await import("./editor.js");
+const EDITOR_OK = Object.keys(EDITOR_ROUTES);
+// E3 AI kurgu (src/editor-ai.js EDITOR_AI_ROUTES): yalnız app izin listesinde
+const { EDITOR_AI_ROUTES } = await import("./editor-ai.js");
+const EDITOR_AI_OK = Object.keys(EDITOR_AI_ROUTES);
+// E4 geçmiş + geri bildirim (src/editor-gecmis.js EDITOR_E4_ROUTES): yalnız app izin listesinde
+const { EDITOR_E4_ROUTES } = await import("./editor-gecmis.js");
+const EDITOR_E4_OK = Object.keys(EDITOR_E4_ROUTES);
 // "POST campaigns/:id/apply" → ["POST", "/app/campaigns/7/apply"]
 const appPath = k => { const [method, p] = k.split(" "); return [method, `/app/${p.replace(":id", "7")}`]; };
 const bodyFor = method => (method === "GET" ? undefined : {});
@@ -4096,9 +4111,14 @@ test("A5-2w: brandcorner.co'da eski uçların hepsi yönlendirilir, üç rol de 
 });
 
 test("A5-2w: APP_ROUTES izin listesi yalnız mevcut hesap uçları (A5-3 ile hesap bölümleri)", () => {
-  assert.deepEqual([...APP_ROUTES].sort(), [...OLD_AUTH, "POST /auth/logout-all", ...[...APP_OK, ...ACCT_OK, ...ADMIN_OK, ...CMS_OK, ...VARLIK_OK].map(k => k.replace(" ", " /app/")), ...GEN_OK].sort());
+  assert.deepEqual([...APP_ROUTES].sort(), [...OLD_AUTH, "POST /auth/logout-all", ...[...APP_OK, ...ACCT_OK, ...ADMIN_OK, ...CMS_OK, ...VARLIK_OK, ...KIT_OK, ...YAYIN_OK, ...EDITOR_OK, ...EDITOR_AI_OK, ...EDITOR_E4_OK].map(k => k.replace(" ", " /app/")), ...GEN_OK].sort());
   assert.equal(CMS_OK.length, 18);
   assert.equal(VARLIK_OK.length, 9);
+  assert.equal(KIT_OK.length, 3);
+  assert.equal(YAYIN_OK.length, 1);
+  assert.equal(EDITOR_OK.length, 5);
+  assert.equal(EDITOR_AI_OK.length, 1);
+  assert.equal(EDITOR_E4_OK.length, 3);
   assert.ok(Object.isFrozen(APP_ROUTES));
 });
 
