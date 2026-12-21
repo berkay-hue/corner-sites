@@ -164,9 +164,9 @@
 }
 
 /* ---- E8 düzen (UX-PLAN §11 E8-B) ---- */
-/* üst çubuk: proje görünümünde sayfa açıklaması ve boşalan eylem kutusu kalkar; MP4 dışa aktar Kaydet'in yanına taşınır */
+/* üst çubuk: proje görünümünde sayfa açıklaması ve boşalan eylem kutusu (JS hidden verir) kalkar; MP4 dışa aktar Kaydet'in yanına taşınır */
 .ed8-acik .ed-bas .giris-p{display:none}
-.ed-bas-eylem:empty{display:none}
+.ed-bas-eylem[hidden]{display:none}
 .ed8-acik .ed-ust{align-items:center}
 .ed8-acik .ed-ad{flex:1 1 12rem}
 .ed8-acik .ed-kayit{flex-wrap:wrap;justify-content:flex-end}
@@ -207,7 +207,9 @@
 .ed8-alan textarea{min-block-size:calc(3lh + var(--s2));field-sizing:content;max-block-size:16lh}
 /* geniş ekran: iki sütun, denetçi yapışkan */
 .ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}
-.ed8-genis .ed8-denetci{position:sticky;top:calc(var(--st-ust) + var(--s2));max-block-size:calc(100vh - var(--st-ust) - var(--s4));overflow:auto;overscroll-behavior:contain}
+.ed8-genis .ed8-denetci{position:sticky;top:calc(var(--st-ust) + var(--s2));max-block-size:calc(100vh - var(--st-ust) - var(--s4));max-block-size:calc(100dvh - var(--st-ust) - var(--s4));overflow:auto;overscroll-behavior:contain}
+/* denetçi kendi içinde kayarken sekme listesi üstte kalır */
+.ed8-genis .ed8-sekmeler{position:sticky;top:0;z-index:var(--ck-z-yapiskan);background:var(--surface)}
 @media (min-width:1100px){
   .ed8-acik .ed-ust{flex-wrap:nowrap}
   .ed8-acik .ed-kayit{flex-wrap:nowrap}

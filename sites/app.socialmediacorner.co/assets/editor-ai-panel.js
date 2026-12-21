@@ -14,6 +14,7 @@
        yenile(kaynak) → Promise<url | null>,                      // süresi dolan imzalı URL'yi yeniler
        krediYenile?(kredi | null), duyur?(metin), ai?, sinyal?     // ai/sinyal verilmezse window.smcEditorAI / smcEditorSinyal
        durumDegisti?()                                            // E6a: panel her çizimde çağırır (editör araç çubuğu yenilenir)
+       sonucGoster?(kip)                                          // E8: AI sonucu (uyarılar + geri bildirim) yazıldı; editör AI sekmesini açar
      });
    → {ac(), kapat(), geriAl(), yinele(), durum() → {geri, yinele}, kaydetOncesi(json) → json, rozet(oge, tur, i) → Element, adim(oncekiJson), guncelle(),
       sifirla(), kaydedildi(), yokEt()}
@@ -84,7 +85,7 @@ var M={
     tumunu_ac:'Tümünün kilidini aç',
     tumu_acildi:'Tüm kilitler açıldı. AI\'ın değiştirebileceği öğe: {n}. Geri almak için Ctrl+Z ya da ⌘Z.',
     kilitsiz:'AI\'ın değiştirebileceği öğe: {n}',
-    hepsi_kilitli:'Tüm öğeler kilitli, bu yüzden Düzelt kapalı. AI\'ın değişiklik yapabilmesi için "Tümünün kilidini aç"a bas ya da bir öğenin rozetinden kilidini aç.',
+    hepsi_kilitli:'Tüm öğeler kilitli; AI şu an hiçbir şeyi değiştiremez. "Tümünün kilidini aç"a bas ya da bir öğenin rozetinden kilidini aç. Kredi harcanmadı.',
     duzelt:'Düzelt',
     rozet_ai:'AI',
     rozet_kilitle:'AI öğesi, değişmesin diye kilitle',
@@ -165,7 +166,7 @@ var M={
     tumunu_ac:'Unlock all',
     tumu_acildi:'All items unlocked. Items AI can change: {n}. Press Ctrl+Z or ⌘Z to undo.',
     kilitsiz:'Items AI can change: {n}',
-    hepsi_kilitli:'Every item is locked, so Revise is off. Press "Unlock all", or unlock an item from its badge, to let AI make changes.',
+    hepsi_kilitli:'Every item is locked, so AI cannot change anything yet. Press "Unlock all", or unlock an item from its badge. No credits were used.',
     duzelt:'Revise',
     rozet_ai:'AI',
     rozet_kilitle:'AI item, lock it to keep it',
@@ -199,24 +200,36 @@ var M={
   }
 };
 var TONLAR=['samimi','kurumsal','enerjik','sakin','eglenceli'];
-/* E8 görüntü düzenlemesi sezgisi (TR + EN): Editör pikselleri değiştiremez (renk, kıyafet, nesne silme, arka plan, yüz…). Yalnız uyarı
-   içindir, isteği engellemez ("Yine de gönder"). Önek listesi sözcük başına bakar; "yüz/face/saç" gibi kısa sözcükler tam eşleşir
-   ("yüzde", "facebook" yakalanmasın). Çıplak "sil/kaldır/remove" bilerek yok: "ilk sahneyi kaldır" geçerli bir kurgu isteğidir. */
-var GORSEL_ONEK=['giy','kıyafet','elbise','tişört','gömlek','ceket','şapka','renk','rengi','boya','arkaplan','makyaj','nesne','filtre',
-  'bulanık','parlaklı','kontrast','retuş','gözlük','gülümse','görüntüdeki','fotoğraftaki','resimdeki',
-  'dress','outfit','cloth','shirt','jacket','color','colour','recolo','paint','background','erase','mirror','makeup','hair','blur',
-  'brightness','filter','retouch','contrast','smil','glasses'];
+/* E8 görüntü düzenlemesi sezgisi (TR + EN): Editör pikselleri değiştiremez (renk, kıyafet, nesne, yüz…). Yalnız uyarı içindir,
+   isteği engellemez ("Yine de gönder"). GUCLU sözcükler tek başına yeter (önek, sözcük başı); "yüz/face/saç" gibi kısa sözcükler tam
+   eşleşir ("yüzde", "facebook" yakalanmasın). "Arka plan" ve "renk/rengi/color" BAGLAMLI: yalnız değiştirme fiiliyle birlikte ve
+   müzik/ses/sahne/geçiş/yazı geçmiyorsa sayılır ("arka plan müziğini kıs", "sahne arka planı", "renkli geçiş", "filtre ekle" geçer).
+   Çıplak "sil/kaldır/remove/erase" bilerek tek başına yetmez: "ilk sahneyi kaldır" geçerli bir kurgu isteğidir. */
+var GORSEL_ONEK=['giy','kıyafet','elbise','tişört','gömlek','ceket','şapka','boya','makyaj','nesne',
+  'parlaklı','kontrast','retuş','gözlük','gülümse','görüntüdeki','fotoğraftaki','resimdeki',
+  'dress','outfit','cloth','shirt','jacket','recolo','paint','mirror','makeup','hair',
+  'brightness','retouch','contrast','smil','glasses'];
 var GORSEL_TAM=['yüz','yüzü','yüzünü','yüzler','yüzleri','yüzlerini','yüzündeki','saç','saçı','saçını','saçları','saçlarını','ayna','aynayı',
   'face','faces','facial','wear','wearing','object','objects','hat','hats'];
+var BAGLAM_TAM=['renk','renkler','renkleri','renklerini','color','colors','colour','colours'];
+var BAGLAM_ONEK=['arkaplan','background','rengi'];
+var FIIL_ONEK=['değiş','kaldır','sil','yok','bulanık','temizle','kırmızı','mavi','yeşil','sarı','siyah','beyaz','mor','pembe','turuncu','gri',
+  'chang','replac','remov','eras','blur','swap','delet','clean'];
+var FIIL_TAM=['red','blue','green','yellow','black','white','purple','pink','orange','grey','gray'];
+var HARIC_ONEK=['müzi','ses','şarkı','sahne','geçiş','yazı','metin','altyazı',
+  'music','song','sound','audio','track','scene','transition','caption','subtitle'];
+var HARIC_TAM=['text','texts'];
+function onekVar(w,L){for(var k=0;k<L.length;k++)if(w.indexOf(L[k])===0)return true;return false}
 function gorselSozcuk(m){
-  var t=m.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  var t=m.split(/[^\p{L}\p{N}]+/u).filter(Boolean),baglam=false,fiil=false,haric=false;
   for(var i=0;i<t.length;i++){
     var w=t[i];
-    if(GORSEL_TAM.indexOf(w)>=0)return true;
-    for(var k=0;k<GORSEL_ONEK.length;k++)if(w.indexOf(GORSEL_ONEK[k])===0)return true;
-    if(w==='arka'&&t[i+1]&&t[i+1].indexOf('plan')===0)return true;
+    if(GORSEL_TAM.indexOf(w)>=0||onekVar(w,GORSEL_ONEK))return true;
+    if(BAGLAM_TAM.indexOf(w)>=0||onekVar(w,BAGLAM_ONEK)||(w==='arka'&&t[i+1]&&t[i+1].indexOf('plan')===0))baglam=true;
+    if(FIIL_TAM.indexOf(w)>=0||onekVar(w,FIIL_ONEK))fiil=true;
+    if(HARIC_TAM.indexOf(w)>=0||onekVar(w,HARIC_ONEK))haric=true;
   }
-  return false;
+  return baglam&&fiil&&!haric;
 }
 function gorselMi(m){
   if(typeof m!=='string'||!m.trim())return false;
@@ -284,7 +297,7 @@ function kur(kap,o){
   var duyurF=typeof o.duyur==='function'?o.duyur:null;
   var den=A.denetleyici({istek:o.istek});
   var s={yigin:A.yiginYeni(SB.YIGIN),ref:null,refId:null,calisan:null,analizAc:null,onbellek:new Map(),dlgAcik:false,dlgTetik:null,
-    sonNot:null,gb:{durum:'yok',kip:null,puan:0},gecBilet:0,yok:false};
+    sonNot:null,gb:{durum:'yok',kip:null,puan:0},gecBilet:0,yok:false,acDeger:null};
   function T(k,p){return metin(dil,k,p)}
   function el(tag,cls,txt,ozn){
     var x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;
@@ -449,7 +462,8 @@ function kur(kap,o){
     var j=json(),n=kilitsizSay(j,A.kilitliMi),top=ogeSay(j),bos=top===0;
     revSay.textContent=bos?T('bos_proje'):T('kilitsiz',{n:n});
     yaz(revKilitli,!bos&&n===0?T('hepsi_kilitli'):'');
-    duzeltB.disabled=!!s.calisan||n===0;
+    // E8 A.3: hepsi kilitliyken Düzelt KAPANMAZ; basınca kredi harcamadan "Tümünün kilidini aç"a yönlendirir (kilitliYonlendir)
+    duzeltB.disabled=!!s.calisan;
     tumunuAcB.hidden=bos||n>0;tumunuAcB.disabled=!!s.calisan;
     yineB.disabled=duzeltB.disabled;
     kurgulaB.disabled=!!s.calisan;
@@ -473,6 +487,7 @@ function kur(kap,o){
   }
   function adim(onceki){
     if(s.yok||!nesne(onceki))return;
+    s.acDeger=null;
     s.yigin=A.yiginKaydet(s.yigin,onceki);
     ciz();
   }
@@ -540,6 +555,7 @@ function kur(kap,o){
       uyarilariYaz(u.uyari,r.ozet.uyarilar);
       if(nesne(r.yanit.kredi)&&typeof o.krediYenile==='function')o.krediYenile(r.yanit.kredi);
       gbAc(kip);
+      if(typeof o.sonucGoster==='function')o.sonucGoster(kip);
       if(kip==='kurgu'){dlgKapat();yaz(kurguHataP,'')}else{revNot.value='';yaz(hataP,'');gorselGizle()}
       bildir(T(kip+'_tamam'));
       ciz();
@@ -598,11 +614,11 @@ function kur(kap,o){
     if(s.yok||s.calisan)return;
     yaz(hataP,'');
     esitle();
+    if(kilitsizSay(json(),A.kilitliMi)===0){kilitliYonlendir();return}
     var ist=revNot.value;
     if(!A.duz(ist)){gorselGizle();yaz(hataP,A.hataMetin({error:'bad_input',field:'istek'},dil));revNot.focus();return}
     if(atla!==true&&gorselMi(ist)){gorselGoster(true);return}
     gorselGizle();
-    if(kilitsizSay(json(),A.kilitliMi)===0){ciz();return}
     var L=bilgiler(json());
     if(!L.length){yaz(hataP,T('bos_proje'));return}
     var bas=imza();
@@ -617,6 +633,14 @@ function kur(kap,o){
     },analizSonu).then(function(r){bitir('revize',r,L,hataP)});
   }
 
+  /* E8 A.3: AI'ın değiştirebileceği öğe yok. İstek gönderilmez, kredi düşmez; açıklama düğme satırının hemen altında (revKilitli),
+     odak "Tümünün kilidini aç"a gider. Proje boşsa (öğe yok) boş proje hatası. */
+  function kilitliYonlendir(){
+    gorselGizle();ciz();
+    if(ogeSay(json())===0){yaz(hataP,T('bos_proje'));return}
+    if(duyurF)duyurF(T('hepsi_kilitli'));
+    if(!tumunuAcB.hidden&&!tumunuAcB.disabled)tumunuAcB.focus();
+  }
   function gorselGizle(){revGorsel.hidden=true}
   /* duyur: Düzelt'e basıldığında uyarı ekran okuyucuya da söylenir (yazarken yalnız görünür, her tuşta okunmaz) */
   function gorselGoster(duyur){
@@ -624,6 +648,7 @@ function kur(kap,o){
     if(duyur&&duyurF)duyurF(T('gorsel_uyari'));
   }
   function revNotDegisti(){
+    s.acDeger=null;
     yaz(hataP,'');
     if(gorselMi(revNot.value))gorselGoster(false);else gorselGizle();
   }
@@ -634,7 +659,8 @@ function kur(kap,o){
     revNot.focus();
   }
   /* E8 "Tümünün kilidini aç": kilitliListe'deki her öğe (kullanıcı öğeleri, kilitli AI öğeleri, kilitli geçişler) kilitAc ile açılır.
-     Kilit kuralı (kilitliMi) değişmez; tek geri al adımıdır (Ctrl/⌘+Z tümünü geri kilitler). */
+     Kilit kuralı (kilitliMi) değişmez; tek geri al adımıdır (Ctrl/⌘+Z tümünü geri kilitler). Odak istek kutusuna gider; kutu
+     açılıştan beri değişmediyse oradaki Ctrl/⌘+Z de bu adımı geri alır (s.acDeger, tusDinle). */
   function tumunuAc(){
     if(s.yok||s.calisan)return;
     esitle();
@@ -644,7 +670,7 @@ function kur(kap,o){
     yaz(hataP,'');
     adim(j);yazProje(x,'kilit');ciz();
     bildir(T('tumu_acildi',{n:kilitsizSay(json(),A.kilitliMi)}));
-    if(!revNot.disabled)revNot.focus();
+    if(!revNot.disabled){revNot.focus();s.acDeger=revNot.value}
   }
 
   /* uçuştaki analiz ve AI isteğini durdurur (İptal, pencere kapanışı, kapat, yokEt) */
@@ -693,6 +719,7 @@ function kur(kap,o){
     esitle();
     var r=A.geriAl(s.yigin,json());
     if(!r.durum)return false;
+    s.acDeger=null;
     s.yigin=r.yigin;yazProje(r.durum,'geri');ciz();bildir(T('geri_alindi'));
     return true;
   }
@@ -701,13 +728,16 @@ function kur(kap,o){
     esitle();
     var r=A.yinele(s.yigin,json());
     if(!r.durum)return false;
+    s.acDeger=null;
     s.yigin=r.yigin;yazProje(r.durum,'yinele');ciz();bildir(T('yinelendi'));
     return true;
   }
   function tusDinle(ev){
     if(s.yok||s.dlgAcik)return;
     var k=kisayol(ev);
-    if(!k||metinAlaniMi(ev.target))return;
+    if(!k)return;
+    // metin alanında tarayıcının kendi geri alması çalışır; tek istisna: "Tümünün kilidini aç"tan hemen sonra, istek kutusu değişmemişken
+    if(metinAlaniMi(ev.target)&&!(k==='geri'&&ev.target===revNot&&s.acDeger!==null&&revNot.value===s.acDeger))return;
     // yalnız işlem gerçekten yapıldıysa tarayıcının / editörün kısayolu yutulur
     if(k==='geri'?geriAl():yinele())ev.preventDefault();
   }
