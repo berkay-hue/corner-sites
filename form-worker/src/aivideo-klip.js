@@ -16,7 +16,8 @@ import {
 } from "./generate.js";
 import { yonetimMi, PROJE_RE, ayTavan } from "./aivideo.js";
 import { yaraticiAcik, krediAyar } from "./aivideo-sahne.js";
-import { klipGecerli } from "./aivideo-sahne-kontrol.js";
+import { klipGecerli, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
+import { kutuphaneKapi, varlikKlipDogrula } from "./varlik.js";
 
 export const KLIP_ARAMA = 3;  // F14-7: plan başına en çok Pexels araması (her biri avk + sa + sh sayar)
 export const KLIP_MAX = 3, KLIP_PER_PAGE = 10, KLIP_KELIME = 4, KLIP_KAR = 40, KLIP_GUN = 30, KLIP_SAAT = 180;
@@ -352,17 +353,29 @@ const S_klip = (atama, yasak) => (Array.isArray(atama?.s) ? atama.s : []).slice(
 // klip_<i> asla ezilmez (json_insert): sahne kodu o klibe (kişili/kişisiz) göre üretilmiş olabilir. Yeni plan atamayı baştan yazar → işaret
 // de gider (yeni plan = yeni arama hakkı). Kota/429/hata/zaman aşımında işaret yazılmaz (kota iade edildi; sonraki istek yeniden dener).
 // acik: çağıran klipAcik sonucunu zaten bildiyse (plan v.klip) verir; kapı ikinci kez sorgulanmaz (inceleme 4). brif: yasak kelime kaynağı.
-export async function klipYanit(c, { uid, proje, day, n, ipucu, acik, brif }) {
-  if (!(typeof acik === "boolean" ? acik : await klipAcik(c, uid))) return {};
+// K5 varlik: plan süzgecinden (varlikSahneSuz) geçmiş [{ sahne_i, id, tur }]. Pexels kapısından bağımsız: önce klip_<i> = { kaynak:"varlik",
+// id, tur } json_insert ile yazılır (var olan klip_<i>, Pexels ya da varlık, ezilmez), sonra satırdaki varlık kayıtları yanıta girer ve o
+// sahneler Pexels aramasının/eşlemesinin dışında kalır. varlik boşsa davranış ve yanıt K5 öncesiyle aynı.
+export async function klipYanit(c, { uid, proje, day, n, ipucu, acik, brif, varlik }) {
+  const vg = Array.isArray(varlik) ? varlik.filter(x => x && Number.isInteger(x.sahne_i) && x.sahne_i >= 0 && x.sahne_i < n) : [];
+  const pex = typeof acik === "boolean" ? acik : await klipAcik(c, uid);
+  if (!pex && !vg.length) return {};
   try {
+    if (vg.length) await klipYazDeyim(c.db, { uid, proje, day }, vg.map(x => ({ sahne_i: x.sahne_i, kaynak: "varlik", id: x.id, tur: x.tur }))).run();
     const r = await c.db.prepare("SELECT atama FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, day).first();
     const atama = r ? JSON.parse(r.atama || "{}") : null;
-    const sahneler = klipSahneler(n, atama);
-    if (!sahneler.length) return {};
+    // varlık kayıtları (satırdan; yazılamadıysa yoktur): yanıtta { sahne_i, kaynak, id, tur }, Pexels'ten bağımsız
+    const vk = [];
+    for (let i = 0; i < n && atama; i++) { const o = atama[`klip_${i}`]; if (varlikKlipGecerli(o)) vk.push({ sahne_i: i, kaynak: "varlik", id: o.id, tur: o.tur }); }
+    const vs = new Set(vk.map(x => x.sahne_i));
+    const yanit0 = kl => { const t = [...vk, ...kl]; return t.length ? { klip: t.sort((a, b) => a.sahne_i - b.sahne_i) } : {}; };
+    if (!pex) return yanit0([]);
+    const sahneler = klipSahneler(n, atama).filter(x => !vs.has(x.sahne_i));
+    if (!sahneler.length) return yanit0([]);
     const oran = Object.hasOwn(STOCK_ASPECT, atama.oran) ? atama.oran : "9:16";
     const var_ = sahneler.map(x => atama[`klip_${x.sahne_i}`]);
     const mevcut = sahneler.flatMap((x, k) => klipGecerli(var_[k]) ? [{ sahne_i: x.sahne_i, ...var_[k] }] : []);
-    const yanit = kl => kl.length ? { klip: kl.sort((a, b) => a.sahne_i - b.sahne_i) } : {};
+    const yanit = yanit0;
     const eksik = sahneler.filter((x, k) => !klipGecerli(var_[k]));
     if (!eksik.length || atama.klip_ara) return yanit(mevcut);
     const go = Array.isArray(atama.go) ? atama.go : [];
@@ -533,13 +546,28 @@ export async function klipDegistir(c, a) {
 // F14-5 inceleme (F3): taslaktan/geçmişten yeniden açılışta, sayfa yenilemede ve Geliştir çocuğunda klipler istemcide yoktur (yalnız plan
 // yanıtı taşır). Hafif okuma: satırdaki geçerli klip_<i> listesi + sahnenin plan sorgusu (atama.s[].klip; istemci aynı dizinde aynı sorgu
 // duran sahneyi eşler, düzenlemeyle kaymış filmde yanlış sahneye video binmez). Kapı klipAcik ile aynı; Pexels, kota ve kredi yok; satır yoksa 404.
+// K5: gövdede kutuphane:true + kütüphane kapısı (kutuphaneKapi) açıksa satırdaki { kaynak:"varlik" } kayıtları da döner — tüketim anında
+// yeniden doğrulanmış (sahiplik + site + hazir + tür; silinen/kapanan varlık dönmez) { sahne_i, kaynak:"varlik", id, tur }; sorgu yalnız
+// Pexels kayıtları için. Pexels kapısı kapalı olsa da varlık okunur (iki kapı da kapalıysa 404). Varlık kaydı yoksa yanıt K5 öncesiyle bayt bayt aynı.
 export async function klipOku(c, a) {
   const { body, origin } = c, uid = a.user.id;
-  if (!(await klipAcik(c, uid))) return fail("not_found", 404, origin);
+  const pex = await klipAcik(c, uid), kut = body.kutuphane === true && await kutuphaneKapi(c, uid, a.site);
+  if (!pex && !kut) return fail("not_found", 404, origin);
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   const sat = await klipSatir(c, uid, body.proje_id);
   if (!sat) return fail("not_found", 404, origin);
-  const klip = klipListe(sat.atama), sorgu = {}, S = Array.isArray(sat.atama.s) ? sat.atama.s : [];
+  const klip = pex ? klipListe(sat.atama) : [], sorgu = {}, S = Array.isArray(sat.atama.s) ? sat.atama.s : [];
   for (const r of klip) { const x = S.find(y => y && y.sahne_i === r.sahne_i); if (typeof x?.klip === "string" && x.klip) sorgu[r.sahne_i] = x.klip.slice(0, 200); }
-  return json({ ok: true, klip, sorgu }, 200, origin);
+  const vk = kut ? await varlikKlipDogrula(c, uid, a.site, varlikListe(sat.atama), true) : [];
+  return json({ ok: true, klip: vk.length ? [...klip, ...vk].sort((x, y) => x.sahne_i - y.sahne_i) : klip, sorgu }, 200, origin);
+}
+
+// Satırdaki biçimce geçerli varlık kayıtları [{ sahne_i, id }] (anahtar taraması klipListe ile aynı); sahiplik varlikKlipDogrula'da.
+export function varlikListe(atama) {
+  const o = [];
+  for (const k of Object.keys(atama || {})) {
+    const m = /^klip_([0-9]+)$/.exec(k);
+    if (m && varlikKlipGecerli(atama[k])) o.push({ sahne_i: Number(m[1]), id: atama[k].id });
+  }
+  return o.sort((x, y) => x.sahne_i - y.sahne_i);
 }

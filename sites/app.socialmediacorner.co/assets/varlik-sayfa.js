@@ -1,4 +1,9 @@
-/* varlik-sayfa.js?v=f2 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f4 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   K6 (f3): kütüphane açıkken (smcVarlikYayin.kutDurum()===true) yayınlanabilir kartta "Yayınla": POST /app/varlik/:id/yayin
+   (varlik-yayin.js; çift tıklamada tek istek) -> {url,type,size} sessionStorage 'smc-kut-yayin'e, sonra yayın kuyruğu
+   ?kutuphane=<id> ile açılır (kuyruk formu media_url'i doldurur; yayın hattı aynı). WebP/MOV ve 25 MB üstü pasif + neden; PDF'te düğme yok.
+   f4: /yayin 404'ünde liste bir kez doğrulanır (V.liste); o da 404 ise bayrak oturum sırasında kapanmıştır: nötr "Kütüphane şu an
+   kullanılamıyor" metni, kapı kapatılır (VY.kapali) ve ızgaradaki tüm Yayınla düğmeleri + nedenleri kalkar ("başka hesaba ait" denmez).
    K4 (f2): liste ilk kez açılınca üstte "Marka kiti" kartı (window.smcKit.kartKur, varlik-kit.js); kit 404/503 ise kart gizli kalır.
    smc-hesap.js'ten ÖNCE (defer) yüklenir; smc-hesap window.smcKutuphaneBasla(a) çağırır:
    a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}. API işi window.smcVarlik'te (varlik.js).
@@ -35,6 +40,7 @@ var TUR_AD={logo:L('Logo','Logo'),gorsel:L('Görsel','Image'),video:L('Video','V
 var SUZ=[['',L('Tümü','All')],['logo',TUR_AD.logo],['gorsel',TUR_AD.gorsel],['video',TUR_AD.video],['pdf',TUR_AD.pdf]];
 var KABUL='image/png,image/jpeg,image/webp,image/svg+xml,video/mp4,video/quicktime,video/webm,application/pdf,.svg,.mov';
 
+var KUYRUK=EN?'/en/publish-queue':'/yayin-kuyrugu';
 function ornekVeri(){
   var t=Date.now();
   return {ok:true,sonraki:null,kota:{adet:4,adet_max:250,bayt:38400000,bayt_max:500000000,gun:3,gun_max:60},varliklar:[
@@ -159,6 +165,7 @@ window.smcKutuphaneBasla=function(a){
       if(v.tur!=='pdf')ey.appendChild(el('button','btn btn-cizgi btn-kucuk',L('Önizle','Preview'),{type:'button','data-vk':'oniz','data-id':id,'aria-label':L('Önizle: ','Preview: ')+ad}));
       ey.appendChild(el('button','btn btn-cizgi btn-kucuk',L('Düzenle','Edit'),{type:'button','data-vk':'duz','data-id':id,'aria-label':L('Düzenle: ','Edit: ')+ad}));
       ey.appendChild(el('button','btn btn-cizgi btn-kucuk',L('İndir','Download'),{type:'button','data-vk':'indir','data-id':id,'aria-label':L('İndir: ','Download: ')+ad}));
+      var yd=yayinDugme(v,id,ad);if(yd){ey.appendChild(yd.b);if(yd.p)g.appendChild(yd.p)}
     }
     ey.appendChild(el('button','btn btn-cizgi btn-kucuk vk-sil',L('Sil','Delete'),{type:'button','data-vk':'sil','data-id':id,'aria-label':L('Sil: ','Delete: ')+ad}));
     ekle(li,kk,cs,g,ey);
@@ -173,6 +180,42 @@ window.smcKutuphaneBasla=function(a){
     bos.textContent=filtre?L('Bu süzgece uyan dosya yok.','No files match this filter.'):L('Kütüphaneniz boş. İlk logonuzu ya da görselinizi yükleyin.','Your library is empty. Upload your first logo or image.');
     dahaB.hidden=!S.sonraki;
     seciliGuncelle();kotaCiz();
+  }
+  /* K6: Yayınla düğmesi. Yalnız kapı açıkken; uygun değilse pasif (data-pasif) + görünür neden satırı (aria-describedby). */
+  function yayinDugme(v,id,ad){
+    var VY=window.smcVarlikYayin;if(!VY||VY.kutDurum()!==true)return null;
+    var st=VY.durum(v);if(!st)return null;
+    var oz={type:'button','data-vk':'yayin','data-id':id,'aria-label':L('Yayınla: ','Publish: ')+ad};
+    if(st==='uygun')return {b:el('button','btn btn-cizgi btn-kucuk',L('Yayınla','Publish'),oz)};
+    var nid='vk-yn-'+id.replace(/[^A-Za-z0-9_-]/g,'');
+    oz['aria-disabled']='true';oz['data-pasif']='1';oz['aria-describedby']=nid;
+    return {b:el('button','btn btn-cizgi btn-kucuk',L('Yayınla','Publish'),oz),p:el('p','vk-meta',VY.neden(st,v,DIL),{id:nid})};
+  }
+  function yayinla(id,b){
+    var v=bul(id),VY=window.smcVarlikYayin;if(!v||!VY)return;
+    if(b.getAttribute('data-pasif')==='1'){a.bildir(VY.neden(VY.durum(v),v,DIL),'bilgi');return}
+    if(ornekMi())return;if(a.bosMu(b))return;
+    var bit=a.mesgul(b,L('Yayına hazırlanıyor…','Preparing to publish…'));
+    VY.yayinla(id,function(yol){return a.istek(yol,'POST',{})},function(){return V.liste({})}).then(function(r){
+      if(!r.ok){
+        bit();var res=r.res||{};
+        if(res.status===401){a.genelHata({_s:401,error:'auth'});return}
+        if(VY.kapaliMu&&VY.kapaliMu(res))yayinKaldir();
+        a.bildir(VY.hataMesaj(res,DIL,v.tur),VY.proMu(res)?'uyari':'hata');
+        if(VY.proMu(res)){var np=$('#not p');if(np){np.appendChild(d.createTextNode(' '));np.appendChild(el('a','bag',VY.metin('pro',DIL),{href:VY.PRO_YOL[DIL]}))}}
+        return;
+      }
+      try{window.sessionStorage.setItem('smc-kut-yayin',JSON.stringify({id:id,url:r.url,type:r.type,size:r.size,ad:str(v.ad),tur:str(v.tur),mime:str(v.mime),t:Date.now()}))}catch(e){}
+      window.location.assign(KUYRUK+'?kutuphane='+encodeURIComponent(id));
+    });
+  }
+  /* bayrak kapandı: Yayınla düğmeleri ve neden satırları kalkar (yeniden çizimde kutDurum artık true değil, düğme gelmez) */
+  function yayinKaldir(){
+    [].forEach.call(d.querySelectorAll('[data-vk="yayin"]'),function(b){
+      var nid=b.getAttribute('aria-describedby'),p=nid&&d.getElementById(nid);
+      if(p&&p.parentNode)p.parentNode.removeChild(p);
+      if(b.parentNode)b.parentNode.removeChild(b);
+    });
   }
   function bul(id){for(var i=0;i<S.ogeler.length;i++)if(str(S.ogeler[i].id)===id)return S.ogeler[i];return null}
 
@@ -351,10 +394,13 @@ window.smcKutuphaneBasla=function(a){
     var b=e.target.closest('[data-vk]');if(!b||b.getAttribute('data-vk')==='sec')return;
     var t=b.getAttribute('data-vk'),id=b.getAttribute('data-id');
     if(t==='etiket'){araI.value=b.getAttribute('data-etiket');clearTimeout(araZ);araUygula();araI.focus();return}
-    if(t==='sil')silSor([id],b);else if(t==='duz')duzAc(id,b);else if(t==='oniz')onizAc(id,b);else if(t==='indir')indir(id,b);
+    if(t==='sil')silSor([id],b);else if(t==='duz')duzAc(id,b);else if(t==='oniz')onizAc(id,b);else if(t==='indir')indir(id,b);else if(t==='yayin')yayinla(id,b);
   });
   topluSil.addEventListener('click',function(){silSor(Array.from(S.secili),topluSil)});
   window.addEventListener('pagehide',function(){V.hepsiniBirak()});
+
+  /* K6: kütüphane bayrağı geç gelirse (hak-cip) ızgara Yayınla düğmeleriyle yeniden çizilir */
+  d.addEventListener('smc:kutuphane',function(){if(S.ogeler.length)ciz()});
 
   seciliGuncelle();
   yukleListe(false);

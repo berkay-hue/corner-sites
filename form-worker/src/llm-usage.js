@@ -51,6 +51,12 @@ const sutunYok = e => /no such column|has no column/i.test(String(e?.message || 
 
 const yut = e => console.log("llm usage", String(e?.message || e).slice(0, 80));
 
+// Günlük USD tavanına (aivideo.js tavanDurum) ve maliyet sekmesindeki tavan göstergesine (platform.js aivideo_bugun) giren özellikler:
+// aivideo_* + E3 editör AI kurgusu (editor_ai) ve E4 AI ile düzelt (editor_revize): aynı aylık vg kredisinden düşer, aynı LLM bütçesini
+// harcar. a: tablo takma adı (sabit).
+export const TAVAN_OZELLIK = Object.freeze(["editor_ai", "editor_revize"]);
+export const tavanOzellikSql = a => `(${a}.feature LIKE 'aivideo\\_%' ESCAPE '\\' OR ${a}.feature IN (${TAVAN_OZELLIK.map(f => `'${f}'`).join(", ")}))`;
+
 // ozellik: gen_linkedin, seo, chatbot, cms_blog …; kullanici: user_id (anonim/sahipsiz 0); site: host ya da "".
 // model: yanıttaki model (yoksa env.GEN_MODEL). usage: ham ya da usageNorm'lu; ms: çağrı süresi; basarili false → n_fail.
 // ctx.waitUntil varsa yanıtı bekletmez, yoksa (cron) beklenir. Hiçbir koşulda fırlatmaz.
