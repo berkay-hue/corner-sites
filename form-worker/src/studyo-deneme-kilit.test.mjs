@@ -88,14 +88,14 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "varlik.js": "f1", "varlik-sayfa.js": "f4", "varlik.css": "f2", "varlik-kit.js": "f1",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
     "varlik-yayin.js": "f2",
-    "studyo-kurgu-yayin.js": "f12", "studyo-linkedin-yayin.js": "f2",
+    "studyo-kurgu-yayin.js": "f13", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f3", "editor-cizelge.js": "f2", "editor-oynat.js": "f3", "editor.js": "f4",
+    "editor.css": "f4", "editor-cizelge.js": "f2", "editor-oynat.js": "f3", "editor.js": "f6",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f2",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
@@ -174,9 +174,10 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["rakip-radar.js"], 2);
   assert.equal(sayi["rakip-radar.css"], 2);
   assert.equal(sayi["studyo-kurgu.js"], 4);
-  /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra; 14.12 AI Video F7: ai-video (TR + en) GENEL kipte, aivideo.js'ten önce */
-  assert.equal(sayi["studyo-kurgu-yayin.js"], 6);
-  assert.equal(sayi["aivideo-platform.js"], 6);
+  /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra; 14.12 AI Video F7: ai-video (TR + en) GENEL kipte, aivideo.js'ten önce;
+     E5: Editör (TR + en) GENEL kipte, editor.js'ten sonra (SmcYayin dışa aktarma bitince tıklamada okunur) */
+  assert.equal(sayi["studyo-kurgu-yayin.js"], 8);
+  assert.equal(sayi["aivideo-platform.js"], 8);
   /* LinkedIn ve Blog "Yayınla / Paylaş" kartları yalnız kendi sayfalarında (TR + en), ana betikten hemen sonra, defer */
   assert.equal(sayi["studyo-linkedin-yayin.js"], 2);
   assert.equal(sayi["studyo-blog-yayin.js"], 2);
@@ -185,7 +186,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     ["blog.html", "studyo-blog.js", "studyo-blog-yayin.js"], ["en/blog.html", "studyo-blog.js", "studyo-blog-yayin.js"],
     ["video.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"], ["en/video.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"],
     ["gorsel.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"], ["en/visual.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"],
-    ["ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"], ["en/ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"]]) {
+    ["ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"], ["en/ai-video.html", "aivideo-disa.js", "studyo-kurgu-yayin.js"],
+    ["editor.html", "editor.js", "studyo-kurgu-yayin.js"], ["en/editor.html", "editor.js", "studyo-kurgu-yayin.js"]]) {
     const h = oku(f), a = h.indexOf(`/assets/${ana}?v=`), k = h.indexOf(`/assets/${kart}?v=`);
     assert.ok(a > 0 && k > a, `${f}: ${kart} ${ana}'den sonra gelmeli`);
     assert.match(h, new RegExp(`<script src="/assets/${kart.replace(/\./g, "\\.")}\\?v=[A-Za-z0-9]+" defer></script>`), `${f}: ${kart} defer değil`);
