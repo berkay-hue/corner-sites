@@ -1,6 +1,9 @@
-/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m1).
+/* studyo-medya-sec.js — Yayın kuyruğu medya seçici (m2).
    window.Studyo.medyaSec = { ac(o), ekOku(id), hazirla(kayit, o), dosyaTur(mime) }
-   Üç sekmeli kit modalı (ck-modal + ck-sekmeler):
+   Üç sekmeli kit modalı (ck-modal + ck-sekmeler); K6 (m2): o.kutuphane === true (çağıran kutDurum()===true ise verir) ve
+   o.varlikListe + o.yayinVarlik varsa 4. sekme "Kütüphanem": varlık listesi varlik.js'ten (o.varlikListe → GET /app/varlik
+   yanıtı; uygunluk/neden window.smcVarlikYayin.durum/neden), seçilen varlık o.yayinVarlik(id) → POST /app/varlik/:id/yayin
+   ile media_url olur (dosya yüklenmez). Kapı kapalıysa sekme ve panel hiç kurulmaz: DOM eski üç sekmeyle aynı.
      · Stüdyoda üretilenler: bu tarayıcıdaki IndexedDB 'smc-ek' › 'dosya' kayıtları (yalnız okunur; sürüm 1, YÜKSELTİLMEZ,
        süpürme/silme yok — o iş studyo-linkedin.js'te). Kayıt bu hesabın değilse (sahip farklı) gösterilmez.
      · İçerik geçmişi: o.gecmis() → [{url,type,ad}] (çağıran /app/drafts + /publish/jobs'tan derler, tekilleştirir).
@@ -165,6 +168,7 @@
     var is = [];
     adaylar.forEach(function (a) {
       if (a.url) { is.push({ hazir: { url: a.url, type: a.tur, ad: a.ad } }); return; }
+      if (a.varlikId) { is.push({ varlik: a }); return; }
       a.parcalar.forEach(function (p) { is.push({ p: p, tur: a.tur, sayfa: a.sayfa }); });
     });
     var sonuc = [], i = 0, yuklenecek = is.filter(function (x) { return !x.hazir; }).length, sira = 0;
@@ -174,6 +178,16 @@
       if (x.hazir) { sonuc.push(x.hazir); return adim(); }
       sira++;
       if (ilerleme) ilerleme(sira, yuklenecek);
+      if (x.varlik) {
+        // Kütüphane: dosya yüklenmez; sunucu varlığı yayın deposuna kopyalar, /publish/media ile aynı {url,type,size} döner
+        if (typeof o.yayinVarlik !== 'function') return Promise.resolve({ ok: false, kod: 'kutuphane', tur: x.varlik.tur });
+        return Promise.resolve(o.yayinVarlik(x.varlik.varlikId)).then(function (r) {
+          if (!r || !r.ok || typeof r.url !== 'string' || !/^https:\/\//.test(r.url)) return { ok: false, kod: 'kutuphane', res: r && r.res, tur: x.varlik.tur };
+          sonuc.push({ url: r.url, type: dosyaTur(r.type) || x.varlik.tur, ad: x.varlik.ad });
+          return null;
+        }, function () { return { ok: false, kod: 'kutuphane', res: { status: 0, data: { ok: false, error: 'network' } }, tur: x.varlik.tur }; })
+          .then(function (r) { return r || adim(); });
+      }
       return parcaHazirla(x.p, o).then(function (hz) {
         if (!TUR[hz.mime]) return { ok: false, kod: 'media_type' };
         if (hz.blob.size > MAX_BAYT) return { ok: false, kod: 'size' };
@@ -214,11 +228,13 @@
     var no = (++sayac).toString(36), pre = 'ms-' + no;
     var coklu = !!o.coklu, min = coklu ? (o.min || 2) : 1, max = coklu ? (o.max || 10) : 1;
     var yukleAcik = o.yukleAcik !== false;
+    var kut = o.kutuphane === true && typeof o.varlikListe === 'function' && typeof o.yayinVarlik === 'function';
     var urller = [], adaylar = {}, secili = [], mesgul = false;
 
     function onizUrl(b) { var u = URL.createObjectURL(b); urller.push(u); return u; }
     function gerekceBul(a) {
-      if (!a.url && !yukleAcik) return L('Yükleme şu an kapalı; bu dosya için bağlantı yapıştır.', 'Uploading is off right now; paste a link for this file.');
+      if (a.vkNeden) return a.vkNeden;
+      if (!a.url && !a.varlikId && !yukleAcik) return L('Yükleme şu an kapalı; bu dosya için bağlantı yapıştır.', 'Uploading is off right now; paste a link for this file.');
       if (a.boyutAsim) return YEREL_HATA.size;
       if (a.turYok) return YEREL_HATA.media_type;
       if (coklu && a.adet > max) return L('En çok ' + max + ' öğe seçilebilir; bu kayıtta ' + a.adet + ' görsel var.', 'You can pick at most ' + max + ' items; this record has ' + a.adet + ' images.');
@@ -246,6 +262,14 @@
       else if (a.onizBlob && a.tur === 'video') oniz = h('video', { class: 'ms-oniz', src: onizUrl(a.onizBlob), preload: 'metadata', muted: true, playsinline: true, 'aria-hidden': 'true', tabindex: '-1' });
       else if (a.url && a.tur === 'image' && IMG_IZINLI.test(a.url)) oniz = h('img', { class: 'ms-oniz', src: a.url, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
       else oniz = h('span', { class: 'ms-oniz ms-oniz-simge', 'aria-hidden': 'true' }, simge(a.adet > 1 ? 'karusel' : a.tur));
+      if (a.varlikId && a.kucuk && o.varlikResim) {
+        // Küçük resim varlik.js önbelleğinden (blob:, sahibi varlik.js; burada bırakılmaz). Gelene dek simge kalır.
+        var yer = oniz;
+        Promise.resolve(o.varlikResim(a.varlikId)).then(function (u) {
+          if (typeof u !== 'string' || !/^blob:/.test(u) || !yer.parentNode) return;
+          yer.parentNode.replaceChild(h('img', { class: 'ms-oniz', src: u, alt: '', decoding: 'async' }), yer);
+        }, function () { /* simge kalır */ });
+      }
       var bilgi = [TUR_AD[a.tur] || ''];
       if (a.adet > 1) bilgi.push(L(a.adet + ' görsel', a.adet + ' images'));
       if (a.sayfa) bilgi.push(L(a.sayfa + ' sayfa', a.sayfa + (a.sayfa === 1 ? ' page' : ' pages')));
@@ -292,6 +316,7 @@
       ['gecmis', L('İçerik geçmişi', 'Content history')],
       ['yukle', L('Bilgisayarından yükle', 'Upload from device')]
     ];
+    if (kut) SEKME.push(['kutuphane', L('Kütüphanem', 'My library')]);
     var ilk = o.sekme && SEKME.some(function (s) { return s[0] === o.sekme; }) ? o.sekme : 'studyo';
     var panel = {}, liste = h('div', { class: 'ck-sekmeler__liste', role: 'tablist', 'aria-label': L('Medya kaynağı', 'Media source') });
     SEKME.forEach(function (s) {
@@ -334,6 +359,34 @@
         gecmisYuklendi = false;
         bosalt(panel.gecmis);
         panel.gecmis.appendChild(h('p', { class: 'ms-bos', text: L('İçerik geçmişi yüklenemedi. Sekmeyi yeniden açıp dene.', 'Content history could not be loaded. Reopen the tab to try again.') }));
+      });
+    }
+    // Kütüphanem (K6): yalnız kut; ilk açılışta bir kez listelenir (gorsel/logo/video, hazır)
+    var kutYuklendi = false;
+    function kutYukle() {
+      if (!kut || kutYuklendi) return;
+      kutYuklendi = true;
+      bosalt(panel.kutuphane);
+      panel.kutuphane.appendChild(h('p', { class: 'ms-bos', text: L('Yükleniyor…', 'Loading…') }));
+      Promise.resolve(o.varlikListe()).then(function (j) {
+        var VY = W.smcVarlikYayin;
+        if (!VY || !j || j.ok === false || !Array.isArray(j.varliklar)) throw new Error('kutuphane');
+        var l = [];
+        j.varliklar.forEach(function (v) {
+          var st = VY.durum(v);
+          if (!st) return; // PDF, yarım kalmış: listelenmez
+          var id = String(v.id), mime = String(v.mime || '').toLowerCase(); // lint-izin: MIME ASCII anahtar
+          var a = { anahtar: 'vk:' + id, kaynak: 'kutuphane', varlikId: id, tur: v.tur === 'video' ? 'video' : 'image', adet: 1,
+            ad: String(v.ad || '').slice(0, 120) || L('Adsız dosya', 'Untitled file'), mime: mime, boyut: Number(v.boyut) || 0, kucuk: !!v.kucuk };
+          if (st !== 'uygun') a.vkNeden = VY.neden(st, v, EN ? 'en' : 'tr');
+          else if (o.jpeg && mime === 'image/png') a.vkNeden = L('Instagram JPEG ister; kütüphanedeki PNG doğrudan gönderilemez. Bilgisayarından yükle sekmesinden ekle (JPEG’e çevrilir).', 'Instagram needs JPEG; a PNG from the library can’t be sent as is. Add it from Upload from device (it is converted to JPEG).');
+          l.push(a);
+        });
+        listeKur(panel.kutuphane, l, L('Kütüphanende yayınlanabilir görsel, logo ya da video yok. Kütüphane sayfasından yükleyip burada seçebilirsin.', 'There are no publishable images, logos or videos in your library. Upload them on the Library page, then pick them here.'));
+      }).catch(function () {
+        kutYuklendi = false;
+        bosalt(panel.kutuphane);
+        panel.kutuphane.appendChild(h('p', { class: 'ms-bos', text: L('Kütüphane yüklenemedi. Sekmeyi yeniden açıp dene.', 'Your library could not be loaded. Reopen the tab to try again.') }));
       });
     }
     // Yükle
@@ -393,7 +446,7 @@
         h('div', { class: 'ck-modal__govde ms-govde' }, [
           o.aciklama ? h('p', { class: 'ms-aciklama', text: o.aciklama }) : null,
           h('div', { class: 'ck-sekmeler ms-sekmeler' }, liste),
-          panel.studyo, panel.gecmis, panel.yukle,
+          panel.studyo, panel.gecmis, panel.yukle, panel.kutuphane || null,
           uyari, durum
         ]),
         h('div', { class: 'ck-modal__ayak' }, [sayacEl, vazgec, ekle])
@@ -407,6 +460,7 @@
     dlg.addEventListener('ck-sekme', function (ev) {
       var t = ev.detail && ev.detail.sekme;
       if (t && t.id === pre + '-t-gecmis') gecmisYukle();
+      if (t && t.id === pre + '-t-kutuphane') kutYukle();
     });
     // Esc / zemin: yükleme sürerken kapanmaz
     dlg.addEventListener('cancel', function (ev) { if (mesgul) ev.preventDefault(); });
@@ -431,14 +485,15 @@
       ekle.setAttribute('aria-disabled', 'true'); dlg.setAttribute('aria-busy', 'true');
       var yuk = sec2.some(function (a) { return !a.url; });
       if (yuk) durumYaz(L('Hazırlanıyor…', 'Preparing…'));
-      parcalariYukle(sec2, { jpeg: !!o.jpeg, yukle: o.yukle }, function (i, top) {
+      parcalariYukle(sec2, { jpeg: !!o.jpeg, yukle: o.yukle, yayinVarlik: o.yayinVarlik }, function (i, top) {
         durumYaz(L('Yükleniyor: ' + i + '/' + top + '…', 'Uploading: ' + i + '/' + top + '…'));
       }).then(function (r) {
         mesgul = false;
         ekle.removeAttribute('aria-disabled'); dlg.removeAttribute('aria-busy');
         if (!r.ok) {
           if (r.kod === 'not_ready') { yukleAcik = false; if (o.yukleKapandi) o.yukleKapandi(); yukleKur(); }
-          var m = YEREL_HATA[r.kod] && !r.res ? YEREL_HATA[r.kod] : o.hataMetni ? o.hataMetni(r.res || { status: 0, data: { ok: false, error: r.kod } }) : YEREL_HATA.media_type;
+          var m = r.kod === 'kutuphane' ? (o.kutHata ? o.kutHata(r.res || { status: 0, data: { ok: false, error: 'network' } }, r.tur) : L('Kütüphane dosyası hazırlanamadı. Yeniden dene.', 'The library file could not be prepared. Try again.'))
+            : YEREL_HATA[r.kod] && !r.res ? YEREL_HATA[r.kod] : o.hataMetni ? o.hataMetni(r.res || { status: 0, data: { ok: false, error: r.kod } }) : YEREL_HATA.media_type;
           durumYaz('');
           uyariYaz(m);
           return;
@@ -458,6 +513,7 @@
     d.body.appendChild(dlg);
     acikDlg = dlg;
     if (ilk === 'gecmis') gecmisYukle();
+    if (ilk === 'kutuphane') kutYukle();
     var ck = W.ck;
     if (ck && ck.baslat && ck.modal) { ck.baslat(dlg); ck.modal.ac(dlg, o.tetik); }
     else {
@@ -471,6 +527,17 @@
           var p = d.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !bu;
         });
         if (t.id === pre + '-t-gecmis') gecmisYukle();
+        if (t.id === pre + '-t-kutuphane') kutYukle();
+      });
+      // Ok tuşları (kit yokken): ←/→ döngüsel, Home/End uçlar; odak ve seçim birlikte taşınır (kit ck-sekmeler ile aynı)
+      liste.addEventListener('keydown', function (ev) {
+        var t = ev.target.closest && ev.target.closest('[role="tab"]');
+        if (!t) return;
+        var ss = Array.prototype.slice.call(liste.querySelectorAll('[role="tab"]')), i = ss.indexOf(t), n = ss.length, j;
+        if (ev.key === 'ArrowRight') j = (i + 1) % n; else if (ev.key === 'ArrowLeft') j = (i - 1 + n) % n;
+        else if (ev.key === 'Home') j = 0; else if (ev.key === 'End') j = n - 1; else return;
+        ev.preventDefault();
+        ss[j].focus(); ss[j].click();
       });
       if (o.tetik) dlg.addEventListener('close', function () { try { o.tetik.focus(); } catch (x) { /* yok */ } });
       if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');

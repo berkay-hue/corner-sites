@@ -78,7 +78,8 @@ test("kaynak sözleşmesi: yalnız 'aivideo' gövdeye girer; ai etiketi TikTok i
   assert.match(KAYNAK, /c\.KAYNAK=o\.kaynak==='aivideo'\?'aivideo':null/);
   assert.match(KAYNAK, /is_aigc/);
   assert.equal((KAYNAK.match(/fetch\(API\+'\/publish\/media'/g) || []).length, 1, "tek medya yükleme ucu");
-  assert.equal((KAYNAK.match(/medyaYukle\(/g) || []).length, 3, "GENEL kip yeni medyaYukle çağrısı eklemez");
+  assert.equal((KAYNAK.match(/medyaYukle\(/g) || []).length, 2, "medyaYukle yalnız tanım + medyaKaynak içinde (K6)");
+  assert.equal((KAYNAK.match(/medyaKaynak\(/g) || []).length, 3, "medyaKaynak tanım + video + görsel çağrısı; GENEL kip yeni yükleme çağrısı eklemez");
   // CSP/DOM kuralları
   const kod = KAYNAK.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(kod, /innerHTML|insertAdjacentHTML|outerHTML|\bconfirm\(|\balert\(|\.style\.[a-z]+\s*=/);
@@ -161,7 +162,7 @@ test("GENEL planla: gönderim yolu — çift gönderim kilidi, kaynak/AI etiketi
   const g = KAYNAK.slice(KAYNAK.indexOf("function gonder(){"), KAYNAK.indexOf("function planla(){"));
   assert.ok(g.indexOf("if(is||!st0||!R0||!M)return;") >= 0);
   assert.ok(g.indexOf("planDenetle(") < g.indexOf("is=true;pasifYap(true)"), "denetim kilitten önce, ağdan önce");
-  assert.ok(g.indexOf("is=true;pasifYap(true)") < g.indexOf("medyaYukle("), "kilit yüklemeden önce");
+  assert.ok(g.indexOf("is=true;pasifYap(true)") < g.indexOf("medyaKaynak("), "kilit yüklemeden önce (K6: medyaKaynak = /publish/media ya da /app/varlik/:id/yayin)");
   assert.match(g, /runAt:new Date\(ms\)\.toISOString\(\)/);
   // iş gövdesi: run_at + kaynak yalnız 'aivideo'; sunucunun max_days'li 400'ü 6 gün metnine çevrilir
   assert.match(KAYNAK, /if\(o\.runAt\)govde\.run_at=o\.runAt;/);
