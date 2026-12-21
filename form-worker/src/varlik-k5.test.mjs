@@ -137,17 +137,22 @@ const yBody = (proje, o = {}) => ({ mod: "plan", kip: "yaratici", proje_id: proj
 const sBody = (proje, o = {}) => ({ mod: "plan", proje_id: proje, konu: "Haftalık raporlama özelliği tek ekranda", sure: 30, ts: "tok", ...o });
 const atamaOku = (db, p) => JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", p).atama);
 
-// Kapalı yolların sabit çıktısı: { istek: model isteği gövdesi, yanit: HTTP yanıtı } — hazir(db) ile kurulan durumda tek plan
+// Kapalı yolların sabit çıktısı: { istek: model isteği gövdesi, yanit: HTTP yanıtı } — hazir(db) ile kurulan durumda tek plan.
+// Yaratıcı kipte görsel dil kartı İstanbul gününden tohumlanır (gorselTohum ← genDay); yanıt özeti güne bağlı olmasın diye
+// Date.now 21.12 TR gününe kaydırılır (T sabitleri o gün alındı).
 async function cikti({ body, who = "B", env = {}, hazir = () => {}, q, varlik = true }) {
   const db = freshDb({ varlik });
   hazir(db);
-  const r = await call(db, body, { who, env, q });
+  const gercek = Date.now, kay = Date.parse("2026-12-21T09:00:00Z") - gercek();
+  Date.now = () => gercek() + kay;
+  let r;
+  try { r = await call(db, body, { who, env, q }); } finally { Date.now = gercek; }
   assert.equal(r.status, 200, r.text);
   assert.equal(r.f.llm.length, 1);
   return { istek: sha(r.f.llm[0]), yanit: sha(r.text) };
 }
 
-// a66b09f2 (K5 öncesi main) çıktısı: kütüphane kapalı her yol bunlarla bayt bayt aynı kalmalı
+// a66b09f2 (K5 öncesi main) çıktısı, 21.12 TR günü sabit: kütüphane kapalı her yol bunlarla bayt bayt aynı kalmalı
 const T = {
   yar: { istek: "df43e8c8a326fe0aef6b1f8635677de31fe947c48e6f8b12b22a101ebac3b28f", yanit: "fbaf8126f6a4119374114337b03a52853a0f0e854a8a91237aea9c45b813f82a" },
   yarKlip: { istek: "86fcba1384c19da52272c5fd32857a0278948e0c1f3837866d8d8f9cae59f5db", yanit: "7d7efdb974b3287cf46d3e892fa7fbcf469b99f36aec2d2febc34bc92f6d6995" },
