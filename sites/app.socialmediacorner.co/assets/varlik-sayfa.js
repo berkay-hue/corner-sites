@@ -1,4 +1,5 @@
-/* varlik-sayfa.js?v=f1 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f2 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   K4 (f2): liste ilk kez açılınca üstte "Marka kiti" kartı (window.smcKit.kartKur, varlik-kit.js); kit 404/503 ise kart gizli kalır.
    smc-hesap.js'ten ÖNCE (defer) yüklenir; smc-hesap window.smcKutuphaneBasla(a) çağırır:
    a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}. API işi window.smcVarlik'te (varlik.js).
    Üst kart: kota çubuğu ("320 MB / 500 MB · 42 dosya"), sürükle-bırak + Dosya seç (çoklu), sırayla yükleme, satır başına ilerleme.
@@ -99,7 +100,7 @@ window.smcKutuphaneBasla=function(a){
   ekle(kapaliK,el('h2','vk-h2',L('Kütüphane henüz açık değil','The library is not open yet')),
     el('p','giris-p',L('Bu özellik hesabınızda kademeli olarak açılıyor. Açıldığında logolarınızı, görsellerinizi, videolarınızı ve PDF’lerinizi burada saklayabileceksiniz.',
       'This feature is rolling out gradually. Once it is on, you can keep your logos, images, videos and PDFs here.')));
-  var ana=el('div','vk-ana');
+  var ana=el('div','vk-ana'),kitK=null;
   ekle(ana,ust,suz,toplu,durum,izgara,bos,dahaB);
   ekle(kok,kapaliK,ana);
 
@@ -188,6 +189,7 @@ window.smcKutuphaneBasla=function(a){
       if(j&&j._s===404){kapaliK.hidden=false;ana.hidden=true;return}
       if(!j||j.ok===false||!Array.isArray(j.varliklar)){if(j&&j._s===503){a.bildir(V.hataMesaj(j,DIL),'hata');return}a.genelHata(j||{});return}
       kapaliK.hidden=true;ana.hidden=false;
+      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK)ana.insertBefore(kitK,ust)}
       if(!devam){S.ogeler=[];S.secili.clear()}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
       j.varliklar.forEach(function(v){if(!var_.has(str(v.id)))S.ogeler.push(v)});
