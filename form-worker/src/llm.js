@@ -149,7 +149,8 @@ export function parse(data, count, angle, spec = SPECS.li) {
     const o = { angle: x.angle };
     for (const k of fields) o[k] = x[k].trim();
     if (scenes) {
-      o.scenes = x.scenes.map(s => ({ text: s.text.trim(), sub: s.sub.trim(), secs: s.secs, q: qOk(s.q) }));
+      // K3: varlik_id yalnız kütüphaneli /gen/video isteğinde (spec.varlik) taşınır; sahiplik süzgeci generate.js'te (varlikIdSuz)
+      o.scenes = x.scenes.map(s => ({ text: s.text.trim(), sub: s.sub.trim(), secs: s.secs, q: qOk(s.q), ...(spec.varlik && Number.isSafeInteger(s.varlik_id) && s.varlik_id > 0 && { varlik_id: s.varlik_id }) }));
       o.q = qOk(x.q);
     }
     return o;
@@ -395,7 +396,7 @@ function fakeStudio(spec) {
   return {
     angle: spec.kind, title: `ÖRNEK ${video ? "video" : "carousel"} taslağı`,
     q: "office desk laptop",
-    scenes: Array.from({ length: n }, (_, i) => ({ text: i === 0 ? "ÖRNEK kanca" : i === n - 1 ? "ÖRNEK çağrı" : `ÖRNEK sahne ${i + 1}`, sub: i === 0 ? "" : "Sahte sağlayıcıdan geldi.", secs: secs(i), q: ["hands typing on keyboard", "team meeting whiteboard", "city skyline at night", "coffee cup on desk"][i % 4] })),
+    scenes: Array.from({ length: n }, (_, i) => ({ text: i === 0 ? "ÖRNEK kanca" : i === n - 1 ? "ÖRNEK çağrı" : `ÖRNEK sahne ${i + 1}`, sub: i === 0 ? "" : "Sahte sağlayıcıdan geldi.", secs: secs(i), q: ["hands typing on keyboard", "team meeting whiteboard", "city skyline at night", "coffee cup on desk"][i % 4], ...(spec.varlik && i === 0 && { varlik_id: 1 }) })),
     caption: "ÖRNEK açıklama. Bu metin sahte sağlayıcıdan geldi; gerçek model çağrılmadı.\n\n#örnek #taslak #deneme",
   };
 }

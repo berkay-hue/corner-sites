@@ -295,6 +295,9 @@ function adayMi(kod, iz) {
 
 // F14-3 klip sahnesi (k5 (b) seçeneği): atamadaki klip kaydı geçerli mi (aivideo-klip.js de bunu kullanır; döngüsel içe aktarma olmasın diye burada).
 export const klipGecerli = o => !!o && typeof o === "object" && Number.isFinite(o.id) && typeof o.url === "string" && /^https:\/\/videos\.pexels\.com\//.test(o.url);
+// K5: kütüphane kaynaklı sahne zemini {kaynak:"varlik", id, tur} (plan süzgecinden geçmiş kullanıcı varlığı; adres saklanmaz, istemci
+// GET /app/varlik/:id/imza ile alır). Pexels kaydı değildir (klipGecerli false): Klibi değiştir/klipListe ona dokunmaz.
+export const varlikKlipGecerli = o => !!o && typeof o === "object" && o.kaynak === "varlik" && Number.isSafeInteger(o.id) && o.id > 0 && ["gorsel", "logo", "video"].includes(o.tur);
 
 // Klip sahnesi kodunun belirlenimci denetimi (denetle()'den SONRA, yalnız klip sahnesinde). "" geçer; yoksa ret nedeni:
 // "klip:zemin" tam kare dolgu ya da doku (klibi örter), "klip:kart" bir metin çağrısından (y.metin, y.kinetik, fillText/strokeText) önce
