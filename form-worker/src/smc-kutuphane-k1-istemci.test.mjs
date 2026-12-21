@@ -202,3 +202,53 @@ test("c3: CSS z-index yalnız kit belirteci; eski sınıflar kalktı", () => {
   for (const s of [".vk-ust", ".vk-suzgec", ".vk-toplu", ".vk-eylem"]) assert.ok(!CSS.includes(s + "{") && !CSS.includes(s + " "), s);
   assert.ok(CSS.includes(".vk-secbar"));
 });
+
+/* ---------- d) inceleme düzeltmeleri ---------- */
+test("d1: arama açıkken devam sayfaları sırayla, en çok ARA_MAX kez yüklenir; boş metin 'yüklenenler arasında'", () => {
+  assert.ok(SAYFA.includes("var ARA_MAX=10,araSayfa=0;"));
+  assert.ok(kes(SAYFA, "function araDevam(").includes("if(S.ara&&S.sonraki&&araSayfa<ARA_MAX&&!a.ORNEK){araSayfa++;yukleListe(true)}"));
+  const y = kes(SAYFA, "function yukleListe(");
+  assert.ok(y.includes("if(!devam){S.ogeler=[];araSayfa=0}") && y.includes("araDevam();"));
+  assert.ok(kes(SAYFA, "function araUygula(").includes("araDevam();"));
+  const c = kes(SAYFA, "function ciz(");
+  assert.ok(c.includes("Yüklenen dosyalar arasında eşleşme yok") && c.includes("No match among the loaded files"));
+  assert.ok(c.includes("dahaB.hidden=!S.sonraki;"));
+});
+
+test("d2: Yayınla meşguliyeti görünür düğmede (menü kapanınca ⋯); boş <li> kalmaz", () => {
+  assert.ok(SAYFA.includes("yayinla(id,b,tetik)}"));
+  const y = kes(SAYFA, "function yayinla(");
+  assert.ok(y.includes("m=m||b;") && y.includes("a.bosMu(m)") && y.includes("a.mesgul(m,"));
+  assert.ok(y.includes("b.getAttribute('data-pasif')==='1'"), "pasif bilgisi menü öğesinde");
+  const k = kes(SAYFA, "function yayinKaldir(");
+  assert.ok(k.includes("'ck-acilir__liste'") && k.includes("tagName==='LI'"));
+});
+
+test("d3: çöp desteği bilinmiyorken silme metni kesin 'kalıcı' demez; yanıt cop:true ise Geri al", () => {
+  const s = kes(SAYFA, "function silSor(");
+  assert.ok(s.includes("VC.destek()===null"));
+  assert.ok(s.includes("Çöp kutusuna ulaşılamadı") && s.includes("The trash could not be reached"));
+  assert.ok(SAYFA.includes("var silFn=VC?VC.copeTasi:V.sil;"));
+  assert.ok(SAYFA.includes("eylemFn:function(){geriAlCalis(copa)},sure:GERI_SURE"));
+});
+
+test("d4: çöpe taşıma tümüyle başarısızsa da liste ve sayaç yenilenir", () => {
+  const s = kes(SAYFA, "function copeTasiCalis(");
+  assert.ok(s.includes("if(hata&&!tasinan.length){if(S.secKip&&!S.secili.size)secKipAyarla(false);copSayac();yukleListe(false);return}"));
+});
+
+test("d5: kit onayı yoksa sessiz kalınmaz (onaySiz); kart kimlikleri sayaçla benzersiz", () => {
+  assert.ok(!SAYFA.includes("Promise.resolve(false);\n      onay"));
+  assert.equal(SAYFA.split("tehlike:true}):onaySiz();").length - 1, 2);
+  assert.ok(kes(SAYFA, "function onaySiz(").includes("Onay penceresi açılamadı") );
+  assert.ok(SAYFA.includes("var gid=String(++gidNo);"));
+  assert.ok(!/id\.replace\(\/\[\^A-Za-z0-9_-\]\/g/.test(SAYFA), "kimlik id'den türetilmez");
+});
+
+test("d6: 360 px'te tür süzgeci sarar; Marka kiti özetinde ipucu + açılır işareti", () => {
+  assert.ok(CSS.includes("#vk-kok .ck-seg.vk-tur{display:inline-flex;flex-wrap:wrap;max-width:100%"));
+  assert.ok(CSS.includes(".vk-kit-ac__ozet::-webkit-details-marker{display:none}"));
+  assert.ok(CSS.includes(".vk-kit-ac[open]>.vk-kit-ac__ozet::after{"));
+  assert.ok(/prefers-reduced-motion:reduce\)\{[^}]*\.vk-kit-ac__ozet::after\{transition:none\}/.test(CSS));
+  assert.ok(SAYFA.includes("L('logo, renk, yazı tipi','logo, colours, fonts')"));
+});

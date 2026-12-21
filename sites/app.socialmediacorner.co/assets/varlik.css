@@ -38,12 +38,20 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-kit-ac{min-width:0}
 .vk-kit-ac:not(:has(>.vk-kit:not([hidden]))){display:none}
 .vk-kit-ac__ozet{display:flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);font:var(--t-14-k);color:var(--ink);cursor:pointer}
+.vk-kit-ac__ozet{list-style:none;gap:var(--s2)}
+.vk-kit-ac__ozet::-webkit-details-marker{display:none}
+.vk-kit-ac__ipucu{font:var(--t-13);color:var(--ink3);min-width:0}
+/* açılır işareti: kapalıyken aşağı, açıkken yukarı bakan ok */
+.vk-kit-ac__ozet::after{content:"";flex:none;width:7px;height:7px;margin-inline-start:auto;border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform var(--sure-orta) var(--egri)}
+.vk-kit-ac[open]>.vk-kit-ac__ozet::after{transform:translateY(2px) rotate(-135deg)}
 .vk-kit-ac__ozet:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .vk-kit-ac[open]>.vk-kit-ac__ozet{border-end-start-radius:0;border-end-end-radius:0}
 .vk-kit-ac>.vk-kit{border-start-start-radius:0;border-start-end-radius:0;border-block-start:0}
 .vk-kit-ac #vk-kit-h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* araç satırı: tür (ck-seg) + arama + Seç + Çöp kutusu */
+/* tür süzgeci: panel.css .ck-seg:not(.ck-seg--tam) tek satır ızgarası 360 px'te taşar; burada sarar */
+#vk-kok .ck-seg.vk-tur{display:inline-flex;flex-wrap:wrap;max-width:100%;min-width:0}
 .vk-arac{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3);min-width:0}
 .vk-ara{display:grid;gap:var(--s1);min-width:0;flex:1 1 14rem;max-inline-size:22rem}
 .vk-arac__sag{display:flex;flex-wrap:wrap;gap:var(--s2);margin-inline-start:auto}
@@ -94,7 +102,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-cop-daha{justify-self:start}
 .vk-cop-mesaj{overflow-wrap:anywhere}
 
-@media (prefers-reduced-motion:reduce){.vk-birak{transition:none}}
+@media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}}
 @media (pointer:coarse),(max-width:560px){
   .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
