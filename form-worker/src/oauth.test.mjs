@@ -4046,6 +4046,9 @@ const KIT_OK = Object.keys(KIT_ROUTES);
 // K6 kütüphaneden yayın (src/varlik.js YAYIN_ROUTES): yalnız app izin listesinde
 const { YAYIN_ROUTES } = await import("./varlik.js");
 const YAYIN_OK = Object.keys(YAYIN_ROUTES);
+// E1a editör projeleri (src/editor.js EDITOR_ROUTES): yalnız app izin listesinde
+const { EDITOR_ROUTES } = await import("./editor.js");
+const EDITOR_OK = Object.keys(EDITOR_ROUTES);
 // "POST campaigns/:id/apply" → ["POST", "/app/campaigns/7/apply"]
 const appPath = k => { const [method, p] = k.split(" "); return [method, `/app/${p.replace(":id", "7")}`]; };
 const bodyFor = method => (method === "GET" ? undefined : {});
@@ -4102,11 +4105,12 @@ test("A5-2w: brandcorner.co'da eski uçların hepsi yönlendirilir, üç rol de 
 });
 
 test("A5-2w: APP_ROUTES izin listesi yalnız mevcut hesap uçları (A5-3 ile hesap bölümleri)", () => {
-  assert.deepEqual([...APP_ROUTES].sort(), [...OLD_AUTH, "POST /auth/logout-all", ...[...APP_OK, ...ACCT_OK, ...ADMIN_OK, ...CMS_OK, ...VARLIK_OK, ...KIT_OK, ...YAYIN_OK].map(k => k.replace(" ", " /app/")), ...GEN_OK].sort());
+  assert.deepEqual([...APP_ROUTES].sort(), [...OLD_AUTH, "POST /auth/logout-all", ...[...APP_OK, ...ACCT_OK, ...ADMIN_OK, ...CMS_OK, ...VARLIK_OK, ...KIT_OK, ...YAYIN_OK, ...EDITOR_OK].map(k => k.replace(" ", " /app/")), ...GEN_OK].sort());
   assert.equal(CMS_OK.length, 18);
   assert.equal(VARLIK_OK.length, 9);
   assert.equal(KIT_OK.length, 3);
   assert.equal(YAYIN_OK.length, 1);
+  assert.equal(EDITOR_OK.length, 5);
   assert.ok(Object.isFrozen(APP_ROUTES));
 });
 

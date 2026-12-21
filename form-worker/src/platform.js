@@ -30,6 +30,8 @@ import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHAN
 import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-viral-kota.js";  // F18-8 Viral hakkı ver
 // K1 Kütüphane deposu (varlik.js → generate.js döngüsü yalnız istek anında kullanılır)
 import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
+// E1a Editör projeleri (editor.js → varlik.js döngüsü yalnız istek anında kullanılır)
+import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -93,8 +95,10 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     // K1: PUT /app/varlik/:id/dosya|kucuk gövdesi dosyanın kendisi; okunmaz, varlik.js R2'ye akıtır (c.req)
     if ((req.method === "POST" || req.method === "PUT") && !varlikAkis(req.method, url.pathname)) {
       const text = await req.text();
-      // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; diğer uçlar MAX_BODY
-      if (text.length > (url.pathname.replace(/\/+$/, "") === "/app/posts/import" ? MAX_IMPORT_BODY : MAX_BODY)) throw new Bad("size", 413);
+      // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; E1a editör projesi 64 KB (editor.js kendi 413 boyut'unu
+      // verir); diğer uçlar MAX_BODY
+      const pth = url.pathname.replace(/\/+$/, "");
+      if (text.length > (pth === "/app/posts/import" ? MAX_IMPORT_BODY : editorGovde(pth) ? EDITOR_GOVDE_MAX : MAX_BODY)) throw new Bad("size", 413);
       try { c.body = text ? JSON.parse(text) : {}; } catch { throw new Bad("json"); }
       if (!c.body || typeof c.body !== "object" || Array.isArray(c.body)) throw new Bad("json");
     }
@@ -130,7 +134,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {
@@ -1057,6 +1061,8 @@ async function exportData(c) {
     marka_varlik: await listOr(env, `SELECT id, site, tur, mime, boyut, ad, etiket, en, boy, sure, durum, created_at FROM marka_varlik WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     // K4 (0051): marka kiti (logo id'leri, renkler JSON, yazı tipleri; tablo yoksa boş)
     marka_kit: await listOr(env, "SELECT site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at FROM marka_kit WHERE user_id = ? ORDER BY site", user.id),
+    // E1a (0052): editör projeleri (json proje belgesi metin olarak; tablo yoksa boş)
+    editor_proje: await listOr(env, `SELECT id, site, ad, json, surum, updated_at, created_at FROM editor_proje WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1168,6 +1174,8 @@ async function purgeUser(env, site, user) {
   add(["marka_varlik"], q("DELETE FROM marka_varlik WHERE user_id = ?", id));
   // K4 (0051): marka kiti
   add(["marka_kit"], q("DELETE FROM marka_kit WHERE user_id = ?", id));
+  // E1a (0052): editör projeleri
+  add(["editor_proje"], q("DELETE FROM editor_proje WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?

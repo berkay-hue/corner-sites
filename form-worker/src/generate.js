@@ -962,7 +962,9 @@ async function quotaRoute(c) {
       const pro = av && (await proGorunur(c)) ? proBilgi(env) : null;
       // K1 Kütüphane: { kutuphane: true|false } yalnız GET /app/varlik uç listesinde olan sitede (bayrak AIVIDEO_F18 "kutuphane", f18Acik)
       const kut = siteConf(a.site).routes?.includes("GET /app/varlik") ? { kutuphane: await f18Acik(c, a.user.id, "kutuphane") } : null;
-      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut }, 200, origin);
+      // E1a Editör: { editor: true|false } yalnız GET /app/editor uç listesinde olan sitede (bayrak AIVIDEO_F18 "editor", f18Acik)
+      const edt = siteConf(a.site).routes?.includes("GET /app/editor") ? { editor: await f18Acik(c, a.user.id, "editor") } : null;
+      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
     }
   }
   const [anonK, ipK, allK] = await Promise.all([keyOf(env, day, "anon", body.anon), keyOf(env, day, "ip", ipPrefix(ip)), keyOf(env, day, "all")]);

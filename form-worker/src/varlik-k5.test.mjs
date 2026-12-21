@@ -431,8 +431,12 @@ test("kredi değişmez: kütüphaneli plan kapalıyla aynı aylık vg ve günlü
   assert.equal(JSON.parse(a.text).charged, JSON.parse(b.text).charged);
   assert.deepEqual(JSON.parse(b.text).kalan_kredi, JSON.parse(a.text).kalan_kredi);
   assert.equal(vgAy(d1_), vgAy(d0));
-  const goc = (await import("node:fs")).readdirSync(new URL("../migrations/", import.meta.url)).filter(n => /^\d{4}_/.test(n)).sort().at(-1);
-  assert.ok(goc <= "0051_marka_kit.sql", "K5 yeni göç eklemez: " + goc);
+  // K5 göç eklemez: 0051 sonrası göçler (E1a 0052 editor_proje …) marka_varlik / aivideo tablolarına dokunmaz
+  const fs = await import("node:fs"), dir = new URL("../migrations/", import.meta.url);
+  for (const g of fs.readdirSync(dir).filter(n => /^\d{4}_/.test(n) && n > "0051_marka_kit.sql")) {
+    const sql = fs.readFileSync(new URL(g, dir), "utf8").replace(/--[^\n]*/g, "");
+    assert.ok(!/marka_varlik|aivideo_|gen_usage/i.test(sql), "K5 yeni göç eklemez: " + g);
+  }
 });
 
 // ---------- inceleme: tüketim anı (klip_oku, sahne çizimi) varlık kaydını yeniden doğrular ----------

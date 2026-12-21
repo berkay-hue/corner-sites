@@ -11,7 +11,8 @@
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
 // iki logo süzgeci), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch), varlik_yayin (K6: POST
 // /app/varlik/:id/yayin, Pro + hazır 1 MB video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
-// plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı). video yolları ve aivideo_kutuphane sahte sağlayıcı yerine sabit bir
+// plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı), editor_yaz (E1a: PUT
+// /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje). video yolları ve aivideo_kutuphane sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -55,7 +56,7 @@ const { ORNEK_FILM_1 } = await import("../src/aivideo-istem.js");  // yalnız ve
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
 const GOC = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable",
-  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0051_marka_kit"]
+  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0051_marka_kit", "0052_editor_proje"]
   .filter(n => existsSync(new URL(`migrations/${n}.sql`, kok))).map(n => oku(`migrations/${n}.sql`));
 const SEMA = oku("schema.sql");
 
@@ -101,7 +102,7 @@ function tazeDb() {
 const ortam = db => ({
   DB: d1(db), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: "s", TURNSTILE_SECRET: "t",
   GEN_MODEL: "claude-sonnet-5-5", GEN_PER_DAY: "3", GEN_IP_PER_DAY: "1000", GEN_DAILY_CAP: "100000",
-  AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", AIVIDEO_F18: JSON.stringify({ kutuphane: "1" }), GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8787", ALLOWED_HOSTS: "socialmediacorner.co,app.socialmediacorner.co",
+  AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", AIVIDEO_F18: JSON.stringify({ kutuphane: "1", editor: "1" }), GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8787", ALLOWED_HOSTS: "socialmediacorner.co,app.socialmediacorner.co",
 });
 
 async function istek(env, body, yol = "/gen/aivideo", method = "POST") {
@@ -204,6 +205,26 @@ async function tur(yol) {
     const r = await istek(kenv, {}, `/app/varlik/${id}/yayin`);
     if (r.status === 200 && (konan.length !== 2 || r.body?.size !== R2B.length || !/\/publish\/media\/[0-9a-f]{64}\.mp4$/.test(r.body?.url ?? "")))
       return { status: 599, body: { hata: "yayın kopyası yazılmadı", konan, body: r.body }, ms: 0 };
+    return r;
+  }
+  if (yol === "editor_yaz" || yol === "editor_liste") {  // E1a: PUT /app/editor/:id (≈60 KB, 200 klip, tek sahiplik sorgusu) ve GET /app/editor (50 proje)
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, ?, 'video/mp4', 1000, ?, 'Klip', '', 'hazir')");
+    const ids = Array.from({ length: 200 }, (_, i) => Number(ins.run(uid, SITE, i % 2 ? "gorsel" : "video", `v/${uid}/e${i}`).lastInsertRowid));
+    const pins = db.prepare("INSERT INTO editor_proje (user_id, site, ad, json) VALUES (?, ?, ?, ?)");
+    if (yol === "editor_liste") {
+      for (let i = 0; i < 50; i++) pins.run(uid, SITE, `Proje ${i} — kampanya kurgusu`.padEnd(80, "x"), '{"surum":1,"oran":"9:16","klipler":[]}');
+      const r = await istek(env, undefined, "/app/editor", "GET");
+      if (r.status === 200 && r.body?.projeler?.length !== 50) return { status: 599, body: { hata: "liste eksik", n: r.body?.projeler?.length }, ms: 0 };
+      return r;
+    }
+    const pid = Number(pins.run(uid, SITE, "Proje", '{"surum":1,"oran":"9:16","klipler":[]}').lastInsertRowid);
+    const klipler = ids.map((id, i) => ({ kaynak: `varlik:${id}`, bas: i * 1.5, bit: i * 1.5 + 1.25, ses: 0.8, metin: `Sahne ${i} ğüşıöç — açıklama `.padEnd(220, "x") }));
+    const json = { surum: 1, oran: "9:16", klipler };
+    const bayt = Buffer.byteLength(JSON.stringify(json));
+    if (bayt < 55_000 || bayt > 65_536) throw new Error("editor_yaz gövdesi ≈60 KB olmalı: " + bayt);
+    const r = await istek(env, { ad: "Kampanya kurgusu", json, surum: 1 }, `/app/editor/${pid}`, "PUT");
+    if (r.status === 200 && r.body?.proje?.surum !== 2) return { status: 599, body: { hata: "surum artmadı", proje: r.body?.proje }, ms: 0 };
     return r;
   }
   if (yol === "plan") return istek(env, planBody());
