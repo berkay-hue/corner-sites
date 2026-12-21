@@ -304,25 +304,26 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
 // "Diğer araçlar / More tools" (<details class="st-diger">) içinde; yalnız bu üç araç sayfasında açık gelir.
 // 14.12 AI Video F5: Oluştur'da Kısa video'nun hemen ardından AI Video (/ai-video, /en/ai-video; 35 sayfa); bağlantı bayrak bilinene dek
 // hidden gelir (kendi sayfasında görünür + etkin), ayrıntısı smc-aivideo-on.test.mjs'te.
+// 21.12 E1a: Oluştur'da AI Video'nun ardından Editör (/editor, /en/editor; 39 sayfa), aynı hidden deseni (data-editor); ayrıntı smc-editor-e1a-istemci.test.mjs.
 // 21.12 K2: Marka'da Bağlı hesaplar'ın ardından Kütüphane (/kutuphane, /en/library; 37 sayfa), aynı hidden deseni; ayrıntı smc-kutuphane-on.test.mjs.
-test("yan menü: 37 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, Diğer araçlar katlanır, en çok bir etkin sayfa, teklif kartı yok", () => {
+test("yan menü: 39 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, Diğer araçlar katlanır, en çok bir etkin sayfa, teklif kartı yok", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "ai-video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "kutuphane", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
-  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/ai-video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/library", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
-  assert.equal(TR.length + EN.length, 37);
+  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "ai-video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "kutuphane", "editor", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
+  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/ai-video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/library", "en/editor", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  assert.equal(TR.length + EN.length, 39);
   // Ayarlar ve Yönetim kullanıcı menüsünde: bu sayfalarda yan menüde etkin öğe olmaz.
   const MENUDE = new Set(["hesap/admin", "hesap/ayarlar", "en/hesap/settings"]);
   const ANAHTAR = ["calisma", "olustur", "otomasyon", "marka"];
   const BEKLENEN = {
     tr: {
       ad: ["Çalışma alanı", "Oluştur", "Otomasyon", "Marka"],
-      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/video", "/ai-video", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar", "/kutuphane"]],
+      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/video", "/ai-video", "/editor", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar", "/kutuphane"]],
       menu: "Ana menü",
       diger: "Diğer araçlar",
     },
     en: {
       ad: ["Workspace", "Create", "Automate", "Brand"],
-      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/video", "/en/ai-video", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections", "/en/library"]],
+      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/video", "/en/ai-video", "/en/editor", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections", "/en/library"]],
       menu: "Main menu",
       diger: "More tools",
     },
@@ -364,8 +365,8 @@ test("yan menü: 37 sayfada aynı dört grup (Çalışma alanı başta), aynı s
     const dm = ol.match(DIGER);
     assert.ok(dm, s + ": Diğer araçlar bloğu yok ya da Oluştur'un sonunda değil");
     assert.deepEqual([dm[2], dm[3]], [b.diger, b.diger], s + ": Diğer araçlar etiketi sayfa dilinde değil");
-    assert.deepEqual(dm[4].match(/href="([^"]*)"/g).map((h) => h.slice(6, -1)), b.href[1].slice(5), s + ": Diğer araçlar içindeki bağlantılar");
-    assert.equal(Boolean(dm[1]), b.href[1].slice(5).includes(kendiYolu(s)), s + ": Diğer araçlar yalnız kendi araç sayfasında açık gelmeli");
+    assert.deepEqual(dm[4].match(/href="([^"]*)"/g).map((h) => h.slice(6, -1)), b.href[1].slice(6), s + ": Diğer araçlar içindeki bağlantılar");
+    assert.equal(Boolean(dm[1]), b.href[1].slice(6).includes(kendiYolu(s)), s + ": Diğer araçlar yalnız kendi araç sayfasında açık gelmeli");
     assert.equal(ray.split("st-diger\"").length - 1, 1, s + ": tek Diğer araçlar bloğu");
     assert.equal(ray.split("st-teklif-kart").length - 1, 0, s + ": teklif kartı yan menüden kalktı (Teklif al kullanıcı menüsünde)");
   }

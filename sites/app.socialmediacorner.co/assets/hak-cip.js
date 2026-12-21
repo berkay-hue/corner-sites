@@ -135,7 +135,7 @@ if(k&&p){
   /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }
-var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null};
+var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null};
 /* AI Video F5: menüdeki AI Video bağlantısı (a.st-link[data-aivideo], statikte hidden) yalnız /gen/quota yanıtı aivideo:true taşırsa
    görünür (sunucu bayrağı AIVIDEO_ENABLED: "" yalnız yönetici, "6" gibi virgüllü kullanıcı id listesi, "1" herkes). Son açık durum
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
@@ -157,9 +157,17 @@ var KUK='smc-kutuphane';
 function kuLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-kutuphane]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
 function ku(r){var acik=r&&typeof r==='object'?r.kutuphane===true:null;
   if(acik!==null){kuLink(acik);try{if(acik)sessionStorage.setItem(KUK,'1');else sessionStorage.removeItem(KUK)}catch(e){}}
-  H.kutuphane={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:kutuphane',{detail:H.kutuphane}))}catch(e){}}
+  H.kutuphane={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:kutuphane',{detail:H.kutuphane}))}catch(e){}if(typeof H.ed==='function')H.ed(r)}
+/* E1a Editör: menüdeki [data-editor] bağlantısı yalnız /gen/quota editor:true iken görünür (ku() ile aynı desen);
+   son durum sessionStorage smc-editor'da. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:editor' {acik}. */
+var EDK='smc-editor';
+function edLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
+function ed(r){var acik=r&&typeof r==='object'?r.editor===true:null;
+  if(acik!==null){edLink(acik);try{if(acik)sessionStorage.setItem(EDK,'1');else sessionStorage.removeItem(EDK)}catch(e){}}
+  H.editor={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}}
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 try{if(sessionStorage.getItem(KUK)==='1')kuLink(true)}catch(e){}
+try{if(sessionStorage.getItem(EDK)==='1')edLink(true)}catch(e){}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
 function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};

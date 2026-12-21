@@ -54,7 +54,7 @@ const link = (en, kendi) => {
 };
 
 test(`menü: ${menulu.length} sayfada "Bağlı hesaplar"ın hemen ardından tek Kütüphane bağlantısı (tam biçim)`, () => {
-  assert.equal(menulu.length, 39, 'menülü sayfa sayısı ' + menulu.length);
+  assert.equal(menulu.length, 41, 'menülü sayfa sayısı ' + menulu.length);
   for (const [ad, H] of menulu) {
     const en = ad.startsWith('en/'), kendi = ad === 'kutuphane.html' || ad === 'en/library.html';
     assert.equal((H.match(/\sdata-kutuphane[\s>]/g) || []).length, 1, ad + ': tek data-kutuphane');
@@ -229,8 +229,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.match(H, /<body class="hs-govde" data-sayfa="kutuphane" data-korumali>/);
     assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f2">'));
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f4" defer', '/assets/smc-hesap.js?v=f28" defer',
-      '/assets/ust-hesap.js?v=f20" defer', '/assets/hak-cip.js?v=f15" defer'].map((s) => H.indexOf(s));
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f4" defer', '/assets/smc-hesap.js?v=f29" defer',
+      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');
     assert.equal((H.match(/<div id="vk-kok"><\/div>/g) || []).length, 1);
