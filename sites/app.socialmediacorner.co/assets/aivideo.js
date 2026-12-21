@@ -121,7 +121,7 @@ function cipYaz(k){
   if(!cip)return;
   var m=T('Video ve AI Video aynı aylık haktan düşer','Video and AI Video share one monthly allowance');
   if(ORNEK)m+=T(' · örnek kip: AI kapalı, taslak ve düzenleme açık',' · sample mode: AI off, drafts and editing on');
-  else if(KALAN)m+=T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı',' · '+KALAN.ay+' left this month, '+KALAN.gun+' today');
+  else if(KALAN)m+=KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı',' · '+KALAN.ay+' left this month, '+KALAN.gun+' today'); /* E1: yönetimde gun = 1e6 − kullanım (W SINIRSIZ); planlı hesapta ≤ 40 */
   cip.textContent=m;
 }
 var duyurSaat=0;
@@ -866,7 +866,7 @@ function duzenleyici(o,sessiz){
           f.sahneler[x.i]=AK.tasi(c,x.sahne);uyg++}else atla++});
       if(!uyg){rvNot.className='not not-hata';rvNot.textContent=T('Sahneler bu sırada değiştiği için düzeltme uygulanmadı.','The scenes changed in the meantime, so the revision was not applied.');duyur(rvNot.textContent);return}
       var k=y.kalan||{};if(k&&sayi(k.ay)!==null)cipYaz({ay:k.ay,gun:KALAN?KALAN.gun:0});
-      var ek=[];if(sayi(k.gun)!==null)ek.push(T('bugün '+k.gun,k.gun+' today'));if(sayi(k.proje)!==null)ek.push(T('bu projede '+k.proje,k.proje+' in this project'));
+      var ek=[];if(sayi(k.gun)>=1e5)ek.push(T('sınırsız','unlimited'));else{if(sayi(k.gun)!==null)ek.push(T('bugün '+k.gun,k.gun+' today'));if(sayi(k.proje)!==null)ek.push(T('bu projede '+k.proje,k.proje+' in this project'))}
       rvNot.className='not not-ok';rvNot.textContent=T(uyg+' sahne güncellendi.',uyg+' scenes updated.')+(atla?T(' '+atla+' sahne bu sırada değiştiği için atlandı.',' '+atla+' scenes changed in the meantime and were skipped.'):'')+(ek.length?T(' Kalan düzeltme: ',' Revisions left: ')+ek.join(', ')+'.':'');
       sahneListe(dizin.length===1?dizin[0]:null,dizin.length===1?'revize':null);degisti();duyur(rvNot.textContent);
     },function(r){bitti();rvNot.className='not not-hata';rvNot.textContent=hataYazi(r);duyur(rvNot.textContent)});

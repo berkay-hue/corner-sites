@@ -73,7 +73,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f21", "studyo-kabuk.js": "f23", "hak-cip.js": "f17", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
+    "studyo.css": "f21", "studyo-kabuk.js": "f23", "hak-cip.js": "f18", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f18", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f30", "ust-hesap.js": "f21", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
@@ -84,14 +84,12 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
-    /* K2: Kütüphane (varlik.js API sarmalı + sayfa) */
-    "varlik.js": "f1", "varlik-sayfa.js": "f5", "varlik.css": "f2", "varlik-kit.js": "f1",
-    /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
-    "varlik-yayin.js": "f2",
+    /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
+    "varlik.js": "f1",
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f36", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
@@ -128,8 +126,6 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["studyo-kabuk.js"], 20);
   /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en) + 2 Editör (E1a, TR+en); fiyat sayfalarında #hak yok, betik de yok */
   assert.equal(sayi["hak-cip.js"], 41);
-  /* K2: varlik.js/varlik-sayfa.js/varlik.css yalnız Kütüphane sayfalarında (kutuphane.html + en/library.html) */
-  for (const ad of ["varlik-sayfa.js", "varlik.css", "varlik-kit.js", "varlik-yayin.js"]) assert.equal(sayi[ad], 2, ad);
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
   /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */
