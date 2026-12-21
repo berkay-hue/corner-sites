@@ -17,8 +17,28 @@ function not(m,tur){var n=$('#cubuk-not');if(!n)return;n.textContent=m||'';n.cla
 function temizle(x){
   var sc=Array.isArray(x.scenes)?x.scenes:[];
   return {angle:String(x.angle||KIND),title:String(x.title||'').trim(),caption:String(x.caption||'').trim(),
-    scenes:sc.map(function(s){s=s||{};return {text:String(s.text||'').trim(),sub:String(s.sub||'').trim(),secs:Math.max(0,Number(s.secs)||0)}}).filter(function(s){return s.text||s.sub})};
+    scenes:sc.map(function(s){s=s||{};var o={text:String(s.text||'').trim(),sub:String(s.sub||'').trim(),secs:Math.max(0,Number(s.secs)||0)};
+      /* K3: kutuphane:true yanıtında sahnenin kütüphane görseli (yalnız pozitif tam sayı) */
+      var v=s.varlik_id;if(typeof v==='number'&&Number.isSafeInteger(v)&&v>0)o.varlik_id=v;return o}).filter(function(s){return s.text||s.sub})};
 }
+/* K3 (21.12): "Kütüphanemi kullan" — yalnız /gen/quota kutuphane:true iken (hak-cip.js smcHak.kutuphane) #gorsel-secim'e eklenir;
+   işaretliyse /gen/video gövdesine kutuphane:true. Bayrak kapalıyken form ve gövde aynen. */
+function kutAcik(){var h=window.smcHak;return !!(h&&h.kutuphane&&h.kutuphane.acik===true)}
+var KUT=null;
+function kutSira(){
+  var fs=$('#gorsel-secim');if(!fs)return;
+  if(!kutAcik()){if(KUT){KUT.hidden=true;var c=KUT.querySelector('input');if(c)c.checked=false}return}
+  if(KUT){KUT.hidden=false;return}
+  KUT=el('div','st-kut-sira');
+  var sp=el('span','cip'),cb=el('input');cb.type='checkbox';cb.id='st-kutuphane';
+  var lb=el('label',null,T('Kütüphanemi kullan','Use my library'));lb.htmlFor='st-kutuphane';
+  lb.appendChild(el('small',null,T('Taslak sahnelerinde kendi görsellerin öncelikli','Your own images come first in draft scenes')));
+  sp.appendChild(cb);sp.appendChild(lb);KUT.appendChild(sp);
+  var not=fs.querySelector('#gorsel-not');if(not&&not.parentNode===fs)fs.insertBefore(KUT,not);else fs.appendChild(KUT);
+}
+function kutIste(){var c=KUT&&!KUT.hidden&&kutAcik()&&KUT.querySelector('#st-kutuphane');return !!(c&&c.checked)}
+d.addEventListener('smc:kutuphane',kutSira);
+kutSira();
 
 /* ---- yedek görünüm: S3b motoru devralmazsa ---- */
 function yedekCiz(t){
@@ -71,7 +91,7 @@ S.kaydet({
   yuk:MOD==='gorsel'
     ?[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Kart sırası planlanıyor…','Planning the card order…'],[14,'Kart metinleri yazılıyor…','Writing the card text…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']]
     :[[0,'Konunu okuyoruz…','Reading your topic…'],[5,'Açılış kancası seçiliyor…','Picking the opening hook…'],[14,'Sahneler ve süreleri yazılıyor…','Writing the scenes and timings…'],[30,'Açıklama yazılıyor…','Writing the caption…'],[55,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
-  govde:function(q){q.kind=KIND;delete q.goal},
+  govde:function(q){q.kind=KIND;delete q.goal;if(kutIste())q.kutuphane=true},
   goster:function(r,q,o){
     var t=temizle(r.drafts[0]||{});api.taslak=t;api.govde=q;not('');
     api.taslakId=(r&&Array.isArray(r.draft_ids)&&r.draft_ids[0])||null;

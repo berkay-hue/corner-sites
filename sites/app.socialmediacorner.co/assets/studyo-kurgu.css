@@ -433,3 +433,18 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 }
 /* Faz 11 C6: <768 kaydırmalı şeritler */
 @media (max-width:767px){.kr-serit,.kr-degis-serit{scroll-padding-inline:var(--s4)}}
+/* K3 (21.12): Kütüphane — yalnız /gen/quota kutuphane:true iken görünen düğme, seçici ve "silindi" yer tutucu */
+.kr-kut-ac{flex:none}
+.kr-kut-ikon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--ink3)}
+.kr-kut-ikon .ikon{width:var(--s5);height:var(--s5)}
+.kr-kut-foto{aspect-ratio:1/1}
+.kr-kut-foto img{object-fit:contain;background:var(--yuzey-2)}
+.kr-kut-git{display:inline-flex;align-items:center;min-height:var(--dokunma)}
+body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-renk.kr-varlik-yok{background:var(--warn-soft);color:var(--warn-on-soft)}
+.kr-varlik-yok-sat,.kr-varlik-yok-not{margin:0;padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--f-ipucu)}
+.st-kut-sira{display:flex;margin-top:var(--s2)}
+.st-kut-sira[hidden]{display:none}
+.st-kut-sira .cip label{flex-direction:column;align-items:flex-start;gap:var(--s0);padding:var(--s1b) var(--s3);border-radius:var(--r-m);white-space:normal;text-align:start}
+.st-kut-sira .cip label small{font:var(--t-12);color:var(--ink3)}
+.st-kut-sira .cip input:checked+label small{color:inherit;opacity:.85}
+@media (forced-colors:active){.kr-varlik-yok-sat,.kr-varlik-yok-not{border:1px solid CanvasText}}
