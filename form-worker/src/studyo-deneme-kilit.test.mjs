@@ -86,14 +86,14 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     /* K2: Kütüphane (varlik.js API sarmalı + sayfa) */
     "varlik.js": "f1", "varlik-sayfa.js": "f2", "varlik.css": "f2", "varlik-kit.js": "f1",
-    "studyo-kurgu-yayin.js": "f12", "studyo-linkedin-yayin.js": "f2",
+    "studyo-kurgu-yayin.js": "f13", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f4", "editor-cizelge.js": "f2", "editor-oynat.js": "f3", "editor.js": "f5",
+    "editor.css": "f4", "editor-cizelge.js": "f2", "editor-oynat.js": "f3", "editor.js": "f6",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f2",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */

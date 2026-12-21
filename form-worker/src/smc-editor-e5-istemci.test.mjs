@@ -1,7 +1,7 @@
 // E5 (istemci): Editörde dışa aktarılan videoyu kütüphaneye kaydet + Yayınla / Paylaş.
 // - editor.js sonucKur: dışa aktarma bitince İndir / Kütüphaneye kaydet / Yayınla / Paylaş satırı (sahte DOM'la koşar).
-// - Yayınla: window.SmcYayin.ac (studyo-kurgu-yayin.js GENEL kip) aynı Blob ve .ed-yy-kart konağıyla çağrılır; 25 MB üstünde uyarı,
-//   kart açılmaz. Kanal listesi form-worker publish.js PLATFORMS (PUBLISH_PLATFORMS izin kümesi) ile birebir.
+// - Yayınla: window.SmcYayin.ac (studyo-kurgu-yayin.js GENEL kip) aynı Blob ve .ed-yy-kart konağıyla çağrılır; 25 MB üstünde bilgi
+//   uyarısı, kart yine açılır (hızlı paylaş her boyutta); kart açıkken ikinci kart açılmaz (çift yayın yok), karta odaklanılır. Kanal listesi form-worker publish.js PLATFORMS (PUBLISH_PLATFORMS izin kümesi) ile birebir.
 // - Kütüphaneye kaydet: varlik.js yukle (K1); bayrak kapalı (404 ya da smcHak.kutuphane.acik===false), kota (413), ağ hatası TR/EN.
 // - Blob yaşam döngüsü: yeni dışa aktarma / projeden çıkış / başka proje / pagehide eski sonucu bırakır (kart kapanır, Blob başvurusu düşer).
 // Sunucu kodu değişmez; bu test yalnız istemciyi ve sayfa/?v sabitlerini denetler.
@@ -68,7 +68,16 @@ const sahteBlob = (size, type = 'video/mp4') => ({
 function kur(o = {}) {
   const belge = sahteBelge(), kap = belge.createElement('div'), a = sahteA();
   const cagri = { ac: [], kapat: 0, yukle: [], indir: [] };
-  const Y = o.Y === null ? null : { ac(x) { cagri.ac.push(x); return { kok: x.kok, kapat() { cagri.kapat++; } }; } };
+  // kart DOM'u: konak içine .kr-yy-baslik'li bir kök; kapat() onu konaktan kaldırır (gerçek kartın kk.remove()'u gibi)
+  const Y = o.Y === null ? null : { ac(x) {
+    cagri.ac.push(x);
+    const kk = belge.createElement('section'); kk.className = 'kr-yayin';
+    const h = belge.createElement('h3'); h.className = 'kr-yy-baslik'; kk.appendChild(h);
+    kk.querySelector = (sec) => (sec === '.kr-yy-baslik' ? h : null);
+    Object.defineProperty(kk, 'isConnected', { get() { return !!kk.parentNode; } });
+    x.kok.appendChild(kk);
+    return { kok: kk, kapat() { cagri.kapat++; if (kk.parentNode) kk.parentNode.removeChild(kk); } };
+  } };
   const Vs = o.V || { yukle(f, opt) { cagri.yukle.push([f, opt]); return Promise.resolve({ ok: true, id: 7 }); }, hataMesaj: V.hataMesaj };
   const D = { indir(b, ad, d, U) { cagri.indir.push([b, ad, d, U]); }, metin: (dil, k, p) => (dil === 'en' ? p.ad + ' downloaded.' : p.ad + ' indirildi.') };
   const blob = o.blob || sahteBlob(1200000);
@@ -93,9 +102,10 @@ test('kanal listesi publish.js PLATFORMS ile birebir; kartın video kanalları v
   for (const p of PLATFORMS) assert.ok(PL_AD[p], p);
   assert.equal(E.kanalMetin('tr'), 'Kanallar: ' + PLATFORMS.map((p) => PL_AD[p]).join(', '));
   assert.equal(E.kanalMetin('en'), 'Channels: ' + PLATFORMS.map((p) => PL_AD[p]).join(', '));
-  // 25 MB sınırı kartla (MAX) aynı
+  // 25 MB sınırı kartla (MAX) aynı; kart otomatik yayında yüklemeden önce boyutu kendisi denetler
   assert.equal(E.YAYIN_MAX, 25000000);
   assert.match(KY, /var MAX=25000000,/);
+  assert.match(KY, /if\(blob\.size>MAX\)\{ciktiYaz\(\[hataMetni\('size'\)\],'hata'\);return null\}/);
 });
 
 /* ---- 2. kart açılır (bağlama) ---- */
@@ -116,9 +126,18 @@ test('Yayınla / Paylaş: SmcYayin.ac aynı Blob, video MIME, süre ve .ed-yy-ka
   assert.equal(x.aiEtiketi, false);
   assert.equal(x.kaynak, undefined, 'kaynak yalnız aivideo için');
   assert.equal(yay.getAttribute('aria-expanded'), 'true');
-  // ikinci tıklama eski kartı kapatıp yenisini kurar
+  // ikinci tıklama yeni kart KURMAZ (süren otomatik yayın iptal edilemez: çift iş olurdu), açık kartın başlığına odaklanır
+  const baslik = bul(host, 'kr-yy-baslik');
+  assert.ok(baslik);
   yay.tikla();
-  assert.equal(k.cagri.kapat, 1);
+  yay.tikla();
+  assert.equal(k.cagri.ac.length, 1, 'tek kart');
+  assert.equal(k.cagri.kapat, 0, 'açık kart kapanmaz');
+  assert.equal(baslik._odak, 2, 'karta odak');
+  assert.equal(yay.getAttribute('aria-expanded'), 'true');
+  // kart DOM'dan kalktıysa (bağlantısı koptuysa) düğme yeni kart açabilir
+  host.removeChild(host.children[0]);
+  yay.tikla();
   assert.equal(k.cagri.ac.length, 2);
   // WebM kaydedici çıktısı webm MIME'yle gider
   const w = kur({ blob: sahteBlob(1000, 'video/webm;codecs=vp9,opus') });
@@ -140,7 +159,7 @@ test('Yayınla: bileşen yüklenmediyse metin gösterilir (TR/EN), indir yolu ka
 });
 
 /* ---- 3. 25 MB aşımı ---- */
-test('25 MB üstü: uyarı hemen görünür, Yayınla tıklanınca uyarı bildirilir ve kart AÇILMAZ (TR/EN)', () => {
+test('25 MB üstü: bilgi uyarısı hemen görünür; Yayınla kartı YİNE açar (hızlı paylaş her boyutta), sınırı kart denetler (TR/EN)', () => {
   assert.equal(E.yayinDenetle({ size: 25000000 }), null);
   assert.equal(E.yayinDenetle({ size: 25000001 }), 'boyut');
   assert.equal(E.yayinDenetle({ size: 0 }), 'yok');
@@ -151,9 +170,12 @@ test('25 MB üstü: uyarı hemen görünür, Yayınla tıklanınca uyarı bildir
     assert.equal(uy.hidden, false);
     assert.equal(uy.textContent, E.metin(dil, 'yayin_boyut', { mb }));
     assert.ok(uy.textContent.includes('25 MB'));
+    assert.ok(/indir|download/i.test(uy.textContent) && /kopyala|copy/i.test(uy.textContent), 'hızlı paylaş yolu anlatılır');
     k.q('ed-sonuc-yayinla').tikla();
-    assert.equal(k.cagri.ac.length, 0, 'yayın başlamaz');
+    assert.equal(k.cagri.ac.length, 1, 'kart açılır');
+    assert.equal(k.cagri.ac[0].blob, k.blob, 'aynı Blob');
     assert.deepEqual(k.a.bildirimler.at(-1), [uy.textContent, 'uyari']);
+    assert.equal(k.q('ed-sonuc-not').textContent, '', 'hata yazılmaz');
     // indirme ve kaydetme yine çalışır
     k.q('ed-sonuc-indir').tikla();
     assert.equal(k.cagri.indir.length, 1);
@@ -165,7 +187,7 @@ test('25 MB üstü: uyarı hemen görünür, Yayınla tıklanınca uyarı bildir
 });
 
 /* ---- 4. Kütüphaneye kaydet ---- */
-test('Kütüphaneye kaydet: varlik.js yukle aynı Blob (sade MIME) + ad ile; başarıda düğme kilitlenir', async () => {
+test('Kütüphaneye kaydet: varlik.js yukle aynı Blob (sade MIME) + ad ile; başarıda düğme görünür "Kütüphanede" etiketiyle kilitlenir', async () => {
   const k = kur();
   const b = k.q('ed-sonuc-kaydet');
   assert.equal(b.textContent, 'Kütüphaneye kaydet');
@@ -177,11 +199,23 @@ test('Kütüphaneye kaydet: varlik.js yukle aynı Blob (sade MIME) + ad ile; ba�
   await bekle();
   assert.equal(b.getAttribute('aria-busy'), null);
   assert.equal(b.getAttribute('aria-disabled'), 'true');
+  assert.equal(b.textContent, 'Kütüphanede', 'görünür durum etiketi');
   assert.equal(k.q('ed-sonuc-not').textContent, E.M.tr.kutuphane_ok);
   assert.equal(k.son.durum.kayitId, 7);
-  // kilitli düğme yeniden istek atmaz
+  // kilitli düğme yeniden istek atmaz; bildirim tekrarlanmaz
+  const nb = k.a.bildirimler.length;
   b.tikla();
   assert.equal(k.cagri.yukle.length, 1);
+  assert.equal(k.a.bildirimler.length, nb);
+  // aria-disabled dışarıdan kalksa bile kayıt tek seferdir (kayitId koruması)
+  b.removeAttribute('aria-disabled');
+  b.tikla();
+  assert.equal(k.cagri.yukle.length, 1);
+  assert.doesNotMatch(ED, /if\(s\.kayitId\)\{yaz\(/, 'ölü dal kalktı');
+  const en = kur({ dil: 'en' });
+  en.q('ed-sonuc-kaydet').tikla();
+  await bekle();
+  assert.equal(en.q('ed-sonuc-kaydet').textContent, 'In library');
   // codecs ekli tür varlik.js turBul için sadeleşir (slice, kopya değil)
   const w = kur({ blob: sahteBlob(500, 'video/webm;codecs=vp9') });
   w.q('ed-sonuc-kaydet').tikla();
@@ -227,7 +261,7 @@ test('Kütüphaneye kaydet hata yolları: bayrak kapalı 404, kota 413, boyut 41
   await bekle();
   assert.deepEqual(g.a.genel, [{ _s: 401, error: 'auth' }]);
   // metinler: EN'de Türkçe harf yok, TR "sen" sesi
-  for (const k of ['kutuphane_kapali', 'kutuphane_kota', 'kutuphane_boyut', 'kutuphane_ag', 'yayin_boyut', 'yayin_yok']) {
+  for (const k of ['kutuphane_kapali', 'kutuphane_kota', 'kutuphane_boyut', 'kutuphane_ag', 'kutuphane_kayitli', 'yayin_boyut', 'yayin_yok']) {
     assert.ok(!/[çğıöşüÇĞİÖŞÜ]/.test(E.M.en[k]), k);
     assert.doesNotMatch(E.M.tr[k], /deneyin|edin\b|indirin|paylaşın/, k);
   }
@@ -286,23 +320,62 @@ test('editor.js: eski sonuç yeni dışa aktarmada, projeden çıkışta, başka
   assert.doesNotMatch(sk, /innerHTML|outerHTML|insertAdjacentHTML|\.style\.|\.on[a-z]+\s*=|setAttribute\('style'|fetch\(/);
 });
 
+test('studyo-kurgu-yayin kapat(): kartın Blob kapanışını (c.M), c.st, kapak ve onSonuc başvurularını bırakır; yalnız en son kart için', () => {
+  // ac içinde c.M bu kartın M0'ı olarak atanır; kapat() c.M===M0 ise başvuruları düşürür
+  assert.match(KY, /var M0=c\.M=\{videoFormat:function\(\)\{return \{ext:ext\}\},exportVideo:function\(\)\{return Promise\.resolve\(\{blob:blob,ext:ext\}\)\}\};/);
+  const m = /return \{kok:kk,yol:ky\.yol,kapat:(function\(\)\{[\s\S]*?c\.onSonuc=null\}\})\};/.exec(KY);
+  assert.ok(m, 'kapat gövdesi bulundu');
+  const kapatKur = (c, kk, M0) => vm.runInNewContext('(' + m[1] + ')', { c, kk, M0, URL: { revokeObjectURL(u) { iptal.push(u); } } });
+  const iptal = [];
+  const M0 = { exportVideo() {} }, st = {}, kapak = { size: 1 }, kk = { silindi: 0, remove() { this.silindi++; } };
+  const c = { M: M0, st, KAPAK: kapak, onSonuc() {}, kapakUrl: 'blob:k' };
+  kapatKur(c, kk, M0)();
+  assert.equal(kk.silindi, 1);
+  assert.deepEqual(iptal, ['blob:k']);
+  assert.equal(c.kapakUrl, null);
+  assert.equal(c.M, null, 'Blob kapanışı bırakıldı');
+  assert.equal(c.st, null);
+  assert.equal(c.KAPAK, null);
+  assert.equal(c.onSonuc, null);
+  // sonradan açılmış kartın verisine eski kartın kapat()'ı dokunmaz
+  const M1 = { exportVideo() {} }, st1 = {};
+  const c2 = { M: M1, st: st1, KAPAK: null, onSonuc: null, kapakUrl: null };
+  kapatKur(c2, { remove() {} }, M0)();
+  assert.equal(c2.M, M1);
+  assert.equal(c2.st, st1);
+  // kapat sonrası kart kodu c.M / c.st null'a dayanıklı (kanal listesi try içinde, gönderim yerel kopyayla ve c.st!==st0 ile çıkar)
+  assert.match(KY, /try\{fmt=c\.M\.videoFormat\(\)\}catch\(_f\)\{fmt=null\}/);
+  assert.match(KY, /if\(is\|\|!st0\|\|!R0\|\|!M\)return/);
+});
+
+test('studyo-kurgu-yayin GENEL kip: window.Studyo yoksa (editör) genel duyurular ortak canlı bölgeye (window.ckDuyur) gider', () => {
+  assert.match(KY, /durum:\(S0&&S0\.durum\)\|\|function\(m\)\{if\(typeof window\.ckDuyur==='function'\)window\.ckDuyur\(m\)\}/);
+  // editör sayfaları ust-hesap.js'i (window.ckDuyur) yükler, studyo-kabuk.js'i yüklemez
+  const UH = oku('assets/ust-hesap.js');
+  assert.match(UH, /window\.ckDuyur=duyur;/);
+  for (const h of Object.values(SAYFA)) {
+    assert.ok(/\/assets\/ust-hesap\.js\?v=/.test(h));
+    assert.ok(!/\/assets\/studyo-kabuk\.js/.test(h));
+  }
+});
+
 /* ---- 6. sayfalar, CSS, ?v ---- */
-test('sayfalar: editor.js f5 → aivideo-platform f2 → studyo-kurgu-yayin f12 (defer, tek), smc-hesap\'tan önce; editor.css f4', () => {
+test('sayfalar: editor.js f6 → aivideo-platform f2 → studyo-kurgu-yayin f13 (defer, tek), smc-hesap\'tan önce; editor.css f4', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
-    const sira = ['editor-disa.js?v=f2', 'editor.js?v=f5', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f12', 'smc-hesap.js?v=f29']
+    const sira = ['editor-disa.js?v=f2', 'editor.js?v=f6', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f13', 'smc-hesap.js?v=f29']
       .map((x) => h.indexOf('<script src="/assets/' + x + '" defer></script>'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
     // aivideo-platform testindeki bitişiklik kalıbı burada da geçerli
-    assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f12" defer></script>'), dil);
+    assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f13" defer></script>'), dil);
     for (const b of ['studyo-kurgu-yayin.js', 'aivideo-platform.js']) assert.equal(h.split('/assets/' + b + '?v=').length - 1, 1, dil + ' ' + b);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f4">'), dil);
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
     assert.match(h, /<meta name="api-base" content="[^"]+">/, dil + ': kart api-base okur');
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f5'));
+  assert.ok(ED.startsWith('/* editor.js?v=f6'));
   assert.ok(CSS.startsWith('/* editor.css?v=f4'));
-  assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin değişmedi (başlık)');
+  assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin başlığı');
 });
 
 test('editor.css: sonuç satırı + kart kuralları .ed-yy-kart altında, yalnız belirteç; aivideo.css kart kurallarıyla aynı gövdeler', () => {
@@ -317,7 +390,7 @@ test('editor.css: sonuç satırı + kart kuralları .ed-yy-kart altında, yalnı
 });
 
 test('TR/EN: E5 metinleri iki dilde, yer tutucular eşit', () => {
-  const yeni = ['sonuc_baslik', 'hazir_sonuc', 'indir', 'kutuphane_kaydet', 'kutuphane_suruyor', 'kutuphane_ok', 'kutuphane_kapali', 'kutuphane_kota',
+  const yeni = ['sonuc_baslik', 'hazir_sonuc', 'indir', 'kutuphane_kaydet', 'kutuphane_suruyor', 'kutuphane_ok', 'kutuphane_kayitli', 'kutuphane_kapali', 'kutuphane_kota',
     'kutuphane_boyut', 'kutuphane_ag', 'yayinla', 'yayin_boyut', 'yayin_yok', 'kanallar'];
   const yt = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k of yeni) {

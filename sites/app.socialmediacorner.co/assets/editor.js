@@ -1,4 +1,4 @@
-/* editor.js?v=f5 — SMC Editör (E1a + E1b + E5) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f6 — SMC Editör (E1a + E1b + E5) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
@@ -18,8 +18,9 @@
      (role=progressbar) + İptal (AbortController); projeden çıkınca ya da başka proje açılınca dışa aktarma iptal edilir.
      Bitince (E5) panelde sonuç satırı: İndir (a[download], ad proje adından güvenli, objectURL geri alınır) + Kütüphaneye kaydet
      (varlik.js yukle = K1 akışı; bayrak kapalı 404 / kota 413 / ağ hatası kendi metniyle) + Yayınla / Paylaş (studyo-kurgu-yayin.js
-     window.SmcYayin.ac, GENEL kip, aynı Blob; kanallar YAYIN_PLATFORM = publish.js PLATFORMS; /publish/media sınırı 25 MB, aşımda uyarı
-     ve kart açılmaz). Blob tek elde: yeni dışa aktarma, projeden çıkış, başka proje ya da pagehide eski sonucu bırakır (kart kapanır).
+     window.SmcYayin.ac, GENEL kip, aynı Blob; kanallar YAYIN_PLATFORM = publish.js PLATFORMS; /publish/media sınırı 25 MB: aşımda
+     bilgi uyarısı, kart yine açılır, hızlı paylaş her boyutta çalışır, otomatik yayın sınırını kart denetler; kart açıkken düğme
+     yeni kart açmaz, karta odaklanır). Blob tek elde: yeni dışa aktarma, projeden çıkış, başka proje ya da pagehide eski sonucu bırakır (kart kapanır).
    DOM'suz saf işlevler module.exports ile Node testine açılır. Metinler M sözlüğünde (tr/en aynı anahtarlar). */
 (function(kok){
 'use strict';
@@ -129,12 +130,13 @@ var M={tr:{
   kutuphane_kaydet:'Kütüphaneye kaydet',
   kutuphane_suruyor:'Kütüphaneye kaydediliyor…',
   kutuphane_ok:'Video kütüphaneye kaydedildi.',
+  kutuphane_kayitli:'Kütüphanede',
   kutuphane_kapali:'Kütüphane hesabında henüz açık değil. Videoyu indirip saklayabilirsin.',
   kutuphane_kota:'Kütüphane kotan dolu. Kütüphaneden kullanmadığın varlıkları silip yeniden dene; videoyu bu arada indirebilirsin.',
   kutuphane_boyut:'Video kütüphane için çok büyük. Daha kısa bir kurgu dışa aktar ya da videoyu indir.',
   kutuphane_ag:'Bağlantı kurulamadı; video kütüphaneye kaydedilmedi. İnternet bağlantını denetleyip yeniden dene.',
   yayinla:'Yayınla / Paylaş',
-  yayin_boyut:'Video {mb} MB; paylaşım en çok 25 MB kabul eder. Yayın başlatılmadı. Videoyu indirip elle paylaş ya da daha kısa bir kurgu dışa aktar.',
+  yayin_boyut:'Video {mb} MB; otomatik yayın en çok 25 MB kabul eder. Hızlı paylaş (indir, açıklamayı kopyala, sayfayı aç) her boyutta çalışır; otomatik yayın için daha kısa bir kurgu dışa aktar.',
   yayin_yok:'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.',
   kanallar:'Kanallar: {l}'
 },en:{
@@ -243,12 +245,13 @@ var M={tr:{
   kutuphane_kaydet:'Save to library',
   kutuphane_suruyor:'Saving to your library…',
   kutuphane_ok:'The video was saved to your library.',
+  kutuphane_kayitli:'In library',
   kutuphane_kapali:'The library is not turned on for your account yet. You can download the video to keep it.',
   kutuphane_kota:'Your library quota is full. Delete assets you no longer use from the library and try again; you can download the video meanwhile.',
   kutuphane_boyut:'The video is too large for the library. Export a shorter edit or download the video.',
   kutuphane_ag:'Could not connect; the video was not saved to your library. Check your internet connection and try again.',
   yayinla:'Publish / Share',
-  yayin_boyut:'The video is {mb} MB; sharing accepts up to 25 MB. Publishing did not start. Download the video and share it manually, or export a shorter edit.',
+  yayin_boyut:'The video is {mb} MB; automatic publishing accepts up to 25 MB. Quick share (download, copy the caption, open the page) works at any size; export a shorter edit for automatic publishing.',
   yayin_yok:'The sharing component did not load; download the video and share it manually.',
   kanallar:'Channels: {l}'
 }};
@@ -329,7 +332,9 @@ function kopya(o,ek){var y={},a;for(a in o)if(Object.prototype.hasOwnProperty.ca
 
 /* ---- E5: dışa aktarma sonucu (İndir / Kütüphaneye kaydet / Yayınla / Paylaş) ----
    Yayın kanalları form-worker publish.js PLATFORMS ile birebir (test denetler); kart (studyo-kurgu-yayin.js, GENEL kip) aynı dört
-   kanalı gösterir. /publish/media en çok 25 MB kabul eder (kurgu-yayin MAX ile aynı): aşımda uyarı, kart açılmaz. */
+   kanalı gösterir. /publish/media en çok 25 MB kabul eder (kurgu-yayin MAX ile aynı): aşımda bilgi uyarısı gösterilir ama kart yine açılır; API'siz
+   hızlı paylaş (indir + açıklamayı kopyala + sayfayı aç) her boyutta çalışır, otomatik yayın sınırını kart yüklemeden önce denetler.
+   Kart açıkken Yayınla düğmesi yeni kart açmaz (çift yayın işi oluşmasın), açık karta odaklanır. */
 var YAYIN_PLATFORM=['linkedin','instagram','tiktok','youtube'];
 var YAYIN_MAX=25000000;
 var PLATFORM_AD={linkedin:'LinkedIn',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube Shorts'};
@@ -385,8 +390,7 @@ function sonucKur(o){
     a.bildir(D.metin(dil,'bitti',{ad:s.ad}),'ok');
   });
   kayB.addEventListener('click',function(){
-    if(!s.blob||a.bosMu(kayB))return;
-    if(s.kayitId){yaz(T('kutuphane_ok'),'bilgi');return}
+    if(!s.blob||s.kayitId||a.bosMu(kayB))return;
     var h=typeof o.hak==='function'?o.hak():null;
     if(h&&h.kutuphane&&h.kutuphane.acik===false){yaz(T('kutuphane_kapali'),'uyari');return}
     if(!V||typeof V.yukle!=='function'){yaz(T('genel'),'hata');return}
@@ -395,7 +399,8 @@ function sonucKur(o){
     try{y0=V.yukle(kayitDosya(s.blob,s.uzanti),{ad:s.ad},null)}catch(_){y0=Promise.resolve({ok:false,hata:{_s:0,error:'network'}})}
     Promise.resolve(y0).then(function(y){
       bitir();if(s.birakildi)return;
-      if(y&&y.ok){s.kayitId=y.id||1;kayB.setAttribute('aria-disabled','true');yaz(T('kutuphane_ok'),'ok');return}
+      /* kayıt tek sefer: düğme görünür "Kütüphanede" etiketiyle kalıcı devre dışı (durum metni ayrıca söyler) */
+      if(y&&y.ok){s.kayitId=y.id||1;kayB.textContent=T('kutuphane_kayitli');kayB.setAttribute('aria-disabled','true');yaz(T('kutuphane_ok'),'ok');return}
       var hj=y&&y.hata?y.hata:{},k=kutuphaneSonuc(hj,dil,V);
       if(k.tur==='genel'){a.genelHata(hj);return}
       yaz(k.metin,'hata');
@@ -403,14 +408,22 @@ function sonucKur(o){
   });
   yayB.addEventListener('click',function(){
     if(!s.blob)return;
-    if(yayinDenetle(s.blob)==='boyut'){a.bildir(boyutUyari(),'uyari');return}
+    /* kart açıksa yeniden kurma: süren otomatik yayın (medya yükleme + kanal işi) iptal edilemez, ikinci kart çift iş doğurur */
+    if(kartAcik()){kartOdak();return}
+    s.yayin=null;
     var Y=typeof o.Y==='function'?o.Y():null;
     if(!Y||typeof Y.ac!=='function'){yaz(T('yayin_yok'),'hata');return}
-    if(s.yayin){try{s.yayin.kapat()}catch(_){}s.yayin=null}
+    /* 25 MB üstü: kart yine açılır (hızlı paylaş her boyutta); uyarı yalnız bilgi, otomatik yayın sınırını kart denetler */
+    if(yayinDenetle(s.blob)==='boyut')a.bildir(boyutUyari(),'uyari');
     s.yayin=Y.ac({blob:s.blob,mime:videoMime(s.blob,s.uzanti),sureSn:s.sure,caption:'',baslik:o.baslik||'',aiEtiketi:false,aiUretim:false,kok:host});
     yayB.setAttribute('aria-expanded',s.yayin?'true':'false');
     if(!s.yayin)yaz(T('yayin_yok'),'hata');
   });
+  function kartAcik(){var k=s.yayin&&s.yayin.kok;return !!k&&k.isConnected!==false}
+  function kartOdak(){
+    var k=s.yayin.kok,h=typeof k.querySelector==='function'?k.querySelector('.kr-yy-baslik'):null,t=h||k;
+    if(typeof t.focus==='function')t.focus();
+  }
   function birak(){
     if(s.birakildi)return;s.birakildi=true;
     if(s.yayin){try{s.yayin.kapat()}catch(_){}s.yayin=null}

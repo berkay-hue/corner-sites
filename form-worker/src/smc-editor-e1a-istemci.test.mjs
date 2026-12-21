@@ -185,7 +185,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f2" defer', '/assets/editor-oynat.js?v=f3" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f2" defer',
-      '/assets/editor.js?v=f5" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f12" defer', '/assets/smc-hesap.js?v=f29" defer',
+      '/assets/editor.js?v=f6" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f13" defer', '/assets/smc-hesap.js?v=f29" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, aivideo-mux, video-kodla, editor-disa, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
@@ -563,7 +563,7 @@ const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
 const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f5'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f6'));
   assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f3'));
   for (const [ad, src] of [['editor.js', ED_SRC], ['editor-oynat.js', OYN_SRC]]) {
     const kod = kodYalin(src);
