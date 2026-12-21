@@ -1,6 +1,7 @@
-/* F19-9 Viral Pro kartı (aivideo-pro-arayuz.js). Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
+/* F19-9 Viral Pro arayüzü (aivideo-pro-arayuz.js); E2 (p5): AI Video › Viral Pro sekmesinin #avp-panel'i, kart çerçevesi yok, tam genişlik. Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
    Yalnız Pro kapısını geçen hesapta yüklenir (aivideo-vp-kapi.js). Görünürlük hidden özniteliğiyle. */
-.avp-kart{margin-block-end:var(--s4)}
+.avp-panel{display:grid;justify-items:start;gap:var(--s3);min-width:0;padding-block:var(--s2)}
+.avp-panel>*{max-width:100%}
 .avp-ust{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
 .avp-ust .av-baslik{margin:0}
 .avp-ust .av-baslik:focus{outline:none}
@@ -24,7 +25,7 @@
 .avp-yayin{display:grid;gap:var(--s3);min-width:0}
 .avp-yayin:empty{display:none}
 .avp-govde .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
-@media (prefers-reduced-motion:reduce){.avp-kart *{scroll-behavior:auto}.avp-sonuc-ozet::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-sonuc-ozet::before{transition:none}}
 /* Sonuç paneli (details, varsayılan açık): rozet + neden + başlık/puan/süre; kapalıyken tek satır */
 /* Geniş ekranda önizleme | eylemler + bilgi + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
 .avp-sonuc{display:grid;gap:var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}

@@ -1,5 +1,6 @@
-/* F19-9 Viral Pro kartı (yalnız aivideo-vp-kapi.js yükler: /gen/quota aivideo_pro alanı = sunucu kapısı geçti).
-   #aivideo-kok'un ÖNÜNE ayrı bir kart koyar; aivideo.js'e ve standart/Yaratıcı/Viral akışına dokunmaz.
+/* F19-9 Viral Pro arayüzü (yalnız aivideo-vp-kapi.js yükler: /gen/quota aivideo_pro alanı = sunucu kapısı geçti).
+   E2/E1r: AI Video › Viral Pro sekmesinin #avp-panel bölümüne kurulur (kart çerçevesi yok, kökün önüne eklenmez; sekme geçişi vp-kapi'de);
+   aivideo.js'e ve standart/Yaratıcı/Viral akışına dokunmaz.
    Giriş: serbest istem (sohbet gibi), Pro rozeti, biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
@@ -95,8 +96,8 @@
   function kur(w) {
     const d = w.document;
     const B = w.SmcAvProBilgi, S = w.SmcAvProSurucu, P = w.SmcAvPro;
-    const hedef = d.getElementById('aivideo-kok');
-    if (!B || !S || !P || !hedef || !hedef.parentNode || d.getElementById('avp-kart')) return;
+    const panel = d.getElementById('avp-panel');
+    if (!B || !S || !P || !panel || d.getElementById('avp-baslik')) return;
     const EN = (d.documentElement.getAttribute('lang') || '').slice(0, 2) === 'en';
     const M = METIN[EN ? 'en' : 'tr'];
     const f = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o && o[k] != null ? String(o[k]) : ''));
@@ -122,10 +123,11 @@
     let depo = null;
     try { depo = w.localStorage; } catch (e) { depo = null; }
 
-    const kart = el('section', 'ck-kart av-kart avp-kart');
-    kart.id = 'avp-kart';
-    kart.setAttribute('aria-labelledby', 'avp-baslik');
-    hedef.parentNode.insertBefore(kart, hedef);
+    panel.textContent = '';   // vp-kapi'nin "yükleniyor" satırı
+    panel.removeAttribute('aria-label');
+    panel.removeAttribute('aria-busy');
+    panel.setAttribute('aria-labelledby', 'avp-baslik');
+    const kart = panel;
     const ust = el('div', 'avp-ust'), bas = el('h2', 'av-baslik', M.baslik), roz = el('span', 'av-ozel-rozet avp-rozet', M.rozet);
     bas.id = 'avp-baslik'; bas.tabIndex = -1;
     ust.appendChild(bas); ust.appendChild(roz); kart.appendChild(ust);

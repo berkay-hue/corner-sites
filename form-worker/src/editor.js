@@ -29,7 +29,7 @@ export const EDITOR_MAX_ADET = 50; // kullanıcı (+ site) başı proje
 export const EDITOR_LISTE = 100; // GET /app/editor en çok
 export const EDITOR_KLIP_MAX = 200;
 export const EDITOR_AD_MAX = 80;
-export const EDITOR_ORAN = ["9:16", "1:1", "16:9"];
+export const EDITOR_ORAN = ["9:16", "4:5", "1:1", "16:9"]; // E1r: 4:5 AI Video aktarımı için (AI Video ORANLAR ile aynı sıra)
 export const EDITOR_GECMIS = 10; // E4: proje başına saklanan eski sürüm (editor_surum)
 // E4: projenin son geçmiş satırı (created_at = o sürümün kaydedildiği an) bundan yeniyse eski hâl yazılmaz. Otomatik kayıt (birkaç
 // saniyede bir PUT) 10 satırı saniyeler içinde doldurmasın: sık kayıtta geçmiş dakikada en çok bir anlık görüntü tutar, böylece 10

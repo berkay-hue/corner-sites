@@ -1,6 +1,8 @@
 /* AI Video sekmesi (F5+F6, F9): başlangıç istem alanı + Ayrıntılar (tarz kartları), taslak listesi, düzenleyici (önizleme + sahneler) ve Dışa aktar paneli.
    Renk, boşluk ve yazı yalnız kit/panel token'larıyla; ham renk, z-index, url() ve !important yok.
-   Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle. */
+   Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle.
+   f19 (E1r): AI Video alt sekme şeridi (.av-serit: AI Video | Viral Pro, ad + bir satır açıklama) + Viral Pro sekmesi #avp-panel;
+   Viral Pro sekmesinde sayfa altı paylaş kartı gizli. Editör sayfasında şerit yok (§10).
 #aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu);--av-isaret:var(--accent-isaret);--av-zemin-soft:var(--accent-soft)}
 /* F8d renk uyumu: --av-vurgu/--av-onizleme-zemin JS'ten (SmcAvArayuz.temaUygula, .av-duzen üstünde). İşaret rengi tema mürekkebiyle
    karıştırılır: açık temada koyulaşır, koyuda açılır; 7 palet × açık/koyu yüzeye karşı ≥3:1 (aivideo-arayuz.test.mjs). Metin vurgu renginde yazılmaz. */
@@ -22,6 +24,13 @@
 .av-oto{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r);background:var(--surface)}
 .av-oto .not{min-width:0;margin:0;overflow-wrap:anywhere}
 .av-son[hidden]{display:none}
+/* E1r §10.1 son taslaklar: başlangıç formunun altında en çok 3 taslak (otomatik açılış yok) */
+.av-son-liste{display:grid;gap:var(--s2);min-width:0;padding-top:var(--s3);border-top:1px solid var(--line)}
+.av-son-liste[hidden]{display:none}
+.av-son-baslik{margin:0;font:var(--t-14);font-weight:var(--ck-fw-orta);color:var(--ink)}
+.av-son-ul{display:grid;gap:var(--s2);margin:0;padding:0;list-style:none}
+.av-son-oge{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0}
+.av-son-oge .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* hak çipi */
 .av-cip{justify-self:start;max-width:100%;margin:0;padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums}
@@ -52,7 +61,11 @@
 .av-taslak .ipucu{margin:0}
 
 /* düzenleyici */
-.av-ust{grid-template-columns:minmax(0,1fr);justify-items:stretch}
+.av-ust{grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:stretch;column-gap:var(--s3)}
+.av-ust>*{grid-column:1/-1}
+.av-ust>.av-baslik{grid-column:1;min-width:0;margin:0}
+.av-ust>.av-ust-eylem{grid-column:2;justify-content:flex-end}
+@media (max-width:480px){.av-ust>.av-ust-eylem{grid-column:1/-1;justify-content:flex-start}}
 .av-ust .ipucu:empty{display:none}
 /* "Yeni oluştur": sayfanın birincil eylemi değil (o Dışa aktar), ama çizgi düğmelerden ayrışır */
 .av-ust .btn.av-yeni{border-color:var(--accent-strong);color:var(--accent-strong)}
@@ -492,3 +505,35 @@ form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 .av-brif-ekle input{flex:1 1 12rem;min-width:0}
 .av-brif[hidden],.av-brif-liste[hidden]{display:none}
 @media (forced-colors:active){.av-brif-rozet[data-kaynak="sen"]{border-color:Highlight}}
+/* E1r (f19) AI Video alt sekme şeridi (AI Video | Viral Pro; sınıf .av-serit; .av-sekme aivideo-arayuz sekme düğmelerinindir): kit APG sekmesi
+   (role=tablist/tab, etkin sekme aria-selected="true"; .av-serit .ck-sekme soluk rengi kitin seçili rengini ezdiği için seçili kural burada yinelenir).
+   Dar ekranda liste yatay kayar (kit overflow-x + data-tasma maskesi). #aivideo-kok şerit görünürken sekme panelidir (vp-kapi). */
+.av-serit{min-width:0;max-width:var(--olcu);margin-bottom:var(--g2)}
+.av-serit[hidden]{display:none}
+.av-serit .ck-sekme{flex-direction:column;align-items:flex-start;justify-content:center;gap:var(--ck-s2);padding:var(--ck-s8) var(--ck-s12);text-decoration:none;color:var(--ck-mute)}
+.av-serit .ck-sekme:hover{color:var(--ck-fg)}
+.av-serit .ck-sekme[aria-selected="true"]{color:var(--ck-fg);border-bottom-color:var(--ck-brand-mark)}
+#aivideo-kok[role="tabpanel"]:focus-visible{outline-offset:var(--ck-s4);border-radius:var(--ck-r)}
+.av-serit-ad{font-weight:var(--ck-fw-orta)}
+.av-serit-not{font-size:var(--ck-fs-12);font-weight:var(--ck-fw-normal);color:var(--ck-mute)}
+@media (forced-colors:active){.av-serit .ck-sekme[aria-selected="true"]{border-color:Highlight;color:Highlight}}
+#avp-panel{max-width:none}
+#icerik[data-av-sekme="viral-pro"] .av-paylas{display:none}
+/* E1r inceleme: dar ekranda iki sekme genişliği paylaşır, açıklama alt satıra kayar (EN 360 px'de yatay taşma yok); sayfa açıklaması AI Video'nundur,
+   Viral Pro sekmesinde gizlenir; Pro betikleri gelmezse vp-kapi #avp-panel'e .avp-hata koyar (Tekrar dene + AI Video'ya dön) */
+@media (max-width:560px){.av-serit .ck-sekme{flex:1 1 0;min-width:0;white-space:normal}}
+#icerik[data-av-sekme="viral-pro"] .st-bas p{display:none}
+.avp-hata{display:grid;justify-items:start;gap:var(--s3);min-width:0}
+.avp-hata>p{margin:0;color:var(--ink)}
+/* E1r §10.1 m4: "Editörde düzenle" (aivideo-editore.js) — dışa aktarma eylem satırında; kilitte Pro rozetli bağlantı; durum satırı + onay penceresi listeleri */
+.av-ed{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.av-ed[hidden],.av-ed .btn[hidden],.av-ed-durum[hidden]{display:none}
+.av-ed-kilit{gap:var(--s1)}
+.av-ed-durum{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
+/* koyu temada site düğme sıfırlaması (studyo.css button{color:inherit}, katmansız) kit .ck-btn rengini ezer: pencere düğmeleri kit değişkenine döner */
+.av-ed-dlg .ck-btn{color:var(--_fg)}
+.av-ed-govde{display:grid;gap:var(--s3)}
+.av-ed-govde p{margin:0}
+.av-ed-blok{display:grid;gap:var(--s1)}
+.av-ed-alt{margin:0;font:var(--t-14);font-weight:var(--ck-fw-orta);color:var(--ink)}
+.av-ed-liste{display:grid;gap:var(--s1);margin:0;padding-left:var(--s4)}

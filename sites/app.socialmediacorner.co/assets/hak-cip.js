@@ -146,7 +146,7 @@ var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,k
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
    görünürlüğü değiştirmez. Stüdyo sayfalarında studyo-kabuk.js çağırır. Olay: document 'smc:aivideo' {acik:true|false|null,kalan}. */
 var AVK='smc-aivideo';
-function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-aivideo],[data-av-gecis]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})} /* kendi sayfasında menüdeki yer kaybolmasın; [data-av-gecis]: /editor başlığındaki geçici AI Video bağlantısı (E2 sekme şeridine kadar) */
+function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-aivideo]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})} /* kendi sayfasında menüdeki yer kaybolmasın */
 /* F18-2 Videoya çevir: [data-avpt] öğeleri yalnız /gen/quota aivideo_posttan:true iken görünür; son durum sessionStorage smc-avpt'de
    (sonradan çizilen düğme smcHak.avpt() ile okur). Hata (r null) durumu değiştirmez */
 var AVPT='smc-avpt',avptAcik=false;try{avptAcik=sessionStorage.getItem(AVPT)==='1'}catch(e){}
@@ -173,17 +173,15 @@ function ku(r){var o=!!r&&typeof r==='object',acik=o?r.kutuphane===true:null,kil
   H.kutuphane={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:kutuphane',{detail:H.kutuphane}))}catch(e){}if(typeof H.ed==='function')H.ed(r)}
 /* E1a Editör: menüdeki [data-editor] bağlantısı yalnız /gen/quota editor:true iken görünür (ku() ile aynı desen);
    S fazı: editor_kilit:true iken de görünür + "Pro" rozeti. Son durum sessionStorage smc-editor'da ('1' açık, 'k' kilitli).
-   E1 tek Editör: menüde ayrı AI Video bağlantısı yok; editor kapalı ama aivideo açıksa (smc-aivideo / r.aivideo) Editör öğesi
-   rozetsiz görünür ve /ai-video'ya (EN /en/ai-video) gider; editor açık ya da kilitliyse /editor'a döner.
+   E1r: AI Video ile Editör ayrı ürün, menüde ayrı öğe; Editör bağlantısı hep /editor'a gider (E1'in /ai-video yedeği kalktı).
    Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:editor' {acik,kilit}. */
 var EDK='smc-editor';
-function edLink(acik,kilit,avA){var v=!acik&&!!avA,h=v?(EN?'/en/ai-video':'/ai-video'):(EN?'/en/editor':'/editor');
-  [].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&!v&&!kilit&&a.getAttribute('aria-current')!=='page';a.setAttribute('href',h);proRozet(a,!acik&&!v&&!!kilit)})}
+function edLink(acik,kilit){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-editor]'),function(a){a.hidden=!acik&&!kilit&&a.getAttribute('aria-current')!=='page';proRozet(a,!acik&&!!kilit)})}
 function ed(r){var o=!!r&&typeof r==='object',acik=o?r.editor===true:null,kilit=o&&!acik&&r.editor_kilit===true;
-  if(acik!==null){edLink(acik,kilit,r.aivideo===true);try{if(acik)sessionStorage.setItem(EDK,'1');else if(kilit)sessionStorage.setItem(EDK,'k');else sessionStorage.removeItem(EDK)}catch(e){}}
+  if(acik!==null){edLink(acik,kilit);try{if(acik)sessionStorage.setItem(EDK,'1');else if(kilit)sessionStorage.setItem(EDK,'k');else sessionStorage.removeItem(EDK)}catch(e){}}
   H.editor={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}if(typeof H.vp==='function')H.vp(r)}
-/* E1 Viral Pro: [data-viralpro] öğeleri (Editör sekmesi) yalnız /gen/quota aivideo_pro alanı varken görünür (sunucu alanı yalnız
-   proGorunur iken ekler; ed() ile aynı desen). Son durum sessionStorage smc-viralpro'da ('1'): /editor ve /ai-video, Pro betiğini
+/* E1 Viral Pro: [data-viralpro] öğeleri (/ai-video sekme şeridi) yalnız /gen/quota aivideo_pro alanı varken görünür (sunucu alanı yalnız
+   proGorunur iken ekler; ed() ile aynı desen). Son durum sessionStorage smc-viralpro'da ('1'): /ai-video, Pro betiğini
    yüklemeden sekmeyi doğru gösterir. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:viralpro' {acik}. */
 var VPK='smc-viralpro';
 function vpLink(acik){[].forEach.call(d.querySelectorAll('[data-viralpro]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
@@ -192,7 +190,7 @@ function vp(r){var acik=r&&typeof r==='object'?!!r.aivideo_pro&&typeof r.aivideo
   H.viralpro={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:viralpro',{detail:H.viralpro}))}catch(e){}}
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}
-try{var ev=sessionStorage.getItem(EDK),ea=sessionStorage.getItem(AVK)==='1';if(ev==='1'||ev==='k'||ea)edLink(ev==='1',ev==='k',ea)}catch(e){}
+try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}
 try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){} /* çıkışta smc-aivideo silinir, smc-viralpro silinmez: ikisi birden ister */
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;

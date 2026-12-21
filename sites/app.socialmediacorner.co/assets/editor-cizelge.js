@@ -1,7 +1,7 @@
-/* editor-cizelge.js?v=f2 — SMC Editör (E1a+E1b): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
+/* editor-cizelge.js?v=f3 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
    DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
    başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
-   Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
+   Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"4:5"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
    (JSON.stringify'ın UTF-8 baytı), en çok 200 klip, iç içe derinlik < 32; klip { kaynak:"varlik:<id>", bas>=0, bit>bas } (saniye).
    Bilinmeyen alanlar sunucuda korunur: istemci klipte tur ("video"|"gorsel") ve sure (videonun kaynak süresi, kırpma üst sınırı) tutar.
    Video klipte bas/bit kaynak içindeki aralıktır; görsel klipte bas her zaman 0, bit ekranda kalma süresidir.
@@ -11,7 +11,7 @@
    bu yüzden metnin kendisi tam olarak "varlik:<n>" olamaz (metinTemiz reddeder). dogrula sunucu aynası kalır; metinler ayrı denetlenir. */
 (function(kok){
 'use strict';
-var S={SURUM:1,MAX_BAYT:65536,KLIP_MAX:200,AD_MAX:80,DERINLIK:32,ORAN:['9:16','1:1','16:9'],KLIP_TUR:['video','gorsel'],
+var S={SURUM:1,MAX_BAYT:65536,KLIP_MAX:200,AD_MAX:80,DERINLIK:32,ORAN:['9:16','4:5','1:1','16:9'],KLIP_TUR:['video','gorsel'],
   MIN_SURE:0.1,GORSEL_SURE:3,GORSEL_MAX:60,UYARI_ORAN:0.9,
   METIN_MAX:20,METIN_UZ:120,KONUM:['ust','orta','alt'],METIN_SURE:3};
 var VARLIK_REF=/^varlik:([1-9]\d{0,15})$/;
@@ -164,7 +164,7 @@ function dogrula(j){
 // Çıktı boyutu: kısa kenar (varsayılan 1080) -> {w, h}
 function oranBoyut(oran,kisa){
   var n=sayi(kisa)&&kisa>0?Math.round(kisa):1080,u=Math.round(n*16/9);
-  return oran==='16:9'?{w:u,h:n}:oran==='1:1'?{w:n,h:n}:{w:n,h:u};
+  return oran==='16:9'?{w:u,h:n}:oran==='1:1'?{w:n,h:n}:oran==='4:5'?{w:n,h:Math.round(n*5/4)}:{w:n,h:u};
 }
 // Kaynağı hedef kareye yerleştirme: kip "kapla" (kırp, boşluk yok) ya da "sigdir" (tamamı görünür, kenar boşluğu); ortalı {x,y,w,h}
 function yerlesim(kw,kh,hw,hh,kip){
