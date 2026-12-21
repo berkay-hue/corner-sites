@@ -90,7 +90,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f12",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f1",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
     "editor.css": "f2", "editor-cizelge.js": "f1", "editor-oynat.js": "f2", "editor.js": "f2",
@@ -132,6 +132,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* AI Video projeleri modülü (F8b) yalnız içerik geçmişinde (hesap/gecmis.html + en/hesap/history.html); ai-video sayfaları kendi DB kodunu kullanır */
   assert.equal(sayi["aivideo-projeler.js"], 2);
   for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js",
+    /* E1b: kodlayıcı/mux/ses ortak modülü; şimdilik yalnız iki AI Video sayfasında (mux'tan sonra, disa'dan önce) */
+    "video-kodla.js",
     /* F9D2: paket kaydı + hareket paketleri yalnız ai-video sayfalarında, motordan önce */
     "aivideo-paket/kayit.js", "aivideo-paket/neon.js", "aivideo-paket/editoryal.js", "aivideo-paket/brutal.js", "aivideo-paket/sinematik.js",
     /* F9D3: dört paket daha */
