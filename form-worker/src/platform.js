@@ -29,7 +29,7 @@ import { etiketYon } from "./aivideo-puan-etiket.js";
 import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHANE_YONETIM_SIRA, kutuphaneP, kutuphaneCarpan } from "./aivideo-puan-ogren.js";
 import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-viral-kota.js";  // F18-8 Viral hakkı ver
 // K1 Kütüphane deposu (varlik.js → generate.js döngüsü yalnız istek anında kullanılır)
-import { varlikHandler, varlikAkis } from "./varlik.js";
+import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -894,25 +894,57 @@ const urlKey = k => MEDIA_URL_KEYS.has(k) || /(src|url|href|link|poster|image|im
 const MEDIA_BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const urlOk = (s, hosts) => typeof s === "string" && s.length <= MEDIA_LIM.str && !/[\s"'<>\\]/.test(s) && hosts.some(h => s.startsWith(h));
 const plain = o => !!o && typeof o === "object" && !Array.isArray(o);
-function mediaWalk(v, depth, key) {
+// K3 kütüphane başvurusu — sunucunun kabul ettiği biçimler (hepsi aynı sahiplik + tür denetimine girer, id saklanır, adres değil):
+//  1) dosya adresi anahtarında (sayfa bağlantısı url/href/link hariç) "varlik:<id>" metni;
+//  2) varlik / varlik_id / varlikId anahtarında pozitif tam sayı ya da "varlik:<id>" (/gen/video sahnesi olduğu gibi saklanabilir);
+//  3) {kaynak:"varlik", id:<pozitif tam sayı | "varlik:<id>">} nesnesi.
+// Bunların dışında "varlik:" ile başlayan metin ya da adında "varlik" geçen başka anahtar reddedilir: denetimsiz başvuru saklanmaz.
+// Yalnız toplayıcı (refs: Map id → istenen türler) verilince kabul edilir; sahiplik + tür + bayrak denetimi draftMedia'da (D1).
+const refKey = k => urlKey(k) && !/(url|href|link)$/i.test(k);
+const REF_ALAN = /^(varlik|varlik_id|varlikId)$/;
+const VARLIK_GIBI = /^\s*varlik\s*:/i;
+const MEDIA_REFS = 60;
+const refNum = v => (Number.isSafeInteger(v) && v > 0 ? v : varlikRefId(v));
+// kurgudaki yerin beklediği tür: videos[].src video; foto/poster/görsel/logo anahtarları ve varlik_id görsel; öteki src ve kaynak nesnesi ikisi de
+const turOf = (kok, k) => (k === "src" && kok === "videos" ? "video"
+  : (k === "src" && kok === "photos") || /(poster|image|img|thumb|logo)$/i.test(k) || REF_ALAN.test(k) ? "gorsel" : "medya");
+const refAl = (refs, id, tur) => {
+  if (!refs || !id) return false;
+  if (!refs.has(id)) refs.set(id, new Set());
+  refs.get(id).add(tur);
+  if (refs.size > MEDIA_REFS) throw new Bad("media");
+  return true;
+};
+function mediaWalk(v, depth, key, refs, kok) {
   if (v === null || typeof v === "boolean") return;
-  if (typeof v === "number") { if (!Number.isFinite(v)) throw new Bad("media"); return; }
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) throw new Bad("media");
+    if (REF_ALAN.test(key) && !refAl(refs, refNum(v), "gorsel")) throw new Bad("host");
+    return;
+  }
   if (typeof v === "string") {
     if (v.length > MEDIA_LIM.str) throw new Bad("media");
+    if (REF_ALAN.test(key)) { if (!refAl(refs, refNum(v), "gorsel")) throw new Bad("host"); return; }
+    if (refKey(key) && refAl(refs, varlikRefId(v), turOf(kok, key))) return;
     if (urlKey(key) && v !== "" && !urlOk(v, [PX_IMG, PX_VID, ...PX_PAGE])) throw new Bad("host");
+    if (VARLIK_GIBI.test(v)) throw new Bad("host");
     return;
   }
   if (depth >= MEDIA_LIM.depth || typeof v !== "object") throw new Bad("media");
   if (Array.isArray(v)) {
     if (v.length > MEDIA_LIM.arr) throw new Bad("media");
-    for (const x of v) mediaWalk(x, depth + 1, key);
+    for (const x of v) mediaWalk(x, depth + 1, key, refs, kok);
     return;
   }
   const ks = Object.keys(v);
   if (ks.length > MEDIA_LIM.keys) throw new Bad("media");
+  const kaynak = Object.hasOwn(v, "kaynak") && typeof v.kaynak === "string" && /^\s*varlik\s*$/i.test(v.kaynak);
+  if (kaynak && !refAl(refs, refNum(v.id), "medya")) throw new Bad("host");
   for (const k of ks) {
     if (k.length > MEDIA_LIM.key || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || MEDIA_BAD_KEYS.has(k)) throw new Bad("media");
-    mediaWalk(v[k], depth + 1, k);
+    if (/varlik/i.test(k) && (!REF_ALAN.test(k) || plain(v[k]))) throw new Bad("media");
+    if (kaynak && k === "id") continue;  // toplandı (sayı ya da "varlik:<id>")
+    mediaWalk(v[k], depth + 1, k, refs, depth === 0 ? k : kok);
   }
 }
 const listOf = (v, max, code) => {
@@ -920,16 +952,18 @@ const listOf = (v, max, code) => {
   if (!Array.isArray(v) || v.length > max) throw new Bad(code);
   return v;
 };
-export function mediaIn(m) {
+// refs (Map) verilmezse her kütüphane başvurusu dış adres gibi reddedilir (host); eşzamanlı, D1'e gitmez.
+export function mediaIn(m, refs) {
   if (!plain(m)) throw new Bad("media");
-  mediaWalk(m, 0, "");
+  mediaWalk(m, 0, "", refs);
+  const ref = v => !!refs && varlikRefId(v) > 0;
   for (const p of listOf(m.photos, MEDIA_PHOTOS, "photos")) {
-    if (!plain(p) || !urlOk(p.src, [PX_IMG])) throw new Bad(plain(p) ? "host" : "media");
+    if (!plain(p) || !(urlOk(p.src, [PX_IMG]) || ref(p.src))) throw new Bad(plain(p) ? "host" : "media");
     if (p.url && !urlOk(p.url, PX_PAGE)) throw new Bad("host");
   }
   for (const x of listOf(m.videos, MEDIA_VIDEOS, "videos")) {
-    if (!plain(x) || !urlOk(x.src, [PX_VID])) throw new Bad(plain(x) ? "host" : "media");
-    if (x.poster && !urlOk(x.poster, [PX_IMG])) throw new Bad("host");
+    if (!plain(x) || !(urlOk(x.src, [PX_VID]) || ref(x.src))) throw new Bad(plain(x) ? "host" : "media");
+    if (x.poster && !(urlOk(x.poster, [PX_IMG]) || ref(x.poster))) throw new Bad("host");
     if (x.url && !urlOk(x.url, PX_PAGE)) throw new Bad("host");
   }
   if (listOf(m.scenes, MEDIA_SCENES, "scenes").some(x => !plain(x))) throw new Bad("media");
@@ -941,13 +975,29 @@ export function mediaIn(m) {
 
 async function draftMedia(c, id) {
   if (!Object.hasOwn(c.body, "media")) throw new Bad("media");
-  const json = c.body.media === null ? null : mediaIn(c.body.media);
+  const refs = new Map();
+  const json = c.body.media === null ? null : mediaIn(c.body.media, refs);
+  if (refs.size) await varlikRefDenetle(c, refs);
   const set = json === null ? "json_remove(meta, '$.media')" : "json_set(meta, '$.media', json(?))";
   const r = await c.env.DB.prepare(`UPDATE drafts SET meta = ${set}
     WHERE id = ? AND user_id = ? AND site = ? AND created_at >= datetime('now', ?)`)
     .bind(...(json === null ? [] : [json]), id, c.user.id, c.site, KEEP).run();
   if (!r.meta?.changes) throw new Bad("not_found", 404);
   return ok(c, { media: json === null ? null : JSON.parse(json) });
+}
+
+// K3: başvurulan her varlık bu kullanıcının, bu sitenin, hazır ve konduğu yerin türünde olmalı (D1 tek sorgu; R2'ye gidilmez).
+// Kütüphane uçları olmayan sitede ya da bayrak kapalıyken "varlik:" hiç yokmuş gibi host; başkasının / başka sitenin / olmayan /
+// yüklenmekte olan / türü uymayan (pdf, foto yerine video ...) id → 400 varlik. Silme taslaklardaki başvuruyu temizlemez:
+// çözüm anında (istemci yer tutucu, K5) yeniden denetlenir.
+async function varlikRefDenetle(c, refs) {
+  if (!siteConf(c.site).routes?.includes("GET /app/varlik") || !(await kutuphaneAcik(c.env, c.user.id))) throw new Bad("host");
+  let sahip;
+  try { sahip = await varlikSahipTurler(c.env.DB, c.user.id, c.site, [...refs.keys()]); } catch (e) { if (noTable(e)) throw new Bad("not_ready", 503); throw e; }
+  for (const [id, istenen] of refs) {
+    const tur = sahip.get(id);
+    if (!tur || [...istenen].some(x => !varlikTurUyar(x, tur))) throw new Bad("varlik");
+  }
 }
 
 // Başkasının ya da başka sitenin taslağı yokmuş gibi 404

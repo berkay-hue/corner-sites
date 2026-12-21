@@ -45,7 +45,7 @@ import { proGeriRoute } from "./aivideo-pro-geri.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 // K1 Kütüphane: bekleyen (yüklenmemiş) varlık temizliği genCleanup sonunda (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
-import { varlikCleanup } from "./varlik.js";
+import { varlikCleanup, kutuphaneListe, kutuphaneBlok, kutuphaneSema, varlikIdSuz } from "./varlik.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
 
 export const genEnabled = env => env?.GEN_ENABLED === "1" && Boolean(env.ANTHROPIC_API_KEY && env.GEN_SALT && env.TURNSTILE_SECRET);
@@ -512,13 +512,39 @@ async function blog(c) {
 const videoPost = v => v.kind === "video"
   ? d => (Array.isArray(d) ? d.map(x => (x && Array.isArray(x.scenes) ? { ...x, scenes: sahneSesButcesi(x.scenes, v.length, v.lang) } : x)) : d)
   : undefined;
+// K3 Kütüphane: istekte kutuphane === true + hesaplı oturum + kütüphane uçlu site + bayrak (AIVIDEO_F18 "kutuphane") + en az bir
+// hazır görsel varsa kullanıcı istemine yalnız ad+etiket listesi (<kutuphane>, ≤60) eklenir, şema sahneye isteğe bağlı varlik_id
+// alan kopyadır. Dönen varlik_id listedeki (sahiplik süzgeçli) id'lerle süzülür. Kredi ve llm_usage adı (gen_video) aynı; R2'ye
+// dokunulmaz. Liste produce içinde yavaşlık/limit/Turnstile/ayırmadan SONRA okunur (reddedilecek istek D1'e gitmez).
+// Aksi her durumda istek bugünküyle bayt bayt aynıdır (varlik-k3.test.mjs: main'deki gövdenin sabit sha256'sı).
+async function kutuphaneOf(c) {
+  if (c.body?.kutuphane !== true) return null;
+  try {
+    const a = await account(c);
+    if (!a || !siteConf(a.site).routes?.includes("GET /app/varlik") || !(await f18Acik(c, a.user.id, "kutuphane"))) return null;
+    const list = await kutuphaneListe(c.db, a.user.id, a.site);
+    return list.length ? list : null;
+  } catch (e) {
+    console.log("gen kutuphane", e?.message?.slice(0, 80));
+    return null;
+  }
+}
+export function videoRequest(v, list = null) {
+  const req = {
+    system: withStyle(SYSTEM_VIDEO, v.style), schema: SCHEMA_VIDEO, count: 1, spec: videoSpec(v.kind, v.length), maxTokens: 2500, timeout: 60000,
+    user: userVideo({ kind: v.kind, topic: neutralize(v.topic), sector: v.sector, tone: v.tone, length: v.length, lang: v.lang, style: styleOf(v) }),
+  };
+  if (!list) return { req, post: videoPost(v) };
+  const izin = new Set(list.map(r => Number(r.id))), once = videoPost(v) || (d => d);
+  return {
+    req: { ...req, schema: kutuphaneSema(), spec: { ...req.spec, varlik: true }, user: `${req.user}\n\n${kutuphaneBlok(list)}` },
+    post: d => varlikIdSuz(once(d), izin),
+  };
+}
 async function video(c) {
   const { field, v } = validateVideo(c.body);
   if (field) return fail("bad_input", 400, c.origin, { field });
-  return produce(c, v, {
-    system: withStyle(SYSTEM_VIDEO, v.style), schema: SCHEMA_VIDEO, count: 1, spec: videoSpec(v.kind, v.length), maxTokens: 2500, timeout: 60000,
-    user: userVideo({ kind: v.kind, topic: neutralize(v.topic), sector: v.sector, tone: v.tone, length: v.length, lang: v.lang, style: styleOf(v) }),
-  }, videoPost(v), { platform: "video", topic: v.topic, max: MAX.topic, meta: pickMeta({ kind: v.kind, tone: v.tone, sector: v.sector, lang: v.lang, length: v.length, style: v.style ? true : null }) });
+  return produce(c, v, async () => videoRequest(v, await kutuphaneOf(c)), undefined, { platform: "video", topic: v.topic, max: MAX.topic, meta: pickMeta({ kind: v.kind, tone: v.tone, sector: v.sector, lang: v.lang, length: v.length, style: v.style ? true : null }) });
 }
 
 // ISTEM-IG §5.1: caption max_tokens 3000 (SCHEMA, A2 ile aynı), reels 1200 (SCHEMA_REELS)
@@ -605,7 +631,8 @@ function olcum(c, ozellik, kullanici, o, err) {
 }
 
 // Üretim uçlarının ortak yolu (A0 §3-§5): yavaşlık, sayaç okuma, Turnstile, ayırma, LLM, gen_daily, iade. Sayaçlar
-// (anon/ip/all/rid, GEN_UNITS) ve gen_daily sütunları iki uçta ortak. req makeLlm().generate'e aynen gider; post
+// (anon/ip/all/rid, GEN_UNITS) ve gen_daily sütunları iki uçta ortak. req makeLlm().generate'e aynen gider (req fonksiyonsa
+// ayırmadan sonra çağrılır, { req, post } döner); post
 // başarılı taslakları yanıttan önce işler (atarsa llm_fail yoluna düşer).
 async function produce(c, v, req, post = d => d, save) {
   const { env, db, origin, ctx, io, ip } = c;
@@ -651,6 +678,7 @@ async function produce(c, v, req, post = d => d, save) {
 
   let out, err, o;
   try {
+    if (typeof req === "function") ({ req, post = d => d } = await req());  // K3 /gen/video: istek ayırmadan sonra kurulur (kutuphaneOf)
     o = await makeLlm(env, io.fetch).generate(req);
     out = { ...o, drafts: post(o.drafts) };
   } catch (e) {
@@ -743,6 +771,7 @@ async function producePlan(c, v, req, post, save, a) {
 
   let out, err, o;
   try {
+    if (typeof req === "function") ({ req, post = d => d } = await req());  // K3 /gen/video: istek ayırmadan sonra kurulur (kutuphaneOf)
     o = await makeLlm(env, io.fetch).generate(req);
     out = { ...o, drafts: post(o.drafts) };
   } catch (e) {
