@@ -75,6 +75,7 @@ var M={tr:{
   dosya_sec:'Video ya da görsel dosyası seç',
   cizelge:'Zaman çizelgesi',
   cizelge_ipucu:'Klibi seçip Alt + sol/sağ okla taşı, Delete ile sil. Fareyle sürükleyerek de sıralayabilirsin.',
+  cizelge_ipucu_iz:'Klibe dokun ya da tıkla; kenarlarındaki tutamakları sürükleyerek kes. Sıralamak için fareyle sürükle, telefonda klibe basılı tutup kaydır. Klavyede Alt + sol/sağ ok taşır, Delete siler.',
   bos_cizelge:'Çizelge boş. Kütüphaneden ya da bilgisayarından klip ekle.',
   klip:'Klip {n}: {tur}, {s}',
   secili:'Seçili klip',
@@ -86,6 +87,7 @@ var M={tr:{
   sola:'Sola taşı',
   saga:'Sağa taşı',
   klip_sil:'Klibi sil',
+  klip_sil_n:'{n} klibi sil',
   bolunemez:'Bu konumda bölünemez. Oynatma konumunu klibin içine al (kenarlardan en az 0,1 sn).',
   tasindi:'Klip {n}. sıraya taşındı',
   silindi:'Klip silindi',
@@ -235,6 +237,7 @@ var M={tr:{
   dosya_sec:'Choose a video or image file',
   cizelge:'Timeline',
   cizelge_ipucu:'Select a clip, move it with Alt + left/right arrow and delete it with Delete. You can also drag to reorder.',
+  cizelge_ipucu_iz:'Tap or click a clip, then drag the handles on its edges to trim it. To reorder, drag it with the mouse, or on a phone press and hold the clip, then slide. On the keyboard, Alt + left/right arrow moves it and Delete removes it.',
   bos_cizelge:'The timeline is empty. Add clips from your library or your computer.',
   klip:'Clip {n}: {tur}, {s}',
   secili:'Selected clip',
@@ -246,6 +249,7 @@ var M={tr:{
   sola:'Move left',
   saga:'Move right',
   klip_sil:'Delete clip',
+  klip_sil_n:'Delete {n} clips',
   bolunemez:'Can’t split here. Move the playhead inside a clip (at least 0.1 s from its edges).',
   tasindi:'Clip moved to position {n}',
   silindi:'Clip deleted',
@@ -1085,13 +1089,13 @@ function basla(a){
       // çizelge
       var cb=el('section','ed-cizelge-k',null,{'aria-labelledby':'ed-cizelge-b'});
       cb.appendChild(el('h2','ed-h2',T('cizelge'),{id:'ed-cizelge-b'}));
-      cb.appendChild(el('p','ince ed-ipucu',T('cizelge_ipucu'),{id:'ed-cizelge-ipucu'}));
+      var ipP=el('p','ince ed-ipucu',T('cizelge_ipucu'),{id:'ed-cizelge-ipucu'});cb.appendChild(ipP);
       // E6a araç çubuğu (Geri al / Yinele / Böl / Sil, sayaç, ekleme anı uyarıları) + silme sonrası "Geri al" satırı
       var arac=aracKur();cb.appendChild(arac.k);cb.appendChild(yerK);
       var ol=el('ol','ed-cizelge',null,{id:'ed-cizelge','aria-describedby':'ed-cizelge-ipucu'});
       // E6b görsel iz (editor-iz.js): yüklendiyse #ed-cizelge izin içindeki liste kutusudur; yüklenmezse yukarıdaki düğme listesi yedektir
       var iz=IZ?IZ.kur(d,izSecenek()):null;
-      if(iz){ol=iz.ol;U.iz=iz;kI.hidden=true;var kL=oy.querySelector('label[for="ed-konum"]');if(kL)kL.hidden=true}
+      if(iz){ol=iz.ol;U.iz=iz;kI.hidden=true;ipP.textContent=T('cizelge_ipucu_iz');var kL=oy.querySelector('label[for="ed-konum"]');if(kL)kL.hidden=true}
       // E6a boş durum: bırakma alanı + iki seçim düğmesi (eski tek satırlık bos_cizelge metninin yerine)
       var bosP=el('div','ed6-bos',null,{id:'ed6-bos'});
       bosP.appendChild(ikon('yukle'));
@@ -1559,9 +1563,11 @@ function basla(a){
       }else ic.appendChild(tut);
       var e=el('div','ed-secili-eylem');
       var bolB=dugme('btn btn-cizgi btn-kucuk',T('bol'));
-      var solB=dugme('btn btn-cizgi btn-kucuk',T('sola'));solB.disabled=i===0;
-      var sagB=dugme('btn btn-cizgi btn-kucuk',T('saga'));sagB.disabled=i>=k.length-1;
-      var silB=dugme('btn btn-tehlike btn-kucuk',T('klip_sil'));
+      // E6b çoklu seçim: Sil hepsini kaldırdığı için düğme sayıyı söyler; Sola/Sağa yalnız tek klibi taşır, çoklu seçimde pasif
+      var cokN=secIndeksler().length;
+      var solB=dugme('btn btn-cizgi btn-kucuk',T('sola'));solB.disabled=i===0||cokN>1;
+      var sagB=dugme('btn btn-cizgi btn-kucuk',T('saga'));sagB.disabled=i>=k.length-1||cokN>1;
+      var silB=dugme('btn btn-tehlike btn-kucuk',cokN>1?T('klip_sil_n',{n:cokN}):T('klip_sil'));
       bolB.addEventListener('click',bol);
       solB.addEventListener('click',function(){tasi(S.sec,S.sec-1)});
       sagB.addEventListener('click',function(){tasi(S.sec,S.sec+1)});

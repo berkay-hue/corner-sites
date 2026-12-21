@@ -320,7 +320,8 @@
         kis={m:dokunMesafe(ev.touches),o:st.olcek,px:cp,t:C.izZaman(st.duzen,cp+kay.scrollLeft-PAD)}}
     },{passive:true});
     kay.addEventListener('touchmove',function(ev){
-      if(st.suruk&&ev.cancelable){ev.preventDefault();return}
+      // 'aday' (dokunmada basılı tutma beklenirken) iptal edilmez: ilk touchmove iptal edilirse iOS/Android o jestin kaydırmasını hiç başlatmaz
+      if(st.suruk){if(st.suruk.tip!=='aday'&&ev.cancelable)ev.preventDefault();return}
       if(kis&&ev.touches.length===2){if(ev.cancelable)ev.preventDefault();var m=dokunMesafe(ev.touches);if(kis.m>0)olcekAyarla(kis.o*m/kis.m,kis.px,kis.t)}
     },{passive:false});
     kay.addEventListener('touchend',function(ev){if(ev.touches.length<2)kis=null},{passive:true});
@@ -465,6 +466,8 @@
       var dok=ev.pointerType==='touch'||ev.pointerType==='pen';
       var s={tip:'aday',id:ev.pointerId,i:i,li:bloklar[i],x0:ev.clientX,y0:ev.clientY,dok:dok,zam:null};
       st.suruk=s;
+      // fare: hemen yakala ki iz dışında bırakılan pointerup da k0'a gelsin (yoksa 'aday' asılı kalır, iz donar)
+      if(!dok){try{s.li.setPointerCapture(ev.pointerId)}catch(_){}}
       if(dok)s.zam=kok&&typeof kok.setTimeout==='function'?kok.setTimeout(function(){
         if(st.suruk!==s||s.tip!=='aday')return;siraBasla(s);
         try{if(kok.navigator&&typeof kok.navigator.vibrate==='function')kok.navigator.vibrate(15)}catch(_){}
@@ -479,6 +482,7 @@
       if(s.tip==='tara'){git(C.izZaman(st.duzen,icX(ev.clientX)));return}
       if(s.tip==='kirp'){kirpHareket(s,ev);return}
       if(s.tip==='aday'){
+        if(!s.dok&&ev.buttons===0){bitir(ev,true);return}
         var dx=ev.clientX-s.x0,dy=ev.clientY-s.y0,m=Math.hypot(dx,dy);
         if(s.dok){if(m>8){if(s.zam&&kok)kok.clearTimeout(s.zam);st.suruk=null;bekleyenUygula()}return}
         if(m<4)return;siraBasla(s);
@@ -509,7 +513,7 @@
     function bekleyenUygula(){if(st.suruk)return;var b=st.bekleyen;st.bekleyen=null;if(b)ciz(b);else if(st.kl.length)duzenle()}
     k0.addEventListener('pointerup',function(ev){bitir(ev,false)});
     k0.addEventListener('pointercancel',function(ev){bitir(ev,true)});
-    k0.addEventListener('lostpointercapture',function(ev){var s=st.suruk;if(s&&ev.pointerId===s.id&&s.tip!=='aday')bitir(ev,s.tip==='sira')});
+    k0.addEventListener('lostpointercapture',function(ev){var s=st.suruk;if(s&&ev.pointerId===s.id)bitir(ev,s.tip==='sira'||s.tip==='aday')});
     ol.addEventListener('touchmove',function(ev){if(st.suruk&&st.suruk.tip==='sira'&&ev.cancelable)ev.preventDefault()},{passive:false});
 
     /* ---- dosya bırakma: konum çizgisi ---- */

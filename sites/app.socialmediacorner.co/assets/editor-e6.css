@@ -88,12 +88,12 @@
 .iz-olc--sig[aria-pressed="true"]{border-color:var(--accent-isaret);background:var(--accent-soft)}
 .iz-kay{position:relative;min-width:0;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:var(--r-s);background:var(--sunken);overscroll-behavior-x:contain;scrollbar-width:thin}
 .iz-ic{position:relative;width:var(--iz-w);min-width:100%;padding:0;user-select:none;-webkit-user-select:none}
-.iz-cetvel{position:relative;height:1.5rem;border-bottom:1px solid var(--line);color:var(--ink2);overflow:hidden}
+.iz-cetvel{position:relative;height:1.5rem;border-bottom:1px solid var(--line);color:var(--ink2);overflow:hidden;touch-action:pan-y}
 .iz-cetvel-c{position:absolute;left:var(--iz-x);top:0;bottom:0;border-left:1px solid var(--cizgi-guclu)}
 .iz-cetvel-m{display:block;padding-inline-start:var(--s1);font:var(--t-12);white-space:nowrap;font-variant-numeric:tabular-nums}
 .iz-serit{position:relative;height:4.5rem}
 .ed-cizelge-k .iz .iz-ol{display:block;position:relative;height:100%;margin:0;padding:0;gap:0;overflow:visible;list-style:none;min-width:0}
-.iz-blok{position:absolute;left:var(--iz-x);width:var(--iz-bw);top:.5rem;bottom:.5rem;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-s);background:var(--yuzey-2);color:var(--ink);cursor:grab;touch-action:pan-x;-webkit-touch-callout:none;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
+.iz-blok{position:absolute;left:var(--iz-x);width:var(--iz-bw);top:.5rem;bottom:.5rem;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-s);background:var(--yuzey-2);color:var(--ink);cursor:grab;touch-action:pan-x pan-y;-webkit-touch-callout:none;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
 .iz-blok:hover{background-color:var(--yuzey-hover)}
 .iz-blok--gorsel{background-image:repeating-linear-gradient(135deg,var(--accent-soft) 0 .375rem,transparent .375rem .75rem)}
 .iz-blok[aria-selected="true"]{border-color:var(--accent-isaret);background-color:var(--accent-soft)}
@@ -140,6 +140,9 @@
   .iz-olc,.ed-kesin-b{min-height:var(--dokunma)}
   .iz-olc{min-width:var(--dokunma)}
   .iz-serit{height:5rem}
+  /* oynatma başı tutamağı dokunmada 44 × 44 px: cetvel bandı tutamak yüksekliğine çıkar, tutamak bloklara taşmaz */
+  .iz-cetvel,.iz-oynat-t{height:var(--dokunma)}
+  .iz-oynat-t::before{top:50%;height:1.25rem;transform:translate(-50%,-50%)}
 }
 @media (prefers-reduced-motion:reduce){
   .iz-blok{transition:none}

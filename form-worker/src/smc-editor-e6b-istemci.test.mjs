@@ -353,3 +353,39 @@ test('E6b editor-e6.css: iz kuralları, renk sabiti yok, z-index token, reduced-
   assert.match(b, /\(pointer:\s*coarse\)/);
   assert.ok(CSS.startsWith('/* editor-e6.css?v=f2'));
 });
+
+/* ---------- gözden geçirme düzeltmeleri: işaretçi / dokunma / metin ---------- */
+test('E6b editor-iz.js: fare basışı yakalanır, tuşsuz hareket ve yakalama kaybı "aday"ı kapatır', () => {
+  // iz dışında bırakılan fare: pointerup k0'a ulaşmazsa st.suruk asılı kalıyordu
+  assert.match(IZ_KOD, /if\(!dok\)\{try\{s\.li\.setPointerCapture\(ev\.pointerId\)\}catch\(_\)\{\}\}/);
+  assert.match(IZ_KOD, /if\(!s\.dok&&ev\.buttons===0\)\{bitir\(ev,true\);return\}/);
+  assert.match(IZ_KOD, /lostpointercapture',function\(ev\)\{var s=st\.suruk;if\(s&&ev\.pointerId===s\.id\)bitir\(/);
+});
+
+test('E6b editor-iz.js: "aday" iken touchmove iptal edilmez (blok üstünden yerel kaydırma)', () => {
+  assert.match(IZ_KOD, /if\(st\.suruk\)\{if\(st\.suruk\.tip!=='aday'&&ev\.cancelable\)ev\.preventDefault\(\);return\}/);
+  assert.ok(!/if\(st\.suruk&&ev\.cancelable\)\{ev\.preventDefault\(\)/.test(IZ_KOD), 'koşulsuz iptal kalktı');
+});
+
+test('E6b editor-e6.css: blokta dikey kaydırma serbest, cetvel yatay tarar, dokunmada oynatma başı 44 px', () => {
+  const b = CSS.slice(CSS.indexOf('E6b görsel zaman çizelgesi'));
+  assert.match(b, /\.iz-blok\{[^}]*touch-action:pan-x pan-y/);
+  assert.match(b, /\.iz-cetvel\{[^}]*touch-action:pan-y/);
+  const m = b.slice(b.indexOf('@media (pointer:coarse),(max-width:35rem)'));
+  assert.match(m.slice(0, m.indexOf('\n}')), /\.iz-cetvel,\.iz-oynat-t\{height:var\(--dokunma\)\}/);
+});
+
+test('E6b editor.js: iz varken görünür ipucu tutamak + basılı tut anlatır; çoklu seçimde sil düğmesi sayıyı söyler', () => {
+  const ED = oku('assets/editor.js');
+  for (const dil of ['tr', 'en']) {
+    const s = E.metin ? E.metin(dil, 'cizelge_ipucu_iz') : null;
+    if (s != null) assert.ok(s && s !== 'cizelge_ipucu_iz', dil);
+  }
+  assert.ok(ED.includes("cizelge_ipucu_iz:'Klibe dokun ya da tıkla; kenarlarındaki tutamakları"));
+  assert.ok(ED.includes("cizelge_ipucu_iz:'Tap or click a clip, then drag the handles"));
+  assert.match(ED, /if\(iz\)\{ol=iz\.ol;U\.iz=iz;kI\.hidden=true;ipP\.textContent=T\('cizelge_ipucu_iz'\);/);
+  assert.ok(ED.includes("klip_sil_n:'{n} klibi sil'") && ED.includes("klip_sil_n:'Delete {n} clips'"));
+  assert.match(ED, /cokN>1\?T\('klip_sil_n',\{n:cokN\}\):T\('klip_sil'\)/);
+  assert.match(ED, /solB\.disabled=i===0\|\|cokN>1;/);
+  assert.match(ED, /sagB\.disabled=i>=k\.length-1\|\|cokN>1;/);
+});
