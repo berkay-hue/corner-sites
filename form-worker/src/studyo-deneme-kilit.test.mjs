@@ -95,9 +95,11 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f4", "editor-cizelge.js": "f2", "editor-oynat.js": "f3", "editor.js": "f6",
+    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f7",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
-    "editor-disa.js": "f2",
+    "editor-disa.js": "f3",
+    /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
+    "editor-ses.js": "f1",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
@@ -129,7 +131,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
   /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */
-  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js", "editor-disa.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js", "editor-disa.js", "editor-ses.js"]) assert.equal(sayi[ad], 2, ad);
+  /* E2: aivideo-ses.js + aivideo-seslendir.js + aivideo-altyazi.js iki AI Video + iki Editör sayfasında */
+  for (const ad of ["aivideo-ses.js", "aivideo-seslendir.js", "aivideo-altyazi.js"]) assert.equal(sayi[ad], 4, ad);
   /* E1b: aivideo-mux.js + video-kodla.js iki AI Video + iki Editör sayfasında */
   for (const ad of ["aivideo-mux.js", "video-kodla.js"]) assert.equal(sayi[ad], 4, ad);
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
@@ -137,7 +141,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["aivideo.css"], 2);
   /* AI Video projeleri modülü (F8b) yalnız içerik geçmişinde (hesap/gecmis.html + en/hesap/history.html); ai-video sayfaları kendi DB kodunu kullanır */
   assert.equal(sayi["aivideo-projeler.js"], 2);
-  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js",
+  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-arayuz.js", "aivideo-disa.js",
     /* E1b: aivideo-mux.js + video-kodla.js Editör sayfalarında da yüklenir (yukarıda 4 sayfa denetimi) */
     /* F9D2: paket kaydı + hareket paketleri yalnız ai-video sayfalarında, motordan önce */
     "aivideo-paket/kayit.js", "aivideo-paket/neon.js", "aivideo-paket/editoryal.js", "aivideo-paket/brutal.js", "aivideo-paket/sinematik.js",
@@ -155,9 +159,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F12-6: brif modülü */
     "aivideo-brif.js",
     /* F14: klip katmanı + klip arayüzü yalnız iki AI Video sayfasında */
-    "aivideo-klip.js", "aivideo-klip-arayuz.js",
-    /* F18-1: kelime kelime altyazı katmanı yalnız iki AI Video sayfasında */
-    "aivideo-altyazi.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-klip.js", "aivideo-klip-arayuz.js"
+    /* F18-1: aivideo-altyazi.js (ve aivideo-ses/seslendir) E2'den beri Editör'de de; yukarıda 4 sayfa denetimi */
+    ]) assert.equal(sayi[m], 2, m);
   /* F11: sahne sandbox host iki AI Video sayfasında + yönetim Sahne kütüphanesi önizlemesinde */
   assert.equal(sayi["aivideo-sahne-host.js"], 3);
   /* F11b: görsel dil kataloğu iki AI Video sayfasında (paletten önce) + yönetim Sahne kütüphanesinde (görsel dil adı) */
