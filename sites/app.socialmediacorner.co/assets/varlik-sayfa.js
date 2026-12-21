@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f8 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f9 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f9 (K-sira): "Ada göre" Türk alfabesiyle (ç/ğ/ı/ö/ş/ü kendi yerinde; büyük/küçük harf duyarsız, I → ı, İ → i). İstemci yedek
+   sıralaması TR ve EN'de sunucuyla aynı anahtarı (adAnahtar, form-worker/src/varlik.js ikizi) ve id kararlılığını kullanır.
+   Sunucu imleci reddederse (400 bad_param field once: eski sürüm imleç) liste baştan istenir (kayıp/tekrar yok).
    f8 (K2 gözden geçirme): Sırala ve "Büyük dosyaları göster" sunucu desteği kesinleşince (arama()===true) görünür; kota dolu
    yönlendirmesi çöpe değil boyuta göre sıralı listeye gider (çöp kotaya sayılmaz). Çöpte arama varken Boşalt gizli, onayda toplam
    sayı; yeniden yüklemede eski imleç atılır ("Daha fazla" gizli), ilk yüklemede "Yükleniyor…", yüklenirken satır eylemleri kilitli;
@@ -242,11 +245,19 @@ window.smcKutuphaneBasla=function(a){
   function sunucuAra(){return !!VC&&!a.ORNEK&&VC.arama()!==false}
   function sunucuSuzdu(){return !!VC&&!a.ORNEK&&VC.arama()===true}
   function eslesir(v){var q=S.ara;return !q||(str(v.ad)+' '+str(v.etiket)).toLocaleLowerCase('tr').indexOf(q)>=0}
+  /* K-sira: sunucunun Türk alfabesi sıra anahtarının birebir ikizi (form-worker/src/varlik.js AD_SIRA + adAnahtar; testle eşlenir).
+     Türkçe harf = alfabede önceki ASCII harf + DEL (ç → c\x7f), ayrışık (NFD) yazım da aynı; sonra yalnız ASCII küçültme. */
+  var AD_SIRA=[['I\u0307','i'],['i\u0307','i'],['C\u0327','c\x7f'],['c\u0327','c\x7f'],['G\u0306','g\x7f'],['g\u0306','g\x7f'],['O\u0308','o\x7f'],['o\u0308','o\x7f'],['S\u0327','s\x7f'],['s\u0327','s\x7f'],['U\u0308','u\x7f'],['u\u0308','u\x7f'],['\u0130','i'],['I','h\x7f'],['\u0131','h\x7f'],['\u00c7','c\x7f'],['\u00e7','c\x7f'],['\u011e','g\x7f'],['\u011f','g\x7f'],['\u00d6','o\x7f'],['\u00f6','o\x7f'],['\u015e','s\x7f'],['\u015f','s\x7f'],['\u00dc','u\x7f'],['\u00fc','u\x7f']];
+  /* adAnahtar: tablo + yalnız ASCII A-Z küçültme (SQLite lower() ikizi); I zaten tabloda ı oldu */
+  function adAnahtar(s){var a=str(s);for(var i=0;i<AD_SIRA.length;i++)a=a.split(AD_SIRA[i][0]).join(AD_SIRA[i][1]);return a.replace(/[A-Z]/g,function(h){return String.fromCharCode(h.charCodeAt(0)+32)})}
+  /* D1 TEXT karşılaştırması UTF-8 bayt (= kod noktası) sırası: UTF-16 birimleri vekil çiftler kod noktası sırasına göre düzeltilir; eşitse id */
+  function kn(c){return c>=0xe000?c-0x800:c>=0xd800?c+0x2000:c}
+  function adKarsilastir(x,y){var a=adAnahtar(x.ad),b=adAnahtar(y.ad),n=Math.min(a.length,b.length);for(var i=0;i<n;i++){var p=kn(a.charCodeAt(i)),q=kn(b.charCodeAt(i));if(p!==q)return p-q}return a.length-b.length||(Number(x.id)||0)-(Number(y.id)||0)}
   function yereldeSirala(dz){
     var k=S.sirala;if(k==='yeni')return dz;
     dz=dz.slice();
     if(k==='eski')dz.reverse();
-    else if(k==='ad')dz.sort(function(x,y){return str(x.ad).localeCompare(str(y.ad),DIL,{sensitivity:'base'})});
+    else if(k==='ad')dz.sort(adKarsilastir);
     else if(k==='boyut')dz.sort(function(x,y){return (Number(y.boyut)||0)-(Number(x.boyut)||0)});
     return dz;
   }
@@ -388,7 +399,8 @@ window.smcKutuphaneBasla=function(a){
     var p=a.ORNEK?Promise.resolve(ornekVeri()).then(function(j){
       j.varliklar=j.varliklar.filter(function(v){return !S.tur||v.tur===S.tur});return j})
       :VC?VC.liste(k2).then(function(j){
-        if(j&&j._s===400&&j.error==='bad_param'&&VC.arama()===false){devam=false;k2.once=null;return VC.liste(k2)}
+        /* K-sira: imleç reddi (eski sürüm imleç) → liste baştan (devam=false: yüklenenlerin yerine geçer) */
+        if(j&&j._s===400&&j.error==='bad_param'&&(VC.arama()===false||(k2.once&&j.field==='once'))){devam=false;k2.once=null;return VC.liste(k2)}
         return j})
       :V.liste({tur:S.tur,once:devam?S.sonraki:''});
     return p.then(function(j){
@@ -695,6 +707,7 @@ window.smcKutuphaneBasla=function(a){
     var p=a.ORNEK?Promise.resolve({ok:true,_s:200,varliklar:ornekCop().slice(0,ornekCopSay),sonraki:null})
       :VC.liste({q:S.araHam,sirala:S.sirala,once:devam?copSonraki:''}).then(function(j){
         if(j&&j._s===400&&j.error==='bad_param'&&VC.arama()===false){devam=false;return VC.liste({})}
+        if(j&&j._s===400&&j.error==='bad_param'&&devam&&copSonraki&&j.field==='once'){devam=false;return VC.liste({q:S.araHam,sirala:S.sirala,once:''})}
         return j});
     return p.then(function(j){
       if(no!==copNo)return;

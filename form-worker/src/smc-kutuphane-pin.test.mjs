@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f8", "varlik.css": "f5", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f9", "varlik.css": "f5", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f3",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
