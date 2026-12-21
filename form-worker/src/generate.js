@@ -1812,8 +1812,8 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
 }
 
 // Saatlik cron (index.js scheduled): 2 günden eski sayaç satırları ve 13 aydan eski aylık plan sayaçları (0018 gen_month)
-// silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi) + K1 (0050) bekleyen varlık temizliği (2 ifade, varlikCleanup:
-// 1 günden eski yarım yüklemenin R2 nesnesi tek delete çağrısıyla, satırı tek DELETE ile; toplam 8); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
+// silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi) + K1 (0050) bekleyen varlık ve 0055 çöp temizliği (3 ifade, varlikCleanup:
+// 1 günden eski yarım yükleme ve 30 günden eski çöpün R2 nesnesi tek delete çağrısıyla, satırı + kit başvurusu tek batch'te; toplam 9); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
 // ömür boyu kalır: yalnız tarih biçimli günler silinir. 30 günlük iki temizlik (aivideo_proje, F18-2 aivideo_kaynak) saat tek/çift
 // sırayla döner (saat: UTC saat, verilmezse şimdiki): saatlik D1 bütçesi değişmez, 30 güne en çok 1 saat eklenir.
 export async function genCleanup(env, saat = new Date().getUTCHours()) {

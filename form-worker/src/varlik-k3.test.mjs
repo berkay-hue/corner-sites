@@ -27,7 +27,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const MIG = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify", "0025_user_disable", "0036_llm_usage", "0045_llm_usage_dusunme"]
   .map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql") + read("../migrations/0055_varlik_cop.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({

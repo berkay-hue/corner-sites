@@ -33,7 +33,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
 const EK = ["0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev"].map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql") + read("../migrations/0055_varlik_cop.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -432,9 +432,10 @@ test("kredi değişmez: kütüphaneli plan kapalıyla aynı aylık vg ve günlü
   assert.deepEqual(JSON.parse(b.text).kalan_kredi, JSON.parse(a.text).kalan_kredi);
   assert.equal(vgAy(d1_), vgAy(d0));
   // K5 göç eklemez: 0051 sonrası göçler (E1a 0052 editor_proje …) marka_varlik / aivideo tablolarına dokunmaz. İstisna 0054
-  // (Kütüphane şifresi: marka_varlik.sifre sütunu; K5 akışı bu sütunu okumaz)
+  // (Kütüphane şifresi: marka_varlik.sifre sütunu; K5 akışı bu sütunu okumaz) ve 0055 (çöp kutusu: silindi_at sütunu;
+  // K5 varlık okumaları çöptekileri yok sayar — varlik-cop.test.mjs)
   const fs = await import("node:fs"), dir = new URL("../migrations/", import.meta.url);
-  for (const g of fs.readdirSync(dir).filter(n => /^\d{4}_/.test(n) && n > "0051_marka_kit.sql" && n !== "0054_varlik_sifre.sql")) {
+  for (const g of fs.readdirSync(dir).filter(n => /^\d{4}_/.test(n) && n > "0051_marka_kit.sql" && n !== "0054_varlik_sifre.sql" && n !== "0055_varlik_cop.sql")) {
     const sql = fs.readFileSync(new URL(g, dir), "utf8").replace(/--[^\n]*/g, "");
     assert.ok(!/marka_varlik|aivideo_|gen_usage/i.test(sql), "K5 yeni göç eklemez: " + g);
   }

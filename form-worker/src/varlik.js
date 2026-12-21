@@ -13,6 +13,10 @@
 // Şifreleme (0054): yeni satırlar sifre = 1; dosya ve küçük resim R2'ye hesaba özgü anahtarla (varlik-depo.js, SSE-C) yazılır,
 // okuma da satır sahibinin (user_id + site) anahtarıyla. VARLIK_ANAHTAR yoksa yeni yükleme ve şifreli okuma 503 not_ready;
 // sifre = 0 (0054 öncesi) nesneler anahtarsız okunur. 0054 uygulanmadan (sifre sütunu yok) uçlar 503 not_ready.
+// Çöp kutusu (0055 silindi_at): POST …/sil yumuşak siler (silindi_at = şimdi; R2 ve kit başvurusu kalır). Çöpteki satır hiçbir
+// listede, kotada, sahiplik denetiminde, imzalı /v/ okumasında ve çözümleyicide (editör, AI Video, yayın, K3–K6, kit) görünmez.
+// Kota yalnız çöp dışı satırları sayar (silmek yer açar); geri alma kotayı yeniden denetler (409 kota). COP_GUN günden eski çöp
+// saatlik temizlikte kalıcı silinir (R2 + küçük resim + kit NULL). Kalıcı silme: …/kalici-sil, …/cop-bosalt. 0055 yoksa uçlar 503.
 import { f18PlanDurum } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
@@ -32,6 +36,8 @@ export const VARLIK_GUN = 60; // K0: kullanıcı başı günlük yükleme (POST 
 export const KUCUK_MAX = 65_536; // küçük resim üst sınırı (64 KB)
 export const IMZA_SN = 900; // imzalı okuma adresi 15 dk
 export const SAYFA = 50;
+export const COP_GUN = 30; // çöpteki satır bu kadar gün sonra saatlik temizlikte kalıcı silinir
+export const COP_PARTI = 200; // POST /app/varlik/cop-bosalt istek başına en çok satır (≤400 R2 anahtarı, tek delete çağrısı; 10 ms CPU)
 // K0 dosya başı sınırlar (video 50 MB; Free plan istek gövdesi 100 MB altında)
 export const TUR_MAX = { logo: 10_000_000, gorsel: 10_000_000, video: 50_000_000, pdf: 20_000_000 };
 const RESIM = ["image/png", "image/jpeg", "image/webp"];
@@ -145,17 +151,23 @@ const COLS = "id, tur, mime, boyut, ad, etiket, en, boy, sure, durum, kucuk IS N
 const satirOut = r => ({ ...r, kucuk: Boolean(r.kucuk) });
 
 async function sahip(c, id, ek = "") {
-  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum, sifre FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ?${ek}`)
+  const r = await c.env.DB.prepare(`SELECT id, tur, mime, boyut, anahtar, kucuk, durum, sifre FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL${ek}`)
     .bind(id, c.user.id, c.site).first();
   return r || hata("not_found", 404);
 }
-const KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ?";
+// Kota yalnız çöp dışı satırları sayar: çöpe atmak yer açar, geri almak kotayı yeniden denetler (geri)
+const KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL";
+// Çöpte kalan gün: COP_GUN − geçen tam gün (en az 0; saatlik temizlik en çok bir saat gecikir)
+const KALAN_GUN = `MAX(0, ${COP_GUN} - CAST(julianday('now') - julianday(silindi_at) AS INTEGER))`;
 
 // ---- uçlar ----
 // GET /app/varlik?tur=&etiket=&once=<id>: en yeniden eskiye 50'lik sayfa; sonraki = bir sonraki sayfanın once değeri (yoksa null)
+// ?cop=1: yalnız çöpteki satırlar (aynı süzgeç/sayfa), her satırda silindi_at + kalan_gun; kota her iki kipte çöp dışı.
 async function liste(c) {
   const q = c.query || {}, binds = [c.user.id, c.site];
-  let where = "user_id = ? AND site = ?";
+  const cop = q.cop === "1";
+  if (q.cop != null && q.cop !== "" && q.cop !== "0" && !cop) hata("bad_input", 400, { field: "cop" });
+  let where = `user_id = ? AND site = ? AND silindi_at ${cop ? "IS NOT NULL" : "IS NULL"}`;
   if (q.tur) {
     if (!Object.hasOwn(TUR_MAX, q.tur)) hata("bad_input", 400, { field: "tur" });
     where += " AND tur = ?"; binds.push(q.tur);
@@ -172,7 +184,7 @@ async function liste(c) {
   const db = c.env.DB, day = genDay();
   const gk = await keyOf(c.env, day, "vy", c.user.id);
   const [l, k, g] = await db.batch([
-    db.prepare(`SELECT ${COLS} FROM marka_varlik WHERE ${where} ORDER BY id DESC LIMIT ${SAYFA + 1}`).bind(...binds),
+    db.prepare(`SELECT ${COLS}${cop ? `, silindi_at, ${KALAN_GUN} AS kalan_gun` : ""} FROM marka_varlik WHERE ${where} ORDER BY id DESC LIMIT ${SAYFA + 1}`).bind(...binds),
     db.prepare(KOTA_SQL).bind(c.user.id, c.site),
     db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, gk),
   ]);
@@ -210,8 +222,8 @@ async function olustur(c) {
   const anahtar = `v/${c.user.id}/${hex(16)}`;
   const r = await db.prepare(
     `INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, en, boy, sure, sifre)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1 WHERE (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ?) < ?
-       AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ?) + ? <= ? RETURNING id`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1 WHERE (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) < ?
+       AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) + ? <= ? RETURNING id`,
   ).bind(c.user.id, c.site, b.tur, mime, b.boyut, anahtar, ad, etiket, en, boy, sure, c.user.id, c.site, VARLIK_MAX_ADET, c.user.id, c.site, b.boyut, VARLIK_MAX_BAYT).first();
   if (!r) {
     // Yarışı kaybeden istek: sayaç geri, hata kodu o anki kotadan (adet mi boyut mu)
@@ -262,8 +274,8 @@ async function dosyaYukle(c, id) {
     throw e;
   }
   // Koşullu: put sürerken satır silindiyse (silme, hesap silme, temizlik; id yeniden kullanılmış olabilir → anahtar da eşleşir)
-  // nesne yetim kalmasın diye silinir
-  const ok = await db.prepare("UPDATE marka_varlik SET durum = 'hazir' WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? RETURNING id").bind(...own).first();
+  // nesne yetim kalmasın diye silinir. Çöpe atıldıysa da (0055) hazır işaretlenmez: çöpteki satır yarım yüklenmiş kalır
+  const ok = await db.prepare("UPDATE marka_varlik SET durum = 'hazir' WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? AND silindi_at IS NULL RETURNING id").bind(...own).first();
   if (!ok) { await depoSil(c.env, r.anahtar); hata("not_found", 404); }
   return { id, durum: "hazir" };
 }
@@ -284,8 +296,12 @@ async function kucukYukle(c, id) {
     if (e instanceof VErr) await db.prepare("UPDATE marka_varlik SET kucuk = NULL WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ?").bind(...own).run();
     throw e;
   }
-  const ok = await db.prepare("UPDATE marka_varlik SET kucuk = ? WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? RETURNING id").bind(key, ...own).first();
-  if (!ok) { await depoSil(c.env, key); hata("not_found", 404); }
+  const ok = await db.prepare("UPDATE marka_varlik SET kucuk = ? WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ? AND silindi_at IS NULL RETURNING id").bind(key, ...own).first();
+  if (!ok) {
+    // Yükleme sürerken çöpe atıldıysa eski küçük resim (aynı anahtar) zaten ezildi: çöpteki satır silinecek nesneyi göstermesin
+    await db.prepare("UPDATE marka_varlik SET kucuk = NULL WHERE id = ? AND user_id = ? AND site = ? AND anahtar = ?").bind(...own).run();
+    await depoSil(c.env, key); hata("not_found", 404);
+  }
   return { id, kucuk: true };
 }
 
@@ -330,18 +346,49 @@ async function guncelle(c, id) {
   await c.env.DB.prepare("UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket) WHERE id = ? AND user_id = ? AND site = ?")
     .bind(ad, etiket, r.id, c.user.id, c.site).run();
   // Okuma da sahiplikle (id yeniden kullanılabilir: arada silinip başkasına geçen id'nin satırı dönmez)
-  const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ?`).bind(r.id, c.user.id, c.site).first();
+  const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL`).bind(r.id, c.user.id, c.site).first();
   if (!s) hata("not_found", 404);
   return { varlik: satirOut(s) };
 }
 
-// POST /app/varlik/:id/sil: D1 satırı + nesne + küçük resim aynı istekte. Önce satır (RETURNING): eşzamanlı PUT'un koşullu
-// UPDATE'i satırı bulamaz ve kendi yazdığı nesneyi siler; önce depo silinseydi o arada biten PUT nesneyi yetim bırakırdı.
-// Satır silme ile kitteki logo başvurusunun NULL'a çekilmesi tek db.batch'te (tek işlem) ve R2'den ÖNCE: R2 silmesi hata
-// verse de kit silinmiş id'yi tutmaz (id'ler AUTOINCREMENT'sız; en büyük id silinirse yeni varlık aynı id'yi alabilir).
-// marka_kit yoksa (0051'den önce) batch bütünüyle geri alınır, yalnız satır silinir.
+// POST /app/varlik/:id/sil → { id, silindi: true, cop: true, kalan_gun }: yumuşak silme (çöp). R2 nesnesine ve kitteki başvuruya
+// dokunulmaz; satır her okumada (sahip, liste, kota, /v/, çözümleyiciler, kit) görünmez olur. Çöpteki satıra yeniden 404.
 async function sil(c, id) {
+  const r = await c.env.DB.prepare("UPDATE marka_varlik SET silindi_at = datetime('now') WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL RETURNING id")
+    .bind(id, c.user.id, c.site).first();
+  if (!r) hata("not_found", 404);
+  return { id, silindi: true, cop: true, kalan_gun: COP_GUN };
+}
+
+// POST /app/varlik/:id/geri → { varlik } (liste satırı biçimi): çöpten geri alma. Koşullu UPDATE kotayı aynı ifadede denetler
+// (eşzamanlı yükleme/geri alma yarışında kota aşılmaz). COP_GUN günü geçmiş satır (temizlik sırada) geri alınmaz: 404; böylece
+// temizliğin R2 silmesiyle satır silmesi arasında satır canlanıp nesnesiz kalamaz. Kota doluysa 409 kota { neden: adet|boyut, max }.
+async function geri(c, id) {
+  const db = c.env.DB, u = c.user.id, s = c.site;
+  const r = await db.prepare(`UPDATE marka_varlik SET silindi_at = NULL WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NOT NULL
+      AND silindi_at >= datetime('now', '-${COP_GUN} days')
+      AND (SELECT COUNT(*) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) < ?
+      AND (SELECT COALESCE(SUM(boyut), 0) FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NULL) + boyut <= ?
+    RETURNING ${COLS}`).bind(id, u, s, u, s, VARLIK_MAX_ADET, u, s, VARLIK_MAX_BAYT).first();
+  if (r) return { varlik: satirOut(r) };
+  const x = await db.prepare(`SELECT boyut FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NOT NULL
+    AND silindi_at >= datetime('now', '-${COP_GUN} days')`).bind(id, u, s).first();
+  if (!x) hata("not_found", 404);
+  const k = await db.prepare(KOTA_SQL).bind(u, s).first();
+  if ((Number(k?.adet) || 0) >= VARLIK_MAX_ADET) hata("kota", 409, { neden: "adet", max: VARLIK_MAX_ADET });
+  hata("kota", 409, { neden: "boyut", max: VARLIK_MAX_BAYT });
+}
+
+// POST /app/varlik/:id/kalici-sil → { id, silindi: true, kalici: true }: çöpte olsun olmasın satır + nesne + küçük resim aynı
+// istekte (eski sert silme). Önce satır (RETURNING): eşzamanlı PUT'un koşullu UPDATE'i satırı bulamaz ve kendi yazdığı nesneyi
+// siler; önce depo silinseydi o arada biten PUT nesneyi yetim bırakırdı. Satır silme ile kitteki logo başvurusunun NULL'a
+// çekilmesi tek db.batch'te (tek işlem) ve R2'den ÖNCE: R2 silmesi hata verse de kit silinmiş id'yi tutmaz (id'ler
+// AUTOINCREMENT'sız; en büyük id silinirse yeni varlık aynı id'yi alabilir). marka_kit yoksa (0051'den önce) batch bütünüyle geri
+// alınır, yalnız satır silinir.
+async function kaliciSil(c, id) {
   const db = c.env.DB, own = [id, c.user.id, c.site];
+  // Sütun yoklaması (satır okumaz): 0055 öncesi kalıcı silme de 503 not_ready (yumuşak silmeyle tutarlı)
+  await db.prepare("SELECT silindi_at FROM marka_varlik WHERE 0").first();
   const del = () => db.prepare("DELETE FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? RETURNING anahtar, kucuk").bind(...own);
   let r;
   try {
@@ -353,19 +400,51 @@ async function sil(c, id) {
   }
   if (!r) hata("not_found", 404);
   await depoSil(c.env, [r.anahtar, r.kucuk].filter(Boolean));
-  return { id, silindi: true };
+  return { id, silindi: true, kalici: true };
+}
+
+// POST /app/varlik/cop-bosalt → { silinen, kalan }: kullanıcının (user_id + site) çöpündeki satırları kalıcı siler; istek başına en
+// çok COP_PARTI satır (kalan: true → istemci yeniden çağırır). Yol tireli: platform.js APP_RE üç parçalı yol (varlik/cop/bosalt)
+// taşımaz. Sıra kaliciSil gibi: satırlar + kit NULL tek batch, sonra R2 (tek delete çağrısı). DELETE yeniden "çöpte" koşuluyla:
+// arada geri alınan satır silinmez; kit yalnız gerçekten silinen id'ler için NULL'lanır (KIT_COK_BIRAK NOT EXISTS).
+async function copBosalt(c) {
+  const db = c.env.DB, u = c.user.id, s = c.site;
+  const rows = (await db.prepare(`SELECT id FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL ORDER BY id LIMIT ${COP_PARTI + 1}`)
+    .bind(u, s).all()).results || [];
+  const parti = rows.slice(0, COP_PARTI);
+  if (!parti.length) return { silinen: 0, kalan: false };
+  const ids = JSON.stringify(parti.map(r => Number(r.id)));
+  const del = () => db.prepare(`DELETE FROM marka_varlik WHERE user_id = ? AND site = ? AND silindi_at IS NOT NULL
+    AND id IN (SELECT value FROM json_each(?)) RETURNING anahtar, kucuk`).bind(u, s, ids);
+  let d;
+  try {
+    [d] = await db.batch([del(), db.prepare(KIT_COK_BIRAK).bind(ids, ids, ids, ids)]);
+  } catch (e) {
+    if (!noTable(e)) throw e;
+    d = await del().all();
+  }
+  const silinen = d.results || [];
+  await depoSil(c.env, silinen.flatMap(r => [r.anahtar, r.kucuk].filter(Boolean)));
+  return { silinen: silinen.length, kalan: rows.length > COP_PARTI };
 }
 
 // Göç eksik (tablo yok, ya da 0054 öncesi sifre sütunu yok) ya da şifreleme anahtarı yok → 503 not_ready
-const hazirDegil = e => e instanceof DepoHazirDegil || noTable(e) || /no such column/i.test(String(e?.message || ""));
+const sutunYok = e => /no such column/i.test(String(e?.message || ""));
+const hazirDegil = e => e instanceof DepoHazirDegil || noTable(e) || sutunYok(e);
+// Çözümleyiciler (K3/K5/editör/kit) için: 0055 öncesi silindi_at yok → tablo yok gibi (çağıranların noTable dalı: boş / not_ready)
+const semaYok = e => noTable(e) || sutunYok(e);
+const tabloYokGibi = e => (sutunYok(e) ? new Error(`no such table: marka_varlik (göç eksik: ${String(e.message).slice(0, 60)})`) : e);
 
 // Bayrak → plan → bağlama → tablo → uç. Kapalı bayrak 404 (var olmayan uç gibi). S fazı: bayrak "1" iken planda kütüphane yoksa
-// (demo/basic) 403 plan_required {plan:"pro"} (cms.js kalıbı; silme dahil her uç). JSON dönen uç nesne verir, akış dönen Response.
-const gate = (fn, kimlikli) => async (c, id) => {
+// (demo/basic) 403 plan_required {plan:"pro"} (cms.js kalıbı). JSON dönen uç nesne verir, akış dönen Response.
+// silmeSerbest: silme uçları (sil, kalici-sil, cop-bosalt, marka-kit/sil) plan kilidinden muaf — plan düşen kullanıcı verisini
+// her zaman temizleyebilir (KVKK; silmek özelliği kullanmak değildir). Kapalı bayrakta yine 404. Liste (?cop=1 dahil) ve geri
+// alma kilitli kalır: çöpü gezmek/geri almak kütüphaneyi kullanmaktır, geri alınan dosya kilitli planda zaten kullanılamaz.
+const gate = (fn, kimlikli, silmeSerbest) => async (c, id) => {
   try {
     const d = await f18PlanDurum({ env: c.env, db: c.env.DB }, c.user, "kutuphane");
     if (d === "kapali") hata("not_found", 404);
-    if (d === "kilit") hata("plan_required", 403, { plan: "pro" });
+    if (d === "kilit" && !silmeSerbest) hata("plan_required", 403, { plan: "pro" });
     if (!c.env.VARLIK) hata("not_ready", 503);
     if (kimlikli && !(Number.isSafeInteger(id) && id > 0)) hata("not_found", 404);
     const out = await fn(c, id);
@@ -382,7 +461,7 @@ export const ROUTES = {
   "POST varlik": gate(olustur),
   "GET varlik/:id": gate((c, id) => oku(c, id, false), true),
   "POST varlik/:id": gate(guncelle, true),
-  "POST varlik/:id/sil": gate(sil, true),
+  "POST varlik/:id/sil": gate(sil, true, true),
   "GET varlik/:id/kucuk": gate((c, id) => oku(c, id, true), true),
   "GET varlik/:id/imza": gate(imza, true),
   "PUT varlik/:id/dosya": gate(dosyaYukle, true),
@@ -398,16 +477,23 @@ const KIT_LOGO = ["logo_id", "logo_koyu_id"];
 const KIT_LOGO_TUR = ["logo", "gorsel"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-// Varlık silinince kitteki başvuru NULL (sil() içinde satır silmeyle aynı batch'te). bind: id, id, uid, site, id, id
+// Varlık kalıcı silinince kitteki başvuru NULL (kaliciSil() içinde satır silmeyle aynı batch'te; yumuşak silmede kit kalır, okuma
+// süzer, geri alınca logo yeniden görünür). bind: id, id, uid, site, id, id
 const KIT_LOGO_BIRAK = `UPDATE marka_kit SET logo_id = CASE WHEN logo_id = ? THEN NULL ELSE logo_id END,
   logo_koyu_id = CASE WHEN logo_koyu_id = ? THEN NULL ELSE logo_koyu_id END
   WHERE user_id = ? AND site = ? AND (logo_id = ? OR logo_koyu_id = ?)`;
+// Çoklu kalıcı silme (cop-bosalt, saatlik çöp temizliği): DELETE'ten SONRA aynı batch'te; json id listesinden artık satırı olmayan
+// başvuru NULL (silinmeyip kalan, örn. arada geri alınan id'ye dokunulmaz). bind: ids, ids, ids, ids (JSON dizi)
+const KIT_COK_BIRAK = `UPDATE marka_kit SET
+  logo_id = CASE WHEN logo_id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM marka_varlik v WHERE v.id = marka_kit.logo_id) THEN NULL ELSE logo_id END,
+  logo_koyu_id = CASE WHEN logo_koyu_id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM marka_varlik v WHERE v.id = marka_kit.logo_koyu_id) THEN NULL ELSE logo_koyu_id END
+  WHERE logo_id IN (SELECT value FROM json_each(?)) OR logo_koyu_id IN (SELECT value FROM json_each(?))`;
 
 const renkOku = s => { try { const a = JSON.parse(s); return Array.isArray(a) ? a.filter(x => typeof x === "string" && HEX.test(x)) : []; } catch { return []; } };
 
 // GET /app/marka-kit → { kit: null | {logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at}, fontlar }
-// Logo id'si artık kullanıcının hazır logo/görsel varlığı değilse null döner (tek sorgu).
-const KIT_LOGO_SQL = f => `(SELECT v.id FROM marka_varlik v WHERE v.id = k.${f} AND v.user_id = k.user_id AND v.site = k.site AND v.durum = 'hazir' AND v.tur IN ('logo', 'gorsel'))`;
+// Logo id'si artık kullanıcının hazır logo/görsel varlığı değilse (çöpteyse de) null döner (tek sorgu).
+const KIT_LOGO_SQL = f => `(SELECT v.id FROM marka_varlik v WHERE v.id = k.${f} AND v.user_id = k.user_id AND v.site = k.site AND v.durum = 'hazir' AND v.silindi_at IS NULL AND v.tur IN ('logo', 'gorsel'))`;
 async function kitOku(c) {
   const r = await c.env.DB.prepare(`SELECT ${KIT_LOGO_SQL("logo_id")} AS logo_id, ${KIT_LOGO_SQL("logo_koyu_id")} AS logo_koyu_id,
     k.renkler, k.font_baslik, k.font_govde, k.updated_at FROM marka_kit k WHERE k.user_id = ? AND k.site = ?`).bind(c.user.id, c.site).first();
@@ -441,10 +527,10 @@ function kitGirdi(b) {
   return out;
 }
 // Tablo yoklaması (satır okumaz): 0050/0051 yoksa noTable → gate 503 not_ready, gövde doğrulamasından ve sahiplikten ÖNCE
-const KIT_TABLO_SQL = "SELECT (SELECT 1 FROM marka_kit WHERE 0) AS k, (SELECT 1 FROM marka_varlik WHERE 0) AS v";
+const KIT_TABLO_SQL = "SELECT (SELECT 1 FROM marka_kit WHERE 0) AS k, (SELECT silindi_at FROM marka_varlik WHERE 0) AS v";
 // Logo alanı boş ya da yazım anında kullanıcının hazır logo/görsel varlığı (bind: id, id, uid, site)
 const KIT_LOGO_VAR = `(? IS NULL OR EXISTS (SELECT 1 FROM marka_varlik v WHERE v.id = ? AND v.user_id = ? AND v.site = ? AND v.durum = 'hazir'
-  AND v.tur IN ('logo', 'gorsel')))`;
+  AND v.silindi_at IS NULL AND v.tur IN ('logo', 'gorsel')))`;
 async function kitYaz(c) {
   const db = c.env.DB, uid = c.user.id, site = c.site;
   await db.prepare(KIT_TABLO_SQL).first();
@@ -459,7 +545,7 @@ async function kitYaz(c) {
     }
   };
   await denetle();
-  // Sahiplik yazımla aynı ifadede yeniden denetlenir: denetim ile yazım arasında varlık silinirse (sil() batch'i kiti
+  // Sahiplik yazımla aynı ifadede yeniden denetlenir: denetim ile yazım arasında varlık silinirse (kaliciSil() batch'i kiti
   // NULL'lar ama henüz yazılmamış kite dokunamaz) satır yazılmaz; silinmiş id kitte kalıp sonra aynı id'yi alan dosyayı göstermez.
   // INSERT … SELECT … WHERE: SQLite upsert'te SELECT'in WHERE'i ON CONFLICT ayrıştırma belirsizliğini de giderir.
   const r = await db.prepare(`INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at)
@@ -482,7 +568,7 @@ async function kitSil(c) {
 export const KIT_ROUTES = {
   "GET marka-kit": gate(kitOku),
   "PUT marka-kit": gate(kitYaz),
-  "POST marka-kit/sil": gate(kitSil),
+  "POST marka-kit/sil": gate(kitSil, false, true),
 };
 // ---- K6: kütüphaneden yayın (POST /app/varlik/:id/yayin) ----
 // Hazır görsel/logo/video, yayın kuyruğunun geçici deposuna (MEDYA KV, 7 gün) kopyalanır; dönen adres işin media_url'i olur.
@@ -521,14 +607,20 @@ async function yayin(c, id) {
 export const YAYIN_ROUTES = {
   "POST varlik/:id/yayin": gate(yayin, true),
 };
+// Çöp kutusu (0055) uçları ayrı tabloda (K1/K4/K6 sayıları testlerde sabit). Çöp listesi GET varlik?cop=1 (liste).
+export const COP_ROUTES = {
+  "POST varlik/:id/geri": gate(geri, true),
+  "POST varlik/:id/kalici-sil": gate(kaliciSil, true, true),
+  "POST varlik/cop-bosalt": gate(copBosalt, false, true),
+};
 // platform.js: "<YÖNTEM> varlik[/:id][/son]" ya da "<YÖNTEM> marka-kit[/sil]" → işleyici (c, id) ya da null
 export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : Object.hasOwn(KIT_ROUTES, k) ? KIT_ROUTES[k]
-  : Object.hasOwn(YAYIN_ROUTES, k) ? YAYIN_ROUTES[k] : null);
+  : Object.hasOwn(YAYIN_ROUTES, k) ? YAYIN_ROUTES[k] : Object.hasOwn(COP_ROUTES, k) ? COP_ROUTES[k] : null);
 // platform.js gövde okumasını atlar (PUT gövdesi dosyanın kendisi, R2'ye akar)
 export const varlikAkis = (method, pathname) => method === "PUT" && /^\/app\/varlik\/\d+\/(dosya|kucuk)\/?$/.test(pathname);
 
 // ---- GET/HEAD /v/<id>?s=&h= (oturumsuz, imzalı; index.js IP yasağı ve e-posta kapısından ÖNCE) ----
-// Sıra: biçim → süre → satır (hazir) → HMAC. Süresi geçmiş, yanlış ya da başka id'ye taşınmış imza ve satırı olmayan id 403.
+// Sıra: biçim → süre → satır (hazir, çöpte değil) → HMAC. Süresi geçmiş, yanlış ya da başka id'ye taşınmış imza ve satırı olmayan id 403.
 // Bayrak burada yeniden okunmaz (imza en çok 15 dk yaşar). Range: bytes=a-b | a- | -n → 206 + content-range; karşılanamaz 416.
 export const isVarlikGet = (req, url) => (req.method === "GET" || req.method === "HEAD") && V_PATH.test(url.pathname);
 const V_CORS = { "access-control-allow-origin": APP_KOK, vary: "Origin", "access-control-expose-headers": "content-range, content-length, accept-ranges" };
@@ -557,7 +649,7 @@ export async function varlikImzaGet(req, url, env) {
   if (Number(s) < simdi || Number(s) > simdi + IMZA_SN + 60) return plain(403, "imza");
   let r;
   try {
-    r = await env.DB.prepare("SELECT anahtar, mime, boyut, ad, user_id, site, sifre FROM marka_varlik WHERE id = ? AND durum = 'hazir'").bind(id).first();
+    r = await env.DB.prepare("SELECT anahtar, mime, boyut, ad, user_id, site, sifre FROM marka_varlik WHERE id = ? AND durum = 'hazir' AND silindi_at IS NULL").bind(id).first();
   } catch (e) {
     if (hazirDegil(e)) return plain(503, "not_ready");
     throw e;
@@ -581,17 +673,23 @@ export async function varlikImzaGet(req, url, env) {
   return new Response(fixed(o.body, len).body, { status: a ? 206 : 200, headers: hdr });
 }
 
-// ---- saatlik temizlik (generate.js genCleanup içinden; index.js cron bütçesi 2 D1 ifadesi) ----
-// 24 saatten eski 'yukleniyor' satırları: önce anahtarlar okunur, nesneler (≤100 anahtar; saat başı CPU/alt istek sınırı) silinir,
-// sonra satırlar. Kalanı sonraki saate. İki ifade her durumda hazırlanır (bütçe testi hazırlanan ifadeyi sayar).
+// ---- saatlik temizlik (generate.js genCleanup içinden; index.js cron bütçesi 3 D1 ifadesi) ----
+// 24 saatten eski 'yukleniyor' satırları ve COP_GUN günden eski çöp: önce anahtarlar okunur, nesneler (≤100 anahtar; saat başı
+// CPU/alt istek sınırı, tek delete çağrısı) silinir, sonra satırlar + kit başvurusu (KIT_COK_BIRAK) tek batch'te. Kalanı sonraki
+// saate (en çok 50 satır). Üç ifade her durumda hazırlanır (bütçe testi hazırlanan ifadeyi sayar). R2 önce: satır silinemezse
+// sonraki saat yeniden dener (eksik nesneyi silmek hata değil); süresi geçmiş çöp geri alınamaz (geri), arada canlanmaz.
+// 0055 yoksa (silindi_at sütunu yok) sessiz: göç uygulanınca temizlik sürer.
+const TEMIZ_KOSUL = `((durum = 'yukleniyor' AND created_at < datetime('now', '-1 day'))
+  OR (silindi_at IS NOT NULL AND silindi_at < datetime('now', '-${COP_GUN} days')))`;
 export async function varlikCleanup(env) {
   const db = env?.DB;
   if (!db) return;
-  const sec = db.prepare("SELECT id, anahtar, kucuk FROM marka_varlik WHERE durum = 'yukleniyor' AND created_at < datetime('now', '-1 day') ORDER BY id LIMIT 50");
-  const del = db.prepare("DELETE FROM marka_varlik WHERE durum = 'yukleniyor' AND id IN (SELECT value FROM json_each(?))");
+  const sec = db.prepare(`SELECT id, anahtar, kucuk FROM marka_varlik WHERE ${TEMIZ_KOSUL} ORDER BY id LIMIT 50`);
+  const del = db.prepare(`DELETE FROM marka_varlik WHERE ${TEMIZ_KOSUL} AND id IN (SELECT value FROM json_each(?))`);
+  const kit = db.prepare(KIT_COK_BIRAK);
   if (!env.VARLIK) return;
   let rows;
-  try { rows = (await sec.all()).results || []; } catch (e) { if (noTable(e)) return; throw e; }
+  try { rows = (await sec.all()).results || []; } catch (e) { if (semaYok(e)) return; throw e; }
   if (!rows.length) return;
   const keys = [], ids = [];
   for (const r of rows) {
@@ -600,7 +698,8 @@ export async function varlikCleanup(env) {
     keys.push(...k); ids.push(r.id);
   }
   await depoSil(env, keys);
-  await del.bind(JSON.stringify(ids)).run();
+  const j = JSON.stringify(ids);
+  try { await db.batch([del.bind(j), kit.bind(j, j, j, j)]); } catch (e) { if (!noTable(e)) throw e; await del.bind(j).run(); } // marka_kit yok (0051 öncesi)
 }
 
 // ---- K3: üretimde kütüphane (yalnız D1 üst verisi + sahiplik; R2'ye dokunulmaz). K5 de bunları kullanır. ----
@@ -615,12 +714,15 @@ export const varlikRefId = s => {
 // kim: users satırı ya da uid (f18PlanDurum); yalnız KULLANILABİLİR ("acik") iken true — kilitli planda kapalı sayılır (S fazı).
 export const kutuphaneAcik = async (env, kim) => (await f18PlanDurum({ env, db: env.DB }, kim, "kutuphane")) === "acik";
 
-// Verilen id'lerden kullanıcının (user_id + site) hazır olanları → Map id → tur; başkasının ya da olmayan id yer almaz.
-// Tablo yoksa atar (çağıran noTable).
+// Verilen id'lerden kullanıcının (user_id + site) hazır ve çöpte olmayanları → Map id → tur; başkasının ya da olmayan id yer almaz.
+// Tablo yoksa (ya da 0055 öncesi sütun yoksa) "no such table" atar (çağıran noTable).
 export async function varlikSahipTurler(db, uid, site, ids) {
   if (!ids.length) return new Map();
-  const r = await db.prepare("SELECT id, tur FROM marka_varlik WHERE user_id = ? AND site = ? AND durum = 'hazir' AND id IN (SELECT value FROM json_each(?))")
-    .bind(uid, site, JSON.stringify(ids)).all();
+  let r;
+  try {
+    r = await db.prepare("SELECT id, tur FROM marka_varlik WHERE user_id = ? AND site = ? AND durum = 'hazir' AND silindi_at IS NULL AND id IN (SELECT value FROM json_each(?))")
+      .bind(uid, site, JSON.stringify(ids)).all();
+  } catch (e) { throw tabloYokGibi(e); }
   return new Map((r.results || []).map(x => [Number(x.id), String(x.tur)]));
 }
 export const varlikSahipIdler = async (db, uid, site, ids) => new Set((await varlikSahipTurler(db, uid, site, ids)).keys());
@@ -628,13 +730,14 @@ export const varlikSahipIdler = async (db, uid, site, ids) => new Set((await var
 const TUR_IZIN = { video: ["video"], gorsel: ["gorsel", "logo"], medya: ["gorsel", "logo", "video"] };
 export const varlikTurUyar = (istenen, tur) => (TUR_IZIN[istenen] || []).includes(tur);
 
-// İsteme girecek görsel listesi: kullanıcının hazır 'gorsel' varlıkları, en yeni ≤60 (dizin marka_varlik_kul). Tablo yoksa [].
+// İsteme girecek görsel listesi: kullanıcının hazır, çöpte olmayan 'gorsel' varlıkları, en yeni ≤60 (dizin marka_varlik_kul). Tablo
+// (ya da 0055 sütunu) yoksa [].
 export async function kutuphaneListe(db, uid, site) {
   try {
-    const r = await db.prepare(`SELECT id, ad, etiket FROM marka_varlik WHERE user_id = ? AND site = ? AND tur = 'gorsel' AND durum = 'hazir' ORDER BY id DESC LIMIT ${KUTUPHANE_ADET}`)
+    const r = await db.prepare(`SELECT id, ad, etiket FROM marka_varlik WHERE user_id = ? AND site = ? AND tur = 'gorsel' AND durum = 'hazir' AND silindi_at IS NULL ORDER BY id DESC LIMIT ${KUTUPHANE_ADET}`)
       .bind(uid, site).all();
     return (r.results || []).slice(0, KUTUPHANE_ADET);
-  } catch (e) { if (noTable(e)) return []; throw e; }
+  } catch (e) { if (semaYok(e)) return []; throw e; }
 }
 
 // /gen/video kullanıcı istemine eklenen blok (system değişmez). Yalnız ad + etiket; dosya, adres, anahtar girmez.
@@ -673,13 +776,14 @@ export const varlikIdSuz = (drafts, izin) => (Array.isArray(drafts) ? drafts.map
 // ---- K5: AI Video yaratıcı planında kütüphane (yalnız D1 üst verisi + sahiplik; R2'ye dokunulmaz) ----
 // Sahneye konabilen türler: görsel/logo (durağan zemin) ve video (klip gibi oynar). pdf hiçbir sahneye girmez.
 export const VARLIK_SAHNE_TUR = ["gorsel", "logo", "video"];
-// İsteme girecek medya listesi: kullanıcının (user_id + site) hazır görsel/logo/video varlıkları, en yeni ≤60. Tablo yoksa [].
+// İsteme girecek medya listesi: kullanıcının (user_id + site) hazır, çöpte olmayan görsel/logo/video varlıkları, en yeni ≤60.
+// Tablo (ya da 0055 sütunu) yoksa [].
 export async function kutuphaneMedyaListe(db, uid, site) {
   try {
-    const r = await db.prepare(`SELECT id, ad, etiket, tur FROM marka_varlik WHERE user_id = ? AND site = ? AND durum = 'hazir' AND tur IN ('gorsel', 'logo', 'video') ORDER BY id DESC LIMIT ${KUTUPHANE_ADET}`)
+    const r = await db.prepare(`SELECT id, ad, etiket, tur FROM marka_varlik WHERE user_id = ? AND site = ? AND durum = 'hazir' AND silindi_at IS NULL AND tur IN ('gorsel', 'logo', 'video') ORDER BY id DESC LIMIT ${KUTUPHANE_ADET}`)
       .bind(uid, site).all();
     return (r.results || []).slice(0, KUTUPHANE_ADET);
-  } catch (e) { if (noTable(e)) return []; throw e; }
+  } catch (e) { if (semaYok(e)) return []; throw e; }
 }
 // K5 plan kapısı: kutuphane:true + sitede kütüphane uçları + AIVIDEO_F18.kutuphane → hazır medya listesi; aksi ya da okuma hatasında []
 // (çağıran boş listede v'ye hiçbir şey koymaz: istek, şema, önbellek anahtarı bayt bayt aynı).

@@ -93,8 +93,8 @@ const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete
 const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit|takip)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
 // K1 Kütüphane (varlik modülü, /app/varlik…): oluşturma, dosya/küçük resim yükleme ve düzenleme kapıda; silme serbest
 // (kullanıcı dosyasını her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
-// K4 marka kiti: PUT kapıda, silme serbest
-const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil"]);
+// K4 marka kiti: PUT kapıda, silme serbest. Çöp (0055): kalıcı silme ve çöpü boşaltma serbest; geri alma kapıda (kullanım)
+const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil", "POST varlik/:id/kalici-sil", "POST varlik/cop-bosalt"]);
 const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ (varlik|marka-kit)(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
 // E1a editör projeleri (editor modülü, /app/editor…): oluşturma (POST) ve kaydetme (PUT) kapıda; silme serbest.
 // E3 AI kurgu (POST editor/:id/ai, editor-ai.js) da kapıda (kredi düşer). E4 (editor-gecmis.js): geçmiş okuma/geri yükleme
@@ -251,7 +251,7 @@ export default {
     try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
     // YouTube saklama kuralı (oauth modülü ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
     try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
-    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje ve F18-2 aivideo_kaynak (30 gün, saat çift/tek sırayla) ve K1 yarım kalmış varlık yüklemeleri (1 gün; R2 nesnesi de silinir): her saat 8 ifade
+    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje ve F18-2 aivideo_kaynak (30 gün, saat çift/tek sırayla) ve K1 yarım kalmış varlık yüklemeleri (1 gün) + 30 günlük çöp (R2 nesnesi de silinir, kit başvurusu NULL): her saat 9 ifade
     try { await genCleanup(env, new Date(event?.scheduledTime || Date.now()).getUTCHours()); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
     // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
@@ -261,11 +261,11 @@ export default {
     // smc form kayıtları saklama (platform modülü smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
     try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
     // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu): bekleyen listesi (1), e-posta başına işaret (1),
-    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası + K1 yarım varlık (8 ifade; proje/kaynak saat sırayla), 3 gün saklama
+    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası + K1 yarım varlık/çöp (9 ifade; proje/kaynak saat sırayla), 3 gün saklama
     // (2 ifade), chatbot saklama (4 ifade), smc form saklama (1 ifade) düşülür; kalan d1 sırayla puan saklamaya, ödemeye, senkrona,
     // radara ve haftalık rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş
     // o saat atlanır, sonraki saat dener. (Bekleyen e-posta > 26 ise sabit işler yine çalışır: önceden var olan sınır, LIMIT 50.)
-    let d1 = Math.max(0, 50 - 1 - results.length - 5 - 5 - 8 - 2 - 4 - 1);
+    let d1 = Math.max(0, 50 - 1 - results.length - 5 - 5 - 9 - 2 - 4 - 1);
     const kalan = n => { d1 = Math.max(0, d1 - (Number(n) || 0)); };
     // F13-2a puan saklama (aivideo-puan-ogren modülü puanTemizlikDeyim, 3 ifade): 92 günden eski ip_iz boşaltılır,
     // 365 günden eski ya da kullanıcısı silinmiş puan satırı ve 90 günden eski örnek izi silinir. 0042 yoksa sessiz.
