@@ -30,6 +30,8 @@ import { etiketYon } from "./aivideo-puan-etiket.js";
 import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHANE_YONETIM_SIRA, kutuphaneP, kutuphaneCarpan } from "./aivideo-puan-ogren.js";
 import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-viral-kota.js";  // F18-8 Viral hakkı ver
 // K1 Kütüphane deposu (varlik.js → generate.js döngüsü yalnız istek anında kullanılır)
+import { depoSil } from "./varlik-depo.js";  // Kütüphane R2 nesneleri yalnız bu yardımcıyla silinir (SSE-C kapısı)
+import { selfMediaKey } from "./publish-media.js";
 import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
 // E1a Editör projeleri (editor.js → varlik.js döngüsü yalnız istek anında kullanılır)
 import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
@@ -1207,13 +1209,45 @@ async function purgeUser(env, site, user) {
   if (have.has("marka_varlik") && env.VARLIK) {
     const rows = await listOr(env, "SELECT anahtar, kucuk FROM marka_varlik WHERE user_id = ?", id);
     const keys = rows.flatMap(r => [r.anahtar, r.kucuk]).filter(Boolean);
-    for (let i = 0; i < keys.length; i += 1000) await env.VARLIK.delete(keys.slice(i, i + 1000));
+    for (let i = 0; i < keys.length; i += 1000) await depoSil(env, keys.slice(i, i + 1000));
     rest = rows.flatMap(r => [r.anahtar, `${r.anahtar}.k`]);
   }
+  // K6 KVKK: yayın kuyruğunun geçici kopyaları (MEDYA KV, ≤7 gün; Kütüphane'den "Yayına gönder" ya da /publish/media yüklemesi).
+  // Anahtarlar işler silinmeden önce bu hesabın işlerinden (media_url + platform_opts.items) toplanır, batch'ten sonra silinir.
+  // Başka hesabın herkese açık adresini kendi işine koymuş olabilir: yalnız meta.user bu hesap olan nesne silinir. En iyi çaba,
+  // son 8 günde güncellenen işlerden en çok PURGE_MEDYA_MAX anahtar (süresi dolmuş anahtar boş döner).
+  const medya = have.has("publish_jobs") && env.MEDYA ? await purgeMedyaKeys(env, id) : [];
   await env.DB.batch(steps);
   try {
-    for (let i = 0; i < rest.length; i += 1000) await env.VARLIK.delete(rest.slice(i, i + 1000));
+    for (let i = 0; i < rest.length; i += 1000) await depoSil(env, rest.slice(i, i + 1000));
   } catch (e) { console.log("purge varlik", String(e?.message || "").slice(0, 80)); }
+  for (const key of medya) {
+    try {
+      const r = await env.MEDYA.getWithMetadata(key, { type: "stream" });
+      try { r?.value?.cancel?.().catch(() => {}); } catch { /* akış yok */ }
+      if (r?.value && Number(r.metadata?.user) === Number(id)) await env.MEDYA.delete(key);
+    } catch (e) { console.log("purge medya", String(e?.message || "").slice(0, 80)); }
+  }
+}
+// Yayın kopyaları (MEDYA KV, MEDIA_TTL 7 gün) hesap silinince beklemeden kaldırılır. Kopya, işi son güncellemeden önce
+// yazıldığı için updated_at'i 8 günden eski işlerin kopyaları zaten süresi dolup silinmiştir; yalnız yakın işlere bakılır.
+// Üst sınır ücretsiz plan KV işlem bütçesi için (anahtar başına okuma + silme); kalan kopyalar TTL ile kendiliğinden düşer.
+const PURGE_MEDYA_MAX = 40;
+async function purgeMedyaKeys(env, id) {
+  const rows = await listOr(env, `SELECT media_url, platform_opts FROM publish_jobs WHERE user_id = ?
+    AND updated_at >= datetime('now', '-8 days') ORDER BY id DESC LIMIT 200`, id)
+    .catch(() => []);
+  const keys = new Set();
+  for (const r of rows) {
+    let items = [];
+    try { const o = r.platform_opts ? JSON.parse(r.platform_opts) : null; if (Array.isArray(o?.items)) items = o.items; } catch { /* bozuk JSON */ }
+    for (const u of [r.media_url, ...items]) {
+      const k = typeof u === "string" ? selfMediaKey(env, u) : null;
+      if (k) keys.add(k);
+      if (keys.size >= PURGE_MEDYA_MAX) return [...keys];
+    }
+  }
+  return [...keys];
 }
 
 // SMC "AI ile üretildi" etiketi tercihi (users.profile.ai_etiket; yeni sütun yok): "ac" | "kapali"; yoksa sorulmadı (yayın kartı

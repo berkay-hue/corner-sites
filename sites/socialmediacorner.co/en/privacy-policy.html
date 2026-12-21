@@ -59,7 +59,7 @@
 <section class="page">
 <div class="wrap">
 <div class="prose">
-<p><em>Last updated: 4 December 2026</em></p>
+<p><em>Last updated: 21 December 2026</em></p>
 <p>This Privacy Policy explains what personal data we collect when you use the socialmediacorner.co website and the app.socialmediacorner.co app (Studio), what we use it for, who we share it with and how long we keep it. Our notices under the Turkish Personal Data Protection Law (KVKK, Law No. 6698) are published separately: the <a href="/en/privacy">Privacy Notice</a> for the website and the <a href="https://app.socialmediacorner.co/en/privacy">Studio privacy notice</a> for the app.</p>
 <h2>1. Data controller</h2>
 <p><strong>Company:</strong> SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ<br><strong>Brand:</strong> Social Media Corner (socialmediacorner.co, app.socialmediacorner.co)<br><strong>Address:</strong> Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye<br><strong>MERSIS:</strong> 0735223096400001<br><strong>Tax Office:</strong> Maslak Tax Office<br><strong>Tax No:</strong> 7352230964<br><strong>Email:</strong> <!--email_off--><a href="mailto:info@saascorner.co">info@saascorner.co</a><!--/email_off--></p>
@@ -68,6 +68,7 @@
 <li><strong>Contact form (socialmediacorner.co):</strong> your name, email, subject if given and message, plus your IP address and browser information (user agent) to prevent abuse.</li>
 <li><strong>Studio account:</strong> email, name, language preference, a one-way hash of your password (the password itself is not stored), profile and plan details, and when you accepted the terms.</li>
 <li><strong>Content you create in Studio:</strong> drafts, brand voice settings, publishing schedules and chatbot settings. If you add the chatbot to your own website, your visitors’ conversations with it and the contact details they leave (name, email, phone, note) are also stored.</li>
+<li><strong>Files you upload to your Library:</strong> the logo, image, video and PDF files you upload to the Library in Studio, the thumbnails your browser makes for them, and each file’s name, tags, type, size, width and height, duration and upload time. Files are stored in Cloudflare R2 storage, encrypted with a key specific to your account, and can be seen only from your account; other companies’ accounts cannot list, open or download your files. The file itself is never sent to AI features; only details such as its name, type and tags are sent (see the <a href="https://app.socialmediacorner.co/en/privacy#yapay-zeka">Studio privacy notice</a>). When you publish a file, an unencrypted copy is placed in the publish queue’s temporary storage at an unguessable address so the platform can download it, and this copy is deleted automatically after 7 days.</li>
 <li><strong>Accounts you connect:</strong> if you connect social media accounts such as LinkedIn, Instagram or TikTok, or your content management system (for example IdeaSoft or WordPress.com), the access tokens those services issue (stored encrypted), the account name, posts and performance data.</li>
 <li><strong>Technical and security data:</strong> IP address, login attempts, session records and security events.</li>
 <li><strong>Payment:</strong> your card details are processed by iyzico; we never see or store your card number.</li>
@@ -92,7 +93,7 @@
 <h2>5. Who we share data with</h2>
 <p>We share data only with the providers we use to run the service, and only as much as they need:</p>
 <ul>
-<li><strong>Cloudflare:</strong> hosting for the website and Studio, database, email delivery, bot protection (Turnstile) and website analytics.</li>
+<li><strong>Cloudflare:</strong> hosting for the website and Studio, database, storage of Library files (R2; encrypted with a key specific to your account), email delivery, bot protection (Turnstile) and website analytics.</li>
 <li><strong>Google (Gmail API):</strong> sending account emails such as verification and password resets.</li>
 <li><strong>Anthropic:</strong> generating AI drafts, blog posts, SEO copy and chatbot replies in Studio; your request and the related content are sent for processing.</li>
 <li><strong>ElevenLabs:</strong> voiceover; the text to be voiced is sent.</li>
@@ -107,6 +108,7 @@
 <li>Contact form messages: 12 months.</li>
 <li>Account details, connected account data, brand voice and chatbot settings: until you delete your account.</li>
 <li>Drafts: 3 days.</li>
+<li>Library files and their thumbnails: until you delete them or your account is deleted. When you delete a file, it is removed from storage right away; when you delete your account, all your Library files are deleted. Unfinished uploads are cleaned up after 24 hours. Temporary copies made for publishing are deleted automatically after 7 days.</li>
 <li>Sessions last 30 days; password reset links are valid for 60 minutes and verification links for 24 hours. Login attempts are kept for 1 day.</li>
 <li>Chatbot conversations: 90 days. Contact details collected by the chatbot: 365 days.</li>
 <li>Publishing job content: 90 days after the job ends. Posts sent to a content management system: 3 days after the job ends, 90 days at most.</li>
@@ -115,9 +117,9 @@
 <li>Security records (for example blocked IP addresses and admin action logs) may be kept after an account is deleted, for security and legal obligations.</li>
 </ul>
 <h2>7. Security</h2>
-<p>Passwords are hashed one-way (PBKDF2). Session and link tokens are stored only as hashes. Access tokens for connected accounts and content management systems are encrypted (AES-GCM). All connections use HTTPS, and sign-in and form submissions are rate-limited.</p>
+<p>Passwords are hashed one-way (PBKDF2). Session and link tokens are stored only as hashes. Access tokens for connected accounts and content management systems are encrypted (AES-GCM). Library files are encrypted in storage with a key specific to your account (AES-256); this key is derived from a master key kept secret on our server and never reaches your browser or our responses. All connections use HTTPS, and sign-in and form submissions are rate-limited.</p>
 <h2>8. Your rights</h2>
-<p>You can use your rights under Article 11 of KVKK, such as learning whether your data is processed, asking for information, correction, deletion or objecting; details are in the <a href="/en/privacy">Privacy Notice</a> and the <a href="https://app.socialmediacorner.co/en/privacy">Studio privacy notice</a>. In Studio, “Download my data” in your account settings gives you a copy of your data and “Delete account” deletes your account. Send requests to <!--email_off--><a href="mailto:info@saascorner.co">info@saascorner.co</a><!--/email_off-->; we reply within 30 days at the latest.</p>
+<p>You can use your rights under Article 11 of KVKK, such as learning whether your data is processed, asking for information, correction, deletion or objecting; details are in the <a href="/en/privacy">Privacy Notice</a> and the <a href="https://app.socialmediacorner.co/en/privacy">Studio privacy notice</a>. In Studio, “Download my data” in your account settings gives you a copy of your data (it includes the list of your Library files and their details; you can download the files themselves one by one from the Library) and “Delete account” deletes your account. Send requests to <!--email_off--><a href="mailto:info@saascorner.co">info@saascorner.co</a><!--/email_off-->; we reply within 30 days at the latest.</p>
 <h2>9. Changes</h2>
 <p>When we update this policy, we publish the new version on this page and change the “Last updated” date.</p>
 <h2>10. Contact</h2>

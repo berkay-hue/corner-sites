@@ -9,8 +9,8 @@
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
-// iki logo süzgeci), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch), varlik_yayin (K6: POST
-// /app/varlik/:id/yayin, Pro + hazır 1 MB video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
+// iki logo süzgeci), varlik_v (0054: imzalı GET /v/<id> Range 256 KB, şifreli nesne), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch), varlik_yayin (K6: POST
+// /app/varlik/:id/yayin, Pro + hazır 1 MB şifreli (0054) video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
 // plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı), editor_yaz (E1a: PUT
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
 // not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş), editor_revize (E4: aynı uç kip
@@ -21,7 +21,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
 registerHooks({
@@ -60,7 +60,7 @@ const { ORNEK_FILM_1 } = await import("../src/aivideo-istem.js");  // yalnız ve
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
 const GOC = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable",
-  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0051_marka_kit", "0052_editor_proje", "0053_editor_gecmis"]
+  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0054_varlik_sifre", "0051_marka_kit", "0052_editor_proje", "0053_editor_gecmis"]
   .filter(n => existsSync(new URL(`migrations/${n}.sql`, kok))).map(n => oku(`migrations/${n}.sql`));
 const SEMA = oku("schema.sql");
 
@@ -94,6 +94,7 @@ function d1(db) {
 
 const APP = "https://app.socialmediacorner.co", SITE = "app.socialmediacorner.co";
 const TOK = "E".repeat(43);
+const VARLIK_ANAHTAR = "a1".repeat(32), HEX64 = /^[0-9a-f]{64}$/;  // 0054: sahte ana sır (yalnız yerel ölçüm)
 function tazeDb() {
   const db = new DatabaseSync(":memory:");
   db.exec(SEMA);
@@ -200,16 +201,33 @@ async function tur(yol) {
   }
   if (yol === "varlik_yayin") {  // K6: POST /app/varlik/:id/yayin — kapı + plan (enterprise ≥ pro) + sahiplik + R2 get + ortak sayaç + KV put (akış, 1 MB)
     const R2B = new Uint8Array(1_000_000).map((_, i) => i % 251), konan = [];
-    const VARLIK = { get: async () => ({ body: new Response(R2B).body, size: R2B.length, httpMetadata: { contentType: "video/mp4" } }) };
+    const VARLIK = { get: async (k, o) => (HEX64.test(o?.ssecKey ?? "") ? { body: new Response(R2B).body, size: R2B.length, httpMetadata: { contentType: "video/mp4" } } : null) };  // 0054: şifreli
     const MEDYA = { get: async () => null, put: async (k, v) => { if (v instanceof ReadableStream) await v.pipeTo(new WritableStream()); konan.push(k); } };
-    const kenv = { ...env, VARLIK, MEDYA, PUBLISH_ENABLED: "1", PUBLISH_SITES: SITE, PUBLISH_PLATFORMS: "linkedin,instagram,tiktok" };
+    const kenv = { ...env, VARLIK, MEDYA, VARLIK_ANAHTAR, PUBLISH_ENABLED: "1", PUBLISH_SITES: SITE, PUBLISH_PLATFORMS: "linkedin,instagram,tiktok" };
     const uid = db.prepare("SELECT id FROM users").get().id;
-    const id = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, 'video', 'video/mp4', ?, ?, 'Video', '', 'hazir')")
+    const id = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum, sifre) VALUES (?, ?, 'video', 'video/mp4', ?, ?, 'Video', '', 'hazir', 1)")
       .run(uid, SITE, R2B.length, `v/${uid}/y`).lastInsertRowid);
     const r = await istek(kenv, {}, `/app/varlik/${id}/yayin`);
     if (r.status === 200 && (konan.length !== 2 || r.body?.size !== R2B.length || !/\/publish\/media\/[0-9a-f]{64}\.mp4$/.test(r.body?.url ?? "")))
       return { status: 599, body: { hata: "yayın kopyası yazılmadı", konan, body: r.body }, ms: 0 };
     return r;
+  }
+  if (yol === "varlik_v") {  // 0054: GET /v/<id> imzalı + Range (1 MB'lık şifreli videonun 256 KB'ı) — süre + satır + HMAC imza + hesap anahtarı türetme + R2 get (SSE-C)
+    const R2B = new Uint8Array(262_144).map((_, i) => i % 251);
+    const VARLIK = { get: async (k, o) => (HEX64.test(o?.ssecKey ?? "") && o?.range?.length === R2B.length ? { body: new Response(R2B).body, size: 1_000_000 } : null) };
+    const kenv = { ...env, VARLIK, VARLIK_ANAHTAR };
+    const uid = db.prepare("SELECT id FROM users").get().id, anahtar = `v/${uid}/r`;
+    const id = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum, sifre) VALUES (?, ?, 'video', 'video/mp4', 1000000, ?, 'Video', '', 'hazir', 1)")
+      .run(uid, SITE, anahtar).lastInsertRowid);
+    const s = Math.floor(Date.now() / 1000) + 600, h = createHmac("sha256", env.GEN_SALT).update(`v1|${id}|${anahtar}|${s}`).digest("hex");
+    const req = new Request(`https://forms.test/v/${id}?s=${s}&h=${h}`, { headers: { range: "bytes=0-262143", "cf-connecting-ip": "203.0.113.7" } });
+    dbMs = 0;
+    const t = cpu();
+    const res = await W.fetch(req, kenv, { waitUntil() {}, passThroughOnException() {} });
+    const n = (await res.arrayBuffer()).byteLength;
+    const ms = cpu() - t - dbMs;
+    if (res.status !== 206 || n !== R2B.length) return { status: res.status === 200 ? 599 : res.status, body: { hata: "Range okunmadı", n }, ms: 0 };
+    return { status: 200, body: null, ms };
   }
   if (yol === "editor_yaz" || yol === "editor_liste") {  // E1a: PUT /app/editor/:id (≈60 KB, 200 klip, tek sahiplik sorgusu) ve GET /app/editor (50 proje)
     const uid = db.prepare("SELECT id FROM users").get().id;

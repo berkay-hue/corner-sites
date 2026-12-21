@@ -25,13 +25,14 @@ const { publish } = await import("./publish.js");
 const { YAYIN_ROUTES, ROUTES, KIT_ROUTES } = await import("./varlik.js");
 const { MEDIA_MAX, MEDIA_PER_DAY, MEDIA_TTL, MEDIA_KEY } = await import("./publish-media.js");
 const { APP_ROUTES } = await import("./sites.js");
+const { hesapAnahtar } = await import("./varlik-depo.js");
 const worker = (await import("./index.js")).default;
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0016_publish", "0018_plans", "0023_email_verify", "0025_user_disable"]
   .map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -56,17 +57,24 @@ function d1(db) {
   };
   return { prepare: sql => stmt(sql), batch };
 }
+// R2 SSE-C öykünmesi: nesne put'taki ssecKey ile saklanır; şifreli nesne anahtarsız ya da başka anahtarla, düz nesne anahtarla
+// okunursa R2 gibi hata atar
+const ssec = (x, o) => {
+  if ((x.sk ?? null) === (o?.ssecKey ?? null)) return;
+  throw new Error(x.sk ? (o?.ssecKey ? "R2 SSE-C: yanlış anahtar" : "R2 SSE-C: anahtar gerekli") : "R2 SSE-C: düz nesnede anahtar");
+};
 // Sahte R2: get() akışlı gövde verir; arrayBuffer/text/json çağrılırsa test düşer (bayt belleğe okunmamalı). size ayrıca
 // verilebilir (25 MB üstü nesne bayt üretmeden). İptal edilen akışlar sayılır.
 function r2() {
   const store = new Map(), gets = [], cancels = [];
   return {
     store, gets, cancels,
-    koy(k, b, ct, size) { store.set(k, { b, ct, size: size ?? b.length }); },
+    koy(k, b, ct, size, sk = null) { store.set(k, { b, ct, size: size ?? b.length, sk }); },
     async get(k, o) {
       gets.push([k, o]);
       const x = store.get(k);
       if (!x) return null;
+      ssec(x, o);
       const body = new ReadableStream({ start(c) { if (x.b.length) c.enqueue(x.b); c.close(); }, cancel() { cancels.push(k); } });
       const yasak = () => { throw new Error("R2 gövdesi belleğe okunmamalı"); };
       return { body, size: x.size, httpMetadata: x.ct ? { contentType: x.ct } : {}, arrayBuffer: yasak, text: yasak, json: yasak, blob: yasak };
@@ -90,9 +98,12 @@ function kv() {
       const e = m.get(k);
       return e ? { value: new Response(e.value).body, metadata: e.metadata ?? null } : { value: null, metadata: null };
     },
+    dels: [],
+    async delete(k) { this.dels.push(k); m.delete(k); },
   };
 }
 
+const ANA = "ab".repeat(32);  // test VARLIK_ANAHTAR (64 hex)
 const APP = "https://app.socialmediacorner.co", SMC = "app.socialmediacorner.co";
 const hash = t => createHash("sha256").update(t).digest("hex");
 const tok = ch => ch.repeat(43);
@@ -118,7 +129,7 @@ const YAYIN_ON = { PUBLISH_ENABLED: "1", PUBLISH_SITES: `brandcorner.co,${SMC}`,
 function setup({ db = freshDb(), bayrak = "1", depo = true, medya = true, extra = {} } = {}) {
   const R2 = depo ? r2() : null, MEDYA = medya ? kv() : null;
   const env = { DB: d1(db), PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1", GEN_SALT: "s", AIVIDEO_F18: F18(bayrak), ALLOWED_HOSTS: SMC, ...YAYIN_ON,
-    ...(R2 && { VARLIK: R2 }), ...(MEDYA && { MEDYA }), ...extra };
+    ...(R2 && { VARLIK: R2, VARLIK_ANAHTAR: ANA }), ...(MEDYA && { MEDYA }), ...extra };
   const yayin = async (id, { token = tok("A"), body = {} } = {}) => {
     const headers = { "cf-connecting-ip": "10.0.0.1", "content-type": "application/json" };
     if (token) headers.authorization = `Bearer ${token}`;
@@ -135,14 +146,17 @@ function setup({ db = freshDb(), bayrak = "1", depo = true, medya = true, extra 
   };
   // Hazır varlık satırı + R2 nesnesi (ct: R2 httpMetadata.contentType; null → yok, satırın mime'ına düşer)
   let k = 0;
-  const varlik = (uid, tur = "gorsel", { site = SMC, durum = "hazir", mime, ct, bytes = BYTES(1000), size, boyut } = {}) => {
+  const varlik = (uid, tur = "gorsel", { site = SMC, durum = "hazir", mime, ct, bytes = BYTES(1000), size, boyut, sk = null } = {}) => {
     const m = mime || { video: "video/mp4", pdf: "application/pdf" }[tur] || "image/png";
     const anahtar = `v/${uid}/k6-${++k}`;
-    R2?.koy(anahtar, bytes, ct === undefined ? m : ct, size);
-    return Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, durum) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(uid, site, tur, m, boyut ?? size ?? bytes.length, anahtar, durum).lastInsertRowid);
+    R2?.koy(anahtar, bytes, ct === undefined ? m : ct, size, sk);
+    return Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, durum, sifre) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(uid, site, tur, m, boyut ?? size ?? bytes.length, anahtar, durum, sk ? 1 : 0).lastInsertRowid);
   };
-  return { db, env, R2, MEDYA, yayin, yukle, varlik };
+  // Şifreli (sifre = 1) varlık: nesne sahibinin hesap anahtarıyla (SSE-C) yazılı
+  const sifreli = async (uid, tur = "gorsel", o = {}) =>
+    varlik(uid, tur, { ...o, sk: await hesapAnahtar({ VARLIK_ANAHTAR: ANA }, uid, o.site ?? SMC) });
+  return { db, env, R2, MEDYA, yayin, yukle, varlik, sifreli };
 }
 const fails = (r, status, error) => { assert.equal(r.status, status, JSON.stringify(r.body)); assert.equal(r.body.error, error, JSON.stringify(r.body)); };
 const dosyaYazimi = M => M.puts.filter(p => !p.k.startsWith("cnt:"));
@@ -347,4 +361,69 @@ test("yönlendirme: APP_RE :id + alt yol; APP_ROUTES'ta; ayrı tablo (K1/K4 say�
   assert.deepEqual(Object.keys(YAYIN_ROUTES), ["POST varlik/:id/yayin"]);
   assert.equal(Object.keys(ROUTES).length, 9);
   assert.equal(Object.keys(KIT_ROUTES).length, 3);
+});
+
+test("şifreli varlık: R2 sahibinin anahtarıyla okunur, KV'ye düz kopya akar; başkası 404; ana sır yoksa 503 KV'ye yazmaz", async () => {
+  const s = setup();
+  const bytes = BYTES(777);
+  const id = await s.sifreli(1, "gorsel", { bytes });
+  const anahtar = s.db.prepare("SELECT anahtar FROM marka_varlik WHERE id = ?").get(id).anahtar;
+  const r = await s.yayin(id);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const sk1 = await hesapAnahtar({ VARLIK_ANAHTAR: ANA }, 1, SMC);
+  assert.deepEqual(s.R2.gets.at(-1), [anahtar, { ssecKey: sk1 }]);
+  const dosya = dosyaYazimi(s.MEDYA);
+  assert.deepEqual(s.MEDYA.m.get(dosya[0].k).value, bytes, "yayın kopyası düz bayt (platformlar okuyabilsin)");
+  assert.doesNotMatch(JSON.stringify(r.body), new RegExp(`${ANA}|${sk1}`), "anahtar yanıtta yok");
+  // Başka hesap aynı id ile: 404, R2'ye gidilmez
+  const gets = s.R2.gets.length;
+  fails(await s.yayin(id, { token: tok("M") }), 404, "not_found");
+  assert.equal(s.R2.gets.length, gets);
+  // Sahte R2 başka hesabın anahtarıyla okumayı reddeder (SSE-C öykünmesi)
+  const sk2 = await hesapAnahtar({ VARLIK_ANAHTAR: ANA }, 2, SMC);
+  await assert.rejects(s.R2.get(anahtar, { ssecKey: sk2 }), /yanlış anahtar/);
+  // Ana sır yok: şifreli varlık 503 not_ready, KV'ye (sayaç dahil) yazılmaz; düz (sifre = 0) varlık çalışmaya devam eder
+  const t = setup({ extra: { VARLIK_ANAHTAR: "" } });
+  const sid = await t.sifreli(1, "gorsel");
+  fails(await t.yayin(sid), 503, "not_ready");
+  assert.equal(t.MEDYA.puts.length, 0);
+  assert.equal((await t.yayin(t.varlik(1, "gorsel"))).status, 200);
+});
+
+test("hesap silme: bu hesabın yayın kopyaları (MEDYA) silinir; başkasının kopyası ve 8 günden eski işler dokunulmaz", async () => {
+  const db = freshDb();
+  for (const n of ["0027_publish_tiktok", "0033_publish_youtube"]) db.exec(read(`../migrations/${n}.sql`));
+  const s = setup({ db });
+  // A (1) kendi varlıklarını yayınlar; M (2) de kendi kopyasını oluşturur
+  const a = await s.yayin(await s.sifreli(1, "gorsel"));
+  const a2 = await s.yayin(s.varlik(1, "video"));
+  const m = await s.yayin(s.varlik(2, "gorsel"), { token: tok("M") });
+  for (const x of [a, a2, m]) assert.equal(x.status, 200, JSON.stringify(x.body));
+  const key = u => new URL(u).pathname.split("/").pop();
+  const hesap = Number(db.prepare("INSERT INTO social_accounts (user_id, platform, handle, external_id, status) VALUES (1, 'instagram', 'h', 'ig1', 'connected')")
+    .run().lastInsertRowid);
+  const acc = () => hesap;
+  const is = (uid, media, opts, gun = 0) => db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body,
+    media_url, body_hash, platform_opts, updated_at) VALUES (?, ?, ?, ?, 'instagram', 'x', ?, 'h', ?, datetime('now', ?))`)
+    .run(uid, SMC, acc(uid), `ig${uid}`, media, opts, `-${gun} days`);
+  is(1, a.body.url, null);
+  // Karusel öğesi olarak kopya + A'nın işine konmuş başkasının (M) herkese açık adresi
+  is(1, null, JSON.stringify({ items: [a2.body.url, m.body.url] }));
+  // 8 günden eski iş: bakılmaz (gerçekte kopya 7 gün TTL ile çoktan düşmüştür; burada sahte KV'de durduğu için kalır)
+  const a3 = await s.yayin(s.varlik(1, "gorsel"));
+  is(1, a3.body.url, null, 9);
+  const salt = Buffer.alloc(16, 3), pw = "parola-12345";
+  const b64u = b => Buffer.from(b).toString("base64url");
+  const { pbkdf2Sync } = await import("node:crypto");
+  db.prepare("UPDATE users SET pass = ? WHERE id = 1").run(`pbkdf2$10000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 10000, 32, "sha256"))}`);
+  const req = new Request("https://api.socialmediacorner.co/app/account/delete", { method: "POST",
+    headers: { authorization: `Bearer ${tok("A")}`, "content-type": "application/json", "cf-connecting-ip": "10.0.0.1" }, body: JSON.stringify({ password: pw }) });
+  const r = await platform(req, new URL(req.url), s.env, APP, async () => {});
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.equal(s.MEDYA.m.has(key(a.body.url)), false, "A'nın kopyası silindi");
+  assert.equal(s.MEDYA.m.has(key(a2.body.url)), false, "A'nın karusel kopyası silindi");
+  assert.equal(s.MEDYA.m.has(key(m.body.url)), true, "M'nin kopyası kalır (meta.user başka)");
+  assert.ok(!s.MEDYA.dels.includes(key(m.body.url)));
+  assert.ok(!s.MEDYA.dels.includes(key(a3.body.url)), "8 günden eski işe bakılmaz");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM publish_jobs WHERE user_id = 1").get().n, 0);
 });

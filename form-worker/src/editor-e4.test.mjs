@@ -36,7 +36,7 @@ const worker = (await import("./index.js")).default;
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const GOC0 = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify", "0025_user_disable",
-  "0036_llm_usage", "0050_marka_varlik", "0052_editor_proje"];
+  "0036_llm_usage", "0050_marka_varlik", "0054_varlik_sifre", "0052_editor_proje"];
 const GOC = [...GOC0, "0053_editor_gecmis"];
 
 function d1(db) {
