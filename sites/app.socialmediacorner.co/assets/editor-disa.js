@@ -1,4 +1,4 @@
-/* editor-disa.js?v=f2 — SMC Editör E1b: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f3 — SMC Editör E1b+E2: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
    klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (kaynakların
    ses izleri decodeAudioData ile 48 kHz'e çözülür, kesim/sıraya göre tek AudioBuffer'a yerleşir) → SmcVideoKodla.kodlaSonuc.
@@ -250,8 +250,9 @@
   /* ---------- ses ---------- */
   /* sesYerlestir(out, klipler, id, kaynak, C) → yerleşen örnek sayısı. out: 2 kanallı çıktı AudioBuffer (SR); kaynak: çözülmüş
      AudioBuffer. id'yi kullanan her video klibin [bas, bit) kaynak aralığı, çizelgedeki başlangıcına kopyalanır; tek kanal iki
-     kanala gider; klip sınırlarında KENAR örneklik yumuşatma (çıt sesi olmasın). */
-  function sesYerlestir(out, klipler, id, kaynak, C) {
+     kanala gider; klip sınırlarında KENAR örneklik yumuşatma (çıt sesi olmasın). kazancF(klip, i) (E2, isteğe bağlı): klip ses
+     düzeyi 0..2 (sessiz = 0 → klip yerleşmez). */
+  function sesYerlestir(out, klipler, id, kaynak, C, kazancF) {
     if (!out || !kaynak || !(kaynak.length > 0)) return 0;
     const osr = out.sampleRate || SR, ksr = kaynak.sampleRate || osr, oran = ksr / osr;
     const kn = Math.max(1, kaynak.numberOfChannels || 1), cikis = [], giris = [];
@@ -261,6 +262,8 @@
     for (let i = 0; i < klipler.length; i++) {
       const k = klipler[i];
       if (!klipVideoMu(k) || C.varlikId(k.kaynak) !== id) continue;
+      const kz = typeof kazancF === 'function' ? kazancF(k, i) : 1;
+      if (!(kz > 0)) continue;
       const bas = Math.round(C.klipBaslangic(klipler, i) * osr), n = Math.round((C.klipBaslangic(klipler, i) + C.klipSure(k)) * osr) - bas;
       const ko = Math.round(k.bas * ksr);
       for (let c = 0; c < cikis.length; c++) {
@@ -270,7 +273,7 @@
           if (oi >= hedef.length) break;
           if (ki < 0 || ki >= kaynakK.length) continue;
           const g = Math.min(1, j / KENAR, (n - 1 - j) / KENAR);
-          hedef[oi] = kaynakK[ki] * (g > 0 ? g : 0);
+          hedef[oi] = kaynakK[ki] * (g > 0 ? g : 0) * kz;
         }
       }
       toplam += n;
@@ -323,7 +326,7 @@
       if (iptalMi(o.sinyal)) throw hata('iptal');
       const buf = await coz(g, ab);
       ab = null;
-      if (buf) yer += sesYerlestir(out, kl, id, buf, C);
+      if (buf) yer += sesYerlestir(out, kl, id, buf, C, o.kazanc);
       if (o.ilerleme) o.ilerleme((x + 1) / videoIdler.length);
     }
     return yer > 0 ? out : null;
@@ -470,7 +473,11 @@
     const vd = await varlikDenetle(kl, C, V, sinyal);
     if (!vd.ok) throw hata(vd.kod, vd.p);
     const videoVar = kl.some(klipVideoMu);
-    const yb = await yolBul(o.env || ortam(g), K, { oran: json.oran, kisa: o.kisa, ses: videoVar }, C);
+    /* E2 (editor-ses): müzik/seslendirme/klip düzeyi/geçiş miksi ve kararma + altyazı + logo katmanı — önizlemeyle aynı işlevler */
+    const E2 = o.E2 && o.E2.mod ? o.E2 : null, e2Ses = !!(E2 && E2.mod.sesVarMi(json, E2.hazir));
+    const kt = E2 ? E2.mod.katman(json, E2.hazir, C) : null;
+    const sesGerek = videoVar || e2Ses;
+    const yb = await yolBul(o.env || ortam(g), K, { oran: json.oran, kisa: o.kisa, ses: sesGerek }, C);
     if (yb.yol === 'yok') throw hata('destek');
     yb.uyarilar.forEach(uyari);
     if (iptalMi(sinyal)) throw hata('iptal');
@@ -479,9 +486,18 @@
     let baglam = null, aktifVideo = null;
     try {
       let ses = null;
-      if (videoVar && yb.yol !== 'webcodecs-sessiz') {
+      if (sesGerek && yb.yol !== 'webcodecs-sessiz') {
         ilerle(0.05, 'ses');
-        ses = await sesHazirla({ klipler: kl, url: vd.url, C, g, getir: o.getir || (g.fetch && g.fetch.bind(g)), sinyal, ilerleme: r => ilerle(0.05 + 0.1 * r, 'ses') });
+        if (videoVar) {
+          ses = await sesHazirla({ klipler: kl, url: vd.url, C, g, getir: o.getir || (g.fetch && g.fetch.bind(g)), sinyal, ilerleme: r => ilerle(0.05 + 0.1 * r, 'ses'),
+            kazanc: E2 ? k => E2.mod.klipKazanc(k) : null });
+        }
+        if (E2 && (ses || e2Ses)) {
+          if (!ses) ses = bufferYap(g, Math.max(1, Math.ceil(sure * SR)));
+          const mk = e2Ses ? await E2.mod.muzikUret(json, { sr: SR, sure: ses.length / SR, sinyal }) : null;
+          if (iptalMi(sinyal)) throw hata('iptal');
+          E2.mod.miksUygula([ses.getChannelData(0), ses.getChannelData(1)], json, { muzik: mk, hazir: E2.hazir, sr: SR, C });
+        }
         if (ses && gercek) {
           /* tıklamada kurulan bağlam (jest içinde sürdürüldü); verilmediyse yedek (jest dışı: Safari'de askıda kalabilir,
              video-kodla resume beklemesini iptal + zaman aşımıyla yarıştırır) */
@@ -503,7 +519,9 @@
           ciz(ctx, el, w, h, kip, C);
           H.birakOnce(e.index);
         }
+        if (kt) kt.gecisCiz(ctx, w, h, t);
         O.metinCiz(ctx, w, h, C.aktifMetinler(metinler, t));
+        if (kt) kt.ustCiz(ctx, w, h, t);
       }
       /* gerçek zamanlı (MediaRecorder): senkron; oynayan video kaynakT'ye yakın tutulur, yüklenirken önceki kare kalır.
          Yükleme hatası (bu ya da sıradaki klip) akisHata'ya yazılır; sonraki karede klip_hata atılır → kayıt durur, klip atlanmaz
@@ -535,7 +553,9 @@
         siyah(ctx, w, h);
         ciz(ctx, el, w, h, kip, C);
         H.birakOnce(e.index);
+        if (kt) kt.gecisCiz(ctx, w, h, t);
         O.metinCiz(ctx, w, h, C.aktifMetinler(metinler, t));
+        if (kt) kt.ustCiz(ctx, w, h, t);
       }
       const r = await K.kodlaSonuc({
         w, h, fps: K.FPS, sure, ses, baglam, yol: yb.yol, codec: yb.codec, mime: yb.mime, sinyal, onek: 'editor-disa', ios: o.ios,

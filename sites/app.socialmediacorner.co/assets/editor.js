@@ -1,4 +1,4 @@
-/* editor.js?v=f6 — SMC Editör (E1a + E1b + E5) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f7 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
@@ -487,7 +487,7 @@ function basla(a){
     try{TF=new Intl.DateTimeFormat(DIL==='en'?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_){TF=null}
     var HVC=false;
     try{var tv=d.createElement('video');HVC=typeof tv.canPlayType==='function'&&tv.canPlayType(HEVC_TIP)!==''}catch(_){HVC=false}
-    var S={liste:[],proje:null,sec:-1,kaydedildi:false},P=null,U={},surukle=-1,cikisDinle=false;
+    var S={liste:[],proje:null,sec:-1,kaydedildi:false},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
     var disaB=d.getElementById('ed-disa'),DS=null,SON=null;
 
     /* ---- küçük DOM yardımcıları ---- */
@@ -529,7 +529,7 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){if(P){P.yokEt();P=null}}
+    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;U={};kirliKur();urlYaz(0);disaDurum();
       temizle(kokEl);
@@ -723,6 +723,13 @@ function basla(a){
       mk.appendChild(el('p','ince ed-ipucu',T('metin_ipucu'),{id:'ed-metin-ipucu'}));
       var mUl=el('ul','ed-metin-liste');var mBos=el('p','ince ed-bos',T('metin_bos'));
       mk.appendChild(mUl);mk.appendChild(mBos);bol.appendChild(mk);
+      // E2 ses ve görünüm (editor-ses.js; yoksa bölüm yok)
+      var ES=kok.smcEditorSes;
+      if(ES&&typeof ES.kur==='function'){
+        E2=ES.kur({belge:d,dil:DIL,projeId:p.id,ornek:!!ORNEK,V:V,C:C,bildir:a.bildir,
+          al:function(){return S.proje.json},kur:jsonKur,degisti:function(k){if(S.proje===p)degisti(false,k)}});
+        bol.appendChild(E2.panel());
+      }
       kokEl.appendChild(bol);
       if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(ayar);
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.yk=yk;U.ykM=ykM;U.ykP=ykP;U.kutB=kutB;U.ad=adI;
@@ -774,7 +781,7 @@ function basla(a){
       if(S.sec>=js.klipler.length)S.sec=js.klipler.length-1;
       if(U.tNot){delete U.tNot.dataset.hata;U.tNot.hidden=true}
       cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
-      if(P)P.yukle(js.klipler,js.oran,kipAl(js),js.metinler);
+      if(P)P.yukle(js.klipler,js.oran,kipAl(js),js.metinler,E2?E2.ek():null);
       zamanCiz();kirliKur();disaDurum();
     }
 
@@ -875,6 +882,7 @@ function basla(a){
       sagB.addEventListener('click',function(){tasi(S.sec,S.sec+1)});
       silB.addEventListener('click',function(){klipSil(S.sec)});
       e.appendChild(bolB);e.appendChild(solB);e.appendChild(sagB);e.appendChild(silB);ic.appendChild(e);
+      if(E2)ic.appendChild(E2.klipAyar(i));
     }
 
     /* ---- metin katmanı ---- */
@@ -964,7 +972,7 @@ function basla(a){
       /* AudioContext bu tıklamada (jest içinde) kurulur ve sürdürülür; Safari'de await zinciri sonrası kurulan bağlam askıda kalır.
          aktar her durumda kapatır. */
       var bg=typeof D.baglamKur==='function'?D.baglamKur(kok):null;
-      D.aktar({json:p.json,ad:p.ad||T('adsiz'),kip:kipAl(p.json),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,baglam:bg,
+      D.aktar({json:p.json,ad:p.ad||T('adsiz'),kip:kipAl(p.json),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,baglam:bg,E2:E2?E2.disa():null,
         ilerleme:function(r,asama){
           if(!canli())return;var y=Math.round(r*100),m=D.metin(DIL,asama,{p:y});
           U.disaP.value=y;U.disaP.setAttribute('aria-valuetext',m);
@@ -996,6 +1004,7 @@ function basla(a){
       var h=C.dogrula(p.json);
       if(h){a.bildir(h.hata==='boyut'?T('boyut_asim'):T('dogrula'),'hata');return}
       if(C.metinlerDogrula(p.json.metinler)){a.bildir(T('metin_kayit'),'hata');return}
+      var e2h=E2?E2.dogrula():'';if(e2h){a.bildir(e2h,'hata');return}
       var bd=C.boyutDurum(p.json),gonderilen=C.serilestir(p.json),govde=kayitGovde(p);
       var bitir=a.mesgul(b,T('kaydediliyor'));
       a.istek('/app/editor/'+p.id,'PUT',govde).then(function(j){

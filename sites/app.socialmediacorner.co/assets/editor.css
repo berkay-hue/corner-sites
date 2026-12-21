@@ -1,5 +1,6 @@
-/* editor.css?v=f4 — SMC Editör (E1a + E1b + E5) sayfası: /editor, /en/editor.
+/* editor.css?v=f5 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    İskelet: başlık + "MP4 dışa aktar / Export MP4" (proje açık ve klip varken etkin) + bayrak kapalı boş durumu + #ed-kok (editor.js çizer).
+   f5 (E2): "Ses ve görünüm" bölümü (.ed-e2: müzik, seslendirme + satır içi hak onayı, altyazı, logo) + seçili klipte ses düzeyi/sessiz/geçiş (.ed-e2-klip).
    f4 (E5): dışa aktarma sonucu (.ed-sonuc: İndir / Kütüphaneye kaydet / Yayınla / Paylaş, kanal satırı, 25 MB uyarısı) + yayın kartı
      (studyo-kurgu-yayin.js .kr-yayin) .ed-yy-kart altında; kart kuralları aivideo.css .av-yy-kart kopyası (editör aivideo.css yüklemez).
    f3 (E1b): Yakında rozeti kalktı; dışa aktarma paneli (durum, ilerleme, uyarılar, İptal) + metin katmanı bölümü.
@@ -84,6 +85,24 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-metin-oge{display:grid;gap:var(--s2);min-width:0;padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .ed-metin-b{font:var(--t-14-k);color:var(--ink);margin:0}
 .ed-metin-alan{min-width:0}
+/* ses ve görünüm (E2) */
+.ed-e2{display:grid;gap:var(--s2);min-width:0}
+.ed-e2-grup{display:grid;gap:var(--s2);min-width:0;margin:0;padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.ed-e2-bas{padding:0;font:var(--t-14-k);color:var(--ink)}
+.ed-e2-alan{display:grid;gap:var(--s0);min-width:0}
+.ed-e2-ay{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:var(--s2) var(--g2);min-width:0}
+.ed-e2-ay[hidden],.ed-e2-alan[hidden],.ed-e2-onay[hidden]{display:none}
+.ed-e2-sec,.ed-e2-metin{width:100%;min-width:0}
+.ed-e2-metin{resize:vertical}
+.ed-e2-satir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+.ed-e2-durum{font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
+.ed-e2-kutu{display:flex;align-items:center;gap:var(--s1);font:var(--t-13);color:var(--ink);cursor:pointer}
+.ed-e2-kutu input{accent-color:var(--accent-isaret)}
+.ed-e2-onay{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0;padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+.ed-e2-onay-m{flex:1 1 100%;margin:0;font:var(--t-13);color:var(--ink);overflow-wrap:anywhere}
+.ed-e2-klip{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:var(--s2) var(--g2);align-items:start;min-width:0;padding-top:var(--s2);border-top:1px solid var(--line)}
+.ed-e2-klip:empty{display:none}
+.ed-e2-klip p{margin:0}
 /* dışa aktarma paneli (E1b) */
 .ed-disa-panel{display:grid;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .ed-disa-panel[hidden]{display:none}
@@ -187,7 +206,7 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-klip-sec{transition:none}
 }
 @media (forced-colors:active){
-  .ed-metin-oge,.ed-disa-panel,.ed-sonuc-uyari,.ed-yy-kart>.kr-yayin{border-color:CanvasText}
+  .ed-metin-oge,.ed-disa-panel,.ed-sonuc-uyari,.ed-yy-kart>.kr-yayin,.ed-e2-grup,.ed-e2-onay{border-color:CanvasText}
   .ed-klip-sec[aria-pressed="true"],.ed-sec-tur [aria-pressed="true"]{border-color:Highlight;outline:1px solid Highlight}
   .ed-cakisma{border-color:CanvasText}
   .ed-tuval-k{border:1px solid CanvasText}
