@@ -1,5 +1,6 @@
-/* editor-ai-panel.js?v=f2 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
-   geri bildirim) arayüzü (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
+/* editor-ai-panel.js?v=f3 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+   geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
+   "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
 
    KULLANIM: var p = smcEditorAIPanel.kur(kap, {
@@ -72,9 +73,18 @@ var M={
     bos_proje:'Önce kütüphaneden en az bir klip ekle.',
     revize_baslik:'AI ile düzelt',
     revize_etiket:'Ne değişsin?',
-    revize_ipucu:'Örnek: ilk sahneyi kısalt, sona çağrı metni ekle.',
+    revize_ipucu:'Ne istediğini kısaca yaz ya da bir örneğe dokun.',
+    kapsam:'AI görüntüyü ve sesi görmez; kesimleri, sırayı, süreleri, geçişleri ve ekrandaki yazıları değiştirir.',
+    ornekler_etiket:'Örnek istekler',
+    ornek1:'İlk sahneyi kısalt',
+    ornek2:'Sona çağrı metni ekle',
+    ornek3:'Geçişleri yumuşat',
+    gorsel_uyari:'Bu bir görüntü düzenlemesi gibi görünüyor; Editör renk, kıyafet, nesne ya da yüz değiştiremez. İstek gönderilmedi, kredi harcanmadı.',
+    yine_gonder:'Yine de gönder',
+    tumunu_ac:'Tümünün kilidini aç',
+    tumu_acildi:'Tüm kilitler açıldı. AI\'ın değiştirebileceği öğe: {n}. Geri almak için Ctrl+Z ya da ⌘Z.',
     kilitsiz:'AI\'ın değiştirebileceği öğe: {n}',
-    hepsi_kilitli:'Tüm öğeler kilitli. Düzeltmek için en az bir öğenin rozetinden kilidini aç.',
+    hepsi_kilitli:'Tüm öğeler kilitli, bu yüzden Düzelt kapalı. AI\'ın değişiklik yapabilmesi için "Tümünün kilidini aç"a bas ya da bir öğenin rozetinden kilidini aç.',
     duzelt:'Düzelt',
     rozet_ai:'AI',
     rozet_kilitle:'AI öğesi, değişmesin diye kilitle',
@@ -144,9 +154,18 @@ var M={
     bos_proje:'Add at least one clip from your library first.',
     revize_baslik:'Revise with AI',
     revize_etiket:'What should change?',
-    revize_ipucu:'Example: shorten the first scene, add a call to action at the end.',
+    revize_ipucu:'Describe briefly what you want, or tap an example.',
+    kapsam:'AI cannot see the picture or hear the sound; it changes cuts, order, durations, transitions and on-screen text.',
+    ornekler_etiket:'Example requests',
+    ornek1:'Shorten the first scene',
+    ornek2:'Add a call to action at the end',
+    ornek3:'Smooth the transitions',
+    gorsel_uyari:'This looks like a picture edit; the Editor cannot change colours, clothing, objects or faces. Nothing was sent and no credits were used.',
+    yine_gonder:'Send anyway',
+    tumunu_ac:'Unlock all',
+    tumu_acildi:'All items unlocked. Items AI can change: {n}. Press Ctrl+Z or ⌘Z to undo.',
     kilitsiz:'Items AI can change: {n}',
-    hepsi_kilitli:'Every item is locked. Unlock at least one item from its badge to revise.',
+    hepsi_kilitli:'Every item is locked, so Revise is off. Press "Unlock all", or unlock an item from its badge, to let AI make changes.',
     duzelt:'Revise',
     rozet_ai:'AI',
     rozet_kilitle:'AI item, lock it to keep it',
@@ -180,6 +199,29 @@ var M={
   }
 };
 var TONLAR=['samimi','kurumsal','enerjik','sakin','eglenceli'];
+/* E8 görüntü düzenlemesi sezgisi (TR + EN): Editör pikselleri değiştiremez (renk, kıyafet, nesne silme, arka plan, yüz…). Yalnız uyarı
+   içindir, isteği engellemez ("Yine de gönder"). Önek listesi sözcük başına bakar; "yüz/face/saç" gibi kısa sözcükler tam eşleşir
+   ("yüzde", "facebook" yakalanmasın). Çıplak "sil/kaldır/remove" bilerek yok: "ilk sahneyi kaldır" geçerli bir kurgu isteğidir. */
+var GORSEL_ONEK=['giy','kıyafet','elbise','tişört','gömlek','ceket','şapka','renk','rengi','boya','arkaplan','makyaj','nesne','filtre',
+  'bulanık','parlaklı','kontrast','retuş','gözlük','gülümse','görüntüdeki','fotoğraftaki','resimdeki',
+  'dress','outfit','cloth','shirt','jacket','color','colour','recolo','paint','background','erase','mirror','makeup','hair','blur',
+  'brightness','filter','retouch','contrast','smil','glasses'];
+var GORSEL_TAM=['yüz','yüzü','yüzünü','yüzler','yüzleri','yüzlerini','yüzündeki','saç','saçı','saçını','saçları','saçlarını','ayna','aynayı',
+  'face','faces','facial','wear','wearing','object','objects','hat','hats'];
+function gorselSozcuk(m){
+  var t=m.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  for(var i=0;i<t.length;i++){
+    var w=t[i];
+    if(GORSEL_TAM.indexOf(w)>=0)return true;
+    for(var k=0;k<GORSEL_ONEK.length;k++)if(w.indexOf(GORSEL_ONEK[k])===0)return true;
+    if(w==='arka'&&t[i+1]&&t[i+1].indexOf('plan')===0)return true;
+  }
+  return false;
+}
+function gorselMi(m){
+  if(typeof m!=='string'||!m.trim())return false;
+  return gorselSozcuk(m.toLocaleLowerCase('tr-TR'))||gorselSozcuk(m.toLocaleLowerCase('en-US'));
+}
 var KIPLER=['kurgu','revize','elle'];
 var NS='http://www.w3.org/2000/svg';
 var sayac=0;
@@ -277,23 +319,39 @@ function kur(kap,o){
 
   var revK=el('div','eap-revize',null,{role:'group','aria-labelledby':on+'rev-b'});
   revK.appendChild(el('h3','eap-alt-baslik',T('revize_baslik'),{id:on+'rev-b'}));
+  // E8: ne yapabildiği baştan söylenir (görüntüyü/sesi görmez) + örnek çipler + görüntü düzenlemesi uyarısı
+  var revKapsam=el('p','ince eap-kapsam',T('kapsam'),{id:on+'rev-kapsam'});
   var revEt=el('label','etiket',T('revize_etiket'),{'for':on+'rev-not'});
-  var revNot=el('textarea','kutu eap-revize-not',null,{id:on+'rev-not',rows:'2','aria-describedby':on+'rev-ipucu '+on+'rev-kredi'});
+  var revNot=el('textarea','kutu eap-revize-not',null,{id:on+'rev-not',rows:'3',
+    'aria-describedby':on+'rev-kapsam '+on+'rev-ipucu '+on+'rev-gorsel '+on+'rev-kredi'});
   revNot.maxLength=SB.REVIZE.istek;
+  var revOrnek=el('div','eap-ornekler',null,{role:'group','aria-label':T('ornekler_etiket')});
+  var ornekB=['ornek1','ornek2','ornek3'].map(function(k){
+    var b=dugme('btn btn-cizgi btn-kucuk eap-ornek',T(k));revOrnek.appendChild(b);return b;
+  });
   var revIpucu=el('p','ince',T('revize_ipucu')+' '+T('sinir_ipucu',{max:SB.REVIZE.istek}),{id:on+'rev-ipucu'});
+  var revGorsel=el('div','eap-gorsel',null,{id:on+'rev-gorsel'});revGorsel.hidden=true;
+  if(!duyurF)revGorsel.setAttribute('role','status');
+  var revGorselP=el('p','eap-gorsel-metin',T('gorsel_uyari'));
+  var yineB=dugme('btn btn-cizgi btn-kucuk eap-yine-gonder',T('yine_gonder'));
+  revGorsel.appendChild(revGorselP);revGorsel.appendChild(yineB);
   var revKredi=el('p','ince eap-kredi',T('kredi',{n:SB.REVIZE_KREDI}),{id:on+'rev-kredi'});
   var revSay=el('p','ince eap-kilitsiz',null,{id:on+'rev-say'});
   var revKilitli=el('p','ince eap-hepsi-kilitli',null,{id:on+'rev-kilitli'});revKilitli.hidden=true;
   var revSira=el('div','eap-sira');
   var duzeltB=dugme('btn btn-ana btn-kucuk eap-duzelt',T('duzelt'),{'aria-describedby':on+'rev-say '+on+'rev-kilitli'});
+  var tumunuAcB=dugme('btn btn-cizgi btn-kucuk eap-tumunu-ac',T('tumunu_ac'),{'aria-describedby':on+'rev-kilitli'});tumunuAcB.hidden=true;
   var revDurdurB=dugme('btn btn-cizgi btn-kucuk eap-revize-durdur',T('durdur'));revDurdurB.hidden=true;
-  revSira.appendChild(duzeltB);revSira.appendChild(revDurdurB);
-  [revEt,revNot,revIpucu,revKredi,revSay,revKilitli,revSira].forEach(function(x){revK.appendChild(x)});
+  revSira.appendChild(duzeltB);revSira.appendChild(tumunuAcB);revSira.appendChild(revDurdurB);
+  // revize hatası düzelt alanının içinde, düğmelerin hemen altında durur (sayfanın başka yerinde değil)
+  var hataP=el('p','eap-hata',null,{role:'alert'});hataP.hidden=true;
+  [revKapsam,revEt,revNot,revOrnek,revIpucu,revGorsel,revKredi,revSay,revSira,revKilitli,hataP].forEach(function(x){revK.appendChild(x)});
   kok2.appendChild(revK);
 
   var durumP=el('p','ince eap-durum');if(!duyurF)durumP.setAttribute('role','status');durumP.hidden=true;
-  var hataP=el('p','eap-hata',null,{role:'alert'});hataP.hidden=true;
-  kok2.appendChild(durumP);kok2.appendChild(hataP);
+  // pencere kapalıyken gelen AI ile kurgula hatası araç çubuğunun altında (düzelt alanında değil)
+  var kurguHataP=el('p','eap-hata eap-kurgu-hata',null,{role:'alert'});kurguHataP.hidden=true;
+  kok2.appendChild(durumP);kok2.appendChild(kurguHataP);
 
   var sonucK=el('div','eap-sonuc');sonucK.hidden=true;
   var uyariB=el('h3','eap-alt-baslik',T('uyari_baslik'),{id:on+'uyari-b'});
@@ -385,13 +443,15 @@ function kur(kap,o){
   }
   /* Dışa açık guncelle: editör her elle değişiklikten sonra çağırır (önce elle kilitleme, sonra çizim). Panel içi çağrılar yalnız
      ciz() kullanır: adim() editörün değişikliği SÜRERKEN çağrılır, o anda projeYaz ile araya girmek editörün yazımını ezebilir. */
-  function guncelle(){if(s.yok)return;esitle();ciz()}
+  function guncelle(){if(s.yok)return;esitle();yaz(hataP,'');ciz()}
   function ciz(){
     if(s.yok)return;
     var j=json(),n=kilitsizSay(j,A.kilitliMi),top=ogeSay(j),bos=top===0;
     revSay.textContent=bos?T('bos_proje'):T('kilitsiz',{n:n});
     yaz(revKilitli,!bos&&n===0?T('hepsi_kilitli'):'');
     duzeltB.disabled=!!s.calisan||n===0;
+    tumunuAcB.hidden=bos||n>0;tumunuAcB.disabled=!!s.calisan;
+    yineB.disabled=duzeltB.disabled;
     kurgulaB.disabled=!!s.calisan;
     geriB.disabled=!!s.calisan||!A.geriAlinabilir(s.yigin);
     yineleB.disabled=!!s.calisan||!A.yinelenebilir(s.yigin);
@@ -407,6 +467,7 @@ function kur(kap,o){
       if(acik){prog.value=0;ilerP.textContent=T('analiz')}
     }else{
       revDurdurB.hidden=!acik;revNot.disabled=acik;
+      ornekB.forEach(function(b){b.disabled=acik});
     }
     ciz();
   }
@@ -479,7 +540,7 @@ function kur(kap,o){
       uyarilariYaz(u.uyari,r.ozet.uyarilar);
       if(nesne(r.yanit.kredi)&&typeof o.krediYenile==='function')o.krediYenile(r.yanit.kredi);
       gbAc(kip);
-      if(kip==='kurgu')dlgKapat();else revNot.value='';
+      if(kip==='kurgu'){dlgKapat();yaz(kurguHataP,'')}else{revNot.value='';yaz(hataP,'');gorselGizle()}
       bildir(T(kip+'_tamam'));
       ciz();
       return;
@@ -491,7 +552,7 @@ function kur(kap,o){
     if(nesne(h)&&h._s===402&&typeof h.error!=='string'){var c={error:'kredi'};for(var k in h)if(has.call(h,k)&&k!=='error')c[k]=h[k];h=c}
     if(nesne(h)&&h.error==='kredi'&&typeof o.krediYenile==='function')o.krediYenile(null);
     yaz(hataKutusu,A.hataMetin(h,dil));
-    if(kip==='kurgu'&&!s.dlgAcik)yaz(hataP,A.hataMetin(h,dil));
+    if(kip==='kurgu'&&!s.dlgAcik)yaz(kurguHataP,A.hataMetin(h,dil));
   }
 
   /* ---- E3: AI ile kurgula ---- */
@@ -512,7 +573,7 @@ function kur(kap,o){
   }
   function kurguBaslat(){
     if(s.yok||s.calisan)return;
-    yaz(dlgHata,'');yaz(hataP,'');
+    yaz(dlgHata,'');yaz(kurguHataP,'');
     esitle();
     var nh=A.notHazirla(notOku(),true);
     if(!nh.ok){yaz(dlgHata,A.hataMetin(nh.hata,dil));return}
@@ -532,12 +593,15 @@ function kur(kap,o){
   }
 
   /* ---- E4: AI ile düzelt ---- */
-  function revizeBaslat(){
+  /* atla: "Yine de gönder" (görüntü düzenlemesi uyarısı geçilir). Uyarıda istek gönderilmez, kredi düşmez. */
+  function revizeBaslat(atla){
     if(s.yok||s.calisan)return;
     yaz(hataP,'');
     esitle();
     var ist=revNot.value;
-    if(!A.duz(ist)){yaz(hataP,A.hataMetin({error:'bad_input',field:'istek'},dil));revNot.focus();return}
+    if(!A.duz(ist)){gorselGizle();yaz(hataP,A.hataMetin({error:'bad_input',field:'istek'},dil));revNot.focus();return}
+    if(atla!==true&&gorselMi(ist)){gorselGoster(true);return}
+    gorselGizle();
     if(kilitsizSay(json(),A.kilitliMi)===0){ciz();return}
     var L=bilgiler(json());
     if(!L.length){yaz(hataP,T('bos_proje'));return}
@@ -551,6 +615,36 @@ function kur(kap,o){
       bildir(T('revize_gidiyor'));
       return istekGonder(oz,function(g2){return A.revizeGovde(g2.surum,ist,s.sonNot,oz.klipler,ku.kurgu)});
     },analizSonu).then(function(r){bitir('revize',r,L,hataP)});
+  }
+
+  function gorselGizle(){revGorsel.hidden=true}
+  /* duyur: Düzelt'e basıldığında uyarı ekran okuyucuya da söylenir (yazarken yalnız görünür, her tuşta okunmaz) */
+  function gorselGoster(duyur){
+    revGorsel.hidden=false;
+    if(duyur&&duyurF)duyurF(T('gorsel_uyari'));
+  }
+  function revNotDegisti(){
+    yaz(hataP,'');
+    if(gorselMi(revNot.value))gorselGoster(false);else gorselGizle();
+  }
+  function ornekSec(b){
+    if(revNot.disabled)return;
+    revNot.value=b.textContent;
+    yaz(hataP,'');gorselGizle();
+    revNot.focus();
+  }
+  /* E8 "Tümünün kilidini aç": kilitliListe'deki her öğe (kullanıcı öğeleri, kilitli AI öğeleri, kilitli geçişler) kilitAc ile açılır.
+     Kilit kuralı (kilitliMi) değişmez; tek geri al adımıdır (Ctrl/⌘+Z tümünü geri kilitler). */
+  function tumunuAc(){
+    if(s.yok||s.calisan)return;
+    esitle();
+    var j=json(),x=j;
+    A.kilitliListe(j).forEach(function(it){x=A.kilitAc(x,it.tur,it.i)});
+    if(x===j)return;
+    yaz(hataP,'');
+    adim(j);yazProje(x,'kilit');ciz();
+    bildir(T('tumu_acildi',{n:kilitsizSay(json(),A.kilitliMi)}));
+    if(!revNot.disabled)revNot.focus();
   }
 
   /* uçuştaki analiz ve AI isteğini durdurur (İptal, pencere kapanışı, kapat, yokEt) */
@@ -757,7 +851,11 @@ function kur(kap,o){
   kurgulaB.addEventListener('click',function(){dlgAc(kurgulaB)});
   baslatB.addEventListener('click',kurguBaslat);
   durdurB.addEventListener('click',durdur);
-  duzeltB.addEventListener('click',revizeBaslat);
+  duzeltB.addEventListener('click',function(){revizeBaslat(false)});
+  yineB.addEventListener('click',function(){revizeBaslat(true)});
+  tumunuAcB.addEventListener('click',tumunuAc);
+  revNot.addEventListener('input',revNotDegisti);
+  ornekB.forEach(function(b){b.addEventListener('click',function(){ornekSec(b)})});
   revDurdurB.addEventListener('click',durdur);
   geriB.addEventListener('click',geriAl);
   yineleB.addEventListener('click',yinele);
@@ -809,7 +907,7 @@ function kur(kap,o){
   };
 }
 
-var P={M:M,metin:metin,kur:kur,kilitsizSay:kilitsizSay,metinAlaniMi:metinAlaniMi,kisayol:kisayol,cakismaMi:cakismaMi,tarihMetin:tarihMetin};
+var P={M:M,metin:metin,kur:kur,gorselMi:gorselMi,kilitsizSay:kilitsizSay,metinAlaniMi:metinAlaniMi,kisayol:kisayol,cakismaMi:cakismaMi,tarihMetin:tarihMetin};
 if(kok)kok.smcEditorAIPanel=P;
 if(typeof module==='object'&&module.exports){module.exports=P}
 })(typeof window!=='undefined'?window:null);

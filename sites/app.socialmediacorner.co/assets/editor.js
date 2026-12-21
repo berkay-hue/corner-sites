@@ -1,4 +1,4 @@
-/* editor.js?v=f11 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f12 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1312,7 +1312,7 @@ function basla(a){
       if(U.tNot){delete U.tNot.dataset.hata;U.tNot.hidden=true}
       cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
       if(P)P.yukle(js.klipler,js.oran,kipAl(js),js.metinler,E2?E2.ek():null);
-      zamanCiz();kirliKur();disaDurum();aracCiz(true);
+      zamanCiz();kirliKur();disaDurum();aracCiz(true);bolGizle();
       // E6a: silmeden sonra gelen her değişiklik (yeni adım, geri al, yinele) "Klip silindi. Geri al" satırını kapatır; satırdaki
       // Geri al böylece hep silmenin kendisini geri alır (klipSil satırı degisti'den SONRA açar)
       silGizle();
@@ -1368,7 +1368,7 @@ function basla(a){
       var k=kl();if(i<0||i>=k.length)return;S.sec=i;S.secler=Array.isArray(coklu)&&coklu.length>1?coklu.slice():null;
       var bas=C.klipBaslangic(k,i),t=P?P.t():0;
       if(P&&(t<bas||t>=bas+C.klipSure(k[i])))P.git(bas);
-      cizelgeCiz(true);seciliCiz();
+      bolGizle();cizelgeCiz(true);seciliCiz();
     }
     function tasi(from,to){
       var k=kl(),y=C.tasi(k,from,to);if(y===k)return;
@@ -1416,7 +1416,7 @@ function basla(a){
     }
     function bol(){
       var k=kl(),t=P?P.t():0,y=C.bol(k,t);
-      if(y===k){a.bildir(T('bolunemez'),'uyari');return}
+      if(y===k){bolUyar();return}
       var z=C.zamanKlip(k,t);jsonKur({klipler:y});S.sec=z?z.index+1:S.sec;degisti(true);duyur(T('bolundu'));
     }
 
@@ -1429,9 +1429,16 @@ function basla(a){
       kok.addEventListener('click',function(ev){
         var b=ev.target&&ev.target.closest?ev.target.closest('[data-ed6="bol"]'):null;
         if(!b||!U.arac||b!==U.arac.b||b.getAttribute('aria-disabled')!=='true'||!kl().length)return;
-        a.bildir(T('bolunemez'),'uyari');
+        bolUyar();
       },true);
     }
+    /* E8: "Bu konumda bölünemez" artık sayfa başındaki kendiliğinden kapanmayan afiş değil; araç çubuğunun hemen altında satır içi
+       not. Sonraki işlemde (başarılı değişiklik, geri al/yinele, seçim değişimi, Böl yeniden mümkün olunca) kalkar */
+    function bolUyar(){
+      var A=U.arac;if(!A){a.bildir(T('bolunemez'),'uyari');return}
+      A.bn.textContent=T('bolunemez');A.bn.hidden=false;duyur(T('bolunemez'));
+    }
+    function bolGizle(){var A=U.arac;if(A&&!A.bn.hidden){A.bn.hidden=true;A.bn.textContent=''}}
     function aracKur(){
       bolPasifDinle();
       var k=el('div','ed6-arac-k');
@@ -1460,19 +1467,20 @@ function basla(a){
       bilgi.appendChild(sayac);bilgi.appendChild(bolIp);
       bilgi.appendChild(el('span','ince ed6-kisayol',T('kisayol_ipucu')));
       var uy=el('ul','ed6-uyari');uy.hidden=true;
+      var bn=el('p','ed6-uyari ed6-bol-not',null,{id:'ed6-bol-not'});bn.hidden=true;
       var silS=el('div','ed6-sil');silS.hidden=true;
       var silM=el('span','ed6-sil-m',T('sil_geri'));
       var silG=dugme('btn btn-metin btn-kucuk ed6-sil-geri',T('geri_al'));
       silG.addEventListener('click',function(){geriAlE();silGizle()});
       silS.appendChild(silM);silS.appendChild(silG);
-      k.appendChild(bar);k.appendChild(bilgi);k.appendChild(uy);k.appendChild(silS);
-      return {k:k,g:gB,y:yB,b:bB,s:sB,sayac:sayac,uy:uy,sil:silS,ozet:''};
+      k.appendChild(bar);k.appendChild(bilgi);k.appendChild(bn);k.appendChild(uy);k.appendChild(silS);
+      return {k:k,g:gB,y:yB,b:bB,s:sB,sayac:sayac,uy:uy,bn:bn,sil:silS,ozet:''};
     }
     function pasif(b,p){var v=p?'true':null;if(b.getAttribute('aria-disabled')!==v){if(v)b.setAttribute('aria-disabled',v);else b.removeAttribute('aria-disabled')}}
     function aracCiz(tam){
       var A=U.arac;if(!A||!S.proje)return;
       var k=kl(),g=geriDurum(),t=P?P.t():0,bolOk=k.length>0&&C.bol(k,t)!==k;
-      pasif(A.g,!g.geri);pasif(A.y,!g.yinele);pasif(A.s,!(S.sec>=0&&S.sec<k.length));pasif(A.b,!bolOk);
+      pasif(A.g,!g.geri);pasif(A.y,!g.yinele);pasif(A.s,!(S.sec>=0&&S.sec<k.length));pasif(A.b,!bolOk);if(bolOk)bolGizle();
       var db=bolOk?null:'ed6-bol-ipucu';if(A.b.getAttribute('aria-describedby')!==db){if(db)A.b.setAttribute('aria-describedby',db);else A.b.removeAttribute('aria-describedby')}
       if(!tam)return;
       var D=kok.smcEditorDisa,m=D&&D.SINIR?D.SINIR.KLIP_MAX:40,sa=sinirAsim(k.length,m);

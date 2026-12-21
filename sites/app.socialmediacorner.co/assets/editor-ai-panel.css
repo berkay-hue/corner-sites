@@ -1,5 +1,5 @@
-/* editor-ai-panel.css?v=f1 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
-   geri bildirim). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır. */
+/* editor-ai-panel.css?v=f2 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
+   geri bildirim; E8: kapsam satırı, örnek çipler, görüntü isteği uyarısı, Tümünün kilidini aç). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır. */
 .eap{display:flex;flex-direction:column;gap:var(--s2);color:var(--ink)}
 .eap-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
 .eap-revize,.eap-sonuc,.eap-gecmis{display:flex;flex-direction:column;gap:var(--s1b);padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
@@ -11,6 +11,15 @@
 .eap-durum{margin:0;color:var(--ink2)}
 .eap-hata{margin:0;padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--danger-soft);color:var(--danger-on-soft);font:var(--t-13)}
 .eap-revize-not,.eap-gb-not,.eap-amac{width:100%;resize:vertical}
+.eap-revize-not{min-height:calc(var(--s9) + var(--s5));field-sizing:content}
+
+/* E8: düzelt anlaşılırlığı */
+.eap-kapsam{margin:0;color:var(--ink2);font:var(--t-13)}
+.eap-ornekler{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.eap-ornek{max-width:100%;white-space:normal;text-align:start}
+.eap-gorsel{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b);padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--t-13)}
+.eap-gorsel-metin{margin:0;flex:1 1 16rem;min-width:0}
+.eap-tumunu-ac{flex:0 0 auto}
 .eap [hidden]{display:none}
 
 /* uyarılar */
@@ -63,5 +72,5 @@
 @media (forced-colors:active){
   .eap-rozet,.eap-hedef-et,.eap-gecmis-satir{border-color:CanvasText}
   .eap-rozet-kilitli,.eap-hedef-et:has(.eap-radyo:checked),.eap-gb-iyi[aria-pressed="true"],.eap-gb-kotu[aria-pressed="true"]{border-color:Highlight;forced-color-adjust:none;background:Highlight;color:HighlightText}
-  .eap-hata{border:1px solid CanvasText}
+  .eap-hata,.eap-gorsel{border:1px solid CanvasText}
 }
