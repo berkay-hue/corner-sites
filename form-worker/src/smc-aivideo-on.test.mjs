@@ -371,7 +371,7 @@ test('AI Video F8d: dinamik düzenleyici — yapışkan çubuk, ilerleme şeridi
   // dışa aktarma başlayınca odak ilerleme başlığına (alttaki yollardan başladıysa odak orada kalır)
   assert.match(JS, /ilE\.tabIndex=-1;if\(!\(PY&&PY\.bak\(\)\)\)try\{ilE\.focus\(\)\}catch\(_\)\{\}/);
   // örnekle dene: konu brif'e taşınır; F8c açılış yolu korunur
-  assert.ok(JS.includes("yazi(typeof k0==='string'?k0:''"));
+  assert.ok(JS.includes("yazi(typeof k0==='string'?k0:g0?g0.konu:''"), 'E3\': Taslaklar\'dan Geri brifi geri yükler');
   assert.ok(JS.includes('AR.ornekler(') && JS.includes('AR.ornek(') && JS.includes('AR.basIzgara('));
   assert.ok(JS.includes("q.get('taslak')||q.get('draft')") && JS.includes("q.has('yeni')"));
   assert.ok(JS.includes("'av-eylem av-son'") && JS.includes("'btn-cizgi btn-kucuk av-yeni'"));
@@ -398,7 +398,7 @@ test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem
   const b = kes(JS, 'function baslangic(');
   assert.ok(!b.includes('sablon'), 'başlangıçta şablon yolu yok');
   assert.ok(b.includes("T('Ne anlatan bir video istiyorsun?','What should your video be about?')"));
-  assert.ok(b.includes("yazi(typeof k0==='string'?k0:'',300,4)"), 'istem 300 karakter');
+  assert.ok(b.includes("yazi(typeof k0==='string'?k0:g0?g0.konu:'',300,4)"), 'istem 300 karakter');
   assert.ok(b.includes("'ipucu av-sayac'") && b.includes("+' / 300'"), 'karakter sayacı');
   assert.ok(b.includes("T('Video oluştur','Create video')") && b.includes("setAttribute('data-birincil','')"), 'birincil düğme');
   assert.ok(b.includes("T('İstemi geliştir','Improve prompt')") && b.includes("T('Geri al','Undo')"));

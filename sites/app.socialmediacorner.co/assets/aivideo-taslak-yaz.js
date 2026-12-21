@@ -2,25 +2,29 @@
    - kaydet: tek readwrite işlemde (sekmeler arası yarış yok) başka sahibin kayıtlarını siler (hesap değişimi temizliği korunur);
      kendi taslak sayısı SAKLA'ya (10) ulaştıysa YENİ id yazılmaz → {ok:false,dolu:true}. Aynı id üzerine yazma her zaman serbest.
      Hiçbir kendi taslağı kendiliğinden silinmez (eski "en yeni 10 kalsın" kırpması kalktı).
+     Karşılaştırılan sahip (ben) çağırandan gelir (güncel sahip()); kaydın sahibi ben değilse (bellekte bekleyen eski hesap kaydı)
+     hiçbir şey silinmez ve yazılmaz → {ok:false,sahip:true}.
    - sil: ham kaydı (logo Blob dahil) aynı işlemde okuyup siler ve döndürür; geriYaz ham kaydı aynen geri koyar (sınır uygulanmaz:
-     geri alma hiçbir şeyi kaybettirmez).
+     geri alma hiçbir şeyi kaybettirmez). Aynı id'nin daha yeni sürümü yazılmışsa (başka sekme) ezmez → false.
    - bekle/bekleyenler/birak/bosalt: cihaz doluyken kaydedilemeyen üretim sonucu bellekte tutulur, taslak silinince yazılır;
-     bekleyen varken sayfadan çıkışta tarayıcı uyarısı (beforeunload).
-   - uyari/durumYaz/geriBildirim: 10/10 uyarısı + "Bir taslak sil" düğmesi; 8 sn "Geri al" bildirimi (Kütüphane K1 kalıbı:
-     ck.toast, role=status canlı bölge, odakGeri; Escape bildirimi kapatıp odağı geri verir).
+     bekleyen varken sayfadan çıkışta tarayıcı uyarısı (beforeunload). bosalt sahibi güncel sahip olmayan bekleyeni yazmaz, bırakır.
+   - uyari/durumYaz/geriBildirim: 10/10 uyarısı + "Bir taslak sil" düğmesi; düzenleyicide kısa durum satırı + ayrı uyarı kutusu;
+     "Geri al" bildirimi kitin eylemli toast varsayılanında (kendiliğinden kapanmaz, WCAG 2.2.1; kit Esc zinciri kapatır, odakGeri).
    DOM yalnız createElement/textContent; ağ isteği yok. */
 (function (kok, fab) {
   var m = fab(kok);
   if (typeof module === 'object' && module.exports) module.exports = m; else kok.SmcAvTaslakYaz = m;
 })(typeof window !== 'undefined' ? window : this, function (w) {
   'use strict';
-  var SAKLA = 10, GERI_SURE = 8000, DEPO = 'taslak';
+  var SAKLA = 10, DEPO = 'taslak';
   var M = {
     tr: { dolu: 'Bu cihazda 10/10 AI taslağı var. Yeni taslak için birini sil.',
       kaydedilmedi: 'Bu cihazda 10/10 AI taslağı var; bu proje henüz kaydedilmedi. Bir taslak silince otomatik kaydedilir.',
+      kisa: 'Kaydedilmedi: cihazda 10/10 taslak var.',
       silGit: 'Bir taslak sil', silindi: 'Taslak silindi.', geriAl: 'Geri al' },
     en: { dolu: 'This device holds 10/10 AI drafts. Delete one to start a new draft.',
       kaydedilmedi: 'This device holds 10/10 AI drafts; this project is not saved yet. It is saved automatically once you delete a draft.',
+      kisa: 'Not saved: 10/10 drafts on this device.',
       silGit: 'Delete a draft', silindi: 'Draft deleted.', geriAl: 'Undo' }
   };
   function metin(ad, en) { var x = M[en ? 'en' : 'tr']; return Object.prototype.hasOwnProperty.call(x, ad) ? x[ad] : ''; }
@@ -49,11 +53,14 @@
     });
   }
 
-  function kaydet(db, kayit, gecerli) {
+  /* ben = güncel sahip (verilmezse kaydın sahibi); kayıt başka sahibinse hiçbir şeye dokunulmaz */
+  function kaydet(db, kayit, gecerli, ben) {
+    var b = ben != null ? String(ben) : String(kayit.sahip || '');
+    if (String(kayit.sahip || '') !== b) return Promise.resolve({ ok: false, sahip: true });
     return islem(db, 'readwrite', function (st, son) {
       var rq = st.getAll();
       rq.onsuccess = function () {
-        var k = karar(rq.result, kayit.id, String(kayit.sahip || ''), gecerli);
+        var k = karar(rq.result, kayit.id, b, gecerli);
         k.temizle.forEach(function (id) { st.delete(id); });
         if (!k.dolu) st.put(kayit);
         son(k.dolu ? { ok: false, dolu: true, sayi: k.sayi } : { ok: true, sayi: k.sayi + 1 });
@@ -75,8 +82,16 @@
     });
   }
 
+  /* aynı işlemde bakar: kayıt yoksa ya da var olan daha eskiyse yazar (true); daha yeni sürüm varsa ezmez (false) */
   function geriYaz(db, kayit) {
-    return islem(db, 'readwrite', function (st, son) { st.put(kayit); son(true); });
+    return islem(db, 'readwrite', function (st, son) {
+      var rq = st.get(kayit.id);
+      rq.onsuccess = function () {
+        var v = rq.result, t = function (x) { return x && typeof x.tarih === 'number' && isFinite(x.tarih) ? x.tarih : 0; };
+        if (v && t(v) >= t(kayit)) { son(false); return; }
+        st.put(kayit); son(true);
+      };
+    });
   }
 
   /* bellekteki kaydedilemeyen kayıtlar (id → ham kayıt; en yenisi kalır) */
@@ -91,21 +106,23 @@
   function bekle(kayit) { if (kayit && typeof kayit.id === 'string') { B[kayit.id] = kayit; korumaAyarla(); } }
   function birak(id) { if (Object.prototype.hasOwnProperty.call(B, id)) { delete B[id]; korumaAyarla(); } }
   function bekleyenler() { return Object.keys(B).map(function (k) { return B[k]; }); }
-  /* boşalan yere bekleyenleri yaz; kaç tanesi yazıldı */
-  function bosalt(db, gecerli) {
+  /* boşalan yere bekleyenleri yaz; kaç tanesi yazıldı. ben = güncel sahip: başka sahibin (hesap değişmiş) bekleyeni yazılmaz, bırakılır */
+  function bosalt(db, gecerli, ben) {
     var l = bekleyenler(), n = 0, i = 0;
     function sonraki() {
       if (i >= l.length) return Promise.resolve(n);
       var k = l[i++];
-      return kaydet(db, k, gecerli).then(function (r) { if (r && r.ok) { n++; if (B[k.id] === k) birak(k.id); } return sonraki(); }, function () { return sonraki(); });
+      if (ben != null && String(k.sahip || '') !== String(ben)) { if (B[k.id] === k) birak(k.id); return sonraki(); }
+      return kaydet(db, k, gecerli, ben).then(function (r) { if (r && r.ok) { n++; if (B[k.id] === k) birak(k.id); } return sonraki(); }, function () { return sonraki(); });
     }
     return sonraki();
   }
 
   function el(d, etiket, sinif, yazi) { var e = d.createElement(etiket); if (sinif) e.className = sinif; if (yazi) e.textContent = yazi; return e; }
   /* 10/10 uyarısı: metin + taslak listesine götüren düğme */
-  function uyari(d, en, git, ad) {
+  function uyari(d, en, git, ad, id) {
     var k = el(d, 'div', 'not av-taslak-dolu');
+    if (id) k.id = id;
     k.appendChild(el(d, 'p', 'av-taslak-dolu-yazi', metin(ad || 'dolu', en)));
     var b = el(d, 'button', 'btn btn-cizgi btn-kucuk', metin('silGit', en));
     b.type = 'button';
@@ -113,23 +130,21 @@
     k.appendChild(b);
     return k;
   }
-  /* düzenleyicideki kayıt durumu satırı: kaydedildi metni ya da kaydedilmedi uyarısı */
-  function durumYaz(hedef, dolu, en, git, tamam) {
-    if (!hedef) return;
-    hedef.textContent = '';
-    if (dolu) hedef.appendChild(uyari(hedef.ownerDocument, en, git, 'kaydedilmedi')); else hedef.textContent = tamam || '';
+  /* düzenleyici: hedef = yapışkan çubuktaki tek satırlık durum (role=status; yalnız kısa düz metin), kutu = çubuk dışındaki
+     uyarı kutusu (metin + "Bir taslak sil"; bir kez kurulur, kayıt başarılı olunca gizlenir) */
+  function durumYaz(hedef, dolu, en, git, tamam, kutu) {
+    if (hedef) hedef.textContent = dolu ? metin('kisa', en) : (tamam || '');
+    if (!kutu) return;
+    if (dolu && !kutu.firstChild) kutu.appendChild(uyari(kutu.ownerDocument, en, git, 'kaydedilmedi'));
+    kutu.hidden = !dolu;
   }
-  /* 8 sn "Geri al" bildirimi; ck yoksa null (çağıran düz duyuru yapar) */
+  /* "Geri al" bildirimi: sure verilmez → kitin eylemli toast'u kendiliğinden kapanmaz (WCAG 2.2.1), kit Esc zinciri kapatır; ck yoksa null */
   function geriBildirim(o) {
     var CK = w && w.ck;
     if (!CK || typeof CK.toast !== 'function') return null;
-    var api = CK.toast({ metin: metin('silindi', o.en) + (o.ek ? ' ' + o.ek : ''), tur: 'basari', eylem: metin('geriAl', o.en), eylemFn: o.geriFn, sure: GERI_SURE, odakGeri: o.odakGeri });
-    if (api && api.el && typeof api.kapat === 'function') {
-      api.el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); api.kapat(true); } });
-    }
-    return api || null;
+    return CK.toast({ metin: metin('silindi', o.en) + (o.ek ? ' ' + o.ek : ''), tur: 'basari', eylem: metin('geriAl', o.en), eylemFn: o.geriFn, odakGeri: o.odakGeri }) || null;
   }
 
-  return { SAKLA: SAKLA, GERI_SURE: GERI_SURE, M: M, metin: metin, karar: karar, kaydet: kaydet, say: say, sil: sil, geriYaz: geriYaz,
+  return { SAKLA: SAKLA, M: M, metin: metin, karar: karar, kaydet: kaydet, say: say, sil: sil, geriYaz: geriYaz,
     bekle: bekle, birak: birak, bekleyenler: bekleyenler, bosalt: bosalt, uyari: uyari, durumYaz: durumYaz, geriBildirim: geriBildirim };
 });

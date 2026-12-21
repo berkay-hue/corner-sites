@@ -1,9 +1,12 @@
 // SMC E3' (21.12, UX-PLAN §2.1 + §4.3): AI Video taslak güvenliği (assets/aivideo-taslak-yaz.js?v=f1).
 // - 10/10 sınırı: kendi taslağı 10 iken YENİ id yazılmaz ({ok:false,dolu:true}); aynı id üzerine yazma serbest;
 //   başka sahibin kayıtları (hesap değişimi) aynı işlemde silinir; kendi taslakları hiçbir zaman kendiliğinden silinmez.
-// - sil + geriYaz: ham kayıt (logo Blob dahil) aynen döner ve aynen geri yazılır (sınır uygulanmaz).
-// - bekleyen kayıt: doluyken kaydedilemeyen proje bellekte; silinince boşalan yere yazılır; bekleyen varken beforeunload uyarısı.
-// - geriBildirim: ck.toast basari + 8 sn "Geri al", odakGeri, Escape kapatır (Kütüphane K1 kalıbı).
+//   Karşılaştırılan sahip çağırandan (güncel sahip()) gelir; eski hesabın bekleyen kaydı güncel hesabın taslaklarını silemez.
+// - sil + geriYaz: ham kayıt (logo Blob dahil) aynen döner ve aynen geri yazılır (sınır uygulanmaz); aynı id'nin daha yeni sürümü ezilmez.
+// - bekleyen kayıt: doluyken kaydedilemeyen proje bellekte; silinince boşalan yere yazılır; bekleyen varken beforeunload uyarısı;
+//   başka sahibin bekleyeni bosalt'ta yazılmaz, bırakılır.
+// - durumYaz: yapışkan çubukta yalnız kısa düz metin; uyarı + "Bir taslak sil" çubuk dışındaki kutuda (bir kez kurulur).
+// - geriBildirim: ck.toast basari + "Geri al" kit varsayılanında (eylemli = kalıcı, WCAG 2.2.1; kit Esc zinciri), odakGeri.
 // - aivideo.js f38: eski "slice(SAKLA) → sil" kırpması yok; Benzerini yap/Geliştir isteği öncesi doluRed; brif ön kontrolü;
 //   silme onaysız + Geri al (ck yoksa eski onay); TR/EN betik sırası taslak-yaz f1 → aivideo f38.
 import { test } from 'node:test';
@@ -102,6 +105,18 @@ test('kaydet: başka sahibin taslakları aynı işlemde silinir (hesap değişim
   assert.equal(db2.veri.size, 10);
 });
 
+test('kaydet: güncel sahip (ben) ayrı verilir; eski hesabın kaydı güncel hesabın taslaklarını silmez ve yazılmaz', async () => {
+  const db = sahteDb([...on('sahip-b').slice(0, 4)]);
+  const r = await Y.kaydet(db, kayit(80, BEN), gecerli, 'sahip-b');
+  assert.deepEqual(r, { ok: false, sahip: true });
+  assert.equal(db.veri.size, 4, 'sahip-b taslaklarının hiçbiri silinmedi');
+  assert.equal(db.veri.has('taslak-0080'), false, 'eski hesabın kaydı yazılmadı');
+  assert.equal(db.islemSay, 0, 'IndexedDB işlemi bile açılmadı');
+  const r2 = await Y.kaydet(db, kayit(81, 'sahip-b'), gecerli, 'sahip-b');
+  assert.equal(r2.ok, true);
+  assert.equal(db.veri.size, 5);
+});
+
 test('say: sahibe göre doluluk', async () => {
   const db = sahteDb([...on(), kayit(70, 'sahip-b')]);
   assert.deepEqual(await Y.say(db, BEN, gecerli), { sayi: 10, dolu: true });
@@ -130,6 +145,19 @@ test('sil + geriYaz: ham kayıt (logo Blob, iç içe alanlar dahil) aynen döner
   assert.equal((await Y.kaydet(db, kayit(21), gecerli)).dolu, true, '11/10 iken yeni taslak yine engelli');
 });
 
+test('geriYaz: silindikten sonra aynı id daha yeni sürümle yazıldıysa (başka sekme) eski ham kayıt onu ezmez', async () => {
+  const db = sahteDb(on());
+  const ham = await Y.sil(db, 'taslak-0002');
+  const yeni = kayit(2, BEN, { tarih: ham.tarih + 500, film: { baslik: 'Sekme 2 düzenlemesi' } });
+  assert.equal((await Y.kaydet(db, yeni, gecerli)).ok, true);
+  assert.equal(await Y.geriYaz(db, ham), false);
+  assert.equal(db.veri.get('taslak-0002').film.baslik, 'Sekme 2 düzenlemesi', 'yeni sürüm korunur');
+  const eski = kayit(3, BEN, { tarih: 1 });
+  db.veri.set('taslak-0003', structuredClone(eski));
+  assert.equal(await Y.geriYaz(db, kayit(3, BEN, { tarih: 50, film: { baslik: 'Geri' } })), true, 'var olan daha eskiyse yazılır');
+  assert.equal(db.veri.get('taslak-0003').film.baslik, 'Geri');
+});
+
 test('bekleyen kayıt: doluyken bellekte, silinince boşalan yere yazılır; beforeunload yalnız bekleyen varken', async () => {
   const dinle = [];
   const fw = { addEventListener: (t, f) => dinle.push(['+', t, f]), removeEventListener: (t, f) => dinle.push(['-', t, f]) };
@@ -154,6 +182,14 @@ test('bekleyen kayıt: doluyken bellekte, silinince boşalan yere yazılır; bef
   assert.deepEqual(dinle.map((x) => x.slice(0, 2)), [['+', 'beforeunload'], ['-', 'beforeunload']]);
   Z.birak('olmayan');
   assert.equal(dinle.length, 2);
+  // hesap değişimi: bekleyen eski hesabın (BEN) kaydı, güncel sahip 'sahip-b' iken yazılmaz ve onun taslaklarını silmez
+  const dbB = sahteDb(on('sahip-b').slice(0, 5));
+  const eski = kayit(98, BEN);
+  Z.bekle(eski);
+  assert.equal(await Z.bosalt(dbB, gecerli, 'sahip-b'), 0);
+  assert.equal(dbB.veri.size, 5, 'güncel hesabın taslakları yerinde');
+  assert.equal(dbB.veri.has(eski.id), false);
+  assert.deepEqual(Z.bekleyenler(), [], 'başka sahibin bekleyeni bırakıldı');
 });
 
 /* asgari DOM */
@@ -186,20 +222,35 @@ test('uyari + durumYaz: TR/EN 10/10 metni ve "Bir taslak sil" düğmesi taslak l
   const e = Y.uyari(d, true, () => {});
   assert.equal(e.cocuk[0].textContent, 'This device holds 10/10 AI drafts. Delete one to start a new draft.');
   assert.equal(e.cocuk[1].textContent, 'Delete a draft');
-  const h = d.createElement('p');
-  Y.durumYaz(h, true, false, () => {}, 'Kaydedildi');
-  assert.match(h.textContent, /henüz kaydedilmedi/);
-  Y.durumYaz(h, false, false, () => {}, 'Taslak bu cihaza kaydedildi.');
+  assert.equal(Y.uyari(d, false, () => {}, 'dolu', 'av-taslak-dolu').id, 'av-taslak-dolu');
+  const h = d.createElement('p'), kutu = d.createElement('div');
+  kutu.hidden = true;
+  let git2 = 0;
+  Y.durumYaz(h, true, false, () => git2++, 'Kaydedildi', kutu);
+  assert.equal(h.textContent, 'Kaydedilmedi: cihazda 10/10 taslak var.', 'yapışkan çubukta yalnız kısa düz metin');
+  assert.equal(h.cocuk.length, 0, 'durum satırına (p) blok öğe girmez');
+  assert.equal(kutu.hidden, false);
+  assert.equal(kutu.cocuk.length, 1);
+  assert.match(kutu.cocuk[0].cocuk[0].textContent, /henüz kaydedilmedi/);
+  const ilk = kutu.cocuk[0];
+  Y.durumYaz(h, true, false, () => git2++, 'Kaydedildi', kutu);
+  assert.equal(kutu.cocuk[0], ilk, 'kutu her kayıtta yeniden kurulmaz');
+  kutu.cocuk[0].cocuk[1].dinle.click();
+  assert.equal(git2, 1);
+  Y.durumYaz(h, false, false, () => {}, 'Taslak bu cihaza kaydedildi.', kutu);
   assert.equal(h.textContent, 'Taslak bu cihaza kaydedildi.');
+  assert.equal(kutu.hidden, true, 'kayıt başarılı olunca uyarı kutusu gizlenir');
+  Y.durumYaz(h, true, true, () => {}, '', null);
+  assert.equal(h.textContent, 'Not saved: 10/10 drafts on this device.');
   assert.deepEqual(Object.keys(Y.M.tr), Object.keys(Y.M.en), 'TR/EN anahtarları aynı');
   for (const k of Object.keys(Y.M.tr)) assert.ok(Y.M.tr[k] && Y.M.en[k] && Y.M.tr[k] !== Y.M.en[k], 'TR/EN: ' + k);
   assert.equal(Y.metin('yok', false), '');
 });
 
-test('geriBildirim: ck.toast basari + 8 sn "Geri al" + odakGeri; Escape kapatır; ck yoksa null', () => {
-  let ops = null, kapat = null, kd = null;
+test('geriBildirim: ck.toast basari + "Geri al" + odakGeri; sure verilmez (kit: eylemli toast kalıcı, Esc zinciri); ck yoksa null', () => {
+  let ops = null, dinleyici = 0;
   const odak = { ad: 'h2' };
-  const fw = { addEventListener() {}, removeEventListener() {}, ck: { toast(o) { ops = o; return { el: { addEventListener: (n, f) => { if (n === 'keydown') kd = f; } }, kapat: (x) => { kapat = x; } }; } } };
+  const fw = { addEventListener() {}, removeEventListener() {}, ck: { toast(o) { ops = o; return { el: { addEventListener: () => { dinleyici++; } }, kapat() {} }; } } };
   new Function('window', 'module', SRC)(fw, undefined);
   const Z = fw.SmcAvTaslakYaz;
   let geri = 0;
@@ -208,14 +259,12 @@ test('geriBildirim: ck.toast basari + 8 sn "Geri al" + odakGeri; Escape kapatır
   assert.equal(ops.metin, 'Taslak silindi.');
   assert.equal(ops.tur, 'basari');
   assert.equal(ops.eylem, 'Geri al');
-  assert.equal(ops.sure, 8000);
+  assert.equal('sure' in ops, false, 'süre verilmez: kitin eylemli toast varsayılanı (kendiliğinden kapanmaz)');
   assert.equal(ops.odakGeri, odak);
+  assert.equal(dinleyici, 0, 'yerel Escape dinleyicisi yok; kit Esc zinciri kalıcı toast\'u kapatır');
   ops.eylemFn();
   assert.equal(geri, 1);
-  const e = { key: 'Escape', preventDefault() { this.p = 1; }, stopPropagation() { this.s = 1; } };
-  kd(e);
-  assert.equal(kapat, true, 'Escape bildirimi kapatır, odak geri verilir');
-  assert.ok(e.p && e.s);
+  assert.equal(Z.GERI_SURE, undefined);
   Z.geriBildirim({ en: true, geriFn() {}, ek: 'The unsaved project was saved.' });
   assert.equal(ops.metin, 'Draft deleted. The unsaved project was saved.');
   assert.equal(ops.eylem, 'Undo');
@@ -233,13 +282,20 @@ test('aivideo.js f38: sessiz kırpma yok; yeni üretim yollarında ön kontrol; 
   assert.doesNotMatch(AV, /slice\(SAKLA\)|\bSAKLA\b/, 'eski "son 10 kalsın" kırpması kalktı');
   assert.ok(AV.split('\n').length <= 900, 'aivideo.js ≤900 satır');
   assert.match(AV, /TY=w\.SmcAvTaslakYaz/);
-  assert.match(AV, /TY\.kaydet\(db,kayit,kayitOku\)/);
+  assert.match(AV, /TY\.kaydet\(db,kayit,kayitOku,sahip\(\)\)/, 'güncel sahip ayrı verilir');
+  assert.match(AV, /TY\.durumYaz\(p\.kayitDurum,dolu,EN,taslaklar,T\([^)]*\),p\.doluKutu\)/, 'uyarı yapışkan çubuk dışındaki kutuda');
+  assert.match(AV, /var dk=el\('div','av-taslak-kutu'\);dk\.hidden=true;ust\.appendChild\(dk\);P\.doluKutu=dk;/);
   assert.match(AV, /TY\.bekle\(kayit\)/);
   assert.equal((AV.match(/doluRed\(\)\.then\(function\(\)\{return istek\(/g) || []).length, 2, 'Benzerini yap + Geliştir isteği öncesi 10/10 kontrolü');
   assert.match(AV, /if\(!planNot\)doluMu\(\)\.then\(function\(x\)\{if\(!x\|\|planNot\|\|!f\.isConnected\)return;planNot=TY\.metin\('dolu',EN\)/, 'brif ön kontrolü Oluştur\'u engeller');
+  assert.match(AV, /dlU=TY\.uyari\(d,EN,function\(\)\{taslaklar\(brifAl\(\)\)\},'dolu','av-taslak-dolu'\);gonder\.setAttribute\('aria-describedby',dlU\.id\)/, 'pasif Oluştur gerekçesi aria-describedby ile');
+  assert.match(AV, /if\(dlU&&dlU\.isConnected\)\{duyur\(planNot\);dlU\.lastChild\.focus\(\)\}else yaz\('not',planNot\)/, 'gönderimde aynı metin ikinci kez yazılmaz');
+  assert.match(AV, /function taslaklar\(geri\)\{geri=geri&&typeof geri==='object'&&typeof geri\.konu==='string'\?geri:null;/);
+  assert.match(AV, /dugme\(T\('Geri','Back'\),'btn-cizgi',function\(\)\{baslangic\(geri\)\}\)/, 'Taslaklar → Geri brifi geri getirir');
+  assert.match(AV, /if\(g0\)\{doldur\(g0\);/);
   assert.match(AV, /k==='taslak_dolu'&&TY\)return TY\.metin\('dolu',EN\)/);
   assert.match(AV, /TY\.sil\(db,t\.id\)/);
-  assert.match(AV, /TY\.bosalt\(db,kayitOku\)/);
+  assert.match(AV, /TY\.bosalt\(db,kayitOku,sahip\(\)\)/);
   assert.match(AV, /TY\.geriBildirim\(\{en:EN,odakGeri:h/);
   assert.match(AV, /TY\.geriYaz\(db,ham\)/);
   assert.match(AV, /if\(TY&&w\.ck&&typeof w\.ck\.toast==='function'\)silGit\(\);else onay\(/, 'bildirim yoksa onay kutusu yedek');
