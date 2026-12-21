@@ -1,7 +1,9 @@
 /* editor-e6.css?v=f3 — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
    silme sonrası "Geri al" satırı, boş proje bırakma alanı, sayfa düzeyi bırakma kaplaması, yükleme yer tutucuları,
    kütüphane seçicisinde çoklu seçim. E6b: görsel zaman çizelgesi (.iz: cetvel, süreyle orantılı bloklar, kırpma tutamakları,
-   oynatma başı, sıralama hayaleti, yakınlaştırma) + seçili klip paneli "Kesin değer". Yalnız kit token'ları; editor.css'e dokunmaz (E6-PLAN §6). */
+   oynatma başı, sıralama hayaleti, yakınlaştırma) + seçili klip paneli "Kesin değer". E8: AI ile düzelt bölme notu (.ed6-bol-not) + düzen (.ed8: ≥1100 px iki sütun — solda önizleme ve çizelge, sağda yapışkan denetçi
+   sekmeleri; dar ekranda aynı bölümler açılır-kapanır; tek satır üst çubuk; ses/altyazı/müzik satırları).
+   Yalnız kit token'ları; editor.css'e dokunmaz (E6-PLAN §6). */
 
 /* araç çubuğu */
 .ed6-arac-k{display:grid;gap:var(--s1b);min-width:0}
@@ -159,4 +161,66 @@
   .iz-tut::after{background:HighlightText}
   .iz-cetvel-c{border-left-color:CanvasText}
   .iz-olc--sig[aria-pressed="true"]{border:2px solid Highlight}
+}
+
+/* ---- E8 düzen (UX-PLAN §11 E8-B) ---- */
+/* üst çubuk: proje görünümünde sayfa açıklaması ve boşalan eylem kutusu kalkar; MP4 dışa aktar Kaydet'in yanına taşınır */
+.ed8-acik .ed-bas .giris-p{display:none}
+.ed-bas-eylem:empty{display:none}
+.ed8-acik .ed-ust{align-items:center}
+.ed8-acik .ed-ad{flex:1 1 12rem}
+.ed8-acik .ed-kayit{flex-wrap:wrap;justify-content:flex-end}
+.ed8-alan{display:grid;gap:var(--g2);align-items:start;min-width:0}
+.ed8-sol,.ed8-denetci{display:grid;gap:var(--g2);align-content:start;min-width:0}
+.ed8-alan .ed-duzen{grid-template-columns:minmax(0,1fr)}
+.ed8-alan .ed-ayar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--g2)}
+.ed8-alan .ed-ayar>*{min-width:0}
+.ed8-alan .ed-tuval{max-height:60vh}
+/* AI ile kurgula · Geri al · Yinele · Sürüm geçmişi: önizlemenin hemen üstünde tek satır */
+.ed8-arac-satir{display:grid;gap:var(--s1);min-width:0}
+.ed8-arac-satir button:focus-visible,.ed8-arac-satir textarea:focus-visible,.ed8-arac-satir select:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.ed8-arac-satir [hidden]{display:none}
+/* denetçi */
+.ed8-denetci{gap:0;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.ed8-sekmeler{padding:0 var(--s1);border-bottom:1px solid var(--line)}
+.ed8-sekme{padding:0 var(--s2)}
+.ed8-panel{display:grid;gap:var(--s2);min-width:0;padding:var(--s3)}
+.ed8-panel:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
+.ed8-tut{display:grid;gap:var(--s2);min-width:0}
+.ed8-panel .ed-e2-grup{padding:0;border:0;background:none}
+.ed8-tut>.ed-e2-grup+.ed-e2-grup{padding-top:var(--s3);border-top:1px solid var(--line)}
+.ed8-panel .eap-revize{padding:0;border:0;background:none}
+.ed8-akordeon{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);width:100%;min-height:var(--dokunma);padding:0 var(--s3);border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:var(--t-14-k);text-align:start;cursor:pointer}
+.ed8-akordeon:first-of-type{border-top:0}
+.ed8-akordeon:hover{background:var(--sunken)}
+.ed8-akordeon:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
+.ed8-akordeon[aria-expanded="true"]{background:var(--sunken)}
+.ed8-ok{flex:none;width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--sure-hizli) var(--egri)}
+.ed8-akordeon[aria-expanded="true"] .ed8-ok{transform:rotate(-135deg)}
+/* ses / altyazı / müzik satırları: seçim + düzey ya da ses + Seslendir aynı satırda; seçim kutuları içerik genişliğinde */
+.ed-e2-sira{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--g2);min-width:0}
+.ed-e2-sira>*{flex:1 1 10rem;min-width:0}
+.ed-e2-sira>.ed-e2-satir{flex:0 1 auto}
+.ed-e2-sira[hidden]{display:none}
+.ed-e2-seg{justify-self:start}
+.ed8-alan select,.ed8-alan .ed-e2-sec{max-inline-size:320px}
+.ed8-alan textarea{min-block-size:calc(3lh + var(--s2));field-sizing:content;max-block-size:16lh}
+/* geniş ekran: iki sütun, denetçi yapışkan */
+.ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}
+.ed8-genis .ed8-denetci{position:sticky;top:calc(var(--st-ust) + var(--s2));max-block-size:calc(100vh - var(--st-ust) - var(--s4));overflow:auto;overscroll-behavior:contain}
+@media (min-width:1100px){
+  .ed8-acik .ed-ust{flex-wrap:nowrap}
+  .ed8-acik .ed-kayit{flex-wrap:nowrap}
+}
+@media (pointer:coarse),(max-width:35rem){
+  .ed8-sekme{min-height:var(--dokunma)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ed8-ok{transition:none}
+}
+@media (forced-colors:active){
+  .ed8-denetci,.ed8-akordeon{border-color:CanvasText}
+  .ed8-sekme[aria-selected="true"]{border-bottom-color:Highlight;color:Highlight}
+  .ed8-akordeon[aria-expanded="true"]{forced-color-adjust:none;background:Canvas;color:CanvasText;border-left:4px solid Highlight}
+  .ed8-ok{border-color:CanvasText}
 }

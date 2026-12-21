@@ -330,7 +330,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f5" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f4" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f4" defer',
-      '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f1" defer',
+      '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f2" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f3" defer', '/assets/editor.js?v=f12" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
@@ -730,7 +730,15 @@ test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ 
   const IZ_SRC = oku('assets/editor-iz.js');
   for (const yasak of ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'localStorage', 'sessionStorage', 'innerHTML', 'eval(', 'new Function'])
     assert.ok(!kodYalin(IZ_SRC).includes(yasak), 'editor-iz.js yasak: ' + yasak);
-  for (const [ad, src] of [['editor.js', ED_SRC.slice(0, AI_B) + ED_SRC.slice(AI_S, Y_B) + ED_SRC.slice(Y_S)], ['editor-oynat.js', OYN_SRC]]) {
+  // E8 düzen: yalnız denetçi sekmesi tercihi 'smc-ed8-sekme' anahtarında (proje verisi değil); ağ / HTML / oturum deposu yok
+  const E8_B = ED_SRC.indexOf('/* ---- E8 düzen: denetçi sekmesi belleği ----'), E8_S = ED_SRC.indexOf('/* ---- E8 sekme belleği sonu ---- */');
+  assert.ok(E8_B > Y_S && E8_S > E8_B, 'E8 sekme belleği bölgesi işaretli (E6b bölgesinden sonra)');
+  const E8_BOLGE = kodYalin(ED_SRC.slice(E8_B, E8_S));
+  assert.deepEqual([...E8_BOLGE.matchAll(/localStorage\.(\w+)\(([^,)]*)/g)].map((m) => m[1] + ' ' + m[2]).sort(), ['getItem ED8_ANAHTAR', 'setItem ED8_ANAHTAR'].sort());
+  assert.ok(ED_SRC.slice(E8_B, E8_S).includes("ED8_ANAHTAR='smc-ed8-sekme'"), 'tek anahtar');
+  for (const yasak of ['fetch(', 'XMLHttpRequest', 'innerHTML', 'eval(', 'new Function', 'sendBeacon', 'sessionStorage', 'removeItem(', 'istek('])
+    assert.ok(!E8_BOLGE.includes(yasak), 'E8 bölgesi yasak: ' + yasak);
+  for (const [ad, src] of [['editor.js', ED_SRC.slice(0, AI_B) + ED_SRC.slice(AI_S, Y_B) + ED_SRC.slice(Y_S, E8_B) + ED_SRC.slice(E8_S)], ['editor-oynat.js', OYN_SRC]]) {
     const kod = kodYalin(src);
     for (const yasak of ['fetch(', 'XMLHttpRequest', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'eval(', 'new Function', 'document.write',
       'localStorage', 'sessionStorage', '.style.cssText', "setAttribute('style'", 'setAttribute("style"', 'sendBeacon']) {
