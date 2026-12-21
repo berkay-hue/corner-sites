@@ -511,6 +511,6 @@ test('F11c Maliyet Yaratıcı kartı: 7/30 gün alanları, boş/eksik veri, dipn
   // bağlantı: maliyetCiz tavandan sonra kartı çizer; admin.html kap + ?v; css dipnot kit belirteçli
   assert.ok(ADM.includes('    tavanCiz(j);\n    yaraticiCiz(j);\n    grafikCiz(j);'));
   assert.ok(HTML.includes('<div class="ad-bolum ad-bolum-tam"><h2>Yaratıcı AI video</h2><div id="ad-m-yaratici"></div></div>'));
-  assert.ok(HTML.includes('/assets/smc-admin.js?v=a44" defer') && HTML.includes('/assets/smc-admin.css?v=f21"'));
+  assert.ok(HTML.includes('/assets/smc-admin.js?v=a45" defer') && HTML.includes('/assets/smc-admin.css?v=f21"'));
   assert.ok(/\.ad-m-dipnot\{margin:0;padding:var\(--s3\) var\(--s4\) 0;color:var\(--ink3\);font:var\(--t-12\)\}/.test(ACSS));
 });
