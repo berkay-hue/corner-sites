@@ -706,7 +706,9 @@ test('video sayfası satırı (medyaSatir): yüklü klip sahneden belirgin kısa
     otoKur(c);
     /* DOM yardımcıları sahte; medyaSatir, medyaTur, medyaAd ve tekil gerçek */
     Object.assign(c, { ikon: () => c.el('svg'), vidKunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'), kunye: () => c.el('p', 'kr-gorsel-kunye', 'künye'),
-      dugme: (cls) => c.el('button', cls), alakasizKapat() {}, degisAc() {}, alakasizEkle() {} });
+      dugme: (cls) => c.el('button', cls), alakasizKapat() {}, degisAc() {}, alakasizEkle() {},
+      /* K3: bayrak kapalı = kütüphane düğmesi yok, satır eskisiyle aynı */
+      kutAcik: () => false, kutDugme: () => c.el('button', 'kr-kut-ac') });
     vm.runInContext(['medyaSatir', 'medyaTur', 'medyaAd', 'tekil'].map(fonk).join('\n'), c);
     /* sahne 5 sn + 0,5 sn geçiş = 5,5 sn. 12 sn yeter (0); 4,5 sn biraz kısa, motor son kareyi tutar (1); 4,2 sn başa sarar (2); 2 sn çok kısa (3) */
     koy(c, s[0], dik(), 12); koy(c, s[1], dik(), 4.5); koy(c, s[2], dik(), 4.2); koy(c, s[3], dik(), 2);
@@ -749,7 +751,9 @@ test('kaynak: seçici araması oran + süre gönderir, önbellek anahtarı oran�
   assert.ok(fonk('videoSatir').includes("'kr-video-kisa',T('Video sahneden kısa, başa sarar. Daha uzun bir klip seç ya da sahne süresini kısalt.','This clip is shorter than the scene, so it loops. Pick a longer clip or shorten the scene.')"));
   assert.match(fonk('videoSatir'), /s\.vkisa=vidSureSinif\(v,s\)>=2/);
   /* video sayfasında satırı medyaSatir çizer (gorselSatir VID'de ona döner): ipucu ve s.vkisa orada da var */
-  assert.match(fonk('gorselSatir'), /^function gorselSatir\(s,i\)\{\s*if\(VID\)return medyaSatir\(s,i\);/);
+  assert.match(fonk('gorselSatir0'), /^function gorselSatir0\(s,i\)\{\s*if\(VID\)return medyaSatir\(s,i\);/);
+  /* K3 sarmalayıcısı VID'de gorselSatir0'ın (medyaSatir) sonucunu olduğu gibi döner */
+  assert.match(fonk('gorselSatir'), /^function gorselSatir\(s,i\)\{\s*var k=gorselSatir0\(s,i\);\s*if\(VID\|\|s\.video&&s\.video\.hazir\)return k;/);
   assert.match(fonk('medyaSatir'), /s\.vkisa=t==='video'&&vidSureSinif\(s\.video,s\)>=2;/);
   assert.ok(fonk('medyaSatir').includes("if(s.vkisa)bl.appendChild(el('span','kr-video-kisa',T('Video sahneden kısa, başa sarar. Daha uzun bir klip seç ya da sahne süresini kısalt.','This clip is shorter than the scene, so it loops. Pick a longer clip or shorten the scene.')));"));
   /* dosya ölçüsü (fw/fh) yalnız bellekte: taslak kaydına (medyaAl, 8192 bayt bütçe) yazılmaz */

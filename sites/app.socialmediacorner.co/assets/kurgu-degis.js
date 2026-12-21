@@ -51,7 +51,7 @@ function hepsiAktar(){
 }
 /* ---- görsel değiştir penceresi ---- */
 function kisaMetin(z){var m=String(z.text||z.sub||'').replace(/\*/g,'').replace(/\s+/g,' ').trim();return m.length>42?m.slice(0,40)+'…':m}
-function degisTamam(z){var t=medyaTur(z);return !!z.begen||t==='video'||t==='foto'||t==='yerel'}
+function degisTamam(z){var t=medyaTur(z);return !!z.begen||t==='video'||t==='foto'||t==='yerel'||t==='varlik'}
 /* bayat popstate koruması: studyo-kabuk.js'teki geriGit/geriYut ile aynı ortak sayaç (window.smcGeri) */
 function geriGit(){window.smcGeri=(window.smcGeri|0)+1;history.back()}
 function geriYut(e){if(e.smcYut===undefined){e.smcYut=(window.smcGeri|0)>0;if(e.smcYut)window.smcGeri--}return e.smcYut}
@@ -191,7 +191,8 @@ function degisYaz(){
   x.no.textContent=tekil(i)+' / '+n;
   x.metin.textContent=String(s.text||'').replace(/\*/g,'')||T('(Ekran metni boş)','(No screen text)');
   x.bilgi.textContent='';x.bilgi.appendChild(el('span','kr-medya-tur',medyaAd(t)));
-  if(t==='video')x.bilgi.appendChild(vidKunye(s.video));else if(t==='foto')x.bilgi.appendChild(kunye(s.gorsel));
+  if(t==='video')x.bilgi.appendChild(vidKunye(s.video));else if(t==='foto'||t==='varlik')x.bilgi.appendChild(kunye(s.gorsel));
+  else if(t==='silik')x.bilgi.appendChild(el('p','kr-varlik-yok-not',T('Görsel kütüphaneden silindi. Başka bir görsel seç ya da renkle devam et.','Image was removed from your library. Pick another image or continue with colour.')));
   /* seçenekler */
   /* Başka görsel/video yüklenirken düğme meşgul kalsın: aynı sahnede seçenekler yeniden kurulmaz */
   var mesgul=x.secI===i&&x.sec.querySelector('[aria-busy="true"]');x.secI=i;
@@ -214,6 +215,8 @@ function degisYaz(){
     x.sec.appendChild(kl)}
   var yb=ek(dugme('btn-cizgi kr-degis-yukle','yukle',T('Kendi dosyamı yükle','Upload my own file')),'yukle');
   yb.addEventListener('click',function(){degisHata('');x.dosya.click()});
+  /* K3: Kütüphanem — yalnız bayrak açıkken (smcHak.kutuphane.acik===true) */
+  if(ctx.kutAcik&&ctx.kutAcik()){var kb=ek(dugme('btn-cizgi kr-degis-kutuphane','kutuphane',T('Kütüphanem','My library')),'kutuphane');kb.setAttribute('aria-haspopup','dialog');kb.addEventListener('click',function(){degisHata('');ctx.kutSec(i,kb)})}
   var rb=ek(dugme('btn-cizgi kr-degis-renk','tasarim',T('Görselsiz (renk)','No media (colour)')),'renk');rb.setAttribute('aria-pressed',t==='yok'?'true':'false');
   rb.addEventListener('click',function(){
     if(!ctx.st||ctx.st.sahneler[i]!==s)return;
