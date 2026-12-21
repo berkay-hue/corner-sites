@@ -78,14 +78,16 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-hesap.js": "f28", "ust-hesap.js": "f20", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f22", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a44", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f24", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a44", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
-    "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
+    "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     /* K2: Kütüphane (varlik.js API sarmalı + sayfa) */
-    "varlik.js": "f1", "varlik-sayfa.js": "f2", "varlik.css": "f2", "varlik-kit.js": "f1",
+    "varlik.js": "f1", "varlik-sayfa.js": "f4", "varlik.css": "f2", "varlik-kit.js": "f1",
+    /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
+    "varlik-yayin.js": "f2",
     "studyo-kurgu-yayin.js": "f12", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
@@ -119,7 +121,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 21 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil) + 2 Kütüphane (K2, TR+en); fiyat sayfalarında #hak yok, betik de yok */
   assert.equal(sayi["hak-cip.js"], 39);
   /* K2: varlik.js/varlik-sayfa.js/varlik.css yalnız Kütüphane sayfalarında (kutuphane.html + en/library.html) */
-  for (const ad of ["varlik.js", "varlik-sayfa.js", "varlik.css", "varlik-kit.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["varlik.js", "varlik-sayfa.js", "varlik.css", "varlik-kit.js", "varlik-yayin.js"]) assert.equal(sayi[ad], 2, ad);
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);

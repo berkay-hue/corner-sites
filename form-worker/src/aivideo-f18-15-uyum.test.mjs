@@ -109,7 +109,7 @@ test("kart: ai_uretim true iken Instagram/LinkedIn doğrudan kanalı yok (yalnı
   assert.match(KART, /ai_uretim_dogrudan:T\('Gerçekçi AI görüntü[^']*','A video with realistic AI imagery[^']*'\)/);
 });
 
-test("kuyruk: TikTok/YouTube işinde ai_uretim varsa etiket kilitli, not görünür, ayar gövdesinde beyan korunur; ?v f22", () => {
+test("kuyruk: TikTok/YouTube işinde ai_uretim varsa etiket kilitli, not görünür, ayar gövdesinde beyan korunur; ?v f24", () => {
   assert.ok(KUYRUK.includes("var ttAiU = ttOn.ai_uretim === true;"));
   assert.ok(KUYRUK.includes("!!ttOn.is_aigc || ttAiU);"));
   assert.ok(KUYRUK.includes("if (ttAiU) { ttYz.k.disabled = true; ttYz.k.setAttribute('aria-describedby', 'kq-tt-yz-i'); }"));
@@ -120,8 +120,8 @@ test("kuyruk: TikTok/YouTube işinde ai_uretim varsa etiket kilitli, not görün
   assert.ok(KUYRUK.includes("ytOn.ai_uretim === true ? h('p', { class: 'ipucu kq-yt-aiu'"));
   for (const f of ["yayin-kuyrugu.html", "en/publish-queue.html"]) {
     const html = oku(f);
-    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f22"), f);
-    assert.ok(!html.includes("studyo-kuyruk.js?v=f21"), f);
+    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f24"), f);
+    assert.ok(!html.includes("studyo-kuyruk.js?v=f23"), f);
   }
   const kod = KUYRUK.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(kod, /innerHTML|insertAdjacentHTML|outerHTML/);
