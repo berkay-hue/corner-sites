@@ -42,6 +42,8 @@ export const APP_ROUTES = Object.freeze([
   "GET /app/varlik/:id/kucuk", "GET /app/varlik/:id/imza", "PUT /app/varlik/:id/dosya", "PUT /app/varlik/:id/kucuk",
   // K4 marka kiti (src/varlik.js; aynı bayrak/kapı, göç 0051)
   "GET /app/marka-kit", "PUT /app/marka-kit", "POST /app/marka-kit/sil",
+  // K6 kütüphaneden yayın (src/varlik.js YAYIN_ROUTES; aynı bayrak/kapı + /publish/media plan/sayaç, göç yok)
+  "POST /app/varlik/:id/yayin",
 ]);
 
 export const SITES = {
