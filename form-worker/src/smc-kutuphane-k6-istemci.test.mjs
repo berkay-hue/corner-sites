@@ -231,6 +231,8 @@ function izgaraKur({ lang = "tr", kapi = true, yanit, liste } = {}) {
   };
   const EN = lang === "en";
   const ctx = {
+    /* K1: kart içi kimlik sayacı (varlik-sayfa.js kapsamındaki var gidNo) */
+    gidNo: 0,
     window: win, d, EN, DIL: EN ? "en" : "tr", KUYRUK: EN ? "/en/publish-queue" : "/yayin-kuyrugu", a, S: { ogeler },
     V: { liste: (f) => { listeCagri.push(f); return Promise.resolve(liste ? liste() : { _s: 200, ok: true, varliklar: [] }) } },
     L: (tr, en) => (EN ? en : tr), str: (x) => (x == null ? "" : String(x)), ornekMi: () => false,
@@ -267,12 +269,14 @@ test("c1) kapı açık: logo png ve video mp4'te etkin Yayınla; webp/quicktime/
     const x = g.dugme(id);
     assert.equal(x.b.getAttribute("data-pasif"), "1", "id " + id);
     assert.equal(x.b.getAttribute("aria-disabled"), "true");
-    assert.equal(x.b.getAttribute("aria-describedby"), "vk-yn-" + id);
-    assert.equal(x.p.id, "vk-yn-" + id);
+    /* K1: kimlik çizim sayacından (id'den türetilmez → "a.b"/"ab" çakışmaz); düğme ↔ neden satırı eşleşir */
+    assert.match(x.p.id, /^vk-yn-\d+$/);
+    assert.equal(x.b.getAttribute("aria-describedby"), x.p.id);
   }
   assert.match(g.dugme(13).p.textContent, /WebP\/MOV/);
   assert.equal(g.dugme(16).p.textContent, "Bu video yayın sınırını aşıyor (25 MB).");
   assert.equal(g.dugme(15), null, "pdf");
+  assert.notEqual(g.dugme(13).p.id, g.dugme(13).p.id, "her çizimde yeni, benzersiz kimlik");
   const en = izgaraKur({ lang: "en" });
   assert.equal(en.dugme(11).b.textContent, "Publish");
   assert.equal(en.dugme(11).b.getAttribute("aria-label"), "Publish: Logo <b>x</b>");
@@ -584,7 +588,7 @@ test("e2) yayın kartı (studyo-kurgu-yayin.js): kütüphane yolu YOK (ölü kod
 test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; varlik-yayin.js kütüphane sayfasında varlik-sayfa'dan önce; innerHTML yok", () => {
   const bekl = [
     ["kutuphane.html", "varlik-yayin.js", "f2"], ["en/library.html", "varlik-yayin.js", "f2"],
-    ["kutuphane.html", "varlik-sayfa.js", "f5"], ["en/library.html", "varlik-sayfa.js", "f5"],
+    ["kutuphane.html", "varlik-sayfa.js", "f6"], ["en/library.html", "varlik-sayfa.js", "f6"],
     ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m3"], ["en/publish-queue.html", "studyo-medya-sec.js", "m3"],
     ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f24"], ["en/publish-queue.html", "studyo-kuyruk.js", "f24"],
     ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f14"]),
@@ -597,7 +601,7 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
   }
   for (const s of ["kutuphane.html", "en/library.html"]) {
     const h = oku(s);
-    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f5"), s);
+    assert.ok(h.indexOf("/assets/varlik-yayin.js?v=f2") < h.indexOf("/assets/varlik-sayfa.js?v=f6"), s);
     assert.match(h, /<script src="\/assets\/varlik-yayin\.js\?v=f2" defer><\/script>/);
   }
   assert.match(KUY, /KUT_MV = \{ 'varlik\.js': 'f1', 'varlik-yayin\.js': 'f2' \}/);

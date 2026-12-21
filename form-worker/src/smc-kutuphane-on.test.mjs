@@ -290,8 +290,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.match(H, new RegExp(`<html lang="${dil}">`));
     assert.match(H, /<body class="hs-govde" data-sayfa="kutuphane" data-korumali>/);
     assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f2">'));
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f5" defer', '/assets/smc-hesap.js?v=f30" defer',
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f3">'));
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f6" defer', '/assets/smc-hesap.js?v=f30" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f18" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');

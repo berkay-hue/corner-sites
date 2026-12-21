@@ -1,0 +1,105 @@
+/* varlik-cop.js?v=f1 — SMC Kütüphane çöp kutusu istemcisi (Dalga 2 / K1). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+   POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30} (zaten çöpteyse 404).
+   GET  /app/varlik?cop=1[&tur&etiket&once] → {varliklar:[…silindi_at,kalan_gun], sonraki, kota, cop_kota:{adet,adet_max,bayt,bayt_max}}.
+   POST /app/varlik/:id/geri → {ok,varlik}; 409 {error:'kota',neden:'adet'|'boyut',max}; 404 (30 günü geçmiş / çöpte değil / başkasının).
+   POST /app/varlik/:id/kalici-sil → {ok,id,silindi:true,kalici:true}; 404.
+   POST /app/varlik/cop-bosalt → {ok,silinen,kalan} (çağrı başına en çok 200; kalan true iken en çok 10 tur sürdürülür).
+   Destek: /sil yanıtında cop:true ya da ?cop=1 → 200 + cop_kota ise var (cop_kota'sız 200 = eski worker); 503 not_ready / cop'suz ok silme (eski worker) → yok: sayfa eski
+   onaylı kalıcı silmeye döner. Silme uçları plan kilidinden muaf; liste (?cop=1 dahil) ve /geri kilitli (403 plan_required).
+   jsonIstek varlik.js'tekinin AYNEN kopyasıdır (smc-kutuphane-k1-istemci.test.mjs karşılaştırır); varlik.js değişmez (editör de yükler).
+   window.smcVarlikCop = {destek, durumAl, liste, copeTasi, geriAl, kaliciSil, bosalt}. */
+(function(){
+'use strict';
+var d=document;
+function apiTaban(){var m=d.querySelector('meta[name="api-base"]');return m?String(m.getAttribute('content')||'').replace(/\/+$/,''):''}
+function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum'),t=v;if(v&&v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)){r=t;return true}}catch(e){}return false});return r}
+function basliklar(ek){var h=ek||{};var t=tok();if(t)h.Authorization='Bearer '+t;return h}
+function jsonIstek(yol,yontem,govde){
+  var API=apiTaban();if(!API)return Promise.resolve({error:'network',_s:0});
+  var ac=typeof AbortController==='function'?new AbortController():null;var zm=ac?setTimeout(function(){ac.abort()},15000):0;
+  var o={method:yontem||'GET',headers:basliklar(govde?{'Content-Type':'application/json'}:{}),credentials:'omit',cache:'no-store'};
+  if(govde)o.body=JSON.stringify(govde);if(ac)o.signal=ac.signal;
+  return fetch(API+yol,o).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){j=j&&typeof j==='object'?j:{};j._s=r.status;if(!r.ok&&j.ok!==false)j.ok=false;return j});
+  },function(){return {error:'network',_s:0}}).then(function(j){clearTimeout(zm);return j});
+}
+
+var TABAN='/app/varlik';
+/* null = henüz bilinmiyor; true = çöp kutusu var; false = eski worker (kalıcı silme) */
+var destek=null,sayi=0;
+function yolId(id){return TABAN+'/'+encodeURIComponent(String(id))}
+function hazirDegil(j){return !!j&&j._s===503}
+/* Yeni sözleşmenin imzası: ?cop=1 yanıtında cop_kota nesnesi. Eski worker cop parametresini yok sayıp düz listeyi 200 ile
+   döndürebilir; o durumda destek=false (çöp YOK sayılır, silme onaylı ve kalıcı kalır). */
+function copYaniti(j){return !!j&&j._s===200&&Array.isArray(j.varliklar)&&!!j.cop_kota&&typeof j.cop_kota==='object'}
+function adetAl(j){
+  var k=j&&j.cop_kota;
+  if(k&&typeof k.adet==='number'&&k.adet>=0)return k.adet;
+  return j&&Array.isArray(j.varliklar)?j.varliklar.length:0;
+}
+
+/* Çöp kutusu durumunu öğren: {destek, adet, j}. 403 plan_required / 401 → destek değişmez (sayfa kilidi kendisi gösterir). */
+function durumAl(){
+  return jsonIstek(TABAN+'?cop=1','GET').then(function(j){
+    if(copYaniti(j)){destek=true;sayi=adetAl(j)}
+    else if(hazirDegil(j)||(j&&(j._s===200||j._s===404||j._s===400)))destek=false;
+    return {destek:destek,adet:sayi,j:j};
+  });
+}
+function liste(f){
+  f=f||{};var q=['cop=1'];
+  ['tur','etiket','once'].forEach(function(k){if(f[k])q.push(k+'='+encodeURIComponent(String(f[k])))});
+  return jsonIstek(TABAN+'?'+q.join('&'),'GET').then(function(j){
+    if(copYaniti(j)){destek=true;if(!f.once)sayi=adetAl(j)}
+    else if(hazirDegil(j)||(j&&j._s===200))destek=false;
+    return j;
+  });
+}
+/* Çöpe taşı: smcVarlik.sil (önbellekteki blob'ları da bırakır) varsa o; yanıt cop:true değilse silme kalıcı olmuştur → destek=false */
+function copeTasi(id){
+  var V=window.smcVarlik;
+  var p=V&&typeof V.sil==='function'?V.sil(id):jsonIstek(yolId(id)+'/sil','POST',{});
+  return p.then(function(j){
+    j=j||{};
+    if(j.ok!==false&&j.silindi){if(j.cop===true){destek=true;sayi++;j.kalici=false}else{destek=false;j.kalici=true}}
+    else if(hazirDegil(j))destek=false;
+    return j;
+  });
+}
+function geriAl(id){
+  return jsonIstek(yolId(id)+'/geri','POST',{}).then(function(j){
+    if(j&&j.ok!==false&&j.varlik){if(sayi>0)sayi--}
+    else if(hazirDegil(j))destek=false;
+    return j;
+  });
+}
+function kaliciSil(id){
+  return jsonIstek(yolId(id)+'/kalici-sil','POST',{}).then(function(j){
+    if(j&&j.ok!==false&&j.silindi){if(sayi>0)sayi--}
+    else if(hazirDegil(j))destek=false;
+    return j;
+  });
+}
+/* Çöpü boşalt: kalan true iken en çok 10 tur; {ok, silinen, kalan, j(son yanıt)} */
+function bosalt(){
+  var silinen=0,tur=0;
+  function adim(){
+    tur++;
+    return jsonIstek(TABAN+'/cop-bosalt','POST',{}).then(function(j){
+      if(!j||j.ok===false){if(hazirDegil(j))destek=false;return {ok:false,silinen:silinen,kalan:true,j:j||{}}}
+      silinen+=typeof j.silinen==='number'&&j.silinen>0?j.silinen:0;
+      if(j.kalan===true&&tur<10)return adim();
+      if(j.kalan!==true)sayi=0;
+      return {ok:true,silinen:silinen,kalan:j.kalan===true,j:j};
+    });
+  }
+  return adim();
+}
+
+window.smcVarlikCop={
+  destek:function(){return destek},
+  adet:function(){return sayi},
+  durumAl:durumAl,liste:liste,copeTasi:copeTasi,geriAl:geriAl,kaliciSil:kaliciSil,bosalt:bosalt,
+  _jsonIstek:jsonIstek
+};
+})();
