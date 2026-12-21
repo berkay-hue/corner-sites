@@ -862,9 +862,10 @@ function basla(a){
       setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
       AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
     var disaB=d.getElementById('ed-disa'),DS=null,SON=null,disaYuva=disaB&&disaB.parentNode,kolEl=kokEl&&kokEl.closest?kokEl.closest('.ed-kol'):null;
-    /* UX E4: dışa aktarma penceresi + boş durumlar + mobil alt çubuk (editor-disa-pencere.js; yoksa eski doğrudan dışa aktarma) */
-    var DP=kok.smcEditorDisaPencere?kok.smcEditorDisaPencere.kur({belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a.dlgAc,ornek:!!ORNEK,
-      baslat:function(o){return disaBaslat(o)},iptal:function(){if(U.disaIptal)U.disaIptal.click()},proje:function(){return S.proje},panel:function(){return U.disa}}):null;
+    /* UX E4: dışa aktarma penceresi + boş durumlar + mobil alt çubuk (editor-disa-pencere.js; yoksa eski doğrudan dışa aktarma).
+       baslat: disaBaslat başlamazsa nedenini (a.bildir metni) pencereye döndürür; bildirim pencere açıkken modalın arkasında kalır */
+    var DP=kok.smcEditorDisaPencere?kok.smcEditorDisaPencere.kur({belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a.dlgAc,ornek:!!ORNEK,bildir:a.bildir,
+      baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}},iptal:function(){if(U.disaIptal)U.disaIptal.click()},proje:function(){return S.proje},panel:function(){return U.disa}}):null;
     /* E6a: YY yerel geri al yığını (AI paneli yokken), geriTus belge düzeyi Cmd/Ctrl+Z (yalnız AI yokken; AI paneli kendi dinler),
        silZ silme sonrası "Geri al" satırının zamanlayıcısı, bekleyen proje listesine bırakılan dosyalar (yeni proje kurulunca eklenir),
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */

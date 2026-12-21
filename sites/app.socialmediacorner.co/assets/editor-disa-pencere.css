@@ -58,8 +58,9 @@
 .ed-dp-alt .btn,.ed-dp-onay-e .btn{min-block-size:var(--dokunma)}
 
 @media (max-width:599.98px){
-  .ed-dp-alt{flex-direction:column-reverse;align-items:stretch}
-  .ed-dp-onay-e{flex-direction:column-reverse}
+  /* dar ekranda alt alta; DOM sırası = görsel sıra (column-reverse yok, odak sırası görünenle aynı) */
+  .ed-dp-alt{flex-direction:column;align-items:stretch}
+  .ed-dp-onay-e{flex-direction:column}
   .ed-dp-onay-e .btn{inline-size:100%}
   .ed-dp-yuzde{font:var(--t-24-o)}
 }
@@ -69,12 +70,16 @@
 .ed-dp-bos-i{width:var(--ikon-m);height:var(--ikon-m);color:var(--ink2)}
 .ed-dp-bos-b{margin:0;font:var(--t-16-k);color:var(--ink)}
 .ed-dp-bos p{margin:0;max-inline-size:40ch;color:var(--ink2)}
+/* seçici boşken durum satırı başlıkla aynı bilgiyi verir: görsel olarak gizli, role=status duyurusu sürer */
+#ed-bos-sec>.ed-sec-durum{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ed-dp-bos-eylem{min-block-size:var(--dokunma)}
 
 /* ---- mobil alt çubuk ---- */
 .ed-mb{display:none}
 @media (max-width:599.98px){
   body.ed-mb-acik .st-sekme{display:none}
+  /* alt sekmenin "Menü"sü editör çubuğuna yer açınca gizlenir; çekmece üst çubuğun menü düğmesiyle açılır (panel.js railKur) */
+  body.ed-mb-acik .st-ust-orta .pn-menu{display:inline-grid}
   .ed-mb{position:fixed;left:0;right:0;bottom:0;z-index:var(--ck-z-yapiskan);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);block-size:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding:0 var(--s1) env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
   .ed-proje:has(.ed-mb){padding-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--s3))}
   .ed-mb-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-px3);min-width:var(--dokunma);min-height:var(--dokunma);padding:0;border:0;border-radius:var(--r-m);background:transparent;color:var(--ink2);font:var(--t-12-k);cursor:pointer}

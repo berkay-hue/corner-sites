@@ -2,7 +2,10 @@
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
-   (pencere içi "aktarma iptal edilsin mi?", confirm() yok) → vazgeç (aktariliyor) | iptalOnay (iptal).
+   (pencere içi "aktarma iptal edilsin mi?", confirm() yok) → vazgeç (aktariliyor; Esc de) | iptalOnay (iptal).
+   Hazır sonuç (editor.js SON: Blob + yayın kartı, U.disa içinde) yaşıyorsa pencere yeniden açılınca bitti'de açılır (acSonuc);
+   ayar'dan "Hazır videoya dön" ile bitti'ye dönülür (sonuc). Pasif düğmeye (Başlat, mobil çubuk) tıklama kit'ten önce
+   pencere yakalama aşamasında açıklanır (kit aria-disabled tıklamasını document yakalamada keser).
    Pencere: #dlg-ed-disa (editor.html iskeleti). Açılışta odak ilk denetime (seçili oran), kapanışta tetiğe (smc-hesap dlgAc dönüşü).
    Esc/arka plan/kapat aktarılırken onaya gider. Oran bu dışa aktarmaya özel (proje oranı değişmez); kalite = kısa kenar
    (1080/720/480; hattın o.kisa'sı; 1080 kodlanamazsa hat 720'ye düşer ve uyarır). Ön denetim sinirDenetle + klipUyari ile.
@@ -13,8 +16,8 @@
   /* ---------- saf durum makinesi ---------- */
   var DURUMLAR = ['kapali', 'ayar', 'aktariliyor', 'onay', 'bitti', 'hata', 'iptal'];
   var GECIS = {
-    kapali: { ac: 'ayar' },
-    ayar: { baslat: 'aktariliyor', kapat: 'kapali' },
+    kapali: { ac: 'ayar', acSonuc: 'bitti' },
+    ayar: { baslat: 'aktariliyor', kapat: 'kapali', sonuc: 'bitti' },
     aktariliyor: { kapat: 'onay', iptal: 'iptal', bitti: 'bitti', hata: 'hata' },
     onay: { vazgec: 'aktariliyor', iptalOnay: 'iptal', iptal: 'iptal', bitti: 'bitti', hata: 'hata' },
     bitti: { kapat: 'kapali', ayarla: 'ayar' },
@@ -68,8 +71,12 @@
     yeniden_baslat:'Yeniden başlat',
     ayarla:'Ayarları değiştir',
     ornek:'Örnek kipte dışa aktarma yapılmaz. Giriş yapınca bu pencereden MP4 alırsın.',
-    baslamadi:'Dışa aktarma başlamadı. Bildirimdeki adımı izleyip yeniden dene.',
+    baslamadi:'Dışa aktarma başlamadı. Sayfayı yenileyip yeniden dene.',
     engel_not:'Önce bu sorunu düzelt; dışa aktarma ondan sonra açılır.',
+    engel_tik:'Dışa aktarma henüz başlatılamaz: {m}',
+    sonuca:'Hazır videoya dön',
+    mb_bos:'Önce çizelgeye klip ekle; bu düğme ondan sonra açılır.',
+    mb_kapali:'{m} şu an kullanılamıyor.',
     yuzde:'%{p} tamamlandı',
     asama_degisti:'{m}',
     mb_ad:'Editör kısayolları',
@@ -82,6 +89,7 @@
     bos_liste_b:'İlk projeni oluştur',
     bos_liste_eylem:'Yeni proje oluştur',
     bos_sec_b:'Kütüphanende bu türde dosya yok',
+    bos_sec_d:'Bilgisayarındaki dosyayı doğrudan çizelgeye ekleyebilirsin.',
     bos_sec_eylem:'Bilgisayarından yükle'
   },en:{
     oran_not:'For this export only; the project ratio stays the same.',
@@ -103,8 +111,12 @@
     yeniden_baslat:'Start again',
     ayarla:'Change settings',
     ornek:'Export is off in sample mode. Sign in to get an MP4 from this window.',
-    baslamadi:'Export did not start. Follow the step in the notice and try again.',
+    baslamadi:'Export did not start. Reload the page and try again.',
     engel_not:'Fix this first; export unlocks after that.',
+    engel_tik:'Export cannot start yet: {m}',
+    sonuca:'Back to finished video',
+    mb_bos:'Add a clip to the timeline first; this button unlocks after that.',
+    mb_kapali:'{m} is not available right now.',
     yuzde:'{p}% done',
     asama_degisti:'{m}',
     mb_ad:'Editor shortcuts',
@@ -117,6 +129,7 @@
     bos_liste_b:'Create your first project',
     bos_liste_eylem:'Create new project',
     bos_sec_b:'No files of this type in your Library',
+    bos_sec_d:'You can add a file from your computer straight to the timeline.',
     bos_sec_eylem:'Upload from computer'
   }};
   function metin(dil, k, p) {
@@ -176,20 +189,31 @@
       return x;
     }
     function btn(sinif, m, oz) { var b = el('button', sinif, m, oz); b.type = 'button'; return b; }
-    function canli(m) { var c = $('ed-dp-canli'); if (!c) return; c.textContent = ''; g.setTimeout(function () { c.textContent = m; }, 60); }
+    /* tek canlı bölge; önceki bekleyen yazım iptal edilir (art arda iki duyuru yarışmaz). role=status öğelere (#ed-dp-not,
+       #ed-dp-mesaj) yazılan metin ayrıca buraya yazılmaz (çift duyuru yok). */
+    var canliZ = 0;
+    function canli(m) {
+      var c = $('ed-dp-canli'); if (!c) return;
+      if (canliZ) g.clearTimeout(canliZ);
+      c.textContent = ''; canliZ = g.setTimeout(function () { canliZ = 0; c.textContent = m; }, 60);
+    }
 
     /* --- pencere --- */
     var U = {};
     if (dlg) {
       ['ed-dp-b', 'ed-dp-x', 'ed-dp-ayar', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-ilerleme', 'ed-dp-yuzde', 'ed-dp-cubuk',
         'ed-dp-dolu', 'ed-dp-asama', 'ed-dp-kalan', 'ed-dp-sonuc', 'ed-dp-sonuc-b', 'ed-dp-mesaj', 'ed-dp-kap', 'ed-dp-onay', 'ed-dp-devam',
-        'ed-dp-iptal-onay', 'ed-dp-not', 'ed-dp-alt', 'ed-dp-kapat', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat'].forEach(function (id) {
+        'ed-dp-iptal-onay', 'ed-dp-not', 'ed-dp-alt', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat'].forEach(function (id) {
         U[id.slice(6).replace(/-(\w)/g, function (x, a) { return a.toUpperCase(); })] = $(id); // lint-izin: ASCII id anahtarı (ed-dp-foo-bar → fooBar)
       });
       if (U.oran) segKur(U.oran, function (v) { oran = v; denetle(); });
       if (U.kalite) segKur(U.kalite, function (v) { kalite = v; denetle(); });
       if (g.ck && typeof g.ck.baslat === 'function') { try { g.ck.baslat(dlg); } catch (_) { /* kit yoksa yerel tıklama */ } }
-      dlg.addEventListener('cancel', function (e) { if (calisiyor(durum)) { e.preventDefault(); gec('kapat'); } });
+      /* Esc: aktarılırken onaya; onaydayken "Aktarmaya devam et" (onay kutusu kapanır, aktarma sürer) */
+      dlg.addEventListener('cancel', function (e) {
+        if (!calisiyor(durum)) return;
+        e.preventDefault(); gec(durum === 'onay' ? 'vazgec' : 'kapat');
+      });
       dlg.addEventListener('click', function (e) {
         if (e.target === dlg && calisiyor(durum)) { e.stopImmediatePropagation(); e.preventDefault(); gec('kapat'); }
       }, true);
@@ -200,6 +224,7 @@
       if (U.x) U.x.addEventListener('click', function () { gec('kapat'); });
       if (U.kapat) U.kapat.addEventListener('click', function () { gec('kapat'); });
       if (U.ayarla) U.ayarla.addEventListener('click', function () { gec('ayarla'); });
+      if (U.sonuca) U.sonuca.addEventListener('click', function () { gec('sonuc'); });
       if (U.iptal) U.iptal.addEventListener('click', function () { gec('kapat'); });
       if (U.devam) U.devam.addEventListener('click', function () { gec('vazgec'); });
       if (U.iptalOnay) U.iptalOnay.addEventListener('click', function () { gec('iptalOnay'); });
@@ -237,15 +262,25 @@
       if (engel) { U.baslat.setAttribute('aria-disabled', 'true'); U.baslat.setAttribute('aria-describedby', 'ed-dp-liste'); }
       else { U.baslat.removeAttribute('aria-disabled'); U.baslat.removeAttribute('aria-describedby'); }
     }
+    /* #ed-dp-not (role=status) ayar/hata/iptal'de görünür; yalnız gerçek durum değişiminde ve açılışta temizlenir */
     function notYaz(m) { if (!U.not) return; U.not.textContent = m || ''; U.not.hidden = !m; }
+    function engelli() { return durum === 'ayar' && !!denetim && denetim.engel; }
+    /* pasif Başlat'a tıklama: kit (bilesenler.js) tıklamayı keser; açıklama görünür nota yazılır, liste görünür alana kaydırılır */
+    function engelAcikla() {
+      var ilk = denetim && denetim.satirlar.filter(function (x) { return x.tur === 'hata'; })[0];
+      notYaz(T('engel_tik', { m: ilk ? ilk.metin : T('engel_not') }));
+      if (U.liste && typeof U.liste.scrollIntoView === 'function') U.liste.scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' });
+    }
+    /* o.baslat → true (başladı) | metin (editörün başlamama nedeni) | yanlış değer */
     function baslatTik() {
-      if (durum === 'ayar' && denetim && denetim.engel) { canli(denetim.satirlar[0] ? denetim.satirlar[0].metin : T('engel_not')); return; }
-      if (o.ornek) { notYaz(T('ornek')); canli(T('ornek')); return; }
+      if (engelli()) { engelAcikla(); return; } // kit yoksa (aria-disabled tıklaması kesilmez) yedek yol
+      if (o.ornek) { notYaz(T('ornek')); return; }
       notYaz('');
       var js = projeJson();
       var r = o.baslat ? o.baslat({ oran: js && oran && oran !== js.oran ? oran : null, kisa: Number(kalite) }) : false;
-      if (r) gec('baslat'); else { notYaz(T('baslamadi')); canli(T('baslamadi')); }
+      if (r === true) gec('baslat'); else notYaz(typeof r === 'string' && r ? r : T('baslamadi'));
     }
+    function sonucVar() { return !!(U.kap && U.kap.querySelector('.ed-sonuc')); }
     function panelAl() {
       var p = o.panel && o.panel(); if (!U.kap || !p) return;
       Array.prototype.slice.call(U.kap.children).forEach(function (x) { if (x !== p && x.parentNode === U.kap) U.kap.removeChild(x); });
@@ -258,9 +293,11 @@
       oran = js && ORAN.indexOf(js.oran) >= 0 ? js.oran : '9:16';
       if (U.oran) segSec(U.oran, oran); if (U.kalite) segSec(U.kalite, kalite);
       panelAl(); notYaz('');
-      durum = gecis('kapali', 'ac');
+      /* hazır sonuç yaşıyorsa (pencere kapatılıp yeniden açıldı) indirme/yayın kartı kaybolmasın: bitti'de aç */
+      durum = gecis('kapali', sonucVar() ? 'acSonuc' : 'ac');
       if (o.dlgAc) o.dlgAc(dlg, o.tetik); else dlg.showModal();
       ciz(); denetle();
+      if (durum === 'bitti') { odakla('kapali'); return; }
       var ilk = U.oran && U.oran.querySelector('[aria-checked="true"]');
       if (ilk) ilk.focus(); else if (U.b) U.b.focus();
     }
@@ -268,6 +305,7 @@
       var once = durum, yeni = gecis(durum, olay);
       if (yeni === once) return durum;
       durum = yeni;
+      if (once !== 'onay' && yeni !== 'onay') notYaz('');
       if (olay === 'iptalOnay' && o.iptal) o.iptal();
       if (yeni === 'aktariliyor' && once !== 'onay') { son = { y: 0, asama: '', t0: 0, r0: 0 }; ilerlemeYaz(0, '', ''); }
       if (yeni === 'kapali') { if (dlg && dlg.open) dlg.close(); ciz(); return durum; }
@@ -281,7 +319,8 @@
       if (durum === 'ayar') h = U.oran && U.oran.querySelector('[aria-checked="true"]');
       else if (durum === 'aktariliyor') h = U.iptal;
       else if (durum === 'onay') h = U.devam;
-      else if (durum === 'hata' || durum === 'iptal') h = U.baslat;
+      else if (durum === 'hata') h = U.ayarla;
+      else if (durum === 'iptal') h = U.baslat;
       else if (durum === 'bitti') h = (U.kap && U.kap.querySelector('.ed-sonuc button')) || U.kapat;
       if (!h || typeof h.focus !== 'function' || once === durum) return;
       h.focus();
@@ -289,11 +328,16 @@
       if (d.activeElement !== h && U.kapat && h !== U.kapat) U.kapat.focus();
     }
     function goster(x, v) { if (x) x.hidden = !v; }
+    function birincilYap(b, on) {
+      b.classList.toggle('btn-ana', on); b.classList.toggle('btn-cizgi', !on);
+      if (on) b.setAttribute('data-ck-birincil', ''); else b.removeAttribute('data-ck-birincil');
+    }
     function ciz() {
       if (!dlg) return;
       dlg.setAttribute('data-durum', durum);
       var s = durum;
       goster(U.ayar, s === 'ayar');
+      goster(U.sonuca, s === 'ayar' && sonucVar());
       goster(U.ilerleme, s === 'aktariliyor' || s === 'onay');
       goster(U.sonuc, s === 'bitti' || s === 'hata' || s === 'iptal');
       goster(U.onay, s === 'onay');
@@ -304,10 +348,20 @@
       goster(U.baslat, s === 'ayar' || s === 'hata' || s === 'iptal');
       goster(U.x, s !== 'onay');
       if (U.alt) U.alt.hidden = s === 'onay';
-      if (s !== 'ayar') notYaz('');
+      if (s === 'onay' && U.not) U.not.hidden = true; else if (U.not) U.not.hidden = !U.not.textContent;
+      /* hata'da aynı ayarla yeniden denemek çoğu zaman aynı hatayı verir: birincil "Ayarları değiştir" (sona taşınır),
+         "Yeniden dene" ikincil. DOM sırası = görsel sıra (column-reverse yok). */
+      var hataK = s === 'hata';
       if (U.baslat) {
-        U.baslat.textContent = s === 'hata' ? T('yeniden') : (s === 'iptal' ? T('yeniden_baslat') : T('baslat'));
-        if (s === 'ayar' || s === 'hata' || s === 'iptal') U.baslat.setAttribute('data-ck-birincil', ''); else U.baslat.removeAttribute('data-ck-birincil');
+        U.baslat.textContent = hataK ? T('yeniden') : (s === 'iptal' ? T('yeniden_baslat') : T('baslat'));
+        birincilYap(U.baslat, s === 'ayar' || s === 'iptal');
+      }
+      if (U.ayarla) {
+        birincilYap(U.ayarla, hataK);
+        if (U.alt && U.ayarla.parentNode === U.alt) {
+          if (hataK) { if (U.alt.lastElementChild !== U.ayarla) U.alt.appendChild(U.ayarla); }
+          else if (U.iptal && U.ayarla.nextElementSibling !== U.iptal) U.alt.insertBefore(U.ayarla, U.iptal);
+        }
       }
       if (U.sonucB) U.sonucB.textContent = s === 'bitti' ? T('bitti_b') : (s === 'hata' ? T('hata_b') : (s === 'iptal' ? T('iptal_b') : ''));
       if (U.sonuc) U.sonuc.setAttribute('data-tur', s);
@@ -349,11 +403,13 @@
     }
 
     /* --- boş durumlar --- */
-    function bosBlok(kimlik, baslik, eylemM, ikonAd, eylem) {
+    function bosBlok(kimlik, baslik, eylemM, ikonAd, eylem, aciklama) {
       var k = el('div', 'ed-dp-bos', null, { id: kimlik });
       k.appendChild(ikon(d, ikonAd, 'ed-dp-bos-i'));
       k.appendChild(el('h3', 'ed-dp-bos-b', baslik, { id: kimlik + '-b' }));
-      var b = btn('btn btn-ana ed-dp-bos-eylem', eylemM); b.addEventListener('click', eylem);
+      if (aciklama) k.appendChild(el('p', 'ed-dp-bos-d', aciklama));
+      /* bloğun tek eylemi ekrandaki birincil (studyo.css: dolgu yalnız [data-ck-birincil]) */
+      var b = btn('btn btn-ana ed-dp-bos-eylem', eylemM, { 'data-ck-birincil': '' }); b.addEventListener('click', eylem);
       k.appendChild(b);
       return { k: k, b: b };
     }
@@ -372,7 +428,9 @@
         if (yeniB) yeniB.hidden = false;
       } else if (yeniB) yeniB.hidden = false;
     }
-    /* kütüphane seçicisi boşken: tek birincil eylem (Bilgisayarından yükle → seçiciyi kapatıp yükleme düğmesi) */
+    /* kütüphane seçicisi boşken: tek birincil eylem (Bilgisayarından yükle → seçiciyi kapatıp yükleme düğmesi). Seçicinin
+       "Bu türde hazır dosya yok." durumu (role=status) bloğa alınır ama görsel olarak gizlenir (başlıkla aynı bilgi); ekran
+       okuyucu duyurusu sürer, görünen metin bir sonraki adımı söyler (bos_sec_d). */
     function bosSec(durumEl, bos) {
       var var_ = $('ed-bos-sec');
       if (bos && durumEl && durumEl.parentNode) {
@@ -381,7 +439,7 @@
             var sd = $('dlg-ed-sec'), pc = $('ed-bilgisayar');
             if (sd && sd.open) sd.close();
             if (pc) g.setTimeout(function () { pc.click(); }, 0);
-          });
+          }, T('bos_sec_d'));
           durumEl.parentNode.insertBefore(x.k, durumEl); x.k.insertBefore(durumEl, x.b);
         }
       } else if (var_ && var_.parentNode) {
@@ -405,7 +463,7 @@
       ['oynat', 'bol', 'ekle', 'denetci', 'disa'].forEach(function (ad) {
         var b = btn('ed-mb-b', null, { 'data-ed-mb': ad });
         b.appendChild(ikon(d, ad, 'ed-mb-i')); b.appendChild(el('span', 'ed-mb-m', T(ad)));
-        b.addEventListener('click', function () { mbTik(ad); });
+        b.addEventListener('click', function () { if (b.getAttribute('aria-disabled') !== 'true') mbTik(ad); });
         mb.appendChild(b); mbB[ad] = b;
       });
     }
@@ -417,8 +475,25 @@
         if (f) f.focus({ preventScroll: true });
         return;
       }
-      /* devre dışı hedef de tıklanır: editörün kendi açıklaması (ör. Böl için "oynatma çizgisini klibin içine al") duyurulur */
       h.click();
+    }
+    function bildir(m) {
+      if (typeof o.bildir === 'function') o.bildir(m, 'bilgi');
+      else if (typeof g.ckDuyur === 'function') g.ckDuyur(m);
+    }
+    /* pasif çubuk düğmesi: neden açıklanır. Çizelge boşsa "önce klip ekle"; hedef yalnız aria-disabled ise (ör. Böl) hedefin
+       kendisi tıklanır, editörün pencere yakalama dinleyicisi kendi satır içi notunu gösterir (kit sonra tıklamayı keser) ve not
+       görünür alana kaydırılır; doğal disabled hedefte genel açıklama. */
+    function mbPasif(ad) {
+      var h = hedef(ad), js = projeJson(), bos = !js || !Array.isArray(js.klipler) || !js.klipler.length;
+      if (bos && ad !== 'ekle') { bildir(T('mb_bos')); return; }
+      if (h && !h.disabled && h.getAttribute('aria-disabled') === 'true') {
+        h.click();
+        var n = ad === 'bol' ? $('ed6-bol-not') : null;
+        if (n && !n.hidden && typeof n.scrollIntoView === 'function') n.scrollIntoView({ block: 'nearest', behavior: azHareket() ? 'auto' : 'smooth' });
+        return;
+      }
+      bildir(T('mb_kapali', { m: T(ad) }));
     }
     function azHareket() { return !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function mbYansit() {
@@ -449,6 +524,13 @@
       new g.MutationObserver(mbPlanla).observe(edKok, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-disabled', 'aria-pressed', 'disabled'] });
       mbYansit();
     }
+    /* pasif düğme tıklaması: kit document yakalamada keser; pencere yakalama ondan önce çalışır (editor.js bolPasifDinle gibi) */
+    if (typeof g.addEventListener === 'function') g.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('#ed-dp-baslat,.ed-mb-b') : null;
+      if (!t || t.getAttribute('aria-disabled') !== 'true') return;
+      if (t === U.baslat) { if (engelli()) engelAcikla(); return; }
+      if (mb && mb.contains(t)) mbPasif(t.getAttribute('data-ed-mb'));
+    }, true);
     var disaT = $('ed-disa');
     if (disaT && typeof g.MutationObserver === 'function') new g.MutationObserver(function () { mbPlanla(); }).observe(disaT, { attributes: true, attributeFilter: ['disabled'] });
 
