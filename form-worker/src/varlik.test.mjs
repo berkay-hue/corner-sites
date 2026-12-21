@@ -474,6 +474,8 @@ test("imzalı /v/: 15 dk imza, Range 206 + content-range, 416, HEAD, ACAO yalnı
   assert.deepEqual(["content-type", "content-length", "accept-ranges", "access-control-allow-origin", "x-content-type-options", "cache-control"].map(h => t.headers.get(h)),
     ["video/mp4", "1000", "bytes", APP, "nosniff", "private, no-store"]);
   assert.match(t.headers.get("access-control-expose-headers"), /content-range/);
+  // adsız video: indirme adı dosya-<id>.mp4 (tarayıcı imzalı adresi doğrudan indirir)
+  assert.equal(t.headers.get("content-disposition"), `attachment; filename="dosya-${id}.mp4"; filename*=UTF-8''dosya-${id}.mp4`);
   // Range
   const r = await v(yol, { range: "bytes=10-19" });
   assert.deepEqual([r.status, r.headers.get("content-range"), r.headers.get("content-length"), r.headers.get("access-control-allow-origin")], [206, "bytes 10-19/1000", "10", APP]);
@@ -508,10 +510,11 @@ test("imzalı /v/: 15 dk imza, Range 206 + content-range, 416, HEAD, ACAO yalnı
   assert.equal((await call("POST", `/app/varlik/${id}/sil`, { body: {} })).status, 200);
   await red(yol, "silinmiş");
   // index.js yönlendirmesi: oturumsuz, Origin'siz, e-posta/IP kapısından önce
-  const { id: id3 } = await yukle(MP4(300), { tur: "video", mime: "video/mp4" });
+  const { id: id3 } = await yukle(MP4(300), { tur: "video", mime: "video/mp4", ad: "Ürün tanıtım" });
   const u3 = new URL((await call("GET", `/app/varlik/${id3}/imza`)).body.url);
   const w = await worker.fetch(new Request(`https://forms.test${u3.pathname}${u3.search}`, { headers: { range: "bytes=0-9" } }), env, { waitUntil() {} });
   assert.deepEqual([w.status, w.headers.get("content-range"), w.headers.get("access-control-allow-origin")], [206, "bytes 0-9/300", APP]);
+  assert.equal(w.headers.get("content-disposition"), `attachment; filename="Urun tan_t_m.mp4"; filename*=UTF-8''${encodeURIComponent("Ürün tanıtım.mp4")}`);
   assert.equal((await worker.fetch(new Request(`https://forms.test/v/${id3}?s=1&h=${"a".repeat(64)}`), env, { waitUntil() {} })).status, 403);
   // GEN_SALT ya da bağlama yoksa 503
   assert.equal((await setup({ extra: { GEN_SALT: "" } }).v(yol)).status, 503);
@@ -683,4 +686,17 @@ test("varlikCleanup: 24 saatten eski yarım yüklemeler (nesne + satır) silinir
   s2.db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, durum, created_at) VALUES (1, ?, 'gorsel', 'image/png', 10, 'v/1/z', 'yukleniyor', '2026-01-01 00:00:00')").run(SMC);
   await varlikCleanup(s2.env);
   assert.equal(n(s2.db, "SELECT COUNT(*) AS n FROM marka_varlik"), 1);
+});
+
+test("indirBaslik: satır adı + eksik uzantı, ASCII yedek (tırnak/ters bölü/ASCII dışı _), RFC 5987 filename*, tek vekil düşürmez", () => {
+  const { indirBaslik } = V;
+  assert.equal(indirBaslik("logo", "image/png", 3), `attachment; filename="logo.png"; filename*=UTF-8''logo.png`);
+  assert.equal(indirBaslik("Foto.JPEG", "image/jpeg", 3), `attachment; filename="Foto.JPEG"; filename*=UTF-8''Foto.JPEG`);
+  assert.equal(indirBaslik("", "application/pdf", 9), `attachment; filename="dosya-9.pdf"; filename*=UTF-8''dosya-9.pdf`);
+  assert.equal(indirBaslik(null, "application/octet-stream", 9), `attachment; filename="dosya-9"; filename*=UTF-8''dosya-9`);
+  assert.equal(indirBaslik('a"b\\c(1)*\'.mov', "video/quicktime", 1),
+    `attachment; filename="a_b_c(1)*'.mov"; filename*=UTF-8''a%22b%5Cc%281%29%2A%27.mov`);
+  const tek = indirBaslik("x\ud800y", "video/webm", 1);
+  assert.equal(tek, `attachment; filename="x_y.webm"; filename*=UTF-8''x%EF%BF%BDy.webm`);
+  assert.ok(!/[\r\n]/.test(indirBaslik("a\r\nSet-Cookie: x", "video/mp4", 1)), "başlık bölme yok");
 });

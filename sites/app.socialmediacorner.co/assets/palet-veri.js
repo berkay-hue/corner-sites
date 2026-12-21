@@ -1,4 +1,4 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f3')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f4')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
@@ -16,18 +16,20 @@ var YEDEK=EN?[
   ['Create','LinkedIn post','/en/'],['Create','Instagram caption','/en/instagram-caption-generator'],['Create','Reels hook','/en/reels-hook-generator'],
   ['Create','Short video','/en/video'],['Create','AI Video','/en/ai-video','av'],['Create','Images & carousels','/en/visual'],['Create','Blog post','/en/blog'],['Create','SEO analysis','/en/seo-analysis'],
   ['Automate','Blog autopilot','/en/blog-autopilot'],['Automate','Publishing queue','/en/publish-queue'],['Automate','Chatbot','/en/chatbot'],['Automate','Competitor Radar','/en/competitor-radar'],
-  ['Brand','Brand voice','/en/hesap/setup'],['Brand','Connected accounts','/en/hesap/connections']
+  ['Brand','Brand voice','/en/hesap/setup'],['Brand','Connected accounts','/en/hesap/connections'],['Brand','Library','/en/library','ku']
 ]:[
   ['Çalışma alanı','Genel bakış','/genel-bakis'],['Çalışma alanı','İçerik geçmişi','/hesap/gecmis'],
   ['Oluştur','LinkedIn gönderisi','/'],['Oluştur','Instagram açıklaması','/instagram-aciklama-uretici'],['Oluştur','Reels kancası','/reels-kanca-uretici'],
   ['Oluştur','Kısa video','/video'],['Oluştur','AI Video','/ai-video','av'],['Oluştur','Görsel ve karusel','/gorsel'],['Oluştur','Blog yazısı','/blog'],['Oluştur','SEO analizi','/seo-analizi'],
   ['Otomasyon','Otomatik blog','/blog-otomatik'],['Otomasyon','Yayın kuyruğu','/yayin-kuyrugu'],['Otomasyon','Chatbot','/chatbot'],['Otomasyon','Rakip Radarı','/rakip-radari'],
-  ['Marka','Marka sesi','/hesap/kurulum'],['Marka','Bağlı hesaplar','/hesap/baglantilar']
+  ['Marka','Marka sesi','/hesap/kurulum'],['Marka','Bağlı hesaplar','/hesap/baglantilar'],['Marka','Kütüphane','/kutuphane','ku']
 ];
 /* Faz 13: sayfa eş anlamlıları (yol → aranır sözcükler; puan 3 = açıklama düzeyi) */
 var ESAN={'/rakip-radari':'rakip radar competitor rss','/en/competitor-radar':'rakip radar competitor rss',
-  '/ai-video':'ai video yapay zeka animasyon motion','/en/ai-video':'ai video artificial intelligence animation motion'};
+  '/ai-video':'ai video yapay zeka animasyon motion','/en/ai-video':'ai video artificial intelligence animation motion',
+  '/kutuphane':'kütüphane kutuphane varlık logo görsel dosya library asset','/en/library':'library assets logo images files media kütüphane'};
 function avAcik(){try{return sessionStorage.getItem('smc-aivideo')==='1'}catch(e){return false}}
+function kuAcik(){try{return sessionStorage.getItem('smc-kutuphane')==='1'}catch(e){return false}} /* K2: 'ku' satırı yalnız Kütüphane bayrağı açık görülmüşse (hak-cip.js yazar) */
 function yolAl(href){try{var u=new URL(href,location.href);return u.origin===location.origin?u.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'):''}catch(e){return ''}}
 function buradaMi(yol){return !!yol&&yol===yolAl(location.href)}
 function git(href){return function(){kapat(true);location.assign(href)}}
@@ -40,7 +42,7 @@ function sayfalar(){
   var ray=$$('.st-rail a.st-link[href]:not([hidden])');
   ray.forEach(function(a){var g=a.closest('.st-grup'),ga=g&&$('.st-grup-ad',g),s=$('.st-link-ad',a);
     ekle(a.getAttribute('aria-label')||(s&&s.textContent)||a.textContent,ga?ga.textContent:'',a.href,a.getAttribute('aria-current')==='page')});
-  if(!ray.length)YEDEK.forEach(function(r){if(r[3]==='av'&&!avAcik())return;ekle(r[1],r[0],r[2]+(ORNEK?location.hash:''),false)});
+  if(!ray.length)YEDEK.forEach(function(r){if(r[3]==='av'&&!avAcik())return;if(r[3]==='ku'&&!kuAcik())return;ekle(r[1],r[0],r[2]+(ORNEK?location.hash:''),false)});
   var pl=$('#hesap-menu a[href$="/fiyatlar"],#hesap-menu a[href$="/pricing"]');
   if(pl)ekle(pl.textContent,'',pl.href,pl.getAttribute('aria-current')==='page');
   return l;
