@@ -282,7 +282,7 @@ test('M sözlüğü: TR ve EN aynı anahtarlar, E6a metinleri ikisinde de dolu',
   // Kütüphane'de kısaltma aracı yok: metin olmayan bir özelliğe yönlendirmez
   const DS = oku('assets/editor-disa.js');
   for (const src of [ED, DS]) assert.ok(!/Kütüphane'de kısalt|Kütüphane\\'de kısalt|trim it in the Library/.test(src));
-  for (const dil of ['tr', 'en']) assert.ok(E.M[dil].uzun_uyari.includes('{d}') || /\d/.test(E.M[dil].uzun_uyari));
+  for (const dil of ['tr', 'en']) assert.ok(E.M[dil].uzun_uyari.includes('{m}') || E.M[dil].uzun_uyari.includes('{d}') || /\d/.test(E.M[dil].uzun_uyari)); // E6c-ek: {m} = D.metin uyarısı
 });
 
 test('bırakma ve yükleme: bekleyen dosyalar yalnız kendi projesine, yükleme satırları çizelgede, eski genel ilerleme yok', () => {
@@ -394,12 +394,12 @@ test('editor-e6.css yalnız token: ham renk yok, z-index token, editor.css\'ten 
   for (const m of css.matchAll(/z-index\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^var\(--ck-z-[a-z-]+\)$/);
   for (const dil of ['tr', 'en']) {
     const s = SAYFA[dil];
-    const i6 = s.indexOf('/assets/editor-e6.css?v=f3'), i0 = s.indexOf('/assets/editor.css?v=');
+    const i6 = s.indexOf('/assets/editor-e6.css?v=f4'), i0 = s.indexOf('/assets/editor.css?v=');
     assert.ok(i6 > 0 && i0 > 0 && i6 > i0, dil + ': editor-e6.css editor.css\'ten sonra');
     assert.equal(s.split('editor-e6.css').length - 1, 1, dil + ': tek bağlantı');
-    for (const v of ['editor-cizelge.js?v=f5', 'editor-iz.js?v=f1', 'editor-disa.js?v=f6', 'editor-ai-panel.js?v=f3', 'editor.js?v=f13']) assert.ok(s.includes(v), dil + ' ' + v);
+    for (const v of ['editor-cizelge.js?v=f5', 'editor-iz.js?v=f1', 'editor-disa.js?v=f8', 'editor-ai-panel.js?v=f4', 'editor.js?v=f15']) assert.ok(s.includes(v), dil + ' ' + v);
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f13'), 'editor.js başlık sürümü');
+  assert.ok(ED.startsWith('/* editor.js?v=f15'), 'editor.js başlık sürümü');
 });
 
 test('E6a eklemeleri innerHTML kullanmaz', () => {

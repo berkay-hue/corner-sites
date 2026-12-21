@@ -1,4 +1,4 @@
-/* editor-e6.css?v=f3 — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
+/* editor-e6.css?v=f4 — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
    silme sonrası "Geri al" satırı, boş proje bırakma alanı, sayfa düzeyi bırakma kaplaması, yükleme yer tutucuları,
    kütüphane seçicisinde çoklu seçim. E6b: görsel zaman çizelgesi (.iz: cetvel, süreyle orantılı bloklar, kırpma tutamakları,
    oynatma başı, sıralama hayaleti, yakınlaştırma) + seçili klip paneli "Kesin değer". E8: AI ile düzelt bölme notu (.ed6-bol-not) + düzen (.ed8: ≥1100 px iki sütun — solda önizleme ve çizelge, sağda yapışkan denetçi
@@ -17,7 +17,7 @@
 .ed6-kisayol{margin:0}
 .ed6-uyari{margin:0;padding:var(--s1) var(--s2);padding-inline-start:var(--s4);display:grid;gap:var(--s1);border-radius:var(--r-s);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--t-13)}
 .ed6-bol-not{display:block;padding-inline-start:var(--s2)}
-.ed6-uyari[hidden],.ed6-bol-not[hidden],.ed6-sil[hidden],.ed6-bos[hidden],.ed6-yer-k[hidden],.ed6-kaplama[hidden],.ed6-yer-p[hidden]{display:none}
+.ed6-uyari[hidden],.ed6-sec-cubuk[hidden],.ed6-bol-not[hidden],.ed6-sil[hidden],.ed6-bos[hidden],.ed6-yer-k[hidden],.ed6-kaplama[hidden],.ed6-yer-p[hidden]{display:none}
 .ed6-sil{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s1) var(--s2);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);font:var(--t-13)}
 
 /* klip rozeti: kaynak 180 sn üstü */

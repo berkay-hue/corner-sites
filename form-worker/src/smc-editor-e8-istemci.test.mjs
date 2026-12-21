@@ -113,9 +113,9 @@ test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Sesle
 });
 
 test('E8 CSS: editor.css değişmez; iki sütun, yapışkan denetçi, 320 px seçim, 3 satır metin, azaltılmış hareket, zorunlu renkler', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f5'), 'editor.css aynı');
+  assert.ok(CSS.startsWith('/* editor.css?v=f6'), 'editor.css aynı');
   assert.ok(!/ed8-/.test(CSS));
-  assert.ok(CSS6.startsWith('/* editor-e6.css?v=f3'));
+  assert.ok(CSS6.startsWith('/* editor-e6.css?v=f4'));
   assert.ok(CSS6.includes('.ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}'));
   assert.ok(CSS6.includes('.ed8-genis .ed8-denetci{position:sticky;top:calc(var(--st-ust) + var(--s2))'));
   assert.ok(/max-block-size:calc\(100vh[^;]*;max-block-size:calc\(100dvh/.test(CSS6), 'dvh + vh yedeği');
@@ -135,7 +135,7 @@ test('E8 HTML: JS yüklenmezse sayfa başı ve MP4 düğmesi yerinde (düzen JS 
     const H = oku(p);
     assert.match(H, /<div class="ed-bas-eylem">\s*<button[^>]*id="ed-disa"/, p);
     assert.ok(!/ed8-|role="tablist"/.test(H), p + ': düzen HTML’de değil');
-    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f13" defer') && H.includes('/assets/editor-e6.css?v=f3"'), p);
+    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f15" defer') && H.includes('/assets/editor-e6.css?v=f4"'), p);
   }
 });
 

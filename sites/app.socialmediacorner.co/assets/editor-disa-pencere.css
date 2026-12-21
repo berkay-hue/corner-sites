@@ -1,4 +1,4 @@
-/* editor-disa-pencere.css?v=f1 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
+/* editor-disa-pencere.css?v=f2 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
    mobil alt çubuk (.ed-mb, <600 px). Yalnız token; z-index token'la. */
 
 /* ---- pencere ---- */
@@ -22,6 +22,7 @@
 .ed-dp-s-hata{background:var(--danger-soft);color:var(--danger-on-soft)}
 .ed-dp-s-hata .ed-dp-s-i{background:var(--danger-on-soft);color:var(--danger-soft)}
 .ed-dp-s-uyari{background:var(--warn-soft);color:var(--warn-on-soft)}
+.ed-dp-s-uyari .ed-dp-s-i{background:var(--warn-on-soft);color:var(--warn-soft);font-style:italic}
 .ed-dp-s-tamam{background:var(--ok-soft);color:var(--ok-on-soft)}
 .ed-dp-s-tamam .ed-dp-s-i{background:var(--ok-on-soft);color:var(--ok-soft)}
 .ed-dp-s-not{display:block;padding:0;color:var(--ink2);font:var(--t-12-k)}

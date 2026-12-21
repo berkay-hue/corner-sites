@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f1 — SMC Editör E4: MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f3 — SMC Editör E4 (+E6c-ek): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -8,7 +8,9 @@
    pencere yakalama aşamasında açıklanır (kit aria-disabled tıklamasını document yakalamada keser).
    Pencere: #dlg-ed-disa (editor.html iskeleti). Açılışta odak ilk denetime (seçili oran), kapanışta tetiğe (smc-hesap dlgAc dönüşü).
    Esc/arka plan/kapat aktarılırken onaya gider. Oran bu dışa aktarmaya özel (proje oranı değişmez); kalite = kısa kenar
-   (1080/720/480; hattın o.kisa'sı; 1080 kodlanamazsa hat 720'ye düşer ve uyarır). Ön denetim sinirDenetle + klipUyari ile.
+   (1080/720/480; hattın o.kisa'sı; 1080 kodlanamazsa hat 720'ye düşer ve uyarır). Ön denetim sinirDenetle + klipUyari ile
+   (E6c-ek: aynı klibin sinir_klip_sure / _kirp / _webm satırı klipUyari satırını tekrarlamaz; WebM süresi okunamayan klip
+   engellemeyen 'uyari' satırıdır).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -90,7 +92,9 @@
     bos_liste_eylem:'Yeni proje oluştur',
     bos_sec_b:'Kütüphanende bu türde dosya yok',
     bos_sec_d:'Bilgisayarındaki dosyayı doğrudan çizelgeye ekleyebilirsin.',
-    bos_sec_eylem:'Bilgisayarından yükle'
+    bos_sec_eylem:'Bilgisayarından yükle',
+    onek_hata:'Engel: ',
+    onek_uyari:'Uyarı: '
   },en:{
     oran_not:'For this export only; the project ratio stays the same.',
     tamam:'{n} clips, {sure}. Output {w}×{h} pixels.',
@@ -130,7 +134,9 @@
     bos_liste_eylem:'Create new project',
     bos_sec_b:'No files of this type in your Library',
     bos_sec_d:'You can add a file from your computer straight to the timeline.',
-    bos_sec_eylem:'Upload from computer'
+    bos_sec_eylem:'Upload from computer',
+    onek_hata:'Blocking: ',
+    onek_uyari:'Warning: '
   }};
   function metin(dil, k, p) {
     var s = M[dil === 'en' ? 'en' : 'tr'], t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : k;
@@ -138,15 +144,19 @@
   }
   var BITMEZ = /\s*(Dışa aktarma başlamadı\.|Export did not start\.)\s*$/;
 
+  var KLIP_SINIR = { sinir_klip_sure: 1, sinir_klip_kirp: 1, sinir_klip_webm: 1 };
   /* onDenetim(json, C, D, kisa, dil) → {engel:bool, satirlar:[{tur:'hata'|'uyari'|'tamam', metin}]} (saf; ağ yok) */
   function onDenetim(json, C, D, kisa, dil) {
     var kl = json && Array.isArray(json.klipler) ? json.klipler : [], satir = [], uzun = {};
     if (D && typeof D.klipUyari === 'function') kl.forEach(function (k, i) {
       var u = D.klipUyari(k, C);
-      if (u) { uzun[i + 1] = true; satir.push({ tur: 'hata', metin: metin(dil, 'klip_n', { n: i + 1, m: D.metin(dil, u.kod, u.p) }) }); }
+      if (!u) return;
+      var uy = !!(u.p && u.p.bilinmiyor);   // E6c-ek: süre okunamadı → engellemez
+      if (!uy) uzun[i + 1] = true;
+      satir.push({ tur: uy ? 'uyari' : 'hata', metin: metin(dil, 'klip_n', { n: i + 1, m: D.metin(dil, u.kod, u.p) }) });
     });
     var s = D && typeof D.sinirDenetle === 'function' ? D.sinirDenetle(json, C, kisa) : null;
-    if (s && !(s.kod === 'sinir_klip_sure' && s.p && uzun[s.p.n])) satir.push({ tur: 'hata', metin: D.uyariMetin(s.kod, s.p, dil).replace(BITMEZ, '') });
+    if (s && !(KLIP_SINIR[s.kod] && s.p && uzun[s.p.n])) satir.push({ tur: 'hata', metin: D.uyariMetin(s.kod, s.p, dil).replace(BITMEZ, '') });
     var engel = !!s || satir.some(function (x) { return x.tur === 'hata'; });
     if (!engel) {
       var o = C.oranBoyut(json.oran, kisa || 1080);
@@ -250,7 +260,9 @@
       denetim = onDenetim(Object.assign({}, js, { oran: oran || js.oran }), C, D, Number(kalite), dil);
       denetim.satirlar.forEach(function (s, i) {
         var li = el('li', 'ed-dp-s ed-dp-s-' + s.tur, null, i === 0 && s.tur === 'hata' ? { id: 'ed-dp-engel' } : null);
-        li.appendChild(el('span', 'ed-dp-s-i', s.tur === 'tamam' ? '✓' : '!', { 'aria-hidden': 'true' }));
+        /* E6c-ek-2: uyarı satırı engelden ayrı simge ('i') ve renk alır; ekran okuyucu için görünmez önek (Engel:/Uyarı:) */
+        li.appendChild(el('span', 'ed-dp-s-i', s.tur === 'tamam' ? '✓' : s.tur === 'uyari' ? 'i' : '!', { 'aria-hidden': 'true' }));
+        if (s.tur === 'hata' || s.tur === 'uyari') li.appendChild(el('span', 'sr', T('onek_' + s.tur)));
         li.appendChild(el('span', null, s.metin)); U.liste.appendChild(li);
       });
       if (denetim.engel) U.liste.appendChild(el('li', 'ed-dp-s ed-dp-s-not', T('engel_not')));

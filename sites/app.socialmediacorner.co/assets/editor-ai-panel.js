@@ -1,4 +1,4 @@
-/* editor-ai-panel.js?v=f3 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f4 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
@@ -323,7 +323,7 @@ function kur(kap,o){
   /* ---- panel iskeleti ---- */
   var kok2=el('section','eap',null,{'aria-label':T('bolge')});
   var arac=el('div','eap-arac',null,{role:'toolbar','aria-label':T('bolge')});
-  var kurgulaB=dugme('btn btn-ana btn-kucuk eap-kurgula',T('kurgula'),{'aria-haspopup':'dialog'});
+  var kurgulaB=dugme('btn btn-cizgi btn-kucuk eap-kurgula',T('kurgula'),{'aria-haspopup':'dialog'});
   var geriB=dugme('btn btn-cizgi btn-kucuk eap-geri',T('geri_al'),{'aria-keyshortcuts':'Control+Z Meta+Z',title:T('kisayol_geri')});
   var yineleB=dugme('btn btn-cizgi btn-kucuk eap-yinele',T('yinele'),{'aria-keyshortcuts':'Control+Shift+Z Meta+Shift+Z Control+Y',title:T('kisayol_yinele')});
   var gecB=dugme('btn btn-metin btn-kucuk eap-gecmis-ac',T('gecmis'),{'aria-expanded':'false','aria-controls':on+'gecmis'});
@@ -352,7 +352,7 @@ function kur(kap,o){
   var revSay=el('p','ince eap-kilitsiz',null,{id:on+'rev-say'});
   var revKilitli=el('p','ince eap-hepsi-kilitli',null,{id:on+'rev-kilitli'});revKilitli.hidden=true;
   var revSira=el('div','eap-sira');
-  var duzeltB=dugme('btn btn-ana btn-kucuk eap-duzelt',T('duzelt'),{'aria-describedby':on+'rev-say '+on+'rev-kilitli'});
+  var duzeltB=dugme('btn btn-cizgi btn-kucuk eap-duzelt',T('duzelt'),{'aria-describedby':on+'rev-say '+on+'rev-kilitli'});
   var tumunuAcB=dugme('btn btn-cizgi btn-kucuk eap-tumunu-ac',T('tumunu_ac'),{'aria-describedby':on+'rev-kilitli'});tumunuAcB.hidden=true;
   var revDurdurB=dugme('btn btn-cizgi btn-kucuk eap-revize-durdur',T('durdur'));revDurdurB.hidden=true;
   revSira.appendChild(duzeltB);revSira.appendChild(tumunuAcB);revSira.appendChild(revDurdurB);
@@ -382,7 +382,7 @@ function kur(kap,o){
   /* maxLength yok: tarayıcı UTF-16 birimi sayar, çekirdek (GERI_NOT) Array.from ile karakter sayar; sınır sayaç + aria-invalid ile */
   var gbNot=el('textarea','kutu eap-gb-not',null,{id:on+'gb-not',rows:'2','aria-describedby':on+'gb-sayac'});
   var gbSayac=el('p','ince eap-gb-sayac',T('gb_sayac',{n:0,max:SB.GERI_NOT}),{id:on+'gb-sayac'});
-  var gbGonder=dugme('btn btn-ana btn-kucuk eap-gb-gonder',T('gb_gonder'));
+  var gbGonder=dugme('btn btn-cizgi btn-kucuk eap-gb-gonder',T('gb_gonder'));
   var gbDurum=el('p','ince eap-gb-durum',null,{role:'status'});gbDurum.hidden=true;
   var gbHata=el('p','eap-hata',null,{role:'alert'});gbHata.hidden=true;
   [gbSira,gbEt,gbNot,gbSayac,gbGonder,gbDurum,gbHata].forEach(function(x){gbK.appendChild(x)});
