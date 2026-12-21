@@ -20,7 +20,7 @@ registerHooks({
 globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 
 const { platform, appKey } = await import("./platform.js");
-const { EDITOR_ROUTES, EDITOR_MAX_BAYT, EDITOR_MAX_ADET, EDITOR_KLIP_MAX, editorGovde } = await import("./editor.js");
+const { EDITOR_ROUTES, EDITOR_MAX_BAYT, EDITOR_MAX_ADET, EDITOR_KLIP_MAX, EDITOR_DERINLIK, editorGovde, projeVarlikIdleri } = await import("./editor.js");
 const { generate } = await import("./generate.js");
 const worker = (await import("./index.js")).default;
 
@@ -373,4 +373,78 @@ test("hesap: dışa aktarma editor_proje'yi içerir (yalnız kendi); hesap silme
   sifre(s0.db, 1, "parola-12345");
   assert.equal((await s0.call("POST", "/app/account/delete", { body: { password: "parola-12345" } })).status, 200);
   assert.equal(n(s0.db, "SELECT COUNT(*) AS n FROM users WHERE id = 1"), 0);
+});
+
+test("bilinmeyen alanlardaki varlik:<id> dizgeleri de sahiplik denetiminde (tür serbest); derinlik sınırı 400", async () => {
+  const { db, call, varlik } = setup();
+  const benim = varlik(1, "video"), pdf = varlik(1, "pdf"), onun = varlik(2, "gorsel");
+  assert.deepEqual(projeVarlikIdleri({ a: [{ b: { c: `varlik:${onun}` } }], [`varlik:7`]: 1, d: "varlik:0", e: " varlik:4", f: [`varlik:${benim}`, `varlik:${benim}`] }).sort((x, y) => x - y), [benim, onun].sort((x, y) => x - y));
+  // klip dışında (ses/katman) başkasının varlığı → 403, hiçbir şey yazılmaz
+  for (const ek of [{ ses: [{ kaynak: `varlik:${onun}` }] }, { katmanlar: { ust: [{ x: [[`varlik:${onun}`]] }] } }]) {
+    const r = await call("POST", "/app/editor", { body: { ad: "x", json: proje([benim], ek) } });
+    assert.deepEqual(r, { status: 403, body: { ok: false, error: "varlik", id: onun } }, JSON.stringify(ek));
+  }
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM editor_proje"), 0);
+  // kendi varlığı klip dışında tür kısıtsız (pdf de); anahtar adı ve kırpılmamış dizge varlık sayılmaz
+  const ok = await call("POST", "/app/editor", { body: { ad: "x", json: proje([benim], { belge: `varlik:${pdf}`, [`varlik:${onun}`]: true, not: ` varlik:${onun}` }) } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const pid = ok.body.proje.id;
+  const put = await call("PUT", `/app/editor/${pid}`, { body: { json: proje([], { ses: { kaynak: `varlik:${onun}` } }), surum: 1 } });
+  assert.deepEqual(put.body, { ok: false, error: "varlik", id: onun });
+  // derinlik: EDITOR_DERINLIK düzey iç içe kabul, bir fazlası 400 (özyinelemesiz gezinti, derin gövde çökertmez)
+  const ic = d => { let v = 1; for (let i = 0; i < d; i++) v = [v]; return v; };
+  assert.equal((await call("POST", "/app/editor", { body: { ad: "x", json: proje([], { d: ic(EDITOR_DERINLIK - 2) }) } })).status, 200);
+  const derin = await call("POST", "/app/editor", { body: { ad: "x", json: proje([], { d: ic(EDITOR_DERINLIK) }) } });
+  assert.deepEqual(derin, { status: 400, body: { ok: false, error: "bad_input", field: "json", derinlik: EDITOR_DERINLIK } });
+  const cokDerin = await call("POST", "/app/editor", { raw: `{"ad":"x","json":{"surum":1,"oran":"9:16","klipler":[],"d":${"[".repeat(30_000)}${"]".repeat(30_000)}}}` });
+  assert.deepEqual([cokDerin.status, cokDerin.body.field], [400, "json"]);
+});
+
+test("proje id yeniden verilmesi: PUT created_at farklıysa 404 (eski sekme yeni projeyi ezmez); created_at yoksa eski davranış; bozuk 400", async () => {
+  const { db, call } = setup();
+  const ilk = (await call("POST", "/app/editor", { body: { ad: "eski", json: proje() } })).body.proje;
+  db.prepare("UPDATE editor_proje SET created_at = '2026-01-01 00:00:00' WHERE id = ?").run(ilk.id);
+  const eskiCa = (await call("GET", `/app/editor/${ilk.id}`)).body.proje.created_at;
+  assert.equal(eskiCa, "2026-01-01 00:00:00");
+  // aynı created_at ile kayıt geçer ve created_at döner
+  const p = await call("PUT", `/app/editor/${ilk.id}`, { body: { json: proje(), surum: 1, created_at: eskiCa } });
+  assert.deepEqual([p.status, p.body.proje.surum, p.body.proje.created_at], [200, 2, eskiCa]);
+  // 2. sekme: sil + yeni proje → aynı id, surum 1 (AUTOINCREMENT yok)
+  await call("POST", `/app/editor/${ilk.id}/sil`, { body: {} });
+  const yeni = (await call("POST", "/app/editor", { body: { ad: "yeni", json: proje([], { oran: "1:1" }) } })).body.proje;
+  assert.deepEqual([yeni.id, yeni.surum], [ilk.id, 1]);
+  assert.notEqual(yeni.created_at, eskiCa);
+  // 1. sekme (created_at gönderir) → 404, yeni proje değişmez
+  for (const surum of [1, 2]) {
+    assert.deepEqual(await call("PUT", `/app/editor/${ilk.id}`, { body: { json: proje([], { oran: "16:9" }), surum, created_at: eskiCa } }), { status: 404, body: { ok: false, error: "not_found" } });
+  }
+  assert.deepEqual([db.prepare("SELECT surum FROM editor_proje WHERE id = ?").get(yeni.id).surum, JSON.parse(db.prepare("SELECT json FROM editor_proje WHERE id = ?").get(yeni.id).json).oran], [1, "1:1"]);
+  for (const created_at of [5, null, {}]) {
+    const r = await call("PUT", `/app/editor/${ilk.id}`, { body: { json: proje(), surum: 1, created_at } });
+    assert.deepEqual([r.status, r.body.field], [400, "created_at"], String(created_at));
+  }
+  // created_at gönderilmezse yalnız surum kilidi (geriye uyum)
+  assert.equal((await call("PUT", `/app/editor/${ilk.id}`, { body: { json: proje(), surum: 1 } })).status, 200);
+});
+
+test("kapı sırası (index.js): doğrulanmamış e-posta POST/PUT'ta bayrak, tablo ve gövde boyutundan önce 403; GET bayrağa göre 404", async () => {
+  const hitFor = s => async (method, path, body) => {
+    const headers = { origin: APP, authorization: `Bearer ${tok("A")}`, "content-type": "application/json", "cf-connecting-ip": "10.0.0.9" };
+    const res = await worker.fetch(new Request(`https://forms.test${path}`, { method, headers, body }), s.env, { waitUntil() {} });
+    return { status: res.status, body: await res.json() };
+  };
+  const EX = { SMTP_USER: "g@o.test", SMTP_PASS: "x", ALLOWED_HOSTS: SMC };
+  const E403 = { status: 403, body: { ok: false, error: "email_unverified" } };
+  const kapali = setup({ bayrak: "", extra: EX }), tablosuz = setup({ db: freshDb({ editor: false }), extra: EX });
+  for (const s of [kapali, tablosuz]) s.db.prepare("UPDATE users SET email_verified = 0").run();
+  const hk = hitFor(kapali), ht = hitFor(tablosuz);
+  const govde = JSON.stringify({ ad: "y", json: proje() });
+  assert.deepEqual(await hk("POST", "/app/editor", govde), E403, "bayrak kapalı");
+  assert.deepEqual(await hk("PUT", "/app/editor/1", JSON.stringify({ json: proje(), surum: 1 })), E403, "bayrak kapalı PUT");
+  assert.deepEqual(await ht("POST", "/app/editor", govde), E403, "tablo yok");
+  assert.deepEqual(await hk("POST", "/app/editor", JSON.stringify({ ad: "y", json: proje([], { x: "a".repeat(140_000) }) })), E403, "gövde > 128 KB");
+  // kapıda olmayanlar platform sırasıyla
+  assert.deepEqual(await hk("GET", "/app/editor"), { status: 404, body: { ok: false, error: "not_found" } });
+  assert.deepEqual(await hk("POST", "/app/editor/1/sil", "{}"), { status: 404, body: { ok: false, error: "not_found" } });
+  assert.deepEqual(await ht("GET", "/app/editor"), { status: 503, body: { ok: false, error: "not_ready" } });
 });

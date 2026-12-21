@@ -1,10 +1,22 @@
 // E1a Editör projeleri (göç 0052 editor_proje): kullanıcının elle kurguladığı video projesi (zaman çizelgesi JSON'u).
 // Yalnız uç listesi olan sitede (app.socialmediacorner.co, sites.js APP_ROUTES) ve AIVIDEO_F18 "editor" bayrağı açıkken
 // (f18Acik: anahtar yoksa ya da "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). Tablo yoksa 503 not_ready.
-// Kapı sırası (öbür uçlarla aynı): 401 auth (platform) → site izin listesi 404 (platform) → bayrak 404 → tablo 503.
-// POST /app/editor ve PUT /app/editor/:id e-posta doğrulama kapısında (index.js editorGated); silme serbest.
+// Gerçek kapı sırası (öbür /app uçlarıyla, ör. varlik, aynı):
+//   1. index.js: Origin süzgeci, IP yasağı 403 banned, ardından YALNIZ POST /app/editor ve PUT /app/editor/:id için e-posta
+//      doğrulama kapısı (editorGated; oturumu açık ama e-postası doğrulanmamış hesap → 403 email_unverified). Bu kapı platform()'dan
+//      ÖNCE çalışır: doğrulanmamış hesap bayrak kapalıyken de, tablo yokken de, gövde 128 KB'ı aşsa da 403 email_unverified alır.
+//   2. platform(): site uç izin listesi 404 → gövde (POST/PUT) > 128 KB 413 size / bozuk JSON 400 json → oturum yok 401 auth.
+//   3. burada: bayrak kapalı 404 not_found → bozuk id 404 → tablo yok 503 not_ready → uca özgü denetimler.
+// Silme ve GET'ler e-posta kapısında değil.
 // Kredi, AI ve dışa aktarma yok (E3 / E1b). Klip kaynağı yalnız "varlik:<id>": kullanıcının (user_id + site) hazır
 // video/görsel varlığı; kayıtta tek sorguyla denetlenir (varlikSahipTurler). Dosya baytına dokunulmaz (yalnız D1).
+// Belgenin HERHANGİ bir yerindeki (bilinmeyen alanlar dahil) tam "varlik:<id>" dizgesi de aynı sorguda sahiplik denetiminden geçer
+// (tür kısıtı yalnız kliplerde). UYARI (E1b ve sonrası): denetim yalnız kayıt anındadır. marka_varlik'te AUTOINCREMENT yok ve silme
+// gerçek DELETE olduğundan, silinen en büyük id başka kullanıcının yeni varlığına verilebilir; saklı proje o id'yi göstermeye devam
+// eder. Saklı JSON'u çözen her yol (dışa aktarma/render, önizleme) projeVarlikIdleri ile id'leri toplayıp o anda user_id + site +
+// durum='hazir' (+ tür) yeniden denetlemelidir; saklı JSON'a güvenmek IDOR olur.
+// Proje id'si de yeniden verilebilir (editor_proje AUTOINCREMENT'sız): PUT gövdesindeki isteğe bağlı created_at, sekmede açık
+// proje silinip aynı id'yle yenisi açıldıysa eski sekmenin (surum 1 = surum 1) yeni projeyi ezmesini 404 ile önler.
 import { f18Acik } from "./aivideo-posttan.js";
 import { noTable } from "./generate.js";
 import { varlikRefId, varlikSahipTurler } from "./varlik.js";
@@ -38,11 +50,30 @@ function adOf(v) {
   return s;
 }
 
-// Proje belgesi: boyut → şema → { metin (saklanacak), ids (benzersiz varlik id'leri) }. Bilinmeyen alanlar korunur.
+const VARLIK_DIZGE = /^varlik:\d+$/;
+// Belgedeki tüm tam "varlik:<id>" dizgeleri (klipler ve bilinmeyen alanlar; nesne anahtarları değil), benzersiz, geçersiz id atlanır.
+// Yığınla (özyinelemesiz) gezilir; derinlik EDITOR_DERINLIK'i aşarsa null (projeDogrula 400 verir). E1b render da bunu kullanmalı.
+export const EDITOR_DERINLIK = 32;
+export function projeVarlikIdleri(j) {
+  const ids = new Set(), yigin = [[j, 0]];
+  while (yigin.length) {
+    const [v, d] = yigin.pop();
+    if (typeof v === "string") { if (VARLIK_DIZGE.test(v)) { const id = varlikRefId(v); if (id) ids.add(id); } continue; }
+    if (v === null || typeof v !== "object") continue;
+    if (d >= EDITOR_DERINLIK) return null;
+    for (const x of Array.isArray(v) ? v : Object.values(v)) yigin.push([x, d + 1]);
+  }
+  return [...ids];
+}
+
+// Proje belgesi: boyut → şema → { metin (saklanacak), ids, klipIds }. Bilinmeyen alanlar korunur.
+// ids: belgedeki tüm varlik id'leri (sahiplik), klipIds: klip kaynakları (ayrıca tür video/gorsel).
 export function projeDogrula(j) {
   if (!nesne(j)) hata("bad_input", 400, { field: "json" });
   const metin = JSON.stringify(j);
   if (enc.encode(metin).length > EDITOR_MAX_BAYT) hata("boyut", 413, { max: EDITOR_MAX_BAYT });
+  const tum = projeVarlikIdleri(j);
+  if (!tum) hata("bad_input", 400, { field: "json", derinlik: EDITOR_DERINLIK });
   if (j.surum !== 1) hata("bad_input", 400, { field: "json.surum" });
   if (!EDITOR_ORAN.includes(j.oran)) hata("bad_input", 400, { field: "json.oran" });
   if (!Array.isArray(j.klipler) || j.klipler.length > EDITOR_KLIP_MAX) hata("bad_input", 400, { field: "json.klipler", max: EDITOR_KLIP_MAX });
@@ -56,17 +87,15 @@ export function projeDogrula(j) {
     if (typeof bit !== "number" || !Number.isFinite(bit) || bit <= bas) hata("bad_input", 400, { field: "bit", index: i });
     ids.add(id);
   });
-  return { metin, ids: [...ids] };
+  return { metin, ids: [...new Set([...ids, ...tum])], klipIds: [...ids] };
 }
 
-// Klip varlıkları tek sorguda: başkasının / olmayan / yüklenmemiş → 403 varlik { id }; pdf/logo → 400 varlik_tur { id }
-async function varlikDenetle(c, ids) {
+// Belgedeki varlıklar tek sorguda: başkasının / olmayan / yüklenmemiş → 403 varlik { id }; klipte pdf/logo → 400 varlik_tur { id }
+async function varlikDenetle(c, { ids, klipIds }) {
   if (!ids.length) return;
   const turler = await varlikSahipTurler(c.env.DB, c.user.id, c.site, ids);
-  for (const id of ids) {
-    if (!turler.has(id)) hata("varlik", 403, { id });
-    if (!EDITOR_KLIP_TUR.includes(turler.get(id))) hata("varlik_tur", 400, { id });
-  }
+  for (const id of ids) if (!turler.has(id)) hata("varlik", 403, { id });
+  for (const id of klipIds) if (!EDITOR_KLIP_TUR.includes(turler.get(id))) hata("varlik_tur", 400, { id });
 }
 
 // ---- uçlar ----
@@ -84,11 +113,11 @@ async function olustur(c) {
   const { n } = await db.prepare("SELECT COUNT(*) AS n FROM editor_proje WHERE user_id = ? AND site = ?").bind(uid, site).first();
   if (n >= EDITOR_MAX_ADET) hata("limit", 429, { max: EDITOR_MAX_ADET });
   const ad = adOf(b.ad);
-  const { metin, ids } = projeDogrula(b.json);
-  await varlikDenetle(c, ids);
+  const p = projeDogrula(b.json);
+  await varlikDenetle(c, p);
   const r = await db.prepare(`INSERT INTO editor_proje (user_id, site, ad, json) SELECT ?, ?, ?, ?
     WHERE (SELECT COUNT(*) FROM editor_proje WHERE user_id = ? AND site = ?) < ? RETURNING id, ad, surum, updated_at, created_at`)
-    .bind(uid, site, ad, metin, uid, site, EDITOR_MAX_ADET).first();
+    .bind(uid, site, ad, p.metin, uid, site, EDITOR_MAX_ADET).first();
   if (!r) hata("limit", 429, { max: EDITOR_MAX_ADET });
   return { proje: r };
 }
@@ -103,23 +132,28 @@ async function oku(c, id) {
   return { proje: { ...r, json: JSON.parse(r.json) } };
 }
 
-// PUT /app/editor/:id { ad?, json, surum } → { proje: { id, ad, surum (+1), updated_at } }
+// PUT /app/editor/:id { ad?, json, surum, created_at? } → { proje: { id, ad, surum (+1), updated_at, created_at } }
 // İyimser kilit: UPDATE … AND surum = ?; değişen satır yoksa yeniden okunur: yok → 404, var → 409 surum { surum: <güncel> }.
+// created_at (isteğe bağlı, GET/POST'tan dönen değer aynen): satırınki farklıysa açık proje silinmiş ve id yeniden verilmiştir → 404.
 async function yaz(c, id) {
   const db = c.env.DB, own = [id, c.user.id, c.site], b = c.body || {};
-  const simdi = () => db.prepare(`SELECT surum FROM editor_proje WHERE ${SAHIP}`).bind(...own).first();
+  const simdi = () => db.prepare(`SELECT surum, created_at FROM editor_proje WHERE ${SAHIP}`).bind(...own).first();
   const once = await simdi(); // tablo yoklaması + sahiplik doğrulamadan önce
   if (!once) hata("not_found", 404);
+  if (b.created_at !== undefined && typeof b.created_at !== "string") hata("bad_input", 400, { field: "created_at" });
+  const ca = b.created_at ?? null;
+  if (ca !== null && ca !== once.created_at) hata("not_found", 404);
   if (!(Number.isSafeInteger(b.surum) && b.surum > 0)) hata("bad_input", 400, { field: "surum" });
   if (once.surum !== b.surum) hata("surum", 409, { surum: once.surum });
   const ad = b.ad === undefined ? null : adOf(b.ad);
-  const { metin, ids } = projeDogrula(b.json);
-  await varlikDenetle(c, ids);
+  const p = projeDogrula(b.json);
+  await varlikDenetle(c, p);
   const r = await db.prepare(`UPDATE editor_proje SET ad = COALESCE(?, ad), json = ?, surum = surum + 1, updated_at = datetime('now')
-    WHERE ${SAHIP} AND surum = ? RETURNING id, ad, surum, updated_at`).bind(ad, metin, ...own, b.surum).first();
+    WHERE ${SAHIP} AND surum = ? AND created_at = COALESCE(?, created_at) RETURNING id, ad, surum, updated_at, created_at`)
+    .bind(ad, p.metin, ...own, b.surum, ca).first();
   if (r) return { proje: r };
   const son = await simdi();
-  if (!son) hata("not_found", 404);
+  if (!son || (ca !== null && ca !== son.created_at)) hata("not_found", 404);
   hata("surum", 409, { surum: son.surum });
 }
 
