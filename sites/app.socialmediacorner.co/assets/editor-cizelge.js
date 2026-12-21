@@ -1,4 +1,4 @@
-/* editor-cizelge.js?v=f4 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
+/* editor-cizelge.js?v=f5 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a; E6b: görsel iz geometrisi): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
    DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
    başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
    Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"4:5"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
@@ -252,11 +252,92 @@ function dogalSirala(dizi,adAl){
     .sort(function(a,b){return dogalKarsilastir(f(a.o),f(b.o))||a.k-b.k}).map(function(e){return e.o});
 }
 
+// ---- E6b görsel zaman çizelgesi geometrisi (saf; DOM yok). olcek = piksel/saniye. ----
+// İz sınırları: tümünü sığdırma en az IZ_MIN px/sn, en çok IZ_MAX px/sn (10 dk projede 200 px/sn'de 0,1 sn = 20 px).
+var IZ={MIN:0.5,MAX:200,EN_KUCUK:24,YAPIS_PX:8};
+function pxSn(px,olcek){return sayi(px)&&sayi(olcek)&&olcek>0?px/olcek:0}
+function snPx(sn,olcek){return sayi(sn)&&sayi(olcek)&&olcek>0?sn*olcek:0}
+// Klip blokları: [{x, w, bas, sure}] — x piksel (gösterilen genişliklerin toplamı), w = max(sure*olcek, enKucukPx) (dokunma için en dar
+// blok), bas çizelge saniyesi. Bu yüzden px<->sn dönüşümü parça parça doğrusaldır (izKonum / izZaman).
+function izDuzen(klipler,olcek,enKucukPx){
+  var d=Array.isArray(klipler)?klipler:[],o=sayi(olcek)&&olcek>0?olcek:1,m=sayi(enKucukPx)&&enKucukPx>=0?enKucukPx:IZ.EN_KUCUK;
+  var x=0,t=0,r=[];
+  for(var i=0;i<d.length;i++){
+    var s=nesne(d[i])?klipSure(d[i]):0,w=Math.max(s*o,m);
+    r.push({x:x,w:w,bas:yuvarla(t),sure:s});x+=w;t+=s;
+  }
+  return r;
+}
+function izGenislik(duzen){var n=Array.isArray(duzen)?duzen.length:0;return n?duzen[n-1].x+duzen[n-1].w:0}
+// Çizelge saniyesi -> piksel (blok içinde doğrusal; boş zaman çizelgesinde 0; sondan sonrası son kenar)
+function izKonum(duzen,t){
+  if(!Array.isArray(duzen)||!duzen.length||!sayi(t)||t<=0)return 0;
+  for(var i=0;i<duzen.length;i++){
+    var b=duzen[i];
+    if(t<b.bas+b.sure||i===duzen.length-1){
+      if(b.sure<=0)return b.x;
+      return b.x+Math.min(1,Math.max(0,(t-b.bas)/b.sure))*b.w;
+    }
+  }
+  return 0;
+}
+// Piksel -> çizelge saniyesi (izKonum'un tersi; 3 ondalık)
+function izZaman(duzen,px){
+  if(!Array.isArray(duzen)||!duzen.length||!sayi(px)||px<=0)return 0;
+  for(var i=0;i<duzen.length;i++){
+    var b=duzen[i];
+    if(px<b.x+b.w||i===duzen.length-1){
+      var o=b.w>0?Math.min(1,Math.max(0,(px-b.x)/b.w)):0;
+      return yuvarla(b.bas+o*b.sure);
+    }
+  }
+  return 0;
+}
+// Mıknatıs: t'ye en yakın hedef esikSn içindeyse o hedef, değilse t (eşitlikte önce gelen). Hedef yoksa / eşik geçersizse t.
+function yapis(t,hedefler,esikSn){
+  if(!sayi(t)||!Array.isArray(hedefler)||!sayi(esikSn)||esikSn<=0)return t;
+  var en=null,fark=Infinity;
+  for(var i=0;i<hedefler.length;i++){var h=hedefler[i];if(!sayi(h))continue;var f=Math.abs(h-t);if(f<=esikSn&&f<fark){fark=f;en=h}}
+  return en===null?t:en;
+}
+// Kırpma tutamağı: kenar 'bas' | 'bit', yeniT kaynak saniyesi (görselde ekranda kalma süresi) -> {bas, bit} sınırlanmış, 3 ondalık.
+// Video: bas [0, bit-MIN], bit [bas+MIN, kaynakSure ya da klip.sure; ikisi de yoksa üst sınır yok]. Görsel: bas hep 0, bit [MIN, GORSEL_MAX].
+// Geçersiz girişte klibin kendi aralığı. kirp() ile aynı kural; tutamak sürüklemesinde önizleme için tek kaynak.
+function kirpTutamak(klip,kenar,yeniT,kaynakSure){
+  if(!nesne(klip))return {bas:0,bit:0};
+  var bas=sayi(klip.bas)?klip.bas:0,bit=sayi(klip.bit)?klip.bit:bas;
+  if(!sayi(yeniT)||(kenar!=='bas'&&kenar!=='bit'))return {bas:bas,bit:bit};
+  if(klip.tur==='gorsel'){
+    if(kenar==='bas')return {bas:0,bit:yuvarla(sinirla(bit,S.MIN_SURE,S.GORSEL_MAX))};
+    return {bas:0,bit:yuvarla(sinirla(yeniT,S.MIN_SURE,S.GORSEL_MAX))};
+  }
+  var ust=sayi(kaynakSure)&&kaynakSure>0?kaynakSure:(sayi(klip.sure)&&klip.sure>0?klip.sure:Infinity);
+  if(kenar==='bas')bas=Math.max(0,Math.min(yeniT,bit-S.MIN_SURE));
+  else bit=sinirla(yeniT,bas+S.MIN_SURE,Math.max(ust,bas+S.MIN_SURE));
+  return {bas:yuvarla(bas),bit:yuvarla(bit)};
+}
+// Tümünü sığdır: genişliğe göre px/sn, [IZ.MIN, IZ.MAX] içinde; süre ya da genişlik yoksa IZ.MAX'ı aşmayan makul varsayılan (40)
+function olcekSigdir(toplam,genislik){
+  if(!sayi(toplam)||toplam<=0||!sayi(genislik)||genislik<=0)return 40;
+  return sinirla(genislik/toplam,IZ.MIN,IZ.MAX);
+}
+function olcekSinirla(o){return sayi(o)?sinirla(o,IZ.MIN,IZ.MAX):IZ.MIN}
+// Çoklu silme: indeksler sırasız, tekrarlı olabilir; geçersizler atlanır. Hiçbiri geçerli değilse AYNI dizi (tek geri alma adımı çağıranda).
+function cokluSil(klipler,indeksler){
+  if(!Array.isArray(klipler)||!Array.isArray(indeksler))return klipler;
+  var at={},n=0;
+  for(var i=0;i<indeksler.length;i++){var k=indeksler[i];if(tamIndex(klipler,k)&&!at[k]){at[k]=1;n++}}
+  if(!n)return klipler;
+  return klipler.filter(function(_,j){return !at[j]});
+}
+
 var C={SABIT:S,yuvarla:yuvarla,varlikRef:varlikRef,varlikId:varlikId,adDogrula:adDogrula,yeniProje:yeniProje,klipYap:klipYap,
   klipSure:klipSure,toplamSure:toplamSure,klipBaslangic:klipBaslangic,zamanKlip:zamanKlip,kirp:kirp,bol:bol,tasi:tasi,sil:sil,ekle:ekle,
   bayt:bayt,serilestir:serilestir,ayristir:ayristir,boyutDurum:boyutDurum,dogrula:dogrula,oranBoyut:oranBoyut,yerlesim:yerlesim,sureBicim:sureBicim,
   metinTemiz:metinTemiz,metinYap:metinYap,metinlerDogrula:metinlerDogrula,metinEkle:metinEkle,metinGuncelle:metinGuncelle,metinSil:metinSil,
-  aktifMetinler:aktifMetinler,ekleCok:ekleCok,dogalKarsilastir:dogalKarsilastir,dogalSirala:dogalSirala};
+  aktifMetinler:aktifMetinler,ekleCok:ekleCok,dogalKarsilastir:dogalKarsilastir,dogalSirala:dogalSirala,
+  IZ:IZ,pxSn:pxSn,snPx:snPx,izDuzen:izDuzen,izGenislik:izGenislik,izKonum:izKonum,izZaman:izZaman,yapis:yapis,kirpTutamak:kirpTutamak,
+  olcekSigdir:olcekSigdir,olcekSinirla:olcekSinirla,cokluSil:cokluSil};
 if(kok)kok.smcEditorCizelge=C;
 if(typeof module==='object'&&module.exports){module.exports=C}
 })(typeof window!=='undefined'?window:null);
