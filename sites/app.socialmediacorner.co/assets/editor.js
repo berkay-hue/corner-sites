@@ -1,4 +1,4 @@
-/* editor.js?v=f12 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f13 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -862,6 +862,10 @@ function basla(a){
       setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
       AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
     var disaB=d.getElementById('ed-disa'),DS=null,SON=null,disaYuva=disaB&&disaB.parentNode,kolEl=kokEl&&kokEl.closest?kokEl.closest('.ed-kol'):null;
+    /* UX E4: dışa aktarma penceresi + boş durumlar + mobil alt çubuk (editor-disa-pencere.js; yoksa eski doğrudan dışa aktarma).
+       baslat: disaBaslat başlamazsa nedenini (a.bildir metni) pencereye döndürür; bildirim pencere açıkken modalın arkasında kalır */
+    var DP=kok.smcEditorDisaPencere?kok.smcEditorDisaPencere.kur({belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a.dlgAc,ornek:!!ORNEK,bildir:a.bildir,
+      baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}},iptal:function(){if(U.disaIptal)U.disaIptal.click()},proje:function(){return S.proje},panel:function(){return U.disa}}):null;
     /* E6a: YY yerel geri al yığını (AI paneli yokken), geriTus belge düzeyi Cmd/Ctrl+Z (yalnız AI yokken; AI paneli kendi dinler),
        silZ silme sonrası "Geri al" satırının zamanlayıcısı, bekleyen proje listesine bırakılan dosyalar (yeni proje kurulunca eklenir),
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
@@ -932,7 +936,7 @@ function basla(a){
       if(odak){var hb=d.getElementById('ed-liste-b');if(hb)hb.focus()}
       function ciz(){
         temizle(ul);
-        durum.textContent=S.liste.length?'':T('bos');
+        durum.textContent=S.liste.length?'':T('bos');if(DP)DP.bosListe(durum,yeniB,!S.liste.length);
         S.liste.forEach(function(p){
           var ad=typeof p.ad==='string'&&p.ad?p.ad:T('adsiz'),li=el('li','ed-proje-satir');
           var m=el('div','ed-proje-metin');m.appendChild(el('span','ed-proje-ad',ad));
@@ -1785,15 +1789,17 @@ function basla(a){
         if(tur==='ok')U.disaP.value=100;
       }
       disaDurum();a.bildir(m,tur);
+      if(DP)DP.bitti(tur,m);
       if(ayni&&disaB&&!disaB.disabled)disaB.focus();
     }
-    function disaBaslat(){
+    function disaBaslat(o){
       var p=S.proje;if(!p)return;
       if(DS){a.bildir(T('disa_suruyor'),'bilgi');return}
       if(ORNEK){a.bildir(T('disa_ornek'),'bilgi');return}
       var D=kok.smcEditorDisa,K=kok.SmcVideoKodla;
       if(!D||!K||typeof kok.AbortController!=='function'){a.bildir(T('genel'),'hata');return}
-      var s=D.sinirDenetle(p.json,C);
+      var js=o&&o.oran?Object.assign({},p.json,{oran:o.oran}):p.json,kisa=o&&o.kisa?o.kisa:undefined;
+      var s=D.sinirDenetle(js,C,kisa);
       if(s){a.bildir(D.uyariMetin(s.kod,s.p,DIL),'uyari');return}
       if(P&&P.oynuyorMu())P.durdur();
       sonBirak();
@@ -1804,12 +1810,13 @@ function basla(a){
       /* AudioContext bu tıklamada (jest içinde) kurulur ve sürdürülür; Safari'de await zinciri sonrası kurulan bağlam askıda kalır.
          aktar her durumda kapatır. */
       var bg=typeof D.baglamKur==='function'?D.baglamKur(kok):null;
-      D.aktar({json:p.json,ad:p.ad||T('adsiz'),kip:kipAl(p.json),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,baglam:bg,E2:E2?E2.disa():null,
+      D.aktar({json:js,kisa:kisa,ad:p.ad||T('adsiz'),kip:kipAl(js),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,baglam:bg,E2:E2?E2.disa():null,
         ilerleme:function(r,asama){
           if(!canli())return;var y=Math.round(r*100),m=D.metin(DIL,asama,{p:y});
           U.disaP.value=y;U.disaP.setAttribute('aria-valuetext',m);
           if(asama!==ds.asama){ds.asama=asama;U.disaDurum.textContent=m;duyur(m)}
           else if(asama==='kodlama'||asama==='kayit')U.disaDurum.textContent=m;
+          if(DP)DP.ilerle(y,asama,m);
         },
         uyari:function(k){if(!canli())return;var m=D.metin(DIL,k);U.disaUyari.appendChild(el('li',null,m));duyur(m)}
       }).then(function(r){
@@ -1822,8 +1829,9 @@ function basla(a){
       },function(e){
         disaBitir(ds,D.hataMetin(e,DIL),e&&e.kod==='iptal'?'bilgi':'hata');
       });
+      return true;
     }
-    if(disaB)disaB.addEventListener('click',disaBaslat);
+    if(disaB)disaB.addEventListener('click',function(){if(DP)DP.ac();else disaBaslat()});
 
     /* ---- kaydet / 409 ---- */
     function kaydet(b){
@@ -1925,14 +1933,14 @@ function basla(a){
     function secYukle(bastan){
       var sira=++secSira;
       if(bastan){temizle(secIz);secOnce=null;secIdler=[];secSifirla()}
-      if(secDurum)secDurum.textContent=T('yukleniyor');if(secDaha)secDaha.hidden=true;
+      if(secDurum)secDurum.textContent=T('yukleniyor');if(secDaha)secDaha.hidden=true;if(DP)DP.bosSec(secDurum,false);
       var f={tur:secTur};if(!bastan&&secOnce)f.once=secOnce;
       V.liste(f).then(function(j){
         if(sira!==secSira)return;
         if(j._s!==200||!Array.isArray(j.varliklar)){if(secDurum)secDurum.textContent=V.hataMesaj(j,DIL);return}
         j.varliklar.filter(function(x){return x&&x.durum==='hazir'&&(x.tur==='video'||x.tur==='gorsel')}).forEach(ogeCiz);
         secOnce=j.sonraki||null;if(secDaha)secDaha.hidden=!secOnce;
-        if(secDurum)secDurum.textContent=secIz.children.length?'':T('sec_bos');
+        if(secDurum)secDurum.textContent=secIz.children.length?'':T('sec_bos');if(DP)DP.bosSec(secDurum,!secIz.children.length);
         if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(secIdler.concat(projeIdler()));
       });
     }
