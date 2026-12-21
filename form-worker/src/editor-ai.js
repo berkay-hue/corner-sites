@@ -4,12 +4,13 @@
 // Kapı sırası editor.js ile aynı (index.js editorGated e-posta 403 → platform() uç listesi 404 / gövde 128 KB 413 / JSON 400 / oturum 401
 // → editor.js gate(): AIVIDEO_F18 "editor" kapalı 404, bozuk id 404, tablo yok 503 not_ready), ardından burada:
 //   kip ("kurgu" | "revize" dışı 400 kip) → gövde > 64 KB 413 boyut → proje sahipliği 404 → surum 409 →
-//   gövde denetimi 400 bad_input {field} → klip varlıkları (editor.js varlikDenetle: 403 varlik / 400 varlik_tur) →
+//   gövde denetimi 400 bad_input {field} (revize: 400 id; tahmini çıktı > EDITOR_REVIZE_TOK_TAHMIN 413 cok_buyuk) → klip varlıkları (editor.js varlikDenetle: 403 varlik / 400 varlik_tur) →
 //   plan (deneme bitti 403, demo 402 plan) → günlük USD tavanı 429 daily_usd_cap → kredi + günlük sayaç (tek batch, koşullu) →
 //   LLM (tek çağrı) → temizleyici → yanıt.
 // Kredi (K0 Karar 3: AI kurgu 10 kredi): göç yok. aivideo_bakiye.tur CHECK ('vr','vp','av') yeni tür kabul etmediğinden düşüm aylık
 // AI Video kredisi havuzundan (gen_month kind 'vg', krediAyar birimi; 10 kredi = 2 vg @ birim 5) yapılır; günlük kullanıcı sayacı
-// gen_usage kind 'edai'. Düşüm LLM'den ÖNCE (reserve, koşullu artış); LLM hatası ya da temizlik sonrası boş kurgu → ikisi de iade.
+// gen_usage kind 'edai'. Düşüm LLM'den ÖNCE (reserve, koşullu artış); LLM hatası ya da temizlik sonrası boş kurgu → kredi iade;
+// günlük sayaç yalnız faturasız LLM hatasında (busy/limit, HTTP 4xx ret) iade, faturalı hata ve ai_bos sayaçta kalır (aiKurgu iade notu).
 // Yönetim hesabı: ayTavan ile aylık tavan hiç dolmaz, günlük sayaç SINIRSIZ (aivideo kalıbı).
 // E4 "AI ile düzelt" (kip "revize", aşağıda editorRevizeGirdi/editorRevizeTemizle): aynı uç ve akış; 5 kredi (1 vg @ birim 5), aynı vg
 // havuzu, aynı günlük 'edai' sayacı ve günlük USD tavanı; llm_usage özelliği "editor_revize". Kilitli öğeler sunucuda korunur.
@@ -313,6 +314,21 @@ const ID_RE = /^[A-Za-z0-9_-]{1,24}$/;
 const kimlikHata = field => hata("id", 400, { field });
 const kilitOku = (v, field) => (v === undefined || v === null ? false : typeof v === "boolean" ? v : alan(field));
 const SURE_PAY = 0.01; // istemci yuvarlaması
+// Çıktı bütçesi: model kurgunun TAMAMINI döndürür; çıktı max_tokens'a (MAX_TOK_REVIZE) takılırsa yanıt kesik (llm_fail) ve faturalı olur.
+// Bu yüzden mevcut kurgunun çıktı biçimindeki JSON'u kaba token tahminiyle (2 karakter ≈ 1 token; sayı dizileri ve Türkçe metin için
+// bilerek kötümser) ölçülür; tahmin EDITOR_REVIZE_TOK_TAHMIN'i aşarsa LLM'e gitmeden (kredi düşmeden) 413 cok_buyuk { tahmin, max }.
+// MAX_TOK_REVIZE ile aradaki pay modelin ekleyeceği öğeler içindir. Olağan kurgu (≤ 40 klip × 1–2 aralık, 30 kısa metin) sığar.
+export const EDITOR_REVIZE_TOK_TAHMIN = 4000;
+export function editorRevizeTahmin(g) {
+  const ku = g.kurgu;
+  const j = JSON.stringify({
+    klipler: ku.klipler.map(k => ({ id: k.id, kaynak: k.kaynak, araliklar: k.araliklar })),
+    metinler: ku.metinler.map(m => ({ id: m.id, t_bas: m.t_bas, t_bit: m.t_bit, metin: duz(m.metin) })),
+    gecisler: ku.gecisler.map(x => ({ id: x.id, sonra_i: x.sonra_i, tur: x.tur })),
+    baslik: ku.baslik, muzik_onerisi: ku.muzik_onerisi ?? { ruh_hali: "", tempo: "orta" },
+  });
+  return Math.ceil(j.length / 2);
+}
 
 // Gövde → { surum, istek, not (ya da null), klipler, kurgu } (kip ve bayt sınırı çağıranda).
 // Hata: 400 bad_input { field }; id biçimi / tekrar 400 id { field }.
@@ -345,7 +361,11 @@ export function editorRevizeGirdi(b) {
       if (!Array.isArray(a) || a.length !== 2 || !sayi(a[0]) || !sayi(a[1]) || a[0] < 0 || a[0] >= a[1] || a[1] > s + SURE_PAY) alan(f("araliklar"));
       return [a[0], a[1]];
     });
-    return { id, kaynak: k.kaynak, araliklar, kilit: kilitOku(k.kilit, f("kilit")) };
+    const kilit = kilitOku(k.kilit, f("kilit"));
+    // Kilitli klip aynen geri konduğundan temizleyiciden geçmez: aynı kural (her aralık ≥ 0.3 sn, zaman sırasıyla, çakışmaz) burada
+    // istenir; uymayan kilitli klip 400 (kilitsiz klip LLM çıktısında E3 kurallarıyla zaten temizlenir)
+    if (kilit && araliklar.some((a, j) => r2(a[1] - a[0]) < EDITOR_AI_SINIR.aralik_min - 1e-9 || (j > 0 && a[0] < araliklar[j - 1][1]))) alan(f("araliklar"));
+    return { id, kaynak: k.kaynak, araliklar, kilit };
   });
   const km = dizi(ku.metinler, EDITOR_REVIZE_SINIR.metin, "kurgu.metinler").map((m, i) => {
     const f = x => `kurgu.metinler.${i}.${x}`;
@@ -356,7 +376,9 @@ export function editorRevizeGirdi(b) {
     if (typeof m.metin !== "string") alan(f("metin"));
     const d = duz(m.metin);
     if (!d || [...d].length > EDITOR_AI_SINIR.metin) alan(f("metin"));
-    return { id, t_bas: m.t_bas, t_bit: m.t_bit, metin: m.metin, kilit: kilitOku(m.kilit, f("kilit")) };
+    const kilit = kilitOku(m.kilit, f("kilit"));
+    if (kilit && r2(m.t_bit - m.t_bas) < EDITOR_AI_SINIR.aralik_min - 1e-9) alan(f("t_bit")); // kilitli metin de ≥ 0.3 sn
+    return { id, t_bas: m.t_bas, t_bit: m.t_bit, metin: m.metin, kilit };
   });
   const nokta = new Set();
   const kg = dizi(ku.gecisler, EDITOR_REVIZE_SINIR.gecis, "kurgu.gecisler").map((x, i) => {
@@ -447,9 +469,10 @@ function yerlestir(girdi, serbest) {
 // uyari: [] } ya da null (çağıran 502 ai_bos + iade): klip kalmadı / sonuç girdiyle aynı / modelin kilitsiz adaylarının hiçbiri temizliği
 // geçmedi.
 // Eşleme id ile, tür içinde (klip id'si metin dizisinde geçerse yeni öğe sayılır). Kurallar:
-// - Kilitli öğe girdideki nesne (id, alanlar, kilit: true) aynen, girdideki konumunda; modelin aynı id'li sürümü yok sayılır. Model
-//   kilitli öğeyi sildiyse de geri konur. Yeni öğe olarak (bilinmeyen/boş id) gelen kilitli kopyası atılır: aynı kaynak + aynı aralıklar
-//   (klip), aynı metin (metin), kilitli geçişin noktasındaki geçiş.
+// - Kilitli öğe girdideki nesne (id, alanlar, kilit: true) aynen, girdideki konumunda (geçişte konum = sonra_i); modelin aynı id'li
+//   sürümü yok sayılır. Model kilitli öğeyi sildiyse de geri konur. Kilitli öğenin kopyası atılır: aynı kaynak + aynı aralıklar (klip),
+//   aynı metin (metin), kilitli geçişin noktasındaki geçiş; yeni id ile de, var olan kilitsiz bir öğenin id'siyle de (o öğe girdide
+//   zaten aynı içerikte değilse).
 // - Kilitsiz öğe: model aynı id'yi ilk kez kullandıysa o id (ikinci kullanım yeni öğe sayılır); bilinmeyen, boş ya da tekrar eden id yeni
 //   öğedir ve sunucu id'si alır: "ai1", "ai2", … (girdideki ve verilmiş id'ler atlanır; deterministik).
 // - Klip: kaynak istekteki klipler içinde olmalı; aralıklar E3 araliklarTemizle (kıstır, birleştir, ≥0.3 sn, ≤20). En çok 40 klip.
@@ -457,7 +480,7 @@ function yerlestir(girdi, serbest) {
 //   toplam süreye kıstırılır. Kilitli metin toplamın dışına taştıysa olduğu gibi kalır ve uyari "kilit_sure_disi". En çok 30.
 // - Geçiş: beyaz liste tür; sonra_i modelin klip sırası → son klip sırası (modelin kilitli klibe verdiği sıra da eşlenir); son klipten
 //   sonrası, eşlenmeyen ve dolu nokta atılır. Kilitli geçiş girdideki sonra_i ile aynen kalır; son klip sırasının dışına düştüyse uyari
-//   "kilit_gecis_disi".
+//   "kilit_gecis_disi". Dizi sonra_i'ye göre sıralıdır (E3 gibi).
 // - baslik: model başlığı uygunsa o, değilse girdideki; muzik_onerisi: modelinki geçerliyse o, değilse girdideki.
 export function editorRevizeTemizle(obj, g) {
   if (!nesne(obj)) return null; // nesne olmayan çıktı = ai_bos (boş dizi ise "kilitsizleri sil" geçerli bir düzeltmedir)
@@ -490,7 +513,10 @@ export function editorRevizeTemizle(obj, g) {
     if (typeof k.kaynak !== "string" || !girdi.has(k.kaynak)) return;
     const araliklar = araliklarTemizle(k.araliklar, girdi.get(k.kaynak).sure);
     if (!araliklar.length) return;
-    if (!es && kilitKlip.some(x => x.kaynak === k.kaynak && ayniAralik(x.araliklar.map(a => [r2(a[0]), r2(a[1])]), araliklar))) return;
+    // Kilitli klibin kopyası atılır: yeni id ile ya da var olan kilitsiz bir klibin id'siyle (o klip girdide zaten aynı değilse)
+    const r2a = x => x.araliklar.map(a => [r2(a[0]), r2(a[1])]);
+    if (kilitKlip.some(x => x.kaynak === k.kaynak && ayniAralik(r2a(x), araliklar))
+      && !(es && es.kaynak === k.kaynak && ayniAralik(r2a(es), araliklar))) return;
     if (serbestKlip.length >= serbestMax) return;
     const yeni = { id: es ? es.id : yeniId(), kaynak: k.kaynak, araliklar };
     modelSira.set(i, yeni); serbestKlip.push(yeni); kalan++;
@@ -512,7 +538,7 @@ export function editorRevizeTemizle(obj, g) {
     if (typeof m.metin !== "string" || !sayi(m.t_bas) || !sayi(m.t_bit)) continue;
     const metin = kes(duz(m.metin), EDITOR_AI_SINIR.metin);
     if (!metin || !sayiUygun(metin, izin)) continue;
-    if (!es && kilitMetinDuz.has(metin)) continue;
+    if (kilitMetinDuz.has(metin) && !(es && duz(es.metin) === metin)) continue; // kilitli metnin kopyası (yeni ya da kilitsiz id ile)
     const b = r2(Math.max(0, m.t_bas)), e = r2(Math.min(toplam, m.t_bit));
     if (e - b < EDITOR_AI_SINIR.aralik_min - 1e-9) continue;
     if (serbestMetin.length >= metinMax) continue;
@@ -535,8 +561,8 @@ export function editorRevizeTemizle(obj, g) {
     dolu.add(i);
     serbestGecis.push({ id: es ? es.id : yeniId(), sonra_i: i, tur: x.tur }); kalan++;
   }
-  serbestGecis.sort((p, q) => p.sonra_i - q.sonra_i);
-  const gecisler = yerlestir(ku.gecisler, serbestGecis);
+  // Geçişin "konumu" sonra_i'dir: kilitli geçiş girdideki sonra_i ile aynen kalır, dizi E3'teki gibi sonra_i'ye göre sıralı döner
+  const gecisler = [...kilitGecis, ...serbestGecis].sort((p, q) => p.sonra_i - q.sonra_i);
   if (kilitGecis.some(x => x.sonra_i >= klipler.length - 1)) uyari.push("kilit_gecis_disi");
 
   // 4) başlık, müzik
@@ -562,7 +588,7 @@ export function editorRevizeTemizle(obj, g) {
 }
 
 // ---- uç ----
-// LlmError → [hata, durum]; hepsinde kredi + günlük sayaç iade edilir
+// LlmError → [hata, durum]; hepsinde kredi iade edilir (günlük sayaç yalnız faturasız hatada, aiKurgu iade notu)
 function llmHata(e) {
   if (e.kind === "busy" || e.kind === "limit") return ["llm_busy", 503];
   if (e.why === "timeout") return ["llm_timeout", 503];
@@ -579,6 +605,7 @@ const KIP = {
   },
   revize: {
     kredi: EDITOR_REVIZE_KREDI, ozellik: EDITOR_REVIZE_OZELLIK, tok: MAX_TOK_REVIZE, girdi: b => editorRevizeGirdi(b), sistem: () => EDITOR_REVIZE_SISTEM_BLOK,
+    tahmin: g => editorRevizeTahmin(g), tahminMax: EDITOR_REVIZE_TOK_TAHMIN,
     mesaj: g => editorRevizeMesaj(g), sema: () => EDITOR_REVIZE_SEMA, temizle: (o, g) => editorRevizeTemizle(o, g),
   },
 };
@@ -593,6 +620,10 @@ async function aiKurgu(c, id) {
   if (!(Number.isSafeInteger(b.surum) && b.surum > 0)) alan("surum");
   if (p.surum !== b.surum) hata("surum", 409, { surum: p.surum });
   const g = kp.girdi(b);
+  if (kp.tahmin) {
+    const tahmin = kp.tahmin(g);
+    if (tahmin > kp.tahminMax) hata("cok_buyuk", 413, { tahmin, max: kp.tahminMax });
+  }
   const ids = [...new Set(g.klipler.map(k => k.id))];
   await varlikDenetle(c, { ids, klipIds: ids });
 
@@ -620,8 +651,12 @@ async function aiKurgu(c, id) {
   }
   // İade atarsa (D1 kesintisi) asıl hata kodu korunur; ham hata 500'e dönmez. Kredi o durumda düşmüş kalır, loglanır
   // (generate.js stock/tts ve aivideo-klip iade kalıbı).
-  const iade = async () => {
-    try { await db.batch(decr(db, day, it)); } catch (e) { console.log(`${kp.ozellik} iade`, e?.message?.slice(0, 80)); }
+  // Kredi her başarısızlıkta iade edilir. Günlük 'edai' sayacı yalnız faturasız hatada (busy/limit, 4xx ret) iade edilir: faturalı
+  // başarısızlık (max_tokens kesilmesi, zaman aşımı, bozuk JSON, ret) ve ai_bos bize token harcatır; sayaç da iade edilseydi kullanıcı
+  // bunları döngüye sokup günlük USD tavanını (herkes için ortak) bedavaya doldurabilirdi. Böylece kişi başı en çok EDITOR_AI_GUN.
+  const iade = async (sayacDa = true) => {
+    const geri = sayacDa ? it : it.filter(x => x.name === "mo");
+    try { await db.batch(decr(db, day, geri)); } catch (e) { console.log(`${kp.ozellik} iade`, e?.message?.slice(0, 80)); }
   };
   const olc = (x, ok) => kaydet(env, c.ctx, { ozellik: kp.ozellik, kullanici: uid, site: c.site, model: x.model }, x.usage, x.ms, ok);
 
@@ -632,15 +667,16 @@ async function aiKurgu(c, id) {
     });
   } catch (e) {
     const err = e instanceof LlmError ? e : new LlmError("fail", String(e?.message || "error").slice(0, 60));
-    await iade();
-    if (faturali(err)) await olc(err, false);
+    const fat = faturali(err);
+    await iade(!fat);
+    if (fat) await olc(err, false);
     const [code, status] = llmHata(err);
     hata(code, status);
   }
   await olc(o, true);
   let t2;
-  try { t2 = kp.temizle(o.obj, g); } catch (e) { await iade(); throw e; }
-  if (!t2) { await iade(); hata("ai_bos", 502); }
+  try { t2 = kp.temizle(o.obj, g); } catch (e) { await iade(false); throw e; }
+  if (!t2) { await iade(false); hata("ai_bos", 502); }
   return { kurgu: t2.kurgu, kredi: { dusen, bakiye: Math.max(0, mmax - (r.n.mo + off.vg)) * K.birim }, ...(t2.uyari.length && { uyari: t2.uyari }) };
 }
 

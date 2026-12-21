@@ -1,7 +1,8 @@
 -- E4 Editör: sürüm geçmişi (editor_surum) + AI geri bildirimi (editor_geri). Var olan tablolara dokunmaz; AUTOINCREMENT yok.
 -- editor_surum: her başarılı PUT /app/editor/:id, ESKİ belgeyi (json, surum, o sürümün kaydedildiği an = eski updated_at) aynı D1
---   batch'inde buraya yazar ve projenin en yeni 10 satırı dışındakileri siler (editor.js yaz). Proje JSON'una gömülmez.
---   Proje silinince (POST /app/editor/:id/sil) geçmişi aynı batch'te silinir; hesap silme + dışa aktarma platform.js'te.
+--   batch'inde buraya yazar (son satır 60 sn'den yeniyse yazmaz: otomatik kayıtta dakikada en çok bir anlık görüntü) ve projenin en yeni
+--   10 satırı dışındakileri siler (editor.js yaz). Proje JSON'una gömülmez.
+--   Proje silinince (POST /app/editor/:id/sil) geçmişi ve geri bildirimi aynı batch'te silinir; hesap silme + dışa aktarma platform.js'te.
 --   boyut: json'un UTF-8 bayt sayısı. Okuma: GET /app/editor/:id/gecmis (json'suz liste), POST /app/editor/:id/gecmis { surum } (tek sürüm).
 -- editor_geri: AI kurgu / AI düzelt sonucu için beğendim/beğenmedim (puan 1|-1) + isteğe bağlı not (≤ 500 karakter, editor-gecmis.js denetler).
 --   istem_surum: o kipin istem sürümü (editor-ai.js EDITOR_AI_ISTEM_SURUM). Kullanıcı + proje + gün başı en çok 20 satır.

@@ -14,9 +14,9 @@
 // plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı), editor_yaz (E1a: PUT
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
 // not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş), editor_revize (E4: aynı uç kip
-// "revize", 40 klip × 20 aralık yarısı kilitli + 30 metin + 39 geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri
-// koyar; 5 kredi). editor_yaz E4'ten beri geçmişi de yazar (proje ≈60 KB + 10 geçmiş satırı: eski hâl INSERT + en yeni 10'u tutan DELETE
-// aynı batch'te). video yolları, aivideo_kutuphane, editor_ai ve editor_revize sahte sağlayıcı yerine sabit bir
+// "revize", çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN 4000) sığan en büyük girdi: 40 klip × 2 aralık yarısı kilitli + 30 metin + 39
+// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi). editor_yaz E4'ten beri geçmişi de yazar (proje
+// ≈60 KB + 1 saat önceki 10 geçmiş satırı, yani 60 sn birleştirme dolmuş: eski hâl INSERT + en yeni 10'u tutan DELETE aynı batch'te). video yolları, aivideo_kutuphane, editor_ai ve editor_revize sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -229,7 +229,8 @@ async function tur(yol) {
     // E4 geçmiş: proje zaten ≈60 KB (surum 11) ve 10 geçmiş satırı var → PUT eski hâli yazar, en eskiyi (surum 1) düşürür
     const eski = JSON.stringify({ ...json, oran: "1:1" });
     const pid = Number(db.prepare("INSERT INTO editor_proje (user_id, site, ad, json, surum) VALUES (?, ?, 'Proje', ?, 11)").run(uid, SITE, eski).lastInsertRowid);
-    const gins = db.prepare("INSERT INTO editor_surum (proje_id, user_id, surum, json, boyut) VALUES (?, ?, ?, ?, ?)");
+    // geçmiş satırları 1 saat önce: EDITOR_GECMIS_ARALIK_SN (60 sn birleştirme) dolmuş, PUT eski hâli yazar (en ağır yol)
+    const gins = db.prepare("INSERT INTO editor_surum (proje_id, user_id, surum, json, boyut, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', '-1 hour'))");
     for (let v = 1; v <= 10; v++) gins.run(pid, uid, v, eski, eski.length);
     const r = await istek(env, { ad: "Kampanya kurgusu", json, surum: 11 }, `/app/editor/${pid}`, "PUT");
     if (r.status === 200 && r.body?.proje?.surum !== 12) return { status: 599, body: { hata: "surum artmadı", proje: r.body?.proje }, ms: 0 };
@@ -246,9 +247,11 @@ async function tur(yol) {
     const klipler = ids.map((id, i) => ({ kaynak: `varlik:${id}`, sure: 600, en: 1080, boy: 1920,
       not: `Klip ${i} ğüşıöç <ofis> %20 indirim 3 gün `.padEnd(80, "x"),
       sessiz: Array.from({ length: 10 }, (_, k) => [k * 59.75 + 0.125, k * 59.75 + 3.375]), sahne: Array.from({ length: 10 }, (_, k) => k * 59.5 + 0.25) }));
-    const ara = (i, kay = 0) => Array.from({ length: 20 }, (_, k) => [k * 29.5 + 0.13 + kay, k * 29.5 + 1.87 + kay]);
+    const ara = (i, kay = 0, n = 20) => Array.from({ length: n }, (_, k) => [k * 29.5 + 0.13 + kay, k * 29.5 + 1.87 + kay]);
+    // girdi kurgusu çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN, aşan 413 cok_buyuk) sığan en büyük biçimde: 40 klip × ARA_G aralık
+    const ARA_G = 2;
     const kurguG = {
-      klipler: ids.map((id, i) => ({ id: `k${i}`, kaynak: `varlik:${id}`, araliklar: ara(i), ...(i % 2 ? {} : { kilit: true }) })),
+      klipler: ids.map((id, i) => ({ id: `k${i}`, kaynak: `varlik:${id}`, araliklar: ara(i, 0, ARA_G), ...(i % 2 ? {} : { kilit: true }) })),
       metinler: Array.from({ length: 30 }, (_, k) => ({ id: `m${k}`, t_bas: k * 2, t_bit: k * 2 + 1.5, metin: `Metin ${k} %20 indirim — kısa ekran yazısı`, ...(k % 2 ? {} : { kilit: true }) })),
       gecisler: Array.from({ length: 39 }, (_, k) => ({ id: `g${k}`, sonra_i: k, tur: ["kes", "soluk", "kaydir"][k % 3], ...(k % 2 ? {} : { kilit: true }) })),
       baslik: "Yeni ürün lansmanı", muzik_onerisi: { ruh_hali: "enerjik", tempo: "hizli" },

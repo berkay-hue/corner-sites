@@ -30,6 +30,10 @@ export const EDITOR_KLIP_MAX = 200;
 export const EDITOR_AD_MAX = 80;
 export const EDITOR_ORAN = ["9:16", "1:1", "16:9"];
 export const EDITOR_GECMIS = 10; // E4: proje başına saklanan eski sürüm (editor_surum)
+// E4: projenin son geçmiş satırı (created_at = o sürümün kaydedildiği an) bundan yeniyse eski hâl yazılmaz. Otomatik kayıt (birkaç
+// saniyede bir PUT) 10 satırı saniyeler içinde doldurmasın: sık kayıtta geçmiş dakikada en çok bir anlık görüntü tutar, böylece 10
+// satır ~10 dakikalık ve daha eski hâlleri kapsar. Seyrek kayıtta (her PUT arası ≥ 60 sn) her eski hâl yazılır.
+export const EDITOR_GECMIS_ARALIK_SN = 60;
 export const EDITOR_KLIP_TUR = ["video", "gorsel"]; // pdf ve logo klip olamaz
 // platform.js gövde sınırı (MAX_BODY 20 KB yetmez): 64 KB proje + ad + kaçışlar; bunu aşan gövde platform'da 413 size,
 // altındaki ama 64 KB'ı aşan proje burada 413 boyut { max } (istemci açık ileti gösterir)
@@ -157,11 +161,14 @@ async function yaz(c, id) {
   let r;
   try {
     // E4 geçmiş (0053 editor_surum): aynı batch'te (tek işlem) ESKİ hâl, UPDATE ile aynı koşulla kopyalanır (UPDATE eşleşmezse kopya da
-    // olmaz), ardından proje başına en yeni EDITOR_GECMIS dışındakiler silinir. Proje JSON'una gömülmez.
+    // olmaz; son geçmiş satırı EDITOR_GECMIS_ARALIK_SN'den yeniyse de olmaz), ardından proje başına en yeni EDITOR_GECMIS dışındakiler
+    // silinir. Proje JSON'una gömülmez.
     const res = await db.batch([
       db.prepare(`INSERT INTO editor_surum (proje_id, user_id, surum, json, boyut, created_at)
         SELECT id, user_id, surum, json, length(CAST(json AS BLOB)), updated_at FROM editor_proje
-        WHERE ${SAHIP} AND surum = ? AND created_at = COALESCE(?, created_at)`).bind(...own, b.surum, ca),
+        WHERE ${SAHIP} AND surum = ? AND created_at = COALESCE(?, created_at)
+        AND NOT EXISTS (SELECT 1 FROM editor_surum WHERE proje_id = ? AND user_id = ?
+          AND created_at > datetime('now', '-${EDITOR_GECMIS_ARALIK_SN} seconds'))`).bind(...own, b.surum, ca, id, c.user.id),
       guncelle,
       db.prepare(`DELETE FROM editor_surum WHERE proje_id = ? AND user_id = ? AND id NOT IN
         (SELECT id FROM editor_surum WHERE proje_id = ? AND user_id = ? ORDER BY surum DESC, id DESC LIMIT ${EDITOR_GECMIS})`)
@@ -181,21 +188,20 @@ async function yaz(c, id) {
 }
 
 // POST /app/editor/:id/sil → { id, silindi: true }; yoksa 404
-// E4: geçmiş (editor_surum) aynı batch'te silinir; proje bu kullanıcının değilse user_id koşulu yüzünden başkasının geçmişine dokunulmaz
-// (ve proje silme satırı dönmez → 404, batch'te silinen geçmiş yalnız bu kullanıcının o id'deki satırlarıdır). 0053 yoksa yalnız proje.
+// E4: geçmiş (editor_surum) ve AI geri bildirimi (editor_geri) aynı batch'te silinir (id AUTOINCREMENT'sız yeniden kullanılabilir: eski
+// satırlar ve geri bildirimin günlük sayacı yeni projeye taşınmasın); yalnız proje bu kullanıcının ve bu sitedeyse (EXISTS), user_id
+// koşuluyla başkasının satırına dokunulmaz (proje silme satırı dönmezse 404). 0053 yoksa yalnız proje.
 async function sil(c, id) {
   const db = c.env.DB;
   const projeSil = db.prepare(`DELETE FROM editor_proje WHERE ${SAHIP} RETURNING id`).bind(id, c.user.id, c.site);
   let r;
   try {
-    const res = await db.batch([
-      db.prepare(`DELETE FROM editor_surum WHERE proje_id = ? AND user_id = ?
-        AND EXISTS (SELECT 1 FROM editor_proje WHERE ${SAHIP})`).bind(id, c.user.id, id, c.user.id, c.site),
-      projeSil,
-    ]);
-    r = res[1]?.results?.[0] || null;
+    const ekSil = t => db.prepare(`DELETE FROM ${t} WHERE proje_id = ? AND user_id = ?
+        AND EXISTS (SELECT 1 FROM editor_proje WHERE ${SAHIP})`).bind(id, c.user.id, id, c.user.id, c.site);
+    const res = await db.batch([ekSil("editor_surum"), ekSil("editor_geri"), projeSil]);
+    r = res[2]?.results?.[0] || null;
   } catch (e) {
-    if (!(noTable(e) && /editor_surum/.test(String(e?.message)))) throw e;
+    if (!(noTable(e) && /editor_(surum|geri)/.test(String(e?.message)))) throw e;
     r = await projeSil.first();
   }
   if (!r) hata("not_found", 404);

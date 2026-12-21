@@ -1,8 +1,10 @@
 // node --test src/editor-e4.test.mjs — E4 editör (sunucu): "AI ile düzelt" (POST /app/editor/:id/ai kip "revize", src/editor-ai.js),
 // kilitlerin sunucuda korunması (editorRevizeTemizle: değiştirilen / silinen / kopyalanan kilitli öğe aynen, kilitli klibin kaynağı
-// değişmez, kilitsiz öğe değişir, yeni id "ai<n>"), id doğrulaması (biçim / tekrar 400 id), kredi (5 düşer, LLM hatasında ve ai_bos'ta
-// iade, 402, 409 surum, ortak edai sayacı + USD tavanı editor_revize), kurgu kipi aynen; geçmiş (göç 0053 editor_surum: PUT eski hâli
-// yazar, en yeni 10, başkasınınki 404, silme geçmişi siler, göç yokken PUT çalışır + uçlar 503 migration_pending, GET/POST gecmis),
+// değişmez, kilitsiz öğe değişir, yeni id "ai<n>", kilitli kopya kilitsiz id ile de atılır, geçişler sonra_i sıralı), id doğrulaması
+// (biçim / tekrar 400 id; kilitli klip/metin ≥ 0.3 sn + sıralı aralık 400), çıktı bütçesi (413 cok_buyuk, kredi düşmeden), kredi (5 düşer,
+// LLM hatasında ve ai_bos'ta iade; edai sayacı yalnız faturasız hatada iade; 402, 409 surum, ortak edai sayacı + USD tavanı
+// editor_revize), kurgu kipi aynen; geçmiş (göç 0053 editor_surum: PUT eski hâli yazar, 60 sn içinde birleştirir, en yeni 10,
+// başkasınınki 404, silme geçmişi + geri bildirimi siler, göç yokken PUT çalışır + uçlar 503 migration_pending, GET/POST gecmis),
 // geri bildirim (POST /app/editor/:id/geri, editor_geri, günlük 20), e-posta kapısı (geri kapıda, gecmis serbest). LLM fetch sahte.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -22,9 +24,10 @@ const YASAK = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 globalThis.fetch = YASAK;
 
 const { platform, appKey } = await import("./platform.js");
-const { EDITOR_ROUTES, EDITOR_GECMIS, editorGovde } = await import("./editor.js");
+const { EDITOR_ROUTES, EDITOR_GECMIS, EDITOR_GECMIS_ARALIK_SN, editorGovde } = await import("./editor.js");
 const AI = await import("./editor-ai.js");
-const { EDITOR_AI_ROUTES, EDITOR_REVIZE_KREDI, EDITOR_REVIZE_OZELLIK, EDITOR_REVIZE_SISTEM_BLOK, EDITOR_AI_ISTEM_SURUM, editorRevizeGirdi, editorRevizeTemizle } = AI;
+const { EDITOR_AI_ROUTES, EDITOR_REVIZE_KREDI, EDITOR_REVIZE_OZELLIK, EDITOR_REVIZE_SISTEM_BLOK, EDITOR_AI_ISTEM_SURUM, editorRevizeGirdi, editorRevizeTemizle,
+  EDITOR_REVIZE_TOK_TAHMIN, editorRevizeTahmin } = AI;
 const { EDITOR_E4_ROUTES, EDITOR_GERI_GUN } = await import("./editor-gecmis.js");
 const { routeAllowed, APP_ROUTES } = await import("./sites.js");
 const { genDay } = await import("./generate.js");
@@ -246,6 +249,49 @@ test("id: yeni öğe 'ai<n>' (girdide kullanılan atlanır), aynı id ikinci kez
   assert.equal(new Set(tum).size, tum.length);
 });
 
+test("kilit: kilitli öğenin kopyası var olan kilitsiz id ile de atılır; girdide zaten aynı olan kilitsiz öğe kalır", () => {
+  const g = rg();
+  const ayni = { gecisler: [], baslik: "Kurgu 2", muzik_onerisi: { ruh_hali: "", tempo: "orta" } };
+  // k1 (kilitsiz) k0'ın kopyası olarak, m1 (kilitsiz) m0'ın metniyle döndü → ikisi de atılır
+  const r = editorRevizeTemizle({
+    ...ayni,
+    klipler: [{ id: "k0", kaynak: "varlik:1", araliklar: [[0, 4]] }, { id: "k1", kaynak: "varlik:1", araliklar: [[0, 4]] }, { id: "k2", kaynak: "varlik:3", araliklar: [[1, 3], [5, 7]] },
+      { id: "x", kaynak: "varlik:2", araliklar: [[10, 12]] }],
+    metinler: [{ id: "m1", t_bas: 5, t_bit: 7, metin: "Merhaba dünya" }],
+  }, g);
+  assert.deepEqual(r.kurgu.klipler.map(k => k.id), ["k0", "ai1", "k2"]); // k1 atıldı; yeni klip boş kilitsiz konuma
+  assert.deepEqual(r.kurgu.metinler, [g.kurgu.metinler[0]]);
+  // girdide k1 zaten k0 ile aynı, m1 zaten m0 ile aynı metin → modelin dokunmadığı kilitsiz öğe kalır
+  const ku = rKurgu([1, 2, 3]);
+  const g2 = editorRevizeGirdi(rgovde([1, 2, 3], { kurgu: { ...ku,
+    klipler: [ku.klipler[0], { id: "k1", kaynak: "varlik:1", araliklar: [[0, 4]] }, ku.klipler[2]],
+    metinler: [ku.metinler[0], { id: "m1", t_bas: 4, t_bit: 6, metin: "Merhaba dünya" }] } }));
+  const r2 = editorRevizeTemizle({
+    ...ayni,
+    klipler: [{ id: "k0", kaynak: "varlik:1", araliklar: [[0, 4]] }, { id: "k1", kaynak: "varlik:1", araliklar: [[0, 4]] }, { id: "k2", kaynak: "varlik:3", araliklar: [[1, 3], [5, 7]] }],
+    metinler: [{ id: "m0", t_bas: 0, t_bit: 2, metin: "Merhaba dünya" }, { id: "m1", t_bas: 4, t_bit: 6, metin: "Merhaba dünya" }],
+  }, g2);
+  assert.deepEqual(r2.kurgu.klipler.map(k => k.id), ["k0", "k1", "k2"]);
+  assert.deepEqual(r2.kurgu.metinler.map(m => m.id), ["m0", "m1"]);
+  // yeni id ile gelen kopya yine atılır
+  const r3 = editorRevizeTemizle({ ...ayni, klipler: [...ku.klipler.map(({ kilit, ...k }) => k), { id: "yeni", kaynak: "varlik:3", araliklar: [[1, 3], [5, 7]] }] }, g2);
+  assert.deepEqual(r3.kurgu.klipler.map(k => k.id), ["k0", "k1", "k2"]);
+});
+
+test("geçiş: dizi sonra_i'ye göre sıralı (girdide önde duran kilitli geçiş sonra_i 1, kilitsiz 0)", () => {
+  const ku = rKurgu([1, 2, 3]);
+  const g = editorRevizeGirdi(rgovde([1, 2, 3], { kurgu: { ...ku,
+    gecisler: [{ id: "g0", sonra_i: 1, tur: "soluk", kilit: true }, { id: "g1", sonra_i: 0, tur: "kes" }] } }));
+  const r = editorRevizeTemizle({
+    klipler: ku.klipler.map(({ kilit, ...k }) => k),
+    metinler: [{ id: "m1", t_bas: 2, t_bit: 5, metin: "Yeni ürün" }],
+    gecisler: [{ id: "g1", sonra_i: 0, tur: "kaydir" }],
+    baslik: "Kurgu", muzik_onerisi: { ruh_hali: "", tempo: "orta" },
+  }, g);
+  assert.deepEqual(r.kurgu.gecisler, [{ id: "g1", sonra_i: 0, tur: "kaydir" }, g.kurgu.gecisler[0]]);
+  assert.deepEqual(r.kurgu.gecisler.map(x => x.sonra_i), [0, 1]);
+});
+
 test("süre: kilitsiz metin yeni toplama kıstırılır; toplamın dışına düşen kilitli metin kalır + uyari kilit_sure_disi", () => {
   const g = editorRevizeGirdi(rgovde([1, 2, 3], {
     kurgu: { ...rKurgu([1, 2, 3]), metinler: [{ id: "m0", t_bas: 12, t_bit: 15, metin: "Son söz", kilit: true }, { id: "m1", t_bas: 2, t_bit: 5, metin: "Yeni ürün" }] },
@@ -300,6 +346,16 @@ test("girdi: id biçimi / tekrarı 400 id; sınırlar; kaynak istekte olmalı; k
   atar({ kurgu: { ...ku, klipler: cok(41, i => ({ id: `c${i}`, kaynak: "varlik:1", araliklar: [[0, 1]] })) } }, "bad_input", "kurgu.klipler");
   atar({ kurgu: { ...ku, metinler: cok(31, i => ({ id: `t${i}`, t_bas: 0, t_bit: 1, metin: "a" })) } }, "bad_input", "kurgu.metinler");
   atar({ kurgu: { ...ku, klipler: [kl(ku.klipler[0], { araliklar: cok(21, i => [i * 0.5, i * 0.5 + 0.2]) })] } }, "bad_input", "kurgu.klipler.0.araliklar");
+  // kilitli öğe temizleyiciden geçmediği için girdide sıkı: aralık ≥ 0.3 sn, zaman sırasıyla, çakışmaz; kilitli metin ≥ 0.3 sn
+  atar({ kurgu: { ...ku, klipler: [kl(ku.klipler[0], { araliklar: [[0, 0.2]] }), ku.klipler[1], ku.klipler[2]] } }, "bad_input", "kurgu.klipler.0.araliklar");
+  atar({ kurgu: { ...ku, klipler: [ku.klipler[0], ku.klipler[1], kl(ku.klipler[2], { araliklar: [[5, 7], [1, 3]] })] } }, "bad_input", "kurgu.klipler.2.araliklar");
+  atar({ kurgu: { ...ku, klipler: [ku.klipler[0], ku.klipler[1], kl(ku.klipler[2], { araliklar: [[1, 6], [5, 7]] })] } }, "bad_input", "kurgu.klipler.2.araliklar");
+  atar({ kurgu: { ...ku, metinler: [kl(ku.metinler[0], { t_bit: 0.2 }), ku.metinler[1]] } }, "bad_input", "kurgu.metinler.0.t_bit");
+  // kilitsiz öğede aynı değerler girdide geçer (LLM çıktısında temizlenir); 0.3 sn sınırda geçer
+  assert.deepEqual(rg({ kurgu: { ...ku, klipler: [ku.klipler[0], kl(ku.klipler[1], { araliklar: [[0, 0.2]] }), ku.klipler[2]] } }).kurgu.klipler[1].araliklar, [[0, 0.2]]);
+  assert.equal(rg({ kurgu: { ...ku, metinler: [ku.metinler[0], kl(ku.metinler[1], { t_bit: 2.1 })] } }).kurgu.metinler[1].t_bit, 2.1);
+  assert.deepEqual(rg({ kurgu: { ...ku, klipler: [kl(ku.klipler[0], { araliklar: [[0, 0.3], [0.3, 0.6]] }), ku.klipler[1], ku.klipler[2]] } }).kurgu.klipler[0].araliklar, [[0, 0.3], [0.3, 0.6]]);
+  assert.equal(rg({ kurgu: { ...ku, metinler: [kl(ku.metinler[0], { t_bas: 0.1, t_bit: 0.4 }), ku.metinler[1]] } }).kurgu.metinler[0].t_bit, 0.4);
   // hedef_sn revize'de isteğe bağlı; 40 klip + 20 aralık sınırda geçer
   assert.equal(rg({ not: { amac: "x" } }).not.hedef_sn, null);
   assert.equal(rg({ kurgu: { klipler: cok(40, i => ({ id: `c${i}`, kaynak: "varlik:1", araliklar: cok(20, j => [j * 0.5, j * 0.5 + 0.2]) })) } }).kurgu.klipler.length, 40);
@@ -383,15 +439,16 @@ test("revize uç: tekrar eden id 400 id (kredi düşmez, LLM çağrılmaz); 409 
   globalThis.fetch = YASAK;
 });
 
-test("revize kredi: LLM hatasında iade (n_fail editor_revize); ai_bos'ta iade; yetersiz 402 { gerekli: 5 }", async () => {
+test("revize kredi: LLM hatasında kredi iade (n_fail editor_revize), edai yalnız faturasız hatada iade; ai_bos'ta kredi iade; yetersiz 402 { gerekli: 5 }", async () => {
   const s = setup();
   const ids = [s.varlik(1), s.varlik(1), s.varlik(1)], pid = s.proje();
-  for (const [y, st, err] of [[new Response("{}", { status: 529 }), 503, "llm_busy"], [mesaj({}, { stop_reason: "max_tokens" }), 502, "llm_fail"]]) {
+  // 529 faturasız: kredi + sayaç iade; max_tokens faturalı: kredi iade, sayaç kalır (kesik yanıtla USD tavanını bedava doldurma yok)
+  for (const [y, st, err, gn] of [[new Response("{}", { status: 529 }), 503, "llm_busy", 0], [mesaj({}, { stop_reason: "max_tokens" }), 502, "llm_fail", 1]]) {
     sahteLlm(y);
     const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) });
     assert.deepEqual([r.status, r.body.error], [st, err]);
     assert.equal(ay(s.db), 0, err);
-    assert.equal(gun(s.db), 0, err);
+    assert.equal(gun(s.db), gn, err);
   }
   assert.equal(n(s.db, "SELECT COALESCE(SUM(n_fail), 0) AS n FROM llm_usage WHERE feature = 'editor_revize'"), 1);
   // model kurguyu aynen döndürdü → ai_bos + iade
@@ -401,7 +458,7 @@ test("revize kredi: LLM hatasında iade (n_fail editor_revize); ai_bos'ta iade; 
   sahteLlm(mesaj({ klipler: [{ id: "k1", kaynak: "varlik:424242", araliklar: [[0, 3]] }], metinler: [], gecisler: [], baslik: "", muzik_onerisi: { ruh_hali: "", tempo: "orta" } }));
   assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) }), { status: 502, body: { ok: false, error: "ai_bos" } });
   assert.equal(ay(s.db), 0);
-  assert.equal(gun(s.db), 0);
+  assert.equal(gun(s.db), 3); // max_tokens + 2 ai_bos sayaçta
   assert.equal(n(s.db, "SELECT n FROM llm_usage WHERE feature = 'editor_revize'"), 3); // max_tokens (faturalı) + 2 ai_bos
   // 12 vg'nin 12'si dolu → 402
   s.db.prepare("INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, 1, 'vg', 12) ON CONFLICT (month, user_id, kind) DO UPDATE SET n = 12").run(AY);
@@ -412,6 +469,35 @@ test("revize kredi: LLM hatasında iade (n_fail editor_revize); ai_bos'ta iade; 
   s.db.prepare("UPDATE gen_month SET n = 11 WHERE user_id = 1").run();
   const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) });
   assert.deepEqual([r.status, r.body.kredi], [200, { dusen: 5, bakiye: 0 }]);
+  globalThis.fetch = YASAK;
+});
+
+test("revize bütçe: tahmini çıktı > EDITOR_REVIZE_TOK_TAHMIN → 413 cok_buyuk { tahmin, max } (LLM yok, kredi/sayaç düşmez); olağan kurgu sığar", async () => {
+  const s = setup();
+  const ids = [s.varlik(1), s.varlik(1), s.varlik(1)], pid = s.proje();
+  const istekler = sahteLlm(mesaj(ciktiR(ids)));
+  const cok = (adet, f) => Array.from({ length: adet }, (_, i) => f(i));
+  const uzun = rKurgu(ids);
+  const kaynakUzun = ids.map((id, i) => ({ ...kaynaklar(ids)[i], sure: 60 }));
+  // 40 klip × 20 aralık (girdi sınırları içinde) çıktı bütçesini aşar
+  const buyuk = { ...uzun, klipler: cok(40, i => ({ id: `c${i}`, kaynak: `varlik:${ids[i % 3]}`, araliklar: cok(20, j => [j * 2.5 + 0.13, j * 2.5 + 1.87]) })), gecisler: [] };
+  const gb = rgovde(ids, { klipler: kaynakUzun, kurgu: buyuk });
+  const tahmin = editorRevizeTahmin(editorRevizeGirdi(gb));
+  assert.ok(tahmin > EDITOR_REVIZE_TOK_TAHMIN, String(tahmin));
+  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: gb }), { status: 413, body: { ok: false, error: "cok_buyuk", tahmin, max: EDITOR_REVIZE_TOK_TAHMIN } });
+  assert.equal(istekler.length, 0);
+  assert.equal(ay(s.db), 0);
+  assert.equal(gun(s.db), 0);
+  assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM llm_usage"), 0);
+  // olağan büyük kurgu: 40 klip × 2 aralık, 30 metin × 60 Türkçe karakter, 39 geçiş → sığar ve uç çalışır
+  const olagan = { klipler: cok(40, i => ({ id: `c${i}`, kaynak: `varlik:${ids[i % 3]}`, araliklar: [[0.13, 1.87], [2.38, 4.12]], ...(i % 2 && { kilit: true }) })),
+    metinler: cok(30, i => ({ id: `t${i}`, t_bas: i * 1.25, t_bit: i * 1.25 + 1.5, metin: "ğ".repeat(60) })),
+    gecisler: cok(39, i => ({ id: `g${i}`, sonra_i: i, tur: "soluk" })), baslik: "Başlık" };
+  const go = rgovde(ids, { klipler: kaynakUzun, kurgu: olagan });
+  assert.ok(editorRevizeTahmin(editorRevizeGirdi(go)) <= EDITOR_REVIZE_TOK_TAHMIN);
+  const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: go });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(istekler.length, 1);
   globalThis.fetch = YASAK;
 });
 
@@ -447,7 +533,9 @@ test("geçmiş: başarılı PUT eski hâli yazar; 11. PUT en eskiyi düşürür;
   // eski sürümle PUT → 409, geçmişe yazılmaz
   assert.deepEqual((await put(1, 99)).body, { ok: false, error: "surum", surum: 2 });
   assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM editor_surum"), 1);
-  for (let sv = 2; sv <= 11; sv++) assert.equal((await put(sv, sv)).status, 200);
+  // her PUT öncesi geçmişi 1 saat geri al: aralık (EDITOR_GECMIS_ARALIK_SN) dolmuş, her PUT yazar
+  const yaslandir = () => s.db.prepare("UPDATE editor_surum SET created_at = datetime(created_at, '-1 hour')").run();
+  for (let sv = 2; sv <= 11; sv++) { yaslandir(); assert.equal((await put(sv, sv)).status, 200); }
   rows = s.db.prepare("SELECT surum FROM editor_surum ORDER BY surum").all().map(x => x.surum);
   assert.deepEqual(rows, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // 11 PUT: en eski (surum 1) düştü
   const g = await s.call("GET", `/app/editor/${pid}/gecmis`);
@@ -465,6 +553,44 @@ test("geçmiş: başarılı PUT eski hâli yazar; 11. PUT en eskiyi düşürür;
   assert.deepEqual(await s.call("POST", `/app/editor/${pid}/gecmis`, { body: {} }), { status: 400, body: { ok: false, error: "bad_input", field: "surum" } });
   // geri yükleme projeye yazmaz
   assert.equal(n(s.db, "SELECT surum AS n FROM editor_proje WHERE id = ?", pid), 12);
+});
+
+test("geçmiş: 60 sn içindeki sık PUT'lar tek satır (otomatik kayıt 10 satırı doldurmaz); aralık dolunca yine yazar; proje başına ayrı", async () => {
+  assert.equal(EDITOR_GECMIS_ARALIK_SN, 60);
+  const s = setup();
+  const pid = s.proje(), p2 = s.proje();
+  const put = (surum, i, p = pid) => s.call("PUT", `/app/editor/${p}`, { body: { json: pj(i), surum } });
+  for (let sv = 1; sv <= 5; sv++) assert.equal((await put(sv, sv)).status, 200);
+  assert.deepEqual(s.db.prepare("SELECT surum FROM editor_surum WHERE proje_id = ?").all(pid).map(x => x.surum), [1]);
+  assert.equal(n(s.db, "SELECT surum AS n FROM editor_proje WHERE id = ?", pid), 6); // proje her PUT'ta yazıldı
+  // başka proje kendi aralığında: ilk PUT yazar
+  assert.equal((await put(1, 1, p2)).status, 200);
+  assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM editor_surum WHERE proje_id = ?", p2), 1);
+  // son satır 61 sn önce → sıradaki PUT o anki eski hâli (surum 6) yazar; 59 sn önce → yazmaz
+  s.db.prepare("UPDATE editor_surum SET created_at = datetime('now', '-59 seconds') WHERE proje_id = ?").run(pid);
+  assert.equal((await put(6, 6)).status, 200);
+  assert.deepEqual(s.db.prepare("SELECT surum FROM editor_surum WHERE proje_id = ? ORDER BY surum").all(pid).map(x => x.surum), [1]);
+  s.db.prepare("UPDATE editor_surum SET created_at = datetime('now', '-61 seconds') WHERE proje_id = ?").run(pid);
+  assert.equal((await put(7, 7)).status, 200);
+  const son = s.db.prepare("SELECT surum, json FROM editor_surum WHERE proje_id = ? ORDER BY surum").all(pid).map(x => ({ ...x }));
+  assert.deepEqual(son.map(x => x.surum), [1, 7]);
+  assert.deepEqual(JSON.parse(son[1].json), pj(6));
+});
+
+test("sil: editor_geri satırları da silinir; yeniden kullanılan id'de geri bildirim sayacı sıfırdan başlar; başkasınınki kalır", async () => {
+  const s = setup();
+  const pid = s.proje(), mpid = s.proje(2);
+  const geri = (p = pid, token = tok("A")) => s.call("POST", `/app/editor/${p}/geri`, { body: { kip: "revize", puan: 1 }, token });
+  for (let i = 0; i < EDITOR_GERI_GUN; i++) assert.equal((await geri()).status, 200);
+  assert.equal((await geri()).status, 429);
+  assert.equal((await geri(mpid, tok("M"))).status, 200);
+  assert.deepEqual((await s.call("POST", `/app/editor/${pid}/sil`)).body, { ok: true, id: pid, silindi: true });
+  assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM editor_geri WHERE proje_id = ?", pid), 0);
+  assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM editor_geri WHERE proje_id = ?", mpid), 1);
+  // AUTOINCREMENT yok: aynı id yeni projeye verilebilir → eski geri bildirim / sayaç taşınmaz
+  s.db.prepare("INSERT INTO editor_proje (id, user_id, site, ad, json) VALUES (?, 1, ?, 'Yeni', '{}')").run(pid, SMC);
+  assert.equal((await geri()).status, 200);
+  assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM editor_geri WHERE proje_id = ?", pid), 1);
 });
 
 test("geçmiş: başkasının projesi 404 (GET/POST), başkasının geçmişi görünmez; sil yalnız o projenin geçmişini siler", async () => {
