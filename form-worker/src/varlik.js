@@ -453,7 +453,8 @@ async function imza(c, id) {
 // sure (E6c-ek-3, kendi kendini onarma): MediaRecorder WebM'lerinde tarayıcı yüklemede süre okuyamaz, satır sure NULL kalır; Editör
 // süreyi sonradan okuyunca buraya yazar. Yalnız video satırında (başka türde 400 bad_input {field:"sure"}) ve yalnız sure NULL iken
 // yazılır: koşul UPDATE'in içinde (yarışsız), var olan süre ezilmez (istek yine 200, yanıttaki varlik.sure eski değer). Sahiplik sahip()
-// + UPDATE/SELECT'teki user_id/site ile (IDOR yok). Gün sayacı yok: satır başına en çok bir kez yazılabilir, sınırı satır kotası koyar.
+// + UPDATE/SELECT'teki user_id/site ile (IDOR yok); UPDATE de çöpteki satıra yazmaz (sahip() ile UPDATE arasında çöpe atılırsa).
+// Gün sayacı yok: satır başına en çok bir kez yazılabilir, sınırı satır kotası koyar.
 async function guncelle(c, id) {
   const b = c.body || {};
   if (b.ad === undefined && b.etiket === undefined && b.sure == null) hata("bad_input", 400, { field: "ad" });
@@ -462,7 +463,8 @@ async function guncelle(c, id) {
   const sure = b.sure == null ? null : sureOnar(b.sure);
   if (sure != null && r.tur !== "video") hata("bad_input", 400, { field: "sure" });
   await c.env.DB.prepare(`UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket),
-      sure = CASE WHEN ? IS NOT NULL AND tur = 'video' AND sure IS NULL THEN ? ELSE sure END WHERE id = ? AND user_id = ? AND site = ?`)
+      sure = CASE WHEN ? IS NOT NULL AND tur = 'video' AND sure IS NULL THEN ? ELSE sure END
+      WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL`)
     .bind(ad, etiket, sure, sure, r.id, c.user.id, c.site).run();
   // Okuma da sahiplikle (id yeniden kullanılabilir: arada silinip başkasına geçen id'nin satırı dönmez)
   const s = await c.env.DB.prepare(`SELECT ${COLS} FROM marka_varlik WHERE id = ? AND user_id = ? AND site = ? AND silindi_at IS NULL`).bind(r.id, c.user.id, c.site).first();

@@ -934,8 +934,8 @@ test("süre onarımı: yalnız sahibin video satırı, yalnız sure NULL iken; 0
   for (const sure of [0, 0.09, -1, 36000.01, Infinity, NaN, "12", true, [5], { s: 5 }]) {
     const r = await call("POST", `/app/varlik/${id}`, { body: { sure } });
     // JSON'da Infinity/NaN null olur → yalnız sure:null gövdesi: alan yok sayılır, başka alan da yok → 400 field ad
-    assert.equal(r.status, 400, String(sure));
-    assert.equal(r.body.error, "bad_input", String(sure));
+    const alan = JSON.parse(JSON.stringify({ sure })).sure === null ? "ad" : "sure";
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", alan], String(sure));
   }
   assert.equal(sureDb(), null);
   // başka kullanıcı (M) ve başka site (B) 404/401: IDOR yok, satır değişmez
@@ -998,5 +998,14 @@ test("süre onarımı yarışı: sahiplik denetiminden sonra satır başkasına 
   };
   const r2 = await s.call("POST", `/app/varlik/${y}`, { body: { sure: 3 } });
   assert.deepEqual([r2.status, r2.body.error], [404, "not_found"]);
-  assert.equal(s.db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(y).sure, null, "M'nin satırı değişmedi");
+  assert.equal(s.db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(y).sure, null, "M'nin satırı değişmedi");  // 3) sahiplik denetiminden sonra satır çöpe atıldı: UPDATE çöpteki satıra yazmaz (silindi_at IS NULL), yanıt 404
+  const v3 = await s.call("POST", "/app/varlik", { body: { tur: "video", mime: "video/webm", boyut: 64 } });
+  const z = v3.body.id;
+  s.env.DB.prepare = sql => {
+    if (/^\s*UPDATE marka_varlik SET ad = COALESCE/.test(sql)) { s.env.DB.prepare = p0; s.db.prepare("UPDATE marka_varlik SET silindi_at = '2026-12-22 10:00:00' WHERE id = ?").run(z); }
+    return p0(sql);
+  };
+  const r3 = await s.call("POST", `/app/varlik/${z}`, { body: { sure: 6, ad: "çöpte" } });
+  assert.deepEqual([r3.status, r3.body.error], [404, "not_found"]);
+  assert.deepEqual({ ...s.db.prepare("SELECT ad, sure FROM marka_varlik WHERE id = ?").get(z) }, { ad: "", sure: null }, "çöpteki satır değişmedi");
 });
