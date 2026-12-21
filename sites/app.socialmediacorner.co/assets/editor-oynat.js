@@ -1,4 +1,4 @@
-/* editor-oynat.js?v=f4 — SMC Editör (E1a+E1b+E2): önizleme oynatıcısı (window.smcEditorOynat). editor.js kurar, editor-cizelge.js'e dayanır.
+/* editor-oynat.js?v=f5 — SMC Editör (E1a+E1b+E2+E6c): önizleme oynatıcısı (window.smcEditorOynat). editor.js kurar, editor-cizelge.js'e dayanır.
    - Bileşim tuvalde: her an tek klip; kaynak C.yerlesim ile "kapla" (kırp, boşluk yok) ya da "sigdir" (tamamı görünür) çizilir.
      Tuval boyu C.oranBoyut(oran, 540) (önizleme; dışa aktarma E1b'de). Renk yazılmaz: boş alan tuvalin CSS zemininden (editor.css) görünür.
    - Video: <video crossOrigin="anonymous"> (imzalı URL, sunucu ACAO yalnız app kökeni; tuval kirlenmez). Kare requestVideoFrameCallback
@@ -6,7 +6,11 @@
      Her yuvada tek rVFC zinciri: y.kare nesil sayacı her kareIste/durdur'da artar, eski zincirin geri çağırması (varsa
      cancelVideoFrameCallback ile de iptal edilir) hiçbir şey yapmaz. Arama sürerken (seeking) gelen kare adım saymaz: aynı videodan
      sırası değişmiş kliplerde ([5-10] → [0-5]) eski mediaTime yeni klibi atlatmaz.
-   - Bellek: aynı anda en çok HAVUZ (2) <video> yüklü — şimdiki klibin kaynağı + sıradaki farklı kaynaklı video (havuzPlan, slotAta saf).
+   - Bellek: aynı anda en çok HAVUZ (2) <video> yüklü — şimdiki klip + sıradaki video klip (havuzPlan, slotAta saf). E6c (H9): yuva
+     kaynağa değil klibe bağlıdır (anahtar "kaynak#index"): sıradaki klip aynı kaynaktan olsa da (bölünmüş klip) öbür yuvaya yüklenir
+     ve kendi bas'ına önceden konumlanır (onKonum: yüklenince currentTime=bas, seeked ile hazır). Geçiş anında yeni yuva zaten doğru
+     karede durur: aramasız oynatılır, değişen yalnız tuvale hangi yuvanın çizildiğidir. Aynı kaynaklı yuva yeni anahtara geçerken
+     yeniden yüklenmez (slotAta önce aynı kaynağı aynı yuvada tutar, yuvaYukle src'yi korur, yalnız konumlar).
      Plandan düşen yuvanın src'si kaldırılıp load() ile bırakılır. Görseller de en çok 2 (şimdiki + sıradaki), düşen o.birak ile bırakılır.
    - İmzalı URL 15 dk geçerli: yuvada hata olursa bir kez o.yenile ile yeni URL alınır, konum korunur; oynatma sürüyorsa yeni URL
      yüklenince (loadeddata) klip yeniden başlatılır (donmaz); yine olmazsa olay('hata').
@@ -72,22 +76,40 @@ function metinCiz(ctx,w,h,metinler){
 
 function videoMu(k){return !!k&&typeof k==='object'&&k.tur!=='gorsel'&&typeof k.kaynak==='string'&&k.kaynak!==''}
 function gorselMu(k){return !!k&&typeof k==='object'&&k.tur==='gorsel'&&typeof k.kaynak==='string'&&k.kaynak!==''}
-// Yüklü tutulacak kaynaklar: i'deki klip (türü uyuyorsa) + ondan sonraki, farklı kaynaklı ilk klip; en çok HAVUZ
+// Yuva anahtarı: kaynak + '#' + klip sırası (aynı kaynağın iki parçası iki ayrı yuva alır); anahtarKaynak geri çözer
+function anahtarYap(kaynak,i){return String(kaynak)+'#'+i}
+function anahtarKaynak(a){a=typeof a==='string'?a:'';var j=a.lastIndexOf('#');return j>=0&&/^\d+$/.test(a.slice(j+1))?a.slice(0,j):a}
+function anahtarSira(a){a=typeof a==='string'?a:'';var j=a.lastIndexOf('#'),n=j>=0?Number(a.slice(j+1)):NaN;return j>=0&&/^\d+$/.test(a.slice(j+1))?n:-1}
+function sira(i){return typeof i==='number'&&Number.isInteger(i)&&i>=0?i:0}
+// Görsel: yüklü tutulacak kaynaklar — i'deki klip (görselse) + ondan sonraki, farklı kaynaklı ilk görsel; en çok HAVUZ
 function plan(klipler,i,uyar){
   var p=[];if(!Array.isArray(klipler))return p;
-  var n=typeof i==='number'&&Number.isInteger(i)&&i>=0?i:0;
+  var n=sira(i);
   if(uyar(klipler[n]))p.push(klipler[n].kaynak);
   for(var j=n+1;j<klipler.length&&p.length<HAVUZ;j++){var k=klipler[j];if(uyar(k)&&p.indexOf(k.kaynak)<0){p.push(k.kaynak);break}}
   return p;
 }
-function havuzPlan(klipler,i){return plan(klipler,i,videoMu)}
+// Video (E6c H9): yüklü tutulacak yuva anahtarları — i'deki klip (videoysa) + ondan sonraki ilk video klip, AYNI kaynaktan olsa da
+// (bölme noktasında aynı <video>'yu ileri sarmak yerine öbür yuva önceden konumlanır); en çok HAVUZ
+function havuzPlan(klipler,i){
+  var p=[];if(!Array.isArray(klipler))return p;
+  var n=sira(i);
+  if(videoMu(klipler[n]))p.push(anahtarYap(klipler[n].kaynak,n));
+  for(var j=n+1;j<klipler.length&&p.length<HAVUZ;j++){if(videoMu(klipler[j])){p.push(anahtarYap(klipler[j].kaynak,j));break}}
+  return p;
+}
 function gorselPlan(klipler,i){return plan(klipler,i,gorselMu)}
-// Yuva ataması: plandaki kaynak zaten bir yuvadaysa yerinde kalır (yeniden yüklenmez); plandan düşen yuva boşalır ('');
-// yeni kaynak ilk boş yuvaya. Dönüş her zaman HAVUZ uzunlukta.
+// Yuva ataması: plandaki anahtar zaten bir yuvadaysa yerinde kalır (yeniden yüklenmez); plandan düşen yuva boşalır ('');
+// yeni anahtar önce aynı kaynağı taşıyan boşalan yuvaya (src korunur, yalnız konumlanır), yoksa ilk boş yuvaya. Dönüş her zaman HAVUZ uzunlukta.
 function slotAta(mevcut,p){
-  var y=[],s,i;p=Array.isArray(p)?p:[];
+  var y=[],s,i,b;p=Array.isArray(p)?p:[];
   for(s=0;s<HAVUZ;s++){var m=mevcut&&mevcut[s];y.push(typeof m==='string'&&m&&p.indexOf(m)>=0?m:'')}
-  for(i=0;i<p.length;i++){if(y.indexOf(p[i])<0){var b=y.indexOf('');if(b>=0)y[b]=p[i]}}
+  for(i=0;i<p.length;i++){
+    if(y.indexOf(p[i])>=0)continue;b=-1;
+    for(s=0;s<HAVUZ&&b<0;s++)if(!y[s]&&mevcut&&typeof mevcut[s]==='string'&&mevcut[s]&&anahtarKaynak(mevcut[s])===anahtarKaynak(p[i]))b=s;
+    if(b<0)b=y.indexOf('');
+    if(b>=0)y[b]=p[i];
+  }
   return y;
 }
 // Video klipte an: kaynak anından çizelge anı (klip içinde sınırlı)
@@ -134,13 +156,13 @@ function olustur(o){
     return true;
   }
   function klip(){return D.klipler[D.index]||null}
-  function yuvaBul(kaynak){for(var i=0;i<yuvalar.length;i++)if(yuvalar[i].kaynak===kaynak)return yuvalar[i];return null}
+  function yuvaBul(a){if(!a)return null;for(var i=0;i<yuvalar.length;i++)if(yuvalar[i].anahtar===a)return yuvalar[i];return null}
 
   /* ---- video yuvaları (en çok HAVUZ <video>) ---- */
   function yuvaYap(){
     var v=d.createElement('video');
     v.crossOrigin='anonymous';v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');v.muted=false;
-    var y={el:v,kaynak:'',hazir:false,hata:'',yenilendi:false,bekleyen:null,nesil:0,yok:false,kare:0,kareId:0,otoSessiz:false};
+    var y={el:v,kaynak:'',anahtar:'',hazir:false,hata:'',yenilendi:false,bekleyen:null,nesil:0,yok:false,kare:0,kareId:0,otoSessiz:false};
     v.addEventListener('loadeddata',function(){y.hazir=true;y.yenilendi=false;y.hata='';
       if(y.bekleyen!=null){var t=y.bekleyen;y.bekleyen=null;konumla(y,t)}
       else if(y===simdikiYuva()&&!D.oynuyor)ciz(v,v.videoWidth,v.videoHeight);
@@ -173,23 +195,35 @@ function olustur(o){
     if(id&&typeof y.el.cancelVideoFrameCallback==='function')try{y.el.cancelVideoFrameCallback(id)}catch(e){}
   }
   function yuvaBosalt(y){
-    kareKes(y);y.nesil++;y.kaynak='';y.hazir=false;y.hata='';y.bekleyen=null;y.yenilendi=false;
+    kareKes(y);y.nesil++;y.kaynak='';y.anahtar='';y.hazir=false;y.hata='';y.bekleyen=null;y.yenilendi=false;
     try{y.el.pause();y.el.removeAttribute('src');y.el.load()}catch(e){}
   }
-  function yuvaYukle(y,kaynak){
-    y.nesil++;y.kaynak=kaynak;y.hazir=false;y.hata='';y.bekleyen=null;y.yenilendi=false;var n=y.nesil;
+  // a = "kaynak#index". Aynı kaynak zaten bu yuvadaysa (hatasız) src korunur: yalnız anahtar değişir, onKonum yeni bas'a sarar.
+  // Yeni yüklemede ilk konum klibin bas'ı (bekleyen): loadeddata → konumla → currentTime=bas → seeked
+  function yuvaYukle(y,a){
+    var kaynak=anahtarKaynak(a),k=D.klipler[anahtarSira(a)];
+    if(y.kaynak===kaynak&&!y.hata){y.anahtar=a;return}
+    y.nesil++;y.kaynak=kaynak;y.anahtar=a;y.hazir=false;y.hata='';y.bekleyen=videoMu(k)&&typeof k.bas==='number'?k.bas:null;y.yenilendi=false;var n=y.nesil;
     var u=o.url?o.url(kaynak,'video'):null;
     y.yok=!u;if(!u)return;
     Promise.resolve(u).then(function(url){if(y.nesil!==n||!url)return;y.el.src=url;y.el.load()},function(){if(y.nesil===n)yuvaHata(y,'yuklenemedi')});
   }
-  function simdikiYuva(){var k=klip();return videoMu(k)?yuvaBul(k.kaynak):null}
+  // Şimdiki olmayan (sıradaki) yuvayı duraklat ve klibinin bas'ına konumla; hazır değilse yüklenince (bekleyen)
+  function onKonum(y){
+    var k=D.klipler[anahtarSira(y.anahtar)];if(!videoMu(k)||typeof k.bas!=='number'||y.hata||y.yok)return;
+    kareKes(y);try{if(!y.el.paused)y.el.pause()}catch(e){}
+    konumla(y,k.bas);
+  }
+  function simdikiYuva(){var k=klip();return videoMu(k)?yuvaBul(anahtarYap(k.kaynak,D.index)):null}
   function havuzKur(){
-    var p=havuzPlan(D.klipler,D.index),mevcut=yuvalar.map(function(y){return y.kaynak}),hedef=slotAta(mevcut,p);
+    var p=havuzPlan(D.klipler,D.index),mevcut=yuvalar.map(function(y){return y.anahtar}),hedef=slotAta(mevcut,p);
     for(var s=0;s<HAVUZ;s++){
       if(!hedef[s]){if(yuvalar[s]&&yuvalar[s].kaynak)yuvaBosalt(yuvalar[s]);continue}
       if(!yuvalar[s])yuvalar[s]=yuvaYap();
-      if(yuvalar[s].kaynak!==hedef[s])yuvaYukle(yuvalar[s],hedef[s]);
+      if(yuvalar[s].anahtar!==hedef[s])yuvaYukle(yuvalar[s],hedef[s]);
     }
+    var sy=simdikiYuva();
+    for(s=0;s<yuvalar.length;s++)if(yuvalar[s].anahtar&&yuvalar[s]!==sy)onKonum(yuvalar[s]);
     // görseller: şimdiki + sıradaki; plandan düşen bırakılır
     var gp=gorselPlan(D.klipler,D.index);
     resimler.forEach(function(r,k){if(gp.indexOf(k)<0){resimler.delete(k);if(typeof o.birak==='function')o.birak(k,'gorsel')}});
@@ -205,7 +239,7 @@ function olustur(o){
   /* ---- konum ---- */
   function konumla(y,kt){
     if(!y.hazir){y.bekleyen=kt;return}
-    if(Math.abs(y.el.currentTime-kt)<0.03){if(!D.oynuyor)ciz(y.el,y.el.videoWidth,y.el.videoHeight);return}
+    if(Math.abs(y.el.currentTime-kt)<0.03){if(!D.oynuyor&&y===simdikiYuva())ciz(y.el,y.el.videoWidth,y.el.videoHeight);return}
     try{y.el.currentTime=kt}catch(e){}
   }
   function indexKur(i){
@@ -217,7 +251,7 @@ function olustur(o){
   function kareGoster(){
     var k=klip(),z=C.zamanKlip(D.klipler,D.t);
     if(!k||!z){temizle();olay('bekle',false);return}
-    if(videoMu(k)){var y=yuvaBul(k.kaynak);if(!y){temizle();return}
+    if(videoMu(k)){var y=simdikiYuva();if(!y){temizle();return}
       if(y.hata){temizle();olay('bekle',false);olay('hata',{kod:y.hata,kaynak:k.kaynak});return}
       if(y.yok){temizle();olay('bekle',false);return}
       olay('bekle',!y.hazir);konumla(y,z.kaynakT);return}
@@ -257,7 +291,7 @@ function olustur(o){
   }
   function dongu(){
     raf=0;if(!D.oynuyor)return;
-    var k=klip(),vy=videoMu(k)?yuvaBul(k.kaynak):null;
+    var k=klip(),vy=simdikiYuva();
     // görsel klip ya da medyası olmayan video (ÖRNEK kip): saat duvar saatinden
     if(gorselMu(k)||(vy&&vy.yok)){
       var bas=C.klipBaslangic(D.klipler,D.index),t=duvarT+(simdi()-duvar)/1000;
@@ -265,7 +299,7 @@ function olustur(o){
       D.t=C.yuvarla(Math.min(t,bas+C.klipSure(k)));sesHizala();olay('zaman',D.t);
       if(t>=bas+C.klipSure(k)-SON_PAY){sonraki();if(!D.oynuyor)return}
     }else if(videoMu(k)){
-      var y=yuvaBul(k.kaynak);
+      var y=simdikiYuva();
       // rVFC yoksa ya da kare gelmiyorsa (gizli/arka plan) yedek çizim + saat
       if(y&&y.hazir&&(!rvfc||simdi()-sonKare>300)){ciz(y.el,y.el.videoWidth,y.el.videoHeight);if(!rvfc||y.el.paused)videoAdim(y.el.currentTime)}
     }
@@ -276,7 +310,7 @@ function olustur(o){
     if(!k||!z){durdur();return}
     duvar=simdi();duvarT=D.t;
     if(videoMu(k)){
-      var y=yuvaBul(k.kaynak);if(!y){durdur();return}
+      var y=simdikiYuva();if(!y){durdur();return}
       if(y.hata){durdur();olay('hata',{kod:y.hata,kaynak:k.kaynak});return}
       if(y.yok){sesSurdur();if(!raf)raf=istekKare(dongu);return}
       rvfc=typeof y.el.requestVideoFrameCallback==='function';sesAyar(y);
@@ -326,6 +360,7 @@ function olustur(o){
 }
 
 var O={M:M,HAVUZ:HAVUZ,ONIZ_KISA:ONIZ_KISA,videoMu:videoMu,gorselMu:gorselMu,havuzPlan:havuzPlan,gorselPlan:gorselPlan,slotAta:slotAta,videoAn:videoAn,
+  anahtarYap:anahtarYap,anahtarKaynak:anahtarKaynak,anahtarSira:anahtarSira,
   metinCiz:metinCiz,olustur:olustur,metin:function(dil,k){var s=M[dil==='en'?'en':'tr'];return Object.prototype.hasOwnProperty.call(s,k)?s[k]:k}};
 if(kok)kok.smcEditorOynat=O;
 if(typeof module==='object'&&module.exports){module.exports=O}

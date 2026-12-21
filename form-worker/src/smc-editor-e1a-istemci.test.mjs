@@ -328,7 +328,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → (E1b) aivideo-mux → video-kodla → editor-disa →
     // (E2) aivideo-ses → aivideo-seslendir → aivideo-altyazi → editor-ses → editor.js,
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f5" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f4" defer',
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f5" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f5" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f4" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f2" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f3" defer', '/assets/editor.js?v=f12" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
@@ -712,7 +712,7 @@ const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
   assert.ok(ED_SRC.startsWith('/* editor.js?v=f12'));
-  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f4'));
+  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f5'));
   // E3/E4 bağlama: AI ucu (≥75 sn + sinyal) için tek istisna bölgesi; bölge yalnız /app/editor/:id/ai'yi kendi fetch'iyle çağırır
   // (öbür yollar a.istek'e gider: smc-editor-ai-bagla.test.mjs). Bölge dışında yasaklar aynen geçerli.
   const AI_B = ED_SRC.indexOf('/* ---- E3/E4 bağlama: AI isteği ----'), AI_S = ED_SRC.indexOf('/* ---- E3/E4 AI isteği bölgesi sonu ---- */');
@@ -1048,16 +1048,21 @@ test('editor.html / en: E1a iletişim kutuları (kütüphane seçici video/görs
 const VK = (id, bas = 0, bit = 3) => ({ kaynak: 'varlik:' + id, tur: 'video', bas, bit });
 const GK = (id, bit = 3) => ({ kaynak: 'varlik:' + id, tur: 'gorsel', bas: 0, bit });
 
-test('havuzPlan: şimdiki video + sıradaki farklı kaynaklı video, en çok 2; görseller atlanır', () => {
+test('havuzPlan: şimdiki video klip + sıradaki video klip (aynı kaynaktan olsa da, E6c H9), en çok 2; görseller atlanır', () => {
   assert.equal(O.HAVUZ, 2);
   const L = [VK(1), VK(1, 3, 5), GK(2), VK(3), VK(4)];
-  assert.deepEqual(O.havuzPlan(L, 0), ['varlik:1', 'varlik:3'], 'aynı kaynağın ikinci parçası ikinci yuvayı almaz');
-  assert.deepEqual(O.havuzPlan(L, 2), ['varlik:3'], 'görselde: sıradaki video önden yüklenir');
-  assert.deepEqual(O.havuzPlan(L, 3), ['varlik:3', 'varlik:4']);
-  assert.deepEqual(O.havuzPlan(L, 4), ['varlik:4']);
+  assert.deepEqual(O.havuzPlan(L, 0), ['varlik:1#0', 'varlik:1#1'], 'aynı kaynağın ikinci parçası öbür yuvaya önceden yüklenir');
+  assert.deepEqual(O.havuzPlan(L, 1), ['varlik:1#1', 'varlik:3#3']);
+  assert.deepEqual(O.havuzPlan(L, 2), ['varlik:3#3'], 'görselde: sıradaki video önden yüklenir');
+  assert.deepEqual(O.havuzPlan(L, 3), ['varlik:3#3', 'varlik:4#4']);
+  assert.deepEqual(O.havuzPlan(L, 4), ['varlik:4#4']);
   assert.deepEqual(O.havuzPlan([], 0), []);
   assert.deepEqual(O.havuzPlan(null, 0), []);
-  assert.deepEqual(O.havuzPlan(L, -1), ['varlik:1', 'varlik:3']);
+  assert.deepEqual(O.havuzPlan(L, -1), ['varlik:1#0', 'varlik:1#1']);
+  assert.equal(O.anahtarKaynak('varlik:1#12'), 'varlik:1');
+  assert.equal(O.anahtarSira('varlik:1#12'), 12);
+  assert.equal(O.anahtarKaynak('varlik:1'), 'varlik:1');
+  assert.equal(O.anahtarSira('varlik:1'), -1);
   assert.deepEqual(O.gorselPlan(L, 0), ['varlik:2']);
   assert.deepEqual(O.gorselPlan([GK(1), GK(1), GK(2), GK(3)], 0), ['varlik:1', 'varlik:2']);
   // her konumda ve rastgele çizelgelerde plan ≤ HAVUZ, tekrarsız
@@ -1072,22 +1077,25 @@ test('havuzPlan: şimdiki video + sıradaki farklı kaynaklı video, en çok 2; 
   }
 });
 
-test('slotAta: her zaman 2 yuva; plandaki kaynak yerinde kalır (yeniden yüklenmez); düşen boşalır; oynatma boyunca en çok 2 <video>', () => {
+test('slotAta: her zaman 2 yuva; plandaki anahtar yerinde kalır (yeniden yüklenmez); düşen boşalır; oynatma boyunca en çok 2 <video>', () => {
   assert.deepEqual(O.slotAta([], ['a', 'b']), ['a', 'b']);
   assert.deepEqual(O.slotAta(['a', 'b'], ['b', 'c']), ['c', 'b'], 'b yerinde, a düştü, c boşa');
   assert.deepEqual(O.slotAta(['a', 'b'], ['b']), ['', 'b']);
   assert.deepEqual(O.slotAta(['a', ''], ['a', 'x']), ['a', 'x']);
   assert.deepEqual(O.slotAta(null, []), ['', '']);
   assert.deepEqual(O.slotAta(['a', 'b'], ['c', 'd', 'e']).filter(Boolean).length, 2, 'fazla plan yuva açmaz');
+  // E6c: yeni anahtar aynı kaynağı taşıyan boşalan yuvaya gider (src korunur, yalnız konumlanır)
+  assert.deepEqual(O.slotAta(['v:1#0', 'v:2#1'], ['v:2#1', 'v:1#2']), ['v:1#2', 'v:2#1']);
+  assert.deepEqual(O.slotAta(['v:2#0', 'v:1#1'], ['v:1#3', 'v:2#4']), ['v:2#4', 'v:1#3'], 'çizelge kayınca kaynaklar yuvasında kalır');
   // çizelgeyi baştan sona yürüt: yuva sayısı hiçbir an 2'yi aşmaz, şimdiki klip hep yüklü, aynı kaynak yeniden yüklenmez
   const L = [VK(1), VK(2), VK(1, 3, 6), GK(9), VK(3), VK(3, 3, 4), VK(4), GK(8), VK(5)];
   let yuva = ['', ''], yukleme = 0;
   for (let i = 0; i < L.length; i++) {
     const hedef = O.slotAta(yuva, O.havuzPlan(L, i));
     assert.equal(hedef.length, 2);
-    for (let s = 0; s < 2; s++) if (hedef[s] && hedef[s] !== yuva[s]) yukleme++;
+    for (let s = 0; s < 2; s++) if (hedef[s] && O.anahtarKaynak(hedef[s]) !== O.anahtarKaynak(yuva[s])) yukleme++;
     for (let s = 0; s < 2; s++) if (yuva[s] && hedef.includes(yuva[s])) assert.equal(hedef[s], yuva[s], 'yerinde kalır');
-    if (O.videoMu(L[i])) assert.ok(hedef.includes(L[i].kaynak), i + ': şimdiki klip yüklü');
+    if (O.videoMu(L[i])) assert.ok(hedef.includes(O.anahtarYap(L[i].kaynak, i)), i + ': şimdiki klip yüklü');
     yuva = hedef;
   }
   assert.ok(yukleme <= 7, 'gereksiz yeniden yükleme yok: ' + yukleme);
@@ -1139,7 +1147,7 @@ function oynatVm({ iptal = true, playSonuc, yenile } = {}) {
   const sahteEl = (tag) => {
     const e = { tag, attr: {}, dinle: {}, src: '', _t: 0, seeking: false, paused: true, muted: false, error: null,
       videoWidth: 640, videoHeight: 360, cagri: new Map(), oynatSay: 0,
-      get currentTime() { return this._t; }, set currentTime(v) { this._t = v; this.seeking = true; },
+      get currentTime() { return this._t; }, set currentTime(v) { this._t = v; this.seeking = true; this.aramaSay = (this.aramaSay || 0) + 1; },
       setAttribute(k, v) { this.attr[k] = v; }, removeAttribute(k) { delete this.attr[k]; if (k === 'src') this.src = ''; },
       addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, removeEventListener() {},
       load() { this._t = 0; this.seeking = false; }, pause() { this.paused = true; },
@@ -1199,35 +1207,73 @@ test('oynatıcı (vm): cancelVideoFrameCallback yoksa da eski zincir nesil sayac
   assert.equal(r.P.t(), 2.5);
 });
 
-test('oynatıcı (vm): aynı videodan sırası değişmiş klipler ([5-10] → [0-5]) eski kare/arama yüzünden atlanmaz', async () => {
+test('oynatıcı (vm): aynı videodan sırası değişmiş klipler ([5-10] → [0-5]) iki yuvada; eski yuvanın karesi yeni klibi atlatmaz', async () => {
   for (const iptal of [true, false]) {
     const r = oynatVm({ iptal });
     const L = [VK(1, 5, 10), VK(1, 0, 5)];
     const v = await hazirla(r, L, 1);
-    assert.equal(r.videolar.length, 1, 'tek kaynak tek yuva');
+    // E6c H9: aynı kaynağın ikinci parçası öbür yuvaya yüklenir ve bas'ına (0) önceden konumlanır
+    assert.equal(r.videolar.length, 2, 'aynı kaynak, iki parça: iki yuva');
+    const v2 = r.videolar.find((x) => x !== v);
+    assert.equal(v2.src, 'https://x/varlik:1');
+    r.ates(v2, 'loadeddata');
+    assert.equal(v2.currentTime, 0);
     r.P.oynat(); r.P.durdur(); r.P.oynat(); // eski hata: burada iki zincir oluşuyordu
     v.seeking = false;
     r.kare(v, 7);
     assert.equal(r.P.t(), 2);
-    // 1. klibin sonu: sonraki() 2. klibe geçer (konum 0'a aranır); aynı karedeki eski geri çağırma 10'u yeni klibe uygulamamalı
+    // 1. klibin sonu: sonraki() 2. klibe geçer; 2. yuva zaten 0'da: arama yok, yalnız hangi yuvanın çizildiği değişir
+    const once2 = v2.aramaSay || 0;
     r.kare(v, 10);
     assert.equal(r.P.oynuyorMu(), true, 'iptal=' + iptal + ': oynatma sürüyor');
     assert.equal(r.P.t(), 5, '2. klibin başında');
     assert.ok(!r.olaylar.some(([t]) => t === 'bitti'), 'bitti olayı yok');
-    assert.equal(v.currentTime, 0, '2. klip kaynağın 0. saniyesine arandı');
-    // arama sürerken gelen kare eski konumdan (10): adım sayılmaz
-    assert.equal(v.seeking, true);
+    assert.equal(v2.currentTime, 0, '2. klip kaynağın 0. saniyesinde');
+    assert.equal((v2.aramaSay || 0) - once2, 0, 'geçişte arama yok (önceden konumlu)');
+    assert.equal(v2.paused, false, '2. yuva oynuyor');
+    assert.equal(v.paused, true, '1. yuva durdu');
+    // eski yuvadan gelen kare (10) yeni klibe uygulanmaz
     r.kare(v, 10);
-    assert.equal(r.P.t(), 5, 'arama sürerken adım yok');
-    assert.equal(r.P.oynuyorMu(), true);
-    assert.equal(v.cagri.size, 1, 'zincir arama boyunca sürer');
-    v.seeking = false;
-    r.kare(v, 1);
+    assert.equal(r.P.t(), 5, 'eski yuvanın karesi adım saymaz');
+    assert.equal(v2.cagri.size, 1, 'yeni yuvada tek zincir');
+    r.kare(v2, 1);
     assert.equal(r.P.t(), 6);
-    r.kare(v, 5);
+    r.kare(v2, 5);
     assert.ok(r.olaylar.some(([t]) => t === 'bitti'), 'gerçek sonda bitti');
-    assert.equal(v.cagri.size, 0, 'bitince zincir kalmaz');
+    assert.equal(v2.cagri.size, 0, 'bitince zincir kalmaz');
   }
+});
+
+test('oynatıcı (vm, E6c H9): bölünmüş klipte sıradaki parça öbür yuvada bas\'a önceden aranır (seeked); geçişte arama yok, en çok 2 <video>', async () => {
+  const r = oynatVm();
+  const L = [VK(1, 0, 4), VK(1, 4, 8), VK(1, 8, 12)];
+  const v = await hazirla(r, L, 1);
+  const v2 = r.videolar.find((x) => x !== v);
+  assert.ok(v2, 'ikinci yuva');
+  r.ates(v2, 'loadeddata');
+  assert.equal(v2.currentTime, 4, 'yüklenince bas=4\'e aranır');
+  assert.equal(v2.seeking, true);
+  r.ates(v2, 'seeked'); v2.seeking = false;
+  r.P.oynat(); v.seeking = false;
+  r.kare(v, 2);
+  assert.equal(r.P.t(), 2);
+  const a2 = v2.aramaSay;
+  r.kare(v, 4);
+  assert.equal(r.P.t(), 4, '2. parçaya geçti');
+  assert.equal(v2.aramaSay, a2, 'geçişte 2. yuvada arama yok');
+  assert.equal(v2.paused, false);
+  // boşalan 1. yuva (aynı kaynak) yeniden yüklenmeden 3. parçanın bas'ına (8) sarılır
+  assert.equal(r.videolar.length, 2, 'en çok 2 <video>');
+  assert.equal(v.src, 'https://x/varlik:1', '1. yuva src korunur (yeniden yükleme yok)');
+  assert.equal(v.currentTime, 8, '1. yuva 3. parçanın bas\'ına önceden arandı');
+  assert.equal(v.paused, true);
+  v.seeking = false;
+  const a1 = v.aramaSay;
+  r.kare(v2, 8);
+  assert.equal(r.P.t(), 8, '3. parçaya geçti');
+  assert.equal(v.aramaSay, a1, 'geçişte 1. yuvada arama yok');
+  assert.equal(v.paused, false);
+  r.P.yokEt();
 });
 
 test('oynatıcı (vm): imzalı URL oynatma sırasında dolarsa yeni URL yüklenince oynatma sürer (play yeniden çağrılır, donmaz)', async () => {
