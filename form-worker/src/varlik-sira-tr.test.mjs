@@ -1,8 +1,9 @@
 // node --test src/varlik-sira-tr.test.mjs — Kütüphane "Ada göre" Türk alfabesi (UX K-sira, src/varlik.js AD_SIRA_SQL/adAnahtar):
 // a b c ç d e f g ğ h ı i j … o ö p r s ş t u ü v y z, büyük/küçük harf duyarsız (I → ı, İ → i), ayrışık (NFD) yazım aynı anahtar,
-// rakam/işaret harflerden önce, eşit anahtarda id. SQL ifadesi (node:sqlite) ile JS ikizi rastgele adlarda birebir; istemci yedeği
-// (varlik-sayfa.js adAnahtar/adKarsilastir) sunucu ikiziyle birebir; imleçle sayfalama tekrarsız/eksiksiz; sürümsüz (eski) ad imleci
-// 400 bad_param (istemci listeyi baştan ister); arama katlaması değişmedi. D1 yerine node:sqlite; gerçek ağ yok.
+// rakam/işaret harflerden önce, eşit anahtarda id; şapkalı â/î/û temel harfe iner (Î → ı). dil=en: I/Î → i (EN sayfa). SQL ifadesi
+// (node:sqlite) ile JS ikizi rastgele adlarda iki dilde birebir; istemci yedeği (varlik-sayfa.js adAnahtar/adKarsilastir) iki dilde
+// sunucu ikiziyle birebir; imleçle sayfalama tekrarsız/eksiksiz; sürümsüz (eski) ya da başka dilin ad imleci 400 bad_param ve istemci
+// (listeIste) listeyi bir kez baştan ister; arama katlaması değişmedi. D1 yerine node:sqlite; gerçek ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -137,7 +138,7 @@ const LISTE = ["Çiçek", "çay", "Zeytin", "ılık", "Işık", "iğne", "İzmir
 const BEKLENEN = ["10.jpg", "a.png", "ağaç", "Ağaç", "çay", "Çiçek", "ılık", "Işık", "iğne", "İzmir", "Oya", "öykü", "Su", "şeker", "Uçak", "üzüm", "Zeytin"];
 // D1/SQLite TEXT karşılaştırması: UTF-8 bayt sırası
 const bayt = (a, b) => Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
-const sqlAnahtar = (db, s) => db.prepare(`SELECT ${AD_SIRA_SQL("?")} AS k`).get(s).k;
+const sqlAnahtar = (db, s, dil = "tr") => db.prepare(`SELECT ${AD_SIRA_SQL("?", dil)} AS k`).get(s).k;
 
 test("örnek liste: SQL ORDER BY Türk alfabesi sırası (eşit anahtarda id: ağaç önce eklendi)", async () => {
   const { db, call } = setup();
@@ -173,23 +174,25 @@ test("harf sırası: her Türkçe harf alfabedeki komşuları arasında; büyük
 
 test("SQL ifadesi ile JS ikizi rastgele 3000 adda birebir (node:sqlite, ICU'suz lower)", () => {
   const db = new DatabaseSync(":memory:");
-  const HAVUZ = [..."aAbBcCçÇdgGğĞhHıIiİoOöÖsSşŞuUüÜzZ09 ._-()[]{}|~éÉßñÑ€", "\u0307", "\u0327", "\u0306", "\u0308", "日", "😀", "\uFF21"];
+  const HAVUZ = [..."aAbBcCçÇdgGğĞhHıIiİoOöÖsSşŞuUüÜzZâÂîÎûÛ09 ._-()[]{}|~éÉßñÑ€", "\u0307", "\u0327", "\u0306", "\u0308", "\u0302", "日", "😀", "\uFF21"];
   let tohum = 20261221;
   const rnd = n => { tohum = (tohum * 1103515245 + 12345) & 0x7fffffff; return tohum % n; };
   const adlar = [...LISTE];
   for (let i = 0; i < 3000; i++) { let s = ""; const n = rnd(12); for (let j = 0; j < n; j++) s += HAVUZ[rnd(HAVUZ.length)]; adlar.push(rnd(5) ? s : s.normalize("NFD")); }
-  for (const s of adlar) assert.equal(sqlAnahtar(db, s), adAnahtar(s), JSON.stringify(s));
+  for (const dil of ["tr", "en"]) for (const s of adlar) assert.equal(sqlAnahtar(db, s, dil), adAnahtar(s, dil), dil + " " + JSON.stringify(s));
   // SQL'in kendi sıralaması (ORDER BY ifade) = JS anahtarının bayt sırası
   db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, ad TEXT NOT NULL)");
   const ins = db.prepare("INSERT INTO t (ad) VALUES (?)");
   for (const s of adlar) ins.run(s);
-  const sql = db.prepare(`SELECT id FROM t ORDER BY ${AD_SIRA_SQL("ad")} ASC, id ASC`).all().map(r => Number(r.id));
-  const js = adlar.map((ad, i) => ({ ad, id: i + 1 })).sort((x, y) => bayt(adAnahtar(x.ad), adAnahtar(y.ad)) || x.id - y.id).map(x => x.id);
-  assert.deepEqual(sql, js);
+  for (const dil of ["tr", "en"]) {
+    const sql = db.prepare(`SELECT id FROM t ORDER BY ${AD_SIRA_SQL("ad", dil)} ASC, id ASC`).all().map(r => Number(r.id));
+    const js = adlar.map((ad, i) => ({ ad, id: i + 1 })).sort((x, y) => bayt(adAnahtar(x.ad, dil), adAnahtar(y.ad, dil)) || x.id - y.id).map(x => x.id);
+    assert.deepEqual(sql, js, dil);
+  }
 });
 
 test("Türkçe harflerden oluşan adlarda sıra Intl.Collator('tr', base) ile aynı", () => {
-  const H = "abcçdefgğhıijklmnoöprsştuüvyzABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+  const H = "abcçdefgğhıijklmnoöprsştuüvyzABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZâÂîÎûÛ";
   const kol = new Intl.Collator("tr", { sensitivity: "base" });
   let tohum = 7;
   const rnd = n => { tohum = (tohum * 1103515245 + 12345) & 0x7fffffff; return tohum % n; };
@@ -200,17 +203,62 @@ test("Türkçe harflerden oluşan adlarda sıra Intl.Collator('tr', base) ile ay
   }
 });
 
+test("dil=en: İngilizce harflerden (ve î/Î) oluşan adlarda sıra Intl.Collator('en', base) ile aynı; ı yine i'den önce (bilinçli)", () => {
+  const H = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZîÎâÂûÛ";
+  const kol = new Intl.Collator("en", { sensitivity: "base" });
+  let tohum = 11;
+  const rnd = n => { tohum = (tohum * 1103515245 + 12345) & 0x7fffffff; return tohum % n; };
+  const ad = () => { let s = ""; const n = 1 + rnd(6); for (let j = 0; j < n; j++) s += H[rnd(H.length)]; return s; };
+  for (let i = 0; i < 4000; i++) {
+    const a = ad(), b = ad();
+    assert.equal(Math.sign(bayt(adAnahtar(a, "en"), adAnahtar(b, "en"))), Math.sign(kol.compare(a, b)), `${a} ? ${b}`);
+  }
+  for (const s of ["I", "Î", "I\u0302", "İ", "î"]) assert.equal(adAnahtar(s, "en"), "i", s);
+  assert.equal(adAnahtar("ı", "en"), "h\x7f", "noktasız ı EN'de de i'den önce");
+  for (const s of ["Î", "I\u0302", "I", "ı"]) assert.equal(adAnahtar(s, "tr"), "h\x7f", s);
+});
+
+test("şapkalı harfler: kâr = kar, hâlâ = hala, Âdem a bloğunda, Î TR'de ı / EN'de i; NFD yazım aynı", () => {
+  assert.equal(adAnahtar("kâr"), adAnahtar("kar"));
+  assert.equal(adAnahtar("hâlâ"), adAnahtar("hala"));
+  assert.equal(adAnahtar("Âdem"), adAnahtar("adem"));
+  assert.equal(adAnahtar("Ûmit"), adAnahtar("umit"));
+  assert.equal(adAnahtar("îman"), adAnahtar("iman"));
+  assert.equal(adAnahtar("Îman"), adAnahtar("ıman"));
+  assert.equal(adAnahtar("Îman", "en"), adAnahtar("iman", "en"));
+  for (const s of ["kâr", "Âdem", "Ûmit", "îman", "Îman", "hâlâ"]) for (const dil of ["tr", "en"]) assert.equal(adAnahtar(s.normalize("NFD"), dil), adAnahtar(s, dil), dil + " " + s);
+  assert.ok(bayt(adAnahtar("Âdem"), adAnahtar("b")) < 0, "Â z'den sonraya düşmez");
+});
+
+test("API dil=en: I i bloğunda (IMG_1, Index); TR'de ı bloğunda; geçersiz dil 400 field dil", async () => {
+  const { db, call } = setup();
+  for (const ad of ["hayat", "ilk", "IMG_1", "ıhlamur", "Index", "jet"]) ekle(db, 1, { ad });
+  const ad = async q => (await call("GET", "/app/varlik?sirala=ad" + q)).body.varliklar.map(v => v.ad);
+  assert.deepEqual(await ad(""), ["hayat", "ıhlamur", "IMG_1", "Index", "ilk", "jet"], "TR: I = ı");
+  assert.deepEqual(await ad("&dil=tr"), ["hayat", "ıhlamur", "IMG_1", "Index", "ilk", "jet"]);
+  assert.deepEqual(await ad("&dil=en"), ["hayat", "ıhlamur", "ilk", "IMG_1", "Index", "jet"], "EN: I = i (ilk < img < index)");
+  assert.equal((await call("GET", "/app/varlik?sirala=ad&dil=")).status, 200, "boş dil = varsayılan tr");
+  for (const d of ["de", "EN", "tr,en", "x".repeat(40)]) {
+    assert.deepEqual((await call("GET", `/app/varlik?sirala=ad&dil=${enc(d)}`)).body, { ok: false, error: "bad_param", field: "dil" }, JSON.stringify(d));
+  }
+});
+
 test("istemci yedeği (varlik-sayfa.js adAnahtar + adKarsilastir) sunucu ikiziyle birebir; localeCompare yok", () => {
   const SAYFA = read("../../sites/app.socialmediacorner.co/assets/varlik-sayfa.js");
   const al = re => { const m = SAYFA.match(re); assert.ok(m, String(re)); return m[0]; };
-  const kod = [/^function str\(x\)\{.*\}$/m, /^\s*var AD_SIRA=.*;$/m, /^\s*function adAnahtar\(s\)\{.*\}$/m, /^\s*function kn\(c\)\{.*\}$/m, /^\s*function adKarsilastir\(x,y\)\{.*\}$/m].map(al).join("\n");
-  const { adAnahtar: ist, adKarsilastir } = new Function(kod + "\nreturn {adAnahtar:adAnahtar,adKarsilastir:adKarsilastir};")();
-  const HAVUZ = [..."aAcCçÇgGğĞıIiİoOöÖsSşŞuUüÜzZ0 .-{~éÉ", "\u0307", "\u0327", "\u0308", "日", "😀", "\uFF21"];
+  const kod = [/^function str\(x\)\{.*\}$/m, /^\s*var AD_SIRA_TR=.*;$/m, /^\s*var AD_SIRA=.*;$/m, /^\s*function adAnahtar\(s\)\{.*\}$/m, /^\s*function kn\(c\)\{.*\}$/m, /^\s*function adKarsilastir\(x,y\)\{.*\}$/m].map(al).join("\n");
+  const kur = dil => new Function(`var DIL=${JSON.stringify(dil)};\n` + kod + "\nreturn {adAnahtar:adAnahtar,adKarsilastir:adKarsilastir};")();
+  const { adAnahtar: ist, adKarsilastir } = kur("tr");
+  const istEn = kur("en");
+  const HAVUZ = [..."aAcCçÇgGğĞıIiİoOöÖsSşŞuUüÜzZâÂîÎûÛ0 .-{~éÉ", "\u0307", "\u0327", "\u0308", "\u0302", "日", "😀", "\uFF21"];
   let tohum = 99;
   const rnd = n => { tohum = (tohum * 1103515245 + 12345) & 0x7fffffff; return tohum % n; };
   const adlar = [...LISTE, null, undefined, ""];
   for (let i = 0; i < 2000; i++) { let s = ""; const n = rnd(10); for (let j = 0; j < n; j++) s += HAVUZ[rnd(HAVUZ.length)]; adlar.push(s); }
-  for (const s of adlar) assert.equal(ist(s), adAnahtar(s), JSON.stringify(s));
+  for (const s of adlar) {
+    assert.equal(ist(s), adAnahtar(s), JSON.stringify(s));
+    assert.equal(istEn.adAnahtar(s), adAnahtar(s, "en"), "en " + JSON.stringify(s));
+  }
   // karşılaştırıcı = UTF-8 bayt sırası (vekil çiftler dahil) + id kararlılığı
   const ogeler = adlar.map((ad, i) => ({ ad, id: String(i + 1) }));
   const a = [...ogeler].sort(adKarsilastir).map(v => v.id);
@@ -228,8 +276,9 @@ test("imleçle sayfalama: 2 sayfa (50 + kalan) tekrarsız, eksiksiz ve Türk alf
   assert.equal(s1.body.varliklar.length, 50);
   assert.equal(typeof s1.body.sonraki, "string");
   const o = JSON.parse(Buffer.from(s1.body.sonraki, "base64url").toString("utf8"));
-  assert.deepEqual(Object.keys(o).sort(), ["deger", "id", "surum"]);
+  assert.deepEqual(Object.keys(o).sort(), ["deger", "dil", "id", "surum"]);
   assert.equal(o.surum, 2);
+  assert.equal(o.dil, "tr");
   assert.equal(o.id, s1.body.varliklar[49].id);
   assert.equal(o.deger, adAnahtar(s1.body.varliklar[49].ad), "imleç değeri JS ikiziyle aynı");
   const s2 = await call("GET", `/app/varlik?sirala=ad&once=${enc(s1.body.sonraki)}`);
@@ -259,13 +308,78 @@ test("eski (sürümsüz) ad imleci: 400 bad_param field once — sessiz kayıp/t
   for (const surum of [1, 3, "2", null]) {
     assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${enc(imlec({ deger: "a", id: 1, surum }))}`)).body.error, "bad_param", String(surum));
   }
-  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${enc(imlec({ deger: "a", id: 1, surum: 2 }))}`)).status, 200);
+  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${enc(imlec({ deger: "a", id: 1, surum: 2, dil: "tr" }))}`)).status, 200);
+  assert.equal((await call("GET", `/app/varlik?sirala=ad&dil=en&once=${enc(imlec({ deger: "a", id: 1, surum: 2, dil: "en" }))}`)).status, 200);
+  // dil imlece bağlı: dilsiz (K-sira ilk sürüm) ya da başka dilin imleci reddedilir (EN sekmesinde TR anahtarıyla devam = kayıp/tekrar)
+  for (const [q, o] of [["", { surum: 2 }], ["", { surum: 2, dil: "en" }], ["&dil=en", { surum: 2, dil: "tr" }], ["&dil=en", { surum: 2 }], ["", { surum: 2, dil: "de" }]]) {
+    assert.deepEqual((await call("GET", `/app/varlik?sirala=ad${q}&once=${enc(imlec({ deger: "a", id: 1, ...o }))}`)).body, { ok: false, error: "bad_param", field: "once" }, q + JSON.stringify(o));
+  }
   // uzunluk: en uzun ad (120 Türkçe harf) anahtarı 240 karakter; imleç kabul edilir
   const uzun = "ş".repeat(120);
   assert.equal(adAnahtar(uzun).length, 240);
-  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${enc(imlec({ deger: adAnahtar(uzun), id: 1, surum: 2 }))}`)).status, 200);
+  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${enc(imlec({ deger: adAnahtar(uzun), id: 1, surum: 2, dil: "tr" }))}`)).status, 200);
   // boyut imleci sürümsüz kalır (değişmedi)
   assert.equal((await call("GET", `/app/varlik?sirala=boyut&once=${enc(imlec({ deger: 10, id: 3 }))}`)).status, 200);
+});
+
+test("dil=en imleçle sayfalama: imleç dil en taşır, 2 sayfa tekrarsız/eksiksiz EN anahtarı sırasında", async () => {
+  const { db, call } = setup();
+  const hep = [];
+  const ADLAR = ["IMG_" , "Index", "ilk", "ıhlamur", "hayat", "Işık", "jet", "çay"];
+  for (let i = 0; i < 70; i++) hep.push(ekle(db, 1, { ad: ADLAR[i % ADLAR.length] + (i % 5) }));
+  const s1 = await call("GET", "/app/varlik?sirala=ad&dil=en");
+  assert.equal(s1.body.varliklar.length, 50);
+  const o = JSON.parse(Buffer.from(s1.body.sonraki, "base64url").toString("utf8"));
+  assert.equal(o.dil, "en");
+  assert.equal(o.deger, adAnahtar(s1.body.varliklar[49].ad, "en"));
+  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${enc(s1.body.sonraki)}`)).body.field, "once", "EN imleci TR isteğinde reddedilir");
+  const s2 = await call("GET", `/app/varlik?sirala=ad&dil=en&once=${enc(s1.body.sonraki)}`);
+  const gor = [...s1.body.varliklar, ...s2.body.varliklar];
+  assert.equal(new Set(gor.map(v => v.id)).size, 70);
+  for (let i = 1; i < gor.length; i++) {
+    const c = bayt(adAnahtar(gor[i - 1].ad, "en"), adAnahtar(gor[i].ad, "en"));
+    assert.ok(c < 0 || (c === 0 && gor[i - 1].id < gor[i].id), `sıra ${gor[i - 1].ad} → ${gor[i].ad}`);
+  }
+});
+
+test("istemci listeIste: reddedilen imleç ya da eski worker → bir kez imleçsiz yeniden istek (bastan); öteki hatalar olduğu gibi", async () => {
+  const SAYFA = read("../../sites/app.socialmediacorner.co/assets/varlik-sayfa.js");
+  const m = SAYFA.match(/function listeIste\(f\)\{[\s\S]*?\n {2}\}\n/);
+  assert.ok(m, "listeIste bulunamadı");
+  const kur = (yanitlar, arama = true) => {
+    const cagri = [];
+    const VC = { liste: f => { cagri.push({ ...f }); return Promise.resolve(yanitlar[cagri.length - 1]); }, arama: () => arama };
+    return { f: new Function("VC", m[0] + "\nreturn listeIste;")(VC), cagri };
+  };
+  const RED = { _s: 400, ok: false, error: "bad_param", field: "once" }, OK = { _s: 200, ok: true, varliklar: [], sonraki: null };
+  // reddedilen imleç (eski sürüm / başka dil): aynı istek imleçsiz, diğer alanlar korunur
+  let k = kur([RED, OK]);
+  let r = await k.f({ cop: false, tur: "gorsel", q: "a", sirala: "ad", dil: "en", once: "eski" });
+  assert.deepEqual(r, { j: OK, bastan: true });
+  assert.equal(k.cagri.length, 2);
+  assert.deepEqual(k.cagri[1], { cop: false, tur: "gorsel", q: "a", sirala: "ad", dil: "en", once: "" });
+  assert.equal(k.cagri[0].once, "eski", "ilk isteğin nesnesi değiştirilmez");
+  // eski worker (arama()===false): imleçsiz ilk istekte de bir kez yeniden
+  k = kur([{ _s: 400, error: "bad_param", field: "q" }, OK], false);
+  r = await k.f({ q: "a", sirala: "ad", once: "" });
+  assert.equal(r.bastan, true);
+  assert.equal(k.cagri.length, 2);
+  // yeniden deneme de reddedilirse döngü yok: ikinci yanıt olduğu gibi döner
+  k = kur([RED, RED]);
+  r = await k.f({ sirala: "ad", once: "x" });
+  assert.deepEqual(r, { j: RED, bastan: true });
+  assert.equal(k.cagri.length, 2);
+  // imleçsiz istekte field once / başka alan / başka hata: yeniden deneme yok
+  for (const [f, j] of [[{ sirala: "ad", once: "" }, RED], [{ sirala: "ad", once: "x" }, { _s: 400, error: "bad_param", field: "q" }], [{ once: "x" }, { _s: 500, error: "server" }], [{ once: "x" }, OK]]) {
+    k = kur([j]);
+    r = await k.f(f);
+    assert.deepEqual(r, { j, bastan: false }, JSON.stringify([f, j]));
+    assert.equal(k.cagri.length, 1);
+  }
+  // iki çağrı yeri de listeIste kullanır ve bastan'da devam=false (yanıt yüklenenlerin yerine geçer)
+  assert.equal(SAYFA.split(".then(function(r){if(r.bastan)devam=false;return r.j})").length - 1, 2);
+  assert.ok(/var k2=\{[^}]*dil:DIL[^}]*\}/.test(SAYFA), "ana liste dil gönderir");
+  assert.ok(SAYFA.includes("listeIste({q:S.araHam,sirala:S.sirala,dil:DIL,once:devam?copSonraki:''})"), "çöp dil gönderir");
 });
 
 test("arama katlaması değişmedi: ı/I/İ/i birbirini bulur, Türkçe büyük/küçük eşleşir", async () => {

@@ -1,4 +1,4 @@
-// SMC Kütüphane K2 (Dalga 3, 21.12): çöp kutusu görünümü + arama + Sırala — istemci (varlik-cop.js f3 + varlik-sayfa.js f8 +
+// SMC Kütüphane K2 (Dalga 3, 21.12): çöp kutusu görünümü + arama + Sırala — istemci (varlik-cop.js f4 + varlik-sayfa.js f10 +
 // varlik.css f5 + kutuphane.html / en/library.html). Sunucu tarafı varlik-liste-ara.test.mjs'te.
 // a) varlik-cop.js: cop:false ana liste; q/sirala gönderimi; yankı → arama() true, yankısız 200 / 400 bad_param → false ve
 //    sonra q/sirala gönderilmez; boşaltma ilerleme geri çağrısı + 10 tur sınırı; copKota.
@@ -49,6 +49,18 @@ function copKur(yanit) {
 const T = "https://api.ornek.test/app/varlik";
 
 /* ---------- a) varlik-cop.js ---------- */
+test("a0: K-sira dil — dil=en yalnız sirala=ad ile gider; tr/varsayılan ya da başka sıralamada gönderilmez", async () => {
+  const { VC, cagri } = copKur(() => ({ s: 200, j: { varliklar: [], sonraki: null, kota: {}, sirala: "ad", q: "" } }));
+  await VC.liste({ cop: false, sirala: "ad", dil: "en" });
+  assert.equal(cagri[0].url, T + "?sirala=ad&dil=en");
+  await VC.liste({ cop: false, sirala: "ad", dil: "tr" });
+  assert.equal(cagri[1].url, T + "?sirala=ad");
+  await VC.liste({ cop: false, sirala: "boyut", dil: "en" });
+  assert.equal(cagri[2].url, T + "?sirala=boyut");
+  await VC.liste({ sirala: "ad", dil: "en", once: "imlec" });
+  assert.equal(cagri[3].url, T + "?cop=1&once=imlec&sirala=ad&dil=en");
+});
+
 test("a1: cop:false ana liste — cop=1 yok; destek bilinmezken sirala=yeni yoklaması, yankısız 200 → false", async () => {
   const { VC, cagri } = copKur(() => ({ s: 200, j: { varliklar: [], sonraki: null, kota: {} } }));
   await VC.liste({ cop: false });
@@ -195,7 +207,7 @@ test("b3: TR+EN metinler — Sırala seçenekleri, boş durumlar, kalan gün, ko
 test("b3b: gözden geçirme düzeltmeleri — imleç sıfırlama, Boşalt + arama, kota → boyut, destek bilinmeden Sırala gizli", () => {
   const yukle = SAYFA.slice(SAYFA.indexOf("function copYukle(devam){"), SAYFA.indexOf("function copSonra("));
   assert.ok(/if\(!devam\)\{copSonraki=null;copDaha\.hidden=true;/.test(yukle), "yeniden yüklemede eski imleç atılır, Daha fazla gizlenir");
-  assert.ok(yukle.indexOf("copSonraki=null") < yukle.indexOf("VC.liste("), "imleç istekten önce sıfırlanır");
+  assert.ok(yukle.indexOf("copSonraki=null") < yukle.indexOf("listeIste("), "imleç istekten önce sıfırlanır");
   assert.ok(SAYFA.includes("copBosalt.hidden=copOgeler.length===0||!!S.ara;"), "arama varken Boşalt gizli");
   assert.ok(SAYFA.includes("var n=Math.max(VC.adet()||0,copOgeler.length);"), "onayda toplam sayı");
   assert.ok(SAYFA.includes("if(sunucuSuzdu()||S.gorunum!=='ana')return;"), "çöpteyken ana liste arama devamı yok");

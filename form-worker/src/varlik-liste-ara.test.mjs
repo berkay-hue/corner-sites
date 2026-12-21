@@ -235,7 +235,7 @@ test("imleç: 4 sıralamada sayfa 2 tekrarsız ve eksiksiz; eşit değerlerde id
   const ilk = await call("GET", "/app/varlik?sirala=ad");
   assert.equal(typeof ilk.body.sonraki, "string");
   const o = JSON.parse(Buffer.from(ilk.body.sonraki, "base64url").toString("utf8"));
-  assert.deepEqual(Object.keys(o).sort(), ["deger", "id", "surum"], "K-sira: ad imleci sürümlü");
+  assert.deepEqual(Object.keys(o).sort(), ["deger", "dil", "id", "surum"], "K-sira: ad imleci sürümlü + dilli");
   assert.equal(o.id, ilk.body.varliklar[49].id);
   const yeni = await call("GET", "/app/varlik?sirala=yeni");
   assert.equal(yeni.body.sonraki, yeni.body.varliklar[49].id, "yeni'de imleç eskisi gibi id");
@@ -255,7 +255,7 @@ test("bozuk imleç: ad/boyut'ta 400 bad_param; sirala verilince yeni/eski'de de 
   assert.equal((await call("GET", `/app/varlik?sirala=boyut&once=${imlec({ deger: "çok", id: 3 })}`)).body.error, "bad_param", "boyut değeri sayı olmalı");
   assert.equal((await call("GET", `/app/varlik?sirala=boyut&once=${imlec({ deger: -1, id: 3 })}`)).body.error, "bad_param");
   assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${imlec({ deger: 7, id: 3 })}`)).body.error, "bad_param", "ad değeri metin olmalı");
-  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${imlec({ deger: "ş", id: 3, surum: 2 })}`)).status, 200);
+  assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${imlec({ deger: "ş", id: 3, surum: 2, dil: "tr" })}`)).status, 200);
   assert.equal((await call("GET", `/app/varlik?sirala=ad&once=${imlec({ deger: "ş", id: 3 })}`)).body.error, "bad_param", "K-sira: sürümsüz (eski) ad imleci");
   assert.deepEqual((await call("GET", "/app/varlik?sirala=eski&once=x1")).body, { ok: false, error: "bad_param", field: "once" });
 });

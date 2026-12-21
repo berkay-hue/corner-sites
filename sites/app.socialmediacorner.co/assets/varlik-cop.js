@@ -1,8 +1,10 @@
-/* varlik-cop.js?v=f3 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f4 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
    POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30} (zaten çöpteyse 404).
    GET  /app/varlik?cop=1[&tur&etiket&once&q&sirala] → {varliklar:[…silindi_at,kalan_gun], sonraki, kota, cop_kota:{adet,adet_max,bayt,bayt_max}}.
    K2: GET /app/varlik[?cop=1]&q=…&sirala=yeni|eski|ad|boyut → yanıt {…, sirala, q} yankısı (destek imzası). q ≤80 karakter, ad ya da
    etikette harf duyarsız; ad/boyut için sonraki/once opak imleç (base64url). Geçersiz sirala/q/imleç → 400 bad_param {field}.
+   K-sira: sirala=ad iken f.dil==='en' ise &dil=en gider (EN sayfa: I → i; varsayılan tr). Ad imleci dili taşır; başka dilin ya da
+   sürümsüz (eski) imleç → 400 bad_param {field:'once'} (varlik-sayfa.js listeIste listeyi baştan ister).
    Eski worker q/sirala'yı yok sayar (yankısız 200) → arama()=false: sayfa yüklenenler arasında süzer/sıralar.
    Destek bilinmiyorken (arama()=null) ilk liste isteği sirala=yeni ile yoklar: yeni worker yankılar, eski worker yok sayar; böylece
    Sırala denetimi destek kesinleşmeden görünmez (varlik-sayfa.js siraGuncelle).
@@ -72,6 +74,7 @@ function liste(f){
     if(ara){q.push('q='+encodeURIComponent(ara));gitti=true}
     var sr=f.sirala&&SIRALAR.indexOf(f.sirala)>=0?f.sirala:'yeni';
     if(sr!=='yeni'||arama===null){q.push('sirala='+encodeURIComponent(sr));gitti=true}
+    if(sr==='ad'&&f.dil==='en')q.push('dil=en');
   }
   return jsonIstek(TABAN+(q.length?'?'+q.join('&'):''),'GET').then(function(j){
     aramaOgren(j,gitti);

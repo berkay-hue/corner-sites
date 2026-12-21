@@ -1,6 +1,8 @@
-/* varlik-sayfa.js?v=f9 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f10 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
    f9 (K-sira): "Ada göre" Türk alfabesiyle (ç/ğ/ı/ö/ş/ü kendi yerinde; büyük/küçük harf duyarsız, I → ı, İ → i). İstemci yedek
    sıralaması TR ve EN'de sunucuyla aynı anahtarı (adAnahtar, form-worker/src/varlik.js ikizi) ve id kararlılığını kullanır.
+   f10 (K-sira inceleme): â/î/û temel harfe iner; EN sayfa sirala=ad ile dil=en gönderir (I → i: "IMG_1"/"Index" i bloğunda), TR'de
+   I → ı kalır. Reddedilen imleçte (eski sürüm/başka dil) yeniden deneme tek yardımcıda (listeIste; ana liste + çöp).
    Sunucu imleci reddederse (400 bad_param field once: eski sürüm imleç) liste baştan istenir (kayıp/tekrar yok).
    f8 (K2 gözden geçirme): Sırala ve "Büyük dosyaları göster" sunucu desteği kesinleşince (arama()===true) görünür; kota dolu
    yönlendirmesi çöpe değil boyuta göre sıralı listeye gider (çöp kotaya sayılmaz). Çöpte arama varken Boşalt gizli, onayda toplam
@@ -246,9 +248,11 @@ window.smcKutuphaneBasla=function(a){
   function sunucuSuzdu(){return !!VC&&!a.ORNEK&&VC.arama()===true}
   function eslesir(v){var q=S.ara;return !q||(str(v.ad)+' '+str(v.etiket)).toLocaleLowerCase('tr').indexOf(q)>=0}
   /* K-sira: sunucunun Türk alfabesi sıra anahtarının birebir ikizi (form-worker/src/varlik.js AD_SIRA + adAnahtar; testle eşlenir).
-     Türkçe harf = alfabede önceki ASCII harf + DEL (ç → c\x7f), ayrışık (NFD) yazım da aynı; sonra yalnız ASCII küçültme. */
-  var AD_SIRA=[['I\u0307','i'],['i\u0307','i'],['C\u0327','c\x7f'],['c\u0327','c\x7f'],['G\u0306','g\x7f'],['g\u0306','g\x7f'],['O\u0308','o\x7f'],['o\u0308','o\x7f'],['S\u0327','s\x7f'],['s\u0327','s\x7f'],['U\u0308','u\x7f'],['u\u0308','u\x7f'],['\u0130','i'],['I','h\x7f'],['\u0131','h\x7f'],['\u00c7','c\x7f'],['\u00e7','c\x7f'],['\u011e','g\x7f'],['\u011f','g\x7f'],['\u00d6','o\x7f'],['\u00f6','o\x7f'],['\u015e','s\x7f'],['\u015f','s\x7f'],['\u00dc','u\x7f'],['\u00fc','u\x7f']];
-  /* adAnahtar: tablo + yalnız ASCII A-Z küçültme (SQLite lower() ikizi); I zaten tabloda ı oldu */
+     Türkçe harf = alfabede önceki ASCII harf + DEL (ç → c\x7f), â/î/û temel harf, ayrışık (NFD) yazım da aynı; sonra yalnız ASCII
+     küçültme. TR: I/Î → ı; EN: I/Î → i (sunucu dil=en). Türk alfabesi dışı aksanlı harfler (é, É …) eşlenmez (bilinen sınır). */
+  var AD_SIRA_TR=[['I\u0307','i'],['i\u0307','i'],['I\u0302','h\x7f'],['i\u0302','i'],['A\u0302','a'],['a\u0302','a'],['U\u0302','u'],['u\u0302','u'],['C\u0327','c\x7f'],['c\u0327','c\x7f'],['G\u0306','g\x7f'],['g\u0306','g\x7f'],['O\u0308','o\x7f'],['o\u0308','o\x7f'],['S\u0327','s\x7f'],['s\u0327','s\x7f'],['U\u0308','u\x7f'],['u\u0308','u\x7f'],['\u0130','i'],['\u00ce','h\x7f'],['I','h\x7f'],['\u0131','h\x7f'],['\u00ee','i'],['\u00c2','a'],['\u00e2','a'],['\u00db','u'],['\u00fb','u'],['\u00c7','c\x7f'],['\u00e7','c\x7f'],['\u011e','g\x7f'],['\u011f','g\x7f'],['\u00d6','o\x7f'],['\u00f6','o\x7f'],['\u015e','s\x7f'],['\u015f','s\x7f'],['\u00dc','u\x7f'],['\u00fc','u\x7f']];
+  var AD_SIRA=DIL==='en'?AD_SIRA_TR.map(function(r){return r[1]==='h\x7f'&&r[0]!=='\u0131'?[r[0],'i']:r}):AD_SIRA_TR;
+  /* adAnahtar: tablo + yalnız ASCII A-Z küçültme (SQLite lower() ikizi); I zaten tabloda ı (TR) ya da i (EN) oldu */
   function adAnahtar(s){var a=str(s);for(var i=0;i<AD_SIRA.length;i++)a=a.split(AD_SIRA[i][0]).join(AD_SIRA[i][1]);return a.replace(/[A-Z]/g,function(h){return String.fromCharCode(h.charCodeAt(0)+32)})}
   /* D1 TEXT karşılaştırması UTF-8 bayt (= kod noktası) sırası: UTF-16 birimleri vekil çiftler kod noktası sırasına göre düzeltilir; eşitse id */
   function kn(c){return c>=0xe000?c-0x800:c>=0xd800?c+0x2000:c}
@@ -391,17 +395,23 @@ window.smcKutuphaneBasla=function(a){
   var istekNo=0,copSorgu=false;
   /* Arama yalnız yüklenen sayfalarda süzer: arama açıkken devam sayfaları sırayla (en çok ARA_MAX) kendiliğinden yüklenir */
   var ARA_MAX=10,araSayfa=0;
+  /* K2/K-sira: VC.liste + en çok bir yeniden deneme (ana liste ve çöp aynı). 400 bad_param: eski worker (arama()===false) ya da
+     reddedilen imleç (eski sürüm/başka dil; field once) → aynı istek imleçsiz. bastan=true: yanıt yüklenenlerin yerine geçer (devam=false). */
+  function listeIste(f){
+    return VC.liste(f).then(function(j){
+      if(!(j&&j._s===400&&j.error==='bad_param'&&(VC.arama()===false||(f.once&&j.field==='once'))))return {j:j,bastan:false};
+      var g={};Object.keys(f).forEach(function(k){g[k]=k==='once'?'':f[k]});
+      return VC.liste(g).then(function(j2){return {j:j2,bastan:true}});
+    });
+  }
   function araDevam(){if(sunucuSuzdu()||S.gorunum!=='ana')return;if(S.ara&&S.sonraki&&araSayfa<ARA_MAX&&!a.ORNEK){araSayfa++;yukleListe(true)}}
   function yukleListe(devam){
     var no=++istekNo;izgara.setAttribute('aria-busy','true');dahaB.setAttribute('aria-busy','true');
     /* K2: varlik-cop.js varsa liste onunla (q + sirala); eski worker 400 bad_param derse bir kez K2'siz yeniden istenir */
-    var k2={cop:false,tur:S.tur,q:S.gorunum==='ana'?S.araHam:'',sirala:S.sirala,once:devam?S.sonraki:''};
+    var k2={cop:false,tur:S.tur,q:S.gorunum==='ana'?S.araHam:'',sirala:S.sirala,dil:DIL,once:devam?S.sonraki:''};
     var p=a.ORNEK?Promise.resolve(ornekVeri()).then(function(j){
       j.varliklar=j.varliklar.filter(function(v){return !S.tur||v.tur===S.tur});return j})
-      :VC?VC.liste(k2).then(function(j){
-        /* K-sira: imleç reddi (eski sürüm imleç) → liste baştan (devam=false: yüklenenlerin yerine geçer) */
-        if(j&&j._s===400&&j.error==='bad_param'&&(VC.arama()===false||(k2.once&&j.field==='once'))){devam=false;k2.once=null;return VC.liste(k2)}
-        return j})
+      :VC?listeIste(k2).then(function(r){if(r.bastan)devam=false;return r.j})
       :V.liste({tur:S.tur,once:devam?S.sonraki:''});
     return p.then(function(j){
       if(no!==istekNo)return;
@@ -705,10 +715,7 @@ window.smcKutuphaneBasla=function(a){
     /* yeniden yükleme (arama/Sırala/eylem): eski imleç yeni sıralamaya gönderilmez; ilk yüklemede görünür "Yükleniyor…" */
     if(!devam){copSonraki=null;copDaha.hidden=true;if(!copOgeler.length){copListe.hidden=true;copBosT.hidden=true;copBos.textContent=L('Yükleniyor…','Loading…');copBos.hidden=false}}
     var p=a.ORNEK?Promise.resolve({ok:true,_s:200,varliklar:ornekCop().slice(0,ornekCopSay),sonraki:null})
-      :VC.liste({q:S.araHam,sirala:S.sirala,once:devam?copSonraki:''}).then(function(j){
-        if(j&&j._s===400&&j.error==='bad_param'&&VC.arama()===false){devam=false;return VC.liste({})}
-        if(j&&j._s===400&&j.error==='bad_param'&&devam&&copSonraki&&j.field==='once'){devam=false;return VC.liste({q:S.araHam,sirala:S.sirala,once:''})}
-        return j});
+      :listeIste({q:S.araHam,sirala:S.sirala,dil:DIL,once:devam?copSonraki:''}).then(function(r){if(r.bastan)devam=false;return r.j});
     return p.then(function(j){
       if(no!==copNo)return;
       copListe.removeAttribute('aria-busy');copBos.hidden=true;siraGuncelle();
