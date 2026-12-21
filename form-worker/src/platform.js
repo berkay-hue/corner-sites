@@ -22,6 +22,7 @@ import { RADAR_ROUTES } from "./radar.js";
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar, ekOzet } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
+import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai); maliyet sekmesi göstergesi aynı
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
@@ -29,7 +30,12 @@ import { etiketYon } from "./aivideo-puan-etiket.js";
 import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHANE_YONETIM_SIRA, kutuphaneP, kutuphaneCarpan } from "./aivideo-puan-ogren.js";
 import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-viral-kota.js";  // F18-8 Viral hakkı ver
 // K1 Kütüphane deposu (varlik.js → generate.js döngüsü yalnız istek anında kullanılır)
-import { varlikHandler, varlikAkis } from "./varlik.js";
+import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
+// E1a Editör projeleri (editor.js → varlik.js döngüsü yalnız istek anında kullanılır)
+import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
+// E3 AI kurgu (POST editor/:id/ai; ayrı uç tablosu, editor.js kapı/denetimlerini kullanır)
+import { editorAiHandler } from "./editor-ai.js";
+import { editorE4Handler } from "./editor-gecmis.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -64,9 +70,10 @@ export function platformSite(env, origin) {
   return previewSite(env, h, hosts);
 }
 
-// /app/… yönlendirme kalıbı: yöntem, bölüm, isteğe bağlı :id ve son parça (son parça tireli olabilir, 27.11 admin/:id/ses-ek).
+// /app/… yönlendirme kalıbı: yöntem, bölüm, isteğe bağlı :id ve son parça (son parça tireli olabilir, 27.11 admin/:id/ses-ek;
+// bölüm de tireli olabilir, K4 marka-kit — tireli bölüm önceden eşleşmezdi ve izin listesinde değilse yine 404).
 // appKey aynı kalıpla "POST cms/:id/run" biçiminde anahtar verir (index modülü doğrulama kapısı, uç eşlemesiyle birebir); eşleşmezse null.
-const APP_RE = /^(GET|POST|PUT) \/app\/([a-z]+)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/;
+const APP_RE = /^(GET|POST|PUT) \/app\/([a-z]+(?:-[a-z]+)*)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/;
 export const appKey = (method, pathname) => { const m = `${method} ${pathname.replace(/\/+$/, "")}`.match(APP_RE); return m && `${m[1]} ${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; };
 
 // ctx (Worker ExecutionContext) varsa forgot e-postası ctx.waitUntil'de gider; yoksa (testler) satır içinde beklenir
@@ -92,8 +99,10 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     // K1: PUT /app/varlik/:id/dosya|kucuk gövdesi dosyanın kendisi; okunmaz, varlik.js R2'ye akıtır (c.req)
     if ((req.method === "POST" || req.method === "PUT") && !varlikAkis(req.method, url.pathname)) {
       const text = await req.text();
-      // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; diğer uçlar MAX_BODY
-      if (text.length > (url.pathname.replace(/\/+$/, "") === "/app/posts/import" ? MAX_IMPORT_BODY : MAX_BODY)) throw new Bad("size", 413);
+      // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; E1a editör projesi 64 KB (editor.js kendi 413 boyut'unu
+      // verir) ve E3 AI kurgu gövdesi 64 KB (editor-ai.js aynı) EDITOR_GOVDE_MAX ile; diğer uçlar MAX_BODY
+      const pth = url.pathname.replace(/\/+$/, "");
+      if (text.length > (pth === "/app/posts/import" ? MAX_IMPORT_BODY : editorGovde(pth) ? EDITOR_GOVDE_MAX : MAX_BODY)) throw new Bad("size", 413);
       try { c.body = text ? JSON.parse(text) : {}; } catch { throw new Bad("json"); }
       if (!c.body || typeof c.body !== "object" || Array.isArray(c.body)) throw new Bad("json");
     }
@@ -129,7 +138,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`) || editorAiHandler(`${m[1]} ${key}`) || editorE4Handler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {
@@ -894,25 +903,57 @@ const urlKey = k => MEDIA_URL_KEYS.has(k) || /(src|url|href|link|poster|image|im
 const MEDIA_BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const urlOk = (s, hosts) => typeof s === "string" && s.length <= MEDIA_LIM.str && !/[\s"'<>\\]/.test(s) && hosts.some(h => s.startsWith(h));
 const plain = o => !!o && typeof o === "object" && !Array.isArray(o);
-function mediaWalk(v, depth, key) {
+// K3 kütüphane başvurusu — sunucunun kabul ettiği biçimler (hepsi aynı sahiplik + tür denetimine girer, id saklanır, adres değil):
+//  1) dosya adresi anahtarında (sayfa bağlantısı url/href/link hariç) "varlik:<id>" metni;
+//  2) varlik / varlik_id / varlikId anahtarında pozitif tam sayı ya da "varlik:<id>" (/gen/video sahnesi olduğu gibi saklanabilir);
+//  3) {kaynak:"varlik", id:<pozitif tam sayı | "varlik:<id>">} nesnesi.
+// Bunların dışında "varlik:" ile başlayan metin ya da adında "varlik" geçen başka anahtar reddedilir: denetimsiz başvuru saklanmaz.
+// Yalnız toplayıcı (refs: Map id → istenen türler) verilince kabul edilir; sahiplik + tür + bayrak denetimi draftMedia'da (D1).
+const refKey = k => urlKey(k) && !/(url|href|link)$/i.test(k);
+const REF_ALAN = /^(varlik|varlik_id|varlikId)$/;
+const VARLIK_GIBI = /^\s*varlik\s*:/i;
+const MEDIA_REFS = 60;
+const refNum = v => (Number.isSafeInteger(v) && v > 0 ? v : varlikRefId(v));
+// kurgudaki yerin beklediği tür: videos[].src video; foto/poster/görsel/logo anahtarları ve varlik_id görsel; öteki src ve kaynak nesnesi ikisi de
+const turOf = (kok, k) => (k === "src" && kok === "videos" ? "video"
+  : (k === "src" && kok === "photos") || /(poster|image|img|thumb|logo)$/i.test(k) || REF_ALAN.test(k) ? "gorsel" : "medya");
+const refAl = (refs, id, tur) => {
+  if (!refs || !id) return false;
+  if (!refs.has(id)) refs.set(id, new Set());
+  refs.get(id).add(tur);
+  if (refs.size > MEDIA_REFS) throw new Bad("media");
+  return true;
+};
+function mediaWalk(v, depth, key, refs, kok) {
   if (v === null || typeof v === "boolean") return;
-  if (typeof v === "number") { if (!Number.isFinite(v)) throw new Bad("media"); return; }
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) throw new Bad("media");
+    if (REF_ALAN.test(key) && !refAl(refs, refNum(v), "gorsel")) throw new Bad("host");
+    return;
+  }
   if (typeof v === "string") {
     if (v.length > MEDIA_LIM.str) throw new Bad("media");
+    if (REF_ALAN.test(key)) { if (!refAl(refs, refNum(v), "gorsel")) throw new Bad("host"); return; }
+    if (refKey(key) && refAl(refs, varlikRefId(v), turOf(kok, key))) return;
     if (urlKey(key) && v !== "" && !urlOk(v, [PX_IMG, PX_VID, ...PX_PAGE])) throw new Bad("host");
+    if (VARLIK_GIBI.test(v)) throw new Bad("host");
     return;
   }
   if (depth >= MEDIA_LIM.depth || typeof v !== "object") throw new Bad("media");
   if (Array.isArray(v)) {
     if (v.length > MEDIA_LIM.arr) throw new Bad("media");
-    for (const x of v) mediaWalk(x, depth + 1, key);
+    for (const x of v) mediaWalk(x, depth + 1, key, refs, kok);
     return;
   }
   const ks = Object.keys(v);
   if (ks.length > MEDIA_LIM.keys) throw new Bad("media");
+  const kaynak = Object.hasOwn(v, "kaynak") && typeof v.kaynak === "string" && /^\s*varlik\s*$/i.test(v.kaynak);
+  if (kaynak && !refAl(refs, refNum(v.id), "medya")) throw new Bad("host");
   for (const k of ks) {
     if (k.length > MEDIA_LIM.key || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || MEDIA_BAD_KEYS.has(k)) throw new Bad("media");
-    mediaWalk(v[k], depth + 1, k);
+    if (/varlik/i.test(k) && (!REF_ALAN.test(k) || plain(v[k]))) throw new Bad("media");
+    if (kaynak && k === "id") continue;  // toplandı (sayı ya da "varlik:<id>")
+    mediaWalk(v[k], depth + 1, k, refs, depth === 0 ? k : kok);
   }
 }
 const listOf = (v, max, code) => {
@@ -920,16 +961,18 @@ const listOf = (v, max, code) => {
   if (!Array.isArray(v) || v.length > max) throw new Bad(code);
   return v;
 };
-export function mediaIn(m) {
+// refs (Map) verilmezse her kütüphane başvurusu dış adres gibi reddedilir (host); eşzamanlı, D1'e gitmez.
+export function mediaIn(m, refs) {
   if (!plain(m)) throw new Bad("media");
-  mediaWalk(m, 0, "");
+  mediaWalk(m, 0, "", refs);
+  const ref = v => !!refs && varlikRefId(v) > 0;
   for (const p of listOf(m.photos, MEDIA_PHOTOS, "photos")) {
-    if (!plain(p) || !urlOk(p.src, [PX_IMG])) throw new Bad(plain(p) ? "host" : "media");
+    if (!plain(p) || !(urlOk(p.src, [PX_IMG]) || ref(p.src))) throw new Bad(plain(p) ? "host" : "media");
     if (p.url && !urlOk(p.url, PX_PAGE)) throw new Bad("host");
   }
   for (const x of listOf(m.videos, MEDIA_VIDEOS, "videos")) {
-    if (!plain(x) || !urlOk(x.src, [PX_VID])) throw new Bad(plain(x) ? "host" : "media");
-    if (x.poster && !urlOk(x.poster, [PX_IMG])) throw new Bad("host");
+    if (!plain(x) || !(urlOk(x.src, [PX_VID]) || ref(x.src))) throw new Bad(plain(x) ? "host" : "media");
+    if (x.poster && !(urlOk(x.poster, [PX_IMG]) || ref(x.poster))) throw new Bad("host");
     if (x.url && !urlOk(x.url, PX_PAGE)) throw new Bad("host");
   }
   if (listOf(m.scenes, MEDIA_SCENES, "scenes").some(x => !plain(x))) throw new Bad("media");
@@ -941,13 +984,29 @@ export function mediaIn(m) {
 
 async function draftMedia(c, id) {
   if (!Object.hasOwn(c.body, "media")) throw new Bad("media");
-  const json = c.body.media === null ? null : mediaIn(c.body.media);
+  const refs = new Map();
+  const json = c.body.media === null ? null : mediaIn(c.body.media, refs);
+  if (refs.size) await varlikRefDenetle(c, refs);
   const set = json === null ? "json_remove(meta, '$.media')" : "json_set(meta, '$.media', json(?))";
   const r = await c.env.DB.prepare(`UPDATE drafts SET meta = ${set}
     WHERE id = ? AND user_id = ? AND site = ? AND created_at >= datetime('now', ?)`)
     .bind(...(json === null ? [] : [json]), id, c.user.id, c.site, KEEP).run();
   if (!r.meta?.changes) throw new Bad("not_found", 404);
   return ok(c, { media: json === null ? null : JSON.parse(json) });
+}
+
+// K3: başvurulan her varlık bu kullanıcının, bu sitenin, hazır ve konduğu yerin türünde olmalı (D1 tek sorgu; R2'ye gidilmez).
+// Kütüphane uçları olmayan sitede ya da bayrak kapalıyken "varlik:" hiç yokmuş gibi host; başkasının / başka sitenin / olmayan /
+// yüklenmekte olan / türü uymayan (pdf, foto yerine video ...) id → 400 varlik. Silme taslaklardaki başvuruyu temizlemez:
+// çözüm anında (istemci yer tutucu, K5) yeniden denetlenir.
+async function varlikRefDenetle(c, refs) {
+  if (!siteConf(c.site).routes?.includes("GET /app/varlik") || !(await kutuphaneAcik(c.env, c.user.id))) throw new Bad("host");
+  let sahip;
+  try { sahip = await varlikSahipTurler(c.env.DB, c.user.id, c.site, [...refs.keys()]); } catch (e) { if (noTable(e)) throw new Bad("not_ready", 503); throw e; }
+  for (const [id, istenen] of refs) {
+    const tur = sahip.get(id);
+    if (!tur || [...istenen].some(x => !varlikTurUyar(x, tur))) throw new Bad("varlik");
+  }
 }
 
 // Başkasının ya da başka sitenin taslağı yokmuş gibi 404
@@ -1004,6 +1063,13 @@ async function exportData(c) {
     aivideo_kaynak: await listOr(env, `SELECT id, tur, kaynak_id, platform, topic, body, created_at FROM aivideo_kaynak WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     // K1 (0050): Kütüphane dosyalarının üst verisi (dosyaların kendisi değil; her biri GET /app/varlik/:id ile indirilir; tablo yoksa boş)
     marka_varlik: await listOr(env, `SELECT id, site, tur, mime, boyut, ad, etiket, en, boy, sure, durum, created_at FROM marka_varlik WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // K4 (0051): marka kiti (logo id'leri, renkler JSON, yazı tipleri; tablo yoksa boş)
+    marka_kit: await listOr(env, "SELECT site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at FROM marka_kit WHERE user_id = ? ORDER BY site", user.id),
+    // E1a (0052): editör projeleri (json proje belgesi metin olarak; tablo yoksa boş)
+    editor_proje: await listOr(env, `SELECT id, site, ad, json, surum, updated_at, created_at FROM editor_proje WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // E4 (0053): editör geçmiş sürümleri (proje başına son 10) ve AI kurgu/düzelt geri bildirimleri (tablo yoksa boş)
+    editor_surum: await listOr(env, `SELECT id, proje_id, surum, json, boyut, created_at FROM editor_surum WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    editor_geri: await listOr(env, `SELECT id, proje_id, kip, puan, notu, created_at FROM editor_geri WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1113,6 +1179,13 @@ async function purgeUser(env, site, user) {
   add(["aivideo_kaynak"], q("DELETE FROM aivideo_kaynak WHERE user_id = ?", id));
   // K1 (0050): Kütüphane satırları (R2 nesneleri aşağıda D1 silinmeden ÖNCE silinir)
   add(["marka_varlik"], q("DELETE FROM marka_varlik WHERE user_id = ?", id));
+  // K4 (0051): marka kiti
+  add(["marka_kit"], q("DELETE FROM marka_kit WHERE user_id = ?", id));
+  // E1a (0052): editör projeleri
+  // E4 (0053): editör geçmişi ve geri bildirimleri (proje satırlarından önce)
+  add(["editor_surum"], q("DELETE FROM editor_surum WHERE user_id = ?", id));
+  add(["editor_geri"], q("DELETE FROM editor_geri WHERE user_id = ?", id));
+  add(["editor_proje"], q("DELETE FROM editor_proje WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
@@ -2421,10 +2494,10 @@ const smcAdminCost = costRoute(async c => {
       SUM(CASE WHEN ${sf}r.day = ? THEN r.musd END) bugun_m, SUM(CASE WHEN ${sf}r.day = ? THEN r.n ELSE 0 END) bugun_n,
       SUM(CASE WHEN ${sf}r.day >= ? THEN r.musd END) ay_m, SUM(CASE WHEN ${sf}r.day >= ? THEN r.n ELSE 0 END) ay_n,
       SUM(CASE WHEN ${sf}r.day < ? THEN r.musd END) gecen_m, SUM(CASE WHEN ${sf}r.day < ? THEN r.n ELSE 0 END) gecen_n,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.musd END) av_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.n ELSE 0 END) av_n,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} THEN r.musd END) av_m,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} THEN r.n ELSE 0 END) av_n,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
     gecenBas, f.bugun, ...sa, f.bugun, ...sa, f.bugun, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, f.bugun, f.bugun, f.bugun, f.bugun),
     all("SELECT model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at FROM llm_price ORDER BY model, gecerli_gun DESC"),
     all("SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar"),

@@ -36,6 +36,15 @@ export { WRITE_SCOPE };
 const PLAN_SITES = ["app.socialmediacorner.co"], UPGRADE_PLAN = "pro";
 const planGated = c => PLAN_SITES.includes(c.site) && !queueAllowed(c.user);
 const needPlan = c => { if (planGated(c)) throw new Bad("plan_required", 403, { plan: UPGRADE_PLAN }); };
+// K6 (varlik.js POST /app/varlik/:id/yayin): /publish/media ile aynı kapı + plan denetimi. Kapılar kapalı, site listede yok ya da
+// MEDYA yoksa 503 not_ready; plan yetmezse needPlan'ın 403 plan_required { plan }'ı; geçerse null. Hata biçimi publish()'in
+// Bad yanıtıyla aynı: { ...extra, ok: false, error }.
+export function mediaKapi(env, site, user) {
+  const g = gates(env);
+  if (!g || !g.sites.includes(site) || !env.MEDYA) return [503, { ok: false, error: "not_ready" }];
+  try { needPlan({ env, site, user }); } catch (e) { if (e instanceof Bad) return [e.status, { ...e.extra, ok: false, error: e.code }]; throw e; }
+  return null;
+}
 export const MAX_PER_RUN = 6, MAX_ATTEMPTS = 5;
 // Çağrı başına D1 ifadesi (her batch ifadesi ayrı sayılır): hazırlık 9 (batch 7 + plan düşüşü batch'i 2), kira 1, iş başına
 // en çok 6 (token oku, yenileme yazımı ×2 (eskimiş + 401 sonrası), konteyner, sonuç + olay), bırakma batch'i 2.
