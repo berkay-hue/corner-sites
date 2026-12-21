@@ -22,6 +22,7 @@ import { RADAR_ROUTES } from "./radar.js";
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar, ekOzet } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
+import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai); maliyet sekmesi göstergesi aynı
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
@@ -32,6 +33,8 @@ import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-vir
 import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
 // E1a Editör projeleri (editor.js → varlik.js döngüsü yalnız istek anında kullanılır)
 import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
+// E3 AI kurgu (POST editor/:id/ai; ayrı uç tablosu, editor.js kapı/denetimlerini kullanır)
+import { editorAiHandler } from "./editor-ai.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -96,7 +99,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     if ((req.method === "POST" || req.method === "PUT") && !varlikAkis(req.method, url.pathname)) {
       const text = await req.text();
       // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; E1a editör projesi 64 KB (editor.js kendi 413 boyut'unu
-      // verir); diğer uçlar MAX_BODY
+      // verir) ve E3 AI kurgu gövdesi 64 KB (editor-ai.js aynı) EDITOR_GOVDE_MAX ile; diğer uçlar MAX_BODY
       const pth = url.pathname.replace(/\/+$/, "");
       if (text.length > (pth === "/app/posts/import" ? MAX_IMPORT_BODY : editorGovde(pth) ? EDITOR_GOVDE_MAX : MAX_BODY)) throw new Bad("size", 413);
       try { c.body = text ? JSON.parse(text) : {}; } catch { throw new Bad("json"); }
@@ -134,7 +137,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`) || editorAiHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {
@@ -2484,10 +2487,10 @@ const smcAdminCost = costRoute(async c => {
       SUM(CASE WHEN ${sf}r.day = ? THEN r.musd END) bugun_m, SUM(CASE WHEN ${sf}r.day = ? THEN r.n ELSE 0 END) bugun_n,
       SUM(CASE WHEN ${sf}r.day >= ? THEN r.musd END) ay_m, SUM(CASE WHEN ${sf}r.day >= ? THEN r.n ELSE 0 END) ay_n,
       SUM(CASE WHEN ${sf}r.day < ? THEN r.musd END) gecen_m, SUM(CASE WHEN ${sf}r.day < ? THEN r.n ELSE 0 END) gecen_n,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.musd END) av_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.n ELSE 0 END) av_n,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} THEN r.musd END) av_m,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} THEN r.n ELSE 0 END) av_n,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
     gecenBas, f.bugun, ...sa, f.bugun, ...sa, f.bugun, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, f.bugun, f.bugun, f.bugun, f.bugun),
     all("SELECT model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at FROM llm_price ORDER BY model, gecerli_gun DESC"),
     all("SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar"),

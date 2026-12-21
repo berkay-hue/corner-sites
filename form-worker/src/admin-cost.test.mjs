@@ -308,8 +308,9 @@ test("18.12 tavan havuzları: aivideo_bugun toplam, aivideo_bugun_yonetim yalnı
   u.run(bugun, 3, SMC, "aivideo_plan", 2_000_000);   // kullanıcı 2 $
   u.run(bugun, 0, SMC, "aivideo_istem", 500_000);    // anonim 0,5 $ → kullanıcı havuzu
   u.run(bugun, 1, SMC, "seo", 9_000_000);            // aivideo dışı: sayılmaz
+  u.run(bugun, 3, SMC, "editor_ai", 1_000_000);      // E3 editör AI kurgusu: aynı havuz, kullanıcı 1 $
   const d = (await call("GET", "/app/admin/cost")).body.donem;
-  near(d.aivideo_bugun, 7.5, "toplam");
+  near(d.aivideo_bugun, 8.5, "toplam");
   near(d.aivideo_bugun_yonetim, 5, "yönetim");
   assert.equal(d.aivideo_yonetim_kat, 2);
   const b0 = (await setup().call("GET", "/app/admin/cost")).body.donem;  // satır yok → 0 (usdOf n=0)

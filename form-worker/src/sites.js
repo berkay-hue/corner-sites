@@ -46,6 +46,8 @@ export const APP_ROUTES = Object.freeze([
   "POST /app/varlik/:id/yayin",
   // E1a editör projeleri (src/editor.js EDITOR_ROUTES; AIVIDEO_F18 "editor" kapalıyken 404, göç 0052)
   "GET /app/editor", "POST /app/editor", "GET /app/editor/:id", "PUT /app/editor/:id", "POST /app/editor/:id/sil",
+  // E3 AI kurgu (src/editor-ai.js EDITOR_AI_ROUTES; aynı bayrak/kapı, 10 kredi, göç yok)
+  "POST /app/editor/:id/ai",
 ]);
 
 export const SITES = {
