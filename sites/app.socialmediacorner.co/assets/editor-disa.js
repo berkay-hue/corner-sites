@@ -1,4 +1,4 @@
-/* editor-disa.js?v=f7 — SMC Editör E1b+E2+E6c+E6c-ek: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f8 — SMC Editör E1b+E2+E6c+E6c-ek: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
    klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (E6c: destekleyen
    tarayıcıda yalnız kullanılan [bas, bit] aralıkları Range + AivideoMux demux + WebCodecs AudioDecoder ile çözülür; olmazsa
@@ -43,8 +43,8 @@
     iptal_edildi:'Dışa aktarma iptal edildi.',
     bos:'Dışa aktarmak için önce çizelgeye klip ekle.',
     sinir_klip_sayi:'Projede {n} klip var; dışa aktarma en çok {m} klip destekler. Dışa aktarma başlamadı.',
-    sinir_klip_sure:'{n}. klibin kaynağı {s}; bu tarayıcıda videonun tamamı okunduğu için klip başına en çok {m} kaynak desteklenir, kırpmak yetmez. Videonun {m} altındaki bir sürümünü yükle. Dışa aktarma başlamadı.',
-    sinir_klip_webm:'{n}. klibin WebM kaynağı {s}; WebM’de yalnız kullanılan bölüm okunamadığı için kaynak en çok {m} olabilir, kırpmak yetmez. Videonun MP4 ya da {m} altındaki bir sürümünü yükle. Dışa aktarma başlamadı.',
+    sinir_klip_sure:'{n}. klibin kaynağı {s}; bu tarayıcıda videonun tamamı okunduğu için kaynak video en çok {m} olabilir, kırpmak yetmez. Videonun {m} altındaki bir sürümünü yükle. Dışa aktarma başlamadı.',
+    sinir_klip_webm:'{n}. klibin WebM kaynağı {s}; WebM’de kullandığın bölüm tek başına okunamadığı için kaynak video en çok {m} olabilir, kırpmak yetmez. Videonun MP4 ya da {m} altındaki bir sürümünü yükle. Dışa aktarma başlamadı.',
     ses_aralik_yok:'{n}. klibin sesi yalnız kullanılan bölümden okunamadı (bağlantı kesildi ya da video biçimi desteklenmiyor); kaynak {s} olduğu için tamamı da açılamıyor (en çok {m}). Bağlantını denetleyip yeniden dene; sürerse videonun {m} altındaki bir sürümünü yükle.',
     sinir_cikti:'Video süresi {s}; en çok {m} dışa aktarılabilir. Klipleri kısalt. Dışa aktarma başlamadı.',
     sinir_cozunurluk:'Çıktı çözünürlüğü en çok {m}p olabilir. Dışa aktarma başlamadı.',
@@ -69,12 +69,12 @@
     dk_sn:'{m} dk {s} sn',
     klip_uzun:'Bu video {d} dakikadan uzun; bu tarayıcıda videonun tamamı okunduğu için kırpmak yetmez. Dışa aktarmak için videonun {d} dakikadan kısa bir sürümünü yükle ya da bu klibi sil.',
     klip_uzun_rozet:'{d} dk üstü',
-    sinir_klip_kirp:'{n}. klip {s} uzunluğunda; dışa aktarma klip başına en çok {m} destekler. Klibi kırp (en fazla {m}); videonun uzun olması sorun değil. Dışa aktarma başlamadı.',
-    klip_kirp:'Bu klip {d} dakikadan uzun; dışa aktarmak için klibi kırp (en fazla {d} dk). Videonun uzun olması sorun değil, yalnız kullandığın bölüm sayılır.',
-    klip_kirp_rozet:'Kırp: en çok {d} dk',
-    klip_webm:'Bu WebM video {d} dakikadan uzun; WebM’de yalnız kullandığın bölüm okunamadığı için kırpmak yetmez. Dışa aktarmak için videonun MP4 ya da {d} dakikadan kısa bir sürümünü yükle veya bu klibi sil.',
+    sinir_klip_kirp:'{n}. klip {s} uzunluğunda; dışa aktarma klip başına en çok {m} destekler. Klibi kırp (en çok {m}); çoğu MP4’te yalnız kullandığın bölüm sayılır. Dışa aktarma başlamadı.',
+    klip_kirp:'Bu klip {d} dakikadan uzun; dışa aktarmak için klibi kırp (en çok {d} dk). Çoğu MP4’te videonun tamamı değil, yalnız kullandığın bölüm sayılır.',
+    klip_kirp_rozet:'Kırp ≤ {d} dk',
+    klip_webm:'Bu WebM video {d} dakikadan uzun; WebM’de kullandığın bölüm tek başına okunamadığı için kırpmak yetmez. Dışa aktarmak için videonun MP4 ya da {d} dakikadan kısa bir sürümünü yükle veya bu klibi sil.',
     klip_sure_yok:'Bu WebM videonun süresi okunamadı; {d} dakikadan uzunsa dışa aktarma tamamlanmayabilir. Sorun olursa videonun MP4 sürümünü yükle.',
-    klip_sure_yok_rozet:'Süre bilinmiyor'
+    klip_sure_yok_rozet:'Kaynak süresi bilinmiyor'
   },en:{
     disa:'Export as MP4',
     baslik:'Export',
@@ -116,12 +116,12 @@
     dk_sn:'{m} min {s} s',
     klip_uzun:'This video is longer than {d} minutes; this browser reads the whole video, so trimming will not help. To export, upload a version under {d} minutes or delete this clip.',
     klip_uzun_rozet:'Over {d} min',
-    sinir_klip_kirp:'Clip {n} is {s} long; export supports at most {m} per clip. Trim the clip (at most {m}); a long video is fine. Export did not start.',
-    klip_kirp:'This clip is longer than {d} minutes; to export, trim the clip (at most {d} min). A long video is fine; only the part you use counts.',
-    klip_kirp_rozet:'Trim to {d} min',
+    sinir_klip_kirp:'Clip {n} is {s} long; export supports at most {m} per clip. Trim the clip (at most {m}); in most MP4s only the part you use counts. Export did not start.',
+    klip_kirp:'This clip is longer than {d} minutes; to export, trim the clip (at most {d} min). In most MP4s only the part you use counts, not the whole video.',
+    klip_kirp_rozet:'Trim ≤ {d} min',
     klip_webm:'This WebM video is longer than {d} minutes; the part you use cannot be read on its own from WebM, so trimming will not help. To export, upload an MP4 version or one under {d} minutes, or delete this clip.',
     klip_sure_yok:'The length of this WebM video could not be read; if it is longer than {d} minutes, export may not finish. If that happens, upload an MP4 version.',
-    klip_sure_yok_rozet:'Unknown length'
+    klip_sure_yok_rozet:'Source length unknown'
   }};
 
   function sozluk(dil) { return M[dil === 'en' ? 'en' : 'tr']; }
@@ -203,9 +203,11 @@
      aralikDestek()): kaynak > KLIP_SN, ikinci bağımsız değişken sayıysa kaynak süresi, değilse kaynakSure(klip, C) — E6a aynen.
      Varsa (E6c): klip süresi (C.klipSure; C yoksa bit − bas) > KLIP_SN ve p.kirp = 1 → metin('klip_uzun') "klibi kırp" metnini
      verir. Görselde (ekranda kalma ≤ 60 sn) uyarı yok.
-     E6c-ek WebM (k.bicim 'webm'): kaynak süresi (sayı verildiyse o, yoksa k.sure) > KLIP_SN → p.webm = 1 (aralik açık olsa da;
-     metin "MP4 ya da kısa sürüm yükle"); süre geçersizse (MediaRecorder WebM: Infinity/0) ve klibin kendisi sınırı aşmıyorsa
-     p.bilinmiyor = 1 → engellemeyen uyarı ("süre okunamadı"); klip > KLIP_SN ise s = klip sonu (alt sınır) ile p.webm. */
+     E6c-ek WebM (k.bicim 'webm'): aralik açıkken kaynak süresi (sayı verildiyse o, yoksa k.sure) > KLIP_SN → p.webm = 1 (metin
+     "MP4 ya da kısa sürüm yükle"); E6c-ek-2: aralik kapalıysa sinirDenetle gibi genel kaynak yolu (p.webm yok). Süre geçersizse
+     (MediaRecorder WebM: Infinity/0) ve klibin kendisi sınırı aşmıyorsa iki yolda da p.bilinmiyor = 1 → engellemeyen uyarı
+     ("süre okunamadı"); klip > KLIP_SN ise s = klip sonu (alt sınır).
+     Not: C.klipYap süresiz video klibi kurmadığı için bilinmiyor yolu bugün savunma amaçlıdır (eski/elle kayıtlar için). */
   function klipUyari(klip, C, sec) {
     if (!klip || typeof klip !== 'object' || !klipVideoMu(klip)) return null;
     const aralik = aralikAcik(sec), d = Math.round(SINIR.KLIP_SN / 60);
@@ -216,7 +218,8 @@
         if (!(ks > SINIR.KLIP_SN) && !(sayi(klip.bit) && klip.bit > SINIR.KLIP_SN)) return { kod: 'klip_uzun', p: { m: SINIR.KLIP_SN, d, bilinmiyor: 1 } };
         s = Math.max(ks, sayi(klip.bit) ? klip.bit : 0);
       }
-      return s > SINIR.KLIP_SN ? { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d, webm: 1 } } : null;
+      if (aralik) return s > SINIR.KLIP_SN ? { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d, webm: 1 } } : null;
+      /* aralik kapalı: tarayıcı her videoyu baştan sona okur; WebM'e özgü metin değil genel kaynak yolu (sinirDenetle ile aynı) */
     }
     if (aralik) {
       const s = C && typeof C.klipSure === 'function' ? C.klipSure(klip)

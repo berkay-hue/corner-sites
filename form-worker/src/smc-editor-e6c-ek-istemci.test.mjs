@@ -1,6 +1,6 @@
 // node --test src/smc-editor-e6c-ek-istemci.test.mjs — Editör E6c-ek istemci testleri.
 // (1) Uzun klip uyarıları aralıklı ses çözme davranışıyla aynı: aralıklı çözmede (MP4/AAC) uzun kaynaktan kırpılmış klip sorun
-//     değil, klip > 180 sn ise "klibi kırp (en fazla N)"; desteksiz yolda "kırpmak yetmez, kısa sürüm yükle". TR/EN eşliği.
+//     değil, klip > 180 sn ise "klibi kırp (en çok N)"; desteksiz yolda "kırpmak yetmez, kısa sürüm yükle". TR/EN eşliği.
 // (2) WebM kaynak (klip.bicim = 'webm'): aralıklı çözme olmadığı için sınır kaynak süresine uygulanır → ekleme anında klip_webm,
 //     E4 ön denetiminde sinir_klip_webm (dışa aktarmanın ortasında ses_aralik_yok yerine). Süre okunamazsa (MediaRecorder WebM:
 //     Infinity) sureOku sona seek eder; yine yoksa "süre bilinmiyor" engellemeyen uyarı.
@@ -48,10 +48,11 @@ test('bicimBul: video/webm (codecs ekli, büyük harf) ve .webm uzantısı → w
 });
 
 /* ---------------- klipUyari ---------------- */
-test('klipUyari WebM: aralik açık olsa da kaynak süresi sayılır (600 sn kaynaktan 10 sn klip → webm); ≤ 180 sn kaynak → uyarı yok', () => {
+test('klipUyari WebM: aralik açık olsa da kaynak süresi sayılır (600 sn kaynaktan 10 sn klip → webm); desteksiz → genel kaynak yolu (webm bayrağı yok, sinirDenetle ile aynı); ≤ 180 sn kaynak → uyarı yok', () => {
   const u = D.klipUyari(webm(parca(1, 600, 100, 110)), C, ARALIK);
   assert.deepEqual(u, { kod: 'klip_uzun', p: { s: 600, m: 180, d: 3, webm: 1 } });
-  assert.deepEqual(D.klipUyari(webm(parca(1, 600, 100, 110)), C, DESTEKSIZ), u, 'desteksiz yolda da aynı');
+  assert.deepEqual(D.klipUyari(webm(parca(1, 600, 100, 110)), C, DESTEKSIZ), { kod: 'klip_uzun', p: { s: 600, m: 180, d: 3 } }, 'desteksiz: webm bayrağı yok');
+  assert.equal(D.sinirDenetle(proje([webm(parca(1, 600, 100, 110))]), C, 1080, DESTEKSIZ).kod, 'sinir_klip_sure', 'pencere ile aynı metin ailesi');
   assert.equal(D.klipUyari(webm(vid(1, 180)), C, ARALIK), null, 'tam 180 sn sınırda');
   assert.equal(D.klipUyari(webm(vid(1, 120)), C, ARALIK), null);
   // ikinci bağımsız değişken sayıysa kaynak süresi o
@@ -64,6 +65,7 @@ test('klipUyari WebM süre okunamadı: sure yok/Infinity/0 ve klip ≤ 180 → b
   for (const sure of [undefined, Infinity, 0, NaN]) {
     const k = Object.assign(webm(parca(1, 60, 0, 60)), { sure });
     assert.deepEqual(D.klipUyari(k, C, ARALIK), { kod: 'klip_uzun', p: { m: 180, d: 3, bilinmiyor: 1 } }, String(sure));
+    assert.deepEqual(D.klipUyari(k, C, DESTEKSIZ), { kod: 'klip_uzun', p: { m: 180, d: 3, bilinmiyor: 1 } }, 'desteksiz ' + String(sure));
   }
   const uzun = Object.assign(webm(parca(1, 300, 0, 200)), { sure: Infinity });
   assert.deepEqual(D.klipUyari(uzun, C, ARALIK), { kod: 'klip_uzun', p: { s: 200, m: 180, d: 3, webm: 1 } });
@@ -81,21 +83,21 @@ test('klipUyari WebM olmayan: aralik açık → klip süresi + kirp; desteksiz �
 /* ---------------- metin eşlemesi ---------------- */
 test('metin: klip_uzun p bayraklarına göre — kirp / webm / bilinmiyor / desteksiz; TR + EN tam metin ve rozetler', () => {
   const kirp = { s: 200, m: 180, d: 3, kirp: 1 }, w = { s: 600, m: 180, d: 3, webm: 1 }, b = { m: 180, d: 3, bilinmiyor: 1 }, e = { s: 600, m: 180, d: 3 };
-  assert.equal(D.metin('tr', 'klip_uzun', kirp), 'Bu klip 3 dakikadan uzun; dışa aktarmak için klibi kırp (en fazla 3 dk). Videonun uzun olması sorun değil, yalnız kullandığın bölüm sayılır.');
-  assert.equal(D.metin('en', 'klip_uzun', kirp), 'This clip is longer than 3 minutes; to export, trim the clip (at most 3 min). A long video is fine; only the part you use counts.');
-  assert.equal(D.metin('tr', 'klip_uzun', w), 'Bu WebM video 3 dakikadan uzun; WebM’de yalnız kullandığın bölüm okunamadığı için kırpmak yetmez. Dışa aktarmak için videonun MP4 ya da 3 dakikadan kısa bir sürümünü yükle veya bu klibi sil.');
+  assert.equal(D.metin('tr', 'klip_uzun', kirp), 'Bu klip 3 dakikadan uzun; dışa aktarmak için klibi kırp (en çok 3 dk). Çoğu MP4’te videonun tamamı değil, yalnız kullandığın bölüm sayılır.');
+  assert.equal(D.metin('en', 'klip_uzun', kirp), 'This clip is longer than 3 minutes; to export, trim the clip (at most 3 min). In most MP4s only the part you use counts, not the whole video.');
+  assert.equal(D.metin('tr', 'klip_uzun', w), 'Bu WebM video 3 dakikadan uzun; WebM’de kullandığın bölüm tek başına okunamadığı için kırpmak yetmez. Dışa aktarmak için videonun MP4 ya da 3 dakikadan kısa bir sürümünü yükle veya bu klibi sil.');
   assert.equal(D.metin('en', 'klip_uzun', w), 'This WebM video is longer than 3 minutes; the part you use cannot be read on its own from WebM, so trimming will not help. To export, upload an MP4 version or one under 3 minutes, or delete this clip.');
   assert.equal(D.metin('tr', 'klip_uzun', b), 'Bu WebM videonun süresi okunamadı; 3 dakikadan uzunsa dışa aktarma tamamlanmayabilir. Sorun olursa videonun MP4 sürümünü yükle.');
   assert.equal(D.metin('en', 'klip_uzun', b), 'The length of this WebM video could not be read; if it is longer than 3 minutes, export may not finish. If that happens, upload an MP4 version.');
   assert.match(D.metin('tr', 'klip_uzun', e), /kırpmak yetmez.*3 dakikadan kısa bir sürümünü yükle/);
   assert.match(D.metin('en', 'klip_uzun', e), /trimming will not help.*under 3 minutes/);
   // rozetler
-  assert.equal(D.metin('tr', 'klip_uzun_rozet', kirp), 'Kırp: en çok 3 dk');
-  assert.equal(D.metin('en', 'klip_uzun_rozet', kirp), 'Trim to 3 min');
+  assert.equal(D.metin('tr', 'klip_uzun_rozet', kirp), 'Kırp ≤ 3 dk');
+  assert.equal(D.metin('en', 'klip_uzun_rozet', kirp), 'Trim ≤ 3 min');
   assert.equal(D.metin('tr', 'klip_uzun_rozet', w), '3 dk üstü');
   assert.equal(D.metin('en', 'klip_uzun_rozet', w), 'Over 3 min');
-  assert.equal(D.metin('tr', 'klip_uzun_rozet', b), 'Süre bilinmiyor');
-  assert.equal(D.metin('en', 'klip_uzun_rozet', b), 'Unknown length');
+  assert.equal(D.metin('tr', 'klip_uzun_rozet', b), 'Kaynak süresi bilinmiyor');
+  assert.equal(D.metin('en', 'klip_uzun_rozet', b), 'Source length unknown');
   assert.equal(D.metin('tr', 'klip_uzun_rozet', e), '3 dk üstü');
   // gerçek klipUyari çıktısıyla uçtan uca
   assert.match(D.metin('tr', 'klip_uzun', D.klipUyari(webm(parca(1, 600, 0, 10)), C, ARALIK).p), /^Bu WebM video 3 dakikadan uzun/);
@@ -116,11 +118,11 @@ test('sinirDenetle: aralik açık + WebM kaynak > 180 → sinir_klip_webm (kırp
 
 test('uyariMetin / hataMetin: sinir_klip_webm, sinir_klip_kirp, sinir_klip_sure TR + EN (süre biçimli, eyleme dönük)', () => {
   const p = { n: 2, s: 600, m: 180 };
-  assert.equal(D.uyariMetin('sinir_klip_webm', p, 'tr'), '2. klibin WebM kaynağı 10 dk; WebM’de yalnız kullanılan bölüm okunamadığı için kaynak en çok 3 dk olabilir, kırpmak yetmez. Videonun MP4 ya da 3 dk altındaki bir sürümünü yükle. Dışa aktarma başlamadı.');
+  assert.equal(D.uyariMetin('sinir_klip_webm', p, 'tr'), '2. klibin WebM kaynağı 10 dk; WebM’de kullandığın bölüm tek başına okunamadığı için kaynak video en çok 3 dk olabilir, kırpmak yetmez. Videonun MP4 ya da 3 dk altındaki bir sürümünü yükle. Dışa aktarma başlamadı.');
   assert.equal(D.uyariMetin('sinir_klip_webm', p, 'en'), 'The WebM source of clip 2 is 10 min; the part you use cannot be read on its own from WebM, so the source can be at most 3 min and trimming will not help. Upload an MP4 version or one under 3 min. Export did not start.');
-  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 1, s: 181, m: 180 }, 'tr'), '1. klip 3 dk 1 sn uzunluğunda; dışa aktarma klip başına en çok 3 dk destekler. Klibi kırp (en fazla 3 dk); videonun uzun olması sorun değil. Dışa aktarma başlamadı.');
-  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 1, s: 181, m: 180 }, 'en'), 'Clip 1 is 3 min 1 s long; export supports at most 3 min per clip. Trim the clip (at most 3 min); a long video is fine. Export did not start.');
-  assert.match(D.uyariMetin('sinir_klip_sure', p, 'tr'), /kırpmak yetmez\. Videonun 3 dk altındaki bir sürümünü yükle\./);
+  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 1, s: 181, m: 180 }, 'tr'), '1. klip 3 dk 1 sn uzunluğunda; dışa aktarma klip başına en çok 3 dk destekler. Klibi kırp (en çok 3 dk); çoğu MP4’te yalnız kullandığın bölüm sayılır. Dışa aktarma başlamadı.');
+  assert.equal(D.uyariMetin('sinir_klip_kirp', { n: 1, s: 181, m: 180 }, 'en'), 'Clip 1 is 3 min 1 s long; export supports at most 3 min per clip. Trim the clip (at most 3 min); in most MP4s only the part you use counts. Export did not start.');
+  assert.match(D.uyariMetin('sinir_klip_sure', p, 'tr'), /kaynak video en çok 3 dk olabilir, kırpmak yetmez\. Videonun 3 dk altındaki bir sürümünü yükle\./);
   assert.match(D.uyariMetin('sinir_klip_sure', p, 'en'), /trimming will not help\. Upload a version under 3 min\./);
   const e = Object.assign(new Error('x'), { kod: 'sinir_klip_webm', p });
   assert.match(D.hataMetin(e, 'tr'), /MP4/);
@@ -157,7 +159,7 @@ test('E4 onDenetim: aralıklı yolda MP4 klip > 180 → tek satır "klibi kırp"
   const r = P.onDenetim(proje([vid(2, 5), parca(1, 600, 0, 200)]), C, DA, 1080, 'tr');
   assert.equal(r.engel, true);
   assert.equal(r.satirlar.length, 1, JSON.stringify(r.satirlar));
-  assert.match(r.satirlar[0].metin, /^2\. klip: .*klibi kırp \(en fazla 3 dk\)/);
+  assert.match(r.satirlar[0].metin, /^2\. klip: .*klibi kırp \(en çok 3 dk\)/);
   const t = P.onDenetim(proje([parca(1, 600, 100, 110)]), C, DA, 1080, 'tr');
   assert.equal(t.engel, false);
   assert.equal(t.satirlar[0].tur, 'tamam');
@@ -267,14 +269,75 @@ test('editor.js: klipKur bicim yazar, tüm ekleme yolları klipKur kullanır; We
   assert.match(ciplak, /isFinite\(s\)&&s>0\?Math\.floor\(s\*10\)\/10:null/);
 });
 
-test('?v: editor-disa.js f7, editor-disa-pencere.js f2, editor.js f14 — dosya başlıkları ve TR/EN sayfa sırası', () => {
-  assert.match(DISA, /^\/\* editor-disa\.js\?v=f7 /);
-  assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f2 /);
-  assert.match(ED, /^\/\* editor\.js\?v=f14 /);
+test('?v: editor-disa.js f8, editor-disa-pencere.js f3, editor.js f15 — dosya başlıkları ve TR/EN sayfa sırası', () => {
+  assert.match(DISA, /^\/\* editor-disa\.js\?v=f8 /);
+  assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f3 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f15 /);
   for (const [dil, H] of Object.entries(SAYFA)) {
     const i = (s) => H.indexOf('/assets/' + s + '" defer></script>');
-    for (const s of ['editor-disa.js?v=f7', 'editor-disa-pencere.js?v=f2', 'editor.js?v=f14']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
-    assert.ok(i('editor-disa.js?v=f7') > 0 && i('editor-disa.js?v=f7') < i('editor-disa-pencere.js?v=f2') && i('editor-disa-pencere.js?v=f2') < i('editor.js?v=f14'), dil + ' sıra');
-    assert.ok(!/editor-disa\.js\?v=f6|editor-disa-pencere\.js\?v=f1"|editor\.js\?v=f13/.test(H), dil + ' eski ?v kalmadı');
+    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f3', 'editor.js?v=f15']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
+    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f3') && i('editor-disa-pencere.js?v=f3') < i('editor.js?v=f15'), dil + ' sıra');
+    assert.ok(!/editor-disa\.js\?v=f[67]"|editor-disa-pencere\.js\?v=f[12]"|editor\.js\?v=f1[34]"/.test(H), dil + ' eski ?v kalmadı');
   }
+});
+
+/* ---------------- E6c-ek-2: inceleme düzeltmeleri ---------------- */
+test('E6c-ek-2 yukleKur: hazirla süre vermezse (MediaRecorder WebM) Editörün okuduğu ekSure kayda yazılır; geçersiz ekSure yok sayılır; hazirla süresi önceliklidir', async () => {
+  const E = req(fileURLToPath(new URL('assets/editor.js', kok)));
+  const kos = async (hsure, ekSure) => {
+    const kayit = [];
+    const V = {
+      hazirla: async () => ({ tur: 'video', mime: 'video/webm', govde: { size: 10 }, sure: hsure, en: 720, boy: 1280 }),
+      olustur: async (g) => { kayit.push(g); return { ok: true, id: 7 }; },
+      sil: async () => ({ _s: 200 }),
+    };
+    const X = class { constructor() { this.upload = {}; } open() {} setRequestHeader() {} send() { queueMicrotask(() => { this.status = 200; this.responseText = '{"ok":true}'; this.onload(); }); } abort() {} };
+    const r = E.yukleKur({ V, xhr: () => new X(), taban: () => 'https://api.ornek' })({ name: 'kayit.webm' }, null, ekSure);
+    assert.equal((await r.p).ok, true);
+    return kayit[0];
+  };
+  assert.equal((await kos(null, 245.37)).sure, 245.4, 'ekSure 0,1 sn yuvarlanır');
+  assert.equal((await kos(undefined, 12)).sure, 12);
+  for (const x of [undefined, null, NaN, Infinity, 0, -3, '12']) assert.equal((await kos(null, x)).sure, undefined, String(x));
+  assert.equal((await kos(30.04, 99)).sure, 30, 'hazirla süresi varsa ekSure kullanılmaz');
+  const ciplak = ED.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  assert.match(ciplak, /yukleIptalli\(f,adimIlerle,r\.sure\)/, 'dosyaHazirla okunan süreyi geçirir');
+});
+
+test('E6c-ek-2 secHepsiEkle: WebM süre uyarısı yalnız tek atlanan klip WebM ise (yok===1&&yokW); iki yerde de', () => {
+  const ciplak = ED.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  assert.equal((ciplak.match(/T\(yok===1&&yokW\?'sure_yok_webm':'sure_yok'\)/g) || []).length, 2);
+  assert.ok(!/yokW\?'sure_yok_webm'/.test(ciplak.replace(/yok===1&&yokW\?'sure_yok_webm'/g, '')), 'yok===1 koşulsuz kullanım kalmadı');
+});
+
+test('E6c-ek-2 pencere: uyarı satırı "i" simgesi + kendi rengi; hata/uyarı satırlarında görünmez önek (TR/EN)', () => {
+  assert.match(PEN, /s\.tur === 'tamam' \? '✓' : s\.tur === 'uyari' \? 'i' : '!'/);
+  assert.match(PEN, /if \(s\.tur === 'hata' \|\| s\.tur === 'uyari'\) li\.appendChild\(el\('span', 'sr', T\('onek_' \+ s\.tur\)\)\)/);
+  assert.equal(P.M.tr.onek_hata, 'Engel: ');
+  assert.equal(P.M.tr.onek_uyari, 'Uyarı: ');
+  assert.equal(P.M.en.onek_hata, 'Blocking: ');
+  assert.equal(P.M.en.onek_uyari, 'Warning: ');
+  assert.deepEqual(Object.keys(P.M.tr).sort(), Object.keys(P.M.en).sort());
+  assert.match(oku('assets/editor-disa-pencere.css'), /\.ed-dp-s-uyari \.ed-dp-s-i\{background:var\(--warn-on-soft\);color:var\(--warn-soft\)/);
+});
+
+/* ---------------- canlı puanlamadan küçük düzeltmeler ---------------- */
+test('puanlama: AI paneli Kurgula/Düzelt/Gönder ikincil (btn-cizgi); boş durumda PC düğmesi ikincil; boş seçici çubuğu gizli', () => {
+  const AP = oku('assets/editor-ai-panel.js');
+  for (const s of ['eap-kurgula', 'eap-duzelt', 'eap-gb-gonder']) {
+    assert.match(AP, new RegExp("'btn btn-cizgi btn-kucuk " + s + "'"), s);
+    assert.ok(!AP.includes("'btn btn-ana btn-kucuk " + s + "'"), s + ' btn-ana kalmadı');
+  }
+  const ciplak = ED.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  assert.match(ciplak, /bosPc=dugme\('btn btn-cizgi',T\('pc_sec'\),\{id:'ed6-bos-pc'\}\)/);
+  assert.match(ciplak, /if\(secCubuk\)secCubuk\.hidden=!secIz\.children\.length;/);
+  assert.match(oku('assets/editor-e6.css'), /\.ed6-sec-cubuk\[hidden\][^{]*\{display:none\}/);
+});
+
+test('puanlama: proje adı 16 px; dokunmatikte aralık tutamacı ve AI rozeti en az --dokunma', () => {
+  const EC = oku('assets/editor.css'), AC = oku('assets/editor-ai-panel.css');
+  assert.match(EC, /\.ed-ad \.kutu\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+  const kaba = EC.slice(EC.indexOf('@media (pointer:coarse),(max-width:560px)'));
+  assert.ok(kaba.length > 0 && /\.ed-aralik-i\{min-block-size:var\(--dokunma\)\}/.test(kaba));
+  assert.match(AC, /@media \(pointer:coarse\)\{\.eap-rozet\{min-block-size:var\(--dokunma\);min-inline-size:var\(--dokunma\)/);
 });

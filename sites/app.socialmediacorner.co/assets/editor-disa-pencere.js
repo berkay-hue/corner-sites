@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f2 — SMC Editör E4 (+E6c-ek): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f3 — SMC Editör E4 (+E6c-ek): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -92,7 +92,9 @@
     bos_liste_eylem:'Yeni proje oluştur',
     bos_sec_b:'Kütüphanende bu türde dosya yok',
     bos_sec_d:'Bilgisayarındaki dosyayı doğrudan çizelgeye ekleyebilirsin.',
-    bos_sec_eylem:'Bilgisayarından yükle'
+    bos_sec_eylem:'Bilgisayarından yükle',
+    onek_hata:'Engel: ',
+    onek_uyari:'Uyarı: '
   },en:{
     oran_not:'For this export only; the project ratio stays the same.',
     tamam:'{n} clips, {sure}. Output {w}×{h} pixels.',
@@ -132,7 +134,9 @@
     bos_liste_eylem:'Create new project',
     bos_sec_b:'No files of this type in your Library',
     bos_sec_d:'You can add a file from your computer straight to the timeline.',
-    bos_sec_eylem:'Upload from computer'
+    bos_sec_eylem:'Upload from computer',
+    onek_hata:'Blocking: ',
+    onek_uyari:'Warning: '
   }};
   function metin(dil, k, p) {
     var s = M[dil === 'en' ? 'en' : 'tr'], t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : k;
@@ -256,7 +260,9 @@
       denetim = onDenetim(Object.assign({}, js, { oran: oran || js.oran }), C, D, Number(kalite), dil);
       denetim.satirlar.forEach(function (s, i) {
         var li = el('li', 'ed-dp-s ed-dp-s-' + s.tur, null, i === 0 && s.tur === 'hata' ? { id: 'ed-dp-engel' } : null);
-        li.appendChild(el('span', 'ed-dp-s-i', s.tur === 'tamam' ? '✓' : '!', { 'aria-hidden': 'true' }));
+        /* E6c-ek-2: uyarı satırı engelden ayrı simge ('i') ve renk alır; ekran okuyucu için görünmez önek (Engel:/Uyarı:) */
+        li.appendChild(el('span', 'ed-dp-s-i', s.tur === 'tamam' ? '✓' : s.tur === 'uyari' ? 'i' : '!', { 'aria-hidden': 'true' }));
+        if (s.tur === 'hata' || s.tur === 'uyari') li.appendChild(el('span', 'sr', T('onek_' + s.tur)));
         li.appendChild(el('span', null, s.metin)); U.liste.appendChild(li);
       });
       if (denetim.engel) U.liste.appendChild(el('li', 'ed-dp-s ed-dp-s-not', T('engel_not')));

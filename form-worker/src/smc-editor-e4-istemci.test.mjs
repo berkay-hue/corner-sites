@@ -519,8 +519,8 @@ test('E4 boş durumlar: proje listesi ve Kütüphane seçicisi tek birincil eyle
 
 /* ---------- kaynak, CSS, sayfa ---------- */
 test('E4 kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on*/satır içi stil yok; yalnız --ed-dp-y setProperty), confirm yok', () => {
-  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f2 /);
-  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f1 /);
+  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f3 /);
+  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f2 /);
   assert.doesNotMatch(KOD, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|setAttribute\('style'/);
   const st = [...KOD.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(st)], ['setProperty']);
@@ -547,12 +547,12 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
 
 test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js önce); editor.js f14; pencere iskeleti TR/EN tek', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f2" defer></script>').length - 1, 1, dil + ' js');
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f1">').length - 1, 1, dil + ' css');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f3" defer></script>').length - 1, 1, dil + ' js');
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f2">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f7') < i('/assets/editor-disa-pencere.js?v=f2'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f2') < i('/assets/editor.js?v=f14'));
-    assert.ok(i('/assets/editor-e6.css?v=f3') < i('/assets/editor-disa-pencere.css?v=f1'));
+    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f3'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f3') < i('/assets/editor.js?v=f15'));
+    assert.ok(i('/assets/editor-e6.css?v=f4') < i('/assets/editor-disa-pencere.css?v=f2'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {
       assert.equal(H.split('id="' + id + '"').length - 1, 1, dil + ' #' + id);
@@ -580,7 +580,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
 });
 
 test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bildirimleri, boş durumlar; pencere yoksa eski yol', () => {
-  assert.match(ED, /^\/\* editor\.js\?v=f14 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f15 /);
   assert.match(ED, /var DP=kok\.smcEditorDisaPencere\?kok\.smcEditorDisaPencere\.kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,/);
   // başlamama nedeni (a.bildir metni) pencereye döner; a.bildir her durumda geri yüklenir
   assert.ok(ED.includes("baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}}"));

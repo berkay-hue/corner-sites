@@ -324,12 +324,12 @@ test('E6b editor-iz.js: bırakma sırası ve taşıma hedefi blok ortasına gör
 /* ---------- sayfa ve CSS ---------- */
 test('E6b betik sırası iki sayfada: editor-cizelge < editor-iz < editor.js, iz defer ve tek', () => {
   for (const [dil, s] of Object.entries(SAYFA)) {
-    const a = s.indexOf('/assets/editor-cizelge.js?v=f5'), b = s.indexOf('/assets/editor-iz.js?v=f1'), c = s.indexOf('/assets/editor.js?v=f14');
+    const a = s.indexOf('/assets/editor-cizelge.js?v=f5'), b = s.indexOf('/assets/editor-iz.js?v=f1'), c = s.indexOf('/assets/editor.js?v=f15');
     assert.ok(a > 0 && b > a && c > b, dil + ' sıra');
     assert.equal(s.split('/assets/editor-iz.js').length, 2, dil + ' tek etiket');
     assert.ok(s.includes('<script src="/assets/editor-iz.js?v=f1" defer></script>'), dil + ' defer');
     assert.ok(b < s.indexOf('</head>'), dil + ' head içinde');
-    assert.ok(s.includes('/assets/editor-e6.css?v=f3'), dil + ' css');
+    assert.ok(s.includes('/assets/editor-e6.css?v=f4'), dil + ' css');
   }
 });
 
@@ -351,7 +351,7 @@ test('E6b editor-e6.css: iz kuralları, renk sabiti yok, z-index token, reduced-
   assert.match(b, /@media \(prefers-reduced-motion:\s*reduce\)/);
   assert.match(b, /@media \(forced-colors:\s*active\)/);
   assert.match(b, /\(pointer:\s*coarse\)/);
-  assert.ok(CSS.startsWith('/* editor-e6.css?v=f3'));
+  assert.ok(CSS.startsWith('/* editor-e6.css?v=f4'));
 });
 
 /* ---------- gözden geçirme düzeltmeleri: işaretçi / dokunma / metin ---------- */
