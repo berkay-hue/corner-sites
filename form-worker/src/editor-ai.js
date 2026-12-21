@@ -148,16 +148,57 @@ export const EDITOR_AI_SEMA = O({
 });
 
 // ---- temizleyici (saf) ----
-// Kullanıcı verisindeki sayı dizgeleri (amac, ton, klip notları). Model metnindeki her sayı bu kümede olmalı (F11d-7: kullanıcının
-// rakamları aynen kalır, yeni rakam/iddia uydurulmaz); olmayan sayı içeren metin atılır, başlık boşaltılır.
+// F11d-7 (aivideo kuralı): kullanıcının rakamları ve iddiaları aynen kalır, yeni rakam/iddia uydurulmaz. İstem bunu söyler; temizleyici
+// ayrıca denetler: model metnindeki her sayı ve her iddia sözcüğü kullanıcı verisinde (amac, ton, klip notları) olmalı; olmayan metin
+// atılır, başlık boşaltılır.
+// Sayılar DEĞERLE karşılaştırılır (dizgeyle değil): "1000" = "1.000" = "1,000"; "1,5" = "1.5"; "15" ≠ "1.5". Kural: tek ayraç + tam
+// 3 hane binliktir; birden çok ayraçta TR (. binlik , ondalık) ve EN (, binlik . ondalık) yazımları denenir, binlik grupları 1-3 + 3'er
+// hane olmalı. Hiçbirine uymayan (tarih "21.12.2026" gibi) dizge olarak karşılaştırılır.
 const SAYI_RE = /\d+(?:[.,]\d+)*/g;
-const sayilar = s => s.match(SAYI_RE) || [];
-function kullaniciSayilari(g) {
-  const k = new Set();
-  for (const s of [g.not.amac, g.not.ton, ...g.klipler.map(x => x.not)]) for (const n of sayilar(s)) k.add(n);
+const BINLIK_RE = { ".": /^\d{1,3}(?:\.\d{3})+$/, ",": /^\d{1,3}(?:,\d{3})+$/ };
+export function sayiAnahtarlari(t) {
+  const k = new Set(["s:" + t]);
+  if (/^\d+$/.test(t)) { k.add(String(Number(t))); return k; }
+  for (const [bin, ond] of [[".", ","], [",", "."]]) {
+    const p = t.split(ond);
+    if (p.length > 2) continue;
+    const [tam, kesir] = p;
+    if (tam.includes(bin) ? !BINLIK_RE[bin].test(tam) : !/^\d+$/.test(tam)) continue;
+    if (kesir !== undefined && (!/^\d+$/.test(kesir) || (!tam.includes(bin) && kesir.length === 3))) continue;
+    const ts = tam.split(bin).join("");
+    k.add(String(Number(kesir === undefined ? ts : `${ts}.${kesir}`)));
+  }
   return k;
 }
-const sayiUygun = (s, izin) => sayilar(s).every(n => izin.has(n));
+// İddia sözcükleri (aivideo zorunluSinif listeleri + EN karşılıkları; eşanlamlılar tek anahtarda). TR: sözcük kökle başlar (ek alır:
+// "indirimli", "garantisi"); EN: tam sözcük (+ çoğul/geçmiş eki).
+const IDDIA_TR = [["garanti", "garanti"], ["ücretsiz", "ucretsiz"], ["bedava", "ucretsiz"], ["sınırsız", "sinirsiz"], ["kalıcı", "kalici"],
+  ["ağrısız", "agrisiz"], ["acısız", "agrisiz"], ["sızısız", "agrisiz"], ["iade", "iade"], ["indirim", "indirim"], ["taksit", "taksit"],
+  ["hediye", "hediye"]];
+const IDDIA_EN = [[/^guarantee[ds]?$/, "garanti"], [/^free$/, "ucretsiz"], [/^unlimited$/, "sinirsiz"], [/^permanent(?:ly)?$/, "kalici"],
+  [/^painless$/, "agrisiz"], [/^refund(?:s|ed|able)?$/, "iade"], [/^discount(?:s|ed)?$/, "indirim"], [/^installments?$/, "taksit"],
+  [/^gifts?$/, "hediye"]];
+const SOZ_RE = /\p{L}+/gu;
+export function iddiaAnahtarlari(s) {
+  const k = new Set();
+  for (const w of String(s).toLocaleLowerCase("tr").match(SOZ_RE) || []) {
+    const tr = IDDIA_TR.find(([kok]) => w.startsWith(kok));
+    if (tr) { k.add(tr[1]); continue; }
+    const en = IDDIA_EN.find(([re]) => re.test(w));
+    if (en) k.add(en[1]);
+  }
+  return k;
+}
+function kullaniciIzni(g) {
+  const sayi = new Set(), iddia = new Set();
+  for (const s of [g.not.amac, g.not.ton, ...g.klipler.map(x => x.not)]) {
+    for (const t of s.match(SAYI_RE) || []) for (const a of sayiAnahtarlari(t)) sayi.add(a);
+    for (const a of iddiaAnahtarlari(s)) iddia.add(a);
+  }
+  return { sayi, iddia };
+}
+const sayiUygun = (s, izin) => (s.match(SAYI_RE) || []).every(t => [...sayiAnahtarlari(t)].some(a => izin.sayi.has(a)))
+  && [...iddiaAnahtarlari(s)].every(a => izin.iddia.has(a));
 
 // Aralıklar: sayı çifti değilse atılır; [0, sure]'e kıstırılır; bas < bit; sıralanıp çakışan/bitişikler birleşir; < 0.3 sn atılır;
 // en çok 20 (klip başı)
@@ -185,7 +226,7 @@ const topla = kl => r2(kl.reduce((t, k) => t + k.araliklar.reduce((u, x) => u + 
 export function editorAiTemizle(obj, g) {
   const o = nesne(obj) ? obj : {};
   const girdi = new Map(g.klipler.map(k => [k.kaynak, k]));
-  const izin = kullaniciSayilari(g);
+  const izin = kullaniciIzni(g);
   // 1) klipler: bilinmeyen / girdide olmayan / tekrarlanan kaynak atılır; aralıksız kalan klip atılır. eski[i] = modelin i. klibinin
   //    temiz dizideki yeri (gecisler eşlemesi için)
   const klipler = [], eski = new Map(), gor = new Set();
@@ -209,7 +250,7 @@ export function editorAiTemizle(obj, g) {
   }
   if (!klipler.length) return null;
   const toplam = topla(klipler);
-  // 3) metinler: metin dizge, boşluk/denetim temizliği, ≤120 karakter (kelime sınırında), uydurma sayı yok; zamanlar [0, toplam]'a
+  // 3) metinler: metin dizge, boşluk/denetim temizliği, ≤120 karakter (kelime sınırında), uydurma sayı/iddia yok; zamanlar [0, toplam]'a
   //    kıstırılır, en az 0.3 sn; en çok 30
   const metinler = [];
   for (const m of Array.isArray(o.metinler) ? o.metinler.slice(0, 200) : []) {
@@ -230,7 +271,7 @@ export function editorAiTemizle(obj, g) {
     nokta.add(i); gecisler.push({ sonra_i: i, tur: x.tur });
   }
   gecisler.sort((p, q) => p.sonra_i - q.sonra_i);
-  // 5) baslik ≤80 (uydurma sayı varsa boş); müzik önerisi
+  // 5) baslik ≤80 (uydurma sayı/iddia varsa boş); müzik önerisi
   const bas = typeof o.baslik === "string" ? kes(duz(o.baslik), EDITOR_AI_SINIR.baslik) : "";
   const mz = nesne(o.muzik_onerisi) ? o.muzik_onerisi : {};
   return {
@@ -287,7 +328,11 @@ async function aiKurgu(c, id) {
     if (r.failed.includes("mo")) hata("kredi", 402, { gerekli: dusen, bakiye: Math.max(0, mmax - m.vg) * K.birim });
     hata("daily_limit", 429, { max: EDITOR_AI_GUN });
   }
-  const iade = () => db.batch(decr(db, day, it));
+  // İade atarsa (D1 kesintisi) asıl hata kodu korunur; ham hata 500'e dönmez. Kredi o durumda düşmüş kalır, loglanır
+  // (generate.js stock/tts ve aivideo-klip iade kalıbı).
+  const iade = async () => {
+    try { await db.batch(decr(db, day, it)); } catch (e) { console.log("editor_ai iade", e?.message?.slice(0, 80)); }
+  };
   const olc = (x, ok) => kaydet(env, c.ctx, { ozellik: EDITOR_AI_OZELLIK, kullanici: uid, site: c.site, model: x.model }, x.usage, x.ms, ok);
 
   let o;

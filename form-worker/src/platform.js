@@ -22,6 +22,7 @@ import { RADAR_ROUTES } from "./radar.js";
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar, ekOzet } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
+import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai); maliyet sekmesi göstergesi aynı
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
@@ -2486,10 +2487,10 @@ const smcAdminCost = costRoute(async c => {
       SUM(CASE WHEN ${sf}r.day = ? THEN r.musd END) bugun_m, SUM(CASE WHEN ${sf}r.day = ? THEN r.n ELSE 0 END) bugun_n,
       SUM(CASE WHEN ${sf}r.day >= ? THEN r.musd END) ay_m, SUM(CASE WHEN ${sf}r.day >= ? THEN r.n ELSE 0 END) ay_n,
       SUM(CASE WHEN ${sf}r.day < ? THEN r.musd END) gecen_m, SUM(CASE WHEN ${sf}r.day < ? THEN r.n ELSE 0 END) gecen_n,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.musd END) av_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.n ELSE 0 END) av_n,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} THEN r.musd END) av_m,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} THEN r.n ELSE 0 END) av_n,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
+      SUM(CASE WHEN r.day = ? AND ${tavanOzellikSql("r")} AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
     gecenBas, f.bugun, ...sa, f.bugun, ...sa, f.bugun, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, f.bugun, f.bugun, f.bugun, f.bugun),
     all("SELECT model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at FROM llm_price ORDER BY model, gecerli_gun DESC"),
     all("SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar"),

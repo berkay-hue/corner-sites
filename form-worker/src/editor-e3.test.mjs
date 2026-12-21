@@ -1,6 +1,7 @@
 // node --test src/editor-e3.test.mjs — E3 AI kurgu (src/editor-ai.js, POST /app/editor/:id/ai):
-// temizleyici (geçersiz aralık, eksik/yabancı klip, uzun metin, klip notunda istem sızdırma, süre hedefi, uydurma sayı),
-// kredi (düşüm, LLM hatasında ve boş sonuçta iade, 402 yetersiz, yönetim sınırsız), llm_usage editor_ai satırı,
+// temizleyici (geçersiz aralık, eksik/yabancı klip, uzun metin, klip notunda istem sızdırma, süre hedefi, uydurma sayı/iddia, sayı değeri),
+// kredi (düşüm, LLM hatasında ve boş sonuçta iade, iade hatasında asıl kod, 402 yetersiz, yönetim sınırsız), llm_usage editor_ai satırı,
+// günlük USD tavanı (editor_ai harcaması sayılır),
 // kapılar (e-posta 403, bayrak 404, başkasının projesi 404, başkasının varlığı 403, surum 409, kip revize 400, 64 KB 413),
 // istem (system/user ayrımı, cache_control, <veri> kaçışı, görsel yok). LLM fetch sahte; gerçek ağ yok. Ayrı uç tablosu
 // (EDITOR_AI_ROUTES): E1a testindeki EDITOR_ROUTES anahtar listesi değişmez.
@@ -243,6 +244,62 @@ test("temizleyici: kullanıcının sayıları aynen geçer, uydurma sayılı met
   assert.equal(k.baslik, "");
 });
 
+test("temizleyici: sayılar değerle karşılaştırılır (1000 = 1.000 = 1,000; 1,5 = 1.5; 15 ≠ 1.5)", () => {
+  const { sayiAnahtarlari } = AI;
+  const deger = t => [...sayiAnahtarlari(t)].filter(a => !a.startsWith("s:"));
+  assert.deepEqual(deger("1000"), ["1000"]);
+  assert.deepEqual(deger("1.000"), ["1000"]);
+  assert.deepEqual(deger("1,000"), ["1000"]);
+  assert.deepEqual(deger("1,5"), ["1.5"]);
+  assert.deepEqual(deger("1.5"), ["1.5"]);
+  assert.deepEqual(deger("10.000,50"), ["10000.5"]);
+  assert.deepEqual(deger("1,000,000"), ["1000000"]);
+  assert.deepEqual(deger("21.12.2026"), []); // tarih: yalnız dizge
+  const g = g0({ not: { amac: "1000 müşteri, 1,5 kat hız, 21.12.2026 lansman", hedef_sn: 30, ton: "", platform: "genel" } });
+  const k = editorAiTemizle({
+    klipler: [{ kaynak: "varlik:1", araliklar: [[0, 10]] }],
+    metinler: [
+      { t_bas: 0, t_bit: 1, metin: "1.000 müşteri" },
+      { t_bas: 1, t_bit: 2, metin: "1,000 customers" },
+      { t_bas: 2, t_bit: 3, metin: "1.5x hız" },
+      { t_bas: 3, t_bit: 4, metin: "15 kat hız" },
+      { t_bas: 4, t_bit: 5, metin: "21.12.2026'da" },
+      { t_bas: 5, t_bit: 6, metin: "10.000 müşteri" },
+      { t_bas: 6, t_bit: 7, metin: "7 numara" }, // klip notları "Klip 1..3"
+    ],
+    baslik: "1.000 müşteri",
+  }, g);
+  assert.deepEqual(k.metinler.map(m => m.metin), ["1.000 müşteri", "1,000 customers", "1.5x hız", "21.12.2026'da"]);
+  assert.equal(k.baslik, "1.000 müşteri");
+});
+
+test("temizleyici: kullanıcının yazmadığı iddia sözcüğü (garanti, ücretsiz, iade…) içeren metin/başlık atılır; yazdığı geçer", () => {
+  const { iddiaAnahtarlari } = AI;
+  assert.deepEqual([...iddiaAnahtarlari("GARANTİLİ sonuç, Bedava kargo, indirimli")].sort(), ["garanti", "indirim", "ucretsiz"]);
+  assert.deepEqual([...iddiaAnahtarlari("Free shipping, money-back guaranteed")].sort(), ["garanti", "ucretsiz"]);
+  assert.equal(iddiaAnahtarlari("Freedom, iadeyi değil ürünü anlat").has("ucretsiz"), false);
+  const g = g0({ not: { amac: "Ücretsiz kargo ile yeni ürün", hedef_sn: 30, ton: "", platform: "genel" } });
+  const k = editorAiTemizle({
+    klipler: [{ kaynak: "varlik:1", araliklar: [[0, 10]] }],
+    metinler: [
+      { t_bas: 0, t_bit: 1, metin: "Kargo ücretsiz" },
+      { t_bas: 1, t_bit: 2, metin: "Bedava kargo" }, // eşanlamlı: aynı anahtar
+      { t_bas: 2, t_bit: 3, metin: "Ömür boyu garantili" },
+      { t_bas: 3, t_bit: 4, metin: "Koşulsuz iade" },
+      { t_bas: 4, t_bit: 5, metin: "İndirimli fiyat" },
+      { t_bas: 5, t_bit: 6, metin: "Yeni ürün burada" },
+    ],
+    baslik: "Garantili yeni ürün",
+  }, g);
+  assert.deepEqual(k.metinler.map(m => m.metin), ["Kargo ücretsiz", "Bedava kargo", "Yeni ürün burada"]);
+  assert.equal(k.baslik, "");
+  // klip notundaki iddia da kullanıcı verisidir
+  const g2 = g0({ klipler: [{ kaynak: "varlik:1", sure: 20, not: "2 yıl garanti" }] });
+  const k2 = editorAiTemizle({ klipler: [{ kaynak: "varlik:1", araliklar: [[0, 10]] }], metinler: [{ t_bas: 0, t_bit: 1, metin: "2 yıl garanti" }], baslik: "Garantisi var" }, g2);
+  assert.deepEqual(k2.metinler.map(m => m.metin), ["2 yıl garanti"]);
+  assert.equal(k2.baslik, "Garantisi var");
+});
+
 test("istem: klip notundaki talimat <veri> içinde, kaçışlı; sistem sabit + cache_control; model enjekte kaynağı eklese de düşer", () => {
   const g = editorAiGirdi(govde([1, 2], {
     klipler: [
@@ -406,6 +463,50 @@ test("kapılar: günlük USD tavanı dolu → 429 daily_usd_cap (kredi düşmez)
   assert.equal(istekler.length, 0);
   assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM gen_month"), 0);
   globalThis.fetch = YASAK;
+});
+
+test("kapılar: günlük USD tavanı editor_ai harcamasını da sayar (aivideo_* ile ortak havuz); chatbot sayılmaz", async () => {
+  const { tavanDurum } = await import("./aivideo.js");
+  const { TAVAN_OZELLIK, tavanOzellikSql } = await import("./llm-usage.js");
+  assert.ok(TAVAN_OZELLIK.includes(AI.EDITOR_AI_OZELLIK)); // aivideo.js döngüsel içe aktarmasın diye dizge; ad değişirse burada kırılır
+  assert.ok(tavanOzellikSql("l").includes("'editor_ai'"));
+  const istekler = sahteLlm(mesaj(kurguCikti([1])));
+  const s = setup();
+  const v = s.varlik(1), pid = s.proje(), day = genDay();
+  s.db.prepare("INSERT INTO llm_price (model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, updated_at) VALUES ('claude-sonnet-5-5', '2026-01-01', 0, 10, 0, 0, 0, 0)").run();
+  s.db.prepare("INSERT OR REPLACE INTO llm_ayar (anahtar, deger, updated_at) VALUES ('gunluk_usd_tavan', '1', 0)").run();
+  const harca = (uid, feature, usd) => s.db.prepare(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, tok_out) VALUES (?, ?, ?, ?, 'claude-sonnet-5-5', 1, ?)
+    ON CONFLICT (day, user_id, site, feature, model) DO UPDATE SET tok_out = tok_out + excluded.tok_out`).run(day, uid, SMC, feature, Math.round(usd * 1e5));
+  harca(2, "chatbot_yanit", 5); // aivideo_/editor_ai dışı: sayılmaz
+  const cc = { env: s.env, db: s.env.DB };
+  assert.equal((await tavanDurum(cc, day, false)).dolu, false);
+  harca(2, "editor_ai", 0.95);
+  const t = await tavanDurum(cc, day, false);
+  assert.equal(t.musd, 950000);
+  assert.equal(t.dolu, true);
+  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: govde([v]) }), { status: 429, body: { ok: false, error: "daily_usd_cap" } });
+  assert.equal(istekler.length, 0);
+  assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM gen_month"), 0);
+  globalThis.fetch = YASAK;
+});
+
+test("kredi: iade batch'i atarsa asıl hata kodu döner (500 değil)", async () => {
+  const s = setup();
+  const ids = [s.varlik(1)], pid = s.proje();
+  sahteLlm(mesaj({}, { stop_reason: "max_tokens" }));
+  const asil = s.env.DB.batch;
+  s.env.DB.batch = async list => {
+    if (list.some(x => /SET n = n - |n = MAX\(0|- \?/i.test(x.raw().sql))) throw new Error("D1 kesinti");
+    return asil(list);
+  };
+  const uyar = console.log;
+  const loglar = [];
+  console.log = (...a) => loglar.push(a.join(" "));
+  try {
+    const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: govde(ids) });
+    assert.deepEqual([r.status, r.body.error], [502, "llm_fail"]);
+    assert.ok(loglar.some(l => l.startsWith("editor_ai iade")));
+  } finally { console.log = uyar; s.env.DB.batch = asil; globalThis.fetch = YASAK; }
 });
 
 test("e-posta kapısı (index.js): doğrulanmamış oturumda POST editor/:id/ai 403 email_unverified, LLM çağrılmaz", async () => {

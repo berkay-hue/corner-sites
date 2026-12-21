@@ -18,7 +18,7 @@
 
 import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemSistemiYar, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
-import { llmJson, LlmError } from "./llm.js";
+import { llmJson, LlmError } from "./llm.js"; import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai)
 import { siteConf } from "./sites.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
 import {
@@ -967,7 +967,7 @@ export async function yonetimMi(c, uid) {
 // aylık kredi tavanı: yönetimde harcanan + plan büyüklüğü (en az 100) → kalan hiç bitmez, gösterim makul kalır
 export const ayTavan = (P, vg, yon) => yon ? (Number(vg) || 0) + Math.max(Number(P.video_gorsel) || 0, 100) : P.video_gorsel;
 
-// 0036 tabloları: ayarlar + bugünkü aivideo_* maliyeti (µUSD = token × USD/MTok, platform.js costCte ile aynı formül) ve fiyatsız
+// 0036 tabloları: ayarlar + bugünkü aivideo_* ve editor_ai (tavanOzellikSql) maliyeti (µUSD = token × USD/MTok, platform.js costCte ile aynı formül) ve fiyatsız
 // modellerin çıkış tokeni. Tablo yoksa atar (çağıran 503 migration_pending). 18.12 kapsam: TAVAN_SQL anahtarı (sabit, ek sorgu/bind yok).
 const tavanSql = kosul => `SELECT
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_usd_tavan') AS tavan,
@@ -978,10 +978,10 @@ const tavanSql = kosul => `SELECT
           SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_istem,
           SUM(CASE WHEN l.feature = 'aivideo_sahne' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_sahne
      FROM llm_usage l JOIN llm_price p ON p.model = l.model AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
-     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\'${kosul}) m,
+     WHERE l.day = ? AND ${tavanOzellikSql("l")}${kosul}) m,
   (SELECT SUM(l.tok_out) AS tok_fiyatsiz, SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_out END) AS tok_istem,
           SUM(CASE WHEN l.feature = 'aivideo_sahne' THEN l.tok_out END) AS tok_sahne FROM llm_usage l
-     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\'${kosul} AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) f`;
+     WHERE l.day = ? AND ${tavanOzellikSql("l")}${kosul} AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) f`;
 export const TAVAN_SQL = (k => Object.freeze({ ortak: tavanSql(""), yonetim: tavanSql(` AND l.user_id IN ${k}`), diger: tavanSql(` AND l.user_id NOT IN ${k}`) }))("(SELECT up.user_id FROM user_perms up WHERE up.perm = 'admin')");
 const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
 
