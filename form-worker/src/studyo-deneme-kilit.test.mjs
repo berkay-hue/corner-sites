@@ -93,7 +93,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f12",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f1", "editor-cizelge.js": "f1",
+    "editor.css": "f2", "editor-cizelge.js": "f1", "editor-oynat.js": "f1", "editor.js": "f1",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
@@ -124,8 +124,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   for (const ad of ["varlik-sayfa.js", "varlik.css", "varlik-kit.js"]) assert.equal(sayi[ad], 2, ad);
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
-  /* E1a: editor.css + editor-cizelge.js yalnız Editör sayfalarında */
-  for (const ad of ["editor.css", "editor-cizelge.js"]) assert.equal(sayi[ad], 2, ad);
+  /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */
+  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js"]) assert.equal(sayi[ad], 2, ad);
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);

@@ -179,14 +179,17 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes(`<title>${T('Editör', 'Editor')} · Social Media Corner</title>`));
     // dil değiştirici karşı sayfanın Editör'üne gider
     assert.ok(H.includes(T('<a href="/en/editor" hreflang="en" lang="en" data-sabit>', '<a href="/editor" hreflang="tr" lang="tr" data-sabit>')), 'dil bağlantısı');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f1">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f2">'));
     assert.ok(!H.includes('/assets/varlik.css'), 'varlik.css yok');
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f1" defer', '/assets/smc-hesap.js?v=f29" defer',
+    // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → editor.js, smc-hesap'tan ÖNCE (defer sırası)
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f1" defer', '/assets/editor-oynat.js?v=f1" defer',
+      '/assets/editor.js?v=f1" defer', '/assets/smc-hesap.js?v=f29" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f16" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, smc-hesap, ust-hesap, hak-cip');
-    // 1. adım: editor.js / editor-oynat.js henüz yok, etiketleri de yok (404 olmaz); Kütüphane sayfa betikleri taşınmadı
-    for (const yok of ['/assets/editor.js', '/assets/editor-oynat.js', '/assets/varlik-sayfa.js', '/assets/varlik-kit.js', '/assets/rakip-radar']) {
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, editor, smc-hesap, ust-hesap, hak-cip');
+    for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
+    // Kütüphane sayfa betikleri taşınmadı
+    for (const yok of ['/assets/varlik-sayfa.js', '/assets/varlik-kit.js', '/assets/rakip-radar']) {
       assert.ok(!H.includes(yok), 'olmamalı: ' + yok);
     }
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1, 'tek h1');
@@ -210,13 +213,13 @@ for (const [dil, H] of Object.entries(SAYFA)) {
 }
 
 test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli, forced-colors bloğu', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f1'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f2'));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(CSS), 'hex renk yok');
   assert.ok(!/\brgba?\(|\bhsla?\(/.test(CSS), 'rgb/hsl yok');
   assert.ok(!/z-index\s*:\s*-?\d/.test(CSS), 'sayısal z-index yok');
   assert.ok(!/!important/.test(CSS), '!important yok');
   assert.ok(CSS.includes('@media (forced-colors:active)'), 'forced-colors');
-  const secici = CSS.replace(/\/\*[^]*?\*\//g, '').replace(/\{[^{}]*\}/g, '\n').split(/[\n,]/).map((s) => s.trim()).filter((s) => s && !s.startsWith('@') && s !== '}');
+  const secici = CSS.replace(/\/\*[^]*?\*\//g, '').replace(/@[^{;]*\{/g, '\n').replace(/\{[^{}]*\}/g, '\n').split(/[\n,]/).map((s) => s.trim()).filter((s) => s && !s.startsWith('@') && s !== '}');
   for (const s of secici) assert.ok(/\.ed-|body\[data-sayfa="editor"\]/.test(s), 'ed- dışı seçici: ' + s);
 });
 
@@ -547,4 +550,341 @@ test('oranBoyut / yerlesim / sureBicim', () => {
   assert.deepEqual(C.yerlesim(0, 0, 1080, 1920, 'kapla'), { x: 0, y: 0, w: 1080, h: 1920 }, 'boyut bilinmiyor: hedefi doldur');
   assert.deepEqual(['0', 0, 0.04, 0.05, 9.96, 59.95, 60, 61.25, 3599.9, -3, NaN].map(C.sureBicim),
     ['0:00.0', '0:00.0', '0:00.0', '0:00.1', '0:10.0', '1:00.0', '1:00.0', '1:01.3', '59:59.9', '0:00.0', '0:00.0']);
+});
+
+/* ==== 2. adım: editor.js (sayfa) + editor-oynat.js (önizleme) ==== */
+const ED_SRC = oku('assets/editor.js');
+const OYN_SRC = oku('assets/editor-oynat.js');
+const req = createRequire(import.meta.url);
+const E = req(fileURLToPath(new URL('assets/editor.js', kok)));
+const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
+const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
+
+test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f1'));
+  assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f1'));
+  for (const [ad, src] of [['editor.js', ED_SRC], ['editor-oynat.js', OYN_SRC]]) {
+    const kod = kodYalin(src);
+    for (const yasak of ['fetch(', 'XMLHttpRequest', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'eval(', 'new Function', 'document.write',
+      'localStorage', 'sessionStorage', '.style.cssText', "setAttribute('style'", 'setAttribute("style"', 'sendBeacon']) {
+      assert.ok(!kod.includes(yasak), ad + ' yasak: ' + yasak);
+    }
+  }
+  // oynatıcı hiç ağ isteği yapmaz (URL'yi o.url verir); istek yalnız editor.js'te ve yalnız /app/editor uçlarına
+  assert.ok(!kodYalin(OYN_SRC).includes('istek('), 'oynatıcıda istek yok');
+  const yollar = [...ED_SRC.matchAll(/a\.istek\('([^']*)'(?:\+[^,]*)?,'([A-Z]+)'/g)].map((m) => m[2] + ' ' + m[1]);
+  assert.deepEqual(yollar.sort(), ['GET /app/editor', 'GET /app/editor/', 'POST /app/editor', 'POST /app/editor/', 'PUT /app/editor/'].sort());
+  assert.ok(ED_SRC.includes("a.istek('/app/editor/'+p.id+'/sil','POST')"), 'sil ucu');
+  // tüm istekler uygulama() içinde: bayrak kararından sonra
+  const ui = ED_SRC.indexOf('function uygulama(');
+  assert.ok(ui > 0 && ED_SRC.indexOf('a.istek(') > ui, 'istek bayrak kararından önce çağrılmaz');
+  const w1 = {}, w2 = {};
+  vm.runInNewContext(ED_SRC, { window: w1 });
+  vm.runInNewContext(OYN_SRC, { window: w2 });
+  assert.equal(w1.smcEditorBasla, w1.smcEditor.basla);
+  assert.deepEqual(Object.keys(w1.smcEditor).sort(), Object.keys(E).sort());
+  assert.deepEqual(Object.keys(w2.smcEditorOynat).sort(), Object.keys(O).sort());
+});
+
+test('TR/EN metinler: iki modülde aynı anahtarlar, boş yok, EN\'de Türkçe harf yok, yer tutucular eşit', () => {
+  for (const [ad, M] of [['editor.js', E.M], ['editor-oynat.js', O.M]]) {
+    assert.deepEqual(Object.keys(M.tr).sort(), Object.keys(M.en).sort(), ad + ' anahtarlar');
+    for (const k of Object.keys(M.tr)) {
+      assert.ok(M.tr[k] && M.en[k], ad + ' boş: ' + k);
+      assert.ok(!/[çğıöşüÇĞİÖŞÜ]/.test(M.en[k]), ad + ' EN Türkçe harf: ' + k);
+      const yt = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+      assert.equal(yt(M.tr[k]), yt(M.en[k]), ad + ' yer tutucu: ' + k);
+    }
+  }
+  assert.equal(E.metin('en', 'limit', { max: 50 }).includes('50'), true);
+  assert.equal(E.metin('xx', 'kaydet'), E.M.tr.kaydet, 'bilinmeyen dil TR');
+  assert.equal(O.metin('en', 'tuval'), 'Preview');
+});
+
+test('bayrakKarar: ÖRNEK → ornek; acik true → acik; false → kapali; null → hata; hak yoksa bekle', () => {
+  assert.equal(E.bayrakKarar(undefined, true), 'ornek');
+  assert.equal(E.bayrakKarar({ editor: { acik: false } }, true), 'ornek');
+  assert.equal(E.bayrakKarar({ editor: { acik: true } }, false), 'acik');
+  assert.equal(E.bayrakKarar({ editor: { acik: false } }, false), 'kapali');
+  assert.equal(E.bayrakKarar({ editor: { acik: null } }, false), 'hata');
+  for (const h of [undefined, null, {}, { editor: null }, { editor: 'x' }]) assert.equal(E.bayrakKarar(h, false), 'bekle');
+  // "editor !== true" kuralı: true dışındaki her değer açmaz
+  for (const v of [1, 'true', undefined, {}]) assert.equal(E.bayrakKarar({ editor: { acik: v } }, false), 'kapali');
+});
+
+function sahteBelge() {
+  const kokEl = { hidden: false }, kapali = { hidden: true }, dinleyici = {};
+  return {
+    kokEl, kapali, dinleyici,
+    getElementById: (id) => (id === 'ed-kok' ? kokEl : id === 'ed-kapali' ? kapali : null),
+    addEventListener: (t, f) => { (dinleyici[t] = dinleyici[t] || []).push(f); },
+    removeEventListener: (t, f) => { dinleyici[t] = (dinleyici[t] || []).filter((g) => g !== f); },
+    createElement: () => { throw new Error('DOM çizilmemeli'); },
+  };
+}
+function baslaVm(hak, { ornek = false, olay } = {}) {
+  const d = sahteBelge(), istekler = [], bildirim = [], zaman = [];
+  const win = { document: d, smcHak: hak, location: { search: '?proje=7', pathname: '/editor', hash: '' } };
+  win.window = win;
+  vm.runInNewContext(ED_SRC, { window: win, setTimeout: (f, ms) => { zaman.push([f, ms]); return zaman.length; }, clearTimeout: () => {} });
+  const a = {
+    istek: (...x) => { istekler.push(x); return new Promise(() => {}); },
+    bildir: (m, t) => bildirim.push([m, t]), genelHata: () => bildirim.push(['genel']),
+    mesgul: () => () => {}, bosMu: () => false, dlgAc: () => {}, ORNEK: ornek, dil: 'tr', kullanici: null,
+  };
+  win.smcEditorBasla(a);
+  if (olay !== undefined) for (const f of d.dinleyici['smc:editor'] || []) f({ detail: olay });
+  return { d, istekler, bildirim, zaman, win };
+}
+
+test('basla (vm): bayrak kapalı → boş durum görünür, #ed-kok gizli, HİÇ istek yok, DOM çizilmez', () => {
+  const r = baslaVm({ editor: { acik: false } });
+  assert.equal(r.istekler.length, 0);
+  assert.equal(r.d.kapali.hidden, false);
+  assert.equal(r.d.kokEl.hidden, true);
+  assert.equal(r.bildirim.length, 0);
+  assert.equal(r.zaman.length, 0, 'bekleme zamanlayıcısı kurulmaz');
+});
+
+test('basla (vm): hak-cip yanıtı yoksa smc:editor beklenir; olay kapalı → istek yok; 15 sn yedek de istek atmaz', () => {
+  const r = baslaVm(undefined);
+  assert.equal(r.istekler.length, 0);
+  assert.equal((r.d.dinleyici['smc:editor'] || []).length, 1, 'olay dinleniyor');
+  assert.equal(r.zaman[0][1], 15000);
+  for (const f of r.d.dinleyici['smc:editor']) f({ detail: { acik: false } });
+  assert.equal(r.istekler.length, 0);
+  assert.equal(r.d.kapali.hidden, false);
+  assert.equal((r.d.dinleyici['smc:editor'] || []).length, 0, 'dinleyici kaldırıldı');
+  r.zaman[0][0](); // geç kalan yedek: çift karar yok
+  assert.equal(r.istekler.length, 0);
+  assert.equal(r.bildirim.length, 0);
+  // yedek süre doldu, hak hâlâ yok → hata bildirimi, istek yok
+  const r2 = baslaVm(undefined);
+  r2.zaman[0][0]();
+  assert.equal(r2.istekler.length, 0);
+  assert.equal(r2.d.kapali.hidden, true, 'hata kapalı durumu göstermez');
+  assert.deepEqual(r2.bildirim, [[E.M.tr.ag, 'hata']]);
+  // hak okunamadı (null) → hata bildirimi, istek yok
+  const r3 = baslaVm({ editor: { acik: null } });
+  assert.equal(r3.istekler.length, 0);
+  assert.equal(r3.bildirim.length, 1);
+});
+
+test('basla (vm): bayrak açık ama modüller yoksa genel hata, istek yok; açıkken ?proje= ile GET /app/editor/:id', () => {
+  const r = baslaVm({ editor: { acik: true } });
+  assert.equal(r.istekler.length, 0);
+  assert.deepEqual(r.bildirim, [[E.M.tr.genel, 'hata']]);
+  // modüller yüklüyken: ?proje=7 doğrudan projeyi açar (ilk istek); DOM'a dokunmadan yanıt beklenir
+  const d = sahteBelge(), istekler = [];
+  d.createElement = () => ({ canPlayType: () => '' });
+  const win = { document: d, smcHak: { editor: { acik: true } }, location: { search: '?proje=7', pathname: '/editor', hash: '' },
+    smcEditorCizelge: C, smcEditorOynat: O, smcVarlik: {} };
+  vm.runInNewContext(ED_SRC, { window: win, setTimeout, clearTimeout, Intl, Promise });
+  win.smcEditorBasla({ istek: (...x) => { istekler.push(x); return new Promise(() => {}); }, bildir() {}, genelHata() {},
+    mesgul: () => () => {}, bosMu: () => false, dlgAc() {}, ORNEK: false, dil: 'tr' });
+  assert.deepEqual(istekler, [['/app/editor/7', 'GET']]);
+});
+
+test('projeIdOku / tarihCoz / projeJson / kipAl', () => {
+  assert.equal(E.projeIdOku('?proje=12'), 12);
+  assert.equal(E.projeIdOku('?a=1&proje=5&b=2'), 5);
+  for (const s of ['', '?proje=', '?proje=abc', '?proje=1x', '?xproje=3', null]) assert.equal(E.projeIdOku(s), 0, String(s));
+  assert.equal(E.tarihCoz('2026-12-21 05:50:00').toISOString(), '2026-12-21T05:50:00.000Z');
+  for (const s of ['2026-12-21T05:50:00Z', '', null, '2026-13-45 99:99:99']) assert.equal(E.tarihCoz(s), null, String(s));
+  const j = E.projeJson(C, '{"surum":1,"oran":"1:1","klipler":[],"kip":"sigdir"}');
+  assert.equal(j.oran, '1:1'); assert.equal(E.kipAl(j), 'sigdir');
+  const b = E.projeJson(C, '{bozuk');
+  assert.deepEqual(b, C.yeniProje('9:16'));
+  assert.equal(E.projeJson(C, { surum: 1, oran: '4:3' }).oran, '9:16');
+  assert.deepEqual(E.projeJson(C, { surum: 1, oran: '16:9' }).klipler, []);
+  assert.equal(E.kipAl({ kip: 'kapla' }), 'kapla'); assert.equal(E.kipAl({ kip: 'x' }), 'kapla'); assert.equal(E.kipAl(null), 'kapla');
+});
+
+test('kayitGovde: sunucu PUT şeması {json, surum, created_at[, ad]} — surum + created_at hep gider, ad yalnız değiştiyse', () => {
+  const json = C.yeniProje('9:16');
+  const D = { json, surum: 3, created_at: '2026-12-21 05:00:00', ad: 'Tanıtım', kayitliAd: 'Tanıtım', id: 9, kayitli: '{}' };
+  const g = E.kayitGovde(D);
+  assert.deepEqual(Object.keys(g).sort(), ['created_at', 'json', 'surum']);
+  assert.equal(g.json, json); assert.equal(g.surum, 3); assert.equal(g.created_at, '2026-12-21 05:00:00');
+  const g2 = E.kayitGovde({ ...D, ad: 'Yeni ad' });
+  assert.deepEqual(Object.keys(g2).sort(), ['ad', 'created_at', 'json', 'surum']);
+  assert.equal(g2.ad, 'Yeni ad');
+  // sunucunun okuduğu alanların dışında alan yok (id/kayitli gibi istemci durumu sızmaz)
+  for (const k of Object.keys(g2)) assert.ok(['json', 'surum', 'ad', 'created_at'].includes(k), k);
+  // gövde, sunucu doğrulamasından (C.dogrula = projeDogrula) geçer ve 64 KB sınırını aşmaz
+  assert.equal(C.dogrula(g.json), null);
+  assert.equal(C.dogrula(g2.json), null);
+  assert.ok(Number.isSafeInteger(g.surum) && g.surum > 0, 'surum pozitif tamsayı');
+  assert.equal(typeof g.created_at, 'string', 'created_at dize (sunucu: string değilse 400)');
+  // editor.js PUT'u kayitGovde ile kurar
+  assert.ok(/var govde=kayitGovde\(/.test(ED_SRC) || /kayitGovde\(\{/.test(ED_SRC) || /kayitGovde\(p\)/.test(ED_SRC), 'PUT gövdesi kayitGovde');
+});
+
+test('kayitYorum: 200 → yeni sürüm; 409 → "Proje başka sekmede değişti" / "Project changed in another tab" + güncel sürüm; diğerleri', () => {
+  assert.deepEqual(E.kayitYorum({ _s: 200, ok: true, proje: { id: 1, surum: 4 } }, 'tr'), { durum: 'ok', surum: 4 });
+  const c = E.kayitYorum({ _s: 409, ok: false, error: 'surum', surum: 6 }, 'tr');
+  assert.equal(c.durum, 'cakisma'); assert.equal(c.surum, 6);
+  assert.ok(c.metin.startsWith('Proje başka sekmede değişti'), c.metin);
+  const ce = E.kayitYorum({ _s: 409, error: 'surum' }, 'en');
+  assert.ok(ce.metin.startsWith('Project changed in another tab'), ce.metin);
+  assert.equal(ce.surum, null);
+  assert.ok(E.M.tr.yeniden && E.M.en.yeniden, 'Yeniden yükle düğmesi metni');
+  assert.equal(E.M.tr.yeniden, 'Yeniden yükle'); assert.equal(E.M.en.yeniden, 'Reload');
+  for (const j of [{ _s: 0, error: 'network' }, { _s: 401 }, { _s: 403, error: 'email_unverified' }, null]) {
+    assert.equal(E.kayitYorum(j, 'tr').durum, 'genel', JSON.stringify(j));
+  }
+  assert.deepEqual(E.kayitYorum({ _s: 403, error: 'varlik', id: 5 }, 'en'), { durum: 'hata', metin: E.M.en.varlik });
+  assert.deepEqual(E.kayitYorum({ _s: 413, error: 'boyut' }, 'tr'), { durum: 'hata', metin: E.M.tr.boyut_asim });
+  assert.deepEqual(E.kayitYorum({ _s: 404, error: 'not_found' }, 'tr'), { durum: 'hata', metin: E.M.tr.proje_yok });
+  // 409 akışı: afiş + Yeniden yükle; otomatik kayıt yok (zamanlayıcıyla PUT yok)
+  assert.ok(ED_SRC.includes("'ed-cakisma'") || ED_SRC.includes('ed-cakisma'), 'çakışma afişi');
+  const put = ED_SRC.indexOf("'PUT'");
+  assert.ok(put > 0);
+  assert.ok(!/setInterval/.test(kodYalin(ED_SRC)), 'setInterval yok (otomatik kayıt yok)');
+  assert.ok(ED_SRC.includes("addEventListener('beforeunload'"), 'kaydedilmemiş değişiklik uyarısı');
+});
+
+test('hataMetin: sunucu hata kodları → TR/EN metin', () => {
+  const v = (j, dil = 'tr') => E.hataMetin(j, dil);
+  assert.equal(v({ _s: 0, error: 'network' }), E.M.tr.ag);
+  assert.equal(v({ _s: 429, error: 'limit', max: 50 }), E.metin('tr', 'limit', { max: 50 }));
+  assert.ok(v({ _s: 429, error: 'limit', max: 50 }, 'en').includes('50'));
+  assert.equal(v({ _s: 429, error: 'rate' }), E.M.tr.cok_istek);
+  assert.equal(v({ _s: 400, error: 'varlik_tur' }, 'en'), E.M.en.varlik_tur);
+  assert.equal(v({ _s: 400, error: 'bad_input', field: 'ad' }), E.M.tr.ad_gecersiz);
+  assert.equal(v({ _s: 400, error: 'bad_input', field: 'json.klipler' }), E.M.tr.bad_input);
+  assert.equal(v({ _s: 503, error: 'not_ready' }, 'en'), E.M.en.not_ready);
+  assert.equal(v({ _s: 500 }), E.M.tr.genel);
+});
+
+test('HEVC: canPlayType tipi; .mov açılamazsa engel (hevc / oynatilamaz), açılırsa uyarı; mp4 sorun yok', () => {
+  assert.equal(E.HEVC_TIP, 'video/mp4; codecs="hvc1"');
+  assert.ok(ED_SRC.includes('canPlayType(HEVC_TIP)'), 'canPlayType denetimi');
+  const mov = { type: 'video/quicktime', name: 'IMG_1.MOV' }, mp4 = { type: 'video/mp4', name: 'a.mp4' };
+  assert.deepEqual(E.hevcKarar(mov, false, false), { engel: true, kod: 'hevc' });
+  assert.deepEqual(E.hevcKarar(mov, true, false), { engel: true, kod: 'oynatilamaz' });
+  assert.deepEqual(E.hevcKarar(mov, false, true), { engel: false, kod: 'hevc_uyari' });
+  assert.deepEqual(E.hevcKarar(mov, true, null), { engel: false, kod: 'hevc_uyari' });
+  assert.deepEqual(E.hevcKarar({ type: '', name: 'klip.mov' }, false, true), { engel: false, kod: 'hevc_uyari' });
+  assert.equal(E.hevcKarar(mp4, false, true), null);
+  assert.equal(E.hevcKarar(mp4, false, null), null);
+  assert.deepEqual(E.hevcKarar(mp4, false, false), { engel: true, kod: 'oynatilamaz' });
+  assert.equal(E.hevcKarar(null, false, null), null);
+  for (const k of ['hevc', 'hevc_uyari', 'oynatilamaz']) {
+    assert.ok(E.M.tr[k] && E.M.en[k], 'metin ' + k);
+  }
+  assert.ok(/HEVC/.test(E.M.tr.hevc) && /HEVC/.test(E.M.en.hevc));
+});
+
+test('Dışa aktar: HTML\'de devre dışı + Yakında/Coming soon; editor.js etkinleştirmez ve dinlemez', () => {
+  for (const [dil, H] of Object.entries(SAYFA)) {
+    const m = H.match(/<button[^>]*id="ed-disa"[^>]*>/);
+    assert.ok(m && /\sdisabled[\s>]/.test(m[0]), dil + ' disabled');
+    assert.ok(H.includes(dil === 'en' ? '>Coming soon</span>' : '>Yakında</span>'), dil + ' rozet');
+  }
+  const kod = kodYalin(ED_SRC);
+  assert.ok(!kod.includes('ed-disa'), 'editor.js dışa aktar düğmesine dokunmaz (E1b)');
+  assert.ok(!/\.disabled\s*=\s*false/.test(kod) || !kod.includes('ed-disa'));
+});
+
+test('editor.html / en: E1a iletişim kutuları (kütüphane seçici video/görsel, sil, çık) ve EN metinleri', () => {
+  for (const [dil, H] of Object.entries(SAYFA)) {
+    const en = dil === 'en';
+    for (const id of ['dlg-ed-sec', 'dlg-ed-sil', 'dlg-ed-terk', 'ed-sec-izgara', 'ed-sec-daha', 'ed-sec-durum', 'ed-sil-evet', 'ed-sil-metin', 'ed-terk-evet']) {
+      assert.equal(H.split(`id="${id}"`).length - 1, 1, dil + ' ' + id);
+      assert.ok(ED_SRC.includes(`'${id}'`), 'editor.js kullanır: ' + id);
+    }
+    assert.ok(H.includes('data-ed-tur="video" aria-pressed="true"') && H.includes('data-ed-tur="gorsel" aria-pressed="false"'), dil + ' tür düğmeleri');
+    assert.ok(!/data-ed-tur="(logo|ses|belge)"/.test(H), 'yalnız video/görsel');
+    assert.ok(H.includes(en ? '>Add from library</h2>' : '>Kütüphaneden ekle</h2>'), dil + ' başlık');
+    const dlg = H.slice(H.indexOf('<dialog'), H.lastIndexOf('</dialog>'));
+    if (en) assert.ok(!/[çğıöşüÇĞİÖŞÜ]/.test(dlg), 'EN iletişim kutularında Türkçe harf yok');
+  }
+});
+
+/* ---- editor-oynat.js saf havuz mantığı ---- */
+const VK = (id, bas = 0, bit = 3) => ({ kaynak: 'varlik:' + id, tur: 'video', bas, bit });
+const GK = (id, bit = 3) => ({ kaynak: 'varlik:' + id, tur: 'gorsel', bas: 0, bit });
+
+test('havuzPlan: şimdiki video + sıradaki farklı kaynaklı video, en çok 2; görseller atlanır', () => {
+  assert.equal(O.HAVUZ, 2);
+  const L = [VK(1), VK(1, 3, 5), GK(2), VK(3), VK(4)];
+  assert.deepEqual(O.havuzPlan(L, 0), ['varlik:1', 'varlik:3'], 'aynı kaynağın ikinci parçası ikinci yuvayı almaz');
+  assert.deepEqual(O.havuzPlan(L, 2), ['varlik:3'], 'görselde: sıradaki video önden yüklenir');
+  assert.deepEqual(O.havuzPlan(L, 3), ['varlik:3', 'varlik:4']);
+  assert.deepEqual(O.havuzPlan(L, 4), ['varlik:4']);
+  assert.deepEqual(O.havuzPlan([], 0), []);
+  assert.deepEqual(O.havuzPlan(null, 0), []);
+  assert.deepEqual(O.havuzPlan(L, -1), ['varlik:1', 'varlik:3']);
+  assert.deepEqual(O.gorselPlan(L, 0), ['varlik:2']);
+  assert.deepEqual(O.gorselPlan([GK(1), GK(1), GK(2), GK(3)], 0), ['varlik:1', 'varlik:2']);
+  // her konumda ve rastgele çizelgelerde plan ≤ HAVUZ, tekrarsız
+  let tohum = 7; const rnd = () => (tohum = (tohum * 48271) % 2147483647) / 2147483647;
+  for (let n = 0; n < 200; n++) {
+    const L2 = Array.from({ length: 1 + Math.floor(rnd() * 12) }, () => (rnd() < 0.3 ? GK(1 + Math.floor(rnd() * 4)) : VK(1 + Math.floor(rnd() * 5))));
+    for (let i = 0; i < L2.length; i++) {
+      for (const p of [O.havuzPlan(L2, i), O.gorselPlan(L2, i)]) {
+        assert.ok(p.length <= 2 && new Set(p).size === p.length, JSON.stringify(p));
+      }
+    }
+  }
+});
+
+test('slotAta: her zaman 2 yuva; plandaki kaynak yerinde kalır (yeniden yüklenmez); düşen boşalır; oynatma boyunca en çok 2 <video>', () => {
+  assert.deepEqual(O.slotAta([], ['a', 'b']), ['a', 'b']);
+  assert.deepEqual(O.slotAta(['a', 'b'], ['b', 'c']), ['c', 'b'], 'b yerinde, a düştü, c boşa');
+  assert.deepEqual(O.slotAta(['a', 'b'], ['b']), ['', 'b']);
+  assert.deepEqual(O.slotAta(['a', ''], ['a', 'x']), ['a', 'x']);
+  assert.deepEqual(O.slotAta(null, []), ['', '']);
+  assert.deepEqual(O.slotAta(['a', 'b'], ['c', 'd', 'e']).filter(Boolean).length, 2, 'fazla plan yuva açmaz');
+  // çizelgeyi baştan sona yürüt: yuva sayısı hiçbir an 2'yi aşmaz, şimdiki klip hep yüklü, aynı kaynak yeniden yüklenmez
+  const L = [VK(1), VK(2), VK(1, 3, 6), GK(9), VK(3), VK(3, 3, 4), VK(4), GK(8), VK(5)];
+  let yuva = ['', ''], yukleme = 0;
+  for (let i = 0; i < L.length; i++) {
+    const hedef = O.slotAta(yuva, O.havuzPlan(L, i));
+    assert.equal(hedef.length, 2);
+    for (let s = 0; s < 2; s++) if (hedef[s] && hedef[s] !== yuva[s]) yukleme++;
+    for (let s = 0; s < 2; s++) if (yuva[s] && hedef.includes(yuva[s])) assert.equal(hedef[s], yuva[s], 'yerinde kalır');
+    if (O.videoMu(L[i])) assert.ok(hedef.includes(L[i].kaynak), i + ': şimdiki klip yüklü');
+    yuva = hedef;
+  }
+  assert.ok(yukleme <= 7, 'gereksiz yeniden yükleme yok: ' + yukleme);
+  // olustur yalnız havuzKur içinde ve yalnız HAVUZ yuvaya <video> yaratır
+  const kod = kodYalin(OYN_SRC);
+  assert.equal((kod.match(/createElement\('video'\)/g) || []).length, 1, 'tek <video> yaratma noktası');
+  assert.ok(/for\(var s=0;s<HAVUZ;s\+\+\)\{[^]*?if\(!yuvalar\[s\]\)yuvalar\[s\]=yuvaYap\(\)/.test(kod), 'yuva yalnız s<HAVUZ için');
+  assert.ok(kod.includes("v.crossOrigin='anonymous'"), 'crossOrigin anonymous (tuval kirlenmez)');
+  assert.ok(kod.includes('requestVideoFrameCallback') && kod.includes("'timeupdate'"), 'rVFC + timeupdate yedeği');
+});
+
+test('olustur (vm, sahte DOM): uzun çizelgede git() ile gezinirken en çok 2 <video> yaratılır, düşen yuvanın src\'si bırakılır', async () => {
+  const videolar = [];
+  const sahteEl = (tag) => {
+    const e = { tag, attr: {}, dinle: {}, src: '', currentTime: 0, paused: true, videoWidth: 0, videoHeight: 0,
+      setAttribute(k, v) { this.attr[k] = v; }, removeAttribute(k) { delete this.attr[k]; if (k === 'src') this.src = ''; },
+      addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }, removeEventListener() {},
+      load() {}, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } };
+    if (tag === 'video') videolar.push(e);
+    return e;
+  };
+  const belge = { createElement: sahteEl };
+  const tuval = { width: 0, height: 0, getContext: () => ({ clearRect() {}, drawImage() {} }) };
+  const win = { document: belge, performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame() {} };
+  vm.runInNewContext(OYN_SRC, { window: win, Promise, Map, Math, setTimeout, clearTimeout });
+  const urller = [];
+  const P = win.smcEditorOynat.olustur({ belge, C, tuval, url: (k, t) => { urller.push(t + ' ' + k); return 'https://x/' + k; }, olay() {}, birak() {} });
+  const L = [VK(1), VK(2), VK(3), GK(9), VK(4), VK(5), VK(6)];
+  P.yukle(L, '9:16', 'kapla');
+  await new Promise((r) => setImmediate(r));
+  assert.ok(videolar.length <= 2, 'ilk yükleme: ' + videolar.length);
+  for (let t = 0; t <= C.toplamSure(L); t += 1.5) {
+    P.git(t);
+    await new Promise((r) => setImmediate(r));
+    assert.ok(videolar.length <= 2, 't=' + t + ': ' + videolar.length + ' <video>');
+    assert.ok(P.yuklu().length <= 2, 't=' + t + ' yüklü: ' + P.yuklu());
+  }
+  assert.equal(tuval.width, C.oranBoyut('9:16', O.ONIZ_KISA).w);
+  assert.ok(urller.some((u) => u.startsWith('gorsel ')), 'görsel için URL');
+  P.yokEt();
+  assert.ok(videolar.every((v) => !v.src), 'yokEt tüm src\'leri bırakır');
 });
