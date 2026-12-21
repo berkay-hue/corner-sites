@@ -29,12 +29,10 @@ binding = "MEDYA"
 id = "9aa65d550349475b9a9233fca82e269d"
 
 # K1 Kütüphane deposu (src/varlik.js, /app/varlik + imzalı /v/<id>): kullanıcı dosyaları kalıcı, üst veri D1 marka_varlik (0050).
-# Kova smc-varlik henüz açılmadı (R2 ödeme yöntemi Berkay'da); bağlama yokken uçlar 503 not_ready.
-# Kova yokken bağlama açık kalırsa main'den her wrangler deploy düşer; kova açılınca (wrangler r2 bucket create smc-varlik)
-# aşağıdaki üç satırın yorumu kaldırılıp yayınlanır.
-# [[r2_buckets]]
-# binding = "VARLIK"
-# bucket_name = "smc-varlik"
+# Kova smc-varlik 21.12'de açıldı (R2 Berkay hesabında etkin). Bağlama kaldırılırsa uçlar 503 not_ready döner.
+[[r2_buckets]]
+binding = "VARLIK"
+bucket_name = "smc-varlik"
 
 [vars]
 MAIL_TO = "berkay@saascorner.co"
