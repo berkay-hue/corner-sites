@@ -3,7 +3,7 @@
 //   kısa video kırpma, 0.1 sn altı sahne birleştirme, 200 klip tavanı, geçersiz girdi null; 64 KB sınırında etiketler düşer.
 // - Çıktı sunucu projeDogrula'dan (editor.js) geçer; 4:5 sunucuda da kabul (EDITOR_ORAN; form-worker yayını gerekir).
 // - hataMetni: 403 plan_required → yükseltme yolu, 401/403 oturum, 404 kapalı, 413 kota, 429 limit, ağ.
-// - Sayfa: ai-video.html TR/EN betik sırası (editore f1 → aivideo f37); kilitli durumda Pro rozetli bağlantı fiyat sayfasına
+// - Sayfa: ai-video.html TR/EN betik sırası (editore f1 → aivideo f38); kilitli durumda Pro rozetli bağlantı fiyat sayfasına
 //   (#pl-pro); onay penceresi aktarılamayan alanları aktarmadan ÖNCE yazar; taslak değişmez; HTML dizesi yok.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -163,11 +163,11 @@ test('kilit: Pro rozetli bağlantı fiyat sayfasına (#pl-pro), plan hatasında 
   assert.ok(SRC.includes("h.Authorization='Bearer '+t") && !/console\./.test(SRC), 'jeton yalnız başlıkta');
 });
 
-test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f37\'den önce; aivideo.js EDA bağlı; aivideo.css av-ed stilleri; editor.html 4:5', () => {
+test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f38\'den önce; aivideo.js EDA bağlı; aivideo.css av-ed stilleri; editor.html 4:5', () => {
   for (const ad of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(ad);
     assert.equal(H.split('<script src="/assets/aivideo-editore.js?v=f1" defer></script>').length - 1, 1, ad);
-    assert.ok(H.indexOf('aivideo-editore.js?v=f1') < H.indexOf('/assets/aivideo.js?v=f37'), ad + ': sıra');
+    assert.ok(H.indexOf('aivideo-editore.js?v=f1') < H.indexOf('/assets/aivideo.js?v=f38'), ad + ': sıra');
   }
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes('var EDA=w.SmcAvEditore&&w.SmcAvEditore.kur?w.SmcAvEditore.kur({EN:EN,yer:E,sonra:iptal'));
