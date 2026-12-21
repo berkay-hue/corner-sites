@@ -342,8 +342,12 @@ test('E2 AI Video modülleri ve editor-cizelge değişmedi', () => {
   const dosyalar = ['aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'varlik-kit.js', 'editor-cizelge.js']
     .map((d) => 'sites/app.socialmediacorner.co/assets/' + d);
   let taban = null;
-  try { taban = execFileSync('git', ['-C', ag, 'merge-base', 'HEAD', 'smc-editor-e5-istemci'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
-  catch (_) { taban = null; }
+  // Taban yalnız E5 dalı HEAD'in atasıysa (yığılı geliştirme) kullanılır; squash merge sonrası
+  // (main'de) eski yerel dal ata değildir ve aradaki E1b değişikliklerini yanlışlıkla fark sayardı.
+  try {
+    execFileSync('git', ['-C', ag, 'merge-base', '--is-ancestor', 'smc-editor-e5-istemci', 'HEAD'], { stdio: 'ignore' });
+    taban = execFileSync('git', ['-C', ag, 'merge-base', 'HEAD', 'smc-editor-e5-istemci'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch (_) { taban = null; }
   if (!taban) {
     try { taban = execFileSync('git', ['-C', ag, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
     catch (_) { return; } // git yoksa (paket) atla
