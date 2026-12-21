@@ -1217,15 +1217,19 @@ function basla(a){
     }
 
     /* ---- çizelge ---- */
+    /* f10 (E1r): AI Video'dan "Editörde düzenle" ile gelen klip sahne etiketini (x.etiket, sunucu olduğu gibi saklar) taşır; çizelgede ve seçili klipte gösterilir */
+    function klipEtiket(x){return x&&typeof x.etiket==='string'?x.etiket.replace(/\s+/g,' ').trim().slice(0,80):''}
     function cizelgeCiz(odakla){
       var ol=U.ol,k=kl();temizle(ol);U.bos.hidden=k.length>0;
       k.forEach(function(x,i){
         var li=el('li','ed-klip'+(i===S.sec?' ed-klip--secili':''));li.draggable=true;
         li.style.setProperty('--ed-g',String(Math.max(C.klipSure(x),SB.MIN_SURE)));
-        var tur=x.tur==='gorsel'?'gorsel':'video',s=C.sureBicim(C.klipSure(x));
+        var tur=x.tur==='gorsel'?'gorsel':'video',s=C.sureBicim(C.klipSure(x)),et=klipEtiket(x);
         var D6=kok.smcEditorDisa,uz=D6&&typeof D6.klipUyari==='function'?D6.klipUyari(x,C):null;
-        var b=dugme('ed-klip-sec',null,{'aria-pressed':i===S.sec?'true':'false','aria-label':T('klip',{n:i+1,tur:T(tur),s:s})+(uz?'. '+D6.metin(DIL,'klip_uzun_rozet',uz.p):'')});
-        b.appendChild(ikon(tur));b.appendChild(el('span','ed-klip-n',String(i+1)));b.appendChild(el('span','ed-klip-s',s));
+        var b=dugme('ed-klip-sec',null,{'aria-pressed':i===S.sec?'true':'false','aria-label':T('klip',{n:i+1,tur:T(tur),s:s})+(et?' – '+et:'')+(uz?'. '+D6.metin(DIL,'klip_uzun_rozet',uz.p):'')});
+        b.appendChild(ikon(tur));b.appendChild(el('span','ed-klip-n',String(i+1)));
+        if(et){var be=el('span','ed-klip-e ck-kes',et);be.title=et;b.appendChild(be)}
+        b.appendChild(el('span','ed-klip-s',s));
         // E6a ekleme anı uyarısı: dışa aktarma klip başına 180 sn sınırını aşan klipte rozet (ayrıntı araç çubuğu uyarı listesinde)
         if(uz)b.appendChild(el('span','ed6-rozet',D6.metin(DIL,'klip_uzun_rozet',uz.p),{'aria-hidden':'true'}));
         b.addEventListener('click',function(){secKur(i)});
@@ -1394,7 +1398,7 @@ function basla(a){
       var ic=U.secili;temizle(ic);var k=kl(),i=S.sec,x=k[i];
       if(!x){ic.appendChild(el('p','ince',T('secili_yok')));return}
       var tur=x.tur==='gorsel'?'gorsel':'video';
-      ic.appendChild(el('p','ed-secili-ad',T('klip',{n:i+1,tur:T(tur),s:C.sureBicim(C.klipSure(x))})));
+      var et=klipEtiket(x);ic.appendChild(el('p','ed-secili-ad',T('klip',{n:i+1,tur:T(tur),s:C.sureBicim(C.klipSure(x))})+(et?' – '+et:'')));
       function kirp(d2,an){
         var kk=kl(),y=C.kirp(kk,S.sec,d2);if(y!==kk){jsonKur({klipler:y},'kirp:'+S.sec+':'+an);degisti(false,'secili')}
         var son=kl()[S.sec],bas=C.klipBaslangic(kl(),S.sec);

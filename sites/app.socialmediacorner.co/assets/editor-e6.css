@@ -75,3 +75,6 @@
   .ed-sec-b[aria-pressed="true"]{border-color:Highlight;outline:1px solid Highlight}
   .ed6-arac-b[aria-disabled="true"]{color:GrayText}
 }
+
+/* E1r: AI Video sahne etiketi klip düğmesinde (tek satır, kesilir; tam metin title + aria-label) */
+.ed-klip-e{flex:1 1 auto;color:var(--ink2)}
