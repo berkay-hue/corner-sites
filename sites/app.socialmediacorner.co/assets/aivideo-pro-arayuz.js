@@ -1,5 +1,5 @@
 /* F19-9 Viral Pro arayüzü (yalnız aivideo-vp-kapi.js yükler: /gen/quota aivideo_pro alanı = sunucu kapısı geçti).
-   E2: Editör › Viral Pro sekmesinin #avp-panel bölümüne kurulur (kart çerçevesi yok, kökün önüne eklenmez; sekme geçişi vp-kapi'de);
+   E2/E1r: AI Video › Viral Pro sekmesinin #avp-panel bölümüne kurulur (kart çerçevesi yok, kökün önüne eklenmez; sekme geçişi vp-kapi'de);
    aivideo.js'e ve standart/Yaratıcı/Viral akışına dokunmaz.
    Giriş: serbest istem (sohbet gibi), Pro rozeti, biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.

@@ -1,4 +1,4 @@
-/* F19-9 Viral Pro arayüzü (aivideo-pro-arayuz.js); E2 (p5): Editör › Viral Pro sekmesinin #avp-panel'i, kart çerçevesi yok, tam genişlik. Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
+/* F19-9 Viral Pro arayüzü (aivideo-pro-arayuz.js); E2 (p5): AI Video › Viral Pro sekmesinin #avp-panel'i, kart çerçevesi yok, tam genişlik. Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
    Yalnız Pro kapısını geçen hesapta yüklenir (aivideo-vp-kapi.js). Görünürlük hidden özniteliğiyle. */
 .avp-panel{display:grid;justify-items:start;gap:var(--s3);min-width:0;padding-block:var(--s2)}
 .avp-panel>*{max-width:100%}

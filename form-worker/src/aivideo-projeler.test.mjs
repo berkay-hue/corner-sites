@@ -148,7 +148,7 @@ test("modül: yasak API ve ağ yok", () => {
   assert.ok(!/[​-‏‪-‮⁦-⁩]/.test(KAYNAK), "kaynakta çıplak bidi karakteri yok");
 });
 
-test("aivideo.js: son proje otomatik açılır, Yeni oluştur, URL parametreleri", () => {
+test("aivideo.js: (E1r) açılışta başlangıç formu + son taslaklar listesi; ?taslak ile o proje açılır, Yeni oluştur, URL parametreleri", () => {
   assert.ok(/cipYaz\(kalan\);otoAc\(\);/.test(AV), "studyoKur otoAc ile biter");
   const p = kes(AV, "function otoParam(");
   for (const k of ["'taslak'", "'draft'", "'yeni'", "'new'"]) assert.ok(p.includes(k), k);
@@ -157,10 +157,11 @@ test("aivideo.js: son proje otomatik açılır, Yeni oluştur, URL parametreleri
   assert.ok(p.includes("/^[A-Za-z0-9_-]{8,64}$/"), "id deseni");
   const o = kes(AV, "function otoAc(");
   assert.ok(o.includes("if(otoYapildi){baslangic();return}otoYapildi=true"), "sayfa başına bir kez");
-  assert.ok(o.includes("r.yeni||!w.indexedDB"));
+  assert.ok(o.includes("r.yeni||!r.var_||!w.indexedDB"), "E1r: parametresiz açılış son projeye atlamaz, başlangıç formu");
   assert.ok(o.includes("setTimeout(") && o.includes("4000"), "takılırsa seçim ekranı");
   assert.ok(o.includes("acTaslak(t,true"), "otomatik açılışta odak zorlanmaz");
-  for (const s of ["Son projen açıldı · ", "Your latest project opened · ", "İstenen proje bu cihazda bulunamadı. ", "The requested project was not found on this device. "]) assert.ok(o.includes(s), s);
+  for (const s of ["Proje açıldı · ", "Project opened · ", "İstenen proje bu cihazda bulunamadı. ", "The requested project was not found on this device. ", "aşağıdaki son taslaklardan", "recent drafts below"]) assert.ok(o.includes(s), s);
+  assert.ok(!AV.includes("Son projen açıldı") && !AV.includes("Your latest project opened"), "son projeye otomatik atlama kalktı");
   assert.ok(kes(AV, "function otoNot(").includes("duyur(m)"), "aria-live duyurusu");
   assert.ok(/function goster\(fn,sessiz\)/.test(AV));
   const y = kes(AV, "function yeniOlustur(");
@@ -183,7 +184,10 @@ test("aivideo.js: son proje otomatik açılır, Yeni oluştur, URL parametreleri
   const k = kes(AV, "function taslakKaydet(");
   assert.ok(k.includes("var p=P;") && !k.includes("if(P&&P.kayitDurum)") && (k.match(/P===p&&p\.kayitDurum/g) || []).length === 2);
   assert.ok(!AV.includes("'Yeni proje'"), "eski 'Yeni proje' düğmesi kalmadı");
-  assert.ok(AV.includes("Son projeye dön: ") && AV.includes("Back to latest project: "));
+  /* E1r §10.1: "Son projeye dön" yerine formun altında en çok 3 son taslak (düğme + tarih) */
+  assert.ok(!AV.includes("Son projeye dön: ") && !AV.includes("Back to latest project: "));
+  assert.ok(AV.includes("T('Son taslaklar','Recent drafts')") && AV.includes("l.slice(0,3)") && AV.includes("T('Taslağı aç: ','Open draft: ')"));
+  assert.ok(AV.includes("s.appendChild(f);s.appendChild(sonL);"), "son taslaklar başlangıç formunun hemen altında");
   assert.ok(AV.split("\n").length <= 900);
 });
 

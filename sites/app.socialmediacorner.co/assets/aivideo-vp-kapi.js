@@ -4,7 +4,9 @@
    Yanıt kaynağı: studyo-kabuk.js'in çağırdığı smcHak.av(r) sarılır (ek istek yok). Sarma kurulmadan önce yanıt gelmişse
    (smcHak.aivideo.acik === true) ve oturum varsa tek bir /gen/quota isteği atılır. Dosya adları birleştirerek kurulur.
    E2 (p5) Viral Pro sekmesi: Pro arayüzü artık #aivideo-kok'un önüne kart koymaz, #avp-panel'e kurulur (yükleme #avp-panel ister).
-   Editör sekme şeridindeki Viral Pro bağlantısı (data-ed-sekme="viral-pro", hak-cip vpLink) ve ?sekme=viral-pro (EN ?tab=viral-pro):
+   E1r (p6): şerit Editör'den ayrıldı, AI Video sayfasının kendi alt sekmesidir (nav.av-serit: AI Video | Viral Pro, data-av-sekme).
+   Şeridin tamamı data-viralpro taşır (hak-cip vpLink): Pro yoksa şerit hiç görünmez. Bu dosya Pro yanıtına göre şeridi açar/gizler.
+   Viral Pro sekmesi (data-av-sekme="viral-pro") ve ?sekme=viral-pro (EN ?tab=viral-pro):
    hak varsa sayfa içinde geçilir (#aivideo-kok gizlenir, #avp-panel görünür, aria-current taşınır, URL history.replaceState ile,
    yeniden yükleme yok); hak yoksa ya da yanıt Pro alanı taşımıyorsa parametre silinir ve AI Video sekmesine düşülür.
    Hak ipucu (sessionStorage smc-viralpro + smc-aivideo = '1') varsa yanıt beklenmeden geçilir; yanıt hayır derse geri düşülür. */
@@ -46,7 +48,8 @@
   try { EN = (d.documentElement.getAttribute('lang') || '').slice(0, 2) === 'en'; } catch (e) { EN = false; }
   function konum() { try { return w.location || null; } catch (e) { return null; } }
   function istendi() { var l = konum(); return !!l && /[?&](sekme|tab)=viral-pro(&|$)/.test(l.search || ''); }
-  function sekmeler() { return typeof d.querySelectorAll === 'function' ? [].slice.call(d.querySelectorAll('nav.ed-sekme a[data-ed-sekme]')) : []; }
+  function sekmeler() { return typeof d.querySelectorAll === 'function' ? [].slice.call(d.querySelectorAll('nav.av-serit a[data-av-sekme]')) : []; }
+  function serit(acik) { var n = typeof d.querySelector === 'function' ? d.querySelector('nav.av-serit') : null; if (n) n.hidden = !acik; }
   function adres(vp) {
     var l = konum();
     if (!l || !w.history || typeof w.history.replaceState !== 'function') return;
@@ -60,10 +63,11 @@
     kok.hidden = vp;
     panel.hidden = !vp;
     var ana = d.getElementById('icerik');
-    if (ana && typeof ana.setAttribute === 'function') { if (vp) ana.setAttribute('data-ed-sekme', SEKME); else ana.removeAttribute('data-ed-sekme'); }
+    if (ana && typeof ana.setAttribute === 'function') { if (vp) ana.setAttribute('data-av-sekme', SEKME); else ana.removeAttribute('data-av-sekme'); }
     sekmeler().forEach(function (a) {
-      if (a.getAttribute('data-ed-sekme') === ad) { a.setAttribute('aria-current', 'page'); a.hidden = false; } else a.removeAttribute('aria-current');
+      if (a.getAttribute('data-av-sekme') === ad) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    if (vp) serit(true);
     if (vp && !panel.firstChild && typeof d.createElement === 'function') {   // Pro betikleri gelene dek kısa bekleme satırı (kur() temizler)
       var b = d.createElement('p');
       b.className = 'avp-bekle';
@@ -72,13 +76,13 @@
       panel.appendChild(b);
     }
     if (url) adres(vp);
-    if (w.SmcEdSekme && typeof w.SmcEdSekme.yenile === 'function') w.SmcEdSekme.yenile();
+    if (w.SmcAvSekme && typeof w.SmcAvSekme.yenile === 'function') w.SmcAvSekme.yenile();
   }
   function vpEtkin() { var a = d.getElementById('avp-panel'); return !!a && a.hidden === false; }
-  function dus() {   // hak yok: Viral Pro sekmesi gizli, parametre silinir, AI Video sekmesine düşülür
+  function dus() {   // hak yok: şerit gizli (tek sekmelik şerit yok), parametre silinir, AI Video sekmesine düşülür
     hak = false;
-    sekmeler().forEach(function (a) { if (a.getAttribute('data-ed-sekme') === SEKME) a.hidden = true; });
     if (istendi() || vpEtkin()) sec('ai-video', true);
+    serit(false);
   }
   function yanit(r) {
     if (!r || typeof r !== 'object') return;
@@ -86,16 +90,16 @@
     if (r.aivideo_pro && gecerli(r.aivideo_pro)) {
       hak = true;
       yukle(r.aivideo_pro);
-      sekmeler().forEach(function (a) { if (a.getAttribute('data-ed-sekme') === SEKME) a.hidden = false; });
+      serit(true);
       if (istendi() && !vpEtkin()) sec(SEKME, false);
     } else dus();
   }
   if (typeof d.addEventListener === 'function') {
     d.addEventListener('click', function (e) {
-      var a = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('nav.ed-sekme a[data-ed-sekme]') : null;
+      var a = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('nav.av-serit a[data-av-sekme]') : null;
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var ad = a.getAttribute('data-ed-sekme');
-      if (ad !== SEKME && ad !== 'ai-video') return;   // Projeler gerçek sayfa geçişidir
+      var ad = a.getAttribute('data-av-sekme');
+      if (ad !== SEKME && ad !== 'ai-video') return;
       if (!d.getElementById('aivideo-kok') || !d.getElementById('avp-panel') || (ad === SEKME && hak === false)) return;
       e.preventDefault();
       if (a.getAttribute('aria-current') !== 'page') sec(ad, true);

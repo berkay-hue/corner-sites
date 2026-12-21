@@ -1,8 +1,8 @@
 // SMC Editör E1a (21.12) istemci, 1. adım: sayfa iskeleti + menü bağlantısı + paylaşılan kabuk kayıtları + editor-cizelge.js saf işlevleri.
-// - 41 menülü sayfada (kök, en/, hesap/, en/hesap/) Kısa video'nun hemen ardından tek [data-editor] bağlantısı (tam biçim; E1: ayrı AI Video
-//   bağlantısı yok, ai-video.html ve editor.html'de Editör aria-current taşır).
+// - 41 menülü sayfada (kök, en/, hesap/, en/hesap/) AI Video'nun hemen ardından tek [data-editor] bağlantısı (tam biçim).
+//   E1r (UX-PLAN §10): AI Video ve Editör yine iki ayrı menü maddesi; /editor'da sekme şeridi yok.
 // - YOL / R_RE / DONUS_RE / YEREL_TAM / palet satırları; hak-cip ed() vm'de (bayrak → görünürlük + önbellek + olay), ku() → ed() zinciri;
-//   E1: editor kapalı + aivideo açık → Editör görünür ve /ai-video'ya gider; vp() [data-viralpro] + smc-viralpro; ≥1e6 → "Sınırsız".
+//   vp() [data-viralpro] + smc-viralpro (AI Video sayfasındaki Viral Pro sekmesi); ≥1e6 → "Sınırsız".
 // - editor.html + en/editor.html yapısı, CSP (satır içi betik/stil/olay yok), ?v değerleri; editor.css yalnız kit/panel belirteçleri.
 // - editor-cizelge.js (Node require): kırpma sınırları, oynatma başında bölme uç durumları, sıra, silme, toplam süre, an → klip,
 //   sunucu şemasıyla uyumlu serileştirme, UTF-8 bayt ile 64 KB sınırı. Sunucu editor.js bu dalda yoksa (E1a sunucu main'de) sunucu
@@ -64,22 +64,24 @@ const link = (en, kendi) => {
 };
 
 /* ---- menü + kabuk ---- */
-test(`menü: ${menulu.length} sayfada Kısa video'nun hemen ardından tek Editör bağlantısı (tam biçim), AI Video bağlantısı yok`, () => {
+test(`menü: ${menulu.length} sayfada AI Video'nun hemen ardından tek Editör bağlantısı (tam biçim)`, () => {
   assert.equal(menulu.length, 41, 'menülü sayfa sayısı ' + menulu.length);
   for (const [ad, H] of menulu) {
-    const en = ad.startsWith('en/'), kendi = /^(en\/)?(editor|ai-video)\.html$/.test(ad);
+    const en = ad.startsWith('en/'), kendi = ad === 'editor.html' || ad === 'en/editor.html';
     assert.equal((H.match(/\sdata-editor[\s>]/g) || []).length, 1, ad + ': tek data-editor');
-    assert.ok(!/\sdata-aivideo[\s>=]/.test(H), ad + ': data-aivideo yok');
     const beklenen = link(en, kendi);
     assert.equal(H.split(beklenen).length - 1, 1, ad + ': bağlantı biçimi');
-    const i = H.indexOf(en ? 'data-ipucu="Short video"' : 'data-ipucu="Kısa video"');
-    assert.ok(i > 0, ad + ': Kısa video bağlantısı');
+    const i = H.indexOf(`<a class="st-link" href="${en ? '/en/ai-video' : '/ai-video'}"`);
+    assert.ok(i > 0, ad + ': AI Video bağlantısı');
     const son = H.indexOf('</a>', i) + 4;
-    assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': Kısa video\'nun hemen ardından');
-    const serit = H.match(/<nav class="ck-sekmeler ed-sekme"[^]*?<\/nav>/);   // E2: şeridin etkin sekmesi ayrıca sayılır
+    assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': AI Video\'nun hemen ardından');
+    const serit = H.match(/<nav class="ck-sekmeler av-serit"[^]*?<\/nav>/);   // E1r: /ai-video'daki AI Video | Viral Pro şeridinin etkin sekmesi ayrıca sayılır
     assert.ok(((serit ? H.replace(serit[0], '') : H).match(/aria-current="page"/g) || []).length <= 1, ad + ': en çok bir aria-current');
-    if (serit) assert.equal((serit[0].match(/aria-current="page"/g) || []).length, 1, ad + ': şeritte tek etkin sekme');
-    if (kendi) assert.ok(H.includes(`href="${en ? '/en/library' : '/kutuphane'}" hidden data-kutuphane`), ad + ': Kütüphane gizli başlar');
+    assert.equal(Boolean(serit), /^(en\/)?ai-video\.html$/.test(ad), ad + ': şerit yalnız AI Video sayfasında');
+    if (kendi) {
+      assert.ok(H.includes(`href="${en ? '/en/ai-video' : '/ai-video'}" hidden data-aivideo`), ad + ': AI Video kendi sayfası değil, gizli başlar');
+      assert.ok(H.includes(`href="${en ? '/en/library' : '/kutuphane'}" hidden data-kutuphane`), ad + ': Kütüphane gizli başlar');
+    }
   }
 });
 
@@ -182,51 +184,12 @@ test('hak-cip: ku() ed()\'yi çağırır (av → ku → ed), smcHak.ed dışa a�
   assert.ok(HAK.includes("if(typeof H.ku==='function')H.ku(r)}"), 'av → ku değişmedi');
   const ku = kes(HAK, 'function ku(');
   assert.ok(ku.endsWith("if(typeof H.ed==='function')H.ed(r)}"), 'ku → ed');
-  const geri = "try{var ev=sessionStorage.getItem(EDK),ea=sessionStorage.getItem(AVK)==='1';if(ev==='1'||ev==='k'||ea)edLink(ev==='1',ev==='k',ea)}catch(e){}";
+  const geri = "try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}";
   assert.ok(HAK.includes(geri));
   assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
-  assert.ok(HAK.indexOf("var AVK='smc-aivideo';") < HAK.indexOf(geri), 'AVK geri yüklemeden önce tanımlı');
 });
 
-/* ---- E1: tek Editör (aivideo koşulu), Viral Pro görünürlüğü, Sınırsız çip ---- */
-test('hak-cip ed() E1: yalnız aivideo açıkken Editör görünür, rozetsiz ve /ai-video\'ya gider; editor açık/kilitliyse /editor\'a döner', () => {
-  for (const en of [false, true]) {
-    const depo = {}, linkler = [lk(), lk()], kendi = lk(true);
-    const c = edBaglam(depo, [...linkler, kendi], en);
-    const av = en ? '/en/ai-video' : '/ai-video', ed = en ? '/en/editor' : '/editor';
-    c.ed({ aivideo: true, editor: false });
-    assert.ok(linkler.every((a) => a.hidden === false), 'aivideo açık → görünür');
-    assert.ok([...linkler, kendi].every((a) => a.href === av), 'href /ai-video');
-    assert.ok(!('smc-editor' in depo), 'editor önbelleği açılmaz');
-    assert.equal(c.H.editor.acik, false);
-    c.ed({ aivideo: true, editor: false, editor_kilit: true });
-    assert.ok(linkler.every((a) => a.hidden === false && a.href === av), 'kilit + aivideo → AI Video\'ya, Pro rozeti yok');
-    assert.equal(depo['smc-editor'], 'k');
-    c.ed({ aivideo: true, editor: true });
-    assert.ok(linkler.every((a) => a.hidden === false && a.href === ed), 'editor açık → /editor');
-    c.ed({ aivideo: false, editor: false, editor_kilit: true });
-    assert.ok(linkler.every((a) => a.hidden === false && a.href === ed), 'yalnız kilit → /editor');
-    c.ed({ aivideo: false, editor: false });
-    assert.ok(linkler.every((a) => a.hidden === true), 'ikisi de kapalı → gizli');
-    assert.equal(kendi.hidden, false, 'aria-current="page" (ai-video/editor sayfası) gizlenmez');
-    assert.ok([...linkler, kendi].every((a) => a.href === ed));
-    c.ed(null);
-    assert.ok(linkler.every((a) => a.href === ed && a.hidden === true), 'hata yanıtı değiştirmez');
-  }
-});
-
-test('hak-cip: Editör önbellek geri yüklemesi smc-aivideo ile de çalışır (vm)', () => {
-  const depo = { 'smc-aivideo': '1' }, linkler = [lk(), lk()];
-  const c = edBaglam(depo, linkler);
-  const geri = HAK.match(/^try\{var ev=sessionStorage\.getItem\(EDK\),ea=.*$/m);
-  assert.ok(geri);
-  vm.runInContext("var AVK='smc-aivideo';\n" + geri[0], c);
-  assert.ok(linkler.every((a) => a.hidden === false && a.href === '/ai-video'));
-  depo['smc-editor'] = '1';
-  vm.runInContext(geri[0], c);
-  assert.ok(linkler.every((a) => a.hidden === false && a.href === '/editor'));
-});
-
+/* ---- Viral Pro görünürlüğü (AI Video sekmesi), Sınırsız çip ---- */
 function vpBaglam(depo, ogeler) {
   const olaylar = [];
   const d = {
@@ -284,17 +247,12 @@ test('hak-cip: smc-viralpro yalnız smc-aivideo da "1" iken geri yüklenir (çı
   }
 });
 
-test('E2 sekme şeridi: /editor başlığındaki geçici [data-av-gecis] bağlantısı kalktı; yerine Projeler / AI Video / Viral Pro şeridi (hak-cip avLink seçicisi değişmedi)', () => {
-  assert.ok(kes(HAK, 'function avLink(').includes("d.querySelectorAll('.st-rail a.st-link[data-aivideo],[data-av-gecis]')"));
+test('E1r: /editor sekme şeridi taşımaz (AI Video | Viral Pro şeridi yalnız /ai-video\'da); hak-cip avLink seçicisi E1 öncesindeki gibi', () => {
+  assert.ok(kes(HAK, 'function avLink(').includes("d.querySelectorAll('.st-rail a.st-link[data-aivideo]')"));
+  assert.ok(!HAK.includes('data-av-gecis'), 'geçici geçiş seçicisi yok');
   for (const [dil, H] of Object.entries(SAYFA)) {
-    const on = dil === 'en' ? '/en' : '';
-    assert.equal(H.includes('data-av-gecis'), false, dil + ': geçici geçiş bağlantısı yok');
-    const nav = H.indexOf('<nav class="ck-sekmeler ed-sekme"'), bas = H.indexOf('ed-bas">'), kok = H.indexOf('id="ed-kok"');
-    assert.ok(bas > 0 && nav > bas && nav < kok, dil + ': şerit başlığın altında, #ed-kok üstünde');
-    assert.ok(H.includes(`<a class="ck-sekme" href="${on}/editor" data-ed-sekme="projeler" aria-current="page">`), dil + ': Projeler etkin');
-    assert.ok(H.includes(`<a class="ck-sekme" href="${on}/ai-video" data-ed-sekme="ai-video" hidden>`), dil + ': AI Video sekmesi (aivideo açıkken görünür)');
-    assert.ok(new RegExp(`<a class="ck-sekme" href="${on}/ai-video\\?(sekme|tab)=viral-pro" data-ed-sekme="viral-pro" data-viralpro hidden>Viral Pro</a>`).test(H), dil + ': Viral Pro');
-    assert.ok(H.includes('<div class="ed-bas-eylem"><button') || /<div class="ed-bas-eylem">\s*<button/.test(H), dil + ': başlık eylemlerinde yalnız MP4 düğmesi');
+    for (const y of ['ck-sekmeler', 'ed-sekme', 'data-ed-sekme', 'data-av-gecis', 'data-av-sekme']) assert.equal(H.includes(y), false, dil + ': ' + y + ' yok');
+    assert.ok(/<div class="ed-bas-eylem">\s*<button/.test(H), dil + ': başlık eylemlerinde yalnız MP4 düğmesi');
   }
 });
 
@@ -348,7 +306,7 @@ test('aivideo.js cipYaz + revize notu: gun ≥ 1e5 iken "Sınırsız"/"Unlimited
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes("else if(KALAN)m+=KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı'"));
   assert.ok(AV.includes("if(sayi(k.gun)>=1e5)ek.push(T('sınırsız','unlimited'));else{"));
-  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f36"'), dil);
+  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f37"'), dil);
 });
 
 /* ---- sayfalar ---- */
@@ -365,16 +323,16 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes(`<title>${T('Editör', 'Editor')} · Social Media Corner</title>`));
     // dil değiştirici karşı sayfanın Editör'üne gider
     assert.ok(H.includes(T('<a href="/en/editor" hreflang="en" lang="en" data-sabit>', '<a href="/editor" hreflang="tr" lang="tr" data-sabit>')), 'dil bağlantısı');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f6">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f5">'));
     assert.ok(!H.includes('/assets/varlik.css'), 'varlik.css yok');
     // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → (E1b) aivideo-mux → video-kodla → editor-disa →
     // (E2) aivideo-ses → aivideo-seslendir → aivideo-altyazi → editor-ses → editor.js,
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f2" defer', '/assets/editor-oynat.js?v=f4" defer',
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f3" defer', '/assets/editor-oynat.js?v=f4" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f3" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f1" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f1" defer', '/assets/editor.js?v=f9" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
-      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f18" defer'].map((s) => H.indexOf(s));
+      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
     for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
@@ -403,7 +361,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
 }
 
 test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli, forced-colors bloğu', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f6'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f5'));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(CSS), 'hex renk yok');
   assert.ok(!/\brgba?\(|\bhsla?\(/.test(CSS), 'rgb/hsl yok');
   assert.ok(!/z-index\s*:\s*-?\d/.test(CSS), 'sayısal z-index yok');
@@ -414,7 +372,7 @@ test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli,
 });
 
 test('editor-cizelge.js: DOM/ağ yok, window.smcEditorCizelge + module.exports, ?v başlığı', () => {
-  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f2'));
+  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f3'));
   const kod = CIZ_SRC.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const yasak of ['document', 'fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'innerHTML', 'eval(', 'Function(', 'setTimeout']) {
     assert.ok(!kod.includes(yasak), 'yasak: ' + yasak);
@@ -436,7 +394,7 @@ test('sabitler sunucuyla aynı (main form-worker/src/editor.js değerleri)', () 
   assert.equal(S.KLIP_MAX, 200);
   assert.equal(S.AD_MAX, 80);
   assert.equal(S.DERINLIK, 32);
-  assert.deepEqual([...S.ORAN], ['9:16', '1:1', '16:9']);
+  assert.deepEqual([...S.ORAN], ['9:16', '4:5', '1:1', '16:9']);
   assert.deepEqual([...S.KLIP_TUR], ['video', 'gorsel']);
   assert.ok(S.MIN_SURE > 0 && S.MIN_SURE < S.GORSEL_SURE && S.GORSEL_SURE <= S.GORSEL_MAX);
 });
@@ -730,6 +688,8 @@ test('dogrula: sunucu projeDogrula ile birebir (form-worker/src/editor.js varsa)
 test('oranBoyut / yerlesim / sureBicim', () => {
   assert.deepEqual(C.oranBoyut('9:16'), { w: 1080, h: 1920 });
   assert.deepEqual(C.oranBoyut('1:1'), { w: 1080, h: 1080 });
+  assert.deepEqual(C.oranBoyut('4:5'), { w: 1080, h: 1350 }); // E1r: AI Video 4:5 aktarımı (OLCU 1080×1350 ile aynı)
+  assert.deepEqual(C.oranBoyut('4:5', 720), { w: 720, h: 900 });
   assert.deepEqual(C.oranBoyut('16:9'), { w: 1920, h: 1080 });
   assert.deepEqual(C.oranBoyut('16:9', 720), { w: 1280, h: 720 });
   assert.deepEqual(C.oranBoyut('x', 0), { w: 1080, h: 1920 });

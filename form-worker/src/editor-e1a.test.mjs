@@ -243,7 +243,7 @@ test("şema: surum/oran/klipler/kaynak/bas/bit/ad hataları alanıyla 400", asyn
     [{ ad: "x", json: [] }, { field: "json" }],
     [{ ad: "x", json: "{}" }, { field: "json" }],
     [{ ad: "x", json: proje([], { surum: 2 }) }, { field: "json.surum" }],
-    [{ ad: "x", json: proje([], { oran: "4:5" }) }, { field: "json.oran" }],
+    [{ ad: "x", json: proje([], { oran: "3:4" }) }, { field: "json.oran" }],
     [{ ad: "x", json: proje([], { klipler: {} }) }, { field: "json.klipler", max: 200 }],
     [{ ad: "x", json: proje([], { klipler: Array.from({ length: 201 }, () => k()) }) }, { field: "json.klipler", max: 200 }],
     [{ ad: "x", json: proje([], { klipler: [k(), 5] }) }, { field: "json.klipler", index: 1 }],

@@ -65,11 +65,11 @@ test(`menü: ${menulu.length} sayfada "Bağlı hesaplar"ın hemen ardından tek 
     assert.ok(i > 0, ad + ': Bağlı hesaplar bağlantısı');
     const son = H.indexOf('</a>', i) + 4;
     assert.equal(H.slice(son).trimStart().indexOf(beklenen), 0, ad + ': Bağlı hesaplar\'ın hemen ardından');
-    assert.equal((H.replace(/<nav class="ck-sekmeler ed-sekme"[^]*?<\/nav>/, "").match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
-    /* E1: Oluştur grubu LinkedIn, Kısa video, Editör, Görsel, Blog, Diğer araçlar (ayrı AI Video yok); Kütüphane Marka grubunda kalır */
+    assert.equal((H.replace(/<nav class="ck-sekmeler av-serit"[^]*?<\/nav>/, "").match(/aria-current="page"/g) || []).length <= 1, true, ad + ': en çok bir aria-current');
+    /* E1r: Oluştur grubu LinkedIn, Kısa video, AI Video, Editör, Görsel, Blog, Diğer araçlar (AI Video ile Editör ayrı öğe); Kütüphane Marka grubunda kalır */
     const g0 = H.indexOf('data-grup="olustur"'), g1 = H.indexOf('<details class="st-diger"', g0);
     const hrefler = (H.slice(g0, g1).match(/<a class="st-link" href="[^"]+"/g) || []).map((x) => x.slice(25, -1));
-    assert.deepEqual(hrefler, en ? ['/en/', '/en/video', '/en/editor', '/en/visual', '/en/blog'] : ['/', '/video', '/editor', '/gorsel', '/blog'], ad + ': Oluştur sırası');
+    assert.deepEqual(hrefler, en ? ['/en/', '/en/video', '/en/ai-video', '/en/editor', '/en/visual', '/en/blog'] : ['/', '/video', '/ai-video', '/editor', '/gorsel', '/blog'], ad + ': Oluştur sırası');
     assert.ok(H.indexOf(beklenen) > H.indexOf('data-grup="marka"'), ad + ': Kütüphane Marka grubunda');
   }
 });
@@ -292,7 +292,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f3">'));
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f6" defer', '/assets/smc-hesap.js?v=f30" defer',
-      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f18" defer'].map((s) => H.indexOf(s));
+      '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');
     assert.equal((H.match(/<div id="vk-kok"><\/div>/g) || []).length, 1);
