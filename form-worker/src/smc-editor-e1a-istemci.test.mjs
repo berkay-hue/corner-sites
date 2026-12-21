@@ -328,14 +328,14 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → (E1b) aivideo-mux → video-kodla → editor-disa →
     // (E2) aivideo-ses → aivideo-seslendir → aivideo-altyazi → editor-ses → editor.js,
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f4" defer', '/assets/editor-oynat.js?v=f4" defer',
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f5" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f4" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f4" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f1" defer',
-      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f2" defer', '/assets/editor.js?v=f10" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
+      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f2" defer', '/assets/editor.js?v=f11" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
-    for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, (E6b) editor-iz, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
+    for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'editor-iz.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
     // Kütüphane sayfa betikleri taşınmadı
     for (const yok of ['/assets/varlik-sayfa.js', '/assets/varlik-kit.js', '/assets/rakip-radar']) {
       assert.ok(!H.includes(yok), 'olmamalı: ' + yok);
@@ -372,7 +372,7 @@ test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli,
 });
 
 test('editor-cizelge.js: DOM/ağ yok, window.smcEditorCizelge + module.exports, ?v başlığı', () => {
-  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f4'));
+  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f5'));
   const kod = CIZ_SRC.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const yasak of ['document', 'fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'innerHTML', 'eval(', 'Function(', 'setTimeout']) {
     assert.ok(!kod.includes(yasak), 'yasak: ' + yasak);
@@ -711,7 +711,7 @@ const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
 const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f10'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f11'));
   assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f4'));
   // E3/E4 bağlama: AI ucu (≥75 sn + sinyal) için tek istisna bölgesi; bölge yalnız /app/editor/:id/ai'yi kendi fetch'iyle çağırır
   // (öbür yollar a.istek'e gider: smc-editor-ai-bagla.test.mjs). Bölge dışında yasaklar aynen geçerli.
@@ -720,7 +720,17 @@ test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ 
   const AI_BOLGE = ED_SRC.slice(AI_B, AI_S);
   assert.ok(AI_BOLGE.includes('if(!AI_YOL.test(String(yol||\'\')))return o.istek(yol,yontem,govde);'), 'AI dışı yollar a.istek');
   for (const yasak of ['XMLHttpRequest', 'innerHTML', 'eval(', 'new Function', 'sendBeacon', 'setItem(', 'removeItem(']) assert.ok(!kodYalin(AI_BOLGE).includes(yasak), 'AI bölgesi yasak: ' + yasak);
-  for (const [ad, src] of [['editor.js', ED_SRC.slice(0, AI_B) + ED_SRC.slice(AI_S)], ['editor-oynat.js', OYN_SRC]]) {
+  // E6b: iptal edilebilir yükleme bölgesi (yalnız PUT /app/varlik/:id/dosya, kendi XHR'i abort edilebilir); bölgede fetch/depolama/HTML yok
+  const Y_B = ED_SRC.indexOf('/* ---- E6b bağlama: iptal edilebilir yükleme ----'), Y_S = ED_SRC.indexOf('/* ---- E6b yükleme bölgesi sonu ---- */');
+  assert.ok(Y_B > AI_S && Y_S > Y_B, 'E6b yükleme bölgesi işaretli (AI bölgesinden sonra)');
+  const Y_BOLGE = ED_SRC.slice(Y_B, Y_S);
+  assert.ok(Y_BOLGE.includes("YUKLE_YOL=/^\\/app\\/varlik\\/[1-9]\\d{0,15}\\/dosya$/") && Y_BOLGE.includes("x.open('PUT',api+yol,true)"), 'yalnız dosya PUT ucu');
+  for (const yasak of ['fetch(', 'innerHTML', 'outerHTML', 'eval(', 'new Function', 'sendBeacon', 'setItem(', 'removeItem(', 'localStorage', 'sessionStorage', 'document.write'])
+    assert.ok(!kodYalin(Y_BOLGE).includes(yasak), 'E6b yükleme bölgesi yasak: ' + yasak);
+  const IZ_SRC = oku('assets/editor-iz.js');
+  for (const yasak of ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'localStorage', 'sessionStorage', 'innerHTML', 'eval(', 'new Function'])
+    assert.ok(!kodYalin(IZ_SRC).includes(yasak), 'editor-iz.js yasak: ' + yasak);
+  for (const [ad, src] of [['editor.js', ED_SRC.slice(0, AI_B) + ED_SRC.slice(AI_S, Y_B) + ED_SRC.slice(Y_S)], ['editor-oynat.js', OYN_SRC]]) {
     const kod = kodYalin(src);
     for (const yasak of ['fetch(', 'XMLHttpRequest', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'eval(', 'new Function', 'document.write',
       'localStorage', 'sessionStorage', '.style.cssText', "setAttribute('style'", 'setAttribute("style"', 'sendBeacon']) {

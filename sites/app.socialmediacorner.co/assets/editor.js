@@ -1,4 +1,4 @@
-/* editor.js?v=f10 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f11 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -36,6 +36,10 @@
      İptal / Kaldır) sırayla yüklenir ve tek adımda (C.ekleCok) eklenir. Video 50 MB ön denetimi (V.TUR_MAX.video). Kütüphane
      seçicisinde çoklu seçim (tık seçer, çift tık / Enter hemen ekler). Silme sonrası 8 sn "Geri al". S böl, Boşluk oynat/duraklat
      (yalnız .ed-duzen ve çizelge kapsayıcısında, metin alanı dışında).
+   - E6b görsel iz: editor-iz.js (window.smcEditorIz) yüklendiyse #ed-cizelge süreyle orantılı blokları olan izin liste kutusudur
+     (tutamakla kırpma, oynatma başı, yakınlaştırma, çoklu seçim + tek adımda silme, konuma dosya bırakma); yüklenmezse E6a düğme
+     listesi yedek olarak çizilir. İzde sayı/aralık girişleri seçili klip panelinde "Kesin değer" açılır bölümündedir; #ed-konum DOM'da
+     kalır, gizlenir. Yükleme İptal'i süren PUT'u gerçekten durdurur (yukleKur: kendi XHR'ı abort + V.sil; şifrelemeye dokunmaz).
    DOM'suz saf işlevler module.exports ile Node testine açılır. Metinler M sözlüğünde (tr/en aynı anahtarlar). */
 (function(kok){
 'use strict';
@@ -187,6 +191,10 @@ var M={tr:{
   yer_bekliyor:'Sırada',
   yer_iptal:'İptal edildi',
   yer_iptal_suruyor:'Projeye eklenmeyecek; yükleme başladığı için dosya Kütüphane\'ye yine kaydedilebilir',
+  yer_durdu:'Yükleme durduruldu; dosya Kütüphane\'ye kaydedilmedi',
+  cok_silindi:'{n} klip silindi',
+  kesin_deger:'Kesin değer',
+  cok_secili:'{n} klip seçili; Sil hepsini kaldırır',
   sil_geri:'Klip silindi.',
   sec_cok:'{n} klibi ekle',
   sec_secildi:'{n} öğe seçildi',
@@ -343,6 +351,10 @@ var M={tr:{
   yer_bekliyor:'Queued',
   yer_iptal:'Canceled',
   yer_iptal_suruyor:'Won\'t be added to the project; the upload had already started, so the file may still be saved to your Library',
+  yer_durdu:'Upload stopped; the file wasn\'t saved to your Library',
+  cok_silindi:'{n} clips deleted',
+  kesin_deger:'Exact values',
+  cok_secili:'{n} clips selected; Delete removes them all',
   sil_geri:'Clip deleted.',
   sec_cok:'Add {n} clips',
   sec_secildi:'{n} items selected',
@@ -550,6 +562,87 @@ function aiIstekKur(o){
   };
 }
 /* ---- E3/E4 AI isteği bölgesi sonu ---- */
+/* ---- E6b bağlama: iptal edilebilir yükleme ----
+   varlik.js yukle() XHR'yi dışarı vermez; İptal başlamış yüklemeyi durduramıyordu (dosya Kütüphane'ye yine düşüyordu). varlik.js
+   23 sayfada yüklenir ve şifreleme/K1 akışına bağlı; ona dokunmadan aynı adımlar (V.hazirla → V.olustur → PUT /app/varlik/:id/dosya →
+   V.kucukPut) burada, YALNIZ dosya PUT'u kendi XHR'imizle yürür; iptal() XHR'yi abort eder ve açılmış satırı V.sil ile kaldırır.
+   o = {V, xhr: () => XMLHttpRequest, taban: () => api kökü, jeton: () => oturum}. Önkoşul yoksa yukleKur null döner ve çağıran
+   V.yukle'ye düşer (eski davranış). Dönüş yukle(file, ilerle) → {p: Promise<sonuç>, iptal: () => bool}; sonuç V.yukle ile aynı biçim
+   ({ok:true,id,kucuk} | {ok:false,hata,id?,kaldirildi?}), iptalde {ok:false,iptal:true,id?,kaldirildi?}. iptal() yalnız gerçekten durdurduysa
+   true döner (dosya PUT'u bittiyse false: dosya Kütüphane'dedir). Bu bölgede fetch, oturum deposu yazımı ve innerHTML yoktur (E1a testi). */
+var YUKLE_YOL=/^\/app\/varlik\/[1-9]\d{0,15}\/dosya$/,YUKLE_ZAMAN=300000,YUKLE_AD=120;
+function yukleXhr(w){return w&&typeof w.XMLHttpRequest==='function'?function(){return new w.XMLHttpRequest()}:null}
+function yukleTamsayi(n,ust){n=Math.round(Number(n));return isFinite(n)&&n>0&&n<=ust?n:undefined}
+/* varlik.js yukle() gövdesiyle aynı alanlar (ad temizliği, svg→png adı, en/boy ≤ 20000, süre 0,1 sn) */
+function yukleGovde(h,file){
+  var ad=String(file&&file.name!=null?file.name:'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,YUKLE_AD);
+  if(h.mime==='image/png'&&/\.svg$/i.test(ad))ad=ad.replace(/\.svg$/i,'.png');
+  var g={tur:h.tur,mime:h.mime,boyut:h.govde&&h.govde.size};
+  if(ad)g.ad=ad;
+  var en=yukleTamsayi(h.en,20000),boy=yukleTamsayi(h.boy,20000),sure=h.sure!=null?Math.min(36000,Math.max(0,Math.round(h.sure*10)/10)):undefined;
+  if(en)g.en=en;if(boy)g.boy=boy;if(sure)g.sure=sure;
+  return g;
+}
+function yukleKur(o){
+  var V=o&&o.V,yeni=o&&o.xhr;
+  if(!V||typeof yeni!=='function'||typeof V.hazirla!=='function'||typeof V.olustur!=='function'||typeof V.sil!=='function')return null;
+  return function(file,ilerle){
+    ilerle=typeof ilerle==='function'?ilerle:function(){};
+    var durdu=false,tamam=false,x=null;
+    function kaldir(id,ek){
+      return Promise.resolve(V.sil(id)).then(function(sj){ek.kaldirildi=!!(sj&&sj._s>=200&&sj._s<300);return ek},
+        function(){ek.kaldirildi=false;return ek});
+    }
+    function put(id,h){
+      return new Promise(function(coz){
+        var api=String(typeof o.taban==='function'&&o.taban()||''),yol='/app/varlik/'+id+'/dosya';
+        if(!api||!YUKLE_YOL.test(yol)){coz({error:'network',_s:0});return}
+        try{x=yeni();x.open('PUT',api+yol,true)}catch(_){x=null;coz({error:'network',_s:0});return}
+        x.setRequestHeader('Content-Type',h.mime);
+        var t=typeof o.jeton==='function'?o.jeton():null;if(t)x.setRequestHeader('Authorization','Bearer '+t);
+        x.withCredentials=false;x.timeout=YUKLE_ZAMAN;
+        if(x.upload)x.upload.onprogress=function(ev){if(ev&&ev.lengthComputable&&ev.total>0)ilerle('dosya',ev.loaded/ev.total)};
+        var xx=x;
+        x.onload=function(){var j={};try{j=JSON.parse(xx.responseText||'{}')}catch(_){j={}}j=j&&typeof j==='object'&&!Array.isArray(j)?j:{};
+          j._s=xx.status;if(xx.status<200||xx.status>=300)j.ok=false;coz(j)};
+        x.onerror=x.ontimeout=function(){coz({error:'network',_s:0})};
+        x.onabort=function(){coz({iptal:true,_s:0})};
+        x.send(h.govde);
+      });
+    }
+    var p=Promise.resolve().then(function(){ilerle('hazirlik',0);return V.hazirla(file,false)}).then(function(h){
+      if(durdu)return {ok:false,iptal:true};
+      if(!h||h.hata)return {ok:false,hata:h&&h.hata?h.hata:{}};
+      return Promise.resolve(V.olustur(yukleGovde(h,file))).then(function(j){
+        if(!j||!j.ok||!j.id)return {ok:false,hata:j||{}};
+        var id=j.id;
+        if(durdu)return kaldir(id,{ok:false,iptal:true,id:id});
+        ilerle('dosya',0);
+        return put(id,h).then(function(r){
+          x=null;
+          if(r.iptal||durdu)return kaldir(id,{ok:false,iptal:true,id:id});
+          if(r._s<200||r._s>=300){
+            var dokunma=r._s===401||r._s===403||r._s===404||r._s===409||(r._s===415&&r.error==='icerik');
+            if(dokunma)return {ok:false,hata:r,id:id};
+            return kaldir(id,{ok:false,hata:r,id:id});
+          }
+          tamam=true;
+          if(!h.kucuk||typeof V.kucukPut!=='function'){ilerle('bitti',1);return {ok:true,id:id,kucuk:false}}
+          ilerle('kucuk',1);
+          return Promise.resolve(V.kucukPut(id,h.kucuk)).then(function(k){ilerle('bitti',1);return {ok:true,id:id,kucuk:!!(k&&k._s===200)}},
+            function(){ilerle('bitti',1);return {ok:true,id:id,kucuk:false}});
+        });
+      });
+    });
+    return {p:p,iptal:function(){
+      if(tamam||durdu)return false;
+      durdu=true;
+      if(x)try{x.abort()}catch(_){}
+      return true;
+    }};
+  };
+}
+/* ---- E6b yükleme bölgesi sonu ---- */
 /* AI yanıtı proje json'unu değiştirirken E2 alanları (muzik, seslendirme, altyazi, logo — ve AI'ın dokunmadığı başka üst alanlar)
    kaybolmasın: yeni json'da yoksa eskisinden geri konur. klipler/metinler/ai AI'ındır. Değişiklik yoksa aynı nesne döner. */
 var E2_ALAN=['muzik','seslendirme','altyazi','logo'],AI_ALAN={klipler:1,metinler:1,ai:1};
@@ -734,7 +827,7 @@ function basla(a){
     try{TF=new Intl.DateTimeFormat(DIL==='en'?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_){TF=null}
     var HVC=false;
     try{var tv=d.createElement('video');HVC=typeof tv.canPlayType==='function'&&tv.canPlayType(HEVC_TIP)!==''}catch(_){HVC=false}
-    var S={liste:[],proje:null,sec:-1,kaydedildi:false},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
+    var S={liste:[],proje:null,sec:-1,secler:null,kesinAcik:false,kaydedildi:false},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
     /* E3/E4: AI paneli (yalnız bayrak açıkken), panelin yerel yazımı sürerken guncelle çağrılmaz (aiYaziyor), adım birleştirme
        (aiSon: aynı sürekli değişiklik — kırpma, metin yazma, E2 kaydırıcı — 1,5 sn içinde tek geri al adımı), imzalı URL önbelleği */
     var AI=null,aiYaziyor=false,aiKalsin,aiSon={a:null,t:0},aiUrl=new Map();
@@ -749,6 +842,9 @@ function basla(a){
        silZ silme sonrası "Geri al" satırının zamanlayıcısı, bekleyen proje listesine bırakılan dosyalar (yeni proje kurulunca eklenir),
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
     var YY=yerelYigin(),geriTus=null,silZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
+    /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
+    var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
+    var IZ=kok.smcEditorIz&&typeof kok.smcEditorIz.kur==='function'?kok.smcEditorIz:null;
 
     /* ---- küçük DOM yardımcıları ---- */
     function el(tag,cls,txt,ozn){
@@ -795,7 +891,7 @@ function basla(a){
     function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
       YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}yerParti++}
     function listeGoster(odak){
-      disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;U={};kirliKur();urlYaz(0);disaDurum();
+      disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
       if(bekleyen&&bekleyen.id!==null)bekleyen=null;
       temizle(kokEl);
       var bol=el('section','ed-liste',null,{'aria-labelledby':'ed-liste-b'});
@@ -915,7 +1011,7 @@ function basla(a){
       k.appendChild(g);return k;
     }
     function projeGoster(){
-      var p=S.proje,js=p.json;temizle(kokEl);U={};
+      var p=S.proje,js=p.json;temizle(kokEl);if(U.iz)U.iz.yokEt();U={};S.secler=null;
       var bol=el('section','ed-proje',null,{'aria-labelledby':'ed-proje-b'});
       bol.appendChild(el('h2','sr',p.ad||T('adsiz'),{id:'ed-proje-b',tabindex:'-1'}));
       // üst sıra: geri, ad, kaydet
@@ -993,6 +1089,9 @@ function basla(a){
       // E6a araç çubuğu (Geri al / Yinele / Böl / Sil, sayaç, ekleme anı uyarıları) + silme sonrası "Geri al" satırı
       var arac=aracKur();cb.appendChild(arac.k);cb.appendChild(yerK);
       var ol=el('ol','ed-cizelge',null,{id:'ed-cizelge','aria-describedby':'ed-cizelge-ipucu'});
+      // E6b görsel iz (editor-iz.js): yüklendiyse #ed-cizelge izin içindeki liste kutusudur; yüklenmezse yukarıdaki düğme listesi yedektir
+      var iz=IZ?IZ.kur(d,izSecenek()):null;
+      if(iz){ol=iz.ol;U.iz=iz;kI.hidden=true;var kL=oy.querySelector('label[for="ed-konum"]');if(kL)kL.hidden=true}
       // E6a boş durum: bırakma alanı + iki seçim düğmesi (eski tek satırlık bos_cizelge metninin yerine)
       var bosP=el('div','ed6-bos',null,{id:'ed6-bos'});
       bosP.appendChild(ikon('yukle'));
@@ -1004,7 +1103,7 @@ function basla(a){
       var vmax=V.TUR_MAX&&V.TUR_MAX.video;
       bosP.appendChild(el('p','ince ed6-bos-not',T('birak_not',{mb:typeof V.boyutYaz==='function'&&vmax?V.boyutYaz(vmax,DIL):'50 MB'})));
       bosP.appendChild(el('p','ince ed6-bos-not',T('kutuphane_not')));
-      cb.appendChild(ol);cb.appendChild(bosP);bol.appendChild(cb);
+      cb.appendChild(iz?iz.k:ol);cb.appendChild(bosP);bol.appendChild(cb);
       // seçili klip
       var sk=el('section','ed-secili',null,{'aria-labelledby':'ed-secili-b'});
       sk.appendChild(el('h2','ed-h2',T('secili'),{id:'ed-secili-b'}));
@@ -1068,6 +1167,7 @@ function basla(a){
       U.zaman.textContent=C.sureBicim(x)+' / '+C.sureBicim(top);
       U.konum.max=String(top);U.konum.value=String(x);U.konum.setAttribute('aria-valuetext',C.sureBicim(x));
       U.konum.disabled=!kl().length;U.oynat.disabled=!kl().length;
+      if(U.iz)U.iz.zaman(x);
     }
     function jsonKur(ek,anahtar){aiAdim(anahtar);S.proje.json=kopya(S.proje.json,ek);silGizle()}
 
@@ -1203,7 +1303,7 @@ function basla(a){
     /* Her değişiklikten sonra: çizelge + paneller + oynatıcı + kirli durum. kalsin: o an sürüklenen paneli yeniden kurma
        ('secili' kırpma, 'metin' metin düzenleme) */
     function degisti(odakla,kalsin){
-      var js=S.proje.json;
+      var js=S.proje.json;S.secler=null;
       if(S.sec>=js.klipler.length)S.sec=js.klipler.length-1;
       if(U.tNot){delete U.tNot.dataset.hata;U.tNot.hidden=true}
       cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
@@ -1220,6 +1320,8 @@ function basla(a){
     /* f10 (E1r): AI Video'dan "Editörde düzenle" ile gelen klip sahne etiketini (x.etiket, sunucu olduğu gibi saklar) taşır; çizelgede ve seçili klipte gösterilir */
     function klipEtiket(x){return x&&typeof x.etiket==='string'?x.etiket.replace(/\s+/g,' ').trim().slice(0,80):''}
     function cizelgeCiz(odakla){
+      if(U.iz){var kz=kl();U.bos.hidden=kz.length>0;U.iz.ciz({klipler:kz,secili:secIndeksler(),aktif:S.sec,t:P?P.t():0,odakla:!!odakla});
+        if(odakla&&!(S.sec>=0&&S.sec<kz.length)&&U.kutB)U.kutB.focus();return}
       var ol=U.ol,k=kl();temizle(ol);U.bos.hidden=k.length>0;
       k.forEach(function(x,i){
         var li=el('li','ed-klip'+(i===S.sec?' ed-klip--secili':''));li.draggable=true;
@@ -1258,8 +1360,8 @@ function basla(a){
       });
       if(odakla){var bs=ol.querySelectorAll('.ed-klip-sec');if(S.sec>=0&&bs[S.sec])bs[S.sec].focus();else if(U.kutB)U.kutB.focus()}
     }
-    function secKur(i){
-      var k=kl();if(i<0||i>=k.length)return;S.sec=i;
+    function secKur(i,coklu){
+      var k=kl();if(i<0||i>=k.length)return;S.sec=i;S.secler=Array.isArray(coklu)&&coklu.length>1?coklu.slice():null;
       var bas=C.klipBaslangic(k,i),t=P?P.t():0;
       if(P&&(t<bas||t>=bas+C.klipSure(k[i])))P.git(bas);
       cizelgeCiz(true);seciliCiz();
@@ -1272,6 +1374,37 @@ function basla(a){
       var k=kl(),y=C.sil(k,i);if(y===k)return;
       jsonKur({klipler:y});S.sec=y.length?Math.min(i,y.length-1):-1;degisti(true);duyur(T('silindi'));silGoster();
     }
+    /* E6b çoklu seçim (yalnız istemcide; S.secler null = yalnız S.sec). Sil hepsini TEK geri al adımıyla kaldırır */
+    function secIndeksler(){
+      var n=kl().length;
+      if(S.secler&&S.secler.length>1){var s=S.secler.filter(function(i){return Number.isInteger(i)&&i>=0&&i<n});if(s.length>1)return s}
+      return S.sec>=0&&S.sec<n?[S.sec]:[];
+    }
+    function silSecili(){
+      var k=kl(),s=secIndeksler(),y=C.cokluSil(k,s);if(y===k)return;
+      jsonKur({klipler:y});S.sec=y.length?Math.min(s[0],y.length-1):-1;degisti(true);duyur(T('cok_silindi',{n:k.length-y.length}));silGoster();
+    }
+    function secSil(){if(secIndeksler().length>1)silSecili();else if(S.sec>=0)klipSil(S.sec)}
+    /* E6b iz kırpma: ilk hareket bir geri al adımı açar (jsonKur), aynı sürüklemenin sonraki hareketleri adım açmaz (devam) */
+    function izKirp(i,d2,alan,devam){
+      var kk=kl(),y=C.kirp(kk,i,d2);
+      if(y!==kk){S.sec=i;if(devam){S.proje.json=kopya(S.proje.json,{klipler:y});silGizle()}else jsonKur({klipler:y},'kirp:'+i+':'+alan);degisti(false,'secili')}
+      var son=kl()[i],bas=C.klipBaslangic(kl(),i);
+      if(P&&son)P.git(alan==='bit'?Math.max(bas,bas+C.klipSure(son)-0.05):bas);
+      return son;
+    }
+    function izSecenek(){
+      return {C:C,dil:DIL,ikon:ikon,etiket:klipEtiket,duyur:duyur,
+        kucukUrl:function(x){if(ORNEK||typeof V.blobUrl!=='function')return null;var id=C.varlikId(x&&x.kaynak);return id?V.blobUrl(id,true):null},
+        uyari:function(x){var D6=kok.smcEditorDisa,uz=D6&&typeof D6.klipUyari==='function'?D6.klipUyari(x,C):null;return uz?D6.metin(DIL,'klip_uzun_rozet',uz.p):null},
+        sec:function(dizi,i){secKur(i,dizi)},
+        tasi:function(f,t){tasi(f,t)},
+        sil:secSil,
+        kirp:izKirp,
+        kirpBitti:function(){seciliCiz();aracCiz(true)},
+        git:function(t){if(P)P.git(t)}};
+    }
+    function projeIdler(){var r=[];kl().forEach(function(x){var id=C.varlikId(x&&x.kaynak);if(id&&r.indexOf(id)<0)r.push(id)});return r}
     function klipEkle(x){
       var k=kl(),y=C.ekle(k,x);
       if(y===k){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return false}
@@ -1309,7 +1442,7 @@ function basla(a){
       var gB=ab('geri','geri_al','Meta+Z Control+Z',geriAlE);
       var yB=ab('yinele','yinele','Meta+Shift+Z Control+Shift+Z Control+Y',yineleE);
       var bB=ab('bol','bol_kisa','S',bol);
-      var sB=ab('sil','sil_kisa','Delete',function(){if(S.sec>=0)klipSil(S.sec)});
+      var sB=ab('sil','sil_kisa','Delete',secSil);
       // araç çubuğu deseni: tek sekme durağı, oklarla dolaşma
       bar.addEventListener('keydown',function(ev){
         var i=dg.indexOf(ev.target);if(i<0)return;
@@ -1349,6 +1482,7 @@ function basla(a){
     /* "Klip silindi. Geri al" satırı: odak satırdayken gizlenirse odak seçili klibe (yoksa araç çubuğundaki Geri al'a) taşınır,
        sayfa başına düşmez. Zamanlayıcı satır odakta ya da fare üstündeyken kapatmaz, yeniden kurulur (WCAG 2.2.1 / 2.4.3) */
     function aracOdak(){
+      if(U.iz&&U.iz.odakla())return;
       var b=U.ol&&U.ol.querySelector('.ed-klip--secili .ed-klip-sec');
       if(b)b.focus();else if(U.arac)U.arac.g.focus();
     }
@@ -1378,7 +1512,7 @@ function basla(a){
       if(k==='bol'){ev.preventDefault();bol();return}
       // Delete seçili klibi siler (araç çubuğundaki Sil'in aria-keyshortcuts="Delete" sözü her düzenleme kabında tutulur);
       // Backspace yalnız çizelge bölümünde (ayar düğmelerinde kazara silme olmasın)
-      if(k==='sil'){if(ev.key==='Backspace'&&ev.currentTarget!==U.cb)return;if(S.sec>=0&&S.sec<kl().length){ev.preventDefault();klipSil(S.sec)}return}
+      if(k==='sil'){if(ev.key==='Backspace'&&ev.currentTarget!==U.cb)return;if(S.sec>=0&&S.sec<kl().length){ev.preventDefault();if(secIndeksler().length>1)silSecili();else klipSil(S.sec)}return}
       if(!boslukHedefMi(t)||!P||!kl().length)return;
       ev.preventDefault();if(P.oynuyorMu())P.durdur();else P.oynat();
     }
@@ -1414,7 +1548,15 @@ function basla(a){
       }else{
         tut.appendChild(aralik('ed-sure',T('sure'),SB.MIN_SURE,SB.GORSEL_MAX,C.klipSure(x),function(v){var s=kirp({bit:v},'bit');return C.klipSure(s)}));
       }
-      ic.appendChild(tut);
+      if(U.iz){
+        // E6b: izde tutamaklar asıl kırpma yolu; sayı/aralık girişleri "Kesin değer" açılır bölümüne taşınır. AI rozetleri
+        // (düğme; liste kutusu seçeneğinin içine konamaz) seçili klip panelinde durur
+        var cs=secIndeksler();if(cs.length>1)ic.appendChild(el('p','ince ed-cok-secili',T('cok_secili',{n:cs.length})));
+        if(AI){var rz=el('div','ed-secili-rozet');rz.appendChild(AI.rozet(x,'klip',i));if(x.ai&&x.ai.gecis)rz.appendChild(AI.rozet(x,'gecis',i));ic.appendChild(rz)}
+        var ks=el('details','ed-kesin');if(S.kesinAcik)ks.open=true;
+        ks.appendChild(el('summary','ed-kesin-b',T('kesin_deger')));ks.appendChild(tut);
+        ks.addEventListener('toggle',function(){S.kesinAcik=ks.open});ic.appendChild(ks);
+      }else ic.appendChild(tut);
       var e=el('div','ed-secili-eylem');
       var bolB=dugme('btn btn-cizgi btn-kucuk',T('bol'));
       var solB=dugme('btn btn-cizgi btn-kucuk',T('sola'));solB.disabled=i===0;
@@ -1423,7 +1565,7 @@ function basla(a){
       bolB.addEventListener('click',bol);
       solB.addEventListener('click',function(){tasi(S.sec,S.sec-1)});
       sagB.addEventListener('click',function(){tasi(S.sec,S.sec+1)});
-      silB.addEventListener('click',function(){klipSil(S.sec)});
+      silB.addEventListener('click',secSil);
       e.appendChild(bolB);e.appendChild(solB);e.appendChild(sagB);e.appendChild(silB);ic.appendChild(e);
       if(E2)ic.appendChild(E2.klipAyar(i));
     }
@@ -1646,7 +1788,7 @@ function basla(a){
         j.varliklar.filter(function(x){return x&&x.durum==='hazir'&&(x.tur==='video'||x.tur==='gorsel')}).forEach(ogeCiz);
         secOnce=j.sonraki||null;if(secDaha)secDaha.hidden=!secOnce;
         if(secDurum)secDurum.textContent=secIz.children.length?'':T('sec_bos');
-        if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(secIdler);
+        if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(secIdler.concat(projeIdler()));
       });
     }
     function ogeCiz(x){
@@ -1693,7 +1835,7 @@ function basla(a){
         });
       });
       if(secDaha)secDaha.addEventListener('click',function(){secYukle(false)});
-      secDlg.addEventListener('close',function(){secSira++;secSifirla();if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric([])});
+      secDlg.addEventListener('close',function(){secSira++;secSifirla();if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(projeIdler())});
     }
 
     /* ---- bilgisayardan yükle (varlik.js yukle) ---- */
@@ -1723,8 +1865,10 @@ function basla(a){
       r.kaldir=function(){if(li.parentNode)li.parentNode.removeChild(li);if(U.yer&&U.yerK&&!U.yer.children.length)U.yerK.hidden=true};
       b.addEventListener('click',function(){
         if(r.bitti){r.kaldir();if(U.pcB)U.pcB.focus();return}
-        // V.yukle durdurulamaz: başlamış yüklemede sonuç yalnız projeye eklenmez, dosya Kütüphane'ye yine kaydedilebilir (metin bunu söyler)
-        var im=T(r.basladi?'yer_iptal_suruyor':'yer_iptal');
+        // E6b: süren yükleme r.dur() ile gerçekten durur (XHR abort + açılmış satır silinir). r.dur yoksa (yedek V.yukle) ya da dosya
+        // PUT'u bittiyse durdurulamaz: sonuç yalnız projeye eklenmez, dosya Kütüphane'ye yine kaydedilebilir (metin bunu söyler)
+        var durdu=typeof r.dur==='function'?r.dur():false;
+        var im=T(durdu?'yer_durdu':(r.basladi?'yer_iptal_suruyor':'yer_iptal'));
         r.iptal=true;dm.textContent=im;kaldirKip();duyur(im+': '+ad);
       });
       li.appendChild(m);li.appendChild(dm);li.appendChild(pr);li.appendChild(b);
@@ -1733,7 +1877,7 @@ function basla(a){
     }
     /* E6a çoklu ekleme: doğal ad sırasıyla, önce tür/boyut/kapasite ön denetimi, yüklemeler sırayla; sonunda TEK geri al adımıyla
        hepsi birlikte çizelgeye eklenir (C.ekleCok). Yükleme sürerken proje değişirse (yerParti) sonuç yazılmaz. */
-    function dosyalarEkle(liste){
+    function dosyalarEkle(liste,konum){
       var p=S.proje;if(!p||!liste||!liste.length)return Promise.resolve();
       if(ORNEK){a.bildir(T('ornek'),'bilgi');return Promise.resolve()}
       var parti=yerParti,vmax=V.TUR_MAX&&V.TUR_MAX.video,bos=SB.KLIP_MAX-kl().length,kuyruk=[],ilk=null,hataSay=0;
@@ -1760,9 +1904,10 @@ function basla(a){
         if(parti!==yerParti||S.proje!==p)return;
         if(ilk)a.bildir(hataSay>1?ilk+' (+'+(hataSay-1)+')':ilk,'hata');
         if(!yeni.length)return;
-        var k=kl(),r=C.ekleCok(k,yeni,k.length);
+        // E6b: dosya izde bir konuma bırakıldıysa o sıraya (yükleme sırasında klip silindiyse sona doğru kırpılır)
+        var k=kl(),yer=Number.isInteger(konum)&&konum>=0?Math.min(konum,k.length):k.length,r=C.ekleCok(k,yeni,yer);
         if(!r.eklenen){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
-        jsonKur({klipler:r.klipler});S.sec=k.length;degisti(false);
+        jsonKur({klipler:r.klipler});S.sec=yer;degisti(false);
         duyur(r.eklenen>1?T('cok_eklendi',{n:r.eklenen}):T('eklendi'));
         if(r.atlanan)a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');
         eklemeUyar(yeni.slice(0,r.eklenen),hevc);
@@ -1783,7 +1928,12 @@ function basla(a){
         if(h&&h.engel)return {hata:T(h.kod)};
         if(t.tur==='video'&&!(r.sure>=SB.MIN_SURE))return {hata:T('sure_yok')};
         if(q.r.iptal)return null;
-        return V.yukle(f,{},function(asama,oran){q.r.ilerle(asama==='dosya'?oran:(asama==='bitti'||asama==='kucuk')?1:null)}).then(function(y){
+        var adimIlerle=function(asama,oran){q.r.ilerle(asama==='dosya'?oran:(asama==='bitti'||asama==='kucuk')?1:null)};
+        var yi=yukleIptalli?yukleIptalli(f,adimIlerle):null;
+        if(yi)q.r.dur=yi.iptal;
+        return (yi?yi.p:V.yukle(f,{},adimIlerle)).then(function(y){
+          q.r.dur=null;
+          if(y&&y.iptal)return null;
           if(!y||!y.ok){var hj=y&&y.hata?y.hata:{};if(genelMi(hj)){a.genelHata(hj);return {hata:T('genel')}}return {hata:V.hataMesaj(hj,DIL)}}
           var k=C.klipYap({id:y.id,tur:t.tur,sure:r.sure});
           if(!k)return {hata:T('sure_yok')};
@@ -1807,13 +1957,20 @@ function basla(a){
     function editorGizli(){return !kokEl||kokEl.hidden}
     function dlgAcik(){return !!d.querySelector('dialog[open]')}
     function birakKapali(){return editorGizli()||dlgAcik()}
+    /* E6b: dosya izin üstündeyken "Buraya eklenecek" çizgisi; bırakma sırası döner (izin dışında null = sona) */
+    function izBirak(ev){
+      if(!U.iz||!S.proje||birakKapali())return null;
+      var ust=ev.target&&U.iz.k.contains(ev.target);
+      U.iz.birakGoster(ust?ev.clientX:null);
+      return ust?U.iz.birakSira(ev.clientX):null;
+    }
     /* editör gizliyken (kilit/kapalı ekranı kendi mesajını gösterir) bırakma sessizce yok sayılır; pencere açıkken ya da önceki
        bırakma hâlâ proje kuruyorken görünür bildirim çıkar (dosya sessizce kaybolmaz) */
-    function birak(dosyalar){
+    function birak(dosyalar,konum){
       if(!dosyalar.length||editorGizli())return;
       if(dlgAcik()){a.bildir(T('birak_kapali'),'uyari');return}
       if(ORNEK){a.bildir(T('ornek'),'bilgi');return}
-      if(S.proje){dosyalarEkle(dosyalar);return}
+      if(S.proje){dosyalarEkle(dosyalar,konum);return}
       var yb=d.getElementById('ed-yeni');if(!yb)return;
       if(a.bosMu(yb)||bekleyen){a.bildir(T('birak_mesgul'),'uyari');return}
       bekleyen={dosyalar:dosyalar,id:null};yeniProje(yb);
@@ -1826,15 +1983,17 @@ function basla(a){
       kok.addEventListener('dragover',function(ev){
         if(!dosyaSurukleMi(ev.dataTransfer))return;ev.preventDefault();
         try{ev.dataTransfer.dropEffect=editorGizli()?'none':'copy'}catch(_){}
+        izBirak(ev);
       });
       kok.addEventListener('dragleave',function(ev){
         if(!dosyaSurukleMi(ev.dataTransfer))return;
-        surukleSay=Math.max(0,surukleSay-1);if(!surukleSay)kaplamaGoster(false);
+        surukleSay=Math.max(0,surukleSay-1);if(!surukleSay){kaplamaGoster(false);if(U.iz)U.iz.birakGoster(null)}
       });
       kok.addEventListener('drop',function(ev){
         if(!dosyaSurukleMi(ev.dataTransfer))return;ev.preventDefault();
         surukleSay=0;kaplamaGoster(false);
-        birak(Array.prototype.slice.call(ev.dataTransfer.files||[]));
+        var konum=izBirak(ev);if(U.iz)U.iz.birakGoster(null);
+        birak(Array.prototype.slice.call(ev.dataTransfer.files||[]),konum);
       });
     }
 
@@ -1850,7 +2009,8 @@ var E={M:M,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,anonOku:anonOku,kredi
   kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur,
   BIRLESTIR_MS:BIRLESTIR_MS,YEREL_MAX:YEREL_MAX,adimBirlestir:adimBirlestir,yerelYigin:yerelYigin,yerelKaydet:yerelKaydet,yerelGeri:yerelGeri,
   yerelYinele:yerelYinele,dosyaSurukleMi:dosyaSurukleMi,buyukMu:buyukMu,tekTus:tekTus,sinirAsim:sinirAsim,
-  kisayolYedek:kisayolYedek,metinAlaniYedek:metinAlaniYedek,boslukHedefMi:boslukHedefMi};
+  kisayolYedek:kisayolYedek,metinAlaniYedek:metinAlaniYedek,boslukHedefMi:boslukHedefMi,
+  yukleKur:yukleKur,yukleGovde:yukleGovde,yukleXhr:yukleXhr};
 if(kok){kok.smcEditor=E;kok.smcEditorBasla=basla}
 if(typeof module==='object'&&module.exports){module.exports=E}
 })(typeof window!=='undefined'?window:null);

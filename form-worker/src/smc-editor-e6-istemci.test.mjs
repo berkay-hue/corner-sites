@@ -387,19 +387,19 @@ test('C.yerlesim: 1920×1080 ve 1080×1920 kaynak 9:16 (1080×1920) projede sı�
 
 /* ================= sayfa / CSS ================= */
 
-test('editor-e6.css yalnız token: ham renk yok, z-index token, editor.css\'ten sonra iki sayfada ?v=f1', () => {
+test('editor-e6.css yalnız token: ham renk yok, z-index token, editor.css\'ten sonra iki sayfada ?v=f2', () => {
   const css = E6CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'ham hex renk yok');
   assert.ok(!/\brgba?\(|\bhsla?\(/.test(css), 'ham rgb/hsl yok');
   for (const m of css.matchAll(/z-index\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^var\(--ck-z-[a-z-]+\)$/);
   for (const dil of ['tr', 'en']) {
     const s = SAYFA[dil];
-    const i6 = s.indexOf('/assets/editor-e6.css?v=f1'), i0 = s.indexOf('/assets/editor.css?v=');
+    const i6 = s.indexOf('/assets/editor-e6.css?v=f2'), i0 = s.indexOf('/assets/editor.css?v=');
     assert.ok(i6 > 0 && i0 > 0 && i6 > i0, dil + ': editor-e6.css editor.css\'ten sonra');
     assert.equal(s.split('editor-e6.css').length - 1, 1, dil + ': tek bağlantı');
-    for (const v of ['editor-cizelge.js?v=f4', 'editor-disa.js?v=f4', 'editor-ai-panel.js?v=f2', 'editor.js?v=f10']) assert.ok(s.includes(v), dil + ' ' + v);
+    for (const v of ['editor-cizelge.js?v=f5', 'editor-iz.js?v=f1', 'editor-disa.js?v=f4', 'editor-ai-panel.js?v=f2', 'editor.js?v=f11']) assert.ok(s.includes(v), dil + ' ' + v);
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f10') || ED.slice(0, 200).includes('f10'), 'editor.js başlık sürümü');
+  assert.ok(ED.startsWith('/* editor.js?v=f11'), 'editor.js başlık sürümü');
 });
 
 test('E6a eklemeleri innerHTML kullanmaz', () => {

@@ -180,13 +180,13 @@ test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f37\'den önce; aivideo.j
   assert.ok(oku('editor.html').includes('9:16, 4:5, 1:1 ya da 16:9') && oku('en/editor.html').includes('4:5'));
 });
 
-// İnceleme (21.12): editor-cizelge.js E6a diliminde de değişiyor. ?v=f3 adı bu (E1r: 4:5) içeriğe aittir; kenar ?v'yi
-// immutable önbelleğe alır, aynı adla farklı içerik yayınlanırsa eski dosya sunulur. f4 = E1r+E6a birleşimi; içerik değiştiyse ?v'yi f5'e çıkar,
+// İnceleme (21.12): editor-cizelge.js her dilimde değişiyor. ?v=f5 adı bu (E1r 4:5 + E6a + E6b iz geometrisi) içeriğe aittir; kenar ?v'yi
+// immutable önbelleğe alır, aynı adla farklı içerik yayınlanırsa eski dosya sunulur. İçerik değiştiyse ?v'yi f6'ya çıkar,
 // editor.html + en/editor.html + studyo-deneme-kilit.test.mjs pinlerini güncelle ve bu testi yeni sürüme göre düzenle.
-test('editor-cizelge.js?v=f4 içeriği sabit (E1r 4:5 + E6a) (aynı ?v ile farklı içerik yayınlanmaz)', () => {
+test('editor-cizelge.js?v=f5 içeriği sabit (E1r 4:5 + E6a + E6b) (aynı ?v ile farklı içerik yayınlanmaz)', () => {
   const CZ = oku('assets/editor-cizelge.js');
-  if (!CZ.startsWith('/* editor-cizelge.js?v=f4')) return;
+  assert.ok(CZ.startsWith('/* editor-cizelge.js?v=f5'), 'editor-cizelge.js başlığı f5');
   const h = createHash('sha256').update(readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/editor-cizelge.js', import.meta.url))).digest('hex');
-  assert.equal(h, 'fd1d9182fb4c0a2e7e9dd91cc68c8b919a736619af64d0a84507d1ef7d837069',
-    'editor-cizelge.js değişti ama ?v hâlâ f4: f5\'e çıkar (editor.html, en/editor.html, pin testleri)');
+  assert.equal(h, '2c8f43aa350d8aed47944463f62521c49e23c162c2bab3f9864a2079116caf45',
+    'editor-cizelge.js değişti ama ?v hâlâ f5: f6\'ya çıkar (editor.html, en/editor.html, pin testleri)');
 });
