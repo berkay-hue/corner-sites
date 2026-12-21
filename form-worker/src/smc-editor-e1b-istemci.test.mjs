@@ -509,10 +509,11 @@ test('kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on* yok), stil yalnız s
   assert.doesNotMatch(DISA, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|\.style\.[a-z]/i);
   assert.match(DISA, /const SINIR = Object\.freeze\(\{ KLIP_SN: 180, CIKTI_SN: 180, KLIP_MAX: 40, KISA: 1080 \}\)/);
   assert.match(DISA, /credentials: 'omit'/);
-  // editör: sınır uyarısı dışa aktarma başlamadan, AbortController ile iptal, indirme + hata metni
+  // editör: sınır uyarısı dışa aktarma başlamadan, AbortController ile iptal, indirme (E5: sonuç satırındaki İndir düğmesi) + hata metni
   assert.match(ED, /var s=D\.sinirDenetle\(p\.json,C\);\s*if\(s\)\{a\.bildir\(D\.uyariMetin\(s\.kod,s\.p,DIL\),'uyari'\);return\}/);
   assert.match(ED, /ac:new kok\.AbortController\(\)/);
-  assert.match(ED, /D\.indir\(r\.blob,r\.ad,d,kok\.URL\)/);
+  assert.match(ED, /D\.indir\(s\.blob,s\.ad,d,o\.URLs\)/);
+  assert.match(ED, /SON=sonucKur\(\{belge:d,kap:U\.disa,r:r,[^}]*D:D,URLs:kok\.URL,/);
   assert.match(ED, /D\.hataMetin\(e,DIL\)/);
   assert.match(ED, /if\(C\.metinlerDogrula\(p\.json\.metinler\)\)\{a\.bildir\(T\('metin_kayit'\),'hata'\);return\}/);
   assert.match(ED, /P\.yukle\(js\.klipler,js\.oran,kipAl\(js\),js\.metinler\)/);
@@ -522,7 +523,7 @@ test('sayfalar: ilerleme çubuğu editor.js\'te role=progressbar, dışa aktar d
   assert.match(ED, /role:'progressbar'|'role','progressbar'|role="progressbar"/);
   for (const [dil, s] of Object.entries(SAYFA)) {
     assert.match(s, dil === 'tr' ? />MP4 dışa aktar<\/button>/ : />Export MP4<\/button>/, dil);
-    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f2', 'editor.js?v=f4'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f2', 'editor.js?v=f5'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
   }
