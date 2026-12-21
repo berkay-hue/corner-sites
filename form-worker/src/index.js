@@ -96,7 +96,8 @@ const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k
 // K4 marka kiti: PUT kapıda, silme serbest
 const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil"]);
 const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ (varlik|marka-kit)(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
-// E1a editör projeleri (editor modülü, /app/editor…): oluşturma (POST) ve kaydetme (PUT) kapıda; silme serbest
+// E1a editör projeleri (editor modülü, /app/editor…): oluşturma (POST) ve kaydetme (PUT) kapıda; silme serbest.
+// E3 AI kurgu (POST editor/:id/ai, editor-ai.js) da kapıda (kredi düşer)
 const EDITOR_FREE = new Set(["POST editor/:id/sil"]);
 const editorGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ editor(\/|$)/.test(k) && !EDITOR_FREE.has(k); };
 const gatedPath = (m, p) => {

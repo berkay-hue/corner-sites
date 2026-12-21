@@ -32,6 +32,8 @@ import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-vir
 import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUyar, kutuphaneAcik } from "./varlik.js";
 // E1a Editör projeleri (editor.js → varlik.js döngüsü yalnız istek anında kullanılır)
 import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
+// E3 AI kurgu (POST editor/:id/ai; ayrı uç tablosu, editor.js kapı/denetimlerini kullanır)
+import { editorAiHandler } from "./editor-ai.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -96,7 +98,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     if ((req.method === "POST" || req.method === "PUT") && !varlikAkis(req.method, url.pathname)) {
       const text = await req.text();
       // Gönderi aktarımı 50 satır x (2200 karakter açıklama + iki url) taşır; E1a editör projesi 64 KB (editor.js kendi 413 boyut'unu
-      // verir); diğer uçlar MAX_BODY
+      // verir) ve E3 AI kurgu gövdesi 64 KB (editor-ai.js aynı) EDITOR_GOVDE_MAX ile; diğer uçlar MAX_BODY
       const pth = url.pathname.replace(/\/+$/, "");
       if (text.length > (pth === "/app/posts/import" ? MAX_IMPORT_BODY : editorGovde(pth) ? EDITOR_GOVDE_MAX : MAX_BODY)) throw new Bad("size", 413);
       try { c.body = text ? JSON.parse(text) : {}; } catch { throw new Bad("json"); }
@@ -134,7 +136,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`) || editorAiHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {

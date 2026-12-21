@@ -2,13 +2,13 @@
 // Yalnız uç listesi olan sitede (app.socialmediacorner.co, sites.js APP_ROUTES) ve AIVIDEO_F18 "editor" bayrağı açıkken
 // (f18Acik: anahtar yoksa ya da "" = yalnız yönetim); kapalıyken her uç 404 (var olmayan uç gibi). Tablo yoksa 503 not_ready.
 // Gerçek kapı sırası (öbür /app uçlarıyla, ör. varlik, aynı):
-//   1. index.js: Origin süzgeci, IP yasağı 403 banned, ardından YALNIZ POST /app/editor ve PUT /app/editor/:id için e-posta
+//   1. index.js: Origin süzgeci, IP yasağı 403 banned, ardından POST /app/editor, PUT /app/editor/:id ve POST /app/editor/:id/ai için e-posta
 //      doğrulama kapısı (editorGated; oturumu açık ama e-postası doğrulanmamış hesap → 403 email_unverified). Bu kapı platform()'dan
 //      ÖNCE çalışır: doğrulanmamış hesap bayrak kapalıyken de, tablo yokken de, gövde 128 KB'ı aşsa da 403 email_unverified alır.
 //   2. platform(): site uç izin listesi 404 → gövde (POST/PUT) > 128 KB 413 size / bozuk JSON 400 json → oturum yok 401 auth.
 //   3. burada: bayrak kapalı 404 not_found → bozuk id 404 → tablo yok 503 not_ready → uca özgü denetimler.
 // Silme ve GET'ler e-posta kapısında değil.
-// Kredi, AI ve dışa aktarma yok (E3 / E1b). Klip kaynağı yalnız "varlik:<id>": kullanıcının (user_id + site) hazır
+// Kredi ve AI burada yok: E3 AI kurgu ayrı dosyada (editor-ai.js, POST /app/editor/:id/ai; hata/gate/varlikDenetle buradan); dışa aktarma E1b. Klip kaynağı yalnız "varlik:<id>": kullanıcının (user_id + site) hazır
 // video/görsel varlığı; kayıtta tek sorguyla denetlenir (varlikSahipTurler). Dosya baytına dokunulmaz (yalnız D1).
 // Belgenin HERHANGİ bir yerindeki (bilinmeyen alanlar dahil) tam "varlik:<id>" dizgesi de aynı sorguda sahiplik denetiminden geçer
 // (tür kısıtı yalnız kliplerde). UYARI (E1b ve sonrası): denetim yalnız kayıt anındadır. marka_varlik'te AUTOINCREMENT yok ve silme
@@ -31,7 +31,7 @@ export const EDITOR_KLIP_TUR = ["video", "gorsel"]; // pdf ve logo klip olamaz
 // platform.js gövde sınırı (MAX_BODY 20 KB yetmez): 64 KB proje + ad + kaçışlar; bunu aşan gövde platform'da 413 size,
 // altındaki ama 64 KB'ı aşan proje burada 413 boyut { max } (istemci açık ileti gösterir)
 export const EDITOR_GOVDE_MAX = 2 * EDITOR_MAX_BAYT;
-export const editorGovde = pathname => /^\/app\/editor(\/\d+)?\/?$/.test(pathname);
+export const editorGovde = pathname => /^\/app\/editor(\/\d+(\/ai)?)?\/?$/.test(pathname); // E3: POST /app/editor/:id/ai de
 
 const enc = new TextEncoder();
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
@@ -41,7 +41,7 @@ const json = (body, status, origin) => new Response(JSON.stringify(body), {
 class EErr extends Error {
   constructor(code, status, extra) { super(code); this.code = code; this.status = status; this.extra = extra; }
 }
-const hata = (code, status, extra) => { throw new EErr(code, status, extra); };
+export const hata = (code, status, extra) => { throw new EErr(code, status, extra); };
 const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
 
 function adOf(v) {
@@ -91,7 +91,7 @@ export function projeDogrula(j) {
 }
 
 // Belgedeki varlıklar tek sorguda: başkasının / olmayan / yüklenmemiş → 403 varlik { id }; klipte pdf/logo → 400 varlik_tur { id }
-async function varlikDenetle(c, { ids, klipIds }) {
+export async function varlikDenetle(c, { ids, klipIds }) {
   if (!ids.length) return;
   const turler = await varlikSahipTurler(c.env.DB, c.user.id, c.site, ids);
   for (const id of ids) if (!turler.has(id)) hata("varlik", 403, { id });
@@ -165,7 +165,7 @@ async function sil(c, id) {
 }
 
 // Bayrak → id → uç (tablo yoksa ilk sorgu "no such table" → 503 not_ready). Kapalı bayrak 404.
-const gate = (fn, kimlikli) => async (c, id) => {
+export const gate = (fn, kimlikli) => async (c, id) => {
   try {
     if (!(await f18Acik({ env: c.env, db: c.env.DB }, c.user.id, "editor"))) hata("not_found", 404);
     if (kimlikli && !(Number.isSafeInteger(id) && id > 0)) hata("not_found", 404);

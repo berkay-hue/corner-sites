@@ -298,7 +298,7 @@ test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal/bo
 
 test("çağrı noktaları: her makeLlm/llmJson kullanan modül kaydet'i doğru özellik anahtarıyla çağırır", () => {
   const src = f => read(`./${f}`);
-  const bekle = { "generate.js": ['"gen_" + (save?.platform || "produce")', '"gen_" + (save?.platform || "produce_plan")', '"gen_refine"', '"gen_refine_plan"'], "seo.js": ['ozellik: "seo"'], "chatbot.js": ['ozellik: "chatbot"'], "cms.js": ['ozellik: "cms_blog"'], "aivideo.js": ['"aivideo_plan"', '"aivideo_revize"'], "aivideo-sahne.js": ['"aivideo_sahne"'], "aivideo-turev.js": ['"aivideo_gelistir"'], "aivideo-viral-kanca.js": ['"aivideo_viral_hakem"'], "aivideo-viral-puan.js": ['"aivideo_viralpuan"'], "aivideo-posttan.js": ['"aivideo_istem"'], "gonderi-hakem.js": ['"gen_hakem"'] };
+  const bekle = { "generate.js": ['"gen_" + (save?.platform || "produce")', '"gen_" + (save?.platform || "produce_plan")', '"gen_refine"', '"gen_refine_plan"'], "seo.js": ['ozellik: "seo"'], "chatbot.js": ['ozellik: "chatbot"'], "cms.js": ['ozellik: "cms_blog"'], "aivideo.js": ['"aivideo_plan"', '"aivideo_revize"'], "aivideo-sahne.js": ['"aivideo_sahne"'], "aivideo-turev.js": ['"aivideo_gelistir"'], "aivideo-viral-kanca.js": ['"aivideo_viral_hakem"'], "aivideo-viral-puan.js": ['"aivideo_viralpuan"'], "aivideo-posttan.js": ['"aivideo_istem"'], "gonderi-hakem.js": ['"gen_hakem"'], "editor-ai.js": ['"editor_ai"'] };
   for (const [f, keys] of Object.entries(bekle)) {
     const s = src(f);
     // aivideo.js, aivideo-sahne.js, aivideo-turev.js (F11b gelistir), aivideo-posttan.js (F18-2, istem alt tavanı), aivideo-viral-kanca.js (F18-3 kanca hakemi), aivideo-viral-puan.js (F18-4 viral puanı L1–L7) ve gonderi-hakem.js (F18-5)
