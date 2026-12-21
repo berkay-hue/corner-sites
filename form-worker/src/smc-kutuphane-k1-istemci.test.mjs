@@ -184,15 +184,18 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 /* ---------- c) sayfalar ---------- */
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
-    assert.ok(html.includes('/assets/varlik.css?v=f3"'));
-    assert.ok(html.includes('/assets/varlik-cop.js?v=f1"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f6"'));
+    assert.ok(html.includes('/assets/varlik.css?v=f4"'));
+    assert.ok(html.includes('/assets/varlik-cop.js?v=f2"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f7"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });
-  test("c2: " + ad + " çöp diyaloğu kimlikleri tek", () => {
-    for (const id of ["dlg-vk-cop", "vk-cop-b", "vk-cop-liste", "vk-cop-bos", "vk-cop-bosalt", "dlg-vk-sil"]) {
-      assert.equal(html.split('id="' + id + '"').length - 1, 1, id);
+  test("c2: " + ad + " çöp diyaloğu K2'de sayfa içi görünüme taşındı; silme diyaloğu tek", () => {
+    assert.equal(html.split('id="dlg-vk-cop"').length - 1, 0, "dlg-vk-cop kalktı (K2 görünümü)");
+    assert.equal(html.split('id="dlg-vk-sil"').length - 1, 1, "dlg-vk-sil");
+    for (const id of ["vk-cop-b", "vk-cop-liste", "vk-cop-bos", "vk-cop-bosalt"]) {
+      assert.ok(!html.includes('id="' + id + '"'), id + " HTML'de değil");
+      assert.ok(SAYFA.includes("id:'" + id + "'"), id + " varlik-sayfa.js'te kurulur");
     }
   });
 }

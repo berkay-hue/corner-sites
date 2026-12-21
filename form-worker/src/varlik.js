@@ -176,10 +176,45 @@ const COP_KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt F
 // GET /app/varlik?tur=&etiket=&once=<id>: en yeniden eskiye 50'lik sayfa; sonraki = bir sonraki sayfanın once değeri (yoksa null)
 // ?cop=1: yalnız süresi geçmemiş çöpteki satırlar (aynı süzgeç/sayfa), her satırda silindi_at + kalan_gun; kota her iki kipte çöp
 // dışı; çöp kipinde ayrıca cop_kota {adet, bayt, adet_max, bayt_max} (tavan dolunca en eski çöp kalıcı silinir).
+// K2: ?q= (ad ya da etikette, büyük/küçük harf duyarsız; Türkçe harfler ve ı/I/İ/i katlanır; ≤80 karakter; LIKE özel
+// karakterleri ESCAPE ile kaçırılır, bağlı parametre) ve ?sirala=yeni|eski|ad|boyut (varsayılan yeni). yeni/eski'de once
+// eskisi gibi id; ad/boyut'ta once = base64url JSON {deger, id} (bozuksa 400 bad_param). q ya da sirala gönderilince yanıt
+// sirala (ve q) alanını yankılar: istemci bunu destek işareti sayar; parametresiz yanıt birebir eskisi gibi.
+// Göç yok: D1'de kullanıcı başına satır sayısı küçük (≤ VARLIK_MAX_ADET + çöp tavanı), sıralama dizinsiz yapılır.
+const ARA_MAX = 80;
+const SIRALAR = ["yeni", "eski", "ad", "boyut"];
+// Katlama: SQLite lower() yalnız ASCII; Türkçe büyük harfler elle küçültülür, ı/İ → i (iki yanda aynı kural)
+const KATLA_SQL = x => `lower(${[["İ", "i"], ["ı", "i"], ["Ç", "ç"], ["Ğ", "ğ"], ["Ö", "ö"], ["Ş", "ş"], ["Ü", "ü"]].reduce((a, [b, y]) => `replace(${a}, '${b}', '${y}')`, x)})`;
+const katla = s => String(s).replace(/[İı]/g, "i").replace(/[A-ZÇĞÖŞÜ]/g, h => h.toLowerCase());
+const likeKacir = s => s.replace(/[\\%_]/g, "\\$&");
+const SIRA_SQL = {
+  yeni: { by: "id DESC" },
+  eski: { by: "id ASC" },
+  ad: { by: `${KATLA_SQL("ad")} ASC, id ASC`, sk: KATLA_SQL("ad"), sonra: x => `(${x} > ? OR (${x} = ? AND id > ?))` },
+  boyut: { by: "boyut DESC, id DESC", sk: "boyut", sonra: x => `(${x} < ? OR (${x} = ? AND id < ?))` },
+};
+const b64uYaz = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uOku = s => new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), h => h.charCodeAt(0)));
+const imlecYaz = (deger, id) => b64uYaz(JSON.stringify({ deger, id }));
+function imlecOku(v, sira) {
+  const bad = () => hata("bad_param", 400, { field: "once" });
+  const s = String(v);
+  if (s.length > 1200 || !/^[A-Za-z0-9_-]+$/.test(s)) bad();
+  let o;
+  try { o = JSON.parse(b64uOku(s)); } catch { bad(); }
+  if (!o || typeof o !== "object" || !Number.isSafeInteger(o.id) || o.id < 1) bad();
+  if (sira === "ad" ? typeof o.deger !== "string" || o.deger.length > 4 * AD_MAX : !Number.isSafeInteger(o.deger) || o.deger < 0) bad();
+  return o;
+}
 async function liste(c) {
   const q = c.query || {}, binds = [c.user.id, c.site];
   const cop = q.cop === "1";
   if (q.cop != null && q.cop !== "" && q.cop !== "0" && !cop) hata("bad_input", 400, { field: "cop" });
+  const yeniP = q.sirala != null || q.q != null; // K2 parametresi geldi mi (yanıt yankısı + hata kodu)
+  const sira = q.sirala == null || q.sirala === "" ? "yeni" : q.sirala;
+  if (!SIRALAR.includes(sira)) hata("bad_param", 400, { field: "sirala" });
+  const ara = q.q == null ? "" : String(q.q).trim();
+  if (ara.length > ARA_MAX) hata("bad_param", 400, { field: "q" });
   let where = `user_id = ? AND site = ? AND ${cop ? `silindi_at IS NOT NULL AND ${COP_TAZE}` : "silindi_at IS NULL"}`;
   if (q.tur) {
     if (!Object.hasOwn(TUR_MAX, q.tur)) hata("bad_input", 400, { field: "tur" });
@@ -190,25 +225,39 @@ async function liste(c) {
     if (e.includes(",")) hata("bad_input", 400, { field: "etiket" }); // tek etiketle süzülür
     if (e) { where += " AND instr(',' || etiket || ',', ',' || ? || ',') > 0"; binds.push(e); }
   }
+  if (ara) {
+    const k = `%${likeKacir(katla(ara))}%`;
+    where += ` AND (${KATLA_SQL("ad")} LIKE ? ESCAPE '\\' OR ${KATLA_SQL("etiket")} LIKE ? ESCAPE '\\')`;
+    binds.push(k, k);
+  }
+  const ss = SIRA_SQL[sira];
   if (q.once) {
-    if (!/^[1-9]\d{0,15}$/.test(String(q.once))) hata("bad_input", 400, { field: "once" });
-    where += " AND id < ?"; binds.push(Number(q.once));
+    if (ss.sk) {
+      const o = imlecOku(q.once, sira);
+      where += ` AND ${ss.sonra(ss.sk)}`; binds.push(o.deger, o.deger, o.id);
+    } else {
+      if (!/^[1-9]\d{0,15}$/.test(String(q.once))) hata(yeniP ? "bad_param" : "bad_input", 400, { field: "once" });
+      where += sira === "eski" ? " AND id > ?" : " AND id < ?"; binds.push(Number(q.once));
+    }
   }
   const db = c.env.DB, day = genDay();
   const gk = await keyOf(c.env, day, "vy", c.user.id);
   const [l, k, g, ck] = await db.batch([
-    db.prepare(`SELECT ${COLS}${cop ? `, silindi_at, ${KALAN_GUN} AS kalan_gun` : ""} FROM marka_varlik WHERE ${where} ORDER BY id DESC LIMIT ${SAYFA + 1}`).bind(...binds),
+    db.prepare(`SELECT ${COLS}${cop ? `, silindi_at, ${KALAN_GUN} AS kalan_gun` : ""}${ss.sk ? `, ${ss.sk} AS _sk` : ""} FROM marka_varlik WHERE ${where} ORDER BY ${ss.by} LIMIT ${SAYFA + 1}`).bind(...binds),
     db.prepare(KOTA_SQL).bind(c.user.id, c.site),
     db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, gk),
     ...(cop ? [db.prepare(COP_KOTA_SQL).bind(c.user.id, c.site)] : []),
   ]);
-  const rows = (l.results || []).map(satirOut);
-  const sonraki = rows.length > SAYFA ? rows[SAYFA - 1].id : null;
+  const ham = l.results || [];
+  let sonraki = null;
+  if (ham.length > SAYFA) { const s = ham[SAYFA - 1]; sonraki = ss.sk ? imlecYaz(ss.sk === "boyut" ? Number(s._sk) : String(s._sk), s.id) : s.id; }
+  const rows = ham.slice(0, SAYFA).map(r => { if (ss.sk) delete r._sk; return satirOut(r); });
   const kt = k.results?.[0] || {}, ct = ck?.results?.[0] || {};
   return {
-    varliklar: rows.slice(0, SAYFA), sonraki,
+    varliklar: rows, sonraki,
     kota: { adet: Number(kt.adet) || 0, adet_max: VARLIK_MAX_ADET, bayt: Number(kt.bayt) || 0, bayt_max: VARLIK_MAX_BAYT, gun: Number(g.results?.[0]?.n) || 0, gun_max: VARLIK_GUN },
     ...(cop && { cop_kota: { adet: Number(ct.adet) || 0, adet_max: COP_MAX_ADET, bayt: Number(ct.bayt) || 0, bayt_max: COP_MAX_BAYT } }),
+    ...(yeniP && { sirala: sira, q: ara }),
   };
 }
 
