@@ -1,4 +1,4 @@
-/* editor-ai-panel.js?v=f1 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f2 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
 
@@ -12,8 +12,9 @@
        klipBilgileri() → [{kaynak, tur, url, sure?, en?, boy?, not?}], // smcEditorSinyal.analizHepsi girdisi (imzalı URL'ler)
        yenile(kaynak) → Promise<url | null>,                      // süresi dolan imzalı URL'yi yeniler
        krediYenile?(kredi | null), duyur?(metin), ai?, sinyal?     // ai/sinyal verilmezse window.smcEditorAI / smcEditorSinyal
+       durumDegisti?()                                            // E6a: panel her çizimde çağırır (editör araç çubuğu yenilenir)
      });
-   → {ac(), kapat(), geriAl(), yinele(), kaydetOncesi(json) → json, rozet(oge, tur, i) → Element, adim(oncekiJson), guncelle(),
+   → {ac(), kapat(), geriAl(), yinele(), durum() → {geri, yinele}, kaydetOncesi(json) → json, rozet(oge, tur, i) → Element, adim(oncekiJson), guncelle(),
       sifirla(), kaydedildi(), yokEt()}
 
    İSTEK PARAMETRESİ SÖZLEŞMESİ (#940 BAĞLAMA KONTROL MADDESİ): AI çağrısı istek("/app/editor/:id/ai", "POST", govde, {signal}) ile
@@ -201,11 +202,14 @@ function ogeSay(json){
   if(!nesne(json))return 0;
   return (Array.isArray(json.klipler)?json.klipler.length:0)+(Array.isArray(json.metinler)?json.metinler.length:0);
 }
-/* Kısayol hedefi bir yazı alanıysa (input, textarea, select, contenteditable) geri al/yinele tarayıcıya bırakılır. */
+/* Kısayol hedefi bir yazı alanıysa (metin türü input, textarea, select, contenteditable) geri al/yinele tarayıcıya bırakılır.
+   E6a H2: range, checkbox, radio, button gibi inputlar yazı alanı DEĞİL (kırpma sürgüsü odaktayken Cmd/Ctrl+Z editörde çalışır). */
+var METIN_INPUT=['text','search','number','email','url','tel','password'];
 function metinAlaniMi(t){
   if(!t)return false;
-  var ad=typeof t.tagName==='string'?t.tagName:'';
-  return ad==='INPUT'||ad==='TEXTAREA'||ad==='SELECT'||t.isContentEditable===true;
+  var ad=typeof t.tagName==='string'?t.tagName.toLocaleUpperCase('en-US'):'';
+  if(ad==='INPUT'){var tur=String(t.type||(typeof t.getAttribute==='function'&&t.getAttribute('type'))||'text').toLocaleLowerCase('en-US');return METIN_INPUT.indexOf(tur)>=0}
+  return ad==='TEXTAREA'||ad==='SELECT'||t.isContentEditable===true;
 }
 /* klavye olayı → "geri" | "yinele" | null. Cmd/Ctrl+Z geri, Shift+Cmd/Ctrl+Z ve Ctrl+Y yinele. */
 function kisayol(ev){
@@ -391,6 +395,7 @@ function kur(kap,o){
     kurgulaB.disabled=!!s.calisan;
     geriB.disabled=!!s.calisan||!A.geriAlinabilir(s.yigin);
     yineleB.disabled=!!s.calisan||!A.yinelenebilir(s.yigin);
+    if(typeof o.durumDegisti==='function')o.durumDegisti();
   }
   function mesgul(kip,acik){
     s.calisan=acik?kip:null;
@@ -775,6 +780,11 @@ function kur(kap,o){
     kapat:function(){dlgKapat();durdur()},
     geriAl:geriAl,
     yinele:yinele,
+    /* E6a: editörün çizelge araç çubuğu Geri al / Yinele düğmelerini panel yığınına göre açar/kapatır */
+    durum:function(){
+      var ac=!s.yok&&!s.calisan;
+      return {geri:ac&&A.geriAlinabilir(s.yigin),yinele:ac&&A.yinelenebilir(s.yigin)};
+    },
     kaydetOncesi:kaydetOncesi,
     rozet:rozet,
     adim:adim,

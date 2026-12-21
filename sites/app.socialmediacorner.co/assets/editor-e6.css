@@ -1,0 +1,80 @@
+/* editor-e6.css?v=f1 — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
+   silme sonrası "Geri al" satırı, boş proje bırakma alanı, sayfa düzeyi bırakma kaplaması, yükleme yer tutucuları,
+   kütüphane seçicisinde çoklu seçim. Yalnız kit token'ları; editor.css'e dokunmaz (E6-PLAN §6). */
+
+/* araç çubuğu */
+.ed6-arac-k{display:grid;gap:var(--s1b);min-width:0}
+.ed6-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b);min-width:0}
+.ed6-arac-b{display:inline-flex;align-items:center;gap:var(--s1)}
+.ed6-arac-b[aria-disabled="true"]{color:var(--ink3);border-color:var(--line);cursor:not-allowed}
+.ed6-arac-b:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.ed6-arac-bilgi{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b) var(--s3);min-width:0}
+.ed6-sayac{font:var(--t-12-k);color:var(--ink2);font-variant-numeric:tabular-nums}
+.ed6-sayac--asim{color:var(--danger)}
+.ed6-kisayol{margin:0}
+.ed6-uyari{margin:0;padding:var(--s1) var(--s2);padding-inline-start:var(--s4);display:grid;gap:var(--s1);border-radius:var(--r-s);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--t-13)}
+.ed6-uyari[hidden],.ed6-sil[hidden],.ed6-bos[hidden],.ed6-yer-k[hidden],.ed6-kaplama[hidden],.ed6-yer-p[hidden]{display:none}
+.ed6-sil{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s1) var(--s2);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);font:var(--t-13)}
+
+/* klip rozeti: kaynak 180 sn üstü */
+.ed6-rozet{flex:none;padding:0 var(--s1);border-radius:var(--r-s);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--t-12-k)}
+
+/* boş proje: bırakma alanı */
+.ed6-bos{display:grid;justify-items:center;gap:var(--s2);padding:var(--s6) var(--s4);border:2px dashed var(--cizgi-guclu);border-radius:var(--r-l);background:var(--sunken);color:var(--ink);text-align:center}
+.ed6-bos>.ed-ikon{width:var(--ikon-m);height:var(--ikon-m);color:var(--ink2)}
+.ed6-bos p{margin:0}
+.ed6-bos-b{font:var(--t-14-k);font-weight:var(--ck-fw-kalin)}
+.ed6-bos-eylem{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)}
+
+/* sayfa düzeyi bırakma kaplaması */
+.ed6-kaplama{position:fixed;inset:0;z-index:var(--ck-z-acilir);display:grid;place-items:center;padding:var(--s4);background:var(--ortu);pointer-events:none}
+.ed6-kaplama-ic{display:grid;justify-items:center;gap:var(--s2);padding:var(--s6);border:2px dashed var(--accent);border-radius:var(--r-l);background:var(--surface);color:var(--ink)}
+.ed6-kaplama-ic>.ed-ikon{width:var(--ikon-m);height:var(--ikon-m);color:var(--accent-strong)}
+.ed6-kaplama-m{margin:0;font:var(--t-14-k);font-weight:var(--ck-fw-kalin)}
+
+/* yükleme yer tutucuları */
+.ed6-yer-k{display:grid;gap:var(--s1b);min-width:0}
+.ed6-yer-b{margin:0;font:var(--t-13);font-weight:var(--ck-fw-kalin);color:var(--ink)}
+.ed6-yer{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
+.ed6-yer-s{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s1) var(--s2);padding:var(--s1) var(--s2);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface)}
+.ed6-yer-ad{min-width:0;overflow-wrap:anywhere;font:var(--t-13);color:var(--ink)}
+.ed6-yer-d{grid-column:1;margin:0}
+.ed6-yer-p{grid-column:1 / -1;width:100%}
+.ed6-yer-iptal{grid-column:2;grid-row:1 / span 2}
+.ed6-yer-s--hata{border-color:var(--danger)}
+.ed6-yer-s--hata .ed6-yer-d{color:var(--danger)}
+
+/* kütüphane seçicisi: çoklu seçim */
+.ed-sec-b{position:relative}
+.ed-sec-b[aria-pressed="true"]{border-color:var(--accent-isaret);background:var(--accent-soft)}
+.ed6-sira{position:absolute;inset-block-start:var(--s1);inset-inline-end:var(--s1);display:grid;place-items:center;min-width:var(--ikon-m);height:var(--ikon-m);padding:0 var(--s1);border-radius:var(--r-s);background:var(--accent);color:var(--on-accent);font:var(--t-12-k)}
+.ed6-sira:empty{display:none}
+.ed6-sec-cubuk{position:sticky;inset-block-end:0;z-index:var(--ck-z-yapiskan);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b) var(--s2);padding:var(--s2) 0;background:var(--surface);border-top:1px solid var(--line)}
+.ed6-sec-cubuk p{margin:0}
+.ed6-sil-m{min-width:0}
+.ed6-sec-ipucu{flex:1 1 100%}
+.ed6-sec-cok{margin-inline-start:auto}
+
+/* dokunma + dar ekran */
+@media (pointer:coarse),(max-width:560px){
+  .ed6-arac-b,.ed6-sil .btn,.ed6-yer-s .btn,.ed6-sec-cok,.ed6-bos-eylem .btn{min-height:var(--dokunma)}
+  .ed6-arac-b{min-width:var(--dokunma);justify-content:center}
+  .ed6-kisayol{display:none}
+}
+@media (max-width:480px){
+  .ed6-arac{flex-wrap:nowrap;overflow-x:auto}
+  .ed6-arac-m{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .ed6-bos{padding:var(--s4) var(--s2)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ed6-arac-b{transition:none}
+}
+@media (forced-colors:active){
+  .ed6-bos,.ed6-kaplama-ic{border-color:CanvasText}
+  .ed6-uyari,.ed6-sil,.ed6-yer-s,.ed6-rozet{border:1px solid CanvasText}
+  .ed-sec-b[aria-pressed="true"]{border-color:Highlight;outline:1px solid Highlight}
+  .ed6-arac-b[aria-disabled="true"]{color:GrayText}
+}
+
+/* E1r: AI Video sahne etiketi klip düğmesinde (tek satır, kesilir; tam metin title + aria-label) */
+.ed-klip-e{flex:1 1 auto;color:var(--ink2)}

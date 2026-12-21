@@ -1,4 +1,4 @@
-/* editor-cizelge.js?v=f3 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
+/* editor-cizelge.js?v=f4 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
    DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
    başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
    Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"4:5"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
@@ -222,11 +222,41 @@ function aktifMetinler(a,t){
   return o;
 }
 
+// E6a çoklu ekleme: yeni klipler sırası korunarak i'ye (yoksa sona) eklenir; KLIP_MAX'a sığan kadarı eklenir, nesne olmayanlar atlanır.
+// -> {klipler, eklenen, atlanan}; hiçbiri eklenmezse klipler AYNI başvurudur (tek geri alma adımı çağıranda).
+function ekleCok(klipler,yeni,i){
+  var d=Array.isArray(klipler)?klipler:[],g=Array.isArray(yeni)?yeni:[],ok=[];
+  for(var j=0;j<g.length;j++)if(nesne(g[j]))ok.push(g[j]);
+  var yer=Math.max(0,S.KLIP_MAX-d.length),al=ok.slice(0,yer),atlanan=g.length-al.length;
+  if(!Array.isArray(klipler)||!al.length)return {klipler:klipler,eklenen:0,atlanan:g.length};
+  var n=typeof i==='number'&&Number.isInteger(i)?sinirla(i,0,d.length):d.length;
+  var y=d.slice(0,n).concat(al,d.slice(n));
+  return {klipler:y,eklenen:al.length,atlanan:atlanan};
+}
+// Doğal ad sırası (IMG_2 < IMG_10): sayı öbekleri sayı olarak, gerisi büyük/küçük harf duyarsız karşılaştırılır (tr küçültme + ı→i:
+// tr yereli I→ı yapar, yoksa IMG_1 ile img_2 ayrışırdı). Saf; yeni dizi.
+function dogalKarsilastir(a,b){
+  var x=String(a==null?'':a).toLocaleLowerCase('tr').replace(/ı/g,'i'),y=String(b==null?'':b).toLocaleLowerCase('tr').replace(/ı/g,'i');
+  var rx=/(\d+)|(\D+)/g,ry=/(\d+)|(\D+)/g,ma,mb;
+  for(;;){
+    ma=rx.exec(x);mb=ry.exec(y);
+    if(!ma||!mb)return ma?1:(mb?-1:0);
+    if(ma[1]&&mb[1]){var na=Number(ma[1]),nb=Number(mb[1]);if(na!==nb)return na<nb?-1:1;if(ma[1].length!==mb[1].length)return ma[1].length<mb[1].length?-1:1}
+    else if(ma[0]!==mb[0])return ma[0]<mb[0]?-1:1;
+  }
+}
+// dogalSirala(dizi, adAl?) -> yeni dizi; adAl verilmezse öğenin name alanı ya da kendisi; eşitlikte giriş sırası korunur
+function dogalSirala(dizi,adAl){
+  var f=typeof adAl==='function'?adAl:function(o){return o&&typeof o==='object'?o.name:o};
+  return (Array.isArray(dizi)?dizi:Array.prototype.slice.call(dizi||[])).map(function(o,k){return {o:o,k:k}})
+    .sort(function(a,b){return dogalKarsilastir(f(a.o),f(b.o))||a.k-b.k}).map(function(e){return e.o});
+}
+
 var C={SABIT:S,yuvarla:yuvarla,varlikRef:varlikRef,varlikId:varlikId,adDogrula:adDogrula,yeniProje:yeniProje,klipYap:klipYap,
   klipSure:klipSure,toplamSure:toplamSure,klipBaslangic:klipBaslangic,zamanKlip:zamanKlip,kirp:kirp,bol:bol,tasi:tasi,sil:sil,ekle:ekle,
   bayt:bayt,serilestir:serilestir,ayristir:ayristir,boyutDurum:boyutDurum,dogrula:dogrula,oranBoyut:oranBoyut,yerlesim:yerlesim,sureBicim:sureBicim,
   metinTemiz:metinTemiz,metinYap:metinYap,metinlerDogrula:metinlerDogrula,metinEkle:metinEkle,metinGuncelle:metinGuncelle,metinSil:metinSil,
-  aktifMetinler:aktifMetinler};
+  aktifMetinler:aktifMetinler,ekleCok:ekleCok,dogalKarsilastir:dogalKarsilastir,dogalSirala:dogalSirala};
 if(kok)kok.smcEditorCizelge=C;
 if(typeof module==='object'&&module.exports){module.exports=C}
 })(typeof window!=='undefined'?window:null);

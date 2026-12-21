@@ -1,4 +1,4 @@
-/* editor-disa.js?v=f3 — SMC Editör E1b+E2: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f4 — SMC Editör E1b+E2: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
    klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (kaynakların
    ses izleri decodeAudioData ile 48 kHz'e çözülür, kesim/sıraya göre tek AudioBuffer'a yerleşir) → SmcVideoKodla.kodlaSonuc.
@@ -57,7 +57,9 @@
     ilerleme_etiket:'Dışa aktarma ilerlemesi',
     dk:'{m} dk',
     sn:'{s} sn',
-    dk_sn:'{m} dk {s} sn'
+    dk_sn:'{m} dk {s} sn',
+    klip_uzun:'Bu video {d} dakikadan uzun; dışa aktarmak için videonun {d} dakikadan kısa bir sürümünü yükle ya da bu klibi sil.',
+    klip_uzun_rozet:'{d} dk üstü'
   },en:{
     disa:'Export as MP4',
     baslik:'Export',
@@ -94,7 +96,9 @@
     ilerleme_etiket:'Export progress',
     dk:'{m} min',
     sn:'{s} s',
-    dk_sn:'{m} min {s} s'
+    dk_sn:'{m} min {s} s',
+    klip_uzun:'This video is longer than {d} minutes; to export, upload a version under {d} minutes or delete this clip.',
+    klip_uzun_rozet:'Over {d} min'
   }};
 
   function sozluk(dil) { return M[dil === 'en' ? 'en' : 'tr']; }
@@ -149,6 +153,15 @@
     const k = kisa == null ? SINIR.KISA : Number(kisa), o = C.oranBoyut(json.oran, k);
     if (!(k > 0) || k > SINIR.KISA || Math.min(o.w, o.h) > SINIR.KISA) return { kod: 'sinir_cozunurluk', p: { m: SINIR.KISA } };
     return null;
+  }
+  /* E6a klipUyari(klip, C | kaynakSaniye) → null | {kod:'klip_uzun', p:{s, m, d}}. Ekleme anında ve çizelgede dışa aktarmadan ÖNCE
+     gösterilen saf ön denetim; sinirDenetle ile aynı kural (kaynak > KLIP_SN), davranış değişmez. İkinci bağımsız değişken sayıysa
+     kaynak süresi olarak kullanılır, değilse kaynakSure(klip, C). Görselde (ekranda kalma ≤ 60 sn) uyarı yok. */
+  function klipUyari(klip, C) {
+    if (!klip || typeof klip !== 'object' || !klipVideoMu(klip)) return null;
+    const s = sayi(C) ? C : (C && typeof C.klipSure === 'function' ? kaynakSure(klip, C) : (sayi(klip.sure) ? klip.sure : 0));
+    if (!(s > SINIR.KLIP_SN)) return null;
+    return { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d: Math.round(SINIR.KLIP_SN / 60) } };
   }
   /* ilkKullanim(klipler, C) → Map(id → ilk klip sırası); sonKullanim → Map(id → son klip sırası) */
   function kullanim(klipler, C, son) {
@@ -576,7 +589,7 @@
     }
   }
 
-  const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, varlikDenetle, kareEsle,
+  const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, klipUyari, varlikDenetle, kareEsle,
     yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, baglamKur, aktar };
   if (kok) kok.smcEditorDisa = D;
   if (typeof module === 'object' && module.exports) module.exports = D;
