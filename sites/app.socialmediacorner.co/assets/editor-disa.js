@@ -1,10 +1,14 @@
-/* editor-disa.js?v=f4 — SMC Editör E1b+E2: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
+/* editor-disa.js?v=f5 — SMC Editör E1b+E2+E6c: kurguyu cihazda MP4'e dışa aktarma (window.smcEditorDisa).
    Akış (aktar): sınır denetimi (ağsız) → varlık denetimi (her varlık için taze imzalı URL; 404/403'te dışa aktarma BAŞLAMAZ,
-   klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (kaynakların
-   ses izleri decodeAudioData ile 48 kHz'e çözülür, kesim/sıraya göre tek AudioBuffer'a yerleşir) → SmcVideoKodla.kodlaSonuc.
+   klip atlanmaz) → kodlayıcı yolu (WebCodecs H.264+AAC; yoksa MediaRecorder gerçek zamanlı kayıt + uyarı) → ses (E6c: destekleyen
+   tarayıcıda yalnız kullanılan [bas, bit] aralıkları Range + AivideoMux demux + WebCodecs AudioDecoder ile çözülür; olmazsa
+   kaynağın tamamı decodeAudioData ile 48 kHz'e çözülür; kesim/sıraya göre tek AudioBuffer'a yerleşir) → SmcVideoKodla.kodlaSonuc.
    Her çıktı karesi: çizelge anı → zamanKlip (kesim + sıra) → kaynak <video> seek (görselde <img>) → tuvale kapla/sığdır
    yerleşimi → metin katmanı (editor-oynat metinCiz, aktifMetinler yarı açık [bas, bas+sure)).
-   Sınırlar kod sabiti (SINIR): kaynak klip ≤ 3 dk (ses tüm dosyadan çözülür), çıktı ≤ 3 dk, ≤ 40 klip, ≤ 1080p.
+   Sınırlar kod sabiti (SINIR): klip ≤ 3 dk, çıktı ≤ 3 dk, ≤ 40 klip, ≤ 1080p. Klip sınırı aralıklı çözme destekliyse (aralikDestek:
+   AudioDecoder + EncodedAudioChunk + AivideoMux + fetch, AAC yoklaması olumsuz değil) KLİP süresine, değilse (bellek: ses tüm
+   dosyadan çözülür) KAYNAK dosya süresine uygulanır. Aralıklı çözme dışa aktarmada başarısız olursa (Range/CORS yok, MP4/AAC
+   değil, çözücü yok) o kaynak için eski yol kullanılır ve kaynak > 3 dk ise eski sinir_klip_sure hatasıyla durulur.
    Kaynaklar: <video>/<img> öğeleri son kullanıldıkları klipten sonra, iptal/hata/bitişte HEPSİ bırakılır (src kaldırılır,
    load()); AudioContext kapatılır. Yüklenemeyen varlık havuzda kalıcı hatalı sayılır (id başına tek yükleme turu = ilk URL + bir
    taze imza); gerçek zamanlı yolda da hata klip_hata ile dışa aktarmayı durdurur (önceki kare dondurulup "bitti" denmez).
@@ -59,7 +63,9 @@
     sn:'{s} sn',
     dk_sn:'{m} dk {s} sn',
     klip_uzun:'Bu video {d} dakikadan uzun; dışa aktarmak için videonun {d} dakikadan kısa bir sürümünü yükle ya da bu klibi sil.',
-    klip_uzun_rozet:'{d} dk üstü'
+    klip_uzun_rozet:'{d} dk üstü',
+    sinir_klip_kirp:'{n}. klip {s} uzunluğunda; dışa aktarma klip başına en çok {m} destekler. Klibi kırp. Dışa aktarma başlamadı.',
+    klip_kirp:'Bu klip {d} dakikadan uzun; dışa aktarmak için klibi {d} dakikaya kadar kırp ya da bu klibi sil.'
   },en:{
     disa:'Export as MP4',
     baslik:'Export',
@@ -98,11 +104,14 @@
     sn:'{s} s',
     dk_sn:'{m} min {s} s',
     klip_uzun:'This video is longer than {d} minutes; to export, upload a version under {d} minutes or delete this clip.',
-    klip_uzun_rozet:'Over {d} min'
+    klip_uzun_rozet:'Over {d} min',
+    sinir_klip_kirp:'Clip {n} is {s} long; export supports at most {m} per clip. Trim the clip. Export did not start.',
+    klip_kirp:'This clip is longer than {d} minutes; to export, trim it to {d} minutes or less, or delete this clip.'
   }};
 
   function sozluk(dil) { return M[dil === 'en' ? 'en' : 'tr']; }
   function metin(dil, k, p) {
+    if (k === 'klip_uzun' && p && p.kirp) k = 'klip_kirp';   // E6c: aralıklı çözmede öneri "kısa sürüm yükle" değil "kırp"
     const s = sozluk(dil), t = Object.prototype.hasOwnProperty.call(s, k) ? s[k] : k;
     return t.replace(/\{(\w+)\}/g, (x, a) => (p && p[a] != null ? String(p[a]) : x));
   }
@@ -112,7 +121,7 @@
     if (!m) return metin(dil, 'sn', { s });
     return s ? metin(dil, 'dk_sn', { m, s }) : metin(dil, 'dk', { m });
   }
-  const SURE_ALAN = { sinir_klip_sure: ['s', 'm'], sinir_cikti: ['s', 'm'] };
+  const SURE_ALAN = { sinir_klip_sure: ['s', 'm'], sinir_klip_kirp: ['s', 'm'], sinir_cikti: ['s', 'm'] };
   /* uyariMetin(kod, p, dil) → kullanıcı metni (süre alanları biçimlenir) */
   function uyariMetin(kod, p, dil) {
     const q = Object.assign({}, p || {});
@@ -134,19 +143,24 @@
 
   /* ---------- saf denetimler ---------- */
   function klipVideoMu(k) { return !!k && k.tur !== 'gorsel'; }
-  /* kaynakSure(k, C) → sınır için klibin kaynak süresi: videoda dosya süresi (sure; yoksa bit), görselde ekranda kalma süresi */
-  function kaynakSure(k, C) {
-    if (!klipVideoMu(k)) return C.klipSure(k);
+  /* kaynakSure(k, C, aralik) → sınır için klibin süresi: videoda dosya süresi (sure; yoksa bit), görselde ekranda kalma süresi.
+     aralik (E6c, aralıklı çözme destekli) → videoda da klip süresi (bit − bas): ses yalnız o aralıktan çözülür. */
+  function kaynakSure(k, C, aralik) {
+    if (!klipVideoMu(k) || aralik) return C.klipSure(k);
     return sayi(k.sure) && k.sure > 0 ? k.sure : (sayi(k.bit) ? k.bit : 0);
   }
-  /* sinirDenetle(json, C, kisa=1080) → null | {kod, p}. Sıra: boş → klip sayısı → klip süresi → çıktı süresi → çözünürlük. Ağ yok. */
-  function sinirDenetle(json, C, kisa) {
+  /* aralikAcik(sec) → sec.aralik verildiyse o, yoksa bu tarayıcının aralikDestek() sonucu (Node'da false) */
+  function aralikAcik(sec) { return sec && sec.aralik != null ? !!sec.aralik : aralikDestek(); }
+  /* sinirDenetle(json, C, kisa=1080, sec) → null | {kod, p}. Sıra: boş → klip sayısı → klip süresi → çıktı süresi → çözünürlük. Ağ yok.
+     sec.aralik (varsayılan aralikDestek()): doğruysa klip süresi > KLIP_SN → sinir_klip_kirp; değilse kaynak süresi → sinir_klip_sure. */
+  function sinirDenetle(json, C, kisa, sec) {
     const kl = json && Array.isArray(json.klipler) ? json.klipler : [];
     if (!kl.length || !(C.toplamSure(kl) > 0)) return { kod: 'bos' };
     if (kl.length > SINIR.KLIP_MAX) return { kod: 'sinir_klip_sayi', p: { n: kl.length, m: SINIR.KLIP_MAX } };
+    const aralik = aralikAcik(sec);
     for (let i = 0; i < kl.length; i++) {
-      const s = kaynakSure(kl[i], C);
-      if (s > SINIR.KLIP_SN) return { kod: 'sinir_klip_sure', p: { n: i + 1, s, m: SINIR.KLIP_SN } };
+      const s = kaynakSure(kl[i], C, aralik);
+      if (s > SINIR.KLIP_SN) return { kod: aralik ? 'sinir_klip_kirp' : 'sinir_klip_sure', p: { n: i + 1, s, m: SINIR.KLIP_SN } };
     }
     const t = C.toplamSure(kl);
     if (t > SINIR.CIKTI_SN) return { kod: 'sinir_cikti', p: { s: t, m: SINIR.CIKTI_SN } };
@@ -154,14 +168,32 @@
     if (!(k > 0) || k > SINIR.KISA || Math.min(o.w, o.h) > SINIR.KISA) return { kod: 'sinir_cozunurluk', p: { m: SINIR.KISA } };
     return null;
   }
-  /* E6a klipUyari(klip, C | kaynakSaniye) → null | {kod:'klip_uzun', p:{s, m, d}}. Ekleme anında ve çizelgede dışa aktarmadan ÖNCE
-     gösterilen saf ön denetim; sinirDenetle ile aynı kural (kaynak > KLIP_SN), davranış değişmez. İkinci bağımsız değişken sayıysa
-     kaynak süresi olarak kullanılır, değilse kaynakSure(klip, C). Görselde (ekranda kalma ≤ 60 sn) uyarı yok. */
-  function klipUyari(klip, C) {
+  /* E6a klipUyari(klip, C | kaynakSaniye, sec) → null | {kod:'klip_uzun', p:{s, m, d[, kirp]}}. Ekleme anında ve çizelgede dışa
+     aktarmadan ÖNCE gösterilen saf ön denetim; sinirDenetle ile aynı kural. Aralıklı çözme yoksa (sec.aralik false; varsayılan
+     aralikDestek()): kaynak > KLIP_SN, ikinci bağımsız değişken sayıysa kaynak süresi, değilse kaynakSure(klip, C) — E6a aynen.
+     Varsa (E6c): klip süresi (C.klipSure; C yoksa bit − bas) > KLIP_SN ve p.kirp = 1 → metin('klip_uzun') "klibi kırp" metnini
+     verir. Görselde (ekranda kalma ≤ 60 sn) uyarı yok. */
+  function klipUyari(klip, C, sec) {
     if (!klip || typeof klip !== 'object' || !klipVideoMu(klip)) return null;
+    const aralik = aralikAcik(sec), d = Math.round(SINIR.KLIP_SN / 60);
+    if (aralik) {
+      const s = C && typeof C.klipSure === 'function' ? C.klipSure(klip)
+        : (sayi(klip.bit) && sayi(klip.bas) ? klip.bit - klip.bas : (sayi(C) ? C : 0));
+      return s > SINIR.KLIP_SN ? { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d, kirp: 1 } } : null;
+    }
     const s = sayi(C) ? C : (C && typeof C.klipSure === 'function' ? kaynakSure(klip, C) : (sayi(klip.sure) ? klip.sure : 0));
     if (!(s > SINIR.KLIP_SN)) return null;
-    return { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d: Math.round(SINIR.KLIP_SN / 60) } };
+    return { kod: 'klip_uzun', p: { s, m: SINIR.KLIP_SN, d } };
+  }
+  /* E6c H10 akisKarar(aktif:{el, index}, simdi:{el, index, cur, hedef, seeking}) → 'baslat' | 'seek' | null. Gerçek zamanlı kayıtta:
+     başka öğe → baslat (durdur/konumla/oynat); aynı öğe ama klip sırası değişti (aynı kaynaktan ardışık parça) → eşikten bağımsız
+     KOŞULSUZ seek; aynı klip içinde yalnız seek sürmüyorsa ve kayma > SAPMA ise seek. */
+  function akisKarar(aktif, simdi) {
+    const a = aktif || {}, s = simdi || {};
+    if (a.el !== s.el) return 'baslat';
+    if (a.index !== s.index) return 'seek';
+    if (!s.seeking && Math.abs((Number(s.cur) || 0) - s.hedef) > SAPMA) return 'seek';
+    return null;
   }
   /* ilkKullanim(klipler, C) → Map(id → ilk klip sırası); sonKullanim → Map(id → son klip sırası) */
   function kullanim(klipler, C, son) {
@@ -266,7 +298,8 @@
   /* sesYerlestir(out, klipler, id, kaynak, C) → yerleşen örnek sayısı. out: 2 kanallı çıktı AudioBuffer (SR); kaynak: çözülmüş
      AudioBuffer. id'yi kullanan her video klibin [bas, bit) kaynak aralığı, çizelgedeki başlangıcına kopyalanır; tek kanal iki
      kanala gider; klip sınırlarında KENAR örneklik yumuşatma (çıt sesi olmasın). kazancF(klip, i) (E2, isteğe bağlı): klip ses
-     düzeyi 0..2 (sessiz = 0 → klip yerleşmez). */
+     düzeyi 0..2 (sessiz = 0 → klip yerleşmez). E6c: kaynak.baslangic (sn, varsayılan 0) → kaynak yalnız o saniyeden başlayan
+     aralık tamponudur (aralikCoz). */
   function sesYerlestir(out, klipler, id, kaynak, C, kazancF) {
     if (!out || !kaynak || !(kaynak.length > 0)) return 0;
     const osr = out.sampleRate || SR, ksr = kaynak.sampleRate || osr, oran = ksr / osr;
@@ -280,7 +313,7 @@
       const kz = typeof kazancF === 'function' ? kazancF(k, i) : 1;
       if (!(kz > 0)) continue;
       const bas = Math.round(C.klipBaslangic(klipler, i) * osr), n = Math.round((C.klipBaslangic(klipler, i) + C.klipSure(k)) * osr) - bas;
-      const ko = Math.round(k.bas * ksr);
+      const ko = Math.round((k.bas - (kaynak.baslangic || 0)) * ksr);
       for (let c = 0; c < cikis.length; c++) {
         const hedef = cikis[c], kaynakK = giris[Math.min(c, kn - 1)];
         for (let j = 0; j < n; j++) {
@@ -316,8 +349,10 @@
       } catch (_) { son(null); }
     });
   }
-  /* sesHazirla({klipler, url:Map, C, g, getir, sinyal, ilerleme}) → AudioBuffer | null (hiçbir klipte ses yoksa).
-     Kaynaklar sırayla indirilir/çözülür (bellek: aynı anda tek kaynak). İndirme hatası → klip_hata; çözülemeyen (sessiz) dosya → sessiz. */
+  /* sesHazirla({klipler, url:Map, C, g, getir, sinyal, ilerleme, kazanc, aralik, Mux, yedek(id)}) → AudioBuffer | null (hiçbir klipte
+     ses yoksa). Kaynaklar sırayla indirilir/çözülür (bellek: aynı anda tek kaynak). İndirme hatası → klip_hata; çözülemeyen (sessiz)
+     dosya → sessiz. E6c aralik: önce aralikSes (yalnız [bas, bit]); başarısızsa o kaynak için eski yol — ama kaynak > KLIP_SN ise
+     tüm dosya çözülmez (bellek), sinir_klip_sure ile durulur. */
   async function sesHazirla(o) {
     const kl = o.klipler, C = o.C, g = o.g;
     const ilk = kullanim(kl, C, false), videoIdler = [];
@@ -329,6 +364,22 @@
       const id = videoIdler[x];
       if (iptalMi(o.sinyal)) throw hata('iptal');
       const n = { n: ilk.get(id) + 1 };
+      if (o.aralik) {
+        try {
+          yer += await aralikSes({ getir: o.getir, url: o.url.get(id), klipler: kl, id, C, g, sinyal: o.sinyal, Mux: o.Mux || (g && g.AivideoMux), out, kazanc: o.kazanc });
+          if (o.ilerleme) o.ilerleme((x + 1) / videoIdler.length);
+          continue;
+        } catch (e) {
+          if (iptalMi(o.sinyal) || (e && e.kod === 'iptal')) throw hata('iptal');
+          for (let i = 0; i < kl.length; i++) {
+            const k = kl[i];
+            if (!klipVideoMu(k) || C.varlikId(k.kaynak) !== id) continue;
+            const s = kaynakSure(k, C, false);
+            if (s > SINIR.KLIP_SN) throw hata('sinir_klip_sure', { n: i + 1, s, m: SINIR.KLIP_SN });
+          }
+          if (typeof o.yedek === 'function') o.yedek(id);
+        }
+      }
       let ab;
       try {
         const r = await o.getir(o.url.get(id), { signal: o.sinyal, credentials: 'omit' });
@@ -345,6 +396,326 @@
       if (o.ilerleme) o.ilerleme((x + 1) / videoIdler.length);
     }
     return yer > 0 ? out : null;
+  }
+
+  /* ---------- E6c: aralıklı ses çözme (H4) ---------- */
+  /* Uzun kaynaktan kısa klipte bellek korunur: kaynağın tamamı decodeAudioData ile çözülmez. moov Range ile okunur, ses izinin
+     örnek tabloları AivideoMux.incele (mevcut demux) ile çıkarılır, yalnız kullanılan [bas, bit] aralıklarının AAC örnekleri Range
+     ile indirilip WebCodecs AudioDecoder ile çözülür. Tampon en çok 2 kanal ve aralık süresi kadardır (aralık ≤ KLIP_SN). */
+  const ARALIK = Object.freeze({ BAS_BAYT: 65536, MOOV_AZAMI: 32 * 1048576, BOSLUK_BAYT: 524288, PARCA_AZAMI: 8 * 1048576,
+    ESZAMAN: 4, ON_YUK: 0.1, ARD_YUK: 0.05, BIRLESTIR_SN: 2, KUYRUK: 64, KUTU_ADIM: 64 });
+  let aacDurum = null;          // AudioDecoder AAC yoklaması: null (yoklanmadı/sürüyor) | true | false
+  /* aralikTemel(g) → AudioDecoder + EncodedAudioChunk + fetch + AivideoMux.incele var mı (eşzamanlı özellik denetimi) */
+  function aralikTemel(g) {
+    const X = g && g.AivideoMux;
+    return !!(g && typeof g.AudioDecoder === 'function' && typeof g.EncodedAudioChunk === 'function' && typeof g.fetch === 'function'
+      && X && typeof X.incele === 'function');
+  }
+  /* aralikDestek(g=window) → aralıklı çözme bu tarayıcıda kullanılabilir mi. AAC yoklaması olumsuz sonuçlandıysa false;
+     yoklama sürerken iyimser (temel varsa true). Node'da (kok yok) false. */
+  function aralikDestek(g) {
+    const x = g || kok;
+    if (!aralikTemel(x)) return false;
+    return !(x === kok && aacDurum === false);
+  }
+  /* aralikYokla(g=window) → Promise<bool>: AudioDecoder.isConfigSupported(AAC-LC 48 kHz stereo); window için aacDurum'a yazar */
+  function aralikYokla(g) {
+    const x = g || kok;
+    if (!aralikTemel(x)) return Promise.resolve(false);
+    const AD = x.AudioDecoder;
+    if (typeof AD.isConfigSupported !== 'function') return Promise.resolve(true);
+    let p;
+    try { p = AD.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2 }); } catch (_) { p = null; }
+    return Promise.resolve(p).then(r => !!(r && r.supported), () => false).then(v => { if (x === kok) aacDurum = v; return v; });
+  }
+  function govdeIptal(r) {
+    try { const c = r && r.body && typeof r.body.cancel === 'function' ? r.body.cancel() : null; if (c && typeof c.catch === 'function') c.catch(() => {}); } catch (_) { /* yok */ }
+  }
+  /* aralikAl(getir, url, a, b, sinyal) → {veri: Uint8Array, toplam}. Yalnız 206 + content-range başlangıcı a ise kabul; değilse
+     (Range yok/200, CORS başlığı görünmüyor) gövde iptal edilir ve aralik_yok atılır (çağıran eski yola döner). */
+  async function aralikAl(getir, url, a, b, sinyal) {
+    const r = await getir(url, { headers: { Range: 'bytes=' + a + '-' + b }, signal: sinyal, credentials: 'omit' });
+    const cr = r && r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-range') : null;
+    const m = cr && /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(String(cr).trim());
+    if (!r || r.status !== 206 || !m || Number(m[1]) !== a) { govdeIptal(r); throw hata('aralik_yok'); }
+    const veri = new Uint8Array(await r.arrayBuffer());
+    if (veri.length !== Number(m[2]) - a + 1) throw hata('aralik_yok');
+    return { veri, toplam: m[3] === '*' ? null : Number(m[3]) };
+  }
+  const u32 = (b, k) => ((b[k] << 24) >>> 0) + (b[k + 1] << 16) + (b[k + 2] << 8) + b[k + 3];
+  const u16 = (b, k) => (b[k] << 8) + b[k + 1];
+  const dort = (b, k) => String.fromCharCode(b[k], b[k + 1], b[k + 2], b[k + 3]);
+  /* kutuTara(b, bas, son) → [{tip, ofset, boyut, govde}] | null (bozuksa null; hata atmaz) — tek düzey */
+  function kutuTara(b, bas, son) {
+    const l = [];
+    let k = bas;
+    while (k + 8 <= son) {
+      let boy = u32(b, k), g = 8;
+      if (boy === 1) { if (k + 16 > son) return null; boy = u32(b, k + 8) * 4294967296 + u32(b, k + 12); g = 16; }
+      else if (boy === 0) boy = son - k;
+      if (boy < g || k + boy > son) return null;
+      l.push({ tip: dort(b, k + 4), ofset: k, boyut: boy, govde: k + g });
+      k += boy;
+    }
+    return l;
+  }
+  function cocuk(b, d, tip) {
+    if (!d) return null;
+    const l = kutuTara(b, d.govde, d.ofset + d.boyut);
+    return l ? l.find(x => x.tip === tip) || null : null;
+  }
+  /* moovBul(getir, url, sinyal) → Uint8Array (moov kutusunun tamamı). Üst düzey kutular Range ile atlanır (moov sonda da olabilir);
+     MP4 değilse (webm vb.), moov yoksa ya da MOOV_AZAMI'dan büyükse aralik_yok. */
+  async function moovBul(getir, url, sinyal) {
+    const bas = await aralikAl(getir, url, 0, ARALIK.BAS_BAYT - 1, sinyal), toplam = bas.toplam;
+    if (!(toplam > 0)) throw hata('aralik_yok');
+    let k = 0;
+    for (let adim = 0; adim < ARALIK.KUTU_ADIM && k + 8 <= toplam; adim++) {
+      const h = k + 16 <= bas.veri.length ? bas.veri.subarray(k, k + 16)
+        : (await aralikAl(getir, url, k, Math.min(toplam, k + 16) - 1, sinyal)).veri;
+      if (h.length < 8) break;
+      let boy = u32(h, 0);
+      const tip = dort(h, 4);
+      if (boy === 1) { if (h.length < 16) throw hata('aralik_yok'); boy = u32(h, 8) * 4294967296 + u32(h, 12); }
+      else if (boy === 0) boy = toplam - k;
+      if (boy < 8 || k + boy > toplam) throw hata('aralik_yok');
+      if (tip === 'moov') {
+        if (boy > ARALIK.MOOV_AZAMI) throw hata('aralik_yok');
+        if (k + boy <= bas.veri.length) return bas.veri.slice(k, k + boy);
+        return (await aralikAl(getir, url, k, k + boy - 1, sinyal)).veri;
+      }
+      k += boy;
+    }
+    throw hata('aralik_yok');
+  }
+  /* MPEG-4 tanımlayıcı: etiket + 7 bitlik uzunluk dizisi */
+  function tanim(b, k) {
+    const etiket = b[k++];
+    let n = 0, i = 0;
+    do { n = (n << 7) | (b[k] & 0x7f); i++; } while (b[k++] & 0x80 && i < 4);
+    return { etiket, govde: k, son: k + n };
+  }
+  /* ascAl(es) → AudioSpecificConfig baytları | null. es: esds gövdesi (sürüm/bayrak sonrası). ES(3) → DecoderConfig(4, MPEG-4 ses
+     0x40) → DecoderSpecificInfo(5). */
+  function ascAl(es) {
+    try {
+      const e = tanim(es, 0);
+      if (e.etiket !== 3) return null;
+      const bayrak = es[e.govde + 2];
+      let k = e.govde + 3 + (bayrak & 0x80 ? 2 : 0);
+      if (bayrak & 0x40) k += 1 + es[k];
+      if (bayrak & 0x20) k += 2;
+      const d = tanim(es, k);
+      if (d.etiket !== 4 || es[d.govde] !== 0x40) return null;
+      const s = tanim(es, d.govde + 13);
+      if (s.etiket !== 5 || s.son <= s.govde || s.son > es.length) return null;
+      return es.slice(s.govde, s.son);
+    } catch (_) { return null; }
+  }
+  const AAC_HIZ = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+  /* ascBilgi(asc) → {nesne, sr, kanal} | null (nesne 31 kaçışı, hız indeksi 15 = açık 24 bit) */
+  function ascBilgi(asc) {
+    if (!asc || asc.length < 2) return null;
+    let bit = 0;
+    const oku = n => { let v = 0; for (let i = 0; i < n; i++, bit++) v = (v * 2) + (((asc[bit >> 3] || 0) >> (7 - (bit & 7))) & 1); return v; };
+    let nesne = oku(5);
+    if (nesne === 31) nesne = 32 + oku(6);
+    const hi = oku(4), sr = hi === 15 ? oku(24) : (AAC_HIZ[hi] || 0);
+    return { nesne, sr, kanal: oku(4) };
+  }
+  function kutuYap(tip, parcalar) {
+    let n = 8;
+    parcalar.forEach(p => { n += p.length; });
+    const b = new Uint8Array(n);
+    b[0] = n >>> 24; b[1] = (n >>> 16) & 255; b[2] = (n >>> 8) & 255; b[3] = n & 255;
+    for (let i = 0; i < 4; i++) b[4 + i] = tip.charCodeAt(i);
+    let k = 8;
+    parcalar.forEach(p => { b.set(p, k); k += p.length; });
+    return b;
+  }
+  /* sesIzi(moov, Mux) → null (ses izi yok: sessiz) | {olcek, stts, ornekSayisi, ofs, boy, codec, asc, sr, kanal, kayma, gecikme}.
+     İlk 'soun' izi; örnek girişi mp4a + esds olmalı (AAC). Demux: mvhd + yalnız ses izinin gerekli kutuları (stsd sade mp4a v0 +
+     özgün esds) AivideoMux.incele'ye verilir; QuickTime v1/v2 girişleri ve öteki izler böylece okuyucuyu bozmaz. elst: ilk
+     medyaZaman ≥ 0 → kayma (ön dolgu), öncesindeki boş düzenlemeler → gecikme (sn). Desteklenmeyen yapı → aralik_yok. */
+  function sesIzi(moov, Mux) {
+    const b = moov, ust = kutuTara(b, 0, b.length), mk = ust && ust.find(x => x.tip === 'moov');
+    if (!mk || !Mux || typeof Mux.incele !== 'function') throw hata('aralik_yok');
+    const ic = kutuTara(b, mk.govde, mk.ofset + mk.boyut);
+    if (!ic) throw hata('aralik_yok');
+    let trak = null, mdia = null, stbl = null;
+    for (const t of ic) {
+      if (t.tip !== 'trak') continue;
+      const md = cocuk(b, t, 'mdia'), hd = cocuk(b, md, 'hdlr');
+      if (!hd || hd.govde + 12 > b.length || dort(b, hd.govde + 8) !== 'soun') continue;
+      trak = t; mdia = md; stbl = cocuk(b, cocuk(b, md, 'minf'), 'stbl');
+      break;
+    }
+    if (!trak) return null;
+    const ham = d => b.subarray(d.ofset, d.ofset + d.boyut);
+    const stsd = cocuk(b, stbl, 'stsd'), mvhd = ic.find(x => x.tip === 'mvhd'), mdhd = cocuk(b, mdia, 'mdhd'), hdlr = cocuk(b, mdia, 'hdlr');
+    const stts = cocuk(b, stbl, 'stts'), stsc = cocuk(b, stbl, 'stsc'), stsz = cocuk(b, stbl, 'stsz'), co = cocuk(b, stbl, 'stco') || cocuk(b, stbl, 'co64');
+    if (!stsd || !mvhd || !mdhd || !stts || !stsc || !stsz || !co) throw hata('aralik_yok');
+    const e = stsd.govde + 8, eb = e + 8 <= stsd.ofset + stsd.boyut ? u32(b, e) : 0;
+    if (eb < 36 || e + eb > stsd.ofset + stsd.boyut || dort(b, e + 4) !== 'mp4a') throw hata('aralik_yok');
+    let es = -1;
+    for (let i = e + 36; i + 4 <= e + eb; i++) if (b[i] === 0x65 && dort(b, i) === 'esds') { es = i - 4; break; }
+    const esBoy = es >= 0 ? u32(b, es) : 0;
+    if (es < 0 || esBoy < 12 || es + esBoy > e + eb) throw hata('aralik_yok');
+    const asc = ascAl(b.subarray(es + 12, es + esBoy)), bilgi = ascBilgi(asc);
+    if (!bilgi) throw hata('aralik_yok');
+    const sr = bilgi.sr || (u32(b, e + 32) >>> 16), kanal = bilgi.kanal || u16(b, e + 24);
+    if (!(sr > 0 && kanal > 0)) throw hata('aralik_yok');
+    const g28 = new Uint8Array(28);
+    g28[7] = 1; g28[16] = kanal >> 8; g28[17] = kanal & 255; g28[19] = 16;
+    if (sr <= 65535) { g28[24] = sr >> 8; g28[25] = sr & 255; }
+    const mp4a = kutuYap('mp4a', [g28, ham({ ofset: es, boyut: esBoy })]);
+    const yeniStsd = kutuYap('stsd', [new Uint8Array([0, 0, 0, 0, 0, 0, 0, 1]), mp4a]);
+    const edts = cocuk(b, trak, 'edts');
+    const yeniTrak = kutuYap('trak', (edts ? [ham(edts)] : []).concat([kutuYap('mdia', [ham(mdhd), ham(hdlr),
+      kutuYap('minf', [kutuYap('stbl', [yeniStsd, ham(stts), ham(stsc), ham(stsz), ham(co)])])])]));
+    let r;
+    try { r = Mux.incele(kutuYap('moov', [ham(mvhd), yeniTrak]), { ayrinti: true }); } catch (_) { throw hata('aralik_yok'); }
+    const iz = r && r.izler && r.izler[0];
+    if (!iz || !(iz.olcek > 0) || !(iz.ornekSayisi > 0) || !iz.ornekOfsetleri || iz.ornekOfsetleri.length !== iz.ornekSayisi || !iz.stts)
+      throw hata('aralik_yok');
+    let kayma = 0, gecikme = 0;
+    const film = r.filmOlcek > 0 ? r.filmOlcek : 1000;
+    for (const x of iz.elst || []) {
+      if (x.medyaZaman === -1) { gecikme += x.sure / film; continue; }
+      kayma = Math.max(0, x.medyaZaman);
+      break;
+    }
+    return { olcek: iz.olcek, stts: iz.stts, ornekSayisi: iz.ornekSayisi, ofs: iz.ornekOfsetleri, boy: iz.ornekBoyutlari,
+      codec: 'mp4a.40.' + bilgi.nesne, asc, sr, kanal, kayma, gecikme };
+  }
+  /* sesAraliklari(klipler, id, C, kazancF, birlestir=BIRLESTIR_SN) → [{bas, bit, klipler:[i]}] kaynak saniyesinde, sıralı.
+     Sessiz (kazanç 0) klip alınmaz; aradaki boşluk ≤ birlestir sn olan aralıklar, birleşik süre ≤ KLIP_SN kaldıkça birleşir. */
+  function sesAraliklari(klipler, id, C, kazancF, birlestir) {
+    const esik = birlestir == null ? ARALIK.BIRLESTIR_SN : birlestir, ara = [];
+    for (let i = 0; i < klipler.length; i++) {
+      const k = klipler[i];
+      if (!klipVideoMu(k) || C.varlikId(k.kaynak) !== id) continue;
+      if (typeof kazancF === 'function' && !(kazancF(k, i) > 0)) continue;
+      const bas = Math.max(0, sayi(k.bas) ? k.bas : 0), bit = bas + C.klipSure(k);
+      if (bit > bas) ara.push({ bas, bit, klipler: [i] });
+    }
+    ara.sort((a, b) => a.bas - b.bas || a.bit - b.bit);
+    const son = [];
+    for (const a of ara) {
+      const s = son[son.length - 1];
+      if (s && a.bas - s.bit <= esik && Math.max(s.bit, a.bit) - s.bas <= SINIR.KLIP_SN) {
+        s.bit = Math.max(s.bit, a.bit); s.klipler.push(a.klipler[0]);
+      } else son.push(a);
+    }
+    return son;
+  }
+  /* ornekSec(iz, bas, bit, onYuk=ON_YUK, ardYuk=ARD_YUK) → null | {ilk, son, zaman[], sure[]}: sunum zamanı
+     t = (dts − kayma) / olcek + gecikme olan örneklerden [bas − onYuk, bit + ardYuk] ile kesişenler (ön yük: AAC örtüşmesi ısınsın) */
+  function ornekSec(iz, bas, bit, onYuk, ardYuk) {
+    const a = bas - (onYuk == null ? ARALIK.ON_YUK : onYuk), z = bit + (ardYuk == null ? ARALIK.ARD_YUK : ardYuk);
+    const zaman = [], sure = [];
+    let ilk = -1, son = -1, dts = 0, s = 0;
+    dis: for (const [n, d] of iz.stts || []) {
+      for (let j = 0; j < n && s < iz.ornekSayisi; j++, s++, dts += d) {
+        const t0 = (dts - (iz.kayma || 0)) / iz.olcek + (iz.gecikme || 0), sn = d / iz.olcek;
+        if (t0 + sn <= a) continue;
+        if (t0 >= z) break dis;
+        if (ilk < 0) ilk = s;
+        son = s; zaman.push(t0); sure.push(sn);
+      }
+    }
+    return ilk < 0 ? null : { ilk, son, zaman, sure };
+  }
+  /* bayParcalari(ofs, boy, ilk, son, bosluk=BOSLUK_BAYT, azami=PARCA_AZAMI) → [{bas, son (hariç), ornekIlk, ornekSon}]: ileri giden,
+     arası ≤ bosluk bayt örnekler tek Range isteğinde birleşir (istek sayısı az), parça ≤ azami bayt. */
+  function bayParcalari(ofs, boy, ilk, son, bosluk, azami) {
+    const bo = bosluk == null ? ARALIK.BOSLUK_BAYT : bosluk, az = azami || ARALIK.PARCA_AZAMI, p = [];
+    let c = null;
+    for (let i = ilk; i <= son; i++) {
+      const a = ofs[i], z = a + boy[i];
+      if (c && a >= c.son && a - c.son <= bo && z - c.bas <= az) { c.son = z; c.ornekSon = i; }
+      else { c = { bas: a, son: z, ornekIlk: i, ornekSon: i }; p.push(c); }
+    }
+    return p;
+  }
+  /* sesTampon(sr, kanal, uzunluk, baslangic) → AudioBuffer benzeri (sesYerlestir için); baslangic: kaynak saniyesi */
+  function sesTampon(sr, kn, uzunluk, baslangic) {
+    const kanallar = [];
+    for (let c = 0; c < Math.max(1, Math.min(2, kn || 1)); c++) kanallar.push(new Float32Array(uzunluk));
+    return { sampleRate: sr, numberOfChannels: kanallar.length, length: uzunluk, kanallar, baslangic: baslangic || 0, getChannelData: c => kanallar[c] };
+  }
+  const bekle = ms => new Promise(ok => setTimeout(ok, ms));
+  /* aralikCoz({getir, url, iz, bas, bit, g, sinyal}) → sesTampon (baslangic = bas, en çok 2 kanal) | null (aralıkta örnek yok).
+     Örnekler ESZAMAN'lı Range gruplarıyla indirilir ve hemen çözücüye verilir (ham bayt tutulmaz); kuyruk > KUYRUK ise beklenir. */
+  async function aralikCoz(o) {
+    const g = o.g, iz = o.iz, sec = ornekSec(iz, o.bas, o.bit);
+    if (!sec) return null;
+    const AD = g.AudioDecoder, EAC = g.EncodedAudioChunk;
+    const cfg = { codec: iz.codec, sampleRate: iz.sr, numberOfChannels: iz.kanal, description: iz.asc };
+    if (typeof AD.isConfigSupported === 'function') {
+      let r = null;
+      try { r = await AD.isConfigSupported(cfg); } catch (_) { r = null; }
+      if (!r || !r.supported) throw hata('aralik_yok');
+    }
+    let tampon = null, hataX = null;
+    const yerlestir = ad => {
+      try {
+        const sr = ad.sampleRate || iz.sr;
+        if (!tampon) tampon = sesTampon(sr, ad.numberOfChannels, Math.max(1, Math.ceil((o.bit - o.bas) * sr)), o.bas);
+        const n = ad.numberOfFrames, b0 = Math.round((ad.timestamp / 1e6 - o.bas) * tampon.sampleRate);
+        const i0 = Math.max(0, -b0), i1 = Math.min(n, tampon.length - b0);
+        if (i1 > i0) {
+          const gecici = new Float32Array(n);
+          for (let c = 0; c < tampon.numberOfChannels; c++) {
+            ad.copyTo(gecici, { planeIndex: Math.min(c, (ad.numberOfChannels || 1) - 1), format: 'f32-planar' });
+            tampon.kanallar[c].set(gecici.subarray(i0, i1), b0 + i0);
+          }
+        }
+      } catch (e) { if (!hataX) hataX = e; } finally { try { ad.close(); } catch (_) { /* yok */ } }
+    };
+    const dec = new AD({ output: yerlestir, error: e => { if (!hataX) hataX = e || hata('aralik_yok'); } });
+    try {
+      dec.configure(cfg);
+      const parcalar = bayParcalari(iz.ofs, iz.boy, sec.ilk, sec.son);
+      for (let x = 0; x < parcalar.length; x += ARALIK.ESZAMAN) {
+        if (iptalMi(o.sinyal)) throw hata('iptal');
+        const grup = parcalar.slice(x, x + ARALIK.ESZAMAN);
+        const veriler = await Promise.all(grup.map(p => aralikAl(o.getir, o.url, p.bas, p.son - 1, o.sinyal)));
+        for (let y = 0; y < grup.length; y++) {
+          const p = grup[y], v = veriler[y].veri;
+          if (v.length < p.son - p.bas) throw hata('aralik_yok');
+          for (let i = p.ornekIlk; i <= p.ornekSon; i++) {
+            if (hataX) throw hataX;
+            const s = i - sec.ilk, a = iz.ofs[i] - p.bas;
+            dec.decode(new EAC({ type: 'key', timestamp: Math.round(sec.zaman[s] * 1e6), duration: Math.round(sec.sure[s] * 1e6), data: v.subarray(a, a + iz.boy[i]) }));
+          }
+          veriler[y] = null;
+        }
+        while (!hataX && dec.decodeQueueSize > ARALIK.KUYRUK) await bekle(4);
+      }
+      if (hataX) throw hataX;
+      await dec.flush();
+      if (hataX) throw hataX;
+    } finally {
+      try { if (dec.state !== 'closed') dec.close(); } catch (_) { /* kapalı */ }
+    }
+    return tampon;
+  }
+  /* aralikSes({getir, url, klipler, id, C, g, sinyal, Mux, out, kazanc}) → yerleşen örnek sayısı (0: ses izi yok/aralıkta örnek yok).
+     Aralıklar sırayla (bellek: aynı anda tek aralık tamponu) çözülür ve yalnız o aralığın klipleri yerleştirilir. Hata atarsa
+     çağıran (sesHazirla) eski yola döner. */
+  async function aralikSes(o) {
+    const moov = await moovBul(o.getir, o.url, o.sinyal);
+    const iz = sesIzi(moov, o.Mux || (o.g && o.g.AivideoMux));
+    if (!iz) return 0;
+    let yer = 0;
+    const araliklar = sesAraliklari(o.klipler, o.id, o.C, o.kazanc);
+    for (const r of araliklar) {
+      if (iptalMi(o.sinyal)) throw hata('iptal');
+      const tampon = await aralikCoz({ getir: o.getir, url: o.url, iz, bas: r.bas, bit: r.bit, g: o.g, sinyal: o.sinyal });
+      if (tampon) yer += sesYerlestir(o.out, o.klipler, o.id, tampon, o.C, (k, i) => (r.klipler.indexOf(i) >= 0 ? (o.kazanc ? o.kazanc(k, i) : 1) : 0));
+    }
+    return yer;
   }
 
   /* ---------- kaynak havuzu (video/görsel öğeleri) ---------- */
@@ -480,7 +851,9 @@
     const ilerle = (r, a) => { if (o.ilerleme) o.ilerleme(Math.max(0, Math.min(1, r)), a); };
     const uyari = k => { if (o.uyari) o.uyari(k); };
     const kip = o.kip === 'sigdir' ? 'sigdir' : 'kapla', metinler = Array.isArray(json.metinler) ? json.metinler : [];
-    const s = sinirDenetle(json, C, o.kisa);
+    /* E6c: aralıklı ses çözme (o.aralik verilmezse bu tarayıcının özellik denetimi) → klip sınırı klip süresine uygulanır */
+    const aralik = o.aralik != null ? !!o.aralik : aralikDestek(g);
+    const s = sinirDenetle(json, C, o.kisa, { aralik });
     if (s) throw hata(s.kod, s.p);
     if (!C || !O || !V || !K || !belge) throw hata('destek');
     if (iptalMi(sinyal)) throw hata('iptal');
@@ -501,14 +874,14 @@
     if (iptalMi(sinyal)) throw hata('iptal');
     const w = yb.olcu.w, h = yb.olcu.h, sure = C.toplamSure(kl), gercek = yb.yol.indexOf('mediarecorder') === 0;
     const H = havuz({ belge, V, url: vd.url, C, klipler: kl, yukleMs: o.yukleMs });
-    let baglam = null, aktifVideo = null;
+    let baglam = null, aktifVideo = null, aktifIndex = -1;
     try {
       let ses = null;
       if (sesGerek && yb.yol !== 'webcodecs-sessiz') {
         ilerle(0.05, 'ses');
         if (videoVar) {
           ses = await sesHazirla({ klipler: kl, url: vd.url, C, g, getir: o.getir || (g.fetch && g.fetch.bind(g)), sinyal, ilerleme: r => ilerle(0.05 + 0.1 * r, 'ses'),
-            kazanc: E2 ? k => E2.mod.klipKazanc(k) : null });
+            kazanc: E2 ? k => E2.mod.klipKazanc(k) : null, aralik, Mux: o.Mux || g.AivideoMux });
         }
         if (e2Miks && (ses || e2Ses)) {
           if (!ses) ses = bufferYap(g, Math.max(1, Math.ceil(sure * SR)));
@@ -557,17 +930,20 @@
         const el = H.hazir(e.id);
         if (!el) return;
         if (e.tur === 'video') {
-          if (aktifVideo !== el) {
+          /* E6c H10: aynı kaynaktan ardışık parçada öğe aynı kalır; klip sırası değişince eşikten bağımsız konumlanır */
+          const karar = akisKarar({ el: aktifVideo, index: aktifIndex }, { el, index: e.index, cur: el.currentTime, hedef: e.kaynakT, seeking: el.seeking });
+          if (karar === 'baslat') {
             if (aktifVideo) { try { aktifVideo.pause(); } catch (_) { /* yok */ } }
-            aktifVideo = el;
+            aktifVideo = el; aktifIndex = e.index;
             try { el.currentTime = e.kaynakT; } catch (_) { /* yok */ }
             const p = el.play && el.play();
             if (p && typeof p.catch === 'function') p.catch(() => {});
-          } else if (!el.seeking && Math.abs((el.currentTime || 0) - e.kaynakT) > SAPMA) {
+          } else if (karar === 'seek') {
+            aktifIndex = e.index;
             try { el.currentTime = e.kaynakT; } catch (_) { /* yok */ }
           }
           if (!(el.readyState >= 2)) return;
-        } else if (aktifVideo) { try { aktifVideo.pause(); } catch (_) { /* yok */ } aktifVideo = null; }
+        } else if (aktifVideo) { try { aktifVideo.pause(); } catch (_) { /* yok */ } aktifVideo = null; aktifIndex = -1; }
         siyah(ctx, w, h);
         ciz(ctx, el, w, h, kip, C);
         H.birakOnce(e.index);
@@ -590,7 +966,10 @@
   }
 
   const D = { M, SINIR, SR, SEEK_MS, YUKLE_MS, metin, sureYaz, uyariMetin, hataMetin, sinirDenetle, kaynakSure, klipUyari, varlikDenetle, kareEsle,
-    yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, baglamKur, aktar };
+    yolSec, yolBul, ortam, sesYerlestir, sesHazirla, havuz, seek, guvenliAd, indir, baglamKur, aktar,
+    ARALIK, akisKarar, aralikDestek, aralikYokla, sesAraliklari, ornekSec, bayParcalari, moovBul, sesIzi, ascAl, ascBilgi, aralikCoz, aralikSes };
+  /* E6c: AAC çözücü yoklaması sayfa açılışında (sonuç gelene dek aralikDestek iyimser) */
+  if (kok && aralikTemel(kok)) aralikYokla(kok).catch(() => {});
   if (kok) kok.smcEditorDisa = D;
   if (typeof module === 'object' && module.exports) module.exports = D;
 })(typeof window !== 'undefined' ? window : null);

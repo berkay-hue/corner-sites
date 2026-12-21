@@ -329,7 +329,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     // (E2) aivideo-ses → aivideo-seslendir → aivideo-altyazi → editor-ses → editor.js,
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f5" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f5" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f4" defer',
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f5" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f2" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f3" defer', '/assets/editor.js?v=f12" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));

@@ -505,7 +505,7 @@ test('TR/EN sözlük eşliği ve yer tutucular aynı', () => {
 });
 
 test('kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on* yok), stil yalnız setProperty, sınırlar kod sabiti', () => {
-  assert.match(DISA, /^\/\* editor-disa\.js\?v=f4 /);
+  assert.match(DISA, /^\/\* editor-disa\.js\?v=f5 /);
   assert.doesNotMatch(DISA, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|\.style\.[a-z]/i);
   assert.match(DISA, /const SINIR = Object\.freeze\(\{ KLIP_SN: 180, CIKTI_SN: 180, KLIP_MAX: 40, KISA: 1080 \}\)/);
   assert.match(DISA, /credentials: 'omit'/);
@@ -523,7 +523,7 @@ test('sayfalar: ilerleme çubuğu editor.js\'te role=progressbar, dışa aktar d
   assert.match(ED, /role:'progressbar'|'role','progressbar'|role="progressbar"/);
   for (const [dil, s] of Object.entries(SAYFA)) {
     assert.match(s, dil === 'tr' ? />MP4 dışa aktar<\/button>/ : />Export MP4<\/button>/, dil);
-    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f4', 'editor-ses.js?v=f2', 'editor.js?v=f12'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f5', 'editor-ses.js?v=f2', 'editor.js?v=f12'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
   }
