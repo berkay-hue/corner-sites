@@ -542,10 +542,10 @@ test("e5) markaKur metni: not TR/EN eş ve 'değiştir' Kütüphane kartına gid
 });
 
 /* ---------- f) ?v ve sayfalar ---------- */
-test("f1) ?v: Kütüphane sayfaları varlik-kit f1 + varlik-sayfa f2 + varlik.css f2; ai-video aivideo f35; 4 stüdyo sayfası kurgu-ek f7", () => {
+test("f1) ?v: Kütüphane sayfaları varlik-kit f1 + varlik-sayfa f4 (K6) + varlik.css f2; ai-video aivideo f35; 4 stüdyo sayfası kurgu-ek f7", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const H = oku(p);
-    const a = H.indexOf('/assets/varlik.js?v=f1"'), b = H.indexOf('<script src="/assets/varlik-kit.js?v=f1" defer></script>'), c = H.indexOf('/assets/varlik-sayfa.js?v=f2"');
+    const a = H.indexOf('/assets/varlik.js?v=f1"'), b = H.indexOf('<script src="/assets/varlik-kit.js?v=f1" defer></script>'), c = H.indexOf('/assets/varlik-sayfa.js?v=f4"');
     assert.ok(a > 0 && b > a && c > b, p + ": varlik → varlik-kit → varlik-sayfa");
     assert.ok(H.includes('href="/assets/varlik.css?v=f2"'), p);
   }

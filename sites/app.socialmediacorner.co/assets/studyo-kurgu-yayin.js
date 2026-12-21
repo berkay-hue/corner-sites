@@ -17,7 +17,9 @@
    sayfaları köprüyle eskisi gibi çalışır (SmcYayin tanımlanmaz). kaynak yalnız 'aivideo' ise POST /publish/jobs gövdesine girer.
    14.12 (AI Video F8, GENEL kip planla): "Planla" gün/saati Türkiye saatiyle (Europe/Istanbul) okunur (sunucu parseRunAt ile aynı
    yöntem); en erken 10 dakika sonrası, en geç 6 gün (yüklenen video 7 gün saklanır). Geçmiş, olmayan (saat geçişi) ve 6 günden uzak
-   saat için ayrı hata metni. Köprü kipi (Video/Görsel) eskisi gibi cihaz saatiyle, 5 dakika sınırıyla çalışır. */
+   saat için ayrı hata metni. Köprü kipi (Video/Görsel) eskisi gibi cihaz saatiyle, 5 dakika sınırıyla çalışır.
+   21.12 (Editör E5, GENEL kip): kapat() kartın Blob/kapak başvurularını bırakır (yalnız en son açılan kartınsa); window.Studyo yoksa
+   (editör) genel duyurular ortak canlı bölgeye (window.ckDuyur, ust-hesap.js) gider. */
 (function(){'use strict';
 var S0=window.Studyo,kc=S0&&S0.kurguKopru,GENEL=!(kc&&kc.kok);
 /* yerel köprü (GENEL): studyo-kurgu.js yardımcılarının aynısı; st/M SmcYayin.ac içinde hazır videoyla doldurulur */
@@ -53,7 +55,7 @@ function slugYap(m){
 /* "AI ile üretildi" etiketi açıklamanın sonuna bir kez eklenir (E13); saf, idempotent. Düz beyan, hashtag değil
    (boşluklu "#AI ile …" platformlarda yalnız "#AI" diye bağlanırdı); TR/EN aynı biçimde. */
 function aiEkle(m,en){var e=en?'Made with AI':'AI ile üretildi';m=String(m==null?'':m);if(m.indexOf(e)>=0)return m;var t=m.replace(/\s+$/,'');return t?t+'\n\n'+e:e}
-var c=GENEL?yerel():kc,S=GENEL?{durum:(S0&&S0.durum)||function(){},medya:null,kopyala:(S0&&S0.kopyala)||function(t,ok,fail){
+var c=GENEL?yerel():kc,S=GENEL?{durum:(S0&&S0.durum)||function(m){if(typeof window.ckDuyur==='function')window.ckDuyur(m)},medya:null,kopyala:(S0&&S0.kopyala)||function(t,ok,fail){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fail);else if(fail)fail()}}:S0;
 var GORSEL=!c.VID;
 var T=c.T,el=c.el,d=c.d,EN=c.EN,kok=c.kok;
@@ -1015,13 +1017,16 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       var ext=/webm/i.test(String(o.mime||blob.type||''))?'webm':'mp4';
       if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
       c.st={aciklama:atifEkle(String(o.caption||''),o.atif),toplam:Math.max(0,Number(o.sureSn)||0),sahneler:[],mesgul:false,t:null};
-      c.M={videoFormat:function(){return {ext:ext}},exportVideo:function(){return Promise.resolve({blob:blob,ext:ext})}};
+      var M0=c.M={videoFormat:function(){return {ext:ext}},exportVideo:function(){return Promise.resolve({blob:blob,ext:ext})}};
       c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.AIU=o.aiUretim===true;c.MUZIK=!!o.kullaniciMuzik;
       c.slugMetin=String(o.baslik||'');c.onSonuc=typeof o.onSonuc==='function'?o.onSonuc:null;
       var eski=host.querySelectorAll('.kr-yayin');for(var i=0;i<eski.length;i++)eski[i].remove();
       var ky=kartKur(host);
       var kk=host.querySelector('.kr-yayin');
-      return {kok:kk,yol:ky.yol,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}}};
+      /* E5: kapat() bu kartın Blob/kapak başvurularını da bırakır (c.M exportVideo kapanışı Blob'u tutar); yalnız c.M hâlâ bu kartınsa —
+         sonradan açılmış bir kartın verisine dokunulmaz. Süren bir gönderim kendi yerel M/st kopyasıyla biter, sonucu yazılmaz. */
+      return {kok:kk,yol:ky.yol,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
+        if(c.M===M0){c.M=null;c.st=null;c.KAPAK=null;c.onSonuc=null}}};
     },
     _aiEkle:aiEkle,_atifEkle:atifEkle,_slug:slugYap,
     _plan:{oku:istOku,deger:istDeger,denetle:planDenetle,hata:planHata,ERKEN:ERKEN_GENEL,UZAK:UZAK_MEDYA}

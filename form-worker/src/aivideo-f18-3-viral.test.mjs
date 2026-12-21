@@ -499,7 +499,7 @@ test("istemci hata: viral_hak / viral_kilit / isleniyor metinleri; öbür kodlar
   assert.equal(VR.hata(null, false), "");
 });
 
-test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası düğmesi; ≤900 satır; ?v pinleri (viral f2, disa f12) ve yükleme sırası", () => {
+test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası düğmesi; ≤900 satır; ?v pinleri (viral f2, disa f13) ve yükleme sırası", () => {
   const JS = oku("assets/aivideo.js");
   assert.ok(JS.split("\n").length <= 900);
   assert.match(JS, /VRM\.kipAnahtar\(d,EN\)/);
@@ -509,7 +509,7 @@ test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
     assert.ok(H.includes('/assets/aivideo-viral.js?v=f6"'), h);
-    assert.ok(H.includes('/assets/aivideo-disa.js?v=f12"'), h);
+    assert.ok(H.includes('/assets/aivideo-disa.js?v=f13"'), h);
     assert.ok(H.indexOf("/assets/aivideo-viral.js?v=") < H.indexOf("/assets/aivideo.js?v="), h);
   }
 });

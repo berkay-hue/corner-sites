@@ -1,15 +1,19 @@
-/* editor-cizelge.js?v=f1 — SMC Editör (E1a): zaman çizelgesi saf işlevleri (window.smcEditorCizelge).
+/* editor-cizelge.js?v=f2 — SMC Editör (E1a+E1b): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
    DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
    başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
    Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
    (JSON.stringify'ın UTF-8 baytı), en çok 200 klip, iç içe derinlik < 32; klip { kaynak:"varlik:<id>", bas>=0, bit>bas } (saniye).
    Bilinmeyen alanlar sunucuda korunur: istemci klipte tur ("video"|"gorsel") ve sure (videonun kaynak süresi, kırpma üst sınırı) tutar.
    Video klipte bas/bit kaynak içindeki aralıktır; görsel klipte bas her zaman 0, bit ekranda kalma süresidir.
-   Zaman aralıkları yarı açık [başlangıç, bitiş): sınırdaki an sonraki klibe düşer; son anın kendisi son klibin sonudur. */
+   Zaman aralıkları yarı açık [başlangıç, bitiş): sınırdaki an sonraki klibe düşer; son anın kendisi son klibin sonudur.
+   E1b metin katmanı: üst düzey bilinmeyen alan metinler:[{metin, konum:"ust"|"orta"|"alt", bas, sure}] (çizelge saniyesi, yarı açık
+   [bas, bas+sure)). Sunucu bilinmeyen alanı korur ama projeVarlikIdleri JSON'daki HER "varlik:<n>" dizesini sahiplik denetimine sokar;
+   bu yüzden metnin kendisi tam olarak "varlik:<n>" olamaz (metinTemiz reddeder). dogrula sunucu aynası kalır; metinler ayrı denetlenir. */
 (function(kok){
 'use strict';
 var S={SURUM:1,MAX_BAYT:65536,KLIP_MAX:200,AD_MAX:80,DERINLIK:32,ORAN:['9:16','1:1','16:9'],KLIP_TUR:['video','gorsel'],
-  MIN_SURE:0.1,GORSEL_SURE:3,GORSEL_MAX:60,UYARI_ORAN:0.9};
+  MIN_SURE:0.1,GORSEL_SURE:3,GORSEL_MAX:60,UYARI_ORAN:0.9,
+  METIN_MAX:20,METIN_UZ:120,KONUM:['ust','orta','alt'],METIN_SURE:3};
 var VARLIK_REF=/^varlik:([1-9]\d{0,15})$/;
 
 function sayi(v){return typeof v==='number'&&isFinite(v)}
@@ -174,9 +178,55 @@ function sureBicim(t){
   return m+':'+(s<10?'0':'')+s+'.'+d;
 }
 
+// ---- E1b metin katmanı ----
+// Tek metin öğesi: geçerliyse temiz kopya {metin, konum, bas, sure}, değilse null. Metin kırpılır, 1..120 kod noktası,
+// tek başına "varlik:<n>" olamaz (sunucu sahiplik taraması); konum ust|orta|alt; bas>=0; sure>=MIN_SURE.
+function metinTemiz(m){
+  if(!nesne(m))return null;
+  var s=typeof m.metin==='string'?m.metin.trim():'',n=Array.from(s).length;
+  if(!n||n>S.METIN_UZ||/^varlik:\d+$/.test(s))return null;
+  if(S.KONUM.indexOf(m.konum)<0||!sayi(m.bas)||m.bas<0||!sayi(m.sure)||m.sure<S.MIN_SURE)return null;
+  return {metin:s,konum:m.konum,bas:yuvarla(m.bas),sure:yuvarla(m.sure)};
+}
+function metinYap(bas,metin,konum,sure){
+  return metinTemiz({metin:metin,konum:S.KONUM.indexOf(konum)>=0?konum:'alt',bas:sayi(bas)&&bas>0?yuvarla(bas):0,sure:sayi(sure)?sure:S.METIN_SURE});
+}
+// metinler alanı: yok/undefined geçerli; dizi değilse, 20'den fazlaysa ya da bir öğe geçersizse {hata:'metin', index}
+function metinlerDogrula(a){
+  if(a===undefined)return null;
+  if(!Array.isArray(a))return {hata:'metin',index:-1};
+  if(a.length>S.METIN_MAX)return {hata:'metin_cok',index:S.METIN_MAX};
+  for(var i=0;i<a.length;i++)if(!metinTemiz(a[i]))return {hata:'metin',index:i};
+  return null;
+}
+function metinDizi(a){return Array.isArray(a)?a:[]}
+// Ekle (sınırda ya da geçersizde aynı dizi)
+function metinEkle(a,m){
+  var d=metinDizi(a),t=metinTemiz(m);
+  if(!t||d.length>=S.METIN_MAX)return a;
+  return d.concat([t]);
+}
+// Güncelle: ek {metin?, konum?, bas?, sure?}; geçersiz ya da değişiklik yoksa aynı dizi
+function metinGuncelle(a,i,ek){
+  var d=metinDizi(a);if(!(i>=0&&i<d.length)||!nesne(ek))return a;
+  var t=metinTemiz(kopya(d[i],ek));if(!t)return a;
+  var o=d[i];
+  if(o&&o.metin===t.metin&&o.konum===t.konum&&o.bas===t.bas&&o.sure===t.sure)return a;
+  var y=d.slice();y[i]=t;return y;
+}
+function metinSil(a,i){var d=metinDizi(a);if(!(i>=0&&i<d.length))return a;var y=d.slice();y.splice(i,1);return y}
+// t anında görünen metinler (yarı açık [bas, bas+sure)), dizideki sırayla
+function aktifMetinler(a,t){
+  var d=metinDizi(a),x=sayi(t)?yuvarla(t):0,o=[];
+  for(var i=0;i<d.length;i++){var m=d[i];if(!m||!sayi(m.bas)||!sayi(m.sure))continue;if(x>=m.bas&&x<yuvarla(m.bas+m.sure))o.push(m)}
+  return o;
+}
+
 var C={SABIT:S,yuvarla:yuvarla,varlikRef:varlikRef,varlikId:varlikId,adDogrula:adDogrula,yeniProje:yeniProje,klipYap:klipYap,
   klipSure:klipSure,toplamSure:toplamSure,klipBaslangic:klipBaslangic,zamanKlip:zamanKlip,kirp:kirp,bol:bol,tasi:tasi,sil:sil,ekle:ekle,
-  bayt:bayt,serilestir:serilestir,ayristir:ayristir,boyutDurum:boyutDurum,dogrula:dogrula,oranBoyut:oranBoyut,yerlesim:yerlesim,sureBicim:sureBicim};
+  bayt:bayt,serilestir:serilestir,ayristir:ayristir,boyutDurum:boyutDurum,dogrula:dogrula,oranBoyut:oranBoyut,yerlesim:yerlesim,sureBicim:sureBicim,
+  metinTemiz:metinTemiz,metinYap:metinYap,metinlerDogrula:metinlerDogrula,metinEkle:metinEkle,metinGuncelle:metinGuncelle,metinSil:metinSil,
+  aktifMetinler:aktifMetinler};
 if(kok)kok.smcEditorCizelge=C;
 if(typeof module==='object'&&module.exports){module.exports=C}
 })(typeof window!=='undefined'?window:null);

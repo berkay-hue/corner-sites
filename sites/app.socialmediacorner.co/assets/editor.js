@@ -1,4 +1,4 @@
-/* editor.js?v=f2 — SMC Editör (E1a) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f7 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
@@ -11,7 +11,16 @@
      (aralık girdileri), oynatma konumundan bölme, silme; oran 9:16 / 1:1 / 16:9, yerleşim kapla / sığdır (json.kip, sunucu korur).
    - Klip ekleme: kütüphaneden (video/görsel, #dlg-ed-sec) ya da bilgisayardan (varlik.js yukle akışı; kopya yok).
      .mov / HEVC: canPlayType('video/mp4; codecs="hvc1"') + yerel meta yoklaması; açılamıyorsa engel, açılırsa uyarı.
-   - Önizleme editor-oynat.js (en çok 2 <video>). Dışa aktarma E1b: düğme HTML'de devre dışı ("Yakında").
+   - Önizleme editor-oynat.js (en çok 2 <video>).
+   - E1b metin katmanı: json.metinler [{metin, konum ust|orta|alt, bas, sure}] (en çok 20; sunucu bilinmeyen alanı korur); ekle / düzenle /
+     sil paneli, önizlemede ve dışa aktarılan videoda görünür; kaydetmeden önce C.metinlerDogrula.
+   - E1b dışa aktarma: başlıktaki #ed-disa → editor-disa.js aktar (sınır denetimi → varlık denetimi → kodla). İlerleme <progress>
+     (role=progressbar) + İptal (AbortController); projeden çıkınca ya da başka proje açılınca dışa aktarma iptal edilir.
+     Bitince (E5) panelde sonuç satırı: İndir (a[download], ad proje adından güvenli, objectURL geri alınır) + Kütüphaneye kaydet
+     (varlik.js yukle = K1 akışı; bayrak kapalı 404 / kota 413 / ağ hatası kendi metniyle) + Yayınla / Paylaş (studyo-kurgu-yayin.js
+     window.SmcYayin.ac, GENEL kip, aynı Blob; kanallar YAYIN_PLATFORM = publish.js PLATFORMS; /publish/media sınırı 25 MB: aşımda
+     bilgi uyarısı, kart yine açılır, hızlı paylaş her boyutta çalışır, otomatik yayın sınırını kart denetler; kart açıkken düğme
+     yeni kart açmaz, karta odaklanır). Blob tek elde: yeni dışa aktarma, projeden çıkış, başka proje ya da pagehide eski sonucu bırakır (kart kapanır).
    DOM'suz saf işlevler module.exports ile Node testine açılır. Metinler M sözlüğünde (tr/en aynı anahtarlar). */
 (function(kok){
 'use strict';
@@ -94,7 +103,42 @@ var M={tr:{
   bayrak_hata:'Editörün hesabında açık olup olmadığı denetlenemedi. Bağlantını kontrol edip yeniden dene.',
   yeniden_dene:'Yeniden dene',
   terk_yeniden:'Yeniden yüklersen bu sekmedeki kaydedilmemiş değişiklikler kaybolur.',
-  terk_yeniden_evet:'Değişiklikleri at ve yükle'
+  terk_yeniden_evet:'Değişiklikleri at ve yükle',
+  metinler:'Metin katmanı',
+  metin_ipucu:'Başlık metinleri önizlemede ve dışa aktarılan videoda görünür. Yeni metin oynatma konumundan başlar.',
+  metin_ekle:'Metin ekle',
+  metin_bos:'Henüz metin yok.',
+  metin_oge:'Metin {n}',
+  metin_alan:'Metin',
+  metin_konum:'Konum',
+  ust:'Üst',
+  orta:'Orta',
+  alt:'Alt',
+  metin_sil:'Metni sil',
+  metin_sil_ad:'Metin {n} sil',
+  metin_varsayilan:'Başlık',
+  metin_gecersiz:'Metin 1–120 karakter olmalı ve tek başına bir dosya bağlantısı olamaz.',
+  metin_max:'Bir projede en çok {n} metin olabilir.',
+  metin_eklendi:'Metin eklendi',
+  metin_silindi:'Metin silindi',
+  metin_kayit:'Proje kaydedilemedi: metin katmanında geçersiz bir öğe var.',
+  disa_ornek:'Örnek kipte dışa aktarma yapılmaz.',
+  disa_suruyor:'Dışa aktarma sürüyor. Bitmesini bekle ya da iptal et.',
+  sonuc_baslik:'Video hazır',
+  hazir_sonuc:'{ad} hazır. İndirebilir, kütüphaneye kaydedebilir ya da paylaşabilirsin.',
+  indir:'İndir',
+  kutuphane_kaydet:'Kütüphaneye kaydet',
+  kutuphane_suruyor:'Kütüphaneye kaydediliyor…',
+  kutuphane_ok:'Video kütüphaneye kaydedildi.',
+  kutuphane_kayitli:'Kütüphanede',
+  kutuphane_kapali:'Kütüphane hesabında henüz açık değil. Videoyu indirip saklayabilirsin.',
+  kutuphane_kota:'Kütüphane kotan dolu. Kütüphaneden kullanmadığın varlıkları silip yeniden dene; videoyu bu arada indirebilirsin.',
+  kutuphane_boyut:'Video kütüphane için çok büyük. Daha kısa bir kurgu dışa aktar ya da videoyu indir.',
+  kutuphane_ag:'Bağlantı kurulamadı; video kütüphaneye kaydedilmedi. İnternet bağlantını denetleyip yeniden dene.',
+  yayinla:'Yayınla / Paylaş',
+  yayin_boyut:'Video {mb} MB; otomatik yayın en çok 25 MB kabul eder. Hızlı paylaş (indir, açıklamayı kopyala, sayfayı aç) her boyutta çalışır; otomatik yayın için daha kısa bir kurgu dışa aktar.',
+  yayin_yok:'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.',
+  kanallar:'Kanallar: {l}'
 },en:{
   projeler:'Projects',
   yeni:'New project',
@@ -174,7 +218,42 @@ var M={tr:{
   bayrak_hata:'Couldn’t check whether the editor is on for your account. Check your connection and try again.',
   yeniden_dene:'Try again',
   terk_yeniden:'If you reload, the unsaved changes in this tab will be lost.',
-  terk_yeniden_evet:'Discard changes and reload'
+  terk_yeniden_evet:'Discard changes and reload',
+  metinler:'Text layer',
+  metin_ipucu:'Title text shows in the preview and in the exported video. New text starts at the playhead.',
+  metin_ekle:'Add text',
+  metin_bos:'No text yet.',
+  metin_oge:'Text {n}',
+  metin_alan:'Text',
+  metin_konum:'Position',
+  ust:'Top',
+  orta:'Middle',
+  alt:'Bottom',
+  metin_sil:'Delete text',
+  metin_sil_ad:'Delete text {n}',
+  metin_varsayilan:'Title',
+  metin_gecersiz:'Text must be 1–120 characters and can’t be just a file link.',
+  metin_max:'A project can have at most {n} text items.',
+  metin_eklendi:'Text added',
+  metin_silindi:'Text deleted',
+  metin_kayit:'Couldn’t save: the text layer has an invalid item.',
+  disa_ornek:'Export is off in sample mode.',
+  disa_suruyor:'An export is running. Wait for it to finish or cancel it.',
+  sonuc_baslik:'Video ready',
+  hazir_sonuc:'{ad} is ready. You can download it, save it to your library or share it.',
+  indir:'Download',
+  kutuphane_kaydet:'Save to library',
+  kutuphane_suruyor:'Saving to your library…',
+  kutuphane_ok:'The video was saved to your library.',
+  kutuphane_kayitli:'In library',
+  kutuphane_kapali:'The library is not turned on for your account yet. You can download the video to keep it.',
+  kutuphane_kota:'Your library quota is full. Delete assets you no longer use from the library and try again; you can download the video meanwhile.',
+  kutuphane_boyut:'The video is too large for the library. Export a shorter edit or download the video.',
+  kutuphane_ag:'Could not connect; the video was not saved to your library. Check your internet connection and try again.',
+  yayinla:'Publish / Share',
+  yayin_boyut:'The video is {mb} MB; automatic publishing accepts up to 25 MB. Quick share (download, copy the caption, open the page) works at any size; export a shorter edit for automatic publishing.',
+  yayin_yok:'The sharing component did not load; download the video and share it manually.',
+  kanallar:'Channels: {l}'
 }};
 var HEVC_TIP='video/mp4; codecs="hvc1"',BEKLE_MS=15000,YOKLA_MS=8000;
 
@@ -251,6 +330,109 @@ function projeJson(C,ham){
 function kipAl(j){return j&&j.kip==='sigdir'?'sigdir':'kapla'}
 function kopya(o,ek){var y={},a;for(a in o)if(Object.prototype.hasOwnProperty.call(o,a))y[a]=o[a];for(a in ek)y[a]=ek[a];return y}
 
+/* ---- E5: dışa aktarma sonucu (İndir / Kütüphaneye kaydet / Yayınla / Paylaş) ----
+   Yayın kanalları form-worker publish.js PLATFORMS ile birebir (test denetler); kart (studyo-kurgu-yayin.js, GENEL kip) aynı dört
+   kanalı gösterir. /publish/media en çok 25 MB kabul eder (kurgu-yayin MAX ile aynı): aşımda bilgi uyarısı gösterilir ama kart yine açılır; API'siz
+   hızlı paylaş (indir + açıklamayı kopyala + sayfayı aç) her boyutta çalışır, otomatik yayın sınırını kart yüklemeden önce denetler.
+   Kart açıkken Yayınla düğmesi yeni kart açmaz (çift yayın işi oluşmasın), açık karta odaklanır. */
+var YAYIN_PLATFORM=['linkedin','instagram','tiktok','youtube'];
+var YAYIN_MAX=25000000;
+var PLATFORM_AD={linkedin:'LinkedIn',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube Shorts'};
+/* null (paylaşılabilir) | 'boyut' (25 MB üstü) | 'yok' (boş/eksik Blob) */
+function yayinDenetle(blob){var n=blob&&typeof blob.size==='number'?blob.size:0;if(!(n>0))return 'yok';return n>YAYIN_MAX?'boyut':null}
+function mbYaz(n,dil){var v=(Math.ceil((Number(n)||0)/1e5)/10).toFixed(1);return dil==='en'?v:v.replace('.',',')}
+function kanalMetin(dil){return metin(dil,'kanallar',{l:YAYIN_PLATFORM.map(function(p){return PLATFORM_AD[p]}).join(', ')})}
+/* varlik.js turBul MIME'yi tam eşler ('video/mp4' | 'video/webm'): codecs ekli tür sadeleşir, Blob kopyalanmaz (slice) */
+function videoMime(blob,uzanti){return /webm/i.test(String((blob&&blob.type)||uzanti||''))?'video/webm':'video/mp4'}
+function kayitDosya(blob,uzanti){var t=videoMime(blob,uzanti);return blob.type===t?blob:blob.slice(0,blob.size,t)}
+/* K1 yükleme hatası → {tur:'genel'} (oturum/yetki: smc-hesap genelHata) | {tur:'hata', metin}. Kütüphane bayrağı kapalıyken
+   /app/varlik uçları 404 döner (varlik.js not_found metni bu durumu anlatmaz). */
+function kutuphaneSonuc(j,dil,V){
+  j=j&&typeof j==='object'?j:{};var s=Number(j._s)||0,k=typeof j.error==='string'?j.error:'';
+  if(!s||k==='network')return {tur:'hata',metin:metin(dil,'kutuphane_ag')};
+  if(s===401||(s===403&&k!=='email_unverified'))return {tur:'genel'};
+  if(s===404)return {tur:'hata',metin:metin(dil,'kutuphane_kapali')};
+  if(s===413)return {tur:'hata',metin:metin(dil,k==='kota_adet'||k==='kota_boyut'?'kutuphane_kota':'kutuphane_boyut')};
+  var m=V&&typeof V.hataMesaj==='function'?V.hataMesaj(j,dil):'';
+  return {tur:'hata',metin:m||metin(dil,'genel')};
+}
+/* Sonuç satırı. o = {belge, kap, r (aktar sonucu), dil, baslik, a (bildir/genelHata/mesgul/bosMu), V (smcVarlik), D (smcEditorDisa),
+   Y() → window.SmcYayin, hak() → window.smcHak, URLs}. Dönüş {birak(), odak, durum}. birak(): yayın kartı kapanır, satır kalkar,
+   Blob başvurusu bırakılır; sonradan gelen yükleme yanıtı arayüze dokunmaz. */
+function sonucKur(o){
+  var d=o.belge,dil=o.dil,a=o.a,r=o.r,V=o.V,D=o.D;
+  var s={blob:r.blob,ad:r.ad,uzanti:r.uzanti,sure:r.sure,yayin:null,kayitId:0,birakildi:false};
+  function T(k,p){return metin(dil,k,p)}
+  function el(tag,cls,txt,ozn){
+    var x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;
+    if(ozn)for(var k in ozn)if(Object.prototype.hasOwnProperty.call(ozn,k))x.setAttribute(k,ozn[k]);
+    return x;
+  }
+  function dugme(cls,txt,ozn){var b=el('button',cls,txt,ozn);b.type='button';return b}
+  var kutu=el('div','ed-sonuc',null,{role:'group','aria-labelledby':'ed-sonuc-b'});
+  kutu.appendChild(el('h3','ed-sonuc-b',T('sonuc_baslik'),{id:'ed-sonuc-b'}));
+  var sira=el('div','ed-sonuc-sira');
+  var indirB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-indir',T('indir'));
+  var kayB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-kaydet',T('kutuphane_kaydet'));
+  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false'});
+  sira.appendChild(indirB);sira.appendChild(kayB);sira.appendChild(yayB);kutu.appendChild(sira);
+  kutu.appendChild(el('p','ed-sonuc-kanal',kanalMetin(dil)));
+  var uy=el('p','ed-sonuc-uyari','');uy.hidden=true;kutu.appendChild(uy);
+  var not=el('p','ed-sonuc-not','',{role:'status'});kutu.appendChild(not);
+  var host=el('div','ed-yy-kart',null,{id:'ed-yy-kart'});kutu.appendChild(host);
+  o.kap.appendChild(kutu);
+  function boyutUyari(){var m=T('yayin_boyut',{mb:mbYaz(s.blob.size,dil)});uy.textContent=m;uy.hidden=false;return m}
+  if(yayinDenetle(s.blob)==='boyut')boyutUyari();
+  function yaz(m,tur){if(s.birakildi)return;not.textContent=m;a.bildir(m,tur)}
+  indirB.addEventListener('click',function(){
+    if(!s.blob)return;
+    D.indir(s.blob,s.ad,d,o.URLs);
+    a.bildir(D.metin(dil,'bitti',{ad:s.ad}),'ok');
+  });
+  kayB.addEventListener('click',function(){
+    if(!s.blob||s.kayitId||a.bosMu(kayB))return;
+    var h=typeof o.hak==='function'?o.hak():null;
+    if(h&&h.kutuphane&&h.kutuphane.acik===false){yaz(T('kutuphane_kapali'),'uyari');return}
+    if(!V||typeof V.yukle!=='function'){yaz(T('genel'),'hata');return}
+    var bitir=a.mesgul(kayB,T('kutuphane_suruyor'));
+    var y0;
+    try{y0=V.yukle(kayitDosya(s.blob,s.uzanti),{ad:s.ad},null)}catch(_){y0=Promise.resolve({ok:false,hata:{_s:0,error:'network'}})}
+    Promise.resolve(y0).then(function(y){
+      bitir();if(s.birakildi)return;
+      /* kayıt tek sefer: düğme görünür "Kütüphanede" etiketiyle kalıcı devre dışı (durum metni ayrıca söyler) */
+      if(y&&y.ok){s.kayitId=y.id||1;kayB.textContent=T('kutuphane_kayitli');kayB.setAttribute('aria-disabled','true');yaz(T('kutuphane_ok'),'ok');return}
+      var hj=y&&y.hata?y.hata:{},k=kutuphaneSonuc(hj,dil,V);
+      if(k.tur==='genel'){a.genelHata(hj);return}
+      yaz(k.metin,'hata');
+    },function(){bitir();yaz(T('kutuphane_ag'),'hata')});
+  });
+  yayB.addEventListener('click',function(){
+    if(!s.blob)return;
+    /* kart açıksa yeniden kurma: süren otomatik yayın (medya yükleme + kanal işi) iptal edilemez, ikinci kart çift iş doğurur */
+    if(kartAcik()){kartOdak();return}
+    s.yayin=null;
+    var Y=typeof o.Y==='function'?o.Y():null;
+    if(!Y||typeof Y.ac!=='function'){yaz(T('yayin_yok'),'hata');return}
+    /* 25 MB üstü: kart yine açılır (hızlı paylaş her boyutta); uyarı yalnız bilgi, otomatik yayın sınırını kart denetler */
+    if(yayinDenetle(s.blob)==='boyut')a.bildir(boyutUyari(),'uyari');
+    s.yayin=Y.ac({blob:s.blob,mime:videoMime(s.blob,s.uzanti),sureSn:s.sure,caption:'',baslik:o.baslik||'',aiEtiketi:false,aiUretim:false,kok:host});
+    yayB.setAttribute('aria-expanded',s.yayin?'true':'false');
+    if(!s.yayin)yaz(T('yayin_yok'),'hata');
+  });
+  function kartAcik(){var k=s.yayin&&s.yayin.kok;return !!k&&k.isConnected!==false}
+  function kartOdak(){
+    var k=s.yayin.kok,h=typeof k.querySelector==='function'?k.querySelector('.kr-yy-baslik'):null,t=h||k;
+    if(typeof t.focus==='function')t.focus();
+  }
+  function birak(){
+    if(s.birakildi)return;s.birakildi=true;
+    if(s.yayin){try{s.yayin.kapat()}catch(_){}s.yayin=null}
+    if(kutu.parentNode)kutu.parentNode.removeChild(kutu);
+    s.blob=null;
+  }
+  return {birak:birak,odak:indirB,durum:s};
+}
+
 function basla(a){
   if(!kok||!kok.document||!a)return;
   var d=kok.document,DIL=a.dil==='en'?'en':'tr';
@@ -305,7 +487,8 @@ function basla(a){
     try{TF=new Intl.DateTimeFormat(DIL==='en'?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_){TF=null}
     var HVC=false;
     try{var tv=d.createElement('video');HVC=typeof tv.canPlayType==='function'&&tv.canPlayType(HEVC_TIP)!==''}catch(_){HVC=false}
-    var S={liste:[],proje:null,sec:-1,kaydedildi:false},P=null,U={},surukle=-1,cikisDinle=false;
+    var S={liste:[],proje:null,sec:-1,kaydedildi:false},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
+    var disaB=d.getElementById('ed-disa'),DS=null,SON=null;
 
     /* ---- küçük DOM yardımcıları ---- */
     function el(tag,cls,txt,ozn){
@@ -328,6 +511,7 @@ function basla(a){
     function urlYaz(id){try{kok.history.replaceState(null,'',kok.location.pathname+(id?'?proje='+id:'')+kok.location.hash)}catch(_){}}
     function tarihYaz(s){var t=tarihCoz(s);if(!t||!TF)return '';try{return TF.format(t)}catch(_){return ''}}
     function kl(){return S.proje?S.proje.json.klipler:[]}
+    function mt(){var m=S.proje?S.proje.json.metinler:null;return Array.isArray(m)?m:[]}
 
     /* ---- kaydedilmemiş değişiklik ---- */
     function kirliMi(){var p=S.proje;return !!p&&(C.serilestir(p.json)!==p.kayitli||p.ad!==p.kayitliAd)}
@@ -345,9 +529,9 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){if(P){P.yokEt();P=null}}
+    function oynaticiKapat(){if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}}
     function listeGoster(odak){
-      oynaticiKapat();S.proje=null;S.sec=-1;U={};kirliKur();urlYaz(0);
+      disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;U={};kirliKur();urlYaz(0);disaDurum();
       temizle(kokEl);
       var bol=el('section','ed-liste',null,{'aria-labelledby':'ed-liste-b'});
       var bas=el('div','ed-liste-bas');
@@ -430,7 +614,7 @@ function basla(a){
       });
     }
     function projeKur(p){
-      oynaticiKapat();
+      disaIptal();sonBirak();oynaticiKapat();
       var js=projeJson(C,p.json),ad=typeof p.ad==='string'?p.ad:'';
       S.proje={id:p.id,ad:ad,kayitliAd:ad,surum:p.surum,created_at:p.created_at,updated_at:p.updated_at,json:js,kayitli:C.serilestir(js)};
       S.sec=js.klipler.length?0:-1;S.kaydedildi=false;
@@ -477,6 +661,16 @@ function basla(a){
       cak.appendChild(el('p',null,T('cakisma_aciklama')));
       var yenidenB=dugme('btn btn-cizgi btn-kucuk',T('yeniden'));cak.appendChild(yenidenB);
       bol.appendChild(cak);U.cakisma=cak;
+      // dışa aktarma paneli (#ed-disa ile açılır)
+      var dp=el('div','ed-disa-panel',null,{role:'group','aria-labelledby':'ed-disa-b'});dp.hidden=true;
+      dp.appendChild(el('h2','ed-h2',disaMetin('baslik'),{id:'ed-disa-b'}));
+      var dpDurum=el('p','ed-disa-durum','',{id:'ed-disa-durum'});
+      var dpP=el('progress','ck-ilerleme ed-disa-ilerleme',null,{max:'100',role:'progressbar','aria-label':disaMetin('ilerleme_etiket'),
+        'aria-describedby':'ed-disa-durum'});dpP.value=0;
+      var dpU=el('ul','ed-disa-uyari');
+      var dpIptal=dugme('btn btn-cizgi btn-kucuk ed-disa-iptal',disaMetin('iptal'));
+      dp.appendChild(dpDurum);dp.appendChild(dpP);dp.appendChild(dpU);dp.appendChild(dpIptal);bol.appendChild(dp);
+      U.disa=dp;U.disaDurum=dpDurum;U.disaP=dpP;U.disaUyari=dpU;U.disaIptal=dpIptal;
       // önizleme + ayarlar
       var duzen=el('div','ed-duzen');
       var on=el('div','ed-onizleme',null,{role:'group','aria-label':T('onizleme')});
@@ -520,9 +714,26 @@ function basla(a){
       var sk=el('section','ed-secili',null,{'aria-labelledby':'ed-secili-b'});
       sk.appendChild(el('h2','ed-h2',T('secili'),{id:'ed-secili-b'}));
       var skIc=el('div','ed-secili-ic');sk.appendChild(skIc);bol.appendChild(sk);
+      // metin katmanı
+      var mk=el('section','ed-metinler',null,{'aria-labelledby':'ed-metinler-b'});
+      var mkBas=el('div','ed-metinler-bas');
+      mkBas.appendChild(el('h2','ed-h2',T('metinler'),{id:'ed-metinler-b'}));
+      var mEkleB=dugme('btn btn-cizgi btn-kucuk',T('metin_ekle'),{id:'ed-metin-ekle','aria-describedby':'ed-metin-ipucu'});
+      mkBas.appendChild(mEkleB);mk.appendChild(mkBas);
+      mk.appendChild(el('p','ince ed-ipucu',T('metin_ipucu'),{id:'ed-metin-ipucu'}));
+      var mUl=el('ul','ed-metin-liste');var mBos=el('p','ince ed-bos',T('metin_bos'));
+      mk.appendChild(mUl);mk.appendChild(mBos);bol.appendChild(mk);
+      // E2 ses ve görünüm (editor-ses.js; yoksa bölüm yok)
+      var ES=kok.smcEditorSes;
+      if(ES&&typeof ES.kur==='function'){
+        E2=ES.kur({belge:d,dil:DIL,projeId:p.id,ornek:!!ORNEK,V:V,C:C,bildir:a.bildir,
+          al:function(){return S.proje.json},kur:jsonKur,degisti:function(k){if(S.proje===p)degisti(false,k)}});
+        bol.appendChild(E2.panel());
+      }
       kokEl.appendChild(bol);
       if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(ayar);
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.yk=yk;U.ykM=ykM;U.ykP=ykP;U.kutB=kutB;U.ad=adI;
+      U.metinUl=mUl;U.metinBos=mBos;U.metinEkle=mEkleB;
 
       // olaylar
       geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){terkSor('cik',geri,function(){listeGoster(true)});return}listeGoster(true)});
@@ -532,6 +743,8 @@ function basla(a){
       oynatB.addEventListener('click',function(){if(!P)return;if(P.oynuyorMu())P.durdur();else P.oynat()});
       kI.addEventListener('input',function(){if(P)P.git(Number(kI.value))});
       kutB.addEventListener('click',function(){secAc(kutB)});
+      mEkleB.addEventListener('click',metinEkleTik);
+      dpIptal.addEventListener('click',function(){if(DS){dpIptal.disabled=true;DS.ac.abort()}});
       pcB.addEventListener('click',function(){
         if(ORNEK){a.bildir(T('ornek'),'bilgi');return}
         if(kl().length>=SB.KLIP_MAX){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
@@ -561,14 +774,15 @@ function basla(a){
       U.konum.disabled=!kl().length;U.oynat.disabled=!kl().length;
     }
     function jsonKur(ek){S.proje.json=kopya(S.proje.json,ek)}
-    /* Her değişiklikten sonra: çizelge + seçili panel + oynatıcı + kirli durum. panelKalsin: kırpma sürerken paneli yeniden kurma */
-    function degisti(odakla,panelKalsin){
+    /* Her değişiklikten sonra: çizelge + paneller + oynatıcı + kirli durum. kalsin: o an sürüklenen paneli yeniden kurma
+       ('secili' kırpma, 'metin' metin düzenleme) */
+    function degisti(odakla,kalsin){
       var js=S.proje.json;
       if(S.sec>=js.klipler.length)S.sec=js.klipler.length-1;
       if(U.tNot){delete U.tNot.dataset.hata;U.tNot.hidden=true}
-      cizelgeCiz(odakla);if(!panelKalsin)seciliCiz();
-      if(P)P.yukle(js.klipler,js.oran,kipAl(js));
-      zamanCiz();kirliKur();
+      cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
+      if(P)P.yukle(js.klipler,js.oran,kipAl(js),js.metinler,E2?E2.ek():null);
+      zamanCiz();kirliKur();disaDurum();
     }
 
     /* ---- çizelge ---- */
@@ -643,7 +857,7 @@ function basla(a){
       var tur=x.tur==='gorsel'?'gorsel':'video';
       ic.appendChild(el('p','ed-secili-ad',T('klip',{n:i+1,tur:T(tur),s:C.sureBicim(C.klipSure(x))})));
       function kirp(d2,an){
-        var kk=kl(),y=C.kirp(kk,S.sec,d2);if(y!==kk){jsonKur({klipler:y});degisti(false,true)}
+        var kk=kl(),y=C.kirp(kk,S.sec,d2);if(y!==kk){jsonKur({klipler:y});degisti(false,'secili')}
         var son=kl()[S.sec],bas=C.klipBaslangic(kl(),S.sec);
         if(P)P.git(an==='bit'?Math.max(bas,bas+C.klipSure(son)-0.05):bas);
         var ad=ic.querySelector('.ed-secili-ad');if(ad)ad.textContent=T('klip',{n:S.sec+1,tur:T(tur),s:C.sureBicim(C.klipSure(son))});
@@ -668,7 +882,116 @@ function basla(a){
       sagB.addEventListener('click',function(){tasi(S.sec,S.sec+1)});
       silB.addEventListener('click',function(){klipSil(S.sec)});
       e.appendChild(bolB);e.appendChild(solB);e.appendChild(sagB);e.appendChild(silB);ic.appendChild(e);
+      if(E2)ic.appendChild(E2.klipAyar(i));
     }
+
+    /* ---- metin katmanı ---- */
+    function metinKur(y,kalsin){
+      var j=kopya(S.proje.json,{metinler:y});
+      if(!y.length)delete j.metinler; // boş katman kayıtlı belgeyle aynı kalsın (kirli sayılmasın)
+      S.proje.json=j;degisti(false,kalsin);
+    }
+    function metinEkleTik(){
+      var m=mt();
+      if(m.length>=SB.METIN_MAX){a.bildir(T('metin_max',{n:SB.METIN_MAX}),'uyari');return}
+      var top=C.toplamSure(kl()),t=P?P.t():0;if(!(t<top))t=0;
+      var y=C.metinEkle(m,C.metinYap(t,T('metin_varsayilan'),'alt',SB.METIN_SURE));
+      if(y===m){a.bildir(T('metin_gecersiz'),'hata');return}
+      metinKur(y);duyur(T('metin_eklendi'));
+      var g=d.getElementById('ed-metin-'+(y.length-1)+'-m');if(g){g.focus();if(g.select)g.select()}
+    }
+    function metinSilTik(i){
+      var m=mt(),y=C.metinSil(m,i);if(y===m)return;
+      metinKur(y);duyur(T('metin_silindi'));
+      var g=d.getElementById('ed-metin-'+Math.min(i,y.length-1)+'-m')||U.metinEkle;if(g)g.focus();
+    }
+    function metinlerCiz(){
+      var ul=U.metinUl;if(!ul)return;temizle(ul);
+      var m=mt(),top=Math.max(C.toplamSure(kl()),SB.MIN_SURE);U.metinBos.hidden=m.length>0;
+      m.forEach(function(x,i){
+        var on='ed-metin-'+i,li=el('li','ed-metin-oge',null,{role:'group','aria-labelledby':on+'-b'});
+        var bas=el('div','ed-metin-ust');
+        bas.appendChild(el('h3','ed-metin-b',T('metin_oge',{n:i+1}),{id:on+'-b'}));
+        var silB=dugme('btn btn-metin btn-kucuk',T('metin_sil'),{'aria-label':T('metin_sil_ad',{n:i+1})});
+        silB.addEventListener('click',function(){metinSilTik(i)});
+        bas.appendChild(silB);li.appendChild(bas);
+        var ak=el('div','alan-k ed-metin-alan');
+        ak.appendChild(el('label','etiket',T('metin_alan'),{'for':on+'-m'}));
+        var gi=el('input','kutu',null,{id:on+'-m',type:'text',maxlength:String(SB.METIN_UZ),autocomplete:'off'});gi.value=x.metin;
+        gi.addEventListener('change',function(){
+          var a0=mt(),y=C.metinGuncelle(a0,i,{metin:gi.value});
+          if(y!==a0){metinKur(y,'metin');gi.value=mt()[i].metin;return}
+          if(gi.value.trim()!==a0[i].metin){a.bildir(T('metin_gecersiz'),'uyari');gi.value=a0[i].metin}
+        });
+        ak.appendChild(gi);li.appendChild(ak);
+        li.appendChild(seg(on+'-k',T('metin_konum'),SB.KONUM.map(function(k){return [k,T(k)]}),x.konum,function(v){
+          var a0=mt(),y=C.metinGuncelle(a0,i,{konum:v});if(y!==a0)metinKur(y,'metin')}));
+        var tut=el('div','ed-tutamak');
+        function zaman(ek){
+          var a0=mt(),y=C.metinGuncelle(a0,i,ek);if(y!==a0)metinKur(y,'metin');
+          var s=mt()[i];if(P)P.git(Math.min(s.bas,Math.max(0,top-0.05)));return s;
+        }
+        tut.appendChild(aralik(on+'-bas',T('baslangic'),0,top,Math.min(x.bas,top),function(v){return zaman({bas:v}).bas}));
+        tut.appendChild(aralik(on+'-sure',T('sure'),SB.MIN_SURE,Math.max(top,SB.METIN_SURE),x.sure,function(v){return zaman({sure:v}).sure}));
+        li.appendChild(tut);ul.appendChild(li);
+        if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(li);
+      });
+    }
+
+    /* ---- MP4 dışa aktarma (editor-disa.js) ---- */
+    function disaMetin(k,p){var D=kok.smcEditorDisa;return D?D.metin(DIL,k,p):''}
+    function disaDurum(){if(disaB)disaB.disabled=!S.proje||!kl().length||!!DS}
+    function disaIptal(){if(DS){var ds=DS;DS=null;try{ds.ac.abort()}catch(_){}}}
+    /* E5: eski sonuç (Blob + yayın kartı) yeni dışa aktarmada, projeden çıkışta, başka projede ve pagehide'da bırakılır */
+    function sonBirak(){if(SON){var x=SON;SON=null;x.birak()}}
+    if(typeof kok.addEventListener==='function')kok.addEventListener('pagehide',sonBirak);
+    function disaBitir(ds,m,tur){
+      if(ds.bitti)return;ds.bitti=true;if(DS===ds)DS=null;
+      var ayni=S.proje===ds.proje&&U.disa===ds.panel;
+      if(ayni){
+        U.disaDurum.textContent=m;U.disaIptal.hidden=true;
+        if(tur==='ok')U.disaP.value=100;
+      }
+      disaDurum();a.bildir(m,tur);
+      if(ayni&&disaB&&!disaB.disabled)disaB.focus();
+    }
+    function disaBaslat(){
+      var p=S.proje;if(!p)return;
+      if(DS){a.bildir(T('disa_suruyor'),'bilgi');return}
+      if(ORNEK){a.bildir(T('disa_ornek'),'bilgi');return}
+      var D=kok.smcEditorDisa,K=kok.SmcVideoKodla;
+      if(!D||!K||typeof kok.AbortController!=='function'){a.bildir(T('genel'),'hata');return}
+      var s=D.sinirDenetle(p.json,C);
+      if(s){a.bildir(D.uyariMetin(s.kod,s.p,DIL),'uyari');return}
+      if(P&&P.oynuyorMu())P.durdur();
+      sonBirak();
+      var ds={ac:new kok.AbortController(),proje:p,panel:U.disa,asama:'',bitti:false};DS=ds;disaDurum();
+      temizle(U.disaUyari);U.disa.hidden=false;U.disaP.value=0;U.disaP.setAttribute('aria-valuetext','0%');
+      U.disaDurum.textContent=D.metin(DIL,'denetim');U.disaIptal.hidden=false;U.disaIptal.disabled=false;U.disaIptal.focus();
+      function canli(){return DS===ds&&U.disa===ds.panel}
+      /* AudioContext bu tıklamada (jest içinde) kurulur ve sürdürülür; Safari'de await zinciri sonrası kurulan bağlam askıda kalır.
+         aktar her durumda kapatır. */
+      var bg=typeof D.baglamKur==='function'?D.baglamKur(kok):null;
+      D.aktar({json:p.json,ad:p.ad||T('adsiz'),kip:kipAl(p.json),sinyal:ds.ac.signal,C:C,O:O,V:V,Kodla:K,belge:d,g:kok,baglam:bg,E2:E2?E2.disa():null,
+        ilerleme:function(r,asama){
+          if(!canli())return;var y=Math.round(r*100),m=D.metin(DIL,asama,{p:y});
+          U.disaP.value=y;U.disaP.setAttribute('aria-valuetext',m);
+          if(asama!==ds.asama){ds.asama=asama;U.disaDurum.textContent=m;duyur(m)}
+          else if(asama==='kodlama'||asama==='kayit')U.disaDurum.textContent=m;
+        },
+        uyari:function(k){if(!canli())return;var m=D.metin(DIL,k);U.disaUyari.appendChild(el('li',null,m));duyur(m)}
+      }).then(function(r){
+        if(ds.ac.signal.aborted){disaBitir(ds,D.metin(DIL,'iptal_edildi'),'bilgi');return}
+        var ayni=S.proje===ds.proje&&U.disa===ds.panel;
+        if(ayni)SON=sonucKur({belge:d,kap:U.disa,r:r,dil:DIL,baslik:p.ad||T('adsiz'),a:a,V:V,D:D,URLs:kok.URL,
+          Y:function(){return kok.SmcYayin},hak:function(){return kok.smcHak}});
+        disaBitir(ds,T('hazir_sonuc',{ad:r.ad}),'ok');
+        if(ayni&&SON)SON.odak.focus();
+      },function(e){
+        disaBitir(ds,D.hataMetin(e,DIL),e&&e.kod==='iptal'?'bilgi':'hata');
+      });
+    }
+    if(disaB)disaB.addEventListener('click',disaBaslat);
 
     /* ---- kaydet / 409 ---- */
     function kaydet(b){
@@ -680,6 +1003,8 @@ function basla(a){
       p.ad=ad;if(U.ad)U.ad.value=ad;
       var h=C.dogrula(p.json);
       if(h){a.bildir(h.hata==='boyut'?T('boyut_asim'):T('dogrula'),'hata');return}
+      if(C.metinlerDogrula(p.json.metinler)){a.bildir(T('metin_kayit'),'hata');return}
+      var e2h=E2?E2.dogrula():'';if(e2h){a.bildir(e2h,'hata');return}
       var bd=C.boyutDurum(p.json),gonderilen=C.serilestir(p.json),govde=kayitGovde(p);
       var bitir=a.mesgul(b,T('kaydediliyor'));
       a.istek('/app/editor/'+p.id,'PUT',govde).then(function(j){
@@ -819,7 +1144,9 @@ function basla(a){
 }
 
 var E={M:M,metin:metin,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
-  tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla};
+  tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla,
+  YAYIN_PLATFORM:YAYIN_PLATFORM,YAYIN_MAX:YAYIN_MAX,yayinDenetle:yayinDenetle,mbYaz:mbYaz,kanalMetin:kanalMetin,videoMime:videoMime,kayitDosya:kayitDosya,
+  kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur};
 if(kok){kok.smcEditor=E;kok.smcEditorBasla=basla}
 if(typeof module==='object'&&module.exports){module.exports=E}
 })(typeof window!=='undefined'?window:null);
