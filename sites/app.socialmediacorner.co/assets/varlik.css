@@ -1,4 +1,6 @@
-/* varlik.css?v=f4 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f5 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f5 (K2 gözden geçirme): forced-colors'ta çöpteki .btn-tehlike (Kalıcı sil, Çöp kutusunu boşalt) ButtonFace/ButtonText
+   (kit --danger→CanvasText + --on-accent→HighlightText metni yok ediyordu); çöp listesi yüklenirken (aria-busy) soluk metin.
    f4 (Dalga 3 / K2): çöp kutusu diyaloğu yerine sayfa içi görünüm (.vk-copk: başlık + geri dönüş, kalan gün, Geri yükle /
    Kalıcı sil, Çöp kutusunu boşalt), arama satırı (.vk-ara__satir + temizle), Sırala açılırı (.vk-sirala), çöp bağlantısı
    adet rozeti (.vk-cop-ac__rozet), kota dolu yönlendirmesi (.vk-kota-yon), aramayı temizle düğmesi (.vk-bos-temizle).
@@ -116,6 +118,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-cop-oge__kalan{margin:0;color:var(--ink2);overflow-wrap:anywhere}
 .vk-cop-daha{justify-self:start}
 .vk-cop-mesaj{overflow-wrap:anywhere}
+.vk-cop-liste[aria-busy="true"]{cursor:progress}
+.vk-cop-liste[aria-busy="true"] .vk-cop-oge__govde{color:var(--ink3)}
 
 @media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}}
 @media (pointer:coarse),(max-width:560px){
@@ -133,6 +137,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet{border:1px solid CanvasText}
   .vk-kart--secili,#vk-sec-kip[aria-pressed="true"]{border:2px solid Highlight}
   #vk-kok .btn>.ikon,.vk-kucuk>.ikon{stroke:CanvasText}
+  .vk-copk .btn-tehlike,.vk-copk .btn-tehlike:hover{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
+  .vk-copk .btn-tehlike:hover,.vk-copk .btn-tehlike:focus-visible{border-color:Highlight}
 }
 
 /* K4 marka kiti kartı */

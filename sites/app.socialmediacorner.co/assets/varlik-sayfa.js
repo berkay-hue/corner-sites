@@ -1,9 +1,13 @@
-/* varlik-sayfa.js?v=f7 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f8 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f8 (K2 gözden geçirme): Sırala ve "Büyük dosyaları göster" sunucu desteği kesinleşince (arama()===true) görünür; kota dolu
+   yönlendirmesi çöpe değil boyuta göre sıralı listeye gider (çöp kotaya sayılmaz). Çöpte arama varken Boşalt gizli, onayda toplam
+   sayı; yeniden yüklemede eski imleç atılır ("Daha fazla" gizli), ilk yüklemede "Yükleniyor…", yüklenirken satır eylemleri kilitli;
+   çöp görünümündeyken ana liste arama devam sayfalarını çekmez.
    f7 (Dalga 3 / K2): çöp kutusu diyalog değil sayfa içi görünüm (/kutuphane?cop=1, /en/library?trash=1): kalan gün, çöpe atılış,
    Geri yükle, Kalıcı sil (kit onay), Çöp kutusunu boşalt (onaylı; sunucu kalan:true dedikçe en çok 10 tur, ilerleme metni).
    Arama sunucuya gider (q; 300 ms bekleme, temizle düğmesi) ve Sırala ck-acilir (yeni|eski|ad|boyut). URL durumu (cop/trash, q,
    sirala/sort) paylaşılabilir; geri/ileri tutarlı (popstate). Sunucu q/sirala'yı yankılamazsa (eski worker) arama yüklenen
-   sayfalarda istemcide süzülür, Sırala gizlenir. Kota dolu (409 kota ya da çubuk dolu) → "çöp kutusunu boşaltarak yer aç".
+   sayfalarda istemcide süzülür, Sırala gizlenir. Kota dolu (409 kota ya da çubuk dolu) → kullanılmayanları silerek yer aç.
    f6 (Dalga 2 / K1, sadeleşme): kart başına en çok 1 görünür düğme (Önizle; PDF'te İndir) + "⋯" menü (ck-acilir: Düzenle · İndir ·
    Yayınla · Çöp kutusuna taşı; ⋯ aria-label "{ad} için işlemler"). Yükleme tek "Yükle" açılır panelinde (bırakma alanı + seçenekler +
    kuyruk). Tür süzgeci ck-seg (Tümü | Görsel | Video | Logo | Belge), arama ad ya da etiket (istemci tarafında, yüklenen sayfalarda).
@@ -146,11 +150,12 @@ window.smcKutuphaneBasla=function(a){
   ekle(copB,el('span',null,L('Çöp kutusu','Trash')),copRozet);
   var aracSag=ekle(el('div','vk-arac__sag'),secKipB,copB);
   ekle(arac,turG,araK,siraA,aracSag);
-  /* K2: kota dolu yönlendirmesi (kota çubuğu dolu ya da 409 kota). Kota yalnız çöp dışı dosyaları sayar: silmek yer açar. */
+  /* K2: kota dolu yönlendirmesi (kota çubuğu dolu ya da 409 kota). Kota yalnız çöp dışı dosyaları sayar: silmek yer açar,
+     çöpü boşaltmak açmaz. Bu yüzden eylem çöpe değil, boyuta göre sıralı ana listeye götürür (Sırala ile aynı destek koşulu). */
   var kotaYon=el('div','vk-kota-yon',null,{id:'vk-kota-yon'});kotaYon.hidden=true;
-  var kotaYonB=el('button','btn btn-cizgi btn-kucuk',L('Çöp kutusunu aç','Open trash'),{type:'button',id:'vk-kota-yon-ac'});
-  ekle(kotaYon,el('p',null,L('Kota dolu: kullanmadığınız dosyaları silerek yer açın. Silinenler çöp kutusuna gider ve kotaya sayılmaz; çöp kutusunu boşaltarak kalıcı olarak temizleyebilirsiniz.',
-    'Storage is full: delete files you no longer use to make room. Deleted files go to the trash and do not count toward storage; empty the trash to remove them permanently.')),kotaYonB);
+  var kotaYonB=el('button','btn btn-cizgi btn-kucuk',L('Büyük dosyaları göster','Show largest files'),{type:'button',id:'vk-kota-buyuk'});
+  ekle(kotaYon,el('p',null,L('Kota dolu: kullanmadığınız dosyaları silerek yer açın. Silinen dosyalar kotaya sayılmaz.',
+    'Storage is full: delete files you no longer use to make room. Deleted files do not count toward storage.')),kotaYonB);
 
   /* ---- Seç kipi alt çubuğu (yapışkan) ---- */
   var secBar=el('div','vk-secbar',null,{id:'vk-secbar',role:'group','aria-label':L('Seçilen dosyalar','Selected files')});secBar.hidden=true;
@@ -229,7 +234,7 @@ window.smcKutuphaneBasla=function(a){
   function copVar(){return !!VC&&VC.destek()!==false}
   var kotaYonZorla=false;
   function copSayac(){
-    var var_=!!VC&&(VC.destek()===true||!!a.ORNEK);copB.hidden=!var_;kotaYonB.hidden=!var_;if(!var_)return;
+    var var_=!!VC&&(VC.destek()===true||!!a.ORNEK);copB.hidden=!var_;if(!var_)return;
     var n=a.ORNEK?ornekCopSay:VC.adet();copRozet.textContent=String(n);
     copB.setAttribute('aria-label',L('Çöp kutusu ('+n+')','Trash ('+n+')'));
   }
@@ -375,7 +380,7 @@ window.smcKutuphaneBasla=function(a){
   var istekNo=0,copSorgu=false;
   /* Arama yalnız yüklenen sayfalarda süzer: arama açıkken devam sayfaları sırayla (en çok ARA_MAX) kendiliğinden yüklenir */
   var ARA_MAX=10,araSayfa=0;
-  function araDevam(){if(sunucuSuzdu())return;if(S.ara&&S.sonraki&&araSayfa<ARA_MAX&&!a.ORNEK){araSayfa++;yukleListe(true)}}
+  function araDevam(){if(sunucuSuzdu()||S.gorunum!=='ana')return;if(S.ara&&S.sonraki&&araSayfa<ARA_MAX&&!a.ORNEK){araSayfa++;yukleListe(true)}}
   function yukleListe(devam){
     var no=++istekNo;izgara.setAttribute('aria-busy','true');dahaB.setAttribute('aria-busy','true');
     /* K2: varlik-cop.js varsa liste onunla (q + sirala); eski worker 400 bad_param derse bir kez K2'siz yeniden istenir */
@@ -497,9 +502,11 @@ window.smcKutuphaneBasla=function(a){
     var s=siraBul(S.sirala)||SIRA[0];
     siraB.textContent=L('Sırala: ','Sort: ')+s[1];
     $$('[data-sirala]',siraL).forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-sirala')===s[0]?'true':'false')});
-    var yok=!!VC&&!a.ORNEK&&VC.arama()===false;
+    /* destek kesinleşmeden (arama() null) gizli; eski worker ise (VC.arama()===false) gizli kalır ve sıra 'yeni'ye döner */
+    var gizli=!!VC&&!a.ORNEK&&VC.arama()!==true,yok=gizli&&VC.arama()===false;
     if(yok&&S.sirala!=='yeni'){S.sirala='yeni';urlYaz(false);siraGuncelle();return}
-    siraA.hidden=yok;
+    if(gizli&&(siraA.contains(d.activeElement)||d.activeElement===kotaYonB))araI.focus();
+    siraA.hidden=gizli;kotaYonB.hidden=gizli;
   }
   siraL.addEventListener('click',function(e){
     var b=e.target.closest('[data-sirala]');if(!b)return;
@@ -672,7 +679,8 @@ window.smcKutuphaneBasla=function(a){
     var bosMu_=gor.length===0;
     copListe.hidden=bosMu_;copBos.hidden=!bosMu_;copBosT.hidden=!bosMu_||!S.ara;
     copBos.textContent=S.ara?L('Aramaya uyan dosya yok.','No files match your search.'):L('Çöp kutusu boş.','Trash is empty.');
-    copBosalt.hidden=copOgeler.length===0&&!S.ara;
+    /* Boşalt aramadan bağımsız TÜM çöpü siler: arama varken gizli (süzülmüş listenin önünde yanıltmasın) */
+    copBosalt.hidden=copOgeler.length===0||!!S.ara;
     copDaha.hidden=!copSonraki;
     var ck=VC&&VC.copKota();
     copKotaM.hidden=!ck;
@@ -682,13 +690,15 @@ window.smcKutuphaneBasla=function(a){
   }
   function copYukle(devam){
     var no=++copNo;copListe.setAttribute('aria-busy','true');
+    /* yeniden yükleme (arama/Sırala/eylem): eski imleç yeni sıralamaya gönderilmez; ilk yüklemede görünür "Yükleniyor…" */
+    if(!devam){copSonraki=null;copDaha.hidden=true;if(!copOgeler.length){copListe.hidden=true;copBosT.hidden=true;copBos.textContent=L('Yükleniyor…','Loading…');copBos.hidden=false}}
     var p=a.ORNEK?Promise.resolve({ok:true,_s:200,varliklar:ornekCop().slice(0,ornekCopSay),sonraki:null})
       :VC.liste({q:S.araHam,sirala:S.sirala,once:devam?copSonraki:''}).then(function(j){
         if(j&&j._s===400&&j.error==='bad_param'&&VC.arama()===false){devam=false;return VC.liste({})}
         return j});
     return p.then(function(j){
       if(no!==copNo)return;
-      copListe.removeAttribute('aria-busy');siraGuncelle();
+      copListe.removeAttribute('aria-busy');copBos.hidden=true;siraGuncelle();
       if(!a.ORNEK&&VC.destek()===false){
         copOgeler=[];copSonraki=null;copCiz();copBos.hidden=true;copBosalt.hidden=true;
         copMesajYaz(L('Çöp kutusu bu sunucuda henüz yok. Silinen dosyalar kalıcı olarak silinir.','The trash is not available on this server yet. Deleted files are removed permanently.'));
@@ -708,7 +718,7 @@ window.smcKutuphaneBasla=function(a){
   function copSonra(){copYukle(false).then(function(){if(S.gorunum==='cop'&&!copListe.contains(d.activeElement))copBas.focus()});copSayac();yukleListe(false)}
   copDaha.addEventListener('click',function(){if(a.bosMu(copDaha))return;var bit=a.mesgul(copDaha,L('Yükleniyor…','Loading…'));copYukle(true).then(bit,bit)});
   copListe.addEventListener('click',function(e){
-    var b=e.target.closest('[data-cop]');if(!b||a.bosMu(b))return;
+    var b=e.target.closest('[data-cop]');if(!b||a.bosMu(b)||copListe.getAttribute('aria-busy')==='true')return;
     var id=b.getAttribute('data-id'),li=b.closest('li'),adP=li&&$('.vk-ad',li),ad=adP?adP.textContent:'';
     if(a.ORNEK){ornekMi();return}
     if(b.getAttribute('data-cop')==='geri'){
@@ -739,8 +749,9 @@ window.smcKutuphaneBasla=function(a){
   copBosalt.addEventListener('click',function(){
     if(a.bosMu(copBosalt))return;
     if(a.ORNEK){ornekMi();return}
+    var n=Math.max(VC.adet()||0,copOgeler.length);
     var onay=CK&&typeof CK.onayla==='function'?CK.onayla({baslik:L('Çöp kutusu boşaltılsın mı?','Empty the trash?'),
-        metin:L('Çöp kutusundaki tüm dosyalar kalıcı olarak silinecek. Bu işlem geri alınamaz.','All files in the trash will be permanently deleted. This can’t be undone.'),
+        metin:L('Çöp kutusundaki '+n+' dosyanın tümü kalıcı olarak silinecek. Bu işlem geri alınamaz.',(n===1?'The 1 file':'All '+n+' files')+' in the trash will be permanently deleted. This can’t be undone.'),
         tamam:L('Çöp kutusunu boşalt','Empty trash'),iptal:L('Vazgeç','Cancel'),tehlike:true}):onaySiz();
     onay.then(function(evet){
       if(!evet||S.gorunum!=='cop'){if(copBosalt.isConnected)copBosalt.focus();return}
@@ -793,7 +804,12 @@ window.smcKutuphaneBasla=function(a){
     if(gor==='ana')yukleListe(false);
   }
   copB.addEventListener('click',function(){gorunumGec('cop')});
-  kotaYonB.addEventListener('click',function(){gorunumGec('cop')});
+  /* Kota dolu: arama temizlenir, ana liste boyuta göre (büyükten küçüğe) sıralanır; odak listede kalan düğmede */
+  kotaYonB.addEventListener('click',function(){
+    if(kotaYonB.hidden||S.gorunum!=='ana')return;
+    clearTimeout(araZ);S.araHam='';S.ara='';araI.value='';araT.hidden=true;S.sirala='boyut';
+    siraGuncelle();urlYaz(true);yukleListe(false);
+  });
   copDon.addEventListener('click',function(){gorunumGec('ana')});
   window.addEventListener('popstate',function(){
     if(!basladi||!kilitK.hidden||!kapaliK.hidden)return;

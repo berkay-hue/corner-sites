@@ -1,9 +1,11 @@
-/* varlik-cop.js?v=f2 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
+/* varlik-cop.js?v=f3 — SMC Kütüphane çöp kutusu + arama/sıralama istemcisi (Dalga 2 / K1, Dalga 3 / K2). Sözleşme form-worker/src/varlik.js (#953, göç 0055):
    POST /app/varlik/:id/sil → yumuşak silme {ok,id,silindi:true,cop:true,kalan_gun:30} (zaten çöpteyse 404).
    GET  /app/varlik?cop=1[&tur&etiket&once&q&sirala] → {varliklar:[…silindi_at,kalan_gun], sonraki, kota, cop_kota:{adet,adet_max,bayt,bayt_max}}.
    K2: GET /app/varlik[?cop=1]&q=…&sirala=yeni|eski|ad|boyut → yanıt {…, sirala, q} yankısı (destek imzası). q ≤80 karakter, ad ya da
    etikette harf duyarsız; ad/boyut için sonraki/once opak imleç (base64url). Geçersiz sirala/q/imleç → 400 bad_param {field}.
    Eski worker q/sirala'yı yok sayar (yankısız 200) → arama()=false: sayfa yüklenenler arasında süzer/sıralar.
+   Destek bilinmiyorken (arama()=null) ilk liste isteği sirala=yeni ile yoklar: yeni worker yankılar, eski worker yok sayar; böylece
+   Sırala denetimi destek kesinleşmeden görünmez (varlik-sayfa.js siraGuncelle).
    POST /app/varlik/:id/geri → {ok,varlik}; 409 {error:'kota',neden:'adet'|'boyut',max}; 404 (30 günü geçmiş / çöpte değil / başkasının).
    POST /app/varlik/:id/kalici-sil → {ok,id,silindi:true,kalici:true}; 404.
    POST /app/varlik/cop-bosalt → {ok,silinen,kalan} (çağrı başına en çok 200; kalan true iken en çok 10 tur sürdürülür).
@@ -53,24 +55,26 @@ function durumAl(){
 /* K2 arama/sıralama desteği: null = bilinmiyor; true = worker q/sirala yankıladı; false = eski worker (yankısız 200 ya da 400 bad_param) */
 var arama=null,sonKota=null;
 var SIRALAR=['yeni','eski','ad','boyut'],ARA_MAX=80;
-function k2Param(f){return !!(f&&(f.q||(f.sirala&&f.sirala!=='yeni')))}
-function aramaOgren(j,f){
-  if(!k2Param(f)||!j)return;
+/* gitti: istekte q ya da sirala gerçekten gönderildi mi (yalnız o zaman yankı/400 destek hakkında bilgi verir) */
+function aramaOgren(j,gitti){
+  if(!gitti||!j)return;
   if(j._s===200&&Array.isArray(j.varliklar)){arama=typeof j.sirala==='string'}
   else if(j._s===400&&j.error==='bad_param'&&/^(q|sirala|once)$/.test(String(j.field||''))&&arama!==true)arama=false;
 }
 function liste(f){
   f=f||{};var cop=f.cop!==false;var q=cop?['cop=1']:[];
   ['tur','etiket','once'].forEach(function(k){if(f[k])q.push(k+'='+encodeURIComponent(String(f[k])))});
-  /* q/sirala yalnız destek bilinmiyor ya da varken gönderilir; eski worker'a gönderilmez (yanıt yine düz liste olur) */
+  /* q/sirala yalnız destek bilinmiyor ya da varken gönderilir; eski worker'a gönderilmez (yanıt yine düz liste olur).
+     Destek bilinmiyorsa varsayılan sıra da (sirala=yeni) gönderilir: yanıt desteği kesinleştirir. */
+  var gitti=false;
   if(arama!==false){
     var ara=f.q?String(f.q).trim().slice(0,ARA_MAX):'';
-    if(ara)q.push('q='+encodeURIComponent(ara));
-    if(f.sirala&&f.sirala!=='yeni'&&SIRALAR.indexOf(f.sirala)>=0)q.push('sirala='+encodeURIComponent(f.sirala));
+    if(ara){q.push('q='+encodeURIComponent(ara));gitti=true}
+    var sr=f.sirala&&SIRALAR.indexOf(f.sirala)>=0?f.sirala:'yeni';
+    if(sr!=='yeni'||arama===null){q.push('sirala='+encodeURIComponent(sr));gitti=true}
   }
-  var gf=arama===false?{}:f;
   return jsonIstek(TABAN+(q.length?'?'+q.join('&'):''),'GET').then(function(j){
-    aramaOgren(j,gf);
+    aramaOgren(j,gitti);
     if(!cop)return j;
     if(copYaniti(j)){destek=true;sonKota=j.cop_kota;if(!f.once&&!f.q)sayi=adetAl(j)}
     else if(hazirDegil(j)||(j&&j._s===200))destek=false;

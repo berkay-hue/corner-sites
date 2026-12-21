@@ -1,5 +1,5 @@
-// SMC Kütüphane K2 (Dalga 3, 21.12): çöp kutusu görünümü + arama + Sırala — istemci (varlik-cop.js f2 + varlik-sayfa.js f7 +
-// varlik.css f4 + kutuphane.html / en/library.html). Sunucu tarafı varlik-liste-ara.test.mjs'te.
+// SMC Kütüphane K2 (Dalga 3, 21.12): çöp kutusu görünümü + arama + Sırala — istemci (varlik-cop.js f3 + varlik-sayfa.js f8 +
+// varlik.css f5 + kutuphane.html / en/library.html). Sunucu tarafı varlik-liste-ara.test.mjs'te.
 // a) varlik-cop.js: cop:false ana liste; q/sirala gönderimi; yankı → arama() true, yankısız 200 / 400 bad_param → false ve
 //    sonra q/sirala gönderilmez; boşaltma ilerleme geri çağrısı + 10 tur sınırı; copKota.
 // b) varlik-sayfa.js: URL durumu (TR cop/sirala, EN trash/sort) gidiş-dönüş; TR+EN metinler; onaylı kit diyalogları; aria-live.
@@ -49,14 +49,23 @@ function copKur(yanit) {
 const T = "https://api.ornek.test/app/varlik";
 
 /* ---------- a) varlik-cop.js ---------- */
-test("a1: cop:false ana liste — cop=1 yok; parametresiz istek eski biçimde", async () => {
+test("a1: cop:false ana liste — cop=1 yok; destek bilinmezken sirala=yeni yoklaması, yankısız 200 → false", async () => {
   const { VC, cagri } = copKur(() => ({ s: 200, j: { varliklar: [], sonraki: null, kota: {} } }));
   await VC.liste({ cop: false });
+  assert.equal(cagri[0].url, T + "?sirala=yeni", "ilk istek desteği yoklar");
+  assert.equal(VC.arama(), false, "yankısız 200 = eski worker");
   await VC.liste({ cop: false, tur: "gorsel", once: "x1" });
-  assert.equal(cagri[0].url, T);
-  assert.equal(cagri[1].url, T + "?tur=gorsel&once=x1");
-  assert.equal(VC.arama(), null, "q/sirala gönderilmedi: destek bilinmiyor kalır");
+  assert.equal(cagri[1].url, T + "?tur=gorsel&once=x1", "eski worker'a q/sirala gitmez");
   assert.equal(VC.destek(), null, "ana liste çöp desteğini değiştirmez");
+});
+
+test("a1b: yoklama yankılanırsa arama() true; sonra varsayılan sıra gönderilmez", async () => {
+  const { VC, cagri } = copKur(() => ({ s: 200, j: { varliklar: [], sonraki: null, kota: {}, sirala: "yeni", q: "" } }));
+  await VC.liste({ cop: false });
+  assert.equal(cagri[0].url, T + "?sirala=yeni");
+  assert.equal(VC.arama(), true);
+  await VC.liste({ cop: false, tur: "video" });
+  assert.equal(cagri[1].url, T + "?tur=video");
 });
 
 test("a2: q ve sirala gönderilir; yankı → arama() true; yeni varsayılanı gönderilmez", async () => {
@@ -96,7 +105,8 @@ test("a5: çöp listesi q ile adet sayacını ezmez; copKota sunulur", async () 
   assert.equal(VC.adet(), 7);
   assert.equal(VC.destek(), true);
   assert.equal(VC.copKota().adet_max, 250);
-  assert.equal(cagri[0].url, T + "?cop=1");
+  assert.equal(cagri[0].url, T + "?cop=1&sirala=yeni", "destek bilinmezken yoklama");
+  assert.equal(VC.arama(), true);
   await VC.liste({ q: "logo" });
   assert.equal(cagri[1].url, T + "?cop=1&q=logo");
 });
@@ -176,8 +186,25 @@ test("b3: TR+EN metinler — Sırala seçenekleri, boş durumlar, kalan gün, ko
     "Çöp kutusu boş", "Trash is empty.", "Aramaya uyan dosya yok", "No files match your search",
     "gün kaldı", "days left", "Geri yükle", "Restore", "Kalıcı sil", "Delete permanently",
     "Çöp kutusunu boşalt", "Boşaltılıyor", "Kütüphane › Çöp kutusu", "Library › Trash", "Kütüphaneye dön", "Back to library",
-    "Kota dolu", "Storage is full", "Çöp kutusunu aç", "Open trash",
+    "Kota dolu", "Storage is full", "Büyük dosyaları göster", "Show largest files", "Yükleniyor…", "Loading…",
   ]) assert.ok(SAYFA.includes(s), s);
+  assert.ok(!SAYFA.includes("Çöp kutusunu aç"), "kota yönlendirmesi çöpe götürmez (çöp kotaya sayılmaz)");
+  assert.ok(!/çöp kutusunu boşaltarak/i.test(SAYFA), "boşaltmak yer açmaz");
+});
+
+test("b3b: gözden geçirme düzeltmeleri — imleç sıfırlama, Boşalt + arama, kota → boyut, destek bilinmeden Sırala gizli", () => {
+  const yukle = SAYFA.slice(SAYFA.indexOf("function copYukle(devam){"), SAYFA.indexOf("function copSonra("));
+  assert.ok(/if\(!devam\)\{copSonraki=null;copDaha\.hidden=true;/.test(yukle), "yeniden yüklemede eski imleç atılır, Daha fazla gizlenir");
+  assert.ok(yukle.indexOf("copSonraki=null") < yukle.indexOf("VC.liste("), "imleç istekten önce sıfırlanır");
+  assert.ok(SAYFA.includes("copBosalt.hidden=copOgeler.length===0||!!S.ara;"), "arama varken Boşalt gizli");
+  assert.ok(SAYFA.includes("var n=Math.max(VC.adet()||0,copOgeler.length);"), "onayda toplam sayı");
+  assert.ok(SAYFA.includes("if(sunucuSuzdu()||S.gorunum!=='ana')return;"), "çöpteyken ana liste arama devamı yok");
+  assert.ok(SAYFA.includes("copListe.getAttribute('aria-busy')==='true')return;"), "yüklenirken satır eylemleri kilitli");
+  assert.ok(SAYFA.includes("VC.arama()!==true"), "Sırala destek kesinleşmeden gizli");
+  assert.ok(SAYFA.includes("siraA.hidden=gizli;kotaYonB.hidden=gizli;"));
+  const kota = SAYFA.slice(SAYFA.indexOf("kotaYonB.addEventListener('click'"));
+  assert.ok(/S\.sirala='boyut'/.test(kota.slice(0, 400)), "kota dolu → boyuta göre sıralı ana liste");
+  assert.ok(!/gorunumGec\('cop'\)/.test(kota.slice(0, 400)));
 });
 
 test("b4: onaylı kit diyalogları (Kalıcı sil + Boşalt), geçmiş, aria-live, 300 ms gecikme, eski worker yedeği", () => {
@@ -203,4 +230,7 @@ test("c1: K2 sınıfları, gizleme, dokunma hedefi, forced-colors; diyalog kural
   const fc = CSS.slice(CSS.indexOf("@media (forced-colors:active)"));
   assert.ok(/\.vk-kota-yon[^{]*\{border:1px solid CanvasText\}/.test(fc));
   assert.ok(/\.vk-copk \.btn[^{]*\{min-height:var\(--dokunma\)\}/.test(CSS));
+  assert.ok(/\.vk-copk \.btn-tehlike[^{]*\{background:ButtonFace;color:ButtonText;border:1px solid ButtonText\}/.test(fc),
+    "forced-colors: Kalıcı sil / Boşalt metni okunur (kit --danger→CanvasText)");
+  assert.ok(CSS.includes('.vk-cop-liste[aria-busy="true"] .vk-cop-oge__govde{color:var(--ink3)}'));
 });
