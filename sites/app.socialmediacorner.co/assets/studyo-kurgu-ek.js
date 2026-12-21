@@ -111,11 +111,11 @@ function markaVarlik(tur,id,ad,o){
     if(!o.geri){S.durum(msg);S.toast(msg)}
   });
 }
-/* sonVer'den: kayıttaki marka.logo / marka.bg_image = "varlik:<id>" (bayrak kapalıysa eski akış: hiçbir şey olmaz) */
+/* sonVer'den: kayıttaki marka.logo / marka.bg_image = "varlik:<id>" (bayrak kapalı ya da bilinmiyorsa eski akış: hiçbir şey olmaz) */
 function markaVarlikKoy(tur,id){
   if(!id||(tur!=='logo'&&tur!=='arka'))return;var kd=ctx.kutDurum?ctx.kutDurum():false;if(kd===false)return;
   if(kd===true){markaVarlik(tur,id,'',{geri:true});return}
-  d.addEventListener('smc:kutuphane',function f(e){d.removeEventListener('smc:kutuphane',f);if(e&&e.detail&&e.detail.acik!==false)markaVarlik(tur,id,'',{geri:true})});
+  d.addEventListener('smc:kutuphane',function f(){d.removeEventListener('smc:kutuphane',f);if(ctx.kutDurum()===true)markaVarlik(tur,id,'',{geri:true})});
 }
 function yukleAlani(tur,baslik,dugmeM,iid){
   var k=el('div','kr-yukle'),id='kr-'+MOD+'-'+tur+'-dosya',hid=id+'-hata';

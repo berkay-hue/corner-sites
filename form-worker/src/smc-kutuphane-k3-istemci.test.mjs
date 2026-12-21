@@ -290,6 +290,84 @@ test("d3) bayrak kapalıyken kütüphane başvurusu kayda yazılmaz", () => {
   assert.doesNotMatch(JSON.stringify(m), /varlik/);
 });
 
+test("d3b) bayrak bilinmiyorken (quota hatası, sessionStorage boş) başvuru yazılmaz; son bilinen açık yazılır", () => {
+  const g = { kaynak: "varlik", varlik: 7, src: "varlik:7", w: 1, h: 1 };
+  const c = medyaAlKur({ kutuphane: { acik: null } }, { logo: {}, logoVarlik: 3 });
+  c.window.sessionStorage = { getItem: () => null };
+  c.st = st([{ text: "a", sub: "", secs: 3, gorsel: { ...g } }]);
+  const m = c.medyaAl();
+  assert.equal(m.photos.length, 0); assert.equal(m.marka, undefined);
+  assert.doesNotMatch(JSON.stringify(m), /varlik/);
+  c.window.sessionStorage = { getItem: () => "1" };
+  assert.equal(c.medyaAl().photos[0].src, "varlik:7");
+});
+
+test("d3c) yüklenmekte olan (bekleyen) kütüphane görseli kayda yazılmaz ve sahne vrAtla ile işaretlenir; Pexels bekleyen eskisi gibi", () => {
+  const c = medyaAlKur({ kutuphane: { acik: true } });
+  const s0 = { text: "a", sub: "", secs: 3, bekleyen: { kaynak: "varlik", varlik: 9, src: "varlik:9", alt: "" } };
+  const s1 = { text: "b", sub: "", secs: 3, bekleyen: { ...PXF } };
+  c.st = st([s0, s1]);
+  const m = JSON.parse(JSON.stringify(c.medyaAl()));
+  assert.equal(m.scenes[0].foto, undefined);
+  assert.equal(s0.vrAtla, 1);
+  assert.equal(s1.vrAtla, undefined);
+  assert.deepEqual(m.photos.map((f) => f.src), [PXF.src]);
+  assert.doesNotMatch(JSON.stringify(m), /varlik/);
+});
+
+/* varlikKoy vm: varlikSrc + Image taklidi; KUT_SIRA kuyruğu elle boşaltılır */
+function varlikKoyKur(hak, ss, basari) {
+  const kayit = [];
+  const c = { window: { smcHak: hak, sessionStorage: ss || { getItem: () => null } }, Promise, Error, Number, setTimeout,
+    kirp: (s, n) => String(s == null ? "" : s).slice(0, n), yerelBirak() {}, vidBirak() {}, gorselYenile() {}, varlikBirak() {},
+    S: { durum() {}, toast() {} }, T: (a) => a, tekil: (i) => "Sahne " + (i + 1), DG: null,
+    varlikSrc: (id) => basari ? Promise.resolve({ id, url: "blob:x" }) : Promise.reject(new Error("silindi")),
+    Image: class { set src(u) { this.naturalWidth = 10; this.naturalHeight = 5; queueMicrotask(() => this.onload()) } } };
+  c.guncelle = () => kayit.push(c.st.geri ? "geri" : "kayit");
+  vm.createContext(c);
+  vm.runInContext([satir(KURGU, "var VR_RE="), kes(KURGU, "function kutDurum()"), kes(KURGU, "function varlikId(v)"), kes(KURGU, "function altTemiz(a)"),
+    kes(KURGU, "function varlikKoy(i,id,alt,o)")].join("\n"), c);
+  c.st = { sahneler: [{}], geri: false };
+  return { c, kayit };
+}
+const bekle = () => new Promise((r) => setTimeout(r, 5));
+
+test("e4) bayrak bilinmiyorken sıradaki varlık: olay yine null getirirse yüklenmez, bekleyen düşer (eski akış)", async () => {
+  const { c, kayit } = varlikKoyKur({ kutuphane: null }, null, true);
+  c.varlikKoy(0, 7, "", { geri: true });
+  assert.equal(c.st.sahneler[0].bekleyen.src, "varlik:7");
+  assert.equal(c.KUT_SIRA.length, 1);
+  c.window.smcHak.kutuphane = { acik: null };
+  c.KUT_SIRA.forEach((f) => f(null)); await bekle();
+  assert.equal(c.st.sahneler[0].bekleyen, null);
+  assert.equal(c.st.sahneler[0].gorsel, undefined);
+  assert.deepEqual(kayit, []);
+  // sessionStorage son bilinen açık → yüklenir
+  const b = varlikKoyKur({ kutuphane: null }, { getItem: () => null }, true);
+  b.c.varlikKoy(0, 7, "", { geri: true });
+  b.c.window.smcHak.kutuphane = { acik: true };
+  b.c.KUT_SIRA.forEach((f) => f(true)); await bekle();
+  assert.equal(b.c.st.sahneler[0].gorsel.src, "varlik:7");
+  assert.match(EK, /if\(ctx\.kutDurum\(\)===true\)markaVarlik\(tur,id,'',\{geri:true\}\)/);
+  assert.doesNotMatch(EK + KURGU, /acik!==false/);
+});
+
+test("e5) geri yükleme: yükleme sürerken kayıt başvurusuz gittiyse (vrAtla) yüklenince gerçek kayıt; yoksa kayıt tetiklenmez", async () => {
+  const a = varlikKoyKur({ kutuphane: { acik: true } }, null, true);
+  a.c.varlikKoy(0, 7, "", { geri: true }); await bekle();
+  assert.equal(a.c.st.sahneler[0].gorsel.src, "varlik:7");
+  assert.deepEqual(a.kayit, ["geri"]);
+  const b = varlikKoyKur({ kutuphane: { acik: true } }, null, true);
+  b.c.varlikKoy(0, 7, "", { geri: true }); b.c.st.sahneler[0].vrAtla = 1; await bekle();
+  assert.deepEqual(b.kayit, ["kayit"]);
+  assert.equal(b.c.st.sahneler[0].vrAtla, undefined);
+  // silinmiş dosya: yer tutucu, başvuru kayda hiç gitmez
+  const s = varlikKoyKur({ kutuphane: { acik: true } }, null, false);
+  s.c.varlikKoy(0, 7, "", { geri: true }); await bekle();
+  assert.equal(s.c.st.sahneler[0].varlikYok, 7);
+  assert.equal(s.c.st.sahneler[0].bekleyen, null);
+});
+
 test("d4) geri yükleme: kayıttaki varlik fotoğrafı ve marka başvurusu varlikKoy / markaVarlikKoy'a gider", () => {
   const sv = KURGU.slice(KURGU.indexOf("function sonVer(m)"), KURGU.indexOf("function taslakVarlik("));
   assert.match(sv, /f\.kaynak==='varlik'&&varlikRef\(f\)\)\)ph\[f\.k\]=f/);
@@ -335,7 +413,7 @@ test("e3) varlikKoy oto-doldurmayı keser (elle) ve bayrak kapalıyken hiçbir �
 
 /* ---------- f) ?v sabitleri ---------- */
 test("f1) ?v: 4 stüdyo sayfası + tembel modüller", () => {
-  const BEK = { "studyo-kurgu.js": "f19", "studyo-kurgu-ek.js": "f5", "studyo-medya.js": "ap11", "studyo-kurgu.css": "f4" };
+  const BEK = { "studyo-kurgu.js": "f20", "studyo-kurgu-ek.js": "f6", "studyo-medya.js": "ap11", "studyo-kurgu.css": "f4" };
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) {
     const h = oku(p);
     for (const [a, v] of Object.entries(BEK)) {

@@ -98,7 +98,8 @@ function varlikKoy(i,id,alt,o){
   delete s.varlikYok;
   if(!o.sec){s.bekleyen=ham;s.elle=true}
   function yer(){return st===bu?st.sahneler.indexOf(s):-1}
-  function kaydet(){if(o.geri){st.geri=true;guncelle();st.geri=false}else guncelle()}
+  /* vrAtla: yükleme sürerken kayıt yapıldı ve başvuru o kayda yazılmadı (medyaAl) → geri yüklemede de gerçek kayıt */
+  function kaydet(){var atla=!!s.vrAtla;delete s.vrAtla;if(o.geri&&!atla){st.geri=true;guncelle();st.geri=false}else guncelle()}
   function yukle(){
     varlikSrc(id).then(function(r){
       return new Promise(function(coz,red){var im=new Image();im.onload=function(){if(im.naturalWidth>0)coz({im:im,url:r.url});else red(new Error('img'))};im.onerror=function(){red(new Error('img'))};im.src=r.url});
@@ -118,9 +119,9 @@ function varlikKoy(i,id,alt,o){
     });
   }
   if(kd===true){yukle();return}
-  /* bayrak henüz bilinmiyor: smc:kutuphane gelince yüklenir (kapalıysa bekleyen düşer, eski akış) */
-  KUT_SIRA.push(function(acik){
-    if(acik!==false){yukle();return}
+  /* bayrak henüz bilinmiyor: smc:kutuphane gelince yalnız açıksa yüklenir; kapalı ya da yine bilinmiyorsa (/gen/quota hatası) bekleyen düşer, eski akış */
+  KUT_SIRA.push(function(){
+    if(kutDurum()===true){yukle();return}
     var j=yer();if(j>=0&&!o.sec&&s.bekleyen===ham){s.bekleyen=null;gorselYenile(j)}
   });
 }
@@ -817,9 +818,12 @@ function pxVid(u){return typeof u==='string'&&u.indexOf('https://videos.pexels.c
 function boyutB(o){var j=JSON.stringify(o);try{return new TextEncoder().encode(j).length}catch(e){return j.length*3}}
 function medyaAl(){
   if(!st)return null;
-  var foto=[],ids={},vid=[],vids={},kd=kutDurum()!==false;
+  /* K3: başvuru yalnız bayrak kesin açıkken (bilinmiyorsa sunucu 400 host ile tüm kaydı reddedebilir) ve yalnız yüklenip doğrulanmış
+     görselden yazılır; yüklenmekte olan (bekleyen) kütüphane görseli silinmiş olabilir (400 varlik) → atlanır, yüklenince yeniden kaydedilir */
+  var foto=[],ids={},vid=[],vids={},kd=kutDurum()===true;
   var sah=st.sahneler.slice(0,30).map(function(s){
-    var o={text:kirp(s.text,2000),sub:kirp(s.sub,2000),secs:VID?s.secs:0},g=s.gorsel||s.bekleyen,v=s.video&&s.video.hazir?s.video:s.vbekleyen;
+    var b=s.bekleyen,bv=!s.gorsel&&!!b&&b.kaynak==='varlik';if(bv)s.vrAtla=1;
+    var o={text:kirp(s.text,2000),sub:kirp(s.sub,2000),secs:VID?s.secs:0},g=s.gorsel||(bv?null:b),v=s.video&&s.video.hazir?s.video:s.vbekleyen;
     if(s.q)o.q=s.q;
     if(v&&pxVid(v.src)){
       var vk=String(v.id!=null?v.id:v.src);
