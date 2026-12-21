@@ -7,7 +7,9 @@
 //   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar plan,sahne,sahne_sonuc --kip yaratici --sure 60 --n 200   (F11c §7)
 // --kip yaratici: plan yolu da yaratıcı kipte ölçülür (tüm sahneler özel); --sure: plan/sahne kurulumunun video süresi (varsayılan 30).
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
-// video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru). video yolları sahte sağlayıcı yerine sabit bir
+// video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
+// marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
+// iki logo süzgeci) ve varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch). video yolları sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -48,7 +50,7 @@ const W = (await import(pathToFileURL(giris).href)).default;
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
 const GOC = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable",
-  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik"]
+  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0051_marka_kit"]
   .filter(n => existsSync(new URL(`migrations/${n}.sql`, kok))).map(n => oku(`migrations/${n}.sql`));
 const SEMA = oku("schema.sql");
 
@@ -97,10 +99,10 @@ const ortam = db => ({
   AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", AIVIDEO_F18: JSON.stringify({ kutuphane: "1" }), GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8787", ALLOWED_HOSTS: "socialmediacorner.co,app.socialmediacorner.co",
 });
 
-async function istek(env, body, yol = "/gen/aivideo") {
-  const text = JSON.stringify(body);
-  const req = new Request("https://forms.test" + yol, { method: "POST", body: text, headers: {
-    "content-type": "application/json", origin: APP, authorization: `Bearer ${TOK}`, "cf-connecting-ip": "203.0.113.7", "content-length": String(Buffer.byteLength(text)) } });
+async function istek(env, body, yol = "/gen/aivideo", method = "POST") {
+  const text = body === undefined ? undefined : JSON.stringify(body);
+  const req = new Request("https://forms.test" + yol, { method, body: text, headers: {
+    "content-type": "application/json", origin: APP, authorization: `Bearer ${TOK}`, "cf-connecting-ip": "203.0.113.7", ...(text && { "content-length": String(Buffer.byteLength(text)) }) } });
   const bekleyen = [];
   dbMs = 0;
   const t = cpu();
@@ -144,6 +146,29 @@ async function tur(yol) {
     const did = Number(db.prepare("INSERT INTO drafts (user_id, site, platform, topic, body) VALUES (?, ?, 'video', 'konu', 'metin')").run(uid, SITE).lastInsertRowid);
     const media = { template: "t1", scenes: Array.from({ length: 30 }, (_, i) => ({ text: `Sahne ${i}`, img: `varlik:${ids[i]}`, varlik_id: ids[i + 30], bg: { kaynak: "varlik", id: ids[i] } })) };
     return istek(env, { media }, `/app/drafts/${did}/media`);
+  }
+  if (yol === "marka_kit" || yol === "marka_kit_get") {  // K4: kit uçları R2 bağlaması ister (yalnız varlığı denetlenir; kit R2'ye dokunmaz)
+    const kenv = { ...env, VARLIK: {} };
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, ?, 'image/png', 1000, ?, 'Logo', '', 'hazir')");
+    const [a, b] = ["logo", "gorsel"].map((t, i) => Number(ins.run(uid, SITE, t, `v/${uid}/k${i}`).lastInsertRowid));
+    const kit = { logo_id: a, logo_koyu_id: b, renkler: ["#ff8800", "#0a0b0c", "#ABCDEF", "#123456", "#FEDCBA"], font_baslik: "serif", font_govde: "sans" };
+    if (yol === "marka_kit") return istek(kenv, kit, "/app/marka-kit", "PUT");
+    db.prepare("INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde) VALUES (?, ?, ?, ?, ?, 'serif', 'sans')").run(uid, SITE, a, b, JSON.stringify(kit.renkler));
+    const r = await istek(kenv, undefined, "/app/marka-kit", "GET");
+    if (r.status === 200 && r.body?.kit?.logo_koyu_id !== b) return { status: 599, body: { hata: "kit GET logo düşürdü", kit: r.body?.kit }, ms: 0 };
+    return r;
+  }
+  if (yol === "varlik_sil") {  // K4: varlık silme + kit logosunu NULL'lama tek db.batch'te, sonra R2 silmesi (sahte, boş)
+    const kenv = { ...env, VARLIK: { delete: async () => {} } };
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const id = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum, kucuk) VALUES (?, ?, 'logo', 'image/png', 1000, ?, 'Logo', '', 'hazir', ?)")
+      .run(uid, SITE, `v/${uid}/s`, `v/${uid}/s.k`).lastInsertRowid);
+    db.prepare("INSERT INTO marka_kit (user_id, site, logo_id, logo_koyu_id, renkler) VALUES (?, ?, ?, ?, '[\"#000000\",\"#FFFFFF\"]')").run(uid, SITE, id, id);
+    const r = await istek(kenv, {}, `/app/varlik/${id}/sil`);
+    const k = db.prepare("SELECT logo_id, logo_koyu_id FROM marka_kit").get();
+    if (r.status === 200 && (k.logo_id != null || k.logo_koyu_id != null)) return { status: 599, body: { hata: "kit logosu NULL olmadı", k }, ms: 0 };
+    return r;
   }
   if (yol === "plan") return istek(env, planBody());
   if (yol === "sahne" || yol === "sahne_sonuc") {

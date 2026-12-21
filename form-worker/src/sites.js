@@ -40,6 +40,8 @@ export const APP_ROUTES = Object.freeze([
   // K1 Kütüphane deposu (src/varlik.js; AIVIDEO_F18 "kutuphane" kapalıyken 404). PUT gövdesi dosyanın kendisi (R2'ye akar).
   "GET /app/varlik", "POST /app/varlik", "GET /app/varlik/:id", "POST /app/varlik/:id", "POST /app/varlik/:id/sil",
   "GET /app/varlik/:id/kucuk", "GET /app/varlik/:id/imza", "PUT /app/varlik/:id/dosya", "PUT /app/varlik/:id/kucuk",
+  // K4 marka kiti (src/varlik.js; aynı bayrak/kapı, göç 0051)
+  "GET /app/marka-kit", "PUT /app/marka-kit", "POST /app/marka-kit/sil",
 ]);
 
 export const SITES = {

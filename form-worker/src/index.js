@@ -93,8 +93,9 @@ const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete
 const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit|takip)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
 // K1 Kütüphane (varlik modülü, /app/varlik…): oluşturma, dosya/küçük resim yükleme ve düzenleme kapıda; silme serbest
 // (kullanıcı dosyasını her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
-const VARLIK_FREE = new Set(["POST varlik/:id/sil"]);
-const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ varlik(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
+// K4 marka kiti: PUT kapıda, silme serbest
+const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil"]);
+const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ (varlik|marka-kit)(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
 const gatedPath = (m, p) => {
   if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
   if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p) || varlikGated(m, p);
