@@ -41,6 +41,12 @@
        sade α = sınır(1 − 70/Y, 0,6, 0,75). Ölçülemezse (CORS, tuval yok) eski sabitler (0,4 / 0,75).
      - Seek titremesi: seek isteğinden hemen önce son geçerli kare küçük bir tuvale alınır; video seeking iken kare verisi yoksa
        (readyState < 2) zemin yerine bu kare çizilir.
+   K5 Kütüphane varlığı (kaynak 'varlik'): kur kaydı { sahne_i, kaynak: 'varlik', id (varlık no), tur: gorsel|logo|video, url } —
+     url /imza'nın imzalı https://…/v/<id>?s=… adresi (blob DEĞİL); id URL'deki no ile aynı olmalı. Yalnız tur 'ozel' sahnede çizilir.
+     Video: Pexels ile aynı seek/cover/ping-pong havuzu (anahtar 'v' + id, AZAMI_KLIP'e sayılmaz). Görsel/logo: <img crossOrigin=anonymous>
+     cover kırpma, sahnenin [i−1, i+2] penceresinde tutulur. İmza süresi dolunca (/v/ 403 → error) ayarla({ imza }) ile bir kez yenilenir,
+     src yeni URL'ye geçer ve çizim/seek kaldığı yerden sürer; başarılı yüklemeye dek ikinci yenileme yok, kayıt başına en çok YENILE_AZAMI.
+     Yenileme de düşerse bozuk (zemin). Varlıkta atıf yok (atif → null), kisi → null. F14-6 kilidi varlık için de aynen geçerli.
    Tek genel ad window.SmcAvKlip; Node'da module.exports (test: sahte video/tuval, ayarla({ olustur, tuval })). */
 (function (kok, kur) {
   'use strict';
@@ -66,11 +72,15 @@
   const ZINCIR_PAY = 0.25;  // F16 inceleme: sunucu bas'ı ile kare süresi farkı bu kadarsa sahne öncekinin devamı sayılır (sn)
   const PERDE_BITMAP_ARALIK = Object.freeze([0.2, 0.6]), PERDE_SADE_ARALIK = Object.freeze([0.6, 0.75]);
   const URL_RE = /^https:\/\/videos\.pexels\.com\//;
+  const VARLIK_TUR = Object.freeze(['gorsel', 'logo', 'video']); // K5: sunucu VARLIK_SAHNE_TUR ile aynı
+  const VARLIK_URL_RE = /^https:\/\/[^/?#\s]+\/v\/([1-9]\d{0,15})\?/; // K5: imzalı /v/<id>?s=…&h=…
+  const YENILE_AZAMI = 8;   // K5: kayıt başına en çok imza yenileme (900 sn imza → uzun dışa aktarmada da yeter)
 
   let kayit = new Map();    // sahne_i → kayıt
   const havuz = new Map();  // F16: video id → { id, i (açan sahne), v, k, hata, konum, yuk, son }
+  const resimler = new Map(); // K5: varlık görseli id ('v' + no) → { id, i, v (<img>), k, hata, hazir, dur }
   const parlak = new Map(); // F16: video id → ölçülen ortalama parlaklık Y (0–255; ölçülemediyse null). kur() silmez (aynı video aynı perde)
-  const ayar = { belge: null, olustur: null, kirli: null, tuval: null };
+  const ayar = { belge: null, olustur: null, kirli: null, tuval: null, resim: null, imza: null };
   let sonEkran = null;      // titreme: bırakılan videonun son geçerli karesi { t (tuval), id } — yeni klip kare verene dek yedek
   let disa = 0, izin = false, bekleyenKur = null; // F14-6: dışa aktarma kilidi (sayaç) + disaCiz içindeyiz
 
@@ -78,8 +88,24 @@
   const metin = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
   const httpsUrl = x => typeof x === 'string' && /^https:\/\//.test(x) && x.length <= 500 ? x : '';
 
+  /* varlikUrl(u, no) → u yalnız imzalı /v/<no>? adresiyse (no URL'dekiyle aynı), değilse '' */
+  function varlikUrl(u, no) {
+    if (typeof u !== 'string' || u.length > 2000) return '';
+    const m = VARLIK_URL_RE.exec(u);
+    return m && Number(m[1]) === no ? u : '';
+  }
   function temizKayit(k) {
     if (!k || typeof k !== 'object') return null;
+    if (k.kaynak === 'varlik') {
+      const i = k.sahne_i, no = k.id;
+      if (!Number.isInteger(i) || i < 0 || !Number.isSafeInteger(no) || no <= 0 || !VARLIK_TUR.includes(k.tur)) return null;
+      const url = varlikUrl(k.url, no);
+      if (!url) return null;
+      return {
+        sahne_i: i, kaynak: 'varlik', vid: no, id: 'v' + no, tur: k.tur, resim: k.tur !== 'video', url,
+        w: 0, h: 0, sure: 0, yazar: '', yazar_url: '', pexels_url: '', kisi: false, bozuk: false, bas: 0, yenilendi: false, yenileSay: 0,
+      };
+    }
     const i = k.sahne_i, id = typeof k.id === 'string' ? Number(k.id) : k.id;
     if (!Number.isInteger(i) || i < 0 || !sonlu(id)) return null;
     if (typeof k.url !== 'string' || k.url.length > 2000 || !URL_RE.test(k.url)) return null;
@@ -108,17 +134,20 @@
     for (const x of Array.isArray(liste) ? liste : []) {
       const k = temizKayit(x);
       if (!k || kayit.has(k.sahne_i)) continue;
-      if (!idler.has(k.id) && idler.size >= AZAMI_KLIP) continue;
-      idler.add(k.id);
+      if (k.kaynak !== 'varlik') { // K5: kütüphane varlığı Pexels video sınırına sayılmaz
+        if (!idler.has(k.id) && idler.size >= AZAMI_KLIP) continue;
+        idler.add(k.id);
+      }
       kayit.set(k.sahne_i, k);
     }
     return kayit.size;
   }
 
-  /* ayarla({ belge, olustur, kirli, tuval }) — olustur(): sahte video (test); kirli(): önizlemede seeked/loadeddata sonrası yeniden çiz;
-     tuval(w, h): F16 parlaklık ölçümü / son kare için tuval (test; yoksa belge.createElement('canvas') ya da OffscreenCanvas) */
+  /* ayarla({ belge, olustur, kirli, tuval, resim, imza }) — olustur(): sahte video (test); kirli(): önizlemede seeked/loadeddata sonrası yeniden çiz;
+     tuval(w, h): F16 parlaklık ölçümü / son kare için tuval (test; yoksa belge.createElement('canvas') ya da OffscreenCanvas);
+     K5 resim(): sahte <img> (test); imza(no) → yeni imzalı URL (dize ya da { url }; Promise olabilir) — süresi dolan varlık için */
   function ayarla(o) {
-    for (const a of ['belge', 'olustur', 'kirli', 'tuval']) if (o && a in o) ayar[a] = o[a] || null;
+    for (const a of ['belge', 'olustur', 'kirli', 'tuval', 'resim', 'imza']) if (o && a in o) ayar[a] = o[a] || null;
   }
 
   /* kapak(vw, vh, w, h) → { sx, sy, sw, sh } kaynak dikdörtgeni: object-fit: cover (ortadan kırp, en-boy korunur) */
@@ -160,12 +189,95 @@
     try { g.v.pause(); } catch (e) { /* yok */ }
     try { g.v.removeAttribute('src'); g.v.load(); } catch (e) { /* yok */ }
   }
-  /* birak() — tüm videoları bırakır (film kapanınca, sayfadan çıkınca); kayıt kalır */
-  function birak() { for (const id of [...havuz.keys()]) serbest(id); }
+  /* birak() — tüm videoları (K5: ve varlık görsellerini) bırakır (film kapanınca, sayfadan çıkınca); kayıt kalır */
+  function birak() { for (const id of [...havuz.keys()]) serbest(id); for (const id of [...resimler.keys()]) resimBirak(id); }
   /* bozukYap(id) — F16: bir video bozulunca onu paylaşan tüm sahnelerin kaydı bozuk sayılır */
   function bozukYap(id) { for (const k of kayit.values()) if (k.id === id) k.bozuk = true; }
-  /* gAl(i) → sahne i'nin video öğesi (havuzda, id ile) ya da undefined */
-  const gAl = i => { const k = kayit.get(i); return k ? havuz.get(k.id) : undefined; };
+  /* gAl(i) → sahne i'nin video öğesi (havuzda, id ile; K5 varlık görselinde resimler'de) ya da undefined */
+  const gAl = i => { const k = kayit.get(i); return k ? (k.resim ? resimler.get(k.id) : havuz.get(k.id)) : undefined; };
+
+  /* ---------- K5 varlık: görsel öğesi + imza yenileme ---------- */
+  const gSahip = g => (g.k.resim ? resimler : havuz).get(g.id) === g;
+  /* durBildir(g, ok) — tekHazir bekleyenlerine sonuç (yükleme bitti / düştü) */
+  function durBildir(g, ok) { if (g.dur) for (const f of [...g.dur]) try { f(ok); } catch (e) { /* yok */ } }
+  function kirliIste(i) { if (ayar.kirli && !disa) try { ayar.kirli(i); } catch (e) { /* yok */ } }
+  /* basarili(g) — varlık yüklendi: aynı varlığı paylaşan kayıtlarda yenileme hakkı yeniden açılır (sonraki süre dolumu için) */
+  function basarili(g) { g.yeniliyor = false; for (const k of kayit.values()) if (k.id === g.id) k.yenilendi = false; }
+  /* bozukDus(g) — varlık yüklenemedi ve yenilenemedi: bozuk (sessizce zemin), öğe bırakılır, bekleyenler false alır */
+  function bozukDus(g) {
+    g.hata = true; g.yeniliyor = false;
+    bozukYap(g.id);
+    if (gSahip(g)) { if (g.k.resim) resimBirak(g.id); else serbest(g.id); }
+    durBildir(g, false);
+    kirliIste(g.i);
+  }
+  /* yenile(g, uygula) → bool: imza süresi dolmuş (ya da 403) varlık için ayar.imza(no) ile bir kez yeni URL ister; gelince aynı varlığı
+     paylaşan kayıtların url'si güncellenir ve öğe hâlâ havuzdaysa uygula(url) (src değişir, kaldığı yerden sürer). Başarılı yüklemeye
+     dek ikinci yenileme yok (sonsuz döngü yok); kayıt başına en çok YENILE_AZAMI. false → çağıran bozuk sayar. */
+  function yenile(g, uygula) {
+    const k = g.k;
+    if (k.kaynak !== 'varlik' || k.yenilendi || k.yenileSay >= YENILE_AZAMI || typeof ayar.imza !== 'function') return false;
+    for (const x of kayit.values()) if (x.id === k.id) { x.yenilendi = true; x.yenileSay = (x.yenileSay || 0) + 1; }
+    g.yeniliyor = true;
+    const K0 = kayit;
+    new Promise(r => r(ayar.imza(k.vid))).then(x => {
+      const u = varlikUrl(x && typeof x === 'object' ? x.url : x, k.vid);
+      if (kayit !== K0) return; // film/kayıt değişti: eski öğe zaten bırakıldı
+      if (!u) return bozukDus(g);
+      for (const y of kayit.values()) if (y.id === k.id) y.url = u;
+      if (gSahip(g) && !g.hata) uygula(u); else g.yeniliyor = false;
+    }, () => { if (kayit === K0) bozukDus(g); });
+    return true;
+  }
+  function resimYap() {
+    if (ayar.resim) return ayar.resim();
+    const b = ayar.belge || kok.document;
+    return b && typeof b.createElement === 'function' ? b.createElement('img') : null;
+  }
+  /* resimAl(i) → sahne i'nin varlık görseli öğesi (id başına bir <img>; crossOrigin anonymous → tuval kirlenmez, VideoFrame çalışır) */
+  function resimAl(i) {
+    const k = kayit.get(i);
+    if (!k || !k.resim) return null;
+    if (resimler.has(k.id)) return resimler.get(k.id);
+    if (k.bozuk) return null;
+    const id = k.id;
+    try {
+      const v = resimYap();
+      if (!v) return null;
+      const g = { id, i, v, k, hata: false, hazir: false, dur: new Set() };
+      v.crossOrigin = 'anonymous';
+      v.decoding = 'async';
+      v.addEventListener('load', () => {
+        if (!gSahip(g)) return;
+        g.hazir = true; basarili(g); parlakOlc(g); durBildir(g, true); kirliIste(i);
+      });
+      v.addEventListener('error', () => {
+        if (!gSahip(g)) return;
+        if (yenile(g, u => { v.src = u; })) return;
+        bozukDus(g);
+      });
+      resimler.set(id, g);
+      v.src = k.url;
+      return g;
+    } catch (e) {
+      bozukYap(id);
+      resimler.delete(id);
+      return null;
+    }
+  }
+  function resimBirak(id) {
+    const g = resimler.get(id);
+    if (!g) return;
+    resimler.delete(id);
+    try { g.v.removeAttribute('src'); } catch (e) { /* yok */ }
+    durBildir(g, false);
+  }
+  /* boyut(g) → [w, h] kare verisi varsa (video readyState ≥ 2 / görsel yüklü), yoksa null */
+  function boyut(g) {
+    const v = g.v;
+    if (g.k.resim) return g.hazir && v.naturalWidth > 0 && v.naturalHeight > 0 ? [v.naturalWidth, v.naturalHeight] : null;
+    return v.readyState >= 2 && v.videoWidth > 0 ? [v.videoWidth, v.videoHeight] : null;
+  }
 
   /* tuvalYap(w, h) → 2B bağlamlı tuval ya da null (F16 parlaklık ölçümü + son kare) */
   function tuvalYap(w, h) {
@@ -186,7 +298,7 @@
      CORS/tuval hatasında null yazılır (eski sabit perde). */
   function parlakOlc(g) {
     const id = g.k.id, v = g.v;
-    if (parlak.has(id) || !(v.readyState >= 2) || !(v.videoWidth > 0)) return;
+    if (parlak.has(id) || !boyut(g)) return;
     let Y = null;
     try {
       const t = tuvalYap(8, 8), x = t && t.getContext('2d');
@@ -244,16 +356,23 @@
     try {
       v = videoYap();
       if (!v) return null;
-      const g = { id, i, v, k, hata: false };
+      const g = { id, i, v, k, hata: false, dur: new Set() };
       v.crossOrigin = 'anonymous';
       v.preload = 'metadata';
       v.muted = true;
       v.playsInline = true;
       if (typeof v.setAttribute === 'function') { v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); } // F14-5b inceleme: iOS Safari öznitelik ister
-      v.addEventListener('error', () => { g.hata = true; bozukYap(id); if (havuz.get(id) === g) serbest(id); });
+      v.addEventListener('error', () => {
+        if (k.kaynak === 'varlik') { // K5: imza süresi doldu (403) → bir kez yenile, src değişir, seek kaldığı yerden sürer
+          if (havuz.get(id) === g && yenile(g, u => { g.konum = false; g.yuk = false; v.src = u; })) return;
+          g.yeniliyor = false;
+          durBildir(g, false);
+        }
+        g.hata = true; bozukYap(id); if (havuz.get(id) === g) serbest(id);
+      });
       const kirli = () => { if (ayar.kirli && !disa) try { ayar.kirli(i); } catch (e) { /* yok */ } };
       v.addEventListener('seeked', kirli);
-      v.addEventListener('loadeddata', () => { parlakOlc(g); kirli(); });
+      v.addEventListener('loadeddata', () => { if (k.kaynak === 'varlik') basarili(g); parlakOlc(g); kirli(); });
       havuz.set(id, g);
       v.src = k.url;
       return g;
@@ -317,8 +436,20 @@
 
   const klipli = (film, i) => {
     const k = kayit.get(i), S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
-    return !!k && !k.bozuk && !!S[i] && typeof S[i].klip === 'string' && S[i].klip.length > 0;
+    if (!k || k.bozuk || !S[i]) return false;
+    if (k.kaynak === 'varlik') return S[i].tur === 'ozel'; // K5: varlık sahnesinde klip sorgusu yok; yalnız özel sahne
+    return typeof S[i].klip === 'string' && S[i].klip.length > 0;
   };
+  /* vidli(film, i) → klipli ve video (Pexels ya da varlık videosu); video havuzu yalnız bunlarla düzenlenir */
+  const vidli = (film, i) => klipli(film, i) && !kayit.get(i).resim;
+  /* resimDuzenle(film, i) — K5: [i−1, i+2] penceresindeki varlık görselleri tutulur/açılır, gerisi bırakılır */
+  function resimDuzenle(film, i) {
+    if (!resimler.size && ![...kayit.values()].some(k => k.resim)) return;
+    const tut = new Set(), ac = [];
+    for (let j = i - 1; j <= i + 2; j++) if (klipli(film, j) && kayit.get(j).resim) { tut.add(kayit.get(j).id); ac.push(j); }
+    for (const id of [...resimler.keys()]) if (!tut.has(id)) resimBirak(id);
+    for (const j of ac) resimAl(j);
+  }
   /* klipVar(film, i) → sahne i'nin kullanılabilir klibi var mı (kayıt + bozuk değil + sahnede klip sorgusu). F16: motor geçiş/açılış kararı. */
   const klipVar = (film, i) => { try { return klipli(film, i); } catch (e) { return false; } };
   /* duzenle(film, i, t, fps?, K?) → tutulacak sahneler (öncelik: şimdiki, geçişte önceki, sıradaki); gerisini bırakır, eksikleri açar.
@@ -329,15 +460,15 @@
      aynıdır (i+1 + ondan sonraki klipli). Motor geçişin p < 0,5 karelerinde önceki sahneyi SON anında çizer; klipHazir gelen sahneyle
      düzenler — iki çağrı aynı kümeyi ister, video kare kare bırakılıp yeniden açılmaz. */
   function duzenle(film, i, t, fps, K) {
-    const tut = [], idler = [], simdi = klipli(film, i), n = film && Array.isArray(film.sahneler) ? film.sahneler.length : 0;
+    const tut = [], idler = [], simdi = vidli(film, i), n = film && Array.isArray(film.sahneler) ? film.sahneler.length : 0;
     const idOf = j => kayit.get(j).id;
     const ekle = j => { if (!idler.includes(idOf(j))) idler.push(idOf(j)); tut.push(j); };
     fps = fps || 30;
     if (simdi) ekle(i);
-    if (t < GECIS_PAY && klipli(film, i - 1)) ekle(i - 1);
+    if (t < GECIS_PAY && vidli(film, i - 1)) ekle(i - 1);
     let sonraki = -1;
     for (let j = i + 1; j < n && idler.length < AZAMI_VIDEO; j++) {
-      if (!klipli(film, j)) continue;
+      if (!vidli(film, j)) continue;
       if (idler.includes(idOf(j))) continue; // F16: aynı video zaten tutuluyor (sahne geçişinde öğe sürer)
       ekle(j);
       if (sonraki < 0) sonraki = j;
@@ -350,6 +481,7 @@
     if (sonraki >= 0 && gAl(sonraki)) {
       try { if (kalanSure(film, i, t, sonraki, fps, K) <= ONCEDEN) isit(gAl(sonraki), basAl(film, sonraki, fps, K)); } catch (e) { /* ısıtma isteğe bağlı */ }
     }
+    resimDuzenle(film, i);
     return tut;
   }
   /* acilisK(t, a) → siyahtan açılış katsayısı: yerel an a'dan itibaren ACILIS sn'de 0 → 1 (doğrusal). opt.acilis yoksa rampa yok. */
@@ -392,18 +524,22 @@
       if (!klipli(c.film, sahne)) return false;
       const g = gAl(sahne);
       if (!g || g.hata) return false;
-      const v = g.v, hedef = hedefZaman(t, sureAl(g), basAl(c.film, sahne, c.fps, c.K));
-      if (v.readyState >= 1 && !v.seeking && Math.abs((Number(v.currentTime) || 0) - hedef) > ESIK) {
-        sonKareAl(g, c); // F16: seek'ten önce görünen kare (seeking sırasında yedek)
-        g.konum = true; v.currentTime = hedef;
-      }
+      const v = g.v;
       let kaynak = null, r = null, pid = g.id;
-      if (v.readyState >= 2) { kaynak = v; r = kapak(v.videoWidth, v.videoHeight, c.w, c.h); }
+      if (g.k.resim) { const b = boyut(g); if (b) { kaynak = v; r = kapak(b[0], b[1], c.w, c.h); } } // K5: varlık görseli (cover)
       else {
-        /* titreme: kare verisi yok (seeking ya da yavaş ağda readyState < 2) → zemine düşmek yerine son geçerli kare: önce bu videonun,
-           önceki sahne klipliyse (onceKlip) havuzdaki öteki videonun ya da bırakılan son videonun karesi */
-        const y = yedekAl(g, opt && opt.onceKlip);
-        if (y) { kaynak = y.t; pid = y.id; r = { sx: 0, sy: 0, sw: y.t.width, sh: y.t.height }; }
+        const hedef = hedefZaman(t, sureAl(g), basAl(c.film, sahne, c.fps, c.K));
+        if (v.readyState >= 1 && !v.seeking && !g.yeniliyor && Math.abs((Number(v.currentTime) || 0) - hedef) > ESIK) {
+          sonKareAl(g, c); // F16: seek'ten önce görünen kare (seeking sırasında yedek)
+          g.konum = true; v.currentTime = hedef;
+        }
+        if (v.readyState >= 2) { kaynak = v; r = kapak(v.videoWidth, v.videoHeight, c.w, c.h); }
+        else {
+          /* titreme: kare verisi yok (seeking ya da yavaş ağda readyState < 2) → zemine düşmek yerine son geçerli kare: önce bu videonun,
+             önceki sahne klipliyse (onceKlip) havuzdaki öteki videonun ya da bırakılan son videonun karesi */
+          const y = yedekAl(g, opt && opt.onceKlip);
+          if (y) { kaynak = y.t; pid = y.id; r = { sx: 0, sy: 0, sw: y.t.width, sh: y.t.height }; }
+        }
       }
       if (!kaynak || !r) return false;
       if (kaynak === v) parlakOlc(g); // F16: loadeddata kaçtıysa ilk çizimde (id başına bir kez)
@@ -435,9 +571,25 @@
     return L.filter((x, j) => !L.slice(j + 1).some(y => kayit.get(y.i).id === kayit.get(x.i).id));
   }
 
+  /* resimHazir(g, ms) — K5: varlık görseli yüklenene (ya da düşene) dek bekler; zaman aşımı video ile aynı sayılır */
+  function resimHazir(g, ms) {
+    if (g.hazir) return Promise.resolve(true);
+    return new Promise(coz => {
+      let zam = null;
+      const son = ok => { g.dur.delete(son); if (zam) clearTimeout(zam); if (ok) g.k.asim = 0; coz(!!ok); };
+      g.dur.add(son);
+      zam = setTimeout(() => {
+        son(false);
+        if (!gSahip(g) || g.yeniliyor) return;
+        g.k.asim = (g.k.asim || 0) + 1;
+        if (g.k.asim >= ZAMAN_ASIMI) bozukDus(g);
+      }, ms);
+    });
+  }
   function tekHazir(i, yt, ms, bas) {
     const g = gAl(i);
     if (!g || g.hata) return Promise.resolve(false);
+    if (g.k.resim) return resimHazir(g, ms);
     const v = g.v, id = g.id;
     return new Promise(coz => {
       let bitti = false, istendi = false, zam = null;
@@ -447,10 +599,12 @@
         bitti = true;
         if (zam) clearTimeout(zam);
         for (const a of olaylar) v.removeEventListener(a, dinle);
+        if (g.dur) g.dur.delete(son);
         if (ok && g.k) g.k.asim = 0;
         coz(ok);
       };
       function dinle(e) {
+        if (g.yeniliyor && !g.hata && e && e.type === 'error') { istendi = false; return; } // K5: imza yenileniyor, yeni src'yi bekle
         if (g.hata || (e && e.type === 'error')) return son(false);
         if (v.readyState < 1) return;
         if (istendi && e && e.type === 'seeked') return son(v.readyState >= 2);
@@ -459,6 +613,7 @@
         if (!v.seeking && !istendi) { istendi = g.konum = true; v.currentTime = hedef; }
       }
       for (const a of olaylar) v.addEventListener(a, dinle);
+      if (g.dur) g.dur.add(son);
       zam = setTimeout(() => {
         son(false);
         if (havuz.get(id) !== g) return; /* video başka çağrıyla bırakıldı: klibin suçu değil, sayılmaz */
@@ -483,7 +638,7 @@
       const son = L[L.length - 1];
       const K = kAl(film, fps);
       duzenle(film, son.i, son.t, fps, K);
-      const r = await Promise.all(L.map(x => { const g = gAl(x.i); if (g && g.v.readyState >= 2) parlakOlc(g); return tekHazir(x.i, x.t, o.sure || BEKLE_MS, basAl(film, x.i, fps, K)); }));
+      const r = await Promise.all(L.map(x => { const g = gAl(x.i); if (g && boyut(g)) parlakOlc(g); return tekHazir(x.i, x.t, o.sure || BEKLE_MS, basAl(film, x.i, fps, K)); }));
       return r.filter(Boolean).length;
     } catch (e) { return 0; }
   }
@@ -513,9 +668,10 @@
 
   function atif(i) {
     const k = kayit.get(i);
+    if (k && k.kaynak === 'varlik') return null; // K5: kütüphane varlığında atıf yok
     return k ? { sahne_i: i, yazar: k.yazar, yazar_url: k.yazar_url, pexels_url: k.pexels_url } : null;
   }
-  const atiflar = () => [...kayit.keys()].sort((a, b) => a - b).map(atif);
+  const atiflar = () => [...kayit.keys()].sort((a, b) => a - b).map(atif).filter(Boolean);
   /* durum() → { kayit, havuz, bozuk } sahne dizinleriyle. F16: havuz = videosu havuzda olan sahneler (paylaşılan videoda hepsi); video = havuzdaki id'ler */
   const durum = () => ({
     kayit: [...kayit.keys()],
@@ -523,14 +679,19 @@
     bozuk: [...kayit.values()].filter(k => k.bozuk).map(k => k.sahne_i),
     video: [...havuz.keys()],
   });
+  /* K5 resimDurum() → açık varlık görsellerinin sahne dizinleri (test/teşhis; durum() biçimi değişmez) */
+  const resimDurum = () => [...kayit.values()].filter(k => k.resim && resimler.has(k.id)).map(k => k.sahne_i).sort((a, b) => a - b);
 
   /* F18-4 K9: kisi(i) → sahne i'nin Pexels klibinde insan etiketi var mı (true/false); kayıt yoksa null ("ölçülemedi") */
-  const kisi = i => { const k = kayit.get(i); return k ? k.kisi === true : null; };
+  const kisi = i => { const k = kayit.get(i); return k && k.kaynak !== 'varlik' ? k.kisi === true : null; };
+  /* K5: kaynak(i) → 'pexels' | 'varlik' | null; varlik(i) → { id, tur } (varlık sahnesi) ya da null */
+  const kaynak = i => { const k = kayit.get(i); return k ? (k.kaynak === 'varlik' ? 'varlik' : 'pexels') : null; };
+  const varlik = i => { const k = kayit.get(i); return k && k.kaynak === 'varlik' ? { id: k.vid, tur: k.tur } : null; };
 
   return Object.freeze({
     AZAMI_VIDEO, AZAMI_KLIP, ESIK, PAY, ILERI, GECIS_PAY, ZAMAN_ASIMI, ONCEDEN, ACILIS, PERDE_BITMAP, PERDE_SADE_ALFA,
-    PARLAK_ESIK, ZINCIR_PAY, PERDE_BITMAP_ARALIK, PERDE_SADE_ARALIK,
+    PARLAK_ESIK, ZINCIR_PAY, PERDE_BITMAP_ARALIK, PERDE_SADE_ARALIK, VARLIK_TUR, YENILE_AZAMI,
     kur, ayarla, kapak, klipZaman, hedefZaman, basAl, klipCiz, klipHazir, klipVar, birak, atif, atiflar, durum, perdeAlfa, perdeDurum,
-    disaBasla, disaBitir, disaCiz, disaMi, kisi,
+    disaBasla, disaBitir, disaCiz, disaMi, kisi, kaynak, varlik, resimDurum,
   });
 });
