@@ -27,7 +27,7 @@ const worker = (await import("./index.js")).default;
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
 const EDITOR = read("../migrations/0052_editor_proje.sql");
 
 function d1(db) {
@@ -53,15 +53,22 @@ function d1(db) {
   };
   return { prepare: sql => stmt(sql), batch };
 }
+// R2 SSE-C öykünmesi: nesne put'taki ssecKey ile saklanır; şifreli nesne anahtarsız ya da başka anahtarla, düz nesne anahtarla
+// okunursa R2 gibi hata atar
+const ssec = (x, o) => {
+  if ((x.sk ?? null) === (o?.ssecKey ?? null)) return;
+  throw new Error(x.sk ? (o?.ssecKey ? "R2 SSE-C: yanlış anahtar" : "R2 SSE-C: anahtar gerekli") : "R2 SSE-C: düz nesnede anahtar");
+};
 function r2() {
   const store = new Map(), dels = [];
   const akis = u8 => new ReadableStream({ start(k) { if (u8.length) k.enqueue(u8); k.close(); } });
   return {
     store, dels,
-    async put(k, v, o) { const b = new Uint8Array(await new Response(v).arrayBuffer()); store.set(k, { b, ct: o?.httpMetadata?.contentType }); return { key: k, size: b.length }; },
+    async put(k, v, o) { const b = new Uint8Array(await new Response(v).arrayBuffer()); store.set(k, { b, ct: o?.httpMetadata?.contentType, sk: o?.ssecKey ?? null }); return { key: k, size: b.length }; },
     async get(k, o) {
       const x = store.get(k);
       if (!x) return null;
+      ssec(x, o);
       const b = o?.range ? x.b.slice(o.range.offset, o.range.offset + (o.range.length ?? x.b.length)) : x.b;
       return { body: akis(b), size: x.b.length, httpMetadata: { contentType: x.ct }, arrayBuffer: async () => b.slice().buffer };
     },

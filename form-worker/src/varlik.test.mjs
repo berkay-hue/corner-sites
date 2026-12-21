@@ -23,12 +23,13 @@ const { platform } = await import("./platform.js");
 const V = await import("./varlik.js");
 const { generate, genDay, keyOf } = await import("./generate.js");
 const worker = (await import("./index.js")).default;
+const { hesapAnahtar } = await import("./varlik-depo.js");
 const { varlikImzaGet, varlikCleanup, sihirTutar, aralik, ROUTES, VARLIK_MAX_ADET, VARLIK_MAX_BAYT, VARLIK_GUN, TUR_MAX, KUCUK_MAX, IMZA_SN } = V;
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
-const VARLIK = read("../migrations/0050_marka_varlik.sql");
+const VARLIK = read("../migrations/0050_marka_varlik.sql") + read("../migrations/0054_varlik_sifre.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -54,6 +55,12 @@ function d1(db) {
   return { prepare: sql => stmt(sql), batch };
 }
 
+// R2 SSE-C öykünmesi: nesne put'taki ssecKey ile saklanır; şifreli nesne anahtarsız ya da başka anahtarla, düz nesne anahtarla
+// okunursa R2 gibi hata atar
+const ssec = (x, o) => {
+  if ((x.sk ?? null) === (o?.ssecKey ?? null)) return;
+  throw new Error(x.sk ? (o?.ssecKey ? "R2 SSE-C: yanlış anahtar" : "R2 SSE-C: anahtar gerekli") : "R2 SSE-C: düz nesnede anahtar");
+};
 // Sahte R2: put akışı tüketir; get range destekler (size her zaman nesnenin tamamı, R2 gibi); delete tek anahtar ya da dizi
 function r2() {
   const store = new Map(), dels = [], puts = [];
@@ -62,13 +69,14 @@ function r2() {
     store, dels, puts,
     async put(k, v, o) {
       const b = new Uint8Array(await new Response(v).arrayBuffer());
-      store.set(k, { b, ct: o?.httpMetadata?.contentType });
+      store.set(k, { b, ct: o?.httpMetadata?.contentType, sk: o?.ssecKey ?? null });
       puts.push(k);
       return { key: k, size: b.length };
     },
     async get(k, o) {
       const x = store.get(k);
       if (!x) return null;
+      ssec(x, o);
       const b = o?.range ? x.b.slice(o.range.offset, o.range.offset + (o.range.length ?? x.b.length)) : x.b;
       return { body: akis(b), size: x.b.length, httpMetadata: { contentType: x.ct }, arrayBuffer: async () => b.slice().buffer };
     },
@@ -76,6 +84,7 @@ function r2() {
   };
 }
 
+const ANA = "ab".repeat(32);  // test VARLIK_ANAHTAR (64 hex)
 const APP = "https://app.socialmediacorner.co", SMC = "app.socialmediacorner.co", SALT = "test-salt";
 const hash = t => createHash("sha256").update(t).digest("hex");
 const tok = ch => ch.repeat(43);
@@ -98,7 +107,7 @@ function freshDb({ varlik = true } = {}) {
 const F18 = k => JSON.stringify({ viral: "", altyazi: "", posttan: "1", hakem: "", platform: "1", kutuphane: k });
 function setup({ db = freshDb(), bayrak = "1", depo = true, extra = {} } = {}) {
   const R2 = depo ? r2() : null;
-  const env = { DB: d1(db), PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1", GEN_SALT: SALT, AIVIDEO_F18: F18(bayrak), ...(R2 && { VARLIK: R2 }), ...extra };
+  const env = { DB: d1(db), PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1", GEN_SALT: SALT, AIVIDEO_F18: F18(bayrak), ...(R2 && { VARLIK: R2, VARLIK_ANAHTAR: ANA }), ...extra };
   const res = async r => {
     const ct = r.headers.get("content-type") || "";
     return { status: r.status, headers: r.headers, body: ct.startsWith("application/json") ? await r.json() : new Uint8Array(await r.arrayBuffer()) };
@@ -699,4 +708,133 @@ test("indirBaslik: satır adı + eksik uzantı, ASCII yedek (tırnak/ters bölü
   const tek = indirBaslik("x\ud800y", "video/webm", 1);
   assert.equal(tek, `attachment; filename="x_y.webm"; filename*=UTF-8''x%EF%BF%BDy.webm`);
   assert.ok(!/[\r\n]/.test(indirBaslik("a\r\nSet-Cookie: x", "video/mp4", 1)), "başlık bölme yok");
+});
+
+// ---- 0054 şifreleme (R2 SSE-C, hesaba özgü anahtar) + firmalar arası izolasyon ----
+test("şifreli depo: yeni yükleme sifre=1 + hesap anahtarıyla yazılır; okuma, küçük resim, imzalı /v/ Range/HEAD, silme çalışır", async () => {
+  const { db, env, R2, call, put, v, yukle } = setup();
+  const video = MP4(1000);
+  const { id, anahtar } = await yukle(video, { tur: "video", mime: "video/mp4" });
+  const skA = await hesapAnahtar(env, 1, SMC);
+  assert.match(skA, /^[0-9a-f]{64}$/);
+  assert.equal(db.prepare("SELECT sifre FROM marka_varlik WHERE id = ?").get(id).sifre, 1);
+  assert.equal(R2.store.get(anahtar).sk, skA, "nesne A'nın anahtarıyla yazıldı");
+  // anahtarsız ya da başka hesabın anahtarıyla R2 okuması başarısız (sahte R2 SSE-C gibi davranır)
+  await assert.rejects(R2.get(anahtar), /anahtar gerekli/);
+  await assert.rejects(R2.get(anahtar, { ssecKey: await hesapAnahtar(env, 2, SMC) }), /yanlış anahtar/);
+  await assert.rejects(R2.get(anahtar, { ssecKey: await hesapAnahtar(env, 1, "brandcorner.co") }), /yanlış anahtar/);
+  // oturumlu okuma çözülmüş baytları verir
+  const o = await call("GET", `/app/varlik/${id}`);
+  assert.equal(o.status, 200);
+  assert.deepEqual(o.body, video);
+  // küçük resim de satırın şifresiyle
+  assert.equal((await put(id, WEBP(64), { son: "kucuk", ct: "image/webp" })).status, 200);
+  const kucuk = db.prepare("SELECT kucuk FROM marka_varlik WHERE id = ?").get(id).kucuk;
+  assert.equal(R2.store.get(kucuk).sk, skA);
+  assert.deepEqual((await call("GET", `/app/varlik/${id}/kucuk`)).body, WEBP(64));
+  // imzalı /v/: tam, Range 206, HEAD
+  const u = new URL((await call("GET", `/app/varlik/${id}/imza`)).body.url), yol = `${u.pathname}${u.search}`;
+  const t = await v(yol);
+  assert.deepEqual([t.status, t.body.length], [200, 1000]);
+  assert.deepEqual(t.body, video);
+  const r = await v(yol, { range: "bytes=100-199" });
+  assert.deepEqual([r.status, r.headers.get("content-range")], [206, "bytes 100-199/1000"]);
+  assert.deepEqual(r.body, video.slice(100, 200));
+  assert.equal((await v(yol, { method: "HEAD" })).status, 200);
+  // yanıtlarda anahtar yok
+  for (const x of [o, t, r]) for (const [, val] of x.headers) assert.ok(!val.includes(skA), "başlıkta anahtar yok");
+  const liste = await call("GET", "/app/varlik");
+  assert.ok(!JSON.stringify(liste.body).includes(skA) && !JSON.stringify(liste.body).includes("sifre"), "listede anahtar/sifre alanı yok");
+  // silme anahtarsız: nesne + küçük resim gider
+  assert.equal((await call("POST", `/app/varlik/${id}/sil`, { body: {} })).status, 200);
+  assert.equal(R2.store.has(anahtar) || R2.store.has(kucuk), false);
+});
+
+test("şifreli depo: hesap anahtarı user_id + site'ye özgü, ana sır değişince değişir; ana sır yok/bozuk → hazır değil", async () => {
+  const { sifreHazir, DepoHazirDegil } = await import("./varlik-depo.js");
+  const e1 = { VARLIK_ANAHTAR: "ab".repeat(32) }, e2 = { VARLIK_ANAHTAR: "cd".repeat(32) };
+  const a = await hesapAnahtar(e1, 1, SMC);
+  assert.equal(await hesapAnahtar(e1, 1, SMC), a, "kararlı");
+  assert.equal(await hesapAnahtar({ VARLIK_ANAHTAR: " " + "AB".repeat(32) + "\n" }, 1, SMC), a, "boşluk/büyük harf normalleşir");
+  for (const b of [await hesapAnahtar(e1, 2, SMC), await hesapAnahtar(e1, 1, "brandcorner.co"), await hesapAnahtar(e2, 1, SMC)]) assert.notEqual(b, a);
+  assert.equal(a, createHmac("sha256", Buffer.from("ab".repeat(32), "hex")).update(`smc-varlik|v1|1|${SMC}`).digest("hex"));
+  for (const k of [undefined, "", "ab".repeat(31), "zz".repeat(32), "ab".repeat(33)]) {
+    assert.equal(sifreHazir({ VARLIK_ANAHTAR: k }), false, String(k));
+    await assert.rejects(hesapAnahtar({ VARLIK_ANAHTAR: k }, 1, SMC), DepoHazirDegil);
+  }
+  assert.equal(sifreHazir(e1), true);
+});
+
+test("VARLIK_ANAHTAR yoksa: yükleme ve şifreli okuma 503 not_ready (sayaç/kota harcanmaz); eski şifresiz (sifre=0) nesne okunur", async () => {
+  const { db, env, R2, call, put, v } = setup({ extra: { VARLIK_ANAHTAR: "" } });
+  const p = await call("POST", "/app/varlik", { body: { tur: "gorsel", mime: "image/png", boyut: 64 } });
+  assert.deepEqual([p.status, p.body.error], [503, "not_ready"]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM marka_varlik"), 0);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM gen_usage"), 0, "günlük sayaç artmadı");
+  // önceden yazılmış şifreli satır (ana sır sonradan kaldırılmış): oturumlu okuma, küçük resim, imza, /v/ GET/HEAD 503
+  const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, kucuk, durum, sifre) VALUES (1, ?, 'gorsel', 'image/png', 64, ?, ?, 'hazir', ?)");
+  const sk = await hesapAnahtar({ VARLIK_ANAHTAR: ANA }, 1, SMC);
+  const sid = Number(ins.run(SMC, "v/1/sifreli", "v/1/sifreli.k", 1).lastInsertRowid);
+  await R2.put("v/1/sifreli", PNG(64), { httpMetadata: { contentType: "image/png" }, ssecKey: sk });
+  await R2.put("v/1/sifreli.k", WEBP(64), { httpMetadata: { contentType: "image/webp" }, ssecKey: sk });
+  for (const yol of [`/app/varlik/${sid}`, `/app/varlik/${sid}/kucuk`, `/app/varlik/${sid}/imza`]) {
+    const r = await call("GET", yol);
+    assert.deepEqual([r.status, r.body.error], [503, "not_ready"], yol);
+  }
+  const sn = Math.floor(Date.now() / 1000) + 600;
+  for (const method of ["GET", "HEAD"]) assert.equal((await v(`/v/${sid}?s=${sn}&h=${imza(sid, "v/1/sifreli", sn)}`, { method })).status, 503, method);
+  // yükleme PUT'u (POST'u ana sır varken yapılmış yarım satır) da 503; nesne yazılmaz
+  const yid = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, durum, sifre) VALUES (1, ?, 'gorsel', 'image/png', 64, 'v/1/yarim', 'yukleniyor', 1)").run(SMC).lastInsertRowid);
+  assert.deepEqual((await put(yid, PNG(64))).status, 503);
+  assert.equal(R2.store.has("v/1/yarim"), false);
+  // silme ana sırsız da çalışır
+  assert.equal((await call("POST", `/app/varlik/${sid}/sil`, { body: {} })).status, 200);
+  assert.equal(R2.store.has("v/1/sifreli"), false);
+  // eski şifresiz nesne: anahtarsız okunur (oturumlu + imzalı)
+  const did = Number(ins.run(SMC, "v/1/duz", null, 0).lastInsertRowid);
+  await R2.put("v/1/duz", PNG(64), { httpMetadata: { contentType: "image/png" } });
+  assert.deepEqual((await call("GET", `/app/varlik/${did}`)).body, PNG(64));
+  const iu = await call("GET", `/app/varlik/${did}/imza`);
+  assert.equal(iu.status, 200);
+  const u = new URL(iu.body.url);
+  assert.deepEqual((await v(`${u.pathname}${u.search}`)).body, PNG(64));
+  // ana sır varken de düz nesne anahtarsız okunur (anahtar verilseydi sahte R2 hata atardı)
+  const s2 = setup({ db, extra: {} });
+  await s2.R2.put("v/1/duz", PNG(64), { httpMetadata: { contentType: "image/png" } });
+  assert.deepEqual((await s2.call("GET", `/app/varlik/${did}`)).body, PNG(64));
+  // bozuk ana sır da 503
+  assert.equal((await setup({ extra: { VARLIK_ANAHTAR: "kısa" } }).call("POST", "/app/varlik", { body: { tur: "gorsel", mime: "image/png", boyut: 64 } })).status, 503);
+});
+
+test("izolasyon: başka hesap (aynı site / başka site) id'yi bilse de 404; adı değiştirirken arada id başkasına geçerse 404 ve başkasının satırı dönmez", async () => {
+  const { db, R2, call, put, yukle } = setup();
+  const { id, anahtar } = await yukle(PNG(64), { ad: "A logosu" });
+  for (const token of [tok("M"), tok("B")]) {
+    const origin = token === tok("B") ? "https://brandcorner.co" : APP;
+    for (const [m, p, body] of [["GET", `/app/varlik/${id}`], ["GET", `/app/varlik/${id}/kucuk`], ["GET", `/app/varlik/${id}/imza`],
+      ["POST", `/app/varlik/${id}`, { ad: "x" }], ["POST", `/app/varlik/${id}/sil`, {}]]) {
+      const r = await call(m, p, { token, body, origin });
+      assert.equal(r.status, 404, `${token[0]} ${m} ${p}`);
+    }
+    // PUT app kökünden: M 404, B'nin oturumu bu sitede geçersiz (401)
+    assert.equal((await put(id, PNG(64), { token })).status, token === tok("B") ? 401 : 404);
+  }
+  assert.equal(R2.store.get(anahtar).sk, await hesapAnahtar({ VARLIK_ANAHTAR: ANA }, 1, SMC));
+  assert.equal(db.prepare("SELECT ad FROM marka_varlik WHERE id = ?").get(id).ad, "A logosu");
+  // guncelle yarışı: sahiplik denetiminden sonra satır silinip aynı id M'ye geçerse A 404 alır, M'nin adı/etiketi sızmaz
+  const s = setup();
+  const { id: x } = await s.yukle(PNG(64), { ad: "A dosyası" });
+  const p0 = s.env.DB.prepare;
+  s.env.DB.prepare = sql => {
+    if (/^\s*UPDATE marka_varlik SET ad = COALESCE/.test(sql)) {
+      s.env.DB.prepare = p0;
+      s.db.prepare("DELETE FROM marka_varlik WHERE id = ?").run(x);
+      s.db.prepare("INSERT INTO marka_varlik (id, user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, 2, ?, 'gorsel', 'image/png', 10, 'v/2/m', 'M gizli', 'm-etiket', 'hazir')").run(x, SMC);
+    }
+    return p0(sql);
+  };
+  const g = await s.call("POST", `/app/varlik/${x}`, { body: { ad: "yeni" } });
+  assert.deepEqual([g.status, g.body.error], [404, "not_found"]);
+  assert.ok(!JSON.stringify(g.body).includes("M gizli"));
+  assert.equal(s.db.prepare("SELECT ad FROM marka_varlik WHERE id = ?").get(x).ad, "M gizli", "M'nin satırı değişmedi");
 });
