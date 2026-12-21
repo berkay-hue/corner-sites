@@ -35,6 +35,7 @@ import { varlikHandler, varlikAkis, varlikRefId, varlikSahipTurler, varlikTurUya
 import { editorHandler, editorGovde, EDITOR_GOVDE_MAX } from "./editor.js";
 // E3 AI kurgu (POST editor/:id/ai; ayrı uç tablosu, editor.js kapı/denetimlerini kullanır)
 import { editorAiHandler } from "./editor-ai.js";
+import { editorE4Handler } from "./editor-gecmis.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -137,7 +138,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`) || editorAiHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`) || varlikHandler(`${m[1]} ${key}`) || editorHandler(`${m[1]} ${key}`) || editorAiHandler(`${m[1]} ${key}`) || editorE4Handler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {
@@ -1066,6 +1067,9 @@ async function exportData(c) {
     marka_kit: await listOr(env, "SELECT site, logo_id, logo_koyu_id, renkler, font_baslik, font_govde, updated_at FROM marka_kit WHERE user_id = ? ORDER BY site", user.id),
     // E1a (0052): editör projeleri (json proje belgesi metin olarak; tablo yoksa boş)
     editor_proje: await listOr(env, `SELECT id, site, ad, json, surum, updated_at, created_at FROM editor_proje WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // E4 (0053): editör geçmiş sürümleri (proje başına son 10) ve AI kurgu/düzelt geri bildirimleri (tablo yoksa boş)
+    editor_surum: await listOr(env, `SELECT id, proje_id, surum, json, boyut, created_at FROM editor_surum WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    editor_geri: await listOr(env, `SELECT id, proje_id, kip, puan, notu, created_at FROM editor_geri WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1178,6 +1182,9 @@ async function purgeUser(env, site, user) {
   // K4 (0051): marka kiti
   add(["marka_kit"], q("DELETE FROM marka_kit WHERE user_id = ?", id));
   // E1a (0052): editör projeleri
+  // E4 (0053): editör geçmişi ve geri bildirimleri (proje satırlarından önce)
+  add(["editor_surum"], q("DELETE FROM editor_surum WHERE user_id = ?", id));
+  add(["editor_geri"], q("DELETE FROM editor_geri WHERE user_id = ?", id));
   add(["editor_proje"], q("DELETE FROM editor_proje WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)

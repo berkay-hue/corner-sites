@@ -1,8 +1,8 @@
 // node --test src/editor-e3.test.mjs — E3 AI kurgu (src/editor-ai.js, POST /app/editor/:id/ai):
 // temizleyici (geçersiz aralık, eksik/yabancı klip, uzun metin, klip notunda istem sızdırma, süre hedefi, uydurma sayı/iddia, sayı değeri),
-// kredi (düşüm, LLM hatasında ve boş sonuçta iade, iade hatasında asıl kod, 402 yetersiz, yönetim sınırsız), llm_usage editor_ai satırı,
+// kredi (düşüm, LLM hatasında ve boş sonuçta iade — edai sayacı yalnız faturasız hatada, iade hatasında asıl kod, 402 yetersiz, yönetim sınırsız), llm_usage editor_ai satırı,
 // günlük USD tavanı (editor_ai harcaması sayılır),
-// kapılar (e-posta 403, bayrak 404, başkasının projesi 404, başkasının varlığı 403, surum 409, kip revize 400, 64 KB 413),
+// kapılar (e-posta 403, bayrak 404, başkasının projesi 404, başkasının varlığı 403, surum 409, bilinmeyen kip 400, 64 KB 413),
 // istem (system/user ayrımı, cache_control, <veri> kaçışı, görsel yok). LLM fetch sahte; gerçek ağ yok. Ayrı uç tablosu
 // (EDITOR_AI_ROUTES): E1a testindeki EDITOR_ROUTES anahtar listesi değişmez.
 import { test } from "node:test";
@@ -354,7 +354,9 @@ test("uç: 200 → kurgu + kredi; tek LLM çağrısı (system/user ayrı, cache_
   globalThis.fetch = YASAK;
 });
 
-test("kredi: LLM hatasında (5xx, stop max_tokens, bozuk JSON) iade; faturalı hata llm_usage n_fail", async () => {
+// E4: kredi her hatada iade; günlük edai sayacı yalnız faturasız hatada (5xx/zaman aşımı) iade — faturalı hata (max_tokens, bozuk
+// JSON, ret) ve ai_bos sayaçta kalır, yoksa ödenmiş token bedava olur ve günlük USD tavanı tekrarla doldurulabilir.
+test("kredi: LLM hatasında (5xx, stop max_tokens, bozuk JSON) iade; faturalı hata llm_usage n_fail + edai sayacında kalır", async () => {
   const s = setup();
   const ids = [s.varlik(1)], pid = s.proje();
   const durumlar = [
@@ -368,20 +370,20 @@ test("kredi: LLM hatasında (5xx, stop max_tokens, bozuk JSON) iade; faturalı h
     const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: govde(ids) });
     assert.deepEqual([r.status, r.body.error], [st, err], JSON.stringify(r.body));
     assert.equal(ay(s.db), 0, err);
-    assert.equal(gun(s.db), 0, err);
+    assert.equal(gun(s.db), nf, err); // faturasız 529 iade; faturalılar sayaçta
     assert.equal(n(s.db, "SELECT COALESCE(SUM(n_fail), 0) AS n FROM llm_usage WHERE feature = 'editor_ai'"), nf, err);
   }
   globalThis.fetch = YASAK;
 });
 
-test("kredi: temizlik sonrası boş kurgu → 502 ai_bos + iade (llm_usage başarı olarak yazılır)", async () => {
+test("kredi: temizlik sonrası boş kurgu → 502 ai_bos + kredi iade, edai sayacında kalır (llm_usage başarı olarak yazılır)", async () => {
   const s = setup();
   const ids = [s.varlik(1)], pid = s.proje();
   sahteLlm(mesaj({ klipler: [{ kaynak: "varlik:424242", araliklar: [[0, 5]] }, { kaynak: `varlik:${ids[0]}`, araliklar: [[9, 3]] }], metinler: [], gecisler: [], baslik: "x", muzik_onerisi: { ruh_hali: "", tempo: "orta" } }));
   const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: govde(ids) });
   assert.deepEqual(r, { status: 502, body: { ok: false, error: "ai_bos" } });
   assert.equal(ay(s.db), 0);
-  assert.equal(gun(s.db), 0);
+  assert.equal(gun(s.db), 1);
   assert.equal(n(s.db, "SELECT n FROM llm_usage WHERE feature = 'editor_ai'"), 1);
   globalThis.fetch = YASAK;
 });
@@ -426,7 +428,7 @@ test("kapılar: bayrak kapalı 404, başkasının projesi 404, başkasının var
   assert.deepEqual(await ai(govde([pdf])), { status: 400, body: { ok: false, error: "varlik_tur", id: pdf } });
   s.db.prepare("UPDATE editor_proje SET surum = 4 WHERE id = ?").run(pid);
   assert.deepEqual(await ai(govde([v])), { status: 409, body: { ok: false, error: "surum", surum: 4 } });
-  assert.deepEqual(await ai(govde([v], { kip: "revize", surum: 4 })), { status: 400, body: { ok: false, error: "kip" } });
+  assert.deepEqual(await ai(govde([v], { kip: "baska", surum: 4 })), { status: 400, body: { ok: false, error: "kip" } });
   assert.deepEqual(await ai(govde([v], { kip: undefined, surum: 4 })), { status: 400, body: { ok: false, error: "kip" } });
   const alan = async (o, field) => assert.deepEqual(await ai(govde([v], { surum: 4, ...o })), { status: 400, body: { ok: false, error: "bad_input", field } }, field);
   await alan({ surum: "4" }, "surum");

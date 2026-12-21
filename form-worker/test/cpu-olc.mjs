@@ -13,7 +13,10 @@
 // /app/varlik/:id/yayin, Pro + hazır 1 MB video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
 // plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı), editor_yaz (E1a: PUT
 // /app/editor/:id, ≈60 KB / 200 klip, şema + tek sorguda 200 varlık sahipliği + iyimser kilitli UPDATE) ve editor_liste (E1a: GET /app/editor, 50 proje), editor_ai (E3: POST /app/editor/:id/ai, 40 klip × 600 sn, 30 sessiz + 30 sahne + 200 karakter
-// not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş). video yolları, aivideo_kutuphane ve editor_ai sahte sağlayıcı yerine sabit bir
+// not; sahiplik + kredi reserve + istem + sabit yanıtın temizliği: 40 × 20 aralık, 30 metin, 39 geçiş), editor_revize (E4: aynı uç kip
+// "revize", çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN 4000) sığan en büyük girdi: 40 klip × 2 aralık yarısı kilitli + 30 metin + 39
+// geçiş; model kilitlileri değiştirir/kopyalar, editorRevizeTemizle geri koyar; 5 kredi). editor_yaz E4'ten beri geçmişi de yazar (proje
+// ≈60 KB + 1 saat önceki 10 geçmiş satırı, yani 60 sn birleştirme dolmuş: eski hâl INSERT + en yeni 10'u tutan DELETE aynı batch'te). video yolları, aivideo_kutuphane, editor_ai ve editor_revize sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -57,7 +60,7 @@ const { ORNEK_FILM_1 } = await import("../src/aivideo-istem.js");  // yalnız ve
 const kok = new URL("../", import.meta.url);
 const oku = p => readFileSync(new URL(p, kok), "utf8");
 const GOC = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable",
-  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0051_marka_kit", "0052_editor_proje"]
+  "0036_llm_usage", "0037_aivideo_sonuc", "0039_aivideo_sahne", "0040_aivideo_turev", "0045_llm_usage_dusunme", "0050_marka_varlik", "0051_marka_kit", "0052_editor_proje", "0053_editor_gecmis"]
   .filter(n => existsSync(new URL(`migrations/${n}.sql`, kok))).map(n => oku(`migrations/${n}.sql`));
 const SEMA = oku("schema.sql");
 
@@ -219,13 +222,60 @@ async function tur(yol) {
       if (r.status === 200 && r.body?.projeler?.length !== 50) return { status: 599, body: { hata: "liste eksik", n: r.body?.projeler?.length }, ms: 0 };
       return r;
     }
-    const pid = Number(pins.run(uid, SITE, "Proje", '{"surum":1,"oran":"9:16","klipler":[]}').lastInsertRowid);
     const klipler = ids.map((id, i) => ({ kaynak: `varlik:${id}`, bas: i * 1.5, bit: i * 1.5 + 1.25, ses: 0.8, metin: `Sahne ${i} ğüşıöç — açıklama `.padEnd(220, "x") }));
     const json = { surum: 1, oran: "9:16", klipler };
     const bayt = Buffer.byteLength(JSON.stringify(json));
     if (bayt < 55_000 || bayt > 65_536) throw new Error("editor_yaz gövdesi ≈60 KB olmalı: " + bayt);
-    const r = await istek(env, { ad: "Kampanya kurgusu", json, surum: 1 }, `/app/editor/${pid}`, "PUT");
-    if (r.status === 200 && r.body?.proje?.surum !== 2) return { status: 599, body: { hata: "surum artmadı", proje: r.body?.proje }, ms: 0 };
+    // E4 geçmiş: proje zaten ≈60 KB (surum 11) ve 10 geçmiş satırı var → PUT eski hâli yazar, en eskiyi (surum 1) düşürür
+    const eski = JSON.stringify({ ...json, oran: "1:1" });
+    const pid = Number(db.prepare("INSERT INTO editor_proje (user_id, site, ad, json, surum) VALUES (?, ?, 'Proje', ?, 11)").run(uid, SITE, eski).lastInsertRowid);
+    // geçmiş satırları 1 saat önce: EDITOR_GECMIS_ARALIK_SN (60 sn birleştirme) dolmuş, PUT eski hâli yazar (en ağır yol)
+    const gins = db.prepare("INSERT INTO editor_surum (proje_id, user_id, surum, json, boyut, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', '-1 hour'))");
+    for (let v = 1; v <= 10; v++) gins.run(pid, uid, v, eski, eski.length);
+    const r = await istek(env, { ad: "Kampanya kurgusu", json, surum: 11 }, `/app/editor/${pid}`, "PUT");
+    if (r.status === 200 && r.body?.proje?.surum !== 12) return { status: 599, body: { hata: "surum artmadı", proje: r.body?.proje }, ms: 0 };
+    const g = db.prepare("SELECT COUNT(*) AS n, MIN(surum) AS a, MAX(surum) AS b FROM editor_surum WHERE proje_id = ?").get(pid);
+    if (r.status === 200 && (g.n !== 10 || g.a !== 2 || g.b !== 11)) return { status: 599, body: { hata: "geçmiş yazılmadı", g: { ...g } }, ms: 0 };
+    return r;
+  }
+  if (yol === "editor_revize") {  // E4: kip "revize"; 40 klip × 20 aralık (yarısı kilitli), 30 metin, 39 geçiş; model kilitlileri değiştirir + kopyalar
+    const { GEN_PROVIDER: _, ...gercek } = env;
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const ins = db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, ?, 'video/mp4', 1000, ?, 'Klip', '', 'hazir')");
+    const ids = Array.from({ length: 40 }, (_, i) => Number(ins.run(uid, SITE, i % 4 ? "video" : "gorsel", `v/${uid}/rv${i}`).lastInsertRowid));
+    const pid = Number(db.prepare("INSERT INTO editor_proje (user_id, site, ad, json) VALUES (?, ?, 'Proje', '{\"surum\":1,\"oran\":\"9:16\",\"klipler\":[]}')").run(uid, SITE).lastInsertRowid);
+    const klipler = ids.map((id, i) => ({ kaynak: `varlik:${id}`, sure: 600, en: 1080, boy: 1920,
+      not: `Klip ${i} ğüşıöç <ofis> %20 indirim 3 gün `.padEnd(80, "x"),
+      sessiz: Array.from({ length: 10 }, (_, k) => [k * 59.75 + 0.125, k * 59.75 + 3.375]), sahne: Array.from({ length: 10 }, (_, k) => k * 59.5 + 0.25) }));
+    const ara = (i, kay = 0, n = 20) => Array.from({ length: n }, (_, k) => [k * 29.5 + 0.13 + kay, k * 29.5 + 1.87 + kay]);
+    // girdi kurgusu çıktı bütçesine (EDITOR_REVIZE_TOK_TAHMIN, aşan 413 cok_buyuk) sığan en büyük biçimde: 40 klip × ARA_G aralık
+    const ARA_G = 2;
+    const kurguG = {
+      klipler: ids.map((id, i) => ({ id: `k${i}`, kaynak: `varlik:${id}`, araliklar: ara(i, 0, ARA_G), ...(i % 2 ? {} : { kilit: true }) })),
+      metinler: Array.from({ length: 30 }, (_, k) => ({ id: `m${k}`, t_bas: k * 2, t_bit: k * 2 + 1.5, metin: `Metin ${k} %20 indirim — kısa ekran yazısı`, ...(k % 2 ? {} : { kilit: true }) })),
+      gecisler: Array.from({ length: 39 }, (_, k) => ({ id: `g${k}`, sonra_i: k, tur: ["kes", "soluk", "kaydir"][k % 3], ...(k % 2 ? {} : { kilit: true }) })),
+      baslik: "Yeni ürün lansmanı", muzik_onerisi: { ruh_hali: "enerjik", tempo: "hizli" },
+    };
+    const body = { kip: "revize", surum: 1, istek: "Kilitsiz klipleri kısalt, %20 indirim metnini sona taşı, geçişleri yumuşat".padEnd(300, "."),
+      not: { amac: "Yeni ürün lansmanı, %20 indirim 3 gün".padEnd(200, "."), ton: "samimi", platform: "instagram" }, klipler, kurgu: kurguG };
+    const bayt = Buffer.byteLength(JSON.stringify(body));
+    if (bayt > 65_536) throw new Error("editor_revize gövdesi 64 KB'ı aşıyor: " + bayt);
+    const cikti = {  // model: kilitlileri değiştirir, kilitli kopyalar ekler, yabancı kaynak ekler; kilitsizleri kısaltır, aralıkları ters verir
+      klipler: kurguG.klipler.map((k, i) => ({ id: k.id, kaynak: k.kaynak, araliklar: ara(i, i % 2 ? 0.5 : 2).slice(0, 18).reverse() }))
+        .concat(kurguG.klipler.filter(k => k.kilit).slice(0, 5).map(k => ({ id: "kopya", kaynak: k.kaynak, araliklar: k.araliklar })), [{ kaynak: "varlik:999999", araliklar: [[0, 5]] }]),
+      metinler: kurguG.metinler.map(m => ({ id: m.id, t_bas: m.t_bas + 0.5, t_bit: m.t_bit + 1, metin: `${m.metin} ${"ğüş ".repeat(10)}` }))
+        .concat(Array.from({ length: 10 }, (_, k) => ({ t_bas: k, t_bit: k + 2, metin: `Ek metin ${k} %50 indirim` }))),
+      gecisler: Array.from({ length: 41 }, (_, k) => ({ id: `g${k}`, sonra_i: k, tur: ["soluk", "kaydir", "kes"][k % 3] })),
+      baslik: "Yeni ürün lansmanı — %20 indirim", muzik_onerisi: { ruh_hali: "enerjik ve umutlu", tempo: "orta" },
+    };
+    LLM_YANIT = JSON.stringify({ id: "msg_cpu", model: "claude-sonnet-5-5", stop_reason: "end_turn", usage: { input_tokens: 14000, output_tokens: 4000 }, content: [{ type: "text", text: JSON.stringify(cikti) }] });
+    const r = await istek(gercek, body, `/app/editor/${pid}/ai`);
+    if (r.status === 200) {  // ölçülen yol gerçekten revize: kilitliler girdideki hâliyle, kopya/yabancı yok, 5 kredi
+      const K = r.body?.kurgu;
+      const kilitOk = kurguG.klipler.filter(k => k.kilit).every(k => JSON.stringify(K?.klipler?.find(x => x.id === k.id)) === JSON.stringify(k));
+      if (r.body?.kredi?.dusen !== 5 || !kilitOk || K.klipler.length !== 40 || K.klipler.some(k => k.kaynak === "varlik:999999"))
+        return { status: 599, body: { hata: "editor_revize kilitleri korumadı", kredi: r.body?.kredi, n: K?.klipler?.length }, ms: 0 };
+    }
     return r;
   }
   if (yol === "editor_ai") {  // E3: tek LLM çağrısı (sabit yanıt), temizleyici en ağır hâliyle (her klipte 20+ aralık, sondan kırpma, 30 metin)

@@ -97,8 +97,9 @@ const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k
 const VARLIK_FREE = new Set(["POST varlik/:id/sil", "POST marka-kit/sil"]);
 const varlikGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ (varlik|marka-kit)(\/|$)/.test(k) && !VARLIK_FREE.has(k); };
 // E1a editör projeleri (editor modülü, /app/editor…): oluşturma (POST) ve kaydetme (PUT) kapıda; silme serbest.
-// E3 AI kurgu (POST editor/:id/ai, editor-ai.js) da kapıda (kredi düşer)
-const EDITOR_FREE = new Set(["POST editor/:id/sil"]);
+// E3 AI kurgu (POST editor/:id/ai, editor-ai.js) da kapıda (kredi düşer). E4 (editor-gecmis.js): geçmiş okuma/geri yükleme
+// (GET/POST editor/:id/gecmis) serbest, AI geri bildirimi (POST editor/:id/geri) kapıda.
+const EDITOR_FREE = new Set(["POST editor/:id/sil", "POST editor/:id/gecmis"]);
 const editorGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ editor(\/|$)/.test(k) && !EDITOR_FREE.has(k); };
 const gatedPath = (m, p) => {
   if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
