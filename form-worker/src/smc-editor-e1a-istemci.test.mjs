@@ -266,18 +266,48 @@ test('hak-cip vp(): aivideo_pro alanı → [data-viralpro] görünür + smc-vira
 test('hak-cip: ed() vp()\'yi çağırır (av → ku → ed → vp), smcHak.vp dışa açık, smc-viralpro geri yüklemesi KABUK dönüşünden önce', () => {
   assert.ok(HAK.includes('vp:vp,viralpro:null'));
   assert.ok(kes(HAK, 'function ed(').endsWith("if(typeof H.vp==='function')H.vp(r)}"), 'ed → vp');
-  const geri = "try{if(sessionStorage.getItem(VPK)==='1')vpLink(true)}catch(e){}";
-  assert.ok(HAK.includes(geri));
+  const geri = "try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){}";
+  assert.ok(HAK.includes(geri), 'smc-viralpro geri yüklemesi smc-aivideo da ister (çıkışta YEREL_TAM smc-aivideo\'yu siler)');
   assert.ok(HAK.indexOf(geri) < HAK.indexOf('if(KABUK)return;'));
+});
+
+test('hak-cip: smc-viralpro yalnız smc-aivideo da "1" iken geri yüklenir (çıkış sonrası eski Pro sekmesi görünmez, vm)', () => {
+  const geri = HAK.match(/^try\{if\(sessionStorage\.getItem\(VPK\)==='1'&&.*$/m);
+  assert.ok(geri);
+  for (const [depo, beklenen] of [[{ 'smc-viralpro': '1' }, true], [{ 'smc-viralpro': '1', 'smc-aivideo': '1' }, false], [{ 'smc-aivideo': '1' }, true]]) {
+    const ogeler = [lk(), lk()];
+    const c = vpBaglam(depo, ogeler);
+    vm.runInContext("var AVK='smc-aivideo';\n" + geri[0], c);
+    assert.ok(ogeler.every((a) => a.hidden === beklenen), JSON.stringify(depo));
+  }
+});
+
+test('hak-cip avLink: /editor başlığındaki geçici [data-av-gecis] AI Video bağlantısı aivideo ile açılıp kapanır (E2 sekme şeridine kadar)', () => {
+  assert.ok(kes(HAK, 'function avLink(').includes("d.querySelectorAll('.st-rail a.st-link[data-aivideo],[data-av-gecis]')"));
+  const oge = [lk(), lk()];
+  const c = { d: { querySelectorAll: () => oge } };
+  vm.createContext(c);
+  vm.runInContext(kes(HAK, 'function avLink('), c);
+  c.avLink(true);
+  assert.ok(oge.every((a) => a.hidden === false));
+  c.avLink(false);
+  assert.ok(oge.every((a) => a.hidden === true));
+  for (const [dil, H] of Object.entries(SAYFA)) {
+    const y = dil === 'en' ? '/en/ai-video' : '/ai-video';
+    const ac = `<a class="btn btn-cizgi" href="${y}" data-av-gecis hidden>AI Video</a>`;
+    assert.equal(H.split('data-av-gecis').length - 1, 1, dil + ': tek geçiş bağlantısı');
+    const i = H.indexOf(ac), e = H.indexOf('<div class="ed-bas-eylem">');
+    assert.ok(e > 0 && i > e && i < H.indexOf('id="ed-disa"'), dil + ': başlık eylemlerinde, MP4 düğmesinden önce');
+  }
 });
 
 /* hak çipi metni (yaz) vm'de: yönetim hesabında sınırlar 1e6 (W/aivideo.js SINIRSIZ) → "Sınırsız"/"Unlimited" */
 function cipBaglam(en) {
   const el = () => ({ textContent: '', hidden: false, attrs: {}, cocuk: [], setAttribute(k, v) { this.attrs[k] = v }, appendChild(x) { this.cocuk.push(x); return x } });
-  const y = el(), p = el(), bl = el();
+  const y = el(), p = el(), bl = el(), fa = Object.assign(el(), { isConnected: true, hidden: true });
   const d = {
     documentElement: { lang: en ? 'en' : 'tr' },
-    getElementById: (id) => ({ hak: p, 'hak-yazi': y, 'hak-balon': bl }[id] || null),
+    getElementById: (id) => ({ hak: p, 'hak-yazi': y, 'hak-balon': bl, 'st-form-alt': fa }[id] || null),
     querySelector: () => null, querySelectorAll: () => [],
     createElement: () => el(), createTextNode: (t) => ({ textContent: t }),
   };
@@ -286,7 +316,7 @@ function cipBaglam(en) {
   /* IIFE yalnız yaz'ı window.smcHak'e koyar; fetch yok (KABUK/ORNEK dalları öncesi), meta yok → API boş → ORNEK; ORNEK örnek çizer, sonra test kendi durumunu yazar */
   c.fetch = () => new Promise(() => {});
   vm.runInContext(HAK, c);
-  return { c, y, bl };
+  return { c, y, bl, fa };
 }
 
 test('hak-cip yaz(): ≥1e6 sınır "Sınırsız" (TR) / "Unlimited" (EN) yazar, sayı göstermez', () => {
@@ -303,6 +333,25 @@ test('hak-cip yaz(): ≥1e6 sınır "Sınırsız" (TR) / "Unlimited" (EN) yazar,
     c.window.smcHak.yaz({ plan: 'basic', left: 7, cap: 20, tur: 'linkedin_blog', ay: { linkedin_blog: { limit: 8, used: 1 } } });
     assert.equal(y.textContent, en ? '7/8 left this month' : 'Bu ay 7/8 kaldı', 'normal plan değişmez');
   }
+});
+
+test('hak-cip form altı satırı: sınırsızlık kalan sayıya değil aylık limite bakar (limit 1e6, used 3 → "sınırsız", 999997 yazmaz)', () => {
+  for (const en of [false, true]) {
+    const { c, fa } = cipBaglam(en);
+    c.window.smcHak.yaz({ plan: 'enterprise', left: 40, cap: 40, tur: 'linkedin_blog', ay: { linkedin_blog: { limit: 1e6, used: 3 } } });
+    assert.equal(fa.hidden, false);
+    assert.equal(fa.textContent, en ? 'Your credits are unlimited this month.' : 'Bu ay hakkınız sınırsız.');
+    c.window.smcHak.yaz({ plan: 'basic', left: 7, cap: 20, tur: 'linkedin_blog', ay: { linkedin_blog: { limit: 8, used: 1 } } });
+    assert.equal(fa.textContent, en ? 'You have 7 credits left this month.' : 'Bu ay 7 hakkınız kaldı.', 'normal plan değişmez');
+  }
+});
+
+/* aivideo.js çipi: yönetimde aivideo_kalan.gun = 1e6 − kullanım (W/aivideo.js SINIRSIZ); plan hesabında gun ≤ 40 → eşik 1e5 */
+test('aivideo.js cipYaz + revize notu: gun ≥ 1e5 iken "Sınırsız"/"Unlimited", ham sayı yazmaz', () => {
+  const AV = oku('assets/aivideo.js');
+  assert.ok(AV.includes("else if(KALAN)m+=KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı'"));
+  assert.ok(AV.includes("if(sayi(k.gun)>=1e5)ek.push(T('sınırsız','unlimited'));else{"));
+  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f36"'), dil);
 });
 
 /* ---- sayfalar ---- */

@@ -542,14 +542,14 @@ test("e5) markaKur metni: not TR/EN eş ve 'değiştir' Kütüphane kartına gid
 });
 
 /* ---------- f) ?v ve sayfalar ---------- */
-test("f1) ?v: Kütüphane sayfaları varlik-kit f1 + varlik-sayfa f5 (K6) + varlik.css f2; ai-video aivideo f35; 4 stüdyo sayfası kurgu-ek f7", () => {
+test("f1) ?v: Kütüphane sayfaları varlik-kit f1 + varlik-sayfa f5 (K6) + varlik.css f2; ai-video aivideo f36; 4 stüdyo sayfası kurgu-ek f7", () => {
   for (const p of ["kutuphane.html", "en/library.html"]) {
     const H = oku(p);
     const a = H.indexOf('/assets/varlik.js?v=f1"'), b = H.indexOf('<script src="/assets/varlik-kit.js?v=f1" defer></script>'), c = H.indexOf('/assets/varlik-sayfa.js?v=f5"');
     assert.ok(a > 0 && b > a && c > b, p + ": varlik → varlik-kit → varlik-sayfa");
     assert.ok(H.includes('href="/assets/varlik.css?v=f2"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo.js?v=f35"'), p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo.js?v=f36"'), p);
   for (const p of ["gorsel.html", "video.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes('/assets/studyo-kurgu-ek.js?v=f7"'), p);
   assert.match(EK, /KIT_V='f1'/);
 });

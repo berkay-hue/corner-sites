@@ -23,7 +23,8 @@ var SON=null;
 function yenMetin(reset){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!reset)return g;var dk=Math.max(1,Math.round((Date.parse(reset)-Date.now())/6e4));if(!isFinite(dk))return g;
   return g+T(', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra',', in about '+Math.floor(dk/60)+' h '+(dk%60)+' min')}
 function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
-/* E1: yönetim hesabında sınırlar SINIRSIZ (W/aivideo.js 1e6); sayı yerine "Sınırsız" yazılır */
+/* E1: plan_limits ≥ 1e6 (enterprise gibi) sınırsız sayılır; sayı yerine "Sınırsız" yazılır. Yönetim hesabının AI Video
+   sınırsızlığı burada değil, aivideo.js cipYaz'da (aivideo_kalan.gun ≥ 1e5) gösterilir; generate.js yönetimi muaf tutmaz */
 function sinirsiz(n){return typeof n==='number'&&n>=1e6}
 function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;return {kalan:Math.max(0,a.limit-a.used),limit:a.limit,ad:AD[tur]}}
 /* balon satırları: iki tür + seslendirme (studyo-kurgu.js sesHakYaz ile aynı metin) */
@@ -63,7 +64,7 @@ function formAltCiz(e,st){
   else if(st.bel||L==null||!st.plan||st.plan==='anon'){e.hidden=true;e.textContent='';return}
   else if(ay&&ay.limit===0){m=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.');bag=true}
   else{n=ay?ay.kalan:Math.max(0,L);
-    if(sinirsiz(n))m=T('Bu ay hakkınız sınırsız.','Your credits are unlimited this month.');
+    if(ay?sinirsiz(ay.limit):sinirsiz(n))m=T('Bu ay hakkınız sınırsız.','Your credits are unlimited this month.');
     else if(n>0)m=st.plan==='demo'?T('Denemede '+n+' hakkınız kaldı.','You have '+n+' trial credits left.'):T('Bu ay '+n+' hakkınız kaldı.','You have '+n+' credits left this month.');
     else{m=T('Bu ay hakkınız bitti.','You have no credits left this month.');bag=true;
       if(st.plan!=='demo'){var t1=tarihMetin(ayYenile());if(t1)m+=' '+T(t1+' tarihinde yenilenir.','Renews on '+t1+'.')}}}
@@ -145,7 +146,7 @@ var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,k
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
    görünürlüğü değiştirmez. Stüdyo sayfalarında studyo-kabuk.js çağırır. Olay: document 'smc:aivideo' {acik:true|false|null,kalan}. */
 var AVK='smc-aivideo';
-function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-aivideo]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})} /* kendi sayfasında menüdeki yer kaybolmasın */
+function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-aivideo],[data-av-gecis]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})} /* kendi sayfasında menüdeki yer kaybolmasın; [data-av-gecis]: /editor başlığındaki geçici AI Video bağlantısı (E2 sekme şeridine kadar) */
 /* F18-2 Videoya çevir: [data-avpt] öğeleri yalnız /gen/quota aivideo_posttan:true iken görünür; son durum sessionStorage smc-avpt'de
    (sonradan çizilen düğme smcHak.avpt() ile okur). Hata (r null) durumu değiştirmez */
 var AVPT='smc-avpt',avptAcik=false;try{avptAcik=sessionStorage.getItem(AVPT)==='1'}catch(e){}
@@ -192,7 +193,7 @@ function vp(r){var acik=r&&typeof r==='object'?!!r.aivideo_pro&&typeof r.aivideo
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}
 try{var ev=sessionStorage.getItem(EDK),ea=sessionStorage.getItem(AVK)==='1';if(ev==='1'||ev==='k'||ea)edLink(ev==='1',ev==='k',ea)}catch(e){}
-try{if(sessionStorage.getItem(VPK)==='1')vpLink(true)}catch(e){}
+try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){} /* çıkışta smc-aivideo silinir, smc-viralpro silinmez: ikisi birden ister */
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
 function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
