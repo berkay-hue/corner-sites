@@ -512,8 +512,8 @@ test('dogrula: sunucu projeDogrula ile birebir (form-worker/src/editor.js varsa)
   vm.runInContext([
     satir(VS, /^const VARLIK_REF = .*;$/m), kes(VS, 'export const varlikRefId = ').replace(/^export /, ''),
     ...['EDITOR_MAX_BAYT', 'EDITOR_KLIP_MAX', 'EDITOR_AD_MAX', 'EDITOR_ORAN', 'EDITOR_KLIP_TUR', 'EDITOR_DERINLIK'].map((n) => satir(E, new RegExp(`^export const ${n} = .*;`, 'm')).replace(/\s*\/\/.*$/, '')),
-    satir(E, /^const enc = .*;$/m), kes(E, 'class EErr'), satir(E, /^const hata = .*;$/m), satir(E, /^const nesne = .*;$/m),
-    satir(E, /^const VARLIK_DIZGE = .*;$/m), kes(E, 'export function projeVarlikIdleri(').replace(/^export /, ''),
+    satir(E, /^(?:export )?const enc = .*;$/m), kes(E, 'class EErr'), satir(E, /^(?:export )?const hata = .*;$/m), satir(E, /^(?:export )?const nesne = .*;$/m),
+    satir(E, /^(?:export )?const VARLIK_DIZGE = .*;$/m), kes(E, 'export function projeVarlikIdleri(').replace(/^export /, ''),
     kes(E, 'export function projeDogrula(').replace(/^export /, ''),
     'globalThis.SV={EDITOR_MAX_BAYT,EDITOR_KLIP_MAX,EDITOR_AD_MAX,EDITOR_ORAN,EDITOR_KLIP_TUR,EDITOR_DERINLIK,projeDogrula}',
   ].join('\n'), c);
