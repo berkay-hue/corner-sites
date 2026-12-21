@@ -399,7 +399,7 @@ test('aktar: verilen bağlam (tıklamada kurulmuş) kullanılır, yenisi açılm
 });
 
 test('editor.js: AudioContext dışa aktarma tıklamasında, aktar\'dan önce ve await olmadan kurulur ve aktar\'a verilir', () => {
-  const i = ED.indexOf('function disaBaslat(){');
+  const i = ED.indexOf('function disaBaslat(o){');
   const govde = ED.slice(i, ED.indexOf('disaB.addEventListener', i));
   const kur = govde.indexOf('D.baglamKur(kok)'), akt = govde.indexOf('D.aktar(');
   assert.ok(kur > 0 && akt > kur);
@@ -510,7 +510,7 @@ test('kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on* yok), stil yalnız s
   assert.match(DISA, /const SINIR = Object\.freeze\(\{ KLIP_SN: 180, CIKTI_SN: 180, KLIP_MAX: 40, KISA: 1080 \}\)/);
   assert.match(DISA, /credentials: 'omit'/);
   // editör: sınır uyarısı dışa aktarma başlamadan, AbortController ile iptal, indirme (E5: sonuç satırındaki İndir düğmesi) + hata metni
-  assert.match(ED, /var s=D\.sinirDenetle\(p\.json,C\);\s*if\(s\)\{a\.bildir\(D\.uyariMetin\(s\.kod,s\.p,DIL\),'uyari'\);return\}/);
+  assert.match(ED, /var s=D\.sinirDenetle\(js,C,kisa\);\s*if\(s\)\{a\.bildir\(D\.uyariMetin\(s\.kod,s\.p,DIL\),'uyari'\);return\}/);
   assert.match(ED, /ac:new kok\.AbortController\(\)/);
   assert.match(ED, /D\.indir\(s\.blob,s\.ad,d,o\.URLs\)/);
   assert.match(ED, /SON=sonucKur\(\{belge:d,kap:U\.disa,r:r,[^}]*D:D,URLs:kok\.URL,/);
@@ -523,7 +523,7 @@ test('sayfalar: ilerleme çubuğu editor.js\'te role=progressbar, dışa aktar d
   assert.match(ED, /role:'progressbar'|'role','progressbar'|role="progressbar"/);
   for (const [dil, s] of Object.entries(SAYFA)) {
     assert.match(s, dil === 'tr' ? />MP4 dışa aktar<\/button>/ : />Export MP4<\/button>/, dil);
-    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f6', 'editor-ses.js?v=f2', 'editor.js?v=f12'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f6', 'editor-ses.js?v=f2', 'editor.js?v=f13'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
   }

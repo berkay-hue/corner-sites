@@ -307,7 +307,7 @@ test('editor.js: eski sonuç yeni dışa aktarmada, projeden çıkışta, başka
   assert.match(ED, /function sonBirak\(\)\{if\(SON\)\{var x=SON;SON=null;x\.birak\(\)\}\}/);
   assert.match(ED, /kok\.addEventListener\('pagehide',sonBirak\)/);
   // disaBaslat: yeni AbortController kurulmadan önce
-  const db = ED.slice(ED.indexOf('function disaBaslat(){'), ED.indexOf("if(disaB)disaB.addEventListener('click',disaBaslat)"));
+  const db = ED.slice(ED.indexOf('function disaBaslat(o){'), ED.indexOf("if(disaB)disaB.addEventListener('click',function(){if(DP)DP.ac();else disaBaslat()})"));
   assert.ok(db.indexOf('sonBirak();') > 0 && db.indexOf('sonBirak();') < db.indexOf('ac:new kok.AbortController()'));
   // listeGoster (projeden çıkış) ve projeKur (başka proje)
   assert.equal(ED.split('disaIptal();sonBirak();oynaticiKapat();').length - 1, 2);
@@ -362,7 +362,7 @@ test('studyo-kurgu-yayin GENEL kip: window.Studyo yoksa (editör) genel duyurula
 /* ---- 6. sayfalar, CSS, ?v ---- */
 test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 (defer, tek), smc-hesap\'tan önce; editor.css f5', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
-    const sira = ['editor-disa.js?v=f6', 'editor-ses.js?v=f2', 'editor.js?v=f12', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f30']
+    const sira = ['editor-disa.js?v=f6', 'editor-ses.js?v=f2', 'editor.js?v=f13', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f30']
       .map((x) => h.indexOf('<script src="/assets/' + x + '" defer></script>'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
@@ -373,7 +373,7 @@ test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
     assert.match(h, /<meta name="api-base" content="[^"]+">/, dil + ': kart api-base okur');
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f12'));
+  assert.ok(ED.startsWith('/* editor.js?v=f13'));
   assert.ok(CSS.startsWith('/* editor.css?v=f5'));
   assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin başlığı');
 });
