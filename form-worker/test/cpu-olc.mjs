@@ -9,7 +9,8 @@
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler; video (/gen/video, kutuphane yok) ve
 // video_kutuphane (K3: /gen/video kutuphane:true, 60 hazır görselli kütüphane), taslak_varlik (K3: POST /app/drafts/:id/media, 60 başvuru),
 // marka_kit (K4: PUT /app/marka-kit, tablo yoklaması + iki logo sahipliği + koşullu upsert, 5 renk), marka_kit_get (K4: GET /app/marka-kit,
-// iki logo süzgeci), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
+// iki logo süzgeci), varlik_sil (K4: POST /app/varlik/:id/sil, satır + kit NULL'lama tek batch), varlik_yayin (K6: POST
+// /app/varlik/:id/yayin, Pro + hazır 1 MB video; R2 akışı sahte KV'ye borulanır, sayaç + dosya 2 yazma) ve aivideo_kutuphane (K5: /gen/aivideo yaratıcı
 // plan kutuphane:true, 60 hazır görsel/video; istem bloğu + varlik_id şeması + sahne süzgeci + klip_<i> yazımı). video yolları ve aivideo_kutuphane sahte sağlayıcı yerine sabit bir
 // Anthropic yanıtıyla koşar (istek gövdesi + şema + kütüphane bloğu gerçekten kurulur ve JSON'a çevrilir, yanıt parse edilir). Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
@@ -190,6 +191,19 @@ async function tur(yol) {
     const r = await istek(kenv, {}, `/app/varlik/${id}/sil`);
     const k = db.prepare("SELECT logo_id, logo_koyu_id FROM marka_kit").get();
     if (r.status === 200 && (k.logo_id != null || k.logo_koyu_id != null)) return { status: 599, body: { hata: "kit logosu NULL olmadı", k }, ms: 0 };
+    return r;
+  }
+  if (yol === "varlik_yayin") {  // K6: POST /app/varlik/:id/yayin — kapı + plan (enterprise ≥ pro) + sahiplik + R2 get + ortak sayaç + KV put (akış, 1 MB)
+    const R2B = new Uint8Array(1_000_000).map((_, i) => i % 251), konan = [];
+    const VARLIK = { get: async () => ({ body: new Response(R2B).body, size: R2B.length, httpMetadata: { contentType: "video/mp4" } }) };
+    const MEDYA = { get: async () => null, put: async (k, v) => { if (v instanceof ReadableStream) await v.pipeTo(new WritableStream()); konan.push(k); } };
+    const kenv = { ...env, VARLIK, MEDYA, PUBLISH_ENABLED: "1", PUBLISH_SITES: SITE, PUBLISH_PLATFORMS: "linkedin,instagram,tiktok" };
+    const uid = db.prepare("SELECT id FROM users").get().id;
+    const id = Number(db.prepare("INSERT INTO marka_varlik (user_id, site, tur, mime, boyut, anahtar, ad, etiket, durum) VALUES (?, ?, 'video', 'video/mp4', ?, ?, 'Video', '', 'hazir')")
+      .run(uid, SITE, R2B.length, `v/${uid}/y`).lastInsertRowid);
+    const r = await istek(kenv, {}, `/app/varlik/${id}/yayin`);
+    if (r.status === 200 && (konan.length !== 2 || r.body?.size !== R2B.length || !/\/publish\/media\/[0-9a-f]{64}\.mp4$/.test(r.body?.url ?? "")))
+      return { status: 599, body: { hata: "yayın kopyası yazılmadı", konan, body: r.body }, ms: 0 };
     return r;
   }
   if (yol === "plan") return istek(env, planBody());

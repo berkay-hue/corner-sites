@@ -13,6 +13,10 @@ import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
 import { siteConf } from "./sites.js";
 import { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni } from "./varlik-blok.js";
+// K6 kütüphaneden yayın: /publish/media ile ortak kapı/plan (publish.js) ve sayaç/KV yazımı/yanıt (publish-media.js). Döngü
+// (varlik → publish → platform → varlik) yalnız istek anında kullanılır.
+import { mediaKapi } from "./publish.js";
+import { MEDIA_MAX, mediaStore, mediaTypeOk } from "./publish-media.js";
 export { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni, kutuphaneMedyaBlok, semaVarlik } from "./varlik-blok.js";
 
 export const VARLIK_MAX_ADET = 250; // K0: kullanıcı başı dosya
@@ -441,8 +445,42 @@ export const KIT_ROUTES = {
   "PUT marka-kit": gate(kitYaz),
   "POST marka-kit/sil": gate(kitSil),
 };
+// ---- K6: kütüphaneden yayın (POST /app/varlik/:id/yayin) ----
+// Hazır görsel/logo/video, yayın kuyruğunun geçici deposuna (MEDYA KV, 7 gün) kopyalanır; dönen adres işin media_url'i olur.
+// Sıra: bayrak 404 → R2 bağlaması 503 (gate) → yayın kapıları/site/MEDYA 503 not_ready + Pro planı 403 plan_required (publish.js
+// mediaKapi = POST /publish/media'nın needPlan'ı) → sahiplik user_id + site + hazir 404 → tür (pdf) 400 varlik_tur → boyut
+// (satır, sonra R2 nesnesi) 413 size → içerik türü (R2 httpMetadata, yoksa satırın mime'ı) KV listesinde değilse (webp,
+// quicktime) 415 media_type → publish-media.js mediaStore: /publish/media ile ORTAK günlük sayaç (aynı anahtar/tavan, 429 rate)
+// + KV yazımı + aynı { ok, url, type, size } yanıtı. Bayt JS'e kopyalanmaz: R2 get().body doğrudan KV put'a akar.
+const YAYIN_TUR = ["gorsel", "logo", "video"];
+const akisBirak = b => { try { b?.cancel?.()?.catch?.(() => {}); } catch { /* akış kilitli/kapalı */ } };
+async function yayin(c, id) {
+  const k = mediaKapi(c.env, c.site, c.user);
+  if (k) return json(k[1], k[0], c.origin);
+  const r = await sahip(c, id, " AND durum = 'hazir'");
+  if (!YAYIN_TUR.includes(r.tur)) hata("varlik_tur", 400);
+  if (Number(r.boyut) > MEDIA_MAX) hata("size", 413, { max: MEDIA_MAX }); // R2'ye gitmeden
+  const o = await c.env.VARLIK.get(r.anahtar);
+  if (!o?.body) hata("not_found", 404);
+  const type = String(o.httpMetadata?.contentType || r.mime || "").split(";")[0].trim().toLowerCase();
+  const size = Number(o.size);
+  try {
+    if (!Number.isSafeInteger(size) || size <= 0) hata("not_found", 404);
+    if (size > MEDIA_MAX) hata("size", 413, { max: MEDIA_MAX });
+    if (!mediaTypeOk(type)) hata("media_type", 415);
+  } catch (e) { akisBirak(o.body); throw e; }
+  let out;
+  try { out = await mediaStore(c.env, new URL(c.api), c.user, type, size, o.body); } catch (e) { akisBirak(o.body); throw e; }
+  if (out[0] !== 200) akisBirak(o.body); // 429 rate: akış hiç okunmadı
+  return json(out[1], out[0], c.origin);
+}
+// K1/K4 tablolarının sayıları testlerde sabit; K6 ucu ayrı tabloda
+export const YAYIN_ROUTES = {
+  "POST varlik/:id/yayin": gate(yayin, true),
+};
 // platform.js: "<YÖNTEM> varlik[/:id][/son]" ya da "<YÖNTEM> marka-kit[/sil]" → işleyici (c, id) ya da null
-export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : Object.hasOwn(KIT_ROUTES, k) ? KIT_ROUTES[k] : null);
+export const varlikHandler = k => (Object.hasOwn(ROUTES, k) ? ROUTES[k] : Object.hasOwn(KIT_ROUTES, k) ? KIT_ROUTES[k]
+  : Object.hasOwn(YAYIN_ROUTES, k) ? YAYIN_ROUTES[k] : null);
 // platform.js gövde okumasını atlar (PUT gövdesi dosyanın kendisi, R2'ye akar)
 export const varlikAkis = (method, pathname) => method === "PUT" && /^\/app\/varlik\/\d+\/(dosya|kucuk)\/?$/.test(pathname);
 
