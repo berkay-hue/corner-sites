@@ -551,12 +551,15 @@
       if (typeof o.hataYazi === 'function') { const m = o.hataYazi(r); if (typeof m === 'string' && m) return m; }
       return T('Bir sorun oluştu; yeniden dene.', 'Something went wrong; try again.');
     }
-    /* hataYaz(p, r, on?) → p'ye metin; 402'de Planlar bağlantısı */
-    function hataYaz(p, r, on) {
+    /* hataYaz(p, r, on?, kapat?) → p'ye metin; 402'de Planlar bağlantısı; o.hataEk(r, kapat) bir öğe dönerse metnin ardına eklenir
+       (E3': 10/10 taslak reddinde "Bir taslak sil"; kapat = açık pencerenin kapatıcısı) */
+    function hataYaz(p, r, on, kapat) {
       p.textContent = (on || '') + hataMetni(r);
       if ((r && r.kod === 'kredi_yetersiz') || (r && r.durum === 402)) {
         const a = el('a', 'bag', T('Planları gör', 'See plans')); a.setAttribute('href', PLANLAR); p.appendChild(D.createTextNode ? D.createTextNode(' ') : el('span', null, ' ')); p.appendChild(a);
       }
+      const ek = typeof o.hataEk === 'function' ? o.hataEk(r, kapat) : null;
+      if (ek) { p.appendChild(D.createTextNode ? D.createTextNode(' ') : el('span', null, ' ')); p.appendChild(ek); }
       return p;
     }
     function iste(g) { return Promise.resolve().then(() => o.istek(g, 15000)).then(y => (y && y.ok === true ? y : Promise.reject({ kod: y && typeof y.error === 'string' ? y.error : 'bicim', mod: g.mod }))); }
@@ -773,7 +776,7 @@
           + (sk.value && sk.value !== 'ayni' ? T(' Şekil seçimi Revize\'de kullanılmaz.', ' The shape choice is not used in Revise.') : '')
           : (n !== null ? T(n + ' kredi düşülecek. ', n + (n === 1 ? ' credit' : ' credits') + ' will be used. ') : '') + T('Seçmediğin sahneler aynen kalır.', 'Scenes you did not select stay the same.');
       }
-      function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
+      function hataGoster(r) { hataYaz(hata, r, '', () => d.kapat()); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
       function gonder() {
         if (mesgul) return;
         const s = secili(), t = ta.value.trim();
@@ -833,7 +836,7 @@
       /* konu değişince onay sıfırlanır: aynı konu yeniden sorulur */
       ta.addEventListener('input', () => { sayYaz(); if (soruldu || onayli) { soruldu = false; onayli = false; guncelle(); } });
       sayYaz();
-      function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
+      function hataGoster(r) { hataYaz(hata, r, '', () => d.kapat()); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
       function gonder() {
         if (mesgul) return;
         const konu = ta.value.trim(), kitle = ki.value.trim();
