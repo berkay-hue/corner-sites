@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f37" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p6" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p7" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -142,7 +142,7 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p5", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p5", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p6", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -233,10 +233,11 @@ test("F19-11 biçim adları tek kaynak: arayüz METIN b_<id> = istemci BICIMLER 
 });
 
 // sahte DOM: kur() yalnız giriş formunu kurar (bekleyen iş yok)
-function sahteDom(lang) {
+function sahteDom(lang, sekmeli = null) {
   const dugum = tag => {
     const n = { tag, children: [], className: "", hidden: false, attrs: {}, _t: "",
       appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
       addEventListener() {}, querySelector() { return null; }, focus() {} };
     Object.defineProperty(n, "textContent", {
       get() { return n._t + n.children.map(c => c.textContent).join(""); },
@@ -247,9 +248,11 @@ function sahteDom(lang) {
   const panel = dugum("section");   // E2: kur() #avp-panel'in içine kurar (kart çerçevesi ve insertBefore yok)
   panel.id = "avp-panel";
   panel.attrs["aria-label"] = "Viral Pro";
+  if (sekmeli) { panel.attrs.role = "tabpanel"; panel.attrs["aria-labelledby"] = "avs-viral-pro"; }   // E1r: HTML'deki sekme paneli
   panel.appendChild(dugum("p"));   // vp-kapi'nin "yükleniyor" satırı
   const document = {
-    documentElement: { getAttribute: () => lang }, createElement: dugum, querySelector: () => null,
+    documentElement: { getAttribute: () => lang }, createElement: dugum,
+    querySelector: s => (sekmeli && s === '.av-serit [role="tab"][aria-controls="avp-panel"]' ? sekmeli : null),
     getElementById: id => (id === "avp-panel" ? panel : id === "avp-baslik" ? (panel.children.find(c => c.tag === "div") ? {} : null) : null),
   };
   const depo = { getItem: () => null, setItem() {} };
@@ -284,6 +287,17 @@ test("F19-11 arayüz: biçim çiplerinde burç ızgarası, ilk ne gördün, mum 
       assert.ok(l.textContent.startsWith(A.METIN[dil]["b_" + b]), `${lang} ${b} adı`);
     });
     assert.equal(A.METIN[dil].beta, "beta");
+  }
+});
+
+test("E1r-ek arayüz: sekme paneli (role=tabpanel) adını denetleyen sekmeden alır; şerit yoksa yedek #avp-baslik (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const p = sahteDom(lang, { id: "avs-viral-pro" });
+    assert.equal(p.attrs["aria-labelledby"], "avs-viral-pro", "sekme adı " + lang);
+    assert.equal(p.attrs["aria-label"], undefined);
+    assert.ok(bul(p, n => n.id === "avp-baslik").length === 1, "başlık yine kurulur (odak hedefi) " + lang);
+    assert.equal(sahteDom(lang, { id: "" }).attrs["aria-labelledby"], "avp-baslik", "id'siz sekme: yedek " + lang);
+    assert.equal(sahteDom(lang).attrs["aria-labelledby"], "avp-baslik", "şeritsiz/eski düzen: yedek " + lang);
   }
 });
 

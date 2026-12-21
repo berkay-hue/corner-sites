@@ -8,7 +8,7 @@
 // - aivideo-sekme.js vm'de: ← → Home End ve data-tasma kitindir (bilesenler.js); dosya yalnız etkin sekmeyi görünür alana kaydırır.
 // - İnceleme 2: kit ck-sekme olayı geçişi yapar; #aivideo-kok yalnız şerit görünürken tabpanel; Geri/İleri ve hak yokken düşüş
 //   #durum'a duyurulur; bekleme süresi Viral Pro gizliyken dolarsa sekme yeniden açılınca hata bloğu hemen gelir.
-// - aivideo-vp-kapi.js (p6) vm'de: Pro yanıtı → şerit görünür; ?sekme=viral-pro hak varsa sayfa içi geçiş (replaceState, yeniden
+// - aivideo-vp-kapi.js (p7) vm'de: Pro yanıtı → şerit görünür; ?sekme=viral-pro hak varsa sayfa içi geçiş (replaceState, yeniden
 //   yükleme yok); hak yoksa parametre silinir, AI Video sekmesine düşülür, şerit gizli kalır; ipucu ile yanıt beklenmeden geçiş; EN ?tab=.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,12 +56,12 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     assert.equal(H.includes('editor-sekme.js'), false);
   });
 
-  test(`${ad}: #avp-panel #aivideo-kok ardından boş ve gizli; sıra aivideo.js f37 → aivideo-sekme f1 → vp-kapi p6; aivideo.css f19`, () => {
+  test(`${ad}: #avp-panel #aivideo-kok ardından boş ve gizli; sıra aivideo.js f37 → aivideo-sekme f1 → vp-kapi p7; aivideo.css f19`, () => {
     const H = oku(ad);
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(H.indexOf('id="av-paylas"') > p, 'paylaş kartı panelden sonra');
-    const av = H.indexOf('/assets/aivideo.js?v=f37'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p6');
+    const av = H.indexOf('/assets/aivideo.js?v=f37'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p7');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f19">'));
   });
@@ -96,11 +96,11 @@ test('CSS: şerit .av-serit (aivideo.css), yalnız belirteç; aria-selected boya
   assert.ok(PRO.includes('.avp-panel{') && !PRO.includes('avp-kart'), 'pro: kart çerçevesi yok');
 });
 
-test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-panel ister, Pro varlıkları V p5; HTML dizesi yok', () => {
+test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-panel ister, Pro varlıkları V p5 (arayüz VA p6); HTML dizesi yok', () => {
   const A = oku('assets/aivideo-pro-arayuz.js');
   assert.ok(A.includes("d.getElementById('avp-panel')"));
   assert.ok(!A.includes('insertBefore') && !A.includes("'avp-kart'"));
-  assert.ok(KAPI_JS.includes("var V = 'p5'"));
+  assert.ok(KAPI_JS.includes("var V = 'p5', VA = 'p6'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
   assert.ok(KAPI_JS.includes("!d.getElementById('avp-panel')"));
   assert.equal(KAPI_JS.includes('aivideo-pro'), false);
   assert.ok(KAPI_JS.includes("'.av-serit [role=\"tab\"][data-av-sekme]'") && KAPI_JS.includes("d.querySelector('.av-serit')"));

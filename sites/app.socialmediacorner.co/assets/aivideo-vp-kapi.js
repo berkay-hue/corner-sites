@@ -17,10 +17,11 @@
    tabindex; ← → Home End kit bilesenler.js). Kit seçimi ck-sekme olayıyla bildirir, bu dosya geçişi yapar (tıklama yedek yol).
    #aivideo-kok yalnız şerit görünürken role=tabpanel olur (Pro olmayan hesapta sekmesiz panel ve fazladan Tab durağı yok).
    Geri/İleri ve hak yokken AI Video'ya düşüş #durum'dan duyurulur. Sekme gizliyken süre dolar ya da betik düşerse
-   (gecikti) Viral Pro yeniden açıldığında hata bloğu hemen gelir; her açılışta bekleme süresi yeniden kurulur. */
+   (gecikti) Viral Pro yeniden açıldığında hata bloğu hemen gelir; her açılışta bekleme süresi yeniden kurulur.
+   E1r-ek (p7): Pro arayüzünün ?v'si ayrı (VA p6: panel adı denetleyen sekmeden); stil + sürücü V p5'te kalır. */
 (function (w, d) {
   'use strict';
-  var V = 'p5', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p5', VA = 'p6', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -45,7 +46,7 @@
     var l = d.createElement('link');
     l.rel = 'stylesheet'; l.href = ON + '.css?v=' + V;
     d.head.appendChild(l);
-    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-arayuz.js?v=' + V].forEach(function (s) {
+    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-arayuz.js?v=' + VA].forEach(function (s) {
       var e = d.createElement('script');
       e.src = s; e.async = false; e.onerror = hata;
       d.body.appendChild(e);
