@@ -178,32 +178,68 @@ const COP_KOTA_SQL = "SELECT COUNT(*) AS adet, COALESCE(SUM(boyut), 0) AS bayt F
 // dışı; çöp kipinde ayrıca cop_kota {adet, bayt, adet_max, bayt_max} (tavan dolunca en eski çöp kalıcı silinir).
 // K2: ?q= (ad ya da etikette, büyük/küçük harf duyarsız; Türkçe harfler ve ı/I/İ/i katlanır; ≤80 karakter; LIKE özel
 // karakterleri ESCAPE ile kaçırılır, bağlı parametre) ve ?sirala=yeni|eski|ad|boyut (varsayılan yeni). yeni/eski'de once
-// eskisi gibi id; ad/boyut'ta once = base64url JSON {deger, id} (bozuksa 400 bad_param). q ya da sirala gönderilince yanıt
-// sirala (ve q) alanını yankılar: istemci bunu destek işareti sayar; parametresiz yanıt birebir eskisi gibi.
-// Göç yok: D1'de kullanıcı başına satır sayısı küçük (≤ VARLIK_MAX_ADET + çöp tavanı), sıralama dizinsiz yapılır.
+// eskisi gibi id; ad/boyut'ta once = base64url JSON {deger, id} (ad'da ayrıca surum: AD_IMLEC_SURUM + dil; bozuksa 400
+// bad_param). sirala=ad ile &dil=tr|en (varsayılan tr; K-sira, aşağıda) sıra anahtarını seçer.
+// q ya da sirala gönderilince yanıt sirala (ve q) alanını yankılar: istemci bunu destek işareti sayar; parametresiz yanıt birebir
+// eskisi gibi. Göç yok: D1'de kullanıcı başına satır sayısı küçük (≤ VARLIK_MAX_ADET + çöp tavanı), sıralama dizinsiz yapılır.
 const ARA_MAX = 80;
 const SIRALAR = ["yeni", "eski", "ad", "boyut"];
 // Katlama: SQLite lower() yalnız ASCII; Türkçe büyük harfler elle küçültülür, ı/İ → i (iki yanda aynı kural)
 const KATLA_SQL = x => `lower(${[["İ", "i"], ["ı", "i"], ["Ç", "ç"], ["Ğ", "ğ"], ["Ö", "ö"], ["Ş", "ş"], ["Ü", "ü"]].reduce((a, [b, y]) => `replace(${a}, '${b}', '${y}')`, x)})`;
 const katla = s => String(s).replace(/[İı]/g, "i").replace(/[A-ZÇĞÖŞÜ]/g, h => h.toLowerCase());
 const likeKacir = s => s.replace(/[\\%_]/g, "\\$&");
+// K-sira: "Ada göre" Türk alfabesiyle (a b c ç d e f g ğ h ı i j … o ö p r s ş t u ü v y z). D1'de ICU yok (TEXT karşılaştırması
+// UTF-8 bayt sırası, lower() yalnız ASCII): ç/ğ/ı/ö/ş/ü 'z'den sonraya düşerdi. Sıra anahtarı: Türkçe harf, alfabede kendinden önceki
+// ASCII harf + DEL (U+007F) olur (ç → "c\x7f"; DEL tüm ASCII'den büyük, UTF-8 çok baytlı her karakterden küçük: "cz…" < "ç…" < "d…").
+// DEL ad içinde olamaz (adOf denetim karakterlerini siler) → gerçek adla çakışmaz. Şapkalı â/î/û temel harfe iner (kâr = kar).
+// Büyük/küçük harf duyarsızlığı KAPSAMI: ASCII + Türkçe harfler + â/î/û. Türk alfabesi dışı aksanlı harfler (é, É, ñ, ß …) ve emoji
+// eşlenmez: bayt sırasında kalır (z'den sonra; É ile é ayrı; "cé"/"c😀" ç bloğunun arkasında). Bilinen sınır, bilinçli: her ek eşleme
+// SQL'e bir replace() daha ekler.
+// dil: TR sayfa Türkçe kural (I → ı, Î → ı, İ → i; Intl.Collator('tr') ile aynı: "Işık" ı'da, "IMG_1" i'nin önünde ayrı blok). EN sayfa
+// (/en/library, istemci sirala=ad ile dil=en gönderir) I'yı i sayar ("IMG_1", "Index" i bloğunda); geri kalan aynı (ç/ğ/ı/ö/ş/ü Türk sırası; ı yine i'den
+// önce: Türkçe ad içeriği için Türk sırası korunur).
+// macOS'un ayrışık (NFD) yazımı (c + U+0327, a + U+0302, I + U+0307 vb.) da aynı anahtara iner. Rakam ve işaretler harflerden önce
+// (bayt sırası). Arama katlaması (KATLA_SQL/katla, ı/I/İ → i) DEĞİŞMEDİ.
+// Sıra önemli: birleşik diziler tek harften, I → ı ise lower()'dan önce. SQL replace() ile JS split/join aynı sırada uygulanır.
+const AD_SIRA_TR = [
+  ["I\u0307", "i"], ["i\u0307", "i"], ["I\u0302", "h\x7f"], ["i\u0302", "i"], ["A\u0302", "a"], ["a\u0302", "a"], ["U\u0302", "u"], ["u\u0302", "u"],
+  ["C\u0327", "c\x7f"], ["c\u0327", "c\x7f"], ["G\u0306", "g\x7f"], ["g\u0306", "g\x7f"], ["O\u0308", "o\x7f"], ["o\u0308", "o\x7f"],
+  ["S\u0327", "s\x7f"], ["s\u0327", "s\x7f"], ["U\u0308", "u\x7f"], ["u\u0308", "u\x7f"],
+  ["İ", "i"], ["Î", "h\x7f"], ["I", "h\x7f"], ["ı", "h\x7f"], ["î", "i"], ["Â", "a"], ["â", "a"], ["Û", "u"], ["û", "u"],
+  ["Ç", "c\x7f"], ["ç", "c\x7f"], ["Ğ", "g\x7f"], ["ğ", "g\x7f"], ["Ö", "o\x7f"], ["ö", "o\x7f"], ["Ş", "s\x7f"], ["ş", "s\x7f"], ["Ü", "u\x7f"], ["ü", "u\x7f"],
+];
+// EN: I tabanlı büyük harfler (I, Î, I + U+0302) ı yerine i olur; noktasız ı kendisi ı kalır
+const AD_SIRA = { tr: AD_SIRA_TR, en: AD_SIRA_TR.map(([b, y]) => (y === "h\x7f" && b !== "ı" ? [b, "i"] : [b, y])) };
+const AD_DILLER = ["tr", "en"];
+// SQL dizgesi: görünmez karakterler (DEL, birleşik işaretler) char(n) ile yazılır
+const sqlLit = t => [...t].map(ch => { const n = ch.codePointAt(0); return n === 0x7f || (n >= 0x300 && n < 0x370) ? `char(${n})` : `'${ch}'`; }).join(" || ");
+export const AD_SIRA_SQL = (x, dil = "tr") => `lower(${AD_SIRA[dil].reduce((a, [b, y]) => `replace(${a}, ${sqlLit(b)}, ${sqlLit(y)})`, x)})`;
+// JS ikizi (testler + istemci yedeği varlik-sayfa.js adAnahtar ile birebir): aynı eşleme, sonra yalnız ASCII küçültme
+export const adAnahtar = (s, dil = "tr") => AD_SIRA[dil].reduce((a, [b, y]) => a.split(b).join(y), String(s ?? "")).replace(/[A-Z]/g, h => h.toLowerCase());
+// Ad imleci sürümü + dili: K-sira öncesi imleç (surum yok; değeri eski katlama anahtarı) ya da başka dilin imleci yeni sırada sayfa
+// atlatır/tekrarlatırdı → 400 bad_param {field: "once"}; istemci (varlik-sayfa.js listeIste) bu yanıtta listeyi baştan ister.
+const AD_IMLEC_SURUM = 2;
+const adSira = dil => ({ by: `${AD_SIRA_SQL("ad", dil)} ASC, id ASC`, sk: AD_SIRA_SQL("ad", dil), sonra: x => `(${x} > ? OR (${x} = ? AND id > ?))` });
+const AD_SIRA_EN = adSira("en");
 const SIRA_SQL = {
   yeni: { by: "id DESC" },
   eski: { by: "id ASC" },
-  ad: { by: `${KATLA_SQL("ad")} ASC, id ASC`, sk: KATLA_SQL("ad"), sonra: x => `(${x} > ? OR (${x} = ? AND id > ?))` },
+  ad: adSira("tr"),
   boyut: { by: "boyut DESC, id DESC", sk: "boyut", sonra: x => `(${x} < ? OR (${x} = ? AND id < ?))` },
 };
 const b64uYaz = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64uOku = s => new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), h => h.charCodeAt(0)));
-const imlecYaz = (deger, id) => b64uYaz(JSON.stringify({ deger, id }));
-function imlecOku(v, sira) {
+const imlecYaz = (deger, id, ek) => b64uYaz(JSON.stringify({ deger, id, ...ek }));
+function imlecOku(v, sira, dil) {
   const bad = () => hata("bad_param", 400, { field: "once" });
   const s = String(v);
   if (s.length > 1200 || !/^[A-Za-z0-9_-]+$/.test(s)) bad();
   let o;
   try { o = JSON.parse(b64uOku(s)); } catch { bad(); }
   if (!o || typeof o !== "object" || !Number.isSafeInteger(o.id) || o.id < 1) bad();
-  if (sira === "ad" ? typeof o.deger !== "string" || o.deger.length > 4 * AD_MAX : !Number.isSafeInteger(o.deger) || o.deger < 0) bad();
+  // ad anahtarı en çok 2 × AD_MAX (her Türkçe harf 2 karakter olur); 4 × AD_MAX payı korunur. Sürümsüz (eski) ya da başka dilin ad
+  // imleci reddedilir.
+  if (sira === "ad" ? typeof o.deger !== "string" || o.deger.length > 4 * AD_MAX || o.surum !== AD_IMLEC_SURUM || o.dil !== dil : !Number.isSafeInteger(o.deger) || o.deger < 0) bad();
   return o;
 }
 async function liste(c) {
@@ -213,6 +249,9 @@ async function liste(c) {
   const yeniP = q.sirala != null || q.q != null; // K2 parametresi geldi mi (yanıt yankısı + hata kodu)
   const sira = q.sirala == null || q.sirala === "" ? "yeni" : q.sirala;
   if (!SIRALAR.includes(sira)) hata("bad_param", 400, { field: "sirala" });
+  // K-sira: dil yalnız "Ada göre" sıra anahtarını seçer (tr varsayılan; en'de I → i)
+  const dil = q.dil == null || q.dil === "" ? "tr" : q.dil;
+  if (!AD_DILLER.includes(dil)) hata("bad_param", 400, { field: "dil" });
   const ara = q.q == null ? "" : String(q.q).trim();
   if (ara.length > ARA_MAX) hata("bad_param", 400, { field: "q" });
   let where = `user_id = ? AND site = ? AND ${cop ? `silindi_at IS NOT NULL AND ${COP_TAZE}` : "silindi_at IS NULL"}`;
@@ -230,10 +269,10 @@ async function liste(c) {
     where += ` AND (${KATLA_SQL("ad")} LIKE ? ESCAPE '\\' OR ${KATLA_SQL("etiket")} LIKE ? ESCAPE '\\')`;
     binds.push(k, k);
   }
-  const ss = SIRA_SQL[sira];
+  const ss = sira === "ad" && dil === "en" ? AD_SIRA_EN : SIRA_SQL[sira];
   if (q.once) {
     if (ss.sk) {
-      const o = imlecOku(q.once, sira);
+      const o = imlecOku(q.once, sira, dil);
       where += ` AND ${ss.sonra(ss.sk)}`; binds.push(o.deger, o.deger, o.id);
     } else {
       if (!/^[1-9]\d{0,15}$/.test(String(q.once))) hata(yeniP ? "bad_param" : "bad_input", 400, { field: "once" });
@@ -250,7 +289,7 @@ async function liste(c) {
   ]);
   const ham = l.results || [];
   let sonraki = null;
-  if (ham.length > SAYFA) { const s = ham[SAYFA - 1]; sonraki = ss.sk ? imlecYaz(ss.sk === "boyut" ? Number(s._sk) : String(s._sk), s.id) : s.id; }
+  if (ham.length > SAYFA) { const s = ham[SAYFA - 1]; sonraki = ss.sk ? (ss.sk === "boyut" ? imlecYaz(Number(s._sk), s.id) : imlecYaz(String(s._sk), s.id, { surum: AD_IMLEC_SURUM, dil })) : s.id; }
   const rows = ham.slice(0, SAYFA).map(r => { if (ss.sk) delete r._sk; return satirOut(r); });
   const kt = k.results?.[0] || {}, ct = ck?.results?.[0] || {};
   return {
