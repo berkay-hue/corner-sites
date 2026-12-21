@@ -156,10 +156,11 @@
       aktif = true;
       let p;
       try { p = baslat(); } catch (e) { p = Promise.reject(e); }
-      Promise.resolve(p).catch(h => {
+      Promise.resolve(p).catch(red => {
         if (no !== kosu || !aktif) return;
         aktif = false;
-        hata(h && typeof h.metin === 'string' && h.kod ? h : { kod: 'genel', metin: S.hataMetni('genel', EN) });
+        const sonuc = red && typeof red.metin === 'string' && red.kod ? red : { kod: 'genel', metin: S.hataMetni('genel', EN) };
+        hata(sonuc);
       });
     }
 
@@ -571,7 +572,7 @@
             const by = new Uint8Array(c.byteLength); c.copyTo(by);
             const avcC = meta && meta.decoderConfig && meta.decoderConfig.description;
             mux.videoEkle(by, c.timestamp, c.duration || kareUs, c.type === 'key', avcC || undefined);
-          } catch (x) { hata = hata || x; }
+          } catch (kx) { hata = hata || kx; }
         },
         error: x => { hata = hata || x; },
       });

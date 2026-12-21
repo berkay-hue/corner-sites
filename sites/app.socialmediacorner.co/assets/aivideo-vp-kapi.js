@@ -21,7 +21,7 @@
    E1r-ek (p7): Pro arayüzünün ?v'si ayrı (VA p6: panel adı denetleyen sekmeden); stil + sürücü V p5'te kalır. */
 (function (w, d) {
   'use strict';
-  var V = 'p5', VA = 'p6', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p6', VA = 'p7', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -47,7 +47,7 @@
     l.rel = 'stylesheet'; l.href = ON + '.css?v=' + V;
     d.head.appendChild(l);
     [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-arayuz.js?v=' + VA].forEach(function (s) {
-      var e = d.createElement('script');
+      var e = d.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
       e.src = s; e.async = false; e.onerror = hata;
       d.body.appendChild(e);
     });

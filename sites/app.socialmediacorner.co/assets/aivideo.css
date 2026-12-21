@@ -3,6 +3,7 @@
    Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle.
    f19 (E1r): AI Video alt sekme şeridi (.av-serit: AI Video | Viral Pro, ad + bir satır açıklama) + Viral Pro sekmesi #avp-panel;
    Viral Pro sekmesinde sayfa altı paylaş kartı gizli. Editör sayfasında şerit yok (§10).
+   f20 (puan): f19'da kapanmayan bu yorum #aivideo-kok kuralını yutuyordu (kapatıldı); dokunmatikte sahne ilerleme düğmeleri ≥44 px (--dokunma). */
 #aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu);--av-isaret:var(--accent-isaret);--av-zemin-soft:var(--accent-soft)}
 /* F8d renk uyumu: --av-vurgu/--av-onizleme-zemin JS'ten (SmcAvArayuz.temaUygula, .av-duzen üstünde). İşaret rengi tema mürekkebiyle
    karıştırılır: açık temada koyulaşır, koyuda açılır; 7 palet × açık/koyu yüzeye karşı ≥3:1 (aivideo-arayuz.test.mjs). Metin vurgu renginde yazılmaz. */
@@ -251,6 +252,7 @@
 .av-ilerle-dugme[aria-current]::before{background:var(--av-isaret)}
 .av-ilerle-dugme:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 @media (hover:hover) and (pointer:fine){.av-ilerle-dugme:hover:not([aria-current])::before{background:var(--edge)}}
+@media (pointer:coarse){.av-ilerle-dugme{height:var(--dokunma)}}
 
 /* F8d yapışkan alt çubuk: .av-duzen'in SON çocuğu (z-index yok; DOM sırası öndeki konumlu öğelerin üstünde tutar) */
 .av-cubuk{grid-column:1/-1;position:sticky;bottom:var(--cerez-h,0px);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3) var(--s4);padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}

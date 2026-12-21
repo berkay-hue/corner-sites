@@ -184,9 +184,9 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 /* ---------- c) sayfalar ---------- */
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
-    assert.ok(html.includes('/assets/varlik.css?v=f5"'));
+    assert.ok(html.includes('/assets/varlik.css?v=f6"'));
     assert.ok(html.includes('/assets/varlik-cop.js?v=f4"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f10"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f11"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });

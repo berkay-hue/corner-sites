@@ -72,12 +72,12 @@
     '    if (cur) sat.push(cur);',
     '    for (var j = 0; j < sat.length && j < 5; j++) c.fillText(sat[j], y.w / 2, yy + j * bo * 1.2);',
     '  }',
-    '  var bas = al("baslik") || v.baslik || "", alt = al("alt") || al("not") || al("cta");',
+    '  var bas = al("baslik") || v.baslik || "", alt = al("alt") || al("not") || al("cta");',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
     '  c.fillStyle = k.bg || "black"; c.fillRect(0, 0, y.w, y.h);',
     '  if (d === "sohbet") {',
     '    var ms = [];',
     '    for (var i = 0; i < m.length && ms.length < 12; i++) { var r = m[i] && m[i].rol; if ((r === "gelen" || r === "giden") && m[i].metin) ms.push({yazi: m[i].metin, ben: r === "giden", zaman: 0.3 + ms.length * 0.9}); }',
-    '    P.sohbet(c, ms.length ? ms : [bas || "..."], t, {baslik: bas || "Sohbet"});',
+    '    P.sohbet(c, ms.length ? ms : [bas || "..."], t, {baslik: bas || "Sohbet"});',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
     '  } else if (d === "izgara" || d === "secim") {',
     '    var sc = p.secenekler || [], et = [];',
     '    for (var a = 0; a < sc.length && et.length < 16; a++) if (sc[a] && sc[a].etiket) et.push(sc[a].etiket);',

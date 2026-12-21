@@ -637,7 +637,7 @@ function duzenleyici(o,sessiz){
   var cv=el('canvas','av-tuval');cv.setAttribute('role','img');cv.setAttribute('aria-label',T('Video önizlemesi; sahne metinleri aşağıda yazılı.','Video preview; scene text is listed below.'));
   kutu.appendChild(cv);var sl=el('div','av-sahnelik');sl.appendChild(kutu);on.appendChild(sl);var ilr=AR.ilerle({EN:EN,git:function(n){sahneyeGit(n)}});on.appendChild(ilr.kok);
   var kont=el('div','av-kontrol');
-  var oynat=dugme(T('Oynat','Play'),'btn-cizgi btn-kucuk',function(){dokun()});oynat.setAttribute('data-birincil','');
+  var oynat=dugme(T('Oynat','Play'),'btn-cizgi btn-kucuk',function(){dokun()});
   var sus=dugme(T('Sessiz','Mute'),'btn-cizgi btn-kucuk',function(){var v=sus.getAttribute('aria-pressed')!=='true';sus.setAttribute('aria-pressed',String(v));onS.sessiz(v);if(oy)oy.guncelle();duyur(v?T('Önizleme sesi kapatıldı.','Preview sound muted.'):T('Önizleme sesi açıldı.','Preview sound on.'))});sus.setAttribute('aria-pressed','false');
   var geriK=dugme(T('Önceki kare','Previous frame'),'btn-cizgi btn-kucuk',function(){adimAt(-1)}),ileriK=dugme(T('Sonraki kare','Next frame'),'btn-cizgi btn-kucuk',function(){adimAt(1)});
   var kay=girdi('range');kay.min='0';kay.step='1';kay.className='av-kaydirac';kay.setAttribute('aria-label',T('Zaman','Time'));

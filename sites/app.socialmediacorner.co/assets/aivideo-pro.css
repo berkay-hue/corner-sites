@@ -10,10 +10,10 @@
 .avp-form{display:grid;gap:var(--s3);min-width:0}
 .avp-istem textarea{width:100%;min-height:7rem;resize:vertical}
 .avp-istem .alan-hata:empty,.avp-istem .alan-hata[hidden]{display:none}
-.avp-beta{display:inline-block;margin-inline-start:var(--s1);padding:0 var(--s1b);border:1px solid var(--line);border-radius:var(--r-hap);color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);text-transform:uppercase;letter-spacing:.04em}
+.avp-beta{display:inline-block;margin-inline-start:var(--s1);padding:0 var(--s1b);border:1px solid var(--line);border-radius:var(--r-hap);color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);text-transform:uppercase;letter-spacing:var(--ck-tr-etiket)}
 .avp-not{margin:0;color:var(--ink2);font:var(--t-13)}
 .avp-bekle{display:grid;gap:var(--s2);min-width:0}
-.avp-tur{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);letter-spacing:.04em;text-transform:uppercase}
+.avp-tur{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);letter-spacing:var(--ck-tr-etiket);text-transform:uppercase}
 .avp-adim{margin:0}
 .avp-sahne,.avp-mesaj{margin:0}
 .avp-mesaj{min-height:1.5em;color:var(--ink2)}
@@ -36,7 +36,7 @@
 .avp-sonuc-ozet::before{content:"";flex:none;width:.5rem;height:.5rem;margin-inline:var(--s1);border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform var(--ck-t-3) var(--egri)}
 .avp-sonuc[open]>.avp-sonuc-ozet::before{transform:rotate(45deg)}
 .avp-sonuc-ozet:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.avp-durum{display:inline-block;padding:0 var(--s2);border-radius:var(--r-hap);font:var(--t-12);font-weight:var(--w-600);letter-spacing:.04em;text-transform:uppercase}
+.avp-durum{display:inline-block;padding:0 var(--s2);border-radius:var(--r-hap);font:var(--t-12);font-weight:var(--w-600);letter-spacing:var(--ck-tr-etiket);text-transform:uppercase}
 .avp-durum-hazir{background:var(--ok-soft);color:var(--ok-on-soft)}
 .avp-durum-taslak{background:var(--warn-soft);color:var(--warn-on-soft)}
 .avp-sonuc-neden{flex:1 1 12rem;min-width:0;color:var(--ink2);font:var(--t-13)}

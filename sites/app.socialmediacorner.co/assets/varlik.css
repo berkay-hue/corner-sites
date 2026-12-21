@@ -1,4 +1,6 @@
-/* varlik.css?v=f5 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f6 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f6 (panel puan turu): ≤560 px Yükle paneli baş satırının tam genişliğinde (sağdan taşmaz); ≤860 px Seç çubuğu alt sekme
+   çubuğunun üstünde durur; ilk yükleme iskelet kartları (.vk-kart--iskelet); liste hata kartı (#vk-hata) ve Düzenle hata satırı gizleme.
    f5 (K2 gözden geçirme): forced-colors'ta çöpteki .btn-tehlike (Kalıcı sil, Çöp kutusunu boşalt) ButtonFace/ButtonText
    (kit --danger→CanvasText + --on-accent→HighlightText metni yok ediyordu); çöp listesi yüklenirken (aria-busy) soluk metin.
    f4 (Dalga 3 / K2): çöp kutusu diyaloğu yerine sayfa içi görünüm (.vk-copk: başlık + geri dönüş, kalan gün, Geri yükle /
@@ -13,7 +15,7 @@
 body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok{display:grid;gap:var(--g2);min-width:0}
 .vk-ana{display:grid;gap:var(--g2);min-width:0}
-.vk-ana[hidden],.vk-kapali[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],#vk-ara-temizle[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden]{display:none}
+.vk-ana[hidden],.vk-kapali[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],#vk-ara-temizle[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
 .vk-h2{font:var(--t-16-k);color:var(--ink)}
 #vk-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:var(--s1)}
 
@@ -93,6 +95,11 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-bos{padding:var(--g2) 0}
 #vk-daha{justify-self:start}
 .vk-kapali{display:grid;gap:var(--s3);padding:var(--g2)}
+.vk-kapali>p{margin:0}
+#vk-duz-hata{margin-block-end:var(--s3)}
+/* ilk yükleme iskeleti: kart iskeletinin küçük resmi kare (kit .ck-iskelet yüksekliği ezilir) */
+.vk-kart--iskelet{grid-template-rows:auto auto auto;pointer-events:none}
+.vk-iskelet-kucuk{height:auto;aspect-ratio:1/1;border-radius:var(--ck-r-md)}
 
 /* Seç kipi alt çubuğu (yapışkan) */
 .vk-secbar{position:sticky;inset-block-end:0;z-index:var(--ck-z-yapiskan);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);box-shadow:var(--yuk-1)}
@@ -127,8 +134,15 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
 }
+@media (max-width:860px){
+  /* studyo.css ≤860 px alt sekme çubuğu (fixed) yapışkan Seç çubuğunu örtmesin */
+  .vk-secbar{inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--s2))}
+}
 @media (max-width:560px){
-  .vk-bas .vk-yukle{margin-inline-start:0}
+  /* Yükle paneli tetikleyiciye değil baş satırına göre konumlanır: 320–560 px'te iki kenardan da taşmaz */
+  .vk-bas{position:relative}
+  .vk-bas .vk-yukle{margin-inline-start:0;position:static}
+  .vk-yukle-panel{inset-inline:0;top:calc(100% + var(--s2));width:auto;min-width:0;max-width:none}
   .vk-ara{flex:1 1 100%;max-inline-size:none}
   .vk-arac__sag{margin-inline-start:0}
   .vk-is{grid-template-columns:minmax(0,1fr)}

@@ -45,7 +45,7 @@
     (Array.isArray(liste) ? liste : []).forEach(function (a) {
       if (!a || typeof a !== 'object') return;
       var y = ad(a.yazar), yu = httpsMi(a.yazar_url) ? a.yazar_url : '', pu = httpsMi(a.pexels_url) ? a.pexels_url : '';
-      var k = yu ? 'u:' + yu : y ? 'a:' + y.toLowerCase() : pu ? 'p:' + pu : 'bos';
+      var k = yu ? 'u:' + yu : y ? 'a:' + y.toLocaleLowerCase('tr') : pu ? 'p:' + pu : 'bos';
       if (gor[k]) return;
       gor[k] = true;
       out.push({ yazar: y, yazar_url: yu, pexels_url: pu });
