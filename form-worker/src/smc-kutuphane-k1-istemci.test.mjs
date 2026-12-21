@@ -1,0 +1,204 @@
+// SMC Kütüphane K1 (Dalga 2, 21.12): istemci sadeleşmesi — yalnız ön yüz (varlik-cop.js f1 + varlik-sayfa.js f6 + varlik.css f3 +
+// kutuphane.html / en/library.html). Sunucu kodu değişmez (sözleşme form-worker/src/varlik.js #953, göç 0055).
+// a) varlik-cop.js: jsonIstek varlik.js'tekinin aynısı; uçlar /sil /geri /kalici-sil /cop-bosalt ?cop=1; destek üç durumlu
+//    (null/true/false); cop_kota'sız 200 = eski worker → destek false; cop'suz silme → kalıcı; boşaltma en çok 10 tur.
+// b) varlik-sayfa.js: ⋯ aria-label TR+EN, Geri al toast'ı 8 sn, eski worker'da onaylı kalıcı silme (silSor), ck-seg süzgeç sırası.
+// c) Sayfalar: ?v sabitleri, betik sırası, çöp diyaloğu kimlikleri tek; innerHTML/confirm/alert yok.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+const oku = (p) => readFileSync(new URL(p, kok), "utf8");
+const COP = oku("assets/varlik-cop.js");
+const SAYFA = oku("assets/varlik-sayfa.js");
+const VJS = oku("assets/varlik.js");
+const CSS = oku("assets/varlik.css");
+const TR = oku("kutuphane.html");
+const EN = oku("en/library.html");
+
+function kes(src, bas) {
+  const i = src.indexOf(bas);
+  assert.ok(i >= 0, "bulunamadı: " + bas);
+  let j = src.indexOf("{", i), der = 0, q = null;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (q) { if (c === "\\") { j++; continue } if (c === q) q = null; continue }
+    if (c === "'" || c === '"' || c === "`") { q = c; continue }
+    if (c === "{") der++;
+    else if (c === "}" && --der === 0) return src.slice(i, j + 1);
+  }
+  throw new Error("kapanmadı: " + bas);
+}
+const duz = (s) => s.split("\n").map((x) => x.trim()).join("\n");
+const bekle = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- a) varlik-cop.js ---------- */
+test("a1: jsonIstek/apiTaban/tok varlik.js'tekiyle aynı", () => {
+  for (const ad of ["function jsonIstek(", "function apiTaban(", "function tok("]) {
+    assert.equal(duz(kes(COP, ad)), duz(kes(VJS, ad)), ad);
+  }
+});
+
+test("a2: uçlar ve tur sınırı", () => {
+  for (const s of ["'/geri'", "'/kalici-sil'", "'/cop-bosalt'", "'?cop=1'", "['cop=1']", "tur<10", "'/sil'"]) {
+    assert.ok(COP.includes(s), s);
+  }
+  assert.ok(!/innerHTML|confirm\(|alert\(/.test(COP), "cop: innerHTML/confirm/alert yok");
+});
+
+function copKur(yanit) {
+  const cagri = [];
+  const fetch = (url, o) => {
+    cagri.push({ url, method: o.method, body: o.body, auth: o.headers.Authorization });
+    const r = yanit(url, o, cagri.length);
+    return Promise.resolve({ ok: r.s >= 200 && r.s < 300, status: r.s, json: () => Promise.resolve(r.j) });
+  };
+  const depo = { getItem: (k) => (k === "smc-oturum" ? "A".repeat(43) : null) };
+  const ctx = {
+    window: {},
+    document: { querySelector: (s) => (s === 'meta[name="api-base"]' ? { getAttribute: () => "https://api.ornek.test/" } : null) },
+    sessionStorage: depo, localStorage: depo, fetch, AbortController, setTimeout, clearTimeout, Promise, JSON, encodeURIComponent, String, Array,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(COP, ctx);
+  return { VC: ctx.window.smcVarlikCop, cagri, ctx };
+}
+
+test("a3: cop_kota'sız 200 (eski worker) → destek false", async () => {
+  const { VC, cagri } = copKur(() => ({ s: 200, j: { varliklar: [{ id: "a" }], sonraki: null, kota: {} } }));
+  assert.equal(VC.destek(), null);
+  const r = await VC.durumAl();
+  assert.equal(r.destek, false);
+  assert.equal(VC.destek(), false);
+  assert.equal(cagri[0].url, "https://api.ornek.test/app/varlik?cop=1");
+  assert.equal(cagri[0].auth, "Bearer " + "A".repeat(43));
+});
+
+test("a4: cop_kota'lı 200 → destek true, adet", async () => {
+  const { VC } = copKur(() => ({ s: 200, j: { varliklar: [], sonraki: null, kota: {}, cop_kota: { adet: 3, adet_max: 100 } } }));
+  const r = await VC.durumAl();
+  assert.equal(r.destek, true);
+  assert.equal(VC.adet(), 3);
+});
+
+test("a5: 503 not_ready → destek false; 403 plan → değişmez", async () => {
+  let s = 403;
+  const { VC } = copKur(() => ({ s, j: { error: s === 503 ? "not_ready" : "plan_required" } }));
+  await VC.durumAl();
+  assert.equal(VC.destek(), null);
+  s = 503;
+  await VC.durumAl();
+  assert.equal(VC.destek(), false);
+});
+
+test("a6: cop'suz silme → kalıcı (destek false); cop:true → çöpe (destek true)", async () => {
+  let cop = false;
+  const { VC, cagri } = copKur(() => ({ s: 200, j: cop ? { ok: true, id: "x", silindi: true, cop: true, kalan_gun: 30 } : { ok: true, id: "x", silindi: true } }));
+  let j = await VC.copeTasi("x");
+  assert.equal(j.kalici, true);
+  assert.equal(VC.destek(), false);
+  assert.equal(cagri[0].url, "https://api.ornek.test/app/varlik/x/sil");
+  assert.equal(cagri[0].method, "POST");
+  cop = true;
+  j = await VC.copeTasi("x");
+  assert.equal(j.kalici, false);
+  assert.equal(VC.destek(), true);
+  assert.equal(VC.adet(), 1);
+});
+
+test("a7: geri al ve kalıcı sil uçları; 409 kota döner", async () => {
+  const { VC, cagri } = copKur((url) => (url.endsWith("/geri") ? { s: 409, j: { error: "kota", neden: "adet", max: 100 } } : { s: 200, j: { ok: true, id: "y", silindi: true, kalici: true } }));
+  const g = await VC.geriAl("y z");
+  assert.equal(g.ok, false);
+  assert.equal(g.error, "kota");
+  assert.equal(g._s, 409);
+  assert.equal(cagri[0].url, "https://api.ornek.test/app/varlik/y%20z/geri");
+  const k = await VC.kaliciSil("y");
+  assert.equal(k.silindi, true);
+  assert.equal(cagri[1].url, "https://api.ornek.test/app/varlik/y/kalici-sil");
+});
+
+test("a8: boşaltma kalan true iken sürer, en çok 10 tur", async () => {
+  let n = 0;
+  const { VC, cagri } = copKur(() => { n++; return { s: 200, j: { ok: true, silinen: 200, kalan: n < 3 } }; });
+  let r = await VC.bosalt();
+  assert.equal(r.ok, true);
+  assert.equal(r.silinen, 600);
+  assert.equal(r.kalan, false);
+  assert.equal(cagri.length, 3);
+  assert.ok(cagri.every((c) => c.url === "https://api.ornek.test/app/varlik/cop-bosalt" && c.method === "POST"));
+  const b = copKur(() => ({ s: 200, j: { ok: true, silinen: 200, kalan: true } }));
+  r = await b.VC.bosalt();
+  assert.equal(b.cagri.length, 10);
+  assert.equal(r.kalan, true);
+  assert.equal(r.silinen, 2000);
+});
+
+test("a9: api-base yoksa ağ hatası (istek atılmaz)", async () => {
+  const { VC, cagri, ctx } = copKur(() => ({ s: 200, j: {} }));
+  ctx.document.querySelector = () => null;
+  const j = await VC.geriAl("q");
+  assert.equal(j.error, "network");
+  assert.equal(cagri.length, 0);
+  await bekle();
+});
+
+/* ---------- b) varlik-sayfa.js ---------- */
+test("b1: ⋯ menü aria-label TR+EN; menü öğeleri", () => {
+  assert.ok(SAYFA.includes("L(ad+' için işlemler','Actions for '+ad)"));
+  for (const s of ["'Düzenle','Edit'", "'Çöp kutusuna taşı','Move to trash'", "'Geri al','Undo'"]) assert.ok(SAYFA.includes(s), s);
+  assert.ok(/'İndir'\s*,\s*'Download'/.test(SAYFA), "İndir");
+});
+
+test("b2: Geri al toast'ı 8 sn", () => {
+  assert.ok(SAYFA.includes("var GERI_SURE=8000;"));
+  assert.ok(/eylemFn:function\(\)\{geriAlCalis\(tasinan\)\},sure:GERI_SURE/.test(SAYFA));
+});
+
+test("b3: eski worker → onaylı kalıcı silme (silSor)", () => {
+  assert.ok(SAYFA.includes("if(!VC||VC.destek()===false){silSor(ids,tetik);return}"));
+  const s = kes(SAYFA, "function silSor(");
+  assert.ok(s.includes("a.dlgAc(dSil,tetik)"), "silSor onay diyaloğunu açar");
+  assert.ok(SAYFA.includes("var dSil=$('#dlg-vk-sil')"));
+  assert.ok(s.includes("kalıcı olarak silinecek") && s.includes("permanently deleted"));
+});
+
+test("b4: süzgeç sırası Tümü | Görsel | Video | Logo | Belge (ck-seg)", () => {
+  const i = SAYFA.indexOf("var SUZ=");
+  assert.ok(i >= 0);
+  const satir = SAYFA.slice(i, SAYFA.indexOf(";", i));
+  const sira = [...satir.matchAll(/\['(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(sira, ["tumu", "gorsel", "video", "logo", "pdf"]);
+  assert.ok(satir.includes("'Belge'") && satir.includes("'Document'"));
+  assert.ok(SAYFA.includes("ck-seg"));
+  assert.ok(SAYFA.includes("'ck-secim'"));
+});
+
+test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
+  assert.ok(!/innerHTML|insertAdjacentHTML|confirm\(|alert\(/.test(SAYFA));
+  assert.ok(SAYFA.includes("textContent"));
+});
+
+/* ---------- c) sayfalar ---------- */
+for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
+  test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
+    assert.ok(html.includes('/assets/varlik.css?v=f3"'));
+    assert.ok(html.includes('/assets/varlik-cop.js?v=f1"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f6"'));
+    const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
+    assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
+  });
+  test("c2: " + ad + " çöp diyaloğu kimlikleri tek", () => {
+    for (const id of ["dlg-vk-cop", "vk-cop-b", "vk-cop-liste", "vk-cop-bos", "vk-cop-bosalt", "dlg-vk-sil"]) {
+      assert.equal(html.split('id="' + id + '"').length - 1, 1, id);
+    }
+  });
+}
+
+test("c3: CSS z-index yalnız kit belirteci; eski sınıflar kalktı", () => {
+  for (const m of CSS.matchAll(/z-index:([^;}]+)/g)) assert.match(m[1].trim(), /^var\(--ck-z-[a-z-]+\)$/);
+  for (const s of [".vk-ust", ".vk-suzgec", ".vk-toplu", ".vk-eylem"]) assert.ok(!CSS.includes(s + "{") && !CSS.includes(s + " "), s);
+  assert.ok(CSS.includes(".vk-secbar"));
+});
