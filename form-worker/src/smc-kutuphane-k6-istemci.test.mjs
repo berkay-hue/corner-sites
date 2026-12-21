@@ -587,7 +587,7 @@ test("e3) ?v sabitleri: değişen dosyalar onları yükleyen TÜM sayfalarda; va
     ["kutuphane.html", "varlik-sayfa.js", "f4"], ["en/library.html", "varlik-sayfa.js", "f4"],
     ["yayin-kuyrugu.html", "studyo-medya-sec.js", "m3"], ["en/publish-queue.html", "studyo-medya-sec.js", "m3"],
     ["yayin-kuyrugu.html", "studyo-kuyruk.js", "f24"], ["en/publish-queue.html", "studyo-kuyruk.js", "f24"],
-    ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f13"]),
+    ...["ai-video.html", "en/ai-video.html", "video.html", "en/video.html", "gorsel.html", "en/visual.html", "editor.html", "en/editor.html"].map((s) => [s, "studyo-kurgu-yayin.js", "f14"]),
   ];
   for (const [s, dosya, v] of bekl) {
     const h = oku(s);

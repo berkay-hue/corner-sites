@@ -75,7 +75,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const beklenen = {
     "studyo.css": "f21", "studyo-kabuk.js": "f23", "hak-cip.js": "f16", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f18", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f29", "ust-hesap.js": "f21", "studyo-hesap.css": "f15",
+    "smc-hesap.js": "f30", "ust-hesap.js": "f21", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f24", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a44", "smc-app.css": "f5",
@@ -88,7 +88,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "varlik.js": "f1", "varlik-sayfa.js": "f4", "varlik.css": "f2", "varlik-kit.js": "f1",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
     "varlik-yayin.js": "f2",
-    "studyo-kurgu-yayin.js": "f13", "studyo-linkedin-yayin.js": "f2",
+    "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f35", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
