@@ -93,11 +93,13 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f11",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f7",
+    "editor.css": "f5", "editor-cizelge.js": "f2", "editor-oynat.js": "f4", "editor.js": "f8",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f3",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
     "editor-ses.js": "f1",
+    /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */
+    "editor-sinyal.js": "f1", "editor-ai.js": "f1", "editor-ai-panel.js": "f1", "editor-ai-panel.css": "f1",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
@@ -129,7 +131,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* E1a: varlik.js Editör sayfalarında da (imzalı video adresi + görsel blob'u için) */
   assert.equal(sayi["varlik.js"], 4, "varlik.js");
   /* E1a: editor.css + editor-cizelge.js + editor-oynat.js + editor.js yalnız Editör sayfalarında */
-  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js", "editor-disa.js", "editor-ses.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["editor.css", "editor-cizelge.js", "editor-oynat.js", "editor.js", "editor-disa.js", "editor-ses.js", "editor-sinyal.js", "editor-ai.js", "editor-ai-panel.js", "editor-ai-panel.css"]) assert.equal(sayi[ad], 2, ad);
   /* E2: aivideo-ses.js + aivideo-seslendir.js + aivideo-altyazi.js iki AI Video + iki Editör sayfasında */
   for (const ad of ["aivideo-ses.js", "aivideo-seslendir.js", "aivideo-altyazi.js"]) assert.equal(sayi[ad], 4, ad);
   /* E1b: aivideo-mux.js + video-kodla.js iki AI Video + iki Editör sayfasında */
