@@ -271,12 +271,12 @@ test('editor.js: klipKur bicim yazar, tüm ekleme yolları klipKur kullanır; We
 
 test('?v: editor-disa.js f8, editor-disa-pencere.js f3, editor.js f15 — dosya başlıkları ve TR/EN sayfa sırası', () => {
   assert.match(DISA, /^\/\* editor-disa\.js\?v=f8 /);
-  assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f3 /);
-  assert.match(ED, /^\/\* editor\.js\?v=f15 /);
+  assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f4 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f16 /);
   for (const [dil, H] of Object.entries(SAYFA)) {
     const i = (s) => H.indexOf('/assets/' + s + '" defer></script>');
-    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f3', 'editor.js?v=f15']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
-    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f3') && i('editor-disa-pencere.js?v=f3') < i('editor.js?v=f15'), dil + ' sıra');
+    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f4', 'editor.js?v=f16']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
+    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f4') && i('editor-disa-pencere.js?v=f4') < i('editor.js?v=f16'), dil + ' sıra');
     assert.ok(!/editor-disa\.js\?v=f[67]"|editor-disa-pencere\.js\?v=f[12]"|editor\.js\?v=f1[34]"/.test(H), dil + ' eski ?v kalmadı');
   }
 });

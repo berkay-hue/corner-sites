@@ -1,4 +1,4 @@
-/* editor.js?v=f15 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f16 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -740,10 +740,11 @@ function sonucKur(o){
   var sira=el('div','ed-sonuc-sira');
   var indirB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-indir',T('indir'));
   var kayB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-kaydet',T('kutuphane_kaydet'));
-  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false'});
+  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false','aria-describedby':'ed-sonuc-kanal ed-sonuc-uyari'});
   sira.appendChild(indirB);sira.appendChild(kayB);sira.appendChild(yayB);kutu.appendChild(sira);
-  kutu.appendChild(el('p','ed-sonuc-kanal',kanalMetin(dil)));
-  var uy=el('p','ed-sonuc-uyari','');uy.hidden=true;kutu.appendChild(uy);
+  /* E4-ek: kanal satırı + 25 MB uyarısı Yayınla'nın açıklaması (düğme pencere altlığına taşınsa da bağ kalır) */
+  kutu.appendChild(el('p','ed-sonuc-kanal',kanalMetin(dil),{id:'ed-sonuc-kanal'}));
+  var uy=el('p','ed-sonuc-uyari','',{id:'ed-sonuc-uyari'});uy.hidden=true;kutu.appendChild(uy);
   var not=el('p','ed-sonuc-not','',{role:'status'});kutu.appendChild(not);
   var host=el('div','ed-yy-kart',null,{id:'ed-yy-kart'});kutu.appendChild(host);
   o.kap.appendChild(kutu);
@@ -783,6 +784,8 @@ function sonucKur(o){
     if(yayinDenetle(s.blob)==='boyut')a.bildir(boyutUyari(),'uyari');
     s.yayin=Y.ac({blob:s.blob,mime:videoMime(s.blob,s.uzanti),sureSn:s.sure,caption:'',baslik:o.baslik||'',aiEtiketi:false,aiUretim:false,kok:host});
     yayB.setAttribute('aria-expanded',s.yayin?'true':'false');
+    /* E4-ek: düğme pencere altlığındaysa kart DOM'da ondan önce açılır; odak (ve kaydırma) kartın başlığına */
+    if(s.yayin&&yayB.parentNode!==sira)kartOdak();
     if(!s.yayin)yaz(T('yayin_yok'),'hata');
   });
   function kartAcik(){var k=s.yayin&&s.yayin.kok;return !!k&&k.isConnected!==false}
@@ -794,6 +797,8 @@ function sonucKur(o){
     if(s.birakildi)return;s.birakildi=true;
     if(s.yayin){try{s.yayin.kapat()}catch(_){}s.yayin=null}
     if(kutu.parentNode)kutu.parentNode.removeChild(kutu);
+    /* E4-ek: pencere bitti'de Yayınla'yı altlığa taşımış olabilir; kartla birlikte gider (altlıkta yetim düğme kalmaz) */
+    if(yayB.parentNode&&yayB.parentNode!==sira)yayB.parentNode.removeChild(yayB);
     s.blob=null;
   }
   return {birak:birak,odak:indirB,durum:s};
@@ -1829,7 +1834,8 @@ function basla(a){
         if(ayni)SON=sonucKur({belge:d,kap:U.disa,r:r,dil:DIL,baslik:p.ad||T('adsiz'),a:a,V:V,D:D,URLs:kok.URL,
           Y:function(){return kok.SmcYayin},hak:function(){return kok.smcHak}});
         disaBitir(ds,T('hazir_sonuc',{ad:r.ad}),'ok');
-        if(ayni&&SON)SON.odak.focus();
+        /* E4-ek: pencere bitti'deyse odağı pencere verir (altlıktaki birincil Yayınla); İndir'e çekilmez */
+        if(ayni&&SON&&!(DP&&DP.durum()==='bitti'))SON.odak.focus();
       },function(e){
         disaBitir(ds,D.hataMetin(e,DIL),e&&e.kod==='iptal'?'bilgi':'hata');
       });

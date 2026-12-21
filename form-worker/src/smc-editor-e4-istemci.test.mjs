@@ -305,6 +305,20 @@ test('E4 pencere: aktarılırken Esc/kapat → pencere içi onay; vazgeç devam 
   assert.equal(inst.durum(), 'onay');
 });
 
+/* editor.js sonucKur'un ürettiği kart: .ed-sonuc > .ed-sonuc-sira (İndir, Kütüphaneye kaydet, Yayınla / Paylaş) + yayın kartı yuvası */
+function sonucKart(belge, panel) {
+  const kart = belge.createElement('div'); kart.className = 'ed-sonuc';
+  const sira = belge.createElement('div'); sira.className = 'ed-sonuc-sira'; kart.appendChild(sira);
+  const b = (c) => { const x = belge.createElement('button'); x.className = c; sira.appendChild(x); return x; };
+  const ind = b('btn btn-cizgi btn-kucuk ed-sonuc-indir'), kay = b('btn btn-cizgi btn-kucuk ed-sonuc-kaydet'), yay = b('btn btn-ana btn-kucuk ed-sonuc-yayinla');
+  const yuva = belge.createElement('div'); yuva.className = 'ed-yy-kart'; kart.appendChild(yuva);
+  // editor.js yayB işleyicisi gibi: kart açılınca aria-expanded="true"
+  let tik = 0; yay.addEventListener('click', () => { tik++; yay.setAttribute('aria-expanded', 'true'); });
+  panel.appendChild(kart);
+  return { kart, sira, ind, kay, yay, yuva, tik: () => tik };
+}
+const gorunen = (alt) => alt.children.filter((x) => !x.hidden);
+
 test('E4 pencere: bitti → indirme odakta / hata → "Ayarları değiştir" birincil ve sonda, "Yeniden dene" ikincil; ayar kipinde gelen ilerleme yok sayılır', () => {
   const { inst, belge, $ } = pencereKur();
   const kap = $('ed-dp-kap');
@@ -312,24 +326,24 @@ test('E4 pencere: bitti → indirme odakta / hata → "Ayarları değiştir" bir
   inst.ilerle(30, 'kodlama', 'x'); // ayar kipi
   assert.equal($('ed-dp-cubuk').getAttribute('aria-valuenow'), null);
   $('ed-dp-baslat').click();
-  // editor.js sonucKur'un ürettiği satır
-  const satir = belge.createElement('div'); satir.className = 'ed-sonuc';
-  const ind = belge.createElement('button'); ind.className = 'btn btn-ana'; satir.appendChild(ind);
-  $('ed-disa-panel').appendChild(satir);
+  const K = sonucKart(belge, $('ed-disa-panel'));
   inst.bitti('ok', 'video.mp4 hazır');
   assert.equal(inst.durum(), 'bitti');
   assert.equal($('ed-dp-sonuc-b').textContent, 'Dışa aktarma tamamlandı');
   assert.equal($('ed-dp-mesaj').textContent, 'video.mp4 hazır');
   assert.equal($('ed-dp-cubuk').getAttribute('aria-valuenow'), '100');
-  assert.equal(belge.activeElement, ind, 'odak İndir\'e');
-  assert.ok(ind.hasAttribute('data-ck-birincil'));
+  assert.equal(belge.activeElement, K.yay, 'E4-ek: odak altlıktaki birincile (Yayınla / Paylaş)');
+  assert.ok(K.yay.hasAttribute('data-ck-birincil'));
   assert.equal(kap.hidden, false);
   assert.equal($('ed-dp-ayarla').hidden, false);
   assert.equal($('ed-dp-ayarla').hasAttribute('data-ck-birincil'), false, 'bitti: Ayarları değiştir ikincil');
   inst.gec('ayarla');
   assert.equal($('ed-dp-sonuca').hidden, false, 'ayarda hazır sonuç varken "Hazır videoya dön" görünür');
+  assert.equal(K.yay.parentNode, K.sira, 'bitti dışında Yayınla kartta');
   $('ed-dp-baslat').click();
   inst.bitti('hata', 'Kodlama başarısız');
+  assert.equal(K.yay.parentNode, K.sira, 'hata: Yayınla altlığa taşınmaz');
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
   assert.equal(inst.durum(), 'hata');
   const ay = $('ed-dp-ayarla'), bs = $('ed-dp-baslat'), alt = $('ed-dp-alt');
   assert.equal(bs.textContent, 'Yeniden dene');
@@ -356,17 +370,17 @@ test('E4 pencere: hazır sonuç yaşarken kapatıp yeniden açınca bitti (indir
   inst.ac();
   assert.equal($('ed-dp-sonuca').hidden, true, 'sonuç yokken gizli');
   $('ed-dp-baslat').click();
-  const satir = belge.createElement('div'); satir.className = 'ed-sonuc';
-  const ind = belge.createElement('button'); ind.className = 'btn btn-ana'; satir.appendChild(ind);
-  $('ed-disa-panel').appendChild(satir);
+  const K = sonucKart(belge, $('ed-disa-panel')), satir = K.kart;
   inst.bitti('ok', 'video.mp4 hazır');
   $('ed-dp-kapat').click();
   assert.equal(inst.durum(), 'kapali'); assert.equal(dlg.open, false);
+  assert.equal(K.yay.parentNode, K.sira, 'kapanınca Yayınla karta döner');
   inst.ac();
   assert.equal(inst.durum(), 'bitti', 'yeniden açılış sonucu gösterir');
   assert.equal(dlg.getAttribute('data-durum'), 'bitti');
   assert.equal($('ed-dp-kap').hidden, false);
-  assert.equal(belge.activeElement, ind, 'odak İndir\'e');
+  assert.equal(belge.activeElement, K.yay, 'E4-ek: odak altlıktaki birincile');
+  assert.equal($('ed-dp-alt').lastChild, K.yay);
   assert.equal(cagri.dlgAc, 2);
   $('ed-dp-ayarla').click();
   assert.equal(inst.durum(), 'ayar');
@@ -379,6 +393,108 @@ test('E4 pencere: hazır sonuç yaşarken kapatıp yeniden açınca bitti (indir
   $('ed-dp-kapat').click(); inst.ac();
   assert.equal(inst.durum(), 'ayar');
   assert.equal($('ed-dp-sonuca').hidden, true);
+});
+
+test('E4-ek pencere: bitti\'de kartın birincili altlığın sağında (ikincil solda), tek öğe + aynı işleyici, 44 px (btn-kucuk düşer); odak ona; ayar/kapanışta karta geri döner', () => {
+  const { inst, belge, dlg, $ } = pencereKur();
+  const alt = $('ed-dp-alt');
+  inst.ac(); $('ed-dp-baslat').click();
+  const K = sonucKart(belge, $('ed-disa-panel'));
+  inst.bitti('ok', 'video.mp4 hazır');
+  assert.deepEqual(gorunen(alt).map((x) => x.id || x.className), ['ed-dp-kapat', 'ed-dp-ayarla', 'btn btn-ana ed-sonuc-yayinla'],
+    'altlık: Kapat, Ayarları değiştir (ikincil, solda) → Yayınla / Paylaş (birincil, sağda; DOM sırası = görsel sıra)');
+  assert.equal(alt.lastChild, K.yay);
+  assert.equal(K.yay.classList.contains('btn-kucuk'), false, 'altlıkta 28 px küçük düğme değil (altlık .btn = --dokunma)');
+  assert.equal(dlg.querySelectorAll('.ed-sonuc-yayinla').length, 1, 'çift düğme yok');
+  assert.equal(dlg.querySelectorAll('[data-ck-birincil]').filter((x) => !x.hidden).length, 1, 'tek birincil');
+  assert.equal($('ed-dp-baslat').hidden, true);
+  assert.equal($('ed-dp-kapat').hasAttribute('data-ck-birincil'), false);
+  assert.equal($('ed-dp-ayarla').hasAttribute('data-ck-birincil'), false);
+  assert.deepEqual(K.sira.children, [K.ind, K.kay], 'kartta İndir + Kütüphaneye kaydet kalır');
+  assert.equal(belge.activeElement, K.yay, 'bitti\'ye girişte odak birincile');
+  K.yay.click();
+  assert.equal(K.tik(), 1, 'aynı işleyici (editor.js yayB) çalışır');
+  // ayar'a geçiş: Yayınla eski yerine (Kaydet'ten sonra), btn-kucuk geri, birincil değil; Başlat birincil
+  $('ed-dp-ayarla').click();
+  assert.equal(inst.durum(), 'ayar');
+  assert.deepEqual(K.sira.children, [K.ind, K.kay, K.yay]);
+  assert.ok(K.yay.classList.contains('btn-kucuk'));
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
+  assert.ok($('ed-dp-baslat').hasAttribute('data-ck-birincil'));
+  assert.equal(alt.querySelectorAll('.ed-sonuc-yayinla').length, 0);
+  // Hazır videoya dön → yine altlıkta, odak birincilde
+  $('ed-dp-sonuca').click();
+  assert.equal(inst.durum(), 'bitti');
+  assert.equal(alt.lastChild, K.yay); assert.equal(belge.activeElement, K.yay);
+  // Esc/Kapat: pencere kapanır, düğme karta döner (odak dönüşü smc-hesap dlgAc'de)
+  dlg.close();
+  assert.equal(inst.durum(), 'kapali');
+  assert.equal(K.yay.parentNode, K.sira);
+  assert.equal(alt.querySelectorAll('.ed-sonuc-yayinla').length, 0);
+});
+
+test('E4-ek inceleme: yayın kartı açılınca altlıktaki Yayınla ikincile döner (tek dolgulu birincil işi yapmayan düğmede kalmaz); karta dönünce özgün sınıflar', () => {
+  const { inst, belge, dlg, $ } = pencereKur();
+  const alt = $('ed-dp-alt');
+  inst.ac(); $('ed-dp-baslat').click();
+  const K = sonucKart(belge, $('ed-disa-panel'));
+  inst.bitti('ok', 'video.mp4 hazır');
+  assert.ok(K.yay.classList.contains('btn-ana') && K.yay.hasAttribute('data-ck-birincil'), 'kart kapalıyken birincil');
+  K.yay.click();
+  assert.equal(K.tik(), 1);
+  assert.equal(K.yay.getAttribute('aria-expanded'), 'true');
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false, 'kart açık: altlıktaki düğme birincil değil');
+  assert.ok(K.yay.classList.contains('btn-cizgi') && !K.yay.classList.contains('btn-ana'));
+  assert.equal(dlg.querySelectorAll('[data-ck-birincil]').filter((x) => !x.hidden).length, 0, 'dolgulu yanlış eylem yok');
+  assert.equal(alt.lastChild, K.yay, 'yeri değişmez');
+  // ayar → karta döner: özgün sınıflar (btn-ana, btn-kucuk), birincil işareti yok
+  $('ed-dp-ayarla').click();
+  assert.equal(K.yay.parentNode, K.sira);
+  assert.ok(K.yay.classList.contains('btn-ana') && !K.yay.classList.contains('btn-cizgi') && K.yay.classList.contains('btn-kucuk'));
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
+  // Hazır videoya dön: kart hâlâ açık → altlıkta ikincil, odak düğmede (tıklayınca editor.js karta taşır)
+  $('ed-dp-sonuca').click();
+  assert.equal(alt.lastChild, K.yay);
+  assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
+  assert.ok(K.yay.classList.contains('btn-cizgi'));
+  assert.equal(belge.activeElement, K.yay);
+  // ikinci tıklama dinleyiciyi çoğaltmaz, durum aynı
+  K.yay.click();
+  assert.equal(K.tik(), 2);
+  assert.ok(K.yay.classList.contains('btn-cizgi'));
+});
+
+test('E4-ek pencere: kart bırakılınca (yeni aktarma / proje değişimi) altlıkta yetim Yayınla kalmaz; yeni kartın düğmesi taşınır; onay düzeni değişmez', () => {
+  const { inst, belge, dlg, $ } = pencereKur();
+  const alt = $('ed-dp-alt');
+  inst.ac(); $('ed-dp-baslat').click();
+  const K1 = sonucKart(belge, $('ed-disa-panel'));
+  inst.bitti('ok', 'a.mp4 hazır');
+  assert.equal(alt.lastChild, K1.yay);
+  // editor.js birak(): kart kaldırılır ve altlığa taşınmış yayB de çıkarılır; burada yalnız kart kalkar → pencere temizler
+  K1.kart.parentNode.removeChild(K1.kart);
+  const K2 = sonucKart(belge, $('ed-disa-panel'));
+  $('ed-dp-ayarla').click(); $('ed-dp-sonuca').click();
+  assert.equal(inst.durum(), 'bitti');
+  assert.equal(alt.querySelectorAll('.ed-sonuc-yayinla').length, 1, 'eski kartın düğmesi altlıktan çıktı');
+  assert.equal(alt.lastChild, K2.yay);
+  assert.equal(K1.yay.parentNode === alt, false);
+  // onay: altlık gizli, onay düğmeleri (devam, iptal-onay) sırası aynı
+  $('ed-dp-ayarla').click(); $('ed-dp-baslat').click(); $('ed-dp-kapat').click();
+  assert.equal(inst.durum(), 'onay');
+  assert.equal(alt.hidden, true);
+  const onay = $('ed-dp-onay');
+  assert.deepEqual(onay.children.map((x) => x.id), ['ed-dp-devam', 'ed-dp-iptal-onay']);
+  assert.equal(K2.yay.parentNode, K2.sira);
+  // vazgeç → aktarma sürer; hat iptal bildirir → iptal: Yayınla kartta, "Yeniden başlat" birincil ve odakta
+  $('ed-dp-devam').click(); assert.equal(inst.durum(), 'aktariliyor');
+  inst.bitti('bilgi', 'İptal edildi');
+  assert.equal(inst.durum(), 'iptal');
+  assert.equal(K2.yay.parentNode, K2.sira);
+  assert.equal(K2.yay.hasAttribute('data-ck-birincil'), false);
+  assert.ok($('ed-dp-baslat').hasAttribute('data-ck-birincil'));
+  assert.equal(belge.activeElement, $('ed-dp-baslat'));
+  assert.equal(dlg.open, true);
 });
 
 test('E4 pencere: örnek kipte ve başlamayan dışa aktarmada pencere içi not (editör nedeni aynen); not hata/iptal\'de de görünür; ön denetim engelinde başlat aria-disabled ve tıklama açıklanır', () => {
@@ -519,8 +635,8 @@ test('E4 boş durumlar: proje listesi ve Kütüphane seçicisi tek birincil eyle
 
 /* ---------- kaynak, CSS, sayfa ---------- */
 test('E4 kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on*/satır içi stil yok; yalnız --ed-dp-y setProperty), confirm yok', () => {
-  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f3 /);
-  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f2 /);
+  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f4 /);
+  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f3 /);
   assert.doesNotMatch(KOD, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|setAttribute\('style'/);
   const st = [...KOD.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(st)], ['setProperty']);
@@ -541,18 +657,27 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
   assert.match(CSS, /\.ed-dp-dolu\{[^}]*inline-size:var\(--ed-dp-y,0%\)/);
   assert.doesNotMatch(CSS.replace(/\/\*[\s\S]*?\*\//g, ''), /column-reverse/, 'DOM sırası = görsel sıra');
   assert.match(CSS, /\.ed-dp-alt\{flex-direction:column;align-items:stretch\}/);
+  // E4-ek: pencerede kart düğmeleri --ck-h-md (btn-kucuk 28 px değil); mobilde kart düğmeleri de tam genişlik alt alta
+  assert.match(CSS, /\.ed-dp-kap \.ed-sonuc-sira \.btn\{min-block-size:var\(--ck-h-md\)/);
+  assert.match(CSS, /@media \(max-width:599\.98px\)\{[^@]*\.ed-dp-kap \.ed-sonuc-sira\{flex-direction:column;align-items:stretch\}/);
+  assert.match(CSS, /\.ed-dp-alt\{justify-content:flex-end\}/, 'masaüstü: birincil sağda');
+  // E4-ek inceleme: <600 px'te ayak düğmeleri 48 px (--ck-h-lg), kart düğmeleri ince işaretçide de --dokunma (--ck-h-md 40'ı ezer)
+  const dar = CSS.slice(CSS.indexOf('@media (max-width:599.98px){'));
+  assert.match(dar, /^@media \(max-width:599\.98px\)\{[^@]*\.ed-dp-alt \.btn,\.ed-dp-onay-e \.btn\{min-block-size:var\(--ck-h-lg\)\}/);
+  assert.match(dar, /^@media \(max-width:599\.98px\)\{[^@]*\.ed-dp-kap \.ed-sonuc-sira \.btn\{min-block-size:var\(--dokunma\)\}/);
+  assert.ok(CSS.indexOf('.ed-dp-kap .ed-sonuc-sira .btn{min-block-size:var(--ck-h-md)') < CSS.indexOf('.ed-dp-kap .ed-sonuc-sira .btn{min-block-size:var(--dokunma)}'), 'dar ekran kuralı sonra (aynı özgüllük)');
   assert.match(CSS, /body\.ed-mb-acik \.st-ust-orta \.pn-menu\{display:inline-grid\}/, 'mobilde menü düğmesi üst çubukta');
   assert.match(CSS, /#ed-bos-sec>\.ed-sec-durum\{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset\(50%\)/);
 });
 
 test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js önce); editor.js f14; pencere iskeleti TR/EN tek', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f3" defer></script>').length - 1, 1, dil + ' js');
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f2">').length - 1, 1, dil + ' css');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f4" defer></script>').length - 1, 1, dil + ' js');
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f3">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f3'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f3') < i('/assets/editor.js?v=f15'));
-    assert.ok(i('/assets/editor-e6.css?v=f4') < i('/assets/editor-disa-pencere.css?v=f2'));
+    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f4'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f4') < i('/assets/editor.js?v=f16'));
+    assert.ok(i('/assets/editor-e6.css?v=f4') < i('/assets/editor-disa-pencere.css?v=f3'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {
       assert.equal(H.split('id="' + id + '"').length - 1, 1, dil + ' #' + id);
@@ -580,13 +705,21 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
 });
 
 test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bildirimleri, boş durumlar; pencere yoksa eski yol', () => {
-  assert.match(ED, /^\/\* editor\.js\?v=f15 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f16 /);
   assert.match(ED, /var DP=kok\.smcEditorDisaPencere\?kok\.smcEditorDisaPencere\.kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,/);
   // başlamama nedeni (a.bildir metni) pencereye döner; a.bildir her durumda geri yüklenir
   assert.ok(ED.includes("baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}}"));
   assert.ok(ED.includes("if(disaB)disaB.addEventListener('click',function(){if(DP)DP.ac();else disaBaslat()});"));
   assert.ok(ED.includes('if(DP)DP.ilerle(y,asama,m);'));
   assert.ok(ED.includes('if(DP)DP.bitti(tur,m);'));
+  // E4-ek: pencere bitti'deyse İndir'e odak çekilmez; birak altlığa taşınmış Yayınla'yı da kaldırır
+  assert.ok(ED.includes("if(ayni&&SON&&!(DP&&DP.durum()==='bitti'))SON.odak.focus();"));
+  assert.ok(ED.includes('if(yayB.parentNode&&yayB.parentNode!==sira)yayB.parentNode.removeChild(yayB);'));
+  // E4-ek inceleme: altlıktaki Yayınla kartı açınca odak karta (kart DOM'da düğmeden önce); kanal/uyarı düğmenin açıklaması
+  assert.ok(ED.includes("yayB.setAttribute('aria-expanded',s.yayin?'true':'false');\n    /* E4-ek"));
+  assert.ok(ED.includes('if(s.yayin&&yayB.parentNode!==sira)kartOdak();'));
+  assert.ok(ED.includes("'aria-describedby':'ed-sonuc-kanal ed-sonuc-uyari'"));
+  assert.ok(KOD.includes("kart.querySelector('.ed-sonuc-yayinla')"), 'pencere kartın birincilini sınıfla bulur (yayın kartındaki .btn-ana değil)');
   assert.ok(ED.includes('if(DP)DP.bosListe(durum,yeniB,!S.liste.length);'));
   assert.ok(ED.includes('if(DP)DP.bosSec(secDurum,!secIz.children.length);'));
   const db = ED.slice(ED.indexOf('function disaBaslat(o){'), ED.indexOf("if(disaB)disaB.addEventListener('click',"));

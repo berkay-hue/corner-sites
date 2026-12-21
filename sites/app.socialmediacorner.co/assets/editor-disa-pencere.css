@@ -1,5 +1,7 @@
-/* editor-disa-pencere.css?v=f2 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
-   mobil alt çubuk (.ed-mb, <600 px). Yalnız token; z-index token'la. */
+/* editor-disa-pencere.css?v=f3 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
+   mobil alt çubuk (.ed-mb, <600 px). Yalnız token; z-index token'la.
+   E4-ek: pencerede sonuç kartı düğmeleri --ck-h-md boyunda (btn-kucuk 28 px yerine), <600 px'te --dokunma; kartın birincili
+   bitti'de altlıkta; <600 px'te ayak düğmeleri --ck-h-lg (48 px). */
 
 /* ---- pencere ---- */
 .ed-dp>.dlg{inline-size:min(100%,var(--ed-dp-gen,34rem))}
@@ -49,6 +51,7 @@
 .ed-dp-kap .ed-disa-panel>h2,.ed-dp-kap .ed-disa-durum,.ed-dp-kap .ed-disa-ilerleme,.ed-dp-kap .ed-disa-iptal{display:none}
 .ed-dp-kap .ed-sonuc{padding-top:0;border-top:0}
 .ed-dp-kap .ed-sonuc-b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ed-dp-kap .ed-sonuc-sira .btn{min-block-size:var(--ck-h-md);padding-inline:var(--s3);font-size:var(--fs-14)}
 
 /* aktarma iptal onayı (pencere içinde) */
 .ed-dp-onay{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-inline-start:var(--odak-kalin) solid var(--danger);border-radius:var(--r-m);background:var(--danger-soft);color:var(--danger-on-soft)}
@@ -61,6 +64,10 @@
 @media (max-width:599.98px){
   /* dar ekranda alt alta; DOM sırası = görsel sıra (column-reverse yok, odak sırası görünenle aynı) */
   .ed-dp-alt{flex-direction:column;align-items:stretch}
+  .ed-dp-kap .ed-sonuc-sira{flex-direction:column;align-items:stretch}
+  /* E4-ek: dar ekranda ayak düğmeleri 48 px (STANDART modal ayağı, --ck-h-lg); kart düğmeleri ince işaretçide de 44 px */
+  .ed-dp-alt .btn,.ed-dp-onay-e .btn{min-block-size:var(--ck-h-lg)}
+  .ed-dp-kap .ed-sonuc-sira .btn{min-block-size:var(--dokunma)}
   .ed-dp-onay-e{flex-direction:column}
   .ed-dp-onay-e .btn{inline-size:100%}
   .ed-dp-yuzde{font:var(--t-24-o)}
