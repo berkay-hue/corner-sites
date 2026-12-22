@@ -106,10 +106,12 @@ test('kayıt durumu alanı: tek aria-live=polite (role=status değil), Kaydet il
 
 test('kirliKur: metin yalnız değişince yazılır; kirliyken Kaydet btn-ana + data-birincil, temizken btn-cizgi; smcBirincil yeniden çalışır', () => {
   const f = yorumsuz(islev(ED, 'kirliKur'));
-  assert.ok(f.includes("var m=k?T('kaydedilmedi'):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'')"));
+  // E10: otomatik kayıt yakında/sürüyorken kirli durum "Kaydediliyor…"
+  assert.ok(f.includes("var m=k?(KY&&KY.bekliyorMu()?T('kaydediliyor'):T('kaydedilmedi')):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'')"));
   assert.ok(f.includes('if(U.kayitDurum&&U.kayitDurum.textContent!==m)U.kayitDurum.textContent=m;'));
   // f32: boş projede (0 klip) Kaydet kirli olsa da ikincil; sayfanın birincili önizlemedeki "Bilgisayardan seç"
-  assert.ok(f.includes('var kb=U.kaydetB,kbB=k&&kl().length>0;'));
+  // E10: otomatik kayıt sağlıklıyken Kaydet ikincil (KY.elleGerek)
+  assert.ok(f.includes('var kb=U.kaydetB,kbB=k&&kl().length>0&&(!KY||KY.elleGerek());'));
   assert.ok(f.includes("kb.hasAttribute('data-birincil')!==kbB"), 'yalnız durum değişince dokunur');
   assert.ok(f.includes("kb.classList.toggle('btn-ana',kbB);kb.classList.toggle('btn-cizgi',!kbB)"));
   assert.ok(f.includes("if(kbB)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil')"));
@@ -122,7 +124,8 @@ test('kayıt başarısı: saat durum alanına yazılır, kabuk bandına "Kaydedi
   const i = ciplak.indexOf('S.kayitSaat=saatYaz();');
   assert.ok(i > 0 && i < ciplak.indexOf('S.kaydedildi=true;kirliKur();', i), 'saat kirliKur’dan önce');
   assert.ok(ciplak.includes("S.kaydedildi=false;S.kayitSaat='';"), 'proje açılınca sıfırlanır');
-  assert.ok(ciplak.includes("if(bd.uyari)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari')"));
+  // E10: otomatik turda boyut uyarısı her kayıtta bant açmaz; elle kayıtta yine bildirilir
+  assert.ok(ciplak.includes("if(bd.uyari&&!oto)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari')"));
   assert.ok(/new Intl\.DateTimeFormat\(DIL==='en'\?'en-GB':'tr-TR',\{hour:'2-digit',minute:'2-digit'\}\)/.test(ciplak));
   assert.ok(yorumsuz(islev(ED, 'saatYaz')).includes("try{return SF?SF.format(new Date()):''}catch(_){return ''}"), 'Intl yoksa boş → düz "Kaydedildi"');
 });
@@ -171,12 +174,12 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
 });
 
 test('?v: editor.css f16, editor.js f24, editor-ai-panel.js f7 — başlıklar ve TR/EN sayfalarda tek', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f20 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f34 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f21 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f35 '));
   assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f8 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.css?v=f20"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f34" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f21"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f35" defer').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor-ai-panel.js?v=f8" defer').length - 1, 1, dil);
     assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }

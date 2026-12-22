@@ -126,6 +126,6 @@ test('CSS: tehlike metni ve .kutu 16 px kabuktan (editor.css ezmesi yok), kod sa
   assert.match(oku('assets/editor-e6.css'), /\.ed8-alan \.ed-tuval\{max-height:60vh\}\n@media \(min-width:1100px\)\{\.ed8-alan\.ed8-genis \.ed-tuval\{max-height:50vh\}\}/);
   assert.ok(!/ed8-/.test(CSS), 'editor.css ed8 kuralı taşımaz');
   assert.ok(!/h2\.sr\{/.test(CSS), 'ölü .sr başlık kuralı yok (sr görünmez)');
-  assert.ok(CSS.startsWith('/* editor.css?v=f20 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f21 '));
   assert.ok(AIC.startsWith('/* editor-ai-panel.css?v=f5 '), 'AI panel CSS: puan 2. turda değişmedi, UX adım 4 ile f4');
 });

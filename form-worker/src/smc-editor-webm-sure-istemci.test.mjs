@@ -434,10 +434,10 @@ test('varlik.js değişmedi: yukle imzası ve ?v f1 (Kütüphane dahil sayfalard
   const VJ = oku('assets/varlik.js');
   assert.match(VJ, /function guncelle\(id,m\)\{return jsonIstek\('\/app\/varlik\/'\+encodeURIComponent\(id\),'POST',m\)\}/);
   assert.doesNotMatch(VJ, /E6c-ek-3/);
-  assert.match(ED, /^\/\* editor\.js\?v=f34 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f35 /);
   for (const p of ['editor.html', 'en/editor.html']) {
     const H = oku(p);
-    assert.equal(H.split('/assets/editor.js?v=f34" defer').length - 1, 1, p);
+    assert.equal(H.split('/assets/editor.js?v=f35" defer').length - 1, 1, p);
     assert.ok(!/\/assets\/editor\.js\?v=f(1[0-8]|[0-9])"/.test(H), p);
     assert.match(H, /\/assets\/varlik\.js\?v=f1"/, p);
   }

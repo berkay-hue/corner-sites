@@ -283,7 +283,7 @@ test('degBul / degIz: önce aynı nesne, sonra kayıtlı sırada aynı iz, sonra
 /* ---------- yükleme akışı yeniden kullanılır: dosyalarEkle deg kipi ---------- */
 function yukleOrtam(klipler, hazir) {
   const satirlar = [], uygulanan = [], eklenen = [];
-  const ctx = { S: { proje: { json: { klipler } } }, ORNEK: false, yerParti: 1, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz, d: { activeElement: null }, U: {},
+  const ctx = { S: { proje: { json: { klipler } } }, ORNEK: false, yerParti: 1, yukSay: 0, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz, d: { activeElement: null }, U: {},
     V: { TUR_MAX: { video: 50e6 }, boyutYaz: (n) => n + ' B', adTemiz: (n) => n, turBul: (t, n) => ({ tur: /png$/.test(n) ? 'gorsel' : 'video', mime: t }) },
     yerSatir: (ad) => { const r = { ad, iptal: false, durum() {}, hata(m) { r.h = m; }, kaldir() { r.k = true; } }; satirlar.push(r); return r; },
     dosyaHazirla: (q) => Promise.resolve(hazir(q)), hataOzet: () => {}, buyukMu: E.buyukMu,
@@ -353,7 +353,7 @@ test('birincil: boş projede Kaydet kirli olsa da ikincil (önizlemedeki "Bilgis
   const kb = new Dg('button'); kb.className = 'btn btn-cizgi';
   let birincil = 0;
   const ctx = { U: { kaydetB: kb, kayitDurum: new Dg('span') }, S: { proje: { json: { klipler: [] }, kayitli: 'x', ad: 'a', kayitliAd: 'a' }, kaydedildi: false },
-    C: { serilestir: () => 'y' }, T: T('tr'), cikisDinle: true, kok: { addEventListener() {}, removeEventListener() {}, smcBirincil: () => birincil++ } };
+    C: { serilestir: () => 'y' }, T: T('tr'), cikisDinle: true, KY: null, kok: { addEventListener() {}, removeEventListener() {}, smcBirincil: () => birincil++ } };
   ctx.kl = () => ctx.S.proje.json.klipler;
   vm.runInNewContext(islev(ED, 'kirliMi') + islev(ED, 'kirliKur'), ctx);
   vm.runInNewContext('kirliKur()', ctx);
@@ -436,7 +436,9 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
   const bas = '/* ---------------- f18 · Önizlemeden yükle + Klibi değiştir (Berkay 22.12) ---------------- */';
   const b = ECSS.slice(ECSS.indexOf(bas));
   const bas2 = '/* ---------------- f19 · Önizlemeden yükle inceleme ---------------- */';
-  assert.ok(ECSS.indexOf(bas) > 0 && ECSS.indexOf(bas2) > ECSS.indexOf(bas) && ECSS.lastIndexOf('/* ----------------') === ECSS.indexOf(bas2), 'dosya sonunda bölüm başlıklarıyla');
+  // E10 (UX adım 10) bölümü f19'un ardından gelir (yeni kurallar dosya sonunda bölüm başlığıyla)
+  const bas3 = '/* ---------------- UX adım 10 (E10) · güvenli kayıt ---------------- */';
+  assert.ok(ECSS.indexOf(bas) > 0 && ECSS.indexOf(bas2) > ECSS.indexOf(bas) && ECSS.indexOf(bas3) > ECSS.indexOf(bas2) && ECSS.lastIndexOf('/* ----------------') === ECSS.indexOf(bas3), 'dosya sonunda bölüm başlıklarıyla');
   assert.ok(b.includes('.ed-tuval-k--bos>.ed-tuval,.ed-tuval-k--bos>.ed-oniz-bos{grid-area:1 / 1}'));
   assert.match(b, /\.ed-oniz-bos\{position:relative;[^}]*color:var\(--renk-gc-gece-fg\)/);
   assert.ok(!/--focus:/.test(b), 'odak halkası kabuk .ters bağlamından (elle --focus yok)');
@@ -463,14 +465,14 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
   assert.match(oku('assets/tokens.css'), /--renk-gc-gece-bg:#0b1622;/);
 });
 
-test('?v: editor.js f34, editor.css f20, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f34 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f20 '));
+test('?v: editor.js f35, editor.css f21, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(ED.startsWith('/* editor.js?v=f35 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f21 '));
   assert.ok(oku('assets/editor-disa-pencere.js').startsWith('/* editor-disa-pencere.js?v=f13 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f34" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor.css?v=f20"').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.js?v=f35" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.css?v=f21"').length - 1, 1, f);
     assert.equal(h.split('/assets/editor-disa-pencere.js?v=f13" defer').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f3[0-3]"|\/assets\/editor\.css\?v=f1[6-9]"|\/assets\/editor-disa-pencere\.js\?v=f1[0-2]"/.test(h), f + ' eski ?v');
   }
@@ -518,7 +520,7 @@ test('inceleme: boş projede ilk eklemeden sonra odak yeni klibe (gizlenen düğ
   const alan = new Dg('div'), dug = new Dg('button'); alan.appendChild(dug);
   alan.contains = (x) => { for (let n = x; n; n = n.parentNode) if (n === alan) return true; return false; };
   const odak = [];
-  const ctx = { S: { proje: { json: { klipler: [] } } }, ORNEK: false, yerParti: 1, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz,
+  const ctx = { S: { proje: { json: { klipler: [] } } }, ORNEK: false, yerParti: 1, yukSay: 0, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz,
     d: { activeElement: dug }, U: { bosO: alan },
     V: { TUR_MAX: { video: 50e6 }, boyutYaz: (n) => n + ' B', adTemiz: (n) => n, turBul: (t) => ({ tur: 'video', mime: t }) },
     yerSatir: () => ({ iptal: false, durum() {}, hata() {}, kaldir() {} }), dosyaHazirla: () => Promise.resolve({ k: Cz.klipYap({ id: 5, tur: 'video', sure: 4 }) }),
