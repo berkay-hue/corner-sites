@@ -275,11 +275,11 @@ test('editor.js: klipKur bicim yazar, tüm ekleme yolları klipKur kullanır; We
 test('?v: editor-disa.js f8, editor-disa-pencere.js f3, editor.js f15 — dosya başlıkları ve TR/EN sayfa sırası', () => {
   assert.match(DISA, /^\/\* editor-disa\.js\?v=f8 /);
   assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f11 /);
-  assert.match(ED, /^\/\* editor\.js\?v=f31 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f32 /);
   for (const [dil, H] of Object.entries(SAYFA)) {
     const i = (s) => H.indexOf('/assets/' + s + '" defer></script>');
-    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f11', 'editor.js?v=f31']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
-    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f11') && i('editor-disa-pencere.js?v=f11') < i('editor.js?v=f31'), dil + ' sıra');
+    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f11', 'editor.js?v=f32']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
+    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f11') && i('editor-disa-pencere.js?v=f11') < i('editor.js?v=f32'), dil + ' sıra');
     assert.ok(!/editor-disa\.js\?v=f[67]"|editor-disa-pencere\.js\?v=f[12]"|editor\.js\?v=f1[34]"/.test(H), dil + ' eski ?v kalmadı');
   }
 });
@@ -325,14 +325,15 @@ test('E6c-ek-2 pencere: uyarı satırı "i" simgesi + kendi rengi; hata/uyarı s
 });
 
 /* ---------------- canlı puanlamadan küçük düzeltmeler ---------------- */
-test('puanlama: AI paneli Kurgula/Düzelt/Gönder ikincil (btn-cizgi); boş durumda PC düğmesi ikincil; boş seçici çubuğu gizli', () => {
+test('puanlama: AI paneli Kurgula/Düzelt/Gönder ikincil (btn-cizgi); boş projede PC düğmesi önizleme alanının birincili (f32, Berkay 22.12); boş seçici çubuğu gizli', () => {
   const AP = oku('assets/editor-ai-panel.js');
   for (const s of ['eap-kurgula', 'eap-duzelt', 'eap-gb-gonder']) {
     assert.match(AP, new RegExp("'btn btn-cizgi btn-kucuk " + s + "'"), s);
     assert.ok(!AP.includes("'btn btn-ana btn-kucuk " + s + "'"), s + ' btn-ana kalmadı');
   }
   const ciplak = ED.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  assert.match(ciplak, /bosPc=dugme\('btn btn-cizgi',T\('pc_sec'\),\{id:'ed6-bos-pc'\}\)/);
+  assert.match(ciplak, /bosPc=dugme\('btn btn-ana',T\('pc_sec'\),\{id:'ed6-bos-pc','data-birincil':''\}\)/);
+  assert.match(ciplak, /bosKut=dugme\('btn btn-cizgi',T\('kut_sec'\),\{id:'ed6-bos-kut'\}\)/);
   assert.match(ciplak, /if\(secCubuk\)secCubuk\.hidden=!secIz\.children\.length;/);
   assert.match(oku('assets/editor-e6.css'), /\.ed6-sec-cubuk\[hidden\][^{]*\{display:none\}/);
 });

@@ -72,8 +72,9 @@ test('seçici JS: birincil alt bilgiye eklenir (data-ck-birincil, 0 seçimde ari
   assert.ok(ciplak.includes("var secDip=el('div','ed-sec-dip');"));
   assert.ok(ciplak.includes('dAlt.parentNode.insertBefore(secDip,dAlt);secDip.appendChild(secCubuk);secDip.appendChild(dAlt);dAlt.appendChild(secCokB)'), 'birincil Kapat ile aynı satırda, ikisi tek yapışkan dipte');
   assert.ok(!ciplak.includes('secCubuk.appendChild(secCokB)'), 'birincil artık ipucu çubuğunda değil');
-  assert.ok(ciplak.includes("var sm=n?T('sec_secildi',{n:n}):T('sec_neden')"), '0 seçimde neden yazılı');
-  assert.ok(ciplak.includes("secCokB.textContent=n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok')"));
+  // f32: değiştirme kipinde (secDeg) neden ve düğme metni kendi anahtarlarıyla; ekleme kipi aynı
+  assert.ok(ciplak.includes("var sm=n?T('sec_secildi',{n:n}):T(secDeg?'degistir_sec_neden':'sec_neden')"), '0 seçimde neden yazılı');
+  assert.ok(ciplak.includes("secCokB.textContent=secDeg?T(n?'degistir_uygula':'degistir_sec_yok'):(n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok'))"));
   assert.ok(ciplak.includes('if(secCokB)secCokB.hidden=!secIz.children.length;'), 'boş Kütüphane: alt bilgide yalnız Kapat (boş durumun kendi birincili var)');
 });
 
@@ -107,9 +108,11 @@ test('kirliKur: metin yalnız değişince yazılır; kirliyken Kaydet btn-ana + 
   const f = yorumsuz(islev(ED, 'kirliKur'));
   assert.ok(f.includes("var m=k?T('kaydedilmedi'):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'')"));
   assert.ok(f.includes('if(U.kayitDurum&&U.kayitDurum.textContent!==m)U.kayitDurum.textContent=m;'));
-  assert.ok(f.includes("kb.hasAttribute('data-birincil')!==k"), 'yalnız durum değişince dokunur');
-  assert.ok(f.includes("kb.classList.toggle('btn-ana',k);kb.classList.toggle('btn-cizgi',!k)"));
-  assert.ok(f.includes("if(k)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil')"));
+  // f32: boş projede (0 klip) Kaydet kirli olsa da ikincil; sayfanın birincili önizlemedeki "Bilgisayardan seç"
+  assert.ok(f.includes('var kb=U.kaydetB,kbB=k&&kl().length>0;'));
+  assert.ok(f.includes("kb.hasAttribute('data-birincil')!==kbB"), 'yalnız durum değişince dokunur');
+  assert.ok(f.includes("kb.classList.toggle('btn-ana',kbB);kb.classList.toggle('btn-cizgi',!kbB)"));
+  assert.ok(f.includes("if(kbB)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil')"));
   assert.ok(f.includes("if(typeof kok.smcBirincil==='function')kok.smcBirincil()"));
   assert.ok(!/data-ck-birincil/.test(f), 'data-ck-birincil panel.js isaretle()’nin işi (tek öğe)');
 });
@@ -139,7 +142,8 @@ test('liste görünümünde dışa aktar yuvası gizli; proje açılınca (ed8Ku
 });
 
 test('0 klipte dışa aktar pasif ve nedeni yazılı: boş bırakma alanında #ed-disa-neden, düğmeye aria-describedby', () => {
-  assert.ok(ciplak.includes("bosP.appendChild(el('p','ince ed6-bos-not ed-disa-neden',T('disa_neden'),{id:'ed-disa-neden'}))"));
+  // f32: neden boş çizelge şeridinin tek satırında (eski büyük bırakma kutusu önizlemeye taşındı)
+  assert.ok(ciplak.includes("bosSatir.appendChild(el('span','ed-disa-neden',T('disa_neden'),{id:'ed-disa-neden'}));"));
   const f = yorumsuz(islev(ED, 'disaDurum'));
   assert.ok(f.includes('disaB.disabled=!S.proje||!kl().length||!!DS;'));
   assert.ok(f.includes("if(S.proje&&!kl().length&&!DS&&d.getElementById('ed-disa-neden'))disaB.setAttribute('aria-describedby','ed-disa-neden');else disaB.removeAttribute('aria-describedby')"));
@@ -167,12 +171,12 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
 });
 
 test('?v: editor.css f16, editor.js f24, editor-ai-panel.js f7 — başlıklar ve TR/EN sayfalarda tek', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f17 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f31 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f18 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f32 '));
   assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f8 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.css?v=f17"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f31" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f18"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f32" defer').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor-ai-panel.js?v=f8" defer').length - 1, 1, dil);
     assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }

@@ -1,4 +1,4 @@
-/* editor.js?v=f31 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f32 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -33,6 +33,15 @@
    f31 (UX adım 6 inceleme): yüzen not sayacın sağından başlar, sayaç gizlenmez (editor-e6.css); telefonda alt çubuğun üstündeki
      "Bu konumda bölünemez" notu 8 sn sonra kalkar (fare üstünde / odakta beklerken kalmaz); mıknatıs açıklamasında "Mac'te Option";
      EN sınır aşımında tek klip "Delete 1 clip".
+   f32 (Berkay 22.12, önizlemeden yükle): boş projede (0 klip) siyah önizleme alanı yükleme alanıdır (#ed-oniz-bos: simge, "Videolarını
+     buraya bırak", birincil "Bilgisayardan seç" — boş projede sayfanın tek birinciliyse o; Kaydet kirli olsa da ikincil —, ikincil
+     "Kütüphaneden seç", biçim/boyut ve Kütüphane notu); alanın boş yerine tıklama dosya seçiciyi açar, sürüklerken alan vurgulanır
+     (sayfa kaplaması yerine). Boş projede oynat satırı ve alttaki ekle grubu gizli; çizelgede büyük kesikli kutu yerine ince şerit
+     "Klip ekleyince burada sıralanır." + dışa aktarma nedeni (#ed-disa-neden). Klip varken alt grup: "Bilgisayardan ekle" ·
+     "Kütüphaneden ekle" · "Klibi değiştir" (kit açılır paneli: Bilgisayardan · Kütüphaneden; yalnız tek klip seçiliyken etkin, değilse
+     aria-disabled + nedeni title/aria-describedby, pasife dokunma nedeni duyurur). Değiştirme aynı yükleme/Kütüphane akışını kullanır
+     (dosyalarEkle deg / secAc deg kipi: tek seçim, "Bununla değiştir"); klipDegistir kaynak, tür, kesim, süre ve biçimi yeniler, sıra
+     ve öbür alanlar (ses, AI/geçiş, etiket) kalır; tek geri al adımı. Proje JSON şeması ve sunucu değişmedi.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -106,7 +115,7 @@ var M={tr:{
   durdur:'Duraklat',
   konum:'Oynatma konumu',
   kutuphane:'Kütüphaneden ekle',
-  bilgisayar:'Bilgisayardan yükle',
+  bilgisayar:'Bilgisayardan ekle',
   dosya_sec:'Video ya da görsel dosyası seç',
   cizelge:'Zaman çizelgesi',
   cizelge_ipucu:'Klibi seçip Alt + sol/sağ okla taşı, Delete ile sil. Fareyle sürükleyerek de sıralayabilirsin.',
@@ -265,7 +274,20 @@ var M={tr:{
   sec_neden:'Henüz seçim yok. Eklemek için en az bir öğe seç.',
   birak_kapali:'Dosya eklemek için önce açık pencereyi kapat.',
   birak_mesgul:'Önceki dosyalar hâlâ hazırlanıyor; bitince yeniden bırak.',
-  kisayol_ipucu:'Kısayollar: S böl, Boşluk oynat, Delete sil, Cmd/Ctrl+Z geri al.'
+  kisayol_ipucu:'Kısayollar: S böl, Boşluk oynat, Delete sil, Cmd/Ctrl+Z geri al.',
+  ekle_grup:'Klip ekle',
+  cizelge_bos:'Klip ekleyince burada sıralanır.',
+  degistir:'Klibi değiştir',
+  degistir_pc:'Bilgisayardan',
+  degistir_kut:'Kütüphaneden',
+  degistir_neden:'Değiştirmek için çizelgeden bir klip seç.',
+  degistir_tek:'Değiştirmek için yalnız bir klip seç.',
+  degistirildi:'Klip {n} değiştirildi.',
+  degistir_kayip:'Klip bu arada değiştiği için yerine konmadı. Yüklediğin dosya Kütüphanende.',
+  degistir_ipucu:'Seçili klibin yerine koyacağın öğeyi seç. Kesim yeni dosyaya göre baştan ayarlanır; metin, ses ve geçişler kalır.',
+  degistir_uygula:'Bununla değiştir',
+  degistir_sec_yok:'Değiştirmek için seç',
+  degistir_sec_neden:'Henüz seçim yok. Yerine koymak için bir öğe seç.'
 },en:{
   projeler:'Projects',
   yeni:'New project',
@@ -295,7 +317,7 @@ var M={tr:{
   durdur:'Pause',
   konum:'Playhead',
   kutuphane:'Add from library',
-  bilgisayar:'Upload from computer',
+  bilgisayar:'Add from computer',
   dosya_sec:'Choose a video or image file',
   cizelge:'Timeline',
   cizelge_ipucu:'Select a clip, move it with Alt + left/right arrow and delete it with Delete. You can also drag to reorder.',
@@ -454,7 +476,20 @@ var M={tr:{
   sec_neden:'Nothing selected yet. Select at least one item to add.',
   birak_kapali:'Close the open window first to add files.',
   birak_mesgul:'The previous files are still being set up; drop again when it finishes.',
-  kisayol_ipucu:'Shortcuts: S split, Space play, Delete remove, Cmd/Ctrl+Z undo.'
+  kisayol_ipucu:'Shortcuts: S split, Space play, Delete remove, Cmd/Ctrl+Z undo.',
+  ekle_grup:'Add clip',
+  cizelge_bos:'Clips line up here once you add them.',
+  degistir:'Replace clip',
+  degistir_pc:'From computer',
+  degistir_kut:'From library',
+  degistir_neden:'Select a clip in the timeline to replace it.',
+  degistir_tek:'Select just one clip to replace it.',
+  degistirildi:'Clip {n} replaced.',
+  degistir_kayip:'The clip changed in the meantime, so it wasn’t replaced. Your file is in your Library.',
+  degistir_ipucu:'Pick the item to put in place of the selected clip. The trim resets to the new file; text, audio and transitions stay.',
+  degistir_uygula:'Replace with this',
+  degistir_sec_yok:'Select to replace',
+  degistir_sec_neden:'Nothing selected yet. Select one item to put in its place.'
 }};
 var HEVC_TIP='video/mp4; codecs="hvc1"',BEKLE_MS=15000,YOKLA_MS=8000;
 
@@ -667,6 +702,17 @@ function dosyaSurukleMi(dt){
 }
 /* H11: video boyut ön denetimi (sınır varlik.js TUR_MAX'tan okunur, sabit yazılmaz) */
 function buyukMu(f,max){return !!f&&typeof f.size==='number'&&typeof max==='number'&&max>0&&f.size>max}
+/* f32 (Berkay 22.12) Klibi değiştir: i. klibin kaynağı yeni klipten gelir. Kaynak, tür, kesim (bas/bit), kaynak süresi ve WebM biçimi
+   yeniden yazılır (kesim yeni dosyanın tamamına, görselde varsayılan görsel süresine döner); öbür alanlar (klip sesi, AI/geçiş bilgisi,
+   sahne etiketi, sunucunun koruduğu bilinmeyen alanlar) aynen kalır. Sıra değişmez. Geçersiz girdide AYNI dizi (kirli sayılmaz). */
+var DEGISIR_ALAN=['kaynak','tur','bas','bit','sure','bicim'];
+function klipDegistir(k,i,yeni){
+  if(!Array.isArray(k)||!Number.isInteger(i)||i<0||i>=k.length||!yeni||typeof yeni!=='object'||typeof yeni.kaynak!=='string'||!yeni.kaynak)return k;
+  var e=k[i],o={},a;
+  if(e&&typeof e==='object')for(a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&DEGISIR_ALAN.indexOf(a)<0)o[a]=e[a];
+  DEGISIR_ALAN.forEach(function(x){if(yeni[x]!==undefined)o[x]=yeni[x]});
+  var y=k.slice();y[i]=o;return y;
+}
 /* tek tuş kısayolu (S böl, Boşluk oynat, Delete/Backspace sil): değiştirici tuşla ya da tekrar eden basışta yok */
 function tekTus(ev){
   if(!ev||ev.metaKey||ev.ctrlKey||ev.altKey||ev.repeat)return null;
@@ -1272,7 +1318,7 @@ function basla(a){
     var IKON={gorsel:['M3 5h18v14H3z','M8.5 10a1.5 1.5 0 1 0 0-.01','M21 15l-5-5L5 19'],video:['M3 6h13v12H3z','M16 10l5-3v10l-5-3'],
       geri:['M9 14L4 9l5-5','M4 9h11a5 5 0 0 1 0 10h-3'],yinele:['M15 14l5-5-5-5','M20 9H9a5 5 0 0 0 0 10h3'],
       bol:['M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0','M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0','M20 4L8.12 15.88','M14.47 14.48L20 20','M8.12 8.12L12 12'],
-      sil:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6'],yukle:['M12 15V4','M7 9l5-5 5 5','M4 15v5h16v-5']};
+      sil:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6'],yukle:['M12 15V4','M7 9l5-5 5 5','M4 15v5h16v-5'],asagi:['m6 9 6 6 6-6']};
     function ikon(ad){
       var NS='http://www.w3.org/2000/svg',s=d.createElementNS(NS,'svg');
       s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');s.setAttribute('class','ed-ikon');
@@ -1301,9 +1347,10 @@ function basla(a){
          panel.js isaretle() data-ck-birincil'i tek öğeye verir, hemen çağrılır ki geçişte iki dolu düğme görünmesin. */
       var m=k?T('kaydedilmedi'):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'');
       if(U.kayitDurum&&U.kayitDurum.textContent!==m)U.kayitDurum.textContent=m;
-      var kb=U.kaydetB;
-      if(kb&&kb.hasAttribute('data-birincil')!==k){kb.classList.toggle('btn-ana',k);kb.classList.toggle('btn-cizgi',!k);
-        if(k)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil');
+      // f32: boş projede (0 klip) sayfanın birincili önizlemedeki "Bilgisayardan seç"; Kaydet kirli olsa da ikincil kalır
+      var kb=U.kaydetB,kbB=k&&kl().length>0;
+      if(kb&&kb.hasAttribute('data-birincil')!==kbB){kb.classList.toggle('btn-ana',kbB);kb.classList.toggle('btn-cizgi',!kbB);
+        if(kbB)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil');
         if(typeof kok.smcBirincil==='function')kok.smcBirincil()}
     }
     function saatYaz(){try{return SF?SF.format(new Date()):''}catch(_){return ''}}
@@ -1510,7 +1557,22 @@ function basla(a){
       var tuval=el('canvas','ed-tuval',null,{role:'img','aria-label':O.metin(DIL,'tuval')});
       var tNot=el('p','ed-tuval-not',null,{role:'status'});tNot.hidden=true;
       var medya=el('div','ed-medya',null,{'aria-hidden':'true'});
-      tk.appendChild(tuval);tk.appendChild(tNot);on.appendChild(tk);on.appendChild(medya);
+      tk.appendChild(tuval);tk.appendChild(tNot);
+      /* f32 (Berkay 22.12): boş projede siyah önizleme alanının kendisi yükleme alanı. Tuval yerinde kalır (oran kutuyu boyutlandırmaya
+         devam eder), alan onun üstüne aynı hücreye yığılır. Alanın boş yerine tıklama dosya seçiciyi açar; düğmeler kendi işini yapar
+         (çift açılma yok); alan sekme durağı değil, düğmeler odaklanır. Bırakma sayfa düzeyinde (sona ekler); sürüklerken bu alan vurgulanır. */
+      var bosO=el('div','ed-oniz-bos',null,{id:'ed-oniz-bos',role:'group','aria-labelledby':'ed-oniz-bos-b'});bosO.hidden=true;
+      bosO.appendChild(ikon('yukle'));
+      bosO.appendChild(el('p','ed-oniz-bos-b',T('birak_b'),{id:'ed-oniz-bos-b'}));
+      var bosE=el('div','ed-oniz-bos-eylem');
+      var bosPc=dugme('btn btn-ana',T('pc_sec'),{id:'ed6-bos-pc','data-birincil':''}),bosKut=dugme('btn btn-cizgi',T('kut_sec'),{id:'ed6-bos-kut'});
+      bosE.appendChild(bosPc);bosE.appendChild(bosKut);bosO.appendChild(bosE);
+      var vmax=V.TUR_MAX&&V.TUR_MAX.video;
+      bosO.appendChild(el('p','ed-oniz-bos-not',T('birak_not',{mb:typeof V.boyutYaz==='function'&&vmax?V.boyutYaz(vmax,DIL):'50 MB'})));
+      bosO.appendChild(el('p','ed-oniz-bos-not ed-oniz-bos-kut',T('kutuphane_not')));
+      bosO.appendChild(el('p','ed-oniz-bos-m',T('kaplama'),{'aria-hidden':'true'}));
+      tk.appendChild(bosO);
+      on.appendChild(tk);on.appendChild(medya);
       var oy=el('div','ed-oynat-sira');
       var oynatB=dugme('btn btn-cizgi btn-kucuk ed-oynat',T('oynat'),{'aria-pressed':'false'});
       var zaman=el('span','ed-zaman','');
@@ -1523,12 +1585,28 @@ function basla(a){
         if(SB.ORAN.indexOf(v)<0||v===S.proje.json.oran)return;jsonKur({oran:v});degisti(false)}));
       ayar.appendChild(seg('ed-kip',T('kip'),[['kapla',T('kapla')],['sigdir',T('sigdir')]],kipAl(js),function(v){
         if(v!=='kapla'&&v!=='sigdir'||v===kipAl(S.proje.json))return;jsonKur({kip:v});degisti(false)}));
-      var ekle=el('div','ed-ekle');
-      var kutB=dugme('btn btn-cizgi',T('kutuphane'),{id:'ed-kutuphane'});
+      /* f32: klip varken önizlemenin altında iki iş — ekle (Bilgisayardan · Kütüphaneden, sırası boş alanla aynı) ve Klibi değiştir
+         (kit açılır paneli: Bilgisayardan · Kütüphaneden; yalnız tek klip seçiliyken etkin, değilse aria-disabled + nedeni title ve
+         aria-describedby). Boş projede grup gizli: aynı iş önizleme alanında. Mobil alt çubuğun "Ekle"si #ed-kutuphane'yi tıklar (gizliyken de). */
+      var ekle=el('div','ed-ekle',null,{role:'group','aria-label':T('ekle_grup')});
       var pcB=dugme('btn btn-cizgi',T('bilgisayar'),{id:'ed-bilgisayar'});
-      var dosyaI=el('input','ck-gizli',null,{type:'file',multiple:'',tabindex:'-1','aria-label':T('dosya_sec'),
-        accept:'video/mp4,video/quicktime,video/webm,.mov,image/png,image/jpeg,image/webp'});
-      ekle.appendChild(kutB);ekle.appendChild(pcB);ekle.appendChild(dosyaI);
+      var kutB=dugme('btn btn-cizgi',T('kutuphane'),{id:'ed-kutuphane'});
+      var KABUL='video/mp4,video/quicktime,video/webm,.mov,image/png,image/jpeg,image/webp';
+      var dosyaI=el('input','ck-gizli',null,{type:'file',multiple:'',tabindex:'-1','aria-label':T('dosya_sec'),accept:KABUL});
+      var dosyaD=el('input','ck-gizli',null,{type:'file',tabindex:'-1','aria-label':T('dosya_sec'),accept:KABUL,id:'ed-degistir-dosya'});
+      var degK=el('div','ck-acilir ed-degistir-k');
+      var degB=dugme('btn btn-cizgi ed-degistir',T('degistir'),{id:'ed-degistir','data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':'ed-degistir-p','aria-describedby':'ed-degistir-neden'});
+      degB.appendChild(ikon('asagi'));
+      // Klibi değiştir: pasifken ok tuşu paneli açmaz (kit tıklamayı zaten keser; bu dinleyici kit bağlamasından ÖNCE kurulur)
+      degB.addEventListener('keydown',function(ev){if(degB.getAttribute('aria-disabled')==='true'&&(ev.key==='ArrowDown'||ev.key==='ArrowUp')){ev.preventDefault();ev.stopImmediatePropagation()}});
+      var degP=el('div','ck-acilir__panel ck-acilir__panel--sol ed-degistir-p',null,{id:'ed-degistir-p'});degP.hidden=true;
+      var degUl=el('ul','ck-acilir__liste',null,{'aria-label':T('degistir')});
+      var degPc=dugme('ck-acilir__oge',T('degistir_pc'),{id:'ed-degistir-pc'}),degKut=dugme('ck-acilir__oge',T('degistir_kut'),{id:'ed-degistir-kut','aria-haspopup':'dialog'});
+      [degPc,degKut].forEach(function(b){var li=el('li');li.appendChild(b);degUl.appendChild(li)});
+      degP.appendChild(degUl);
+      var degN=el('span','sr','',{id:'ed-degistir-neden'});
+      degK.appendChild(degB);degK.appendChild(degP);degK.appendChild(degN);
+      ekle.appendChild(pcB);ekle.appendChild(kutB);ekle.appendChild(degK);ekle.appendChild(dosyaI);ekle.appendChild(dosyaD);
       // E6a yükleme yer tutucuları (dosya başına satır: ad, durum, ilerleme, İptal / Kaldır). Çizelge bölümünde, araç çubuğunun
       // altında durur (dosyalar oraya bırakılır; 360 px'te de görüş alanında); eski genel "yükleniyor" çubuğunun yerine geçer
       var yerK=el('div','ed6-yer-k',null,{role:'group','aria-labelledby':'ed6-yer-b'});yerK.hidden=true;
@@ -1547,18 +1625,13 @@ function basla(a){
       // E6b görsel iz (editor-iz.js): yüklendiyse #ed-cizelge izin içindeki liste kutusudur; yüklenmezse yukarıdaki düğme listesi yedektir
       var iz=IZ?IZ.kur(d,izSecenek()):null;
       if(iz){ol=iz.ol;U.iz=iz;kI.hidden=true;ipP.textContent=T('cizelge_ipucu_iz');var kL=oy.querySelector('label[for="ed-konum"]');if(kL)kL.hidden=true;arac.mk.hidden=false}
-      // E6a boş durum: bırakma alanı + iki seçim düğmesi (eski tek satırlık bos_cizelge metninin yerine)
-      var bosP=el('div','ed6-bos',null,{id:'ed6-bos'});
-      bosP.appendChild(ikon('yukle'));
-      bosP.appendChild(el('p','ed6-bos-b',T('birak_b')));
-      bosP.appendChild(el('p','ince ed6-bos-alt',T('birak_alt')));
-      var bosE=el('div','ed6-bos-eylem');
-      var bosPc=dugme('btn btn-cizgi',T('pc_sec'),{id:'ed6-bos-pc'}),bosKut=dugme('btn btn-cizgi',T('kut_sec'),{id:'ed6-bos-kut'});
-      bosE.appendChild(bosPc);bosE.appendChild(bosKut);bosP.appendChild(bosE);
-      var vmax=V.TUR_MAX&&V.TUR_MAX.video;
-      bosP.appendChild(el('p','ince ed6-bos-not',T('birak_not',{mb:typeof V.boyutYaz==='function'&&vmax?V.boyutYaz(vmax,DIL):'50 MB'})));
-      bosP.appendChild(el('p','ince ed6-bos-not',T('kutuphane_not')));
-      bosP.appendChild(el('p','ince ed6-bos-not ed-disa-neden',T('disa_neden'),{id:'ed-disa-neden'}));   // UX adım 1 (E1): 0 klipte dışa aktarma nedeni
+      // f32: boş çizelge ince şerit + tek satır (bırakma alanı ve seçim düğmeleri önizlemeye taşındı). UX adım 1 (E1): 0 klipte dışa
+      // aktarma nedeni (#ed-disa-neden, dışa aktar düğmesinin aria-describedby'ı) aynı satırda kalır
+      var bosP=el('div','ed-cizelge-bos',null,{id:'ed6-bos'});
+      var bosSatir=el('p','ince ed-cizelge-bos-m');
+      bosSatir.appendChild(el('span',null,T('cizelge_bos')));bosSatir.appendChild(d.createTextNode(' '));
+      bosSatir.appendChild(el('span','ed-disa-neden',T('disa_neden'),{id:'ed-disa-neden'}));
+      bosP.appendChild(bosSatir);
       cb.appendChild(iz?iz.k:ol);cb.appendChild(bosP);cb.appendChild(ipP);bol.appendChild(cb);
       // seçili klip
       var sk=el('section','ed-secili',null,{'aria-labelledby':'ed-secili-b'});
@@ -1581,6 +1654,7 @@ function basla(a){
       if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(ayar);
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.kutB=kutB;U.ad=adI;
       U.metinUl=mUl;U.metinBos=mBos;U.metinEkle=mEkleB;U.arac=arac;U.cb=cb;U.yerK=yerK;U.yer=yerUl;U.pcB=pcB;
+      U.tk=tk;U.oy=oy;U.ekle=ekle;U.bosO=bosO;U.bosPc=bosPc;U.degB=degB;U.degP=degP;U.degN=degN;
 
       // olaylar
       geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){terkSor('cik',geri,function(){listeGoster(true)});return}listeGoster(true)});
@@ -1600,6 +1674,16 @@ function basla(a){
       dosyaI.addEventListener('change',function(){var f=Array.prototype.slice.call(dosyaI.files||[]);dosyaI.value='';dosyalarEkle(f)});
       bosPc.addEventListener('click',function(){pcB.click()});
       bosKut.addEventListener('click',function(){secAc(bosKut)});
+      // alanın boş yerine tıklama = Bilgisayardan seç (düğmeler kendi işini yapar; ikisi birden açılmaz)
+      bosO.addEventListener('click',function(ev){var t=ev.target;if(t&&t.closest&&t.closest('button'))return;pcB.click()});
+      degPc.addEventListener('click',function(){
+        if(ORNEK){a.bildir(T('ornek'),'bilgi');return}
+        var h=degHedefAl();if(!h)return;degBekle=h;degB.focus();dosyaD.click();
+      });
+      degKut.addEventListener('click',function(){var h=degHedefAl();if(h)secAc(degB,h)});
+      dosyaD.addEventListener('change',function(){var f=Array.prototype.slice.call(dosyaD.files||[]),h=degBekle;dosyaD.value='';degBekle=null;
+        if(f.length&&h)dosyalarEkle(f.slice(0,1),null,h)});
+      degPasifDinle();
       // E6a tek tuş kısayolları: yalnız düzenleme kapları (önizleme + ayarlar, çizelge) dinler, yazı alanında çalışmaz
       duzen.addEventListener('keydown',tekTusDinle);cb.addEventListener('keydown',tekTusDinle);
       geriTusKur();
@@ -1935,8 +2019,9 @@ function basla(a){
     /* f10 (E1r): AI Video'dan "Editörde düzenle" ile gelen klip sahne etiketini (x.etiket, sunucu olduğu gibi saklar) taşır; çizelgede ve seçili klipte gösterilir */
     function klipEtiket(x){return x&&typeof x.etiket==='string'?x.etiket.replace(/\s+/g,' ').trim().slice(0,80):''}
     function cizelgeCiz(odakla){
+      ekleCiz();
       if(U.iz){var kz=kl();U.bos.hidden=kz.length>0;U.iz.ciz({klipler:kz,secili:secIndeksler(),aktif:S.sec,t:P?P.t():0,odakla:!!odakla});
-        aiVurguUygula();if(odakla&&!(S.sec>=0&&S.sec<kz.length)&&U.kutB)U.kutB.focus();return}
+        aiVurguUygula();if(odakla&&!(S.sec>=0&&S.sec<kz.length))ekleOdak();return}
       var ol=U.ol,k=kl();temizle(ol);U.bos.hidden=k.length>0;
       k.forEach(function(x,i){
         var li=el('li','ed-klip'+(i===S.sec?' ed-klip--secili':''));li.draggable=true;
@@ -1974,7 +2059,7 @@ function basla(a){
         ol.appendChild(li);
       });
       aiVurguUygula();
-      if(odakla){var bs=ol.querySelectorAll('.ed-klip-sec');if(S.sec>=0&&bs[S.sec])bs[S.sec].focus();else if(U.kutB)U.kutB.focus()}
+      if(odakla){var bs=ol.querySelectorAll('.ed-klip-sec');if(S.sec>=0&&bs[S.sec])bs[S.sec].focus();else ekleOdak()}
     }
     function secKur(i,coklu){
       var k=kl();if(i<0||i>=k.length)return;S.sec=i;S.secler=Array.isArray(coklu)&&coklu.length>1?coklu.slice():null;
@@ -2026,6 +2111,43 @@ function basla(a){
       if(y===k){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return false}
       jsonKur({klipler:y});S.sec=y.length-1;degisti(false);duyur(T('eklendi'));return true;
     }
+    /* ---- f32 (Berkay 22.12) Klibi değiştir ---- */
+    // hedef klip nesnesiyle tutulur: yükleme sürerken klip taşınırsa yeni yerinde değişir; silinir ya da başka bir düzenlemeyle yeni
+    // nesneye dönerse yerine konmaz (yanlış klibin üstüne yazılmaz), dosya Kütüphanede kalır ve bu söylenir
+    var degBekle=null,degPasifKur=false;
+    function degHedefAl(){var k=kl(),s=secIndeksler();return s.length===1&&k[s[0]]?{x:k[s[0]]}:null}
+    function degNeden(){var s=secIndeksler();return s.length===1?'':T(s.length>1?'degistir_tek':'degistir_neden')}
+    function degistirUygula(h,yeni,hevc){
+      var k=kl(),i=h?k.indexOf(h.x):-1;
+      if(i<0){a.bildir(T('degistir_kayip'),'uyari');return false}
+      var y=klipDegistir(k,i,yeni);if(y===k)return false;
+      jsonKur({klipler:y});S.sec=i;degisti(false);duyur(T('degistirildi',{n:i+1}));
+      eklemeUyar([y[i]],hevc);return true;
+    }
+    // pasif "Klibi değiştir"e tıklama/dokunma sessiz kalmaz (dokunmatikte title görünmez): neden kabukta duyurulur. Kit aria-disabled
+    // tıklamasını document yakalamada durdurur; bu yüzden pencere yakalamada (bolPasifDinle gibi, sayfa başına bir dinleyici)
+    function degPasifDinle(){
+      if(degPasifKur)return;degPasifKur=true;
+      kok.addEventListener('click',function(ev){
+        var b=ev.target&&ev.target.closest?ev.target.closest('#ed-degistir'):null;
+        if(!b||b!==U.degB||b.getAttribute('aria-disabled')!=='true')return;
+        var m=degNeden();if(m)a.bildir(m,'bilgi');
+      },true);
+    }
+    /* boş proje ↔ klip var: önizleme yükleme alanı, oynat satırı ve ekle grubu; Klibi değiştir'in etkinliği (cizelgeCiz her çizimde) */
+    function ekleCiz(){
+      if(!U.bosO)return;
+      var bos=!kl().length;
+      if(U.bosO.hidden===bos){U.bosO.hidden=!bos;U.tk.classList.toggle('ed-tuval-k--bos',bos);U.oy.hidden=bos;U.ekle.hidden=bos}
+      if(!bos)U.bosO.classList.remove('ed-oniz-bos--surukle');
+      var m=degNeden(),b=U.degB;
+      if(m&&b.getAttribute('aria-expanded')==='true'&&b.getAttribute('aria-disabled')!=='true')b.click();   // seçim gidince açık panel kapanır
+      pasif(b,!!m);
+      if(m){if(b.title!==m)b.title=m}else if(b.hasAttribute('title'))b.removeAttribute('title');
+      if(U.degN.textContent!==m)U.degN.textContent=m;
+    }
+    /* odak dönüşü: boş projede ekleme düğmeleri gizli → önizlemedeki birincil; pc=true ise bilgisayar düğmesi */
+    function ekleOdak(pc){var b=!kl().length&&U.bosPc?U.bosPc:(pc?U.pcB:U.kutB);if(b&&b.focus)b.focus()}
     function bol(){
       var k=kl(),t=P?P.t():0,y=C.bol(k,t);
       if(y===k){bolUyar();return}
@@ -2455,8 +2577,8 @@ function basla(a){
         var r=b.querySelector('.ed6-sira');if(r)r.textContent=i>=0?String(i+1):'';
       });
       var n=secSecim.length;
-      var sm=n?T('sec_secildi',{n:n}):T('sec_neden');if(secSayi&&secSayi.textContent!==sm)secSayi.textContent=sm;
-      if(secCokB){secCokB.textContent=n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok');if(n&&!(secST&&secST.okuyorMu()))secCokB.removeAttribute('aria-disabled');else secCokB.setAttribute('aria-disabled','true')}
+      var sm=n?T('sec_secildi',{n:n}):T(secDeg?'degistir_sec_neden':'sec_neden');if(secSayi&&secSayi.textContent!==sm)secSayi.textContent=sm;
+      if(secCokB){secCokB.textContent=secDeg?T(n?'degistir_uygula':'degistir_sec_yok'):(n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok'));if(n&&!(secST&&secST.okuyorMu()))secCokB.removeAttribute('aria-disabled');else secCokB.setAttribute('aria-disabled','true')}
     }
     function secSifirla(){secSecim=[];secCiz()}
     /* E6c-ek-3: süresiz Kütüphane videoları (sure null) eklenmeden önce imzalı URL'den süre okunur; okunursa öğe + düğme etiketi
@@ -2500,6 +2622,11 @@ function basla(a){
     }
     function secHepsiEkleSureli(){
       if(!S.proje||!secSecim.length)return;
+      if(secDeg){
+        var sx=secSecim[0].x,dk=klipKur(sx,sx.sure,sx.mime,sx.ad),dh=secDeg;
+        if(!dk){if(secDurum)secDurum.textContent=T(webmMi(sx.mime,sx.ad)?'sure_yok_webm':'sure_yok');return}
+        secDlg.close();degistirUygula(dh,dk,sx.tur==='video'&&!!hevcKarar({type:sx.mime,name:sx.ad},HVC,null));return;
+      }
       var yeni=[],hevc=false,yok=0,yokW=false;
       secSecim.forEach(function(s){var k=klipKur(s.x,s.x.sure,s.x.mime,s.x.ad);if(!k){yok++;if(webmMi(s.x.mime,s.x.ad))yokW=true;return}yeni.push(k);
         if(s.x.tur==='video'&&hevcKarar({type:s.x.mime,name:s.x.ad},HVC,null))hevc=true});
@@ -2512,10 +2639,18 @@ function basla(a){
       if(r.atlanan)a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');else if(yok)a.bildir(T(yok===1&&yokW?'sure_yok_webm':'sure_yok'),'uyari');
       eklemeUyar(yeni.slice(0,r.eklenen),hevc);
     }
-    function secAc(b){
+    /* f32: deg {x} verilirse pencere "Klibi değiştir" kipinde açılır: başlık ve ipucu değişir, tek seçim, birincil "Bununla değiştir";
+       kapanınca ekleme kipine döner. Klip sınırı denetimi yalnız eklemede (değiştirmede klip sayısı aynı) */
+    var secDeg=null,secBasEl=d.getElementById('ed-sec-b');
+    function secKipYaz(){
+      if(secBasEl)secBasEl.textContent=secDeg?T('degistir'):T('kutuphane');
+      var ip=d.getElementById('ed6-sec-ipucu');if(ip)ip.textContent=secDeg?T('degistir_ipucu'):T('sec_ipucu');
+    }
+    function secAc(b,deg){
       if(ORNEK){a.bildir(T('ornek'),'bilgi');return}
       if(!secDlg||!secIz)return;
-      if(kl().length>=SB.KLIP_MAX){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
+      if(!deg&&kl().length>=SB.KLIP_MAX){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
+      secDeg=deg||null;secKipYaz();
       a.dlgAc(secDlg,b);secYukle(true);
     }
     function secYukle(bastan){
@@ -2548,6 +2683,7 @@ function basla(a){
       if(x.tur==='video'&&typeof x.sure==='number')b.appendChild(el('span','ince ed-sec-s',C.sureBicim(x.sure)));
       b.appendChild(el('span','ed6-sira','',{'aria-hidden':'true'}));
       function tekEkle(){
+        if(secDeg){secSecim=[{x:x,b:b}];secCiz();secHepsiEkle();return}   // f32: değiştirme kipinde çift tık / Enter bunu hemen koyar
         if(secSecim.length){
           var icinde=false;for(var j=0;j<secSecim.length;j++)if(secSecim[j].b===b)icinde=true;
           if(!icinde)secSecim.push({x:x,b:b});
@@ -2566,6 +2702,7 @@ function basla(a){
         if(ev.detail>1)return;
         var i=-1;for(var j=0;j<secSecim.length;j++)if(secSecim[j].b===b)i=j;
         if(i>=0)secSecim.splice(i,1);
+        else if(secDeg)secSecim=[{x:x,b:b}];   // f32: değiştirme kipinde tek seçim (yenisi öncekinin yerine)
         else{
           if(kl().length+secSecim.length>=SB.KLIP_MAX){if(secDurum)secDurum.textContent=T('klip_max',{n:SB.KLIP_MAX});return}
           secSecim.push({x:x,b:b});
@@ -2585,7 +2722,7 @@ function basla(a){
         });
       });
       if(secDaha)secDaha.addEventListener('click',function(){secYukle(false)});
-      secDlg.addEventListener('close',function(){secSira++;secOturum++;secSifirla();if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(projeIdler())});
+      secDlg.addEventListener('close',function(){secSira++;secOturum++;if(secDeg){secDeg=null;secKipYaz()}secSifirla();if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(projeIdler())});
     }
 
     /* ---- bilgisayardan yükle (varlik.js yukle) ---- */
@@ -2618,7 +2755,7 @@ function basla(a){
       r.hata=function(m2){li.classList.add('ed6-yer-s--hata');dm.textContent=m2;kaldirKip()};
       r.kaldir=function(){if(li.parentNode)li.parentNode.removeChild(li);if(U.yer&&U.yerK&&!U.yer.children.length)U.yerK.hidden=true};
       b.addEventListener('click',function(){
-        if(r.bitti){r.kaldir();if(U.pcB)U.pcB.focus();return}
+        if(r.bitti){r.kaldir();ekleOdak(true);return}
         // E6b: süren yükleme r.dur() ile gerçekten durur (XHR abort + açılmış satır silinir). r.dur yoksa (yedek V.yukle) ya da dosya
         // PUT'u bittiyse durdurulamaz: sonuç yalnız projeye eklenmez, dosya Kütüphane'ye yine kaydedilebilir (metin bunu söyler)
         var durdu=typeof r.dur==='function'?r.dur():false;
@@ -2643,10 +2780,12 @@ function basla(a){
     }
     /* E6a çoklu ekleme: doğal ad sırasıyla, önce tür/boyut/kapasite ön denetimi, yüklemeler sırayla; sonunda TEK geri al adımıyla
        hepsi birlikte çizelgeye eklenir (C.ekleCok). Yükleme sürerken proje değişirse (yerParti) sonuç yazılmaz. */
-    function dosyalarEkle(liste,konum){
+    function dosyalarEkle(liste,konum,deg){
       var p=S.proje;if(!p||!liste||!liste.length)return Promise.resolve();
       if(ORNEK){a.bildir(T('ornek'),'bilgi');return Promise.resolve()}
-      var parti=yerParti,vmax=V.TUR_MAX&&V.TUR_MAX.video,bos=SB.KLIP_MAX-kl().length,kuyruk=[],ilk=null,hataSay=0,hataliR=[];
+      // f32 deg {x}: Klibi değiştir — tek dosya, aynı yükleme/doğrulama akışı; sonunda eklemek yerine klibin kaynağı değişir (klip sayısı aynı)
+      if(deg)liste=liste.slice(0,1);
+      var parti=yerParti,vmax=V.TUR_MAX&&V.TUR_MAX.video,bos=deg?1:SB.KLIP_MAX-kl().length,kuyruk=[],ilk=null,hataSay=0,hataliR=[];
       /* UX adım 2 (E2, I35): hata satırda bir kez yazılır (r.hata, ad satırın kendi adında; neden metni adı tekrarlamaz); toplu özet yalnız
          hatalı satırların hiçbiri görünür alanda değilse kabuk bandına gider (hataOzet) */
       function ilkYaz(m,r){hataSay++;if(!ilk)ilk=m;if(r)hataliR.push(r)}
@@ -2672,6 +2811,7 @@ function basla(a){
         if(parti!==yerParti||S.proje!==p)return;
         if(ilk)hataOzet(hataSay>1?T('yer_hata_n',{n:hataSay}):ilk,hataliR);
         if(!yeni.length)return;
+        if(deg){degistirUygula(deg,yeni[0],hevc);return}
         // E6b: dosya izde bir konuma bırakıldıysa o sıraya (yükleme sırasında klip silindiyse sona doğru kırpılır)
         var k=kl(),yer=Number.isInteger(konum)&&konum>=0?Math.min(konum,k.length):k.length,r=C.ekleCok(k,yeni,yer);
         if(!r.eklenen){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
@@ -2727,6 +2867,8 @@ function basla(a){
     /* ---- E6a sayfa düzeyi dosya bırakma (H6): yalnız dosya sürüklenirken; video sayfanın herhangi bir yerine bırakılınca tarayıcı
        dosyayı açıp editörden çıkmaz. Projede: çizelgeye ekler; listede: yeni proje kurulur, dosyalar ona eklenir ---- */
     function kaplamaGoster(g){
+      // f32: boş projede vurgu önizlemedeki yükleme alanında (sayfayı örten kaplama yok); bırakma yine sayfa düzeyinde
+      if(U.bosO){var bo=!!g&&!U.bosO.hidden&&!!S.proje;U.bosO.classList.toggle('ed-oniz-bos--surukle',bo);if(bo){if(kaplamaEl)kaplamaEl.hidden=true;return}}
       if(g&&!kaplamaEl){
         kaplamaEl=el('div','ed6-kaplama',null,{'aria-hidden':'true'});
         var ic=el('div','ed6-kaplama-ic');ic.appendChild(ikon('yukle'));ic.appendChild(el('p','ed6-kaplama-m',''));kaplamaEl.appendChild(ic);
@@ -2791,7 +2933,7 @@ var E={M:M,sekmeOku:sekmeOku,sekmeYaz:sekmeYaz,ED8_SEKMELER:ED8_SEKMELER,metin:m
   YAYIN_PLATFORM:YAYIN_PLATFORM,YAYIN_MAX:YAYIN_MAX,yayinDenetle:yayinDenetle,mbYaz:mbYaz,kanalMetin:kanalMetin,videoMime:videoMime,kayitDosya:kayitDosya,
   kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur,
   BIRLESTIR_MS:BIRLESTIR_MS,YEREL_MAX:YEREL_MAX,adimBirlestir:adimBirlestir,yerelYigin:yerelYigin,yerelKaydet:yerelKaydet,yerelGeri:yerelGeri,
-  yerelYinele:yerelYinele,dosyaSurukleMi:dosyaSurukleMi,buyukMu:buyukMu,tekTus:tekTus,sinirAsim:sinirAsim,
+  yerelYinele:yerelYinele,dosyaSurukleMi:dosyaSurukleMi,buyukMu:buyukMu,klipDegistir:klipDegistir,DEGISIR_ALAN:DEGISIR_ALAN,tekTus:tekTus,sinirAsim:sinirAsim,
   kisayolYedek:kisayolYedek,metinAlaniYedek:metinAlaniYedek,boslukHedefMi:boslukHedefMi,
   yukleKur:yukleKur,yukleGovde:yukleGovde,yukleXhr:yukleXhr,
   SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,webmNotEsler:webmNotEsler,klipUyariSatir:klipUyariSatir,eklemeUyariAyir:eklemeUyariAyir,duyuruBirlestir:duyuruBirlestir,SURE_BEKLE_MS:SURE_BEKLE_MS,SURE_PARALEL:SURE_PARALEL,sureParalel:sureParalel,hataKod:hataKod,disaHataKod:disaHataKod,eylemsizMetin:eylemsizMetin,durumKur:durumKur,surenKur:surenKur,gorunurMu:gorunurMu,gorunurSinir:gorunurSinir,ALT_CUBUK:ALT_CUBUK,listeHata:listeHata,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
