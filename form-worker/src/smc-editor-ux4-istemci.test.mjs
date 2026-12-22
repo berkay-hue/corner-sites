@@ -108,11 +108,11 @@ test('E3-ek: ön denetim "Çıktı w×h" satırı çift boyutu yazar; sinirDenet
   assert.equal(P.boyutTahmin(7, true, K), Math.round((K.bitHizi(7) + K.SES_BIT) * 7 / 8));
 });
 
-test('E3-ek ?v: editor-cizelge.js f6 başlıkta, TR + EN sayfada; eski f5 yok', () => {
-  assert.ok(oku('assets/editor-cizelge.js').startsWith('/* editor-cizelge.js?v=f6'));
+test('E3-ek ?v: editor-cizelge.js f7 başlıkta (yayın öncesi yenileme), TR + EN sayfada; eski f5/f6 yok', () => {
+  assert.ok(oku('assets/editor-cizelge.js').startsWith('/* editor-cizelge.js?v=f7'));
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
-    assert.ok(s.includes('/assets/editor-cizelge.js?v=f6"'));
-    assert.ok(!s.includes('editor-cizelge.js?v=f5'));
+    assert.ok(s.includes('/assets/editor-cizelge.js?v=f7"'));
+    assert.ok(!/editor-cizelge\.js\?v=f[56]"/.test(s));
   }
 });
 

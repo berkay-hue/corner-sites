@@ -1,4 +1,4 @@
-/* editor-cizelge.js?v=f6 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a; E6b: görsel iz geometrisi; f6 E3-ek: çift sayı çıktı boyutu): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
+/* editor-cizelge.js?v=f7 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a; E6b: görsel iz geometrisi; f6 E3-ek: çift sayı çıktı boyutu; f7: yayın öncesi ?v yenilemesi, içerik f6 ile aynı): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
    DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
    başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
    Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"4:5"|"1:1"|"16:9", klipler:[…] } en çok 64 KB

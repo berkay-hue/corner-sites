@@ -330,7 +330,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → (E1b) aivideo-mux → video-kodla → editor-disa →
     // (E2) aivideo-ses → aivideo-seslendir → aivideo-altyazi → editor-ses → editor.js,
     // smc-hesap'tan ÖNCE (defer sırası; video-kodla mux'u yüklemede okur)
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f6" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f5" defer',
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f7" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f5" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f8" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f2" defer',
       '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f27" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f30" defer',
@@ -375,7 +375,7 @@ test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli,
 });
 
 test('editor-cizelge.js: DOM/ağ yok, window.smcEditorCizelge + module.exports, ?v başlığı', () => {
-  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f6'));
+  assert.ok(CIZ_SRC.startsWith('/* editor-cizelge.js?v=f7'));
   const kod = CIZ_SRC.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   for (const yasak of ['document', 'fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'innerHTML', 'eval(', 'Function(', 'setTimeout']) {
     assert.ok(!kod.includes(yasak), 'yasak: ' + yasak);
