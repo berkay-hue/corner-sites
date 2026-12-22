@@ -1,4 +1,4 @@
-/* aivideo-taslak-yaz.js?v=f2 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-yaz.js?v=f3 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
    - kaydet: tek readwrite işlemde (sekmeler arası yarış yok) başka sahibin kayıtlarını siler (hesap değişimi temizliği korunur);
      kendi taslak sayısı SAKLA'ya (10) ulaştıysa YENİ id yazılmaz → {ok:false,dolu:true}. Aynı id üzerine yazma her zaman serbest.
      Hiçbir kendi taslağı kendiliğinden silinmez (eski "en yeni 10 kalsın" kırpması kalktı).
@@ -127,13 +127,18 @@
   function el(d, etiket, sinif, yazi) { var e = d.createElement(etiket); if (sinif) e.className = sinif; if (yazi) e.textContent = yazi; return e; }
   /* 10/10 uyarısı: metin + taslak listesine götüren düğme */
   function uyari(d, en, git, ad, id) {
-    var k = el(d, 'div', 'not av-taslak-dolu');
+    /* UX adım 1 (O1): kit uyarı kutusu (ck-uyari--uyari: sınır, arıza değil) + tek eylem "Bir taslak sil" (ck-uyari__eylem) */
+    var k = el(d, 'div', 'ck-uyari ck-uyari--uyari av-taslak-dolu');
     if (id) k.id = id;
-    k.appendChild(el(d, 'p', 'av-taslak-dolu-yazi', metin(ad || 'dolu', en)));
+    var g = el(d, 'div', 'ck-uyari__govde');
+    g.appendChild(el(d, 'p', 'ck-uyari__metin av-taslak-dolu-yazi', metin(ad || 'dolu', en)));
+    var ey = el(d, 'div', 'ck-uyari__eylem');
     var b = el(d, 'button', 'btn btn-cizgi btn-kucuk', metin('silGit', en));
     b.type = 'button';
     b.addEventListener('click', function () { if (typeof git === 'function') git(); });
-    k.appendChild(b);
+    ey.appendChild(b);
+    g.appendChild(ey);
+    k.appendChild(g);
     return k;
   }
   /* düzenleyici: hedef = yapışkan çubuktaki tek satırlık durum (role=status; yalnız kısa düz metin), kutu = çubuk dışındaki

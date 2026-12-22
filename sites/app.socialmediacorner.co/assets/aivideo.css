@@ -567,3 +567,20 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
   html.ckb-acik .av-form>.av-eylem{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2));padding-block:var(--s2);background:var(--surface)}
   html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):not(.av-eylem *){scroll-margin-bottom:calc(2*var(--kontrol) + 5*var(--s2))}
 }
+/* ---------- UX adım 1 ----------
+   (O1) form durumları tek kalıpta: kit uyarı kutusu (.ck-uyari bilgi/--uyari/--hata) + destek kodu (.ck-durum__kod) + tek eylem (.ck-uyari__eylem).
+   (O4) üretim sürerken birincil düğme "Video oluşturuluyor…" der; İstemi geliştir / Taslak aç / Geri al gizli, Vazgeç kalır; ilerleme + adım düğmenin altında.
+   (O11/O16) maliyet ve kalan hak satırı birincil düğmenin hemen üstünde, 14 px, --ink2.
+   (G7-2) kredisi yetmeyen Yaratıcı seçilmemiş seçenekten ayrı görünür: kesik kenar, gömük zemin, soluk yazı, kilit ikonu (gerekçe aria-describedby). */
+.av-form .av-durum{max-width:72ch}
+.av-form .av-durum[hidden],.av-maliyet[hidden]{display:none}
+.av-maliyet{margin:0;font:var(--t-14);color:var(--ink2);max-width:72ch}
+.av-eylem.av-uretiliyor>.btn:not([data-birincil],.av-vazgec){display:none}
+.av-kip-pasif label{border-style:dashed;background:var(--sunken);color:var(--ink2);cursor:not-allowed}
+.av-kip-pasif input{cursor:not-allowed}
+.av-kip-pasif input:hover+label{background:var(--sunken)}
+.av-kip-pasif label small{color:var(--ink2)}
+.av-kip-pasif .av-kip-kilit{position:absolute;top:var(--s2);inset-inline-end:var(--s2)}
+@media (forced-colors:active){
+  .av-kip-pasif label,.av-kip-pasif label small{border-style:dashed;color:GrayText}
+}
