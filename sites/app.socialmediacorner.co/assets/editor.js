@@ -1,4 +1,7 @@
-/* editor.js?v=f19 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f20 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+   f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
+     ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
+     ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -57,6 +60,7 @@ var M={tr:{
   ad:'Proje adı',
   kaydet:'Kaydet',
   kaydedildi:'Kaydedildi',
+  kaydedildi_saat:'Kaydedildi · {s}',
   kaydedilmedi:'Kaydedilmemiş değişiklikler var',
   kaydediliyor:'Kaydediliyor…',
   cakisma:'Proje başka sekmede değişti',
@@ -154,6 +158,7 @@ var M={tr:{
   metin_silindi:'Metin silindi',
   metin_kayit:'Proje kaydedilemedi: metin katmanında geçersiz bir öğe var.',
   disa_ornek:'Örnek kipte dışa aktarma yapılmaz.',
+  disa_neden:'Dışa aktarmak için önce bir klip ekle.',
   disa_suruyor:'Dışa aktarma sürüyor. Bitmesini bekle ya da iptal et.',
   sonuc_baslik:'Video hazır',
   hazir_sonuc:'{ad} hazır. İndirebilir, kütüphaneye kaydedebilir ya da paylaşabilirsin.',
@@ -189,7 +194,7 @@ var M={tr:{
   birak_alt:'Birden fazla video seçebilirsin. Sırayla birleştirilir.',
   pc_sec:'Bilgisayardan seç',
   kut_sec:'Kütüphaneden seç',
-  birak_not:'MP4, MOV, WebM, PNG, JPG · video en fazla {mb}',
+  birak_not:'MP4, MOV, WebM, PNG, JPG, WebP · video en fazla {mb}',
   kutuphane_not:'Yüklediğin her dosya Kütüphanene de kaydedilir.',
   kaplama:'Bırak, sona eklensin',
   kaplama_liste:'Bırak, yeni projeye eklensin',
@@ -209,10 +214,12 @@ var M={tr:{
   kesin_deger:'Kesin değer',
   cok_secili:'{n} klip seçili; Sil hepsini kaldırır',
   sil_geri:'Klip silindi.',
-  sec_cok:'{n} klibi ekle',
+  sec_cok:'{n} öğeyi ekle',
+  sec_cok_1:'1 öğeyi ekle',
   sec_secildi:'{n} öğe seçildi',
   sec_ipucu:'Tıklayarak birden fazla seç; çift tık ya da Enter seçtiklerinle birlikte bunu da hemen ekler.',
   sec_yok:'Eklemek için seç',
+  sec_neden:'Henüz seçim yok. Eklemek için en az bir öğe seç.',
   birak_kapali:'Dosya eklemek için önce açık pencereyi kapat.',
   birak_mesgul:'Önceki dosyalar hâlâ hazırlanıyor; bitince yeniden bırak.',
   kisayol_ipucu:'Kısayollar: S böl, Boşluk oynat, Delete sil, Cmd/Ctrl+Z geri al.'
@@ -230,6 +237,7 @@ var M={tr:{
   ad:'Project name',
   kaydet:'Save',
   kaydedildi:'Saved',
+  kaydedildi_saat:'Saved · {s}',
   kaydedilmedi:'You have unsaved changes',
   kaydediliyor:'Saving…',
   cakisma:'Project changed in another tab',
@@ -327,6 +335,7 @@ var M={tr:{
   metin_silindi:'Text deleted',
   metin_kayit:'Couldn’t save: the text layer has an invalid item.',
   disa_ornek:'Export is off in sample mode.',
+  disa_neden:'Add a clip first to export.',
   disa_suruyor:'An export is running. Wait for it to finish or cancel it.',
   sonuc_baslik:'Video ready',
   hazir_sonuc:'{ad} is ready. You can download it, save it to your library or share it.',
@@ -362,7 +371,7 @@ var M={tr:{
   birak_alt:'You can pick several. They are joined in order.',
   pc_sec:'Choose from computer',
   kut_sec:'Choose from library',
-  birak_not:'MP4, MOV, WebM, PNG, JPG · video up to {mb}',
+  birak_not:'MP4, MOV, WebM, PNG, JPG, WebP · video up to {mb}',
   kutuphane_not:'Every file you upload is also saved to your Library.',
   kaplama:'Drop to add at the end',
   kaplama_liste:'Drop to add to a new project',
@@ -382,10 +391,12 @@ var M={tr:{
   kesin_deger:'Exact values',
   cok_secili:'{n} clips selected; Delete removes them all',
   sil_geri:'Clip deleted.',
-  sec_cok:'Add {n} clips',
+  sec_cok:'Add {n} items',
+  sec_cok_1:'Add 1 item',
   sec_secildi:'{n} items selected',
   sec_ipucu:'Click to select several; double-click or Enter adds this one together with your selection right away.',
   sec_yok:'Select to add',
+  sec_neden:'Nothing selected yet. Select at least one item to add.',
   birak_kapali:'Close the open window first to add files.',
   birak_mesgul:'The previous files are still being set up; drop again when it finishes.',
   kisayol_ipucu:'Shortcuts: S split, Space play, Delete remove, Cmd/Ctrl+Z undo.'
@@ -1064,9 +1075,11 @@ function basla(a){
     var SO=sureOnarKur(V);   // E6c-ek-3: oturum boyu süre önbelleği + kayıt başına onarım isteği (E6c-ek-4: geçici hatada en çok 2 ek deneme)
     var SB=C.SABIT,TF=null;
     try{TF=new Intl.DateTimeFormat(DIL==='en'?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_){TF=null}
+    var SF=null;   // UX adım 1 (E1): kayıt durumunda yalnız yerel saat (14:05)
+    try{SF=new Intl.DateTimeFormat(DIL==='en'?'en-GB':'tr-TR',{hour:'2-digit',minute:'2-digit'})}catch(_){SF=null}
     var HVC=false;
     try{var tv=d.createElement('video');HVC=typeof tv.canPlayType==='function'&&tv.canPlayType(HEVC_TIP)!==''}catch(_){HVC=false}
-    var S={liste:[],proje:null,sec:-1,secler:null,kesinAcik:false,kaydedildi:false},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
+    var S={liste:[],proje:null,sec:-1,secler:null,kesinAcik:false,kaydedildi:false,kayitSaat:''},P=null,E2=null,U={},surukle=-1,cikisDinle=false;
     /* E3/E4: AI paneli (yalnız bayrak açıkken), panelin yerel yazımı sürerken guncelle çağrılmaz (aiYaziyor), adım birleştirme
        (aiSon: aynı sürekli değişiklik — kırpma, metin yazma, E2 kaydırıcı — 1,5 sn içinde tek geri al adımı), imzalı URL önbelleği */
     var AI=null,aiYaziyor=false,aiKalsin,aiSon={a:null,t:0},aiUrl=new Map();
@@ -1124,8 +1137,17 @@ function basla(a){
       var k=kirliMi();
       if(k&&!cikisDinle){kok.addEventListener('beforeunload',cikisUyari);cikisDinle=true}
       else if(!k&&cikisDinle){kok.removeEventListener('beforeunload',cikisUyari);cikisDinle=false}
-      if(U.kayitDurum)U.kayitDurum.textContent=k?T('kaydedilmedi'):(S.kaydedildi?T('kaydedildi'):'');
+      /* UX adım 1 (E1): "Kaydedildi · 14:05" editörün kendi durum alanında (kabuk #not bandına gitmez); metin yalnız değişince
+         yazılır (tek sakin aria-live=polite). Kaydet temizken ikincil (btn-cizgi), kirliyken birincil (btn-ana + data-birincil);
+         panel.js isaretle() data-ck-birincil'i tek öğeye verir, hemen çağrılır ki geçişte iki dolu düğme görünmesin. */
+      var m=k?T('kaydedilmedi'):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'');
+      if(U.kayitDurum&&U.kayitDurum.textContent!==m)U.kayitDurum.textContent=m;
+      var kb=U.kaydetB;
+      if(kb&&kb.hasAttribute('data-birincil')!==k){kb.classList.toggle('btn-ana',k);kb.classList.toggle('btn-cizgi',!k);
+        if(k)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil');
+        if(typeof kok.smcBirincil==='function')kok.smcBirincil()}
     }
+    function saatYaz(){try{return SF?SF.format(new Date()):''}catch(_){return ''}}
 
     /* ---- ÖRNEK veri (istek yok, medya yok) ---- */
     function ornekProje(){return {id:1,ad:T('ornek_ad'),surum:1,created_at:'2026-12-21 09:00:00',updated_at:'2026-12-21 09:00:00',
@@ -1139,7 +1161,7 @@ function basla(a){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
       if(bekleyen&&bekleyen.id!==null)bekleyen=null;
       if(disaB&&disaYuva&&disaB.parentNode!==disaYuva)disaYuva.appendChild(disaB);
-      if(disaYuva)disaYuva.hidden=false;
+      if(disaYuva)disaYuva.hidden=true;   // UX adım 1 (E1): proje listesinde "MP4 dışa aktar" gizli (açık proje yokken anlamsız)
       if(kolEl)kolEl.classList.remove('ed8-acik');
       temizle(kokEl);
       var bol=el('section','ed-liste',null,{'aria-labelledby':'ed-liste-b'});
@@ -1243,7 +1265,7 @@ function basla(a){
       disaIptal();sonBirak();oynaticiKapat();
       var js=projeJson(C,p.json),ad=typeof p.ad==='string'?p.ad:'';
       S.proje={id:p.id,ad:ad,kayitliAd:ad,surum:p.surum,created_at:p.created_at,updated_at:p.updated_at,json:js,kayitli:C.serilestir(js)};
-      S.sec=js.klipler.length?0:-1;S.kaydedildi=false;
+      S.sec=js.klipler.length?0:-1;S.kaydedildi=false;S.kayitSaat='';
       urlYaz(ORNEK?0:p.id);
       projeGoster();
       // E6a: proje listesine bırakılan dosyalar YALNIZ onlar için kurulan yeni projeye eklenir (POST sürerken başka proje açılırsa
@@ -1283,9 +1305,10 @@ function basla(a){
       var adI=el('input','kutu',null,{id:'ed-ad',type:'text',maxlength:String(SB.AD_MAX),autocomplete:'off'});adI.value=p.ad;
       adK.appendChild(adI);
       var kayitK=el('div','ed-kayit');
-      var kaydetB=dugme('btn btn-ana',T('kaydet'),{id:'ed-kaydet'});
-      U.kayitDurum=el('span','ince ed-kayit-durum',null,{role:'status'});
-      kayitK.appendChild(kaydetB);kayitK.appendChild(U.kayitDurum);
+      var kaydetB=dugme('btn btn-cizgi',T('kaydet'),{id:'ed-kaydet'});
+      U.kayitDurum=el('span','ince ed-kayit-durum',null,{'aria-live':'polite'});
+      kayitK.appendChild(kaydetB);kayitK.appendChild(U.kayitDurum);U.kaydetB=kaydetB;
+      if(disaYuva&&disaB&&disaB.parentNode===disaYuva)disaYuva.hidden=false;   // ed8Kur kurulamazsa eski yerinde görünür
       ust.appendChild(geri);ust.appendChild(adK);ust.appendChild(kayitK);bol.appendChild(ust);
       // 409 bandı
       var cak=el('div','ed-cakisma',null,{role:'alert',id:'ed-cakisma'});cak.hidden=true;
@@ -1364,6 +1387,7 @@ function basla(a){
       var vmax=V.TUR_MAX&&V.TUR_MAX.video;
       bosP.appendChild(el('p','ince ed6-bos-not',T('birak_not',{mb:typeof V.boyutYaz==='function'&&vmax?V.boyutYaz(vmax,DIL):'50 MB'})));
       bosP.appendChild(el('p','ince ed6-bos-not',T('kutuphane_not')));
+      bosP.appendChild(el('p','ince ed6-bos-not ed-disa-neden',T('disa_neden'),{id:'ed-disa-neden'}));   // UX adım 1 (E1): 0 klipte dışa aktarma nedeni
       cb.appendChild(iz?iz.k:ol);cb.appendChild(bosP);bol.appendChild(cb);
       // seçili klip
       var sk=el('section','ed-secili',null,{'aria-labelledby':'ed-secili-b'});
@@ -2028,7 +2052,9 @@ function basla(a){
 
     /* ---- MP4 dışa aktarma (editor-disa.js) ---- */
     function disaMetin(k,p){var D=kok.smcEditorDisa;return D?D.metin(DIL,k,p):''}
-    function disaDurum(){if(disaB)disaB.disabled=!S.proje||!kl().length||!!DS}
+    function disaDurum(){if(!disaB)return;disaB.disabled=!S.proje||!kl().length||!!DS;
+      /* UX adım 1 (E1): açık projede klip yokken kapalı düğme nedenini boş alandaki yazılı satırdan okur */
+      if(S.proje&&!kl().length&&!DS&&d.getElementById('ed-disa-neden'))disaB.setAttribute('aria-describedby','ed-disa-neden');else disaB.removeAttribute('aria-describedby')}
     function disaIptal(){if(DS){var ds=DS;DS=null;try{ds.ac.abort()}catch(_){}}}
     /* E5: eski sonuç (Blob + yayın kartı) yeni dışa aktarmada, projeden çıkışta, başka projede ve pagehide'da bırakılır */
     function sonBirak(){if(SON){var x=SON;SON=null;x.birak()}}
@@ -2108,9 +2134,10 @@ function basla(a){
         if(y.durum==='ok'){
           p.surum=y.surum;p.kayitli=gonderilen;p.kayitliAd=govde.ad!=null?govde.ad:p.kayitliAd;
           if(j.proje.updated_at)p.updated_at=j.proje.updated_at;
+          S.kayitSaat=saatYaz();   // UX adım 1 (E1): başarı kabuk bandına değil durum alanına ("Kaydedildi · 14:05")
           S.kaydedildi=true;kirliKur();
           if(AI)AI.kaydedildi();
-          if(bd.uyari)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari');else a.bildir(T('kaydedildi'),'ok');
+          if(bd.uyari)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari');
           return;
         }
         if(y.durum==='cakisma'){if(U.cakisma){U.cakisma.hidden=false;var yb=U.cakisma.querySelector('button');if(yb)yb.focus()}return}
@@ -2144,11 +2171,13 @@ function basla(a){
     if(secDlg){
       var dAlt=secDlg.querySelector('.dlg-alt');
       secCubuk=el('div','ed6-sec-cubuk');
-      secSayi=el('p','ince ed6-sec-sayi','',{role:'status'});
-      secCokB=dugme('btn btn-ana ed6-sec-cok',T('sec_yok'),{'aria-disabled':'true'});
+      /* UX adım 1 (E1): alt bilgi tek satır — solda Kapat, sağda birincil "N öğeyi ekle" (pencere içi tek data-ck-birincil; panel.js
+         pencereleri atlar). 0 seçimde birincil aria-disabled ve neden satırı (#ed6-sec-sayi) aria-describedby ile bağlı. */
+      secSayi=el('p','ince ed6-sec-sayi',T('sec_neden'),{role:'status',id:'ed6-sec-sayi'});
+      secCokB=dugme('btn btn-ana ed6-sec-cok',T('sec_yok'),{'aria-disabled':'true','data-ck-birincil':'','aria-describedby':'ed6-sec-sayi'});
       secCubuk.appendChild(el('p','ince ed6-sec-ipucu',T('sec_ipucu'),{id:'ed6-sec-ipucu'}));
-      secCubuk.appendChild(secSayi);secCubuk.appendChild(secCokB);
-      if(dAlt&&dAlt.parentNode)dAlt.parentNode.insertBefore(secCubuk,dAlt);
+      secCubuk.appendChild(secSayi);
+      if(dAlt&&dAlt.parentNode){dAlt.parentNode.insertBefore(secCubuk,dAlt);dAlt.appendChild(secCokB)}
       secCokB.addEventListener('click',function(){if(secCokB.getAttribute('aria-disabled')==='true')return;secHepsiEkle()});
     }
     function secCiz(){
@@ -2159,8 +2188,8 @@ function basla(a){
         var r=b.querySelector('.ed6-sira');if(r)r.textContent=i>=0?String(i+1):'';
       });
       var n=secSecim.length;
-      if(secSayi)secSayi.textContent=n?T('sec_secildi',{n:n}):'';
-      if(secCokB){secCokB.textContent=n?T('sec_cok',{n:n}):T('sec_yok');if(n&&!(secST&&secST.okuyorMu()))secCokB.removeAttribute('aria-disabled');else secCokB.setAttribute('aria-disabled','true')}
+      var sm=n?T('sec_secildi',{n:n}):T('sec_neden');if(secSayi&&secSayi.textContent!==sm)secSayi.textContent=sm;
+      if(secCokB){secCokB.textContent=n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok');if(n&&!(secST&&secST.okuyorMu()))secCokB.removeAttribute('aria-disabled');else secCokB.setAttribute('aria-disabled','true')}
     }
     function secSifirla(){secSecim=[];secCiz()}
     /* E6c-ek-3: süresiz Kütüphane videoları (sure null) eklenmeden önce imzalı URL'den süre okunur; okunursa öğe + düğme etiketi
@@ -2235,6 +2264,7 @@ function basla(a){
         if(secDurum)secDurum.textContent=secIz.children.length?'':T('sec_bos');if(DP)DP.bosSec(secDurum,!secIz.children.length);
         // puanlama: boş seçicide tek eylem boş durum düğmesi kalsın (çoklu ekleme çubuğu gizli)
         if(secCubuk)secCubuk.hidden=!secIz.children.length;
+        if(secCokB)secCokB.hidden=!secIz.children.length;   // UX adım 1 (E1): boş Kütüphanede alt bilgide yalnız Kapat
         if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(secIdler.concat(projeIdler()));
       });
     }
