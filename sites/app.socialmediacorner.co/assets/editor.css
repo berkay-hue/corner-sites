@@ -1,6 +1,9 @@
-/* editor.css?v=f8 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
-   f8 (puan turu 2): tehlike düğmesi metni editörde --surface (kabuk --on-accent kırmızıda okunmuyordu; hover dahil); editördeki tüm
-     .kutu metin girdileri 16 px (tek kural; kabuk .alan-k 14 px'i ezilir; iOS yakınlaştırması yok); kod satırları kaydırılır;
+/* editor.css?v=f10 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+   f10: içerik f9 ile aynı; yalnız ?v artışı (ölçüm sırasında f9 önbelleğe alınmış olabilir).
+   f9 (kabuk PR 975 sonrası temizlik): f8'in iki geçici kuralı kaldırıldı — tehlike düğmesi metni artık kabuk --on-danger'dan gelir
+     (disabled ve btn-cizgi birleşimi de kabuk kuralını devralır; eski --surface ezmesi disabled metni beyaz yapıyordu); .kutu girdileri
+     kabukta her genişlikte 16 px olduğundan editöre özel 16 px kuralı gereksiz (hesaplanmış font aynı).
+   f8 (puan turu 2): [f9'da kalktı: tehlike metni --surface, .kutu 16 px kuralı]; kod satırları kaydırılır;
      kapalı/kilit/hata kartı iç boşluğu --g3 (≤520 px --g2); liste iskelet satırları (geniş önizleme sınırı editor-e6.css f5'te).
    f7 (E6c-ek-4): kullanılmayan .ed-yukleme kuralı kaldırıldı (editor.js bu sınıfı üretmiyor; davranış değişmez).
    İskelet: başlık + "MP4 dışa aktar / Export MP4" (proje açık ve klip varken etkin) + bayrak kapalı boş durumu + #ed-kok (editor.js çizer).
@@ -17,7 +20,6 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-bas-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
 .ed-kapali{display:grid;gap:var(--s2);min-width:0;padding:var(--g3)}
 @media (max-width:520px){.ed-kapali{padding:var(--g2)}}
-body[data-sayfa="editor"] .btn-tehlike,body[data-sayfa="editor"] .btn-tehlike:hover{color:var(--surface)}
 .ed-iskelet .ed-proje-metin{display:grid;gap:var(--s1);flex:1 1 auto}
 .ed-kapali[hidden],.ed-kok[hidden]{display:none}
 .ed-hata-kod,.ed-liste-hata{overflow-wrap:anywhere}
@@ -36,10 +38,6 @@ body[data-sayfa="editor"] .btn-tehlike,body[data-sayfa="editor"] .btn-tehlike:ho
 /* proje görünümü: üst sıra */
 .ed-ust{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--g2);min-width:0}
 .ed-ad{flex:1 1 14rem;min-width:0}
-/* puan turu 2: editördeki TÜM metin girdileri her ekranda 16 px (iOS odak yakınlaştırması yok): proje adı, metin katmanı, ses/altyazı
-   metni, ses seçimi, AI paneli (amaç, revize/geri bildirim notu, ton, platform; pencere de body içinde). Özgüllük input (0,4,2) > kabuk
-   .alan-k input:not(radio):not(checkbox) (0,3,1); select/textarea (0,2,2) > .alan-k select/textarea (0,1,1); kabuk dosyalarına dokunulmaz. */
-body[data-sayfa="editor"] input.kutu:not([type="checkbox"]):not([type="radio"]),body[data-sayfa="editor"] select.kutu,body[data-sayfa="editor"] textarea.kutu{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
 .ed-kayit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .ed-kayit-durum:empty{display:none}
 .ed-cakisma{display:grid;gap:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--danger);border-radius:var(--ck-r-md);background:var(--danger-soft);color:var(--danger-on-soft)}

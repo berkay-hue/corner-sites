@@ -2,7 +2,7 @@
 // (1) hataKod / disaHataKod saf davranışı + "Kod: {k}" sözlük anahtarı (editor.js + editor-disa-pencere.js, TR/EN);
 // (2) kaynak bağlama: bayrak hatası kartında kod satırı, liste hatasında yerinde metin + kod + Yeniden dene, yüklenirken 3 iskelet
 //     satırı + aria-busy, kapalı/kilitte başlık dışa aktar yuvası gizli, dışa aktarma hatasının kodu pencereye geçer;
-// (3) CSS: tehlike düğmesi metni --surface, tüm .kutu metin girdileri 16 px (kabuk .alan-k 14 px'inden özgül), kart iç boşluğu,
+// (3) CSS: tehlike düğmesi metni ve .kutu 16 px kabuktan (#975; editor.css f9'da sayfa içi geçici kurallar kalktı), kart iç boşluğu,
 //     geniş önizleme 50vh; (4) inceleme: sureParalel (yavaş ağ/saveData → 1), paylaşılan yuva + uçuştaki okuma tekilleştirme.
 // Ağ yok.
 import test from 'node:test';
@@ -98,11 +98,15 @@ test('dışa aktarma hatası: kod disaBitir → DP.bitti üçüncü argümanı; 
   assert.match(PEN, /if \(tur === 'hata' && kod\) \{ U\.mesaj\.appendChild\(d\.createElement\('br'\)\); U\.mesaj\.appendChild\(el\('span', 'ince ed-dp-kod', T\('kod', \{ k: kod \}\)\)\); \}/);
 });
 
-test('CSS: tehlike metni --surface (hover dahil), tüm .kutu metin girdileri 16 px (kabuktan özgül), kod satırı kaydırma, kart iç boşluğu, geniş önizleme 50vh', () => {
-  assert.match(CSS, /body\[data-sayfa="editor"\] \.btn-tehlike,body\[data-sayfa="editor"\] \.btn-tehlike:hover\{color:var\(--surface\)\}/);
-  // inceleme: tek genel kural — kabuk .alan-k input:not(radio):not(checkbox) = (0,3,1) < body[data-sayfa] input.kutu:not():not() (0,4,2);
-  // select/textarea (0,2,2) > .alan-k select/textarea (0,1,1). Kapsar: proje adı, metin katmanı, ses/altyazı metni, ses seçimi, AI paneli
-  assert.match(CSS, /body\[data-sayfa="editor"\] input\.kutu:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\),body\[data-sayfa="editor"\] select\.kutu,body\[data-sayfa="editor"\] textarea\.kutu\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+test('CSS: tehlike metni ve .kutu 16 px kabuktan (editor.css ezmesi yok), kod satırı kaydırma, kart iç boşluğu, geniş önizleme 50vh', () => {
+  // f9: kabuk #975 --on-danger (açık #fff, koyu #141417, forced Canvas) + .kutu/.alan-k her genişlikte --t-16 getirdi; editördeki
+  // --surface ezmesi disabled/btn-cizgi birleşiminde metni beyaz yapıyordu (AA ihlali) ve 16 px kuralı gereksizdi → ikisi de kalktı
+  const kural = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/\.btn-tehlike/.test(kural), 'editor.css .btn-tehlike rengini ezmez (kabuk --on-danger + disabled kuralı geçerli)');
+  assert.ok(!/font-size:var\(--ck-fs-16\)/.test(kural), 'editor.css girdi 16 px yaması taşımaz (kabuk .kutu --t-16)');
+  const HESAP = oku('assets/studyo-hesap.css'), STUDYO = oku('assets/studyo.css');
+  assert.match(HESAP, /\.kutu\{[^}]*font:var\(--t-16\)/, 'kabuk .kutu 16 px');
+  assert.match(STUDYO, /\.btn-tehlike\{[^}]*color:var\(--on-danger\)/, 'kabuk tehlike metni --on-danger');
   assert.ok(!/ed-e2-sec\{font-size/.test(CSS) && !/eap-revize-not\{font-size/.test(AIC), 'tekil 16 px kuralları genel kurala devredildi');
   assert.match(CSS, /\.ed-hata-kod,\.ed-liste-hata\{overflow-wrap:anywhere\}/);
   assert.match(oku('assets/editor-disa-pencere.css'), /\.ed-dp-mesaj\{[^}]*overflow-wrap:anywhere/);
@@ -111,6 +115,6 @@ test('CSS: tehlike metni --surface (hover dahil), tüm .kutu metin girdileri 16 
   assert.match(oku('assets/editor-e6.css'), /\.ed8-alan \.ed-tuval\{max-height:60vh\}\n@media \(min-width:1100px\)\{\.ed8-alan\.ed8-genis \.ed-tuval\{max-height:50vh\}\}/);
   assert.ok(!/ed8-/.test(CSS), 'editor.css ed8 kuralı taşımaz');
   assert.ok(!/h2\.sr\{/.test(CSS), 'ölü .sr başlık kuralı yok (sr görünmez)');
-  assert.ok(CSS.startsWith('/* editor.css?v=f8 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f10 '));
   assert.ok(AIC.startsWith('/* editor-ai-panel.css?v=f3 '), 'AI panel CSS bu turda değişmedi');
 });
