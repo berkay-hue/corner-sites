@@ -351,14 +351,14 @@ test('Sayfalar TR+EN: X yok, kit <progress class="ck-ilerleme">, boyut satırı 
     assert.match(H, /<p class="ed-dp-yardim" id="ed-dp-kalite-not">[^<]+<\/p><p class="ed-dp-yardim ed-dp-boyut" id="ed-dp-boyut" hidden><\/p><\/div>/);
     assert.match(H, /data-deger="480" aria-checked="false" tabindex="-1">480p<span class="ed-dp-alt-m"> SD<\/span>/);
     assert.doesNotMatch(H, /küçük dosya|small file/);
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f11" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f13" defer').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor-disa-pencere.css?v=f6"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f31" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f34" defer').length - 1, 1, dil);
     assert.doesNotMatch(H, /editor-disa-pencere\.js\?v=f(9|10)"|editor-disa-pencere\.css\?v=f[45]"|\/editor\.js\?v=f2[34]"/, dil + ' eski ?v yok');
   }
-  assert.ok(KOD.startsWith('/* editor-disa-pencere.js?v=f11 '));
+  assert.ok(KOD.startsWith('/* editor-disa-pencere.js?v=f13 '));
   assert.ok(CSS.startsWith('/* editor-disa-pencere.css?v=f6 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f31 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f34 '));
 });
 
 test('Kaynak: X bağı ve satır içi stil yok; pencere metni sözlükte TR+EN; CSS yeni bölüm dosya sonunda, tabular-nums dar ekran kuralından sonra', () => {

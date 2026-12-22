@@ -325,7 +325,7 @@ test('E2 kaynak: ağ yalnız mevcut /gen/tts (yeni uç yok), CSP güvenli', () =
 
 test('E2 sayfalar: AI Video ses modülleri editor-ses.js ve editor.js öncesinde, tek kez', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    const sira = ['aivideo-ses.js?v=f3', 'aivideo-seslendir.js?v=f5', 'aivideo-altyazi.js?v=f1', 'editor-ses.js?v=f2', 'editor.js?v=f31'];
+    const sira = ['aivideo-ses.js?v=f3', 'aivideo-seslendir.js?v=f5', 'aivideo-altyazi.js?v=f1', 'editor-ses.js?v=f2', 'editor.js?v=f34'];
     let onceki = -1;
     for (const s of sira) {
       const i = H.indexOf('/assets/' + s + '"');

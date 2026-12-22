@@ -1,4 +1,4 @@
-/* editor.css?v=f17 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f20 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -8,6 +8,11 @@
      aiVurguKur); ilk çizimde tek nabız (--ilk), hareket azaltılmışsa animasyonsuz durağan çerçeve. Renk nötr --ink (vurgu rengi rol
      dışı: STANDART §1.9), forced-colors'ta Highlight.
    f17 (UX adım 4 inceleme): vurgu çift halka (dışta --ink, içte --surface; koyu küçük resimde ve seçili blokta da 3:1 ayrışır).
+   f18 (Berkay 22.12, önizlemeden yükle): boş projede siyah önizleme alanı yükleme alanı (.ed-oniz-bos, koyu zeminde AA metin, açık
+     odak halkası), sürüklerken vurgu; boş çizelge ince şerit (.ed-cizelge-bos); "Klibi değiştir" açılır paneli ve dar ekranda ekle ızgarası.
+   f19 (önizlemeden yükle inceleme): yükleme sürerken alanda durum + İlerlemeyi gör (.ed-oniz-bos--yuk); odak halkası kabuk .ters'ten;
+     boş çizelge şeridi kenarsız (bırakma hedefi gibi okunmuyor); boş kutu tek sütun (çerçeve kenar boşlukları eşit).
+   f20: içerik f19 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f19 yerel ölçümde çağrıldı).
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -278,3 +283,62 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 @media (forced-colors:active){
   .ed-ai-degisti::after{border-color:Highlight;outline-color:Canvas}
 }
+
+/* ---------------- f18 · Önizlemeden yükle + Klibi değiştir (Berkay 22.12) ---------------- */
+/* boş proje: tuval ile yükleme alanı aynı ızgara hücresinde; kutu tuvalin oranıyla boyutlanır, içerik sığmazsa kutu uzar (taşmaz) */
+.ed-tuval-k.ed-tuval-k--bos{display:grid;place-items:center;cursor:pointer;container-type:inline-size}
+.ed-tuval-k--bos>.ed-tuval,.ed-tuval-k--bos>.ed-oniz-bos{grid-area:1 / 1}
+/* koyu önizleme zemini iki temada aynı: metin --renk-gc-gece-fg, ikincil metin beyaz %60 (≈6,7:1); odak halkası kabuğun .ters
+   bağlamından (--sahne-odak, forced-colors'ta Highlight; sınıf JS'te) */
+.ed-oniz-bos{position:relative;align-self:stretch;justify-self:stretch;display:grid;align-content:center;justify-items:center;gap:var(--s2);min-inline-size:0;padding:var(--s4) var(--s3);border:1px dashed var(--renk-beyaz-40);border-radius:var(--r-m);color:var(--renk-gc-gece-fg);text-align:center}
+.ed-oniz-bos[hidden]{display:none}
+.ed-oniz-bos p{margin:0}
+.ed-oniz-bos>.ed-ikon{width:var(--ikon-m);height:var(--ikon-m)}
+.ed-oniz-bos-b{font:var(--t-16-k)}
+.ed-oniz-bos-eylem{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2);margin-block:var(--s1)}
+.ed-oniz-bos-not{max-inline-size:34ch;font:var(--t-13);color:var(--renk-beyaz-60)}
+/* ikincil düğme koyu zeminde: açık metin + açık kenar (kabuk .btn-cizgi açık temada koyu metin verir) */
+.ed-oniz-bos .btn:not([data-ck-birincil]){background:transparent;border-color:var(--renk-beyaz-40);color:var(--renk-gc-gece-fg)}
+@media (hover:hover) and (pointer:fine){
+  .ed-oniz-bos .btn:not([data-ck-birincil]):hover{background:var(--renk-beyaz-18);border-color:var(--renk-beyaz-55);color:var(--renk-gc-gece-fg)}
+  .ed-tuval-k--bos:hover>.ed-oniz-bos{border-color:var(--renk-beyaz-55)}
+}
+/* sürüklerken: sayfayı örten kaplama yerine bu alan vurgulanır; içerik yerinde kalır (yükseklik değişmez), ileti ortada */
+.ed-oniz-bos--surukle{border-style:solid;border-color:var(--renk-gc-gece-fg);background:var(--renk-beyaz-18)}
+.ed-oniz-bos--surukle>:not(.ed-oniz-bos-m){visibility:hidden}
+.ed-oniz-bos-m{position:absolute;inset:0;display:none;place-items:center;padding:var(--s3);font:var(--t-16-k)}
+.ed-oniz-bos--surukle>.ed-oniz-bos-m{display:grid}
+/* dar alanda ikinci not satırı (Kütüphaneye kayıt) gizlenir; biçim ve boyut sınırı kalır */
+@container (max-width:16rem){.ed-oniz-bos-kut{display:none}}
+/* boş projede oynat satırı ve alttaki ekle grubu gizli (aynı iş önizleme alanında) */
+/* (0,4,0): editor-e6.css'teki geniş ekran ekle ızgarasını (0,3,0) yükleme sırasından bağımsız ezer */
+.ed-oynat-sira[hidden],.ed-ekle[hidden],.ed-duzen .ed-ayar>.ed-ekle[hidden]{display:none}
+/* boş çizelge: ince şerit, tek satır (klip eklenince iz/liste yerini alır) */
+.ed-cizelge-bos{display:flex;align-items:center;justify-content:center;padding:var(--s3) var(--s4);border-radius:var(--r-m);background:var(--sunken);text-align:center}
+.ed-cizelge-bos[hidden]{display:none}
+.ed-cizelge-bos-m{margin:0}
+/* Klibi değiştir: düğme bulunduğu sütunu doldurur, ok simgesi panel açıkken döner; panel tetikleyicinin başından açılır */
+.ed-degistir-k{display:flex;min-inline-size:0}
+.ed-degistir-k>.ed-degistir{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:var(--s1b)}
+.ed-degistir[aria-expanded="true"]>.ed-ikon{transform:rotate(180deg)}
+@media (max-width:599.98px){
+  .ed-ekle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex-basis:100%}
+  .ed-degistir-k{grid-column:1 / -1}
+}
+@media (pointer:coarse),(max-width:560px){
+  .ed-oniz-bos-eylem .btn{min-height:var(--dokunma)}
+}
+@media (forced-colors:active){
+  .ed-oniz-bos{border-color:CanvasText;color:CanvasText}
+  .ed-cizelge-bos{border:1px solid CanvasText}
+  .ed-oniz-bos-not{color:CanvasText}
+  .ed-oniz-bos--surukle{border-color:Highlight}
+}
+
+/* ---------------- f19 · Önizlemeden yükle inceleme ---------------- */
+/* boş projede yükleme sürerken: başlık ve notlar yerine durum + "İlerlemeyi gör" (satırlar çizelgenin altında; 390'da görüş dışı) */
+.ed-oniz-bos-y{font:var(--t-16-k)}
+.ed-oniz-bos-y[hidden],.ed-oniz-bos-yb[hidden]{display:none}
+.ed-oniz-bos--yuk>.ed-oniz-bos-b,.ed-oniz-bos--yuk>.ed-oniz-bos-not{display:none}
+/* kesikli çerçeve kutunun iç kenarına eşit uzaklıkta: tek sütun kutunun tamamı (içerik ya da tuval genişliği hücreyi belirlemez) */
+.ed-tuval-k.ed-tuval-k--bos{grid-template-columns:minmax(0,1fr)}

@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f11 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f13 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -30,6 +30,9 @@
    aktarılırken "Aktarmayı iptal et") + Esc, editörün öbür pencereleriyle aynı. Altlık düğme sıraları (Berkay kararı) değişmedi.
    f11 (E3 inceleme): boyut tahmini min(hedef · süre / 8, 25 MB) (yeniden kodlama dalı yok; sayı süreyle artar), metin "≈ 11 MB'a kadar" /
    "≈ 11 MB at most"; denetimde çubuk value 0 (belirsiz progress yok); Kapat ile kapanınca da odak tetiğe (Esc ile aynı).
+   f12 (Klibi değiştir inceleme): Kütüphane penceresi değiştirme kipindeyken "bu türde dosya yok" bloğunun eylemi seçili klibi değiştirir
+     (#ed-degistir-pc), açıklaması kipe göre; boş projede alt çubuğun "Ekle"si önizleme alanındaki "Kütüphaneden seç"i açar (odak dönüşü).
+   f13: içerik f12 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f12 yerel ölçümde çağrıldı).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -161,6 +164,7 @@
     bos_liste_eylem:'Yeni proje oluştur',
     bos_sec_b:'Kütüphanende bu türde dosya yok',
     bos_sec_d:'Bilgisayarındaki dosyayı doğrudan çizelgeye ekleyebilirsin.',
+    bos_sec_d_deg:'Bilgisayarındaki dosyayı doğrudan seçili klibin yerine koyabilirsin.',
     bos_sec_eylem:'Bilgisayarından yükle',
     onek_hata:'Engel: ',
     onek_uyari:'Uyarı: '
@@ -210,6 +214,7 @@
     bos_liste_eylem:'Create new project',
     bos_sec_b:'No files of this type in your Library',
     bos_sec_d:'You can add a file from your computer straight to the timeline.',
+    bos_sec_d_deg:'You can put a file from your computer straight in place of the selected clip.',
     bos_sec_eylem:'Upload from computer',
     onek_hata:'Blocking: ',
     onek_uyari:'Warning: '
@@ -672,17 +677,21 @@
     /* kütüphane seçicisi boşken: tek birincil eylem (Bilgisayarından yükle → seçiciyi kapatıp yükleme düğmesi). Seçicinin
        "Bu türde hazır dosya yok." durumu (role=status) bloğa alınır ama görsel olarak gizlenir (başlıkla aynı bilgi); ekran
        okuyucu duyurusu sürer, görünen metin bir sonraki adımı söyler (bos_sec_d). */
+    /* f12 (Klibi değiştir inceleme): pencere değiştirme kipindeyse (editor.js #dlg-ed-sec[data-ed-degistir]) eylem yeni klip eklemez,
+       seçili klibi değiştirir (#ed-degistir-pc: aynı yükleme akışı); kip pencere kapanmadan okunur, açıklama her çizimde kipe göre. */
     function bosSec(durumEl, bos) {
-      var var_ = $('ed-bos-sec');
+      var var_ = $('ed-bos-sec'), sd0 = $('dlg-ed-sec'), deg0 = !!(sd0 && sd0.hasAttribute('data-ed-degistir'));
       if (bos && durumEl && durumEl.parentNode) {
         if (!var_) {
           var x = bosBlok('ed-bos-sec', T('bos_sec_b'), T('bos_sec_eylem'), 'dosya', function () {
-            var sd = $('dlg-ed-sec'), pc = $('ed-bilgisayar');
+            var sd = $('dlg-ed-sec'), pc = $(sd && sd.hasAttribute('data-ed-degistir') ? 'ed-degistir-pc' : 'ed-bilgisayar');
             if (sd && sd.open) sd.close();
             if (pc) g.setTimeout(function () { pc.click(); }, 0);
           }, T('bos_sec_d'));
-          durumEl.parentNode.insertBefore(x.k, durumEl); x.k.insertBefore(durumEl, x.b);
+          durumEl.parentNode.insertBefore(x.k, durumEl); x.k.insertBefore(durumEl, x.b); var_ = x.k;
         }
+        var ac = var_.querySelector('.ed-dp-bos-d'), am = T(deg0 ? 'bos_sec_d_deg' : 'bos_sec_d');
+        if (ac && ac.textContent !== am) ac.textContent = am;
       } else if (var_ && var_.parentNode) {
         var st = var_.querySelector('#ed-sec-durum');
         if (st) var_.parentNode.insertBefore(st, var_);
@@ -695,7 +704,12 @@
     function hedef(ad) {
       if (ad === 'oynat') return edKok && edKok.querySelector('.ed-oynat');
       if (ad === 'bol') return edKok && edKok.querySelector('[data-ed6="bol"]');
-      if (ad === 'ekle') return $('ed-kutuphane');
+      if (ad === 'ekle') {
+        /* f12 (inceleme): boş projede alttaki ekle grubu gizli; Kütüphane önizleme alanındaki düğmeden açılır ki kapanınca odak görünür
+           bir düğmeye dönsün (gizli #ed-kutuphane'den sayfa başlığına düşmezdi) */
+        var kb = $('ed-kutuphane'), bk = $('ed6-bos-kut');
+        return kb && kb.closest && kb.closest('[hidden]') && bk && !bk.closest('[hidden]') ? bk : kb;
+      }
       if (ad === 'disa') return $('ed-disa');
       return edKok && edKok.querySelector('.ed8-denetci');
     }
