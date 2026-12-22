@@ -14,7 +14,7 @@
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
    F19-11: beta etiketi sunucunun beta listesi VEYA SmcAvPro.bicimBilgi(id).beta (biçim üst verisi) ile konur (betaMi):
    burç ızgarası, ilk ne gördün, mum seç testi; worker eski beta listesini gönderse de etiket görünür.
-   Viral Pro sonuç ekranı (YOL §18 D01–D03, ?v=p10): sabit sonuç kartı (section; açılır panel yok), nötr Hazır/Taslak rozeti (ck-rozet)
+   Viral Pro sonuç ekranı (YOL §18 D01–D03, ?v=p11): sabit sonuç kartı (section; açılır panel yok), nötr Hazır/Taslak rozeti (ck-rozet)
    + ad + süre; taslak nedeni (sunucu taslak_neden: tavan/tur/esik/denetim; yoksa genel metin) sade dille ck-uyari kutusunda.
    Tek birincil "İndir": ayrı hazırlama adımı yok; basınca değerli ck-ilerleme (%) ve video hazır olunca indirme kendiliğinden başlar.
    Geri bildirim kademeli: önce yalnız 1–5 yıldız; yıldız seçilince ≤ 500 karakter not + hızlı not çipleri + ücretsiz Gönder
@@ -61,7 +61,7 @@
       gbBaslik: 'Geri bildirim', gbYildiz: 'Bu videoyu puanla', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
       gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı not ekle',
       cipTempo: 'Daha hızlı tempo', cipKisa: 'Metinleri kısalt', cipRenk: 'Renkler daha canlı', cipKanca: 'Kancayı güçlendir',
-      gbGonder: 'Gönder', gbGonderiliyor: 'Gönderiliyor…', gbTamam: 'Kaydedildi. Teşekkürler!',
+      gbGonder: 'Gönder', gbTamam: 'Kaydedildi. Teşekkürler!',
       gbBos: 'Bir yıldız seç ya da not yaz.', notKisa: 'Revize için en az 3 karakterlik not yaz.', notUzun: 'Not en çok 500 karakter olabilir.',
       notGecersiz: 'Not geçersiz. 3 ile 500 karakter arasında yaz.', puanGecersiz: 'Puan 1 ile 5 arasında olmalı.',
       revize: 'Bu notla revize et', revizeBaslik: 'Notunla revize hazırlanıyor',
@@ -69,7 +69,7 @@
       maliyetHakYok: 'Revize, notunla yeni bir Pro video başlatır; AI Video hakkından düşmez.', maliyetGunluk: 'Günlük {n} Pro video sınırına sayılır.',
       revizeSoru: 'Notunla yeni bir Pro video başlatılsın mı?', revizeTamam: 'Revizeyi başlat', revizeVazgec: 'Vazgeç',
       sonucaDon: 'Sonuca dön',
-      oynat: 'Oynat', durdur: 'Durdur', hazirlaniyor: 'Hazırlanıyor… %{p}', indir: 'İndir',
+      oynat: 'Oynat', durdur: 'Durdur', hazirlaniyor: 'Hazırlanıyor…', indir: 'İndir',
       ilerlemeAd: 'Video indirmeye hazırlanıyor', indirBasladi: 'İndirme başladı. Başlamadıysa İndir’e yeniden bas.',
       disaYok: 'Bu tarayıcı videoyu dışa aktaramıyor. Chrome ya da Edge ile dene.', disaHata: 'Video hazırlanamadı. İndir’e yeniden basıp tekrar dene.',
       yayinYok: 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.', yeni: 'Yeni Pro video',
@@ -107,7 +107,7 @@
       gbBaslik: 'Feedback', gbYildiz: 'Rate this video', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
       gbNotYer: 'What did you like, and what should change?', gbCip: 'Add a quick note',
       cipTempo: 'Faster pacing', cipKisa: 'Shorten the text', cipRenk: 'More vivid colors', cipKanca: 'Stronger hook',
-      gbGonder: 'Send', gbGonderiliyor: 'Sending…', gbTamam: 'Saved. Thank you!',
+      gbGonder: 'Send', gbTamam: 'Saved. Thank you!',
       gbBos: 'Pick a star rating or write a note.', notKisa: 'Write a note of at least 3 characters to revise.', notUzun: 'The note can be up to 500 characters.',
       notGecersiz: 'The note is not valid. Write between 3 and 500 characters.', puanGecersiz: 'The rating must be between 1 and 5.',
       revize: 'Revise with this note', revizeBaslik: 'Preparing a revision with your note',
@@ -115,7 +115,7 @@
       maliyetHakYok: 'Revising starts a new Pro video with your note; it does not use AI Video credits.', maliyetGunluk: 'It counts toward your daily limit of {n} Pro videos.',
       revizeSoru: 'Start a new Pro video with your note?', revizeTamam: 'Start revision', revizeVazgec: 'Cancel',
       sonucaDon: 'Back to the result',
-      oynat: 'Play', durdur: 'Stop', hazirlaniyor: 'Preparing… {p}%', indir: 'Download',
+      oynat: 'Play', durdur: 'Stop', hazirlaniyor: 'Preparing…', indir: 'Download',
       ilerlemeAd: 'Preparing the video for download', indirBasladi: 'Download started. If it did not, press Download again.',
       disaYok: 'This browser cannot export the video. Try Chrome or Edge.', disaHata: 'The video could not be prepared. Press Download to try again.',
       yayinYok: 'The sharing component did not load; download the video and share it manually.', yeni: 'New Pro video',
@@ -180,7 +180,11 @@
 
     let G = null;   // görünür bölümün öğeleri
     let oniz = null;
-    function temizle() { if (oniz) { oniz.kapat(); oniz = null; } govde.textContent = ''; G = {}; }
+    function temizle() {
+      if (oniz) { oniz.kapat(); oniz = null; }
+      if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
+      govde.textContent = ''; G = {};
+    }
 
     const surucu = S.olustur({ api: meta('api-base'), jeton, depo, en: EN, olay: olayAl });
     let sonIstem = '', aktif = false, kosu = 0;
@@ -501,7 +505,7 @@
       govde.appendChild(alt);
       oniz = onizleme(r, cv, durumP);
       bas.focus();
-      duyur(bas.textContent + (neden ? ' ' + neden : ''));
+      duyur(bas.textContent + (neden ? '. ' + neden : ''));   // taslak kutusu dolu eklendi (canlı bölge duyurmaz): neden buradan bir kez okunur
     }
 
     /* geri bildirim (D02, kademeli): önce yalnız yıldızlar; yıldız seçilince (ya da taslak kutusundaki "Notunla geliştir")
@@ -533,7 +537,7 @@
         x.className = 'btn avp-yildiz' + (i < puan ? ' avp-yildiz-dolu' : '');
       });
       const yildizSec = (n, odak) => {
-        puan = n; yildizYaz(); dp.textContent = '';
+        puan = n; yildizYaz(); dpYaz('', false);
         if (n) ac(false);   // açılan ek alan, yıldız kaldırılınca kapanmaz (yazılan not kaybolmasın)
         if (odak) yb[Math.max(n, 1) - 1].focus();
       };
@@ -585,11 +589,12 @@
       const gd = dugme(M.gbGonder, 'btn-cizgi avp-gonder', gonder);
       const dp = el('p', 'av-yazi avp-geri-durum');
       dp.setAttribute('role', 'status');
+      const dpYaz = (x, tamam) => { dp.className = 'av-yazi avp-geri-durum' + (tamam ? ' avp-geri-tamam' : ''); dp.textContent = x; };   // başarı biçimi yalnız Kaydedildi'de
       ey.appendChild(gd); ey.appendChild(dp); ek.appendChild(ey);
 
       const rk = el('div', 'avp-geri-revize'), ml = el('p', 'avp-maliyet', maliyetMetni());
       ml.id = kimlik('ml');
-      const rv = dugme(M.revize, 'btn-ink avp-revize', revizeEt);   // ücretli eylem: amber değil, Gönder'den farklı (dolu koyu)
+      const rv = dugme(M.revize, 'btn-ink avp-revize', revizeEt);   // ücretli eylem: amber değil, dolgusuz (§1.6 tek dolu düğme); --ink çerçeve + kalın yazı ile Gönder'den ayrı (aivideo-pro.css)
       rv.setAttribute('aria-describedby', ml.id);
       rk.appendChild(ml); rk.appendChild(rv); ek.appendChild(rk);
       b.appendChild(ek);
@@ -598,16 +603,16 @@
       function gonder() {
         if (gidiyor) return;
         const v = ta.value.trim();
-        if (!puan && !v) { dp.textContent = M.gbBos; return; }
+        if (!puan && !v) { dpYaz(M.gbBos, false); return; }
         if (v && (harf(v) < NOT_MIN || harf(v) > NOT_MAX)) { notUyar(harf(v) > NOT_MAX ? M.notUzun : M.notGecersiz); ta.focus(); return; }
-        gidiyor = true; gd.setAttribute('aria-disabled', 'true'); dp.className = 'av-yazi avp-geri-durum'; dp.textContent = M.gbGonderiliyor;
+        gidiyor = true; gd.setAttribute('aria-disabled', 'true'); gd.setAttribute('aria-busy', 'true'); dpYaz('', false);   // ara metin yok: tek duyuru (Kaydedildi ya da hata)
         let p;
         try { p = surucu.geri(r.is_id, puan || null, v); } catch (e) { p = Promise.reject(e); }
-        Promise.resolve(p).then(() => { dp.className = 'av-yazi avp-geri-durum avp-geri-tamam'; dp.textContent = M.gbTamam; }, h => {
+        Promise.resolve(p).then(() => { dpYaz(M.gbTamam, true); }, h => {
           const yazi = alanHata(h);
           if (yazi === M.notGecersiz) notUyar(yazi);
-          dp.textContent = yazi;
-        }).then(() => { gidiyor = false; gd.removeAttribute('aria-disabled'); });
+          dpYaz(yazi, false);
+        }).then(() => { gidiyor = false; gd.removeAttribute('aria-disabled'); gd.removeAttribute('aria-busy'); });
       }
       function revizeEt() {
         const v = ta.value.trim(), n = harf(v);
@@ -616,7 +621,10 @@
         if (uyari) { ta.focus(); return; }
         const yap = () => calis(() => surucu.revize(r.is_id, v), M.revizeBaslik);
         const O = w.ckOdak, ck = w.ck;
-        if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }   // kit yoksa eski davranış
+        if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') {   // kit yoksa ücretli iş yine sorulur (tarayıcı onayı)
+          if (typeof w.confirm !== 'function' || w.confirm(M.revizeSoru + '\n\n' + maliyetMetni())) yap();
+          return;
+        }
         O.onayDialog({ baslik: M.revizeSoru, metin: maliyetMetni(), tamam: M.revizeTamam, iptal: M.revizeVazgec, tehlike: false, donus: [rv, bas] })
           .then(ok => { if (ok) yap(); }, () => {});
       }
@@ -675,8 +683,9 @@
       };
     }
 
-    /* İndir (D01): ayrı "Videoyu hazırla" adımı yok. İlk basışta düğme "Hazırlanıyor… %n" (aria-busy), altında değerli
-       ck-ilerleme; video hazır olunca indirme kendiliğinden başlar. Sonraki basışlar hazır videoyu yeniden indirir. */
+    /* İndir (D01): ayrı "Videoyu hazırla" adımı yok. İlk basışta düğme "Hazırlanıyor…" (aria-busy, sabit ad), altında değerli
+       ck-ilerleme (%); video hazır olunca indirme kendiliğinden başlar. Sonraki basışlar hazır videoyu yeniden indirir. */
+    function durumYaz(p, x) { p.textContent = ''; setTimeout(() => { p.textContent = x; }, 30); }   // aynı metin de yeniden duyurulur (duyur kalıbı)
     function indirBaslat(sonuc) {
       const a = el('a', null);
       a.href = indirUrl; a.download = 'viral-pro.' + sonuc.uzanti;
@@ -684,15 +693,15 @@
     }
     async function disaAktar(r, b, ilr, durumP, yayin, dis) {
       if (b.getAttribute('aria-disabled') === 'true' || !oniz || !oniz.H) return;
-      if (dis.sonuc && indirUrl) { indirBaslat(dis.sonuc); durumP.textContent = M.indirBasladi; return; }
+      if (dis.sonuc && indirUrl) { indirBaslat(dis.sonuc); durumYaz(durumP, M.indirBasladi); return; }
       b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-busy', 'true');
       let onceki = -1;
       const il = p => {
         const n = Math.max(0, Math.min(100, Math.round(p * 100)));
         if (n === onceki) return;
-        onceki = n; ilr.value = n; b.textContent = f(M.hazirlaniyor, { p: n });
+        onceki = n; ilr.value = n;   // yüzde yalnız çubukta: odaklı düğmenin adı her adımda değişmez
       };
-      durumP.textContent = ''; ilr.hidden = false; il(0);
+      durumP.textContent = ''; b.textContent = M.hazirlaniyor; ilr.hidden = false; il(0);
       let sonuc = null;
       try {
         if (!(await oniz.hazir)) throw new Error('host');
@@ -708,7 +717,7 @@
       indirUrl = URL.createObjectURL(sonuc.blob);
       dis.sonuc = sonuc;
       indirBaslat(sonuc);
-      durumP.textContent = M.indirBasladi;
+      durumYaz(durumP, M.indirBasladi);
       const Y = w.SmcYayin;
       if (!Y || typeof Y.ac !== 'function') { yayin.appendChild(el('p', 'not not-uyari', M.yayinYok)); return; }
       const ilk = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80);

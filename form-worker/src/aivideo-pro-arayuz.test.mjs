@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f48" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p11" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p12" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +138,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p9"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p10"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p9", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p10", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p11", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -685,4 +685,57 @@ test("YOL §18 D03: revize ck.onayla ile sorulur; Vazgeç → iş başlamaz, ona
 
 test("YOL §18 D03: revize onayı kit diyaloğunda birincil düğme yazısı okunur (studyo.css color:inherit ezilir, varlik.css emsali)", () => {
   assert.ok(oku("assets/aivideo-pro.css").includes("body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}"));
+});
+
+// İnceleme düzeltmeleri (2. adım): tek duyuru, başarı biçimi sıfırlanır, kit yoksa tarayıcı onayı, sabit düğme adı, revize görsel ayrımı
+test("YOL §18 D02 inceleme: Gönder'de ara metin yok (aria-busy); başarı biçimi yıldız değişince ve 'Bir yıldız seç' uyarısında kalkar (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang);
+    assert.ok(!("gbGonderiliyor" in M), "ara 'Gönderiliyor…' metni yok " + lang);
+    sonuc(D);
+    const yb = bul(D.panel, x => x.attrs.role === "radio"), dp = sinifli(D.panel, "avp-geri-durum")[0], gd = dugmeBul(D.panel, M.gbGonder)[0];
+    bul(D.panel, x => x.tag === "textarea")[0].value = "";
+    yb[3].click();
+    gd.click();
+    assert.equal(dp.textContent, "", "gönderirken metin yazılmaz " + lang);
+    assert.equal(gd.attrs["aria-busy"], "true", lang);
+    await tik(); await tik();
+    assert.ok(!("aria-busy" in gd.attrs) && !("aria-disabled" in gd.attrs), "iş bitince düğme serbest " + lang);
+    assert.ok(dp.className.includes("avp-geri-tamam"), lang);
+    yb[3].click();   // aynı yıldız: seçim kalkar
+    assert.ok(!dp.className.includes("avp-geri-tamam") && dp.textContent === "", "yıldız değişince başarı biçimi kalkar " + lang);
+    gd.click();
+    assert.equal(dp.textContent, M.gbBos, lang);
+    assert.ok(!dp.className.includes("avp-geri-tamam"), "uyarı başarı biçiminde değil " + lang);
+  }
+});
+
+test("YOL §18 D03 inceleme: kit diyaloğu yoksa ücretli revize tarayıcı onayıyla sorulur; reddedilirse iş başlamaz (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const cevap of [false, true]) {
+      let rev = 0, soru = "";
+      const D = canliDom(lang, { revize: () => { rev++; return new Promise(() => {}); } });
+      D.w.confirm = m => { soru = m; return cevap; };
+      sonuc(D);
+      bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+      dugmeBul(D.panel, M.revize)[0].click();
+      await tik();
+      assert.ok(soru.startsWith(M.revizeSoru) && soru.includes(M.maliyetHakYok), "soru + maliyet " + lang);
+      assert.equal(rev, cevap ? 1 : 0, "revize " + cevap + " " + lang);
+    }
+  }
+});
+
+test("YOL §18 D01 inceleme: 'Hazırlanıyor…' sabit (yüzde yalnız çubukta); İndir genişliği sabit; revize çerçevesi Gönder'den ayrı; rozet forced-colors çerçevesi", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.ok(!/%|\{p\}/.test(M.hazirlaniyor), lang);
+  }
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes(".avp-sonuc-arac .avp-indir{min-inline-size:"), "İndir genişliği");
+  assert.ok(css.includes(".avp-geri-revize .btn-ink.avp-revize{border-color:var(--ink);font-weight:var(--w-600)}"), "revize --ink çerçeve");
+  assert.ok(!/\.avp-revize[^{]*\{[^}]*background:var\(--accent/.test(css), "revize amber değil");
+  const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
+  assert.ok(fc.includes(".ck-rozet.avp-durum,.ck-rozet.avp-rozet{border:1px solid CanvasText}"), "rozet forced-colors");
 });

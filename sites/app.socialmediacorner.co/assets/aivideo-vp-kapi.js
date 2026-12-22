@@ -24,7 +24,7 @@
    YOL §18 D01–D03 (p11): stil + sürücü V p9, arayüz VA p10 (sabit sonuç kartı, tek adımlı İndir, kademeli geri bildirim, revize onayı); yalnız ?v satırı değişti. */
 (function (w, d) {
   'use strict';
-  var V = 'p9', VA = 'p10', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p10', VA = 'p11', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

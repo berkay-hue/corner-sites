@@ -55,6 +55,8 @@
 .avp-sonuc-izgara{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);align-items:start}
 .avp-sonuc-sag{display:grid;gap:var(--s3);min-width:0;align-content:start}
 .avp-sonuc-arac{margin:0}
+/* İnceleme F7: "Hazırlanıyor…" yazısı İndir genişliğini değiştirip Oynat'ı itmesin */
+.avp-sonuc-arac .avp-indir{min-inline-size:9rem}
 .avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}
 .avp-disa-ilerleme{width:100%}
 .avp-disa-ilerleme[hidden]{display:none}
@@ -76,6 +78,9 @@
 /* Revize ücretli: ayrı çerçeve, maliyet notu düğmeden önce (O11: 14 px, --ink-2); düğme btn-ink (amber değil, Gönder'den farklı) */
 .avp-geri-revize{display:grid;gap:var(--s2);justify-items:start;margin-block-start:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--sunken)}
 .avp-maliyet{margin:0;color:var(--ink2);font:var(--t-14)}
+/* İnceleme F1: revize dolgusuz kalır (§1.6) ama Gönder hayaletinden ayrışır: --ink çerçeve + kalın yazı */
+.avp-geri-revize .btn-ink.avp-revize{border-color:var(--ink);font-weight:var(--w-600)}
+@media (hover:hover) and (pointer:fine){.avp-geri-revize .btn-ink.avp-revize:hover{border-color:var(--ink)}}
 .avp-geri-durum{margin:0;min-height:1.5em;color:var(--ink2)}
 .avp-geri-durum:empty{min-height:0}
 .avp-geri-tamam{color:var(--ink);font-weight:var(--w-600)}
@@ -89,6 +94,6 @@
   .avp-sonuc-izgara{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
   .avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}
 }
-@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}}
+@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}.ck-rozet.avp-durum,.ck-rozet.avp-rozet{border:1px solid CanvasText}.avp-geri-revize .btn-ink.avp-revize{border-width:2px;border-color:ButtonText}}
 /* D03: revize onayı kit diyaloğunda (ck.onayla) — studyo.css katmansız color:inherit birincil düğme yazısını dolguyla aynı renge çekiyordu (ölçüm: açık 18,18,17 / 24,24,27; varlik.css f7 emsali) */
 body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
