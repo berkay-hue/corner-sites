@@ -183,7 +183,7 @@ body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{color-scheme:dark;
   --bg:var(--sahne-bg);--surface:var(--sahne-yuzey);--sunken:var(--renk-sahne-cukur);--yuzey-2:var(--renk-sahne-yuzey-2);--yuzey-hover:var(--renk-sahne-hover);
   --ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);--line:var(--sahne-cizgi);--edge:var(--sahne-edge);
   --accent:var(--sahne-accent);--accent-strong:var(--renk-sahne-accent-guclu);--accent-soft:var(--renk-sahne-accent-zemin);--on-accent:var(--renk-sahne-on-accent);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);
-  --eylem:var(--renk-sahne-eylem);--eylem-hover:var(--renk-beyaz);--eylem-ink:var(--renk-sahne-on-accent);--ters-bg:var(--renk-siyah);--segment-secili:var(--renk-sahne-segment);--danger:var(--renk-sahne-tehlike);
+  --eylem:var(--renk-sahne-eylem);--eylem-hover:var(--renk-beyaz);--eylem-ink:var(--renk-sahne-on-accent);--ters-bg:var(--renk-siyah);--segment-secili:var(--renk-sahne-segment);--danger:var(--renk-sahne-tehlike);--on-danger:var(--renk-sahne-on-accent);
   --odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus);
   display:flex;flex-direction:column;gap:var(--s4);margin:0;padding:var(--s2) max(var(--st-kenar),calc((100% - var(--s-px1120)) / var(--k-2))) var(--s6b);border:0;border-radius:0;background:var(--sahne-bg);color:var(--sahne-ink);box-shadow:none}
 body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>*{min-width:0}

@@ -835,7 +835,7 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 .onay input{width:var(--s4);height:var(--s4);margin-top:var(--s0)}
 .onay{grid-template-columns:var(--s4) minmax(0,1fr);gap:var(--s2)}
 @media (max-width:860px),(pointer:coarse){
-  .st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select,textarea.st-konu,.ses-sec{font-size:var(--fs-16)}
+  textarea.st-konu,.ses-sec{font-size:var(--fs-16)}
   .onay{grid-template-columns:var(--s5) minmax(0,1fr);gap:var(--s3)}
   .onay input{width:var(--s5);height:var(--s5)}
 }
