@@ -89,11 +89,11 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f54", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-liste.js": "f2", "aivideo.css": "f34", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f12", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
+    "aivideo.js": "f56", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-liste.js": "f2", "aivideo.css": "f36", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f14", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
-    "aivideo-sekme.js": "f1", "aivideo-editore.js": "f1",
+    "aivideo-sekme.js": "f1", "aivideo-editore.js": "f3",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
     "editor.css": "f17", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f31",
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */

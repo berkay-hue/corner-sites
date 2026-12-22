@@ -1,4 +1,7 @@
-/* aivideo-editore.js?v=f1 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editörde düzenle" (window.SmcAvEditore).
+/* aivideo-editore.js?v=f3 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
+   UX bölüm 12 (DIS D09-2/3): ürün adları özel ad, TR ekler tipografik kesme işaretiyle tek kuralda (Editör’de, Editör’e, Kütüphane’ye);
+   proje belgesine kaynak işareti (kaynak:'aivideo'; Editör listesinde "AI Video’dan aktarıldı" rozeti E7 editor.js'te bundan okunur).
+   Pencere birincili mürekkep ck-btn--birincil KALIR (amber yalnız sayfanın tek data-ck-birincil'inde; avux/edux ayıklandı).
    Önceden bir aktarma yolu yoktu; en küçük güvenli aktarma: dışa aktarılan video (cihazda üretilir) Kütüphane'ye yüklenir
    (varlik.js yukle), her sahne o videonun kendi aralığı olarak ayrı bir klip olur (sahne sırası ve süresi korunur), oran aynen
    geçer (4:5 dahil; sunucu EDITOR_ORAN), POST /app/editor yeni proje açar ve /editor?proje=<id> açılır. AI Video taslağı
@@ -10,14 +13,15 @@
    Güvenlik: DOM yalnız createElement/textContent/setAttribute; jeton yalnız Authorization başlığında; yanıt metni ekrana çıkmaz. */
 (function(kok){
 'use strict';
-var ORAN=['9:16','4:5','1:1','16:9'],KLIP_MAX=200,AD_MAX=80,ETIKET_MAX=120,MIN_SURE=0.1,JSON_MAX=60000;
+var ORAN=['9:16','4:5','1:1','16:9'],KAYNAK='aivideo',KLIP_MAX=200,AD_MAX=80,ETIKET_MAX=120,MIN_SURE=0.1,JSON_MAX=60000;
 function sayi(v){return typeof v==='number'&&isFinite(v)}
 function yuvarla(t){return Math.round(t*1000)/1000}
 function kisalt(s,n){var a=Array.from(String(s==null?'':s).replace(/\s+/g,' ').trim());return a.length>n?a.slice(0,n-1).join('').trim()+'…':a.join('')}
 /* Sahnenin yazısı (satırlar birleşik, en çok 120 karakter). Tam "varlik:<n>" olamaz: sunucu JSON'daki her böyle dizgeyi sahiplik denetimine sokar. */
 function sahneMetni(s){var x=s&&Array.isArray(s.satirlar)?s.satirlar.filter(function(t){return typeof t==='string'}).join(' '):'';var m=kisalt(x,ETIKET_MAX);return /^varlik:\d+$/.test(m)?'':m}
 function adYap(baslik,yedek){var s=kisalt(baslik,AD_MAX);return s&&!/^varlik:\d+$/.test(s)?s:yedek}
-/* editorJson(film, oran, varlikId, sureSn, kareler, fps) → {surum:1, oran, kip:'kapla', klipler:[…]} ya da null.
+/* editorJson(film, oran, varlikId, sureSn, kareler, fps) → {surum:1, oran, kip:'kapla', kaynak:'aivideo', klipler:[…]} ya da null.
+   kaynak üst düzey bilgi alanı (klip kaynak'ı 'varlik:<n>' değil; sunucu projeDogrula bilinmeyen alanı korur, sahiplik denetimine girmez).
    kareler = SmcAvSema.sahneKareleri(film, fps) ([{bas, kare}]). Klip i = videonun [bas, bit) aralığı (saniye, ms yuvarlama);
    son klip videonun sonuna uzar, video kısa kaldıysa aralıklar sureSn'e kırpılır; 0.1 sn'den kısa kalan sahne bir öncekine
    katılır (Editör en kısa klip MIN_SURE). Klipte sahne (1'den) ve etiket (sahne yazısı) bilgi alanlarıdır; sunucu korur. */
@@ -35,28 +39,28 @@ function editorJson(film,oran,varlikId,sureSn,kareler,fps){
   }
   if(!k.length||k.length>KLIP_MAX)return null;
   if(k[k.length-1].bit<sure)k[k.length-1].bit=sure;
-  var r={surum:1,oran:oran,kip:'kapla',klipler:k};
+  var r={surum:1,oran:oran,kip:'kapla',kaynak:KAYNAK,klipler:k};
   /* sunucu proje sınırı 64 KB (EDITOR_MAX_BAYT): çok sahneli + uzun çok baytlı yazılarda etiketler (bilgi alanı) düşer, klipler kalır */
   if(typeof TextEncoder==='function'&&new TextEncoder().encode(JSON.stringify(r)).length>JSON_MAX)k.forEach(function(o){delete o.etiket});
   return r;
 }
 var METIN={
-  tr:{dugme:'Editörde düzenle',kilitNot:'Editör Pro planında: sahneleri Editör\'de kesip sıralamak için planını yükselt.',
-    baslik:'Editörde düzenle',giris:'Video bu cihazda dışa aktarılır, Kütüphanene yüklenir ve yeni bir Editör projesi açılır. AI Video taslağın değişmez.',
-    gelen:'Editör\'e gelenler',gelenL:['Sahne sırası: her sahne ayrı bir klip ({n} sahne)','Her sahnenin süresi (toplam {s})','Oran: {o}','Sahne yazıları, görseller ve video klipler: videonun içinde'],
-    gitmez:'Editör\'de ayrı düzenlenemeyenler',gitmezL:['Sahne yazıları videoya işlenir: Editör\'de görünür, yazı olarak değiştirilemez (üstüne yeni yazı ekleyebilirsin).','Animasyon, geçiş, kamera ve stil ayarları videoya işlenmiş gelir.','Müzik ve seslendirme ayrı iz olarak gelmez; videonun sesiyle birlikte gelir.'],
-    kota:'Video Kütüphane kotandan düşer. Değişiklik için AI Video\'ya dönüp yeniden aktarabilirsin.',tamam:'Aktar ve Editör\'ü aç',iptal:'Vazgeç',
-    disa:'Önce video dışa aktarılıyor; bitince Kütüphane\'ye yüklenecek.',yukle:'Kütüphane\'ye yükleniyor: %{y}',proje:'Editör projesi açılıyor…',acil:'Editör açılıyor…',
+  tr:{dugme:'Editör’de düzenle',aciklama:'Sahneleri Editör’de ayrı klipler olarak kesip sıralayabilirsin.',kilitNot:'Editör Pro planında: sahneleri Editör’de kesip sıralamak için planını yükselt.',
+    baslik:'Editör’de düzenle',giris:'Video bu cihazda dışa aktarılır, Kütüphane’ne yüklenir ve yeni bir Editör projesi açılır. AI Video taslağın değişmez.',
+    gelen:'Editör’e gelenler',gelenL:['Sahne sırası: her sahne ayrı bir klip ({n} sahne)','Her sahnenin süresi (toplam {s})','Oran: {o}','Sahne yazıları, görseller ve video klipler: videonun içinde'],
+    gitmez:'Editör’de ayrı düzenlenemeyenler',gitmezL:['Sahne yazıları videoya işlenir: Editör’de görünür, yazı olarak değiştirilemez (üstüne yeni yazı ekleyebilirsin).','Animasyon, geçiş, kamera ve stil ayarları videoya işlenmiş gelir.','Müzik ve seslendirme ayrı iz olarak gelmez; videonun sesiyle birlikte gelir.'],
+    kota:'Video Kütüphane kotandan düşer. Değişiklik için AI Video’ya dönüp yeniden aktarabilirsin.',tamam:'Aktar ve Editör’ü aç',iptal:'Vazgeç',
+    disa:'Önce video dışa aktarılıyor; bitince Kütüphane’ye yüklenecek.',yukle:'Kütüphane’ye yükleniyor… %{y}',proje:'Editör projesi açılıyor…',acil:'Editör açılıyor…',
     ag:'Bağlantı kurulamadı; tekrar dene.',oturum:'Oturumun sona ermiş; yeniden giriş yapıp tekrar dene.',kapali:'Kütüphane ya da Editör bu hesapta açık değil.',
-    plan:'Editör Pro planında. Planını yükseltip tekrar dene.',planB:'Planları gör',limit:'Editör proje sınırına ({max}) ulaştın; Editör\'den eski bir projeyi silip tekrar dene.',
-    kota413:'Kütüphane kotan ya da dosya sınırı aşıldı. Kütüphane\'den yer açıp tekrar dene ya da 720p ile dışa aktar.',genel:'Aktarım tamamlanamadı; tekrar dene.',
-    yuklendi:' Video Kütüphane\'ne kaydedildi; tekrar denersen yeniden yüklenmez.',vazgecti:'Dışa aktarma bitmedi; aktarım yapılmadı.',uygun:'Bu taslak Editör\'e aktarılamıyor.'},
-  en:{dugme:'Edit in Editor',kilitNot:'Editor is on the Pro plan: upgrade to cut and reorder scenes in Editor.',
+    plan:'Editör Pro planında. Planını yükseltip tekrar dene.',planB:'Planları gör',limit:'Editör proje sınırına ({max}) ulaştın; Editör’den eski bir projeyi silip tekrar dene.',
+    kota413:'Kütüphane kotan ya da dosya sınırı aşıldı. Kütüphane’den yer açıp tekrar dene ya da 720p ile dışa aktar.',genel:'Aktarım tamamlanamadı; tekrar dene.',
+    yuklendi:' Video Kütüphane’ne kaydedildi; tekrar denersen yeniden yüklenmez.',vazgecti:'Dışa aktarma bitmedi; aktarım yapılmadı.',uygun:'Bu taslak Editör’e aktarılamıyor.'},
+  en:{dugme:'Edit in Editor',aciklama:'Cut and reorder the scenes as separate clips in Editor.',kilitNot:'Editor is on the Pro plan: upgrade to cut and reorder scenes in Editor.',
     baslik:'Edit in Editor',giris:'The video is exported on this device, uploaded to your Library and opened as a new Editor project. Your AI Video draft does not change.',
     gelen:'What comes across',gelenL:['Scene order: each scene is a separate clip ({n} scenes)','The length of every scene (total {s})','Ratio: {o}','Scene text, images and video clips: inside the video'],
     gitmez:'What cannot be edited separately in Editor',gitmezL:['Scene text is burned into the video: it shows in Editor but cannot be edited as text (you can add new text on top).','Animation, transition, camera and style settings arrive burned into the video.','Music and voiceover do not arrive as separate tracks; they come with the video\'s audio.'],
     kota:'The video counts toward your Library quota. To change it, go back to AI Video and send it again.',tamam:'Send and open Editor',iptal:'Cancel',
-    disa:'Exporting the video first; it will be uploaded to your Library when done.',yukle:'Uploading to your Library: {y}%',proje:'Opening the Editor project…',acil:'Opening Editor…',
+    disa:'Exporting the video first; it will be uploaded to your Library when done.',yukle:'Uploading to your Library… {y}%',proje:'Opening the Editor project…',acil:'Opening Editor…',
     ag:'Could not connect; try again.',oturum:'Your session has expired; sign in again and retry.',kapali:'Library or Editor is not available on this account.',
     plan:'Editor is on the Pro plan. Upgrade and try again.',planB:'See plans',limit:'You reached the Editor project limit ({max}); delete an old project in Editor and try again.',
     kota413:'Your Library quota or the file limit was exceeded. Free up space in your Library or export at 720p.',genel:'The transfer could not finish; try again.',
@@ -73,7 +77,7 @@ function hataMetni(j,dil){
   if(s===429&&e==='limit')return {metin:yerlestir(M.limit,{max:sayi(j.max)?j.max:50})};
   return {metin:M.genel};
 }
-var A={ORAN:ORAN,editorJson:editorJson,sahneMetni:sahneMetni,adYap:adYap,hataMetni:hataMetni,METIN:METIN};
+var A={ORAN:ORAN,KAYNAK:KAYNAK,editorJson:editorJson,sahneMetni:sahneMetni,adYap:adYap,hataMetni:hataMetni,METIN:METIN};
 if(typeof module==='object'&&module.exports){module.exports=A}
 if(!kok||!kok.document){return}
 var d=kok.document;
@@ -105,10 +109,12 @@ function kur(o){
   var kn=el('span','sr',M.kilitNot);kn.id=notId;kn.hidden=true;kl.title=M.kilitNot;
   sar.appendChild(b);sar.appendChild(kl);sar.appendChild(kn);
   if(o.sonra&&o.sonra.parentNode===o.yer)o.yer.insertBefore(sar,o.sonra.nextSibling);else o.yer.appendChild(sar);
+  /* UX bölüm 12 inceleme 2: görünür tek satır açıklama durumla değişir (açık → ne işe yarar, kilitli → kilit notu; yok → gizli) */
+  var ac=el('p','ipucu av-ed-aciklama');o.yer.insertBefore(ac,sar.nextSibling);
   var dur=el('div','av-ed-durum');dur.setAttribute('role','status');dur.setAttribute('aria-live','polite');dur.hidden=true;
   if(o.yer.parentNode)o.yer.parentNode.insertBefore(dur,o.yer.nextSibling);
   var son=null,bekle=false,mesgul=false,yuklu=null,birakildi=false;
-  function goster(){if(birakildi&&!sar.isConnected){d.removeEventListener('smc:editor',goster);return}var s=durumAl();b.hidden=s!=='acik';kl.hidden=s!=='kilit';sar.hidden=s==='yok'}
+  function goster(){if(birakildi&&!sar.isConnected){d.removeEventListener('smc:editor',goster);return}var s=durumAl();b.hidden=s!=='acik';kl.hidden=s!=='kilit';sar.hidden=s==='yok';ac.hidden=s==='yok';ac.textContent=s==='kilit'?M.kilitNot:M.aciklama}
   d.addEventListener('smc:editor',goster);goster();
   function durumYaz(m,tur,plan){dur.textContent='';dur.hidden=!m;dur.className='av-ed-durum not'+(tur?' '+tur:'');if(!m)return;dur.appendChild(el('span',null,m));
     if(plan){var a=el('a','btn btn-cizgi btn-kucuk av-ed-plan',M.planB);a.href=FIY;dur.appendChild(d.createTextNode(' '));dur.appendChild(a)}}
@@ -141,7 +147,7 @@ function kur(o){
     if(yuklu&&yuklu.blob===s.r.blob)yukP=Promise.resolve({ok:true,id:yuklu.id});
     else{durumYaz(yerlestir(M.yukle,{y:0}));var sy=-1;
       yukP=modulAl('varlik.js','f1').then(function(){var X=kok.smcVarlik;if(!X||typeof X.yukle!=='function')return {ok:false,hata:{_s:0,error:'network'}};
-        return X.yukle(kayitDosya(s.r.blob,s.r.uzanti),{ad:ad+'.'+(s.r.uzanti==='webm'?'webm':'mp4')},function(a,y){if(a!=='dosya')return;var p=Math.round((y||0)*100);if(Math.floor(p/10)===sy)return;sy=Math.floor(p/10);durumYaz(yerlestir(M.yukle,{y:p}))})},
+        return X.yukle(kayitDosya(s.r.blob,s.r.uzanti),{ad:ad+'.'+(s.r.uzanti==='webm'?'webm':'mp4')},function(a,y){if(a!=='dosya')return;var p=Math.round((y||0)*100);if(Math.floor(p/25)===sy)return;sy=Math.floor(p/25);durumYaz(yerlestir(M.yukle,{y:p}))/* O4: %25 adımlarında (canlı bölge seyrek) */})},
         function(){return {ok:false,hata:{_s:0,error:'network'}}})}
     yukP.then(function(y){
       var id=y&&y.ok?Number(y.id):0;
