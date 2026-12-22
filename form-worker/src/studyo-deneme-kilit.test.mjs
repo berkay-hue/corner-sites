@@ -113,7 +113,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f3", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
-    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f2", "aivideo-klip-arayuz.js": "f6",
+    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f2", "aivideo-klip-arayuz.js": "f7",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };
