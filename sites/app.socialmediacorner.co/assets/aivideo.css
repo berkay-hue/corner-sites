@@ -812,12 +812,14 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 @media (forced-colors:active) and (max-width:860px){.av-form>.av-eylem{border-top:1px solid CanvasText}}
 /* ---------- UX bölüm 10 (B02, B03, B05; O6, O9, O10, O12) ----------
    B02-1: sahne kartında görünür üç eylem: ↑ / ↓ (kare ikon düğmesi, ad aria-label + title) ve "✦ Yeniden yaz" (nötr; amber yalnız sayfanın tek
-   data-ck-birincil'inde); Kopyala + Sil "Diğer" açılır menüsünde (kit ck-acilir; panel tetikleyicinin sağ kenarına hizalı). 390'da tek satır.
-   Menüde pasif öğe (son sahne silinemez, sahne sınırı) soluk; tehlike rengi kitten (ck-acilir__oge--tehlike).
+   data-ck-birincil'inde); Kopyala + Sil "Diğer" açılır menüsünde (kit ck-acilir; panel tetikleyicinin sağ kenarına hizalı). 390'da tek satır;
+   daha dar ekranda (320) satır kayar, "Diğer" alt satırda sağda kalır (WCAG 1.4.10, yatay kaydırma yok).
+   Menüde pasif öğe (son sahne silinemez, sahne sınırı) soluk, nedeni altında. "Sahneyi sil" tehlike renginde: kitin kuralı @layer kit içinde
+   ve katmansız button{color:inherit} onu eziyor, bu yüzden burada katmansız --danger (forced-colors'ta CanvasText).
    B02-3/4: Tür/Bölüm/Geçiş/Efekt/Süre "Sahne ayarları" katlamasında (details.st-acilir), özet satırı geçiş + efekt; kit ck-secim oku dolguyla örtülmez.
    B05-1/3: "Tümünü düzelt" bölümün tek eylemi: mürekkep çerçeve (dolgu yok; tek dolu düğme sayfanın birincili); talimat yardımı + n / 300 tek satırda;
    örnek kipte pasif düğmenin nedeni hemen altında. */
-.av-sahne-eylem{flex-wrap:nowrap;gap:var(--s2);min-width:0}
+.av-sahne-eylem{flex-wrap:wrap;gap:var(--s2);min-width:0}
 .av-sahne-eylem>.btn{flex:none}
 .btn.av-sahne-tasi{inline-size:var(--kontrol-k);min-inline-size:var(--kontrol-k);padding:0;font:var(--t-14-o)}
 .av-sahne-eylem>.av-sahne-diger{flex:none;margin-inline-start:auto}
@@ -826,6 +828,8 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-sahne-diger-ac[aria-expanded="true"] .av-sahne-diger-ok{transform:rotate(180deg)}
 .av-sahne-diger .ck-acilir__oge[aria-disabled="true"]{color:var(--ink3);cursor:not-allowed}
 .av-sahne-diger .ck-acilir__oge[aria-disabled="true"]:hover{background:none}
+.av-sahne-diger .ck-acilir__oge--tehlike:not([aria-disabled="true"]){color:var(--danger)}
+.av-sahne-diger-neden{margin:0;padding:0 var(--s3) var(--s2);font:var(--t-13);color:var(--ink3)}
 .av-sahne-ayar{min-width:0}
 .av-sahne-ayar>summary .av-sahne-ayar-ad{flex:none}
 .av-sahne-ayar-izgara{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:var(--s3)}
