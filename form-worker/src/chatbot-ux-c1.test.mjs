@@ -69,7 +69,10 @@ test("segment kökü: ≤768/kaba işaretçide 44 px; ≤560 tüm seçenekler te
   assert.match(dar, /\.cb-seg-kap \.segment\{display:grid;width:100%;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax\(0,1fr\)\}/);
   assert.doesNotMatch(CSS, /minmax\(min\(100%,7\.5rem\),1fr\)/, "2+1 kıran auto-fit kalktı");
   // aynı kökten: küçük anahtar ve durum çipi de 44 px genişlik alır
-  assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-anahtar\{min-width:var\(--dokunma\);justify-content:center\}/);
+  assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-anahtar:has\(>\.sr\)\{min-width:var\(--dokunma\);justify-content:center\}/);
+  // etiketli anahtarlar sola dayalı kalır: geniş kural yalnız etiketi gizli anahtara uygulanır
+  assert.doesNotMatch(CSS, /\.cb-anahtar\{min-width:var\(--dokunma\)/);
+  assert.match(JS, /h\('span',\{class:o\.gizliEtiket\?'sr':'cb-anahtar-ad',text:etiket\}\)/, "gizli etiket label'ın doğrudan çocuğu .sr");
   assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-durum-cip \.segment \.secim label\{min-width:var\(--dokunma\);min-height:var\(--dokunma\)\}/);
 });
 

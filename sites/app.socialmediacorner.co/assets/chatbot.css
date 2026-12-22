@@ -102,7 +102,7 @@
 .cb-anahtar-k .cb-anahtar-iz{width:28px;height:16px}
 .cb-anahtar-k .cb-anahtar-iz::after{width:12px;height:12px}
 .cb-anahtar-k .cb-anahtar-g:checked+.cb-anahtar-iz::after{transform:translateX(12px)}
-@media (max-width:768px),(pointer:coarse){.cb-anahtar{min-width:var(--dokunma);justify-content:center}} /* C1: yalnız izli küçük anahtar 28 px genişlikteydi */
+@media (max-width:768px),(pointer:coarse){.cb-anahtar:has(>.sr){min-width:var(--dokunma);justify-content:center}} /* C1: yalnız etiketi gizli (izli) anahtar 28 px genişlikteydi; etiketli anahtarlar sola dayalı kalır */
 
 /* segment: çekirdek .secim etiketi 44px/14px; kabukta kompakt (yalnız bu sayfa) */
 .cb-seg-kap{display:grid;gap:var(--s1b);justify-items:start;max-width:100%}
