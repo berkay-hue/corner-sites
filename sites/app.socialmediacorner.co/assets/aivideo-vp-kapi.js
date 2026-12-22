@@ -19,10 +19,11 @@
    Geri/İleri ve hak yokken AI Video'ya düşüş #durum'dan duyurulur. Sekme gizliyken süre dolar ya da betik düşerse
    (gecikti) Viral Pro yeniden açıldığında hata bloğu hemen gelir; her açılışta bekleme süresi yeniden kurulur.
    E1r-ek (p7): Pro arayüzünün ?v'si ayrı (VA p6: panel adı denetleyen sekmeden); stil + sürücü V p5'te kalır.
-   Puan turu (p8): stil + sürücü V p6, arayüz VA p7 (tek birincil + lint temizliği); çekirdek VK p2 değişmedi. */
+   Puan turu (p8): stil + sürücü V p6, arayüz VA p7 (tek birincil + lint temizliği); çekirdek VK p2 değişmedi.
+   YOL §17 (p9): stil + sürücü V p7, arayüz VA p8 (aşama listesi, iptal onayı, hata/sınır durumu); yalnız ?v satırı değişti. */
 (function (w, d) {
   'use strict';
-  var V = 'p6', VA = 'p7', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p8', VA = 'p9', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
