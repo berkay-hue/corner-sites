@@ -44,32 +44,20 @@
 .avp-yayin{display:grid;gap:var(--s3);min-width:0}
 .avp-yayin:empty{display:none}
 .avp-govde .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
-@media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-sonuc-ozet::before{transition:none}.avp-asama[data-durum="etkin"]::before{animation:none}}
-/* Sonuç paneli (details, varsayılan açık): rozet + neden + başlık/puan/süre; kapalıyken tek satır */
-/* Geniş ekranda önizleme | eylemler + bilgi + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
+@media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-asama[data-durum="etkin"]::before{animation:none}}
+/* p9 (YOL §18 D01–D03): sabit sonuç kartı (section, açılır panel yok); üst satır nötr rozet (ck-rozet) + ad + süre; taslak nedeni ck-uyari kutusunda */
+/* Geniş ekranda önizleme | İndir + ilerleme + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
 .avp-sonuc{display:grid;gap:var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-.avp-sonuc-ozet{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);cursor:pointer;min-width:0}
-/* display:flex summary varsayılan üçgeni kaybeder: kendi aç/kapa oku (dekoratif, metin yok) */
-.avp-sonuc-ozet{list-style:none}
-.avp-sonuc-ozet::-webkit-details-marker{display:none}
-.avp-sonuc-ozet::before{content:"";flex:none;width:.5rem;height:.5rem;margin-inline:var(--s1);border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform var(--ck-t-3) var(--egri)}
-.avp-sonuc[open]>.avp-sonuc-ozet::before{transform:rotate(45deg)}
-.avp-sonuc-ozet:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.avp-durum{display:inline-block;padding:0 var(--s2);border-radius:var(--r-hap);font:var(--t-12);font-weight:var(--w-600);letter-spacing:var(--ck-tr-etiket);text-transform:uppercase}
-.avp-durum-hazir{background:var(--ok-soft);color:var(--ok-on-soft)}
-.avp-durum-taslak{background:var(--warn-soft);color:var(--warn-on-soft)}
-.avp-sonuc-neden{flex:1 1 12rem;min-width:0;color:var(--ink2);font:var(--t-13)}
-.avp-sonuc-satir{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s2);flex-basis:100%;min-width:0}
-.avp-sonuc:not([open]) .avp-sonuc-neden{display:none}
-.avp-sonuc:not([open]) .avp-sonuc-satir{flex:1 1 0}
-.avp-sonuc-ad{font:var(--t-16);font-weight:var(--w-600);color:var(--ink);overflow-wrap:anywhere}
+.avp-sonuc-bas{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.avp-sonuc-neden{margin:0;min-width:0;color:var(--ink2);font:var(--t-14)}
+.avp-sonuc-ad{margin:0;flex:1 1 12rem;min-width:0;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);overflow-wrap:anywhere}
 .avp-sonuc-ek{color:var(--ink2);font:var(--t-13)}
 .avp-sonuc-izgara{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);align-items:start}
 .avp-sonuc-sag{display:grid;gap:var(--s3);min-width:0;align-content:start}
 .avp-sonuc-arac{margin:0}
-.avp-sonuc-bilgi{margin:0;padding:0;list-style:none;display:grid;gap:var(--s1);color:var(--ink2);font:var(--t-13)}
 .avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}
-.avp-indir[hidden]{display:none}
+.avp-disa-ilerleme{width:100%}
+.avp-disa-ilerleme[hidden]{display:none}
 .avp-geri{display:grid;gap:var(--s2);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
 .avp-geri-baslik{margin:0;font:var(--t-14);font-weight:var(--w-600)}
 .avp-geri-etiket{margin:0;color:var(--ink2);font:var(--t-13)}
@@ -82,9 +70,15 @@
 .avp-sayac{margin:0;color:var(--ink2);font:var(--t-12);text-align:end;font-variant-numeric:tabular-nums}
 .avp-cipler{display:flex;flex-wrap:wrap;gap:var(--s1)}
 .avp-cip{font:var(--t-13)}
-.avp-geri-eylem{margin:0}
+.avp-geri-ek{display:grid;gap:var(--s2);min-width:0}
+.avp-geri-ek[hidden]{display:none}
+.avp-geri-eylem{margin:0;align-items:center}
+/* Revize ücretli: ayrı çerçeve, maliyet notu düğmeden önce (O11: 14 px, --ink-2); düğme btn-ink (amber değil, Gönder'den farklı) */
+.avp-geri-revize{display:grid;gap:var(--s2);justify-items:start;margin-block-start:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--sunken)}
+.avp-maliyet{margin:0;color:var(--ink2);font:var(--t-14)}
 .avp-geri-durum{margin:0;min-height:1.5em;color:var(--ink2)}
 .avp-geri-durum:empty{min-height:0}
+.avp-geri-tamam{color:var(--ink);font-weight:var(--w-600)}
 .avp-ayrinti summary{cursor:pointer;color:var(--ink2);font:var(--t-13);font-weight:var(--w-600)}
 .avp-ayrinti summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .avp-ayrinti-liste{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--s1) var(--s3);margin:var(--s2) 0 0;font:var(--t-13)}
@@ -96,3 +90,5 @@
   .avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}
 }
 @media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}}
+/* D03: revize onayı kit diyaloğunda (ck.onayla) — studyo.css katmansız color:inherit birincil düğme yazısını dolguyla aynı renge çekiyordu (ölçüm: açık 18,18,17 / 24,24,27; varlik.css f7 emsali) */
+body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}

@@ -14,9 +14,12 @@
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
    F19-11: beta etiketi sunucunun beta listesi VEYA SmcAvPro.bicimBilgi(id).beta (biçim üst verisi) ile konur (betaMi):
    burç ızgarası, ilk ne gördün, mum seç testi; worker eski beta listesini gönderse de etiket görünür.
-   Viral Pro sonuç ekranı: açılır sonuç paneli (details, varsayılan açık; kapalıyken başlık + puan + süre), Hazır/Taslak rozeti +
-   taslak nedeni (sunucu taslak_neden: tavan/tur/esik/denetim; yoksa genel metin), geniş ekranda önizleme | eylemler + bilgi +
-   geri bildirim (1–5 yıldız, ≤ 500 karakter not, hızlı not çipleri; Gönder → /pro/geri, Revize → /pro/yonet {revize, not}), Ayrıntılar.
+   Viral Pro sonuç ekranı (YOL §18 D01–D03, ?v=p10): sabit sonuç kartı (section; açılır panel yok), nötr Hazır/Taslak rozeti (ck-rozet)
+   + ad + süre; taslak nedeni (sunucu taslak_neden: tavan/tur/esik/denetim; yoksa genel metin) sade dille ck-uyari kutusunda.
+   Tek birincil "İndir": ayrı hazırlama adımı yok; basınca değerli ck-ilerleme (%) ve video hazır olunca indirme kendiliğinden başlar.
+   Geri bildirim kademeli: önce yalnız 1–5 yıldız; yıldız seçilince ≤ 500 karakter not + hızlı not çipleri + ücretsiz Gönder
+   (/pro/geri → "Kaydedildi.", role=status). Revize (/pro/yonet {revize, not}) hak harcar: maliyet notu düğmeden önce, ck.onayla ile
+   sorulur, Gönder'den görsel olarak ayrı. Puan, hedef, tur ve basit düzen sahneleri yalnız Ayrıntılar'da.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -47,23 +50,28 @@
       tavanSaat: 'Kapasite her gece 00:00’da (Türkiye saati) yenilenir.', devamDene: 'Kaldığı yerden dene',
       yarim: 'Yarım kalan videon bu tarayıcıda 24 saat saklanır; yer açılınca Viral Pro’yu yeniden açtığında kaldığı yerden sürer.',
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
-      sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Eldeki en iyi sürüm gösteriliyor.',
-      taslakTavan: 'Bu videonun bütçe tavanı doldu; eldeki en iyi sürüm gösteriliyor.', taslakTur: 'İnceleme turları bitti; eldeki en iyi sürüm gösteriliyor.',
-      taslakEsik: 'Kalite eşiğine ulaşılamadı; eldeki en iyi sürüm gösteriliyor.', taslakDenetim: 'Video planı denetimden geçmedi; eldeki sürüm gösteriliyor.',
-      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Eleştirmen eşiğini geçti.', ozetPuan: 'Puan {p}', ozetSure: '{n} sn',
-      geriTurNot: 'Tur {n} sürümü gösteriliyor; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
-      aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'İnceleme turu', aYedek: 'Yedek düzenle çizilen sahne', aIstem: 'İstem',
-      gbBaslik: 'Geri bildirim', gbYildiz: 'Puanın', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
+      sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Video hedef kaliteye tam ulaşmadı.',
+      taslakTavan: 'Bu videonun hazırlama sınırı doldu.', taslakTur: 'Video birkaç kez düzeltildi ama hedef kaliteye ulaşmadı.',
+      taslakEsik: 'Video hedef kaliteye ulaşmadı.', taslakDenetim: 'Video planı kontrolden geçmedi.',
+      taslakEnIyi: 'Elimizdeki en iyi sürümü gösteriyoruz.', taslakIpucu: 'Bir not yazıp geliştirebilir ya da olduğu gibi indirebilirsin.', gelistir: 'Notunla geliştir',
+      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti.', ozetSure: '{n} sn',
+      geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
+      aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
+      aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
+      gbBaslik: 'Geri bildirim', gbYildiz: 'Bu videoyu puanla', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
       gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı not ekle',
       cipTempo: 'Daha hızlı tempo', cipKisa: 'Metinleri kısalt', cipRenk: 'Renkler daha canlı', cipKanca: 'Kancayı güçlendir',
-      gbGonder: 'Geri bildirimi gönder', gbGonderiliyor: 'Gönderiliyor…', gbTamam: 'Teşekkürler, geri bildirimin kaydedildi.',
+      gbGonder: 'Gönder', gbGonderiliyor: 'Gönderiliyor…', gbTamam: 'Kaydedildi. Teşekkürler!',
       gbBos: 'Bir yıldız seç ya da not yaz.', notKisa: 'Revize için en az 3 karakterlik not yaz.', notUzun: 'Not en çok 500 karakter olabilir.',
       notGecersiz: 'Not geçersiz. 3 ile 500 karakter arasında yaz.', puanGecersiz: 'Puan 1 ile 5 arasında olmalı.',
-      revize: 'Bu notla revize et', revizeNot: 'Revize, notunla yeni bir Pro video başlatır.', revizeBaslik: 'Notunla revize hazırlanıyor',
+      revize: 'Bu notla revize et', revizeBaslik: 'Notunla revize hazırlanıyor',
+      maliyetHak: 'Revize, notunla yeni bir Pro video başlatır ve {n} AI Video hakkı kullanır.',
+      maliyetHakYok: 'Revize, notunla yeni bir Pro video başlatır; AI Video hakkından düşmez.', maliyetGunluk: 'Günlük {n} Pro video sınırına sayılır.',
+      revizeSoru: 'Notunla yeni bir Pro video başlatılsın mı?', revizeTamam: 'Revizeyi başlat', revizeVazgec: 'Vazgeç',
       sonucaDon: 'Sonuca dön',
-      puan: 'Eleştirmen puanı {p} (eşik {e})', yedekNot: '{n} sahne yedek düzenle çizildi.',
-      oynat: 'Oynat', durdur: 'Durdur', hazirla: 'Videoyu hazırla', hazirlaniyor: 'Video hazırlanıyor… %{p}', indir: 'İndir',
-      disaYok: 'Bu tarayıcı videoyu dışa aktaramıyor. Chrome ya da Edge ile dene.', disaHata: 'Video hazırlanamadı. Tekrar dene.',
+      oynat: 'Oynat', durdur: 'Durdur', hazirlaniyor: 'Hazırlanıyor… %{p}', indir: 'İndir',
+      ilerlemeAd: 'Video indirmeye hazırlanıyor', indirBasladi: 'İndirme başladı. Başlamadıysa İndir’e yeniden bas.',
+      disaYok: 'Bu tarayıcı videoyu dışa aktaramıyor. Chrome ya da Edge ile dene.', disaHata: 'Video hazırlanamadı. İndir’e yeniden basıp tekrar dene.',
       yayinYok: 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.', yeni: 'Yeni Pro video',
       onizlemeAd: 'Pro video önizlemesi', onizlemeHata: 'Önizleme açılamadı. Sayfayı yenileyip tekrar dene.',
     },
@@ -88,23 +96,28 @@
       tavanSaat: 'Capacity renews every night at midnight Turkey time (21:00 UTC).', devamDene: 'Try resuming',
       yarim: 'Your unfinished video is kept in this browser for 24 hours; when space opens up, reopen Viral Pro and it picks up where it left off.',
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
-      sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'Showing the best version so far.',
-      taslakTavan: 'This video reached its budget cap; showing the best version so far.', taslakTur: 'All review rounds were used; showing the best version so far.',
-      taslakEsik: 'The quality threshold was not reached; showing the best version so far.', taslakDenetim: 'The video plan did not pass checks; showing the version we have.',
-      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the critic threshold.', ozetPuan: 'Score {p}', ozetSure: '{n} s',
-      geriTurNot: 'Showing the round {n} version; later rounds scored lower.', ayrinti: 'Details',
-      aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Review round', aYedek: 'Scenes drawn with the fallback layout', aIstem: 'Prompt',
-      gbBaslik: 'Feedback', gbYildiz: 'Your rating', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
+      sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'The video did not fully reach the target quality.',
+      taslakTavan: 'This video reached its preparation limit.', taslakTur: 'The video was revised several times but did not reach the target quality.',
+      taslakEsik: 'The video did not reach the target quality.', taslakDenetim: 'The video plan did not pass our checks.',
+      taslakEnIyi: 'We are showing the best version we have.', taslakIpucu: 'You can add a note to improve it, or download it as is.', gelistir: 'Improve with a note',
+      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'It passed the quality check.', ozetSure: '{n} s',
+      geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
+      aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
+      aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',
+      gbBaslik: 'Feedback', gbYildiz: 'Rate this video', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
       gbNotYer: 'What did you like, and what should change?', gbCip: 'Add a quick note',
       cipTempo: 'Faster pacing', cipKisa: 'Shorten the text', cipRenk: 'More vivid colors', cipKanca: 'Stronger hook',
-      gbGonder: 'Send feedback', gbGonderiliyor: 'Sending…', gbTamam: 'Thanks, your feedback was saved.',
+      gbGonder: 'Send', gbGonderiliyor: 'Sending…', gbTamam: 'Saved. Thank you!',
       gbBos: 'Pick a star rating or write a note.', notKisa: 'Write a note of at least 3 characters to revise.', notUzun: 'The note can be up to 500 characters.',
       notGecersiz: 'The note is not valid. Write between 3 and 500 characters.', puanGecersiz: 'The rating must be between 1 and 5.',
-      revize: 'Revise with this note', revizeNot: 'Revising starts a new Pro video with your note.', revizeBaslik: 'Preparing a revision with your note',
+      revize: 'Revise with this note', revizeBaslik: 'Preparing a revision with your note',
+      maliyetHak: 'Revising starts a new Pro video with your note and uses {n} AI Video credits.',
+      maliyetHakYok: 'Revising starts a new Pro video with your note; it does not use AI Video credits.', maliyetGunluk: 'It counts toward your daily limit of {n} Pro videos.',
+      revizeSoru: 'Start a new Pro video with your note?', revizeTamam: 'Start revision', revizeVazgec: 'Cancel',
       sonucaDon: 'Back to the result',
-      puan: 'Critic score {p} (threshold {e})', yedekNot: 'Scenes drawn with the fallback layout: {n}.',
-      oynat: 'Play', durdur: 'Stop', hazirla: 'Prepare video', hazirlaniyor: 'Preparing video… {p}%', indir: 'Download',
-      disaYok: 'This browser cannot export the video. Try Chrome or Edge.', disaHata: 'The video could not be prepared. Please try again.',
+      oynat: 'Play', durdur: 'Stop', hazirlaniyor: 'Preparing… {p}%', indir: 'Download',
+      ilerlemeAd: 'Preparing the video for download', indirBasladi: 'Download started. If it did not, press Download again.',
+      disaYok: 'This browser cannot export the video. Try Chrome or Edge.', disaHata: 'The video could not be prepared. Press Download to try again.',
       yayinYok: 'The sharing component did not load; download the video and share it manually.', yeni: 'New Pro video',
       onizlemeAd: 'Pro video preview', onizlemeHata: 'The preview could not open. Reload the page and try again.',
     },
@@ -155,7 +168,7 @@
     const sekme = panel.getAttribute('role') === 'tabpanel' ? d.querySelector('.av-serit [role="tab"][aria-controls="avp-panel"]') : null;
     panel.setAttribute('aria-labelledby', sekme && sekme.id ? sekme.id : 'avp-baslik');   // APG: tabpanel adını sekmesinden alır
     const kart = panel;
-    const ust = el('div', 'avp-ust'), bas = el('h2', 'av-baslik', M.baslik), roz = el('span', 'av-ozel-rozet avp-rozet', M.rozet);
+    const ust = el('div', 'avp-ust'), bas = el('h2', 'av-baslik', M.baslik), roz = el('span', 'ck-rozet avp-rozet', M.rozet);
     bas.id = 'avp-baslik'; bas.tabIndex = -1;
     ust.appendChild(bas); ust.appendChild(roz); kart.appendChild(ust);
     const govde = el('div', 'avp-govde');
@@ -414,7 +427,9 @@
       odakla();
     }
 
-    /* ---- son: durum rozeti + açılır sonuç paneli (önizleme | eylemler, bilgi, geri bildirim) + ayrıntılar ---- */
+    /* ---- son (D01–D03): sabit sonuç kartı (section; açılır panel yok). Üst satır: nötr durum rozeti (ck-rozet) + ad + süre;
+       taslakta neden ck-uyari kutusunda (eylemi birincil değil). Önizleme | İndir (tek data-birincil) + değerli ilerleme
+       çubuğu + geri bildirim. Puan, eşik, tur ve basit düzen sahneleri yalnız "Ayrıntılar"da ---- */
     const NEDEN = { tavan: 'taslakTavan', tur: 'taslakTur', esik: 'taslakEsik', denetim: 'taslakDenetim' };
     const CIPLER = ['cipTempo', 'cipKisa', 'cipRenk', 'cipKanca'];
     const NOT_MAX = 500, NOT_MIN = 3;   // sunucu REVIZE_NOT_MAX / REVIZE_NOT_MIN (aivideo-pro.js)
@@ -431,17 +446,17 @@
       bas.textContent = taslak ? M.taslakBaslik : M.sonBaslik;
       const ad = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80) || M.baslik;
       const neden = nedenMetni(r);
-      const kutu = el('details', 'avp-sonuc');
-      kutu.open = true;
-      const oz = el('summary', 'avp-sonuc-ozet');
-      oz.appendChild(el('span', 'avp-durum ' + (taslak ? 'avp-durum-taslak' : 'avp-durum-hazir'), taslak ? M.durumTaslak : M.durumHazir));
-      if (neden) oz.appendChild(el('span', 'avp-sonuc-neden', neden));
-      const sat = el('span', 'avp-sonuc-satir'), ozk = [];
-      sat.appendChild(el('span', 'avp-sonuc-ad', ad));
-      if (typeof r.puan === 'number') ozk.push(f(M.ozetPuan, { p: r.puan }));
-      if (toplam > 0) ozk.push(f(M.ozetSure, { n: Math.round(toplam) }));
-      if (ozk.length) sat.appendChild(el('span', 'avp-sonuc-ek', ozk.join(' · ')));
-      oz.appendChild(sat); kutu.appendChild(oz);
+      const kutu = el('section', 'avp-sonuc'), ub = el('div', 'avp-sonuc-bas'), sa = el('h3', 'avp-sonuc-ad', ad);
+      sa.id = kimlik('sa'); kutu.setAttribute('aria-labelledby', sa.id);
+      ub.appendChild(el('span', 'ck-rozet avp-durum', taslak ? M.durumTaslak : M.durumHazir));
+      ub.appendChild(sa);
+      if (toplam > 0) ub.appendChild(el('span', 'avp-sonuc-ek', f(M.ozetSure, { n: Math.round(toplam) })));
+      kutu.appendChild(ub);
+      let gb = null;
+      if (taslak) {
+        const ey = r.is_id ? [{ x: M.gelistir, sinif: 'btn-cizgi', fn: () => { if (gb) gb.ac(true); } }] : [];
+        kutu.appendChild(durum('uyari', { baslik: neden, metin: M.taslakEnIyi, ek: r.is_id ? M.taslakIpucu : '' }, null, ey));
+      } else if (neden) kutu.appendChild(el('p', 'avp-sonuc-neden', neden));
 
       const izg = el('div', 'avp-sonuc-izgara'), sag = el('div', 'avp-sonuc-sag');
       const ob = el('div', 'av-onizleme avp-onizleme'), cv = el('canvas', 'av-tuval avp-tuval');
@@ -449,36 +464,33 @@
       cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.onizlemeAd);
       ob.appendChild(cv); izg.appendChild(ob);
       const ey = el('div', 'av-eylem avp-sonuc-arac');
+      const durumP = el('p', 'av-yazi avp-disa'), yayin = el('div', 'avp-yayin'), ilr = el('progress', 'ck-ilerleme avp-disa-ilerleme');
+      const dis = { sonuc: null };   // hazırlanan video: ikinci basışta yeniden kodlanmaz, doğrudan iner
+      const ind = dugme(M.indir, 'btn-ana avp-indir', () => disaAktar(r, ind, ilr, durumP, yayin, dis));
+      ind.setAttribute('data-birincil', '');
       const oy = dugme(M.oynat, 'btn-cizgi', () => { if (oniz) oniz.oynat(oy); });
-      const hz = dugme(M.hazirla, 'btn-ana', () => disaAktar(r, hz, durumP, yayin, ind));
-      hz.setAttribute('data-birincil', '');
-      const ind = el('a', 'btn btn-cizgi avp-indir', M.indir);
-      ind.hidden = true;   // video hazırlanınca açılır
-      ey.appendChild(oy); ey.appendChild(hz); ey.appendChild(ind); sag.appendChild(ey);
-      const durumP = el('p', 'av-yazi avp-disa');
+      ey.appendChild(ind); ey.appendChild(oy); sag.appendChild(ey);
+      ilr.max = 100; ilr.value = 0; ilr.hidden = true;
+      ilr.setAttribute('aria-label', M.ilerlemeAd);
+      sag.appendChild(ilr);
       durumP.setAttribute('role', 'status');
       sag.appendChild(durumP);
-      const yayin = el('div', 'avp-yayin');
       sag.appendChild(yayin);
-      const yedekler = L.map((s, i) => (s && s.yedek ? i + 1 : 0)).filter(Boolean);
-      const bilgi = [];
-      if (typeof r.puan === 'number' && typeof r.esik === 'number') bilgi.push(f(M.puan, { p: r.puan, e: r.esik }));
-      if (r.tur_max > 0 && r.tur > 0) bilgi.push(f(M.tur, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }));
-      if (yedekler.length) bilgi.push(f(M.yedekNot, { n: yedekler.length }));
-      if (Number(r.geri_tur) > 0) bilgi.push(f(M.geriTurNot, { n: r.geri_tur }));
-      if (bilgi.length) { const ul = el('ul', 'avp-sonuc-bilgi'); bilgi.forEach(x => ul.appendChild(el('li', null, x))); sag.appendChild(ul); }
-      if (r.is_id) sag.appendChild(geriBildirim(r));
+      if (r.is_id) { gb = geriBildirim(r); sag.appendChild(gb.kok); }
       izg.appendChild(sag); kutu.appendChild(izg);
 
+      const yedekler = L.map((s, i) => (s && s.yedek ? i + 1 : 0)).filter(Boolean);
       const ay = el('details', 'avp-ayrinti'), dl = el('dl', 'avp-ayrinti-liste');
       ay.appendChild(el('summary', null, M.ayrinti));
       const satir = (k, v) => { if (v === '' || v == null) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, String(v))); };
       const bc = r.proje && typeof r.proje.bicim === 'string' ? r.proje.bicim : '';
+      satir(M.aPuan, typeof r.puan !== 'number' ? '' : typeof r.esik === 'number' ? f(M.puanDeger, { p: r.puan, e: r.esik }) : r.puan);
+      satir(M.aTur, r.tur_max > 0 && r.tur > 0 ? f(M.turDeger, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }) : '');
+      satir(M.aGeriTur, Number(r.geri_tur) > 0 ? f(M.geriTurNot, { n: r.geri_tur }) : '');
+      satir(M.aYedek, yedekler.join(', '));
       satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
       satir(M.aSahne, L.length || '');
       satir(M.aSure, toplam > 0 ? f(M.ozetSure, { n: Math.round(toplam) }) : '');
-      satir(M.aTur, r.tur_max > 0 && r.tur > 0 ? f(M.tur, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }) : '');
-      satir(M.aYedek, yedekler.join(', '));
       satir(M.aIstem, sonIstem);
       satir(M.aIs, typeof r.is_id === 'string' ? r.is_id : '');
       ay.appendChild(dl); kutu.appendChild(ay);
@@ -492,19 +504,27 @@
       duyur(bas.textContent + (neden ? ' ' + neden : ''));
     }
 
-    /* geri bildirim: 1–5 yıldız + ≤ 500 karakter not + hızlı not çipleri; Gönder yalnız kaydeder (/pro/geri),
-       Revize aynı notla yeni Pro işi başlatır (/pro/yonet {revize, not}) */
+    /* geri bildirim (D02, kademeli): önce yalnız yıldızlar; yıldız seçilince (ya da taslak kutusundaki "Notunla geliştir")
+       not + hızlı not çipleri + Gönder açılır. Gönder ücretsiz, yalnız kaydeder (/pro/geri) → "Kaydedildi." (role=status).
+       Revize (D03) hak/günlük sınır harcar: maliyet notu düğmeden önce, ayrı kutuda; kit varsa ck.onayla ile sorulur
+       (dar ekranda alt sayfa), onaylanınca aynı notla yeni Pro işi başlar (/pro/yonet {revize, not}) */
     function alanHata(h) {
       const fl = h && h.ek && h.ek.field;
       if (h && h.kod === 'bad_input' && fl === 'not') return M.notGecersiz;
       if (h && h.kod === 'bad_input' && fl === 'puan') return M.puanGecersiz;
       return S.hataMetni(h && h.kod ? h.kod : 'genel', EN);
     }
+    function maliyetMetni() {
+      const h = Number(B.hak) > 0 ? f(M.maliyetHak, { n: B.hak }) : M.maliyetHakYok;
+      return Number(B.gunluk) > 0 ? h + ' ' + f(M.maliyetGunluk, { n: B.gunluk }) : h;
+    }
     function geriBildirim(r) {
       const b = el('section', 'avp-geri'), hb = el('h3', 'avp-geri-baslik', M.gbBaslik);
       hb.id = kimlik('gb'); b.setAttribute('aria-labelledby', hb.id); b.appendChild(hb);
       let puan = 0, gidiyor = false;
       const yl = el('p', 'avp-geri-etiket', M.gbYildiz), ys = el('div', 'avp-yildizlar'), yb = [];
+      const ek = el('div', 'avp-geri-ek');
+      ek.id = kimlik('ge'); ek.hidden = true;   // yıldız seçilene kadar kapalı
       /* radiogroup + roving tabindex + oklar/Home/End (F13 aivideo-puan.js ile aynı); seçili yıldıza tekrar basmak = 0 */
       yl.id = kimlik('yl'); ys.setAttribute('role', 'radiogroup'); ys.setAttribute('aria-labelledby', yl.id);
       const yildizYaz = () => yb.forEach((x, i) => {
@@ -514,6 +534,7 @@
       });
       const yildizSec = (n, odak) => {
         puan = n; yildizYaz(); dp.textContent = '';
+        if (n) ac(false);   // açılan ek alan, yıldız kaldırılınca kapanmaz (yazılan not kaybolmasın)
         if (odak) yb[Math.max(n, 1) - 1].focus();
       };
       for (let i = 1; i <= 5; i++) {
@@ -546,7 +567,7 @@
       }
       ta.addEventListener('input', () => { say(); notUyar(harf(ta.value.trim()) > NOT_MAX ? M.notUzun : ''); });
       say();
-      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(sy); alan.appendChild(ah); b.appendChild(alan);
+      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(sy); alan.appendChild(ah); ek.appendChild(alan);
 
       const cs = el('div', 'avp-cipler');
       cs.setAttribute('role', 'group'); cs.setAttribute('aria-label', M.gbCip);
@@ -558,25 +579,31 @@
         }
         ta.focus();
       })));
-      b.appendChild(cs);
+      ek.appendChild(cs);
 
       const ey = el('div', 'av-eylem avp-geri-eylem');
-      const gd = dugme(M.gbGonder, 'btn-cizgi', gonder), rv = dugme(M.revize, 'btn-cizgi', revizeEt);
-      ey.appendChild(gd); ey.appendChild(rv); b.appendChild(ey);
-      b.appendChild(el('p', 'avp-not', M.revizeNot + (Number(B.hak) > 0 ? ' ' + f(M.notHak, { n: B.hak }) : '')));
+      const gd = dugme(M.gbGonder, 'btn-cizgi avp-gonder', gonder);
       const dp = el('p', 'av-yazi avp-geri-durum');
       dp.setAttribute('role', 'status');
-      b.appendChild(dp);
+      ey.appendChild(gd); ey.appendChild(dp); ek.appendChild(ey);
 
+      const rk = el('div', 'avp-geri-revize'), ml = el('p', 'avp-maliyet', maliyetMetni());
+      ml.id = kimlik('ml');
+      const rv = dugme(M.revize, 'btn-ink avp-revize', revizeEt);   // ücretli eylem: amber değil, Gönder'den farklı (dolu koyu)
+      rv.setAttribute('aria-describedby', ml.id);
+      rk.appendChild(ml); rk.appendChild(rv); ek.appendChild(rk);
+      b.appendChild(ek);
+
+      function ac(odak) { ek.hidden = false; if (odak) ta.focus(); }
       function gonder() {
         if (gidiyor) return;
         const v = ta.value.trim();
         if (!puan && !v) { dp.textContent = M.gbBos; return; }
         if (v && (harf(v) < NOT_MIN || harf(v) > NOT_MAX)) { notUyar(harf(v) > NOT_MAX ? M.notUzun : M.notGecersiz); ta.focus(); return; }
-        gidiyor = true; gd.setAttribute('aria-disabled', 'true'); dp.textContent = M.gbGonderiliyor;
+        gidiyor = true; gd.setAttribute('aria-disabled', 'true'); dp.className = 'av-yazi avp-geri-durum'; dp.textContent = M.gbGonderiliyor;
         let p;
         try { p = surucu.geri(r.is_id, puan || null, v); } catch (e) { p = Promise.reject(e); }
-        Promise.resolve(p).then(() => { dp.textContent = M.gbTamam; }, h => {
+        Promise.resolve(p).then(() => { dp.className = 'av-yazi avp-geri-durum avp-geri-tamam'; dp.textContent = M.gbTamam; }, h => {
           const yazi = alanHata(h);
           if (yazi === M.notGecersiz) notUyar(yazi);
           dp.textContent = yazi;
@@ -587,9 +614,13 @@
         const uyari = n < NOT_MIN ? M.notKisa : n > NOT_MAX ? M.notUzun : '';
         notUyar(uyari);
         if (uyari) { ta.focus(); return; }
-        calis(() => surucu.revize(r.is_id, v), M.revizeBaslik);
+        const yap = () => calis(() => surucu.revize(r.is_id, v), M.revizeBaslik);
+        const O = w.ckOdak, ck = w.ck;
+        if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }   // kit yoksa eski davranış
+        O.onayDialog({ baslik: M.revizeSoru, metin: maliyetMetni(), tamam: M.revizeTamam, iptal: M.revizeVazgec, tehlike: false, donus: [rv, bas] })
+          .then(ok => { if (ok) yap(); }, () => {});
       }
-      return b;
+      return { kok: b, ac };
     }
 
     function zamanla(L) {
@@ -644,24 +675,40 @@
       };
     }
 
-    async function disaAktar(r, b, durumP, yayin, ind) {
+    /* İndir (D01): ayrı "Videoyu hazırla" adımı yok. İlk basışta düğme "Hazırlanıyor… %n" (aria-busy), altında değerli
+       ck-ilerleme; video hazır olunca indirme kendiliğinden başlar. Sonraki basışlar hazır videoyu yeniden indirir. */
+    function indirBaslat(sonuc) {
+      const a = el('a', null);
+      a.href = indirUrl; a.download = 'viral-pro.' + sonuc.uzanti;
+      a.click();
+    }
+    async function disaAktar(r, b, ilr, durumP, yayin, dis) {
       if (b.getAttribute('aria-disabled') === 'true' || !oniz || !oniz.H) return;
-      b.setAttribute('aria-disabled', 'true');
-      durumP.textContent = f(M.hazirlaniyor, { p: 0 });
+      if (dis.sonuc && indirUrl) { indirBaslat(dis.sonuc); durumP.textContent = M.indirBasladi; return; }
+      b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-busy', 'true');
+      let onceki = -1;
+      const il = p => {
+        const n = Math.max(0, Math.min(100, Math.round(p * 100)));
+        if (n === onceki) return;
+        onceki = n; ilr.value = n; b.textContent = f(M.hazirlaniyor, { p: n });
+      };
+      durumP.textContent = ''; ilr.hidden = false; il(0);
       let sonuc = null;
       try {
         if (!(await oniz.hazir)) throw new Error('host');
-        const il = p => { durumP.textContent = f(M.hazirlaniyor, { p: Math.round(p * 100) }); };
         const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
         sonuc = await webcodecs(oniz, zemin, il).catch(() => null);
         if (!sonuc) sonuc = await kaydedici(oniz, zemin, il);
         if (!sonuc) { durumP.textContent = M.disaYok; return; }
-      } catch (e) { durumP.textContent = M.disaHata; return; } finally { b.removeAttribute('aria-disabled'); }
-      durumP.textContent = '';
+      } catch (e) { durumP.textContent = M.disaHata; return; } finally {
+        b.removeAttribute('aria-disabled'); b.removeAttribute('aria-busy'); b.textContent = M.indir; ilr.hidden = true;
+      }
       yayin.textContent = '';
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } }
       indirUrl = URL.createObjectURL(sonuc.blob);
-      ind.href = indirUrl; ind.download = 'viral-pro.' + sonuc.uzanti; ind.hidden = false;   // araç çubuğunda İndir
+      dis.sonuc = sonuc;
+      indirBaslat(sonuc);
+      durumP.textContent = M.indirBasladi;
       const Y = w.SmcYayin;
       if (!Y || typeof Y.ac !== 'function') { yayin.appendChild(el('p', 'not not-uyari', M.yayinYok)); return; }
       const ilk = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80);
