@@ -107,10 +107,29 @@ export async function varlikDenetle(c, { ids, klipIds }) {
 }
 
 // ---- uçlar ----
-// GET /app/editor → { projeler: [{ id, ad, surum, updated_at }] } (json yok), en yeni önce, en çok 100
+// GET /app/editor → { projeler: [{ id, ad, surum, updated_at, oran, kapak_varlik, sure }] } (json yok), en yeni önce, en çok 100.
+// E9 (Proje listesi 2.0): oran, kapak_varlik ve sure liste satırı içindir (küçük resim, oran rozeti, süre). Ücretsiz planda worker
+// CPU tavanı 10 ms: proje JSON'u (100 × 64 KB'a kadar) worker'da AYRIŞTIRILMAZ; alanlar D1'de (SQLite JSON1) çıkarılır. Göç yok.
+// JSON geçersizse ya da alan yok / beklenen türde değilse null (CASE WHEN json_valid: bozuk satır sorguyu düşürmez):
+//   oran: json.oran yalnız EDITOR_ORAN içindeyse; kapak_varlik: ilk klibin (klipler[0]) "varlik:<id>" kaynağındaki id (tamsayı, yalnız
+//   rakam, baştaki 0 yok, en çok 15 hane — güvenli tamsayı); sure: projeDogrula şemasına göre kliplerin (bit − bas) toplamı (saniye, 3 hane;
+//   istemci toplamSure ile aynı), yalnız ikisi de sayı ve bit > bas olan klipler; klip yoksa null. kapak_varlik yalnız bir id'dir:
+//   küçük resmi istemci GET /app/varlik/:id/kucuk ile ister, o uç sahipliği (user_id + site) yeniden denetler (saklı JSON'a güvenilmez).
+const LISTE_ORAN = EDITOR_ORAN.map(o => `'${o}'`).join(", "); // sabit dizi (kullanıcı girdisi değil)
+const LISTE_KAPAK = "json_extract(p.json, '$.klipler[0].kaynak')";
+// Tablo takma adları zorunlu: json_each'in gizli "json" sütunu alt sorguda editor_proje.json'u gölgeler (p.json / k.value)
+const LISTE_SAYI = a => `json_type(k.value, '$.${a}') IN ('integer', 'real')`;
 async function liste(c) {
-  const r = await c.env.DB.prepare(`SELECT id, ad, surum, updated_at FROM editor_proje WHERE user_id = ? AND site = ?
-    ORDER BY updated_at DESC, id DESC LIMIT ${EDITOR_LISTE}`).bind(c.user.id, c.site).all();
+  const r = await c.env.DB.prepare(`SELECT p.id, p.ad, p.surum, p.updated_at,
+    CASE WHEN json_valid(p.json) AND json_extract(p.json, '$.oran') IN (${LISTE_ORAN}) THEN json_extract(p.json, '$.oran') END AS oran,
+    CASE WHEN json_valid(p.json) AND json_type(p.json, '$.klipler[0].kaynak') = 'text' AND ${LISTE_KAPAK} GLOB 'varlik:[1-9]*'
+      AND substr(${LISTE_KAPAK}, 8) NOT GLOB '*[^0-9]*' AND length(${LISTE_KAPAK}) <= 22
+      THEN CAST(substr(${LISTE_KAPAK}, 8) AS INTEGER) END AS kapak_varlik,
+    CASE WHEN json_valid(p.json) AND json_type(p.json, '$.klipler') = 'array' THEN (SELECT ROUND(SUM(json_extract(k.value, '$.bit') - json_extract(k.value, '$.bas')), 3)
+      FROM json_each(p.json, '$.klipler') k WHERE ${LISTE_SAYI("bas")} AND ${LISTE_SAYI("bit")}
+      AND json_extract(k.value, '$.bit') > json_extract(k.value, '$.bas')) END AS sure
+    FROM editor_proje p WHERE p.user_id = ? AND p.site = ?
+    ORDER BY p.updated_at DESC, p.id DESC LIMIT ${EDITOR_LISTE}`).bind(c.user.id, c.site).all();
   return { projeler: r.results || [] };
 }
 

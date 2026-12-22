@@ -388,19 +388,19 @@ test('studyo-kurgu-yayin GENEL kip: window.Studyo yoksa (editör) genel duyurula
 /* ---- 6. sayfalar, CSS, ?v ---- */
 test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 (defer, tek), smc-hesap\'tan önce; editor.css f5', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
-    const sira = ['editor-disa.js?v=f8', 'editor-ses.js?v=f2', 'editor.js?v=f36', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f32']
+    const sira = ['editor-disa.js?v=f8', 'editor-ses.js?v=f2', 'editor.js?v=f37', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f32']
       .map((x) => h.indexOf('<script src="/assets/' + x + '" defer></script>'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
     // aivideo-platform testindeki bitişiklik kalıbı burada da geçerli
     assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f14" defer></script>'), dil);
     for (const b of ['studyo-kurgu-yayin.js', 'aivideo-platform.js']) assert.equal(h.split('/assets/' + b + '?v=').length - 1, 1, dil + ' ' + b);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f22">'), dil);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f23">'), dil);
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
     assert.match(h, /<meta name="api-base" content="[^"]+">/, dil + ': kart api-base okur');
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f36'));
-  assert.ok(CSS.startsWith('/* editor.css?v=f22'));
+  assert.ok(ED.startsWith('/* editor.js?v=f37'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f23'));
   assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin başlığı');
 });
 

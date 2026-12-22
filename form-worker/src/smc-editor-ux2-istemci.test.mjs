@@ -170,7 +170,7 @@ test('I03 bayrak hatası: durumYaz bölge hatası (başlık + tek Yeniden dene +
   assert.match(h, /bas\.appendChild\(el\('p','ince ed-yeni-neden',T\('yeni_neden'\),\{id:'ed-yeni-neden'\}\)\);/);
   assert.match(h, /if\(lh\.tur!=='hata'\)duyur\(lh\.baslik\+'\. '\+lh\.metin\);/, 'uyarı (status) metni duyurulur; hata kutusu alert kendisi okunur');
   // pasif "Yeni proje" tıklaması ve listeye bırakma nedeni söyler; yeni liste kilidi kaldırır
-  assert.match(ciplak, /yeniKilit=false;\s*yeniB\.addEventListener\('click',function\(\)\{if\(yeniKilit\)\{duyur\(T\('yeni_neden'\)\);return\}yeniProje\(yeniB\)\}\);/);
+  assert.match(ciplak, /yeniKilit=false;\s*yeniB\.addEventListener\('click',function\(\)\{if\(yeniKilit\)\{duyur\(T\('yeni_neden'\)\);return\}yeniAc\(yeniB\)\}\);/); // UX adım 9 (E8): önce Yeni video penceresi
   assert.match(ciplak, /if\(yeniKilit\)\{a\.bildir\(T\('yeni_neden'\),'uyari'\);return\}/);
   assert.match(CSS, /\.ed-yeni-neden\{flex-basis:100%;max-inline-size:none;margin:0;text-align:end\}/);
 });
@@ -457,8 +457,8 @@ test('CSS + sürüm: yeni kurallar editor.css sonunda "UX adım 2 (E2)" başlı�
   assert.ok(i > CSS.indexOf('/* ---------------- UX adım 1 (E1) ---------------- */'), 'E1 bölümünden sonra');
   assert.ok(CSS.slice(i).includes('.ed-yeni-neden{'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(CSS.slice(i)), 'renk sabiti yok');
-  assert.ok(CSS.startsWith('/* editor.css?v=f22 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f36 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f23 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f37 '));
   assert.ok(PEN.startsWith('/* editor-disa-pencere.js?v=f13 '));
   assert.ok(PCSS.startsWith('/* editor-disa-pencere.css?v=f6 '));
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(yorumsuz(ED.slice(ED.indexOf('function eylemsizMetin('), ED.indexOf('function kayitYorum(')))), 'HTML dizesi / satır içi stil yok');

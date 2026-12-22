@@ -1,4 +1,4 @@
-/* editor.js?v=f36 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f37 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -57,6 +57,12 @@
      KY.elle; terkSor KY.terkHazirla (üçüncü düğme "Kaydet ve çık"), terkGec ortak çıkış yolu.
    f36 (UX adım 10 inceleme): otomatik kayıtta boyut sınırı uyarısı proje başına bir kez (elle kayıtta eskisi gibi); takılı kayıt,
      404 kilidi, kopyayı yeniden açma ve proje kapanınca "Kaydet ve çık" meşguliyeti editor-kayit.js f2'de. ?v yayın öncesi bir kez daha artırıldı.
+   f37 (UX adım 9 / YOL E9 + E8, I10–I12, I20; O13, O15, O6): proje listesi 2.0 ve "Yeni video" penceresi editor-liste.js'te
+     (window.smcEditorListe; yoksa eski satırlar). Burada yalnız bağlantı: liste çizimi LS.ciz (küçük resimli O13 satırı, ⋯ Yeniden
+     adlandır · Kopyala · Sil, 8 üstünde arama/sıralama, "Kaldığın yerden devam et", saklama satırı); "Yeni proje" / boş liste eylemi /
+     ?yeni=1 önce pencereyi açar (yeniAc; oran ck-seg + ad, iptalde proje açılmaz), yeniProje(b, {oran, ad, adOto}) seçimle POST eder
+     (sabit 9:16 + "Adsız proje" kalktı). Adı boş bırakılan projede ilk eklenen dosyanın (yükleme ya da Kütüphane) adı proje adı olur
+     (adOtoUygula, bir kez; ad kutusuna yazılınca kapanır). Listeye dosya bırakmak pencere açmaz (son oran + tarih adı, ad dosyadan).
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1341,6 +1347,16 @@ function basla(a){
     /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
     var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
     var IZ=kok.smcEditorIz&&typeof kok.smcEditorIz.kur==='function'?kok.smcEditorIz:null;
+    /* UX adım 9 (YOL E9 + E8): proje listesi 2.0 + "Yeni video" penceresi editor-liste.js'te (window.smcEditorListe; yoksa eski satırlar
+       ve doğrudan yeni proje). Burada yalnız bağlantı. adOtoId: penceresinde adı boş bırakılan yeni proje (ilk eklenen dosyanın adını alır) */
+    var LS=kok.smcEditorListe&&typeof kok.smcEditorListe.kur==='function'?kok.smcEditorListe.kur({belge:d,dil:DIL,ornek:!!ORNEK,istek:a.istek,
+      dlgAc:a.dlgAc,bosMu:a.bosMu,bildir:a.bildir,duyur:duyur,durumYaz:durumYaz,surenKur:function(b,m){return surenKur(a,b,m)},
+      hataBildir:hataBildir,hataMetin:function(j){return hataMetin(j,DIL)},hataKod:hataKod,
+      kucukUrl:function(id){return ORNEK||typeof V.blobUrl!=='function'?null:V.blobUrl(id,true)},
+      kucukBirak:function(ids){if(typeof V.kucukBirakHaric==='function')V.kucukBirakHaric(ids)},
+      liste:function(){return S.liste},listeYaz:function(l){S.liste=l;if(U.listeCiz)U.listeCiz()},
+      ac:function(p,b){projeAc(p.id,b)},sil:function(p,b){silSor(p,b)}}):null;
+    var adOtoId=0;
 
     /* ---- küçük DOM yardımcıları ---- */
     function el(tag,cls,txt,ozn){
@@ -1421,11 +1437,12 @@ function basla(a){
       bol.appendChild(bas);bol.appendChild(durum);bol.appendChild(ul);kokEl.appendChild(bol);
       function yuklendi(){durum.classList.remove('sr');ul.removeAttribute('aria-busy');temizle(ul)}
       yeniKilit=false;
-      yeniB.addEventListener('click',function(){if(yeniKilit){duyur(T('yeni_neden'));return}yeniProje(yeniB)});
+      yeniB.addEventListener('click',function(){if(yeniKilit){duyur(T('yeni_neden'));return}yeniAc(yeniB)});
       if(odak){var hb=d.getElementById('ed-liste-b');if(hb)hb.focus()}
       function ciz(){
         yuklendi();
         durum.textContent=S.liste.length?'':T('bos');if(DP)DP.bosListe(durum,yeniB,!S.liste.length);
+        if(LS){LS.ciz({bol:bol,bas:bas,ul:ul,durum:durum,yeniB:yeniB});return}   // UX adım 9 (E9): O13 satırları, ⋯, arama/sıralama, tepe kart
         S.liste.forEach(function(p){
           var ad=typeof p.ad==='string'&&p.ad?p.ad:T('adsiz'),li=el('li','ed-proje-satir');
           var m=el('div','ed-proje-metin');m.appendChild(el('span','ed-proje-ad',ad));
@@ -1441,11 +1458,11 @@ function basla(a){
       U.listeCiz=ciz;
       /* E5: ?yeni=1 isteği ilk liste yanıtında tüketilir; yalnız liste geldiyse (bayrak açık, kilit yok) yeni proje bir kez açılır */
       function yeniTuket(){var y=yeniIstek;yeniIstek=false;return y}
-      if(ORNEK){S.liste=[ornekProje()];ciz();if(yeniTuket())yeniProje(yeniB);return}
+      if(ORNEK){S.liste=[ornekProje()];ciz();if(yeniTuket())yeniAc(yeniB);return}
       a.istek('/app/editor','GET').then(function(j){
         if(U.listeCiz!==ciz)return;
         var yeniIste=yeniTuket();
-        if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();if(yeniIste)yeniProje(yeniB);return}
+        if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();if(yeniIste)yeniAc(yeniB);return}
         yuklendi();durum.textContent='';
         if(j._s===404){kapaliGoster();return}
         if(proMu(j)){kilitGoster();return}
@@ -1462,13 +1479,24 @@ function basla(a){
         if(lh.tur!=='hata')duyur(lh.baslik+'. '+lh.metin);
       });
     }
-    function yeniProje(b){
+    /* UX adım 9 (E8): "Yeni proje" (düğme, boş liste eylemi, ?yeni=1) önce "Yeni video" penceresini açar (oran + ad); proje yalnız
+       "Oluştur"la kurulur, pencere iptal edilirse hiçbir şey açılmaz. Boş listedeki eylem düğmesi gizli yeniB'yi tıklar: odak dönüşü
+       tıklanan görünür düğmeye. Modül yoksa eski doğrudan yeni proje. */
+    function yeniAc(b){
+      var t=b&&b.hidden&&d.activeElement&&d.activeElement!==d.body?d.activeElement:b;
+      if(LS){LS.yeniAc(t,function(o){yeniProje(b,o)});return}
+      yeniProje(b,null);
+    }
+    /* o {oran, ad, adOto}: penceredeki seçim (E:1197 sabit oran ve "Adsız proje" kalktı); listeye dosya bırakılınca pencere açılmaz:
+       son seçilen oran + tarih adı, ad ilk dosyadan (adOto) */
+    function yeniProje(b,o){
       if(a.bosMu(b))return;
       if(ORNEK){projeKur(ornekProje());return}
+      o=o&&typeof o==='object'?o:(LS?{oran:LS.sonOran(),ad:LS.tarihAd(),adOto:true}:{oran:SB.ORAN[0],ad:T('adsiz')});
       var bitir=surenKur(a,b,T('olusturuluyor'));   // UX adım 2 (E2, O4): düğmede süren fiil
-      a.istek('/app/editor','POST',{ad:T('adsiz'),json:C.yeniProje('9:16')}).then(function(j){
+      a.istek('/app/editor','POST',{ad:C.adDogrula(o.ad)||T('adsiz'),json:C.yeniProje(o.oran)}).then(function(j){
         bitir();
-        if(j._s===200&&j.proje&&j.proje.id){if(bekleyen&&bekleyen.id===null)bekleyen.id=j.proje.id;projeAc(j.proje.id,null);return}
+        if(j._s===200&&j.proje&&j.proje.id){if(bekleyen&&bekleyen.id===null)bekleyen.id=j.proje.id;adOtoId=o.adOto?j.proje.id:0;projeAc(j.proje.id,null);return}
         bekleyen=null;
         if(j._s===404){kapaliGoster();return}
         if(proMu(j)){kilitGoster();return}
@@ -1514,7 +1542,8 @@ function basla(a){
     function projeKur(p){
       disaIptal();sonBirak();oynaticiKapat();
       var js=projeJson(C,p.json),ad=typeof p.ad==='string'?p.ad:'';
-      S.proje={id:p.id,ad:ad,kayitliAd:ad,surum:p.surum,created_at:p.created_at,updated_at:p.updated_at,json:js,kayitli:C.serilestir(js)};
+      S.proje={id:p.id,ad:ad,kayitliAd:ad,surum:p.surum,created_at:p.created_at,updated_at:p.updated_at,json:js,kayitli:C.serilestir(js),
+        adOto:!ORNEK&&!!adOtoId&&adOtoId===p.id&&!js.klipler.length};adOtoId=0;   // E8: adı boş bırakılan yeni proje
       S.sec=js.klipler.length?0:-1;S.kaydedildi=false;S.kayitSaat='';
       urlYaz(ORNEK?0:p.id);
       projeGoster();
@@ -1698,7 +1727,7 @@ function basla(a){
 
       // olaylar
       geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){terkSor('cik',geri,function(){listeGoster(true)});return}listeGoster(true)});
-      adI.addEventListener('input',function(){if(S.proje===p){p.ad=adI.value;kirliKur()}});
+      adI.addEventListener('input',function(){if(S.proje===p){p.ad=adI.value;p.adOto=false;kirliKur()}});
       kaydetB.addEventListener('click',function(){if(KY)KY.elle(kaydetB);else kaydet(kaydetB)});
       yenidenB.addEventListener('click',function(){if(ORNEK){projeKur(ornekProje());return}projeAc(p.id,yenidenB)});
       oynatB.addEventListener('click',function(){if(!P)return;if(P.oynuyorMu())P.durdur();else P.oynat()});
@@ -2152,6 +2181,14 @@ function basla(a){
         git:function(t){if(P)P.git(t)}};
     }
     function projeIdler(){var r=[];kl().forEach(function(x){var id=C.varlikId(x&&x.kaynak);if(id&&r.indexOf(id)<0)r.push(id)});return r}
+    /* UX adım 9 (E8): "Yeni video" penceresinde adı boş bırakılan projede ilk eklenen dosyanın adı proje adı olur (bir kez; kullanıcı
+       ad kutusuna yazdıysa ya da proje boş değilse dokunulmaz). Ad kutusu ve sayfa başlığı güncellenir, kayıt (otomatik) adı da yazar. */
+    function adOtoUygula(dosya){
+      var p=S.proje;if(!p||!p.adOto)return;p.adOto=false;
+      var y=LS?LS.dosyaAd(dosya):'';if(!y)return;
+      p.ad=y;var i=d.getElementById('ed-ad');if(i)i.value=y;var h=d.getElementById('ed-proje-b');if(h)h.textContent=y;
+      kirliKur();
+    }
     function klipEkle(x){
       var k=kl(),y=C.ekle(k,x);
       if(y===k){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return false}
@@ -2711,13 +2748,13 @@ function basla(a){
         if(!dk){if(secDurum)secDurum.textContent=T(webmMi(sx.mime,sx.ad)?'sure_yok_webm':'sure_yok');return}
         secDlg.close();degistirUygula(dh,dk,sx.tur==='video'&&!!hevcKarar({type:sx.mime,name:sx.ad},HVC,null));return;
       }
-      var yeni=[],hevc=false,yok=0,yokW=false;
-      secSecim.forEach(function(s){var k=klipKur(s.x,s.x.sure,s.x.mime,s.x.ad);if(!k){yok++;if(webmMi(s.x.mime,s.x.ad))yokW=true;return}yeni.push(k);
+      var yeni=[],hevc=false,yok=0,yokW=false,ilkAd=null;
+      secSecim.forEach(function(s){var k=klipKur(s.x,s.x.sure,s.x.mime,s.x.ad);if(!k){yok++;if(webmMi(s.x.mime,s.x.ad))yokW=true;return}yeni.push(k);if(ilkAd===null)ilkAd=s.x.ad;
         if(s.x.tur==='video'&&hevcKarar({type:s.x.mime,name:s.x.ad},HVC,null))hevc=true});
       if(!yeni.length){if(secDurum)secDurum.textContent=T(yok===1&&yokW?'sure_yok_webm':'sure_yok');return}
       var k=kl(),r=C.ekleCok(k,yeni,k.length);
       if(!r.eklenen){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
-      secDlg.close();
+      secDlg.close();adOtoUygula(ilkAd);
       // inceleme: boş projede pencereyi açan düğme eklemeyle gizlenir; odak yeni klibe (kapanış odağı gizli düğmeden sayfa başlığına
       // düşmez; kabuğun close dinleyicisi odak sayfadaysa dokunmaz)
       jsonKur({klipler:r.klipler});S.sec=k.length;degisti(!k.length);
@@ -2784,6 +2821,7 @@ function basla(a){
         var k=klipKur(x,x.sure,x.mime,x.ad);
         if(!k){if(secDurum)secDurum.textContent=T(webmMi(x.mime,x.ad)?'sure_yok_webm':'sure_yok');return}
         secDlg.close();
+        adOtoUygula(x.ad);
         if(klipEkle(k)){eklemeUyar([k],x.tur==='video'&&!!hevcKarar({type:x.mime,name:x.ad},HVC,null))}
       }
       b.addEventListener('click',function(ev){
@@ -2886,13 +2924,13 @@ function basla(a){
         if(m){r.hata(m);ilkYaz(T('yer_hata',{ad:ad,neden:m}),r);return}
         kuyruk.push({f:f,t:t,r:r,ad:ad});
       });
-      var yeni=[],hevc=false,sira=Promise.resolve();
+      var yeni=[],adlar=[],hevc=false,sira=Promise.resolve();
       kuyruk.forEach(function(q){sira=sira.then(function(){
         if(parti!==yerParti||q.r.iptal)return;
         q.r.basladi=true;q.r.durum(T('yukleniyor'));   // UX adım 2 (E2, O5): ad satırda zaten yazılı; ilerleme etiketi adı taşır
         return dosyaHazirla(q).then(function(s){
           if(parti!==yerParti||q.r.iptal)return;
-          if(s&&s.k){yeni.push(s.k);if(s.hevc)hevc=true;q.r.kaldir();return}
+          if(s&&s.k){yeni.push(s.k);adlar.push(q.ad);if(s.hevc)hevc=true;q.r.kaldir();return}
           var m=s&&s.hata?s.hata:T('genel');q.r.hata(m);ilkYaz(T('yer_hata',{ad:q.ad,neden:m}),q.r);
         });
       })});
@@ -2906,6 +2944,7 @@ function basla(a){
         // E6b: dosya izde bir konuma bırakıldıysa o sıraya (yükleme sırasında klip silindiyse sona doğru kırpılır)
         var k=kl(),yer=Number.isInteger(konum)&&konum>=0?Math.min(konum,k.length):k.length,r=C.ekleCok(k,yeni,yer);
         if(!r.eklenen){a.bildir(T('klip_max',{n:SB.KLIP_MAX}),'uyari');return}
+        if(!k.length)adOtoUygula(adlar[0]);   // E8: ad boş bırakıldıysa ilk yüklenen dosyanın adı
         var ae=d.activeElement,bosOdak=!k.length&&!!U.bosO&&!!ae&&U.bosO.contains(ae);
         jsonKur({klipler:r.klipler});S.sec=yer;degisti(bosOdak);   // inceleme: boş alandaki düğme gizlendi; odak yeni klibe
         duyur(r.eklenen>1?T('cok_eklendi',{n:r.eklenen}):T('eklendi'));
@@ -2995,7 +3034,7 @@ function basla(a){
       var yb=d.getElementById('ed-yeni');if(!yb)return;
       if(yeniKilit){a.bildir(T('yeni_neden'),'uyari');return}
       if(a.bosMu(yb)||bekleyen){a.bildir(T('birak_mesgul'),'uyari');return}
-      bekleyen={dosyalar:dosyalar,id:null};yeniProje(yb);
+      bekleyen={dosyalar:dosyalar,id:null};yeniProje(yb,null);
     }
     if(typeof kok.addEventListener==='function'){
       kok.addEventListener('dragenter',function(ev){

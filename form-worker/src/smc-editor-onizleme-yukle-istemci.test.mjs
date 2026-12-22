@@ -438,7 +438,9 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
   const bas2 = '/* ---------------- f19 · Önizlemeden yükle inceleme ---------------- */';
   // E10 (UX adım 10) bölümü f19'un ardından gelir (yeni kurallar dosya sonunda bölüm başlığıyla)
   const bas3 = '/* ---------------- UX adım 10 (E10) · güvenli kayıt ---------------- */';
-  assert.ok(ECSS.indexOf(bas) > 0 && ECSS.indexOf(bas2) > ECSS.indexOf(bas) && ECSS.indexOf(bas3) > ECSS.indexOf(bas2) && ECSS.lastIndexOf('/* ----------------') === ECSS.indexOf(bas3), 'dosya sonunda bölüm başlıklarıyla');
+  // UX adım 9 (E9 + E8) bölümü E10'un ardından, dosyanın sonunda
+  const bas4 = '/* ---------------- UX adım 9 (E9 + E8) · proje listesi 2.0, Yeni video penceresi ---------------- */';
+  assert.ok(ECSS.indexOf(bas) > 0 && ECSS.indexOf(bas2) > ECSS.indexOf(bas) && ECSS.indexOf(bas3) > ECSS.indexOf(bas2) && ECSS.indexOf(bas4) > ECSS.indexOf(bas3) && ECSS.lastIndexOf('/* ----------------') === ECSS.indexOf(bas4), 'dosya sonunda bölüm başlıklarıyla');
   assert.ok(b.includes('.ed-tuval-k--bos>.ed-tuval,.ed-tuval-k--bos>.ed-oniz-bos{grid-area:1 / 1}'));
   assert.match(b, /\.ed-oniz-bos\{position:relative;[^}]*color:var\(--renk-gc-gece-fg\)/);
   assert.ok(!/--focus:/.test(b), 'odak halkası kabuk .ters bağlamından (elle --focus yok)');
@@ -465,14 +467,14 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
   assert.match(oku('assets/tokens.css'), /--renk-gc-gece-bg:#0b1622;/);
 });
 
-test('?v: editor.js f36, editor.css f22, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f36 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f22 '));
+test('?v: editor.js f37, editor.css f23, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(ED.startsWith('/* editor.js?v=f37 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f23 '));
   assert.ok(oku('assets/editor-disa-pencere.js').startsWith('/* editor-disa-pencere.js?v=f13 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f36" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor.css?v=f22"').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.js?v=f37" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.css?v=f23"').length - 1, 1, f);
     assert.equal(h.split('/assets/editor-disa-pencere.js?v=f13" defer').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f3[0-3]"|\/assets\/editor\.css\?v=f1[6-9]"|\/assets\/editor-disa-pencere\.js\?v=f1[0-2]"/.test(h), f + ' eski ?v');
   }
@@ -524,7 +526,7 @@ test('inceleme: boş projede ilk eklemeden sonra odak yeni klibe (gizlenen düğ
     d: { activeElement: dug }, U: { bosO: alan },
     V: { TUR_MAX: { video: 50e6 }, boyutYaz: (n) => n + ' B', adTemiz: (n) => n, turBul: (t) => ({ tur: 'video', mime: t }) },
     yerSatir: () => ({ iptal: false, durum() {}, hata() {}, kaldir() {} }), dosyaHazirla: () => Promise.resolve({ k: Cz.klipYap({ id: 5, tur: 'video', sure: 4 }) }),
-    hataOzet: () => {}, buyukMu: E.buyukMu, jsonKur: (e) => { ctx.S.proje.json = { ...ctx.S.proje.json, ...e }; }, degisti: (o) => odak.push(o), duyur: () => {}, eklemeUyar: () => {} };
+    hataOzet: () => {}, adOtoUygula: () => {}, buyukMu: E.buyukMu, jsonKur: (e) => { ctx.S.proje.json = { ...ctx.S.proje.json, ...e }; }, degisti: (o) => odak.push(o), duyur: () => {}, eklemeUyar: () => {} };
   ctx.kl = () => ctx.S.proje.json.klipler;
   vm.runInNewContext(islev(ED, 'dosyalarEkle'), ctx);
   await vm.runInNewContext('dosyalarEkle([{name:"a.mp4",type:"video/mp4",size:10}])', ctx);
@@ -532,7 +534,7 @@ test('inceleme: boş projede ilk eklemeden sonra odak yeni klibe (gizlenen düğ
   await vm.runInNewContext('dosyalarEkle([{name:"b.mp4",type:"video/mp4",size:10}])', ctx);
   assert.deepEqual(odak, [true, false], 'klip varken odak yerinde kalır');
   // Kütüphaneden: pencere kapandıktan hemen sonra eklenince odak yeni klibe (close olayına bağlı değil)
-  assert.match(islev(ciplak, 'secHepsiEkleSureli'), /secDlg\.close\(\);\s*jsonKur\(\{klipler:r\.klipler\}\);S\.sec=k\.length;degisti\(!k\.length\);/);
+  assert.match(islev(ciplak, 'secHepsiEkleSureli'), /secDlg\.close\(\);adOtoUygula\(ilkAd\);\s*jsonKur\(\{klipler:r\.klipler\}\);S\.sec=k\.length;degisti\(!k\.length\);/);
 });
 
 test('inceleme (editor-disa-pencere f12): boş tür bloğu değiştirme kipinde klibi değiştirir; boş projede alt çubuk "Ekle" önizlemedeki Kütüphaneden seç', () => {

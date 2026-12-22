@@ -1,4 +1,4 @@
-/* editor.css?v=f22 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f23 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -16,6 +16,8 @@
    f21 (UX adım 10 / E10): otomatik kayıt hatası ve 409 bandı kit uyarı satırı (editor-kayit.js durumKur); gizliyken yer tutmaz,
      kopya hatası bandın içinde, terk penceresindeki kayıt hatası metinle düğmeler arasında.
    f22: içerik f21 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f21 yerel ölçümde çağrıldı).
+   f23 (UX adım 9 / E9 + E8): proje listesi 2.0 (.ed-pl-*: küçük resimli satır, genişletilmiş hedef, ⋯ menüsü, tepe kart, arama/sıralama,
+     saklama satırı) ve Yeni video / yeniden adlandır pencereleri; kurallar dosya sonunda "UX adım 9" bölümünde, renk yalnız kabuk belirteci.
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -355,3 +357,82 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-ky-kopya-hata>p{margin:0}
 /* terk penceresi: kayıt hatası açıklama ile düğmeler arasında */
 .dlg .ed-ky-terk-hata{margin-block-start:var(--s2)}
+
+/* ---------------- UX adım 9 (E9 + E8) · proje listesi 2.0, Yeni video penceresi ---------------- */
+/* O15 saklama satırı: "Projeler" başlığının hemen altında, sakin */
+.ed-pl-sakla{margin:0;font:var(--t-13);color:var(--ink3)}
+.ed-pl-sakla[hidden]{display:none}
+/* O13 satırı: [küçük resim] [ad + meta] [Aç · ⋯]. Satırın tamamı tıklanır: Aç'ın ::after'ı satırı örter (iç içe etkileşimli öğe yok);
+   ⋯ kutusu konumlu ve DOM'da sonra geldiği için örtünün üstünde kalır (z-index gerekmez) */
+.ed-proje-satir.ed-pl-satir{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;flex-wrap:nowrap;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s2)}
+.ed-pl-satir .ed-proje-metin{flex:none;gap:var(--s1)}
+.ed-pl-satir .ed-proje-ad{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ed-pl-eylem{flex-wrap:nowrap;align-items:center}
+.ed-pl-ac::after{content:"";position:absolute;inset:0;border-radius:var(--ck-r-md)}
+.ed-pl-menu-k{position:relative}
+.ed-pl-menu{min-inline-size:var(--kontrol);padding-inline:var(--s1)}
+.ed-pl-menu>.ed-ikon{width:var(--ikon-m);height:var(--ikon-m)}
+@media (hover:hover) and (pointer:fine){
+  .ed-pl-satir:hover,.ed-pl-devam:hover{background:var(--yuzey-hover);border-color:var(--ink3)}
+}
+/* klavye odağı: Aç düğmesinin kendi halkası (kabuk) + satır çerçevesi odak renginde (tıklanacak alanın tamamı belli olur) */
+.ed-pl-satir:has(.ed-pl-ac:focus-visible),.ed-pl-devam:has(.ed-pl-ac:focus-visible){border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+/* meta satırı: nötr oran rozeti · süre · göreli tarih */
+.ed-pl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);font:var(--t-12-k);color:var(--ink2);font-variant-numeric:tabular-nums}
+.ed-pl-meta .ck-rozet{font-variant-numeric:tabular-nums}
+.ed-pl-ayrac{color:var(--ink3)}
+/* küçük resim: sabit kutu (satırlar hizalı), içinde oran şekilli iç kutu; resim yoksa nötr yer tutucu simge */
+.ed-pl-kucuk{display:grid;place-items:center;inline-size:var(--s-px84);block-size:var(--s9);border-radius:var(--r-s);background:var(--sunken);overflow:hidden}
+.ed-pl-kucuk-i{position:relative;display:grid;place-items:center;block-size:100%;aspect-ratio:1 / 1;max-inline-size:100%;background:var(--yuzey-2);color:var(--ink3);overflow:hidden}
+.ed-pl-kucuk[data-oran=""] .ed-pl-kucuk-i{inline-size:100%;aspect-ratio:auto}
+.ed-pl-kucuk[data-oran="9:16"] .ed-pl-kucuk-i{aspect-ratio:9 / 16}
+.ed-pl-kucuk[data-oran="4:5"] .ed-pl-kucuk-i{aspect-ratio:4 / 5}
+.ed-pl-kucuk[data-oran="16:9"] .ed-pl-kucuk-i{block-size:auto;inline-size:100%;aspect-ratio:16 / 9}
+.ed-pl-kucuk-yer{width:var(--ikon-s);height:var(--ikon-s)}
+.ed-pl-kucuk-img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover}
+.ed-pl-kucuk-i--resim>.ed-pl-kucuk-yer{visibility:hidden}
+/* tepe kart "Kaldığın yerden devam et": büyük küçük resim + ad + meta + sayfanın tek birincili */
+.ed-pl-devam{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s4);padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.ed-pl-kucuk--buyuk{inline-size:calc(var(--s-px84) * 2);block-size:calc(var(--s9) * 2);border-radius:var(--r-m)}
+.ed-pl-kucuk--buyuk .ed-pl-kucuk-yer{width:var(--ikon-m);height:var(--ikon-m)}
+.ed-pl-devam-metin{display:grid;justify-items:start;gap:var(--s1);min-width:0}
+.ed-pl-devam-b{margin:0;font:var(--t-12-k);color:var(--ink3);text-transform:none}
+.ed-pl-devam-ad{margin:0;font:var(--t-16-k);color:var(--ink);overflow-wrap:anywhere}
+.ed-pl-devam-ac{margin-block-start:var(--s1)}
+/* arama + sıralama (8 projeyi geçince) */
+.ed-pl-arac{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3);min-width:0}
+.ed-pl-ara{display:grid;gap:var(--s1);flex:1 1 14rem;max-inline-size:22rem}
+.ed-pl-sirala{display:grid;gap:var(--s1);margin-inline-start:auto}
+.ed-pl-sirala .ck-seg>[role="radio"]{min-block-size:var(--kontrol)}
+/* arama boş sonucu: neden + tek eylem */
+.ed-pl-yok{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s3);border:1px dashed var(--line);border-radius:var(--ck-r-md)}
+.ed-pl-yok-m{margin:0;font:var(--t-14);color:var(--ink2);overflow-wrap:anywhere}
+/* E8 Yeni video / yeniden adlandır pencereleri */
+.ed-pl-dlg>.dlg{inline-size:min(100%,30rem)}
+.ed-pl-pencere{display:grid;align-content:start;gap:var(--s4)}   /* dar ekranda pencere tam yükseklik: satırlar yayılmaz */
+.ed-pl-pencere .dlg-baslik{margin:0}
+.ed-pl-pencere-d{margin:0;font:var(--t-14)}
+.ed-pl-alan{display:grid;gap:var(--s1);min-width:0}
+.ed-pl-ek{font-weight:var(--ck-fw-normal);color:var(--ink3)}
+.dlg .ed-pl-ipucu{margin:0;font:var(--t-12-k);color:var(--ink3)}
+.ed-pl-oran-seg{inline-size:100%}
+/* seçili oran: kit ck-seg seçili görünümü olduğu gibi (burada renk verilmez — O6) */
+.ed-pl-oran-seg>[role="radio"]{flex-direction:column;gap:0;min-block-size:var(--dokunma);min-width:0;padding:var(--s1) var(--s2);line-height:var(--ck-lh-16)}
+.ed-pl-seg-alt{display:block;font:var(--t-12-k);color:var(--ink2)}
+.ed-pl-ad-uyari[hidden]{display:none}
+@media (max-width:599.98px){
+  .ed-proje-satir.ed-pl-satir{gap:var(--s2)}
+  .ed-pl-kucuk{inline-size:var(--s9)}
+  .ed-pl-devam{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+  .ed-pl-kucuk--buyuk{inline-size:100%;block-size:calc(var(--s9) * 2.5)}
+  .ed-pl-devam-ac{inline-size:100%;min-block-size:var(--dokunma)}
+  .ed-pl-sirala{margin-inline-start:0}
+}
+@media (pointer:coarse),(max-width:560px){
+  .ed-pl-satir .ed-pl-ac,.ed-pl-menu{min-block-size:var(--dokunma)}
+  .ed-pl-menu{min-inline-size:var(--dokunma)}
+}
+@media (forced-colors:active){
+  .ed-pl-kucuk,.ed-pl-kucuk-i{border:1px solid CanvasText}
+  .ed-pl-satir:has(.ed-pl-ac:focus-visible),.ed-pl-devam:has(.ed-pl-ac:focus-visible){border-color:Highlight}
+}
