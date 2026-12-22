@@ -1,4 +1,4 @@
-/* aivideo-ayrinti.js?v=f2 — AI Video başlangıç formu: Ayrıntılar yerleşimi ve kit kontrolleri (UX bölüm 3: A06, A07, A17; YOL O6, O9).
+/* aivideo-ayrinti.js?v=f4 — AI Video başlangıç formu: Ayrıntılar yerleşimi ve kit kontrolleri (UX bölüm 3: A06, A07, A17; YOL O6, O9).
    aivideo.js'ten ÖNCE yüklenir (aivideo.js 889 satır bütçesinde; yerleşim ve kit uyarlaması burada). Form değerleri, name/id'ler ve
    gönderilen brif biçimi değişmez: elemanlar yalnız taşınır ya da sarılır, değer ve dinleyici kendi yerinde kalır.
    - grupla(o) → {icerik, gorunum, ses}: Ayrıntılar'daki 10+ alan üç fieldset + legend altında, anlamlı sırada (G4-1; "ses" grubunun
@@ -15,6 +15,8 @@
      çerçevesi; B5). "Logoyu kaldır" sonrası odak "Logo seç"e döner (kaldır gizlenince odak sayfa gövdesine düşmesin; B4). Uzun dosya adı
      tek satırda kesilir, tam adı title'da ve açıklamada (B10).
      esitle: düğme girdinin disabled durumunu (üretim kilidi, bileşen yok) ve logonun var/yok hâlini izler.
+     UX bölüm 9 (O9): o.tur === 'ses' → aynı desen düzenleyicinin Ses sekmesindeki "Kendi ses dosyam" girdisi için ("Ses dosyası seç" /
+     "Ses dosyasını değiştir"); girdi, accept ve change dinleyicisi aivideo.js'te aynen kalır.
    - eylem(o) → {kisa, olc}: o = {EN, ml (maliyet satırı), sira (.av-eylem)}. Yapışkan eylem satırı (≤860; bant açıkken masaüstünde de)
      maliyet satırından kopunca (satır ml'nin üstüne kaydıysa = yapışık) satırın başında kısa özet görünür: "Bu video 10 kredi kullanır."
      (ml'nin ilk parçası; data-av-yapisik + CSS). Tam satır akışta kalır ve ekran okuyucu onu okur: özet aria-hidden (O11/O16, B1).
@@ -25,8 +27,10 @@
 })(typeof window !== 'undefined' ? window : this, function (w) {
   'use strict';
   var METIN = {
-    tr: { icerik: 'İçerik', gorunum: 'Görünüm', ses: 'Dil ve ton', logoSec: 'Logo seç', logoDegis: 'Logoyu değiştir', yok: 'Dosya seçilmedi', secildi: 'Logo seçildi' },
-    en: { icerik: 'Content', gorunum: 'Look', ses: 'Language and tone', logoSec: 'Choose logo', logoDegis: 'Change logo', yok: 'No file chosen', secildi: 'Logo selected' }
+    tr: { icerik: 'İçerik', gorunum: 'Görünüm', ses: 'Dil ve ton', logoSec: 'Logo seç', logoDegis: 'Logoyu değiştir', yok: 'Dosya seçilmedi', secildi: 'Logo seçildi',
+      sesSec: 'Ses dosyası seç', sesDegis: 'Ses dosyasını değiştir', sesSecildi: 'Ses dosyası seçildi' },
+    en: { icerik: 'Content', gorunum: 'Look', ses: 'Language and tone', logoSec: 'Choose logo', logoDegis: 'Change logo', yok: 'No file chosen', secildi: 'Logo selected',
+      sesSec: 'Choose audio file', sesDegis: 'Change audio file', sesSecildi: 'Audio file selected' }
   };
   function el(doc, ad, sinif, yazi) {
     var e = doc.createElement(ad);
@@ -100,7 +104,8 @@
   function dosya(o) {
     var x = o || {}, i = x.i, k = x.k;
     if (!i || !k) return null;
-    var doc = i.ownerDocument || w.document, M = METIN[x.EN ? 'en' : 'tr'];
+    var doc = i.ownerDocument || w.document, M0 = METIN[x.EN ? 'en' : 'tr'];
+    var M = x.tur === 'ses' ? { logoSec: M0.sesSec, logoDegis: M0.sesDegis, yok: M0.yok, secildi: M0.sesSecildi } : M0;
     var id = i.id || 'av-dosya';
     var sat = el(doc, 'div', 'av-dosya'), b = el(doc, 'button', 'btn btn-cizgi btn-kucuk av-dosya-sec', M.logoSec), ad = el(doc, 'span', 'av-dosya-ad', M.yok);
     b.type = 'button'; b.id = id + '-d'; ad.id = id + '-ad';

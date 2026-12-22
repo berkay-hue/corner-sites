@@ -480,13 +480,13 @@ function disaPanel(sv,sesK){
   function hata(x){var k=x&&x.kod;if(k&&x.ses&&MT.hata[k])return MT.hata[k];return (DISA_HATA[k]||['Bir sorun oluştu; tekrar dene.','Something went wrong; try again.'])[EN?1:0]}
   b.appendChild(el('p','av-yazi',T('Video bu cihazda üretilir; hiçbir dosya sunucuya gönderilmez.','The video is rendered on this device; no file is sent to a server.')));
   var iz=el('div','av-izgara'),kp=el('select'),kal=AR.segment({EN:EN,baslik:T('Çözünürlük','Resolution'),liste:[['1080','1080p'],['720','720p']],deger:IOS?'720':'1080',ipucu:IOS||DUSUK?T('Bu cihazda 720p daha hızlı ve güvenli.','720p is faster and safer on this device.'):null});
-  var ses=AR.segment({EN:EN,baslik:MT.baslik,liste:[['sentez',T('Müzik','Music')],['dosya',T('Kendi ses dosyam','My own audio file')],['yok',T('Ses yok','No audio')]],deger:'sentez'});
+  /* UX 9 inceleme 4 (O5): "Ses" sekmesinin altında alan adı tekrar etmesin; değer ve davranış aynı */var ses=AR.segment({EN:EN,baslik:T('Ses kaynağı','Audio source'),liste:[['sentez',T('Müzik','Music')],['dosya',T('Kendi ses dosyam','My own audio file')],['yok',T('Ses yok','No audio')]],deger:'sentez'});
   /* UX bölüm 12 (B06-4, O9): kapak karesi kit ck-secim deseni (select.ck-girdi; nötr, amber yok) */kp.className='ck-girdi';iz.appendChild(kal);iz.appendChild(alanK(T('Kapak karesi','Cover frame'),kp));var ks=el('span','ck-secim');kp.parentNode.insertBefore(ks,kp);ks.appendChild(kp);b.appendChild(iz);sk.appendChild(ses);
   /* F8: telifsiz parça kitaplığı (SMC üretimi, cihazda sentez); "Otomatik" önceki çıktının aynısı */
   var sesD=function(){if(P&&P.sesDegisti)P.sesDegisti()};
   var ms=SV&&SS.PARCALAR?SV.muzikSecici({EN:EN,SS:SS,tarz:function(){return P.film.tarz},deger:P.parca,duyur:duyur,degisti:function(v){P.parca=v;sesD()}}):null;if(ms)sk.appendChild(ms.kok);
   var dK=el('div','av-disa-dosya'),dos=girdi('file');dos.accept=SS.KABUL;dK.hidden=true;
-  dK.appendChild(el('p','not not-uyari',MT.telif));dK.appendChild(alanK(T('Ses dosyası','Audio file'),dos,MT.dosyaIpucu));sk.appendChild(dK);
+  dK.appendChild(el('p','not not-uyari',MT.telif));var dosK=alanK(T('Ses dosyası','Audio file'),dos,MT.dosyaIpucu);dK.appendChild(dosK);sk.appendChild(dK);/* UX 9 (O9): yerel Dosya Seç yerine logo ile aynı düğme + dosya adı (aivideo-ayrinti.js dosya, tur ses) */var dsy=AY&&AY.dosya?AY.dosya({EN:EN,i:dos,k:dosK,tur:'ses'}):null;
   var dz=el('div','av-izgara');
   function kaydirac(et,v){var r=girdi('range',v);r.min='0';r.max='100';r.step='5';r.className='av-kaydirac';
     var f=function(){r.setAttribute('aria-valuetext',T('%'+r.value,r.value+'%'))};r.addEventListener('input',f);f();dz.appendChild(alanK(et,r));return r}
@@ -529,7 +529,7 @@ function disaPanel(sv,sesK){
     D.matris(null,{oran:P.oran,kalite:Number(kal.value),ses:s!=='yok'}).then(function(m){if(n!==sira)return;mat=m;matGoster()},function(){if(n!==sira)return;mat=null;matGoster()})}
   kal.addEventListener('change',function(){kalElle=true});kal.addEventListener('change',yenile);ses.addEventListener('change',yenile);ses.addEventListener('change',sesD);
   dos.addEventListener('change',function(){alanHata(dos,'');dosya=dos.files&&dos.files[0]||null;sonSes=null;
-    if(dosya){var c=SS.dosyaDenetle(dosya);if(!c.ok){alanHata(dos,MT.hata[c.kod]||'');dosya=null}}sesD()});
+    if(dosya){var c=SS.dosyaDenetle(dosya);if(!c.ok){alanHata(dos,MT.hata[c.kod]||'');dosya=null}}if(dsy)dsy.esitle(dosya);sesD()});
   /* sesHazirla(film) — dışa aktarılan film kopyasıyla; her ret ses hatası olarak işaretlenir (MT.hata metni seçilsin) */
   function sesHazirla(film,onizle,sg){var s=ses.value,sr=filmSure(),pc=ms?ms.deger():'oto',o={kaynak:s,muzikDuzeyi:Number(mz.value)/100,efektDuzeyi:Number(ef.value)/100,sure:sr};
     if(pc!=='oto')o.parca=pc;var kl=sv?sv.klipler():[];if(kl.length)o.seslendirme=kl;if(sg)o.sinyal=sg;
@@ -547,14 +547,14 @@ function disaPanel(sv,sesK){
   function baslat(){
     if(ab||!mat||mat.yol==='yok'||git.getAttribute('aria-disabled')==='true')return;
     var yol=mat.yol,kayit=yol.indexOf('mediarecorder')===0,s=ses.value;
-    if(s==='dosya'&&!dosya){alanHata(dos,T('Önce bir ses dosyası seç.','Choose an audio file first.'));dos.focus();return}
+    if(s==='dosya'&&!dosya){alanHata(dos,T('Önce bir ses dosyası seç.','Choose an audio file first.'));if(P.sk)P.sk.ac(dK);(dsy?dsy.dugme:dos).focus();return}
     /* AudioContext yalnız bu tıklamada ve yalnız gerçek zamanlı kayıtta sesi akıtmak için (iOS jest kuralı: await'ten önce) */
     var bag=kayit&&s!=='yok'?SS.baglam():null;
     oynatDur();serbest();if(PY)PY.isliyor();notYaz('not','');IL.sifirla();sesNot='';
     ab=new AbortController();var no=++isNo,sin=ab.signal,film=JSON.parse(JSON.stringify(P.film)),ad=P.film.baslik,m=mat,sesBuf=null,
       /* F7: yayın kartı (açıklama + kapak) dışa aktarılan filmin anlık görüntüsünden üretilir; sonradan yapılan düzenleme karta sızmaz */
       anl={film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,kalite:Number(kal.value),sahne:Number(kp.value)||0,logo:P.logoBmp,logoAyar:P.logoAyar,yak:yak.i.checked};
-    /* O4: süren fiil; odak düğmede kalır (ilerleme yanında), sol sütuna atlamaz */git.setAttribute('aria-disabled','true');git.setAttribute('aria-busy','true');git.textContent=T('Dışa aktarılıyor…','Exporting…');iptal.hidden=false;kal.disabled=ses.disabled=true;IL.goster(true);
+    /* O4: süren fiil; odak düğmede kalır (ilerleme yanında), sol sütuna atlamaz */git.setAttribute('aria-disabled','true');git.setAttribute('aria-busy','true');git.textContent=T('Dışa aktarılıyor…','Exporting…');iptal.hidden=false;kal.disabled=ses.disabled=true;IL.goster(true);/* UX 9: sonuç ve "Videoyu indir" Dışa aktar sekmesinde; odak çalınmaz */if(P.sk)P.sk.ac(b);
     IL.bant(kayit?T('Bu sekmeyi açık tut: kayıt gerçek zamanlı sürer ('+zaman(filmSure())+'), arka planda duraklar.','Keep this tab open: recording runs in real time ('+zaman(filmSure())+') and pauses in the background.')
       :T('Bu sekmeyi açık tut; arka planda duraklar.','Keep this tab open or the export pauses.'));
     ilerle(0,'ses');
@@ -576,7 +576,7 @@ function disaPanel(sv,sesK){
     var e=el('div','av-eylem'),a=el('a','btn btn-ana',T('Videoyu indir','Download video'));a.href=url;a.download=D.dosyaAdi(ad,r.uzanti,anl.film.tohum);a.setAttribute('data-birincil','');e.appendChild(a);
     if(!r.sesVar&&sesBuf&&s!=='yok'){son.appendChild(el('p','not not-uyari',T('Ses videoya eklenemedi; sesi WAV olarak ayrıca indirebilirsin.','Audio could not be added to the video; you can download it separately as WAV.')));
       e.appendChild(dugme(T('Sesi indir (WAV)','Download audio (WAV)'),'btn-cizgi',function(){indir(new Blob([D.wavYap(SS.kanallar(sesBuf),sesBuf.sampleRate)],{type:'audio/wav'}),D.dosyaAdi(ad,'wav',anl.film.tohum))}))}
-    son.appendChild(e);yayinKur(r,s,anl);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');if(PY&&PY.altan())PY.git();else a.focus()}
+    son.appendChild(e);yayinKur(r,s,anl);/* UX 9 inceleme 1: iş sürerken başka sekmeye geçildiyse sonuç ve "Videoyu indir" görünür olsun */if(P.sk)P.sk.ac(son);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');if(PY&&PY.altan())PY.git();else a.focus()}
   function onizle(){var s=ses.value,f=P.film;if(s==='yok'||(s==='dosya'&&!dosya))return null;
     return {anahtar:[JSON.stringify([f.baslik,f.tarz,f.bpm,f.sahneler.map(function(x){return [x.vurus,x.bolum,x.gecis,x.efekt]})]),filmSure(),s,ms?ms.deger():'oto',mz.value,ef.value,sv?sv.anahtar():'',
       s==='dosya'?[dosya.name,dosya.size,dosya.lastModified].join(':'):''].join('|'),uret:function(sg){return sesHazirla(JSON.parse(JSON.stringify(P.film)),true,sg)}}}
@@ -656,7 +656,7 @@ function duzenleyici(o,sessiz){
   if(fTarz)gor.appendChild(fTarz);var bpmK2=alanK(T('Tempo (BPM)','Tempo (BPM)'),fBpm,bpmA().join('–'));bpmE=bpmK2.querySelector('.ipucu');gor.appendChild(bpmK2);gor.appendChild(fDil);
   var lg=logoAlani(gor);P.lg=lg;lg.duz=true;lg.ilkOto=!P.logo;lg.blob=P.logo;lg.bmp=P.logoBmpOz;lg.ayarKur(P.logoAyar);lg.degisti=function(){P.logo=lg.blob;P.logoBmpOz=P.logoBmp=lg.bmp;P.logoAyar=logoAyarAl(lg.ayar);P.logoKarar=lg.karar=null;P.kararA='';P.kararP=null;P.lgN=(P.lgN||0)+1;P.turA=null;degisti(true)};lg.ayarDegisti=/* boyut/konum yalnız çizim + kayıt: kalite, ses, dışa aktarma yeniden kurulmaz */function(){var ek=P.logoAyar.konum;P.logoAyar=logoAyarAl(lg.ayar);if(ek!==P.logoAyar.konum){P.logoKarar=lg.karar=null;P.kararA='';P.kararP=null;lg.goster()}cizKare();clearTimeout(zKayit);zKayit=setTimeout(kayitZ,800);if(P.kayitDurum)P.kayitDurum.textContent='';logoTaze()};
   var sesG=AR.grup(T('Ses ve müzik','Sound and music'));fa.appendChild(sesG);
-  var dp=disaPanel(sv,sesG);if(sv)sesG.appendChild(sv.kok);sol.appendChild(dp.b);var cb=AR.cubuk({EN:EN,kd:kd,hedef:kutu.id,dokun:function(){dokun()},git:dp.git,iptal:dp.iptal,ilerleme:dp.il,hata:dp.hata});duz.appendChild(cb.kok);
+  var dp=disaPanel(sv,sesG);if(sv)sesG.appendChild(sv.kok);/* UX bölüm 9 (B01-1/5): Görünüm · Ses · Dışa aktar kit sekmeleri + kısa Seslendirme satırı (aivideo-ayar-sekme.js); modül ya da kit yoksa eski tek sütun */var AS=w.SmcAvAyarSekme;P.sk=AS?AS.kur({EN:EN,kap:fa,gruplar:[gor,sesG,dp.b]}):null;if(!P.sk)sol.appendChild(dp.b);if(AS&&sv)AS.svKisa({EN:EN,kok:sv.kok});var cb=AR.cubuk({EN:EN,kd:kd,hedef:kutu.id,dokun:function(){dokun()},git:dp.git,iptal:dp.iptal,ilerleme:dp.il,hata:dp.hata});duz.appendChild(cb.kok);/* UX 9 inceleme 2: bileşen yüklenemediyse hata metni gizli panelde kalmasın: Dışa aktar sekmesi açık başlar (kit aria-disabled tıklamayı yuttuğundan çubuk düğmesi oraya götüremez; tercih saklanmaz) */if(dp.hata&&P.sk)P.sk.sec('disa');
   bas.addEventListener('input',function(){var v=S.metin(bas.value,60);if(v){P.film.baslik=v;alanHata(bas,'');degisti(true)}else alanHata(bas,T('Başlık boş olamaz.','Title cannot be empty.'))});
   fDil.addEventListener('change',function(){P.film.dil=fDil.value==='en'?'en':'tr';degisti(true)});
   if(fTarz)fTarz.addEventListener('change',function(){P.film.tarz=fTarz.value;bpmK();var a=bpmA(),b=Math.min(a[1],Math.max(a[0],P.film.bpm));if(b!==P.film.bpm){P.film.bpm=b;fBpm.value=String(b);P.film.sahneler.forEach(function(s){s.vurus=Math.min(32,Math.max(s.vurus,S.enAzVurus(s,b)))});sahneListe()}if(dp.ms)dp.ms.ayarla(dp.ms.deger());if(P.vr)P.vr.stil();degisti(true)});
