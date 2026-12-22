@@ -73,7 +73,7 @@ test('seçici JS: birincil alt bilgiye eklenir (data-ck-birincil, 0 seçimde ari
   assert.ok(ciplak.includes('dAlt.parentNode.insertBefore(secDip,dAlt);secDip.appendChild(secCubuk);secDip.appendChild(dAlt);dAlt.appendChild(secCokB)'), 'birincil Kapat ile aynı satırda, ikisi tek yapışkan dipte');
   assert.ok(!ciplak.includes('secCubuk.appendChild(secCokB)'), 'birincil artık ipucu çubuğunda değil');
   // f32: değiştirme kipinde (secDeg) neden ve düğme metni kendi anahtarlarıyla; ekleme kipi aynı
-  assert.ok(ciplak.includes("var sm=n?T('sec_secildi',{n:n}):T(secDeg?'degistir_sec_neden':'sec_neden')"), '0 seçimde neden yazılı');
+  assert.ok(ciplak.includes("var sm=secDeg?T(n?'degistir_secildi':'degistir_sec_neden'):(n?T('sec_secildi',{n:n}):T('sec_neden'))"), '0 seçimde neden yazılı');
   assert.ok(ciplak.includes("secCokB.textContent=secDeg?T(n?'degistir_uygula':'degistir_sec_yok'):(n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok'))"));
   assert.ok(ciplak.includes('if(secCokB)secCokB.hidden=!secIz.children.length;'), 'boş Kütüphane: alt bilgide yalnız Kapat (boş durumun kendi birincili var)');
 });
@@ -171,12 +171,12 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
 });
 
 test('?v: editor.css f16, editor.js f24, editor-ai-panel.js f7 — başlıklar ve TR/EN sayfalarda tek', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f18 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f32 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f19 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f33 '));
   assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f8 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.css?v=f18"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f32" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f19"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f33" defer').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor-ai-panel.js?v=f8" defer').length - 1, 1, dil);
     assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }

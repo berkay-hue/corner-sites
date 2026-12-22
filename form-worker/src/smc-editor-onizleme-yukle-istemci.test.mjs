@@ -95,7 +95,7 @@ function ekleOrtam({ dil = 'tr', klipler = [], sec = -1, secler = null } = {}) {
   const bildirim = [];
   const ctx = { U, S: { proje: { json: { klipler } }, sec, secler }, T: T(dil), a: { bildir: (m, t) => bildirim.push([m, t]) }, kok: { addEventListener: (t, f, y) => { ctx.pencere = f; } } };
   ctx.kl = () => ctx.S.proje.json.klipler;
-  vm.runInNewContext(['secIndeksler', 'degNeden', 'pasif', 'ekleCiz', 'ekleOdak', 'degPasifDinle'].map((a) => islev(ED, a)).join('\n') + '\nvar degPasifKur=false;', ctx);
+  vm.runInNewContext(['secIndeksler', 'degNeden', 'pasif', 'ekleCiz', 'bosYukCiz', 'ekleOdak', 'degPasifDinle'].map((a) => islev(ED, a)).join('\n') + '\nvar degPasifKur=false;', ctx);
   return { ctx, U, bildirim, cagir: (k) => vm.runInNewContext(k, ctx) };
 }
 
@@ -174,11 +174,11 @@ function kaplamaOrtam(klipler) {
   U.bosO.hidden = klipler.length > 0;
   const eklenen = [];
   const ctx = { d: belge, U, S: { proje: { json: { klipler } } }, T: T('tr'), kaplamaEl: null, ORNEK: false, kokEl: { hidden: false }, a: { bildir: () => {} },
-    ikon: () => new Dg('svg'), dosyalarEkle: (f, k) => eklenen.push([f, k]) };
+    ikon: () => new Dg('svg'), dosyalarEkle: (f, k) => eklenen.push([f, k]), kok: { innerHeight: 844 }, gorunurSinir: E.gorunurSinir, gorunurMu: E.gorunurMu };
   ctx.el = (tag, cls, txt) => { const x = new Dg(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
   ctx.kaplamaEl = null;
   Dg.prototype.querySelector = function () { return this.children[0] && this.children[0].children[1]; };
-  vm.runInNewContext(['kaplamaGoster', 'editorGizli', 'dlgAcik'].map((a) => islev(ED, a)).join('\n') + islevImza(ED, 'function birak(dosyalar,konum){'), ctx);
+  vm.runInNewContext(['kaplamaGoster', 'bosGorunur', 'editorGizli', 'dlgAcik'].map((a) => islev(ED, a)).join('\n') + islevImza(ED, 'function birak(dosyalar,konum){'), ctx);
   return { ctx, U, eklenen, govde, cagir: (k) => vm.runInNewContext(k, ctx) };
 }
 
@@ -197,6 +197,16 @@ test('sürüklerken: boş projede yükleme alanı vurgulanır, sayfa kaplaması 
   assert.equal(k.govde.children.length, 1);
   assert.equal(k.govde.children[0].hidden, false);
   assert.equal(k.govde.children[0].textContent, E.M.tr.kaplama);
+  // inceleme: alan görüş alanında değilse (390'da sayfa çizelgeye kaydırılmış) eski sayfa kaplaması açılır
+  const a = kaplamaOrtam([]);
+  a.U.bosO.getBoundingClientRect = () => ({ top: -500, bottom: -200 });
+  a.cagir('kaplamaGoster(true)');
+  assert.ok(!a.U.bosO.classList.contains('ed-oniz-bos--surukle'));
+  assert.equal(a.govde.children.length, 1); assert.equal(a.govde.children[0].hidden, false);
+  a.U.bosO.getBoundingClientRect = () => ({ top: 80, bottom: 400 });
+  a.cagir('kaplamaGoster(true)');
+  assert.ok(a.U.bosO.classList.contains('ed-oniz-bos--surukle')); assert.equal(a.govde.children[0].hidden, true, 'alan görününce kaplama kapanır');
+  a.cagir('kaplamaGoster(false)'); assert.ok(!a.U.bosO.classList.contains('ed-oniz-bos--surukle'));
   // alan içindeki sürükleme iletisi mevcut kaplama metni
   assert.ok(ciplak.includes("bosO.appendChild(el('p','ed-oniz-bos-m',T('kaplama'),{'aria-hidden':'true'}));"));
 });
@@ -207,7 +217,7 @@ function degOrtam(klipler, ek = {}) {
   const ctx = { S: { proje: { json: { surum: 1, oran: '9:16', klipler, metinler: [{ metin: 'Merhaba', konum: 'alt', bas: 0, sure: 2 }], muzik: { kaynak: 'varlik:50' } } }, sec: 0 },
     T: T('tr'), a: { bildir: (m, t) => bildirim.push([m, t]) }, duyur: (m) => duyuru.push(m), eklemeUyar: (k, h) => uyar.push([k, h]),
     degisti: () => { ctx.degisti_n = (ctx.degisti_n || 0) + 1; }, silGizle: () => {}, AI: null, aiYaziyor: false, YY: E.yerelYigin(),
-    yerelKaydet: E.yerelKaydet, kopya: (o, e) => Object.assign({}, o, e), klipDegistir: E.klipDegistir, aiSon: { a: null, t: 0 }, Date, ...ek };
+    yerelKaydet: E.yerelKaydet, kopya: (o, e) => Object.assign({}, o, e), klipDegistir: E.klipDegistir, degBul: E.degBul, aiSon: { a: null, t: 0 }, Date, ...ek };
   ctx.kl = () => ctx.S.proje.json.klipler;
   vm.runInNewContext(['aiAdim', 'jsonKur', 'degistirUygula'].map((a) => islev(ED, a)).join('\n'), ctx);
   return { ctx, duyuru, bildirim, uyar, cagir: (k) => vm.runInNewContext(k, ctx) };
@@ -241,12 +251,39 @@ test('degistirUygula: hedef klip yerinde değişir (taşındıysa yeni yerinde),
   assert.equal(s.cagir('degistirUygula(h,yeni,false)'), false);
   assert.deepEqual(s.bildirim, [[E.M.tr.degistir_kayip, 'uyari']]);
   assert.equal(s.ctx.YY.geri.length, 0); assert.equal(s.ctx.degisti_n, undefined);
+  // inceleme: AI panelinden geri al / Kaydet eşitlemesi klipleri JSON kopyasıyla yeni nesnelere çevirir; aynı sırada aynı iz bulunur
+  const kopyaK = JSON.parse(JSON.stringify(k));
+  const c = degOrtam(kopyaK);
+  c.ctx.h = { x: k[1], i: 1, iz: E.degIz(k[1]) }; c.ctx.yeni = yeni;
+  assert.equal(c.cagir('degistirUygula(h,yeni,false)'), true);
+  assert.deepEqual(c.ctx.S.proje.json.klipler.map((x) => x.kaynak), ['varlik:1', 'varlik:9', 'varlik:3']);
+  assert.deepEqual(c.ctx.S.proje.json.klipler[1].ses, { duzey: 0.4 });
+});
+
+test('degBul / degIz: önce aynı nesne, sonra kayıtlı sırada aynı iz, sonra listede tek eşleşen iz; belirsiz ya da yoksa -1', () => {
+  const a = vk(1, 0, 4, 6), b = vk(2, 1, 3, 8), c = vk(3, 0, 2, 2);
+  assert.equal(E.degIz(b), 'varlik:2|video|1|3');
+  assert.equal(E.degIz(null), '');
+  const h = { x: b, i: 1, iz: E.degIz(b) };
+  assert.equal(E.degBul([a, b, c], h), 1, 'aynı nesne');
+  assert.equal(E.degBul([c, b, a], h), 1, 'nesne taşındıysa yeni yeri');
+  const kop = JSON.parse(JSON.stringify([a, b, c]));
+  assert.equal(E.degBul(kop, h), 1, 'kopyada aynı sıra + aynı iz');
+  assert.equal(E.degBul([kop[1], kop[0], kop[2]], h), 0, 'kopya + taşınmış: tek eşleşen iz');
+  assert.equal(E.degBul([kop[0], kop[2]], h), -1, 'silindi');
+  assert.equal(E.degBul([kop[0], { ...kop[1], bit: 2.5 }, kop[2]], h), -1, 'kesildi (iz değişti): yerine konmaz');
+  assert.equal(E.degBul([kop[0], vk(9, 0, 1, 1), { ...kop[1] }, { ...kop[1] }], h), -1, 'iki eşleşme, sırada başka klip: belirsiz');
+  assert.equal(E.degBul([kop[0], { ...kop[1] }, { ...kop[1] }], h), 1, 'iki eşleşme ama kayıtlı sırada olan seçilir');
+  assert.equal(E.degBul(null, h), -1); assert.equal(E.degBul([a], null), -1); assert.equal(E.degBul([a], { x: b }), -1, 'iz yoksa yalnız nesne');
+  // hedef seçilirken sıra ve iz birlikte tutulur
+  assert.ok(ciplak.includes('return s.length===1&&k[s[0]]?{x:k[s[0]],i:s[0],iz:degIz(k[s[0]])}:null'));
+  assert.match(islev(ciplak, 'degistirUygula'), /i=h\?degBul\(k,h\):-1/);
 });
 
 /* ---------- yükleme akışı yeniden kullanılır: dosyalarEkle deg kipi ---------- */
 function yukleOrtam(klipler, hazir) {
   const satirlar = [], uygulanan = [], eklenen = [];
-  const ctx = { S: { proje: { json: { klipler } } }, ORNEK: false, yerParti: 1, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz,
+  const ctx = { S: { proje: { json: { klipler } } }, ORNEK: false, yerParti: 1, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz, d: { activeElement: null }, U: {},
     V: { TUR_MAX: { video: 50e6 }, boyutYaz: (n) => n + ' B', adTemiz: (n) => n, turBul: (t, n) => ({ tur: /png$/.test(n) ? 'gorsel' : 'video', mime: t }) },
     yerSatir: (ad) => { const r = { ad, iptal: false, durum() {}, hata(m) { r.h = m; }, kaldir() { r.k = true; } }; satirlar.push(r); return r; },
     dosyaHazirla: (q) => Promise.resolve(hazir(q)), hataOzet: () => {}, buyukMu: E.buyukMu,
@@ -283,17 +320,19 @@ test('Bilgisayardan değiştir: aynı yükleme/doğrulama akışı (yer tutucu s
 test('Kütüphaneden değiştir: pencere "Klibi değiştir" başlığı ve ipucuyla açılır, klip sınırı denetlenmez; kapanınca ekleme kipine döner; tek seçim + "Bununla değiştir"', () => {
   const baslik = new Dg('h2'), ipucu = new Dg('p');
   const acilan = [], bildirim = [];
-  const ctx = { ORNEK: false, secDlg: {}, secIz: {}, SB: Cz.SABIT, T: T('tr'), a: { dlgAc: (d, b) => acilan.push(b), bildir: (m) => bildirim.push(m) },
+  const ctx = { ORNEK: false, secDlg: new Dg('dialog'), secIz: {}, SB: Cz.SABIT, T: T('tr'), a: { dlgAc: (d, b) => acilan.push(b), bildir: (m) => bildirim.push(m) },
     d: { getElementById: (id) => (id === 'ed6-sec-ipucu' ? ipucu : null) }, secYukle: () => {} };
   ctx.kl = () => Array.from({ length: Cz.SABIT.KLIP_MAX }, () => ({}));
   vm.runInNewContext('var secDeg=null,secBasEl=BAS;' + islev(ED, 'secKipYaz') + islev(ED, 'secAc'), Object.assign(ctx, { BAS: baslik }));
   vm.runInNewContext('secAc("dug",{x:1})', ctx);
   assert.deepEqual(acilan, ['dug'], 'klip sınırı doluyken de açılır (sayı değişmez)');
   assert.equal(baslik.textContent, E.M.tr.degistir); assert.equal(ipucu.textContent, E.M.tr.degistir_ipucu);
+  assert.equal(ctx.secDlg.hasAttribute('data-ed-degistir'), true, 'pencere değiştirme kipini taşır (boş tür bloğu okur)');
   vm.runInNewContext('secAc("ekle")', ctx);
   assert.deepEqual(bildirim, [E.M.tr.klip_max.replace('{n}', String(Cz.SABIT.KLIP_MAX))], 'eklemede sınır denetimi sürer');
   vm.runInNewContext('secDeg=null;secKipYaz()', ctx);
   assert.equal(baslik.textContent, E.M.tr.kutuphane); assert.equal(ipucu.textContent, E.M.tr.sec_ipucu);
+  assert.equal(ctx.secDlg.hasAttribute('data-ed-degistir'), false);
   // HTML başlığı ekleme kipindeki metinle aynı (kapanışta geri yazılan metin)
   assert.ok(oku('editor.html').includes('id="ed-sec-b" tabindex="-1">' + E.M.tr.kutuphane + '</h2>'));
   assert.ok(oku('en/editor.html').includes('id="ed-sec-b" tabindex="-1">' + E.M.en.kutuphane + '</h2>'));
@@ -302,6 +341,10 @@ test('Kütüphaneden değiştir: pencere "Klibi değiştir" başlığı ve ipucu
   assert.ok(ciplak.includes('if(secDeg){secSecim=[{x:x,b:b}];secCiz();secHepsiEkle();return}'));
   assert.ok(ciplak.includes("secCokB.textContent=secDeg?T(n?'degistir_uygula':'degistir_sec_yok'):"));
   assert.ok(ciplak.includes("secDlg.addEventListener('close',function(){secSira++;secOturum++;if(secDeg){secDeg=null;secKipYaz()}secSifirla();"));
+  // inceleme: değiştirmede sıra rozeti yok, seçim metni anlamlı
+  assert.ok(ciplak.includes("if(r)r.textContent=i>=0&&!secDeg?String(i+1):'';"));
+  assert.ok(ciplak.includes("var sm=secDeg?T(n?'degistir_secildi':'degistir_sec_neden'):(n?T('sec_secildi',{n:n}):T('sec_neden'));"));
+  assert.equal(E.M.tr.degistir_secildi, 'Seçtiğin öğe klibin yerine konacak.');
   assert.match(islev(ciplak, 'secHepsiEkleSureli'), /if\(secDeg\)\{[^]*?secDlg\.close\(\);degistirUygula\(dh,dk,/);
 });
 
@@ -326,7 +369,7 @@ test('birincil: boş projede Kaydet kirli olsa da ikincil (önizlemedeki "Bilgis
 test('yapı: yükleme alanı önizleme kutusunun içinde (simge, başlık, iki düğme, iki not, sürükleme iletisi); çizelgede kesikli kutu yok, ince şerit + tek satır', () => {
   const pg = islev(ciplak, 'projeGoster');
   const i = (s) => { const n = pg.indexOf(s); assert.ok(n > 0, s); return n; };
-  assert.ok(i("var bosO=el('div','ed-oniz-bos',null,{id:'ed-oniz-bos',role:'group','aria-labelledby':'ed-oniz-bos-b'});bosO.hidden=true;") < i('tk.appendChild(bosO);'));
+  assert.ok(i("var bosO=el('div','ed-oniz-bos ters',null,{id:'ed-oniz-bos',role:'group','aria-labelledby':'ed-oniz-bos-b'});bosO.hidden=true;") < i('tk.appendChild(bosO);'));
   assert.ok(i('tk.appendChild(bosO);') < i('on.appendChild(tk);'), 'alan önizleme kutusunda, tuvalden sonra');
   assert.ok(pg.includes("bosO.appendChild(el('p','ed-oniz-bos-b',T('birak_b'),{id:'ed-oniz-bos-b'}));"));
   assert.ok(pg.includes("bosE.appendChild(bosPc);bosE.appendChild(bosKut);bosO.appendChild(bosE);"), 'önce Bilgisayardan seç, sonra Kütüphaneden seç');
@@ -341,7 +384,7 @@ test('yapı: yükleme alanı önizleme kutusunun içinde (simge, başlık, iki d
   // dışa aktarma nedeni korunur (pasif düğmenin aria-describedby'ı)
   assert.ok(islev(ciplak, 'disaDurum').includes("d.getElementById('ed-disa-neden')"));
   // alanın boş yerine tıklama = Bilgisayardan seç; düğmeye tıklama alanı tetiklemez (çift açılma yok); sekme durağı değil
-  assert.ok(pg.includes("bosO.addEventListener('click',function(ev){var t=ev.target;if(t&&t.closest&&t.closest('button'))return;pcB.click()});"));
+  assert.ok(pg.includes("tk.addEventListener('click',function(ev){var t=ev.target;if(bosO.hidden||t&&t.closest&&t.closest('button'))return;pcB.click()});"));
   assert.ok(!/bosO[^;]*tabindex/.test(pg));
   assert.ok(pg.includes("bosPc.addEventListener('click',function(){pcB.click()});"));
   assert.ok(pg.includes("bosKut.addEventListener('click',function(){secAc(bosKut)});"));
@@ -349,13 +392,15 @@ test('yapı: yükleme alanı önizleme kutusunun içinde (simge, başlık, iki d
 
 test('alan tıklaması (vm): boş yere tıklama dosya seçiciye gider, düğmeye tıklama alanı ikinci kez tetiklemez', () => {
   const pg = islev(ED, 'projeGoster');
-  const m = /bosO\.addEventListener\('click',(function\(ev\)\{[^\n]*?pcB\.click\(\)\})\);/.exec(pg);
+  const m = /tk\.addEventListener\('click',(function\(ev\)\{[^\n]*?pcB\.click\(\)\})\);/.exec(pg);
   assert.ok(m);
-  const pcB = new Dg('button');
-  const f = vm.runInNewContext('(' + m[1] + ')', { pcB });
-  const alan = new Dg('div'), dugme = new Dg('button'), ic = new Dg('span'); alan.appendChild(dugme); dugme.appendChild(ic);
+  const pcB = new Dg('button'), bosO = new Dg('div');
+  const f = vm.runInNewContext('(' + m[1] + ')', { pcB, bosO });
+  const kutu = new Dg('div'), alan = new Dg('div'), dugme = new Dg('button'), ic = new Dg('span'); kutu.appendChild(alan); alan.appendChild(dugme); dugme.appendChild(ic);
   f({ target: alan }); assert.equal(pcB.tikla, 1);
-  f({ target: ic }); f({ target: dugme }); assert.equal(pcB.tikla, 1, 'düğmenin kendi işi');
+  f({ target: kutu }); assert.equal(pcB.tikla, 2, 'inceleme: el imleci çıkan dolgu şeridi de tıklanır');
+  f({ target: ic }); f({ target: dugme }); assert.equal(pcB.tikla, 2, 'düğmenin kendi işi');
+  bosO.hidden = true; f({ target: kutu }); assert.equal(pcB.tikla, 2, 'klip varken önizlemeye tıklama seçici açmaz');
 });
 
 test('yapı: klip varken alt grup — Bilgisayardan ekle · Kütüphaneden ekle · Klibi değiştir (kit açılır paneli); ayrı tek dosyalık seçici; pasifken ok tuşu kitten önce durur', () => {
@@ -373,14 +418,14 @@ test('yapı: klip varken alt grup — Bilgisayardan ekle · Kütüphaneden ekle 
   assert.ok(kd > 0 && kb > kd, 'pasif tetikleyicide ok tuşu dinleyicisi kit bağlamasından önce');
   assert.ok(pg.includes("degKut.addEventListener('click',function(){var h=degHedefAl();if(h)secAc(degB,h)});"));
   assert.ok(pg.includes('if(f.length&&h)dosyalarEkle(f.slice(0,1),null,h)'));
-  // mobil alt çubuk "Ekle" #ed-kutuphane'yi tıklar: düğme gizli gruptayken de DOM'da
-  assert.ok(oku('assets/editor-disa-pencere.js').includes("if (ad === 'ekle') return $('ed-kutuphane');"));
+  // mobil alt çubuk "Ekle": klip varken #ed-kutuphane; boş projede (grup gizli) önizlemedeki "Kütüphaneden seç" (odak görünür düğmeye döner)
+  assert.ok(oku('assets/editor-disa-pencere.js').includes("return kb && kb.closest && kb.closest('[hidden]') && bk && !bk.closest('[hidden]') ? bk : kb;"));
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\./.test(pg));
 });
 
 test('metinler: yeni anahtarlar TR + EN dolu, sözlükler eş; TR sen dili, kod yok', () => {
   assert.deepEqual(Object.keys(E.M.tr).sort(), Object.keys(E.M.en).sort());
-  for (const k of ['ekle_grup', 'cizelge_bos', 'degistir', 'degistir_pc', 'degistir_kut', 'degistir_neden', 'degistir_tek', 'degistirildi', 'degistir_kayip', 'degistir_ipucu', 'degistir_uygula', 'degistir_sec_yok', 'degistir_sec_neden'])
+  for (const k of ['ekle_grup', 'cizelge_bos', 'degistir', 'degistir_pc', 'degistir_kut', 'degistir_neden', 'degistir_tek', 'degistirildi', 'degistir_kayip', 'degistir_ipucu', 'degistir_uygula', 'degistir_sec_yok', 'degistir_sec_neden', 'degistir_secildi', 'bos_yuk_1', 'bos_yuk', 'yer_gor'])
     for (const dil of ['tr', 'en']) assert.ok(typeof E.M[dil][k] === 'string' && E.M[dil][k].trim() && !/_[a-z]+_|\b[a-z]+_[a-z]+\b/.test(E.M[dil][k]), dil + '.' + k);
   assert.equal(E.M.tr.degistir, 'Klibi değiştir'); assert.equal(E.M.en.degistir, 'Replace clip');
   assert.match(E.M.tr.degistir_ipucu, /seç\./); assert.match(E.M.tr.degistir_ipucu, /metin, ses ve geçişler kalır/);
@@ -390,16 +435,23 @@ test('metinler: yeni anahtarlar TR + EN dolu, sözlükler eş; TR sen dili, kod 
 test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu zeminde açık metin/odak, sürükleme vurgusu, gizleme kuralları, şerit; yalnız belirteç', () => {
   const bas = '/* ---------------- f18 · Önizlemeden yükle + Klibi değiştir (Berkay 22.12) ---------------- */';
   const b = ECSS.slice(ECSS.indexOf(bas));
-  assert.ok(ECSS.indexOf(bas) > 0 && ECSS.lastIndexOf('/* ----------------') === ECSS.indexOf(bas), 'dosya sonunda bölüm başlığıyla');
+  const bas2 = '/* ---------------- f19 · Önizlemeden yükle inceleme ---------------- */';
+  assert.ok(ECSS.indexOf(bas) > 0 && ECSS.indexOf(bas2) > ECSS.indexOf(bas) && ECSS.lastIndexOf('/* ----------------') === ECSS.indexOf(bas2), 'dosya sonunda bölüm başlıklarıyla');
   assert.ok(b.includes('.ed-tuval-k--bos>.ed-tuval,.ed-tuval-k--bos>.ed-oniz-bos{grid-area:1 / 1}'));
-  assert.match(b, /\.ed-oniz-bos\{--focus:var\(--renk-gc-gece-fg\);[^}]*color:var\(--renk-gc-gece-fg\)/);
+  assert.match(b, /\.ed-oniz-bos\{position:relative;[^}]*color:var\(--renk-gc-gece-fg\)/);
+  assert.ok(!/--focus:/.test(b), 'odak halkası kabuk .ters bağlamından (elle --focus yok)');
+  assert.match(oku('assets/tokens.css'), /\.ters\{--ck-focus:var\(--sahne-odak\);--focus:var\(--ck-focus\)\}/);
   assert.ok(b.includes('.ed-oniz-bos-not{max-inline-size:34ch;font:var(--t-13);color:var(--renk-beyaz-60)}'));
   assert.ok(b.includes('.ed-oniz-bos .btn:not([data-ck-birincil]){background:transparent;border-color:var(--renk-beyaz-40);color:var(--renk-gc-gece-fg)}'));
   assert.ok(b.includes('.ed-oniz-bos--surukle>:not(.ed-oniz-bos-m){visibility:hidden}'), 'sürüklerken yükseklik değişmez');
   assert.ok(b.includes('.ed-oynat-sira[hidden],.ed-ekle[hidden],.ed-duzen .ed-ayar>.ed-ekle[hidden]{display:none}'));
   assert.ok(b.includes('@container (max-width:16rem){.ed-oniz-bos-kut{display:none}}'));
   assert.ok(b.includes('.ed-cizelge-bos[hidden]{display:none}'));
-  assert.match(b, /@media \(forced-colors:active\)\{[^]*\.ed-oniz-bos,\.ed-cizelge-bos\{border-color:CanvasText;color:CanvasText\}/);
+  assert.match(b, /@media \(forced-colors:active\)\{[^]*\.ed-oniz-bos\{border-color:CanvasText;color:CanvasText\}/);
+  // inceleme: boş çizelge şeridi kenarsız (bırakma hedefi gibi okunmaz); yükleme durumu; tek sütun kutu
+  assert.match(b, /\.ed-cizelge-bos\{(?![^}]*dashed)[^}]*background:var\(--sunken\)/);
+  assert.ok(b.includes('.ed-oniz-bos--yuk>.ed-oniz-bos-b,.ed-oniz-bos--yuk>.ed-oniz-bos-not{display:none}'));
+  assert.ok(b.includes('.ed-tuval-k.ed-tuval-k--bos{grid-template-columns:minmax(0,1fr)}'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(b), 'renk sabiti yok');
   assert.ok(!/--(warn|danger|ok)\b|--accent/.test(b), 'uyarı/hata/vurgu rengi verilmez');
   assert.ok(!/ed8-/.test(ECSS), 'editor.css ed8 kuralı taşımaz (E8 testi)');
@@ -411,13 +463,97 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
   assert.match(oku('assets/tokens.css'), /--renk-gc-gece-bg:#0b1622;/);
 });
 
-test('?v: editor.js f32, editor.css f18 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f32 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f18 '));
+test('?v: editor.js f33, editor.css f19, editor-disa-pencere.js f12 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(ED.startsWith('/* editor.js?v=f33 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f19 '));
+  assert.ok(oku('assets/editor-disa-pencere.js').startsWith('/* editor-disa-pencere.js?v=f12 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f32" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor.css?v=f18"').length - 1, 1, f);
-    assert.ok(!/\/assets\/editor\.js\?v=f3[01]"|\/assets\/editor\.css\?v=f1[67]"/.test(h), f + ' eski ?v');
+    assert.equal(h.split('/assets/editor.js?v=f33" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.css?v=f19"').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor-disa-pencere.js?v=f12" defer').length - 1, 1, f);
+    assert.ok(!/\/assets\/editor\.js\?v=f3[0-2]"|\/assets\/editor\.css\?v=f1[6-8]"|\/assets\/editor-disa-pencere\.js\?v=f1[01]"/.test(h), f + ' eski ?v');
   }
+});
+
+/* ---------- inceleme turu (f33 / f19 / disa-pencere f12) ---------- */
+test('inceleme: boş projede yükleme sürerken alan "N dosya yükleniyor…" + İlerlemeyi gör; başlık/notlar gizli, düğmeler kalır; bitince ya da klip gelince eski hâl', () => {
+  const yer = new Dg('ul'), bosO = new Dg('div'), bosY = new Dg('p'), bosYB = new Dg('button');
+  bosY.hidden = true; bosYB.hidden = true;
+  let satir = [];
+  yer.querySelectorAll = (q) => { assert.equal(q, '.ed6-yer-s:not(.ed6-yer-s--son)'); return satir.filter((x) => !x.classList.contains('ed6-yer-s--son')); };
+  for (const dil of ['tr', 'en']) {
+    const ctx = { U: { bosO, bosY, bosYB, yer }, T: T(dil) };
+    vm.runInNewContext(islev(ED, 'bosYukCiz'), ctx);
+    const ciz = () => vm.runInNewContext('bosYukCiz()', ctx);
+    bosO.hidden = false; satir = []; ciz();
+    assert.equal(bosY.hidden, true); assert.equal(bosYB.hidden, true); assert.ok(!bosO.classList.contains('ed-oniz-bos--yuk'));
+    const s1 = new Dg('li'), s2 = new Dg('li'); satir = [s1, s2]; ciz();
+    assert.equal(bosY.hidden, false); assert.equal(bosYB.hidden, false); assert.ok(bosO.classList.contains('ed-oniz-bos--yuk'));
+    assert.equal(bosY.textContent, E.M[dil].bos_yuk.replace('{n}', '2'));
+    s1.classList.add('ed6-yer-s--son'); ciz();
+    assert.equal(bosY.textContent, E.M[dil].bos_yuk_1, 'bitmiş/hatalı satır sayılmaz');
+    bosO.hidden = true; ciz();
+    assert.equal(bosY.hidden, true, 'klip gelince (alan gizli) durum kalkar'); assert.ok(!bosO.classList.contains('ed-oniz-bos--yuk'));
+  }
+  assert.equal(E.M.tr.bos_yuk, '{n} dosya yükleniyor…'); assert.equal(E.M.en.bos_yuk, 'Uploading {n} files…'); assert.equal(E.M.tr.yer_gor, 'İlerlemeyi gör');
+  // satır yaşam döngüsü durumu günceller: ekleme, Kaldır'a dönüş (bitti/hata/iptal), kaldırma
+  const ys = islev(ciplak, 'yerSatir');
+  assert.ok(ys.includes("function kaldirKip(){r.bitti=true;li.classList.add('ed6-yer-s--son');"));
+  const ysz = ys.replace(/\s+/g, '');
+  assert.ok(ysz.includes("b.setAttribute('aria-label',T('kaldir_ad',{ad:ad}));bosYukCiz()}"), 'Kaldır\'a dönüşte');
+  assert.ok(ysz.includes('U.yerK.hidden=true;bosYukCiz()};'), 'kaldırmada');
+  assert.ok(ysz.includes('U.yerK.hidden=false}bosYukCiz();returnr;'), 'eklemede');
+  // İlerlemeyi gör satırlara kaydırır ve ilk satırın düğmesine odak verir (kaydırmadan)
+  const pg = islev(ciplak, 'projeGoster');
+  assert.ok(pg.includes("var bosY=el('p','ed-oniz-bos-y','',{role:'status'});bosY.hidden=true;bosO.appendChild(bosY);"));
+  assert.ok(pg.includes("var bosYB=dugme('btn btn-cizgi btn-kucuk ed-oniz-bos-yb',T('yer_gor'));bosYB.hidden=true;bosO.appendChild(bosYB);"));
+  assert.ok(pg.includes("try{yerK.scrollIntoView({block:'center'})}catch(_){}"));
+  assert.ok(pg.includes("var b=yerUl.querySelector('.ed6-yer-iptal');if(b)b.focus({preventScroll:true});"));
+  assert.ok(islev(ciplak, 'ekleCiz').includes('bosYukCiz();'));
+});
+
+test('inceleme: boş projede ilk eklemeden sonra odak yeni klibe (gizlenen düğmeden sayfa başlığına düşmez)', async () => {
+  // Bilgisayardan: odak alandaysa degisti(true) → çizelge yeni klibe odaklar
+  const alan = new Dg('div'), dug = new Dg('button'); alan.appendChild(dug);
+  alan.contains = (x) => { for (let n = x; n; n = n.parentNode) if (n === alan) return true; return false; };
+  const odak = [];
+  const ctx = { S: { proje: { json: { klipler: [] } } }, ORNEK: false, yerParti: 1, T: T('tr'), a: { bildir: () => {} }, SB: Cz.SABIT, C: Cz,
+    d: { activeElement: dug }, U: { bosO: alan },
+    V: { TUR_MAX: { video: 50e6 }, boyutYaz: (n) => n + ' B', adTemiz: (n) => n, turBul: (t) => ({ tur: 'video', mime: t }) },
+    yerSatir: () => ({ iptal: false, durum() {}, hata() {}, kaldir() {} }), dosyaHazirla: () => Promise.resolve({ k: Cz.klipYap({ id: 5, tur: 'video', sure: 4 }) }),
+    hataOzet: () => {}, buyukMu: E.buyukMu, jsonKur: (e) => { ctx.S.proje.json = { ...ctx.S.proje.json, ...e }; }, degisti: (o) => odak.push(o), duyur: () => {}, eklemeUyar: () => {} };
+  ctx.kl = () => ctx.S.proje.json.klipler;
+  vm.runInNewContext(islev(ED, 'dosyalarEkle'), ctx);
+  await vm.runInNewContext('dosyalarEkle([{name:"a.mp4",type:"video/mp4",size:10}])', ctx);
+  assert.deepEqual(odak, [true], 'boş projede alandaki düğmeden eklenince odak yeni klibe');
+  await vm.runInNewContext('dosyalarEkle([{name:"b.mp4",type:"video/mp4",size:10}])', ctx);
+  assert.deepEqual(odak, [true, false], 'klip varken odak yerinde kalır');
+  // Kütüphaneden: pencere kapandıktan hemen sonra eklenince odak yeni klibe (close olayına bağlı değil)
+  assert.match(islev(ciplak, 'secHepsiEkleSureli'), /secDlg\.close\(\);\s*jsonKur\(\{klipler:r\.klipler\}\);S\.sec=k\.length;degisti\(!k\.length\);/);
+});
+
+test('inceleme (editor-disa-pencere f12): boş tür bloğu değiştirme kipinde klibi değiştirir; boş projede alt çubuk "Ekle" önizlemedeki Kütüphaneden seç', () => {
+  const PEN = oku('assets/editor-disa-pencere.js');
+  const PC = PEN.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(PC.includes("pc = $(sd && sd.hasAttribute('data-ed-degistir') ? 'ed-degistir-pc' : 'ed-bilgisayar');"), 'kip pencere kapanmadan okunur');
+  const bs = islev(PC, 'bosSec');
+  assert.ok(bs.indexOf("sd.hasAttribute('data-ed-degistir')") < bs.indexOf('sd.close()'));
+  assert.ok(bs.includes("am = T(deg0 ? 'bos_sec_d_deg' : 'bos_sec_d');"), 'açıklama kipe göre her çizimde');
+  assert.match(PEN, /bos_sec_d_deg:'Bilgisayarındaki dosyayı doğrudan seçili klibin yerine koyabilirsin\.'/);
+  assert.match(PEN, /bos_sec_d_deg:'You can put a file from your computer straight in place of the selected clip\.'/);
+  // hedef('ekle') vm
+  const els = {};
+  const mk = (id, gizli) => { const x = new Dg('button'); x.id = id; x.closest = (q) => (q === '[hidden]' && gizli ? {} : null); els[id] = x; return x; };
+  const ctx = { edKok: null };
+  ctx.$ = (id) => els[id] || null;
+  vm.runInNewContext(islev(PC, 'hedef'), ctx);
+  mk('ed-kutuphane', true); mk('ed6-bos-kut', false);
+  assert.equal(vm.runInNewContext('hedef("ekle")', ctx), els['ed6-bos-kut'], 'boş projede görünür düğme');
+  mk('ed-kutuphane', false); mk('ed6-bos-kut', true);
+  assert.equal(vm.runInNewContext('hedef("ekle")', ctx), els['ed-kutuphane'], 'klip varken alttaki grup');
+  delete els['ed6-bos-kut']; mk('ed-kutuphane', true);
+  assert.equal(vm.runInNewContext('hedef("ekle")', ctx), els['ed-kutuphane'], 'yedek: eski hedef');
+  // editor.js pencere kipini işaretler
+  assert.ok(ciplak.includes("if(secDlg){if(secDeg)secDlg.setAttribute('data-ed-degistir','');else secDlg.removeAttribute('data-ed-degistir')}"));
 });
