@@ -89,7 +89,7 @@ test('CSS: şerit .av-serit (aivideo.css), yalnız belirteç; aria-selected boya
   // .av-sekme aivideo-arayuz'un sekme düğmeleridir; E1r şerit kuralları o sınıfa eklenmez (çakışma: inline-flex/padding/imleç şeride binerdi)
   for (const k of ['.av-sekme{min-width:0', '.av-sekme .ck-sekme', '.av-sekme-ad{', '.av-sekme-not{', '.ed-sekme']) assert.equal(AV.includes(k), false, k);
   assert.equal(/ed-sekme|ck-sekmeler/.test(ED), false, 'editor.css şerit kuralı taşımaz');
-  assert.ok(ED.startsWith('/* editor.css?v=f7'));
+  assert.ok(ED.startsWith('/* editor.css?v=f8'));
   assert.ok(!/z-index\s*:\s*-?\d/.test(AV), 'sayısal z-index yok');
   const serit = AV.split('\n').filter((l) => l.includes('av-serit')).join('\n');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(serit), 'şerit kurallarında ham renk yok');

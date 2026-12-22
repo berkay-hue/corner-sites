@@ -274,12 +274,12 @@ test('editor.js: klipKur bicim yazar, tüm ekleme yolları klipKur kullanır; We
 
 test('?v: editor-disa.js f8, editor-disa-pencere.js f3, editor.js f15 — dosya başlıkları ve TR/EN sayfa sırası', () => {
   assert.match(DISA, /^\/\* editor-disa\.js\?v=f8 /);
-  assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f4 /);
-  assert.match(ED, /^\/\* editor\.js\?v=f18 /);
+  assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f5 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f19 /);
   for (const [dil, H] of Object.entries(SAYFA)) {
     const i = (s) => H.indexOf('/assets/' + s + '" defer></script>');
-    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f4', 'editor.js?v=f18']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
-    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f4') && i('editor-disa-pencere.js?v=f4') < i('editor.js?v=f18'), dil + ' sıra');
+    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f5', 'editor.js?v=f19']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
+    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f5') && i('editor-disa-pencere.js?v=f5') < i('editor.js?v=f19'), dil + ' sıra');
     assert.ok(!/editor-disa\.js\?v=f[67]"|editor-disa-pencere\.js\?v=f[12]"|editor\.js\?v=f1[34]"/.test(H), dil + ' eski ?v kalmadı');
   }
 });
@@ -339,7 +339,7 @@ test('puanlama: AI paneli Kurgula/Düzelt/Gönder ikincil (btn-cizgi); boş duru
 
 test('puanlama: proje adı 16 px; dokunmatikte aralık tutamacı ve AI rozeti en az --dokunma', () => {
   const EC = oku('assets/editor.css'), AC = oku('assets/editor-ai-panel.css');
-  assert.match(EC, /\.ed-ad \.kutu\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+  assert.match(EC, /\.alan-k\.ed-ad input\.kutu:not\(\[type=\"checkbox\"\]\)\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
   const kaba = EC.slice(EC.indexOf('@media (pointer:coarse),(max-width:560px)'));
   assert.ok(kaba.length > 0 && /\.ed-aralik-i\{min-block-size:var\(--dokunma\)\}/.test(kaba));
   assert.match(AC, /@media \(pointer:coarse\)\{\.eap-rozet\{min-block-size:var\(--dokunma\);min-inline-size:var\(--dokunma\)/);

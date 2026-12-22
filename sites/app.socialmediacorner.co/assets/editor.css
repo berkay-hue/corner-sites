@@ -1,4 +1,7 @@
-/* editor.css?v=f7 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f8 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+   f8 (puan turu 2): tehlike düğmesi metni editörde --surface (kabuk --on-accent kırmızıda okunmuyordu; hover dahil); ad girdisi ve
+     "Ses ve görünüm" seçicileri 16 px (kabuk .alan-k 14 px'i ezilir; iOS yakınlaştırması yok); gizli proje başlığı 20 px/600;
+     kapalı/kilit/hata kartı iç boşluğu --g3 (≤520 px --g2); liste iskelet satırları (geniş önizleme sınırı editor-e6.css f5'te).
    f7 (E6c-ek-4): kullanılmayan .ed-yukleme kuralı kaldırıldı (editor.js bu sınıfı üretmiyor; davranış değişmez).
    İskelet: başlık + "MP4 dışa aktar / Export MP4" (proje açık ve klip varken etkin) + bayrak kapalı boş durumu + #ed-kok (editor.js çizer).
    f5 (E2): "Ses ve görünüm" bölümü (.ed-e2: müzik, seslendirme + satır içi hak onayı, altyazı, logo) + seçili klipte ses düzeyi/sessiz/geçiş (.ed-e2-klip).
@@ -12,7 +15,12 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-bas{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--s3) var(--g2);min-width:0}
 .ed-bas-metin{display:grid;gap:var(--s1);min-width:0;flex:1 1 20rem}
 .ed-bas-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
-.ed-kapali{display:grid;gap:var(--s2);min-width:0}
+.ed-kapali{display:grid;gap:var(--s2);min-width:0;padding:var(--g3)}
+@media (max-width:520px){.ed-kapali{padding:var(--g2)}}
+body[data-sayfa="editor"] .btn-tehlike,body[data-sayfa="editor"] .btn-tehlike:hover{color:var(--surface)}
+.ed-proje>h2.sr{font-size:var(--ck-fs-20);font-weight:var(--ck-fw-baslik)}
+select.kutu.ed-e2-sec{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
+.ed-iskelet .ed-proje-metin{display:grid;gap:var(--s1);flex:1 1 auto}
 .ed-kapali[hidden],.ed-kok[hidden]{display:none}
 .ed-kapali-b{font:var(--t-16-k);color:var(--ink);overflow-wrap:anywhere}
 .ed-kok{display:grid;gap:var(--g2);min-width:0}
@@ -30,7 +38,7 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-ust{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--g2);min-width:0}
 .ed-ad{flex:1 1 14rem;min-width:0}
 /* puanlama: proje adı sayfa başlığı gibi okunur; her ekranda 16 px */
-.ed-ad .kutu{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
+.alan-k.ed-ad input.kutu:not([type="checkbox"]){font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
 .ed-kayit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .ed-kayit-durum:empty{display:none}
 .ed-cakisma{display:grid;gap:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--danger);border-radius:var(--ck-r-md);background:var(--danger-soft);color:var(--danger-on-soft)}

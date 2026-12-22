@@ -127,16 +127,17 @@ test('sureTamamla: süresi bilinen video, görsel ve önbellekteki kayıt → de
   assert.deepEqual([st.okunan, st.durum, T.okuyorMu()], [[], [], false]);
 });
 
-test('sureTamamla: süresiz WebM sırayla okunur, durum i/n, okunan süre öğeye + tek onar + etiket; sonra devam; okunamayan için de devam', async () => {
+test('sureTamamla: süresiz WebM okunur (E6c-ek-5: en çok 3 paralel), durum i/n, okunan süre öğeye + tek onar + etiket; sonra devam; okunamayan için de devam', async () => {
   const { st, T } = kur();
   const liste = [vid(1), vid(2)];
   let n = 0;
   assert.equal(T.tamamla(() => liste, () => n++), 'okuyor');
   assert.equal(T.okuyorMu(), true);
+  assert.deepEqual(st.okunan, [], 'okuma eşzamanlı başlamaz (tamamla önce döner)');
   await bekle();
-  assert.deepEqual(st.okunan, [1]);
+  assert.deepEqual(st.okunan, [1, 2], 'iki kayıt aynı anda okunur');
   await coz(st, 12.3);
-  assert.deepEqual(st.okunan, [1, 2]);
+  assert.equal(n, 0, 'son okuma bitmeden devam yok');
   await coz(st, null);
   assert.equal(n, 1);
   assert.deepEqual([liste[0].x.sure, liste[1].x.sure], [12.3, null], 'okunamayan null kalır → klipKur "süre bilinmiyor"');
@@ -144,6 +145,61 @@ test('sureTamamla: süresiz WebM sırayla okunur, durum i/n, okunan süre öğey
   assert.deepEqual(st.etiket, [1]);
   assert.deepEqual(st.durum, ['1/2', '2/2', null]);
   assert.equal(T.okuyorMu(), false);
+});
+
+test('sureTamamla (E6c-ek-5): sınırlı paralel — aynı anda en çok SURE_PARALEL=3 okuma; biten yerine sıradaki başlar; sırasız bitiş; devam bir kez', async () => {
+  assert.equal(E.SURE_PARALEL, 3);
+  const { st, T } = kur();
+  const liste = [vid(1), vid(2), vid(3), vid(4), vid(5)];
+  let n = 0;
+  T.tamamla(() => liste, () => n++);
+  await bekle();
+  assert.deepEqual(st.okunan, [1, 2, 3], 'ilk üç başladı, 4 ve 5 bekliyor');
+  assert.equal(st.bekleyen.length, 3);
+  // ortadaki (2) önce biter → 4 başlar; uçuştaki sayı 3'ü geçmez
+  const b2 = st.bekleyen.splice(1, 1)[0]; b2.coz(2.2); await bekle(); await bekle();
+  assert.deepEqual(st.okunan, [1, 2, 3, 4]);
+  assert.equal(st.bekleyen.length, 3);
+  // geçici hata (reddet) da yuvayı boşaltır → 5 başlar
+  const b1 = st.bekleyen.shift(); b1.red(Object.assign(new Error('zaman aşımı'), { _s: 0 })); await bekle(); await bekle();
+  assert.deepEqual(st.okunan, [1, 2, 3, 4, 5]);
+  assert.equal(st.bekleyen.length, 3);
+  assert.equal(n, 0);
+  while (st.bekleyen.length) await coz(st, 7);
+  assert.equal(n, 1, 'devam bir kez');
+  assert.deepEqual(st.okunan, [1, 2, 3, 4, 5], 'bu tamamlamada her kayıt bir kez denenir (1 yeniden okunmaz)');
+  assert.deepEqual(liste.map((s) => s.x.sure), [null, 2.2, 7, 7, 7]);
+  assert.deepEqual(st.durum, ['1/5', '2/5', '3/5', '4/5', '5/5', null]);
+  assert.equal(T.okuyorMu(), false);
+});
+
+test('sureTamamla (E6c-ek-5): paralel okumada oturum başına kayıt başına SURE_DENEME sınırı ve kalıcı hata kuralı korunur', async () => {
+  const { st, T } = kur();
+  const liste = [vid(1), vid(2), vid(3), vid(4)];
+  const tamamla = async () => { let n = 0; T.tamamla(() => liste, () => n++); await bekle(); return () => n; };
+  // 1. tamamlama: 1 kalıcı (404), 2/3 geçici, 4 okunamaz (null)
+  let n = await tamamla();
+  assert.deepEqual(st.okunan, [1, 2, 3]);
+  st.bekleyen.shift().red(Object.assign(new Error('imza'), { _s: 404 })); await bekle(); await bekle();
+  assert.deepEqual(st.okunan, [1, 2, 3, 4]);
+  for (const b of st.bekleyen.splice(0)) b.red(new Error('ağ'));
+  await bekle(); await bekle(); await bekle();
+  assert.equal(n(), 1);
+  // 2. ve 3. tamamlama: 1 bir daha okunmaz; 2/3/4 toplam 3 kez okunur, sonra durur
+  for (let t = 0; t < 2; t++) {
+    n = await tamamla();
+    for (const b of st.bekleyen.splice(0)) b.red(new Error('ağ'));
+    await bekle(); await bekle(); await bekle();
+    assert.equal(n(), 1);
+  }
+  const say = (id) => st.okunan.filter((x) => x === id).length;
+  assert.deepEqual([say(1), say(2), say(3), say(4)], [1, 3, 3, 3]);
+  n = await tamamla();
+  assert.equal(n(), 1, 'sınır dolunca devam aynı anda');
+  assert.equal(st.okunan.length, 10);
+  st.oturum = 2;   // yeni seçici oturumu: sayaç sıfırlanır (kalıcı hata sayfa boyu)
+  n = await tamamla();
+  assert.deepEqual(st.okunan.slice(10), [2, 3, 4]);
 });
 
 test('sureTamamla: okuyucu reddederse ya da geçersiz süre dönerse devam yine çağrılır, onar yok', async () => {
@@ -182,13 +238,16 @@ test('sureTamamla: kilit oturuma bağlı — aynı oturumda ikinci tamamlama mes
 test('sureTamamla: kapanıp aynı oturuma dönülmeden kalan okumalar atlanır; tek kayıt kapanmışsa durum(null) yine yazılır', async () => {
   const { st, T } = kur();
   let n = 0;
-  T.tamamla(() => [vid(1), vid(2)], () => n++);
+  T.tamamla(() => [vid(1), vid(2), vid(3), vid(4)], () => n++);
   await bekle();
+  assert.deepEqual(st.okunan, [1, 2, 3], 'paralel sınır: üç uçuşta');
   st.oturum = 2;
   await coz(st, 5);
-  assert.deepEqual(st.okunan, [1], 'ikinci kayıt okunmadı');
+  assert.deepEqual(st.okunan, [1, 2, 3], 'dördüncü kayıt okunmadı');
+  await coz(st, 5); await coz(st, 5);
+  assert.deepEqual(st.okunan, [1, 2, 3]);
   assert.equal(n, 0);
-  assert.deepEqual(st.durum, ['1/2', null], 'kilit sahibi oturum kapanınca meşgul durumu temizlenir');
+  assert.deepEqual(st.durum, ['1/4', '2/4', '3/4', null], 'kilit sahibi oturum kapanınca meşgul durumu temizlenir');
 });
 
 test('sureTamamla: okuma sırasında seçime eklenen süresiz video da okunur (liste yeniden alınır); her kayıt bir kez denenir', async () => {
@@ -292,14 +351,14 @@ test('kaynak: dosyaHazirla yükleme sonu yuklemeSure ile (ana yol = yukleKur var
   assert.match(ciplak, /function bitir\(s\)\{son\(\{ok:v\.videoWidth>0,sure:isFinite\(s\)&&s>0\?Math\.floor\(s\*10\)\/10:null\}\)\}/);
 });
 
-test('varlik.js değişmedi: yukle imzası ve ?v f1 (Kütüphane dahil sayfalarda ?v artırmak gerekmesin); editor.js ?v f18 TR/EN', () => {
+test('varlik.js değişmedi: yukle imzası ve ?v f1 (Kütüphane dahil sayfalarda ?v artırmak gerekmesin); editor.js ?v f19 TR/EN', () => {
   const VJ = oku('assets/varlik.js');
   assert.match(VJ, /function guncelle\(id,m\)\{return jsonIstek\('\/app\/varlik\/'\+encodeURIComponent\(id\),'POST',m\)\}/);
   assert.doesNotMatch(VJ, /E6c-ek-3/);
-  assert.match(ED, /^\/\* editor\.js\?v=f18 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f19 /);
   for (const p of ['editor.html', 'en/editor.html']) {
     const H = oku(p);
-    assert.equal(H.split('/assets/editor.js?v=f18" defer').length - 1, 1, p);
+    assert.equal(H.split('/assets/editor.js?v=f19" defer').length - 1, 1, p);
     assert.ok(!H.includes('/assets/editor.js?v=f17"'), p);
     assert.match(H, /\/assets\/varlik\.js\?v=f1"/, p);
   }

@@ -1,4 +1,4 @@
-/* editor-e6.css?v=f4 — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
+/* editor-e6.css?v=f5 (puan turu 2: geniş düzende ≥1100 px önizleme en çok 50vh, denetçi ilk ekranda görünür) — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
    silme sonrası "Geri al" satırı, boş proje bırakma alanı, sayfa düzeyi bırakma kaplaması, yükleme yer tutucuları,
    kütüphane seçicisinde çoklu seçim. E6b: görsel zaman çizelgesi (.iz: cetvel, süreyle orantılı bloklar, kırpma tutamakları,
    oynatma başı, sıralama hayaleti, yakınlaştırma) + seçili klip paneli "Kesin değer". E8: AI ile düzelt bölme notu (.ed6-bol-not) + düzen (.ed8: ≥1100 px iki sütun — solda önizleme ve çizelge, sağda yapışkan denetçi
@@ -176,6 +176,7 @@
 .ed8-alan .ed-ayar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--g2)}
 .ed8-alan .ed-ayar>*{min-width:0}
 .ed8-alan .ed-tuval{max-height:60vh}
+@media (min-width:1100px){.ed8-alan.ed8-genis .ed-tuval{max-height:50vh}}
 /* AI ile kurgula · Geri al · Yinele · Sürüm geçmişi: önizlemenin hemen üstünde tek satır */
 .ed8-arac-satir{display:grid;gap:var(--s1);min-width:0}
 .ed8-arac-satir button:focus-visible,.ed8-arac-satir textarea:focus-visible,.ed8-arac-satir select:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
