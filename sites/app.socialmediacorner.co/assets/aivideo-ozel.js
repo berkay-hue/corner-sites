@@ -212,9 +212,11 @@
           r1.setAttribute('aria-describedby', kn.id);
           sec.value = 'standart';
           kn.hidden = false;
-          kn.textContent = T('Yaratıcı için ' + yr + ' kredi gerekir; kalan: ' + K.kalan + '.', 'Creative needs ' + yr + ' credits; you have ' + K.kalan + '.');
-          /* puan 3 (c): kilitli Yaratıcı → var olan planlar sayfası; kredi 0 iken bağlantı "Video oluştur"un yanında (aivideo.js), burada tekrar edilmez */
-          if (K.kalan > 0) { yb = el('a', 'ck-yukselt__bag', T('Planını yükselt', 'Upgrade your plan')); yb.href = c.EN ? '/en/pricing' : '/fiyatlar'; yb.setAttribute('data-ck-yukselt', ''); }
+          /* yeniden puan (#2): kredi 0 iken "kalan: 0" yazılmaz; 0 bilgisi hak çipinde ve "Hakkın kalmadı." notunda zaten var */
+          kn.textContent = K.kalan > 0 ? T('Yaratıcı için ' + yr + ' kredi gerekir; kalan: ' + K.kalan + '.', 'Creative needs ' + yr + ' credits; you have ' + K.kalan + '.') : T('Yaratıcı için ' + yr + ' kredi gerekir.', 'Creative needs ' + yr + ' credits.');
+          /* puan 3 (c): kilitli Yaratıcı → var olan planlar sayfası; kredi 0 iken ya da "Video oluştur"un yanında (aivideo.js .av-eylem) bağlantı zaten varsa burada eklenmez: formda tek bağlantı */
+          var anaYb = kap.closest && kap.closest('form') ? kap.closest('form').querySelector('.av-eylem > [data-ck-yukselt]') : null;
+          if (K.kalan > 0 && !anaYb) { yb = el('a', 'ck-yukselt__bag', T('Planını yükselt', 'Upgrade your plan')); yb.href = c.EN ? '/en/pricing' : '/fiyatlar'; yb.setAttribute('data-ck-yukselt', ''); }
         }
         [sec, kn, yb].forEach(function (x) { if (x) kap.appendChild(x); });
         kap.hidden = false;

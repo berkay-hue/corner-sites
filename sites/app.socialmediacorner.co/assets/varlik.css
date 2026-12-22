@@ -1,7 +1,11 @@
-/* varlik.css?v=f9 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f10 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f10 (puan turu 3 inceleme): marka kiti satırı (details.vk-kit-ac) baştan yerinde, yalnız [hidden] ile gizlenir (kit yüklenince
+   açılıp listeyi itmiyordu — CLS); kota metni ilk çizimden önce de bir satır yer tutar (min-block-size:1lh).
+   f9 (puan turu 3): satırdaki Kalıcı sil çizgili ikincil tehlike (.btn-cizgi.vk-kalici); araç satırı tek yükseklik.
    f8 (puan turu 2 inceleme): onay düğmesi kuralı yalnız Kütüphane sayfasında (body:has(#vk-kok)) ve devre dışı olmayan
    düğmede — AI Video'nun tembel yüklediği varlik.css diyalog rengini değiştirmez, forced-colors GrayText korunur; satır
-   "Kalıcı sil" (.btn-tehlike) açık temada --on-accent/--danger 2,58 → --surface 6,9 (kabuk dokunulmadı).
+   dolu tehlike düğmesi (.btn-tehlike; f9'dan beri yalnız "Çöp kutusunu boşalt" — satırdaki Kalıcı sil .vk-kalici) açık temada
+   --on-accent/--danger 2,58 → --surface 6,9 (kabuk dokunulmadı).
    f7 (puan turu 2): ck.onayla düğmeleri (Çöp kutusunu boşalt) kit rengini alır — studyo.css katmansız
    button{color:inherit} sıfırlaması kit katmanındaki .ck-btn rengini eziyordu (açık 3,25 / koyu 2,32); sayfa ve diyalog
    kutuları (.kutu: arama, etiket, marka kiti seçicileri, Düzenle) masaüstünde de 16 px (kit standardı; .kutu ortak 14 px).
@@ -32,7 +36,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-yukle-panel{width:min(28rem,calc(100vw - 16px));max-width:none}
 .vk-yukle-panel>.ck-acilir__bolum{display:grid;gap:var(--s3);min-width:0}
 .vk-kota{display:grid;gap:var(--s1);min-width:0}
-.vk-kota__metin{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums}
+.vk-kota__metin{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums;min-block-size:1lh}
 .vk-kota--dolu .vk-kota__metin{color:var(--warn-on-soft)}
 .vk-birak{display:grid;justify-items:center;gap:var(--s2);min-width:0;padding:var(--g2);border:2px dashed var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2);text-align:center}
 .vk-birak--uzerinde{border-color:var(--accent);background:var(--accent-soft)}
@@ -49,7 +53,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 
 /* katlanır marka kiti: kit kartı yüklenip görünene kadar details gizli */
 .vk-kit-ac{min-width:0}
-.vk-kit-ac:not(:has(>.vk-kit:not([hidden]))){display:none}
+.vk-kit-ac[hidden]{display:none}
 .vk-kit-ac__ozet{display:flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);font:var(--t-14-k);color:var(--ink);cursor:pointer}
 .vk-kit-ac__ozet{list-style:none;gap:var(--s2)}
 .vk-kit-ac__ozet::-webkit-details-marker{display:none}

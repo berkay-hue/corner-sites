@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f14 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f15 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f15 (puan turu 3 inceleme): marka kiti satırı baştan yerinde (yalnız modül yok / kit kapalı-hatalıysa gizlenir; CLS); ilk
+   yüklemede 401/403 iskeleti ve "yükleniyor" metnini bırakmaz; kilit kartı canlı bölge değil (durum satırı tek duyuru), odak
+   gizlenen alandaysa kilit başlığına; Düzenle hata satırı role=alert değil, odak alır; ölü 422 dalı kalktı (sunucu 400 bad_input).
+   f14 (puan turu 3): Temizle kopyası kalktı; durum satırı kilit/404'te dolu; satırdaki Kalıcı sil çizgili ikincil tehlike.
    f13 (puan turu 2 inceleme): "Geri al" toast'ları süresiz (kit varsayılanı: eylemli toast kapatılana kadar kalır; WCAG 2.2.1,
    8 sn süre sabiti kalktı — AI Video taslak çöpü emsali); Düzenle diyaloğu açılınca odak Ad kutusunda (Vazgeç değil); kapalı
    (404) durumda eski durum satırı temizlenir; çöp kotası satırı adet_max yoksa sayıyı tek başına yazar.
@@ -136,6 +140,8 @@ window.smcKutuphaneBasla=function(a){
   kitAc.appendChild(ekle(el('summary','vk-kit-ac__ozet'),el('span','vk-kit-ac__baslik',L('Marka kiti','Brand kit')),el('span','vk-kit-ac__ipucu',L('logo, renk, yazı tipi','logo, colours, fonts'))));
   if(location.hash==='#marka-kit')kitAc.open=true;
   window.addEventListener('hashchange',function(){if(location.hash==='#marka-kit')kitAc.open=true});
+  /* puan 3 inceleme (CLS): satır baştan yerinde durur (yüklenince açılıp listeyi itmez); yalnız modül yoksa ya da kit kapalı/hatalıysa gizlenir */
+  if(!(window.smcKit&&typeof window.smcKit.kartKur==='function'))kitAc.hidden=true;
 
   /* ---- Araç satırı: tür (ck-seg) + arama + Seç + Çöp kutusu ---- */
   var arac=el('div','vk-arac');
@@ -183,8 +189,10 @@ window.smcKutuphaneBasla=function(a){
   ekle(kapaliK,el('h2','vk-h2',L('Kütüphane henüz açık değil','The library is not open yet')),
     el('p','giris-p',L('Bu özellik hesabında kademeli olarak açılıyor. Açıldığında logolarını, görsellerini, videolarını ve PDF’lerini burada saklayabileceksin.',
       'This feature is rolling out gradually. Once it is on, you can keep your logos, images, videos and PDFs here.')));
-  var kilitK=el('div','vk-kapali sheet',null,{id:'vk-kilit',role:'status'});kilitK.hidden=true;
-  ekle(kilitK,el('h2','vk-h2',L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans')),
+  /* puan 3 inceleme: kilit kartı canlı bölge değil (metni durum satırı bir kez duyurur); odak gizlenen alandaysa başlığa taşınır */
+  var kilitK=el('div','vk-kapali sheet',null,{id:'vk-kilit'});kilitK.hidden=true;
+  var kilitBas=el('h2','vk-h2',L('Kütüphane Pro ve Enterprise planlarında','The library is on the Pro and Enterprise plans'),{id:'vk-kilit-b',tabindex:'-1'});
+  ekle(kilitK,kilitBas,
     ekle(el('p'),el('span','ck-rozet ck-rozet--bilgi',L('Pro’da var','Available on Pro'))),
     el('p','giris-p',L('Logolarını, firma görsellerini, videolarını ve PDF’lerini tek yerde saklamak ve içeriklerinde kullanmak için planını yükselt.',
       'Upgrade your plan to keep your logos, company images, videos and PDFs in one place and use them in your content.')),
@@ -229,7 +237,7 @@ window.smcKutuphaneBasla=function(a){
     return s==='1'?'acik':s==='k'?'kilit':'bilinmiyor';
   }
   function proMu(j){return !!j&&j._s===403&&j.error==='plan_required'}
-  function kilitGoster(){/* puan 3 (h): durum satırı her durumda güncel */durum.textContent=L('Kütüphane Pro ve Enterprise planlarında.','The library is on the Pro and Enterprise plans.');kilitK.hidden=false;kapaliK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true}
+  function kilitGoster(){/* puan 3 (h): durum satırı her durumda güncel */durum.textContent=L('Kütüphane Pro ve Enterprise planlarında.','The library is on the Pro and Enterprise plans.');var ae=d.activeElement,odak=!!ae&&(ana.contains(ae)||copK.contains(ae)||hataK.contains(ae));kilitK.hidden=false;kapaliK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;if(odak)kilitBas.focus()}
   /* Hata kartı: odak listede/sayfa başındaysa (gizlenen alandan BODY'ye düşmesin) kart başlığına taşınır */
   function kodluMesaj(j){j=j||{};var m=V.hataMesaj(j,DIL),H=window.ckHata;return H&&typeof H.metin==='function'&&j._s?H.metin(j._s,m,DIL):m}
   function listeHata(j,ne){
@@ -456,13 +464,14 @@ window.smcKutuphaneBasla=function(a){
       if(proMu(j)){kilitGoster();return}
       if(!j||j.ok===false||!Array.isArray(j.varliklar)){
         j=j||{};
-        if(j._s===401||j._s===403){a.genelHata(j);return}
+        /* puan 3 inceleme (#4): ilk yüklemede iskelet ve "yükleniyor" metni sonsuza dek kalmaz */
+        if(j._s===401||j._s===403){if(!listeYuklendi){izgara.textContent='';durum.textContent=L('Dosyalar yüklenemedi.','Couldn’t load your files.')}a.genelHata(j);return}
         /* Daha fazla göster hatası yüklenenleri silmez: bildirim; ilk/yeniden yükleme hatası: sayfa içi kart */
         if(devam){a.bildir(kodluMesaj(j),'hata');return}
         listeHata(j,'ana');return;
       }
       hataK.hidden=true;kapaliK.hidden=true;kilitK.hidden=true;ana.hidden=S.gorunum==='cop';copK.hidden=S.gorunum!=='cop';
-      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK)kitAc.appendChild(kitK)}
+      if(!kitK&&window.smcKit&&typeof window.smcKit.kartKur==='function'){kitK=window.smcKit.kartKur({ORNEK:a.ORNEK,bildir:a.bildir,genelHata:a.genelHata,ornekMi:ornekMi});if(kitK){kitAc.appendChild(kitK);if(!a.ORNEK&&typeof window.smcKit.yukle==='function')window.smcKit.yukle(false).then(function(r){if(!r||r.durum!=='acik')kitAc.hidden=true})}else kitAc.hidden=true}
       if(!devam){S.ogeler=[];araSayfa=0}
       var var_=new Set(S.ogeler.map(function(v){return str(v.id)}));
       j.varliklar.forEach(function(v){if(!var_.has(str(v.id)))S.ogeler.push(v)});
@@ -889,7 +898,7 @@ window.smcKutuphaneBasla=function(a){
 
   function alanHata(inp,m){var p=$('#'+inp.id+'-hata');if(p)p.textContent=m||'';if(m)inp.setAttribute('aria-invalid','true');else inp.removeAttribute('aria-invalid')}
   /* Puan turu (f11): kayıt hatası diyaloğu kapatmaz; girilenler korunur, form başında görünür hata satırı */
-  var duzHata=duzForm?el('p','ck-hata',null,{role:'alert',id:'vk-duz-hata',tabindex:'-1'}):null;
+  var duzHata=duzForm?el('p','ck-hata',null,{id:'vk-duz-hata',tabindex:'-1'}):null;
   if(duzHata){duzHata.hidden=true;duzForm.insertBefore(duzHata,duzForm.firstChild)}
   function duzHataYaz(m){if(!duzHata)return;duzHata.textContent=m||'';duzHata.hidden=!m}
   function duzAc(id,tetik){var v=bul(id);if(!v||!dDuz)return;duzId=id;duzAd.value=str(v.ad);duzEt.value=V.etiketAyir(v.etiket).liste.join(', ');alanHata(duzAd,'');alanHata(duzEt,'');duzHataYaz('');a.dlgAc(dDuz,tetik);if(dDuz.open)duzAd.focus()}
@@ -903,11 +912,11 @@ window.smcKutuphaneBasla=function(a){
     V.guncelle(duzId,{ad:ad,etiket:et.metin}).then(function(j){bit();
       if(j&&j.ok!==false&&j.varlik){var i=S.ogeler.indexOf(bul(duzId));if(i>=0)S.ogeler[i]=j.varlik;dDuz.close();ciz();a.bildir(L('Değişiklikler kaydedildi.','Changes saved.'),'ok');return}
       if(j&&j._s===400&&j.error==='bad_input'){var hedef=j.field==='etiket'?duzEt:duzAd;alanHata(hedef,V.hataMesaj(j,DIL));hedef.focus();return}
-      /* puan 3 (h): 422 (doğrulama) → alanı belli ise o alan, değilse hata mesajı odak alır; Kaydet'e odak verilmez */
-      if(j&&j._s===422&&(j.field==='etiket'||j.field==='ad')){var h2=j.field==='etiket'?duzEt:duzAd;alanHata(h2,V.hataMesaj(j,DIL)||kodluMesaj(j));h2.focus();return}
       j=j||{};
       if(proMu(j)||j._s===401||j._s===403){dDuz.close();hataYaz(j);return}
-      duzHataYaz(kodluMesaj(j));if(j._s===422&&duzHata)duzHata.focus();else b.focus();
+      /* puan 3 inceleme: doğrulama hatası yukarıda (400 bad_input + field → alan; sunucu 422 dönmez). Hata satırı role=alert değil,
+         odak alır: tek duyuru, Kaydet'e odak verilmez */
+      duzHataYaz(kodluMesaj(j));if(duzHata)duzHata.focus();else b.focus();
     });
   });
   var onId=null;

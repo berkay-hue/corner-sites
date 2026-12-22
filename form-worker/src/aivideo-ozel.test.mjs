@@ -233,7 +233,7 @@ test("kip: TR/EN eşliği — mod, kredi ve yetersiz kredi metinleri iki dilde; 
   assert.match(KAYNAK, /c\.krediDegisti\(KREDI\)/, "kredi değişince çağrılır");
   const AVJ = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
   assert.ok(AVJ.includes("krediDegisti:function(){cipYaz()}") && AVJ.includes("T(' ('+K.kalan+' kredi)',' ('+K.kalan+' credits)')"), "hak satırında kredi TR/EN");
-  assert.match(KAYNAK, /if \(K\.kalan > 0\) \{ yb = el\('a', 'ck-yukselt__bag'/, "kredi yetmezse yükseltme bağlantısı");
+  assert.match(KAYNAK, /if \(K\.kalan > 0 && !anaYb\) \{ yb = el\('a', 'ck-yukselt__bag'/, "kredi yetmezse yükseltme bağlantısı");
   assert.match(KAYNAK, /if \(!K\.acik \|\| !sayi\(K\.yaratici\)\) \{[^}]*kap\.hidden = true; return; \}/, "bayrak kapalıysa seçici gizli");
   assert.match(KAYNAK, /if \(K\.kalan < yr\) \{[^}]*r1\.disabled = true;/, "kredi yetmezse Yaratıcı pasif");
 });
