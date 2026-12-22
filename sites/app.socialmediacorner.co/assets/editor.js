@@ -1,4 +1,4 @@
-/* editor.js?v=f33 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f34 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -47,6 +47,7 @@
      panelinden geri al ya da Kaydet eşitlemesi klipleri kopyalasa da düşmez); boş projede ilk eklemeden sonra odak yeni klibe; alan
      tıklaması kutunun tamamında; değiştirme penceresinde sıra rozeti yok, seçim metni "Seçtiğin öğe klibin yerine konacak."; pencere
      değiştirme kipinde data-ed-degistir taşır (boş tür bloğu klibi değiştirir); alan kabuk .ters bağlamında (odak halkası).
+   f34: içerik f33 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f33 yerel ölçümde çağrıldı).
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine

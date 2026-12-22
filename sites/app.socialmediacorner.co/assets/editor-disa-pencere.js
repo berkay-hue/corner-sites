@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f12 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f13 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -32,6 +32,7 @@
    "≈ 11 MB at most"; denetimde çubuk value 0 (belirsiz progress yok); Kapat ile kapanınca da odak tetiğe (Esc ile aynı).
    f12 (Klibi değiştir inceleme): Kütüphane penceresi değiştirme kipindeyken "bu türde dosya yok" bloğunun eylemi seçili klibi değiştirir
      (#ed-degistir-pc), açıklaması kipe göre; boş projede alt çubuğun "Ekle"si önizleme alanındaki "Kütüphaneden seç"i açar (odak dönüşü).
+   f13: içerik f12 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f12 yerel ölçümde çağrıldı).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
