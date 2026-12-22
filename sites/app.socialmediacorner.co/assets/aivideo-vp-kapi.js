@@ -29,7 +29,12 @@
    duyurulur (kutuya rol verilmez). Derin bağlantıda hak yanıtı gelene dek (oturum varsa) AI Video iskeleti yerine Viral Pro
    bekleme görünümü: tek metin ("Viral Pro yükleniyor…") + form biçiminde ck-iskelet, panel aria-busy; şerit yalnız hak gelince.
    O sırada üst çubuktaki hak çipi "Hak: belli değil" yerine iskelet (#hak aria-busy + ad). Hata bloğu pro-arayüz durum
-   sözleşmesinin kopyası: ck-durum ck-durum--hata + başlık + ck-durum__kod (vp_zaman 15 sn, vp_betik, vp_hak quota düştü). */
+   sözleşmesinin kopyası: ck-durum ck-durum--hata + h2 başlık + ck-durum__kod. Kodlar: vp_hak (hak yanıtı gelmedi; kabuk quota
+   isteğini 10 sn'de kestiği için hak beklemesinde pratikte bu çıkar), vp_zaman (15 sn içinde Pro arayüzü kurulmadı; asıl Pro
+   betikleri beklenirken), vp_betik (Pro betiği yüklenemedi). İnceleme: AI Video da kapalıysa bilgi satırı yalnız ilk cümle
+   (altındaki "yakında" kartıyla çelişmez); şerit gizliyken #avp-panel de sekme paneli değildir (rol/tabindex yok, ad aria-label);
+   bekleme metni #durum'dan duyurulur (meşgul panelin içindeki yeni role=status okunmaz); "AI Video'ya dön" odağı şerit
+   gizliyse sayfa başlığına verir. */
 (function (w, d) {
   'use strict';
   var V = 'p10', VC = 'p12', VA = 'p13', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
@@ -70,11 +75,15 @@
   function istendi() { var l = konum(); return !!l && /[?&](sekme|tab)=viral-pro(&|$)/.test(l.search || ''); }
   function sekmeler() { return typeof d.querySelectorAll === 'function' ? [].slice.call(d.querySelectorAll('.av-serit [role="tab"][data-av-sekme]')) : []; }
   function seritEl() { return typeof d.querySelector === 'function' ? d.querySelector('.av-serit') : null; }
-  function kokRol() {   // AI Video içeriği yalnız şerit görünürken sekme paneli (kit ilk bağlamada tabindex=0 koyar; şerit gizliyse geri alınır)
-    var kok = d.getElementById('aivideo-kok'), n = seritEl();
-    if (!kok || !n || typeof kok.setAttribute !== 'function') return;
-    if (n.hidden === false) { kok.setAttribute('role', 'tabpanel'); kok.setAttribute('aria-labelledby', 'avs-ai-video'); kok.setAttribute('tabindex', '0'); }
-    else { kok.removeAttribute('role'); kok.removeAttribute('aria-labelledby'); kok.removeAttribute('tabindex'); }
+  function kokRol() {   // iki içerik de yalnız şerit görünürken sekme paneli (kit ilk bağlamada tabindex=0 koyar; şerit gizliyse geri alınır)
+    var n = seritEl();
+    if (!n) return;
+    [['aivideo-kok', 'avs-ai-video'], ['avp-panel', 'avs-viral-pro']].forEach(function (x) {
+      var e = d.getElementById(x[0]), vp = x[0] === 'avp-panel';
+      if (!e || typeof e.setAttribute !== 'function') return;
+      if (n.hidden === false) { e.setAttribute('role', 'tabpanel'); e.setAttribute('aria-labelledby', x[1]); e.setAttribute('tabindex', '0'); if (vp) e.removeAttribute('aria-label'); }
+      else { e.removeAttribute('role'); e.removeAttribute('aria-labelledby'); e.removeAttribute('tabindex'); if (vp) e.setAttribute('aria-label', 'Viral Pro'); }   // sahipsiz panel ve fazladan Tab durağı yok
+    });
   }
   function serit(acik) { var n = seritEl(); if (n) n.hidden = !acik; kokRol(); }
   function duyur(t) { var du = d.getElementById('durum'); if (du) du.textContent = t; }
@@ -109,6 +118,12 @@
   var HATA = { vp_zaman: ['Yükleme beklenenden uzun sürdü. Bağlantını kontrol edip tekrar dene.', 'Loading took longer than expected. Check your connection and try again.'],
     vp_betik: ['Bağlantını kontrol edip tekrar dene.', 'Check your connection and try again.'],
     vp_hak: ['Hesap bilgin alınamadı. Bağlantını kontrol edip tekrar dene.', 'We couldn\'t load your account details. Check your connection and try again.'] };
+  function donus() {   // hata bloğundan AI Video'ya: odak görünür sekmeye, şerit gizliyse (derin bağlantı, hak bilinmiyor) sayfa başlığına
+    sec('ai-video', 'it');
+    var n = seritEl(), h = d.getElementById('h-aivideo');
+    if (n && n.hidden === false) sekmeler().forEach(function (a) { if (a.getAttribute('data-av-sekme') === 'ai-video' && typeof a.focus === 'function') a.focus(); });
+    else if (h && typeof h.focus === 'function') h.focus();
+  }
   /* Pro betikleri ya da hak yanıtı gelmedi: bekleme yerine hata bloğu (yalnız Viral Pro sekmesi açık ve hâlâ yükleniyorsa).
      Pro arayüzünün durum('hata') kopyası: rol yalnız başlık + metin sarmalında, kod satırı ve düğmeler duyuruya girmez */
   function hata(kod) {
@@ -122,10 +137,10 @@
     panel.removeAttribute('aria-busy');
     var k = el('div', 'ck-durum ck-durum--hata avp-durum-kutu'), ic = el('div', 'avp-durum-ic'), ey = el('div', 'ck-durum__eylem');
     k.setAttribute('data-kod', kod); ic.setAttribute('role', 'alert');
-    ic.appendChild(el('h3', 'ck-durum__baslik', EN ? 'Viral Pro couldn\'t load' : 'Viral Pro açılamadı'));
+    ic.appendChild(el('h2', 'ck-durum__baslik', EN ? 'Viral Pro couldn\'t load' : 'Viral Pro açılamadı'));
     ic.appendChild(el('p', 'ck-durum__metin', HATA[kod][EN ? 1 : 0]));
     [[EN ? 'Try again' : 'Tekrar dene', 'btn btn-ana', function () { try { w.location.reload(); } catch (e) { /* sessiz */ } }],
-      [EN ? 'Back to AI Video' : 'AI Video\'ya dön', 'btn btn-cizgi', function () { sec('ai-video', 'it'); sekmeler().forEach(function (a) { if (a.getAttribute('data-av-sekme') === 'ai-video' && typeof a.focus === 'function') a.focus(); }); }]].forEach(function (x, i) {
+      [EN ? 'Back to AI Video' : 'AI Video\'ya dön', 'btn btn-cizgi', donus]].forEach(function (x, i) {
       var b = el('button', x[1], x[0]);
       b.type = 'button';
       if (!i) b.setAttribute('data-birincil', '');
@@ -134,20 +149,24 @@
     });
     k.appendChild(ic); k.appendChild(ey); k.appendChild(el('p', 'ck-durum__kod', (EN ? 'Code: ' : 'Kod: ') + kod)); panel.appendChild(k);
   }
-  /* §15 C02-1/2 (O2): tek metin + Pro formunun biçiminde iskelet (aivideo.css .av-iskelet ölçüleri); kur() paneli temizler */
+  /* §15 C02-1/2 (O2): tek metin + Pro formunun biçiminde iskelet (aivideo.css .av-iskelet ölçüleri); kur() paneli temizler.
+     Metin #durum'dan bir kez duyurulur: aria-busy panelin içinde yeni kurulan role=status çoğu ekran okuyucuda okunmaz */
   function bekleme(panel) {
-    var k = el('div', 'avp-yukle av-iskelet'), p = el('p', 'ipucu avp-yukle-metin', EN ? 'Loading Viral Pro…' : 'Viral Pro yükleniyor…'), sk = el('div', 'av-bas-sol');
-    k.setAttribute('data-vp-yukle', ''); p.setAttribute('role', 'status'); sk.setAttribute('aria-hidden', 'true');
+    var m = EN ? 'Loading Viral Pro…' : 'Viral Pro yükleniyor…', k = el('div', 'avp-yukle av-iskelet'), p = el('p', 'ipucu avp-yukle-metin', m), sk = el('div', 'av-bas-sol');
+    k.setAttribute('data-vp-yukle', ''); sk.setAttribute('aria-hidden', 'true');
     ['metin ck-iskelet--w60', 'metin av-isk-alan', 'satir ck-iskelet--w80', 'satir ck-iskelet--w40', 'satir av-isk-dugme'].forEach(function (x) { sk.appendChild(el('div', 'ck-iskelet ck-iskelet--' + x)); });
     k.appendChild(p); k.appendChild(sk); panel.appendChild(k);
     panel.setAttribute('aria-busy', 'true');
+    duyur(m);
   }
-  /* §15 C01: Viral Pro istenip hak yoksa AI Video formunun üstünde görünür bilgi (bilgi tonu, Kapat ile kalkar; fiyat/plan yok) */
+  /* §15 C01: Viral Pro istenip hak yoksa AI Video formunun üstünde görünür bilgi (bilgi tonu, Kapat ile kalkar; fiyat/plan yok).
+     AI Video da kapalıysa (yanıtta aivideo !== true) yalnız ilk cümle: altındaki "yakında" kartıyla çelişen yönlendirme yazılmaz */
   var BILGI = ['Viral Pro bu hesapta açık değil, bu yüzden AI Video\'yu açtık. Konunu yazıp buradan video oluşturabilirsin.',
-    'Viral Pro isn\'t available on this account, so we opened AI Video instead. Write your topic and create your video here.'];
+    'Viral Pro isn\'t available on this account, so we opened AI Video instead. Write your topic and create your video here.'],
+    BILGI_KISA = ['Viral Pro bu hesapta açık değil.', 'Viral Pro isn\'t available on this account.'];
   function bilgiKaldir() { var b = d.getElementById('avp-bilgi'); if (b && b.parentNode && typeof b.parentNode.removeChild === 'function') b.parentNode.removeChild(b); }
-  function bilgi() {
-    var kok = d.getElementById('aivideo-kok'), ana = kok && kok.parentNode, m = BILGI[EN ? 1 : 0], BR = w.SmcAvBrif;
+  function bilgi(avAcik) {
+    var kok = d.getElementById('aivideo-kok'), ana = kok && kok.parentNode, m = (avAcik ? BILGI : BILGI_KISA)[EN ? 1 : 0], BR = w.SmcAvBrif;
     if (d.getElementById('avp-bilgi')) return;
     duyur(m);   // görünür satır ekran okuyucuya da bir kez (kutuya rol yok: çift okuma olmaz)
     if (!ana || typeof ana.insertBefore !== 'function') return;
@@ -191,12 +210,12 @@
     if (w.SmcAvSekme && typeof w.SmcAvSekme.yenile === 'function') w.SmcAvSekme.yenile();
   }
   function vpEtkin() { var a = d.getElementById('avp-panel'); return !!a && a.hidden === false; }
-  function dus() {   // hak yok: şerit gizli (tek sekmelik şerit yok), parametre silinir, AI Video sekmesine düşülür + görünür bilgi
+  function dus(avAcik) {   // hak yok: şerit gizli (tek sekmelik şerit yok), parametre silinir, AI Video sekmesine düşülür + görünür bilgi
     hak = false;
     var panel = d.getElementById('avp-panel');
     if (zaman) { if (typeof clearTimeout === 'function') clearTimeout(zaman); zaman = 0; }
     if (panel && yukleniyor(panel)) { panel.textContent = ''; panel.removeAttribute('aria-busy'); }   // Pro hiç gelmeyecek: bekleme kalmaz
-    if (istendi() || vpEtkin()) { sec('ai-video', true); bilgi(); }
+    if (istendi() || vpEtkin()) { sec('ai-video', true); bilgi(avAcik); }
     serit(false);
   }
   function yanit(r) {
@@ -208,7 +227,7 @@
       yukle(r.aivideo_pro);
       serit(true);
       if (istendi() && !vpEtkin()) sec(SEKME, false);
-    } else dus();
+    } else dus(r.aivideo === true);
   }
   if (typeof d.addEventListener === 'function') {
     d.addEventListener('click', function (e) {
