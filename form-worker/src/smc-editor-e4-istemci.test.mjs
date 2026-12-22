@@ -676,7 +676,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
     assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f3">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
     assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f4'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f4') < i('/assets/editor.js?v=f17'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f4') < i('/assets/editor.js?v=f18'));
     assert.ok(i('/assets/editor-e6.css?v=f4') < i('/assets/editor-disa-pencere.css?v=f3'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {
@@ -705,7 +705,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
 });
 
 test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bildirimleri, boş durumlar; pencere yoksa eski yol', () => {
-  assert.match(ED, /^\/\* editor\.js\?v=f17 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f18 /);
   assert.match(ED, /var DP=kok\.smcEditorDisaPencere\?kok\.smcEditorDisaPencere\.kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,/);
   // başlamama nedeni (a.bildir metni) pencereye döner; a.bildir her durumda geri yüklenir
   assert.ok(ED.includes("baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}}"));

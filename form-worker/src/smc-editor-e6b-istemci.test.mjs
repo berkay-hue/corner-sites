@@ -324,7 +324,7 @@ test('E6b editor-iz.js: bırakma sırası ve taşıma hedefi blok ortasına gör
 /* ---------- sayfa ve CSS ---------- */
 test('E6b betik sırası iki sayfada: editor-cizelge < editor-iz < editor.js, iz defer ve tek', () => {
   for (const [dil, s] of Object.entries(SAYFA)) {
-    const a = s.indexOf('/assets/editor-cizelge.js?v=f5'), b = s.indexOf('/assets/editor-iz.js?v=f1'), c = s.indexOf('/assets/editor.js?v=f17');
+    const a = s.indexOf('/assets/editor-cizelge.js?v=f5'), b = s.indexOf('/assets/editor-iz.js?v=f1'), c = s.indexOf('/assets/editor.js?v=f18');
     assert.ok(a > 0 && b > a && c > b, dil + ' sıra');
     assert.equal(s.split('/assets/editor-iz.js').length, 2, dil + ' tek etiket');
     assert.ok(s.includes('<script src="/assets/editor-iz.js?v=f1" defer></script>'), dil + ' defer');

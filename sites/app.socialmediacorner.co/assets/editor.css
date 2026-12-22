@@ -1,4 +1,5 @@
-/* editor.css?v=f6 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f7 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+   f7 (E6c-ek-4): kullanılmayan .ed-yukleme kuralı kaldırıldı (editor.js bu sınıfı üretmiyor; davranış değişmez).
    İskelet: başlık + "MP4 dışa aktar / Export MP4" (proje açık ve klip varken etkin) + bayrak kapalı boş durumu + #ed-kok (editor.js çizer).
    f5 (E2): "Ses ve görünüm" bölümü (.ed-e2: müzik, seslendirme + satır içi hak onayı, altyazı, logo) + seçili klipte ses düzeyi/sessiz/geçiş (.ed-e2-klip).
    f4 (E5): dışa aktarma sonucu (.ed-sonuc: İndir / Kütüphaneye kaydet / Yayınla / Paylaş, kanal satırı, 25 MB uyarısı) + yayın kartı
@@ -52,8 +53,6 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-etiket{font:var(--t-13);color:var(--ink2)}
 .ed-seg{justify-self:start}
 .ed-ekle{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.ed-yukleme{display:grid;gap:var(--s1)}
-.ed-yukleme[hidden]{display:none}
 /* çizelge */
 .ed-cizelge-k,.ed-secili{display:grid;gap:var(--s2);min-width:0}
 .ed-ipucu{margin:0}

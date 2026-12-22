@@ -153,13 +153,18 @@ const olcu = (v, alan, max, tam) => {
   return v;
 };
 
-// Video süresi (sn): POST /app/varlik'ta ve POST /app/varlik/:id onarımında aynı üst sınır (10 sa)
+// Video süresi (sn): POST /app/varlik (oluştur) ve POST /app/varlik/:id (onarım) TEK yardımcıdan geçer (E6c-ek-4).
+// Ortak kural: sonlu sayı, ≤ SURE_MAX (10 sa); değilse 400 bad_input {field:"sure"}.
+// Geriye uyum: oluşturma eskiden olcu(…) ile ne kabul ediyorsa aynen kabul eder — (0, SURE_MAX], yuvarlama yok, null/"" → null,
+// varlık türü sınırı yok (görsel satırda da yazılır). Onarım (kip "onar") daha dar kalır: SURE_MIN..SURE_MAX, 0,1 sn'ye yuvarlanır, "" 400 (null'ı çağıran ayıklar).
 const SURE_MIN = 0.1, SURE_MAX = 36000;
-// E6c-ek-3 onarım değeri: sonlu sayı SURE_MIN..SURE_MAX, 0,1 sn'ye yuvarlanır; değilse 400 bad_input {field:"sure"}
-const sureOnar = v => {
-  if (typeof v !== "number" || !Number.isFinite(v) || v < SURE_MIN || v > SURE_MAX) hata("bad_input", 400, { field: "sure" });
-  return Math.round(v * 10) / 10;
-};
+export const SURE_SINIR = Object.freeze({ min: SURE_MIN, max: SURE_MAX });
+export function sureDogrula(v, kip = "olustur") {
+  const onar = kip === "onar";
+  if (!onar && (v == null || v === "")) return null;
+  if (typeof v !== "number" || !Number.isFinite(v) || v > SURE_MAX || (onar ? v < SURE_MIN : v <= 0)) hata("bad_input", 400, { field: "sure" });
+  return onar ? Math.round(v * 10) / 10 : v;
+}
 
 const COLS = "id, tur, mime, boyut, ad, etiket, en, boy, sure, durum, kucuk IS NOT NULL AS kucuk, created_at";
 const satirOut = r => ({ ...r, kucuk: Boolean(r.kucuk) });
@@ -318,7 +323,7 @@ async function olustur(c) {
   if (!Number.isSafeInteger(b.boyut) || b.boyut <= 0) hata("bad_input", 400, { field: "boyut" });
   if (b.boyut > TUR_MAX[b.tur]) hata("size", 413, { max: TUR_MAX[b.tur] });
   const ad = adOf(b.ad), etiket = etiketler(b.etiket);
-  const en = olcu(b.en, "en", 20000, true), boy = olcu(b.boy, "boy", 20000, true), sure = olcu(b.sure, "sure", SURE_MAX, false);
+  const en = olcu(b.en, "en", 20000, true), boy = olcu(b.boy, "boy", 20000, true), sure = sureDogrula(b.sure, "olustur");
   // Şifreleme anahtarı yoksa yükleme kapalı (düz nesne yazılmaz); sayaç ve satırdan önce
   if (!sifreHazir(env)) hata("not_ready", 503);
   const k = await db.prepare(KOTA_SQL).bind(c.user.id, c.site).first();
@@ -460,7 +465,7 @@ async function guncelle(c, id) {
   if (b.ad === undefined && b.etiket === undefined && b.sure == null) hata("bad_input", 400, { field: "ad" });
   const r = await sahip(c, id);
   const ad = b.ad === undefined ? null : adOf(b.ad), etiket = b.etiket === undefined ? null : etiketler(b.etiket);
-  const sure = b.sure == null ? null : sureOnar(b.sure);
+  const sure = b.sure == null ? null : sureDogrula(b.sure, "onar");
   if (sure != null && r.tur !== "video") hata("bad_input", 400, { field: "sure" });
   await c.env.DB.prepare(`UPDATE marka_varlik SET ad = COALESCE(?, ad), etiket = COALESCE(?, etiket),
       sure = CASE WHEN ? IS NOT NULL AND tur = 'video' AND sure IS NULL THEN ? ELSE sure END

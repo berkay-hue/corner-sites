@@ -1009,3 +1009,41 @@ test("süre onarımı yarışı: sahiplik denetiminden sonra satır başkasına 
   assert.deepEqual([r3.status, r3.body.error], [404, "not_found"]);
   assert.deepEqual({ ...s.db.prepare("SELECT ad, sure FROM marka_varlik WHERE id = ?").get(z) }, { ad: "", sure: null }, "çöpteki satır değişmedi");
 });
+
+// E6c-ek-4: oluşturma ve onarım süre denetimi tek yardımcıda (sureDogrula); oluşturmanın eski kabul aralığı daraltılmadı
+test("sureDogrula: ortak kural (sonlu sayı ≤ 36000) + kip farkı (oluştur (0,36000] yuvarlamasız, null/\"\" → null; onar 0,1..36000, 0,1 sn yuvarlama)", () => {
+  const { sureDogrula, SURE_SINIR } = V;
+  assert.deepEqual({ ...SURE_SINIR }, { min: 0.1, max: 36000 });
+  const red = (v, kip) => assert.throws(() => sureDogrula(v, kip), e => e.status === 400 && e.code === "bad_input" && e.extra?.field === "sure", `${kip} ${String(v)}`);
+  // ortak ret: tür, sonsuz, üst sınır, sıfır/negatif
+  for (const kip of ["olustur", "onar"]) for (const v of [0, -1, 36000.01, Infinity, -Infinity, NaN, "12", true, [5], { s: 5 }]) red(v, kip);
+  // oluşturma (varsayılan kip): eski olcu(…, SURE_MAX, false) davranışı aynen
+  assert.equal(sureDogrula(null), null);
+  assert.equal(sureDogrula(undefined), null);
+  assert.equal(sureDogrula(""), null);
+  for (const v of [0.05, 0.09, 0.1, 12.345, 36000]) assert.equal(sureDogrula(v), v, `oluştur ${v} yuvarlanmaz`);
+  // onarım: daha dar alt sınır + yuvarlama; null/"" çağıranda ayıklanır, buraya gelirse 400
+  for (const v of [0.05, 0.09, null, ""]) red(v, "onar");
+  for (const [gir, cik] of [[0.1, 0.1], [0.14, 0.1], [12.345, 12.3], [35999.96, 36000], [36000, 36000]]) assert.equal(sureDogrula(gir, "onar"), cik, `onar ${gir}`);
+  // iki uç da aynı yardımcıyı kullanır (kaynak denetimi: eski olcu("sure") ve sureOnar kalmadı)
+  const src = read("./varlik.js");
+  assert.ok(src.includes('sure = sureDogrula(b.sure, "olustur")'));
+  assert.ok(src.includes('sureDogrula(b.sure, "onar")'));
+  assert.equal(/olcu\(b\.sure|sureOnar\b/.test(src), false);
+});
+
+test("POST /app/varlik süre: eski kabul aralığı korunur ((0,36000], yuvarlama yok, \"\"/null → NULL, video dışı türde de kabul)", async () => {
+  const { db, call } = setup();
+  const sureDb = id => db.prepare("SELECT sure FROM marka_varlik WHERE id = ?").get(id).sure;
+  for (const [gir, cik] of [[0.05, 0.05], [12.345, 12.345], [36000, 36000], ["", null], [null, null]]) {
+    const r = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/mp4", boyut: 64, sure: gir } });
+    assert.equal(r.status, 200, String(gir));
+    assert.equal(sureDb(r.body.id), cik, String(gir));
+  }
+  const g = await call("POST", "/app/varlik", { body: { tur: "gorsel", mime: "image/png", boyut: 64, sure: 3 } });
+  assert.equal(g.status, 200, "oluşturmada tür sınırı yok (eski davranış)");
+  for (const sure of [0, -1, 36000.01, "12", true]) {
+    const r = await call("POST", "/app/varlik", { body: { tur: "video", mime: "video/mp4", boyut: 64, sure } });
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", "sure"], String(sure));
+  }
+});

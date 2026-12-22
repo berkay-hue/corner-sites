@@ -265,18 +265,21 @@ test('editor.js: klipKur bicim yazar, tüm ekleme yolları klipKur kullanır; We
   assert.match(ciplak, /klipKur\(\{id:y\.id,tur:t\.tur\},r\.sure,t\.mime,f\.name\)/);
   assert.match(ciplak, /'sure_yok_webm':'sure_yok'/);
   assert.match(ciplak, /D\.sureOku\(v,YOKLA_MS\)\.then\(bitir,function\(\)\{bitir\(null\)\}\)/);
-  assert.match(ciplak, /T\('uzun_uyari',\{n:i\+1,m:D\.metin\(DIL,u\.kod,u\.p\)\}\)/);
+  // E6c-ek-4 inceleme: satır metni saf klipUyariSatir'da (D.metin), aracCiz T('uzun_uyari', {n, m}) ile basar
+  assert.match(ciplak, /r\.satirlar\.push\(\{n:i\+1,m:D\.metin\(dil,u\.kod,u\.p\)\}\)/);
+  assert.match(ciplak, /ku=klipUyariSatir\(k,C,D,DIL,/);
+  assert.match(ciplak, /satirlar\.push\(T\('uzun_uyari',s\)\)/);
   assert.match(ciplak, /isFinite\(s\)&&s>0\?Math\.floor\(s\*10\)\/10:null/);
 });
 
 test('?v: editor-disa.js f8, editor-disa-pencere.js f3, editor.js f15 — dosya başlıkları ve TR/EN sayfa sırası', () => {
   assert.match(DISA, /^\/\* editor-disa\.js\?v=f8 /);
   assert.match(PEN, /^\/\* editor-disa-pencere\.js\?v=f4 /);
-  assert.match(ED, /^\/\* editor\.js\?v=f17 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f18 /);
   for (const [dil, H] of Object.entries(SAYFA)) {
     const i = (s) => H.indexOf('/assets/' + s + '" defer></script>');
-    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f4', 'editor.js?v=f17']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
-    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f4') && i('editor-disa-pencere.js?v=f4') < i('editor.js?v=f17'), dil + ' sıra');
+    for (const s of ['editor-disa.js?v=f8', 'editor-disa-pencere.js?v=f4', 'editor.js?v=f18']) assert.equal(H.split('/assets/' + s + '"').length - 1, 1, dil + ' ' + s);
+    assert.ok(i('editor-disa.js?v=f8') > 0 && i('editor-disa.js?v=f8') < i('editor-disa-pencere.js?v=f4') && i('editor-disa-pencere.js?v=f4') < i('editor.js?v=f18'), dil + ' sıra');
     assert.ok(!/editor-disa\.js\?v=f[67]"|editor-disa-pencere\.js\?v=f[12]"|editor\.js\?v=f1[34]"/.test(H), dil + ' eski ?v kalmadı');
   }
 });

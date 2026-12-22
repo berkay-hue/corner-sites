@@ -41,7 +41,7 @@ test('sureOnarKur: kayıt başına oturumda tek istek (POST /app/varlik/:id {sur
   assert.equal(SO.al('8'), 5);
 });
 
-test('sureOnarKur: sessiz hata — guncelle atarsa, reddederse ya da 4xx/ağ yanıtı dönerse onar atmaz, unhandled rejection yok, yeniden denenmez', async () => {
+test('sureOnarKur: sessiz hata — guncelle atarsa, reddederse ya da 4xx/ağ yanıtı dönerse onar atmaz, unhandled rejection yok; kalıcı 4xx yeniden denenmez (geçici hata: E6c-ek-4, smc-editor-e6c-ek4-istemci)', async () => {
   let n = 0;
   const reddet = [];
   const isle = (e) => reddet.push(e);
@@ -50,14 +50,14 @@ test('sureOnarKur: sessiz hata — guncelle atarsa, reddederse ya da 4xx/ağ yan
     const at = E.sureOnarKur({ guncelle: () => { n++; throw new Error('senkron'); } });
     assert.doesNotThrow(() => at.onar(1, 3));
     assert.equal(at.al(1), 3, 'hata yerel önbelleği bozmaz');
-    assert.equal(at.onar(1, 3), false);
     const red = E.sureOnarKur({ guncelle: () => { n++; return Promise.reject(new Error('ağ')); } });
     assert.equal(red.onar(2, 4), true);
-    assert.equal(red.onar(2, 4), false);
+    assert.equal(red.onar(2, 4), false, 'uçuştaki istek bitmeden ikincisi gitmez');
     const hj = E.sureOnarKur({ guncelle: () => { n++; return Promise.resolve({ ok: false, error: 'bad_input', field: 'sure', _s: 400 }); } });
     assert.equal(hj.onar(3, 5), true);
     await bekle(); await bekle();
-    assert.equal(n, 3, 'kayıt başına bir deneme');
+    assert.equal(hj.onar(3, 5), false, '400 bad_input kalıcı: oturumda yeniden denenmez');
+    assert.equal(n, 3);
     assert.deepEqual(reddet, []);
   } finally { process.off('unhandledRejection', isle); }
   // V/guncelle yoksa da sessiz
@@ -255,7 +255,7 @@ test('kaynak: uygulama başına tek SO; seçici sureTamamlaKur ile bağlı (otur
   assert.equal((ciplak.match(/=sureTamamlaKur\(\{/g) || []).length, 1);
   assert.match(ciplak, /al:function\(x\)\{return SO\.al\(x\.id,x\.boyut\)\},\s*oku:kutuphaneSureOku,\s*onar:function\(x,sn\)\{SO\.onar\(x\.id,sn,x\.boyut\)\},/);
   assert.match(ciplak, /oturum:function\(\)\{return secOturum\},\s*durum:secDurumYaz,/);
-  assert.match(ciplak, /function ogeCiz\(x\)\{\s*if\(x\.tur==='video'&&x\.sure==null\)\{var so=SO\.al\(x\.id,x\.boyut\);if\(so!=null\)x\.sure=so\}/);
+  assert.match(ciplak, /function ogeCiz\(x\)\{\s*if\(x\.tur==='video'&&x\.sure==null\)\{var so=SO\.al\(x\.id,x\.boyut\);if\(so!=null\)\{x\.sure=so;SO\.onar\(x\.id,so,x\.boyut\)\}\}/);
   assert.match(ciplak, /function secHepsiEkle\(\)\{\s*if\(!S\.proje\|\|!secSecim\.length\)return;\s*secST\.tamamla\(function\(\)\{return secSecim\.slice\(\)\},secHepsiEkleSureli\);\s*\}/);
   assert.match(ciplak, /secST\.tamamla\(function\(\)\{return \[\{x:x,b:b\}\]\},tekEkleSureli\);/);
   // oturum jetonu: baştan yükleme (açılış/tür değişimi) ve kapanış artırır; "Daha fazla" (secYukle(false)) artırmaz
@@ -292,15 +292,15 @@ test('kaynak: dosyaHazirla yükleme sonu yuklemeSure ile (ana yol = yukleKur var
   assert.match(ciplak, /function bitir\(s\)\{son\(\{ok:v\.videoWidth>0,sure:isFinite\(s\)&&s>0\?Math\.floor\(s\*10\)\/10:null\}\)\}/);
 });
 
-test('varlik.js değişmedi: yukle imzası ve ?v f1 (Kütüphane dahil sayfalarda ?v artırmak gerekmesin); editor.js ?v f17 TR/EN', () => {
+test('varlik.js değişmedi: yukle imzası ve ?v f1 (Kütüphane dahil sayfalarda ?v artırmak gerekmesin); editor.js ?v f18 TR/EN', () => {
   const VJ = oku('assets/varlik.js');
   assert.match(VJ, /function guncelle\(id,m\)\{return jsonIstek\('\/app\/varlik\/'\+encodeURIComponent\(id\),'POST',m\)\}/);
   assert.doesNotMatch(VJ, /E6c-ek-3/);
-  assert.match(ED, /^\/\* editor\.js\?v=f17 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f18 /);
   for (const p of ['editor.html', 'en/editor.html']) {
     const H = oku(p);
-    assert.equal(H.split('/assets/editor.js?v=f17" defer').length - 1, 1, p);
-    assert.ok(!H.includes('/assets/editor.js?v=f16"'), p);
+    assert.equal(H.split('/assets/editor.js?v=f18" defer').length - 1, 1, p);
+    assert.ok(!H.includes('/assets/editor.js?v=f17"'), p);
     assert.match(H, /\/assets\/varlik\.js\?v=f1"/, p);
   }
 });
