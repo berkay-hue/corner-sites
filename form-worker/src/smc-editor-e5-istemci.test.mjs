@@ -152,7 +152,8 @@ test('Yayınla / Paylaş: SmcYayin.ac aynı Blob, video MIME, süre ve .ed-yy-ka
 test('E4-ek: Yayınla pencere altlığındayken ilk tıklamada odak açılan kartın başlığına; kartta (eski yol) ilk tıklama odak taşımaz; kanal/uyarı açıklama bağı', () => {
   const k = kur();
   const yay = k.q('ed-sonuc-yayinla'), host = k.q('ed-yy-kart'), sira = k.q('ed-sonuc-sira');
-  assert.equal(yay.getAttribute('aria-describedby'), 'ed-sonuc-kanal ed-sonuc-uyari');
+  // E11 inceleme: açıklama kanal satırının metin kısmı (#ed-sonuc-kanal-m, bağlı hesap okununca kurulur) + uyarı
+  assert.equal(yay.getAttribute('aria-describedby'), 'ed-sonuc-kanal-m ed-sonuc-uyari');
   assert.equal(k.q('ed-sonuc-kanal').getAttribute('id'), 'ed-sonuc-kanal');
   assert.equal(k.q('ed-sonuc-uyari').getAttribute('id'), 'ed-sonuc-uyari');
   // pencere (editor-disa-pencere.js yayinYerlestir) düğmeyi altlığa taşır
@@ -394,19 +395,19 @@ test('studyo-kurgu-yayin GENEL kip: window.Studyo yoksa (editör) genel duyurula
 /* ---- 6. sayfalar, CSS, ?v ---- */
 test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 (defer, tek), smc-hesap\'tan önce; editor.css f5', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
-    const sira = ['editor-disa.js?v=f8', 'editor-ses.js?v=f2', 'editor.js?v=f40', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f32']
+    const sira = ['editor-disa.js?v=f8', 'editor-ses.js?v=f2', 'editor.js?v=f41', 'aivideo-platform.js?v=f2', 'studyo-kurgu-yayin.js?v=f14', 'smc-hesap.js?v=f32']
       .map((x) => h.indexOf('<script src="/assets/' + x + '" defer></script>'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
     // aivideo-platform testindeki bitişiklik kalıbı burada da geçerli
     assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f14" defer></script>'), dil);
     for (const b of ['studyo-kurgu-yayin.js', 'aivideo-platform.js']) assert.equal(h.split('/assets/' + b + '?v=').length - 1, 1, dil + ' ' + b);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f26">'), dil);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f27">'), dil);
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
     assert.match(h, /<meta name="api-base" content="[^"]+">/, dil + ': kart api-base okur');
   }
-  assert.ok(ED.startsWith('/* editor.js?v=f40'));
-  assert.ok(CSS.startsWith('/* editor.css?v=f26'));
+  assert.ok(ED.startsWith('/* editor.js?v=f41'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f27'));
   assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin başlığı');
 });
 

@@ -1,4 +1,4 @@
-/* editor.js?v=f40 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f41 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -72,6 +72,10 @@
      satırı; kayıt sonrası "Kütüphanede gör" bağlantısı (Kütüphane sayfası, yeni sekme); kanal satırı yerinde kalır ama yalnız bağlı
      hesapları sayar (GET /app/connections, status 'connected'; okunamazsa gizli) + "Kuyrukta gör" / bağlı yoksa "Hesap bağla"
      (yeni sekme; sekmeye dönüşte yeniden okunur). Sunucu, studyo-kurgu-yayin.js ve otomatik Kütüphane kaydı davranışı değişmedi.
+   f41 (E11 inceleme): kanal satırı düz satır içi akış (ayraç önceki sözcüğe bölünmez boşlukla bağlı, kırılınca "·" satır başına
+     düşmez); yanıt beklenirken görünmez yer tutucu (data-bekle, geç yanıtta pencere altlığı kaymaz); okunamazsa yalnız "Kuyrukta
+     gör"; Yayınla açıklaması yalnız metin kısmı (#ed-sonuc-kanal-m); 25 MB üstünde boyut uyarıyla aynı sayı (mbYaz); önizleme
+     etiketi proje adıyla.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1192,6 +1196,8 @@ function sonucSure(sn){
   return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s;
 }
 function sonucBoyut(n,dil){
+  /* 25 MB üstünde uyarıyla aynı sayı (mbYaz, 0,1'e yukarı): "25 MB" yanında "25,1 MB; en çok 25 MB" çelişkisi olmaz */
+  if(Number(n)>YAYIN_MAX)return mbYaz(n,dil)+' MB';
   var mb=Number(n)/1e6;if(!(mb>0))return '';
   var t=mb<10?(Math.max(0.1,Math.round(mb*10)/10)).toFixed(1):String(Math.round(mb));
   if(/\.0$/.test(t))t=t.slice(0,-2);
@@ -1236,7 +1242,7 @@ function sonucKur(o){
   var URLs=o.URLs,vid=null,oniz=el('div','ed-sonuc-oniz');
   try{s.url=s.blob&&URLs&&typeof URLs.createObjectURL==='function'?String(URLs.createObjectURL(s.blob)||''):''}catch(_){s.url=''}
   if(s.url){
-    vid=el('video','ed-sonuc-video',null,{'aria-label':T('sonuc_oniz',{ad:s.ad}),'data-oran':SONUC_ORAN.indexOf(o.oran)>=0?o.oran:'',preload:'metadata',playsinline:'',controls:'',muted:''});
+    vid=el('video','ed-sonuc-video',null,{'aria-label':T('sonuc_oniz',{ad:o.baslik||s.ad}),'data-oran':SONUC_ORAN.indexOf(o.oran)>=0?o.oran:'',preload:'metadata',playsinline:'',controls:'',muted:''});
     vid.muted=true;vid.controls=true;vid.autoplay=false;vid.src=s.url;oniz.appendChild(vid);
   }
   var bilgiM=sonucBilgi(s.sure,s.blob&&s.blob.size,dil);
@@ -1245,27 +1251,34 @@ function sonucKur(o){
   var sira=el('div','ed-sonuc-sira');
   var indirB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-indir',T('indir'));
   var kayB=dugme('btn btn-cizgi btn-kucuk ed-sonuc-kaydet',T('kutuphane_kaydet'));
-  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false','aria-describedby':'ed-sonuc-kanal ed-sonuc-uyari'});
+  var yayB=dugme('btn btn-ana btn-kucuk ed-sonuc-yayinla',T('yayinla'),{'aria-controls':'ed-yy-kart','aria-expanded':'false','aria-describedby':'ed-sonuc-kanal-m ed-sonuc-uyari'});
   sira.appendChild(indirB);sira.appendChild(kayB);sira.appendChild(yayB);kutu.appendChild(sira);
-  /* E4-ek: kanal satırı + 25 MB uyarısı Yayınla'nın açıklaması (düğme pencere altlığına taşınsa da bağ kalır) */
+  /* E4-ek: kanal satırı + 25 MB uyarısı Yayınla'nın açıklaması (düğme pencere altlığına taşınsa da bağ kalır; E11: yalnız metin
+     kısmı, bağlantı adları açıklamaya karışmaz) */
   /* E11: kanal satırı (yeri aynı) yalnız bağlı hesapları sayar: "Bağlı hesapların: … · Kuyrukta gör" ya da "Bağlı hesap yok ·
-     Hesap bağla". /app/connections yanıtı gelene dek ve okunamazsa satır gizli (yanlış kanal listesi gösterilmez). */
-  var kanalP=el('p','ed-sonuc-kanal','',{id:'ed-sonuc-kanal'});kanalP.hidden=true;kutu.appendChild(kanalP);
+     Hesap bağla"; okunamazsa yalnız "Kuyrukta gör" (yanlış kanal listesi gösterilmez, kuyruk yolu kalır). Yanıt gelene dek satır
+     görünmez ama yerini tutar (data-bekle; geç yanıtta pencere altlığı kaymaz). */
+  var kanalP=el('p','ed-sonuc-kanal','',{id:'ed-sonuc-kanal'});kutu.appendChild(kanalP);
   var uy=el('p','ed-sonuc-uyari','',{id:'ed-sonuc-uyari'});uy.hidden=true;kutu.appendChild(uy);
   var not=el('p','ed-sonuc-not','',{role:'status'});kutu.appendChild(not);
   var host=el('div','ed-yy-kart',null,{id:'ed-yy-kart'});kutu.appendChild(host);
   o.kap.appendChild(kutu);
   function yeniSekme(a){a.setAttribute('target','_blank');a.setAttribute('rel','noopener');a.appendChild(el('span','sr',T('yeni_sekme')));return a}
   function bag(cls,txt,k){return yeniSekme(el('a',cls,txt,{href:sonucYol(k,dil)}))}
+  /* l: bagliSuz sonucu; null = okunamadı → yalnız Kuyrukta gör. Ayraç önceki sözcüğe bölünmez boşlukla bağlı: dar ekranda satır
+     kırılırsa "·" yeni satırın başına düşmez, bağlantı alt satıra geçer */
   function kanalYaz(l){
     while(kanalP.lastChild)kanalP.removeChild(kanalP.lastChild);
-    s.bagli=l;
-    if(!l){kanalP.hidden=true;return}
-    kanalP.appendChild(el('span','ed-sonuc-kanal-m',kanalMetin(dil,l)));
-    kanalP.appendChild(el('span','ed-sonuc-ayrac','·',{'aria-hidden':'true'}));
-    kanalP.appendChild(l.length?bag('ed-sonuc-bag ed-sonuc-kuyruk',T('kuyrukta_gor'),'kuyruk'):bag('ed-sonuc-bag ed-sonuc-bagla',T('hesap_bagla'),'baglantilar'));
-    kanalP.hidden=false;
+    s.bagli=l;kanalP.removeAttribute('data-bekle');
+    if(l){
+      kanalP.appendChild(el('span','ed-sonuc-kanal-m',kanalMetin(dil,l),{id:'ed-sonuc-kanal-m'}));
+      kanalP.appendChild(el('span','ed-sonuc-ayrac','\u00a0· ',{'aria-hidden':'true'}));
+    }
+    kanalP.appendChild(l&&!l.length?bag('ed-sonuc-bag ed-sonuc-bagla',T('hesap_bagla'),'baglantilar'):bag('ed-sonuc-bag ed-sonuc-kuyruk',T('kuyrukta_gor'),'kuyruk'));
   }
+  /* bekleme: tek satırlık yer tutucu (okunamadı hâliyle aynı yükseklik), görünmez ve erişilebilirlik ağacının dışında */
+  kanalYaz(null);
+  if(typeof o.istek==='function')kanalP.setAttribute('data-bekle','');
   /* sekmeye dönüşte (ör. yeni sekmede hesap bağlandı) yeniden okunur; yeni okuma başarısızsa eski doğru bilgi kalır */
   function baglarOku(){
     if(typeof o.istek!=='function'||s.birakildi)return;

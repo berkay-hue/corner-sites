@@ -107,7 +107,7 @@ test('önizleme: aynı Blob\'un tek object URL\'si; sessiz, denetimli, kendiliğ
   assert.equal(v.getAttribute('preload'), 'metadata');
   assert.equal(v.getAttribute('playsinline'), '');
   assert.equal(v.getAttribute('data-oran'), '9:16');
-  assert.equal(v.getAttribute('aria-label'), 'Önizleme: tanitim.mp4');
+  assert.equal(v.getAttribute('aria-label'), 'Önizleme: Tanıtım', 'ekran okuyucu proje adını okur, ASCII dosya adını değil');
   // önizleme butonlardan önce (kartın başında; görünür başlık pencerede gizli)
   const sirasi = k.kutu.children.map((x) => x.className);
   assert.ok(sirasi.indexOf('ed-sonuc-oniz') < sirasi.indexOf('ed-sonuc-sira'));
@@ -177,6 +177,11 @@ test('süre · boyut: "0:12 · 1,2 MB" (TR virgül, EN nokta); süre proje liste
   assert.equal(E.sonucBoyut(1234567, 'en'), '1.2 MB');
   assert.equal(E.sonucBoyut(2000000, 'tr'), '2 MB', '.0 düşer');
   assert.equal(E.sonucBoyut(18400000, 'tr'), '18 MB', '10 MB üstü tam sayı');
+  // 25 MB üstü: uyarıdaki sayıyla aynı (mbYaz, 0,1'e yukarı) — "25 MB" yanında "25,1 MB; en çok 25 MB" çelişkisi yok
+  assert.equal(E.sonucBoyut(25040000, 'tr'), '25,1 MB');
+  assert.equal(E.sonucBoyut(25040000, 'tr'), E.mbYaz(25040000, 'tr') + ' MB');
+  assert.equal(E.sonucBoyut(31000000, 'en'), '31.0 MB');
+  assert.equal(E.sonucBoyut(25000000, 'tr'), '25 MB', 'sınırda (uyarı yok) tam sayı');
   assert.equal(E.sonucBoyut(20000, 'tr'), '0,1 MB', 'en az 0,1');
   assert.equal(E.sonucBoyut(0, 'tr'), '');
   assert.equal(E.sonucBilgi(11.6, 1234567, 'tr'), '0:12 · 1,2 MB');
@@ -245,20 +250,27 @@ test('bagliSuz: yalnız status "connected" yayın kanalları, YAYIN_PLATFORM sı
   for (const j of [null, undefined, {}, { _s: 500, error: 'server' }, { _s: 0, error: 'network' }, { _s: 401 }, { _s: 200, connections: 'x' }]) assert.equal(E.bagliSuz(j), null);
 });
 
-test('kanal satırı: yeri aynı (düğmelerden sonra, Yayınla açıklaması); yanıt gelene dek gizli; bağlı → "Bağlı hesapların: …" + Kuyrukta gör', async () => {
+test('kanal satırı: yeri aynı (düğmelerden sonra, Yayınla açıklaması yalnız metin); yanıt gelene dek görünmez yer tutucu; bağlı → "Bağlı hesapların: … · Kuyrukta gör"', async () => {
   const k = kur();
   const p = k.q('ed-sonuc-kanal');
   assert.equal(p.getAttribute('id'), 'ed-sonuc-kanal');
   const sira = k.kutu.children.map((x) => x.className);
   assert.equal(sira.indexOf('ed-sonuc-kanal'), sira.indexOf('ed-sonuc-sira') + 1, 'yer değişmedi');
-  assert.equal(k.q('ed-sonuc-yayinla').getAttribute('aria-describedby'), 'ed-sonuc-kanal ed-sonuc-uyari');
+  assert.equal(k.q('ed-sonuc-yayinla').getAttribute('aria-describedby'), 'ed-sonuc-kanal-m ed-sonuc-uyari', 'bağlantı adları açıklamaya karışmaz');
   assert.deepEqual(k.cagri.istek, [['/app/connections', 'GET']]);
-  assert.equal(p.hidden, true, 'yanıt gelmeden yanlış liste gösterilmez');
+  // bekleme: satır yerini tutar (geç yanıtta kayma yok) ama görünmez; kanal listesi yok (yanlış liste gösterilmez)
+  assert.equal(p.hidden, false);
+  assert.equal(p.getAttribute('data-bekle'), '', 'görünmez yer tutucu');
+  assert.equal(bul(p, 'ed-sonuc-kanal-m'), null);
+  assert.equal(gorunurYazi(p), 'Kuyrukta gör', 'yer tutucu okunamadı hâliyle aynı tek satır');
   k.bekleyen[0].ok(BAG([['linkedin', 'available'], ['instagram', 'connected'], ['tiktok', 'connected'], ['youtube', 'available']]));
   await bekle();
-  assert.equal(p.hidden, false);
-  assert.equal(gorunurYazi(p), 'Bağlı hesapların: Instagram, TikTok·Kuyrukta gör');
-  assert.equal(bul(p, 'ed-sonuc-ayrac').getAttribute('aria-hidden'), 'true');
+  assert.equal(p.getAttribute('data-bekle'), null, 'yanıt gelince görünür');
+  assert.equal(gorunurYazi(p), 'Bağlı hesapların: Instagram, TikTok\u00a0· Kuyrukta gör');
+  assert.equal(bul(p, 'ed-sonuc-kanal-m').getAttribute('id'), 'ed-sonuc-kanal-m');
+  const ay = bul(p, 'ed-sonuc-ayrac');
+  assert.equal(ay.getAttribute('aria-hidden'), 'true');
+  assert.equal(ay.textContent, '\u00a0· ', 'ayraç önceki sözcüğe bölünmez boşlukla bağlı, sonrasında kırılabilir boşluk');
   const ku = bul(p, 'ed-sonuc-kuyruk');
   assert.equal(ku.getAttribute('href'), '/yayin-kuyrugu');
   assert.equal(ku.getAttribute('target'), '_blank');
@@ -266,14 +278,14 @@ test('kanal satırı: yeri aynı (düğmelerden sonra, Yayınla açıklaması); 
   assert.deepEqual(k.son.durum.bagli, ['instagram', 'tiktok']);
 });
 
-test('kanal satırı: bağlı hesap yoksa "Bağlı hesap yok · Hesap bağla" (Kuyrukta gör yok); okunamazsa satır gizli; TR/EN adresler', async () => {
+test('kanal satırı: bağlı hesap yoksa "Bağlı hesap yok · Hesap bağla" (Kuyrukta gör yok); okunamazsa yalnız Kuyrukta gör; TR/EN adresler', async () => {
   for (const [dil, m, bagla, href] of [['tr', 'Bağlı hesap yok', 'Hesap bağla', '/hesap/baglantilar'], ['en', 'No connected accounts', 'Connect an account', '/en/hesap/connections']]) {
     const k = kur({ dil });
     k.bekleyen[0].ok(BAG([['linkedin', 'available'], ['instagram', 'error'], ['tiktok', 'available']]));
     await bekle();
     const p = k.q('ed-sonuc-kanal');
-    assert.equal(p.hidden, false);
-    assert.equal(gorunurYazi(p), m + '·' + bagla, dil);
+    assert.equal(p.getAttribute('data-bekle'), null);
+    assert.equal(gorunurYazi(p), m + '\u00a0· ' + bagla, dil);
     const a = bul(p, 'ed-sonuc-bagla');
     assert.equal(a.getAttribute('href'), href);
     assert.equal(a.getAttribute('rel'), 'noopener');
@@ -283,12 +295,18 @@ test('kanal satırı: bağlı hesap yoksa "Bağlı hesap yok · Hesap bağla" (K
     const k = kur();
     ver(k.bekleyen[0]);
     await bekle();
-    assert.equal(k.q('ed-sonuc-kanal').hidden, true);
+    const p = k.q('ed-sonuc-kanal');
+    assert.equal(p.getAttribute('data-bekle'), null, 'yer tutucu kalkar');
+    assert.equal(gorunurYazi(p), 'Kuyrukta gör', 'kanal listesi yok, kuyruk yolu kalır');
+    assert.equal(bul(p, 'ed-sonuc-kuyruk').getAttribute('href'), '/yayin-kuyrugu');
+    assert.equal(bul(p, 'ed-sonuc-kanal-m'), null);
+    assert.equal(bul(p, 'ed-sonuc-ayrac'), null);
     assert.deepEqual(k.a.genel, [], 'edilgen okuma oturum hatasıyla kullanıcıyı sayfadan atmaz');
   }
-  // istek verilmediyse (eski çağıran) satır gizli kalır, hata yok
+  // istek verilmediyse (eski çağıran) yer tutucu yok, yalnız Kuyrukta gör; hata yok
   const k = kur({ istek: null });
-  assert.equal(k.q('ed-sonuc-kanal').hidden, true);
+  assert.equal(k.q('ed-sonuc-kanal').getAttribute('data-bekle'), null);
+  assert.equal(gorunurYazi(k.q('ed-sonuc-kanal')), 'Kuyrukta gör');
 });
 
 test('kanal satırı: sekmeye dönünce yeniden okunur (yeni sekmede hesap bağlandı); başarısız yeniden okuma eski doğru bilgiyi silmez; birak sonrası yazılmaz', async () => {
@@ -303,27 +321,26 @@ test('kanal satırı: sekmeye dönünce yeniden okunur (yeni sekmede hesap bağl
   k.bekleyen[1].ok(BAG([['instagram', 'connected']]));
   await bekle();
   const p = k.q('ed-sonuc-kanal');
-  assert.equal(gorunurYazi(p), 'Bağlı hesapların: Instagram·Kuyrukta gör');
+  assert.equal(gorunurYazi(p), 'Bağlı hesapların: Instagram\u00a0· Kuyrukta gör');
   assert.equal(p.children.length, 3, 'eski içerik temizlendi');
   k.belge.yay('visibilitychange');
   k.bekleyen[2].ok({ _s: 0, error: 'network' });
   await bekle();
-  assert.equal(p.hidden, false);
-  assert.equal(gorunurYazi(p), 'Bağlı hesapların: Instagram·Kuyrukta gör', 'eski doğru bilgi kalır');
+  assert.equal(gorunurYazi(p), 'Bağlı hesapların: Instagram\u00a0· Kuyrukta gör', 'eski doğru bilgi kalır');
   // sıra: geç gelen eski yanıt yeniyi ezmez
   k.belge.yay('visibilitychange'); k.belge.yay('visibilitychange');
   k.bekleyen[4].ok(BAG([['tiktok', 'connected']]));
   await bekle();
   k.bekleyen[3].ok(BAG([]));
   await bekle();
-  assert.equal(gorunurYazi(p), 'Bağlı hesapların: TikTok·Kuyrukta gör');
+  assert.equal(gorunurYazi(p), 'Bağlı hesapların: TikTok\u00a0· Kuyrukta gör');
   // birak: dinleyici kalkar, geç yanıt yazılmaz
   k.belge.yay('visibilitychange');
   k.son.birak();
   assert.equal((k.belge._dinle.visibilitychange || []).length, 0);
   k.bekleyen[5].ok(BAG([]));
   await bekle();
-  assert.equal(gorunurYazi(p), 'Bağlı hesapların: TikTok·Kuyrukta gör');
+  assert.equal(gorunurYazi(p), 'Bağlı hesapların: TikTok\u00a0· Kuyrukta gör');
 });
 
 /* ---- 5. Kuyrukta gör ---- */
@@ -334,7 +351,7 @@ test('Kuyrukta gör: yayın kuyruğu adresi (TR /yayin-kuyrugu, EN /en/publish-q
   k.bekleyen[0].ok(BAG([['youtube', 'connected']]));
   await bekle();
   const p = k.q('ed-sonuc-kanal');
-  assert.equal(gorunurYazi(p), 'Connected accounts: YouTube Shorts·See the queue');
+  assert.equal(gorunurYazi(p), 'Connected accounts: YouTube Shorts\u00a0· See the queue');
   const a = bul(p, 'ed-sonuc-kuyruk');
   assert.equal(a.getAttribute('href'), '/en/publish-queue');
   assert.equal(a.getAttribute('target'), '_blank');
@@ -359,8 +376,13 @@ test('editor.css E11: dosya sonunda bölüm; önizleme sabit yükseklik + oran k
   assert.match(b, /\.ed-sonuc-video\{display:block;block-size:16rem;inline-size:auto;max-inline-size:100%;aspect-ratio:9 \/ 16;[^}]*object-fit:contain\}/);
   for (const [o, ar] of [['4:5', '4 / 5'], ['1:1', '1 / 1']]) assert.ok(b.includes(`.ed-sonuc-video[data-oran="${o}"]{aspect-ratio:${ar}}`), o);
   assert.ok(b.includes('.ed-sonuc-video[data-oran="16:9"]{block-size:auto;inline-size:100%;aspect-ratio:16 / 9}'), 'yatay video tam genişlik');
-  assert.ok(b.includes('.ed-sonuc-kanal[hidden]{display:none}'));
-  assert.match(b, /@media \(pointer:coarse\),\(max-width:560px\)\{[^@]*\.ed-sonuc-bag\{display:inline-flex;align-items:center;min-block-size:var\(--dokunma\)\}/);
+  // kanal satırı: flex yok (dar ekranda "·" satır başına düşmez), bekleme yer tutucusu görünmez; bağlantı 20 px satır + 2×12 px dolgu
+  // = 44 px dokunma alanı, eksi kenar boşluğu satır yüksekliğini büyütmez
+  assert.doesNotMatch(b, /\.ed-sonuc-kanal\{[^}]*display:flex/);
+  assert.ok(b.includes('.ed-sonuc-kanal[data-bekle]{visibility:hidden}'));
+  assert.ok(b.includes('.ed-sonuc-bag{white-space:nowrap}'), 'bağlantı iki satıra bölünmez');
+  assert.match(b, /@media \(pointer:coarse\),\(max-width:560px\)\{\s*\.ed-sonuc-kanal\{padding-block:var\(--s1\)\}\s*\.ed-sonuc-bag\{display:inline-block;padding-block:var\(--s3\);margin-block:calc\(0px - var\(--s3\)\)\}/);
+  assert.match(CSS, /\.ed-sonuc-kanal,\.ed-sonuc-not\{margin:0;font:var\(--t-13\);/, 'satır t-13 (20 px satır yüksekliği)');
   assert.ok(b.includes('.ed-yy-kart>.kr-yayin .kr-yy-kanal .cip-sira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}'));
   assert.ok(b.includes('.ed-yy-kart>.kr-yayin .kr-yy-kanal .cip:last-child:nth-child(odd){grid-column:1/-1}'));
   // dar ekranda İndir + Kütüphane yan yana, pencere kuralından (editor-disa-pencere.css, sonra yüklenir) daha özgül
@@ -391,12 +413,12 @@ test('TR/EN: E11 metinleri iki dilde, yer tutucular eşit; EN Türkçe harfsiz, 
   for (const k of ['kutuphane_kayitli', 'kanallar']) assert.equal(E.M.tr[k], undefined, k);
 });
 
-test('?v: editor.js f40, editor.css f26 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f40 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f26 '));
+test('?v: editor.js f41, editor.css f27 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(ED.startsWith('/* editor.js?v=f41 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
   for (const [dil, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/editor.js?v=f40" defer').length - 1, 1, dil);
-    assert.equal(h.split('/assets/editor.css?v=f26"').length - 1, 1, dil);
-    assert.ok(!h.includes('editor.js?v=f39') && !h.includes('editor.css?v=f25'), dil + ' eski ?v');
+    assert.equal(h.split('/assets/editor.js?v=f41" defer').length - 1, 1, dil);
+    assert.equal(h.split('/assets/editor.css?v=f27"').length - 1, 1, dil);
+    assert.ok(!h.includes('editor.js?v=f40') && !h.includes('editor.css?v=f26'), dil + ' eski ?v');
   }
 });

@@ -1,4 +1,4 @@
-/* editor.css?v=f26 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f27 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -26,6 +26,8 @@
      dar ekranda İndir ile Kütüphane yan yana; yayın kartı tek sütun (aivideo.css'ten kopyalanan ≥1024 px iki sütun kuralı kalktı:
      kart pencerede ~440 px'te, Kanallar 191 px'lik sütuna sıkışıyordu); Kanallar grupları 2×2 ızgara (3+1 kırılma yok). Kurallar dosya
      sonunda "E11" bölümünde, renk yalnız kabuk belirteci.
+   f27 (E11 inceleme): kanal satırı flex yerine satır içi akış (dar ekranda "·" satır başına düşmüyor, büyük boşluk yok); dokunma
+     alanı bağlantıda dolgu + eksi kenar boşluğuyla 44 px; yanıt beklenirken [data-bekle] görünmez yer tutucu.
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -456,14 +458,18 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-sonuc-video[data-oran="1:1"]{aspect-ratio:1 / 1}
 .ed-sonuc-video[data-oran="16:9"]{block-size:auto;inline-size:100%;aspect-ratio:16 / 9}
 .ed-sonuc-bilgi{margin:0;font:var(--t-13-o);color:var(--ink2);font-variant-numeric:tabular-nums}
-/* kanal satırı: metin · bağlantı (yeri değişmedi; bağlantılar kit gövde bağlantısı, çizgili) */
-.ed-sonuc-kanal{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s1)}
-.ed-sonuc-kanal[hidden]{display:none}
+/* kanal satırı: metin · bağlantı, düz satır içi akış (yeri değişmedi; bağlantılar kit gövde bağlantısı, çizgili). Ayraç önceki
+   sözcüğe bölünmez boşlukla bağlı: kırılınca alt satıra yalnız bağlantı iner, bağlantı kendi içinde bölünmez. Yanıt beklenirken
+   görünmez yer tutucu (kayma yok). */
+.ed-sonuc-kanal[data-bekle]{visibility:hidden}
+.ed-sonuc-bag{white-space:nowrap}
 .ed-sonuc-ayrac{color:var(--ink3)}
 .ed-sonuc-sira a.btn{text-decoration:none}
+/* dokunmatik / dar: bağlantı 44 px dokunma alanı (20 px satır + 2×12 px dolgu); eksi kenar boşluğu satır yüksekliğini büyütmez
+   (kırık satırda metinle bağlantı arasında boşluk açılmaz); satır dolgusu alanın üstteki düğmelere taşmasını önler */
 @media (pointer:coarse),(max-width:560px){
-  .ed-sonuc-kanal{align-items:center}
-  .ed-sonuc-bag{display:inline-flex;align-items:center;min-block-size:var(--dokunma)}
+  .ed-sonuc-kanal{padding-block:var(--s1)}
+  .ed-sonuc-bag{display:inline-block;padding-block:var(--s3);margin-block:calc(0px - var(--s3))}
 }
 /* dar ekranda İndir ve Kütüphaneye kaydet / Kütüphanede gör yan yana (pencerede alt alta beş tam genişlik düğme kalmaz) */
 @media (max-width:599.98px){

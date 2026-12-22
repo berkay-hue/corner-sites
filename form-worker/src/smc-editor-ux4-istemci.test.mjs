@@ -529,10 +529,10 @@ test('İnceleme 2 CSS: özet kutusu + bağlantı ai-panel.css sonunda, yalnız n
 test('E4 ?v: editor-ai-panel.js f8 / .css f5, editor.js f29, editor.css f17 — başlıklar, TR + EN sayfada tek, eski sürüm yok', () => {
   assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f8 '));
   assert.ok(APC.startsWith('/* editor-ai-panel.css?v=f5 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f40 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f26 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f41 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f27 '));
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
-    for (const v of ['/assets/editor-ai-panel.js?v=f8"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f40"', '/assets/editor.css?v=f26"']) assert.equal(s.split(v).length - 1, 1, v);
+    for (const v of ['/assets/editor-ai-panel.js?v=f8"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f41"', '/assets/editor.css?v=f27"']) assert.equal(s.split(v).length - 1, 1, v);
     assert.ok(!/editor-ai-panel\.js\?v=f[67]"|editor-ai-panel\.css\?v=f[34]"|\/editor\.js\?v=f2[5678]"|\/editor\.css\?v=f1[56]"/.test(s));
   }
 });
