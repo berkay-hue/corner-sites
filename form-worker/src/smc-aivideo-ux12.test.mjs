@@ -9,7 +9,7 @@
 //   İnceleme turu: hata/iptal sonucu çubukta (IL.sonuc), İptal'den düşen odak Dışa aktar'a, Editör açıklaması durumla değişir,
 //          duyuru çakışması (yaziliyor okunmaz, %0 yüzdesiz), yükleme %25 adımları, SRT/VTT çift ad yok, bant kısa + 13 px,
 //          kayıt durumu görsel gizli (display:none değil), kırpıldı/döngülendi notu sonuç kartında, PY.bak kalktı.
-// aivideo.js f56, aivideo.css f36, aivideo-arayuz.js f14, aivideo-editore.js f3.
+// aivideo.js f56, aivideo.css f38, aivideo-arayuz.js f14, aivideo-editore.js f3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -252,10 +252,10 @@ test('D09-1 pencere birincili mürekkep ck-btn--birincil KALIR (amber/data-ck-bi
 });
 
 /* ---------- ?v + bütçe ---------- */
-test('?v: aivideo.js f56, aivideo.css f36, aivideo-arayuz.js f14, aivideo-editore.js f3 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
+test('?v: aivideo.js f56, aivideo.css f38, aivideo-arayuz.js f14, aivideo-editore.js f3 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f56"', '/assets/aivideo.css?v=f36"', '/assets/aivideo-arayuz.js?v=f14"', '/assets/aivideo-editore.js?v=f3"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f56"', '/assets/aivideo.css?v=f38"', '/assets/aivideo-arayuz.js?v=f14"', '/assets/aivideo-editore.js?v=f3"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f55"', '/assets/aivideo.css?v=f35"', '/assets/aivideo-arayuz.js?v=f13"', '/assets/aivideo-editore.js?v=f2"']) assert.ok(!H.includes(s), h + ' eski ' + s);
     assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f14') < H.indexOf('/assets/aivideo-editore.js?v=f3') && H.indexOf('/assets/aivideo-editore.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f56'), h + ' sıra');
   }
