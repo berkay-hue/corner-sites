@@ -2,7 +2,7 @@
 // girdi → hata → tek satır yardım + sayaç; zemin boyanmaz, aria-invalid + aria-describedby temizlenir), A03 (düzeni koruyan ck-iskelet),
 // A04 (yüklenemedi: durum sözleşmesi SmcAvBrif.durum, AV-001/AV-002 kodu yalnız ck-durum__kod, Tekrar dene), O14/B08 ("Paylaş veya planla"
 // düzenleyici yokken gizli, "Videoyu indir" önde ve belirgin, önce dışa aktarma notu, tek sütun dar ölçü).
-// aivideo.js f47, aivideo.css f27.
+// aivideo.js f48, aivideo.css f28.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -182,9 +182,9 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
   assert.match(EN, /<h1 id="h-aivideo" tabindex="-1">AI Video<\/h1>/);
 });
 
-test('?v: aivideo.js f47 ve aivideo.css f27 iki HTML\'de', () => {
+test('?v: aivideo.js f48 ve aivideo.css f28 iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f47" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f27">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f48" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f28">'));
   }
 });
