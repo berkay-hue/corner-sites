@@ -138,7 +138,7 @@ test('F15 bilgi metinleri TR/EN (tasarım §2)', () => {
   const m = JS.match(/var KB=\{u:T\('([^']*(?:\\'[^']*)*)','([^']*(?:\\'[^']*)*)'\),g:T\('([^']*(?:\\'[^']*)*)','([^']*(?:\\'[^']*)*)'\),k:T\('([^']*(?:\\'[^']*)*)','([^']*(?:\\'[^']*)*)'\)\};/);
   assert.ok(m, 'KB tablosu');
   assert.match(m[1], /^Üretim sürüyor/); assert.match(m[2], /^Generation in progress/);
-  assert.match(m[3], /^İstem geliştiriliyor/); assert.match(m[4], /^Improving the prompt/);
+  assert.match(m[3], /^Form, sonuç hazır olunca/); assert.match(m[4], /^The form unlocks again/); /* UX bölüm 4 inceleme (O5): fiil düğmede, kilit satırı yalnız ne zaman açılacağını söyler */
   assert.match(m[5], /^Sahneler hazırlanıyor; kredi harcandı/); assert.match(m[6], /^Scenes are being prepared; credits are spent/);
   for (const t of m.slice(1)) assert.ok(t.length > 20 && t.length < 160, t);
 });

@@ -5,7 +5,7 @@
 //         şeridin altında tek satır (av-puan--satir), çip/not "Ayrıntı ekle" açılırında; aynı bilgi bir kez (metinde "geri al" yok).
 //   G5-3: ölçüm (A09-klavye): grup soluk + pointer-events:none, düğmeler klavyeyle odaklanıp basılabiliyor, hiçbir şey olmuyordu →
 //         kilitliyken yerel disabled + tek satır neden; başlık cümle düzeninde (O7).
-// aivideo.js f53, aivideo.css f33, aivideo-arayuz.js f11, aivideo-puan.js f4.
+// aivideo.js f54, aivideo.css f34, aivideo-arayuz.js f12, aivideo-puan.js f5 (inceleme turunda bir kez daha artırıldı).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -135,7 +135,7 @@ function okOrtam({ br = BR, odakDisarida = false } = {}) {
   ctx.duyur = (m) => ctx.duyulan.push(m); ctx.yaz = (s, m) => ctx.yazilan.push([s, m]); ctx.geriYukle = () => { ctx.geri++; };
   globalThis.document.activeElement = odakDisarida ? dis : geriAl;
   vm.createContext(ctx);
-  vm.runInContext(kes(B, 'function gelOk(m){'), ctx);
+  vm.runInContext(kes(B, 'function gelOk(m,od){'), ctx);
   return ctx;
 }
 
@@ -150,20 +150,49 @@ test('G5-2 gelOk: sonuç şeridi ck-uyari--ok + tek eylem "Geri al" (geriYukle),
   assert.deepEqual(c.duyulan, ['İstem geliştirildi; Ayrıntılar da dolduruldu.']);
   assert.equal(sinifli(c.not, 'ck-uyari__metin')[0].textContent, 'İstem geliştirildi; Ayrıntılar da dolduruldu.');
   const o = okOrtam({ odakDisarida: true });
-  o.gelOk('x'); assert.equal(globalThis.document.activeElement, sinifli(o.not, 'ck-uyari__eylem')[0].children[0], 'odak sayfa gövdesine düşmez');
+  o.gelOk('x', true); assert.equal(globalThis.document.activeElement, sinifli(o.not, 'ck-uyari__eylem')[0].children[0], 'odak sayfa gövdesine düşmez');
+  const p = okOrtam({ odakDisarida: true }), once = globalThis.document.activeElement;
+  p.gelOk('gönderiden'); assert.equal(globalThis.document.activeElement, once, 'inceleme: gönderiden brif (sayfa açılışı) odağı Geri al\'a taşımaz');
+  const g = okOrtam(); g.geriAl.hidden = false; g.gelOk('ikinci'); assert.equal(g.geriAl.hidden, true, 'şerit Geri al taşırken satırdaki gizlenir');
   const y = okOrtam({ br: {} });
   y.gelOk('m'); assert.equal(y.geriAl.hidden, false, 'durum bileşeni yoksa eski düğme'); assert.deepEqual(y.yazilan, [['not', 'm']]);
 });
 
 test('G5-2 bağlantılar: İstemi geliştir ve gönderiden brif gelOk kullanır; metinde "geri al" tekrar edilmez; puan şeridin altında tek satır', () => {
-  assert.equal(B.split('geriAl.hidden=false').length - 1, 1, 'Geri al düğmesi yalnız yedek yolda açılır');
-  assert.ok(B.includes("gelOk(an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu.','Prompt improved; Details and Flow are filled in.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu.','Prompt improved; Details are filled in.'));"));
+  assert.equal(B.split('geriAl.hidden=false').length - 1, 1, 'Geri al düğmesi elle yalnız yedek yolda açılır; şerit yokken onceki ile (inceleme)');
+  assert.ok(B.includes("gelOk(an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu.','Prompt improved; Details and Flow are filled in.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu.','Prompt improved; Details are filled in.'),true);"));
   assert.ok(B.includes('kaynakUrl(y.kaynak);gelOk(an?'), 'gönderiden brif de şeritte Geri al verir');
+  assert.ok(B.includes("'Prompt improved; Details are filled in.'),true);"), 'yalnız kullanıcının başlattığı geliştirmede odak şeride');
+  assert.ok(!/Videoyu oluştur|create the video/.test(B) && B.includes("Düzenle, sonra Video oluştur\\'a bas.") && B.includes('Edit it, then press Create video.'), 'düğme adı metinde aynen');
   assert.ok(!/İstersen düzenle ya da geri al|Edit it or undo/.test(JS), 'O5: Geri al düğmesi şeritteyken metin aynı şeyi söylemez');
   assert.ok(B.includes("PU.kart({hedef:'istem',satir:true,pid:function(){return null}})") && B.includes('f.insertBefore(puIst.kok,ml)'), 'puan düğme satırının üstünde (maliyet satırından önce)');
   assert.ok(B.indexOf('f.insertBefore(puIst.kok,ml)') > B.indexOf('f.appendChild(sira)'), 'sira kurulduktan sonra eklenir, sıra: şerit → puan → maliyet → düğmeler');
   assert.ok(!B.includes('f.appendChild(puIst.kok)'));
   assert.ok(B.includes("gonder=el('button','btn btn-ana',T('Video oluştur','Create video'));gonder.type='submit';gonder.setAttribute('data-birincil','')"), 'tek birincil Video oluştur (yaptığı işi söyler)');
+});
+
+test('İnceleme: şerit gizlenince ya da ezilince Geri al satıra döner (onceki doluysa); doğrulama hatası şeridi silmez', () => {
+  const kur = (onceki, odakNotta) => {
+    const not = new Dugum('div'), geriAl = new Dugum('button'), gel = new Dugum('button'), ic = new Dugum('button');
+    not.appendChild(ic); not.hidden = false; geriAl.hidden = true;
+    const ctx = { not, geriAl, onceki, d: globalThis.document };
+    globalThis.document.activeElement = odakNotta ? ic : null;
+    vm.createContext(ctx); vm.runInContext(kes(B, 'function notGizle(b){'), ctx);
+    ctx.notGizle(gel); return { ctx, gel };
+  };
+  const a = kur({ konu: 'eski' }, true);
+  assert.equal(a.ctx.not.hidden, true); assert.equal(a.ctx.geriAl.hidden, false, 'onceki dolu: satırda Geri al');
+  assert.equal(globalThis.document.activeElement, a.gel, 'odak şeritten düşmez');
+  const b = kur(null, false); assert.equal(b.ctx.geriAl.hidden, true, 'geri alınacak bir şey yoksa gizli');
+  assert.ok(B.includes('function yaz(sinif,m,r,fn){/* UX bölüm 4 inceleme: şerit ezilince Geri al satıra döner (onceki doluysa) */geriAl.hidden=!onceki;'), 'hata / bilgi yazısı şeridi ezince de');
+  assert.ok(B.indexOf('var k=konuDogru();if(!k)return;notGizle(gonder);') > B.indexOf("f.addEventListener('submit'"), 'submit: önce doğrulama, sonra şerit gizlenir');
+  assert.ok(B.includes("function geriYukle(){if(!onceki)return;doldur(onceki);onceki=null;"), 'Geri al sonrası onceki boşalır, yeniden görünmez');
+});
+
+test('İnceleme: kilit satırı düğmeyi tekrar etmez (O5); EN düğme ve duyuru aynı fiil', () => {
+  assert.ok(B.includes("g:T('Form, sonuç hazır olunca yeniden açılır.','The form unlocks again when the result is ready.')"));
+  assert.ok(!/İstem geliştiriliyor; form/.test(B));
+  assert.ok(SABIT[0].includes("d:['İstem geliştiriliyor…','Improving the prompt…']") && B.includes("duyur(T('İstem geliştiriliyor…','Improving the prompt…'))"));
 });
 
 test('G5-2 puan kartı satir: çerçevesiz tek satır, çip/not "Ayrıntı ekle" açılırında; sifirla kapatır; varsayılan kart aynen', () => {
@@ -222,7 +251,7 @@ test('aivideo.js satır bütçesi korunur (≤889) ve ?v sabitleri TR/EN aynı',
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(H.includes(s), h + ' ' + s);
-    for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"']) assert.ok(!H.includes(s), h + ' eski ' + s);
+    for (const s of ['/assets/aivideo.js?v=f54"', '/assets/aivideo.css?v=f34"', '/assets/aivideo-arayuz.js?v=f12"', '/assets/aivideo-puan.js?v=f5"']) assert.ok(H.includes(s), h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"', '/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(!H.includes(s), h + ' eski ' + s);
   }
 });
