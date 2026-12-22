@@ -1,4 +1,4 @@
-/* editor.js?v=f27 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f28 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -23,6 +23,8 @@
      İnceleme: "AI ile kurgula" kısayolu sekme seçimini hatırlamaz; özetteki "Değişen metinleri göster" (metinGoster → aiMetinGoster)
      Metin bölümünü açıp metin vurgusunu orada yeniden başlatır; art arda sonuçta nabız yeniden başlar (düzen okuması).
    f27 (UX adım 4 inceleme): yukarıdaki inceleme maddeleri bu sürümde.
+   f28 (UX adım 5 / E5, D07): ?yeni=1 (palet "Yeni Editör projesi") açılışta bir kez okunur, adresten hemen silinir (replaceState);
+     ilk liste yanıtı gelince "Yeni proje" akışı bir kez başlar (kapalı / kilitli / liste hatasında hiçbir şey; ?proje= önce gelir).
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -851,6 +853,13 @@ function tarihCoz(s){
   var t=new Date(s.replace(' ','T')+'Z');return isNaN(t.getTime())?null:t;
 }
 function projeIdOku(arama){var m=/[?&]proje=(\d{1,15})(?:&|$)/.exec(typeof arama==='string'?arama:'');return m?Number(m[1]):0}
+/* UX adım 5 (E5): palet "Yeni Editör projesi" → ?yeni=1. yeniIstekOku: yalnız tam yeni=1 ve proje= yokken true (açılacak proje önce gelir).
+   yeniTemizle: aramadan yeni parametresini (her değeriyle) atar, ötekileri sırasıyla korur ('' ya da '?a=b') */
+function yeniIstekOku(arama){var s=typeof arama==='string'?arama:'';return /[?&]yeni=1(?:&|$)/.test(s)&&!projeIdOku(s)}
+function yeniTemizle(arama){
+  var p=(typeof arama==='string'?arama:'').replace(/^\?/,'').split('&').filter(function(x){return !!x&&!/^yeni(?:=|$)/.test(x)});
+  return p.length?'?'+p.join('&'):'';
+}
 /* Açılan projenin json'u: dize ise ayrıştır, bozuksa boş proje; kip yalnız 'sigdir' ya da yok ('kapla') */
 function projeJson(C,ham){
   var j=typeof ham==='string'?C.ayristir(ham):ham;
@@ -1146,6 +1155,11 @@ function basla(a){
   var kokEl=d.getElementById('ed-kok'),kapali=d.getElementById('ed-kapali'),kilitEl=d.getElementById('ed-kilit');
   if(!kokEl)return;
   function T(k,p){return metin(DIL,k,p)}
+  /* UX adım 5 (E5): ?yeni=1 açılışta bir kez okunur ve adresten hemen silinir (yenileme ikinci proje açmaz; kapalı/kilitli/hata
+     durumunda da kalmaz). İstek ilk liste yanıtında tüketilir: liste geldiyse "Yeni proje" akışı bir kez başlar, gelmediyse hiçbir şey. */
+  var yeniIstek=false;
+  (function(){var L=kok.location,s=L&&typeof L.search==='string'?L.search:'';yeniIstek=yeniIstekOku(s);
+    if(/[?&]yeni(?:=|&|$)/.test(s))try{kok.history.replaceState(null,'',L.pathname+yeniTemizle(s)+L.hash)}catch(_){}})();
   /* UX adım 2 (E2): editörün tek hata/durum görünümü — kap (yoksa yeni div), tur 'hata'|'uyari'|'bilgi', metin, kod, eylem {yazi, fn},
      ek {baslik, satir, rolsuz} (durumKur) */
   function durumYaz(kap,tur,m,kod,eylem,ek){return durumKur(d,DIL,kap,tur,m,kod,eylem,ek)}
@@ -1325,10 +1339,13 @@ function basla(a){
         });
       }
       U.listeCiz=ciz;
-      if(ORNEK){S.liste=[ornekProje()];ciz();return}
+      /* E5: ?yeni=1 isteği ilk liste yanıtında tüketilir; yalnız liste geldiyse (bayrak açık, kilit yok) yeni proje bir kez açılır */
+      function yeniTuket(){var y=yeniIstek;yeniIstek=false;return y}
+      if(ORNEK){S.liste=[ornekProje()];ciz();if(yeniTuket())yeniProje(yeniB);return}
       a.istek('/app/editor','GET').then(function(j){
         if(U.listeCiz!==ciz)return;
-        if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();return}
+        var yeniIste=yeniTuket();
+        if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();if(yeniIste&&!yeniKilit)yeniProje(yeniB);return}
         yuklendi();durum.textContent='';
         if(j._s===404){kapaliGoster();return}
         if(proMu(j)){kilitGoster();return}
@@ -2730,7 +2747,7 @@ function basla(a){
 }
 
 var E={M:M,sekmeOku:sekmeOku,sekmeYaz:sekmeYaz,ED8_SEKMELER:ED8_SEKMELER,metin:metin,aiIstekKur:aiIstekKur,e2Koru:e2Koru,anonOku:anonOku,krediKalan:krediKalan,oturumSar:oturumSar,jetonOku:jetonOku,apiTaban:apiTaban,AI_ZAMAN:AI_ZAMAN,E2_ALAN:E2_ALAN,bayrakKarar:bayrakKarar,kayitGovde:kayitGovde,hataMetin:hataMetin,kayitYorum:kayitYorum,silSonuc:silSonuc,hevcKarar:hevcKarar,
-  tarihCoz:tarihCoz,projeIdOku:projeIdOku,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla,
+  tarihCoz:tarihCoz,projeIdOku:projeIdOku,yeniIstekOku:yeniIstekOku,yeniTemizle:yeniTemizle,projeJson:projeJson,kipAl:kipAl,HEVC_TIP:HEVC_TIP,basla:basla,
   YAYIN_PLATFORM:YAYIN_PLATFORM,YAYIN_MAX:YAYIN_MAX,yayinDenetle:yayinDenetle,mbYaz:mbYaz,kanalMetin:kanalMetin,videoMime:videoMime,kayitDosya:kayitDosya,
   kutuphaneSonuc:kutuphaneSonuc,sonucKur:sonucKur,
   BIRLESTIR_MS:BIRLESTIR_MS,YEREL_MAX:YEREL_MAX,adimBirlestir:adimBirlestir,yerelYigin:yerelYigin,yerelKaydet:yerelKaydet,yerelGeri:yerelGeri,

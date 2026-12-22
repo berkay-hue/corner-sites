@@ -15,6 +15,8 @@
    varlık POST /app/varlik/:id/yayin ile media_url olur). ?kutuphane=<id>: ızgaradaki "Yayınla" yanıtı (sessionStorage
    smc-kut-yayin) formda seçili açılır. Kapı kapalı/bilinmiyorsa eski üç sekmeli seçici aynen.
    f24: Kütüphanem sayfalı (kutListe(once) → liste {once}); /yayin 404'ünde liste doğrulanır (bayrak kapalıysa nötr metin).
+   E5 (f25): boş kuyruk, Editör bayrağı açıkken (edAcik: smcHak.editor, yoksa sessionStorage smc-editor) videonun yolunu anlatır ve
+   ikincil "Editörü aç" verir; bayrak sonradan gelirse (smc:editor) açık kutu yerinde güncellenir.
    ÖRNEK kip yalnız yerel ya da önizleme adresinde (#ornek): sahte sunucu bellekte çalışır, hiçbir ağ isteği yapılmaz.
    Kurallar: kullanıcı/sunucu metni yalnız textContent ile yazılır; satır içi stil yok. Oturum anahtarı smc-oturum yalnız
    okunur. Saatler İstanbul saatidir (GMT+3). Metin uzunluğu publish.js gibi kod noktası sayılır. */
@@ -826,16 +828,38 @@
       ul
     ]);
   }
+  /* E5 (D07): Editör bayrağı — hak-cip.js smcHak.editor {acik} (bilinmiyorsa son bilinen sessionStorage smc-editor; '1' açık,
+     'k' kilitli = kapalı sayılır; palet-veri.js edAcik ile aynı kaynak). Açıkken boş kuyruk videonun yolunu da anlatır. */
+  function edAcik() {
+    var hk = window.smcHak, e = hk && hk.editor;
+    if (e && (e.acik === true || e.acik === false)) return e.acik;
+    try { return window.sessionStorage.getItem('smc-editor') === '1'; } catch (x) { return false; }
+  }
+  // Boş kutunun Editör parçası (neden cümlesi + ikincil "Editörü aç"); bayrak kapalıyken parça yok, kutu bugünkü hâliyle kalır
+  function bosEditorYaz(sec) {
+    if (!sec) return;
+    var acik = edAcik(), not = sec.querySelector('.kq-bos-editor'), ac = sec.querySelector('.kq-editor-ac');
+    if (acik === !!not) return;
+    if (!acik) { if (not) not.remove(); if (ac) ac.remove(); sec.removeAttribute('data-kq-editor'); return; }
+    sec.setAttribute('data-kq-editor', '');
+    sec.insertBefore(h('p', { class: 'kq-bos-editor', text: L('Editör\'de dışa aktardığın videoyu Yayınla / Paylaş ile ekle.', 'Add a video you exported in the Editor with Publish / Share.') }), sec.querySelector('.kq-dugmeler'));
+    sec.querySelector('.kq-dugmeler').appendChild(h('a', { class: 'btn btn-cizgi kq-editor-ac', href: EN ? '/en/editor' : '/editor', text: L('Editörü aç', 'Open the Editor') }));
+  }
+  // bayrak kuyruk çizildikten sonra gelirse (ilk açılış, /gen/quota geç) açık boş kutu yerinde güncellenir
+  document.addEventListener('smc:editor', function () { bosEditorYaz(kok && kok.querySelector('.kq-bos')); });
   function bosGoster(kap) {
     var b = h('h2', { tabindex: '-1', text: L('Kuyruk boş', 'The queue is empty') });
-    (kap || kok).appendChild(h('section', { class: 'sheet kq-bos' }, [b,
+    // tek birincil (Geçmişten seç; panel.js data-ck-birincil verir), öteki eylemler ikincil çizgi düğme
+    var sec = h('section', { class: 'sheet kq-bos' }, [b,
       h('p', { text: L('Henüz planlanmış gönderi yok. Stüdyo\'da ürettiğin bir taslağı geçmişten seç ya da metni kendin yaz; gün ve saatini seç, onayla. Zamanı gelince yayınlanır.', 'No posts are scheduled yet. Pick a draft you made in Studio from history or write the text yourself; pick a day and time and approve it. It is published when the time comes.') }),
       h('div', { class: 'kq-dugmeler' }, [
         h('a', { class: 'btn btn-ana', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
         h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Kendim yazacağım', 'I will write it') }),
         h('a', { class: 'btn btn-cizgi', href: YOL.masa, text: L('Stüdyo\'da taslak üret', 'Write a draft in Studio') })
       ])
-    ]));
+    ]);
+    bosEditorYaz(sec);
+    (kap || kok).appendChild(sec);
     return b;
   }
   function listeGoster(jobs) {
