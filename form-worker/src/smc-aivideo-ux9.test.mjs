@@ -6,7 +6,7 @@
 //   B01-4 (O9): logo zaten #1003 deseninde (logoAlani ortak); sütundaki son yerel "Dosya Seç" ("Kendi ses dosyam") aynı düğme + dosya adına geçti.
 //   B01-5: "Seslendirme · yakında" tam boy pasif kart → tek satır: ad + nötr ck-rozet "Yakında" (cümle yalnız ekran okuyucuda).
 //   Ayar değerleri, render/motor, kredi, Viral bayrağı, kilitliMi değişmez; yalnız yerleşim.
-// aivideo-ayar-sekme.js f1 (yeni), aivideo-ayrinti.js f3, aivideo.js f63, aivideo.css f45.
+// aivideo-ayar-sekme.js f2 (yeni), aivideo-ayrinti.js f4, aivideo.js f64, aivideo.css f46 (inceleme turu: 1, 2, 4, 6, 7 uygulandı; 3 testle sabit).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -75,10 +75,11 @@ function duzen() {
   const bas = el('div', 'alan-k'), oran = el('fieldset', 'av-secici'), sure = el('fieldset', 'av-secici');
   const gor = el('div', 'av-grup'), gh = el('h3', 'av-grup-baslik'); gh.textContent = 'Görünüm'; gor.appendChild(gh);
   const ses = el('div', 'av-grup'), sh = el('h3', 'av-grup-baslik'); sh.textContent = 'Ses ve müzik'; ses.appendChild(sh);
+  const svk = el('section', 'ck-kart av-kart av-sv'), svh = el('h2', 'av-baslik'); svh.textContent = 'Seslendirme'; svk.appendChild(svh); ses.appendChild(svk);
   [bas, oran, sure, gor, ses].forEach((x) => fa.appendChild(x));
   const disa = el('section', 'ck-kart av-kart av-disa'), dh = el('h2', 'av-baslik'); dh.textContent = 'Kapak ve dışa aktar'; disa.appendChild(dh);
   const kp = el('select'); disa.appendChild(kp);
-  return { fa, bas, oran, sure, gor, ses, disa, dh, kp };
+  return { fa, bas, oran, sure, gor, ses, disa, dh, kp, svh };
 }
 const tablar = (S) => S.kok.children[0].children[0].children[0].children;
 
@@ -105,6 +106,7 @@ test('kur: kit APG sekmeleri (tablist + 3 tab + 3 tabpanel), TR/EN adlar, grupla
     assert.deepEqual(P.map((p) => p.children[0]), [D.gor, D.ses, D.disa], 'gruplar olduğu gibi taşınır (değer/dinleyici yerinde)');
     assert.equal(D.kp.parentNode, D.disa, 'dışa aktar içeriği bölümünde kalır');
     assert.equal(D.dh.getAttribute('aria-level'), '3', 'taşınan bölümün h2si Ayarlar altında 3. düzey');
+    assert.equal(D.svh.getAttribute('aria-level'), '4', 'inceleme 6: Ses ve müzik (h3) içindeki Seslendirme h2si 4. düzey');
     assert.deepEqual(baglanan, [ust], 'kit yalnız şerit kabına bağlanır (paneldeki seçicilere ikinci kez değil)');
     assert.equal(S.secili(), 'gorunum');
   }
@@ -158,6 +160,24 @@ test('ac(el): gizli paneldeki öğe için o sekmeyi odak çalmadan açar; açık
   assert.ok(JS.includes("if(s==='dosya'&&!dosya){alanHata(dos,T('Önce bir ses dosyası seç.','Choose an audio file first.'));if(P.sk)P.sk.ac(dK);(dsy?dsy.dugme:dos).focus();return}"));
 });
 
+test('inceleme 1/2/4: iş sürerken başka sekmeye geçilse de sonuç Dışa aktar sekmesinde açılır; bileşen yoksa Dışa aktar sekmesi açık başlar; "Ses kaynağı"', () => {
+  depo.clear();
+  const D = duzen(), S = AS.kur({ kap: D.fa, gruplar: [D.gor, D.ses, D.disa] }), son = el('div', 'av-disa-son'); D.disa.appendChild(son);
+  S.ac(D.kp); assert.equal(S.secili(), 'disa', 'başla: Dışa aktar açılır');
+  S.sec('ses'); assert.equal(S.secili(), 'ses', 'kullanıcı iş sürerken Ses sekmesine geçti');
+  doc.activeElement = null;
+  assert.equal(S.ac(son), true); assert.equal(S.secili(), 'disa', 'bitince sonuç ve "Videoyu indir" görünür sekmede');
+  assert.equal(doc.activeElement, null, 'ac odak çalmaz (odağı sonuc() verir)');
+  assert.ok(JS.includes("son.appendChild(e);yayinKur(r,s,anl);/* UX 9 inceleme 1: iş sürerken başka sekmeye geçildiyse sonuç ve \"Videoyu indir\" görünür olsun */if(P.sk)P.sk.ac(son);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');if(PY&&PY.altan())PY.git();else a.focus()}"),
+    'sekme açıldıktan sonra odak indirme düğmesine');
+  assert.ok(JS.includes("duz.appendChild(cb.kok);/* UX 9 inceleme 2:") && JS.includes("*/if(dp.hata&&P.sk)P.sk.sec('disa');"),
+    'bileşen yoksa hata metni görünür: Dışa aktar sekmesi açık başlar');
+  depo.clear(); const D2 = duzen(), S2 = AS.kur({ kap: D2.fa, gruplar: [D2.gor, D2.ses, D2.disa] }); S2.sec('disa');
+  assert.equal(S2.secili(), 'disa'); assert.equal(depo.has(AS.ANAHTAR), false, 'programla açılış kullanıcı tercihi olarak saklanmaz');
+  assert.ok(JS.includes("var ses=AR.segment({EN:EN,baslik:T('Ses kaynağı','Audio source'),liste:[['sentez',T('Müzik','Music')],['dosya',T('Kendi ses dosyam','My own audio file')],['yok',T('Ses yok','No audio')]],deger:'sentez'});"),
+    'Ses sekmesinin ilk alanı sekme adını tekrar etmez; seçenek değerleri aynen');
+});
+
 test('sayfadaki tek birincil ve yapışkan çubuk aynen: Dışa aktar düğmesi çubuğa taşınır, sekmeler yalnız yerleşim', () => {
   assert.equal((JS.match(/setAttribute\('data-birincil',''\)/g) || []).length, 4, 'birincil sayısı taban (b0f73bb0) ile aynı: bu bölüm yeni birincil eklemez');
   assert.ok(!/birincil/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, '')), 'sekme modülü birincil işaretlemez');
@@ -185,7 +205,7 @@ test('svKisa: yakında iken tek satır (ad + nötr ck-rozet "Yakında"); yüklen
     assert.deepEqual(n.children.map((c) => c.className), ['av-sv-kisa-ad', 'ck-rozet av-sv-kisa-rozet', 'av-sv-kisa-metin']);
     assert.equal(n.children[0].textContent, EN ? 'Voiceover' : 'Seslendirme'); assert.equal(n.children[0].getAttribute('aria-hidden'), 'true', 'başlık h2 ekran okuyucuda kalır');
     assert.equal(n.children[1].textContent, EN ? 'Soon' : 'Yakında'); assert.ok(!/ck-rozet--/.test(n.children[1].className), 'nötr rozet');
-    assert.equal(n.children[2].textContent, EN ? 'For now you can make videos with music.' : 'Şimdilik müzikli video oluşturabilirsin.');
+    assert.equal(n.children[2].textContent, EN ? '. For now you can make videos with music.' : '. Şimdilik müzikli video oluşturabilirsin.', 'inceleme 7: rozetten ayraçla ayrılır');
     // yükleniyor: kart olduğu gibi
     assert.equal(n.hidden, true); assert.equal(K.k.hasAttribute('data-av-kisa'), false);
     // seslendirme bileşeni erisim(): kapalı → yakında metni
@@ -202,6 +222,9 @@ test('svKisa: yakında iken tek satır (ad + nötr ck-rozet "Yakında"); yüklen
   // yükleniyor metni seslendirme bileşeniyle eş (aivideo-seslendir.js değişmez; Editör de yükler)
   assert.ok(SV.includes("T('Sesler yükleniyor…', 'Loading voices…')") && SV.includes("'ipucu av-sv-yakinda'") && SV.includes("'av-sv-kutu'"));
   assert.equal(AS.METIN.tr.yukleniyor, 'Sesler yükleniyor…'); assert.equal(AS.METIN.en.yukleniyor, 'Loading voices…');
+  // inceleme 3: modülün METIN'i bileşenin iki yükleniyor çağrısıyla (ilk kurulum + durum değişimi) birebir eş; biri değişirse bu test düşer
+  const yk = "T('" + AS.METIN.tr.yukleniyor + "', '" + AS.METIN.en.yukleniyor + "')";
+  assert.equal(SV.split(yk).length - 1, 2, 'aivideo-seslendir.js yükleniyor dizesi ' + yk);
   assert.ok(JS.includes('if(AS&&sv)AS.svKisa({EN:EN,kok:sv.kok});'));
 });
 
@@ -226,7 +249,7 @@ test('dosya tur ses: "Kendi ses dosyam" girdisi logo deseninde (gizli girdi + "S
   assert.ok(JS.includes("var dsy=AY&&AY.dosya?AY.dosya({EN:EN,i:dos,k:dosK,tur:'ses'}):null;"));
   assert.ok(JS.includes("if(dosya){var c=SS.dosyaDenetle(dosya);if(!c.ok){alanHata(dos,MT.hata[c.kod]||'');dosya=null}}if(dsy)dsy.esitle(dosya);sesD()});"), 'seçilen/geçersiz dosya adı eşitlenir');
   assert.ok(JS.includes('dos.accept=SS.KABUL;'), 'kabul edilen biçimler aynen');
-  assert.match(AYS, /^\/\* aivideo-ayrinti\.js\?v=f3 /);
+  assert.match(AYS, /^\/\* aivideo-ayrinti\.js\?v=f4 /);
 });
 
 /* ---------- CSS ---------- */
@@ -245,15 +268,15 @@ test('CSS UX bölüm 9: dosya sonunda; sekme paneli, sekme adıyla aynı başlı
 });
 
 /* ---------- HTML ?v ---------- */
-test('?v: ayar-sekme f1 sahne-kart ile aivideo.js f63 arasında, ayrinti f3, aivideo.css f45; eski ?v yok (TR+EN)', () => {
+test('?v: ayar-sekme f2 sahne-kart ile aivideo.js f64 arasında, ayrinti f4, aivideo.css f46; eski ?v yok (TR+EN)', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f1" defer></script>\n<script src="/assets/aivideo.js?v=f63" defer></script>'), f);
-    assert.ok(H.includes('<script src="/assets/aivideo-ayrinti.js?v=f3" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f45">'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f64" defer></script>'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-ayrinti.js?v=f4" defer></script>'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f46">'), f);
     assert.equal((H.match(/aivideo-ayar-sekme\.js/g) || []).length, 1, f);
-    for (const e of ['aivideo.js?v=f62"', 'aivideo.css?v=f44"', 'aivideo-ayrinti.js?v=f2"']) assert.ok(!H.includes(e), f + ' ' + e);
+    for (const e of ['aivideo.js?v=f62"', 'aivideo.js?v=f63"', 'aivideo.css?v=f44"', 'aivideo.css?v=f45"', 'aivideo-ayrinti.js?v=f2"', 'aivideo-ayrinti.js?v=f3"', 'aivideo-ayar-sekme.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }
-  assert.match(SRC, /^\/\* aivideo-ayar-sekme\.js\?v=f1 /);
+  assert.match(SRC, /^\/\* aivideo-ayar-sekme\.js\?v=f2 /);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\./.test(SRC), 'HTML dizesi ve satır içi stil yok');
 });

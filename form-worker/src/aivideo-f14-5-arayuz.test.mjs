@@ -377,7 +377,7 @@ test("aivideo.js: ≤900 satır, tüm F14-5 kancaları KA ile korunur; ai-video 
     assert.equal((h.match(/\/assets\/aivideo-klip\.js/g) || []).length, 1, s);
     assert.equal((h.match(/\/assets\/aivideo-klip-arayuz\.js/g) || []).length, 1, s);
     const sema = yer("aivideo-sema.js?v=f11"), klip = yer("aivideo-klip.js?v=f7"), motor = yer("aivideo-motor.js?v=f12");
-    const brif = yer("aivideo-brif.js?v=f5"), ka = yer("aivideo-klip-arayuz.js?v=f9"), av = yer("aivideo.js?v=f63");
+    const brif = yer("aivideo-brif.js?v=f5"), ka = yer("aivideo-klip-arayuz.js?v=f9"), av = yer("aivideo.js?v=f64");
     assert.ok(sema > 0 && klip > sema && motor > klip, s + ": sema < klip < motor");
     assert.ok(brif > 0 && ka > brif && av > ka, s + ": brif < klip-arayuz < aivideo.js");
   }

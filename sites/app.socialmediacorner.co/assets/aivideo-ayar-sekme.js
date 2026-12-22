@@ -1,4 +1,4 @@
-/* aivideo-ayar-sekme.js?v=f1 — AI Video düzenleyici sol sütunu: Ayarlar kartında Görünüm · Ses · Dışa aktar sekmeleri ve kısa
+/* aivideo-ayar-sekme.js?v=f2 — AI Video düzenleyici sol sütunu: Ayarlar kartında Görünüm · Ses · Dışa aktar sekmeleri ve kısa
    "Seslendirme · Yakında" satırı (UX bölüm 9; YOL B01-1, B01-5; ortak dil O5, O6). aivideo.js'ten ÖNCE yüklenir (aivideo.js 889 satır bütçesinde).
    Yalnız yerleşim: ayar değerleri, dinleyiciler, render/motor, kredi, Viral bayrağı ve kilitliMi değişmez; gruplar olduğu gibi panellere taşınır.
    - kur(o) → {kok, ac(el), sec(ad), secili()} ya da null. o = {EN, kap (Ayarlar section'ı), gruplar: [gorunum, ses, disa]}.
@@ -13,7 +13,8 @@
    - svKisa(o) → {kok, esitle} ya da null. o = {EN, kok (seslendirme section'ı)}. Seslendirme kullanılamıyorsa ("yakında") tam boy pasif kart
      yerine tek satır: "Seslendirme" + nötr ck-rozet "Yakında" (B01-5); "Şimdilik müzikli video oluşturabilirsin." yalnız ekran okuyucuda (CSS). Sesler yüklenirken
      ya da seslendirme açıkken kart olduğu gibi kalır. Durum seslendirme bileşeninin DOM'undan okunur (kutu pasif + "yakında" notu görünür,
-     yükleniyor metni değil); aivideo-seslendir.js değişmez (Editör de yükler).
+     yükleniyor metni değil); aivideo-seslendir.js değişmez (Editör de yükler). METIN.yukleniyor seslendirme bileşenindeki dizeyle birebir
+     aynı olmalı (smc-aivideo-ux9 testi sabitler).
    DOM yalnız createElement/textContent/setAttribute; satır içi stil ve HTML dizesi yok. Ağ yok. */
 (function (kok, fab) {
   var m = fab(kok);
@@ -56,6 +57,8 @@
       /* grup olduğu gibi taşınır (değer ve dinleyici yerinde); taşınan bölümün h2'si Ayarlar'ın altında 3. düzey */
       var g = G[i], h = g.querySelector && g.querySelector('h2');
       if (h && g.tagName === 'SECTION') h.setAttribute('aria-level', '3');
+      /* inceleme 6: grubun (h3) içindeki kartların h2'si (Seslendirme) 4. düzey: Ayarlar › Ses ve müzik › Seslendirme */
+      else Array.prototype.forEach.call(g.children || [], function (c) { var hc = c.tagName === 'SECTION' && c.querySelector('h2'); if (hc) hc.setAttribute('aria-level', '4'); });
       p.appendChild(g);
       liste.appendChild(t); kok.appendChild(p); sekmeler.push(t); paneller.push(p);
     });
@@ -85,7 +88,7 @@
     if (!yk || !kut) return null;
     var not = el(doc, 'p', 'av-sv-kisa'), ad = el(doc, 'span', 'av-sv-kisa-ad', M.sv), rz = el(doc, 'span', 'ck-rozet av-sv-kisa-rozet', M.yakinda);
     ad.setAttribute('aria-hidden', 'true');   // başlık (h2) ekran okuyucuda kalır; görünen ad ikinci kez okunmaz
-    not.appendChild(ad); not.appendChild(rz); not.appendChild(el(doc, 'span', 'av-sv-kisa-metin', M.svNot));
+    not.appendChild(ad); not.appendChild(rz); not.appendChild(el(doc, 'span', 'av-sv-kisa-metin', '. ' + M.svNot));   // inceleme 7: rozet ile cümle bitişik okunmasın
     not.hidden = true;
     k.insertBefore(not, k.firstChild && k.firstChild.nextSibling);
     function esitle() {

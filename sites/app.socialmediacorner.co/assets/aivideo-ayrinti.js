@@ -1,4 +1,4 @@
-/* aivideo-ayrinti.js?v=f3 — AI Video başlangıç formu: Ayrıntılar yerleşimi ve kit kontrolleri (UX bölüm 3: A06, A07, A17; YOL O6, O9).
+/* aivideo-ayrinti.js?v=f4 — AI Video başlangıç formu: Ayrıntılar yerleşimi ve kit kontrolleri (UX bölüm 3: A06, A07, A17; YOL O6, O9).
    aivideo.js'ten ÖNCE yüklenir (aivideo.js 889 satır bütçesinde; yerleşim ve kit uyarlaması burada). Form değerleri, name/id'ler ve
    gönderilen brif biçimi değişmez: elemanlar yalnız taşınır ya da sarılır, değer ve dinleyici kendi yerinde kalır.
    - grupla(o) → {icerik, gorunum, ses}: Ayrıntılar'daki 10+ alan üç fieldset + legend altında, anlamlı sırada (G4-1; "ses" grubunun
