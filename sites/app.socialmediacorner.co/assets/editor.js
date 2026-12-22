@@ -398,14 +398,18 @@ var HEVC_TIP='video/mp4; codecs="hvc1"',BEKLE_MS=15000,YOKLA_MS=8000;
    E6c-ek-4: geçici hata (ağ/zaman aşımı = _s 0, 5xx, 408, 429, reddedilen/atan istek) oturum boyu "bitti" sayılmaz; kayıt bir
    sonraki fırsatta (seçici öğeyi yeniden çizer ya da süre önbellekten gelir) yeniden onarılır. Kayıt başına en çok SURE_DENEME
    (1 + 2 ek) istek; 2xx ya da kalıcı hata (öbür 4xx, ör. 400 bad_input) → o kayıt için oturumda bir daha istek yok. Uçuştaki istek
-   bitmeden ikinci istek gitmez. */
-var SURE_ONAR_MIN=0.1,SURE_ONAR_MAX=36000,SURE_DENEME=3;
+   bitmeden ikinci istek gitmez.
+   E6c-ek-4 inceleme: geçici hatadan sonra en az SURE_BEKLE_MS (5 sn) beklenir (seçici art arda yeniden çizilirse ek denemeler
+   saniyeler içinde tükenmesin); 401 geçici (oturum aynı sekmede yenilenebilir; yine en çok SURE_DENEME). */
+var SURE_ONAR_MIN=0.1,SURE_ONAR_MAX=36000,SURE_DENEME=3,SURE_BEKLE_MS=5000;
 function sureGecerli(s){return typeof s==='number'&&isFinite(s)&&s>=SURE_ONAR_MIN&&s<=SURE_ONAR_MAX}
-/* geçici mi: varlik.js jsonIstek ağ hatası/zaman aşımında {_s:0} döner (reddetmez); _s'siz değer (Error, undefined) de geçici sayılır */
-function geciciMi(r){var s=r&&typeof r==='object'&&typeof r._s==='number'?r._s:0;return s===0||s>=500||s===408||s===429}
+/* geçici mi: varlik.js jsonIstek ağ hatası/zaman aşımında {_s:0} döner (reddetmez); _s'siz değer (Error, undefined) de geçici sayılır.
+   401: oturum süresi sayfa açıkken dolmuş olabilir, kullanıcı aynı sekmede yeniden girebilir → geçici. 403/404/400 kalıcı. */
+function geciciMi(r){var s=r&&typeof r==='object'&&typeof r._s==='number'?r._s:0;return s===0||s>=500||s===401||s===408||s===429}
 function basariMi(r){return !!r&&typeof r==='object'&&(r.ok===true||(typeof r._s==='number'&&r._s>=200&&r._s<300))}
-function sureOnarKur(V){
-  var onb=new Map(),dur=new Map();   // dur: anahtar → {n: gönderilen istek, ucus: yanıt bekleniyor, bitti: 2xx/kalıcı hata/yaz}
+function sureOnarKur(V,simdi){
+  var onb=new Map(),dur=new Map();   // dur: anahtar → {n: gönderilen istek, ucus: yanıt bekleniyor, bitti: 2xx/kalıcı hata/yaz, t: son geçici hata anı}
+  var an0=typeof simdi==='function'?simdi:function(){return Date.now()};   // saat (test enjekte eder)
   function an(id){return id==null||id===''?'':String(id)}
   function bo(b){return typeof b==='number'&&isFinite(b)&&b>0?b:null}
   /* id yeniden kullanılabilir (marka_varlik'te AUTOINCREMENT yok, kalıcı silme var): girdi boyutla saklanır; iki tarafta da boyut
@@ -415,16 +419,17 @@ function sureOnarKur(V){
   function al(id,b){var k=an(id);if(!k)return null;eskiyse(k,b);return onb.has(k)?onb.get(k).s:null}
   /* yaz: süre sunucuda zaten var (ana yükleme yolu POST /app/varlik ile yazdı) → yalnız önbellek, onarım isteği gerekmez */
   function yaz(id,s,b){var k=an(id);if(!k||!sureGecerli(s))return;eskiyse(k,b);koy(k,s,b);if(!dur.has(k))dur.set(k,{n:0,ucus:false,bitti:true})}
-  /* true: istek bu çağrıda gönderildi; false: geçersiz değer, istek uçuşta, kayıt bitti ya da deneme hakkı doldu */
+  /* true: istek bu çağrıda gönderildi; false: geçersiz değer, istek uçuşta, kayıt bitti, deneme hakkı doldu ya da geçici hatadan
+     sonraki bekleme (SURE_BEKLE_MS) sürüyor */
   function onar(id,s,b){
     var k=an(id);if(!k||!sureGecerli(s))return false;
     eskiyse(k,b);koy(k,s,b);
     var st=dur.get(k);if(!st){st={n:0,ucus:false,bitti:false};dur.set(k,st)}
-    if(st.bitti||st.ucus||st.n>=SURE_DENEME)return false;
+    if(st.bitti||st.ucus||st.n>=SURE_DENEME||(st.t!=null&&an0()-st.t<SURE_BEKLE_MS))return false;
     st.n++;
     if(!V||typeof V.guncelle!=='function'){st.bitti=true;return true}
     st.ucus=true;
-    function son(r){if(dur.get(k)!==st)return;st.ucus=false;if(basariMi(r)||!geciciMi(r))st.bitti=true}
+    function son(r){if(dur.get(k)!==st)return;st.ucus=false;if(basariMi(r)||!geciciMi(r))st.bitti=true;else st.t=an0()}
     try{Promise.resolve(V.guncelle(id,{sure:s})).then(son,function(){son(null)}).then(null,function(){})}catch(_){son(null)}
     return true;
   }
@@ -437,19 +442,22 @@ function sureOnarKur(V){
      bu tamamlama içinde en çok bir kez denenir, sonra devam (okunamayanlar için klipKur'un "süre bilinmiyor" iletisi);
    - kilit oturum jetonuna bağlı: aynı oturumda ikinci tamamlama başlamaz (mesgul); oturum değişince (pencere kapandı, tür
      değişti) devam çağrılmaz ve kilit kendiliğinden geçersizleşir, yeni oturumdaki ekleme beklemez.
-   - E6c-ek-4: okunamayan kayıt oturum boyu "okunamadı" diye saklanmaz; sonraki tamamlamada yeniden okunur, ama kayıt başına en çok
-     SURE_DENEME okuma (1 + 2 ek). oku kalıcı hatayla reddederse (geciciMi değil: ör. imza 404/401) hak hemen biter.
+   - E6c-ek-4: okunamayan kayıt oturum boyu "okunamadı" diye saklanmaz; sonraki tamamlamada yeniden okunur, ama seçici oturumu
+     (o.oturum jetonu: seçici açılışı/arama/kapanış) başına kayıt başına en çok SURE_DENEME okuma (1 + 2 ek); yeni seçici oturumunda
+     sayaç sıfırlanır (yavaş bağlantıda üç zaman aşımı sayfa yenilemeden kurtarılabilir). oku kalıcı hatayla reddederse (geciciMi
+     değil: ör. imza 404/403) kayıt sayfa boyu bir daha okunmaz.
    - süre önbellekte varsa (okundu, sunucu onarımı geçici hatayla kaldıysa) onar yeniden çağrılır; sureOnarKur gerekmiyorsa istek atmaz. */
 function sureTamamlaKur(o){
-  var kilit=null,okunan=new Map();   // okunan: kayıt id → bu örnekte yapılan okuma sayısı (oturumlar arası)
+  var kilit=null,okunan=new Map(),okJ=null,kalici=new Set();   // okunan: kayıt id → bu seçici oturumundaki okuma sayısı; kalici: sayfa boyu
   function okuyorMu(){return kilit!==null&&kilit===o.oturum()}
   function tamamla(listeAl,devam){
     var j=o.oturum(),denenen=new Set();
     if(okuyorMu()){if(o.mesgul)o.mesgul();return 'mesgul'}
+    if(j!==okJ){okJ=j;okunan=new Map()}
     function eksikMi(s){
       var x=s&&s.x;if(!x||x.tur!=='video'||x.sure!=null||x.id==null)return false;
       var c=o.al(x);if(c!=null){x.sure=c;o.onar(x,c);o.etiket(s);return false}
-      var k=String(x.id);return !denenen.has(k)&&(okunan.get(k)||0)<SURE_DENEME;
+      var k=String(x.id);return !denenen.has(k)&&!kalici.has(k)&&(okunan.get(k)||0)<SURE_DENEME;
     }
     function tur(){
       if(o.oturum()!==j){if(kilit===j){kilit=null;o.durum(null)}return}
@@ -463,7 +471,7 @@ function sureTamamlaKur(o){
         return Promise.resolve().then(function(){return o.oku(s.x.id)}).then(function(sn){
           if(!sureGecerli(sn)||s.x.sure!=null)return;
           s.x.sure=sn;o.onar(s.x,sn);o.etiket(s);
-        },function(e){if(!geciciMi(e))okunan.set(k,SURE_DENEME)});
+        },function(e){if(!geciciMi(e))kalici.add(k)});
       })},Promise.resolve()).then(null,function(){}).then(tur);
     }
     tur();
@@ -497,11 +505,43 @@ function yuklemeSure(SO,tur,id,anaYol,sure,boyut){
 }
 
 /* E6c-ek-4 WebM ön uyarısı (DOM'suz, Node testine açık): eklenen kliplerden ilk WebM'in uyarısı (editor-disa klipUyari; eşik
-   SINIR.KLIP_SN = 180 sn, süre bilinmiyorsa p.bilinmiyor) ya da null. WebM olmayan klipler burada yok sayılır (eski bildirim yolu). */
+   SINIR.KLIP_SN = 180 sn, süre bilinmiyorsa p.bilinmiyor) ya da null. WebM olmayan klipler burada yok sayılır (eski bildirim yolu).
+   Not: p.bilinmiyor kolu bugün savunma amaçlı: C.klipYap süresiz video klibi kurmaz (editor-disa klipUyari yorumu), süresi
+   okunamayan WebM çizelgeye girmeden "sure_yok_webm" iletisi alır. Kol birim testinde açıkça çalıştırılır. */
 function webmOnUyari(klipler,C,D){
   if(!D||typeof D.klipUyari!=='function'||typeof D.webmMi!=='function'||!klipler||typeof klipler.length!=='number')return null;
   for(var i=0;i<klipler.length;i++){var k=klipler[i];if(!D.webmMi(k))continue;var u=D.klipUyari(k,C);if(u)return u}
   return null;
+}
+/* E6c-ek-4 inceleme: notun ait olduğu klip mi (WebM + uyarı metni notla aynı). m boşsa false. */
+function webmNotEsler(x,C,D,dil,m){
+  if(!m||!D||typeof D.webmMi!=='function'||typeof D.klipUyari!=='function'||typeof D.metin!=='function'||!D.webmMi(x))return false;
+  var u=D.klipUyari(x,C);return !!u&&D.metin(dil,u.kod,u.p)===m;
+}
+/* araç çubuğu altındaki klip uyarı listesi (aracCiz): nm = görünür WebM notunun metni ('' = not kapalı).
+   → {notKalir, satirlar:[{n: 1 tabanlı sıra, m: metin}]}. Not görünürken notla aynı metinli WebM satırları listeye girmez (aynı cümle
+   iki kez görünmez/okunmaz); notun klibi çizelgede kalmadıysa (silindi, geri alındı ya da başka uyarılı WebM kaldı) notKalir false
+   ve satırlar not kapalıymış gibi (hepsi) döner. */
+function klipUyariSatir(klipler,C,D,dil,nm){
+  var r={notKalir:false,satirlar:[]};if(!D||typeof D.klipUyari!=='function'||!klipler)return r;
+  var i;nm=nm||'';
+  if(nm)for(i=0;i<klipler.length&&!r.notKalir;i++)r.notKalir=webmNotEsler(klipler[i],C,D,dil,nm);
+  if(!r.notKalir)nm='';
+  for(i=0;i<klipler.length;i++){var x=klipler[i],u=D.klipUyari(x,C);if(u&&!webmNotEsler(x,C,D,dil,nm))r.satirlar.push({n:i+1,m:D.metin(dil,u.kod,u.p)})}
+  return r;
+}
+/* eklemeUyar ayrımı: w = WebM ön uyarısı (nota), digeri = WebM dışı ilk uyarı (not açılınca bildirim), ilk = tüm kliplerde ilk uyarı
+   (not açılamazsa eski bildirim) */
+function eklemeUyariAyir(klipler,C,D){
+  var r={w:webmOnUyari(klipler,C,D),digeri:null,ilk:null};if(!D||typeof D.klipUyari!=='function'||!klipler)return r;
+  for(var i=0;i<klipler.length&&!(r.digeri&&r.ilk);i++){var u=D.klipUyari(klipler[i],C);if(!u)continue;
+    if(!r.ilk)r.ilk=u;if(!r.digeri&&!(typeof D.webmMi==='function'&&D.webmMi(klipler[i])))r.digeri=u}
+  return r;
+}
+/* aynı işlem adımındaki "eklendi" duyurusuyla WebM uyarısı tek ckDuyur çağrısında (art arda çağrıda kit yalnız sonuncuyu okur) */
+function duyuruBirlestir(onceki,m){
+  if(!m)return onceki||'';if(!onceki)return m;
+  return onceki.slice(-m.length)===m?onceki:onceki+' '+m;
 }
 
 /* ---- E6a saf yardımcılar (DOM'suz, Node testine açık) ---- */
@@ -1020,7 +1060,9 @@ function basla(a){
       (IKON[ad]||IKON.video).forEach(function(p){var y=d.createElementNS(NS,'path');y.setAttribute('d',p);s.appendChild(y)});
       return s;
     }
-    function duyur(m){if(typeof kok.ckDuyur==='function')kok.ckDuyur(m)}
+    /* sonDuyuru: aynı eşzamanlı adımda (mikrogörevde sıfırlanır) son duyuru; webmGoster onu WebM uyarısıyla birleştirir */
+    var sonDuyuru='';
+    function duyur(m){sonDuyuru=m;Promise.resolve().then(function(){sonDuyuru=''});if(typeof kok.ckDuyur==='function')kok.ckDuyur(m)}
     function genelMi(j){var s=j&&j._s;return !s||s===401||(s===403&&j.error!=='varlik')}
     function hataBildir(j){if(proMu(j)){kilitGoster();return}if(genelMi(j))a.genelHata(j);else a.bildir(hataMetin(j,DIL),'hata')}
     function urlYaz(id){try{kok.history.replaceState(null,'',kok.location.pathname+(id?'?proje='+id:'')+kok.location.hash)}catch(_){}}
@@ -1730,15 +1772,14 @@ function basla(a){
       bilgi.appendChild(sayac);bilgi.appendChild(bolIp);
       bilgi.appendChild(el('span','ince ed6-kisayol',T('kisayol_ipucu')));
       /* E6c-ek-4: 180 sn üstü ya da süresi bilinmeyen WebM ön uyarısı (eklerken; dışa aktarma bitmeden): tek satır, Kapat ile kapanır.
-         Görünür not mevcut .ed6-uyari/.ed6-bol-not deseni; duyuru hep DOM'da duran görünmez canlı bölgeden (role=status,
-         aria-live=polite; .sr mutlak konumlu, düzene boşluk eklemez) */
-      var wl=el('span','sr',null,{id:'ed6-webm-canli',role:'status','aria-live':'polite'});bilgi.appendChild(wl);
+         Görünür not mevcut .ed6-uyari/.ed6-bol-not deseni. Duyuru ayrı canlı bölgeden değil, "eklendi" duyurusuyla birleşik tek
+         ckDuyur çağrısıyla (iki polite bölge aynı anda güncellenmez; DOM'da kalıcı gizli kopya yok) */
       var uy=el('ul','ed6-uyari');uy.hidden=true;
       var bn=el('p','ed6-uyari ed6-bol-not',null,{id:'ed6-bol-not'});bn.hidden=true;
       var wn=el('p','ed6-uyari ed6-bol-not ed6-webm-not',null,{id:'ed6-webm-not'});wn.hidden=true;
       var wm=el('span','ed6-sil-m',null,{id:'ed6-webm-m'});
       var wk=dugme('btn btn-metin btn-kucuk ed6-webm-kapat',T('uyari_kapat'),{'aria-describedby':'ed6-webm-m'});
-      wk.addEventListener('click',webmGizle);
+      wk.addEventListener('click',webmKapat);
       wn.appendChild(wm);wn.appendChild(d.createTextNode(' '));wn.appendChild(wk);
       var silS=el('div','ed6-sil');silS.hidden=true;
       var silM=el('span','ed6-sil-m',T('sil_geri'));
@@ -1746,17 +1787,21 @@ function basla(a){
       silG.addEventListener('click',function(){geriAlE();silGizle()});
       silS.appendChild(silM);silS.appendChild(silG);
       k.appendChild(bar);k.appendChild(bilgi);k.appendChild(bn);k.appendChild(wn);k.appendChild(uy);k.appendChild(silS);
-      return {k:k,g:gB,y:yB,b:bB,s:sB,sayac:sayac,uy:uy,bn:bn,wn:wn,wm:wm,wl:wl,sil:silS,ozet:''};
+      return {k:k,g:gB,y:yB,b:bB,s:sB,sayac:sayac,uy:uy,bn:bn,wn:wn,wm:wm,sil:silS,ozet:''};
     }
-    /* tek not: yeni ekleme metni değiştirir (ikinci satır açılmaz); aynı metin görünürken yeniden duyurulmaz */
+    /* tek not: yeni ekleme metni değiştirir (ikinci satır açılmaz); her eklemede "eklendi" ile birlikte bir kez duyurulur. Liste
+       yeniden çizilir: not görünürken aynı metinli WebM satırı listede yok (klipUyariSatir) */
     function webmGoster(m){
       var A=U.arac;if(!A||!m)return false;
-      A.wm.textContent=m;A.wn.hidden=false;if(A.wl.textContent!==m)A.wl.textContent=m;return true;
+      A.wm.textContent=m;A.wn.hidden=false;duyur(duyuruBirlestir(sonDuyuru,m));aracCiz(true);return true;
     }
+    /* odak nottaysa çizelgeye (iz/seçili klip) ya da Geri al'a taşınır (aracOdak) */
     function webmGizle(){
       var A=U.arac;if(!A||A.wn.hidden)return;
-      var odak=A.wn.contains(d.activeElement);A.wn.hidden=true;A.wm.textContent='';A.wl.textContent='';if(odak)aracOdak();
+      var odak=A.wn.contains(d.activeElement);A.wn.hidden=true;A.wm.textContent='';if(odak)aracOdak();
     }
+    /* Kapat: not kapanır, uyarı klip listesindeki "N. klip: …" satırına (ve klip rozetine) iner — dışa aktarma uyarısı kaybolmaz */
+    function webmKapat(){webmGizle();aracCiz(true)}
     function pasif(b,p){var v=p?'true':null;if(b.getAttribute('aria-disabled')!==v){if(v)b.setAttribute('aria-disabled',v);else b.removeAttribute('aria-disabled')}}
     function aracCiz(tam){
       var A=U.arac;if(!A||!S.proje)return;
@@ -1766,10 +1811,10 @@ function basla(a){
       if(!tam)return;
       var D=kok.smcEditorDisa,m=D&&D.SINIR?D.SINIR.KLIP_MAX:40,sa=sinirAsim(k.length,m);
       A.sayac.textContent=T('sayac',{n:k.length,m:m});A.sayac.classList.toggle('ed6-sayac--asim',sa.asim);
-      var satirlar=[];
+      var satirlar=[],ku=klipUyariSatir(k,C,D,DIL,A.wn.hidden?'':A.wm.textContent);
       if(sa.asim)satirlar.push(T('sinir_asim',{n:k.length,m:m,f:sa.fazla}));
-      if(D&&typeof D.klipUyari==='function')k.forEach(function(x,i){var u=D.klipUyari(x,C);if(u)satirlar.push(T('uzun_uyari',{n:i+1,m:D.metin(DIL,u.kod,u.p)}))});
-      if(!A.wn.hidden&&!webmOnUyari(k,C,D))webmGizle();   // E6c-ek-4: uyarılan WebM çizelgeden çıktı (silindi/geri alındı) → not kalkar
+      ku.satirlar.forEach(function(s){satirlar.push(T('uzun_uyari',s))});
+      if(!A.wn.hidden&&!ku.notKalir)webmGizle();   // E6c-ek-4: notun klibi çizelgeden çıktı (silindi/geri alındı) → not kalkar (metin bayatlamaz)
       var oz=satirlar.join('\n');if(oz===A.ozet)return;A.ozet=oz;
       temizle(A.uy);satirlar.forEach(function(s){A.uy.appendChild(el('li',null,s))});A.uy.hidden=!satirlar.length;
     }
@@ -2089,7 +2134,7 @@ function basla(a){
     });
     function kutuphaneSureOku(id){
       if(ORNEK||typeof V.imza!=='function')return Promise.resolve(null);
-      // imza hatası: geçici (ağ/5xx) → null (sonraki tamamlamada yeniden denenir); kalıcı (404/401…) → ret, sureTamamlaKur hakkı bitirir
+      // imza hatası: geçici (ağ/5xx/401/408/429) → null (sonraki tamamlamada yeniden denenir); kalıcı (404/403…) → ret, sureTamamlaKur kaydı sayfa boyu okumaz
       return Promise.resolve().then(function(){return V.imza(id)}).then(function(r){var u=r&&r.url;return u?urlSureOku(u,{belge:d,disa:kok.smcEditorDisa,ms:YOKLA_MS}):null},function(e){if(geciciMi(e))return null;throw e});
     }
     function secHepsiEkle(){
@@ -2276,8 +2321,7 @@ function basla(a){
        E6c-ek-4: WebM (180 sn üstü ya da süresi bilinmiyor) araç çubuğu altındaki kapatılabilir nota (webmGoster); öbür klipler
        (MP4 vb.) eskisi gibi tek bildirim */
     function eklemeUyar(klipler,hevc){
-      var D=kok.smcEditorDisa,uz=null,w=webmOnUyari(klipler,C,D),wv=!!(w&&webmGoster(D.metin(DIL,w.kod,w.p)));
-      if(D&&typeof D.klipUyari==='function')for(var i=0;i<klipler.length&&!uz;i++){if(!(wv&&D.webmMi(klipler[i])))uz=D.klipUyari(klipler[i],C)}
+      var D=kok.smcEditorDisa,r=eklemeUyariAyir(klipler,C,D),wv=!!(r.w&&webmGoster(D.metin(DIL,r.w.kod,r.w.p))),uz=wv?r.digeri:r.ilk;
       if(uz)a.bildir(D.metin(DIL,'klip_uzun',uz.p),'uyari');
       if(hevc)a.bildir(T('hevc_uyari'),'uyari');
     }
@@ -2377,7 +2421,7 @@ var E={M:M,sekmeOku:sekmeOku,sekmeYaz:sekmeYaz,ED8_SEKMELER:ED8_SEKMELER,metin:m
   yerelYinele:yerelYinele,dosyaSurukleMi:dosyaSurukleMi,buyukMu:buyukMu,tekTus:tekTus,sinirAsim:sinirAsim,
   kisayolYedek:kisayolYedek,metinAlaniYedek:metinAlaniYedek,boslukHedefMi:boslukHedefMi,
   yukleKur:yukleKur,yukleGovde:yukleGovde,yukleXhr:yukleXhr,
-  SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
+  SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,webmNotEsler:webmNotEsler,klipUyariSatir:klipUyariSatir,eklemeUyariAyir:eklemeUyariAyir,duyuruBirlestir:duyuruBirlestir,SURE_BEKLE_MS:SURE_BEKLE_MS,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
   urlSureOku:urlSureOku,yuklemeSure:yuklemeSure};
 if(kok){kok.smcEditor=E;kok.smcEditorBasla=basla}
 if(typeof module==='object'&&module.exports){module.exports=E}

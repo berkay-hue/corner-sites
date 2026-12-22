@@ -265,7 +265,10 @@ test('editor.js: klipKur bicim yazar, tüm ekleme yolları klipKur kullanır; We
   assert.match(ciplak, /klipKur\(\{id:y\.id,tur:t\.tur\},r\.sure,t\.mime,f\.name\)/);
   assert.match(ciplak, /'sure_yok_webm':'sure_yok'/);
   assert.match(ciplak, /D\.sureOku\(v,YOKLA_MS\)\.then\(bitir,function\(\)\{bitir\(null\)\}\)/);
-  assert.match(ciplak, /T\('uzun_uyari',\{n:i\+1,m:D\.metin\(DIL,u\.kod,u\.p\)\}\)/);
+  // E6c-ek-4 inceleme: satır metni saf klipUyariSatir'da (D.metin), aracCiz T('uzun_uyari', {n, m}) ile basar
+  assert.match(ciplak, /r\.satirlar\.push\(\{n:i\+1,m:D\.metin\(dil,u\.kod,u\.p\)\}\)/);
+  assert.match(ciplak, /ku=klipUyariSatir\(k,C,D,DIL,/);
+  assert.match(ciplak, /satirlar\.push\(T\('uzun_uyari',s\)\)/);
   assert.match(ciplak, /isFinite\(s\)&&s>0\?Math\.floor\(s\*10\)\/10:null/);
 });
 
