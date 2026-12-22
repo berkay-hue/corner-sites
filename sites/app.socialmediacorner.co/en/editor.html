@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="/assets/editor.css?v=f15">
 <link rel="stylesheet" href="/assets/editor-ai-panel.css?v=f3">
 <link rel="stylesheet" href="/assets/editor-e6.css?v=f5">
-<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f4">
+<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f5">
 <script src="/assets/varlik.js?v=f1" defer></script>
 <script src="/assets/editor-cizelge.js?v=f5" defer></script>
 <script src="/assets/editor-iz.js?v=f1" defer></script>
@@ -42,7 +42,7 @@
 <script src="/assets/aivideo-mux.js?v=f2" defer></script>
 <script src="/assets/video-kodla.js?v=f2" defer></script>
 <script src="/assets/editor-disa.js?v=f8" defer></script>
-<script src="/assets/editor-disa-pencere.js?v=f9" defer></script>
+<script src="/assets/editor-disa-pencere.js?v=f10" defer></script>
 <script src="/assets/aivideo-ses.js?v=f3" defer></script>
 <script src="/assets/aivideo-seslendir.js?v=f5" defer></script>
 <script src="/assets/aivideo-altyazi.js?v=f1" defer></script>
@@ -50,7 +50,7 @@
 <script src="/assets/editor-sinyal.js?v=f1" defer></script>
 <script src="/assets/editor-ai.js?v=f1" defer></script>
 <script src="/assets/editor-ai-panel.js?v=f6" defer></script>
-<script src="/assets/editor.js?v=f23" defer></script>
+<script src="/assets/editor.js?v=f24" defer></script>
 <script src="/assets/aivideo-platform.js?v=f2" defer></script>
 <script src="/assets/studyo-kurgu-yayin.js?v=f14" defer></script>
 <script src="/assets/smc-hesap.js?v=f30" defer></script>
@@ -184,15 +184,15 @@
 </dialog>
 <dialog class="dlg-k ed-dp" id="dlg-ed-disa" aria-labelledby="ed-dp-b" data-durum="kapali">
   <div class="sheet dlg ed-dp-ic">
-    <div class="dlg-bas"><h2 class="dlg-baslik" id="ed-dp-b" tabindex="-1">Export MP4</h2><button type="button" class="btn btn-metin ed-dp-x" id="ed-dp-x" aria-label="Close window"><svg class="ed-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button></div>
+    <div class="dlg-bas"><h2 class="dlg-baslik" id="ed-dp-b" tabindex="-1">Export MP4</h2></div>
     <div class="ed-dp-ayar" id="ed-dp-ayar">
       <div class="ed-dp-grup"><span class="ed-dp-etiket" id="ed-dp-oran-b">Aspect ratio</span><div class="ck-seg ck-seg--tam" role="radiogroup" id="ed-dp-oran" aria-labelledby="ed-dp-oran-b" aria-describedby="ed-dp-oran-not"><button type="button" role="radio" data-deger="9:16" aria-checked="true" tabindex="0">9:16</button><button type="button" role="radio" data-deger="4:5" aria-checked="false" tabindex="-1">4:5</button><button type="button" role="radio" data-deger="1:1" aria-checked="false" tabindex="-1">1:1</button><button type="button" role="radio" data-deger="16:9" aria-checked="false" tabindex="-1">16:9</button></div><p class="ed-dp-yardim" id="ed-dp-oran-not">For this export only; the project ratio stays the same.</p></div>
-      <div class="ed-dp-grup"><span class="ed-dp-etiket" id="ed-dp-kalite-b">Quality</span><div class="ck-seg ck-seg--tam" role="radiogroup" id="ed-dp-kalite" aria-labelledby="ed-dp-kalite-b" aria-describedby="ed-dp-kalite-not"><button type="button" role="radio" data-deger="1080" aria-checked="true" tabindex="0">1080p<span class="ed-dp-alt-m"> Full HD</span></button><button type="button" role="radio" data-deger="720" aria-checked="false" tabindex="-1">720p<span class="ed-dp-alt-m"> HD</span></button><button type="button" role="radio" data-deger="480" aria-checked="false" tabindex="-1">480p<span class="ed-dp-alt-m"> small file</span></button></div><p class="ed-dp-yardim" id="ed-dp-kalite-not">If this device can’t encode 1080p, the export continues at 720p and tells you.</p></div>
+      <div class="ed-dp-grup"><span class="ed-dp-etiket" id="ed-dp-kalite-b">Quality</span><div class="ck-seg ck-seg--tam" role="radiogroup" id="ed-dp-kalite" aria-labelledby="ed-dp-kalite-b" aria-describedby="ed-dp-kalite-not ed-dp-boyut"><button type="button" role="radio" data-deger="1080" aria-checked="true" tabindex="0">1080p<span class="ed-dp-alt-m"> Full HD</span></button><button type="button" role="radio" data-deger="720" aria-checked="false" tabindex="-1">720p<span class="ed-dp-alt-m"> HD</span></button><button type="button" role="radio" data-deger="480" aria-checked="false" tabindex="-1">480p<span class="ed-dp-alt-m"> SD</span></button></div><p class="ed-dp-yardim" id="ed-dp-kalite-not">If this device can’t encode 1080p, the export continues at 720p and tells you.</p><p class="ed-dp-yardim ed-dp-boyut" id="ed-dp-boyut" hidden></p></div>
       <div class="ed-dp-denetim"><h3 class="ed-dp-etiket" id="ed-dp-liste-b">Pre-check</h3><ul class="ed-dp-liste" id="ed-dp-liste" aria-labelledby="ed-dp-liste-b"></ul></div>
     </div>
     <div class="ed-dp-ilerleme" id="ed-dp-ilerleme" hidden>
       <p class="ed-dp-yuzde" id="ed-dp-yuzde" aria-hidden="true">0%</p>
-      <div class="ed-dp-cubuk" id="ed-dp-cubuk" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="ed-dp-dolu" id="ed-dp-dolu"></span></div>
+      <progress class="ck-ilerleme ed-dp-cubuk" id="ed-dp-cubuk" max="100" value="0" aria-label="Export progress"></progress>
       <p class="ed-dp-asama" id="ed-dp-asama">Checking…</p>
       <p class="ed-dp-kalan" id="ed-dp-kalan"></p>
     </div>
