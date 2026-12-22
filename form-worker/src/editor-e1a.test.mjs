@@ -140,7 +140,8 @@ test("CRUD: oluştur → listele → oku → kaydet (surum +1, ad isteğe bağl�
   assert.deepEqual([ad, surum, typeof id], ["İlk kurgu", 1, "number"]);
   assert.ok(updated_at && created_at);
   const l = await call("GET", "/app/editor");
-  assert.deepEqual(l.body.projeler, [{ id, ad: "İlk kurgu", surum: 1, updated_at }]);
+  // E9: eski alanlar aynı, yeni alanlar eklendi (oran, ilk klibin varlığı, kliplerin bit − bas toplamı)
+  assert.deepEqual(l.body.projeler, [{ id, ad: "İlk kurgu", surum: 1, updated_at, oran: "9:16", kapak_varlik: v1, sure: 3 }]);
   const g = await call("GET", `/app/editor/${id}`);
   assert.deepEqual(g.body, { ok: true, proje: { id, ad: "İlk kurgu", json: j, surum: 1, updated_at, created_at } });
   const j2 = proje([g1], { oran: "16:9" });
@@ -155,6 +156,47 @@ test("CRUD: oluştur → listele → oku → kaydet (surum +1, ad isteğe bağl�
   assert.deepEqual(await call("POST", `/app/editor/${id}/sil`, { body: {} }), { status: 404, body: { ok: false, error: "not_found" } });
   assert.equal((await call("GET", `/app/editor/${id}`)).status, 404);
   for (const bad of ["0", "abc", "99999999999999999999"]) assert.equal((await call("GET", `/app/editor/${bad}`)).status, 404, bad);
+});
+
+test("E9 liste alanları: oran, kapak_varlik, sure D1'de (JSON1) çıkarılır; boş/bozuk JSON ve eksik alan null; başkasınınki yok", async () => {
+  const { db, call, varlik } = setup();
+  const v1 = varlik(1, "video"), g1 = varlik(1, "gorsel"), vB = varlik(2, "video");
+  const ekle = async (ad, json) => { const r = await call("POST", "/app/editor", { body: { ad, json } }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.proje.id; };
+  const a = await ekle("Dikey", { surum: 1, oran: "9:16", klipler: [{ kaynak: `varlik:${g1}`, bas: 0, bit: 3 }, { kaynak: `varlik:${v1}`, bas: 1.25, bit: 5.5, sure: 9 }] });
+  const b = await ekle("Yatay boş", { surum: 1, oran: "16:9", klipler: [] });
+  const c = await ekle("Kare", { surum: 1, oran: "1:1", klipler: [{ kaynak: `varlik:${v1}`, bas: 0, bit: 0.1 }, { kaynak: `varlik:${v1}`, bas: 2, bit: 2.2 }] });
+  const d = await ekle("Dörtte beş", { surum: 1, oran: "4:5", klipler: [{ kaynak: `varlik:${v1}`, bas: 0, bit: 12 }], metinler: [{ metin: "varlık değil", bas: 0, sure: 99 }] });
+  // başkasının projesi (kullanıcı 2) listede görünmez
+  await call("POST", "/app/editor", { token: tok("M"), body: { ad: "Başkası", json: { surum: 1, oran: "9:16", klipler: [{ kaynak: `varlik:${vB}`, bas: 0, bit: 4 }] } } });
+  db.prepare("INSERT INTO editor_proje (user_id, site, ad, json) VALUES (2, ?, 'Başkası 2', ?)").run(SMC, JSON.stringify({ surum: 1, oran: "9:16", klipler: [{ kaynak: `varlik:${vB}`, bas: 0, bit: 4 }] }));
+  // doğrudan yazılmış bozuk / eksik satırlar (istemci yolu yazamaz ama liste sorgusu düşmemeli): alanlar null
+  const ham = (ad, json) => Number(db.prepare("INSERT INTO editor_proje (user_id, site, ad, json) VALUES (1, ?, ?, ?)").run(SMC, ad, json).lastInsertRowid);
+  const e = ham("Boş JSON", ""), f = ham("Bozuk", "{surum:1"), g = ham("Alansız", "{}");
+  const h = ham("Garip", JSON.stringify({ surum: 1, oran: "3:2", klipler: [{ kaynak: "varlik:0012", bas: "0", bit: 4 }, { kaynak: `varlik:${v1}`, bas: 1, bit: 1 }, { bas: 0, bit: null }] }));
+  const i = ham("Klipler nesne", JSON.stringify({ surum: 1, oran: "9:16", klipler: { a: { kaynak: `varlik:${v1}`, bas: 0, bit: 2 } } }));
+  const k = ham("Uzun id", JSON.stringify({ surum: 1, oran: "1:1", klipler: [{ kaynak: "varlik:1234567890123456", bas: 0, bit: 1 }, { kaynak: "varlik:x", bas: 0, bit: 1 }] }));
+  const m = ham("Güvensiz id", JSON.stringify({ surum: 1, oran: "1:1", klipler: [{ kaynak: "varlik:9007199254740993", bas: 0, bit: 1 }] }));
+  const n = ham("17 hane", JSON.stringify({ surum: 1, oran: "1:1", klipler: [{ kaynak: "varlik:12345678901234567", bas: 0, bit: 1 }] }));
+  const l = await call("GET", "/app/editor");
+  assert.equal(l.status, 200, JSON.stringify(l.body));
+  const by = Object.fromEntries(l.body.projeler.map(x => [x.id, x]));
+  assert.deepEqual(Object.keys(by).map(Number).sort((x, y) => x - y), [a, b, c, d, e, f, g, h, i, k, m, n].sort((x, y) => x - y), "yalnız kendi projeleri");
+  assert.ok(l.body.projeler.every(x => !Object.hasOwn(x, "json")), "json yanıtta yok");
+  const al = x => ({ oran: by[x].oran, kapak_varlik: by[x].kapak_varlik, sure: by[x].sure });
+  assert.deepEqual(al(a), { oran: "9:16", kapak_varlik: g1, sure: 7.25 }, "ilk klip görsel de olsa kapak o");
+  assert.deepEqual(al(b), { oran: "16:9", kapak_varlik: null, sure: null }, "klipsiz: kapak ve süre yok");
+  assert.deepEqual(al(c), { oran: "1:1", kapak_varlik: v1, sure: 0.3 }, "3 haneye yuvarlanır (kayan nokta artığı yok)");
+  assert.deepEqual(al(d), { oran: "4:5", kapak_varlik: v1, sure: 12 }, "metinler süreye katılmaz");
+  for (const x of [e, f, g]) assert.deepEqual(al(x), { oran: null, kapak_varlik: null, sure: null }, by[x].ad);
+  assert.deepEqual(al(h), { oran: null, kapak_varlik: null, sure: null }, "bilinmeyen oran, baştaki 0'lı id, sayı olmayan bas ve bit ≤ bas atlanır");
+  assert.deepEqual(al(i), { oran: "9:16", kapak_varlik: null, sure: null }, "klipler dizi değil");
+  // id sınırı sunucunun varlikRefId'siyle aynı: 16 haneye kadar ve güvenli tamsayı (1234567890123456 güvenli; 2^53 + 1 değil)
+  assert.deepEqual(al(k), { oran: "1:1", kapak_varlik: 1234567890123456, sure: 2 }, "16 haneli güvenli id");
+  assert.deepEqual(al(m), { oran: "1:1", kapak_varlik: null, sure: 1 }, "16 hane ama güvenli tamsayı değil → null");
+  assert.deepEqual(al(n), { oran: "1:1", kapak_varlik: null, sure: 1 }, "17 hane → null");
+  assert.equal(typeof by[a].kapak_varlik, "number");
+  // eski alanlar aynı biçimde
+  assert.deepEqual(Object.keys(by[a]).sort(), ["ad", "id", "kapak_varlik", "oran", "sure", "surum", "updated_at"]);
 });
 
 test("sahiplik: başkasının ve başka sitenin projesi her uçta 404, satır değişmez; liste yalnız kendi", async () => {

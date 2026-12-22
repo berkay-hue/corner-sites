@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f23">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f17">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/editor.css?v=f22">
+<link rel="stylesheet" href="/assets/editor.css?v=f25">
 <link rel="stylesheet" href="/assets/editor-ai-panel.css?v=f5">
 <link rel="stylesheet" href="/assets/editor-e6.css?v=f7">
 <link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f6">
@@ -52,7 +52,8 @@
 <script src="/assets/editor-ai.js?v=f1" defer></script>
 <script src="/assets/editor-ai-panel.js?v=f8" defer></script>
 <script src="/assets/editor-kayit.js?v=f2" defer></script>
-<script src="/assets/editor.js?v=f36" defer></script>
+<script src="/assets/editor-liste.js?v=f3" defer></script>
+<script src="/assets/editor.js?v=f39" defer></script>
 <script src="/assets/aivideo-platform.js?v=f2" defer></script>
 <script src="/assets/studyo-kurgu-yayin.js?v=f14" defer></script>
 <script src="/assets/smc-hesap.js?v=f32" defer></script>
@@ -169,6 +170,23 @@
       <button type="button" class="btn btn-metin" data-kapat>Kapat</button>
     </div>
   </div>
+</dialog>
+<dialog class="dlg-k ed-pl-dlg" id="dlg-ed-yeni" aria-labelledby="ed-yeni-b" aria-describedby="ed-yeni-d">
+  <form class="sheet dlg ed-pl-pencere" id="ed-yeni-form" novalidate>
+    <h2 class="dlg-baslik" id="ed-yeni-b" tabindex="-1">Yeni proje</h2>
+    <p class="ed-pl-pencere-d" id="ed-yeni-d">Boş bir kurguyla başla. Oranı ve adı sonradan da değiştirebilirsin.</p>
+    <div class="ed-pl-alan"><span class="etiket" id="ed-yeni-oran-b">En-boy oranı</span><div class="ck-seg ck-seg--tam ed-pl-oran-seg" role="radiogroup" id="ed-yeni-oran" aria-labelledby="ed-yeni-oran-b"><button type="button" role="radio" data-deger="9:16" aria-checked="true" tabindex="0">9:16<span class="ed-pl-seg-alt"> Dikey</span></button><button type="button" role="radio" data-deger="4:5" aria-checked="false" tabindex="-1">4:5<span class="ed-pl-seg-alt"> Portre</span></button><button type="button" role="radio" data-deger="1:1" aria-checked="false" tabindex="-1">1:1<span class="ed-pl-seg-alt"> Kare</span></button><button type="button" role="radio" data-deger="16:9" aria-checked="false" tabindex="-1">16:9<span class="ed-pl-seg-alt"> Yatay</span></button></div></div>
+    <div class="alan-k ed-pl-alan"><label class="etiket" for="ed-yeni-ad">Proje adı <span class="ed-pl-ek">(isteğe bağlı)</span></label><input class="kutu" id="ed-yeni-ad" type="text" maxlength="80" autocomplete="off" aria-describedby="ed-yeni-ad-ipucu"><p class="ed-pl-ipucu" id="ed-yeni-ad-ipucu">Boş bırakırsan ilk eklediğin dosyanın adını alır.</p></div>
+    <div class="dlg-alt"><button type="button" class="btn btn-cizgi" data-kapat>Vazgeç</button><button type="submit" class="btn btn-ana" id="ed-yeni-olustur" data-ck-birincil>Oluştur</button></div>
+  </form>
+</dialog>
+<dialog class="dlg-k ed-pl-dlg" id="dlg-ed-ad" aria-labelledby="ed-ad-b">
+  <form class="sheet dlg ed-pl-pencere" id="ed-ad-form" novalidate>
+    <h2 class="dlg-baslik" id="ed-ad-b" tabindex="-1">Projeyi yeniden adlandır</h2>
+    <div class="alan-k ed-pl-alan"><label class="etiket" for="ed-ad-yeni">Proje adı</label><input class="kutu" id="ed-ad-yeni" type="text" maxlength="80" autocomplete="off" aria-describedby="ed-ad-yeni-hata"><p class="alan-hata" id="ed-ad-yeni-hata"></p></div>
+    <div class="ed-pl-ad-uyari" id="ed-ad-uyari" hidden></div>
+    <div class="dlg-alt"><button type="button" class="btn btn-cizgi" data-kapat>Vazgeç</button><button type="submit" class="btn btn-ana" id="ed-ad-kaydet" data-ck-birincil>Kaydet</button></div>
+  </form>
 </dialog>
 <dialog class="dlg-k" id="dlg-ed-sil" aria-labelledby="ed-sil-b" aria-describedby="ed-sil-metin">
   <div class="sheet dlg">
