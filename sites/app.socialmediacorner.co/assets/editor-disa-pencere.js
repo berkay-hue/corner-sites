@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f4 — SMC Editör E4 (+E6c-ek, E4-ek): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f5 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -14,6 +14,7 @@
    E4-ek: bitti'de kartın "Yayınla / Paylaş" düğmesi altlığın sağına taşınır (ikincil solda, birincil sağda; tek öğe, aynı
    işleyici) ve odak ona gider; mobilde altlık tam genişlik sütun, DOM sırası = görsel sıra (birincil en altta). Yayın kartı
    açılınca (aria-expanded="true") altlıktaki düğme ikincile döner; odağı editor.js karta verir.
+   puan turu 2 (#4): hata durumunda mesajın altına destek için "Kod: …" satırı (DP.bitti üçüncü argümanı; yalnız tur hata).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -73,6 +74,7 @@
     hata_b:'Dışa aktarma tamamlanamadı',
     iptal_b:'Dışa aktarma iptal edildi',
     yeniden:'Yeniden dene',
+    kod:'Kod: {k}',
     yeniden_baslat:'Yeniden başlat',
     ayarla:'Ayarları değiştir',
     ornek:'Örnek kipte dışa aktarma yapılmaz. Giriş yapınca bu pencereden MP4 alırsın.',
@@ -115,6 +117,7 @@
     hata_b:'Export could not finish',
     iptal_b:'Export cancelled',
     yeniden:'Try again',
+    kod:'Code: {k}',
     yeniden_baslat:'Start again',
     ayarla:'Change settings',
     ornek:'Export is off in sample mode. Sign in to get an MP4 from this window.',
@@ -442,10 +445,13 @@
       else if (e) canli(T('yuzde', { p: e }));
       son.y = y;
     }
-    /* editor.js disaBitir'den: tur ok | hata | bilgi(iptal), m kullanıcı metni */
-    function bitti(tur, m) {
+    /* editor.js disaBitir'den: tur ok | hata | bilgi(iptal), m kullanıcı metni, kod (yalnız hata) destek kodu */
+    function bitti(tur, m, kod) {
       if (!calisiyor(durum)) return;
-      if (U.mesaj) U.mesaj.textContent = m || '';
+      if (U.mesaj) {
+        U.mesaj.textContent = m || '';
+        if (tur === 'hata' && kod) { U.mesaj.appendChild(d.createElement('br')); U.mesaj.appendChild(el('span', 'ince ed-dp-kod', T('kod', { k: kod }))); }
+      }
       if (tur === 'ok') ilerlemeYaz(100, '', '');
       gec(bitisOlay(tur));
     }
