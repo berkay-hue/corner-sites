@@ -1,7 +1,9 @@
 // SMC AI Video UX adım 1 (22.12): G6-1 (hata/bitişte hak yeniden okunur), O1 (tek kit durum kutusu: ck-uyari + ck-durum__kod +
 // tek eylem), G7-2 (pasif Yaratıcı kilit ikonu + pasif görünüm), O4 (üretimde birincil "Video oluşturuluyor…", ikinciller gizli,
 // ilerleme düğmenin altında), O11/O16 (maliyet satırı birincilin hemen üstünde, hak çipi hangi hakkı saydığını söyler).
-// aivideo.js f45, aivideo.css f25, aivideo-brif.js f3, aivideo-ozel.js f14, aivideo-taslak-yaz.js f3.
+// İnceleme turu: sınır reddi yalnız plan isteğinde gerekçe kutusuna, ay/gün ayrı hak metni (hakNot), odak yönetimi (notOdak/notGizle),
+// Vazgeç bilgi türünde, gerekçe varken maliyet satırı gizli, pasif Yaratıcı kuralı segment tabanından güçlü, maliyette birim, rol dalı kalktı.
+// aivideo.js f46, aivideo.css f26, aivideo-brif.js f4, aivideo-ozel.js f14, aivideo-taslak-yaz.js f3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -36,7 +38,8 @@ const oku = (p) => readFileSync(new URL(KOK + p, import.meta.url), 'utf8');
 const JS = oku('assets/aivideo.js'), CSS = oku('assets/aivideo.css'), OZJS = oku('assets/aivideo-ozel.js');
 const sinifli = (k, s) => k.hepsi((x) => (' ' + x.className + ' ').includes(' ' + s + ' '));
 
-test('O1 durumTur: sınır/kota uyarı, arıza hata; tekrarMi yalnız geçici arıza', () => {
+test('O1 durumTur: sınır/kota uyarı, arıza hata, kullanıcının Vazgeç\'i bilgi; tekrarMi yalnız geçici arıza', () => {
+  assert.equal(BR.durumTur({ kod: 'vazgec' }), 'bilgi', 'kullanıcının kendi Vazgeç\'i kırmızı hata değil');
   for (const kod of ['quota', 'trial_ended', 'plan', 'kredi_yetersiz', 'daily_limit', 'daily_usd_cap', 'yaratici_kapasite', 'taslak_dolu', 'too_large']) assert.equal(BR.durumTur({ kod }), 'uyari', kod);
   for (const kod of ['llm_busy', 'invalid_output', 'ag', 'refused', 'bad_input']) assert.equal(BR.durumTur({ kod }), 'hata', kod);
   assert.equal(BR.durumTur(null), 'hata');
@@ -48,7 +51,7 @@ test('O1 durum(): ck-uyari yapısı, iç kod yalnız ck-durum__kod, Tekrar dene 
   let tik = 0;
   const k = BR.durum(null, { tur: 'hata', metin: 'Sunucu şu an yanıt vermiyor. Hata kodu: AV-503.', kod: 'AV-503', eylem: { tekrar: () => tik++ } });
   assert.equal(k.className, 'ck-uyari ck-uyari--hata av-durum');
-  assert.equal(k.getAttribute('role'), null, 'rol yalnız o.rol ile (form notu duyur() ile okunur, çift okuma yok)');
+  assert.equal(k.getAttribute('role'), null, 'kutuya rol verilmez (form notu duyur() ile okunur, çift okuma yok)');
   const [g] = k.children;
   assert.equal(g.className, 'ck-uyari__govde');
   assert.deepEqual(g.children.map((x) => x.className), ['ck-uyari__metin', 'ck-durum__kod', 'ck-uyari__eylem']);
@@ -61,10 +64,10 @@ test('O1 durum(): ck-uyari yapısı, iç kod yalnız ck-durum__kod, Tekrar dene 
   assert.equal(en.children[0].children[0].textContent, 'Server busy.');
   assert.equal(en.children[0].children[1].textContent, 'Error code: AV-502');
   assert.equal(en.children[0].children[2].children[0].textContent, 'Try again');
-  /* geçersiz kod biçimi yazılmaz; bilgi türünde değiştirici sınıf yok; rol istenirse uyarı → status, hata → alert */
-  const bi = BR.durum(null, { tur: 'bilgi', metin: 'Bilgi', kod: '<b>1</b>', rol: true });
-  assert.equal(bi.className, 'ck-uyari av-durum'); assert.equal(bi.children[0].children.length, 1); assert.equal(bi.getAttribute('role'), 'status');
-  assert.equal(BR.durum(null, { tur: 'hata', metin: 'x', rol: true }).getAttribute('role'), 'alert');
+  /* geçersiz kod biçimi yazılmaz; bilgi türünde değiştirici sınıf yok; kullanılmayan rol/sinif seçenekleri kalktı (verilse de yok sayılır) */
+  const bi = BR.durum(null, { tur: 'bilgi', metin: 'Bilgi', kod: '<b>1</b>', rol: true, sinif: 'x' });
+  assert.equal(bi.className, 'ck-uyari av-durum'); assert.equal(bi.children[0].children.length, 1); assert.equal(bi.getAttribute('role'), null);
+  assert.doesNotMatch(oku('assets/aivideo-brif.js'), /x\.rol|x\.sinif/);
 });
 
 test('O1 durum(): Planını yükselt var olan planlar sayfasına; formda görünür ikinci bağlantı varsa eklenmez; özel eylem yazısı', () => {
@@ -91,24 +94,27 @@ test('O1 durum(): Planını yükselt var olan planlar sayfasına; formda görün
 });
 
 test('O11 maliyet(): bu üretimin kullandığı + kalan hak tek satırda; Viral\'de yalnız kalan hak', () => {
-  assert.equal(BR.maliyet({ kalan: { ay: 4, gun: 2 }, kredi: 15 }), 'Bu video 15 kredi kullanır · bu ay 4, bugün 2 hak kaldı.');
-  assert.equal(BR.maliyet({ EN: true, kalan: { ay: 4, gun: 2 }, kredi: 5 }), 'This video uses 5 credits · 4 left this month, 2 today.');
-  assert.equal(BR.maliyet({ kalan: { ay: 3, gun: 1 } }), 'Bu video aylık video hakkından düşer · bu ay 3, bugün 1 hak kaldı.');
+  assert.equal(BR.maliyet({ kalan: { ay: 4, gun: 2 }, kredi: 15 }), 'Bu video 15 kredi kullanır · bu ay 4, bugün 2 video hakkın kaldı.');
+  assert.equal(BR.maliyet({ EN: true, kalan: { ay: 4, gun: 2 }, kredi: 5 }), 'This video uses 5 credits · 4 videos left this month, 2 today.');
+  assert.equal(BR.maliyet({ kalan: { ay: 3, gun: 1 } }), 'Bu video aylık video hakkından düşer · bu ay 3, bugün 1 video hakkın kaldı.');
   assert.equal(BR.maliyet({ kalan: { ay: 1e6, gun: 1e6 }, kredi: 0 }), 'Bu video aylık video hakkından düşer · sınırsız hak.');
-  assert.equal(BR.maliyet({ viral: true, kalan: { ay: 2, gun: 1 }, kredi: 5 }), 'bu ay 2, bugün 1 hak kaldı.');
+  assert.equal(BR.maliyet({ viral: true, kalan: { ay: 2, gun: 1 }, kredi: 5 }), 'bu ay 2, bugün 1 video hakkın kaldı.');
   assert.equal(BR.maliyet({ viral: true }), '');
 });
 
 test('G6-1: hata/bitişte hak yeniden okunur, hak yoksa Oluştur gerekçeyle pasif kalır', () => {
   assert.ok(JS.includes("function bitir(){mesgul=false;"));
-  assert.match(JS, /function bitir\(\)\{[^\n]*if\(!planNot&&aiAcik\(\)&&hakYok\(\)\)\{planNot=T\('Hakkın kalmadı\.','No allowance left\.'\);pnYaz\(\)\}/);
-  assert.match(JS, /function mlYaz\(\)\{[^\n]*if\(!planNot&&!mesgul&&aiAcik\(\)&&hakYok\(\)\)\{planNot=T\('Hakkın kalmadı\.','No allowance left\.'\);gonder\.setAttribute\('aria-disabled','true'\);pnYaz\(\)\}/);
+  assert.match(JS, /function bitir\(\)\{[^\n]*if\(!planNot&&aiAcik\(\)&&hakYok\(\)\)\{planNot=hakNot\(\);pnYaz\(\)\}/);
+  assert.match(JS, /function mlYaz\(\)\{[^\n]*if\(!planNot&&!mesgul&&aiAcik\(\)&&hakYok\(\)\)\{planNot=hakNot\(\);gonder\.setAttribute\('aria-disabled','true'\);pnYaz\(\)\}/);
+  assert.ok(JS.includes("planNot=aiNot||(hakYok()?hakNot():'');"), 'açılışta da aynı metin');
   assert.match(JS, /if\(ay!==null&&gun!==null\)KALAN=\{ay:ay,gun:gun\}\}if\(mlY\)mlY\(\);/, 'cipYaz yeni hakkı maliyet satırına ve G6-1 denetimine iletir');
   assert.match(JS, /if\(r&&r\.kod==='quota'\)cipYaz\(\{ay:0,gun:KALAN\?KALAN\.gun:0\}\);bitir\(\);/, 'quota reddinde hak 0 yazılır, sonra bitir');
-  assert.match(JS, /pnYaz\(\)\{if\(!BR\.durum\)return;[^\n]*gonder\.setAttribute\('aria-describedby',pn\.id\)\}/, 'gerekçe kalıcı kit uyarısında, Oluştur ona bağlı');
-  assert.match(JS, /eylem:!aiNot&&KALAN&&KALAN\.ay===0\?\{yukselt:true\}:null/, 'aylık hak 0 → Planını yükselt');
-  assert.match(JS, /if\(pn\)pn\.focus\(\);else yaz\('not',planNot\)/, 'pasifken tıklama gerekçeye odaklar');
-  assert.ok(JS.includes('if(pn&&planNot&&r&&YUKSELT.indexOf(r.kod)>=0){planNot=m;pnYaz();not.hidden=true;duyur(m);pn.focus();return}'), 'kota reddi ikinci kutu açmaz: gerekçe kutusu sunucu metniyle güncellenir');
+  assert.match(JS, /pnYaz\(\)\{if\(!BR\.durum\)return;[^\n]*gonder\.setAttribute\('aria-describedby',pn\.id\);ml\.hidden=true\}/, 'gerekçe kalıcı kit uyarısında, Oluştur ona bağlı, maliyet satırı gizli');
+  assert.match(JS, /eylem:!aiNot&&\(pnE\|\|KALAN&&KALAN\.ay===0\)\?\{yukselt:true\}:null/, 'aylık hak 0 ya da kalıcı plan reddi → Planını yükselt');
+  assert.match(JS, /dlU\.querySelector\('button'\)\.focus\(\)\}else if\(pn\)pn\.focus\(\);else yaz\('not',planNot\);return\}/, 'pasifken tıklama gerekçeye odaklar; metin değişmediği için ayrıca duyurulmaz');
+  assert.ok(JS.includes("var yk=r&&YUKSELT.indexOf(r.kod)>=0;if(BR.durum&&r&&r.mod==='plan'&&(yk&&(planNot||r.kod==='trial_ended'||r.kod==='plan')||r.kod==='daily_limit'&&planNot&&hakYok())){planNot=m;pnE=yk;gonder.setAttribute('aria-disabled','true');pnYaz();not.hidden=true;duyur(m);pn.focus();return}"), 'yalnız plan isteğinin sınır reddi gerekçe kutusuna; deneme bitti/plan kalıcı → Oluştur pasif + Planını yükselt; günlük sınır gerekçeyi yalnız hak 0 iken ezer');
+  assert.ok(JS.includes('ml.hidden=!ml.textContent||!!planNot}'), 'gerekçe varken maliyet satırı yok');
+  assert.ok(JS.includes("f.insertBefore(dlU,ml);ml.hidden=true});"), '10/10 kutusunda maliyet satırı yok');
 });
 
 test('O1: form notu tek yardımcıdan (BR.durum); geçici arızada Tekrar dene, 10/10 Bir taslak sil, kota Planını yükselt', () => {
@@ -183,8 +189,12 @@ test('G7-2: kredi yetmezse Yaratıcı kilit ikonlu ve pasif görünümlü; gerek
   assert.equal(s2.radyolar[1].disabled, false);
   assert.equal(sinifli(k2.kok, 'av-kip-pasif').length, 0);
   assert.ok(OZJS.includes('if (K.kalan < yr) {'), 'kilit kuralı değişmedi');
-  assert.ok(CSS.includes('.av-kip-pasif label{border-style:dashed;background:var(--sunken);color:var(--ink2);cursor:not-allowed}'));
-  assert.match(CSS, /@media \(forced-colors:active\)\{\s*\.av-kip-pasif label,\.av-kip-pasif label small\{border-style:dashed;color:GrayText\}/);
+  /* segment çip tabanı (studyo.css .cip label 0,2,1: saydam kenar, boş zemin) pasif kuralı ezmesin: .av-segment .cip.av-kip-pasif (0,3,1) */
+  assert.ok(CSS.includes('.av-segment .cip.av-kip-pasif label{border:1px dashed var(--edge);background:var(--sunken);color:var(--ink2);cursor:not-allowed}'));
+  assert.ok(CSS.includes('.av-segment .cip.av-kip-pasif .av-kip-kilit{flex:none}'), 'kilit ikonu akışta');
+  assert.doesNotMatch(CSS, /av-kip-kilit\{[^}]*position:absolute/, 'ikon başlığın üstüne binmez');
+  assert.doesNotMatch(CSS, /(^|\n)\.av-kip-pasif /, 'zayıf (0,1,1) seçici kalmadı');
+  assert.match(CSS, /@media \(forced-colors:active\)\{\s*\.av-segment \.cip\.av-kip-pasif label,\.av-segment \.cip\.av-kip-pasif label small\{border-style:dashed;color:GrayText\}/);
 });
 
 test('O1 TY.uyari: 10/10 kutusu kit uyarısı (ck-uyari--uyari) + tek eylem', () => {
@@ -194,4 +204,29 @@ test('O1 TY.uyari: 10/10 kutusu kit uyarısı (ck-uyari--uyari) + tek eylem', ()
   assert.equal(kutu.children[0].className, 'ck-uyari__govde');
   const b = kutu.children[0].children[1].children[0];
   assert.equal(b.className, 'btn btn-cizgi btn-kucuk'); b.olay('click'); assert.equal(git, 1);
+});
+
+test('İnceleme: hakNot hangi hakkın bittiğini söyler (aylık / günlük), TR + EN', () => {
+  const m = JS.match(/function hakNot\(\)\{[^\n]*\}(?=\n)/);
+  assert.ok(m, 'hakNot hakYok yanında');
+  const kur = (KALAN, EN) => new Function('KALAN', 'EN', 'function T(tr,en){return EN?en:tr}' + m[0] + ';return hakNot()')(KALAN, EN);
+  assert.equal(kur({ ay: 0, gun: 0 }, false), 'Bu ayki video hakkın bitti.');
+  assert.equal(kur({ ay: 0, gun: 3 }, true), 'Your video allowance for this month is used up.');
+  assert.equal(kur({ ay: 4, gun: 0 }, false), 'Bugünkü video hakkın bitti; yarın yenilenir.');
+  assert.equal(kur({ ay: 4, gun: 0 }, true), "Today's video allowance is used up; it resets tomorrow.");
+  assert.equal(kur(null, false), 'Hakkın kalmadı.');
+});
+
+test('İnceleme: odak yönetimi — gizlenen kutudan odak düşmez, hata sonrası kutuya, Vazgeç sonrası başlatan düğmeye', () => {
+  assert.ok(JS.includes("function notOdak(r,b){var v=r&&r.kod==='vazgec';if(v||!not.hidden)try{(v?b:not).focus()}catch(_){}}"), 'gerekçe kutusuna yönlenen ret odağı gizli kutuya çekmez');
+  assert.ok(JS.includes('function notGizle(b){if(not.contains(d.activeElement))try{b.focus()}catch(_){}not.hidden=true}'));
+  assert.ok(JS.includes("f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;notGizle(gonder);"), 'Tekrar dene (submit) odağı Oluştur\'a taşır');
+  assert.ok(JS.includes('function gelistir(){if(mesgul)return;notGizle(gel);'));
+  assert.ok(JS.includes('function posttanDoldur(pk){if(mesgul)return;notGizle(gel);mesgulYap(gel);'));
+  assert.ok(JS.includes("yaz('not not-hata',hataYazi(r),r,gelistir);notOdak(r,gel)});"), 'İstemi geliştir hatasında odak kutuya');
+  assert.ok(JS.includes("yaz('not not-hata',hataYazi({kod:'invalid_output',mod:'istem'}));not.focus();return}"));
+  assert.ok(JS.includes('geriAl.hidden=false;if(!f.contains(d.activeElement))geriAl.focus();'), 'gelistir başarısında odak body\'de kalmaz');
+  assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r),r,function(){gonder.click()});notOdak(r,gonder)});"));
+  assert.ok(JS.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)});notOdak(e,gel)});"));
+  assert.doesNotMatch(JS, /\.\.not\.hidden=true;mesgulYap/, 'eski çıplak gizleme kalmadı');
 });

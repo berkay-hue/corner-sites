@@ -102,6 +102,6 @@ test('(j)(l) CSS: dokunma alanları, dar çubuk, 16 px girdiler', () => {
 
 test('(inceleme) plan isteği hatasında odak hata notuna (422 dahil; geçersiz çıktı yoluyla aynı)', () => {
   assert.ok(JS.includes("}catch(_){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}},function(r){"));
-  assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r),r,function(){gonder.click()});not.focus()"));
+  assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r),r,function(){gonder.click()});notOdak(r,gonder)"), 'UX adım 1 inceleme: odak kutuya, Vazgeç sonrası Oluştur\'a (notOdak)');
   assert.ok(JS.includes("var not=el('div','not');not.id=uid('dn');not.hidden=true;not.tabIndex=-1;"));
 });

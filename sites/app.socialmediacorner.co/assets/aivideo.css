@@ -576,11 +576,13 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-form .av-durum[hidden],.av-maliyet[hidden]{display:none}
 .av-maliyet{margin:0;font:var(--t-14);color:var(--ink2);max-width:72ch}
 .av-eylem.av-uretiliyor>.btn:not([data-birincil],.av-vazgec){display:none}
-.av-kip-pasif label{border-style:dashed;background:var(--sunken);color:var(--ink2);cursor:not-allowed}
-.av-kip-pasif input{cursor:not-allowed}
-.av-kip-pasif input:hover+label{background:var(--sunken)}
-.av-kip-pasif label small{color:var(--ink2)}
-.av-kip-pasif .av-kip-kilit{position:absolute;top:var(--s2);inset-inline-end:var(--s2)}
+/* inceleme: segment çipinin tabanı (studyo.css .cip label, 0,2,1) kenarı saydam ve zemini boş yapar; kural .av-segment .cip ile ondan güçlü.
+   Kilit ikonu akışta: etiket sütun düzeninde (small'lı çip) ikon başlığın üstüne oturur, metinle çakışmaz. */
+.av-segment .cip.av-kip-pasif label{border:1px dashed var(--edge);background:var(--sunken);color:var(--ink2);cursor:not-allowed}
+.av-segment .cip.av-kip-pasif input{cursor:not-allowed}
+.av-segment .cip.av-kip-pasif input:hover+label{background:var(--sunken)}
+.av-segment .cip.av-kip-pasif label small{color:var(--ink2)}
+.av-segment .cip.av-kip-pasif .av-kip-kilit{flex:none}
 @media (forced-colors:active){
-  .av-kip-pasif label,.av-kip-pasif label small{border-style:dashed;color:GrayText}
+  .av-segment .cip.av-kip-pasif label,.av-segment .cip.av-kip-pasif label small{border-style:dashed;color:GrayText}
 }

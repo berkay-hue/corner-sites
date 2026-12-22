@@ -309,7 +309,7 @@ test('aivideo.js f39: sessiz kırpma yok; yeni üretim yollarında ön kontrol; 
   assert.equal((AV.match(/doluRed\(\)\.then\(function\(\)\{return istek\(/g) || []).length, 2, 'Benzerini yap + Geliştir isteği öncesi 10/10 kontrolü');
   assert.match(AV, /if\(!planNot\)doluMu\(\)\.then\(function\(x\)\{if\(!x\|\|planNot\|\|!f\.isConnected\)return;planNot=TY\.metin\('dolu',EN\)/, 'brif ön kontrolü Oluştur\'u engeller');
   assert.match(AV, /dlU=TY\.uyari\(d,EN,function\(\)\{taslaklar\(brifAl\(\)\)\},'dolu','av-taslak-dolu'\);gonder\.setAttribute\('aria-describedby',dlU\.id\)/, 'pasif Oluştur gerekçesi aria-describedby ile');
-  assert.match(AV, /if\(dlU&&dlU\.isConnected\)\{duyur\(planNot\);dlU\.querySelector\('button'\)\.focus\(\)\}else\{duyur\(planNot\);if\(pn\)pn\.focus\(\);else yaz\('not',planNot\)\}/, 'gönderimde aynı metin ikinci kez yazılmaz (UX adım 1: kalıcı gerekçe kutusuna odak)');
+  assert.match(AV, /if\(dlU&&dlU\.isConnected\)\{duyur\(planNot\);dlU\.querySelector\('button'\)\.focus\(\)\}else if\(pn\)pn\.focus\(\);else yaz\('not',planNot\);return\}/, 'gönderimde aynı metin ikinci kez yazılmaz (UX adım 1: kalıcı gerekçe kutusuna odak; metin değişmediği için yeniden duyurulmaz)');
   assert.match(AV, /function taslaklar\(geri\)\{geri=geri&&typeof geri==='object'&&typeof geri\.konu==='string'\?geri:null;/);
   assert.match(AV, /dugme\(T\('Geri','Back'\),'btn-cizgi',function\(\)\{baslangic\(geri\)\}\)/, 'Taslaklar → Geri brifi geri getirir');
   assert.match(AV, /if\(g0\)\{doldur\(g0\);/);
@@ -328,7 +328,7 @@ test('?v pinleri: TR/EN ai-video.html taslak-yaz f2 → aivideo f39', () => {
   for (const s of ['ai-video.html', 'en/ai-video.html']) {
     const h = oku(s);
     const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>');
-    const b = h.indexOf('<script src="/assets/aivideo.js?v=f45" defer></script>');
+    const b = h.indexOf('<script src="/assets/aivideo.js?v=f46" defer></script>');
     const e = h.indexOf('/assets/aivideo-editore.js?v=f1');
     assert.ok(a > 0 && b > a && e > 0 && e < a, s + ': editore → taslak-yaz → aivideo');
     assert.doesNotMatch(h, /aivideo\.js\?v=f37/);
