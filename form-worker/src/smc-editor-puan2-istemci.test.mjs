@@ -78,7 +78,7 @@ test('liste: yüklenirken 3 iskelet (aria-hidden) + aria-busy, durum sr; yüklen
   assert.match(hata, /if\(j\._s===401\|\|j\._s===403\)\{hataBildir\(j\);return\}[\s\S]{0,400}var lh=listeHata\(j,DIL\);/);
   const yerinde = hata.slice(hata.indexOf('var lh=listeHata(j,DIL);'), hata.indexOf('bol.insertBefore(hs,ul);'));
   assert.ok(!/hataBildir/.test(yerinde), 'yerinde hata ayrıca genel bildirim yapmaz');
-  assert.match(yerinde, /var hs=durumYaz\(null,lh\.tur,lh\.metin,lh\.kod,\{yazi:T\('yeniden_dene'\),fn:function\(\)\{listeGoster\(true\)\}\}\);/);
+  assert.match(yerinde, /var hs=durumYaz\(null,lh\.tur,lh\.metin,lh\.kod,\{yazi:T\('yeniden_dene'\),fn:function\(\)\{listeGoster\(true\)\}\},\{baslik:lh\.baslik,seviye:3\}\);/);
   assert.ok(hata.indexOf('if(j._s===404){kapaliGoster();return}') < hata.indexOf('hataBildir(j)'), '404/kilit önce');
   assert.ok(hata.indexOf('if(proMu(j)){kilitGoster();return}') < hata.indexOf('hataBildir(j)'), 'kilit 401/403 öncesi');
 });

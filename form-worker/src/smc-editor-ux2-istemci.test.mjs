@@ -4,7 +4,9 @@
 // (3) I35: yükleme hatası satırda bir kez, bant yalnız satır görünmüyorsa (gorunurMu), odak sayfa başına kaymaz; satırda ad tek (O5);
 // (4) I53/I54: pencerede tek eylem sözlüğü ve tek sıra, kodlama hatasında tek tık "720p ile yeniden dene", gövde başlığı tekrarlamaz,
 //     hata/iptal bandı pencere açıkken yazılmaz, "Klip hazırlanıyor" katmanı dışa aktarma bitince kalkar;
-// (5) O4: süren işte düğmede süren fiil (surenKur) + kabuk mesgul (aria-busy). Ağ yok.
+// (5) O4: süren işte düğmede süren fiil (surenKur; düğmeyi genişletiyorsa etiket kalır) + kabuk mesgul (aria-busy). Ağ yok.
+// İnceleme turu: alt çubuklu görünür alan (gorunurSinir), tek "Kaydediliyor…" duyurusu, kalite yalnız başlatma kesinleşince düşer,
+// 'kayit' kodunda kalite önerilmez, düşürülmüş kalitede doğru metin, bölge başlık seviyeleri, liste hatası başlığı.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -98,7 +100,9 @@ test('durumKur bölge hatası: kit ck-durum--hata + role=alert; ikon (aria-hidde
   const ad = k.children.map((c) => c.className);
   assert.deepEqual(ad, ['ck-durum__ikon', 'ck-durum__baslik', 'ck-durum__metin', 'ck-durum__eylem', 'ck-durum__kod']);
   assert.equal(k.children[0].getAttribute('aria-hidden'), 'true');
-  assert.equal(k.children[1].tagName, 'H3');
+  assert.equal(k.children[1].tagName, 'H2', 'inceleme: h1 "Editör" altında h2 (seviye atlamaz)');
+  const k3 = E.durumKur(belge, 'tr', null, 'hata', 'a', '', null, { baslik: 'b', seviye: 3 });
+  assert.equal(k3.children[1].tagName, 'H3', '"Projeler" h2 bölümünde h3');
   assert.equal(bul(k, 'ck-durum__metin').textContent, 'Projelerin yüklenemedi.', 'eylem varken sondaki "Yeniden dene." düşer');
   assert.equal(bul(k, 'ck-durum__kod').textContent, 'Kod: server', 'kod yalnız ck-durum__kod içinde');
   const b = bul(k, 'ck-durum__eylem').children;
@@ -143,12 +147,15 @@ test('eylemsizMetin: yalnız sondaki ayrı "Yeniden dene." cümlesi düşer; cü
 /* ---------- (2) I03 / I04 ---------- */
 test('listeHata: 5xx hata tonu + kod; 429 uyarı tonu; genel metin "Projelerin yüklenemedi" ile tekrarlanmaz; ağ nedeni eklenir', () => {
   const s = E.listeHata({ _s: 500, error: 'server' }, 'tr');
-  assert.deepEqual(s, { tur: 'hata', metin: 'Projelerin yüklenemedi.', kod: 'server' });
+  assert.deepEqual(s, { tur: 'hata', baslik: 'Projelerin yüklenemedi', metin: 'Liste şu an gelmedi; projelerin yerinde duruyor.', kod: 'server' }, 'kit §14: başlık + metin');
   const q = E.listeHata({ _s: 429, error: 'rate' }, 'tr');
-  assert.equal(q.tur, 'uyari'); assert.ok(q.metin.startsWith('Projelerin yüklenemedi. '));
+  assert.equal(q.tur, 'uyari'); assert.equal(q.baslik, 'Projelerin yüklenemedi'); assert.ok(!q.metin.includes('Projelerin yüklenemedi'), 'başlık metinde tekrarlanmaz');
   const n = E.listeHata({ _s: 0 }, 'en');
-  assert.equal(n.tur, 'hata'); assert.ok(n.metin.startsWith('Couldn’t load your projects. ')); assert.equal(n.kod, 'network');
-  for (const k of ['liste_hata', 'yeni_neden', 'olusturuluyor', 'siliniyor', 'aciliyor', 'bayrak_hata_b', 'yer_hata_n']) {
+  assert.equal(n.tur, 'hata'); assert.equal(n.baslik, 'Couldn’t load your projects'); assert.equal(n.metin, E.metin('en', 'ag')); assert.equal(n.kod, 'network');
+  for (const dil of ['tr', 'en']) {
+    assert.ok(!/[Yy]eniden dene|try again/i.test(E.M[dil].bayrak_hata), dil + ' bayrak_hata altında düğme var: metin "yeniden dene" demez');
+  }
+  for (const k of ['liste_hata', 'liste_hata_d', 'yeni_neden', 'olusturuluyor', 'siliniyor', 'aciliyor', 'bayrak_hata_b', 'yer_hata_n']) {
     assert.ok(E.M.tr[k] && E.M.en[k], k + ' TR/EN');
     assert.notEqual(E.M.tr[k], E.M.en[k], k + ' çevrildi');
   }
@@ -159,9 +166,9 @@ test('I03 bayrak hatası: durumYaz bölge hatası (başlık + tek Yeniden dene +
   assert.match(ciplak, /hataEl=durumYaz\(null,'hata',T\('bayrak_hata'\),kod,\{yazi:T\('yeniden_dene'\),fn:function\(\)\{[\s\S]{0,200}\}\},\{baslik:T\('bayrak_hata_b'\)\}\);\s*hataEl\.className\+=' sheet ed-hata-kutu';/);
   const h = ciplak.slice(ciplak.indexOf('var lh=listeHata(j,DIL);'));
   assert.match(h, /^var lh=listeHata\(j,DIL\);\s*yeniKilit=true;yeniB\.setAttribute\('aria-disabled','true'\);yeniB\.setAttribute\('aria-describedby','ed-yeni-neden'\);/);
-  assert.match(h, /var hs=durumYaz\(null,lh\.tur,lh\.metin,lh\.kod,\{yazi:T\('yeniden_dene'\),fn:function\(\)\{listeGoster\(true\)\}\}\);/);
+  assert.match(h, /var hs=durumYaz\(null,lh\.tur,lh\.metin,lh\.kod,\{yazi:T\('yeniden_dene'\),fn:function\(\)\{listeGoster\(true\)\}\},\{baslik:lh\.baslik,seviye:3\}\);/);
   assert.match(h, /bas\.appendChild\(el\('p','ince ed-yeni-neden',T\('yeni_neden'\),\{id:'ed-yeni-neden'\}\)\);/);
-  assert.match(h, /if\(lh\.tur!=='hata'\)duyur\(lh\.metin\);/, 'uyarı (status) metni duyurulur; hata kutusu alert kendisi okunur');
+  assert.match(h, /if\(lh\.tur!=='hata'\)duyur\(lh\.baslik\+'\. '\+lh\.metin\);/, 'uyarı (status) metni duyurulur; hata kutusu alert kendisi okunur');
   // pasif "Yeni proje" tıklaması ve listeye bırakma nedeni söyler; yeni liste kilidi kaldırır
   assert.match(ciplak, /yeniKilit=false;\s*yeniB\.addEventListener\('click',function\(\)\{if\(yeniKilit\)\{duyur\(T\('yeni_neden'\)\);return\}yeniProje\(yeniB\)\}\);/);
   assert.match(ciplak, /if\(yeniKilit\)\{a\.bildir\(T\('yeni_neden'\),'uyari'\);return\}/);
@@ -169,15 +176,37 @@ test('I03 bayrak hatası: durumYaz bölge hatası (başlık + tek Yeniden dene +
 });
 
 /* ---------- (3) I35 / O5 ---------- */
-test('gorunurMu: dikdörtgenin bir kısmı pencere içindeyse görünür; tamamen üstte/altta, sıfır yükseklik ya da geçersiz → görünmez', () => {
+test('gorunurMu: satırın tamamı üst bar ile alt sınır arasındaysa görünür; kısmen kesik, alt çubuğun arkasında, sıfır yükseklik ya da geçersiz → görünmez', () => {
   assert.equal(E.gorunurMu({ top: 100, bottom: 140 }, 800), true);
-  assert.equal(E.gorunurMu({ top: -30, bottom: 10 }, 800), true);
-  assert.equal(E.gorunurMu({ top: 790, bottom: 830 }, 800), true);
+  assert.equal(E.gorunurMu({ top: -30, bottom: 10 }, 800), false, 'üstten kesik');
+  assert.equal(E.gorunurMu({ top: 790, bottom: 830 }, 800), false, 'inceleme: alttan kesik (neden metni görünmüyor)');
+  assert.equal(E.gorunurMu({ top: 30, bottom: 90 }, 800, 48), false, 'üst barın altında kalan');
+  // inceleme ölçümü (390 px): alt çubuk üst kenarı 788
+  assert.equal(E.gorunurMu({ top: 798, bottom: 864 }, 788, 48), false, 'tamamen alt çubuğun arkasında');
+  assert.equal(E.gorunurMu({ top: 752, bottom: 818 }, 788, 48), false, 'kısmen alt çubuğun arkasında');
+  assert.equal(E.gorunurMu({ top: 700, bottom: 766 }, 788, 48), true);
   assert.equal(E.gorunurMu({ top: -80, bottom: -40 }, 800), false);
   assert.equal(E.gorunurMu({ top: 820, bottom: 860 }, 800), false);
   assert.equal(E.gorunurMu({ top: 0, bottom: 0 }, 800), false, 'gizli öğe (0×0)');
   assert.equal(E.gorunurMu(null, 800), false);
   assert.equal(E.gorunurMu({ top: 10, bottom: 20 }, undefined), false);
+});
+
+test('gorunurSinir: üst = yapışkan üst bar alt kenarı; alt = ekranın dibine yapışık görünür çubukların (#ed-mb, .st-sekme, .ckb) en üstü', () => {
+  const kutu = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+  const belge = (m) => ({ querySelector: (s) => m[s] || null });
+  assert.deepEqual(E.ALT_CUBUK, ['#ed-mb', '.st-sekme', '.ckb']);
+  // 390 px: üst bar 0–48, editör alt çubuğu 788–844 (ölçüm), kabuk sekmesi gizli (0×0)
+  assert.deepEqual(E.gorunurSinir(belge({ '.st-ust': kutu(0, 48), '#ed-mb': kutu(788, 844), '.st-sekme': kutu(0, 0) }), 844), { ust: 48, alt: 788 });
+  // çerez bandı alt çubuğun üstünde: en üstteki kazanır
+  assert.deepEqual(E.gorunurSinir(belge({ '.st-ust': kutu(0, 48), '#ed-mb': kutu(788, 844), '.ckb': kutu(700, 788) }), 844), { ust: 48, alt: 788 }, 'dibe yapışık olmayan bant sayılmaz');
+  assert.deepEqual(E.gorunurSinir(belge({ '.ckb': kutu(720, 844) }), 844), { ust: 0, alt: 720 });
+  // 1280 px: alt çubuk yok, üst bar sayfayla kaymış (bottom ≤ 0)
+  assert.deepEqual(E.gorunurSinir(belge({ '.st-ust': kutu(-100, -52) }), 900), { ust: 0, alt: 900 });
+  assert.deepEqual(E.gorunurSinir(null, 900), { ust: 0, alt: 900 });
+  // birlikte: ölçümdeki satır (798–864) alt çubuğun arkasında → görünmez → bant + satırı ortaya getirme yolu
+  const g = E.gorunurSinir(belge({ '.st-ust': kutu(0, 48), '#ed-mb': kutu(788, 844) }), 844);
+  assert.equal(E.gorunurMu({ top: 798, bottom: 864 }, g.alt, g.ust), false);
 });
 
 test('I35: hata satırda bir kez (r.hata), toplu özet yalnız hatalı satır görünmüyorsa banda; görünürse yalnız duyuru; odak başa kaydırmaz', () => {
@@ -189,7 +218,8 @@ test('I35: hata satırda bir kez (r.hata), toplu özet yalnız hatalı satır g�
   assert.equal((ek.match(/a\.bildir\([^)]*'hata'\)/g) || []).length, 0, 'dosyalarEkle doğrudan hata bandı yazmaz');
   assert.ok(!/T\('video_buyuk',\{ad:/.test(ek), 'boyut nedeni adı tekrarlamaz (ad satırda)');
   const oz = ciplak.slice(ciplak.indexOf('function hataOzet('), ciplak.indexOf('function dosyalarEkle('));
-  assert.match(oz, /gorunurMu\(r\.li\.getBoundingClientRect\(\),h\)/);
+  assert.match(oz, /var g=gorunurSinir\(d,kok\.innerHeight\),gor=satirlar\.some\(/);
+  assert.match(oz, /gorunurMu\(r\.li\.getBoundingClientRect\(\),g\.alt,g\.ust\)/);
   assert.match(oz, /if\(gor\)\{duyur\(m\);return\}/);
   assert.match(oz, /ilk\.li\.scrollIntoView\(\{block:'center'\}\)/, 'görünmeyen hata satırı ortaya getirilir (sayfa başına değil)');
   assert.match(oz, /ilkB\.focus\(\{preventScroll:true\}\)/, 'kabuk bant odağı sayfayı başa kaydırmasın diye odak kaydırmadan satıra');
@@ -215,7 +245,8 @@ test('dusukKalite: yalnız kodlama kaynaklı hatada bir basamak aşağı; 480p v
   assert.equal(P.dusukKalite('480', 'kodlama'), '');
   assert.equal(P.dusukKalite('1080', 'export_error'), '720');
   assert.equal(P.dusukKalite('1080', 'denetim'), '720');
-  for (const k of ['ag', 'arkaplan', 'varlik_yok', 'destek', 'iptal', '']) assert.equal(P.dusukKalite('1080', k), '', k);
+  assert.deepEqual(P.DUSUK_KOD, ['kodlama', 'denetim', 'export_error']);
+  for (const k of ['kayit', 'ag', 'arkaplan', 'varlik_yok', 'destek', 'iptal', '']) assert.equal(P.dusukKalite('1080', k), '', k);
 });
 
 test('sonucGovde: başlığı tekrarlamaz; genel hata → alt kaliteli ya da genel açıklama; özel neden eylemsiz; iptal → ne olduğu + ayarlar korundu', () => {
@@ -225,6 +256,10 @@ test('sonucGovde: başlığı tekrarlamaz; genel hata → alt kaliteli ya da gen
     assert.equal(h, P.metin(dil, 'hata_dusuk', { k: '720' }));
     assert.ok(!h.includes(P.metin(dil, 'hata_b')), dil + ' hata başlığı gövdede yok');
     assert.equal(P.sonucGovde('hata', genel, dil, genel, ''), P.metin(dil, 'hata_d'));
+    const dus = P.sonucGovde('hata', genel, dil, genel, '', '480');
+    assert.equal(dus, P.metin(dil, 'hata_d_k', { k: '480' }), dil + ' kalite düşürüldüyse "ayarların korundu" denmez');
+    assert.ok(dus.includes('480p'));
+    assert.equal(P.sonucGovde('hata', genel, dil, genel, '480', '720'), P.metin(dil, 'hata_dusuk', { k: '480' }), 'alt kalite varsa onu önerir');
     const ozel = D.metin(dil, 'arkaplan');
     assert.equal(P.sonucGovde('hata', ozel, dil, genel, ''), ozel, 'özel neden aynen (cümle içi "yeniden dene" kalır)');
     assert.equal(P.sonucGovde('hata', D.metin(dil, 'klip_hata', { n: 2 }), dil, genel, ''), E.eylemsizMetin(D.metin(dil, 'klip_hata', { n: 2 })));
@@ -297,7 +332,37 @@ test('I53 pencere: kodlama hatası → birincil "720p ile yeniden dene" (sonda, 
   assert.equal($('ed-dp-mesaj').children.length, 1, 'ikinci hatada eski kutu kalmaz');
   bs.click(); inst.bitti('hata', D.metin('tr', 'genel'), 'kodlama');
   assert.equal(bs.textContent, 'Yeniden dene', 'en düşük kalitede aynı ayarla');
+  assert.equal(bul($('ed-dp-mesaj').children[0], 'ck-uyari__metin').textContent, P.metin('tr', 'hata_d_k', { k: '480' }), 'inceleme: kalite düşürüldü, "ayarların korundu" denmez');
+  assert.equal(P.metin('tr', 'hata_d_k', { k: '480' }), 'Kalite 480p\'ye düşürülmüştü; yeniden deneyebilir ya da ayarları değiştirebilirsin.');
+});
+
+test('I53 inceleme: başlatma olmazsa (sınır/destek metni) kalite düşmez, düğme "720p ile yeniden dene" kalır; sonraki tık yine 720 dener', () => {
+  let ret = true;
+  const cagri2 = [];
+  const { inst, $ } = pencereKur({ baslat: (o) => { cagri2.push(o); return ret; } });
+  inst.ac(); $('ed-dp-baslat').click();
+  inst.bitti('hata', D.metin('tr', 'genel'), 'kodlama');
+  ret = 'Bu cihaz dışa aktarmayı desteklemiyor.';
+  $('ed-dp-baslat').click();
+  assert.equal(cagri2[1].kisa, 720, '720 denendi');
+  assert.equal(inst.durum(), 'hata');
+  assert.equal(isaretli($), '1080', 'başlamadı: kalite segmenti değişmedi');
+  assert.equal($('ed-dp-baslat').textContent, '720p ile yeniden dene');
+  ret = true;
+  $('ed-dp-baslat').click();
+  assert.equal(cagri2[2].kisa, 720, '480\'e atlamaz');
+  assert.equal(isaretli($), '720');
+  assert.equal(inst.durum(), 'aktariliyor');
+});
+
+test('I53 inceleme: "kayit" (ses bağlamı / kayıt reddi) hatasında kalite önerilmez', () => {
+  const { inst, cagri, $ } = pencereKur();
+  inst.ac(); $('ed-dp-baslat').click();
+  inst.bitti('hata', D.metin('tr', 'genel'), 'kayit');
+  assert.equal($('ed-dp-baslat').textContent, 'Yeniden dene');
   assert.equal(bul($('ed-dp-mesaj').children[0], 'ck-uyari__metin').textContent, P.metin('tr', 'hata_d'));
+  $('ed-dp-baslat').click();
+  assert.equal(cagri.baslat[1].kisa, 1080);
 });
 
 test('I53 pencere: kalite kaynaklı olmayan hata → "Yeniden dene" aynı kaliteyle; özel neden aynen gövdede', () => {
@@ -329,7 +394,7 @@ test('I54 pencere: iptal → aynı sözlük ("Yeniden dene") ve aynı sıra; gö
 
 test('I53/I54 editor.js: pencere sonucu gösterirken hata/iptal bandı yazılmaz; "Klip hazırlanıyor" katmanı dışa aktarma bitince kalkar; durumYaz pencereye verilir', () => {
   const db = ciplak.slice(ciplak.indexOf('function disaBitir('), ciplak.indexOf('function disaBaslat('));
-  assert.match(db, /if\(ayni&&U\.tNot&&!U\.tNot\.dataset\.hata\)U\.tNot\.hidden=true;/);
+  assert.match(db, /if\(ayni&&U\.tNot&&!U\.tNot\.dataset\.hata\)\{U\.tNot\.hidden=true;if\(P&&!P\.oynuyorMu\(\)\)P\.git\(P\.t\(\)\)\}/, 'inceleme: katman gizlenir, oynatıcı gerçek bekleme durumunu yeniden yazar');
   assert.match(db, /dpGos=tur!=='ok'&&\(dpS==='aktariliyor'\|\|dpS==='onay'\);\s*disaDurum\(\);if\(!dpGos\)a\.bildir\(m,tur\);\s*if\(DP\)DP\.bitti\(tur,m,kod\);/);
   assert.ok(db.indexOf('dpGos') < db.indexOf('DP.bitti('), 'durum pencere geçişinden önce okunur');
   assert.match(ciplak, /kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,durumYaz:durumYaz,/);
@@ -357,10 +422,34 @@ test('surenKur: düğmede süren fiil + kabuk mesgul; bitince simgeli eski içer
   assert.match(ciplak, /var bitir=surenKur\(a,silEvet,T\('siliniyor'\)\);/);
   assert.match(ciplak, /var bitir=b\?surenKur\(a,b,T\('aciliyor'\)\):function\(\)\{\};/);
   assert.match(ciplak, /var bitir=surenKur\(a,kayB,T\('kutuphane_suruyor'\)\);/);
-  // Kaydet: genişliği E1'de sabit; süren fiil yanındaki sabit ölçülü durum alanında, iş bitince gerçek durum geri
-  assert.match(ciplak, /var bitir=a\.mesgul\(b,T\('kaydediliyor'\)\);\s*if\(U\.kayitDurum\)U\.kayitDurum\.textContent=T\('kaydediliyor'\);/);
+  // Kaydet: genişliği E1'de sabit; süren fiil yanındaki sabit ölçülü durum alanında (tek canlı bölge: kabuk duyurusu boş), iş bitince gerçek durum geri
+  assert.match(ciplak, /var bitir=a\.mesgul\(b,''\);\s*if\(U\.kayitDurum\)U\.kayitDurum\.textContent=T\('kaydediliyor'\);/);
+  assert.ok(!/a\.mesgul\(b,T\('kaydediliyor'\)\)/.test(ciplak), 'inceleme: "Kaydediliyor…" iki kez okunmaz');
   assert.match(ciplak, /var y=kayitYorum\(j,DIL\);\s*if\(y\.durum!=='ok'\)kirliKur\(\);/);
   assert.ok(!/a\.mesgul\([^)]*T\('yukleniyor'\)\)/.test(ciplak), 'eylem düğmesi genel "Yükleniyor…" demez');
+});
+
+test('surenKur inceleme: süren fiil düğmeyi genişletiyorsa görünür etiket yerinde kalır (satır kaymaz); duyuru + aria-busy yine gelir', () => {
+  const { belge } = sahteDom();
+  const b = belge.createElement('button'), t = belge.createElement('span');
+  t.textContent = 'Aç'; b.appendChild(t);
+  b.getBoundingClientRect = () => ({ width: b.textContent === 'Aç' ? 44 : 99 });
+  const duyuru = [];
+  const a = { mesgul: (x, m) => { duyuru.push(m); x.setAttribute('aria-busy', 'true'); return () => x.removeAttribute('aria-busy'); } };
+  const bitir = E.surenKur(a, b, 'Açılıyor…');
+  assert.equal(b.textContent, 'Aç', 'genişlik 44 → 99 olurdu: etiket kalır');
+  assert.deepEqual(b.children, [t]);
+  assert.equal(b.getAttribute('aria-busy'), 'true');
+  assert.deepEqual(duyuru, ['Açılıyor…'], 'süren fiil kabuk duyurusundan okunur');
+  bitir();
+  assert.equal(b.hasAttribute('aria-busy'), false);
+  assert.deepEqual(b.children, [t]);
+  // sığıyorsa (aynı genişlik) süren fiil yazılır
+  const s2 = belge.createElement('button'), t2 = belge.createElement('span'); t2.textContent = 'Evet, sil'; s2.appendChild(t2);
+  s2.getBoundingClientRect = () => ({ width: 120 });
+  const b2 = E.surenKur(a, s2, 'Siliniyor…');
+  assert.equal(s2.textContent, 'Siliniyor…');
+  b2(); assert.equal(s2.textContent, 'Evet, sil');
 });
 
 test('CSS + sürüm: yeni kurallar editor.css sonunda "UX adım 2 (E2)" başlığı altında; ?v başlıkları', () => {
@@ -369,8 +458,8 @@ test('CSS + sürüm: yeni kurallar editor.css sonunda "UX adım 2 (E2)" başlı�
   assert.ok(CSS.slice(i).includes('.ed-yeni-neden{'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(CSS.slice(i)), 'renk sabiti yok');
   assert.ok(CSS.startsWith('/* editor.css?v=f15 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f22 '));
-  assert.ok(PEN.startsWith('/* editor-disa-pencere.js?v=f8 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f23 '));
+  assert.ok(PEN.startsWith('/* editor-disa-pencere.js?v=f9 '));
   assert.ok(PCSS.startsWith('/* editor-disa-pencere.css?v=f4 '));
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(yorumsuz(ED.slice(ED.indexOf('function eylemsizMetin('), ED.indexOf('function kayitYorum(')))), 'HTML dizesi / satır içi stil yok');
 });

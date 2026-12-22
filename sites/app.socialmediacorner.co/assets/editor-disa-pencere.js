@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f8 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f9 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -21,6 +21,8 @@
    f8 (UX adım 2 / E2): hata ve iptal tek eylem sözlüğü ve tek sıra (Kapat · Ayarları değiştir · birincil "yeniden dene"); kodlama
    hatasında alt kalite varsa tek tık "720p ile yeniden dene" (kalite segmenti düşer); gövde başlığı tekrarlamaz ve editörün durum
    görünümünde (o.durumYaz; kod ck-durum__kod'da).
+   f9 (UX adım 2 inceleme): alt kalite yalnız başlatma kesinleşince segmente yazılır (başlamazsa düğme "720p ile yeniden dene" kalır);
+   'kayit' kodunda kalite önerilmez; kalite düşürüldüyse gövde "ayarların korundu" yerine düşürülen kaliteyi söyler.
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -84,6 +86,7 @@
     kod:'Kod: {k}',
     hata_dusuk:'Video bu cihazda kodlanırken durdu. {k}p gibi daha düşük bir kalite çoğu zaman sorunsuz biter.',
     hata_d:'Ayarların korundu; yeniden deneyebilir ya da ayarları değiştirebilirsin.',
+    hata_d_k:'Kalite {k}p\'ye düşürülmüştü; yeniden deneyebilir ya da ayarları değiştirebilirsin.',
     iptal_d:'Dosya oluşturulmadı; ayarların olduğu gibi duruyor.',
     ayarla:'Ayarları değiştir',
     ornek:'Örnek kipte dışa aktarma yapılmaz. Giriş yapınca bu pencereden MP4 alırsın.',
@@ -130,6 +133,7 @@
     kod:'Code: {k}',
     hata_dusuk:'Encoding stopped on this device. A lower quality such as {k}p usually finishes without trouble.',
     hata_d:'Your settings are kept; you can try again or change the settings.',
+    hata_d_k:'Quality had been lowered to {k}p; you can try again or change the settings.',
     iptal_d:'No file was created; your settings are unchanged.',
     ayarla:'Change settings',
     ornek:'Export is off in sample mode. Sign in to get an MP4 from this window.',
@@ -190,8 +194,10 @@
   /* ---------- UX adım 2 (E2, I53/I54): sonuç dili ----------
      Hata ve iptal aynı eylem sözlüğünü kullanır: birincil her zaman "yeniden dene" ailesi, sıra Kapat · Ayarları değiştir · birincil.
      Kodlama kaynaklı hatada (DUSUK_KOD) bir basamak düşük kalite varsa birincil "720p ile yeniden dene" olur: tek tık kalite segmentini
-     düşürüp aynı oranla yeniden başlatır. */
-  var DUSUK_KOD = ['kodlama', 'denetim', 'kayit', 'export_error'];
+     düşürüp aynı oranla yeniden başlatır.
+     inceleme: 'kayit' listede yok — kayıt yolunda (MediaRecorder) bu kod ses bağlamının açılamaması ya da kaydın reddi demek;
+     çözünürlük düşürmek çözmez. 'export_error' (kodsuz istisna: bellek, kare çizimi, paketleme) kalır: alt kalite yükü azaltır. */
+  var DUSUK_KOD = ['kodlama', 'denetim', 'export_error'];
   /* dusukKalite(kalite, kod) → bir alt kalite ('720' | '480') | '' (alt yok ya da hata kalite kaynaklı değil) */
   function dusukKalite(k, kod) {
     if (DUSUK_KOD.indexOf(kod) < 0) return '';
@@ -203,14 +209,15 @@
     m = String(m == null ? '' : m);
     return m.replace(/(^|[.!?…])\s*(Yeniden dene|Try again|Please try again)\.$/, '$1').trim();
   }
-  /* sonucGovde(tur, m, dil, genel, alt) → başlığın altındaki gövde metni (başlığı tekrarlamaz). tur ok → m; bilgi (iptal) → ne olduğunu
-     ve ayarların korunduğunu söyler; hata → hattın özel nedeni (eylemsiz) ya da genel metinse alt kaliteli/genel açıklama.
-     genel = hattın genel hata metni (D.metin(dil,'genel')). */
-  function sonucGovde(tur, m, dil, genel, alt) {
+  /* sonucGovde(tur, m, dil, genel, alt, dusen) → başlığın altındaki gövde metni (başlığı tekrarlamaz). tur ok → m; bilgi (iptal) → ne
+     olduğunu ve ayarların korunduğunu söyler; hata → hattın özel nedeni (eylemsiz) ya da genel metinse alt kaliteli/genel açıklama.
+     genel = hattın genel hata metni (D.metin(dil,'genel')). dusen = kalite "{k}p ile yeniden dene" ile düşürüldüyse o kalite ('720'|'480'):
+     inceleme — o durumda "Ayarların korundu" doğru değil, metin kalitenin düşürüldüğünü söyler. */
+  function sonucGovde(tur, m, dil, genel, alt, dusen) {
     if (tur === 'ok') return String(m == null ? '' : m);
     if (tur !== 'hata') return metin(dil, 'iptal_d');
     var g = eylemsiz(m), gg = eylemsiz(genel);
-    if (!g || g === gg) return alt ? metin(dil, 'hata_dusuk', { k: alt }) : metin(dil, 'hata_d');
+    if (!g || g === gg) return alt ? metin(dil, 'hata_dusuk', { k: alt }) : (dusen ? metin(dil, 'hata_d_k', { k: dusen }) : metin(dil, 'hata_d'));
     return g;
   }
 
@@ -237,7 +244,7 @@
     var $ = function (id) { return d.getElementById(id); };
     var dlg = $('dlg-ed-disa');
     var inst = { durum: function () { return durum; }, gec: gec, ac: ac, ilerle: ilerle, bitti: bitti, bosListe: bosListe, bosSec: bosSec };
-    var durum = 'kapali', oran = null, kalite = '1080', son = { y: 0, asama: '', t0: 0, r0: 0 }, denetim = null, sonKod = '';
+    var durum = 'kapali', oran = null, kalite = '1080', secilen = '1080', son = { y: 0, asama: '', t0: 0, r0: 0 }, denetim = null, sonKod = '';
     /* UX adım 2 (E2): editörün durum görünümü (editor.js durumKur; yoksa düz metin) */
     var durumYaz = typeof o.durumYaz === 'function' ? o.durumYaz : null;
     function altKalite() { return durum === 'hata' ? dusukKalite(kalite, sonKod) : ''; }
@@ -265,7 +272,7 @@
         U[id.slice(6).replace(/-(\w)/g, function (x, a) { return a.toUpperCase(); })] = $(id); // lint-izin: ASCII id anahtarı (ed-dp-foo-bar → fooBar)
       });
       if (U.oran) segKur(U.oran, function (v) { oran = v; denetle(); });
-      if (U.kalite) segKur(U.kalite, function (v) { kalite = v; denetle(); });
+      if (U.kalite) segKur(U.kalite, function (v) { kalite = v; secilen = v; denetle(); });
       if (g.ck && typeof g.ck.baslat === 'function') { try { g.ck.baslat(dlg); } catch (_) { /* kit yoksa yerel tıklama */ } }
       /* Esc: aktarılırken onaya; onaydayken "Aktarmaya devam et" (onay kutusu kapanır, aktarma sürer).
          Puan 3: Chrome, araya kullanıcı etkinleşmesi girmeyen ikinci Esc'nin cancel olayını iptal edilemez yapar
@@ -375,13 +382,16 @@
     function baslatTik() {
       if (engelli()) { engelAcikla(); return; } // kit yoksa (aria-disabled tıklaması kesilmez) yedek yol
       if (o.ornek) { notYaz(T('ornek')); return; }
-      /* UX adım 2 (E2, I53): "720p ile yeniden dene" kalite segmentini bir basamak düşürür, sonra aynı yoldan başlatır */
-      var alt = altKalite();
-      if (alt) { kalite = alt; if (U.kalite) segSec(U.kalite, kalite); denetle(); }
+      /* UX adım 2 (E2, I53): "720p ile yeniden dene" bir basamak düşük kaliteyle aynı yoldan başlatır. inceleme: kalite segmenti yalnız
+         başlatma kesinleşince (r === true) düşer; başlamazsa kalite ve düğme etiketi olduğu gibi kalır (sonraki tık 720'yi atlamaz). */
+      var alt = altKalite(), k = alt || kalite;
       notYaz('');
       var js = projeJson();
-      var r = o.baslat ? o.baslat({ oran: js && oran && oran !== js.oran ? oran : null, kisa: Number(kalite) }) : false;
-      if (r === true) gec('baslat'); else notYaz(typeof r === 'string' && r ? r : T('baslamadi'));
+      var r = o.baslat ? o.baslat({ oran: js && oran && oran !== js.oran ? oran : null, kisa: Number(k) }) : false;
+      if (r === true) {
+        if (alt) { kalite = alt; if (U.kalite) segSec(U.kalite, kalite); denetle(); }
+        gec('baslat');
+      } else notYaz(typeof r === 'string' && r ? r : T('baslamadi'));
     }
     function sonucVar() { return !!(U.kap && U.kap.querySelector('.ed-sonuc')); }
     function panelAl() {
@@ -536,7 +546,7 @@
       if (U.mesaj) {
         U.mesaj.textContent = ''; while (U.mesaj.firstChild) U.mesaj.removeChild(U.mesaj.firstChild);
         var alt = tur === 'hata' ? dusukKalite(kalite, sonKod) : '';
-        var sonM = sonucGovde(tur, m, dil, D ? D.metin(dil, 'genel') : '', alt);
+        var sonM = sonucGovde(tur, m, dil, D ? D.metin(dil, 'genel') : '', alt, kalite !== secilen ? kalite : '');
         if (tur !== 'ok' && durumYaz) U.mesaj.appendChild(durumYaz(null, tur === 'hata' ? 'hata' : 'bilgi', sonM, tur === 'hata' ? sonKod : '', null, { satir: true, rolsuz: true }));
         else {
           U.mesaj.textContent = sonM;
