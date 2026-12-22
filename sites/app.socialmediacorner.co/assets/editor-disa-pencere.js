@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f5 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f6 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -225,16 +225,20 @@
       if (U.oran) segKur(U.oran, function (v) { oran = v; denetle(); });
       if (U.kalite) segKur(U.kalite, function (v) { kalite = v; denetle(); });
       if (g.ck && typeof g.ck.baslat === 'function') { try { g.ck.baslat(dlg); } catch (_) { /* kit yoksa yerel tıklama */ } }
-      /* Esc: aktarılırken onaya; onaydayken "Aktarmaya devam et" (onay kutusu kapanır, aktarma sürer) */
+      /* Esc: aktarılırken onaya; onaydayken "Aktarmaya devam et" (onay kutusu kapanır, aktarma sürer).
+         Puan 3: Chrome, araya kullanıcı etkinleşmesi girmeyen ikinci Esc'nin cancel olayını iptal edilemez yapar
+         (preventDefault yok sayılır, pencere kapanır; close olayı da gelmeyebilir). O Esc durumu değiştirmez; pencere
+         kapandıktan sonra (olay dışında) onayda yeniden açılır, odak "Aktarmaya devam et"e. */
       dlg.addEventListener('cancel', function (e) {
         if (!calisiyor(durum)) return;
+        if (e.cancelable === false) { yenidenAc(); return; }
         e.preventDefault(); gec(durum === 'onay' ? 'vazgec' : 'kapat');
       });
       dlg.addEventListener('click', function (e) {
         if (e.target === dlg && calisiyor(durum)) { e.stopImmediatePropagation(); e.preventDefault(); gec('kapat'); }
       }, true);
       dlg.addEventListener('close', function () {
-        if (calisiyor(durum)) { try { dlg.showModal(); } catch (_) { /* açılamadı */ } durum = 'onay'; ciz(); return; }
+        if (calisiyor(durum)) { yenidenAc(); return; }
         durum = 'kapali'; ciz();
       });
       if (U.x) U.x.addEventListener('click', function () { gec('kapat'); });
@@ -245,6 +249,17 @@
       if (U.devam) U.devam.addEventListener('click', function () { gec('vazgec'); });
       if (U.iptalOnay) U.iptalOnay.addEventListener('click', function () { gec('iptalOnay'); });
       if (U.baslat) U.baslat.addEventListener('click', baslatTik);
+    }
+    /* aktarma sürerken kapanan pencereyi olaydan sonra (zamanlayıcıda) onay durumunda yeniden açar; açıksa dokunmaz */
+    var yenidenZ = 0;
+    function yenidenAc() {
+      if (yenidenZ) return;
+      yenidenZ = g.setTimeout(function () {
+        yenidenZ = 0;
+        if (!calisiyor(durum) || dlg.open) return;
+        try { if (o.dlgAc) o.dlgAc(dlg, o.tetik); else dlg.showModal(); } catch (_) { return; }
+        durum = 'onay'; ciz(); odakla(null);
+      }, 0);
     }
     function segKur(gr, degis) {
       gr.addEventListener('ck-secim', function (ev) { var v = ev && ev.detail && ev.detail.deger; if (v) degis(v); });

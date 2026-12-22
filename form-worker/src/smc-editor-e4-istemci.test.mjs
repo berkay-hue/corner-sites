@@ -319,6 +319,60 @@ function sonucKart(belge, panel) {
 }
 const gorunen = (alt) => alt.children.filter((x) => !x.hidden);
 
+test('Puan 3 pencere: iptal edilemeyen Esc (Chrome: araya etkinleşme girmeyen ikinci Esc) durumu değiştirmez; kapanan pencere olaydan sonra onayda yeniden açılır, odak "Aktarmaya devam et"', () => {
+  const sira = [];
+  const { inst, belge, dlg, cagri, $ } = pencereKur({ kokEk: { setTimeout: (f) => { sira.push(f); return sira.length; }, clearTimeout() {} } });
+  const bosalt = () => { while (sira.length) sira.shift()(); };
+  inst.ac(); $('ed-dp-baslat').click(); bosalt();
+  const e1 = dlg.dispatch('cancel', { cancelable: true });
+  assert.equal(e1.vazgecildi, true);
+  assert.equal(inst.durum(), 'onay');
+  assert.equal(belge.activeElement, $('ed-dp-devam'));
+  // ikinci Esc iptal edilemez: preventDefault boşuna çağrılmaz, onay "vazgeç" ile aktarılıyora dönmez
+  const e2 = dlg.dispatch('cancel', { cancelable: false });
+  assert.notEqual(e2.vazgecildi, true);
+  assert.equal(inst.durum(), 'onay', 'iptal edilemeyen Esc onayı bozmaz');
+  // tarayıcı pencereyi kapatır; close olayı gelmeyebilir
+  dlg.open = false;
+  bosalt();
+  assert.equal(dlg.open, true, 'pencere yeniden açık');
+  assert.equal(inst.durum(), 'onay');
+  assert.equal($('ed-dp-onay').hidden, false);
+  assert.equal(belge.activeElement, $('ed-dp-devam'), 'odak Aktarmaya devam et');
+  assert.equal(cagri.iptal, 0, 'aktarma iptal edilmedi');
+  // aktarılırken: iptal edilemeyen Esc + close olayı → olay içinde değil, zamanlayıcıda tek açılış
+  $('ed-dp-devam').click();
+  assert.equal(inst.durum(), 'aktariliyor');
+  const n = cagri.dlgAc;
+  dlg.dispatch('cancel', { cancelable: false });
+  dlg.close();
+  assert.equal(dlg.open, false, 'olay içinde yeniden açılmaz');
+  bosalt();
+  assert.equal(dlg.open, true);
+  assert.equal(cagri.dlgAc, n + 1, 'tek yeniden açılış');
+  assert.equal(inst.durum(), 'onay');
+  assert.equal(belge.activeElement, $('ed-dp-devam'));
+  // pencere kapanmadıysa zamanlayıcı dokunmaz; iş bittiyse yeniden açmaz
+  dlg.dispatch('cancel', { cancelable: false });
+  bosalt();
+  assert.equal(cagri.dlgAc, n + 1);
+  $('ed-dp-iptal-onay').click();
+  assert.equal(inst.durum(), 'kapali');
+  dlg.dispatch('cancel', { cancelable: false });
+  bosalt();
+  assert.equal(dlg.open, false);
+  assert.equal(cagri.iptal, 1);
+});
+
+test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f11', () => {
+  const ECSS = oku('assets/editor.css');
+  const i = ECSS.indexOf('@media (pointer:coarse),(max-width:560px)');
+  assert.ok(i > 0, 'dokunmatik blok var');
+  const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
+  assert.match(blok, /\.ed-e2-kutu,\.ed-seg>\[role="radio"\]\{min-block-size:var\(--dokunma\)\}/);
+  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f11"').length - 1, 1);
+});
+
 test('E4 pencere: bitti → indirme odakta / hata → "Ayarları değiştir" birincil ve sonda, "Yeniden dene" ikincil; ayar kipinde gelen ilerleme yok sayılır', () => {
   const { inst, belge, $ } = pencereKur();
   const kap = $('ed-dp-kap');
@@ -635,7 +689,7 @@ test('E4 boş durumlar: proje listesi ve Kütüphane seçicisi tek birincil eyle
 
 /* ---------- kaynak, CSS, sayfa ---------- */
 test('E4 kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on*/satır içi stil yok; yalnız --ed-dp-y setProperty), confirm yok', () => {
-  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f5 /);
+  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f6 /);
   assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f3 /);
   assert.doesNotMatch(KOD, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|setAttribute\('style'/);
   const st = [...KOD.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
@@ -672,11 +726,11 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
 
 test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js önce); editor.js f14; pencere iskeleti TR/EN tek', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f5" defer></script>').length - 1, 1, dil + ' js');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f6" defer></script>').length - 1, 1, dil + ' js');
     assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f3">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f5'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f5') < i('/assets/editor.js?v=f19'));
+    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f6'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f6') < i('/assets/editor.js?v=f19'));
     assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f3'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {

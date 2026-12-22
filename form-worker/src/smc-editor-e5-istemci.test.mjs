@@ -395,12 +395,12 @@ test('sayfalar: editor.js f7 → aivideo-platform f2 → studyo-kurgu-yayin f14 
     // aivideo-platform testindeki bitişiklik kalıbı burada da geçerli
     assert.ok(h.includes('aivideo-platform.js?v=f2" defer></script>\n<script src="/assets/studyo-kurgu-yayin.js?v=f14" defer></script>'), dil);
     for (const b of ['studyo-kurgu-yayin.js', 'aivideo-platform.js']) assert.equal(h.split('/assets/' + b + '?v=').length - 1, 1, dil + ' ' + b);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f10">'), dil);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/editor.css?v=f11">'), dil);
     assert.ok(!h.includes('/assets/aivideo.css'), dil + ': aivideo.css yüklenmez (kart kuralları editor.css\'te)');
     assert.match(h, /<meta name="api-base" content="[^"]+">/, dil + ': kart api-base okur');
   }
   assert.ok(ED.startsWith('/* editor.js?v=f19'));
-  assert.ok(CSS.startsWith('/* editor.css?v=f10'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f11'));
   assert.ok(KY.startsWith('/* Stüdyo · "Yayınla / Paylaş" kartı'), 'kurgu-yayin başlığı');
 });
 
