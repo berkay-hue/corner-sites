@@ -1,4 +1,4 @@
-/* editor.css?v=f25 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f26 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -22,6 +22,10 @@
      örtüyü düğmeye büzüyordu; satıra/küçük resme tıklama varsayılan harekette Aç'a ulaşmıyordu) → Aç'ta basılı kayma yok; dar ekranda
      tepe kart yatay (küçük resim ~1/3, ilk satır ilk ekranda), arama ve sıralama tam genişlik, alt alta hizalı.
    f25: içerik f24 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f24 yerel ölçümde çağrıldı).
+   f26 (UX adım 11 / YOL E11, I55–I56): dışa aktarma sonucu — önizleme videosu + "süre · boyut" satırı, kanal satırındaki bağlantılar,
+     dar ekranda İndir ile Kütüphane yan yana; yayın kartı tek sütun (aivideo.css'ten kopyalanan ≥1024 px iki sütun kuralı kalktı:
+     kart pencerede ~440 px'te, Kanallar 191 px'lik sütuna sıkışıyordu); Kanallar grupları 2×2 ızgara (3+1 kırılma yok). Kurallar dosya
+     sonunda "E11" bölümünde, renk yalnız kabuk belirteci.
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -211,12 +215,6 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-yy-kart>.kr-yayin{padding:var(--s3b)}
   .ed-yy-kart>.kr-yayin .kr-yy-gonder,.ed-yy-kart>.kr-yayin .kr-yy-hz-sira .btn,.ed-yy-kart>.kr-yayin .kr-yy-hz-bag>li{flex:1 1 100%}
   .ed-yy-kart>.kr-yayin .kr-yy-hz-bag .btn{width:100%;justify-content:center}
-}
-@media (min-width:1024px){
-  .ed-yy-kart>.kr-yayin .kr-yy-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s6);row-gap:var(--s4)}
-  .ed-yy-kart>.kr-yayin .kr-yy-form>*{grid-column:1/-1}
-  .ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal{grid-column:1}
-  .ed-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman{grid-column:2}
 }
 /* kütüphane seçici diyaloğu */
 .ed-sec-tur{display:flex;flex-wrap:wrap;gap:var(--s1)}
@@ -447,4 +445,37 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 @media (forced-colors:active){
   .ed-pl-kucuk,.ed-pl-kucuk-i{border:1px solid CanvasText}
   .ed-pl-satir:has(.ed-pl-ac:focus-visible),.ed-pl-devam:has(.ed-pl-ac:focus-visible){border-color:Highlight}
+}
+
+/* ---------------- UX adım 11 (E11) · dışa aktarma sonrası ---------------- */
+/* önizleme: aynı Blob, sabit yükseklik + proje oranında kutu (metadata gelmeden de boyut sabit, kayma yok; 16 rem'de Chrome oynat
+   düğmesini gösterir, 12 rem'de göstermiyordu); yatay video tam genişlik; yanında "0:11 · 0,4 MB" */
+.ed-sonuc-oniz{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--s3);min-width:0}
+.ed-sonuc-video{display:block;block-size:16rem;inline-size:auto;max-inline-size:100%;aspect-ratio:9 / 16;border-radius:var(--r-m);background:var(--renk-gc-gece-bg);object-fit:contain}
+.ed-sonuc-video[data-oran="4:5"]{aspect-ratio:4 / 5}
+.ed-sonuc-video[data-oran="1:1"]{aspect-ratio:1 / 1}
+.ed-sonuc-video[data-oran="16:9"]{block-size:auto;inline-size:100%;aspect-ratio:16 / 9}
+.ed-sonuc-bilgi{margin:0;font:var(--t-13-o);color:var(--ink2);font-variant-numeric:tabular-nums}
+/* kanal satırı: metin · bağlantı (yeri değişmedi; bağlantılar kit gövde bağlantısı, çizgili) */
+.ed-sonuc-kanal{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s1)}
+.ed-sonuc-kanal[hidden]{display:none}
+.ed-sonuc-ayrac{color:var(--ink3)}
+.ed-sonuc-sira a.btn{text-decoration:none}
+@media (pointer:coarse),(max-width:560px){
+  .ed-sonuc-kanal{align-items:center}
+  .ed-sonuc-bag{display:inline-flex;align-items:center;min-block-size:var(--dokunma)}
+}
+/* dar ekranda İndir ve Kütüphaneye kaydet / Kütüphanede gör yan yana (pencerede alt alta beş tam genişlik düğme kalmaz) */
+@media (max-width:599.98px){
+  .ed-dp-kap .ed-sonuc>.ed-sonuc-sira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ed-dp-kap .ed-sonuc>.ed-sonuc-sira>.ed-sonuc-yayinla{grid-column:1/-1}
+  .ed-dp-kap .ed-sonuc>.ed-sonuc-sira>.btn{min-width:0;justify-content:center;white-space:normal;text-align:center}
+}
+/* yayın kartı tek sütun; Kanallar (Otomatik paylaş + Hızlı paylaş) 2×2 ızgara, tek kalan son öğe tam satır */
+.ed-yy-kart>.kr-yayin .kr-yy-kanal .cip-sira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ed-yy-kart>.kr-yayin .kr-yy-kanal .cip{display:flex;min-width:0}
+.ed-yy-kart>.kr-yayin .kr-yy-kanal .cip:last-child:nth-child(odd){grid-column:1/-1}
+.ed-yy-kart>.kr-yayin .kr-yy-kanal .cip label{min-width:0;justify-content:center;white-space:normal;text-align:center;overflow-wrap:anywhere}
+@media (forced-colors:active){
+  .ed-sonuc-video{border:1px solid CanvasText}
 }

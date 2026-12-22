@@ -683,7 +683,8 @@ test('F1 sunucu: liste alanları D1 SQL tarafında (json_valid / json_extract / 
 test('F2 CSS: E9 bölümü dosya sonunda; genişletilmiş hedef (::after inset 0, satır konumlu), ⋯ örtünün üstünde (z-index sayısı yok); oran şekilleri; renk yok', () => {
   const bas = '/* ---------------- UX adım 9 (E9 + E8) · proje listesi 2.0, Yeni video penceresi ---------------- */';
   const i = CSS.indexOf(bas);
-  assert.ok(i > 0 && CSS.lastIndexOf('/* ----------------') === i, 'son bölüm');
+  const i11 = CSS.indexOf('/* ---------------- UX adım 11 (E11) · dışa aktarma sonrası ---------------- */');
+  assert.ok(i > 0 && i11 > i && CSS.lastIndexOf('/* ----------------') === i11, 'E9 bölümünden sonra yalnız UX adım 11 bölümü');
   const b = CSS.slice(i).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(b.includes('.ed-proje-satir.ed-pl-satir{position:relative;display:grid;'));
   assert.ok(b.includes('.ed-pl-ac::after{content:"";position:absolute;inset:0;'));
@@ -707,14 +708,14 @@ test('F2 CSS: E9 bölümü dosya sonunda; genişletilmiş hedef (::after inset 0
   assert.ok(dar.includes('.ed-pl-sirala{flex:1 1 100%;margin-inline-start:0}'));
 });
 
-test('F3 ?v: editor-liste.js f3 (yeni, defer, editor.js\'ten önce), editor.js f39, editor.css f25 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
+test('F3 ?v: editor-liste.js f3 (yeni, defer, editor.js\'ten önce), editor.js f40, editor.css f26 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
   assert.ok(LS_SRC.startsWith('/* editor-liste.js?v=f3 '));
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f39 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f25 '));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f40 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f26 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    for (const v of ['/assets/editor-liste.js?v=f3" defer', '/assets/editor.js?v=f39" defer', '/assets/editor.css?v=f25"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
-    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f3') && h.indexOf('/assets/editor-liste.js?v=f3') < h.indexOf('/assets/editor.js?v=f39'), f + ' sıra');
+    for (const v of ['/assets/editor-liste.js?v=f3" defer', '/assets/editor.js?v=f40" defer', '/assets/editor.css?v=f26"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
+    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f3') && h.indexOf('/assets/editor-liste.js?v=f3') < h.indexOf('/assets/editor.js?v=f40'), f + ' sıra');
     assert.ok(!/\/assets\/editor\.js\?v=f3[0-8]"|\/assets\/editor\.css\?v=f(1\d|2[0-4])"|\/assets\/editor-liste\.js\?v=f[12]"/.test(h), f + ' eski ?v');
   }
 });

@@ -652,7 +652,7 @@ test('HTML (TR/EN): editor-kayit.js?v=f2 defer, editor-ai-panel’den sonra edit
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.equal(H.split('/assets/editor-kayit.js').length - 1, 1, dil);
     const i = (s) => H.indexOf('<script src="/assets/' + s + '" defer></script>');
-    assert.ok(i('editor-ai-panel.js?v=f8') > 0 && i('editor-ai-panel.js?v=f8') < i('editor-kayit.js?v=f2') && i('editor-kayit.js?v=f2') < i('editor.js?v=f39'), dil + ' sıra');
+    assert.ok(i('editor-ai-panel.js?v=f8') > 0 && i('editor-ai-panel.js?v=f8') < i('editor-kayit.js?v=f2') && i('editor-kayit.js?v=f2') < i('editor.js?v=f40'), dil + ' sıra');
     const [a, b, c] = metin[dil];
     assert.ok(H.includes(`<div class="dlg-alt"><button type="button" class="btn btn-tehlike" id="ed-terk-evet">${a}</button><button type="button" class="btn btn-cizgi" data-kapat>${b}</button><button type="button" class="btn btn-ana" id="ed-terk-kaydet" data-ck-birincil hidden>${c}</button></div>`),
       dil + ': mevcut iki düğmenin sırası aynı (Berkay kararı), yeni düğme sağda; JS yoksa gizli');
@@ -660,13 +660,13 @@ test('HTML (TR/EN): editor-kayit.js?v=f2 defer, editor-ai-panel’den sonra edit
   }
 });
 
-test('?v: editor-kayit.js f2, editor.js f39, editor.css f25 — başlıklar, TR/EN tek, eski sürüm yok', () => {
+test('?v: editor-kayit.js f2, editor.js f40, editor.css f26 — başlıklar, TR/EN tek, eski sürüm yok', () => {
   assert.ok(KS.startsWith('/* editor-kayit.js?v=f2 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f39 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f25 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f40 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f26 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.js?v=f39"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.css?v=f25"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f40"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f26"').length - 1, 1, dil);
     assert.ok(!H.includes('editor.js?v=f35') && !H.includes('editor.css?v=f21') && !H.includes('editor-kayit.js?v=f1"'), dil + ' eski ?v');
   }
 });
@@ -676,7 +676,7 @@ test('CSS: E10 bölümü dosya sonunda; gizli uyarı yer tutmaz; renk verilmez (
   const bas = '/* ---------------- UX adım 10 (E10) · güvenli kayıt ---------------- */';
   // ardından yalnız UX adım 9 (E9 + E8) bölümü gelir (dosya sonu)
   const bas9 = '/* ---------------- UX adım 9 (E9 + E8) · proje listesi 2.0, Yeni video penceresi ---------------- */';
-  assert.ok(CSS.indexOf(bas9) > CSS.indexOf(bas) && CSS.lastIndexOf('/* ----------------') === CSS.indexOf(bas9));
+  assert.ok(CSS.indexOf(bas9) > CSS.indexOf(bas) && CSS.indexOf('/* ---------------- UX adım 11 (E11) · dışa aktarma sonrası ---------------- */') > CSS.indexOf(bas9) && CSS.lastIndexOf('/* ----------------') === CSS.indexOf('/* ---------------- UX adım 11 (E11) · dışa aktarma sonrası ---------------- */'));
   const b = CSS.slice(CSS.indexOf(bas), CSS.indexOf(bas9)).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(b.includes('.ed-ky-uyari[hidden]{display:none}'));
   assert.ok(b.includes('.dlg .ed-ky-terk-hata{margin-block-start:var(--s2)}'));
