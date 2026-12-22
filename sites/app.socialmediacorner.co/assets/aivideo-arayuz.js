@@ -296,6 +296,10 @@
     oynat: 'M8 5v14l11-7z',
     dur: 'M8 5v14M16 5v14',
     kalp: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+    onceki: 'M17 6l-8 6 8 6zM7 6v12',
+    sonraki: 'M7 6l8 6-8 6zM17 6v12',
+    ses: 'M4 10v4h4l5 4V6l-5 4zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10',
+    sessiz: 'M4 10v4h4l5 4V6l-5 4zM16.5 10l4 4M20.5 10l-4 4',
   };
   /* ikon(ad, sinif?) → aria-hidden SVG (createElementNS; çizgi currentColor) */
   function ikon(ad, sinif) {
@@ -306,6 +310,21 @@
     p.setAttribute('stroke-width', '2'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
     s.appendChild(p);
     return s;
+  }
+  /* UX bölüm 8 (B01-3): dugmeYaz(b, ad, yazi) → düğmenin ikonu ve adı birlikte. .av-ikon-dugme yalnız ikon: ad aria-label + title
+     (fare ipucu); öteki düğmede ikon + görünür yazı (span.av-dugme-yazi; dar ekranda CSS görsel gizler, ad yazıdan kalır).
+     ikonDugme({ikon, ad, sinif, fn}) → önizleme kontrolleri için btn-cizgi btn-kucuk ikon düğmesi */
+  function dugmeYaz(b, ad, yazi) {
+    if (!b) return;
+    b.textContent = ''; b.appendChild(ikon(ad, 'av-ikon'));
+    if ((' ' + b.className + ' ').indexOf(' av-ikon-dugme ') >= 0) { b.setAttribute('aria-label', yazi); b.setAttribute('title', yazi); }
+    else b.appendChild(el('span', 'av-dugme-yazi', yazi));
+  }
+  function ikonDugme(o) {
+    const b = el('button', 'btn btn-cizgi btn-kucuk av-ikon-dugme' + (o.sinif ? ' ' + o.sinif : '')); b.type = 'button';
+    dugmeYaz(b, o.ikon, o.ad);
+    if (o.fn) b.addEventListener('click', o.fn);
+    return b;
   }
   /* acikIlk(n, aktif) → varsayılan açık sahneler: ≤4 sahnede hepsi; yoksa 1. sahne + önizlemedeki sahne */
   function acikIlk(n, aktif) {
@@ -400,7 +419,7 @@
     k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Quick actions' : 'Hızlı işlemler');
     if (o.kd) { o.kd.setAttribute('role', 'status'); o.kd.className = (o.kd.className ? o.kd.className + ' ' : '') + 'av-cubuk-durum'; k.appendChild(o.kd); }
     if (o.ilerleme) k.appendChild(o.ilerleme);
-    const oy = el('button', 'btn btn-cizgi btn-kucuk av-cubuk-oynat', EN ? 'Play' : 'Oynat'); oy.type = 'button';
+    const oy = el('button', 'btn btn-cizgi btn-kucuk av-cubuk-oynat'); oy.type = 'button'; dugmeYaz(oy, 'oynat', EN ? 'Play' : 'Oynat');   // UX bölüm 8: ikon + yazı, birincilden önce; ikisi sağa yaslı (aivideo.css)
     if (o.hedef) oy.setAttribute('aria-controls', o.hedef);
     oy.addEventListener('click', () => { if (o.dokun) o.dokun(); });
     k.appendChild(oy);
@@ -937,5 +956,5 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev };
 });

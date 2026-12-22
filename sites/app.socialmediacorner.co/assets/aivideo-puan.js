@@ -5,6 +5,10 @@
    Hatalar sessiz ve kibar gösterilir (503 migration_pending, 429 daily_limit, 404 not_found, 400/413); sayfa hiç bozulmaz.
    Etiket listesi SmcAvPuanEtiket'ten (aivideo-puan-etiket.js; worker kopyasıyla eşlik testi var).
    Güvenlik: DOM yalnız createElement/textContent/setAttribute; ağ yalnız bu dosyadaki tek fetch (Bearer oturum jetonu, Turnstile yok, hak harcamaz).
+   UX bölüm 8 (B09; O4, O6, O7): film/istem kartında aşamalı açılım: yıldızdan önce yalnız yıldızlar; 1–3 yıldızda "Sorunlu olan",
+   4–5'te "İyi olan" çipleri (öteki grup "…da göster" ile); not alanı çip seçilince ya da "Not ekle" ile açılır. Çip kodları ve gövde
+   aynı. Kayıtta ara metin yok, tek duyuru "Kaydedildi." (role=status); kayıt hatası SmcAvBrif.durum ile (sınır uyarı, arıza hata + kod,
+   geçici arızada Tekrar dene). Seçili yıldız amber kalır (F13 kararı).
    Klasik <script defer>; tek genel ad window.SmcAvPuan; Node'da module.exports (testler sahte DOM ile kurar). */
 (function (kok, kur) {
   'use strict';
@@ -19,6 +23,8 @@
   function kur(c) {
     var w = c.w, d = c.d || (w && w.document), EN = !!c.EN, E = c.E || (w && w.SmcAvPuanEtiket) || null;
     var ETIKET_MAX = E && E.ETIKET_MAX || 6, NOT_MAX = E && E.NOT_MAX || 280;
+    /* UX bölüm 8: durum kutusu sözleşmesi (aivideo-brif.js); yoksa düz metin */
+    var BR = c.BR || (w && w.SmcAvBrif) || null;
     var zaman = c.zaman || { kur: function (f, ms) { return w.setTimeout(f, ms); }, sil: function (t) { w.clearTimeout(t); } };
     var say = 0;
     function T(tr, en) { return EN ? en : tr; }
@@ -106,19 +112,19 @@
         var p = o.oku();
         if (esit(p, kayitli)) return;
         ucus = true;
-        o.durumYaz(T('Kaydediliyor…', 'Saving…'));
+        o.durumYaz('');   // UX bölüm 8: ara metin yok (düğmede aria-busy); tek duyuru Kaydedildi ya da hata
         if (o.degisim) o.degisim();
         gonder(govdeKur(pid, o.hedef, o.sahneI, p)).then(function (y) {
           ucus = false;
           kayitli = y && y.silindi ? { yildiz: 0, etiketler: [], not: '' } : kopya(p);
           if (o.kaydedildi) o.kaydedildi(kopya(kayitli));
-          o.durumYaz(kayitli.yildiz ? T('Puanın kaydedildi.', 'Rating saved.') : T('Puan silindi.', 'Rating removed.'));
+          o.durumYaz(kayitli.yildiz ? T('Kaydedildi.', 'Saved.') : T('Puan silindi.', 'Rating removed.'), kayitli.yildiz ? 'tamam' : false);
           if (o.degisim) o.degisim();
           if (tekrar) { tekrar = false; yolla(); }
         }, function (r) {
           ucus = false; tekrar = false;
           o.geriYaz(kopya(kayitli));
-          o.durumYaz(hataMetni(r), true);
+          o.durumYaz(hataMetni(r), true, r, o.tekrar ? function () { o.tekrar(kopya(p)); } : null);
           if (o.degisim) o.degisim();
         });
       }
@@ -131,7 +137,7 @@
 
     /* ---------- etiket çipleri (aria-pressed); en çok 6 ---------- */
     function cipler(hedef, degis, duzenle) {
-      var kap = el('div', 'av-puan-cipler'), tum = [], secili = [];
+      var kap = el('div', 'av-puan-cipler'), tum = [], secili = [], gruplar = [];
       function grup(baslik, liste) {
         if (!liste.length) return;
         var g = el('div', 'av-puan-grup'), gid = uid('g'), h = el('p', 'av-puan-grup-ad', baslik);
@@ -150,6 +156,7 @@
           tum.push(b); s.appendChild(b);
         });
         g.appendChild(s); kap.appendChild(g);
+        gruplar.push({ kok: g, yon: liste[0].yon, kodlar: liste.map(function (x) { return x.kod; }) });
       }
       var L = hedefEtiket(hedef);
       if (duzenle) duzenle(grup, L);
@@ -169,7 +176,7 @@
         kok: kap, bos: !tum.length,
         yaz: function (l) { secili = (l || []).filter(function (k) { return tum.some(function (b) { return b.getAttribute('data-kod') === k; }); }).slice(0, ETIKET_MAX); ciz(); },
         oku: function () { return secili.slice(); },
-        dugmeler: tum,
+        dugmeler: tum, gruplar: gruplar,
       };
     }
 
@@ -211,9 +218,22 @@
       return { kok: g, yaz: function (n) { deger = n; ciz(); }, oku: function () { return deger; }, dugmeler: b };
     }
 
-    function durumSatiri() {
-      var p = el('p', 'ipucu av-puan-durum'); p.setAttribute('role', 'status'); p.setAttribute('aria-live', 'polite');
-      return { kok: p, yaz: function (m, hata) { p.textContent = m || ''; p.className = 'ipucu av-puan-durum' + (hata ? ' av-puan-hata' : ''); } };
+    /* yaz(m, tur, r, tekrar): tur true = hata, 'tamam' = başarı biçimi (Kaydedildi). kutu:true (film/istem kartı) iken kayıt hatası
+       SmcAvBrif.durum kutusu olur: tür durumTur(r), kod PU-<http>, geçici arızada (tekrarMi) "Tekrar dene"; rol yalnız bu kapsayıcıda */
+    function durumSatiri(kutu) {
+      var p = el(kutu ? 'div' : 'p', 'ipucu av-puan-durum'); p.setAttribute('role', 'status'); p.setAttribute('aria-live', 'polite');
+      return { kok: p, yaz: function (m, tur, r, tekrar) {
+        var hata = tur === true;
+        p.textContent = '';
+        p.className = 'ipucu av-puan-durum' + (hata ? ' av-puan-hata' : '') + (tur === 'tamam' ? ' av-puan-tamam' : '');
+        if (kutu && hata && r && BR && typeof BR.durum === 'function') {
+          var kod = typeof r.durum === 'number' && r.durum >= 400 && r.durum < 600 ? 'PU-' + r.durum : '';
+          p.className = 'av-puan-durum av-puan-hata';
+          p.appendChild(BR.durum(null, { EN: EN, tur: BR.durumTur(r), metin: m, kod: kod, eylem: tekrar && BR.tekrarMi(r) ? { tekrar: tekrar } : null }));
+          return;
+        }
+        p.textContent = m || '';
+      } };
     }
 
     /* ---------- istem / film kartı ---------- */
@@ -226,8 +246,8 @@
       var h = el('h3', 'av-alt-baslik av-puan-baslik', o.baslik || (hedef === 'istem' ? T('Bu istem nasıl?', 'How is this prompt?') : T('Bu video nasıl?', 'How is this video?')));
       h.id = hid; kap.appendChild(h);
       var Y = yildizlar(hedef === 'istem' ? T('İstem puanı', 'Prompt rating') : T('Video puanı', 'Video rating'), function (n) {
-        if (!n) { C.yaz([]); not.value = ''; sayac(); }
-        ek.hidden = !n; K.planla(false); dugmeYenile();
+        if (!n) { C.yaz([]); not.value = ''; sayac(); notAcik = false; digerAcik = false; }
+        ek.hidden = !n; K.planla(false); asama(); dugmeYenile();
       });
       kap.appendChild(Y.kok);
       var ek = el('div', 'av-puan-ek'); ek.hidden = true;
@@ -235,8 +255,13 @@
       var ekIc = ek, ekAc = null;
       if (o.satir) { ekAc = el('details', 'st-acilir av-puan-ayrinti'); ekAc.appendChild(el('summary', null, T('Ayrıntı ekle (isteğe bağlı)', 'Add details (optional)'))); ekIc = el('div', 'st-acilir-ic'); ekAc.appendChild(ekIc); ek.appendChild(ekAc); }
       /* F15 (K3): çip ve not "Yorumu kaydet" ile gider; yalnız yıldız 700 ms'de kendiliğinden kaydedilir */
-      var C = cipler(hedef, function (l, uyari) { if (uyari) { D.yaz(uyari); return; } dugmeYenile(); });
+      var C = cipler(hedef, function (l, uyari) { if (uyari) { D.yaz(uyari); return; } asama(); dugmeYenile(); });
       if (!C.bos) ekIc.appendChild(C.kok);
+      /* UX bölüm 8 (B09-1/3): aşamalı açılım. Yıldızla uyumlu grup görünür (1–3 sorunlar, 4–5 iyi olanlar); öteki grup "…da göster" ile,
+         seçili çipi olan grup hep görünür (gönderilen hiçbir etiket gizli kalmaz). Not alanı çip seçilince, yazı varken ya da "Not ekle" ile */
+      var notAcik = false, digerAcik = false, arac = el('div', 'av-puan-arac');
+      var diger = dugme('', 'btn btn-hafif btn-kucuk av-puan-diger'), notEkle = dugme(T('Not ekle', 'Add a note'), 'btn btn-hafif btn-kucuk av-puan-not-ekle');
+      arac.appendChild(diger); arac.appendChild(notEkle); ekIc.appendChild(arac);
       var nk = el('div', 'alan-k av-puan-not'), nid = uid('n'), nl = el('label', null, T('Not (isteğe bağlı)', 'Note (optional)'));
       nl.htmlFor = nid; nk.appendChild(nl);
       var not = el('textarea', null); not.id = nid; not.rows = 2; not.maxLength = NOT_MAX; not.setAttribute('maxlength', String(NOT_MAX));
@@ -253,11 +278,34 @@
       /* Ctrl/Cmd+Enter = Yorumu kaydet */
       not.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { if (e.preventDefault) e.preventDefault(); kaydet(); } });
       sayac(); ekIc.appendChild(nk); kap.appendChild(ek);
-      var D = durumSatiri(); kap.appendChild(D.kok);
+      function yonu() { var n = Y.oku(); return n ? (n <= 3 ? 'eksi' : 'arti') : ''; }
+      function asama() {
+        var y = yonu(), sec = C.oku(), gizli = null;
+        C.gruplar.forEach(function (g) {
+          var dolu = g.kodlar.some(function (k) { return sec.indexOf(k) >= 0; });
+          g.kok.hidden = !(g.yon === y || dolu || digerAcik);
+          if (g.kok.hidden && !gizli) gizli = g;
+        });
+        diger.hidden = !y || !gizli;
+        diger.textContent = y === 'eksi' ? T('İyi olanları da göster', 'Show what worked too') : T('Sorunları da göster', 'Show what didn\'t work too');
+        var nAc = notAcik || sec.length > 0 || !!not.value;
+        nk.hidden = !nAc; notEkle.hidden = nAc;
+        arac.hidden = diger.hidden && notEkle.hidden;
+      }
+      diger.addEventListener('click', function () {
+        var once = C.gruplar.filter(function (g) { return g.kok.hidden; });
+        digerAcik = true; asama();
+        var b = once[0] && once[0].kok.childNodes[1] && once[0].kok.childNodes[1].childNodes[0];
+        if (b && b.focus) b.focus();
+      });
+      notEkle.addEventListener('click', function () { notAcik = true; asama(); if (not.focus) not.focus(); });
+      var D = durumSatiri(true); kap.appendChild(D.kok);
       function oku() { return { yildiz: Y.oku(), etiketler: C.oku(), not: kirp(not.value) }; }
-      function goster(p) { Y.yaz(p.yildiz); C.yaz(p.etiketler); not.value = p.not || ''; sayac(); ek.hidden = !p.yildiz; dugmeYenile(); }
+      function goster(p) { Y.yaz(p.yildiz); C.yaz(p.etiketler); not.value = p.not || ''; sayac(); ek.hidden = !p.yildiz; asama(); dugmeYenile(); }
       /* hata: yalnız yıldız son kayıtlıya döner; not ve çipler korunur (kullanıcının yazdığı kaybolmaz) */
-      function geriYildiz(p) { Y.yaz(p.yildiz); ek.hidden = !Y.oku() && !not.value && !C.oku().length; dugmeYenile(); }
+      function geriYildiz(p) { Y.yaz(p.yildiz); ek.hidden = !Y.oku() && !not.value && !C.oku().length; asama(); dugmeYenile(); }
+      /* Tekrar dene: denenen yıldız geri gelir, hemen gönderilir; odak seçili yıldızda (düğme kutuyla birlikte kalkar) */
+      function tekrar(p) { geriYildiz(p); var s = Y.dugmeler[Math.max(p.yildiz, 1) - 1]; if (s && s.focus) s.focus(); K.planla(true); dugmeYenile(); }
       function pidVar() { return !!(o.pid && o.pid()); }
       /* düğme durumu: kirli → etkin; uçuşta → Kaydediliyor…; temiz+kayıtlı → Kaydedildi ✓; temiz+boş → Yorumu kaydet (etkisiz). disabled değil aria-disabled (odak düşmesin) */
       function dugmeYenile() {
@@ -270,8 +318,8 @@
         ky.hidden = kd.hidden || u || !kirli;
       }
       var K = null;
-      K = kaydedici({ hedef: hedef, sahneI: null, pid: function () { return o.pid ? o.pid() : null; }, oku: oku, geriYaz: geriYildiz, durumYaz: D.yaz, kaydedildi: o.kaydedildi, degisim: dugmeYenile });
-      dugmeYenile();
+      K = kaydedici({ hedef: hedef, sahneI: null, pid: function () { return o.pid ? o.pid() : null; }, oku: oku, geriYaz: geriYildiz, tekrar: tekrar, durumYaz: D.yaz, kaydedildi: o.kaydedildi, degisim: dugmeYenile });
+      asama(); dugmeYenile();
       return {
         kok: kap,
         /* sunucudan gelen kayıtlı puan (puanlar yanıtı) */
@@ -280,11 +328,11 @@
         durum: function () { var p = oku(); return p.yildiz ? p : null; },
         /* yerel durumu yaz ve hemen kaydet (pid artık var) */
         aktar: function (p) { goster(temiz(p)); K.planla(true); dugmeYenile(); },
-        sifirla: function () { K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); dugmeYenile(); if (ekAc) ekAc.open = false; },
+        sifirla: function () { notAcik = false; digerAcik = false; K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); dugmeYenile(); if (ekAc) ekAc.open = false; },
         goster: function (p) { goster(temiz(p)); dugmeYenile(); },
         kaydet: kd,
         mesaj: D.yaz,
-        Y: Y, C: C, not: not,
+        Y: Y, C: C, not: not, diger: diger, notEkle: notEkle, notKap: nk,
       };
     }
 

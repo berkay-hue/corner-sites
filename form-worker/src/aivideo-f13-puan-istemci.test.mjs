@@ -164,7 +164,7 @@ test("film kartı: yıldız → 700 ms sonra tek istek (Bearer, omit, no-store);
   assert.equal(c.o.headers.Authorization, "Bearer tok123");
   assert.equal(c.o.credentials, "omit"); assert.equal(c.o.cache, "no-store");
   assert.deepEqual(c.g, { mod: "puan", proje_id: 42, hedef: "film", yildiz: 4, etiketler: [], not: "" });
-  assert.equal(dur.textContent, "Puanın kaydedildi.");
+  assert.equal(dur.textContent, "Kaydedildi.", "UX bölüm 8: tek duyuru");
   // etiket + not; Yorumu kaydet hemen gönderir (F15: çip kendiliğinden kaydetmez)
   const cip = K.C.dugmeler.find((b) => b.getAttribute("data-kod") === "renk_guzel");
   assert.equal(cip.getAttribute("aria-pressed"), "false");
@@ -382,9 +382,9 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
 test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f5" defer'), c = h.indexOf('/assets/aivideo.js?v=f56" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f6" defer'), c = h.indexOf('/assets/aivideo.js?v=f57" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f38"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f39"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");
