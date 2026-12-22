@@ -6,7 +6,10 @@
      harcamaz, günlük USD tavanına sayılır). Alınamazsa L "ölçülemedi", puan yalnız K'dan.
    - viral = 0,55×K + 0,45×L (ikisi de 0–100). Ağırlık/eşik/sürüm SABIT'te: sunucudaki form-worker/src/aivideo-viral-puan-sabit.js'in
      birebir kopyası (eşlik testi aivideo-f18-4-viralpuan.test.mjs › "sunucu ve istemci sabitleri eşit").
-   - Arayüz: "deneysel" rozet + en düşük 3 sinyal ("Düzelt") + puan < 50 ise paylaş kartının yanında sarı, engellemeyen uyarı.
+   - Arayüz: "deneysel" rozet + en düşük 3 sinyal ("Düzelt") + puan < 50 ise kartın içinde, rozetin altında kit uyarısı (engellemediği hemen alttaki açıklamada yazılı)
+     (UX bölüm 11 B14-4: aynı bilgi Paylaş kartının üstünde ikinci kez yazılmaz). Ölçülemeyen sinyaller insan diliyle, kapalı bir
+     "Ölçülemeyen sinyaller" açılır bölümünde listelenir; K/L kodları yalnız orada, ck-durum__kod satırında görünür (B14-1, O12).
+     Düğmeler SMC btn sisteminde (btn btn-cizgi btn-kucuk; B14-3).
      Yalnız viral kipte (film.kip === 'viral') ve AIVIDEO_F18 'viral' bayrağı kullanıcıya açıkken (quota.aivideo_kredi.viral) görünür.
    - Puan bir tahmindir, garanti değildir; metinlerde viral olma vaadi yoktur. DOM yalnız createElement/textContent. */
 (function (kok, kur) {
@@ -17,6 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok) {
   'use strict';
   var dond = function (o) { return Object.freeze(o); };
+  var kok0 = kok; /* bagla içindeki kart değişkeni 'kok' genel nesneyi gölgeler; SmcAvBrif çağrı anında buradan okunur */
   /* ---- sunucu sabitlerinin kopyası (aivideo-viral-puan-sabit.js) ---- */
   var SABIT = dond({
     VIRAL_SURUM: 'vp1',
@@ -40,13 +44,17 @@
       aciklama: 'Plan ve sahne verisinden hesaplanan bir tahmindir; gerçek erişimi garanti etmez. Yayınlamayı engellemez.',
       yok: 'Henüz hesaplanmadı.',
       enDusuk: 'En zayıf 3 sinyal',
-      olculemedi: 'ölçülemedi',
+      olcmeyen: function (n) { return 'Ölçülemeyen sinyaller (' + n + ')'; },
+      olcmeyenNot: 'Bu sinyaller için yeterli veri yok (ör. seslendirme kapalı, ilk sahnede klip yok ya da henüz yeterince video yapmadın). Puana katılmaz, puanı düşürmez.',
+      lGrup: function (n) { return 'Yapay zekâ değerlendirmesi (' + n + ' sinyal)'; },
+      kodlar: 'Sinyal kodları: ',
       duzelt: 'Düzelt',
       lYukleniyor: 'Yapay zekâ değerlendirmesi alınıyor…',
-      lYok: 'Yapay zekâ değerlendirmesi alınamadı; puan yalnız belirlenimli sinyallerden (L ölçülemedi).',
+      lYok: 'Yapay zekâ değerlendirmesi şu an alınamadı; puan yalnız plan ve sahne verisinden hesaplandı.',
+      lKapali: 'Puan yalnız plan ve sahne verisinden hesaplandı; yapay zekâ değerlendirmesi kullanılmadı.',
       lYenile: 'Değerlendirmeyi yenile',
-      lNot: 'Yapay zekâ (L) puanları son değerlendirmeye göredir; hak harcamaz.',
-      uyari: function (n) { return 'Viral potansiyeli düşük görünüyor (deneysel tahmin: ' + n + '/100). Yayınlamanı engellemez; düzenleyicideki en zayıf sinyallere göz atabilirsin.'; },
+      lNot: 'Yapay zekâ puanları son değerlendirmeye göre; hak harcamaz.',
+      uyari: function () { return 'Tahmini puan düşük. En zayıf sinyallerden başlayabilirsin.'; },
       talimatYazildi: 'Öneri "AI ile düzelt" talimatına yazıldı. Göndermek için düğmeye bas (hak harcar).',
       kisaltildi: 'Sahne kısaltıldı.',
       kisaltilamadi: 'Sahne daha fazla kısaltılamıyor; ekran yazısını kısalt.',
@@ -72,13 +80,17 @@
       aciklama: 'An estimate computed from the plan and scene data; it does not guarantee real reach. It never blocks publishing.',
       yok: 'Not calculated yet.',
       enDusuk: 'Weakest 3 signals',
-      olculemedi: 'not measurable',
+      olcmeyen: function (n) { return 'Signals not measured (' + n + ')'; },
+      olcmeyenNot: 'There isn’t enough data for these signals (e.g. voiceover is off, no clip in the first scene, or not enough earlier videos yet). They’re left out of the score and don’t lower it.',
+      lGrup: function (n) { return 'AI review (' + n + ' signals)'; },
+      kodlar: 'Signal codes: ',
       duzelt: 'Fix',
       lYukleniyor: 'Getting the AI review…',
-      lYok: 'The AI review is unavailable; the score uses the deterministic signals only (L not measurable).',
+      lYok: 'The AI review isn’t available right now; the score uses only the plan and scene data.',
+      lKapali: 'The score uses only the plan and scene data; no AI review was used.',
       lYenile: 'Refresh review',
-      lNot: 'AI (L) scores reflect the latest review; no credit is used.',
-      uyari: function (n) { return 'Viral potential looks low (experimental estimate: ' + n + '/100). This does not block publishing; check the weakest signals in the editor.'; },
+      lNot: 'AI scores reflect the latest review; no credit is used.',
+      uyari: function () { return 'The estimated score is low. Start with the weakest signals.'; },
       talimatYazildi: 'The suggestion was written into the "Revise with AI" instruction. Press the button to send it (uses a credit).',
       kisaltildi: 'Scene shortened.',
       kisaltilamadi: 'This scene can’t get shorter; shorten its on-screen text.',
@@ -250,6 +262,18 @@
     var K = kHesapla(film, ctx), L = olcutler ? lListe(olcutler) : L_KOD.map(olcmez), k = kPuan(K), l = lPuan(L), p = birlestir(k, l);
     return { k: k, l: l, puan: p, K: K, L: L, dusuk: enDusuk(K, L), uyari: p != null && p < ESIK.uyari };
   }
+  /* olcmeyenler(r, en, lDis) → { say, satirlar: [insan dilinde ad], kodlar: [K/L kodu] } (UX bölüm 11 B14-1). Yalnız gösterim: puan hesabı
+     aynı kalır. K12 (karusel) videoda hiç uygulanmadığı için listelenmez; L1–L7'nin hepsi ölçülemediyse tek satırda toplanır.
+     lDis: yapay zekâ değerlendirmesi alınıyor / alınamadı / kullanılmadı → L listeye girmez (nedeni durum satırı söyler; "yeterli
+     veri yok" açıklaması L için yanlış olurdu, sayı da sonuç gelince zıplamaz). Kodlar yalnız ck-durum__kod satırına gider. */
+  var UYGULANMAZ = ['K12'];
+  function olcmeyenler(r, en, lDis) {
+    var M = METIN[en ? 'en' : 'tr'], x = r || {}, f = function (y) { return y && y.durum === 'olculemedi' && UYGULANMAZ.indexOf(y.kod) < 0; };
+    var K = (x.K || []).filter(f), L = lDis ? [] : (x.L || []).filter(f), satir = K.map(function (y) { return M.ad[y.kod]; });
+    if (L.length && L.length === L_KOD.length) satir.push(M.lGrup(L.length));
+    else L.forEach(function (y) { satir.push(M.ad[y.kod]); });
+    return { say: K.length + L.length, satirlar: satir, kodlar: K.concat(L).map(function (y) { return y.kod; }) };
+  }
   /* gorunur(film, quota, VRM) → viral filmde ve viral bayrağı açıkken (kipGoster) true */
   function gorunur(film, q, VRM) {
     return !!(film && film.kip === 'viral' && VRM && typeof VRM.kipGoster === 'function' && VRM.kipGoster(q));
@@ -270,7 +294,9 @@
 
   /* bagla(o) → { kok, tazele(), kapat() } — düzenleyici paneli. o: { w, d, EN, film: fn, ctx: fn → ctx (Promise de olabilir),
      VRM, api, jeton: fn, aiAcik: fn, S (sema; enAzVurus), yenile: fn (sahne listesi + degisti), sahne: fn(i), bolum: fn(id),
-     talimat: fn → <textarea>, duyur: fn, paylasKart: fn → #av-paylas-kart } */
+     talimat: fn → <textarea>, duyur: fn }. B14-4: düşük puan uyarısı yalnız bu kartta (Paylaş kartına dokunulmaz). Uyarı kutusu
+     SmcAvBrif.durum sözleşmesiyle kurulur (yüklü değilse aynı kit yapısı burada): kutuya rol verilmez, gizliden görünüre geçince
+     metin bir kez duyur() ile okunur. */
   function bagla(o) {
     var d = o.d, w = o.w, M = METIN[o.EN ? 'en' : 'tr'];
     var el = function (ad, sinif, yazi) { var e = d.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
@@ -278,19 +304,31 @@
     var h = el('h2', 'av-baslik', M.baslik); h.id = 'h-av-vp'; kok.setAttribute('aria-labelledby', h.id); kok.appendChild(h);
     var rozet = el('span', 'rozet rozet-uyari', M.yok); rozet.setAttribute('aria-live', 'polite');
     var rp = el('p', 'av-yazi'); rp.appendChild(rozet); kok.appendChild(rp);
+    var uyari = el('div', 'ck-uyari ck-uyari--uyari av-durum av-vp-uyari'); uyari.id = 'av-vp-uyari'; uyari.hidden = true; kok.appendChild(uyari);
     kok.appendChild(el('p', 'ipucu', M.aciklama));
     var dh = el('h3', 'av-alt-baslik', M.enDusuk); kok.appendChild(dh);
     var liste = el('ul', 'av-kalite-liste'); kok.appendChild(liste);
     var lDurum = el('p', 'ince'); kok.appendChild(lDurum);
-    var e = el('div', 'av-eylem'), yen = el('button', 'btn-cizgi btn-kucuk', M.lYenile); yen.type = 'button'; e.appendChild(yen); kok.appendChild(e);
-    var uyari = null, acik = false, kapali = false, olc = null, lHali = 'yok', z = null, ac = null, son = null, sorgu = 0;
+    var oy = el('details', 'st-acilir av-vp-olcmeyen'), oyB = el('summary', null), oyL = el('ul', 'av-vp-olcmeyen-liste'), oyK = el('p', 'ck-durum__kod');
+    oy.hidden = true; oy.appendChild(oyB); oy.appendChild(el('p', 'ipucu', M.olcmeyenNot)); oy.appendChild(oyL); oy.appendChild(oyK); kok.appendChild(oy);
+    var e = el('div', 'av-eylem'), yen = el('button', 'btn btn-cizgi btn-kucuk', M.lYenile); yen.type = 'button'; e.appendChild(yen); kok.appendChild(e);
+    var uMetin = '', acik = false, kapali = false, olc = null, lHali = 'yok', z = null, ac = null, son = null, sorgu = 0;
 
+    /* B14-4: düşük puan uyarısı yalnız bu kartta, rozetin altında; metin değişmedikçe yeniden yazılmaz. Rol yok (SmcAvBrif.durum
+       sözleşmesi): gizliden görünüre geçince bir kez duyur() ile okunur, görünür kaldıkça yeniden okunmaz */
     function uyariYaz(r) {
-      var kart = o.paylasKart && o.paylasKart();
-      if (!r || !r.uyari || !acik || !kart || !kart.parentNode) { if (uyari && uyari.parentNode) uyari.parentNode.removeChild(uyari); return; }
-      if (!uyari) { uyari = el('p', 'not not-uyari av-vp-uyari'); uyari.id = 'av-vp-uyari'; uyari.setAttribute('role', 'status'); }
-      uyari.textContent = M.uyari(r.puan);
-      if (uyari.parentNode !== kart.parentNode || uyari.nextSibling !== kart) kart.parentNode.insertBefore(uyari, kart);
+      var goster = !!(r && r.uyari && acik && !kapali), gorunurdu = !uyari.hidden;
+      uyari.hidden = !goster; if (!goster) return;
+      var m = M.uyari(r.puan), BR = kok0 && kok0.SmcAvBrif; if (!gorunurdu) bildir(m); if (m === uMetin) return; uMetin = m;
+      if (BR && typeof BR.durum === 'function') { BR.durum(uyari, { EN: !!o.EN, tur: 'uyari', metin: m }); uyari.className += ' av-vp-uyari'; return; }
+      uyari.textContent = ''; var g = el('div', 'ck-uyari__govde'); g.appendChild(el('p', 'ck-uyari__metin', m)); uyari.appendChild(g);
+    }
+    /* B14-1: ölçülemeyen sinyaller insan diliyle; kodlar yalnız açılır bölümdeki ck-durum__kod satırında */
+    function olcmeyenYaz(r) {
+      var x = olcmeyenler(r, o.EN, lHali !== 'tamam'); oy.hidden = !x.say; if (!x.say) return;
+      oyB.textContent = M.olcmeyen(x.say); oyL.textContent = '';
+      x.satirlar.forEach(function (t) { oyL.appendChild(el('li', null, t)); });
+      oyK.textContent = M.kodlar + x.kodlar.join(', ');
     }
     function ctxAl() { return Promise.resolve(typeof o.ctx === 'function' ? o.ctx() : {}).then(function (c) { return c || {}; }, function () { return {}; }); }
     function ciz(r) {
@@ -298,15 +336,17 @@
       rozet.textContent = r.puan == null ? M.yok : M.rozet(r.puan);
       liste.textContent = '';
       r.dusuk.forEach(function (x) {
-        var li = el('li', 'av-kalite-on');
+        var li = el('li', 'av-kalite-oge av-kalite-on');
         li.appendChild(el('span', 'av-kalite-yazi', M.ad[x.kod] + ': ' + x.puan + '/100' + (x.gerekce ? ' — ' + x.gerekce : '')));
-        if (x.eylem) { var b = el('button', 'btn-cizgi btn-kucuk', M.duzelt); b.type = 'button'; b.setAttribute('aria-label', M.duzelt + ': ' + M.ad[x.kod]); b.addEventListener('click', function () { duzelt(x); }); li.appendChild(b); }
+        if (x.eylem) { var b = el('button', 'btn btn-cizgi btn-kucuk', M.duzelt); b.type = 'button'; b.setAttribute('aria-label', M.duzelt + ': ' + M.ad[x.kod]); b.addEventListener('click', function () { duzelt(x); }); li.appendChild(b); }
         liste.appendChild(li);
       });
-      var olcmeyen = r.K.concat(r.L).filter(function (x) { return x.durum === 'olculemedi'; }).map(function (x) { return x.kod; });
-      lDurum.textContent = (lHali === 'bekle' ? M.lYukleniyor : lHali === 'hata' ? M.lYok : lHali === 'tamam' ? M.lNot : '') +
-        (olcmeyen.length ? (lHali === 'yok' ? '' : ' ') + M.olculemedi + ': ' + olcmeyen.join(', ') : '');
-      yen.hidden = !(o.aiAcik && o.aiAcik());
+      /* yapay zekâ hiç açık değilse (örnek kip) "şu an alınamadı" denmez: yenileme yolu yok, metin de yeniden denenebilir izlenimi vermez */
+      var ai = !!(o.aiAcik && o.aiAcik());
+      lDurum.textContent = lHali === 'bekle' ? M.lYukleniyor : lHali === 'hata' ? (ai ? M.lYok : M.lKapali) : lHali === 'tamam' ? M.lNot : '';
+      lDurum.hidden = !lDurum.textContent;
+      olcmeyenYaz(r);
+      yen.hidden = !ai;
       uyariYaz(r);
     }
     function hesap() {
@@ -370,11 +410,11 @@
       kok: kok,
       tazele: function () { if (!acik || kapali) return; clearTimeout(z); z = setTimeout(hesap, 400); },
       sonuc: function () { return son; },
-      kapat: function () { kapali = true; clearTimeout(z); if (ac) try { ac.abort(); } catch (_) {} if (uyari && uyari.parentNode) uyari.parentNode.removeChild(uyari); },
+      kapat: function () { kapali = true; clearTimeout(z); if (ac) try { ac.abort(); } catch (_) {} uyari.hidden = true; },
     };
   }
 
   return { SABIT: SABIT, METIN: METIN, K_KOD: K_KOD, L_KOD: L_KOD, WHOOSH: WHOOSH, VURGU: VURGU, jaccard: jaccard, logoSon: logoSon,
     sahneMetni: sahneMetni, kHesapla: kHesapla, lListe: lListe, kPuan: kPuan, lPuan: lPuan, birlestir: birlestir, enDusuk: enDusuk,
-    hesapla: hesapla, gorunur: gorunur, istekGovde: istekGovde, bagla: bagla };
+    hesapla: hesapla, olcmeyenler: olcmeyenler, gorunur: gorunur, istekGovde: istekGovde, bagla: bagla };
 });
