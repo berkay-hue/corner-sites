@@ -86,6 +86,9 @@ footer.alt>.ckb-ac{color:var(--accent-strong)}
 @media (max-width:560px){
   .ckb-btn{min-height:var(--alt-bar)}
   .ckb-metin a{display:inline-flex;align-items:center;min-height:var(--alt-bar);margin-block:var(--alt-bar-pay)}
+  /* Kabuk 2: bağlantının dokunma kutusu satırın (alt-bar - 1lh)/2 altına taşar; satır arası (metin ↔ tam genişlik düğme satırı)
+     bu taşma + s2 kadar açılır, kutu düğmeyle kesişmez (320–560, statik bant ve barYap aynı sınıflar) */
+  .ckb{row-gap:calc(var(--s2) - var(--alt-bar-pay))}
 }
 
 /* Faz 10 açılış ekranı: <body>'nin panel.js'ten sonraki ilk çocuğu (.pn-acilis > .pn-acilis-d > p.pn-acilis-m + p.pn-acilis-s).

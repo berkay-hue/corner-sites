@@ -495,11 +495,14 @@ menuKur();studyoBasla();
 
 /* Faz 5 A-1 tek birincil eylem işareti Faz 8'de panel.js'e taşındı (theme.js her sayfada yükler: giriş, 404, admin dahil); window.smcBirincil orada */
 
-/* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz
+/* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K alan içinde de; "/" alan dışında ve değiştiricisiz
    (TR klavyede Shift+7 olduğundan Shift serbest).
    Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
    ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f18') ile yüklenir; önce basılırsa yüklenince açılır.
-   Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene". ---- */
+   Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene".
+   Açık modal varken (dialog[open] ya da [aria-modal="true"]: mobil ray/menü çekmecesi panel.js, brif çekmecesi studyo-kabuk.js)
+   "/" de Ctrl/⌘K de palet AÇMAZ: arka plan inert, palet çekmecenin altında kalırdı. Kütüphane "/" araması (varlik-sayfa.js)
+   aynı kuralla yakalama evresinde çalışır; defaultPrevented ise burası dokunmaz. ---- */
 var MAC=/mac|iphone|ipad|ipod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 var palYuk=false,palToast=null;
 /* Faz 12: art arda başarısız denemede bildirim yığılmaz; öncekini kapatıp tek bildirim bırakır */
@@ -535,7 +538,7 @@ d.addEventListener('keydown',function(e){
   if(P&&P.acikMi()){if(cmd){e.preventDefault();P.kapat()}return}
   if(e.repeat)return;
   if(sl){var t=e.target;if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))return}
-  if(d.querySelector('dialog[open]'))return;
+  if(d.querySelector('dialog[open],[aria-modal="true"]'))return;
   e.preventDefault();
   var o=d.activeElement;paletAc(o&&o!==d.body?o:null);
 });
