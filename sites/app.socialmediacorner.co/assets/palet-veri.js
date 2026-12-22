@@ -1,4 +1,4 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f6')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f7')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
@@ -64,8 +64,12 @@ function eylemler(){
     kapat(true);try{b.scrollIntoView({block:'center',behavior:az()?'auto':'smooth'})}catch(e){b.scrollIntoView()}
     try{b.focus({preventScroll:true})}catch(e){b.focus()}}));
   /* E5-ek: "Yeni Editör projesi" yalnız Editör bayrağı açık görülmüşse ('ed' deseni, edAcik; kapalı/kilitli/bilinmiyorsa yok).
-     /editor?yeni=1 liste yüklenince bir kez yeni proje açar (editor.js yeniIstekOku) */
-  if(edAcik()){var ye=oge(T('Yeni Editör projesi','New Editor project'),T('Editör’de boş bir proje açar','Opens a blank project in the Editor'),'eylem',git(EN?'/en/editor?yeni=1':'/editor?yeni=1'));
+     /editor?yeni=1 liste yüklenince bir kez yeni proje açar (editor.js yeniIstekOku). Editör'ün proje listesindeyken (#ed-yeni görünür
+     ve etkin) sayfa yeniden yüklenmez, aynı düğme çalışır; açık projede gezinme kalır (kaydedilmemiş değişiklik uyarısı korunur) */
+  if(edAcik()){var yeGit=git(EN?'/en/editor?yeni=1':'/editor?yeni=1');
+    var ye=oge(T('Yeni Editör projesi','New Editor project'),T('Editör’de boş bir proje açar','Opens a blank project in the Editor'),'eylem',function(){
+      var yb=$('#ed-yeni');if(yb&&yb.getClientRects().length&&yb.getAttribute('aria-disabled')!=='true'&&!yb.disabled){kapat(true);yb.click();return}
+      yeGit()});
     if(ye){ye.es=T('yeni proje video kurgu montaj','new project video edit');ekle(ye)}}
   var tm=window.ckTema;
   if(tm&&typeof tm.kaydet==='function')[['acik',T('Açık','Light')],['koyu',T('Koyu','Dark')],['sistem',T('Sistem','System')]].forEach(function(t){

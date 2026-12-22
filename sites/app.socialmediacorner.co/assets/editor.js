@@ -1,4 +1,4 @@
-/* editor.js?v=f30 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f31 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -30,6 +30,9 @@
      editor-e6.css E6 bölümünde). "Klip silindi. Geri al" ve "Bu konumda bölünemez" notları araç çubuğunun altında yüzer (.ed6-yuzen,
      akışı itmez; telefonda alt çubuğun üstünde), biri açılınca öteki kalkar, sonraki işlemde kalkar. Sayaç "{n}/{m} klip", sınır title + ekran okuyucu metniyle
      (sayac_sinir); görsel iz yüklüyse araç çubuğunda "Mıknatıs açık · Alt ile kapat" (mıknatıs davranışı editor-iz.js'te, değişmedi).
+   f31 (UX adım 6 inceleme): yüzen not sayacın sağından başlar, sayaç gizlenmez (editor-e6.css); telefonda alt çubuğun üstündeki
+     "Bu konumda bölünemez" notu 8 sn sonra kalkar (fare üstünde / odakta beklerken kalmaz); mıknatıs açıklamasında "Mac'te Option";
+     EN sınır aşımında tek klip "Delete 1 clip".
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -221,8 +224,9 @@ var M={tr:{
   sayac:'{n}/{m} klip',
   sayac_sinir:'MP4 dışa aktarma en çok {m} klip alır',
   miknatis:'Mıknatıs açık · Alt ile kapat',
-  miknatis_aciklama:'Kırparken klip kenarı oynatma başına ve klip sınırlarına yapışır. Kapatmak için sürüklerken Alt’ı basılı tut.',
+  miknatis_aciklama:'Kırparken klip kenarı oynatma başına ve klip sınırlarına yapışır. Kapatmak için sürüklerken Alt’ı (Mac’te Option) basılı tut.',
   sinir_asim:'Kurguda {n} klip var; MP4 dışa aktarma en çok {m} klip kabul eder. Dışa aktarmak için {f} klibi sil.',
+  sinir_asim_1:'Kurguda {n} klip var; MP4 dışa aktarma en çok {m} klip kabul eder. Dışa aktarmak için 1 klibi sil.',
   uzun_uyari:'{n}. klip: {m}',
   bol_ipucu:'Oynatma başını bir klibin içine getir',
   geri_alindi:'Geri alındı',
@@ -409,8 +413,9 @@ var M={tr:{
   sayac:'{n}/{m} clips',
   sayac_sinir:'MP4 export takes up to {m} clips',
   miknatis:'Snapping on · hold Alt to turn off',
-  miknatis_aciklama:'While trimming, clip edges snap to the playhead and clip boundaries. Hold Alt while dragging to turn it off.',
+  miknatis_aciklama:'While trimming, clip edges snap to the playhead and clip boundaries. Hold Alt (Option on Mac) while dragging to turn it off.',
   sinir_asim:'The edit has {n} clips; MP4 export accepts at most {m} clips. Delete {f} clips to export.',
+  sinir_asim_1:'The edit has {n} clips; MP4 export accepts at most {m} clips. Delete 1 clip to export.',
   uzun_uyari:'Clip {n}: {m}',
   bol_ipucu:'Move the playhead inside a clip',
   geri_alindi:'Undone',
@@ -1251,7 +1256,7 @@ function basla(a){
        silZ silme sonrası "Geri al" satırının zamanlayıcısı, bekleyen proje listesine bırakılan dosyalar (yeni proje kurulunca eklenir),
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
     var yeniKilit=false;   // UX adım 2 (E2, I04): liste hatasında "Yeni proje" (ve listeye bırakma) liste gelene kadar kapalı
-    var YY=yerelYigin(),geriTus=null,silZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
+    var YY=yerelYigin(),geriTus=null,silZ=0,bolZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
     /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
     var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
     var IZ=kok.smcEditorIz&&typeof kok.smcEditorIz.kur==='function'?kok.smcEditorIz:null;
@@ -1310,7 +1315,7 @@ function basla(a){
 
     /* ================= proje listesi ================= */
     function oynaticiKapat(){ed8Kapat();aiVurguBitir();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
-      YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}yerParti++}
+      YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}if(bolZ){clearTimeout(bolZ);bolZ=0}yerParti++}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
       if(bekleyen&&bekleyen.id!==null)bekleyen=null;
@@ -2045,8 +2050,21 @@ function basla(a){
     function bolUyar(){
       var A=U.arac;if(!A){a.bildir(T('bolunemez'),'uyari');return}
       silGizle();A.bn.textContent=T('bolunemez');A.bn.hidden=false;duyur(T('bolunemez'));
+      // inceleme (bulgu 4): telefonda not alt çubuğun üstünde sabit (position:fixed) ve kaydırılan içeriği örter; orada silme satırı gibi
+      // 8 sn sonra kalkar (fare üstünde / odak içindeyken beklemez). Masaüstünde akış dışında yüzer, sonraki işlemde kalkar (E8 A5)
+      var sabit=false;try{sabit=kok.getComputedStyle(A.bn).position==='fixed'}catch(_){}
+      if(sabit)bolZamanla();
     }
-    function bolGizle(){var A=U.arac;if(A&&!A.bn.hidden){A.bn.hidden=true;A.bn.textContent=''}}
+    function bolZamanla(){
+      if(bolZ)clearTimeout(bolZ);
+      bolZ=setTimeout(function(){
+        bolZ=0;var A=U.arac;if(!A||A.bn.hidden)return;
+        var ust=false;try{ust=A.bn.matches(':hover')}catch(_){}
+        if(ust||A.bn.contains(d.activeElement)){bolZamanla();return}
+        bolGizle();
+      },8000);
+    }
+    function bolGizle(){var A=U.arac;if(A&&!A.bn.hidden){A.bn.hidden=true;A.bn.textContent=''}if(bolZ){clearTimeout(bolZ);bolZ=0}}
     function aracKur(){
       bolPasifDinle();
       var k=el('div','ed6-arac-k');
@@ -2072,7 +2090,8 @@ function basla(a){
         dg.forEach(function(b,j){b.tabIndex=j===n?0:-1});dg[n].focus();
       });
       var bilgi=el('div','ed6-arac-bilgi');
-      // YOL E6: "{n}/{m} klip"; sınır fareyle title'da, ekran okuyucuda aynı span içindeki .sr metinde (aria-label genel span'de geçersiz)
+      // YOL E6: "{n}/{m} klip"; sınır fareyle title'da, ekran okuyucuda aynı span içindeki .sr metinde (aria-label genel span'de geçersiz).
+      // İnceleme (bulgu 1): yüzen not sayacın sağından başlar (editor-e6.css --ed6-sayac-yer); not açıkken yalnız kısayol ipucu gizlenir
       var sayac=el('span','ed6-sayac',null,{id:'ed6-sayac'}),sayacN=el('span','ed6-sayac-n'),sayacS=el('span','sr');
       sayac.appendChild(sayacN);sayac.appendChild(sayacS);
       var bolIp=el('span','sr',T('bol_ipucu'),{id:'ed6-bol-ipucu'});
@@ -2123,7 +2142,7 @@ function basla(a){
       var sm=T('sayac_sinir',{m:m});A.sayacN.textContent=T('sayac',{n:k.length,m:m});A.sayacS.textContent=', '+sm;A.sayac.title=sm;
       A.sayac.classList.toggle('ed6-sayac--asim',sa.asim);
       var satirlar=[],ku=klipUyariSatir(k,C,D,DIL,A.wn.hidden?'':A.wm.textContent);
-      if(sa.asim)satirlar.push(T('sinir_asim',{n:k.length,m:m,f:sa.fazla}));
+      if(sa.asim)satirlar.push(T(sa.fazla===1?'sinir_asim_1':'sinir_asim',{n:k.length,m:m,f:sa.fazla}));
       ku.satirlar.forEach(function(s){satirlar.push(T('uzun_uyari',s))});
       if(!A.wn.hidden&&!ku.notKalir)webmGizle();   // E6c-ek-4: notun klibi çizelgeden çıktı (silindi/geri alındı) → not kalkar (metin bayatlamaz)
       var oz=satirlar.join('\n');if(oz===A.ozet)return;A.ozet=oz;

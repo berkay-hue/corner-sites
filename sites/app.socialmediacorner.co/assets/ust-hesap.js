@@ -498,7 +498,7 @@ menuKur();studyoBasla();
 /* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K alan içinde de; "/" alan dışında ve değiştiricisiz
    (TR klavyede Shift+7 olduğundan Shift serbest).
    Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
-   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f20') ile yüklenir; önce basılırsa yüklenince açılır.
+   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f21') ile yüklenir; önce basılırsa yüklenince açılır.
    Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene".
    Açık modal varken (dialog[open] ya da [aria-modal="true"]: mobil ray/menü çekmecesi panel.js, brif çekmecesi studyo-kabuk.js)
    "/" de Ctrl/⌘K de palet AÇMAZ: arka plan inert, palet çekmecenin altında kalırdı. Kütüphane "/" araması (varlik-sayfa.js)
@@ -517,13 +517,13 @@ function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
   /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok); ortak yükleyici yoksa doğrudan import */
   var Y=window.ckModulAl,p;
-  try{p=Y?Y('palet.js','f20'):import('/assets/palet.js?v=f20')}catch(e){p=Promise.reject(e)}
+  try{p=Y?Y('palet.js','f21'):import('/assets/palet.js?v=f21')}catch(e){p=Promise.reject(e)}
   p.catch(function(){palYuk=false;window.smcPaletBekle=null;paletHata()});
 }
 /* boşta yalnız önceden al (yürütme yok): palet + veri modülü HTTP önbelleğine girer, ilk açılış beklemez */
 function paletOnceAl(){
   var Y=window.ckYukle;if(!Y||!Y.on||window.smcPalet)return;
-  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f20';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f6';
+  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f21';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f7';
   Y.on('palet.js');Y.on('palet-veri.js');
 }
 function paletAc(o){

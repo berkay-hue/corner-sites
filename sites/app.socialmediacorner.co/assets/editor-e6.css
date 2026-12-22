@@ -1,4 +1,4 @@
-/* editor-e6.css?v=f6 (UX adım 6 / YOL E6: önizleme kullanılabilir yüksekliğe göre, ayarlar önizlemenin yanında, yüzen silme/bölme notları, mıknatıs ipucu — dosya sonu) — önceki f5: puan turu 2: geniş düzende ≥1100 px önizleme en çok 50vh, denetçi ilk ekranda görünür — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
+/* editor-e6.css?v=f7 (UX adım 6 / YOL E6: önizleme kullanılabilir yüksekliğe göre, ayarlar önizlemenin yanında, yüzen silme/bölme notları sayacın sağında (akışta uyarı varken akışta), mıknatıs araç çubuğunda — dosya sonu) — önceki f5: puan turu 2: geniş düzende ≥1100 px önizleme en çok 50vh, denetçi ilk ekranda görünür — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
    silme sonrası "Geri al" satırı, boş proje bırakma alanı, sayfa düzeyi bırakma kaplaması, yükleme yer tutucuları,
    kütüphane seçicisinde çoklu seçim. E6b: görsel zaman çizelgesi (.iz: cetvel, süreyle orantılı bloklar, kırpma tutamakları,
    oynatma başı, sıralama hayaleti, yakınlaştırma) + seçili klip paneli "Kesin değer". E8: AI ile düzelt bölme notu (.ed6-bol-not) + düzen (.ed8: ≥1100 px iki sütun — solda önizleme ve çizelge, sağda yapışkan denetçi
@@ -231,32 +231,39 @@
 /* ---- YOL E6 (UX adım 6): çalışma alanı yerleşimi ----
    1) Önizleme yüksekliği kullanılabilir alana göre: ekran yüksekliğinden önizleme dışındaki satırların payı (--ed6-pay: üst bar,
       sayfa başı, proje satırı, araç satırı, oynat satırı, çizelge başlığı, araç çubuğu, iz) düşülür; en çok 50vh, en az 14rem.
-      dvh desteklenmezse vh satırı geçerli kalır. Ayarlar (oran, yerleşim, ekle) önizlemenin yanında dar sütunda: dikey videoda
-      kutunun iki yanı boş kalıyordu. Böylece 1280×800 ve 1440×900'de önizleme ile çizelge ilk ekranda. Telefonda (≤560) önizleme
-      eskisi gibi (yapışkan önizleme E12'de).
+      dvh desteklenmezse vh satırı geçerli kalır. ≥600 px'te (editörün mobil kırılımı, alt çubukla aynı) ayarlar (oran, yerleşim, ekle)
+      önizlemenin yanında dar sütunda: dikey videoda kutunun iki yanı boş kalıyordu. 16:9'da ayarları alta almak denendi: 544 px sütunda
+      ayarlar iki satır (96 px) tutuyor, çizelge 1280×800'de 8 px, 1366×768 ve 1100×700'de tümüyle ilk ekrandan çıkıyordu; çizelgeyi
+      tutan en büyük kutu 299×168 (yan sütunda 272×153), kazanç küçük. Böylece 1280×800 ve 1440×900'de önizleme ile çizelge ilk ekranda.
+      Telefonda (≤599) önizleme eskisi gibi (yapışkan önizleme E12'de).
    2) "Klip silindi. Geri al" ve "Bu konumda bölünemez" araç çubuğunun hemen altında yüzer: akışı itmez (CLS 0), sonraki işlemde kalkar;
-      telefonda alt çubuğun (Böl, Oynat) hemen üstünde, başparmağın yanında.
-   3) Mıknatıs durumu araç çubuğunun sonunda; dokunmada (Alt yok) ve dar ekranda gizli, kısayol ipucu gibi.
+      telefonda alt çubuğun (Böl, Oynat) hemen üstünde, başparmağın yanında (bölme notu orada 8 sn sonra kalkar, editor.js).
+      Akışta bir uyarı (sınır aşımı listesi, WebM notu) görünürken not onu örtmesin diye akışa döner (yalnız o durumda kısa itme).
+   3) Mıknatıs durumu araç çubuğunun sonunda; dokunmada (Alt yok) ve dar ekranda gizli, kısayol ipucu gibi. Sayaç bilgi satırında, hep görünür.
    Zorunlu renklerde gölge zaten düşer; notların çerçevesi yukarıdaki forced-colors bloğunda (.ed6-uyari, .ed6-sil). */
 .ed8-alan{--ed6-pay:33rem}
-@media (min-width:561px) and (max-width:1099.98px){.ed8-alan{--ed6-pay:37rem}}   /* tek sütun (denetçi altta): üst satırlar sarılabilir */
-@media (min-width:561px){
+@media (min-width:600px) and (max-width:1099.98px){.ed8-alan{--ed6-pay:37rem}}   /* tek sütun (denetçi altta): üst satırlar sarılabilir */
+@media (min-width:600px){
   .ed8-alan .ed-duzen{grid-template-columns:minmax(0,1fr) minmax(12rem,15rem)}
   .ed8-alan .ed-duzen>.ed-ayar{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
   .ed8-alan .ed-ayar .ed-ekle{display:grid;gap:var(--s1b)}
   .ed8-alan .ed-onizleme .ed-tuval{max-height:clamp(14rem,calc(100vh - var(--ed6-pay)),50vh);max-height:clamp(14rem,calc(100dvh - var(--ed6-pay)),50vh)}
 }
-/* yüzen notlar: sıfır yükseklikli yer araç çubuğunun hemen altında; ızgarada akış dışı (mutlak, 2. satırın alanında: fazladan boşluk yok); not sağdaki yakınlaştırma
-   düğmelerini örtmez (9rem), en çok iki satırda cetvele inmez. Telefonda (alt çubuk açıkken) alt çubuğun hemen üstünde. */
-.ed6-arac-k{position:relative}
+/* yüzen notlar: sıfır yükseklikli yer araç çubuğunun hemen altında; ızgarada akış dışı (mutlak, 2. satırın alanında: fazladan boşluk yok); not sayacın
+   sağından başlar (--ed6-sayac-yer: "41/40 klip" sığar; sayaç hep görünür), sağdaki yakınlaştırma düğmelerini örtmez (9rem), en çok iki satırda
+   cetvele inmez. Telefonda (alt çubuk açıkken) alt çubuğun hemen üstünde. */
+.ed6-arac-k{position:relative;--ed6-sayac-yer:5.5rem}
 .ed6-yuzen-yer{position:absolute;grid-area:2 / 1;inset-block-start:0;inset-inline:0;block-size:0}
-.ed6-yuzen-yer>.ed6-yuzen{position:absolute;inset-block-start:0;inset-inline-start:0;z-index:var(--ck-z-yapiskan);inline-size:max-content;max-inline-size:calc(100% - 9rem);box-shadow:var(--yuk-2)}
-/* not açıkken altındaki sayaç/kısayol satırı yarım görünmesin (yer korunur, CLS yok); telefonda not altta olduğundan satır kalır */
+.ed6-yuzen-yer>.ed6-yuzen{position:absolute;inset-block-start:0;inset-inline-start:var(--ed6-sayac-yer);z-index:var(--ck-z-yapiskan);inline-size:max-content;max-inline-size:calc(100% - 9rem - var(--ed6-sayac-yer));box-shadow:var(--yuk-2)}
+/* not açıkken altındaki kısayol ipucu yarım görünmesin (yer korunur, CLS yok; sayaç görünür kalır); telefonda not altta olduğundan satır kalır */
 @media (min-width:600px){
-  .ed6-yuzen-yer:has(>.ed6-yuzen:not([hidden]))+.ed6-arac-bilgi{visibility:hidden}
+  .ed6-arac-k:not(:has(>.ed6-uyari:not([hidden])))>.ed6-yuzen-yer:has(>.ed6-yuzen:not([hidden]))+.ed6-arac-bilgi>.ed6-kisayol{visibility:hidden}
+  /* akışta uyarı varken (sınır aşımı listesi, WebM notu) not akışa döner: uyarının üstüne binmez */
+  .ed6-arac-k:has(>.ed6-uyari:not([hidden]))>.ed6-yuzen-yer{position:static;grid-area:auto;block-size:auto}
+  .ed6-arac-k:has(>.ed6-uyari:not([hidden]))>.ed6-yuzen-yer>.ed6-yuzen{position:static;inline-size:auto;max-inline-size:none;box-shadow:none}
 }
 @media (max-width:599.98px){
-  .ed6-yuzen-yer>.ed6-yuzen{max-inline-size:100%}
+  .ed6-yuzen-yer>.ed6-yuzen{inset-inline-start:0;max-inline-size:100%}
   body.ed-mb-acik .ed6-yuzen-yer>.ed6-yuzen{position:fixed;inset-inline:var(--s3);inset-block-start:auto;inset-block-end:calc(var(--alt-bar) + env(safe-area-inset-bottom) + var(--s2));inline-size:auto;max-inline-size:none}
   body.ed-mb-acik .ed6-yuzen-yer .ed6-sil-geri{margin-inline-start:auto}
 }

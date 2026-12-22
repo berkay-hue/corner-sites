@@ -75,7 +75,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const beklenen = {
     "studyo.css": "f23", "studyo-kabuk.js": "f23", "hak-cip.js": "f19", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f18", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f32", "ust-hesap.js": "f24", "studyo-hesap.css": "f17",
+    "smc-hesap.js": "f32", "ust-hesap.js": "f25", "studyo-hesap.css": "f17",
     "panel.css": "f18", "studyo-kuyruk.css": "f23", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f17", "studyo-auth.css": "f14", "smc-hesap.css": "f18", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f26", "studyo-video.css": "f21", "studyo-gorsel.css": "f14", "smc-admin.js": "a45", "smc-app.css": "f5",
@@ -95,7 +95,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f1",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f17", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f30",
+    "editor.css": "f17", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f31",
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */
     "editor-iz.js": "f1",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
@@ -105,7 +105,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */
     "editor-sinyal.js": "f1", "editor-ai.js": "f1", "editor-ai-panel.js": "f8", "editor-ai-panel.css": "f5",
     /* E6a: elle kurgu (araç çubuğu, bırakma alanı, çoklu seçim) kuralları; editor.css dokunulmaz */
-    "editor-e6.css": "f6",
+    "editor-e6.css": "f7",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */

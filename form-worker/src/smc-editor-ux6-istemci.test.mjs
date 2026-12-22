@@ -2,8 +2,9 @@
 // A) E5-ek (#995'te ertelendi, karar: yol a): komut paletinde "Yeni Editör projesi" (EN "New Editor project") eylemi → /editor?yeni=1
 //    (EN /en/editor?yeni=1). Mevcut 'ed' deseniyle yalnız Editör bayrağı açık görülmüşse (sessionStorage smc-editor === '1', edAcik);
 //    kapalı / kilitli ('k') / bilinmiyorsa satır yok. Eş anlamlılar "yeni proje video kurgu montaj" / "new project video edit".
-//    Zincirleme ?v: palet-veri.js f5 → f6 (palet.js ve ust-hesap.js sabitleri), palet.js f19 → f20 (ust-hesap.js sabitleri),
-//    ust-hesap.js f23 → f24 (onu yükleyen bütün sayfalar + pin testleri).
+//    Zincirleme ?v: palet-veri.js f5 → f7 (palet.js ve ust-hesap.js sabitleri), palet.js f19 → f21 (ust-hesap.js sabitleri),
+//    ust-hesap.js f23 → f25 (onu yükleyen bütün sayfalar + pin testleri). İnceleme: Editör'ün proje listesindeyken satır sayfayı
+//    yeniden yüklemez, görünür ve etkin #ed-yeni düğmesini çalıştırır; açık projede (düğme yok) gezinme kalır.
 // Ağ yok: vm + sahte pencere; gerçek istek, AI üretimi, kredi yok.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ const PALET_JS = oku('assets/palet.js');
 const UST = oku('assets/ust-hesap.js');
 
 /* ---------- A) palet satırı (vm) ---------- */
-function paletKur({ en = false, bayrak = null, depoHata = false } = {}) {
+function paletKur({ en = false, bayrak = null, depoHata = false, edYeni = null } = {}) {
   const gidilen = [];
   const kapatildi = [];
   const depo = { getItem: (k) => { if (depoHata) throw new Error('SecurityError'); return k === 'smc-editor' ? bayrak : null; } };
@@ -27,7 +28,7 @@ function paletKur({ en = false, bayrak = null, depoHata = false } = {}) {
   vm.runInNewContext(PALET, pencere);
   const T = (tr, e) => (en ? e : tr);
   const metin = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
-  const V = pencere.ckModul['palet-veri'].kur({ T, EN: en, ORNEK: false, az: () => true, kapat: (x) => kapatildi.push(!!x), metin, $: () => null, $$: () => [] });
+  const V = pencere.ckModul['palet-veri'].kur({ T, EN: en, ORNEK: false, az: () => true, kapat: (x) => kapatildi.push(!!x), metin, $: (q) => (q === '#ed-yeni' ? edYeni : null), $$: () => [] });
   return { V, gidilen, kapatildi };
 }
 const yeniSatir = (V) => V.eylemler().find((o) => /Yeni Editör projesi|New Editor project/.test(o.ad));
@@ -87,8 +88,8 @@ test('A5 palet: satır Sayfalar grubunu değiştirmez (ray yedeği aynı), tek s
   assert.ok(ac.sayfalar().some((o) => o.yol === '/editor'));
   assert.ok(!ac.sayfalar().some((o) => /yeni=1/.test(o.yol) || /Yeni Editör/.test(o.ad)));
   assert.ok(!kapali.sayfalar().some((o) => o.yol === '/editor'));
-  assert.match(PALET, /if\(edAcik\(\)\)\{var ye=oge\(T\('Yeni Editör projesi','New Editor project'\)/);
-  assert.ok(PALET.includes("git(EN?'/en/editor?yeni=1':'/editor?yeni=1')"));
+  assert.match(PALET, /if\(edAcik\(\)\)\{var yeGit=git\([^\n]*\n\s*var ye=oge\(T\('Yeni Editör projesi','New Editor project'\)/);
+  assert.ok(PALET.includes("var yeGit=git(EN?'/en/editor?yeni=1':'/editor?yeni=1');"));
   assert.ok(!/innerHTML|insertAdjacentHTML/.test(PALET));
 });
 
@@ -103,25 +104,25 @@ function htmlDosyalar(on = '') {
   return l;
 }
 
-test('A6 ?v: palet-veri f6 (palet.js yükleyici + başlık notları), palet.js f20 ve palet-veri f6 (ust-hesap.js), eski sürüm yok', () => {
-  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f6')"), 'palet-veri başlık notu');
-  assert.ok(PALET_JS.includes("Y('palet-veri.js','f6')"));
-  assert.ok(PALET_JS.includes("ckModulAl('palet.js','f20')") && PALET_JS.includes("ckModulAl('palet-veri.js','f6')"), 'palet.js başlık notu');
-  assert.ok(!/'palet-veri\.js','f5'|'palet\.js','f19'/.test(PALET_JS));
-  assert.ok(UST.includes("Y('palet.js','f20'):import('/assets/palet.js?v=f20')"));
-  assert.ok(UST.includes("Y.MOD_V['palet.js']='f20';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f6';"));
-  assert.ok(UST.includes("ckModulAl('palet.js','f20')"), 'ust-hesap başlık notu');
-  assert.ok(!/'palet\.js','f19'|palet\.js\?v=f19|'palet-veri\.js'\]='f5'/.test(UST));
+test('A6 ?v: palet-veri f7 (palet.js yükleyici + başlık notları), palet.js f21 ve palet-veri f7 (ust-hesap.js), eski sürüm yok', () => {
+  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f7')"), 'palet-veri başlık notu');
+  assert.ok(PALET_JS.includes("Y('palet-veri.js','f7')"));
+  assert.ok(PALET_JS.includes("ckModulAl('palet.js','f21')") && PALET_JS.includes("ckModulAl('palet-veri.js','f7')"), 'palet.js başlık notu');
+  assert.ok(!/'palet-veri\.js','f[56]'|'palet\.js','f(19|20)'/.test(PALET_JS));
+  assert.ok(UST.includes("Y('palet.js','f21'):import('/assets/palet.js?v=f21')"));
+  assert.ok(UST.includes("Y.MOD_V['palet.js']='f21';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f7';"));
+  assert.ok(UST.includes("ckModulAl('palet.js','f21')"), 'ust-hesap başlık notu');
+  assert.ok(!/'palet\.js','f(19|20)'|palet\.js\?v=f(19|20)\b|'palet-veri\.js'\]='f[56]'/.test(UST));
 });
 
-test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f24 (TR + EN), tek bağlantı, f23 kalmadı', () => {
+test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f25 (TR + EN), tek bağlantı, f23/f24 kalmadı', () => {
   const l = htmlDosyalar().filter((f) => oku(f).includes('/assets/ust-hesap.js?v='));
   assert.ok(l.length >= 40, 'sayfa sayısı ' + l.length);
   assert.ok(l.includes('editor.html') && l.includes('en/editor.html') && l.includes('genel-bakis.html') && l.includes('en/overview.html'));
   for (const f of l) {
     const s = oku(f);
     assert.equal(s.split('/assets/ust-hesap.js?v=').length - 1, 1, f + ' tek bağlantı');
-    assert.ok(s.includes('/assets/ust-hesap.js?v=f24"'), f + ' f24');
+    assert.ok(s.includes('/assets/ust-hesap.js?v=f25"'), f + ' f25');
   }
 });
 
@@ -170,17 +171,17 @@ function islev(src, ad) {
   for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}') { d--; if (!d) break; } }
   return src.slice(i, j + 1);
 }
-const ARAC_ISLEV = ['el', 'dugme', 'temizle', 'ikon', 'aracKur', 'bolUyar', 'bolGizle', 'webmGizle', 'webmKapat', 'pasif', 'aracCiz', 'aracOdak', 'silGizle', 'silZamanla', 'silGoster'];
-function aracOrtam({ dil = 'tr', klipler = 3, t = 0 } = {}) {
+const ARAC_ISLEV = ['el', 'dugme', 'temizle', 'ikon', 'aracKur', 'bolUyar', 'bolGizle', 'webmGizle', 'webmKapat', 'pasif', 'aracCiz', 'aracOdak', 'silGizle', 'silZamanla', 'silGoster', 'bolZamanla'];
+function aracOrtam({ dil = 'tr', klipler = 3, t = 0, sabit = false } = {}) {
   const belge = { activeElement: null };
   belge.createElement = (tag) => { const x = new Dg(tag); x.belge = belge; return x; };
   belge.createElementNS = (ns, tag) => belge.createElement(tag);
   belge.createTextNode = (s) => ({ textContent: String(s) });
   const zaman = [], duyuru = [];
   const ctx = {
-    d: belge, kok: { smcEditorDisa: Dz, ckDuyur: (m) => duyuru.push(m) }, DIL: dil, U: {}, a: { bildir: () => {} }, C: Cz, P: { t: () => t }, AI: null,
+    d: belge, kok: { smcEditorDisa: Dz, ckDuyur: (m) => duyuru.push(m), getComputedStyle: () => ({ position: sabit ? 'fixed' : 'absolute' }) }, DIL: dil, U: {}, a: { bildir: () => {} }, C: Cz, P: { t: () => t }, AI: null,
     S: { proje: { json: { klipler: Array.from({ length: klipler }, (_, i) => ({ kaynak: 'varlik:' + (i + 1), tur: 'video', bas: 0, bit: 4, sure: 6 })) } }, sec: 0 },
-    IKON: { video: ['M0 0'] }, silZ: 0, sonDuyuru: '',
+    IKON: { video: ['M0 0'] }, silZ: 0, bolZ: 0, sonDuyuru: '',
     T: (k, p) => E.metin(dil, k, p), duyur: (m) => duyuru.push(m), duyuruBirlestir: E.duyuruBirlestir, klipUyariSatir: E.klipUyariSatir, sinirAsim: E.sinirAsim,
     kl: () => ctx.S.proje.json.klipler, geriDurum: () => ({ geri: true, yinele: false }), bolPasifDinle: () => {},
     geriAlE: () => { ctx.geriAlindi = (ctx.geriAlindi || 0) + 1; }, yineleE: () => {}, bol: () => {}, secSil: () => {},
@@ -297,30 +298,98 @@ test('B6 CSS (editor-e6.css E6 bölümü dosya sonunda): önizleme clamp(14rem, 
   const b = E6.slice(E6.indexOf('/* ---- YOL E6 (UX adım 6)'));
   assert.ok(b.length > 200 && E6.lastIndexOf('/* ----') === E6.indexOf('/* ---- YOL E6 (UX adım 6)'), 'son bölüm');
   assert.ok(b.includes('.ed8-alan{--ed6-pay:33rem}'));
-  assert.match(b, /@media \(min-width:561px\) and \(max-width:1099\.98px\)\{\.ed8-alan\{--ed6-pay:37rem\}\}/);
+  assert.match(b, /@media \(min-width:600px\) and \(max-width:1099\.98px\)\{\.ed8-alan\{--ed6-pay:37rem\}\}/, 'yan sütun editörün 600 px mobil kırılımından başlar');
+  assert.ok(!/561px/.test(b), '561 px kırılımı kalmadı');
   assert.match(b, /\.ed8-alan \.ed-onizleme \.ed-tuval\{max-height:clamp\(14rem,calc\(100vh - var\(--ed6-pay\)\),50vh\);max-height:clamp\(14rem,calc\(100dvh - var\(--ed6-pay\)\),50vh\)\}/, 'dvh + vh yedeği');
   // E6 kuralı eski 50vh/60vh kurallarından sonra gelir ve onları ezecek özgüllükte (0,3,0)
   assert.ok(E6.indexOf('.ed8-alan .ed-onizleme .ed-tuval') > E6.indexOf('.ed8-alan.ed8-genis .ed-tuval{max-height:50vh}'));
-  assert.match(b, /@media \(min-width:561px\)\{\n  \.ed8-alan \.ed-duzen\{grid-template-columns:minmax\(0,1fr\) minmax\(12rem,15rem\)\}/);
-  assert.ok(b.includes('.ed6-arac-k{position:relative}'));
+  assert.match(b, /@media \(min-width:600px\)\{\n  \.ed8-alan \.ed-duzen\{grid-template-columns:minmax\(0,1fr\) minmax\(12rem,15rem\)\}/);
+  assert.ok(!/data-oran/.test(b), '16:9 için ayrı düzen yok (denendi, çizelgeyi ilk ekrandan çıkarıyordu)');
+  assert.ok(b.includes('.ed6-arac-k{position:relative;--ed6-sayac-yer:5.5rem}'));
   assert.ok(b.includes('.ed6-yuzen-yer{position:absolute;grid-area:2 / 1;inset-block-start:0;inset-inline:0;block-size:0}'), 'ızgarada akış dışı: fazladan boşluk yok');
-  assert.match(b, /\.ed6-yuzen-yer>\.ed6-yuzen\{position:absolute;[^}]*z-index:var\(--ck-z-yapiskan\);[^}]*max-inline-size:calc\(100% - 9rem\)/);
+  assert.match(b, /\.ed6-yuzen-yer>\.ed6-yuzen\{position:absolute;inset-block-start:0;inset-inline-start:var\(--ed6-sayac-yer\);z-index:var\(--ck-z-yapiskan\);[^}]*max-inline-size:calc\(100% - 9rem - var\(--ed6-sayac-yer\)\)/, 'not sayacın sağından başlar');
   assert.match(b, /body\.ed-mb-acik \.ed6-yuzen-yer>\.ed6-yuzen\{position:fixed;[^}]*inset-block-end:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom\) \+ var\(--s2\)\)/);
-  assert.ok(b.includes('.ed6-yuzen-yer:has(>.ed6-yuzen:not([hidden]))+.ed6-arac-bilgi{visibility:hidden}'));
+  assert.ok(b.includes('.ed6-arac-k:not(:has(>.ed6-uyari:not([hidden])))>.ed6-yuzen-yer:has(>.ed6-yuzen:not([hidden]))+.ed6-arac-bilgi>.ed6-kisayol{visibility:hidden}'), 'uyarı yokken yalnız kısayol ipucu gizlenir, sayaç kalır');
+  // akışta uyarı (sınır aşımı listesi, WebM notu) varken not akışa döner (uyarıyı örtmez), bilgi satırı gizlenmez
+  assert.ok(b.includes('.ed6-arac-k:has(>.ed6-uyari:not([hidden]))>.ed6-yuzen-yer{position:static;grid-area:auto;block-size:auto}'));
+  assert.ok(b.includes('.ed6-arac-k:has(>.ed6-uyari:not([hidden]))>.ed6-yuzen-yer>.ed6-yuzen{position:static;'));
   assert.match(b, /@media \(pointer:coarse\),\(max-width:560px\)\{\n  \.ed6-miknatis\{display:none\}/);
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(b), 'renk sabiti yok');
   assert.ok(!/z-index:\s*\d/.test(b), 'z-index token');
   assert.ok(!/(warn|danger|accent)/.test(b.replace(/\/\*[\s\S]*?\*\//g, '')), 'uyarı rengi kabuk sınıfından (.ed6-uyari), burada renk verilmez');
 });
 
-test('B7 ?v: editor.js f30, editor-e6.css f6 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f30 '));
-  assert.ok(E6.startsWith('/* editor-e6.css?v=f6 '));
+test('B7 ?v: editor.js f31, editor-e6.css f7 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(ED.startsWith('/* editor.js?v=f31 '));
+  assert.ok(E6.startsWith('/* editor-e6.css?v=f7 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f30" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor-e6.css?v=f6"').length - 1, 1, f);
-    assert.ok(!/\/assets\/editor\.js\?v=f29"|\/assets\/editor-e6\.css\?v=f5"/.test(h), f + ' eski ?v');
+    assert.equal(h.split('/assets/editor.js?v=f31" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor-e6.css?v=f7"').length - 1, 1, f);
+    assert.ok(!/\/assets\/editor\.js\?v=f(29|30)"|\/assets\/editor-e6\.css\?v=f[56]"/.test(h), f + ' eski ?v');
     assert.ok(h.includes('/assets/editor-iz.js?v=f1"') && h.includes('/assets/editor.css?v=f17"'), f + ' öbür ?v değişmedi');
   }
+});
+
+/* ---------- İnceleme düzeltmeleri (UX adım 6 inceleme) ---------- */
+test('B8 sayaç bilgi satırının başında kalır (yüzen not onun sağından başlar, sayaç gizlenmez); araç çubuğuna taşınmaz (EN satırı sarılırdı)', () => {
+  for (const dil of ['tr', 'en']) {
+    const { A } = aracOrtam({ dil, klipler: 41 });
+    const [bar, , bilgi] = A.k.children;
+    assert.equal(bilgi.children[0], A.sayac, 'bilgi satırının ilk öğesi');
+    assert.ok(!bar.children.includes(A.sayac));
+    assert.equal(bar.children[bar.children.length - 1], A.mk);
+    assert.ok(A.sayac.classList.contains('ed6-sayac--asim'));
+  }
+});
+
+test('B9 EN sınır aşımında tek fazla klip: "Delete 1 clip" (çoğul hatası yok); TR metin aynı', () => {
+  const { A } = aracOrtam({ dil: 'en', klipler: 41 });
+  assert.match(A.uy.textContent, /Delete 1 clip to export\./);
+  assert.ok(!/Delete 1 clips/.test(A.uy.textContent));
+  const en2 = aracOrtam({ dil: 'en', klipler: 42 }).A;
+  assert.match(en2.uy.textContent, /Delete 2 clips to export\./);
+  assert.match(aracOrtam({ klipler: 41 }).A.uy.textContent, /Dışa aktarmak için 1 klibi sil\./);
+});
+
+test('B10 telefonda (not sabit konumda) "Bu konumda bölünemez" 8 sn sonra kalkar, fare üstündeyken bekler; masaüstünde zamanlayıcı yok', () => {
+  const m = aracOrtam();
+  m.cagir('bolUyar()');
+  assert.equal(m.A.bn.hidden, false);
+  assert.ok(!m.zaman.some(([, ms]) => ms === 8000), 'masaüstünde sonraki işleme dek kalır (E8 A5)');
+  const t = aracOrtam({ sabit: true });
+  t.cagir('bolUyar()');
+  assert.equal(t.A.bn.hidden, false);
+  let son = t.zaman[t.zaman.length - 1];
+  assert.equal(son[1], 8000);
+  t.A.bn.matches = () => true; son[0]();
+  assert.equal(t.A.bn.hidden, false, 'fare üstündeyken kalır');
+  son = t.zaman[t.zaman.length - 1]; assert.equal(son[1], 8000, 'yeniden kurulur');
+  t.A.bn.matches = () => false; son[0]();
+  assert.equal(t.A.bn.hidden, true);
+  assert.equal(t.A.bn.textContent, '');
+  assert.match(islev(ED, 'bolGizle'), /if\(bolZ\)\{clearTimeout\(bolZ\);bolZ=0\}/, 'gizlerken zamanlayıcı temizlenir');
+});
+
+test('B11 mıknatıs açıklamasında Mac tuşu (Option); görünür metin aynı', () => {
+  assert.match(E.M.tr.miknatis_aciklama, /Alt’ı \(Mac’te Option\)/);
+  assert.match(E.M.en.miknatis_aciklama, /Hold Alt \(Option on Mac\)/);
+  assert.equal(E.M.tr.miknatis, 'Mıknatıs açık · Alt ile kapat');
+});
+
+test('A8 palet: Editör proje listesindeyken satır sayfayı yeniden yüklemez, görünür ve etkin #ed-yeni çalışır; pasif ya da görünmezse gezinir', () => {
+  const tik = [];
+  const dg = (o = {}) => ({ getClientRects: () => (o.gizli ? [] : [1]), getAttribute: (k) => (k === 'aria-disabled' && o.pasif ? 'true' : null), disabled: false, click: () => tik.push(1) });
+  let r = paletKur({ bayrak: '1', edYeni: dg() });
+  yeniSatir(r.V).calis();
+  assert.equal(tik.length, 1); assert.deepEqual(r.gidilen, []); assert.deepEqual(r.kapatildi, [true]);
+  for (const o of [{ gizli: true }, { pasif: true }]) {
+    r = paletKur({ bayrak: '1', edYeni: dg(o) });
+    yeniSatir(r.V).calis();
+    assert.deepEqual(r.gidilen, ['/editor?yeni=1'], JSON.stringify(o));
+  }
+  assert.equal(tik.length, 1);
+  r = paletKur({ en: true, bayrak: '1' });
+  yeniSatir(r.V).calis();
+  assert.deepEqual(r.gidilen, ['/en/editor?yeni=1'], 'açık projede (düğme yok) gezinme');
 });
