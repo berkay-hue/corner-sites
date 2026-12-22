@@ -254,11 +254,13 @@
 @media (hover:hover) and (pointer:fine){.av-ilerle-dugme:hover:not([aria-current])::before{background:var(--edge)}}
 @media (pointer:coarse){.av-ilerle-dugme{height:var(--dokunma)}}
 /* puan turu 2 (dokunmatik): kutucuğun dokunma alanı etiket satırının tamamı (≥44 px yükseklik, tam genişlik; kutu 24 px);
-   "Bağlı hesaplar" gibi satır içi bağlantılar 44 px yükseklikte dokunma alanı alır */
+   "Bağlı hesaplar" gibi satır içi bağlantılar 44 px yükseklikte dokunma alanı alır — görünmez ::after ile, satır yüksekliği
+   ve metin akışı değişmez (inceleme: inline-flex + min-height paragrafı şişiriyordu) */
 @media (pointer:coarse){
   #aivideo-kok .onay{grid-template-columns:var(--s6) minmax(0,1fr);align-items:center;min-height:var(--dokunma)}
   #aivideo-kok .onay input{width:var(--s6);height:var(--s6);margin:0}
-  .av-bag{display:inline-flex;align-items:center;min-height:var(--dokunma)}
+  .av-bag{position:relative}
+  .av-bag::after{content:"";position:absolute;inset-inline:0;top:50%;height:var(--dokunma);transform:translateY(-50%)}
 }
 /* puan turu 2: AI Video ve Viral Pro girdileri her genişlikte 16 px (stüdyonun masaüstü 14 px'i yalnız bu sayfada ezilir; ≤860 px zaten 16) */
 #icerik :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea){font-size:var(--fs-16)}
@@ -273,6 +275,7 @@
 @media (max-width:640px){ /* puan turu 2: dar ekranda durum metni kesilmez — kendi satırında tam görünür, düğmeler altında tek satır */
   .av-cubuk{gap:var(--s1) var(--s2);padding-inline:var(--s3)}
   .av-cubuk .av-cubuk-durum{flex:1 1 100%}
+  .av-cubuk .av-cubuk-durum:empty{flex:0 0 0} /* boş durum ayrı satır tutmaz (role=status: display:none değil, duyuru kaybolmasın) */
   .av-cubuk-eylem{flex:1 1 auto;flex-wrap:nowrap}
   .av-cubuk .btn{white-space:nowrap}
 }

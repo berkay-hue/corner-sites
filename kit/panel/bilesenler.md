@@ -401,7 +401,7 @@ Klavye:
 | Tuş | Etki |
 |---|---|
 | Enter / Space | Paneli açar / kapatır |
-| ↓ (tetikleyicide) | Açar ve ilk `.ck-acilir__oge`'ye odaklanır; panel açıksa ilk öğeye geçer (1.3.1) |
+| ↓ (tetikleyicide) | Açar ve paneldeki ilk odaklanabilir öğeye odaklanır (`data-ck-acilir-liste` ile ilk `.ck-acilir__oge`); panel açıksa aynı hedefe geçer (1.3.1) |
 | ↑ (tetikleyicide, panel açıkken) | Son öğeye geçer (1.3.1) |
 | ↓ / ↑ (panelde) | Öğeler arasında döner |
 | Home / End (panelde, odak öğedeyken) | İlk / son öğe (1.3.1) |

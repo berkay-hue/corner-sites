@@ -356,11 +356,14 @@
     btn.addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       var acik = acikPanel && acikPanel.btn === btn;
-      // Kapalı: ↓ açar + ilk öğe (eskisi gibi). Açık (1.3.1): ↓ ilk, ↑ son öğeye odaklanır (önceden hiçbir şey yapmıyordu).
+      // Kapalı: ↓ açar + paneldeki ilk odaklanabilir (1.3.0 ile aynı; -liste'de ilk öğe). Açık (1.3.1): ↓ aynı hedefe,
+      // ↑ son öğeye odaklanır (önceden hiçbir şey yapmıyordu). Özniteliksiz panelde (hesap menüsü: tema seçici öğelerden
+      // önce) ↓ hedefi değişmez — öncesindeki kontrol atlanmaz.
       if (!acik && e.key === 'ArrowUp') return;
       e.preventDefault();
       if (!acik) btn.click();
-      ogeOdak(e.key === 'ArrowUp');
+      if (e.key === 'ArrowUp' || btn.hasAttribute('data-ck-acilir-liste')) { ogeOdak(e.key === 'ArrowUp'); return; }
+      var ilk = odaklanabilir(p)[0]; if (ilk) ilk.focus();
     });
     p.addEventListener('keydown', function (e) {
       var k = e.key;

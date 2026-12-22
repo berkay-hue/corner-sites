@@ -1,4 +1,7 @@
-/* varlik-sayfa.js?v=f12 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f13 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f13 (puan turu 2 inceleme): "Geri al" toast'ları süresiz (kit varsayılanı: eylemli toast kapatılana kadar kalır; WCAG 2.2.1,
+   8 sn süre sabiti kalktı — AI Video taslak çöpü emsali); Düzenle diyaloğu açılınca odak Ad kutusunda (Vazgeç değil); kapalı
+   (404) durumda eski durum satırı temizlenir; çöp kotası satırı adet_max yoksa sayıyı tek başına yazar.
    f12 (puan turu 2): "Geri al" toast'larında #971'in noktasiz() yaması kalktı — çift nokta kit 1.3.1'de kökten düzeldi
    (canlı bölge metin noktalamayla bitiyorsa ek nokta koymaz); ⋯ ve Sırala menüleri data-ck-acilir-liste (klavyeyle açılınca odak ilk
    öğeye, açıkken ↓/↑ öğelere); kalan resmî iki metin "sen" diline (Virgülle ayır, Tekrar boşalt).
@@ -65,7 +68,6 @@ var TUR_AD={logo:L('Logo','Logo'),gorsel:L('Görsel','Image'),video:L('Video','V
 /* K1: plan sırası Tümü | Görsel | Video | Logo | Belge (sunucu türü pdf) */
 var SUZ=[['tumu',L('Tümü','All')],['gorsel',TUR_AD.gorsel],['video',TUR_AD.video],['logo',TUR_AD.logo],['pdf',L('Belge','Document')]];
 var KABUL='image/png,image/jpeg,image/webp,image/svg+xml,video/mp4,video/quicktime,video/webm,application/pdf,.svg,.mov';
-var GERI_SURE=8000;
 
 var KUYRUK=EN?'/en/publish-queue':'/yayin-kuyrugu';
 function ornekVeri(){
@@ -451,7 +453,7 @@ window.smcKutuphaneBasla=function(a){
       if(no!==istekNo)return false;
       siraGuncelle();
       izgara.removeAttribute('aria-busy');dahaB.removeAttribute('aria-busy');
-      if(j&&j._s===404){kapaliK.hidden=false;kilitK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;return}
+      if(j&&j._s===404){durum.textContent='';kapaliK.hidden=false;kilitK.hidden=true;hataK.hidden=true;ana.hidden=true;copK.hidden=true;return}
       if(proMu(j)){kilitGoster();return}
       if(!j||j.ok===false||!Array.isArray(j.varliklar)){
         j=j||{};
@@ -631,7 +633,7 @@ window.smcKutuphaneBasla=function(a){
       if(hata)hataYaz(hata);
       else if(copa.length){
         var cm=copa.length===1?L('Dosya çöp kutusuna taşındı.','File moved to trash.'):L(copa.length+' dosya çöp kutusuna taşındı.',copa.length+' files moved to trash.');
-        if(CK&&typeof CK.toast==='function')CK.toast({metin:cm,tur:'basari',eylem:L('Geri al','Undo'),eylemFn:function(){geriAlCalis(copa)},sure:GERI_SURE,odakGeri:h});
+        if(CK&&typeof CK.toast==='function')CK.toast({metin:cm,tur:'basari',eylem:L('Geri al','Undo'),eylemFn:function(){geriAlCalis(copa)},odakGeri:h});
         else a.bildir(cm,'ok');
       }
       else a.bildir(silinen===1?L('Dosya silindi.','File deleted.'):L(silinen+' dosya silindi.',silinen+' files deleted.'),'ok');
@@ -683,7 +685,7 @@ window.smcKutuphaneBasla=function(a){
       if(tasinan.length){
         var metin=tasinan.length===1?L('“'+adlar[tasinan[0]]+'” çöp kutusuna taşındı.','“'+adlar[tasinan[0]]+'” moved to trash.')
           :L(tasinan.length+' dosya çöp kutusuna taşındı.',tasinan.length+' files moved to trash.');
-        if(CK&&typeof CK.toast==='function')CK.toast({metin:metin,tur:'basari',eylem:L('Geri al','Undo'),eylemFn:function(){geriAlCalis(tasinan)},sure:GERI_SURE,odakGeri:h});
+        if(CK&&typeof CK.toast==='function')CK.toast({metin:metin,tur:'basari',eylem:L('Geri al','Undo'),eylemFn:function(){geriAlCalis(tasinan)},odakGeri:h});
         else a.bildir(metin,'ok');
       }
       if(h)h.focus({focusVisible:false});
@@ -754,8 +756,9 @@ window.smcKutuphaneBasla=function(a){
     copDaha.hidden=!copSonraki;
     var ck=VC&&VC.copKota();
     copKotaM.hidden=!ck;
-    if(ck)copKotaM.textContent=L('Çöp kutusu: '+ck.adet+' / '+ck.adet_max+' dosya, '+V.boyutYaz(ck.bayt,DIL)+' / '+V.boyutYaz(ck.bayt_max,DIL)+'. Dolunca en eski dosyalar kalıcı olarak silinir.',
-      'Trash: '+ck.adet+' / '+ck.adet_max+' files, '+V.boyutYaz(ck.bayt,DIL)+' / '+V.boyutYaz(ck.bayt_max,DIL)+'. When it is full, the oldest files are deleted permanently.');
+    var ckA=ck&&(ck.adet_max?ck.adet+' / '+ck.adet_max:String(ck.adet)),ckB=ck&&(ck.bayt_max?V.boyutYaz(ck.bayt,DIL)+' / '+V.boyutYaz(ck.bayt_max,DIL):V.boyutYaz(ck.bayt,DIL));
+    if(ck)copKotaM.textContent=L('Çöp kutusu: '+ckA+' dosya, '+ckB+'. Dolunca en eski dosyalar kalıcı olarak silinir.',
+      'Trash: '+ckA+' files, '+ckB+'. When it is full, the oldest files are deleted permanently.');
     if(S.gorunum==='cop')durum.textContent=S.ara?sonucMetni(gor.length):L('Çöp kutusunda '+gor.length+' dosya.',gor.length===1?'1 file in the trash.':gor.length+' files in the trash.');
   }
   function copYukle(devam){
@@ -891,7 +894,7 @@ window.smcKutuphaneBasla=function(a){
   var duzHata=duzForm?el('p','ck-hata',null,{role:'alert',id:'vk-duz-hata'}):null;
   if(duzHata){duzHata.hidden=true;duzForm.insertBefore(duzHata,duzForm.firstChild)}
   function duzHataYaz(m){if(!duzHata)return;duzHata.textContent=m||'';duzHata.hidden=!m}
-  function duzAc(id,tetik){var v=bul(id);if(!v||!dDuz)return;duzId=id;duzAd.value=str(v.ad);duzEt.value=V.etiketAyir(v.etiket).liste.join(', ');alanHata(duzAd,'');alanHata(duzEt,'');duzHataYaz('');a.dlgAc(dDuz,tetik)}
+  function duzAc(id,tetik){var v=bul(id);if(!v||!dDuz)return;duzId=id;duzAd.value=str(v.ad);duzEt.value=V.etiketAyir(v.etiket).liste.join(', ');alanHata(duzAd,'');alanHata(duzEt,'');duzHataYaz('');a.dlgAc(dDuz,tetik);if(dDuz.open)duzAd.focus()}
   if(duzForm)duzForm.addEventListener('submit',function(e){
     e.preventDefault();var b=$('button[type="submit"]',duzForm);if(a.bosMu(b))return;
     var ad=V.adTemiz(duzAd.value),et=V.etiketAyir(duzEt.value);alanHata(duzAd,'');alanHata(duzEt,'');duzHataYaz('');

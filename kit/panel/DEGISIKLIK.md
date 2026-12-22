@@ -204,12 +204,13 @@ kusurları. Uygulama tarafı bulgusu değil; token, sınıf ve öznitelikler de�
 
 ## Tur 4 — 22.12.2026 (kit 1.3.0 → 1.3.1, yalnız `js/bilesenler.js`)
 
-Girdi: SMC Kütüphane sayfa puanlaması (puan turu 2). Kit bileşeninden kaynaklanan iki bulgu; token, sınıf ve CSS değişmedi.
+Girdi: SMC Kütüphane sayfa puanlaması (puan turu 2). Kit bileşeninden kaynaklanan iki bulgu ve bir inceleme düzeltmesi; token, sınıf ve CSS değişmedi.
 
 | # | Belirti | Kök neden | Karar |
 |---|---|---|---|
 | 1 | Ekran okuyucu "Çöp kutusuna taşındı.. Geri al düğmesi bildirimde." okuyor | Canlı bölge metne koşulsuz `'. ' + eylem` ekliyordu | Uygulandı: metin `. ! ? … :` ile bitiyorsa yalnız boşluk; uygulamadaki nokta silme yamaları kaldırılabilir |
 | 2 | ⋯ menüsünde ok tuşları çalışmıyor, açılınca odak menüye geçmiyor | Enter/Space ile açılınca odak tetikleyicide kalıyor, açık paneldeyken tetikleyicide ↓ yok sayılıyordu | Uygulandı: açıkken ↓/↑ ilk/son öğe, panelde Home/End; isteğe bağlı `data-ck-acilir-liste` klavyeyle açılışta odağı ilk öğeye taşır (ayrı öznitelik: `data-ck-acilir`'e verilen değer kitin bağlama işaretiyle çakışıyor, panel bağlanmıyordu; tarayıcıda yakalandı). Varsayılan disclosure davranışı (odak tetikleyicide) değişmedi: içinde tema seçici gibi kontroller olan panellerde (hesap menüsü) odak taşımak yanlış olurdu |
+| 3 | (inceleme) Kapalı panelde ↓ ilk `.ck-acilir__oge`'ye gidiyordu: hesap menüsünde öğelerden önceki tema seçici atlanıyordu | İlk taslakta kapalı ↓ dalı da öğe süzgecinden geçiyordu | Düzeltildi: özniteliksiz panelde kapalı/açık ↓ 1.3.0 hedefi (ilk odaklanabilir); öğe süzgeci yalnız `-liste` ve ↑ için |
 
 ### Kontroller
 

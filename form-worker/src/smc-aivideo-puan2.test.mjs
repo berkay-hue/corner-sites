@@ -30,31 +30,53 @@ function fonk(ad) {
 test('(f) acBoya: önce boyar, düzenleyiciyi bir sonraki boyamadan sonra kurar, çift tık yok', () => {
   const kod = fonk('acBoya');
   const acilan = [], rafK = [], zamanK = [];
-  const b = { at: {}, textContent: 'Aç', getAttribute(k) { return this.at[k] ?? null; }, setAttribute(k, v) { this.at[k] = String(v); } };
-  const ctx = { w: { requestAnimationFrame: (f) => rafK.push(f) }, setTimeout: (f) => zamanK.push(f), T: (tr) => tr, acTaslak: (t) => acilan.push(t) };
-  vm.runInNewContext(kod + ';this.acBoya=acBoya', ctx);
-  ctx.acBoya(b, { id: 1 });
+  const dugmeY = (ad) => ({ at: { 'aria-label': 'Aç: ' + ad }, textContent: 'Aç', getAttribute(k) { return this.at[k] ?? null; }, setAttribute(k, v) { this.at[k] = String(v); }, removeAttribute(k) { delete this.at[k]; } });
+  const b = dugmeY('A'), b2 = dugmeY('B'), duyulan = [];
+  let atar = false;
+  const ctx = { w: { requestAnimationFrame: (f) => rafK.push(f) }, setTimeout: (f) => zamanK.push(f), T: (tr) => tr, duyur: (m) => duyulan.push(m),
+    acTaslak: (t, s, sonra) => { if (atar) throw new Error('x'); acilan.push(t.id); sonra(); } };
+  vm.runInNewContext('var acilan=0;' + kod + ';this.acBoya=acBoya', ctx);
+  const t1 = { id: 1, film: { baslik: 'A' } }, t2 = { id: 2, film: { baslik: 'B' } };
+  ctx.acBoya(b, t1);
   assert.equal(b.textContent, 'Açılıyor…');
   assert.equal(b.at['aria-busy'], 'true');
+  assert.equal(b.at['aria-label'], 'Açılıyor: A', 'ekran okuyucu da "Açılıyor" duyar');
   assert.equal(acilan.length, 0, 'tık anında düzenleyici kurulmaz');
-  ctx.acBoya(b, { id: 1 });
-  assert.equal(rafK.length, 1, 'ikinci tık yok sayılır');
+  ctx.acBoya(b, t1);
+  ctx.acBoya(b2, t2);
+  assert.equal(rafK.length, 1, 'ikinci tık ve aynı karede başka Aç yok sayılır (tek bekçi)');
+  assert.equal(b2.textContent, 'Aç');
   rafK[0]();
   assert.equal(acilan.length, 0, 'rAF içinde de kurulmaz (boyama önce)');
   zamanK[0]();
-  assert.deepEqual(acilan, [{ id: 1 }]);
+  assert.deepEqual(acilan, [1]);
+  assert.equal(b.textContent, 'Aç', 'bitince düğme eski hâline döner');
+  assert.equal(b.at['aria-busy'], undefined);
+  assert.equal(b.at['aria-label'], 'Aç: A');
+  // hata: düğme geri yüklenir, duyurulur, bekçi bırakılır
+  atar = true; ctx.acBoya(b2, t2); rafK[1](); zamanK[1]();
+  assert.equal(b2.textContent, 'Aç'); assert.equal(b2.at['aria-busy'], undefined); assert.equal(duyulan.length, 1);
+  // ertelenen anda kilit (mesgul) varsa açılmaz, düğme geri yüklenir
+  atar = false; let kilit = false; ctx.acBoya(b2, t2, () => kilit); kilit = true; rafK[2](); zamanK[2]();
+  assert.deepEqual(acilan, [1]); assert.equal(b2.textContent, 'Aç');
+  ctx.acBoya(b2, t2); rafK[3](); zamanK[3]();
+  assert.deepEqual(acilan, [1, 2], 'bekçi her yolda bırakılır');
+});
+
+test('(f) acTaslak logo yolunda sözünü döndürür (eşzamansız hata acBoya\'ya ulaşır)', () => {
+  assert.ok(fonk('acTaslak').includes('if(t.logo)return logoDogrula(t.logo).then(go,function(){go(null)});go(null)}'));
 });
 
 test('(f) üç "Aç" yolu acBoya kullanır; son taslaklar kilit korumasını korur', () => {
   assert.equal((JS.match(/ac=dugme\(T\('Aç','Open'\),'btn-cizgi btn-kucuk',function\(\)\{acBoya\(ac,t\)\}\)/g) || []).length, 2);
-  assert.ok(JS.includes("b=dugme(t.film.baslik,'btn-cizgi btn-kucuk',function(){if(!mesgul)acBoya(b,t)})"));
+  assert.ok(JS.includes("b=dugme(t.film.baslik,'btn-cizgi btn-kucuk',function(){if(!mesgul)acBoya(b,t,function(){return mesgul})})"));
   assert.doesNotMatch(JS.replace(fonk('acBoya'), ''), /function\(\)\{acTaslak\(t\)\}/, 'tıkta doğrudan eşzamanlı açılış kalmadı');
 });
 
 test('(k) boş taslak listesinde tek birincil eylem', () => {
   const t = fonk('taslaklar');
   assert.ok(t.includes("gd=dugme(T('Geri','Back'),'btn-cizgi',function(){baslangic(geri)});sira.appendChild(gd);"));
-  assert.ok(t.includes("gd.className='btn '+(bos.hidden?'btn-cizgi':'btn-ana');gd.textContent=bos.hidden?T('Geri','Back'):T('Video oluştur','Create a video');"));
+  assert.ok(t.includes("gd.className='btn '+(bos.hidden?'btn-cizgi':'btn-ana');gd.textContent=bos.hidden?T('Geri','Back'):T('Video oluştur','Create video');"));
   assert.ok(t.indexOf('bos.hidden=!!(l.length||bk.length);') < t.indexOf("gd.className="), 'durum önce hesaplanır');
 });
 
@@ -71,7 +93,15 @@ test('(h) /ai-video: Editör + Kütüphane görünür başlar; hak-cip kurallar�
 
 test('(j)(l) CSS: dokunma alanları, dar çubuk, 16 px girdiler', () => {
   const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(css, /@media \(pointer:coarse\)\{\s*#aivideo-kok \.onay\{grid-template-columns:var\(--s6\) minmax\(0,1fr\);align-items:center;min-height:var\(--dokunma\)\}\s*#aivideo-kok \.onay input\{width:var\(--s6\);height:var\(--s6\);margin:0\}\s*\.av-bag\{display:inline-flex;align-items:center;min-height:var\(--dokunma\)\}\s*\}/);
+  assert.match(css, /@media \(pointer:coarse\)\{\s*#aivideo-kok \.onay\{grid-template-columns:var\(--s6\) minmax\(0,1fr\);align-items:center;min-height:var\(--dokunma\)\}\s*#aivideo-kok \.onay input\{width:var\(--s6\);height:var\(--s6\);margin:0\}\s*\.av-bag\{position:relative\}\s*\.av-bag::after\{content:"";position:absolute;inset-inline:0;top:50%;height:var\(--dokunma\);transform:translateY\(-50%\)\}\s*\}/);
+  assert.doesNotMatch(css, /\.av-bag\{display:inline-flex/, 'inceleme: paragraf satırı şişmez');
+  assert.match(css, /@media \(max-width:640px\)\{[^}]*\}\s*\.av-cubuk \.av-cubuk-durum\{flex:1 1 100%\}\s*\.av-cubuk \.av-cubuk-durum:empty\{flex:0 0 0\}/, 'inceleme: boş durum satır tutmaz, canlı bölge kalır');
   assert.ok(css.includes('#icerik :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea){font-size:var(--fs-16)}'));
   assert.doesNotMatch(css, /text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal/);
+});
+
+test('(inceleme) plan isteği hatasında odak hata notuna (422 dahil; geçersiz çıktı yoluyla aynı)', () => {
+  assert.ok(JS.includes("}catch(_){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}},function(r){"));
+  assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r));not.focus();"));
+  assert.ok(JS.includes("var not=el('p','not');not.hidden=true;not.tabIndex=-1;"));
 });

@@ -8,8 +8,10 @@ Yama (yalnız `js/bilesenler.js`; token, sınıf ve CSS değişmez, geriye uyuml
 
 - **Toast canlı bölgesi:** eylemli toast'ta metin noktalamayla (`. ! ? … :`) bitiyorsa araya ikinci nokta girmez
   ("Taşındı.. Geri al düğmesi bildirimde." → "Taşındı. Geri al düğmesi bildirimde."). Görünen metin aynı.
-- **Açılır panel klavyesi:** panel açıkken tetikleyicide ↓ ilk, ↑ son `.ck-acilir__oge`'ye odaklanır (önceden hiçbir
-  şey yapmıyordu; Enter ile açan kullanıcı öğelere oklarla geçemiyordu). Panelde odak bir öğedeyken Home/End ilk/son öğe.
+- **Açılır panel klavyesi:** panel açıkken tetikleyicide ↓ kapalıyken gittiği yere (paneldeki ilk odaklanabilir;
+  `-liste`'de ilk öğe), ↑ son `.ck-acilir__oge`'ye odaklanır (önceden açıkken hiçbir şey yapmıyordu; Enter ile açan
+  kullanıcı öğelere oklarla geçemiyordu). Panelde odak bir öğedeyken Home/End ilk/son öğe. Kapalı paneldeki ↓ hedefi
+  1.3.0 ile aynı: özniteliksiz panelde öğelerden önceki kontrol (hesap menüsündeki tema seçici) atlanmaz.
 - **İsteğe bağlı `data-ck-acilir-liste`:** salt eylem listesi olan panellerde (⋯ menüsü, Sırala) tetikleyiciye
   `data-ck-acilir` ile birlikte yazılır; klavyeyle (Enter/Space) açılınca odak ilk öğeye geçer. Özniteliksiz panel
   eskisi gibi disclosure (odak tetikleyicide). Ayrı öznitelik zorunlu: `data-ck-acilir`'e değer verilirse kit onu
