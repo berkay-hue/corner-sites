@@ -1,6 +1,8 @@
-/* editor.css?v=f13 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f14 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
+   f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
+     dönme simgesi genişlik değiştirmez (simge yeri boşta iç boşlukta saklı; 320 px EN'de "Export MP4" alt satıra kayıp geri gelmez).
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -242,3 +244,9 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-sec-alt .ed6-sec-cok{margin-inline-start:auto}
 .ed-sec-alt .ed6-sec-cok[hidden],.ed-sec-daha[hidden]{display:none}
 .ed-sec-daha{justify-self:start;align-self:flex-start;margin-block-start:var(--s2)}
+/* inceleme: seçim çubuğu ve alt bilgi tek yapışkan dip; uzun Kütüphanede "N öğeyi ekle" kaydırmadan görünür (editor-e6.css çubuk kuralı içeride ezilir) */
+.ed-sec-dip{position:sticky;inset-block-end:0;z-index:var(--ck-z-yapiskan);display:grid;gap:var(--s2);padding-block:var(--s2);background:var(--surface);border-block-start:1px solid var(--line)}
+.ed-sec-dip .ed6-sec-cubuk{position:static;padding:0;border-block-start:0;background:none}
+/* inceleme: Kaydet meşgulken (aria-busy) dönme simgesi + aralık genişliği boşta iç boşlukta saklı; düğme genişliği iki durumda eş (satır kaymaz) */
+.ed-kayit>.btn{padding-inline:calc(var(--s3) + (var(--s4) + var(--s1b)) / 2)} /* lint-izin: meşgul simgesi (--s4) + boşluğu (--s1b) iki yana yarı yarıya; belirteçten türer, ölçek adımı değil */
+.ed-kayit>.btn[aria-busy="true"]{padding-inline:var(--s3)}

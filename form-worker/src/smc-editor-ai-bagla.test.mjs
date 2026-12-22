@@ -41,7 +41,7 @@ function islev(src, ad) {
 // ───────────────────────── sayfalar: betik sırası + ?v ─────────────────────────
 
 const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor.js'];
-const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f5', 'editor.js': 'f20', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f5', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f7' };
+const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f6', 'editor.js': 'f21', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f5', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f7' };
 
 for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
   test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f3 editor.css'ten sonra; satır içi betik yok`, () => {
@@ -54,22 +54,22 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f30, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f30'), edi = h.indexOf('/assets/editor.js?v=f20');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f30'), edi = h.indexOf('/assets/editor.js?v=f21');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f30 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
-    // CSS: editor.css f13 sonra editor-ai-panel.css f3 (her biri bir kez)
+    // CSS: editor.css f14 sonra editor-ai-panel.css f3 (her biri bir kez)
     const css = [...h.matchAll(/<link rel="stylesheet" href="\/assets\/([\w-]+\.css)\?v=(\w+)">/g)].map((m) => m[1] + '@' + m[2]);
-    const i1 = css.indexOf('editor.css@f13'), i2 = css.indexOf('editor-ai-panel.css@f3');
+    const i1 = css.indexOf('editor.css@f14'), i2 = css.indexOf('editor-ai-panel.css@f3');
     assert.ok(i1 >= 0 && i2 === i1 + 1, 'editor-ai-panel.css editor.css ardından: ' + css.join(','));
     assert.equal(h.split('editor-ai-panel.css').length - 1, 1);
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(h), 'satır içi stil/olay yok');
   });
 }
 
-test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f5, öteki AI modülleri f1)', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f20'));
+test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f6, öteki AI modülleri f1)', () => {
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f21'));
   for (const f of ['editor-sinyal.js', 'editor-ai.js']) assert.ok(oku('assets/' + f).startsWith('/* ' + f + '?v=f1'), f);
-  assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f5'), 'editor-ai-panel.js');
+  assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f6'), 'editor-ai-panel.js');
   assert.ok(oku('assets/editor-ai-panel.css').startsWith('/* editor-ai-panel.css?v=f3'));
 });
 

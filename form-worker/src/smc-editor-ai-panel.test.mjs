@@ -577,7 +577,10 @@ test("geri al/yinele: kısayollar (metin alanında ve pencere açıkken yok), d�
   const a = kurulum({ proje: PROJE_AI() });
   // UX adım 1 (E1): panelde ayrı Geri al düğmesi yok (araç çubuğundaki Geri al AI.geriAl çağırır); aynı denetim durum()/geriAl() ile
   assert.ok(!a.q("eap-geri"));
-  const geri = { get disabled() { return !a.p.durum().geri; }, click() { a.p.geriAl(); } }, yin = a.q("eap-yinele");
+  // UX adım 1 inceleme: paneldeki tek başına Yinele de kalktı (araç çubuğundaki Yinele AI.yinele çağırır); denetim durum()/yinele() ile
+  assert.ok(!a.q("eap-yinele"));
+  const geri = { get disabled() { return !a.p.durum().geri; }, click() { a.p.geriAl(); } },
+    yin = { get disabled() { return !a.p.durum().yinele; }, click() { a.p.yinele(); } };
   assert.equal(geri.disabled, true); assert.equal(yin.disabled, true);
   // 60 elle değişiklik
   for (let i = 0; i < 60; i++) {

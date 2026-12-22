@@ -1,7 +1,9 @@
-/* editor.js?v=f20 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f21 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
+   f21 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dipte (.ed-sec-dip; uzun Kütüphanede "N öğeyi ekle" hep görünür, dibin
+     altında kalan odaklı öğe görünür alana kaydırılır), tekil "Öğeyi ekle", aynı metinle biten ikinci kayıtta durum yeniden duyurulur.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -215,7 +217,7 @@ var M={tr:{
   cok_secili:'{n} klip seçili; Sil hepsini kaldırır',
   sil_geri:'Klip silindi.',
   sec_cok:'{n} öğeyi ekle',
-  sec_cok_1:'1 öğeyi ekle',
+  sec_cok_1:'Öğeyi ekle',
   sec_secildi:'{n} öğe seçildi',
   sec_ipucu:'Tıklayarak birden fazla seç; çift tık ya da Enter seçtiklerinle birlikte bunu da hemen ekler.',
   sec_yok:'Eklemek için seç',
@@ -2135,7 +2137,10 @@ function basla(a){
           p.surum=y.surum;p.kayitli=gonderilen;p.kayitliAd=govde.ad!=null?govde.ad:p.kayitliAd;
           if(j.proje.updated_at)p.updated_at=j.proje.updated_at;
           S.kayitSaat=saatYaz();   // UX adım 1 (E1): başarı kabuk bandına değil durum alanına ("Kaydedildi · 14:05")
+          var kdEl=U.kayitDurum,kdOnce=kdEl?kdEl.textContent:'';
           S.kaydedildi=true;kirliKur();
+          /* inceleme: aynı dakikada ikinci kayıtta metin değişmez, aria-live duyurmaz; kısa boşaltıp yeniden yazılır (kutu sabit ölçülü, kayma yok) */
+          if(kdEl&&kdEl.textContent===kdOnce&&kdOnce){kdEl.textContent='';setTimeout(function(){if(kdEl.isConnected&&U.kayitDurum===kdEl)kirliKur()},120)}
           if(AI)AI.kaydedildi();
           if(bd.uyari)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari');
           return;
@@ -2177,8 +2182,14 @@ function basla(a){
       secCokB=dugme('btn btn-ana ed6-sec-cok',T('sec_yok'),{'aria-disabled':'true','data-ck-birincil':'','aria-describedby':'ed6-sec-sayi'});
       secCubuk.appendChild(el('p','ince ed6-sec-ipucu',T('sec_ipucu'),{id:'ed6-sec-ipucu'}));
       secCubuk.appendChild(secSayi);
-      if(dAlt&&dAlt.parentNode){dAlt.parentNode.insertBefore(secCubuk,dAlt);dAlt.appendChild(secCokB)}
+      /* inceleme: seçim çubuğu ve alt bilgi tek yapışkan dipte (.ed-sec-dip); "N öğeyi ekle" uzun Kütüphanede de kaydırmadan görünür */
+      var secDip=el('div','ed-sec-dip');
+      if(dAlt&&dAlt.parentNode){dAlt.parentNode.insertBefore(secDip,dAlt);secDip.appendChild(secCubuk);secDip.appendChild(dAlt);dAlt.appendChild(secCokB)}
       secCokB.addEventListener('click',function(){if(secCokB.getAttribute('aria-disabled')==='true')return;secHepsiEkle()});
+      /* yapışkan dibin altında kalan odaklı öğe (ızgara düğmesi, "Daha fazla göster") görünür alana kaydırılır (odak örtülmez) */
+      secDlg.addEventListener('focusin',function(ev){var h=ev.target;
+        if(!h||!secDip.isConnected||secDip.contains(h)||typeof h.getBoundingClientRect!=='function'||typeof h.scrollIntoView!=='function')return;
+        if(h.getBoundingClientRect().bottom>secDip.getBoundingClientRect().top)h.scrollIntoView({block:'center'})});
     }
     function secCiz(){
       if(!secIz)return;

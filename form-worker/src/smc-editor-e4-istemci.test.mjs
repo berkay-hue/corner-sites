@@ -364,13 +364,13 @@ test('Puan 3 pencere: iptal edilemeyen Esc (Chrome: araya etkinleşme girmeyen i
   assert.equal(cagri.iptal, 1);
 });
 
-test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f13', () => {
+test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f14', () => {
   const ECSS = oku('assets/editor.css');
   const i = ECSS.indexOf('@media (pointer:coarse),(max-width:560px)');
   assert.ok(i > 0, 'dokunmatik blok var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
   assert.match(blok, /\.ed-e2-kutu,\.ed-seg>\[role="radio"\]\{min-block-size:var\(--dokunma\)\}/);
-  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f13"').length - 1, 1);
+  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f14"').length - 1, 1);
 });
 
 test('Puan 3 inceleme: iş bitmişken (bitti/hata/ayar) iptal edilemeyen Esc pencereyi close olayı olmadan kapatırsa durum olaydan sonra kapali, odak tetiğe; close geldiyse dokunulmaz', () => {
@@ -452,9 +452,9 @@ test('Puan 3 inceleme: yeniden açılış onay düzeni çizilmiş ve "Aktarmaya 
   assert.equal(belge.activeElement, $('ed-dp-x'));
 });
 
-test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f13', () => {
+test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f14', () => {
   const ECSS = oku('assets/editor.css');
-  assert.ok(ECSS.startsWith('/* editor.css?v=f13'));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f14'));
   const i = ECSS.indexOf('@media (forced-colors:active)');
   assert.ok(i > 0, 'forced-colors bloğu var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
@@ -820,7 +820,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
     assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f3">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
     assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f7'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f7') < i('/assets/editor.js?v=f20'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f7') < i('/assets/editor.js?v=f21'));
     assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f3'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {
@@ -849,7 +849,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
 });
 
 test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bildirimleri, boş durumlar; pencere yoksa eski yol', () => {
-  assert.match(ED, /^\/\* editor\.js\?v=f20 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f21 /);
   assert.match(ED, /var DP=kok\.smcEditorDisaPencere\?kok\.smcEditorDisaPencere\.kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,/);
   // başlamama nedeni (a.bildir metni) pencereye döner; a.bildir her durumda geri yüklenir
   assert.ok(ED.includes("baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}}"));

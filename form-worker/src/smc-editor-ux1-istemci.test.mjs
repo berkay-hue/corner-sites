@@ -5,6 +5,8 @@
 //     Kaydet temizken ikincil, kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır);
 // (3) liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif + nedeni yazılı (aria-describedby), bırakma notunda WebP,
 //     AI panelinin ikinci Geri al düğmesi (.eap-geri) kalktı (araç çubuğundaki Geri al AI.geriAl çağırır).
+// İnceleme: seçici dipi yapışkan (+ odak kaydırma), Kaydet meşgulken genişlik sabit, aynı metinli kayıt yeniden duyurulur,
+//     paneldeki tek başına Yinele kalktı (araç çubuğu çifti kalır), tekil "Öğeyi ekle".
 // Ağ yok.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,7 +69,8 @@ test('CSS alt bilgi: tek satır (nowrap), Kapat solda, birincil sağda; gizli bi
 test('seçici JS: birincil alt bilgiye eklenir (data-ck-birincil, 0 seçimde aria-disabled + neden metnine bağlı); boş Kütüphanede gizli', () => {
   assert.ok(ciplak.includes("secCokB=dugme('btn btn-ana ed6-sec-cok',T('sec_yok'),{'aria-disabled':'true','data-ck-birincil':'','aria-describedby':'ed6-sec-sayi'})"));
   assert.ok(ciplak.includes("secSayi=el('p','ince ed6-sec-sayi',T('sec_neden'),{role:'status',id:'ed6-sec-sayi'})"));
-  assert.ok(ciplak.includes('dAlt.parentNode.insertBefore(secCubuk,dAlt);dAlt.appendChild(secCokB)'), 'birincil Kapat ile aynı satırda');
+  assert.ok(ciplak.includes("var secDip=el('div','ed-sec-dip');"));
+  assert.ok(ciplak.includes('dAlt.parentNode.insertBefore(secDip,dAlt);secDip.appendChild(secCubuk);secDip.appendChild(dAlt);dAlt.appendChild(secCokB)'), 'birincil Kapat ile aynı satırda, ikisi tek yapışkan dipte');
   assert.ok(!ciplak.includes('secCubuk.appendChild(secCokB)'), 'birincil artık ipucu çubuğunda değil');
   assert.ok(ciplak.includes("var sm=n?T('sec_secildi',{n:n}):T('sec_neden')"), '0 seçimde neden yazılı');
   assert.ok(ciplak.includes("secCokB.textContent=n?(n===1?T('sec_cok_1'):T('sec_cok',{n:n})):T('sec_yok')"));
@@ -77,7 +80,7 @@ test('seçici JS: birincil alt bilgiye eklenir (data-ck-birincil, 0 seçimde ari
 test('seçici metinleri TR (sen dili) / EN: "N öğeyi ekle", tekil, neden', () => {
   assert.equal(E.metin('tr', 'sec_cok', { n: 2 }), '2 öğeyi ekle');
   assert.equal(E.metin('en', 'sec_cok', { n: 2 }), 'Add 2 items');
-  assert.equal(E.metin('tr', 'sec_cok_1'), '1 öğeyi ekle');
+  assert.equal(E.metin('tr', 'sec_cok_1'), 'Öğeyi ekle');
   assert.equal(E.metin('en', 'sec_cok_1'), 'Add 1 item');
   assert.equal(E.metin('tr', 'sec_neden'), 'Henüz seçim yok. Eklemek için en az bir öğe seç.');
   assert.equal(E.metin('en', 'sec_neden'), 'Nothing selected yet. Select at least one item to add.');
@@ -153,20 +156,54 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
   assert.ok(!AIPc.includes('eap-geri'));
   assert.ok(!/geri_al:|kisayol_geri:/.test(AIPc), 'kullanılmayan metinler kalktı');
   assert.ok(/function geriAl\(\)/.test(AIPc));
-  assert.ok(AIPc.includes('[kurgulaB,yineleB,gecB]'));
+  assert.ok(AIPc.includes('[kurgulaB,gecB]'));
+  assert.ok(!AIPc.includes('eap-yinele') && !/yineleB/.test(AIPc), 'panelde tek başına Yinele yok (araç çubuğu Geri al/Yinele çifti kalır)');
+  assert.ok(!/kisayol_yinele:|\byinele:'/.test(AIPc), 'kullanılmayan Yinele metinleri kalktı');
+  assert.ok(/function yinele\(\)/.test(AIPc), 'yinele() API durur');
+  assert.ok(/AI\.yinele\(\)/.test(ciplak), 'araç çubuğu Yinele AI paneline devreder');
   assert.ok(/AI\.geriAl\(\)/.test(ciplak), 'editör geri al AI paneline devreder');
   // Düzelt düğmesi davranışı (E8 A3, kilitsiz 0'da etkin) bu adımda değişmedi
   assert.ok(AIPc.includes('duzeltB'));
 });
 
-test('?v: editor.css f13, editor.js f20, editor-ai-panel.js f5 — başlıklar ve TR/EN sayfalarda tek', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f13 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f20 '));
-  assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f5 '));
+test('?v: editor.css f14, editor.js f21, editor-ai-panel.js f6 — başlıklar ve TR/EN sayfalarda tek', () => {
+  assert.ok(CSS.startsWith('/* editor.css?v=f14 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f21 '));
+  assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f6 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.css?v=f13"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f20" defer').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor-ai-panel.js?v=f5" defer').length - 1, 1, dil);
-    assert.ok(!/editor\.css\?v=f12"|editor\.js\?v=f19"|editor-ai-panel\.js\?v=f4"/.test(H), dil + ' eski ?v yok');
+    assert.equal(H.split('/assets/editor.css?v=f14"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f21" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor-ai-panel.js?v=f6" defer').length - 1, 1, dil);
+    assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }
+});
+
+/* ---------- inceleme düzeltmeleri ---------- */
+test('seçici: seçim çubuğu + alt bilgi tek yapışkan dipte (uzun Kütüphanede "N öğeyi ekle" kaydırmadan görünür)', () => {
+  const dip = CSSc.match(/\.ed-sec-dip\{([^}]*)\}/);
+  assert.ok(dip, '.ed-sec-dip kuralı');
+  assert.ok(/position:sticky/.test(dip[1]) && /inset-block-end:0/.test(dip[1]) && /background:var\(--surface\)/.test(dip[1]));
+  assert.ok(/z-index:var\(--ck-z-yapiskan\)/.test(dip[1]), 'z-index belirteçle');
+  assert.ok(CSSc.includes('.ed-sec-dip .ed6-sec-cubuk{position:static;padding:0;border-block-start:0;background:none}'), 'iç içe ikinci yapışkan yok');
+  assert.ok(CSS.indexOf('/* ---------------- UX adım 1 (E1) ---------------- */') < CSS.indexOf('.ed-sec-dip{'));
+});
+
+test('seçici: dipin altında kalan odak ortaya kaydırılır (focusin; dipin kendi öğeleri ve eksik API korunur)', () => {
+  assert.ok(ciplak.includes("secDlg.addEventListener('focusin',function(ev){var h=ev.target;"));
+  assert.ok(ciplak.includes("if(!h||!secDip.isConnected||secDip.contains(h)||typeof h.getBoundingClientRect!=='function'||typeof h.scrollIntoView!=='function')return;"));
+  assert.ok(ciplak.includes("if(h.getBoundingClientRect().bottom>secDip.getBoundingClientRect().top)h.scrollIntoView({block:'center'})"));
+});
+
+test('Kaydet: meşgulken (dönen simge) genişlik sabit — boşta yarım simge+boşluk kadar fazladan iç boşluk', () => {
+  assert.ok(CSSc.includes('.ed-kayit>.btn{padding-inline:calc(var(--s3) + (var(--s4) + var(--s1b)) / 2)}'));
+  assert.ok(CSSc.includes('.ed-kayit>.btn[aria-busy="true"]{padding-inline:var(--s3)}'));
+  assert.ok(CSSc.indexOf('.ed-kayit>.btn{') < CSSc.indexOf('.ed-kayit>.btn[aria-busy="true"]{'), 'meşgul kuralı sonra');
+});
+
+test('kayıt başarısı: metin aynı kalırsa (aynı dakikada ikinci kayıt) alan boşaltılıp yeniden yazılır → yeniden duyurulur', () => {
+  assert.ok(ciplak.includes("var kdEl=U.kayitDurum,kdOnce=kdEl?kdEl.textContent:'';"));
+  const i = ciplak.indexOf("var kdEl=U.kayitDurum,kdOnce=kdEl?kdEl.textContent:'';");
+  const j = ciplak.indexOf('S.kaydedildi=true;kirliKur();', i);
+  assert.ok(j > i && j - i < 200, 'önceki metin kirliKur’dan önce alınır');
+  assert.ok(ciplak.includes("if(kdEl&&kdEl.textContent===kdOnce&&kdOnce){kdEl.textContent='';setTimeout(function(){if(kdEl.isConnected&&U.kayitDurum===kdEl)kirliKur()},120)}"));
 });
