@@ -1,6 +1,7 @@
 // node --test src/aivideo-viral-yaratici.test.mjs — Yaratıcı + Viral birlikte (Berkay: "viral videolar standart ile yapılır bilgisini
 // verelim; yaratıcı + viral de olabilsin"). #921'deki karşılıklı dışlama kalktı: Viral anahtarı kip seçiciden bağımsızdır.
-//   1) kipAnahtar: iki ipucu hep görünür (not + yarBirlikte: varsayılan Standart, Yaratıcıyla birlikte iki düşüm); disabled yazılmaz;
+//   1) kipAnahtar: UX bölüm 3 (G4-3) — tek satır hep görünür (kisa: deneysel + maliyet), "Daha fazla" açılımında nasil + yarBirlikte
+//      (varsayılan Standart, Yaratıcıyla birlikte iki düşüm); üçü de aria-describedby'de; disabled yazılmaz;
 //      yaratici/degisti yok
 //   2) OZ.kip().sec(deger): programatik seçim (başka akışlar kullanır) değişmedi
 //   3) uçtan uca (gerçek tarzKip + kipAnahtar + kip seçici): Yaratıcı seçmek Viral işaretini kaldırmaz; Yaratıcıda Viral işaretlemek
@@ -41,28 +42,39 @@ function sahteDom() {
     appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, fn) { this.on[t] = fn; } });
   return { createElement: el, createTextNode: (t) => ({ text: t }) };
 }
-const parcala = (k) => ({ inp: k.kok.children[0].children[0], ipucu: k.kok.children[1], yarIpucu: k.kok.children[2] });
+const parcala = (k) => ({ inp: k.kok.children[0].children[0], ipucu: k.kok.children[1].children[0], daha: k.kok.children[1].children[1], panel: k.kok.children[2],
+  nasil: k.kok.children[2].children[0], yarIpucu: k.kok.children[2].children[1] });
 
 /* ---------- 1) kipAnahtar ---------- */
-test("kipAnahtar: TR/EN yarBirlikte metni birebir; iki ipucu hep görünür ve aria-describedby'de; eski dışlama anahtarları yok", () => {
+test("kipAnahtar: TR/EN yarBirlikte metni birebir; tek satır görünür + Daha fazla açılımı, üç metin aria-describedby'de; eski dışlama anahtarları yok", () => {
   assert.equal(VR.KIP_METIN.tr.yarBirlikte, "Viral video varsayılan olarak Standart modla üretilir. Yaratıcı ile birlikte seçersen Yaratıcı kredisi ve 1 Viral hakkı düşer.");
   assert.equal(VR.KIP_METIN.en.yarBirlikte, "Viral videos are made in Standard mode by default. If you pick it with Creative, Creative credits and 1 Viral credit are used.");
   for (const L of ["tr", "en"]) for (const a of ["yarNot", "stdDuyur", "yarDuyur"]) assert.equal(VR.KIP_METIN[L][a], undefined, L + " " + a);
   assert.deepEqual(Object.keys(VR.KIP_METIN.tr).sort(), Object.keys(VR.KIP_METIN.en).sort(), "TR/EN anahtarları eş");
   for (const en of [false, true]) {
     const M = VR.KIP_METIN[en ? "en" : "tr"];
-    const k = VR.kipAnahtar(sahteDom(), en), { inp, ipucu, yarIpucu } = parcala(k);
+    const k = VR.kipAnahtar(sahteDom(), en), { inp, ipucu, daha, panel, nasil, yarIpucu } = parcala(k);
     assert.deepEqual(Object.keys(k).sort(), ["goster", "isaretle", "kok", "viral"], "yaratici/degisti yok");
     assert.equal(k.kok.children.length, 4, "F18-14: 4. çocuk gizli Hak al ipucu");
     assert.equal(k.kok.children[3].hidden, true);
     assert.equal(k.kok.children[3].children[0].href, en ? "/en/checkout?urun=paket" : "/odeme?urun=paket");
-    assert.equal(ipucu.textContent, M.not);
+    assert.equal(k.kok.children[0].className, "ck-onay", "G4-2: kit onay kutusu");
+    assert.equal(k.kok.children[1].className, "av-viral-satir");
+    assert.equal(ipucu.textContent, M.kisa);
     assert.equal(ipucu.attrs.id ?? ipucu.id, "av-viral-kip-not");
+    assert.equal(ipucu.hidden, false, "tek satır hep görünür");
+    assert.equal(daha.tagName, "button"); assert.equal(daha.type, "button"); assert.equal(daha.textContent, M.daha);
+    assert.equal(daha.className, "btn btn-hafif btn-kucuk av-viral-daha");
+    assert.equal(daha.attrs["aria-expanded"], "false"); assert.equal(daha.attrs["aria-controls"], "av-viral-kip-daha"); assert.equal(daha.attrs["aria-label"], M.dahaAd);
+    assert.ok(M.dahaAd.toLocaleLowerCase(en ? "en" : "tr").includes(M.daha.toLocaleLowerCase(en ? "en" : "tr")), "görünür ad erişilebilir adın içinde (2.5.3)");
+    assert.equal(panel.id, "av-viral-kip-daha"); assert.equal(panel.hidden, true, "Daha fazla başta kapalı");
+    assert.equal(nasil.textContent, M.nasil); assert.equal(nasil.id, "av-viral-kip-nasil");
     assert.equal(yarIpucu.textContent, M.yarBirlikte);
     assert.equal(yarIpucu.id, "av-viral-kip-yar");
     assert.equal(yarIpucu.className, "ipucu");
-    assert.equal(yarIpucu.hidden, false, "her zaman görünür (kök görünürken)");
-    assert.equal(inp.attrs["aria-describedby"], "av-viral-kip-not av-viral-kip-yar");
+    daha.on.click(); assert.equal(panel.hidden, false); assert.equal(daha.attrs["aria-expanded"], "true");
+    daha.on.click(); assert.equal(panel.hidden, true); assert.equal(daha.attrs["aria-expanded"], "false");
+    assert.equal(inp.attrs["aria-describedby"], "av-viral-kip-not av-viral-kip-nasil av-viral-kip-yar");
     assert.deepEqual(Object.keys(inp.on), [], "change dinleyicisi yok (kipe dokunmaz)");
     assert.equal(k.viral(), false, "gizliyken seçim yok");
     k.isaretle(true);
@@ -157,7 +169,7 @@ test("uçtan uca: Yaratıcı seçmek Viral işaretini korur; Yaratıcıda Viral 
     assert.equal(inp.checked, true, "Viral işareti kalmaz kalkmaz");
     assert.equal(ctx.vrA.viral(), true);
     assert.deepEqual(duyurular, [tarzNot()], "yalnız Stil notu duyurulur");
-    assert.equal(ipucu.textContent, M.not, "ipucu kipten bağımsız");
+    assert.equal(ipucu.textContent, M.kisa, "ipucu kipten bağımsız");
     assert.equal(yarIpucu.textContent, M.yarBirlikte);
     assert.equal(inp.disabled, false);
     assert.deepEqual(govdeKur(ctx), { mod: "plan", kip: "yaratici", viral: true });

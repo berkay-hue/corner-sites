@@ -6,7 +6,7 @@
    F18-3: Viral kip anahtarı (kipAnahtar; yalnız aivideo_kredi.viral varsa ve kilitli değilse görünür), B kancası değişimi
    (kancaDegistir/kancaDugme) ve viral hata metinleri. /gen/quota isteği sayfa başına bir kez (quotaAl, paylaşılan söz).
    Yaratıcı + Viral: anahtar Standart ve Yaratıcı kiple birlikte seçilebilir (birbirini kapatmaz); varsayılan Standart'tır,
-   Yaratıcıyla birlikte gövde kip:'yaratici' + viral:true olur, Yaratıcı kredisi ve 1 Viral hakkı düşer (ipucu hep görünür).
+   Yaratıcıyla birlikte gövde kip:'yaratici' + viral:true olur, Yaratıcı kredisi ve 1 Viral hakkı düşer (ipucu "Daha fazla" içinde; maliyet satırı hep görünür).
    F18-14: viral.satin_al varsa (ödeme açık) kart doğrudan uygulama içi ödeme sayfasına bağlanır (/odeme?urun=paket&paket=…,
    EN /en/checkout; satin_al.ek ise aylık ek paket /odeme?urun=ek); yoksa iletişim formu yedeği kalır. Kart tüm kilitsiz planlarda
    bakiye 0 iken; bakiye > 0 iken kip anahtarının altında "Hak al" (#av-viral-al). Dönüş ?viral=tamam|ek|bekliyor|hata →
@@ -32,13 +32,17 @@
   };
   /* F18-3: viral kip metinleri; puan/kanca seçimi her yerde "deneysel, garanti değil" */
   var KIP_METIN = {
-    tr: { etiket: 'Viral video (deneysel)', not: 'Kısa sahneler ve 3–5 kanca adayından seçilen açılış. Viral seçimi deneyseldir, garanti değildir. Viral hakkından 1 düşer.',
+    /* UX bölüm 3 (G4-3): eski tek "not" iki parça: kisa (deneysel + maliyet, anahtarın altında hep görünür) ve nasil ("Daha fazla"
+       içinde, yarBirlikte ile). Cümleler aynen; maliyet metni değişmedi */
+    tr: { etiket: 'Viral video (deneysel)', kisa: 'Viral seçimi deneyseldir, garanti değildir. Viral hakkından 1 düşer.',
+      nasil: 'Kısa sahneler ve 3–5 kanca adayından seçilen açılış.', daha: 'Daha fazla', dahaAd: 'Viral video hakkında daha fazla',
       b: 'B kancasını dene', a: 'A kancasına dön', kancaNot: 'Kanca seçimi deneysel, garanti değil.',
       bDuyur: 'B kancası açılış sahnesine kondu.', aDuyur: 'A kancası geri kondu.',
       viral_hak: 'Viral video hakkın kalmadı.', viral_kilit: 'Viral video deneme hesabında ve süresi biten denemede açık değil.',
       isleniyor: 'Bu proje için viral video zaten hazırlanıyor; biraz sonra tekrar dene.',
       yarBirlikte: 'Viral video varsayılan olarak Standart modla üretilir. Yaratıcı ile birlikte seçersen Yaratıcı kredisi ve 1 Viral hakkı düşer.' },
-    en: { etiket: 'Viral video (experimental)', not: 'Short scenes and an opening picked from 3–5 hook candidates. The viral choice is experimental, not a guarantee. Uses 1 Viral video.',
+    en: { etiket: 'Viral video (experimental)', kisa: 'The viral choice is experimental, not a guarantee. Uses 1 Viral video.',
+      nasil: 'Short scenes and an opening picked from 3–5 hook candidates.', daha: 'More', dahaAd: 'More about viral video',
       b: 'Try hook B', a: 'Back to hook A', kancaNot: 'Hook choice is experimental, not a guarantee.',
       bDuyur: 'Hook B is now in the opening scene.', aDuyur: 'Hook A is back.',
       viral_hak: 'You have no Viral videos left.', viral_kilit: 'Viral video is not available on the demo or an ended trial.',
@@ -134,16 +138,26 @@
     return !!v && typeof v === 'object' && v.kilitli !== true;
   }
   /* kipAnahtar(d, en) → { kok, viral(), goster(b), isaretle(b) }; gizli başlar. Kip seçiciden bağımsızdır: Standart ve Yaratıcıyla
-     birlikte seçilebilir, hiç pasifleşmez. İki ipucu hep görünür: davranış notu + Standart varsayılanı / Yaratıcıyla birlikte maliyet. */
+     birlikte seçilebilir, hiç pasifleşmez. UX bölüm 3 (G4-2, G4-3): kutu kit ck-onay; altında tek satır (deneysel + maliyet, hep görünür)
+     + "Daha fazla" açılımı (aria-expanded/aria-controls): nasıl çalışır + Yaratıcıyla birlikte maliyet. Üç metin de aria-describedby'de. */
   function kipAnahtar(d, en) {
     var M = KIP_METIN[en ? 'en' : 'tr'];
     var kok = d.createElement('div'); kok.className = 'av-viral-kip'; kok.hidden = true;
     var lb = d.createElement('label'), inp = d.createElement('input');
+    lb.className = 'ck-onay';
     inp.type = 'checkbox'; inp.id = 'av-viral-kip'; inp.name = 'viral';
     lb.appendChild(inp); lb.appendChild(d.createTextNode(' ' + M.etiket)); kok.appendChild(lb);
-    var p = d.createElement('p'); p.className = 'ipucu'; p.id = 'av-viral-kip-not'; p.textContent = M.not; kok.appendChild(p);
-    var py = d.createElement('p'); py.className = 'ipucu'; py.id = 'av-viral-kip-yar'; py.textContent = M.yarBirlikte; kok.appendChild(py);
-    inp.setAttribute('aria-describedby', 'av-viral-kip-not av-viral-kip-yar');
+    var sat = d.createElement('div'); sat.className = 'av-viral-satir';
+    var p = d.createElement('p'); p.className = 'ipucu'; p.id = 'av-viral-kip-not'; p.textContent = M.kisa; sat.appendChild(p);
+    var db = d.createElement('button'); db.type = 'button'; db.className = 'btn btn-hafif btn-kucuk av-viral-daha'; db.textContent = M.daha;
+    db.setAttribute('aria-expanded', 'false'); db.setAttribute('aria-controls', 'av-viral-kip-daha'); db.setAttribute('aria-label', M.dahaAd);
+    sat.appendChild(db); kok.appendChild(sat);
+    var ic = d.createElement('div'); ic.className = 'av-viral-daha-ic'; ic.id = 'av-viral-kip-daha'; ic.hidden = true;
+    var pn = d.createElement('p'); pn.className = 'ipucu'; pn.id = 'av-viral-kip-nasil'; pn.textContent = M.nasil; ic.appendChild(pn);
+    var py = d.createElement('p'); py.className = 'ipucu'; py.id = 'av-viral-kip-yar'; py.textContent = M.yarBirlikte; ic.appendChild(py);
+    kok.appendChild(ic);
+    db.addEventListener('click', function () { ic.hidden = !ic.hidden; db.setAttribute('aria-expanded', ic.hidden ? 'false' : 'true'); });
+    inp.setAttribute('aria-describedby', 'av-viral-kip-not av-viral-kip-nasil av-viral-kip-yar');
     /* F18-14: bakiye > 0 iken "Hak al" (paket seçimi ödeme sayfasında); quota gelince HA_YAZ ile açılır */
     var hk = d.createElement('p'); hk.className = 'ipucu av-viral-al-k'; hk.hidden = true;
     var ha = d.createElement('a'); ha.id = 'av-viral-al'; ha.href = odemeYolu(en, 'urun=paket'); ha.textContent = METIN[en ? 'en' : 'tr'].hakAl;

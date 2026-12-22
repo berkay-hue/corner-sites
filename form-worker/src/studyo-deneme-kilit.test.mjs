@@ -89,7 +89,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f58", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-liste.js": "f2", "aivideo.css": "f40", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f59", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-liste.js": "f2", "aivideo.css": "f41", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f16", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
@@ -111,7 +111,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
-    "aivideo-brif.js": "f4",
+    "aivideo-brif.js": "f5",
+    /* UX bölüm 3: Ayrıntılar üç fieldset + kit kontrolleri (brif önünde, aivideo.js öncesi) */
+    "aivideo-ayrinti.js": "f1",
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f7", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */

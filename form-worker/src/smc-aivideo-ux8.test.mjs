@@ -252,7 +252,8 @@ test('B01-2/3 bağlantı: aivideo.js kontrolleri ikon düğmesi, sıra Önceki �
 test('CSS UX bölüm 8: dosya sonunda; birincil sağa yaslı, ≤640 tek satır; not/araç [hidden]; çip nötr, yıldız amber; yalnız token', () => {
   const i = CSS.indexOf('/* ---------- UX bölüm 8');
   assert.ok(i > CSS.indexOf('/* ---------- UX bölüm 15'), 'dosyanın sonunda');
-  const B = CSS.slice(i);
+  /* bölüm 3 (UX bölüm 3) sonradan dosya sonuna eklendi: blok bir sonraki bölüm başlığında biter */
+  const j = CSS.indexOf('/* ---------- UX bölüm', i + 10), B = CSS.slice(i, j > i ? j : undefined);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index|!important/.test(B));
   assert.match(B, /\.av-cubuk \.av-cubuk-oynat\{margin-inline-start:auto\}/);
   const m = B.slice(B.indexOf('@media (max-width:640px)'));
@@ -284,9 +285,9 @@ test('CSS UX bölüm 8: dosya sonunda; birincil sağa yaslı, ≤640 tek satır;
 test('?v: aivideo.js f58, aivideo.css f40, aivideo-arayuz.js f16, aivideo-puan.js f7 (TR + EN); eski sürüm yok; etiket kataloğu f1', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f58"', '/assets/aivideo.css?v=f40"', '/assets/aivideo-arayuz.js?v=f16"', '/assets/aivideo-puan.js?v=f7"', '/assets/aivideo-puan-etiket.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f59"', '/assets/aivideo.css?v=f41"', '/assets/aivideo-arayuz.js?v=f16"', '/assets/aivideo-puan.js?v=f7"', '/assets/aivideo-puan-etiket.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
     for (const s of ['aivideo.js?v=f56"', 'aivideo.js?v=f57"', 'aivideo.css?v=f38"', 'aivideo.css?v=f39"', 'aivideo-arayuz.js?v=f14"', 'aivideo-arayuz.js?v=f15"', 'aivideo-puan.js?v=f5"', 'aivideo-puan.js?v=f6"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f16') < H.indexOf('/assets/aivideo-puan.js?v=f7') && H.indexOf('/assets/aivideo-puan.js?v=f7') < H.indexOf('/assets/aivideo-brif.js?v=') && H.indexOf('/assets/aivideo-brif.js?v=') < H.indexOf('/assets/aivideo.js?v=f58'), h + ' sıra');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f16') < H.indexOf('/assets/aivideo-puan.js?v=f7') && H.indexOf('/assets/aivideo-puan.js?v=f7') < H.indexOf('/assets/aivideo-brif.js?v=') && H.indexOf('/assets/aivideo-brif.js?v=') < H.indexOf('/assets/aivideo.js?v=f59'), h + ' sıra');
   }
 });
 

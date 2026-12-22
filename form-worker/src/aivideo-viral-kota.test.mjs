@@ -434,7 +434,7 @@ test("istemci aivideo-viral.js: kart kilitsiz planda bakiye 0 + alan varken; ba�
   assert.deepEqual(ana(AV.METIN.en.donus), ana(AV.METIN.tr.donus));
   const kaynak = SITE("assets/aivideo-viral.js");
   assert.ok(!/innerHTML\s*=/.test(kaynak), "innerHTML yok");
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f7" defer><\/script>/, p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f8" defer><\/script>/, p);
 });
 
 test("fiyat sayfaları: Viral paket notu gizli başlar, fiyatlar VIRAL_PAKET ile aynı (TR TL, EN USD, KDV dahil); yönetim formu yüklenir", () => {

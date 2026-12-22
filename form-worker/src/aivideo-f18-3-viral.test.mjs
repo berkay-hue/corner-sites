@@ -448,7 +448,10 @@ test("istemci kipGoster/kipAnahtar: viral alanı yoksa ya da kilitliyse gizli; s
   }
   for (const L of ["tr", "en"]) {
     const M = VR.KIP_METIN[L];
-    assert.match(M.not, L === "tr" ? /deneysel.*garanti değildir/ : /experimental, not a guarantee/);
+    /* UX bölüm 3 (G4-3): eski "not" iki parça; deneysel uyarısı + maliyet görünür satırda (kisa), cümleler aynen */
+    assert.equal(M.not, undefined);
+    assert.match(M.kisa, L === "tr" ? /deneyseldir, garanti değildir\. Viral hakkından 1 düşer\.$/ : /experimental, not a guarantee\. Uses 1 Viral video\.$/);
+    assert.equal(M.nasil, L === "tr" ? "Kısa sahneler ve 3–5 kanca adayından seçilen açılış." : "Short scenes and an opening picked from 3–5 hook candidates.");
     assert.match(M.kancaNot, L === "tr" ? /deneysel, garanti değil/ : /experimental, not a guarantee/);
   }
 });
@@ -508,7 +511,7 @@ test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası
   assert.match(JS, /VRM\.filmIsle\(r\.film,y\)/);
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
-    assert.ok(H.includes('/assets/aivideo-viral.js?v=f7"'), h);
+    assert.ok(H.includes('/assets/aivideo-viral.js?v=f8"'), h);
     assert.ok(H.includes('/assets/aivideo-disa.js?v=f13"'), h);
     assert.ok(H.indexOf("/assets/aivideo-viral.js?v=") < H.indexOf("/assets/aivideo.js?v="), h);
   }

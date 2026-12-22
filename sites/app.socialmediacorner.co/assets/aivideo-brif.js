@@ -1,6 +1,7 @@
 /* SMC AI Video — Brif ayrıntıları + yazı tabloları (F12-6). window.SmcAvBrif; Node'da module.exports (testler).
    KOD/HATA/GUNLUK/AI_HATA: aivideo.js'in kalite kodu ve hata metni tabloları (aivideo.js ≤900 satır sınırı için aynen taşındı).
-   form({EN}) → { kok, goster(y), anlik(), geri(x), doldur(brif), oku() }: Ayrıntılar içindeki kapalı "Brif ayrıntıları" bölümü:
+   form({EN}) → { kok, goster(y), anlik(), geri(x), doldur(brif), oku() }: Ayrıntılar › İçerik grubundaki "Yaratıcı mod için brif" bölümü
+   (UX bölüm 3 G4-4: iç içe açılır değil; başlıklı düz grup, role=group + aria-labelledby; madde sayıları her listenin başlığında):
    ana mesajlar ≤3, aynen kullanılacak ifadeler ≤4, görsel fikirler ≤5, şekil dili, foto hissi. Yalnız Yaratıcı kipte görünür ve
    oku() plan gövdesine brif_ek olarak gider. Sınırlar sunucunun BRIF_SINIR'ı ile aynı; istemci kırpar, sunucu 400 dönmez.
    Madde rozetleri: kullanıcının eklediği ve sunucunun konudan çıkardığı ifadeler "senin ifaden", modelin önerileri "öneri".
@@ -76,9 +77,8 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
   function form(o) {
     const EN = !!(o && o.EN), d = EN ? 1 : 0, T = (tr, en) => (EN ? en : tr), doc = kok.document;
     const el = (ad, sinif, yazi) => { const e = doc.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
-    const det = el('details', 'st-acilir av-brif'), sm = el('summary', null, T('Brif ayrıntıları', 'Brief details'));
-    const ozet = el('span', 'st-ozet'), ic = el('div', 'st-acilir-ic');
-    sm.appendChild(ozet); det.appendChild(sm); det.appendChild(ic); det.hidden = true;
+    const det = el('div', 'av-brif'), bas = el('p', 'av-brif-baslik', T('Yaratıcı mod için brif', 'Brief for Creative mode')), ic = det;
+    bas.id = uid('bas'); det.setAttribute('role', 'group'); det.setAttribute('aria-labelledby', bas.id); det.appendChild(bas); det.hidden = true;
     ic.appendChild(el('p', 'ipucu', T('İstemi geliştir bu alanları doldurur; madde ekleyip silebilirsin. Yalnız Yaratıcı kipte kullanılır.',
       'Improve prompt fills these in; you can add and remove items. Used in Creative mode only.')));
     const veri = {}, ciz = {}, elle = { sekil_dili: false, foto_hissi: false };
@@ -99,7 +99,7 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
         const m = madde(gi.value, L[2], L[3]);
         if (!m) { bildir(T('Madde en az ' + L[3] + ' karakter olmalı.', 'An item needs at least ' + L[3] + ' characters.')); return; }
         if (veri[k].some(y => katla(y.m) === katla(m))) { bildir(T('Bu madde zaten listede.', 'This item is already in the list.')); return; }
-        veri[k] = temizle(veri[k].concat([{ m, k: 'sen', e: true }]), L); gi.value = ''; ciz[k](); ozetle(); gi.focus();
+        veri[k] = temizle(veri[k].concat([{ m, k: 'sen', e: true }]), L); gi.value = ''; ciz[k](); gi.focus();
         bildir(T('Eklendi: ', 'Added: ') + m);
       };
       ek.addEventListener('click', ekle);
@@ -119,7 +119,7 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
           const li = el('li', 'av-brif-madde'), r = el('span', 'av-brif-rozet', x.k === 'sen' ? T('senin ifaden', 'your wording') : T('öneri', 'suggestion'));
           const sil = el('button', 'btn btn-hafif btn-kucuk', T('Sil', 'Remove'));
           r.setAttribute('data-kaynak', x.k); sil.type = 'button'; sil.setAttribute('aria-label', T('Sil: ', 'Remove: ') + x.m);
-          sil.addEventListener('click', () => { veri[k].splice(i, 1); ciz[k](); ozetle(); gi.focus(); bildir(T('Silindi: ', 'Removed: ') + x.m); });
+          sil.addEventListener('click', () => { veri[k].splice(i, 1); ciz[k](); gi.focus(); bildir(T('Silindi: ', 'Removed: ') + x.m); });
           li.appendChild(el('span', 'av-brif-metin', x.m)); li.appendChild(r); li.appendChild(sil); ul.appendChild(li);
         });
         ul.hidden = !veri[k].length;
@@ -137,21 +137,13 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
       const kap = el('div', 'alan-k'), l = el('label', null, ad), s = el('select');
       for (const x of liste) { const op = el('option', null, x[d + 1]); op.value = x[0]; s.appendChild(op); }
       s.id = uid(isim); s.name = 'brif_' + isim; l.htmlFor = s.id; s.value = liste[0][0];
-      s.addEventListener('change', () => { elle[isim] = true; ozetle(); });
+      s.addEventListener('change', () => { elle[isim] = true; });
       kap.appendChild(l); kap.appendChild(s); izgara.appendChild(kap);
       return s;
     };
     const sekil = secKur(T('Şekil dili', 'Shape language'), SEKIL, 'sekil_dili'), foto = secKur(T('Foto hissi', 'Photo feel'), FOTO, 'foto_hissi');
     ic.appendChild(izgara);
-    function ozetle() {
-      const p = [];
-      const n = [['ana_mesajlar', 'mesaj', 'message'], ['zorunlu_ifadeler', 'ifade', 'phrase'], ['gorsel_oneriler', 'görsel', 'visual']];
-      for (const x of n) if (veri[x[0]].length) p.push(veri[x[0]].length + ' ' + T(x[1], x[2] + (veri[x[0]].length > 1 ? 's' : '')));
-      if (sekil.value !== 'oto') p.push(SEKIL.find(x => x[0] === sekil.value)[d + 1]);
-      if (foto.value !== 'yok') p.push(FOTO.find(x => x[0] === foto.value)[d + 1]);
-      ozet.textContent = p.length ? p.join(' · ') : T('Boş', 'Empty');
-    }
-    function cizHepsi() { for (const L of LISTE) ciz[L[0]](); ozetle(); }
+    function cizHepsi() { for (const L of LISTE) ciz[L[0]](); }
     /* anlik/geri: Geri al için tam durum (rozetlerle) */
     function anlik() {
       const y = { sekil_dili: sekil.value, foto_hissi: foto.value, elle: { sekil_dili: elle.sekil_dili, foto_hissi: elle.foto_hissi } };
