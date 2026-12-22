@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f5 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f7 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -15,6 +15,9 @@
    işleyici) ve odak ona gider; mobilde altlık tam genişlik sütun, DOM sırası = görsel sıra (birincil en altta). Yayın kartı
    açılınca (aria-expanded="true") altlıktaki düğme ikincile döner; odağı editor.js karta verir.
    puan turu 2 (#4): hata durumunda mesajın altına destek için "Kod: …" satırı (DP.bitti üçüncü argümanı; yalnız tur hata).
+   f7 (puan turu 3 inceleme): bitti/hata/iptal/ayar'da iptal edilemeyen Esc pencereyi close olayı olmadan kapatırsa durum
+   olaydan sonra 'kapali'ya çekilir, odak tetiğe döner; yeniden açılış onay düzeninde ve odak doğrudan "Aktarmaya devam et"te
+   (autofocus; başlıktan geçmez); onayda arka plan tıklaması odağı "Aktarmaya devam et"te tutar.
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -225,16 +228,24 @@
       if (U.oran) segKur(U.oran, function (v) { oran = v; denetle(); });
       if (U.kalite) segKur(U.kalite, function (v) { kalite = v; denetle(); });
       if (g.ck && typeof g.ck.baslat === 'function') { try { g.ck.baslat(dlg); } catch (_) { /* kit yoksa yerel tıklama */ } }
-      /* Esc: aktarılırken onaya; onaydayken "Aktarmaya devam et" (onay kutusu kapanır, aktarma sürer) */
+      /* Esc: aktarılırken onaya; onaydayken "Aktarmaya devam et" (onay kutusu kapanır, aktarma sürer).
+         Puan 3: Chrome, araya kullanıcı etkinleşmesi girmeyen ikinci Esc'nin cancel olayını iptal edilemez yapar
+         (preventDefault yok sayılır, pencere kapanır; close olayı da gelmeyebilir). O Esc durumu değiştirmez; pencere
+         kapandıktan sonra (olay dışında) onayda yeniden açılır, odak "Aktarmaya devam et"e. */
       dlg.addEventListener('cancel', function (e) {
+        if (e.cancelable === false) { if (calisiyor(durum)) yenidenAc(); else kapandiysaToparla(); return; }
         if (!calisiyor(durum)) return;
         e.preventDefault(); gec(durum === 'onay' ? 'vazgec' : 'kapat');
       });
+      /* arka plan: aktarılırken onaya; onaydayken durum aynı kalır, odak (fare basışı pencereye aldı) "Aktarmaya devam et"e döner */
       dlg.addEventListener('click', function (e) {
-        if (e.target === dlg && calisiyor(durum)) { e.stopImmediatePropagation(); e.preventDefault(); gec('kapat'); }
+        if (e.target === dlg && calisiyor(durum)) {
+          e.stopImmediatePropagation(); e.preventDefault(); gec('kapat');
+          if (durum === 'onay' && U.devam && d.activeElement !== U.devam) U.devam.focus();
+        }
       }, true);
       dlg.addEventListener('close', function () {
-        if (calisiyor(durum)) { try { dlg.showModal(); } catch (_) { /* açılamadı */ } durum = 'onay'; ciz(); return; }
+        if (calisiyor(durum)) { yenidenAc(); return; }
         durum = 'kapali'; ciz();
       });
       if (U.x) U.x.addEventListener('click', function () { gec('kapat'); });
@@ -245,6 +256,38 @@
       if (U.devam) U.devam.addEventListener('click', function () { gec('vazgec'); });
       if (U.iptalOnay) U.iptalOnay.addEventListener('click', function () { gec('iptalOnay'); });
       if (U.baslat) U.baslat.addEventListener('click', baslatTik);
+    }
+    /* aktarma sürerken kapanan pencereyi olaydan sonra (zamanlayıcıda) onay durumunda yeniden açar; açıksa dokunmaz.
+       Onay düzeni açılıştan önce çizilir; "Aktarmaya devam et" autofocus'lu açılır (odak başlıktan geçmez). dlgAc (smc-hesap)
+       tetiğe dönüş kaydını yeniden yazar. */
+    var yenidenZ = 0;
+    function yenidenAc() {
+      if (yenidenZ) return;
+      yenidenZ = g.setTimeout(function () {
+        yenidenZ = 0;
+        if (!calisiyor(durum) || dlg.open) return;
+        var once = durum; durum = 'onay'; ciz();
+        if (U.devam) U.devam.autofocus = true;
+        try { if (o.dlgAc) o.dlgAc(dlg, o.tetik); else dlg.showModal(); } catch (_) { durum = once; ciz(); return; }
+        finally { if (U.devam) U.devam.autofocus = false; }
+        odakla(null);
+      }, 0);
+    }
+    /* iş bitmişken (ayar/bitti/hata/iptal) iptal edilemeyen Esc pencereyi kapatır; close olayı gelmeyebilir. Olaydan sonra hâlâ
+       kapalıysa durum 'kapali'ya çekilir (bayat durum kalmaz) ve odak sayfada kaybolduysa tetiğe (ckOdak.geriVer) döner.
+       close olayı geldiyse durum zaten 'kapali': dokunulmaz. */
+    var toparlaZ = 0;
+    function kapandiysaToparla() {
+      if (toparlaZ) return;
+      toparlaZ = g.setTimeout(function () {
+        toparlaZ = 0;
+        if (dlg.open || durum === 'kapali') return;
+        durum = 'kapali'; ciz();
+        var a = d.activeElement, t = o.tetik, O = g.ckOdak;
+        if (a && a !== d.body && a.isConnected && !dlg.contains(a)) return;
+        if (O && typeof O.geriVer === 'function') O.geriVer(t, ['h1']);
+        else if (t && typeof t.focus === 'function') t.focus();
+      }, 0);
     }
     function segKur(gr, degis) {
       gr.addEventListener('ck-secim', function (ev) { var v = ev && ev.detail && ev.detail.deger; if (v) degis(v); });
