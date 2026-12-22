@@ -348,3 +348,40 @@ body[data-sayfa="gecmis"] .st-icerik .kayit .gc-yazi{display:block;-webkit-line-
   body[data-sayfa="gecmis"] .st-icerik .suzgec,
   body[data-sayfa="kurulum"] .st-icerik .kurulum-alt{position:static}
 }
+
+/* =====================================================================
+   AV 14 — Geçmiş › AI Video projeleri (YOL bölüm 14; B15-2/3, O6, O13)
+   Satırın tamamı tıklanır: başlık bağlantısı ::after ile satırı kaplar; "Aç" yalnız görsel ipucu (aria-hidden span),
+   satırda tek etkileşimli öğe var. Odak halkası satırın içine çizilir (liste kartı overflow:hidden). Katman sırası gerekmez:
+   konumlu ::after, konumsuz "Aç"ın üstünde boyanır. Dar ekranda tür süzgeci tek satır, yatay kaydırılır (3 satıra kaymaz);
+   sağ kenar yumuşak solar (devamı var ipucu; maskede --ink yalnız opaklık için), sondaki boşluk solma payı kadardır: kaydırma sonunda son seçenek tam görünür;
+   seçili tür nötr: amber yok, mürekkep çerçeve.
+   ===================================================================== */
+body[data-sayfa="gecmis"] .st-icerik .avp{position:relative}
+body[data-sayfa="gecmis"] .st-icerik .avp-bag{color:inherit;text-decoration:none;border-radius:var(--ck-r)}
+body[data-sayfa="gecmis"] .st-icerik .avp-bag::after{content:"";position:absolute;inset:0;cursor:pointer}
+body[data-sayfa="gecmis"] .st-icerik .avp-bag:focus-visible{outline:none}
+body[data-sayfa="gecmis"] .st-icerik .avp-bag:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}
+body[data-sayfa="gecmis"] .st-icerik .avp-ac{pointer-events:none;border-color:var(--ink);font-weight:var(--w-600)}
+@media (hover:hover) and (pointer:fine){
+body[data-sayfa="gecmis"] .st-icerik .avp:hover{background:var(--yuzey-hover)}
+body[data-sayfa="gecmis"] .st-icerik .avp:hover .avp-bag{text-decoration:underline;text-underline-offset:0.2em}
+}
+body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-color:var(--ink)}
+@media (forced-colors:active){
+body[data-sayfa="gecmis"] .st-icerik .avp-bag:focus-visible::after{outline-color:Highlight}
+body[data-sayfa="gecmis"] .st-icerik .avp-ac{border-color:ButtonText}
+body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-color:Highlight}
+}
+@media (max-width:768px){
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .segment{display:flex;flex-wrap:nowrap;width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-padding-inline:var(--s2) var(--s6);scrollbar-width:none;padding-inline-end:var(--s6);mask-image:linear-gradient(to right,var(--ink) calc(100% - var(--s6)),transparent)}
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .segment::-webkit-scrollbar{display:none}
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .secim{flex:none}
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .secim label{flex:none;padding:0 var(--s3);white-space:nowrap}
+  /* kaydırmalı şerit taşanı kırpar: odak halkası seçeneğin içine çizilir (kit ck-sekme deseni), dört kenarı da görünür */
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:focus-visible+label{outline-offset:calc(var(--odak-kalin) * -1)}
+}
+/* dokunmatikte satıra basınca geri bildirim (fare üstü efekti yalnız ince işaretçide) */
+@media (pointer:coarse){
+body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-bag:active){background:var(--yuzey-hover)}
+}

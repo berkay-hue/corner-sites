@@ -823,13 +823,16 @@ function avCiz(){
   l.forEach(function(x){
     var ad=String(x.baslik||'').slice(0,60)||'AI video',li=el('li','avp'),sr=el('span','avp-serit',null,{'aria-hidden':'true'});
     (Array.isArray(x.renkler)?x.renkler.slice(0,3):[]).forEach(function(h){if(typeof h==='string'&&AV_HEX.test(h)){var r=el('span','avp-renk');r.style.setProperty('--avp-r',h);sr.appendChild(r)}});
-    li.appendChild(sr);var b=el('div','avp-bilgi');b.appendChild(el('h3','avp-ad',ad));
-    var u=el('p','avp-ust'),n=avSayi(x.sahne,0,99),su=avSayi(x.sure,1,600),tt=avSayi(x.tarih,1,8.64e15)?avTarih(x.tarih):'';
+    /* AV 14 (O13): satırın tamamı tıklanır = başlık bağlantısı (::after satırı kaplar); "Aç" yalnız görsel ipucu (aria-hidden, odaklanmaz):
+       satırda tek etkileşimli öğe, iç içe etkileşim yok. Ekran okuyucu adı "Aç: <başlık>", ayrıntı (sahne · oran · süre · tarih) aria-describedby ile */
+    var h=avHref((dil==='en'?'?draft=':'?taslak=')+x.id),uid='avp-u-'+x.id;
+    li.appendChild(sr);var b=el('div','avp-bilgi'),hb=el('h3','avp-ad');hb.appendChild(el('a','avp-bag',ad,{href:h,'aria-label':t('Aç: {k}',{k:ad}),'aria-describedby':uid}));b.appendChild(hb);
+    var u=el('p','avp-ust',null,{id:uid}),n=avSayi(x.sahne,0,99),su=avSayi(x.sure,1,600),tt=avSayi(x.tarih,1,8.64e15)?avTarih(x.tarih):'';
     u.appendChild(el('span',null,n===1?t('1 sahne'):t('{n} sahne',{n:n})));
     if(typeof x.oran==='string'&&AV_ORAN.test(x.oran))u.appendChild(el('span',null,x.oran));
     if(su)u.appendChild(el('span',null,t('{n} sn',{n:su})));if(tt)u.appendChild(el('span',null,tt));
     b.appendChild(u);li.appendChild(b);
-    li.appendChild(el('a','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{href:avHref((dil==='en'?'?draft=':'?taslak=')+x.id),'aria-label':t('Aç: {k}',{k:ad})}));
+    li.appendChild(el('span','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{'aria-hidden':'true'}));
     ul.appendChild(li);
   });
   /* Tümü: sunucu listesi boşken tek boş durum kalsın (AI proje yoksa bölüm gizli; varsa "Henüz taslak yok" gizli, süzgeç açık);
