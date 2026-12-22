@@ -243,12 +243,19 @@ test('B1 satır: küçük resim (oran şekilli, kapak varsa istenir) · ad · ro
   assert.equal(meta.id.startsWith('ed-pl-meta-'), true);
   const roz = meta.querySelector('.ck-rozet');
   assert.equal(roz.className, 'ck-rozet ed-pl-oran', 'nötr rozet: renk değiştirici yok');
-  assert.equal(roz.textContent, '9:16');
-  assert.equal(meta.querySelector('.ed-pl-sure').textContent, '0:12');
+  // oran/süre: genel span'da aria-label yok (adlandırma yasak, axe aria-prohibited-attr); okunan önek görünmez .sr
+  assert.equal(roz.textContent, 'oran 9:16');
+  assert.equal(roz.hasAttribute('aria-label'), false);
+  assert.equal(roz.firstChild.className, 'sr');
+  const su = meta.querySelector('.ed-pl-sure');
+  assert.equal(su.textContent, 'süre 0:12');
+  assert.equal(su.hasAttribute('aria-label'), false);
+  assert.equal(su.firstChild.className, 'sr');
   const t = meta.querySelector('time');
   assert.equal(t.textContent, 'bugün 17:30');
   assert.equal(t.getAttribute('datetime'), new Date(SIMDI.getTime() - 3600e3).toISOString());
-  assert.equal(meta.textContent, '9:16 · 0:12 · bugün 17:30');
+  assert.equal(t.getAttribute('aria-label'), 'son değişiklik bugün 17:30', 'time adlandırılabilir');
+  assert.equal(meta.textContent, 'oran 9:16 · süre 0:12 · bugün 17:30');
   // eylemler: Aç (satırın genişletilmiş hedefi) + ⋯
   const ac = e.children[0];
   assert.equal(ac.tagName, 'BUTTON');
@@ -282,6 +289,10 @@ test('B1 satır: küçük resim (oran şekilli, kapak varsa istenir) · ad · ro
   assert.ok(k.firstChild.classList.contains('ed-pl-kucuk-i--resim'));
   assert.equal(s[2].firstChild.querySelector('img'), null, '404 küçük resim: yer tutucu kalır');
   assert.deepEqual(duz(r.olay.find((x) => x[0] === 'birak')), ['birak', [10, 10, 11, 12]], 'görünen küçük resimler LRU\'da korunur');
+  // inceleme: gelmeyen (404) küçük resim bu oturumda yeniden istenmez (her yeniden çizimde / arama tuşunda istek yok)
+  r.inst.ciz(r.kap); await tik();
+  assert.deepEqual(r.kucuk.filter((x) => x === 12).length, 1, '404 kapak tek kez istenir');
+  assert.ok(r.kucuk.filter((x) => x === 10).length >= 3, 'gelen kapak her çizimde önbellekten (blobUrl) istenir');
 });
 
 test('B2 kapaksız / oransız / süresiz satır: oran şekilsiz yer tutucu, rozet ve süre yok, tarih kalır; ÖRNEK kipte küçük resim istenmez', async () => {
@@ -293,6 +304,7 @@ test('B2 kapaksız / oransız / süresiz satır: oran şekilsiz yer tutucu, roze
   assert.equal(a.firstChild.hasAttribute('data-kapak'), false);
   assert.equal(a.querySelector('.ed-proje-ad').textContent, 'Adsız proje');
   assert.equal(a.querySelector('.ed-pl-meta').textContent, 'dün 12:30');
+  assert.equal(a.querySelector('.ed-pl-sure'), null);
   assert.equal(b.querySelector('.ed-pl-meta').textContent, '', 'geçersiz oran/süre/tarih yazılmaz');
   const o = listeKur({ n: 3, ornek: true });
   await tik();
@@ -344,13 +356,16 @@ test('C2 8 projede arama/sıralama yok; 9+ projede arama (etiketli type=search) 
   const arac = r.kok.querySelector('.ed-pl-arac');
   assert.ok(arac);
   assert.ok(r.kok.children.indexOf(arac) < r.kok.children.indexOf(r.ul));
-  assert.ok(r.kok.children.indexOf(r.kok.querySelector('.ed-pl-devam')) < r.kok.children.indexOf(arac), 'tepe kart araçlardan önce');
+  const dv = r.kok.querySelector('.ed-pl-devam');
+  assert.ok(r.kok.children.indexOf(arac) < r.kok.children.indexOf(dv), 'inceleme: araç satırı tepe kartın üstünde (aramada kart kalkınca girdi sıçramaz)');
+  assert.equal(r.kok.children.indexOf(dv), r.kok.children.indexOf(r.ul) - 1, 'tepe kart listenin hemen üstünde');
   const i = arac.querySelector('input');
   assert.equal(i.getAttribute('type'), 'search');
   assert.equal(arac.querySelector('label').getAttribute('for'), i.id);
   assert.equal(arac.querySelector('label').textContent, 'Projelerde ara');
   const g = arac.querySelector('[role="radiogroup"]');
   assert.ok(g.classList.contains('ck-seg'));
+  assert.ok(g.classList.contains('ck-seg--tam'), 'dar ekranda girdiyle aynı genişlik');
   assert.equal(g.getAttribute('aria-labelledby'), 'ed-pl-sirala-b');
   assert.equal(r.d.getElementById('ed-pl-sirala-b').textContent, 'Sırala');
   assert.deepEqual(g.children.map((x) => [x.textContent, x.getAttribute('aria-checked')]), [['Son düzenlenen', 'true'], ['Ad', 'false']]);
@@ -389,6 +404,7 @@ test('C3 arama: yazdıkça yalnız satırlar süzülür (araç yeniden kurulmaz,
   assert.equal(r.kok.querySelector('.ed-pl-yok'), null);
   assert.equal(r.d.activeElement, i, 'odak aramaya döner');
   assert.ok(r.kok.querySelector('.ed-pl-devam'));
+  assert.ok(r.kok.children.indexOf(r.kok.querySelector('.ed-pl-arac')) < r.kok.children.indexOf(r.kok.querySelector('.ed-pl-devam')), 'kart yine araçların altında');
   i.value = 'tanıtım'; i.olay('input');
   assert.equal(satirlar(r).length, 2);
   const esc = i.olay('keydown', { key: 'Escape' });
@@ -447,7 +463,8 @@ test('D2 Yeniden adlandır hatası: 409 pencerede açıklama + kod (pencere aç�
   assert.equal(r.p.aDlg.open, true);
   assert.equal(r.p.aUy.hidden, false);
   assert.equal(r.p.aUy.getAttribute('data-tur'), 'hata');
-  assert.equal(r.p.aUy.textContent, 'Bu proje başka yerde değişti. Listeyi yenileyip yeniden dene. Kod: surum');
+  assert.equal(r.p.aUy.textContent, 'Bu proje az önce başka yerde değişti. Kaydet\'e yeniden basarsan yeni ad son hâline uygulanır. Kod: surum');
+  assert.doesNotMatch(L.M.tr.ad_cakisma + L.M.en.ad_cakisma, /yenileyip|Refresh the list/, 'listede yenileme denetimi yok');
   assert.ok(r.olay.some((x) => x[0] === 'suren' && x[1] === 'Kaydediliyor…') && r.olay.some((x) => x[0] === 'bitir'));
   const o = listeKur({ n: 2, ornek: true });
   satirlar(o)[0].querySelector('.ed-pl-m-ad').click();
@@ -553,8 +570,9 @@ test('E2 pencere kaynağı: kapanış mantığı close olayına bağlı değil; 
     assert.match(dlg, /<input class="kutu" id="ed-yeni-ad" type="text" maxlength="80" autocomplete="off" aria-describedby="ed-yeni-ad-ipucu">/);
     assert.match(dlg, /<div class="dlg-alt"><button type="button" class="btn btn-cizgi" data-kapat>[^<]+<\/button><button type="submit" class="btn btn-ana" id="ed-yeni-olustur" data-ck-birincil>[^<]+<\/button><\/div>/, 'Vazgeç solda, Oluştur sağda');
     assert.doesNotMatch(dlg, /AI|aivideo|ai-video/, 'AI Video kartı yok');
-    const m = dil === 'en' ? ['New video', 'Aspect ratio', 'Project name', 'Cancel', 'Create', 'Vertical', 'Landscape', 'Leave it empty and it takes the name of the first file you add.']
-      : ['Yeni video', 'En-boy oranı', 'Proje adı', 'Vazgeç', 'Oluştur', 'Dikey', 'Yatay', 'Boş bırakırsan ilk eklediğin dosyanın adını alır.'];
+    assert.doesNotMatch(dlg, /Yeni video|New video/, 'inceleme: tek terim — açan düğme "Yeni proje", pencere de');
+    const m = dil === 'en' ? ['>New project</h2>', 'Aspect ratio', 'Project name', 'Cancel', 'Create', 'Vertical', 'Landscape', 'Leave it empty and it takes the name of the first file you add.']
+      : ['>Yeni proje</h2>', 'En-boy oranı', 'Proje adı', 'Vazgeç', 'Oluştur', 'Dikey', 'Yatay', 'Boş bırakırsan ilk eklediğin dosyanın adını alır.'];
     for (const x of m) assert.ok(dlg.includes(x), f + ' ' + x);
     const ad = h.slice(h.indexOf('id="dlg-ed-ad"'), h.indexOf('</dialog>', h.indexOf('id="dlg-ed-ad"')));
     assert.match(ad, /<input class="kutu" id="ed-ad-yeni" type="text" maxlength="80" autocomplete="off" aria-describedby="ed-ad-yeni-hata"><p class="alan-hata" id="ed-ad-yeni-hata"><\/p>/);
@@ -627,7 +645,8 @@ test('E5 adOtoUygula: ad boş bırakılan yeni projede ilk eklenen dosyanın ad�
   const kod = islev(yorumsuz(ED_SRC), 'adOtoUygula');
   const els = { 'ed-ad': { value: 'Video · 22 Ara' }, 'ed-proje-b': { textContent: 'Video · 22 Ara' } };
   let kirli = 0;
-  const ctx = { S: { proje: { ad: 'Video · 22 Ara', adOto: true } }, LS: { dosyaAd: L.dosyaAd }, d: { getElementById: (id) => els[id] || null }, kirliKur: () => kirli++ };
+  let klip = [];
+  const ctx = { S: { proje: { ad: 'Video · 22 Ara', adOto: true } }, LS: { dosyaAd: L.dosyaAd }, d: { getElementById: (id) => els[id] || null }, kirliKur: () => kirli++, kl: () => klip };
   vm.runInNewContext(kod, ctx);
   vm.runInNewContext('adOtoUygula("barista_yakin_cekim.mp4")', ctx);
   assert.deepEqual([ctx.S.proje.ad, ctx.S.proje.adOto, els['ed-ad'].value, els['ed-proje-b'].textContent, kirli], ['barista yakin cekim', false, 'barista yakin cekim', 'barista yakin cekim', 1]);
@@ -639,6 +658,10 @@ test('E5 adOtoUygula: ad boş bırakılan yeni projede ilk eklenen dosyanın ad�
   ctx.S.proje = { ad: 'Video · 22 Ara', adOto: true };
   vm.runInNewContext('adOtoUygula(".mp4")', ctx);
   assert.deepEqual([ctx.S.proje.ad, ctx.S.proje.adOto], ['Video · 22 Ara', false], 'boş dosya adında tarih adı kalır');
+  // inceleme: ilk klipler başka yoldan (AI, jsonKur) geldiyse sonraki Kütüphane eklemesi dolu projenin adını değiştirmez
+  ctx.S.proje = { ad: 'Video · 22 Ara', adOto: true }; klip = [{ kaynak: 'varlik:1' }];
+  vm.runInNewContext('adOtoUygula("barista.mp4")', ctx);
+  assert.deepEqual([ctx.S.proje.ad, ctx.S.proje.adOto], ['Video · 22 Ara', false], 'dolu projede ad değişmez, adOto kapanır');
   const k = yorumsuz(ED_SRC);
   assert.ok(k.includes("adI.addEventListener('input',function(){if(S.proje===p){p.ad=adI.value;p.adOto=false;kirliKur()}});"), 'elle yazınca kapanır');
   assert.ok(k.includes('if(!k.length)adOtoUygula(adlar[0]);'), 'bilgisayardan: ilk başarılı dosya');
@@ -672,17 +695,27 @@ test('F2 CSS: E9 bölümü dosya sonunda; genişletilmiş hedef (::after inset 0
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|--(warn|danger|ok|bad|accent)\b|z-index/i.test(b), 'renk / z-index verilmez (kabuk belirteci)');
   assert.ok(b.includes('@media (forced-colors:active)'));
   assert.ok(!/\.ed-pl-oran-seg[^{]*\[aria-checked="true"\]/.test(b), 'seçili oran kit ck-seg görünümünde (O6: amber yok)');
+  // inceleme (önemli): kabuk .btn:active translateY Aç'ı ::after'ın kapsayıcısı yapar → örtü büzülür, satıra tıklama Aç'a gitmez.
+  // Genişletilmiş hedefte basılı kayma yok; seçici kabuk kuralından (.btn:active:not(:disabled):not([aria-disabled="true"]) 0,4,0) özgül
+  assert.ok(b.includes('.ed-pl-ac.btn:active:not(:disabled):not([aria-disabled="true"]){transform:none}'));
+  const kabuk = oku('assets/studyo.css');
+  assert.ok(kabuk.includes('.btn:active:not(:disabled):not([aria-disabled="true"]){transform:translateY(var(--basili-kay))}'), 'kabuk kuralı aynı (değişirse bu kural gözden geçirilir)');
+  // dar ekran: tepe kart yatay (küçük resim ~1/3), arama + sıralama tam genişlik
+  const dar = b.slice(b.indexOf('@media (max-width:599.98px){'), b.indexOf('@media (pointer:coarse),(max-width:560px){'));
+  assert.ok(dar.includes('.ed-pl-devam{grid-template-columns:minmax(0,1fr) minmax(0,2fr);'));
+  assert.ok(dar.includes('.ed-pl-ara{flex-basis:100%;max-inline-size:none}'));
+  assert.ok(dar.includes('.ed-pl-sirala{flex:1 1 100%;margin-inline-start:0}'));
 });
 
-test('F3 ?v: editor-liste.js f1 (yeni, defer, editor.js\'ten önce), editor.js f37, editor.css f23 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
-  assert.ok(LS_SRC.startsWith('/* editor-liste.js?v=f1 '));
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f37 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f23 '));
+test('F3 ?v: editor-liste.js f2 (yeni, defer, editor.js\'ten önce), editor.js f38, editor.css f24 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
+  assert.ok(LS_SRC.startsWith('/* editor-liste.js?v=f2 '));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f38 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f24 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    for (const v of ['/assets/editor-liste.js?v=f1" defer', '/assets/editor.js?v=f37" defer', '/assets/editor.css?v=f23"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
-    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f1') && h.indexOf('/assets/editor-liste.js?v=f1') < h.indexOf('/assets/editor.js?v=f37'), f + ' sıra');
-    assert.ok(!/\/assets\/editor\.js\?v=f3[0-6]"|\/assets\/editor\.css\?v=f(1\d|2[0-2])"/.test(h), f + ' eski ?v');
+    for (const v of ['/assets/editor-liste.js?v=f2" defer', '/assets/editor.js?v=f38" defer', '/assets/editor.css?v=f24"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
+    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f2') && h.indexOf('/assets/editor-liste.js?v=f2') < h.indexOf('/assets/editor.js?v=f38'), f + ' sıra');
+    assert.ok(!/\/assets\/editor\.js\?v=f3[0-7]"|\/assets\/editor\.css\?v=f(1\d|2[0-3])"|\/assets\/editor-liste\.js\?v=f1"/.test(h), f + ' eski ?v');
   }
 });
 
@@ -693,4 +726,101 @@ test('F4 kaynak: CSP dostu (innerHTML/eval/on*/satır içi stil yok), window + m
   assert.ok(k.includes("if(typeof module!=='undefined'&&module.exports)module.exports=API;"));
   assert.deepEqual(Object.keys(L.M.tr).sort(), Object.keys(L.M.en).sort());
   assert.match(L.M.tr.sakla, /^Projeler sen silene kadar saklanır\.$/);
+});
+
+/* ================= (G) inceleme düzeltmeleri ================= */
+test('G1 403 varlik (kütüphaneden silinmiş dosya): yeniden adlandırma pencerede anlaşılır neden + kod; kopyalama neden bildirir', async () => {
+  const json = { surum: 1, oran: '9:16', klipler: [{ kaynak: 'varlik:99', bas: 0, bit: 4 }] };
+  const r = listeKur({ n: 2, yanit: {
+    'GET /app/editor/101': { _s: 200, proje: { id: 101, ad: 'Kış menüsü tanıtımı', json, surum: 2 } },
+    'PUT /app/editor/101': { _s: 403, error: 'varlik' }, 'POST /app/editor': { _s: 403, error: 'varlik' } } });
+  satirlar(r)[0].querySelector('.ed-pl-m-ad').click();
+  r.p.aGir.value = 'Yeni ad'; r.p.aForm.olay('submit');
+  await tik(); await tik();
+  assert.equal(r.p.aDlg.open, true, 'pencere açık kalır');
+  assert.equal(r.p.aUy.textContent, 'Projedeki bir dosya artık kütüphanende yok, bu yüzden ad değişmedi. Projeyi açıp o klibi sil, sonra yeniden dene. Kod: varlik');
+  r.p.aDlg.close();
+  satirlar(r)[0].querySelector('.ed-pl-m-kopya').click();
+  await tik(); await tik();
+  assert.ok(r.olay.some((x) => x[0] === 'bildir' && x[1] === 'Projedeki bir dosya artık kütüphanende yok, bu yüzden kopyalanamadı. Projeyi açıp o klibi sil, sonra yeniden dene.' && x[2] === 'hata'));
+  assert.equal(r.olay.some((x) => x[0] === 'hataBildir'), false, 'genel hata metni yerine neden');
+  assert.equal(r.S.liste.length, 2);
+  assert.match(L.M.en.ad_varlik, /no longer in your library/);
+});
+
+test('G2 editor.js yeniAc: "Yeni proje" gizliyken (boş liste) odak dönüşü görünür boş durum eylemine, yoksa "Projeler" başlığına; görünürken kendisine', () => {
+  const kod = islev(yorumsuz(ED_SRC), 'yeniAc');
+  const d = belgeKur();
+  const yb = new Dugum('button'); yb.id = 'ed-yeni'; d.body.appendChild(yb);
+  const h = new Dugum('h2'); h.id = 'ed-liste-b'; d.body.appendChild(h);
+  const tetik = [];
+  const ctx = { d, LS: { yeniAc: (t) => tetik.push(t) }, yeniProje() {} };
+  vm.runInNewContext(kod, ctx);
+  d.activeElement = d.body;
+  vm.runInNewContext('yeniAc(b)', Object.assign(ctx, { b: yb }));
+  assert.equal(tetik.pop(), yb, 'görünür düğme');
+  yb.hidden = true;
+  vm.runInNewContext('yeniAc(b)', ctx);
+  assert.equal(tetik.pop(), h, '?yeni=1 / palet: odak body, boş durum eylemi yok → başlık');
+  const bos = new Dugum('button'); bos.className = 'btn btn-ana ed-dp-bos-eylem'; d.body.appendChild(bos);
+  vm.runInNewContext('yeniAc(b)', ctx);
+  assert.equal(tetik.pop(), bos, 'boş durumdaki "Yeni proje oluştur"');
+  const odakli = new Dugum('button'); d.body.appendChild(odakli); d.activeElement = odakli;
+  vm.runInNewContext('yeniAc(b)', ctx);
+  assert.equal(tetik.pop(), odakli, 'tıklanan görünür öğe');
+});
+
+test('G3 editor.js silme onayından sonra odak listede: aynı sıradaki satırın Aç düğmesi, son satırsa öncekinin, liste boşsa başlık', () => {
+  const k = yorumsuz(ED_SRC);
+  const kod = ['listeSatirlar', 'satirSira', 'silOdak'].map((x) => islev(k, x)).join('\n');
+  const d = belgeKur();
+  const h = new Dugum('h2'); h.id = 'ed-liste-b'; d.body.appendChild(h);
+  const ul = new Dugum('ul'); ul.className = 'ed-projeler'; d.body.appendChild(ul);
+  const satir = (id) => { const li = new Dugum('li'); li.className = 'ed-proje-satir ed-pl-satir'; li.setAttribute('data-id', String(id)); const b = new Dugum('button'); b.className = 'btn ed-pl-ac'; li.appendChild(b); ul.appendChild(li); return li; };
+  [1, 2, 3].forEach(satir);
+  const ctx = { d };
+  vm.runInNewContext(kod, ctx);
+  const sx = vm.runInNewContext('satirSira(2)', ctx);
+  assert.equal(sx, 1);
+  ul.removeChild(ul.children[1]);
+  vm.runInNewContext('silOdak(' + sx + ')', ctx);
+  assert.equal(d.activeElement.parentNode.getAttribute('data-id'), '3', 'sonraki satır aynı sıraya geldi');
+  const son = vm.runInNewContext('satirSira(3)', ctx);
+  ul.removeChild(ul.children[1]);
+  vm.runInNewContext('silOdak(' + son + ')', ctx);
+  assert.equal(d.activeElement.parentNode.getAttribute('data-id'), '1', 'son satır silinince bir önceki');
+  ul.removeChild(ul.children[0]);
+  vm.runInNewContext('silOdak(0)', ctx);
+  assert.equal(d.activeElement, h, 'liste boşaldı: başlık');
+  assert.match(k, /var sx=satirSira\(p\.id\);\s*silDlg\.close\(\);S\.liste=S\.liste\.filter\(function\(x\)\{return x\.id!==p\.id\}\);if\(U\.listeCiz\)U\.listeCiz\(\);\s*silOdak\(sx\);/, 'sıra kapanıştan önce okunur, odak yeniden çizimden sonra');
+});
+
+test('G4 odak dönüşü yedeği: Esc (cancel) / pencere içi tıklamadan sonra pencere kapandı ve close olayı gelmedi → odak tetiğe; tetik gizliyse boş durum eylemine; odak sayfadaysa dokunulmaz', () => {
+  const r = listeKur({ n: 1 });
+  const t = new Dugum('button'); r.d.body.appendChild(t);
+  r.inst.yeniAc(t, () => {});
+  r.p.yDlg.olay('cancel');
+  assert.equal(r.p.yDlg.open, true);
+  assert.notEqual(r.d.activeElement, t, 'pencere açıkken iş yok');
+  r.p.yDlg.close(); r.d.activeElement = r.d.body;
+  r.p.yDlg.olay('cancel');
+  assert.equal(r.d.activeElement, t, 'Esc: tetiğe döner (close olayı beklenmez)');
+  // tetik gizli (boş listede yeniB): boş durumdaki görünür eylem
+  t.hidden = true;
+  const bos = new Dugum('button'); bos.className = 'btn btn-ana ed-dp-bos-eylem'; r.d.body.appendChild(bos);
+  r.inst.yeniAc(t, () => {}); r.p.yDlg.close(); r.d.activeElement = r.d.body;
+  r.p.yDlg.olay('click');
+  assert.equal(r.d.activeElement, bos);
+  // kod odağı zaten sayfada bir yere taşıdıysa dokunulmaz
+  const baska = new Dugum('button'); r.d.body.appendChild(baska);
+  r.inst.yeniAc(bos, () => {}); r.p.yDlg.close(); r.d.activeElement = baska;
+  r.p.yDlg.olay('cancel');
+  assert.equal(r.d.activeElement, baska);
+  // yeniden adlandır penceresi: ⋯ tetiğine
+  const mb = satirlar(r)[0].querySelector('.ed-pl-menu');
+  satirlar(r)[0].querySelector('.ed-pl-m-ad').click();
+  r.p.aDlg.close(); r.d.activeElement = r.d.body;
+  r.p.aDlg.olay('cancel');
+  assert.equal(r.d.activeElement, mb);
+  assert.doesNotMatch(yorumsuz(LS_SRC), /addEventListener\('close'/, 'yine close olayına bağlı değil');
 });

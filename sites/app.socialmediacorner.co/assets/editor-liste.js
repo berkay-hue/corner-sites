@@ -1,4 +1,4 @@
-/* editor-liste.js?v=f1 — SMC Editör UX adım 9 (YOL E9 + E8; I10–I12, I20; O13, O15, O6): proje listesi 2.0 ve "Yeni video" penceresi
+/* editor-liste.js?v=f2 — SMC Editör UX adım 9 (YOL E9 + E8; I10–I12, I20; O13, O15, O6): proje listesi 2.0 ve "Yeni video" penceresi
    (window.smcEditorListe). editor.js yalnız bağlantı satırlarıyla çağırır: kur(o) → {ciz(kap), yeniAc(tetik, tamam), yokEt()}.
    Sunucu: GET /app/editor satırı { id, ad, surum, updated_at, oran, kapak_varlik, sure } (oran/kapak/süre D1'de json_extract ile; eksikse
    null). Göç yok. Yeniden adlandır = GET /app/editor/:id + PUT { ad, json, surum, created_at } (PUT json ister; iyimser kilit aynı);
@@ -16,7 +16,11 @@
       tarih adıyla ("Video · 22 Ara") açılır ve ilk eklenen dosyanın adını alır (adOto, editor.js). Pencere yalnız boş kurgu içindir
       (AI Video kartı yok, §10). İptal edilirse proje açılmaz. Kapanış mantığı 'close' olayına bağlı DEĞİL (Chrome'da Esc sonrası
       ikinci kapanışta olay gelmeyebilir, #1000 notu): yalnız gönderim iş yapar, her açılış durumu sıfırdan kurar.
-   Metinler M (tr/en aynı anahtarlar). innerHTML ve satır içi stil yok. Saf işlevler Node testleri için module.exports ile açılır. */
+   Metinler M (tr/en aynı anahtarlar). innerHTML ve satır içi stil yok. Saf işlevler Node testleri için module.exports ile açılır.
+   f2 (inceleme): araç satırı (arama + sıralama) tepe kartın üstünde (aramada kart kalkınca girdi sıçramaz); sıralama ck-seg--tam;
+   oran/süre aria-label yerine görünmez önek (.sr); gelmeyen küçük resim oturumda yeniden istenmez; 409 metni "Kaydet'e yeniden bas";
+   403 varlik (kütüphaneden silinmiş dosya) yeniden adlandırma/kopyalamada anlaşılır neden; pencerelerde odak dönüşü yedeği (Chrome
+   Esc'ten sonra close olayını göndermediğinde odak body'de kalmaz). */
 (function(kok){
 'use strict';
 var ESIK=8,SINIR=12,AD_MAX=80,ORANLAR=['9:16','4:5','1:1','16:9'],ORAN_ANAHTAR='smc-ed-oran';
@@ -37,8 +41,8 @@ var M={tr:{
   ara_temizle:'Aramayı temizle',
   ara_sonuc:'{n} proje bulundu.',
   ara_sonuc_1:'1 proje bulundu.',
-  sure_aria:'süre {s}',
-  oran_aria:'oran {o}',
+  sure_on:'süre',
+  oran_on:'oran',
   az_once:'az önce',
   bugun:'bugün {s}',
   dun:'dün {s}',
@@ -51,7 +55,9 @@ var M={tr:{
   kaydediliyor:'Kaydediliyor…',
   ad_bos:'Proje adını yaz.',
   ad_ok:'Proje adı değişti: {ad}',
-  ad_cakisma:'Bu proje başka yerde değişti. Listeyi yenileyip yeniden dene.',
+  ad_cakisma:'Bu proje az önce başka yerde değişti. Kaydet\'e yeniden basarsan yeni ad son hâline uygulanır.',
+  ad_varlik:'Projedeki bir dosya artık kütüphanende yok, bu yüzden ad değişmedi. Projeyi açıp o klibi sil, sonra yeniden dene.',
+  kopya_varlik:'Projedeki bir dosya artık kütüphanende yok, bu yüzden kopyalanamadı. Projeyi açıp o klibi sil, sonra yeniden dene.',
   ornek:'Örnek kipte kayıt ve yükleme yapılmaz.'
 },en:{
   sakla:'Projects are kept until you delete them.',
@@ -70,8 +76,8 @@ var M={tr:{
   ara_temizle:'Clear search',
   ara_sonuc:'{n} projects found.',
   ara_sonuc_1:'1 project found.',
-  sure_aria:'length {s}',
-  oran_aria:'aspect ratio {o}',
+  sure_on:'length',
+  oran_on:'aspect ratio',
   az_once:'just now',
   bugun:'today {s}',
   dun:'yesterday {s}',
@@ -84,7 +90,9 @@ var M={tr:{
   kaydediliyor:'Saving…',
   ad_bos:'Enter a project name.',
   ad_ok:'Project renamed: {ad}',
-  ad_cakisma:'This project changed somewhere else. Refresh the list and try again.',
+  ad_cakisma:'This project just changed somewhere else. Press Save again to apply the new name to its latest version.',
+  ad_varlik:'A file in this project is no longer in your library, so the name wasn\'t changed. Open the project, delete that clip, then try again.',
+  kopya_varlik:'A file in this project is no longer in your library, so it couldn\'t be duplicated. Open the project, delete that clip, then try again.',
   ornek:'Saving and uploading are off in sample mode.'
 }};
 function dilAl(dil){return dil==='en'?'en':'tr'}
@@ -103,11 +111,14 @@ function saatYaz(t,dil){
   catch(_){var h=t.getHours(),m=t.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
 }
 function gunBasi(t){return new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime()}
+/* "şimdi" verilen tarih nesnesi (başka pencereden/realm'den gelen Date de olur: instanceof'a güvenilmez) ya da gerçek saat */
+function tarihMi(t){return !!t&&typeof t.getTime==='function'&&!isNaN(t.getTime())}
+function simdiAl(s){return tarihMi(s)?s:new Date()}
 /* Göreli tarih (yerel saat): 1 dk içinde "az önce"; aynı gün "bugün 14:05"; dün "dün 14:05"; son 6 gün "Pazartesi 14:05";
    aynı yıl "18 Ara"; daha eski "18 Ara 2025". Gelecek (saat kayması) bugün gibi yazılır. */
 function goreli(t,simdi,dil){
-  if(!(t instanceof Date)||isNaN(t.getTime()))return '';
-  simdi=simdi instanceof Date?simdi:new Date();
+  if(!tarihMi(t))return '';
+  simdi=simdiAl(simdi);
   var fark=simdi.getTime()-t.getTime(),gun=Math.round((gunBasi(simdi)-gunBasi(t))/864e5),s=saatYaz(t,dil);
   if(fark>=-6e4&&fark<6e4)return metin(dil,'az_once');
   if(gun<=0)return metin(dil,'bugun',{s:s});
@@ -156,7 +167,7 @@ function aramaGerek(liste){return Array.isArray(liste)&&liste.length>ESIK}
 function kes(s,n){var a=Array.from(String(s));return a.length>n?a.slice(0,n).join('').trim():String(s)}
 /* "Video · 22 Ara" (EN "Video · 22 Dec"); proje adı en çok 80 karakter */
 function tarihAd(simdi,dil){
-  simdi=simdi instanceof Date?simdi:new Date();var t;
+  simdi=simdiAl(simdi);var t;
   try{t=new Intl.DateTimeFormat(yerel(dil),{day:'numeric',month:'short'}).format(simdi).replace(/\.$/,'')}catch(_){t=simdi.toISOString().slice(0,10)}
   return kes(metin(dil,'tarih_ad',{t:t}),AD_MAX);
 }
@@ -191,7 +202,7 @@ function kur(o){
   var d=o.belge||kok.document,dil=dilAl(o.dil),T=function(k,p){return metin(dil,k,p)};
   var simdi=typeof o.simdi==='function'?o.simdi:function(){return new Date()};
   var depo=null;try{depo=o.depo!==undefined?o.depo:kok.localStorage}catch(_){depo=null}
-  var durum={q:'',kip:'son'},kap=null,gozcu=null,ad={p:null},yeniTamam=null,sira=0,iz={};
+  var durum={q:'',kip:'son'},kap=null,gozcu=null,ad={p:null},yeniTamam=null,sira=0,iz={},kYok={};   // kYok: bu oturumda gelmeyen küçük resim id'leri (404 / silinmiş kapak; her aramada yeniden istenmez)
   function el(tag,cls,txt,ozn){
     var x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;
     if(ozn)for(var k in ozn)if(Object.prototype.hasOwnProperty.call(ozn,k))x.setAttribute(k,ozn[k]);
@@ -215,17 +226,18 @@ function kur(o){
 
   /* ---- küçük resim: görünür alana yaklaşınca (yoksa ilk SINIR satır) ---- */
   function kucukYukle(kutu){
-    var id=Number(kutu.getAttribute('data-kapak'));if(!id||kutu.hasAttribute('data-istendi'))return;
+    var id=Number(kutu.getAttribute('data-kapak'));if(!id||kYok[id]||kutu.hasAttribute('data-istendi'))return;
     kutu.setAttribute('data-istendi','');
     var p=null;try{p=typeof o.kucukUrl==='function'?o.kucukUrl(id):null}catch(_){p=null}
     if(!p||typeof p.then!=='function')return;
     p.then(function(u){
-      if(!u||!kutu.isConnected&&kutu.isConnected!==undefined)return;
+      if(!u){kYok[id]=1;return}
+      if(!kutu.isConnected&&kutu.isConnected!==undefined)return;
       var ic=kutu.firstChild,im=el('img','ed-pl-kucuk-img',null,{alt:'',decoding:'async'});
       im.addEventListener('load',function(){if(ic)ic.classList.add('ed-pl-kucuk-i--resim')});
-      im.addEventListener('error',function(){if(im.parentNode)im.parentNode.removeChild(im)});
+      im.addEventListener('error',function(){kYok[id]=1;if(im.parentNode)im.parentNode.removeChild(im)});
       im.src=u;if(ic)ic.appendChild(im);
-    },function(){});
+    },function(){kYok[id]=1});
   }
   function gozle(kutular){
     if(gozcu){try{gozcu.disconnect()}catch(_){}gozcu=null}
@@ -248,8 +260,10 @@ function kur(o){
   function metaKur(p,id){
     var m=meta(p,dil,simdi()),k=el('span','ince ed-pl-meta',null,{id:id});
     var parca=[];
-    if(m.oran){var r=el('span','ck-rozet ed-pl-oran',m.oran,{'aria-label':T('oran_aria',{o:m.oran})});parca.push(r)}
-    if(m.sure)parca.push(el('span','ed-pl-sure',m.sure,{'aria-label':T('sure_aria',{s:m.sure})}));
+    // oran/süre: genel span'a aria-label verilmez (adlandırma yasak); ekran okuyucu için görünmez önek (kabuk .sr)
+    function onekli(cls,on,deger){var x=el('span',cls);x.appendChild(el('span','sr',on+' '));x.appendChild(d.createTextNode(deger));return x}
+    if(m.oran)parca.push(onekli('ck-rozet ed-pl-oran',T('oran_on'),m.oran));
+    if(m.sure)parca.push(onekli('ed-pl-sure',T('sure_on'),m.sure));
     if(m.tarih){var t=el('time','ed-pl-tarih',m.tarih,{datetime:m.iso,'aria-label':T('guncellendi_aria',{t:m.tarih})});parca.push(t)}
     parca.forEach(function(x,i){if(i)k.appendChild(el('span','ed-pl-ayrac',' · ',{'aria-hidden':'true'}));k.appendChild(x)});
     return k;
@@ -309,7 +323,7 @@ function kur(o){
     i.value=durum.q;a.appendChild(i);k.appendChild(a);
     var s=el('div','ed-pl-sirala');
     s.appendChild(el('span','etiket',T('sirala'),{id:'ed-pl-sirala-b'}));
-    var g=el('div','ck-seg ed-pl-seg',null,{role:'radiogroup','aria-labelledby':'ed-pl-sirala-b',id:'ed-pl-sirala'});
+    var g=el('div','ck-seg ck-seg--tam ed-pl-seg',null,{role:'radiogroup','aria-labelledby':'ed-pl-sirala-b',id:'ed-pl-sirala'});
     [['son',T('sira_son')],['ad',T('sira_ad')]].forEach(function(x){
       var b=dugme('',x[1],{role:'radio','aria-checked':x[0]===durum.kip?'true':'false','data-deger':x[0]});b.tabIndex=x[0]===durum.kip?0:-1;g.appendChild(b);
     });
@@ -349,10 +363,11 @@ function kur(o){
   function satirlar(arama){
     var k=kap;if(!k)return;
     var l=liste(),q=aramaGerek(l)?durum.q:'',goster=sirala(suz(l,q,dil),durum.kip,dil);
-    // tepe kart: ≥2 proje ve arama yokken (arama sonuçları öne çıksın)
+    // tepe kart: ≥2 proje ve arama yokken (arama sonuçları öne çıksın). Araç satırının ALTINDA, listenin hemen üstünde: aramada
+    // kart kalkınca arama kutusu yerinden oynamaz (inceleme: kart üstteyken ilk harfte girdi 100–150 px yukarı sıçrıyordu)
     if(iz.devam&&iz.devam.parentNode)iz.devam.parentNode.removeChild(iz.devam);iz.devam=null;
     var tp=aramaNorm(q)?null:tepe(l);
-    if(tp){iz.devam=devamKur(tp);k.bol.insertBefore(iz.devam,iz.arac?iz.arac.k:k.ul)}
+    if(tp){iz.devam=devamKur(tp);k.bol.insertBefore(iz.devam,k.ul)}
     temizle(k.ul);
     var kutular=[];
     if(iz.devam){var kd=iz.devam.querySelector?iz.devam.querySelector('[data-kapak]'):null;if(kd)kutular.push(kd)}
@@ -393,8 +408,31 @@ function kur(o){
         var m=T('kopya_ok',{ad:y.ad});bildir(m,'ok');duyur(m);satirOdak(y.id);return;
       }
       if(j&&j._s===404){listeYaz(liste().filter(function(x){return x.id!==p.id}))}
+      // PUT/POST json'u yeniden denetler (varlikDenetle): kütüphaneden silinmiş dosyalı proje kopyalanamaz → nedeni ve yolu yazılır
+      if(j&&j._s===403&&j.error==='varlik'){bildir(T('kopya_varlik'),'hata');return}
       if(typeof o.hataBildir==='function')o.hataBildir(j||{});
     },function(){bitir();if(typeof o.hataBildir==='function')o.hataBildir({})});
+  }
+
+  /* ---- odak dönüşü yedeği (iki pencere) ----
+     Chrome bazen Esc'ten sonra 'close' olayını hiç göndermez (#1000 notu; boş listede ?yeni=1 + Esc'te ölçüldü) → kabuğun close
+     dinleyicisi çalışmaz, odak body'ye düşer. Esc (cancel) ve pencere içi tıklamadan sonraki görevde pencere kapandıysa ve odak
+     body'de / pencerenin içindeyse tetiğe döner (görünmüyorsa boş durum eylemi, "Yeni proje", "Projeler" başlığı). close olayı da
+     gelirse kabuk aynı tetiğe verir (çakışma yok). Mantık close olayına bağlı değil. */
+  var donT={},DONUS_YEDEK=['.ed-dp-bos-eylem','#ed-yeni','#ed-liste-b'];
+  function donusVer(dlg){
+    if(!dlg||dlg.open)return;
+    var ae=d.activeElement;
+    if(ae&&ae!==d.body&&ae!==d.documentElement&&ae.isConnected!==false&&!(typeof dlg.contains==='function'&&dlg.contains(ae)))return;
+    var t=donT[dlg.id]||null;
+    if(kok.ckOdak&&typeof kok.ckOdak.geriVer==='function'){kok.ckOdak.geriVer(t,DONUS_YEDEK);return}
+    if(t&&t.isConnected!==false&&!t.hidden&&typeof t.focus==='function'){t.focus();return}
+    for(var i=0;i<DONUS_YEDEK.length;i++){var x=d.querySelector?d.querySelector(DONUS_YEDEK[i]):null;if(x&&!x.hidden&&typeof x.focus==='function'){x.focus();return}}
+  }
+  function donusYedek(dlg){
+    if(!dlg||typeof dlg.addEventListener!=='function')return;
+    var bak=function(){if(kok.setTimeout)kok.setTimeout(function(){donusVer(dlg)},0);else donusVer(dlg)};
+    dlg.addEventListener('cancel',bak);dlg.addEventListener('click',bak);
   }
 
   /* ---- Yeniden adlandır: #dlg-ed-ad ---- */
@@ -408,14 +446,14 @@ function kur(o){
   function adUyariYaz(j){
     if(!adUyari)return;
     if(!j){adUyari.hidden=true;temizle(adUyari);return}
-    var m=j._s===409?T('ad_cakisma'):(typeof o.hataMetin==='function'?o.hataMetin(j):'');
+    var m=j._s===409?T('ad_cakisma'):j._s===403&&j.error==='varlik'?T('ad_varlik'):(typeof o.hataMetin==='function'?o.hataMetin(j):'');
     if(typeof o.durumYaz==='function')o.durumYaz(adUyari,'hata',m,typeof o.hataKod==='function'?o.hataKod(j):'',null,{satir:true});
     else adUyari.textContent=m;
     adUyari.hidden=false;
   }
   function adAc(p,tetik){
     if(!adDlg||!adGir){return}
-    ad.p=p;adGir.value=adAl(p,dil);adHataYaz('');adUyariYaz(null);
+    ad.p=p;adGir.value=adAl(p,dil);adHataYaz('');adUyariYaz(null);donT[adDlg.id]=tetik||null;
     if(typeof o.dlgAc==='function')o.dlgAc(adDlg,tetik);else if(typeof adDlg.showModal==='function')adDlg.showModal();
     try{adGir.focus();adGir.select()}catch(_){}
   }
@@ -448,6 +486,7 @@ function kur(o){
     },function(){bitir();adUyariYaz({})});
   }
   if(adForm)adForm.addEventListener('submit',adGonder);
+  donusYedek(adDlg);
   if(adGir)adGir.addEventListener('input',function(){if(adGir.hasAttribute('aria-invalid')&&adGecerli(adGir.value))adHataYaz('')});
 
   /* ---- E8 Yeni video penceresi: #dlg-ed-yeni ---- */
@@ -468,7 +507,7 @@ function kur(o){
   function yeniAc(tetik,tamam){
     var simd=simdi();
     if(!yDlg||!yForm){if(typeof tamam==='function')tamam({oran:sonOranOku(depo),ad:tarihAd(simd,dil),adOto:true});return}
-    yeniTamam=typeof tamam==='function'?tamam:null;
+    yeniTamam=typeof tamam==='function'?tamam:null;donT[yDlg.id]=tetik||null;
     if(yAd){yAd.value='';yAd.setAttribute('placeholder',tarihAd(simd,dil))}
     segYaz(sonOranOku(depo));
     if(yDlg.open)return;
@@ -485,6 +524,7 @@ function kur(o){
     if(typeof f==='function')f({oran:oran,ad:yazili||tarihAd(simdi(),dil),adOto:!yazili});
   }
   if(yForm)yForm.addEventListener('submit',yeniGonder);
+  donusYedek(yDlg);
   function yokEt(){if(gozcu){try{gozcu.disconnect()}catch(_){}gozcu=null}kap=null;iz={}}
   return {ciz:ciz,yeniAc:yeniAc,yokEt:yokEt,sonOran:function(){return sonOranOku(depo)},tarihAd:function(){return tarihAd(simdi(),dil)},dosyaAd:dosyaAd,_durum:durum};
 }
