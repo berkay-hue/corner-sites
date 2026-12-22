@@ -515,7 +515,8 @@ test('kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on* yok), stil yalnız s
   assert.match(ED, /D\.indir\(s\.blob,s\.ad,d,o\.URLs\)/);
   assert.match(ED, /SON=sonucKur\(\{belge:d,kap:U\.disa,r:r,[^}]*D:D,URLs:kok\.URL,/);
   assert.match(ED, /D\.hataMetin\(e,DIL\)/);
-  assert.match(ED, /if\(C\.metinlerDogrula\(p\.json\.metinler\)\)\{a\.bildir\(T\('metin_kayit'\),'hata'\);return\}/);
+  // E10: yerel doğrulama yerel() ile (elle kayıtta bildirir, otomatik kayıtta sessiz bekler)
+  assert.match(ED, /if\(C\.metinlerDogrula\(p\.json\.metinler\)\)return yerel\(T\('metin_kayit'\)\);/);
   assert.match(ED, /P\.yukle\(js\.klipler,js\.oran,kipAl\(js\),js\.metinler,E2\?E2\.ek\(\):null\)/);
 });
 
@@ -523,7 +524,7 @@ test('sayfalar: ilerleme çubuğu editor.js\'te role=progressbar, dışa aktar d
   assert.match(ED, /role:'progressbar'|'role','progressbar'|role="progressbar"/);
   for (const [dil, s] of Object.entries(SAYFA)) {
     assert.match(s, dil === 'tr' ? />MP4 dışa aktar<\/button>/ : />Export MP4<\/button>/, dil);
-    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f8', 'editor-ses.js?v=f2', 'editor.js?v=f34'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const sira = ['aivideo-mux.js?v=f2', 'video-kodla.js?v=f2', 'editor-disa.js?v=f8', 'editor-ses.js?v=f2', 'editor.js?v=f36'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(sira.every((i) => i > 0), dil + ' ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, dil);
   }

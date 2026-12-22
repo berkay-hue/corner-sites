@@ -358,7 +358,7 @@ test('E4 vurgu bağlantısı (editor.js): AI sonucu sekme + vurgu; elle değişi
   assert.ok(yorumsuz(islev(ED, 'degisti')).includes('if(!aiYaziyor)aiVurguBitir();'));
   const ay = yorumsuz(islev(ED, 'aiYaz'));
   assert.ok(ay.includes("if(neden==='ai_kurgu'||neden==='ai_revize')yeni=e2Koru(eski,yeni);") && ay.includes("else if(neden!=='elle')aiVurguBitir();"));
-  assert.ok(yorumsuz(islev(ED, 'oynaticiKapat')).startsWith('function oynaticiKapat(){ed8Kapat();aiVurguBitir();'));
+  assert.ok(yorumsuz(islev(ED, 'oynaticiKapat')).startsWith('function oynaticiKapat(){if(KY){KY.yokEt();KY=null}ed8Kapat();aiVurguBitir();'));
   const cc = yorumsuz(islev(ED, 'cizelgeCiz'));
   assert.equal(cc.split('aiVurguUygula();').length - 1, 2, 'iz ve yedek liste dalında');
   assert.ok(yorumsuz(islev(ED, 'metinlerCiz')).trimEnd().endsWith('aiVurguUygula();\n    }'));
@@ -529,10 +529,10 @@ test('İnceleme 2 CSS: özet kutusu + bağlantı ai-panel.css sonunda, yalnız n
 test('E4 ?v: editor-ai-panel.js f8 / .css f5, editor.js f29, editor.css f17 — başlıklar, TR + EN sayfada tek, eski sürüm yok', () => {
   assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f8 '));
   assert.ok(APC.startsWith('/* editor-ai-panel.css?v=f5 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f34 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f20 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f36 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f22 '));
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
-    for (const v of ['/assets/editor-ai-panel.js?v=f8"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f34"', '/assets/editor.css?v=f20"']) assert.equal(s.split(v).length - 1, 1, v);
+    for (const v of ['/assets/editor-ai-panel.js?v=f8"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f36"', '/assets/editor.css?v=f22"']) assert.equal(s.split(v).length - 1, 1, v);
     assert.ok(!/editor-ai-panel\.js\?v=f[67]"|editor-ai-panel\.css\?v=f[34]"|\/editor\.js\?v=f2[5678]"|\/editor\.css\?v=f1[56]"/.test(s));
   }
 });

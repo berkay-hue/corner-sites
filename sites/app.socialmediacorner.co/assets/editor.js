@@ -1,4 +1,4 @@
-/* editor.js?v=f34 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f36 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -48,15 +48,24 @@
      tıklaması kutunun tamamında; değiştirme penceresinde sıra rozeti yok, seçim metni "Seçtiğin öğe klibin yerine konacak."; pencere
      değiştirme kipinde data-ed-degistir taşır (boş tür bloğu klibi değiştirir); alan kabuk .ters bağlamında (odak halkası).
    f34: içerik f33 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f33 yerel ölçümde çağrıldı).
+   f35 (UX adım 10 / YOL E10, I37–I40): güvenli kayıt editor-kayit.js'te (window.smcEditorKayit; yoksa eski elle Kaydet). Burada yalnız
+     bağlantı: KY proje başına kurulur (projeGoster) / yokEt (oynaticiKapat); kirliKur her çağrıda KY.degisti() (değişiklik imzası
+     aynıysa zamanlayıcı yeniden kurulmaz), otomatik kayıt yakında/sürüyorken durum "Kaydediliyor…", Kaydet yalnız otomatik kayıt
+     takıldığında (ya da yokken) birincil; kaydet(b, {kip, bitti}): 'elle' eskisi gibi (meşgul + bildir), 'oto' düğmeyi meşgul etmez,
+     bildirim vermez, ad kutusuna yazmaz, 409'da odağı çekmez; 'sessiz' (Kaydet ve çık / Yeniden dene) sonucu çağırana bırakır; her
+     yol bitti'yi bir kez çağırır. Süren klip yüklemesi (yukSay) ve dışa aktarma (DS) otomatik kaydı bekletir. Kaydet düğmesi ve ⌘S
+     KY.elle; terkSor KY.terkHazirla (üçüncü düğme "Kaydet ve çık"), terkGec ortak çıkış yolu.
+   f36 (UX adım 10 inceleme): otomatik kayıtta boyut sınırı uyarısı proje başına bir kez (elle kayıtta eskisi gibi); takılı kayıt,
+     404 kilidi, kopyayı yeniden açma ve proje kapanınca "Kaydet ve çık" meşguliyeti editor-kayit.js f2'de. ?v yayın öncesi bir kez daha artırıldı.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
      HİÇBİR istek atılmaz; liste/yeni proje isteği 403 plan_required dönerse de aynı kilit durumuna geçilir. hak-cip henüz yanıt almadıysa 'smc:editor' olayı beklenir (15 sn yedek). Karar 'hata' ise (/gen/quota okunamadı ya da
      yanıt gecikti) #ed-kok'ta kalıcı hata durumu + Yeniden dene; geç gelen 'smc:editor' olayı yine dinlenir ve kararı uygular.
-   - Proje: liste / yeni / aç / kaydet / sil (/app/editor uçları). Otomatik kayıt yok: açık Kaydet düğmesi; kaydedilmemiş değişiklik
-     varken beforeunload uyarısı; açık projeden çıkış (Projelere dön) ya da projeyi yeniden açma (409 Yeniden yükle) kaydedilmemiş
-     değişiklik varken #dlg-ed-terk onayı ister. PUT gövdesi {json, surum, created_at[, ad]}; 409 (sürüm) "Proje başka sekmede değişti"
-     + Yeniden yükle.
+   - Proje: liste / yeni / aç / kaydet / sil (/app/editor uçları). Kayıt: Kaydet düğmesi, ⌘S ve (f35) otomatik kayıt editor-kayit.js'te;
+     kaydedilmemiş değişiklik varken beforeunload uyarısı; açık projeden çıkış (Projelere dön) ya da projeyi yeniden açma (409 Yeniden yükle) kaydedilmemiş
+     değişiklik varken #dlg-ed-terk onayı ister. PUT gövdesi {json, surum, created_at[, ad]}; 409 (sürüm) "Bu proje başka yerde
+     değişti" + Kopya olarak kaydet + Sayfayı yenile (bandı editor-kayit.js doldurur; KY yoksa eski metin + Yeniden yükle).
    - Çizelge (editor-cizelge.js): sürükle-bırak ve klavye (Alt + sol/sağ ok taşır, Delete siler) ile sıralama; kırpma tutamakları
      (aralık girdileri), oynatma konumundan bölme, silme; oran 9:16 / 1:1 / 16:9, yerleşim kapla / sığdır (json.kip, sunucu korur).
    - Klip ekleme: kütüphaneden (video/görsel, #dlg-ed-sec) ya da bilgisayardan (varlik.js yukle akışı; kopya yok).
@@ -1328,6 +1337,7 @@ function basla(a){
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
     var yeniKilit=false;   // UX adım 2 (E2, I04): liste hatasında "Yeni proje" (ve listeye bırakma) liste gelene kadar kapalı
     var YY=yerelYigin(),geriTus=null,silZ=0,bolZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
+    var KY=null,yukSay=0,boyutOto=null;   // UX adım 10 (E10): güvenli kayıt (editor-kayit.js, proje başına) + süren klip yükleme partisi sayısı + boyut uyarısı otomatik kayıtta gösterilen proje
     /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
     var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
     var IZ=kok.smcEditorIz&&typeof kok.smcEditorIz.kur==='function'?kok.smcEditorIz:null;
@@ -1364,16 +1374,18 @@ function basla(a){
     function kirliMi(){var p=S.proje;return !!p&&(C.serilestir(p.json)!==p.kayitli||p.ad!==p.kayitliAd)}
     function cikisUyari(ev){ev.preventDefault();ev.returnValue='';return ''}
     function kirliKur(){
+      if(KY)KY.degisti();   // E10: otomatik kayıt zamanlayıcısı (imza aynıysa dokunmaz)
       var k=kirliMi();
       if(k&&!cikisDinle){kok.addEventListener('beforeunload',cikisUyari);cikisDinle=true}
       else if(!k&&cikisDinle){kok.removeEventListener('beforeunload',cikisUyari);cikisDinle=false}
       /* UX adım 1 (E1): "Kaydedildi · 14:05" editörün kendi durum alanında (kabuk #not bandına gitmez); metin yalnız değişince
          yazılır (tek sakin aria-live=polite). Kaydet temizken ikincil (btn-cizgi), kirliyken birincil (btn-ana + data-birincil);
          panel.js isaretle() data-ck-birincil'i tek öğeye verir, hemen çağrılır ki geçişte iki dolu düğme görünmesin. */
-      var m=k?T('kaydedilmedi'):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'');
+      var m=k?(KY&&KY.bekliyorMu()?T('kaydediliyor'):T('kaydedilmedi')):(S.kaydedildi?(S.kayitSaat?T('kaydedildi_saat',{s:S.kayitSaat}):T('kaydedildi')):'');
       if(U.kayitDurum&&U.kayitDurum.textContent!==m)U.kayitDurum.textContent=m;
       // f32: boş projede (0 klip) sayfanın birincili önizlemedeki "Bilgisayardan seç"; Kaydet kirli olsa da ikincil kalır
-      var kb=U.kaydetB,kbB=k&&kl().length>0;
+      // E10: otomatik kayıt sağlıklıyken Kaydet ikincil kalır; takıldıysa (hata, çevrimdışı, yerel hata) birincile döner, kilitte asla
+      var kb=U.kaydetB,kbB=k&&kl().length>0&&(!KY||KY.elleGerek());
       if(kb&&kb.hasAttribute('data-birincil')!==kbB){kb.classList.toggle('btn-ana',kbB);kb.classList.toggle('btn-cizgi',!kbB);
         if(kbB)kb.setAttribute('data-birincil','');else kb.removeAttribute('data-birincil');
         if(typeof kok.smcBirincil==='function')kok.smcBirincil()}
@@ -1386,7 +1398,7 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){ed8Kapat();aiVurguBitir();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
+    function oynaticiKapat(){if(KY){KY.yokEt();KY=null}ed8Kapat();aiVurguBitir();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
       YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}if(bolZ){clearTimeout(bolZ);bolZ=0}yerParti++}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
@@ -1687,7 +1699,7 @@ function basla(a){
       // olaylar
       geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){terkSor('cik',geri,function(){listeGoster(true)});return}listeGoster(true)});
       adI.addEventListener('input',function(){if(S.proje===p){p.ad=adI.value;kirliKur()}});
-      kaydetB.addEventListener('click',function(){kaydet(kaydetB)});
+      kaydetB.addEventListener('click',function(){if(KY)KY.elle(kaydetB);else kaydet(kaydetB)});
       yenidenB.addEventListener('click',function(){if(ORNEK){projeKur(ornekProje());return}projeAc(p.id,yenidenB)});
       oynatB.addEventListener('click',function(){if(!P)return;if(P.oynuyorMu())P.durdur();else P.oynat()});
       kI.addEventListener('input',function(){if(P)P.git(Number(kI.value))});
@@ -1720,6 +1732,7 @@ function basla(a){
       // E6a tek tuş kısayolları: yalnız düzenleme kapları (önizleme + ayarlar, çizelge) dinler, yazı alanında çalışmaz
       duzen.addEventListener('keydown',tekTusDinle);cb.addEventListener('keydown',tekTusDinle);
       geriTusKur();
+      if(KY)KY.yokEt();KY=kayitKur(p,kaydetB,cak,yenidenB);   // E10: güvenli kayıt (ilk degisti'den önce)
 
       P=O.olustur({belge:d,C:C,tuval:tuval,kap:medya,olay:oynatOlay,
         url:function(kaynak,tur){if(ORNEK)return null;var id=C.varlikId(kaynak);if(!id)return null;
@@ -2532,27 +2545,34 @@ function basla(a){
     if(disaB)disaB.addEventListener('click',function(){if(DP)DP.ac();else disaBaslat()});
 
     /* ---- kaydet / 409 ---- */
-    function kaydet(b){
-      if(a.bosMu(b))return;
-      if(ORNEK){a.bildir(T('ornek'),'bilgi');return}
-      var p=S.proje;if(!p)return;
+    /* E10: o {kip, bitti(r, j)} (editor-kayit.js). kip 'elle' (varsayılan; Kaydet düğmesi, ⌘S): eskisi gibi meşgul + bildirim;
+       'oto' (otomatik kayıt): düğme meşgul olmaz, bildirim yok, ad kutusuna yazılmaz (yazarken imleç kaymaz), 409'da odak çekilmez;
+       'sessiz' (Kaydet ve çık, Yeniden dene): düğmeyi ve hatayı çağıran gösterir. Her yol bitti'yi bir kez çağırır:
+       r = kayitYorum sonucu | {durum:'yerel', metin} (yerel doğrulama) | 'mesgul' | 'ornek' | 'eski' (proje değişti). */
+    function kaydet(b,o){
+      var kip=o&&o.kip||'elle',oto=kip==='oto',sessiz=kip!=='elle';
+      function son(r,j){if(o&&typeof o.bitti==='function')o.bitti(r,j);return r}
+      function yerel(m){if(!sessiz)a.bildir(m,'hata');return son({durum:'yerel',metin:m})}
+      if(!sessiz&&a.bosMu(b))return son({durum:'mesgul'});
+      if(ORNEK){a.bildir(T('ornek'),'bilgi');return son({durum:'ornek'})}
+      var p=S.proje;if(!p)return son({durum:'eski'});
       var ad=C.adDogrula(U.ad?U.ad.value:p.ad);
-      if(ad===null){a.bildir(T('ad_gecersiz'),'hata');if(U.ad)U.ad.focus();return}
-      p.ad=ad;if(U.ad)U.ad.value=ad;
+      if(ad===null){if(!sessiz&&U.ad)U.ad.focus();return yerel(T('ad_gecersiz'))}
+      p.ad=ad;if(U.ad&&!oto)U.ad.value=ad;
       // E3/E4: PUT'tan hemen önce elle değişen AI öğeleri kilitlenir (yerel yazım; değiştiyse görünüm de tazelenir)
       if(AI){var kj=AI.kaydetOncesi(p.json);if(kj!==p.json)aiYaz(p,kj,{neden:'elle'})}
       var h=C.dogrula(p.json);
-      if(h){a.bildir(h.hata==='boyut'?T('boyut_asim'):T('dogrula'),'hata');return}
-      if(C.metinlerDogrula(p.json.metinler)){a.bildir(T('metin_kayit'),'hata');return}
-      var e2h=E2?E2.dogrula():'';if(e2h){a.bildir(e2h,'hata');return}
+      if(h)return yerel(h.hata==='boyut'?T('boyut_asim'):T('dogrula'));
+      if(C.metinlerDogrula(p.json.metinler))return yerel(T('metin_kayit'));
+      var e2h=E2?E2.dogrula():'';if(e2h)return yerel(e2h);
       var bd=C.boyutDurum(p.json),gonderilen=C.serilestir(p.json),govde=kayitGovde(p);
       /* UX adım 2 (E2, O4): Kaydet düğmesinin genişliği E1 turunda sabitlendi (meşgul simgesi iç boşlukta); süren fiil yanındaki sabit ölçülü
          kayıt durum alanına yazılır, iş bitince kirliKur gerçek durumu geri koyar */
       /* inceleme: "Kaydediliyor…" yalnız kayıt durum alanından (aria-live) okunur; kabuk duyurusu boş geçilir (tek canlı bölge, E1 kararı) */
-      var bitir=a.mesgul(b,'');
+      var bitir=sessiz?function(){}:a.mesgul(b,'');
       if(U.kayitDurum)U.kayitDurum.textContent=T('kaydediliyor');
       a.istek('/app/editor/'+p.id,'PUT',govde).then(function(j){
-        bitir();if(S.proje!==p)return;
+        bitir();if(S.proje!==p)return son({durum:'eski'});
         var y=kayitYorum(j,DIL);
         if(y.durum!=='ok')kirliKur();
         if(y.durum==='ok'){
@@ -2564,28 +2584,48 @@ function basla(a){
           /* inceleme: aynı dakikada ikinci kayıtta metin değişmez, aria-live duyurmaz; kısa boşaltıp yeniden yazılır (kutu sabit ölçülü, kayma yok) */
           if(kdEl&&kdEl.textContent===kdOnce&&kdOnce){kdEl.textContent='';setTimeout(function(){if(kdEl.isConnected&&U.kayitDurum===kdEl)kirliKur()},120)}
           if(AI)AI.kaydedildi();
-          if(bd.uyari)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari');
-          return;
+          // E10 inceleme: otomatik turda boyut uyarısı proje başına bir kez (her kayıtta bant açılmaz; elle kayıtta eskisi gibi her sefer)
+          if(bd.uyari&&(!oto||boyutOto!==p)){if(oto)boyutOto=p;a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari')}
+          son(y,j);return;
         }
-        if(y.durum==='cakisma'){if(U.cakisma){U.cakisma.hidden=false;var yb=U.cakisma.querySelector('button');if(yb)yb.focus()}return}
+        son(y,j);   // E10: 409'da editor-kayit bandı doldurur ve Kaydet'i kilitler (band aşağıda görünür olur)
+        if(y.durum==='cakisma'){if(U.cakisma){U.cakisma.hidden=false;var yb=U.cakisma.querySelector('button');if(yb&&!oto)yb.focus()}return}
+        if(sessiz)return;
         if(y.durum==='genel'){a.genelHata(j);return}
         a.bildir(y.metin,'hata');
       });
+    }
+    /* E10: güvenli kayıt bağlantısı (editor-kayit.js kur; modül yoksa null → yalnız elle Kaydet). Kopya: AI kilitleri kaydetteki gibi
+       önce uygulanır, ad geçersizse "Adsız proje"; başarıda kopya onaysız açılır (değişiklikler kopyada). */
+    function kayitKur(p,kaydetB,cak,yenidenB){
+      var KK=kok.smcEditorKayit;if(!(KK&&typeof KK.kur==='function'))return null;
+      return KK.kur({belge:d,kok:kok,dil:DIL,oto:!ORNEK,projeId:p.id,kaydetB:kaydetB,kayitDurum:U.kayitDurum,cakisma:cak,yenidenB:yenidenB,
+        terkDlg:terkDlg,terkKaydet:d.getElementById('ed-terk-kaydet'),adMax:SB.AD_MAX,kirliMi:kirliMi,
+        imza:function(){return S.proje===p?C.serilestir(p.json)+'\n'+p.ad:''},
+        engel:function(){return DS?'disa':(yukSay>0?'yukleme':'')},
+        kaydet:function(kip,b,bitti){kaydet(b,{kip:kip,bitti:bitti})},yenile:kirliKur,
+        kopyaVeri:function(){if(S.proje!==p)return null;if(AI){var kj=AI.kaydetOncesi(p.json);if(kj!==p.json)aiYaz(p,kj,{neden:'elle'})}
+          return {ad:C.adDogrula(U.ad?U.ad.value:p.ad)||T('adsiz'),json:p.json}},
+        ac:function(id){projeAc(id,null,true)},cik:terkGec,kaydedildi:function(){S.kaydedildi=true;S.kayitSaat=saatYaz()},
+        istek:a.istek,bosMu:a.bosMu,genelHata:a.genelHata,surenKur:function(b,m){return surenKur(a,b,m)},durumYaz:durumYaz,
+        hataMetin:function(j){return hataMetin(j,DIL)},hataKod:hataKod,eylemsiz:eylemsizMetin,kodMetin:function(k){return T('kod',{k:k})}});
     }
     var terkDlg=d.getElementById('dlg-ed-terk'),terkEvet=d.getElementById('ed-terk-evet'),terkMetin=d.getElementById('ed-terk-metin'),
       terkEylem=null,terkIlk={metin:terkMetin?terkMetin.textContent:'',evet:terkEvet?terkEvet.textContent:''};
     /* Kaydedilmemiş değişiklik onayı: tip 'cik' (Projelere dön; HTML metni) ya da 'yeniden' (409 Yeniden yükle / projeyi yeniden aç) */
     function terkSor(tip,b,eylem){
-      terkEylem=eylem;
+      terkEylem=eylem;if(KY)KY.terkHazirla(tip);   // E10: "Kaydet ve çık" yalnız 'cik' onayında (çakışmada gizli)
       if(terkMetin)terkMetin.textContent=tip==='yeniden'?T('terk_yeniden'):terkIlk.metin;
       if(terkEvet)terkEvet.textContent=tip==='yeniden'?T('terk_yeniden_evet'):terkIlk.evet;
       a.dlgAc(terkDlg,b);
     }
     /* dlgKur kapanışta odağı tetikleyiciye döndürür; eylem o 'close' işlendikten sonra çalışır ki odak yeni görünüme geçsin */
-    if(terkEvet&&terkDlg)terkEvet.addEventListener('click',function(){
-      var f=terkEylem;terkEylem=null;if(!f)return;
+    /* E10: ortak çıkış yolu — "Kaydetmeden çık" ve başarılı "Kaydet ve çık" (editor-kayit.js) */
+    function terkGec(){
+      var f=terkEylem;terkEylem=null;if(!f||!terkDlg)return;
       terkDlg.addEventListener('close',function(){setTimeout(f,0)},{once:true});terkDlg.close();
-    });
+    }
+    if(terkEvet&&terkDlg)terkEvet.addEventListener('click',terkGec);
     if(terkDlg)terkDlg.addEventListener('close',function(){if(terkEylem)terkEylem=null});
 
     /* ---- kütüphaneden ekle (#dlg-ed-sec) ---- */
@@ -2856,6 +2896,8 @@ function basla(a){
           var m=s&&s.hata?s.hata:T('genel');q.r.hata(m);ilkYaz(T('yer_hata',{ad:q.ad,neden:m}),q.r);
         });
       })});
+      // E10: yükleme sürerken otomatik kayıt bekler (yarım varlık kaydedilmez); parti bitince (başarı/hata/iptal) sayaç iner
+      if(kuyruk.length){yukSay++;var yukBitti=function(){if(yukSay>0)yukSay--};sira.then(yukBitti,yukBitti)}
       return sira.then(function(){
         if(parti!==yerParti||S.proje!==p)return;
         if(ilk)hataOzet(hataSay>1?T('yer_hata_n',{n:hataSay}):ilk,hataliR);

@@ -1,4 +1,4 @@
-/* editor.css?v=f20 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f22 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -13,6 +13,9 @@
    f19 (önizlemeden yükle inceleme): yükleme sürerken alanda durum + İlerlemeyi gör (.ed-oniz-bos--yuk); odak halkası kabuk .ters'ten;
      boş çizelge şeridi kenarsız (bırakma hedefi gibi okunmuyor); boş kutu tek sütun (çerçeve kenar boşlukları eşit).
    f20: içerik f19 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f19 yerel ölçümde çağrıldı).
+   f21 (UX adım 10 / E10): otomatik kayıt hatası ve 409 bandı kit uyarı satırı (editor-kayit.js durumKur); gizliyken yer tutmaz,
+     kopya hatası bandın içinde, terk penceresindeki kayıt hatası metinle düğmeler arasında.
+   f22: içerik f21 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f21 yerel ölçümde çağrıldı).
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -32,7 +35,8 @@
      (studyo-kurgu-yayin.js .kr-yayin) .ed-yy-kart altında; kart kuralları aivideo.css .av-yy-kart kopyası (editör aivideo.css yüklemez).
    f3 (E1b): Yakında rozeti kalktı; dışa aktarma paneli (durum, ilerleme, uyarılar, İptal) + metin katmanı bölümü.
    f2: proje listesi, proje görünümü (önizleme tuvali, oynatma, oran/yerleşim, klip ekleme), çizelge, seçili klip, 409 bandı, seçici diyaloğu.
-   Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te); satır içi stil yok. 320 px'te taşma yok (min-width:0, sarma). */
+   Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te); satır içi stil yok. 320 px'te taşma yok (min-width:0, sarma).
+*/
 body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-kol{display:grid;gap:var(--g2);min-width:0}
 .ed-bas{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--s3) var(--g2);min-width:0}
@@ -342,3 +346,12 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 .ed-oniz-bos--yuk>.ed-oniz-bos-b,.ed-oniz-bos--yuk>.ed-oniz-bos-not{display:none}
 /* kesikli çerçeve kutunun iç kenarına eşit uzaklıkta: tek sütun kutunun tamamı (içerik ya da tuval genişliği hücreyi belirlemez) */
 .ed-tuval-k.ed-tuval-k--bos{grid-template-columns:minmax(0,1fr)}
+
+/* ---------------- UX adım 10 (E10) · güvenli kayıt ---------------- */
+/* otomatik kayıt hatası (#ed-ky-hata) ve 409 bandı (#ed-cakisma) kit uyarı satırı (durumKur, renk kitten): gizliyken yer tutmaz */
+.ed-ky-uyari[hidden]{display:none}
+/* kopya kaydedilemezse neden + kod bandın içinde, eylemlerin üstünde */
+.ed-ky-kopya-hata{display:grid;gap:var(--s1)}
+.ed-ky-kopya-hata>p{margin:0}
+/* terk penceresi: kayıt hatası açıklama ile düğmeler arasında */
+.dlg .ed-ky-terk-hata{margin-block-start:var(--s2)}

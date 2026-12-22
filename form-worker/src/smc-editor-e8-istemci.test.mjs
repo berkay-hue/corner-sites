@@ -79,7 +79,7 @@ test('E8 sekmeler: APG tablist (role, aria-controls, aria-selected, roving tabin
   assert.ok(ED.includes("sonucGoster:function(kip,fark){ed8Sec('ai',false,false);aiVurguKur(fark)}"), 'AI sonucu → AI sekmesi (UX adım 4: + değişen öğe vurgusu)');
   assert.ok(ED.includes("sekmeAc:function(){if(!ED8)return false;ed8Sec('ai',false,false);return true}"), 'UX adım 4: araç satırındaki AI ile kurgula yalnız AI sekmesini açar (kısayol; tercih yazılmaz, klip seçimi yine Klip\'e geçer)');
   // projeden çıkışta dinleyici kalkar, dışa aktar düğmesi sayfa başına döner
-  assert.ok(kodYalin(islev(ED, 'oynaticiKapat')).startsWith('function oynaticiKapat(){ed8Kapat();'));
+  assert.ok(kodYalin(islev(ED, 'oynaticiKapat')).startsWith('function oynaticiKapat(){if(KY){KY.yokEt();KY=null}ed8Kapat();'), 'E10: önce güvenli kayıt kapanır');
   const lg = kodYalin(islev(ED, 'listeGoster'));
   assert.ok(lg.includes('if(disaB&&disaYuva&&disaB.parentNode!==disaYuva)disaYuva.appendChild(disaB)'), 'dışa aktar düğmesi geri döner');
   assert.ok(lg.includes('if(disaYuva)disaYuva.hidden=true'), 'UX adım 1 (E1): listede eylem yuvası (MP4 dışa aktar) gizli; açık projede yeniden görünür');
@@ -114,7 +114,7 @@ test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Sesle
 });
 
 test('E8 CSS: editor.css değişmez; iki sütun, yapışkan denetçi, 320 px seçim, 3 satır metin, azaltılmış hareket, zorunlu renkler', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f20'), 'editor.css aynı');
+  assert.ok(CSS.startsWith('/* editor.css?v=f22'), 'editor.css aynı');
   assert.ok(!/ed8-/.test(CSS));
   assert.ok(CSS6.startsWith('/* editor-e6.css?v=f7'));
   assert.ok(CSS6.includes('.ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}'));
@@ -136,7 +136,7 @@ test('E8 HTML: JS yüklenmezse sayfa başı ve MP4 düğmesi yerinde (düzen JS 
     const H = oku(p);
     assert.match(H, /<div class="ed-bas-eylem">\s*<button[^>]*id="ed-disa"/, p);
     assert.ok(!/ed8-|role="tablist"/.test(H), p + ': düzen HTML’de değil');
-    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f34" defer') && H.includes('/assets/editor-e6.css?v=f7"'), p);
+    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f36" defer') && H.includes('/assets/editor-e6.css?v=f7"'), p);
   }
 });
 

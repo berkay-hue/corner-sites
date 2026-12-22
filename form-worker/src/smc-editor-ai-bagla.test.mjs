@@ -40,8 +40,8 @@ function islev(src, ad) {
 
 // ───────────────────────── sayfalar: betik sırası + ?v ─────────────────────────
 
-const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor.js'];
-const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f8', 'editor.js': 'f34', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f13' };
+const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor-kayit.js', 'editor.js'];
+const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f8', 'editor.js': 'f36', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2' };
 
 for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
   test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f5 editor.css'ten sonra; satır içi betik yok`, () => {
@@ -54,12 +54,12 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f32, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f32'), edi = h.indexOf('/assets/editor.js?v=f34');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f32'), edi = h.indexOf('/assets/editor.js?v=f36');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f32 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
     // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)
     const css = [...h.matchAll(/<link rel="stylesheet" href="\/assets\/([\w-]+\.css)\?v=(\w+)">/g)].map((m) => m[1] + '@' + m[2]);
-    const i1 = css.indexOf('editor.css@f20'), i2 = css.indexOf('editor-ai-panel.css@f5');
+    const i1 = css.indexOf('editor.css@f22'), i2 = css.indexOf('editor-ai-panel.css@f5');
     assert.ok(i1 >= 0 && i2 === i1 + 1, 'editor-ai-panel.css editor.css ardından: ' + css.join(','));
     assert.equal(h.split('editor-ai-panel.css').length - 1, 1);
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(h), 'satır içi stil/olay yok');
@@ -67,7 +67,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
 }
 
 test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f7, öteki AI modülleri f1)', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f34'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f36'));
   for (const f of ['editor-sinyal.js', 'editor-ai.js']) assert.ok(oku('assets/' + f).startsWith('/* ' + f + '?v=f1'), f);
   assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f8'), 'editor-ai-panel.js');
   assert.ok(oku('assets/editor-ai-panel.css').startsWith('/* editor-ai-panel.css?v=f5'));
@@ -131,7 +131,8 @@ test('bayrak kapalı / ÖRNEK (kaynak): AI yalnız !ORNEK dalında kurulur; büt
   assert.ok(islev(ED_SRC, 'aiUrlIsit').includes('if(!AI||ORNEK)return;'));
   // ÖRNEK kaydetmez (AI kaydetOncesi'ne hiç ulaşılmaz)
   const kd = islev(ED_SRC, 'kaydet');
-  assert.ok(kd.indexOf("if(ORNEK){a.bildir(T('ornek'),'bilgi');return}") < kd.indexOf('AI.kaydetOncesi('));
+  const orn = kd.indexOf("if(ORNEK){a.bildir(T('ornek'),'bilgi');return son({durum:'ornek'})}");
+  assert.ok(orn > 0 && orn < kd.indexOf('AI.kaydetOncesi('));
 });
 
 // ───────────────────────── proje değişince kur / yokEt ─────────────────────────
@@ -416,7 +417,8 @@ test('kaydet: kaydetOncesi doğrulama ve PUT\'tan ÖNCE; kaydedildi yalnız baş
   assert.ok(ok < kirli && kirli < sonra, 'kaydedildi ok dalında kirliKur ardından');
   assert.ok(sonra < kd.indexOf('return;', ok), 'ok dalının içinde');
   assert.equal(kd.split('AI.kaydedildi(').length - 1, 1);
-  assert.ok(i("if(S.proje!==p)return;") < ok, 'eski projenin yanıtı yeni panele kaydedildi demez');
+  // E10: eski projenin yanıtı yeni panele kaydedildi demez (editor-kayit'e 'eski' döner)
+  assert.ok(i("if(S.proje!==p)return son({durum:'eski'});") < ok, 'eski projenin yanıtı yeni panele kaydedildi demez');
 });
 
 test('kaydetOncesi sözleşmesi: panel elle değişen AI öğelerini kilitler, değişiklik yoksa aynı nesneyi döner (aiYaz yalnız değiştiyse)', () => {
