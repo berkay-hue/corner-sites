@@ -337,10 +337,11 @@ test('puanlama: AI paneli Kurgula/Düzelt/Gönder ikincil (btn-cizgi); boş duru
   assert.match(oku('assets/editor-e6.css'), /\.ed6-sec-cubuk\[hidden\][^{]*\{display:none\}/);
 });
 
-test('puanlama: proje adı 16 px; dokunmatikte aralık tutamacı ve AI rozeti en az --dokunma', () => {
+test('puanlama: proje adı 16 px (kabuktan); dokunmatikte aralık tutamacı ve AI rozeti en az --dokunma', () => {
   const EC = oku('assets/editor.css'), AC = oku('assets/editor-ai-panel.css');
-  // puan turu 2 inceleme: tek kural editördeki tüm .kutu metin girdilerini (proje adı dahil) kapsar
-  assert.match(EC, /body\[data-sayfa="editor"\] input\.kutu:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\),body\[data-sayfa="editor"\] select\.kutu,body\[data-sayfa="editor"\] textarea\.kutu\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+  // f9: proje adı dahil tüm .kutu metin girdileri 16 px'i kabuk studyo-hesap.css .kutu kuralından alır; editöre özel ezme kalmadı
+  assert.match(oku('assets/studyo-hesap.css'), /\.kutu\{[^}]*font:var\(--t-16\)/);
+  assert.ok(!/font-size:var\(--ck-fs-16\)/.test(EC.replace(/\/\*[\s\S]*?\*\//g, '')), 'editor.css 16 px ezmesi yok');
   const kaba = EC.slice(EC.indexOf('@media (pointer:coarse),(max-width:560px)'));
   assert.ok(kaba.length > 0 && /\.ed-aralik-i\{min-block-size:var\(--dokunma\)\}/.test(kaba));
   assert.match(AC, /@media \(pointer:coarse\)\{\.eap-rozet\{min-block-size:var\(--dokunma\);min-inline-size:var\(--dokunma\)/);

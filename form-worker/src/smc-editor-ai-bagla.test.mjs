@@ -57,9 +57,9 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     const hesap = h.indexOf('/assets/smc-hesap.js?v=f30'), edi = h.indexOf('/assets/editor.js?v=f19');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f30 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
-    // CSS: editor.css f8 sonra editor-ai-panel.css f3 (her biri bir kez)
+    // CSS: editor.css f9 sonra editor-ai-panel.css f3 (her biri bir kez)
     const css = [...h.matchAll(/<link rel="stylesheet" href="\/assets\/([\w-]+\.css)\?v=(\w+)">/g)].map((m) => m[1] + '@' + m[2]);
-    const i1 = css.indexOf('editor.css@f8'), i2 = css.indexOf('editor-ai-panel.css@f3');
+    const i1 = css.indexOf('editor.css@f9'), i2 = css.indexOf('editor-ai-panel.css@f3');
     assert.ok(i1 >= 0 && i2 === i1 + 1, 'editor-ai-panel.css editor.css ardından: ' + css.join(','));
     assert.equal(h.split('editor-ai-panel.css').length - 1, 1);
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(h), 'satır içi stil/olay yok');
