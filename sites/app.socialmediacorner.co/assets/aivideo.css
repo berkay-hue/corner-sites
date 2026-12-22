@@ -842,3 +842,22 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 @media (max-width:860px){.av-cubuk{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))}}
 @media (prefers-reduced-motion:reduce){.av-sahne-diger-ok{transition:none}}
 @media (forced-colors:active){.av-revize .btn.av-rev-tum{border-width:2px;border-color:ButtonText}.av-sahne-diger .ck-acilir__oge[aria-disabled="true"]{color:GrayText}}
+/* UX bölüm 9 (YOL B01-1, B01-4, B01-5; O5, O6, O9): düzenleyici sol sütunu. Ayarlar kartında Başlık · En-boy oranı · Hedef süre üstte, altında kit
+   sekmeleri Görünüm · Ses · Dışa aktar (aivideo-ayar-sekme.js; masaüstünde de sekmeli, 390'da tek uzun sayfa yerine tek grup görünür).
+   Sekme adıyla aynı grup başlığı ("Görünüm", "Ses ve müzik", "Kapak ve dışa aktar") yalnız ekran okuyucuda (O5); taşınan Dışa aktar bölümü
+   kart içinde kart olmaz (Seslendirme kartının .av-grup>.av-sv kuralıyla aynı). Seçili sekme işareti kitin (ck-sekme). "Kendi ses dosyam"
+   girdisi logo ile aynı özel düğme + dosya adı (.av-dosya). Seslendirme kullanılamıyorken tam boy pasif kart yerine tek satır: ad + nötr
+   ck-rozet "Yakında" tek satırda (data-av-kisa); "Şimdilik müzikli video…" cümlesi yalnız ekran okuyucuda (müzik ayarları hemen üstünde). */
+.av-ayar-sekme{display:grid;gap:var(--s4);min-width:0;padding-top:var(--s2)}
+.av-ayar-sekme-ust{min-width:0}
+.av-ayar-panel{display:grid;gap:var(--s3);min-width:0}
+.av-ayar-panel[hidden]{display:none}
+.av-ayar-panel>.av-grup{padding-top:0;border-top:0}
+.av-ayar-panel>.av-disa{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.av-ayar-panel>.av-grup>.av-grup-baslik,.av-ayar-panel>.av-disa>.av-baslik,.av-sv[data-av-kisa]>.av-baslik,.av-sv-kisa-metin{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.av-sv[data-av-kisa]>:not(.av-sv-kisa):not(.av-baslik){display:none}
+.av-sv-kisa{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0;color:var(--ink2);font:var(--t-13)}
+.av-sv-kisa[hidden]{display:none}
+.av-sv-kisa-ad{color:var(--ink);font-weight:var(--w-600)}
+.av-sv-kisa-rozet{flex:none}
+@media (forced-colors:active){.av-ayar-sekmeler .ck-sekme:not([aria-selected="true"]){border-bottom-color:Canvas}.av-sv-kisa-rozet{border:1px solid CanvasText}}

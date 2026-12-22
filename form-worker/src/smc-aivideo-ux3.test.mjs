@@ -262,11 +262,11 @@ test('CSS UX bölüm 3: dosya sonunda; gruplar, yapışkan CTA (≤860, alt çub
 test('?v: aivideo-ayrinti f2 (puan → ayrinti → brif → … → aivideo.js f60), aivideo.css f42, viral f8, brif f5; eski ?v yok (TR+EN)', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-puan.js?v=f7" defer></script>\n<script src="/assets/aivideo-ayrinti.js?v=f2" defer></script>\n<script src="/assets/aivideo-brif.js?v=f5" defer></script>'), f);
-    assert.ok(H.indexOf('aivideo-ayrinti.js?v=f2') < H.indexOf('/assets/aivideo.js?v=f62'), 'aivideo.js öncesi');
+    assert.ok(H.includes('<script src="/assets/aivideo-puan.js?v=f7" defer></script>\n<script src="/assets/aivideo-ayrinti.js?v=f3" defer></script>\n<script src="/assets/aivideo-brif.js?v=f5" defer></script>'), f);
+    assert.ok(H.indexOf('aivideo-ayrinti.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f63'), 'aivideo.js öncesi');
     assert.equal((H.match(/aivideo-ayrinti\.js/g) || []).length, 1);
-    assert.ok(H.includes('/assets/aivideo.css?v=f44"') && H.includes('/assets/aivideo-viral.js?v=f8"'));
+    assert.ok(H.includes('/assets/aivideo.css?v=f45"') && H.includes('/assets/aivideo-viral.js?v=f8"'));
     for (const e of ['aivideo.js?v=f59', 'aivideo.css?v=f41', 'aivideo-ayrinti.js?v=f1"', 'aivideo-viral.js?v=f7"', 'aivideo-brif.js?v=f4"']) assert.ok(!H.includes(e), f + ' ' + e);
   }
-  assert.match(SRC, /^\/\* aivideo-ayrinti\.js\?v=f2 /);
+  assert.match(SRC, /^\/\* aivideo-ayrinti\.js\?v=f3 /);
 });
