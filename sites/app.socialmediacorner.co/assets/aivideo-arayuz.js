@@ -626,7 +626,7 @@
     }
 
     /* liste(p) → Beğendiklerim: sunucu listesi (50'lik sayfa, sonraki imleci). Yerelde karşılığı olmayan satır ne yapılacağını söyler
-       ("Başka bir cihazda…": düzenlemek için o cihazda aç, buradan benzerini yap; UX bölüm 7 B12-1): yalnız Benzerini yap (Geliştir yerel film ister).
+       ("Bu cihazda kayıtlı değil…": silinmiş ya da başka cihazda olabilir, kesin yer söylemez; buradan benzerini yap; UX bölüm 7 B12-1): yalnız Benzerini yap (Geliştir yerel film ister).
        Boş liste kit ck-durum'u (başlık + neden; eylem yok, Tüm projeler sekmesi hemen yanında). p = { yerel(id)→bool, gelistir?(x, düğme), benzer?(x, düğme), tarzAd?(t), kaldirildi?(id) } */
     function liste(p) {
       const k = el('div', 'av-begeni-kap'), dur = el('p', 'not av-begeni-durum'), ul = el('ul', 'av-taslaklar av-begeniler'), bosK = el('div', 'ck-durum av-begeni-bos');
@@ -646,7 +646,7 @@
         bilgi.appendChild(el('span', 'av-taslak-ad', ad));
         const gd = gdAd(x.gorsel_dil); if (gd) alt.appendChild(el('span', 'av-gd-rozet', gd));
         if (typeof x.tarz === 'string' && x.tarz) alt.appendChild(el('span', 'ipucu', (typeof p.tarzAd === 'function' && p.tarzAd(x.tarz)) || x.tarz.slice(0, 40)));
-        if (!yerel) alt.appendChild(el('span', 'av-yok', T('Başka bir cihazda. Düzenlemek için o cihazda aç; buradan benzerini yapabilirsin.', 'On another device. Open it there to edit; you can make one like it here.')));
+        if (!yerel) alt.appendChild(el('span', 'av-yok', T('Bu cihazda kayıtlı değil. Başka cihazda açtıysan orada düzenleyebilirsin; buradan benzerini yapabilirsin.', 'Not saved on this device. If you made it on another device, edit it there; you can make one like it here.')));
         bilgi.appendChild(alt); li.appendChild(bilgi);
         const ey = el('div', 'av-eylem');
         if (yerel && typeof p.gelistir === 'function') { const g = dugme(etiket('gelistir'), 'btn-cizgi btn-kucuk av-gelistir-ac', () => p.gelistir(x, g)); g.setAttribute('aria-label', etiket('gelistir') + ': ' + ad); ey.appendChild(g); }

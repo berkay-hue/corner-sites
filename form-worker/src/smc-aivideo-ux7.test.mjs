@@ -2,7 +2,7 @@
 // adlı düğme video üretmiyordu → "Yeni video başlat"), O13 (proje satırı: palet küçük resmi + süre, satırın tamamı Aç, Aç öne çıkar
 // ama amber değil, Sil hayalet), O2 (yüklemede ck-iskelet), B11 sayaç "n / 10 taslak" (sınır davranışı aynı; "en eski düşer" yok),
 // B13 "Proje açıldı" ck.toast, B12 "Bu cihazda yok" yerine ne yapılacağını söyleyen metin + boş Beğendiklerim ck-durum, O15 saklama tek cümle.
-// aivideo-taslak-liste.js f1 (yeni), aivideo.js f49, aivideo.css f29, aivideo-arayuz.js f9.
+// aivideo-taslak-liste.js f2 (yeni), aivideo.js f50, aivideo.css f30, aivideo-arayuz.js f10.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,9 +26,12 @@ class Dugum {
   get textContent() { return this._yazi + this.children.map((c) => c.textContent).join(''); }
   set textContent(v) { this._yazi = String(v); this.children.forEach((c) => { c.parentNode = null; }); this.children = []; }
   hepsi(f, o = []) { this.children.forEach((c) => { if (f(c)) o.push(c); c.hepsi(f, o); }); return o; }
-  querySelector(s) { const k = s.replace(/^\./, ''); return this.hepsi((c) => (' ' + c.className + ' ').includes(' ' + k + ' '))[0] || null; }
+  querySelector(s) { if (!s.startsWith('.')) return this.hepsi((c) => c.tagName === s.toUpperCase())[0] || null; const k = s.slice(1); return this.hepsi((c) => (' ' + c.className + ' ').includes(' ' + k + ' '))[0] || null; }
+  contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; }
+  closest(s) { for (let x = this; x; x = x.parentNode) if (x.tagName === s.toUpperCase()) return x; return null; }
+  focus() { d.activeElement = this; }
 }
-const d = { createElement: (ad) => new Dugum(ad), createElementNS: (_ns, ad) => new Dugum(ad) };
+const d = { activeElement: null, createElement: (ad) => new Dugum(ad), createElementNS: (_ns, ad) => new Dugum(ad) };
 const sinifli = (k, s) => k.hepsi((x) => (' ' + x.className + ' ').includes(' ' + s + ' '));
 
 const req = createRequire(import.meta.url);
@@ -43,7 +46,7 @@ const PL = { paletCoz: (f) => (f.palet === 'bozuk' ? { zemin: 'red', vurgu: '#12
 test('ön koşul: aivideo.js ≤889 satır, sözdizimi geçerli; modül ağ/HTML dizesi/satır içi stil kullanmaz', () => {
   assert.ok(JS.split('\n').length <= 889, 'aivideo.js satır bütçesi');
   assert.doesNotThrow(() => new Function(JS));
-  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f1 /);
+  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f2 /);
   assert.doesNotMatch(SRC, /\bfetch\s*\(|XMLHttpRequest|innerHTML|outerHTML|insertAdjacentHTML|cssText|setAttribute\('style'|\.style\.(?!setProperty\('--avp-r')/);
   assert.equal((SRC.match(/style\.setProperty\(/g) || []).length, 1, 'renk yalnız --avp-r özel özelliğiyle');
 });
@@ -74,12 +77,14 @@ test('B11-3 sayaç: "n / 10 taslak" rozeti; 10/10 uyarı rozeti + kısa uyarı (
   assert.ok(islev('taslaklar').includes("ust.sayac(l.length,TY?TY.metin('dolu',EN):'')"));
 });
 
-test('O2 yükleme: 3 satırlık ck-iskelet (aria-hidden), liste aria-busy, durum yalnız ekran okuyucuda; bitti iskeleti kaldırır', () => {
+test('O2 yükleme: 3 satırlık ck-iskelet (aria-hidden), liste aria-busy, durum yalnız ekran okuyucuda; bitti iskeleti kaldırır', async () => {
   const T = TL.kur({ d, EN: false, PL }), ul = d.createElement('ul'), kap = d.createElement('div');
   T.yukleniyor(ul, kap);
   assert.equal(ul.getAttribute('aria-busy'), 'true'); assert.equal(ul.children.length, 3);
   for (const li of ul.children) { assert.equal(li.getAttribute('aria-hidden'), 'true'); assert.ok(sinifli(li, 'ck-iskelet').length >= 3); }
-  const st = kap.children[0]; assert.equal(st.className, 'ck-gizli'); assert.equal(st.getAttribute('role'), 'status'); assert.equal(st.textContent, 'Taslaklar yükleniyor…');
+  const st = kap.children[0]; assert.equal(st.className, 'ck-gizli'); assert.equal(st.getAttribute('role'), 'status');
+  assert.equal(st.textContent, '', 'canlı bölge önce boş eklenir (dolu eklenen bölge çoğu zaman duyurulmaz)');
+  await new Promise((r) => setTimeout(r, 150)); assert.equal(st.textContent, 'Taslaklar yükleniyor…');
   T.bitti(ul, kap);
   assert.equal(ul.hasAttribute('aria-busy'), false); assert.equal(ul.children.length, 0, 'hata yolunda iskelet asılı kalmaz'); assert.equal(kap.hidden, true); assert.equal(kap.textContent, '');
   // aivideo.js: iskelet yalnız liste boşken (silme sonrası yeniden yüklemede satırlar titremez); hata yolunda bitti + hata
@@ -167,7 +172,8 @@ test('B13: "Proje açıldı" kit bildirimi (ck.toast başarı); bulunamadı notu
 
 test('B12: Beğendiklerim "Bu cihazda yok" yerine yol gösteren metin; boş liste ck-durum (arayüz kaynağı)', () => {
   assert.ok(!AR.includes("'Bu cihazda yok'") && !AR.includes("'Not on this device'"));
-  assert.ok(AR.includes("T('Başka bir cihazda. Düzenlemek için o cihazda aç; buradan benzerini yapabilirsin.', 'On another device. Open it there to edit; you can make one like it here.')"));
+  assert.ok(!AR.includes('Başka bir cihazda.') && !AR.includes('On another device.'), 'kesin olmayan yer söylenmez (silinmiş taslak da yerel değildir)');
+  assert.ok(AR.includes("T('Bu cihazda kayıtlı değil. Başka cihazda açtıysan orada düzenleyebilirsin; buradan benzerini yapabilirsin.', 'Not saved on this device. If you made it on another device, edit it there; you can make one like it here.')"));
   assert.ok(AR.includes("bosK = el('div', 'ck-durum av-begeni-bos')"));
   assert.ok(AR.includes("function bosYaz() { dur.hidden = true; dur.textContent = ''; bosK.hidden = !!n; }"));
 });
@@ -186,11 +192,26 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
   assert.ok(K.includes('.av-taslak-durum[hidden],.av-begeni-bos[hidden],.av-taslak-sinir[hidden],.av-taslak-sayac[hidden]{display:none}'));
 });
 
-test('?v: taslak-yaz → taslak-liste f1 → aivideo.js f49; aivideo.css f29, aivideo-arayuz f9; eski ?v yok (TR+EN)', () => {
+test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f50; aivideo.css f30, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f1" defer></script>\n<script src="/assets/aivideo.js?v=f49" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f29">'));
-    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f9" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f50" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f30">'));
+    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f10" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);
   }
+});
+
+test('inceleme 1: "Tekrar dene" kutuyu boşaltırken odak bölüm başlığına geçer (BODY\'ye düşmez); odak dışarıdaysa dokunulmaz', async () => {
+  const T = TL.kur({ d, EN: false, PL }), sec = d.createElement('section'), h = d.createElement('h2'), ul = d.createElement('ul'), kap = d.createElement('div');
+  sec.appendChild(h); sec.appendChild(kap); sec.appendChild(ul);
+  const b = T.hata(kap, () => T.yukleniyor(ul, kap)); b.focus();
+  b.click(); assert.equal(d.activeElement, h, 'odak h2');
+  const dis = d.createElement('button'); dis.focus(); T.hata(kap, () => {}); T.bitti(ul, kap); assert.equal(d.activeElement, dis, 'dışarıdaki odak korunur');
+  await new Promise((r) => setTimeout(r, 150));
+});
+
+test('inceleme 2: 480 px altında Aç + Sil ikinci satıra iner, başlık tam genişlik', () => {
+  const m = CSS.match(/@media \(max-width:480px\)\{\n  \.av-proje\{grid-template-columns:auto minmax\(0,1fr\);align-items:start\}[\s\S]*?\n\}/);
+  assert.ok(m, 'dar ekran kuralı'); assert.ok(m[0].includes('.av-proje>.av-proje-kucuk{grid-row:1/span 2}'));
+  assert.ok(m[0].includes('.av-proje>.av-eylem,.av-proje>.av-proje-isk-dugme{grid-column:2}'));
 });

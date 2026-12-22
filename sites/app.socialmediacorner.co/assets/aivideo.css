@@ -643,3 +643,11 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
   .av-proje .av-proje-ac{border-width:2px;border-color:ButtonText}
   .av-proje .av-proje-sil,.av-proje .av-proje-sil:is(:hover,:focus-visible){background:transparent;color:ButtonText}
 }
+/* UX bölüm 7 — dar ekran (inceleme 2): 480 px altında Aç + Sil ikinci satıra iner, başlık tam genişliği alır
+   (320 EN'de başlık ~56 px'e sıkışıp kelime ortasından bölünüyordu). Küçük resim iki satırı kaplar; iskelet aynı ızgarada. */
+@media (max-width:480px){
+  .av-proje{grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .av-proje>.av-proje-kucuk{grid-row:1/span 2}
+  .av-proje>.av-eylem,.av-proje>.av-proje-isk-dugme{grid-column:2}
+  .av-proje>.av-eylem{justify-content:flex-start}
+}

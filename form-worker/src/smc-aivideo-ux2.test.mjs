@@ -182,9 +182,9 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
   assert.match(EN, /<h1 id="h-aivideo" tabindex="-1">AI Video<\/h1>/);
 });
 
-test('?v: aivideo.js f48 ve aivideo.css f28 iki HTML\'de', () => {
+test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f49" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f29">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f50" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f30">'));
   }
 });

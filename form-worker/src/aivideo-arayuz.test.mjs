@@ -738,7 +738,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.equal(yr.getAttribute("data-proje"), "yerelProje000001");
   assert.equal(yr.sinifli("av-gd-rozet")[0].textContent, "Kâğıt kesik");
   assert.equal(yr.sinifli("av-yok").length, 0); assert.equal(yr.sinifli("av-gelistir-ac")[0].textContent, "Geliştir · 10 kredi");
-  assert.equal(uz.sinifli("av-yok")[0].textContent, "Başka bir cihazda. Düzenlemek için o cihazda aç; buradan benzerini yapabilirsin.", "UX bölüm 7 (B12-1): ne yapılacağını söyler");
+  assert.equal(uz.sinifli("av-yok")[0].textContent, "Bu cihazda kayıtlı değil. Başka cihazda açtıysan orada düzenleyebilirsin; buradan benzerini yapabilirsin.", "UX bölüm 7 (B12-1): ne yapılacağını söyler");
   assert.equal(li.kok.sinifli("av-begeni-bos")[0].hidden, true, "dolu listede boş durum gizli");
   assert.equal(uz.sinifli("av-gelistir-ac").length, 0, "yerelde yoksa Geliştir yok");
   assert.equal(uz.sinifli("av-benzer-ac")[0].textContent, "Benzerini yap · 20 kredi");

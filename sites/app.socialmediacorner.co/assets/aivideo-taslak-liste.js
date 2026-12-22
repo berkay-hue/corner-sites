@@ -1,8 +1,9 @@
-/* aivideo-taslak-liste.js?v=f1 — AI Video "Taslaklar" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-liste.js?v=f2 — AI Video "Taslaklar" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15). aivideo.js'ten ÖNCE yüklenir.
    Davranış (açma, silme + Geri al, 10/10 sınırı) aivideo.js ve aivideo-taslak-yaz.js'te kalır; bu dosya yalnız DOM kurar:
    - ust(): saklama cümlesi (O15, tek cümle) + "n / 10 taslak" sayacı (ck-rozet; 10/10'da --uyari ve "bir taslak sil" uyarısı).
      Sınırda davranış değişmez: yeni taslak engellenir; "en eski düşer" gibi bir metin YOK.
-   - yukleniyor(ul, kap) / bitti(ul, kap): nihai boyutta 3 satırlık ck-iskelet, ul aria-busy, durum yalnız ekran okuyucuda (O2); bitti listeyi boşaltır.
+   - yukleniyor(ul, kap) / bitti(ul, kap): nihai boyutta 3 satırlık ck-iskelet, ul aria-busy, durum yalnız ekran okuyucuda (O2; bölge boş eklenir,
+     metin 100 ms sonra); bitti listeyi boşaltır. Kutu boşalırken odak içindeyse bölüm h2'sine geçer (Tekrar dene odağı kaybolmaz).
    - bos(kap, fn): ck-durum boş durumu: başlık + neden + tek eylem "Yeni video başlat" (başlangıç formuna döner; eski ad
      "Video oluştur" video üretmiyordu, G8-1/2). Tek eylem sayfanın birincili (data-birincil; amber yalnız onda).
    - hata(kap, fn): ck-durum--hata + "Tekrar dene" (teknik ayrıntı yok).
@@ -45,7 +46,13 @@
       IKON[ad].forEach(function (x) { var p = d.createElementNS(NS, 'path'); p.setAttribute('d', x); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.75'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); s.appendChild(p); });
       k.appendChild(s); return k;
     }
-    function temizle(kap) { kap.textContent = ''; kap.className = 'av-taslak-durum'; kap.removeAttribute('role'); kap.hidden = true; }
+    /* odak kutunun içindeyse (ör. "Tekrar dene") kutu boşalmadan bölüm başlığına geçer; yoksa BODY'ye düşerdi (inceleme 1) */
+    function odakKoru(kap) {
+      var ak = d.activeElement; if (!ak || typeof kap.contains !== 'function' || !kap.contains(ak)) return;
+      var b = typeof kap.closest === 'function' ? kap.closest('section') : null, h = b && b.querySelector('h2');
+      if (h && typeof h.focus === 'function') h.focus();
+    }
+    function temizle(kap) { odakKoru(kap); kap.textContent = ''; kap.className = 'av-taslak-durum'; kap.removeAttribute('role'); kap.hidden = true; }
     function durum(kap, hata, baslik, metin, eylem) {
       temizle(kap); kap.className = 'ck-durum av-taslak-durum' + (hata ? ' ck-durum--hata' : ''); kap.hidden = false;
       if (hata) kap.setAttribute('role', 'alert');
@@ -72,7 +79,9 @@
         } };
       },
       yukleniyor: function (ul, kap) {
-        temizle(kap); kap.hidden = false; var st = el('p', 'ck-gizli', Y.yukleniyor); st.setAttribute('role', 'status'); kap.appendChild(st);
+        /* canlı bölge önce boş eklenir, metin 100 ms sonra yazılır: dolu eklenen bölgeyi ekran okuyucular çoğu zaman duyurmaz (inceleme 4) */
+        temizle(kap); kap.hidden = false; var st = el('p', 'ck-gizli'); st.setAttribute('role', 'status'); kap.appendChild(st);
+        setTimeout(function () { if (st.parentNode === kap) st.textContent = Y.yukleniyor; }, 100);
         ul.textContent = ''; ul.setAttribute('aria-busy', 'true');
         for (var i = 0; i < 3; i++) {
           var li = el('li', 'av-taslak av-proje av-proje-isk'), b = el('div', 'av-taslak-bilgi');
