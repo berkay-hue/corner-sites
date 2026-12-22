@@ -318,7 +318,8 @@ test('kaynak: eklemeUyar eklemeUyariAyir ile WebM nota, öbürleri eski bildirim
   assert.match(ciplak, /ku=klipUyariSatir\(k,C,D,DIL,A\.wn\.hidden\?'':A\.wm\.textContent\)/);
   assert.match(ciplak, /ku\.satirlar\.forEach\(function\(s\)\{satirlar\.push\(T\('uzun_uyari',s\)\)\}\);/);
   assert.match(ciplak, /if\(!A\.wn\.hidden&&!ku\.notKalir\)webmGizle\(\);/);
-  assert.match(ciplak, /k\.appendChild\(bn\);k\.appendChild\(wn\);k\.appendChild\(uy\);/);
+  // UX adım 6 (YOL E6): bölme notu yüzen yerde (yz), WebM notu bilgi satırından sonra akışta, ardından uyarı listesi
+  assert.match(ciplak, /yz\.appendChild\(bn\);yz\.appendChild\(silS\);\s*k\.appendChild\(bar\);k\.appendChild\(yz\);k\.appendChild\(bilgi\);k\.appendChild\(wn\);k\.appendChild\(uy\);/);
   // üç ekleme yolunda duyur, eklemeUyar'dan önce ve eşzamanlı (sonDuyuru mikrogörevde sıfırlanır)
   assert.match(ciplak, /degisti\(false\);duyur\(T\('eklendi'\)\);return true;/);
   assert.equal((ciplak.match(/duyur\(r\.eklenen>1\?T\('cok_eklendi',\{n:r\.eklenen\}\):T\('eklendi'\)\);\s*if\(r\.atlanan\)[^\n]*\s*eklemeUyar\(/g) || []).length, 2);
@@ -346,12 +347,12 @@ test('editor.css: kullanılmayan .ed-yukleme kuralı yok ve editor.js bu sınıf
   assert.ok(!/\.ed-yukleme\b/.test(CSS.replace(/\/\*[\s\S]*?\*\//g, '')));
   assert.ok(!/ed-yukleme/.test(ciplak));
   assert.ok(CSS.startsWith('/* editor.css?v=f17 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f29 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f31 '));
   for (const p of ['editor.html', 'en/editor.html']) {
     const H = oku(p);
     assert.equal(H.split('/assets/editor.css?v=f17"').length - 1, 1, p);
-    assert.equal(H.split('/assets/editor.js?v=f29" defer').length - 1, 1, p);
+    assert.equal(H.split('/assets/editor.js?v=f31" defer').length - 1, 1, p);
     assert.ok(!/editor\.css\?v=f6"|editor\.js\?v=f17"/.test(H), p);
-    assert.ok(H.includes('/assets/editor-disa.js?v=f8"') && H.includes('/assets/editor-e6.css?v=f5"') && H.includes('/assets/varlik.js?v=f1"'), p + ' öbür ?v değişmedi');
+    assert.ok(H.includes('/assets/editor-disa.js?v=f8"') && H.includes('/assets/editor-e6.css?v=f7"') && H.includes('/assets/varlik.js?v=f1"'), p + ' öbür ?v değişmedi');
   }
 });

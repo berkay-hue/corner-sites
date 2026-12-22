@@ -113,10 +113,10 @@ test('palet-veri: Oluştur/Create Editör satırı AI Video\'nun ardından, yaln
   assert.ok(PALET.includes("'/editor':") && PALET.includes("'/en/editor':"), 'ESAN anahtarları');
   assert.ok(PALET.includes("function edAcik(){try{return sessionStorage.getItem('smc-editor')==='1'}catch(e){return false}}"));
   assert.ok(PALET.includes("if(r[3]==='ed'&&!edAcik())return;"));
-  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f5')"), 'palet-veri başlık notu f5');
-  assert.ok(PALET_JS.includes("Y('palet-veri.js','f5')"));
-  assert.ok(!PALET_JS.includes("'palet-veri.js','f4'"));
-  assert.ok(UST.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f19';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f5';"), 'ust-hesap MOD_V palet f18 + palet-veri f5');
+  assert.ok(PALET.includes("ckModulAl('palet-veri.js','f7')"), 'palet-veri başlık notu f6 (E5-ek)');
+  assert.ok(PALET_JS.includes("Y('palet-veri.js','f7')"));
+  assert.ok(!PALET_JS.includes("'palet-veri.js','f5'") && !PALET_JS.includes("'palet-veri.js','f4'"));
+  assert.ok(UST.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f21';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f7';"), 'ust-hesap MOD_V palet f20 + palet-veri f6');
 });
 
 /* ---- vm: hak-cip.js ed() ---- */
@@ -333,8 +333,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f7" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f5" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f8" defer',
       '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f2" defer',
-      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f29" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f32" defer',
-      '/assets/ust-hesap.js?v=f23" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
+      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f31" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f32" defer',
+      '/assets/ust-hesap.js?v=f25" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, (E6b) editor-iz, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
     for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'editor-iz.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);
@@ -714,7 +714,7 @@ const O = req(fileURLToPath(new URL('assets/editor-oynat.js', kok)));
 const kodYalin = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
 
 test('editor.js / editor-oynat.js: ?v başlığı, window + module.exports, ağ yalnız a.istek ile, satır içi stil/HTML yok', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f29'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f31'));
   assert.ok(OYN_SRC.startsWith('/* editor-oynat.js?v=f5'));
   // E3/E4 bağlama: AI ucu (≥75 sn + sinyal) için tek istisna bölgesi; bölge yalnız /app/editor/:id/ai'yi kendi fetch'iyle çağırır
   // (öbür yollar a.istek'e gider: smc-editor-ai-bagla.test.mjs). Bölge dışında yasaklar aynen geçerli.
