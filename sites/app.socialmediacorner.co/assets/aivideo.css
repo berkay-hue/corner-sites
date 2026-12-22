@@ -720,3 +720,41 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 #avp-panel>.avp-durum-kutu{width:100%;max-width:var(--olcu)}
 /* inceleme: Pro stili yüklenmeden (vp_hak, hak beklemesinde vp_zaman) başlık ile metin bitişmesin; aivideo-pro.css .avp-durum-ic ile aynı */
 #avp-panel>.avp-durum-kutu>.avp-durum-ic{display:flex;flex-direction:column;align-items:center;gap:var(--ck-s8)}
+/* ---------- UX bölüm 8 (B01, B09; O4, O6, O7) ----------
+   B01-2: yapışkan çubukta Oynat + birincil sağa yaslı (kayıt durumu solda kalan yeri alır); ≤640'ta tek satır: durum solda
+   (kesilmez, gerekirse iki satıra sarar), Oynat yalnız ikon (ad span'da kalır, görsel gizli), birincil en sağda.
+   B01-3: önizleme kontrolleri ikon düğmeleri (aria-label + title): Önceki kare · Oynat (büyük) · Sonraki kare · Sessiz (aria-pressed).
+   B09: aşamalı açılım araç satırı ("…da göster", "Not ekle" çerçevesiz), not alanı [hidden] ile kapalı; başarı "Kaydedildi." mürekkep
+   + kalın; Yorumu kaydet görünürken aynı bilgi düğmede yazdığı için durum satırı görsel gizlenir (duyuru kalır, display:none değil);
+   kayıt hatası kutusu (ck-uyari) kartın içinde tam genişlik. Seçili etiket çipi nötr (O6/O7); seçili yıldız amber kalır (F13 kararı). */
+.av-cubuk .av-cubuk-oynat{margin-inline-start:auto}
+.av-cubuk .av-cubuk-oynat .av-ikon,.btn.av-ikon-dugme .av-ikon{width:var(--s4);height:var(--s4)}
+.btn.av-ikon-dugme{flex:none;inline-size:var(--kontrol-k);min-inline-size:var(--kontrol-k);padding:0}
+.av-kontrol .btn.av-oynat-ana{inline-size:var(--kontrol-b);min-inline-size:var(--kontrol-b);min-height:var(--kontrol-b);border-radius:var(--ck-r-full)}
+.av-kontrol .btn.av-oynat-ana .av-ikon{width:var(--s5);height:var(--s5)}
+@media (max-width:640px){
+  .av-cubuk{flex-wrap:nowrap}
+  .av-cubuk:has(>.av-disa-ilerleme:not([hidden])){flex-wrap:wrap}
+  .av-cubuk .av-cubuk-durum{flex:1 1 0}
+  .av-cubuk .av-cubuk-eylem{flex:none}
+  .av-cubuk .av-cubuk-oynat{flex:none;inline-size:var(--kontrol-k);padding:0}
+  .av-cubuk .av-cubuk-oynat .av-dugme-yazi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+.av-puan-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.av-puan-arac[hidden],.av-puan-arac>[hidden],.av-puan-not[hidden]{display:none}
+.av-puan-arac>.btn-hafif{padding-inline:var(--s1);color:var(--ink2);text-decoration:underline;text-underline-offset:.2em}
+@media (hover:hover) and (pointer:fine){.av-puan-arac>.btn-hafif:hover{color:var(--ink)}}
+/* O6/O7: seçili etiket çipi nötr (yüzey + mürekkep çerçeve, kalınlık iç gölgeyle: genişlik kaymaz); amber yalnız seçili yıldızda */
+.av-puan-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.av-puan-durum.av-puan-tamam{color:var(--ink);font-weight:var(--w-600)}
+.av-puan:not(.av-puan--satir):has(.av-puan-ek:not([hidden]) .av-puan-not:not([hidden]) .av-puan-kaydet:not([hidden]))>.av-puan-tamam,
+.av-puan--satir:has(.av-puan-ek:not([hidden]) .av-puan-ayrinti[open] .av-puan-not:not([hidden]) .av-puan-kaydet:not([hidden]))>.av-puan-tamam{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.av-puan-durum>.ck-uyari{margin:0}
+/* inceleme: basılı Sessiz de çip gibi nötr (O6/O7; amber yalnız seçili yıldızda ve tek birincilde); masaüstünde ikincil ikon
+   düğmeleri 32 px (--kontrol; dokunmada 44), ana Oynat 40 px kalır. Uçuşta görünür "Kaydediliyor…" (aria-hidden, canlı bölge dışında) */
+.av-kontrol .btn.av-ikon-dugme[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.av-kontrol .btn.av-ikon-dugme:not(.av-oynat-ana){inline-size:var(--kontrol);min-inline-size:var(--kontrol);min-height:var(--kontrol)}
+.av-puan-kayit{margin:0}
+.av-puan-kayit[hidden]{display:none}
+/* zorla-renk: seçili çip ve basılı ikon düğmesi Highlight; nötr kurallardan SONRA ve en az onlar kadar özgül (yoksa ezilir) */
+@media (forced-colors:active){.av-kontrol .btn.av-ikon-dugme[aria-pressed="true"],.btn.av-ikon-dugme[aria-pressed="true"],.av-puan-cip[aria-pressed="true"]{border-color:Highlight;color:Highlight}}
