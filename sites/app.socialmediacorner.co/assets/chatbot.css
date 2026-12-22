@@ -102,6 +102,7 @@
 .cb-anahtar-k .cb-anahtar-iz{width:28px;height:16px}
 .cb-anahtar-k .cb-anahtar-iz::after{width:12px;height:12px}
 .cb-anahtar-k .cb-anahtar-g:checked+.cb-anahtar-iz::after{transform:translateX(12px)}
+@media (max-width:768px),(pointer:coarse){.cb-anahtar:has(>.sr){min-width:var(--dokunma);justify-content:center}} /* C1: yalnız etiketi gizli (izli) anahtar 28 px genişlikteydi; etiketli anahtarlar sola dayalı kalır */
 
 /* segment: çekirdek .secim etiketi 44px/14px; kabukta kompakt (yalnız bu sayfa) */
 .cb-seg-kap{display:grid;gap:var(--s1b);justify-items:start;max-width:100%}
@@ -111,12 +112,14 @@
 .cb-kok .segment .secim input:checked+label{border-color:var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1)}
 .cb-kok .segment .secim input:focus-visible+label{box-shadow:var(--odak-halka)}
 @media (min-width:769px) and (pointer:fine){.cb-kok .segment .secim label{min-height:var(--kontrol-k);padding:0 var(--s2b)}}
+@media (max-width:768px),(pointer:coarse){.cb-kok .segment .secim label{min-height:var(--dokunma)}} /* C1: 36 → 44 px dokunma hedefi */
 /* Faz 8 C9: aynı segmentte düğmeler eşit genişlik (kit .ck-seg--tam kalıbı); dar ekranda satıra sarar, yine eşit */
 .cb-seg-kap .segment{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr)}
 .cb-seg-kap .segment .secim{display:grid;min-width:0}
 .cb-kok .segment .secim label{justify-content:center}
 @media (min-width:561px){.cb-kok .segment .secim label{white-space:nowrap}}
-@media (max-width:560px){.cb-seg-kap{justify-items:stretch}.cb-seg-kap .segment{display:grid;width:100%;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))}}
+/* C1: ≤560 tüm seçenekler tek satırda eşit sütun (2+1 kırılması yok; kit .ck-seg--tam kalıbı), uzun ad iki satıra sarar */
+@media (max-width:560px){.cb-seg-kap{justify-items:stretch}.cb-seg-kap .segment{display:grid;width:100%;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr)}.cb-kok .cb-seg-kap .segment .secim label{padding:0 var(--s2);text-align:center}}
 
 /* ---------- Kontrol çubuğu (bot seçimi, aç/kapa, kaydet) ---------- */
 .cb-kok .cb-ust{display:grid;gap:var(--s2);padding:var(--s2b) var(--s3);border-radius:var(--ck-r-lg);box-shadow:var(--yuk-1);overflow:visible}
@@ -216,8 +219,10 @@
 .cb-ust-bosluk{margin-top:var(--s2)}
 .cb-bolum-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s4)}
 .cb-bolum-bas h2{margin:0;font:var(--cb-fh3);color:var(--ink)}
-.cb-tehlike-metin{color:var(--danger)}
-@media (hover:hover) and (pointer:fine){.cb-tehlike-metin:hover{color:var(--danger);background:var(--danger-soft)}}
+.cb-tehlike-metin,.btn.btn-metin.cb-tehlike-metin{color:var(--danger)} /* C1 Y2: studyo .btn.btn-metin (0,2,0) griye çekiyordu */
+@media (hover:hover) and (pointer:fine){.cb-tehlike-metin:hover,.btn.btn-metin.cb-tehlike-metin:hover{color:var(--danger);background:var(--danger-soft)}}
+/* C1: kit onay modalındaki dolu tehlike düğmesi — studyo button{color:inherit} kit --_fg'yi eziyordu (3,27:1); varlik.css:253 eşi, kök düzeltme C2'de */
+body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
 .secim-grup{margin:0;padding:0;border:0;min-width:0}
 
 /* önizleme balonları */
@@ -270,7 +275,7 @@
 .cb-niyet-ac{display:flex;align-items:center;gap:var(--s2);flex:1 1 auto;min-height:var(--satir);padding:var(--s1) var(--s2);border:0;border-radius:var(--ck-r-md);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .cb-niyet-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin));box-shadow:inset 0 0 0 2px var(--focus)}
 .cb-niyet-ac .cb-ikon{color:var(--ink3);font-size:var(--ck-fs-14);line-height:var(--ck-lh-14);transition:transform var(--sure-hizli) var(--egri)}
-.cb-niyet-ac[aria-expanded=true] .cb-ikon{transform:rotate(90deg)}
+.cb-niyet-ac[aria-expanded=true] .cb-ikon{transform:rotate(180deg)} /* C1 B-2/1: ikon hep "asagi", açıkken yukarı bakar */
 .cb-niyet-baslik{display:grid;gap:0;flex:1 1 auto}
 .cb-niyet-ad{color:var(--ink);font:var(--cb-fe);overflow-wrap:anywhere}
 .cb-niyet-oz{color:var(--ink3);font:var(--cb-fi);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -297,13 +302,11 @@
 .cb-platform-not{color:var(--ink3);font:var(--cb-fi)}
 
 /* ---------- AI ---------- */
-.cb-ton{display:grid;gap:var(--s1)}
 .cb-ton-ust{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)}
 .cb-ton-o{color:var(--ink);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde)}
-.cb-ton input[type=range]{width:100%;min-height:var(--cb-d);accent-color:var(--accent-strong)}
+input.cb-ton{width:100%;min-height:var(--cb-d);accent-color:var(--ink)} /* C1 B-4/1: kaydırıcı seçili rengi mürekkep (§2.1) */
 .cb-ton-uclar{display:flex;justify-content:space-between;color:var(--ink3);font:var(--cb-fi)}
 textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
-.cb-yakinda-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 
 /* ---------- Kanallar ---------- */
 .cb-gorunum{display:grid;gap:var(--s3) var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
@@ -322,7 +325,7 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-mini-balon{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--ck-r-full);background:var(--cb-renk);color:var(--cb-renk-yazi);box-shadow:var(--yuk-2)}
 .cb-mini-balon .cb-ikon{width:var(--ikon-m);height:var(--ikon-m)}
 .cb-mini-kapali{position:absolute;top:var(--s3);left:var(--s3)}
-.cb-kod{max-width:100%;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);color:var(--ink);font:var(--w-500) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);overflow-x:auto;white-space:pre}
+.cb-kod{max-width:100%;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);color:var(--ink);font:var(--w-500) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere} /* C1 A-21/2: dar ekranda anahtar kesilmez */
 .cb-kod:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-kod-k{white-space:pre-wrap;overflow-wrap:anywhere}
 .cb-kod-alt{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -334,8 +337,9 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-ig{display:grid;gap:var(--s3)}
 
 /* ---------- Gelen kutusu: iki bölmeli (liste + konuşma); Test et sütunu bu sekmede yok ---------- */
-.cb-duzen-gelen .cb-test-yan{display:none}
-@media (min-width:1100px){.cb-duzen.cb-duzen-gelen{grid-template-columns:minmax(0,1fr)}}
+/* C1 C4-5: İstatistik'te de Test sütunu gizli (KPI tam genişlik); <1100 alt çubukta "Test et" kalır */
+.cb-duzen-gelen .cb-test-yan,.cb-duzen-ist .cb-test-yan{display:none}
+@media (min-width:1100px){.cb-duzen.cb-duzen-gelen,.cb-duzen.cb-duzen-ist{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:769px){.cb-duzen-gelen .cb-alt-cubuk{display:none}}
 @media (max-width:768px){.cb-duzen-gelen .cb-test-ac{display:none}.cb-duzen-gelen:has(.cb-gelen-secili) .cb-alt-cubuk{display:none}}
 .cb-gelen-ust{display:grid;gap:var(--s2);padding:var(--s4) 0 var(--s3)}
@@ -354,7 +358,7 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 @media (hover:hover) and (pointer:fine){.cb-kok .cb-durum-cip .segment .secim label:hover{border-color:var(--edge);color:var(--ink)}}
 .cb-kok .cb-durum-cip .segment .secim input:checked+label{border-color:var(--accent-isaret);background:var(--accent-soft);color:var(--ink);box-shadow:none}
 .cb-kok .cb-durum-cip .segment .secim input:focus-visible+label{box-shadow:var(--odak-halka)}
-@media (max-width:768px),(pointer:coarse){.cb-kok .cb-durum-cip .segment .secim label{min-height:var(--dokunma)}}
+@media (max-width:768px),(pointer:coarse){.cb-kok .cb-durum-cip .segment .secim label{min-width:var(--dokunma);min-height:var(--dokunma)}}
 .cb-ara{position:relative;display:block}
 .cb-ara>.cb-ikon{position:absolute;top:50%;left:var(--s2b);color:var(--ink3);transform:translateY(-50%);pointer-events:none}
 .cb-kok .cb-ara-g{width:100%;padding-inline-start:calc(var(--s2b) + var(--ikon-s) + var(--s2))}
@@ -466,7 +470,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
   .cb-gelen-secili .cb-cevap-kap{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px));z-index:var(--ck-z-yapiskan);box-shadow:var(--yuk-2)}
   /* dar ekranda kutu ince (~120px): tek satırlık alan yazdıkça büyür, kanal ipuçları yalnız yazarken görünür; mesajlar görünür kalır */
   .cb-cevap{gap:var(--s1);padding:var(--s2b) var(--s3)}
-  .cb-cevap-g{height:var(--cb-cevap-h,auto);min-height:var(--kontrol);max-height:9rem;resize:none;field-sizing:content}
+  .cb-kok .cb-cevap .cb-cevap-g{height:var(--cb-cevap-h,auto);min-height:var(--kontrol);max-height:9rem;resize:none;field-sizing:content} /* C1 C2-2: studyo-hesap textarea.kutu (0,1,1) ezmesin */
   .cb-cevap:not(:focus-within) .cb-cevap-bilgi{display:none}
 }
 @media (max-width:560px){.cb-cevap-sag{flex:1 1 100%}.cb-cevap-b{flex:1 1 auto;justify-content:center}}
@@ -525,7 +529,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 /* ---------- İstatistik ---------- */
 .cb-ist{display:grid;gap:0;padding-top:var(--s4)}
 .cb-ist>:not(.cb-kart):not(.cb-ist-iki){margin-bottom:var(--s4)}
-.cb-kpi{display:grid;gap:var(--s2);grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));margin:0}
+.cb-kpi{display:grid;gap:var(--s2);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(132px,calc((100% - 3 * var(--s2)) / 4))),1fr));margin:0} /* C1: en çok 4 sütun */
 .cb-kpi-k{display:grid;gap:var(--s1);align-content:start;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .cb-kpi-k dt{color:var(--ink3);font:var(--cb-fu);letter-spacing:var(--ls-p04);text-transform:uppercase}
 .cb-kpi-k dd{margin:0;color:var(--ink);font:var(--t-20-k);font-variant-numeric:tabular-nums}
@@ -581,7 +585,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (hover:hover) and (pointer:fine){.cb-tel-b:hover{background:var(--yuzey-hover)}}
 .cb-tel-b:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-tel-b[aria-disabled=true]{opacity:.5;cursor:default}
-@media (max-width:768px),(pointer:coarse){.cb-tel-b{min-height:36px;padding:var(--s1) var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}}
+@media (max-width:768px),(pointer:coarse){.cb-tel-b{min-height:var(--dokunma);padding:var(--s1) var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}}
 .cb-yaziyor{display:inline-flex;align-items:center;gap:var(--s1);align-self:flex-start;padding:var(--s2) var(--s2b);border-radius:var(--ck-r-lg);border-bottom-left-radius:var(--ck-r-sm);background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 .cb-yaziyor>span[aria-hidden]{width:6px;height:6px;border-radius:var(--ck-r-full);background:var(--ink3);animation:cb-zipla var(--sure-1000) infinite ease-in-out}
 .cb-yaziyor>span[aria-hidden]:nth-child(2){animation-delay:var(--sure-150)}
