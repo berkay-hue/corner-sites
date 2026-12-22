@@ -1,4 +1,4 @@
-/* editor-cizelge.js?v=f5 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a; E6b: görsel iz geometrisi): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
+/* editor-cizelge.js?v=f7 — SMC Editör (E1a+E1b; E1r: 4:5 oranı, AI Video aktarımı; E6a; E6b: görsel iz geometrisi; f6 E3-ek: çift sayı çıktı boyutu; f7: yayın öncesi ?v yenilemesi, içerik f6 ile aynı): zaman çizelgesi + metin katmanı saf işlevleri (window.smcEditorCizelge).
    DOM yok, ağ yok, durum yok: her işlev yeni dizi/nesne döndürür; değişiklik yoksa AYNI başvuruyu döndürür (çağıran "kirli" bayrağını
    başvuru eşitliğiyle anlar). Saf işlevler Node testleri için module.exports ile de dışa açılır.
    Sözleşme form-worker/src/editor.js projeDogrula (sunucu): belge { surum:1, oran:"9:16"|"4:5"|"1:1"|"16:9", klipler:[…] } en çok 64 KB
@@ -161,10 +161,16 @@ function dogrula(j){
   return null;
 }
 
-// Çıktı boyutu: kısa kenar (varsayılan 1080) -> {w, h}
+// Çıktı boyutu: kısa kenar (varsayılan 1080) -> {w, h}. f6 (E3-ek): her kenar en yakın ÇİFT sayıya yuvarlanır. H.264 (4:2:0)
+// kodlayıcı tek sayı boyutu kabul etmez: 9:16 480p eskiden 480×853 çıkıyordu (480 × 16/9 = 853,33), VideoEncoder.isConfigSupported
+// reddediyor, dışa aktarma yavaş MediaRecorder yoluna düşüyordu. 853,33 → 854 seçildi, 852 değil: en yakın çift sayı odur (sapma
+// +0,67 px, en-boy hatası %0,08; 852'de −1,33 px, %0,16) ve 854×480 yaygın 480p geniş ekran boyutudur. 1080p ve 720p değişmez
+// (1920, 1350, 1280, 900 zaten çift); önizleme (540) 4:5'te 675 yerine 676 olur. Tek yer burası: yolBul, sinirDenetle, boyut tahmini
+// ve önizleme aynı işlevi kullanır.
+function cift(x){return Math.max(2,2*Math.round(x/2))}
 function oranBoyut(oran,kisa){
-  var n=sayi(kisa)&&kisa>0?Math.round(kisa):1080,u=Math.round(n*16/9);
-  return oran==='16:9'?{w:u,h:n}:oran==='1:1'?{w:n,h:n}:oran==='4:5'?{w:n,h:Math.round(n*5/4)}:{w:n,h:u};
+  var n=cift(sayi(kisa)&&kisa>0?kisa:1080),u=cift(n*16/9);
+  return oran==='16:9'?{w:u,h:n}:oran==='1:1'?{w:n,h:n}:oran==='4:5'?{w:n,h:cift(n*5/4)}:{w:n,h:u};
 }
 // Kaynağı hedef kareye yerleştirme: kip "kapla" (kırp, boşluk yok) ya da "sigdir" (tamamı görünür, kenar boşluğu); ortalı {x,y,w,h}
 function yerlesim(kw,kh,hw,hh,kip){

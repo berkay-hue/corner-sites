@@ -156,7 +156,7 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
   assert.ok(!AIPc.includes('eap-geri'));
   assert.ok(!/geri_al:|kisayol_geri:/.test(AIPc), 'kullanılmayan metinler kalktı');
   assert.ok(/function geriAl\(\)/.test(AIPc));
-  assert.ok(AIPc.includes('[kurgulaB,gecB]'));
+  assert.ok(AIPc.includes('[aiGitB,gecB]'), 'UX adım 4: araç satırında AI bölümüne giden düğme + Sürüm geçmişi (kurgu penceresi bölümden açılır)');
   assert.ok(!AIPc.includes('eap-yinele') && !/yineleB/.test(AIPc), 'panelde tek başına Yinele yok (araç çubuğu Geri al/Yinele çifti kalır)');
   assert.ok(!/kisayol_yinele:|\byinele:'/.test(AIPc), 'kullanılmayan Yinele metinleri kalktı');
   assert.ok(/function yinele\(\)/.test(AIPc), 'yinele() API durur');
@@ -166,14 +166,14 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
   assert.ok(AIPc.includes('duzeltB'));
 });
 
-test('?v: editor.css f15, editor.js f24, editor-ai-panel.js f6 — başlıklar ve TR/EN sayfalarda tek', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f15 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f25 '));
-  assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f6 '));
+test('?v: editor.css f16, editor.js f24, editor-ai-panel.js f7 — başlıklar ve TR/EN sayfalarda tek', () => {
+  assert.ok(CSS.startsWith('/* editor.css?v=f17 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f27 '));
+  assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f8 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.css?v=f15"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f25" defer').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor-ai-panel.js?v=f6" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f17"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f27" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor-ai-panel.js?v=f8" defer').length - 1, 1, dil);
     assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }
 });
