@@ -329,12 +329,12 @@ test("ornekler: üç button.av-ornek[data-konu], tıklama konuyu verir (TR/EN)",
   const k = AR.ornekler({ sec: x => sec.push(x) });
   const B = k.sinifli("av-ornek");
   assert.equal(k.getAttribute("role"), "group"); assert.equal(k.getAttribute("aria-labelledby"), k.children[0].id);
-  assert.equal(k.children[0].textContent, "BİR ÖRNEKLE DENE");
+  assert.equal(k.children[0].textContent, "Bir örnekle dene", "UX bölüm 4 (O7): cümle düzeni");
   assert.equal(B.length, 3);
   B.forEach((b, i) => { assert.equal(b.tagName, "BUTTON"); assert.equal(b.type, "button"); assert.equal(b.getAttribute("data-konu"), AR.ORNEKLER[i][1]); assert.equal(b.children[0].tagName, "SVG"); });
   B[1].click(); assert.deepEqual(sec, [AR.ORNEKLER[1][1]]);
   const en = AR.ornekler({ EN: true });
-  assert.equal(en.children[0].textContent, "TRY AN EXAMPLE");
+  assert.equal(en.children[0].textContent, "Try an example");
   assert.equal(en.sinifli("av-ornek")[0].getAttribute("data-konu"), AR.ORNEKLER[0][2]);
 });
 

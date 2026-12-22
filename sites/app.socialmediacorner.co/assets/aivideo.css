@@ -307,13 +307,13 @@
 .av-bas-sol,.av-bas-sag{display:grid;align-content:start;justify-items:start;gap:var(--s3);min-width:0}
 .av-bas-sol>*{max-width:100%}
 .av-ornekler{display:grid;gap:var(--s2);width:100%;min-width:0}
-.av-ornek-baslik{margin:0;color:var(--ink3);font:var(--t-12);font-weight:var(--w-600);letter-spacing:var(--ls-p06);text-transform:uppercase}
+.av-ornek-baslik{margin:0;color:var(--ink2);font:var(--t-13);font-weight:var(--w-600)}
 .av-ornek{display:flex;align-items:center;gap:var(--s2b);width:100%;min-width:0;min-height:var(--dokunma);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:var(--t-13);text-align:start;cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
 .av-ornek::after{content:"→";content:"→"/"";flex:none;margin-inline-start:auto;color:var(--ink3)}
 .av-ornek-ikon{color:var(--av-isaret)}
 .av-ornek-yazi{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .av-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-@media (hover:hover) and (pointer:fine){.av-ornek:hover{border-color:var(--av-isaret);background:var(--av-zemin-soft)}}
+@media (hover:hover) and (pointer:fine){.av-ornek:not(:disabled):hover{border-color:var(--av-isaret);background:var(--av-zemin-soft)}}
 .av-ornek-onizleme{display:grid;gap:var(--s2);width:100%;min-width:0;margin:0}
 .av-ornek-onizleme[hidden]{display:none}
 .av-ornek-cerceve .av-tuval{max-height:min(60vh,28rem)}
@@ -479,7 +479,6 @@
 /* F15 üretim kilidi: kilitli formda radyo çipleri soluk, örnek döşemeleri etkisiz; bilgi satırı formun üstünde */
 form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not-allowed}
 form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
-.av-ornekler[aria-disabled="true"]{opacity:.55;pointer-events:none}
 .av-kilit-bilgi{margin:0 0 var(--s3)}
 .av-kilit-bilgi[hidden]{display:none}
 /* F13-1 puanlama: istem/film yıldızları, etiket çipleri, sahne oyları; yalnız kit sınıfları + belirteçler (form dışında da çalışsın diye --accent-*) */
@@ -673,3 +672,17 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 @media (max-width:600px){.av-kalite .av-kalite-liste{grid-template-columns:auto minmax(0,1fr)}}
 .av-vp-olcmeyen>:not(summary){margin:var(--s2) 0 0}
 .av-vp-olcmeyen-liste{display:grid;gap:var(--s1);padding-left:var(--s4);color:var(--ink2);font:var(--t-12)}
+/* ---------- UX bölüm 4 (A08, A09; O4, O5, O7) ----------
+   İstemi geliştir sürerken satırda yalnız süren düğme ("İstem geliştiriliyor…", aria-busy) ve Vazgeç kalır; Video oluştur, Taslak aç ve
+   maliyet satırı iş bitince geri gelir (üretimdeki .av-uretiliyor ile aynı dil). Kısa adım metni düğmenin hemen altında (p.av-hak).
+   Sonuçta Geri al yeşil şeridin eylemi; istem puanı şeridin altında çerçevesiz tek satır (av-puan--satir), düğme satırının üstünde.
+   Örnekler kilitliyken yerel disabled: soluk, imleç "izin yok", üstüne gelince değişmez; neden satırı soluk değil. */
+.av-eylem.av-gelistiriliyor>.btn:not(.av-gel,.av-vazgec){display:none}
+.av-form:has(>.av-eylem.av-gelistiriliyor)>.av-maliyet{display:none}
+.btn.av-gel[aria-busy="true"]{cursor:progress}
+/* başlık + yıldızlar yan yana; sığmazsa (390 EN: "How is this prompt?" + 5 × 44 px) yıldızlar alt satıra iner, kart dışına taşmaz */
+.av-puan.av-puan--satir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);padding:0;border:0;background:transparent}
+.av-puan--satir>:not(.av-puan-baslik,.av-puan-yildiz){flex:1 1 100%;min-width:0}
+.av-ornek:disabled{opacity:.55;cursor:not-allowed}
+.av-ornek-neden{margin:0}
+.av-ornek-neden[hidden]{display:none}

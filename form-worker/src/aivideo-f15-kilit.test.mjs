@@ -42,17 +42,18 @@ function kur({ odak = 'konu', iptalGizli = false, ornek = true, puIstVar = true 
   const gonder = yap('gonder'), gel = yap('gel'), iptal = yap('iptal', { hidden: iptalGizli }), puGirdi = yap('puGirdi');
   const formOge = [konu, sure, zatenKapali, geriAl, gonder, gel, iptal, puGirdi];
   const f = yap('form'); f.querySelectorAll = () => formOge;
-  const logoCagri = [];
+  const logoCagri = [], ornCagri = [];
   Object.assign(ctx, {
     f, gonder, gel, iptal, kb: yap('kb', { hidden: true }), adim: yap('adim'), ornK: ornek ? yap('ornK') : null,
     puIst: puIstVar ? { kok: { contains: (e) => e === puGirdi } } : null,
     o: { logo: { kilit: (q) => logoCagri.push(q) } },
+    AR: { ornekKilit: (k, q) => ornCagri.push([k && k.ad, q]) },
   });
   vm.createContext(ctx);
   vm.runInContext(kes(JS, 'function kilit(k,m){'), ctx);
   const ad = { konu, sure, zatenKapali, geriAl, gonder, gel, iptal, puGirdi };
   if (odak) ctx.d.activeElement = ad[odak];
-  return { ctx, ...ad, logoCagri };
+  return { ctx, ...ad, logoCagri, ornCagri };
 }
 
 test('F15 kilit(): yalnız açık alanları kapatır, işaretler; gonder/gel/iptal/puan alanına dokunmaz; açarken yalnız kendi kapattığını açar', () => {
@@ -63,14 +64,14 @@ test('F15 kilit(): yalnız açık alanları kapatır, işaretler; gonder/gel/ipt
   assert.ok(!s.zatenKapali.hasAttribute('data-av-kilit'), 'önceden kapalı alan işaretlenmez');
   for (const e of [s.gonder, s.gel, s.iptal, s.puGirdi]) { assert.equal(e.disabled, false, e.ad + ' kapanmaz'); assert.ok(!e.hasAttribute('data-av-kilit')) }
   assert.ok(s.ctx.f.hasAttribute('data-av-kilit'), 'formda kilit işareti (CSS)');
-  assert.equal(s.ctx.ornK.getAttribute('aria-disabled'), 'true', 'örnek döşemeleri etkisiz');
+  assert.deepEqual(s.ornCagri, [['ornK', true]], 'UX bölüm 4: örnek döşemeleri AR.ornekKilit ile gerçekten kapanır');
   assert.equal(s.ctx.kb.textContent, 'MESAJ'); assert.equal(s.ctx.kb.hidden, false);
   assert.deepEqual(s.logoCagri, [true], 'logo paneli kilitlenir');
   s.ctx.kilit(false);
   for (const e of [s.konu, s.sure, s.geriAl]) { assert.equal(e.disabled, false, e.ad); assert.ok(!e.hasAttribute('data-av-kilit')) }
   assert.equal(s.zatenKapali.disabled, true, 'kilitten önce kapalı olan kapalı kalır');
   assert.ok(!s.ctx.f.hasAttribute('data-av-kilit'));
-  assert.equal(s.ctx.ornK.getAttribute('aria-disabled'), null);
+  assert.deepEqual(s.ornCagri, [['ornK', true], ['ornK', false]]);
   assert.equal(s.ctx.kb.textContent, ''); assert.equal(s.ctx.kb.hidden, true);
   assert.deepEqual(s.logoCagri, [true, false]);
 });
@@ -122,7 +123,7 @@ test('F15 logo o.kilit(): girdi + kaldır + ayar girdileri kapanır; açılınca
 
 test('F15 bağlantılar: mesgulYap kilitler (geliştirmede KB.g), bitir açar, yaratıcı kod aşamasında kilit sürer (KB.k), korumalar', () => {
   const B = kes(JS, 'function baslangic(');
-  assert.ok(kes(B, 'function mesgulYap(b){').endsWith('iptal.hidden=false;kilit(true,b===gel?KB.g:KB.u)}'), 'mesgulYap kilitler');
+  assert.ok(kes(B, 'function mesgulYap(b,G){').endsWith('iptal.hidden=false;kilit(true,b===gel?KB.g:KB.u)}'), 'mesgulYap kilitler');
   assert.ok(kes(B, 'function bitir(){').endsWith(';kilit(false)}'), 'bitir kilidi açar');
   assert.ok(B.includes('iptal.hidden=true;kb.textContent=KB.k;'), 'K2: kod aşamasında kilit sürer, yalnız bilgi değişir');
   assert.ok(B.includes('ornK=AR.ornekler({EN:EN,sec:function(k){if(mesgul)return;'), 'örnek döşemesi kilitliyken istemi değiştirmez');
@@ -166,7 +167,8 @@ test('F15 CSS: kilitli radyo çipi soluk, örnek döşemesi etkisiz, bilgi satı
   assert.ok(i >= 0);
   const blok = CSS.slice(i, CSS.indexOf('/* F13-1', i));
   assert.ok(blok.includes('form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not-allowed}'));
-  assert.ok(blok.includes('.av-ornekler[aria-disabled="true"]{opacity:.55;pointer-events:none}'));
+  assert.ok(!blok.includes('.av-ornekler[aria-disabled="true"]'), 'UX bölüm 4: grup soluk + pointer-events:none kalktı (klavyeyle basılabiliyordu)');
+  assert.ok(CSS.includes('.av-ornek:disabled{opacity:.55;cursor:not-allowed}'), 'yerel disabled örnek soluk');
   assert.ok(blok.includes('.av-kilit-bilgi[hidden]{display:none}'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|z-index/i.test(blok), 'ham renk / z-index yok');
 });

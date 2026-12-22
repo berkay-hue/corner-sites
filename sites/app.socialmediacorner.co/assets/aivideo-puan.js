@@ -219,7 +219,9 @@
     /* ---------- istem / film kartı ---------- */
     function kart(o) {
       var hedef = o.hedef === 'istem' ? 'istem' : 'film';
-      var kap = el('section', 'av-puan'), hid = uid('b');
+      /* UX bölüm 4 (G5-2): satir:true → çerçevesiz tek satır (başlık + yıldızlar yan yana); çip/not yıldız seçilince alt satırda açılır.
+         Başlangıçtaki istem puanı bunu kullanır (sonuç şeridinin altında, düğme satırının üstünde); düzenleyici kartları kutulu kalır */
+      var kap = el('section', 'av-puan' + (o.satir ? ' av-puan--satir' : '')), hid = uid('b');
       kap.setAttribute('aria-labelledby', hid); kap.setAttribute('data-hedef', hedef);
       var h = el('h3', 'av-alt-baslik av-puan-baslik', o.baslik || (hedef === 'istem' ? T('Bu istem nasıl?', 'How is this prompt?') : T('Bu video nasıl?', 'How is this video?')));
       h.id = hid; kap.appendChild(h);
@@ -229,9 +231,12 @@
       });
       kap.appendChild(Y.kok);
       var ek = el('div', 'av-puan-ek'); ek.hidden = true;
+      /* satir: çip + not kapalı açılırda ("Ayrıntı ekle"); yıldıza basınca birincil düğme ekranın dışına itilmez (390'da ~400 px) */
+      var ekIc = ek, ekAc = null;
+      if (o.satir) { ekAc = el('details', 'st-acilir av-puan-ayrinti'); ekAc.appendChild(el('summary', null, T('Ayrıntı ekle (isteğe bağlı)', 'Add details (optional)'))); ekIc = el('div', 'st-acilir-ic'); ekAc.appendChild(ekIc); ek.appendChild(ekAc); }
       /* F15 (K3): çip ve not "Yorumu kaydet" ile gider; yalnız yıldız 700 ms'de kendiliğinden kaydedilir */
       var C = cipler(hedef, function (l, uyari) { if (uyari) { D.yaz(uyari); return; } dugmeYenile(); });
-      if (!C.bos) ek.appendChild(C.kok);
+      if (!C.bos) ekIc.appendChild(C.kok);
       var nk = el('div', 'alan-k av-puan-not'), nid = uid('n'), nl = el('label', null, T('Not (isteğe bağlı)', 'Note (optional)'));
       nl.htmlFor = nid; nk.appendChild(nl);
       var not = el('textarea', null); not.id = nid; not.rows = 2; not.maxLength = NOT_MAX; not.setAttribute('maxlength', String(NOT_MAX));
@@ -247,7 +252,7 @@
       not.addEventListener('input', function () { if (uzun(not.value) > NOT_MAX) not.value = kirp(not.value); sayac(); dugmeYenile(); });
       /* Ctrl/Cmd+Enter = Yorumu kaydet */
       not.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { if (e.preventDefault) e.preventDefault(); kaydet(); } });
-      sayac(); ek.appendChild(nk); kap.appendChild(ek);
+      sayac(); ekIc.appendChild(nk); kap.appendChild(ek);
       var D = durumSatiri(); kap.appendChild(D.kok);
       function oku() { return { yildiz: Y.oku(), etiketler: C.oku(), not: kirp(not.value) }; }
       function goster(p) { Y.yaz(p.yildiz); C.yaz(p.etiketler); not.value = p.not || ''; sayac(); ek.hidden = !p.yildiz; dugmeYenile(); }
@@ -275,7 +280,7 @@
         durum: function () { var p = oku(); return p.yildiz ? p : null; },
         /* yerel durumu yaz ve hemen kaydet (pid artık var) */
         aktar: function (p) { goster(temiz(p)); K.planla(true); dugmeYenile(); },
-        sifirla: function () { K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); dugmeYenile(); },
+        sifirla: function () { K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); dugmeYenile(); if (ekAc) ekAc.open = false; },
         goster: function (p) { goster(temiz(p)); dugmeYenile(); },
         kaydet: kd,
         mesaj: D.yaz,

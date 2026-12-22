@@ -428,10 +428,12 @@
     ['grid', 'Yeni ürün lansmanı: öne çıkan 3 özellik', 'New product launch: 3 standout features'],
     ['diagram', 'Müşteri adayından sadık müşteriye 4 adım', 'From lead to loyal customer in 4 steps'],
   ];
-  /* ornekler({EN, sec}) → div: başlık + 3 button.av-ornek[data-konu] */
+  /* ornekler({EN, sec}) → div: başlık + neden satırı (yalnız kilitliyken) + 3 button.av-ornek[data-konu]
+     UX bölüm 4 (G5-3, O7): başlık cümle düzeninde; üretim/geliştirme sürerken ornekKilit düğmeleri gerçekten kapatır */
   function ornekler(o) {
     const EN = !!o.EN, k = el('div', 'av-ornekler'), hid = uid('orn');
-    const h = el('p', 'av-ornek-baslik', EN ? 'TRY AN EXAMPLE' : 'BİR ÖRNEKLE DENE'); h.id = hid; k.appendChild(h);
+    const h = el('p', 'av-ornek-baslik', EN ? 'Try an example' : 'Bir örnekle dene'); h.id = hid; k.appendChild(h);
+    const n = el('p', 'ipucu av-ornek-neden', EN ? 'You can pick an example once this finishes.' : 'İş bitince bir örnek seçebilirsin.'); n.id = hid + '-n'; n.hidden = true; k.appendChild(n);
     k.setAttribute('role', 'group'); k.setAttribute('aria-labelledby', hid);
     ORNEKLER.forEach(x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'av-ornek'); b.type = 'button'; b.setAttribute('data-konu', konu);
@@ -440,6 +442,16 @@
       k.appendChild(b);
     });
     return k;
+  }
+  /* ornekKilit(k, q) → UX bölüm 4 (G5-3): örnek döşemeleri yerel disabled (sekme sırasından çıkar, ekran okuyucu "soluk" der,
+     tıklama gelmez) + grubun altında tek satır neden (aria-describedby). Önceden yalnız grup soluk + pointer-events:none idi:
+     klavyeyle odaklanıp basılabiliyor, hiçbir şey olmuyordu (ölçüm A09-klavye) */
+  function ornekKilit(k, q) {
+    if (!k) return;
+    const n = k.querySelector('.av-ornek-neden');
+    k.querySelectorAll('.av-ornek').forEach((b) => { b.disabled = !!q; });
+    if (n) n.hidden = !q;
+    if (q && n) k.setAttribute('aria-describedby', n.id); else k.removeAttribute('aria-describedby');
   }
   /* ornek({M, S, EN, AZ, genis, oran, raf, caf, belge, kap}) → { kok: figure, kapat(), calisiyor() }
      İlk şablondan (S.SABLONLAR[0]) film kurar, küçük tuvale M.ciz ile çizer. /video ornekKur gibi: AZ'de ya da dar ekranda
@@ -866,5 +878,5 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara, turev };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev };
 });
