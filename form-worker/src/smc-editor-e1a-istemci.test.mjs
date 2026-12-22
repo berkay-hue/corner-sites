@@ -325,7 +325,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes(`<title>${T('Editör', 'Editor')} · Social Media Corner</title>`));
     // dil değiştirici karşı sayfanın Editör'üne gider
     assert.ok(H.includes(T('<a href="/en/editor" hreflang="en" lang="en" data-sabit>', '<a href="/editor" hreflang="tr" lang="tr" data-sabit>')), 'dil bağlantısı');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f9">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/editor.css?v=f10">'));
     assert.ok(!H.includes('/assets/varlik.css'), 'varlik.css yok');
     // smcEditorBasla'yı smc-hesap çağırır: editor-cizelge → editor-oynat → (E1b) aivideo-mux → video-kodla → editor-disa →
     // (E2) aivideo-ses → aivideo-seslendir → aivideo-altyazi → editor-ses → editor.js,
@@ -363,7 +363,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
 }
 
 test('editor.css: yalnız belirteç (hex/rgb/z-index sayısı yok), ed- önekli, forced-colors bloğu', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f9'));
+  assert.ok(CSS.startsWith('/* editor.css?v=f10'));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(CSS), 'hex renk yok');
   assert.ok(!/\brgba?\(|\bhsla?\(/.test(CSS), 'rgb/hsl yok');
   assert.ok(!/z-index\s*:\s*-?\d/.test(CSS), 'sayısal z-index yok');

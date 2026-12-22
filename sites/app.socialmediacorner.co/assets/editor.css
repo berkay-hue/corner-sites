@@ -1,4 +1,5 @@
-/* editor.css?v=f9 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f10 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+   f10: içerik f9 ile aynı; yalnız ?v artışı (ölçüm sırasında f9 önbelleğe alınmış olabilir).
    f9 (kabuk PR 975 sonrası temizlik): f8'in iki geçici kuralı kaldırıldı — tehlike düğmesi metni artık kabuk --on-danger'dan gelir
      (disabled ve btn-cizgi birleşimi de kabuk kuralını devralır; eski --surface ezmesi disabled metni beyaz yapıyordu); .kutu girdileri
      kabukta her genişlikte 16 px olduğundan editöre özel 16 px kuralı gereksiz (hesaplanmış font aynı).
