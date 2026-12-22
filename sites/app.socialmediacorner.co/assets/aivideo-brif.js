@@ -196,5 +196,56 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
     return { kok: det, goster, anlik, geri, doldur, oku };
   }
 
-  return { KOD, HATA, GUNLUK, AI_HATA, LISTE, SEKIL, FOTO, form };
+  /* ---------- UX adım 1 (O1, O11): tek durum kutusu + maliyet satırı ----------
+     durum(kap, o) → kap'ı (yoksa yeni div) kit uyarısına çevirir: .ck-uyari[.ck-uyari--uyari|--hata].av-durum > .ck-uyari__govde >
+     p.ck-uyari__metin (+ p.ck-durum__kod) + .ck-uyari__eylem (tek eylem). o = {EN, tur: 'bilgi'|'uyari'|'hata', metin, kod: 'AV-503',
+     eylem: {yukselt:true} | {tekrar:fn} | {yazi, fn}}. Sınır/kota uyarı, arıza hata, kullanıcının kendi Vazgeç'i bilgi (durumTur); geçici
+     arızada "Tekrar dene" (tekrarMi). İç kod yalnız ck-durum__kod'da: metnin sonundaki " Hata kodu: AV-503." kodun satırına taşınır.
+     Kutuya rol verilmez: metin duyur() ile okunur (çift okuma olmaz). Planını yükselt var olan planlar sayfasına gider (data-ck-yukselt: panel.js
+     ikinci bağlantı eklemez). Düğme SMC btn sisteminde (btn-cizgi btn-kucuk); amber yalnız sayfanın tek birincilinde kalır. */
+  const DURUM_UYARI = ['quota', 'trial_ended', 'plan', 'kredi_yetersiz', 'daily_limit', 'daily_usd_cap', 'yaratici_kapasite', 'taslak_dolu', 'too_large'];
+  const TEKRAR = ['llm_busy', 'llm_timeout', 'llm_fail', 'invalid_output', 'not_ready', 'migration_pending', 'ag', 'zaman', 'bicim'];
+  const durumTur = r => (r && r.kod === 'vazgec' ? 'bilgi' : r && DURUM_UYARI.indexOf(r.kod) >= 0 ? 'uyari' : 'hata');
+  const tekrarMi = r => !!r && typeof r === 'object' && (TEKRAR.indexOf(r.kod) >= 0 || Number(r.durum) >= 500);
+  function durum(kap, o) {
+    const x = o || {}, EN = !!x.EN, doc = kok.document, tur = x.tur === 'uyari' || x.tur === 'hata' ? x.tur : 'bilgi';
+    const el = (ad, sinif, yazi) => { const e = doc.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
+    const k = kap || el('div'), kod = typeof x.kod === 'string' && /^[A-Z]{2}-\d{3}$/.test(x.kod) ? x.kod : '';
+    let m = duz(x.metin);
+    if (kod) m = m.replace(' Hata kodu: ' + kod + '.', '').replace(' Error code: ' + kod + '.', '').trim();
+    k.className = 'ck-uyari' + (tur === 'bilgi' ? '' : ' ck-uyari--' + tur) + ' av-durum';
+    k.textContent = '';
+    const g = el('div', 'ck-uyari__govde');
+    g.appendChild(el('p', 'ck-uyari__metin', m));
+    if (kod) g.appendChild(el('p', 'ck-durum__kod', (EN ? 'Error code: ' : 'Hata kodu: ') + kod));
+    k.appendChild(g);
+    const e = x.eylem && typeof x.eylem === 'object' ? x.eylem : null;
+    let b = null;
+    /* formda görünür başka bir yükseltme bağlantısı (kip seçicideki) varsa ikincisi eklenmez: formda tek bağlantı (puan 3 c) */
+    const fm = kap && kap.closest ? kap.closest('form') : null;
+    const baska = fm ? Array.prototype.some.call(fm.querySelectorAll('[data-ck-yukselt]'), (a) => !k.contains(a) && !(a.closest && a.closest('[hidden]'))) : false;
+    if (e && e.yukselt && !baska) {
+      b = el('a', 'ck-yukselt__bag', EN ? 'Upgrade your plan' : 'Planını yükselt');
+      b.href = EN ? '/en/pricing' : '/fiyatlar';
+      b.setAttribute('data-ck-yukselt', '');
+    } else if (e && (typeof e.tekrar === 'function' || (e.yazi && typeof e.fn === 'function'))) {
+      b = el('button', 'btn btn-cizgi btn-kucuk', e.tekrar ? (EN ? 'Try again' : 'Tekrar dene') : e.yazi);
+      b.type = 'button';
+      b.addEventListener('click', e.tekrar || e.fn);
+    }
+    if (b) { const ey = el('div', 'ck-uyari__eylem'); ey.appendChild(b); g.appendChild(ey); }
+    return k;
+  }
+  /* maliyet({EN, kalan:{ay,gun}, kredi, viral}) → birincil düğmenin üstündeki tek satır: bu üretimin neyi kullandığı + kalan hak.
+     kredi: kip seçicinin gösterdiği kip ücreti (Standart/Yaratıcı; kredi görünmüyorsa 0 → "aylık video hakkından düşer").
+     Viral (Yaratıcısız) ücreti Viral ipucunda yazar: burada yalnız kalan hak. Aynı projenin gün içindeki yeni planı sunucuda ücretsiz. */
+  function maliyet(o) {
+    const x = o || {}, T = (tr, en) => (x.EN ? en : tr), k = x.kalan, kr = Number(x.kredi) > 0 ? Math.floor(Number(x.kredi)) : 0;
+    const p = [];
+    if (!x.viral) p.push(kr ? T('Bu video ' + kr + ' kredi kullanır', 'This video uses ' + kr + ' credits') : T('Bu video aylık video hakkından düşer', 'This video counts against your monthly video allowance'));
+    if (k && Number.isFinite(k.ay) && Number.isFinite(k.gun)) p.push(k.gun >= 1e5 ? T('sınırsız hak', 'unlimited allowance') : T('bu ay ' + k.ay + ', bugün ' + k.gun + ' video hakkın kaldı', k.ay + ' videos left this month, ' + k.gun + ' today'));
+    return p.length ? p.join(' · ') + '.' : '';
+  }
+
+  return { KOD, HATA, GUNLUK, AI_HATA, LISTE, SEKIL, FOTO, form, durum, durumTur, tekrarMi, maliyet };
 });

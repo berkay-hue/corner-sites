@@ -181,6 +181,23 @@
     /* ---------- kip seçici: yalnız aivideo_kredi.yaratici_acik doğruysa görünür; kredi yetmezse Yaratıcı pasif + gerekçe ---------- */
     /* F11d-5: degisti(kip) isteğe bağlı; seçim değişince 'yaratici' | 'standart' bildirir (radyo değişimi kapta dinlenir, ciz yeniden çizse de
        kap kalır; kredi gelip Yaratıcı pasifleşir ya da kip gizlenirse 'standart'). Dönüş {kok, yaratici, sec}. */
+    /* G7-2: kit kilit ikonu (16 px, currentColor; editor-ai-panel.js deseni) */
+    function kilitIkon() {
+      var NS = 'http://www.w3.org/2000/svg', D = w.document;
+      if (!D || typeof D.createElementNS !== 'function') return null;
+      var s = D.createElementNS(NS, 'svg');
+      s.setAttribute('class', 'ck-ikon ck-ikon--k av-kip-kilit');
+      s.setAttribute('viewBox', '0 0 24 24');
+      s.setAttribute('aria-hidden', 'true');
+      s.setAttribute('focusable', 'false');
+      var r = D.createElementNS(NS, 'rect');
+      [['x', '5'], ['y', '11'], ['width', '14'], ['height', '9'], ['rx', '2']].forEach(function (a) { r.setAttribute(a[0], a[1]); });
+      var y = D.createElementNS(NS, 'path');
+      y.setAttribute('d', 'M8 11V8a4 4 0 0 1 8 0v3');
+      s.appendChild(r);
+      s.appendChild(y);
+      return s;
+    }
     function kip(degisti) {
       var kap = el('div', 'av-kip'), sec = null, son = false;
       kap.hidden = true;
@@ -210,12 +227,17 @@
           var r1 = sec.radyolar[1];
           r1.disabled = true;
           r1.setAttribute('aria-describedby', kn.id);
+          /* G7-2: pasif Yaratıcı seçilmemişten ayrı görünür: kilit ikonu + pasif görünüm (.av-kip-pasif); gerekçe aria-describedby ile */
+          if (r1.parentNode) r1.parentNode.classList.add('av-kip-pasif');
+          var lb = r1.nextElementSibling;
+          var ki = lb && lb.tagName === 'LABEL' ? kilitIkon() : null;
+          if (ki) lb.insertBefore(ki, lb.firstChild);
           sec.value = 'standart';
           kn.hidden = false;
           /* yeniden puan (#2): kredi 0 iken "kalan: 0" yazılmaz; 0 bilgisi hak çipinde ve "Hakkın kalmadı." notunda zaten var */
           kn.textContent = K.kalan > 0 ? T('Yaratıcı için ' + yr + ' kredi gerekir; kalan: ' + K.kalan + '.', 'Creative needs ' + yr + ' credits; you have ' + K.kalan + '.') : T('Yaratıcı için ' + yr + ' kredi gerekir.', 'Creative needs ' + yr + ' credits.');
           /* puan 3 (c): kilitli Yaratıcı → var olan planlar sayfası; kredi 0 iken ya da "Video oluştur"un yanında (aivideo.js .av-eylem) bağlantı zaten varsa burada eklenmez: formda tek bağlantı */
-          var anaYb = kap.closest && kap.closest('form') ? kap.closest('form').querySelector('.av-eylem > [data-ck-yukselt]') : null;
+          var anaYb = kap.closest && kap.closest('form') ? Array.prototype.some.call(kap.closest('form').querySelectorAll('[data-ck-yukselt]'), function (a) { return !(a.closest && a.closest('[hidden]')); }) : false;
           if (K.kalan > 0 && !anaYb) { yb = el('a', 'ck-yukselt__bag', T('Planını yükselt', 'Upgrade your plan')); yb.href = c.EN ? '/en/pricing' : '/fiyatlar'; yb.setAttribute('data-ck-yukselt', ''); }
         }
         [sec, kn, yb].forEach(function (x) { if (x) kap.appendChild(x); });
