@@ -225,9 +225,15 @@ test("onizleme: sahne_sonuc kod_id başına bir kez; istemci kaynaklı hata yaz�
 
 test("kip: TR/EN eşliği — mod, kredi ve yetersiz kredi metinleri iki dilde; Yaratıcı yalnız yaratici_acik ile görünür", () => {
   for (const [tr, en] of [["'Video modu'", "'Video mode'"], ["'Standart · '", "'Standard · '"], ["'Yaratıcı · '", "'Creative · '"],
-    ["'Yaratıcı için '", "'Creative needs '"], ["'Kalan: '", "'Left: '"]]) {
+    ["'Yaratıcı için '", "'Creative needs '"]]) {
     assert.ok(KAYNAK.includes("T(" + tr) && KAYNAK.includes(en), tr + " / " + en);
   }
+  /* puan 3: ayrı "Kalan: N kredi" satırı kalktı; kalan kredi üstteki hak satırına (aivideo.js cipYaz → krediEk) krediDegisti ile yazılır */
+  assert.ok(!KAYNAK.includes("'Kalan: '") && !KAYNAK.includes("av-kredi"), "ayrı kredi satırı yok");
+  assert.match(KAYNAK, /c\.krediDegisti\(KREDI\)/, "kredi değişince çağrılır");
+  const AVJ = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
+  assert.ok(AVJ.includes("krediDegisti:function(){cipYaz()}") && AVJ.includes("T(' ('+K.kalan+' kredi)',' ('+K.kalan+' credits)')"), "hak satırında kredi TR/EN");
+  assert.match(KAYNAK, /if \(K\.kalan > 0\) \{ yb = el\('a', 'ck-yukselt__bag'/, "kredi yetmezse yükseltme bağlantısı");
   assert.match(KAYNAK, /if \(!K\.acik \|\| !sayi\(K\.yaratici\)\) \{[^}]*kap\.hidden = true; return; \}/, "bayrak kapalıysa seçici gizli");
   assert.match(KAYNAK, /if \(K\.kalan < yr\) \{[^}]*r1\.disabled = true;/, "kredi yetmezse Yaratıcı pasif");
 });
@@ -263,7 +269,7 @@ test("F11c seçici kalktı", async () => {
   assert.deepEqual(Object.keys(k).sort(), ["kok", "sec", "yaratici"], "kip() → { kok, yaratici(), sec() }; sayi() yok");
   assert.ok(segmentler.length >= 1);
   for (const sg of segmentler) assert.deepEqual(sg.liste.map((x) => x[0]), ["standart", "yaratici"], "her çizimde yalnız Standart / Yaratıcı segmenti");
-  assert.equal(k.kok.childNodes.length, 3, "kip kökünde segment + kredi notu + kalan; sayı seçicisi yok");
+  assert.equal(k.kok.childNodes.length, 2, "kip kökünde segment + kredi notu (puan 3: ayrı kalan satırı hak çipine taşındı); sayı seçicisi yok");
   assert.equal(k.kok.hidden, false);
   assert.doesNotMatch(KAYNAK, /av-ozel-sayi|ozS|sayi: function \(\)/, "1/2/3 seçicisi kaynakta yok");
   assert.doesNotMatch(AV_JS, /ozel_sayi|kipU\.sayi/, "plan gövdesinde ozel_sayi yok");
