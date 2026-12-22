@@ -40,7 +40,7 @@
 .btn-metin{min-height:var(--dokunma);padding:0 var(--s2);background:transparent;color:var(--accent-strong);text-decoration:underline;text-underline-offset:var(--s1)}
 .btn-metin:hover,.btn-metin.durum-hover{color:var(--ink-hover);background:var(--sunken)}
 /* Tehlike: geri dönüşsüz eylem (Faz 1 ekranlarında yok; ayrıldı) */
-.btn-tehlike{background:var(--danger);color:var(--on-accent)}
+.btn-tehlike{background:var(--danger);color:var(--on-danger)}
 .btn-tehlike:hover,.btn-tehlike.durum-hover{background:var(--ink)}
 /* D4 ters blok */
 .btn-ters{background:var(--ters-ink);color:var(--ters-bg)}

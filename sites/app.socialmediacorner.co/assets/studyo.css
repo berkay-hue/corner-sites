@@ -408,8 +408,6 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .btn-hafif{background:transparent;border-color:transparent;color:var(--ink)}
 @media (hover:hover) and (pointer:fine){.btn-hafif:hover{background:var(--yuzey-hover);color:var(--ink)}}
 .btn-kucuk{min-height:var(--s-px36);padding:0 var(--s3);font-size:var(--fs-14)}
-.btn-tehlike{background:var(--danger);color:var(--surface)}
-@media (hover:hover) and (pointer:fine){.btn-tehlike:hover{filter:brightness(.92)}}
 .btn[aria-disabled="true"]{cursor:not-allowed}
 .btn[aria-busy="true"]{cursor:progress}
 
@@ -798,8 +796,9 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 .btn.btn-metin{min-height:var(--kontrol);padding:0 var(--s2);background:transparent;border-color:transparent;color:var(--ink2);text-decoration:none}
 @media (hover:hover) and (pointer:fine){.btn.btn-metin:hover{background:var(--yuzey-hover);color:var(--ink)}}
 .btn.btn-metin.btn-kucuk{min-height:var(--kontrol-k)}
-.btn-tehlike{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
-@media (hover:hover) and (pointer:fine){.btn-tehlike:hover{filter:brightness(.92);color:var(--on-accent)}}
+/* Tehlike dolgusu: tek kaynak (studyo-hesap/editör kopyaları gerekmez); metin --on-danger, hover ×0,92 parlaklıkta da ≥4,5:1 */
+.btn-tehlike{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
+@media (hover:hover) and (pointer:fine){.btn-tehlike:hover{filter:brightness(.92);color:var(--on-danger)}}
 .btn-tam{width:100%}
 /* Faz 11 (A7): devre dışı = soluk değil, ayrı yüzey + kesikli kenar (metin --ink2, AA); meşgul (aria-busy) düğme dolgusunu korur */
 .btn:disabled,.btn[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);box-shadow:none;filter:none;cursor:not-allowed}
@@ -816,10 +815,10 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 .st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border:1px dashed var(--line);color:var(--ink2);box-shadow:none;transform:none;cursor:not-allowed}
 .st-uret[aria-busy="true"]{cursor:progress}
 
-/* -- girdi -- */
-.st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select{min-height:var(--kontrol);padding:0 var(--s2b);border-radius:var(--r-girdi);font:var(--t-14)}
-textarea.st-girdi,.alan-k textarea{padding:var(--s2) var(--s2b);line-height:var(--lh-govde)}
-textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs-14)}
+/* -- girdi -- (metin 16/24 her genişlikte: iOS yakınlaştırmaz; yükseklik --kontrol aynı, 24 + 2 kenar ≤ 32) */
+.st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select{min-height:var(--kontrol);padding:0 var(--s2b);border-radius:var(--r-girdi);font:var(--t-16)}
+textarea.st-girdi,.alan-k textarea{padding:var(--s2) var(--s2b);line-height:var(--ck-lh-16)}
+textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs-14);line-height:var(--lh-govde)}
 .st-girdi:hover,.alan-k input:hover,.alan-k select:hover,.alan-k textarea:hover,.ses-sec:hover{border-color:var(--ink3)}
 .st-girdi:focus-visible,.alan-k input:focus-visible,.alan-k select:focus-visible,.alan-k textarea:focus-visible,.ses-sec:focus-visible{border-color:var(--focus);box-shadow:var(--odak-halka)}
 /* Faz 6: hatalı alan rengin ötesinde iç çizgi + zeminle de ayrışır; odaktayken halka korunur (hata kenarı + odak halkası birlikte) */
@@ -836,7 +835,7 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 .onay input{width:var(--s4);height:var(--s4);margin-top:var(--s0)}
 .onay{grid-template-columns:var(--s4) minmax(0,1fr);gap:var(--s2)}
 @media (max-width:860px),(pointer:coarse){
-  .st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select,textarea.st-konu,.ses-sec{font-size:var(--fs-16)}
+  textarea.st-konu,.ses-sec{font-size:var(--fs-16)}
   .onay{grid-template-columns:var(--s5) minmax(0,1fr);gap:var(--s3)}
   .onay input{width:var(--s5);height:var(--s5)}
 }
