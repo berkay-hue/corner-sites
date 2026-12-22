@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f13", "varlik.css": "f8", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f15", "varlik.css": "f10", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f4",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -71,6 +71,40 @@ test("puan turu 2 inceleme: varlik.css f8 + varlik-sayfa.js f13", () => {
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
   assert.doesNotMatch(js, /GERI_SURE|sure:\d/);
   assert.ok(js.includes("a.dlgAc(dDuz,tetik);if(dDuz.open)duzAd.focus()}"));
-  assert.ok(js.includes("if(j&&j._s===404){durum.textContent='';kapaliK.hidden=false;"));
+  /* puan 3 (h): 404'te durum satırı temizlenmez, kapalı metnini duyurur */
+  assert.ok(js.includes("if(j&&j._s===404){durum.textContent=L('Kütüphane henüz açık değil.','The library is not open yet.');kapaliK.hidden=false;"));
   assert.ok(js.includes("ck.adet_max?ck.adet+' / '+ck.adet_max:String(ck.adet)"));
+});
+
+// Puan turu 3 (varlik.css f9, varlik-sayfa.js f14): sayfa içi "Temizle" kopyası yok; durum satırı kilit/404'te dolu;
+// 422'de odak alan/mesajda; satırdaki Kalıcı sil çizgili ikincil tehlike (tek dolu tehlike Çöp kutusunu boşalt); araç satırı tek yükseklik.
+test("puan turu 3: varlik.css f9 + varlik-sayfa.js f14", () => {
+  const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
+  const css = readFileSync(join(APP, "assets/varlik.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/\baraT\b/.test(js) && !js.includes("vk-ara-temizle") && !css.includes("vk-ara-temizle") && !css.includes("vk-ara__temizle"), "Temizle kopyası kalktı");
+  assert.ok(js.includes("type:'search',id:'vk-ara'") && js.includes("bosT.addEventListener('click',araTemizle)") && js.includes("e.key==='Escape'&&araI.value"), "× + Esc + boş sonuç düğmesi kalır");
+  assert.ok(js.includes("function kilitGoster(){/* puan 3 (h): durum satırı her durumda güncel */durum.textContent=L("));
+  /* inceleme (f15): sunucu doğrulaması 400 bad_input + field (422 dönmez) → ölü 422 dalı kalktı; hata satırı odak alır, role=alert yok (tek duyuru) */
+  assert.ok(!js.includes("j._s===422") && js.includes("duzHataYaz(kodluMesaj(j));if(duzHata)duzHata.focus();else b.focus();"));
+  assert.ok(js.includes("{id:'vk-duz-hata',tabindex:'-1'}") && !js.includes("{role:'alert',id:'vk-duz-hata'"));
+  assert.ok(js.includes("el('button','btn btn-cizgi btn-kucuk vk-kalici',L('Kalıcı sil','Delete permanently')"));
+  assert.ok(!/data-cop':'kalici'[^)]*btn-tehlike|btn-tehlike[^)]*'data-cop':'kalici'/.test(js), "çöp satırında dolu tehlike yok");
+  assert.ok(js.includes("copBosalt=el('button','btn btn-tehlike',L('Çöp kutusunu boşalt','Empty trash')"), "çöp görünümünde tek dolu tehlike");
+  assert.ok(css.includes("@media (forced-colors:none){#vk-kok .btn.vk-kalici:not(:disabled){border-color:var(--danger);color:var(--danger)}}"));
+  assert.ok(css.includes(".vk-arac .btn{min-height:var(--kontrol)}"));
+  assert.ok(css.indexOf(".vk-arac .btn{min-height:var(--kontrol)}") < css.indexOf(".vk-arac__sag .btn,"), "dokunmatik kural sonra gelir, --dokunma ezer");
+});
+
+// Puan turu 3 inceleme (varlik.css f10, varlik-sayfa.js f15): marka kiti satırı baştan yerinde (CLS); kota metni bir satır
+// yer tutar; 401/403 ilk yüklemede iskelet kalmaz; kilit kartı canlı bölge değil, odak gizlenen alandaysa başlığa.
+test("puan turu 3 inceleme: varlik.css f10 + varlik-sayfa.js f15", () => {
+  const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
+  const css = readFileSync(join(APP, "assets/varlik.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(css.includes(".vk-kit-ac[hidden]{display:none}") && !css.includes(".vk-kit-ac:not(:has("), "kit satırı yalnız [hidden] ile gizlenir");
+  assert.ok(/\.vk-kota__metin\{[^}]*min-block-size:1lh/.test(css), "kota metni bir satır yer tutar");
+  assert.ok(js.includes("if(!(window.smcKit&&typeof window.smcKit.kartKur==='function'))kitAc.hidden=true;"));
+  assert.ok(js.includes("window.smcKit.yukle(false).then(function(r){if(!r||r.durum!=='acik')kitAc.hidden=true})}else kitAc.hidden=true}"));
+  assert.ok(js.includes("if(j._s===401||j._s===403){if(!listeYuklendi){izgara.textContent='';durum.textContent=L('Dosyalar yüklenemedi.'"));
+  assert.ok(js.includes("{id:'vk-kilit'});") && !js.includes("{id:'vk-kilit',role:'status'}"), "kilit kartı canlı bölge değil");
+  assert.ok(js.includes("if(odak)kilitBas.focus()}") && js.includes("{id:'vk-kilit-b',tabindex:'-1'}"));
 });

@@ -50,6 +50,8 @@
       if (n.kalan === undefined) return;
       KREDI = n;
       if (dinle) try { dinle(KREDI); } catch (e) { if (w.console) w.console.warn('[aivideo] kredi gösterilemedi', e); }
+      /* puan 3 (a): kalan kredi sayfada tek yerde (aivideo.js hak çipi) yazılır; çip her güncellemede yenilenir */
+      if (typeof c.krediDegisti === 'function') try { c.krediDegisti(KREDI); } catch (e) { if (w.console) w.console.warn('[aivideo] kredi çipi', e); }
     }
     /* Yaratıcı kredi.kalan döner; standart yanıtta yalnız kalan.ay (hak) var → birim ile krediye çevrilir */
     function yanit(y) {
@@ -200,7 +202,8 @@
         sec = c.AR.segment({ EN: c.EN, baslik: T('Video modu', 'Video mode'), deger: onc, sinif: 'av-kip-sec', liste: [
           ['standart', T('Standart · ' + st + ' kredi', 'Standard · ' + st + ' credits'), T('Hazır sahne dilleriyle, hızlı.', 'Built-in scene styles, fast.')],
           ['yaratici', T('Yaratıcı · ' + yr + ' kredi', 'Creative · ' + yr + ' credits'), T('Bütün sahneler bu video için özel çizilir.', 'Every scene is drawn just for this video.')]] });
-        var kn = el('p', 'ipucu av-kip-not'), kr = el('p', 'ipucu av-kredi', T('Kalan: ' + K.kalan + ' kredi', 'Left: ' + K.kalan + ' credits'));
+        /* puan 3 (a): ayrı "Kalan: N kredi" satırı kalktı; kalan kredi hak çipinde (aivideo.js krediEk) */
+        var kn = el('p', 'ipucu av-kip-not'), yb = null;
         kn.id = c.uid('kn');
         kn.hidden = true;
         if (K.kalan < yr) {
@@ -209,9 +212,13 @@
           r1.setAttribute('aria-describedby', kn.id);
           sec.value = 'standart';
           kn.hidden = false;
-          kn.textContent = T('Yaratıcı için ' + yr + ' kredi gerekir; kalan: ' + K.kalan + '.', 'Creative needs ' + yr + ' credits; you have ' + K.kalan + '.');
+          /* yeniden puan (#2): kredi 0 iken "kalan: 0" yazılmaz; 0 bilgisi hak çipinde ve "Hakkın kalmadı." notunda zaten var */
+          kn.textContent = K.kalan > 0 ? T('Yaratıcı için ' + yr + ' kredi gerekir; kalan: ' + K.kalan + '.', 'Creative needs ' + yr + ' credits; you have ' + K.kalan + '.') : T('Yaratıcı için ' + yr + ' kredi gerekir.', 'Creative needs ' + yr + ' credits.');
+          /* puan 3 (c): kilitli Yaratıcı → var olan planlar sayfası; kredi 0 iken ya da "Video oluştur"un yanında (aivideo.js .av-eylem) bağlantı zaten varsa burada eklenmez: formda tek bağlantı */
+          var anaYb = kap.closest && kap.closest('form') ? kap.closest('form').querySelector('.av-eylem > [data-ck-yukselt]') : null;
+          if (K.kalan > 0 && !anaYb) { yb = el('a', 'ck-yukselt__bag', T('Planını yükselt', 'Upgrade your plan')); yb.href = c.EN ? '/en/pricing' : '/fiyatlar'; yb.setAttribute('data-ck-yukselt', ''); }
         }
-        [sec, kn, kr].forEach(function (x) { kap.appendChild(x); });
+        [sec, kn, yb].forEach(function (x) { if (x) kap.appendChild(x); });
         kap.hidden = false;
       }
       dinle = ciz;

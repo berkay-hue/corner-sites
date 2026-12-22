@@ -179,5 +179,5 @@ test("F12-7d istemci: HATA_KODU denetim:ikon içerir, ILK_TEK açık, ai-video ?
   assert.match(kaynak, /limit = ILK_TEK \? 1 : ESZAMANLI/);
   assert.equal((kaynak.match(/if \(ilk\) \{ ilk = false; limit = ESZAMANLI; \}/g) || []).length, 2, "başarı ve hata yolunda havuz açılır");
   assert.match(kaynak, /'denetim:bicim_son', 'denetim:ikon'/);
-  for (const y of ["ai-video.html", "en/ai-video.html"]) assert.ok(readFileSync(new URL(y, kok), "utf8").includes("aivideo-ozel.js?v=f11"), y);
+  for (const y of ["ai-video.html", "en/ai-video.html"]) assert.ok(readFileSync(new URL(y, kok), "utf8").includes("aivideo-ozel.js?v=f13"), y);
 });

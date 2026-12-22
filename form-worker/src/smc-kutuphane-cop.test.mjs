@@ -145,7 +145,7 @@ function urlKur(href, lang) {
   const gecmis = [];
   const S = { gorunum: "ana", araHam: "", ara: "", sirala: "yeni" };
   const ctx = {
-    S, URL, String, location: { href }, araI: { value: "" }, araT: { hidden: true },
+    S, URL, String, location: { href }, araI: { value: "" },
     history: {
       pushState: (_s, _t, u) => { gecmis.push(["push", u]); ctx.location.href = "https://app.ornek.test" + u },
       replaceState: (_s, _t, u) => { gecmis.push(["replace", u]); ctx.location.href = "https://app.ornek.test" + u },
@@ -167,7 +167,7 @@ function urlKur(href, lang) {
 test("b1: URL durumu TR — cop/q/sirala okunur, yazılır; değişmeyince geçmişe eklenmez", () => {
   const u = urlKur("https://app.ornek.test/kutuphane?cop=1&q=Logo%20A&sirala=ad", "tr");
   u.oku();
-  assert.deepEqual([u.S.gorunum, u.S.araHam, u.S.sirala, u.ctx.araI.value, u.ctx.araT.hidden], ["cop", "Logo A", "ad", "Logo A", false]);
+  assert.deepEqual([u.S.gorunum, u.S.araHam, u.S.sirala, u.ctx.araI.value], ["cop", "Logo A", "ad", "Logo A"]); // puan 3 (g): sayfa içi Temizle düğmesi (araT) kalktı
   u.yaz(true);
   assert.equal(u.gecmis.length, 0, "aynı URL: pushState yok");
   u.S.gorunum = "ana"; u.S.araHam = ""; u.S.sirala = "boyut";
@@ -234,7 +234,7 @@ test("b4: onaylı kit diyalogları (Kalıcı sil + Boşalt), geçmiş, aria-live
 /* ---------- c) varlik.css ---------- */
 test("c1: K2 sınıfları, gizleme, dokunma hedefi, forced-colors; diyalog kuralı ve iç kaydırma kalktı", () => {
   for (const s of [".vk-copk{", ".vk-copk__bas{", ".vk-ara__satir{", ".vk-sirala{", ".vk-cop-ac__rozet{", ".vk-kota-yon{",
-    ".vk-cop-oge__kalan{", ".vk-copk[hidden]", ".vk-kota-yon[hidden]", "#vk-ara-temizle[hidden]", ".vk-sirala[hidden]"]) {
+    ".vk-cop-oge__kalan{", ".vk-copk[hidden]", ".vk-kota-yon[hidden]", ".vk-sirala[hidden]"]) {
     assert.ok(CSS.includes(s), s);
   }
   assert.ok(!CSS.includes(".vk-cop-dlg"));

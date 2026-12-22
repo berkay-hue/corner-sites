@@ -422,7 +422,7 @@
 /* F11 Yaratıcı mod: kip seçici + kredi; özel sahne rozeti/notu; smc-sahne kabuğu (görünmez, ekran dışı iframe) */
 .av-kip{display:grid;gap:var(--s2);min-width:0}
 .av-kip[hidden],.av-kip-not[hidden],.av-ozel-yedek[hidden]{display:none}
-.av-kredi,.av-kip-not{margin:0;color:var(--ink2);overflow-wrap:anywhere}
+.av-kip-not{margin:0;color:var(--ink2);overflow-wrap:anywhere}
 .av-ozel{display:grid;justify-items:start;gap:var(--s2);min-width:0;margin-bottom:var(--s2)}
 .av-ozel-rozet{display:inline-block;padding:var(--s1) var(--s3);border:1px solid var(--accent-strong);border-radius:var(--ck-r-full);background:var(--av-zemin-soft);color:var(--ink);font:var(--t-12);font-weight:var(--w-600)}
 .av-ozel-yedek{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
@@ -551,3 +551,19 @@ form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 .av-ed-blok{display:grid;gap:var(--s1)}
 .av-ed-alt{margin:0;font:var(--t-14);font-weight:var(--ck-fw-orta);color:var(--ink)}
 .av-ed-liste{display:grid;gap:var(--s1);margin:0;padding-left:var(--s4)}
+/* puan 3 (f23): (a) taslak kartları tam genişlik + auto-fill ızgara; (d) form/kart metin blokları ~72ch;
+   (f) çerez bandı ilk ziyarette açıkken (html.ckb-acik) masaüstünde form eylem satırı bandın hemen üstüne yapışır: alt boşluk = bant yüksekliği (--cerez-h) + s2. Bant kapanınca normal akış. */
+.av-taslak-kap{justify-self:stretch;width:100%;min-width:0}
+.av-taslaklar{grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
+.av-kart :is(p.ipucu,p.not,p.av-hak,p.av-kip-not,p.av-ai-not,p.av-kilit-bilgi):not(.av-sayac){max-width:72ch}
+@media (min-width:861px){html.ckb-acik .av-form>.av-eylem{position:sticky;bottom:calc(var(--cerez-h,0px) + var(--s2));padding-block:var(--s2);background:var(--surface)}}
+/* puan 3 inceleme (f24): yapışkan eylem satırı odaklanan alanı örtmesin (WCAG 2.4.11). html scroll-padding-bottom bandı (--cerez-h) zaten düşer;
+   alanlara yalnız eylem satırının yüksekliği kadar scroll-margin eklenir (masaüstü tek satır, ≤860 en çok iki satır). Eylem satırının kendi düğmeleri hariç.
+   Yeniden puan (#11): 390'da ilk ziyarette bant birincil eylemi örtüyordu → ≤860'ta da bant açıkken satır alt çubuk + bandın üstüne yapışır.
+   Yeniden puan (#2): ≥861'de taslak/beğeni ızgarası 2 sütun; son satırda tek kart en az yarım satır. */
+html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):not(.av-eylem *){scroll-margin-bottom:calc(var(--kontrol) + 3*var(--s2))}
+@media (min-width:861px){.av-taslaklar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  html.ckb-acik .av-form>.av-eylem{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2));padding-block:var(--s2);background:var(--surface)}
+  html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):not(.av-eylem *){scroll-margin-bottom:calc(2*var(--kontrol) + 5*var(--s2))}
+}
