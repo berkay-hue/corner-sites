@@ -476,12 +476,12 @@ var DISA_HATA={iptal:['Dışa aktarma iptal edildi.','Export cancelled.'],kodlam
 function disaPanel(sv,sesK){
   var D=w.SmcAvDisa,SS=w.SmcAvSes,b=bolum('av-ihr-b',T('Kapak ve dışa aktar','Cover and export'),'av-disa'),bos=function(){},sk=sesK||b;
   if(!D||!SS||!w.AivideoMux){var hp=el('p','not not-hata',T('Dışa aktarma bileşeni yüklenemedi; sayfayı yenile.','The export component did not load; reload the page.'));b.appendChild(hp);return {b:b,yenile:bos,kapat:bos,ms:null,hata:hp}}
-  var MT=SS.METIN[EN?'en':'tr'],IOS=D.ios(),DUSUK=D.dusukBellek?D.dusukBellek():IOS,kalElle=false,mat=null,matA='',sira=0,isNo=0,ab=null,url=null,dosya=null,sonSes=null,sonYuzde=-1;
+  var MT=SS.METIN[EN?'en':'tr'],IOS=D.ios(),DUSUK=D.dusukBellek?D.dusukBellek():IOS,kalElle=false,mat=null,matA='',sira=0,isNo=0,ab=null,url=null,dosya=null,sonSes=null;
   function hata(x){var k=x&&x.kod;if(k&&x.ses&&MT.hata[k])return MT.hata[k];return (DISA_HATA[k]||['Bir sorun oluştu; tekrar dene.','Something went wrong; try again.'])[EN?1:0]}
   b.appendChild(el('p','av-yazi',T('Video bu cihazda üretilir; hiçbir dosya sunucuya gönderilmez.','The video is rendered on this device; no file is sent to a server.')));
   var iz=el('div','av-izgara'),kp=el('select'),kal=AR.segment({EN:EN,baslik:T('Çözünürlük','Resolution'),liste:[['1080','1080p'],['720','720p']],deger:IOS?'720':'1080',ipucu:IOS||DUSUK?T('Bu cihazda 720p daha hızlı ve güvenli.','720p is faster and safer on this device.'):null});
   var ses=AR.segment({EN:EN,baslik:MT.baslik,liste:[['sentez',T('Müzik','Music')],['dosya',T('Kendi ses dosyam','My own audio file')],['yok',T('Ses yok','No audio')]],deger:'sentez'});
-  iz.appendChild(kal);iz.appendChild(alanK(T('Kapak karesi','Cover frame'),kp));b.appendChild(iz);sk.appendChild(ses);
+  /* UX bölüm 12 (B06-4, O9): kapak karesi kit ck-secim deseni (select.ck-girdi; nötr, amber yok) */kp.className='ck-girdi';iz.appendChild(kal);iz.appendChild(alanK(T('Kapak karesi','Cover frame'),kp));var ks=el('span','ck-secim');kp.parentNode.insertBefore(ks,kp);ks.appendChild(kp);b.appendChild(iz);sk.appendChild(ses);
   /* F8: telifsiz parça kitaplığı (SMC üretimi, cihazda sentez); "Otomatik" önceki çıktının aynısı */
   var sesD=function(){if(P&&P.sesDegisti)P.sesDegisti()};
   var ms=SV&&SS.PARCALAR?SV.muzikSecici({EN:EN,SS:SS,tarz:function(){return P.film.tarz},deger:P.parca,duyur:duyur,degisti:function(v){P.parca=v;sesD()}}):null;if(ms)sk.appendChild(ms.kok);
@@ -495,22 +495,15 @@ function disaPanel(sv,sesK){
   var bic=el('p','av-disa-bicim'),uy=el('ul','av-disa-uyari');b.appendChild(bic);b.appendChild(uy);
   var E=el('div','av-eylem'),git=dugme(T('Videoyu dışa aktar','Export video'),'btn-ana',baslat);git.setAttribute('data-birincil','');
   var iptal=dugme(T('İptal','Cancel'),'btn-cizgi',function(){if(ab)ab.abort()});iptal.hidden=true;
-  E.appendChild(git);E.appendChild(iptal);if(PY)PY.hazir(git);
-  E.appendChild(dugme(T('Kapak (JPEG)','Cover (JPEG)'),'btn-cizgi btn-kucuk',kapakIndir));
-  E.appendChild(dugme('SRT','btn-cizgi btn-kucuk',function(){indir(new Blob([D.srt(P.film,FPS)],{type:'application/x-subrip'}),D.dosyaAdi(P.film.baslik,'srt',P.film.tohum))}));
-  E.appendChild(dugme('VTT','btn-cizgi btn-kucuk',function(){indir(new Blob([D.vtt(P.film,FPS)],{type:'text/vtt'}),D.dosyaAdi(P.film.baslik,'vtt',P.film.tohum))}));
-  b.appendChild(E);/* E1r §10.1 m4: "Editörde düzenle" (aivideo-editore.js): dışa aktarılan video Kütüphane'ye, her sahne ayrı klip, yeni Editör projesi; taslak değişmez */
-  var EDA=w.SmcAvEditore&&w.SmcAvEditore.kur?w.SmcAvEditore.kur({EN:EN,yer:E,sonra:iptal,film:function(){return P.film},oran:function(){return P.oran},fps:FPS,sure:function(f){return M.kareSayisi(f,FPS)/FPS},kareler:function(f){return S.sahneKareleri(f,FPS)},disa:function(){if(ab)return true;baslat();return !!ab}}):null;
+  E.appendChild(git);E.appendChild(iptal);if(PY)PY.hazir(git);b.appendChild(E);/* UX bölüm 12 (B06-1): ek dosyalar tek grup (Kapak + "Altyazı: SRT VTT"), "Editör’de düzenle" ayrı grup (aivideo-arayuz.js disaDosyalar) */
+  b.appendChild(AR.disaDosyalar({EN:EN,kapak:kapakIndir,srt:function(){indir(new Blob([D.srt(P.film,FPS)],{type:'application/x-subrip'}),D.dosyaAdi(P.film.baslik,'srt',P.film.tohum))},vtt:function(){indir(new Blob([D.vtt(P.film,FPS)],{type:'text/vtt'}),D.dosyaAdi(P.film.baslik,'vtt',P.film.tohum))}}));
+  /* E1r §10.1 m4: "Editör’de düzenle" (aivideo-editore.js): dışa aktarılan video Kütüphane’ye, her sahne ayrı klip, yeni Editör projesi; taslak değişmez. Ayrı grup (AI Video ile Editör ayrı ürün; yalnız aktarım) */var edY=el('div','av-disa-editor');b.appendChild(edY);
+  var EDA=w.SmcAvEditore&&w.SmcAvEditore.kur?w.SmcAvEditore.kur({EN:EN,yer:edY,film:function(){return P.film},oran:function(){return P.oran},fps:FPS,sure:function(f){return M.kareSayisi(f,FPS)/FPS},kareler:function(f){return S.sahneKareleri(f,FPS)},disa:function(){if(ab)return true;baslat();return !!ab}}):null;
   var yok=el('p','not not-hata');yok.id=uid('yok');yok.hidden=true;b.appendChild(yok);
-  var il=el('div','av-disa-ilerleme');il.hidden=true;
-  var ilE=el('p','av-alt-baslik',T('Dışa aktarılıyor','Exporting'));ilE.id=uid('il');
-  var pr=el('progress','ck-ilerleme av-ilerleme');pr.max=100;pr.value=0;pr.setAttribute('role','progressbar');pr.setAttribute('aria-labelledby',ilE.id);
-  pr.setAttribute('aria-valuemin','0');pr.setAttribute('aria-valuemax','100');pr.setAttribute('aria-valuenow','0');
-  var ilD=el('p','ipucu');ilD.setAttribute('aria-live','polite');ilD.setAttribute('role','status');
-  var bant=el('p','not not-uyari');bant.hidden=true;
-  il.appendChild(ilE);il.appendChild(pr);il.appendChild(ilD);il.appendChild(bant);b.appendChild(il);
+  if(!EDA)edY.hidden=true;else edY.appendChild(el('p','ipucu',T('Sahneleri Editör’de ayrı klipler olarak kesip sıralayabilirsin.','Cut and reorder the scenes as separate clips in Editor.')));
+  /* UX bölüm 12 (B07-2/3, O4): ilerleme + "Sayfa açık kalsın" bandı çubukta, düğmenin yanında (AR.cubuk ilerleme: taşınır); seyrek duyuru */var IL=AR.disaIlerleme({EN:EN}),il=IL.kok;b.appendChild(il);
   var son=el('div','av-disa-sonuc');son.hidden=true;b.appendChild(son);
-  var not=el('p','not');not.hidden=true;not.setAttribute('aria-live','polite');b.appendChild(not);
+  /* sonuç/hata notu duyur() ile bir kez okunur (canlı bölge değil: ölçümde "Video hazır" iki kez okunuyordu) */var not=el('p','not');not.hidden=true;b.appendChild(not);
 
   function indir(blob,ad){var u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=ad;a.hidden=true;d.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
   function serbest(){if(PY&&git)PY.hazir(git);if(url){URL.revokeObjectURL(url);url=null}son.textContent='';son.hidden=true}
@@ -549,29 +542,26 @@ function disaPanel(sv,sesK){
     return p.then(function(r){if(!onizle&&(r.kirpildi||r.donguldu))notYaz('not',r.kirpildi?MT.kirpildi:MT.donguldu);o.dosya=r;return SS.hazirla(film,o)}).catch(isle)}
   /* F18-1: kelime kelime altyazı çizelgesi — yalnız altyazı yakılıyor + ses videoda + seslendirme klipleri kelime zamanlıysa; yoksa null (sahne altyazısı) */
   function kelimeAl(s){var A=w.SmcAvAltyazi;if(s==='yok'||!A||!sv||!yak.i.checked)return null;try{return A.cizelge(sv.klipler(),filmSure())}catch(_){return null}}
-  function ilerle(o,asama){var y=Math.max(0,Math.min(100,Math.round(o*100)));pr.value=y;pr.setAttribute('aria-valuenow',String(y));if(PY)PY.ilerle(y);
-    var m=asama==='ses'?T('Ses hazırlanıyor…','Preparing audio…'):asama==='yaziliyor'?T('Dosya yazılıyor…','Writing the file…'):asama==='yeniden'?T('Dosya 25 MB\'ı aştı; daha düşük bit hızıyla yeniden kodlanıyor: %','The file exceeded 25 MB; re-encoding at a lower bitrate: ')+y+(EN?'%':''):asama==='kayit'?T('Kaydediliyor: %','Recording: ')+y+(EN?'%':''):T('Kodlanıyor: %','Encoding: ')+y+(EN?'%':'');
-    if(asama==='kayit'||asama==='kodlama'||asama==='yeniden'){if(Math.floor(y/10)===sonYuzde)return;sonYuzde=Math.floor(y/10)}ilD.textContent=m}
-  function bitir(){ab=null;iptal.hidden=true;git.removeAttribute('aria-busy');if(mat&&mat.yol!=='yok')git.removeAttribute('aria-disabled');kal.disabled=ses.disabled=false;il.hidden=true;bant.hidden=true}
+  /* görsel satır her yüzdede; ekran okuyucu yalnız aşama değişince ve %25 adımlarında (IL.yaz duyuru) */function ilerle(o,asama){var r=IL.yaz(o,asama);if(PY)PY.ilerle(r.y);if(r.duyuru)duyur(r.duyuru)}
+  function bitir(){ab=null;iptal.hidden=true;git.removeAttribute('aria-busy');git.textContent=T('Videoyu dışa aktar','Export video');if(mat&&mat.yol!=='yok')git.removeAttribute('aria-disabled');kal.disabled=ses.disabled=false;IL.goster(false);IL.bant('')}
   function baslat(){
     if(ab||!mat||mat.yol==='yok'||git.getAttribute('aria-disabled')==='true')return;
     var yol=mat.yol,kayit=yol.indexOf('mediarecorder')===0,s=ses.value;
     if(s==='dosya'&&!dosya){alanHata(dos,T('Önce bir ses dosyası seç.','Choose an audio file first.'));dos.focus();return}
     /* AudioContext yalnız bu tıklamada ve yalnız gerçek zamanlı kayıtta sesi akıtmak için (iOS jest kuralı: await'ten önce) */
     var bag=kayit&&s!=='yok'?SS.baglam():null;
-    oynatDur();serbest();if(PY)PY.isliyor();notYaz('not','');sonYuzde=-1;
+    oynatDur();serbest();if(PY)PY.isliyor();notYaz('not','');IL.sifirla();
     ab=new AbortController();var no=++isNo,sin=ab.signal,film=JSON.parse(JSON.stringify(P.film)),ad=P.film.baslik,m=mat,sesBuf=null,
       /* F7: yayın kartı (açıklama + kapak) dışa aktarılan filmin anlık görüntüsünden üretilir; sonradan yapılan düzenleme karta sızmaz */
       anl={film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,kalite:Number(kal.value),sahne:Number(kp.value)||0,logo:P.logoBmp,logoAyar:P.logoAyar,yak:yak.i.checked};
-    git.setAttribute('aria-disabled','true');git.setAttribute('aria-busy','true');iptal.hidden=false;kal.disabled=ses.disabled=true;il.hidden=false;ilE.tabIndex=-1;if(!(PY&&PY.bak()))try{ilE.focus()}catch(_){}
-    bant.hidden=false;bant.textContent=kayit?T('Sayfa açık kalsın: kayıt gerçek zamanlı sürer ('+zaman(filmSure())+'), sekme arka plandayken duraklar.','Keep this page open: recording runs in real time ('+zaman(filmSure())+') and pauses while the tab is in the background.')
-      :T('Sayfa açık kalsın: sekme arka plandayken dışa aktarma duraklar.','Keep this page open: the export pauses while the tab is in the background.');
-    /* ilD aria-live + role=status: metin değişimi kendiliğinden duyurulur; ayrıca duyur() çağrılmaz (çift okuma olmasın) */
+    /* O4: süren fiil; odak düğmede kalır (ilerleme yanında), sol sütuna atlamaz */git.setAttribute('aria-disabled','true');git.setAttribute('aria-busy','true');git.textContent=T('Dışa aktarılıyor…','Exporting…');iptal.hidden=false;kal.disabled=ses.disabled=true;IL.goster(true);
+    IL.bant(kayit?T('Sayfa açık kalsın: kayıt gerçek zamanlı sürer ('+zaman(filmSure())+'), sekme arka plandayken duraklar.','Keep this page open: recording runs in real time ('+zaman(filmSure())+') and pauses while the tab is in the background.')
+      :T('Sayfa açık kalsın: sekme arka plandayken dışa aktarma duraklar.','Keep this page open: the export pauses while the tab is in the background.'));
     ilerle(0,'ses');
     /* F15: ses + Otomatik kararı + renge uyumlu logo birlikte beklenir; yayın kartı aynı karar ve logoyu alır */Promise.all([s==='yok'?null:sesHazirla(film),kararAl(),P.turP]).then(function(x){var buf=x[0];sesBuf=buf;anl.logoKarar=x[1];anl.logo=P.logoBmp;if(sin.aborted){var x=new Error('iptal');x.kod='iptal';throw x}
       return D.aktar(film,{yol:yol,mime:m.mime,codec:m.avc,olcu:m.olcu,ses:buf,baglam:bag,logo:P.logoBmp,logoAyar:P.logoAyar,yak:yak.i.checked,logoKarar:x[1],sinyal:sin,kelime:kelimeAl(s),ios:IOS,dusuk:DUSUK,ilerleme:ilerle,
-        gorunurluk:function(g){if(no!==isNo)return;bant.textContent=kayit?(g?T('Kayıt duraklatıldı; devam etmesi için bu sekmeye dön.','Recording paused; return to this tab to continue.'):T('Kayıt sürüyor; sayfa açık kalsın.','Recording resumed; keep the page open.'))
-          :(g?T('Dışa aktarma duraklatıldı; devam etmesi için bu sekmeye dön.','Export paused; return to this tab to continue.'):T('Dışa aktarma sürüyor; sayfa açık kalsın.','Export resumed; keep the page open.'));duyur(bant.textContent)}})
+        gorunurluk:function(g){if(no!==isNo)return;var bm=kayit?(g?T('Kayıt duraklatıldı; devam etmesi için bu sekmeye dön.','Recording paused; return to this tab to continue.'):T('Kayıt sürüyor; sayfa açık kalsın.','Recording resumed; keep the page open.'))
+          :(g?T('Dışa aktarma duraklatıldı; devam etmesi için bu sekmeye dön.','Export paused; return to this tab to continue.'):T('Dışa aktarma sürüyor; sayfa açık kalsın.','Export resumed; keep the page open.'));IL.bant(bm);duyur(bm)}})
     }).then(function(r){if(no!==isNo)return;if(sin.aborted){bitir();if(EDA)EDA.vazgec();if(PY){PY.altan();PY.hazir(git)}notYaz('not',hata({kod:'iptal'}));return}bitir();sonuc(r,ad,sesBuf,s,anl);if(EDA)EDA.sonuc(r,anl)},function(x){if(no!==isNo)return;bitir();if(EDA)EDA.vazgec();if(PY)PY.hazir(git);notYaz(x&&x.kod==='iptal'?'not':'not not-hata',hata(x));if(PY&&PY.altan())PY.git();else git.focus()});
   }
   function sonuc(r,ad,sesBuf,s,anl){
@@ -608,7 +598,7 @@ function disaPanel(sv,sesK){
   /* F8 önizleme sesi: anahtar yalnız sesi değiştiren alanlardan; 'Ses yok' (ya da dosyasız 'Kendi ses dosyam') → sessiz */
   function kapat(){sira++;isNo++;if(ab){ab.abort();bitir()}serbest();if(ms)ms.kapat();if(EDA)EDA.birak()}
   yenile();
-  return {b:b,yenile:yenile,kapat:kapat,onizle:onizle,ms:ms,git:git,iptal:iptal}
+  return {b:b,yenile:yenile,kapat:kapat,onizle:onizle,ms:ms,git:git,iptal:iptal,il:il}
 }
 function duzenleyici(o,sessiz){
   kayitBosalt();var eb=P&&P.logoBmp;P={id:o.id,film:o.film,oran:o.oran,sure:o.sure,logo:o.logo||null,logoBmp:o.logoBmp||null,logoBmpOz:o.logoBmp||null,logoKarar:null,logoAyar:logoAyarAl(o.logoAyar),kapat:null,kayitDurum:null,parca:o.parca||'oto',sesDurum:null,sesDegisti:null,acikSahne:null,tv:AK.tvAl(o.tv)};
@@ -665,7 +655,7 @@ function duzenleyici(o,sessiz){
   if(fTarz)gor.appendChild(fTarz);var bpmK2=alanK(T('Tempo (BPM)','Tempo (BPM)'),fBpm,bpmA().join('–'));bpmE=bpmK2.querySelector('.ipucu');gor.appendChild(bpmK2);gor.appendChild(fDil);
   var lg=logoAlani(gor);P.lg=lg;lg.duz=true;lg.ilkOto=!P.logo;lg.blob=P.logo;lg.bmp=P.logoBmpOz;lg.ayarKur(P.logoAyar);lg.degisti=function(){P.logo=lg.blob;P.logoBmpOz=P.logoBmp=lg.bmp;P.logoAyar=logoAyarAl(lg.ayar);P.logoKarar=lg.karar=null;P.kararA='';P.kararP=null;P.lgN=(P.lgN||0)+1;P.turA=null;degisti(true)};lg.ayarDegisti=/* boyut/konum yalnız çizim + kayıt: kalite, ses, dışa aktarma yeniden kurulmaz */function(){var ek=P.logoAyar.konum;P.logoAyar=logoAyarAl(lg.ayar);if(ek!==P.logoAyar.konum){P.logoKarar=lg.karar=null;P.kararA='';P.kararP=null;lg.goster()}cizKare();clearTimeout(zKayit);zKayit=setTimeout(kayitZ,800);if(P.kayitDurum)P.kayitDurum.textContent='';logoTaze()};
   var sesG=AR.grup(T('Ses ve müzik','Sound and music'));fa.appendChild(sesG);
-  var dp=disaPanel(sv,sesG);if(sv)sesG.appendChild(sv.kok);sol.appendChild(dp.b);var cb=AR.cubuk({EN:EN,kd:kd,hedef:kutu.id,dokun:function(){dokun()},git:dp.git,iptal:dp.iptal,hata:dp.hata});duz.appendChild(cb.kok);
+  var dp=disaPanel(sv,sesG);if(sv)sesG.appendChild(sv.kok);sol.appendChild(dp.b);var cb=AR.cubuk({EN:EN,kd:kd,hedef:kutu.id,dokun:function(){dokun()},git:dp.git,iptal:dp.iptal,ilerleme:dp.il,hata:dp.hata});duz.appendChild(cb.kok);
   bas.addEventListener('input',function(){var v=S.metin(bas.value,60);if(v){P.film.baslik=v;alanHata(bas,'');degisti(true)}else alanHata(bas,T('Başlık boş olamaz.','Title cannot be empty.'))});
   fDil.addEventListener('change',function(){P.film.dil=fDil.value==='en'?'en':'tr';degisti(true)});
   if(fTarz)fTarz.addEventListener('change',function(){P.film.tarz=fTarz.value;bpmK();var a=bpmA(),b=Math.min(a[1],Math.max(a[0],P.film.bpm));if(b!==P.film.bpm){P.film.bpm=b;fBpm.value=String(b);P.film.sahneler.forEach(function(s){s.vurus=Math.min(32,Math.max(s.vurus,S.enAzVurus(s,b)))})}if(dp.ms)dp.ms.ayarla(dp.ms.deger());if(P.vr)P.vr.stil();degisti(true)});

@@ -392,12 +392,14 @@
     }
     return { kok: k, kur, sec };
   }
-  /* cubuk({EN, kd, hedef, dokun, git, iptal}) → { kok, oynat } — .av-duzen'in SON çocuğu olarak eklenir (z-index'siz yapışkan).
-     kd (kayıt durumu) ve dışa aktar düğmesi KOPYALANMAZ, buraya taşınır; boş kalan eski kapsayıcı gizlenir. */
+  /* cubuk({EN, kd, hedef, dokun, git, iptal, ilerleme}) → { kok, oynat } — .av-duzen'in SON çocuğu olarak eklenir (z-index'siz yapışkan).
+     kd (kayıt durumu) ve dışa aktar düğmesi KOPYALANMAZ, buraya taşınır; boş kalan eski kapsayıcı gizlenir.
+     UX bölüm 12 (B07-2): ilerleme (disaIlerleme().kok) da taşınır: kayıt durumunun yerinde, dışa aktar düğmesinin hemen solunda/üstünde. */
   function cubuk(o) {
     const EN = !!o.EN, k = el('div', 'av-cubuk');
     k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Quick actions' : 'Hızlı işlemler');
     if (o.kd) { o.kd.setAttribute('role', 'status'); o.kd.className = (o.kd.className ? o.kd.className + ' ' : '') + 'av-cubuk-durum'; k.appendChild(o.kd); }
+    if (o.ilerleme) k.appendChild(o.ilerleme);
     const oy = el('button', 'btn btn-cizgi btn-kucuk av-cubuk-oynat', EN ? 'Play' : 'Oynat'); oy.type = 'button';
     if (o.hedef) oy.setAttribute('aria-controls', o.hedef);
     oy.addEventListener('click', () => { if (o.dokun) o.dokun(); });
@@ -420,6 +422,56 @@
       E.appendChild(b); k.appendChild(E);
     }
     return { kok: k, oynat: oy };
+  }
+
+  /* ---------- UX bölüm 12 (B06-1, B07-2, B07-3; O4) ----------
+     disaIlerleme({EN}) → { kok, yaz(oran, asama) → {y, duyuru}, bant(metin), goster(bool), sifirla() }. Dışa aktarma ilerlemesi
+     çubukta, düğmenin yanında: metin + yüzde tek satırda ("Video hazırlanıyor… %40", .ck-ilerleme-metin tabular-nums);
+     progress.ck-ilerleme yalnız değer biliniyorken görünür (ses ve dosya tamamlama aşamasında yeri korunur, data-belirsiz).
+     Görsel satır her yüzdede yenilenir ama canlı bölge DEĞİL: ekran okuyucuya seyrek duyuru, duyuru yalnız aşama değişince
+     ve %25 adımlarında dolu (çağıran duyur() ile okutur). "Sayfa açık kalsın" bandı bilgi tonunda (kit ck-uyari, SmcAvBrif.durum
+     sözleşmesi; kırmızımsı not-uyari değil). İç terim ("kodlanıyor") yok. */
+  const ILERLEME = {
+    ses: ['Ses hazırlanıyor…', 'Preparing audio…'], kodlama: ['Video hazırlanıyor…', 'Preparing video…'], kayit: ['Video kaydediliyor…', 'Recording video…'],
+    yeniden: ['Dosya 25 MB’ı aştı, küçültülüyor…', 'Over 25 MB, making it smaller…'], yaziliyor: ['Dosya tamamlanıyor…', 'Finishing the file…'],
+  };
+  const YUZDELI = ['kodlama', 'kayit', 'yeniden'];
+  function disaIlerleme(o) {
+    const EN = !!(o && o.EN), L = EN ? 1 : 0, k = el('div', 'av-disa-ilerleme'), m = el('p', 'ck-ilerleme-metin av-disa-ilerleme-metin');
+    const pr = el('progress', 'ck-ilerleme av-ilerleme'), bt = el('div', 'ck-uyari av-disa-bant');
+    let son = '';
+    pr.max = 100; pr.value = 0; pr.setAttribute('aria-label', EN ? 'Export progress' : 'Dışa aktarma ilerlemesi');
+    k.hidden = true; bt.hidden = true;
+    k.appendChild(m); k.appendChild(pr); k.appendChild(bt);
+    function yaz(oran, asama) {
+      const y = Math.max(0, Math.min(100, Math.round((Number(oran) || 0) * 100))), yz = YUZDELI.indexOf(asama) >= 0;
+      const t = (ILERLEME[asama] || ILERLEME.kodlama)[L] + (yz ? (EN ? ' ' + y + '%' : ' %' + y) : '');
+      m.textContent = t; pr.value = y;
+      if (yz) pr.removeAttribute('data-belirsiz'); else pr.setAttribute('data-belirsiz', '');
+      const a = yz ? asama + ':' + Math.floor(y / 25) : asama;
+      if (a === son) return { y, duyuru: '' };
+      son = a; return { y, duyuru: t };
+    }
+    function bant(t) {
+      bt.hidden = !t; if (!t) return;
+      const B = kok.SmcAvBrif;
+      if (B && typeof B.durum === 'function') { B.durum(bt, { EN, tur: 'bilgi', metin: t }); bt.classList.add('av-disa-bant'); } else bt.textContent = t;
+    }
+    function goster(v) { k.hidden = !v; }
+    function sifirla() { son = ''; m.textContent = ''; pr.value = 0; pr.setAttribute('data-belirsiz', ''); bant(''); }
+    return { kok: k, yaz, bant, goster, sifirla };
+  }
+  /* disaDosyalar({EN, kapak, srt, vtt}) → div.av-disa-dosyalar: ek dosyalar tek grupta. Kapak (JPEG) + "Altyazı: SRT VTT"
+     (altyazı ikilisi tek grup, satır kırmaz: 390'da VTT tek başına alt satıra kaymaz). Düğmeler SMC btn sisteminde, amber yok. */
+  function disaDosyalar(o) {
+    const EN = !!o.EN, k = el('div', 'av-disa-dosyalar'), d = (y, f, ad) => { const b = el('button', 'btn btn-cizgi btn-kucuk', y); b.type = 'button'; if (ad) b.setAttribute('aria-label', ad); if (f) b.addEventListener('click', f); return b; };
+    k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Extra files' : 'Ek dosyalar');
+    k.appendChild(d(EN ? 'Cover (JPEG)' : 'Kapak (JPEG)', o.kapak));
+    const a = el('span', 'ck-btn-grup av-disa-altyazi'), e = el('span', 'av-disa-altyazi-et', EN ? 'Subtitles:' : 'Altyazı:');
+    e.id = uid('alt'); a.setAttribute('role', 'group'); a.setAttribute('aria-labelledby', e.id); a.appendChild(e);
+    a.appendChild(d('SRT', o.srt, EN ? 'Subtitles SRT' : 'Altyazı SRT')); a.appendChild(d('VTT', o.vtt, EN ? 'Subtitles VTT' : 'Altyazı VTT'));
+    k.appendChild(a);
+    return k;
   }
 
   /* örnek konular (başlangıç ekranı "Bir örnekle dene"): [ikon, TR, EN] */
@@ -878,5 +930,5 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev };
 });
