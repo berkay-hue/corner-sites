@@ -710,3 +710,13 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-cubuk:has(>.av-disa-ilerleme:not([hidden]):not([data-sonuc]))>.av-cubuk-durum{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .av-disa-ilerleme>[hidden],.av-ed-aciklama[hidden]{display:none}
 .av-ed-aciklama{margin:0}
+/* ---------- UX bölüm 15 (Viral Pro erişim ve yükleme; C01, C02; O1, O2, O16) ----------
+   C01: Viral Pro istenip hak yoksa AI Video formunun üstündeki bilgi satırı (aivideo-vp-kapi.js, SmcAvBrif.durum bilgi tonu) formla aynı ölçüde.
+   C02: hak yanıtı ya da Pro betikleri beklenirken tek metin + Pro formunun biçiminde iskelet (.av-iskelet ölçüleri); üst çipte
+   "Hak: belli değil" yerine kısa iskelet (yazı gizli, ad aria-label'da); kapı hata bloğu (vp_zaman/vp_betik/vp_hak) form ölçüsünde.
+   Pro stili yüklenmeden de çalışsın diye kurallar burada. */
+.avp-bilgi{max-width:var(--olcu);margin-bottom:var(--s4)}
+.avp-yukle{display:grid;gap:var(--s3);width:100%;max-width:var(--olcu);min-width:0;padding-block:var(--s2)}
+.avp-yukle-metin{margin:0}
+.st-hak .avp-cip-isk{flex:none;width:5.5rem;height:var(--ck-lh-12)}
+#avp-panel>.avp-durum-kutu{width:100%;max-width:var(--olcu)}
