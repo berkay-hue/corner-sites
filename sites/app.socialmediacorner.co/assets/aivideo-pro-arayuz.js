@@ -20,6 +20,13 @@
    Geri bildirim kademeli: önce yalnız 1–5 yıldız; yıldız seçilince ≤ 500 karakter not + hızlı not çipleri + ücretsiz Gönder
    (/pro/geri → "Kaydedildi.", role=status). Revize (/pro/yonet {revize, not}) hak harcar: maliyet notu düğmeden önce, ck.onayla ile
    sorulur, Gönder'den görsel olarak ayrı. Puan, hedef, tur ve basit düzen sahneleri yalnız Ayrıntılar'da.
+   YOL §16 (?v=p12) form: "Viral Pro" sekmede yazdığından formda başlık + rozet yalnız ekran okuyucuya (O5; odak açıklama satırına);
+   süre + tur ck-yardim satırında, maliyet + günlük sınır ayrı satırda birincil düğmenin hemen üstünde (O11, .avp-maliyet 14 px,
+   düğmenin aria-describedby'ı); hak 0'da üstteki sayacın LinkedIn ve blog hakkını saydığı aynı cümlede (O16); seçili biçim çipi nötr,
+   beta nötr ck-rozet (O6/O7), seçilen biçime tek satır yardım; istem alanında n / 2000 sayacı (sınıra yaklaşınca bir kez duyurulur).
+   §16 inceleme (?v=p13): iptal onayından sonra odak açıklama satırına (kit başlığa geri verirse bir tur sonra alınır; donus'ta
+   açıklama satırı görünmeyen başlıktan önce); yardım satırını yalnız seçili radyo okur; sınırı dolduran yapıştırmada
+   "Sınıra ulaştın." ve sayaç kalın.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -34,9 +41,16 @@
       aciklama: 'Yönetmen, sahne kodlayıcı ve eleştirmen birlikte çalışır: video turlar hâlinde çizilir, incelenir ve düzeltilir.',
       istem: 'Ne anlatalım?', istemYer: 'Örnek: Ofiste kahve mi çay mı? İki seçenekli, esprili bir video; son karede takip et çağrısı.',
       bicim: 'Biçim', sure: 'Süre', sn: 'sn',
-      b_ikili_sec: 'İkili SEÇ', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
-      notSure: 'Hazırlanması 4–8 dakika sürer.', notHakYok: 'AI Video hakkından düşmez.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
-      notGunluk: 'Günde en çok {n} Pro video.', notTur: 'En çok {n} inceleme turu.',
+      b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
+      notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
+      notHakYok: 'Bu video AI Video hakkını kullanmaz; üstteki sayaç LinkedIn ve blog hakkını gösterir.',
+      notGunluk: 'Günde en çok {n} Pro video başlatabilirsin.', notTur: 'Video en çok {n} inceleme turunda düzeltilir.',
+      y_ikili_sec: 'İzleyici ızgaradan birini seçer, cevaplar sırayla açılır.',
+      y_sohbet: 'Mesaj balonlarıyla akan bir sohbet ekranı.',
+      y_burc_izgara: '12 karakter tek ızgarada; sonra her biri kısa bir tepki verir.',
+      y_ilk_ne_gordun: 'Tek algı resmi; cevap ilk görülen şeye göre açılır.',
+      y_test: 'İzleyici seçimini yoruma yazar; cevap sonraki videoda gelir.',
+      betaNot: 'Deneme aşamasında.', sayacSinir: 'Sınıra {n} karakter kaldı.', sayacTam: 'Sınıra ulaştın.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
       bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', turHazirlik: 'Hazırlık', sahneSay: 'Sahne {i} / {n}',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
@@ -81,8 +95,15 @@
       istem: 'What should the video say?', istemYer: 'Example: Coffee or tea at the office? A funny two-choice video ending with a follow call.',
       bicim: 'Format', sure: 'Length', sn: 's',
       b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
-      notSure: 'It takes 4–8 minutes.', notHakYok: 'It does not use AI Video credits.', notHak: 'Each Pro video uses {n} AI Video credits.',
-      notGunluk: 'Up to {n} Pro videos a day.', notTur: 'Up to {n} review rounds.',
+      notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
+      notHakYok: 'This video doesn’t use your AI Video credits; the counter at the top shows your LinkedIn and blog credits.',
+      notGunluk: 'You can start up to {n} Pro videos a day.', notTur: 'The video is revised in up to {n} review rounds.',
+      y_ikili_sec: 'Viewers pick one from a grid; the answers follow.',
+      y_sohbet: 'A chat screen with message bubbles.',
+      y_burc_izgara: '12 characters in one grid, then a reaction from each.',
+      y_ilk_ne_gordun: 'One illusion image; the answer depends on what viewers see first.',
+      y_test: 'Viewers comment their pick; the answer is in the next video.',
+      betaNot: 'Still in beta.', sayacSinir: '{n} characters left.', sayacTam: 'You’ve reached the limit.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
       bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', turHazirlik: 'Preparation', sahneSay: 'Scene {i} / {n}',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
@@ -129,6 +150,7 @@
     try { u = P && typeof P.bicimBilgi === 'function' ? P.bicimBilgi(b) : null; } catch (e) { u = null; }
     return !!u && u.beta === true;
   }
+  const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
   const ONIZ = { w: 360, h: 640 }, DISA = { w: 720, h: 1280, fps: 30, bit: 4e6 };
   const AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42e01f'];
 
@@ -184,6 +206,7 @@
       if (oniz) { oniz.kapat(); oniz = null; }
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
       govde.textContent = ''; G = {};
+      ust.className = 'avp-ust'; roz.hidden = false;   // form dışı ekranlarda başlık görünür (form() yeniden gizler)
     }
 
     const surucu = S.olustur({ api: meta('api-base'), jeton, depo, en: EN, olay: olayAl });
@@ -209,27 +232,48 @@
     function form(not, hataMi) {
       temizle();
       sonR = null;
-      govde.appendChild(el('p', 'av-yazi', M.aciklama));
+      ust.className = 'avp-ust sr'; roz.hidden = true;   // O5: ad sekmede görünür; h2 yalnız ekran okuyucuya (rozet tekrar okunmaz)
+      const ac = el('p', 'av-yazi avp-aciklama', M.aciklama);
+      ac.tabIndex = -1; G.odak = ac;   // görünmeyen başlık yerine odak buraya (odakla)
+      govde.appendChild(ac);
       const fm = el('form', 'avp-form');
       fm.noValidate = true;
       const alan = el('div', 'alan-k avp-istem'), lb = el('label', null, M.istem), ta = el('textarea', 'st-girdi');
-      ta.id = kimlik('istem'); lb.htmlFor = ta.id; ta.rows = 4; ta.maxLength = 2000; ta.placeholder = M.istemYer; ta.value = sonIstem;
+      ta.id = kimlik('istem'); lb.htmlFor = ta.id; ta.rows = 4; ta.maxLength = ISTEM_MAX; ta.placeholder = M.istemYer; ta.value = sonIstem;
       ta.setAttribute('autocomplete', 'off');
-      const ah = el('p', 'alan-hata');
-      ah.id = kimlik('hata'); ah.hidden = true;
-      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); fm.appendChild(alan);
+      const ah = el('p', 'alan-hata'), sy = el('p', 'avp-sayac avp-istem-sayac');
+      ah.id = kimlik('hata'); ah.hidden = true; sy.id = kimlik('isy');
+      ta.setAttribute('aria-describedby', sy.id);
+      let yakin = ta.value.length >= ISTEM_MAX * 0.9;   // sınıra yaklaşma (≥ %90) yazarken bir kez duyurulur; geri düşünce yeniden kurulur
+      const say = () => {
+        const n = ta.value.length;
+        sy.textContent = f(M.sayac, { n, m: ISTEM_MAX });
+        const y = n >= ISTEM_MAX * 0.9;
+        if (y && !yakin) duyur(n >= ISTEM_MAX ? M.sayacTam : f(M.sayacSinir, { n: ISTEM_MAX - n }));   // yapıştırma sınırı doldurursa "0 kaldı" denmez
+        yakin = y;
+        if (n >= ISTEM_MAX) sy.setAttribute('data-tam', ''); else sy.removeAttribute('data-tam');   // sınırda kalın (renk değil, ağırlık)
+      };
+      ta.addEventListener('input', say); say();
+      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); alan.appendChild(sy); fm.appendChild(alan);   // girdi → hata → sayaç
 
       const bicimler = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
       const varsay = bicimler.indexOf('ikili_sec') >= 0 ? 'ikili_sec' : bicimler[0];
-      const bs = el('fieldset', 'cipler avp-bicim'), bsira = el('div', 'cip-sira');
-      bs.appendChild(el('legend', null, M.bicim)); bs.appendChild(bsira);
-      const ad = 'avp-bicim-' + (++uid);
+      const bs = el('fieldset', 'cipler avp-bicim'), bsira = el('div', 'cip-sira'), by = el('p', 'ck-yardim avp-bicim-yardim');
+      bs.appendChild(el('legend', null, M.bicim)); bs.appendChild(bsira); bs.appendChild(by);
+      by.id = kimlik('by');
+      const ad = 'avp-bicim-' + (++uid), radyolar = [];
+      const yardim = b => {   // yardım satırını yalnız seçili radyo okur (gezinme kipinde öteki seçenekler başka biçimin yardımını okumaz)
+        by.textContent = (M['y_' + b] || '') + (betaMi(b, B, P) ? ' ' + M.betaNot : ''); by.hidden = !by.textContent.trim();
+        radyolar.forEach(r => { if (r.value === b && !by.hidden) r.setAttribute('aria-describedby', by.id); else r.removeAttribute('aria-describedby'); });
+      };
       bicimler.forEach(b => {
         const c = el('div', 'cip'), i = el('input'), l = el('label', null, M['b_' + b] || b);
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); l.htmlFor = i.id; i.checked = b === varsay;
-        if (betaMi(b, B, P)) l.appendChild(el('span', 'avp-beta', M.beta));
-        c.appendChild(i); c.appendChild(l); bsira.appendChild(c);
+        i.addEventListener('change', () => { if (i.checked) yardim(b); });
+        if (betaMi(b, B, P)) l.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
+        c.appendChild(i); c.appendChild(l); bsira.appendChild(c); radyolar.push(i);
       });
+      yardim(varsay);
       if (bicimler.length > 1) fm.appendChild(bs);
 
       const sureler = (Array.isArray(B.sure_sn) ? B.sure_sn : []).filter(n => Number.isInteger(n) && n > 0);
@@ -243,21 +287,22 @@
       });
       if (sureler.length) fm.appendChild(ss);
 
-      const notlar = [M.notSure, Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok];
-      if (Number(B.gunluk) > 0) notlar.push(f(M.notGunluk, { n: B.gunluk }));
-      if (Number(B.tur_max) > 0) notlar.push(f(M.notTur, { n: B.tur_max }));
-      fm.appendChild(el('p', 'av-yazi avp-not', notlar.join(' · ')));
+      /* O11: süre + tur bilgi satırında; maliyet + günlük sınır ayrı satırda, birincil düğmenin hemen üstünde (kural/rakam aynı) */
+      fm.appendChild(el('p', 'ck-yardim avp-form-bilgi', Number(B.tur_max) > 0 ? M.notSure + ' ' + f(M.notTur, { n: B.tur_max }) : M.notSure));
       if (not) { const n = el('p', 'not ' + (hataMi ? 'not-hata' : 'not-uyari'), not); n.setAttribute('role', 'alert'); fm.appendChild(n); }
+      const mal = Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok;
+      const ml = el('p', 'avp-maliyet avp-form-maliyet', Number(B.gunluk) > 0 ? mal + ' ' + f(M.notGunluk, { n: B.gunluk }) : mal);
+      ml.id = kimlik('fm'); fm.appendChild(ml);
       const ey = el('div', 'av-eylem'), bb = dugme(M.basla, 'btn-ana');
-      bb.type = 'submit'; bb.setAttribute('data-birincil', '');
+      bb.type = 'submit'; bb.setAttribute('data-birincil', ''); bb.setAttribute('aria-describedby', ml.id);
       ey.appendChild(bb); fm.appendChild(ey);
       fm.addEventListener('submit', e => {
         e.preventDefault();
         const ist = ta.value.trim();
-        const h = ist.length < 3 ? M.istemKisa : ist.length > 2000 ? M.istemUzun : '';
+        const h = ist.length < 3 ? M.istemKisa : ist.length > ISTEM_MAX ? M.istemUzun : '';
         ah.textContent = h; ah.hidden = !h;
-        if (h) { ta.setAttribute('aria-invalid', 'true'); ta.setAttribute('aria-describedby', ah.id); ta.focus(); return; }
-        ta.removeAttribute('aria-invalid');
+        if (h) { ta.setAttribute('aria-invalid', 'true'); ta.setAttribute('aria-describedby', sy.id + ' ' + ah.id); ta.focus(); return; }
+        ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
         sonIstem = ist;
         const bc = fm.querySelector('input[name="' + ad + '"]:checked'), sc = fm.querySelector('input[name="' + sad + '"]:checked');
         const g = { istem: ist, bicim: bc ? bc.value : 'oto', dil: EN ? 'en' : 'tr' };
@@ -328,11 +373,14 @@
       const ib = dugme(M.iptal, 'btn-cizgi', () => {
         const yap = () => {   // onay geldiğinde iş hâlâ bu koşuysa: sürücü sonraki adımı beklemeden durur, ekran forma döner
           if (!aktif || no !== kosu) return;
-          aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); bas.focus();
+          aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); odakla();
+          /* kit diyalog kapanırken odağı açılıştaki öğeye geri verir; o öğe artık .sr olan başlıksa (ya da odak düştüyse)
+             bir tur sonra açıklama satırına alınır — onayDialog'un kendi denetiminden sonra çalışır */
+          w.setTimeout(() => { const a = d.activeElement; if (G.odak && (!a || a === d.body || a === bas || !a.isConnected)) odakla(); }, 0);
         };
         const O = w.ckOdak, ck = w.ck;
         if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }   // kit yoksa eski davranış
-        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptalTamam, iptal: M.iptalVazgec, tehlike: true, donus: [ib, bas] })
+        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptalTamam, iptal: M.iptalVazgec, tehlike: true, donus: [ib, '#avp-panel .avp-aciklama', bas] })
           .then(ok => { if (ok) yap(); }, () => {});
       });
       ey.appendChild(ib);
@@ -401,7 +449,7 @@
     function odakla() { const o = (G && G.odak) || bas; try { o.focus(); } catch (e) { bas.focus(); } }
     function hata(h) {
       bas.textContent = M.baslik;
-      if (h.kod === 'iptal') { form(M.iptalNot, false); bas.focus(); return; }
+      if (h.kod === 'iptal') { form(M.iptalNot, false); odakla(); return; }
       temizle();
       const sinir = SINIR[h.kod];
       if (sinir) {   // C08: hata değil uyarı; birincil eylem AI Video sekmesine geçiş
@@ -412,7 +460,7 @@
         const ey = [{ x: M.avGec, sinif: 'btn-ana', fn: aiVideoyaGec, birincil: true }];
         if (yarim) ey.push({ x: M.devamDene, fn: () => calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam) });
         if (sonR) { const x = sonR; ey.push({ x: M.sonucaDon, fn: () => son(x) }); }   // revize sınıra takıldı: önceki sonuç kaybolmaz
-        ey.push({ x: M.geri, fn: () => { if (!yarim) surucu.temizle(); form(baslik + '. ' + saat, false); bas.focus(); } });
+        ey.push({ x: M.geri, fn: () => { if (!yarim) surucu.temizle(); form(baslik + '. ' + saat, false); odakla(); } });
         const metin = (tavan ? M.tavanMetin : M.sinirMetin) + ' ' + saat, ek = yarim ? M.yarim : M.sinirNot;
         govde.appendChild(durum('uyari', { baslik, metin, ek }, h.kod, ey));
         odakla();
@@ -424,7 +472,7 @@
       const ey = [];
       if (yeniden) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(h.is_id)), birincil: true });
       if (sonR) { const x = sonR; ey.push({ x: M.sonucaDon, fn: () => son(x) }); }   // revize hatası: önceki sonuç kaybolmaz
-      ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); bas.textContent = M.baslik; form(); bas.focus(); }, birincil: !yeniden });
+      ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); bas.textContent = M.baslik; form(); odakla(); }, birincil: !yeniden });
       const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız iş kimliği + sunucu verisi varsa
       const metin = h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin;
       govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek }, h.kod, ey));
@@ -501,7 +549,7 @@
       govde.appendChild(kutu);
 
       const alt = el('div', 'av-eylem avp-sonuc-alt');
-      alt.appendChild(dugme(M.yeni, 'btn-cizgi', () => { surucu.temizle(); sonIstem = ''; bas.textContent = M.baslik; form(); bas.focus(); }));
+      alt.appendChild(dugme(M.yeni, 'btn-cizgi', () => { surucu.temizle(); sonIstem = ''; bas.textContent = M.baslik; form(); odakla(); }));
       govde.appendChild(alt);
       oniz = onizleme(r, cv, durumP);
       bas.focus();
