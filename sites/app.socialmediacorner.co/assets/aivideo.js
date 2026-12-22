@@ -17,7 +17,7 @@ if(!kok)return;
 var EN=(d.documentElement.getAttribute('lang')||'').slice(0,2)==='en';
 function T(tr,en){return EN?en:tr}
 function el(ad,sinif,yazi){var e=d.createElement(ad);if(sinif)e.className=sinif;if(yazi!=null)e.textContent=yazi;return e}
-function dugme(yazi,sinif,fn){var b=el('button','btn '+(sinif||'btn-cizgi'),yazi);b.type='button';if(fn)b.addEventListener('click',fn);return b}
+function dugme(yazi,sinif,fn){var b=el('button','btn '+(sinif||'btn-cizgi'),yazi);b.type='button';if(fn)b.addEventListener('click',fn);return b}/* UX bölüm 11 (B04-1): kalite satırının sahne düğmesi eylemi söyler: "Sahne 3'e git" (TR yönelme eki sayının okunuşuna göre) */var GIT_EK=['','e','ye','e','e','e','ya','ye','e','a'],GIT_ON=['','a','ye','a','a','ye','a','e','e','a'];function sahneGitY(n){return T('Sahne '+n+"'"+(n%10?GIT_EK[n%10]:n%100?GIT_ON[(n/10|0)%10]:'e')+' git','Go to scene '+n)}
 function sayi(v){return typeof v==='number'&&isFinite(v)&&v>=0?Math.floor(v):null}
 function metaAl(n){var m=d.querySelector('meta[name="'+n+'"]');return m?(m.getAttribute('content')||'').trim():''}
 var API=metaAl('api-base').replace(/\/+$/,''),TS=metaAl('turnstile-sitekey');
@@ -756,7 +756,7 @@ function duzenleyici(o,sessiz){
     kalOzet.textContent=ih.length?T(ih.length+' düzeltilecek nokta, '+onr.length+' öneri.',ih.length+' issues, '+onr.length+' suggestions.'):onr.length?T(onr.length+' öneri; engel yok.',onr.length+' suggestions; nothing blocking.'):T('Sorun yok; video yayına hazır görünüyor.','No issues; the video looks ready.');
     function satir(x,tur){var li=el('li','av-kalite-oge');li.appendChild(el('span','rozet '+(tur==='ih'?'rozet-uyari':'rozet-bilgi'),tur==='ih'?T('Sorun','Issue'):T('Öneri','Tip')));
       li.appendChild(el('span','av-kalite-yazi',kodYazi(x)));
-      if(typeof x.sahne==='number'&&x.sahne>=0&&x.sahne<P.film.sahneler.length){var n=x.sahne;li.appendChild(dugme(T('Sahne ','Scene ')+(n+1),'btn-metin btn-kucuk',function(){sahneyeGit(n)}))}
+      if(typeof x.sahne==='number'&&x.sahne>=0&&x.sahne<P.film.sahneler.length){var n=x.sahne;li.appendChild(dugme(sahneGitY(n+1),'btn-cizgi btn-kucuk',function(){sahneyeGit(n)}))}
       kalListe.appendChild(li)}
     ih.forEach(function(x){satir(x,'ih')});onr.forEach(function(x){satir(x,'on')});dk.forEach(function(x){satir(x,'on')});
     oto.hidden=!ih.length;

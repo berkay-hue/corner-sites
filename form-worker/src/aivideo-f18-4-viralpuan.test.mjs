@@ -296,12 +296,12 @@ test("viralPuanGirdi: dil/açıklama dili/platform/sahneler doğrulama; viralPua
 });
 
 // ---- deneysel / garanti değil ----
-test("metinler: rozet/başlık/uyarı 'deneysel' + 'garanti değil' (EN experimental + not a guarantee); hiçbir metin viral vaat etmez", () => {
+test("metinler: rozet/başlık 'deneysel' + 'garanti değil' (EN experimental + not a guarantee), uyarı 'tahmini' (UX 11: rozetin altında; 'engellemez' yalnız açıklamada); hiçbir metin viral vaat etmez", () => {
   const tr = C.METIN.tr, en = C.METIN.en;
   assert.match(tr.rozet(62), /deneysel/); assert.match(tr.rozet(62), /garanti değil/); assert.match(tr.baslik, /deneysel/);
-  assert.match(tr.aciklama, /garanti etmez/); assert.match(tr.uyari(40), /deneysel/); assert.match(tr.uyari(40), /engellemez/);
+  assert.match(tr.aciklama, /garanti etmez/); assert.match(tr.uyari(40), /Tahmini/); assert.doesNotMatch(tr.uyari(40), /engellemez/, "engellemediği açıklamada; kartta tek yerde");
   assert.match(en.rozet(62), /experimental/); assert.match(en.rozet(62), /not a guarantee/); assert.match(en.baslik, /experimental/);
-  assert.match(en.aciklama, /does not guarantee/); assert.match(en.uyari(40), /experimental/); assert.match(en.uyari(40), /does not block/);
+  assert.match(en.aciklama, /does not guarantee/); assert.match(en.uyari(40), /estimated/); assert.doesNotMatch(en.uyari(40), /block/);
   const tum = JSON.stringify([tr, en], (k, v) => typeof v === "function" ? v(50) : v);
   assert.ok(!/garanti(li)? viral|viral (olur|olacak)|guaranteed|will go viral/i.test(tum), "vaat yok");
   assert.deepEqual(Object.keys(tr.ad).sort(), Object.keys(en.ad).sort());
@@ -482,16 +482,17 @@ test("panel: viral + bayrak açık → görünür, 'deneysel' rozet, L isteği m
   assert.equal(x.p.kok.hidden, true); assert.equal(x.istek.length, 0);
 });
 
-test("panel: puan < 50 → paylaş kartının hemen önünde sarı uyarı (engellemez); L alınamazsa yalnız K ve 'ölçülemedi' notu; Düzelt talimata yazar", async () => {
+test("panel: puan < 50 → kartın içinde, rozetin altında uyarı (engellemez; UX 11 B14-4 paylaş kartının önüne kopya yok); L alınamazsa yalnız K + insan dilinde durum; Düzelt talimata yazar", async () => {
   const f = IYI(); f.sahneler.forEach(s => { s.satirlar = ["bir iki üç dört beş altı yedi sekiz"]; delete s.hareket; s.vurus = 12; });
   const x = await panel({ film: f, quota: Q_VIRAL, fetchYanit: { ok: false, error: "llm_busy" }, ctx: { tts: false, kisi0: false } });
   const r = x.p.sonuc();
   assert.equal(r.l, null); assert.equal(r.puan, r.k); assert.ok(r.uyari);
-  const i = x.govdeEl.children.indexOf(x.kart), u = x.govdeEl.children[i - 1];
-  assert.equal(u.id, "av-vp-uyari"); assert.match(u.textContent, /deneysel/); assert.match(u.textContent, /engellemez/);
+  assert.deepEqual(x.govdeEl.children, [x.kart], "paylaş kartının önüne uyarı eklenmez");
+  const u = x.p.kok.bul(e => e.id === "av-vp-uyari");
+  assert.equal(u.hidden, false); assert.match(u.textContent, /Tahmini puan düşük/); assert.match(x.p.kok.bul(e => e.className === "ipucu").textContent, /engellemez/);
   assert.equal(x.kart.attr.disabled, undefined);
   const lDurum = x.p.kok.bul(e => e.className === "ince");
-  assert.match(lDurum.textContent, /alınamadı/); assert.match(lDurum.textContent, /ölçülemedi: .*K12/);
+  assert.match(lDurum.textContent, /alınamadı/); assert.doesNotMatch(lDurum.textContent, /\b[KL]\d/);
   const dugmeler = [];
   x.p.kok.bul(e => { if (e.tagName === "BUTTON" && e._t === "Düzelt") dugmeler.push(e); return false; });
   assert.ok(dugmeler.length >= 1 && dugmeler.length <= 3);
@@ -503,7 +504,7 @@ test("panel: puan < 50 → paylaş kartının hemen önünde sarı uyarı (engel
   assert.ok(x.eylem.length > 0 || x.ta.value || kisaldi, "Düzelt mevcut bir eyleme bağlı");
   if (kisaldi) assert.ok(x.eylem.includes("yenile"), "kısaltma sonrası önizleme yenilenir");
   x.p.kapat();
-  assert.equal(x.govdeEl.children.includes(u), false, "kapatınca uyarı kalkar");
+  assert.equal(u.hidden, true, "kapatınca uyarı kalkar");
 });
 
 test("inceleme: L1 Düzelt yalnız A açılıştayken B kancasına geçer; zaten B'deyse geri çevirmez, öneriyi talimata yazar; üst kanca düğmesi tazelenir", async () => {
@@ -541,10 +542,10 @@ test("istemci bağlantısı: aivideo.js viral puan paneli + tazele + kapat; ≤8
   assert.ok(/AIVIDEO_F18\.viral/.test(js));
   for (const h of ["../../sites/app.socialmediacorner.co/ai-video.html", "../../sites/app.socialmediacorner.co/en/ai-video.html"]) {
     const html = read(h);
-    assert.ok(html.includes('<script src="/assets/aivideo-viral-puan.js?v=f2" defer></script>'), h);
-    assert.ok(html.includes("/assets/aivideo.js?v=f50"), h); assert.ok(html.includes("/assets/aivideo-klip.js?v=f7"), h);
+    assert.ok(html.includes('<script src="/assets/aivideo-viral-puan.js?v=f3" defer></script>'), h);
+    assert.ok(html.includes("/assets/aivideo.js?v=f51"), h); assert.ok(html.includes("/assets/aivideo-klip.js?v=f7"), h);
     const s = x => html.indexOf(x);
-    assert.ok(s("aivideo-viral.js?v=f7") < s("aivideo-viral-puan.js?v=f2"), "viral modülü önce (VRM)");
+    assert.ok(s("aivideo-viral.js?v=f7") < s("aivideo-viral-puan.js?v=f3"), "viral modülü önce (VRM)");
     assert.ok(s("aivideo-viral-puan.js") < s("/assets/aivideo.js?v="), "aivideo.js'den önce (SmcAvPlatform çağrı anında ctx'ten okunur, sıra gerekmez)");
   }
   const src = read(A + "aivideo-viral-puan.js");

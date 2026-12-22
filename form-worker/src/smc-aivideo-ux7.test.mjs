@@ -192,10 +192,10 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
   assert.ok(K.includes('.av-taslak-durum[hidden],.av-begeni-bos[hidden],.av-taslak-sinir[hidden],.av-taslak-sayac[hidden]{display:none}'));
 });
 
-test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f50; aivideo.css f30, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
+test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f51; aivideo.css f31, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f50" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f30">'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f51" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f31">'));
     assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f10" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);
   }
