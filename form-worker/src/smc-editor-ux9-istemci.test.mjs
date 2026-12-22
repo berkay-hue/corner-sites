@@ -707,15 +707,15 @@ test('F2 CSS: E9 bölümü dosya sonunda; genişletilmiş hedef (::after inset 0
   assert.ok(dar.includes('.ed-pl-sirala{flex:1 1 100%;margin-inline-start:0}'));
 });
 
-test('F3 ?v: editor-liste.js f2 (yeni, defer, editor.js\'ten önce), editor.js f38, editor.css f24 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
-  assert.ok(LS_SRC.startsWith('/* editor-liste.js?v=f2 '));
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f38 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f24 '));
+test('F3 ?v: editor-liste.js f3 (yeni, defer, editor.js\'ten önce), editor.js f39, editor.css f25 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
+  assert.ok(LS_SRC.startsWith('/* editor-liste.js?v=f3 '));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f39 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f25 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    for (const v of ['/assets/editor-liste.js?v=f2" defer', '/assets/editor.js?v=f38" defer', '/assets/editor.css?v=f24"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
-    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f2') && h.indexOf('/assets/editor-liste.js?v=f2') < h.indexOf('/assets/editor.js?v=f38'), f + ' sıra');
-    assert.ok(!/\/assets\/editor\.js\?v=f3[0-7]"|\/assets\/editor\.css\?v=f(1\d|2[0-3])"|\/assets\/editor-liste\.js\?v=f1"/.test(h), f + ' eski ?v');
+    for (const v of ['/assets/editor-liste.js?v=f3" defer', '/assets/editor.js?v=f39" defer', '/assets/editor.css?v=f25"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
+    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f3') && h.indexOf('/assets/editor-liste.js?v=f3') < h.indexOf('/assets/editor.js?v=f39'), f + ' sıra');
+    assert.ok(!/\/assets\/editor\.js\?v=f3[0-8]"|\/assets\/editor\.css\?v=f(1\d|2[0-4])"|\/assets\/editor-liste\.js\?v=f[12]"/.test(h), f + ' eski ?v');
   }
 });
 

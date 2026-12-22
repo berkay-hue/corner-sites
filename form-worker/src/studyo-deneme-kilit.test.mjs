@@ -95,7 +95,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f3",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f24", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f38",
+    "editor.css": "f25", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f39",
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */
     "editor-iz.js": "f1",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
@@ -109,7 +109,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E10 (UX adım 10): güvenli kayıt — otomatik kayıt, ⌘S, Kaydet ve çık, 409 kopya (yalnız Editör sayfalarında, editor.js öncesi) */
     "editor-kayit.js": "f2",
     /* E9 + E8 (UX adım 9): proje listesi 2.0 + Yeni video penceresi (yalnız Editör sayfalarında, editor.js öncesi) */
-    "editor-liste.js": "f2",
+    "editor-liste.js": "f3",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */

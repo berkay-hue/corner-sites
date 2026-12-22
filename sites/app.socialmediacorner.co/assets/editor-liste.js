@@ -1,4 +1,4 @@
-/* editor-liste.js?v=f2 — SMC Editör UX adım 9 (YOL E9 + E8; I10–I12, I20; O13, O15, O6): proje listesi 2.0 ve "Yeni video" penceresi
+/* editor-liste.js?v=f3 — SMC Editör UX adım 9 (YOL E9 + E8; I10–I12, I20; O13, O15, O6): proje listesi 2.0 ve "Yeni video" penceresi
    (window.smcEditorListe). editor.js yalnız bağlantı satırlarıyla çağırır: kur(o) → {ciz(kap), yeniAc(tetik, tamam), yokEt()}.
    Sunucu: GET /app/editor satırı { id, ad, surum, updated_at, oran, kapak_varlik, sure } (oran/kapak/süre D1'de json_extract ile; eksikse
    null). Göç yok. Yeniden adlandır = GET /app/editor/:id + PUT { ad, json, surum, created_at } (PUT json ister; iyimser kilit aynı);
@@ -20,7 +20,8 @@
    f2 (inceleme): araç satırı (arama + sıralama) tepe kartın üstünde (aramada kart kalkınca girdi sıçramaz); sıralama ck-seg--tam;
    oran/süre aria-label yerine görünmez önek (.sr); gelmeyen küçük resim oturumda yeniden istenmez; 409 metni "Kaydet'e yeniden bas";
    403 varlik (kütüphaneden silinmiş dosya) yeniden adlandırma/kopyalamada anlaşılır neden; pencerelerde odak dönüşü yedeği (Chrome
-   Esc'ten sonra close olayını göndermediğinde odak body'de kalmaz). */
+   Esc'ten sonra close olayını göndermediğinde odak body'de kalmaz).
+   f3: içerik f2 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f2 yerel ölçümde çağrıldı). */
 (function(kok){
 'use strict';
 var ESIK=8,SINIR=12,AD_MAX=80,ORANLAR=['9:16','4:5','1:1','16:9'],ORAN_ANAHTAR='smc-ed-oran';
