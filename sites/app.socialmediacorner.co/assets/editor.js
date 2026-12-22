@@ -1,9 +1,13 @@
-/* editor.js?v=f21 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f22 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
    f21 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dipte (.ed-sec-dip; uzun Kütüphanede "N öğeyi ekle" hep görünür, dibin
      altında kalan odaklı öğe görünür alana kaydırılır), tekil "Öğeyi ekle", aynı metinle biten ikinci kayıtta durum yeniden duyurulur.
+   f22 (UX adım 2 / E2): tek durum görünümü durumKur (kit ck-durum--hata bölge / ck-uyari satır, kod yalnız ck-durum__kod, tek eylem): bayrak
+     ve liste hatası ona geçti, liste gelmeden "Yeni proje" pasif + nedeni yazılı; yükleme hatası satırda bir kez (bant yalnız satır görünmüyorsa,
+     odak sayfa başına kaymaz), satırda ad tek; süren işte düğmede süren fiil (surenKur); dışa aktarma bitince "Klip hazırlanıyor" kalkar,
+     pencere sonucu gösterirken hata/iptal bandı yazılmaz.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -139,6 +143,13 @@ var M={tr:{
   bayrak_hata:'Editörün hesabında açık olup olmadığı denetlenemedi. Bağlantını kontrol edip yeniden dene.',
   yeniden_dene:'Yeniden dene',
   kod:'Kod: {k}',
+  liste_hata:'Projelerin yüklenemedi.',
+  yeni_neden:'Proje listen yüklenince yeni proje açabilirsin.',
+  olusturuluyor:'Oluşturuluyor…',
+  siliniyor:'Siliniyor…',
+  aciliyor:'Açılıyor…',
+  bayrak_hata_b:'Editör şu an açılamadı',
+  yer_hata_n:'{n} dosya eklenemedi; nedenleri Yüklenen dosyalar listesinde.',
   terk_yeniden:'Yeniden yüklersen bu sekmedeki kaydedilmemiş değişiklikler kaybolur.',
   terk_yeniden_evet:'Değişiklikleri at ve yükle',
   metinler:'Metin katmanı',
@@ -200,7 +211,7 @@ var M={tr:{
   kutuphane_not:'Yüklediğin her dosya Kütüphanene de kaydedilir.',
   kaplama:'Bırak, sona eklensin',
   kaplama_liste:'Bırak, yeni projeye eklensin',
-  video_buyuk:'{ad} {mb}: video en fazla {max} olabilir. Telefonundan 1080p olarak dışa aktar ya da videoyu kısaltıp yeniden dene.',
+  video_buyuk:'Bu video {mb}; en fazla {max} olabilir. Telefonundan 1080p olarak dışa aktar ya da videoyu kısaltıp yeniden dene.',
   cok_eklendi:'{n} klip eklendi',
   yerler:'Yüklenen dosyalar',
   iptal:'İptal',
@@ -316,6 +327,13 @@ var M={tr:{
   bayrak_hata:'Couldn’t check whether the editor is on for your account. Check your connection and try again.',
   yeniden_dene:'Try again',
   kod:'Code: {k}',
+  liste_hata:'Couldn’t load your projects.',
+  yeni_neden:'You can start a new project once your project list loads.',
+  olusturuluyor:'Creating…',
+  siliniyor:'Deleting…',
+  aciliyor:'Opening…',
+  bayrak_hata_b:'The editor can’t open right now',
+  yer_hata_n:'{n} files couldn’t be added; the reasons are in the Uploading files list.',
   terk_yeniden:'If you reload, the unsaved changes in this tab will be lost.',
   terk_yeniden_evet:'Discard changes and reload',
   metinler:'Text layer',
@@ -377,7 +395,7 @@ var M={tr:{
   kutuphane_not:'Every file you upload is also saved to your Library.',
   kaplama:'Drop to add at the end',
   kaplama_liste:'Drop to add to a new project',
-  video_buyuk:'{ad} {mb}: videos can be up to {max}. Export it from your phone at 1080p or trim the video and try again.',
+  video_buyuk:'This video is {mb}; videos can be up to {max}. Export it from your phone at 1080p or trim it and try again.',
   cok_eklendi:'{n} clips added',
   yerler:'Uploading files',
   iptal:'Cancel',
@@ -696,6 +714,73 @@ function disaHataKod(e){
   if(e&&typeof e.kod==='string'&&/^[A-Za-z0-9_.-]{1,40}$/.test(e.kod))return e.kod;
   return e&&typeof e==='object'&&(typeof e._s==='number'||typeof e.error==='string')?hataKod(e):'export_error';
 }
+/* UX adım 2 (E2): editörün tek durum görünümü (AI Video SmcAvBrif.durum sözleşmesinin AYRI kopyası; kit/ dosyalarına dokunmaz).
+   durumKur(d, dil, kap, tur, metin, kod, eylem, ek) → kap öğesini (yoksa yeni div) kit durumuna çevirir ve döndürür:
+   - tur 'hata' (bölge): .ck-durum.ck-durum--hata role=alert > [h3.ck-durum__baslik] + p.ck-durum__metin + .ck-durum__eylem + p.ck-durum__kod
+     (kit §14 sırası). Bir veri bölgesinin yerini alan arıza (bayrak okunamadı, proje listesi gelmedi).
+   - tur 'uyari' | 'bilgi' ya da ek.satir: .ck-uyari[.ck-uyari--uyari|--hata] > .ck-uyari__govde > [p.ck-uyari__baslik] + p.ck-uyari__metin +
+     p.ck-durum__kod + .ck-uyari__eylem (AV ile aynı iç düzen). Hata role=alert, öbürü role=status; ek.rolsuz → rol yok (kap zaten canlı bölge).
+   Sınır/kota uyarı tonu, arıza hata tonu; renk kittedir (editör renk vermez). Hata kodu YALNIZ .ck-durum__kod içinde ("Kod: …"). En çok tek eylem
+   düğmesi ({yazi, fn}); eylem varken metnin sonundaki "Yeniden dene." cümlesi düşer (düğme zaten söylüyor). innerHTML yok. */
+function eylemsizMetin(m){
+  m=String(m==null?'':m);
+  var r=m.replace(/(^|[.!?…])\s*(Yeniden dene|Try again|Please try again)\.$/,'$1').trim();
+  return r||m;
+}
+function durumKur(d,dil,kap,tur,m,kod,eylem,ek){
+  ek=ek&&typeof ek==='object'?ek:{};
+  tur=tur==='hata'||tur==='uyari'?tur:'bilgi';
+  var k=kap||d.createElement('div'),bolge=tur==='hata'&&!ek.satir,on=bolge?'ck-durum__':'ck-uyari__';
+  k.textContent='';while(k.firstChild)k.removeChild(k.firstChild);
+  k.className=bolge?'ck-durum ck-durum--hata':'ck-uyari'+(tur==='bilgi'?'':' ck-uyari--'+tur);
+  if(ek.rolsuz)k.removeAttribute('role');else k.setAttribute('role',tur==='hata'?'alert':'status');
+  function p(etiket,cls,t){var e=d.createElement(etiket);e.className=cls;e.textContent=t;return e}
+  var govde=k;
+  if(!bolge){govde=d.createElement('div');govde.className='ck-uyari__govde';k.appendChild(govde)}
+  else if(typeof d.createElementNS==='function'){
+    /* kit §14: bölge hatasının işareti ikon dairesi (.ck-durum__ikon; renk kitten). Simge süs: aria-hidden */
+    var NS='http://www.w3.org/2000/svg',ik=d.createElement('span'),sv=d.createElementNS(NS,'svg');
+    ik.className='ck-durum__ikon';ik.setAttribute('aria-hidden','true');
+    sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('focusable','false');sv.setAttribute('class','ed-ikon');
+    ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18','M12 8v5','M12 16h.01'].forEach(function(x){var y=d.createElementNS(NS,'path');y.setAttribute('d',x);sv.appendChild(y)});
+    ik.appendChild(sv);k.appendChild(ik);
+  }
+  if(ek.baslik)govde.appendChild(p(bolge?'h3':'p',on+'baslik',String(ek.baslik)));
+  govde.appendChild(p('p',on+'metin',eylem&&eylem.yazi?eylemsizMetin(m):String(m==null?'':m)));
+  var kp=kod?p('p','ck-durum__kod',metin(dil,'kod',{k:kod})):null;
+  if(kp&&!bolge)govde.appendChild(kp);
+  if(eylem&&eylem.yazi){
+    var ey=d.createElement('div');ey.className=on+'eylem';
+    var b=d.createElement('button');b.type='button';b.className='btn btn-cizgi btn-kucuk';b.textContent=eylem.yazi;
+    if(typeof eylem.fn==='function')b.addEventListener('click',eylem.fn);
+    ey.appendChild(b);govde.appendChild(ey);
+  }
+  if(kp&&bolge)govde.appendChild(kp);
+  return k;
+}
+/* UX adım 2 (E2, O4): süren işte düğmenin görünür metni süren fiile döner ("Açılıyor…") + kabuk mesgul (aria-busy + aria-disabled +
+   duyuru). Dönen bitir() önce kabuğun bitir işlevini çağırır, sonra düğmenin eski içeriğini (simge dahil) geri koyar. */
+function surenKur(a,b,m){
+  var once=Array.prototype.slice.call(b.childNodes||[]),bitir=a.mesgul(b,m);
+  b.textContent=m;
+  return function(){
+    bitir();
+    if(b.textContent!==m)return;   // bitişte metni başka kod değiştirdiyse dokunma
+    b.textContent='';once.forEach(function(x){b.appendChild(x)});
+  };
+}
+/* UX adım 2 (E2, I35): öğe görünür alanda mı (en az bir kısmı)? rect = getBoundingClientRect(), h = innerHeight */
+function gorunurMu(r,h){
+  if(!r||typeof r.top!=='number'||typeof r.bottom!=='number')return false;
+  h=typeof h==='number'&&h>0?h:0;
+  return r.bottom>0&&r.top<h&&r.bottom>r.top;
+}
+/* UX adım 2 (E2, I04): liste hatası metni + tonu. Sınır/kota (429) uyarı, öbürü hata. Genel metin tekrar etmez. */
+function listeHata(j,dil){
+  j=j&&typeof j==='object'?j:{};
+  var hm=hataMetin(j,dil),g=metin(dil,'genel');
+  return {tur:j._s===429?'uyari':'hata',metin:metin(dil,'liste_hata')+(hm===g?'':' '+hm),kod:hataKod(j)};
+}
 /* Kaydet yanıtı: ok (yeni sürüm) | cakisma (409) | genel (ağ/oturum/yetki: smc-hesap genelHata) | hata (metinli) */
 function kayitYorum(j,dil){
   j=j&&typeof j==='object'?j:{};var s=j._s;
@@ -972,7 +1057,7 @@ function sonucKur(o){
     var h=typeof o.hak==='function'?o.hak():null;
     if(h&&h.kutuphane&&h.kutuphane.acik===false){yaz(T('kutuphane_kapali'),'uyari');return}
     if(!V||typeof V.yukle!=='function'){yaz(T('genel'),'hata');return}
-    var bitir=a.mesgul(kayB,T('kutuphane_suruyor'));
+    var bitir=surenKur(a,kayB,T('kutuphane_suruyor'));
     var y0;
     try{y0=V.yukle(kayitDosya(s.blob,s.uzanti),{ad:s.ad},null)}catch(_){y0=Promise.resolve({ok:false,hata:{_s:0,error:'network'}})}
     Promise.resolve(y0).then(function(y){
@@ -1021,6 +1106,9 @@ function basla(a){
   var kokEl=d.getElementById('ed-kok'),kapali=d.getElementById('ed-kapali'),kilitEl=d.getElementById('ed-kilit');
   if(!kokEl)return;
   function T(k,p){return metin(DIL,k,p)}
+  /* UX adım 2 (E2): editörün tek hata/durum görünümü — kap (yoksa yeni div), tur 'hata'|'uyari'|'bilgi', metin, kod, eylem {yazi, fn},
+     ek {baslik, satir, rolsuz} (durumKur) */
+  function durumYaz(kap,tur,m,kod,eylem,ek){return durumKur(d,DIL,kap,tur,m,kod,eylem,ek)}
   /* puan turu 2 (#5): kapalı/kilitli durumda başlıktaki "MP4 dışa aktar" (devre dışı, işe yaramaz) yuvasıyla gizlenir; yuva
      açılışta alınır (proje açılınca düğme üst çubuğa taşınır, yuva yerinde kalır) */
   var basEylem=(function(){var b=d.getElementById('ed-disa');return b&&b.parentNode||null})();
@@ -1044,17 +1132,13 @@ function basla(a){
   function hataGoster(kod){
     if(hataEl)return;
     eylemGizle();   // inceleme: kapalı/kilitle tutarlı — bayrak okunamadıysa devre dışı "MP4 dışa aktar" görünmez (açılınca listeGoster geri açar)
-    hataEl=d.createElement('div');hataEl.className='sheet ed-kapali';hataEl.setAttribute('role','alert');
-    var p=d.createElement('p');p.textContent=T('bayrak_hata');hataEl.appendChild(p);
-    var kp=d.createElement('p');kp.className='ince ed-hata-kod';kp.textContent=T('kod',{k:kod});hataEl.appendChild(kp);
-    var sira=d.createElement('div');sira.className='alt-sira';
-    var b=d.createElement('button');b.type='button';b.className='btn btn-cizgi';b.textContent=T('yeniden_dene');
-    b.addEventListener('click',function(){
+    /* UX adım 2 (E2, I03): tek durum görünümü (durumYaz, bölge hatası): başlık + metin + tek "Yeniden dene" + "Kod: …" (.ck-durum__kod) */
+    hataEl=durumYaz(null,'hata',T('bayrak_hata'),kod,{yazi:T('yeniden_dene'),fn:function(){
       var k=bayrakKarar(kok.smcHak,false);
       if(k==='acik'||k==='kapali'||k==='kilit'){karar(k);return}
       try{kok.location.reload()}catch(_){}
-    });
-    sira.appendChild(b);hataEl.appendChild(sira);kokEl.appendChild(hataEl);
+    }},{baslik:T('bayrak_hata_b')});
+    hataEl.className+=' sheet ed-hata-kutu';kokEl.appendChild(hataEl);
     d.addEventListener('smc:editor',gecDinle);
   }
   function gecDinle(ev){var k=bayrakKarar({editor:ev&&ev.detail},false);if(k==='acik'||k==='kapali'||k==='kilit')karar(k)}
@@ -1094,11 +1178,12 @@ function basla(a){
     var disaB=d.getElementById('ed-disa'),DS=null,SON=null,disaYuva=disaB&&disaB.parentNode,kolEl=kokEl&&kokEl.closest?kokEl.closest('.ed-kol'):null;
     /* UX E4: dışa aktarma penceresi + boş durumlar + mobil alt çubuk (editor-disa-pencere.js; yoksa eski doğrudan dışa aktarma).
        baslat: disaBaslat başlamazsa nedenini (a.bildir metni) pencereye döndürür; bildirim pencere açıkken modalın arkasında kalır */
-    var DP=kok.smcEditorDisaPencere?kok.smcEditorDisaPencere.kur({belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a.dlgAc,ornek:!!ORNEK,bildir:a.bildir,
+    var DP=kok.smcEditorDisaPencere?kok.smcEditorDisaPencere.kur({belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a.dlgAc,ornek:!!ORNEK,bildir:a.bildir,durumYaz:durumYaz,
       baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}},iptal:function(){if(U.disaIptal)U.disaIptal.click()},proje:function(){return S.proje},panel:function(){return U.disa}}):null;
     /* E6a: YY yerel geri al yığını (AI paneli yokken), geriTus belge düzeyi Cmd/Ctrl+Z (yalnız AI yokken; AI paneli kendi dinler),
        silZ silme sonrası "Geri al" satırının zamanlayıcısı, bekleyen proje listesine bırakılan dosyalar (yeni proje kurulunca eklenir),
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
+    var yeniKilit=false;   // UX adım 2 (E2, I04): liste hatasında "Yeni proje" (ve listeye bırakma) liste gelene kadar kapalı
     var YY=yerelYigin(),geriTus=null,silZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
     /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
     var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
@@ -1179,7 +1264,8 @@ function basla(a){
         isk.appendChild(ism);ul.appendChild(isk)}
       bol.appendChild(bas);bol.appendChild(durum);bol.appendChild(ul);kokEl.appendChild(bol);
       function yuklendi(){durum.classList.remove('sr');ul.removeAttribute('aria-busy');temizle(ul)}
-      yeniB.addEventListener('click',function(){yeniProje(yeniB)});
+      yeniKilit=false;
+      yeniB.addEventListener('click',function(){if(yeniKilit){duyur(T('yeni_neden'));return}yeniProje(yeniB)});
       if(odak){var hb=d.getElementById('ed-liste-b');if(hb)hb.focus()}
       function ciz(){
         yuklendi();
@@ -1207,17 +1293,20 @@ function basla(a){
         /* inceleme: oturum/yetki (401/403) → yalnız genel katman (yerinde Yeniden dene yine 401 alır); öteki hatalar (ağ, 5xx, 429)
            yalnız yerinde (role=status tek duyuru; ek bildirim/genel katman yok) */
         if(j._s===401||j._s===403){hataBildir(j);return}
-        /* puan turu 2 (#4): hata listenin yerinde kalır: metin + "Kod: …" + Yeniden dene */
-        durum.textContent=hataMetin(j,DIL)+' '+T('kod',{k:hataKod(j)});
-        var hs=el('div','alt-sira ed-liste-hata'),yb=dugme('btn btn-cizgi btn-kucuk',T('yeniden_dene'));
-        yb.addEventListener('click',function(){listeGoster(true)});
-        hs.appendChild(yb);bol.insertBefore(hs,ul);
+        /* puan turu 2 (#4) + UX adım 2 (E2, I04): hata listenin yerinde tek durum görünümünde (durumYaz): metin + "Kod: …" + tek
+           Yeniden dene; sınır/kota (429) uyarı tonu. Liste gelmeden "Yeni proje" pasif (aria-disabled) ve nedeni yazılı. */
+        var lh=listeHata(j,DIL);
+        yeniKilit=true;yeniB.setAttribute('aria-disabled','true');yeniB.setAttribute('aria-describedby','ed-yeni-neden');
+        var hs=durumYaz(null,lh.tur,lh.metin,lh.kod,{yazi:T('yeniden_dene'),fn:function(){listeGoster(true)}});
+        bas.appendChild(el('p','ince ed-yeni-neden',T('yeni_neden'),{id:'ed-yeni-neden'}));
+        hs.className+=' ed-liste-hata';bol.insertBefore(hs,ul);
+        if(lh.tur!=='hata')duyur(lh.metin);
       });
     }
     function yeniProje(b){
       if(a.bosMu(b))return;
       if(ORNEK){projeKur(ornekProje());return}
-      var bitir=a.mesgul(b,T('yukleniyor'));
+      var bitir=surenKur(a,b,T('olusturuluyor'));   // UX adım 2 (E2, O4): düğmede süren fiil
       a.istek('/app/editor','POST',{ad:T('adsiz'),json:C.yeniProje('9:16')}).then(function(j){
         bitir();
         if(j._s===200&&j.proje&&j.proje.id){if(bekleyen&&bekleyen.id===null)bekleyen.id=j.proje.id;projeAc(j.proje.id,null);return}
@@ -1236,7 +1325,7 @@ function basla(a){
     if(silEvet)silEvet.addEventListener('click',function(){
       var p=silHedef;if(!p||a.bosMu(silEvet))return;
       if(ORNEK){silDlg.close();a.bildir(T('ornek'),'bilgi');return}
-      var bitir=a.mesgul(silEvet,T('yukleniyor'));
+      var bitir=surenKur(a,silEvet,T('siliniyor'));
       a.istek('/app/editor/'+p.id+'/sil','POST').then(function(j){
         bitir();silHedef=null;
         if(j._s===200||j._s===404){
@@ -1253,7 +1342,7 @@ function basla(a){
       if(!onayli&&S.proje&&kirliMi()&&terkDlg){terkSor('yeniden',b,function(){projeAc(id,b,true)});return}
       if(ORNEK){projeKur(ornekProje());return}
       if(b&&a.bosMu(b))return;
-      var bitir=b?a.mesgul(b,T('yukleniyor')):function(){};
+      var bitir=b?surenKur(a,b,T('aciliyor')):function(){};
       a.istek('/app/editor/'+id,'GET').then(function(j){
         bitir();
         if(j._s===200&&j.proje&&j.proje.id){projeKur(j.proje);return}
@@ -2068,7 +2157,11 @@ function basla(a){
         U.disaDurum.textContent=m;U.disaIptal.hidden=true;
         if(tur==='ok')U.disaP.value=100;
       }
-      disaDurum();a.bildir(m,tur);
+      /* UX adım 2 (E2, I53/I54): önizlemede "Klip hazırlanıyor…" katmanı dışa aktarma bitince kalmaz (oynatıcı hata notu dışında);
+         pencere sonucu gösteriyorsa hata/iptal metni kabuk bandına ayrıca yazılmaz (aynı sonuç iki kez görünmez) */
+      if(ayni&&U.tNot&&!U.tNot.dataset.hata)U.tNot.hidden=true;
+      var dpS=DP&&typeof DP.durum==='function'?DP.durum():'',dpGos=tur!=='ok'&&(dpS==='aktariliyor'||dpS==='onay');
+      disaDurum();if(!dpGos)a.bildir(m,tur);
       if(DP)DP.bitti(tur,m,kod);
       if(ayni&&disaB&&!disaB.disabled)disaB.focus();
     }
@@ -2129,10 +2222,14 @@ function basla(a){
       if(C.metinlerDogrula(p.json.metinler)){a.bildir(T('metin_kayit'),'hata');return}
       var e2h=E2?E2.dogrula():'';if(e2h){a.bildir(e2h,'hata');return}
       var bd=C.boyutDurum(p.json),gonderilen=C.serilestir(p.json),govde=kayitGovde(p);
+      /* UX adım 2 (E2, O4): Kaydet düğmesinin genişliği E1 turunda sabitlendi (meşgul simgesi iç boşlukta); süren fiil yanındaki sabit ölçülü
+         kayıt durum alanına yazılır, iş bitince kirliKur gerçek durumu geri koyar */
       var bitir=a.mesgul(b,T('kaydediliyor'));
+      if(U.kayitDurum)U.kayitDurum.textContent=T('kaydediliyor');
       a.istek('/app/editor/'+p.id,'PUT',govde).then(function(j){
         bitir();if(S.proje!==p)return;
         var y=kayitYorum(j,DIL);
+        if(y.durum!=='ok')kirliKur();
         if(y.durum==='ok'){
           p.surum=y.surum;p.kayitli=gonderilen;p.kayitliAd=govde.ad!=null?govde.ad:p.kayitliAd;
           if(j.proje.updated_at)p.updated_at=j.proje.updated_at;
@@ -2355,7 +2452,7 @@ function basla(a){
       var li=el('li','ed6-yer-s'),m=el('span','ed6-yer-ad',ad),dm=el('span','ince ed6-yer-d',T('yer_bekliyor'));
       var pr=el('progress','ck-ilerleme ed6-yer-p',null,{max:'1','aria-label':T('yukleme',{ad:ad})});pr.hidden=true;
       var b=dugme('btn btn-metin btn-kucuk ed6-yer-iptal',T('iptal'),{'aria-label':T('iptal_ad',{ad:ad})});
-      var r={iptal:false,bitti:false,basladi:false,li:li};
+      var r={iptal:false,bitti:false,basladi:false,li:li,b:b};
       function kaldirKip(){r.bitti=true;pr.hidden=true;b.textContent=T('kaldir');b.setAttribute('aria-label',T('kaldir_ad',{ad:ad}))}
       r.durum=function(m2){dm.textContent=m2};
       r.ilerle=function(o){pr.hidden=false;if(typeof o==='number')pr.value=o;else pr.removeAttribute('value')};
@@ -2373,34 +2470,48 @@ function basla(a){
       if(U.yer){U.yer.appendChild(li);U.yerK.hidden=false}
       return r;
     }
+    /* UX adım 2 (E2, I35): yükleme hatası özeti. Hatalı satırlardan biri görünür alandaysa yalnız ekran okuyucuya duyurulur (satır zaten
+       yazıyor; bant + satır = çift hata olurdu). Hiçbiri görünmüyorsa ilk hatalı satır görünür alanın ortasına getirilir (sayfa başa değil,
+       hatanın yanına gider; alt çubuğun altında kalmaz) ve özet kabuk bandına da yazılır (canlı bölge). Odak sayfada değilse (dosya seçici
+       kapandı) kabuk bandı odaklayıp sayfayı başa kaydırmasın diye odak önce kaydırmadan o satırın Kaldır düğmesine alınır. */
+    function hataOzet(m,satirlar){
+      var h=kok.innerHeight,gor=satirlar.some(function(r){return r.li&&r.li.isConnected!==false&&typeof r.li.getBoundingClientRect==='function'&&gorunurMu(r.li.getBoundingClientRect(),h)});
+      if(gor){duyur(m);return}
+      var ilk=satirlar[0],ae=d.activeElement,ilkB=ilk&&ilk.b;
+      if(ilk&&ilk.li&&ilk.li.isConnected!==false&&typeof ilk.li.scrollIntoView==='function')try{ilk.li.scrollIntoView({block:'center'})}catch(_){}
+      if((!ae||ae===d.body||ae.isConnected===false)&&ilkB&&ilkB.isConnected!==false&&typeof ilkB.focus==='function')try{ilkB.focus({preventScroll:true})}catch(_){}
+      a.bildir(m,'hata');
+    }
     /* E6a çoklu ekleme: doğal ad sırasıyla, önce tür/boyut/kapasite ön denetimi, yüklemeler sırayla; sonunda TEK geri al adımıyla
        hepsi birlikte çizelgeye eklenir (C.ekleCok). Yükleme sürerken proje değişirse (yerParti) sonuç yazılmaz. */
     function dosyalarEkle(liste,konum){
       var p=S.proje;if(!p||!liste||!liste.length)return Promise.resolve();
       if(ORNEK){a.bildir(T('ornek'),'bilgi');return Promise.resolve()}
-      var parti=yerParti,vmax=V.TUR_MAX&&V.TUR_MAX.video,bos=SB.KLIP_MAX-kl().length,kuyruk=[],ilk=null,hataSay=0;
-      function ilkYaz(m){hataSay++;if(!ilk)ilk=m}
+      var parti=yerParti,vmax=V.TUR_MAX&&V.TUR_MAX.video,bos=SB.KLIP_MAX-kl().length,kuyruk=[],ilk=null,hataSay=0,hataliR=[];
+      /* UX adım 2 (E2, I35): hata satırda bir kez yazılır (r.hata, ad satırın kendi adında; neden metni adı tekrarlamaz); toplu özet yalnız
+         hatalı satırların hiçbiri görünür alanda değilse kabuk bandına gider (hataOzet) */
+      function ilkYaz(m,r){hataSay++;if(!ilk)ilk=m;if(r)hataliR.push(r)}
       C.dogalSirala(liste,function(f){return f&&f.name}).forEach(function(f){
         var ad=(typeof V.adTemiz==='function'&&V.adTemiz(f.name))||f.name||'',t=V.turBul(f.type,f.name,false),r=yerSatir(ad),m=null;
         if(!t||(t.tur!=='video'&&t.tur!=='gorsel'))m=T('tur_yok');
-        else if(t.tur==='video'&&buyukMu(f,vmax)){m=T('video_buyuk',{ad:ad,mb:V.boyutYaz(f.size,DIL),max:V.boyutYaz(vmax,DIL)});r.hata(m);ilkYaz(m);return}
+        else if(t.tur==='video'&&buyukMu(f,vmax))m=T('video_buyuk',{mb:V.boyutYaz(f.size,DIL),max:V.boyutYaz(vmax,DIL)});
         else if(kuyruk.length>=bos)m=T('klip_max',{n:SB.KLIP_MAX});
-        if(m){r.hata(m);ilkYaz(T('yer_hata',{ad:ad,neden:m}));return}
+        if(m){r.hata(m);ilkYaz(T('yer_hata',{ad:ad,neden:m}),r);return}
         kuyruk.push({f:f,t:t,r:r,ad:ad});
       });
       var yeni=[],hevc=false,sira=Promise.resolve();
       kuyruk.forEach(function(q){sira=sira.then(function(){
         if(parti!==yerParti||q.r.iptal)return;
-        q.r.basladi=true;q.r.durum(T('yukleme',{ad:q.ad}));
+        q.r.basladi=true;q.r.durum(T('yukleniyor'));   // UX adım 2 (E2, O5): ad satırda zaten yazılı; ilerleme etiketi adı taşır
         return dosyaHazirla(q).then(function(s){
           if(parti!==yerParti||q.r.iptal)return;
           if(s&&s.k){yeni.push(s.k);if(s.hevc)hevc=true;q.r.kaldir();return}
-          var m=s&&s.hata?s.hata:T('genel');q.r.hata(m);ilkYaz(T('yer_hata',{ad:q.ad,neden:m}));
+          var m=s&&s.hata?s.hata:T('genel');q.r.hata(m);ilkYaz(T('yer_hata',{ad:q.ad,neden:m}),q.r);
         });
       })});
       return sira.then(function(){
         if(parti!==yerParti||S.proje!==p)return;
-        if(ilk)a.bildir(hataSay>1?ilk+' (+'+(hataSay-1)+')':ilk,'hata');
+        if(ilk)hataOzet(hataSay>1?T('yer_hata_n',{n:hataSay}):ilk,hataliR);
         if(!yeni.length)return;
         // E6b: dosya izde bir konuma bırakıldıysa o sıraya (yükleme sırasında klip silindiyse sona doğru kırpılır)
         var k=kl(),yer=Number.isInteger(konum)&&konum>=0?Math.min(konum,k.length):k.length,r=C.ekleCok(k,yeni,yer);
@@ -2484,6 +2595,7 @@ function basla(a){
       if(ORNEK){a.bildir(T('ornek'),'bilgi');return}
       if(S.proje){dosyalarEkle(dosyalar,konum);return}
       var yb=d.getElementById('ed-yeni');if(!yb)return;
+      if(yeniKilit){a.bildir(T('yeni_neden'),'uyari');return}
       if(a.bosMu(yb)||bekleyen){a.bildir(T('birak_mesgul'),'uyari');return}
       bekleyen={dosyalar:dosyalar,id:null};yeniProje(yb);
     }
@@ -2523,7 +2635,7 @@ var E={M:M,sekmeOku:sekmeOku,sekmeYaz:sekmeYaz,ED8_SEKMELER:ED8_SEKMELER,metin:m
   yerelYinele:yerelYinele,dosyaSurukleMi:dosyaSurukleMi,buyukMu:buyukMu,tekTus:tekTus,sinirAsim:sinirAsim,
   kisayolYedek:kisayolYedek,metinAlaniYedek:metinAlaniYedek,boslukHedefMi:boslukHedefMi,
   yukleKur:yukleKur,yukleGovde:yukleGovde,yukleXhr:yukleXhr,
-  SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,webmNotEsler:webmNotEsler,klipUyariSatir:klipUyariSatir,eklemeUyariAyir:eklemeUyariAyir,duyuruBirlestir:duyuruBirlestir,SURE_BEKLE_MS:SURE_BEKLE_MS,SURE_PARALEL:SURE_PARALEL,sureParalel:sureParalel,hataKod:hataKod,disaHataKod:disaHataKod,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
+  SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,webmNotEsler:webmNotEsler,klipUyariSatir:klipUyariSatir,eklemeUyariAyir:eklemeUyariAyir,duyuruBirlestir:duyuruBirlestir,SURE_BEKLE_MS:SURE_BEKLE_MS,SURE_PARALEL:SURE_PARALEL,sureParalel:sureParalel,hataKod:hataKod,disaHataKod:disaHataKod,eylemsizMetin:eylemsizMetin,durumKur:durumKur,surenKur:surenKur,gorunurMu:gorunurMu,listeHata:listeHata,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
   urlSureOku:urlSureOku,yuklemeSure:yuklemeSure};
 if(kok){kok.smcEditor=E;kok.smcEditorBasla=basla}
 if(typeof module==='object'&&module.exports){module.exports=E}
