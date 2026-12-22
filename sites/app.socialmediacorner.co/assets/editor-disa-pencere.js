@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f10 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f11 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -24,10 +24,12 @@
    f9 (UX adım 2 inceleme): alt kalite yalnız başlatma kesinleşince segmente yazılır (başlamazsa düğme "720p ile yeniden dene" kalır);
    'kayit' kodunda kalite önerilmez; kalite düşürüldüyse gövde "ayarların korundu" yerine düşürülen kaliteyi söyler.
    f10 (UX adım 3 / E3, I50–I52, O4): kalite seçiminin yanında tahmini dosya boyutu (boyutTahmin: kodlayıcının gerçek ayarı,
-   video-kodla bitHizi(süre) + SES_BIT; 25 MB üstünde hattın tek yeniden kodlaması; değişken bit hızında tavan: "en çok ≈ 11 MB"); yüzde, çubuk (kit progress.ck-ilerleme) ve aşama metni
-   tek kaynaktan (ilerlemeGoster(y, asama): aşama koduyla; değer bilinmiyorsa % yok, çubuk belirsiz, aria-busy); kalan süre yalnız ölçülen
+   video-kodla bitHizi(süre) + SES_BIT; değişken bit hızında üst sınır, 25 MB'ı geçmez: "≈ 11 MB'a kadar"); yüzde, çubuk (kit progress.ck-ilerleme) ve aşama metni
+   tek kaynaktan (ilerlemeGoster(y, asama): aşama koduyla; değer bilinmiyorsa % yok, çubuk 0'da, aria-busy); kalan süre yalnız ölçülen
    aşamada; ekran okuyucuya yalnız aşama değişimi ve %25/50/75. Başlıktaki X kalktı: her durumda tek kapatma yolu altlıkta (Kapat;
    aktarılırken "Aktarmayı iptal et") + Esc, editörün öbür pencereleriyle aynı. Altlık düğme sıraları (Berkay kararı) değişmedi.
+   f11 (E3 inceleme): boyut tahmini min(hedef · süre / 8, 25 MB) (yeniden kodlama dalı yok; sayı süreyle artar), metin "≈ 11 MB'a kadar" /
+   "≈ 11 MB at most"; denetimde çubuk value 0 (belirsiz progress yok); Kapat ile kapanınca da odak tetiğe (Esc ile aynı).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -72,19 +74,17 @@
 
   /* ---------- UX adım 3 (E3, I50): tahmini dosya boyutu ----------
      Kodlayıcının GERÇEK ayarından: video bit hızı K.bitHizi(süre) (video-kodla: min(8 Mbps, 25 MB·8/süre·0,9)), ses K.SES_BIT (128 kbps,
-     ses izi varsa). Hat 25 MB'ı aşan ilk çıktıyı bir kez %80 bit hızıyla yeniden kodlar (K.yenidenKodla); tahmin de aynısını yapar.
-     Bit hızı kaliteye (kısa kenar) bağlı değil: 1080p / 720p / 480p aynı hedefle kodlanır, bu yüzden tahmin kaliteden bağımsızdır.
+     ses izi varsa). Bit hızı kaliteye (kısa kenar) bağlı değil: 1080p / 720p / 480p aynı hedefle kodlanır, bu yüzden tahmin kaliteden bağımsızdır.
      K (SmcVideoKodla) yoksa ya da süre 0 ise 0 döner (gösterilmez; uydurma sayı yok).
-     Bit hızı kodlayıcının HEDEFİdir (değişken bit hızı): sade görüntü bunun altında kalır (ölçüm: 8 sn test deseni 1080p'de tahmin
-     ≈ 8,1 MB, gerçek 0,33 MB). Bu yüzden metin "en çok ≈ …" der; tahmin tavandır, hattın 25 MB sınırını da aşmaz. */
+     Bit hızı kodlayıcının ortalama HEDEFİdir (değişken bit hızı): sade görüntü bunun altında kalır (ölçüm: 8 sn test deseni 1080p'de tahmin
+     ≈ 8,1 MB, gerçek 0,33 MB). Bu yüzden metin "≈ … MB'a kadar" der. E3 inceleme (#1): tahmin = min(hedef · süre / 8, K.SINIR). Hattın 25 MB
+     üstü yeniden kodlaması tahmine KATILMAZ: ilk geçiş 25 MB altında kalırsa dosya olduğu gibi döner, "kadar" sınırı yanlış olurdu
+     (157 sn'de 21 MB < 150 sn'de 25 MB gibi süreyle ters giden sayı da çıkardı). Böylece sayı süreyle artar ve 25 MB'ı geçmez. */
   function boyutTahmin(sure, sesVar, K) {
     var s = Number(sure);
     if (!(s > 0) || !K || typeof K.bitHizi !== 'function') return 0;
-    var v = Number(K.bitHizi(s)) || 0, a = sesVar ? Number(K.SES_BIT) || 0 : 0;
-    var b = (v + a) * s / 8;
-    var y = typeof K.yenidenKodla === 'function' ? K.yenidenKodla(b, v, 0) : null;
-    if (y && y.tekrar) b = ((Number(y.bitHizi) || 0) + a) * s / 8;
-    return Math.round(b);
+    var v = Number(K.bitHizi(s)) || 0, a = sesVar ? Number(K.SES_BIT) || 0 : 0, sinir = Number(K.SINIR) || Infinity;
+    return Math.round(Math.min((v + a) * s / 8, sinir));
   }
   /* sesVarMi(json) → çıktıda ses izi olur mu (hattın sesGerek'i: video klip ya da müzik/seslendirme) */
   function sesVarMi(js) {
@@ -149,7 +149,7 @@
     yuzde:'%{p} tamamlandı',
     asama_degisti:'{m}',
     suruyor:'Dışa aktarılıyor…',
-    boyut:'Dosya boyutu: en çok {b}',
+    boyut:'Dosya boyutu: {b}\'a kadar',
     mb_ad:'Editör kısayolları',
     oynat:'Oynat',
     durdur:'Durdur',
@@ -198,7 +198,7 @@
     yuzde:'{p}% done',
     asama_degisti:'{m}',
     suruyor:'Exporting…',
-    boyut:'File size: up to {b}',
+    boyut:'File size: {b} at most',
     mb_ad:'Editor shortcuts',
     oynat:'Play',
     durdur:'Pause',
@@ -388,6 +388,21 @@
         else if (t && typeof t.focus === 'function') t.focus();
       }, 0);
     }
+    /* E3 inceleme (#3): altlıktaki tek kapatma yolu (Kapat / iptal onayı) Esc ile aynı sonuca varır: odak tetiğe (Dışa aktar) döner.
+       Tarayıcı close()'ta odağı showModal'dan önceki öğeye (fare tıklaması odak vermediyse başka bir düğmeye) geri verebilir; close
+       olayından sonra (zamanlayıcıda) pencere hâlâ kapalıysa tetik odaklanır. Tetik gittiyse ckOdak görünür h1'e düşer. */
+    var donZ = 0;
+    function tetigeDon() {
+      if (donZ || !dlg) return;
+      donZ = g.setTimeout(function () {
+        donZ = 0;
+        if (dlg.open || durum !== 'kapali') return;
+        var t = o.tetik, O = g.ckOdak;
+        if (t && d.activeElement === t) return;
+        if (O && typeof O.geriVer === 'function') O.geriVer(t, ['h1']);
+        else if (t && t.isConnected !== false && typeof t.focus === 'function') t.focus();
+      }, 0);
+    }
     function segKur(gr, degis) {
       gr.addEventListener('ck-secim', function (ev) { var v = ev && ev.detail && ev.detail.deger; if (v) degis(v); });
       if (!(g.ck && typeof g.ck.baslat === 'function')) gr.addEventListener('click', function (ev) {
@@ -484,9 +499,9 @@
       if (once !== 'onay' && yeni !== 'onay') notYaz('');
       if (olay === 'iptalOnay' && o.iptal) o.iptal();
       if (yeni === 'aktariliyor' && once !== 'onay') { son = { y: 0, asama: '', t0: 0, r0: 0 }; ilerlemeYaz(0, ''); }
-      if (yeni === 'kapali') { if (dlg && dlg.open) dlg.close(); ciz(); return durum; }
+      if (yeni === 'kapali') { if (dlg && dlg.open) dlg.close(); ciz(); tetigeDon(); return durum; }
       ciz();
-      if (olay === 'iptalOnay') { durum = gecis(durum, 'kapat'); if (dlg && dlg.open) dlg.close(); ciz(); return durum; }
+      if (olay === 'iptalOnay') { durum = gecis(durum, 'kapat'); if (dlg && dlg.open) dlg.close(); ciz(); tetigeDon(); return durum; }
       odakla(once);
       return durum;
     }
@@ -575,12 +590,14 @@
       birincil();
     }
     /* UX adım 3 (E3, I51, O4): yüzde, çubuk (kit progress.ck-ilerleme) ve aşama metni tek kaynaktan: ilerlemeGoster(y, asama).
-       Değer bilinmiyorsa (denetim) value kaldırılır (belirsiz çubuk), kap aria-busy olur, yüzde görünmez ama yerini korur (CLS yok).
+       Değer bilinmiyorsa (denetim) çubuk 0'da kalır, kap aria-busy olur, yüzde görünmez ama yerini korur (CLS yok); aşamayı metin söyler.
+       E3 inceleme (#2): value kaldırılmaz: kitin .ck-ilerleme kuralı belirsiz progress'e stil vermez (Firefox stilsiz belirsiz çubuğu dolu
+       çizer, sonra %5'e düşer: I51'in kaldırdığı türden bir çelişki).
        Kalan süre satırı yalnız ölçülen aşamada (ses/kodlama/kayit/yeniden); %100'de "hesaplanıyor" denmez. */
     function ilerlemeYaz(y, asama) {
       var s = ilerlemeGoster(y, asama, dil, D), bil = s.deger != null;
       if (U.cubuk) {
-        if (bil) U.cubuk.setAttribute('value', String(s.deger)); else U.cubuk.removeAttribute('value');
+        U.cubuk.setAttribute('value', String(bil ? s.deger : 0));
         U.cubuk.setAttribute('aria-valuetext', bil ? s.metin + ', ' + T('yuzde', { p: s.deger }) : s.metin);
       }
       if (U.ilerleme) { if (bil) U.ilerleme.removeAttribute('aria-busy'); else U.ilerleme.setAttribute('aria-busy', 'true'); }

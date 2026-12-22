@@ -1,11 +1,12 @@
 // node --test src/smc-editor-ux3-istemci.test.mjs — Editör UX adım 3 (E3: dışa aktarma penceresi; I50–I52, O4).
-// (1) I50 tahmini dosya boyutu: kodlayıcının GERÇEK ayarından (video-kodla bitHizi(süre) + SES_BIT; 25 MB üstünde tek %80 yeniden
-//     kodlama; değişken bit hızında tavan → "en çok ≈ 18 MB"), biçim (TR virgül), süre 0 / engel / kodlayıcı yokken gizli; bit hızı kaliteden bağımsız olduğu için tahmin de;
+// (1) I50 tahmini dosya boyutu: kodlayıcının GERÇEK ayarından (video-kodla bitHizi(süre) + SES_BIT), min(…, 25 MB); yeniden kodlama
+//     dalı yok (inceleme #1: sayı süreyle artar); değişken bit hızında üst sınır → "≈ 18 MB'a kadar"), biçim (TR virgül), süre 0 / engel / kodlayıcı yokken gizli; bit hızı kaliteden bağımsız olduğu için tahmin de;
 //     480p'nin "küçük dosya" alt yazısı (yanlış vaat) "SD" oldu.
 // (2) I51 yüzde, çubuk (kit progress.ck-ilerleme) ve aşama metni tek kaynaktan (ilerlemeGoster(y, asama)); değer bilinmiyorsa % yok +
-//     aria-busy; kalan süre yalnız ölçülen aşamada; 'yeniden' ölçümü sıfırlar; canlı bölge seyrek; editor.js pencere varken ayrıca duyurmaz.
+//     aria-busy, çubuk 0'da (belirsiz progress yok; inceleme #2); kalan süre yalnız ölçülen aşamada; 'yeniden' ölçümü sıfırlar; canlı bölge seyrek; editor.js pencere varken ayrıca duyurmaz.
 // (3) Başlıktaki X kalktı: her durumda tek kapatma yolu altlıkta + Esc; onay/hata/bitti düğme sıraları (Berkay kararı) ve E2 "720p ile
-//     yeniden dene" zinciri aynı. ?v: editor-disa-pencere.js f10, .css f5, editor.js f24. Ağ yok.
+//     yeniden dene" zinciri aynı; Kapat ile kapanınca da odak tetiğe (Esc ile aynı; inceleme #3). ?v: editor-disa-pencere.js f11, .css f6,
+//     editor.js f25. Ağ yok.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,15 +30,24 @@ const gk = (id, bit) => ({ kaynak: 'varlik:' + id, tur: 'gorsel', bas: 0, bit })
 const proje = (klipler, ek) => Object.assign({ surum: 1, oran: '9:16', klipler }, ek || {});
 
 /* ---------- (1) I50 tahmini dosya boyutu ---------- */
-test('boyutTahmin: video-kodla ayarından (bitHizi(süre) + SES_BIT) · süre / 8; 25 MB üstünde hattın %80 yeniden kodlaması; 0 / K yok → 0', () => {
+test('boyutTahmin: video-kodla ayarından min((bitHizi(süre) + SES_BIT) · süre / 8, SINIR); yeniden kodlama dalı yok; 0 / K yok → 0', () => {
   // 11 sn (taban ekranındaki proje): 8 Mbps tavan + 128 kbps ses
   assert.equal(P.boyutTahmin(11, true, K), Math.round((K.AZAMI_BIT + K.SES_BIT) * 11 / 8));
   assert.equal(P.boyutTahmin(11, false, K), Math.round(K.AZAMI_BIT * 11 / 8), 'sessiz çıktıda ses bit hızı eklenmez');
-  // uzun çıktı: bit hızı süreye göre düşer (25 MB hedefi); 180 sn'de ilk tahmin 25 MB'ı aşar → hattın tek yeniden kodlaması (%80)
-  const v = K.bitHizi(180), ilk = (v + K.SES_BIT) * 180 / 8;
-  assert.ok(ilk > K.SINIR, 'ön koşul: ilk deneme 25 MB üstü');
-  assert.equal(P.boyutTahmin(180, true, K), Math.round((K.yenidenKodla(ilk, v, 0).bitHizi + K.SES_BIT) * 180 / 8));
-  assert.ok(P.boyutTahmin(180, true, K) <= K.SINIR, 'tahmin hattın 25 MB sınırını aşmaz');
+  // uzun çıktı: bit hızı süreye göre düşer (25 MB hedefi); 180 sn sesli hedef 25 MB'ı biraz aşar → üst sınır 25 MB (yeniden kodlama
+  // varsayılmaz: ilk geçiş altında kalırsa dosya olduğu gibi döner)
+  const ilk = (K.bitHizi(180) + K.SES_BIT) * 180 / 8;
+  assert.ok(ilk > K.SINIR, 'ön koşul: hedef 25 MB üstü');
+  assert.equal(P.boyutTahmin(180, true, K), K.SINIR);
+  // inceleme #1: süreyle hiç azalmaz (eski: 150 sn ≈ 25 MB, 157 sn ≈ 21 MB) ve 25 MB'ı geçmez
+  let once = 0;
+  for (let s = 1; s <= 180; s++) {
+    const b = P.boyutTahmin(s, true, K);
+    assert.ok(b >= once, s + ' sn: ' + b + ' < ' + once);
+    assert.ok(b <= K.SINIR, s + ' sn sınır');
+    once = b;
+  }
+  assert.ok(P.boyutTahmin(157, true, K) >= P.boyutTahmin(150, true, K));
   for (const s of [0, -1, NaN, null, undefined]) assert.equal(P.boyutTahmin(s, true, K), 0, String(s));
   assert.equal(P.boyutTahmin(11, true, null), 0, 'kodlayıcı yoksa uydurma sayı yok');
   assert.equal(P.boyutTahmin(11, true, {}), 0);
@@ -194,20 +204,20 @@ function pencereKur(ek) {
 }
 const gorunenAlt = (alt) => alt.children.filter((b) => !b.hidden).map((b) => b.id);
 
-test('I50 pencere: kalite grubunun altında "Dosya boyutu: en çok ≈ 11 MB" (taban projesi 11 sn, sesli); kalite değişince aynı; EN', () => {
+test('I50 pencere: kalite grubunun altında "Dosya boyutu: ≈ 11 MB\'a kadar" (taban projesi 11 sn, sesli); kalite değişince aynı; EN', () => {
   const { inst, $ } = pencereKur();
   inst.ac();
   const b = $('ed-dp-boyut'), bek = P.boyutMetin(P.boyutTahmin(11, true, K), 'tr');
   assert.equal(bek, '≈ 11 MB');
   assert.equal(b.hidden, false);
-  assert.equal(b.textContent, 'Dosya boyutu: en çok ≈ 11 MB');
+  assert.equal(b.textContent, 'Dosya boyutu: ≈ 11 MB\'a kadar');
   for (const k of ['720', '480', '1080']) {
     $('ed-dp-kalite').dispatch('ck-secim', { detail: { deger: k } });
-    assert.equal(b.textContent, 'Dosya boyutu: en çok ≈ 11 MB', k + 'p: kodlayıcı aynı bit hızını kullanır');
+    assert.equal(b.textContent, 'Dosya boyutu: ≈ 11 MB\'a kadar', k + 'p: kodlayıcı aynı bit hızını kullanır');
   }
   const en = pencereKur({ dil: 'en' });
   en.inst.ac();
-  assert.equal(en.$('ed-dp-boyut').textContent, 'File size: up to ≈ 11 MB');
+  assert.equal(en.$('ed-dp-boyut').textContent, 'File size: ≈ 11 MB at most');
 });
 
 test('I50 pencere: süre 0 (boş proje), engel (3 dk üstü) ya da kodlayıcı yokken boyut satırı gizli ve boş', () => {
@@ -224,15 +234,15 @@ test('I50 pencere: süre 0 (boş proje), engel (3 dk üstü) ya da kodlayıcı y
   // yalnız görsel (sessiz) proje: ses bit hızı eklenmez
   const gor = pencereKur({ js: proje([gk(1, 12)]) });
   gor.inst.ac();
-  assert.equal(gor.$('ed-dp-boyut').textContent, 'Dosya boyutu: en çok ' + P.boyutMetin(P.boyutTahmin(12, false, K), 'tr'));
+  assert.equal(gor.$('ed-dp-boyut').textContent, 'Dosya boyutu: ' + P.boyutMetin(P.boyutTahmin(12, false, K), 'tr') + '\'a kadar');
 });
 
-test('I51 pencere: %37 kodlamada aşama "Kodlanıyor…" (denetim değil); denetimde % görünmez + aria-busy + belirsiz çubuk; %100 yazılırken kalan süre yok', () => {
+test('I51 pencere: %37 kodlamada aşama "Kodlanıyor…" (denetim değil); denetimde % görünmez + aria-busy + çubuk sıfırda (belirsiz değil); %100 yazılırken kalan süre yok', () => {
   const { inst, $ } = pencereKur();
   inst.ac(); $('ed-dp-baslat').click();
   const cb = $('ed-dp-cubuk'), il = $('ed-dp-ilerleme');
   // başlangıç: denetim (değer bilinmiyor)
-  assert.equal(cb.getAttribute('value'), null, 'belirsiz progress (value yok)');
+  assert.equal(cb.getAttribute('value'), '0', 'inceleme #2: belirsiz progress yok (kit stil vermez; Firefox dolu çizer)');
   assert.equal(il.getAttribute('aria-busy'), 'true');
   assert.equal($('ed-dp-asama').textContent, D.metin('tr', 'denetim'));
   assert.equal(cb.getAttribute('aria-valuetext'), D.metin('tr', 'denetim'), 'yüzde söylenmez');
@@ -312,8 +322,27 @@ test('Tek kapatma yolu: X yok; her durumda altlıkta tek kapatma/iptal düğmesi
   assert.equal(dlg.open, false);
 });
 
+test('inceleme #3: Kapat ile kapanınca odak tetiğe döner (Esc ile aynı), tarayıcı odağı başka düğmeye verse bile; iptal onayında da', () => {
+  const { inst, belge, $ } = pencereKur();
+  const baska = belge.createElement('button');
+  for (const kur of [
+    () => { inst.ac(); },
+    () => { inst.ac(); $('ed-dp-baslat').click(); inst.bitti('ok', 'Hazır.'); },
+    () => { inst.ac(); $('ed-dp-baslat').click(); inst.bitti('hata', D.metin('tr', 'genel'), 'kodlama'); }
+  ]) {
+    kur(); baska.focus();
+    $('ed-dp-kapat').click();
+    assert.equal(inst.durum(), 'kapali');
+    assert.equal(belge.activeElement, $('ed-disa'));
+  }
+  inst.ac(); $('ed-dp-baslat').click(); $('ed-dp-iptal').click(); baska.focus();
+  $('ed-dp-iptal-onay').click();
+  assert.equal(inst.durum(), 'kapali');
+  assert.equal(belge.activeElement, $('ed-disa'), 'iptal onayından sonra da tetik');
+});
+
 /* ---------- kaynak, CSS, sayfa ---------- */
-test('Sayfalar TR+EN: X yok, kit <progress class="ck-ilerleme">, boyut satırı kalite grubunda (aria-describedby), 480p "SD"; ?v f10/f5/f24', () => {
+test('Sayfalar TR+EN: X yok, kit <progress class="ck-ilerleme">, boyut satırı kalite grubunda (aria-describedby), 480p "SD"; ?v f11/f6/f25', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.doesNotMatch(H, /ed-dp-x|ed-dp-dolu|role="progressbar"/, dil);
     assert.match(H, /<div class="dlg-bas"><h2 class="dlg-baslik" id="ed-dp-b" tabindex="-1">[^<]+<\/h2><\/div>/, dil + ' başlıkta yalnız h2');
@@ -322,22 +351,23 @@ test('Sayfalar TR+EN: X yok, kit <progress class="ck-ilerleme">, boyut satırı 
     assert.match(H, /<p class="ed-dp-yardim" id="ed-dp-kalite-not">[^<]+<\/p><p class="ed-dp-yardim ed-dp-boyut" id="ed-dp-boyut" hidden><\/p><\/div>/);
     assert.match(H, /data-deger="480" aria-checked="false" tabindex="-1">480p<span class="ed-dp-alt-m"> SD<\/span>/);
     assert.doesNotMatch(H, /küçük dosya|small file/);
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f10" defer').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor-disa-pencere.css?v=f5"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f24" defer').length - 1, 1, dil);
-    assert.doesNotMatch(H, /editor-disa-pencere\.js\?v=f9"|editor-disa-pencere\.css\?v=f4"|\/editor\.js\?v=f23"/, dil + ' eski ?v yok');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f11" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor-disa-pencere.css?v=f6"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f25" defer').length - 1, 1, dil);
+    assert.doesNotMatch(H, /editor-disa-pencere\.js\?v=f(9|10)"|editor-disa-pencere\.css\?v=f[45]"|\/editor\.js\?v=f2[34]"/, dil + ' eski ?v yok');
   }
-  assert.ok(KOD.startsWith('/* editor-disa-pencere.js?v=f10 '));
-  assert.ok(CSS.startsWith('/* editor-disa-pencere.css?v=f5 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f24 '));
+  assert.ok(KOD.startsWith('/* editor-disa-pencere.js?v=f11 '));
+  assert.ok(CSS.startsWith('/* editor-disa-pencere.css?v=f6 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f25 '));
 });
 
 test('Kaynak: X bağı ve satır içi stil yok; pencere metni sözlükte TR+EN; CSS yeni bölüm dosya sonunda, tabular-nums dar ekran kuralından sonra', () => {
   const k = yorumsuz(KOD);
   assert.doesNotMatch(k, /ed-dp-x|ed-dp-dolu|\.style\b|innerHTML/);
   for (const dil of ['tr', 'en']) for (const a of ['suruyor', 'boyut']) assert.ok(Object.prototype.hasOwnProperty.call(P.M[dil], a), dil + ' ' + a);
-  assert.equal(P.metin('tr', 'boyut', { b: '≈ 18 MB' }), 'Dosya boyutu: en çok ≈ 18 MB', 'değişken bit hızı: tahmin tavandır');
-  assert.equal(P.metin('en', 'boyut', { b: '≈ 18 MB' }), 'File size: up to ≈ 18 MB');
+  assert.equal(P.metin('tr', 'boyut', { b: '≈ 18 MB' }), 'Dosya boyutu: ≈ 18 MB\'a kadar', 'değişken bit hızı: tahmin üst sınırdır');
+  assert.equal(P.metin('en', 'boyut', { b: '≈ 18 MB' }), 'File size: ≈ 18 MB at most');
+  assert.doesNotMatch(KOD, /removeAttribute\('value'\)/, 'inceleme #2: belirsiz progress yok');
   const c = yorumsuz(CSS);
   const bol = CSS.indexOf('/* ---- UX adım 3 (E3');
   assert.ok(bol > CSS.indexOf('@media (forced-colors:active)'), 'yeni bölüm dosya sonunda');

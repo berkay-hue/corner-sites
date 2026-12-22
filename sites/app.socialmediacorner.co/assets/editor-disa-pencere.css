@@ -1,4 +1,4 @@
-/* editor-disa-pencere.css?v=f5 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
+/* editor-disa-pencere.css?v=f6 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
    mobil alt çubuk (.ed-mb, <600 px). Yalnız token; z-index token'la.
    E4-ek: pencerede sonuç kartı düğmeleri --ck-h-md boyunda (btn-kucuk 28 px yerine), <600 px'te --dokunma; kartın birincili
    bitti'de altlıkta; <600 px'te ayak düğmeleri --ck-h-lg (48 px).
@@ -110,7 +110,8 @@
 
 /* ---- UX adım 3 (E3, I50–I52, O4): tahmini boyut + tek kaynaklı ilerleme ----
    Boyut satırı kalite grubunun yardım metni gibi durur; rakamlar tabular. Çubuk kitten (progress.ck-ilerleme, renk ve forced-colors
-   kitte). Değer bilinmiyorken (denetim) kap aria-busy: yüzde görünmez ama yerini korur (pencere zıplamaz). Dar ekrandaki
+   kitte). Değer bilinmiyorken (denetim) kap aria-busy: yüzde görünmez ama yerini korur (pencere zıplamaz); çubuk value 0'da
+   kalır (f6, inceleme: belirsiz progress'e kit stil vermez, Firefox dolu çizerdi). Dar ekrandaki
    font kısayolu (--t-24-o) rakam biçimini sıfırladığı için tabular-nums bu bölümde, ondan SONRA yeniden verilir. */
 .ed-dp-boyut,.ed-dp-yuzde,.ed-dp-kalan{font-variant-numeric:tabular-nums}
 .ed-dp-ilerleme[aria-busy="true"] .ed-dp-yuzde{visibility:hidden}

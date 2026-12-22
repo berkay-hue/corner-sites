@@ -457,8 +457,8 @@ test('CSS + sürüm: yeni kurallar editor.css sonunda "UX adım 2 (E2)" başlı�
   assert.ok(CSS.slice(i).includes('.ed-yeni-neden{'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(CSS.slice(i)), 'renk sabiti yok');
   assert.ok(CSS.startsWith('/* editor.css?v=f15 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f24 '));
-  assert.ok(PEN.startsWith('/* editor-disa-pencere.js?v=f10 '));
-  assert.ok(PCSS.startsWith('/* editor-disa-pencere.css?v=f5 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f25 '));
+  assert.ok(PEN.startsWith('/* editor-disa-pencere.js?v=f11 '));
+  assert.ok(PCSS.startsWith('/* editor-disa-pencere.css?v=f6 '));
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(yorumsuz(ED.slice(ED.indexOf('function eylemsizMetin('), ED.indexOf('function kayitYorum(')))), 'HTML dizesi / satır içi stil yok');
 });

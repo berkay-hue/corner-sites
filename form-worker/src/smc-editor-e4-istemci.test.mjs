@@ -502,7 +502,7 @@ test('E4 pencere: bitti → indirme odakta / hata → (UX adım 2) "Yeniden dene
   assert.equal(alt.querySelectorAll('[data-ck-birincil]').length, 1, 'tek birincil');
   bs.click();
   assert.equal(inst.durum(), 'aktariliyor', 'yeniden dene aynı yolu çağırır');
-  assert.equal($('ed-dp-cubuk').getAttribute('value'), null, 'ilerleme sıfırlanır: yeni aktarma denetimle (değer bilinmiyor) başlar');
+  assert.equal($('ed-dp-cubuk').getAttribute('value'), '0', 'ilerleme sıfırlanır: yeni aktarma denetimle (değer bilinmiyor, çubuk 0; E3 inceleme #2) başlar');
   assert.equal($('ed-dp-ilerleme').getAttribute('aria-busy'), 'true');
   inst.bitti('hata', 'yine'); ay.click();
   assert.equal(inst.durum(), 'ayar');
@@ -781,8 +781,8 @@ test('E4 boş durumlar: proje listesi ve Kütüphane seçicisi tek birincil eyle
 
 /* ---------- kaynak, CSS, sayfa ---------- */
 test('E4 kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on*/satır içi stil yok; UX adım 3: .style hiç yok), confirm yok', () => {
-  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f10 /);
-  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f5 /);
+  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f11 /);
+  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f6 /);
   assert.doesNotMatch(KOD, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|setAttribute\('style'/);
   assert.doesNotMatch(KOD, /\.style\b/, 'UX adım 3: çubuk kit <progress> value ile; satır içi stil yok');
   assert.doesNotMatch(KOD, /fetch\(|XMLHttpRequest|localStorage/);
@@ -815,12 +815,12 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
 
 test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js önce); editor.js f14; pencere iskeleti TR/EN tek', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f10" defer></script>').length - 1, 1, dil + ' js');
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f5">').length - 1, 1, dil + ' css');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f11" defer></script>').length - 1, 1, dil + ' js');
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f6">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f10'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f10') < i('/assets/editor.js?v=f24'));
-    assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f5'));
+    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f11'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f11') < i('/assets/editor.js?v=f25'));
+    assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f6'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-boyut', 'ed-dp-liste', 'ed-dp-cubuk',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {
       assert.equal(H.split('id="' + id + '"').length - 1, 1, dil + ' #' + id);
@@ -849,7 +849,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
 });
 
 test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bildirimleri, boş durumlar; pencere yoksa eski yol', () => {
-  assert.match(ED, /^\/\* editor\.js\?v=f24 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f25 /);
   assert.match(ED, /var DP=kok\.smcEditorDisaPencere\?kok\.smcEditorDisaPencere\.kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,/);
   // başlamama nedeni (a.bildir metni) pencereye döner; a.bildir her durumda geri yüklenir
   assert.ok(ED.includes("baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}}"));
