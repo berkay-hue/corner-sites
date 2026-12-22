@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f50" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p13" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p14" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +138,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p11"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p12"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p12", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p13", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -417,6 +417,9 @@ test("YOL §17 C05: İptal et ck.onayla ile onay ister; vazgeçilirse iş sürer
     assert.equal(D.iptal, 1, "onay: sürücü iptal " + lang);
     assert.equal(sinifli(D.panel, "avp-asamalar").length, 0, "forma dönüldü " + lang);
     assert.ok(D.odak && /\bavp-aciklama\b/.test(D.odak.className), "odak formun açıklama satırında (başlık yalnız ekran okuyucuda, §16 O5) " + lang);
+    // §16 inceleme: kit odağı kaldırılan İptal düğmesine geri vermeye çalışıp body'ye düşerse yedek, .sr başlıktan önce açıklama satırı
+    const dn = D.sorular[1].donus, ai = dn.indexOf("#avp-panel .avp-aciklama");
+    assert.ok(ai >= 0 && ai < dn.findIndex(x => x && x.id === "avp-baslik"), "dönüş: açıklama satırı görünmeyen başlıktan önce " + lang);
   }
   const K = canliDom("tr");   // kit yoksa eski davranış: doğrudan iptal
   bul(K.panel, n => n.tag === "button" && n.textContent === A.METIN.tr.iptal)[0].click();
@@ -781,6 +784,16 @@ test("YOL §16 C07-2/O16: hak 0'da 'AI Video hakkını kullanmaz' ve üstteki sa
   // hak-cip.js (kabuk, değiştirilmez): girişli hesapta üst çip linkedin_blog aylık hakkını sayar; kabuk değişirse bu metin de değişmeli
   const hc = oku("assets/hak-cip.js");
   assert.ok(hc.includes("tur:'linkedin_blog'") && hc.includes("linkedin_blog:'LinkedIn+Blog'"), "üst çip LinkedIn+Blog sayıyor");
+  // ai-video sayfasında türü studyo-kabuk.js belirler: Studyo.kaydet çağrılmadıkça (cfg yok) linkedin_blog. AI Video ya da Pro
+  // dosyaları kaydet çağırırsa çip /gen/aivideo → video_gorsel saymaya başlar ve notHakYok metni yanlış kalır.
+  const kb = oku("assets/studyo-kabuk.js");
+  assert.ok(kb.includes("tur:cfg?AY_TUR[cfg.yol]||'':'linkedin_blog'"), "kabuk: cfg yoksa çip linkedin_blog");
+  for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
+    const h = oku(sayfa);
+    assert.ok(h.includes("/assets/studyo-kabuk.js?v=") && h.includes("/assets/hak-cip.js?v="), "çip kabuktan " + sayfa);
+    const betik = [...h.matchAll(/src="\/(assets\/[^"?]+\.js)/g)].map(m => m[1]).filter(x => x !== "assets/studyo-kabuk.js");
+    for (const x of [...new Set([...betik, "assets/aivideo-pro.js", "assets/aivideo-pro-surucu.js", "assets/aivideo-pro-arayuz.js"])]) assert.ok(!/\b(?:Studyo|St)\s*\.\s*kaydet\s*\(|Studyo\s*\[\s*['"]kaydet/.test(oku(x)), "Studyo.kaydet çağrısı yok: " + x);
+  }
 });
 
 test("YOL §16 O5: formda 'Viral Pro' başlığı ve rozeti görünmez (h2 ekran okuyucuda kalır); bekleme ekranında başlık yeniden görünür", () => {
@@ -809,10 +822,12 @@ test("YOL §16 C03-3/C03-5/O6/O7: biçim adları cümle düzeninde, beta nötr c
     assert.ok(cocukSinif(by, "ck-yardim"));
     assert.equal(by.textContent, M.y_ikili_sec, "varsayılan biçimin yardımı " + lang);
     const radyo = bul(fs, n => n.tag === "input");
-    assert.ok(radyo.every(r => r.attrs["aria-describedby"] === by.id), "her seçenek yardım satırını okur");
+    const okuyan = () => radyo.filter(r => r.attrs["aria-describedby"] === by.id).map(r => r.value);
+    assert.deepEqual(okuyan(), ["ikili_sec"], "yardım satırını yalnız seçili radyo okur " + lang);
     const t = radyo.find(r => r.value === "test");
     t.checked = true; for (const fn of t._d.change || []) fn({});
     assert.equal(by.textContent, M.y_test + " " + M.betaNot, "beta biçimde deneme notu " + lang);
+    assert.deepEqual(okuyan(), ["test"], "seçim değişince açıklama yeni seçili radyoya geçer " + lang);
     const s = radyo.find(r => r.value === "sohbet");
     s.checked = true; for (const fn of s._d.change || []) fn({});
     assert.equal(by.textContent, M.y_sohbet, lang);
@@ -845,7 +860,12 @@ test("YOL §16 C04-1: istem alanında n / 2000 sayacı (aria-describedby), hata 
     canli.textContent = "";
     yaz("x".repeat(1860)); await new Promise(r => setTimeout(r, 50));
     assert.equal(canli.textContent, "", "her tuşta yeniden duyurmaz " + lang);
+    assert.ok(!("data-tam" in sy.attrs), "sınır altında kalın değil");
+    yaz(""); yaz("x".repeat(2000)); await new Promise(r => setTimeout(r, 50));
+    assert.equal(canli.textContent, M.sayacTam, "sınırı dolduran yapıştırmada '0 kaldı' değil 'Sınıra ulaştın.' " + lang);
+    assert.ok("data-tam" in sy.attrs, "sınırda sayaç kalın " + lang);
     yaz("");
+    assert.ok(!("data-tam" in sy.attrs));
     const fm = formu(D);
     for (const fn of fm._d.submit || []) fn({ preventDefault() {} });
     const ah = sinifli(alan, "alan-hata")[0];

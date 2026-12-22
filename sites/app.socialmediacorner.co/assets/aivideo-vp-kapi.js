@@ -21,10 +21,12 @@
    E1r-ek (p7): Pro arayüzünün ?v'si ayrı (VA p6: panel adı denetleyen sekmeden); stil + sürücü V p5'te kalır.
    Puan turu (p8): stil + sürücü V p6, arayüz VA p7 (tek birincil + lint temizliği); çekirdek VK p2 değişmedi.
    YOL §17 (p9): stil + sürücü V p7, arayüz VA p8 (aşama listesi, iptal onayı, hata/sınır durumu); yalnız ?v satırı değişti.
-   YOL §18 D01–D03 (p12, inceleme düzeltmeleri dahil): stil + sürücü V p10, arayüz VA p11 (sabit sonuç kartı, tek adımlı İndir, kademeli geri bildirim, revize onayı); yalnız ?v satırı değişti. */
+   YOL §18 D01–D03 (p12, inceleme düzeltmeleri dahil): stil + sürücü V p10, arayüz VA p11 (sabit sonuç kartı, tek adımlı İndir, kademeli geri bildirim, revize onayı); yalnız ?v satırı değişti.
+   YOL §16 (p14, inceleme düzeltmeleri dahil): stil kendi ?v'siyle VC p12 (önceden sürücüyle ortak V), arayüz VA p13 (form: maliyet satırı,
+   nötr biçim çipleri, istem sayacı, iptal sonrası odak); sürücü V p10 değişmedi. */
 (function (w, d) {
   'use strict';
-  var V = 'p10', VC = 'p11', VA = 'p12', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p10', VC = 'p12', VA = 'p13', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

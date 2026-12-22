@@ -24,6 +24,9 @@
    süre + tur ck-yardim satırında, maliyet + günlük sınır ayrı satırda birincil düğmenin hemen üstünde (O11, .avp-maliyet 14 px,
    düğmenin aria-describedby'ı); hak 0'da üstteki sayacın LinkedIn ve blog hakkını saydığı aynı cümlede (O16); seçili biçim çipi nötr,
    beta nötr ck-rozet (O6/O7), seçilen biçime tek satır yardım; istem alanında n / 2000 sayacı (sınıra yaklaşınca bir kez duyurulur).
+   §16 inceleme (?v=p13): iptal onayından sonra odak açıklama satırına (kit başlığa geri verirse bir tur sonra alınır; donus'ta
+   açıklama satırı görünmeyen başlıktan önce); yardım satırını yalnız seçili radyo okur; sınırı dolduran yapıştırmada
+   "Sınıra ulaştın." ve sayaç kalın.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -47,7 +50,7 @@
       y_burc_izgara: '12 karakter tek ızgarada; sonra her biri kısa bir tepki verir.',
       y_ilk_ne_gordun: 'Tek algı resmi; cevap ilk görülen şeye göre açılır.',
       y_test: 'İzleyici seçimini yoruma yazar; cevap sonraki videoda gelir.',
-      betaNot: 'Deneme aşamasında.', sayacSinir: 'Sınıra {n} karakter kaldı.',
+      betaNot: 'Deneme aşamasında.', sayacSinir: 'Sınıra {n} karakter kaldı.', sayacTam: 'Sınıra ulaştın.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
       bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', turHazirlik: 'Hazırlık', sahneSay: 'Sahne {i} / {n}',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
@@ -100,7 +103,7 @@
       y_burc_izgara: '12 characters in one grid, then a reaction from each.',
       y_ilk_ne_gordun: 'One illusion image; the answer depends on what viewers see first.',
       y_test: 'Viewers comment their pick; the answer is in the next video.',
-      betaNot: 'Still in beta.', sayacSinir: '{n} characters left.',
+      betaNot: 'Still in beta.', sayacSinir: '{n} characters left.', sayacTam: 'You’ve reached the limit.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
       bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', turHazirlik: 'Preparation', sahneSay: 'Scene {i} / {n}',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
@@ -246,8 +249,9 @@
         const n = ta.value.length;
         sy.textContent = f(M.sayac, { n, m: ISTEM_MAX });
         const y = n >= ISTEM_MAX * 0.9;
-        if (y && !yakin) duyur(f(M.sayacSinir, { n: ISTEM_MAX - n }));
+        if (y && !yakin) duyur(n >= ISTEM_MAX ? M.sayacTam : f(M.sayacSinir, { n: ISTEM_MAX - n }));   // yapıştırma sınırı doldurursa "0 kaldı" denmez
         yakin = y;
+        if (n >= ISTEM_MAX) sy.setAttribute('data-tam', ''); else sy.removeAttribute('data-tam');   // sınırda kalın (renk değil, ağırlık)
       };
       ta.addEventListener('input', say); say();
       alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); alan.appendChild(sy); fm.appendChild(alan);   // girdi → hata → sayaç
@@ -257,15 +261,17 @@
       const bs = el('fieldset', 'cipler avp-bicim'), bsira = el('div', 'cip-sira'), by = el('p', 'ck-yardim avp-bicim-yardim');
       bs.appendChild(el('legend', null, M.bicim)); bs.appendChild(bsira); bs.appendChild(by);
       by.id = kimlik('by');
-      const ad = 'avp-bicim-' + (++uid);
-      const yardim = b => { by.textContent = (M['y_' + b] || '') + (betaMi(b, B, P) ? ' ' + M.betaNot : ''); by.hidden = !by.textContent.trim(); };
+      const ad = 'avp-bicim-' + (++uid), radyolar = [];
+      const yardim = b => {   // yardım satırını yalnız seçili radyo okur (gezinme kipinde öteki seçenekler başka biçimin yardımını okumaz)
+        by.textContent = (M['y_' + b] || '') + (betaMi(b, B, P) ? ' ' + M.betaNot : ''); by.hidden = !by.textContent.trim();
+        radyolar.forEach(r => { if (r.value === b && !by.hidden) r.setAttribute('aria-describedby', by.id); else r.removeAttribute('aria-describedby'); });
+      };
       bicimler.forEach(b => {
         const c = el('div', 'cip'), i = el('input'), l = el('label', null, M['b_' + b] || b);
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); l.htmlFor = i.id; i.checked = b === varsay;
-        i.setAttribute('aria-describedby', by.id);
         i.addEventListener('change', () => { if (i.checked) yardim(b); });
         if (betaMi(b, B, P)) l.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
-        c.appendChild(i); c.appendChild(l); bsira.appendChild(c);
+        c.appendChild(i); c.appendChild(l); bsira.appendChild(c); radyolar.push(i);
       });
       yardim(varsay);
       if (bicimler.length > 1) fm.appendChild(bs);
@@ -368,10 +374,13 @@
         const yap = () => {   // onay geldiğinde iş hâlâ bu koşuysa: sürücü sonraki adımı beklemeden durur, ekran forma döner
           if (!aktif || no !== kosu) return;
           aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); odakla();
+          /* kit diyalog kapanırken odağı açılıştaki öğeye geri verir; o öğe artık .sr olan başlıksa (ya da odak düştüyse)
+             bir tur sonra açıklama satırına alınır — onayDialog'un kendi denetiminden sonra çalışır */
+          w.setTimeout(() => { const a = d.activeElement; if (G.odak && (!a || a === d.body || a === bas || !a.isConnected)) odakla(); }, 0);
         };
         const O = w.ckOdak, ck = w.ck;
         if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }   // kit yoksa eski davranış
-        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptalTamam, iptal: M.iptalVazgec, tehlike: true, donus: [ib, bas] })
+        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptalTamam, iptal: M.iptalVazgec, tehlike: true, donus: [ib, '#avp-panel .avp-aciklama', bas] })
           .then(ok => { if (ok) yap(); }, () => {});
       });
       ey.appendChild(ib);
