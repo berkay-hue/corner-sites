@@ -75,14 +75,17 @@ test("F12-6 sınırlar ve enumlar sunucuyla aynı (BRIF_SINIR, SEKIL_DILI, FOTO_
   assert.deepEqual([...AK.SEKIL_YONERGE, "ayni"].sort(), [...YONERGE.sekil].sort());
 });
 
-test("F12-6 form: kapalı details, varsayılan gizli, boşken oku() null, özet Boş; goster aç/kapa", () => {
+test("F12-6 form (UX bölüm 3 G4-4): açılırsız başlıklı grup, varsayılan gizli, boşken oku() null; goster aç/kapa", () => {
   const F = BR.form({ EN: false });
-  assert.equal(F.kok.tagName, "DETAILS");
-  assert.match(F.kok.className, /\bst-acilir\b/); assert.match(F.kok.className, /\bav-brif\b/);
-  assert.equal(F.kok.open, undefined, "kapalı başlar");
+  assert.equal(F.kok.tagName, "DIV", "iç içe details yok");
+  assert.equal(F.kok.className, "av-brif");
+  assert.equal(F.kok.hepsi(x => x.tagName === "DETAILS" || x.tagName === "SUMMARY").length, 0);
+  const b = F.kok.children[0];
+  assert.equal(b.className, "av-brif-baslik"); assert.equal(b.textContent, "Yaratıcı mod için brif");
+  assert.equal(F.kok.getAttribute("role"), "group"); assert.equal(F.kok.getAttribute("aria-labelledby"), b.id);
+  assert.equal(sinif(F, "st-ozet").length, 0, "özet satırı yok; sayılar liste başlıklarında");
   assert.equal(F.kok.hidden, true);
   assert.equal(F.oku(), null);
-  assert.equal(sinif(F, "st-ozet")[0].textContent, "Boş");
   F.goster(true); assert.equal(F.kok.hidden, false);
   F.goster(false); assert.equal(F.kok.hidden, true);
   assert.equal(sinif(F, "av-brif-grup").length, 3);
@@ -130,7 +133,7 @@ test("F12-6 form: doldur (istem yanıtı) rozetler + sayı, anlik/geri tam durum
   assert.deepEqual(y, { ana_mesajlar: ["Kurulum 5 dakikada", "Ekip tek panelde"], zorunlu_ifadeler: ["10 yıl garanti"], gorsel_oneriler: [], sekil_dili: "organik", foto_hissi: "yok" });
   assert.equal(maddeler(F, "zorunlu_ifadeler")[0].hepsi(x => x.className === "av-brif-rozet")[0].getAttribute("data-kaynak"), "sen");
   assert.equal(maddeler(F, "ana_mesajlar")[0].hepsi(x => x.className === "av-brif-rozet")[0].textContent, "öneri");
-  assert.equal(sinif(F, "st-ozet")[0].textContent, "2 mesaj · 1 ifade · Organik");
+  assert.deepEqual(sinif(F, "av-brif-sayi").map(x => x.textContent), ["(2/3)", "(1/4)", "(0/5)"]);
   const a = F.anlik();
   assert.deepEqual(a.ana_mesajlar[0], { m: "Kurulum 5 dakikada", k: "oneri" });
   ad(F, "brif_foto_hissi").value = "his";
@@ -146,14 +149,13 @@ test("F12-6 form: doldur (istem yanıtı) rozetler + sayı, anlik/geri tam durum
 
 test("F12-6 form EN etiketleri", () => {
   const F = BR.form({ EN: true });
-  assert.match(F.kok.children[0].textContent, /^Brief details/);
-  assert.equal(sinif(F, "st-ozet")[0].textContent, "Empty");
+  assert.equal(F.kok.children[0].textContent, "Brief for Creative mode");
   ekle(F, "ana_mesajlar", "Fast setup");
   const m = maddeler(F, "ana_mesajlar")[0];
   assert.equal(m.hepsi(x => x.className === "av-brif-rozet")[0].textContent, "your wording");
   assert.equal(m.hepsi(x => x.tagName === "BUTTON")[0].textContent, "Remove");
   assert.ok(F.kok.hepsi(x => x.tagName === "LEGEND").some(l => /^Exact phrases/.test(l.textContent)));
-  assert.equal(sinif(F, "st-ozet")[0].textContent, "1 message");
+  assert.equal(sinif(F, "av-brif-sayi")[0].textContent, "(1/3)");
 });
 
 test("F12-6 oku() çıktısı sunucu brifEkTemizle'den geçer (400 yok); istemde olmayan zorunlu ifade düşer", () => {
@@ -191,8 +193,8 @@ test("F12-6 aivideo.js kaynak pinleri: brif_ek yalnız yaratıcıda, istem kip, 
 test("F12-6 sayfalar: brif f2 → klip-arayuz f2 (F14) → aivideo.js f31 (F18-3) art arda, ?v değerleri TR/EN aynı", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.match(h, /aivideo\.css\?v=f40"/, p);
-    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f4" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f9" defer><\/script>\n<script src="\/assets\/aivideo-editore\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-yaz\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-liste\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f58" defer><\/script>/, p);
+    assert.match(h, /aivideo\.css\?v=f42"/, p);
+    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f5" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f9" defer><\/script>\n<script src="\/assets\/aivideo-editore\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-yaz\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-liste\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f60" defer><\/script>/, p);
     assert.match(h, /aivideo-arayuz\.js\?v=f16"/, p); assert.match(h, /aivideo-akis\.js\?v=f7"/, p);
     assert.equal((h.match(/aivideo-brif\.js/g) || []).length, 1, p);
   }

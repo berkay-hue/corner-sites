@@ -505,7 +505,6 @@ form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 @media (forced-colors:active){.av-puan-y[data-dolu="1"],.av-puan-cip[aria-pressed="true"],.av-puan-oy[aria-pressed="true"]{color:Highlight;border-color:Highlight}}
 /* F12-6 Brif ayrıntıları (aivideo-brif.js): Ayrıntılar içinde, yalnız Yaratıcı kipte; katman sırası yok */
 .av-brif .ipucu{margin:0}
-.av-brif .st-acilir-ic{display:grid;gap:var(--s3);min-width:0}
 .av-brif-grup{display:grid;gap:var(--s2);min-width:0;margin:0;padding:var(--s2) var(--s3) var(--s3);border:1px solid var(--line);border-radius:var(--r-m)}
 .av-brif-grup legend{padding:0 var(--s1);font-weight:var(--w-600);color:var(--ink)}
 .av-brif-sayi{font:var(--t-12);font-weight:var(--w-600)}
@@ -758,3 +757,59 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-puan-kayit[hidden]{display:none}
 /* zorla-renk: seçili çip ve basılı ikon düğmesi Highlight; nötr kurallardan SONRA ve en az onlar kadar özgül (yoksa ezilir) */
 @media (forced-colors:active){.av-kontrol .btn.av-ikon-dugme[aria-pressed="true"],.btn.av-ikon-dugme[aria-pressed="true"],.av-puan-cip[aria-pressed="true"]{border-color:Highlight;color:Highlight}}
+/* ---------- UX bölüm 3 (A06, A07, A17; O6, O9) ----------
+   G4-1: Ayrıntılar üç fieldset'te (aivideo-ayrinti.js grupla: İçerik · Görünüm · Dil ve ton). Legend görünür 16 px başlık; float ile ızgara öğesi olur
+   (çerçeveyi çentiklemez). Gruplar arası 24 px + ince çizgi, alanlar arası 16 px; kitle+amaç ve dil+ton masaüstünde yan yana.
+   ≤860'ta form eylem satırı (Video oluştur = sayfanın tek data-birincil'i) alt menü çubuğunun ve iOS güvenli alanın üstüne yapışır; yazı alanı
+   odaktayken (dokunmatik klavye açık) akışa döner, klavyenin üstünde içerik örtülmez. Odaklanan alan satırın altında kalmaz (scroll-margin).
+   Satır kart genişliğinde yüzey + üstte ince çizgi (yan gölgeler kartın iç boşluğunu örter): altından kayan içerikten ayrışır.
+   G4-2 (O9): select → kit ck-secim (uygulamanın .alan-k select dolgusu oku örtmesin), onay kutuları → kit ck-onay, logo dosyası → gizli
+   girdi + "Logo seç" (btn-cizgi) + dosya adı satırı (studyo .alan-k input kuralı gizli girdiyi yeniden boyamasın diye özgül kural).
+   G4-3: Viral anahtarının altında tek satır (deneysel + maliyet) + "Daha fazla" (aria-expanded; ok döner). G4-4: Yaratıcı brifi açılırsız.
+   İnceleme: Akış açılırı da .av-ayrinti taşır, 24 px aralık yalnız Ayrıntılar'da (B2); yapışık satırda kısa maliyet özeti (data-av-yapisik, B1);
+   Oluştur pasifken (gerekçe kutusu düğmenin hemen üstünde kalsın) satır yapışmaz (B1); "Daha fazla" sarınca satırlar arası boşluk ve dikey
+   dolgu: odak halkası üst satırı örtmez (B7); uzun logo adı tek satırda kesilir, tam adı title'da (B10). Telefonda yapışık satır tek sıra:
+   "Taslak aç" yalnız satırın akıştaki yerinde (satırda odak varken o da görünür; B3). */
+.av-ayrinti:not(.av-akis)>.st-acilir-ic{gap:var(--s6)}
+.av-ayr-grup{display:grid;gap:var(--s4);min-width:0;margin:0;padding:0;border:0}
+.av-ayr-grup>legend{float:left;width:100%;margin:0;padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-16)/var(--ck-lh-16) var(--govde)}
+.av-ayr-grup+.av-ayr-grup{padding-top:var(--s6);border-top:1px solid var(--line)}
+.av-ayr-grup .av-ayar-izgara{gap:var(--s4)}
+.av-ayr-cift{gap:var(--s4)}
+.av-ayr-cift>.av-segment{min-width:0}
+.av-form .ck-secim>select{padding-inline-end:var(--s8)}
+.av-dosya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0}
+.alan-k .av-dosya>input.ck-gizli[type="file"]{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+.av-dosya-ad{flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font:var(--t-14)}
+.av-dosya-ad[data-bos]{color:var(--ink2)}
+.av-dosya>.btn[hidden]{display:none}
+.av-dosya>.av-dosya-sec[aria-invalid="true"]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.av-viral-kip,.av-klip-anahtar{display:grid;gap:var(--s1);min-width:0}
+.av-viral-kip[hidden],.av-klip-anahtar[hidden],.av-viral-daha-ic[hidden]{display:none}
+.av-viral-kip .ipucu,.av-klip-anahtar .ipucu{margin:0}
+.av-viral-satir{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s2);min-width:0}
+.av-viral-satir>.ipucu{flex:0 1 auto;min-width:0}
+.av-viral-satir>.btn.av-viral-daha{gap:var(--s1);min-height:0;padding:var(--s1);color:var(--ink2);font:var(--t-13-o);text-decoration:underline;text-underline-offset:.2em}
+.av-viral-daha::after{content:"";width:var(--s1b);height:var(--s1b);border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-25%) rotate(45deg)}
+.av-viral-daha[aria-expanded="true"]::after{transform:translateY(25%) rotate(225deg)}
+@media (hover:hover) and (pointer:fine){.av-viral-satir>.btn.av-viral-daha:hover{color:var(--ink);background:transparent}}
+@media (pointer:coarse){.av-viral-daha{position:relative}.av-viral-daha::before{content:"";position:absolute;inset-inline:0;top:50%;height:var(--dokunma);transform:translateY(-50%)}}
+.av-viral-daha-ic{display:grid;gap:var(--s1);max-width:72ch}
+.av-brif{display:grid;gap:var(--s3);min-width:0}
+.av-brif-baslik{margin:0;color:var(--ink);font:var(--t-14-o)}
+.av-maliyet-kisa{display:none}
+.av-eylem[data-av-yapisik]>.av-maliyet-kisa:not([hidden]){display:block;flex:1 0 100%;margin:0;color:var(--ink2);font:var(--t-13)}
+.av-eylem:is(.av-uretiliyor,.av-gelistiriliyor)>.av-maliyet-kisa{display:none}
+@media (max-width:480px){.av-eylem[data-av-yapisik]:not(:focus-within)>.av-tas-ac{display:none}}
+@media (max-width:860px){
+  .av-form>.av-eylem{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));padding-block:var(--s2);background:var(--surface);box-shadow:0 -1px 0 var(--line),calc(-1*var(--s4)) 0 0 var(--surface),var(--s4) 0 0 var(--surface),calc(-1*var(--s4)) -1px 0 var(--line),var(--s4) -1px 0 var(--line)}
+  .av-form :is(input,select,textarea,summary,button,a,[tabindex]):not(.av-eylem *){scroll-margin-bottom:calc(2*var(--kontrol) + 5*var(--s2))}
+  .av-form:has(:is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"]),textarea):focus)>.av-eylem{position:static;box-shadow:none}
+  .av-form:not([aria-busy]):has(>.av-eylem>[data-birincil][aria-disabled="true"])>.av-eylem{position:static;box-shadow:none}
+}
+@media (forced-colors:active){
+  .av-ayr-grup+.av-ayr-grup{border-top-color:CanvasText}
+  .av-viral-satir>.btn.av-viral-daha{color:LinkText}
+  .av-dosya>.av-dosya-sec[aria-invalid="true"]{border-width:2px;border-color:Mark}
+}
+@media (forced-colors:active) and (max-width:860px){.av-form>.av-eylem{border-top:1px solid CanvasText}}
