@@ -64,7 +64,7 @@ function ortam(ek = {}) {
   const A = K.otoKur({
     oto: ek.oto, zaman: z, kirliMi: () => D.kirli, imza: () => D.imza, engel: () => D.engel, cevrimici: () => D.cevrimici,
     kaydet: (kip, b, bitti) => { cagri.push({ kip, b, bitti }); if (ek.hemen) bitti(ek.hemen); },
-    yenile: () => olay.push('yenile'), sessizlik: () => olay.push('sessiz'), kilitle: () => olay.push('kilitle'),
+    yenile: () => olay.push('yenile'), sessizlik: () => olay.push('sessiz'), kilitle: (t) => olay.push('kilitle' + (t === 'yok' ? ':yok' : '')),
     hataGoster: (r) => olay.push('hata:' + (r && r.durum)), hataKaldir: () => olay.push('hataKaldir'), genelHata: (j) => olay.push('genel:' + j._s),
     ilkOto: () => olay.push('ilkOto')
   });
@@ -117,6 +117,9 @@ test('otomatik kayıt koşulları: çevrimdışıyken beklemez-kaydetmez, online
   y.D.engel = ''; y.z.ilerle(K.KONTROL_MS); assert.equal(y.cagri.length, 1, 'engel kalkınca kaydeder');
   // dışa aktarma da aynı engel yolundan
   const d = ortam(); d.D.engel = 'disa'; d.A.degisti(); d.z.ilerle(3000); assert.equal(d.cagri.length, 0);
+  // inceleme: çevrimdışıyken yeni düzenleme "Kaydediliyor…" demez, Kaydet birincil kalır
+  const c = ortam(); c.D.cevrimici = false; c.A.degisti();
+  assert.equal(c.A.bekliyorMu(), false); assert.equal(c.A.elleGerek(), true);
 });
 
 test('aynı anda tek PUT: elle kayıt sürerken otomatik kayıt bekler; otomatik sürerken gelen elle istek sıraya girer; çift ⌘S tek PUT', () => {
@@ -150,6 +153,14 @@ test('otomatik kayıt hatası: bir kez sessiz yeniden deneme, sonra görünür h
   assert.deepEqual(o.olay.filter((x) => x.startsWith('hata:')), ['hata:hata'], 'ikinci hata görünür');
   assert.equal(o.A.durum(), 'hata'); assert.equal(o.A.elleGerek(), true);
   o.z.ilerle(30000); assert.equal(o.cagri.length, 2, 'görünür hatadan sonra kendi kendine döngü yok');
+  // inceleme: hata görünürken yeni düzenleme — durum "Kaydediliyor…" demez, Kaydet birincil kalır, sessiz ikinci deneme yok
+  o.D.imza = 'h2'; o.A.degisti();
+  assert.equal(o.A.bekliyorMu(), false, 'takılıyken "Kaydediliyor…" yok'); assert.equal(o.A.elleGerek(), true, 'Kaydet birincil kalır');
+  o.z.ilerle(3000); assert.equal(o.cagri.length, 3, 'yine bir otomatik deneme');
+  assert.equal(o.A.elleGerek(), true, 'deneme sürerken de birincil');
+  o.cagri[2].bitti({ durum: 'hata', metin: 'x' }, { _s: 500, error: 'server' });
+  assert.equal(o.olay.filter((x) => x.startsWith('hata:')).length, 2, 'sessiz deneme atlanır, satır güncellenir');
+  o.z.ilerle(30000); assert.equal(o.cagri.length, 3);
   // Yeniden dene (kip dene) başarılı → hata kalkar
   o.A.iste('dene', 'B', null); o.D.kirli = false; o.cagri[2].bitti({ durum: 'ok' });
   assert.ok(o.olay.includes('hataKaldir')); assert.equal(o.A.durum(), 'temiz');
@@ -160,13 +171,25 @@ test('otomatik kayıt hatası: bir kez sessiz yeniden deneme, sonra görünür h
   t.A.cevrimici(); t.z.ilerle(K.CEVRIMICI_MS); assert.equal(t.cagri.length, 2);
 });
 
-test('yerel doğrulama hatası (ör. boş ad) sessiz bekler, yeniden denenmez; oturum düşerse (401) kabuk genelHata bir kez, otomatik kayıt durur', () => {
+test('yerel doğrulama hatası (ör. boş ad): neden bir kez görünür, yeniden denenmez, Kaydet birincil kalır (gidip gelmez); oturum düşerse (401) kabuk genelHata bir kez, otomatik kayıt durur', () => {
   const o = ortam();
   o.A.degisti(); o.z.ilerle(3000); o.cagri[0].bitti({ durum: 'yerel', metin: 'ad' });
   assert.equal(o.A.durum(), 'yerel'); assert.equal(o.A.elleGerek(), true);
   o.z.ilerle(10000); assert.equal(o.cagri.length, 1, 'yerel hatada döngü yok');
-  assert.equal(o.olay.filter((x) => x.startsWith('hata:')).length, 0, 'görünür satır yok; elle Kaydet nedenini söyler');
-  o.D.imza = 'b'; o.A.degisti(); o.z.ilerle(3000); assert.equal(o.cagri.length, 2, 'yeni değişiklikte yeniden dener');
+  assert.deepEqual(o.olay.filter((x) => x.startsWith('hata:')), ['hata:yerel'], 'neden görünür (eylemsiz satır)');
+  // inceleme: ad boşken her düzenlemede Kaydet amber ↔ ikincil gidip gelmez, durum "Kaydediliyor…" demez
+  for (const i of ['b', 'c']) {
+    o.D.imza = i; o.A.degisti();
+    assert.equal(o.A.bekliyorMu(), false, i); assert.equal(o.A.elleGerek(), true, i);
+    o.z.ilerle(3000); assert.equal(o.A.elleGerek(), true, i + ' deneme sürerken');
+    o.cagri.at(-1).bitti({ durum: 'yerel', metin: 'ad' });
+  }
+  assert.equal(o.cagri.length, 3, 'yeni değişiklikte yine dener (ad düzelince kendiliğinden kaydeder)');
+  o.D.imza = 'd'; o.A.degisti(); o.z.ilerle(3000); o.D.kirli = false; o.cagri.at(-1).bitti({ durum: 'ok' });
+  assert.ok(o.olay.includes('hataKaldir')); assert.equal(o.A.elleGerek(), false); assert.equal(o.A.durum(), 'temiz');
+  // değişiklik geri alınırsa (temiz) takılı satır kalkar
+  const g = ortam(); g.A.degisti(); g.z.ilerle(3000); g.cagri[0].bitti({ durum: 'yerel', metin: 'ad' });
+  g.D.kirli = false; g.A.degisti(); assert.ok(g.olay.includes('hataKaldir')); assert.equal(g.A.elleGerek(), false);
   const s = ortam();
   s.A.degisti(); s.z.ilerle(3000); s.cagri[0].bitti({ durum: 'genel' }, { _s: 401, error: 'auth' });
   assert.deepEqual(s.olay.filter((x) => x.startsWith('genel:')), ['genel:401']);
@@ -201,12 +224,41 @@ test('ÖRNEK (oto:false): zamanlayıcı yok, Kaydet her zaman elle (birincil kur
   assert.equal(y.cagri.length, 0); assert.equal(y.A.iste('elle', 'B', null), false);
 });
 
+test('404 (proje başka yerde silindi): Yeniden dene yerine kilit (tip yok), otomatik kayıt durur, sıradaki istek kilit alır', () => {
+  const o = ortam();
+  o.A.degisti(); o.z.ilerle(3000);
+  const sira = []; o.A.iste('dlg', 'B', (r) => sira.push(r.durum));
+  o.cagri[0].bitti({ durum: 'hata', metin: 'Proje bulunamadı' }, { _s: 404, error: 'not_found' });
+  assert.ok(o.olay.includes('kilitle:yok')); assert.equal(o.A.kilitliMi(), true); assert.equal(o.A.kilitTip(), 'yok');
+  assert.equal(o.olay.filter((x) => x.startsWith('hata:')).length, 0, 'işe yaramayan Yeniden dene satırı yok');
+  assert.deepEqual(sira, ['kilit']);
+  o.D.imza = 'z'; o.A.degisti(); o.z.ilerle(60000); assert.equal(o.cagri.length, 1);
+  const c = ortam(); c.A.degisti(); c.z.ilerle(3000); c.cagri[0].bitti({ durum: 'cakisma' }, { _s: 409 });
+  assert.equal(c.A.kilitTip(), 'cakisma');
+});
+
+test('yokEt (proje kapandı): süren ve sıradaki isteklerin sonra’sı bir kez {durum:"eski"} alır; geç gelen yanıt yok sayılır', () => {
+  const o = ortam();
+  const r = [];
+  o.A.iste('dlg', 'B', (x) => r.push('dlg:' + x.durum));
+  o.A.iste('dene', 'B', (x) => r.push('dene:' + x.durum));
+  o.A.yokEt();
+  assert.deepEqual(r, ['dlg:eski', 'dene:eski']);
+  o.cagri[0].bitti({ durum: 'ok' });
+  assert.deepEqual(r, ['dlg:eski', 'dene:eski'], 'çift çağrı yok'); assert.equal(o.cagri.length, 1, 'sıradaki başlamaz');
+  o.A.yokEt(); assert.equal(r.length, 2);
+});
+
 /* ---------- (2) kısayol ---------- */
 test('kaydetTusu: ⌘S ve Ctrl+S (key ya da code), Shift/Alt ile ya da düz "s" değil', () => {
   const t = (o) => K.kaydetTusu({ metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, key: 's', code: 'KeyS', ...o });
   assert.equal(t({ metaKey: true }), true);
   assert.equal(t({ ctrlKey: true, key: 'S' }), true);
-  assert.equal(t({ metaKey: true, key: 'ı', code: 'KeyS' }), true, 'klavye düzeninden bağımsız (code)');
+  assert.equal(t({ metaKey: true, key: 'ı', code: 'KeyS' }), true, 'Latin harf olmayan key: fiziksel konum (code)');
+  assert.equal(t({ ctrlKey: true, key: 'ы', code: 'KeyS' }), true, 'Kiril düzen: code');
+  assert.equal(t({ metaKey: true, key: 'i', code: 'KeyS' }), false, 'inceleme: Türkçe F’de KeyS tuşu "i" — kayıt değil');
+  assert.equal(t({ metaKey: true, key: 's', code: 'Semicolon' }), true, 'Dvorak: S harfi başka fiziksel tuşta');
+  assert.equal(t({ ctrlKey: true, key: 'o', code: 'KeyS' }), false, 'Dvorak’ta KeyS = "o": kayıt değil');
   assert.equal(t({}), false);
   assert.equal(t({ metaKey: true, shiftKey: true }), false, '⌘⇧S başka kısayol');
   assert.equal(t({ ctrlKey: true, altKey: true }), false);
@@ -438,7 +490,7 @@ test('409 (DOM): bant "Bu proje başka yerde değişti" + Kopya olarak kaydet (b
   assert.deepEqual(ol, ['k']); assert.equal(K.KOPYA.bekleyen, null);
 });
 
-test('kopya hatası (ör. 50 proje sınırı): bandın içinde neden + kod, kopya açılmaz', async () => {
+test('kopya hatası (ör. 50 proje sınırı): bandın içinde yol gösteren neden + kod, kopya açılmaz, düğme birincil vurgusunu bırakır', async () => {
   const k = kurulum();
   k.D.yanit.push([{ durum: 'cakisma' }, { _s: 409 }]);
   k.KY.elle(k.kb);
@@ -447,8 +499,17 @@ test('kopya hatası (ör. 50 proje sınırı): bandın içinde neden + kod, kopy
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(k.acilan, []);
   const h = k.cak.querySelector('.ed-ky-kopya-hata');
-  assert.equal(h.querySelector('.ck-uyari__metin').textContent, 'Kopya kaydedilemedi. En çok 50 proje olabilir. Yenisi için birini sil.');
+  assert.equal(h.querySelector('.ck-uyari__metin').textContent, 'Kopya kaydedilemedi: en çok 50 proje olabilir. Başka bir sekmede projelerinden birini silip yeniden dene.');
   assert.equal(h.querySelector('.ck-durum__kod').textContent, 'Kod: limit');
+  assert.equal(kopB.className, 'btn btn-cizgi btn-kucuk', 'sınırda amber kalmaz'); assert.equal(kopB.hasAttribute('data-birincil'), false);
+  assert.ok(k.olay.includes('birincil'));
+  // başka hata (ağ): eski metin kalıbı, düğme birincil kalır
+  const n = kurulum(); n.D.yanit.push([{ durum: 'cakisma' }, { _s: 409 }]); n.KY.elle(n.kb);
+  n.D.postYanit = { _s: 0, error: 'network' };
+  const nb = n.belge.getElementById('ed-ky-kopya'); nb.click();
+  await new Promise((r) => setImmediate(r));
+  assert.ok(n.cak.querySelector('.ed-ky-kopya-hata').querySelector('.ck-uyari__metin').textContent.startsWith('Kopya kaydedilemedi. '));
+  assert.ok(nb.hasAttribute('data-birincil'));
   assert.ok(k.cak.querySelector('.ck-uyari__govde').children.indexOf(h) < k.cak.querySelector('.ck-uyari__govde').children.indexOf(k.cak.querySelector('.ck-uyari__eylem')));
 });
 
@@ -458,6 +519,76 @@ test('EN: kopya adı "(copy)", bant metinleri İngilizce', () => {
   assert.equal(k.cak.querySelector('.ck-uyari__baslik').textContent, 'This project changed somewhere else');
   assert.equal(k.yenB.textContent, 'Reload page');
   assert.equal(K.kopyaAd('Winter menu', 'en', 80), 'Winter menu (copy)');
+});
+
+test('inceleme: kopya kaydedildi ama açılamadıysa ikinci tıklama yeni POST atmaz, yalnız kopyayı açar ("Kopyayı aç")', async () => {
+  const k = kurulum();
+  k.D.yanit.push([{ durum: 'cakisma' }, { _s: 409 }]); k.KY.elle(k.kb);
+  const kopB = k.belge.getElementById('ed-ky-kopya'); kopB.click();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(k.istek.length, 1); assert.deepEqual(k.acilan, [202]);
+  assert.equal(kopB.textContent, 'Kopyayı aç'); assert.equal(kopB.getAttribute('aria-busy'), null);
+  K.KOPYA.bekleyen = null;   // açılış düştü (GET ağ hatası): projeAc eski projede kaldı
+  kopB.click();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(k.istek.length, 1, 'ikinci POST yok (kota harcanmaz)'); assert.deepEqual(k.acilan, [202, 202]);
+  assert.deepEqual(K.KOPYA.bekleyen, { id: 202 }, 'açılan kopya yine "Kaydedildi" ile başlar');
+  K.KOPYA.bekleyen = null;
+});
+
+test('inceleme: 404 (DOM) — bant "Bu proje artık yok" + yalnız Kopya olarak kaydet (Sayfayı yenile yok), bant görünür, Kaydet kilitli; Kaydet ve çık 404’te pencerede açıklama', () => {
+  const k = kurulum();
+  k.D.yanit.push([{ durum: 'hata', metin: E.M.tr.proje_yok }, { _s: 404, error: 'not_found' }]);
+  k.KY.degisti(); k.z.ilerle(3000);
+  assert.equal(k.cak.hidden, false);
+  assert.equal(k.cak.querySelector('.ck-uyari__baslik').textContent, K.M.tr.silindi_b);
+  assert.equal(k.cak.querySelector('.ck-uyari__metin').textContent, K.M.tr.silindi_m);
+  const ey = k.cak.querySelector('.ck-uyari__eylem');
+  assert.equal(ey.children.length, 1); assert.equal(ey.children[0].textContent, 'Kopya olarak kaydet');
+  assert.equal(k.belge.getElementById('ed-ky-hata'), null, 'Yeniden dene satırı yok');
+  assert.equal(k.kb.getAttribute('aria-disabled'), 'true');
+  k.belge.tus({ metaKey: true }); assert.equal(k.duyuru.at(-1), K.M.tr.kilit_yok_duyuru);
+  const t = kurulum(); t.dlg.open = true; t.KY.terkHazirla('cik');
+  t.D.yanit.push([{ durum: 'hata', metin: E.M.tr.proje_yok }, { _s: 404, error: 'not_found' }]);
+  t.tk.click();
+  assert.equal(t.tk.hidden, true);
+  const th = t.dlg.querySelector('.ed-ky-terk-hata');
+  assert.equal(th.querySelector('.ck-uyari__metin').textContent, K.M.tr.terk_yok);
+  assert.equal(th.querySelector('.ck-durum__kod'), null);
+});
+
+test('inceleme: "Kaydet ve çık" sürerken proje kapanırsa (Kaydetmeden çık) düğmenin meşgul hâli kalkar; sonraki projede çalışır', () => {
+  const k = kurulum(); k.dlg.open = true; k.KY.terkHazirla('cik');
+  k.tk.click();
+  assert.equal(k.tk.getAttribute('aria-busy'), 'true');
+  k.KY.yokEt();
+  assert.equal(k.tk.getAttribute('aria-busy'), null, 'meşgul kalkar (bir sonraki projede düğme çalışır)');
+  k.D.bekleyen({ durum: 'ok' });
+  assert.ok(!k.olay.includes('cik'), 'geç gelen başarı çıkış tetiklemez');
+});
+
+test('inceleme: hata satırı metin aynıysa yeniden yazılmaz (role=alert yeniden duyurulmaz); metin değişince güncellenir', () => {
+  const k = kurulum();
+  const ag = [{ durum: 'genel' }, { _s: 0, error: 'network' }];
+  k.D.yanit.push(ag, ag, ag, [{ durum: 'hata', metin: E.M.tr.genel }, { _s: 500, error: 'server' }]);
+  k.KY.degisti(); k.z.ilerle(6000);
+  const h = k.belge.getElementById('ed-ky-hata'), b = h.querySelector('button');
+  k.D.imza = 'b'; k.KY.degisti(); k.z.ilerle(3000);
+  assert.deepEqual(k.kaydet, ['oto', 'oto', 'oto'], 'takılıyken sessiz ikinci deneme yok');
+  assert.equal(h.querySelector('button'), b, 'aynı metin: satır yeniden yazılmadı');
+  k.D.imza = 'c'; k.KY.degisti(); k.z.ilerle(3000);
+  assert.equal(h.querySelector('.ck-durum__kod').textContent, 'Kod: server', 'metin değişince güncellenir');
+  assert.notEqual(h.querySelector('button'), b);
+});
+
+test('inceleme: yerel hata (boş ad) satırı eylemsiz, nedeni yazar; güvence cümlesi ve kod yok', () => {
+  const k = kurulum();
+  k.D.yanit.push([{ durum: 'yerel', metin: E.M.tr.ad_gecersiz }]);
+  k.KY.degisti(); k.z.ilerle(3000);
+  const h = k.belge.getElementById('ed-ky-hata');
+  assert.ok(h); assert.equal(h.querySelector('.ck-uyari__metin').textContent, E.M.tr.ad_gecersiz);
+  assert.equal(h.querySelector('button'), null); assert.equal(h.querySelector('.ck-durum__kod'), null);
+  assert.equal(k.KY.elleGerek(), true);
 });
 
 /* ---------- sunucu sözleşmesi (değişmedi) ---------- */
@@ -470,7 +601,7 @@ test('sunucu (değişmedi): PUT iyimser kilit 409 {error:"surum", surum}, POST y
 
 /* ---------- editor.js bağlantıları ---------- */
 test('editor.js: yalnız bağlantı — KY proje başına kur/yokEt, kirliKur KY.degisti, Kaydet/⌘S KY.elle, terkSor terkHazirla, terkGec ortak çıkış', () => {
-  assert.ok(EDc.includes('var KY=null,yukSay=0;'));
+  assert.ok(EDc.includes('var KY=null,yukSay=0,boyutOto=null;'));
   assert.ok(yorumsuz(islev(ED, 'kirliKur')).includes('if(KY)KY.degisti();'));
   assert.ok(yorumsuz(islev(ED, 'oynaticiKapat')).startsWith('function oynaticiKapat(){if(KY){KY.yokEt();KY=null}'));
   const pg = yorumsuz(islev(ED, 'projeGoster'));
@@ -516,12 +647,12 @@ test('editor.js kaydet: kip elle eskisi gibi; oto düğmeyi meşgul etmez, bildi
 });
 
 /* ---------- HTML ---------- */
-test('HTML (TR/EN): editor-kayit.js?v=f1 defer, editor-ai-panel’den sonra editor.js’ten önce, tek; terk penceresinde üçüncü düğme sağda', () => {
+test('HTML (TR/EN): editor-kayit.js?v=f2 defer, editor-ai-panel’den sonra editor.js’ten önce, tek; terk penceresinde üçüncü düğme sağda', () => {
   const metin = { tr: ['Kaydetmeden çık', 'Vazgeç', 'Kaydet ve çık'], en: ['Leave without saving', 'Cancel', 'Save and leave'] };
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.equal(H.split('/assets/editor-kayit.js').length - 1, 1, dil);
     const i = (s) => H.indexOf('<script src="/assets/' + s + '" defer></script>');
-    assert.ok(i('editor-ai-panel.js?v=f8') > 0 && i('editor-ai-panel.js?v=f8') < i('editor-kayit.js?v=f1') && i('editor-kayit.js?v=f1') < i('editor.js?v=f35'), dil + ' sıra');
+    assert.ok(i('editor-ai-panel.js?v=f8') > 0 && i('editor-ai-panel.js?v=f8') < i('editor-kayit.js?v=f2') && i('editor-kayit.js?v=f2') < i('editor.js?v=f36'), dil + ' sıra');
     const [a, b, c] = metin[dil];
     assert.ok(H.includes(`<div class="dlg-alt"><button type="button" class="btn btn-tehlike" id="ed-terk-evet">${a}</button><button type="button" class="btn btn-cizgi" data-kapat>${b}</button><button type="button" class="btn btn-ana" id="ed-terk-kaydet" data-ck-birincil hidden>${c}</button></div>`),
       dil + ': mevcut iki düğmenin sırası aynı (Berkay kararı), yeni düğme sağda; JS yoksa gizli');
@@ -529,14 +660,14 @@ test('HTML (TR/EN): editor-kayit.js?v=f1 defer, editor-ai-panel’den sonra edit
   }
 });
 
-test('?v: editor-kayit.js f1, editor.js f35, editor.css f21 — başlıklar, TR/EN tek, eski sürüm yok', () => {
-  assert.ok(KS.startsWith('/* editor-kayit.js?v=f1 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f35 '));
-  assert.ok(CSS.startsWith('/* editor.css?v=f21 '));
+test('?v: editor-kayit.js f2, editor.js f36, editor.css f22 — başlıklar, TR/EN tek, eski sürüm yok', () => {
+  assert.ok(KS.startsWith('/* editor-kayit.js?v=f2 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f36 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f22 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.js?v=f35"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.css?v=f21"').length - 1, 1, dil);
-    assert.ok(!H.includes('editor.js?v=f34') && !H.includes('editor.css?v=f20'), dil + ' eski ?v');
+    assert.equal(H.split('/assets/editor.js?v=f36"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f22"').length - 1, 1, dil);
+    assert.ok(!H.includes('editor.js?v=f35') && !H.includes('editor.css?v=f21') && !H.includes('editor-kayit.js?v=f1"'), dil + ' eski ?v');
   }
 });
 

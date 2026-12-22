@@ -1,4 +1,4 @@
-/* editor-kayit.js?v=f1 — SMC Editör UX adım 10 (YOL E10, I37–I40): güvenli kayıt (window.smcEditorKayit). Sunucu DEĞİŞMEZ: mevcut
+/* editor-kayit.js?v=f2 — SMC Editör UX adım 10 (YOL E10, I37–I40): güvenli kayıt (window.smcEditorKayit). Sunucu DEĞİŞMEZ: mevcut
    PUT /app/editor/:id (iyimser kilit: gövdedeki surum satırınkinden farklıysa 409 {error:'surum', surum}) ve POST /app/editor
    (yeni proje; kullanıcı başı 50 sınırı 429 limit) kullanılır. editor.js yalnız bağlantı satırlarıyla çağırır (kur / degisti / elle /
    terkHazirla / yokEt); asıl PUT editor.js kaydet(b, {kip, bitti}) içinde kalır (AI kaydetOncesi, doğrulama, kayitGovde aynı).
@@ -6,8 +6,11 @@
       kayıt / klip yüklemesi / dışa aktarma / terk penceresi yokken (engel varsa KONTROL_MS aralıkla yeniden bakar; yarım varlık
       kaydedilmez). Değişiklik imzası (json + ad) aynıysa zamanlayıcı yeniden kurulmaz (başarısız kayıttan sonra döngü yok).
       Başarısızlıkta bir kez sessiz yeniden deneme, sonra görünür hata (editor.js durumKur: kit ck-uyari--hata satırı, "Kod: …" yalnız
-      ck-durum__kod, tek eylem "Yeniden dene"). Yerel doğrulama hatası (ör. boş ad) sessiz bekler; Kaydet birincile döner, elle Kaydet
-      nedenini eskisi gibi söyler. Oturum/yetki (401/403) yeniden denenmez: kabuk genelHata. Çevrimdışıyken bekler, 'online' olayında sürer.
+      ck-durum__kod, tek eylem "Yeniden dene"). Yerel doğrulama hatası (ör. boş ad) aynı satırda nedeniyle bir kez görünür (eylemsiz);
+      Kaydet birincile döner. Oturum/yetki (401/403) yeniden denenmez: kabuk genelHata. Çevrimdışıyken bekler, 'online' olayında sürer.
+      inceleme (f2): takılıyken (hata / yerel / çevrimdışı) Kaydet birincil kalır, durum alanı "Kaydediliyor…" demez, hata satırı yalnız
+      metni değişince yeniden yazılır; 404 (proje başka yerde silindi) 409 gibi kilitler ve Kopya olarak kaydet sunar; kopya kaydedildiyse
+      düğme "Kopyayı aç" olur (ikinci POST yok); proje kapanınca süren "Kaydet ve çık"ın meşgul hâli kalkar.
       Otomatik kayıt sağlıklıyken Kaydet ikincil kalır (her düzenlemede amber yanıp sönmez); hata / çevrimdışı / yerel hata / oturumda
       birincile döner. Kayıt durumu alanı (U.kayitDurum) otomatik turda sessizdir (aria-live=off): ekran okuyucuya yalnız ilk otomatik
       kayıtta bir kez söylenir; elle kayıtta (Kaydet, ⌘S, Yeniden dene) alan yeniden polite olur.
@@ -38,7 +41,13 @@ var M={tr:{
   kaydediliyor:'Kaydediliyor…',
   oto_duyuru:'Kaydedildi. Bundan sonra değişikliklerin otomatik kaydedilir.',
   terk_hata_b:'Kaydedilemedi, editörde kaldın',
-  terk_cakisma:'Bu proje başka yerde değişti. Vazgeç’e basıp değişikliklerini kopya olarak kaydedebilirsin.'
+  terk_cakisma:'Bu proje başka yerde değişti. Vazgeç’e basıp değişikliklerini kopya olarak kaydedebilirsin.',
+  silindi_b:'Bu proje artık yok',
+  silindi_m:'Başka bir sekmede ya da cihazda silinmiş olabilir. Değişikliklerin bu sekmede duruyor; kaybetmemek için kopya olarak kaydet.',
+  kilit_yok_duyuru:'Kaydet kapalı, çünkü bu proje artık yok. Değişikliklerini kopya olarak kaydedebilirsin.',
+  terk_yok:'Bu proje artık yok. Vazgeç’e basıp değişikliklerini kopya olarak kaydedebilirsin.',
+  kopya_ac:'Kopyayı aç',
+  kopya_limit:'Kopya kaydedilemedi: en çok {max} proje olabilir. Başka bir sekmede projelerinden birini silip yeniden dene.'
 },en:{
   cakisma_b:'This project changed somewhere else',
   cakisma_m:'A newer version was saved in another tab or on another device. Save is turned off so nothing gets overwritten. Keep your changes as a copy, or reload the page to open the latest version; reloading discards the changes here.',
@@ -55,17 +64,27 @@ var M={tr:{
   kaydediliyor:'Saving…',
   oto_duyuru:'Saved. From now on your changes are saved automatically.',
   terk_hata_b:'Couldn’t save, so you’re still in the editor',
-  terk_cakisma:'This project changed somewhere else. Choose Cancel, then save your changes as a copy.'
+  terk_cakisma:'This project changed somewhere else. Choose Cancel, then save your changes as a copy.',
+  silindi_b:'This project no longer exists',
+  silindi_m:'It may have been deleted in another tab or on another device. Your changes are still in this tab; save them as a copy to keep them.',
+  kilit_yok_duyuru:'Save is turned off because this project no longer exists. You can save your changes as a copy.',
+  terk_yok:'This project no longer exists. Choose Cancel, then save your changes as a copy.',
+  kopya_ac:'Open the copy',
+  kopya_limit:'Couldn’t save the copy: you can have up to {max} projects. Delete one of your projects in another tab, then try again.'
 }};
 function metin(dil,k,p){
   var s=M[dil==='en'?'en':'tr'],r=Object.prototype.hasOwnProperty.call(s,k)?s[k]:k;
   if(p)r=r.replace(/\{(\w+)\}/g,function(m,a){return p[a]!=null?String(p[a]):m});
   return r;
 }
-/* ⌘S / Ctrl+S (Shift/Alt yok: ⌘⇧S "farklı kaydet" gibi başka kısayollara dokunulmaz). Türkçe/klavye düzeninden bağımsız: key ya da code. */
+/* ⌘S / Ctrl+S (Shift/Alt yok: ⌘⇧S "farklı kaydet" gibi başka kısayollara dokunulmaz). inceleme: önce ev.key (Latin harf veren
+   düzenlerde — Türkçe F, Dvorak — S harfinin olduğu tuş; fiziksel KeyS'teki başka harf kayıt sayılmaz); key Latin harf değilse
+   (Kiril, Yunan vb.) fiziksel konum (code KeyS). */
 function kaydetTusu(ev){
   if(!ev||!(ev.metaKey||ev.ctrlKey)||ev.altKey||ev.shiftKey)return false;
-  return ev.key==='s'||ev.key==='S'||ev.code==='KeyS';
+  var k=ev.key;
+  if(typeof k==='string'&&/^[A-Za-z]$/.test(k))return k==='s'||k==='S';
+  return ev.code==='KeyS';
 }
 /* Kopya adı: "X (kopya)"; en çok max karakter (sunucu ad sınırı, Array.from = kod noktası). Ad sığmazsa kök kısaltılır, ek hep kalır. */
 function kopyaAd(ad,dil,max){
@@ -75,23 +94,33 @@ function kopyaAd(ad,dil,max){
   return (kokAd+ek).trim();
 }
 /* Otomatik kayıt durum makinesi (DOM'suz). o: {oto (false: yalnız elle — ÖRNEK), zaman {set(f,ms), clear(z)}, gecikme, kontrol,
-   kirliMi(), imza(), engel() → '' | neden, cevrimici(), kaydet(kip, b, bitti(r, j)), yenile(), sessizlik(), kilitle(),
+   kirliMi(), imza(), engel() → '' | neden, cevrimici(), kaydet(kip, b, bitti(r, j)), yenile(), sessizlik(), kilitle(tip),
    hataGoster(r, j), hataKaldir(), genelHata(j), ilkOto()}.
    kip: 'oto' (zamanlayıcı) | 'elle' (Kaydet, ⌘S) | 'dene' (hata satırındaki Yeniden dene) | 'dlg' (Kaydet ve çık).
    Durumlar: temiz · zaman (zamanlayıcı kurulu: ilk bekleme ya da sessiz yeniden deneme) · bekle (engel; kontrol aralığıyla yeniden bakar)
-   · ucus (otomatik PUT sürüyor) · cevrimdisi · yerel (yerel doğrulama) · hata · durdu (oturum/yetki) · kilit (409; kalıcı).
-   Aynı anda tek PUT: istek sürerken gelen elle/dene/dlg isteği sıraya girer (son gelen kalır; yerine geçilenin sonra'sı 'mesgul' alır). */
+   · ucus (otomatik PUT sürüyor) · cevrimdisi · yerel (yerel doğrulama) · hata · durdu (oturum/yetki) · kilit (409 ya da 404; kalıcı).
+   inceleme: takili ('yerel' | 'hata') bir sonraki başarılı kayda kadar kalır. Takılıyken her düzenleme yine bir otomatik deneme kurar
+   (ad düzelince kayıt kendiliğinden olur) ama durum alanı "Kaydediliyor…" demez, Kaydet birincil kalır (amber ↔ ikincil gidip gelmez),
+   sessiz ikinci deneme yapılmaz ve hata satırı yalnız metni değişince yeniden yazılır. Çevrimdışıyken de aynı (bekliyorMu false).
+   404 (proje başka yerde silindi) 409 gibi kilitler: Yeniden dene hiç başarılı olamaz, tek yol Kopya olarak kaydet (kilitTip 'yok').
+   Aynı anda tek PUT: istek sürerken gelen elle/dene/dlg isteği sıraya girer (son gelen kalır; yerine geçilenin sonra'sı 'mesgul' alır).
+   yokEt (proje kapandı): süren ve sıradaki isteklerin sonra'sı {durum:'eski'} ile bir kez çağrılır (meşgul düğme açık kalmaz). */
 function otoKur(o){
   var Z=o.zaman,GEC=typeof o.gecikme==='number'?o.gecikme:OTO_MS,KON=typeof o.kontrol==='number'?o.kontrol:KONTROL_MS,oto=o.oto!==false;
-  var s={durum:'temiz',z:0,imza:null,deneme:0,ucus:null,sira:null,kilit:false,bitti:false,ilkOk:false};
+  var s={durum:'temiz',z:0,imza:null,deneme:0,ucus:null,sira:null,kilit:false,kilitTip:'',takili:'',bitti:false,ilkOk:false};
   function f(ad){return typeof o[ad]==='function'?o[ad]:function(){}}
   var yenile=f('yenile');
   function iptal(){if(s.z){Z.clear(s.z);s.z=0}}
   function zamanla(ms){iptal();s.durum='zaman';s.z=Z.set(calis,ms)}
   function kirli(){return !!o.kirliMi()}
+  function cevrimici(){return o.cevrimici()!==false}
   function degisti(){
     if(s.bitti||s.kilit)return;
-    if(!kirli()){s.imza=null;if(!s.ucus){iptal();s.durum='temiz'}return}
+    if(!kirli()){
+      s.imza=null;
+      if(!s.ucus){iptal();s.durum='temiz';if(s.takili){s.takili='';f('hataKaldir')()}}   // geri alındı: kaydedilecek bir şey yok
+      return;
+    }
     var i=o.imza();if(i===s.imza)return;
     s.imza=i;s.deneme=0;
     if(!oto||s.durum==='durdu')return;   // oturum/yetki düştüyse yalnız elle (kabuk genelHata bir kez)
@@ -102,7 +131,7 @@ function otoKur(o){
   function calis(){
     s.z=0;if(s.bitti||s.kilit)return;
     if(!kirli()){s.durum='temiz';yenile();return}
-    if(!o.cevrimici()){s.durum='cevrimdisi';yenile();return}
+    if(!cevrimici()){s.durum='cevrimdisi';yenile();return}
     if(s.ucus||o.engel()){s.durum='bekle';s.z=Z.set(calis,KON);yenile();return}
     baslat('oto',null,null);
   }
@@ -119,13 +148,14 @@ function otoKur(o){
     r=r&&typeof r==='object'?r:{durum:'genel'};
     var kip=u?u.kip:'oto';
     if(u&&typeof u.sonra==='function')u.sonra(r,j);
-    if(r.durum==='cakisma'){
-      s.kilit=true;iptal();s.durum='kilit';
+    var silindi=r.durum==='hata'&&!!j&&j._s===404;
+    if(r.durum==='cakisma'||silindi){
+      s.kilit=true;s.kilitTip=silindi?'yok':'cakisma';s.takili='';iptal();s.durum='kilit';
       var q=s.sira;s.sira=null;if(q&&typeof q.sonra==='function')q.sonra({durum:'kilit'});
-      f('kilitle')();yenile();return;
+      f('kilitle')(s.kilitTip);yenile();return;
     }
     if(r.durum==='ok'){
-      s.deneme=0;f('hataKaldir')();
+      s.deneme=0;s.takili='';f('hataKaldir')();
       if(kip==='oto'&&!s.ilkOk){s.ilkOk=true;f('ilkOto')()}
       if(siradaki())return;
       if(kirli()&&oto)zamanla(GEC);else s.durum='temiz';
@@ -134,10 +164,14 @@ function otoKur(o){
     if(siradaki())return;
     if(r.durum==='eski'||r.durum==='ornek'){s.durum='temiz';yenile();return}
     if(r.durum==='mesgul'){if(oto&&kirli())zamanla(KON);yenile();return}
-    if(r.durum==='yerel'){s.durum='yerel';yenile();return}
+    if(r.durum==='yerel'){
+      s.durum='yerel';s.takili='yerel';
+      if(kip==='oto'||kip==='dene')f('hataGoster')(r,j);   // neden bir kez görünür (elle: kaydet bildirdi ve ad kutusuna odakladı)
+      yenile();return;
+    }
     if(r.durum==='genel'&&j&&j._s){s.durum='durdu';if(kip!=='elle')f('genelHata')(j);yenile();return}   // oturum/yetki: denemek yararsız
-    if(kip==='oto'&&s.deneme<1){s.deneme++;zamanla(GEC);yenile();return}   // sessiz tek yeniden deneme
-    s.durum='hata';
+    if(kip==='oto'&&s.deneme<1&&s.takili!=='hata'){s.deneme++;zamanla(GEC);yenile();return}   // sessiz tek yeniden deneme
+    s.durum='hata';s.takili='hata';
     if(kip==='oto'||kip==='dene')f('hataGoster')(r,j);   // elle: kaydet bildirdi; dlg: pencere gösterir
     yenile();
   }
@@ -154,14 +188,20 @@ function otoKur(o){
   }
   return {
     degisti:degisti,iste:iste,
-    cevrimici:function(){if(s.bitti||s.kilit||!oto||s.ucus)return;if((s.durum==='cevrimdisi'||s.durum==='hata')&&kirli())zamanla(CEVRIMICI_MS)},
-    /* kayıt durum alanı: otomatik kayıt yakında ya da sürüyor ("Kaydediliyor…") */
-    bekliyorMu:function(){return oto&&!s.kilit&&(s.durum==='zaman'||s.durum==='ucus')},
+    cevrimici:function(){if(s.bitti||s.kilit||!oto||s.ucus)return;if((s.durum==='cevrimdisi'||s.takili==='hata')&&kirli())zamanla(CEVRIMICI_MS)},
+    /* kayıt durum alanı: otomatik kayıt yakında ya da sürüyor ("Kaydediliyor…"); takılıyken ya da çevrimdışıyken hayır */
+    bekliyorMu:function(){return oto&&!s.kilit&&!s.takili&&cevrimici()&&(s.durum==='zaman'||s.durum==='ucus')},
     /* Kaydet'in birincil olması gerekir mi: otomatik kayıt yoksa ya da takıldıysa (kilitte asla) */
-    elleGerek:function(){return !s.kilit&&(!oto||s.durum==='hata'||s.durum==='yerel'||s.durum==='durdu'||s.durum==='cevrimdisi')},
+    elleGerek:function(){return !s.kilit&&(!oto||!!s.takili||!cevrimici()||s.durum==='durdu'||s.durum==='cevrimdisi')},
     kilitliMi:function(){return s.kilit},
+    kilitTip:function(){return s.kilitTip},
     durum:function(){return s.durum},
-    yokEt:function(){s.bitti=true;iptal();s.sira=null}
+    yokEt:function(){
+      if(s.bitti)return;
+      s.bitti=true;iptal();
+      var u=s.ucus,q=s.sira;s.ucus=null;s.sira=null;
+      [u,q].forEach(function(x){if(x&&typeof x.sonra==='function')x.sonra({durum:'eski'})});
+    }
   };
 }
 /* Kopyadan sonra açılan proje "Kaydedildi · SS:DD" ile açılır (modül düzeyi: kur her projede yeniden çağrılır) */
@@ -174,7 +214,7 @@ function kur(o){
   var d=o.belge,g=o.kok,dil=o.dil==='en'?'en':'tr',oto=o.oto!==false;
   function T(k,p){return metin(dil,k,p)}
   var kd=o.kayitDurum,kb=o.kaydetB,cak=o.cakisma,yenB=o.yenidenB,terkDlg=o.terkDlg,terkB=o.terkKaydet;
-  var hataEl=null,terkHata=null,kopyaHata=null,yok=false,dinle=[];
+  var hataEl=null,hataAnahtar='',terkHata=null,kopyaHata=null,kopyaId=null,yok=false,dinle=[];
   function on(h,olay,fn,yak){if(!h||typeof h.addEventListener!=='function')return;h.addEventListener(olay,fn,yak);dinle.push([h,olay,fn,yak])}
   function duyur(m){if(m&&g&&typeof g.ckDuyur==='function')g.ckDuyur(m)}
   function canli(v){if(kd)kd.setAttribute('aria-live',v)}
@@ -202,16 +242,21 @@ function kur(o){
     canli('polite');
     A.iste('elle',b||kb,null);
   }
-  /* ---- otomatik kayıt hatası: çakışma bandının hemen üstünde tek satır (role=alert), "Yeniden dene" ---- */
+  /* ---- otomatik kayıt hatası: çakışma bandının hemen üstünde tek satır (role=alert), "Yeniden dene" ----
+     inceleme: metin + kod aynıysa satır yeniden yazılmaz (role=alert her düzenlemede yeniden duyurulmaz). Yerel doğrulama hatasında
+     (ör. boş ad) neden yazılır, eylem yok (Yeniden dene işe yaramaz; ad düzelince otomatik kayıt kendiliğinden olur). */
   function hataGoster(r,j){
     if(yok)return;
-    var odak=icinde(hataEl);
-    hataEl=o.durumYaz(hataEl,'hata',hataMetni(r,j),hataKod(r,j),{yazi:T('yeniden_dene'),fn:dene},{baslik:T('hata_b'),satir:true});
+    var yerelP=!!r&&r.durum==='yerel',m=hataMetni(r,j),kod=hataKod(r,j),an=(yerelP?'y':'h')+'|'+m+'|'+(kod||'');
+    if(hataEl&&hataEl.parentNode&&an===hataAnahtar)return;
+    var odak=icinde(hataEl);hataAnahtar=an;
+    hataEl=o.durumYaz(hataEl,'hata',m,kod,yerelP?null:{yazi:T('yeniden_dene'),fn:dene},{baslik:T('hata_b'),satir:true});
     hataEl.className+=' ed-ky-uyari ed-ky-hata';hataEl.id='ed-ky-hata';
     if(!hataEl.parentNode&&cak&&cak.parentNode)cak.parentNode.insertBefore(hataEl,cak);
     if(odak){var bb=hataEl.querySelector('button');if(bb)bb.focus()}
   }
   function hataKaldir(){
+    hataAnahtar='';
     if(!hataEl)return;
     var odak=icinde(hataEl);kaldir(hataEl);hataEl=null;
     if(odak&&kb)kb.focus();   // Yeniden dene başarılı: odak düşmez, Kaydet'e geçer
@@ -223,24 +268,28 @@ function kur(o){
     var bitir=b?o.surenKur(b,T('kaydediliyor')):function(){};
     if(!A.iste('dene',kb,function(){bitir()}))bitir();
   }
-  /* ---- 409 çakışma: bant (durumKur satır) + Kopya olarak kaydet (birincil) + Sayfayı yenile; Kaydet kilitli ---- */
-  function kilitle(){
+  /* ---- 409 çakışma: bant (durumKur satır) + Kopya olarak kaydet (birincil) + Sayfayı yenile; Kaydet kilitli ----
+     inceleme: tip 'yok' (404, proje başka yerde silindi): aynı bant "Bu proje artık yok" + yalnız Kopya olarak kaydet (yeniden açılacak
+     proje yok); bandı burada görünür yaparız (editor.js yalnız 409'da açar). */
+  function kilitle(tip){
     if(yok)return;
+    var silindi=tip==='yok';
     hataKaldir();
     if(cak){
-      o.durumYaz(cak,'hata',T('cakisma_m'),null,{yazi:T('kopya'),fn:kopya},{baslik:T('cakisma_b'),satir:true});
+      o.durumYaz(cak,'hata',T(silindi?'silindi_m':'cakisma_m'),null,{yazi:T('kopya'),fn:kopya},{baslik:T(silindi?'silindi_b':'cakisma_b'),satir:true});
       cak.className+=' ed-ky-uyari ed-ky-cakisma';
       var mt=cak.querySelector('.ck-uyari__metin');if(mt)mt.id='ed-ky-neden';
       var ey=cak.querySelector('.ck-uyari__eylem'),kopB=ey&&ey.querySelector('button');
       if(kopB){kopB.className='btn btn-ana btn-kucuk';kopB.id='ed-ky-kopya';kopB.setAttribute('data-birincil','')}
-      if(yenB&&ey){yenB.textContent=T('yenile');yenB.className='btn btn-cizgi btn-kucuk';ey.appendChild(yenB)}
+      if(yenB&&ey&&!silindi){yenB.textContent=T('yenile');yenB.className='btn btn-cizgi btn-kucuk';ey.appendChild(yenB)}
+      cak.hidden=false;
     }
     if(kb){kb.setAttribute('aria-disabled','true');kb.setAttribute('aria-describedby','ed-ky-neden')}
     if(terkB)terkB.hidden=true;
     if(g&&typeof g.smcBirincil==='function')g.smcBirincil();
   }
   function kilitSoyle(){
-    duyur(T('kilit_duyuru'));
+    duyur(T(A.kilitTip()==='yok'?'kilit_yok_duyuru':'kilit_duyuru'));
     var k=d.getElementById('ed-ky-kopya');if(k&&typeof k.focus==='function')k.focus();
   }
   /* pasif Kaydet'e tıklama sessiz kalmaz: kit aria-disabled tıklamasını document yakalamada keser, pencere yakalamada açıklanır */
@@ -249,8 +298,11 @@ function kur(o){
     if(!t||t!==kb||!A.kilitliMi())return;
     ev.preventDefault();ev.stopPropagation();kilitSoyle();
   },true);
+  /* inceleme: kopya kaydedildiyse (açılışı ağ yüzünden düşse bile) ikinci tıklama yeni POST atmaz (kota): düğme "Kopyayı aç" olur
+     ve yalnız kopyayı açar. 50 proje sınırında metin yolu söyler, düğme birincil vurgusunu bırakır (yeniden denemek tek başına yetmez). */
   function kopya(ev){
     var b=ev&&ev.currentTarget;if(yok||!b||o.bosMu(b))return;
+    if(kopyaId){KOPYA.bekleyen={id:kopyaId};o.ac(kopyaId);return}
     var v=o.kopyaVeri();if(!v||!v.json)return;
     var ad=kopyaAd(v.ad,dil,o.adMax);
     kaldir(kopyaHata);kopyaHata=null;
@@ -258,16 +310,23 @@ function kur(o){
     o.istek('/app/editor','POST',{ad:ad,json:v.json}).then(function(j){
       bitir();if(yok)return;
       if(j&&j._s===200&&j.proje&&j.proje.id){
-        KOPYA.bekleyen={id:j.proje.id};duyur(T('kopya_ok',{ad:ad}));o.ac(j.proje.id);return;
+        kopyaId=j.proje.id;b.textContent=T('kopya_ac');
+        KOPYA.bekleyen={id:kopyaId};duyur(T('kopya_ok',{ad:ad}));o.ac(kopyaId);return;
       }
+      var limit=!!j&&j._s===429&&j.error==='limit';
       if(!j||j._s===401||(j._s===403&&j.error!=='varlik'))o.genelHata(j||{});
       /* hata bandın içinde (role=alert bölgesi), eylemlerin üstünde; kod yalnız ck-durum__kod */
       kopyaHata=d.createElement('div');kopyaHata.className='ed-ky-kopya-hata';
-      var p1=d.createElement('p');p1.className='ck-uyari__metin';p1.textContent=T('kopya_hata',{m:o.eylemsiz(o.hataMetin(j||{}))});
+      var p1=d.createElement('p');p1.className='ck-uyari__metin';
+      p1.textContent=limit?T('kopya_limit',{max:typeof j.max==='number'?j.max:50}):T('kopya_hata',{m:o.eylemsiz(o.hataMetin(j||{}))});
       var p2=d.createElement('p');p2.className='ck-durum__kod';p2.textContent=o.kodMetin(o.hataKod(j||{}));
       kopyaHata.appendChild(p1);kopyaHata.appendChild(p2);
       var ey=cak&&cak.querySelector('.ck-uyari__eylem');
       if(ey&&ey.parentNode)ey.parentNode.insertBefore(kopyaHata,ey);
+      if(limit&&b.hasAttribute('data-birincil')){
+        b.className='btn btn-cizgi btn-kucuk';b.removeAttribute('data-birincil');b.removeAttribute('data-ck-birincil');
+        if(g&&typeof g.smcBirincil==='function')g.smcBirincil();
+      }
     });
   }
   /* ---- #dlg-ed-terk: "Kaydet ve çık" ---- */
@@ -277,9 +336,9 @@ function kur(o){
   }
   function terkHataKaldir(){kaldir(terkHata);terkHata=null}
   function terkHataGoster(r,j){
-    var cak409=!!r&&(r.durum==='kilit'||r.durum==='cakisma');
-    if(cak409&&terkB)terkB.hidden=true;   // kayıt artık olmaz: tek yol Vazgeç → bantta Kopya olarak kaydet
-    var m=cak409?T('terk_cakisma'):hataMetni(r,j),kod=cak409?null:hataKod(r,j);
+    var kt=!!r&&(r.durum==='kilit'||r.durum==='cakisma')?(A.kilitTip()||'cakisma'):(!!r&&r.durum==='hata'&&!!j&&j._s===404?'yok':'');
+    if(kt&&terkB)terkB.hidden=true;   // kayıt artık olmaz: tek yol Vazgeç → bantta Kopya olarak kaydet
+    var m=kt==='yok'?T('terk_yok'):kt?T('terk_cakisma'):hataMetni(r,j),kod=kt?null:hataKod(r,j);
     terkHata=o.durumYaz(terkHata,'hata',m,kod,null,{baslik:T('terk_hata_b'),satir:true});
     terkHata.className+=' ed-ky-terk-hata';
     var alt=terkDlg&&terkDlg.querySelector('.dlg-alt');

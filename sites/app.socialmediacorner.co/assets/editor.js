@@ -1,4 +1,4 @@
-/* editor.js?v=f35 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f36 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -55,6 +55,8 @@
      bildirim vermez, ad kutusuna yazmaz, 409'da odağı çekmez; 'sessiz' (Kaydet ve çık / Yeniden dene) sonucu çağırana bırakır; her
      yol bitti'yi bir kez çağırır. Süren klip yüklemesi (yukSay) ve dışa aktarma (DS) otomatik kaydı bekletir. Kaydet düğmesi ve ⌘S
      KY.elle; terkSor KY.terkHazirla (üçüncü düğme "Kaydet ve çık"), terkGec ortak çıkış yolu.
+   f36 (UX adım 10 inceleme): otomatik kayıtta boyut sınırı uyarısı proje başına bir kez (elle kayıtta eskisi gibi); takılı kayıt,
+     404 kilidi, kopyayı yeniden açma ve proje kapanınca "Kaydet ve çık" meşguliyeti editor-kayit.js f2'de. ?v yayın öncesi bir kez daha artırıldı.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1335,7 +1337,7 @@ function basla(a){
        yerSira dosya yükleme partisi (yer tutucu satırlar), secSecim kütüphane seçicisinde çoklu seçim sırası */
     var yeniKilit=false;   // UX adım 2 (E2, I04): liste hatasında "Yeni proje" (ve listeye bırakma) liste gelene kadar kapalı
     var YY=yerelYigin(),geriTus=null,silZ=0,bolZ=0,bekleyen=null,surukleSay=0,kaplamaEl=null,yerParti=0;
-    var KY=null,yukSay=0;   // UX adım 10 (E10): güvenli kayıt (editor-kayit.js, proje başına) + süren klip yükleme partisi sayısı
+    var KY=null,yukSay=0,boyutOto=null;   // UX adım 10 (E10): güvenli kayıt (editor-kayit.js, proje başına) + süren klip yükleme partisi sayısı + boyut uyarısı otomatik kayıtta gösterilen proje
     /* E6b: iptal edilebilir yükleme (yukleKur; önkoşul yoksa null → V.yukle). IZ: görsel zaman çizelgesi (editor-iz.js; yoksa liste yedeği) */
     var yukleIptalli=yukleKur({V:V,xhr:yukleXhr(kok),taban:function(){return apiTaban(d)},jeton:function(){return jetonOku(kok)}});
     var IZ=kok.smcEditorIz&&typeof kok.smcEditorIz.kur==='function'?kok.smcEditorIz:null;
@@ -2582,7 +2584,8 @@ function basla(a){
           /* inceleme: aynı dakikada ikinci kayıtta metin değişmez, aria-live duyurmaz; kısa boşaltıp yeniden yazılır (kutu sabit ölçülü, kayma yok) */
           if(kdEl&&kdEl.textContent===kdOnce&&kdOnce){kdEl.textContent='';setTimeout(function(){if(kdEl.isConnected&&U.kayitDurum===kdEl)kirliKur()},120)}
           if(AI)AI.kaydedildi();
-          if(bd.uyari&&!oto)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari');   // E10: otomatik turda her kayıtta bant açılmaz
+          // E10 inceleme: otomatik turda boyut uyarısı proje başına bir kez (her kayıtta bant açılmaz; elle kayıtta eskisi gibi her sefer)
+          if(bd.uyari&&(!oto||boyutOto!==p)){if(oto)boyutOto=p;a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari')}
           son(y,j);return;
         }
         son(y,j);   // E10: 409'da editor-kayit bandı doldurur ve Kaydet'i kilitler (band aşağıda görünür olur)

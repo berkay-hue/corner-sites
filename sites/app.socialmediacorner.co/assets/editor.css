@@ -1,4 +1,4 @@
-/* editor.css?v=f21 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f22 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -15,6 +15,7 @@
    f20: içerik f19 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f19 yerel ölçümde çağrıldı).
    f21 (UX adım 10 / E10): otomatik kayıt hatası ve 409 bandı kit uyarı satırı (editor-kayit.js durumKur); gizliyken yer tutmaz,
      kopya hatası bandın içinde, terk penceresindeki kayıt hatası metinle düğmeler arasında.
+   f22: içerik f21 ile aynı; ?v yayın öncesi bir kez daha artırıldı (f21 yerel ölçümde çağrıldı).
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif

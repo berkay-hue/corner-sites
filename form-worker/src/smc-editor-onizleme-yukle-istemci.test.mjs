@@ -465,14 +465,14 @@ test('CSS (editor.css son bölüm): yükleme alanı tuvalle aynı hücre, koyu z
   assert.match(oku('assets/tokens.css'), /--renk-gc-gece-bg:#0b1622;/);
 });
 
-test('?v: editor.js f35, editor.css f21, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f35 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f21 '));
+test('?v: editor.js f36, editor.css f22, editor-disa-pencere.js f13 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(ED.startsWith('/* editor.js?v=f36 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f22 '));
   assert.ok(oku('assets/editor-disa-pencere.js').startsWith('/* editor-disa-pencere.js?v=f13 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f35" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor.css?v=f21"').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.js?v=f36" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.css?v=f22"').length - 1, 1, f);
     assert.equal(h.split('/assets/editor-disa-pencere.js?v=f13" defer').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f3[0-3]"|\/assets\/editor\.css\?v=f1[6-9]"|\/assets\/editor-disa-pencere\.js\?v=f1[0-2]"/.test(h), f + ' eski ?v');
   }

@@ -124,8 +124,8 @@ test('kayıt başarısı: saat durum alanına yazılır, kabuk bandına "Kaydedi
   const i = ciplak.indexOf('S.kayitSaat=saatYaz();');
   assert.ok(i > 0 && i < ciplak.indexOf('S.kaydedildi=true;kirliKur();', i), 'saat kirliKur’dan önce');
   assert.ok(ciplak.includes("S.kaydedildi=false;S.kayitSaat='';"), 'proje açılınca sıfırlanır');
-  // E10: otomatik turda boyut uyarısı her kayıtta bant açmaz; elle kayıtta yine bildirilir
-  assert.ok(ciplak.includes("if(bd.uyari&&!oto)a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari')"));
+  // E10: otomatik turda boyut uyarısı proje başına bir kez (her kayıtta bant açmaz); elle kayıtta her sefer bildirilir
+  assert.ok(ciplak.includes("if(bd.uyari&&(!oto||boyutOto!==p)){if(oto)boyutOto=p;a.bildir(T('boyut_uyari',{b:bd.bayt,m:bd.max}),'uyari')}"));
   assert.ok(/new Intl\.DateTimeFormat\(DIL==='en'\?'en-GB':'tr-TR',\{hour:'2-digit',minute:'2-digit'\}\)/.test(ciplak));
   assert.ok(yorumsuz(islev(ED, 'saatYaz')).includes("try{return SF?SF.format(new Date()):''}catch(_){return ''}"), 'Intl yoksa boş → düz "Kaydedildi"');
 });
@@ -174,12 +174,12 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
 });
 
 test('?v: editor.css f16, editor.js f24, editor-ai-panel.js f7 — başlıklar ve TR/EN sayfalarda tek', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f21 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f35 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f22 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f36 '));
   assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f8 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor.css?v=f21"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f35" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.css?v=f22"').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f36" defer').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor-ai-panel.js?v=f8" defer').length - 1, 1, dil);
     assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }
