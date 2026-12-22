@@ -24,7 +24,7 @@
 
 :root{
   /* v2 "komuta merkezi" (b1, 05.12): ADLAR aynı, DEĞERLER yeni. Nötr gri krom + beyaz çalışma yüzeyi;
-     amber (#ffb71b, 08.12) yalnız seçim ve "Üret" dolgusu; amber üstü metin koyu (--on-accent); birincil düğmeler mürekkep (--eylem). */
+     amber (#ffb71b, 08.12) yalnız seçim ve "Üret" dolgusu; amber üstü metin koyu (--on-accent); tehlike dolgusu üstü metin --on-danger (açık beyaz, koyu koyu; AA ≥4,5); birincil düğmeler mürekkep (--eylem). */
   /* Yüzey: tuval (krom), çalışma yüzeyi, gömük zemin */
   --bg:#f4f4f6;--surface:#ffffff;--sunken:#ebebef;
   /* Metin: gövde/başlık, ikincil, ipucu-KVKK-yer tutucu; mürekkep düğmenin üstüne gelince */
@@ -35,7 +35,7 @@
   /* Vurgu: dolgu (amber, beyazda 1,74:1 → yalnız dolgu), metin/işaret (strong, beyazda ≥4,5:1), bilgi notu zemini (soft), düğme metni */
   --accent:#ffb71b;--accent-strong:#8a5a00;--accent-soft:#fff4d6;--on-accent:#1f1600;
   /* Durum: başarı, uyarı (ÖRNEK bandı), hata; metin + yumuşak zemin */
-  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#a3250a;--warn-soft:#fdebe7;--danger:#b0163c;--danger-soft:#fdedf1;
+  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#a3250a;--warn-soft:#fdebe7;--danger:#b0163c;--danger-soft:#fdedf1;--on-danger:#ffffff;
   /* Yumuşak zemin üstü metin (aynı ton, ≥4,5:1); seçim işareti nötr mürekkep (amber yalnız dolgu) */
   --ok-on-soft:#0a5136;--warn-on-soft:#761d0a;--danger-on-soft:#810e2b;--info-on-soft:var(--accent-strong);--sel-mark:var(--ink);
   /* Ters blok: balon, toast, "ekip / hizmet"; içinde --edge yerine --ters-edge */
@@ -140,7 +140,7 @@
     --ink-hover:#ffffff;
     --line:#27272c;--edge:#72727c;
     --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
-    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;
+    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;--on-danger:#141417;
     --ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9;
     --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
     --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
@@ -158,7 +158,7 @@
   --ink-hover:#ffffff;
   --line:#27272c;--edge:#72727c;
   --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
-  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;
+  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;--on-danger:#141417;
     --ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9;
   --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
@@ -199,7 +199,7 @@
     --ink:CanvasText;--ink2:CanvasText;--ink3:CanvasText;--ink-hover:CanvasText;
     --line:CanvasText;--edge:CanvasText;
     --accent:Highlight;--accent-strong:LinkText;--accent-soft:Canvas;--on-accent:HighlightText;--accent-isaret:Highlight;
-    --ok:CanvasText;--ok-soft:Canvas;--warn:CanvasText;--warn-soft:Canvas;--danger:CanvasText;--danger-soft:Canvas;
+    --ok:CanvasText;--ok-soft:Canvas;--warn:CanvasText;--warn-soft:Canvas;--danger:CanvasText;--danger-soft:Canvas;--on-danger:Canvas;
     --ok-on-soft:CanvasText;--warn-on-soft:CanvasText;--danger-on-soft:CanvasText;--info-on-soft:CanvasText;--sel-mark:CanvasText;
     --ters-bg:Canvas;--ters-ink:CanvasText;--ters-ink2:CanvasText;--ters-accent:LinkText;--ters-edge:CanvasText;
     --ck-focus:Highlight;--focus:Highlight;
