@@ -242,7 +242,7 @@ test("c1: K2 sınıfları, gizleme, dokunma hedefi, forced-colors; diyalog kural
   const fc = CSS.slice(CSS.indexOf("@media (forced-colors:active)"));
   assert.ok(/\.vk-kota-yon[^{]*\{border:1px solid CanvasText\}/.test(fc));
   assert.ok(/\.vk-copk \.btn[^{]*\{min-height:var\(--dokunma\)\}/.test(CSS));
-  assert.ok(/\.vk-copk \.btn-tehlike[^{]*\{background:ButtonFace;color:ButtonText;border:1px solid ButtonText\}/.test(fc),
-    "forced-colors: Kalıcı sil / Boşalt metni okunur (kit --danger→CanvasText)");
+  /* varlik.css f11: forced-colors'ta tehlike düğmesi kabuktan (--danger CanvasText zemin, --on-danger Canvas yazı); sayfa kuralı kalktı */
+  assert.ok(!/\.btn-tehlike/.test(fc), "forced-colors: .btn-tehlike sayfa kuralı yok, kabuk Canvas/CanvasText verir");
   assert.ok(CSS.includes('.vk-cop-liste[aria-busy="true"] .vk-cop-oge__govde{color:var(--ink3)}'));
 });
