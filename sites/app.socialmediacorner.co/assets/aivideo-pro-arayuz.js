@@ -5,6 +5,9 @@
    erişilebilir ad o sekmeden gelir (APG); şerit/sekme yoksa (eski düzen) yedek ad panelin kendi başlığıdır (#avp-baslik).
    Giriş: serbest istem (sohbet gibi), Pro rozeti, biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.
+   YOL §17 (?v=p8): bekleme aşama listesi (ol, aria-current="step"; çubuk yalnız ölçülebilir ilerlemede), İptal ck.onayla onayıyla;
+   hata ck-durum--hata (+ ck-durum__kod, hak satırı yalnız sunucu verdiyse), günlük sınır ck-uyari--uyari + "AI Video'ya geç";
+   durum(tur, metin, kod, eylem) bu dosyanın kendi kopyası (AI Video hattıyla dosya paylaşmaz).
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
    F19-11: beta etiketi sunucunun beta listesi VEYA SmcAvPro.bicimBilgi(id).beta (biçim üst verisi) ile konur (betaMi):
    burç ızgarası, ilk ne gördün, mum seç testi; worker eski beta listesini gönderse de etiket görünür.
@@ -30,7 +33,12 @@
       notGunluk: 'Günde en çok {n} Pro video.', notTur: 'En çok {n} inceleme turu.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
       bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', turHazirlik: 'Hazırlık', sahneSay: 'Sahne {i} / {n}',
-      iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.', kapatUyari: 'Sekmeyi kapatırsan iş kaldığı turdan sürer.',
+      iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
+      kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde bu tarayıcıda Viral Pro’yu yeniden açarsan kaldığı yerden sürer.',
+      iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et',
+      asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
+      kod: 'Kod: {k}', hakVar: '{n} ücretsiz yeniden deneme hakkın var.', hakYok: 'Ücretsiz yeniden deneme hakkın bitti; formdan yeni bir video başlatabilirsin.',
+      sinirBaslik: 'Bugünkü Pro video sınırı doldu', sinirNot: 'O zamana kadar AI Video ile devam edebilirsin.', avGec: 'AI Video’ya geç',
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
       sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Eldeki en iyi sürüm gösteriliyor.',
       taslakTavan: 'Bu videonun bütçe tavanı doldu; eldeki en iyi sürüm gösteriliyor.', taslakTur: 'İnceleme turları bitti; eldeki en iyi sürüm gösteriliyor.',
@@ -62,7 +70,12 @@
       notGunluk: 'Up to {n} Pro videos a day.', notTur: 'Up to {n} review rounds.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
       bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', turHazirlik: 'Preparation', sahneSay: 'Scene {i} / {n}',
-      iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.', kapatUyari: 'If you close the tab, the job resumes from its last round.',
+      iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
+      kapatUyari: 'If you close the tab, the job pauses; reopen Viral Pro in this browser within 24 hours and it picks up where it left off.',
+      iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going',
+      asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
+      kod: 'Code: {k}', hakVar: 'You have {n} free retry left.', hakYok: 'No free retries are left; you can start a new video from the form.',
+      sinirBaslik: 'Today’s Pro video limit is reached', sinirNot: 'Until then, you can keep going with AI Video.', avGec: 'Switch to AI Video',
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
       sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'Showing the best version so far.',
       taslakTavan: 'This video reached its budget cap; showing the best version so far.', taslakTur: 'All review rounds were used; showing the best version so far.',
@@ -227,25 +240,92 @@
       govde.appendChild(fm);
     }
 
-    /* ---- bekleme ---- */
+    /* ---- durum sözleşmesi (O12, Viral Pro kopyası; AI Video hattıyla dosya paylaşmaz) ----
+       durum(tur, metin, kod, eylem) → öğe. tur: 'hata' = ck-durum ck-durum--hata (role=alert, yalnız kullanıcı eyleminden sonra
+       gelen sonuçta), 'uyari' = ck-uyari ck-uyari--uyari (role=status; hata değil). metin: { baslik, metin, ek } (ek: veride varsa
+       ikinci satır, uydurulmaz). kod: iç kod yalnız hata kutusunun ck-durum__kod satırında görünür. eylem: [{ x, sinif, fn, birincil }];
+       data-birincil (amber) yalnız ilk birincile konur. */
+    function durum(tur, metin, kod, eylem) {
+      const uyari = tur === 'uyari', on = uyari ? 'ck-uyari' : 'ck-durum';
+      const k = el('div', uyari ? 'ck-uyari ck-uyari--uyari avp-uyari' : 'ck-durum ck-durum--hata avp-durum-kutu');
+      k.setAttribute('role', uyari ? 'status' : 'alert');
+      if (kod) k.setAttribute('data-kod', kod);
+      const ic = uyari ? el('div', 'ck-uyari__govde') : k;
+      ic.appendChild(el(uyari ? 'p' : 'h3', on + '__baslik', metin.baslik));
+      if (metin.metin) ic.appendChild(el('p', on + '__metin', metin.metin));
+      if (metin.ek) ic.appendChild(el('p', on + '__metin avp-durum-ek', metin.ek));
+      if (uyari) k.appendChild(ic);
+      const ey = el('div', on + '__eylem');
+      let birincil = false;
+      (eylem || []).forEach(a => {
+        const b = dugme(a.x, a.sinif || 'btn-cizgi', a.fn);
+        if (a.birincil && !birincil) { birincil = true; b.setAttribute('data-birincil', ''); }
+        ey.appendChild(b);
+      });
+      if (ey.firstChild) k.appendChild(ey);
+      if (kod && !uyari) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kod })));
+      return k;
+    }
+
+    /* ---- bekleme: aşama listesi (ol, etkin aşamada aria-current="step"); çubuk yalnız ölçülebilir ilerlemede görünür ---- */
+    const ASAMA = ['plan', 'sahne', 'cizim', 'inceleme'];
+    const ASAMA_NO = { yonet: 0, sahne: 1, temas: 2, imza: 3, elestiri: 3, bitti: ASAMA.length };
     function bekle(baslik) {
       temizle();
       const b = el('div', 'avp-bekle');
       b.setAttribute('aria-busy', 'true');
       G.tur = el('p', 'avp-tur', M.turHazirlik);
       G.adim = el('p', 'av-baslik avp-adim', baslik || '');
-      G.sahne = el('p', 'av-yazi avp-sahne'); G.sahne.hidden = true;
-      G.ilerleme = el('progress', 'ck-ilerleme av-ilerleme');
+      G.asamalar = el('ol', 'avp-asamalar');
+      G.asamalar.setAttribute('aria-label', M.asamaListe);
+      G.asama = ASAMA.map(a => {
+        const li = el('li', 'avp-asama'), ek = el('span', 'avp-asama-ek'), sr = el('span', 'sr');
+        li.setAttribute('data-durum', 'bekliyor');
+        li.appendChild(el('span', 'avp-asama-ad', M['a_' + a])); li.appendChild(ek); li.appendChild(sr);
+        G.asamalar.appendChild(li);
+        return { li, ek, sr };
+      });
+      G.asamaNo = -1;
+      G.ilerleme = el('progress', 'ck-ilerleme av-ilerleme avp-ilerleme');
+      G.ilerleme.hidden = true;
       G.mesaj = el('p', 'av-yazi avp-mesaj');
-      b.appendChild(G.tur); b.appendChild(G.adim); b.appendChild(G.sahne); b.appendChild(G.ilerleme); b.appendChild(G.mesaj);
+      b.appendChild(G.tur); b.appendChild(G.adim); b.appendChild(G.asamalar); b.appendChild(G.ilerleme); b.appendChild(G.mesaj);
       b.appendChild(el('p', 'av-yazi avp-not', M.notSure + ' ' + M.kapatUyari));
       const ey = el('div', 'av-eylem');
-      ey.appendChild(dugme(M.iptal, 'btn-cizgi', () => {   // sürücü sonraki adımı beklemeden durur; ekran hemen forma döner
-        aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); bas.focus();
-      }));
+      const no = kosu;
+      const ib = dugme(M.iptal, 'btn-cizgi', () => {
+        const yap = () => {   // onay geldiğinde iş hâlâ bu koşuysa: sürücü sonraki adımı beklemeden durur, ekran forma döner
+          if (!aktif || no !== kosu) return;
+          aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; form(M.iptalNot, false); bas.focus();
+        };
+        const O = w.ckOdak, ck = w.ck;
+        if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }   // kit yoksa eski davranış
+        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptal, iptal: M.iptalVazgec, tehlike: true, donus: [ib, bas] })
+          .then(ok => { if (ok) yap(); }, () => {});
+      });
+      ey.appendChild(ib);
       b.appendChild(ey);
       govde.appendChild(b);
       bas.textContent = M.bekleBaslik;
+    }
+    function asamaYaz(i) {
+      if (!G || !G.asama) return;
+      G.asamaNo = i;
+      G.asama.forEach((a, j) => {
+        const dr = i < 0 || j > i ? 'bekliyor' : j < i ? 'bitti' : 'etkin';
+        a.li.setAttribute('data-durum', dr);
+        if (dr === 'etkin') a.li.setAttribute('aria-current', 'step'); else a.li.removeAttribute('aria-current');
+        a.sr.textContent = dr === 'bitti' ? ' (' + M.asamaBitti + ')' : '';
+        if (dr !== 'etkin') a.ek.textContent = '';
+      });
+    }
+    function cubuk(max, deger) {
+      if (!G || !G.ilerleme) return;
+      if (max > 0) {
+        G.ilerleme.hidden = false; G.ilerleme.max = max; G.ilerleme.value = Math.max(0, Math.min(max, deger));
+        const a = G.asamaNo >= 0 && G.asamaNo < ASAMA.length ? M['a_' + ASAMA[G.asamaNo]] : M.asamaListe;
+        G.ilerleme.setAttribute('aria-label', a);
+      } else { G.ilerleme.hidden = true; G.ilerleme.removeAttribute('value'); }
     }
     function turYaz(v) {
       if (!G || !G.tur) return;
@@ -259,13 +339,13 @@
         if (!G || !G.adim) bekle();
         turYaz(v);
         if (G.adim.textContent !== v.metin) { G.adim.textContent = v.metin; duyur(v.metin); }
+        if (ASAMA_NO[v.adim] != null) asamaYaz(ASAMA_NO[v.adim]);   // devam/bekle: aşama değişmez
         if (v.adim === 'sahne' && v.sahne_n > 0) {
-          G.sahne.hidden = false;
-          G.sahne.textContent = f(M.sahneSay, { i: Math.min(v.sahne_i + 1, v.sahne_n), n: v.sahne_n });
-          G.ilerleme.max = v.sahne_n; G.ilerleme.value = v.sahne_i;
-        } else if (v.adim !== 'temas') { G.sahne.hidden = true; G.ilerleme.removeAttribute('value'); }
+          G.asama[1].ek.textContent = f(M.sahneSay, { i: Math.min(v.sahne_i + 1, v.sahne_n), n: v.sahne_n });
+          cubuk(v.sahne_n, v.sahne_i);
+        } else if (v.adim !== 'bekle') cubuk(0);   // çizim oranı 'ilerleme' olayıyla gelir; bekle'de çubuk olduğu gibi kalır
       } else if (tip === 'ilerleme' && G && G.ilerleme) {
-        G.ilerleme.max = 1; G.ilerleme.value = Math.max(0, Math.min(1, Number(v.oran) || 0));
+        cubuk(1, Number(v.oran) || 0);
       } else if (tip === 'mesaj' && G && G.mesaj) {
         G.mesaj.textContent = v.metin;
       } else if (tip === 'tur' && G && G.tur) {
@@ -277,24 +357,34 @@
       }
     }
 
-    /* ---- hata ---- */
+    /* ---- hata (C06) ve günlük sınır (C08) ---- */
+    const SINIR = { pro_gunluk: 1, tavan: 1 };   // sunucu sıfırlanma saati göndermez: metin "yarın" der, saat uydurulmaz
+    function aiVideoyaGec() {
+      const t = d.querySelector('.av-serit [role="tab"][data-av-sekme="ai-video"]');
+      if (t && !t.hidden) { t.click(); try { t.focus(); } catch (e) { /* yok */ } return; }
+      w.location.href = (t && t.getAttribute('href')) || (EN ? '/en/ai-video' : '/ai-video');
+    }
     function hata(h) {
       bas.textContent = M.baslik;
       if (h.kod === 'iptal') { form(M.iptalNot, false); bas.focus(); return; }
       temizle();
-      bas.textContent = M.hataBaslik;
-      const n = el('p', 'not not-hata', h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin);
-      n.setAttribute('role', 'alert');
-      govde.appendChild(n);
-      const ey = el('div', 'av-eylem');
-      if (h.is_id && Number(h.ek && h.ek.deneme_hak) > 0) {
-        const t = dugme(M.tekrar, 'btn-ana', () => calis(() => surucu.tekrar(h.is_id)));
-        t.setAttribute('data-birincil', '');
-        ey.appendChild(t);
+      if (SINIR[h.kod]) {   // C08: hata değil uyarı; birincil eylem AI Video sekmesine geçiş
+        govde.appendChild(durum('uyari', { baslik: M.sinirBaslik, metin: h.metin + ' ' + M.sinirNot }, h.kod, [
+          { x: M.avGec, sinif: 'btn-ana', fn: aiVideoyaGec, birincil: true },
+          { x: M.geri, fn: () => { surucu.temizle(); form(h.metin, false); bas.focus(); } },
+        ]));
+        bas.focus();
+        return;
       }
-      if (sonR) { const x = sonR; ey.appendChild(dugme(M.sonucaDon, 'btn-cizgi', () => son(x))); }   // revize hatası: önceki sonuç kaybolmaz
-      ey.appendChild(dugme(M.geri, 'btn-cizgi', () => { surucu.temizle(); bas.textContent = M.baslik; form(); }));
-      govde.appendChild(ey);
+      const hak = h.ek && h.ek.deneme_hak != null && Number.isFinite(Number(h.ek.deneme_hak)) ? Number(h.ek.deneme_hak) : null;
+      const yeniden = !!h.is_id && hak > 0;
+      const ey = [];
+      if (yeniden) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(h.is_id)), birincil: true });
+      if (sonR) { const x = sonR; ey.push({ x: M.sonucaDon, fn: () => son(x) }); }   // revize hatası: önceki sonuç kaybolmaz
+      ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); bas.textContent = M.baslik; form(); }, birincil: !yeniden });
+      const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız sunucu verdiyse
+      const metin = h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin;
+      govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek }, h.kod, ey));
       bas.focus();
     }
 

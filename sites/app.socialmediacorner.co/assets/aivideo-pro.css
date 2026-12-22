@@ -1,4 +1,4 @@
-/* F19-9 Viral Pro arayüzü (aivideo-pro-arayuz.js); E2 (p5): AI Video › Viral Pro sekmesinin #avp-panel'i, kart çerçevesi yok, tam genişlik. Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
+/* F19-9 Viral Pro arayüzü (aivideo-pro-arayuz.js); p7: aşama listesi + hata/sınır kutuları; E2 (p5): AI Video › Viral Pro sekmesinin #avp-panel'i, kart çerçevesi yok, tam genişlik. Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
    Yalnız Pro kapısını geçen hesapta yüklenir (aivideo-vp-kapi.js). Görünürlük hidden özniteliğiyle. */
 .avp-panel{display:grid;justify-items:start;gap:var(--s3);min-width:0;padding-block:var(--s2)}
 .avp-panel>*{max-width:100%}
@@ -15,7 +15,24 @@
 .avp-bekle{display:grid;gap:var(--s2);min-width:0}
 .avp-tur{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);letter-spacing:var(--ck-tr-etiket);text-transform:uppercase}
 .avp-adim{margin:0}
-.avp-sahne,.avp-mesaj{margin:0}
+/* Aşama listesi (p7): Plan › Sahneler › Çizim › İnceleme; durum data-durum ile, etkin aşamada aria-current="step" */
+/* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (hidden) */
+.avp-asamalar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin:0;padding:0;list-style:none;color:var(--ink2);font:var(--t-13)}
+.avp-asama{display:inline-flex;align-items:center;gap:var(--s1);min-width:0}
+.avp-asama::before{content:"";flex:none;width:.625rem;height:.625rem;border:2px solid var(--line);border-radius:var(--r-hap)}
+.avp-asama[data-durum="bitti"]::before{border-color:var(--ink2);background:var(--ink2)}
+.avp-asama[data-durum="etkin"]{color:var(--ink);font-weight:var(--w-600)}
+.avp-asama[data-durum="etkin"]::before{border-color:var(--ink);animation:avp-nabiz var(--ck-dongu-parilti) ease-in-out infinite}
+.avp-asama-ek{font-weight:var(--w-400);color:var(--ink2);font-variant-numeric:tabular-nums}
+.avp-asama-ek:empty{display:none}
+@keyframes avp-nabiz{50%{opacity:.35}}
+.avp-ilerleme[hidden]{display:none}
+.avp-mesaj{margin:0}
+/* Hata (ck-durum--hata) ve günlük sınır (ck-uyari--uyari) kutuları: kit bileşeni, panelde tam genişlik; dar ekranda düğmeler alta iner */
+.avp-durum-kutu{justify-self:stretch}
+.avp-durum-ek{font-variant-numeric:tabular-nums}
+.avp-uyari{flex-wrap:wrap;justify-self:stretch}
+.avp-uyari>.ck-uyari__eylem{flex-basis:100%}
 .avp-mesaj{min-height:1.5em;color:var(--ink2)}
 .avp-onizleme{display:grid;justify-items:center;min-width:0}
 .avp-sonuc-izgara>.avp-onizleme{grid-area:auto}   /* aivideo.css ≥1024px .av-onizleme{grid-area:on} bu ızgarada yok: örtük satır/sütun açmasın */
@@ -25,7 +42,7 @@
 .avp-yayin{display:grid;gap:var(--s3);min-width:0}
 .avp-yayin:empty{display:none}
 .avp-govde .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
-@media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-sonuc-ozet::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-sonuc-ozet::before{transition:none}.avp-asama[data-durum="etkin"]::before{animation:none}}
 /* Sonuç paneli (details, varsayılan açık): rozet + neden + başlık/puan/süre; kapalıyken tek satır */
 /* Geniş ekranda önizleme | eylemler + bilgi + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
 .avp-sonuc{display:grid;gap:var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
@@ -76,4 +93,4 @@
   .avp-sonuc-izgara{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
   .avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}
 }
-@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}}
+@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}}
