@@ -2,6 +2,22 @@
 
 Biçim: anlamsal sürüm (ENTEGRASYON.md §4). En yeni üstte.
 
+## 1.3.1 — 22.12.2026
+
+Yama (yalnız `js/bilesenler.js`; token, sınıf ve CSS değişmez, geriye uyumlu). SMC Kütüphane puan turunda bulundu.
+
+- **Toast canlı bölgesi:** eylemli toast'ta metin noktalamayla (`. ! ? … :`) bitiyorsa araya ikinci nokta girmez
+  ("Taşındı.. Geri al düğmesi bildirimde." → "Taşındı. Geri al düğmesi bildirimde."). Görünen metin aynı.
+- **Açılır panel klavyesi:** panel açıkken tetikleyicide ↓ kapalıyken gittiği yere (paneldeki ilk odaklanabilir;
+  `-liste`'de ilk öğe), ↑ son `.ck-acilir__oge`'ye odaklanır (önceden açıkken hiçbir şey yapmıyordu; Enter ile açan
+  kullanıcı öğelere oklarla geçemiyordu). Panelde odak bir öğedeyken Home/End ilk/son öğe. Kapalı paneldeki ↓ hedefi
+  1.3.0 ile aynı: özniteliksiz panelde öğelerden önceki kontrol (hesap menüsündeki tema seçici) atlanmaz.
+- **İsteğe bağlı `data-ck-acilir-liste`:** salt eylem listesi olan panellerde (⋯ menüsü, Sırala) tetikleyiciye
+  `data-ck-acilir` ile birlikte yazılır; klavyeyle (Enter/Space) açılınca odak ilk öğeye geçer. Özniteliksiz panel
+  eskisi gibi disclosure (odak tetikleyicide). Ayrı öznitelik zorunlu: `data-ck-acilir`'e değer verilirse kit onu
+  bağlanmış sayar (bağlama işareti `dataset.ckAcilir` ile aynı ad) ve panel hiç bağlanmaz; `data-ck-acilir` değersiz kalmalı.
+- `ck.surum` `'1.3.1'`.
+
 ## 1.3.0 — 07.12.2026
 
 Denetim aracı düzeltmesi (yalnız `kontrol/sayfa-denetim.mjs`; token, sınıf ve öznitelik değişmez, geriye uyumlu).

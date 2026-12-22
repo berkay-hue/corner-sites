@@ -48,9 +48,11 @@ for (const on of ['', 'en/', 'hesap/', 'en/hesap/']) {
 }
 
 const IKON = '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m15 5.2 3.7-1 3 14.6-3.7 1z"/></svg>';
-const link = (en, kendi) => {
+/* puan turu 2 (h): /ai-video'da bağlantı kota yanıtını beklemeden görünür başlar (hak-cip.js kapalıysa gizler, kilitliyse "Pro" rozeti ekler) */
+const AV_GORUNUR = /^(en\/)?ai-video\.html$/;
+const link = (en, kendi, gorunur) => {
   const [yol, ad] = en ? ['/en/library', 'Library'] : ['/kutuphane', 'Kütüphane'];
-  return `<a class="st-link" href="${yol}" ${kendi ? 'aria-current="page"' : 'hidden'} data-kutuphane data-ipucu="${ad}" aria-label="${ad}">${IKON}<span class="st-link-ad ck-yan__metin">${ad}</span></a>`;
+  return `<a class="st-link" href="${yol}" ${kendi ? 'aria-current="page" ' : gorunur ? '' : 'hidden '}data-kutuphane data-ipucu="${ad}" aria-label="${ad}">${IKON}<span class="st-link-ad ck-yan__metin">${ad}</span></a>`;
 };
 
 test(`menü: ${menulu.length} sayfada "Bağlı hesaplar"ın hemen ardından tek Kütüphane bağlantısı (tam biçim)`, () => {
@@ -58,7 +60,7 @@ test(`menü: ${menulu.length} sayfada "Bağlı hesaplar"ın hemen ardından tek 
   for (const [ad, H] of menulu) {
     const en = ad.startsWith('en/'), kendi = ad === 'kutuphane.html' || ad === 'en/library.html';
     assert.equal((H.match(/\sdata-kutuphane[\s>]/g) || []).length, 1, ad + ': tek data-kutuphane');
-    const beklenen = link(en, kendi);
+    const beklenen = link(en, kendi, AV_GORUNUR.test(ad));
     assert.equal(H.split(beklenen).length - 1, 1, ad + ': bağlantı biçimi');
     const bag = en ? '/en/hesap/connections' : '/hesap/baglantilar';
     const i = H.indexOf(`<a class="st-link" href="${bag}"`);
@@ -290,8 +292,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     assert.match(H, new RegExp(`<html lang="${dil}">`));
     assert.match(H, /<body class="hs-govde" data-sayfa="kutuphane" data-korumali>/);
     assert.ok(H.includes(`<link rel="canonical" href="${en ? '/en/library' : '/kutuphane'}">`));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f6">'));
-    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f11" defer', '/assets/smc-hesap.js?v=f30" defer',
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/varlik.css?v=f8">'));
+    const sira = ['/assets/varlik.js?v=f1" defer', '/assets/varlik-sayfa.js?v=f13" defer', '/assets/smc-hesap.js?v=f30" defer',
       '/assets/ust-hesap.js?v=f21" defer', '/assets/hak-cip.js?v=f19" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, varlik-sayfa, smc-hesap, ust-hesap, hak-cip');

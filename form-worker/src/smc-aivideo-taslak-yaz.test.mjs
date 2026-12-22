@@ -324,7 +324,7 @@ test('?v pinleri: TR/EN ai-video.html taslak-yaz f2 → aivideo f39', () => {
   for (const s of ['ai-video.html', 'en/ai-video.html']) {
     const h = oku(s);
     const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f2" defer></script>');
-    const b = h.indexOf('<script src="/assets/aivideo.js?v=f40" defer></script>');
+    const b = h.indexOf('<script src="/assets/aivideo.js?v=f42" defer></script>');
     const e = h.indexOf('/assets/aivideo-editore.js?v=f1');
     assert.ok(a > 0 && b > a && e > 0 && e < a, s + ': editore → taslak-yaz → aivideo');
     assert.doesNotMatch(h, /aivideo\.js\?v=f37/);

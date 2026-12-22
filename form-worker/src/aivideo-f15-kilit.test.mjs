@@ -126,7 +126,7 @@ test('F15 bağlantılar: mesgulYap kilitler (geliştirmede KB.g), bitir açar, y
   assert.ok(kes(B, 'function bitir(){').endsWith(';kilit(false)}'), 'bitir kilidi açar');
   assert.ok(B.includes('iptal.hidden=true;kb.textContent=KB.k;'), 'K2: kod aşamasında kilit sürer, yalnız bilgi değişir');
   assert.ok(B.includes('ornK=AR.ornekler({EN:EN,sec:function(k){if(mesgul)return;'), 'örnek döşemesi kilitliyken istemi değiştirmez');
-  assert.ok(B.includes('function(){if(!mesgul)acTaslak(t)}'), 'son proje düğmesi kilitliyken açılmaz');
+  assert.ok(B.includes('function(){if(!mesgul)acBoya(b,t,function(){return mesgul})}'), 'son proje düğmesi kilitliyken açılmaz (ertelenen açılışta da yeniden bakılır)');
   assert.ok(B.includes('function(){if(mesgul)return;if(!w.indexedDB)'), 'taslaklar düğmesi kilitliyken açılmaz');
   assert.ok(B.includes("el('p','ipucu av-kilit-bilgi')"), 'bilgi satırı');
   assert.match(B, /kb\.setAttribute\('role','status'\)/);
@@ -144,7 +144,7 @@ test('F15 bilgi metinleri TR/EN (tasarım §2)', () => {
 
 test('F15 çıkış yolları: başarı istisnası, kuyruk iptali (null), ret ve bfcache kilidi açık bırakmaz; logo anlık görüntüsü', () => {
   const B = kes(JS, 'function baslangic(');
-  assert.ok(B.includes("}catch(_){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}))}}"), 'başarı işleyicisi try/catch ile sarılı');
+  assert.ok(B.includes("}catch(_){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus()}}"), 'başarı işleyicisi try/catch ile sarılı (hata notu odak alır)');
   assert.match(B, /\.then\(function\(m\)\{[^}]*if\(m===null\)dur\(\);if\(m!==null\)ac\(m\)\}\)\.catch\(function\(e\)\{dur\(e\|\|\{\}\)\}\)/);
   /* dur(): null → bilgi notu, hata → hata notu; her ikisinde bitir() */
   const D = B.match(/var dur=(function\(e\)\{bitir\(\);yaz\([^;]*\)\});/);

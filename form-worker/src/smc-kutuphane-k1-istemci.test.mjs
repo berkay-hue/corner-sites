@@ -152,9 +152,9 @@ test("b1: ⋯ menü aria-label TR+EN; menü öğeleri", () => {
   assert.ok(/'İndir'\s*,\s*'Download'/.test(SAYFA), "İndir");
 });
 
-test("b2: Geri al toast'ı 8 sn", () => {
-  assert.ok(SAYFA.includes("var GERI_SURE=8000;"));
-  assert.ok(/eylemFn:function\(\)\{geriAlCalis\(tasinan\)\},sure:GERI_SURE/.test(SAYFA));
+test("b2: Geri al toast'ı süresiz (puan turu 2 inceleme: kit varsayılanı, eylemli toast kapatılana kadar kalır; WCAG 2.2.1)", () => {
+  assert.ok(!SAYFA.includes("GERI_SURE"));
+  assert.ok(/eylemFn:function\(\)\{geriAlCalis\(tasinan\)\},odakGeri:h\}/.test(SAYFA));
 });
 
 test("b3: eski worker → onaylı kalıcı silme (silSor)", () => {
@@ -184,9 +184,9 @@ test("b5: innerHTML/confirm/alert yok; metin textContent ile", () => {
 /* ---------- c) sayfalar ---------- */
 for (const [ad, html] of [["kutuphane.html", TR], ["en/library.html", EN]]) {
   test("c1: " + ad + " ?v sabitleri ve betik sırası", () => {
-    assert.ok(html.includes('/assets/varlik.css?v=f6"'));
+    assert.ok(html.includes('/assets/varlik.css?v=f8"'));
     assert.ok(html.includes('/assets/varlik-cop.js?v=f4"'));
-    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f11"'));
+    assert.ok(html.includes('/assets/varlik-sayfa.js?v=f13"'));
     const yay = html.indexOf("/assets/varlik-yayin.js"), cop = html.indexOf("/assets/varlik-cop.js"), say = html.indexOf("/assets/varlik-sayfa.js");
     assert.ok(yay > 0 && yay < cop && cop < say, "varlik-yayin < varlik-cop < varlik-sayfa");
   });
@@ -232,7 +232,7 @@ test("d3: çöp desteği bilinmiyorken silme metni kesin 'kalıcı' demez; yanı
   assert.ok(s.includes("VC.destek()===null"));
   assert.ok(s.includes("Çöp kutusuna ulaşılamadı") && s.includes("The trash could not be reached"));
   assert.ok(SAYFA.includes("var silFn=VC?VC.copeTasi:V.sil;"));
-  assert.ok(SAYFA.includes("eylemFn:function(){geriAlCalis(copa)},sure:GERI_SURE"));
+  assert.ok(SAYFA.includes("eylemFn:function(){geriAlCalis(copa)},odakGeri:h}"));
 });
 
 test("d4: çöpe taşıma tümüyle başarısızsa da liste ve sayaç yenilenir", () => {

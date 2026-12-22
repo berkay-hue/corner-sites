@@ -1,4 +1,10 @@
-/* varlik.css?v=f6 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f8 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f8 (puan turu 2 inceleme): onay düğmesi kuralı yalnız Kütüphane sayfasında (body:has(#vk-kok)) ve devre dışı olmayan
+   düğmede — AI Video'nun tembel yüklediği varlik.css diyalog rengini değiştirmez, forced-colors GrayText korunur; satır
+   "Kalıcı sil" (.btn-tehlike) açık temada --on-accent/--danger 2,58 → --surface 6,9 (kabuk dokunulmadı).
+   f7 (puan turu 2): ck.onayla düğmeleri (Çöp kutusunu boşalt) kit rengini alır — studyo.css katmansız
+   button{color:inherit} sıfırlaması kit katmanındaki .ck-btn rengini eziyordu (açık 3,25 / koyu 2,32); sayfa ve diyalog
+   kutuları (.kutu: arama, etiket, marka kiti seçicileri, Düzenle) masaüstünde de 16 px (kit standardı; .kutu ortak 14 px).
    f6 (panel puan turu): ≤560 px Yükle paneli baş satırının tam genişliğinde (sağdan taşmaz); ≤860 px Seç çubuğu alt sekme
    çubuğunun üstünde durur; ilk yükleme iskelet kartları (.vk-kart--iskelet); liste hata kartı (#vk-hata) ve Düzenle hata satırı gizleme.
    f5 (K2 gözden geçirme): forced-colors'ta çöpteki .btn-tehlike (Kalıcı sil, Çöp kutusunu boşalt) ButtonFace/ButtonText
@@ -222,3 +228,10 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
   .vk-kit,.vk-kit-onay,.vk-kit-onizle{border:1px solid CanvasText}
   .kr-stok-foto{border:1px solid ButtonText}
 }
+/* f7: kit onay diyaloğu düğmeleri — studyo.css:17 katmansız color:inherit'i ezer (aivideo.css .av-ed-dlg emsali) */
+body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
+/* f8: tehlike düğmesi yazısı yüzey rengi (açık 6,9:1; koyu temada da AA) — studyo.css:801 --on-accent açık temada 2,58;
+   forced-colors (f5 ButtonText) ve devre dışı (--ink2) durumları ezilmez */
+@media (forced-colors:none){#vk-kok .btn-tehlike:not(:disabled):not([aria-disabled="true"]){color:var(--surface)}}
+/* f7: Kütüphane giriş kutuları 16 px (editor.css .ed-ad emsali) */
+#vk-kok .kutu,#dlg-vk-duz .kutu{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}

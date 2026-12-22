@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f11", "varlik.css": "f6", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f13", "varlik.css": "f8", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f4",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -44,4 +44,33 @@ test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html +
     assert.equal(sayi[ad], 2, ad);
     assert.deepEqual(sayfa[ad].sort(), ["en/library.html", "kutuphane.html"], ad);
   }
+});
+
+// Puan turu 2: kit 1.3.1 — SMC kopyası kaynakla birebir; ⋯/Sırala tetikleyicisi data-ck-acilir'i değersiz bırakır
+// (değer verilirse kitin bağlama işareti dataset.ckAcilir ile çakışır ve panel hiç bağlanmaz), liste davranışı ayrı öznitelikte.
+test("kit 1.3.1: SMC kopyası birebir + açılır liste özniteliği ayrı", () => {
+  const kaynak = readFileSync(new URL("../../kit/panel/js/bilesenler.js", import.meta.url), "utf8");
+  const kopya = readFileSync(join(APP, "kit/js/bilesenler.js"), "utf8");
+  assert.equal(kopya, kaynak, "sites/app.socialmediacorner.co/kit/js/bilesenler.js = kit/panel/js/bilesenler.js");
+  assert.match(kaynak, /surum: '1\.3\.1'/);
+  assert.match(kaynak, /hasAttribute\('data-ck-acilir-liste'\)/);
+  const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
+  assert.doesNotMatch(js, /'data-ck-acilir':'[^']/, "data-ck-acilir değersiz olmalı");
+  assert.equal((js.match(/'data-ck-acilir-liste':''/g) || []).length, 2, "⋯ ve Sırala");
+  assert.doesNotMatch(js, /function noktasiz|metin:noktasiz/, "#971 yaması kalktı (kit kökten düzeltti)");
+});
+
+// Puan turu 2 inceleme (varlik.css f8, varlik-sayfa.js f13): onay düğmesi kuralı yalnız Kütüphane'de ve etkin düğmede
+// (AI Video varlik.css'i tembel yükler); tehlike düğmesi yazısı --surface (açık 6,9:1), forced-colors/devre dışı ezilmez;
+// Geri al toast'ı süresiz; Düzenle açılınca odak Ad'da; 404'te durum satırı temizlenir; kota satırı adet_max'sız da düzgün.
+test("puan turu 2 inceleme: varlik.css f8 + varlik-sayfa.js f13", () => {
+  const css = readFileSync(join(APP, "assets/varlik.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(css.includes("body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}"));
+  assert.doesNotMatch(css, /(^|\})\s*\.ck-modal \.ck-btn\{/, "kapsamsız kural kalmadı");
+  assert.ok(css.includes('@media (forced-colors:none){#vk-kok .btn-tehlike:not(:disabled):not([aria-disabled="true"]){color:var(--surface)}}'));
+  const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
+  assert.doesNotMatch(js, /GERI_SURE|sure:\d/);
+  assert.ok(js.includes("a.dlgAc(dDuz,tetik);if(dDuz.open)duzAd.focus()}"));
+  assert.ok(js.includes("if(j&&j._s===404){durum.textContent='';kapaliK.hidden=false;"));
+  assert.ok(js.includes("ck.adet_max?ck.adet+' / '+ck.adet_max:String(ck.adet)"));
 });
