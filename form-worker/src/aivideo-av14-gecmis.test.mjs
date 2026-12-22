@@ -1,6 +1,6 @@
 // node --test src/aivideo-av14-gecmis.test.mjs — AI Video UX bölüm 14: Geçmiş › AI Video projeleri (B15; O6, O13, O15).
 // 1) Saklama metni: Geçmiş'teki AI Video cümlesi AI Video sayfasındakiyle (aivideo-taslak-liste.js M.sakla) birebir aynı (TR + EN);
-//    3 günlük kural yalnız Stüdyo taslaklarına ait ve AI Video süzgecinde gizli.
+//    3 günlük kural "Stüdyo taslakları" diye bölümünü söyler; süzgeç değişince gizlenip açılmaz (dar ekranda şerit parmağın altında kaymaz).
 // 2) Satır tıklaması: smc-hesap.js avCiz sahte DOM'da çalıştırılır — satırda tek etkileşimli öğe (başlık bağlantısı), iç içe yok,
 //    "Aç" yalnız görsel (aria-hidden span), ayrıntı aria-describedby ile; CSS ::after satırı kaplar.
 // 3) 390 filtre: ≤768 px'te tür segmenti tek satır + yatay kaydırma (eski 6/3 sütunlu ızgarayı ezer), seçili tür nötr.
@@ -48,10 +48,10 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(H.slice(H.indexOf('id="gecmis-bos"')).match(d === "tr" ? /Stüdyo’da ürettiğin her taslak[^<]*3 gün/ : /in Studio[^<]*3 days/));
   });
 }
-test("AV 14 saklama: AI Video süzgecinde Stüdyo saklama notu gizlenir (avCiz)", () => {
-  const c = kes(HESAP, "function avCiz(");
-  assert.ok(c.includes("if(yalniz)$('.saklama').hidden=true;"));
-  assert.ok(c.indexOf("if(yalniz)$('.saklama').hidden=true;") < c.indexOf("if(!M||avListe===null)"), "modül/liste hazır olmasa da gizli");
+test("AV 14 saklama: avCiz Stüdyo saklama notuna dokunmaz (süzgeç değişiminde düzen kayması yok; yalnız gecmisCiz yönetir)", () => {
+  assert.ok(!/saklama/.test(kes(HESAP, "function avCiz(")), "avCiz .saklama'yı gizlemez/açmaz");
+  assert.equal((HESAP.match(/\$\('\.saklama'\)/g) || []).length, 1, ".saklama yalnız gecmisCiz'de (sunucu boşken) gizlenir");
+  assert.ok(HESAP.includes("$('.saklama').hidden=bos;"));
 });
 
 /* ---------- 2) satır tıklaması: avCiz sahte DOM'da ---------- */
@@ -108,7 +108,7 @@ for (const dil of ["tr", "en"]) {
       assert.ok(!/btn-ana|data-birincil/.test(ac.className + JSON.stringify(ac.attrs)));
       const sr = li.children[0]; assert.equal(sr.className, "avp-serit"); assert.equal(sr.getAttribute("aria-hidden"), "true");
     });
-    assert.equal(S[".saklama"].hidden, true, "AI Video süzgecinde Stüdyo saklama notu gizli");
+    assert.equal(S[".saklama"].hidden, false, "AI Video süzgecinde Stüdyo saklama notu yerinde kalır (şerit kaymaz)");
   });
 }
 test("AV 14 satır: Tümü süzgecinde Stüdyo saklama notuna avCiz dokunmaz (gecmisCiz yönetir)", () => {
@@ -131,6 +131,8 @@ test("AV 14 satır CSS: başlık bağlantısının ::after'ı satırı kaplar, o
   assert.match(k('body[data-sayfa="gecmis"] .st-icerik .avp-ac{'), /pointer-events:none/);
   assert.ok(!/z-index/.test(bolum), "katman sırası gerekmez");
   assert.match(bolum, /@media \(hover:hover\) and \(pointer:fine\)\{\nbody\[data-sayfa="gecmis"\] \.st-icerik \.avp:hover\{background:var\(--yuzey-hover\)\}/);
+  /* dokunmatikte basılma geri bildirimi: satır zemini (bağlantı ::after satırı kapladığı için :active bağlantıda) */
+  assert.match(bolum, /@media \(pointer:coarse\)\{\nbody\[data-sayfa="gecmis"\] \.st-icerik \.avp:has\(\.avp-bag:active\)\{background:var\(--yuzey-hover\)\}/);
 });
 
 /* ---------- 3) 390 filtre ---------- */
@@ -143,6 +145,8 @@ test("AV 14 filtre CSS: ≤768 px tek satır + yatay kaydırma, eski 6/3 sütun 
   /* kaydırma ipucu: sağ kenar solar; sondaki boşluk solma payına eşit → kaydırma sonunda son seçenek ("AI Video") solmaz */
   assert.ok(seg.includes("padding-inline-end:var(--s6)") && seg.includes("mask-image:linear-gradient(to right,var(--ink) calc(100% - var(--s6)),transparent)"));
   assert.match(m[1], /\.suzgec \.secim label\{[^}]*flex:none[^}]*white-space:nowrap/);
+  /* kaydırmalı şerit (overflow-x:auto) taşanı kırpar: odak halkası seçeneğin içine çizilir, dört kenarı da şerit içinde kalır */
+  assert.match(m[1], /\.suzgec \.secim input:focus-visible\+label\{outline-offset:calc\(var\(--odak-kalin\) \* -1\)\}/);
   /* sıra: AV 14 bloğu eski ≤768/≤600 ızgara kurallarından sonra (aynı özgüllük, sonraki kazanır) */
   assert.ok(CSS.indexOf("grid-template-columns:repeat(3,minmax(0,1fr))") < CSS.indexOf("AV 14 — Geçmiş"));
   assert.ok(CSS.indexOf("grid-template-columns:repeat(6,minmax(0,1fr))") < CSS.indexOf("AV 14 — Geçmiş"));
@@ -158,6 +162,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f17"') && H.includes('/assets/smc-hesap.js?v=f31" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f18"') && H.includes('/assets/smc-hesap.js?v=f32" defer'));
   });
 }

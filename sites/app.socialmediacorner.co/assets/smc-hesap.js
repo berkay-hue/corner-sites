@@ -815,8 +815,6 @@ function avCiz(){
   var s=$('#av-projeler');if(!s)return;
   var M=avModul(),yalniz=plat==='aivideo',ul=$('#avp-liste'),bosK=$('#avp-bos'),yeni=avHref(dil==='en'?'?new=1':'?yeni=1');
   $('#kayitlar').hidden=yalniz;
-  /* AV 14 (O15/X4): "Stüdyo taslakları 3 gün saklanır" yalnız Stüdyo taslaklarına ait; AI Video süzgecinde gizli (AI Video bölümünün kendi saklama cümlesi var) */
-  if(yalniz)$('.saklama').hidden=true;
   if(!M||avListe===null){s.hidden=true;if(yalniz){$('#sonuc-say').textContent=M?t('Yükleniyor…'):'';$('#bulunamadi').hidden=true;$('#daha').hidden=true}return}
   var qq=q.toLocaleLowerCase(LOC()),l=avListe.filter(function(x){return x&&AV_ID.test(String(x.id))&&(!qq||String(x.baslik||'').toLocaleLowerCase(LOC()).indexOf(qq)>=0)});
   s.hidden=!(yalniz||(plat==='hepsi'&&(!qq||l.length>0)));

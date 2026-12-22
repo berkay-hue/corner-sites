@@ -378,4 +378,10 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-c
   body[data-sayfa="gecmis"] .st-icerik .suzgec .segment::-webkit-scrollbar{display:none}
   body[data-sayfa="gecmis"] .st-icerik .suzgec .secim{flex:none}
   body[data-sayfa="gecmis"] .st-icerik .suzgec .secim label{flex:none;padding:0 var(--s3);white-space:nowrap}
+  /* kaydırmalı şerit taşanı kırpar: odak halkası seçeneğin içine çizilir (kit ck-sekme deseni), dört kenarı da görünür */
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:focus-visible+label{outline-offset:calc(var(--odak-kalin) * -1)}
+}
+/* dokunmatikte satıra basınca geri bildirim (fare üstü efekti yalnız ince işaretçide) */
+@media (pointer:coarse){
+body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-bag:active){background:var(--yuzey-hover)}
 }
