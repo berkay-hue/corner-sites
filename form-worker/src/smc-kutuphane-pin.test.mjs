@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f11", "varlik.css": "f6", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f12", "varlik.css": "f7", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f4",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -44,4 +44,18 @@ test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html +
     assert.equal(sayi[ad], 2, ad);
     assert.deepEqual(sayfa[ad].sort(), ["en/library.html", "kutuphane.html"], ad);
   }
+});
+
+// Puan turu 2: kit 1.3.1 — SMC kopyası kaynakla birebir; ⋯/Sırala tetikleyicisi data-ck-acilir'i değersiz bırakır
+// (değer verilirse kitin bağlama işareti dataset.ckAcilir ile çakışır ve panel hiç bağlanmaz), liste davranışı ayrı öznitelikte.
+test("kit 1.3.1: SMC kopyası birebir + açılır liste özniteliği ayrı", () => {
+  const kaynak = readFileSync(new URL("../../kit/panel/js/bilesenler.js", import.meta.url), "utf8");
+  const kopya = readFileSync(join(APP, "kit/js/bilesenler.js"), "utf8");
+  assert.equal(kopya, kaynak, "sites/app.socialmediacorner.co/kit/js/bilesenler.js = kit/panel/js/bilesenler.js");
+  assert.match(kaynak, /surum: '1\.3\.1'/);
+  assert.match(kaynak, /hasAttribute\('data-ck-acilir-liste'\)/);
+  const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
+  assert.doesNotMatch(js, /'data-ck-acilir':'[^']/, "data-ck-acilir değersiz olmalı");
+  assert.equal((js.match(/'data-ck-acilir-liste':''/g) || []).length, 2, "⋯ ve Sırala");
+  assert.doesNotMatch(js, /function noktasiz|metin:noktasiz/, "#971 yaması kalktı (kit kökten düzeltti)");
 });

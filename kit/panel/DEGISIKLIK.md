@@ -202,3 +202,20 @@ kusurları. Uygulama tarafı bulgusu değil; token, sınıf ve öznitelikler de�
 | Panel, `--uygulama --ad-tablosu --hazir '.ck-ust' --tema-sayfa '…#/hesap'` (5 genişlik × 2 tema) | 0 hata, 1 uyarı (#6, düzeltildi) |
 | Panel, aynı + #6 düzeltmesi (1280 / açık) | 0 hata, 0 uyarı; ad tablosu 12/12 tamam; tema 3 adım 4/4 geçti |
 
+## Tur 4 — 22.12.2026 (kit 1.3.0 → 1.3.1, yalnız `js/bilesenler.js`)
+
+Girdi: SMC Kütüphane sayfa puanlaması (puan turu 2). Kit bileşeninden kaynaklanan iki bulgu; token, sınıf ve CSS değişmedi.
+
+| # | Belirti | Kök neden | Karar |
+|---|---|---|---|
+| 1 | Ekran okuyucu "Çöp kutusuna taşındı.. Geri al düğmesi bildirimde." okuyor | Canlı bölge metne koşulsuz `'. ' + eylem` ekliyordu | Uygulandı: metin `. ! ? … :` ile bitiyorsa yalnız boşluk; uygulamadaki nokta silme yamaları kaldırılabilir |
+| 2 | ⋯ menüsünde ok tuşları çalışmıyor, açılınca odak menüye geçmiyor | Enter/Space ile açılınca odak tetikleyicide kalıyor, açık paneldeyken tetikleyicide ↓ yok sayılıyordu | Uygulandı: açıkken ↓/↑ ilk/son öğe, panelde Home/End; isteğe bağlı `data-ck-acilir-liste` klavyeyle açılışta odağı ilk öğeye taşır (ayrı öznitelik: `data-ck-acilir`'e verilen değer kitin bağlama işaretiyle çakışıyor, panel bağlanmıyordu; tarayıcıda yakalandı). Varsayılan disclosure davranışı (odak tetikleyicide) değişmedi: içinde tema seçici gibi kontroller olan panellerde (hesap menüsü) odak taşımak yanlış olurdu |
+
+### Kontroller
+
+| Kontrol | Sonuç |
+|---|---|
+| `node --check js/bilesenler.js` | 0 hata |
+| `node kontrol/lint-test.mjs` | 9 örnek, 0 başarısız |
+| `node kontrol/lint.mjs` | 15 dosya, 0 hata, 0 uyarı, 4 gerekçeli izin |
+| `node kontrol/kontrast.mjs` | 0 AA ihlali / 1200 çift |

@@ -1,5 +1,5 @@
 /*
- * Corner Panel Kiti — bilesenler.js (sürüm 1.3.0)
+ * Corner Panel Kiti — bilesenler.js (sürüm 1.3.1)
  * Bağımlılık yok, derleme yok. Klasik betik (file:// altında da çalışsın diye ES modül DEĞİL);
  * modül isteyen: js/bilesenler.mjs. <body> sonunda ya da defer ile yükleyin.
  * Kurallar: durum yalnız sınıf/ARIA/data-* ile değişir; innerHTML ve style yazımı YOK (CSP style-src 'self').
@@ -10,7 +10,8 @@
  *   [data-ck-tema] (radiogroup)       → tema seçici (window.ckTema ile)
  *   [data-ck-daralt]                  → sol menüyü dar raya al / genişlet (sabit ad "Menüyü daralt" + aria-pressed)
  *   [data-ck-cekmece]                 → < 860 px çekmece aç/kapat (Esc, scrim, odak geri döner)
- *   [data-ck-acilir] (button)         → açılır panel (aria-expanded, Esc, dışarı tıklama)
+ *   [data-ck-acilir] (button)         → açılır panel (aria-expanded, Esc, dışarı tıklama, ↓/↑ öğelere)
+ *   [data-ck-acilir][data-ck-acilir-liste] → aynı; klavyeyle açılınca odak ilk .ck-acilir__oge'ye geçer (1.3.1)
  *   [data-ck-modal-ac="id"]           → <dialog id> showModal(); [data-ck-modal-kapat] kapatır
  *   .ck-ipucu-kap                     → Esc ile ipucunu gizle (WCAG 1.4.13)
  *   th[aria-sort] > button            → ck.tabloSirala ile tablo sıralama
@@ -338,27 +339,42 @@
     btn.setAttribute('aria-controls', kimlik(p, 'ck-panel'));
     btn.setAttribute('aria-expanded', 'false');
     p.hidden = true;
-    btn.addEventListener('click', function () {
+    /* 1.3.1: panelin menü öğeleri (görünür .ck-acilir__oge); öğe yoksa ilk odaklanabilir (eski davranış) */
+    function ogeler() { return odaklanabilir(p).filter(function (x) { return x.classList.contains('ck-acilir__oge'); }); }
+    function ogeOdak(son) { var l = ogeler(), h = l.length ? l[son ? l.length - 1 : 0] : odaklanabilir(p)[0]; if (h) h.focus(); }
+    btn.addEventListener('click', function (e) {
       if (acikPanel && acikPanel.btn === btn) { panelKapat(false); return; }
       panelKapat(false);
       p.hidden = false;
       btn.setAttribute('aria-expanded', 'true');
       acikPanel = { btn: btn, panel: p };
+      // 1.3.1 (isteğe bağlı): data-ck-acilir-liste → klavyeyle (Enter/Space; e.detail 0) açılınca odak ilk öğeye.
+      // Ayrı öznitelik: data-ck-acilir'in değeri bagli() işaretiyle (dataset.ckAcilir) çakışır, değer verilmemeli.
+      // Özniteliksiz panel eskisi gibi disclosure: odak tetikleyicide kalır.
+      if (e && e.detail === 0 && btn.hasAttribute('data-ck-acilir-liste') && ogeler().length) ogeOdak(false);
     });
     btn.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' && !(acikPanel && acikPanel.btn === btn)) {
-        e.preventDefault(); btn.click();
-        var ilk = odaklanabilir(p)[0]; if (ilk) ilk.focus();
-      }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var acik = acikPanel && acikPanel.btn === btn;
+      // Kapalı: ↓ açar + ilk öğe (eskisi gibi). Açık (1.3.1): ↓ ilk, ↑ son öğeye odaklanır (önceden hiçbir şey yapmıyordu).
+      if (!acik && e.key === 'ArrowUp') return;
+      e.preventDefault();
+      if (!acik) btn.click();
+      ogeOdak(e.key === 'ArrowUp');
     });
     p.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var k = e.key;
+      if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Home' && k !== 'End') return;
       if (e.defaultPrevented || e.target.closest('[role="radiogroup"], input, select, textarea')) return;
-      var l = odaklanabilir(p).filter(function (x) { return x.classList.contains('ck-acilir__oge'); });
+      var l = ogeler();
       var i = l.indexOf(d.activeElement);
       if (!l.length) return;
+      // Home/End (1.3.1) yalnız odak bir öğedeyken: panel içindeki başka kontrollerin tuşlarına karışmaz
+      if ((k === 'Home' || k === 'End') && i < 0) return;
       e.preventDefault();
-      l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus();
+      if (k === 'Home') { l[0].focus(); return; }
+      if (k === 'End') { l[l.length - 1].focus(); return; }
+      l[(i + (k === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus();
     });
     p.addEventListener('focusout', function (e) {
       if (acikPanel && acikPanel.panel === p && e.relatedTarget && !p.contains(e.relatedTarget) && e.relatedTarget !== btn) panelKapat(false);
@@ -478,6 +494,9 @@
      3) toast varken <html> üzerine --ck-toast-pay = bölge yüksekliği yazılır; bilesenler.css
         scroll-padding-bottom'a ekler. Yalnız özel özellik setProperty (CSSOM) — style= dizesi/adoptedStyleSheets
         yok, kitin stil-yazimi kuralına ve CSP style-src 'self' kısıtına uyar. */
+  /* Canlı bölge: eylemli toast'ta metin ile eylem arasına nokta yalnız metin noktalamayla bitmiyorsa girer
+     ("Taşındı." + "Geri al" → "Taşındı. Geri al düğmesi…"; önceden "Taşındı.. Geri al…"). Görünen metin değişmez. 1.3.1 */
+  function cumle(m) { m = String(m || '').trim(); return !m ? '' : /[.!?…:]$/.test(m) ? m + ' ' : m + '. '; }
   var KALICI_EN_COK = 3;
   var kalicilar = [];
   function toastPayi() {
@@ -528,7 +547,7 @@
     // Canlı bölge: önce boşalt, sonra yaz → aynı metin tekrar okunur.
     var canli = bolge.querySelector(hata ? '.ck-toast-acil' : '.ck-toast-canli');
     canli.textContent = '';
-    setTimeout(function () { canli.textContent = (o.metin || '') + (o.eylem ? '. ' + o.eylem + ' ' + metin('düğmesi bildirimde.', 'button available.') : ''); }, 50);
+    setTimeout(function () { canli.textContent = o.eylem ? cumle(o.metin) + o.eylem + ' ' + metin('düğmesi bildirimde.', 'button available.') : (o.metin || ''); }, 50);
     baslat();
     var api = { kapat: kapat, el: t };
     if (sure <= 0) {
@@ -759,7 +778,7 @@
   }
 
   w.ck = {
-    surum: '1.3.0',
+    surum: '1.3.1',
     baslat: baslat,
     el: el, ikon: ikon,
     toast: toast, onayla: onayla,

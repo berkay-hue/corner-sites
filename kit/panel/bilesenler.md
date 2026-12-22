@@ -391,13 +391,20 @@ Açılır panel bir **disclosure**'dır (`role="menu"` değil): içinde bağlant
 
 ARIA: tetikleyici `data-ck-acilir`; kit `aria-expanded` ve `aria-controls` yazar.
 
+Salt eylem listesi olan panellerde (⋯ menüsü, Sırala) tetikleyiciye `data-ck-acilir` ile birlikte `data-ck-acilir-liste`
+yazın: Enter/Space ile açılınca odak ilk `.ck-acilir__oge`'ye geçer (1.3.1). Özniteliksiz panel disclosure kalır, odak
+tetikleyicide durur (hesap menüsü gibi içinde başka kontroller olan paneller için). `data-ck-acilir` her zaman değersiz
+yazılır: değer verilirse kit tetikleyiciyi bağlanmış sayar ve panel hiç bağlanmaz.
+
 Klavye:
 
 | Tuş | Etki |
 |---|---|
 | Enter / Space | Paneli açar / kapatır |
-| ↓ (tetikleyicide) | Açar ve ilk `.ck-acilir__oge`'ye odaklanır |
+| ↓ (tetikleyicide) | Açar ve ilk `.ck-acilir__oge`'ye odaklanır; panel açıksa ilk öğeye geçer (1.3.1) |
+| ↑ (tetikleyicide, panel açıkken) | Son öğeye geçer (1.3.1) |
 | ↓ / ↑ (panelde) | Öğeler arasında döner |
+| Home / End (panelde, odak öğedeyken) | İlk / son öğe (1.3.1) |
 | Esc | Kapatır, odak tetikleyiciye döner |
 | Tab ile dışarı çıkma, dışarı tıklama | Kapatır |
 
