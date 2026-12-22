@@ -551,7 +551,7 @@ test("F11c iptal, meşgul ve k/N", async () => {
   assert.match(KAYNAK, /onm\.textContent = ilerleMetin\(1, 1\)/);
   assert.match(AV_JS, /function istek\(govde,ms,sg\)/);
   assert.match(AV_JS, /sg\.addEventListener\('abort',kes\)/);
-  assert.match(AV_JS, /notGizle\(gonder\);OZ\.iptal\(\);/, "yeni plan eski kuyruğu keser (UX adım 1 inceleme: notGizle odak kaybını önler)");
+  assert.match(AV_JS, /if\(mesgul\)return;OZ\.iptal\(\);kaynakUrl/, "yeni plan eski kuyruğu keser"); assert.match(AV_JS, /var k=konuDogru\(\);if\(!k\)return;notGizle\(gonder\);/, "notGizle odak kaybını önler (UX bölüm 4 inceleme: doğrulamadan sonra)");
   assert.match(AV_JS, /addEventListener\('pagehide',function\(\)\{OZ\.iptal\(\)\}\)/, "sayfadan çıkışta kuyruk kesilir");
   assert.match(AV_JS, /\.then\(function\(m\)\{[^}]*if\(m!==null\)ac\(m\)\}\)/);
   assert.match(BRIF_JS, /yaratici_kapasite:\['Yaratıcı kip bugün dolu, standart kiple devam et\.','Creative mode is full today; continue with Standard mode\.'\]/);

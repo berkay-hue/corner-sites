@@ -354,7 +354,7 @@ test("aivideo.js bağlantısı: ≤900 satır, tek fetch; puan bileşeni tek fet
   assert.equal((JS.match(/fetch\(/g) || []).length, 1);
   for (const s of [
     "var PU=w.SmcAvPuan&&typeof w.SmcAvPuan.kur==='function'?w.SmcAvPuan.kur({w:w,d:d,api:API,jeton:oturumJeton,EN:EN}):null;",
-    "var puIst=PU&&aiAcik()?PU.kart({hedef:'istem',pid:function(){return null}}):null;",
+    "var puIst=PU&&aiAcik()?PU.kart({hedef:'istem',satir:true,pid:function(){return null}}):null;",
     "if(puIst){puIst.sifirla();puIst.kok.hidden=false}",
     "ip:puIst?puIst.durum():null})",
     "P.pu=PU&&aiAcik()?PU.depo({pid:P.id,bekleyen:o.ip}):null;if(P.pu)on.appendChild(P.pu.kok);",
@@ -382,9 +382,9 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
 test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f3" defer'), c = h.indexOf('/assets/aivideo.js?v=f52" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f5" defer'), c = h.indexOf('/assets/aivideo.js?v=f54" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f32"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f34"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");

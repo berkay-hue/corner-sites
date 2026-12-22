@@ -219,13 +219,13 @@ test('İnceleme: hakNot hangi hakkın bittiğini söyler (aylık / günlük), TR
 
 test('İnceleme: odak yönetimi — gizlenen kutudan odak düşmez, hata sonrası kutuya, Vazgeç sonrası başlatan düğmeye', () => {
   assert.ok(JS.includes("function notOdak(r,b){var v=r&&r.kod==='vazgec';if(v||!not.hidden)try{(v?b:not).focus()}catch(_){}}"), 'gerekçe kutusuna yönlenen ret odağı gizli kutuya çekmez');
-  assert.ok(JS.includes('function notGizle(b){if(not.contains(d.activeElement))try{b.focus()}catch(_){}not.hidden=true}'));
-  assert.ok(JS.includes("f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;notGizle(gonder);"), 'Tekrar dene (submit) odağı Oluştur\'a taşır');
-  assert.ok(JS.includes('function gelistir(){if(mesgul)return;notGizle(gel);'));
-  assert.ok(JS.includes('function posttanDoldur(pk){if(mesgul)return;notGizle(gel);mesgulYap(gel);'));
+  assert.ok(JS.includes('function notGizle(b){if(not.contains(d.activeElement))try{b.focus()}catch(_){}not.hidden=true;geriAl.hidden=!onceki}'), 'UX bölüm 4 inceleme: şerit gizlenince Geri al satıra döner');
+  assert.ok(JS.includes("f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;OZ.iptal();kaynakUrl('');\n    if(planNot){notGizle(gonder);") && JS.includes('var k=konuDogru();if(!k)return;notGizle(gonder);'), 'Tekrar dene (submit) odağı Oluştur\'a taşır (UX bölüm 4 inceleme: doğrulamadan sonra)');
+  assert.ok(JS.includes("function gelistir(){if(mesgul)return;if(aiNot){notGizle(gel);yaz('not',aiNot);return}var k=konuDogru();if(!k)return;notGizle(gel);"));
+  assert.ok(JS.includes('function posttanDoldur(pk){if(mesgul)return;notGizle(gel);mesgulYap(gel,PT);'));
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(r),r,gelistir);notOdak(r,gel)});"), 'İstemi geliştir hatasında odak kutuya');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi({kod:'invalid_output',mod:'istem'}));not.focus();return}"));
-  assert.ok(JS.includes('geriAl.hidden=false;if(!f.contains(d.activeElement))geriAl.focus();'), 'gelistir başarısında odak body\'de kalmaz');
+  assert.ok(JS.includes("if(od&&!f.contains(d.activeElement))try{not.querySelector('button').focus()}catch(_){}"), 'gelistir başarısında odak body\'de kalmaz (UX bölüm 4: şeridin Geri al düğmesine; gönderiden brifte taşınmaz)');
   assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r),r,function(){gonder.click()});notOdak(r,gonder)});"));
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)});notOdak(e,gel)});"));
   assert.doesNotMatch(JS, /\.\.not\.hidden=true;mesgulYap/, 'eski çıplak gizleme kalmadı');
