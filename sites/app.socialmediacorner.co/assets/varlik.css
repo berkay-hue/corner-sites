@@ -1,4 +1,4 @@
-/* varlik.css?v=f8 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f9 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
    f8 (puan turu 2 inceleme): onay düğmesi kuralı yalnız Kütüphane sayfasında (body:has(#vk-kok)) ve devre dışı olmayan
    düğmede — AI Video'nun tembel yüklediği varlik.css diyalog rengini değiştirmez, forced-colors GrayText korunur; satır
    "Kalıcı sil" (.btn-tehlike) açık temada --on-accent/--danger 2,58 → --surface 6,9 (kabuk dokunulmadı).
@@ -21,7 +21,7 @@
 body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 #vk-kok{display:grid;gap:var(--g2);min-width:0}
 .vk-ana{display:grid;gap:var(--g2);min-width:0}
-.vk-ana[hidden],.vk-kapali[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],#vk-ara-temizle[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
+.vk-ana[hidden],.vk-kapali[hidden],.vk-kuyruk[hidden],.vk-bos[hidden],#vk-daha[hidden],#vk-secbar[hidden],.vk-yuk-durum[hidden],#vk-sec-kip[hidden],#vk-cop-ac[hidden],.vk-copk[hidden],.vk-sirala[hidden],.vk-kota-yon[hidden],.vk-bos-temizle[hidden],#vk-cop-kota[hidden],#vk-cop-daha[hidden],.vk-cop-liste[hidden],#vk-cop-bos[hidden],#vk-cop-bosalt[hidden],.vk-cop-mesaj[hidden],.vk-cop-daha[hidden],#vk-duz-hata[hidden]{display:none}
 .vk-h2{font:var(--t-16-k);color:var(--ink)}
 #vk-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-inline-end:var(--s1)}
 
@@ -71,6 +71,8 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 .vk-ara__satir{display:flex;gap:var(--s2);min-width:0}
 .vk-ara__satir>.kutu{flex:1 1 auto;min-width:0}
 .vk-sirala{min-width:0}
+/* puan 3 (j): araç satırında tür süzgeci (ck-seg 32), arama girdisi ve düğmeler aynı yükseklikte (--kontrol); dokunmatik/dar kural aşağıda --dokunma ile ezer */
+.vk-arac .btn{min-height:var(--kontrol)}
 .vk-cop-ac__rozet{margin-inline-start:var(--s1)}
 .vk-kota-yon{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0;padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--warn-soft);color:var(--warn-on-soft)}
 .vk-kota-yon>p{flex:1 1 16rem;min-width:0;margin:0;overflow-wrap:anywhere}
@@ -136,7 +138,7 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
 
 @media (prefers-reduced-motion:reduce){.vk-birak,.vk-kit-ac__ozet::after{transition:none}}
 @media (pointer:coarse),(max-width:560px){
-  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-ara__temizle,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
+  .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
 }
@@ -235,3 +237,6 @@ body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (forced-colors:none){#vk-kok .btn-tehlike:not(:disabled):not([aria-disabled="true"]){color:var(--surface)}}
 /* f7: Kütüphane giriş kutuları 16 px (editor.css .ed-ad emsali) */
 #vk-kok .kutu,#dlg-vk-duz .kutu{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
+/* puan 3 (i): satırdaki "Kalıcı sil" çizgili ikincil tehlike (yazı + kenar --danger, zemin şeffaf); tek dolu tehlike düğmesi "Çöp kutusunu boşalt".
+   Yazı kontrastı: açık #b0163c / #fff 6,9, /yuzey-2 6,5, /hover 5,7; koyu #ff8aa3 / #141417 8,2, /yuzey-2 7,9, /hover 7,0. Hover zemini kabuktan; özgüllük (1,3,0) btn-cizgi:hover yazı rengini de geçer. Forced-colors'ta kabuğun btn-cizgi kuralı geçerli. */
+@media (forced-colors:none){#vk-kok .btn.vk-kalici:not(:disabled){border-color:var(--danger);color:var(--danger)}}
