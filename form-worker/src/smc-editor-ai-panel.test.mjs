@@ -188,7 +188,7 @@ test("pencere: aç → modal + odak not alanında; Tab/Shift+Tab tuzakta döner;
 test("kurgu: başarı → signal'li tek POST, projeYaz(ai_kurgu), AI rozeti, uyarılar TR, kredi yenileme, pencere kapanır, geri al etkin", async () => {
   const duyulan = [];
   const { p, q, st, d } = kurulum({ istek: () => Promise.resolve(KURGU_OK()), duyur: (m) => duyulan.push(m) });
-  q("eap-geri").disabled === true || assert.fail("başta geri al pasif olmalı");
+  p.durum().geri === false || assert.fail("başta geri al pasif olmalı"); // UX adım 1 (E1): panel düğmesi kalktı, durum() API
   p.ac();
   q("eap-amac").value = "Yeni ürün tanıtımı";
   q("eap-ton").value = "samimi";
@@ -229,7 +229,7 @@ test("kurgu: başarı → signal'li tek POST, projeYaz(ai_kurgu), AI rozeti, uya
   assert.equal(b.getAttribute("aria-pressed"), "false");
   assert.equal(b.getAttribute("aria-label"), PANEL.metin("tr", "rozet_kilitle"));
   assert.ok(b.textContent.includes("AI"));
-  assert.equal(q("eap-geri").disabled, false);
+  assert.equal(p.durum().geri, true);
   assert.equal(q("eap-gb").hidden, false); // geri bildirim açıldı
   // geri al → AI öncesi proje
   d.body.focus();
@@ -528,7 +528,7 @@ test("kilit: rozet aria-pressed + TR/EN etiket; tıklama kilitle/aç → projeYa
   assert.ok(r2.children.some((c) => c.tagName === "SVG" && c.getAttribute("aria-hidden") === "true"));
   r2.click();
   assert.equal(a.st.yazilan.at(-1).yeni.klipler[0].ai.kilit, undefined);
-  assert.equal(a.q("eap-geri").disabled, false);
+  assert.equal(a.p.durum().geri, true);
   // metin rozeti
   const rm = a.p.rozet(a.st.proje.json.metinler[1], "metin", 1);
   assert.equal(rm.getAttribute("aria-pressed"), "true");
@@ -575,7 +575,12 @@ test("kaydetOncesi: elle değişen AI klibi ve metni kilitlenir; değişmeyen ay
 /* ---------- geri al / yinele ---------- */
 test("geri al/yinele: kısayollar (metin alanında ve pencere açıkken yok), düğme etkinliği, ≥50 adım sınırı", () => {
   const a = kurulum({ proje: PROJE_AI() });
-  const geri = a.q("eap-geri"), yin = a.q("eap-yinele");
+  // UX adım 1 (E1): panelde ayrı Geri al düğmesi yok (araç çubuğundaki Geri al AI.geriAl çağırır); aynı denetim durum()/geriAl() ile
+  assert.ok(!a.q("eap-geri"));
+  // UX adım 1 inceleme: paneldeki tek başına Yinele de kalktı (araç çubuğundaki Yinele AI.yinele çağırır); denetim durum()/yinele() ile
+  assert.ok(!a.q("eap-yinele"));
+  const geri = { get disabled() { return !a.p.durum().geri; }, click() { a.p.geriAl(); } },
+    yin = { get disabled() { return !a.p.durum().yinele; }, click() { a.p.yinele(); } };
   assert.equal(geri.disabled, true); assert.equal(yin.disabled, true);
   // 60 elle değişiklik
   for (let i = 0; i < 60; i++) {
@@ -680,7 +685,7 @@ test("geçmiş: son 10 satır (tarih), şu anki kayıtta dön yok, satır içi o
   assert.equal(a.st.yazilan.at(-1).yeni.oran, "1:1");
   assert.equal(a.q("eap-durum").textContent, "Sürüm 11 geri yüklendi.");
   assert.equal(onay.hidden, true);
-  assert.equal(a.q("eap-geri").disabled, false); // geri yükleme geri alınabilir
+  assert.equal(a.p.durum().geri, true); // geri yükleme geri alınabilir
   // kapat / aç yeniden yükler
   ac.click(); assert.equal(a.q("eap-gecmis").hidden, true);
   // boş geçmiş
@@ -703,7 +708,7 @@ test("geçmiş: projeYaz 409 dönerse 'Proje başka sekmede değişti'; liste ha
   assert.equal(h.hidden, false);
   assert.equal(h.textContent, "Proje başka sekmede değişti");
   assert.equal(satir.tum("eap-don-evet")[0].disabled, false);
-  assert.equal(a.q("eap-geri").disabled, true); // reddedilen dönüş geri al yığınına sahte adım eklemez
+  assert.equal(a.p.durum().geri, false); // reddedilen dönüş geri al yığınına sahte adım eklemez
   // EN + sunucu 409 (gecmisOku'da) aynı ileti
   const b = kurulum({ dil: "en", kayitli: 12, istek: (y, yon) => Promise.resolve(yon === "GET" ? { gecmis: gecmisSatirlari(2), _s: 200 } : { error: "surum", _s: 409 }) });
   b.q("eap-gecmis-ac").click(); await bekle();
@@ -917,7 +922,7 @@ test("yaşam döngüsü: sifirla tabanı ve yığını sıfırlar; başka proje 
   // 409 → Yeniden yükle: editör projeyi sunucudan kurar ve sifirla çağırır
   a.st.proje = Object.assign({}, a.st.proje, { surum: 9, json: yuklenen });
   a.p.sifirla();
-  assert.equal(a.q("eap-geri").disabled, true);
+  assert.equal(a.p.durum().geri, false);
   assert.equal(a.p.kaydetOncesi(a.st.proje.json), a.st.proje.json); // yüklenen hal elle değişiklik sayılmaz
   assert.equal(a.st.yazilan.length, 0);
   // başka id'li proje açıldı (sifirla unutulsa bile) → karşılaştırma yapılmaz

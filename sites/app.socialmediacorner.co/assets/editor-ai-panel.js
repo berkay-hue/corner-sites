@@ -1,7 +1,11 @@
-/* editor-ai-panel.js?v=f4 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f6 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
+   f5 (UX adım 1 / E1): panelin ikinci Geri al düğmesi (.eap-geri) kalktı; araç çubuğundaki Geri al (geriAlE → AI.geriAl) tek yol.
+     geriAl() API'si ve klavye kısayolu aynen durur.
+   f6 (UX adım 1 inceleme): paneldeki tek başına "Yinele" (.eap-yinele) de kalktı; araç çubuğundaki Geri al/Yinele çifti (geriAlE/yineleE →
+     AI.geriAl/AI.yinele) tek yol, aynı aria-keyshortcuts iki düğmede tanımlı değil. yinele() API'si, durum().yinele ve kısayol aynen durur.
 
    KULLANIM: var p = smcEditorAIPanel.kur(kap, {
        dil: "tr" | "en",
@@ -39,8 +43,6 @@ var M={
   tr:{
     bolge:'AI kurgu araçları',
     kurgula:'AI ile kurgula',
-    geri_al:'Geri al',
-    yinele:'Yinele',
     gecmis:'Sürüm geçmişi',
     dlg_aciklama:'AI, kütüphaneden eklediğin klipleri senin için kurgular. Kilitli öğeler yerinde kalır.',
     amac_etiket:'Videonun amacı (isteğe bağlı)',
@@ -113,15 +115,11 @@ var M={
     gb_not:'Notun (isteğe bağlı)',
     gb_sayac:'{n} / {max}',
     gb_gonder:'Gönder',
-    gb_tesekkur:'Teşekkürler, geri bildirimin gönderildi.',
-    kisayol_geri:'Geri al (Ctrl+Z ya da ⌘Z)',
-    kisayol_yinele:'Yinele (Shift+Ctrl+Z ya da Shift+⌘Z)'
+    gb_tesekkur:'Teşekkürler, geri bildirimin gönderildi.'
   },
   en:{
     bolge:'AI editing tools',
     kurgula:'Edit with AI',
-    geri_al:'Undo',
-    yinele:'Redo',
     gecmis:'Version history',
     dlg_aciklama:'AI edits the clips you added from your library. Locked items stay where they are.',
     amac_etiket:'Purpose of the video (optional)',
@@ -194,9 +192,7 @@ var M={
     gb_not:'Your note (optional)',
     gb_sayac:'{n} / {max}',
     gb_gonder:'Send',
-    gb_tesekkur:'Thanks, your feedback was sent.',
-    kisayol_geri:'Undo (Ctrl+Z or ⌘Z)',
-    kisayol_yinele:'Redo (Shift+Ctrl+Z or Shift+⌘Z)'
+    gb_tesekkur:'Thanks, your feedback was sent.'
   }
 };
 var TONLAR=['samimi','kurumsal','enerjik','sakin','eglenceli'];
@@ -324,10 +320,10 @@ function kur(kap,o){
   var kok2=el('section','eap',null,{'aria-label':T('bolge')});
   var arac=el('div','eap-arac',null,{role:'toolbar','aria-label':T('bolge')});
   var kurgulaB=dugme('btn btn-cizgi btn-kucuk eap-kurgula',T('kurgula'),{'aria-haspopup':'dialog'});
-  var geriB=dugme('btn btn-cizgi btn-kucuk eap-geri',T('geri_al'),{'aria-keyshortcuts':'Control+Z Meta+Z',title:T('kisayol_geri')});
-  var yineleB=dugme('btn btn-cizgi btn-kucuk eap-yinele',T('yinele'),{'aria-keyshortcuts':'Control+Shift+Z Meta+Shift+Z Control+Y',title:T('kisayol_yinele')});
+  /* UX adım 1 (E1): panelin ikinci "Geri al" ve "Yinele" düğmeleri kalktı; geri al/yinele araç çubuğundaki tek çiftten (editor.js
+     geriAlE/yineleE → geriAl()/yinele()) ve Ctrl/⌘+Z, Shift+Ctrl/⌘+Z, Ctrl+Y kısayollarından yapılır. API (geriAl, yinele, durum()) değişmedi. */
   var gecB=dugme('btn btn-metin btn-kucuk eap-gecmis-ac',T('gecmis'),{'aria-expanded':'false','aria-controls':on+'gecmis'});
-  [kurgulaB,geriB,yineleB,gecB].forEach(function(b){arac.appendChild(b)});
+  [kurgulaB,gecB].forEach(function(b){arac.appendChild(b)});
   kok2.appendChild(arac);
 
   var revK=el('div','eap-revize',null,{role:'group','aria-labelledby':on+'rev-b'});
@@ -467,8 +463,6 @@ function kur(kap,o){
     tumunuAcB.hidden=bos||n>0;tumunuAcB.disabled=!!s.calisan;
     yineB.disabled=duzeltB.disabled;
     kurgulaB.disabled=!!s.calisan;
-    geriB.disabled=!!s.calisan||!A.geriAlinabilir(s.yigin);
-    yineleB.disabled=!!s.calisan||!A.yinelenebilir(s.yigin);
     if(typeof o.durumDegisti==='function')o.durumDegisti();
   }
   function mesgul(kip,acik){
@@ -887,8 +881,6 @@ function kur(kap,o){
   revNot.addEventListener('input',revNotDegisti);
   ornekB.forEach(function(b){b.addEventListener('click',function(){ornekSec(b)})});
   revDurdurB.addEventListener('click',durdur);
-  geriB.addEventListener('click',geriAl);
-  yineleB.addEventListener('click',yinele);
   gecB.addEventListener('click',gecmisAcKapa);
   gbIyi.addEventListener('click',function(){gbPuan(1)});
   gbKotu.addEventListener('click',function(){gbPuan(-1)});

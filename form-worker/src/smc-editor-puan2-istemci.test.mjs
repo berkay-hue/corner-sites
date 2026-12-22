@@ -81,12 +81,13 @@ test('liste: yüklenirken 3 iskelet (aria-hidden) + aria-busy, durum sr; yüklen
   assert.ok(hata.indexOf('if(proMu(j)){kilitGoster();return}') < hata.indexOf('hataBildir(j)'), 'kilit 401/403 öncesi');
 });
 
-test('kapalı/kilit: başlıktaki dışa aktar yuvası gizlenir (null güvenli); liste açılınca yeniden görünür', () => {
+test('kapalı/kilit: başlıktaki dışa aktar yuvası gizlenir (null güvenli); UX adım 1 (E1): listede de gizli, proje açılınca yeniden görünür', () => {
   assert.match(ciplak, /var basEylem=\(function\(\)\{var b=d\.getElementById\('ed-disa'\);return b&&b\.parentNode\|\|null\}\)\(\);/);
   assert.match(ciplak, /function eylemGizle\(\)\{if\(basEylem\)basEylem\.hidden=true\}/);
   assert.match(ciplak, /function kapaliGoster\(\)\{[^}]*kokEl\.hidden=true;eylemGizle\(\)\}/);
   assert.match(ciplak, /function kilitGoster\(\)\{[^\n]*kokEl\.hidden=true;eylemGizle\(\)\}/);
-  assert.match(ciplak, /if\(disaYuva\)disaYuva\.hidden=false;/);
+  assert.match(ciplak, /if\(disaYuva\)disaYuva\.hidden=true;/);
+  assert.match(ciplak, /if\(disaYuva&&disaB&&disaB\.parentNode===disaYuva\)disaYuva\.hidden=false;/);
   assert.match(oku('assets/editor-e6.css'), /\.ed-bas-eylem\[hidden\]\{display:none\}/);
 });
 
@@ -121,6 +122,6 @@ test('CSS: tehlike metni ve .kutu 16 px kabuktan (editor.css ezmesi yok), kod sa
   assert.match(oku('assets/editor-e6.css'), /\.ed8-alan \.ed-tuval\{max-height:60vh\}\n@media \(min-width:1100px\)\{\.ed8-alan\.ed8-genis \.ed-tuval\{max-height:50vh\}\}/);
   assert.ok(!/ed8-/.test(CSS), 'editor.css ed8 kuralı taşımaz');
   assert.ok(!/h2\.sr\{/.test(CSS), 'ölü .sr başlık kuralı yok (sr görünmez)');
-  assert.ok(CSS.startsWith('/* editor.css?v=f12 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f14 '));
   assert.ok(AIC.startsWith('/* editor-ai-panel.css?v=f3 '), 'AI panel CSS bu turda değişmedi');
 });

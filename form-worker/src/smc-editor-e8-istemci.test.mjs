@@ -81,7 +81,7 @@ test('E8 sekmeler: APG tablist (role, aria-controls, aria-selected, roving tabin
   assert.ok(kodYalin(islev(ED, 'oynaticiKapat')).startsWith('function oynaticiKapat(){ed8Kapat();'));
   const lg = kodYalin(islev(ED, 'listeGoster'));
   assert.ok(lg.includes('if(disaB&&disaYuva&&disaB.parentNode!==disaYuva)disaYuva.appendChild(disaB)'), 'dışa aktar düğmesi geri döner');
-  assert.ok(lg.includes('if(disaYuva)disaYuva.hidden=false'), 'boş eylem yuvası listede yeniden görünür');
+  assert.ok(lg.includes('if(disaYuva)disaYuva.hidden=true'), 'UX adım 1 (E1): listede eylem yuvası (MP4 dışa aktar) gizli; açık projede yeniden görünür');
   assert.ok(kur.includes('if(disaYuva&&disaB&&disaB.parentNode!==disaYuva)disaYuva.hidden=true'), 'düğme taşınınca boş yuva gizlenir (beyaz boşluk :empty’yi bozar)');
   assert.ok(lg.includes("kolEl.classList.remove('ed8-acik')"));
   const kap = kodYalin(islev(ED, 'ed8Kapat'));
@@ -113,7 +113,7 @@ test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Sesle
 });
 
 test('E8 CSS: editor.css değişmez; iki sütun, yapışkan denetçi, 320 px seçim, 3 satır metin, azaltılmış hareket, zorunlu renkler', () => {
-  assert.ok(CSS.startsWith('/* editor.css?v=f12'), 'editor.css aynı');
+  assert.ok(CSS.startsWith('/* editor.css?v=f14'), 'editor.css aynı');
   assert.ok(!/ed8-/.test(CSS));
   assert.ok(CSS6.startsWith('/* editor-e6.css?v=f5'));
   assert.ok(CSS6.includes('.ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}'));
@@ -135,7 +135,7 @@ test('E8 HTML: JS yüklenmezse sayfa başı ve MP4 düğmesi yerinde (düzen JS 
     const H = oku(p);
     assert.match(H, /<div class="ed-bas-eylem">\s*<button[^>]*id="ed-disa"/, p);
     assert.ok(!/ed8-|role="tablist"/.test(H), p + ': düzen HTML’de değil');
-    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f19" defer') && H.includes('/assets/editor-e6.css?v=f5"'), p);
+    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f21" defer') && H.includes('/assets/editor-e6.css?v=f5"'), p);
   }
 });
 
