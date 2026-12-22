@@ -1,4 +1,4 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f5')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f6')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
@@ -63,6 +63,10 @@ function eylemler(){
   if(b&&b.getClientRects().length)ekle(oge(T('Birincil eyleme git','Go to main action'),dugmeAd(b),'eylem',function(){
     kapat(true);try{b.scrollIntoView({block:'center',behavior:az()?'auto':'smooth'})}catch(e){b.scrollIntoView()}
     try{b.focus({preventScroll:true})}catch(e){b.focus()}}));
+  /* E5-ek: "Yeni Editör projesi" yalnız Editör bayrağı açık görülmüşse ('ed' deseni, edAcik; kapalı/kilitli/bilinmiyorsa yok).
+     /editor?yeni=1 liste yüklenince bir kez yeni proje açar (editor.js yeniIstekOku) */
+  if(edAcik()){var ye=oge(T('Yeni Editör projesi','New Editor project'),T('Editör’de boş bir proje açar','Opens a blank project in the Editor'),'eylem',git(EN?'/en/editor?yeni=1':'/editor?yeni=1'));
+    if(ye){ye.es=T('yeni proje video kurgu montaj','new project video edit');ekle(ye)}}
   var tm=window.ckTema;
   if(tm&&typeof tm.kaydet==='function')[['acik',T('Açık','Light')],['koyu',T('Koyu','Dark')],['sistem',T('Sistem','System')]].forEach(function(t){
     ekle(oge(T('Tema: ','Theme: ')+t[1],'','eylem',function(){tm.kaydet(t[0]);kapat()}))});

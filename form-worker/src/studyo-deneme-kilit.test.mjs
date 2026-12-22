@@ -75,7 +75,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const beklenen = {
     "studyo.css": "f23", "studyo-kabuk.js": "f23", "hak-cip.js": "f19", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f18", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f32", "ust-hesap.js": "f23", "studyo-hesap.css": "f17",
+    "smc-hesap.js": "f32", "ust-hesap.js": "f24", "studyo-hesap.css": "f17",
     "panel.css": "f18", "studyo-kuyruk.css": "f23", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f17", "studyo-auth.css": "f14", "smc-hesap.css": "f18", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f26", "studyo-video.css": "f21", "studyo-gorsel.css": "f14", "smc-admin.js": "a45", "smc-app.css": "f5",
