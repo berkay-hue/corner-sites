@@ -51,6 +51,7 @@
       duzelt: 'Düzelt',
       lYukleniyor: 'Yapay zekâ değerlendirmesi alınıyor…',
       lYok: 'Yapay zekâ değerlendirmesi şu an alınamadı; puan yalnız plan ve sahne verisinden hesaplandı.',
+      lKapali: 'Puan yalnız plan ve sahne verisinden hesaplandı; yapay zekâ değerlendirmesi kullanılmadı.',
       lYenile: 'Değerlendirmeyi yenile',
       lNot: 'Yapay zekâ puanları son değerlendirmeye göre; hak harcamaz.',
       uyari: function () { return 'Tahmini puan düşük. En zayıf sinyallerden başlayabilirsin.'; },
@@ -86,6 +87,7 @@
       duzelt: 'Fix',
       lYukleniyor: 'Getting the AI review…',
       lYok: 'The AI review isn’t available right now; the score uses only the plan and scene data.',
+      lKapali: 'The score uses only the plan and scene data; no AI review was used.',
       lYenile: 'Refresh review',
       lNot: 'AI scores reflect the latest review; no credit is used.',
       uyari: function () { return 'The estimated score is low. Start with the weakest signals.'; },
@@ -260,13 +262,14 @@
     var K = kHesapla(film, ctx), L = olcutler ? lListe(olcutler) : L_KOD.map(olcmez), k = kPuan(K), l = lPuan(L), p = birlestir(k, l);
     return { k: k, l: l, puan: p, K: K, L: L, dusuk: enDusuk(K, L), uyari: p != null && p < ESIK.uyari };
   }
-  /* olcmeyenler(r, en) → { say, satirlar: [insan dilinde ad], kodlar: [K/L kodu] } (UX bölüm 11 B14-1). Yalnız gösterim: puan hesabı
-     aynı kalır. K12 (karusel) videoda hiç uygulanmadığı için listelenmez; L1–L7'nin hepsi ölçülemediyse (yapay zekâ değerlendirmesi
-     yok) tek satırda toplanır. Kodlar yalnız Ayrıntılar'daki ck-durum__kod satırına gider. */
+  /* olcmeyenler(r, en, lDis) → { say, satirlar: [insan dilinde ad], kodlar: [K/L kodu] } (UX bölüm 11 B14-1). Yalnız gösterim: puan hesabı
+     aynı kalır. K12 (karusel) videoda hiç uygulanmadığı için listelenmez; L1–L7'nin hepsi ölçülemediyse tek satırda toplanır.
+     lDis: yapay zekâ değerlendirmesi alınıyor / alınamadı / kullanılmadı → L listeye girmez (nedeni durum satırı söyler; "yeterli
+     veri yok" açıklaması L için yanlış olurdu, sayı da sonuç gelince zıplamaz). Kodlar yalnız ck-durum__kod satırına gider. */
   var UYGULANMAZ = ['K12'];
-  function olcmeyenler(r, en) {
+  function olcmeyenler(r, en, lDis) {
     var M = METIN[en ? 'en' : 'tr'], x = r || {}, f = function (y) { return y && y.durum === 'olculemedi' && UYGULANMAZ.indexOf(y.kod) < 0; };
-    var K = (x.K || []).filter(f), L = (x.L || []).filter(f), satir = K.map(function (y) { return M.ad[y.kod]; });
+    var K = (x.K || []).filter(f), L = lDis ? [] : (x.L || []).filter(f), satir = K.map(function (y) { return M.ad[y.kod]; });
     if (L.length && L.length === L_KOD.length) satir.push(M.lGrup(L.length));
     else L.forEach(function (y) { satir.push(M.ad[y.kod]); });
     return { say: K.length + L.length, satirlar: satir, kodlar: K.concat(L).map(function (y) { return y.kod; }) };
@@ -291,8 +294,9 @@
 
   /* bagla(o) → { kok, tazele(), kapat() } — düzenleyici paneli. o: { w, d, EN, film: fn, ctx: fn → ctx (Promise de olabilir),
      VRM, api, jeton: fn, aiAcik: fn, S (sema; enAzVurus), yenile: fn (sahne listesi + degisti), sahne: fn(i), bolum: fn(id),
-     talimat: fn → <textarea>, duyur: fn }. paylasKart artık kullanılmaz (B14-4: düşük puan uyarısı yalnız bu kartta). Uyarı kutusu
-     SmcAvBrif.durum sözleşmesiyle kurulur (yüklü değilse aynı kit yapısı burada). */
+     talimat: fn → <textarea>, duyur: fn }. B14-4: düşük puan uyarısı yalnız bu kartta (Paylaş kartına dokunulmaz). Uyarı kutusu
+     SmcAvBrif.durum sözleşmesiyle kurulur (yüklü değilse aynı kit yapısı burada): kutuya rol verilmez, gizliden görünüre geçince
+     metin bir kez duyur() ile okunur. */
   function bagla(o) {
     var d = o.d, w = o.w, M = METIN[o.EN ? 'en' : 'tr'];
     var el = function (ad, sinif, yazi) { var e = d.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
@@ -300,7 +304,7 @@
     var h = el('h2', 'av-baslik', M.baslik); h.id = 'h-av-vp'; kok.setAttribute('aria-labelledby', h.id); kok.appendChild(h);
     var rozet = el('span', 'rozet rozet-uyari', M.yok); rozet.setAttribute('aria-live', 'polite');
     var rp = el('p', 'av-yazi'); rp.appendChild(rozet); kok.appendChild(rp);
-    var uyari = el('div', 'ck-uyari ck-uyari--uyari av-durum av-vp-uyari'); uyari.id = 'av-vp-uyari'; uyari.hidden = true; uyari.setAttribute('role', 'status'); kok.appendChild(uyari);
+    var uyari = el('div', 'ck-uyari ck-uyari--uyari av-durum av-vp-uyari'); uyari.id = 'av-vp-uyari'; uyari.hidden = true; kok.appendChild(uyari);
     kok.appendChild(el('p', 'ipucu', M.aciklama));
     var dh = el('h3', 'av-alt-baslik', M.enDusuk); kok.appendChild(dh);
     var liste = el('ul', 'av-kalite-liste'); kok.appendChild(liste);
@@ -310,17 +314,18 @@
     var e = el('div', 'av-eylem'), yen = el('button', 'btn btn-cizgi btn-kucuk', M.lYenile); yen.type = 'button'; e.appendChild(yen); kok.appendChild(e);
     var uMetin = '', acik = false, kapali = false, olc = null, lHali = 'yok', z = null, ac = null, son = null, sorgu = 0;
 
-    /* B14-4: düşük puan uyarısı yalnız bu kartta, rozetin altında; metin değişmedikçe yeniden yazılmaz (ekran okuyucu tekrar okumaz) */
+    /* B14-4: düşük puan uyarısı yalnız bu kartta, rozetin altında; metin değişmedikçe yeniden yazılmaz. Rol yok (SmcAvBrif.durum
+       sözleşmesi): gizliden görünüre geçince bir kez duyur() ile okunur, görünür kaldıkça yeniden okunmaz */
     function uyariYaz(r) {
-      var goster = !!(r && r.uyari && acik && !kapali);
+      var goster = !!(r && r.uyari && acik && !kapali), gorunurdu = !uyari.hidden;
       uyari.hidden = !goster; if (!goster) return;
-      var m = M.uyari(r.puan), BR = kok0 && kok0.SmcAvBrif; if (m === uMetin) return; uMetin = m;
+      var m = M.uyari(r.puan), BR = kok0 && kok0.SmcAvBrif; if (!gorunurdu) bildir(m); if (m === uMetin) return; uMetin = m;
       if (BR && typeof BR.durum === 'function') { BR.durum(uyari, { EN: !!o.EN, tur: 'uyari', metin: m }); uyari.className += ' av-vp-uyari'; return; }
       uyari.textContent = ''; var g = el('div', 'ck-uyari__govde'); g.appendChild(el('p', 'ck-uyari__metin', m)); uyari.appendChild(g);
     }
     /* B14-1: ölçülemeyen sinyaller insan diliyle; kodlar yalnız açılır bölümdeki ck-durum__kod satırında */
     function olcmeyenYaz(r) {
-      var x = olcmeyenler(r, o.EN); oy.hidden = !x.say; if (!x.say) return;
+      var x = olcmeyenler(r, o.EN, lHali !== 'tamam'); oy.hidden = !x.say; if (!x.say) return;
       oyB.textContent = M.olcmeyen(x.say); oyL.textContent = '';
       x.satirlar.forEach(function (t) { oyL.appendChild(el('li', null, t)); });
       oyK.textContent = M.kodlar + x.kodlar.join(', ');
@@ -336,10 +341,12 @@
         if (x.eylem) { var b = el('button', 'btn btn-cizgi btn-kucuk', M.duzelt); b.type = 'button'; b.setAttribute('aria-label', M.duzelt + ': ' + M.ad[x.kod]); b.addEventListener('click', function () { duzelt(x); }); li.appendChild(b); }
         liste.appendChild(li);
       });
-      lDurum.textContent = lHali === 'bekle' ? M.lYukleniyor : lHali === 'hata' ? M.lYok : lHali === 'tamam' ? M.lNot : '';
+      /* yapay zekâ hiç açık değilse (örnek kip) "şu an alınamadı" denmez: yenileme yolu yok, metin de yeniden denenebilir izlenimi vermez */
+      var ai = !!(o.aiAcik && o.aiAcik());
+      lDurum.textContent = lHali === 'bekle' ? M.lYukleniyor : lHali === 'hata' ? (ai ? M.lYok : M.lKapali) : lHali === 'tamam' ? M.lNot : '';
       lDurum.hidden = !lDurum.textContent;
       olcmeyenYaz(r);
-      yen.hidden = !(o.aiAcik && o.aiAcik());
+      yen.hidden = !ai;
       uyariYaz(r);
     }
     function hesap() {

@@ -652,18 +652,24 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
   .av-proje>.av-eylem{justify-content:flex-start}
 }
 /* ---------- UX bölüm 11 (B04, B14; O5, O6, O12) ----------
-   Kalite kontrolü ve viral potansiyeli satırlarındaki eylem düğmesi ("Sahne 3'e git", "Düzelt") sıkışmaz, metin tek satır kalır.
+   Kalite kontrolü ve viral potansiyeli satırlarındaki eylem düğmesi ("Sahne 3’e git", "Düzelt") sıkışmaz, metin tek satır kalır.
    Ölçülemeyen sinyaller kapalı açılır bölümde: insan dilinde liste + kodlar yalnız ck-durum__kod satırında.
    Düşük puan uyarısı kartın içinde, rozetin hemen altında (Paylaş kartının üstünde ikinci kopya yok). */
 .av-kalite-oge>.btn{flex:none;white-space:nowrap}
-.av-viral-puan>.av-vp-uyari{margin:0}
+/* inceleme: kart justify-items:start; uyarı kutusu liste ve açılır bölümle aynı genişlikte (1280'de içeriği kadar daralmaz) */
+.av-viral-puan>.av-vp-uyari{margin:0;justify-self:stretch}
 /* 390'da uzun puan rozeti (nowrap) kartın sütununu taşırıyordu (önce/sonra ölçümü): sütun kart genişliğinde, rozet satır kırar; rengi O8 kabuk işi */
 .av-viral-puan{grid-template-columns:minmax(0,1fr)}
 .av-viral-puan .av-yazi>.rozet{height:auto;white-space:normal;padding-block:var(--s0)}
 .av-viral-puan>:is(.av-kalite-liste,.av-vp-olcmeyen){justify-self:stretch}
 .av-viral-puan>.ince{margin:0;color:var(--ink2);font:var(--t-12)}
-/* Kalite satırı: rozet | metin | "Sahne 3'e git". Dar ekranda düğme metin sütununun altına iner (rozetin altına değil) */
+/* Kalite satırı: rozet | metin | "Sahne 3’e git". Dar ekranda düğme metin sütununun altına iner (rozetin altına değil) */
 .av-kalite .av-kalite-oge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 @media (max-width:600px){.av-kalite .av-kalite-oge>.btn{grid-column:2;justify-self:start}}
+/* inceleme: "Sorun" ve "Öneri" rozetleri farklı genişlikte; satırlar listenin ortak sütunlarını paylaşır (subgrid), metin ve
+   "Sahne N’e git" düğmeleri satırdan satıra kaymaz. subgrid yoksa üstteki satır içi ızgara kalır */
+.av-kalite .av-kalite-liste{grid-template-columns:auto minmax(0,1fr) auto}
+.av-kalite .av-kalite-oge{grid-column:1/-1;grid-template-columns:subgrid}
+@media (max-width:600px){.av-kalite .av-kalite-liste{grid-template-columns:auto minmax(0,1fr)}}
 .av-vp-olcmeyen>:not(summary){margin:var(--s2) 0 0}
 .av-vp-olcmeyen-liste{display:grid;gap:var(--s1);padding-left:var(--s4);color:var(--ink2);font:var(--t-12)}
