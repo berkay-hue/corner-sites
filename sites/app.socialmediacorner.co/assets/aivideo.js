@@ -86,18 +86,19 @@ function girisDuvari(){
   var a=el('a','btn btn-cizgi',T('Kısa video aracını kullan','Use the Short video tool'));a.href=EN?'/en/video':'/video';
   sira.appendChild(g);sira.appendChild(a);s.appendChild(sira);kok.appendChild(s);
 }
-function yuklenemedi(tur){
-  var s=bolum('av-hata-b',T('AI Video yüklenemedi','Could not load AI Video'));
-  s.appendChild(el('p','av-yazi',tur==='motor'?T('Önizleme motoru yüklenemedi. Sayfayı yenile. Hata kodu: AV-M.','The preview engine failed to load. Reload the page. Error code: AV-M.'):T('Bağlantıyı kontrol edip sayfayı yenile. Hata kodu: AV-Y.','Check your connection and reload the page. Error code: AV-Y.')));
-  var sira=el('div','av-eylem');sira.appendChild(dugme(T('Tekrar dene','Try again'),'btn-cizgi',function(){location.reload()}));
-  s.appendChild(sira);kok.appendChild(s);
+/* UX adım 2 (A04): durum sözleşmesi (SmcAvBrif.durum) hata kutusu, rol alert; iç kod yalnız ck-durum__kod satırında (AV-001 bağlantı, AV-002 önizleme motoru); Tekrar dene sayfayı yeniler */
+function yuklenemedi(tur){var m=tur==='motor',y=m?T('Önizleme motoru yüklenemedi; tekrar dene.','The preview engine failed to load; try again.'):T('AI Video yüklenemedi. Bağlantını kontrol edip tekrar dene.','AI Video could not load. Check your connection and try again.'),u=el('div'),yenile=function(){location.reload()};
+  u.setAttribute('role','alert');kok.appendChild(u);if(BR&&BR.durum)return BR.durum(u,{EN:EN,tur:'hata',metin:y,kod:m?'AV-002':'AV-001',eylem:{tekrar:yenile}});
+  u.className='av-yuklenemedi';u.appendChild(el('p','av-yazi',y));u.appendChild(dugme(T('Tekrar dene','Try again'),'btn-cizgi',yenile));
 }
+/* UX adım 2 (A03): hazırlanırken açılacak stüdyonun düzeninde iskelet (hak çipi + iki sütunlu kart: istem alanı | 9:16 önizleme); durum metni yalnız ekran okuyucuda */
+function iskelet(){var st=el('p','ck-gizli',T('AI Video hazırlanıyor…','Getting AI Video ready…')),sk=el('div','ck-kart av-kart av-iskelet'),iz=el('div','av-bas-izgara'),L=el('div','av-bas-sol'),R=el('div','av-bas-sag'),c=el('div','ck-iskelet av-isk-cip');st.setAttribute('role','status');[c,sk].forEach(function(x){x.setAttribute('aria-hidden','true')});['metin ck-iskelet--w40','metin av-isk-alan','metin ck-iskelet--w60','satir','satir','satir av-isk-dugme'].forEach(function(x){L.appendChild(el('div','ck-iskelet ck-iskelet--'+x))});R.appendChild(el('div','ck-iskelet av-isk-tuval'));iz.appendChild(L);iz.appendChild(R);sk.appendChild(iz);[st,c,sk].forEach(function(x){kok.appendChild(x)})}
 function ciz(dr){
   if(acildi){if(dr&&dr.acik===true)cipYaz(dr.kalan);return}
   var a=anahtar(dr);if(a===son)return;
   son=a;kok.textContent='';
   kok.setAttribute('data-durum',a);kok.setAttribute('aria-busy',a==='bekle'?'true':'false');
-  if(a==='bekle'){kok.appendChild(el('p','not av-bekle',T('AI Video hazırlanıyor…','Getting AI Video ready…')));return}
+  if(a==='bekle'){iskelet();return}
   if(bekleSaat){clearTimeout(bekleSaat);bekleSaat=0}
   if(a==='kapali')return oturumJeton()?kapali():girisDuvari();
   if(a==='hata')return yuklenemedi();
@@ -149,10 +150,10 @@ var PY=(function(){
     if(git.getAttribute('aria-disabled')!=='true'){altan=true;sec=y;git.click()}
     if(git.getAttribute('aria-busy')!=='true'){altan=false;sec=null;if(od&&dg.indexOf(d.activeElement)>=0){git.scrollIntoView({block:'center',behavior:AZ?'auto':'smooth'});git.focus({preventScroll:true})}}}
   return {
-    bos:function(){temiz();git=null;sec=null;dr.appendChild(el('p','av-yazi',T('Önce ne anlatan bir video istediğini yazıp AI ile oluştur. Düzenleyicide video hazır olunca burada hemen yayınlayabilir, Türkiye saatiyle planlayabilir ya da indirebilirsin.','First describe the video you want and create it with AI. Once the video is ready in the editor, you can publish it now, schedule it in Türkiye time or download it here.')));alt()},
+    bos:function(){temiz();git=null;sec=null;s.hidden=true},/* UX 2 (O14): düzenleyici/video yokken kart gizli */
     hazir:function(g){temiz();git=g;
-      dr.appendChild(el('p','av-yazi',T('Bir yol seç (planlama Türkiye saatiyle, en geç 6 gün). Seçince video dosyası bu cihazda hazırlanır ve o adım kendiliğinden açılır.','Choose a path (scheduling uses Türkiye time, up to 6 days). Once you choose, the video file is prepared on this device and that step opens on its own.')));
-      var e=yollar(git1),b=dugme(T('Videoyu indir','Download video'),'btn-cizgi av-py-yol',function(){git1('indir')});dg.push(b);e.appendChild(b);
+      dr.appendChild(el('p','ipucu av-py-not',T('Önce video bu cihazda dışa aktarılır; bir yol seçince kendiliğinden başlar.','The video is exported on this device first; choosing a path starts it on its own.')));
+      var e=yollar(git1),b=dugme(T('Videoyu indir','Download video'),'btn-cizgi av-py-yol av-py-indir',function(){git1('indir')});dg.unshift(b);e.insertBefore(b,e.firstChild);/* B08: indir önde ve belirgin (amber sayfanın tek birincilinde: Dışa aktar) */
       bil=el('p','ipucu av-py-durum');bil.setAttribute('role','status');bil.setAttribute('aria-live','polite');dr.appendChild(bil);alt()},
     isliyor:function(){if(!bil)return;dg.forEach(function(b){b.setAttribute('aria-disabled','true')});
       cub=el('progress','ck-ilerleme av-ilerleme');cub.max=100;cub.value=0;cub.setAttribute('aria-label',T('Video dosyası hazırlanıyor','Preparing the video file'));dr.insertBefore(cub,bil);
@@ -160,9 +161,9 @@ var PY=(function(){
         :T('Video dosyası hazırlanıyor; hazır olunca paylaşım yolları burada açılır.','Preparing the video file; the sharing paths open here when it is ready.')},
     ilerle:function(y){if(cub)cub.value=y},/* o: {url, ad, kur(host) → Promise<SmcYayin kartı|null>}; sec: hazirda seçilen yol → kart kurulunca uygulanır (indir hemen) */
     video:function(o){var y=sec;sec=null;temiz();var n=no;
-      dr.appendChild(el('p','av-yazi',T('Video hazır. Bir yol seç: şimdi yayınla, Türkiye saatiyle planla (en geç 6 gün) ya da hızlı paylaş / indir.','The video is ready. Choose a path: publish now, schedule in Türkiye time (up to 6 days) or quick share / download.')));
+      dr.appendChild(el('p','ipucu av-py-not',T('Video hazır; bir yol seç.','The video is ready; choose a path.')));
       var e=yollar(function(x){if(yay&&yay.yol)yay.yol(x)});
-      var a=el('a','btn btn-cizgi av-py-yol',T('Videoyu indir','Download video'));a.href=o.url;a.download=o.ad;e.appendChild(a);if(y==='indir')a.click();
+      var a=el('a','btn btn-cizgi av-py-yol av-py-indir',T('Videoyu indir','Download video'));a.href=o.url;a.download=o.ad;e.insertBefore(a,e.firstChild);if(y==='indir')a.click();
       var bk=el('p','ipucu',T('Paylaşım kartı hazırlanıyor…','Preparing the sharing card…'));dr.appendChild(bk);alt();
       o.kur(kart).then(function(k){bk.remove();if(n!==no){if(k)k.kapat();return}yay=k;
         if(!k)dr.appendChild(el('p','not not-uyari',T('Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.','The sharing component did not load; download the video and share it manually.')));
@@ -223,7 +224,7 @@ function alanK(etiket,kontrol,ipucu){
   return k}
 function alanHata(kontrol,m){if(!kontrol._hata)return;kontrol._hata.textContent=m||'';
   if(m){kontrol.setAttribute('aria-invalid','true');var db=(kontrol.getAttribute('aria-describedby')||'').split(' ').filter(Boolean);if(db.indexOf(kontrol._hata.id)<0)db.push(kontrol._hata.id);kontrol.setAttribute('aria-describedby',db.join(' '))}
-  else kontrol.removeAttribute('aria-invalid')}
+  else{kontrol.removeAttribute('aria-invalid');var kd=(kontrol.getAttribute('aria-describedby')||'').split(' ').filter(function(x){return x&&x!==kontrol._hata.id}).join(' ');if(kd)kontrol.setAttribute('aria-describedby',kd);else kontrol.removeAttribute('aria-describedby')}}
 function secim(liste,deger){var s=el('select');liste.forEach(function(x){var o=el('option',null,x[1]);o.value=String(x[0]);if(String(x[0])===String(deger))o.selected=true;s.appendChild(o)});return s}
 function girdi(tur,deger,max){var i=el('input');i.type=tur;if(deger!=null)i.value=String(deger);if(max)i.maxLength=max;return i}
 function yazi(deger,max,satir){var t=el('textarea');t.value=deger||'';if(max)t.maxLength=max;t.rows=satir||3;return t}
@@ -306,14 +307,13 @@ function logoAlani(kap){
    yalnız istemi doldurur. AI kapalıysa (örnek kip) iki düğme, hak yoksa "Video oluştur" gerekçeyle pasif; şablon yolu yok. */
 var ADIMLAR=[['Konu inceleniyor…','Reading your topic…'],['Sahneler kuruluyor…','Building the scenes…'],['Zamanlama ayarlanıyor…','Setting the timing…'],['Kalite kontrolü yapılıyor…','Running quality checks…']];
 function baslangic(k0){var g0=k0&&typeof k0==='object'&&typeof k0.konu==='string'?k0:null;/* E3': Taslaklar'dan Geri → brif (istem + Ayrıntılar) aynen döner */goster(function(a){
-  var s=bolum('av-bas-b',T('Yeni AI Video','New AI Video'));
-  s.appendChild(el('p','av-yazi',T('Ne anlatmak istediğini yaz; AI videoyu sahne sahne oluşturur. Yalnız Video oluştur haktan düşer; İstemi geliştir ve elle düzenleme düşmez.','Describe what you want to show; AI builds the video scene by scene. Only Create video uses your allowance; Improve prompt and manual edits do not.')));
+  var s=bolum('av-bas-b',T('Yeni AI Video','New AI Video'));s.querySelector('h2').classList.add('ck-gizli');/* UX 2 (O5): açıklama tek yerde (sayfa başı); sekme adını tekrarlayan başlık yalnız ekran okuyucuda */
   var sonK=el('div','av-eylem av-son');sonK.hidden=true;s.appendChild(sonK);/* E1r §10.1: son projeye otomatik atlama yok; sonK yalnız marka kiti çapası (varlik-kit), son taslaklar formun altında (sonL) */
   var sonL=el('div','av-son-liste');sonL.hidden=true;if(w.indexedDB)sonTaslaklar().then(function(l){if(!l.length||!sonL.isConnected)return;var ul=el('ul','av-son-ul');sonL.appendChild(el('h3','av-son-baslik',T('Son taslaklar','Recent drafts')));l.slice(0,3).forEach(function(t){var li=el('li','av-son-oge'),b=dugme(t.film.baslik,'btn-cizgi btn-kucuk',function(){if(!mesgul)acBoya(b,t,function(){return mesgul})});b.setAttribute('aria-label',T('Taslağı aç: ','Open draft: ')+t.film.baslik);li.appendChild(b);li.appendChild(el('span','ipucu',tarihYaz(t.tarih)));ul.appendChild(li)});sonL.appendChild(ul);sonL.hidden=false},function(){});
   var f=el('form','av-form');f.noValidate=true;
   var konu=yazi(typeof k0==='string'?k0:g0?g0.konu:'',300,4);konu.required=true;konu.classList.add('av-istem');
-  var konuK=alanK(T('Ne anlatan bir video istiyorsun?','What should your video be about?'),konu,T('3–300 karakter. Örnek: Haftalık raporları tek ekranda toplayan panel.','3–300 characters. Example: A dashboard that puts weekly reports on one screen.'));
-  var sy=el('p','ipucu av-sayac');konuK.appendChild(sy);f.appendChild(konuK);
+  var konuK=alanK(T('Ne anlatan bir video istiyorsun?','What should your video be about?'),konu,T('Örnek: Haftalık raporları tek ekranda toplayan panel.','Example: A dashboard that puts weekly reports on one screen.'));
+  var sy=el('p','ipucu av-sayac'),ia=el('div','av-istem-alt');ia.appendChild(konuK.querySelector('.ipucu'));ia.appendChild(sy);konuK.appendChild(ia);f.appendChild(konuK);/* UX 2 (A13): sıra girdi → hata → tek satır yardım + sayaç */
   function sayac(){sy.textContent=[...konu.value].length+' / 300'}sayac();konu.addEventListener('input',function(){sayac();ak.konu(konu.value)});
   var ay=el('details','st-acilir av-ayrinti'),sm=el('summary',null,T('Ayrıntılar','Details')),ic=el('div','st-acilir-ic');
   sm.appendChild(el('span','st-ozet',T('Kitle, amaç, ton, süre, oran, dil, palet','Audience, goal, tone, length, ratio, language, palette')));ay.appendChild(sm);ay.appendChild(ic);
