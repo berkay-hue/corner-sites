@@ -1,4 +1,4 @@
-/* editor.js?v=f28 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f29 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -25,6 +25,7 @@
    f27 (UX adım 4 inceleme): yukarıdaki inceleme maddeleri bu sürümde.
    f28 (UX adım 5 / E5, D07): ?yeni=1 (palet "Yeni Editör projesi") açılışta bir kez okunur, adresten hemen silinir (replaceState);
      ilk liste yanıtı gelince "Yeni proje" akışı bir kez başlar (kapalı / kilitli / liste hatasında hiçbir şey; ?proje= önce gelir).
+   f29 (UX adım 5 inceleme): ?yeni=1 tüketiminde hep doğru olan yeniKilit koşulu kalktı (200 dalında kilit hiç kurulmaz).
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1345,7 +1346,7 @@ function basla(a){
       a.istek('/app/editor','GET').then(function(j){
         if(U.listeCiz!==ciz)return;
         var yeniIste=yeniTuket();
-        if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();if(yeniIste&&!yeniKilit)yeniProje(yeniB);return}
+        if(j._s===200&&Array.isArray(j.projeler)){S.liste=j.projeler;ciz();if(yeniIste)yeniProje(yeniB);return}
         yuklendi();durum.textContent='';
         if(j._s===404){kapaliGoster();return}
         if(proMu(j)){kilitGoster();return}

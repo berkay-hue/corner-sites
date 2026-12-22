@@ -835,15 +835,18 @@
     if (e && (e.acik === true || e.acik === false)) return e.acik;
     try { return window.sessionStorage.getItem('smc-editor') === '1'; } catch (x) { return false; }
   }
-  // Boş kutunun Editör parçası (neden cümlesi + ikincil "Editörü aç"); bayrak kapalıyken parça yok, kutu bugünkü hâliyle kalır
+  // Boş kutunun Editör parçası: kutunun SONUNDA ayrı satır (kısa cümle + ikincil "Editörü aç"). Ana düğme grubu (tek birincil) değişmez;
+  // bayrak geç gelse ya da kapansa da yalnız bu satır eklenir/kalkar, birincil yerinden oynamaz. Bayrak kapalıyken kutu bugünkü hâliyle.
   function bosEditorYaz(sec) {
     if (!sec) return;
-    var acik = edAcik(), not = sec.querySelector('.kq-bos-editor'), ac = sec.querySelector('.kq-editor-ac');
-    if (acik === !!not) return;
-    if (!acik) { if (not) not.remove(); if (ac) ac.remove(); sec.removeAttribute('data-kq-editor'); return; }
+    var acik = edAcik(), parca = sec.querySelector('.kq-bos-editor');
+    if (acik === !!parca) return;
+    if (!acik) { parca.remove(); sec.removeAttribute('data-kq-editor'); return; }
     sec.setAttribute('data-kq-editor', '');
-    sec.insertBefore(h('p', { class: 'kq-bos-editor', text: L('Editör\'de dışa aktardığın videoyu Yayınla / Paylaş ile ekle.', 'Add a video you exported in the Editor with Publish / Share.') }), sec.querySelector('.kq-dugmeler'));
-    sec.querySelector('.kq-dugmeler').appendChild(h('a', { class: 'btn btn-cizgi kq-editor-ac', href: EN ? '/en/editor' : '/editor', text: L('Editörü aç', 'Open the Editor') }));
+    sec.appendChild(h('div', { class: 'kq-bos-editor' }, [
+      h('p', { text: L('Editör\'de dışa aktardığın videoyu Yayınla / Paylaş ile ekle.', 'To add a video from the Editor, export it and use Publish / Share.') }),
+      h('a', { class: 'btn btn-cizgi kq-editor-ac', href: EN ? '/en/editor' : '/editor', text: L('Editörü aç', 'Open the Editor') })
+    ]));
   }
   // bayrak kuyruk çizildikten sonra gelirse (ilk açılış, /gen/quota geç) açık boş kutu yerinde güncellenir
   document.addEventListener('smc:editor', function () { bosEditorYaz(kok && kok.querySelector('.kq-bos')); });

@@ -437,9 +437,9 @@
 @media (max-width:768px){.ms-oge-ad{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}}
 @media (prefers-reduced-motion:reduce){.ms-oge{transition:none}}
 
-/* ---------- E5 · boş kuyruk: Editör bayrağı açıkken dört eylem ---------- */
-/* Editör yolu ayrı satırda kısa bir cümle (tek sözcük alt satıra düşmez); geniş ekranda dört düğme tek sırada (kutu biraz genişler),
-   dar ekranda tam genişlik alt alta (birincil en üstte), sarılma dağınık kalmaz */
-.kq-bos>.kq-bos-editor{text-wrap:balance}
-.kq-bos[data-kq-editor]{max-width:40rem}
-@media (width<600px){.kq-bos[data-kq-editor] .kq-dugmeler{flex-direction:column;align-items:stretch;width:100%;max-width:20rem}}
+/* ---------- E5 · boş kuyruk: Editör yolu ---------- */
+/* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".
+   Üstteki üç düğme (tek birincil) bugünkü düzeninde kalır; bayrak geç gelse de birincil yerinden oynamaz */
+.kq-bos-editor{display:grid;justify-items:center;gap:var(--s2);width:100%;padding-top:var(--s4);border-top:1px solid var(--line)}
+.kq-bos-editor>p{max-width:46ch;margin:0;color:var(--ink2);font:var(--t-13);text-wrap:balance}
+.kq-bos-editor>.btn{max-width:100%;white-space:normal;text-align:center}
