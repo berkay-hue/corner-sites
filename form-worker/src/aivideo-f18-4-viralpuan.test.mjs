@@ -543,7 +543,7 @@ test("istemci bağlantısı: aivideo.js viral puan paneli + tazele + kapat; ≤8
   for (const h of ["../../sites/app.socialmediacorner.co/ai-video.html", "../../sites/app.socialmediacorner.co/en/ai-video.html"]) {
     const html = read(h);
     assert.ok(html.includes('<script src="/assets/aivideo-viral-puan.js?v=f4" defer></script>'), h);
-    assert.ok(html.includes("/assets/aivideo.js?v=f60"), h); assert.ok(html.includes("/assets/aivideo-klip.js?v=f7"), h);
+    assert.ok(html.includes("/assets/aivideo.js?v=f61"), h); assert.ok(html.includes("/assets/aivideo-klip.js?v=f7"), h);
     const s = x => html.indexOf(x);
     assert.ok(s("aivideo-viral.js?v=f8") < s("aivideo-viral-puan.js?v=f4"), "viral modülü önce (VRM)");
     assert.ok(s("aivideo-viral-puan.js") < s("/assets/aivideo.js?v="), "aivideo.js'den önce (SmcAvPlatform çağrı anında ctx'ten okunur, sıra gerekmez)");

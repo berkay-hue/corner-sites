@@ -103,7 +103,6 @@
 .av-sahne{display:grid;gap:var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
 .av-sahne:focus-within{border-color:var(--edge)}
 .av-sahne .alan-hata:empty{display:none}
-.av-izgara-4{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 .av-sahne-eylem{padding-top:var(--s2);border-top:1px solid var(--line)}
 
 /* dışa aktar (F6) */
@@ -299,8 +298,6 @@
 .av-sahne-ozet{grid-column:1/-1;min-width:0;margin:0;overflow:hidden;color:var(--ink3);font:var(--t-12);text-overflow:ellipsis;white-space:nowrap}
 .av-sahne-ozet[hidden],.av-sahne-govde[hidden]{display:none}
 .av-sahne-govde{display:grid;gap:var(--s3);min-width:0}
-.av-sahne-eylem .btn.av-ai{background:var(--av-zemin-soft);border-color:var(--av-isaret)}
-.av-sahne-eylem .btn.av-sil{margin-inline-start:auto;color:var(--danger)}
 
 /* F8d başlangıç ekranı: solda seçimler + "Bir örnekle dene", sağda noktalı tuvalde örnek önizleme */
 .av-bas-izgara{display:grid;gap:var(--s5);width:100%;min-width:0}
@@ -813,3 +810,31 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
   .av-dosya>.av-dosya-sec[aria-invalid="true"]{border-width:2px;border-color:Mark}
 }
 @media (forced-colors:active) and (max-width:860px){.av-form>.av-eylem{border-top:1px solid CanvasText}}
+/* ---------- UX bölüm 10 (B02, B03, B05; O6, O9, O10, O12) ----------
+   B02-1: sahne kartında görünür üç eylem: ↑ / ↓ (kare ikon düğmesi, ad aria-label + title) ve "✦ Yeniden yaz" (nötr; amber yalnız sayfanın tek
+   data-ck-birincil'inde); Kopyala + Sil "Diğer" açılır menüsünde (kit ck-acilir; panel tetikleyicinin sağ kenarına hizalı). 390'da tek satır.
+   Menüde pasif öğe (son sahne silinemez, sahne sınırı) soluk; tehlike rengi kitten (ck-acilir__oge--tehlike).
+   B02-3/4: Tür/Bölüm/Geçiş/Efekt/Süre "Sahne ayarları" katlamasında (details.st-acilir), özet satırı geçiş + efekt; kit ck-secim oku dolguyla örtülmez.
+   B05-1/3: "Tümünü düzelt" bölümün tek eylemi: mürekkep çerçeve (dolgu yok; tek dolu düğme sayfanın birincili); talimat yardımı + n / 300 tek satırda;
+   örnek kipte pasif düğmenin nedeni hemen altında. */
+.av-sahne-eylem{flex-wrap:nowrap;gap:var(--s2);min-width:0}
+.av-sahne-eylem>.btn{flex:none}
+.btn.av-sahne-tasi{inline-size:var(--kontrol-k);min-inline-size:var(--kontrol-k);padding:0;font:var(--t-14-o)}
+.av-sahne-eylem>.av-sahne-diger{flex:none;margin-inline-start:auto}
+.btn.av-sahne-diger-ac{gap:var(--s1)}
+.av-sahne-diger-ok{display:block;flex:none;width:var(--s4);height:var(--s4);transition:transform var(--sure-hizli) var(--egri)}
+.av-sahne-diger-ac[aria-expanded="true"] .av-sahne-diger-ok{transform:rotate(180deg)}
+.av-sahne-diger .ck-acilir__oge[aria-disabled="true"]{color:var(--ink3);cursor:not-allowed}
+.av-sahne-diger .ck-acilir__oge[aria-disabled="true"]:hover{background:none}
+.av-sahne-ayar{min-width:0}
+.av-sahne-ayar>summary .av-sahne-ayar-ad{flex:none}
+.av-sahne-ayar-izgara{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:var(--s3)}
+.av-sahne .ck-secim>select{padding-inline-end:var(--s8)}
+.av-revize .btn.av-rev-tum:not([aria-disabled="true"]){border-color:var(--ink)}
+.av-rev-neden{margin:0}
+/* O10 inceleme: "Geri al" bildirimi kalıcı (kendiliğinden kapanmaz); yapışkan çubuk bildirim yığınının üstüne çıkar, Videoyu dışa aktar örtülmez.
+   --ck-toast-pay kitin <html>'e yazdığı yığın yüksekliği (yoksa 0); clamp yalnız bildirim varken 24 px aralık ekler. */
+.av-cubuk{bottom:calc(var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s6)))}
+@media (max-width:860px){.av-cubuk{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))}}
+@media (prefers-reduced-motion:reduce){.av-sahne-diger-ok{transition:none}}
+@media (forced-colors:active){.av-revize .btn.av-rev-tum{border-width:2px;border-color:ButtonText}.av-sahne-diger .ck-acilir__oge[aria-disabled="true"]{color:GrayText}}

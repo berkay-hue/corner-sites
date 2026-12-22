@@ -449,8 +449,9 @@ test("aivideo.css F8d: sahnelik noktalı tuval, çerçeveler data-oran'dan, çub
   assert.match(css, /@supports \(color:color-mix[^{]*\)\{\.av-sahne\{border-inline-start-color:color-mix\(in srgb,var\(--av-isaret\) 45%,var\(--line\)\)\}\}/);
   assert.match(css, /\.av-sahne:is\(\[data-bolum="hook"\],\[data-bolum="peak"\]\)\{border-inline-start-color:var\(--av-isaret\)\}/);
   assert.match(css, /\.av-ilerle-dugme\[aria-current\]::before\{background:var\(--av-isaret\)\}/);
-  assert.match(css, /\.btn\.av-sil\{margin-inline-start:auto;color:var\(--danger\)\}/);
-  assert.match(css, /\.btn\.av-ai\{background:var\(--av-zemin-soft\)/);
+  // UX bölüm 10: Sil "Diğer" menüsünde (kit tehlike rengi), Yeniden yaz nötr (amber/işaret zemini yok); Diğer satır sonunda
+  assert.ok(!/\.btn\.av-sil\{/.test(css) && !/\.btn\.av-ai\{background/.test(css));
+  assert.match(css, /\.av-sahne-eylem>\.av-sahne-diger\{flex:none;margin-inline-start:auto\}/);
   const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
   assert.match(fc, /\.av-ilerle-dugme\[aria-current\]::before\{background:Highlight\}/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{[^}]*\.av-ilerle-dugme::before,\.av-katla-ikon,\.av-ornek\{transition:none\}/);

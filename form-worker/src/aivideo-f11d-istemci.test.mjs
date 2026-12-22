@@ -255,7 +255,8 @@ test("F11d inceleme F2: düzenleyici (taşı/sil/kopyala/tür) filmin kipini çe
   assert.match(JS, /var aday=P\.film\.sahneler\.slice\(\);aday\[i\]=s;if\(kipRed\(aday\)\)return false;P\.film\.sahneler\[i\]=AK\.tasi\(eski,s\)/, "tür ve alan değişimi (sahneDene)");
   assert.match(JS, /var aday=A\.slice\(\);aday\[i\]=A\[j\];aday\[j\]=A\[i\];if\(kipRed\(aday\)\)return;var x=A\[i\];A\[i\]=A\[j\];A\[j\]=x;/, "taşı");
   assert.match(JS, /var aday=P\.film\.sahneler\.slice\(\);aday\.splice\(i\+1,0,c\);if\(kipRed\(aday\)\)return;AK\.kopya/, "kopyala");
-  assert.match(JS, /var aday=P\.film\.sahneler\.slice\(\);aday\.splice\(i,1\);if\(kipRed\(aday\)\)return;\s*onay\(/, "sil");
+  assert.match(JS, /var aday=P\.film\.sahneler\.slice\(\);aday\.splice\(i,1\);if\(kipRed\(aday\)\)return;\s*var silGit=/, "sil (UX bölüm 10: onaysız + Geri al)");
+  assert.match(JS, /var b=P\.film\.sahneler\.slice\(\),j=Math\.min\(i,b\.length\);b\.splice\(j,0,x\);if\(kipRed\(b\)\)return;/, "Geri al da kipi koruyarak");
   assert.match(JS, /if\(r===false\)\{if\(tur&&P\.film\.sahneler\[i\]\)tur\.value=P\.film\.sahneler\[i\]\.tur;return false\}/, "reddedilen tür seçimi geri alınır");
 });
 
@@ -339,6 +340,6 @@ test("F11d-2 aivideo.js: yaratıcı filmde bölüm etiketi ve Bölüm seçicisi 
   assert.match(JS, /function yar\(\)\{return AK\.yaraticiMi\(P\.film\)\}/);
   assert.match(JS, /function baslikYaz\(i,x\)\{return T\('Sahne ','Scene '\)\+\(i\+1\)\+\(yar\(\)\?'':' · '\+ad\('bolum',x\.bolum\)\)/);
   assert.match(JS, /if\(!yar\(\)\)li\.appendChild\(el\('span','av-metin-bolum'/, "metin listesi");
-  assert.match(JS, /if\(!yar\(\)\)iz\.appendChild\(alanK\(T\('Bölüm'/, "Bölüm seçicisi");
+  assert.match(JS, /yar\(\)\?null:alanK\(T\('Bölüm','Part'\),bol\)/, "Bölüm seçicisi (UX bölüm 10: Sahne ayarları içinde)");
   assert.match(JS, /bolum:yar\(\)\?undefined:/, "sahne üst bilgisi");
 });
