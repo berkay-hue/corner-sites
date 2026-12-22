@@ -1,4 +1,9 @@
-/* varlik-sayfa.js?v=f15 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f16 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f16: "/" kısayolu arama kutusuna odaklar (metin alanı, contenteditable, açık menü/diyalog ve Ctrl/Meta/Alt dışında; ana liste ve
+   çöp görünümü); kutuda aria-keyshortcuts="/" + yer tutucu "Kısayol: /" (EN "Shortcut: /"). Dinleyici capture evresinde: kabuk
+   paletinin "/"su Kütüphanede atlanır (palet Ctrl/⌘K ile açılır).
+   Kilit kartındaki "Planını yükselt" bağı data-birincil-yedek: kilitli sayfada tek görünür eylem kabuk birincil işaretini
+   ([data-ck-birincil]) alır (sayfa-denetim --uygulama "E1 ölçülemedi" hatası); bağ görünümü değişmez (panel.css bağ istisnası).
    f15 (puan turu 3 inceleme): marka kiti satırı baştan yerinde (yalnız modül yok / kit kapalı-hatalıysa gizlenir; CLS); ilk
    yüklemede 401/403 iskeleti ve "yükleniyor" metnini bırakmaz; kilit kartı canlı bölge değil (durum satırı tek duyuru), odak
    gizlenen alandaysa kilit başlığına; Düzenle hata satırı role=alert değil, odak alır; ölü 422 dalı kalktı (sunucu 400 bad_input).
@@ -149,7 +154,7 @@ window.smcKutuphaneBasla=function(a){
   SUZ.forEach(function(s){turG.appendChild(el('button',null,s[1],{type:'button',role:'radio','data-deger':s[0],'aria-checked':s[0]==='tumu'?'true':'false',tabindex:s[0]==='tumu'?'0':'-1'}))});
   /* K2: arama sunucuya gider (q, ≤80). Puan 3 (g): sayfa içi "Temizle" kopyası kalktı; temizleme girdinin kendi × düğmesi (type=search), Esc ve boş sonuçtaki "Aramayı temizle" ile */
   var araK=el('div','alan-k vk-ara');
-  var araI=el('input','kutu',null,{type:'search',id:'vk-ara',maxlength:'80',autocomplete:'off',spellcheck:'false',enterkeyhint:'search'});
+  var araI=el('input','kutu',null,{type:'search',id:'vk-ara',maxlength:'80',autocomplete:'off',spellcheck:'false',enterkeyhint:'search','aria-keyshortcuts':'/',placeholder:L('Kısayol: /','Shortcut: /')});
   ekle(araK,el('label','etiket',L('Ara: ad veya etiket','Search: name or tag'),{'for':'vk-ara'}),ekle(el('div','vk-ara__satir'),araI));
   /* K2: Sırala (ck-acilir; seçili öğe aria-pressed) — sunucu yankılamazsa (eski worker) gizlenir */
   var siraA=el('div','ck-acilir vk-sirala');
@@ -196,7 +201,7 @@ window.smcKutuphaneBasla=function(a){
     ekle(el('p'),el('span','ck-rozet ck-rozet--bilgi',L('Pro’da var','Available on Pro'))),
     el('p','giris-p',L('Logolarını, firma görsellerini, videolarını ve PDF’lerini tek yerde saklamak ve içeriklerinde kullanmak için planını yükselt.',
       'Upgrade your plan to keep your logos, company images, videos and PDFs in one place and use them in your content.')),
-    ekle(el('p','ck-yukselt'),el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':''})));
+    ekle(el('p','ck-yukselt'),el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':'','data-birincil-yedek':''})));
   /* Puan turu (f11): liste yüklenemezse hesap hata ekranı yerine sayfa içi kart + Yeniden dene (ana liste ve çöp aynı kart) */
   var hataK=el('div','vk-kapali sheet',null,{id:'vk-hata'});hataK.hidden=true;
   var hataBas=el('h2','vk-h2',L('Dosyalar yüklenemedi','Couldn’t load your files'),{tabindex:'-1',id:'vk-hata-b'});
@@ -566,6 +571,19 @@ window.smcKutuphaneBasla=function(a){
   araI.addEventListener('input',function(){clearTimeout(araZ);araZ=setTimeout(araUygula,300)});
   araI.addEventListener('search',function(){clearTimeout(araZ);araUygula()});
   araI.addEventListener('keydown',function(e){if(e.key==='Escape'&&araI.value){e.preventDefault();araTemizle()}});
+  /* f16: "/" arama kutusuna odak — metin alanı/contenteditable/açık menü içinde, açık diyalogda (dialog[open], mobil menü aria-modal)
+     ya da Ctrl/Meta/Alt basılıyken çalışmaz; kutu görünmüyorsa (kilit, kapalı, Seç kipi dışı durumlar) dokunmaz. Çöp görünümünde
+     aynı kutu copArac'a taşındığı için tek dinleyici iki görünümü de kapsar. Yakalama evresinde (capture) kurulur: kabuktaki
+     komut paleti (ust-hesap.js, kabarcık evresi) "/"yu da dinler ve defaultPrevented ise atlar; Kütüphanede "/" sayfa aramasına
+     gider, palet Ctrl/⌘K ile açılır (palet düğmesinin aria-keyshortcuts'ı zaten yalnız Ctrl/⌘K). */
+  d.addEventListener('keydown',function(e){
+    if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat)return;
+    var t=e.target;
+    if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="menu"],.ck-acilir__panel')))return;
+    if(d.querySelector('dialog[open],[aria-modal="true"]'))return;
+    if(araI.disabled||!araI.getClientRects().length)return;
+    e.preventDefault();araI.focus();araI.select();
+  },true);
   bosT.addEventListener('click',araTemizle);
   copBosT.addEventListener('click',araTemizle);
   function sonucMetni(n){return S.ara?L('Aramaya uyan '+n+' dosya.',n===1?'1 file matches your search.':n+' files match your search.'):L(n+' dosya gösteriliyor.','Showing '+n+' files.')}

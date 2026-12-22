@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f15", "varlik.css": "f10", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f16", "varlik.css": "f11", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f4",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -61,13 +61,14 @@ test("kit 1.3.1: SMC kopyası birebir + açılır liste özniteliği ayrı", () 
 });
 
 // Puan turu 2 inceleme (varlik.css f8, varlik-sayfa.js f13): onay düğmesi kuralı yalnız Kütüphane'de ve etkin düğmede
-// (AI Video varlik.css'i tembel yükler); tehlike düğmesi yazısı --surface (açık 6,9:1), forced-colors/devre dışı ezilmez;
+// (AI Video varlik.css'i tembel yükler); tehlike düğmesi yazısı f8'de --surface idi, f11'den beri kabuktan (--on-danger);
 // Geri al toast'ı süresiz; Düzenle açılınca odak Ad'da; 404'te durum satırı temizlenir; kota satırı adet_max'sız da düzgün.
 test("puan turu 2 inceleme: varlik.css f8 + varlik-sayfa.js f13", () => {
   const css = readFileSync(join(APP, "assets/varlik.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(css.includes("body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}"));
   assert.doesNotMatch(css, /(^|\})\s*\.ck-modal \.ck-btn\{/, "kapsamsız kural kalmadı");
-  assert.ok(css.includes('@media (forced-colors:none){#vk-kok .btn-tehlike:not(:disabled):not([aria-disabled="true"]){color:var(--surface)}}'));
+  /* f11: kabuk #975 --on-danger verdiği için sayfa içi --surface kuralı kalktı (tehlike yazısı studyo.css .btn-tehlike'den) */
+  assert.ok(!css.includes("color:var(--surface)"), "f11: tehlike yazısı kabuktan (--on-danger)");
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
   assert.doesNotMatch(js, /GERI_SURE|sure:\d/);
   assert.ok(js.includes("a.dlgAc(dDuz,tetik);if(dDuz.open)duzAd.focus()}"));
@@ -107,4 +108,21 @@ test("puan turu 3 inceleme: varlik.css f10 + varlik-sayfa.js f15", () => {
   assert.ok(js.includes("if(j._s===401||j._s===403){if(!listeYuklendi){izgara.textContent='';durum.textContent=L('Dosyalar yüklenemedi.'"));
   assert.ok(js.includes("{id:'vk-kilit'});") && !js.includes("{id:'vk-kilit',role:'status'}"), "kilit kartı canlı bölge değil");
   assert.ok(js.includes("if(odak)kilitBas.focus()}") && js.includes("{id:'vk-kilit-b',tabindex:'-1'}"));
+});
+
+// Kısayol + kabuk sonrası temizlik (varlik.css f11, varlik-sayfa.js f16): "/" arama kutusuna odak (metin alanı/contenteditable/
+// açık menü/diyalog ve Ctrl/Meta/Alt dışında; kutu görünmüyorsa dokunmaz), aria-keyshortcuts + yer tutucu (TR/EN);
+// tehlike düğmesi yazısı ve forced-colors görünümü kabuktan (--on-danger, #975) — sayfa kuralları kalktı.
+test("kısayol: varlik-sayfa.js f16 '/' + varlik.css f11 kabuk tehlike rengi", () => {
+  const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
+  assert.ok(js.includes("'aria-keyshortcuts':'/',placeholder:L('Kısayol: /','Shortcut: /')"));
+  assert.ok(js.includes("if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat)return;"));
+  assert.ok(js.includes("t.closest('input,textarea,select,[contenteditable]:not([contenteditable=\"false\"]),[role=\"menu\"],.ck-acilir__panel')"));
+  assert.ok(js.includes("if(d.querySelector('dialog[open],[aria-modal=\"true\"]'))return;"));
+  assert.ok(js.includes("if(araI.disabled||!araI.getClientRects().length)return;\n    e.preventDefault();araI.focus();araI.select();\n  },true);"), "capture evresi: kabuk paletinin '/' dinleyicisinden önce");
+  assert.ok(js.includes("{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':'','data-birincil-yedek':''}"), "kilitli Kütüphanede yükselt bağı kabuk birincil yedeği");
+  assert.equal(js.match(/d\.addEventListener\('keydown'/g).length, 1, "tek belge dinleyicisi (çöp görünümü aynı kutu)");
+  const css = readFileSync(join(APP, "assets/varlik.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/\.btn-tehlike/.test(css), "tehlike düğmesi (normal + forced-colors) yalnız kabukta");
+  assert.ok(css.includes("@media (forced-colors:none){#vk-kok .btn.vk-kalici:not(:disabled){border-color:var(--danger);color:var(--danger)}}"), "Kalıcı sil çizgili tehlike kalır");
 });

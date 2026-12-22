@@ -1,4 +1,8 @@
-/* varlik.css?v=f10 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f11 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f11 (kabuk #975 sonrası): tehlike düğmesi yazısı artık kabuktan (studyo.css .btn-tehlike → --on-danger: açık #fff / #b0163c
+   6,9, koyu #141417 / #ff8aa3 8,2; forced-colors Canvas / CanvasText). f8'in sayfa içi --surface kuralı ve f5'in forced-colors
+   ButtonFace/ButtonText kuralı kaldırıldı (f5'teki HighlightText sorunu --on-danger ile yok). f8/f5 notlarındaki
+   "--on-accent 2,58" ve studyo.css:801 tarihçedir.
    f10 (puan turu 3 inceleme): marka kiti satırı (details.vk-kit-ac) baştan yerinde, yalnız [hidden] ile gizlenir (kit yüklenince
    açılıp listeyi itmiyordu — CLS); kota metni ilk çizimden önce de bir satır yer tutar (min-block-size:1lh).
    f9 (puan turu 3): satırdaki Kalıcı sil çizgili ikincil tehlike (.btn-cizgi.vk-kalici); araç satırı tek yükseklik.
@@ -163,8 +167,6 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-kart,.vk-birak,.vk-secbar,.vk-kit-ac__ozet,.vk-kota-yon,.vk-cop-oge,.vk-cop-ac__rozet{border:1px solid CanvasText}
   .vk-kart--secili,#vk-sec-kip[aria-pressed="true"]{border:2px solid Highlight}
   #vk-kok .btn>.ikon,.vk-kucuk>.ikon{stroke:CanvasText}
-  .vk-copk .btn-tehlike,.vk-copk .btn-tehlike:hover{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
-  .vk-copk .btn-tehlike:hover,.vk-copk .btn-tehlike:focus-visible{border-color:Highlight}
 }
 
 /* K4 marka kiti kartı */
@@ -236,9 +238,6 @@ dialog.kr-stok-dlg{width:min(var(--s-px760),calc(100% - var(--g3)))}
 }
 /* f7: kit onay diyaloğu düğmeleri — studyo.css:17 katmansız color:inherit'i ezer (aivideo.css .av-ed-dlg emsali) */
 body:has(#vk-kok) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
-/* f8: tehlike düğmesi yazısı yüzey rengi (açık 6,9:1; koyu temada da AA) — studyo.css:801 --on-accent açık temada 2,58;
-   forced-colors (f5 ButtonText) ve devre dışı (--ink2) durumları ezilmez */
-@media (forced-colors:none){#vk-kok .btn-tehlike:not(:disabled):not([aria-disabled="true"]){color:var(--surface)}}
 /* f7: Kütüphane giriş kutuları 16 px (editor.css .ed-ad emsali) */
 #vk-kok .kutu,#dlg-vk-duz .kutu{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
 /* puan 3 (i): satırdaki "Kalıcı sil" çizgili ikincil tehlike (yazı + kenar --danger, zemin şeffaf); tek dolu tehlike düğmesi "Çöp kutusunu boşalt".
