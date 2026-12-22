@@ -1,14 +1,14 @@
-/* editor-disa-pencere.css?v=f4 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
+/* editor-disa-pencere.css?v=f6 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
    mobil alt çubuk (.ed-mb, <600 px). Yalnız token; z-index token'la.
    E4-ek: pencerede sonuç kartı düğmeleri --ck-h-md boyunda (btn-kucuk 28 px yerine), <600 px'te --dokunma; kartın birincili
    bitti'de altlıkta; <600 px'te ayak düğmeleri --ck-h-lg (48 px).
-   f4 (UX adım 2 / E2): hata kutusu editörün durum görünümünde (kit ck-uyari--hata); eski .ed-dp-mesaj hata zemini kalktı. */
+   f4 (UX adım 2 / E2): hata kutusu editörün durum görünümünde (kit ck-uyari--hata); eski .ed-dp-mesaj hata zemini kalktı.
+   f5 (UX adım 3 / E3): başlıktaki X kalktı (kuralları da); ilerleme çubuğu kit progress.ck-ilerleme (eski .ed-dp-dolu kuralları kalktı);
+   yeni kurallar dosya sonunda. */
 
 /* ---- pencere ---- */
 .ed-dp>.dlg{inline-size:min(100%,var(--ed-dp-gen,34rem))}
 .ed-dp .dlg-bas h2{margin:0}
-.ed-dp-x{display:inline-flex;align-items:center;justify-content:center;flex:none;min-inline-size:var(--dokunma);min-block-size:var(--dokunma);padding:0}
-.ed-dp-x .ed-ikon{width:var(--ikon-m);height:var(--ikon-m)}
 .ed-dp-ayar,.ed-dp-ilerleme,.ed-dp-sonuc{display:grid;gap:var(--s3);min-width:0}
 .ed-dp-ayar[hidden],.ed-dp-ilerleme[hidden],.ed-dp-sonuc[hidden],.ed-dp-onay[hidden],.ed-dp-kap[hidden],.ed-dp-not[hidden],.ed-dp .dlg-alt[hidden],.ed-dp-alt>[hidden]{display:none}
 .ed-dp-grup{display:grid;gap:var(--s1);min-width:0;margin:0;padding:0;border:0}
@@ -33,8 +33,6 @@
 
 /* ilerleme */
 .ed-dp-yuzde{margin:0;font:var(--t-32-o);font-variant-numeric:tabular-nums;color:var(--ink)}
-.ed-dp-cubuk{position:relative;block-size:var(--s2);border-radius:var(--r-m);background:var(--sunken);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
-.ed-dp-dolu{display:block;block-size:100%;inline-size:var(--ed-dp-y,0%);border-radius:inherit;background:var(--accent);transition:inline-size var(--ck-t-4) var(--egri)}
 .ed-dp-asama{margin:0;font:var(--t-14-k);color:var(--ink)}
 .ed-dp-kalan{margin:0;font:var(--t-13);color:var(--ink2);font-variant-numeric:tabular-nums}
 .ed-dp-kalan:empty{display:none}
@@ -99,13 +97,9 @@
   .ed-mb-b:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
 }
 
-@media (prefers-reduced-motion:reduce){
-  .ed-dp-dolu{transition:none}
-}
 @media (forced-colors:active){
   .ed-dp{border:1px solid CanvasText}
-  .ed-dp-cubuk{border:1px solid CanvasText;box-shadow:none}
-  .ed-dp-dolu{forced-color-adjust:none;background:Highlight}
+  .ed-dp-cubuk{border:1px solid CanvasText}
   .ed-dp-s,.ed-dp-onay,.ed-dp-not{border:1px solid CanvasText}
   .ed-dp-s-i{border:1px solid CanvasText}
   .ed-dp-bos{border-color:CanvasText}
@@ -113,3 +107,11 @@
   .ed-mb-b[aria-disabled="true"]{color:GrayText}
   .ed-mb-b:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
 }
+
+/* ---- UX adım 3 (E3, I50–I52, O4): tahmini boyut + tek kaynaklı ilerleme ----
+   Boyut satırı kalite grubunun yardım metni gibi durur; rakamlar tabular. Çubuk kitten (progress.ck-ilerleme, renk ve forced-colors
+   kitte). Değer bilinmiyorken (denetim) kap aria-busy: yüzde görünmez ama yerini korur (pencere zıplamaz); çubuk value 0'da
+   kalır (f6, inceleme: belirsiz progress'e kit stil vermez, Firefox dolu çizerdi). Dar ekrandaki
+   font kısayolu (--t-24-o) rakam biçimini sıfırladığı için tabular-nums bu bölümde, ondan SONRA yeniden verilir. */
+.ed-dp-boyut,.ed-dp-yuzde,.ed-dp-kalan{font-variant-numeric:tabular-nums}
+.ed-dp-ilerleme[aria-busy="true"] .ed-dp-yuzde{visibility:hidden}

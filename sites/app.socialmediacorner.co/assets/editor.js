@@ -1,4 +1,4 @@
-/* editor.js?v=f23 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f25 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -8,6 +8,8 @@
      ve liste hatası ona geçti, liste gelmeden "Yeni proje" pasif + nedeni yazılı; yükleme hatası satırda bir kez (bant yalnız satır görünmüyorsa,
      odak sayfa başına kaymaz), satırda ad tek; süren işte düğmede süren fiil (surenKur); dışa aktarma bitince "Klip hazırlanıyor" kalkar,
      pencere sonucu gösterirken hata/iptal bandı yazılmaz.
+   f24 (UX adım 3 / E3): dışa aktarma penceresi varken aşama değişimi kabuk duyurusuna (duyur) ayrıca yazılmaz; pencerenin tek canlı
+     bölgesi (#ed-dp-canli) seyrek duyurur (aşama + %25/50/75). Pencere yoksa eski duyuru sürer.
    f23 (UX adım 2 inceleme): yükleme hatası satırı alt çubuğun (#ed-mb) / üst barın arkasında ya da kesikse görünmüyor sayılır
      (gorunurSinir + tam satır), "Kaydediliyor…" tek canlı bölgeden okunur, süren fiil düğmeyi genişletiyorsa etiket yerinde kalır,
      bölge başlıkları h2/h3 (seviye atlamaz), liste hatası başlıklı (kit §14), bayrak metni düğmeyi tekrarlamaz, dışa aktarma
@@ -2218,7 +2220,7 @@ function basla(a){
         ilerleme:function(r,asama){
           if(!canli())return;var y=Math.round(r*100),m=D.metin(DIL,asama,{p:y});
           U.disaP.value=y;U.disaP.setAttribute('aria-valuetext',m);
-          if(asama!==ds.asama){ds.asama=asama;U.disaDurum.textContent=m;duyur(m)}
+          if(asama!==ds.asama){ds.asama=asama;U.disaDurum.textContent=m;if(!DP)duyur(m)}
           else if(asama==='kodlama'||asama==='kayit')U.disaDurum.textContent=m;
           if(DP)DP.ilerle(y,asama,m);
         },

@@ -7,7 +7,7 @@
 //     kalıcı okuma hatası sayfa boyu.
 // İnceleme düzeltmeleri: not görünürken aynı metinli WebM satırı listede yok (klipUyariSatir); notun klibi gidince not kalkar;
 //     WebM uyarısı "eklendi" ile tek ckDuyur çağrısında (ayrı canlı bölge yok); Kapat uyarıyı listeye indirir.
-// (5) editor.css'te kullanılmayan .ed-yukleme kuralı yok. ?v: editor.js f23, editor.css f15 (UX adım 2).
+// (5) editor.css'te kullanılmayan .ed-yukleme kuralı yok. ?v: editor.js f24, editor.css f15 (UX adım 2).
 // Ağ yok; sunucu sureDogrula testleri varlik.test.mjs'te.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -342,15 +342,15 @@ test('uzun_uyari yalnız sarmalayıcı; aralik açık MP4 → "kırp" (yalnız k
 });
 
 // ---------------- (5) CSS + ?v ----------------
-test('editor.css: kullanılmayan .ed-yukleme kuralı yok ve editor.js bu sınıfı üretmiyor; ?v editor.css f15 / editor.js f23 TR+EN', () => {
+test('editor.css: kullanılmayan .ed-yukleme kuralı yok ve editor.js bu sınıfı üretmiyor; ?v editor.css f15 / editor.js f24 TR+EN', () => {
   assert.ok(!/\.ed-yukleme\b/.test(CSS.replace(/\/\*[\s\S]*?\*\//g, '')));
   assert.ok(!/ed-yukleme/.test(ciplak));
   assert.ok(CSS.startsWith('/* editor.css?v=f15 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f23 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f25 '));
   for (const p of ['editor.html', 'en/editor.html']) {
     const H = oku(p);
     assert.equal(H.split('/assets/editor.css?v=f15"').length - 1, 1, p);
-    assert.equal(H.split('/assets/editor.js?v=f23" defer').length - 1, 1, p);
+    assert.equal(H.split('/assets/editor.js?v=f25" defer').length - 1, 1, p);
     assert.ok(!/editor\.css\?v=f6"|editor\.js\?v=f17"/.test(H), p);
     assert.ok(H.includes('/assets/editor-disa.js?v=f8"') && H.includes('/assets/editor-e6.css?v=f5"') && H.includes('/assets/varlik.js?v=f1"'), p + ' öbür ?v değişmedi');
   }

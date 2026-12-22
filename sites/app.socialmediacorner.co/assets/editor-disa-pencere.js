@@ -1,4 +1,4 @@
-/* editor-disa-pencere.js?v=f9 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
+/* editor-disa-pencere.js?v=f11 — SMC Editör E4 (+E6c-ek, E4-ek, puan turu 2, puan turu 3: iptal edilemeyen Esc): MP4 dışa aktarma penceresi + kalan boş durumlar + mobil (<600 px) alt çubuk
    (window.smcEditorDisaPencere). Hat (editor-disa.js) DEĞİŞMEZ: pencere yalnız editor.js'in disaBaslat / iptal yolunu çağırır
    ve ilerleme/bitiş bildirimlerini (DP.ilerle, DP.bitti) gösterir.
    Durum makinesi (saf, Node testli): kapali → ayar → aktariliyor → bitti | hata | iptal; aktarılırken kapatma isteği → onay
@@ -23,6 +23,13 @@
    görünümünde (o.durumYaz; kod ck-durum__kod'da).
    f9 (UX adım 2 inceleme): alt kalite yalnız başlatma kesinleşince segmente yazılır (başlamazsa düğme "720p ile yeniden dene" kalır);
    'kayit' kodunda kalite önerilmez; kalite düşürüldüyse gövde "ayarların korundu" yerine düşürülen kaliteyi söyler.
+   f10 (UX adım 3 / E3, I50–I52, O4): kalite seçiminin yanında tahmini dosya boyutu (boyutTahmin: kodlayıcının gerçek ayarı,
+   video-kodla bitHizi(süre) + SES_BIT; değişken bit hızında üst sınır, 25 MB'ı geçmez: "≈ 11 MB'a kadar"); yüzde, çubuk (kit progress.ck-ilerleme) ve aşama metni
+   tek kaynaktan (ilerlemeGoster(y, asama): aşama koduyla; değer bilinmiyorsa % yok, çubuk 0'da, aria-busy); kalan süre yalnız ölçülen
+   aşamada; ekran okuyucuya yalnız aşama değişimi ve %25/50/75. Başlıktaki X kalktı: her durumda tek kapatma yolu altlıkta (Kapat;
+   aktarılırken "Aktarmayı iptal et") + Esc, editörün öbür pencereleriyle aynı. Altlık düğme sıraları (Berkay kararı) değişmedi.
+   f11 (E3 inceleme): boyut tahmini min(hedef · süre / 8, 25 MB) (yeniden kodlama dalı yok; sayı süreyle artar), metin "≈ 11 MB'a kadar" /
+   "≈ 11 MB at most"; denetimde çubuk value 0 (belirsiz progress yok); Kapat ile kapanınca da odak tetiğe (Esc ile aynı).
    Klasik <script defer>: editor-disa.js SONRA, editor.js ÖNCE yüklenir. Node testlerinde module.exports. */
 (function (kok) {
   'use strict';
@@ -65,6 +72,49 @@
   /* asamaYalin(m) → "Kodlanıyor… %37" / "Encoding… 37%" → yüzde ayrı gösterildiği için sondaki yüzde atılır */
   function asamaYalin(m) { return String(m || '').replace(/\s*(%\d+|\d+%)\s*$/, ''); }
 
+  /* ---------- UX adım 3 (E3, I50): tahmini dosya boyutu ----------
+     Kodlayıcının GERÇEK ayarından: video bit hızı K.bitHizi(süre) (video-kodla: min(8 Mbps, 25 MB·8/süre·0,9)), ses K.SES_BIT (128 kbps,
+     ses izi varsa). Bit hızı kaliteye (kısa kenar) bağlı değil: 1080p / 720p / 480p aynı hedefle kodlanır, bu yüzden tahmin kaliteden bağımsızdır.
+     K (SmcVideoKodla) yoksa ya da süre 0 ise 0 döner (gösterilmez; uydurma sayı yok).
+     Bit hızı kodlayıcının ortalama HEDEFİdir (değişken bit hızı): sade görüntü bunun altında kalır (ölçüm: 8 sn test deseni 1080p'de tahmin
+     ≈ 8,1 MB, gerçek 0,33 MB). Bu yüzden metin "≈ … MB'a kadar" der. E3 inceleme (#1): tahmin = min(hedef · süre / 8, K.SINIR). Hattın 25 MB
+     üstü yeniden kodlaması tahmine KATILMAZ: ilk geçiş 25 MB altında kalırsa dosya olduğu gibi döner, "kadar" sınırı yanlış olurdu
+     (157 sn'de 21 MB < 150 sn'de 25 MB gibi süreyle ters giden sayı da çıkardı). Böylece sayı süreyle artar ve 25 MB'ı geçmez. */
+  function boyutTahmin(sure, sesVar, K) {
+    var s = Number(sure);
+    if (!(s > 0) || !K || typeof K.bitHizi !== 'function') return 0;
+    var v = Number(K.bitHizi(s)) || 0, a = sesVar ? Number(K.SES_BIT) || 0 : 0, sinir = Number(K.SINIR) || Infinity;
+    return Math.round(Math.min((v + a) * s / 8, sinir));
+  }
+  /* sesVarMi(json) → çıktıda ses izi olur mu (hattın sesGerek'i: video klip ya da müzik/seslendirme) */
+  function sesVarMi(js) {
+    var kl = js && Array.isArray(js.klipler) ? js.klipler : [];
+    return kl.some(function (k) { return !!k && k.tur !== 'gorsel'; }) || !!(js && ((js.muzik && typeof js.muzik === 'object') || (js.seslendirme && typeof js.seslendirme === 'object')));
+  }
+  /* boyutMetin(bayt, dil) → "≈ 18 MB" / "≈ 2,5 MB" (TR virgül) / "≈ 2.5 MB"; 10 MB altı tek ondalık, üstü tam sayı; 0 → '' */
+  function boyutMetin(b, dil) {
+    var mb = Number(b) / 1e6;
+    if (!(mb > 0)) return '';
+    var t = mb < 10 ? (Math.max(0.1, Math.round(mb * 10) / 10)).toFixed(1) : String(Math.round(mb));
+    if (/\.0$/.test(t)) t = t.slice(0, -2);
+    return '≈ ' + (dil === 'en' ? t : t.replace('.', ',')) + ' MB';
+  }
+
+  /* ---------- UX adım 3 (E3, I51, O4): ilerleme tek kaynaktan ----------
+     ilerlemeGoster(y, asama, dil, D) → {deger: 0..100 | null (bilinmiyor), metin, kalan: bool}. Yüzde, çubuk ve aşama metni AYNI
+     (y, asama) çiftinden üretilir; aşama metni hattın aşama kodundan gelir (gelen serbest metinden değil), böylece "%37 · Klipler
+     denetleniyor…" gibi çelişki olmaz. denetim (ya da henüz kod yok) → değer bilinmiyor; ses/kodlama/kayit/yeniden → değer + kalan süre;
+     yaziliyor → %100, kalan süre yok. Bilinmeyen kod → genel "Dışa aktarılıyor…" (denetim metni sanılmaz). */
+  var OLCULEN = { ses: 1, kodlama: 1, kayit: 1, yeniden: 1 };
+  function ilerlemeGoster(y, asama, dil, D) {
+    var a = String(asama || ''), v = Math.max(0, Math.min(100, Math.round(Number(y) || 0)));
+    var dm = function (k) { return D && typeof D.metin === 'function' ? asamaYalin(D.metin(dil, k, { p: v })) : ''; };
+    if (!a || a === 'denetim') return { deger: null, metin: dm('denetim') || metin(dil, 'suruyor'), kalan: false };
+    var m = OLCULEN[a] || a === 'yaziliyor' ? dm(a) : '';
+    if (!m || m === a) m = metin(dil, 'suruyor');
+    return { deger: a === 'yaziliyor' ? 100 : v, metin: m, kalan: !!OLCULEN[a] };
+  }
+
   var M = {tr:{
     oran_not:'Yalnız bu dışa aktarma için; projenin oranı değişmez.',
     tamam:'{n} klip, {sure}. Çıktı {w}×{h} piksel.',
@@ -98,6 +148,8 @@
     mb_kapali:'{m} şu an kullanılamıyor.',
     yuzde:'%{p} tamamlandı',
     asama_degisti:'{m}',
+    suruyor:'Dışa aktarılıyor…',
+    boyut:'Dosya boyutu: {b}\'a kadar',
     mb_ad:'Editör kısayolları',
     oynat:'Oynat',
     durdur:'Durdur',
@@ -145,6 +197,8 @@
     mb_kapali:'{m} is not available right now.',
     yuzde:'{p}% done',
     asama_degisti:'{m}',
+    suruyor:'Exporting…',
+    boyut:'File size: {b} at most',
     mb_ad:'Editor shortcuts',
     oynat:'Play',
     durdur:'Pause',
@@ -266,8 +320,8 @@
     /* --- pencere --- */
     var U = {};
     if (dlg) {
-      ['ed-dp-b', 'ed-dp-x', 'ed-dp-ayar', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-ilerleme', 'ed-dp-yuzde', 'ed-dp-cubuk',
-        'ed-dp-dolu', 'ed-dp-asama', 'ed-dp-kalan', 'ed-dp-sonuc', 'ed-dp-sonuc-b', 'ed-dp-mesaj', 'ed-dp-kap', 'ed-dp-onay', 'ed-dp-devam',
+      ['ed-dp-b', 'ed-dp-ayar', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-boyut', 'ed-dp-liste', 'ed-dp-ilerleme', 'ed-dp-yuzde', 'ed-dp-cubuk',
+        'ed-dp-asama', 'ed-dp-kalan', 'ed-dp-sonuc', 'ed-dp-sonuc-b', 'ed-dp-mesaj', 'ed-dp-kap', 'ed-dp-onay', 'ed-dp-devam',
         'ed-dp-iptal-onay', 'ed-dp-not', 'ed-dp-alt', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat'].forEach(function (id) {
         U[id.slice(6).replace(/-(\w)/g, function (x, a) { return a.toUpperCase(); })] = $(id); // lint-izin: ASCII id anahtarı (ed-dp-foo-bar → fooBar)
       });
@@ -294,7 +348,6 @@
         if (calisiyor(durum)) { yenidenAc(); return; }
         durum = 'kapali'; ciz();
       });
-      if (U.x) U.x.addEventListener('click', function () { gec('kapat'); });
       if (U.kapat) U.kapat.addEventListener('click', function () { gec('kapat'); });
       if (U.ayarla) U.ayarla.addEventListener('click', function () { gec('ayarla'); });
       if (U.sonuca) U.sonuca.addEventListener('click', function () { gec('sonuc'); });
@@ -335,6 +388,21 @@
         else if (t && typeof t.focus === 'function') t.focus();
       }, 0);
     }
+    /* E3 inceleme (#3): altlıktaki tek kapatma yolu (Kapat / iptal onayı) Esc ile aynı sonuca varır: odak tetiğe (Dışa aktar) döner.
+       Tarayıcı close()'ta odağı showModal'dan önceki öğeye (fare tıklaması odak vermediyse başka bir düğmeye) geri verebilir; close
+       olayından sonra (zamanlayıcıda) pencere hâlâ kapalıysa tetik odaklanır. Tetik gittiyse ckOdak görünür h1'e düşer. */
+    var donZ = 0;
+    function tetigeDon() {
+      if (donZ || !dlg) return;
+      donZ = g.setTimeout(function () {
+        donZ = 0;
+        if (dlg.open || durum !== 'kapali') return;
+        var t = o.tetik, O = g.ckOdak;
+        if (t && d.activeElement === t) return;
+        if (O && typeof O.geriVer === 'function') O.geriVer(t, ['h1']);
+        else if (t && t.isConnected !== false && typeof t.focus === 'function') t.focus();
+      }, 0);
+    }
     function segKur(gr, degis) {
       gr.addEventListener('ck-secim', function (ev) { var v = ev && ev.detail && ev.detail.deger; if (v) degis(v); });
       if (!(g.ck && typeof g.ck.baslat === 'function')) gr.addEventListener('click', function (ev) {
@@ -351,7 +419,7 @@
     function denetle() {
       if (!U.liste) return;
       var js = projeJson(); while (U.liste.firstChild) U.liste.removeChild(U.liste.firstChild);
-      if (!js || !D || !C) { denetim = { engel: true, satirlar: [] }; birincil(); return; }
+      if (!js || !D || !C) { denetim = { engel: true, satirlar: [] }; boyutYaz(null); birincil(); return; }
       denetim = onDenetim(Object.assign({}, js, { oran: oran || js.oran }), C, D, Number(kalite), dil);
       denetim.satirlar.forEach(function (s, i) {
         var li = el('li', 'ed-dp-s ed-dp-s-' + s.tur, null, i === 0 && s.tur === 'hata' ? { id: 'ed-dp-engel' } : null);
@@ -361,7 +429,17 @@
         li.appendChild(el('span', null, s.metin)); U.liste.appendChild(li);
       });
       if (denetim.engel) U.liste.appendChild(el('li', 'ed-dp-s ed-dp-s-not', T('engel_not')));
+      boyutYaz(js);
       birincil();
+    }
+    /* UX adım 3 (E3, I50): kalite grubunun altında tahmini dosya boyutu (boyutTahmin; kodlayıcı g.SmcVideoKodla). Süre 0, engel ya da
+       kodlayıcı yoksa satır gizli (uydurma sayı yok). Kalite değişince de yeniden yazılır (bugün aynı sonucu verir; bkz. boyutTahmin). */
+    function boyutYaz(js) {
+      if (!U.boyut) return;
+      var b = js && C && denetim && !denetim.engel ? boyutTahmin(C.toplamSure(Array.isArray(js.klipler) ? js.klipler : []), sesVarMi(js), g.SmcVideoKodla) : 0;
+      var t = boyutMetin(b, dil);
+      U.boyut.textContent = t ? T('boyut', { b: t }) : '';
+      U.boyut.hidden = !t;
     }
     function birincil() {
       if (!U.baslat) return;
@@ -420,10 +498,10 @@
       durum = yeni;
       if (once !== 'onay' && yeni !== 'onay') notYaz('');
       if (olay === 'iptalOnay' && o.iptal) o.iptal();
-      if (yeni === 'aktariliyor' && once !== 'onay') { son = { y: 0, asama: '', t0: 0, r0: 0 }; ilerlemeYaz(0, '', ''); }
-      if (yeni === 'kapali') { if (dlg && dlg.open) dlg.close(); ciz(); return durum; }
+      if (yeni === 'aktariliyor' && once !== 'onay') { son = { y: 0, asama: '', t0: 0, r0: 0 }; ilerlemeYaz(0, ''); }
+      if (yeni === 'kapali') { if (dlg && dlg.open) dlg.close(); ciz(); tetigeDon(); return durum; }
       ciz();
-      if (olay === 'iptalOnay') { durum = gecis(durum, 'kapat'); if (dlg && dlg.open) dlg.close(); ciz(); return durum; }
+      if (olay === 'iptalOnay') { durum = gecis(durum, 'kapat'); if (dlg && dlg.open) dlg.close(); ciz(); tetigeDon(); return durum; }
       odakla(once);
       return durum;
     }
@@ -493,7 +571,6 @@
       goster(U.ayarla, s === 'bitti' || s === 'hata' || s === 'iptal');
       goster(U.iptal, s === 'aktariliyor');
       goster(U.baslat, s === 'ayar' || s === 'hata' || s === 'iptal');
-      goster(U.x, s !== 'onay');
       if (U.alt) U.alt.hidden = s === 'onay';
       if (s === 'onay' && U.not) U.not.hidden = true; else if (U.not) U.not.hidden = !U.not.textContent;
       /* UX adım 2 (E2, I53/I54): hata ve iptal tek eylem sözlüğü ve tek sıra: Kapat · Ayarları değiştir · birincil "yeniden dene"
@@ -512,30 +589,39 @@
       if (U.sonuc) U.sonuc.setAttribute('data-tur', s);
       birincil();
     }
-    function ilerlemeYaz(y, asama, m) {
+    /* UX adım 3 (E3, I51, O4): yüzde, çubuk (kit progress.ck-ilerleme) ve aşama metni tek kaynaktan: ilerlemeGoster(y, asama).
+       Değer bilinmiyorsa (denetim) çubuk 0'da kalır, kap aria-busy olur, yüzde görünmez ama yerini korur (CLS yok); aşamayı metin söyler.
+       E3 inceleme (#2): value kaldırılmaz: kitin .ck-ilerleme kuralı belirsiz progress'e stil vermez (Firefox stilsiz belirsiz çubuğu dolu
+       çizer, sonra %5'e düşer: I51'in kaldırdığı türden bir çelişki).
+       Kalan süre satırı yalnız ölçülen aşamada (ses/kodlama/kayit/yeniden); %100'de "hesaplanıyor" denmez. */
+    function ilerlemeYaz(y, asama) {
+      var s = ilerlemeGoster(y, asama, dil, D), bil = s.deger != null;
       if (U.cubuk) {
-        U.cubuk.setAttribute('aria-valuenow', String(y));
-        U.cubuk.setAttribute('aria-valuetext', (m ? asamaYalin(m) + ', ' : '') + T('yuzde', { p: y }));
+        U.cubuk.setAttribute('value', String(bil ? s.deger : 0));
+        U.cubuk.setAttribute('aria-valuetext', bil ? s.metin + ', ' + T('yuzde', { p: s.deger }) : s.metin);
       }
-      if (U.dolu) U.dolu.style.setProperty('--ed-dp-y', y + '%');
-      if (U.yuzde) U.yuzde.textContent = yuzdeMetin(y, dil);
-      if (U.asama) U.asama.textContent = m ? asamaYalin(m) : (D ? D.metin(dil, 'denetim') : '');
-      if (U.kalan) U.kalan.textContent = asama ? T('kalan_hesap') : '';
+      if (U.ilerleme) { if (bil) U.ilerleme.removeAttribute('aria-busy'); else U.ilerleme.setAttribute('aria-busy', 'true'); }
+      if (U.yuzde) U.yuzde.textContent = yuzdeMetin(bil ? s.deger : 0, dil);
+      if (U.asama) U.asama.textContent = s.metin;
+      if (U.kalan) U.kalan.textContent = s.kalan ? T('kalan_hesap') : '';
+      return s;
     }
-    /* editor.js ilerleme geri çağrısından: y (0..100 tam), asama (hat aşama kodu), m (aşama metni, yüzdeli) */
-    function ilerle(y, asama, m) {
+    /* editor.js ilerleme geri çağrısından: y (0..100 tam), asama (hat aşama kodu). Üçüncü argüman (editor.js'in yüzdeli metni) artık
+       okunmaz: metin aşama kodundan üretilir. Canlı bölge seyrek: yalnız aşama değişimi ve %25/50/75 eşikleri (değer biliniyorsa). */
+    function ilerle(y, asama) {
       if (!calisiyor(durum)) return;
-      var simdi = Date.now(), r = y / 100;
-      ilerlemeYaz(y, asama, m);
-      if ((asama === 'kodlama' || asama === 'kayit') && !son.t0) { son.t0 = simdi; son.r0 = r; }
-      if (son.t0 && U.kalan) {
+      var simdi = Date.now(), r = y / 100, s = ilerlemeYaz(y, asama);
+      /* 'yeniden' (25 MB üstü çıktı, düşük bit hızıyla baştan) kalan süre ölçümünü yeniden başlatır */
+      if (asama === 'yeniden' && son.asama !== 'yeniden') son.t0 = 0;
+      if ((asama === 'kodlama' || asama === 'kayit' || asama === 'yeniden') && !son.t0) { son.t0 = simdi; son.r0 = r; }
+      if (son.t0 && s.kalan && U.kalan) {
         var k = kalanSn(son.t0, son.r0, simdi, r);
         U.kalan.textContent = k == null ? T('kalan_hesap') : T('kalan', { t: D ? D.sureYaz(k, dil) : k + ' s' });
       }
-      var e = esik(son.y, y);
-      if (asama !== son.asama) { son.asama = asama; canli(asamaYalin(m)); }
+      var e = s.deger != null ? esik(son.y, s.deger) : 0;
+      if (asama !== son.asama) { son.asama = asama; canli(s.metin); }
       else if (e) canli(T('yuzde', { p: e }));
-      son.y = y;
+      if (s.deger != null) son.y = s.deger;
     }
     /* editor.js disaBitir'den: tur ok | hata | bilgi(iptal), m kullanıcı metni, kod (yalnız hata) destek kodu */
     /* UX adım 2 (E2, I53/I54): hata ve iptal gövdesi editörün durum görünümünde (satır içi ck-uyari: hata --hata, iptal bilgi tonu);
@@ -553,7 +639,7 @@
           if (tur === 'hata' && sonKod) { U.mesaj.appendChild(d.createElement('br')); U.mesaj.appendChild(el('span', 'ince ck-durum__kod', T('kod', { k: sonKod }))); }
         }
       }
-      if (tur === 'ok') ilerlemeYaz(100, '', '');
+      if (tur === 'ok') ilerlemeYaz(100, 'yaziliyor');
       gec(bitisOlay(tur));
     }
 
@@ -695,6 +781,7 @@
 
   var api = { GECIS: GECIS, DURUMLAR: DURUMLAR, M: M, KALITE: KALITE, ORAN: ORAN, gecis: gecis, calisiyor: calisiyor,
     bitisOlay: bitisOlay, kalanSn: kalanSn, esik: esik, yuzdeMetin: yuzdeMetin, asamaYalin: asamaYalin, metin: metin, onDenetim: onDenetim, kur: kur, son: null,
+    boyutTahmin: boyutTahmin, boyutMetin: boyutMetin, sesVarMi: sesVarMi, ilerlemeGoster: ilerlemeGoster, OLCULEN: OLCULEN,
     DUSUK_KOD: DUSUK_KOD, dusukKalite: dusukKalite, sonucGovde: sonucGovde };
   if (kok) kok.smcEditorDisaPencere = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
