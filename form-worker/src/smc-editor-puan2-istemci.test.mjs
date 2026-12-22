@@ -2,7 +2,8 @@
 // (1) hataKod / disaHataKod saf davranışı + "Kod: {k}" sözlük anahtarı (editor.js + editor-disa-pencere.js, TR/EN);
 // (2) kaynak bağlama: bayrak hatası kartında kod satırı, liste hatasında yerinde metin + kod + Yeniden dene, yüklenirken 3 iskelet
 //     satırı + aria-busy, kapalı/kilitte başlık dışa aktar yuvası gizli, dışa aktarma hatasının kodu pencereye geçer;
-// (3) CSS: tehlike düğmesi metni --surface, 16 px girdiler (kabuk .alan-k 14 px'inden özgül), kart iç boşluğu, geniş önizleme 50vh.
+// (3) CSS: tehlike düğmesi metni --surface, tüm .kutu metin girdileri 16 px (kabuk .alan-k 14 px'inden özgül), kart iç boşluğu,
+//     geniş önizleme 50vh; (4) inceleme: sureParalel (yavaş ağ/saveData → 1), paylaşılan yuva + uçuştaki okuma tekilleştirme.
 // Ağ yok.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,10 +53,14 @@ test('sözlük: "Kod: {k}" / "Code: {k}" editor.js ve pencere sözlüğünde', (
   assert.equal(DP.metin('en', 'kod', { k: 'x_1' }), 'Code: x_1');
 });
 
-test('bayrak hatası kartı kod satırı taşır; zaman aşımı flag_timeout, null karar flag_unavailable', () => {
+test('bayrak hatası kartı kod satırı taşır; zaman aşımı flag_timeout, bozuk olay flag_invalid, null karar flag_unavailable', () => {
   assert.match(ciplak, /function hataGoster\(kod\)\{[\s\S]{0,400}kp\.className='ince ed-hata-kod';kp\.textContent=T\('kod',\{k:kod\}\)/);
   assert.match(ciplak, /hataGoster\(kod\|\|'flag_unavailable'\)/);
-  assert.equal((ciplak.match(/karar\(k==='bekle'\?'hata':k,k==='bekle'\?'flag_timeout':''\)/g) || []).length, 2);
+  // inceleme: zamanlayıcı yolu flag_timeout; smc:editor olayındaki bozuk detay (bekle) zaman aşımı değil → flag_invalid
+  assert.equal((ciplak.match(/karar\(k==='bekle'\?'hata':k,k==='bekle'\?'flag_timeout':''\)/g) || []).length, 1);
+  assert.equal((ciplak.match(/karar\(k==='bekle'\?'hata':k,k==='bekle'\?'flag_invalid':''\)/g) || []).length, 1);
+  // hata kartı da başlıktaki dışa aktar yuvasını gizler
+  assert.match(ciplak, /function hataGoster\(kod\)\{\s*if\(hataEl\)return;\s*eylemGizle\(\);/);
 });
 
 test('liste: yüklenirken 3 iskelet (aria-hidden) + aria-busy, durum sr; yüklenince/hatada temizlenir; hata yerinde + kod + Yeniden dene', () => {
@@ -67,9 +72,13 @@ test('liste: yüklenirken 3 iskelet (aria-hidden) + aria-busy, durum sr; yüklen
   assert.match(ciplak, /function ciz\(\)\{\s*yuklendi\(\);/);
   const hata = ciplak.slice(ciplak.indexOf("a.istek('/app/editor','GET')"));
   assert.match(hata, /^[\s\S]{0,300}yuklendi\(\);durum\.textContent='';/);
-  assert.match(hata, /hataBildir\(j\);\s*durum\.textContent=hataMetin\(j,DIL\)\+' '\+T\('kod',\{k:hataKod\(j\)\}\);/);
+  // inceleme: tek duyuru — 401/403 yalnız genel katman (yerinde Yeniden dene işe yaramaz); öteki hatalar yalnız yerinde
+  assert.match(hata, /if\(j\._s===401\|\|j\._s===403\)\{hataBildir\(j\);return\}\s*durum\.textContent=hataMetin\(j,DIL\)\+' '\+T\('kod',\{k:hataKod\(j\)\}\);/);
+  const yerinde = hata.slice(hata.indexOf("durum.textContent=hataMetin(j,DIL)"), hata.indexOf('bol.insertBefore(hs,ul);'));
+  assert.ok(!/hataBildir/.test(yerinde), 'yerinde hata ayrıca genel bildirim yapmaz');
   assert.match(hata, /yb=dugme\('btn btn-cizgi btn-kucuk',T\('yeniden_dene'\)\);\s*yb\.addEventListener\('click',function\(\)\{listeGoster\(true\)\}\);\s*hs\.appendChild\(yb\);bol\.insertBefore\(hs,ul\);/);
   assert.ok(hata.indexOf('if(j._s===404){kapaliGoster();return}') < hata.indexOf('hataBildir(j)'), '404/kilit önce');
+  assert.ok(hata.indexOf('if(proMu(j)){kilitGoster();return}') < hata.indexOf('hataBildir(j)'), 'kilit 401/403 öncesi');
 });
 
 test('kapalı/kilit: başlıktaki dışa aktar yuvası gizlenir (null güvenli); liste açılınca yeniden görünür', () => {
@@ -89,17 +98,19 @@ test('dışa aktarma hatası: kod disaBitir → DP.bitti üçüncü argümanı; 
   assert.match(PEN, /if \(tur === 'hata' && kod\) \{ U\.mesaj\.appendChild\(d\.createElement\('br'\)\); U\.mesaj\.appendChild\(el\('span', 'ince ed-dp-kod', T\('kod', \{ k: kod \}\)\)\); \}/);
 });
 
-test('CSS: tehlike metni --surface (hover dahil), 16 px girdiler kabuktan özgül, kart iç boşluğu, geniş önizleme 50vh, gizli başlık 20 px', () => {
+test('CSS: tehlike metni --surface (hover dahil), tüm .kutu metin girdileri 16 px (kabuktan özgül), kod satırı kaydırma, kart iç boşluğu, geniş önizleme 50vh', () => {
   assert.match(CSS, /body\[data-sayfa="editor"\] \.btn-tehlike,body\[data-sayfa="editor"\] \.btn-tehlike:hover\{color:var\(--surface\)\}/);
-  // kabuk: .alan-k input:not([type="radio"]):not([type="checkbox"]) = (0,3,1) → ad girdisi (0,4,1)
-  assert.match(CSS, /\.alan-k\.ed-ad input\.kutu:not\(\[type="checkbox"\]\)\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
-  assert.match(CSS, /select\.kutu\.ed-e2-sec\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
-  assert.match(AIC, /textarea\.kutu\.eap-revize-not\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+  // inceleme: tek genel kural — kabuk .alan-k input:not(radio):not(checkbox) = (0,3,1) < body[data-sayfa] input.kutu:not():not() (0,4,2);
+  // select/textarea (0,2,2) > .alan-k select/textarea (0,1,1). Kapsar: proje adı, metin katmanı, ses/altyazı metni, ses seçimi, AI paneli
+  assert.match(CSS, /body\[data-sayfa="editor"\] input\.kutu:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\),body\[data-sayfa="editor"\] select\.kutu,body\[data-sayfa="editor"\] textarea\.kutu\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+  assert.ok(!/ed-e2-sec\{font-size/.test(CSS) && !/eap-revize-not\{font-size/.test(AIC), 'tekil 16 px kuralları genel kurala devredildi');
+  assert.match(CSS, /\.ed-hata-kod,\.ed-liste-hata\{overflow-wrap:anywhere\}/);
+  assert.match(oku('assets/editor-disa-pencere.css'), /\.ed-dp-mesaj\{[^}]*overflow-wrap:anywhere/);
   assert.match(CSS, /\.ed-kapali\{display:grid;gap:var\(--s2\);min-width:0;padding:var\(--g3\)\}/);
   assert.match(CSS, /@media \(max-width:520px\)\{\.ed-kapali\{padding:var\(--g2\)\}\}/);
   assert.match(oku('assets/editor-e6.css'), /\.ed8-alan \.ed-tuval\{max-height:60vh\}\n@media \(min-width:1100px\)\{\.ed8-alan\.ed8-genis \.ed-tuval\{max-height:50vh\}\}/);
   assert.ok(!/ed8-/.test(CSS), 'editor.css ed8 kuralı taşımaz');
-  assert.match(CSS, /\.ed-proje>h2\.sr\{font-size:var\(--ck-fs-20\);font-weight:var\(--ck-fw-baslik\)\}/);
+  assert.ok(!/h2\.sr\{/.test(CSS), 'ölü .sr başlık kuralı yok (sr görünmez)');
   assert.ok(CSS.startsWith('/* editor.css?v=f8 '));
-  assert.ok(AIC.startsWith('/* editor-ai-panel.css?v=f4 '));
+  assert.ok(AIC.startsWith('/* editor-ai-panel.css?v=f3 '), 'AI panel CSS bu turda değişmedi');
 });

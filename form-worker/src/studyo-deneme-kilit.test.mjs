@@ -103,7 +103,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
     "editor-ses.js": "f2",
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */
-    "editor-sinyal.js": "f1", "editor-ai.js": "f1", "editor-ai-panel.js": "f4", "editor-ai-panel.css": "f4",
+    "editor-sinyal.js": "f1", "editor-ai.js": "f1", "editor-ai-panel.js": "f4", "editor-ai-panel.css": "f3",
     /* E6a: elle kurgu (araç çubuğu, bırakma alanı, çoklu seçim) kuralları; editor.css dokunulmaz */
     "editor-e6.css": "f5",
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */

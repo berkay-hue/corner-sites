@@ -440,7 +440,10 @@ function sureOnarKur(V,simdi){
 /* Kütüphane seçicisi süre tamamlayıcı (DOM'suz; seçici bağlar). o = {al(x)→sn|null (önbellek), oku(id)→Promise<sn|null>,
    onar(x,sn), etiket(s), oturum()→jeton, durum(i,n) | durum(null), mesgul()}. tamamla(listeAl, devam):
    - süresi bilinmeyen (sure null) video yoksa devam AYNI ANDA çağrılır (eski akış);
-   - varsa en çok SURE_PARALEL (3) kayıt aynı anda okunur (havuz: biten işçi sıradakini alır; durum(i,n) başlatılan kaydın sırası);
+   - varsa en çok o.paralel() (varsayılan SURE_PARALEL = 3; yavaş ağda sureParalel → 1) kayıt aynı anda okunur (havuz: biten işçi
+     sıradakini alır). İnceleme düzeltmesi: durum(i,n) BİTEN kayıt sayısıdır (başta bir kez durum(önceki,n), her okuma bitince +1);
+     eşzamanlılık sınırı oturumlar arası ortaktır (yuva sayacı) ve uçuştaki kayıt yeniden okunmaz: yeni oturum aynı id için
+     uçuştaki okumanın sözünü bekler (seçici kapanıp hemen açılınca 3+3 okuma ve çift imza isteği olmaz);
      tüm okumalar bitince liste YENİDEN alınır (okuma sırasında seçime eklenen süresiz video da okunur), her kayıt
      bu tamamlama içinde en çok bir kez denenir, sonra devam (okunamayanlar için klipKur'un "süre bilinmiyor" iletisi);
    - kilit oturum jetonuna bağlı: aynı oturumda ikinci tamamlama başlamaz (mesgul); oturum değişince (pencere kapandı, tür
@@ -452,6 +455,20 @@ function sureOnarKur(V,simdi){
    - süre önbellekte varsa (okundu, sunucu onarımı geçici hatayla kaldıysa) onar yeniden çağrılır; sureOnarKur gerekmiyorsa istek atmaz. */
 function sureTamamlaKur(o){
   var kilit=null,okunan=new Map(),okJ=null,kalici=new Set();   // okunan: kayıt id → bu seçici oturumundaki okuma sayısı; kalici: sayfa boyu
+  var ucus=new Map(),aktif=0,yuvaSira=[];                       // oturumdan bağımsız: uçuştaki okuma sözü (id → Promise) + ortak yuva
+  function sinir(){var p=typeof o.paralel==='function'?o.paralel():SURE_PARALEL;return typeof p==='number'&&p>=1?Math.floor(p):1}
+  function yuva(){return new Promise(function(r){if(aktif<sinir()){aktif++;r()}else yuvaSira.push(r)})}
+  function yuvaBirak(){aktif--;while(yuvaSira.length&&aktif<sinir()){aktif++;yuvaSira.shift()()}}
+  /* aynı id uçuştaysa aynı söz; değilse ortak yuva alınınca okunur (sırada beklerken oturum kapansa da okuma yapılır: sonuç önbelleğe
+     ve sunucu onarımına gider, yeni oturum aynı sözü bekler) */
+  function okuPaylas(id,k){
+    var p=ucus.get(k);if(p)return p;
+    p=yuva().then(function(){return Promise.resolve().then(function(){return o.oku(id)}).then(function(v){yuvaBirak();return v},function(e){yuvaBirak();throw e})});
+    ucus.set(k,p);
+    function temiz(){if(ucus.get(k)===p)ucus.delete(k)}
+    p.then(temiz,temiz);
+    return p;
+  }
   function okuyorMu(){return kilit!==null&&kilit===o.oturum()}
   function tamamla(listeAl,devam){
     var j=o.oturum(),denenen=new Set();
@@ -468,16 +485,18 @@ function sureTamamlaKur(o){
       var eksik=(listeAl()||[]).filter(eksikMi);
       if(!eksik.length){birak();devam();return}
       kilit=j;
-      var once=denenen.size,n=once+eksik.length,sira=0,isci=[];
+      var once=denenen.size,n=once+eksik.length,sira=0,biten=0,isci=[];
+      o.durum(once,n);
       function sonraki(){                                         // havuz işçisi: sıradaki kaydı alır, bitince bir sonrakine geçer
         if(o.oturum()!==j||sira>=eksik.length)return;
-        var i=sira++,s=eksik[i],k=String(s.x.id);denenen.add(k);okunan.set(k,(okunan.get(k)||0)+1);o.durum(once+i+1,n);
-        return Promise.resolve().then(function(){return o.oku(s.x.id)}).then(function(sn){
+        var s=eksik[sira++],k=String(s.x.id);denenen.add(k);okunan.set(k,(okunan.get(k)||0)+1);
+        return okuPaylas(s.x.id,k).then(function(sn){
           if(!sureGecerli(sn)||s.x.sure!=null)return;
           s.x.sure=sn;o.onar(s.x,sn);o.etiket(s);
-        },function(e){if(!geciciMi(e))kalici.add(k)}).then(null,function(){}).then(sonraki);
+        },function(e){if(!geciciMi(e))kalici.add(k)}).then(null,function(){})
+          .then(function(){biten++;if(o.oturum()===j&&kilit===j)o.durum(once+biten,n)}).then(null,function(){}).then(sonraki);
       }
-      for(var w=0;w<Math.min(SURE_PARALEL,eksik.length);w++)isci.push(Promise.resolve().then(sonraki).then(null,function(){}));
+      for(var w=0;w<Math.min(sinir(),eksik.length);w++)isci.push(Promise.resolve().then(sonraki).then(null,function(){}));
       Promise.all(isci).then(tur);
     }
     tur();
@@ -485,6 +504,9 @@ function sureTamamlaKur(o){
   }
   return {tamamla:tamamla,okuyorMu:okuyorMu};
 }
+/* yavaş bağlantı (Network Information API: effectiveType slow-2g/2g/3g ya da saveData) → süre okuma tek tek (paralel indirmeler aynı
+   bant genişliğini paylaşıp YOKLA_MS/SURE_MS sınırını aşar, SURE_DENEME hakkını yer); bilgi yoksa SURE_PARALEL */
+function sureParalel(c){return c&&typeof c==='object'&&(c.saveData===true||/(^|-)[23]g$/.test(String(c.effectiveType||'')))?1:SURE_PARALEL}
 /* uzak (imzalı) video URL'sinin süresi (DOM'suz bağımlılıklarla; o = {belge, disa, ms}): videoYokla ile aynı kural (Infinity/0 →
    editor-disa sureOku), 0,1 sn'ye aşağı yuvarlanır; hata/zaman aşımı → null */
 function urlSureOku(u,o){
@@ -1008,6 +1030,7 @@ function basla(a){
      hak-cip tek kez ister). Bu arada gelen 'smc:editor' olayı kararı kendiliğinden uygular. İstek atılmaz. */
   function hataGoster(kod){
     if(hataEl)return;
+    eylemGizle();   // inceleme: kapalı/kilitle tutarlı — bayrak okunamadıysa devre dışı "MP4 dışa aktar" görünmez (açılınca listeGoster geri açar)
     hataEl=d.createElement('div');hataEl.className='sheet ed-kapali';hataEl.setAttribute('role','alert');
     var p=d.createElement('p');p.textContent=T('bayrak_hata');hataEl.appendChild(p);
     var kp=d.createElement('p');kp.className='ince ed-hata-kod';kp.textContent=T('kod',{k:kod});hataEl.appendChild(kp);
@@ -1027,7 +1050,8 @@ function basla(a){
   var bitti=false,zm=0;
   function dinle(ev){
     if(bitti)return;bitti=true;clearTimeout(zm);d.removeEventListener('smc:editor',dinle);
-    var k=bayrakKarar({editor:ev&&ev.detail},false);karar(k==='bekle'?'hata':k,k==='bekle'?'flag_timeout':'');
+    // inceleme: olay geldi ama detail bozuk → flag_invalid (zaman aşımı değil; flag_timeout yalnız zamanlayıcı yolunda)
+    var k=bayrakKarar({editor:ev&&ev.detail},false);karar(k==='bekle'?'hata':k,k==='bekle'?'flag_invalid':'');
   }
   d.addEventListener('smc:editor',dinle);
   zm=setTimeout(function(){if(bitti)return;bitti=true;d.removeEventListener('smc:editor',dinle);
@@ -1156,8 +1180,10 @@ function basla(a){
         yuklendi();durum.textContent='';
         if(j._s===404){kapaliGoster();return}
         if(proMu(j)){kilitGoster();return}
-        hataBildir(j);
-        /* puan turu 2 (#4): hata listenin yerinde kalır (geçici bildirim kaybolsa da): metin + "Kod: …" + Yeniden dene */
+        /* inceleme: oturum/yetki (401/403) → yalnız genel katman (yerinde Yeniden dene yine 401 alır); öteki hatalar (ağ, 5xx, 429)
+           yalnız yerinde (role=status tek duyuru; ek bildirim/genel katman yok) */
+        if(j._s===401||j._s===403){hataBildir(j);return}
+        /* puan turu 2 (#4): hata listenin yerinde kalır: metin + "Kod: …" + Yeniden dene */
         durum.textContent=hataMetin(j,DIL)+' '+T('kod',{k:hataKod(j)});
         var hs=el('div','alt-sira ed-liste-hata'),yb=dugme('btn btn-cizgi btn-kucuk',T('yeniden_dene'));
         yb.addEventListener('click',function(){listeGoster(true)});
@@ -2163,6 +2189,7 @@ function basla(a){
       onar:function(x,sn){SO.onar(x.id,sn,x.boyut)},
       etiket:function(s){secSureEtiket(s.b,s.x)},
       oturum:function(){return secOturum},
+      paralel:function(){var nv=kok.navigator;return sureParalel(nv&&nv.connection)},
       durum:secDurumYaz,
       mesgul:function(){if(secDurum&&secSonDurum)secDurum.textContent=secSonDurum}
     });
@@ -2455,7 +2482,7 @@ var E={M:M,sekmeOku:sekmeOku,sekmeYaz:sekmeYaz,ED8_SEKMELER:ED8_SEKMELER,metin:m
   yerelYinele:yerelYinele,dosyaSurukleMi:dosyaSurukleMi,buyukMu:buyukMu,tekTus:tekTus,sinirAsim:sinirAsim,
   kisayolYedek:kisayolYedek,metinAlaniYedek:metinAlaniYedek,boslukHedefMi:boslukHedefMi,
   yukleKur:yukleKur,yukleGovde:yukleGovde,yukleXhr:yukleXhr,
-  SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,webmNotEsler:webmNotEsler,klipUyariSatir:klipUyariSatir,eklemeUyariAyir:eklemeUyariAyir,duyuruBirlestir:duyuruBirlestir,SURE_BEKLE_MS:SURE_BEKLE_MS,SURE_PARALEL:SURE_PARALEL,hataKod:hataKod,disaHataKod:disaHataKod,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
+  SURE_ONAR_MIN:SURE_ONAR_MIN,SURE_ONAR_MAX:SURE_ONAR_MAX,SURE_DENEME:SURE_DENEME,webmOnUyari:webmOnUyari,webmNotEsler:webmNotEsler,klipUyariSatir:klipUyariSatir,eklemeUyariAyir:eklemeUyariAyir,duyuruBirlestir:duyuruBirlestir,SURE_BEKLE_MS:SURE_BEKLE_MS,SURE_PARALEL:SURE_PARALEL,sureParalel:sureParalel,hataKod:hataKod,disaHataKod:disaHataKod,sureGecerli:sureGecerli,geciciMi:geciciMi,basariMi:basariMi,sureOnarKur:sureOnarKur,sureTamamlaKur:sureTamamlaKur,
   urlSureOku:urlSureOku,yuklemeSure:yuklemeSure};
 if(kok){kok.smcEditor=E;kok.smcEditorBasla=basla}
 if(typeof module==='object'&&module.exports){module.exports=E}

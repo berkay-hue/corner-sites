@@ -1,4 +1,4 @@
-/* editor-ai-panel.css?v=f4 (puan turu 2: revize notu 16 px, iOS yakınlaştırması yok) — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
+/* editor-ai-panel.css?v=f3 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
    geri bildirim; E8: kapsam satırı, örnek çipler, görüntü isteği uyarısı, Tümünün kilidini aç). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır. */
 .eap{display:flex;flex-direction:column;gap:var(--s2);color:var(--ink)}
 .eap-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
@@ -12,7 +12,6 @@
 .eap-hata{margin:0;padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--danger-soft);color:var(--danger-on-soft);font:var(--t-13)}
 .eap-revize-not,.eap-gb-not,.eap-amac{width:100%;resize:vertical}
 .eap-revize-not{min-height:calc(var(--s9) + var(--s5));field-sizing:content}
-textarea.kutu.eap-revize-not{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
 
 /* E8: düzelt anlaşılırlığı */
 .eap-kapsam{margin:0;color:var(--ink2);font:var(--t-13)}

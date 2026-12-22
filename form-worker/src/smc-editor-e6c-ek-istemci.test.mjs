@@ -339,7 +339,8 @@ test('puanlama: AI paneli Kurgula/Düzelt/Gönder ikincil (btn-cizgi); boş duru
 
 test('puanlama: proje adı 16 px; dokunmatikte aralık tutamacı ve AI rozeti en az --dokunma', () => {
   const EC = oku('assets/editor.css'), AC = oku('assets/editor-ai-panel.css');
-  assert.match(EC, /\.alan-k\.ed-ad input\.kutu:not\(\[type=\"checkbox\"\]\)\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
+  // puan turu 2 inceleme: tek kural editördeki tüm .kutu metin girdilerini (proje adı dahil) kapsar
+  assert.match(EC, /body\[data-sayfa="editor"\] input\.kutu:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\),body\[data-sayfa="editor"\] select\.kutu,body\[data-sayfa="editor"\] textarea\.kutu\{font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
   const kaba = EC.slice(EC.indexOf('@media (pointer:coarse),(max-width:560px)'));
   assert.ok(kaba.length > 0 && /\.ed-aralik-i\{min-block-size:var\(--dokunma\)\}/.test(kaba));
   assert.match(AC, /@media \(pointer:coarse\)\{\.eap-rozet\{min-block-size:var\(--dokunma\);min-inline-size:var\(--dokunma\)/);
