@@ -58,9 +58,11 @@ for (const on of ['', 'en/', 'hesap/', 'en/hesap/']) {
 }
 
 const IKON = '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M8 15v5M14 15v5"/><path d="m10 7.5 4 2.5-4 2.5z"/></svg>';
-const link = (en, kendi) => {
+/* puan turu 2 (h): /ai-video'da bağlantı kota yanıtını beklemeden görünür başlar (hak-cip.js kapalıysa gizler, kilitliyse "Pro" rozeti ekler) */
+const AV_GORUNUR = /^(en\/)?ai-video\.html$/;
+const link = (en, kendi, gorunur) => {
   const [yol, ad] = en ? ['/en/editor', 'Editor'] : ['/editor', 'Editör'];
-  return `<a class="st-link" href="${yol}" ${kendi ? 'aria-current="page"' : 'hidden'} data-editor data-ipucu="${ad}" aria-label="${ad}">${IKON}<span class="st-link-ad ck-yan__metin">${ad}</span></a>`;
+  return `<a class="st-link" href="${yol}" ${kendi ? 'aria-current="page" ' : gorunur ? '' : 'hidden '}data-editor data-ipucu="${ad}" aria-label="${ad}">${IKON}<span class="st-link-ad ck-yan__metin">${ad}</span></a>`;
 };
 
 /* ---- menü + kabuk ---- */
@@ -69,7 +71,7 @@ test(`menü: ${menulu.length} sayfada AI Video'nun hemen ardından tek Editör b
   for (const [ad, H] of menulu) {
     const en = ad.startsWith('en/'), kendi = ad === 'editor.html' || ad === 'en/editor.html';
     assert.equal((H.match(/\sdata-editor[\s>]/g) || []).length, 1, ad + ': tek data-editor');
-    const beklenen = link(en, kendi);
+    const beklenen = link(en, kendi, AV_GORUNUR.test(ad));
     assert.equal(H.split(beklenen).length - 1, 1, ad + ': bağlantı biçimi');
     const i = H.indexOf(`<a class="st-link" href="${en ? '/en/ai-video' : '/ai-video'}"`);
     assert.ok(i > 0, ad + ': AI Video bağlantısı');
@@ -306,7 +308,7 @@ test('aivideo.js cipYaz + revize notu: gun ≥ 1e5 iken "Sınırsız"/"Unlimited
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes("else if(KALAN)m+=KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı'"));
   assert.ok(AV.includes("if(sayi(k.gun)>=1e5)ek.push(T('sınırsız','unlimited'));else{"));
-  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f40"'), dil);
+  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f41"'), dil);
 });
 
 /* ---- sayfalar ---- */

@@ -465,10 +465,12 @@ test("aivideo.css F8d düzeltmeleri: alan içi kaydıraç, katla üst satırda, 
   assert.match(css, /\.av-sahne-hap\{grid-column:4;/);
   assert.match(css, /\.btn\.av-sahne-katla\{grid-column:5;/, "katla düğmesi üst satırda");
   assert.match(css, /\.av-sahne-ozet\{grid-column:1\/-1;/, "özet kendi satırında");
-  const m = css.match(/@media \(max-width:640px\)\{\s*\.av-cubuk\{flex-wrap:nowrap[^}]*\}[\s\S]*?\n\}/);
-  assert.ok(m, "≤640 px tek satır çubuk");
-  assert.match(m[0], /\.av-cubuk \.av-cubuk-durum\{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap/);
-  assert.match(m[0], /\.av-cubuk-eylem\{flex:none;flex-wrap:nowrap\}/);
+  const m = css.match(/@media \(max-width:640px\)\{\s*\.av-cubuk\{gap:[^}]*\}[\s\S]*?\n\}/);
+  assert.ok(m, "≤640 px çubuk kuralı");
+  /* puan turu 2: 390 px'te durum metni kesiliyordu — artık kendi satırında tam görünür, düğmeler altta tek satır */
+  assert.match(m[0], /\.av-cubuk \.av-cubuk-durum\{flex:1 1 100%\}/);
+  assert.doesNotMatch(m[0], /ellipsis|white-space:nowrap;overflow-wrap:normal/, "durum metni üç noktayla kesilmez");
+  assert.match(m[0], /\.av-cubuk-eylem\{flex:1 1 auto;flex-wrap:nowrap\}/);
   assert.match(css, /\.av-nokta\{[^}]*border:1px solid var\(--edge\)/, "açık zeminde görünür nokta kenarı");
   const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
   assert.match(fc, /\.av-secici \.cip input:checked\+label\{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText\}/);

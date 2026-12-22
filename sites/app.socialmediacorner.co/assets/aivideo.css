@@ -253,6 +253,15 @@
 .av-ilerle-dugme:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 @media (hover:hover) and (pointer:fine){.av-ilerle-dugme:hover:not([aria-current])::before{background:var(--edge)}}
 @media (pointer:coarse){.av-ilerle-dugme{height:var(--dokunma)}}
+/* puan turu 2 (dokunmatik): kutucuğun dokunma alanı etiket satırının tamamı (≥44 px yükseklik, tam genişlik; kutu 24 px);
+   "Bağlı hesaplar" gibi satır içi bağlantılar 44 px yükseklikte dokunma alanı alır */
+@media (pointer:coarse){
+  #aivideo-kok .onay{grid-template-columns:var(--s6) minmax(0,1fr);align-items:center;min-height:var(--dokunma)}
+  #aivideo-kok .onay input{width:var(--s6);height:var(--s6);margin:0}
+  .av-bag{display:inline-flex;align-items:center;min-height:var(--dokunma)}
+}
+/* puan turu 2: AI Video ve Viral Pro girdileri her genişlikte 16 px (stüdyonun masaüstü 14 px'i yalnız bu sayfada ezilir; ≤860 px zaten 16) */
+#icerik :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea){font-size:var(--fs-16)}
 
 /* F8d yapışkan alt çubuk: .av-duzen'in SON çocuğu (z-index yok; DOM sırası öndeki konumlu öğelerin üstünde tutar) */
 .av-cubuk{grid-column:1/-1;position:sticky;bottom:var(--cerez-h,0px);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3) var(--s4);padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
@@ -261,10 +270,10 @@
 .av-cubuk-eylem[hidden]{display:none}
 .av-cubuk .av-cubuk-oynat[aria-pressed="true"]{background:var(--av-zemin-soft);border-color:var(--av-isaret)}
 @media (max-width:860px){.av-cubuk{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));padding-bottom:var(--s3)}}
-@media (max-width:640px){ /* dar ekranda tek satır: durum metni kısalır, düğmeler sığar */
-  .av-cubuk{flex-wrap:nowrap;gap:var(--s2);padding-inline:var(--s3)}
-  .av-cubuk .av-cubuk-durum{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
-  .av-cubuk-eylem{flex:none;flex-wrap:nowrap}
+@media (max-width:640px){ /* puan turu 2: dar ekranda durum metni kesilmez — kendi satırında tam görünür, düğmeler altında tek satır */
+  .av-cubuk{gap:var(--s1) var(--s2);padding-inline:var(--s3)}
+  .av-cubuk .av-cubuk-durum{flex:1 1 100%}
+  .av-cubuk-eylem{flex:1 1 auto;flex-wrap:nowrap}
   .av-cubuk .btn{white-space:nowrap}
 }
 

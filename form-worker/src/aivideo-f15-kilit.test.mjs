@@ -126,7 +126,7 @@ test('F15 bağlantılar: mesgulYap kilitler (geliştirmede KB.g), bitir açar, y
   assert.ok(kes(B, 'function bitir(){').endsWith(';kilit(false)}'), 'bitir kilidi açar');
   assert.ok(B.includes('iptal.hidden=true;kb.textContent=KB.k;'), 'K2: kod aşamasında kilit sürer, yalnız bilgi değişir');
   assert.ok(B.includes('ornK=AR.ornekler({EN:EN,sec:function(k){if(mesgul)return;'), 'örnek döşemesi kilitliyken istemi değiştirmez');
-  assert.ok(B.includes('function(){if(!mesgul)acTaslak(t)}'), 'son proje düğmesi kilitliyken açılmaz');
+  assert.ok(B.includes('function(){if(!mesgul)acBoya(b,t)}'), 'son proje düğmesi kilitliyken açılmaz');
   assert.ok(B.includes('function(){if(mesgul)return;if(!w.indexedDB)'), 'taslaklar düğmesi kilitliyken açılmaz');
   assert.ok(B.includes("el('p','ipucu av-kilit-bilgi')"), 'bilgi satırı');
   assert.match(B, /kb\.setAttribute\('role','status'\)/);
