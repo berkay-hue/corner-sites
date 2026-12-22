@@ -738,7 +738,8 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.equal(yr.getAttribute("data-proje"), "yerelProje000001");
   assert.equal(yr.sinifli("av-gd-rozet")[0].textContent, "Kâğıt kesik");
   assert.equal(yr.sinifli("av-yok").length, 0); assert.equal(yr.sinifli("av-gelistir-ac")[0].textContent, "Geliştir · 10 kredi");
-  assert.equal(uz.sinifli("av-yok")[0].textContent, "Bu cihazda yok");
+  assert.equal(uz.sinifli("av-yok")[0].textContent, "Başka bir cihazda. Düzenlemek için o cihazda aç; buradan benzerini yapabilirsin.", "UX bölüm 7 (B12-1): ne yapılacağını söyler");
+  assert.equal(li.kok.sinifli("av-begeni-bos")[0].hidden, true, "dolu listede boş durum gizli");
   assert.equal(uz.sinifli("av-gelistir-ac").length, 0, "yerelde yoksa Geliştir yok");
   assert.equal(uz.sinifli("av-benzer-ac")[0].textContent, "Benzerini yap · 20 kredi");
   uz.sinifli("av-benzer-ac")[0].click(); yr.sinifli("av-gelistir-ac")[0].click();
@@ -749,7 +750,15 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.equal(daha.hidden, true);
   // boş liste metni
   const B = turevKur([{ ok: true, liste: [] }]); const bl = B.V.liste({ yerel: () => false }); await bl.yukle(false);
-  assert.match(bl.kok.sinifli("av-begeni-durum")[0].textContent, /Henüz beğendiğin proje yok/);
+  /* UX bölüm 7 (O3): boş liste kit ck-durum'u (başlık + neden), durum satırı gizli */
+  const bk = bl.kok.sinifli("av-begeni-bos")[0];
+  assert.equal(bk.className, "ck-durum av-begeni-bos"); assert.equal(bk.hidden, false);
+  assert.equal(bk.sinifli("ck-durum__baslik")[0].textContent, "Henüz beğendiğin proje yok");
+  assert.match(bk.sinifli("ck-durum__metin")[0].textContent, /Beğen'e bastığın projeler burada toplanır/);
+  assert.equal(bl.kok.sinifli("av-begeni-durum")[0].hidden, true);
+  // EN: aynı yapı, İngilizce metin
+  const BE = turevKur([{ ok: true, liste: [] }], { EN: true }); const ble = BE.V.liste({ yerel: () => false }); await ble.yukle(false);
+  assert.equal(ble.kok.sinifli("av-begeni-bos")[0].sinifli("ck-durum__baslik")[0].textContent, "No liked projects yet");
 });
 
 test("F11b bağlama: türev arayüzü yalnız aiAcik + Yaratıcı açıkken (bayrak kapalıyken F11 birebir); beğeni taslağa tv olarak yazılır", () => {

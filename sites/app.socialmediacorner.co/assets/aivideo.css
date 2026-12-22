@@ -607,3 +607,39 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-paylas-durum>.av-py-not{max-width:none}
 .av-py-yollar .btn.av-py-indir{border-color:var(--ink);font-weight:var(--w-600)}
 @media (forced-colors:active){.av-py-yollar .btn.av-py-indir{border-width:2px;border-color:ButtonText}}
+/* ---------- UX bölüm 7 ----------
+   (O15) Taslaklar başında saklama tek cümle + "n / 10 taslak" sayacı (ck-rozet; 10/10'da --uyari ve kısa uyarı). Sınır davranışı değişmez.
+   (O2) yüklemede satır boyutunda ck-iskelet (küçük resim + iki satır + düğme), CLS yok.
+   (O3) boş/hata kit ck-durum'u kartın içinde, sola değil ortaya; Taslaklar ve Beğendiklerim aynı dil.
+   (O13) proje satırı: palet küçük resmi (Geçmiş ile aynı üç bant) | başlık + "n sahne · süre · oran · tarih" | Aç + Sil.
+   Satırın tamamı Aç'ın tıklama alanı (Aç ::after satırı kaplar; Sil konumlu ve sonra geldiği için üstte kalır, katman sırası gerekmez).
+   Aç amber değil (çok satırda birden fazla amber olmasın): koyu kenar + kalın yazı; Sil hayalet, yalnız üstüne gelince tehlike rengi. */
+.av-taslak-ust{display:grid;gap:var(--s2);min-width:0}
+.av-taslak-ust-satir{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s1) var(--s3);min-width:0}
+.av-taslak-ust-satir>.av-taslak-sakla{flex:1 1 20rem;margin:0;min-width:0}
+.av-taslak-sayac{flex:none}
+.av-taslak-sinir{max-width:72ch}
+.av-taslak-durum[hidden],.av-begeni-bos[hidden],.av-taslak-sinir[hidden],.av-taslak-sayac[hidden]{display:none}
+.av-taslak-durum.ck-durum,.av-begeni-bos{padding:var(--s6) var(--s4);border:1px dashed var(--line);border-radius:var(--r-m)}
+.av-taslak-durum .ck-durum__ikon .av-ikon{width:var(--s5);height:var(--s5)}
+.av-proje{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;justify-content:normal;gap:var(--s2) var(--s3)}
+.av-proje-kucuk{display:flex;flex-direction:column;width:var(--s6);height:var(--s8);overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r)}
+.av-proje-renk{flex:1 1 0;background:var(--avp-r)}
+.av-proje>.av-eylem{flex-wrap:nowrap}
+.av-proje .av-proje-ac{position:static;border-color:var(--ink);font-weight:var(--w-600)}
+.av-proje .av-proje-ac::after{content:"";position:absolute;inset:0;border-radius:var(--r-m)}
+.av-proje .av-proje-sil{position:relative;color:var(--ink2)}
+.av-proje .av-proje-sil:focus-visible{color:var(--danger)}
+@media (hover:hover) and (pointer:fine){
+  .av-proje:hover{border-color:var(--edge)}
+  .av-proje .av-proje-sil:hover{background:var(--danger-soft);color:var(--danger)}
+}
+@media (pointer:coarse){.av-proje .btn{min-height:var(--dokunma)}}
+.av-proje-isk .av-taslak-bilgi{gap:var(--s2)}
+.av-proje-isk .av-proje-kucuk{border:0}
+.av-proje-isk-dugme{width:6rem;height:var(--kontrol-k)}
+@media (forced-colors:active){
+  .av-proje-kucuk{forced-color-adjust:none}
+  .av-proje .av-proje-ac{border-width:2px;border-color:ButtonText}
+  .av-proje .av-proje-sil,.av-proje .av-proje-sil:is(:hover,:focus-visible){background:transparent;color:ButtonText}
+}

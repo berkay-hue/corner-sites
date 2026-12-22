@@ -625,15 +625,18 @@
       return { kok: k, sec, sekmeler: sek };
     }
 
-    /* liste(p) → Beğendiklerim: sunucu listesi (50'lik sayfa, sonraki imleci). Yerelde karşılığı olmayan satır "Bu cihazda yok":
-       yalnız Benzerini yap (Geliştir yerel film ister). p = { yerel(id)→bool, gelistir?(x, düğme), benzer?(x, düğme), tarzAd?(t), kaldirildi?(id) } */
+    /* liste(p) → Beğendiklerim: sunucu listesi (50'lik sayfa, sonraki imleci). Yerelde karşılığı olmayan satır ne yapılacağını söyler
+       ("Başka bir cihazda…": düzenlemek için o cihazda aç, buradan benzerini yap; UX bölüm 7 B12-1): yalnız Benzerini yap (Geliştir yerel film ister).
+       Boş liste kit ck-durum'u (başlık + neden; eylem yok, Tüm projeler sekmesi hemen yanında). p = { yerel(id)→bool, gelistir?(x, düğme), benzer?(x, düğme), tarzAd?(t), kaldirildi?(id) } */
     function liste(p) {
-      const k = el('div', 'av-begeni-kap'), dur = el('p', 'not av-begeni-durum'), ul = el('ul', 'av-taslaklar av-begeniler');
-      dur.setAttribute('role', 'status');
+      const k = el('div', 'av-begeni-kap'), dur = el('p', 'not av-begeni-durum'), ul = el('ul', 'av-taslaklar av-begeniler'), bosK = el('div', 'ck-durum av-begeni-bos');
+      dur.setAttribute('role', 'status'); bosK.hidden = true;
+      bosK.appendChild(el('h3', 'ck-durum__baslik', T('Henüz beğendiğin proje yok', 'No liked projects yet')));
+      bosK.appendChild(el('p', 'ck-durum__metin', T('Düzenleyicide Beğen\'e bastığın projeler burada toplanır; sonra buradan benzerini yaparsın.', 'Projects you like in the editor collect here; later you can make one like them from here.')));
       const daha = dugme(T('Daha fazla göster', 'Show more'), 'btn-cizgi btn-kucuk av-begeni-daha', () => yukle(true)); daha.hidden = true;
-      k.appendChild(dur); k.appendChild(ul); k.appendChild(daha);
+      k.appendChild(dur); k.appendChild(bosK); k.appendChild(ul); k.appendChild(daha);
       let imlec = null, yuk = false, n = 0;
-      function bosYaz() { dur.hidden = !!n; dur.textContent = n ? '' : T('Henüz beğendiğin proje yok. Düzenleyicide Beğen düğmesiyle ekleyebilirsin.', 'No liked projects yet. Add one with the Like button in the editor.'); }
+      function bosYaz() { dur.hidden = true; dur.textContent = ''; bosK.hidden = !!n; }
       function satir(x) {
         if (!x || typeof x.proje_id !== 'string' || !PROJE.test(x.proje_id)) return null;
         const yerel = !!(typeof p.yerel === 'function' && p.yerel(x.proje_id));
@@ -643,7 +646,7 @@
         bilgi.appendChild(el('span', 'av-taslak-ad', ad));
         const gd = gdAd(x.gorsel_dil); if (gd) alt.appendChild(el('span', 'av-gd-rozet', gd));
         if (typeof x.tarz === 'string' && x.tarz) alt.appendChild(el('span', 'ipucu', (typeof p.tarzAd === 'function' && p.tarzAd(x.tarz)) || x.tarz.slice(0, 40)));
-        if (!yerel) alt.appendChild(el('span', 'av-yok', T('Bu cihazda yok', 'Not on this device')));
+        if (!yerel) alt.appendChild(el('span', 'av-yok', T('Başka bir cihazda. Düzenlemek için o cihazda aç; buradan benzerini yapabilirsin.', 'On another device. Open it there to edit; you can make one like it here.')));
         bilgi.appendChild(alt); li.appendChild(bilgi);
         const ey = el('div', 'av-eylem');
         if (yerel && typeof p.gelistir === 'function') { const g = dugme(etiket('gelistir'), 'btn-cizgi btn-kucuk av-gelistir-ac', () => p.gelistir(x, g)); g.setAttribute('aria-label', etiket('gelistir') + ': ' + ad); ey.appendChild(g); }
@@ -663,13 +666,13 @@
         if (yuk) return Promise.resolve();
         yuk = true;
         if (!devam) { ul.textContent = ''; imlec = null; n = 0; }
-        dur.hidden = false; dur.textContent = T('Yükleniyor…', 'Loading…'); daha.hidden = true;
+        dur.hidden = false; dur.textContent = T('Yükleniyor…', 'Loading…'); daha.hidden = true; if (!devam) bosK.hidden = true;
         const g = { mod: 'begeniler', dil: EN ? 'en' : 'tr' }; if (devam && imlec !== null) g.once = imlec;
         return iste(g).then(y => {
           (Array.isArray(y.liste) ? y.liste : []).forEach(x => { const s = satir(x); if (s) { ul.appendChild(s); n++; } });
           imlec = typeof y.sonraki === 'string' || typeof y.sonraki === 'number' ? y.sonraki : null;
           daha.hidden = imlec === null; bosYaz();
-        }, r => { dur.hidden = false; hataYaz(dur, r, T('Beğendiklerin yüklenemedi. ', 'Could not load your likes. ')); daha.hidden = imlec === null; })
+        }, r => { dur.hidden = false; bosK.hidden = true; hataYaz(dur, r, T('Beğendiklerin yüklenemedi. ', 'Could not load your likes. ')); daha.hidden = imlec === null; })
           .then(() => { yuk = false; });
       }
       return { kok: k, yukle, liste: ul };

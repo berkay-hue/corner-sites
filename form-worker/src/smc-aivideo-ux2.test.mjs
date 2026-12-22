@@ -184,7 +184,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js f48 ve aivideo.css f28 iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f48" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f28">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f49" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f29">'));
   }
 });

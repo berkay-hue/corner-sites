@@ -68,16 +68,19 @@ test('(f) acTaslak logo yolunda sözünü döndürür (eşzamansız hata acBoya\
 });
 
 test('(f) üç "Aç" yolu acBoya kullanır; son taslaklar kilit korumasını korur', () => {
-  assert.equal((JS.match(/ac=dugme\(T\('Aç','Open'\),'btn-cizgi btn-kucuk',function\(\)\{acBoya\(ac,t\)\}\)/g) || []).length, 2);
+  /* UX bölüm 7: satır SmcAvTaslakListe.satir'dan; Aç olayı aivideo.js'te acBoya'ya bağlanır (kaydedilmemiş + kayıtlı) */
+  assert.equal((JS.match(/,ac=r\.ac(?:,sil=r\.sil)?;ac\.addEventListener\('click',function\(\)\{acBoya\(ac,t\)\}\)/g) || []).length, 2);
   assert.ok(JS.includes("b=dugme(t.film.baslik,'btn-cizgi btn-kucuk',function(){if(!mesgul)acBoya(b,t,function(){return mesgul})})"));
   assert.doesNotMatch(JS.replace(fonk('acBoya'), ''), /function\(\)\{acTaslak\(t\)\}/, 'tıkta doğrudan eşzamanlı açılış kalmadı');
 });
 
-test('(k) boş taslak listesinde tek birincil eylem', () => {
+test('(k) boş taslak listesinde tek birincil eylem (UX bölüm 7: ck-durum "Yeni video başlat"; Geri o an gizli)', () => {
   const t = fonk('taslaklar');
   assert.ok(t.includes("gd=dugme(T('Geri','Back'),'btn-cizgi',function(){baslangic(geri)});sira.appendChild(gd);"));
-  assert.ok(t.includes("gd.className='btn '+(bos.hidden?'btn-cizgi':'btn-ana');gd.textContent=bos.hidden?T('Geri','Back'):T('Video oluştur','Create video');"));
-  assert.ok(t.indexOf('bos.hidden=!!(l.length||bk.length);') < t.indexOf("gd.className="), 'durum önce hesaplanır');
+  assert.ok(t.includes("bosMu=!(l.length||bk.length);if(bosMu)TL.bos(bos,function(){baslangic(geri)});gdG();"), 'boş durum eylemi Geri ile aynı yere döner');
+  assert.ok(t.includes('function gdG(){gd.hidden=bosMu&&sk===0}'), 'Tüm projeler sekmesi boşken tek eylem; Beğendiklerim sekmesinde Geri görünür');
+  assert.ok(t.includes('function(i){sk=i;gdG();if(i===1)bl.yukle(false)}'));
+  assert.ok(!t.includes("T('Video oluştur','Create video')"), 'yanlış adlı düğme kalktı');
 });
 
 test('(h) /ai-video: Editör + Kütüphane görünür başlar; hak-cip kuralları değişmedi', () => {
