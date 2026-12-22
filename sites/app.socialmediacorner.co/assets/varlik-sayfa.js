@@ -1,4 +1,6 @@
-/* varlik-sayfa.js?v=f18 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f19 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f19 (kısayol inceleme notu 2): arama kutusu görünmüyorken (kilitli kip) "/" her yerde kabuk varsayılanına (komut paleti) gider —
+   gövdedeki davranışla aynı; menü içindeyse önce menü kapanır ve odak tetikleyiciye döner, palet kapanınca odak oraya geri gelir.
    f18 (inceleme #4): odak açık menünün/açılır panelin içindeyken (⋯ ve Sırala öğeleri, Yükle paneli, kabuk hesap menüsü) "/"
    kabuk komut paletini açıyordu; artık menü kapanır ve arama odaklanır (kutu görünmüyorsa yalnız menü kapanır, palet açılmaz).
    f17 (takip inceleme): fareyle açılmış menü (Sırala, satır ⋯, Yükle; odak düğmede) "/" ile önce kapanır, sonra arama odaklanır
@@ -586,8 +588,9 @@ window.smcKutuphaneBasla=function(a){
      gider, palet Ctrl/⌘K ile açılır (palet düğmesinin aria-keyshortcuts'ı zaten yalnız Ctrl/⌘K). */
   /* f18: menü/açılır panel İÇİNDEYKEN de (odak ⋯/Sırala öğesinde, Yükle panelinde ya da kabuk hesap menüsünde) "/" buraya
      gelir: önceden [role=menu]/.ck-acilir__panel içinde dönülüyordu, kabuk dinleyicisi (kabarcık) hedef metin alanı olmadığı için
-     paleti açıyordu. Şimdi açık menü kapanır, odak aramaya geçer; arama kutusu görünmüyorsa (kilit/kapalı) yalnız menü kapanır,
-     odak tetikleyiciye döner — palet yine açılmaz. Metin alanı/contenteditable (Yükle panelindeki etiket kutusu dahil) içinde "/"
+     paleti açıyordu. Şimdi açık menü kapanır, odak aramaya geçer. f19: arama kutusu görünmüyorsa (kilit/kapalı) sayfa araması yok;
+     menü kapanır, odak tetikleyiciye döner ve olay geçirilir (preventDefault yok) — kabuk paleti gövdedeki gibi açılır, kapanınca
+     odağı tetikleyiciye geri verir (önce: menüde palet yok, gövdede palet var — tutarsızdı). Metin alanı/contenteditable (Yükle panelindeki etiket kutusu dahil) içinde "/"
      yazı olarak kalır; açık diyalogda hiçbir şey yapılmaz. TR klavyede "/" Shift+7: e.key '/' karşılaştırılır, Shift serbest. */
   var VK_POP='.ck-acilir__panel,[role="menu"],.st-menu';
   function vkPopKapat(){
@@ -604,12 +607,12 @@ window.smcKutuphaneBasla=function(a){
     if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))return;
     if(d.querySelector('dialog[open],[aria-modal="true"]'))return;
     var icinde=!!(t&&t.nodeType===1&&t.closest(VK_POP)),hazir=!araI.disabled&&araI.getClientRects().length>0;
-    if(!hazir&&!icinde)return;
+    if(!hazir){if(icinde){var tt=vkPopKapat();if(tt)tt.focus()}return}
     e.preventDefault();
     /* f17: fareyle açılmış menü (odak tetikleyicide) açık kalmasın — kit dışarı odakta kapatmaz; tetikleyici click() ile kapanır.
        f18: aynı kapatma odak menünün içindeyken de; kabuk hesap menüsü (.st-menu, #hesap-dugme aria-controls) dahil */
-    var tetik=vkPopKapat();
-    if(hazir){araI.focus();araI.select()}else if(icinde&&tetik)tetik.focus();
+    vkPopKapat();
+    araI.focus();araI.select();
   },true);
   bosT.addEventListener('click',araTemizle);
   copBosT.addEventListener('click',araTemizle);
