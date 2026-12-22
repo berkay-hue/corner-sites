@@ -142,10 +142,12 @@ function govdeYaz(){
   b.addEventListener('click',function(){st.acik=true;govdeYaz();g.focus()});
   g.appendChild(d.createTextNode(' '));g.appendChild(b);
 }
+/* L1 B2-4: ölçü kısa ("549/3000 · ilk 142 karakter görünür"), orantılı yazı + eş genişlikli rakam (li.css #li-olcu); sınır uyarısı ayrı satırda */
+function olcuSayi(n){return EN?n.toLocaleString('en-US'):String(n)}
 function olcuYaz(){kopruYenile();
-  var o=$('#li-olcu'),t=metin(),n=Array.from(t).length,k=katla(t);o.textContent='';
-  o.appendChild(d.createTextNode(T(n+' karakter',n+' characters')+' · '+(k===null?T('katlanmadan tamamı görünür','fully visible without “see more”'):T('ilk '+Array.from(k).length+' karakter katlanmadan görünür','first '+Array.from(k).length+' characters show before “see more”'))));
-  if(n>LI_MAX){var u=el('span','uyari',' · '+T('LinkedIn sınırı 3000 karakter; kısalt.','LinkedIn’s limit is 3,000 characters; shorten it.'));o.appendChild(u)}
+  var o=$('#li-olcu'),t=metin(),n=Array.from(t).length,k=katla(t),g=k===null?0:Array.from(k).length;o.textContent='';
+  o.appendChild(el('span','li-olcu-say',olcuSayi(n)+'/'+olcuSayi(LI_MAX)+' · '+(k===null?T('tamamı görünür','all shown'):T('ilk '+olcuSayi(g)+' karakter görünür','first '+olcuSayi(g)+' shown'))));
+  if(n>LI_MAX)o.appendChild(el('span','uyari',T('LinkedIn sınırı 3000 karakter; kısalt.','LinkedIn’s limit is 3,000 characters; shorten it.')));
 }
 function sekmeYaz(){return koru($('#sekmeler'),sekmeYaz0)}
 function sekmeYaz0(){
@@ -187,16 +189,16 @@ function sec(n,odak){
 function not(m,tur){var e=$('#cubuk-not');e.textContent=m||'';e.className='st-cubuk-not not'+(m&&tur?' not-'+tur:'')}
 function geriYaz(){var g=$('#li-geri');if(g)g.hidden=st.onceki===null}
 
-/* düzenleme: kartın içinde textarea; bitince karta geri döner */
+/* düzenleme: kartın içinde textarea; bitince karta geri döner. L1 B3-3: düğmede aria-pressed yok, yalnız etiket değişir (Düzenle ↔ Bitti) */
 function duzenBasla(){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle');
-  st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.setAttribute('aria-pressed','true');b.lastChild.textContent=T('Bitti','Done');
+  st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');
   ta.focus();
 }
 function duzenBitir(){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle');
   if(st.ds[st.i])st.ds[st.i].text=ta.value;
-  st.duzen=false;ta.hidden=true;g.hidden=false;b.setAttribute('aria-pressed','false');b.lastChild.textContent=T('Düzenle','Edit');
+  st.duzen=false;ta.hidden=true;g.hidden=false;b.lastChild.textContent=T('Düzenle','Edit');
   st.acik=true;govdeYaz();olcuYaz();
 }
 

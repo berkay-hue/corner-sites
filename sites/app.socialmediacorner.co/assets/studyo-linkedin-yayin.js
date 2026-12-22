@@ -159,12 +159,14 @@ function basla(){
   var medP=el('p','ipucu li-yy-medya');kart.appendChild(medP);
   var hata=el('p','alan-hata li-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;kart.appendChild(hata);
   var ey=el('div','li-yy-eylem');
-  var kq=el('a','btn btn-cizgi li-yy-kuyruk',T('Kuyrukta planla','Schedule in queue'));kq.setAttribute('aria-label',T('Seçili taslağı yayın kuyruğunda planla','Schedule the selected draft in the publishing queue'));kq.hidden=true;
+  /* L1 C1-4: görünen ad = erişilebilir ad (WCAG 2.5.3); ayrı aria-label yok, bağlamı kartın başlığı verir */
+  var kq=el('a','btn btn-cizgi li-yy-kuyruk',T('Kuyrukta planla','Schedule in queue'));kq.hidden=true;
   var gb=dugme('btn-ana li-yy-gonder','yukle',T('LinkedIn’de paylaş','Share on LinkedIn'));
   ey.appendChild(kq);ey.appendChild(gb);kart.appendChild(ey);
   var cikti=el('div','not li-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;kart.appendChild(cikti);
   var hz=el('div','li-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
-  cn.parentNode.insertBefore(kart,cn);
+  /* L1 B4-1: kart #cubuk-not'un sonrasına; Kısalt/Ton iletisi araç çubuğunun hemen altında kalır */
+  cn.parentNode.insertBefore(kart,cn.nextSibling);
 
   var liste=null,listeIstendi=false,is=false,anahtar=null;
   function otoMu(){return kOto.checked&&!kOto.disabled&&!otoK.hidden}
