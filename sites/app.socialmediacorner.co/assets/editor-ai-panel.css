@@ -1,5 +1,7 @@
-/* editor-ai-panel.css?v=f3 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
-   geri bildirim; E8: kapsam satırı, örnek çipler, görüntü isteği uyarısı, Tümünün kilidini aç). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır. */
+/* editor-ai-panel.css?v=f4 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
+   geri bildirim; E8: kapsam satırı, örnek çipler, görüntü isteği uyarısı, Tümünün kilidini aç). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır.
+   f4 (UX adım 4 / E4): AI ile kurgula bölümü (.eap-kurgu), kilit anlamı satırı, kredi + bakiye tek satır, hepsi kilitliyken açıklama +
+   "Tümünün kilidini aç" bağlantısı Düzelt'in altında, sonuç özeti (.eap-ozet). Yeni kurallar dosya sonunda. */
 .eap{display:flex;flex-direction:column;gap:var(--s2);color:var(--ink)}
 .eap-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
 .eap-revize,.eap-sonuc,.eap-gecmis{display:flex;flex-direction:column;gap:var(--s1b);padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
@@ -75,3 +77,23 @@
   .eap-rozet-kilitli,.eap-hedef-et:has(.eap-radyo:checked),.eap-gb-iyi[aria-pressed="true"],.eap-gb-kotu[aria-pressed="true"]{border-color:Highlight;forced-color-adjust:none;background:Highlight;color:HighlightText}
   .eap-hata,.eap-gorsel{border:1px solid CanvasText}
 }
+
+/* ---------------- UX adım 4 (E4) ---------------- */
+/* AI ile kurgula bölümü: pencerenin tek açılış yeri, düzelt bölümüyle aynı kutu */
+.eap-kurgu{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1b);padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.eap-kurgu .eap-hata{align-self:stretch}
+.eap-kurgu-aciklama{margin:0;color:var(--ink2);font:var(--t-13)}
+/* editörün AI sekmesinde düzelt bölümü düz (editor-e6.css .ed8-panel .eap-revize); kurgu bölümü de düz, ikisini ince çizgi ayırır */
+.ed8-panel .eap-kurgu{padding:0 0 var(--s2);border:0;border-block-end:1px solid var(--line);border-radius:0;background:none}
+.eap-kurgu .eap-alt-baslik:focus{outline:none}
+.eap-kurgu .eap-alt-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* kilit rozetinin anlamı: ikon + tek cümle */
+.eap-kilit-anlam{margin:0;display:flex;align-items:flex-start;gap:var(--s1);color:var(--ink2);font:var(--t-13)}
+.eap-kilit-anlam .eap-ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s)}
+/* kredi satırı Düzelt'in hemen üstünde; editörün kalan bakiye yazısı aynı satırda */
+.eap-kredi-yuva{display:flex;flex-wrap:wrap;column-gap:var(--s1)}
+/* hepsi kilitliyken: kısa açıklama + satır içi bağlantı, düğmenin hemen altında */
+.eap-kilit-alt{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s1);color:var(--ink)}
+.eap-kilit-alt .eap-tumunu-ac{min-height:var(--kontrol-k);padding:0;font:inherit;color:var(--ink);text-decoration:underline}
+/* sayılı değişiklik özeti: sonuç alanının ilk satırı */
+.eap-ozet{margin:0;font:var(--t-14-k);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums}

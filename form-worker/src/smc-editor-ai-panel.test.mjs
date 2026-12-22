@@ -179,7 +179,8 @@ test("pencere: aç → modal + odak not alanında; Tab/Shift+Tab tuzakta döner;
   p.ac(); vazgec.click(); assert.equal(dlg.open, false);
   p.ac(); p.kapat(); assert.equal(dlg.open, false);
   const en = kurulum({ dil: "en" });
-  assert.equal(en.q("eap-kurgula").textContent, "Edit with AI");
+  assert.equal(en.q("eap-kurgula").textContent, "Create a new edit"); // UX adım 4: pencere AI bölümündeki bu düğmeden açılır
+  assert.equal(en.q("eap-ai-git").textContent, "Edit with AI");
   assert.equal(en.q("eap-duzelt").textContent, "Revise");
   assert.ok(en.q("eap-dlg").textContent.includes("This uses 10 credits."));
 });
@@ -222,7 +223,7 @@ test("kurgu: başarı → signal'li tek POST, projeYaz(ai_kurgu), AI rozeti, uya
   const li = q("eap-uyarilar").children.map((x) => x.textContent);
   assert.deepEqual(li, [AI.uyariMetin("kilit_sure_disi", "tr")]);
   assert.equal(q("eap-uyari").hidden, false);
-  assert.ok(duyulan.includes(PANEL.metin("tr", "kurgu_tamam")));
+  assert.ok(duyulan.some((m) => m.startsWith(PANEL.metin("tr", "kurgu_tamam") + " ")), "UX adım 4: tamam iletisi + özet tek duyuru");
   // rozet: AI klibi kilitsiz → aria-pressed=false, TR etiket; geri al etkin
   const b = p.rozet(yeni.klipler[0], "klip", 0);
   assert.equal(b.tagName, "BUTTON");
@@ -322,7 +323,7 @@ test("revize: hepsi kilitliyken Düzelt basılabilir ama istek yok → Tümünü
   const a = kurulum({ duyur: (m) => duyurlar.push(m) });
   assert.equal(a.q("eap-duzelt").disabled, false, "E8: pasif düğme nedenini söylemez; basınca yönlendirir");
   assert.equal(a.q("eap-hepsi-kilitli").hidden, false);
-  assert.equal(a.q("eap-hepsi-kilitli").textContent, PANEL.metin("tr", "hepsi_kilitli"));
+  assert.equal(a.q("eap-hepsi-kilitli").textContent, PANEL.metin("tr", "hepsi_kilitli_kisa")); // UX adım 4: görünür kısa açıklama; tam metin basınca duyurulur
   assert.equal(a.q("eap-kilitsiz").textContent, PANEL.metin("tr", "kilitsiz", { n: 0 }));
   a.q("eap-revize-not").value = "Arka planı değiştir"; // görüntü isteği olsa da önce kilit söylenir
   a.q("eap-duzelt").dispatchEvent({ type: "click" });
@@ -350,7 +351,7 @@ test("revize: hepsi kilitliyken Düzelt basılabilir ama istek yok → Tümünü
   // boş not → istek yok, hata
   b.q("eap-duzelt").click(); await bekle();
   assert.equal(b.st.istekler.length, 0);
-  assert.equal(b.kap.tum("eap-hata")[0].hidden, false);
+  assert.equal(b.q("eap-revize").tum("eap-hata")[0].hidden, false); // UX adım 4: ilk .eap-hata artık AI ile kurgula bölümünde
   b.q("eap-revize-not").value = "Merhaba yazısını değiştir";
   b.q("eap-duzelt").click();
   assert.equal(b.q("eap-duzelt").getAttribute("aria-busy"), "true");
@@ -494,7 +495,7 @@ test("E8 düzelt: hepsi kilitliyken Tümünün kilidini aç → tek geri al adı
   // EN
   const e = kurulum({ dil: "en" });
   assert.equal(e.q("eap-tumunu-ac").textContent, "Unlock all");
-  assert.equal(e.q("eap-hepsi-kilitli").textContent, PANEL.metin("en", "hepsi_kilitli"));
+  assert.equal(e.q("eap-hepsi-kilitli").textContent, PANEL.metin("en", "hepsi_kilitli_kisa"));
 });
 
 test("revize: İptal düğmesi uçuştaki isteği durdurur, projeYaz yok", async () => {

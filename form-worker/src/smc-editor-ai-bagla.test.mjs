@@ -41,10 +41,10 @@ function islev(src, ad) {
 // ───────────────────────── sayfalar: betik sırası + ?v ─────────────────────────
 
 const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor.js'];
-const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f6', 'editor.js': 'f25', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f6', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f11' };
+const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f7', 'editor.js': 'f26', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f6', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f11' };
 
 for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
-  test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f3 editor.css'ten sonra; satır içi betik yok`, () => {
+  test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f4 editor.css'ten sonra; satır içi betik yok`, () => {
     const h = oku(sayfa);
     assert.ok(new RegExp('<html[^>]*lang="' + dil + '"').test(h), 'lang ' + dil);
     const betik = [...h.matchAll(/<script\b([^>]*)><\/script>/g)].map((m) => m[1]);
@@ -54,23 +54,23 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f30, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f30'), edi = h.indexOf('/assets/editor.js?v=f25');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f30'), edi = h.indexOf('/assets/editor.js?v=f26');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f30 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
-    // CSS: editor.css f15 sonra editor-ai-panel.css f3 (her biri bir kez)
+    // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)
     const css = [...h.matchAll(/<link rel="stylesheet" href="\/assets\/([\w-]+\.css)\?v=(\w+)">/g)].map((m) => m[1] + '@' + m[2]);
-    const i1 = css.indexOf('editor.css@f15'), i2 = css.indexOf('editor-ai-panel.css@f3');
+    const i1 = css.indexOf('editor.css@f16'), i2 = css.indexOf('editor-ai-panel.css@f4');
     assert.ok(i1 >= 0 && i2 === i1 + 1, 'editor-ai-panel.css editor.css ardından: ' + css.join(','));
     assert.equal(h.split('editor-ai-panel.css').length - 1, 1);
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(h), 'satır içi stil/olay yok');
   });
 }
 
-test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f6, öteki AI modülleri f1)', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f25'));
+test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f7, öteki AI modülleri f1)', () => {
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f26'));
   for (const f of ['editor-sinyal.js', 'editor-ai.js']) assert.ok(oku('assets/' + f).startsWith('/* ' + f + '?v=f1'), f);
-  assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f6'), 'editor-ai-panel.js');
-  assert.ok(oku('assets/editor-ai-panel.css').startsWith('/* editor-ai-panel.css?v=f3'));
+  assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f7'), 'editor-ai-panel.js');
+  assert.ok(oku('assets/editor-ai-panel.css').startsWith('/* editor-ai-panel.css?v=f4'));
 });
 
 // ───────────────────────── bayrak kapalı / ÖRNEK → E2 ile aynı ─────────────────────────
@@ -351,6 +351,7 @@ function aiYazVm() {
     e2Imza: (j) => JSON.stringify(E.E2_ALAN.map((k) => j && j[k])),
     e2Yenile: (p) => c.log.push(['e2Yenile', p.id]),
     degisti: (y, k) => c.log.push(['degisti', y, k, c.aiYaziyor]),
+    aiVurguBitir: () => c.log.push(['vurguBitir']),
     log: [],
   };
   vm.runInNewContext(islev(ED_SRC, 'aiYaz') + ';this.aiYaz=aiYaz;', c);
@@ -372,7 +373,7 @@ test('aiYaz (vm): ai_kurgu/ai_revize E2 alanlarını korur; E2 değişmediyse pa
   delete geri.muzik;
   c.aiYaz(p, geri, { neden: 'geri' });
   assert.equal(p.json.muzik, undefined, 'geri al E2 durumunu aynen getirir');
-  assert.deepEqual(c.log, [['e2Yenile', 7], ['degisti', false, undefined, true]]);
+  assert.deepEqual(c.log, [['vurguBitir'], ['e2Yenile', 7], ['degisti', false, undefined, true]], 'UX adım 4: geri al AI vurgusunu kaldırır');
   // elle (esitle/kaydetOncesi): E2 yeniden kurulmaz, kalsin korunur (metin düzenlenirken odak kalır)
   c.log = [];
   c.aiYaz(p, E2_PROJE(), { neden: 'elle' });
@@ -544,9 +545,11 @@ test('krediYenile (vm): {bakiye} doğrudan yazılır; null → POST /gen/quota {
 test('kredi bağlantısı (kaynak): panele krediYenile verilir; bakiye satırı yalnız AI kurulunca eklenir (bayrak kapalı DOM aynı); TR/EN metni', () => {
   assert.ok(islev(ED_SRC, 'aiKur').includes('krediYenile:aiKrediYenile,'));
   const pg = islev(ED_SRC, 'projeGoster');
-  const kur = pg.indexOf('AI=aiKur(aiK,p);'), sat = pg.indexOf("aiKrediEl=el('p',");
+  const kur = pg.indexOf('AI=aiKur(aiK,p);'), sat = pg.indexOf("aiKrediEl=el(kYuva?'span':'p',");
   assert.ok(kur > 0 && sat > kur, 'satır kurulumdan sonra');
-  assert.ok(/if\(!AI\)bol\.removeChild\(aiK\);\s*else\{aiKrediEl=el\('p',/.test(pg), 'yalnız AI kurulduysa');
+  assert.ok(/if\(!AI\)bol\.removeChild\(aiK\);\s*else\{[^}]*var kYuva=aiK\.querySelector\('\.eap-kredi-yuva'\);\s*aiKrediEl=el\(/.test(pg), 'yalnız AI kurulduysa');
+  // UX adım 4 (O11): bakiye Düzelt'in hemen üstündeki kredi satırına eklenir; yuva yoksa eskisi gibi panelin altına
+  assert.ok(pg.includes("(kYuva||aiK).appendChild(aiKrediEl)"));
   assert.equal(ED_SRC.split("aiKrediEl=el(").length - 1, 1, 'satır tek yerde oluşur');
   assert.ok(/ai_kredi:'Kalan AI Video kredisi: \{n\}'/.test(ED_SRC) && /ai_kredi:'AI Video credits left: \{n\}'/.test(ED_SRC));
   assert.equal(E.M.tr.ai_kredi.includes('{n}') && E.M.en.ai_kredi.includes('{n}'), true);

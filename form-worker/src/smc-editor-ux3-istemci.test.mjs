@@ -6,7 +6,7 @@
 //     aria-busy, çubuk 0'da (belirsiz progress yok; inceleme #2); kalan süre yalnız ölçülen aşamada; 'yeniden' ölçümü sıfırlar; canlı bölge seyrek; editor.js pencere varken ayrıca duyurmaz.
 // (3) Başlıktaki X kalktı: her durumda tek kapatma yolu altlıkta + Esc; onay/hata/bitti düğme sıraları (Berkay kararı) ve E2 "720p ile
 //     yeniden dene" zinciri aynı; Kapat ile kapanınca da odak tetiğe (Esc ile aynı; inceleme #3). ?v: editor-disa-pencere.js f11, .css f6,
-//     editor.js f25. Ağ yok.
+//     editor.js f26. Ağ yok.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -353,12 +353,12 @@ test('Sayfalar TR+EN: X yok, kit <progress class="ck-ilerleme">, boyut satırı 
     assert.doesNotMatch(H, /küçük dosya|small file/);
     assert.equal(H.split('/assets/editor-disa-pencere.js?v=f11" defer').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor-disa-pencere.css?v=f6"').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor.js?v=f25" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor.js?v=f26" defer').length - 1, 1, dil);
     assert.doesNotMatch(H, /editor-disa-pencere\.js\?v=f(9|10)"|editor-disa-pencere\.css\?v=f[45]"|\/editor\.js\?v=f2[34]"/, dil + ' eski ?v yok');
   }
   assert.ok(KOD.startsWith('/* editor-disa-pencere.js?v=f11 '));
   assert.ok(CSS.startsWith('/* editor-disa-pencere.css?v=f6 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f25 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f26 '));
 });
 
 test('Kaynak: X bağı ve satır içi stil yok; pencere metni sözlükte TR+EN; CSS yeni bölüm dosya sonunda, tabular-nums dar ekran kuralından sonra', () => {

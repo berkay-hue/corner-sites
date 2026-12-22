@@ -1,4 +1,4 @@
-/* editor.js?v=f25 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f26 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -14,6 +14,12 @@
      (gorunurSinir + tam satır), "Kaydediliyor…" tek canlı bölgeden okunur, süren fiil düğmeyi genişletiyorsa etiket yerinde kalır,
      bölge başlıkları h2/h3 (seviye atlamaz), liste hatası başlıklı (kit §14), bayrak metni düğmeyi tekrarlamaz, dışa aktarma
      bitince "Klip hazırlanıyor" oynatıcının gerçek bekleme durumuna göre yeniden yazılır.
+   f26 (UX adım 4 / E4, I29, O11): AI paneline sekmeAc verilir (araç satırındaki "AI ile kurgula" yalnız AI bölümünü açar; pencere
+     yalnız bölümdeki "Yeni kurgu oluştur"dan açılır, kurgu hatası da orada: .eap-kurgu-hata artık önizleme üstüne taşınmaz).
+     AI sonucunda sonucGoster(kip, fark) değişen klipleri çizelgede ve metinleri Metin bölümünde bir kez 8 sn çerçeveler
+     (aiVurguKur; .ed-ai-degisti, ilk çizimde --ilk ile tek nabız; hareket azaltılmışsa CSS animasyonsuz). Sonraki her elle değişiklik,
+     geri al / yinele ve proje değişimi vurguyu kaldırır (dizinler artık o öğeleri göstermez). Kalan kredi Düzelt'in hemen üstündeki
+     kredi satırına (.eap-kredi-yuva) aynı satır olarak eklenir.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1203,6 +1209,8 @@ function basla(a){
     /* aiNesil: proje değişince artar; eski projeden geç dönen imza sözleri (V.imza / imzaYenile) yeni projenin önbelleğine yazmaz.
        aiKrediEl: AI paneli altındaki bakiye satırı (krediYenile), aiKrediSira: yalnız en son bakiye okuması yazar */
     var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0;
+    /* UX adım 4 (E4): AI sonrası vurgu durumu: klip/metin dizinleri, zamanlayıcı, ilk çizim (tek nabız) bayrağı */
+    var AIV={k:[],m:[],z:0,ilk:false},AIV_SN=8000;
     var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,
       setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
       AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
@@ -1273,7 +1281,7 @@ function basla(a){
         {kaynak:'varlik:3',tur:'gorsel',bas:0,bit:3}]}}}
 
     /* ================= proje listesi ================= */
-    function oynaticiKapat(){ed8Kapat();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
+    function oynaticiKapat(){ed8Kapat();aiVurguBitir();if(P){P.yokEt();P=null}if(E2){E2.yokEt();E2=null}if(AI){AI.yokEt();AI=null}aiUrl.clear();aiIsit={};aiNesil++;aiKrediEl=null;aiKrediSira++;aiSon={a:null,t:0};
       YY=yerelYigin();if(geriTus){d.removeEventListener('keydown',geriTus);geriTus=null}if(silZ){clearTimeout(silZ);silZ=0}yerParti++}
     function listeGoster(odak){
       disaIptal();sonBirak();oynaticiKapat();S.proje=null;S.sec=-1;S.secler=null;if(U.iz)U.iz.yokEt();U={};kirliKur();urlYaz(0);disaDurum();
@@ -1453,7 +1461,11 @@ function basla(a){
         var aiK=el('div','ed-ai');bol.appendChild(aiK);
         AI=aiKur(aiK,p);
         if(!AI)bol.removeChild(aiK);
-        else{aiKrediEl=el('p','ince eap-kredi ed-ai-kredi');aiKrediEl.hidden=true;aiK.appendChild(aiKrediEl);aiKrediIlk()}
+        else{
+          // UX adım 4 (O11): kalan bakiye Düzelt'in hemen üstündeki kredi satırına (.eap-kredi-yuva) eklenir; yuva yoksa panelin altına
+          var kYuva=aiK.querySelector('.eap-kredi-yuva');
+          aiKrediEl=el(kYuva?'span':'p',kYuva?'ed-ai-kredi':'ince eap-kredi ed-ai-kredi');aiKrediEl.hidden=true;(kYuva||aiK).appendChild(aiKrediEl);aiKrediIlk();
+        }
       }
       // önizleme + ayarlar
       var duzen=el('div','ed-duzen');
@@ -1617,7 +1629,7 @@ function basla(a){
       var as=null;
       if(o.aiK){
         as=el('div','ed8-arac-satir');
-        ['.eap-arac','.eap-durum','.eap-kurgu-hata','dialog'].forEach(function(q){var x=o.aiK.querySelector(q);if(x)as.appendChild(x)});
+        ['.eap-arac','.eap-durum','dialog'].forEach(function(q){var x=o.aiK.querySelector(q);if(x)as.appendChild(x)});
         if(as.firstChild)sol.appendChild(as);else as=null;
       }
       sol.appendChild(o.duzen);sol.appendChild(o.cb);
@@ -1750,6 +1762,8 @@ function basla(a){
       if(S.proje!==p||!yeni||typeof yeni!=='object')return {_s:409};
       var neden=sec&&sec.neden,eski=p.json;
       if(neden==='ai_kurgu'||neden==='ai_revize')yeni=e2Koru(eski,yeni);
+      // UX adım 4: AI dışındaki her yazım (elle kilit, geri al, yinele, sürüm) eski vurgunun dizinlerini geçersiz kılar
+      else if(neden!=='elle')aiVurguBitir();
       if(!Array.isArray(yeni.klipler))yeni=projeJson(C,yeni);
       aiYaziyor=true;
       try{
@@ -1804,7 +1818,37 @@ function basla(a){
         projeYaz:function(yeni,sec){return aiYaz(p,yeni,sec)},
         kayitliSurumAl:function(){return S.proje?S.proje.surum:null},
         klipBilgileri:aiKlipler,yenile:aiYenile,duyur:duyur,durumDegisti:function(){aracCiz()},
-        sonucGoster:function(){ed8Sec('ai',false,false)}});
+        sonucGoster:function(kip,fark){ed8Sec('ai',false,false);aiVurguKur(fark)},
+        sekmeAc:function(){if(!ED8)return false;ed8Sec('ai',false,true);return true}});
+    }
+    /* ---- UX adım 4 (E4): AI sonucundan sonra değişen klip (çizelge) ve metin (Metin bölümü) kartları bir kez, 8 sn çerçevelenir.
+       fark: editor-ai-panel farkBul (yeni dizinler). Çizim yenilenirse (liste yeniden kurulursa) çerçeve süre bitene dek yeniden
+       konur ama nabız (--ilk) yalnız ilk çizimde: vurgu bir kez görünür. Renk kabuk belirteci (--ink), CSS editor.css sonunda. */
+    function aiVurguKur(f){
+      aiVurguBitir();
+      var k=f&&Array.isArray(f.klip)?f.klip:[],m=f&&Array.isArray(f.metin)?f.metin:[];
+      if(!k.length&&!m.length)return;
+      AIV.k=k.slice();AIV.m=m.slice();AIV.ilk=true;
+      AIV.z=setTimeout(aiVurguBitir,AIV_SN);
+      aiVurguUygula();
+    }
+    function aiVurguOgeler(){
+      var lk=U.ol?Array.prototype.filter.call(U.ol.children,function(x){return x.tagName==='LI'}):[];
+      var lm=U.metinUl?Array.prototype.filter.call(U.metinUl.children,function(x){return x.tagName==='LI'}):[];
+      return {k:lk,m:lm};
+    }
+    function aiVurguUygula(){
+      if(!AIV.z)return;
+      var L=aiVurguOgeler(),ilk=AIV.ilk;AIV.ilk=false;
+      [[L.k,AIV.k],[L.m,AIV.m]].forEach(function(c){
+        c[1].forEach(function(i){var x=c[0][i];if(!x)return;x.classList.add('ed-ai-degisti');if(ilk)x.classList.add('ed-ai-degisti--ilk')});
+      });
+    }
+    function aiVurguBitir(){
+      if(AIV.z){clearTimeout(AIV.z);AIV.z=0}
+      AIV.k=[];AIV.m=[];AIV.ilk=false;
+      var L=aiVurguOgeler();
+      L.k.concat(L.m).forEach(function(x){x.classList.remove('ed-ai-degisti','ed-ai-degisti--ilk')});
     }
     /* metin düzenlenirken liste yeniden çizilmez (odak kalsın): yalnız rozetler tazelenir */
     function metinRozetYenile(){
@@ -1819,6 +1863,7 @@ function basla(a){
        ('secili' kırpma, 'metin' metin düzenleme) */
     function degisti(odakla,kalsin){
       var js=S.proje.json;S.secler=null;
+      if(!aiYaziyor)aiVurguBitir();
       if(S.sec>=js.klipler.length)S.sec=js.klipler.length-1;
       if(U.tNot){delete U.tNot.dataset.hata;U.tNot.hidden=true}
       cizelgeCiz(odakla);if(kalsin!=='secili')seciliCiz();if(kalsin!=='metin')metinlerCiz();
@@ -1836,7 +1881,7 @@ function basla(a){
     function klipEtiket(x){return x&&typeof x.etiket==='string'?x.etiket.replace(/\s+/g,' ').trim().slice(0,80):''}
     function cizelgeCiz(odakla){
       if(U.iz){var kz=kl();U.bos.hidden=kz.length>0;U.iz.ciz({klipler:kz,secili:secIndeksler(),aktif:S.sec,t:P?P.t():0,odakla:!!odakla});
-        if(odakla&&!(S.sec>=0&&S.sec<kz.length)&&U.kutB)U.kutB.focus();return}
+        aiVurguUygula();if(odakla&&!(S.sec>=0&&S.sec<kz.length)&&U.kutB)U.kutB.focus();return}
       var ol=U.ol,k=kl();temizle(ol);U.bos.hidden=k.length>0;
       k.forEach(function(x,i){
         var li=el('li','ed-klip'+(i===S.sec?' ed-klip--secili':''));li.draggable=true;
@@ -1873,6 +1918,7 @@ function basla(a){
         if(AI){li.appendChild(AI.rozet(x,'klip',i));if(x.ai&&x.ai.gecis)li.appendChild(AI.rozet(x,'gecis',i))}
         ol.appendChild(li);
       });
+      aiVurguUygula();
       if(odakla){var bs=ol.querySelectorAll('.ed-klip-sec');if(S.sec>=0&&bs[S.sec])bs[S.sec].focus();else if(U.kutB)U.kutB.focus()}
     }
     function secKur(i,coklu){
@@ -2170,6 +2216,7 @@ function basla(a){
         li.appendChild(tut);ul.appendChild(li);
         if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(li);
       });
+      aiVurguUygula();
     }
 
     /* ---- MP4 dışa aktarma (editor-disa.js) ---- */
