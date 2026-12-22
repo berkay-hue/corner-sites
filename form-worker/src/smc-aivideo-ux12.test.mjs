@@ -6,7 +6,10 @@
 //   B06-1: Kapak (JPEG) + "Altyazı: SRT VTT" tek grup (VTT kayması biter); "Editör’de düzenle" ayrı grup. B06-4: kapak karesi ck-secim.
 //   D09-2/3: aivideo-editore.js TR yazım tek kural (Editör’de, Editör’e, Kütüphane’ye), proje belgesinde kaynak:'aivideo';
 //          pencere birincili mürekkep ck-btn--birincil KALIR (amber yapılmaz; avux/edux ayıklandı).
-// aivideo.js f55, aivideo.css f35, aivideo-arayuz.js f13, aivideo-editore.js f2.
+//   İnceleme turu: hata/iptal sonucu çubukta (IL.sonuc), İptal'den düşen odak Dışa aktar'a, Editör açıklaması durumla değişir,
+//          duyuru çakışması (yaziliyor okunmaz, %0 yüzdesiz), yükleme %25 adımları, SRT/VTT çift ad yok, bant kısa + 13 px,
+//          kayıt durumu görsel gizli (display:none değil), kırpıldı/döngülendi notu sonuç kartında, PY.bak kalktı.
+// aivideo.js f56, aivideo.css f36, aivideo-arayuz.js f14, aivideo-editore.js f3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -79,7 +82,7 @@ test('B07-2 disaIlerleme: "Video hazırlanıyor… %40" (TR) / "Preparing video�
   assert.equal(en.yaz(0.4, 'kodlama').duyuru, 'Preparing video… 40%');
   assert.equal(en.kok.children[1].getAttribute('aria-label'), 'Export progress');
   assert.equal(tr.yaz(0.5, 'kayit').duyuru, 'Video kaydediliyor… %50');
-  assert.equal(tr.yaz(0.1, 'yeniden').duyuru, 'Dosya 25 MB’ı aştı, küçültülüyor… %10');
+  assert.equal(tr.yaz(0.3, 'yeniden').duyuru, 'Dosya 25 MB’ı aştı, küçültülüyor… %30');
   assert.equal(tr.yaz(1.7, 'kodlama').y, 100, 'üst sınır'); assert.equal(tr.yaz(-1, 'kodlama').y, 0, 'alt sınır'); assert.equal(tr.yaz(NaN, 'kodlama').y, 0);
 });
 
@@ -89,18 +92,22 @@ test('B07-2 değer bilinmiyorken (ses, dosya tamamlama) yüzde yazılmaz, çubuk
   assert.equal(pr.hasAttribute('data-belirsiz'), true, 'sıfırlanınca belirsiz');
   assert.equal(il.yaz(0, 'ses').duyuru, 'Ses hazırlanıyor…'); assert.equal(pr.hasAttribute('data-belirsiz'), true);
   il.yaz(0.2, 'kodlama'); assert.equal(pr.hasAttribute('data-belirsiz'), false, 'yüzdeli aşamada görünür');
-  assert.equal(il.yaz(1, 'yaziliyor').duyuru, 'Dosya tamamlanıyor…'); assert.equal(pr.hasAttribute('data-belirsiz'), true);
+  assert.equal(il.yaz(1, 'yaziliyor').duyuru, '', 'hemen ardından gelen "Video hazır" ile ezilirdi: okunmaz'); assert.equal(pr.hasAttribute('data-belirsiz'), true);
+  assert.equal(il.kok.children[0].textContent, 'Dosya tamamlanıyor…', 'görsel satır yazılır');
   assert.ok(CSS.includes('.av-disa-ilerleme .av-ilerleme[data-belirsiz]{visibility:hidden}'), 'display:none değil: satır zıplamaz');
 });
 
-test('B07-2 seyrek duyuru: %1 adımlı 0→100 kodlamada en çok 5 duyuru (0/25/50/75/100), görsel satır her adımda yenilenir; kök canlı bölge değil', () => {
+test('B07-2 seyrek duyuru: %1 adımlı 0→100 kodlamada en çok 4 duyuru (0/25/50/75; 100 ve dosya tamamlama sonuçla ezilmesin diye okunmaz), görsel satır her adımda yenilenir; kök canlı bölge değil', () => {
   const il = AR.disaIlerleme({}), m = il.kok.children[0];
   il.sifirla();
   const duy = [il.yaz(0, 'ses').duyuru];
   for (let i = 0; i <= 100; i++) { const r = il.yaz(i / 100, 'kodlama'); if (r.duyuru) duy.push(r.duyuru); assert.equal(m.textContent, 'Video hazırlanıyor… %' + i); }
-  duy.push(il.yaz(1, 'yaziliyor').duyuru);
-  assert.deepEqual(duy, ['Ses hazırlanıyor…', 'Video hazırlanıyor… %0', 'Video hazırlanıyor… %25', 'Video hazırlanıyor… %50', 'Video hazırlanıyor… %75', 'Video hazırlanıyor… %100', 'Dosya tamamlanıyor…']);
+  const yz = il.yaz(1, 'yaziliyor').duyuru; if (yz) duy.push(yz);
+  // inceleme 4: 0 kovası yüzdesiz ("%0" bilgi taşımaz); "%100" ve "Dosya tamamlanıyor…" okunmaz ("Video hazır" onları eziyordu)
+  assert.deepEqual(duy, ['Ses hazırlanıyor…', 'Video hazırlanıyor…', 'Video hazırlanıyor… %25', 'Video hazırlanıyor… %50', 'Video hazırlanıyor… %75']);
+  assert.equal(m.textContent, 'Dosya tamamlanıyor…', 'görsel satır yine yazılır');
   assert.equal(il.yaz(1, 'yaziliyor').duyuru, '', 'aynı aşama ikinci kez duyurulmaz');
+  assert.equal(AR.disaIlerleme({ EN: true }).yaz(0, 'kayit').duyuru, 'Recording video…');
   il.sifirla(); assert.equal(il.yaz(0, 'ses').duyuru, 'Ses hazırlanıyor…', 'yeni dışa aktarmada sayaç sıfırlanır');
   for (const e of [il.kok, ...il.kok.children]) { assert.equal(e.getAttribute('aria-live'), null); assert.equal(e.getAttribute('role'), null); }
   // eskisi her %10'da canlı bölge yazıyordu (ölçüm: 30 sn'lik filmde 12 duyuru); şimdi aivideo.js yalnız dolu duyuruyu okutur
@@ -126,7 +133,8 @@ test('B07-2 çubuk: ilerleme kayıt durumunun yanına taşınır (kopyalanmaz), 
   assert.equal(il.kok.parentNode, cb.kok, 'aynı düğüm çubukta');
   assert.equal(panel.children.includes(il.kok), false, 'sol sütunda kopya yok');
   assert.deepEqual(cb.kok.children.map((c) => c.className.split(' ')[0]), ['av-cubuk-durum', 'av-disa-ilerleme', 'btn', 'av-cubuk-eylem']);
-  assert.ok(CSS.includes('.av-cubuk:has(>.av-disa-ilerleme:not([hidden]))>.av-cubuk-durum{display:none}'));
+  assert.ok(CSS.includes('.av-cubuk:has(>.av-disa-ilerleme:not([hidden]):not([data-sonuc]))>.av-cubuk-durum{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'), 'inceleme 8: role=status görsel gizli, display:none değil');
+  assert.ok(!CSS.includes('>.av-cubuk-durum{display:none}'));
   assert.ok(CSS.includes('.av-cubuk .av-disa-ilerleme{flex:1 1 14rem;'));
   assert.ok(CSS.includes('@media (max-width:640px){.av-cubuk .av-disa-ilerleme{flex:1 1 100%}}'), '390: kendi satırı, düğmeler altında');
   assert.ok(JS.includes('git:dp.git,iptal:dp.iptal,ilerleme:dp.il,hata:dp.hata})'));
@@ -169,9 +177,9 @@ test('B07-3 "Sayfa açık kalsın" bandı bilgi tonu: SmcAvBrif.durum sözleşme
   const il2 = AR.disaIlerleme({}), b2 = il2.kok.children[2];
   il2.bant('x'); assert.equal(b2.className, 'ck-uyari av-disa-bant', 'brif yüklenmezse de bilgi kutusu'); assert.equal(b2.textContent, 'x');
   const bs = kes(D, 'function baslat(');
-  assert.ok(bs.includes("IL.bant(kayit?T('Sayfa açık kalsın:") && bs.includes('IL.bant(bm);duyur(bm)'), 'duraklama/sürme metni bantta, bir kez duyurulur');
+  assert.ok(bs.includes("IL.bant(kayit?T('Bu sekmeyi açık tut: kayıt gerçek zamanlı sürer (") && bs.includes("T('Bu sekmeyi açık tut; arka planda duraklar.','Keep this tab open or the export pauses.')") && bs.includes('IL.bant(bm);duyur(bm)'), 'inceleme 7: kısa metin; duraklama/sürme metni bantta, bir kez duyurulur');
   assert.ok(!D.includes("bant=el('p','not not-uyari')"), 'kırmızımsı not-uyari bandı kalktı');
-  assert.ok(CSS.includes('.av-cubuk .av-disa-bant{padding:var(--s1) var(--s2);font:var(--t-12)}'));
+  assert.ok(CSS.includes('.av-cubuk .av-disa-bant{padding:var(--s1) var(--s2);font:var(--t-13)}'), 'inceleme 7: 12 px değil');
 });
 
 /* ---------- B06-1: ek dosyalar + Editör’de düzenle ayrı ---------- */
@@ -180,14 +188,14 @@ test('B06-1 disaDosyalar: Kapak (JPEG) + "Altyazı: SRT VTT" tek grup, SMC btn s
   for (const EN of [false, true]) {
     const k = AR.disaDosyalar({ EN, kapak: () => t.push('kapak'), srt: () => t.push('srt'), vtt: () => t.push('vtt') });
     assert.equal(k.className, 'av-disa-dosyalar'); assert.equal(k.getAttribute('role'), 'group');
-    assert.equal(k.getAttribute('aria-label'), EN ? 'Extra files' : 'Ek dosyalar');
+    assert.equal(k.getAttribute('aria-label'), EN ? 'Download extra files' : 'Ek dosyaları indir', 'inceleme 6: indirme olduğu söylenir');
     const [kp, alt] = k.children;
     assert.equal(kp.textContent, EN ? 'Cover (JPEG)' : 'Kapak (JPEG)');
     assert.equal(alt.className, 'ck-btn-grup av-disa-altyazi'); assert.equal(alt.getAttribute('role'), 'group');
     const [et, srt, vtt] = alt.children;
     assert.equal(et.textContent, EN ? 'Subtitles:' : 'Altyazı:'); assert.equal(alt.getAttribute('aria-labelledby'), et.id); assert.ok(et.id);
     assert.deepEqual([srt.textContent, vtt.textContent], ['SRT', 'VTT']);
-    assert.equal(srt.getAttribute('aria-label'), EN ? 'Subtitles SRT' : 'Altyazı SRT', 'görünen ad erişilebilir adın içinde');
+    assert.equal(srt.getAttribute('aria-label'), null, 'inceleme 6: grup adı "Altyazı" + düğme "SRT" (çift okuma yok)'); assert.equal(vtt.getAttribute('aria-label'), null);
     for (const b of [kp, srt, vtt]) { assert.equal(b.className, 'btn btn-cizgi btn-kucuk'); assert.equal(b.type, 'button'); assert.equal(b.hasAttribute('data-birincil'), false); }
     kp.click(); srt.click(); vtt.click();
     assert.ok(!/Editör|Editor/.test(k.textContent), 'Editör’de düzenle bu grupta değil');
@@ -244,14 +252,65 @@ test('D09-1 pencere birincili mürekkep ck-btn--birincil KALIR (amber/data-ck-bi
 });
 
 /* ---------- ?v + bütçe ---------- */
-test('?v: aivideo.js f55, aivideo.css f35, aivideo-arayuz.js f13, aivideo-editore.js f2 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
+test('?v: aivideo.js f56, aivideo.css f36, aivideo-arayuz.js f14, aivideo-editore.js f3 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f55"', '/assets/aivideo.css?v=f35"', '/assets/aivideo-arayuz.js?v=f13"', '/assets/aivideo-editore.js?v=f2"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
-    for (const s of ['/assets/aivideo.js?v=f54"', '/assets/aivideo.css?v=f34"', '/assets/aivideo-arayuz.js?v=f12"', '/assets/aivideo-editore.js?v=f1"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f13') < H.indexOf('/assets/aivideo-editore.js?v=f2') && H.indexOf('/assets/aivideo-editore.js?v=f2') < H.indexOf('/assets/aivideo.js?v=f55'), h + ' sıra');
+    for (const s of ['/assets/aivideo.js?v=f56"', '/assets/aivideo.css?v=f36"', '/assets/aivideo-arayuz.js?v=f14"', '/assets/aivideo-editore.js?v=f3"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f55"', '/assets/aivideo.css?v=f35"', '/assets/aivideo-arayuz.js?v=f13"', '/assets/aivideo-editore.js?v=f2"']) assert.ok(!H.includes(s), h + ' eski ' + s);
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f14') < H.indexOf('/assets/aivideo-editore.js?v=f3') && H.indexOf('/assets/aivideo-editore.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f56'), h + ' sıra');
   }
-  assert.ok(ED.startsWith('/* aivideo-editore.js?v=f2'));
+  assert.ok(ED.startsWith('/* aivideo-editore.js?v=f3'));
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)/.test(kes(oku('assets/aivideo-arayuz.js'), 'function disaIlerleme(') + kes(oku('assets/aivideo-arayuz.js'), 'function disaDosyalar(')), 'HTML dizesi / satır içi stil yok');
+});
+
+/* ---------- inceleme turu ---------- */
+test('inceleme 1: hata/iptal sonucu çubukta görünür kalır (IL.sonuc: ilerleme satırı gizli, bant hata/bilgi tonu); sifirla temizler', () => {
+  globalThis.SmcAvBrif = BR;
+  try {
+    const il = AR.disaIlerleme({}), [m, pr, bt] = il.kok.children;
+    il.goster(true); il.yaz(0.4, 'kodlama'); il.bant('Bu sekmeyi açık tut; arka planda dışa aktarma duraklar.');
+    il.goster(false); il.bant('');
+    il.sonuc('Video kodlanamadı; 720p ile tekrar dene.', 'hata');
+    assert.equal(il.kok.hidden, false); assert.equal(il.kok.hasAttribute('data-sonuc'), true);
+    assert.equal(m.hidden, true); assert.equal(pr.hidden, true);
+    assert.equal(bt.hidden, false); assert.equal(bt.className, 'ck-uyari ck-uyari--hata av-durum av-disa-bant');
+    assert.equal(bt.sinifli('ck-uyari__metin')[0].textContent, 'Video kodlanamadı; 720p ile tekrar dene.');
+    il.sonuc('Dışa aktarma iptal edildi.', 'bilgi'); assert.equal(bt.className, 'ck-uyari av-durum av-disa-bant', 'kullanıcının kendi iptali bilgi tonu');
+    for (const e of [il.kok, ...il.kok.children]) assert.equal(e.getAttribute('aria-live'), null, 'duyuru notYaz ile bir kez');
+    il.sifirla();
+    assert.equal(il.kok.hasAttribute('data-sonuc'), false); assert.equal(m.hidden, false); assert.equal(pr.hidden, false); assert.equal(bt.hidden, true);
+  } finally { delete globalThis.SmcAvBrif; }
+  const bs = kes(D, 'function baslat(');
+  assert.ok(bs.includes("notYaz('not',hata({kod:'iptal'}));IL.sonuc(hata({kod:'iptal'}),'bilgi');"), 'iptal çubukta');
+  assert.ok(bs.includes("var ip=x&&x.kod==='iptal';notYaz(ip?'not':'not not-hata',hata(x));IL.sonuc(hata(x),ip?'bilgi':'hata');"), 'hata çubukta');
+  assert.ok(D.includes('function kapat(){sira++;isNo++;if(ab){ab.abort();bitir()}IL.goster(false);'), 'panel kapanınca sonuç kalmaz');
+  assert.ok(CSS.includes('.av-disa-ilerleme>[hidden],.av-ed-aciklama[hidden]{display:none}'));
+});
+
+test('inceleme 1: kırpıldı/döngülendi notu "Video hazır" ile ezilmez, sonuç kartında kalır; her dışa aktarmada sıfırlanır', () => {
+  assert.ok(D.includes("{sesNot=r.kirpildi?MT.kirpildi:MT.donguldu;notYaz('not',sesNot)}"));
+  assert.ok(D.includes("IL.sifirla();sesNot='';"));
+  assert.ok(kes(D, 'function sonuc(').includes("if(sesNot)son.appendChild(el('p','not',sesNot));"));
+});
+
+test('inceleme 3: klavyeyle İptal → gizlenen düğmeden body\'ye düşen odak Dışa aktar\'a döner', () => {
+  assert.ok(kes(D, 'function baslat(').includes("IL.sonuc(hata({kod:'iptal'}),'bilgi');if(!d.activeElement||d.activeElement===d.body)git.focus();return}"));
+});
+
+test('inceleme 2: Editör açıklaması durumla değişir (açık → ne işe yarar, kilitli → kilit notu görünür, yok → gizli); aivideo.js sabit metin yok', () => {
+  assert.equal(EA.METIN.tr.aciklama, 'Sahneleri Editör’de ayrı klipler olarak kesip sıralayabilirsin.');
+  assert.equal(EA.METIN.en.aciklama, 'Cut and reorder the scenes as separate clips in Editor.');
+  assert.ok(ED.includes("var ac=el('p','ipucu av-ed-aciklama');o.yer.insertBefore(ac,sar.nextSibling);"));
+  assert.ok(ED.includes("ac.hidden=s==='yok';ac.textContent=s==='kilit'?M.kilitNot:M.aciklama}"));
+  assert.ok(!D.includes('Sahneleri Editör’de ayrı klipler'), 'aivideo.js açıklamayı kendisi yazmaz');
+});
+
+test('inceleme 4: Kütüphane yükleme satırı (canlı bölge) %25 adımlarında (O4)', () => {
+  assert.ok(ED.includes('if(Math.floor(p/25)===sy)return;sy=Math.floor(p/25);'));
+  assert.ok(!ED.includes('p/10'));
+});
+
+test('inceleme 9: kullanılmayan PY.bak kalktı', () => {
+  assert.ok(!D.includes('bak:function(){return altan}'));
 });

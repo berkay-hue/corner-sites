@@ -450,26 +450,33 @@
       if (yz) pr.removeAttribute('data-belirsiz'); else pr.setAttribute('data-belirsiz', '');
       const a = yz ? asama + ':' + Math.floor(y / 25) : asama;
       if (a === son) return { y, duyuru: '' };
-      son = a; return { y, duyuru: t };
+      /* inceleme 4: "Dosya tamamlanıyor…" ve "%100" hemen ardından gelen "Video hazır" ile eziliyordu (ölçüm: 13-70 ms) → okunmaz;
+         yüzdeli aşamanın 0 kovası yüzdesiz okunur ("%0" bilgi taşımaz). Görsel satır hepsinde aynen yazılır. */
+      son = a; return { y, duyuru: asama === 'yaziliyor' || (yz && y >= 100) ? '' : yz && y < 25 ? ILERLEME[asama][L] : t };
     }
-    function bant(t) {
+    /* bant(metin, tur='bilgi'): kit ck-uyari (SmcAvBrif.durum); hata/iptal sonucu da burada (inceleme 1) */
+    function bant(t, tur) {
       bt.hidden = !t; if (!t) return;
       const B = kok.SmcAvBrif;
-      if (B && typeof B.durum === 'function') { B.durum(bt, { EN, tur: 'bilgi', metin: t }); bt.classList.add('av-disa-bant'); } else bt.textContent = t;
+      if (B && typeof B.durum === 'function') { B.durum(bt, { EN, tur: tur || 'bilgi', metin: t }); bt.classList.add('av-disa-bant'); } else bt.textContent = t;
     }
     function goster(v) { k.hidden = !v; }
-    function sifirla() { son = ''; m.textContent = ''; pr.value = 0; pr.setAttribute('data-belirsiz', ''); bant(''); }
-    return { kok: k, yaz, bant, goster, sifirla };
+    /* sonuc(metin, tur): dışa aktarma hata verdi ya da iptal edildi → sonuç çubukta, düğmenin yanında görünür kalır (sol sütundaki not
+       ekran dışında kalıyordu); ilerleme satırı gizli, kayıt durumu yeniden görünür (data-sonuc). Sonraki başlatmada sifirla() temizler. */
+    function sonuc(t, tur) { son = ''; m.hidden = pr.hidden = true; k.setAttribute('data-sonuc', ''); bant(t, tur); k.hidden = !t; }
+    function sifirla() { son = ''; m.textContent = ''; m.hidden = pr.hidden = false; k.removeAttribute('data-sonuc'); pr.value = 0; pr.setAttribute('data-belirsiz', ''); bant(''); }
+    return { kok: k, yaz, bant, goster, sonuc, sifirla };
   }
   /* disaDosyalar({EN, kapak, srt, vtt}) → div.av-disa-dosyalar: ek dosyalar tek grupta. Kapak (JPEG) + "Altyazı: SRT VTT"
      (altyazı ikilisi tek grup, satır kırmaz: 390'da VTT tek başına alt satıra kaymaz). Düğmeler SMC btn sisteminde, amber yok. */
   function disaDosyalar(o) {
-    const EN = !!o.EN, k = el('div', 'av-disa-dosyalar'), d = (y, f, ad) => { const b = el('button', 'btn btn-cizgi btn-kucuk', y); b.type = 'button'; if (ad) b.setAttribute('aria-label', ad); if (f) b.addEventListener('click', f); return b; };
-    k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Extra files' : 'Ek dosyalar');
+    const EN = !!o.EN, k = el('div', 'av-disa-dosyalar'), d = (y, f) => { const b = el('button', 'btn btn-cizgi btn-kucuk', y); b.type = 'button'; if (f) b.addEventListener('click', f); return b; };
+    /* inceleme 6: grup adı indirmeyi söyler; SRT/VTT'de ayrı aria-label yok ("Altyazı, grup, SRT" — çift "Altyazı" okunmaz) */
+    k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Download extra files' : 'Ek dosyaları indir');
     k.appendChild(d(EN ? 'Cover (JPEG)' : 'Kapak (JPEG)', o.kapak));
     const a = el('span', 'ck-btn-grup av-disa-altyazi'), e = el('span', 'av-disa-altyazi-et', EN ? 'Subtitles:' : 'Altyazı:');
     e.id = uid('alt'); a.setAttribute('role', 'group'); a.setAttribute('aria-labelledby', e.id); a.appendChild(e);
-    a.appendChild(d('SRT', o.srt, EN ? 'Subtitles SRT' : 'Altyazı SRT')); a.appendChild(d('VTT', o.vtt, EN ? 'Subtitles VTT' : 'Altyazı VTT'));
+    a.appendChild(d('SRT', o.srt)); a.appendChild(d('VTT', o.vtt));
     k.appendChild(a);
     return k;
   }

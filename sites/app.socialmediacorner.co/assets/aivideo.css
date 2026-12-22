@@ -693,10 +693,9 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
    B06-1: ek dosyalar tek grup, "Altyazı: SRT VTT" satır kırmaz (VTT tek başına alt satıra kaymaz); "Editör’de düzenle" ayrı grup.
    B06-4: kapak karesi kit ck-secim (oku kitten; uygulamanın .alan-k select dolgusu oku örtmesin). */
 .av-cubuk .av-disa-ilerleme{flex:1 1 14rem;min-width:0;display:grid;gap:var(--s1);padding:0;border:0;border-radius:0;background:transparent}
-.av-cubuk:has(>.av-disa-ilerleme:not([hidden]))>.av-cubuk-durum{display:none}
 .av-disa-ilerleme-metin{margin:0;color:var(--ink);font:var(--t-13-o);font-variant-numeric:tabular-nums}
 .av-disa-ilerleme .av-ilerleme[data-belirsiz]{visibility:hidden}
-.av-cubuk .av-disa-bant{padding:var(--s1) var(--s2);font:var(--t-12)}
+.av-cubuk .av-disa-bant{padding:var(--s1) var(--s2);font:var(--t-13)}
 .av-disa-dosyalar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);min-width:0}
 .av-disa-altyazi{flex-wrap:nowrap;gap:var(--s2)}
 .av-disa-altyazi-et{color:var(--ink2);font:var(--t-13)}
@@ -704,3 +703,10 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-disa-editor[hidden],.av-disa-editor:has(>.av-ed[hidden]){display:none}
 .av-disa .ck-secim>select{padding-inline-end:var(--s8)}
 @media (max-width:640px){.av-cubuk .av-disa-ilerleme{flex:1 1 100%}}
+/* ---------- UX bölüm 12 inceleme ----------
+   1: hata/iptal sonucu çubukta (data-sonuc: ilerleme satırı gizli, bant hata/bilgi tonunda; kayıt durumu yeniden görünür).
+   7: bant 13 px, kısa metin. 8: dışa aktarma sürerken kayıt durumu (role=status) display:none değil görsel gizli (duyuru kaybolmaz).
+   2: Editör açıklaması durumla değişir (aivideo-editore.js av-ed-aciklama). */
+.av-cubuk:has(>.av-disa-ilerleme:not([hidden]):not([data-sonuc]))>.av-cubuk-durum{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.av-disa-ilerleme>[hidden],.av-ed-aciklama[hidden]{display:none}
+.av-ed-aciklama{margin:0}
