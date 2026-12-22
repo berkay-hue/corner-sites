@@ -1,7 +1,8 @@
-/* editor-disa-pencere.css?v=f3 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
+/* editor-disa-pencere.css?v=f4 — SMC Editör E4: dışa aktarma penceresi (#dlg-ed-disa), boş durum blokları (.ed-dp-bos),
    mobil alt çubuk (.ed-mb, <600 px). Yalnız token; z-index token'la.
    E4-ek: pencerede sonuç kartı düğmeleri --ck-h-md boyunda (btn-kucuk 28 px yerine), <600 px'te --dokunma; kartın birincili
-   bitti'de altlıkta; <600 px'te ayak düğmeleri --ck-h-lg (48 px). */
+   bitti'de altlıkta; <600 px'te ayak düğmeleri --ck-h-lg (48 px).
+   f4 (UX adım 2 / E2): hata kutusu editörün durum görünümünde (kit ck-uyari--hata); eski .ed-dp-mesaj hata zemini kalktı. */
 
 /* ---- pencere ---- */
 .ed-dp>.dlg{inline-size:min(100%,var(--ed-dp-gen,34rem))}
@@ -43,7 +44,6 @@
 .ed-dp-sonuc[data-tur="hata"] .ed-dp-sonuc-b{color:var(--danger-on-soft)}
 .ed-dp-mesaj{margin:0;font:var(--t-14-k);font-weight:var(--ck-fw-normal);color:var(--ink2);overflow-wrap:anywhere}
 .ed-dp-mesaj:empty{display:none}
-.ed-dp-sonuc[data-tur="hata"] .ed-dp-mesaj{padding:var(--s2) var(--s3);border-radius:var(--r-m);background:var(--danger-soft);color:var(--danger-on-soft)}
 
 /* hattın paneli pencerede: başlık, durum satırı, <progress> ve eski İptal pencerenin kendi öğeleriyle gösterilir */
 .ed-dp-kap{min-width:0}
@@ -106,7 +106,7 @@
   .ed-dp{border:1px solid CanvasText}
   .ed-dp-cubuk{border:1px solid CanvasText;box-shadow:none}
   .ed-dp-dolu{forced-color-adjust:none;background:Highlight}
-  .ed-dp-s,.ed-dp-onay,.ed-dp-not,.ed-dp-sonuc[data-tur="hata"] .ed-dp-mesaj{border:1px solid CanvasText}
+  .ed-dp-s,.ed-dp-onay,.ed-dp-not{border:1px solid CanvasText}
   .ed-dp-s-i{border:1px solid CanvasText}
   .ed-dp-bos{border-color:CanvasText}
   .ed-mb{border-top-color:CanvasText}

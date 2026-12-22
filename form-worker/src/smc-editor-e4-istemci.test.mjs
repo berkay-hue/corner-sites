@@ -364,13 +364,13 @@ test('Puan 3 pencere: iptal edilemeyen Esc (Chrome: araya etkinleşme girmeyen i
   assert.equal(cagri.iptal, 1);
 });
 
-test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f14', () => {
+test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f15', () => {
   const ECSS = oku('assets/editor.css');
   const i = ECSS.indexOf('@media (pointer:coarse),(max-width:560px)');
   assert.ok(i > 0, 'dokunmatik blok var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
   assert.match(blok, /\.ed-e2-kutu,\.ed-seg>\[role="radio"\]\{min-block-size:var\(--dokunma\)\}/);
-  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f14"').length - 1, 1);
+  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f15"').length - 1, 1);
 });
 
 test('Puan 3 inceleme: iş bitmişken (bitti/hata/ayar) iptal edilemeyen Esc pencereyi close olayı olmadan kapatırsa durum olaydan sonra kapali, odak tetiğe; close geldiyse dokunulmaz', () => {
@@ -452,9 +452,9 @@ test('Puan 3 inceleme: yeniden açılış onay düzeni çizilmiş ve "Aktarmaya 
   assert.equal(belge.activeElement, $('ed-dp-x'));
 });
 
-test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f14', () => {
+test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f15', () => {
   const ECSS = oku('assets/editor.css');
-  assert.ok(ECSS.startsWith('/* editor.css?v=f14'));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f15'));
   const i = ECSS.indexOf('@media (forced-colors:active)');
   assert.ok(i > 0, 'forced-colors bloğu var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
@@ -463,7 +463,7 @@ test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/Butto
   for (const H of Object.values(SAYFA)) assert.match(H, /<body[^>]*data-sayfa="editor"/);
 });
 
-test('E4 pencere: bitti → indirme odakta / hata → "Ayarları değiştir" birincil ve sonda, "Yeniden dene" ikincil; ayar kipinde gelen ilerleme yok sayılır', () => {
+test('E4 pencere: bitti → indirme odakta / hata → (UX adım 2) "Yeniden dene" birincil ve sonda, "Ayarları değiştir" ikincil yerinde; ayar kipinde gelen ilerleme yok sayılır', () => {
   const { inst, belge, $ } = pencereKur();
   const kap = $('ed-dp-kap');
   inst.ac();
@@ -490,21 +490,23 @@ test('E4 pencere: bitti → indirme odakta / hata → "Ayarları değiştir" bir
   assert.equal(K.yay.hasAttribute('data-ck-birincil'), false);
   assert.equal(inst.durum(), 'hata');
   const ay = $('ed-dp-ayarla'), bs = $('ed-dp-baslat'), alt = $('ed-dp-alt');
+  // UX adım 2 (E2, I53/I54): hata ve iptal tek sıra (Kapat · Ayarları değiştir · birincil yeniden dene); kodsuz hatada alt kalite önerilmez
   assert.equal(bs.textContent, 'Yeniden dene');
-  assert.equal(bs.hasAttribute('data-ck-birincil'), false, 'hata: Yeniden dene ikincil');
-  assert.ok(bs.classList.contains('btn-cizgi') && !bs.classList.contains('btn-ana'));
-  assert.ok(ay.hasAttribute('data-ck-birincil'), 'hata: Ayarları değiştir birincil');
-  assert.ok(ay.classList.contains('btn-ana') && !ay.classList.contains('btn-cizgi'));
-  assert.equal(alt.lastChild, ay, 'birincil alt çubukta sonda (DOM sırası = görsel sıra)');
+  assert.ok(bs.hasAttribute('data-ck-birincil'), 'hata: Yeniden dene birincil');
+  assert.ok(bs.classList.contains('btn-ana') && !bs.classList.contains('btn-cizgi'));
+  assert.equal(ay.hasAttribute('data-ck-birincil'), false, 'hata: Ayarları değiştir ikincil');
+  assert.ok(ay.classList.contains('btn-cizgi') && !ay.classList.contains('btn-ana'));
+  assert.equal(alt.lastChild, bs, 'birincil alt çubukta sonda (DOM sırası = görsel sıra)');
+  assert.equal(ay.nextElementSibling, $('ed-dp-iptal'), 'Ayarları değiştir yerinden oynamaz');
   assert.equal($('ed-dp-sonuc').getAttribute('data-tur'), 'hata');
-  assert.equal(belge.activeElement, ay, 'odak birincile');
+  assert.equal(belge.activeElement, bs, 'odak birincile');
   assert.equal(alt.querySelectorAll('[data-ck-birincil]').length, 1, 'tek birincil');
   bs.click();
   assert.equal(inst.durum(), 'aktariliyor', 'yeniden dene aynı yolu çağırır');
   assert.equal($('ed-dp-cubuk').getAttribute('aria-valuenow'), '0', 'ilerleme sıfırlanır');
   inst.bitti('hata', 'yine'); ay.click();
   assert.equal(inst.durum(), 'ayar');
-  assert.equal(ay.nextElementSibling, $('ed-dp-iptal'), 'hata dışında Ayarları değiştir eski yerine döner');
+  assert.equal(ay.nextElementSibling, $('ed-dp-iptal'), 'ayarda da Ayarları değiştir aynı yerde');
   assert.equal(ay.hasAttribute('data-ck-birincil'), false);
   assert.ok(bs.hasAttribute('data-ck-birincil'), 'ayar: Başlat birincil');
 });
@@ -779,8 +781,8 @@ test('E4 boş durumlar: proje listesi ve Kütüphane seçicisi tek birincil eyle
 
 /* ---------- kaynak, CSS, sayfa ---------- */
 test('E4 kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on*/satır içi stil yok; yalnız --ed-dp-y setProperty), confirm yok', () => {
-  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f7 /);
-  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f3 /);
+  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f9 /);
+  assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f4 /);
   assert.doesNotMatch(KOD, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|setAttribute\('style'/);
   const st = [...KOD.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(st)], ['setProperty']);
@@ -816,12 +818,12 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
 
 test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js önce); editor.js f14; pencere iskeleti TR/EN tek', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f7" defer></script>').length - 1, 1, dil + ' js');
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f3">').length - 1, 1, dil + ' css');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f9" defer></script>').length - 1, 1, dil + ' js');
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f4">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f7'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f7') < i('/assets/editor.js?v=f21'));
-    assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f3'));
+    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f9'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f9') < i('/assets/editor.js?v=f23'));
+    assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f4'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {
       assert.equal(H.split('id="' + id + '"').length - 1, 1, dil + ' #' + id);
@@ -849,7 +851,7 @@ test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js ö
 });
 
 test('E4 editor.js: yalnız kancalar — pencere kurulumu, ac, ilerle/bitti bildirimleri, boş durumlar; pencere yoksa eski yol', () => {
-  assert.match(ED, /^\/\* editor\.js\?v=f21 /);
+  assert.match(ED, /^\/\* editor\.js\?v=f23 /);
   assert.match(ED, /var DP=kok\.smcEditorDisaPencere\?kok\.smcEditorDisaPencere\.kur\(\{belge:d,kok:kok,dil:DIL,C:C,tetik:disaB,dlgAc:a\.dlgAc,ornek:!!ORNEK,bildir:a\.bildir,/);
   // başlamama nedeni (a.bildir metni) pencereye döner; a.bildir her durumda geri yüklenir
   assert.ok(ED.includes("baslat:function(o){var b=a.bildir,n='';a.bildir=function(m,t){n=m;return b(m,t)};try{return disaBaslat(o)===true||n||false}finally{a.bildir=b}}"));
