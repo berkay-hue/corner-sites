@@ -86,10 +86,10 @@ function girisDuvari(){
   var a=el('a','btn btn-cizgi',T('Kısa video aracını kullan','Use the Short video tool'));a.href=EN?'/en/video':'/video';
   sira.appendChild(g);sira.appendChild(a);s.appendChild(sira);kok.appendChild(s);
 }
-/* UX adım 2 (A04): durum sözleşmesi (SmcAvBrif.durum) hata kutusu, rol alert; iç kod yalnız ck-durum__kod satırında (AV-001 bağlantı, AV-002 önizleme motoru); Tekrar dene sayfayı yeniler */
+/* UX adım 2 (A04): durum sözleşmesi (SmcAvBrif.durum) hata kutusu; iç kod yalnız ck-durum__kod satırında (AV-001 genel yükleme hatası, AV-002 önizleme motoru); Tekrar dene sayfayı yeniler. Sözleşmenin "kutuya rol verilmez" kuralına bilinçli istisna: sayfa düzeyi hata, duyur() bölgesi (sr) stüdyo kurulmadan yok → role=alert. brif yüklenmezse yedek yine kit uyarısı. */
 function yuklenemedi(tur){var m=tur==='motor',y=m?T('Önizleme motoru yüklenemedi; tekrar dene.','The preview engine failed to load; try again.'):T('AI Video yüklenemedi. Bağlantını kontrol edip tekrar dene.','AI Video could not load. Check your connection and try again.'),u=el('div'),yenile=function(){location.reload()};
   u.setAttribute('role','alert');kok.appendChild(u);if(BR&&BR.durum)return BR.durum(u,{EN:EN,tur:'hata',metin:y,kod:m?'AV-002':'AV-001',eylem:{tekrar:yenile}});
-  u.className='av-yuklenemedi';u.appendChild(el('p','av-yazi',y));u.appendChild(dugme(T('Tekrar dene','Try again'),'btn-cizgi',yenile));
+  u.className='ck-uyari ck-uyari--hata av-durum';u.appendChild(el('p','ck-uyari__metin',y));u.appendChild(dugme(T('Tekrar dene','Try again'),'btn-cizgi btn-kucuk',yenile));
 }
 /* UX adım 2 (A03): hazırlanırken açılacak stüdyonun düzeninde iskelet (hak çipi + iki sütunlu kart: istem alanı | 9:16 önizleme); durum metni yalnız ekran okuyucuda */
 function iskelet(){var st=el('p','ck-gizli',T('AI Video hazırlanıyor…','Getting AI Video ready…')),sk=el('div','ck-kart av-kart av-iskelet'),iz=el('div','av-bas-izgara'),L=el('div','av-bas-sol'),R=el('div','av-bas-sag'),c=el('div','ck-iskelet av-isk-cip');st.setAttribute('role','status');[c,sk].forEach(function(x){x.setAttribute('aria-hidden','true')});['metin ck-iskelet--w40','metin av-isk-alan','metin ck-iskelet--w60','satir','satir','satir av-isk-dugme'].forEach(function(x){L.appendChild(el('div','ck-iskelet ck-iskelet--'+x))});R.appendChild(el('div','ck-iskelet av-isk-tuval'));iz.appendChild(L);iz.appendChild(R);sk.appendChild(iz);[st,c,sk].forEach(function(x){kok.appendChild(x)})}
@@ -152,7 +152,7 @@ var PY=(function(){
   return {
     bos:function(){temiz();git=null;sec=null;s.hidden=true},/* UX 2 (O14): düzenleyici/video yokken kart gizli */
     hazir:function(g){temiz();git=g;
-      dr.appendChild(el('p','ipucu av-py-not',T('Önce video bu cihazda dışa aktarılır; bir yol seçince kendiliğinden başlar.','The video is exported on this device first; choosing a path starts it on its own.')));
+      dr.appendChild(el('p','ipucu av-py-not',T('Önce video bu cihazda dışa aktarılır; bir yol seçince başlar.','The video is exported on this device first; it starts when you choose a path.')));
       var e=yollar(git1),b=dugme(T('Videoyu indir','Download video'),'btn-cizgi av-py-yol av-py-indir',function(){git1('indir')});dg.unshift(b);e.insertBefore(b,e.firstChild);/* B08: indir önde ve belirgin (amber sayfanın tek birincilinde: Dışa aktar) */
       bil=el('p','ipucu av-py-durum');bil.setAttribute('role','status');bil.setAttribute('aria-live','polite');dr.appendChild(bil);alt()},
     isliyor:function(){if(!bil)return;dg.forEach(function(b){b.setAttribute('aria-disabled','true')});
@@ -174,7 +174,7 @@ var PY=(function(){
 function goster(fn,sessiz){
   kayitBosalt();oynatDur();AR.ornekKapat();if(AR.tarzKapat)AR.tarzKapat();if(P&&P.kapat){P.kapat();P.kapat=null}
   if(PY)PY.bos();alan.textContent='';fn(alan);
-  var h=alan.querySelector('h2');if(h&&!sessiz)try{h.focus({preventScroll:false})}catch(_){}
+  var h=alan.querySelector('h2');if(h&&h.classList.contains('ck-gizli'))h=d.getElementById('h-aivideo')||h;/* UX 2 inceleme: gizli başlık odak halkası göstermez → görünür sayfa başlığı (h1, tabindex=-1) */if(h&&!sessiz)try{h.focus({preventScroll:false})}catch(_){}
 }
 function onay(baslik,metin,evet,tetik,fn){var O=w.ckOdak,ck=w.ck;
   if(O&&O.onayDialog&&ck&&ck.onayla){O.onayDialog({baslik:baslik,metin:metin,tamam:evet,iptal:T('Vazgeç','Cancel'),tehlike:true,donus:tetik||[]}).then(function(ok){if(ok)fn()})}}

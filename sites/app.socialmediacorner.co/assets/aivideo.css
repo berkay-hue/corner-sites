@@ -589,7 +589,7 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 /* ---------- UX adım 2 ----------
    (O5) açıklama tek yerde: sayfa başı; "Yeni AI Video" başlığı yalnız ekran okuyucuda (.ck-gizli), kartın içinde tekrar yok.
    (A13) istem alanı: girdi → hata satırı → tek satır (yardım solda, sayaç sağda). Hatada zemin pembeye boyanmaz, kenar + hata satırı yeter (studyo kenarı kalır).
-   (A03) hazırlanırken açılacak stüdyonun düzeninde iskelet: hak çipi + iki sütunlu kart (istem | 9:16 önizleme), düzen kaymaz.
+   (A03) hazırlanırken açılacak stüdyonun düzeninde iskelet: hak çipi + iki sütunlu kart (istem | 9:16 önizleme); dar ekranda önizleme stüdyodaki gibi formun altında. Boş hata satırı gizli (assets/bilesenler.css bu sayfada yüklenmez; kuralı yalnız burada).
    (O14/B08) "Paylaş veya planla" yalnız düzenleyici/video varken; tek sütun, dar ölçü; "Videoyu indir" önde ve belirgin (amber yalnız sayfanın tek birincilinde). */
 .av-form .alan-k .av-istem[aria-invalid="true"]{background:var(--surface)}
 .av-form>.alan-k>.alan-hata:empty{display:none}
@@ -602,7 +602,7 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-iskelet .av-isk-alan{height:7rem}
 .av-iskelet .av-isk-dugme{width:10rem;height:var(--kontrol)}
 .av-isk-tuval{justify-self:stretch;height:min(70vh,32rem)}
-@media (max-width:1023px){.av-iskelet .av-bas-sag{display:none}}
+@media (max-width:1023px){.av-isk-tuval{height:min(60vh,28rem)}}
 .av-paylas{max-width:var(--olcu)}
 .av-paylas-durum>.av-py-not{max-width:none}
 .av-py-yollar .btn.av-py-indir{border-color:var(--ink);font-weight:var(--w-600)}

@@ -48,8 +48,8 @@ test('ön koşul: aivideo.js ≤889 satır (aivideo-f13-2a sınırı) ve sözdiz
 test('O5: açıklama tek yerde — sayfa başında; kartta tekrar yok, "Yeni AI Video" başlığı .ck-gizli', () => {
   assert.match(JS, /var s=bolum\('av-bas-b',T\('Yeni AI Video','New AI Video'\)\);s\.querySelector\('h2'\)\.classList\.add\('ck-gizli'\);/);
   for (const eski of ['Yalnız Video oluştur haktan düşer', 'Only Create video uses your allowance', 'Önce ne anlatan bir video istediğini yazıp AI ile oluştur']) assert.ok(!JS.includes(eski), eski);
-  assert.ok(TR.includes('<p>Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Hakkından yalnız Video oluştur düşer.</p>'));
-  assert.ok(EN.includes("<p>Describe the video you want, optionally let AI improve your prompt; AI builds it scene by scene and you edit it in the preview. Only Create video uses your allowance.</p>"));
+  assert.ok(TR.includes('<p>Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Video hakkın yalnız Video oluştur\'a basınca düşer.</p>'));
+  assert.ok(EN.includes("<p>Describe the video you want, optionally let AI improve your prompt; AI builds it scene by scene and you edit it in the preview. Your video allowance is used only when you press Create video.</p>"));
   for (const H of [TR, EN]) assert.equal((H.match(/<div class="st-bas">/g) || []).length, 1);
 });
 
@@ -83,6 +83,8 @@ test('A13 sıra: etiket → girdi → hata → tek satır (yardım + sayaç); ya
 test('A13 CSS: hatada zemin boyanmaz (kenar + hata satırı), boş hata satırı yer kaplamaz, yardım + sayaç tek satırda', () => {
   assert.match(CSS, /\.av-form \.alan-k \.av-istem\[aria-invalid="true"\]\{background:var\(--surface\)\}/);
   assert.match(CSS, /\.av-form>\.alan-k>\.alan-hata:empty\{display:none\}/);
+  /* inceleme "yinelenen kural" önerisi geçersiz: genel .alan-hata:empty assets/bilesenler.css'te, o dosya ai-video.html'de yüklenmez */
+  assert.ok(!/assets\/bilesenler\.css/.test(TR) && !/assets\/bilesenler\.css/.test(EN));
   assert.match(CSS, /\.av-istem-alt\{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;/);
   /* kural studyo .alan-k [aria-invalid="true"]:not(:focus-visible) (0,3,0) zemininden güçlü (0,4,0); odak halkası (box-shadow) ezilmez */
   const k = CSS.slice(CSS.indexOf('---------- UX adım 2'));
@@ -106,7 +108,8 @@ test('A03: hazırlanırken açılacak düzende iskelet — çip + iki sütunlu k
   assert.ok(!JS.includes("'not av-bekle'"), 'düz "hazırlanıyor" satırı kalktı');
   assert.match(CSS, /#aivideo-kok\[data-durum="bekle"\]\{max-width:none\}/);
   assert.match(CSS, /\.av-isk-tuval\{justify-self:stretch;height:min\(70vh,32rem\)\}/, "önizleme sütununu doldurur");
-  assert.match(CSS, /@media \(max-width:1023px\)\{\.av-iskelet \.av-bas-sag\{display:none\}\}/, 'tek sütunda önizleme iskeleti yok (stüdyoda da altta)');
+  assert.ok(!CSS.includes('.av-iskelet .av-bas-sag{display:none}'), 'dar ekranda önizleme iskeleti gizlenmez: stüdyodaki gibi formun altında (yükseklik kayması azalır)');
+  assert.match(CSS, /@media \(max-width:1023px\)\{\.av-isk-tuval\{height:min\(60vh,28rem\)\}\}/);
 });
 
 test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 yalnız ck-durum__kod, Tekrar dene sayfayı yeniler', () => {
@@ -133,7 +136,7 @@ test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 ya
 
 test('O14/B08: Paylaş kartı düzenleyici yokken gizli; indir önde + belirgin (data-birincil yok); önce dışa aktarma notu', () => {
   assert.ok(JS.includes('bos:function(){temiz();git=null;sec=null;s.hidden=true},'));
-  assert.ok(JS.includes("dr.appendChild(el('p','ipucu av-py-not',T('Önce video bu cihazda dışa aktarılır; bir yol seçince kendiliğinden başlar.','The video is exported on this device first; choosing a path starts it on its own.')));"));
+  assert.ok(JS.includes("dr.appendChild(el('p','ipucu av-py-not',T('Önce video bu cihazda dışa aktarılır; bir yol seçince başlar.','The video is exported on this device first; it starts when you choose a path.')));"));
   assert.ok(JS.includes("b=dugme(T('Videoyu indir','Download video'),'btn-cizgi av-py-yol av-py-indir',function(){git1('indir')});dg.unshift(b);e.insertBefore(b,e.firstChild);"));
   assert.ok(JS.includes("var a=el('a','btn btn-cizgi av-py-yol av-py-indir',T('Videoyu indir','Download video'));a.href=o.url;a.download=o.ad;e.insertBefore(a,e.firstChild);if(y==='indir')a.click();"));
   assert.ok(JS.includes("T('Video hazır; bir yol seç.','The video is ready; choose a path.')"));
@@ -145,6 +148,38 @@ test('O14/B08: Paylaş kartı düzenleyici yokken gizli; indir önde + belirgin 
   assert.match(CSS, /@media \(forced-colors:active\)\{\.av-py-yollar \.btn\.av-py-indir\{border-width:2px;border-color:ButtonText\}\}/);
   assert.ok(TR.includes('<p class="av-yazi">Videonu indir, hemen yayınla ya da Türkiye saatiyle en geç 6 gün sonrasına planla.</p>'));
   assert.ok(EN.includes('<p class="av-yazi">Download your video, publish it now, or schedule it up to 6 days ahead in Türkiye time.</p>'));
+});
+
+test('A04 yedek: aivideo-brif.js yüklenmezse de kit hata uyarısı (biçimsiz düz metin yok), Tekrar dene küçük çizgi düğme', () => {
+  const kok = document.createElement('div'); let yen = 0;
+  const dugme = (y, s, f) => { const b = document.createElement('button'); b.className = 'btn ' + s; b.textContent = y; b.addEventListener('click', f); return b; };
+  new Function('document', 'kok', 'BR', 'EN', 'location', 'dugme', yardim + "function T(a,b){return EN?b:a}" + islev('yuklenemedi') + ";yuklenemedi('motor')")(globalThis.document, kok, {}, false, { reload: () => yen++ }, dugme);
+  const u = kok.children[0];
+  assert.equal(u.getAttribute('role'), 'alert', 'sayfa düzeyi hata: duyur() bölgesi yok (sözleşme istisnası yorumda)');
+  assert.equal(u.className, 'ck-uyari ck-uyari--hata av-durum');
+  assert.equal(u.children[0].className, 'ck-uyari__metin'); assert.equal(u.children[0].textContent, 'Önizleme motoru yüklenemedi; tekrar dene.');
+  assert.equal(u.children[1].className, 'btn btn-cizgi btn-kucuk'); u.children[1].olay('click'); assert.equal(yen, 1);
+  assert.ok(!JS.includes("'av-yuklenemedi'"), 'stilsiz yedek sınıfı kalktı');
+  assert.ok(JS.includes('bilinçli istisna'), 'rol istisnası belgelenir');
+});
+
+test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye değil görünür sayfa başlığına (h1#h-aivideo)', () => {
+  const src = islev('goster');
+  assert.ok(src.includes("if(h&&h.classList.contains('ck-gizli'))h=d.getElementById('h-aivideo')||h;"));
+  for (const [gizli, beklenen] of [[true, 'h1'], [false, 'h2']]) {
+    let odak = null;
+    const h1 = { focus: () => { odak = 'h1'; } };
+    const h2 = { classList: { contains: (c) => gizli && c === 'ck-gizli' }, focus: () => { odak = 'h2'; } };
+    const alan = { textContent: '', querySelector: (q) => (q === 'h2' ? h2 : null) };
+    const d = { getElementById: (id) => (id === 'h-aivideo' ? h1 : null) };
+    const ortam = 'function kayitBosalt(){}function oynatDur(){}var AR={ornekKapat:function(){}},P=null,PY=null;';
+    new Function('d', 'alan', ortam + src + ';goster(function(){})')(d, alan);
+    assert.equal(odak, beklenen);
+    odak = null; new Function('d', 'alan', ortam + src + ';goster(function(){},true)')(d, alan);
+    assert.equal(odak, null, 'sessiz açılışta odak taşınmaz');
+  }
+  assert.match(TR, /<h1 id="h-aivideo" tabindex="-1">AI Video<\/h1>/);
+  assert.match(EN, /<h1 id="h-aivideo" tabindex="-1">AI Video<\/h1>/);
 });
 
 test('?v: aivideo.js f47 ve aivideo.css f27 iki HTML\'de', () => {
