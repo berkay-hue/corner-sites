@@ -101,8 +101,14 @@ test('dışa aktarma hatası: kod disaBitir → DP.bitti üçüncü argümanı; 
 test('CSS: tehlike metni ve .kutu 16 px kabuktan (editor.css ezmesi yok), kod satırı kaydırma, kart iç boşluğu, geniş önizleme 50vh', () => {
   // f9: kabuk #975 --on-danger (açık #fff, koyu #141417, forced Canvas) + .kutu/.alan-k her genişlikte --t-16 getirdi; editördeki
   // --surface ezmesi disabled/btn-cizgi birleşiminde metni beyaz yapıyordu (AA ihlali) ve 16 px kuralı gereksizdi → ikisi de kalktı
+  // f12 (puan turu 3 inceleme): tek istisna forced-colors bloğunda yalnız ETKİN tehlike düğmesi (ButtonFace/ButtonText; Canvas
+  // metin plakası yazıyı siliyordu); normal kipte ve pasif düğmede kabuk kuralı geçerli kalır
   const kural = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/\.btn-tehlike/.test(kural), 'editor.css .btn-tehlike rengini ezmez (kabuk --on-danger + disabled kuralı geçerli)');
+  const fi = kural.indexOf('@media (forced-colors:active)'), fs = kural.indexOf('\n}', fi);
+  assert.ok(fi > 0 && fs > fi, 'forced-colors bloğu');
+  assert.ok(!/\.btn-tehlike/.test(kural.slice(0, fi) + kural.slice(fs)), 'editor.css .btn-tehlike rengini ezmez (kabuk --on-danger + disabled kuralı geçerli)');
+  const fcTehlike = kural.slice(fi, fs).split(/[\n,{]/).filter((x) => x.includes('.btn-tehlike'));
+  assert.ok(fcTehlike.length > 0 && fcTehlike.every((x) => x.includes('.btn-tehlike:not(:disabled):not([aria-disabled="true"])')), 'forced-colors: yalnız etkin tehlike düğmesi');
   assert.ok(!/font-size:var\(--ck-fs-16\)/.test(kural), 'editor.css girdi 16 px yaması taşımaz (kabuk .kutu --t-16)');
   const HESAP = oku('assets/studyo-hesap.css'), STUDYO = oku('assets/studyo.css');
   assert.match(HESAP, /\.kutu\{[^}]*font:var\(--t-16\)/, 'kabuk .kutu 16 px');
@@ -115,6 +121,6 @@ test('CSS: tehlike metni ve .kutu 16 px kabuktan (editor.css ezmesi yok), kod sa
   assert.match(oku('assets/editor-e6.css'), /\.ed8-alan \.ed-tuval\{max-height:60vh\}\n@media \(min-width:1100px\)\{\.ed8-alan\.ed8-genis \.ed-tuval\{max-height:50vh\}\}/);
   assert.ok(!/ed8-/.test(CSS), 'editor.css ed8 kuralı taşımaz');
   assert.ok(!/h2\.sr\{/.test(CSS), 'ölü .sr başlık kuralı yok (sr görünmez)');
-  assert.ok(CSS.startsWith('/* editor.css?v=f11 '));
+  assert.ok(CSS.startsWith('/* editor.css?v=f12 '));
   assert.ok(AIC.startsWith('/* editor-ai-panel.css?v=f3 '), 'AI panel CSS bu turda değişmedi');
 });

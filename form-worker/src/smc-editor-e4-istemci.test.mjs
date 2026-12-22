@@ -364,13 +364,103 @@ test('Puan 3 pencere: iptal edilemeyen Esc (Chrome: araya etkinleşme girmeyen i
   assert.equal(cagri.iptal, 1);
 });
 
-test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f11', () => {
+test('Puan 3 CSS: dokunmatik / ≤560 px blokta Sessiz/altyazı/logo etiketi ve oran/yerleşim segmentleri 44 px; editor.css?v=f12', () => {
   const ECSS = oku('assets/editor.css');
   const i = ECSS.indexOf('@media (pointer:coarse),(max-width:560px)');
   assert.ok(i > 0, 'dokunmatik blok var');
   const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
   assert.match(blok, /\.ed-e2-kutu,\.ed-seg>\[role="radio"\]\{min-block-size:var\(--dokunma\)\}/);
-  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f11"').length - 1, 1);
+  for (const H of Object.values(SAYFA)) assert.equal(H.split('/assets/editor.css?v=f12"').length - 1, 1);
+});
+
+test('Puan 3 inceleme: iş bitmişken (bitti/hata/ayar) iptal edilemeyen Esc pencereyi close olayı olmadan kapatırsa durum olaydan sonra kapali, odak tetiğe; close geldiyse dokunulmaz', () => {
+  const sira = [];
+  const { inst, belge, dlg, cagri, $ } = pencereKur({ kokEk: { setTimeout: (f) => { sira.push(f); return sira.length; }, clearTimeout() {} } });
+  const bosalt = () => { while (sira.length) sira.shift()(); };
+  const tetik = belge.getElementById('ed-disa');
+  for (const son of ['ok', 'hata']) {
+    inst.ac(); $('ed-dp-baslat').click(); bosalt();
+    inst.bitti(son, son === 'ok' ? 'video.mp4 hazır' : 'Kodlama başarısız');
+    assert.equal(inst.durum(), son === 'ok' ? 'bitti' : 'hata');
+    const n = cagri.dlgAc;
+    const e = dlg.dispatch('cancel', { cancelable: false });
+    assert.notEqual(e.vazgecildi, true);
+    dlg.open = false; // tarayıcı kapattı, close olayı yok
+    assert.notEqual(inst.durum(), 'kapali', 'olay içinde dokunulmaz');
+    bosalt();
+    assert.equal(inst.durum(), 'kapali', son + ': bayat durum kalmaz');
+    assert.equal(dlg.open, false, son + ': yeniden açılmaz');
+    assert.equal(cagri.dlgAc, n);
+    assert.equal(belge.activeElement, tetik, son + ': odak tetiğe');
+  }
+  // ayar kipinde de aynı
+  inst.ac(); bosalt(); assert.equal(inst.durum(), 'ayar');
+  dlg.dispatch('cancel', { cancelable: false }); dlg.open = false; bosalt();
+  assert.equal(inst.durum(), 'kapali');
+  // close olayı önce geldiyse zamanlayıcı bir şey değiştirmez; pencere açık kaldıysa da dokunmaz
+  inst.ac(); bosalt();
+  dlg.dispatch('cancel', { cancelable: false }); dlg.close();
+  assert.equal(inst.durum(), 'kapali');
+  const yeni = $('ed-dp-x'); yeni.focus();
+  bosalt();
+  assert.equal(inst.durum(), 'kapali');
+  inst.ac(); bosalt();
+  dlg.dispatch('cancel', { cancelable: false }); bosalt();
+  assert.equal(dlg.open, true);
+  assert.equal(inst.durum(), 'ayar', 'pencere kapanmadıysa durum aynı');
+  assert.equal(cagri.iptal, 0);
+});
+
+test('Puan 3 inceleme: yeniden açılış onay düzeni çizilmiş ve "Aktarmaya devam et" autofocus\'lu açılır (başlıktan geçmez), sonra autofocus kalkar; onayda arka plan tıklaması odağı onda tutar', () => {
+  const sira = [], gor = [];
+  let $ = null;
+  const k = pencereKur({
+    kokEk: { setTimeout: (f) => { sira.push(f); return sira.length; }, clearTimeout() {} },
+    dlgAc: (d) => { if ($) gor.push({ af: $('ed-dp-devam').autofocus, onay: $('ed-dp-onay').hidden, ayar: $('ed-dp-ayar').hidden }); d.showModal(); }
+  });
+  $ = k.$;
+  const { inst, belge, dlg } = k;
+  const bosalt = () => { while (sira.length) sira.shift()(); };
+  inst.ac(); $('ed-dp-baslat').click(); bosalt();
+  gor.length = 0;
+  dlg.dispatch('cancel', { cancelable: false }); dlg.close(); bosalt();
+  assert.equal(gor.length, 1, 'tek açılış');
+  assert.deepEqual(gor[0], { af: true, onay: false, ayar: true }, 'açılış anında onay çizili, devam autofocus');
+  assert.equal($('ed-dp-devam').autofocus, false, 'açılıştan sonra autofocus kalkar');
+  assert.equal(inst.durum(), 'onay');
+  assert.equal(belge.activeElement, $('ed-dp-devam'));
+  // açılış hata verirse eski durum geri gelir
+  $('ed-dp-devam').click(); assert.equal(inst.durum(), 'aktariliyor');
+  const bozuk = pencereKur({ kokEk: { setTimeout: (f) => { sira.push(f); return sira.length; }, clearTimeout() {} }, dlgAc: (d) => { if (bozuk && bozuk.hata) throw new Error('x'); d.showModal(); } });
+  bozuk.inst.ac(); bozuk.$('ed-dp-baslat').click(); bosalt();
+  bozuk.hata = true;
+  bozuk.dlg.dispatch('cancel', { cancelable: false }); bozuk.dlg.open = false; bosalt();
+  assert.equal(bozuk.inst.durum(), 'aktariliyor', 'açılamadıysa durum geri döner');
+  assert.equal(bozuk.$('ed-dp-devam').autofocus, false);
+  // arka plan tıklaması: aktarılırken → onay, odak devam; onaydayken fare basışı odağı pencereye alsa da devam'a döner
+  dlg.dispatch('click', { target: dlg });
+  assert.equal(inst.durum(), 'onay');
+  assert.equal(belge.activeElement, $('ed-dp-devam'));
+  dlg.focus();
+  const e = dlg.dispatch('click', { target: dlg });
+  assert.equal(e.vazgecildi, true);
+  assert.equal(inst.durum(), 'onay', 'onayda arka plan tıklaması durumu değiştirmez');
+  assert.equal(belge.activeElement, $('ed-dp-devam'), 'odak Aktarmaya devam et');
+  // pencere içi tıklama (hedef pencere değil) dokunulmaz
+  $('ed-dp-x').focus();
+  dlg.dispatch('click', { target: $('ed-dp-b') });
+  assert.equal(belge.activeElement, $('ed-dp-x'));
+});
+
+test('Puan 3 inceleme CSS: forced-colors\'ta etkin .btn-tehlike ButtonFace/ButtonText (Canvas arka planı metni yutmaz), pasif düğme kabuk kuralında; editor.css?v=f12', () => {
+  const ECSS = oku('assets/editor.css');
+  assert.ok(ECSS.startsWith('/* editor.css?v=f12'));
+  const i = ECSS.indexOf('@media (forced-colors:active)');
+  assert.ok(i > 0, 'forced-colors bloğu var');
+  const blok = ECSS.slice(i, ECSS.indexOf('\n}', i));
+  assert.ok(blok.includes('body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]){background:ButtonFace;color:ButtonText;border:1px solid ButtonText}'));
+  assert.ok(blok.includes('body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]):hover,body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]):focus-visible{border-color:Highlight}'));
+  for (const H of Object.values(SAYFA)) assert.match(H, /<body[^>]*data-sayfa="editor"/);
 });
 
 test('E4 pencere: bitti → indirme odakta / hata → "Ayarları değiştir" birincil ve sonda, "Yeniden dene" ikincil; ayar kipinde gelen ilerleme yok sayılır', () => {
@@ -689,7 +779,7 @@ test('E4 boş durumlar: proje listesi ve Kütüphane seçicisi tek birincil eyle
 
 /* ---------- kaynak, CSS, sayfa ---------- */
 test('E4 kaynak: ?v başlığı, CSP dostu (innerHTML/eval/on*/satır içi stil yok; yalnız --ed-dp-y setProperty), confirm yok', () => {
-  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f6 /);
+  assert.match(KOD, /^\/\* editor-disa-pencere\.js\?v=f7 /);
   assert.match(CSS, /^\/\* editor-disa-pencere\.css\?v=f3 /);
   assert.doesNotMatch(KOD, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\.on[a-z]+\s*=|setAttribute\('style'/);
   const st = [...KOD.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
@@ -726,11 +816,11 @@ test('E4 CSS: renk sabiti yok, z-index token, 44 px dokunma, güvenli alan, <600
 
 test('E4 sayfalar: yeni css/js pinli ve sırada (editor-disa sonra, editor.js önce); editor.js f14; pencere iskeleti TR/EN tek', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f6" defer></script>').length - 1, 1, dil + ' js');
+    assert.equal(H.split('/assets/editor-disa-pencere.js?v=f7" defer></script>').length - 1, 1, dil + ' js');
     assert.equal(H.split('<link rel="stylesheet" href="/assets/editor-disa-pencere.css?v=f3">').length - 1, 1, dil + ' css');
     const i = (s) => H.indexOf(s);
-    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f6'));
-    assert.ok(i('/assets/editor-disa-pencere.js?v=f6') < i('/assets/editor.js?v=f19'));
+    assert.ok(i('/assets/editor-disa.js?v=f8') < i('/assets/editor-disa-pencere.js?v=f7'));
+    assert.ok(i('/assets/editor-disa-pencere.js?v=f7') < i('/assets/editor.js?v=f19'));
     assert.ok(i('/assets/editor-e6.css?v=f5') < i('/assets/editor-disa-pencere.css?v=f3'));
     for (const id of ['dlg-ed-disa', 'ed-dp-b', 'ed-dp-x', 'ed-dp-oran', 'ed-dp-kalite', 'ed-dp-liste', 'ed-dp-cubuk', 'ed-dp-dolu',
       'ed-dp-onay', 'ed-dp-devam', 'ed-dp-iptal-onay', 'ed-dp-sonuc', 'ed-dp-kap', 'ed-dp-canli', 'ed-dp-kapat', 'ed-dp-sonuca', 'ed-dp-ayarla', 'ed-dp-iptal', 'ed-dp-baslat', 'ed-dp-not']) {

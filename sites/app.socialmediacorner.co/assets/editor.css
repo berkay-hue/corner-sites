@@ -1,4 +1,8 @@
-/* editor.css?v=f11 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f12 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+   f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
+     Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
+     arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
+     düğmeler kabuk kuralında kalır.
    f11 (puan turu 3): dokunmatik / dar pencerede (≤560 px, %400 yakınlaştırma) .ed-e2-kutu onay kutusu etiketleri (Sessiz, altyazı,
      logo) ve .ed-seg oran/yerleşim düğmeleri en az 44 px (--dokunma).
    f10: içerik f9 ile aynı; yalnız ?v artışı (ölçüm sırasında f9 önbelleğe alınmış olabilir).
@@ -223,4 +227,6 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-klip-sec[aria-pressed="true"],.ed-sec-tur [aria-pressed="true"]{border-color:Highlight;outline:1px solid Highlight}
   .ed-cakisma{border-color:CanvasText}
   .ed-tuval-k{border:1px solid CanvasText}
+  body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]){background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
+  body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]):hover,body[data-sayfa="editor"] .btn-tehlike:not(:disabled):not([aria-disabled="true"]):focus-visible{border-color:Highlight}
 }
