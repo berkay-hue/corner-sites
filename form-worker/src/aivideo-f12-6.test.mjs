@@ -192,7 +192,7 @@ test("F12-6 sayfalar: brif f2 → klip-arayuz f2 (F14) → aivideo.js f31 (F18-3
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.match(h, /aivideo\.css\?v=f24"/, p);
-    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f7" defer><\/script>\n<script src="\/assets\/aivideo-editore\.js\?v=f1" defer><\/script>\n<script src="\/assets\/aivideo-taslak-yaz\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f44" defer><\/script>/, p);
+    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f8" defer><\/script>\n<script src="\/assets\/aivideo-editore\.js\?v=f1" defer><\/script>\n<script src="\/assets\/aivideo-taslak-yaz\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f44" defer><\/script>/, p);
     assert.match(h, /aivideo-arayuz\.js\?v=f8"/, p); assert.match(h, /aivideo-akis\.js\?v=f7"/, p);
     assert.equal((h.match(/aivideo-brif\.js/g) || []).length, 1, p);
   }

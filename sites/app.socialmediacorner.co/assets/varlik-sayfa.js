@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f16 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f17 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f17 (takip inceleme): fareyle açılmış menü (Sırala, satır ⋯, Yükle; odak düğmede) "/" ile önce kapanır, sonra arama odaklanır
+   (menü arama alanının altında açık kalıyordu). "Kısayol: /" yer tutucusu yalnız fiziksel klavyeli cihazlarda ((hover:hover) and
+   (pointer:fine)); dokunmatikte yer tutucu yok. Not: kabuk "/"yu komut paletine bağlar (palet.js/ust-hesap.js); Kütüphane bilinçli
+   istisna — burada "/" sayfa aramasıdır, palet Ctrl/⌘K ile açılır.
    f16: "/" kısayolu arama kutusuna odaklar (metin alanı, contenteditable, açık menü/diyalog ve Ctrl/Meta/Alt dışında; ana liste ve
    çöp görünümü); kutuda aria-keyshortcuts="/" + yer tutucu "Kısayol: /" (EN "Shortcut: /"). Dinleyici capture evresinde: kabuk
    paletinin "/"su Kütüphanede atlanır (palet Ctrl/⌘K ile açılır).
@@ -154,7 +158,9 @@ window.smcKutuphaneBasla=function(a){
   SUZ.forEach(function(s){turG.appendChild(el('button',null,s[1],{type:'button',role:'radio','data-deger':s[0],'aria-checked':s[0]==='tumu'?'true':'false',tabindex:s[0]==='tumu'?'0':'-1'}))});
   /* K2: arama sunucuya gider (q, ≤80). Puan 3 (g): sayfa içi "Temizle" kopyası kalktı; temizleme girdinin kendi × düğmesi (type=search), Esc ve boş sonuçtaki "Aramayı temizle" ile */
   var araK=el('div','alan-k vk-ara');
-  var araI=el('input','kutu',null,{type:'search',id:'vk-ara',maxlength:'80',autocomplete:'off',spellcheck:'false',enterkeyhint:'search','aria-keyshortcuts':'/',placeholder:L('Kısayol: /','Shortcut: /')});
+  var araI=el('input','kutu',null,{type:'search',id:'vk-ara',maxlength:'80',autocomplete:'off',spellcheck:'false',enterkeyhint:'search','aria-keyshortcuts':'/'});
+  /* f17: yer tutucu yalnız fiziksel klavyede anlamlı (dokunmatikte "/" kısayolu yok) */
+  if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)araI.placeholder=L('Kısayol: /','Shortcut: /');
   ekle(araK,el('label','etiket',L('Ara: ad veya etiket','Search: name or tag'),{'for':'vk-ara'}),ekle(el('div','vk-ara__satir'),araI));
   /* K2: Sırala (ck-acilir; seçili öğe aria-pressed) — sunucu yankılamazsa (eski worker) gizlenir */
   var siraA=el('div','ck-acilir vk-sirala');
@@ -582,7 +588,10 @@ window.smcKutuphaneBasla=function(a){
     if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="menu"],.ck-acilir__panel')))return;
     if(d.querySelector('dialog[open],[aria-modal="true"]'))return;
     if(araI.disabled||!araI.getClientRects().length)return;
-    e.preventDefault();araI.focus();araI.select();
+    e.preventDefault();
+    /* f17: fareyle açılmış menü (odak tetikleyicide) açık kalmasın — kit dışarı odakta kapatmaz; tetikleyici click() ile kapanır */
+    var acikM=d.querySelector('[data-ck-acilir][aria-expanded="true"]');if(acikM)acikM.click();
+    araI.focus();araI.select();
   },true);
   bosT.addEventListener('click',araTemizle);
   copBosT.addEventListener('click',araTemizle);

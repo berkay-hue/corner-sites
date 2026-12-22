@@ -22,7 +22,7 @@ function htmller(dir = APP, out = []) {
 test("Kütüphane varlıkları: tüm HTML'lerde tek ?v, yalnız kutuphane.html + en/library.html", () => {
   const beklenen = {
     /* K2: Kütüphane sayfası */
-    "varlik-sayfa.js": "f16", "varlik.css": "f11", "varlik-kit.js": "f1",
+    "varlik-sayfa.js": "f17", "varlik.css": "f12", "varlik-kit.js": "f1",
     /* K1: çöp kutusu istemcisi (varlik-sayfa.js'ten önce) */
     "varlik-cop.js": "f4",
     /* K6: kütüphaneden yayın yardımcısı (varlik-sayfa.js'ten önce; kuyruk tembel yükler) */
@@ -110,16 +110,19 @@ test("puan turu 3 inceleme: varlik.css f10 + varlik-sayfa.js f15", () => {
   assert.ok(js.includes("if(odak)kilitBas.focus()}") && js.includes("{id:'vk-kilit-b',tabindex:'-1'}"));
 });
 
-// Kısayol + kabuk sonrası temizlik (varlik.css f11, varlik-sayfa.js f16): "/" arama kutusuna odak (metin alanı/contenteditable/
-// açık menü/diyalog ve Ctrl/Meta/Alt dışında; kutu görünmüyorsa dokunmaz), aria-keyshortcuts + yer tutucu (TR/EN);
+// Kısayol + kabuk sonrası temizlik (varlik.css f11→f12 ?v, varlik-sayfa.js f16/f17): "/" arama kutusuna odak (metin alanı/contenteditable/
+// açık menü/diyalog ve Ctrl/Meta/Alt dışında; kutu görünmüyorsa dokunmaz), aria-keyshortcuts + yer tutucu (TR/EN, f17: yalnız
+// fiziksel klavyede); f17: fareyle açılmış menü (odak tetikleyicide) "/" ile önce kapanır;
 // tehlike düğmesi yazısı ve forced-colors görünümü kabuktan (--on-danger, #975) — sayfa kuralları kalktı.
-test("kısayol: varlik-sayfa.js f16 '/' + varlik.css f11 kabuk tehlike rengi", () => {
+test("kısayol: varlik-sayfa.js f17 '/' + varlik.css f12 kabuk tehlike rengi", () => {
   const js = readFileSync(join(APP, "assets/varlik-sayfa.js"), "utf8");
-  assert.ok(js.includes("'aria-keyshortcuts':'/',placeholder:L('Kısayol: /','Shortcut: /')"));
+  assert.ok(js.includes("'aria-keyshortcuts':'/'});"));
+  assert.ok(js.includes("if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)araI.placeholder=L('Kısayol: /','Shortcut: /');"), "f17: yer tutucu yalnız fiziksel klavyede");
   assert.ok(js.includes("if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat)return;"));
   assert.ok(js.includes("t.closest('input,textarea,select,[contenteditable]:not([contenteditable=\"false\"]),[role=\"menu\"],.ck-acilir__panel')"));
   assert.ok(js.includes("if(d.querySelector('dialog[open],[aria-modal=\"true\"]'))return;"));
-  assert.ok(js.includes("if(araI.disabled||!araI.getClientRects().length)return;\n    e.preventDefault();araI.focus();araI.select();\n  },true);"), "capture evresi: kabuk paletinin '/' dinleyicisinden önce");
+  assert.ok(js.includes("if(araI.disabled||!araI.getClientRects().length)return;\n    e.preventDefault();\n"), "capture evresi: kabuk paletinin '/' dinleyicisinden önce");
+  assert.ok(js.includes("var acikM=d.querySelector('[data-ck-acilir][aria-expanded=\"true\"]');if(acikM)acikM.click();\n    araI.focus();araI.select();\n  },true);"), "f17: açık menü önce kapanır, sonra odak (capture)");
   assert.ok(js.includes("{href:EN?'/en/pricing':'/fiyatlar','data-ck-yukselt':'','data-birincil-yedek':''}"), "kilitli Kütüphanede yükselt bağı kabuk birincil yedeği");
   assert.equal(js.match(/d\.addEventListener\('keydown'/g).length, 1, "tek belge dinleyicisi (çöp görünümü aynı kutu)");
   const css = readFileSync(join(APP, "assets/varlik.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

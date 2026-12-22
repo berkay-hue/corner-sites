@@ -1,4 +1,5 @@
-/* varlik.css?v=f11 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f12 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f12: içerik f11 ile aynı; yalnız ?v yükseltildi (ölçümde ara sürüm kenarda çağrılmış olabilir; eski ?v immutable önbellekte kalır).
    f11 (kabuk #975 sonrası): tehlike düğmesi yazısı artık kabuktan (studyo.css .btn-tehlike → --on-danger: açık #fff / #b0163c
    6,9, koyu #141417 / #ff8aa3 8,2; forced-colors Canvas / CanvasText). f8'in sayfa içi --surface kuralı ve f5'in forced-colors
    ButtonFace/ButtonText kuralı kaldırıldı (f5'teki HighlightText sorunu --on-danger ile yok). f8/f5 notlarındaki
