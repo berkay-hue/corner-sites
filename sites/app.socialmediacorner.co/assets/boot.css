@@ -90,6 +90,12 @@ footer.alt>.ckb-ac{color:var(--accent-strong)}
      bu taşma + s2 kadar açılır, kutu düğmeyle kesişmez (320–560, statik bant ve barYap aynı sınıflar) */
   .ckb{row-gap:calc(var(--s2) - var(--alt-bar-pay))}
 }
+/* Kabuk 2 inceleme: 480–560'ta düğmeler metnin yanında, bağlantı son metin satırında; dokunma kutusu satırın -alt-bar-pay altına
+   taşar (500: 12 px, 560: 4 px) ve alt sekme çubuğunun üst kenarındaki dokunuşu yakalar. Alt dolgu bu taşma kadar: kutu bantta kalır */
+@media (min-width:480px) and (max-width:560px){
+  .ckb{padding-bottom:calc(env(safe-area-inset-bottom) - var(--alt-bar-pay))}
+  .ckb.ckb-sekme{padding-bottom:calc(0px - var(--alt-bar-pay))}
+}
 
 /* Faz 10 açılış ekranı: <body>'nin panel.js'ten sonraki ilk çocuğu (.pn-acilis > .pn-acilis-d > p.pn-acilis-m + p.pn-acilis-s).
    İlk karede tam ekran, opak, kabuğun yapışkan katmanlarının (üst şerit, alt sekme: --ck-z-yapiskan) üstünde (--ck-z-perde) örter.
