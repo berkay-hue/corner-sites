@@ -1,4 +1,8 @@
-/* varlik-sayfa.js?v=f17 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+/* varlik-sayfa.js?v=f19 — SMC Kütüphane sayfası (K2): /kutuphane ve /en/library.
+   f19 (kısayol inceleme notu 2): arama kutusu görünmüyorken (kilitli kip) "/" her yerde kabuk varsayılanına (komut paleti) gider —
+   gövdedeki davranışla aynı; menü içindeyse önce menü kapanır ve odak tetikleyiciye döner, palet kapanınca odak oraya geri gelir.
+   f18 (inceleme #4): odak açık menünün/açılır panelin içindeyken (⋯ ve Sırala öğeleri, Yükle paneli, kabuk hesap menüsü) "/"
+   kabuk komut paletini açıyordu; artık menü kapanır ve arama odaklanır (kutu görünmüyorsa yalnız menü kapanır, palet açılmaz).
    f17 (takip inceleme): fareyle açılmış menü (Sırala, satır ⋯, Yükle; odak düğmede) "/" ile önce kapanır, sonra arama odaklanır
    (menü arama alanının altında açık kalıyordu). "Kısayol: /" yer tutucusu yalnız fiziksel klavyeli cihazlarda ((hover:hover) and
    (pointer:fine)); dokunmatikte yer tutucu yok. Not: kabuk "/"yu komut paletine bağlar (palet.js/ust-hesap.js); Kütüphane bilinçli
@@ -582,15 +586,32 @@ window.smcKutuphaneBasla=function(a){
      aynı kutu copArac'a taşındığı için tek dinleyici iki görünümü de kapsar. Yakalama evresinde (capture) kurulur: kabuktaki
      komut paleti (ust-hesap.js, kabarcık evresi) "/"yu da dinler ve defaultPrevented ise atlar; Kütüphanede "/" sayfa aramasına
      gider, palet Ctrl/⌘K ile açılır (palet düğmesinin aria-keyshortcuts'ı zaten yalnız Ctrl/⌘K). */
+  /* f18: menü/açılır panel İÇİNDEYKEN de (odak ⋯/Sırala öğesinde, Yükle panelinde ya da kabuk hesap menüsünde) "/" buraya
+     gelir: önceden [role=menu]/.ck-acilir__panel içinde dönülüyordu, kabuk dinleyicisi (kabarcık) hedef metin alanı olmadığı için
+     paleti açıyordu. Şimdi açık menü kapanır, odak aramaya geçer. f19: arama kutusu görünmüyorsa (kilit/kapalı) sayfa araması yok;
+     menü kapanır, odak tetikleyiciye döner ve olay geçirilir (preventDefault yok) — kabuk paleti gövdedeki gibi açılır, kapanınca
+     odağı tetikleyiciye geri verir (önce: menüde palet yok, gövdede palet var — tutarsızdı). Metin alanı/contenteditable (Yükle panelindeki etiket kutusu dahil) içinde "/"
+     yazı olarak kalır; açık diyalogda hiçbir şey yapılmaz. TR klavyede "/" Shift+7: e.key '/' karşılaştırılır, Shift serbest. */
+  var VK_POP='.ck-acilir__panel,[role="menu"],.st-menu';
+  function vkPopKapat(){
+    var ilk=null;
+    [].forEach.call(d.querySelectorAll('[aria-controls][aria-expanded="true"]'),function(b){
+      var p=d.getElementById(b.getAttribute('aria-controls'));
+      if(p&&!p.hidden&&p.matches(VK_POP)){if(!ilk)ilk=b;b.click()}
+    });
+    return ilk;
+  }
   d.addEventListener('keydown',function(e){
     if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||e.keyCode===229||e.repeat)return;
     var t=e.target;
-    if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="menu"],.ck-acilir__panel')))return;
+    if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))return;
     if(d.querySelector('dialog[open],[aria-modal="true"]'))return;
-    if(araI.disabled||!araI.getClientRects().length)return;
+    var icinde=!!(t&&t.nodeType===1&&t.closest(VK_POP)),hazir=!araI.disabled&&araI.getClientRects().length>0;
+    if(!hazir){if(icinde){var tt=vkPopKapat();if(tt)tt.focus()}return}
     e.preventDefault();
-    /* f17: fareyle açılmış menü (odak tetikleyicide) açık kalmasın — kit dışarı odakta kapatmaz; tetikleyici click() ile kapanır */
-    var acikM=d.querySelector('[data-ck-acilir][aria-expanded="true"]');if(acikM)acikM.click();
+    /* f17: fareyle açılmış menü (odak tetikleyicide) açık kalmasın — kit dışarı odakta kapatmaz; tetikleyici click() ile kapanır.
+       f18: aynı kapatma odak menünün içindeyken de; kabuk hesap menüsü (.st-menu, #hesap-dugme aria-controls) dahil */
+    vkPopKapat();
     araI.focus();araI.select();
   },true);
   bosT.addEventListener('click',araTemizle);

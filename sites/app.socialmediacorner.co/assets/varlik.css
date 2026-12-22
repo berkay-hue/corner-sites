@@ -1,4 +1,8 @@
-/* varlik.css?v=f12 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+/* varlik.css?v=f14 — SMC Kütüphane (K2) sayfası: /kutuphane, /en/library.
+   f14 (kısayol inceleme notu 3, WCAG 2.4.11): ≥861 px'te Seç kipi açıkken (#vk-secbar görünür) html scroll-padding-bottom yapışkan
+   çubuğun boyunu da içerir — Tab ile kaydırılan kart seçim kutusu çubuğun arkasında kalmaz (1024 px bant kapalı: 4/21 gizliydi).
+   f13 (inceleme #5): ≥861 px'te çerez bandı açıkken (html.ckb-acik) Seç kipi çubuğu .vk-secbar bandın üstüne kalkar
+   (inset-block-end = --cerez-h + --s2; st-kabuk'ta bant bottom:0 şerit); bant kapalıyken 0. ≤860 alt sekme çubuğu kuralı aynı.
    f12: içerik f11 ile aynı; yalnız ?v yükseltildi (ölçümde ara sürüm kenarda çağrılmış olabilir; eski ?v immutable önbellekte kalır).
    f11 (kabuk #975 sonrası): tehlike düğmesi yazısı artık kabuktan (studyo.css .btn-tehlike → --on-danger: açık #fff / #b0163c
    6,9, koyu #141417 / #ff8aa3 8,2; forced-colors Canvas / CanvasText). f8'in sayfa içi --surface kuralı ve f5'in forced-colors
@@ -150,6 +154,14 @@ body[data-sayfa="kutuphane"] .st-icerik .kol{max-width:none}
   .vk-kart-alt .btn,.vk-arac__sag .btn,.vk-secbar .btn,.vk-cop-oge .btn,#vk-daha,.vk-sirala .btn,.vk-copk .btn,.vk-kota-yon .btn,.vk-bos-temizle{min-height:var(--dokunma)}
   .vk-menu{min-width:var(--dokunma)}
   .vk-sec{min-width:var(--dokunma);min-height:var(--dokunma)}
+}
+@media (min-width:861px){
+  /* f13: masaüstünde açık çerez bandı (boot.css st-kabuk şeridi .ckb: bottom 0, boy --cerez-h; panel.js html.ckb-acik) yapışkan Seç çubuğunu
+     örtmesin — çubuk bandın üst kenarının --s2 üstünde durur; bant kapalıyken (sınıf yok) eski konum (0). ≤860 kuralı aşağıda. */
+  html.ckb-acik:not(.pn-cekmece) .vk-secbar{inset-block-end:calc(var(--cerez-h,0px) + var(--s2))}
+  /* f14: çubuk boyu = 2 × --s3 dolgu + --kontrol-k düğme (+ kenarlık, --s2 payının içinde); bant açıkken çubuk bandın --s2 üstünde */
+  html:has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 2)}
+  html.ckb-acik:not(.pn-cekmece):has(#vk-secbar:not([hidden])){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--kontrol-k) + var(--s3) * 2 + var(--s2) * 3)}
 }
 @media (max-width:860px){
   /* studyo.css ≤860 px alt sekme çubuğu (fixed) ve açık çerez bandı (--cerez-h, studyo.css ile aynı) yapışkan Seç çubuğunu örtmesin */
