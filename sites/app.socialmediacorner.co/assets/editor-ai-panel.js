@@ -1,4 +1,4 @@
-/* editor-ai-panel.js?v=f7 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f8 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
@@ -13,6 +13,9 @@
      editöre dizinleri verir (çizelge vurgusu editor.js'te). (3) Kilit rozetinin anlamı tek satır (.eap-kilit-anlam); kredi satırı
      Düzelt'in hemen üstünde (editörün bakiye yazısı aynı satıra eklenir: .eap-kredi-yuva); kilitsiz öğe 0 iken kısa açıklama ve
      "Tümünün kilidini aç" bağlantısı düğmenin hemen altında (.eap-kilit-alt). Düzelt 0'da etkin kalır (E8 A3), kredi/istek mantığı aynı.
+     İnceleme: özet (.eap-ozet-k) vurgu gibi her sonraki değişiklikte kalkar; metin değiştiyse özetin yanında "Değişen metinleri göster"
+     (o.metinGoster); pencere kapalıyken gelen kurgu hatası önce AI bölümünü açar; açıklamalar ekran okuyucuda iki kez okunmaz.
+   f8 (UX adım 4 inceleme): yukarıdaki inceleme maddeleri bu sürümde; EN "text items", kurgu açıklaması "builds a new edit".
 
    KULLANIM: var p = smcEditorAIPanel.kur(kap, {
        dil: "tr" | "en",
@@ -28,6 +31,7 @@
        sonucGoster?(kip, fark)                                    // E8: AI sonucu (uyarılar + geri bildirim) yazıldı; editör AI sekmesini açar
                                                                   //   f7: fark = farkBul(eski, yeni) → değişenleri çizelgede vurgular
        sekmeAc?()                                                 // f7: araç satırındaki "AI ile kurgula" AI bölümünü açar (yoksa düğme gizli)
+       metinGoster?()                                             // f7: özetteki "Değişen metinleri göster" Metin bölümünü açar (yoksa bağlantı gizli)
      });
    → {ac(), kapat(), geriAl(), yinele(), durum() → {geri, yinele}, kaydetOncesi(json) → json, rozet(oge, tur, i) → Element, adim(oncekiJson), guncelle(),
       sifirla(), kaydedildi(), yokEt()}
@@ -109,6 +113,8 @@ var M={
     oz_degisti:'{x} değişti.',
     oz_cikti:'{x} çıkarıldı.',
     oz_yok:'Klip ve metinlerde değişiklik yok.',
+    oz_git:'Değişen metinleri göster',
+    oz_git_1:'Değişen metni göster',
     duzelt:'Düzelt',
     rozet_ai:'AI',
     rozet_kilitle:'AI öğesi, değişmesin diye kilitle',
@@ -142,7 +148,7 @@ var M={
     bolge:'AI editing tools',
     kurgula:'Edit with AI',
     kurgula_ac:'Create a new edit',
-    kurgula_aciklama:'AI re-edits the clips you added from scratch. Locked items stay where they are.',
+    kurgula_aciklama:'AI builds a new edit from the clips you added. Locked items stay where they are.',
     gecmis:'Version history',
     dlg_aciklama:'AI edits the clips you added from your library. Locked items stay where they are.',
     amac_etiket:'Purpose of the video (optional)',
@@ -192,12 +198,14 @@ var M={
     kilit_anlam:'AI never changes locked items; unlock one from its badge.',
     oz_klip:'{n} clips',
     oz_klip_1:'1 clip',
-    oz_metin:'{n} texts',
-    oz_metin_1:'1 text',
+    oz_metin:'{n} text items',
+    oz_metin_1:'1 text item',
     oz_ve:' and ',
     oz_degisti:'{x} changed.',
     oz_cikti:'{x} removed.',
-    oz_yok:'No clips or texts changed.',
+    oz_yok:'No clips or text items changed.',
+    oz_git:'Show the changed text',
+    oz_git_1:'Show the changed text',
     duzelt:'Revise',
     rozet_ai:'AI',
     rozet_kilitle:'AI item, lock it to keep it',
@@ -376,6 +384,12 @@ function kur(kap,o){
   function dugme(cls,txt,ozn){var b=el('button',cls,txt,ozn);b.type='button';return b}
   function bosalt(x){while(x.firstChild)x.removeChild(x.firstChild)}
   function yaz(x,m){x.textContent=m||'';x.hidden=!m}
+  function ozetYaz(oz,fark){
+    var mt=nesne(fark)&&Array.isArray(fark.metin)?fark.metin.length:0;
+    yaz(ozetP,oz);ozetK.hidden=!oz;
+    ozetGitB.textContent=T(mt===1?'oz_git_1':'oz_git');ozetGitB.hidden=!oz||mt===0||typeof o.metinGoster!=='function';
+  }
+  function ozetKaldir(){if(!ozetK.hidden)ozetYaz('',null)}
   function proje(){var p=typeof o.projeAl==='function'?o.projeAl():null;return nesne(p)?p:{id:null,surum:null,json:{}}}
   function json(){var j=proje().json;return nesne(j)?j:{}}
   function imza(){return JSON.stringify(json())}
@@ -437,7 +451,7 @@ function kur(kap,o){
   var revKilitli=el('span','eap-hepsi-kilitli',null,{id:on+'rev-kilitli'});revKilitli.hidden=true;
   var revSira=el('div','eap-sira');
   var duzeltB=dugme('btn btn-cizgi btn-kucuk eap-duzelt',T('duzelt'),{'aria-describedby':on+'rev-say '+on+'rev-kilitli'});
-  var tumunuAcB=dugme('btn btn-metin btn-kucuk eap-tumunu-ac',T('tumunu_ac'),{'aria-describedby':on+'rev-kilitli'});tumunuAcB.hidden=true;
+  var tumunuAcB=dugme('btn btn-metin btn-kucuk eap-tumunu-ac',T('tumunu_ac'));tumunuAcB.hidden=true;
   var revDurdurB=dugme('btn btn-cizgi btn-kucuk eap-revize-durdur',T('durdur'));revDurdurB.hidden=true;
   revSira.appendChild(duzeltB);revSira.appendChild(revDurdurB);
   revKilitAlt.appendChild(revKilitli);revKilitAlt.appendChild(tumunuAcB);
@@ -451,8 +465,14 @@ function kur(kap,o){
 
   var sonucK=el('div','eap-sonuc');sonucK.hidden=true;
   // UX adım 4 (E4): sayılı değişiklik özeti; duyurusu AI'ın tamam iletisiyle birlikte tek seferde yapılır (bitir), kendisi canlı bölge değil
-  var ozetP=el('p','eap-ozet');ozetP.hidden=true;
-  sonucK.appendChild(ozetP);
+  /* f7 inceleme: metin kartları çoğu zaman başka bölümde (geniş ekranda Metin sekmesi, dar ekranda kapalı bölüm): metin değiştiyse
+     özetin yanında Metin bölümünü açan bağlantı durur (o.metinGoster; editör vurguyu orada yeniden başlatır). Özet, vurgunun
+     kalktığı her değişiklikte (elle, geri al / yinele, kilit, sürüme dönüş, yeni proje) kalkar: eski sayı ekranda kalmaz. */
+  var ozetK=el('div','eap-ozet-k');ozetK.hidden=true;
+  var ozetP=el('p','eap-ozet');
+  var ozetGitB=dugme('btn btn-metin btn-kucuk eap-ozet-git',T('oz_git'));ozetGitB.hidden=true;
+  ozetK.appendChild(ozetP);ozetK.appendChild(ozetGitB);
+  sonucK.appendChild(ozetK);
   var uyariB=el('h3','eap-alt-baslik',T('uyari_baslik'),{id:on+'uyari-b'});
   var uyariL=el('ul','eap-uyarilar',null,{'aria-labelledby':on+'uyari-b'});
   var uyariK=el('div','eap-uyari');uyariK.hidden=true;uyariK.appendChild(uyariB);uyariK.appendChild(uyariL);
@@ -542,12 +562,14 @@ function kur(kap,o){
   }
   /* Dışa açık guncelle: editör her elle değişiklikten sonra çağırır (önce elle kilitleme, sonra çizim). Panel içi çağrılar yalnız
      ciz() kullanır: adim() editörün değişikliği SÜRERKEN çağrılır, o anda projeYaz ile araya girmek editörün yazımını ezebilir. */
-  function guncelle(){if(s.yok)return;esitle();yaz(hataP,'');ciz()}
+  function guncelle(){if(s.yok)return;esitle();yaz(hataP,'');ozetKaldir();ciz()}
   function ciz(){
     if(s.yok)return;
     var j=json(),n=kilitsizSay(j,A.kilitliMi),top=ogeSay(j),bos=top===0;
     revSay.textContent=bos?T('bos_proje'):T('kilitsiz',{n:n});
     yaz(revKilitli,!bos&&n===0?T('hepsi_kilitli_kisa'):'');
+    // f7 inceleme: hepsi kilitliyken açıklama yalnız kilitli cümlesi ("öğe: 0" aynı bilgiyi tekrar etmez); bağlantı cümlenin hemen ardında, ayrıca açıklanmaz
+    duzeltB.setAttribute('aria-describedby',on+(!bos&&n===0?'rev-kilitli':'rev-say'));
     // E8 A.3: hepsi kilitliyken Düzelt KAPANMAZ; basınca kredi harcamadan "Tümünün kilidini aç"a yönlendirir (kilitliYonlendir)
     duzeltB.disabled=!!s.calisan;
     tumunuAcB.hidden=bos||n>0;tumunuAcB.disabled=!!s.calisan;
@@ -642,7 +664,7 @@ function kur(kap,o){
       uyarilariYaz(u.uyari,r.ozet.uyarilar);
       if(nesne(r.yanit.kredi)&&typeof o.krediYenile==='function')o.krediYenile(r.yanit.kredi);
       gbAc(kip);
-      yaz(ozetP,oz);
+      ozetYaz(oz,fark);
       if(typeof o.sonucGoster==='function')o.sonucGoster(kip,fark);
       if(kip==='kurgu'){dlgKapat();yaz(kurguHataP,'')}else{revNot.value='';yaz(hataP,'');gorselGizle()}
       // tek duyuru: tamam iletisi + özet birlikte; görünür durum satırı kısa kalır (özet sonuç alanında görünür)
@@ -659,7 +681,8 @@ function kur(kap,o){
     if(nesne(h)&&h._s===402&&typeof h.error!=='string'){var c={error:'kredi'};for(var k in h)if(has.call(h,k)&&k!=='error')c[k]=h[k];h=c}
     if(nesne(h)&&h.error==='kredi'&&typeof o.krediYenile==='function')o.krediYenile(null);
     yaz(hataKutusu,A.hataMetin(h,dil));
-    if(kip==='kurgu'&&!s.dlgAcik)yaz(kurguHataP,A.hataMetin(h,dil));
+    // f7 inceleme: pencere kapalıyken gelen kurgu hatası gizli sekmede kalmaz: önce AI bölümü açılır, sonra (görünürken) yazılır
+    if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,A.hataMetin(h,dil))}
   }
 
   /* ---- E3: AI ile kurgula ---- */
@@ -759,7 +782,7 @@ function kur(kap,o){
     A.kilitliListe(j).forEach(function(it){x=A.kilitAc(x,it.tur,it.i)});
     if(x===j)return;
     yaz(hataP,'');
-    adim(j);yazProje(x,'kilit');ciz();
+    adim(j);ozetKaldir();yazProje(x,'kilit');ciz();
     bildir(T('tumu_acildi',{n:kilitsizSay(json(),A.kilitliMi)}));
     if(!revNot.disabled){revNot.focus();s.acDeger=revNot.value}
   }
@@ -811,7 +834,7 @@ function kur(kap,o){
     var r=A.geriAl(s.yigin,json());
     if(!r.durum)return false;
     s.acDeger=null;
-    s.yigin=r.yigin;yazProje(r.durum,'geri');ciz();bildir(T('geri_alindi'));
+    s.yigin=r.yigin;ozetKaldir();yazProje(r.durum,'geri');ciz();bildir(T('geri_alindi'));
     return true;
   }
   function yinele(){
@@ -820,7 +843,7 @@ function kur(kap,o){
     var r=A.yinele(s.yigin,json());
     if(!r.durum)return false;
     s.acDeger=null;
-    s.yigin=r.yigin;yazProje(r.durum,'yinele');ciz();bildir(T('yinelendi'));
+    s.yigin=r.yigin;ozetKaldir();yazProje(r.durum,'yinele');ciz();bildir(T('yinelendi'));
     return true;
   }
   function tusDinle(ev){
@@ -843,7 +866,7 @@ function kur(kap,o){
     var kilitli=tur==='gecis'?!!(nesne(x.ai)&&nesne(x.ai.gecis)&&x.ai.gecis.kilit===true):A.kilitliMi(x);
     var yeni=kilitli?A.kilitAc(j,tur,i):A.kilitle(j,tur,i);
     if(yeni===j)return;
-    adim(j);yazProje(yeni,'kilit');ciz();bildir(T(kilitli?'kilit_acildi':'kilitlendi'));
+    adim(j);ozetKaldir();yazProje(yeni,'kilit');ciz();bildir(T(kilitli?'kilit_acildi':'kilitlendi'));
   }
   function rozet(oge,tur,i){
     tur=tur==='metin'||tur==='gecis'?tur:'klip';
@@ -926,7 +949,7 @@ function kur(kap,o){
         if(s.yok)return;
         // editör yazımı reddetti: proje değişmedi, taban eski haline döner, geri al yığınına adım eklenmez
         if(cakismaMi(y)){s.ref=ref;s.refId=refId;yaz(gecHata,A.hataMetin({_s:409},dil));ciz();return}
-        adim(once);
+        adim(once);ozetKaldir();
         onayKapat(li);
         bildir(T('dondu',{s:surum}));
       });
@@ -981,6 +1004,7 @@ function kur(kap,o){
   duzeltB.addEventListener('click',function(){revizeBaslat(false)});
   yineB.addEventListener('click',function(){revizeBaslat(true)});
   tumunuAcB.addEventListener('click',tumunuAc);
+  ozetGitB.addEventListener('click',function(){if(!s.yok&&typeof o.metinGoster==='function')o.metinGoster()});
   revNot.addEventListener('input',revNotDegisti);
   ornekB.forEach(function(b){b.addEventListener('click',function(){ornekSec(b)})});
   revDurdurB.addEventListener('click',durdur);
@@ -1016,7 +1040,7 @@ function kur(kap,o){
     sifirla:function(){
       if(s.yok)return;
       durdur();
-      s.ref=json();s.refId=proje().id;s.yigin=A.yiginYeni(SB.YIGIN);
+      s.ref=json();s.refId=proje().id;s.yigin=A.yiginYeni(SB.YIGIN);ozetKaldir();
       if(!gecK.hidden)gecmisYukle();
       ciz();
     },

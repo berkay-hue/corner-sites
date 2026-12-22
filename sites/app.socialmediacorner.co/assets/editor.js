@@ -1,4 +1,4 @@
-/* editor.js?v=f26 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f27 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -20,6 +20,9 @@
      (aiVurguKur; .ed-ai-degisti, ilk çizimde --ilk ile tek nabız; hareket azaltılmışsa CSS animasyonsuz). Sonraki her elle değişiklik,
      geri al / yinele ve proje değişimi vurguyu kaldırır (dizinler artık o öğeleri göstermez). Kalan kredi Düzelt'in hemen üstündeki
      kredi satırına (.eap-kredi-yuva) aynı satır olarak eklenir.
+     İnceleme: "AI ile kurgula" kısayolu sekme seçimini hatırlamaz; özetteki "Değişen metinleri göster" (metinGoster → aiMetinGoster)
+     Metin bölümünü açıp metin vurgusunu orada yeniden başlatır; art arda sonuçta nabız yeniden başlar (düzen okuması).
+   f27 (UX adım 4 inceleme): yukarıdaki inceleme maddeleri bu sürümde.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -1210,7 +1213,7 @@ function basla(a){
        aiKrediEl: AI paneli altındaki bakiye satırı (krediYenile), aiKrediSira: yalnız en son bakiye okuması yazar */
     var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0;
     /* UX adım 4 (E4): AI sonrası vurgu durumu: klip/metin dizinleri, zamanlayıcı, ilk çizim (tek nabız) bayrağı */
-    var AIV={k:[],m:[],z:0,ilk:false},AIV_SN=8000;
+    var AIV={k:[],m:[],z:0,ilk:false,sm:[]},AIV_SN=8000;
     var aiIstek=aiIstekKur({fetch:aiFetch(kok),api:apiTaban(d),jeton:function(){return jetonOku(kok)},istek:a.istek,
       setTimeout:function(f,ms){return kok.setTimeout(f,ms)},clearTimeout:function(z){kok.clearTimeout(z)},
       AbortController:typeof kok.AbortController==='function'?kok.AbortController:null});
@@ -1819,7 +1822,9 @@ function basla(a){
         kayitliSurumAl:function(){return S.proje?S.proje.surum:null},
         klipBilgileri:aiKlipler,yenile:aiYenile,duyur:duyur,durumDegisti:function(){aracCiz()},
         sonucGoster:function(kip,fark){ed8Sec('ai',false,false);aiVurguKur(fark)},
-        sekmeAc:function(){if(!ED8)return false;ed8Sec('ai',false,true);return true}});
+        // inceleme: araç satırındaki kısayol kullanıcının sekme seçimi sayılmaz (hatırlanmaz; klip seçimi yine Klip'e geçirir)
+        sekmeAc:function(){if(!ED8)return false;ed8Sec('ai',false,false);return true},
+        metinGoster:aiMetinGoster});
     }
     /* ---- UX adım 4 (E4): AI sonucundan sonra değişen klip (çizelge) ve metin (Metin bölümü) kartları bir kez, 8 sn çerçevelenir.
        fark: editor-ai-panel farkBul (yeni dizinler). Çizim yenilenirse (liste yeniden kurulursa) çerçeve süre bitene dek yeniden
@@ -1828,9 +1833,22 @@ function basla(a){
       aiVurguBitir();
       var k=f&&Array.isArray(f.klip)?f.klip:[],m=f&&Array.isArray(f.metin)?f.metin:[];
       if(!k.length&&!m.length)return;
-      AIV.k=k.slice();AIV.m=m.slice();AIV.ilk=true;
-      AIV.z=setTimeout(aiVurguBitir,AIV_SN);
+      AIV.k=k.slice();AIV.m=m.slice();AIV.sm=m.slice();AIV.ilk=true;
+      AIV.z=setTimeout(aiVurguSondur,AIV_SN);
+      // inceleme: bloklar yeniden kullanılır; sınıf aynı karede kalkıp geri gelirse nabız baştan başlamaz (düzen okuması ayırır)
+      if(U.ol)void U.ol.offsetWidth;
       aiVurguUygula();
+    }
+    /* inceleme: metin kartları çoğu zaman başka bölümde: özetteki "Değişen metinleri göster" Metin bölümünü açar (hatırlanmaz), metin
+       vurgusunu yeni 8 sn ile baştan başlatır (süren klip vurgusu korunur) ve odağı ilk değişen metnin yazı alanına taşır.
+       Dizinler (AIV.sm) yalnız sonraki değişikliğe dek geçerli: aiVurguBitir siler, süre dolması (aiVurguSondur) silmez. */
+    function aiMetinGoster(){
+      var m=AIV.sm.slice();if(!m.length)return false;
+      if(ED8)ed8Sec('metin',false,false);
+      aiVurguKur({klip:AIV.z?AIV.k:[],metin:m});
+      var li=aiVurguOgeler().m[m[0]],g=li&&li.querySelector?li.querySelector('.ed-metin-alan .kutu'):null;
+      if(g&&typeof g.focus==='function')g.focus();
+      return true;
     }
     function aiVurguOgeler(){
       var lk=U.ol?Array.prototype.filter.call(U.ol.children,function(x){return x.tagName==='LI'}):[];
@@ -1844,12 +1862,15 @@ function basla(a){
         c[1].forEach(function(i){var x=c[0][i];if(!x)return;x.classList.add('ed-ai-degisti');if(ilk)x.classList.add('ed-ai-degisti--ilk')});
       });
     }
-    function aiVurguBitir(){
+    /* süre doldu: çerçeve kalkar, dizinler (AIV.sm) "Değişen metinleri göster" için kalır */
+    function aiVurguSondur(){
       if(AIV.z){clearTimeout(AIV.z);AIV.z=0}
       AIV.k=[];AIV.m=[];AIV.ilk=false;
       var L=aiVurguOgeler();
       L.k.concat(L.m).forEach(function(x){x.classList.remove('ed-ai-degisti','ed-ai-degisti--ilk')});
     }
+    /* proje değişti: dizinler artık o öğeleri göstermez */
+    function aiVurguBitir(){aiVurguSondur();AIV.sm=[]}
     /* metin düzenlenirken liste yeniden çizilmez (odak kalsın): yalnız rozetler tazelenir */
     function metinRozetYenile(){
       if(!AI||!U.metinUl)return;

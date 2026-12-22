@@ -176,7 +176,7 @@ const PROJE_AI = () => ({ id: 7, surum: 4, json: { surum: 1, oran: '9:16', klipl
 // kurgu: v2 öne (değişti), v1 aynı kesim (değişmedi), yeni metin (eklendi); eski kullanıcı metni korunur
 const KURGU = () => ({ ok: true, kurgu: { klipler: [{ kaynak: 'varlik:2', araliklar: [[0, 1.5]] }, { kaynak: 'varlik:1', araliklar: [[0, 3]] }],
   metinler: [{ t_bas: 1, t_bit: 2, metin: 'Yeni ürün' }] }, kredi: { dusen: 10, bakiye: 70 }, _s: 200 });
-function kur({ dil = 'tr', proje, istek, duyur, sekmeAc, sonucGoster } = {}) {
+function kur({ dil = 'tr', proje, istek, duyur, sekmeAc, sonucGoster, metinGoster } = {}) {
   const d = belge(), kap = new El('div', d); d.body.appendChild(kap);
   const st = { proje: proje || PROJE_KUL(), yazilan: [], istekler: [], duyurlar: [], sekme: 0, sonuc: [] };
   const o = { dil, ai: AI, sinyal: Sg,
@@ -189,6 +189,7 @@ function kur({ dil = 'tr', proje, istek, duyur, sekmeAc, sonucGoster } = {}) {
   if (duyur !== false) o.duyur = (m) => st.duyurlar.push(m);
   if (sekmeAc !== false) o.sekmeAc = sekmeAc || (() => { st.sekme++; return true; });
   o.sonucGoster = (k, f) => { st.sonuc.push([k, f]); if (sonucGoster) sonucGoster(k, f); };
+  if (metinGoster) o.metinGoster = metinGoster;
   const p = PANEL.kur(kap, o);
   return { d, kap, p, st, q: (c) => kap.tum(c)[0] };
 }
@@ -236,9 +237,10 @@ test('E4 tek giriş: bölüm yeri verilmezse (sekmeAc yok) kısayol gizli; iş s
   coz({ error: 'genel', _s: 500 }); await bekle();
 });
 
-test('E4 tek giriş (editor.js): sekmeAc AI sekmesini kullanıcı seçimi olarak açar; kurgu hatası önizleme üstüne taşınmaz', () => {
+test('E4 tek giriş (editor.js): sekmeAc AI sekmesini açar ama seçimi hatırlamaz (inceleme); kurgu hatası önizleme üstüne taşınmaz', () => {
   const ak = yorumsuz(islev(ED, 'aiKur'));
-  assert.ok(ak.includes("sekmeAc:function(){if(!ED8)return false;ed8Sec('ai',false,true);return true}"));
+  assert.ok(ak.includes("sekmeAc:function(){if(!ED8)return false;ed8Sec('ai',false,false);return true}"));
+  assert.ok(!ak.includes("ed8Sec('ai',false,true)"), 'kısayol kalıcı sekme tercihi yazmaz');
   const k8 = yorumsuz(islev(ED, 'ed8Kur'));
   assert.ok(k8.includes("['.eap-arac','.eap-durum','dialog']") && !k8.includes('eap-kurgu-hata'));
   assert.ok(!yorumsuz(AP).includes("kurgulaB=dugme('btn btn-cizgi btn-kucuk eap-kurgula',T('kurgula')"), 'eski pencere açan araç düğmesi yok');
@@ -271,13 +273,13 @@ test('E4 farkBul: LCS — başa ekleme yalnız yeniyi, taşıma yalnız taşına
 test('E4 farkMetin: sayılı özet TR/EN (tekil/çoğul), çıkan, değişiklik yok', () => {
   const f = (k, mt, kc = 0, mc = 0) => ({ klip: Array(k).fill(0), metin: Array(mt).fill(0), klipCikan: kc, metinCikan: mc });
   assert.equal(PANEL.farkMetin(f(3, 2), 'tr'), '3 klip ve 2 metin değişti.');
-  assert.equal(PANEL.farkMetin(f(3, 2), 'en'), '3 clips and 2 texts changed.');
+  assert.equal(PANEL.farkMetin(f(3, 2), 'en'), '3 clips and 2 text items changed.');
   assert.equal(PANEL.farkMetin(f(1, 0), 'tr'), '1 klip değişti.');
-  assert.equal(PANEL.farkMetin(f(1, 1), 'en'), '1 clip and 1 text changed.');
+  assert.equal(PANEL.farkMetin(f(1, 1), 'en'), '1 clip and 1 text item changed.');
   assert.equal(PANEL.farkMetin(f(0, 1, 2), 'tr'), '1 metin değişti. 2 klip çıkarıldı.');
-  assert.equal(PANEL.farkMetin(f(0, 0, 0, 1), 'en'), '1 text removed.');
+  assert.equal(PANEL.farkMetin(f(0, 0, 0, 1), 'en'), '1 text item removed.');
   assert.equal(PANEL.farkMetin(f(0, 0), 'tr'), 'Klip ve metinlerde değişiklik yok.');
-  assert.equal(PANEL.farkMetin(f(0, 0), 'en'), 'No clips or texts changed.');
+  assert.equal(PANEL.farkMetin(f(0, 0), 'en'), 'No clips or text items changed.');
   assert.deepEqual(Object.keys(PANEL.M.tr).sort(), Object.keys(PANEL.M.en).sort());
 });
 
@@ -294,7 +296,8 @@ test('E4 sonuç: sonucGoster(kip, fark) değişen dizinleri alır; özet sonuç 
   assert.equal(a.q('eap-ozet').textContent, oz);
   assert.equal(a.q('eap-ozet').hidden, false);
   assert.equal(a.q('eap-ozet').getAttribute('role'), null, 'özet ayrı canlı bölge değil');
-  assert.equal(a.q('eap-sonuc').children[0], a.q('eap-ozet'), 'sonuç alanının ilk satırı');
+  assert.equal(a.q('eap-sonuc').children[0], a.q('eap-ozet-k'), 'sonuç alanının ilk satırı');
+  assert.equal(a.q('eap-ozet').parentNode, a.q('eap-ozet-k'));
   const sonuc = a.st.duyurlar.filter((m) => m.includes(oz));
   assert.deepEqual(sonuc, [PANEL.metin('tr', 'kurgu_tamam') + ' ' + oz], 'tek duyuru');
   assert.equal(a.st.duyurlar.filter((m) => m.startsWith(PANEL.metin('tr', 'kurgu_tamam'))).length, 1);
@@ -317,8 +320,9 @@ function vurguVm() {
     zam: [], Array };
   c.setTimeout = (f, ms) => { c.zam.push({ f, ms }); return c.zam.length; };
   c.clearTimeout = (id) => { if (c.zam[id - 1]) c.zam[id - 1].iptal = true; };
-  const kod = ED.match(/var AIV=\{[^;]*;/)[0] + ['aiVurguKur', 'aiVurguOgeler', 'aiVurguUygula', 'aiVurguBitir'].map((n) => islev(ED, n)).join('\n') +
-    ';this.kur=aiVurguKur;this.uygula=aiVurguUygula;this.bitir=aiVurguBitir;this.AIV=AIV;this.SN=AIV_SN;';
+  c.ED8 = null; c.secilen = []; c.ed8Sec = (ad, odak, kalici) => c.secilen.push([ad, odak, kalici]);
+  const kod = ED.match(/var AIV=\{[^;]*;/)[0] + ['aiVurguKur', 'aiMetinGoster', 'aiVurguOgeler', 'aiVurguUygula', 'aiVurguSondur', 'aiVurguBitir'].map((n) => islev(ED, n)).join('\n') +
+    ';this.kur=aiVurguKur;this.metinGoster=aiMetinGoster;this.uygula=aiVurguUygula;this.sondur=aiVurguSondur;this.bitir=aiVurguBitir;this.AIV=AIV;this.SN=AIV_SN;';
   vm.runInNewContext(kod, c);
   c.sinif = (l, i) => [...l[i].classList.s].sort().join(' ');
   return c;
@@ -363,11 +367,11 @@ test('E4 vurgu bağlantısı (editor.js): AI sonucu sekme + vurgu; elle değişi
 test('E4 vurgu CSS: ::after içte 2 px nötr --ink çerçeve (vurgu rengi yok), ilk çizimde tek nabız, hareket azaltılmışsa animasyonsuz, forced-colors Highlight', () => {
   const b = ECSS.slice(ECSS.indexOf('/* ---------------- UX adım 4 (E4) ---------------- */'));
   assert.ok(b.length > 50, 'bölüm başlığıyla dosya sonunda');
-  assert.match(b, /\.ed-ai-degisti::after\{content:"";position:absolute;inset:0;border:2px solid var\(--ink\);border-radius:inherit;color:var\(--ink\);pointer-events:none\}/);
+  assert.match(b, /\.ed-ai-degisti::after\{content:"";position:absolute;inset:0;border:2px solid var\(--ink\);border-radius:inherit;outline:2px solid var\(--surface\);outline-offset:-4px;color:var\(--ink\);pointer-events:none\}/, 'çift halka: dışta --ink, içte --surface (inceleme, WCAG 1.4.11)');
   assert.match(b, /\.ed-ai-degisti--ilk::after\{animation:ed-ai-nabiz var\(--sure-1600\) var\(--egri\)\}/);
   assert.ok(!/infinite|iteration-count/.test(b), 'tek sefer');
   assert.match(b, /@media \(prefers-reduced-motion:reduce\)\{\s*\.ed-ai-degisti--ilk::after\{animation:none\}/);
-  assert.match(b, /@media \(forced-colors:active\)\{\s*\.ed-ai-degisti::after\{border-color:Highlight\}/);
+  assert.match(b, /@media \(forced-colors:active\)\{\s*\.ed-ai-degisti::after\{border-color:Highlight;outline-color:Canvas\}/);
   assert.ok(!/--accent|--warn|--danger|--ok\b/.test(b), 'vurgu ve durum renkleri kullanılmaz');
   assert.match(b, /\.ed-klip\.ed-ai-degisti,\.ed-metin-oge\.ed-ai-degisti\{position:relative\}/);
   assert.ok(!/\.iz-blok\.ed-ai-degisti\{[^}]*position/.test(b), 'iz bloğunun mutlak konumu ezilmez');
@@ -433,13 +437,102 @@ test('E4 kredi satırı (editor.js + CSS): bakiye Düzelt üstündeki yuvaya spa
   assert.ok(!/style=|\.style\.|innerHTML/.test(yorumsuz(AP)), 'satır içi stil / HTML dizesi yok');
 });
 
-test('E4 ?v: editor-ai-panel.js f7 / .css f4, editor.js f26, editor.css f16 — başlıklar, TR + EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f7 '));
-  assert.ok(APC.startsWith('/* editor-ai-panel.css?v=f4 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f26 '));
-  assert.ok(ECSS.startsWith('/* editor.css?v=f16 '));
+/* ---------- inceleme düzeltmeleri ---------- */
+test('İnceleme 1: özet vurgu gibi kalkar — geri al, yinele, elle değişiklik (guncelle), kilit rozeti, sıfırla; eski sayı ekranda kalmaz', async () => {
+  const sonuc = async () => { const a = kur({ istek: () => Promise.resolve(KURGU()) }); a.p.ac(); a.q('eap-baslat').click(); await bekle(6); assert.equal(a.q('eap-ozet-k').hidden, false); return a; };
+  let a = await sonuc();
+  assert.equal(a.p.geriAl(), true);
+  assert.equal(a.q('eap-ozet-k').hidden, true, 'geri al'); assert.equal(a.q('eap-ozet').textContent, '');
+  assert.equal(a.p.yinele(), true); assert.equal(a.q('eap-ozet-k').hidden, true, 'yinele özeti geri getirmez');
+  a = await sonuc(); a.p.guncelle(); assert.equal(a.q('eap-ozet-k').hidden, true, 'elle değişiklik');
+  a = await sonuc(); a.p.sifirla(); assert.equal(a.q('eap-ozet-k').hidden, true, 'proje yeniden yüklendi');
+  a = await sonuc();
+  const r = a.p.rozet(a.st.proje.json.klipler[0], 'klip', 0); r.click();
+  assert.equal(a.q('eap-ozet-k').hidden, true, 'kilit rozeti');
+  // geri bildirim alanı özetle birlikte kalkmaz (sonuç başına tek geri bildirim aynen)
+  assert.equal(a.q('eap-gb').hidden, false);
+  for (const ad of ['geriAl', 'yinele', 'kilitDegis', 'tumunuAc', 'guncelle']) assert.ok(yorumsuz(islev(AP, ad)).includes('ozetKaldir()'), ad);
+});
+
+test('İnceleme 2: metin değiştiyse özetin yanında "Değişen metinleri göster" (o.metinGoster); metin yoksa / bağlanmadıysa gizli; tekil/çoğul TR+EN', async () => {
+  let cagri = 0;
+  const a = kur({ istek: () => Promise.resolve(KURGU()), metinGoster: () => { cagri++; return true; } });
+  a.p.ac(); a.q('eap-baslat').click(); await bekle(6);
+  const g = a.q('eap-ozet-git');
+  assert.equal(g.hidden, false); assert.equal(g.textContent, 'Değişen metni göster', '1 metin: tekil');
+  assert.ok(g.className.includes('btn-metin') && !g.className.includes('btn-ana'), 'bağlantı görünümlü ikincil, amber değil');
+  assert.equal(g.getAttribute('aria-haspopup'), null);
+  g.click(); assert.equal(cagri, 1);
+  a.p.geriAl(); assert.equal(g.hidden, true, 'özetle birlikte kalkar');
+  const b = kur({ istek: () => Promise.resolve(KURGU()) });
+  b.p.ac(); b.q('eap-baslat').click(); await bekle(6);
+  assert.equal(b.q('eap-ozet-git').hidden, true, 'metinGoster yoksa gizli');
+  const yalnizKlip = () => ({ ok: true, kurgu: { klipler: [{ kaynak: 'varlik:2', araliklar: [[0, 1.5]] }, { kaynak: 'varlik:1', araliklar: [[0, 3]] }], metinler: [] }, kredi: { dusen: 10, bakiye: 70 }, _s: 200 });
+  const c = kur({ istek: () => Promise.resolve(yalnizKlip()), metinGoster: () => true });
+  c.p.ac(); c.q('eap-baslat').click(); await bekle(6);
+  assert.deepEqual(c.st.sonuc[0][1].metin, [], 'kullanıcı metni korundu, AI metin eklemedi');
+  assert.equal(c.q('eap-ozet-k').hidden, false); assert.equal(c.q('eap-ozet-git').hidden, true, 'metin değişmediyse gizli');
+  assert.equal(PANEL.metin('tr', 'oz_git'), 'Değişen metinleri göster');
+  assert.equal(PANEL.metin('en', 'oz_git'), 'Show the changed text');
+  assert.equal(PANEL.metin('en', 'oz_git_1'), 'Show the changed text');
+});
+
+test('İnceleme 2 (editor.js, vm): metinGoster Metin bölümünü hatırlamadan açar, metin vurgusunu 8 sn yeniden başlatır (nabızlı), odağı ilk değişen metne taşır; proje değişince yok', () => {
+  const c = vurguVm(), Mt = c.U.metinUl.children, K = c.U.ol.children;
+  let odak = null;
+  Mt[1].querySelector = (q) => (q === '.ed-metin-alan .kutu' ? { focus() { odak = 'metin-1'; } } : null);
+  assert.equal(c.metinGoster(), false, 'AI sonucu yokken bir şey yapmaz');
+  c.kur({ klip: [0], metin: [1] });
+  c.zam[0].f(); assert.equal(c.sinif(Mt, 1), '', 'süre doldu');
+  c.ED8 = {};
+  assert.equal(c.metinGoster(), true);
+  assert.deepEqual(c.secilen.at(-1), ['metin', false, false], 'Metin bölümü açılır, tercih yazılmaz');
+  assert.equal(c.sinif(Mt, 1), 'ed-ai-degisti ed-ai-degisti--ilk', 'metin vurgusu baştan, nabızlı');
+  assert.equal(c.sinif(K, 0), '', 'süresi dolmuş klip vurgusu geri gelmez');
+  assert.equal(c.zam.at(-1).ms, 8000); assert.equal(odak, 'metin-1');
+  // klip vurgusu sürerken: korunur
+  c.kur({ klip: [2], metin: [0] }); c.metinGoster();
+  assert.equal(c.sinif(K, 2), 'ed-ai-degisti ed-ai-degisti--ilk'); assert.equal(c.sinif(Mt, 0), 'ed-ai-degisti ed-ai-degisti--ilk');
+  // proje değişti (aiVurguBitir): dizinler silinir
+  c.bitir(); assert.equal(c.metinGoster(), false);
+  const ak = yorumsuz(islev(ED, 'aiKur'));
+  assert.ok(ak.includes('metinGoster:aiMetinGoster'));
+  // inceleme 8: art arda AI sonucunda nabız baştan başlar (sınıf kalkıp aynı karede gelmez: düzen okuması araya girer)
+  const vk2 = yorumsuz(islev(ED, 'aiVurguKur'));
+  assert.ok(vk2.indexOf('aiVurguBitir();') < vk2.indexOf('if(U.ol)void U.ol.offsetWidth;') && vk2.indexOf('if(U.ol)void U.ol.offsetWidth;') < vk2.indexOf('aiVurguUygula();'));
+  assert.ok(vk2.includes('AIV.z=setTimeout(aiVurguSondur,AIV_SN);'), 'süre dolunca dizinler kalır');
+});
+
+test('İnceleme 4: pencere kapalıyken gelen kurgu hatası önce AI bölümünü açar, sonra yazılır (gizli sekmede role=alert okunmaz)', () => {
+  const b = yorumsuz(islev(AP, 'bitir'));
+  assert.ok(b.includes("if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,A.hataMetin(h,dil))}"));
+});
+
+test('İnceleme 6–7: EN kurgu açıklaması tek anlamlı; Tümünün kilidini aç ayrıca açıklanmaz; Düzelt açıklaması hepsi kilitliyken yalnız kilitli cümlesi', () => {
+  assert.equal(PANEL.metin('en', 'kurgula_aciklama'), 'AI builds a new edit from the clips you added. Locked items stay where they are.');
+  const a = kur(), on = a.q('eap-hepsi-kilitli').id.replace(/rev-kilitli$/, '');
+  assert.equal(a.q('eap-tumunu-ac').getAttribute('aria-describedby'), null, 'cümle hemen önünde, iki kez okunmaz');
+  assert.equal(a.q('eap-duzelt').getAttribute('aria-describedby'), on + 'rev-kilitli', '"öğe: 0" tekrar okunmaz');
+  const b = kur({ proje: PROJE_AI() }), onB = b.q('eap-hepsi-kilitli').id.replace(/rev-kilitli$/, '');
+  assert.equal(b.q('eap-duzelt').getAttribute('aria-describedby'), onB + 'rev-say');
+  b.p.rozet(b.st.proje.json.klipler[0], 'klip', 0).click(); b.p.rozet(b.st.proje.json.klipler[1], 'klip', 1).click(); b.p.rozet(b.st.proje.json.metinler[0], 'metin', 0).click();
+  assert.equal(b.q('eap-duzelt').getAttribute('aria-describedby'), onB + 'rev-kilitli', 'hepsi kilitlenince güncellenir');
+});
+
+test('İnceleme 2 CSS: özet kutusu + bağlantı ai-panel.css sonunda, yalnız nötr belirteç', () => {
+  const b = APC.slice(APC.indexOf('/* ---------------- UX adım 4 (E4) ---------------- */'));
+  assert.match(b, /\.eap-ozet-k\{display:flex;flex-wrap:wrap;[^}]*\}/);
+  assert.match(b, /\.eap-ozet-k \.eap-ozet-git\{[^}]*color:var\(--ink\);text-decoration:underline\}/);
+  assert.ok(!/--accent|--warn|--danger/.test(b));
+});
+
+test('E4 ?v: editor-ai-panel.js f8 / .css f5, editor.js f27, editor.css f17 — başlıklar, TR + EN sayfada tek, eski sürüm yok', () => {
+  assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f8 '));
+  assert.ok(APC.startsWith('/* editor-ai-panel.css?v=f5 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f27 '));
+  assert.ok(ECSS.startsWith('/* editor.css?v=f17 '));
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
-    for (const v of ['/assets/editor-ai-panel.js?v=f7"', '/assets/editor-ai-panel.css?v=f4"', '/assets/editor.js?v=f26"', '/assets/editor.css?v=f16"']) assert.equal(s.split(v).length - 1, 1, v);
-    assert.ok(!/editor-ai-panel\.js\?v=f6"|editor-ai-panel\.css\?v=f3"|\/editor\.js\?v=f25"|\/editor\.css\?v=f15"/.test(s));
+    for (const v of ['/assets/editor-ai-panel.js?v=f8"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f27"', '/assets/editor.css?v=f17"']) assert.equal(s.split(v).length - 1, 1, v);
+    assert.ok(!/editor-ai-panel\.js\?v=f[67]"|editor-ai-panel\.css\?v=f[34]"|\/editor\.js\?v=f2[56]"|\/editor\.css\?v=f1[56]"/.test(s));
   }
 });

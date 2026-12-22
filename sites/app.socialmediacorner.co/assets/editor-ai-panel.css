@@ -1,7 +1,9 @@
-/* editor-ai-panel.css?v=f4 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
+/* editor-ai-panel.css?v=f5 — SMC Editör AI paneli (E3 AI ile kurgula, E4 AI ile düzelt, kilit rozeti, geri al/yinele, sürüm geçmişi,
    geri bildirim; E8: kapsam satırı, örnek çipler, görüntü isteği uyarısı, Tümünün kilidini aç). Yalnız kit token'ları; koyu tema token'lardan gelir. Pencere kabuğu kit .dlg-k/.sheet.dlg sınıflarını kullanır.
    f4 (UX adım 4 / E4): AI ile kurgula bölümü (.eap-kurgu), kilit anlamı satırı, kredi + bakiye tek satır, hepsi kilitliyken açıklama +
-   "Tümünün kilidini aç" bağlantısı Düzelt'in altında, sonuç özeti (.eap-ozet). Yeni kurallar dosya sonunda. */
+   "Tümünün kilidini aç" bağlantısı Düzelt'in altında, sonuç özeti (.eap-ozet). Yeni kurallar dosya sonunda.
+   İnceleme: özet satırı + "Değişen metinleri göster" bağlantısı (.eap-ozet-k, .eap-ozet-git).
+   f5 (UX adım 4 inceleme): bu iki kural. */
 .eap{display:flex;flex-direction:column;gap:var(--s2);color:var(--ink)}
 .eap-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
 .eap-revize,.eap-sonuc,.eap-gecmis{display:flex;flex-direction:column;gap:var(--s1b);padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
@@ -97,3 +99,6 @@
 .eap-kilit-alt .eap-tumunu-ac{min-height:var(--kontrol-k);padding:0;font:inherit;color:var(--ink);text-decoration:underline}
 /* sayılı değişiklik özeti: sonuç alanının ilk satırı */
 .eap-ozet{margin:0;font:var(--t-14-k);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums}
+/* özet + metin bölümüne giden bağlantı aynı satırda (dar panelde alta iner); bağlantı Tümünün kilidini aç ile aynı görünüm */
+.eap-ozet-k{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--s2);row-gap:var(--s1)}
+.eap-ozet-k .eap-ozet-git{min-height:var(--kontrol-k);padding:0;font:var(--t-13);color:var(--ink);text-decoration:underline}

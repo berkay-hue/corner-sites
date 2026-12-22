@@ -1,4 +1,4 @@
-/* editor.css?v=f16 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
+/* editor.css?v=f17 — SMC Editör (E1a + E1b + E5 + E2) sayfası: /editor, /en/editor.
    f13 (UX adım 1 / E1): seçici pencerelerde yerel liste kalkanı (.dlg ul madde imi/girintisi kalktı), Kütüphaneden ekle alt bilgisi
      tek satır (solda Kapat, sağda birincil), kayıt durumu sabit ölçülü kutu (boşken yer tutar, CLS yok; :empty gizleme kalktı).
    f14 (UX adım 1 inceleme): seçim çubuğu + alt bilgi tek yapışkan dip (.ed-sec-dip; uzun Kütüphanede birincil hep görünür), Kaydet meşgulken
@@ -7,6 +7,7 @@
    f16 (UX adım 4 / E4): AI sonucundan sonra değişen klip (çizelge) ve metin kartı 8 sn çerçeveli (.ed-ai-degisti, editor.js
      aiVurguKur); ilk çizimde tek nabız (--ilk), hareket azaltılmışsa animasyonsuz durağan çerçeve. Renk nötr --ink (vurgu rengi rol
      dışı: STANDART §1.9), forced-colors'ta Highlight.
+   f17 (UX adım 4 inceleme): vurgu çift halka (dışta --ink, içte --surface; koyu küçük resimde ve seçili blokta da 3:1 ayrışır).
    f12 (puan turu 3 inceleme): forced-colors'ta editör sayfasındaki etkin dolu tehlike düğmeleri (Klibi sil, Sil, Kaydetmeden çık,
      Evet, iptal et) ButtonFace/ButtonText + ButtonText kenarlık (kabuk --danger→CanvasText zemininde --on-danger→Canvas metnin
      arkasına tarayıcı Canvas renkli metin plakası çizip yazıyı siliyordu; varlik.css f5 kalıbı, kabuk dokunulmadı). Pasif
@@ -265,7 +266,9 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
 /* AI sonucundan sonra değişen klip ve metin: 8 sn çerçeve (süreyi editor.js tutar). Çerçeve ::after ile içte çizilir: iz bloğunun
    overflow:hidden'ı ve odak halkası (outline) etkilenmez, tıklama alttaki öğeye geçer. İz bloğu zaten konumlu; liste ve metin kartı değil. */
 .ed-klip.ed-ai-degisti,.ed-metin-oge.ed-ai-degisti{position:relative}
-.ed-ai-degisti::after{content:"";position:absolute;inset:0;border:2px solid var(--ink);border-radius:inherit;color:var(--ink);pointer-events:none}
+/* inceleme (WCAG 1.4.11): çift halka — dışta 2 px --ink, hemen içinde 2 px --surface (outline-offset eksi); küçük resmin ya da seçili
+   bloğun rengi ne olursa olsun iki halkadan biri 3:1 ayrışır */
+.ed-ai-degisti::after{content:"";position:absolute;inset:0;border:2px solid var(--ink);border-radius:inherit;outline:2px solid var(--surface);outline-offset:-4px;color:var(--ink);pointer-events:none}
 /* ilk çizimde bir kez: içe doğru sönen hale (konum/ölçek animasyonu yok) */
 .ed-ai-degisti--ilk::after{animation:ed-ai-nabiz var(--sure-1600) var(--egri)}
 @keyframes ed-ai-nabiz{from{box-shadow:inset 0 0 0 var(--s2) var(--renk-akim-16)}to{box-shadow:inset 0 0 0 0 transparent}}
@@ -273,5 +276,5 @@ body[data-sayfa="editor"] .st-icerik .kol{max-width:none}
   .ed-ai-degisti--ilk::after{animation:none}
 }
 @media (forced-colors:active){
-  .ed-ai-degisti::after{border-color:Highlight}
+  .ed-ai-degisti::after{border-color:Highlight;outline-color:Canvas}
 }
