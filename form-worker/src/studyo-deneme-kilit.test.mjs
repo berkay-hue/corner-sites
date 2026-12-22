@@ -89,8 +89,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f48", "aivideo-taslak-yaz.js": "f3", "aivideo.css": "f28", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f8", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
+    "aivideo.js": "f50", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-liste.js": "f2", "aivideo.css": "f30", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f10", "aivideo-akis.js": "f7", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f1",
@@ -141,7 +141,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* E1b: aivideo-mux.js + video-kodla.js iki AI Video + iki Editör sayfasında */
   for (const ad of ["aivideo-mux.js", "video-kodla.js"]) assert.equal(sayi[ad], 4, ad);
   /* E1r: sekme şeridi + Editöre aktarım yalnız iki AI Video sayfasında (Editör'de şerit yok); E3': taslak yazma modülü de */
-  for (const ad of ["aivideo-sekme.js", "aivideo-editore.js", "aivideo-taslak-yaz.js"]) assert.equal(sayi[ad], 2, ad);
+  for (const ad of ["aivideo-sekme.js", "aivideo-editore.js", "aivideo-taslak-yaz.js", "aivideo-taslak-liste.js"]) assert.equal(sayi[ad], 2, ad);
   assert.equal(sayi["editor-sekme.js"], undefined, "editor-sekme.js kalktı");
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
