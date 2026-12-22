@@ -23,7 +23,7 @@
    YOL §17 (p9): stil + sürücü V p7, arayüz VA p8 (aşama listesi, iptal onayı, hata/sınır durumu); yalnız ?v satırı değişti. */
 (function (w, d) {
   'use strict';
-  var V = 'p7', VA = 'p8', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p8', VA = 'p9', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

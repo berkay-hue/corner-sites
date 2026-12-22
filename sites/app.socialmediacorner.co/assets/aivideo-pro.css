@@ -19,7 +19,7 @@
 /* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (hidden) */
 .avp-asamalar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin:0;padding:0;list-style:none;color:var(--ink2);font:var(--t-13)}
 .avp-asama{display:inline-flex;align-items:center;gap:var(--s1);min-width:0}
-.avp-asama::before{content:"";flex:none;width:.625rem;height:.625rem;border:2px solid var(--line);border-radius:var(--r-hap)}
+.avp-asama::before{content:"";flex:none;width:.625rem;height:.625rem;border:2px solid var(--edge);border-radius:var(--r-hap)}
 .avp-asama[data-durum="bitti"]::before{border-color:var(--ink2);background:var(--ink2)}
 .avp-asama[data-durum="etkin"]{color:var(--ink);font-weight:var(--w-600)}
 .avp-asama[data-durum="etkin"]::before{border-color:var(--ink);animation:avp-nabiz var(--ck-dongu-parilti) ease-in-out infinite}
@@ -30,6 +30,8 @@
 .avp-mesaj{margin:0}
 /* Hata (ck-durum--hata) ve günlük sınır (ck-uyari--uyari) kutuları: kit bileşeni, panelde tam genişlik; dar ekranda düğmeler alta iner */
 .avp-durum-kutu{justify-self:stretch}
+/* p9: role=alert yalnız başlık+metin sarmalında (düğmeler/kod satırı dışarıda); kit ck-durum sütun düzeni sarmalda sürer */
+.avp-durum-ic{display:flex;flex-direction:column;align-items:center;gap:var(--ck-s8)}
 .avp-durum-ek{font-variant-numeric:tabular-nums}
 .avp-uyari{flex-wrap:wrap;justify-self:stretch}
 .avp-uyari>.ck-uyari__eylem{flex-basis:100%}

@@ -7,6 +7,9 @@
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.
    YOL §17 (?v=p8): bekleme aşama listesi (ol, aria-current="step"; çubuk yalnız ölçülebilir ilerlemede), İptal ck.onayla onayıyla;
    hata ck-durum--hata (+ ck-durum__kod, hak satırı yalnız sunucu verdiyse), günlük sınır ck-uyari--uyari + "AI Video'ya geç";
+   inceleme (?v=p9): kişisel sınır (pro_gunluk) ile sistem kapasitesi (tavan) ayrı başlık/metin, sıfırlanma saati (sunucu gun() = UTC+3,
+   00:00 TSİ), işin ortasında tavan → iş bu tarayıcıda saklı kalır + "Kaldığı yerden dene"; durum kutusunda duyurulan bölüm yalnız
+   başlık+metin (düğmeler ve kod satırı dışarıda), odak kutu başlığına gider.
    durum(tur, metin, kod, eylem) bu dosyanın kendi kopyası (AI Video hattıyla dosya paylaşmaz).
    Son: kp1 önizleme (SmcAvSahne host), WebCodecs + AivideoMux ile MP4 (yoksa MediaRecorder webm), İndir + SmcYayin kartı.
    F19-11: beta etiketi sunucunun beta listesi VEYA SmcAvPro.bicimBilgi(id).beta (biçim üst verisi) ile konur (betaMi):
@@ -35,10 +38,14 @@
       bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', turHazirlik: 'Hazırlık', sahneSay: 'Sahne {i} / {n}',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
       kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde bu tarayıcıda Viral Pro’yu yeniden açarsan kaldığı yerden sürer.',
-      iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et',
+      iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
       kod: 'Kod: {k}', hakVar: '{n} ücretsiz yeniden deneme hakkın var.', hakYok: 'Ücretsiz yeniden deneme hakkın bitti; formdan yeni bir video başlatabilirsin.',
-      sinirBaslik: 'Bugünkü Pro video sınırı doldu', sinirNot: 'O zamana kadar AI Video ile devam edebilirsin.', avGec: 'AI Video’ya geç',
+      sinirBaslik: 'Bugünkü Pro video sınırı doldu', sinirMetin: 'Bugün başlatabileceğin Pro videoların hepsini kullandın.',
+      sinirSaat: 'Sınırın her gece 00:00’da (Türkiye saati) sıfırlanır.', sinirNot: 'O zamana kadar AI Video ile devam edebilirsin.', avGec: 'AI Video’ya geç',
+      tavanBaslik: 'Viral Pro bugünlük dolu', tavanMetin: 'Bugünkü toplam Viral Pro kapasitesi doldu; bu senin kişisel sınırın değil, gün içinde yer açılabilir.',
+      tavanSaat: 'Kapasite her gece 00:00’da (Türkiye saati) yenilenir.', devamDene: 'Kaldığı yerden dene',
+      yarim: 'Yarım kalan videon bu tarayıcıda 24 saat saklanır; yer açılınca Viral Pro’yu yeniden açtığında kaldığı yerden sürer.',
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
       sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Eldeki en iyi sürüm gösteriliyor.',
       taslakTavan: 'Bu videonun bütçe tavanı doldu; eldeki en iyi sürüm gösteriliyor.', taslakTur: 'İnceleme turları bitti; eldeki en iyi sürüm gösteriliyor.',
@@ -72,10 +79,14 @@
       bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', turHazirlik: 'Preparation', sahneSay: 'Scene {i} / {n}',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
       kapatUyari: 'If you close the tab, the job pauses; reopen Viral Pro in this browser within 24 hours and it picks up where it left off.',
-      iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going',
+      iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
       kod: 'Code: {k}', hakVar: 'You have {n} free retry left.', hakYok: 'No free retries are left; you can start a new video from the form.',
-      sinirBaslik: 'Today’s Pro video limit is reached', sinirNot: 'Until then, you can keep going with AI Video.', avGec: 'Switch to AI Video',
+      sinirBaslik: 'Today’s Pro video limit is reached', sinirMetin: 'You have used all the Pro videos you can start today.',
+      sinirSaat: 'Your limit resets every night at midnight Turkey time (21:00 UTC).', sinirNot: 'Until then, you can keep going with AI Video.', avGec: 'Switch to AI Video',
+      tavanBaslik: 'Viral Pro is full for today', tavanMetin: 'Today’s overall Viral Pro capacity is used up. This is not your personal limit, and space may open up later today.',
+      tavanSaat: 'Capacity renews every night at midnight Turkey time (21:00 UTC).', devamDene: 'Try resuming',
+      yarim: 'Your unfinished video is kept in this browser for 24 hours; when space opens up, reopen Viral Pro and it picks up where it left off.',
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
       sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'Showing the best version so far.',
       taslakTavan: 'This video reached its budget cap; showing the best version so far.', taslakTur: 'All review rounds were used; showing the best version so far.',
@@ -242,19 +253,23 @@
 
     /* ---- durum sözleşmesi (O12, Viral Pro kopyası; AI Video hattıyla dosya paylaşmaz) ----
        durum(tur, metin, kod, eylem) → öğe. tur: 'hata' = ck-durum ck-durum--hata (role=alert, yalnız kullanıcı eyleminden sonra
-       gelen sonuçta), 'uyari' = ck-uyari ck-uyari--uyari (role=status; hata değil). metin: { baslik, metin, ek } (ek: veride varsa
-       ikinci satır, uydurulmaz). kod: iç kod yalnız hata kutusunun ck-durum__kod satırında görünür. eylem: [{ x, sinif, fn, birincil }];
-       data-birincil (amber) yalnız ilk birincile konur. */
+       gelen sonuçta), 'uyari' = ck-uyari ck-uyari--uyari (role=status; hata değil). Rol yalnız başlık+metin+ek sarmalında: düğmeler ve
+       kod satırı duyuruya girmez. metin: { baslik, metin, ek } (ek: veride varsa ikinci satır, uydurulmaz). kod: iç kod yalnız hata
+       kutusunun ck-durum__kod satırında görünür. eylem: [{ x, sinif, fn, birincil }]; data-birincil (amber) yalnız ilk birincile konur.
+       Kutu başlığı tabIndex=-1: G.odak (odakla() oraya taşır). */
     function durum(tur, metin, kod, eylem) {
       const uyari = tur === 'uyari', on = uyari ? 'ck-uyari' : 'ck-durum';
       const k = el('div', uyari ? 'ck-uyari ck-uyari--uyari avp-uyari' : 'ck-durum ck-durum--hata avp-durum-kutu');
-      k.setAttribute('role', uyari ? 'status' : 'alert');
       if (kod) k.setAttribute('data-kod', kod);
-      const ic = uyari ? el('div', 'ck-uyari__govde') : k;
-      ic.appendChild(el(uyari ? 'p' : 'h3', on + '__baslik', metin.baslik));
+      const ic = el('div', uyari ? 'ck-uyari__govde' : 'avp-durum-ic');
+      ic.setAttribute('role', uyari ? 'status' : 'alert');
+      const hb = el(uyari ? 'p' : 'h3', on + '__baslik', metin.baslik);
+      hb.tabIndex = -1;
+      if (G) G.odak = hb;
+      ic.appendChild(hb);
       if (metin.metin) ic.appendChild(el('p', on + '__metin', metin.metin));
       if (metin.ek) ic.appendChild(el('p', on + '__metin avp-durum-ek', metin.ek));
-      if (uyari) k.appendChild(ic);
+      k.appendChild(ic);
       const ey = el('div', on + '__eylem');
       let birincil = false;
       (eylem || []).forEach(a => {
@@ -300,7 +315,7 @@
         };
         const O = w.ckOdak, ck = w.ck;
         if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }   // kit yoksa eski davranış
-        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptal, iptal: M.iptalVazgec, tehlike: true, donus: [ib, bas] })
+        O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptalTamam, iptal: M.iptalVazgec, tehlike: true, donus: [ib, bas] })
           .then(ok => { if (ok) yap(); }, () => {});
       });
       ey.appendChild(ib);
@@ -358,34 +373,45 @@
     }
 
     /* ---- hata (C06) ve günlük sınır (C08) ---- */
-    const SINIR = { pro_gunluk: 1, tavan: 1 };   // sunucu sıfırlanma saati göndermez: metin "yarın" der, saat uydurulmaz
+    /* pro_gunluk = kullanıcının günlük adedi; tavan = tüm kullanıcıların ortak günlük havuzu (kişisel sınır değil, rezervler
+       bırakılınca gün içinde açılabilir). İkisi de sunucu gun() = UTC+3 tarihine bağlı: her gece 00:00 TSİ'de (21:00 UTC) sıfırlanır. */
+    const SINIR = { pro_gunluk: 'sinir', tavan: 'tavan' };
     function aiVideoyaGec() {
       const t = d.querySelector('.av-serit [role="tab"][data-av-sekme="ai-video"]');
       if (t && !t.hidden) { t.click(); try { t.focus(); } catch (e) { /* yok */ } return; }
       w.location.href = (t && t.getAttribute('href')) || (EN ? '/en/ai-video' : '/ai-video');
     }
+    function odakla() { const o = (G && G.odak) || bas; try { o.focus(); } catch (e) { bas.focus(); } }
     function hata(h) {
       bas.textContent = M.baslik;
       if (h.kod === 'iptal') { form(M.iptalNot, false); bas.focus(); return; }
       temizle();
-      if (SINIR[h.kod]) {   // C08: hata değil uyarı; birincil eylem AI Video sekmesine geçiş
-        govde.appendChild(durum('uyari', { baslik: M.sinirBaslik, metin: h.metin + ' ' + M.sinirNot }, h.kod, [
-          { x: M.avGec, sinif: 'btn-ana', fn: aiVideoyaGec, birincil: true },
-          { x: M.geri, fn: () => { surucu.temizle(); form(h.metin, false); bas.focus(); } },
-        ]));
-        bas.focus();
+      const sinir = SINIR[h.kod];
+      if (sinir) {   // C08: hata değil uyarı; birincil eylem AI Video sekmesine geçiş
+        const tavan = sinir === 'tavan';
+        let yarim = false;   // işin ortasında (sahne/inceleme adımı) havuz doldu: iş tarayıcıda saklı, sonra sürer
+        try { yarim = !!h.is_id && !!surucu.bekleyen(); } catch (e) { yarim = false; }
+        const baslik = tavan ? M.tavanBaslik : M.sinirBaslik, saat = tavan ? M.tavanSaat : M.sinirSaat;
+        const ey = [{ x: M.avGec, sinif: 'btn-ana', fn: aiVideoyaGec, birincil: true }];
+        if (yarim) ey.push({ x: M.devamDene, fn: () => calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam) });
+        if (sonR) { const x = sonR; ey.push({ x: M.sonucaDon, fn: () => son(x) }); }   // revize sınıra takıldı: önceki sonuç kaybolmaz
+        ey.push({ x: M.geri, fn: () => { if (!yarim) surucu.temizle(); form(baslik + '. ' + saat, false); bas.focus(); } });
+        const metin = (tavan ? M.tavanMetin : M.sinirMetin) + ' ' + saat, ek = yarim ? M.yarim : M.sinirNot;
+        govde.appendChild(durum('uyari', { baslik, metin, ek }, h.kod, ey));
+        odakla();
+        duyur(metin + ' ' + ek);   // status kutusu dolu eklendi: başlık odakla okunur, gövde canlı bölgeden duyurulur
         return;
       }
-      const hak = h.ek && h.ek.deneme_hak != null && Number.isFinite(Number(h.ek.deneme_hak)) ? Number(h.ek.deneme_hak) : null;
-      const yeniden = !!h.is_id && hak > 0;
+      const hak = h.is_id && h.ek && h.ek.deneme_hak != null && Number.isFinite(Number(h.ek.deneme_hak)) ? Number(h.ek.deneme_hak) : null;
+      const yeniden = hak > 0;
       const ey = [];
       if (yeniden) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(h.is_id)), birincil: true });
       if (sonR) { const x = sonR; ey.push({ x: M.sonucaDon, fn: () => son(x) }); }   // revize hatası: önceki sonuç kaybolmaz
-      ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); bas.textContent = M.baslik; form(); }, birincil: !yeniden });
-      const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız sunucu verdiyse
+      ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); bas.textContent = M.baslik; form(); bas.focus(); }, birincil: !yeniden });
+      const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız iş kimliği + sunucu verisi varsa
       const metin = h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin;
       govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek }, h.kod, ey));
-      bas.focus();
+      odakla();
     }
 
     /* ---- son: durum rozeti + açılır sonuç paneli (önizleme | eylemler, bilgi, geri bildirim) + ayrıntılar ---- */
