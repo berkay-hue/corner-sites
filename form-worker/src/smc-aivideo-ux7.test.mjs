@@ -194,9 +194,9 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
 
 test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f51; aivideo.css f31, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f57" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f39">'));
-    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f15" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f58" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f40">'));
+    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f16" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);
   }
 });

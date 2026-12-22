@@ -6,7 +6,11 @@
 //            (sınır uyarı, arıza hata + PU-<http> kodu, geçici arızada "Tekrar dene" aynı puanı yeniden gönderir).
 //   B01-2/3: yapışkan çubukta Oynat (ikon + yazı) + birincil sağa yaslı, ≤640 tek satır (Oynat yalnız ikon, durum kesilmez);
 //            önizleme kontrolleri ikon düğmesi (aria-label + title): Önceki kare · Oynat · Sonraki kare · Sessiz (aria-pressed).
-// aivideo.js f57, aivideo.css f39, aivideo-arayuz.js f15, aivideo-puan.js f6.
+//   İnceleme: zorla-renkte seçili çip Highlight (nötr kuraldan sonra), basılı Sessiz nötr, ikincil ikon düğmeleri 32 px; uçuşta görünür
+//            aria-hidden "Kaydediliyor…" (canlı bölge dışında), sahne oyunda aria-busy; yıldıza uyan grup DOM'da önce; Tekrar dene odağı;
+//            kayıtlıya dönülünce hata kutusu kalkar; kirlenince eski "Kaydedildi." sessizce kalkar; 503 + düğmede kısa metin;
+//            yükleme hatası durum kutusu; satır kipinde "Ayrıntı ekle" notu doğrudan açar.
+// aivideo.js f58, aivideo.css f40, aivideo-arayuz.js f16, aivideo-puan.js f7.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,6 +21,7 @@ class Dugum {
   constructor(ad) { Object.assign(this, { tagName: ad.toUpperCase(), childNodes: [], className: '', id: '', _t: '', attr: {}, dinle: {}, hidden: false, parentNode: null, value: '', type: '' }); }
   get children() { return this.childNodes; }
   appendChild(x) { if (x.parentNode) x.parentNode.childNodes.splice(x.parentNode.childNodes.indexOf(x), 1); x.parentNode = this; this.childNodes.push(x); return x; }
+  insertBefore(x, ref) { if (x.parentNode) x.parentNode.childNodes.splice(x.parentNode.childNodes.indexOf(x), 1); x.parentNode = this; const i = this.childNodes.indexOf(ref); if (i < 0) this.childNodes.push(x); else this.childNodes.splice(i, 0, x); return x; }
   setAttribute(k, v) { this.attr[k] = String(v); }
   getAttribute(k) { return k in this.attr ? this.attr[k] : null; }
   removeAttribute(k) { delete this.attr[k]; }
@@ -103,7 +108,7 @@ test('B09-3: çip seçilince not açılır; "Not ekle" notu açıp odaklar; "…
   K.notEkle.click();
   assert.equal(K.notKap.hidden, false); assert.equal(Dugum.odak, K.not, 'odak not alanında');
   K.diger.click();
-  assert.deepEqual(gorunenGrup(K), ['İyi olan', 'Sorunlu olan']);
+  assert.deepEqual(gorunenGrup(K), ['Sorunlu olan', 'İyi olan'], 'inceleme 5: yıldıza uyan grup önce, açılan grup tetikleyicinin üstünde');
   assert.equal(K.diger.hidden, true, 'açınca düğme kalkar');
   assert.equal(Dugum.odak.getAttribute('data-yon'), 'arti', 'odak yeni açılan grubun ilk çipinde');
   // yıldız silinince aşamalar sıfırlanır
@@ -119,7 +124,7 @@ test('B09-1: seçili çipi olan grup yıldız değişse de görünür (gönderil
   K.Y.dugmeler[4].click();
   K.C.dugmeler.find((b) => b.getAttribute('data-kod') === 'renk_guzel').click();
   K.Y.dugmeler[1].click();   // 5 → 2 yıldız: olumlu seçili kalır
-  assert.deepEqual(gorunenGrup(K), ['İyi olan', 'Sorunlu olan']);
+  assert.deepEqual(gorunenGrup(K), ['Sorunlu olan', 'İyi olan']);
   assert.equal(K.diger.hidden, true);
   K.C.dugmeler.find((b) => b.getAttribute('data-kod') === 'metin_kucuk').click();
   K.not.value = 'Yazılar küçük'; K.not.tetikle('input');
@@ -129,6 +134,8 @@ test('B09-1: seçili çipi olan grup yıldız değişse de görünür (gönderil
   const K2 = P.kart({ hedef: 'film', pid: () => 9 });
   K2.yaz({ yildiz: 5, etiketler: ['bos_kare'], not: 'boş kare var' });
   assert.deepEqual(gorunenGrup(K2), ['İyi olan', 'Sorunlu olan']);
+  // gönderilen etiket sırası DOM sırasından bağımsız (seçim sırası)
+  assert.deepEqual(K2.C.oku(), ['bos_kare']);
   assert.equal(K2.notKap.hidden, false);
   // sıfırla: her şey kapanır
   K2.sifirla();
@@ -169,7 +176,7 @@ test('B09-2: kayıt hatası durum sözleşmesiyle: arıza hata + kod + Tekrar de
   assert.equal(K.Y.oku(), 0, 'hata: son kayıtlıya döner (F15)');
   const kutu = D.sinif('ck-uyari')[0];
   assert.ok(kutu && kutu.className.includes('ck-uyari--hata') && kutu.className.includes('av-durum'));
-  assert.match(D.sinif('ck-uyari__metin')[0].textContent, /bakımda/);
+  assert.equal(D.sinif('ck-uyari__metin')[0].textContent, 'Puanlama şu an bakımda.', 'inceleme 7: düğme varken metinde "tekrar dene" yok');
   assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-503');
   assert.ok(D.className.includes('av-puan-hata'));
   const td = D.sinif('ck-uyari__eylem')[0].childNodes[0];
@@ -196,7 +203,7 @@ test('B09-2: kayıt hatası durum sözleşmesiyle: arıza hata + kod + Tekrar de
   const Y = ortam({ br: null, yanit: () => ({ s: 503, y: { error: 'migration_pending' } }) });
   const K4 = Y.P.kart({ hedef: 'film', pid: () => 3 });
   K4.Y.dugmeler[2].click(); Y.Z.akit(); await sindir();
-  assert.match(durumK(K4).textContent, /bakımda/); assert.equal(durumK(K4).sinif('ck-uyari').length, 0);
+  assert.equal(durumK(K4).textContent, 'Puanlama şu an bakımda; birazdan tekrar dene.', 'düğmesiz düz metin öğüdü korur'); assert.equal(durumK(K4).sinif('ck-uyari').length, 0);
   const S = ortam({ yanit: () => ({ s: 503, y: { error: 'migration_pending' } }) });
   const SS = S.P.sahne({ i: 1, pid: () => 3 });
   SS.up.click(); S.Z.akit(); await sindir();
@@ -258,6 +265,15 @@ test('CSS UX bölüm 8: dosya sonunda; birincil sağa yaslı, ≤640 tek satır;
   assert.match(B, /\.av-puan-cip\[aria-pressed="true"\]\{background:var\(--ck-surface-3\);border-color:var\(--ink\)/);
   assert.match(B, /\.btn\.av-ikon-dugme\{[^}]*inline-size:var\(--kontrol-k\)/);
   assert.match(B, /forced-colors/);
+  // inceleme 1: zorla-renkte seçili çip Highlight; nötr çip kuralından SONRA (aynı özgüllükte ezilmesin)
+  const fc = B.lastIndexOf('@media (forced-colors:active){');
+  assert.ok(fc > B.indexOf('.av-puan-cip[aria-pressed="true"]{background:var(--ck-surface-3)'), 'forced-colors çip kuralı nötr kuraldan sonra');
+  assert.ok(fc > B.indexOf('.av-kontrol .btn.av-ikon-dugme[aria-pressed="true"]{background:var(--ck-surface-3)'));
+  assert.match(B.slice(fc), /\.av-kontrol \.btn\.av-ikon-dugme\[aria-pressed="true"\],\.btn\.av-ikon-dugme\[aria-pressed="true"\],\.av-puan-cip\[aria-pressed="true"\]\{border-color:Highlight;color:Highlight\}/);
+  // inceleme 3/10: basılı Sessiz nötr (amber değil), ikincil ikon düğmeleri 32 px (--kontrol)
+  assert.match(B, /\.av-kontrol \.btn\.av-ikon-dugme\[aria-pressed="true"\]\{background:var\(--ck-surface-3\);border-color:var\(--ink\)/);
+  assert.match(B, /\.av-kontrol \.btn\.av-ikon-dugme:not\(\.av-oynat-ana\)\{inline-size:var\(--kontrol\);min-inline-size:var\(--kontrol\);min-height:var\(--kontrol\)\}/);
+  assert.match(B, /\.av-puan-kayit\[hidden\]\{display:none\}/);
   assert.match(CSS, /\.av-puan-y\[data-dolu="1"\]\{color:var\(--accent-strong\)\}/, 'seçili yıldız amber kalır (F13)');
   // başarı satırı Yorumu kaydet görünürken görsel gizli, display:none değil (duyuru kalır)
   assert.match(B, /\.av-puan-kaydet:not\(\[hidden\]\)\)>\.av-puan-tamam\{position:absolute/);
@@ -265,11 +281,83 @@ test('CSS UX bölüm 8: dosya sonunda; birincil sağa yaslı, ≤640 tek satır;
   assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|\.style\./.test(PUJS));
 });
 
-test('?v: aivideo.js f57, aivideo.css f39, aivideo-arayuz.js f15, aivideo-puan.js f6 (TR + EN); eski sürüm yok; etiket kataloğu f1', () => {
+test('?v: aivideo.js f58, aivideo.css f40, aivideo-arayuz.js f16, aivideo-puan.js f7 (TR + EN); eski sürüm yok; etiket kataloğu f1', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f57"', '/assets/aivideo.css?v=f39"', '/assets/aivideo-arayuz.js?v=f15"', '/assets/aivideo-puan.js?v=f6"', '/assets/aivideo-puan-etiket.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
-    for (const s of ['aivideo.js?v=f56', 'aivideo.css?v=f38', 'aivideo-arayuz.js?v=f14', 'aivideo-puan.js?v=f5"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f15') < H.indexOf('/assets/aivideo-puan.js?v=f6') && H.indexOf('/assets/aivideo-puan.js?v=f6') < H.indexOf('/assets/aivideo-brif.js?v=') && H.indexOf('/assets/aivideo-brif.js?v=') < H.indexOf('/assets/aivideo.js?v=f57'), h + ' sıra');
+    for (const s of ['/assets/aivideo.js?v=f58"', '/assets/aivideo.css?v=f40"', '/assets/aivideo-arayuz.js?v=f16"', '/assets/aivideo-puan.js?v=f7"', '/assets/aivideo-puan-etiket.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['aivideo.js?v=f56"', 'aivideo.js?v=f57"', 'aivideo.css?v=f38"', 'aivideo.css?v=f39"', 'aivideo-arayuz.js?v=f14"', 'aivideo-arayuz.js?v=f15"', 'aivideo-puan.js?v=f5"', 'aivideo-puan.js?v=f6"']) assert.ok(!H.includes(s), h + ' eski ' + s);
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f16') < H.indexOf('/assets/aivideo-puan.js?v=f7') && H.indexOf('/assets/aivideo-puan.js?v=f7') < H.indexOf('/assets/aivideo-brif.js?v=') && H.indexOf('/assets/aivideo-brif.js?v=') < H.indexOf('/assets/aivideo.js?v=f58'), h + ' sıra');
   }
+});
+
+test('inceleme 2: uçuşta görünür "Kaydediliyor…" yalnız Yorumu kaydet gizliyken, aria-hidden ve canlı bölge dışında; sahne oyunda aria-busy', async () => {
+  const { P, Z } = ortam();
+  const K = P.kart({ hedef: 'film', pid: () => 4 });
+  const ks = K.kok.sinif('av-puan-kayit')[0], D = durumK(K);
+  assert.ok(ks && ks.hidden, 'başta gizli'); assert.equal(ks.getAttribute('aria-hidden'), 'true');
+  assert.ok(!ks.tum(() => true).includes(D) && ks.parentNode === K.kok && !D.tum(() => true).includes(ks), 'durum kabının dışında');
+  K.Y.dugmeler[3].click(); Z.akit();
+  assert.equal(ks.hidden, false, 'yalnız yıldız (düğme gizli): görünür meşgul bilgisi');
+  assert.equal(ks.textContent, 'Kaydediliyor…'); assert.equal(D.textContent, '', 'duyuru yok');
+  await sindir();
+  assert.equal(ks.hidden, true); assert.equal(D.textContent, 'Kaydedildi.');
+  // Yorumu kaydet görünürken bilgi düğmede: işaret gizli kalır
+  K.notEkle.click(); K.not.value = 'iyi'; K.not.tetikle('input');
+  K.kaydet.click(); Z.akit();
+  assert.equal(K.kaydet.textContent, 'Kaydediliyor…'); assert.equal(ks.hidden, true);
+  await sindir();
+  // sahne
+  const S = P.sahne({ i: 2, pid: () => 4 });
+  const sk = S.kok.sinif('av-puan-kayit')[0];
+  S.up.click(); Z.akit();
+  assert.equal(S.up.getAttribute('aria-busy'), 'true'); assert.equal(S.dn.getAttribute('aria-busy'), 'true'); assert.equal(sk.hidden, false);
+  await sindir();
+  assert.equal(S.up.getAttribute('aria-busy'), null); assert.equal(sk.hidden, true);
+  assert.equal(S.kok.sinif('av-puan-durum')[0].textContent, 'Kaydedildi.');
+  assert.equal(ortam({ EN: true }).P.kart({ hedef: 'film', pid: () => 4 }).kok.sinif('av-puan-kayit')[0].textContent, 'Saving…');
+});
+
+test('inceleme 4/6: Tekrar dene odağı yorum kaydında düğmede; kayıtlıya dönülünce hata kutusu kalkar; kirlenince eski "Kaydedildi." sessizce kalkar', async () => {
+  let kez = 0;
+  const { P, Z, cagri } = ortam({ yanit: (g) => (++kez === 2 ? { s: 500, y: { error: 'x' } } : { s: 200, y: { ok: true, puan: g } }) });
+  const K = P.kart({ hedef: 'film', pid: () => 6 });
+  const D = durumK(K);
+  K.Y.dugmeler[1].click(); Z.akit(); await sindir();
+  assert.equal(D.textContent, 'Kaydedildi.');
+  K.C.dugmeler.find((b) => b.getAttribute('data-yon') === 'eksi' && b.gorunur()).click();
+  assert.equal(D.textContent, '', 'kirlenince eski başarı metni kalkar');
+  K.kaydet.click(); await sindir();
+  assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-500');
+  D.sinif('ck-uyari__eylem')[0].childNodes[0].click(); await sindir();
+  assert.equal(cagri.length, 3); assert.deepEqual(cagri[2].etiketler.length, 1);
+  assert.equal(Dugum.odak, K.kaydet, 'odak Yorumu kaydet düğmesinde (yıldıza zıplamaz)');
+  assert.equal(D.textContent, 'Kaydedildi.');
+  // kayıtlıya dönüş: hata kutusu kalkar
+  let k2 = 0;
+  const H = ortam({ yanit: (g) => (++k2 === 2 ? { s: 500, y: { error: 'x' } } : { s: 200, y: { ok: true, puan: g } }) });
+  const K2 = H.P.kart({ hedef: 'film', pid: () => 6 });
+  K2.Y.dugmeler[4].click(); H.Z.akit(); await sindir();
+  const cip = K2.C.dugmeler.find((b) => b.getAttribute('data-yon') === 'arti' && b.gorunur());
+  cip.click(); K2.kaydet.click(); await sindir();
+  assert.equal(durumK(K2).sinif('ck-uyari').length, 1);
+  cip.click();   // kayıtlı hale döndü
+  durumK(K2).sinif('ck-uyari__eylem')[0].childNodes[0].click(); await sindir();
+  assert.equal(H.cagri.length, 2, 'eşit: istek gitmez'); assert.equal(durumK(K2).textContent, '', 'işlevsiz Tekrar dene kalmaz');
+});
+
+test('inceleme 8/9: yükleme hatası durum kutusunda (kod, eylemsiz); satır kipinde "Ayrıntı ekle" notu doğrudan açar', async () => {
+  const { P } = ortam({ yanit: () => ({ s: 503, y: { error: 'migration_pending' } }) });
+  const Dp = P.depo({ pid: 8 });
+  await Dp.yukle();
+  const D = durumK(Dp.film);
+  assert.equal(D.sinif('ck-uyari').length, 1); assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-503');
+  assert.equal(D.sinif('ck-uyari__eylem').length, 0);
+  const S = ortam().P.kart({ hedef: 'istem', satir: true, pid: () => null });
+  S.Y.dugmeler[3].click();
+  assert.equal(S.notKap.hidden, true); assert.equal(S.notEkle.hidden, false);
+  const ay = S.kok.sinif('av-puan-ayrinti')[0];
+  ay.open = true; ay.tetikle('toggle');
+  assert.equal(S.notKap.hidden, false, 'not doğrudan görünür'); assert.equal(S.notEkle.hidden, true);
+  S.sifirla(); S.Y.dugmeler[3].click();
+  assert.equal(S.notKap.hidden, true, 'sıfırlanınca yeniden aşamalı');
 });
