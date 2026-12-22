@@ -146,7 +146,7 @@ function govdeYaz(){
 function olcuSayi(n){return EN?n.toLocaleString('en-US'):String(n)}
 function olcuYaz(){kopruYenile();
   var o=$('#li-olcu'),t=metin(),n=Array.from(t).length,k=katla(t),g=k===null?0:Array.from(k).length;o.textContent='';
-  o.appendChild(el('span','li-olcu-say',olcuSayi(n)+'/'+olcuSayi(LI_MAX)+' · '+(k===null?T('tamamı görünür','all shown'):T('ilk '+olcuSayi(g)+' karakter görünür','first '+olcuSayi(g)+' shown'))));
+  o.appendChild(el('span',null,olcuSayi(n)+'/'+olcuSayi(LI_MAX)+' · '+(k===null?T('tamamı görünür','all shown'):T('ilk '+olcuSayi(g)+' karakter görünür','first '+olcuSayi(g)+' characters shown'))));
   if(n>LI_MAX)o.appendChild(el('span','uyari',T('LinkedIn sınırı 3000 karakter; kısalt.','LinkedIn’s limit is 3,000 characters; shorten it.')));
 }
 function sekmeYaz(){return koru($('#sekmeler'),sekmeYaz0)}

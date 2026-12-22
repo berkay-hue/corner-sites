@@ -57,7 +57,8 @@ test('B1-1: yükleme iskeleti kartı taklit eder — dış/iç .isk yok; sekme h
   // her görünür parça kendi parıltısını taşır: .isk olmayan isk-sat/isk-yuv yok
   assert.ok(!/class="isk-(sat|yuv)[ "]/.test(t));
   assert.match(CSS, /#d-yuk \.li-isk\{background:var\(--surface\)\}/);
-  assert.match(CSS, /\.li-isk-sekme \.isk-sat\{flex:none;width:64px\}/);
+  assert.match(CSS, /\.li-isk-sekme \.isk-sat\{flex:0 1 64px;min-width:0\}/, '320 px kartta haplar daralır, taşmaz');
+  assert.match(CSS, /\.li-isk-tepki \.isk-sat\{flex:0 1 48px;min-width:0;/);
   assert.match(CSS, /\.li-isk-tepki\{[^}]*border-top:1px solid var\(--line\)/);
 });
 
@@ -79,16 +80,16 @@ test('B2-4/B5-3: ölçü satırı kısa ("549/3000 · ilk 142 karakter görünü
   const n = Array.from(uzun).length;
   let r = olcuCalis(uzun, false);
   assert.equal(r.length, 1);
-  assert.equal(r[0][0], 'li-olcu-say');
+  assert.equal(r[0][0], null, 'sayaç sınıfsız span (kural yok)');
   assert.match(r[0][1], new RegExp('^' + n + '/3000 · ilk \\d+ karakter görünür$'));
   r = olcuCalis('Kısa metin.', false);
-  assert.deepEqual(r, [['li-olcu-say', '11/3000 · tamamı görünür']]);
+  assert.deepEqual(r, [[null, '11/3000 · tamamı görünür']]);
   r = olcuCalis('Short text.', true);
-  assert.deepEqual(r, [['li-olcu-say', '11/3,000 · all shown']]);
+  assert.deepEqual(r, [[null, '11/3,000 · all shown']]);
   const cokUzun = 'a '.repeat(1700).trim();
   r = olcuCalis(cokUzun, true);
   assert.equal(r.length, 2, 'uyarı ayrı öğe');
-  assert.match(r[0][1], /^3,399\/3,000 · first \d+ shown$/);
+  assert.match(r[0][1], /^3,399\/3,000 · first \d+ characters shown$/);
   assert.deepEqual(r[1], ['uyari', 'LinkedIn’s limit is 3,000 characters; shorten it.']);
   r = olcuCalis(cokUzun, false);
   assert.deepEqual(r[1], ['uyari', 'LinkedIn sınırı 3000 karakter; kısalt.'], 'uyarı "·" ile başlamaz');
@@ -116,24 +117,25 @@ test('C1-4: "Kuyrukta planla" görünen adı erişilebilir ad; ayrı aria-label 
   assert.ok(!YY.includes('Schedule the selected draft in the publishing queue'));
 });
 
-test('B2-5 / B2-6 / C4-3 / A1-5: dar ekran tepki satırı, "…devamını gör" ≥24, kuyruk bağlantısı 44, konu scroll-margin', () => {
+test('B2-5 / B2-6 / C4-3 / A1-5: dar ekran tepki satırı, "…devamını gör" ≥24, kuyruk bağlantısı --hedef (satır akışı korunur), konu scroll-margin', () => {
   const l1 = CSS.slice(CSS.indexOf('L1 ·'));
   assert.match(l1, /@media \(max-width:420px\)\{[^@]*\.li-tepki span\{flex-direction:column;[^}]*font:var\(--t-12-k\);white-space:nowrap\}/);
   assert.match(l1, /\.li-devam\{padding-block:var\(--s1\);margin-block:calc\(\(0 - var\(--k-1\)\) \* var\(--s1\)\)\}/);
-  assert.match(l1, /@media \(max-width:768px\),\(pointer:coarse\)\{\s*\.li-yayin \.li-yy-bag\{display:inline-flex;align-items:center;min-height:var\(--dokunma\)\}/);
+  assert.match(l1, /\n\.li-yayin \.li-yy-bag\{display:inline-block;padding-block:max\(0px,calc\(0px - var\(--hedef-pay,0px\)\)\);margin-block:min\(0px,var\(--hedef-pay,0px\)\)\}/);
+  assert.ok(!/li-yy-bag\{[^}]*(inline-flex|min-height)/.test(l1), 'paragraf içi bağlantı satır aralığını açmaz');
   assert.match(l1, /#konu\{scroll-margin-top:calc\(var\(--st-ust\) \+ var\(--g4\)\)\}/);
 });
 
-test('C1-5: forced-colors — paylaş düğmesi ve seçili kanal çipi Highlight, forced-color-adjust:none (yazı plakası yok)', () => {
+test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highlight tek birincilde), seçili kanal çipi Highlight', () => {
   const fc = CSS.slice(CSS.lastIndexOf('@media (forced-colors:active){'));
-  assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder,\.li-yayin \.btn\.li-yy-gonder:not\(:disabled\):not\(\[aria-disabled="true"\]\):hover\{forced-color-adjust:none;background:Highlight;border:2px solid Highlight;color:HighlightText\}/);
+  assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder,\.li-yayin \.btn\.li-yy-gonder:not\(:disabled\):not\(\[aria-disabled="true"\]\):hover\{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText\}/);
   assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:is\(:disabled,\[aria-disabled="true"\]\)\{forced-color-adjust:none;background:Canvas;[^}]*color:GrayText\}/);
   assert.match(fc, /\.li-yayin \.cip input:checked\+label\{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight\}/);
 });
 
 test('L1 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f14'], ['studyo-linkedin.js', 'f19'], ['studyo-linkedin-yayin.js', 'f3']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f15'], ['studyo-linkedin.js', 'f20'], ['studyo-linkedin-yayin.js', 'f4']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

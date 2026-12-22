@@ -1,5 +1,5 @@
 /* Stüdyo · LinkedIn "Yayınla / Paylaş" kartı (09.12). Yalnız / ve /en/ (LinkedIn stüdyosu): studyo-linkedin.js'in köprüsünü
-   (S.liKopru) okur; kart #li-arac (taslak araçları) ile #cubuk-not arasına kurulur, sonuç gösterilirken görünür.
+   (S.liKopru) okur; kart #cubuk-not'un (araç çubuğu iletisi) hemen sonrasına kurulur, sonuç gösterilirken görünür.
    Hızlı paylaş (API'siz, her zaman): metin panoya kopyalanır, LinkedIn paylaşım sayfası yeni sekmede açılır, seçili sekmenin eki
    varsa iner (video/belge dosyası; çok görselli karusel PDF), stok fotoğraf için "Fotoğrafı aç" bağlantısı verilir.
    Otomatik paylaş: yalnız GET /publish/jobs cevabında platforms 'linkedin' içeriyorsa görünür (iş açılır → onaya gönderilir →

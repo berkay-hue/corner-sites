@@ -285,8 +285,8 @@
 /* Faz 11 C6: <360 kart iç boşluğu */
 @media (width<360px){.lk-h-kart{padding:var(--s3) var(--s3) var(--s2)}}
 
-/* 09.12 "Yayınla / Paylaş" kartı (studyo-linkedin-yayin.js): #cubuk-not ile medya kutusu arası (L1 B4-1); yalnız belirteçler */
-.li-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:var(--s4) 0 0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);min-width:0;overflow-wrap:anywhere}
+/* 09.12 "Yayınla / Paylaş" kartı (studyo-linkedin-yayin.js): #cubuk-not ile medya kutusu arası (L1 B4-1); dikey boşluk #d-sonuc gap'inden; yalnız belirteçler */
+.li-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);min-width:0;overflow-wrap:anywhere}
 .li-yayin[hidden],.li-yayin [hidden]{display:none}
 .li-yayin p{margin:0}
 .li-yayin .li-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
@@ -334,9 +334,9 @@
 /* B1-1: yükleme iskeleti kartı taklit eder; zemin düz, parçalar (.isk) kendi parıltısını taşır */
 #d-yuk .li-isk{background:var(--surface)}
 .li-isk-sekme{display:flex;gap:var(--g2);padding-bottom:var(--s2);border-bottom:1px solid var(--line)}
-.li-isk-sekme .isk-sat{flex:none;width:64px}
+.li-isk-sekme .isk-sat{flex:0 1 64px;min-width:0}
 .li-isk-tepki{display:flex;justify-content:space-around;gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
-.li-isk-tepki .isk-sat{flex:none;width:48px;height:var(--s2)}
+.li-isk-tepki .isk-sat{flex:0 1 48px;min-width:0;height:var(--s2)}
 
 /* B2-4 / B5-3: ölçü satırı orantılı yazı, rakamlar eş genişlikte; sınır uyarısı ayrı satır (studyo.css space-between ezilir) */
 #icerik #li-olcu{align-self:center;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s1);font:var(--t-12);font-variant-numeric:tabular-nums;color:var(--ink3);text-align:center}
@@ -357,17 +357,18 @@
   .li-tepki span{flex-direction:column;gap:var(--s0);padding:var(--s1b) var(--s1);font:var(--t-12-k);white-space:nowrap}
 }
 
-/* C4-3: "Yayın kuyruğunda gör" ve yol bağlantıları dokunmatikte 44 px hedef */
-@media (max-width:768px),(pointer:coarse){
-  .li-yayin .li-yy-bag{display:inline-flex;align-items:center;min-height:var(--dokunma)}
-}
+/* C4-3: "Yayın kuyruğunda gör" ve yol bağlantıları hedefi --hedef (ince 24, kaba 44); satır içi kalır, satır akışı
+   --hedef-pay ile korunur (fiyat-plan.css .pl-not .bag kalıbı) — paragrafın satır aralığı açılmaz */
+.li-yayin .li-yy-bag{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 
 /* C1-5: forced-colors. Kök neden (ölçüldü): (1) .li-yy-gonder data-ck-birincil taşımadığı için panel.css'in
    forced-color-adjust:none kuralını almıyor; zemin Highlight, yazı HighlightText kalıyor ama yazının arkasına
    Canvas plakası çiziliyor → beyaz üstüne beyaz. (2) Seçili çipte studyo.css'teki forced Highlight kuralını, dosyada
-   daha sonra gelen aynı özgüllükteki .cip input:checked+label (--segment-secili) eziyor. Kural yalnız bu kartta. */
+   daha sonra gelen aynı özgüllükteki .cip input:checked+label (--segment-secili) eziyor. Kural yalnız bu kartta.
+   Düğme Canvas/CanvasText (panel.css .btn-ana:not([data-ck-birincil]) ile aynı): Highlight dolgu tek birincile kalır (L4'te
+   data-ck-birincil gelince panel.css'in kuralı devralır, bu satır kalkar). */
 @media (forced-colors:active){
-  .li-yayin .btn.li-yy-gonder,.li-yayin .btn.li-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{forced-color-adjust:none;background:Highlight;border:2px solid Highlight;color:HighlightText}
+  .li-yayin .btn.li-yy-gonder,.li-yayin .btn.li-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText}
   .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){forced-color-adjust:none;background:Canvas;border:2px dashed GrayText;color:GrayText}
   .li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .li-isk-sekme,.li-isk-tepki{border-color:CanvasText}
