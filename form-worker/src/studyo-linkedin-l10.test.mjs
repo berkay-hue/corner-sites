@@ -51,7 +51,10 @@ const bosListe = (s) => [...oge(s, '<div class="st-ornekler">').matchAll(/data-k
 
 /* küçük sahte öğe */
 class E {
-  constructor() { this.hidden = false; this.value = ''; this.on = {}; }
+  constructor() { this.hidden = false; this.value = ''; this.on = {}; this.at = {}; }
+  getAttribute(a) { return a in this.at ? this.at[a] : null; }
+  setAttribute(a, v) { this.at[a] = String(v); }
+  removeAttribute(a) { delete this.at[a]; }
   addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
   fire(t) { (this.on[t] || []).forEach((f) => f({ target: this })); }
 }
@@ -84,6 +87,7 @@ test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; ≥1024
   assert.ok(L10_CSS.includes('@media (max-width:1023px){#d-bos .st-ornekler{display:none}}'));
   const c = L10_CSS.match(/\.li-ornek-cipler\{([^}]+)\}/)[1];
   assert.match(c, /display:flex/); assert.match(c, /overflow-x:auto/); assert.match(c, /scroll-snap-type:x proximity/);
+  assert.match(c, /padding:calc\(var\(--odak-kalin\) \+ var\(--odak-aralik\)\) var\(--lk-k\)/, 'inceleme 3: kaydırma şeridi dikeyde kırpar; dolgu odak halkasını (kalınlık + aralık) taşır');
   const cip = L10_CSS.match(/#form \.li-ornek-cipler \.st-ornek\{([^}]+)\}/)[1];
   assert.match(cip, /flex:none/); assert.match(cip, /min-height:var\(--dokunma\)/, 'hedef ≥ 44 (kaba) / kit dokunma');
   assert.match(cip, /color:var\(--ink\)/); assert.ok(!/accent/.test(cip), 'çip amber almaz (§2.1)');
@@ -199,13 +203,20 @@ test('A1-7 SAF.konuSayacGorunur + konuSayacYaz: 240 karakterden itibaren görün
   assert.equal(SAF.konuSayacGorunur(240), true);
   assert.equal(SAF.konuSayacGorunur(300), true);
   assert.equal(SAF.konuSayacGorunur(350), true, 'aktarımdan gelen fazla metin: sayaç kırmızı ve görünür');
-  const k = new E(), s = new E(); s.hidden = true;
+  const k = new E(), s = new E(); s.hidden = true; k.setAttribute('aria-describedby', 'konu-sayac konu-hata');
   const c = { SAF, $: (x) => ({ '#konu': k, '#konu-sayac': s }[x] || null) };
   vm.createContext(c);
   vm.runInContext(govde(LI, 'function konuSayacYaz('), c);
   k.value = 'a'.repeat(120); c.konuSayacYaz(); assert.equal(s.hidden, true);
+  assert.equal(k.getAttribute('aria-describedby'), 'konu-hata', 'inceleme 6: gizli sayaç ekran okuyucuda okunmaz');
   k.value = 'a'.repeat(240); c.konuSayacYaz(); assert.equal(s.hidden, false);
+  assert.equal(k.getAttribute('aria-describedby'), 'konu-sayac konu-hata', 'görününce sayaç açıklamada, sıra aynı');
   k.value = ''; c.konuSayacYaz(); assert.equal(s.hidden, true);
+  assert.equal(k.getAttribute('aria-describedby'), 'konu-hata');
+  k.removeAttribute('aria-describedby'); c.konuSayacYaz(); assert.equal(k.getAttribute('aria-describedby'), null, 'boş açıklama yazılmaz');
+  assert.equal(SAF.sayacAciklama('konu-hata x', true), 'konu-sayac konu-hata x');
+  assert.equal(SAF.sayacAciklama('konu-sayac konu-sayac konu-hata', true), 'konu-sayac konu-hata');
+  assert.equal(SAF.sayacAciklama(null, false), '');
   const kur = govde(LI, 'function l10Kur(');
   assert.match(kur, /k\.addEventListener\('input',konuSayacYaz\)/);
   assert.match(kur, /new MO\(konuSayacYaz\)\.observe\(s,\{childList:true,characterData:true,subtree:true\}\)/, 'gözlemci yalnız metni izler (hidden yazımı döngü kurmaz)');
@@ -239,10 +250,14 @@ test('A5-3 CSS: ≤1023 yalnız .li-gonder-dugme yapışık (sonuç/hata/duvar g
   const dar = m[1];
   assert.ok(dar.includes('  #form .li-gonder{display:contents}\n'), 'dış kap kutusuz: yapışkan düğmenin sınırı form (ebeveyn kutusu değil)');
   assert.ok(dar.includes('#form .li-gonder>:not(.li-gonder-dugme){margin-top:calc(var(--s2) - var(--yaz-ara))}'), 'hak satırı/KVKK arası eski s2');
-  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:0;z-index:var(--ck-z-ust);'));
-  assert.ok(dar.includes('#form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line);box-shadow:var(--yuk-2)}'));
+  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);'), 'inceleme 2: çerez bandı açıkken düğme bandın üstünde');
+  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}'), 'inceleme 4: yapışınca çizgi, saydam kenarı aynı önekle ezer');
+  assert.ok(!/box-shadow:var\(--yuk-2\)/.test(L10_CSS), 'aşağı bakan gölge alta yapışık çubukta yok');
+  const d860 = L10_CSS.match(/@media \(max-width:860px\)\{\n([\s\S]*?)\n\}/)[1];
+  assert.ok(d860.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}'), 'inceleme 1: ≤860 düğme kendi yerindeyken de "Menü" çubuğunun üstünde');
+  assert.ok(d860.includes('#form .li-gonder-dugme[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))}'), 'yapışınca A7 dolgusu (s3 + alt çubuk + safe-area) s2 olur: sıçrama yok');
   assert.match(dar, /html:not\(:has\(\.st-onizle:is\(\[data-gorunum="sonuc"\],\[data-gorunum="hata"\],\[data-gorunum="duvar"\]\)\)\)\{scroll-padding-bottom:calc\(var\(--kontrol-b\) \+ 2 \* var\(--s2\)/);
-  assert.match(L10_CSS, /@media \(max-width:860px\)\{\n\s*html:not\(:has\([^)]+\)\)\)\{scroll-padding-bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--kontrol-b\)/, '≤860 alt "Menü" çubuğu da payda');
+  assert.match(L10_CSS, /@media \(max-width:860px\)\{\n[\s\S]*?\n\s*html:not\(:has\([^)]+\)\)\)\{scroll-padding-bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--kontrol-b\)/, '≤860 alt "Menü" çubuğu da payda');
   // dış kap (hak satırı + KVKK) dar ekranda yapışmaz
   assert.ok(!/\.li-gonder\{position:sticky|\.li-gonder\{[^}]*position:sticky/.test(dar));
   assert.ok(KURAL_CSS.includes('  #form .li-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc((0 - var(--k-1)) * var(--lk-k)) 0;padding:var(--s3) var(--lk-k);border-top:1px solid var(--line);background:var(--surface)}'));
@@ -265,9 +280,9 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|setAttribute\('style'/.test(l10));
 });
 
-test('L10 ?v: studyo-linkedin.css f32, .js f33 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L10 ?v: studyo-linkedin.css f33, .js f34 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f32'], ['studyo-linkedin.js', 'f33']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f33'], ['studyo-linkedin.js', 'f34']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

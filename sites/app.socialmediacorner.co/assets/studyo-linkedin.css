@@ -557,10 +557,11 @@
 /* ================= L10 · Form: ilk kullanım ve alanlar (liux YOL §1 L10) =================
    A1-1: ≤1023 konu boşken textarea altında üç hazır konu çipi (yatay kaydırılır; kabuğun [data-konu] işleyicisi doldurur ve odağı
    konuya verir). Konu dolunca (:placeholder-shown düşer; elle yazma, aktarım ve çip aynı yoldan) satır gizlenir. ≥1024 sağ bölmedeki
-   liste aynen, form çipleri yok; ≤1023 sağ bölmedeki aynı liste gizli (aynı üç düğme sayfada iki kez olmaz). */
+   liste aynen, form çipleri yok; ≤1023 sağ bölmedeki aynı liste gizli (aynı üç düğme sayfada iki kez olmaz).
+   Yatay kaydırılan şerit dikeyde de kırpar: dikey dolgu = odak halkası kalınlığı + aralığı, halka dört kenarda görünür (WCAG 2.4.7). */
 .li-ornek-sira{display:grid;gap:var(--s1b);min-width:0;margin-top:var(--s1)}
 .li-ornek-ad{margin:0;font:var(--t-12);color:var(--ink2)}
-.li-ornek-cipler{display:flex;gap:var(--s2);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s0) var(--lk-k);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--lk-k);scrollbar-width:none}
+.li-ornek-cipler{display:flex;gap:var(--s2);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:calc(var(--odak-kalin) + var(--odak-aralik)) var(--lk-k);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--lk-k);scrollbar-width:none}
 .li-ornek-cipler::-webkit-scrollbar{display:none}
 #form .li-ornek-cipler .st-ornek{flex:none;width:auto;max-width:min(var(--s-px280),78%);min-height:var(--dokunma);padding:var(--s1b) var(--s3);border:1px solid var(--edge);border-radius:var(--r-dugme);background:var(--surface);color:var(--ink);font:var(--t-13);text-align:left;text-wrap:balance;scroll-snap-align:start}
 #form .li-ornek-cipler .st-ornek:hover{background:var(--yuzey-hover);border-color:var(--edge)}
@@ -574,26 +575,32 @@
 /* A1-2 + N5: marka sesi seçiliyken "Yazı tarzı örneği" içinde tek satır (studyo-linkedin.js stilSesYaz) */
 .li-stil-ses{margin:0;color:var(--ink2)}
 
-/* A5-3 (§2.12): ≤1023 formda yalnız birincil düğme alta yapışık (.li-gonder-dugme; kabuk sabitGozle data-ck-sabit yazar, studyo.css A7
-   ≤860 alt "Menü" çubuğu payını ekler). Hak satırı, Turnstile, form notu ve KVKK düğmenin altında doğal yerinde (.li-gonder; ≥1024
+/* A5-3 (§2.12): ≤1023 formda yalnız birincil düğme alta yapışık (.li-gonder-dugme; kabuk sabitGozle data-ck-sabit yazar; ≤860 alt
+   "Menü" çubuğu payı aşağıda bottom'da). Hak satırı, Turnstile, form notu ve KVKK düğmenin altında doğal yerinde (.li-gonder; ≥1024
    denetçi sütunundaki yapışkan çubuk aynen). Sonuç, hata ve duvar görünümünde birincil başka yerde (L9): düğme yapışmaz. Dış kap ≤1023'te
    display:contents: yapışkan öğe ebeveyninin kutusunda kalır, kutusuz dış kapla sınır formun kendisi olur (düğme form boyunca yapışık);
    hak satırı, form notu ve KVKK arasındaki boşluk eski çubuktaki gibi s2 (form aralığı --yaz-ara geri alınır).
-   Odaklanan alan düğmenin altında kalmaz: kök kaydırma payı = (≤860 alt çubuk +) düğme çubuğu. */
+   Odaklanan alan düğmenin altında kalmaz: kök kaydırma payı = (≤860 alt çubuk +) düğme çubuğu.
+   Düğme kendi yerindeyken de alttaki örtülerin (≤860 "Menü" çubuğu + safe-area, ilk ziyarette çerez bandı) üstünde yapışır: bottom bu
+   payı taşır, sabitGozle rootMargin'i bottom'dan okur. Yapışınca studyo.css A7'nin alt çubuk dolgusu (--ck-alt-ortu) eklenmez (pay zaten
+   bottom'da): dolgu s2 kalır, çubuk yükseklik değiştirip sıçramaz. Yapışınca üst çizgi görünür (aynı önekle; saydam kenarı ezer); aşağı
+   bakan gölge alta yapışık çubukta görünmediği için yok. */
 .li-gonder-dugme{gap:0}
 @media (max-width:1023px){
   #form .li-gonder{display:contents}
   #form .li-gonder>:not(.li-gonder-dugme){margin-top:calc(var(--s2) - var(--yaz-ara))}
-  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s2) var(--lk-k);border-top:1px solid transparent;background:var(--surface)}
-  #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line);box-shadow:var(--yuk-2)}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s2) var(--lk-k);border-top:1px solid transparent;background:var(--surface)}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}
   html:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))){scroll-padding-bottom:calc(var(--kontrol-b) + 2 * var(--s2) + var(--cerez-h,0px) + var(--s4))}
 }
 @media (max-width:860px){
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px))}
+  #form .li-gonder-dugme[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))}
   html:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--kontrol-b) + 2 * var(--s2) + var(--cerez-h,0px) + var(--s4))}
 }
 @media (forced-colors:active){
   #form .li-ornek-cipler .st-ornek{border-color:ButtonText}
-  #form .li-gonder-dugme[data-ck-sabit]{border-top-color:CanvasText}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:CanvasText}
 }
 @media print{
   .li-ornek-sira{display:none}

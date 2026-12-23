@@ -137,7 +137,9 @@ var SAF=(function(){
   var KONU_SAYAC_ESIK=240;
   function konuSayacGorunur(n){return Number(n)>=KONU_SAYAC_ESIK}
   function sesOrnekVar(k){return !!(k&&Array.isArray(k.ornekler)&&k.ornekler.some(function(o){return typeof o==='string'&&o.trim()}))}
-  return {konuSayacGorunur:konuSayacGorunur,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  /* gizli sayaç ekran okuyucuda da okunmaz: describedby'dan çıkar, görününce başa döner (öteki kimlikler, ör. konu-hata, sırasıyla kalır) */
+  function sayacAciklama(a,gorunur){var l=String(a||'').split(/\s+/).filter(function(x){return x&&x!=='konu-sayac'});if(gorunur)l.unshift('konu-sayac');return l.join(' ')}
+  return {sayacAciklama:sayacAciklama,konuSayacGorunur:konuSayacGorunur,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -1364,11 +1366,12 @@ function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-ko
   birincilYaz();hataKodYaz()}
 
 /* ---- L10: form ilk kullanım ve alanlar ----
-   A1-7: #konu-sayac yalnız 240+ karakterde görünür (hidden). Kabuk sayacı her değişimde (yazma, çip, aktarım) yeniden yazar; gözlemci
+   A1-7: #konu-sayac yalnız 240+ karakterde görünür (hidden) ve yalnız o zaman #konu'nun aria-describedby'ında durur. Kabuk sayacı her değişimde (yazma, çip, aktarım) yeniden yazar; gözlemci
    o yazımı izler, böylece kabuğa dokunmadan her yol kapsanır. A1-3: amaç doluysa "Sektör, ton ve amaç" özetinde "· amaç var" (#hedef-ozet).
    N5: seçili marka sesi örnek gönderi taşıyorsa "Yazı tarzı örneği" içinde tek satır (#stil-ses); smc-ses.js seçim/kayıt/silme/hesap
    yüklemesinde #ses-sec-ozet'i yeniden yazar, gözlemci onu izler. İstem ve gövde aynen (style'ı kabuk + SMCSes.stilAl kurar). */
-function konuSayacYaz(){var k=$('#konu'),s=$('#konu-sayac');if(!k||!s)return;var g=SAF.konuSayacGorunur(k.value.length);if(s.hidden===g)s.hidden=!g}
+function konuSayacYaz(){var k=$('#konu'),s=$('#konu-sayac');if(!k||!s)return;var g=SAF.konuSayacGorunur(k.value.length);if(s.hidden===g)s.hidden=!g;
+  var a=k.getAttribute('aria-describedby')||'',v=SAF.sayacAciklama(a,g);if(v!==a){if(v)k.setAttribute('aria-describedby',v);else k.removeAttribute('aria-describedby')}}
 function hedefOzetYaz(){var h=$('#hedef'),o=$('#hedef-ozet');if(!h||!o)return;var g=!!h.value.trim();if(o.hidden===g)o.hidden=!g}
 function stilSesYaz(){var p=$('#stil-ses');if(!p)return;var k=null;try{k=window.SMCSes&&SMCSes.kaynak?SMCSes.kaynak():null}catch(e){k=null}
   var g=SAF.sesOrnekVar(k);if(p.hidden===g)p.hidden=!g}
