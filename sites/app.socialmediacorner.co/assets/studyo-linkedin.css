@@ -340,7 +340,6 @@
 
 /* B2-4 / B5-3: ölçü satırı orantılı yazı, rakamlar eş genişlikte; sınır uyarısı ayrı satır (studyo.css space-between ezilir) */
 #icerik #li-olcu{align-self:center;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s1);font:var(--t-12);font-variant-numeric:tabular-nums;color:var(--ink3);text-align:center}
-#li-olcu .uyari{font-weight:var(--w-600)}
 
 /* medya kutusu artık #d-sonuc'un çocuğu: dikey boşluk kabın gap'inden gelir */
 #d-sonuc>#li-medya{margin-top:0}
@@ -372,4 +371,35 @@
   .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){forced-color-adjust:none;background:Canvas;border:2px dashed GrayText;color:GrayText}
   .li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .li-isk-sekme,.li-isk-tepki{border-color:CanvasText}
+}
+
+/* ================= L2 · Kısalt/Uzat/Ton dürüst durumlar (23.12) =================
+   Araç çubuğunun hemen altı: tek satır (#li-arac-not: hak notu ya da kilit nedeni) + tek durum kutusu (#li-arac-durum:
+   3000 üstü uyarısı ya da refine hatası, kit ck-uyari). Meşgul düğmede dönen yay; Ton menüsü kit açılırı. */
+#d-sonuc>.li-arac-not{align-self:center;max-width:60ch;margin:0;text-align:center;font-variant-numeric:tabular-nums}
+#d-sonuc>.li-arac-not.st-neden{color:var(--ink2)}
+#d-sonuc>.li-arac-durum{margin:0}
+#d-sonuc>.li-arac-durum .ck-uyari__eylem{margin-top:var(--s1)}
+/* B5-2: kartta paylaş düğmesinin hemen üstündeki neden satırı */
+.li-yayin .li-yy-uzun{margin:0;color:var(--ink2)}
+#li-arac .ikon.li-don{animation:st-don var(--sure-1000) linear infinite}
+
+/* B4-5: Ton menüsü — çubuk alta yapışık (≥769) olduğundan panel yukarı açılır; seçili ton nötr (✓ + kalın, renk --ink) */
+#li-tm .li-ton-panel{top:auto;bottom:calc(100% + var(--s2));min-width:var(--s-px180);transform-origin:bottom right}
+#li-tm .li-ton-panel--alt{top:calc(100% + var(--s2));bottom:auto;transform-origin:top right}
+#li-tm .ck-acilir__oge{font:var(--t-14-o);color:var(--ink2)}
+#li-tm .ck-acilir__oge[aria-current="true"]{font-weight:var(--w-600);color:var(--ink)}
+#li-tm .li-ton-isaret{flex:none;width:var(--ikon-s);height:var(--ikon-s);visibility:hidden}
+#li-tm .ck-acilir__oge[aria-current="true"] .li-ton-isaret{visibility:visible}
+#li-tm .ck-acilir__oge[aria-disabled="true"]{cursor:not-allowed}
+#li-ton[aria-expanded="true"]{background:var(--yuzey-hover)}
+#li-ton[aria-expanded="true"] .st-rf-ok{transform:rotate(180deg)}
+@media (max-width:520px){
+  /* dar ekranda üç araç tek satır: Ton yalnız adını gösterir, seçili ton menüde ✓ ile */
+  #li-arac #li-ton{width:100%}
+  #li-ton .li-ton-deger{display:none}
+}
+@media (forced-colors:active){
+  #li-tm .ck-acilir__oge[aria-current="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  #li-ton[aria-expanded="true"]{border-color:Highlight}
 }

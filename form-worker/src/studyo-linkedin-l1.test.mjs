@@ -66,7 +66,7 @@ test('B1-1: yükleme iskeleti kartı taklit eder — dış/iç .isk yok; sekme h
 function olcuCalis(metin, en) {
   const kutu = { cocuk: [], set textContent(v) { this.cocuk = []; }, appendChild(x) { this.cocuk.push(x); } };
   const c = {
-    EN: en, KAT: 210, LI_MAX: 3000, kopruYenile() {}, metin: () => metin, $: () => kutu,
+    EN: en, KAT: 210, LI_MAX: 3000, kopruYenile() {}, aracYaz() {}, metin: () => metin, $: () => kutu,
     T: (a, b) => (en ? b : a), el: (tag, cls, txt) => ({ tag, cls, txt }),
   };
   vm.createContext(c);
@@ -75,7 +75,7 @@ function olcuCalis(metin, en) {
   return kutu.cocuk.map((x) => [x.cls, x.txt]);
 }
 
-test('B2-4/B5-3: ölçü satırı kısa ("549/3000 · ilk 142 karakter görünür"), sınır uyarısı ayrı satırda; EN binlik ayraçlı', () => {
+test('B2-4/B5-3: ölçü satırı kısa ("549/3000 · ilk 142 karakter görünür"); sınır uyarısı ölçüde değil (L2 B5-1: araç kutusunda); EN binlik ayraçlı', () => {
   const uzun = 'Geçen çeyrek 40 müşterimizden 9’unu kaybettik. ' + 'Rakamı ilk gördüğümde suçu fiyata attım ve sonra ayrılan her müşteriyle konuştuk. '.repeat(6);
   const n = Array.from(uzun).length;
   let r = olcuCalis(uzun, false);
@@ -88,11 +88,11 @@ test('B2-4/B5-3: ölçü satırı kısa ("549/3000 · ilk 142 karakter görünü
   assert.deepEqual(r, [[null, '11/3,000 · all shown']]);
   const cokUzun = 'a '.repeat(1700).trim();
   r = olcuCalis(cokUzun, true);
-  assert.equal(r.length, 2, 'uyarı ayrı öğe');
+  assert.equal(r.length, 1, 'L2 B5-1/B5-2: sınır uyarısı ölçü satırında tekrar edilmez (tek uyarı #li-arac-durum)');
   assert.match(r[0][1], /^3,399\/3,000 · first \d+ characters shown$/);
-  assert.deepEqual(r[1], ['uyari', 'LinkedIn’s limit is 3,000 characters; shorten it.']);
   r = olcuCalis(cokUzun, false);
-  assert.deepEqual(r[1], ['uyari', 'LinkedIn sınırı 3000 karakter; kısalt.'], 'uyarı "·" ile başlamaz');
+  assert.equal(r.length, 1);
+  assert.match(govde(LI, 'function olcuYaz('), /aracYaz\(\);\n\}$/, 'ölçü her değişimde araç durumunu yeniler');
   // CSS: orantılı yazı + tabular-nums, sütun (studyo.css space-between ezilir)
   assert.match(CSS, /#icerik #li-olcu\{[^}]*flex-direction:column[^}]*justify-content:flex-start[^}]*font:var\(--t-12\);font-variant-numeric:tabular-nums/);
 });
@@ -127,15 +127,16 @@ test('B2-5 / B2-6 / C4-3 / A1-5: dar ekran tepki satırı, "…devamını gör" 
 });
 
 test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highlight tek birincilde), seçili kanal çipi Highlight', () => {
-  const fc = CSS.slice(CSS.lastIndexOf('@media (forced-colors:active){'));
+  const c15 = CSS.slice(CSS.indexOf('C1-5: forced-colors'));
+  const fc = c15.slice(c15.indexOf('@media (forced-colors:active){')); // L1 bloğu (L2'nin forced bloğu sonra gelir)
   assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder,\.li-yayin \.btn\.li-yy-gonder:not\(:disabled\):not\(\[aria-disabled="true"\]\):hover\{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText\}/);
   assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:is\(:disabled,\[aria-disabled="true"\]\)\{forced-color-adjust:none;background:Canvas;[^}]*color:GrayText\}/);
   assert.match(fc, /\.li-yayin \.cip input:checked\+label\{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight\}/);
 });
 
-test('L1 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
+test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f15'], ['studyo-linkedin.js', 'f20'], ['studyo-linkedin-yayin.js', 'f4']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f16'], ['studyo-linkedin.js', 'f21'], ['studyo-linkedin-yayin.js', 'f5']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

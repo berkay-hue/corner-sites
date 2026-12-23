@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f23">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f14">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f15">
+<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f16">
 </head>
 <body>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -193,9 +193,11 @@
               <span class="st-arac-ayr" aria-hidden="true"></span>
               <button type="button" class="btn st-rf" data-op="shorten"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h6M14 12h6M7 9l3 3-3 3M17 9l-3 3 3 3"/></svg><span>Shorten</span></button>
               <button type="button" class="btn st-rf" data-op="lengthen"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg><span>Lengthen</span></button>
-              <details class="st-ton" id="li-tm"><summary class="btn st-rf"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Tone</span><svg class="ikon st-rf-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="st-ton-menu"><button type="button" data-op="tone" data-ton="samimi">Friendly</button><button type="button" data-op="tone" data-ton="profesyonel">Professional</button><button type="button" data-op="tone" data-ton="ogretici">Educational</button><button type="button" data-op="tone" data-ton="cesur">Bold</button></div></details>
+              <div class="ck-acilir st-ton" id="li-tm"><button type="button" class="btn st-rf" id="li-ton" data-ck-acilir data-ck-acilir-liste aria-controls="li-ton-menu"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Tone<span class="li-ton-deger">: Friendly</span></span><svg class="ikon st-rf-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><div class="ck-acilir__panel li-ton-panel" id="li-ton-menu" hidden><ul class="ck-acilir__liste"><li><button type="button" class="ck-acilir__oge" data-op="tone" data-ton="samimi"><svg class="ikon li-ton-isaret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 10 17.5 19 7"/></svg><span>Friendly</span></button></li><li><button type="button" class="ck-acilir__oge" data-op="tone" data-ton="profesyonel"><svg class="ikon li-ton-isaret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 10 17.5 19 7"/></svg><span>Professional</span></button></li><li><button type="button" class="ck-acilir__oge" data-op="tone" data-ton="ogretici"><svg class="ikon li-ton-isaret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 10 17.5 19 7"/></svg><span>Educational</span></button></li><li><button type="button" class="ck-acilir__oge" data-op="tone" data-ton="cesur"><svg class="ikon li-ton-isaret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 10 17.5 19 7"/></svg><span>Bold</span></button></li></ul></div></div>
               <button type="button" class="btn btn-hafif" id="li-geri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
             </div>
+          <p class="ipucu li-arac-not" id="li-arac-not">Edits don’t use credits.</p>
+          <div class="li-arac-durum" id="li-arac-durum" hidden></div>
           <p class="st-cubuk-not not" id="cubuk-not" role="status"></p>
           <div class="li-medya" id="li-medya" role="group" aria-labelledby="li-medya-ad">
             <p class="li-medya-ad" id="li-medya-ad">Post media</p>
@@ -453,8 +455,8 @@
 <script src="/assets/hak-cip.js?v=f19" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f23" defer></script>
 <script src="/assets/ust-hesap.js?v=f25" defer></script>
-<script src="/assets/studyo-linkedin.js?v=f20" defer></script>
-<script src="/assets/studyo-linkedin-yayin.js?v=f4" defer></script>
+<script src="/assets/studyo-linkedin.js?v=f21" defer></script>
+<script src="/assets/studyo-linkedin-yayin.js?v=f5" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>
 </html>
