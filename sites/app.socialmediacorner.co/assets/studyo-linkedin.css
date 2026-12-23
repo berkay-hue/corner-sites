@@ -89,7 +89,6 @@
   #li-arac #li-kopya,#li-arac #li-duzenle{flex:1 1 calc(50% - var(--s2))}
   #li-arac .btn.st-rf{flex:1 1 0;padding:0 var(--s2)}
   #li-arac .st-ton{flex:1 1 0}
-  #li-arac .st-ton>summary{width:100%}
 }
 @media (max-width:360px){
   .li-ek-kutular{grid-template-columns:1fr}

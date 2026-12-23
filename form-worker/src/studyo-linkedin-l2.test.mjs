@@ -100,7 +100,7 @@ function ortam(o = {}) {
   D.kutu.hidden = true; D.kutu.className = 'li-arac-durum';
   const istek = [], duyuru = [];
   let cevap = o.cevap || (() => Promise.resolve({ text: 'kısa' }));
-  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: null };
+  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: null, tonlar: [] };
   const c = {
     EN: !!o.en, LI_MAX: 3000, SAF, st, d: { createElementNS: (ns, t) => new E(t) }, document: { getElementById: () => null },
     T: (a, b) => (o.en ? b : a), ACI: { hikaye: 1 }, localStorage: { getItem: () => '' },
@@ -160,7 +160,7 @@ test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzen
   assert.equal(D.kutu.className, 'li-arac-durum ck-uyari ck-uyari--uyari');
   assert.equal(D.kutu.getAttribute('data-tur'), 'uzun');
   const p = D.kutu.tum();
-  assert.equal(p.find((x) => x.cls.has('ck-uyari__baslik')).textContent, 'Metin 3310 karakter; LinkedIn en çok 3000 kabul eder.');
+  assert.equal(p.find((x) => x.cls.has('ck-uyari__baslik')).textContent, 'Metin 3310 karakter; LinkedIn en çok 3000 karakter kabul eder.');
   const m = p.find((x) => x.id === 'li-arac-durum-metin');
   assert.equal(m.textContent, '3000 karakteri aşan metin otomatik kısaltılamaz; önce elle kısalt.');
   assert.equal(D.not.hidden, true, 'hak notu ve neden satırı gizli: sayfada tek uyarı');
@@ -183,7 +183,7 @@ test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzen
   assert.equal(D.not.hidden, false);
   // EN binlik ayraç
   const e = ortam({ metin: uzun, en: true }); e.c.aracYaz();
-  assert.match(e.D.kutu.textContent, /^The text is 3,310 characters; LinkedIn accepts at most 3,000\.Text over 3,000 characters can’t be shortened automatically; shorten it by hand first\.Edit$/);
+  assert.match(e.D.kutu.textContent, /^The text is 3,310 characters; LinkedIn accepts at most 3,000 characters\.Text over 3,000 characters can’t be shortened automatically; shorten it by hand first\.Edit$/);
 });
 
 test('B4-2: meşgulde basılan düğmenin etiketi aynı, simgesi dönen yay; kardeşler + Ton aria-disabled; neden metni işe göre; bitince eski simge', async () => {
@@ -272,6 +272,46 @@ test('B4-3: limit / trial_ended --uyari ve eylemsiz; sekme değişince hata kutu
   assert.match(LI, /goster:function\(r,q,o\)\{[\s\S]*?hataSil\(\);kartBas\(\);/);
 });
 
+test('inceleme: gün sekme açıkken dönerse Kısalt/Ton basılınca kilit gösterilir ve neden BİR KEZ duyurulur; istek yok', async () => {
+  const { c, D, istek, duyuru } = ortam({ son: '2020-01-01' });
+  // araçlar henüz açık görünür (aracYaz hiç çağrılmadı)
+  assert.equal(D.kisalt.getAttribute('aria-disabled'), null);
+  c.refine('shorten', null, D.kisalt);
+  await bekle();
+  assert.equal(istek.length, 0);
+  assert.equal(D.kisalt.getAttribute('aria-disabled'), 'true', 'kilit şimdi görünür');
+  assert.deepEqual(duyuru, ['Kısalt, Uzat ve Ton bugün bir taslak yazdıktan sonra açılır.'], 'canlı bölge boş kalmaz');
+  // 3000 üstü kilitte duyuru kutu metnidir
+  const u = ortam({ metin: 'a'.repeat(3100) }); u.c.refine('lengthen', null, u.D.uzat); await bekle();
+  assert.equal(u.istek.length, 0);
+  assert.deepEqual(u.duyuru, ['3000 karakteri aşan metin otomatik kısaltılamaz; önce elle kısalt.']);
+  // Ton tetikleyicisi açılmadan önce kilidi tazeler; yeni kilitlendiyse duyurur
+  const k = govde(LI, 'function tonKapali(');
+  assert.match(k, /var once=tt\.getAttribute\('aria-disabled'\)==='true';aracYaz\(\);/);
+  assert.match(k, /if\(!once\)S\.durum\(kilitNeden\(kilitAl\(\)\)\)/);
+  // sekmeye/pencereye dönüşte kilit önceden tazelenir
+  assert.match(LI, /d\.addEventListener\('visibilitychange',function\(\)\{if\(!d\.hidden&&st\.ds\.length\)aracYaz\(\)\}\);/);
+  assert.match(LI, /window\.addEventListener\('focus',function\(\)\{if\(st\.ds\.length\)aracYaz\(\)\}\);/);
+});
+
+test('inceleme: Ton sekme başına (st.tonlar); refine tonu yalnız seçili sekmeye yazar, geri al önceki tonu da geri koyar; sekme değişince etiket yenilenir', async () => {
+  const { c, D, st } = ortam();
+  c.refine('tone', 'cesur', D.ton); await bekle();
+  assert.equal(st.tonlar[0], 'cesur');
+  assert.equal(st.onceki.ton, undefined, 'önceki ton (üretimdeki) geri al için saklı');
+  assert.equal(st.tonlar[1], undefined, 'diğer sekmeye dokunulmaz');
+  assert.ok(!/st\.ton[^l]/.test(LI), 'genel st.ton kalmadı');
+  assert.match(govde(LI, 'function tonYaz('), /var cur=st\.tonlar\[st\.i\]\|\|\(st\.q&&st\.q\.tone\)\|\|'samimi';/);
+  assert.match(govde(LI, 'function sec('), /olcuYaz\(\);tonYaz\(\);/);
+  assert.match(LI, /\$\('#li-geri'\)\.addEventListener\('click',function\(\)\{if\(!st\.onceki\)return;st\.ds\[st\.onceki\.i\]\.text=st\.onceki\.text;var i=st\.onceki\.i;st\.tonlar\[i\]=st\.onceki\.ton;/);
+  assert.match(LI, /st\.onceki=\{i:st\.i,text:x\.text,ton:st\.tonlar\[st\.i\]\}/, 'kanca değişimi de tonu korur');
+  assert.match(LI, /goster:function\(r,q,o\)\{\s*st\.q=q;st\.tonlar=\[\];/);
+});
+
+test('inceleme: elle düzenleme başlayınca eski refine hatası (Tekrar dene) kalkar', () => {
+  assert.match(LI, /\$\('#li-duzen'\)\.addEventListener\('input',function\(\)\{if\(st\.ds\[st\.i\]\)st\.ds\[st\.i\]\.text=this\.value;hataSil\(\);olcuYaz\(\)\}\);/);
+});
+
 /* ---------- işaretleme, CSS, kart ---------- */
 test('B4-5: Ton menüsü kit açılırı (data-ck-acilir + data-ck-acilir-liste), <details> yok; 4 öğe ✓ simgeli; etiket "Ton: Samimi" (TR + EN)', () => {
   for (const [ad, s, et, tonlar] of [['TR', TR, 'Ton', ['Samimi', 'Profesyonel', 'Öğretici', 'Cesur']], ['EN', EN, 'Tone', ['Friendly', 'Professional', 'Educational', 'Bold']]]) {
@@ -350,9 +390,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2 ?v: studyo-linkedin.css f16, .js f21, -yayin.js f5 (TR + EN tek sürüm)', () => {
+test('L2 ?v: studyo-linkedin.css f17, .js f22, -yayin.js f6 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f16'], ['studyo-linkedin.js', 'f21'], ['studyo-linkedin-yayin.js', 'f5']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f17'], ['studyo-linkedin.js', 'f22'], ['studyo-linkedin-yayin.js', 'f6']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
