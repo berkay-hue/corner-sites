@@ -190,7 +190,7 @@ test("F11d-5 İstemi geliştir: yaratıcıda brif tarzı Stil'e yazılmaz, Geri 
   assert.equal(yr.o.tarz.value, "minimal", "Geri al (b===onceki) önceki Stil değerini yazar");
   assert.equal(yr.konu.value, "eski");
   assert.ok(BAS.includes("function geriYukle(){if(!onceki)return;doldur(onceki);onceki=null;"), "geri al doldur(onceki) ile, onceki sonra sıfırlanır");
-  assert.ok(BAS.includes("onceki=anlik();var an=doldur(b,true);ay.open=true;if(puIst){puIst.sifirla();puIst.kok.hidden=false}gelOk("));
+  assert.ok(BAS.includes("onceki=anlik();var an=doldur(b,true);AR.ayrintiOzet(sm,aiSay(b),EN);if(puIst){puIst.sifirla();puIst.kok.hidden=false}gelOk("), "AX15 (A 3.2): Ayrıntılar kendiliğinden açılmaz, özet AI doldurdu (n alan)");
 });
 
 /* ---------- 4) plan gövdesi ---------- */

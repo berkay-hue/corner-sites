@@ -89,8 +89,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f16",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f79", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f2", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f60", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f6", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f26", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
+    "aivideo.js": "f80", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f2", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f61", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f6", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f27", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f3",
@@ -113,7 +113,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
-    "aivideo-brif.js": "f8",
+    "aivideo-brif.js": "f9",
     /* UX bölüm 3: Ayrıntılar üç fieldset + kit kontrolleri (brif önünde, aivideo.js öncesi) */
     "aivideo-ayrinti.js": "f4",
     /* UX bölüm 9: düzenleyici sol sütun sekmeleri (Görünüm · Ses · Dışa aktar) + kısa Seslendirme satırı (aivideo.js öncesi) */
@@ -121,7 +121,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f11", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
-    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f11",
+    "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f12",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };

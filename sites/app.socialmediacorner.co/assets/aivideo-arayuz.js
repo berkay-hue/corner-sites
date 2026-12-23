@@ -379,6 +379,12 @@
     ac(o.acik !== false);
     return { kok: k, ac, acik: () => acik, yaz };
   }
+  /* tasmaYaz(k): yatay kayan şeridin kenar solması, kit sekmeleriyle aynı sözleşme: data-tasma="sag|sol|iki" (yoksa öznitelik yok).
+     AX15: ilerle ve örnek çipleri (ornekCip) ortak kullanır; yalnız değer değişince yazar. */
+  function tasmaYaz(k) {
+    const g = k.clientWidth, sol = k.scrollLeft > 1, sag = k.scrollLeft + g < k.scrollWidth - 1, v = !g ? '' : sol && sag ? 'iki' : sol ? 'sol' : sag ? 'sag' : '';
+    if (v) { if (k.getAttribute('data-tasma') !== v) k.setAttribute('data-tasma', v); } else if (k.getAttribute('data-tasma') != null) k.removeAttribute('data-tasma');
+  }
   /* ilerle({EN, git}) → { kok: ol.av-ilerle, kur(kareler, toplam, etiket), sec(n) → değişti mi }
      Her sahne bir düğme; genişlik --av-pay (kare/toplam). sec yalnız sahne değişince yazar (oynatma döngüsünde ucuz).
      AX13 (A 7.5): bölme en az 44 px (aivideo.css); sığmayınca şerit yatay kayar, kenar solması kit sekmeleriyle aynı sözleşme:
@@ -389,10 +395,7 @@
     k.setAttribute('aria-label', EN ? 'Scene progress' : 'Sahne ilerlemesi');
     let D = [], aktif = -1;
     function odakla(i) { if (D[i]) D[i].focus(); }
-    function tasma() {
-      const g = k.clientWidth, sol = k.scrollLeft > 1, sag = k.scrollLeft + g < k.scrollWidth - 1, v = !g ? '' : sol && sag ? 'iki' : sol ? 'sol' : sag ? 'sag' : '';
-      if (v) { if (k.getAttribute('data-tasma') !== v) k.setAttribute('data-tasma', v); } else if (k.getAttribute('data-tasma') != null) k.removeAttribute('data-tasma');
-    }
+    const tasma = () => tasmaYaz(k);
     let elle = -Infinity; const ELLE_MS = 1500, simdi = () => Date.now();
     function ortala(b) {
       if (!b || simdi() - elle < ELLE_MS || !(k.scrollWidth > k.clientWidth) || typeof k.getBoundingClientRect !== 'function') return;
@@ -615,10 +618,12 @@
       tg.setAttribute('aria-label', calis ? T('Örneği duraklat', 'Pause sample') : T('Örneği oynat', 'Play sample'));
     }
     function gizDegisti() { if (fig.isConnected === false) { kapat(); return; } if (!gorunur()) dur(); else if (calis) basla(); }
-    if (!film) { fig.hidden = true; return { kok: fig, kapat() {}, calisiyor: () => false, bekle: () => null }; }
+    if (!film) { fig.hidden = true; return { kok: fig, kapat() {}, calisiyor: () => false, bekle: () => null, oynat() {} }; }
     t = K[0] ? (K[0].kare / 30) * 0.7 : 0; ciz();
     if (M.fontlarHazir) M.fontlarHazir().then(() => { if (!id) ciz(); }, () => {});
-    tg.addEventListener('click', () => { calis = !calis; if (calis) basla(); else dur(); yaz(); });
+    /* AX15: oynat(v) dışarıdan oynatır/durdurur (dar ekranda "Örneği oynat" açılırı); düğme etiketi aynı yerden yazılır */
+    function oynat(v) { calis = !!v && !!raf; if (calis) basla(); else dur(); yaz(); }
+    tg.addEventListener('click', () => oynat(!calis));
     if (B.addEventListener) B.addEventListener('visibilitychange', gizDegisti);
     let mo = null;
     if (o.kap && kok.MutationObserver) { mo = new kok.MutationObserver(gizDegisti); mo.observe(o.kap, { attributes: true, attributeFilter: ['hidden'] }); }
@@ -638,7 +643,66 @@
     }
     yaz(); if (calis) basla();
     acikOrnek = { kapat };
-    return { kok: fig, kapat, calisiyor: () => !!id, gizDegisti, bekle };
+    return { kok: fig, kapat, calisiyor: () => !!id, gizDegisti, bekle, oynat };
+  }
+  /* AX15 (YOL av2ux A 2.2b): ornekKatla(orn, {EN, mq}) → details.st-acilir.av-ornek-ac > summary ("Örneği oynat") + örnek figürü.
+     mq ((max-width:560px)) eşleşirken açılır kapalı başlar: 9:16 film ilk ekranı kaplamaz, tek satır kalır. Açılınca film oynar,
+     kapanınca durur. Geniş ekranda açılır hep açık ve özet CSS ile gizli (data-av-genis): film eskisi gibi görünür (AX12 bekleme dahil).
+     mq değişince durum yeniden kurulur. Ağ ve stil yok; yalnız open/öznitelik. */
+  function ornekKatla(orn, o) {
+    const EN = !!(o && o.EN), mq = o && o.mq ? o.mq : null;
+    const det = el('details', 'st-acilir av-ornek-ac'), sm = el('summary', null, EN ? 'Play the sample' : 'Örneği oynat');
+    sm.appendChild(el('span', 'st-ozet', EN ? 'See how AI Video plays' : 'AI Video böyle oynar'));
+    det.appendChild(sm); det.appendChild(orn.kok);
+    if (orn.kok.hidden) det.hidden = true;
+    let dar = null;
+    function kur() {
+      const v = !!(mq && mq.matches);
+      if (v === dar) return;
+      dar = v; det.open = !v;
+      if (v) { det.removeAttribute('data-av-genis'); if (orn.oynat) orn.oynat(false); } else det.setAttribute('data-av-genis', '');
+    }
+    det.addEventListener('toggle', () => { if (!dar) { if (!det.open) det.open = true; return; } if (orn.oynat) orn.oynat(det.open); });
+    if (mq) { if (typeof mq.addEventListener === 'function') mq.addEventListener('change', kur); else if (typeof mq.addListener === 'function') mq.addListener(kur); }
+    kur();
+    return det;
+  }
+  /* AX15 (A 2.2a): ornekCip({EN, sec}) → div.av-ornek-cipler: alan boşken textarea'nın hemen altında tek satır, yatay kayan üç örnek
+     (SMC btn-cizgi, 44 px; amber yok). Görünür kısa etiket "Dene:" (alanın "Örnek: …" ipucuyla karışmasın); grubun adı kart listesiyle
+     aynı "Bir örnekle dene" (aria-label, kısa etiket ekran okuyucudan gizli). Çağıran alan dolunca kok.hidden yazar (ilk
+     karakter); ≥1024'te CSS gizler, kart listesi (ornekler) orada kalır. Kenar solması tasmaYaz (kaydırma + boyut değişince). */
+  function ornekCip(o) {
+    const EN = !!o.EN, k = el('div', 'av-ornek-cipler'), b0 = el('span', 'av-ornek-cip-baslik', EN ? 'Try:' : 'Dene:');
+    b0.setAttribute('aria-hidden', 'true'); k.appendChild(b0);
+    k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Try an example' : 'Bir örnekle dene');
+    ORNEKLER.forEach(x => {
+      const konu = EN ? x[2] : x[1], b = el('button', 'btn btn-cizgi av-ornek-cip', konu); b.type = 'button'; b.setAttribute('data-konu', konu);
+      b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
+      k.appendChild(b);
+    });
+    const g = () => tasmaYaz(k);
+    k.addEventListener('scroll', g, { passive: true });
+    const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(g) : null; if (RO) RO.observe(k);
+    return k;
+  }
+  /* AX15 (A-5): projeGit({EN, n, ac}) → { kok: button.btn.btn-metin.av-projeler-git, say(n) }: textarea'nın üstünde "Projeler (n)" (› CSS'te,
+     ekran okuyucuya okunmaz). Yalnız cihazda kayıt varken görünür (n > 0); ac() Projeler ekranını açar ("Taslak aç" ile aynı yer). */
+  function projeGit(o) {
+    const EN = !!o.EN, b = el('button', 'btn btn-metin av-projeler-git'); b.type = 'button';
+    b.addEventListener('click', () => { if (o.ac) o.ac(); });
+    function say(n) { const x = Number(n) > 0 ? Math.floor(Number(n)) : 0; b.textContent = (EN ? 'Projects' : 'Projeler') + ' (' + x + ')'; b.hidden = !x; }
+    say(o.n);
+    return { kok: b, say };
+  }
+  /* AX15 (A 3.2): ayrintiOzet(sm, n, EN): İstemi geliştir / gönderiden brif Ayrıntılar'ı kendiliğinden açmaz; ne yaptığı özetin
+     alt satırında yazar: n > 0 → "AI doldurdu (n alan)" + data-av-ai; n = 0 (Geri al) → ilk metin geri gelir. */
+  function ayrintiOzet(sm, n, EN) {
+    const s = sm && sm.querySelector ? sm.querySelector('.st-ozet') : null;
+    if (!s) return;
+    if (s.avIlk == null) s.avIlk = s.textContent;
+    const x = Number(n) > 0 ? Math.floor(Number(n)) : 0;
+    s.textContent = !x ? s.avIlk : EN ? 'Filled by AI (' + x + (x === 1 ? ' field)' : ' fields)') : 'AI doldurdu (' + x + ' alan)';
+    if (x) sm.setAttribute('data-av-ai', ''); else sm.removeAttribute('data-av-ai');
   }
   /* basIzgara(s, sag) → başlangıç bölümünü iki sütuna böler: h2 kalır, geri kalanlar sola (.av-bas-sol), sag sağa */
   function basIzgara(s, sol, sag) {
@@ -1037,5 +1101,5 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet };
 });

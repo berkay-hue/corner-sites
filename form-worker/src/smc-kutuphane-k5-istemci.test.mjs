@@ -681,7 +681,7 @@ test("?v + CSP: iki AI Video sayfası aivideo-klip f7 + aivideo-klip-arayuz f9; 
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.ok(h.includes('<script src="/assets/aivideo-klip.js?v=f7" defer></script>'), p);
-    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f11" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/aivideo-klip-arayuz.js?v=f12" defer></script>'), p);
     assert.ok(!/aivideo-klip\.js\?v=f[0-5]"/.test(h) && !/aivideo-klip-arayuz\.js\?v=f[0-7]"/.test(h), p);
   }
   const av = oku("assets/aivideo.js");

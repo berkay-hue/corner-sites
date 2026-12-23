@@ -109,7 +109,8 @@
     /* ---------- plan formu: "Gerçek video" anahtarı (Yaratıcı kipte, bayrak açıkken; varsayılan kapalı) ---------- */
     var an = null;
     function anahtar() {
-      var kap = el('div', 'av-klip-anahtar'), l = el('label', 'onay'), i = el('input');
+      /* AX15 (A 6.2): kit ck-onay doğrudan (önceden yerel label.onay, kitlestir sonradan çeviriyordu) */
+      var kap = el('div', 'av-klip-anahtar'), l = el('label', 'ck-onay'), i = el('input');
       i.type = 'checkbox'; i.checked = false;
       l.appendChild(i); l.appendChild(el('span', null, T('Gerçek video (Pexels)', 'Real video (Pexels)')));
       kap.appendChild(l);

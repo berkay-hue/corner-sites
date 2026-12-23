@@ -128,7 +128,7 @@ test('F15 bağlantılar: mesgulYap kilitler (geliştirmede KB.g), bitir açar, y
   assert.ok(kes(B, 'function mesgulYap(b,G){').endsWith('iptal.hidden=false;kilit(true,b===gel?KB.g:KB.u)}'), 'mesgulYap kilitler');
   assert.ok(kes(B, 'function bitir(){').endsWith(';kilit(false)}'), 'bitir kilidi açar');
   assert.ok(B.includes('iptal.hidden=true;kb.textContent=KB.k;'), 'K2: kod aşamasında kilit sürer, yalnız bilgi değişir');
-  assert.ok(B.includes('ornK=AR.ornekler({EN:EN,sec:function(k){if(mesgul)return;'), 'örnek döşemesi kilitliyken istemi değiştirmez');
+  assert.ok(B.includes('function ornSec(k){if(mesgul)return;') && B.includes('ornK=AR.ornekler({EN:EN,sec:ornSec})') && B.includes('AR.ornekCip({EN:EN,sec:ornSec})'), 'örnek döşemesi ve çipi kilitliyken istemi değiştirmez (AX15: ortak ornSec)');
   assert.ok(B.includes('function(){if(!mesgul)acBoya(b,t,function(){return mesgul})}'), 'son proje düğmesi kilitliyken açılmaz (ertelenen açılışta da yeniden bakılır)');
   assert.ok(B.includes('function(){if(mesgul)return;if(!w.indexedDB)'), 'taslaklar düğmesi kilitliyken açılmaz');
   assert.ok(B.includes("el('p','ipucu av-kilit-bilgi')"), 'bilgi satırı');
