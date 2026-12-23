@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f66" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p18" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p19" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,7 +138,7 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p13"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p14"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
@@ -1196,4 +1196,87 @@ test("AX1 inceleme 6: Geri al AI Video sekmesindeyken önce Viral Pro sekmesine 
   dugmeX(D.panel, M.yeni)[0].click(); await tik();
   D.toastlar[1].o.eylemFn();
   assert.equal(D.vpSekme.tik, 1, "görünür panelde sekme tıklanmaz");
+});
+
+// ---- AX3 (2. tur YOL): tek ölçü sütunu (C08-1, D03-1, C06-2), 390'da yapışkan birincil (D01-1, C03-3), Ayrıntılar hedefi (D01-6), alan hatası zemini (C03-6) ----
+const AX3_CSS = () => oku("assets/aivideo-pro.css");
+const ax3Dar = css => { const i = css.indexOf("/* ---------- AX3 (p14)"); assert.ok(i > 0, "AX3 bölümü dosya sonunda"); const b = css.slice(i); const m = b.indexOf("@media (max-width:860px){"); assert.ok(m > 0); return b.slice(m, b.indexOf("\n}", m)); };
+const AV_ALT_OFSET = "bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)))";
+
+test("AX3 C08-1/D03-1/C06-2: gövde tek --olcu sütunu; form, sonuç kartı, hata ve sınır kutuları gövdenin doğrudan çocuğu (sütunu doldurur) (TR/EN)", async () => {
+  const css = AX3_CSS();
+  assert.ok(css.includes("#avp-panel>.avp-govde{width:100%;max-width:var(--olcu)}"), "tek ölçü kuralı");
+  assert.ok(css.includes(".avp-govde>.avp-sonuc{justify-self:stretch;max-width:var(--olcu)}"), "sonuç kartı sabit genişlik: geri bildirim açılınca büyümez");
+  assert.ok(css.includes(".avp-durum-kutu{justify-self:stretch}") && css.includes(".avp-uyari{flex-wrap:wrap;justify-self:stretch}"), "durum/uyarı sütunu doldurur");
+  assert.ok(!/\.avp-govde\{[^}]*justify-items:start/.test(css), "gövdede içerik genişliğine büzülme yok");
+  for (const lang of ["tr", "en"]) {
+    const govdeCocugu = (D, s) => { const g = D.panel.children.find(c => cocukSinif(c, "avp-govde")); assert.ok(g, "gövde panelin doğrudan çocuğu " + lang); return g.children.some(c => cocukSinif(c, s)); };
+    assert.ok(govdeCocugu(canliDom(lang, { bekleyen: false }), "avp-form"), "form " + lang);
+    const S = canliDom(lang); S.olay("son", SONUC);
+    assert.ok(govdeCocugu(S, "avp-sonuc"), "sonuç kartı " + lang);
+    const H = canliDom(lang, { devam: () => Promise.reject({ kod: "server", metin: "Sorun." }) }); await tik();
+    assert.ok(govdeCocugu(H, "avp-durum-kutu"), "hata kutusu " + lang);
+    const U = canliDom(lang, { devam: () => Promise.reject({ kod: "pro_gunluk", metin: "x" }) }); await tik();
+    assert.ok(govdeCocugu(U, "avp-uyari"), "sınır kutusu " + lang);
+  }
+});
+
+test("AX3 D03-1: geniş ekranda önizleme sütunu önizlemenin kendi 9:16 genişliği; önizleme yüksekliği ve ızgara sırası değişmez", () => {
+  const css = AX3_CSS();
+  assert.ok(css.includes("@media (min-width:860px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc(min(70vh,36rem) * 9 / 16)) minmax(0,1fr)}}"));
+  assert.ok(css.includes(".avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}") && css.includes(".avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}"), "önizleme yüksekliği aynı (sütun bu sınırdan türer)");
+  const D = canliDom("tr"); D.olay("son", SONUC);
+  const izg = sinifli(D.panel, "avp-sonuc-izgara")[0];
+  assert.deepEqual(izg.children.map(c => c.className), ["av-onizleme avp-onizleme", "avp-sonuc-sag"], "önizleme | sağ sütun");
+  assert.ok(cocukSinif(izg.children[1].children[0], "avp-sonuc-arac"), "İndir + Oynat sağ sütunun başında");
+});
+
+test("AX3 D01-1: ≤860'ta İndir + Oynat satırı alt menünün üstüne yapışır (AI Video ile aynı ofset), kart içinde kalır; tek birincil İndir (TR/EN)", () => {
+  const css = AX3_CSS(), dar = ax3Dar(css), av = oku("assets/aivideo.css");
+  assert.ok(av.includes(".av-cubuk{" + AV_ALT_OFSET + "}"), "AI Video yapışkan çubuğu aynı ofseti kullanıyor");
+  assert.ok(dar.includes(".avp-sonuc-arac{position:sticky;" + AV_ALT_OFSET + ";padding-block:var(--s2);background:var(--surface);box-shadow:0 -1px 0 var(--line),calc(-1*var(--s3)) 0 0 var(--surface),var(--s3) 0 0 var(--surface),calc(-1*var(--s3)) -1px 0 var(--line),var(--s3) -1px 0 var(--line)}"), "yapışkan sonuç satırı, kart zemini kartın iç kenarına kadar");
+  assert.ok(dar.includes(".avp-sonuc-izgara{display:flex;flex-direction:column;align-items:stretch}") && dar.includes(".avp-sonuc-sag{display:contents}"), "satır önizlemenin üstünde de yapışabilir; sıra aynı");
+  assert.ok(dar.includes(".avp-sonuc :not(.avp-sonuc-arac):not(.avp-sonuc-arac *){scroll-margin-bottom:calc(var(--kontrol) + 3*var(--s2))}"), "odaklanan öğe çubuğun altında kalmaz");
+  assert.ok(!/z-index\s*:\s*-?\d/.test(css), "sayısal z-index yok");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang); D.olay("son", SONUC);
+    const arac = sinifli(D.panel, "avp-sonuc-arac")[0];
+    assert.equal(arac.tag, "div");
+    assert.deepEqual(arac.children.map(c => c.textContent), [M.indir, M.oynat], lang);
+    assert.ok("data-birincil" in arac.children[0].attrs && !("data-birincil" in arac.children[1].attrs), "amber yalnız İndir " + lang);
+    assert.equal(birincilX(D.panel).length, 1, "sayfada tek birincil " + lang);
+    assert.ok(bul(sinifli(D.panel, "avp-sonuc")[0], x => x === arac).length === 1, "satır sonuç kartının içinde " + lang);
+  }
+});
+
+test("AX3 C03-3: ≤860'ta form başlat satırı yapışkan (zemin --bg); yazı alanı odakta ve başlat pasifken akışa döner; scroll-margin (TR/EN)", () => {
+  const dar = ax3Dar(AX3_CSS());
+  assert.ok(dar.includes(".avp-form>.av-eylem{position:sticky;" + AV_ALT_OFSET + ";padding-block:var(--s2);background:var(--bg);"), "yapışkan, sayfa zemini");
+  assert.ok(dar.includes(".avp-form:has(textarea:focus)>.av-eylem,.avp-form:has(>.av-eylem>[data-birincil][aria-disabled=\"true\"])>.av-eylem{position:static;box-shadow:none}"), "odakta ve pasifte statik");
+  assert.ok(dar.includes(".avp-form :not(.av-eylem):not(.av-eylem *){scroll-margin-bottom:calc(var(--kontrol) + 3*var(--s2))}"));
+  assert.ok(AX3_CSS().includes("@media (forced-colors:active) and (max-width:860px){.avp-form>.av-eylem,.avp-sonuc-arac{border-top:1px solid CanvasText}}"), "zorunlu renkte çubuk çizgisi");
+  for (const lang of ["tr", "en"]) {
+    const D = formDom(lang), fm = formu(D), ey = fm.children[fm.children.length - 1];
+    assert.ok(cocukSinif(ey, "av-eylem"), "eylem satırı formun son çocuğu (:has(>.av-eylem>…) eşleşir) " + lang);
+    assert.ok("data-birincil" in ey.children[0].attrs && ey.children[0].type === "submit", lang);
+    assert.equal(bul(fm, x => x.tag === "textarea").length, 1, "formdaki tek yazı alanı textarea (:has(textarea:focus)) " + lang);
+    assert.equal(bul(fm, x => x.tag === "input" && !/radio|checkbox/.test(x.type || "")).length, 0, "başka yazı girdisi yok " + lang);
+  }
+});
+
+test("AX3 D01-6 + C03-6: Ayrıntılar özeti --kontrol yüksekliğinde (list-item, üçgen kalır); VP alan hatasında pembe zemin yok (TR/EN)", async () => {
+  const css = AX3_CSS();
+  assert.ok(css.includes(".avp-ayrinti summary{min-block-size:var(--kontrol);align-content:center}"));
+  assert.ok(!/\.avp-ayrinti summary\{[^}]*display:/.test(css), "özet list-item kalır (flex üçgeni gizlerdi)");
+  assert.ok(css.includes('#avp-panel .alan-k [aria-invalid="true"]{background:var(--surface)}'), "AI Video istisnasının eşi");
+  for (const lang of ["tr", "en"]) {
+    const D = formDom(lang), fm = formu(D);
+    const ta = bul(fm, x => x.tag === "textarea")[0];
+    ta.value = "a";
+    for (const fn of fm._d.submit || []) fn({ preventDefault() {} });
+    assert.equal(ta.attrs["aria-invalid"], "true", lang);
+    assert.equal(bul(fm, x => cocukSinif(x, "alan-k") && bul(x, y => y === ta).length === 1).length, 1, "istem alanı .alan-k içinde " + lang);
+    const S = canliDom(lang); S.olay("son", SONUC);
+    assert.ok(sinifli(S.panel, "avp-geri-not").every(x => cocukSinif(x, "alan-k")), "geri bildirim notu da .alan-k " + lang);
+  }
 });
