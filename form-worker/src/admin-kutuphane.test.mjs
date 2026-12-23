@@ -229,7 +229,7 @@ test("kutuphaneKullanim: İstanbul günü now'a göre; 7. gün sınırı dahil",
 test("smc-admin.js Kütüphane kartı: Özet ızgarasına bir kez kurulur, TR/EN eş anahtar, yalnız textContent, 503 ve hata metni", async () => {
   const ADM = read("../../sites/app.socialmediacorner.co/assets/smc-admin.js");
   const HTML = read("../../sites/app.socialmediacorner.co/hesap/admin.html");
-  assert.ok(HTML.includes('/assets/smc-admin.js?v=a46" defer'));
+  assert.ok(HTML.includes('/assets/smc-admin.js?v=a47" defer'));
   const b = ADM.indexOf("  var KK_METIN={"), e = ADM.indexOf("  /* ---- açılış: /app/admin", b);
   assert.ok(b > 0 && e > b);
   const kart = ADM.slice(b, e);

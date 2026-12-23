@@ -199,8 +199,9 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
 });
 
 test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
-  const V = { "hak-cip.js": ["f20", "f19"], "studyo-kabuk.js": ["f24", "f23"], "smc-hesap.js": ["f33", "f32"], "aivideo.js": ["f71", "f70"], "aivideo-viral.js": ["f9", "f8"],
-    "cms.js": ["f16", "f15"], "rakip-radar.js": ["f4", "f3"], "studyo-kurgu-ses.js": ["f4", "f3"], "ust-hesap.js": ["f26", "f25"], "smc-admin.js": ["a46", "a45"], "smc-admin.css": ["f22", "f21"] };
+  const V = { "hak-cip.js": ["f21", "f20"], "studyo-kabuk.js": ["f24", "f23"], "smc-hesap.js": ["f33", "f32"], "aivideo.js": ["f72", "f71"], "aivideo-viral.js": ["f10", "f9"],
+    "cms.js": ["f17", "f16"], "rakip-radar.js": ["f4", "f3"], "studyo-kurgu-ses.js": ["f5", "f4"], "ust-hesap.js": ["f26", "f25"], "smc-admin.js": ["a47", "a46"], "smc-admin.css": ["f23", "f22"],
+    "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f42", "f41"], "aivideo-vp-kapi.js": ["p25", "p24"] };
   const html = [];
   const gez = d => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
