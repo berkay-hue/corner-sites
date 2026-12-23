@@ -133,7 +133,8 @@ test('G5-1 CSS: geliştirmede yalnız süren düğme + Vazgeç, maliyet satırı
 function okOrtam({ br = BR, odakDisarida = false } = {}) {
   const f = new Dugum('form'), not = new Dugum('div'), geriAl = new Dugum('button'), dis = new Dugum('button');
   not.hidden = true; geriAl.hidden = true; f.appendChild(not); f.appendChild(geriAl);
-  const ctx = { EN: false, T: (tr) => tr, BR: br, not, f, geriAl, d: globalThis.document, duyulan: [], yazilan: [], geri: 0 };
+  const ctx = { EN: false, T: (tr) => tr, BR: br, not, f, geriAl, d: globalThis.document, duyulan: [], yazilan: [], geri: 0, puIst: null };
+  ctx.konuK = { after: (x) => { ctx.tasindi = x; } }; /* AX15 (A 3.2): şerit textarea'nın hemen altına taşınır */
   ctx.duyur = (m) => ctx.duyulan.push(m); ctx.yaz = (s, m) => ctx.yazilan.push([s, m]); ctx.geriYukle = () => { ctx.geri++; };
   globalThis.document.activeElement = odakDisarida ? dis : geriAl;
   vm.createContext(ctx);
@@ -146,6 +147,7 @@ test('G5-2 gelOk: sonuç şeridi ck-uyari--ok + tek eylem "Geri al" (geriYukle),
   c.gelOk('İstem geliştirildi; Ayrıntılar da dolduruldu.');
   assert.equal(c.not.className, 'ck-uyari av-durum ck-uyari--ok');
   assert.equal(c.not.hidden, false); assert.equal(c.geriAl.hidden, true, 'düğme satırı 3 öğede kalır');
+  assert.equal(c.tasindi, c.not, 'AX15: başarı şeridi textarea alanının hemen altında');
   const b = sinifli(c.not, 'ck-uyari__eylem')[0].children[0];
   assert.equal(b.textContent, 'Geri al'); assert.equal(b.className, 'btn btn-cizgi btn-kucuk');
   b.click(); assert.equal(c.geri, 1);
@@ -162,8 +164,9 @@ test('G5-2 gelOk: sonuç şeridi ck-uyari--ok + tek eylem "Geri al" (geriYukle),
 
 test('G5-2 bağlantılar: İstemi geliştir ve gönderiden brif gelOk kullanır; metinde "geri al" tekrar edilmez; puan şeridin altında tek satır', () => {
   assert.equal(B.split('geriAl.hidden=false').length - 1, 1, 'Geri al düğmesi elle yalnız yedek yolda açılır; şerit yokken onceki ile (inceleme)');
-  assert.ok(B.includes("gelOk(an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu.','Prompt improved; Details and Flow are filled in.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu.','Prompt improved; Details are filled in.'),true);"));
-  assert.ok(B.includes('kaynakUrl(y.kaynak);gelOk(an?'), 'gönderiden brif de şeritte Geri al verir');
+  /* AX15 inceleme #4: AI Ayrıntılar'da alan değiştirmediyse (n=0) şerit "Ayrıntılar" demez; n>0 metinleri aynen */
+  assert.ok(B.includes(":an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu.','Prompt improved; Details and Flow are filled in.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu.','Prompt improved; Details are filled in.'),true);"));
+  assert.ok(B.includes('kaynakUrl(y.kaynak);gelOk(!n?'), 'gönderiden brif de şeritte Geri al verir');
   assert.ok(B.includes("'Prompt improved; Details are filled in.'),true);"), 'yalnız kullanıcının başlattığı geliştirmede odak şeride');
   assert.ok(!/Videoyu oluştur|create the video/.test(B) && B.includes("Düzenle, sonra Video oluştur’a bas.") && B.includes('Edit it, then press Create video.'), 'düğme adı metinde aynen');
   assert.ok(!/İstersen düzenle ya da geri al|Edit it or undo/.test(JS), 'O5: Geri al düğmesi şeritteyken metin aynı şeyi söylemez');
@@ -253,7 +256,7 @@ test('aivideo.js satır bütçesi korunur (≤889) ve ?v sabitleri TR/EN aynı',
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.css?v=f60"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-puan.js?v=f11"']) assert.ok(H.includes(s), h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f81"', '/assets/aivideo.css?v=f62"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-puan.js?v=f11"']) assert.ok(H.includes(s), h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"', '/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(!H.includes(s), h + ' eski ' + s);
   }
 });

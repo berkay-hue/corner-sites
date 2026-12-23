@@ -204,8 +204,8 @@ test('Y1 sayfa: taslak-yaz → taslak-db → taslak-liste art arda, aivideo.js�
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>'), dil);
     assert.equal((H.match(/aivideo-taslak-db\.js/g) || []).length, 1, dil);
-    assert.ok(H.indexOf('/assets/aivideo-taslak-db.js?v=f2') < H.indexOf('/assets/aivideo.js?v=f79'), dil);
-    for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-puan.js?v=f11"', '/assets/aivideo-akis.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"'])
+    assert.ok(H.indexOf('/assets/aivideo-taslak-db.js?v=f2') < H.indexOf('/assets/aivideo.js?v=f81'), dil);
+    for (const s of ['/assets/aivideo.js?v=f81"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-puan.js?v=f11"', '/assets/aivideo-akis.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f13"'])
       assert.ok(H.includes(s), dil + ' ' + s);
     for (const e of ['aivideo.js?v=f64"', 'aivideo-arayuz.js?v=f16"', '/aivideo-puan.js?v=f7"', 'aivideo-akis.js?v=f7"', 'aivideo-klip-arayuz.js?v=f9"',
       'aivideo.js?v=f65"', 'aivideo-arayuz.js?v=f17"', '/aivideo-puan.js?v=f8"', 'aivideo-akis.js?v=f8"', 'aivideo-klip-arayuz.js?v=f10"', 'aivideo-taslak-db.js?v=f1"']) assert.ok(!H.includes(e), dil + ' eski ' + e);
@@ -222,7 +222,7 @@ test('A 13.1: görünür TR metinlerde ’ (düz kesme işareti yok), anlam ayn�
     'assets/aivideo-klip-arayuz.js': ['Pexels’ten gerçek stok video'],
   };
   for (const [f, l] of Object.entries(beklenen)) { const s = oku(f); for (const m of l) assert.ok(s.includes(m), f + ': ' + m); }
-  assert.equal((AV.match(/Video oluştur’a bas\./g) || []).length, 2);
+  assert.equal((AV.match(/Video oluştur’a bas\./g) || []).length, 4, 'AX15 inceleme #4: gönderiden brifin n=0 metinleri de aynı ’ ile');
   /* inceleme 6: dosyanın tamamında (T() dışı diziler, DISA_UYARI dahil) kaçışlı düz kesme yalnız İngilizce 's / 't kısaltmasında kalır;
      Türkçe ek ('da, 'tan, 'a …) kalmadı. aivideo-ses.js editor.html'de de yüklendiği için (Editör ?v'si bu fazda değişmez) iki bilinen
      istisna burada açıkça duruyor; dosya ele alındığında liste boşalmalı. */

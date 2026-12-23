@@ -86,7 +86,9 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
       const k = L[0], fs = el('fieldset', 'av-brif-grup'), lg = el('legend'), say = el('span', 'av-brif-sayi');
       lg.appendChild(doc.createTextNode(L[5 + d] + ' ')); lg.appendChild(say); fs.appendChild(lg);
       const ip = el('p', 'ipucu', L[7 + d]); ip.id = uid('ip'); fs.appendChild(ip);
-      const ul = el('ul', 'av-brif-liste'), sat = el('div', 'av-brif-ekle'), gi = el('input'), ek = el('button', 'btn btn-cizgi btn-kucuk', T('Ekle', 'Add'));
+      /* AX15 (A 6.1): girdi uygulamanın alanı (st-girdi: 16 px, --kontrol yüksekliği; dokunmatikte ve ≤860'ta 44 px), Ekle normal boy:
+         ikisi aynı satırda aynı yükseklikte (aivideo.css AX15) */
+      const ul = el('ul', 'av-brif-liste'), sat = el('div', 'av-brif-ekle'), gi = el('input', 'st-girdi'), ek = el('button', 'btn btn-cizgi', T('Ekle', 'Add'));
       /* maxLength UTF-16 birimi sayar (emoji 2); asıl sınır madde() kod noktasıyla → tarayıcı sınırı geniş tutulur */
       const dr = el('p', 'ipucu av-brif-durum'); dr.setAttribute('role', 'status'); dr.setAttribute('aria-live', 'polite');
       const bildir = t => { dr.textContent = t; };

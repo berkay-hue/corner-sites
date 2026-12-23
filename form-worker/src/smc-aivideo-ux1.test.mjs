@@ -272,7 +272,7 @@ function ax8Form(EN) {
   not.hidden = true; f.appendChild(not); f.appendChild(ml); f.appendChild(sira); sira.appendChild(gonder);
   const S = { d, f, not, ml, gonder, duyuru: [], gonderildi: 0, taslakAcildi: 0 };
   gonder.addEventListener('click', () => { S.gonderildi++; });
-  const kod = 'var planNot="",pnE=false,pn=null,dlU=null,mesgul=false,onceki=null,geriAl={hidden:true};' + AX8_DLU + AX8_YAZ + AX8_DINLE +
+  const kod = 'var planNot="",pnE=false,pn=null,dlU=null,mesgul=false,onceki=null,geriAl={hidden:true},notY={nextSibling:not};' + AX8_DLU + AX8_YAZ + AX8_DINLE +
     ';return {yaz:yaz,notGizle:notGizle,tkP:tkP,dluKur:dluKur,acilis:function(){planNot=TY.metin("dolu",EN);dluKur()},durum:function(){return {planNot:planNot,dlU:dlU}}}';
   const yardim = { T: (a, b) => (EN ? b : a), sayi: (x) => (typeof x === 'number' && isFinite(x) ? x : null), YUKSELT: ['quota', 'trial_ended', 'kredi_yetersiz', 'plan'],
     duyur: (m) => S.duyuru.push(m), hakYok: () => false, pnYaz() {}, taslaklar: () => { S.taslakAcildi++; }, brifAl: () => ({}) };
@@ -385,8 +385,8 @@ test('AX8 (A 5.2, A19): plan isteğinin taslak_dolu reddi açılıştaki doluMu 
 test('AX8 ?v: aivideo.js f73 + aivideo-brif.js f8 + aivideo.css f52 (TR + EN); eski ?v yok', () => {
   for (const y of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(y);
-    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f8" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f79" defer></script>'), y);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f60">'), y);
+    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f10" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f81" defer></script>'), y);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f62">'), y);
     for (const e of ['aivideo.js?v=f70"', 'aivideo.js?v=f71"', 'aivideo-brif.js?v=f5"', 'aivideo-brif.js?v=f6"', 'aivideo.css?v=f50"', 'aivideo.js?v=f72"', 'aivideo-brif.js?v=f7"', 'aivideo.css?v=f51"']) assert.ok(!H.includes(e), y + ' ' + e);
   }
 });

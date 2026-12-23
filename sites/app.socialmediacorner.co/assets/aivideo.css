@@ -933,7 +933,6 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-eylem>.av-asama-kap{flex:1 0 100%}
 .av-eylem>.av-asama-kap .av-asamalar{gap:var(--s1) var(--s2)}
 @media (max-width:860px){.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
-@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}
 .av-eylem:is(.av-uretiliyor,.av-gelistiriliyor)[data-av-yapisik]>.av-maliyet-kisa{display:none}
 @media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}.av-ornek-isk{background:Canvas}}
 /* ---------- AX13 (YOL av2ux A 7.4a, 7.4b, 7.5, 7.7): önizleme kartı sade, dokunma hedefleri 44 px ----------
@@ -980,3 +979,41 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 /* inceleme #2: satır 5 yıldız (228) + boşluk + ayraç + kalp (44) = 289 px'ten darsa ayraç kalkar: 375'te kalp yine yanında, 360 ve altında alta iner ve başta tek kalan çizgi olmaz */
 .av-puan-satir{container:av-puan-satir/inline-size}
 @container av-puan-satir (max-width:288px){.av-puan-yan>.av-begen-kap{border-inline-start:0;padding-inline-start:0}}
+/* ---------- AX15 (YOL av2ux A 2.2, A 3.2, A-5, A 6.1–6.3): form ve ilk kullanım ----------
+   2.2a: alan boşken textarea'nın altında tek satır örnek çipleri (44 px, yatay kayar; kenar solması kit data-tasma sözleşmesi, odak
+   halkası içeride: kayan kap kırpmaz). ≥1024'te çip yok, kart listesi kalır; <1024'te kart listesi yok (aynı örnek iki kez görünmez).
+   2.2b: ≤560'ta örnek film "Örneği oynat" açılırında; geniş ekranda açılır hep açık, özeti yok (data-av-genis). İskelet aynı yeri tutar.
+   AX12'nin beklerken yapışkan sağ sütun kuralı figür açılırın içinde olduğu için burada (eski seçici eşleşmiyordu, kalktı; inceleme #8).
+   A 3.2: Ayrıntılar kendiliğinden açılmaz; özet satırı "AI doldurdu (n alan)" (aivideo-arayuz.js ayrintiOzet).
+   A-5: "Projeler (n) ›" textarea'nın üstünde metin düğmesi; › yalnız görsel. Dolgu kalır (üzerine gelme zemini metne yapışmaz), dolgu + kenar
+   kadar sola alınır: metin alanın sol kenarıyla hizalı (inceleme #10; 0% kit lint'in ham sayı kuralı için). 390'da yapışkan satırda Taslak aç gizli kalır.
+   6.1: brif girdisi + Ekle aynı satırda, aynı yükseklikte (--kontrol: masaüstü 32, dokunmatik ve ≤860 44). 6.3: "Daha fazla" dokunmatikte 44 px. */
+.av-ornek-cipler{display:flex;align-items:center;gap:var(--s2);min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-padding-inline:var(--kenar-solma);scrollbar-width:none}
+.av-ornek-cipler::-webkit-scrollbar{display:none}
+.av-ornek-cipler[hidden]{display:none}
+.av-ornek-cip-baslik{flex:none;color:var(--ink2);font:var(--t-13);font-weight:var(--w-600)}
+.av-ornek-cipler>.btn.av-ornek-cip{flex:none;max-width:72%;min-height:var(--dokunma);border-radius:var(--r-hap);font-weight:var(--w-500)}
+.av-ornek-cip-yazi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-ornek-cipler>.btn.av-ornek-cip:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}
+.av-ornek-cipler[data-tasma="sag"]{mask-image:linear-gradient(to right,currentColor calc(100% - var(--kenar-solma)),transparent)}
+.av-ornek-cipler[data-tasma="sol"]{mask-image:linear-gradient(to left,currentColor calc(100% - var(--kenar-solma)),transparent)}
+.av-ornek-cipler[data-tasma="iki"]{mask-image:linear-gradient(to right,transparent,currentColor var(--kenar-solma),currentColor calc(100% - var(--kenar-solma)),transparent)}
+@media (prefers-reduced-motion:no-preference){.av-ornek-cipler{scroll-behavior:smooth}}
+@media (min-width:1024px){.av-ornek-cipler{display:none}}
+@media (max-width:1023px){.av-bas-sol>.av-ornekler{display:none}}
+.av-ornek-ac{width:100%;min-width:0}
+.av-ornek-ac[hidden]{display:none}
+.av-ornek-ac>.av-ornek-onizleme{margin-top:var(--s2)}
+.av-ornek-ac[data-av-genis]{border-top:0;padding-top:0}
+.av-ornek-ac[data-av-genis]>summary{display:none}
+.av-ornek-ac[data-av-genis]>.av-ornek-onizleme{margin-top:0}
+@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-ac>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}
+@media (max-width:560px){.av-iskelet .av-isk-tuval{height:var(--dokunma)}}
+.btn.av-projeler-git{justify-self:start;gap:var(--s1);margin-inline-start:calc(0% - var(--s2) - 1px)}
+.av-projeler-git::after{content:"›";content:"›"/"";font-size:var(--fs-16);line-height:1}
+.av-projeler-git[hidden]{display:none}
+.av-brif-ekle{flex-wrap:nowrap;align-items:stretch}
+.av-brif-ekle>.st-girdi,.av-brif-ekle>.btn{min-height:var(--kontrol)}
+.av-brif-ekle>.btn{flex:none}
+@media (pointer:coarse){.av-viral-satir>.btn.av-viral-daha{min-height:var(--dokunma)}}
+@media (forced-colors:active){.av-ornek-cipler>.btn.av-ornek-cip{border-color:ButtonText}}

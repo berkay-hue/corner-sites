@@ -215,7 +215,7 @@
     if (!f0 || f0.kip !== 'viral' || !kancaAl(f0.kanca_b)) return null;
     var M = KIP_METIN[en ? 'en' : 'tr'];
     var s = d.createElement('span'); s.className = 'av-viral-kanca';
-    var bt = d.createElement('button'); bt.type = 'button'; bt.className = 'btn-cizgi btn-kucuk';
+    var bt = d.createElement('button'); bt.type = 'button'; bt.className = 'btn btn-cizgi btn-kucuk'; /* AX15: btn temel sınıfı eksikti (SMC düğme sistemi) */
     var yaz = function () { var f = F(); bt.textContent = f && f.kanca_sec === 'b' ? M.a : M.b; };
     yaz();
     KD_YAZ = KD_YAZ.filter(function (x) { return !x.bt || x.bt.isConnected !== false; });
