@@ -436,11 +436,11 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
   assert.match(JS, /y\.t=geriBildir\(m\+'\.','ok',\{ad:T\('Geri al','Undo'\),odak:odak,fn:function\(\)\{niyetGeriAl\(y,tok\)\}\}\);/);
 });
 
-test("?v: chatbot.css f36, chatbot.js f39 ve paket p3 (C11 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f38, chatbot.js f41 ve paket p3 (C12 inceleme ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f36"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f39"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f38"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f41"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3"'));
-    assert.ok(!/chatbot\.css\?v=f(2[89]|3[0-5])"/.test(h) && !/chatbot\.js\?v=f3[0-8]"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2[89]|3[0-7])"/.test(h) && !/chatbot\.js\?v=f(3\d|40)"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }
 });

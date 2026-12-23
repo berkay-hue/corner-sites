@@ -602,8 +602,10 @@ span.ck-iskelet.cb-avatar{box-shadow:none}
 .cb-detay-bos>.cb-ikon{width:32px;height:32px;stroke-width:1.5}
 .cb-detay-bos-b{margin:0;color:var(--ink);font:var(--cb-fh3)}
 .cb-detay-bos .ipucu{margin:0;max-width:36ch}
-.cb-kok .cb-detay{display:flex;flex-direction:column;gap:0;flex:1 1 auto;min-height:0;padding:0;border-radius:0}
-.cb-geri{align-self:flex-start;margin:var(--s2) var(--s3) 0}
+.cb-kok .cb-detay{position:relative;display:flex;flex-direction:column;gap:0;flex:1 1 auto;min-height:0;padding:0;border-radius:0}
+/* C12 C2-1: dar kapta geri düğmesi üst çubuğun solunda yalnız ‹ (44 px); ad görsel olarak gizli, erişilebilir ad ve ipucu kalır */
+.cb-kok .cb-geri{position:absolute;inset-block-start:var(--s3);inset-inline-start:var(--s2);z-index:var(--ck-z-yapiskan);justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);margin:0;padding:0}
+.cb-geri-ad{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .cb-detay-ic{display:flex;flex-direction:column;gap:var(--s3);flex:1 1 auto;min-width:0;min-height:0;padding:var(--s3)}
 .cb-detay-ic>*{margin:0}
 .cb-detay-ic>.ck-durum{flex:1 1 auto;justify-content:center}
@@ -611,13 +613,19 @@ span.ck-iskelet.cb-avatar{box-shadow:none}
 .cb-detay-kim{display:flex;align-items:center;gap:var(--s2b);flex:1 1 14rem;min-width:0}
 .cb-detay-kim-m{display:grid;gap:var(--s0);min-width:0}
 .cb-detay-kim-m h3{margin:0;color:var(--ink);font:var(--cb-fh3);overflow-wrap:anywhere}
-.cb-detay-kim-m .ipucu{margin:0}
-.cb-detay-d{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1)}
-.cb-detay-rozet{margin:0}
+/* C12 C2-3: meta satırı = kanal · tarih · mesaj sayısı + durum rozetleri (ayrı rozet satırı yok) */
+.cb-kok .cb-detay-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s1b);margin:0}
+.cb-detay-d,.cb-detay-e{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1)}
+.cb-detay-e>.btn{gap:var(--s1b)}
+.cb-detay-diger-b{min-width:var(--kontrol-k);padding-inline:var(--s2)}
 /* ziyaretçi puanı (0035): listede "★ 4", ayrıntıda "Ziyaretçi puanı: 4/5"; yıldız süs (aria-hidden), metin sr ya da görünür */
 .cb-puan{font-variant-numeric:tabular-nums}
-.cb-devir-not{margin:0}
-.cb-thread{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s3);list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);max-height:min(60vh,36rem);overflow-y:auto;overscroll-behavior:contain}
+/* C12 C2-4 kök neden (ölçüldü): akıştaki .sr (position:absolute) öğelerinin kapsayan bloğu kaydırıcının dışındaydı; uzun konuşmada
+   belgeyi 3898 px'e uzatıyordu (1280, aday [data-gm-list] değil: onu sıfırlamak boyu değiştirmedi). Kaydırıcı kapsayan blok olur */
+.cb-thread{position:relative;display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s3);list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);max-height:min(60vh,36rem);overflow-y:auto;overscroll-behavior:contain}
+/* C12 C2-7: hap akışın dışında (kaymaz), akışın alt ortasında */
+.cb-thread-kap{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.cb-kok .cb-yeni-hap{position:absolute;inset-block-end:var(--s2);inset-inline:0;z-index:var(--ck-z-yapiskan);width:max-content;margin-inline:auto;gap:var(--s1);border-radius:var(--ck-r-full);background:var(--surface);box-shadow:var(--yuk-2)}
 .cb-thread:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-gun{display:flex;align-items:center;gap:var(--s2);color:var(--ink3);font:var(--cb-fi);font-variant-numeric:tabular-nums}
 .cb-gun::before,.cb-gun::after{content:"";flex:1 1 auto;height:1px;background:var(--line)}
@@ -631,8 +639,18 @@ button.cb-mesaj-hata{display:inline-grid;place-items:center;min-width:24px;min-h
 button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-sistem{align-self:center;justify-self:center;padding:var(--s0) var(--s2);border-radius:var(--ck-r-full);background:var(--yuzey-2);color:var(--ink3);font:var(--cb-fi);text-align:center}
 .cb-balon-insan{justify-self:start;border-bottom-left-radius:var(--ck-r-sm);background:var(--accent-soft);color:var(--ink);box-shadow:0 0 0 1px var(--edge)}
-.cb-lead-kutu{display:grid;gap:var(--s2);padding:var(--s2b) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+.cb-lead-kutu{display:grid;gap:var(--s2);padding:var(--s1) var(--s1) var(--s1) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .cb-lead-kutu .ust-etiket{margin:0;color:var(--ink3);font:var(--cb-fu)}
+/* C12 C2-3: tek satır özet (Bıraktığı bilgiler · e-posta ⧉ · Ayrıntılar ▾); tam liste Ayrıntılar'da */
+.cb-lead-ozet{display:flex;align-items:center;gap:var(--s2);min-width:0}
+.cb-lead-ozet>.cb-ikon{flex:none;color:var(--ink3)}
+.cb-lead-on{flex:none}
+.cb-lead-bir{flex:0 1 auto;min-width:0;overflow:hidden;color:var(--ink);font:var(--cb-fk);text-overflow:ellipsis;white-space:nowrap}
+.cb-lead-bir>a{display:block;overflow:hidden;line-height:var(--cb-d);text-overflow:ellipsis} /* bağlantı satır yüksekliğinde dokunma hedefi (≤768 44 px) */
+.cb-kok .cb-lead-ac{flex:none;gap:var(--s1);margin-inline-start:auto}
+.cb-lead-ac>.cb-ikon{transition:transform var(--sure-hizli) var(--egri)}
+.cb-lead-ac[aria-expanded="true"]>.cb-ikon{transform:rotate(180deg)}
+.cb-lead-kutu>dl{padding:0 var(--s2) var(--s2) 0}
 .cb-lead-kutu dd{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap}
 .cb-kok .cb-kopya-d{width:var(--kontrol-k);height:var(--kontrol-k)}
 @media (max-width:768px),(pointer:coarse){.cb-kok .cb-kopya-d{width:var(--cb-d);height:var(--cb-d)}}
@@ -641,24 +659,31 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 .cb-cevap-kap{display:grid;min-width:0}
 .cb-cevap-kap:empty{display:none}
 .cb-cevap{display:grid;gap:var(--s1b);padding:var(--s3);border-top:1px solid var(--line);background:var(--surface)}
-.cb-cevap-g{width:100%;min-height:calc(var(--kontrol) * 2);max-height:12rem;resize:vertical}
+.cb-kok .cb-cevap .cb-cevap-g{width:100%;height:var(--cb-cevap-h,auto);min-height:var(--kontrol);max-height:9rem;resize:none;field-sizing:content} /* C1 C2-2 + C12 C2-3: her genişlikte tek satırdan başlar; studyo-hesap textarea.kutu (0,1,1) ezmesin */
 .cb-cevap-g:disabled{background:var(--disabled-alan);cursor:not-allowed}
 .cb-cevap .alan-hata:empty{display:none}
 .cb-cevap-uyari{margin:0}
 .cb-cevap-alt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
 .cb-cevap-bilgi{display:grid;gap:var(--s0);flex:1 1 14rem;min-width:0}
 .cb-cevap-bilgi .ipucu:empty{display:none}
-.cb-cevap-sag{display:flex;align-items:center;gap:var(--s2);margin-inline-start:auto}
+/* C12 C2-3: kanal ipucu yalnız kutu odaktayken (her genişlikte); devir notu kutunun hemen üstünde.
+   İnceleme B4: kutu kapalıyken (IG 24 saat) odak olamaz, yönlendirme cümlesi hep görünür; Enter ipucu o halde gizli.
+   İnceleme B1: Gönder'e basınca kutu odağı kaybetmez (chatbot.js mousedown), ipucu kalkıp düğmeyi kaydırmaz */
+.cb-cevap:not(:focus-within):not(:has(.cb-cevap-g:disabled)) .cb-cevap-alt{display:none}
+.cb-cevap:has(.cb-cevap-g:disabled) .cb-cevap-kisa{display:none}
+.cb-kok .cb-devir-not{margin:0;padding:var(--s2) var(--s3);gap:var(--s2);font:var(--cb-fi)}
+.cb-devir-not>.ck-ikon{margin-top:var(--s0)}
+/* dar kap: sayaç + Gönder kutunun altında (eski sıra: kutu, hata, ipucu, gönder); geniş kapta kutunun yanında */
+.cb-cevap-satir{display:contents}
+.cb-cevap-sag{order:1;display:flex;align-items:center;justify-content:flex-end;gap:var(--s2)}
 @media (pointer:coarse){.cb-cevap-kisa{display:none}}
 @media (max-width:768px){
   /* yapışkan kap .cb-detay'ın doğrudan çocuğu: .cb-cevap tek çocuklu kabında yapışamaz */
   .cb-gelen-secili .cb-cevap-kap{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px));z-index:var(--ck-z-yapiskan);box-shadow:var(--yuk-2)}
   /* dar ekranda kutu ince (~120px): tek satırlık alan yazdıkça büyür, kanal ipuçları yalnız yazarken görünür; mesajlar görünür kalır */
   .cb-cevap{gap:var(--s1);padding:var(--s2b) var(--s3)}
-  .cb-kok .cb-cevap .cb-cevap-g{height:var(--cb-cevap-h,auto);min-height:var(--kontrol);max-height:9rem;resize:none;field-sizing:content} /* C1 C2-2: studyo-hesap textarea.kutu (0,1,1) ezmesin */
-  .cb-cevap:not(:focus-within) .cb-cevap-bilgi{display:none}
 }
-@media (max-width:560px){.cb-cevap-sag{flex:1 1 100%}.cb-cevap-b{flex:1 1 auto;justify-content:center}}
+@media (max-width:560px){.cb-cevap-b{flex:1 1 auto;justify-content:center}}
 /* görünüm segmenti (3 seçenek) dar ekranda tek satır: içerik genişliğinde sütun, sığmazsa yatay kayar */
 /* C11 (EN "All conversations 2" taşması): ≤560'ta görünüm segmenti yatay kaymaz (gizli kaydırma çubuğu sağdaki seçeneği kesiyordu);
    sütunlar içeriğe göre paylaşılır, uzun ad iki satıra sarar, rozet yanında kalır */
@@ -670,14 +695,68 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:560px){.cb-kok .cb-seg-kisa{display:inline}
   .cb-kok .cb-seg-uzun{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}}
 
+/* C12 C2-1: dar kapta (tek bölme) konuşma başı üst çubuk + eylem şeridi: [‹] [ad · meta] [⋯] / [Devral] [Çözüldü işaretle].
+   ‹ .cb-detay'da mutlak (konuşma yüklenirken ve hatada da yerinde), ilk sütun onun yeri; avatar gizli (kanal meta satırında) */
+@container (max-width:759px){
+  .cb-detay-bas{display:grid;grid-template-columns:var(--dokunma) minmax(0,1fr) auto;align-items:center;gap:var(--s2)}
+  .cb-detay-kim{grid-row:1;grid-column:2}
+  .cb-detay-bas .cb-avatar-b{display:none}
+  .cb-detay-d{display:contents}
+  .cb-detay-diger{grid-row:1;grid-column:3;align-self:start}
+  .cb-kok .cb-detay-diger-b{min-width:var(--dokunma);min-height:var(--dokunma)}
+  .cb-detay-e{grid-row:2;grid-column:1/-1;flex-wrap:nowrap}
+  .cb-detay-e>.btn{flex:1 1 0;justify-content:center;min-height:var(--dokunma)}
+  .cb-isk-bas{padding-inline-start:calc(var(--dokunma) + var(--s2))}
+  .cb-detay-ic:has(>.ck-durum){padding-top:calc(var(--dokunma) + var(--s4))}
+  .cb-lead-on{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+}
+/* ≤768 tam ekran görünüm: üst kart, uyarı, şerit, sekmeler, görünüm segmenti ve sayfa başlığı gizli (başlık ekran okuyucuda kalır).
+   Yeterince uzun ekranda bölme görünür alanı doldurur: akış kendi içinde kayar, cevap kutusu altta kalır (kısa ekranda sayfa kayar) */
+/* İnceleme B2: kilit uyarısı (deneme bitti, plan sınırı dışı: ekip cevabı gönderilemez) tam ekranda da görünür (§2.10 tek uyarı);
+   yüksekliği (--cb-kilit-h, chatbot.js) bölme yüksekliğinden düşülür */
+@media (max-width:768px){
+  .cb-duzen-detay :is(.cb-ust,.cb-kilit:not(.cb-kilit-sert),.cb-serit-d,.cb-sekmeler,.cb-gelen-ust){display:none}
+  .cb-duzen-detay:has(.cb-kilit-sert){--cb-kilit-y:calc(var(--cb-kilit-h,0px) + var(--s3))}
+  .cb-sayfa:has(.cb-duzen-detay) .cb-bas{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+}
+@media (max-width:768px) and (min-height:600px){
+  /* yükseklik = ekran − üst çubuk − sayfa üst boşluğu (s4) − kabuğun alt boşluğu (alt çubuk + g4 + çerez bandı): görünüm sığar, sayfa kaymaz */
+  .cb-duzen-detay .cb-gelen-iki{grid-template-rows:minmax(0,1fr);height:calc(100dvh - var(--st-ust) - var(--s4) - var(--alt-bar) - var(--g4) - var(--cerez-h,0px) - env(safe-area-inset-bottom,0px) - var(--cb-kilit-y,0px))}
+  .cb-duzen-detay .cb-thread-kap{flex:1 1 auto;min-height:160px}
+  .cb-duzen-detay .cb-thread{flex:1 1 auto;min-height:0;max-height:none}
+}
+/* İnceleme B5: kısa ekranda (yatay telefon) yapışkan cevap kutusu akışı örtmez; sayfa kayar, kutu akışın altında */
+@media (max-width:768px) and (max-height:599px){.cb-gelen-secili .cb-cevap-kap{position:static;box-shadow:none}}
+/* yatay telefonda üst çubuk tek satır ([‹] [ad] [Devral] [Çözüldü] [⋯]): eylem şeridinin satırı akışa kalır */
+@media (max-width:768px) and (max-height:599px) and (min-width:600px){
+  .cb-detay-bas{grid-template-columns:var(--dokunma) minmax(0,1fr) auto auto}
+  .cb-detay-e{grid-row:1;grid-column:3}
+  .cb-detay-e>.btn{flex:none}
+  .cb-detay-diger{grid-column:4}
+}
 /* geniş kap (≥760px içerik): iki bölme yan yana, sabit yükseklik; liste ve mesajlar kendi içinde kayar */
 @container (min-width:760px){
   .cb-gelen-iki{grid-template-columns:minmax(300px,360px) minmax(0,1fr);height:clamp(520px,calc(100dvh - var(--st-ust) - 220px),940px)}
   .cb-gelen .cb-gelen-iki .cb-gelen-liste,.cb-gelen .cb-gelen-iki .cb-gelen-detay{display:flex} /* :not(.cb-gelen-secili) gizlemesini (0,3,0) yener */
   .cb-gelen-liste{border-inline-end:1px solid var(--line)}
   .cb-kon-kaydir{overflow-y:auto;overscroll-behavior:contain}
-  .cb-geri{display:none}
-  .cb-thread{flex:1 1 auto;min-height:160px;max-height:none}
+  .cb-kok .cb-geri{display:none}
+  /* C12 C2-3: bölmede akışa yer (1280'de ≥300 px): başlık, lead özeti ve cevap kutusu arasında 10 px */
+  .cb-detay-ic{gap:var(--s2b)}
+  .cb-detay-bas{padding-bottom:var(--s2b)}
+  /* İnceleme B6: meta satırı adın altında eylemlerin altına da uzanır (dar sütunda 2–3 satıra kırılmaz; EN devralınmışta akış ≥300) */
+  .cb-detay-bas{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s0) var(--s2b)}
+  .cb-detay-kim,.cb-detay-kim-m{display:contents}
+  .cb-detay-bas .cb-avatar-b{grid-row:1/span 2;grid-column:1}
+  .cb-detay-kim-m h3{grid-row:1;grid-column:2}
+  .cb-detay-meta{grid-row:2;grid-column:2/-1}
+  .cb-detay-d{grid-row:1;grid-column:3}
+  .cb-cevap{padding:var(--s2b) var(--s3)}
+  .cb-thread-kap{flex:1 1 auto;min-height:160px}
+  .cb-thread{flex:1 1 auto;min-height:0;max-height:none}
+  .cb-cevap-satir{display:flex;align-items:flex-end;gap:var(--s2)}
+  .cb-cevap-satir>.cb-cevap-g{flex:1 1 auto;min-width:0}
+  .cb-cevap-sag{flex:none;min-height:var(--kontrol)}
   .cb-gelen-iki [data-gm-list]{min-height:0}
   .cb-detay-ic{overflow:hidden}
   .cb-gelen-iki.cb-gelen-ilk{grid-template-columns:minmax(0,1fr);height:auto}
@@ -693,6 +772,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 .cb-lead-kutu dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1) var(--s4);margin:0}
 .cb-lead-kutu dt{color:var(--ink3);font:var(--cb-fi)}
 .cb-lead-kutu dd{margin:0;color:var(--ink);font:var(--cb-fk);overflow-wrap:anywhere}
+.cb-lead-kutu dd>a{line-height:var(--cb-d)} /* C12: e-posta / telefon bağlantısı satır yüksekliğinde dokunma hedefi */
 
 /* lead tablosu: satır 44px, başlık 13/600 cümle düzeni (C3 §2.7) */
 .cb-lead-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}

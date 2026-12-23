@@ -90,10 +90,11 @@ test("A-21/2: yerleştirme kodu sarar (anahtar dar ekranda kesilmez)", () => {
   assert.doesNotMatch(kod[0], /white-space:pre[;}]/);
 });
 
-test("C2-2: dar ekranda cevap kutusu tek satırdan başlar — studyo-hesap textarea.kutu (0,1,1) ezemez", () => {
-  const m = medya("(max-width:768px)");
-  assert.match(m, /\.cb-kok \.cb-cevap \.cb-cevap-g\{height:var\(--cb-cevap-h,auto\);min-height:var\(--kontrol\);max-height:9rem;resize:none;field-sizing:content\}/);
-  assert.doesNotMatch(m, /(^|\n)\s*\.cb-cevap-g\{height/);
+test("C2-2: cevap kutusu tek satırdan başlar — studyo-hesap textarea.kutu (0,1,1) ezemez (C12'den beri her genişlikte)", () => {
+  // C12 (C2-3): kural ≤768 bloğundan genel kurala taşındı; geniş ekranda da tek satır + büyüme
+  assert.match(CSS, /(^|\n)\.cb-kok \.cb-cevap \.cb-cevap-g\{width:100%;height:var\(--cb-cevap-h,auto\);min-height:var\(--kontrol\);max-height:9rem;resize:none;field-sizing:content\}/);
+  assert.doesNotMatch(CSS, /(^|\n)\s*\.cb-cevap-g\{height/);
+  assert.doesNotMatch(medya("(max-width:768px)"), /\.cb-cevap-g\{[^}]*min-height:calc/);
 });
 
 test("C4-5: İstatistik'te Test sütunu gizli, ≥1100 tek sütun; sınıfı sekmeCiz ve ilk çizim verir; KPI en çok 4 sütun", () => {

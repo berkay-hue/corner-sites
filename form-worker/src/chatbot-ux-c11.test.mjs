@@ -351,7 +351,7 @@ test("C1-5: Gelen'de üst kartta 'Tüm konuşmalar' gizli (düğme + menü öğe
 /* ---------- Y3 ---------- */
 test("Y3: ResizeObserver kart yüksekliğini --cb-ust-h'ye yazar; scroll-padding bundan hesaplanır (sabit 112/300 px kalktı)", () => {
   assert.match(JS, /var ustRO=window\.ResizeObserver\?new ResizeObserver\(function\(\)\{ustYukseklikYaz\(\)\}\):null,ustGozlenen=null;/);
-  assert.match(JS, /function ustYukseklikYaz\(\)\{if\(!R\.ust\|\|!R\.ust\.isConnected\)return;var y=Math\.ceil\(R\.ust\.getBoundingClientRect\(\)\.height\);\s*if\(y\)d\.documentElement\.style\.setProperty\('--cb-ust-h',y\+'px'\)\}/);
+  assert.match(JS, /function ustYukseklikYaz\(\)\{if\(!R\.ust\|\|!R\.ust\.isConnected\)return;var y=Math\.ceil\(R\.ust\.getBoundingClientRect\(\)\.height\);\s*if\(y\)d\.documentElement\.style\.setProperty\('--cb-ust-h',y\+'px'\)[;}]/); // C12 inceleme B2: ardından --cb-kilit-h
   assert.match(JS, /function ustGozle\(\)\{if\(ustGozlenen===R\.ust\)return;if\(ustRO\)\{if\(ustGozlenen\)ustRO\.unobserve\(ustGozlenen\);ustRO\.observe\(R\.ust\)\}ustGozlenen=R\.ust;ustYukseklikYaz\(\)\}/);
   assert.match(fonk("ustCiz"), /ustGozle\(\);\s*\}\s*$/);
   assert.match(GENIS, /html:has\(\.cb-ust\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ var\(--s4\) \+ var\(--cb-ust-h,96px\) \+ var\(--s3\)\)\}/);
@@ -381,12 +381,12 @@ test("iskelet: ≤768 üst kart 118 px, şerit tek satırlık özet (46 px); öl
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f36, chatbot.js f39 (C11 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f38, chatbot.js f41 (C12 inceleme ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f36"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f39" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f38"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f41" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-5])"|chatbot\.js\?v=f(2\d|3[0-8])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-7])"|chatbot\.js\?v=f(2\d|3\d|40)"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }
