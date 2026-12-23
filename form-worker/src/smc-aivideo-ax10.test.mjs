@@ -87,7 +87,7 @@ test('A 7.1 + 7.2: düzenleyici üstü kart değil araç çubuğu; görünür ba
 
 test('A 7.3: "Yeni oluştur" nötr btn-cizgi (amber yok); ≤560\'ta iki ikincil tek "Diğer" kit ck-acilir menüsünde', () => {
   const z = islev('duzenleyici');
-  assert.ok(z.includes("yo=T('Yeni oluştur','Create new'),ty=T('Taslaklar','Drafts');ustE.appendChild(dugme(yo,'btn-cizgi btn-kucuk av-yeni av-ust-genis',yeniOlustur));ustE.appendChild(dugme(ty,'btn-cizgi btn-kucuk av-ust-genis',taslaklar));"));
+  assert.ok(z.includes("yo=T('Yeni oluştur','Create new'),ty=T('Projeler','Projects');ustE.appendChild(dugme(yo,'btn-cizgi btn-kucuk av-yeni av-ust-genis',yeniOlustur));ustE.appendChild(dugme(ty,'btn-cizgi btn-kucuk av-ust-genis',taslaklar));"));
   assert.ok(z.includes('ustE.appendChild(ustDiger([[yo,yeniOlustur],[ty,taslaklar]]));'));
   assert.ok(!/\.av-yeni[^{]*\{[^}]*(--accent|--av-isaret)/.test(CSS), 'Yeni oluştur amber çerçeve/yazı/zemin taşımaz');
   assert.ok(!/(--accent|--av-isaret|--ck-brand)/.test(AX.replace(/\/\*[\s\S]*?\*\//g, '')), 'AX10 kuralları vurgu rengi kullanmaz');
@@ -170,8 +170,8 @@ test('inceleme 1, 2, 4: B kancası araç çubuğunun altında tam satır (dar ek
 
 test('?v: aivideo.js f75 ve aivideo.css f54 iki sayfada (TR + EN) tek; eski f74 / f73 / f53 / f52 yok', () => {
   for (const H of [TR, EN]) {
-    assert.equal(H.split('<script src="/assets/aivideo.js?v=f83" defer></script>').length - 1, 1);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">').length - 1, 1);
+    assert.equal(H.split('<script src="/assets/aivideo.js?v=f84" defer></script>').length - 1, 1);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f65">').length - 1, 1);
     for (const e of ['aivideo.js?v=f74"', 'aivideo.js?v=f73"', 'aivideo.css?v=f53"', 'aivideo.css?v=f52"']) assert.ok(!H.includes(e), e);
   }
 });

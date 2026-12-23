@@ -185,7 +185,7 @@ test('aivideo.js bağı: AY takma adı, grupla brif eklendikten sonra + kitlesti
   assert.ok(JS.includes("T('Kitle, süre, stil, logo, dil ve ton','Audience, length, style, logo, language and tone')"), 'özet alanları sayar (B8)');
   assert.ok(!JS.includes('İçerik, görünüm ve ses'));
   assert.ok(JS.includes("var ml=el('p','av-maliyet');f.appendChild(ml);f.appendChild(sira);if(AY&&AY.eylem)AY.eylem({EN:EN,ml:ml,sira:sira});"), 'B1 kısa maliyet özeti');
-  assert.ok(JS.includes("var tas=dugme(T('Taslak aç','Open a draft'),'btn-cizgi av-tas-ac',function(){"), 'B3 sınıf');
+  assert.ok(JS.includes("var tas=dugme(T('Proje aç','Open a project'),'btn-cizgi av-tas-ac',function(){"), 'B3 sınıf (AX16: Proje aç)');
   assert.ok(!JS.includes('Kitle, amaç, ton, süre, oran, dil, palet'));
   // davranış dokunulmadı: Video oluştur tek birincil, kipGoster/aivideo_pro kuralı, maliyet satırı
   assert.equal((JS.match(/gonder=el\('button','btn btn-ana',T\('Video oluştur','Create video'\)\);gonder\.type='submit';gonder\.setAttribute\('data-birincil',''\);/g) || []).length, 1);
@@ -263,9 +263,9 @@ test('?v: aivideo-ayrinti f2 (puan → ayrinti → brif → … → aivideo.js f
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
     assert.ok(H.includes('<script src="/assets/aivideo-puan.js?v=f11" defer></script>\n<script src="/assets/aivideo-ayrinti.js?v=f4" defer></script>\n<script src="/assets/aivideo-brif.js?v=f10" defer></script>'), f);
-    assert.ok(H.indexOf('aivideo-ayrinti.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f83'), 'aivideo.js öncesi');
+    assert.ok(H.indexOf('aivideo-ayrinti.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f84'), 'aivideo.js öncesi');
     assert.equal((H.match(/aivideo-ayrinti\.js/g) || []).length, 1);
-    assert.ok(H.includes('/assets/aivideo.css?v=f64"') && H.includes('/assets/aivideo-viral.js?v=f12"'));
+    assert.ok(H.includes('/assets/aivideo.css?v=f65"') && H.includes('/assets/aivideo-viral.js?v=f12"'));
     for (const e of ['aivideo.js?v=f59', 'aivideo.css?v=f41', 'aivideo-ayrinti.js?v=f1"', 'aivideo-viral.js?v=f7"', 'aivideo-brif.js?v=f4"']) assert.ok(!H.includes(e), f + ' ' + e);
   }
   assert.match(SRC, /^\/\* aivideo-ayrinti\.js\?v=f4 /);

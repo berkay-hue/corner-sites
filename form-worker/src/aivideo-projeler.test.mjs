@@ -166,7 +166,7 @@ test("aivideo.js: (E1r) açılışta başlangıç formu + son taslaklar listesi;
   assert.ok(o.includes("r.yeni||!r.var_||!w.indexedDB"), "E1r: parametresiz açılış son projeye atlamaz, başlangıç formu");
   assert.ok(o.includes("setTimeout(") && o.includes("4000"), "takılırsa seçim ekranı");
   assert.ok(o.includes("acTaslak(t,true"), "otomatik açılışta odak zorlanmaz");
-  for (const s of ["Proje açıldı · ", "Project opened · ", "İstenen proje bu cihazda bulunamadı. ", "The requested project was not found on this device. ", "aşağıdaki son taslaklardan", "recent drafts below"]) assert.ok(o.includes(s), s);
+  for (const s of ["Proje açıldı · ", "Project opened · ", "İstenen proje bu cihazda bulunamadı. ", "The requested project was not found on this device. ", "aşağıdaki son projelerden", "recent projects below"]) assert.ok(o.includes(s), s);
   assert.ok(!AV.includes("Son projen açıldı") && !AV.includes("Your latest project opened"), "son projeye otomatik atlama kalktı");
   assert.ok(kes(AV, "function otoNot(").includes("duyur(m)"), "aria-live duyurusu");
   assert.ok(/function goster\(fn,sessiz\)/.test(AV));
@@ -195,7 +195,7 @@ test("aivideo.js: (E1r) açılışta başlangıç formu + son taslaklar listesi;
   assert.ok(!AV.includes("'Yeni proje'"), "eski 'Yeni proje' düğmesi kalmadı");
   /* E1r §10.1: "Son projeye dön" yerine formun altında en çok 3 son taslak (düğme + tarih) */
   assert.ok(!AV.includes("Son projeye dön: ") && !AV.includes("Back to latest project: "));
-  assert.ok(AV.includes("T('Son taslaklar','Recent drafts')") && AV.includes("l.slice(0,3)") && AV.includes("T('Taslağı aç: ','Open draft: ')"));
+  assert.ok(AV.includes("T('Son projeler','Recent projects')") && AV.includes("l.slice(0,3)") && AV.includes("T('Projeyi aç: ','Open project: ')"));   // AX16 (A 11.3): nesnenin adı proje
   assert.ok(AV.includes("s.appendChild(f);s.appendChild(sonL);"), "son taslaklar başlangıç formunun hemen altında");
   assert.ok(AV.split("\n").length <= 900);
 });

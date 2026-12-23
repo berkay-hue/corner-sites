@@ -74,12 +74,12 @@ test('(f) üç "Aç" yolu acBoya kullanır; son taslaklar kilit korumasını kor
   assert.doesNotMatch(JS.replace(fonk('acBoya'), ''), /function\(\)\{acTaslak\(t\)\}/, 'tıkta doğrudan eşzamanlı açılış kalmadı');
 });
 
-test('(k) boş taslak listesinde tek birincil eylem (UX bölüm 7: ck-durum "Yeni video başlat"; Geri o an gizli)', () => {
+test('(k) boş proje listesinde tek birincil eylem (UX bölüm 7: ck-durum "Yeni video başlat"); AX16 (A 11.4): alttaki Geri yerine kartın üstünde "‹ Yeni video"', () => {
   const t = fonk('taslaklar');
-  assert.ok(t.includes("gd=dugme(T('Geri','Back'),'btn-cizgi',function(){baslangic(geri)});sira.appendChild(gd);"));
-  assert.ok(t.includes("bosMu=!(l.length||bk.length);if(bosMu)TL.bos(bos,function(){baslangic(geri)});gdG();"), 'boş durum eylemi Geri ile aynı yere döner');
-  assert.ok(t.includes('function gdG(){gd.hidden=bosMu&&sk===0}'), 'Tüm projeler sekmesi boşken tek eylem; Beğendiklerim sekmesinde Geri görünür');
-  assert.ok(t.includes('function(i){sk=i;gdG();if(i===1)bl.yukle(false)}'));
+  assert.ok(t.includes("gy=TL.geriGit(function(){baslangic(geri)});") && t.includes('a.appendChild(gy);a.appendChild(s);'), '‹ Yeni video kartın üstünde, aynı yere (brif korunur) döner');
+  assert.ok(!t.includes("T('Geri','Back')") && !t.includes('gdG') && !t.includes('sira.appendChild'), 'alttaki Geri satırı kalktı');
+  assert.ok(t.includes("if(!(l.length||bk.length))TL.bos(bos,function(){baslangic(geri)});"), 'boş durum eylemi ‹ Yeni video ile aynı yere döner');
+  assert.ok(t.includes('function(i){if(i===1)bl.yukle(false)}'));
   assert.ok(!t.includes("T('Video oluştur','Create video')"), 'yanlış adlı düğme kalktı');
 });
 

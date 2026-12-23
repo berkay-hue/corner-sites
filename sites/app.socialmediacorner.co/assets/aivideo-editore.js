@@ -1,4 +1,4 @@
-/* aivideo-editore.js?v=f3 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
+/* aivideo-editore.js?v=f5 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
    UX bölüm 12 (DIS D09-2/3): ürün adları özel ad, TR ekler tipografik kesme işaretiyle tek kuralda (Editör’de, Editör’e, Kütüphane’ye);
    proje belgesine kaynak işareti (kaynak:'aivideo'; Editör listesinde "AI Video’dan aktarıldı" rozeti E7 editor.js'te bundan okunur).
    Pencere birincili mürekkep ck-btn--birincil KALIR (amber yalnız sayfanın tek data-ck-birincil'inde; avux/edux ayıklandı).
@@ -46,7 +46,7 @@ function editorJson(film,oran,varlikId,sureSn,kareler,fps){
 }
 var METIN={
   tr:{dugme:'Editör’de düzenle',aciklama:'Sahneleri Editör’de ayrı klipler olarak kesip sıralayabilirsin.',kilitNot:'Editör Pro planında: sahneleri Editör’de kesip sıralamak için planını yükselt.',
-    baslik:'Editör’de düzenle',giris:'Video bu cihazda dışa aktarılır, Kütüphane’ne yüklenir ve yeni bir Editör projesi açılır. AI Video taslağın değişmez.',
+    baslik:'Editör’de düzenle',giris:'Video bu cihazda dışa aktarılır, Kütüphane’ne yüklenir ve yeni bir Editör projesi açılır. AI Video projen değişmez.',
     gelen:'Editör’e gelenler',gelenL:['Sahne sırası: her sahne ayrı bir klip ({n} sahne)','Her sahnenin süresi (toplam {s})','Oran: {o}','Sahne yazıları, görseller ve video klipler: videonun içinde'],
     gitmez:'Editör’de ayrı düzenlenemeyenler',gitmezL:['Sahne yazıları videoya işlenir: Editör’de görünür, yazı olarak değiştirilemez (üstüne yeni yazı ekleyebilirsin).','Animasyon, geçiş, kamera ve stil ayarları videoya işlenmiş gelir.','Müzik ve seslendirme ayrı iz olarak gelmez; videonun sesiyle birlikte gelir.'],
     kota:'Video Kütüphane kotandan düşer. Değişiklik için AI Video’ya dönüp yeniden aktarabilirsin.',tamam:'Aktar ve Editör’ü aç',iptal:'Vazgeç',
@@ -54,9 +54,9 @@ var METIN={
     ag:'Bağlantı kurulamadı; tekrar dene.',oturum:'Oturumun sona ermiş; yeniden giriş yapıp tekrar dene.',kapali:'Kütüphane ya da Editör bu hesapta açık değil.',
     plan:'Editör Pro planında. Planını yükseltip tekrar dene.',planB:'Planları gör',limit:'Editör proje sınırına ({max}) ulaştın; Editör’den eski bir projeyi silip tekrar dene.',
     kota413:'Kütüphane kotan ya da dosya sınırı aşıldı. Kütüphane’den yer açıp tekrar dene ya da 720p ile dışa aktar.',genel:'Aktarım tamamlanamadı; tekrar dene.',
-    yuklendi:' Video Kütüphane’ne kaydedildi; tekrar denersen yeniden yüklenmez.',vazgecti:'Dışa aktarma bitmedi; aktarım yapılmadı.',uygun:'Bu taslak Editör’e aktarılamıyor.'},
+    yuklendi:' Video Kütüphane’ne kaydedildi; tekrar denersen yeniden yüklenmez.',vazgecti:'Dışa aktarma bitmedi; aktarım yapılmadı.',uygun:'Bu proje Editör’e aktarılamıyor.'},
   en:{dugme:'Edit in Editor',aciklama:'Cut and reorder the scenes as separate clips in Editor.',kilitNot:'Editor is on the Pro plan: upgrade to cut and reorder scenes in Editor.',
-    baslik:'Edit in Editor',giris:'The video is exported on this device, uploaded to your Library and opened as a new Editor project. Your AI Video draft does not change.',
+    baslik:'Edit in Editor',giris:'The video is exported on this device, uploaded to your Library and opened as a new Editor project. Your AI Video project does not change.',
     gelen:'What comes across',gelenL:['Scene order: each scene is a separate clip ({n} scenes)','The length of every scene (total {s})','Ratio: {o}','Scene text, images and video clips: inside the video'],
     gitmez:'What cannot be edited separately in Editor',gitmezL:['Scene text is burned into the video: it shows in Editor but cannot be edited as text (you can add new text on top).','Animation, transition, camera and style settings arrive burned into the video.','Music and voiceover do not arrive as separate tracks; they come with the video\'s audio.'],
     kota:'The video counts toward your Library quota. To change it, go back to AI Video and send it again.',tamam:'Send and open Editor',iptal:'Cancel',
@@ -64,7 +64,7 @@ var METIN={
     ag:'Could not connect; try again.',oturum:'Your session has expired; sign in again and retry.',kapali:'Library or Editor is not available on this account.',
     plan:'Editor is on the Pro plan. Upgrade and try again.',planB:'See plans',limit:'You reached the Editor project limit ({max}); delete an old project in Editor and try again.',
     kota413:'Your Library quota or the file limit was exceeded. Free up space in your Library or export at 720p.',genel:'The transfer could not finish; try again.',
-    yuklendi:' The video was saved to your Library; it will not be uploaded again if you retry.',vazgecti:'The export did not finish; nothing was sent.',uygun:'This draft cannot be sent to Editor.'}};
+    yuklendi:' The video was saved to your Library; it will not be uploaded again if you retry.',vazgecti:'The export did not finish; nothing was sent.',uygun:'This project cannot be sent to Editor.'}};
 function yerlestir(s,p){return String(s).replace(/\{(\w+)\}/g,function(_,k){return p&&p[k]!=null?String(p[k]):''})}
 /* Hata gövdesi ({_s, error, max}) → {metin, plan:bool}. 403 plan_required → yükseltme yolu; 401/403 oturum; 404 kapalı; 413 kota; 429 limit. */
 function hataMetni(j,dil){
