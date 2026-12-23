@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"AI Video projeleri":"AI Video projects","Projeyi sil: {k}":"Delete project: {k}","Proje silindi":"Project deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi.":"Could not delete the project.","Proje geri alındı.":"Project restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; henüz kaydedilmedi. Bir projeyi silince otomatik kaydedilir.":"Project restored, but this device holds 10/10 projects; it is not saved yet. It is saved automatically once you delete a project.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+var EN={"AI Video projeleri":"AI Video projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
 "Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
@@ -859,7 +859,7 @@ function avCiz(){
     b.appendChild(u);li.appendChild(b);
     /* AX18 (A 12.1): "Aç" görsel ipucu + hayalet "Sil" aynı eylem kutusunda; Sil bağlantının ::after katmanının üstünde (konumlu, DOM'da sonra) */
     var ey=el('div','avp-eylem');ey.appendChild(el('span','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{'aria-hidden':'true'}));
-    if(sil){var sb=el('button','btn btn-hafif btn-kucuk avp-sil',t('Sil'),{type:'button','aria-label':t('Projeyi sil: {k}',{k:ad}),'data-avp-sil':x.id});sb.addEventListener('click',function(){avSil(x)});ey.appendChild(sb)}
+    if(sil){var sb=el('button','btn btn-hafif btn-kucuk avp-sil',t('Sil'),{type:'button','aria-label':t('Sil: {k}',{k:ad}),'data-avp-sil':x.id});sb.addEventListener('click',function(){avSil(x)});ey.appendChild(sb)}
     li.appendChild(ey);ul.appendChild(li);
   });
   /* Tümü: sunucu listesi boşken tek boş durum kalsın (AI proje yoksa bölüm gizli; varsa "Henüz taslak yok" gizli, süzgeç açık);
@@ -875,27 +875,38 @@ function avCiz(){
 }
 /* AX18 (A 12.1): AI Video projesini sil — yalnız bu cihaz (IndexedDB), sunucuya istek yok. Onaysız; ham kayıt (logo dahil) bellekte,
    kitin eylemli toast'u "Geri al" aynen geri yazar (kendiliğinden kapanmaz, WCAG 2.2.1; Esc kapatır). Sözleşme AI Video proje listesiyle
-   aynı (SmcAvProjeler.sil/geriYaz → SmcAvTaslakYaz). Odak: sonraki projenin Sil'i, yoksa öncekinin, yoksa bölüm/sayfa başlığı (body'ye asla). */
-var avMesgul=false;
+   aynı (SmcAvProjeler.sil/geriYaz → SmcAvTaslakYaz). Odak: sonraki projenin Sil'i, yoksa öncekinin, yoksa bölüm/sayfa başlığı (body'ye asla).
+   İnceleme: odak son çizimden SONRA verilir (bekleyen yazıldıysa ya da kayıt başka sekmede silinmişse liste cihazdan yeniden okunur);
+   art arda silmeler TEK bildirimde birikir ("2 proje silindi · Geri al" hepsini geri yazar; açık bildirim kapatılınca birikim sıfırlanır);
+   silme ve geri alma sırasında sonuç sayısı sessiz güncellenir (bildirimle çifte duyuru olmasın). */
+var avMesgul=false,avGeri=null;
 function avSilinir(M){var C=window.ck;return !!(M&&typeof M.silinebilir==='function'&&M.silinebilir()&&C&&typeof C.toast==='function')}
 function avSilSec(id){return '#avp-liste [data-avp-sil="'+CSS.escape(String(id))+'"]'}
+function avSessiz(){var s=$('#sonuc-say');if(!s)return;s.setAttribute('aria-live','off');clearTimeout(avSessiz.z);avSessiz.z=setTimeout(function(){s.setAttribute('aria-live','polite')},1500)}
 function avSil(x){var M=avModul(),C=window.ck;if(avMesgul||!avSilinir(M))return;avMesgul=true;
-  var l0=$$('#avp-liste .avp-sil'),j=l0.indexOf($(avSilSec(x.id)));
-  M.sil(x.id).then(function(r){avMesgul=false;
-    avListe=(avListe||[]).filter(function(z){return z&&z.id!==x.id});avCiz();
-    var l=$$('#avp-liste .avp-sil'),og=odakVer([j>=0&&(l[j]||l[j-1]),'#h-avp','#h-gecmis']);
-    var m=t('Proje silindi')+(r&&r.yazilan?'. '+t('Kaydedilmemiş proje kaydedildi'):'');
-    if(r&&r.yazilan)avYukle();
-    if(!r||!r.ham){C.toast({metin:m,tur:'basari'});return}
-    C.toast({metin:m,tur:'basari',eylem:t('Geri al'),odakGeri:og||undefined,eylemFn:function(){avGeriYaz(M,r.ham)}});
-  },function(){avMesgul=false;C.toast({metin:t('Proje silinemedi.'),tur:'hata'})});
+  var j=$$('#avp-liste .avp-sil').indexOf($(avSilSec(x.id)));
+  M.sil(x.id).then(function(r){avMesgul=false;avSessiz();
+    var ham=r&&r.ham,yaz=r&&r.yazilan;avListe=(avListe||[]).filter(function(z){return z&&z.id!==x.id});
+    var bitti=function(){var l=$$('#avp-liste .avp-sil'),og=odakVer([j>=0&&(l[j]||l[j-1]),'#h-avp','#h-gecmis']);
+      if(ham)avBildir(M,ham,yaz?t('Kaydedilmemiş proje kaydedildi'):'',og);else C.toast({metin:t('Proje silindi.'),tur:'basari'})};
+    if(yaz||!ham)avYukle().then(bitti);else{avCiz();bitti()}
+  },function(){avMesgul=false;avYukle();C.toast({metin:t('Proje silinemedi; sayfayı yenileyip yeniden dene.'),tur:'hata'})});
 }
-function avGeriYaz(M,ham){var C=window.ck,id=ham&&ham.id;
-  M.geriYaz(ham).then(function(y){return avYukle().then(function(){
-    odakVer([y===true&&$(avSilSec(id)),'#h-avp','#h-gecmis']);
-    if(y==='dolu')C.toast({metin:t('Proje geri alındı ama cihazda 10/10 proje var; henüz kaydedilmedi. Bir projeyi silince otomatik kaydedilir.'),tur:'bilgi',sure:0});
-    else C.toast({metin:t(y?'Proje geri alındı.':'Bu projenin daha yeni bir sürümü kayıtlı; o korundu.'),tur:y?'basari':'bilgi'});
-  })},function(){C.toast({metin:t('Proje geri alınamadı.'),tur:'hata'})});
+function avBildir(M,ham,ek,og){var C=window.ck,G=avGeri,e=G&&G.t&&G.t.el,acik=!!(e&&e.isConnected&&!e.hasAttribute('data-cikis'));
+  var g={hamlar:(acik?G.hamlar:[]).concat([ham])},n=g.hamlar.length;
+  if(acik&&typeof G.t.kapat==='function')G.t.kapat();
+  g.t=C.toast({metin:(n>1?t('{n} proje silindi',{n:n}):t('Proje silindi'))+(ek?'. '+ek:''),tur:'basari',eylem:t('Geri al'),odakGeri:og||undefined,
+    eylemFn:function(){if(avGeri===g)avGeri=null;avGeriYaz(M,g.hamlar)}})||null;avGeri=g}
+function avGeriYaz(M,hamlar){var C=window.ck,s=[];avSessiz();
+  hamlar.reduce(function(p,h){return p.then(function(){return M.geriYaz(h).then(function(y){s.push({id:h.id,y:y})},function(){s.push({id:h&&h.id,y:null})})})},Promise.resolve())
+  .then(avYukle).then(function(){
+    var say=function(v){return s.filter(function(z){return z.y===v}).length},ok=s.filter(function(z){return z.y===true}),n=ok.length;
+    odakVer([n&&$(avSilSec(ok[0].id)),'#h-avp','#h-gecmis']);
+    if(say('dolu'))C.toast({metin:t('Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.'),tur:'bilgi',sure:0});
+    else if(say(null))C.toast({metin:t('Proje geri alınamadı.'),tur:'hata'});
+    else if(say(false))C.toast({metin:t('Bu projenin daha yeni bir sürümü kayıtlı; o korundu.'),tur:'bilgi'});
+    else C.toast({metin:n>1?t('{n} proje geri alındı.',{n:n}):t('Proje geri alındı.'),tur:'basari'});
+  });
 }
 function kisaOlc(){$$('#kayitlar .kayit').forEach(function(a){
   var m=$('.metin',a),tb=$('.kayit-ac',a);if(!m.getClientRects().length||tb.getAttribute('aria-expanded')==='true')return;

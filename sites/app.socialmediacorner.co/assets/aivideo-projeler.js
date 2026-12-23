@@ -70,10 +70,12 @@ function tyAl(){var T=kok&&kok.SmcAvTaslakYaz;return T&&typeof T.sil==='function
 /* görünür proje süzgeci (10 sınırını yalnız listede görünen kayıtlar doldurur; sahip karşılaştırması TY.karar'da) */
 function gecerli(x){return !!(x&&typeof x==='object'&&ozet(x,x.sahip))}
 function silinebilir(){return !!(tyAl()&&destek())}
-/* yalnız bu hesabın listede görünen projesi silinir; {ham, yazilan} (yazilan = boşalan yere yazılan bekleyen proje sayısı) */
+/* yalnız bu hesabın listede görünen projesi silinir; {ham, yazilan} (yazilan = boşalan yere yazılan bekleyen proje sayısı).
+   Kayıt bu hesabın listesinde yoksa (başka sekmede silinmiş) hiçbir şeye dokunulmaz, {ham:null, yazilan:0} döner: çağıran listeyi yeniler (inceleme #3);
+   depo okunamazsa reddedilir (al() gibi null'a düşmez, "silindi" sanılmaz) */
 function sil(id){var T=tyAl(),ben=sahipOku();if(!T||typeof id!=='string'||!ID_RE.test(id))return Promise.reject(0);
-  return al(id).then(function(o){if(!o)throw 0;return dbAc()}).then(function(db){return T.sil(db,id).then(function(ham){
-    return T.bosalt(db,gecerli,ben).then(function(n){return {ham:ham,yazilan:n}},function(){return {ham:ham,yazilan:0}})})})}
+  return hamListe().then(function(a){if(!sirala(a,ben,500).some(function(o){return o.id===id}))return {ham:null,yazilan:0};return dbAc().then(function(db){return T.sil(db,id).then(function(ham){
+    return T.bosalt(db,gecerli,ben).then(function(n){return {ham:ham,yazilan:n}},function(){return {ham:ham,yazilan:0}})})})})}
 /* true = geri yazıldı, false = daha yeni sürüm korundu, 'dolu' = cihazda 10/10 proje: bellekte bekler, bir proje silinince yazılır */
 function geriYaz(ham){var T=tyAl();if(!T||!gecerli(ham))return Promise.reject(0);
   return dbAc().then(function(db){return T.geriYaz(db,ham,gecerli)}).then(function(y){if(y==='dolu')T.bekle(ham);return y})}

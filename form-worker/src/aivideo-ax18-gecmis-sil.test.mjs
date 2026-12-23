@@ -1,9 +1,10 @@
 // node --test src/aivideo-ax18-gecmis-sil.test.mjs — AI Video UX AX18 (A 12.1): İçerik geçmişi › AI Video projelerinde "Sil" + "Geri al".
 // 1) aivideo-projeler.js sil/geriYaz sahte IndexedDB üzerinde: yalnız kendi görünen projesi silinir, ham kayıt (logo dahil) aynen geri yazılır,
 //    daha yeni sürüm ezilmez, 10/10 doluysa bellekte bekler ve sonraki silmede yazılır; SmcAvTaslakYaz yoksa silinemez; ağ yok.
-// 2) smc-hesap.js avCiz/avSil/avGeriYaz sahte DOM'da: hayalet Sil (Aç'tan sonra, bağlantının dışında), erişilebilir ad "Projeyi sil: {başlık}",
-//    toast "Proje silindi" + "Geri al" → kayıt geri gelir; odak sonraki Sil'e, geri alınca geri gelen Sil'e; TR + EN.
-// 3) CSS: Sil konumlu ve ::after'ın üstünde (yığın sayısı yok), hayalet, dokunmatikte 44 px, ≤480 px'te ikinci satır; dosya sonunda bölüm başlığıyla.
+// 2) smc-hesap.js avCiz/avSil/avBildir/avGeriYaz sahte DOM'da: hayalet Sil (Aç'tan sonra, bağlantının dışında), erişilebilir ad "Sil: {başlık}"
+//    (AX16 AI Video listesi ve Geçmiş taslaklarıyla aynı), toast "Proje silindi" + "Geri al" → kayıt geri gelir; odak sonraki Sil'e, geri alınca
+//    geri gelen Sil'e; art arda silmeler tek bildirimde birikir; başka sekmede silinmiş kayıt listeden kalkar; odak son çizimden sonra; TR + EN.
+// 3) CSS: Sil konumlu ve ::after'ın üstünde (yığın sayısı yok), hayalet, dokunmatikte 44 px, ≤480 px'te tek satır (Aç ipucu gizli); dosya sonunda.
 // 4) Sayfa: taslak-yaz → projeler → smc-hesap sırası (TR + EN); süzgeç radyoları (ok tuşu) değişmedi.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -96,11 +97,18 @@ test("AX18 projeler: sil kendi projesini siler, ham kaydı (logo dahil) döndür
 test("AX18 projeler: başka hesabın ya da geçersiz id'li kaydı silinmez", async () => {
   const yabanci = proje(3, { sahip: "baska" });
   const { P, db } = ortam([proje(1), yabanci]);
-  await assert.rejects(P.sil(yabanci.id), "listede görünmeyen (başka sahip) kayıt");
+  assert.deepEqual(await P.sil(yabanci.id), { ham: null, yazilan: 0 }, "listede görünmeyen (başka sahip) kayıt: dokunulmaz, geri alınacak bir şey yok");
   assert.ok(db.veri.has(yabanci.id));
   for (const id of ["kisa", "<img src=x>", 12345678, null]) await assert.rejects(P.sil(id), String(id));
-  await assert.rejects(P.sil("ax18yokabc123"), "olmayan id");
+  assert.deepEqual(await P.sil("ax18yokabc123"), { ham: null, yazilan: 0 }, "olmayan id (başka sekmede silinmiş): hata değil, çağıran listeyi yeniler");
+  assert.equal(db.veri.size, 2, "hiçbir kayıt silinmedi");
   await assert.rejects(P.geriYaz(null)); await assert.rejects(P.geriYaz({ id: "ax18proje1abc" }), "filmsiz ham kayıt yazılmaz");
+});
+
+test("AX18 projeler: depo açılamazsa sil reddedilir ('silindi' sanılmaz)", async () => {
+  const o = ortam([proje(1)]);
+  o.k.indexedDB = { open() { const r = {}; setTimeout(() => r.onerror && r.onerror()); return r; } };
+  await assert.rejects(o.P.sil(proje(1).id));
 });
 
 test("AX18 projeler: Geri al daha yeni sürümü ezmez; 10/10 doluysa bellekte bekler, sonraki silmede yazılır", async () => {
@@ -137,26 +145,28 @@ class E {
   hepsi() { return this.children.flatMap((c) => [c, ...c.hepsi()]); }
 }
 const bekle = () => new Promise((r) => setTimeout(r, 5));
-function kur({ dil = "tr", liste, plat = "aivideo", sunucuBos = false }) {
+function kur({ dil = "tr", liste, plat = "aivideo", sunucuBos = false, silSonuc = null, toastAcik = false }) {
   const d = { createElement: (t) => new E(t) }, S = {};
   for (const k of ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#daha", "#f-suzgec", "#gecmis-bos", ".saklama", "#h-avp", "#h-gecmis"]) S[k] = new E("div");
   const silBtn = () => S["#avp-liste"].hepsi().filter((e) => /\bavp-sil\b/.test(e.className));
   const $ = (s) => { const m = s.match(/^#avp-liste \[data-avp-sil="(.+)"\]$/); return m ? silBtn().find((e) => e.getAttribute("data-avp-sil") === m[1]) || null : S[s]; };
   const $$ = (s) => { assert.equal(s, "#avp-liste .avp-sil"); return silBtn(); };
-  const kayit = { odak: [], toast: [], sil: [], geri: [] };
+  const kayit = { odak: [], toast: [], sil: [], geri: [], kapat: 0, yukle: 0, tutamac: [] };
   const depo = { l: liste.slice() };
   const M = {
-    liste: () => Promise.resolve(depo.l.slice()), silinebilir: () => true,
-    sil: (id) => { kayit.sil.push(id); const x = depo.l.find((z) => z.id === id); depo.l = depo.l.filter((z) => z.id !== id); return Promise.resolve({ ham: { id, ham: true, x }, yazilan: 0 }); },
+    liste: () => { kayit.yukle++; return Promise.resolve(depo.l.slice()); }, silinebilir: () => true,
+    sil: (id) => { kayit.sil.push(id); const x = depo.l.find((z) => z.id === id); depo.l = depo.l.filter((z) => z.id !== id); return silSonuc ? silSonuc(id, depo) : Promise.resolve({ ham: { id, ham: true, x }, yazilan: 0 }); },
     geriYaz: (h) => { kayit.geri.push(h.id); depo.l = depo.l.concat([h.x]); return Promise.resolve(true); },
   };
-  const window = { SmcAvProjeler: M, indexedDB: {}, ck: { toast: (o) => { kayit.toast.push(o); return {}; } } };
+  /* toastAcik: kit tutamacı {kapat, el} (el bağlı ve çıkışta değil = bildirim açık) */
+  const window = { SmcAvProjeler: M, indexedDB: {}, ck: { toast: (o) => { kayit.toast.push(o); if (!toastAcik) return {};
+    const el = { isConnected: true, hasAttribute: () => false }, h = { el, kapat() { kayit.kapat++; el.isConnected = false; } }; kayit.tutamac.push(h); return h; } } };
   const odakVer = (l) => { kayit.odak.push(l); const x = l.find((v) => v && typeof v !== "string"); return x || S[l.find((v) => typeof v === "string")]; };
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const ad = ["function el(", "function t(", "function LOC(", "function avModul(", "function avHref(", "function avSayi(", "function avTarih(", "function avYukle(", "function avCiz(",
-    "function avSilinir(", "function avSilSec(", "function avSil(", "function avGeriYaz("];
+    "function avSilinir(", "function avSilSec(", "function avSessiz(", "function avSil(", "function avBildir(", "function avGeriYaz("];
   const f = new Function("d", "$", "$$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window", "odakVer", "CSS",
-    "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,avMesgul=false;\n" + ad.map((a) => kes(HESAP, a)).join("\n") +
+    "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,avMesgul=false,avGeri=null;\n" + ad.map((a) => kes(HESAP, a)).join("\n") +
     "\nreturn {avCiz:avCiz,liste:function(){return avListe}};");
   const api = f(d, $, $$, EN, dil, plat, "", liste.slice(), "", sunucuBos, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window, odakVer, { escape: (x) => x });
   api.avCiz();
@@ -180,7 +190,7 @@ for (const dil of ["tr", "en"]) {
       const [a, b] = etk;
       assert.ok(!a.hepsi().includes(b), "Sil bağlantının içinde değil (iç içe etkileşim yok)");
       assert.equal(b.textContent, EN ? "Delete" : "Sil");
-      assert.equal(b.getAttribute("aria-label"), (EN ? "Delete project: " : "Projeyi sil: ") + x.baslik);
+      assert.equal(b.getAttribute("aria-label"), (EN ? "Delete: " : "Sil: ") + x.baslik, "görünen etiketle başlar (WCAG 2.5.3); AX16 listesiyle aynı");
       assert.equal(b.getAttribute("type"), "button");
       assert.equal(b.getAttribute("data-avp-sil"), x.id);
       assert.match(b.className, /\bbtn-hafif\b/, "hayalet");
@@ -222,16 +232,77 @@ for (const dil of ["tr", "en"]) {
 test("AX18 akış: geri yazma sonuçları ve hatalar insan dilinde (TR + EN sözlük)", () => {
   const g = kes(HESAP, "function avGeriYaz(") + kes(HESAP, "function avSil(");
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
-  for (const k of ["Projeyi sil: {k}", "Proje silindi", "Kaydedilmemiş proje kaydedildi", "Proje silinemedi.", "Proje geri alındı.", "Proje geri alınamadı.",
-    "Bu projenin daha yeni bir sürümü kayıtlı; o korundu.", "Proje geri alındı ama cihazda 10/10 proje var; henüz kaydedilmedi. Bir projeyi silince otomatik kaydedilir."]) {
-    assert.ok((g + kes(HESAP, "function avCiz(")).includes("'" + k + "'"), "kullanılıyor: " + k);
+  const g2 = g + kes(HESAP, "function avBildir(") + kes(HESAP, "function avCiz(");
+  for (const k of ["Sil: {k}", "Proje silindi", "Proje silindi.", "{n} proje silindi", "Kaydedilmemiş proje kaydedildi", "Proje silinemedi; sayfayı yenileyip yeniden dene.", "Proje geri alındı.",
+    "{n} proje geri alındı.", "Proje geri alınamadı.", "Bu projenin daha yeni bir sürümü kayıtlı; o korundu.",
+    "Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur."]) {
+    assert.ok(g2.includes("'" + k + "'"), "kullanılıyor: " + k);
     assert.ok(EN[k] && EN[k] !== k, "EN: " + k);
   }
   assert.equal(EN["Proje silindi"], "Project deleted");
   assert.equal(EN["Geri al"], "Undo");
-  assert.ok(g.includes("y==='dolu'") && g.includes("sure:0"), "10/10 bilgisi kalıcı (kapatılana dek)");
+  assert.ok(g.includes("say('dolu')") && g.includes("sure:0"), "10/10 bilgisi kalıcı (kapatılana dek)");
+  assert.ok(!("Projeyi sil: {k}" in EN), "eski erişilebilir ad kalktı");
+  assert.match(EN["Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur."], /leave this page/, "EN: sayfadan çıkınca kaybolur");
   assert.ok(!/innerHTML|insertAdjacentHTML|fetch\(|istek\(|onayla\(/.test(g), "DOM API, ağ yok, onay penceresi yok (geri alınabilir iş)");
 });
+
+const L3 = LISTE.concat([{ id: "avtest0003", baslik: "Üçüncü", sahne: 2, oran: "4:5", sure: 45, tarih: 1766200000000, renkler: ["#0b1020"] }]);
+for (const dil of ["tr", "en"]) {
+  const EN = dil === "en";
+  test(`AX18 inceleme #4 ${dil}: art arda silmeler tek bildirimde birikir, Geri al hepsini geri yazar; kapatılan bildirim birikimi sıfırlar`, async () => {
+    const { S, kayit, silBtn } = kur({ dil, liste: L3, toastAcik: true });
+    silBtn()[0].tikla(); await bekle();
+    silBtn()[0].tikla(); await bekle();
+    assert.equal(kayit.toast.length, 2);
+    assert.equal(kayit.kapat, 1, "önceki bildirim kapandı (üst üste aynı bildirim yok)");
+    assert.equal(kayit.toast[1].metin, EN ? "2 projects deleted" : "2 proje silindi");
+    kayit.toast[1].eylemFn(); await bekle(); await bekle();
+    assert.deepEqual(kayit.geri, ["avtest0001", "avtest0002"], "iki proje de geri yazıldı");
+    assert.equal(S["#avp-liste"].children.length, 3);
+    assert.equal(kayit.toast[2].metin, EN ? "2 projects restored." : "2 proje geri alındı.");
+    /* kullanıcı bildirimi kapattıysa (el bağlı değil) yeni silme yeni birikim başlatır */
+    const { kayit: k2, silBtn: s2 } = kur({ dil, liste: L3, toastAcik: true });
+    s2()[0].tikla(); await bekle();
+    k2.tutamac[0].el.isConnected = false; /* kullanıcı "Bildirimi kapat" ya da Esc */
+    s2()[0].tikla(); await bekle();
+    assert.equal(k2.toast[1].metin, EN ? "Project deleted" : "Proje silindi", "kapatılan bildirimin projesi birikime girmez");
+    assert.equal(k2.kapat, 0);
+    k2.toast[1].eylemFn(); await bekle(); await bekle();
+    assert.deepEqual(k2.geri, ["avtest0002"], "yalnız açık bildirimin projesi geri gelir");
+  });
+
+  test(`AX18 inceleme #3 ${dil}: kayıt başka sekmede silinmişse satır listeden kalkar (liste yeniden okunur), Geri alsız bilgi`, async () => {
+    const { S, kayit, silBtn } = kur({ dil, liste: LISTE, silSonuc: () => Promise.resolve({ ham: null, yazilan: 0 }) });
+    const y0 = kayit.yukle;
+    silBtn()[0].tikla(); await bekle();
+    assert.equal(kayit.yukle, y0 + 1, "liste cihazdan yeniden okundu");
+    assert.equal(S["#avp-liste"].children.length, 1);
+    assert.equal(kayit.toast.length, 1);
+    assert.equal(kayit.toast[0].metin, EN ? "Project deleted." : "Proje silindi.");
+    assert.equal(kayit.toast[0].eylem, undefined, "geri alınacak kayıt yok");
+    assert.equal(kayit.odak[0][0], silBtn()[0], "odak son çizimdeki sonraki Sil'e");
+  });
+
+  test(`AX18 inceleme #2 ${dil}: bekleyen proje yazıldıysa odak yeniden çizimden SONRA verilir (body'ye düşmez)`, async () => {
+    const bek = { id: "avtest0009", baslik: "Bekleyen", sahne: 1, oran: "9:16", sure: 30, tarih: 1766500000000, renkler: ["#0b1020"] };
+    const { kayit, silBtn } = kur({ dil, liste: LISTE, silSonuc: (id, depo) => { depo.l = depo.l.concat([bek]); return Promise.resolve({ ham: { id, ham: true }, yazilan: 1 }); } });
+    silBtn()[0].tikla(); await bekle();
+    assert.equal(kayit.odak.length, 1, "odak bir kez, son çizimden sonra");
+    assert.ok(silBtn().includes(kayit.odak[0][0]), "odak verilen düğme güncel listede (DOM'dan kopuk değil)");
+    assert.equal(kayit.toast[0].odakGeri, kayit.odak[0][0]);
+    assert.equal(kayit.toast[0].metin, EN ? "Project deleted. The unsaved project was saved" : "Proje silindi. Kaydedilmemiş proje kaydedildi");
+  });
+
+  test(`AX18 ${dil}: silme hatası listeyi yeniler, sonraki adımı söyler`, async () => {
+    const { kayit, silBtn } = kur({ dil, liste: LISTE, silSonuc: () => Promise.reject(0) });
+    const y0 = kayit.yukle;
+    silBtn()[0].tikla(); await bekle();
+    assert.equal(kayit.yukle, y0 + 1);
+    assert.equal(kayit.toast[0].tur, "hata");
+    assert.equal(kayit.toast[0].metin, EN ? "Couldn’t delete the project; refresh the page and try again." : "Proje silinemedi; sayfayı yenileyip yeniden dene.");
+  });
+}
 
 test("AX18 boş durum: son proje silinince (sunucu listesi de boş) tek boş durum geri gelir, süzgeç gizlenir", async () => {
   const { S, silBtn } = kur({ plat: "hepsi", sunucuBos: true, liste: [LISTE[0]] });
@@ -249,7 +320,7 @@ test("AX18: kit toast yoksa Sil çizilmez (onaysız silme yalnız Geri al ile)",
 });
 
 /* ---------- 3) CSS ---------- */
-test("AX18 CSS: Sil ::after katmanının üstünde, hayalet, dokunmatikte 44 px, ≤480 px ikinci satır; dosya sonunda", () => {
+test("AX18 CSS: Sil ::after katmanının üstünde, hayalet, dokunmatikte 44 px, ≤480 px tek satır (Aç ipucu gizli); dosya sonunda", () => {
   const i = CSS.indexOf("AX18 — Geçmiş › AI Video projeleri");
   assert.ok(i > CSS.indexOf("AV 14 — Geçmiş › AI Video projeleri"), "AV 14 bölümünden sonra, dosya sonunda");
   const b = CSS.slice(i);
@@ -261,7 +332,7 @@ test("AX18 CSS: Sil ::after katmanının üstünde, hayalet, dokunmatikte 44 px,
   assert.match(b, /@media \(pointer:coarse\)\{\n[^\n]*\.avp-sil\{min-width:var\(--dokunma\);min-height:var\(--dokunma\)\}/);
   assert.match(b, /@media \(forced-colors:active\)\{\n[^\n]*\.avp-sil[^\n]*color:ButtonText\}/);
   const dar = b.match(/@media \(max-width:480px\)\{([\s\S]*?)\n\}/)[1];
-  assert.ok(dar.includes(".avp{grid-template-columns:auto minmax(0,1fr);align-items:start}") && dar.includes(".avp-serit{grid-row:1/span 2}") && dar.includes(".avp-eylem{grid-column:2}"));
+  assert.equal(dar.trim(), 'body[data-sayfa="gecmis"] .st-icerik .avp-eylem:has(.avp-sil)>.avp-ac{display:none}', "satır tek satır kalır; Sil yoksa Aç durur");
   for (const l of b.split("\n").filter((x) => /\.avp/.test(x))) assert.ok(l.startsWith('body[data-sayfa="gecmis"] .st-icerik '), l);
   /* satırın tamamı hâlâ bağlantı (AV 14) */
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .avp-bag::after{content:"";position:absolute;inset:0;cursor:pointer}'));
@@ -270,9 +341,9 @@ test("AX18 CSS: Sil ::after katmanının üstünde, hayalet, dokunmatikte 44 px,
 /* ---------- 4) sayfa ---------- */
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`AX18 sayfa ${d}: taslak-yaz → projeler → smc-hesap sırası, güncel ?v; süzgeç radyoları aynen`, () => {
-    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f4" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f36" defer></script>');
+    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f37" defer></script>');
     assert.ok(a > 0 && b > a && c > b);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f19">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f20">'));
     assert.ok(!/\/assets\/aivideo\.js|aivideo-taslak-db/.test(H), "motor ve taslak deposu modülü yüklenmez");
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7, "ok tuşu davranışı: yerel radyo grubu değişmedi");
