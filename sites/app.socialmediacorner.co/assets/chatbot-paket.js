@@ -1,6 +1,7 @@
 /* SMC sohbet — e-ticaret hazır sistem paketi (AI'sız hazır cevaplar).
  * Sözleşme: scratchpad/eticaret/SOZLESME.md. Saf veri + fonksiyon; DOM'a dokunmaz. Düz <script defer> ile yüklenir,
- * window.SMC_CB_PAKET = { eticaret, doldur(dil, deger, sektorler), alanlar(dil), sektorler(dil), platformlar(dil) }.
+ * window.SMC_CB_PAKET = { eticaret, doldur(dil, deger, sektorler), alanlar(dil), sektorler(dil), platformlar(dil), YER_TUTUCU_RE }.
+ * YER_TUTUCU_RE (C15): panelin "Doldur" işareti ve "Doldurulacak" süzgeci aynı düzenli ifadeyi kullanır (tek kaynak; g bayrağı yok).
  * alanlar[].temel: 1 = formda hep görünen temel alan (C10 A-06/1); öteki alanlar "Diğer mağaza bilgileri" içinde. Yalnız arayüz işareti.
  * Eşleştirme form-worker/src/chatbot-kural.js botEslestir ile yapılır: tek sözcüklü anahtar önek eşleşir ("takip" ↔ "takipte"),
  * çok sözcüklü anahtar tam ifade arar. Ortak sözcükler (kargo, sipariş, ödeme) birden çok niyette tek sözcük anahtar değildir.
@@ -608,6 +609,7 @@
     doldur: doldur,
     birlestir: birlestir,
     platformlar: platformlar,
+    YER_TUTUCU_RE: YER_TUTUCU_RE,
     alanlar: function (dil) {
       return P[dilSec(dil)].alanlar.map(function (al) {
         return { a: al.a, etiket: al.etiket, yer: al.yer, max: al.max, tur: al.tur, temel: !!al.temel };

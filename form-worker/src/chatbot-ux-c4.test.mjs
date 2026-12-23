@@ -127,7 +127,9 @@ test("Y1: ekleIt(sessiz) dönüş değeri — İleri/Kaydet öncesi kullanılır
   c.inp.value = "ikinci.com"; c.inp.yay("keydown", { key: "Enter" });
   assert.deepEqual(liste(), ["magaza.com", "ikinci.com"]); assert.equal(DOC.activeElement, c.inp, "Enter sonrası odak girdide");
   // Ekle düğmesine farenin basması odağı girdiden almaz (blur + çift ekleme yok)
-  const ekle = c.kok.querySelectorAll("button").find((b) => b.textContent === "Ekle");
+  // C15 B-2/4: Ekle artık ikon düğme (cb-cip-ekle); adı aria-label'da
+  const ekle = c.kok.querySelectorAll("button").find((b) => b.className.includes("cb-cip-ekle"));
+  assert.match(fonk("cipAlan"), /dugme\('btn-cizgi cb-cip-ekle',null,function\(\)\{ekleIt\(\)\},\{ik:'arti','aria-label':ekleAd,'data-ipucu':ekleAd\}\)/, "ikon düğmenin adı var");
   assert.equal(ekle.yay("mousedown"), true, "mousedown preventDefault");
 });
 
@@ -349,8 +351,8 @@ test("C3 notu: lead durumu değişince seçici disabled olmaz (odak body'ye dü�
 
 test("?v: chatbot.css f42 ve chatbot.js f45 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f42"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f45"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f43"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f46"'));
     assert.ok(!/chatbot\.css\?v=f(2[456789]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3\d|4[0-4])"/.test(h));
   }
 });
