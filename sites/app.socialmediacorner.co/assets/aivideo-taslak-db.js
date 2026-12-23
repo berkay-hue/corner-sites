@@ -1,5 +1,6 @@
-/* aivideo-taslak-db.js?v=f1 — SmcAvTaslakDb: AI Video taslak katmanı (AX2 Y1). aivideo.js'ten taşındı; kod ve davranış aynı.
-   aivideo-taslak-yaz.js'ten SONRA, aivideo.js'ten ÖNCE yüklenir. Taslak deposuna (IndexedDB) yalnız bu dosya bağlanır.
+/* aivideo-taslak-db.js?v=f2 — SmcAvTaslakDb: AI Video taslak katmanı (AX2 Y1). aivideo.js'ten taşındı; kod ve davranış aynı.
+   aivideo-taslak-yaz.js'ten SONRA, aivideo.js'ten ÖNCE yüklenir. Taslak deposunu (IndexedDB) yalnız bu dosya açar (dbAc/islem);
+   aivideo.js'te sil + Geri al (silGit) depoya bu dosyanın dbAc/islem'i üstünden yazar, kendi bağlantısını açmaz.
    - Depo: ad 'smc-aivideo-taslak', sürüm 1 (yükseltilmez), nesne deposu 'taslak' (keyPath id). Ad değişirse studyo-kabuk.js
      yerelTemizle ve Geçmiş (aivideo-projeler.js) da güncellenmeli.
    - dbAc: tek bağlantı sözü; başka sekme sürüm yükseltirse kapanır, açılamazsa bir sonraki çağrı yeniden dener.

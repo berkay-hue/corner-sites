@@ -83,7 +83,7 @@ test('Y1 modül: UMD, tek genel ad, depo adı/sürüm/nesne deposu aynı, 800 ms
   assert.equal(M.DEPO, 'taslak');
   assert.equal(M.KAYIT_MS, 800);
   for (const k of ['dbAc', 'islem', 'sahip', 'hamListe', 'kur']) assert.equal(typeof M[k], 'function', k);
-  assert.match(TDB, /^\/\* aivideo-taslak-db\.js\?v=f1 — SmcAvTaslakDb/);
+  assert.match(TDB, /^\/\* aivideo-taslak-db\.js\?v=f2 — SmcAvTaslakDb/);
   assert.match(TDB, /kok\.SmcAvTaslakDb = m;/);
   const kod = TDB.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(kod, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|innerHTML|outerHTML|insertAdjacentHTML|createElement|document\.|\.style\b|eval\(|new Function/);
@@ -99,8 +99,8 @@ test('Y1 taslak katmanı yalnız aivideo-taslak-db.js’te: aivideo.js depoya ba
   assert.ok(AV.includes('function yeniOlustur(){kayitIptal();if(P)taslakKaydet();baslangic()}'));
   assert.equal((AV.match(/kayitZamanla\(\)/g) || []).length, 3, 'degisti + sesDegisti + logo ayarDegisti');
   for (const k of ['dbAc', 'islem', 'sahip', 'hamListe', 'kayitOku', 'taslakKaydet', 'sonTaslaklar', 'kayitZ', 'kayitBosalt']) assert.match(TDB, new RegExp('function ' + k + '\\('), k);
-  /* satır bütçesi: sınırlar yükseltilmedi (889/900); taşıma aivideo.js'i 870'ten aşağı indirdi */
-  assert.ok(satir(AV) <= 845, 'aivideo.js ' + satir(AV));
+  /* satır bütçesi: sınırlar yükseltilmedi; ayrı bir dar sınır yok, bütçe aivideo-f13-2a'daki ≤889 (taşıma 870 → 843) */
+  assert.ok(satir(AV) <= 889, 'aivideo.js ' + satir(AV));
 });
 
 test('Y1 dbAc: smc-aivideo-taslak sürüm 1 açılır, ilk açılışta taslak deposu (keyPath id) kurulur, bağlantı paylaşılır; açılamazsa sonraki çağrı yeniden dener', async () => {
@@ -200,14 +200,15 @@ test('Y1 otomatik kayıt: kayitZamanla 800 ms erteler ve birleştirir; kayitBosa
   T.kayitZamanla(); c.acik = null; T.kayitBosalt(); assert.equal(n, 2, 'proje kapalıysa yazmaz');
 });
 
-test('Y1 sayfa: taslak-yaz → taslak-db f1 → taslak-liste art arda, aivideo.js’ten önce; ?v güncel, eskiler yok (TR + EN)', () => {
+test('Y1 sayfa: taslak-yaz → taslak-db → taslak-liste art arda, aivideo.js’ten önce; ?v güncel, eskiler yok (TR + EN)', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f1" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>'), dil);
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>'), dil);
     assert.equal((H.match(/aivideo-taslak-db\.js/g) || []).length, 1, dil);
-    assert.ok(H.indexOf('/assets/aivideo-taslak-db.js?v=f1') < H.indexOf('/assets/aivideo.js?v=f65'), dil);
-    for (const s of ['/assets/aivideo.js?v=f65"', '/assets/aivideo-arayuz.js?v=f17"', '/assets/aivideo-puan.js?v=f8"', '/assets/aivideo-akis.js?v=f8"', '/assets/aivideo-klip-arayuz.js?v=f10"'])
+    assert.ok(H.indexOf('/assets/aivideo-taslak-db.js?v=f2') < H.indexOf('/assets/aivideo.js?v=f66'), dil);
+    for (const s of ['/assets/aivideo.js?v=f66"', '/assets/aivideo-arayuz.js?v=f18"', '/assets/aivideo-puan.js?v=f9"', '/assets/aivideo-akis.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"'])
       assert.ok(H.includes(s), dil + ' ' + s);
-    for (const e of ['aivideo.js?v=f64"', 'aivideo-arayuz.js?v=f16"', '/aivideo-puan.js?v=f7"', 'aivideo-akis.js?v=f7"', 'aivideo-klip-arayuz.js?v=f9"']) assert.ok(!H.includes(e), dil + ' eski ' + e);
+    for (const e of ['aivideo.js?v=f64"', 'aivideo-arayuz.js?v=f16"', '/aivideo-puan.js?v=f7"', 'aivideo-akis.js?v=f7"', 'aivideo-klip-arayuz.js?v=f9"',
+      'aivideo.js?v=f65"', 'aivideo-arayuz.js?v=f17"', '/aivideo-puan.js?v=f8"', 'aivideo-akis.js?v=f8"', 'aivideo-klip-arayuz.js?v=f10"', 'aivideo-taslak-db.js?v=f1"']) assert.ok(!H.includes(e), dil + ' eski ' + e);
   }
 });
 
@@ -222,11 +223,14 @@ test('A 13.1: görünür TR metinlerde ’ (düz kesme işareti yok), anlam ayn�
   };
   for (const [f, l] of Object.entries(beklenen)) { const s = oku(f); for (const m of l) assert.ok(s.includes(m), f + ': ' + m); }
   assert.equal((AV.match(/Video oluştur’a bas\./g) || []).length, 2);
-  /* T('tr','en') ilk bağımsız değişkeninde (TR) harf/rakam arasında kaçışlı düz kesme kalmadı */
-  for (const f of Object.keys(beklenen)) {
-    const s = oku(f), re = /\bT\(\s*'((?:[^'\\\n]|\\.)*)'/g; let m; const kalan = [];
-    while ((m = re.exec(s))) if (/[A-Za-zÇĞİÖŞÜçğıöşü0-9]\\'[a-zçğıöşü]/.test(m[1])) kalan.push(m[1].slice(0, 60));
-    assert.deepEqual(kalan, [], f);
+  /* inceleme 6: dosyanın tamamında (T() dışı diziler, DISA_UYARI dahil) kaçışlı düz kesme yalnız İngilizce 's / 't kısaltmasında kalır;
+     Türkçe ek ('da, 'tan, 'a …) kalmadı. aivideo-ses.js editor.html'de de yüklendiği için (Editör ?v'si bu fazda değişmez) iki bilinen
+     istisna burada açıkça duruyor; dosya ele alındığında liste boşalmalı. */
+  const istisna = { 'assets/aivideo-ses.js': ["YouTube\\'da", "MB\\'tan"] };
+  for (const f of [...Object.keys(beklenen), 'assets/aivideo-ses.js']) {
+    const s = oku(f), re = /.{0,12}[A-Za-zÇĞİÖŞÜçğıöşü0-9]\\'(?![st]\b)[a-zçğıöşü]{1,4}/g;
+    const kalan = (s.match(re) || []).map((x) => x.slice(x.search(/\S+\\'/)));
+    assert.deepEqual(kalan, istisna[f] || [], f);
   }
   assert.ok(!/[a-zçğıöşü]'[a-zçğıöşü]/i.test(SAYFA.tr.replace(/<[^>]*>/g, ' ').replace(/<!--[\s\S]*?-->/g, '')), 'ai-video.html görünür metin');
 });
