@@ -689,8 +689,19 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 /* Faz 11 C6: <360 kart iç boşluğu */
 @media (width<360px){.cb-kok .cb-sihirbaz,.cb-niyet-govde,.cb-bos-k{padding:var(--s3)}.cb-detay-ic,.cb-gelen-liste-ust,.cb-cevap{padding:var(--s2b)}}
 
-/* C6: toast yapışkan alt çubuğu, Gelen cevap kutusunu ya da test önizlemesini örtmez. Değişkenler chatbot.js altPayYaz (toast yokken yok):
-   ≤1099 kit yeri ile (--cb-alt-ust + 8 px) büyüğü; ≥1100 test sütunu görünürken ana sütunun sağ kenarına hizalı, ana sütundan geniş değil */
-@media (max-width:560px){body:has(#cb-kok) .ck-toast-bolge{bottom:max(calc(var(--ck-alt-bar) + var(--ck-s8) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px)),calc(var(--cb-alt-ust,0px) + var(--ck-s8)))}}
-@media (min-width:561px) and (max-width:1099px){body:has(#cb-kok) .ck-toast-bolge{bottom:max(calc(var(--ck-s16) + var(--cerez-h,0px)),calc(var(--cb-alt-ust,0px) + var(--ck-s8)))}}
-@media (min-width:1100px){body:has(#cb-kok) .ck-toast-bolge{inset-inline-end:var(--cb-yan-sag,var(--ck-s16));width:min(420px,var(--cb-yan-gen,420px))}}
+/* C6: toast yapışkan alt çubuğu, Gelen cevap kutusunu ya da test önizlemesini örtmez. Değişkenler chatbot.js altPayYaz (toast varken):
+   ≤1099 kit yeri ile (--cb-alt-ust + 8 px) büyüğü; ≥1100 test sütunu görünürken ana sütunun sağ kenarına hizalı, ana sütundan geniş değil.
+   --cb-toast-alt: bölgenin görünüm altına uzaklığı; hem bölgenin yeri hem aşağıdaki odak payı bunu kullanır */
+@media (max-width:560px){html:has(#cb-kok){--cb-toast-alt:max(calc(var(--ck-alt-bar) + var(--ck-s8) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px)),calc(var(--cb-alt-ust,0px) + var(--ck-s8)))}}
+@media (min-width:561px) and (max-width:1099px){html:has(#cb-kok){--cb-toast-alt:max(calc(var(--ck-s16) + var(--cerez-h,0px)),calc(var(--cb-alt-ust,0px) + var(--ck-s8)))}}
+@media (min-width:1100px){html:has(#cb-kok){--cb-toast-alt:var(--ck-s16)}body:has(#cb-kok) .ck-toast-bolge{inset-inline-end:var(--cb-yan-sag,var(--ck-s16));width:min(420px,var(--cb-yan-gen,420px))}}
+body:has(#cb-kok) .ck-toast-bolge{bottom:var(--cb-toast-alt,var(--ck-s16))}
+/* C6 inceleme 1 (WCAG 2.4.11): kalıcı toast (Geri al, hata) açıkken Tab ile odaklanan öğe toastın altında kalmaz. Kabuğun
+   scroll-padding-bottom'u (studyo.css) kitin --ck-toast-pay ekini ezer; burada ikisinin büyüğü: bölgenin yeri + yüksekliği + 8 px */
+html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])){scroll-padding-bottom:max(calc(var(--cerez-h,0px) + var(--s2)),calc(var(--cb-toast-alt,var(--ck-s16)) + var(--ck-toast-pay,0px) + var(--ck-s8)))}
+@media (max-width:860px){html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])){scroll-padding-bottom:max(calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4)),calc(var(--cb-toast-alt,var(--ck-s16)) + var(--ck-toast-pay,0px) + var(--ck-s8)))}}
+/* İnceleme 1 (sayfa sonu): son öğeler (Yeni cevap ekle, E-ticaret hazır paket ekle) toastın altında kalmasın diye toast varken
+   sayfa sonunda toast boyu kadar kaydırma payı açılır. ≤1099 boşluk yapışkan çubuğun/cevap kutusunun üstünde (toast tam oraya
+   oturur; çubuk yapışıkken görünmez); ≥1100 çubuk yok, pay kökün altında. Toast yokken düzen aynen. */
+html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])) :is(.cb-alt-cubuk,.cb-cevap-kap){margin-top:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}
+@media (min-width:1100px){html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])) #cb-kok{padding-bottom:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}}

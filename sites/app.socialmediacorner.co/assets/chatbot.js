@@ -29,17 +29,22 @@ window.smcBotBasla=function(api){
   /* C6 Y6: yerel eylem sonucunun tek kanalı. Kit varsa ck.toast: sayfa kaymaz (#not bandı h1'i ≈50 px itiyordu) ve kullanıcı
      listenin neresindeyse orada görür. Eylemli toast kendiliğinden kapanmaz (kit). Kit yoksa #not (bildir) yedek kalır.
      #not yalnız sayfa düzeyindeki hata için (hataBildir). tur: ok → basari, hata → hata (kalıcı, role=alert), uyari/bilgi → bilgi.
-     eylem: {ad, fn, odak} — odak: toast kapanırken içindeyse odağın döneceği öğe */
-  var geriToastlar=[];
+     eylem: {ad, fn, odak} — odak: toast kapanırken içindeyse odağın döneceği öğe.
+     İnceleme 2: kit aynı anda en çok 3 kalıcı toast tutar, fazlasında en eskisini sessizce kapatır. Bu yüzden ekranda
+     sayfanın tek hata toast'u durur (yeni hata eskisinin yerini alır) ve cevap silmeleri tek Geri al toast'unda toplanır
+     (niyetSil): kalıcı toast en çok 2 olur, Geri al hiçbir zaman sessizce düşmez. */
+  var geriToastlar=[],hataToast=null;
   function geriBildir(m,tur,eylem){var ck=window.ck;
     if(!ck||typeof ck.toast!=='function'){bildir(m,tur);return null}
     var o={metin:m,tur:tur==='ok'?'basari':tur==='hata'?'hata':'bilgi'};
     if(eylem&&typeof eylem.fn==='function'){o.eylem=eylem.ad;o.eylemFn=eylem.fn;if(eylem.odak)o.odakGeri=eylem.odak}
-    var t=ck.toast(o)||null;altPayYaz();
+    if(o.tur==='hata'&&hataToast){try{hataToast.kapat()}catch(e){}hataToast=null}
+    var t=ck.toast(o)||null;if(o.tur==='hata')hataToast=t;altPayYaz();
     if(t&&o.eylem){geriToastlar=geriToastlar.filter(function(x){return x.el&&x.el.isConnected});geriToastlar.push(t)}
     return t}
   /* C6: toast (Geri al ve hata kalıcı) yapışkan alt çubuğu (durum + Test et + Kaydet), Gelen'deki cevap kutusunu ya da ≥1100'de
-     test önizlemesini örtmesin. Toast varken <html>'e yalnız özel özellik yazılır (setProperty; CSP bozulmaz), toast yokken silinir:
+     test önizlemesini örtmesin. Toast varken <html>'e yalnız özel özellik yazılır (setProperty; CSP bozulmaz); toast kapandıktan
+     sonraki ilk kaydırma/boyut değişiminde silinir (kurallar toast varken geçerli; yeni toast açılırken yeniden hesaplanır):
      --cb-alt-ust: görünen yapışkan öğenin üst kenarının görünüm altına uzaklığı (≤1099'da bölge bunun 8 px üstünde durur;
        çubuk sayfa sonunda akışta yükseldiği için kaydırmada rAF ile yenilenir);
      --cb-yan-sag / --cb-yan-gen: test sütunu görünürken bölge ana sütunun sağ kenarına hizalanır, genişliği ana sütunu aşmaz. */
@@ -433,12 +438,13 @@ window.smcBotBasla=function(api){
         if(w.mod!=='hazir'&&w.bilgi.trim())ek.ai={persona:(bot.ai&&bot.ai.persona)||'',ton:(bot.ai&&bot.ai.ton!=null)?bot.ai.ton:50,bilgi:w.bilgi};
         if(w.alanlar.length)ek.web={aktif:!!w.webAktif,alanlar:w.alanlar,gorunum:(bot.web&&bot.web.gorunum)||{renk:'#4f46e5',konum:'sag',baslik:''}};
         if(eti){var pk=PK().doldur(EN?'en':'tr',w.paket,w.sektor);ek.karsilama=pk.karsilama;ek.niyetler=pk.niyetler;ek.menu=pk.menu}
-        var son=function(b2){geri();listeGuncelle(b2);S.sekme='cevaplar';botYukleHazir(b2);
-          geriBildir(T('Bot hazır. Önizlemeden hemen deneyebilirsin.','Your bot is ready. Try it in the preview.'),'ok')};
+        /* İnceleme 3: ayarlar kaydedilemediyse yalnız "Bot oluştu ama …" görünür; çelişen "Bot hazır" toast'u çıkmaz */
+        var son=function(b2,sessiz){geri();listeGuncelle(b2);S.sekme='cevaplar';botYukleHazir(b2);
+          if(!sessiz)geriBildir(T('Bot hazır. Önizlemeden hemen deneyebilirsin.','Your bot is ready. Try it in the preview.'),'ok')};
         if(!Object.keys(ek).length){son(bot);return}
         istek('/gen/bot/'+bot.id,'POST',Object.assign({surum:bot.surum},ek)).then(function(j2){
           if(j2.ok){son(j2.bot);return}
-          son(bot);geriBildir(eti?T('Bot oluştu ama e-ticaret cevapları kaydedilemedi; Hazır cevaplar bölümünden "Hazır paket ekle" ile tekrar ekle.','The bot was created but the e-commerce replies were not saved; add them again with "Add ready-made pack" under Quick replies.'):T('Bot oluştu ama bazı ayarlar kaydedilemedi; Kanallar ve AI sekmelerinden tamamla.','The bot was created but some settings were not saved; finish them in the Channels and AI tabs.'),'hata');
+          son(bot,true);geriBildir(eti?T('Bot oluştu ama e-ticaret cevapları kaydedilemedi; Hazır cevaplar bölümünden "Hazır paket ekle" ile tekrar ekle.','The bot was created but the e-commerce replies were not saved; add them again with "Add ready-made pack" under Quick replies.'):T('Bot oluştu ama bazı ayarlar kaydedilemedi; Kanallar ve AI sekmelerinden tamamla.','The bot was created but some settings were not saved; finish them in the Channels and AI tabs.'),'hata');
         });
       });
     }
@@ -1333,7 +1339,7 @@ window.smcBotBasla=function(api){
     if(o.menu)p.push(T('menü kuruldu','menu set up'));
     if(o.kars)p.push(T('karşılama mesajı yazıldı','welcome message filled in'));
     var m=T('Paket eklendi','Pack added')+(p.length?': '+p.join(', '):'');
-    if(o.y)m+='; '+c(o.y,T('{n} cevapta köşeli parantezli yerleri doldurman gerek','fill in the bracketed parts in {n} reply'),T('{n} cevapta köşeli parantezli yerleri doldurman gerek','fill in the bracketed parts in {n} replies'));
+    if(o.y)m+='; '+c(o.y,T('{n} cevapta köşeli parantezli yerleri doldurman gerek','{n} reply still has bracketed parts to fill in'),T('{n} cevapta köşeli parantezli yerleri doldurman gerek','{n} replies still have bracketed parts to fill in'));
     return m+'.';
   }
   function karsilamaOnizle(){
@@ -1453,11 +1459,15 @@ window.smcBotBasla=function(api){
     }
   }
   /* C6 B-5/1: cevabı siler; temizle'nin kaldırdığı menü/buton kayıtlarını (hangi liste, kaçıncı sıra) not eder.
-     Geri al niyeti aynı sıraya, butonları eski yerlerine koyar: taslak silme öncesiyle JSON olarak birebir aynı olur.
-     Bot değiştiyse (S.tas başka nesne) geri alma yapılmaz. Liste ya da buton sınırı dolduysa o kayıt atlanır. */
+     İnceleme 2: art arda silmeler TEK Geri al toast'unda toplanır ("2 cevap silindi"): kitin kalıcı toast sınırı eski Geri al'ı
+     sessizce düşürmez, sırasız geri alma sırayı bozmaz. Geri al hepsini son silinenden başlayarak geri koyar; araya başka
+     düzenleme girmediyse taslak ilk silmeden önceki hâliyle JSON olarak birebir aynı olur. Cevabın yeri, silindiği anda önünde
+     duran cevabın k'sına bağlanır (o listede yoksa eski sıra). Toast kapanınca (×, Esc, bot değişimi) yığın biter; sonraki silme
+     yeni toast açar. Bot değiştiyse geri alma yapılmaz; aynı cevap listedeyse ya da liste/buton sınırı dolduysa o kayıt atlanır. */
+  var silYigin=null;
   function niyetSil(i){
     var tas=S.tas,n=tas.niyetler[i];if(!n)return;
-    var acikti=!!S.acik[n.k],hedef='n:'+n.k,kayit=[];
+    var acikti=!!S.acik[n.k],hedef='n:'+n.k,kayit=[],onceki=i>0&&tas.niyetler[i-1]?tas.niyetler[i-1].k:null;
     tas.niyetler.splice(i,1);delete S.acik[n.k];
     function temizle(l,k){var y=[];l.forEach(function(b,j){if(b&&b.hedef===hedef)kayit.push({k:k,j:j,b:b});else y.push(b)});return y}
     if(Array.isArray(tas.menu))tas.menu=temizle(tas.menu,null);
@@ -1465,25 +1475,44 @@ window.smcBotBasla=function(api){
     niyetListeCiz();if(R.menuEd)R.menuEd.ciz();karsilamaOnizle();degisti();
     var k=R.niyetListe.children[Math.min(i,tas.niyetler.length-1)];
     var odak=(k&&k.querySelector('.cb-niyet-ac'))||R.yeniNiyet;if(odak)odak.focus();
-    var ad=n.ad||T('Adsız cevap','Untitled reply'),say=kayit.length;
-    var m=f(T('“{a}” silindi','“{a}” deleted'),{a:ad})+(say?'; '+f(say===1?T('{n} buton da kaldırıldı','1 button pointing to it was removed too'):T('{n} buton da kaldırıldı','{n} buttons pointing to it were removed too'),{n:say}):'')+'.';
-    geriBildir(m,'ok',{ad:T('Geri al','Undo'),odak:odak,fn:function(){niyetGeriAl(tas,i,n,acikti,kayit)}});
+    var y=silYigin,te=y&&y.t&&y.t.el;
+    if(!y||y.bitti||y.tas!==tas||!te||!te.isConnected||te.hasAttribute('data-cikis'))y=silYigin={tas:tas,l:[],t:null};
+    y.l.push({i:i,n:n,acikti:acikti,kayit:kayit,onceki:onceki});
+    var say=0;y.l.forEach(function(r){say+=r.kayit.length});
+    var m=y.l.length===1?f(T('“{a}” silindi','“{a}” deleted'),{a:n.ad||T('Adsız cevap','Untitled reply')}):f(T('{n} cevap silindi','{n} replies deleted'),{n:sayi(y.l.length)});
+    if(say)m+='; '+f(say===1?T('{n} buton da kaldırıldı',y.l.length===1?'1 button pointing to it was removed too':'1 button pointing to them was removed too'):T('{n} buton da kaldırıldı',y.l.length===1?'{n} buttons pointing to it were removed too':'{n} buttons pointing to them were removed too'),{n:sayi(say)});
+    var eski=y.t,tok={};y.tok=tok;
+    if(eski){try{eski.kapat()}catch(e){}}
+    y.t=geriBildir(m+'.','ok',{ad:T('Geri al','Undo'),odak:odak,fn:function(){niyetGeriAl(y,tok)}});
   }
-  function niyetGeriAl(tas,i,n,acikti,kayit){
+  function niyetGeriAl(y,tok){
+    if(y.bitti||y.tok!==tok)return;y.bitti=true;if(silYigin===y)silYigin=null;
+    var tas=y.tas,ad=function(n){return n.ad||T('Adsız cevap','Untitled reply')};
     if(S.tas!==tas){geriBildir(T('Bot değiştiği için bu silme geri alınamadı.','This delete can\'t be undone because the bot changed.'),'uyari');return}
-    var l=tas.niyetler||(tas.niyetler=[]);
-    if(l.some(function(x){return x.k===n.k})){geriBildir(f(T('“{a}” zaten listede.','“{a}” is already in your list.'),{a:n.ad||T('Adsız cevap','Untitled reply')}),'uyari');return}
-    if(l.length>=SN.NIYET){geriBildir(f(T('Liste dolu: en çok {n} hazır cevap olabilir.','The list is full: up to {n} quick replies.'),{n:SN.NIYET}),'uyari');return}
-    var yer=Math.min(i,l.length);l.splice(yer,0,n);if(acikti)S.acik[n.k]=true;
-    kayit.forEach(function(r){
-      var sahip=r.k==null?tas:l.filter(function(x){return x.k===r.k})[0],alan=r.k==null?'menu':'butonlar';
-      if(!sahip)return;var a=Array.isArray(sahip[alan])?sahip[alan].slice():[];
-      if(a.length>=(r.k==null?SN.MENU:SN.BUTON))return;
-      a.splice(Math.min(r.j,a.length),0,r.b);sahip[alan]=a;
+    var l=tas.niyetler||(tas.niyetler=[]),gelen=[],zaten=[],dolu=0;
+    y.l.slice().reverse().forEach(function(r){var n=r.n,yer=-1,q;
+      if(l.some(function(x){return x.k===n.k})){zaten.push(n);return}
+      if(l.length>=SN.NIYET){dolu++;return}
+      if(r.onceki==null)yer=0;else for(q=0;q<l.length;q++)if(l[q].k===r.onceki){yer=q+1;break}
+      if(yer<0)yer=Math.min(r.i,l.length);
+      l.splice(yer,0,n);if(r.acikti)S.acik[n.k]=true;gelen.push(n);
+      r.kayit.forEach(function(b){
+        var sahip=b.k==null?tas:l.filter(function(x){return x.k===b.k})[0],alan=b.k==null?'menu':'butonlar';
+        if(!sahip)return;var a=Array.isArray(sahip[alan])?sahip[alan].slice():[];
+        if(a.length>=(b.k==null?SN.MENU:SN.BUTON))return;
+        a.splice(Math.min(b.j,a.length),0,b.b);sahip[alan]=a;
+      });
     });
-    niyetListeCiz();if(R.menuEd)R.menuEd.ciz();karsilamaOnizle();degisti();
-    var kart=R.niyetListe&&R.niyetListe.children[yer],ac=kart&&kart.querySelector('.cb-niyet-ac');if(ac)ac.focus();
-    canliDuyur(f(T('“{a}” geri geldi.','“{a}” restored.'),{a:n.ad||T('Adsız cevap','Untitled reply')}));
+    var neden=zaten.length?f(T('“{a}” zaten listede.','“{a}” is already in your list.'),{a:ad(zaten[0])}):dolu?f(T('Liste dolu: en çok {n} hazır cevap olabilir.','The list is full: up to {n} quick replies.'),{n:SN.NIYET}):'';
+    if(!gelen.length){geriBildir(neden,'uyari');return}
+    /* İnceleme 4: Geri al başka sekmedeyken basıldıysa Cevaplar sekmesine geçilir; geri gelen kart görünür ve odak onda.
+       Sekmede yazılı kalmış geçersiz çip varsa (sekmeBirak) sekme değişmez, odak o alana gider; veri yine geri gelir. */
+    if(S.sekme!=='cevaplar'&&sekmeBirak('cevaplar'))sekmeSec('cevaplar',false);
+    else{niyetListeCiz();if(R.menuEd)R.menuEd.ciz();karsilamaOnizle()}
+    degisti();
+    var ac=S.sekme==='cevaplar'&&R.niyetListe&&R.niyetListe.querySelector('[data-k="'+css(gelen[0].k)+'"] .cb-niyet-ac');if(ac)ac.focus();
+    canliDuyur(gelen.length===1?f(T('“{a}” geri geldi.','“{a}” restored.'),{a:ad(gelen[0])}):f(T('{n} cevap geri geldi.','{n} replies restored.'),{n:sayi(gelen.length)}));
+    if(neden)geriBildir(f(T('{n} cevap geri alınamadı: {s}','{n} couldn\'t be restored: {s}'),{n:sayi(zaten.length+dolu),s:neden}),'uyari');
   }
   /* Pointer Events ile sürükle-bırak; klavye eşdeğeri ok tuşları + yukarı/aşağı düğmeleri */
   function surukleKur(tut,li,i){

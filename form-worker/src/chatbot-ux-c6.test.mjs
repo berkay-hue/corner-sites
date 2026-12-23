@@ -27,7 +27,7 @@ function geriKur(ck) {
   const cagri = { bildir: [], toast: [], pay: 0 };
   const win = ck ? { ck } : {};
   const geriBildir = new Function("window", "bildir", "altPayYaz", "geriToastlar",
-    `${fonk("geriBildir")}; return geriBildir;`)(win, (m, t) => cagri.bildir.push([m, t]), () => { cagri.pay++; }, []);
+    `let hataToast=null; ${fonk("geriBildir")}; return geriBildir;`)(win, (m, t) => cagri.bildir.push([m, t]), () => { cagri.pay++; }, []);
   return { geriBildir, cagri };
 }
 
@@ -56,6 +56,17 @@ test("Y6: eylemli toast — eylem adı, eylemFn ve odakGeri kite geçer (süre v
   assert.equal(verilen[0].sure, undefined);
   verilen[0].eylemFn();
   assert.equal(geri, 1);
+});
+
+test("inceleme 2: ekranda tek hata toast'u — yeni hata eskisini kapatır (kitin 3 kalıcı sınırı Geri al'ı sessizce düşürmez)", () => {
+  const verilen = [];
+  const { geriBildir } = geriKur({ toast: (o) => { const t = { o, kapali: false, kapat() { t.kapali = true; }, el: { isConnected: true } }; verilen.push(t); return t; } });
+  geriBildir("“Fiyatlar” silindi.", "ok", { ad: "Geri al", fn() {} });
+  geriBildir("Kaydedilemedi.", "hata");
+  geriBildir("Biraz yavaşla.", "hata");
+  geriBildir("Kod seçildi.", "bilgi");
+  assert.deepEqual(verilen.map((t) => t.kapali), [false, true, false, false], "yalnız önceki hata kapandı; Geri al açık");
+  assert.match(fonk("geriBildir"), /if\(o\.tur==='hata'&&hataToast\)\{try\{hataToast\.kapat\(\)\}catch\(e\)\{\}hataToast=null\}\n\s*var t=ck\.toast\(o\)\|\|null;if\(o\.tur==='hata'\)hataToast=t;/);
 });
 
 test("Y6: kit yoksa (ck.toast yok) bildir yedeği — metin ve tür aynen #not'a", () => {
@@ -129,8 +140,9 @@ test("B-3/2: paket sonucu sıfır parçaları yazmaz — örnek metin birebir", 
 test("B-3/2: EN tekil/çoğul ve sıfır parça yok", () => {
   const pm = paketMetniKur("en");
   assert.equal(pm({ e: 0, d: 15, v: 2, s: 0, menu: false, kars: false, y: 0 }), "Pack added: 15 updated, 2 already there.");
-  assert.equal(pm({ e: 1, d: 0, v: 0, s: 1, menu: true, kars: false, y: 1 }), "Pack added: 1 new reply, 1 skipped (list full), menu set up; fill in the bracketed parts in 1 reply.");
-  assert.equal(pm({ e: 15, d: 0, v: 0, s: 0, menu: false, kars: true, y: 15 }), "Pack added: 15 new replies, welcome message filled in; fill in the bracketed parts in 15 replies.");
+  assert.equal(pm({ e: 1, d: 0, v: 0, s: 1, menu: true, kars: false, y: 1 }), "Pack added: 1 new reply, 1 skipped (list full), menu set up; 1 reply still has bracketed parts to fill in.");
+  // inceleme 8: "filled in … fill in" tekrarı yok
+  assert.equal(pm({ e: 15, d: 0, v: 0, s: 0, menu: false, kars: true, y: 15 }), "Pack added: 15 new replies, welcome message filled in; 15 replies still have bracketed parts to fill in.");
 });
 
 test("B-3/2: paketEkle 'zaten vardı' ile 'liste dolu'yu ayırır; yer tutucu sayımı paket regex'iyle aynı; sonuç toast'a", () => {
@@ -148,22 +160,28 @@ test("B-3/2: paketEkle 'zaten vardı' ile 'liste dolu'yu ayırır; yer tutucu sa
 });
 
 /* ---------- B-5/1: cevap silme + Geri al ---------- */
-function silKur(tas) {
-  const S = { tas, acik: { fiyat: true } };
-  const toast = [], duyuru = [], cizim = { liste: 0, menu: 0, kars: 0, degisti: 0 };
+function silKur(tas, o = {}) {
+  const S = { tas, acik: { fiyat: true }, sekme: o.sekme || "cevaplar" };
+  const toast = [], duyuru = [], cizim = { liste: 0, menu: 0, kars: 0, degisti: 0, sekme: [] };
   let odak = null;
-  const kart = (k) => ({ k, querySelector: () => ({ k, focus() { odak = "kart:" + k; } }) });
+  const ac = (k) => ({ k, focus() { odak = "kart:" + k; } });
+  const kart = (k) => ({ k, querySelector: () => ac(k) });
   const R = {
-    niyetListe: { get children() { return S.tas.niyetler.map((n) => kart(n.k)); } },
+    niyetListe: {
+      get children() { return S.tas.niyetler.map((n) => kart(n.k)); },
+      querySelector: (q) => { const m = q.match(/^\[data-k="([^"]+)"\] \.cb-niyet-ac$/); return m && S.tas.niyetler.some((n) => n.k === m[1]) ? ac(m[1]) : null; },
+    },
     yeniNiyet: { focus() { odak = "yeni"; } },
     menuEd: { ciz() { cizim.menu++; } },
   };
-  const geriBildir = (m, tur, eylem) => { toast.push({ m, tur, eylem }); return {}; };
+  // kit toast'u gibi: kapat() sonrası el data-cikis taşır
+  const geriBildir = (m, tur, eylem) => { const t = { m, tur, eylem, kapali: false, kapat() { t.kapali = true; }, el: { isConnected: true, hasAttribute: (a) => a === "data-cikis" && t.kapali } }; toast.push(t); return t; };
   const kaynak = fonk("niyetSil") + fonk("niyetGeriAl");
-  const { niyetSil, niyetGeriAl } = new Function("S", "R", "SN", "T", "f", "geriBildir", "niyetListeCiz", "karsilamaOnizle", "degisti", "canliDuyur",
-    `${kaynak}; return {niyetSil, niyetGeriAl};`)(S, R, SN, TRf, fF, geriBildir,
-    () => { cizim.liste++; }, () => { cizim.kars++; }, () => { cizim.degisti++; }, (m) => duyuru.push(m));
-  return { S, R, niyetSil, niyetGeriAl, toast, duyuru, cizim, odak: () => odak };
+  const { niyetSil, niyetGeriAl } = new Function("S", "R", "SN", "T", "f", "sayi", "css", "geriBildir", "niyetListeCiz", "karsilamaOnizle", "degisti", "canliDuyur", "sekmeBirak", "sekmeSec",
+    `let silYigin=null; ${kaynak}; return {niyetSil, niyetGeriAl};`)(S, R, SN, o.en ? ENf : TRf, fF, (n) => String(n), (x) => x, geriBildir,
+    () => { cizim.liste++; }, () => { cizim.kars++; }, () => { cizim.degisti++; }, (m) => duyuru.push(m),
+    () => o.birak !== false, (s2) => { cizim.sekme.push(s2); S.sekme = s2; });
+  return { S, R, niyetSil, niyetGeriAl, toast, duyuru, cizim, odak: () => odak, acikToast: () => toast.filter((t) => t.eylem && !t.kapali) };
 }
 const ornekTaslak = () => ({
   id: 1, ad: "Mağaza asistanı", surum: 3, karsilama: "Merhaba!",
@@ -265,9 +283,97 @@ test("B-5/1: butonsuz cevap kısa metin; EN tekil/çoğul doğru", () => {
   const t2 = silKur(tas);
   t2.niyetSil(1);
   assert.equal(t2.toast[0].m, "“Fiyatlar” silindi.");
-  const sil = fonk("niyetSil");
-  assert.match(sil, /say===1\?T\('\{n\} buton da kaldırıldı','1 button pointing to it was removed too'\):T\('\{n\} buton da kaldırıldı','\{n\} buttons pointing to it were removed too'\)/);
-  assert.match(sil, /\{ad:T\('Geri al','Undo'\),odak:odak,fn:function\(\)\{niyetGeriAl\(tas,i,n,acikti,kayit\)\}\}/);
+  const e1 = silKur(ornekTaslak(), { en: true });
+  e1.niyetSil(3);
+  assert.equal(e1.toast[0].m, "“İade” deleted; 1 button pointing to it was removed too.");
+  e1.niyetSil(1);
+  assert.equal(e1.toast[1].m, "2 replies deleted; 3 buttons pointing to them were removed too.");
+  assert.match(fonk("niyetSil"), /\{ad:T\('Geri al','Undo'\),odak:odak,fn:function\(\)\{niyetGeriAl\(y,tok\)\}\}/);
+});
+
+/* ---------- inceleme 2: art arda silmeler tek Geri al toast'unda ---------- */
+test("inceleme 2: art arda iki silme tek toast — '2 cevap silindi; 4 buton da kaldırıldı.'; eski toast kapanır, Geri al ikisini de geri koyar (JSON birebir)", () => {
+  const tas = ornekTaslak(), once = JSON.stringify(tas);
+  const t = silKur(tas);
+  t.niyetSil(1); // Fiyatlar
+  t.niyetSil(0); // Kargo
+  assert.equal(t.toast.length, 2);
+  assert.ok(t.toast[0].kapali, "ilk toast kapandı");
+  assert.equal(t.acikToast().length, 1, "ekranda tek Geri al");
+  assert.equal(t.toast[1].m, "2 cevap silindi; 4 buton da kaldırıldı.");
+  t.toast[0].eylem.fn(); // çıkış animasyonundaki eski düğme: etkisiz
+  assert.deepEqual(t.S.tas.niyetler.map((n) => n.k), ["iletisim", "iade"]);
+  t.toast[1].eylem.fn();
+  assert.equal(JSON.stringify(t.S.tas), once, "sırasız geri alma yok: taslak ilk silmeden önceki hâliyle aynı");
+  assert.equal(t.odak(), "kart:kargo", "odak en son silinen kartta");
+  assert.equal(t.duyuru.at(-1), "2 cevap geri geldi.");
+  t.toast[1].eylem.fn(); // ikinci basış etkisiz
+  assert.equal(JSON.stringify(t.S.tas), once);
+});
+
+test("inceleme 2: 4 silme sessizce düşmez — her an tek Geri al, hepsi geri gelir; toast kapandıysa sonraki silme yeni toast açar", () => {
+  const tas = ornekTaslak(), once = JSON.stringify(tas);
+  const t = silKur(tas);
+  for (let k = 0; k < 4; k++) { t.niyetSil(0); assert.equal(t.acikToast().length, 1); }
+  assert.equal(t.S.tas.niyetler.length, 0);
+  assert.match(t.toast.at(-1).m, /^4 cevap silindi; /);
+  t.toast.at(-1).eylem.fn();
+  assert.equal(JSON.stringify(t.S.tas), once);
+
+  const t2 = silKur(ornekTaslak());
+  t2.niyetSil(3);
+  t2.toast[0].kapat(); // × ya da Esc
+  t2.niyetSil(0);
+  assert.equal(t2.toast[1].m, "“Kargo” silindi; 2 buton da kaldırıldı.", "kapanan toast'un yığını bitti");
+  t2.toast[1].eylem.fn();
+  assert.deepEqual(t2.S.tas.niyetler.map((n) => n.k), ["kargo", "fiyat", "iletisim"], "yalnız açık toast'un silmesi geri gelir");
+});
+
+test("inceleme 2: yer, silindiği anda önündeki cevaba bağlı — araya sıralama girse de önceki komşusunun arkasına döner", () => {
+  const t = silKur(ornekTaslak());
+  t.niyetSil(2); // İletişim (önünde Fiyatlar)
+  const l = t.S.tas.niyetler; l.push(l.splice(1, 1)[0]); // Fiyatlar sona taşındı: kargo, iade, fiyat
+  t.toast[0].eylem.fn();
+  assert.deepEqual(t.S.tas.niyetler.map((n) => n.k), ["kargo", "iade", "fiyat", "iletisim"]);
+});
+
+test("inceleme 2: kısmi geri alma — paketle geri eklenen cevap atlanır, öteki gelir ve neden toast'ta", () => {
+  const t = silKur(ornekTaslak());
+  t.niyetSil(1); t.niyetSil(0);
+  t.S.tas.niyetler.push({ k: "kargo", ad: "Kargo", butonlar: [] }); // paket kargo'yu yeniden ekledi
+  t.toast[1].eylem.fn();
+  assert.deepEqual(t.S.tas.niyetler.map((n) => n.k), ["iletisim", "iade", "kargo", "fiyat"], "Fiyatlar önceki komşusu Kargo'nun arkasına; Kargo tek");
+  assert.equal(t.duyuru.at(-1), "“Fiyatlar” geri geldi.");
+  assert.equal(t.toast.at(-1).m, "1 cevap geri alınamadı: “Kargo” zaten listede.");
+  assert.equal(t.toast.at(-1).tur, "uyari");
+});
+
+/* ---------- inceleme 4: başka sekmede Geri al ---------- */
+test("inceleme 4: Geri al başka sekmedeyken basılırsa Cevaplar sekmesine geçer, odak geri gelen kartta; geçilemezse veri yine gelir", () => {
+  const tas = ornekTaslak(), once = JSON.stringify(tas);
+  const t = silKur(tas);
+  t.niyetSil(1);
+  t.S.sekme = "ai";
+  t.toast[0].eylem.fn();
+  assert.deepEqual(t.cizim.sekme, ["cevaplar"]);
+  assert.equal(t.odak(), "kart:fiyat");
+  assert.equal(JSON.stringify(t.S.tas), once);
+  assert.equal(t.cizim.degisti, 2);
+
+  const t2 = silKur(ornekTaslak(), { birak: false });
+  t2.niyetSil(1);
+  t2.S.sekme = "ai";
+  t2.toast[0].eylem.fn();
+  assert.deepEqual(t2.cizim.sekme, [], "sekmede geçersiz çip yazısı varsa sekme değişmez (odak o alanda)");
+  assert.ok(t2.S.tas.niyetler.some((n) => n.k === "fiyat"));
+  assert.equal(t2.duyuru.at(-1), "“Fiyatlar” geri geldi.");
+});
+
+/* ---------- inceleme 3: sihirbazda çelişen iki toast yok ---------- */
+test("inceleme 3: oluşturma sonrası ayar kaydı başarısızsa 'Bot hazır' toast'u çıkmaz, yalnız 'Bot oluştu ama …'", () => {
+  assert.match(JS, /var son=function\(b2,sessiz\)\{geri\(\);listeGuncelle\(b2\);S\.sekme='cevaplar';botYukleHazir\(b2\);\n\s*if\(!sessiz\)geriBildir\(T\('Bot hazır\./);
+  assert.match(JS, /if\(j2\.ok\)\{son\(j2\.bot\);return\}\n\s*son\(bot,true\);geriBildir\(eti\?/);
+  assert.doesNotMatch(JS, /son\(bot\);geriBildir/);
 });
 
 /* ---------- C1 notu: geri alınamaz silmede nesneli düğme adı ---------- */
@@ -279,9 +385,10 @@ test("C1 notu: konuşma ve lead silme onayında 'Sil' yerine nesneli ad; çıpla
 
 /* ---------- toast yeri: yapışkan alt çubuk ve test önizlemesi örtülmez ---------- */
 test("toast yeri: ≤1099 alt çubuğun / cevap kutusunun üstünde, ≥1100 test sütunu varken ana sütuna hizalı; değişkenler yalnız setProperty", () => {
-  assert.match(KURAL, /@media \(max-width:560px\)\{body:has\(#cb-kok\) \.ck-toast-bolge\{bottom:max\(calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
-  assert.match(KURAL, /@media \(min-width:561px\) and \(max-width:1099px\)\{body:has\(#cb-kok\) \.ck-toast-bolge\{bottom:max\(calc\(var\(--ck-s16\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
-  assert.match(KURAL, /@media \(min-width:1100px\)\{body:has\(#cb-kok\) \.ck-toast-bolge\{inset-inline-end:var\(--cb-yan-sag,var\(--ck-s16\)\);width:min\(420px,var\(--cb-yan-gen,420px\)\)\}\}/);
+  assert.match(KURAL, /@media \(max-width:560px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:max\(calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
+  assert.match(KURAL, /@media \(min-width:561px\) and \(max-width:1099px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:max\(calc\(var\(--ck-s16\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
+  assert.match(KURAL, /@media \(min-width:1100px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:var\(--ck-s16\)\}body:has\(#cb-kok\) \.ck-toast-bolge\{inset-inline-end:var\(--cb-yan-sag,var\(--ck-s16\)\);width:min\(420px,var\(--cb-yan-gen,420px\)\)\}\}/);
+  assert.match(KURAL, /\nbody:has\(#cb-kok\) \.ck-toast-bolge\{bottom:var\(--cb-toast-alt,var\(--ck-s16\)\)\}/);
   const ap = fonk("altPayYaz");
   assert.match(ap, /if\(d\.querySelector\('\.ck-toast-bolge \.ck-toast'\)\)/, "toast yokken ölçüm yok, özellikler silinir");
   assert.match(ap, /\[R\.altCubuk,R\.cevapKap\]/);
@@ -290,6 +397,20 @@ test("toast yeri: ≤1099 alt çubuğun / cevap kutusunun üstünde, ≥1100 tes
   assert.match(fonk("altOzellik"), /st\.setProperty\(ad,v\);else st\.removeProperty\(ad\)/);
   assert.match(JS, /window\.addEventListener\('scroll',altPayIste,\{passive:true\}\);window\.addEventListener\('resize',altPayIste\);/);
   assert.match(fonk("altPayIste"), /requestAnimationFrame\(altPayYaz\)/);
+});
+
+test("inceleme 1 (WCAG 2.4.11): kalıcı toast açıkken odak payı toastın yeri + yüksekliği + 8 px; kabuk değeriyle büyüğü", () => {
+  const pay = "calc(var(--cb-toast-alt,var(--ck-s16)) + var(--ck-toast-pay,0px) + var(--ck-s8))";
+  const kosul = "html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis]))";
+  assert.ok(KURAL.includes(`\n${kosul}{scroll-padding-bottom:max(calc(var(--cerez-h,0px) + var(--s2)),${pay})}`), "geniş: studyo.css:12 kabuk değeri");
+  assert.ok(KURAL.includes(`@media (max-width:860px){${kosul}{scroll-padding-bottom:max(calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4)),${pay})}}`), "≤860: studyo.css alt çubuk değeri");
+  // sayfa sonu: son öğeler için toast boyu kadar kaydırma payı (≤1099 yapışkan öğenin üstünde boşluk, ≥1100 kökün altında)
+  assert.ok(KURAL.includes(`\n${kosul} :is(.cb-alt-cubuk,.cb-cevap-kap){margin-top:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}`));
+  assert.ok(KURAL.includes(`@media (min-width:1100px){${kosul} #cb-kok{padding-bottom:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}}`));
+  // kabuk kuralı html'de tek seçici (0,0,1); bu kural :has ile daha özgül → kitin --ck-toast-pay ekini ezen kabuk kuralını geçer
+  const kabuk = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/studyo.css", import.meta.url), "utf8");
+  assert.match(kabuk, /html\{[^}]*scroll-padding-bottom:calc\(var\(--cerez-h,0px\) \+ var\(--s2\)\)\}/);
+  assert.match(kabuk, /html\{scroll-padding-bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom\) \+ var\(--cerez-h,0px\) \+ var\(--s4\)\)\}/);
 });
 
 test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklık yazılır, toast yokken silinir, test sütununda hizalama", () => {
@@ -322,10 +443,10 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
   assert.equal(st["--cb-alt-ust"], undefined, "≥1100'de yapışkan çubuk yok");
 });
 
-test("?v: chatbot.js f30 ve chatbot.css f27 (C6), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.js f31 ve chatbot.css f28 (C6 + inceleme), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f30"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f27"'));
-    assert.ok(!/chatbot\.js\?v=f29"/.test(h) && !/chatbot\.css\?v=f26"/.test(h));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f31"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f28"'));
+    assert.ok(!/chatbot\.js\?v=f(29|30)"/.test(h) && !/chatbot\.css\?v=f2[67]"/.test(h));
   }
 });
