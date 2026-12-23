@@ -229,7 +229,7 @@ test('C2-2: kopya ikonu araç çubuğundaki Kopyala ile aynı yol; "LinkedIn’i
   assert.equal(kb.querySelector('path').getAttribute('d'), kopyaYol);
   // index #li-kopya: rect x9 y9 12×12 rx2 + path — aynı çizim (rect yol olarak)
   for (const [, s] of SAYFA) {
-    const sat = s.match(/<button type="button" class="btn btn-ana" id="li-kopya">(<svg[^]*?<\/svg>)/)[1];
+    const sat = s.match(/<button type="button" class="btn btn-cizgi btn-kucuk" id="li-kopya">(<svg[^]*?<\/svg>)/)[1];
     assert.match(sat, /<rect x="9" y="9" width="12" height="12" rx="2"\/>/);
     const p = sat.match(/<path d="([^"]+)"/)[1];
     assert.ok(kopyaYol.endsWith(p), 'path kısmı aynı');
@@ -353,9 +353,10 @@ test('C1-2: kartın üst kenarı --line, rozet nötr; kart kurallarında amber y
   assert.ok(!/accent/.test(kart) && !/border-top/.test(kart), kart);
   assert.match(kart, /border:1px solid var\(--line\)/);
   assert.match(KURAL_CSS, /\.li-yayin \.li-yy-rozet\{[^}]*background:var\(--sunken\);color:var\(--ink2\)\}/);
-  const amber = KURAL_CSS.split('}').filter((r) => /\.li-yayin/.test(r) && /--accent/.test(r)).map((r) => r.slice(0, r.lastIndexOf('{')).replace(/^[^{]*\{/, '').trim());
-  assert.ok(amber.length >= 1);
-  for (const s of amber) assert.match(s, /\.li-yy-gonder/, 'amber yalnız birincil düğmede: ' + s);
+  // L9 B2-1: dolgu kart CSS'inden kalktı; amber yalnız sayfanın tek birincili olunca panel.css [data-ck-birincil]'den gelir
+  const amber = KURAL_CSS.split('}').filter((r) => /\.li-yayin/.test(r) && /--accent/.test(r));
+  assert.equal(amber.length, 0, amber.join(' | '));
+  assert.match(YY, /gb\.setAttribute\('data-birincil',''\);/);
 });
 
 test('C2-1 CSS: eski gömük kutu ve h4/ul kuralları kalktı; eylemler genişte tek satır, dar ekranda tam genişlik', () => {
@@ -396,9 +397,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f29, -yayin.js f14 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f31, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f29'], ['studyo-linkedin-yayin.js', 'f14']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f31'], ['studyo-linkedin-yayin.js', 'f16']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

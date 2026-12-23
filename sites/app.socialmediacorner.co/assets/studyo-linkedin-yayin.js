@@ -214,6 +214,8 @@ function basla(){
   var kqNot=el('p','ipucu li-yy-kuyruk-not',T('Kuyruk kayıtlı taslağı açar; buradaki değişiklikler oraya gitmez. Önce Kopyala.','The queue opens the saved draft; changes made here don’t carry over. Copy first.'));kqNot.id=on+'kuyruk-not';kqNot.hidden=true;
   dp.appendChild(kqNot);dm.appendChild(dp);
   var gb=dugme('btn-ana li-yy-gonder','yukle',T('LinkedIn’de paylaş','Share on LinkedIn'));
+  /* L9 B2-1: sonuç görünümünde sayfanın tek birincili (panel.js [data-birincil]; form düğmesi bu görünümde btn-ink, studyo-linkedin.js) */
+  gb.setAttribute('data-birincil','');
   ey.appendChild(dm);ey.appendChild(gb);kart.appendChild(ey);
   /* L4 C2-1: hızlı paylaşım sonucu kit bilgi kutusu (varsayılan ck-uyari = bilgi, nötr; kitte --bilgi değiştiricisi yok); başlık + adımlar + tek eylem satırı (hizliYaz) */
   var hz=el('div','ck-uyari li-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
@@ -221,6 +223,11 @@ function basla(){
   cn.parentNode.insertBefore(kart,cn.nextSibling);
   /* kart DOM'a sayfa açıldıktan sonra girer: kit açılırı yalnız bu menüde bağlanır (segment kendi gezinmesini kullanır) */
   if(window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(dm);
+  /* L9 B2-2b + C1-6: ≤768 yapışkan araç çubuğundaki "Paylaş ↓" (studyo-linkedin.css yalnız kart görünürken gösterir) kartı başlığıyla
+     görünüme kaydırır ve odağı başlığa (tabIndex=-1) verir; azaltılmış harekette anında */
+  var atla=d.getElementById('li-arac-paylas');
+  if(atla)atla.addEventListener('click',function(){if(kart.hidden)return;var az=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    try{h.focus({preventScroll:true})}catch(_f){h.focus()}if(kart.scrollIntoView)kart.scrollIntoView({block:'start',behavior:az?'auto':'smooth'})});
 
   var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null;
   /* L6 C4-1: yayinlar[anahtar] = o taslağın son başarılı otomatik paylaşımı {metin, jid, ms, dustu}; aynı taslak (anahtar + metin)

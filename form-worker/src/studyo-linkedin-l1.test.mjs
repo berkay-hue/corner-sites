@@ -132,14 +132,15 @@ test('B2-5 / B2-6 / C4-3 / A1-5: dar ekran tepki satırı, "…devamını gör" 
 test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highlight tek birincilde), seçili kanal çipi Highlight', () => {
   const c15 = CSS.slice(CSS.indexOf('C1-5: forced-colors'));
   const fc = c15.slice(c15.indexOf('@media (forced-colors:active){')); // L1 bloğu (L2'nin forced bloğu sonra gelir)
-  assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder,\.li-yayin \.btn\.li-yy-gonder:not\(:disabled\):not\(\[aria-disabled="true"\]\):hover\{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText\}/);
+  // L9: düğme sayfanın tek birincili (data-ck-birincil) olunca panel.css forced kuralı (Highlight) devralır; Canvas yalnız işaretsizken
+  assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:not\(\[data-ck-birincil\]\),\.li-yayin \.btn\.li-yy-gonder:not\(\[data-ck-birincil\]\):not\(:disabled\):not\(\[aria-disabled="true"\]\):hover\{forced-color-adjust:none;background:Canvas;border:2px solid CanvasText;color:CanvasText\}/);
   assert.match(fc, /\.li-yayin \.btn\.li-yy-gonder:is\(:disabled,\[aria-disabled="true"\]\)\{forced-color-adjust:none;background:Canvas;[^}]*color:GrayText\}/);
   assert.match(fc, /\.li-yayin \.cip input:checked\+label\{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight\}/);
 });
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f29'], ['studyo-linkedin.js', 'f30'], ['studyo-linkedin-yayin.js', 'f14']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f31'], ['studyo-linkedin.js', 'f32'], ['studyo-linkedin-yayin.js', 'f16']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

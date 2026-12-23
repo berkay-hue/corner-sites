@@ -141,7 +141,7 @@ test('N1: smc-son bugün değilse üç araç aria-disabled + görünür neden; K
   const { c, D, istek } = ortam({ son: '2020-01-01' });
   c.aracYaz();
   for (const b of [...araclar(D), ...D.tonlar]) assert.equal(b.getAttribute('aria-disabled'), 'true');
-  assert.equal(D.not.textContent, 'Kısalt, Uzat ve Ton bugün bir taslak yazdıktan sonra açılır.');
+  assert.equal(D.not.textContent, 'Metni ayarla bugün bir taslak yazdıktan sonra açılır.');
   assert.ok(D.not.cls.has('st-neden'));
   assert.equal(D.kisalt.getAttribute('aria-describedby'), 'li-arac-not');
   c.refine('shorten', null, D.kisalt);
@@ -152,7 +152,7 @@ test('N1: smc-son bugün değilse üç araç aria-disabled + görünür neden; K
   const y = ortam({ son: null }); y.c.aracYaz(); assert.equal(y.D.kisalt.getAttribute('aria-disabled'), 'true');
   // EN metni yönlendirme dili
   const e = ortam({ son: '2020-01-01', en: true }); e.c.aracYaz();
-  assert.equal(e.D.not.textContent, 'Shorten, Lengthen and Tone open once you’ve written a draft today.');
+  assert.equal(e.D.not.textContent, 'Adjust text opens once you’ve written a draft today.');
 });
 
 test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzenle" kipi açar + imleç sonda; araçlar kutu metnini okur', () => {
@@ -283,7 +283,7 @@ test('inceleme: gün sekme açıkken dönerse Kısalt/Ton basılınca kilit gös
   await bekle();
   assert.equal(istek.length, 0);
   assert.equal(D.kisalt.getAttribute('aria-disabled'), 'true', 'kilit şimdi görünür');
-  assert.deepEqual(duyuru, ['Kısalt, Uzat ve Ton bugün bir taslak yazdıktan sonra açılır.'], 'canlı bölge boş kalmaz');
+  assert.deepEqual(duyuru, ['Metni ayarla bugün bir taslak yazdıktan sonra açılır.'], 'canlı bölge boş kalmaz');
   // 3000 üstü kilitte duyuru kutu metnidir
   const u = ortam({ metin: 'a'.repeat(3100) }); u.c.refine('lengthen', null, u.D.uzat); await bekle();
   assert.equal(u.istek.length, 0);
@@ -318,12 +318,12 @@ test('inceleme: elle düzenleme başlayınca eski refine hatası (Tekrar dene) k
 });
 
 /* ---------- işaretleme, CSS, kart ---------- */
-test('B4-5: Ton menüsü kit açılırı (data-ck-acilir + data-ck-acilir-liste), <details> yok; 4 öğe ✓ simgeli; etiket "Ton: Samimi" (TR + EN)', () => {
-  for (const [ad, s, et, tonlar] of [['TR', TR, 'Ton', ['Samimi', 'Profesyonel', 'Öğretici', 'Cesur']], ['EN', EN, 'Tone', ['Friendly', 'Professional', 'Educational', 'Bold']]]) {
+test('B4-5 (+L9 B2-3): Ton menüsü kit açılırı (data-ck-acilir + data-ck-acilir-liste), <details> yok; 4 öğe ✓ simgeli; tetikleyici "Metni ayarla" (TR + EN)', () => {
+  for (const [ad, s, et, tonlar] of [['TR', TR, 'Metni ayarla', ['Samimi', 'Profesyonel', 'Öğretici', 'Cesur']], ['EN', EN, 'Adjust text', ['Friendly', 'Professional', 'Educational', 'Bold']]]) {
     const ar = s.slice(s.indexOf('id="li-arac"'), s.indexOf('id="cubuk-not"'));
     assert.ok(!ar.includes('<details') && !ar.includes('<summary'), ad);
-    assert.match(ar, /<div class="ck-acilir st-ton" id="li-tm"><button type="button" class="btn st-rf" id="li-ton" data-ck-acilir data-ck-acilir-liste aria-controls="li-ton-menu">/, ad);
-    assert.ok(ar.includes(`<span>${et}<span class="li-ton-deger">: ${tonlar[0]}</span></span>`), ad + ' etiket seçili tonu söyler');
+    assert.match(ar, /<div class="ck-acilir st-ton" id="li-tm"><button type="button" class="btn btn-cizgi btn-kucuk" id="li-ton" data-ck-acilir data-ck-acilir-liste aria-controls="li-ton-menu">/, ad);
+    assert.ok(ar.includes(`<span>${et}</span>`) && !ar.includes('li-ton-deger'), ad + ' L9: tetikleyici değer yazmaz, seçili ton menüde ✓');
     assert.match(ar, /<div class="ck-acilir__panel li-ton-panel" id="li-ton-menu" hidden><ul class="ck-acilir__liste">/, ad);
     const og = [...ar.matchAll(/<li><button type="button" class="ck-acilir__oge" data-op="tone" data-ton="([a-z]+)"><svg class="ikon li-ton-isaret"[^>]*aria-hidden="true"[^>]*>.*?<\/svg><span>([^<]+)<\/span><\/button><\/li>/g)];
     assert.deepEqual(og.map((m) => m[1]), ['samimi', 'profesyonel', 'ogretici', 'cesur'], ad);
@@ -335,13 +335,13 @@ test('B4-5: Ton menüsü kit açılırı (data-ck-acilir + data-ck-acilir-liste)
   assert.match(LI, /\$\$\('#li-tm \[data-ton\]'\)\.forEach\(function\(b\)\{b\.addEventListener\('click',function\(\)\{if\(b\.getAttribute\('aria-disabled'\)==='true'\)return;if\(tt\)tt\.focus\(\);refine\('tone',b\.getAttribute\('data-ton'\),tt\)\}\)\}\);/);
   assert.match(LI, /tm\.addEventListener\('click',tonKapali,true\);tm\.addEventListener\('keydown',tonKapali,true\)/);
   assert.match(govde(LI, 'function tonKapali('), /e\.preventDefault\(\);e\.stopPropagation\(\)/);
-  // tonYaz: etiket + aria-current
+  // tonYaz: aria-current (L9: tetikleyicide değer yok)
   const g = govde(LI, 'function tonYaz(');
   assert.match(g, /setAttribute\('aria-current'/);
-  assert.match(g, /v\.textContent=': '\+TON\[cur\]/);
+  assert.ok(!/li-ton-deger|textContent/.test(g));
 });
 
-test('B4-5 CSS: seçili ton nötr (✓ + --w-600, --ink; amber yok), açık tetikleyici --yuzey-hover, panel yukarı/aşağı, forced Highlight, dar ekranda değer gizli', () => {
+test('B4-5 CSS: seçili ton nötr (✓ + --w-600, --ink; amber yok), açık tetikleyici --yuzey-hover, panel yukarı/aşağı, forced Highlight (L9: değer satırı yok)', () => {
   const l2 = CSS.slice(CSS.indexOf('L2 · Kısalt/Uzat/Ton'));
   assert.ok(l2.length > 100);
   assert.match(l2, /#li-tm \.ck-acilir__oge\[aria-current="true"\]\{font-weight:var\(--w-600\);color:var\(--ink\)\}/);
@@ -350,7 +350,7 @@ test('B4-5 CSS: seçili ton nötr (✓ + --w-600, --ink; amber yok), açık teti
   assert.match(l2, /#li-ton\[aria-expanded="true"\]\{background:var\(--yuzey-hover\)\}/);
   assert.match(l2, /#li-tm \.li-ton-panel\{top:auto;bottom:calc\(100% \+ var\(--s2\)\)/);
   assert.match(l2, /#li-tm \.li-ton-panel--alt\{top:calc\(100% \+ var\(--s2\)\);bottom:auto/);
-  assert.match(l2, /@media \(max-width:520px\)\{[^@]*#li-ton \.li-ton-deger\{display:none\}/);
+  assert.ok(!/li-ton-deger/.test(CSS), 'L9: tetikleyicide değer yok, gizleme kuralı da yok');
   assert.match(l2, /@media \(forced-colors:active\)\{[^@]*#li-tm \.ck-acilir__oge\[aria-current="true"\]\{forced-color-adjust:none;background:Highlight;color:HighlightText\}/);
   assert.match(l2, /#li-arac \.ikon\.li-don\{animation:st-don var\(--sure-1000\) linear infinite\}/);
   assert.ok(!/accent/.test(l2), 'L2 kurallarında amber yok');
@@ -396,9 +396,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f29, .js f30, -yayin.js f14 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f31, .js f32, -yayin.js f16 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f29'], ['studyo-linkedin.js', 'f30'], ['studyo-linkedin-yayin.js', 'f14']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f31'], ['studyo-linkedin.js', 'f32'], ['studyo-linkedin-yayin.js', 'f16']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
