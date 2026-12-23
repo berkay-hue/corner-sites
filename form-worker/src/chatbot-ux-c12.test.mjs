@@ -134,7 +134,8 @@ test("C2-1: akış kendi alanında kayar, cevap kutusu dar ekranda yapışkan (C
 test("C2-3: rozetler başlığın meta satırında; ayrı rozet satırı (cb-detay-rozet) yok", () => {
   const c = fonk("detayCiz");
   assert.match(c, /var meta=h\('p',\{class:'ipucu cb-detay-meta'\},\s*h\('span',\{text:/);
-  for (const r of ["'Cevap bekliyor','Awaiting reply'", "'Devralındı','Taken over'", "'Çözüldü','Resolved'", "'Ziyaretçi puanı: {n}/5','Visitor rating: {n}/5'"]) assert.ok(c.includes(r), r);
+  // C13 C0-3: devir listedeki gibi "Ekipte" (Devralındı kalktı; chatbot-ux-c13)
+  for (const r of ["'Cevap bekliyor','Awaiting reply'", "'Ekipte','With team'", "'Çözüldü','Resolved'", "'Ziyaretçi puanı: {n}/5','Visitor rating: {n}/5'"]) assert.ok(c.includes(r), r);
   assert.doesNotMatch(KOD, /cb-detay-rozet/);
   assert.match(c, /h\('div',\{class:'cb-detay-kim-m'\},h\('h3',\{text:kisiAd\(k\)\}\),meta\)/);
   assert.match(KURAL, /\.cb-kok \.cb-detay-meta\{display:flex;flex-wrap:wrap;/);
@@ -332,12 +333,12 @@ test("C12: satır içi stil ve HTML dizesi yok", () => {
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f38, chatbot.js f41 (C12 inceleme ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f40, chatbot.js f43 (C13 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f38"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f41" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f40"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f43" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-7])"|chatbot\.js\?v=f(2\d|3\d|40)"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3\d)"|chatbot\.js\?v=f(2\d|3\d|4[012])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }

@@ -2152,17 +2152,23 @@ window.smcBotBasla=function(api){
   function tumMu(){return S.gelen.gor==='tum'}
   function kb(){return tumMu()?S.tum.kb:(S.bot&&S.bot.id)}
   function oz(){return tumMu()?S.tum.oz:(S.tas&&S.tas.ozet)}
-  function rozetYaz(kap,n,cls){if(!kap)return;var r=kap.querySelector('.rozet-sayi');
+  /* C13 C0-3: segment, çip ve düğme sayıları tek nötr kit rozeti (ck-rozet). Görünür sayı aria-hidden; ekran okuyucu ölçüyü duyar
+     ("Tüm konuşmalar, 2 cevap bekliyor"). ac: ölçü şablonu ({n}); verilmezse yalnız sayı (", 2") */
+  function rozetYaz(kap,n,ac){if(!kap)return;var r=kap.querySelector('.rozet-sayi');
     if(!n){if(r)r.parentNode.removeChild(r);return}
-    if(!r){r=h('span',{class:'rozet '+(cls||'rozet-uyari')+' rozet-sayi'});kap.appendChild(r)}
-    var t=n>99?'99+':String(n);if(r.textContent!==t)r.textContent=t}
+    if(!r){r=h('span',{class:'ck-rozet rozet-sayi'},h('span',{'aria-hidden':'true'}),sr(''));kap.appendChild(r)}
+    var t=n>99?'99+':String(n),s=f(ac||', {n}',{n:sayi(n)});
+    if(r.firstChild.textContent!==t)r.firstChild.textContent=t;if(r.lastChild.textContent!==s)r.lastChild.textContent=s}
+  /* C13 C0-3: segmentte üç rozet aynı ölçüyü sayar — Bu bot ve Tüm konuşmalar cevap bekleyeni, Lead'ler yeni lead'i */
+  function bekAc(){return T(', {n} cevap bekliyor',', {n} awaiting reply')}
+  function yeniAc(){return T(', {n} yeni',', {n} new')}
   /* sayaç değişimi (bekleyen/okunmamis) hem tüm-bot özetine hem açık botun özetine işlenir; rozetler + sekme başlığı yerinde */
   function ozArt(a,n,bid){if(!n)return;var t=S.tum.oz,b=S.tas&&S.tas.ozet,bu=!!(S.bot&&bid===S.bot.id);
     if(t){t[a]=Math.max(0,(t[a]||0)+n);(t.botlar||[]).forEach(function(x){if(x.bot_id===bid)x[a]=Math.max(0,(x[a]||0)+n)})}
     if(b&&bu)b[a]=Math.max(0,(b[a]||0)+n);
     gelenRozetler();tumRozet();if(bu&&a==='okunmamis')sekmeRozetYenile()}
   var BASLIK=d.title;
-  function tumRozet(){var o=S.tum.oz,n=(o&&o.bekleyen)||0;rozetYaz(R.tumB,n);rozetYaz(R.tumGorR,n);rozetYaz(R.tumM,n);
+  function tumRozet(){var o=S.tum.oz,n=(o&&o.bekleyen)||0,a=bekAc();rozetYaz(R.tumB,n,a);rozetYaz(R.tumGorR,n,a);rozetYaz(R.tumM,n,a);
     var t=(n?'('+(n>99?'99+':n)+') ':'')+BASLIK;if(d.title!==t)d.title=t}
   function tumOzAl(o){if(!o||typeof o.bekleyen!=='number')return;S.tum.oz=o;
     var b=S.tas&&S.tas.ozet,x=S.bot&&(o.botlar||[]).filter(function(y){return y.bot_id===S.bot.id})[0];
@@ -2218,7 +2224,9 @@ window.smcBotBasla=function(api){
     if(S.gelen.liste.length)konusmaListeCiz();else iskeletCiz();
     konusmaListeYukle(false);
   }
-  /* liste bölmesi: durum çipleri (sayılı) + arama (yüklenen konuşmalarda) + kanal / bot seçimi + kaydırılan liste */
+  /* liste bölmesi: durum çipleri (sayılı) + arama (yüklenen konuşmalarda) + kanal / bot seçimi + kaydırılan liste.
+     C13 C1-1: çipler tek satır, yatay kayar (cipKaydir); Kanal ve Bot/site seçicileri "Süz · n" açılır panelinde (kit ck-acilir
+     disclosure: içinde seçici var, odak tetikleyicide kalır), kit ck-secim ile; seçim varsa panelde "Süzgeci temizle" */
   function listePaneCiz(){
     var tum=tumMu();
     R.durumBekR=h('span',{class:'cb-rozet-kap'});R.durumOkR=h('span',{class:'cb-rozet-kap'});
@@ -2228,29 +2236,38 @@ window.smcBotBasla=function(api){
       {d:'okunmamis',ad:T('Okunmamış','Unread'),rozet:R.durumOkR},
       {d:'devir',ad:T('Ekipte','With team')},
       {d:'cozuldu',ad:T('Çözüldü','Resolved')}],S.gelen.durum,function(v){S.gelen.durum=v;listeBastan()},{gizli:true});
-    cip.classList.add('cb-durum-cip');
+    cip.classList.add('cb-durum-cip');cipKaydir(cip);
     var aid=yid('ara');
     R.ara=h('input',{type:'search',class:'kutu cb-ara-g',id:aid,autocomplete:'off',spellcheck:'false',enterkeyhint:'search',
       placeholder:tum?T('Ad, mesaj ya da bot ara','Search name, message or bot'):T('Ad ya da mesaj ara','Search name or message'),'aria-describedby':aid+'-n'});
     R.ara.value=S.gelen.ara;
     R.araN=h('span',{class:'sr',id:aid+'-n','aria-live':'polite'});
-    R.ara.addEventListener('input',function(){S.gelen.ara=R.ara.value;konusmaListeCiz()});
-    R.ara.addEventListener('keydown',function(e){if(e.key==='Escape'&&R.ara.value){e.preventDefault();R.ara.value='';S.gelen.ara='';konusmaListeCiz()}
+    R.ara.addEventListener('input',function(){S.gelen.ara=R.ara.value;araDegisti()});
+    R.ara.addEventListener('keydown',function(e){if(e.key==='Escape'&&R.ara.value){e.preventDefault();R.ara.value='';S.gelen.ara='';araDegisti()}
       else if(e.key==='ArrowDown'){var x=R.konListe&&R.konListe.querySelector('.cb-kon');if(x){e.preventDefault();x.focus()}}});
-    var kid=yid('tk');
-    var ks=h('select',{class:'kutu',id:kid},h('option',{value:'',text:T('Tüm kanallar','All channels')}),h('option',{value:'web',text:'Web'}),h('option',{value:'ig',text:'Instagram'}));
-    ks.value=S.gelen.kanal;ks.addEventListener('change',function(){S.gelen.kanal=ks.value;listeBastan()});
-    var secler=h('div',{class:'cb-gelen-sec'},h('div',{class:'alan-k'},h('label',{class:'etiket','for':kid,text:T('Kanal','Channel')}),ks));
+    var kid=yid('tk'),bs=null;
+    var ks=h('select',{class:'ck-girdi',id:kid},h('option',{value:'',text:T('Tüm kanallar','All channels')}),h('option',{value:'web',text:'Web'}),h('option',{value:'ig',text:'Instagram'}));
+    ks.value=S.gelen.kanal;ks.addEventListener('change',function(){S.gelen.kanal=ks.value;suzYaz();listeBastan()});
+    function alan(id,et,sel){return h('div',{class:'ck-alan'},h('label',{class:'ck-etiket','for':id,text:et}),h('span',{class:'ck-secim'},sel))}
+    var pid=yid('suz');
+    R.suzB=h('button',{type:'button',class:'btn btn-cizgi cb-suz-b','data-ck-acilir':'','aria-controls':pid,'aria-expanded':'false'});
+    R.suzTemizle=dugme('btn-metin btn-kucuk cb-suz-temizle',T('Süzgeci temizle','Clear filters'),function(){
+      S.gelen.kanal='';ks.value='';if(bs){S.tum.bot='';bs.value='';secimBaslik(bs)}suzYaz();listeBastan();(bs||ks).focus()});
+    var pan=h('div',{class:'ck-acilir__panel cb-suz-panel',id:pid,role:'group','aria-label':T('Süzgeç','Filters')});
     if(tum){
       var bid=yid('tb');
-      var bs=h('select',{class:'kutu',id:bid},h('option',{value:'',text:T('Tüm botlar','All bots')}));
+      bs=h('select',{class:'ck-girdi',id:bid},h('option',{value:'',text:T('Tüm botlar','All bots')}));
       S.botlar.forEach(function(x){var b=S.tas&&x.id===S.tas.id?S.tas:x,al=b.web&&b.web.alanlar&&b.web.alanlar[0];bs.appendChild(h('option',{value:String(x.id),text:botAdi(b)+(al?' · '+al:'')}))});
       if(S.tum.bot&&!S.botlar.some(function(x){return String(x.id)===S.tum.bot}))S.tum.bot='';
-      bs.value=S.tum.bot;bs.addEventListener('change',function(){S.tum.bot=bs.value;listeBastan()});
-      secler.insertBefore(h('div',{class:'alan-k'},h('label',{class:'etiket','for':bid,text:T('Bot / site','Bot / site')}),bs),secler.firstChild);
+      bs.value=S.tum.bot;secimBaslik(bs);bs.addEventListener('change',function(){S.tum.bot=bs.value;secimBaslik(bs);suzYaz();listeBastan()});
+      pan.appendChild(alan(bid,T('Bot / site','Bot / site'),bs));
     }
+    pan.appendChild(alan(kid,T('Kanal','Channel'),ks));pan.appendChild(R.suzTemizle);pan.hidden=true;
+    suzYaz();
     R.listePane.appendChild(h('div',{class:'cb-gelen-liste-ust'},cip,
-      h('div',{class:'cb-ara'},h('label',{class:'sr','for':aid,text:T('Konuşmalarda ara','Search conversations')}),ikon('ara'),R.ara,R.araN),secler));
+      h('div',{class:'cb-ara-sira'},
+        h('div',{class:'cb-ara'},h('label',{class:'sr','for':aid,text:T('Konuşmalarda ara','Search conversations')}),ikon('ara'),R.ara,R.araN),
+        h('div',{class:'ck-acilir cb-suz'},R.suzB,pan))));
     R.konHata=h('div',{class:'cb-kon-hata',hidden:true});
     R.konListe=h('ul',{class:'cb-kon-liste','aria-label':T('Konuşma listesi','Conversation list'),'aria-busy':'true','data-gm-list':''});
     R.konListe.addEventListener('keydown',listeTus);
@@ -2258,7 +2275,26 @@ window.smcBotBasla=function(api){
     R.konKaydir=h('div',{class:'cb-kon-kaydir'},R.konHata,R.konListe,R.konDaha);
     R.listePane.appendChild(R.konKaydir);
     gelenRozetler();
+    var K=window.ck;if(K&&typeof K.baslat==='function')K.baslat(R.listePane);
   }
+  /* C13 inceleme: uzun bot adı kapalı seçicide kesilirse seçili adın tamamı ipucunda (title); "Tüm botlar"da ipucu yok */
+  function secimBaslik(sel){var o=sel.options[sel.selectedIndex];if(sel.value&&o)sel.title=o.text;else sel.removeAttribute('title')}
+  /* C13 C1-1: "Süz" düğmesi seçili süzgeç sayısını taşır ("Süz · 2"; ekran okuyucu "Süz, 2 süzgeç seçili"); temizle yalnız seçim varken */
+  function suzSay(){return (S.gelen.kanal?1:0)+(tumMu()&&S.tum.bot?1:0)}
+  function suzYaz(){var b=R.suzB;if(!b)return;var n=suzSay();while(b.firstChild)b.removeChild(b.firstChild);
+    b.appendChild(ikon('ayar'));b.appendChild(d.createTextNode(T('Süz','Filter')));
+    if(n){b.appendChild(h('span',{'aria-hidden':'true',text:' · '+n}));b.appendChild(sr(f(n===1?T(', {n} süzgeç seçili',', {n} filter on'):T(', {n} süzgeç seçili',', {n} filters on'),{n:n})))}
+    if(R.suzTemizle)R.suzTemizle.hidden=!n}
+  /* C13 C1-1: tek satır çip şeridi yatay kayar; seçili ya da odaktaki çip görünür alana alınır (radyo görünmez, etiketi kaydırılır).
+     Kenar solması CSS'te (kaydırma zaman çizelgesi) */
+  function cipKaydir(kap){var s=kap.querySelector('.segment');if(!s)return;
+    function goster(lb){if(!lb||!s.isConnected)return;var a=s.getBoundingClientRect(),b=lb.getBoundingClientRect(),p=24;
+      if(b.right>a.right)s.scrollLeft+=b.right-a.right+p;else if(b.left<a.left)s.scrollLeft-=a.left-b.left+p}
+    s.addEventListener('focusin',function(e){var x=e.target;if(x&&x.id)goster(s.querySelector('label[for="'+x.id+'"]'))});
+    /* C13 inceleme: farede (kaydırma çubuğu gizli olabilir) dikey tekerlek şeridi yatay kaydırır; uca gelince sayfa kaymayı sürdürür */
+    s.addEventListener('wheel',function(e){if(e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||s.scrollWidth<=s.clientWidth)return;
+      var o=s.scrollLeft;s.scrollLeft+=e.deltaMode===1?e.deltaY*16:e.deltaY;if(s.scrollLeft!==o)e.preventDefault()},{passive:false});
+    requestAnimationFrame(function(){goster(s.querySelector('input:checked+label'))})}
   /* liste içinde ok tuşlarıyla gezinme (tek sekme durağı: seçili ya da ilk satır) */
   function listeTus(e){
     var l=Array.prototype.slice.call(R.konListe.querySelectorAll('.cb-kon')),i=l.indexOf(d.activeElement),n=-1;if(i<0)return;
@@ -2272,12 +2308,17 @@ window.smcBotBasla=function(api){
     for(var i=0;i<5;i++)R.konListe.appendChild(h('li',{class:'cb-kon-isk','aria-hidden':'true'},h('span',{class:'ck-iskelet cb-avatar'}),
       h('span',{class:'cb-kon-isk-g'},h('span',{class:'ck-iskelet ck-iskelet--metin ck-iskelet--w60'}),h('span',{class:'ck-iskelet ck-iskelet--metin ck-iskelet--w80'}))));
   }
-  /* sayı rozetleri yerinde: durum çipleri (açık görünümün özeti), Bu bot (okunmamış), Lead'ler (yeni) */
+  /* sayı rozetleri yerinde: durum çipleri (açık görünümün özeti), Bu bot (cevap bekleyen), Lead'ler ve lead süzgecinin Yeni çipi (yeni).
+     Gelen sekme rozeti okunmamışı saymayı sürdürür (sekmeRozetYenile) */
   function gelenRozetler(){var o=oz()||{},b=(S.tas&&S.tas.ozet)||{};
-    rozetYaz(R.durumBekR,o.bekleyen||0);rozetYaz(R.durumOkR,o.okunmamis||0,'rozet-notr cb-sayi-yeni');
-    rozetYaz(R.buBotR,b.okunmamis||0,'rozet-notr cb-sayi-yeni');rozetYaz(R.leadR,b.yeni_lead||0,'rozet-notr cb-sayi-yeni')}
+    rozetYaz(R.durumBekR,o.bekleyen||0);rozetYaz(R.durumOkR,o.okunmamis||0);
+    rozetYaz(R.buBotR,b.bekleyen||0,bekAc());rozetYaz(R.leadR,b.yeni_lead||0,yeniAc());rozetYaz(R.leadYeniR,b.yeni_lead||0)}
+  /* C13 C1-4: sunucu araması (C5) henüz canlı değil — arama yüklenen konuşmalarda istemcide. C5 gelince bu bayrak açılır: 'ara'
+     parametresi sunucuya gider (tek nokta), aramada liste baştan istenir (araDegisti) ve "yüklenenlerde bulunamadı" durumu kalkar */
+  var ARA_SUNUCU=false;
   function filtreSorgu(){var g=S.gelen,q=[];
-    if(g.durum)q.push('filtre='+g.durum);if(g.kanal)q.push('kanal='+g.kanal);if(tumMu()&&S.tum.bot)q.push('bot='+S.tum.bot);return q.join('&')}
+    if(g.durum)q.push('filtre='+g.durum);if(g.kanal)q.push('kanal='+g.kanal);if(tumMu()&&S.tum.bot)q.push('bot='+S.tum.bot);
+    if(ARA_SUNUCU&&araNorm(g.ara))q.push('ara='+encodeURIComponent(String(g.ara).trim()));return q.join('&')}
   /* yol = görünüm (bu bot / tümü) + filtre; yanıt gelince değişmişse yeniden istenir */
   function listeYol(of){var q=filtreSorgu();if(of)q+=(q?'&':'')+'ofset='+of;return (tumMu()?'/gen/bot/konusmalar':'/gen/bot/'+S.bot.id+'/konusmalar')+(q?'?'+q:'')}
   function konAnah(k){return (k.bot_id||'')+':'+k.id}
@@ -2287,7 +2328,7 @@ window.smcBotBasla=function(api){
   function konusmaListeYukle(devam,sessiz){
     if(S.gelen.yuk||!S.bot)return;S.gelen.yuk=true;
     var tum=tumMu(),anah=listeYol(0),sy=sayfaSay(),ofl=[];
-    /* "Daha fazla göster" sonraki sayfayı ister; yoklama yüklü bütün sayfaları baştan ister (sıra/süzgeç sunucuyla aynı kalır,
+    /* "Daha fazlasını yükle" sonraki sayfayı ister; yoklama yüklü bütün sayfaları baştan ister (sıra/süzgeç sunucuyla aynı kalır,
        cevaplanan ya da süzgeçten çıkan konuşma eski kuyrukta takılı kalmaz); ilk yükleme yalnız ilk sayfa */
     if(devam)ofl.push(sy*SAYFA);else for(var i=0;i<(sessiz?sy:1);i++)ofl.push(i*SAYFA);
     Promise.all(ofl.map(function(o){return istek(listeYol(o),'GET')})).then(function(js){
@@ -2363,17 +2404,20 @@ window.smcBotBasla=function(api){
     var son=k.son_rol==='kullanici'&&k.son_ziyaretci?k.son_ziyaretci:
       k.son_mesaj?({bot:T('Bot: ','Bot: '),insan:T('Ekip: ','Team: '),kullanici:k.son_ziyaretci===undefined?T('Cevaplanmadı: ','Unanswered: '):T('Bot: ','Bot: ')}[k.son_rol]||'')+k.son_mesaj:'';
     var x=utc(k.updated_at),id=konId(k);
+    /* C13 C1-3: "Cevap bekliyor" rozet değil — zamanın önünde nokta + kalın zaman (okunmamış diliyle aynı), ekran okuyucuya metin.
+       "Cevap bekleyen" süzgecinde her satır zaten bekliyor: işaret yok. C0-3: Ekipte, Çözüldü, Lead ve ★ tek nötr ton */
+    var bk=!!k.bekleyen&&S.gelen.durum!=='bekleyen';
     var rz=h('span',{class:'cb-kon-rozet'},
-      k.bekleyen?h('span',{class:'rozet rozet-uyari',text:T('Cevap bekliyor','Awaiting reply')}):null,
       k.devir?h('span',{class:'rozet rozet-notr',text:T('Ekipte','With team')}):null,
       k.durum==='cozuldu'?h('span',{class:'rozet rozet-notr',text:T('Çözüldü','Resolved')}):null,
-      k.lead?h('span',{class:'rozet rozet-ok',text:'Lead'}):null,
+      k.lead?h('span',{class:'rozet rozet-notr',text:'Lead'}):null,
       puanRozet(k));
     var b=h('button',{type:'button',class:'cb-kon'+(k.okunmadi?' cb-kon-yeni':''),id:id,tabindex:'-1','aria-current':id===sid?'true':null},
       avatar(k),
       h('span',{class:'cb-kon-govde'},
         h('span',{class:'cb-kon-ust'},h('span',{class:'cb-kon-ad',text:kisiAd(k)}),sr(' · '+(k.kanal==='ig'?'Instagram':'Web')),
-          x?h('time',{class:'cb-kon-zaman',datetime:x.toISOString(),title:zaman(k.updated_at,true),text:goreli(k.updated_at)}):null),
+          x?h('time',{class:'cb-kon-zaman'+(bk?' cb-kon-bekliyor':''),datetime:x.toISOString(),title:zaman(k.updated_at,true)},bk?h('span',{class:'cb-nokta','aria-hidden':'true'}):null,goreli(k.updated_at)):null,
+          bk?sr(T(' · cevap bekliyor',' · awaiting reply')):null),
         tum?h('span',{class:'cb-kon-bot',text:botEtiket(k)}):null,
         h('span',{class:'cb-kon-alt'},h('span',{class:'cb-kon-son','data-ck-kes':'',text:son||T('Henüz mesaj yok','No messages yet')}),
           k.okunmadi?h('span',{class:'rozet rozet-notr rozet-sayi cb-kon-sayi cb-sayi-yeni',text:k.okunmadi>99?'99+':String(k.okunmadi)},sr(T(' okunmamış',' unread'))):null),
@@ -2381,8 +2425,20 @@ window.smcBotBasla=function(api){
     b.addEventListener('click',function(){konusmaSec(k)});
     return h('li',null,b);
   }
+  /* arama değişti: istemci araması anında süzer; sunucu araması (C5) açıksa liste 300 ms sonra baştan istenir */
+  var araT=null;
+  function araDegisti(){if(!ARA_SUNUCU){konusmaListeCiz();return}clearTimeout(araT);araT=setTimeout(listeBastan,300)}
+  /* C13 C1-4: istemci araması yalnız yüklenenlerde; devamı varken "bulunamadı" demek yanlış olur → "Yüklenen {n} konuşmada bulunamadı" +
+     "Daha fazlasını yükle" (sonraki sayfa; arama yerinde kalır, yeni sayfada da aranır) */
+  function araYuklenende(){return !ARA_SUNUCU&&!!araNorm(S.gelen.ara)&&S.gelen.devam}
+  function yukBulunamadi(){return f(T('Yüklenen {n} konuşmada bulunamadı.','Not found in the {n} loaded conversations.'),{n:sayi(S.gelen.liste.length)})}
   function bosDurum(){
     var g=S.gelen,tum=tumMu(),t;
+    if(araYuklenende()){
+      var li0=h('li',{class:'bos cb-kon-bos'},ikon('ara'),h('p',{text:yukBulunamadi()}),
+        dugme('btn-cizgi btn-kucuk',T('Daha fazlasını yükle','Load more'),function(b){tekrarOdak='liste';api.mesgul(b,T('Yükleniyor…','Loading…'));konusmaListeYukle(true)}),
+        dugme('btn-metin btn-kucuk',T('Aramayı temizle','Clear search'),function(){g.ara='';if(R.ara){R.ara.value='';R.ara.focus()}araDegisti()}));
+      return li0}
     if(araNorm(g.ara))t=T('Aramana uyan konuşma yok.','No conversations match your search.');
     else if(g.durum==='bekleyen')t=T('Cevap bekleyen konuşma yok. Ziyaretçi yazınca burada görünür.','No conversations awaiting a reply. New messages show up here.');
     else if(g.durum||g.kanal||(tum&&S.tum.bot))t=T('Bu filtrede konuşma yok.','No conversations for this filter.');
@@ -2390,7 +2446,7 @@ window.smcBotBasla=function(api){
     var li=h('li',{class:'bos cb-kon-bos'},ikon(araNorm(g.ara)?'ara':'sohbet'),h('p',{text:t}));
     if(!araNorm(g.ara)&&g.durum==='bekleyen')li.appendChild(dugme('btn-cizgi btn-kucuk',T('Tümünü göster','Show all'),function(){
       g.durum='';var x=R.listePane&&R.listePane.querySelector('input[name="cb-gelen-durum"][value=""]');if(x){x.checked=true;x.focus()}listeBastan()}));
-    else if(araNorm(g.ara))li.appendChild(dugme('btn-cizgi btn-kucuk',T('Aramayı temizle','Clear search'),function(){g.ara='';if(R.ara){R.ara.value='';R.ara.focus()}konusmaListeCiz()}));
+    else if(araNorm(g.ara))li.appendChild(dugme('btn-cizgi btn-kucuk',T('Aramayı temizle','Clear search'),function(){g.ara='';if(R.ara){R.ara.value='';R.ara.focus()}araDegisti()}));
     return li;
   }
   /* C7 C1-6: ilk kullanım — süzgeç, arama ve sayfa yokken liste boş. İki bölme (boş liste + "Bir konuşma seç") yerine tek ck-durum:
@@ -2413,10 +2469,12 @@ window.smcBotBasla=function(api){
     if(R.ilk){if(!ilk)bosalt(R.ilk);else if(!R.ilk.firstChild)R.ilk.appendChild(ilkDurum(tum))}
     if(odakGider){var ib=durumDugmesi(R.ilk);if(ib)ib.focus()}
     var l=q?S.gelen.liste.filter(function(k){return araNorm(kisiAd(k)+' '+(k.son_mesaj||'')+' '+(k.son_ziyaretci||'')+' '+(tum?botEtiket(k):'')).indexOf(q)>=0}):S.gelen.liste;
-    if(R.araN)R.araN.textContent=q?f(T('{n} sonuç','{n} results'),{n:l.length}):'';
+    /* C13 inceleme: yüklenenlerde sonuçsuzsa canlı bölge "0 sonuç" değil görünür metni duyurur (arama yalnız yüklenenlerde, devamı var) */
+    if(R.araN)R.araN.textContent=!q?'':!l.length&&araYuklenende()?yukBulunamadi():f(T('{n} sonuç','{n} results'),{n:l.length});
     if(!l.length)R.konListe.appendChild(bosDurum());
     else{l.forEach(function(k){R.konListe.appendChild(konSatir(k,tum,sid))});satirDurak()}
-    if(S.gelen.devam)R.konDaha.appendChild(dugme('btn-cizgi btn-kucuk',T('Daha fazla göster','Show more'),function(){konusmaListeYukle(true)}));
+    /* aramada sonuç yoksa "Daha fazlasını yükle" boş durumun içinde (C13 C1-4); altta ikinci düğme yok */
+    if(S.gelen.devam&&!(!l.length&&araYuklenende()))R.konDaha.appendChild(dugme('btn-cizgi btn-kucuk',T('Daha fazlasını yükle','Load more'),function(){konusmaListeYukle(true)}));
     if(window.ckKesik)window.ckKesik(R.konListe);
   }
   /* yoklama ve satır değişiminde: liste bölmesinin kaydırma yeri ve odak korunur */
@@ -2587,11 +2645,12 @@ window.smcBotBasla=function(api){
     var eski=R.thread,altta=threadAltta(),st=eski?eski.scrollTop:0;
     bosalt(det);det.removeAttribute('aria-busy');
     var dev=!!k.devir,coz=k.durum==='cozuldu';
-    /* C12 C2-3: rozetler başlığın meta satırında ("Web · 23 Ara 10:30 · 6 mesaj · Cevap bekliyor"); ayrı rozet satırı yok */
+    /* C12 C2-3: rozetler başlığın meta satırında ("Web · 23 Ara 10:30 · 6 mesaj · Cevap bekliyor"); ayrı rozet satırı yok.
+       C13 C0-3: listeyle aynı ad ve ton — devir "Ekipte" nötr rozet, bekleyen listedeki noktayla */
     var meta=h('p',{class:'ipucu cb-detay-meta'},
       h('span',{text:(tumMu()&&S.tum.kbAd?S.tum.kbAd+' · ':'')+(k.kanal==='ig'?'Instagram':'Web')+' · '+zaman(k.created_at,true)+' · '+f(T('{n} mesaj','{n} messages'),{n:k.mesaj_sayisi||(j.mesajlar||[]).length})}),
-      k.bekleyen?h('span',{class:'rozet rozet-uyari',text:T('Cevap bekliyor','Awaiting reply')}):null,
-      dev?h('span',{class:'rozet rozet-uyari',text:T('Devralındı','Taken over')}):null,
+      k.bekleyen?h('span',{class:'cb-bekliyor'},h('span',{class:'cb-nokta','aria-hidden':'true'}),T('Cevap bekliyor','Awaiting reply')):null,
+      dev?h('span',{class:'rozet rozet-notr',text:T('Ekipte','With team')}):null,
       coz?h('span',{class:'rozet rozet-notr',text:T('Çözüldü','Resolved')}):null,
       puanSay(k)?h('span',{class:'rozet rozet-notr cb-puan'},h('span',{'aria-hidden':'true',text:'★ '}),f(T('Ziyaretçi puanı: {n}/5','Visitor rating: {n}/5'),{n:puanSay(k)})):null);
     /* C12 C2-5: görünür iki eylem ikonlu ikincil (btn-cizgi); Okunmadı ve Sil ⋯ menüsünde (detayDiger) */
@@ -2757,10 +2816,14 @@ window.smcBotBasla=function(api){
   }
 
   /* lead'ler */
+  /* C13 C3-4: lead süzgeci konuşma süzgeciyle aynı çip bileşeni (Yeni çipinde yeni lead sayısı); araç çubuğu dikeyde ortalı */
   function leadlerCiz(){
     var ust=h('div',{class:'cb-lead-ust'});
-    ust.appendChild(segment('cb-lead-d',T('Durum','Status'),[{d:'',ad:T('Tümü','All')},{d:'yeni',ad:T('Yeni','New')},{d:'islendi',ad:T('İşlendi','Done')}],S.gelen.leadDurum,
-      function(v){S.gelen.leadDurum=v;leadYukle(false)},{gizli:true}));
+    R.leadYeniR=h('span',{class:'cb-rozet-kap'});
+    var cip=segment('cb-lead-d',T('Durum','Status'),[{d:'',ad:T('Tümü','All')},{d:'yeni',ad:T('Yeni','New'),rozet:R.leadYeniR},{d:'islendi',ad:T('İşlendi','Done')}],S.gelen.leadDurum,
+      function(v){S.gelen.leadDurum=v;leadYukle(false)},{gizli:true});
+    cip.classList.add('cb-durum-cip');cipKaydir(cip);
+    ust.appendChild(cip);gelenRozetler();
     R.leadToplam=h('span',{class:'ipucu'});
     var csv=dugme('btn-cizgi btn-kucuk',T('CSV indir','Download CSV'),function(b){csvIndir(b)},{ik:'indir'});
     ust.appendChild(h('div',{class:'cb-lead-d'},R.leadToplam,csv));
@@ -2782,8 +2845,8 @@ window.smcBotBasla=function(api){
       if(!S.bot||S.bot.id!==id||!R.leadKap||!R.leadKap.isConnected)return;
       R.leadKap.removeAttribute('aria-busy');
       if(!j.ok){if(genelYol(j)){hataBildir(j);return}
-        /* C7 C0-4: yerinde, kodlu; "Daha fazla göster" hatası listenin altında (yüklenenler yerinde kalır) */
-        /* "Daha fazla göster" yeniden denenirken düğme meşgul kalır (bölge boşalmaz); liste hatasında iskelet */
+        /* C7 C0-4: yerinde, kodlu; "Daha fazlasını yükle" hatası listenin altında (yüklenenler yerinde kalır) */
+        /* "Daha fazlasını yükle" yeniden denenirken düğme meşgul kalır (bölge boşalmaz); liste hatasında iskelet */
         var kap=devam&&S.gelen.leadler.length?R.leadDaha:R.leadKap;
         yuklemeHatasi(kap,T('Lead\'ler yüklenemedi','Couldn\'t load leads'),j,function(b){tekrarOdak='lead';
           if(kap===R.leadDaha)api.mesgul(b,T('Yükleniyor…','Loading…'));else{bosalt(R.leadDaha);leadIskelet()}leadYukle(devam)});
@@ -2828,6 +2891,10 @@ window.smcBotBasla=function(api){
             if(!r.ok){eylemHata(r);return}
             S.gelen.leadler=S.gelen.leadler.filter(function(y){return y.id!==x.id});S.gelen.leadToplam=Math.max(0,S.gelen.leadToplam-1);
             leadTabloCiz();geriBildir(T('Lead silindi.','Lead deleted.'),'ok')})},b)},'cb-tehlike-metin');
+      /* C13 C3-2: lead'in bıraktığı konuşmaya geçiş (sunucu konusma_id verir; elle silinen konuşmada null, 90 günlük temizlikte
+         dolu kalabilir → leadKonusmaAc önce konuşmayı ister) */
+      var kon=x.konusma_id?dugme('btn-metin btn-kucuk cb-lead-konusma',T('Konuşmayı aç','Open conversation'),function(b){leadKonusmaAc(x,b,sel)},{ik:'sohbet'}):null;
+      if(kon)kon.appendChild(sr(': '+(x.ad||x.eposta||x.telefon||'lead')));
       tb.appendChild(h('tr',null,
         h('td',{'data-et':kol[0],class:'cb-td-ad',text:x.ad||'—'}),
         h('td',{'data-et':kol[1]},x.eposta?h('a',{href:'mailto:'+x.eposta,text:x.eposta}):'—'),
@@ -2836,7 +2903,7 @@ window.smcBotBasla=function(api){
         h('td',{'data-et':kol[4],text:x.kanal==='ig'?'Instagram':'Web'}),
         h('td',{'data-et':kol[5],text:zaman(x.created_at,true)}),
         h('td',{'data-et':kol[6]},h('span',{class:'ck-secim'},sel)),
-        h('td',{class:'cb-td-sil'},sil)));
+        h('td',{class:'cb-td-sil'},h('span',{class:'cb-lead-eylem'},kon,sil))));
     });
     var tab=h('table',{class:'cb-tablo'},h('caption',{class:'sr',text:T("Lead'ler",'Leads')}),
       h('thead',null,h('tr',null,kol.map(function(c,i){return h('th',{scope:'col'},i===7?sr(T('İşlem','Action')):c)}))),tb);
@@ -2844,7 +2911,25 @@ window.smcBotBasla=function(api){
     /* Faz 7 C2: dar ekranda kart tablo; ad hücresi başlık, sil eylem. Yardımcı yoksa data-etiket yerelde (data-et korunur) */
     if(window.ckKartTablo)window.ckKartTablo(tab,{ana:0,eylem:7});
     else{tab.classList.add('ck-tablo','ck-tablo--kart');tb.querySelectorAll('tr').forEach(function(tr){Array.prototype.forEach.call(tr.children,function(td,i){if(i<7&&kol[i])td.setAttribute('data-etiket',kol[i])})})}
-    if(S.gelen.leadDevam)R.leadDaha.appendChild(dugme('btn-cizgi',T('Daha fazla göster','Show more'),function(){leadYukle(true)}));
+    if(S.gelen.leadDevam)R.leadDaha.appendChild(dugme('btn-cizgi',T('Daha fazlasını yükle','Load more'),function(){leadYukle(true)}));
+  }
+  /* Bu bot görünümüne geçer ve konuşmayı açar; görünüm segmenti de güncellenir.
+     C13 inceleme: önce konuşma istenir — yoksa (90 günlük temizlik) lead listesinde kalınır, düğme kalkar, odak satırın durum seçicisine.
+     Durum süzgeci "Tümü"ne alınır: açılan konuşma (bekleyen olmasa da) listede seçili görünür */
+  function leadKonusmaAc(ld,b,sel){
+    var id=ld.konusma_id,bid=S.bot&&S.bot.id,geri=api.mesgul(b,T('Açılıyor…','Opening…'));
+    istek('/gen/bot/'+bid+'/konusma/'+id,'GET').then(function(j){geri();
+      if(S.gelen.gor!=='leadler'||!S.bot||S.bot.id!==bid||ld.konusma_id!==id)return;
+      if(!j.ok){
+        if(j.error!=='bulunamadi'){eylemHata(j);return}
+        ld.konusma_id=null;if(b.isConnected)b.remove();if(sel&&sel.isConnected)sel.focus();
+        geriBildir(T('Bu lead\'in konuşması artık yok. Konuşmalar 90 gün sonra silinir.','This lead\'s conversation is gone. Conversations are deleted after 90 days.'),'uyari');return}
+      S.gelen.durum='';S.gelen.liste=[];S.gelen.devam=false;
+      var x=R.gelenUst&&R.gelenUst.querySelector('input[name="cb-gelen-gor"][value="konusmalar"]');if(x)x.checked=true;
+      gorSec('konusmalar');konusmaSec({id:id});
+      /* geniş ekranda ‹ yok ve basılan düğme çizimle gitti: odak açılan konuşma bölmesine (adı "Açık konuşma") */
+      if(odakKayip()&&R.detayPane){R.detayPane.setAttribute('tabindex','-1');R.detayPane.focus()}
+    });
   }
   function csvHucre(v){v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
   function csvIndir(b){
