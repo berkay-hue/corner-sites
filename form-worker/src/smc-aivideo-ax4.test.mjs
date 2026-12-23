@@ -6,6 +6,8 @@
 //   A 4.4: kilit metni "Video hazırlanıyor. Değiştirmek istersen Vazgeç’e bas." ("sonraki videoya uygulanır" iddiası yok).
 //   A 3.1: kilitli seçili çipte opacity:.7 yok; kilitli metin --ink2.
 // aivideo.js f67, aivideo.css f47, aivideo-asama.js f1 (yeni).
+// İnceleme (f68/f48/f2): süre notu yaratıcı yolda yok (basla uzun:false); yaratıcıda Vazgeç gizlenirken odak oradaysa kilit
+//   satırına (kredi bilgisi okunur, odak gövdeye düşmez); etkin nokta nabzı en düşük .5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -117,7 +119,7 @@ test('A 4.2 yaratıcı yol: plan isteğinde ilk aşamada kalır; plan gelince Sa
     o.a.basla({ ust: 0 });
     o.ilerle(60000);
     assert.deepEqual(o.durum(), ['etkin', 'bekliyor', 'bekliyor', 'bekliyor'], 'plan isteği sürerken tahmini ilerleme yok');
-    assert.equal(o.not()[1].hidden, false, 'süre notu yine görünür');
+    assert.equal(o.not()[1].hidden, false, 'ust:0 tek başına süre notunu kapatmaz');
     o.a.ilerle(1, 1); o.a.mesaj('Özel sahneler çiziliyor: 2/5 hazır');
     assert.deepEqual(o.durum(), ['bitti', 'etkin', 'bekliyor', 'bekliyor']);
     assert.equal(o.not()[0].hidden, false); assert.equal(o.not()[0].textContent, 'Özel sahneler çiziliyor: 2/5 hazır');
@@ -127,15 +129,26 @@ test('A 4.2 yaratıcı yol: plan isteğinde ilk aşamada kalır; plan gelince Sa
   } finally { o.geri(); }
 });
 
+test('İnceleme: basla({uzun:false}) süre notunu hiç göstermez (yaratıcı yol dakikalar sürer); zamanlayıcı yalnız aşama eşiğine kurulur', () => {
+  const o = ortam();
+  try {
+    o.a.basla({ ust: 0, uzun: false });
+    assert.equal(o.z.l.length, 0, 'ust:0 + uzun:false: bekleyen zamanlayıcı yok');
+    o.ilerle(120000); assert.equal(o.not()[1].hidden, true, '2 dk sonra da süre notu yok');
+    o.a.ilerle(1, 1); o.ilerle(60000); assert.equal(o.not()[1].hidden, true, 'Sahneler aşamasında da yok');
+    o.a.bitir(); o.a.basla({ ust: 3 }); o.ilerle(20000); assert.equal(o.not()[1].hidden, false, 'sonraki standart işte not yine görünür');
+  } finally { o.geri(); }
+});
+
 test('A 4.1 + A 4.2 aivideo.js: ADIMLAR, 6 sn setInterval ve değersiz <progress> yok; liste düğme sırasının altında; tek başlangıç duyurusu, aşamalar duyurulmaz', () => {
   assert.ok(!JS.includes('ADIMLAR'), 'ADIMLAR kalktı');
   assert.ok(!B.includes("el('progress'"), 'başlangıç formunda <progress> yok');
   assert.ok(!/setInterval\([^)]*\},6000\)/.test(B), '6 sn zamanlayıcı yok');
   assert.ok(B.includes("var il=w.SmcAvAsama?w.SmcAvAsama.kur({d:d,w:w,EN:EN}):null;"));
   assert.ok(B.indexOf('f.appendChild(sira);') < B.indexOf('if(il)f.appendChild(il.kok);f.appendChild(adim);'), 'liste düğmenin altında (AX5 yapışkan satıra taşır)');
-  assert.ok(B.includes('mesgulYap(gonder);if(il)il.basla({ust:yar?0:3});duyur(KB.u);'), 'başlangıçta tek duyuru: kilit satırının metni');
+  assert.ok(B.includes('mesgulYap(gonder);if(il)il.basla({ust:yar?0:3,uzun:!yar});duyur(KB.u);'), 'başlangıçta tek duyuru: kilit satırının metni; yaratıcıda süre notu yok');
   assert.ok(kes(B, 'function bitir(){').includes('clearInterval(adimSaat);if(il)il.bitir();adim.hidden=true;'), 'bitir listeyi kapatır (başarı, hata, Vazgeç, bfcache)');
-  assert.ok(B.includes('iptal.hidden=true;kb.textContent=KB.k;if(il)il.ilerle(1,1);'), 'yaratıcı: plan gelince Sahneler aşaması');
+  assert.ok(B.includes('var iO=d.activeElement===iptal;iptal.hidden=true;kb.textContent=KB.k;if(iO){kb.tabIndex=-1;try{kb.focus()}catch(_){}}if(il)il.ilerle(1,1);'), 'yaratıcı: plan gelince Sahneler aşaması; Vazgeç gizlenirken odak kilit satırına (kredi bilgisi okunur)');
   assert.ok(B.includes('OZ.kodlar(r.film,y,pid,function(m){if(il)il.mesaj(m)})'), 'özel sahne sayacı duyurulmaz, listenin altında');
   const sub = kes(B, "f.addEventListener('submit',function(e){");
   const duy = sub.match(/duyur\([^;]*?\)/g) || [];
@@ -160,6 +173,7 @@ test('A 3.1 CSS: kilitli seçili çip soluklaşmaz (opacity:.7 yok), kilitli met
   assert.ok(i > 0 && CSS.indexOf('/* ----------', i + 10) < 0, 'AX4 bölümü dosyanın son bölümü');
   const blok = CSS.slice(i);
   assert.ok(blok.includes('.av-asama[data-durum="etkin"]::before{border-color:var(--ink);animation:av-asama-nabiz var(--ck-dongu-parilti) ease-in-out infinite}'));
+  assert.ok(blok.includes('@keyframes av-asama-nabiz{50%{opacity:.5}}'), 'nabız en düşük .5 (çerçeve ≥3:1)');
   assert.ok(blok.includes('@media (prefers-reduced-motion:reduce){.av-asama[data-durum="etkin"]::before{animation:none}}'));
   assert.ok(blok.includes('.av-asama[data-durum="bitti"]::before{border-color:var(--ink2);background:var(--ink2)}'));
   assert.ok(blok.includes('@media (forced-colors:active){.av-asama[data-durum="bitti"]::before{background:CanvasText}.av-asama[data-durum="etkin"]::before{border-color:Highlight}form[data-av-kilit] .av-secici .cip input:disabled:checked+label,form[data-av-kilit] .av-secici .cip input:disabled:checked+label small{color:HighlightText}}'), 'forced-colors: kilitli seçili çip Highlight üstünde HighlightText (ölçüm 1,67 → ≥4,5)');
@@ -167,15 +181,15 @@ test('A 3.1 CSS: kilitli seçili çip soluklaşmaz (opacity:.7 yok), kilitli met
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|z-index|!important|progress/i.test(blok.replace(/\/\*[\s\S]*?\*\//g, '')), 'ham renk / z-index / !important / çubuk kuralı yok');
 });
 
-test('?v: aivideo-asama.js f1 ayar-sekme ile aivideo.js f67 arasında, aivideo.css f47; eski ?v yok (TR + EN); satır bütçesi', () => {
+test('?v: aivideo-asama.js f2 ayar-sekme ile aivideo.js f68 arasında, aivideo.css f48; eski ?v yok (TR + EN); satır bütçesi', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f1" defer></script>\n<script src="/assets/aivideo.js?v=f67" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f47">'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f68" defer></script>'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f48">'), f);
     assert.equal((H.match(/aivideo-asama\.js/g) || []).length, 1, f);
-    for (const e of ['aivideo.js?v=f66"', 'aivideo.css?v=f46"']) assert.ok(!H.includes(e), f + ' ' + e);
+    for (const e of ['aivideo.js?v=f66"', 'aivideo.css?v=f46"', 'aivideo.js?v=f67"', 'aivideo.css?v=f47"', 'aivideo-asama.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }
-  assert.match(SRC, /^\/\* aivideo-asama\.js\?v=f1 /);
+  assert.match(SRC, /^\/\* aivideo-asama\.js\?v=f2 /);
   assert.ok(!/innerHTML|insertAdjacentHTML|style=|\.style\./.test(SRC), 'HTML dizesi / satır içi stil yok');
   assert.ok(JS.split('\n').length <= 843 + 1, 'aivideo.js net satır artmadı (AX2 sonrası 843)');
   assert.ok(SRC.split('\n').length <= 60, 'aivideo-asama.js küçük');

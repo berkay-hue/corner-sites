@@ -193,8 +193,8 @@ test("F12-6 aivideo.js kaynak pinleri: brif_ek yalnız yaratıcıda, istem kip, 
 test("F12-6 sayfalar: brif f2 → klip-arayuz f2 (F14) → aivideo.js f31 (F18-3) art arda, ?v değerleri TR/EN aynı", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.match(h, /aivideo\.css\?v=f47"/, p);
-    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f5" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f11" defer><\/script>\n<script src="\/assets\/aivideo-editore\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-yaz\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-db\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-taslak-liste\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-sahne-kart\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-ayar-sekme\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-asama\.js\?v=f1" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f67" defer><\/script>/, p);
+    assert.match(h, /aivideo\.css\?v=f48"/, p);
+    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f5" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f11" defer><\/script>\n<script src="\/assets\/aivideo-editore\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-yaz\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo-taslak-db\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-taslak-liste\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-sahne-kart\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-ayar-sekme\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-asama\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f68" defer><\/script>/, p);
     assert.match(h, /aivideo-arayuz\.js\?v=f18"/, p); assert.match(h, /aivideo-akis\.js\?v=f9"/, p);
     assert.equal((h.match(/aivideo-brif\.js/g) || []).length, 1, p);
   }
