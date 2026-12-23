@@ -10,7 +10,6 @@
 .avp-form{display:grid;gap:var(--s3);min-width:0}
 .avp-istem textarea{width:100%;min-height:7rem;resize:vertical}
 .avp-istem .alan-hata:empty,.avp-istem .alan-hata[hidden]{display:none}
-.avp-not{margin:0;color:var(--ink2);font:var(--t-13)}
 .avp-bekle{display:grid;gap:var(--s2);min-width:0}
 .avp-tur{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}   /* AX5 Y3 (O7): büyük harf yok, yalnız tur > 0 */
 /* Aşama listesi (p7): Plan › Sahneler › Çizim › İnceleme; durum data-durum ile, etkin aşamada aria-current="step" */
@@ -156,3 +155,13 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-uyari.avp-taslak{align-items:center}
 .avp-uyari.avp-taslak>.ck-uyari__govde{flex:1 1 14rem}
 .avp-uyari.avp-taslak>.ck-uyari__eylem{flex-basis:auto;margin-top:0}
+/* ---------- AX7 (p18): bekleme ekranı — sonuç ızgarası, 9:16 iskelet, geçen süre, kapatma uyarısı (2. tur YOL AX7: C05-3, C05-4) ---------- */
+/* Bekleme sonuç ekranının ızgarasını (.avp-sonuc-izgara) kullanır: geniş ekranda iskelet önizlemenin sütununda (solda), yazılar sağda; */
+/* ≤860 tek sütun, iskelet yazıların altında (390'da ilk ekranın alt yarısı boş kalmaz). İskelet önizlemeyle aynı ölçüde: 9:16, yükseklik */
+/* sonuç tuvalinin sınırı (≤860 min(60vh,32rem), geniş min(70vh,36rem)), köşe .av-tuval ile aynı; sonuç gelince önizleme aynı yerde açılır. */
+/* C05-4: kapatma uyarısı .avp-uyari (kit ck-uyari bilgi tonu, tam genişlik); eski gövde paragrafının .avp-not kuralı kalktı. */
+.avp-bekle-sag{display:grid;gap:var(--s2);min-width:0;align-content:start}
+.avp-bekle-isk{flex:none;align-self:center;justify-self:center;width:auto;max-width:100%;height:min(60vh,32rem);aspect-ratio:9/16;border-radius:var(--r-m)}
+@media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{grid-column:1;grid-row:1;height:min(70vh,36rem)}.avp-bekle-izgara>.avp-bekle-sag{grid-column:2;grid-row:1}}
+/* C05-3: geçen süre yalnız görsel (aria-hidden), rakamlar sabit genişlikte: saniye değişirken satır oynamaz */
+.avp-sure{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}

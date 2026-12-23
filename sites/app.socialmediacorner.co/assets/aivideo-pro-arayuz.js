@@ -41,6 +41,10 @@
    AX5 inceleme (?v=p17): rozet öğesi ve metni tamamen kalktı; aşama değişince durum satırı boş kalmaz: o aşamada son gösterilen
    insan mesajı, yoksa sürücü MESAJ tablosunun ilki hemen yazılır (sürücünün 90 sn aralığı beklenmez, sürücü değişmez); sonuç
    duyurusu noktayla biter.
+   AX7 (?v=p18, C05-3/C05-4): bekleme ekranı sonuç ekranının ızgarasında: önizlemenin yerinde 9:16 ck-iskelet (aria-hidden; geniş ekranda
+   solda, dar ekranda yazıların altında), yazılar sağ sütunda. Durum satırının altında "1:42 geçti · genelde 4–8 dk" (tabular-nums,
+   aria-hidden, her saniye, canlı bölgeye yazılmaz; ekran okuyucu sabit "Hazırlanması 4–8 dakika sürer." cümlesini okur), kapatma uyarısı
+   ayrı satırda bilgi tonunda rolsüz ck-uyari. İş bitince document'a 'avp-hazir' olayı (sekme başlığını kapı yönetir).
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -66,7 +70,7 @@
       y_test: 'İzleyici seçimini yoruma yazar; cevap sonraki videoda gelir.',
       betaNot: 'Deneme aşamasında.', sayacSinir: 'Sınıra {n} karakter kaldı.', sayacTam: 'Sınıra ulaştın.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
-      bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', sahneSay: 'Sahne {i} / {n}',
+      bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', sahneSay: 'Sahne {i} / {n}', sureGecti: '{s} geçti · genelde 4–8 dk',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
       kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde bu tarayıcıda Viral Pro’yu yeniden açarsan kaldığı yerden sürer.',
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
@@ -121,7 +125,7 @@
       y_test: 'Viewers comment their pick; the answer is in the next video.',
       betaNot: 'Still in beta.', sayacSinir: '{n} characters left.', sayacTam: 'You’ve reached the limit.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
-      bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', sahneSay: 'Scene {i} / {n}',
+      bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', sahneSay: 'Scene {i} / {n}', sureGecti: '{s} elapsed · usually 4–8 min',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
       kapatUyari: 'If you close the tab, the job pauses; reopen Viral Pro in this browser within 24 hours and it picks up where it left off.',
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
@@ -223,6 +227,7 @@
     function temizle() {
       if (oniz) { oniz.kapat(); oniz = null; }
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
+      if (G && G.sayac && typeof w.clearInterval === 'function') w.clearInterval(G.sayac);   // AX7: bekleme ekranından çıkınca süre sayacı durur
       govde.textContent = ''; G = {};
       ust.className = 'avp-ust sr';   // AX5 O5: h2 ekran okuyucuda (yalnız bekle() başlığı gösterir)
     }
@@ -391,6 +396,9 @@
       ust.className = 'avp-ust';   // AX5 O5: tek görünür başlık; adım metni aşama listesinin altındaki durum satırında
       const b = el('div', 'avp-bekle');
       b.setAttribute('aria-busy', 'true');
+      /* AX7 C05-3: sonuç ekranının ızgarası (önizleme | eylemler); önizlemenin yerinde 9:16 iskelet, yazılar sağ sütunda (dar ekranda altta) */
+      const izg = el('div', 'avp-sonuc-izgara avp-bekle-izgara'), sag = el('div', 'avp-bekle-sag'), isk = el('div', 'ck-iskelet avp-bekle-isk');
+      isk.setAttribute('aria-hidden', 'true');
       G.tur = el('p', 'avp-tur');
       G.tur.hidden = true;   // Y3: yalnız tur > 0 iken (turYaz); "Hazırlık" etiketi yok
       G.asamalar = el('ol', 'avp-asamalar');
@@ -407,8 +415,17 @@
       G.ilerleme.hidden = true;
       G.mesaj = el('p', 'av-yazi avp-mesaj', rev ? '' : baslik || '');   // tek durum satırı: aşamanın insan mesajı ya da listede olmayan durum
       G.mesajAdim = null; G.sonAdim = null; G.mesajlar = {};   // mesajlar: aşamaya dönülünce son gösterilen insan mesajı geri gelir
-      b.appendChild(G.tur); b.appendChild(G.asamalar); b.appendChild(G.ilerleme); b.appendChild(G.mesaj);
-      b.appendChild(el('p', 'av-yazi avp-not', M.notSure + ' ' + M.kapatUyari));
+      sag.appendChild(G.tur); sag.appendChild(G.asamalar); sag.appendChild(G.ilerleme); sag.appendChild(G.mesaj);
+      /* geçen süre yalnız görsel (aria-hidden, canlı bölge dışında, her saniye); ekran okuyucu sabit süre cümlesini okur. Kapatma uyarısı
+         ayrı satırda bilgi tonunda ck-uyari (rolsüz: kalıcı bilgi, duyurulmaz) */
+      const sp = el('p', 'avp-sure'), sg = el('span', null), bilgi = el('div', 'ck-uyari avp-uyari avp-kapat'), bg = el('div', 'ck-uyari__govde');
+      sg.setAttribute('aria-hidden', 'true');
+      sp.appendChild(sg); sp.appendChild(el('span', 'sr', M.notSure));
+      bg.appendChild(el('p', 'ck-uyari__metin', M.kapatUyari)); bilgi.appendChild(bg);
+      sag.appendChild(sp); sag.appendChild(bilgi);
+      const saat = () => (w.Date || Date).now(), t0 = saat();   // sekme arka plandayken aralık seyrekleşse de süre saatten hesaplanır
+      const sure = () => { const n = Math.max(0, Math.floor((saat() - t0) / 1000)); sg.textContent = f(M.sureGecti, { s: Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') }); };
+      sure(); if (typeof w.setInterval === 'function') G.sayac = w.setInterval(sure, 1000);
       const ey = el('div', 'av-eylem');
       const no = kosu;
       const ib = dugme(M.iptal, 'btn-cizgi', () => {
@@ -425,7 +442,8 @@
           .then(ok => { if (ok) yap(); }, () => {});
       });
       ey.appendChild(ib);
-      b.appendChild(ey);
+      sag.appendChild(ey);
+      izg.appendChild(sag); izg.appendChild(isk); b.appendChild(izg);
       govde.appendChild(b);
       bas.textContent = rev ? baslik : M.bekleBaslik;
     }
@@ -485,6 +503,8 @@
         turYaz(v);
       } else if (tip === 'son') {
         son(v);
+        /* AX7 C05-3: iş bitti; sekme başlığını yöneten kapı (aivideo-vp-kapi.js) sekme arka plandaysa başa "Hazır · " koyar */
+        try { if (typeof w.CustomEvent === 'function' && typeof d.dispatchEvent === 'function') d.dispatchEvent(new w.CustomEvent('avp-hazir')); } catch (e) { /* eski tarayıcı */ }
       } else if (tip === 'hata') {
         hata(v);
       }

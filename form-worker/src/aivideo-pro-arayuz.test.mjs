@@ -71,7 +71,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f70" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p22" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p23" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -139,11 +139,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p17"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p18"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p17", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p11", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p18", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -376,7 +376,7 @@ test("YOL §17 C05: bekleme ekranı aşama listesi (ol, etkin aşamada aria-curr
     const cubuk = sinifli(D.panel, "avp-ilerleme")[0];
     assert.equal(cubuk.tag, "progress");
     assert.equal(cubuk.hidden, true, "değer yokken çubuk gizli " + lang);
-    assert.ok(sinifli(D.panel, "avp-not")[0].textContent.includes(M.kapatUyari), "kaldığı yerden sürer notu " + lang);
+    assert.ok(sinifli(D.panel, "avp-kapat")[0].textContent.includes(M.kapatUyari), "kaldığı yerden sürer notu (AX7: ayrı ck-uyari) " + lang);
 
     D.olay("adim", { adim: "yonet", metin: "x" });
     assert.equal(li[0].attrs["aria-current"], "step");
@@ -1336,7 +1336,7 @@ test("AX5 C05-1/Y2/D01-2: Pro rozeti hiçbir ekranda yok; h2 yalnız beklemede g
 test("AX5 C05-1: bekleme ekranında aşama listesinin altında tek durum satırı: aşamanın insan mesajı ya da listede olmayan durum; aşama cümlesi listeyi tekrar etmez, eski aşamanın mesajı kalmaz, aşama değişince satır boş kalmaz (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const MS = SUR.MESAJ[lang];
-    const D = canliDom(lang), bk = sinifli(D.panel, "avp-bekle")[0];
+    const D = canliDom(lang), bk = sinifli(D.panel, "avp-bekle-sag")[0];   // AX7: yazılar sonuç ızgarasının sağ sütununda
     const sat = sinifli(D.panel, "avp-mesaj");
     assert.equal(sat.length, 1, "tek durum satırı " + lang);
     const sira = bk.children.map(c => c.className.split(" ").pop());
@@ -1481,4 +1481,111 @@ test("AX5 inceleme: sonuç duyurusu cümle olarak noktayla biter; meta satırı 
     assert.equal(canli.textContent, M.sonBaslik + ". " + M.hazirNeden + ".", lang);
     assert.equal(sinifli(D.panel, "avp-sonuc-neden")[0].textContent, M.hazirNeden, lang);
   }
+});
+
+/* ---- AX7 (2. tur YOL AX7: C05-3, C05-4) bekleme ekranı: geçen süre, 9:16 iskelet, kapatma uyarısı, "Hazır" olayı ---- */
+const AX7_CSS = () => { const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX7 (p18)"); assert.ok(i > 0, "AX7 bölümü"); return { css, b: css.slice(i) }; };
+/* sahte saat: w.Date.now + w.setInterval/clearInterval kaydı; ilerle(ms) saati ilerletip aralık geri çağrılarını çalıştırır */
+const saatli = (lang, ek) => {
+  const S = { t: 1_000_000, araliklar: new Map(), no: 0, temizlenen: [], olaylar: [] };
+  const D = canliDom(lang, { ek: (w, durum) => {
+    w.Date = { now: () => S.t };
+    w.setInterval = (fn, ms) => { S.araliklar.set(++S.no, { fn, ms }); return S.no; };
+    w.clearInterval = id => { S.temizlenen.push(id); S.araliklar.delete(id); };
+    w.CustomEvent = function (type, o) { this.type = type; this.detail = o && o.detail; };
+    w.document.dispatchEvent = e => { S.olaylar.push(e.type); return true; };
+    if (ek) ek(w, durum);
+  } });
+  S.ilerle = ms => { const son = S.t + ms; while (S.t < son) { S.t = Math.min(son, S.t + 1000); for (const a of [...S.araliklar.values()]) a.fn(); } };
+  return { D, S };
+};
+
+test("AX7 C05-3: geçen süre satırı '1:42 geçti · genelde 4–8 dk' her saniye; aria-hidden, canlı bölgeye yazılmaz; ekran okuyucu sabit süre cümlesini okur (TR/EN, sahte saat)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], { D, S } = saatli(lang);
+    const p = sinifli(D.panel, "avp-sure");
+    assert.equal(p.length, 1, lang);
+    const [g, sr] = p[0].children;
+    assert.equal(g.attrs["aria-hidden"], "true", "geçen süre yalnız görsel " + lang);
+    assert.ok(cocukSinif(sr, "sr") && sr.textContent === M.notSure, "ekran okuyucu: " + M.notSure);
+    assert.equal(g.textContent, lang === "en" ? "0:00 elapsed · usually 4–8 min" : "0:00 geçti · genelde 4–8 dk");
+    assert.equal(S.araliklar.size, 1); assert.equal([...S.araliklar.values()][0].ms, 1000, "her saniye");
+    S.ilerle(102_000);
+    assert.equal(g.textContent, lang === "en" ? "1:42 elapsed · usually 4–8 min" : "1:42 geçti · genelde 4–8 dk");
+    S.ilerle(1000);
+    assert.ok(g.textContent.startsWith("1:43 "), "saniye ilerler " + lang);
+    S.t += 600_000; [...S.araliklar.values()][0].fn();   // arka planda seyrekleşen aralık: süre saatten hesaplanır
+    assert.ok(g.textContent.startsWith("11:43 "), g.textContent);
+    // ne kendisi ne atası canlı bölge; panelin canlı bölgesi süreyi hiç taşımaz
+    for (const x of [g, p[0]]) assert.ok(!("role" in x.attrs) && !("aria-live" in x.attrs), lang);
+    assert.ok(!bul(D.panel, x => "aria-live" in x.attrs || x.attrs.role === "status" || x.attrs.role === "alert").some(x => bul(x, y => y === g).length), "süre canlı bölgenin içinde değil " + lang);
+    D.olay("adim", { adim: "sahne", metin: "Sahneler hazırlanıyor", sahne_i: 0, sahne_n: 4 });
+    await new Promise(r => setTimeout(r, 40));
+    const canli = bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
+    assert.ok(!/elapsed|geçti/.test(canli.textContent), "duyuru yalnız aşama değişiminde: " + canli.textContent);
+    // sayfa sırası: aşama listesi → çubuk → durum satırı → süre → kapatma uyarısı → İptal
+    const sag = sinifli(D.panel, "avp-bekle-sag")[0], sira = sag.children.map(c => c.className.split(" ").pop());
+    assert.deepEqual(sira, ["avp-tur", "avp-asamalar", "avp-ilerleme", "avp-mesaj", "avp-sure", "avp-kapat", "av-eylem"], lang);
+    // bekleme bitince sayaç durur (son / hata / iptal → form)
+    const id = [...S.araliklar.keys()][0];
+    sonuc(D);
+    assert.ok(S.temizlenen.includes(id) && S.araliklar.size === 0, "sonuçta sayaç durdu " + lang);
+    const H = saatli(lang);
+    H.D.olay("hata", { kod: "server", metin: "x" });
+    assert.equal(H.S.araliklar.size, 0, "hatada sayaç durdu " + lang);
+  }
+});
+
+test("AX7 C05-3: sonucun yerinde 9:16 ck-iskelet (aria-hidden) sonuç ekranının ızgarasında; geniş ekranda solda, dar ekranda yazıların altında; ölçü önizlemeyle aynı (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const D = canliDom(lang), bk = sinifli(D.panel, "avp-bekle")[0];
+    assert.equal(bk.attrs["aria-busy"], "true");
+    assert.equal(bk.children.length, 1);
+    const izg = bk.children[0];
+    assert.ok(cocukSinif(izg, "avp-sonuc-izgara") && cocukSinif(izg, "avp-bekle-izgara"), "sonuçla aynı ızgara sınıfı " + lang);
+    const [sag, isk] = izg.children;
+    assert.ok(cocukSinif(sag, "avp-bekle-sag"), lang);
+    assert.ok(cocukSinif(isk, "ck-iskelet") && cocukSinif(isk, "avp-bekle-isk"), "kit iskeleti " + lang);
+    assert.equal(isk.attrs["aria-hidden"], "true", "iskelet okunmaz " + lang);
+    assert.equal(isk.children.length + isk.textContent.length, 0);
+    sonuc(D);   // sonuç gelince iskelet yok, önizleme aynı ızgarada
+    assert.equal(sinifli(D.panel, "avp-bekle-isk").length, 0);
+    assert.equal(sinifli(sinifli(D.panel, "avp-sonuc-izgara")[0], "avp-onizleme").length, 1);
+  }
+  const { css, b } = AX7_CSS();
+  assert.ok(css.trimEnd().endsWith(b.trimEnd()), "AX7 bölümü dosya sonunda");
+  assert.ok(b.includes(".avp-bekle-isk{flex:none;align-self:center;justify-self:center;width:auto;max-width:100%;height:min(60vh,32rem);aspect-ratio:9/16;border-radius:var(--r-m)}"), "≤860 önizleme sınırı min(60vh,32rem), 9:16");
+  assert.ok(b.includes("@media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{grid-column:1;grid-row:1;height:min(70vh,36rem)}.avp-bekle-izgara>.avp-bekle-sag{grid-column:2;grid-row:1}}"), "geniş: önizleme sütunu, yükseklik min(70vh,36rem)");
+  // iskelet ölçüsü sonuç tuvalinin sınırlarıyla aynı kalmalı (kayma yok)
+  assert.ok(css.includes(".avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}") && css.includes(".avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}"));
+  assert.ok(css.includes("@media (min-width:861px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc(min(70vh,36rem) * 9 / 16)) minmax(15rem,1fr)}}"), "önizleme sütunu 9:16 genişliği");
+  assert.ok(b.includes(".avp-sure{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}"), "tabular-nums");
+  assert.equal(/amber|accent|#ffb71b|uppercase/i.test(b.replace(/\/\*[^]*?\*\//g, "")), false);
+});
+
+test("AX7 C05-4: kapatma uyarısı ayrı satırda bilgi tonunda ck-uyari (rolsüz, duyurulmaz); 'Hazırlanması 4–8 dakika sürer.' görünür metinde tekrar etmez (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang);
+    const k = sinifli(D.panel, "avp-kapat");
+    assert.equal(k.length, 1, lang);
+    assert.ok(cocukSinif(k[0], "ck-uyari") && cocukSinif(k[0], "avp-uyari"), lang);
+    assert.ok(!/ck-uyari--(uyari|hata|ok)/.test(k[0].className), "bilgi tonu (kit varsayılanı) " + lang);
+    assert.equal(bul(k[0], x => "role" in x.attrs).length, 0, "kalıcı bilgi: rol yok " + lang);
+    const g = sinifli(k[0], "ck-uyari__govde")[0];
+    assert.deepEqual(g.children.map(c => [c.className, c.textContent]), [["ck-uyari__metin", M.kapatUyari]], lang);
+    assert.equal(sinifli(D.panel, "avp-not").length, 0, "eski gövde paragrafı kalktı " + lang);
+    assert.equal(gorunurMetin(D.panel).join(" ").includes(M.notSure), false, "süre cümlesi süre satırıyla birleşti " + lang);
+  }
+});
+
+test("AX7 C05-3: iş bitince document'a 'avp-hazir' olayı (sekme başlığını kapı yönetir); hata olay göndermez", () => {
+  const { D, S } = saatli("tr");
+  assert.deepEqual(S.olaylar, []);
+  sonuc(D);
+  assert.deepEqual(S.olaylar, ["avp-hazir"]);
+  const H = saatli("tr");
+  H.D.olay("hata", { kod: "server", metin: "x" });
+  assert.deepEqual(H.S.olaylar, [], "hata 'Hazır' demez");
+  const Y = canliDom("tr");   // CustomEvent/dispatchEvent yoksa sessiz
+  assert.doesNotThrow(() => sonuc(Y));
 });

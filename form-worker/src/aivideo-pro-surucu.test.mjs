@@ -505,35 +505,73 @@ test("iptal + yeniden başlat + yeni koşu sırada beklerken yine iptal → yeni
   assert.equal(r.durum, "bitti");
 });
 
-test("insan mesajı: en çok 90 sn'de bir (#47) — sabit saatte tüm akış boyunca 1 mesaj; saat ilerleyince adım başına döner", async () => {
-  const a = sunucu();
-  const k = kur({ f: a.f, simdi: () => 5000 });
+test("insan mesajı (#47 + AX7 C05-2): aynı aşamada en çok 90 sn'de bir; aşama değişince yeni aşamanın mesajı hemen (sahte saat)", async () => {
+  // sabit saat: aralık hiç dolmaz → her aşamaya girişte tam 1 mesaj, aynı aşamada ikinci mesaj yok
+  const k = kur({ f: sunucu().f, simdi: () => 5000 });
   await k.s.baslat({ istem: "abc" });
-  assert.equal(k.tip("mesaj").length, 1);
-  assert.equal(k.tip("mesaj")[0].adim, "yonet");
+  const ms = k.tip("mesaj");
+  assert.equal(ms[0].adim, "yonet");
+  assert.equal(ms[1].adim, "sahne", "plan bitince sahne mesajı 90 sn beklemeden");
+  assert.ok(ms.some(m => m.adim === "temas") && ms.some(m => m.adim === "elestiri"), ms.map(m => m.adim).join());
+  for (let i = 1; i < ms.length; i++) assert.notEqual(ms[i].adim, ms[i - 1].adim, "sabit saatte aynı aşamada ikinci mesaj yok");
   assert.ok(k.tip("bekle").length >= 3);
-  // her saat okumasında +30 sn: ardışık mesajlar arası ≥ 90 sn
-  const b = sunucu();
-  const zamanlar = [];
+  assert.equal(ms.filter(m => m.adim === "sahne").length, 1, "üç sahne adım olayı, tek sahne mesajı");
+  // aşama değişiminde mesaj adım olayının hemen ardından (aynı saat okuması: ≤ 1 sn); mesajı olmayan adım (bitti) eski aşamayı değiştirmez
   let t = 0;
-  const k2 = kur({ f: b.f, simdi: () => (t += 30000) });
-  const asil = k2.olaylar;
+  const zaman = [];
+  const k2 = kur({ f: sunucu().f, simdi: () => (t += 250) });
+  const orj = k2.olaylar.push.bind(k2.olaylar);
+  k2.olaylar.push = x => { zaman.push(t); return orj(x); };
   await k2.s.baslat({ istem: "abc" });
-  const ms = asil.filter(x => x[0] === "mesaj");
-  assert.ok(ms.length >= 3, String(ms.length));
-  // mesaj zamanı = mesajDene içindeki saat okuması: olay sırası ile tekrar hesaplanır
-  const k3 = kur({ f: sunucu().f, simdi: () => { const v = (t += 30000); zamanlar.push(v); return v; } });
-  zamanlar.length = 0;
-  const mesajZaman = [];
-  const orj = k3.olaylar.push.bind(k3.olaylar);
-  k3.olaylar.push = x => { if (x[0] === "mesaj") mesajZaman.push(zamanlar.at(-1)); return orj(x); };
+  const O = k2.olaylar;
+  let onceki = "";
+  for (let i = 0; i < O.length; i++) {
+    if (O[i][0] !== "adim") continue;
+    const a = O[i][1].adim;
+    if (a !== onceki && S.MESAJ.tr[a]) {
+      assert.equal(O[i + 1][0], "mesaj", "aşama " + a + " değişince sıradaki olay mesaj");
+      assert.equal(O[i + 1][1].adim, a);
+      assert.ok(zaman[i + 1] - zaman[i] <= 1000, "≤ 1 sn: " + (zaman[i + 1] - zaman[i]));
+    }
+    if (S.MESAJ.tr[a]) onceki = a;
+  }
+  // aynı aşama içinde: saat her okumada +30 sn → aynı aşamanın ardışık mesajları arası ≥ 90 sn
+  t = 0;
+  const mz = [];
+  const k3 = kur({ f: sunucu().f, simdi: () => (t += 30000) });
+  const orj3 = k3.olaylar.push.bind(k3.olaylar);
+  k3.olaylar.push = x => { if (x[0] === "mesaj") mz.push([x[1].adim, t]); return orj3(x); };
   await k3.s.baslat({ istem: "abc" });
-  for (let i = 1; i < mesajZaman.length; i++) assert.ok(mesajZaman[i] - mesajZaman[i - 1] >= 90000);
+  for (let i = 1; i < mz.length; i++) if (mz[i][0] === mz[i - 1][0]) assert.ok(mz[i][1] - mz[i - 1][1] >= 90000, JSON.stringify(mz));
+  // bekle (409 suruyor) ↔ sahne: sahneye dönüşte mesaj yine hemen, yeni koşu (baslat) aşama belleğini sıfırlar
+  const k5 = kur({ f: sunucu().f, simdi: () => 1 });
+  await k5.s.baslat({ istem: "abc" });
+  await k5.s.baslat({ istem: "abc" });
+  assert.equal(k5.tip("mesaj").filter(m => m.adim === "yonet").length, 2, "ikinci koşuda plan mesajı yine hemen");
   // EN metin
   const k4 = kur({ f: sunucu().f, en: true, simdi: () => 1 });
   await k4.s.baslat({ istem: "abc" });
   assert.equal(k4.tip("mesaj")[0].metin, S.MESAJ.en.yonet[0]);
   assert.equal(k4.tip("adim")[0].metin, S.ADIM.en.yonet);
+  assert.equal(S.MESAJ_ARALIK, 90000, "aralık değişmedi");
+});
+
+test("AX7 C05-2: 409 suruyor beklemesinden sahneye dönünce sahne mesajı hemen; tek sahne aşamasında ikinci mesaj 90 sn sonra", async () => {
+  let n = 0;
+  const a = sunucu({ ozel: (yol) => { if (yol === S.YOL.sahne && n++ === 0) return js({ ok: false, error: "suruyor" }, 409); return null; } });
+  let t = 0;
+  const k = kur({ f: a.f, simdi: () => (t += 1000) });
+  await k.s.baslat({ istem: "abc" });
+  const sira = k.olaylar.filter(x => x[0] === "mesaj" || x[0] === "adim").map(x => x[0] + ":" + x[1].adim);
+  const iBekle = sira.indexOf("adim:bekle");
+  assert.ok(iBekle > 0, sira.join());
+  assert.equal(sira[iBekle + 1], "mesaj:bekle", "bekle durumunun cümlesi hemen");
+  const iDon = sira.indexOf("adim:sahne", iBekle);
+  assert.equal(sira[iDon + 1], "mesaj:sahne", "sahneye dönüş: 90 sn beklenmez");
+  const sahneMesaj = k.tip("mesaj").filter(m => m.adim === "sahne").map(m => m.metin);
+  assert.deepEqual(sahneMesaj.slice(0, 2), S.MESAJ.tr.sahne.slice(0, 2), "aynı aşamada sıradaki mesaj (tekrar yok)");
+  assert.equal(S.MESAJ.tr.sahne[0], "Her sahne tek tek kuruluyor.", "C05b: başlıkla çift 'hazırlanıyor' yok");
+  assert.equal(S.MESAJ.en.sahne[0], "Each scene is being built one by one.");
 });
 
 test("sunucu ilerlemezse döngü sınırı: sonsuz döngü yok → 'server'", async () => {

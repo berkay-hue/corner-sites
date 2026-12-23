@@ -3,7 +3,7 @@
    sayfaOzet → /pro/imza → /pro/sayfa (ham PNG, NDJSON) → sunucunun döndürdüğü sahne kodu → sunucu bitti/taslak deyince son.
    Tur sayısı, harcama ve kalite eşiği SUNUCUDADIR: istemci bunları hiç göndermez, yalnız gösterir.
    Sekme kapanır/yenilenirse is_id localStorage'dan okunur, D1'deki iş /pro/is ile son turundan sürer (plan #44 seçenek A).
-   İnsan mesajı en çok 90 sn'de bir (#47). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test). */
+   İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -176,7 +176,7 @@
   const MESAJ = {
     tr: {
       yonet: ['Yönetmen hikâyeyi sahnelere bölüyor.', 'Kanca, akış ve kapanış planlanıyor.', 'Plan neredeyse hazır; sahneler sırada.'],
-      sahne: ['Her sahne tek tek hazırlanıyor.', 'Karakterler, balonlar ve geçişler yerleşiyor.', 'Sahneler son kez gözden geçiriliyor.'],
+      sahne: ['Her sahne tek tek kuruluyor.', 'Karakterler, balonlar ve geçişler yerleşiyor.', 'Sahneler son kez gözden geçiriliyor.'],
       temas: ['Sahneler tarayıcında kare kare çiziliyor.'],
       imza: ['Çizilen kareler kontrol ediliyor.'],
       elestiri: ['Eleştirmen kareleri tek tek inceliyor.', 'Okunurluk ve tempo puanlanıyor.', 'Düzeltmeler bir sonraki tura işleniyor.'],
@@ -185,7 +185,7 @@
     },
     en: {
       yonet: ['The director is splitting the story into scenes.', 'Planning the hook, flow and ending.', 'The plan is almost ready; scenes are next.'],
-      sahne: ['Each scene is being prepared one by one.', 'Placing characters, bubbles and transitions.', 'Giving the scenes a final look.'],
+      sahne: ['Each scene is being built one by one.', 'Placing characters, bubbles and transitions.', 'Giving the scenes a final look.'],
       temas: ['Your browser is drawing the scenes frame by frame.'],
       imza: ['Checking the drawn frames.'],
       elestiri: ['The critic is reviewing every frame.', 'Scoring readability and pacing.', 'Fixes go into the next round.'],
@@ -277,7 +277,7 @@
     /* sira/sus: iptal edilen koşu henüz kapanmadan yeni koşu istenirse yeni koşu onun bitmesini bekler; eski koşunun
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
-      mesajSon: -Infinity, mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false };
+      mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false };
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
       const t = setTimeout(coz, ms);
@@ -286,14 +286,16 @@
 
     function olayZorla(tip, veri) { try { olayCb(tip, veri); } catch (e) { /* arayüz hatası sürücüyü durdurmaz */ } }
     function olay(tip, veri) { if (!D.sus) olayZorla(tip, veri); }
+    /* AX7 C05-2: 90 sn aralığı yalnız aynı aşama içinde; aşama değişince yeni aşamanın mesajı hemen yazılır (eski aşamanın
+       cümlesi yeni aşamanın yanında kalmaz). Mesajı olmayan adım (devam, bitti) son mesaj aşamasını değiştirmez. */
     function mesajDene(adim) {
       const t = simdi();
-      if (t - D.mesajSon < aralik) return;
+      if (adim === D.mesajAdim && t - D.mesajSon < aralik) return;
       const liste = metin(MESAJ, en, adim);
       if (!Array.isArray(liste) || !liste.length) return;
       const n = D.mesajSay[adim] || 0;
       D.mesajSay[adim] = n + 1;
-      D.mesajSon = t;
+      D.mesajSon = t; D.mesajAdim = adim;
       olay('mesaj', { metin: liste[n % liste.length], adim });
     }
     function adim(a, ek) {
@@ -499,7 +501,7 @@
         }
       }
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
-      D.mesajSon = -Infinity; D.mesajSay = {}; D.bekleSay = 0;
+      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
       const p = (async () => {
         try { return await f(); } catch (e) {
