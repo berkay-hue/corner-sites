@@ -23,7 +23,7 @@ const TR = oku('index.html');
 const EN = oku('en/index.html');
 const SAYFA = [['TR', TR], ['EN', EN]];
 const KURAL_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-const L9_CSS = KURAL_CSS.slice(KURAL_CSS.indexOf('body:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"])) #form .st-uret'));
+const L9_CSS = KURAL_CSS.slice(KURAL_CSS.indexOf('#form .st-uret.btn-ink'));
 
 const win = {};
 vm.runInNewContext(LI, { window: win });
@@ -73,11 +73,16 @@ test('B2-1/B8-2 SAF.formIkincil: sonuç ve hata görünümünde form düğmesi i
 
 function birincilOrtam(gorunum) {
   const p = new E('div'), u = new E('button'), cagri = [];
+  // .st-onizle içindeki [data-birincil]: yayın kartı "LinkedIn'de paylaş" ve #hata-tekrar (görünürlük gorunum'a göre)
+  const paylas = new E('button'), tekrar = new E('button');
+  paylas.setAttribute('data-birincil', ''); tekrar.setAttribute('data-birincil', '');
   p.setAttribute('data-gorunum', gorunum); u.className = 'st-uret'; u.id = 'uret';
-  const c = { SAF, window: { smcBirincil: () => { cagri.push(u.className); } }, $: (s) => ({ '.st-onizle': p, '#uret': u }[s] || null) };
+  const yerlestir = () => { const v = p.getAttribute('data-gorunum'); paylas.gorunur = v === 'sonuc'; tekrar.gorunur = v === 'hata'; };
+  const c = { SAF, window: { smcBirincil: () => { cagri.push(u.className); } }, $: (s) => ({ '.st-onizle': p, '#uret': u }[s] || null),
+    $$: (s, k) => { assert.equal(s, '[data-birincil]'); assert.equal(k, p); yerlestir(); return [paylas, tekrar]; } };
   vm.createContext(c);
   vm.runInContext(govde(LI, 'function birincilYaz('), c);
-  return { c, p, u, cagri };
+  return { c, p, u, cagri, paylas, tekrar };
 }
 test('B2-1/B8-2 birincilYaz: görünüme göre #uret btn-ink alır/bırakır ve panel.js işaretleyicisi hemen yeniden çalışır (metin ve öteki öznitelikler aynen)', () => {
   const t = birincilOrtam('sonuc');
@@ -85,17 +90,40 @@ test('B2-1/B8-2 birincilYaz: görünüme göre #uret btn-ink alır/bırakır ve 
   t.c.birincilYaz();
   assert.ok(t.u.classList.contains('btn-ink') && t.u.classList.contains('st-uret'));
   assert.deepEqual(t.cagri, ['st-uret btn-ink']);
+  t.c.birincilYaz();
+  assert.deepEqual(t.cagri, ['st-uret btn-ink'], 'değişiklik yoksa yeniden işaretleme yok (panel.js kendi gözlemcisiyle izler)');
   t.p.setAttribute('data-gorunum', 'hata'); t.c.birincilYaz();
   assert.ok(t.u.classList.contains('btn-ink'));
   for (const v of ['yuk', 'bos', 'duvar']) { t.p.setAttribute('data-gorunum', v); t.c.birincilYaz(); assert.equal(t.u.className, 'st-uret', v); }
   assert.equal(t.u.textContent, 'LinkedIn taslağı yaz');
   assert.equal(t.u.getAttribute('aria-describedby'), 'st-form-alt');
-  // gözlemci: .st-onizle data-gorunum (kabuk goster yazar) + ilk durum
+  // gözlemci: .st-onizle alt ağacı (kabuk goster data-gorunum yazar; yayın kartı kurulur, gizlenir, pasif/meşgul olur) + ilk durum
   const k = govde(LI, 'function l9Kur(');
-  assert.match(k, /new MO\(birincilYaz\)\.observe\(p,\{attributes:true,attributeFilter:\['data-gorunum'\]\}\)/);
+  assert.match(k, /new MO\(birincilYaz\)\.observe\(p,\{subtree:true,childList:true,attributes:true,attributeFilter:\['data-gorunum','hidden','disabled','aria-disabled','aria-busy'\]\}\)/);
   assert.match(k, /birincilYaz\(\);hataKodYaz\(\)/);
   assert.match(govde(LI, 'function kur('), /ekKur\(\);mkKur\(\);l9Kur\(\);/);
   assert.match(KABUK, /var p=\$\('\.st-onizle'\);if\(p\)p\.setAttribute\('data-gorunum',v\);/, 'kabuk görünümü .st-onizle data-gorunum ile yazar (aynen)');
+});
+
+test('B2-1 (inceleme): yerine geçecek birincil yoksa (paylaş 3000 aşımı / L6 özetinde pasif, kart yok) #uret btn-ink almaz, birincil kalır; meşgul paylaş aday', () => {
+  const t = birincilOrtam('sonuc');
+  t.paylas.setAttribute('aria-disabled', 'true');
+  t.c.birincilYaz();
+  assert.equal(t.u.className, 'st-uret', 'pasif paylaş: form düğmesi birincil (sayfa birincilsiz kalmaz)');
+  assert.deepEqual(t.cagri, []);
+  t.paylas.setAttribute('aria-busy', 'true'); t.c.birincilYaz();
+  assert.ok(t.u.classList.contains('btn-ink'), 'yayın sürerken (aria-busy) paylaş birincil kalır, amber form düğmesine sıçramaz');
+  t.paylas.removeAttribute('aria-busy'); t.c.birincilYaz();
+  assert.equal(t.u.className, 'st-uret', 'pasifleşince geri döner');
+  assert.deepEqual(t.cagri, ['st-uret btn-ink', 'st-uret']);
+  t.paylas.removeAttribute('aria-disabled'); t.paylas.closest = (s) => (/\[hidden\]/.test(s) ? t.p : null); t.c.birincilYaz();
+  assert.equal(t.u.className, 'st-uret', 'kart gizli: aday değil');
+  // SAF.adayMi panel.js aday kuralının btn-ink dışı kısmıyla aynı seçicileri kullanır
+  const aday = govde(PANEL, 'function aday(x){');
+  for (const sec of ['dialog,[role="dialog"],[role="alertdialog"],[hidden],[aria-hidden="true"],[inert]', '.cms-kilitli,.ck-kilitli,fieldset[disabled]', "(x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true'", 'x.getClientRects().length>0']) {
+    assert.ok(aday.includes(sec), 'panel.js: ' + sec);
+    assert.ok(govde(LI, 'function adayMi(x){').includes(sec), 'adayMi: ' + sec);
+  }
 });
 
 /* panel.js'in gerçek tek birincil işaretleyicisi (ikinci IIFE), sahte main#icerik ile */
@@ -150,9 +178,10 @@ test('B2-1/B8-2 işaretleme: yayın kartı birincili data-birincil; #hata-tekrar
   assert.ok(KABUK.includes("b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit')"), 'hata düğmesi metni kabukta aynen');
 });
 
-test('B2-1/B8-2 CSS: form düğmesi sonuç/hata görünümünde çizgi (--edge kenar, --surface zemin, --ink yazı); pasifken studyo.css görünümü; kartta amber yok', () => {
-  assert.match(KURAL_CSS, /body:has\(\.st-onizle:is\(\[data-gorunum="sonuc"\],\[data-gorunum="hata"\]\)\) #form \.st-uret:not\(:disabled\):not\(\[aria-disabled="true"\]\)\{border:1px solid var\(--edge\);background:var\(--surface\);color:var\(--ink\);box-shadow:none\}/);
-  assert.match(KURAL_CSS, /@media \(hover:hover\) and \(pointer:fine\)\{body:has\([^{]*#form \.st-uret[^{]*:hover\{background:var\(--yuzey-hover\);color:var\(--ink\)\}\}/);
+test('B2-1/B8-2 CSS: form düğmesi btn-ink iken (karar JS\'te tek yerde) çizgi (--edge kenar, --surface zemin, --ink yazı); pasifken studyo.css görünümü; kartta amber yok', () => {
+  assert.match(KURAL_CSS, /#form \.st-uret\.btn-ink:not\(:disabled\):not\(\[aria-disabled="true"\]\)\{border:1px solid var\(--edge\);background:var\(--surface\);color:var\(--ink\);box-shadow:none\}/);
+  assert.match(KURAL_CSS, /@media \(hover:hover\) and \(pointer:fine\)\{#form \.st-uret\.btn-ink[^{]*:hover\{background:var\(--yuzey-hover\);color:var\(--ink\)\}\}/);
+  assert.ok(!/body:has\(\.st-onizle:is\(\[data-gorunum="sonuc"\],\[data-gorunum="hata"\]\)\) #form/.test(KURAL_CSS), 'görünüm seçicisi kalktı: paylaş pasifken amber form düğmesi çizgiye dönmez');
   // yayın kartı düğmesinin kendi dolgusu yok: amber panel.css [data-ck-birincil]'den (tek birincil)
   const gb = KURAL_CSS.match(/\.li-yayin \.btn\.li-yy-gonder\{[^}]*\}/)[0];
   assert.ok(!/accent|background|color:/.test(gb), gb);
@@ -225,11 +254,16 @@ test('B2-3 davranış: menüdeki Kısalt/Uzat/ton odağı tetikleyiciye alır, r
 });
 
 test('B2-3 CSS: tek satır (nowrap), --r-dugme, en az --kontrol-k genişlik; ≤420 Kopyala/Düzenle simgesiz + ayraç yok; ≤359 sarar; eski ≤520 kuralları yok', () => {
-  assert.match(L9_CSS, /#li-arac\{--li-arac-h:[^;]+;flex-wrap:nowrap\}/);
+  assert.match(L9_CSS, /#li-arac\{flex-wrap:nowrap\}/);
   assert.match(L9_CSS, /#li-arac \.btn\{min-width:var\(--kontrol-k\);border-radius:var\(--r-dugme\);white-space:nowrap\}/);
   assert.match(L9_CSS, /#li-tm \.li-ton-bas\{margin:0;padding:var\(--s1\) var\(--s3\) var\(--s0\);font:var\(--t-12-k\);color:var\(--ink2\)\}/);
   assert.match(L9_CSS, /@media \(max-width:420px\)\{\s*#li-arac \.st-arac-ayr,#li-kopya>\.ikon,#li-duzenle>\.ikon\{display:none\}/);
-  assert.match(L9_CSS, /@media \(max-width:359px\)\{\s*#li-arac\{flex-wrap:wrap\}/);
+  // ≤359: "Paylaş ↓" yalnız simge (ad aria-label'da), ✦ süsü gizli, iç boşluk s1: çubuk sarmaz (toast/odak payı tek satır hesabıyla doğru)
+  assert.match(L9_CSS, /@media \(max-width:359px\)\{\s*#li-arac-paylas>span,#li-ton>\.ikon:first-child\{display:none\}\s*#li-arac \.btn\{padding:0 var\(--s1\)\}\s*\}/);
+  // ≤319: sarar ve çubuk payı iki satır (2 × --kontrol-k + s1 aralık)
+  assert.match(L9_CSS, /@media \(max-width:319px\)\{\s*#li-arac\{flex-wrap:wrap\}\s*html:has\(\.st-onizle\[data-gorunum="sonuc"\]\)\{--li-arac-ust:calc\([^}]*2 \* var\(--kontrol-k\) \+ var\(--s1\)[^}]*\)\}\s*\}/);
+  assert.equal((KURAL_CSS.match(/#li-arac\{flex-wrap:wrap\}/g) || []).length, 1, 'sarma yalnız ≤319');
+  for (const [ad, s, m] of [['TR', TR, 'Paylaş bölümüne git'], ['EN', EN, 'Share options below']]) assert.ok(s.includes(`id="li-arac-paylas" aria-label="${m}"><span>`), ad);
   assert.ok(!/#li-arac #li-kopya,#li-arac #li-duzenle\{flex:1 1 calc/.test(KURAL_CSS) && !/\.btn\.st-rf/.test(KURAL_CSS) && !/#li-arac #li-ton\{width:100%\}/.test(KURAL_CSS));
 });
 
@@ -239,8 +273,10 @@ test('B2-2b CSS: ≤860 araç çubuğu alt çubuğun üstüne yapışık (alt ç
   assert.ok(!/@media \(min-width:769px\)\{\s*#li-arac\{position:sticky/.test(KURAL_CSS), '769–860 arası alt çubuğun altında kalmaz');
   const m = L9_CSS.match(/@media \(max-width:860px\)\{([^@]*)\}/)[1];
   assert.match(m, /#li-arac\{position:sticky;bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\) \+ var\(--s2\)\);z-index:var\(--ck-z-ust\)\}/);
-  assert.match(m, /html:has\(\.st-onizle\[data-gorunum="sonuc"\]\)\{scroll-padding-bottom:calc\(var\(--alt-bar\)[^}]*var\(--kontrol-k\)[^}]*\)\}/);
-  assert.match(m, /body:has\(\.st-onizle\[data-gorunum="sonuc"\]\) \.ck-toast-bolge\{bottom:calc\(var\(--alt-bar\)[^}]*var\(--kontrol-k\)[^}]*\)\}/);
+  // çubuğun üst kenarı tek değişkende; odak payı panel.css formülündeki açık bildirim payını (--toast-h) korur; iki toast da çubuğun üstünde
+  assert.match(m, /html:has\(\.st-onizle\[data-gorunum="sonuc"\]\)\{--li-arac-ust:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\) \+ var\(--s2\) \+ var\(--kontrol-k\) \+ 2 \* var\(--s1b\) \+ 2px\);scroll-padding-bottom:calc\(var\(--li-arac-ust\) \+ var\(--toast-h,0px\) \+ var\(--s4\)\)\}/);
+  assert.match(m, /body:has\(\.st-onizle\[data-gorunum="sonuc"\]\) :is\(\.ck-toast-bolge,#toast\)\{bottom:calc\(var\(--li-arac-ust\) \+ var\(--s2\)\)\}/);
+  assert.match(oku('assets/panel.css'), /html:root\{scroll-padding-bottom:calc\([^}]*var\(--toast-h,0px\)/, 'panel.css formülü (ezilen) --toast-h taşır');
   // st.css A7 kalıbı (yapışkan gönder) aynen; kalıp li.css'te kopyalandı
   assert.ok(ST.includes('.st-gonder[data-ck-sabit]{--ck-alt-ortu:var(--alt-bar);padding-bottom:calc(var(--s3) + var(--ck-alt-ortu,0px) + env(safe-area-inset-bottom,0px))!important}'));
 });
@@ -398,11 +434,11 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
   assert.ok(!/ style="/.test(arac(TR)) && !/ style="/.test(arac(EN)));
 });
 
-test('L9 ?v: studyo-linkedin.css f30, .js f31, -yayin.js f15 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L9 ?v: studyo-linkedin.css f31, .js f32, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f30"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f31"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f15"').length - 1, 1, ad);
-    assert.ok(!/studyo-linkedin\.css\?v=f29"|studyo-linkedin\.js\?v=f30"|studyo-linkedin-yayin\.js\?v=f14"/.test(s), ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f31"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f32"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f16"').length - 1, 1, ad);
+    assert.ok(!/studyo-linkedin\.css\?v=f(29|30)"|studyo-linkedin\.js\?v=f(30|31)"|studyo-linkedin-yayin\.js\?v=f(14|15)"/.test(s), ad);
   }
 });

@@ -141,7 +141,7 @@ test('N1: smc-son bugün değilse üç araç aria-disabled + görünür neden; K
   const { c, D, istek } = ortam({ son: '2020-01-01' });
   c.aracYaz();
   for (const b of [...araclar(D), ...D.tonlar]) assert.equal(b.getAttribute('aria-disabled'), 'true');
-  assert.equal(D.not.textContent, 'Kısalt, Uzat ve Ton bugün bir taslak yazdıktan sonra açılır.');
+  assert.equal(D.not.textContent, 'Metni ayarla bugün bir taslak yazdıktan sonra açılır.');
   assert.ok(D.not.cls.has('st-neden'));
   assert.equal(D.kisalt.getAttribute('aria-describedby'), 'li-arac-not');
   c.refine('shorten', null, D.kisalt);
@@ -152,7 +152,7 @@ test('N1: smc-son bugün değilse üç araç aria-disabled + görünür neden; K
   const y = ortam({ son: null }); y.c.aracYaz(); assert.equal(y.D.kisalt.getAttribute('aria-disabled'), 'true');
   // EN metni yönlendirme dili
   const e = ortam({ son: '2020-01-01', en: true }); e.c.aracYaz();
-  assert.equal(e.D.not.textContent, 'Shorten, Lengthen and Tone open once you’ve written a draft today.');
+  assert.equal(e.D.not.textContent, 'Adjust text opens once you’ve written a draft today.');
 });
 
 test('B5-1: metin 3000 üstünde tek ck-uyari--uyari (sayı başlıkta), "Düzenle" kipi açar + imleç sonda; araçlar kutu metnini okur', () => {
@@ -283,7 +283,7 @@ test('inceleme: gün sekme açıkken dönerse Kısalt/Ton basılınca kilit gös
   await bekle();
   assert.equal(istek.length, 0);
   assert.equal(D.kisalt.getAttribute('aria-disabled'), 'true', 'kilit şimdi görünür');
-  assert.deepEqual(duyuru, ['Kısalt, Uzat ve Ton bugün bir taslak yazdıktan sonra açılır.'], 'canlı bölge boş kalmaz');
+  assert.deepEqual(duyuru, ['Metni ayarla bugün bir taslak yazdıktan sonra açılır.'], 'canlı bölge boş kalmaz');
   // 3000 üstü kilitte duyuru kutu metnidir
   const u = ortam({ metin: 'a'.repeat(3100) }); u.c.refine('lengthen', null, u.D.uzat); await bekle();
   assert.equal(u.istek.length, 0);
@@ -396,9 +396,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f30, .js f31, -yayin.js f15 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f31, .js f32, -yayin.js f16 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f30'], ['studyo-linkedin.js', 'f31'], ['studyo-linkedin-yayin.js', 'f15']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f31'], ['studyo-linkedin.js', 'f32'], ['studyo-linkedin-yayin.js', 'f16']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

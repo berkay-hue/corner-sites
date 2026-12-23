@@ -122,11 +122,17 @@ var SAF=(function(){
   /* L9 B2-1 + B8-2: sonuç ve hata görünümünde form düğmesi (#uret) ikincildir; sayfanın tek birincili sonuçta "LinkedIn'de paylaş",
      hatada "Tekrar dene · 1 hak". Boş, yükleniyor ve duvar görünümünde form düğmesi birincil kalır (duvar L12). */
   function formIkincil(v){return v==='sonuc'||v==='hata'}
+  /* L9 (inceleme 2): form düğmesi yalnız yerine geçecek bir birincil varken ikincil olur. adayMi panel.js tek birincil aday kuralının
+     btn-ink dışındaki kısmıdır (gizli/pencere içi, iş sürmeden pasif, kilitli kap ya da kutusuz öğe aday değil). Paylaş metin 3000'i
+     aşınca ya da L6 özetinde pasifse #uret birincil kalır: sayfa birincilsiz kalmaz. */
+  function adayMi(x){if(!x||x.closest('dialog,[role="dialog"],[role="alertdialog"],[hidden],[aria-hidden="true"],[inert],.cms-kilitli,.ck-kilitli,fieldset[disabled]'))return false;
+    if((x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true')return false;
+    return x.getClientRects().length>0}
   /* L9 B8-1: kabuğun #hata-kod metni "Kod: llm_fail · İstek no: <uuid>" (EN "Code: … · Request ID: …") parçalara ayrılır; istek no
      ekranda ilk 8 karakter (tamamı title'da ve kopyalanır). Biçim tanınmazsa null (metin olduğu gibi kalır). */
   function hataKodAyir(t){var m=/^(.+?):\s*(\S+?)(?:\s+·\s+(.+?):\s*(\S+))?\s*$/.exec(String(t||'').trim());if(!m)return null;
     return {kodAd:m[1],kod:m[2],istekAd:m[3]||'',istek:m[4]||'',kisa:m[4]?m[4].slice(0,8):''}}
-  return {formIkincil:formIkincil,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  return {formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -314,7 +320,7 @@ function nedenP(id,sonra,metin,on){var e=document.getElementById(id);if(!e&&on&&
    ck-uyari--hata + ck-durum__kod + "Tekrar dene", sınır kodlarında --uyari eylemsiz. Kutuya rol verilmez: metin S.durum ile bir kez
    duyurulur. Meşgul düğmenin etiketi değişmez (kabuk K2); simgesi dönen yay olur, kardeşler aria-disabled. */
 var ARAC_NOT=T('Düzenlemeler hakkından düşmez.','Edits don’t use credits.');
-var GUN_NEDEN=T('Kısalt, Uzat ve Ton bugün bir taslak yazdıktan sonra açılır.','Shorten, Lengthen and Tone open once you’ve written a draft today.');
+var GUN_NEDEN=T('Metni ayarla bugün bir taslak yazdıktan sonra açılır.','Adjust text opens once you’ve written a draft today.');
 var MESGUL_NEDEN={
   shorten:T('Kısaltma sürüyor; bitince diğerlerini kullanabilirsin.','Shortening in progress; the others unlock when it’s done.'),
   lengthen:T('Uzatma sürüyor; bitince diğerlerini kullanabilirsin.','Lengthening in progress; the others unlock when it’s done.'),
@@ -1326,9 +1332,13 @@ function mkKur(){
 /* ---- L9: sonuç hiyerarşisi ----
    B2-1 + B8-2: panel.js tek birincil sırası .st-uret'i her görünümde önce seçer. Sonuç ve hata görünümünde (kabuk .st-onizle
    data-gorunum yazar) #uret btn-ink alır: panel.js onu aday saymaz, birincil sıradaki [data-birincil]'e geçer (yayın kartının
-   "LinkedIn'de paylaş"ı ya da #hata-tekrar). Görünüm studyo-linkedin.css'te (çizgi düğme); kabuğun #uret mantığı ve metni aynen. */
+   "LinkedIn'de paylaş"ı ya da #hata-tekrar). Karar tek yerde: o [data-birincil] aday değilse (paylaş pasif: metin 3000'i aştı ya da
+   L6 özeti) #uret btn-ink almaz ve birincil kalır; sayfa birincilsiz kalmaz. Görünüm studyo-linkedin.css'te (#uret.btn-ink çizgi);
+   kabuğun #uret mantığı ve metni aynen. Gözlemci .st-onizle alt ağacında görünüm + gizli/pasif/meşgul değişimini izler. */
 function birincilYaz(){var p=$('.st-onizle'),u=$('#uret');if(!p||!u)return;
-  var ik=SAF.formIkincil(p.getAttribute('data-gorunum'));if(ik!==u.classList.contains('btn-ink')){if(ik)u.classList.add('btn-ink');else u.classList.remove('btn-ink')}
+  var ik=SAF.formIkincil(p.getAttribute('data-gorunum'))&&$$('[data-birincil]',p).some(function(x){return x!==u&&SAF.adayMi(x)});
+  if(ik===u.classList.contains('btn-ink'))return;
+  if(ik)u.classList.add('btn-ink');else u.classList.remove('btn-ink');
   if(typeof window.smcBirincil==='function')window.smcBirincil()}
 /* B8-1: kabuk #hata-kod'a tek satır metin yazar; burada kod ayrı satır, istek no ilk 8 karakter (tamamı title) + kopyala simge düğmesi.
    Kabuk yeniden yazınca (yeni hata) gözlemci yeniden böler; kendi yazdığımız öğeler varsa dokunulmaz. */
@@ -1344,7 +1354,7 @@ function hataKodYaz(){var p=$('#hata-kod');if(!p||p.firstElementChild)return;var
     function(){toastAc({metin:T('Otomatik kopyalanamadı. İstek no: ','Couldn’t copy automatically. Request ID: ')+a.istek})})});
   s2.appendChild(b);p.appendChild(s2)}
 function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-kod');
-  if(MO&&p)new MO(birincilYaz).observe(p,{attributes:true,attributeFilter:['data-gorunum']});
+  if(MO&&p)new MO(birincilYaz).observe(p,{subtree:true,childList:true,attributes:true,attributeFilter:['data-gorunum','hidden','disabled','aria-disabled','aria-busy']});
   if(MO&&hk)new MO(hataKodYaz).observe(hk,{childList:true});
   birincilYaz();hataKodYaz()}
 

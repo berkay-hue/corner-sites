@@ -491,13 +491,14 @@
 /* ================= L9 · Sonuç hiyerarşisi: tek birincil ve araç çubuğu (23.12) =================
    B2-1 + B8-2: sonuç ve hata görünümünde form düğmesi ikincil (çizgi) görünür; sayfanın tek data-ck-birincil'i sonuçta "LinkedIn'de paylaş",
    hatada "Tekrar dene · 1 hak" (studyo-linkedin.js birincilYaz: #uret'e btn-ink → panel.js tek birincil sırası onu atlar). Metin kabukta, aynen.
+   Görünüm kararı JS ile tek yerde: btn-ink yalnız yerine geçecek birincil varken eklenir (paylaş pasifse form düğmesi birincil kalır).
    Devre dışı (aria-disabled) form düğmesi studyo.css görünümünde kalır. */
-body:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"])) #form .st-uret:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
-@media (hover:hover) and (pointer:fine){body:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"])) #form .st-uret:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
+#form .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
+@media (hover:hover) and (pointer:fine){#form .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
 
 /* B2-3: araç çubuğu tek aile (btn-cizgi btn-kucuk, --r-dugme): [Kopyala] [Düzenle] | [✦ Metni ayarla ▾] (+ ≤768 [Paylaş ↓]); tek satır.
    Menü: Kısalt, Uzat, ayraç, "Ton" başlığı + 4 ton (seçili ✓). data-op aynen. */
-#li-arac{--li-arac-h:calc(var(--kontrol-k) + 2 * var(--s1b) + 2px);flex-wrap:nowrap}
+#li-arac{flex-wrap:nowrap}
 #li-arac>.btn,#li-arac>.ck-acilir{flex:none;min-width:0}
 #li-arac .btn{min-width:var(--kontrol-k);border-radius:var(--r-dugme);white-space:nowrap}
 #li-ton{gap:var(--s1b)}
@@ -509,11 +510,13 @@ body:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"])) #form .st-
 #li-arac-paylas{display:none}
 
 /* B2-2b + C1-6: dar ekranda (alt "Menü" çubuğu ≤860) araç çubuğu alt çubuğun üstüne yapışık (studyo.css A7 kalıbı: alt çubuk + güvenli
-   alan + çerez payı); toast ve odak kaydırma payı çubuğun üstünde kalır (WCAG 2.4.11). */
+   alan + çerez payı); iki toast (kit .ck-toast-bolge ve kabuk #toast) ve odak kaydırma payı çubuğun üstünde kalır (WCAG 2.4.11).
+   --li-arac-ust: çubuğun üst kenarının ekran altına uzaklığı (tek satır çubuk: --kontrol-k + 2 × s1b + 2 px kenar); odak payı panel.css
+   formülündeki açık bildirim payını (--toast-h) korur. */
 @media (max-width:860px){
   #li-arac{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2));z-index:var(--ck-z-ust)}
-  html:has(.st-onizle[data-gorunum="sonuc"]){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2) + var(--kontrol-k) + 2 * var(--s1b) + 2px + var(--s4))}
-  body:has(.st-onizle[data-gorunum="sonuc"]) .ck-toast-bolge{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2) + var(--kontrol-k) + 2 * var(--s1b) + 2px + var(--s2))}
+  html:has(.st-onizle[data-gorunum="sonuc"]){--li-arac-ust:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2) + var(--kontrol-k) + 2 * var(--s1b) + 2px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}
+  body:has(.st-onizle[data-gorunum="sonuc"]) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}
 }
 @media (max-width:768px){
   #li-arac{gap:var(--s1)}
@@ -540,6 +543,13 @@ body:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"])) #form .st-
 #d-hata .li-kod-satir{display:inline-flex;align-items:center;gap:var(--s1)}
 #d-hata .li-kod-deger{font:var(--f-sayac);color:var(--ink2)}
 #d-hata .li-istek-kopya{width:var(--kb-kontrol);min-width:var(--kb-kontrol);height:var(--kb-kontrol);min-height:var(--kb-kontrol);padding:0;color:var(--ink2)}
+/* ≤359 (320 telefon): çubuk tek satırda kalır, böylece toast ve odak payı (--li-arac-ust, tek satır) doğru kalır: "Paylaş ↓" yalnız ok
+   simgesi (ad aria-label'da), "Metni ayarla"nın ✦ süsü gizli (yazı ve ▾ kalır), düğme iç boşluğu s1. ≤319'da sarar ve pay iki satır olur. */
 @media (max-width:359px){
+  #li-arac-paylas>span,#li-ton>.ikon:first-child{display:none}
+  #li-arac .btn{padding:0 var(--s1)}
+}
+@media (max-width:319px){
   #li-arac{flex-wrap:wrap}
+  html:has(.st-onizle[data-gorunum="sonuc"]){--li-arac-ust:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s2) + 2 * var(--kontrol-k) + var(--s1) + 2 * var(--s1b) + 2px)}
 }
