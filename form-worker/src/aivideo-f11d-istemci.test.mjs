@@ -183,7 +183,7 @@ test("F11d aivideo.js: yaratıcıda amaç/ton yalnız seçildiyse; yaratıcı te
   assert.match(JS, /function doldur\(b,sv\)\{var n=0;konu\.value=b\.konu;\/\*[^*]*\*\/if\(!sv\|\|!kitle\.value\.trim\(\)\|\|kitle\.value===kitleSv\)\{kitle\.value=b\.kitle\|\|'';kitleSv=sv\?kitle\.value:b\.kitleSv\}/, "F12-1: sunucu brifi elle yazılmış kitleyi ezmez; önceki Geliştir'in kitlesi güncellenir");
   assert.match(JS, /onceki=null,kitleSv=null;/, "F12-1: kitleSv başlangıçta yok");
   assert.match(JS, /amacSec:amacSec,tonSec:tonSec,kitleSv:kitleSv,brif:br\?br\.anlik\(\):null\}\}/, "F12-1: Geri al kitleSv'yi de geri getirir");
-  assert.match(JS, /onceki=anlik\(\);var an=doldur\(b,true\);/, "F12-1: İstemi geliştir sunucu brifiyle doldurur");
+  assert.match(JS, /onceki=anlik\(\);var an=doldur\(b,true\),n=aiSay\(\);/, "F12-1: İstemi geliştir sunucu brifiyle doldurur");
   assert.match(JS, /function geriYukle\(\)\{if\(!onceki\)return;doldur\(onceki\);/, "F12-1: Geri al sv olmadan (eski bayraklar)");
   assert.match(JS, /S\.aivideoTemizle\(y\.film,yar\?\{dil:v\.dil,sure:v\.sure,palet:v\.palet,tarz:y\.film&&y\.film\.tarz,renkler:v\.renkler,kaynakli:true,yaratici:true\}:\{dil:v\.dil,sure:v\.sure,palet:v\.palet,tarz:v\.tarz,renkler:v\.renkler,kaynakli:true\}\)/, "plan: standart hedef birebir eski");
   assert.match(oku("aivideo-taslak-db.js"), /S\.aivideoTemizle\(f,OZ\.yaraticiFilm\(f\)\?\{dil:dil,tarz:f\.tarz,kaynakli:true,yaratici:true\}:\{dil:dil,kaynakli:true\}\)/, "kayıt okuma");

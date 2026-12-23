@@ -193,9 +193,10 @@ test('A 4.3 CSS: AX12 bölümü dosya sonunda; iskelet katmanı çerçeveyi kapl
     '.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
     '.av-eylem:is(.av-uretiliyor,.av-gelistiriliyor)[data-av-yapisik]>.av-maliyet-kisa{display:none}',
     '@media (max-width:860px){.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}',
-    '@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}',
     '@media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}.av-ornek-isk{background:Canvas}}',
   ]) assert.ok(K.includes(r), r);
+  /* AX15 inceleme #8: örnek figürü "Örneği oynat" açılırının içinde; beklerken yapışkan sağ sütun kuralı AX15 bölümünde (.av-bas-sag:has(>.av-ornek-ac>…)) */
+  assert.ok(CSS.includes('@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-ac>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}'), 'yapışkan sağ sütun AX15 bölümünde');
   /* inceleme 3: sıkışık tek satır 861–1023'te yok (yalnız ≤860 medya sorgusunda) */
   assert.equal(K.split('.av-asama:not([data-durum="etkin"])>.av-asama-ad').length - 1, 1, 'sıkışık kural tek ve medya içinde');
   assert.ok(/\.av-bas-izgara\{grid-template-columns:minmax\(0,1fr\) minmax\(16rem,22rem\);align-items:start\}/.test(CSS), 'inceleme 1: yapışkan sağ sütun ızgarada üstten hizalı (sticky çalışır)');
@@ -207,9 +208,9 @@ test('A 4.3 CSS: AX12 bölümü dosya sonunda; iskelet katmanı çerçeveyi kapl
 test('?v: aivideo.js f77, aivideo.css f56, aivideo-arayuz.js f22, aivideo-asama.js f4 (TR + EN); eski sürüm yok; asama başlığı', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    for (const s of ['<link rel="stylesheet" href="/assets/aivideo.css?v=f61">', '<script src="/assets/aivideo-arayuz.js?v=f27" defer></script>', '<script src="/assets/aivideo-asama.js?v=f4" defer></script>', '<script src="/assets/aivideo.js?v=f80" defer></script>']) assert.equal(H.split(s).length - 1, 1, f + ' ' + s);
+    for (const s of ['<link rel="stylesheet" href="/assets/aivideo.css?v=f62">', '<script src="/assets/aivideo-arayuz.js?v=f28" defer></script>', '<script src="/assets/aivideo-asama.js?v=f4" defer></script>', '<script src="/assets/aivideo.js?v=f81" defer></script>']) assert.equal(H.split(s).length - 1, 1, f + ' ' + s);
     for (const e of ['aivideo.css?v=f54"', 'aivideo-arayuz.js?v=f20"', 'aivideo-asama.js?v=f2"', '/aivideo.js?v=f75"', 'aivideo.css?v=f55"', 'aivideo-arayuz.js?v=f21"', 'aivideo-asama.js?v=f3"', '/aivideo.js?v=f76"']) assert.ok(!H.includes(e), f + ' ' + e);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f27') < H.indexOf('/assets/aivideo-asama.js?v=f4') && H.indexOf('/assets/aivideo-asama.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f80'), f + ': yükleme sırası');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f28') < H.indexOf('/assets/aivideo-asama.js?v=f4') && H.indexOf('/assets/aivideo-asama.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f81'), f + ': yükleme sırası');
   }
   assert.match(ASS, /^\/\* aivideo-asama\.js\?v=f4 /);
 });

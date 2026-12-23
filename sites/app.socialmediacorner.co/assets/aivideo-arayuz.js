@@ -649,21 +649,30 @@
      mq ((max-width:560px)) eşleşirken açılır kapalı başlar: 9:16 film ilk ekranı kaplamaz, tek satır kalır. Açılınca film oynar,
      kapanınca durur. Geniş ekranda açılır hep açık ve özet CSS ile gizli (data-av-genis): film eskisi gibi görünür (AX12 bekleme dahil).
      mq değişince durum yeniden kurulur. Ağ ve stil yok; yalnız open/öznitelik. */
+  /* inceleme #3 (aivideo-asama "inceleme 4" ile aynı kural): genişlik dinleyicisi ve ResizeObserver yalnız son kurulan başlangıç ekranında
+     bağlı; yeni ekran eskisini çözer, kopmuş öğe ilk olayda kendini çözer (eski açılır ve çipler bellekte kalmaz) */
+  let katlaCoz = null, cipCoz = null;
   function ornekKatla(orn, o) {
     const EN = !!(o && o.EN), mq = o && o.mq ? o.mq : null;
-    const det = el('details', 'st-acilir av-ornek-ac'), sm = el('summary', null, EN ? 'Play the sample' : 'Örneği oynat');
-    sm.appendChild(el('span', 'st-ozet', EN ? 'See how AI Video plays' : 'AI Video böyle oynar'));
+    /* inceleme #6: özet açılırın işini söyler (kapalı "Örneği oynat", açık "Örneği gizle"); içerideki düğme oynat/duraklat kalır; EN düğmeyle eş */
+    const det = el('details', 'st-acilir av-ornek-ac'), sm = el('summary'), ad = el('span', 'av-ornek-ac-ad');
+    sm.appendChild(ad); sm.appendChild(el('span', 'st-ozet', EN ? 'A short AI Video sample' : 'AI Video’dan kısa bir örnek'));
     det.appendChild(sm); det.appendChild(orn.kok);
     if (orn.kok.hidden) det.hidden = true;
+    const adYaz = () => { ad.textContent = det.open ? (EN ? 'Hide sample' : 'Örneği gizle') : (EN ? 'Play sample' : 'Örneği oynat'); };
     let dar = null;
     function kur() {
       const v = !!(mq && mq.matches);
       if (v === dar) return;
-      dar = v; det.open = !v;
+      dar = v; det.open = !v; adYaz();
       if (v) { det.removeAttribute('data-av-genis'); if (orn.oynat) orn.oynat(false); } else det.setAttribute('data-av-genis', '');
     }
-    det.addEventListener('toggle', () => { if (!dar) { if (!det.open) det.open = true; return; } if (orn.oynat) orn.oynat(det.open); });
-    if (mq) { if (typeof mq.addEventListener === 'function') mq.addEventListener('change', kur); else if (typeof mq.addListener === 'function') mq.addListener(kur); }
+    function coz() { if (!mq) return; if (typeof mq.removeEventListener === 'function') mq.removeEventListener('change', degis); else if (typeof mq.removeListener === 'function') mq.removeListener(degis); }
+    function degis() { if (det.isConnected === false) { coz(); if (katlaCoz === coz) katlaCoz = null; return; } kur(); }
+    det.addEventListener('toggle', () => { if (!dar) { if (!det.open) det.open = true; return; } adYaz(); if (orn.oynat) orn.oynat(det.open); });
+    if (katlaCoz) katlaCoz();
+    if (mq) { if (typeof mq.addEventListener === 'function') mq.addEventListener('change', degis); else if (typeof mq.addListener === 'function') mq.addListener(degis); }
+    katlaCoz = coz;
     kur();
     return det;
   }
@@ -675,14 +684,20 @@
     const EN = !!o.EN, k = el('div', 'av-ornek-cipler'), b0 = el('span', 'av-ornek-cip-baslik', EN ? 'Try:' : 'Dene:');
     b0.setAttribute('aria-hidden', 'true'); k.appendChild(b0);
     k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Try an example' : 'Bir örnekle dene');
+    /* inceleme #1: uzun örnek çipte tek satır üç noktayla kısalır (en çok satırın %72'si, CSS): 390'da ikinci çip kenarda görünür, kaydırılabildiği
+       anlaşılır; erişilebilir ad ve seçilen metin tam (yazı span'de) */
     ORNEKLER.forEach(x => {
-      const konu = EN ? x[2] : x[1], b = el('button', 'btn btn-cizgi av-ornek-cip', konu); b.type = 'button'; b.setAttribute('data-konu', konu);
+      const konu = EN ? x[2] : x[1], b = el('button', 'btn btn-cizgi av-ornek-cip'); b.type = 'button'; b.setAttribute('data-konu', konu);
+      b.appendChild(el('span', 'av-ornek-cip-yazi', konu));
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
     });
-    const g = () => tasmaYaz(k);
+    let bagli = false, RO = null;
+    const coz = () => { if (RO) RO.disconnect(); RO = null; if (cipCoz === coz) cipCoz = null; };
+    const g = () => { if (k.isConnected === false) { if (bagli) coz(); return; } bagli = true; tasmaYaz(k); };
     k.addEventListener('scroll', g, { passive: true });
-    const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(g) : null; if (RO) RO.observe(k);
+    if (cipCoz) cipCoz();
+    if (typeof ResizeObserver === 'function') { RO = new ResizeObserver(g); RO.observe(k); cipCoz = coz; }
     return k;
   }
   /* AX15 (A-5): projeGit({EN, n, ac}) → { kok: button.btn.btn-metin.av-projeler-git, say(n) }: textarea'nın üstünde "Projeler (n)" (› CSS'te,
@@ -703,6 +718,17 @@
     const x = Number(n) > 0 ? Math.floor(Number(n)) : 0;
     s.textContent = !x ? s.avIlk : EN ? 'Filled by AI (' + x + (x === 1 ? ' field)' : ' fields)') : 'AI doldurdu (' + x + ' alan)';
     if (x) sm.setAttribute('data-av-ai', ''); else sm.removeAttribute('data-av-ai');
+  }
+  /* AX15 inceleme #4: aiAlanSay(once, sonra, {brif, pt, secim}) → AI'ın Ayrıntılar'da gerçekten değiştirdiği alan sayısı (ayrintiOzet ve şerit metni).
+     once/sonra: baslangic anlik() (doldur öncesi ve sonrası). Kitle, amaç, ton, stil değeri değiştiyse sayılır (elle yazılmış kitle ezilmez,
+     yaratıcıda stil yazılmaz: değişmez, sayılmaz). brif doğruysa (Brif ayrıntıları görünür) her liste ile şekil/foto ayrı alan; yalnız elle
+     eklenmiş liste değişmediği için sayılmaz. pt (gönderiden brifte önceki dil/süre/oran) varsa secim ile karşılaştırılır. */
+  function aiAlanSay(a, b, o) {
+    const x = o || {}, A = a || {}, B = b || {}, ayni = (p, q) => JSON.stringify(p) === JSON.stringify(q);
+    let n = ['kitle', 'amac', 'ton', 'tarz'].filter(k => !ayni(A[k], B[k])).length;
+    if (x.brif && A.brif && B.brif) n += Object.keys(B.brif).filter(k => k !== 'elle' && !ayni(A.brif[k], B.brif[k])).length;
+    if (x.pt && x.secim) n += ['dil', 'sure', 'oran'].filter(k => String(x.pt[k]) !== String(x.secim[k])).length;
+    return n;
   }
   /* basIzgara(s, sag) → başlangıç bölümünü iki sütuna böler: h2 kalır, geri kalanlar sola (.av-bas-sol), sag sağa */
   function basIzgara(s, sol, sag) {
@@ -1101,5 +1127,5 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay };
 });

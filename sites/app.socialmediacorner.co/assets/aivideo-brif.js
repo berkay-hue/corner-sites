@@ -170,10 +170,6 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
       }
       y.sekil_dili = elle.sekil_dili ? sekil.value : x.sekil_dili; y.foto_hissi = elle.foto_hissi ? foto.value : x.foto_hissi;
       geri(y);
-      return say();
-    }
-    /* say() → dolu alan sayısı: dolu listeler + Otomatik olmayan şekil dili + açık foto hissi (doldur'un dönüşü; AX15: Ayrıntılar özeti "AI doldurdu (n alan)") */
-    function say() {
       let n = 0;
       for (const L of LISTE) if (veri[L[0]].length) n++;
       if (sekil.value !== 'oto') n++;
@@ -191,7 +187,7 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
     }
     function goster(v) { det.hidden = !v; }
     cizHepsi();
-    return { kok: det, goster, anlik, geri, doldur, oku, say };
+    return { kok: det, goster, anlik, geri, doldur, oku };
   }
 
   /* ---------- UX adım 1 (O1, O11): tek durum kutusu + maliyet satırı ----------

@@ -170,8 +170,8 @@ test('inceleme 1, 2, 4: B kancası araç çubuğunun altında tam satır (dar ek
 
 test('?v: aivideo.js f75 ve aivideo.css f54 iki sayfada (TR + EN) tek; eski f74 / f73 / f53 / f52 yok', () => {
   for (const H of [TR, EN]) {
-    assert.equal(H.split('<script src="/assets/aivideo.js?v=f80" defer></script>').length - 1, 1);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f61">').length - 1, 1);
+    assert.equal(H.split('<script src="/assets/aivideo.js?v=f81" defer></script>').length - 1, 1);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f62">').length - 1, 1);
     for (const e of ['aivideo.js?v=f74"', 'aivideo.js?v=f73"', 'aivideo.css?v=f53"', 'aivideo.css?v=f52"']) assert.ok(!H.includes(e), e);
   }
 });

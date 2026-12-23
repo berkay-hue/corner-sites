@@ -167,7 +167,7 @@ test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f39\'den önce; aivideo.j
   for (const ad of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(ad);
     assert.equal(H.split('<script src="/assets/aivideo-editore.js?v=f3" defer></script>').length - 1, 1, ad);
-    assert.ok(H.indexOf('aivideo-editore.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f80'), ad + ': sıra');
+    assert.ok(H.indexOf('aivideo-editore.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f81'), ad + ': sıra');
   }
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes('var EDA=w.SmcAvEditore&&w.SmcAvEditore.kur?w.SmcAvEditore.kur({EN:EN,yer:edY,film:'));

@@ -8,7 +8,9 @@
 //   A 6.1  — Brif "Yeni madde" girdisi st-girdi (16 px, --kontrol: dokunmatik/≤860 44 px), Ekle normal boy; aynı satır, aynı yükseklik.
 //   A 6.2  — Pexels onay kutusu doğrudan kit ck-onay.   A 6.3 — "Daha fazla" dokunmatikte 44 px.
 //   Ek     — Viral B-kanca düğmesinde btn temel sınıfı (Viral bayrağına dokunulmadı).
-// aivideo.js f80, aivideo-arayuz.js f27, aivideo-brif.js f9, aivideo-klip-arayuz.js f12, aivideo-viral.js f11, aivideo.css f61.
+//   İnceleme — #1 uzun çip üç noktayla kısalır (en çok %72), #3 dinleyici/RO son ekranda bağlı, #4 AI alan sayısı önce/sonra farkı (n=0 şerit metni),
+//            #6 açılır özeti "Örneği oynat/gizle", #7 etkisiz forced-colors kuralı kalktı, #8 eşleşmeyen AX12 kuralı kalktı, #10 Projeler optik hiza.
+// aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f12, aivideo.css f62.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -90,6 +92,7 @@ test('A 2.2a çipler: üç örnek btn-cizgi (amber yok), grup adı "Bir örnekle
       assert.equal(x.className, 'btn btn-cizgi av-ornek-cip', 'SMC btn sistemi; data-birincil yok');
       assert.ok(!x.hasAttribute('data-birincil'));
       assert.equal(x.getAttribute('data-konu'), AR.ORNEKLER[i][en ? 2 : 1]); assert.equal(x.textContent, AR.ORNEKLER[i][en ? 2 : 1]);
+      assert.equal(x.children.length, 1); assert.equal(x.children[0].className, 'av-ornek-cip-yazi', 'inceleme #1: metin span\'de (üç nokta), ad tam');
     });
     b[1].click(); assert.deepEqual(secilen, [AR.ORNEKLER[1][en ? 2 : 1]], 'yalnız istemi doldurur');
   }
@@ -120,7 +123,8 @@ test('A 2.2a CSS: çip 44 px, tek satır yatay kayar (kaydırma çubuğu gizli),
   for (const r of [
     '.av-ornek-cipler{display:flex;align-items:center;gap:var(--s2);min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-padding-inline:var(--kenar-solma);scrollbar-width:none}',
     '.av-ornek-cipler[hidden]{display:none}',
-    '.av-ornek-cipler>.btn.av-ornek-cip{flex:none;min-height:var(--dokunma);border-radius:var(--r-hap);font-weight:var(--w-500)}',
+    '.av-ornek-cipler>.btn.av-ornek-cip{flex:none;max-width:72%;min-height:var(--dokunma);border-radius:var(--r-hap);font-weight:var(--w-500)}',
+    '.av-ornek-cip-yazi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.av-ornek-cipler>.btn.av-ornek-cip:focus-visible{outline-offset:calc(-1 * var(--odak-kalin))}',
     '.av-ornek-cipler[data-tasma="sag"]{mask-image:linear-gradient(to right,currentColor calc(100% - var(--kenar-solma)),transparent)}',
     '.av-ornek-cipler[data-tasma="iki"]{mask-image:linear-gradient(to right,transparent,currentColor var(--kenar-solma),currentColor calc(100% - var(--kenar-solma)),transparent)}',
@@ -130,11 +134,11 @@ test('A 2.2a CSS: çip 44 px, tek satır yatay kayar (kaydırma çubuğu gizli),
 });
 
 /* sahte matchMedia + örnek nesnesi */
-function mqYap(v) { const m = { matches: v, f: [] }; m.addEventListener = (t, f) => m.f.push(f); m.degis = (x) => { m.matches = x; m.f.forEach((f) => f()); }; return m; }
+function mqYap(v) { const m = { matches: v, f: [] }; m.addEventListener = (t, f) => m.f.push(f); m.removeEventListener = (t, f) => { m.f = m.f.filter((x) => x !== f); }; m.degis = (x) => { m.matches = x; m.f.forEach((f) => f()); }; return m; }
 function ornYap() { const o = { kok: new Dugum('figure'), oynanan: [] }; o.kok.className = 'av-ornek-onizleme'; o.oynat = (v) => o.oynanan.push(v); return o; }
 
-test('A 2.2b ornekKatla: ≤560 kapalı "Örneği oynat" açılırı; açınca oynar, kapatınca durur; geniş ekranda hep açık ve özetsiz; mq değişince kurulur', () => {
-  for (const [en, oz, alt] of [[false, 'Örneği oynat', 'AI Video böyle oynar'], [true, 'Play the sample', 'See how AI Video plays']]) {
+test('A 2.2b ornekKatla: ≤560 kapalı "Örneği oynat" açılırı (açıkken "Örneği gizle"); açınca oynar, kapatınca durur; geniş ekranda hep açık ve özetsiz; mq değişince kurulur', () => {
+  for (const [en, oz, gz, alt] of [[false, 'Örneği oynat', 'Örneği gizle', 'AI Video’dan kısa bir örnek'], [true, 'Play sample', 'Hide sample', 'A short AI Video sample']]) {
     const mq = mqYap(true), o = ornYap();
     const d = AR.ornekKatla(o, { EN: en, mq });
     assert.equal(d.tagName, 'DETAILS'); assert.equal(d.className, 'st-acilir av-ornek-ac');
@@ -142,7 +146,9 @@ test('A 2.2b ornekKatla: ≤560 kapalı "Örneği oynat" açılırı; açınca o
     assert.equal(d.children[0].textContent, oz + alt); assert.equal(sinifli(d.children[0], 'st-ozet')[0].textContent, alt);
     assert.equal(d.open, false, 'dar ekranda kapalı başlar'); assert.ok(!d.hasAttribute('data-av-genis'));
     d.open = true; d.olay('toggle'); assert.deepEqual(o.oynanan.slice(-1), [true], 'açılınca oynar');
+    assert.equal(sinifli(d.children[0], 'av-ornek-ac-ad')[0].textContent, gz, 'inceleme #6: açıkken özet kapatmayı söyler');
     d.open = false; d.olay('toggle'); assert.deepEqual(o.oynanan.slice(-1), [false], 'kapanınca durur');
+    assert.equal(sinifli(d.children[0], 'av-ornek-ac-ad')[0].textContent, oz);
     mq.degis(false); assert.equal(d.open, true, 'genişleyince açık'); assert.ok(d.hasAttribute('data-av-genis'));
     d.open = false; d.olay('toggle'); assert.equal(d.open, true, 'geniş ekranda kapanmaz (özet zaten gizli)');
     mq.degis(true); assert.equal(d.open, false, 'daralınca kapanır'); assert.deepEqual(o.oynanan.slice(-1), [false]);
@@ -150,6 +156,25 @@ test('A 2.2b ornekKatla: ≤560 kapalı "Örneği oynat" açılırı; açınca o
   const g = AR.ornekKatla(ornYap(), { EN: false, mq: mqYap(false) });
   assert.equal(g.open, true); assert.ok(g.hasAttribute('data-av-genis'));
   const yok = ornYap(); yok.kok.hidden = true; assert.equal(AR.ornekKatla(yok, { mq: null }).hidden, true, 'film kurulamadıysa açılır da gizli');
+});
+
+test('inceleme #3: genişlik dinleyicisi yalnız son başlangıç ekranında; yeni ekran eskisini çözer, kopmuş açılır ilk olayda kendini çözer; çip RO aynı kural', () => {
+  const mq = mqYap(true), o1 = ornYap(), d1 = AR.ornekKatla(o1, { EN: false, mq });
+  assert.equal(mq.f.length, 1);
+  const o2 = ornYap(), d2 = AR.ornekKatla(o2, { EN: false, mq });
+  assert.equal(mq.f.length, 1, 'eski açılırın dinleyicisi çözüldü');
+  mq.degis(false); assert.equal(d2.open, true); assert.equal(d1.open, false, 'eski açılır artık dinlemiyor'); assert.equal(o1.oynanan.length, 1, 'eski örnekte oynat çağrılmadı');
+  d2.isConnected = false; mq.degis(true); assert.equal(mq.f.length, 0, 'kopmuş açılır kendini çözdü'); assert.equal(d2.open, true, 'kopmuşken kurulmadı');
+  const RO0 = globalThis.ResizeObserver, kayit = [];
+  globalThis.ResizeObserver = class { constructor(f) { this.f = f; this.bagli = true; kayit.push(this); } observe() {} disconnect() { this.bagli = false; } };
+  try {
+    const k1 = AR.ornekCip({ EN: false }); assert.equal(kayit.length, 1);
+    kayit[0].f(); k1.isConnected = false; kayit[0].f(); assert.equal(kayit[0].bagli, false, 'kopmuş çip RO\'yu çözer');
+    const k2 = AR.ornekCip({ EN: false }); AR.ornekCip({ EN: false });
+    assert.equal(kayit[1].bagli, false, 'yeni çip satırı eskisinin RO\'sunu çözer'); assert.equal(kayit[2].bagli, true);
+    k2.isConnected = false; kayit[1].f(); assert.equal(kayit[2].bagli, true, 'eski çözülmüş çip yenisine dokunmaz');
+    const k4 = AR.ornekCip({ EN: false }); k4.isConnected = false; kayit[3].f(); assert.equal(kayit[3].bagli, true, 'henüz bağlanmamış (ilk ölçüm) çözülmez');
+  } finally { globalThis.ResizeObserver = RO0; }
 });
 
 test('A 2.2b bağlantılar + CSS: ornek() oynat verir; baslangic filmi açılırla yerleştirir (≤560 mq); AX12 yapışkan bekleme açılır içinde de; iskelet tek satır', () => {
@@ -165,6 +190,7 @@ test('A 2.2b bağlantılar + CSS: ornek() oynat verir; baslangic filmi açılır
     '@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-ac>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}',
     '@media (max-width:560px){.av-iskelet .av-isk-tuval{height:var(--dokunma)}}',
   ]) assert.ok(AXK.includes(r), r);
+  assert.ok(!CSS.includes('.av-bas-sag:has(>.av-ornek-onizleme[data-av-bekle])'), 'inceleme #8: eşleşmeyen AX12 kuralı kalktı');
 });
 
 test('A 3.2 ayrintiOzet: "AI doldurdu (n alan)" / "Filled by AI (n fields)", data-av-ai; 0 → ilk metin geri gelir', () => {
@@ -180,15 +206,27 @@ test('A 3.2 ayrintiOzet: "AI doldurdu (n alan)" / "Filled by AI (n fields)", dat
 test('A 3.2 aivideo.js: Ayrıntılar yalnız ayar hatasında açılır (istem ve posttan başarısında değil); aiSay alan sayısı; Geri al özeti sıfırlar', () => {
   assert.equal(B.split('ay.open=true').length - 1, 1, 'tek ay.open=true kaldı');
   assert.ok(B.includes('if(!v){ay.open=true;o.renk.ilk.focus();return}'), 'ayar hatası açar (değişmedi)');
-  assert.ok(B.includes("onceki=anlik();var an=doldur(b,true);AR.ayrintiOzet(sm,aiSay(b),EN);if(puIst){puIst.sifirla();puIst.kok.hidden=false}gelOk("));
-  assert.ok(B.includes("var an=doldur(b,true);AR.ayrintiOzet(sm,aiSay(b),EN);if(typeof y.kaynak==='string'"), 'gönderiden brif de');
-  const fn = kes(B, 'function aiSay(b){');
-  const say = (b, d) => { const c = Object.assign({ kitle: { value: '' }, o: { tarz: { value: 'oto' } }, AD: { amac: { tanitim: 'T', egitim: 'E' }, ton: { samimi: 'S' } }, br: null }, d); vm.createContext(c); return vm.runInContext(fn + ';aiSay(' + JSON.stringify(b) + ')', c); };
-  assert.equal(say({ kitle: 'KOBİ', amac: 'tanitim', ton: 'samimi', tarz: 'kinetik' }, { kitle: { value: 'KOBİ' }, o: { tarz: { value: 'kinetik' } } }), 4);
-  assert.equal(say({ kitle: 'KOBİ', amac: 'yok', ton: 'samimi', tarz: 'kinetik' }, { kitle: { value: 'elle yazılmış' } }), 1, 'elle kitle ezilmedi, stil yazılmadı, geçersiz amaç sayılmaz');
-  assert.equal(say({ amac: 'egitim', ton: 'samimi', ana_mesajlar: ['a'] }, { br: { kok: { hidden: false }, say: () => 2 } }), 4, 'yaratıcıda dolu brif alanları');
-  assert.equal(say({ amac: 'egitim', ana_mesajlar: ['a'] }, { br: { kok: { hidden: true }, say: () => 2 } }), 1, 'brif gizliyken sayılmaz');
+  assert.ok(B.includes("onceki=anlik();var an=doldur(b,true),n=aiSay();AR.ayrintiOzet(sm,n,EN);if(puIst){puIst.sifirla();puIst.kok.hidden=false}gelOk(!n?(an?T('İstem geliştirildi; Akış da dolduruldu.','Prompt improved; Flow is filled in.'):T('İstem geliştirildi.','Prompt improved.')):an?"), 'inceleme #4: n=0 iken şerit Ayrıntılar demez');
+  assert.ok(B.includes("var an=doldur(b,true),n=aiSay();AR.ayrintiOzet(sm,n,EN);if(typeof y.kaynak==='string'"), 'gönderiden brif de');
+  assert.ok(B.includes("gelOk(!n?(an?T('Gönderiden brif hazırlandı; Akış da dolduruldu. Düzenle, sonra Video oluştur’a bas.'"));
+  assert.ok(B.includes("function aiSay(){return AR.aiAlanSay(onceki,anlik(),{brif:!!(br&&!br.kok.hidden),pt:ptSecim,secim:{dil:o.dil.value,sure:o.sure.value,oran:o.oran.value}})}"));
+  assert.ok(!B.includes('br.say'), 'elle eklenen brif maddeleri sayılmaz (önce/sonra farkı)');
   assert.ok(kes(B, 'function geriYukle(){').includes("AR.ayrintiOzet(sm,0,EN);yaz('not',T('Önceki istem geri yüklendi.','The previous prompt was restored.'));konuK.after(not);konu.focus()"), 'geri al: özet ilk metnine, bilgi yukarıda kalır');
+});
+
+test('inceleme #4 aiAlanSay: yalnız gerçekten değişen Ayrıntılar alanları; elle brif maddesi, yazılmayan stil sayılmaz; gönderiden brifte dil/süre/oran', () => {
+  const L = (...m) => m.map((x) => ({ m: x, k: 'oneri' }));
+  const once = { konu: 'a', kitle: '', amac: 'tanitim', ton: 'samimi', tarz: 'oto', akis: [1], brif: { ana_mesajlar: L('elle'), gorsel_oneriler: [], sekil_dili: 'oto', foto_hissi: 'yok', elle: { sekil_dili: true } } };
+  const ayni = JSON.parse(JSON.stringify(once));
+  assert.equal(AR.aiAlanSay(once, ayni, { brif: true }), 0, 'hiçbir şey değişmedi → 0');
+  const s1 = Object.assign(JSON.parse(JSON.stringify(once)), { konu: 'b', kitle: 'KOBİ', amac: 'egitim', akis: [2] });
+  assert.equal(AR.aiAlanSay(once, s1, {}), 2, 'konu ve Akış Ayrıntılar\'da değil; kitle + amaç');
+  const s2 = JSON.parse(JSON.stringify(once)); s2.brif.gorsel_oneriler = L('pano'); s2.brif.sekil_dili = 'keskin';
+  assert.equal(AR.aiAlanSay(once, s2, { brif: true }), 2, 'yalnız değişen brif listesi + şekil; elle liste aynı kaldı');
+  assert.equal(AR.aiAlanSay(once, s2, { brif: false }), 0, 'brif gizliyken sayılmaz');
+  assert.equal(AR.aiAlanSay(once, ayni, { pt: { dil: 'tr', sure: '30', oran: '9:16' }, secim: { dil: 'en', sure: '30', oran: '1:1' } }), 2, 'gönderiden brif: dil + oran');
+  assert.equal(AR.aiAlanSay(once, ayni, { pt: null, secim: { dil: 'en' } }), 0, 'İstemi geliştir: seçimler sayılmaz');
+  assert.equal(AR.aiAlanSay(null, null, null), 0);
 });
 
 test('A 3.2 şerit yeri: gelOk şeridi textarea alanının hemen altına, puanı onun altına taşır; yaz() hata/bilgiyi eski yerine (notY) döndürür', () => {
@@ -224,7 +262,8 @@ test('A-5 projeGit: yalnız n > 0 görünür, "Projeler (n)" / "Projects (n)", m
     assert.equal(AR.projeGit({ EN: en, n: undefined }).kok.hidden, true);
   }
   assert.ok(AXK.includes('.av-projeler-git::after{content:"›";content:"›"/"";font-size:var(--fs-16);line-height:1}'));
-  assert.ok(AXK.includes('.btn.av-projeler-git{justify-self:start;gap:var(--s1);padding-inline:0}'), 'metin alanın sol kenarıyla hizalı');
+  assert.ok(AXK.includes('.btn.av-projeler-git{justify-self:start;gap:var(--s1);margin-inline-start:calc(0% - var(--s2) - 1px)}'), 'inceleme #10: dolgu kalır (üzerine gelme zemini metne yapışmaz), metin alanın sol kenarıyla hizalı');
+  assert.ok(!AXK.includes('LinkText'), 'inceleme #7: etkisiz forced-colors kuralı kalktı (düğme sistem rengi)');
 });
 
 test('A-5 bağlantılar: bağlantı açıklamanın altında textarea\'nın üstünde, kilitliyken açmaz; sayı açılışta önceden okunur ve sonL okuması tazeler; B3 kuralı kalır', () => {
@@ -237,7 +276,7 @@ test('A-5 bağlantılar: bağlantı açıklamanın altında textarea\'nın üst�
   assert.ok(B.includes("var tas=dugme(T('Taslak aç','Open a draft'),'btn-cizgi av-tas-ac',"), 'Taslak aç aynen');
 });
 
-test('A 6.1 brif: "Yeni madde" girdisi st-girdi, Ekle normal boy btn-cizgi; aynı satır aynı yükseklik (--kontrol); say() doldur ile eş', () => {
+test('A 6.1 brif: "Yeni madde" girdisi st-girdi, Ekle normal boy btn-cizgi; aynı satır aynı yükseklik (--kontrol); doldur dönüşü değişmedi', () => {
   const F = BR.form({ EN: false });
   const sat = sinifli(F.kok, 'av-brif-ekle');
   assert.equal(sat.length, 3);
@@ -246,9 +285,8 @@ test('A 6.1 brif: "Yeni madde" girdisi st-girdi, Ekle normal boy btn-cizgi; ayn�
     assert.equal(s.children[0].className, 'st-girdi'); assert.equal(s.children[1].className, 'btn btn-cizgi'); assert.equal(s.children[1].textContent, 'Ekle');
   }
   assert.equal(BR.form({ EN: true }).kok.hepsi((x) => x.tagName === 'BUTTON' && x.textContent === 'Add').length, 3);
-  assert.equal(F.say(), 0);
   const n = F.doldur({ ana_mesajlar: ['Beş dakikada karar'], gorsel_oneriler: ['Pano ekranı'], sekil_dili: 'keskin' });
-  assert.equal(n, 3); assert.equal(F.say(), 3);
+  assert.equal(n, 3); assert.equal(F.say, undefined, 'say dışa açılmaz (sayım aiAlanSay\'de)');
   for (const r of ['.av-brif-ekle{flex-wrap:nowrap;align-items:stretch}', '.av-brif-ekle>.st-girdi,.av-brif-ekle>.btn{min-height:var(--kontrol)}', '.av-brif-ekle>.btn{flex:none}']) assert.ok(AXK.includes(r), r);
 });
 
@@ -268,9 +306,9 @@ test('Ek: Viral B-kanca düğmesi SMC btn sisteminde (btn btn-cizgi btn-kucuk); 
   assert.equal(VR.kancaDugme(d, false, { kip: 'standart', sahneler: [] }), null, 'yalnız viral filmde');
 });
 
-test('?v: aivideo.js f80, aivideo-arayuz.js f27, aivideo-brif.js f9, aivideo-klip-arayuz.js f12, aivideo-viral.js f11, aivideo.css f61 (TR + EN); eski sürüm yok', () => {
+test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f12, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
   for (const [ad, h] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f61"']) assert.ok(h.includes(s), ad + ' ' + s);
-    for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo.css?v=f60"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
+    for (const s of ['/assets/aivideo.js?v=f81"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f62"']) assert.ok(h.includes(s), ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f60"', '/assets/aivideo.css?v=f61"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
   }
 });
