@@ -2013,17 +2013,49 @@ function ekYazSupur(k){return new Promise(function(ok,red){
   };
 })}
 ctx.ekKaydet=function(k,taslak){ekDoldur(k,taslak);if((Number(k.boyut)||0)>EK_TOPLAM)return Promise.reject(new Error('buyuk'));return ekYazSupur(k).then(function(){return k.id})};
-function liKur(){
+/* L15 C9-1: köprü kipinde asıl iş bu düğme: sayfanın tek birincili (data-birincil → panel.js data-ck-birincil, amber dolgu), eylem satırının
+   başında, kendi satırında; özet çubuğundaki "Yeniden üret · 1 hak" böylece hayalet kalır (işaretsiz .btn-ana). İşaret yoksa ya da
+   süresi dolduysa düğme hiç kurulmaz: sayfa eskisi gibi. */
+var liB=null,liSer=null;
+function liKur(){liDugme();liSerit()}
+function liDugme(){
   if(!st||!M||!R.eylem||R.eylem.querySelector('.kr-li-ekle')||!liIsaret())return;
   if(VID&&!M.videoFormat())return;
-  var b=dugme('btn-cizgi kr-li-ekle','yukle',T('LinkedIn gönderisine ekle','Attach to LinkedIn post'));
+  var b=dugme('btn-ana kr-li-ekle','yukle',T('LinkedIn gönderisine ekle','Attach to LinkedIn post'));b.setAttribute('data-birincil','');
   b.addEventListener('click',function(){if(!pasifMi(b))liEkle(b)});
-  R.eylem.appendChild(b);
+  R.eylem.insertBefore(b,R.eylem.firstChild);liB=b;
+}
+/* L15 C9-2: sayfa başında bilgi şeridi (kit .ck-uyari, varsayılan = bilgi): kullanıcı LinkedIn gönderisi için hazırladığını görür;
+   sonuç hazırsa şeritte de "LinkedIn gönderisine ekle" (eylem satırındaki düğmeyi çalıştırır), her zaman "Eklemeden dön" (dönüş
+   işareti silinir, ?ek yok). Süre (LI_SAAT, 6 sa) dolduysa şerit yok. body[data-li-kopru]: studyo.css yayın kartının dolgusunu
+   bu kipte söndürür (tek amber). Şerit .st-bas içinde, başlığın altında tam satır: genişlik ve hiza başlıkla aynı (metinler div:
+   kompakt kipte .st-bas p gizlenir ve soluk yazı alır). role=note: sabit bilgi kutusu, canlı bölge değil (tek duyuru #durum'da).
+   Şeritteki ekle düğmesi odağı her zaman asıl düğmeye taşır (meşgulken ilerleme orada görünür), istek yalnız asıl düğme etkinken.
+   "Eklemeden dön": işaret yalnız bu sekmede gerçekten gidilecekse silinir: kabuk çıkış onayı tıklamayı durdurduysa (defaultPrevented)
+   ya da yeni sekme/pencere (orta tık, Ctrl/⌘/Shift/Alt) ise işaret kalır; böylece "Vazgeç" deyince köprü kopmaz. */
+function liSerit(){
+  var j=liIsaret(),s=liSer,b=d.body;
+  if(!j){if(s&&!s.hidden){s.hidden=true;b.removeAttribute('data-li-kopru')}return}
+  if(!s){
+    var bas=$('.st-bas');if(!bas)return;
+    s=el('div','ck-uyari kr-li-serit');s.setAttribute('role','note');
+    var g=el('div','ck-uyari__govde');
+    g.appendChild(el('div','ck-uyari__baslik',VID?T('LinkedIn gönderin için video hazırlıyorsun.','You’re making a video for your LinkedIn post.'):T('LinkedIn gönderin için karusel hazırlıyorsun.','You’re making a carousel for your LinkedIn post.')));
+    g.appendChild(el('div','ck-uyari__metin',T('Hazır olunca gönderine ekle; LinkedIn taslağına geri dönersin.','When it’s ready, attach it and you’ll go back to your LinkedIn draft.')));
+    var ey=el('div','ck-uyari__eylem');
+    var e=dugme('btn-cizgi btn-kucuk','yukle',T('LinkedIn gönderisine ekle','Attach to LinkedIn post'));e.hidden=true;
+    e.addEventListener('click',function(){var x=liB;if(!x||!x.isConnected||x.hidden)return;x.focus();if(!pasifMi(x))liEkle(x)});
+    var a=el('a','btn btn-metin btn-kucuk',T('Eklemeden dön','Go back without attaching'));a.href=j.dil==='en'?'/en/':'/';
+    a.addEventListener('click',function(v){if(v.defaultPrevented||v.button||v.metaKey||v.ctrlKey||v.shiftKey||v.altKey)return;try{sessionStorage.removeItem(LI_DONUS)}catch(x){}});
+    ey.appendChild(e);ey.appendChild(a);s.appendChild(g);s.appendChild(ey);bas.appendChild(s);liSer=s;s.hidden=true;
+  }
+  if(s.hidden){s.hidden=false;b.setAttribute('data-li-kopru','')}
+  var eb=s.querySelector('button'),hazir=!!(liB&&liB.isConnected&&!liB.hidden);if(eb&&eb.hidden===hazir)eb.hidden=!hazir;
 }
 function liEkle(b){
   if(!st||st.mesgul)return;
   var j=liIsaret();
-  if(!j){b.hidden=true;aktarNot(T('LinkedIn gönderisine dönüş süresi doldu. Dosyayı indirip LinkedIn sayfasında “Medya ekle” ile yükleyebilirsin.','The link back to your LinkedIn post has expired. Download the file and upload it with “Add media” on the LinkedIn page.'),'uyari');return}
+  if(!j){b.hidden=true;liSerit();aktarNot(T('LinkedIn gönderisine dönüş süresi doldu. Dosyayı indirip LinkedIn sayfasında “Medya ekle” ile yükleyebilirsin.','The link back to your LinkedIn post has expired. Download the file and upload it with “Add media” on the LinkedIn page.'),'uyari');return}
   var a=M.aspects[st.t.aspect]||[0,0],ad='smc-'+slug(),is,ac=null,sesli=false;
   if(VID){
     if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}

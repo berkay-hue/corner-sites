@@ -153,7 +153,9 @@ test('kurgu kancası tek ve ayrı blok; dosyayı sunucuya göndermez', () => {
     assert.equal(blok.includes(yasak), false, yasak);
   }
   // işaret yoksa (LinkedIn'den gelinmediyse) düğme eklenmez
-  assert.match(blok, /function liKur\(\)\{\s*if\(!st\|\|!M\|\|!R\.eylem\|\|R\.eylem\.querySelector\('\.kr-li-ekle'\)\|\|!liIsaret\(\)\)return;/);
+  // L15: düğme liDugme'de, şerit liSerit'te; liKur ikisini çağırır
+  assert.match(blok, /function liKur\(\)\{liDugme\(\);liSerit\(\)\}/);
+  assert.match(blok, /function liDugme\(\)\{\s*if\(!st\|\|!M\|\|!R\.eylem\|\|R\.eylem\.querySelector\('\.kr-li-ekle'\)\|\|!liIsaret\(\)\)return;/);
   // saklanamazsa dosya kullanıcıya indirilir
   assert.match(blok, /indir\(x\[0\],x\[1\]\)/);
 });

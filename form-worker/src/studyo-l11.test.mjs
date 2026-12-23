@@ -109,15 +109,15 @@ function htmlDosyalari(d) {
   for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) out.push(...htmlDosyalari(p)); else if (f.endsWith('.html')) out.push(p); }
   return out;
 }
-test('?v: studyo.css taşıyan TÜM sayfalar (TR + EN) tek ve güncel sürümle (f26, L12 forced-colors), eski sürüm kalmadı', () => {
+test('?v: studyo.css taşıyan TÜM sayfalar (TR + EN) tek ve güncel sürümle (f28, L15 köprü kipi), eski sürüm kalmadı', () => {
   const sayfalar = htmlDosyalari(KOK).filter((p) => readFileSync(p, 'utf8').includes('/assets/studyo.css'));
   assert.ok(sayfalar.length >= 50, sayfalar.length + ' sayfa');
   for (const p of sayfalar) {
     const hepsi = readFileSync(p, 'utf8').match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g) || [];
-    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f26'], p);
+    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f28'], p);
   }
   for (const s of ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', 'gorsel.html', 'en/visual.html', 'video.html', 'en/video.html',
     'instagram-aciklama-uretici.html', 'en/instagram-caption-generator.html', 'reels-kanca-uretici.html', 'en/reels-hook-generator.html', 'seo-analizi.html', 'en/seo-analysis.html']) {
-    assert.ok(oku(s).includes('/assets/studyo.css?v=f26'), s);
+    assert.ok(oku(s).includes('/assets/studyo.css?v=f28'), s);
   }
 });

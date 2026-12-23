@@ -79,7 +79,7 @@ function formAltCiz(e,st){
   if(e.hidden||e.textContent!==m+(bag?' '+T('Planları gör','See plans'):'')){e.textContent=m;if(bag)planBag(e)}e.hidden=false}
 /* st: {bel,sc,left,cap,reset,giris,dBitti,dSon,plan,ay,ses,tur,dv} — sc yalnız duvar görünümündeyken dolu */
 function yaz(st){
-  st=st||{};SON=st;formAlt(st);if(!p||!y)return;
+  st=st||{};SON=st;formAlt(st);bedelYaz(!!st.yonetici||!!((st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)||{}).yon);if(!p||!y)return;
   var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,cap=st.cap||3,ust,alt,veri,ay,tur='',sat=false;
   if(sc==='yakinda'){ust=T('Çok yakında','Coming soon');alt=T('Araç henüz açılmadı.','The tool isn’t open yet.');veri='?'}
   else if(st.giris||sc==='giris'){var g=DV.giris||YEDEK.giris;ust=T('Giriş yap · 14 gün ücretsiz dene','Sign in · 14-day free trial');alt=g.b+' '+g.m;veri='0'}
@@ -119,7 +119,16 @@ function yaz(st){
   }
   y.textContent=ust;if(tur){var s=d.createElement('span');s.className='hak-tur';s.textContent=' · '+tur;y.appendChild(s)}p.setAttribute('data-hak',veri);
   if(bl){bl.textContent=alt;if(sat&&st.plan&&st.plan!=='anon')satirlar(st).forEach(function(x){bl.appendChild(d.createElement('br'));bl.appendChild(d.createTextNode(x))})}
-  var bd=d.querySelector('.st-bedel');if(bd)bd.textContent=T('1 hak','1 credit');
+}
+/* L15 (#1033 ile tutarlılık): yönetici hesabında (sınırsız) düğmelerdeki "1 hak" eki gösterilmez: form düğmesi (.st-bedel; sonuçta
+   "Yeni taslaklar yaz"), Görsel/Video özet çubuğundaki "Yeniden üret" (.st-brif-bedel + erişilebilir ad) ve hata kartındaki
+   "Tekrar dene · 1 hak" (studyo-kabuk.js yazar; her görünüm değişiminde bu modülü yeniden çağırır, yani yazımdan sonra buraya gelir).
+   Yönetici olmayanda metin, erişilebilir ad ve hak miktarı aynen. */
+var TEKRAR_HAK=T('Tekrar dene · 1 hak','Try again · 1 credit');
+function bedelYaz(yon){
+  [].forEach.call(d.querySelectorAll('.st-bedel,.st-brif-bedel'),function(b){if(b.classList.contains('st-bedel'))b.textContent=T('1 hak','1 credit');b.hidden=yon});
+  var by=d.getElementById('brif-yeniden');if(by)by.setAttribute('aria-label',yon?T('Yeniden üret','Regenerate'):T('Yeniden üret, 1 hak','Regenerate, 1 credit'));
+  var ht=d.getElementById('hata-tekrar');if(yon&&ht&&ht.textContent===TEKRAR_HAK){ht.textContent=T('Tekrar dene','Try again');ht.removeAttribute('aria-label')}
 }
 /* /gen/quota yanıtı → durum (studyo-kabuk.js hakAl ile aynı daraltma: girişliyken kalan = aylık LinkedIn+Blog ∧ günlük) */
 function durumAl(r){
