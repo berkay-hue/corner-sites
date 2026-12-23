@@ -278,7 +278,7 @@ test('satır bütçesi, güvenlik ve CSS: aivideo.js ≤889 ve AX4’ten kısa; 
 
 test('?v: aivideo.js f70, aivideo.css f50, aivideo-arayuz.js f20, aivideo-paylas.js f2 (TR + EN); eski ?v yok', () => {
   for (const [ad, H] of [['tr', TR], ['en', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f84"', '/assets/aivideo.css?v=f65"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-paylas.js?v=f2"']) assert.equal(H.split(s).length - 1, 1, ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f84"', '/assets/aivideo.css?v=f66"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-paylas.js?v=f2"']) assert.equal(H.split(s).length - 1, 1, ad + ' ' + s);
     for (const e of ['aivideo.js?v=f68"', 'aivideo.css?v=f48"', 'aivideo-arayuz.js?v=f18"', 'aivideo.js?v=f69"', 'aivideo.css?v=f49"', 'aivideo-arayuz.js?v=f19"', 'aivideo-paylas.js?v=f1"']) assert.ok(!H.includes(e), ad + ' ' + e);
   }
 });
