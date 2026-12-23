@@ -381,12 +381,12 @@ test("iskelet: ≤768 üst kart 118 px, şerit tek satırlık özet (46 px); öl
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f39, chatbot.js f42 (C13 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f40, chatbot.js f43 (C13 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f39"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f42" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f40"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f43" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-8])"|chatbot\.js\?v=f(2\d|3\d|4[01])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3\d)"|chatbot\.js\?v=f(2\d|3\d|4[012])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }

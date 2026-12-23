@@ -70,7 +70,7 @@ function kur({ en = false, gelen = {}, tum = false, bot = "" } = {}) {
     "function sayi(n){return Number(n||0).toLocaleString(LOC)}",
     "var tekrarOdak='';var ARA_SUNUCU=false;",
     fonk("f"), fonk("h"), fonk("ekle"), fonk("dugme"), fonk("rozetYaz"), fonk("bekAc"), fonk("yeniAc"), fonk("suzSay"), fonk("suzYaz"),
-    fonk("araNorm"), fonk("araYuklenende"), fonk("bosDurum"),
+    fonk("araNorm"), fonk("araYuklenende"), fonk("yukBulunamadi"), fonk("bosDurum"),
     "return {rozetYaz:rozetYaz,bekAc:bekAc,yeniAc:yeniAc,suzYaz:suzYaz,bosDurum:bosDurum,tekrar:function(){return tekrarOdak}};"].join("\n");
   const fn = new Function("d", "T", "ikon", "api", "S", "R", "tumMu", "konusmaListeYukle", "araDegisti", "listeBastan", govde);
   const api = { bosMu: () => false, mesgul: (b, m) => { k.mesgul.push(m); return () => {}; } };
@@ -185,9 +185,24 @@ test("C1-1: 'Süz · n' seçili süzgeç sayısını taşır, ekran okuyucu 'Sü
   assert.equal(b.R.suzB.ad(), "Süz");
   // temizle: iki süzgeç sıfırlanır, liste baştan, odak ilk seçicide; seçim değişince sayı güncellenir
   const p = fonk("listePaneCiz");
-  assert.match(p, /S\.gelen\.kanal='';ks\.value='';if\(bs\)\{S\.tum\.bot='';bs\.value=''\}suzYaz\(\);listeBastan\(\);\(bs\|\|ks\)\.focus\(\)/);
+  assert.match(p, /S\.gelen\.kanal='';ks\.value='';if\(bs\)\{S\.tum\.bot='';bs\.value='';secimBaslik\(bs\)\}suzYaz\(\);listeBastan\(\);\(bs\|\|ks\)\.focus\(\)/);
   assert.match(p, /S\.gelen\.kanal=ks\.value;suzYaz\(\);listeBastan\(\)/);
-  assert.match(p, /S\.tum\.bot=bs\.value;suzYaz\(\);listeBastan\(\)/);
+  assert.match(p, /S\.tum\.bot=bs\.value;secimBaslik\(bs\);suzYaz\(\);listeBastan\(\)/);
+  // inceleme: EN tekil ("1 filter on"), TR aynı
+  for (const [, en] of DIL) {
+    const s1 = kur({ en, gelen: { kanal: "ig" } }); s1.R.suzB = new El("button"); s1.suzYaz();
+    assert.equal(s1.R.suzB.ad(), en ? "Filter, 1 filter on" : "Süz, 1 süzgeç seçili");
+  }
+});
+
+test("C13 inceleme: uzun bot adı kapalı seçicide kesilirse seçili adın tamamı ipucunda (title); 'Tüm botlar'da ipucu yok", () => {
+  const sb = new Function(fonk("secimBaslik") + "return secimBaslik;")();
+  const sel = new El("select"); sel.options = [{ text: "Tüm botlar" }, { text: "Çok uzun bir bot adı · ornek-alan-adi.com.tr" }];
+  sel.value = "7"; sel.selectedIndex = 1; sb(sel);
+  assert.equal(sel.title, "Çok uzun bir bot adı · ornek-alan-adi.com.tr");
+  sel.value = ""; sel.selectedIndex = 0; sel.title = "x"; sel.setAttribute("title", "x"); sb(sel);
+  assert.equal(sel.getAttribute("title"), null);
+  assert.match(fonk("listePaneCiz"), /bs\.value=S\.tum\.bot;secimBaslik\(bs\);/);
 });
 
 /* ---------- C1-3 Cevap bekliyor ---------- */
@@ -225,8 +240,14 @@ test("C1-4: devam varken sonuçsuz arama 'Yüklenen {n} konuşmada bulunamadı' 
   // devam yoksa eski metin
   const s2 = kur({ gelen: { ara: "zzzz", liste: [{ id: 1 }], devam: false } });
   assert.equal(s2.bosDurum().hepsi((x) => x.tagName === "P")[0].textContent, "Aramana uyan konuşma yok.");
-  // altta ikinci "Daha fazla göster" çıkmaz
-  assert.match(fonk("konusmaListeCiz"), /if\(S\.gelen\.devam&&!\(!l\.length&&araYuklenende\(\)\)\)R\.konDaha/);
+  // altta ikinci düğme çıkmaz; alttaki düğme de aynı adı taşır (inceleme: tek ad "Daha fazlasını yükle")
+  const kc = fonk("konusmaListeCiz");
+  assert.match(kc, /if\(S\.gelen\.devam&&!\(!l\.length&&araYuklenende\(\)\)\)R\.konDaha\.appendChild\(dugme\('btn-cizgi btn-kucuk',T\('Daha fazlasını yükle','Load more'\)/);
+  assert.match(fonk("leadTabloCiz"), /R\.leadDaha\.appendChild\(dugme\('btn-cizgi',T\('Daha fazlasını yükle','Load more'\)/);
+  assert.doesNotMatch(KOD, /'Daha fazla göster'|'Show more'/);
+  // inceleme: canlı bölge "0 sonuç" değil görünür metni duyurur
+  assert.match(kc, /if\(R\.araN\)R\.araN\.textContent=!q\?'':!l\.length&&araYuklenende\(\)\?yukBulunamadi\(\):f\(T\('\{n\} sonuç','\{n\} results'\),\{n:l\.length\}\);/);
+  assert.match(fonk("bosDurum"), /h\('p',\{text:yukBulunamadi\(\)\}\)/);
 });
 
 test("C1-4: sunucu araması (C5) tek noktada bekler — ARA_SUNUCU kapalı; açılınca 'ara' filtreSorgu'ya girer, arama listeyi baştan ister", () => {
@@ -250,13 +271,79 @@ test("C1-4: sunucu araması (C5) tek noktada bekler — ARA_SUNUCU kapalı; aç�
 /* ---------- C3-2 / C3-4 lead'ler ---------- */
 test("C3-2: lead satırında 'Konuşmayı aç' (konusma_id varsa); Bu bot görünümüne geçer, segment güncellenir, konuşma açılır, odak kaybolmaz", () => {
   const t = fonk("leadTabloCiz");
-  assert.match(t, /var kon=x\.konusma_id\?dugme\('btn-metin btn-kucuk cb-lead-konusma',T\('Konuşmayı aç','Open conversation'\),function\(\)\{leadKonusmaAc\(x\.konusma_id\)\},\{ik:'sohbet'\}\):null;/);
+  assert.match(t, /var kon=x\.konusma_id\?dugme\('btn-metin btn-kucuk cb-lead-konusma',T\('Konuşmayı aç','Open conversation'\),function\(b\)\{leadKonusmaAc\(x,b,sel\)\},\{ik:'sohbet'\}\):null;/);
   assert.match(t, /if\(kon\)kon\.appendChild\(sr\(': '\+\(x\.ad\|\|x\.eposta\|\|x\.telefon\|\|'lead'\)\)\);/, "aynı adlı düğmeler satır adıyla ayrışır");
   assert.match(t, /h\('td',\{class:'cb-td-sil'\},h\('span',\{class:'cb-lead-eylem'\},kon,sil\)\)/);
   const a = fonk("leadKonusmaAc");
-  assert.match(a, /querySelector\('input\[name="cb-gelen-gor"\]\[value="konusmalar"\]'\);if\(x\)x\.checked=true;\s*gorSec\('konusmalar'\);konusmaSec\(\{id:id\}\);/);
+  assert.match(a, /S\.gelen\.durum='';S\.gelen\.liste=\[\];S\.gelen\.devam=false;\s*var x=R\.gelenUst&&R\.gelenUst\.querySelector\('input\[name="cb-gelen-gor"\]\[value="konusmalar"\]'\);if\(x\)x\.checked=true;\s*gorSec\('konusmalar'\);konusmaSec\(\{id:id\}\);/);
   assert.match(a, /if\(odakKayip\(\)&&R\.detayPane\)\{R\.detayPane\.setAttribute\('tabindex','-1'\);R\.detayPane\.focus\(\)\}/);
   assert.match(KURAL, /\.cb-lead-eylem\{display:flex;align-items:center;justify-content:flex-end;gap:var\(--s1\)\}/);
+});
+
+/* inceleme: 90 günlük temizlik konuşmayı siler ama lead konusma_id'yi tutar → önce konuşma istenir; yoksa lead listesinde kalınır */
+function leadAcKur(cevap) {
+  const k = { gor: [], sec: [], uyari: [], hata: [], mesgul: [] };
+  const S = { bot: { id: 5 }, gelen: { gor: "leadler", durum: "bekleyen", liste: [{ id: 1 }], devam: true } };
+  const R = { gelenUst: null, detayPane: null };
+  let bekle; const istek = (yol) => { k.yol = yol; return { then(fn) { bekle = () => fn(cevap); } }; };
+  const fn = new Function("d", "T", "S", "R", "api", "istek", "eylemHata", "geriBildir", "gorSec", "konusmaSec", "odakKayip",
+    fonk("leadKonusmaAc") + "return leadKonusmaAc;");
+  const ac = fn(DOC, (tr) => tr, S, R, { mesgul: (b, m) => { k.mesgul.push(m); return () => k.mesgul.push("bitti"); } }, istek,
+    (j) => k.hata.push(j), (m, t) => k.uyari.push([m, t]), (v) => { k.gor.push(v); S.gelen.gor = v; }, (x) => k.sec.push(x), () => false);
+  return { ac, k, S, coz: () => bekle() };
+}
+test("C13 inceleme: 'Konuşmayı aç' önce konuşmayı ister — silinmişse lead listesinde kalır, düğme kalkar, odak durum seçicisine; varsa 'Tümü' süzgeciyle açar", () => {
+  // silinmiş (404)
+  {
+    const s = leadAcKur({ ok: false, error: "bulunamadi" });
+    const td = new El("span"), b = td.appendChild(new El("button")), sel = new El("select");
+    b.isConnected = true; b.remove = () => td.removeChild(b); sel.isConnected = true;
+    const ld = { konusma_id: 31 };
+    s.ac(ld, b, sel);
+    assert.equal(s.k.yol, "/gen/bot/5/konusma/31");
+    assert.deepEqual(s.k.mesgul, ["Açılıyor…"]);
+    s.coz();
+    assert.equal(ld.konusma_id, null, "yeniden çizimde düğme çıkmaz");
+    assert.equal(td.children.length, 0, "düğme kalktı");
+    assert.equal(DOC.activeElement, sel, "odak satırda kalır");
+    assert.deepEqual(s.k.gor, [], "görünüm değişmez");
+    assert.equal(s.k.uyari[0][1], "uyari");
+    assert.match(s.k.uyari[0][0], /artık yok/);
+  }
+  // başka hata: genel hata yolu, görünüm değişmez
+  {
+    const s = leadAcKur({ ok: false, error: "sunucu" });
+    const b = new El("button"); b.isConnected = true;
+    const ld = { konusma_id: 31 };
+    s.ac(ld, b, null); s.coz();
+    assert.equal(s.k.hata.length, 1); assert.equal(ld.konusma_id, 31); assert.deepEqual(s.k.gor, []);
+  }
+  // var: durum "Tümü", liste baştan, Bu bot + konuşma açılır
+  {
+    const s = leadAcKur({ ok: true, konusma: { id: 31 } });
+    const b = new El("button"); b.isConnected = true;
+    s.ac({ konusma_id: 31 }, b, null); s.coz();
+    assert.equal(s.S.gelen.durum, ""); assert.deepEqual(s.S.gelen.liste, []); assert.equal(s.S.gelen.devam, false);
+    assert.deepEqual(s.k.gor, ["konusmalar"]); assert.deepEqual(s.k.sec, [{ id: 31 }]);
+  }
+  // yanıt gelmeden görünüm değiştiyse hiçbir şey yapmaz
+  {
+    const s = leadAcKur({ ok: true });
+    const b = new El("button"); b.isConnected = true;
+    s.ac({ konusma_id: 31 }, b, null); s.S.gelen.gor = "konusmalar"; s.coz();
+    assert.deepEqual(s.k.gor, []); assert.deepEqual(s.k.sec, []);
+  }
+});
+
+test("C13 inceleme: kart görünümünde (≤700) lead eylemleri kartın altında — adın üstüne binmez; Süz paneli 320'de taşmaz; tekerlek çip şeridini yatay kaydırır", () => {
+  const m = blok("@media (max-width:700px)");
+  assert.match(m, /\.cb-tablo td\.cb-td-sil\{display:block;padding:var\(--s1\) var\(--s3\) 0\}/);
+  assert.doesNotMatch(m, /cb-td-sil\{position:absolute/);
+  assert.match(m, /\.cb-tablo td\.cb-td-sil \.cb-lead-konusma\{margin-inline-end:auto\}/);
+  assert.match(KURAL, /\.cb-suz-panel\{[^}]*min-width:min\(280px,calc\(100vw - 40px\)\);max-width:min\(360px,calc\(100vw - 40px\)\);/);
+  const c = fonk("cipKaydir");
+  assert.match(c, /s\.addEventListener\('wheel',function\(e\)\{if\(e\.ctrlKey\|\|!e\.deltaY\|\|Math\.abs\(e\.deltaX\)>=Math\.abs\(e\.deltaY\)\|\|s\.scrollWidth<=s\.clientWidth\)return;/);
+  assert.match(c, /if\(s\.scrollLeft!==o\)e\.preventDefault\(\)\},\{passive:false\}\)/);
 });
 
 test("C3-4: lead süzgeci konuşma süzgeciyle aynı çip bileşeni (Yeni çipinde sayı); araç çubuğu dikeyde ortalı", () => {
@@ -280,12 +367,12 @@ test("Değişmeyen: sunucu filtre değerleri ve sorgu adları, okunmamış/bekle
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f39, chatbot.js f42 (C13), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f40, chatbot.js f43 (C13), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f39"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f42" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f40"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f43" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-8])"|chatbot\.js\?v=f(2\d|3\d|4[01])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3\d)"|chatbot\.js\?v=f(2\d|3\d|4[012])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }

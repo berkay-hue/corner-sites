@@ -558,7 +558,7 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-suz{flex:none}
 .cb-kok .cb-suz-b{gap:var(--s1b);white-space:nowrap}
 @media (max-width:768px),(pointer:coarse){.cb-kok .cb-suz-b{min-height:var(--dokunma)}}
-.cb-suz-panel{display:grid;gap:var(--s3);width:max-content;min-width:min(280px,calc(100vw - 32px));padding:var(--s3)}
+.cb-suz-panel{display:grid;gap:var(--s3);width:max-content;min-width:min(280px,calc(100vw - 40px));max-width:min(360px,calc(100vw - 40px));padding:var(--s3)} /* C13 inceleme: 320'de sağa hizalı panel solda taşmaz */
 .cb-suz-panel .ck-alan{margin:0}
 .cb-kok .cb-suz-panel .ck-secim>.ck-girdi{width:100%;color:var(--ink);font:var(--cb-fk)} /* kabuk select{font:inherit;color:inherit} kit .ck-girdi'yi ezer */
 @media (max-width:768px),(pointer:coarse){.cb-kok .cb-suz-panel .ck-secim>.ck-girdi{min-height:var(--dokunma);font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}}
@@ -833,8 +833,10 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
   .cb-tablo tr{position:relative;margin-bottom:var(--s2);padding:var(--s2) 0;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
   .cb-tablo td{display:grid;grid-template-columns:minmax(80px,30%) minmax(0,1fr);gap:var(--s2);height:auto;padding:var(--s1) var(--s3);border:0}
   .cb-tablo td::before{content:attr(data-et);color:var(--ink3);font:var(--cb-fi);font-weight:var(--w-600)}
-  .cb-tablo td.cb-td-sil{position:absolute;top:var(--s1);right:var(--s1);display:block;width:auto;padding:0}
+  .cb-tablo td.cb-td-sil{display:block;padding:var(--s1) var(--s3) 0} /* C13 inceleme: eylemler kartın altında, adın üstüne binmez */
   .cb-tablo td.cb-td-sil::before{content:none}
+  .cb-tablo td.cb-td-sil .cb-lead-eylem{width:100%}
+  .cb-tablo td.cb-td-sil .cb-lead-konusma{margin-inline-end:auto} /* [Konuşmayı aç] solda, sil sağ uçta */
   .cb-td-not{max-width:none}
 }
 
