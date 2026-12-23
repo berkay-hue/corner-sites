@@ -105,10 +105,11 @@
   function kokRol() {   // iki içerik de yalnız şerit görünürken sekme paneli (kit ilk bağlamada tabindex=0 koyar; şerit gizliyse geri alınır)
     var n = seritEl();
     if (!n) return;
+    var gor = n.hidden === false && !(typeof n.hasAttribute === 'function' && n.hasAttribute('data-vp-on'));   // AX19: iskelet şerit (inert) sekme sayılmaz
     [['aivideo-kok', 'avs-ai-video'], ['avp-panel', 'avs-viral-pro']].forEach(function (x) {
       var e = d.getElementById(x[0]), vp = x[0] === 'avp-panel';
       if (!e || typeof e.setAttribute !== 'function') return;
-      if (n.hidden === false) { e.setAttribute('role', 'tabpanel'); e.setAttribute('aria-labelledby', x[1]); e.setAttribute('tabindex', '0'); if (vp) e.removeAttribute('aria-label'); }
+      if (gor) { e.setAttribute('role', 'tabpanel'); e.setAttribute('aria-labelledby', x[1]); e.setAttribute('tabindex', '0'); if (vp) e.removeAttribute('aria-label'); }
       else { e.removeAttribute('role'); e.removeAttribute('aria-labelledby'); e.removeAttribute('tabindex'); if (vp) e.setAttribute('aria-label', 'Viral Pro'); }   // sahipsiz panel ve fazladan Tab durağı yok
     });
   }
@@ -307,6 +308,7 @@
       if (ad !== simdi) sec(ad, 'it');
     });
     d.addEventListener('DOMContentLoaded', kokRol);   // kit bağlamasından sonra (kit dinleyicisi önce kuruldu)
+    d.addEventListener('smc:viralpro', kokRol);   // AX19: hak-cip iskeleti kaldırınca (hata yanıtı dahil) kök rolü şeride uyar
     d.addEventListener('avp-hazir', hazirIsaret);
     d.addEventListener('visibilitychange', function () { if (d.visibilityState !== 'hidden') hazirKaldir(); });
   }

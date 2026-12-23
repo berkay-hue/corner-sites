@@ -1066,9 +1066,10 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 /* ---------- AX19: Pro ön bilgisiyle şerit iskeleti (yeni sekme) ----------
    hak-cip.js, oturum ipucu olmayan yeni sekmede son bilinen Pro durumu (localStorage smc-viralpro) + oturum varsa şeridi [data-vp-on]
    kipinde açar (inert + aria-hidden: tıklanmaz, odak almaz, okunmaz). Şerit gerçek ölçüsünde yer tutar (not satırı sararsa da aynı boy),
-   ad ve not kit .ck-iskelet görünümünde (aynı token'lar, ck-parilti); seçili sekme çizgisi /gen/quota doğrulamasına kadar yok.
+   ad ve not kit .ck-iskelet görünümünde (aynı token'lar, ck-parilti); seçili sekme çizgisi /gen/quota doğrulamasına kadar yok
+   (yüksek kontrastta da: sekme alt çizgisi Canvas).
    Yanıt kipi kaldırır: Pro varsa aynı yerde gerçek şerit, yoksa şerit gizlenir. */
 .av-serit[data-vp-on] .ck-sekme,.av-serit[data-vp-on] .ck-sekme[aria-selected="true"]{border-bottom-color:transparent}
 .av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{color:transparent;border-radius:var(--ck-r-sm);background:linear-gradient(90deg,var(--ck-skeleton) 0%,var(--ck-skeleton-hi) 50%,var(--ck-skeleton) 100%);background-size:200% 100%;animation:ck-parilti var(--ck-dongu-parilti) linear infinite}
 @media (prefers-reduced-motion:reduce){.av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{animation:none}}
-@media (forced-colors:active){.av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{forced-color-adjust:none;color:GrayText;background:GrayText}}
+@media (forced-colors:active){.av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{forced-color-adjust:none;color:GrayText;background:GrayText}.av-serit[data-vp-on] .ck-sekme{forced-color-adjust:none;border-bottom-color:Canvas}}

@@ -111,12 +111,55 @@ test("AX19 vp-kapi ve Viral kuralları değişmedi: ipucu yalnız sessionStorage
   assert.ok(kes(HAK, "function vp(").includes("vpOn(false);"), "her yanıtta (hata dahil) kip kalkar");
 });
 
+/* İnceleme 1–2: iskelet şerit (data-vp-on) sekme sayılmaz; hak-cip iskeleti kaldırınca (hata yanıtı dahil) smc:viralpro → kokRol */
+function kapiBaglam() {
+  const oge = serit(); oge.hidden = true;
+  const kok = serit(), panel = serit(); const dinle = {};
+  const d = { querySelector: (s) => (s === ".av-serit" ? oge : null), getElementById: (i) => ({ "aivideo-kok": kok, "avp-panel": panel })[i] || null,
+    querySelectorAll: () => [oge], dispatchEvent: (e) => { (dinle[e.type] || []).forEach((f) => f(e)); }, addEventListener: (t, f) => { (dinle[t] = dinle[t] || []).push(f); } };
+  class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail; } }
+  const c = { d, H: {}, sessionStorage: depo(), localStorage: depo({ "smc-viralpro": "1", "smc-oturum": TOK }), CustomEvent, oge, kok, panel, dinle };
+  vm.createContext(c);
+  const satir = (re) => { const m = HAK.match(re); assert.ok(m, String(re)); return m[0]; };
+  vm.runInContext([satir(/^var VPK='smc-viralpro';$/m), "var AVK='smc-aivideo';", kes(HAK, "function vpLink("), kes(HAK, "function vpOn("), kes(HAK, "function vp("), kes(HAK, "function tok("),
+    kes(VPK, "function seritEl("), kes(VPK, "function kokRol("),
+    "d.addEventListener('DOMContentLoaded', kokRol); d.addEventListener('smc:viralpro', kokRol);"].join("\n"), c);
+  return c;
+}
+test("AX19 inceleme: iskelet şeritte kök sekme paneli değil; hata yanıtında iskelet kalkınca kökte rol/tabindex kalmaz; Pro onayında rol gelir", () => {
+  assert.ok(VPK.includes("d.addEventListener('smc:viralpro', kokRol);"), "vp-kapi smc:viralpro olayında kök rolünü yeniler");
+  assert.ok(kes(VPK, "function kokRol(").includes("n.hasAttribute('data-vp-on')"), "iskelet şerit görünür sayılmaz");
+  /* iskelet: DOMContentLoaded'da kök tabpanel değil (sahipsiz panel ve Tab durağı yok) */
+  const c = kapiBaglam();
+  c.vpOn(true); c.kok.at = { role: "tabpanel", "aria-labelledby": "avs-ai-video", tabindex: "0" };   // kit ilk bağlamada koymuş olsun
+  c.d.dispatchEvent({ type: "DOMContentLoaded" });
+  assert.deepEqual(c.kok.at, {}, "iskelet sırasında kök sekme paneli değil");
+  assert.equal(c.panel.at["aria-label"], "Viral Pro");
+  /* /gen/quota 500: hak-cip vp(null) iskeleti kaldırır + olay → kök temiz */
+  c.vp(null);
+  assert.equal(c.oge.hidden, true); assert.deepEqual(c.kok.at, {}, "hata yolunda kökte rol/aria-labelledby/tabindex yok");
+  assert.equal(c.localStorage.m["smc-viralpro"], "1", "hata bayrağa dokunmaz");
+  /* hata önce iskelet DOMContentLoaded'dan sonra kalkarsa da (kit rol koymuş olsa bile) olay temizler */
+  const h = kapiBaglam(); h.vpOn(true); h.kok.at = { role: "tabpanel", "aria-labelledby": "avs-ai-video", tabindex: "0" };
+  h.vp(null);
+  assert.deepEqual(h.kok.at, {});
+  /* Pro onayı: gerçek şerit → kök sekme paneli */
+  const p = kapiBaglam(); p.vpOn(true); p.d.dispatchEvent({ type: "DOMContentLoaded" });
+  p.vp(PRO);
+  assert.equal(p.oge.hidden, false); assert.deepEqual(p.oge.at, {});
+  assert.deepEqual(p.kok.at, { role: "tabpanel", "aria-labelledby": "avs-ai-video", tabindex: "0" });
+  assert.deepEqual(p.panel.at, { role: "tabpanel", "aria-labelledby": "avs-viral-pro", tabindex: "0" });
+  /* Pro'suz yanıt: şerit kapanır, kök temiz */
+  const n = kapiBaglam(); n.vpOn(true); n.vp({ aivideo: true });
+  assert.equal(n.oge.hidden, true); assert.deepEqual(n.kok.at, {});
+});
+
 test("AX19 çıkış: smc-viralpro iki YEREL_TAM'da; yerelTemizle iki depodan da siler", () => {
   for (const [ad, src] of [["smc-hesap.js", HESAP], ["ust-hesap.js", UST]]) {
     const m = src.match(/var YEREL_ON=(\[[^\]]*\]),YEREL_TAM=(\[[^\]]*\]);/);
     assert.ok(m, ad);
     assert.ok(vm.runInNewContext(m[2]).includes("smc-viralpro"), ad);
-    const anahtar = (o) => { const k = Object.keys(o.m); return { get length() { return Object.keys(o.m).length; }, key: (i) => Object.keys(o.m)[i] ?? null, removeItem: o.removeItem, getItem: o.getItem }; };
+    const anahtar = (o) => { return { get length() { return Object.keys(o.m).length; }, key: (i) => Object.keys(o.m)[i] ?? null, removeItem: o.removeItem, getItem: o.getItem }; };
     const l = depo({ "smc-viralpro": "1", "smc-oturum": TOK, "smc-anon": "x" }), s = depo({ "smc-viralpro": "1", "smc-aivideo": "1" });
     const window = { localStorage: anahtar(l), sessionStorage: anahtar(s) };
     vm.runInNewContext(m[0] + "\n" + kes(src, "function yerelTemizle(){") + "\n" + kes(src, "function depo(k){") + "\nyerelTemizle();", { window });
@@ -133,7 +176,7 @@ test("AX19 aivideo.css: iskelet kipi kit .ck-iskelet görünümünde, seçili ç
   assert.ok(b.includes('.av-serit[data-vp-on] .ck-sekme,.av-serit[data-vp-on] .ck-sekme[aria-selected="true"]{border-bottom-color:transparent}'));
   assert.ok(b.includes(".av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{color:transparent;border-radius:var(--ck-r-sm);background:linear-gradient(90deg,var(--ck-skeleton) 0%,var(--ck-skeleton-hi) 50%,var(--ck-skeleton) 100%);background-size:200% 100%;animation:ck-parilti var(--ck-dongu-parilti) linear infinite}"));
   assert.ok(b.includes("@media (prefers-reduced-motion:reduce){.av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{animation:none}}"));
-  assert.ok(b.includes("@media (forced-colors:active){.av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{forced-color-adjust:none;color:GrayText;background:GrayText}}"));
+  assert.ok(b.includes("@media (forced-colors:active){.av-serit[data-vp-on] .av-serit-ad,.av-serit[data-vp-on] .av-serit-not{forced-color-adjust:none;color:GrayText;background:GrayText}.av-serit[data-vp-on] .ck-sekme{forced-color-adjust:none;border-bottom-color:Canvas}}"), "yüksek kontrastta seçili çizgi de yok");
   const kod = b.replace(/\/\*[^]*?\*\//g, "");
   assert.equal(/#[0-9a-fA-F]{3,8}\b|!important|z-index|amber|accent/.test(kod), false);
   assert.equal(/height|margin|padding|display/.test(kod), false, "kip ölçü değiştirmez: şerit gerçek boyunda yer tutar");
