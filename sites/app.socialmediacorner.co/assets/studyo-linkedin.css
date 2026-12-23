@@ -421,8 +421,9 @@
 .li-yayin .li-yy-kuyruk-not[hidden]{display:none}
 /* genişte iki düğme yan yana kalır, not ikisinin altında sağa yaslı (DOM sırası değişmez: not Kuyrukta planla'nın ardında) */
 @media (min-width:769px){
-  .li-yayin .li-yy-eylem{display:grid;grid-template-columns:auto auto;grid-template-areas:"kq gb" "not not";justify-content:end;align-items:center;column-gap:var(--s2)}
+  .li-yayin .li-yy-eylem{display:grid;grid-template-columns:auto auto;grid-template-areas:"kq gb" "not not";justify-content:end;align-items:center;column-gap:var(--s2);row-gap:0}
   .li-yayin .btn.li-yy-kuyruk{grid-area:kq}
   .li-yayin .btn.li-yy-gonder{grid-area:gb}
-  .li-yayin .li-yy-kuyruk-not{grid-area:not;margin-top:var(--s2);text-align:end}
+  /* not gizliyken boş ikinci satır boşluk bırakmaz (row-gap 0, aralık notun margin-top'u); görününce sütunları genişletmez (contain) */
+  .li-yayin .li-yy-kuyruk-not{grid-area:not;margin-top:var(--s2);text-align:end;contain:inline-size}
 }

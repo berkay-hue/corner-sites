@@ -164,8 +164,9 @@ function basla(){
   var kq=el('a','btn btn-cizgi li-yy-kuyruk',T('Kuyrukta planla','Schedule in queue'));kq.hidden=true;
   var gb=dugme('btn-ana li-yy-gonder','yukle',T('LinkedIn’de paylaş','Share on LinkedIn'));
   /* L3 N2(b): kuyruk taslağı sunucudan açar; seçili sekmede elle değişiklik (düzenleme, kanca) varsa "Kuyrukta planla"nın hemen altında
-     tek satır (dar ekranda düğmenin altında; genişte eylem satırının altında, CSS order). Bağlantı satırı aria-describedby ile okur. */
-  var kqNot=el('p','ipucu li-yy-kuyruk-not',T('Elle yaptığın değişiklikler kuyruğa gitmez; önce Kopyala.','Your manual edits don’t go to the queue; copy the text first.'));kqNot.id=on+'kuyruk-not';kqNot.hidden=true;
+     tek satır (dar ekranda düğmenin altında; genişte iki düğmenin altında, grid alanı "not"; DOM sırası değişmez). Bağlantı satırı
+     aria-describedby ile okur. Metin kancayı da kapsar ("Elle yaptığın…" değil): kuyruk kayıtlı taslağı açar. */
+  var kqNot=el('p','ipucu li-yy-kuyruk-not',T('Kuyruk kayıtlı taslağı açar; buradaki değişiklikler oraya gitmez. Önce Kopyala.','The queue opens the saved draft; changes made here don’t carry over. Copy first.'));kqNot.id=on+'kuyruk-not';kqNot.hidden=true;
   ey.appendChild(kq);ey.appendChild(kqNot);ey.appendChild(gb);kart.appendChild(ey);
   var cikti=el('div','not li-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;kart.appendChild(cikti);
   var hz=el('div','li-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
@@ -349,8 +350,8 @@ function basla(){
       hizliYaz(dosya,dosya?null:foto,kopyalandi);
       var m=kopyalandi?T('LinkedIn paylaşım sayfası yeni sekmede açıldı; metni yapıştırıp paylaş.','The LinkedIn share page opened in a new tab; paste the text and post.')
         :T('LinkedIn paylaşım sayfası yeni sekmede açıldı; metni “Metni kopyala” düğmesiyle kopyalayıp yapıştır.','The LinkedIn share page opened in a new tab; copy the text with the “Copy the text” button, then paste it.');
-      /* L3 C2-3 tek duyuru: uyarı varsa görünür çıktı (role=status) duyurur, S.durum tekrar çağrılmaz */
-      if(uyari)ciktiYaz([uyari],'uyari');else S.durum(m);
+      /* L3 C2-3 tek duyuru: uyarı varsa görünür çıktı (role=status) ana bilgiyle birlikte tek seferde duyurur, S.durum çağrılmaz */
+      if(uyari)ciktiYaz([m,' ',uyari],'uyari');else S.durum(m);
     }
     if(!ek){bitti(null,null);return}
     k.ekDosya().then(function(dosya){

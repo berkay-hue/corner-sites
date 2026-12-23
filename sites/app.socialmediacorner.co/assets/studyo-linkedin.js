@@ -122,9 +122,9 @@ var KAT=210,LI_MAX=3000;
 var ACI={hikaye:T('Hikâye','Story'),liste:T('Liste','List'),gorus:T('Görüş','Opinion')};
 var TON={samimi:T('Samimi','Friendly'),profesyonel:T('Profesyonel','Professional'),ogretici:T('Öğretici','Educational'),cesur:T('Cesur','Bold')};
 /* ek: sekme başına medya eki başvurusu {id,tur,ad,mime,boyut,sure,sayfa,en,boy,kaynak} (dosyanın kendisi IndexedDB'de) */
-/* L3: onceki[i] sekme başına geri al anlığı {text,ton,tid,sunucu}; gt[i] o sekmenin açık "Geri al" toast'u; ilk[i] üretimdeki metin (sekme işareti);
+/* L3: onceki[i] sekme başına geri al anlığı {text,ton,tid,sunucu}; gt[i] o sekmenin açık "Geri al" toast'u (aynı anda en çok biri); kt son Kopyala toast'u; ilk[i] üretimdeki metin (sekme işareti);
    sunucu[i] sunucuda kayıtlı metin (üretim ya da kimlikli refine; elle düzenleme/kanca değil → kuyruk notu); rfI: sürmekte olan refine'ın sekmesi */
-var st={ds:[],i:0,acik:false,duzen:false,onceki:[],gt:[],ilk:[],sunucu:[],rfI:null,dzOnce:null,mesgul:false,q:null,tids:[],ek:[null,null,null],tonlar:[]};
+var st={ds:[],i:0,acik:false,duzen:false,onceki:[],gt:[],kt:null,ilk:[],sunucu:[],rfI:null,dzOnce:null,mesgul:false,q:null,tids:[],ek:[null,null,null],tonlar:[]};
 /* görsel işi: no (iş sayacı), ac (AbortController), konu, tek (deneme: 1 görsel), ds (fotoğraflar), i, foto (gösterilen), dr (yuk|hazir|hata|kaldir), hata, kod */
 var g={no:0,ac:null,konu:'',tek:false,ds:[],i:0,foto:null,dr:'',hata:'',kod:'',kapsam:'',kirik:0};
 var secim=null,gIs=null;
@@ -206,38 +206,51 @@ function not(m,tur){var e=$('#cubuk-not');e.textContent=m||'';e.className='st-cu
 
 /* ---- L3: tek duyuru + Geri al toast'u + düzenleme izi ----
    Geri alınabilir işler (Kısalt/Uzat/Ton, kanca, elle düzenleme) kit ck.toast({eylem:'Geri al'}) ile bildirilir: toast kendi canlı bölgesiyle
-   duyurur, aynı olay için #cubuk-not ya da S.durum yazılmaz. Eylemli toast kendiliğinden kapanmaz, Esc zincirindedir (kit). Geri al sekme
-   başınadır (st.onceki[i]); aynı sekmede yeni iş eski toast'u kapatır, yeni sonuç hepsini kapatır. Kalıcı #li-geri düğmesi yok. */
+   duyurur, aynı olay için #cubuk-not ya da S.durum yazılmaz. Eylemli toast kendiliğinden kapanmaz, Esc zincirindedir (kit). Geri al
+   sekmeye bağlıdır (st.onceki[i]); aynı anda tek Geri al toast'u (yeni iş öncekini kapatır), yeni sonuç ve Temizle onu da kapatır. Kalıcı #li-geri düğmesi yok. */
 var KALEM=[['path',{d:'M12 20h9'}],['path',{d:'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'}]];
 function duzenlendiMi(n){var x=st.ds[n];return !!x&&typeof st.ilk[n]==='string'&&x.text!==st.ilk[n]}
 /* N2(b): seçili sekmenin metni sunucudaki taslaktan farklı mı (kuyruk taslağı sunucudan okur; elle değişiklik oraya gitmez) */
 function sunucudanFarkli(n){var x=st.ds[n];return !!x&&typeof st.sunucu[n]==='string'&&x.text!==st.sunucu[n]}
 function anlik(n){return {text:st.ds[n].text,ton:st.tonlar[n],tid:st.tids[n],sunucu:st.sunucu[n]}}
-/* toast açılınca kit <html>'e --ck-toast-pay yazar (scroll-padding); odaktaki düğme toast'un altında kaldıysa en yakın konuma kaydırılır (WCAG 2.4.11) */
+/* odaktaki öğe toast'un altında kalmasın (WCAG 2.4.11): toast bölgesinin kutusu yerleşim bitince (iki kare sonra; giriş
+   animasyonu yalnız transform) ölçülür, öğe onunla yatayda çakışıp altına giriyorsa sayfa aradaki fark kadar kaydırılır */
+var rAF=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
+function gorunurTut(a){
+  var b=d.querySelector('.ck-toast-bolge');if(!a||a!==d.activeElement||!a.isConnected||!b||!b.querySelector('.ck-toast:not([data-cikis])'))return;
+  var tr=b.getBoundingClientRect(),ar=a.getBoundingClientRect(),fark=Math.ceil(ar.bottom+12-tr.top);
+  if(tr.height&&fark>0&&ar.right>tr.left&&ar.left<tr.right)window.scrollBy(0,fark)}
 function toastAc(o){var ck=window.ck,api=null;if(ck&&typeof ck.toast==='function')api=ck.toast(o);else S.toast(o.metin);
-  var a=d.activeElement;if(api&&a&&a!==d.body&&typeof a.scrollIntoView==='function')try{a.scrollIntoView({block:'nearest'})}catch(e){}
+  var a=d.activeElement;if(api&&a&&a!==d.body)rAF(function(){rAF(function(){gorunurTut(a)})});
   return api}
+/* sekme adı ("Hikâye"); bilinmeyen açıda boş (genel metin kullanılır) */
+function sekmeAd(n){var x=st.ds[n];return x&&ACI[x.angle]||''}
 function geriKapat(n){var t=st.gt[n];st.gt[n]=null;if(t&&t.kapat)t.kapat()}
 function geriHepsiKapat(){for(var n=0;n<st.gt.length;n++)geriKapat(n);st.onceki=[];st.gt=[]}
+/* aynı anda tek Geri al toast'u: yeni geri alınabilir iş (hangi sekmede olursa olsun) öncekini kapatır; geri al yalnız son işi döndürür.
+   Anlık sekmeye bağlıdır (st.onceki[n]): sekme değişse de toast açık kalır ve doğru sekmeyi geri alır. */
 function geriSun(n,once,metin,odak){
-  geriKapat(n);st.onceki[n]=once;
+  for(var m=0;m<st.gt.length;m++){geriKapat(m);st.onceki[m]=null}
+  st.onceki[n]=once;
   var api=toastAc({metin:metin,tur:'basari',eylem:T('Geri al','Undo'),eylemFn:function(){geriAl(n,api)},odakGeri:odak||null});
   st.gt[n]=api;
 }
 function geriAl(n,api){
   var o=st.onceki[n];if(!o||!st.ds[n]||st.gt[n]!==api)return;
   if(st.duzen)duzenBitir();
+  /* kimlik değişmediyse (elle düzenleme, kanca) kayıt satırı ve hakem kutusu yeniden çizilmez: ikinci canlı bölge yazılmaz, odak kaybolmaz */
+  var tidDegisti=st.tids[n]!==o.tid;
   st.ds[n].text=o.text;st.tonlar[n]=o.ton;st.tids[n]=o.tid;st.sunucu[n]=o.sunucu;st.onceki[n]=null;st.gt[n]=null;
   /* taslak kimliği eskiye dönmüş olabilir: medya başvurusu yeni duruma göre yeniden yazılır */
-  ekKaliciHepsi();
-  if(n!==st.i)sec(n,false);else{st.acik=true;sekmeYaz();govdeYaz();olcuYaz();tonYaz();S.planlaYaz(st.tids[n])}
+  if(tidDegisti)ekKaliciHepsi();
+  if(n!==st.i)sec(n,false);else{st.acik=true;sekmeYaz();govdeYaz();olcuYaz();tonYaz();if(tidDegisti)S.planlaYaz(st.tids[n])}
   S.durum(T('Geri alındı.','Undone.'));
 }
 
 /* düzenleme: kartın içinde textarea; bitince karta geri döner. L1 B3-3: düğmede aria-pressed yok, yalnız etiket değişir (Düzenle ↔ Bitti) */
 function duzenBasla(){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle');
-  /* L3 B3-2: düzenleme öncesi anlık (Bitti/Esc'de metin değiştiyse "Değişiklik kaydedildi · Geri al") */
+  /* L3 B3-2: düzenleme öncesi anlık (Bitti/Esc'de metin değiştiyse "Değişikliğin … uygulandı · Geri al") */
   st.dzOnce=st.ds[st.i]?{n:st.i,o:anlik(st.i)}:null;
   st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');
   ta.focus();
@@ -248,7 +261,9 @@ function duzenBitir(bildir){
   if(st.ds[st.i])st.ds[st.i].text=ta.value;
   st.duzen=false;ta.hidden=true;g.hidden=false;b.lastChild.textContent=T('Düzenle','Edit');
   st.acik=true;govdeYaz();olcuYaz();sekmeYaz();
-  if(bildir&&on&&on.n===st.i&&st.ds[st.i]&&st.ds[st.i].text!==on.o.text)geriSun(st.i,on.o,T('Değişiklik kaydedildi.','Change saved.'),b);
+  /* "uygulandı" (kaydedildi değil): elle değişiklik sayfa yenilenince ve kuyrukta kalmaz */
+  if(bildir&&on&&on.n===st.i&&st.ds[st.i]&&st.ds[st.i].text!==on.o.text){var a=sekmeAd(st.i);
+    geriSun(st.i,on.o,a?T('Değişikliğin '+a+' taslağına uygulandı.','Your change was applied to the '+a+' draft.'):T('Değişikliğin uygulandı.','Your change was applied.'),b)}
 }
 
 /* refine: üretim hakkı düşmez; gün içinde 9 düzenleme */
@@ -257,6 +272,9 @@ var RMESAJ={
   lengthen:[T('Uzatılıyor…','Lengthening…'),T('Uzatıldı.','Lengthened.')],
   tone:[T('Ton değiştiriliyor…','Changing the tone…'),T('Ton değişti.','Tone changed.')]
 };
+/* L3: Geri al toast'u hangi sekmeyi geri alacağını söyler ("Hikâye taslağı kısaltıldı."); açı adı yoksa kısa metin */
+function rfBitti(op,n){var a=sekmeAd(n);if(!a)return RMESAJ[op][1];
+  return op==='shorten'?T(a+' taslağı kısaltıldı.',a+' draft shortened.'):op==='lengthen'?T(a+' taslağı uzatıldı.',a+' draft lengthened.'):T(a+' taslağının tonu değişti.','Tone changed on the '+a+' draft.')}
 /* Faz 11 C4: sunucu hatası (5xx ya da tanınmayan yanıt) metne "(Kod: 503)" ekler; ağ hatası (status yok) kodsuz */
 function kodla(m,h){var H=window.ckHata,k=h&&h.status|0;if(!m||!(k>=500||(k>0&&(!h.kod||h.kod==='genel'))))return m;return H&&H.metin?H.metin(k,m):m+T(' (Kod: ',' (Code: ')+k+')'}
 function refineHata(h){
@@ -324,6 +342,9 @@ function aracYaz(){
   var hedef=k==='uzun'?'li-arac-durum-metin':'li-arac-not';
   araclar().forEach(function(b){dby(b,'li-arac-durum-metin',false);dby(b,'li-arac-not',false);dby(b,hedef,true);if(k)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')});
   $$('#li-tm [data-ton]').forEach(function(b){if(k)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')});
+  /* L3: bu sekmede Kısalt/Uzat/Ton sürerken Düzenle kilitli (sonuç elle yazılanı ezmesin); neden araç satırında */
+  var dz=$('#li-duzenle'),dk=!!st.mesgul&&st.rfI===st.i;
+  if(dz){if(dk)dz.setAttribute('aria-disabled','true');else dz.removeAttribute('aria-disabled');dby(dz,'li-arac-not',dk)}
   a.setAttribute('aria-busy',k==='mesgul'?'true':'false');
 }
 function arMesgul(m,btn,op){
@@ -353,14 +374,17 @@ function refine(op,ton,btn){
   S.refine(q).then(function(r){
     st.rfI=null;arMesgul(false);
     if(!r.text){rfHataGoster({kod:'llm_fail'},op,ton,btn);return}
+    /* bu sekmede düzenleme açıldıysa (otomatik kopya olmadı → metin seçili) sessizce kapanır; sonuç onun yerine yazılır */
+    if(st.duzen&&n===st.i)duzenBitir();
     st.ds[n].text=r.text;if(op==='tone')st.tonlar[n]=ton;
     /* oturumlu refine yeni taslak kimliği yazar (taslakId): sunucudaki metin artık bu */
     if(st.tids[n]!==once.tid)st.sunucu[n]=r.text;
     if(n===st.i){st.acik=true;govdeYaz();olcuYaz();tonYaz()}
     sekmeYaz();
-    /* tek duyuru: toast (kendi canlı bölgesi); #cubuk-not ve S.durum yazılmaz. Odak önce düğmeye (toast onu örtüyorsa kaydırılır) */
-    if(btn&&btn.focus)btn.focus();
-    geriSun(n,once,RMESAJ[op][1],btn);
+    /* tek duyuru: toast (kendi canlı bölgesi); #cubuk-not ve S.durum yazılmaz. Odak yalnız kaybolduysa düğmeye döner:
+       kullanıcı başka sekmede yazıyorsa (düzenleme alanı) odak çalınmaz */
+    var ak=d.activeElement;if(n===st.i&&btn&&btn.focus&&(!ak||ak===d.body||!ak.isConnected))btn.focus();
+    geriSun(n,once,rfBitti(op,n),btn);
   },function(h){st.rfI=null;arMesgul(false);rfHataGoster(h,op,ton,btn)});
 }
 /* B4-5: Ton menüsü kit açılırı; etiket seçili sekmenin tonunu söyler ("Ton: Samimi"), seçili öğe ✓ + kalın (renk nötr, CSS).
@@ -1240,11 +1264,12 @@ function kur(){
     if(st.duzen)duzenBitir();var t=metin(),b=this;
     /* L3 B6-1: etiket 2,4 sn "Kopyalandı ✓" (✓ yalnız görsel) + tek toast; #cubuk-not yazılmaz */
     S.kopyala(t,function(){S.olay('copy_ok');var sp=b.lastChild,ok=el('span','li-kopya-ok',' ✓');ok.setAttribute('aria-hidden','true');sp.textContent=T('Kopyalandı','Copied');sp.appendChild(ok);
-      not('');toastAc({metin:T('Kopyalandı. LinkedIn’de yeni gönderiye yapıştır.','Copied. Paste it into a new LinkedIn post.'),tur:'basari'});
+      /* art arda basınca toast birikmez: öncekini kapatıp yenisini açar (aynı metin yeniden okunur) */
+      not('');if(st.kt&&st.kt.kapat)st.kt.kapat();st.kt=toastAc({metin:T('Kopyalandı. LinkedIn’de yeni gönderiye yapıştır.','Copied. Paste it into a new LinkedIn post.'),tur:'basari'});
       clearTimeout(b.liZ);b.liZ=setTimeout(function(){sp.textContent=T('Kopyala','Copy')},2400)},
       function(){S.olay('copy_fb');duzenBasla();var ta=$('#li-duzen');ta.select();not(T('Otomatik kopyalanamadı. Metin seçili; Ctrl+C / ⌘C ile kopyala.','Couldn’t copy automatically. The text is selected; copy it with Ctrl+C / ⌘C.'),'uyari')});
   });
-  $('#li-duzenle').addEventListener('click',function(){if(st.duzen)duzenBitir(true);else duzenBasla()});
+  $('#li-duzenle').addEventListener('click',function(){if(st.duzen)duzenBitir(true);else if(this.getAttribute('aria-disabled')!=='true')duzenBasla()});
   $('#li-duzen').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();duzenBitir(true);$('#li-duzenle').focus()}});
   $('#li-duzen').addEventListener('input',function(){if(st.ds[st.i])st.ds[st.i].text=this.value;hataSil();olcuYaz()});
   $$('[data-op]').forEach(function(b){if(b.hasAttribute('data-ton'))return;b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;refine(b.getAttribute('data-op'),null,b)})});
@@ -1345,9 +1370,13 @@ S.kaydet({
   kancaUygula:function(k){var x=st.ds[st.i];if(!x||st.mesgul)return false;if(st.duzen)duzenBitir();
     var y=S.kancaDegis(x.text,k);if(y===x.text)return false;
     var once=anlik(st.i);x.text=y;st.acik=true;govdeYaz();olcuYaz();sekmeYaz();
-    /* L3 tek duyuru: bilgi + Geri al toast'ta; kabuğun ardından yazdığı aynı olay duyurusu (ckDuyur) bu tıklamanın sonunda iptal edilir */
-    geriSun(st.i,once,T('İlk satır değişti; puan ilk metne göredir.','First line replaced; the score is for the original text.'),null);
-    var D=window.ckDuyur;if(D&&typeof D.iptal==='function')Promise.resolve().then(function(){D.iptal()});
+    /* L3 tek duyuru: bilgi + Geri al toast'ta. Kabuk (değişmez) bu dönüşten sonra aynı olayı ckDuyur ile yazar; tıklamanın sonunda
+       (mikro görev) yalnız kibar bölgenin bekleyen yazımı ckDuyur('') ile düşürülür, acil bölgeye dokunulmaz. ckDuyur yoksa kabuk
+       #durum'a yazar ve bu iptal edilemez (ust-hesap.js bu sayfada her zaman yüklü). Geri al'dan sonra odak tıklanan kanca
+       düğmesine döner (kimlik değişmediği için hakem kutusu yeniden çizilmez). */
+    var od=d.activeElement&&d.activeElement!==d.body?d.activeElement:null;
+    geriSun(st.i,once,T('İlk satır değişti; puan ilk metne göredir.','First line replaced; the score is for the original text.'),od);
+    var D=window.ckDuyur;if(typeof D==='function')Promise.resolve().then(function(){D('')});
     return true},
   basla:kur
 });

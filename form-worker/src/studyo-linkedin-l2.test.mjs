@@ -104,7 +104,7 @@ function ortam(o = {}) {
   const toastlar = [];
   const c = {
     EN: !!o.en, LI_MAX: 3000, SAF, st, d: { createElementNS: (ns, t) => new E(t) }, document: { getElementById: () => null },
-    T: (a, b) => (o.en ? b : a), ACI: { hikaye: 1 }, localStorage: { getItem: () => '' },
+    T: (a, b) => (o.en ? b : a), ACI: { hikaye: 1 }, sekmeAd: () => '', localStorage: { getItem: () => '' },
     metin: () => st.ds[st.i].text, olcuSayi: (n) => (o.en ? n.toLocaleString('en-US') : String(n)),
     el: (tag, cls, txt) => { const e = new E(tag); if (cls) e.className = cls; if (txt != null) e.t = String(txt); return e; },
     $: (s) => ({ '#li-arac': D.arac, '#li-arac-not': D.not, '#li-arac-durum': D.kutu, '#li-duzen': D.duzen,
@@ -395,9 +395,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3 ?v: studyo-linkedin.css f20, .js f25, -yayin.js f7 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3 ?v: studyo-linkedin.css f21, .js f26, -yayin.js f8 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f20'], ['studyo-linkedin.js', 'f25'], ['studyo-linkedin-yayin.js', 'f7']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f21'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f8']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
