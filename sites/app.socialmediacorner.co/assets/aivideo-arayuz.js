@@ -714,21 +714,25 @@
     /* bar(p) → önizleme altındaki türev bölümü. AX14 (A 7.4c, yalnız görsel): iki ayrı grup.
        1) Geri bildirim: ♥ Beğen kalp ikon düğmesi (aria-label sabit, durum yalnız aria-pressed; kit ck-ipucu), film puan kartının
           yıldız satırındaki .av-puan-yan yuvasına taşınır (aivideo-puan.js; çubuk eklendikten sonraki görevde, yuvala()). Yuva yoksa
-          (puan modülü yüklenmedi) düğme bu bölümde kalır. Yıldız Beğen'i işaretlemez (ürün kararı §4-B2).
+          (puan modülü yüklenmedi) düğme başlığın üstünde kendi satırında kalır (yeni video eylemlerine karışmaz). Taşınınca boş kalan
+          satır, türev düğmesi de yoksa bütün çubuk gizlenir. İpucu kite sonradan bağlanır (role=tooltip, Esc sıfırlama).
+          Yıldız Beğen'i işaretlemez (ürün kararı §4-B2).
        2) "Bu projeden yeni video" başlıklı grup: Geliştir ve Benzerini yap (beğenilmeden kapalı; bağ aynı). Kredi sayısı aivideo_kredi'den.
        p = { id, baslik, imza?, begeni, degis(bool)?, gelistir?(), benzer?() } */
     function bar(p) {
       const k = el('div', 'av-turev-cubuk'); k.setAttribute('role', 'group');
       const b = el('button', 'btn btn-hafif av-begen'); b.type = 'button'; b.appendChild(ikon('kalp', 'av-ikon av-begen-ikon'));
       b.setAttribute('aria-label', T('Beğen', 'Like'));
-      const bk = el('span', 'ck-ipucu-kap av-begen-kap'); bk.appendChild(b); bk.appendChild(el('span', 'ck-ipucu av-begen-yazi', T('Beğen', 'Like')));
+      const bk = el('span', 'ck-ipucu-kap av-begen-kap'), bi = el('span', 'ck-ipucu av-begen-yazi', T('Beğen', 'Like')); bi.setAttribute('role', 'tooltip');
+      bk.appendChild(b); bk.appendChild(bi); const bs = el('div', 'av-turev-begen'); bs.appendChild(bk);
       const gl = p.gelistir ? dugme(etiket('gelistir'), 'btn-cizgi btn-kucuk av-gelistir-ac', () => p.gelistir(gl)) : null;
       const bz = p.benzer ? dugme(etiket('benzer'), 'btn-cizgi btn-kucuk av-benzer-ac', () => { if (durum) p.benzer(bz); }) : null;
       const ipB = el('span', 'ipucu av-begen-ipucu', T('Önce beğen', 'Like it first')); ipB.id = uid('bip');
       const h = el('h3', 'av-alt-baslik av-turev-baslik', T('Bu projeden yeni video', 'New video from this project')); h.id = uid('tvb');
       const sira = el('div', 'av-turev-sira');
-      if (gl || bz) { k.setAttribute('aria-labelledby', h.id); k.appendChild(h); } else k.setAttribute('aria-label', T('Beğen', 'Like'));
-      sira.appendChild(bk); if (gl) sira.appendChild(gl); if (bz) { sira.appendChild(bz); sira.appendChild(ipB); }
+      k.appendChild(bs);
+      if (gl || bz) { k.setAttribute('aria-labelledby', h.id); k.appendChild(h); } else { k.setAttribute('aria-label', T('Beğen', 'Like')); sira.hidden = true; }
+      if (gl) sira.appendChild(gl); if (bz) { sira.appendChild(bz); sira.appendChild(ipB); }
       k.appendChild(sira);
       const not = el('p', 'not not-hata av-turev-not'); not.hidden = true; k.appendChild(not);
       /* yuvala(y?) → Beğen ve hata notu geri bildirim satırına; y verilmezse çubuğun üst öğesinde film puan kartının yuvası aranır */
@@ -738,10 +742,10 @@
         if (!y || bk.parentNode === y) return false;
         y.appendChild(bk); y.appendChild(not);
         ipB.textContent = T('Önce yukarıdaki kalple beğen', 'Like it with the heart above first');
-        k.setAttribute('data-yuva', '');
+        k.setAttribute('data-yuva', ''); bs.hidden = true; if (!gl && !bz) k.hidden = true;
         return true;
       }
-      Promise.resolve().then(() => yuvala());
+      Promise.resolve().then(() => { yuvala(); const c = kok.ck; if (c && typeof c.baslat === 'function' && bk.parentNode) { try { c.baslat(bk.parentNode); } catch (_) { /* kit yoksa role=tooltip yeterli */ } } });
       let durum = false, mesgul = false;
       function ayarla(v) {
         durum = !!v; b.setAttribute('aria-pressed', String(durum));

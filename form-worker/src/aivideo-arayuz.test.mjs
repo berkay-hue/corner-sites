@@ -1085,10 +1085,14 @@ test("AX14 bar: başlıklı 'Bu projeden yeni video' grubu; Beğen yuvaya taşı
   on.querySelector = (s) => { secici.push(s); return s === '.av-puan[data-hedef="film"] .av-puan-yan' ? yan : null; };
   const b = V.bar({ id: "abcDEF0123456789", baslik: "Kahve", begeni: false, gelistir: () => {}, benzer: () => {} });
   on.appendChild(b.kok);   // aivideo.js: on.appendChild(pp.tb.kok) aynı görevde
-  const h = b.kok.children[0], sira = b.kok.sinifli("av-turev-sira")[0], bk = b.dugme.parentNode, ip = b.kok.sinifli("av-begen-ipucu")[0], not = b.kok.sinifli("av-turev-not")[0];
+  const bs = b.kok.children[0], h = b.kok.children[1], sira = b.kok.sinifli("av-turev-sira")[0], bk = b.dugme.parentNode, ip = b.kok.sinifli("av-begen-ipucu")[0], not = b.kok.sinifli("av-turev-not")[0];
   assert.equal(h.tagName, "H3"); assert.equal(h.className, "av-alt-baslik av-turev-baslik"); assert.equal(h.textContent, "Bu projeden yeni video");
   assert.equal(b.kok.getAttribute("role"), "group"); assert.equal(b.kok.getAttribute("aria-labelledby"), h.id); assert.equal(b.kok.getAttribute("aria-label"), null, "ad başlıktan");
-  assert.deepEqual(sira.children.map((c) => c.className), ["ck-ipucu-kap av-begen-kap", "btn btn-cizgi btn-kucuk av-gelistir-ac", "btn btn-cizgi btn-kucuk av-benzer-ac", "ipucu av-begen-ipucu"], "taşınmadan önce");
+  /* inceleme #5: taşınmadan önce (ya da yuva yoksa) kalp başlığın üstünde kendi satırında; yeni video eylemlerine karışmaz */
+  assert.equal(bs.className, "av-turev-begen"); assert.deepEqual(bs.children, [bk]); assert.equal(bs.hidden, false);
+  assert.deepEqual(sira.children.map((c) => c.className), ["btn btn-cizgi btn-kucuk av-gelistir-ac", "btn btn-cizgi btn-kucuk av-benzer-ac", "ipucu av-begen-ipucu"], "taşınmadan önce");
+  /* inceleme #3: ipucu kit bağlamasından bağımsız role=tooltip; ad aria-label ile aynı, ikinci kez okunmaz */
+  assert.equal(bk.sinifli("ck-ipucu")[0].getAttribute("role"), "tooltip"); assert.equal(b.dugme.getAttribute("aria-describedby"), null);
   assert.equal(b.gelistir.textContent, "Geliştir · 10 kredi"); assert.equal(b.benzer.textContent, "Benzerini yap · 20 kredi", "kredi sayısı aivideo_kredi'den, aynen");
   assert.equal(b.dugme.className, "btn btn-hafif av-begen", "ikon düğmesi, tek amber değil");
   await Promise.resolve(); await Promise.resolve();
@@ -1096,6 +1100,7 @@ test("AX14 bar: başlıklı 'Bu projeden yeni video' grubu; Beğen yuvaya taşı
   assert.deepEqual(yan.children, [bk, not], "Beğen ve hata notu yıldız satırında");
   assert.deepEqual(sira.children.map((c) => c.className), ["btn btn-cizgi btn-kucuk av-gelistir-ac", "btn btn-cizgi btn-kucuk av-benzer-ac", "ipucu av-begen-ipucu"]);
   assert.equal(b.kok.getAttribute("data-yuva"), ""); assert.equal(ip.textContent, "Önce yukarıdaki kalple beğen");
+  assert.equal(bs.hidden, true, "boş kalan kalp satırı gizli"); assert.equal(b.kok.hidden, false, "türev düğmeleri var: grup görünür");
   assert.equal(b.yuvala(), false, "ikinci kez taşımaz");
   /* bağ aynı: beğenmeden Benzerini yap kapalı ve ipucuya bağlı; beğenince açılır */
   assert.equal(b.benzer.disabled, true); assert.equal(b.benzer.getAttribute("aria-describedby"), ip.id);
@@ -1104,16 +1109,20 @@ test("AX14 bar: başlıklı 'Bu projeden yeni video' grubu; Beğen yuvaya taşı
   /* yuva yok (puan modülü yüklenmedi): Beğen grupta kalır, ipucu kısa */
   const y2 = V.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false, benzer: () => {} }); const on2 = new Dugum("div"); on2.querySelector = () => null; on2.appendChild(y2.kok);
   await Promise.resolve(); await Promise.resolve();
-  assert.equal(y2.dugme.parentNode.parentNode.className, "av-turev-sira"); assert.equal(y2.kok.getAttribute("data-yuva"), null);
+  assert.equal(y2.dugme.parentNode.parentNode.className, "av-turev-begen"); assert.equal(y2.kok.children[0], y2.dugme.parentNode.parentNode, "başlığın üstünde");
+  assert.equal(y2.kok.children[1].tagName, "H3"); assert.equal(y2.kok.getAttribute("data-yuva"), null); assert.equal(y2.dugme.parentNode.parentNode.hidden, false);
   assert.equal(y2.kok.sinifli("av-begen-ipucu")[0].textContent, "Önce beğen");
   /* EN */
   const E = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => ({ gelistir: 15, benzer: 20 }), kap: govdeYap() });
   const eb = E.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false, gelistir: () => {}, benzer: () => {} }); const yanE = new Dugum("span");
-  assert.equal(eb.kok.children[0].textContent, "New video from this project"); assert.equal(eb.dugme.getAttribute("aria-label"), "Like");
+  assert.equal(eb.kok.children[1].textContent, "New video from this project"); assert.equal(eb.dugme.getAttribute("aria-label"), "Like");
   assert.equal(eb.yuvala(yanE), true); assert.equal(eb.kok.sinifli("av-begen-ipucu")[0].textContent, "Like it with the heart above first");
   /* yalnız Beğen (türev düğmesi yok): başlık yok, grup adı Beğen */
   const yb = V.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false });
   assert.equal(yb.kok.sinifli("av-turev-baslik").length, 0); assert.equal(yb.kok.getAttribute("aria-label"), "Beğen");
+  assert.equal(yb.kok.sinifli("av-turev-sira")[0].hidden, true, "boş eylem satırı gizli");
+  /* inceleme #6: türev düğmesi yokken kalp taşınınca boş grup kalmaz */
+  assert.equal(yb.yuvala(new Dugum("span")), true); assert.equal(yb.kok.hidden, true);
 });
 
 test("AX14 CSS: yıldız satırı + yuva (display:contents, ayraç), Beğen 44 px yuvarlak ikon, grup ızgarası; zorunlu renklerde basılı kalp Highlight", () => {
@@ -1129,6 +1138,8 @@ test("AX14 CSS: yıldız satırı + yuva (display:contents, ayraç), Beğen 44 p
     ".av-turev-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}",
     '.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:transparent;box-shadow:none}',
     '@media (forced-colors:active){.av-begen[aria-pressed="true"],.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:Highlight;color:Highlight}.av-puan-yan>.av-begen-kap{border-inline-start-color:CanvasText}}',
+    ".av-puan-satir{container:av-puan-satir/inline-size}",
+    "@container av-puan-satir (max-width:288px){.av-puan-yan>.av-begen-kap{border-inline-start:0;padding-inline-start:0}}",   // inceleme #2: dar satırda kalp alta iner, ayraç boşta kalmaz
   ]) assert.ok(B.includes(r), r);
   assert.ok(!/#[0-9a-f]{3,8}\b|\d+px(?!\))/i.test(B.replace(/\/\*[\s\S]*?\*\//g, "").replace(/1px solid/g, "")), "yalnız token");
   assert.ok(CSS.includes('.av-begen[aria-pressed="true"] .av-begen-ikon path{fill:currentColor}'), "basılıyken dolu kalp (biçim farkı)");

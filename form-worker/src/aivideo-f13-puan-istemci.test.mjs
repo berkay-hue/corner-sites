@@ -379,12 +379,12 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
   assert.match(P, /min-(width|height):var\(--dokunma\)/);
 });
 
-test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a41'den önce", () => {
+test("?v: ai-video (TR+en) puan-etiket f1 → puan f11 → aivideo f79, css f60 (AX14); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f10" defer'), c = h.indexOf('/assets/aivideo.js?v=f79" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f11" defer'), c = h.indexOf('/assets/aivideo.js?v=f79" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f59"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f60"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");
@@ -606,7 +606,7 @@ test("AX14 bütünleşik: Beğen puan satırına yerleşir; yıldız Beğen'i i�
     assert.equal(b.yuvala(yan), true);
     assert.equal(yan.childNodes[0].className, "ck-ipucu-kap av-begen-kap");
     assert.equal(yan.childNodes[0].childNodes[0], b.dugme);
-    assert.equal(b.kok.childNodes[0].textContent, "Bu projeden yeni video");
+    assert.equal(b.kok.childNodes[1].textContent, "Bu projeden yeni video");
     B.film.Y.dugmeler[4].click(); Z.akit(); await sindir();
     assert.equal(b.dugme.getAttribute("aria-pressed"), "false", "5 yıldız Beğen'i işaretlemez (§4-B2)");
     assert.equal(b.benzer.disabled, true, "Benzerini yap yalnız Beğen'e bağlı");

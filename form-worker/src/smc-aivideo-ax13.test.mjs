@@ -207,8 +207,8 @@ test('kapsam: AX10 araç çubuğu, AX12 bekleme önizlemesi, #1033 "Sınırsız 
 
 test('?v: aivideo.js f79, aivideo-arayuz.js f24, aivideo.css f58 iki sayfada (TR + EN) tek; eski f77–f78 / f22–f23 / f56–f57 yok', () => {
   for (const H of [TR, EN]) {
-    for (const s of ['<script src="/assets/aivideo.js?v=f79" defer></script>', '<script src="/assets/aivideo-arayuz.js?v=f25" defer></script>', '<link rel="stylesheet" href="/assets/aivideo.css?v=f59">']) assert.equal(H.split(s).length - 1, 1, s);
-    for (const e of ['/aivideo.js?v=f77"', '/aivideo.js?v=f78"', 'aivideo-arayuz.js?v=f22"', 'aivideo-arayuz.js?v=f23"', '/aivideo.css?v=f56"', '/aivideo.css?v=f57"', 'aivideo-arayuz.js?v=f24"', '/aivideo.css?v=f58"']) assert.ok(!H.includes(e), e);   // AX14 sonraki sürüme geçirdi
+    for (const s of ['<script src="/assets/aivideo.js?v=f79" defer></script>', '<script src="/assets/aivideo-arayuz.js?v=f26" defer></script>', '<link rel="stylesheet" href="/assets/aivideo.css?v=f60">']) assert.equal(H.split(s).length - 1, 1, s);
+    for (const e of ['/aivideo.js?v=f77"', '/aivideo.js?v=f78"', 'aivideo-arayuz.js?v=f22"', 'aivideo-arayuz.js?v=f23"', '/aivideo.css?v=f56"', '/aivideo.css?v=f57"', 'aivideo-arayuz.js?v=f24"', '/aivideo.css?v=f58"', 'aivideo-arayuz.js?v=f25"', '/aivideo.css?v=f59"']) assert.ok(!H.includes(e), e);   // AX14 sonraki sürüme geçirdi
   }
   const V = readFileSync(new URL('./hak-yonetici-istemci.test.mjs', import.meta.url), 'utf8');
   assert.ok(V.includes('"aivideo.js": ["f79", "f78"]'), 'hak-yonetici V tablosu');

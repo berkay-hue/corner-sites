@@ -977,3 +977,6 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-turev-cubuk{display:grid;gap:var(--s2);align-items:start;margin-top:var(--s3)}
 .av-turev-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
 @media (forced-colors:active){.av-begen[aria-pressed="true"],.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:Highlight;color:Highlight}.av-puan-yan>.av-begen-kap{border-inline-start-color:CanvasText}}
+/* inceleme #2: satır 5 yıldız (228) + boşluk + ayraç + kalp (44) = 289 px'ten darsa ayraç kalkar: 375'te kalp yine yanında, 360 ve altında alta iner ve başta tek kalan çizgi olmaz */
+.av-puan-satir{container:av-puan-satir/inline-size}
+@container av-puan-satir (max-width:288px){.av-puan-yan>.av-begen-kap{border-inline-start:0;padding-inline-start:0}}
