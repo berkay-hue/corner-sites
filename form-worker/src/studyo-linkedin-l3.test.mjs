@@ -344,9 +344,9 @@ test('N2(b): "Kuyrukta planla"nın hemen ardında tek satır; yalnız seçili se
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3 ?v: studyo-linkedin.css f21, .js f26, -yayin.js f8 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4 ?v: studyo-linkedin.css f22, .js f26, -yayin.js f9 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f21'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f8']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f22'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f9']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
