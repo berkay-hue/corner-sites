@@ -105,9 +105,9 @@ test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür
   assert.ok(!/btn-ana|data-birincil/.test(S), 'sosyal satırda birincil aday yok');
   assert.ok(S.includes("kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);"));
   assert.ok(S.includes("'data-rr':'kayit-ekle','data-id':str(r.id)"), 'olay devri ve kayıttan sonraki odak aynı seçici');
-  for (const m of ["' gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.'", "' posts aren’t scanned automatically — add the ones you see.'", "kn.join(' ve ')", "kn.join(' and ')",
+  for (const m of ["' gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.'", "' posts aren’t scanned automatically — add the ones you see.'",
+    "ks.length>1?L('LinkedIn ve Instagram','LinkedIn and Instagram'):KANAL_AD[ks[0]]",
     "L('Instagram’a git','Open Instagram')", "L('LinkedIn’e git','Open LinkedIn')"]) assert.ok(S.includes(m), 'metin: ' + m);
-  // düz kesme işareti yok (’ kullanılır)
   // düz kesme işareti yok (’ kullanılır): tek tırnaklı dizelerde kaçışlı ' ya da çift tırnaklı dize yok
   for (const G of [S, kes(JS, 'function elleNot('), kes(JS, 'function bosCiz(')]) assert.ok(!/\\'/.test(G) && !/"[^"\n]*'[^"\n]*"/.test(G), 'düz kesme işareti');
   assert.ok(!JS.includes("\"Instagram'a git\"") && !JS.includes("\"LinkedIn'e git\""), 'eski düz tırnaklı bağlantı metni kalktı');
@@ -115,11 +115,13 @@ test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür
 
 test('(2) Şimdi tara sonucu: başarı ve yarıda kalma bildiriminde cümle + diyaloğu açan düğme', () => {
   const T = kes(JS, 'function tara(');
-  assert.ok(T.includes("a.bildir(m,hz?'uyari':'ok');elleNot(t);"), 'tam başarı (yeni yoksa da)');
-  assert.ok(T.includes("+ne,'uyari');elleNot(t);return}"), 'yarıda kalan tarama');
+  assert.ok(T.includes("a.bildir(m,hz?'uyari':'ok');elleNot(t,!hz);"), 'tam başarı (yeni yoksa da); kaynağı okunamayan varsa tam değil');
+  assert.ok(T.includes("+ne,'uyari');elleNot(t,false);return}"), 'yarıda kalan tarama: tam değil');
   assert.ok(!/if\(!ok\)\{if\(erken\)hataGoster\(erken\);elleNot/.test(T), 'hiç taranmadıysa cümle yok');
   const E = kes(JS, 'function elleNot(');
-  assert.ok(E.includes("L('Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.','Blogs and websites were scanned. You can add LinkedIn and Instagram posts yourself.')"));
+  assert.ok(E.includes("(tam?L('Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.','Blogs and websites were scanned. You can add LinkedIn and Instagram posts yourself.')"), '"tarandı" yalnız tam başarıda');
+  assert.ok(E.includes(":L('LinkedIn ve Instagram gönderileri zaten otomatik taranmaz; gördüğünü elle ekleyebilirsin.','LinkedIn and Instagram posts aren’t scanned automatically anyway; you can add the ones you see yourself.')"), 'yarıda/okunamayan: çelişkisiz cümle');
+  assert.ok(E.includes("kayitAc(b,x);return}yukle().then(function(){a.bildir(M.yok,'hata')})"), 'bayat düğme: rakip silindiyse sessiz kalmaz');
   assert.ok(E.includes("'data-rr-not':'kayit'"));
   assert.ok(E.includes("t.rakipler.filter(function(x){return sosyalKanallar(x).length})[0]||t.rakipler[0]"), 'hedef: sosyal bağlantılı ilk rakip, yoksa ilk rakip');
   assert.ok(E.includes('kayitAc(b,x)'), 'düğme diyaloğu açar (tetik = düğme; Vazgeç odağı geri verir)');

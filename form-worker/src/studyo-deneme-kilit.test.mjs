@@ -83,7 +83,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "panel.js": "f18", "boot.css": "f5", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f5", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
-    "rakip-radar.js": "f5", "rakip-radar.css": "f4",
+    "rakip-radar.js": "f6", "rakip-radar.css": "f5",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f16",
