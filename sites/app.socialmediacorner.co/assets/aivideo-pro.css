@@ -51,7 +51,6 @@
 .avp-sonuc-arac{margin:0}
 .avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}
 .avp-disa-ilerleme{width:100%}
-.avp-disa-ilerleme[hidden]{display:none}
 .avp-geri{display:grid;gap:var(--s2);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
 .avp-geri-baslik{margin:0;font:var(--t-14);font-weight:var(--w-600)}
 .avp-geri-not textarea{width:100%;min-height:5rem;resize:vertical}
@@ -175,7 +174,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-sonuc-arac>.avp-indir{flex:1 1 auto}
 @media (min-width:861px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}
 /* D06-1: süreç alanı İndir satırının hemen altında ve yalnız hazırlanırken: "%n" (yalnız görsel, rakamlar sabit genişlikte), değerli */
-/* çubuk, AI Video B07'deki "Bu sekmeyi açık tut" bilgi kutusu (kit ck-uyari bilgi tonu). Meşgul düğmenin solmaması :45'te. */
+/* çubuk, AI Video B07'deki "Bu sekmeyi açık tut" bilgi kutusu (kit ck-uyari bilgi tonu). Meşgul düğmenin solmaması .avp-govde .btn[aria-disabled] kuralında. */
 .avp-disa-surec{display:grid;gap:var(--s1);min-width:0}
 .avp-disa-surec[hidden]{display:none}
 .avp-disa-yuzde{margin:0;color:var(--ink);font:var(--t-13-o);font-variant-numeric:tabular-nums}
@@ -190,3 +189,8 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-yildiz:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .avp-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 @media (forced-colors:active){.avp-cip[aria-pressed="true"]{border-color:Highlight;color:Highlight}}
+/* ---------- AX9 inceleme (p21): dar ekranda ve meşgul Paylaş'ta satır biçimi sabit ---------- */
+/* <360 (320–359 telefon; EN 350'de de): üç düğme sığmıyor, Oynat ikinci satırda tek kalıyordu. Geniş ekrandaki düzen: birincil tam genişlik, ikinciller */
+/* altında tek satır. Paylaş hazırlanırken İndir gizlenir; meşgul düğme de tam genişlik alır, satır biçimi (1 + 2) sıçramaz. */
+@media (max-width:359px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}
+@media (min-width:861px),(max-width:359px){.avp-sonuc-arac>.avp-paylas[aria-busy="true"]{flex:1 1 100%}}
