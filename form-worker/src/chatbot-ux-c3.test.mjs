@@ -182,10 +182,10 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);/);
 });
 
-test("?v: chatbot.css f24 ve chatbot.js f27, TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f26 ve chatbot.js f29 (C4 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f24"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f27"'));
-    assert.ok(["f22", "f23"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f26"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f29"'));
+    assert.ok(["f22", "f23", "f24", "f25"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
