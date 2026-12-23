@@ -47,12 +47,13 @@ window.smcBotBasla=function(api){
      sonraki ilk kaydırma/boyut değişiminde silinir (kurallar toast varken geçerli; yeni toast açılırken yeniden hesaplanır):
      --cb-alt-ust: görünen yapışkan öğenin üst kenarının görünüm altına uzaklığı (≤1099'da bölge bunun 8 px üstünde durur;
        çubuk sayfa sonunda akışta yükseldiği için kaydırmada rAF ile yenilenir);
+       C9: ≤768'de yapışkan sihirbaz çubuğu (R.sihAlt, Geri/İleri) da sayılır; toast İleri'yi örtmez;
      --cb-yan-sag / --cb-yan-gen: test sütunu görünürken bölge ana sütunun sağ kenarına hizalanır, genişliği ana sütunu aşmaz. */
   var altSon='',altRaf=0;
   function altOzellik(ad,v){var st=d.documentElement.style;if(v)st.setProperty(ad,v);else st.removeProperty(ad)}
   function altPayYaz(){altRaf=0;var ust=Infinity,H=window.innerHeight,sag='',gen='';
     if(d.querySelector('.ck-toast-bolge .ck-toast')){
-      [R.altCubuk,R.cevapKap].forEach(function(e){
+      [R.altCubuk,R.cevapKap,R.sihAlt].forEach(function(e){
         if(!e||!e.isConnected||!e.getClientRects().length||getComputedStyle(e).position!=='sticky')return;
         var r=e.getBoundingClientRect();if(r.bottom>0&&r.top<H)ust=Math.min(ust,r.top)});
       var yan=R.testYan,ana=yan&&yan.previousElementSibling;
@@ -365,13 +366,18 @@ window.smcBotBasla=function(api){
         hataEkrani(j.error||j._s);return;
       }
       S.botlar=(j.botlar||[]).slice().sort(function(a,b){return a.id-b.id});
-      S.kota=j.kota||null;S.igAcik=!!j.ig_acik;
+      S.kota=j.kota||null;S.igAcik=!!j.ig_acik;girisYaz();
       if(!S.botlar.length){sihirbaz(false);return}
       var son=Number(lsAl('smc-cb-bot'));
       var sec=S.botlar.filter(function(b){return b.id===son})[0]||S.botlar[0];
       botYukle(sec.id);
     });
   }
+  /* C9 A-08/2 (K7): Instagram DM yakındayken (S.igAcik yanlış) sayfa girişi yalnız web sitesini vaat eder, Instagram "yakında"
+     notuyla; HTML'deki ilk metin bu dal (chatbot.html / en). Instagram açıksa önceki giriş metni yazılır; IG bayrağı ve akışı aynı */
+  function girisYaz(){var p=d.querySelector('.cb-bas .giris-p');if(!p)return;
+    p.textContent=S.igAcik?T('Web siten ve Instagram DM’lerin için sohbet botu: hazır cevap, AI ya da ikisi birlikte.','A chatbot for your website and Instagram DMs: quick replies, AI, or both.')
+      :T('Web siten için sohbet botu: hazır cevap, AI ya da ikisi birlikte. Instagram DM yakında.','A chatbot for your website: quick replies, AI, or both. Instagram DMs coming soon.')}
   /* C7 A-01/1: bot yüklenirken editörün son düzeni — üst kart + 2 satır (mod/kota şeridi, sekmeler), ≥1100'de sağda test sütunu.
      Aynı iskelet chatbot.html'de ilk çizim (#cb-kok) olarak durur; sınıflar ve sıra iki yerde aynı (chatbot-ux-c7 testi) */
   function botIskelet(){
@@ -426,12 +432,11 @@ window.smcBotBasla=function(api){
    * SİHİRBAZ (SÖZLEŞME DIŞI): 3 adım
    * ===================================================================== */
   function sihirbaz(vazgecilir){
-    var w={adim:1,ad:'',mod:'karma',sablon:'genel',bilgi:'',webAktif:true,alanlar:[],paket:{},sektor:[]};
+    var w={adim:1,ad:'',mod:'karma',sablon:'genel',bilgi:'',webAktif:true,alanlar:[],paket:{},sektor:[],yedekAcik:false};
+    var ilk=S.botlar.length===0;
     var kutu=h('div',{class:'cb-sihirbaz sheet'});
     bosalt(kok);
-    if(S.botlar.length===0)kok.appendChild(h('div',{class:'bos cb-bos'},
-      h('p',{class:'ust-etiket',text:T('İlk botunu kur','Set up your first bot')}),
-      h('p',{text:T('Üç kısa adımda sitene ve Instagram\'ına cevap veren bir sohbet botu kur. Sonra her şeyi değiştirebilirsin.','Build a chat bot for your site and Instagram in three short steps. You can change everything later.')})));
+    /* C9 A-03/1: ayrı tanıtım kartı (.cb-bos) yok; ilk botta tek satır sihirbaz kartının içinde, 1. adım başlığının altında */
     kok.appendChild(kutu);
     ciz();
     function adimlar(){
@@ -444,7 +449,9 @@ window.smcBotBasla=function(api){
     function ciz(odak){
       bosalt(kutu);
       kutu.appendChild(adimlar());
-      var bas=h('h2',{class:'cb-sih-baslik',tabindex:'-1'});kutu.appendChild(bas);
+      var bas=h('h2',{class:'cb-sih-baslik',tabindex:'-1'});
+      if(w.adim===1&&ilk)kutu.appendChild(h('div',{class:'cb-sih-bas'},bas,h('p',{class:'cb-sih-not',text:T('Üç kısa adım; sonra her şeyi değiştirebilirsin.','Three short steps; you can change everything later.')})));
+      else kutu.appendChild(bas);
       /* C4 A-03/4: hata formun dibinde ayrı p[role=alert] değil, alanın kendi hata satırında (alanHata: aria-invalid + odak) */
       if(w.adim===1){
         bas.textContent=T('Botuna bir ad ver ve nasıl cevap vereceğini seç','Name your bot and choose how it answers');
@@ -456,8 +463,12 @@ window.smcBotBasla=function(api){
         a.inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ileri()}});
       }else if(w.adim===2){
         bas.textContent=w.mod==='ai'?T('AI neye dayanarak cevap versin?','What should the AI answer from?'):T('Hazır cevaplarla nasıl başlayalım?','How should we start your quick replies?');
-        /* başlangıç şablonu her iki modda sorulur (AI modunda yedek hazır cevaplar olarak) */
-        var sg=h('fieldset',{class:'secim-grup'},h('legend',{text:w.mod==='ai'?T('Yedek hazır cevaplar','Backup quick replies'):T('Başlangıç','Starting point')}));
+        /* başlangıç şablonu her iki modda sorulur (AI modunda yedek hazır cevaplar olarak).
+           C9 A-03/6: AI modunda önce Bilgi tabanı (AI'nın asıl kaynağı), yedek hazır cevaplar altta kapalı details içinde;
+           özet satırı seçili başlangıcı gösterir. Hazır ve Karma modda sıra aynı */
+        var ai=w.mod==='ai';
+        /* AI modunda grup adı özet satırını ("Yedek hazır cevaplar") ikinci kez okutmaz: gizli legend "Başlangıç" */
+        var sg=h('fieldset',{class:'secim-grup'},h('legend',{class:ai?'sr':null,text:T('Başlangıç','Starting point')}));
         var ss=h('div',{class:'cb-kartlar'});
         var sec=[{d:'genel',ad:T('Hazır şablonla başla','Start from a template'),acik:T('Fiyatlar, Çalışma saatleri, İletişim, İade ve kargo için örnek cevaplar. Köşeli parantezli yerleri doldurursun.','Sample replies for Pricing, Opening hours, Contact, Returns & shipping. You fill in the bracketed parts.')},
          {d:'bos',ad:T('Boş başla','Start empty'),acik:T('Cevapları kendin yazarsın.','You write the replies yourself.')}];
@@ -466,20 +477,32 @@ window.smcBotBasla=function(api){
         else if(w.sablon==='eticaret')w.sablon='genel';
         ss.classList.add('cb-kartlar-3');
         var pf=h('div',{class:'cb-paket-kap'});
+        var secAd=function(){return (sec.filter(function(o){return o.d===w.sablon})[0]||sec[0]).ad};
+        var ozetSec=h('span',{class:'cb-sih-yedek-sec',text:secAd()});
         sec.forEach(function(o){
-          ss.appendChild(radyoKart('cb-sih-sablon',o.d,o.ad,o.acik,w.sablon===o.d,function(){w.sablon=o.d;pf.hidden=o.d!=='eticaret'}));
+          ss.appendChild(radyoKart('cb-sih-sablon',o.d,o.ad,o.acik,w.sablon===o.d,function(){w.sablon=o.d;pf.hidden=o.d!=='eticaret';ozetSec.textContent=secAd()}));
         });
-        sg.appendChild(ss);kutu.appendChild(sg);
-        if(paketVar()){pf.appendChild(paketForm(w.paket,w.sektor,EN?'en':'tr'));pf.hidden=w.sablon!=='eticaret';kutu.appendChild(pf)}
-        if(w.mod==='ai')kutu.appendChild(h('p',{class:'ipucu',text:T('AI modunda bu cevaplar, AI kotası dolarsa yedek olarak kullanılır.','In AI mode these replies are used as a backup when your AI quota runs out.')}));
+        sg.appendChild(ss);
+        var yer=kutu;
+        if(ai){
+          var yd=h('details',{class:'cb-sih-yedek'},h('summary',null,h('span',{class:'cb-sih-yedek-ad',text:T('Yedek hazır cevaplar','Backup quick replies')}),ozetSec,ikon('asagi')));
+          yd.open=w.yedekAcik;
+          yd.addEventListener('toggle',function(){w.yedekAcik=yd.open});
+          yd.appendChild(h('p',{class:'ipucu',text:T('AI modunda bu cevaplar, AI kotası dolarsa yedek olarak kullanılır.','In AI mode these replies are used as a backup when your AI quota runs out.')}));
+          yer=yd;
+        }
         if(w.mod!=='hazir'){
           var b=alanKutu({etiket:T('Bilgi tabanı','Knowledge base'),tur:'textarea',deger:w.bilgi,max:SN.BILGI,binlik:true,
             yer:T('Ürünlerin, fiyatların, kargo ve iade koşulların, çalışma saatlerin…','Your products, prices, shipping and returns, opening hours…'),
             ipucu:T('AI yalnız buraya yazdıklarına dayanarak cevap verir; emin olmadığında ziyaretçiyi sana yönlendirir. Sonra da ekleyebilirsin.','The AI answers only from what you write here; when unsure it sends the visitor to you. You can add this later too.'),
             giris:function(v){w.bilgi=v}});
           b.inp.classList.add('cb-bilgi');
-          kutu.appendChild(b.kok);
         }
+        if(ai)kutu.appendChild(b.kok);
+        yer.appendChild(sg);
+        if(paketVar()){pf.appendChild(paketForm(w.paket,w.sektor,EN?'en':'tr'));pf.hidden=w.sablon!=='eticaret';yer.appendChild(pf)}
+        if(ai)kutu.appendChild(yd);
+        else if(w.mod!=='hazir')kutu.appendChild(b.kok);
       }else{
         bas.textContent=T('Bot nerede konuşsun?','Where should the bot talk?');
         kutu.appendChild(anahtar(T('Web sitemde göster','Show on my website'),w.webAktif,function(v){w.webAktif=v;alanK.kok.hidden=!v}));
@@ -488,9 +511,13 @@ window.smcBotBasla=function(api){
           al:function(){return w.alanlar},yaz:function(l){w.alanlar=l}});
         alanK.kok.hidden=!w.webAktif;
         kutu.appendChild(alanK.kok);
-        kutu.appendChild(h('div',{class:'cb-not'},ikon('sohbet'),h('p',{text:T('Instagram DM bağlantısını bot oluştuktan sonra Kanallar sekmesinden açarsın.','You can turn on Instagram DMs from the Channels tab after the bot is created.')})));
+        /* C9 A-08/2 (K7): Instagram yakındayken not "açarsın" demez; açıkken metin aynı */
+        kutu.appendChild(h('div',{class:'cb-not'},ikon('sohbet'),h('p',{text:S.igAcik?T('Instagram DM bağlantısını bot oluştuktan sonra Kanallar sekmesinden açarsın.','You can turn on Instagram DMs from the Channels tab after the bot is created.')
+          :T('Instagram DM yakında. Açılınca Kanallar sekmesinden bağlayabilirsin.','Instagram DMs are coming soon. Once they’re available, connect them in the Channels tab.')})));
       }
-      var alt=h('div',{class:'cb-sih-alt'});
+      /* C9 A-03/2: ≤768'de çubuk alt sekme çubuğunun (+ safe-area, çerez bandı) üstüne yapışır; Geri ikincil (çizgi), İleri tek birincil.
+         Editörün kayıt çubuğu (.cb-alt-cubuk) sihirbazda yok: ekranda tek yapışkan alt çubuk kalır */
+      var alt=R.sihAlt=h('div',{class:'cb-sih-alt'});
       if(w.adim>1)alt.appendChild(dugme('btn-cizgi',T('Geri','Back'),function(){w.adim--;ciz(true)}));
       else if(vazgecilir)alt.appendChild(dugme('btn-metin',T('Vazgeç','Cancel'),function(){botYukle(S.bot?S.bot.id:S.botlar[0].id)}));
       var ana=dugme('btn-ana',w.adim<3?T('İleri','Next'):T('Botu oluştur','Create bot'),function(b){ileri(b)},{'data-birincil':''});

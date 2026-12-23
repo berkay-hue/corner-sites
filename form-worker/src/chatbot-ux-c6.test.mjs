@@ -391,7 +391,7 @@ test("toast yeri: ≤1099 alt çubuğun / cevap kutusunun üstünde, ≥1100 tes
   assert.match(KURAL, /\nbody:has\(#cb-kok\) \.ck-toast-bolge\{bottom:var\(--cb-toast-alt,var\(--ck-s16\)\)\}/);
   const ap = fonk("altPayYaz");
   assert.match(ap, /if\(d\.querySelector\('\.ck-toast-bolge \.ck-toast'\)\)/, "toast yokken ölçüm yok, özellikler silinir");
-  assert.match(ap, /\[R\.altCubuk,R\.cevapKap\]/);
+  assert.match(ap, /\[R\.altCubuk,R\.cevapKap,R\.sihAlt\]/); // C9: yapışkan sihirbaz çubuğu da sayılır
   assert.match(ap, /getComputedStyle\(e\)\.position!=='sticky'/);
   assert.match(ap, /altOzellik\('--cb-alt-ust',[^;]*\);altOzellik\('--cb-yan-sag',sag\);altOzellik\('--cb-yan-gen',gen\)/);
   assert.match(fonk("altOzellik"), /st\.setProperty\(ad,v\);else st\.removeProperty\(ad\)/);
@@ -443,10 +443,10 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
   assert.equal(st["--cb-alt-ust"], undefined, "≥1100'de yapışkan çubuk yok");
 });
 
-test("?v: chatbot.js f33 ve chatbot.css f30 (C7 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.js f35 ve chatbot.css f32 (C9 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f33"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f30"'));
-    assert.ok(!/chatbot\.js\?v=f(29|30|31|32)"/.test(h) && !/chatbot\.css\?v=f2[6789]"/.test(h));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f35"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f32"'));
+    assert.ok(!/chatbot\.js\?v=f(29|30|31|32|33|34)"/.test(h) && !/chatbot\.css\?v=f(2[6789]|30|31)"/.test(h));
   }
 });
