@@ -41,6 +41,7 @@ class Dugum {
 }
 globalThis.document = { createElement: (ad) => new Dugum(ad), createElementNS: (ns, ad) => { const d = new Dugum(ad); d.ns = ns; return d; }, activeElement: null };
 const AR = req(YOL.pathname);
+const TLM = req(new URL(KOK + "aivideo-taslak-liste.js", import.meta.url).pathname);
 const isaretle = (r) => { r.checked = true; r.dispatchEvent(new Olay("change")); };
 
 const LISTE = [["15", "15 sn"], ["30", "30 sn"], ["45", "45 sn"], ["60", "60 sn"]];
@@ -640,7 +641,9 @@ function turevKur(yanitlar, ek = {}) {
   const giden = [], duyuru = [];
   const istek = (g) => { giden.push(JSON.parse(JSON.stringify(g))); const y = yanitlar.shift(); return y instanceof Error ? Promise.reject({ kod: y.message, durum: y.durum }) : Promise.resolve(y); };
   const V = AR.turev({ EN: false, istek, duyur: m => duyuru.push(m), fiyat: () => ({ gelistir: 10, benzer: 20, kalan: 50 }), kap: govdeYap(), ...ek });
-  return { V, giden, duyuru };
+  /* AX16 (A 11.2): Beğendiklerim satırı Tüm projeler ile aynı bileşen (SmcAvTaslakListe satir); liste p.satir ile çağrılır */
+  const satir = TLM.kur({ d: globalThis.document, EN: !!ek.EN }).satir;
+  return { V, giden, duyuru, satir };
 }
 
 test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini yap beğenmeden kapalı; fiyat aivideo_kredi'den; sekmeler ok tuşlu; Beğendiklerim 'Bu cihazda yok'", async () => {
@@ -732,7 +735,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
     { ok: true, liste: [], sonraki: null },
   ]);
   const gelistirilen = [], benzeyen = [];
-  const li = L.V.liste({ yerel: id => id === "yerelProje000001", gelistir: x => gelistirilen.push(x.proje_id), benzer: x => benzeyen.push(x.proje_id) });
+  const li = L.V.liste({ satir: L.satir, yerel: id => id === "yerelProje000001", gelistir: x => gelistirilen.push(x.proje_id), benzer: x => benzeyen.push(x.proje_id) });
   await li.yukle(false);
   assert.deepEqual(L.giden[0], { mod: "begeniler", dil: "tr" });
   const satirlar = li.kok.sinifli("av-begeni");
@@ -752,7 +755,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.deepEqual(L.giden[1], { mod: "begeniler", dil: "tr", once: 1734 });
   assert.equal(daha.hidden, true);
   // boş liste metni
-  const B = turevKur([{ ok: true, liste: [] }]); const bl = B.V.liste({ yerel: () => false }); await bl.yukle(false);
+  const B = turevKur([{ ok: true, liste: [] }]); const bl = B.V.liste({ satir: B.satir, yerel: () => false }); await bl.yukle(false);
   /* UX bölüm 7 (O3): boş liste kit ck-durum'u (başlık + neden), durum satırı gizli */
   const bk = bl.kok.sinifli("av-begeni-bos")[0];
   assert.equal(bk.className, "ck-durum av-begeni-bos"); assert.equal(bk.hidden, false);
@@ -760,7 +763,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.match(bk.sinifli("ck-durum__metin")[0].textContent, /Beğen’e bastığın projeler burada toplanır/);
   assert.equal(bl.kok.sinifli("av-begeni-durum")[0].hidden, true);
   // EN: aynı yapı, İngilizce metin
-  const BE = turevKur([{ ok: true, liste: [] }], { EN: true }); const ble = BE.V.liste({ yerel: () => false }); await ble.yukle(false);
+  const BE = turevKur([{ ok: true, liste: [] }], { EN: true }); const ble = BE.V.liste({ satir: BE.satir, yerel: () => false }); await ble.yukle(false);
   assert.equal(ble.kok.sinifli("av-begeni-bos")[0].sinifli("ck-durum__baslik")[0].textContent, "No liked projects yet");
 });
 
@@ -896,7 +899,7 @@ test("begeniler eylemleri ebeveyn_id: Beğendiklerim satırı benzer/gelistir do
     { proje_id: "uzakProje0000002", baslik: "Uzak", gorsel_dil: { kod: "gd2", ad: "Neon" } },
   ], sonraki: null }]);
   const olaylar = [];
-  const li = L.V.liste({ yerel: id => id === "yerelProje000001", gelistir: x => olaylar.push(["gelistir", x.proje_id]), benzer: (x, b) => olaylar.push(["benzer", x.proje_id, x.baslik, b && b.tagName]) });
+  const li = L.V.liste({ satir: L.satir, yerel: id => id === "yerelProje000001", gelistir: x => olaylar.push(["gelistir", x.proje_id]), benzer: (x, b) => olaylar.push(["benzer", x.proje_id, x.baslik, b && b.tagName]) });
   await li.yukle(false);
   const [yr, uz] = li.kok.sinifli("av-begeni");
   assert.equal(uz.sinifli("av-gelistir-ac").length, 0, "Geliştir yalnız yerel satırda");

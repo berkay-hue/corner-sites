@@ -202,10 +202,10 @@ test('Y1 otomatik kayıt: kayitZamanla 800 ms erteler ve birleştirir; kayitBosa
 
 test('Y1 sayfa: taslak-yaz → taslak-db → taslak-liste art arda, aivideo.js’ten önce; ?v güncel, eskiler yok (TR + EN)', () => {
   for (const [dil, H] of Object.entries(SAYFA)) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>'), dil);
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f4" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f3" defer></script>'), dil);
     assert.equal((H.match(/aivideo-taslak-db\.js/g) || []).length, 1, dil);
     assert.ok(H.indexOf('/assets/aivideo-taslak-db.js?v=f2') < H.indexOf('/assets/aivideo.js?v=f83'), dil);
-    for (const s of ['/assets/aivideo.js?v=f83"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-puan.js?v=f11"', '/assets/aivideo-akis.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f13"'])
+    for (const s of ['/assets/aivideo.js?v=f83"', '/assets/aivideo-arayuz.js?v=f29"', '/assets/aivideo-puan.js?v=f11"', '/assets/aivideo-akis.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f13"'])
       assert.ok(H.includes(s), dil + ' ' + s);
     for (const e of ['aivideo.js?v=f64"', 'aivideo-arayuz.js?v=f16"', '/aivideo-puan.js?v=f7"', 'aivideo-akis.js?v=f7"', 'aivideo-klip-arayuz.js?v=f9"',
       'aivideo.js?v=f65"', 'aivideo-arayuz.js?v=f17"', '/aivideo-puan.js?v=f8"', 'aivideo-akis.js?v=f8"', 'aivideo-klip-arayuz.js?v=f10"', 'aivideo-taslak-db.js?v=f1"']) assert.ok(!H.includes(e), dil + ' eski ' + e);

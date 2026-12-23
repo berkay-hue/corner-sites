@@ -1,4 +1,4 @@
-// SMC E3' (21.12, UX-PLAN §2.1 + §4.3): AI Video taslak güvenliği (assets/aivideo-taslak-yaz.js?v=f3).
+// SMC E3' (21.12, UX-PLAN §2.1 + §4.3): AI Video taslak güvenliği (assets/aivideo-taslak-yaz.js?v=f4).
 // - 10/10 sınırı: kendi taslağı 10 iken YENİ id yazılmaz ({ok:false,dolu:true}); aynı id üzerine yazma serbest;
 //   başka sahibin kayıtları (hesap değişimi) aynı işlemde silinir; kendi taslakları hiçbir zaman kendiliğinden silinmez.
 //   Karşılaştırılan sahip çağırandan (güncel sahip()) gelir; eski hesabın bekleyen kaydı güncel hesabın taslaklarını silemez.
@@ -224,7 +224,7 @@ function sahteBelge() {
   return d;
 }
 
-test('uyari + durumYaz: TR/EN 10/10 metni ve "Bir taslak sil" düğmesi taslak listesine götürür', () => {
+test('uyari + durumYaz: TR/EN 10/10 metni ve "Bir proje sil" düğmesi Projeler listesine götürür (AX16 A 11.3: proje terimi)', () => {
   const d = sahteBelge();
   let git = 0;
   const u = Y.uyari(d, false, () => git++);
@@ -232,24 +232,24 @@ test('uyari + durumYaz: TR/EN 10/10 metni ve "Bir taslak sil" düğmesi taslak l
   const g = u.cocuk[0];
   assert.equal(g.className, 'ck-uyari__govde');
   assert.equal(g.cocuk[0].className, 'ck-uyari__metin av-taslak-dolu-yazi');
-  assert.equal(g.cocuk[0].textContent, 'Bu cihazda 10/10 AI taslağı var. Yeni taslak için birini sil.');
+  assert.equal(g.cocuk[0].textContent, 'Bu cihazda 10/10 AI Video projesi var. Yeni proje için birini sil.');
   assert.equal(g.cocuk[1].className, 'ck-uyari__eylem', 'tek eylem kit eylem satırında');
   const b = g.cocuk[1].cocuk[0];
   assert.equal(b.tagName, 'BUTTON');
   assert.equal(b.type, 'button');
   assert.equal(b.className, 'btn btn-cizgi btn-kucuk', 'kit düğme tabanı (btn) olmadan kare/çerçevesiz görünür');
-  assert.equal(b.textContent, 'Bir taslak sil');
+  assert.equal(b.textContent, 'Bir proje sil');
   b.dinle.click();
   assert.equal(git, 1);
   const e = Y.uyari(d, true, () => {});
-  assert.equal(e.cocuk[0].cocuk[0].textContent, 'This device holds 10/10 AI drafts. Delete one to start a new draft.');
-  assert.equal(e.cocuk[0].cocuk[1].textContent, 'Delete a draft');
+  assert.equal(e.cocuk[0].cocuk[0].textContent, 'This device holds 10/10 AI Video projects. Delete one to start a new project.');
+  assert.equal(e.cocuk[0].cocuk[1].textContent, 'Delete a project');
   assert.equal(Y.uyari(d, false, () => {}, 'dolu', 'av-taslak-dolu').id, 'av-taslak-dolu');
   const h = d.createElement('p'), kutu = d.createElement('div');
   kutu.hidden = true;
   let git2 = 0;
   Y.durumYaz(h, true, false, () => git2++, 'Kaydedildi', kutu);
-  assert.equal(h.textContent, 'Kaydedilmedi: cihazda 10/10 taslak var.', 'yapışkan çubukta yalnız kısa düz metin');
+  assert.equal(h.textContent, 'Kaydedilmedi: cihazda 10/10 proje var.', 'yapışkan çubukta yalnız kısa düz metin');
   assert.equal(h.cocuk.length, 0, 'durum satırına (p) blok öğe girmez');
   assert.equal(kutu.hidden, false);
   assert.equal(kutu.cocuk.length, 1);
@@ -263,7 +263,7 @@ test('uyari + durumYaz: TR/EN 10/10 metni ve "Bir taslak sil" düğmesi taslak l
   assert.equal(h.textContent, 'Taslak bu cihaza kaydedildi.');
   assert.equal(kutu.hidden, true, 'kayıt başarılı olunca uyarı kutusu gizlenir');
   Y.durumYaz(h, true, true, () => {}, '', null);
-  assert.equal(h.textContent, 'Not saved: 10/10 drafts on this device.');
+  assert.equal(h.textContent, 'Not saved: 10/10 projects on this device.');
   assert.deepEqual(Object.keys(Y.M.tr), Object.keys(Y.M.en), 'TR/EN anahtarları aynı');
   for (const k of Object.keys(Y.M.tr)) assert.ok(Y.M.tr[k] && Y.M.en[k] && Y.M.tr[k] !== Y.M.en[k], 'TR/EN: ' + k);
   assert.equal(Y.metin('yok', false), '');
@@ -278,7 +278,7 @@ test('geriBildirim: ck.toast basari + "Geri al" + odakGeri; sure verilmez (kit: 
   let geri = 0;
   const api = Z.geriBildirim({ en: false, odakGeri: odak, geriFn: () => geri++ });
   assert.ok(api);
-  assert.equal(ops.metin, 'Taslak silindi', 'nokta yok: kit metin + ". " + eylem yazar');
+  assert.equal(ops.metin, 'Proje silindi', 'nokta yok: kit metin + ". " + eylem yazar');
   assert.equal(ops.tur, 'basari');
   assert.equal(ops.eylem, 'Geri al');
   assert.equal('sure' in ops, false, 'süre verilmez: kitin eylemli toast varsayılanı (kendiliğinden kapanmaz)');
@@ -288,7 +288,7 @@ test('geriBildirim: ck.toast basari + "Geri al" + odakGeri; sure verilmez (kit: 
   assert.equal(geri, 1);
   assert.equal(Z.GERI_SURE, undefined);
   Z.geriBildirim({ en: true, geriFn() {}, ek: 'The unsaved project was saved.' });
-  assert.equal(ops.metin, 'Draft deleted. The unsaved project was saved', 'yalnız sondaki nokta atılır');
+  assert.equal(ops.metin, 'Project deleted. The unsaved project was saved', 'yalnız sondaki nokta atılır');
   assert.equal(ops.eylem, 'Undo');
   const yok = { addEventListener() {}, removeEventListener() {} };
   new Function('window', 'module', SRC)(yok, undefined);
@@ -296,7 +296,7 @@ test('geriBildirim: ck.toast basari + "Geri al" + odakGeri; sure verilmez (kit: 
 });
 
 test('kaynak: modül ağ isteği ve HTML dizesi kullanmaz; başlık ?v=f2', () => {
-  assert.match(SRC, /^\/\* aivideo-taslak-yaz\.js\?v=f3 /);
+  assert.match(SRC, /^\/\* aivideo-taslak-yaz\.js\?v=f4 /);
   assert.doesNotMatch(SRC, /\bfetch\s*\(|XMLHttpRequest|innerHTML|insertAdjacentHTML/);
 });
 
@@ -315,7 +315,7 @@ test('aivideo.js f39: sessiz kırpma yok; yeni üretim yollarında ön kontrol; 
   assert.match(AV, /dlU=TY\.uyari\(d,EN,function\(\)\{taslaklar\(brifAl\(\)\)\},'dolu','av-taslak-dolu'\);gonder\.setAttribute\('aria-describedby',dlU\.id\)/, 'pasif Oluştur gerekçesi aria-describedby ile');
   assert.match(AV, /if\(dlU&&dlU\.isConnected\)\{duyur\(planNot\);dlU\.querySelector\('button'\)\.focus\(\)\}else if\(pn\)pn\.focus\(\);else yaz\('not',planNot\);return\}/, 'gönderimde aynı metin ikinci kez yazılmaz (UX adım 1: kalıcı gerekçe kutusuna odak; metin değişmediği için yeniden duyurulmaz)');
   assert.match(AV, /function taslaklar\(geri\)\{geri=geri&&typeof geri==='object'&&typeof geri\.konu==='string'\?geri:null;/);
-  assert.match(AV, /dugme\(T\('Geri','Back'\),'btn-cizgi',function\(\)\{baslangic\(geri\)\}\)/, 'Taslaklar → Geri brifi geri getirir');
+  assert.match(AV, /gy=TL\.geriGit\(function\(\)\{baslangic\(geri\)\}\)/, 'Projeler → ‹ Yeni video brifi geri getirir (AX16: eski alttaki Geri)');
   assert.match(AV, /if\(g0\)\{doldur\(g0\);/);
   assert.match(AV, /k==='taslak_dolu'&&TY\)return TY\.metin\('dolu',EN\)/);
   assert.match(AV, /TY\.sil\(db,t\.id\)/);
@@ -331,9 +331,9 @@ test('aivideo.js f39: sessiz kırpma yok; yeni üretim yollarında ön kontrol; 
 test('?v pinleri: TR/EN ai-video.html taslak-yaz f2 → aivideo f39', () => {
   for (const s of ['ai-video.html', 'en/ai-video.html']) {
     const h = oku(s);
-    const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>');
+    const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f4" defer></script>');
     const b = h.indexOf('<script src="/assets/aivideo.js?v=f83" defer></script>');
-    const e = h.indexOf('/assets/aivideo-editore.js?v=f3');
+    const e = h.indexOf('/assets/aivideo-editore.js?v=f4');
     assert.ok(a > 0 && b > a && e > 0 && e < a, s + ': editore → taslak-yaz → aivideo');
     assert.doesNotMatch(h, /aivideo\.js\?v=f37/);
   }

@@ -87,7 +87,7 @@ test('A 7.1 + 7.2: düzenleyici üstü kart değil araç çubuğu; görünür ba
 
 test('A 7.3: "Yeni oluştur" nötr btn-cizgi (amber yok); ≤560\'ta iki ikincil tek "Diğer" kit ck-acilir menüsünde', () => {
   const z = islev('duzenleyici');
-  assert.ok(z.includes("yo=T('Yeni oluştur','Create new'),ty=T('Taslaklar','Drafts');ustE.appendChild(dugme(yo,'btn-cizgi btn-kucuk av-yeni av-ust-genis',yeniOlustur));ustE.appendChild(dugme(ty,'btn-cizgi btn-kucuk av-ust-genis',taslaklar));"));
+  assert.ok(z.includes("yo=T('Yeni oluştur','Create new'),ty=T('Projeler','Projects');ustE.appendChild(dugme(yo,'btn-cizgi btn-kucuk av-yeni av-ust-genis',yeniOlustur));ustE.appendChild(dugme(ty,'btn-cizgi btn-kucuk av-ust-genis',taslaklar));"));
   assert.ok(z.includes('ustE.appendChild(ustDiger([[yo,yeniOlustur],[ty,taslaklar]]));'));
   assert.ok(!/\.av-yeni[^{]*\{[^}]*(--accent|--av-isaret)/.test(CSS), 'Yeni oluştur amber çerçeve/yazı/zemin taşımaz');
   assert.ok(!/(--accent|--av-isaret|--ck-brand)/.test(AX.replace(/\/\*[\s\S]*?\*\//g, '')), 'AX10 kuralları vurgu rengi kullanmaz');

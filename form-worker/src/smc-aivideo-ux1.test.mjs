@@ -126,7 +126,7 @@ test('G6-1: hata/bitişte hak yeniden okunur, hak yoksa Oluştur gerekçeyle pas
 test('O1: form notu tek yardımcıdan (BR.durum); geçici arızada Tekrar dene, 10/10 Bir taslak sil, kota Planını yükselt', () => {
   assert.match(JS, /function yaz\(sinif,m,r,fn\)\{[^]*?\}not\.hidden=false;if\(!BR\.durum\)\{not\.className=sinif;not\.textContent=m\}else BR\.durum\(not,/);
   assert.match(JS, /kod:r&&sayi\(r\.durum\)>=500\?'AV-'\+r\.durum:''/);
-  assert.match(JS, /eylem:r&&YUKSELT\.indexOf\(r\.kod\)>=0\?\{yukselt:true\}:r&&r\.kod==='taslak_dolu'\?\{yazi:T\('Bir taslak sil','Delete a draft'\)/);
+  assert.match(JS, /eylem:r&&YUKSELT\.indexOf\(r\.kod\)>=0\?\{yukselt:true\}:r&&r\.kod==='taslak_dolu'\?\{yazi:T\('Bir proje sil','Delete a project'\)/);
   assert.match(JS, /r&&fn&&BR\.tekrarMi\(r\)\?\{tekrar:fn,birincil:fn===tkP\}:null\}\);vurgu\(!!not\.querySelector\('\[data-birincil\]'\)\);duyur\(BR\.durum\?m\.replace\(T\(' Hata kodu: ',' Error code: '\),T\(' Kod: ',' Code: '\)\):m\)\}/, 'AX8 (A 5.1): plan arızasında Tekrar dene birincil');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(r),r,gelistir)"), 'İstemi geliştir hatasında Tekrar dene');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)})"), 'posttan hatasında Tekrar dene');

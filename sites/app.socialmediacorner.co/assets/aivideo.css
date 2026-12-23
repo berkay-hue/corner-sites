@@ -1031,3 +1031,27 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
    ve liste alt çizgisi; dar ekranda sekmeler gibi eşit pay */
 .av-isk-sekme{flex:0 1 8rem;min-width:0;height:calc(var(--ck-lh-14) * 2 + var(--ck-s2))}
 @media (max-width:560px){.av-isk-sekme{flex:1 1 0}}
+/* ---------- AX16 (A 11.1–11.4): Projeler listesi ve tek terim ----------
+   A 11.1: başlık kısaltılmaz (JS slice yok); CSS iki satırda üç noktayla keser, title tam adı taşır (liste satırı + Benzerini yap kaynak adı).
+   A 11.2: Tüm projeler ve Beğendiklerim aynı satır bileşeni, her genişlikte aynı düzen: küçük resim iki satırı kaplar, başlık + üst satır,
+   eylemler başlığın altında (eski ≤480 düzeni artık her yerde; Beğendiklerim'in uzun "Benzerini yap · N kredi" düğmesi yan sütuna sığmıyordu).
+   Düğmeler iki listede aynı boy: kit kontrol boyu (masaüstü 32, ≤860 ve dokunmatik 44). Beğendiklerim satırının tamamı tıklanmaz (ücretli eylem
+   yalnız düğmeden: --tiksiz). Yerelde karşılığı olmayan beğeninin küçük resmi boş kesik çerçeve.
+   A 11.4: kartın üstünde "‹ Yeni video" metin düğmesi (kit §4.2 "‹ Üst"); ‹ okunmaz, metin kartın sol kenarıyla hizalı. */
+.av-taslak-ad{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.av-proje{grid-template-columns:auto minmax(0,1fr);align-items:start;align-content:start}
+.av-proje>.av-proje-kucuk{grid-row:1/span 2}
+.av-proje>.av-eylem,.av-proje>.av-proje-isk-dugme{grid-column:2}
+.av-proje>.av-eylem{flex-wrap:wrap;justify-content:flex-start}
+.av-taslaklar .av-proje .btn{min-height:var(--kontrol)}
+.av-proje--tiksiz .av-proje-ac::after{content:none}
+.av-proje .av-proje-ek{position:relative;color:var(--ink2)}
+@media (hover:hover) and (pointer:fine){
+  .av-proje.av-proje--tiksiz:hover{border-color:var(--line)}
+  .av-proje .av-proje-ek:hover{color:var(--ink)}
+}
+.av-proje:not(.av-proje-isk) .av-proje-kucuk:empty{border-style:dashed;background:var(--bg)}
+.av-alan:has(>.av-geri-git){row-gap:var(--s2)}
+.btn.av-geri-git{justify-self:start;gap:var(--s1);margin-inline-start:calc(0% - var(--s2) - 1px)}
+.av-geri-git::before{content:"‹";content:"‹"/"";font-size:var(--fs-16);line-height:1}
+@media (forced-colors:active){.av-proje .av-proje-ek,.av-proje .av-proje-ek:is(:hover,:focus-visible){background:transparent;color:ButtonText}}

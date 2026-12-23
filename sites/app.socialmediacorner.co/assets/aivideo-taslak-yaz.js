@@ -1,4 +1,5 @@
-/* aivideo-taslak-yaz.js?v=f3 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-yaz.js?v=f4 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
+   AX16 (A 11.3): kullanıcıya görünen metinde nesnenin adı "proje" ("10/10 AI Video projesi", "Bir proje sil", "Proje silindi."); kod adları (taslak) aynı.
    - kaydet: tek readwrite işlemde (sekmeler arası yarış yok) başka sahibin kayıtlarını siler (hesap değişimi temizliği korunur);
      kendi taslak sayısı SAKLA'ya (10) ulaştıysa YENİ id yazılmaz → {ok:false,dolu:true}. Aynı id üzerine yazma her zaman serbest.
      Hiçbir kendi taslağı kendiliğinden silinmez (eski "en yeni 10 kalsın" kırpması kalktı).
@@ -9,7 +10,7 @@
      ya da başka sekmede yeni taslak) 11. taslak YAZILMAZ → 'dolu': çağıran ham kaydı bekle() ile bellekte tutar, kayıp yok.
    - bekle/bekleyenler/birak/bosalt: cihaz doluyken kaydedilemeyen üretim sonucu bellekte tutulur, taslak silinince yazılır;
      bekleyen varken sayfadan çıkışta tarayıcı uyarısı (beforeunload). bosalt sahibi güncel sahip olmayan bekleyeni yazmaz, bırakır.
-   - uyari/durumYaz/geriBildirim: 10/10 uyarısı + "Bir taslak sil" düğmesi; düzenleyicide kısa durum satırı + ayrı uyarı kutusu;
+   - uyari/durumYaz/geriBildirim: 10/10 uyarısı + "Bir proje sil" düğmesi; düzenleyicide kısa durum satırı + ayrı uyarı kutusu;
      "Geri al" bildirimi kitin eylemli toast varsayılanında (kendiliğinden kapanmaz, WCAG 2.2.1; kit Esc zinciri kapatır, odakGeri).
    DOM yalnız createElement/textContent; ağ isteği yok. */
 (function (kok, fab) {
@@ -19,16 +20,16 @@
   'use strict';
   var SAKLA = 10, DEPO = 'taslak';
   var M = {
-    tr: { dolu: 'Bu cihazda 10/10 AI taslağı var. Yeni taslak için birini sil.',
-      kaydedilmedi: 'Bu cihazda 10/10 AI taslağı var; bu proje henüz kaydedilmedi. Bir taslak silince otomatik kaydedilir.',
-      kisa: 'Kaydedilmedi: cihazda 10/10 taslak var.',
-      silGit: 'Bir taslak sil', silindi: 'Taslak silindi.', geriAl: 'Geri al',
-      geriDolu: 'Taslak geri alındı ama cihazda 10/10 taslak var; henüz kaydedilmedi. Bir taslak silince otomatik kaydedilir.' },
-    en: { dolu: 'This device holds 10/10 AI drafts. Delete one to start a new draft.',
-      kaydedilmedi: 'This device holds 10/10 AI drafts; this project is not saved yet. It is saved automatically once you delete a draft.',
-      kisa: 'Not saved: 10/10 drafts on this device.',
-      silGit: 'Delete a draft', silindi: 'Draft deleted.', geriAl: 'Undo',
-      geriDolu: 'Draft restored, but this device holds 10/10 drafts; it is not saved yet. It is saved automatically once you delete a draft.' }
+    tr: { dolu: 'Bu cihazda 10/10 AI Video projesi var. Yeni proje için birini sil.',
+      kaydedilmedi: 'Bu cihazda 10/10 AI Video projesi var; bu proje henüz kaydedilmedi. Bir projeyi silince otomatik kaydedilir.',
+      kisa: 'Kaydedilmedi: cihazda 10/10 proje var.',
+      silGit: 'Bir proje sil', silindi: 'Proje silindi.', geriAl: 'Geri al',
+      geriDolu: 'Proje geri alındı ama cihazda 10/10 proje var; henüz kaydedilmedi. Bir projeyi silince otomatik kaydedilir.' },
+    en: { dolu: 'This device holds 10/10 AI Video projects. Delete one to start a new project.',
+      kaydedilmedi: 'This device holds 10/10 AI Video projects; this one is not saved yet. It is saved automatically once you delete a project.',
+      kisa: 'Not saved: 10/10 projects on this device.',
+      silGit: 'Delete a project', silindi: 'Project deleted.', geriAl: 'Undo',
+      geriDolu: 'Project restored, but this device holds 10/10 projects; it is not saved yet. It is saved automatically once you delete a project.' }
   };
   function metin(ad, en) { var x = M[en ? 'en' : 'tr']; return Object.prototype.hasOwnProperty.call(x, ad) ? x[ad] : ''; }
 
@@ -125,9 +126,9 @@
   }
 
   function el(d, etiket, sinif, yazi) { var e = d.createElement(etiket); if (sinif) e.className = sinif; if (yazi) e.textContent = yazi; return e; }
-  /* 10/10 uyarısı: metin + taslak listesine götüren düğme */
+  /* 10/10 uyarısı: metin + Projeler listesine götüren düğme */
   function uyari(d, en, git, ad, id) {
-    /* UX adım 1 (O1): kit uyarı kutusu (ck-uyari--uyari: sınır, arıza değil) + tek eylem "Bir taslak sil" (ck-uyari__eylem) */
+    /* UX adım 1 (O1): kit uyarı kutusu (ck-uyari--uyari: sınır, arıza değil) + tek eylem "Bir proje sil" (ck-uyari__eylem) */
     var k = el(d, 'div', 'ck-uyari ck-uyari--uyari av-taslak-dolu');
     if (id) k.id = id;
     var g = el(d, 'div', 'ck-uyari__govde');
@@ -142,7 +143,7 @@
     return k;
   }
   /* düzenleyici: hedef = yapışkan çubuktaki tek satırlık durum (role=status; yalnız kısa düz metin), kutu = çubuk dışındaki
-     uyarı kutusu (metin + "Bir taslak sil"; bir kez kurulur, kayıt başarılı olunca gizlenir) */
+     uyarı kutusu (metin + "Bir proje sil"; bir kez kurulur, kayıt başarılı olunca gizlenir) */
   function durumYaz(hedef, dolu, en, git, tamam, kutu) {
     if (hedef) hedef.textContent = dolu ? metin('kisa', en) : (tamam || '');
     if (!kutu) return;
@@ -150,7 +151,7 @@
     kutu.hidden = !dolu;
   }
   /* "Geri al" bildirimi: sure verilmez → kitin eylemli toast'u kendiliğinden kapanmaz (WCAG 2.2.1), kit Esc zinciri kapatır; ck yoksa null.
-     Kit canlı bölgeye metin + ". " + eylem yazar: metnin son noktası atılır (yoksa "Taslak silindi.. Geri al" okunur) */
+     Kit canlı bölgeye metin + ". " + eylem yazar: metnin son noktası atılır (yoksa "Proje silindi.. Geri al" okunur) */
   function geriBildirim(o) {
     var CK = w && w.ck;
     if (!CK || typeof CK.toast !== 'function') return null;

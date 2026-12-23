@@ -776,7 +776,7 @@
       oturum: ['Oturumun kapanmış; yeniden giriş yap.', 'Your session has ended; sign in again.'],
       ag: ['Bağlantı kurulamadı; yeniden dene.', 'Could not connect; try again.'],
       zaman: ['Yanıt gecikti; yeniden dene.', 'The response took too long; try again.'],
-      zaten: ['Bu geliştirme bugün zaten yapıldı; Projelerim listesinden açabilirsin.', 'This improvement was already made today; open it from My projects.'],
+      zaten: ['Bu geliştirme bugün zaten yapıldı; Projeler listesinden açabilirsin.', 'This improvement was already made today; open it from Projects.'],
     };
     function hataMetni(r) {
       const k = r && typeof r.kod === 'string' ? r.kod : '';
@@ -888,7 +888,10 @@
 
     /* liste(p) → Beğendiklerim: sunucu listesi (50'lik sayfa, sonraki imleci). Yerelde karşılığı olmayan satır ne yapılacağını söyler
        ("Bu cihazda kayıtlı değil…": silinmiş ya da başka cihazda olabilir, kesin yer söylemez; buradan benzerini yap; UX bölüm 7 B12-1): yalnız Benzerini yap (Geliştir yerel film ister).
-       Boş liste kit ck-durum'u (başlık + neden; eylem yok, Tüm projeler sekmesi hemen yanında). p = { yerel(id)→bool, gelistir?(x, düğme), benzer?(x, düğme), tarzAd?(t), kaldirildi?(id) } */
+       Boş liste kit ck-durum'u (başlık + neden; eylem yok, Tüm projeler sekmesi hemen yanında).
+       AX16 (A 11.1–11.2): satır Tüm projeler ile aynı bileşen (p.satir = SmcAvTaslakListe satir): küçük resim (yerel projenin paleti, yoksa boş çerçeve),
+       başlık kısaltılmaz (CSS iki satır + title), birincil "Benzerini yap · N kredi" (yalnız düğme tıklanır; N aivideo_kredi.benzer), Geliştir ve
+       "Beğeniyi kaldır" hayalet. p = { satir(o), yerel(id)→bool, film?(id)→film, gelistir?(x, düğme), benzer?(x, düğme), tarzAd?(t), kaldirildi?(id) } */
     function liste(p) {
       const k = el('div', 'av-begeni-kap'), dur = el('p', 'not av-begeni-durum'), ul = el('ul', 'av-taslaklar av-begeniler'), bosK = el('div', 'ck-durum av-begeni-bos');
       dur.setAttribute('role', 'status'); bosK.hidden = true;
@@ -899,28 +902,26 @@
       let imlec = null, yuk = false, n = 0;
       function bosYaz() { dur.hidden = true; dur.textContent = ''; bosK.hidden = !!n; }
       function satir(x) {
-        if (!x || typeof x.proje_id !== 'string' || !PROJE.test(x.proje_id)) return null;
-        const yerel = !!(typeof p.yerel === 'function' && p.yerel(x.proje_id));
-        const ad = (typeof x.baslik === 'string' && x.baslik.trim() ? x.baslik.trim() : T('Adsız proje', 'Untitled project')).slice(0, 80);
-        const li = el('li', 'av-taslak av-begeni'), bilgi = el('div', 'av-taslak-bilgi'), alt = el('span', 'av-begeni-alt');
-        li.setAttribute('data-proje', x.proje_id);
-        bilgi.appendChild(el('span', 'av-taslak-ad', ad));
-        const gd = gdAd(x.gorsel_dil); if (gd) alt.appendChild(el('span', 'av-gd-rozet', gd));
-        if (typeof x.tarz === 'string' && x.tarz) alt.appendChild(el('span', 'ipucu', (typeof p.tarzAd === 'function' && p.tarzAd(x.tarz)) || x.tarz.slice(0, 40)));
-        if (!yerel) alt.appendChild(el('span', 'av-yok', T('Bu cihazda kayıtlı değil. Başka cihazda açtıysan orada düzenleyebilirsin; buradan benzerini yapabilirsin.', 'Not saved on this device. If you made it on another device, edit it there; you can make one like it here.')));
-        bilgi.appendChild(alt); li.appendChild(bilgi);
-        const ey = el('div', 'av-eylem');
-        if (yerel && typeof p.gelistir === 'function') { const g = dugme(etiket('gelistir'), 'btn-cizgi btn-kucuk av-gelistir-ac', () => p.gelistir(x, g)); g.setAttribute('aria-label', etiket('gelistir') + ': ' + ad); ey.appendChild(g); }
-        if (typeof p.benzer === 'function') { const b = dugme(etiket('benzer'), 'btn-cizgi btn-kucuk av-benzer-ac', () => p.benzer(x, b)); b.setAttribute('aria-label', etiket('benzer') + ': ' + ad); ey.appendChild(b); }
-        const kal = dugme(T('Beğeniyi kaldır', 'Remove like'), 'btn-cizgi btn-kucuk av-begeni-kaldir', () => {
+        if (!x || typeof x.proje_id !== 'string' || !PROJE.test(x.proje_id) || typeof p.satir !== 'function') return null;
+        const yerel = !!(typeof p.yerel === 'function' && p.yerel(x.proje_id)), gl = yerel && typeof p.gelistir === 'function', bz = typeof p.benzer === 'function';
+        const ad = typeof x.baslik === 'string' && x.baslik.trim() ? x.baslik.trim() : T('Adsız proje', 'Untitled project');
+        const yf = typeof p.film === 'function' ? p.film(x.proje_id) : null, yo = !!(yf && typeof yf === 'object'), film = Object.assign({}, yo ? yf : {}, { baslik: ad });
+        const tz = typeof x.tarz === 'string' && x.tarz ? (typeof p.tarzAd === 'function' && p.tarzAd(x.tarz)) || x.tarz.slice(0, 40) : '';
+        const ek = (gl ? [{ metin: etiket('gelistir'), sinif: 'av-gelistir-ac' }] : []).concat([{ metin: T('Beğeniyi kaldır', 'Remove like'), sinif: 'av-begeni-kaldir' }]);
+        const r = p.satir({ film, renk: yo, rozet: gdAd(x.gorsel_dil), ust: tz, tumSatir: false, ek,
+          not: yerel ? '' : T('Bu cihazda kayıtlı değil. Başka cihazda açtıysan orada düzenleyebilirsin; buradan benzerini yapabilirsin.', 'Not saved on this device. If you made it on another device, edit it there; you can make one like it here.'),
+          ac: bz ? { metin: etiket('benzer'), sinif: 'av-benzer-ac' } : false });
+        const li = r.li, b = r.ac, kal = r.ek[r.ek.length - 1], g = gl ? r.ek[0] : null;
+        li.className += ' av-begeni'; li.setAttribute('data-proje', x.proje_id);
+        if (b) b.addEventListener('click', () => p.benzer(x, b));
+        if (g) g.addEventListener('click', () => p.gelistir(x, g));
+        kal.addEventListener('click', () => {
           if (kal.disabled) return; kal.disabled = true;
           iste({ mod: 'begen', proje_id: x.proje_id, begen: false }).then(() => {
             li.hidden = true; n = Math.max(0, n - 1); bosYaz(); duyur(T('Beğeni kaldırıldı: ', 'Like removed: ') + ad);
             if (typeof p.kaldirildi === 'function') p.kaldirildi(x.proje_id);
           }, r => { kal.disabled = false; duyur(T('Beğeni kaldırılamadı. ', 'Could not remove the like. ') + hataMetni(r)); });
         });
-        kal.setAttribute('aria-label', T('Beğeniyi kaldır: ', 'Remove like: ') + ad); ey.appendChild(kal);
-        li.appendChild(ey);
         return li;
       }
       function yukle(devam) {
@@ -1069,8 +1070,9 @@
     function benzerPanel(p, tetik) {
       const d = dialog(T('Benzerini yap', 'Make one like this'), 'av-turev-panel av-benzer-panel');
       d.govde.appendChild(el('p', 'ipucu', T('Görsel dil ve kurgu iskeleti korunur, içerik yeni olur. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Keeps the visual language and edit structure with new content. A new project is created; this one stays as it is.')));
-      const bilgi = el('p', 'av-benzer-kaynak'), ad = typeof p.ad === 'string' && p.ad.trim() ? p.ad.trim().slice(0, 80) : '', gd = gdAd(p.gd);
-      if (ad) bilgi.appendChild(el('span', 'av-taslak-ad', ad));
+      /* AX16 (A 11.1): kaynak adı kısaltılmaz; .av-taslak-ad CSS'te iki satırda keser, title tam ad */
+      const bilgi = el('p', 'av-benzer-kaynak'), ad = typeof p.ad === 'string' && p.ad.trim() ? p.ad.trim() : '', gd = gdAd(p.gd);
+      if (ad) { const ka = el('span', 'av-taslak-ad', ad); ka.setAttribute('title', ad); bilgi.appendChild(ka); }
       if (gd) bilgi.appendChild(el('span', 'av-gd-rozet', gd));
       bilgi.hidden = !ad && !gd; d.govde.appendChild(bilgi);
       const kid = uid('bkn'), kl = el('label', 'av-turev-etiket', T('Yeni konu', 'New topic')), ta = el('textarea', 'av-turev-istek av-benzer-konu');

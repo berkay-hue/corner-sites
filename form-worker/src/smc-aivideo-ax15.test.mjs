@@ -273,7 +273,7 @@ test('A-5 bağlantılar: bağlantı açıklamanın altında textarea\'nın üst�
   assert.ok(JS.includes("var SON_TARZ='smc-av-son-tarz',projeN=0;"));
   assert.ok(JS.includes('else{var H=w.smcHak;if(w.indexedDB)sonTaslaklar().then(function(l){projeN=l.length},function(){});ciz(H&&H.aivideo);'), 'iskelet sürerken okunur: form kaymadan çizilir');
   assert.ok(CSS.includes('@media (max-width:480px){.av-eylem[data-av-yapisik]:not(:focus-within)>.av-tas-ac{display:none}}'), 'yapışkan satır kuralı aynen');
-  assert.ok(B.includes("var tas=dugme(T('Taslak aç','Open a draft'),'btn-cizgi av-tas-ac',"), 'Taslak aç aynen');
+  assert.ok(B.includes("var tas=dugme(T('Proje aç','Open a project'),'btn-cizgi av-tas-ac',"), 'Proje aç (AX16 A 11.3: eski Taslak aç)');
 });
 
 test('A 6.1 brif: "Yeni madde" girdisi st-girdi, Ekle normal boy btn-cizgi; aynı satır aynı yükseklik (--kontrol); doldur dönüşü değişmedi', () => {
@@ -308,7 +308,7 @@ test('Ek: Viral B-kanca düğmesi SMC btn sisteminde (btn btn-cizgi btn-kucuk); 
 
 test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f12, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
   for (const [ad, h] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f83"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f64"']) assert.ok(h.includes(s), ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f83"', '/assets/aivideo-arayuz.js?v=f29"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f64"']) assert.ok(h.includes(s), ad + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f60"', '/assets/aivideo.css?v=f61"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
   }
 });

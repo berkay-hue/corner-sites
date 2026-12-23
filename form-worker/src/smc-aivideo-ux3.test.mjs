@@ -185,7 +185,7 @@ test('aivideo.js bağı: AY takma adı, grupla brif eklendikten sonra + kitlesti
   assert.ok(JS.includes("T('Kitle, süre, stil, logo, dil ve ton','Audience, length, style, logo, language and tone')"), 'özet alanları sayar (B8)');
   assert.ok(!JS.includes('İçerik, görünüm ve ses'));
   assert.ok(JS.includes("var ml=el('p','av-maliyet');f.appendChild(ml);f.appendChild(sira);if(AY&&AY.eylem)AY.eylem({EN:EN,ml:ml,sira:sira});"), 'B1 kısa maliyet özeti');
-  assert.ok(JS.includes("var tas=dugme(T('Taslak aç','Open a draft'),'btn-cizgi av-tas-ac',function(){"), 'B3 sınıf');
+  assert.ok(JS.includes("var tas=dugme(T('Proje aç','Open a project'),'btn-cizgi av-tas-ac',function(){"), 'B3 sınıf (AX16: Proje aç)');
   assert.ok(!JS.includes('Kitle, amaç, ton, süre, oran, dil, palet'));
   // davranış dokunulmadı: Video oluştur tek birincil, kipGoster/aivideo_pro kuralı, maliyet satırı
   assert.equal((JS.match(/gonder=el\('button','btn btn-ana',T\('Video oluştur','Create video'\)\);gonder\.type='submit';gonder\.setAttribute\('data-birincil',''\);/g) || []).length, 1);

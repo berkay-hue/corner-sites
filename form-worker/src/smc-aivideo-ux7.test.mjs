@@ -46,7 +46,7 @@ const PL = { paletCoz: (f) => (f.palet === 'bozuk' ? { zemin: 'red', vurgu: '#12
 test('ön koşul: aivideo.js ≤889 satır, sözdizimi geçerli; modül ağ/HTML dizesi/satır içi stil kullanmaz', () => {
   assert.ok(JS.split('\n').length <= 889, 'aivideo.js satır bütçesi');
   assert.doesNotThrow(() => new Function(JS));
-  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f2 /);
+  assert.match(SRC, /^\/\* aivideo-taslak-liste\.js\?v=f3 /);
   assert.doesNotMatch(SRC, /\bfetch\s*\(|XMLHttpRequest|innerHTML|outerHTML|insertAdjacentHTML|cssText|setAttribute\('style'|\.style\.(?!setProperty\('--avp-r')/);
   assert.equal((SRC.match(/style\.setProperty\(/g) || []).length, 1, 'renk yalnız --avp-r özel özelliğiyle');
 });
@@ -61,18 +61,18 @@ test('O15: saklama tek cümle (TR/EN); eski cümle ve "en eski düşer" metni yo
   for (const K of [JS, SRC, AR]) assert.doesNotMatch(K, /[Ee]n eski taslak (yeni kayıtta )?düşer|oldest draft (is )?(dropped|removed)/);
 });
 
-test('B11-3 sayaç: "n / 10 taslak" rozeti; 10/10 uyarı rozeti + kısa uyarı (metin çağırandan); 0 iken gizli', () => {
+test('B11-3 sayaç: "n / 10 proje" rozeti (AX16 A 11.3); 10/10 uyarı rozeti + kısa uyarı (metin çağırandan); 0 iken gizli', () => {
   const u = TL.kur({ d, EN: false, PL }).ust();
   assert.equal(u.rozet.hidden, true, 'yüklenmeden gizli');
   u.sayac(4, 'X');
-  assert.equal(u.rozet.textContent, '4 / 10 taslak'); assert.equal(u.rozet.className, 'ck-rozet av-taslak-sayac'); assert.equal(u.rozet.hidden, false);
+  assert.equal(u.rozet.textContent, '4 / 10 proje'); assert.equal(u.rozet.className, 'ck-rozet av-taslak-sayac'); assert.equal(u.rozet.hidden, false);
   assert.equal(u.uyari.hidden, true, 'sınırın altında uyarı yok');
-  u.sayac(10, 'Bu cihazda 10/10 AI taslağı var. Yeni taslak için birini sil.');
+  u.sayac(10, 'Bu cihazda 10/10 AI Video projesi var. Yeni proje için birini sil.');
   assert.equal(u.rozet.className, 'ck-rozet av-taslak-sayac ck-rozet--uyari');
   assert.equal(u.uyari.hidden, false); assert.equal(u.uyari.className, 'ck-uyari ck-uyari--uyari av-taslak-sinir'); assert.equal(u.uyari.getAttribute('role'), 'status');
-  assert.equal(sinifli(u.uyari, 'ck-uyari__metin')[0].textContent, 'Bu cihazda 10/10 AI taslağı var. Yeni taslak için birini sil.');
+  assert.equal(sinifli(u.uyari, 'ck-uyari__metin')[0].textContent, 'Bu cihazda 10/10 AI Video projesi var. Yeni proje için birini sil.');
   u.sayac(0, 'X'); assert.equal(u.rozet.hidden, true); assert.equal(u.uyari.hidden, true);
-  const ue = TL.kur({ d, EN: true, PL }).ust(); ue.sayac(3); assert.equal(ue.rozet.textContent, '3 / 10 drafts');
+  const ue = TL.kur({ d, EN: true, PL }).ust(); ue.sayac(3); assert.equal(ue.rozet.textContent, '3 / 10 projects');
   // aivideo.js: sayaç kayıtlı taslak sayısıyla, 10/10 metni taslak-yaz'dan (davranış ve metin tek yerde)
   assert.ok(islev('taslaklar').includes("ust.sayac(l.length,TY?TY.metin('dolu',EN):'')"));
 });
@@ -84,18 +84,18 @@ test('O2 yükleme: 3 satırlık ck-iskelet (aria-hidden), liste aria-busy, durum
   for (const li of ul.children) { assert.equal(li.getAttribute('aria-hidden'), 'true'); assert.ok(sinifli(li, 'ck-iskelet').length >= 3); }
   const st = kap.children[0]; assert.equal(st.className, 'ck-gizli'); assert.equal(st.getAttribute('role'), 'status');
   assert.equal(st.textContent, '', 'canlı bölge önce boş eklenir (dolu eklenen bölge çoğu zaman duyurulmaz)');
-  await new Promise((r) => setTimeout(r, 150)); assert.equal(st.textContent, 'Taslaklar yükleniyor…');
+  await new Promise((r) => setTimeout(r, 150)); assert.equal(st.textContent, 'Projeler yükleniyor…');
   T.bitti(ul, kap);
   assert.equal(ul.hasAttribute('aria-busy'), false); assert.equal(ul.children.length, 0, 'hata yolunda iskelet asılı kalmaz'); assert.equal(kap.hidden, true); assert.equal(kap.textContent, '');
   // aivideo.js: iskelet yalnız liste boşken (silme sonrası yeniden yüklemede satırlar titremez); hata yolunda bitti + hata
   const t = islev('taslaklar');
   assert.ok(t.includes('function yukle(){if(!ol.children.length)TL.yukleniyor(ol,bos);sonTaslaklar()'));
-  assert.ok(t.includes('},function(){bosMu=false;gdG();TL.bitti(ol,bos);TL.hata(bos,yukle)})}'));
+  assert.ok(t.includes('},function(){TL.bitti(ol,bos);TL.hata(bos,yukle)})}'));
   assert.ok(!t.includes("T('Yükleniyor…','Loading…')"), 'eski tek satır yükleniyor metni kalktı');
 });
 
 test('O3 boş durum: ck-durum (ikon + başlık + neden + tek eylem "Yeni video başlat" = birincil); hata: ck-durum--hata + Tekrar dene', () => {
-  for (const [en, b, m, e] of [[false, 'Henüz taslak yok', /burada taslak olarak durur/, 'Yeni video başlat'], [true, 'No drafts yet', /kept here as a draft/, 'Start a new video']]) {
+  for (const [en, b, m, e] of [[false, 'Henüz proje yok', /burada proje olarak durur/, 'Yeni video başlat'], [true, 'No projects yet', /kept here as a project/, 'Start a new video']]) {
     const T = TL.kur({ d, EN: en, PL }), kap = d.createElement('div'); let n = 0;
     const btn = T.bos(kap, () => n++);
     assert.equal(kap.className, 'ck-durum av-taslak-durum'); assert.equal(kap.hidden, false); assert.equal(kap.getAttribute('role'), null);
@@ -111,10 +111,10 @@ test('O3 boş durum: ck-durum (ikon + başlık + neden + tek eylem "Yeni video b
     assert.doesNotMatch(hk.textContent, /\(|depolaması kapalı olabilir\)/, 'teknik parantez yok');
     T.bitti(d.createElement('ul'), kap); assert.equal(kap.className, 'av-taslak-durum'); assert.equal(kap.hidden, true);
   }
-  // aivideo.js: boş durumun eylemi Geri ile aynı yere (brif korunarak başlangıç formu) döner; Tüm projeler sekmesindeyken Geri gizli (tek eylem)
+  // aivideo.js: boş durumun eylemi ‹ Yeni video ile aynı yere (brif korunarak başlangıç formu) döner; AX16 (A 11.4): alttaki Geri kalktı
   const t = islev('taslaklar');
-  assert.ok(t.includes('if(bosMu)TL.bos(bos,function(){baslangic(geri)});gdG();'));
-  assert.ok(t.includes('function gdG(){gd.hidden=bosMu&&sk===0}'));
+  assert.ok(t.includes('if(!(l.length||bk.length))TL.bos(bos,function(){baslangic(geri)});'));
+  assert.ok(!t.includes('gdG') && !t.includes("T('Geri','Back')"));
   assert.ok(!JS.includes("T('Henüz taslak yok.','No drafts yet.')") && !t.includes("T('Video oluştur','Create video')"));
 });
 
@@ -194,9 +194,9 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
 
 test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f51; aivideo.css f31, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f83" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f4" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f3" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f83" defer></script>'));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">'));
-    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f28" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f29" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);
   }
 });
