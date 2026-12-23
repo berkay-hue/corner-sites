@@ -183,7 +183,7 @@ test('A3-2 / C6-4: LinkedIn alanında büyük harf + mono başlık yok; başlık
   assert.match(KURAL_CSS, /\.li-mk-secili-yazi \.li-mk-ust\{font:var\(--t-13-k\);color:var\(--ink2\)\}/);
   assert.ok(!/\.li-mk-ust\{[^}]*accent/.test(KURAL_CSS), '"Seçili medya" amber değil');
   // metinler cümle düzeninde yazılı (CSS dönüştürmüyor)
-  for (const [ad, s, bas] of [['TR', TR, ['>Bu tarayıcıdaki medyan</p>', '>Bu tarayıcıdaki medyaların</h3>', '>Cihazından yükle</h3>', '>Bu metinden oluştur</h3>']], ['EN', EN, ['>Your media in this browser</h3>', '>Upload from your device</h3>']]]) {
+  for (const [ad, s, bas] of [['TR', TR, ['>Bu tarayıcıdaki medyan</p>', '>Bu tarayıcıdaki medyan</h3>', '>Cihazından yükle</h3>', '>Bu metinden oluştur</h3>']], ['EN', EN, ['>Your media in this browser</h3>', '>Upload from your device</h3>']]]) {
     for (const x of bas) assert.ok(s.includes(x), ad + ' ' + x);
   }
 });

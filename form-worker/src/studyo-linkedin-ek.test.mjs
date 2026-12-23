@@ -185,7 +185,7 @@ test('TR ve EN sayfada aynı ek öğeleri var', () => {
     assert.equal(/\sstyle=/.test(dlg), false, 'satır içi stil olmamalı (CSP)');
     assert.equal(/<(object|embed)\b/.test(dlg), false);
   }
-  assert.ok(TR.includes('>Bu tarayıcıdaki medyaların</h3>'));
+  assert.ok(TR.includes('>Bu tarayıcıdaki medyan</h3>'), 'L8: Kendi medyan ile aynı başlık');
   assert.ok(EN.includes('>Your media in this browser</h3>'));
 });
 
@@ -326,18 +326,18 @@ test('donusOku: işaret 6 saat geçerli; eski, ileri tarihli, sürümü farklı 
 });
 
 /* ---------- 06.12 "Gönderi görseli › Kendi medyan": formdan geçmiş medyayı seç ya da cihazdan yükle ---------- */
-test('ekEtiket: geçmiş listesindeki tür etiketi (TR/EN)', () => {
+test('ekEtiket: medya satırının tür etiketi, L8 sözlük (TR/EN)', () => {
   assert.equal(typeof SAF.ekEtiket, 'function');
   assert.equal(SAF.ekEtiket(null), '');
   assert.equal(SAF.ekEtiket({ tur: 'video', sure: 42 }), 'Video · 0:42');
   assert.equal(SAF.ekEtiket({ tur: 'video' }, true), 'Video', 'süre bilinmiyorsa yalnız tür');
-  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 5 }), 'Karusel · 5 sayfa');
-  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 5 }, true), 'Carousel · 5 pages');
+  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 5 }), 'Karusel · 5 görsel');
+  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 5 }, true), 'Carousel · 5 images');
   assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 1 }), 'Görsel', 'tek kare görsel sayılır');
   assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 1 }, true), 'Image');
-  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 3 }), 'PDF · 3 sayfa');
-  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 1 }, true), 'PDF · 1 page');
-  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 0 }), 'PDF');
+  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 3 }), 'PDF belge · 3 sayfa');
+  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 1 }, true), 'PDF document · 1 page');
+  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 0 }), 'PDF belge');
   assert.equal(SAF.ekEtiket({ tur: 'baska' }), '');
 });
 
@@ -392,7 +392,7 @@ test('Kendi medyan bloğu sunucuya yazmaz; üretime küçük başvuru olarak gir
   assert.match(LI, /ekKur\(\);mkKur\(\);/);
   // yükleme Medya ekle penceresinin denetimlerini (ekYukle) paylaşır
   assert.match(blok, /ekYukle\(dosyalar,kutu,\{not:mkNot,bitti:function\(r\)\{/);
-  assert.match(LI, /function ekYukle\(dosyalar,kutu,ops\)\{\n  var nt=ops&&ops\.not\|\|ekDlgNot;/);
+  assert.match(LI, /function ekYukle\(dosyalar,kutu,ops\)\{\n  var nt=ops&&ops\.not\|\|yukDurum;/, 'L8 C6-2: pencerede durum kutuların altında');
   // silinen dosya seçimden de düşer
   assert.match(LI, /if\(mk\.id===id\)mkSecimBirak\(\);mkListeYaz\(\);/);
 });
