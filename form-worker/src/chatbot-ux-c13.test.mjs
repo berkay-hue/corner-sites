@@ -271,9 +271,10 @@ test("C1-4: sunucu araması (C5) tek noktada bekler — ARA_SUNUCU kapalı; aç�
 /* ---------- C3-2 / C3-4 lead'ler ---------- */
 test("C3-2: lead satırında 'Konuşmayı aç' (konusma_id varsa); Bu bot görünümüne geçer, segment güncellenir, konuşma açılır, odak kaybolmaz", () => {
   const t = fonk("leadTabloCiz");
-  assert.match(t, /var kon=x\.konusma_id\?dugme\('btn-metin btn-kucuk cb-lead-konusma',T\('Konuşmayı aç','Open conversation'\),function\(b\)\{leadKonusmaAc\(x,b,sel\)\},\{ik:'sohbet'\}\):null;/);
-  assert.match(t, /if\(kon\)kon\.appendChild\(sr\(': '\+\(x\.ad\|\|x\.eposta\|\|x\.telefon\|\|'lead'\)\)\);/, "aynı adlı düğmeler satır adıyla ayrışır");
-  assert.match(t, /h\('td',\{class:'cb-td-sil'\},h\('span',\{class:'cb-lead-eylem'\},kon,sil\)\)/);
+  // C18: metin span'da (kartta görsel gizli, ikon kalır); erişilebilir ad aynı
+  assert.match(t, /var kon=x\.konusma_id\?dugme\('btn-metin btn-kucuk cb-lead-konusma',null,function\(b\)\{leadKonusmaAc\(x,b,sel\)\},\{ik:'sohbet','data-ipucu':T\('Konuşmayı aç','Open conversation'\)\}\):null;/); // C18 inceleme 8: ikon hâlinde ipucu
+  assert.match(t, /if\(kon\)\{kon\.appendChild\(h\('span',\{class:'cb-lead-konusma-m',text:T\('Konuşmayı aç','Open conversation'\)\}\)\);kon\.appendChild\(sr\(': '\+\(x\.ad\|\|x\.eposta\|\|x\.telefon\|\|'lead'\)\)\)\}/, "aynı adlı düğmeler satır adıyla ayrışır");
+  assert.match(t, /h\('td',\{class:'ck-tablo__eylem cb-td-sil'\},h\('span',\{class:'cb-lead-eylem'\},kon,sil\)\)/);
   const a = fonk("leadKonusmaAc");
   assert.match(a, /S\.gelen\.durum='';S\.gelen\.liste=\[\];S\.gelen\.devam=false;\s*var x=R\.gelenUst&&R\.gelenUst\.querySelector\('input\[name="cb-gelen-gor"\]\[value="konusmalar"\]'\);if\(x\)x\.checked=true;\s*gorSec\('konusmalar'\);konusmaSec\(\{id:id\}\);/);
   assert.match(a, /if\(odakKayip\(\)&&R\.detayPane\)\{R\.detayPane\.setAttribute\('tabindex','-1'\);R\.detayPane\.focus\(\)\}/);
@@ -335,11 +336,11 @@ test("C13 inceleme: 'Konuşmayı aç' önce konuşmayı ister — silinmişse le
   }
 });
 
-test("C13 inceleme: kart görünümünde (≤700) lead eylemleri kartın altında — adın üstüne binmez; Süz paneli 320'de taşmaz; tekerlek çip şeridini yatay kaydırır", () => {
-  const m = blok("@media (max-width:700px)");
-  assert.match(m, /\.cb-tablo td\.cb-td-sil\{display:block;padding:var\(--s1\) var\(--s3\) 0\}/);
+test("C13 inceleme → C18: kart görünümünde (kap ≤759) eylemler adın üstüne binmez (ızgara alanı: eylemler [💬 sil] en alt satırda); Süz paneli 320'de taşmaz; tekerlek çip şeridini yatay kaydırır", () => {
+  const m = blok("@container (max-width:759px)");
+  assert.match(m, /grid-template-areas:"ana durum" "ilet ilet" "not eylem"/);
   assert.doesNotMatch(m, /cb-td-sil\{position:absolute/);
-  assert.match(m, /\.cb-tablo td\.cb-td-sil \.cb-lead-konusma\{margin-inline-end:auto\}/);
+  assert.match(m, /\.cb-kok \.cb-lead-tablo\.ck-tablo--kart \.ck-tablo__eylem\{grid-area:eylem;justify-self:end\}/);
   assert.match(KURAL, /\.cb-suz-panel\{[^}]*min-width:min\(280px,calc\(100vw - 40px\)\);max-width:min\(360px,calc\(100vw - 40px\)\);/);
   const c = fonk("cipKaydir");
   assert.match(c, /s\.addEventListener\('wheel',function\(e\)\{if\(e\.ctrlKey\|\|!e\.deltaY\|\|Math\.abs\(e\.deltaX\)>=Math\.abs\(e\.deltaY\)\|\|s\.scrollWidth<=s\.clientWidth\)return;/);
@@ -369,8 +370,8 @@ test("Değişmeyen: sunucu filtre değerleri ve sorgu adları, okunmamış/bekle
 /* ---------- ?v ---------- */
 test("?v: chatbot.css f42, chatbot.js f45 (C14 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f51" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f53" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);

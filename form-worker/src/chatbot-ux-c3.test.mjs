@@ -72,7 +72,7 @@ test("C1-2: seçili durum çipi nötr (amber zemin yok), odakta çerçeve + halk
 
 test("C3-3: lead durum seçicisi kit ck-secim (select.ck-girdi), amber zemin kuralı yok; masaüstünde 32 px, dokunmada 44 px", () => {
   assert.match(JS, /var sel=h\('select',\{class:'ck-girdi cb-lead-sel',id:sid,/);
-  assert.match(JS, /h\('td',\{'data-et':kol\[6\]\},h\('span',\{class:'ck-secim'\},sel\)\)/);
+  assert.match(JS, /h\('td',\{class:'cb-td-durum','data-etiket':kol\[1\]\},h\('span',\{class:'ck-secim'\},sel\)\)/); // C18: kit data-etiket; durum 2. sütun (kart odak sırası)
   assert.doesNotMatch(KURAL, /cb-lead-sel[^{]*\{[^}]*accent/);
   assert.match(medya("(min-width:769px) and (pointer:fine)"), /\.cb-kok \.cb-tablo \.ck-secim>\.ck-girdi\{min-height:var\(--kontrol\);padding-block:0\}/);
   // inceleme 3: kabuk select{font:inherit;color:inherit} katmanlı kiti ezer — yazı/renk yerelde, dokunmada 16 px (iOS yakınlaştırmaz)
@@ -80,12 +80,12 @@ test("C3-3: lead durum seçicisi kit ck-secim (select.ck-girdi), amber zemin kur
   assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-tablo \.ck-secim>\.ck-girdi\{min-height:var\(--dokunma\);font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
 });
 
-test("§2.1 amber izin listesi: chatbot.css'te --accent yalnız seçili konuşma şeridinde (+ C12/C18'e kalan iki yer)", () => {
+test("§2.1 amber izin listesi: chatbot.css'te --accent yalnız seçili konuşma şeridinde (+ C12'ye kalan yer; C18 grafiği nötr)", () => {
   const satirlar = KURAL.split(/\}/).filter(k => /var\(--accent/.test(k)).map(k => k.trim());
   const izinli = [
     /^\.cb-kon\[aria-current="true"\]\{background:var\(--ck-sel\);box-shadow:inset 3px 0 0 var\(--accent-isaret\)$/, // seçili gezinme işareti
     /^\.cb-balon-insan\{/, // C12 konuşma ayrıntısı
-    /^\.cb-g-hazir\{fill:var\(--accent\)$/, /^\.cb-lej-hazir\{background:var\(--accent\)$/, // C18 grafik eşlemesi (§2.9)
+    // C18 (§2.9 Ç3): grafik serileri nötr — .cb-g-hazir / .cb-lej-hazir amber listesinden çıktı
   ];
   for (const s of satirlar) assert.ok(izinli.some(re => re.test(s)), "izinsiz amber: " + s);
   assert.match(KURAL, /\.cb-surukle\{outline:2px dashed var\(--ink\)/, "sürükleme işareti nötr");
@@ -110,8 +110,9 @@ test("A-21/5, B-2/5: .cb-alt-baslik h3 — 14 px 600 mürekkep, cümle düzeni",
   assert.ok(h3.every(x => x.startsWith("h('h3'")), "alt başlık her yerde h3");
 });
 
-test("C4-1 etiket kısmı: KPI etiketleri cümle düzeni, 13 px sönük mürekkep", () => {
-  assert.match(KURAL, /\.cb-kpi-k dt\{color:var\(--ink3\);font:var\(--cb-fk\)\}/);
+test("C4-1 etiket kısmı: KPI etiketleri cümle düzeni — C18'den beri kit ck-kpi__etiket (13 px, sönük, büyük harf yok)", () => {
+  assert.match(JS, /h\('dt',\{class:'ck-kpi__etiket',text:x\[1\]\}\)/);
+  assert.doesNotMatch(KURAL, /\.cb-kpi-k\b/);
 });
 
 // C9 A-03/1: "İlk botunu kur" etiketi tanıtım kartıyla (.cb-bos) birlikte kalktı (chatbot-ux-c9)
@@ -186,8 +187,8 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
 
 test("?v: chatbot.css f46 ve chatbot.js f49 (C16 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f51"'));
-    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f53"'));
+    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49", "f50", "f51", "f52"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
