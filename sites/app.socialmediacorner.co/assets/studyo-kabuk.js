@@ -13,7 +13,7 @@ var API=metaAl('api-base').replace(/\/+$/,''),TS=metaAl('turnstile-sitekey'),T0=
 var JETON_YOL=/^\/gen\/(linkedin|instagram|refine|hakem|blog|video|aivideo|quota|stock\/use)$/,GOVDE_MAX=12288,STIL_MAX=3000,KONU_MAX=300;
 var D={anon:null,left:null,cap:3,reset:'',hakScope:'user',hakBilinmez:true,acik:false,rid:null,deneme:0,kartVar:false,
   view:'',hata:'',scope:'',mesgul:false,istek:0,yakinda:false,ac:null,vazgec:false,son:null,sonGovde:null};
-var cfg=null;
+var cfg=null,uretEsitle=function(){};
 
 /* ---- metinler (EN karşılıkları smc-en.js sözlüğünden) ---- */
 var HATA={
@@ -27,34 +27,37 @@ var HATA={
   zaman:{b:T('Yanıt gelmedi.','No response came back.'),m:'',e:'istemci'},
   genel:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Biraz sonra tekrar dene.','Try again a bit later.'),e:'sunucu'}
 };
-var YEN='{YEN}';
+/* L12: döküm hücresi yer tutucuları: YEN = günlük yenilenme (gece yarısı + kalan süre), AY_YEN = aylık hakkın somut yenilenme tarihi
+   (hak-cip.js ayYenile ile aynı hesap), BITIS = deneme bitişi. e = duvarın eylemi (duvarEylem): giris → kayıt + giriş, planlar → Planları karşılaştır.
+   "Sınır" hücreleri kalktı (başlık ve metin aynı şeyi söylüyordu); bağlantılar döküm hücresinden düğmeye taşındı. */
+var YEN='{YEN}',AY_YEN='{AY_YEN}';
 var DUVAR={
   global:{h:T('Bugünkü kapasite doldu','Today’s capacity is full'),b:T('Bugünkü kapasite doldu.','Today’s capacity is full.'),
     m:T('Bu senin kullanımınla ilgili değil: aracın bugünkü toplam üretim payı bitti. Gece yarısı yenilenir.','This isn’t about your usage: the tool’s total share for today has run out. It renews at midnight.'),
-    d:[[T('Sınır','Limit'),T('aracın günlük toplamı','the tool’s daily total')],[T('Yenilenme','Renews'),YEN],[T('Senden istenen','Asked of you'),T('hiçbir şey','nothing')]]},
+    d:[[T('Yenilenme','Renews'),YEN],[T('Senden istenen','Asked of you'),T('hiçbir şey','nothing')]]},
   kapasite:{h:T('Kapasite doldu','Capacity is full'),b:T('Kapasite doldu.','Capacity is full.'),
     m:T('Araç şu an yeni taslak üretemiyor. Ne zaman açılacağı henüz belli değil; daha sonra yeniden deneyebilirsin.','The tool can’t write new drafts right now. We don’t know yet when it will reopen; you can try again later.'),
     d:[[T('Yenilenme','Renews'),T('belli değil','not known yet')],[T('Senden istenen','Asked of you'),T('hiçbir şey','nothing')]]},
   /* A9b: girişli kullanıcı (plan) */
   plan:{h:T('Bu ayki hakkın doldu','This month’s allowance is used up'),b:T('Planındaki bu ayki üretim hakkını kullandın.','You’ve used this month’s generations in your plan.'),
     m:T('Hak ayın ilk günü (İstanbul saati) yenilenir. Daha fazlası için planları karşılaştırabilirsin.','It renews on the 1st of the month (Istanbul time). To get more, you can compare the plans.'),
-    d:[[T('Sınır','Limit'),T('planının aylık hakkı','your plan’s monthly allowance')],[T('Yenilenme','Renews'),T('ayın ilk günü','the 1st of the month')],[T('Planlar','Plans'),EN?'/en/pricing':'/fiyatlar']]},
+    d:[[T('Yenilenme','Renews'),AY_YEN]],e:'planlar'},
   user:{h:T('Bugünlük bu kadar','That’s it for today'),b:T('Hesabının bugünkü üretim sınırına ulaştın.','You’ve reached your account’s generation limit for today.'),
     m:T('Bu sınır kötüye kullanıma karşı; aylık hakkın yerinde duruyor. Gece yarısı yeniden üretebilirsin.','This limit guards against abuse; your monthly allowance is untouched. You can generate again after midnight.'),
-    d:[[T('Sınır','Limit'),T('hesap başına günlük','per account, per day')],[T('Yenilenme','Renews'),YEN],[T('Senden istenen','Asked of you'),T('hiçbir şey','nothing')]]},
+    d:[[T('Yenilenme','Renews'),YEN],[T('Senden istenen','Asked of you'),T('hiçbir şey','nothing')]]},
   yakinda:{h:T('Çok yakında','Coming soon'),b:T('Çok yakında.','Coming soon.'),m:T('Araç henüz açılmadı. Açılınca haber verelim mi?','The tool isn’t open yet. Shall we let you know when it opens?'),d:[]},
-  /* A15: üretim yalnız girişli (401 login_required / quota login_required); YENI_HESAP ve OTURUM_AC duvarHazirla'da ?r= dönüş yoluyla bağlantı olur */
+  /* A15: üretim yalnız girişli (401 login_required / quota login_required); L12 A6-1: kayıt (birincil) ve giriş (ikincil) duvarEylem'de ?r= dönüş yoluyla düğme olur */
   giris:{h:T('Üretmek için giriş yap','Sign in to generate'),b:T('Üretmek için ücretsiz kayıt ol ya da giriş yap.','Sign up for free or sign in to generate.'),
     m:T('Kayıtla 14 gün ücretsiz deneme başlar: 4 LinkedIn ve blog taslağı, 1 video ve görsel taslağı, 1 marka sesi. Girişten sonra bu sayfaya dönersin.','Signing up starts a 14-day free trial: 4 LinkedIn and blog drafts, 1 video and image draft, 1 brand voice. You’ll come back to this page after signing in.'),
-    d:[[T('Yeni misin?','New here?'),'YENI_HESAP'],[T('Hesabın var mı?','Have an account?'),'OTURUM_AC']]},
+    d:[],e:'giris'},
   /* A15: deneme süresi bitti (403 trial_ended ya da quota trial_ended) */
   deneme:{h:T('Deneme bitti — plan için iletişime geç','Your trial has ended — contact us for a plan'),b:T('14 günlük ücretsiz denemen sona erdi.','Your 14-day free trial has ended.'),
     m:T('Taslakların hesabında duruyor. Üretmeye devam etmek için ekipten teklif al ya da planları karşılaştır.','Your drafts stay in your account. To keep generating, get a quote from the team or compare the plans.'),
-    d:[[T('Deneme','Trial'),'BITIS'],[T('Planlar','Plans'),EN?'/en/pricing':'/fiyatlar']]},
+    d:[[T('Deneme','Trial'),'BITIS']],e:'planlar'},
   /* A15: deneme sürerken deneme hakkı bitti (demo planı ayda yenilenmez) */
   demo:{h:T('Deneme hakkın doldu','Your trial allowance is used up'),b:T('14 günlük denemedeki bu türden üretim hakkını kullandın.','You’ve used this kind of generation in your 14-day trial.'),
     m:T('Deneme hakkı yenilenmez. Devam etmek için ekipten teklif al ya da planları karşılaştır.','The trial allowance doesn’t renew. To keep going, get a quote from the team or compare the plans.'),
-    d:[[T('Deneme','Trial'),T('4 LinkedIn+blog, 1 video+görsel','4 LinkedIn+blog, 1 video+image')],[T('Deneme bitişi','Trial ends'),'BITIS'],[T('Planlar','Plans'),EN?'/en/pricing':'/fiyatlar']]}
+    d:[[T('Deneme','Trial'),T('4 LinkedIn+blog, 1 video+görsel','4 LinkedIn+blog, 1 video+image')],[T('Deneme bitişi','Trial ends'),'BITIS']],e:'planlar'}
 };
 /* A15: giriş/kayıt bağlantısı; ?r= smc-hesap.js R_RE kuralına uyarsa eklenir (giris-kapisi.js ile aynı yol biçimi) */
 var DONUS_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar|ai-video|kutuphane|library|editor)?$/;
@@ -175,7 +178,8 @@ function goster(v,odak){
   var a=d.activeElement,gizlenen=!!(a&&a!==d.body&&GOR.some(function(g){var e=$('#d-'+g);return g!==v&&e&&e.contains(a)}));
   D.view=v;GOR.forEach(function(g){var e=$('#d-'+g);if(e)e.hidden=g!==v});
   var p=$('.st-onizle');if(p)p.setAttribute('data-gorunum',v);
-  hakYaz();kipYaz();
+  if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}
+  uretEsitle();hakYaz();kipYaz();
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
   if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,konu].filter(Boolean));
@@ -184,12 +188,15 @@ function azHareket(){return !!(window.matchMedia&&window.matchMedia('(prefers-re
 
 /* ---- Faz 7: yapışkan gönder çubuğu sabitken data-ck-sabit (CSS ≤860 alt boşluk: alt sekme çubuğu + safe-area, öğeler --alt-bar).
    Çubuğun alt kenarı yapışma sınırının 1 px altına taşıyorsa (oran<1, kesişiyor) yapışmıştır; doğal yerinde tam görünür. ---- */
+/* L12 (L10 notu): yapışma payı (bottom) çerez bandı yüksekliğini (--cerez-h) taşır; bant açılıp kapanınca (panel.js kökte ckb-acik sınıfı ve
+   --cerez-h) pay değiştiyse gözlemci yeniden kurulur. Yalnız yeniden boyutlandırmayla ölçülürse bant kapanınca eski pay kalıyordu. */
 function sabitGozle(){
   if(!window.IntersectionObserver)return;
-  var gozcu=null,l=$$('.st-gonder');if(!l.length)return;
+  var gozcu=null,sonAlt=-1,l=$$('.st-gonder');if(!l.length)return;
+  function altOlc(){var alt=0;l.forEach(function(g){var cs=getComputedStyle(g);if(cs.position==='sticky')alt=Math.max(alt,parseFloat(cs.bottom)||0)});return alt}
   function kur(){
     if(gozcu)gozcu.disconnect();
-    var alt=0;l.forEach(function(g){var cs=getComputedStyle(g);if(cs.position==='sticky')alt=Math.max(alt,parseFloat(cs.bottom)||0)});
+    var alt=sonAlt=altOlc();
     gozcu=new IntersectionObserver(function(k){k.forEach(function(x){
       var g=x.target,b=x.rootBounds,yap=getComputedStyle(g).position==='sticky'&&x.isIntersecting&&x.intersectionRatio<1&&!!b&&x.boundingClientRect.bottom>=b.bottom-1;
       if(yap!==g.hasAttribute('data-ck-sabit'))g.toggleAttribute('data-ck-sabit',yap);
@@ -198,6 +205,8 @@ function sabitGozle(){
   }
   kur();
   var bekle=0;window.addEventListener('resize',function(){clearTimeout(bekle);bekle=setTimeout(kur,150)},{passive:true});
+  if(window.MutationObserver)new MutationObserver(function(){clearTimeout(bekle);bekle=setTimeout(function(){if(altOlc()!==sonAlt)kur()},150)})
+    .observe(root,{attributes:true,attributeFilter:['class','style']});
 }
 
 /* ---- Faz 7: ≤860 yatay kaydırılan sekme şeridinde seçili sekme görünür alanın ortasına gelir (azaltılmış harekette anında) ---- */
@@ -515,16 +524,32 @@ function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('cl
 })}
 
 /* ---- duvar: hak bitti / bağlantı / kapasite / çok yakında + iki isteğe bağlı çıkış ---- */
+/* L12 B9-2: aylık hakkın somut yenilenme tarihi (form altındaki satırla aynı hesap: hak-cip.js smcHak.ayYenile); okunamazsa eski genel ifade */
+function ayYenMetin(){var H=window.smcHak,s='';try{s=H&&typeof H.ayYenile==='function'?H.ayYenile():''}catch(e){}return tarihMetin(s)||T('ayın ilk günü','the 1st of the month')}
+function duvarHucre(sc,x){
+  if(x==='BITIS'){var bt=tarihMetin(D.dSon);return sc==='deneme'?(bt?T(bt+' tarihinde bitti','ended on '+bt):T('14 gün · bitti','14 days · ended')):(bt||T('14 gün sonunda','after 14 days'))}
+  return x===YEN?yenMetin():x===AY_YEN?ayYenMetin():x}
+/* L12 A6-1/B9-1: duvarın eylemi dökümün altında ayrı düğme satırı (#duvar-eylem, .st-hata-alt düzeni: esnek, sarılır). Birincil [data-birincil]:
+   panel.js #uret aria-disabled iken onu data-ck-birincil yapar (sayfanın tek amber dolgusu); ikincil btn-cizgi. Eylemsiz duvarda satır gizli. */
+function duvarEylem(v){
+  var yer=$('#duvar-dokum');if(!yer||!yer.parentNode)return;var s=$('#duvar-eylem');
+  if(!s){s=el('div','st-hata-alt');s.id='duvar-eylem';yer.parentNode.insertBefore(s,yer.nextSibling)}
+  var l=v.e==='giris'?[[T('Ücretsiz kayıt ol','Sign up free'),hesapYol(true),true],[T('Giriş yap','Sign in'),hesapYol(false),false]]:
+    v.e==='planlar'?[[T('Planları karşılaştır','Compare plans'),EN?'/en/pricing':'/fiyatlar',true]]:[];
+  koruK(s,function(){s.textContent='';s.hidden=!l.length;
+    l.forEach(function(x){var a=el('a','btn '+(x[2]?'btn-ana':'btn-cizgi'),x[0]);a.href=x[1];if(x[2])a.setAttribute('data-birincil','');s.appendChild(a)})});
+}
 function duvarHazirla(sc){
   var v=DUVAR[sc]||DUVAR.user;D.scope=sc;D.yakinda=sc==='yakinda';if(sc!=='yakinda'&&sc!=='kapasite')D.left=0;
-  $('#duvar-baslik').textContent=v.h;$('#duvar-metin').textContent=v.b+' '+v.m;
-  var dl=$('#duvar-dokum'),bt=tarihMetin(D.dSon);koruK(dl,function(){dl.textContent='';dl.hidden=!v.d.length;
-  v.d.forEach(function(x){var w=el('div'),dt=el('dt',null,x[0]),lk=/^(YENI_HESAP|OTURUM_AC)$/.test(x[1]),
-      dd=el('dd',null,lk?'':x[1]==='BITIS'?(sc==='deneme'?(bt?T(bt+' tarihinde bitti','ended on '+bt):T('14 gün · bitti','14 days · ended')):(bt||T('14 gün sonunda','after 14 days'))):x[1]===YEN?yenMetin():/^\/(fiyatlar|en\/pricing)$/.test(x[1])?'':x[1]);
-    if(lk){var g=el('a',null,x[1]==='YENI_HESAP'?T('Ücretsiz kayıt ol','Sign up free'):T('Giriş yap','Sign in'));g.href=hesapYol(x[1]==='YENI_HESAP');dd.appendChild(g)}
-    else if(!dd.textContent){var a=el('a',null,T('Planları karşılaştır','Compare plans'));a.href=x[1];dd.appendChild(a)}w.appendChild(dt);w.appendChild(dd);dl.appendChild(w)})});
+  /* L12 A6-2: başlığı tekrarlayan ilk cümle (giriş, çok yakında, kapasite) yazılmaz, yalnız yeni bilgi kalır; metinler aynen, yeni vaat yok */
+  var tekrar=sc==='giris'||sc==='yakinda'||v.b.replace(/\.$/,'')===v.h;
+  $('#duvar-baslik').textContent=v.h;$('#duvar-metin').textContent=tekrar?v.m:v.b+' '+v.m;
+  var dl=$('#duvar-dokum');koruK(dl,function(){dl.textContent='';dl.hidden=!v.d.length;
+    v.d.forEach(function(x){var w=el('div');w.appendChild(el('dt',null,x[0]));w.appendChild(el('dd',null,duvarHucre(sc,x[1])));dl.appendChild(w)})});
+  duvarEylem(v);
   var tsk=$('#duvar-taslak');if(tsk)tsk.hidden=!D.kartVar;
-  var ik=$('#d-duvar .st-simge');if(ik)ik.classList.toggle('st-simge-uyari',sc!=='yakinda');
+  /* L12 A6-3: giriş ve çok yakında bir hata değil: simge nötr; uyarı tonu yalnız hak/kapasite duvarlarında */
+  var ik=$('#d-duvar .st-simge');if(ik)ik.classList.toggle('st-simge-uyari',!/^(yakinda|giris)$/.test(sc));
   var cb=$('#c-bekle'),bv=$('#b-vaat'),br=$('#b-riza-yazi');
   if(cb)cb.textContent=D.yakinda?T('Açılış için bekleme listesi','Waitlist for the launch'):T('Hesaplı sürüm için bekleme listesi','Waitlist for the account version');
   if(bv)bv.textContent=D.yakinda?T('Araç açılınca ilk sen haber al.','Be the first to hear when the tool opens.'):T('Hesaplı sürüm açılınca ilk sen haber al: marka sesi, takvim, ekip onayı.','Be the first to hear when the account version opens: brand voice, calendar, team approval.');
@@ -532,9 +557,11 @@ function duvarHazirla(sc){
   var bk=$('#bekleme');if(bk)bk.hidden=/^(plan|user|giris|deneme|demo)$/.test(sc); /* A9b: hesabı olan kullanıcıya hesaplı sürüm bekleme listesi gösterilmez; A15: giriş/deneme duvarında da */
   var cz=$('#c-biz'),czs=cz&&cz.closest('section');if(czs)czs.hidden=D.yakinda||sc==='giris'; /* A15: deneme bitti → mevcut Teklif al kalır */
   var tb=czs&&$('[data-teklif]',czs);if(tb)tb.setAttribute('data-teklif',sc==='kapasite'?'cap':'limit');
-  if(uretB){if(sc==='yakinda'||sc==='kapasite')uretB.setAttribute('aria-disabled','true');}
+  /* L12 A6-1/B9-1: duvar görünürken #uret aria-disabled + nötr (sayfanın birincili duvarın eylemi); görünüm değişince goster() geri açar
+     (çok yakında ve kapasite kilidi quotaSor'a kadar kalır) */
+  D.duvarKilit=true;if(uretB)uretB.setAttribute('aria-disabled','true');
 }
-function duvarGoster(sc,odak){durdur();uretMesgul(false);duvarHazirla(sc);if(sc==='yakinda'||sc==='kapasite')uretB&&uretB.setAttribute('aria-disabled','true');goster('duvar',odak);durum(DUVAR[sc]?DUVAR[sc].h:'')}
+function duvarGoster(sc,odak){durdur();uretMesgul(false);duvarHazirla(sc);goster('duvar',odak);durum(DUVAR[sc]?DUVAR[sc].h:'')}
 
 /* ---- teklif penceresi + bekleme listesi (/submit) ---- */
 var ROL={isletme:'işletme',ajans:'ajans',serbest:'serbest'};
@@ -613,8 +640,9 @@ function quotaSor(ilk){
     D.acik=true;depo('smc-acik','1');hakAl(r);avBildir(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
     try{d.dispatchEvent(new CustomEvent('studyo:hak'))}catch(e){}
     hakTekrarDuyur();
-    if(uretB&&D.scope!=='kapasite')uretB.removeAttribute('aria-disabled');
     if(ilk&&D.view==='duvar'&&D.scope==='yakinda')goster(D.kartVar?'sonuc':'bos',false);
+    /* L12: duvar görünürken üret kilitli kalır (duvarın eylemi birincil) */
+    if(uretB&&D.scope!=='kapasite'&&D.view!=='duvar'&&!D.mesgul)uretB.removeAttribute('aria-disabled');
     if(ilk&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}
     hakYaz();
   },function(h){
@@ -680,16 +708,17 @@ function hashOku(){var h=location.hash.replace(/^#/,'');if(!h)return;
 
 /* ---- kurulum ---- */
 /* Faz 5 A-4: #uret aria-disabled="true" iken nedenini formun altındaki satır söyler (#st-form-alt, hak-cip.js); kalkınca
-   bağ da kalkar. Hangi yol koyarsa koysun (meşgul, duvar, kapasite) tek gözlemci eşitler; öteki describedby kimlikleri kalır. */
+   bağ da kalkar. Hangi yol koyarsa koysun (meşgul, duvar, kapasite) tek gözlemci eşitler; öteki describedby kimlikleri kalır.
+   L12: duvar görünürken form altı gizli (tekrar), neden duvarın başlığıdır (#duvar-baslik); goster() da eşitler (uretEsitle). */
 function uretAciklama(b){
-  var ID='st-form-alt';
+  var IDS=['st-form-alt','duvar-baslik'];
   function esitle(){
-    var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==ID});
-    if(b.getAttribute('aria-disabled')==='true')l.push(ID);
+    var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&IDS.indexOf(x)<0});
+    if(b.getAttribute('aria-disabled')==='true')l.push(D.view==='duvar'&&$('#duvar-baslik')?'duvar-baslik':'st-form-alt');
     var v=l.join(' ');if(v===(b.getAttribute('aria-describedby')||''))return;
     if(v)b.setAttribute('aria-describedby',v);else b.removeAttribute('aria-describedby');
   }
-  esitle();
+  esitle();uretEsitle=esitle;
   if(window.MutationObserver)new MutationObserver(esitle).observe(b,{attributes:true,attributeFilter:['aria-disabled']});
 }
 function formKur(){

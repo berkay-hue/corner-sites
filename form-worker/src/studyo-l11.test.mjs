@@ -89,9 +89,9 @@ test('B9-3 + A6-1: duvar dökümü etiketleri cümle düzeni, orantılı yazı, 
   assert.equal(dt[1], 'font:var(--t-13-o);color:var(--ink2)');
   assert.ok(!/\.st-dokum dt\{[^}]*(uppercase|--f-ust|--ls-ust|--sayi)/.test(CSS));
   assert.match(CSS, /\n\.st-dokum dd\{margin-top:var\(--s1\);font:var\(--t-14-k\);color:var\(--ink\)\}/, 'değer satırı aynen');
-  // metinler kabukta zaten cümle düzeninde ("Yeni misin?", "Hesabın var mı?", "Yenilenme"); kabuk değişmez
+  // metinler kabukta cümle düzeninde ("Yenilenme", "Deneme bitişi"); L12'de giriş/plan bağlantı hücreleri ("Yeni misin?", "Planlar") düğmeye taşındı
   const K = oku('assets/studyo-kabuk.js');
-  for (const t of ["T('Yeni misin?','New here?')", "T('Hesabın var mı?','Have an account?')", "T('Yenilenme','Renews')", "T('Planlar','Plans')"]) assert.ok(K.includes(t), t);
+  for (const t of ["T('Yenilenme','Renews')", "T('Deneme bitişi','Trial ends')", "T('Senden istenen','Asked of you')"]) assert.ok(K.includes(t), t);
 });
 
 test('L11 kuralları: satır içi stil yok, ham renk yok, z-index var() yedeği yok, token değeri eklenmedi', () => {

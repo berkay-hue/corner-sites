@@ -113,7 +113,7 @@ for (const dil of ['tr', 'en']) {
       'theme.js': v('/assets/theme.js'), 'hak-cip.js': v('/assets/hak-cip.js'),
     }, {
       'rakip-radar.css': 'f3', 'rakip-radar.js': 'f4', 'smc-hesap.js': 'f33', 'ust-hesap.js': 'f26', 'studyo.css': 'f25', 'studyo-hesap.css': 'f17',
-      'panel.css': 'f18', 'panel.js': 'f18', 'tokens.css': 'f17', 'boot.css': 'f5', 'theme.js': 'f18', 'hak-cip.js': 'f21',
+      'panel.css': 'f18', 'panel.js': 'f18', 'tokens.css': 'f17', 'boot.css': 'f5', 'theme.js': 'f18', 'hak-cip.js': 'f22',
     });
     assert.ok(!/cms\.(css|js)|studyo-blog\.css/.test(H), 'cms/studyo-blog yüklenmemeli');
     assert.ok(H.indexOf('/assets/rakip-radar.js?v=f4" defer') < H.indexOf('/assets/smc-hesap.js?v=f33" defer'), 'rakip-radar.js smc-hesap.js\'ten önce (defer)');

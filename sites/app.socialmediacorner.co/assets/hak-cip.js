@@ -41,8 +41,8 @@ function satirlar(st){var s=[];
     s.push(v.limit===0&&!ek?T('Seslendirme Basic ve Pro planlarda · ses örnekleri ücretsiz','Voiceover comes with Basic and Pro · voice samples are free'):
       T('Bu ay: '+ana+'/'+v.limit+' seslendirme hakkı'+(ek?' · Ek: '+ek:''),'This month: '+ana+'/'+v.limit+' voiceover credits'+(ek?' · Extra: '+ek:'')))}
   return s}
-/* Faz 5 C-1: üretim formunun altında tek satır (#st-form-alt, aria-live): hap ile aynı kalan sayı; bitince yenilenme tarihi + Planları gör;
-   duvar görünümünde DUVAR kısa metni (neden). Misafirde ve hak bilinmezken gizli (0 boşluk). #uret'in aria-describedby bağı studyo-kabuk.js'te (A-4).
+/* Faz 5 C-1: üretim formunun altında tek satır (#st-form-alt, aria-live): hap ile aynı kalan sayı; bitince yenilenme tarihi + Planları gör.
+   L12 B9-2: duvar görünürken (sc dolu) gizli: neden, yenilenme tarihi ve plan eylemi duvarın kendisinde (tekrar yok). Misafirde ve hak bilinmezken gizli (0 boşluk). #uret'in aria-describedby bağı studyo-kabuk.js'te (A-4).
    Yer: stüdyo formunda .st-gonder içinde #uret'in hemen ardı; SEO analizinde #sa-form .sa-alt içi. Bir kez kurulur, sonra yalnız metni değişir. */
 var FA=null;
 function formAltEl(){
@@ -64,9 +64,8 @@ function formAlt(st){
   var x=(!e.hidden&&e.querySelector('a'))||d.getElementById('uret')||d.querySelector('#sa-form button[type="submit"]');if(x)x.focus()}
 function formAltCiz(e,st){
   var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,ay=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null,v,m='',bag=false,n;
-  if(st.giris||sc==='giris'){e.hidden=true;e.textContent='';return}
-  if(sc&&(v=DV[sc])){m=v.b||v.h||'';bag=/^(plan|demo|deneme)$/.test(sc);if(sc==='plan'&&st.plan!=='demo'){var t0=tarihMetin(ayYenile());if(t0)m+=' '+T(t0+' tarihinde yenilenir.','Renews on '+t0+'.')}}
-  else if(st.dBitti){v=DV.deneme||YEDEK.deneme;m=v.b;bag=true}
+  if(st.giris||sc){e.hidden=true;e.textContent='';return}
+  if(st.dBitti){v=DV.deneme||YEDEK.deneme;m=v.b;bag=true}
   else if(st.bel||L==null||!st.plan||st.plan==='anon'){e.hidden=true;e.textContent='';return}
   else if(st.yonetici||ay&&ay.yon){m=T('Yönetici hesabı: sınırsız.','Admin account: unlimited.')}
   else if(ay&&ay.limit===0&&!ay.ek){m=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.');bag=true}
@@ -155,7 +154,8 @@ if(k&&p){
   /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }
-var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null,vp:vp,viralpro:null};
+/* L12: ayYenile okuma API'si (studyo-kabuk.js plan duvarının "Yenilenme" hücresi aynı tarihi yazar) */
+var H=window.smcHak={yaz:yaz,ayYenile:ayYenile,son:null,hazir:false,av:av,aivideo:null,avpt:avpt,ku:ku,kutuphane:null,ed:ed,editor:null,vp:vp,viralpro:null};
 /* AI Video F5: menüdeki AI Video bağlantısı (a.st-link[data-aivideo], statikte hidden) yalnız /gen/quota yanıtı aivideo:true taşırsa
    görünür (sunucu bayrağı AIVIDEO_ENABLED: "" yalnız yönetici, "6" gibi virgüllü kullanıcı id listesi, "1" herkes). Son açık durum
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
