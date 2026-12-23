@@ -1,0 +1,292 @@
+// node --test src/chatbot-ux-c13.test.mjs — Chatbot UX C13 Gelen liste, süzgeç ve sözlük (cbux YOL §1 C13): yalnız dosya okur, ağ/gerçek DOM yok.
+// Her madde bir test: C0-3 devir her yerde "Ekipte" tek nötr ton, segment rozetleri aynı ölçü (cevap bekleyen; Lead'ler'de yeni), tek
+// nötr ck-rozet + sr ölçü metni; C1-1 durum çipleri tek satır yatay kayar, Kanal + Bot/site "Süz · n" açılır panelinde ck-secim ile,
+// "Süzgeci temizle"; C1-3 "Cevap bekliyor" nokta + kalın zaman, Cevap bekleyen süzgecinde yok; C1-4 sunucu araması (C5) kapalıyken
+// "Yüklenen {n} konuşmada bulunamadı" + "Daha fazlasını yükle", 'ara' parametresi tek noktada; C3-2 lead satırında "Konuşmayı aç";
+// C3-4 lead süzgeci çip, araç çubuğu ortalı; değişmeyenler; ?v.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const oku = p => readFileSync(new URL("../../sites/app.socialmediacorner.co/" + p, import.meta.url), "utf8");
+const CSS = oku("assets/chatbot.css");
+const JS = oku("assets/chatbot.js");
+const TR = oku("chatbot.html");
+const EN = oku("en/chatbot.html");
+const KURAL = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+const KOD = JS.replace(/\/\*[\s\S]*?\*\//g, "");
+const fonk = (ad) => {
+  const m = JS.match(new RegExp(`\\n  function ${ad}\\([\\s\\S]*?\\n  (?=function |/\\*|window\\.|var )`));
+  assert.ok(m, ad + " bulunamadı");
+  return m[0];
+};
+const blok = (bas) => {
+  const out = []; let i = 0;
+  while ((i = KURAL.indexOf(bas + "{", i)) >= 0) {
+    let j = i + (bas + "{").length, d = 1; const b = j;
+    while (d && j < KURAL.length) { if (KURAL[j] === "{") d++; else if (KURAL[j] === "}") d--; j++; }
+    out.push(KURAL.slice(b, j - 1)); i = j;
+  }
+  return out.join("\n");
+};
+const FC = blok("@media (forced-colors:active)");
+
+/* ---------- küçük sahte DOM (rozetYaz, suzYaz, bosDurum gerçek kodla koşar) ---------- */
+class El {
+  constructor(tag) { this.tagName = String(tag).toUpperCase(); this.attrs = new Map(); this.children = []; this.l = {}; this.className = ""; this.hidden = false; this.value = ""; this.parentNode = null; }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); if (k === "id") this.id = String(v); }
+  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
+  removeAttribute(k) { this.attrs.delete(k); }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; }
+  get firstChild() { return this.children[0] || null; }
+  get lastChild() { return this.children[this.children.length - 1] || null; }
+  addEventListener(t, fn) { (this.l[t] = this.l[t] || []).push(fn); }
+  click() { (this.l.click || []).forEach((fn) => fn({})); }
+  focus() { DOC.activeElement = this; }
+  set textContent(v) { this.children = [new Metin(v)]; }
+  get textContent() { return this.children.map((c) => c.textContent).join(""); }
+  get classList() { const e = this; const l = () => e.className.split(" ").filter(Boolean);
+    return { add(x) { if (!l().includes(x)) e.className = (e.className + " " + x).trim(); }, contains(x) { return l().includes(x); } }; }
+  hepsi(f, out = []) { for (const c of this.children) if (c instanceof El) { if (f(c)) out.push(c); c.hepsi(f, out); } return out; }
+  sinif(x) { return this.hepsi((c) => c.className.split(" ").includes(x)); }
+  querySelector(s) { return s[0] === "." ? this.sinif(s.slice(1))[0] || null : null; }
+  /* erişilebilir ad yaklaşığı: aria-hidden alt ağaç sayılmaz */
+  ad() { return this.children.map((c) => (c instanceof El ? (c.getAttribute("aria-hidden") === "true" ? "" : c.ad()) : c.textContent)).join(""); }
+}
+class Metin { constructor(t) { this.textContent = String(t); } }
+const DOC = { createElement: (t) => new El(t), createTextNode: (t) => new Metin(t), activeElement: null };
+
+function kur({ en = false, gelen = {}, tum = false, bot = "" } = {}) {
+  DOC.activeElement = null;
+  const T = (tr, enM) => (en ? enM : tr);
+  const k = { yukle: [], mesgul: [], bastan: 0, ara: 0 };
+  const S = { gelen: { ara: "", liste: [], devam: false, durum: "", kanal: "", ...gelen }, tum: { bot } };
+  const R = {};
+  const ikon = (ad) => { const s = new El("svg"); s.className = "cb-ikon"; s.setAttribute("data-ikon", ad); return s; };
+  const govde = [
+    "var LOC=" + JSON.stringify(en ? "en-US" : "tr-TR") + ";",
+    "function sr(t){return h('span',{class:'sr',text:t})}",
+    "function sayi(n){return Number(n||0).toLocaleString(LOC)}",
+    "var tekrarOdak='';var ARA_SUNUCU=false;",
+    fonk("f"), fonk("h"), fonk("ekle"), fonk("dugme"), fonk("rozetYaz"), fonk("bekAc"), fonk("yeniAc"), fonk("suzSay"), fonk("suzYaz"),
+    fonk("araNorm"), fonk("araYuklenende"), fonk("bosDurum"),
+    "return {rozetYaz:rozetYaz,bekAc:bekAc,yeniAc:yeniAc,suzYaz:suzYaz,bosDurum:bosDurum,tekrar:function(){return tekrarOdak}};"].join("\n");
+  const fn = new Function("d", "T", "ikon", "api", "S", "R", "tumMu", "konusmaListeYukle", "araDegisti", "listeBastan", govde);
+  const api = { bosMu: () => false, mesgul: (b, m) => { k.mesgul.push(m); return () => {}; } };
+  const o = fn(DOC, T, ikon, api, S, R, () => tum, (x) => k.yukle.push(x), () => k.ara++, () => k.bastan++);
+  return { ...o, k, S, R };
+}
+const DIL = [["tr", false], ["en", true]];
+
+/* ---------- C0-3 sözlük ve sayı rozetleri ---------- */
+test("C0-3: rozetYaz tek nötr ck-rozet; görünür sayı aria-hidden, ekran okuyucu ölçüyü duyar ('Tüm konuşmalar, 2 cevap bekliyor')", () => {
+  for (const [, en] of DIL) {
+    const s = kur({ en });
+    const lb = new El("label"); lb.appendChild(new Metin(en ? "All conversations" : "Tüm konuşmalar"));
+    const kap = lb.appendChild(new El("span"));
+    s.rozetYaz(kap, 2, s.bekAc());
+    const r = kap.sinif("rozet-sayi")[0];
+    assert.equal(r.className, "ck-rozet rozet-sayi", "tek nötr kit rozeti; rozet-uyari / ters dolgu yok");
+    assert.equal(r.children[0].getAttribute("aria-hidden"), "true");
+    assert.equal(r.children[0].textContent, "2");
+    assert.equal(lb.ad(), en ? "All conversations, 2 awaiting reply" : "Tüm konuşmalar, 2 cevap bekliyor");
+    // yerinde güncellenir, 99+ görünür ama ekran okuyucu gerçek sayıyı duyar; 0'da kalkar
+    s.rozetYaz(kap, 1200, s.bekAc());
+    assert.equal(kap.sinif("rozet-sayi").length, 1);
+    assert.equal(r.children[0].textContent, "99+");
+    assert.equal(r.children[1].textContent, en ? ", 1,200 awaiting reply" : ", 1.200 cevap bekliyor");
+    s.rozetYaz(kap, 0);
+    assert.equal(kap.sinif("rozet-sayi").length, 0);
+    // ölçü verilmezse yalnız sayı (çiplerde ad zaten ölçü: "Cevap bekleyen, 2")
+    s.rozetYaz(kap, 3);
+    assert.equal(kap.sinif("rozet-sayi")[0].children[1].textContent, ", 3");
+    // Lead'ler: yeni
+    const k2 = new El("span"); s.rozetYaz(k2, 1, s.yeniAc());
+    assert.equal(k2.sinif("rozet-sayi")[0].children[1].textContent, en ? ", 1 new" : ", 1 yeni");
+  }
+});
+
+test("C0-3: segmentte üç rozet aynı ölçüyü sayar — Bu bot ve Tüm konuşmalar cevap bekleyeni, Lead'ler yeniyi; Gelen sekme rozeti okunmamış kalır", () => {
+  const g = fonk("gelenRozetler");
+  assert.match(g, /rozetYaz\(R\.buBotR,b\.bekleyen\|\|0,bekAc\(\)\)/, "Bu bot artık okunmamışı değil cevap bekleyeni sayar");
+  assert.match(g, /rozetYaz\(R\.leadR,b\.yeni_lead\|\|0,yeniAc\(\)\)/);
+  assert.match(g, /rozetYaz\(R\.leadYeniR,b\.yeni_lead\|\|0\)/, "lead süzgecinin Yeni çipi");
+  assert.doesNotMatch(g, /okunmamis\|\|0,bekAc|buBotR,b\.okunmamis/);
+  assert.match(fonk("tumRozet"), /a=bekAc\(\);rozetYaz\(R\.tumB,n,a\);rozetYaz\(R\.tumGorR,n,a\);rozetYaz\(R\.tumM,n,a\);/);
+  // rozet sınıfı tek yerde: rozetYaz'a renk/sınıf geçilmez
+  assert.doesNotMatch(KOD, /rozetYaz\([^)]*'rozet-/);
+  assert.doesNotMatch(fonk("rozetYaz"), /rozet-uyari|cb-sayi-yeni/);
+  // sekme başlığı (Gelen) okunmamışı ters dolguyla göstermeyi sürdürür (değişmeyen)
+  assert.match(fonk("sekmeBaslikCiz"), /class:'ck-rozet rozet-sayi cb-sayi-yeni'/);
+});
+
+test("C0-3: devir her yerde 'Ekipte' ve tek nötr ton — liste, süzgeç çipi ve ayrıntı; 'Devralındı' kalktı; Lead rozeti de nötr", () => {
+  assert.doesNotMatch(JS, /Devralındı|Taken over/);
+  const satir = fonk("konSatir"), det = fonk("detayCiz");
+  assert.match(satir, /k\.devir\?h\('span',\{class:'rozet rozet-notr',text:T\('Ekipte','With team'\)\}\)/);
+  assert.match(det, /dev\?h\('span',\{class:'rozet rozet-notr',text:T\('Ekipte','With team'\)\}\)/);
+  assert.match(fonk("listePaneCiz"), /\{d:'devir',ad:T\('Ekipte','With team'\)\}/);
+  assert.match(satir, /k\.lead\?h\('span',\{class:'rozet rozet-notr',text:'Lead'\}\)/);
+  for (const c of [satir, det]) assert.doesNotMatch(c, /rozet-uyari|rozet-ok|rozet-bilgi/, "durum renkli rozet yok");
+  // seçili çipin nötr zemininde sayı kaybolmaz
+  assert.match(KURAL, /\.cb-kok \.cb-durum-cip \.segment \.secim input:checked\+label \.ck-rozet\{background:var\(--surface\)\}/);
+});
+
+/* ---------- C1-1 çipler ve Süz paneli ---------- */
+test("C1-1: durum çipleri tek satır, yatay kayar; odak halkası kesilmez; fare için ince çubuk, dokunmatikte gizli; kenar solması", () => {
+  assert.match(KURAL, /\.cb-durum-cip \.segment,\.cb-seg-kap\.cb-durum-cip \.segment\{display:flex;flex-wrap:nowrap;width:auto;max-width:none;gap:var\(--s1\);margin:calc\(0px - var\(--s1\)\);padding:var\(--s1\);[^}]*overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin\}/);
+  assert.doesNotMatch(KURAL, /\.cb-durum-cip \.segment[^{]*\{[^}]*flex-wrap:wrap/, "iki satıra kırılma yok");
+  assert.match(KURAL, /\.cb-durum-cip \.segment \.secim\{display:flex;flex:none\}/);
+  assert.match(KURAL, /\.cb-seg-kap\.cb-durum-cip\{min-width:0;justify-items:stretch\}/);
+  assert.match(blok("@media (pointer:coarse)"), /scrollbar-width:none/);
+  assert.match(blok("@supports (animation-timeline:scroll())"), /\.cb-durum-cip \.segment\{[^}]*mask-image:linear-gradient\(to right,transparent 0,var\(--renk-siyah\) var\(--cb-cip-sol\)[^}]*animation:cb-cip-solma linear both;animation-timeline:scroll\(self inline\)\}/);
+  assert.match(KURAL, /@property --cb-cip-sol\{syntax:'<length>';inherits:false;initial-value:0px\}/);
+  // seçili ve odaktaki çip görünür alana alınır (yeniden çizimde ve ok tuşlarıyla gezinirken)
+  const c = fonk("cipKaydir");
+  assert.match(c, /s\.addEventListener\('focusin',/);
+  assert.match(c, /requestAnimationFrame\(function\(\)\{goster\(s\.querySelector\('input:checked\+label'\)\)\}\)/);
+  assert.match(fonk("listePaneCiz"), /cip\.classList\.add\('cb-durum-cip'\);cipKaydir\(cip\);/);
+});
+
+test("C1-1: Kanal ve Bot/site seçicileri 'Süz' açılır panelinde (kit ck-acilir disclosure), ck-secim + ck-girdi; eski satır içi seçiciler yok", () => {
+  const p = fonk("listePaneCiz");
+  assert.match(p, /R\.suzB=h\('button',\{type:'button',class:'btn btn-cizgi cb-suz-b','data-ck-acilir':'','aria-controls':pid,'aria-expanded':'false'\}\)/);
+  assert.doesNotMatch(p, /data-ck-acilir-liste/, "içinde seçici var: odak tetikleyicide kalan disclosure");
+  assert.match(p, /h\('div',\{class:'ck-alan'\},h\('label',\{class:'ck-etiket','for':id,text:et\}\),h\('span',\{class:'ck-secim'\},sel\)\)/);
+  assert.match(p, /var ks=h\('select',\{class:'ck-girdi',id:kid\}/);
+  assert.match(p, /bs=h\('select',\{class:'ck-girdi',id:bid\}/);
+  assert.match(p, /h\('div',\{class:'ck-acilir cb-suz'\},R\.suzB,pan\)/, "panel tetikleyicinin hemen ardında (kit §8)");
+  assert.match(p, /h\('div',\{class:'cb-ara-sira'\},/);
+  assert.match(p, /var K=window\.ck;if\(K&&typeof K\.baslat==='function'\)K\.baslat\(R\.listePane\);/);
+  assert.doesNotMatch(KOD, /cb-gelen-sec(?!ili)/);
+  assert.doesNotMatch(KURAL, /\.cb-gelen-sec(?!ili)/);
+  // panel kesilmez: tam genişlik seçici, açıkken iki bölmeli kutu taşmaya izin verir
+  assert.match(KURAL, /\.cb-kok \.cb-suz-panel \.ck-secim>\.ck-girdi\{width:100%;/);
+  assert.match(KURAL, /\.cb-gelen-iki:has\(\.cb-suz-panel:not\(\[hidden\]\)\)\{overflow:visible\}/);
+  assert.match(blok("@media (max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-suz-b\{min-height:var\(--dokunma\)\}/);
+});
+
+test("C1-1: 'Süz · n' seçili süzgeç sayısını taşır, ekran okuyucu 'Süz, n süzgeç seçili' duyar; 'Süzgeci temizle' yalnız seçim varken", () => {
+  for (const [, en] of DIL) {
+    const s = kur({ en, gelen: { kanal: "web" }, tum: true, bot: "3" });
+    s.R.suzB = new El("button"); s.R.suzTemizle = new El("button");
+    s.suzYaz();
+    assert.equal(s.R.suzB.textContent, en ? "Filter · 2, 2 filters on" : "Süz · 2, 2 süzgeç seçili");
+    assert.equal(s.R.suzB.ad(), en ? "Filter, 2 filters on" : "Süz, 2 süzgeç seçili");
+    assert.equal(s.R.suzTemizle.hidden, false);
+    s.S.gelen.kanal = ""; s.S.tum.bot = ""; s.suzYaz();
+    assert.equal(s.R.suzB.ad(), en ? "Filter" : "Süz");
+    assert.equal(s.R.suzTemizle.hidden, true);
+    assert.equal(s.R.suzB.sinif("cb-ikon").length, 1, "ikon bir kez");
+  }
+  // Bu bot görünümünde bot süzgeci sayılmaz
+  const b = kur({ gelen: { kanal: "" }, tum: false, bot: "3" }); b.R.suzB = new El("button"); b.suzYaz();
+  assert.equal(b.R.suzB.ad(), "Süz");
+  // temizle: iki süzgeç sıfırlanır, liste baştan, odak ilk seçicide; seçim değişince sayı güncellenir
+  const p = fonk("listePaneCiz");
+  assert.match(p, /S\.gelen\.kanal='';ks\.value='';if\(bs\)\{S\.tum\.bot='';bs\.value=''\}suzYaz\(\);listeBastan\(\);\(bs\|\|ks\)\.focus\(\)/);
+  assert.match(p, /S\.gelen\.kanal=ks\.value;suzYaz\(\);listeBastan\(\)/);
+  assert.match(p, /S\.tum\.bot=bs\.value;suzYaz\(\);listeBastan\(\)/);
+});
+
+/* ---------- C1-3 Cevap bekliyor ---------- */
+test("C1-3: 'Cevap bekliyor' rozet değil — zamanın önünde nokta + kalın zaman, ekran okuyucuya metin; Cevap bekleyen süzgecinde yok", () => {
+  const c = fonk("konSatir");
+  assert.match(c, /var bk=!!k\.bekleyen&&S\.gelen\.durum!=='bekleyen';/);
+  assert.match(c, /h\('time',\{class:'cb-kon-zaman'\+\(bk\?' cb-kon-bekliyor':''\),[^}]*\},bk\?h\('span',\{class:'cb-nokta','aria-hidden':'true'\}\):null,goreli\(k\.updated_at\)\)/);
+  assert.match(c, /bk\?sr\(T\(' · cevap bekliyor',' · awaiting reply'\)\):null/);
+  assert.doesNotMatch(c, /'Cevap bekliyor','Awaiting reply'/, "listede rozet yok");
+  // ayrıntı meta satırında aynı nokta + metin (aynı ad ve ton)
+  assert.match(fonk("detayCiz"), /k\.bekleyen\?h\('span',\{class:'cb-bekliyor'\},h\('span',\{class:'cb-nokta','aria-hidden':'true'\}\),T\('Cevap bekliyor','Awaiting reply'\)\):null/);
+  assert.match(KURAL, /\.cb-nokta\{display:inline-block;flex:none;width:calc\(var\(--s2\) - 1px\);height:calc\(var\(--s2\) - 1px\);border-radius:var\(--ck-r-full\);background:var\(--warn\)\}/);
+  assert.match(KURAL, /\.cb-kon-zaman\.cb-kon-bekliyor\{[^}]*color:var\(--ink\);font-weight:var\(--w-600\)\}/);
+  assert.match(FC, /\.cb-nokta\{forced-color-adjust:none;background:CanvasText\}/);
+  assert.doesNotMatch(KURAL, /\.cb-nokta\{[^}]*accent/, "amber yok");
+});
+
+/* ---------- C1-4 arama ---------- */
+test("C1-4: devam varken sonuçsuz arama 'Yüklenen {n} konuşmada bulunamadı' + 'Daha fazlasını yükle' (sonraki sayfa) + 'Aramayı temizle'", () => {
+  for (const [, en] of DIL) {
+    const liste = Array.from({ length: 50 }, (_, i) => ({ id: i }));
+    const s = kur({ en, gelen: { ara: "zzzz", liste, devam: true } });
+    const li = s.bosDurum();
+    const p = li.hepsi((x) => x.tagName === "P")[0];
+    assert.equal(p.textContent, en ? "Not found in the 50 loaded conversations." : "Yüklenen 50 konuşmada bulunamadı.");
+    const b = li.hepsi((x) => x.tagName === "BUTTON");
+    assert.deepEqual(b.map((x) => x.textContent), en ? ["Load more", "Clear search"] : ["Daha fazlasını yükle", "Aramayı temizle"]);
+    assert.equal(b[0].className, "btn btn-cizgi btn-kucuk");
+    b[0].click();
+    assert.deepEqual(s.k.yukle, [true], "konusmaListeYukle(true): sonraki sayfa, arama yerinde");
+    assert.equal(s.tekrar(), "liste", "yükleme bitince odak listeye döner (düğme çizimle gider)");
+    b[1].click();
+    assert.equal(s.S.gelen.ara, ""); assert.equal(s.k.ara, 1);
+  }
+  // devam yoksa eski metin
+  const s2 = kur({ gelen: { ara: "zzzz", liste: [{ id: 1 }], devam: false } });
+  assert.equal(s2.bosDurum().hepsi((x) => x.tagName === "P")[0].textContent, "Aramana uyan konuşma yok.");
+  // altta ikinci "Daha fazla göster" çıkmaz
+  assert.match(fonk("konusmaListeCiz"), /if\(S\.gelen\.devam&&!\(!l\.length&&araYuklenende\(\)\)\)R\.konDaha/);
+});
+
+test("C1-4: sunucu araması (C5) tek noktada bekler — ARA_SUNUCU kapalı; açılınca 'ara' filtreSorgu'ya girer, arama listeyi baştan ister", () => {
+  assert.match(JS, /\n  var ARA_SUNUCU=false;\n/);
+  const fs = fonk("filtreSorgu");
+  assert.match(fs, /if\(ARA_SUNUCU&&araNorm\(g\.ara\)\)q\.push\('ara='\+encodeURIComponent\(String\(g\.ara\)\.trim\(\)\)\);/);
+  assert.equal((KOD.match(/'ara='/g) || []).length, 1, "tek nokta");
+  // bayrak açıkken sorgu ve davranış (gerçek kod)
+  const calis = (bayrak, ara) => new Function("S", "tumMu", "ARA_SUNUCU", fonk("araNorm") + fonk("filtreSorgu") + "return filtreSorgu();")({ gelen: { durum: "bekleyen", kanal: "web", ara }, tum: { bot: "" } }, () => false, bayrak);
+  assert.equal(calis(false, "Ayşe"), "filtre=bekleyen&kanal=web");
+  assert.equal(calis(true, "Ayşe Y"), "filtre=bekleyen&kanal=web&ara=Ay%C5%9Fe%20Y");
+  assert.equal(calis(true, "  "), "filtre=bekleyen&kanal=web");
+  assert.match(fonk("araDegisti"), /if\(!ARA_SUNUCU\)\{konusmaListeCiz\(\);return\}clearTimeout\(araT\);araT=setTimeout\(listeBastan,300\)/);
+  assert.match(fonk("araYuklenende"), /return !ARA_SUNUCU&&!!araNorm\(S\.gelen\.ara\)&&S\.gelen\.devam/);
+  // arama girişi ve Esc aynı yoldan
+  const p = fonk("listePaneCiz");
+  assert.match(p, /S\.gelen\.ara=R\.ara\.value;araDegisti\(\)/);
+  assert.match(p, /R\.ara\.value='';S\.gelen\.ara='';araDegisti\(\)/);
+});
+
+/* ---------- C3-2 / C3-4 lead'ler ---------- */
+test("C3-2: lead satırında 'Konuşmayı aç' (konusma_id varsa); Bu bot görünümüne geçer, segment güncellenir, konuşma açılır, odak kaybolmaz", () => {
+  const t = fonk("leadTabloCiz");
+  assert.match(t, /var kon=x\.konusma_id\?dugme\('btn-metin btn-kucuk cb-lead-konusma',T\('Konuşmayı aç','Open conversation'\),function\(\)\{leadKonusmaAc\(x\.konusma_id\)\},\{ik:'sohbet'\}\):null;/);
+  assert.match(t, /if\(kon\)kon\.appendChild\(sr\(': '\+\(x\.ad\|\|x\.eposta\|\|x\.telefon\|\|'lead'\)\)\);/, "aynı adlı düğmeler satır adıyla ayrışır");
+  assert.match(t, /h\('td',\{class:'cb-td-sil'\},h\('span',\{class:'cb-lead-eylem'\},kon,sil\)\)/);
+  const a = fonk("leadKonusmaAc");
+  assert.match(a, /querySelector\('input\[name="cb-gelen-gor"\]\[value="konusmalar"\]'\);if\(x\)x\.checked=true;\s*gorSec\('konusmalar'\);konusmaSec\(\{id:id\}\);/);
+  assert.match(a, /if\(odakKayip\(\)&&R\.detayPane\)\{R\.detayPane\.setAttribute\('tabindex','-1'\);R\.detayPane\.focus\(\)\}/);
+  assert.match(KURAL, /\.cb-lead-eylem\{display:flex;align-items:center;justify-content:flex-end;gap:var\(--s1\)\}/);
+});
+
+test("C3-4: lead süzgeci konuşma süzgeciyle aynı çip bileşeni (Yeni çipinde sayı); araç çubuğu dikeyde ortalı", () => {
+  const l = fonk("leadlerCiz");
+  assert.match(l, /\{d:'yeni',ad:T\('Yeni','New'\),rozet:R\.leadYeniR\}/);
+  assert.match(l, /cip\.classList\.add\('cb-durum-cip'\);cipKaydir\(cip\);/);
+  assert.match(l, /ust\.appendChild\(cip\);gelenRozetler\(\);/);
+  assert.match(KURAL, /\.cb-lead-ust\{display:flex;flex-wrap:wrap;align-items:center;/);
+  assert.match(KURAL, /\.cb-lead-d\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\)\}/);
+  assert.match(KURAL, /\.cb-lead-ust>\.cb-durum-cip\{flex:0 1 auto;min-width:0\}/);
+});
+
+/* ---------- değişmeyenler ---------- */
+test("Değişmeyen: sunucu filtre değerleri ve sorgu adları, okunmamış/bekleyen hesapları (ozArt, tumOzAl), lead durum uçları", () => {
+  const p = fonk("listePaneCiz");
+  for (const v of ["{d:'bekleyen',", "{d:'',", "{d:'okunmamis',", "{d:'devir',", "{d:'cozuldu',"]) assert.ok(p.includes(v), v);
+  assert.match(fonk("filtreSorgu"), /if\(g\.durum\)q\.push\('filtre='\+g\.durum\);if\(g\.kanal\)q\.push\('kanal='\+g\.kanal\);if\(tumMu\(\)&&S\.tum\.bot\)q\.push\('bot='\+S\.tum\.bot\);/);
+  assert.match(fonk("ozArt"), /if\(t\)\{t\[a\]=Math\.max\(0,\(t\[a\]\|\|0\)\+n\);/);
+  assert.match(fonk("leadYol"), /q\.push\('durum='\+S\.gelen\.leadDurum\)/);
+  assert.match(fonk("durumVarsayilan"), /S\.gelen\.durum=n==null\?\(tumMu\(\)\?'bekleyen':''\):\(n>0\?'bekleyen':''\)/);
+});
+
+/* ---------- ?v ---------- */
+test("?v: chatbot.css f39, chatbot.js f42 (C13), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+  for (const h of [TR, EN]) {
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f39"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f42" defer'));
+    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-8])"|chatbot\.js\?v=f(2\d|3\d|4[01])"/.test(h));
+    assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
+    assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
+  }
+});

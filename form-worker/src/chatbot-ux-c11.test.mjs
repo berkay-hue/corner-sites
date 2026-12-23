@@ -345,7 +345,7 @@ test("C1-5: Gelen'de üst kartta 'Tüm konuşmalar' gizli (düğme + menü öğe
   const s = kur({ sekme: "cevaplar", tum: true }); s.R.duzen = new El("div"); s.R.botSec = new El("select"); s.R.tumNot = new El("p"); s.R.tumNot.setAttribute("id", "n");
   s.ustBaglam(); assert.equal(s.R.duzen.classList.contains("cb-duzen-tum"), false, "Tüm notu yalnız Gelen'de");
   assert.match(fonk("gelenIcCiz"), /if\(R\.tumIp\)R\.tumIp\.hidden=!tumMu\(\);\s*ustBaglam\(\);/);
-  assert.match(fonk("tumRozet"), /rozetYaz\(R\.tumM,n\);/, "menü öğesinde de bekleyen sayısı");
+  assert.match(fonk("tumRozet"), /rozetYaz\(R\.tumM,n,a\);/, "menü öğesinde de bekleyen sayısı");
 });
 
 /* ---------- Y3 ---------- */
@@ -381,12 +381,12 @@ test("iskelet: ≤768 üst kart 118 px, şerit tek satırlık özet (46 px); öl
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f38, chatbot.js f41 (C12 inceleme ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f39, chatbot.js f42 (C13 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f38"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f41" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f39"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f42" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-7])"|chatbot\.js\?v=f(2\d|3\d|40)"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-8])"|chatbot\.js\?v=f(2\d|3\d|4[01])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }

@@ -178,17 +178,15 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(KURAL, /\.cb-kok \.cb-sayi-yeni\{background:var\(--ink\);color:var\(--surface\)\}/);
   assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sayi-yeni\{forced-color-adjust:none;border:1px solid CanvasText;background:CanvasText;color:Canvas\}/);
   assert.match(fonk("sekmeBaslikCiz"), /class:'ck-rozet rozet-sayi cb-sayi-yeni'/);
-  assert.match(JS, /rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0,'rozet-notr cb-sayi-yeni'\)/);
-  assert.match(JS, /rozetYaz\(R\.buBotR,b\.okunmamis\|\|0,'rozet-notr cb-sayi-yeni'\);rozetYaz\(R\.leadR,b\.yeni_lead\|\|0,'rozet-notr cb-sayi-yeni'\)/);
+  // satırdaki okunmamış sayısı ters dolgu kalır; segment ve çip sayıları C13 C0-3 ile tek nötr ck-rozet (chatbot-ux-c13)
   assert.match(JS, /class:'rozet rozet-notr rozet-sayi cb-kon-sayi cb-sayi-yeni'/);
-  // bekleyen (insan yanıtı bekliyor) durum rengini korur
-  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);/);
+  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0\);/);
 });
 
-test("?v: chatbot.css f38 ve chatbot.js f41 (C12 inceleme ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f39 ve chatbot.js f42 (C13 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f38"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f41"'));
-    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f39"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f42"'));
+    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
