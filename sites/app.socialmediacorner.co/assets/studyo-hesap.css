@@ -26,7 +26,7 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
 /* hata, kapalı, yakında, bulunamadı ve doğrulama ekranlarının başlıkları h1 yerine h2 oldu (sayfada tek h1); :where() ile aynı özgüllükte aynı görünüm */
 .ekran-bas h1,.hata h1,.ekran-bas h2:where(#h-hata,#h-kapali,#h-yakinda,#h-yok,#h-dogrula-tamam,#h-dogrula-gecersiz),.hata h2:where(#h-hata,#h-kapali,#h-yakinda,#h-yok,#h-dogrula-tamam,#h-dogrula-gecersiz){font:var(--f-h1);letter-spacing:var(--ls-h1);text-wrap:balance}
 .giris-p{font:var(--f-alt);color:var(--ink2);max-width:60ch}
-.ust-etiket{font:var(--t-12);font-weight:var(--ck-fw-kalin);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--accent-strong)}
+.ust-etiket{font:var(--t-12);font-weight:var(--ck-fw-kalin);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink-3)} /* C2 (Ç2): üst etiket sönük mürekkep; amber yalnız birincil eylem ve seçili gezinme (.acilis istisnası aşağıda) */
 .ince{font:var(--f-ipucu);color:var(--ink2)}
 .kvkk{font:var(--f-kvkk);color:var(--ink2)}
 .kullanici{overflow-wrap:anywhere}

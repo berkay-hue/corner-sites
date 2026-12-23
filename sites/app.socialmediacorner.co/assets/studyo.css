@@ -134,7 +134,7 @@ a:hover{color:var(--ink)}
 .rozet-ok{background:var(--ok-soft);color:var(--ok-on-soft)}
 .rozet-uyari{background:var(--warn-soft);color:var(--warn-on-soft)}
 .rozet-hata{background:var(--danger-soft);color:var(--danger-on-soft)}
-.rozet-bilgi{background:var(--info-soft);color:var(--info-on-soft)}
+.rozet-bilgi{background:var(--yuzey-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)} /* C2 (B-0/4): bilgi rozeti amber değil, nötr zemin; nötr rozetten mürekkep metin + belirgin kenarla (--edge, zeminde 3,4:1) ayrılır (amber yalnız birincil eylem ve seçili gezinme) */
 .rozet-notr,.rozet-gri,.rozet-taslak,.rozet-iptal,.rozet-kapali{background:var(--yuzey-2);color:var(--ink-2)}
 .rozet-sessiz{background:transparent;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line)}
 .rozet .rozet-sayi{font-variant-numeric:tabular-nums}
@@ -799,6 +799,11 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 /* Tehlike dolgusu: tek kaynak (studyo-hesap/editör kopyaları gerekmez); metin --on-danger, hover ×0,92 parlaklıkta da ≥4,5:1 */
 .btn-tehlike{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
 @media (hover:hover) and (pointer:fine){.btn-tehlike:hover{filter:brightness(.92);color:var(--on-danger)}}
+/* C2 modal kökü: taban "button{color:inherit}" katmansız olduğu için kit katmanındaki .ck-btn color:var(--_fg) kuralını eziyordu; onay diyaloğunda "Sil" 3,27:1, çıkış onayındaki birincil "Onayla" 1,06:1 kalıyordu.
+   Modal içindeki kit düğmesi kitin yazı rengine (--_fg) döner: tehlike --ck-danger-fg (açık 5,74, koyu 7,11), devre dışı kitin soluk rengi.
+   Yüksek karşıtlıkta sistem rengi kalır (tehlike metni ButtonText, devre dışı GrayText, kitteki gibi). */
+.ck-modal .ck-btn{color:var(--_fg)}
+@media (forced-colors:active){.ck-modal .ck-btn:disabled,.ck-modal .ck-btn[aria-disabled="true"]{color:GrayText}}
 .btn-tam{width:100%}
 /* Faz 11 (A7): devre dışı = soluk değil, ayrı yüzey + kesikli kenar (metin --ink2, AA); meşgul (aria-busy) düğme dolgusunu korur */
 .btn:disabled,.btn[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);box-shadow:none;filter:none;cursor:not-allowed}
