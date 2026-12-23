@@ -134,20 +134,18 @@ test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 ya
   assert.equal(kok.children[0].children[0].children[1].textContent, 'Error code: AV-001');
 });
 
-test('O14/B08: Paylaş kartı düzenleyici yokken gizli; indir önde + belirgin (data-birincil yok); önce dışa aktarma notu', () => {
-  assert.ok(JS.includes('bos:function(){temiz();git=null;sec=null;s.hidden=true},'));
-  assert.ok(JS.includes("dr.appendChild(el('p','ipucu av-py-not',T('Önce video bu cihazda dışa aktarılır; bir yol seçince başlar.','The video is exported on this device first; it starts when you choose a path.')));"));
-  assert.ok(JS.includes("b=dugme(T('Videoyu indir','Download video'),'btn-cizgi av-py-yol av-py-indir',function(){git1('indir')});dg.unshift(b);e.insertBefore(b,e.firstChild);"));
-  assert.ok(JS.includes("var a=el('a','btn btn-cizgi av-py-yol av-py-indir',T('Videoyu indir','Download video'));a.href=o.url;a.download=o.ad;e.insertBefore(a,e.firstChild);if(y==='indir')a.click();"));
-  assert.ok(JS.includes("T('Video hazır; bir yol seç.','The video is ready; choose a path.')"));
-  /* amber sayfanın tek birincilinde (düzenleyicinin Dışa aktar'ı): paylaş kartında data-birincil / btn-ana yok */
-  const py = JS.slice(JS.indexOf('function yollar('), JS.indexOf('function goster('));
-  assert.ok(!/data-birincil|btn-ana/.test(py));
-  assert.match(CSS, /\.av-paylas\{max-width:var\(--olcu\)\}/);
+test('O14/B08 (AX6 ile): Paylaş kartı düzenleyici yokken gizli; indir önde + belirgin (data-birincil yok); kartta tek açıklama cümlesi', () => {
+  const PYS = readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/aivideo-paylas.js', import.meta.url), 'utf8');
+  assert.ok(PYS.includes('bos:function(){temiz();dis=null;sec=null;cb=null;s.hidden=true},'));
+  assert.ok(PYS.includes("var b=dugme(T('indir'),'btn-cizgi av-py-yol av-py-indir',function(){git1('indir')});dg.unshift(b);yollar(git1,b);"));
+  assert.ok(PYS.includes("var a=el('a','btn btn-cizgi av-py-yol av-py-indir',T('indir'));a.href=o.url;a.download=o.ad;"));
+  assert.ok(!PYS.includes('av-py-not') && !PYS.includes('bir yol seçince başlar') && !PYS.includes('Video hazır; bir yol seç.'), 'A 8.3: ayrı not cümleleri kalktı');
+  /* amber sayfanın tek birincilinde (çubuk): paylaş kartında data-birincil / btn-ana yok */
+  assert.ok(!/data-birincil|btn-ana/.test(PYS.replace(/\/\*[\s\S]*?\*\//g, '')));
+  assert.ok(!/\.av-paylas\{max-width:var\(--olcu\)\}/.test(CSS), 'AX6: kart sağ sütunun tam genişliğinde');
   assert.match(CSS, /\.av-py-yollar \.btn\.av-py-indir\{border-color:var\(--ink\);font-weight:var\(--w-600\)\}/);
   assert.match(CSS, /@media \(forced-colors:active\)\{\.av-py-yollar \.btn\.av-py-indir\{border-width:2px;border-color:ButtonText\}\}/);
-  assert.ok(TR.includes('<p class="av-yazi">Videonu indir, hemen yayınla ya da Türkiye saatiyle en geç 6 gün sonrasına planla.</p>'));
-  assert.ok(EN.includes('<p class="av-yazi">Download your video, publish it now, or schedule it up to 6 days ahead in Türkiye time.</p>'));
+  assert.ok(!TR.includes('Türkiye saatiyle en geç 6 gün sonrasına planla') && !EN.includes('up to 6 days ahead in Türkiye time'), 'açıklama HTML\'den kalktı (aivideo-paylas.js YAZI.hazir)');
 });
 
 test('A04 yedek: aivideo-brif.js yüklenmezse de kit hata uyarısı (biçimsiz düz metin yok), Tekrar dene küçük çizgi düğme', () => {
@@ -184,7 +182,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f68" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f48">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f70" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">'));
   }
 });

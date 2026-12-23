@@ -349,8 +349,6 @@
 
 /* F7 Yayınla / Paylaş (studyo-kurgu-yayin.js genel kip, window.SmcYayin): dışa aktarma sonucunun altında; kart kuralları
    studyo-video.css ile aynı düzen, bu sayfaya kapsamlı. Kapak önizlemesi + "AI ile üretildi" onayı + müzik uyarısı yeni. */
-.av-disa-yayin{display:grid;gap:var(--s2b);min-width:0;padding-top:var(--s3);border-top:1px solid var(--line)}
-.av-disa-yayin .btn.av-yy-ac{justify-self:start;min-height:var(--dokunma)}
 .av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}
 .av-yy-kuyruk{margin:0}
 .av-bag,.av-yy-kart>.kr-yayin .kr-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -410,12 +408,12 @@
   .av-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal{grid-column:1}
   .av-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman{grid-column:2}
 }
-/* F8 sayfa altı "Paylaş veya planla" (#av-paylas): iskelet HTML'de, içerik aivideo.js (PY); yayın kartı yalnız burada */
-.av-paylas{margin-top:var(--s5);justify-items:stretch}
+/* F8 "Paylaş veya planla" (#av-paylas): AX6'dan beri bölüm aivideo-paylas.js'te kurulur, düzenleyicinin sağ sütununda; yayın kartı yalnız burada */
+.av-paylas{justify-items:stretch}
 .av-paylas[hidden],.av-paylas-durum:empty{display:none}
 .av-paylas-durum{display:grid;justify-items:start;gap:var(--s2b);min-width:0}
 .av-paylas-durum>p{margin:0}
-.av-py-yollar .btn.av-py-yol,.av-paylas .btn.av-py-git{min-height:var(--dokunma)}
+.av-py-yollar .btn.av-py-yol{min-height:var(--dokunma)}
 /* F11 Yaratıcı mod: kip seçici + kredi; özel sahne rozeti/notu; smc-sahne kabuğu (görünmez, ekran dışı iframe) */
 .av-kip{display:grid;gap:var(--s2);min-width:0}
 .av-kip[hidden],.av-kip-not[hidden],.av-ozel-yedek[hidden]{display:none}
@@ -595,8 +593,6 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-iskelet .av-isk-dugme{width:10rem;height:var(--kontrol)}
 .av-isk-tuval{justify-self:stretch;height:min(70vh,32rem)}
 @media (max-width:1023px){.av-isk-tuval{height:min(60vh,28rem)}}
-.av-paylas{max-width:var(--olcu)}
-.av-paylas-durum>.av-py-not{max-width:none}
 .av-py-yollar .btn.av-py-indir{border-color:var(--ink);font-weight:var(--w-600)}
 @media (forced-colors:active){.av-py-yollar .btn.av-py-indir{border-width:2px;border-color:ButtonText}}
 /* ---------- UX bölüm 7 ----------
@@ -878,3 +874,20 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-asama-not{margin:0;color:var(--ink2);font:var(--t-13);max-width:72ch}
 @media (prefers-reduced-motion:reduce){.av-asama[data-durum="etkin"]::before{animation:none}}
 @media (forced-colors:active){.av-asama[data-durum="bitti"]::before{background:CanvasText}.av-asama[data-durum="etkin"]::before{border-color:Highlight}form[data-av-kilit] .av-secici .cip input:disabled:checked+label,form[data-av-kilit] .av-secici .cip input:disabled:checked+label small{color:HighlightText}}
+/* ---------- AX6 (YOL av2ux A 8.1–8.3): paylaş kartı düzenleyicide, çubukta "Paylaş" + "Videoyu indir" ----------
+   Kart .av-duzen'in önizlemeden sonraki çocuğu: dar ekranda doğrudan önizlemenin altında; genişte sağ sütunda önizleme ile kalite kontrolü
+   arasında (py alanı), sütunun tam genişliğinde (eski sayfa altı --olcu sınırı ve üst boşluk yok). DOM sırası = dar ekrandaki görsel sıra.
+   Çubuğun indirme grubu dışa aktar grubunun yerinde durur; ikisi aynı anda görünmez (hidden). Viral Pro gizleme kuralı (#icerik[data-av-sekme]) aynen. */
+.av-duzen>.av-paylas{max-width:none;margin:0}
+@media (min-width:1024px){
+  .av-duzen{grid-template-rows:auto auto 1fr auto;grid-template-areas:"sol on" "sol py" "sol sag" "cubuk cubuk"}
+  .av-duzen>.av-paylas{grid-area:py}
+}
+.av-paylas .av-py-acik{max-width:none}
+.av-py-bag[hidden]{display:none}
+/* inceleme 1: ≤640'ta indirme kipinde (Oynat + Paylaş + Videoyu indir) durum metni kendi satırına iner; 320'de harf harf sıkışıp
+   çubuğu uzatmaz. Boş durum satır tutmaz (yukarıdaki :empty kuralı). */
+@media (max-width:640px){
+  .av-cubuk:has(>.av-cubuk-indir:not([hidden])){flex-wrap:wrap}
+  .av-cubuk:has(>.av-cubuk-indir:not([hidden]))>.av-cubuk-durum:not(:empty){flex:1 1 100%}
+}

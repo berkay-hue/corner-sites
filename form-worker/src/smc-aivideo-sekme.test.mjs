@@ -60,10 +60,10 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const H = oku(ad);
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
-    assert.ok(H.indexOf('id="av-paylas"') > p, 'paylaş kartı panelden sonra');
-    const av = H.indexOf('/assets/aivideo.js?v=f68'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p22');
+    assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
+    const av = H.indexOf('/assets/aivideo.js?v=f70'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p22');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f48">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">'));
   });
 }
 
@@ -698,7 +698,7 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
     assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p22" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f48">').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">').length - 1, 1, h);
     for (const e of ['aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });

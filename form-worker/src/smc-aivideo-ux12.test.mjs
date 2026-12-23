@@ -212,7 +212,7 @@ test('B06-1 aivideo.js: dosya düğmeleri eylem satırından çıktı; "Editör�
   assert.ok(D.indexOf('AR.disaDosyalar(') < D.indexOf("el('div','av-disa-editor')"), 'önce ek dosyalar, sonra ayrı Editör grubu');
   assert.ok(CSS.includes('.av-disa-editor{display:grid;gap:var(--s1);justify-items:start;min-width:0;padding-top:var(--s3);border-top:1px solid var(--line)}'));
   assert.ok(CSS.includes('.av-disa-editor[hidden],.av-disa-editor:has(>.av-ed[hidden]){display:none}'), 'Editör kapalı hesapta boş çizgi kalmaz');
-  assert.equal(D.split("data-birincil','')").length - 1, 2, 'panelde yalnız Dışa aktar ve sonuçtaki indir birincil işaretli (değişmedi)');
+  assert.equal(D.split("data-birincil','')").length - 1, 1, 'panelde yalnız Dışa aktar birincil işaretli (AX6: sonuçtaki indir ikincil, birincil indir yapışkan çubukta)');
 });
 
 test('B06-4 / O9 kapak karesi: kit ck-secim deseni (select.ck-girdi), etiket bağı korunur, oku uygulama dolgusu örtmez', () => {
@@ -255,9 +255,9 @@ test('D09-1 pencere birincili mürekkep ck-btn--birincil KALIR (amber/data-ck-bi
 test('?v: aivideo.js f56, aivideo.css f38, aivideo-arayuz.js f14, aivideo-editore.js f3 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f68"', '/assets/aivideo.css?v=f48"', '/assets/aivideo-arayuz.js?v=f18"', '/assets/aivideo-editore.js?v=f3"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f70"', '/assets/aivideo.css?v=f50"', '/assets/aivideo-arayuz.js?v=f20"', '/assets/aivideo-editore.js?v=f3"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f55"', '/assets/aivideo.css?v=f35"', '/assets/aivideo-arayuz.js?v=f13"', '/assets/aivideo-editore.js?v=f2"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f18') < H.indexOf('/assets/aivideo-editore.js?v=f3') && H.indexOf('/assets/aivideo-editore.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f68'), h + ' sıra');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f20') < H.indexOf('/assets/aivideo-editore.js?v=f3') && H.indexOf('/assets/aivideo-editore.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f70'), h + ' sıra');
   }
   assert.ok(ED.startsWith('/* aivideo-editore.js?v=f3'));
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);

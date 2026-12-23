@@ -169,9 +169,9 @@ test('A 4.4 kilit metni: "Video hazırlanıyor. Değiştirmek istersen Vazgeç�
 test('A 3.1 CSS: kilitli seçili çip soluklaşmaz (opacity:.7 yok), kilitli metin --ink2; AX4 bölümü dosya sonunda, hareket azaltma + forced-colors, ham renk yok', () => {
   assert.ok(!CSS.includes(':disabled:checked+label{opacity'), 'seçili + kilitli çipte opaklık yok');
   assert.ok(CSS.includes('form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not-allowed}'));
-  const i = CSS.indexOf('/* ---------- AX4 (YOL O4');
-  assert.ok(i > 0 && CSS.indexOf('/* ----------', i + 10) < 0, 'AX4 bölümü dosyanın son bölümü');
-  const blok = CSS.slice(i);
+  const i = CSS.indexOf('/* ---------- AX4 (YOL O4'), j = CSS.indexOf('/* ---------- AX6 (YOL av2ux', i + 10);
+  assert.ok(i > 0 && CSS.indexOf('/* ----------', i + 10) === j && j > i, 'AX4 bölümü dosya sonunda; ardından yalnız AX6 bölümü');
+  const blok = CSS.slice(i, j);
   assert.ok(blok.includes('.av-asama[data-durum="etkin"]::before{border-color:var(--ink);animation:av-asama-nabiz var(--ck-dongu-parilti) ease-in-out infinite}'));
   assert.ok(blok.includes('@keyframes av-asama-nabiz{50%{opacity:.5}}'), 'nabız en düşük .5 (çerçeve ≥3:1)');
   assert.ok(blok.includes('@media (prefers-reduced-motion:reduce){.av-asama[data-durum="etkin"]::before{animation:none}}'));
@@ -184,8 +184,8 @@ test('A 3.1 CSS: kilitli seçili çip soluklaşmaz (opacity:.7 yok), kilitli met
 test('?v: aivideo-asama.js f2 ayar-sekme ile aivideo.js f68 arasında, aivideo.css f48; eski ?v yok (TR + EN); satır bütçesi', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f68" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f48">'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f70" defer></script>'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">'), f);
     assert.equal((H.match(/aivideo-asama\.js/g) || []).length, 1, f);
     for (const e of ['aivideo.js?v=f66"', 'aivideo.css?v=f46"', 'aivideo.js?v=f67"', 'aivideo.css?v=f47"', 'aivideo-asama.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }
