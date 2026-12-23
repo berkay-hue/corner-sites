@@ -863,26 +863,62 @@ export const leadCikti = r => ({
   durum: r.durum, konusma_id: r.konusma_id === null || r.konusma_id === undefined ? null : Number(r.konusma_id), created_at: r.created_at,
 });
 
+// ?ara= (C5): ziyaretçi adı (konuşma + lead adı), lead e-postası, son mesaj (önizleme + ziyaretçinin son sözü); "Tüm konuşmalar"
+// ucunda bot adı ve alan adı da. Baş/son boşluk kırpılır, iç boşluk teke iner; boş ya da yalnız boşluk = parametre yok (yanıt
+// bugünküyle birebir aynı). En çok ARA_MAX karakter, üstü 400 invalid {alan:"ara", neden:"uzun"}; kontrol karakteri 400.
+// Değer yalnız bind ile gider (dize birleştirme yok); LIKE jokerleri (%, _) ve kaçış karakteri (\) kaçışlanır, ESCAPE '\'.
+// Büyük/küçük harf ve Türkçe harf farkı yok sayılır (panel araNorm'u gibi: ş=s, ı=i, İ=i): terim JS'te, sütun SQL'de aynı
+// tabloyla ASCII'ye katlanır; ASCII büyük/küçük farkını LIKE zaten yok sayar. Diğer aksanlar (é) olduğu gibi eşleşir.
+export const ARA_MAX = 80;
+const ARA_HARF = [["ç", "c"], ["Ç", "c"], ["ğ", "g"], ["Ğ", "g"], ["ı", "i"], ["İ", "i"], ["ö", "o"], ["Ö", "o"], ["ş", "s"], ["Ş", "s"], ["ü", "u"], ["Ü", "u"]];
+const ARA_HARF_M = new Map(ARA_HARF);
+// sütun ifadesi → katlanmış ifade; harf tablosu sabit (kullanıcı girdisi SQL'e girmez)
+const katla = x => "REPLACE(".repeat(ARA_HARF.length) + x + ARA_HARF.map(([k, v]) => `, '${k}', '${v}')`).join("");
+export const araKatla = s => String(s).replace(/[çÇğĞıİöÖşŞüÜ]/g, ch => ARA_HARF_M.get(ch));
+export const araDesen = s => "%" + araKatla(s).replace(/[\\%_]/g, "\\$&") + "%";
+const BENZER = x => `${katla(x)} LIKE ? ESCAPE '\\'`;
+function araAl(url) {
+  const v = url.searchParams.get("ara");
+  if (v === null) return { v: null };
+  const t = v.replace(/\s+/g, " ").trim();
+  if (!t) return { v: null };
+  if (/[\u0000-\u001f\u007f]/.test(t)) return { hata: "gecersiz" };
+  return [...t].length > ARA_MAX ? { hata: "uzun" } : { v: t };
+}
+// Kullanıcının botlarındaki lead'lerden adı/e-postası eşleşen konuşmalar: iç sorgu ilişkisiz, sorgu başına bir kez çalışır
+// (bot_leads_bot indeksi, bot_id IN kullanıcının botları); dış sorgu c.id'yi bu kümede arar. Sahiplik dış WHERE'de de korunur.
+const ARA_LEAD = `c.id IN (SELECT l.konusma_id FROM bot_leads l WHERE l.konusma_id IS NOT NULL
+    AND l.bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) AND (l.eposta LIKE ? ESCAPE '\\' OR ${BENZER("l.ad")}))`;
+const ARA_ZIYARETCI = "(SELECT m.metin FROM bot_messages m WHERE m.konusma_id = c.id AND m.rol = 'kullanici' ORDER BY m.id DESC LIMIT 1)";
+
 // filtre: devir | okunmadi (panel "okunmamis" da gönderir: eş anlamlı) | bekleyen | cozuldu (0034). bekleyen=1 diğer filtrelerle
 // birleşir (ör. kanal=web&bekleyen=1). 0034 öncesi bekleyen/cozuldu → no such column → 503 not_ready.
-// Tek bot (/:id/konusmalar) ve tüm botlar (/konusmalar) aynı süzgeci kullanır: { res } (400) ya da { w, a, ofset }.
-function konusmaSuzgec(url, origin) {
+// Tek bot (/:id/konusmalar) ve tüm botlar (/konusmalar) aynı süzgeci kullanır: { res } (400) ya da { w, a, ofset, ara }.
+// ara (C5) filtre/kanal/bot ve sayfalamayla AND ile birleşir; ucuz sütunlar OR'da önce (kısa devre), ziyaretçi sözü en sonda.
+function konusmaSuzgec(url, origin, h, tum = false) {
   const kanal = secim(url, "kanal", ["web", "ig"]); if (kanal.hata) return { res: gecersiz(origin, "kanal") };
   const filtre = secim(url, "filtre", ["devir", "okunmadi", "okunmamis", "bekleyen", "cozuldu"]); if (filtre.hata) return { res: gecersiz(origin, "filtre") };
   const bek = secim(url, "bekleyen", ["1", "0"]); if (bek.hata) return { res: gecersiz(origin, "bekleyen") };
   const ofset = botOfset(url); if (ofset === null) return { res: gecersiz(origin, "ofset") };
+  const ara = araAl(url); if (ara.hata) return { res: gecersiz(origin, "ara", ara.hata) };
   const w = [], a = [];
   if (kanal.v) { w.push("c.kanal = ?"); a.push(kanal.v); }
   if (filtre.v === "devir") w.push("c.devir = 1");
   if (filtre.v === "okunmadi" || filtre.v === "okunmamis") w.push("c.okunmadi > 0");
   if (filtre.v === "bekleyen" || bek.v === "1") w.push(`(${BEKLEYEN_SQL})`);
   if (filtre.v === "cozuldu") w.push("c.durum = 'cozuldu'");
-  return { w, a, ofset };
+  if (ara.v) {
+    const d = araDesen(ara.v), ya = [BENZER("c.ad"), BENZER("c.son_mesaj")], ap = [d, d];
+    if (tum) { ya.push(BENZER("b.ad"), BENZER("b.web_alanlar")); ap.push(d, d); }
+    ya.push(ARA_LEAD, BENZER(ARA_ZIYARETCI)); ap.push(h.user.id, d, d, d);
+    w.push(`(${ya.join("\n    OR ")})`); a.push(...ap);
+  }
+  return { w, a, ofset, ara: !!ara.v };
 }
 const sayfaDevam = (n, ofset) => n > 50 && ofset + 50 <= OFSET_MAX ? ofset + 50 : null;
 
 async function botKonusmalar(env, origin, h, id, url, now = Date.now()) {
-  const sz = konusmaSuzgec(url, origin); if (sz.res) return sz.res;
+  const sz = konusmaSuzgec(url, origin, h); if (sz.res) return sz.res;
   if (!(await botSahip(env, h, id))) return bulunamadi(origin);
   const { ofset } = sz, w = ["c.bot_id = ?", ...sz.w], a = [id, ...sz.a];
   // ilk sayfada bot geneli "Cevap bekleyen" sayısı da döner (panel rozeti listeden tahmin yerine bunu kullanır; tek indeksli COUNT).
@@ -892,7 +928,8 @@ async function botKonusmalar(env, origin, h, id, url, now = Date.now()) {
     ofset === 0 ? env.DB.prepare(`SELECT COUNT(*) AS n FROM bot_conversations c WHERE c.bot_id = ? AND (${BEKLEYEN_SQL})`).bind(id).first()
       .then(r => Number(r?.n) || 0, e => { if (notReadyErr(e)) return null; throw e; }) : null,
   ]);
-  return botOk(origin, { konusmalar: results.slice(0, 50).map(r => konusmaOzet(r, now)), devam: sayfaDevam(results.length, ofset), ...(bekleyen === null ? {} : { ozet: { bekleyen } }) });
+  return botOk(origin, { konusmalar: results.slice(0, 50).map(r => konusmaOzet(r, now)), devam: sayfaDevam(results.length, ofset), ...(bekleyen === null ? {} : { ozet: { bekleyen } }),
+    ...(sz.ara ? { ara: true } : {}) });
 }
 
 // GET /gen/bot/konusmalar — kullanıcının TÜM botlarındaki konuşmalar tek listede ("Tüm konuşmalar" + yönetim "Site sohbetleri").
@@ -905,7 +942,7 @@ const botSite = s => { const a = botJsonAl(s || "[]", []); return Array.isArray(
 async function botTumKonusmalar(env, origin, h, url, now = Date.now()) {
   const bs = url.searchParams.get("bot");
   if (bs !== null && bs !== "" && !BOT_ID_RE.test(bs)) return gecersiz(origin, "bot");
-  const sz = konusmaSuzgec(url, origin); if (sz.res) return sz.res;
+  const sz = konusmaSuzgec(url, origin, h, true); if (sz.res) return sz.res;
   const oz = secim(url, "ozet", ["0", "1", "yalniz"]); if (oz.hata) return gecersiz(origin, "ozet");
   if (oz.v === "yalniz") { const ozet = await tumOzet(env, h); return botOk(origin, { konusmalar: [], devam: null, ...(ozet ? { ozet } : {}) }); }
   const bot = bs ? Number(bs) : null;
@@ -917,7 +954,7 @@ async function botTumKonusmalar(env, origin, h, url, now = Date.now()) {
     ofset === 0 && oz.v !== "0" ? tumOzet(env, h) : null,
   ]);
   const konusmalar = results.slice(0, 50).map(r => ({ ...konusmaOzet(r, now), bot_id: Number(r.bot_id), bot_ad: r.bot_ad || "", bot_site: botSite(r.bot_alanlar) }));
-  return botOk(origin, { konusmalar, devam: sayfaDevam(results.length, ofset), ...(ozet ? { ozet } : {}) });
+  return botOk(origin, { konusmalar, devam: sayfaDevam(results.length, ofset), ...(ozet ? { ozet } : {}), ...(sz.ara ? { ara: true } : {}) });
 }
 async function tumOzet(env, h) {
   const [{ results: botlar = [] }, say, pu] = await Promise.all([

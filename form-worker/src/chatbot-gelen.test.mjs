@@ -677,3 +677,171 @@ test("widget /yeni: IP öneki başına dakikada 120 (D1'den önce); rastgele otu
   s.now = NOW + 60_000;
   assert.equal((await s.w(key, "yeni", { body: { oturum }, ip: "198.51.100.9" })).status, 200, "sonraki dakika açılır");
 });
+
+// ---------- C5: sunucu tarafı arama (?ara=) ----------
+// Konuşmayı doğrudan yazar (widget akışı gerekmez): ad, son_mesaj, ziyaretçinin son sözü (bot_messages), istenirse lead e-postası.
+let disSira = 0;
+function konEkle(s, bot, { kanal = "web", ad = null, son = "", ziyaretci = null, eposta = null, leadAd = "", sonRol = "bot", okunmadi = 0, durum = "acik", dk = 0 } = {}) {
+  const kid = Number(s.db.prepare(`INSERT INTO bot_conversations (bot_id, kanal, dis_id, ad, son_mesaj, son_rol, okunmadi, durum, mesaj_sayisi, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2, ?) RETURNING id`).get(bot, kanal, "s_ara" + ++disSira, ad, son, sonRol, okunmadi, durum, sqlT(NOW - dk * 60e3)).id);
+  if (ziyaretci !== null) s.db.prepare("INSERT INTO bot_messages (konusma_id, bot_id, rol, metin) VALUES (?, ?, 'kullanici', ?)").run(kid, bot, ziyaretci);
+  if (son) s.db.prepare("INSERT INTO bot_messages (konusma_id, bot_id, rol, metin) VALUES (?, ?, 'bot', ?)").run(kid, bot, son);
+  if (eposta !== null) s.db.prepare("INSERT INTO bot_leads (bot_id, konusma_id, kanal, ad, eposta) VALUES (?, ?, ?, ?, ?)").run(bot, kid, kanal, leadAd, eposta);
+  return kid;
+}
+// SQL metinlerini kaydeder: arama değeri SQL'e hiç girmez (yalnız bind)
+function sqlKaydet(s) {
+  const kayit = [], p = s.env.DB.prepare;
+  s.env.DB.prepare = sql => { kayit.push(sql); return p(sql); };
+  return kayit;
+}
+const idler = r => r.body.konusmalar.map(x => x.id).sort((a, b) => a - b);
+
+test("C5 ara: ad, lead e-postası/adı, son mesaj ve ziyaretçinin son sözü; büyük/küçük ve Türkçe harf farkı yok; yanıtta ara:true", async () => {
+  const s = setup();
+  const { id } = await botKur(s);
+  const ayse = konEkle(s, id, { ad: "Ayşe Yılmaz", son: "Siparişiniz kargoda." });
+  const kerem = konEkle(s, id, { ad: null, son: "Size dönelim.", eposta: "kerem.sahin@ornek.com", leadAd: "Kerem Şahin" });
+  const fatura = konEkle(s, id, { son: "Fatura için ekibimize aktarıyorum.", ziyaretci: "ŞİRKET adına FATURA kesebilir misiniz", sonRol: "kullanici" });
+  const igk = konEkle(s, id, { kanal: "ig", ad: "@istanbul.cicek", son: "Merhaba!" });
+  const ara = async (q, yol = `/gen/bot/${id}/konusmalar`) => s.call("GET", `${yol}?ara=${encodeURIComponent(q)}`);
+  let r = await ara("ayşe");
+  assert.equal(r.status, 200);
+  assert.deepEqual(idler(r), [ayse]);
+  assert.equal(r.body.ara, true, "sunucu aramayı uyguladı (panel yerel süzmeyi bırakır)");
+  assert.deepEqual(idler(await ara("AYSE")), [ayse], "ş=s, büyük harf");
+  assert.deepEqual(idler(await ara("yilmaz")), [ayse], "ı=i");
+  assert.deepEqual(idler(await ara("kerem.sahin@")), [kerem], "lead e-postası");
+  assert.deepEqual(idler(await ara("Şahin")), [kerem], "lead adı (konuşmada ad yok)");
+  assert.deepEqual(idler(await ara("kargoda")), [ayse], "son mesaj önizlemesi");
+  assert.deepEqual(idler(await ara("sirket adina")), [fatura], "ziyaretçinin son sözü; İ=i, ı=i");
+  assert.deepEqual(idler(await ara("İSTANBUL")), [igk], "İ=i");
+  assert.deepEqual(idler(await ara("zzqx")), []);
+  assert.equal((await ara("zzqx")).body.devam, null);
+  // satır biçimi aramasız listeyle aynı (konusmaOzet); ozet ilk sayfada yine bot geneli
+  const tam = (await s.liste(id)).body;
+  const tek = (await ara("ayşe")).body;
+  assert.deepEqual(tek.konusmalar[0], tam.konusmalar.find(x => x.id === ayse));
+  assert.deepEqual(tek.ozet, tam.ozet);
+  // Tüm konuşmalar ucu: aynı alanlar + bot adı ve alan adı
+  const yt = "/gen/bot/konusmalar";
+  assert.deepEqual(idler(await ara("kerem.sahin", yt)), [kerem]);
+  assert.equal((await ara("kerem.sahin", yt)).body.ara, true);
+  assert.deepEqual(idler(await ara("ornek.com", yt)), [ayse, kerem, fatura, igk], "bot alan adı (yalnız Tüm konuşmalar)");
+  assert.deepEqual(idler(await ara("ornek.com")), [kerem], "tek bot ucunda alan adı aranmaz; e-posta eşleşir");
+  assert.deepEqual(idler(await ara("Test", yt)), [ayse, kerem, fatura, igk], "bot adı");
+});
+
+test("C5 ara: kanal, filtre, bekleyen, ?bot= ve sayfalama ile AND birleşir", async () => {
+  const s = setup();
+  const { id } = await botKur(s);
+  const w1 = konEkle(s, id, { ad: "Deniz A", sonRol: "kullanici", okunmadi: 1, dk: 1 });
+  const w2 = konEkle(s, id, { ad: "Deniz B", durum: "cozuldu", dk: 2 });
+  const i1 = konEkle(s, id, { kanal: "ig", ad: "Deniz C", sonRol: "kullanici", dk: 3 });
+  konEkle(s, id, { ad: "Mert", sonRol: "kullanici", okunmadi: 2, dk: 4 });
+  s.db.prepare("UPDATE bot_conversations SET devir = 1 WHERE id = ?").run(w2);
+  const q = async p => idler(await s.liste(id, p));
+  assert.deepEqual(await q("?ara=deniz"), [w1, w2, i1]);
+  assert.deepEqual(await q("?ara=deniz&kanal=web"), [w1, w2]);
+  assert.deepEqual(await q("?kanal=ig&ara=deniz"), [i1]);
+  assert.deepEqual(await q("?ara=deniz&filtre=bekleyen"), [w1, i1]);
+  assert.deepEqual(await q("?ara=deniz&kanal=web&filtre=bekleyen"), [w1]);
+  assert.deepEqual(await q("?ara=deniz&filtre=okunmamis"), [w1]);
+  assert.deepEqual(await q("?ara=deniz&filtre=devir"), [w2]);
+  assert.deepEqual(await q("?ara=deniz&filtre=cozuldu"), [w2]);
+  assert.deepEqual(await q("?ara=deniz&bekleyen=1&kanal=ig"), [i1]);
+  assert.deepEqual(await q("?ara=mert&filtre=cozuldu"), []);
+  const t = await s.call("GET", `/gen/bot/konusmalar?bot=${id}&kanal=web&filtre=bekleyen&ara=Deniz`);
+  assert.deepEqual(idler(t), [w1]);
+  // sayfalama: 60 eşleşen + 5 eşleşmeyen; sıra updated_at DESC korunur, devam yalnız eşleşenlere göre
+  const s2 = setup();
+  const b2 = (await botKur(s2)).id;
+  const es = [];
+  for (let i = 0; i < 65; i++) { const k = konEkle(s2, b2, { ad: i < 60 ? "Selin " + i : "Can " + i, dk: i }); if (i < 60) es.push(k); }
+  const p1 = await s2.liste(b2, "?ara=selin"), p2 = await s2.liste(b2, "?ara=selin&ofset=50");
+  assert.equal(p1.body.konusmalar.length, 50);
+  assert.equal(p1.body.devam, 50);
+  assert.deepEqual(p1.body.konusmalar.map(x => x.id), es.slice(0, 50), "en yeni önce");
+  assert.deepEqual(p2.body.konusmalar.map(x => x.id), es.slice(50));
+  assert.equal(p2.body.devam, null);
+  assert.equal(p2.body.ozet, undefined, "ozet yalnız ilk sayfada (aramasız gibi)");
+  assert.equal(p2.body.ara, true);
+});
+
+test("C5 ara: LIKE kaçışı — %, _ ve \\ düz karakter; tırnak/SQL denemesi zararsız; değer SQL metnine girmez (bind)", async () => {
+  const s = setup();
+  const { id } = await botKur(s);
+  const yuzde = konEkle(s, id, { son: "Bugün %20 indirim var" });
+  const alt = konEkle(s, id, { ad: "kod_A1" });
+  const ters = konEkle(s, id, { son: "yol C:\\ornek\\dosya" });
+  const tirnak = konEkle(s, id, { ad: "O'Brien" });
+  const diger = konEkle(s, id, { ad: "kodXA1", son: "Bugün 20 TL indirim" });
+  const kayit = sqlKaydet(s);
+  const q = async v => idler(await s.liste(id, "?ara=" + encodeURIComponent(v)));
+  assert.deepEqual(await q("%"), [yuzde], "% joker değil");
+  assert.deepEqual(await q("%20"), [yuzde]);
+  assert.deepEqual(await q("_"), [alt], "_ joker değil (kodXA1 eşleşmez)");
+  assert.deepEqual(await q("kod_a1"), [alt]);
+  assert.deepEqual(await q("\\"), [ters], "kaçış karakteri de düz");
+  assert.deepEqual(await q("C:\\ornek"), [ters]);
+  assert.deepEqual(await q("o'brien"), [tirnak]);
+  assert.deepEqual(await q("' OR 1=1 --"), []);
+  assert.deepEqual(await q("%' OR '1'='1"), []);
+  assert.ok(diger > 0);
+  for (const v of ["%20", "kod_a1", "o'brien", "1=1", "C:\\ornek"]) assert.ok(!kayit.some(x => x.includes(v)), "SQL metninde " + v);
+  assert.ok(kayit.some(x => x.includes("ESCAPE '\\'")), "ESCAPE '\\' kullanılır");
+  // satır sayısı: eşleşmeyenler dönmez (tablo 5 konuşma)
+  assert.equal((await s.liste(id)).body.konusmalar.length, 5);
+});
+
+test("C5 ara: boş/yalnız boşluk = parametresiz (gövde birebir aynı, ara alanı yok); 80 karakter sınırı; kontrol karakteri 400; sahiplik", async () => {
+  const s = setup();
+  const { id } = await botKur(s);
+  const a1 = konEkle(s, id, { ad: "Ali Veli", eposta: "ortak@ornek.com", sonRol: "kullanici" });
+  konEkle(s, id, { ad: "Zehra" });
+  const bos = await s.liste(id);
+  assert.equal(bos.body.ara, undefined, "parametresiz yanıtta yeni alan yok");
+  for (const q of ["?ara=", "?ara=%20%20", "?ara=%09%0A%20", "?ara"]) {
+    const r = await s.liste(id, q);
+    assert.equal(r.status, 200, q);
+    assert.deepEqual(r.body, bos.body, "parametresizle birebir: " + q);
+  }
+  const tb = await s.call("GET", "/gen/bot/konusmalar"), tbb = await s.call("GET", "/gen/bot/konusmalar?ara=%20");
+  assert.deepEqual(tbb.body, tb.body);
+  // iç boşluk teke iner, baş/son kırpılır
+  assert.deepEqual(idler(await s.liste(id, "?ara=%20%20ali%20%20%20veli%20")), [a1]);
+  // sınır: 80 geçer, 81 → 400 (Türkçe harf tek karakter sayılır)
+  assert.equal((await s.liste(id, "?ara=" + encodeURIComponent("ş".repeat(80)))).status, 200);
+  const uz = await s.liste(id, "?ara=" + "a".repeat(81));
+  assert.equal(uz.status, 400);
+  assert.deepEqual([uz.body.error, uz.body.alan, uz.body.neden], ["invalid", "ara", "uzun"]);
+  assert.equal((await s.call("GET", "/gen/bot/konusmalar?ara=" + "a".repeat(81))).status, 400);
+  const kk = await s.liste(id, "?ara=ali%00");
+  assert.deepEqual([kk.status, kk.body.alan, kk.body.neden], [400, "ara", "gecersiz"]);
+  // geçersiz ara sahiplikten önce 400 (diğer parametreler gibi); başka kullanıcının botu 404
+  const bB = (await botKur(s, { token: tok("B") })).id;
+  const b1 = konEkle(s, bB, { ad: "Ali Veli", eposta: "ortak@ornek.com" });
+  assert.equal((await s.liste(bB, "?ara=ali")).status, 404);
+  assert.deepEqual(idler(await s.liste(id, "?ara=ortak@")), [a1], "B'nin lead'i A'nın aramasına karışmaz");
+  assert.deepEqual(idler(await s.call("GET", "/gen/bot/konusmalar?ara=ali")), [a1]);
+  assert.deepEqual(idler(await s.call("GET", "/gen/bot/konusmalar?ara=ali", { token: tok("B") })), [b1]);
+  assert.equal((await s.call("GET", `/gen/bot/konusmalar?bot=${bB}&ara=ali`)).status, 404);
+  // ara ile ozet=yalniz: liste yok, ozet döner
+  const oy = await s.call("GET", "/gen/bot/konusmalar?ozet=yalniz&ara=ali");
+  assert.deepEqual(oy.body.konusmalar, []);
+  assert.ok(oy.body.ozet);
+});
+
+test("C5 ara: 0034 öncesi şemada da çalışır (yalnız 0022 sütunları); D1'e yazmaz", async () => {
+  const s = setup({ on0034: true });
+  const { id } = await botKur(s);
+  const k = konEkleEski(s, id, "Gül Ş.");
+  const once = s.db.prepare("SELECT total_changes() AS n").get().n;
+  const r = await s.liste(id, "?ara=gul%20s");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(idler(r), [k]);
+  assert.equal(s.db.prepare("SELECT total_changes() AS n").get().n, once, "arama yalnız SELECT");
+});
+function konEkleEski(s, bot, ad) {
+  return Number(s.db.prepare("INSERT INTO bot_conversations (bot_id, kanal, dis_id, ad, son_mesaj) VALUES (?, 'web', ?, ?, '') RETURNING id").get(bot, "s_eski" + ++disSira, ad).id);
+}

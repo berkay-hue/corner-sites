@@ -147,7 +147,8 @@ test("C0-4 liste: yerinde kodlu hata, sağ bölmedeki 'Bir konuşma seç' gizli;
   assert.match(l, /yuklemeHatasi\(R\.konHata,[^\n]*function\(\)\{tekrarOdak='liste';/, "yeniden deneme odak bayrağı");
   assert.doesNotMatch(l, /hataBildir|bildir\(/);
   const y = fonk("konusmaListeYukle");
-  assert.match(y, /if\(genelYol\(j\)\)\{R\.konListe\.removeAttribute\('aria-busy'\);hataBildir\(j\);return\}listeHataCiz\(j,devam\);return\}/);
+  // C5: arama isteği düşerse (liste doluyken) yerel yedek; diğer her hata yerinde
+  assert.match(y, /if\(genelYol\(j\)\)\{R\.konListe\.removeAttribute\('aria-busy'\);hataBildir\(j\);return\}\n[^\n]*\n\s*if\(!devam&&araNorm\(S\.gelen\.ara\)&&S\.gelen\.liste\.length\)\{[^\n]*konusmaListeCiz\(\);return\}\n\s*listeHataCiz\(j,devam\);return\}/);
   assert.match(y, /R\.konHata\.hidden=true;bosalt\(R\.konHata\);if\(R\.iki\)R\.iki\.classList\.remove\('cb-gelen-hatali'\);/, "başarıda hata ve gizleme kalkar");
   assert.match(fonk("listeBastan"), /R\.iki\.classList\.remove\('cb-gelen-hatali','cb-gelen-ilk'\);if\(R\.ilk\)bosalt\(R\.ilk\);/);
   assert.match(KURAL, /\.cb-gelen-hatali \.cb-detay-bos\{visibility:hidden\}/);
@@ -442,7 +443,7 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
 test("?v: chatbot.css f42, chatbot.js f45 ve paket p3 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f53"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f54"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7"'));
     assert.ok(!/chatbot\.css\?v=f(2[89]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(3\d|4[0-4])"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }

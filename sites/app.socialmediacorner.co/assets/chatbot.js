@@ -213,7 +213,7 @@ window.smcBotBasla=function(api){
 
   /* ---------- durum ---------- */
   var S={botlar:[],kota:null,igAcik:false,bot:null,tas:null,sekme:'cevaplar',acik:{},bolum:{},
-    gelen:{gor:'konusmalar',durum:null,kanal:'',ara:'',liste:[],devam:false,sayfa:1,yuk:false,secili:null,detay:null,taslak:{},gonderiyor:{},leadAcik:{},leadDurum:'',leadler:[],leadDevam:false,leadToplam:0},
+    gelen:{gor:'konusmalar',durum:null,kanal:'',ara:'',yol:null,araYol:null,liste:[],devam:false,sayfa:1,yuk:false,secili:null,detay:null,taslak:{},gonderiyor:{},leadAcik:{},leadDurum:'',leadler:[],leadDevam:false,leadToplam:0},
     /* tüm botların konuşmaları (GET /gen/bot/konusmalar): seçimler bot değişince korunur; kb = açık konuşmanın botu */
     tum:{bot:'',oz:null,kb:null,kbAd:''},
     ist:{gun:30,veri:null},test:[],testMesgul:false};
@@ -2909,7 +2909,7 @@ window.smcBotBasla=function(api){
       {d:'cozuldu',ad:T('Çözüldü','Resolved')}],S.gelen.durum,function(v){S.gelen.durum=v;listeBastan()},{gizli:true});
     cip.classList.add('cb-durum-cip');cipKaydir(cip);
     var aid=yid('ara');
-    R.ara=h('input',{type:'search',class:'kutu cb-ara-g',id:aid,autocomplete:'off',spellcheck:'false',enterkeyhint:'search',
+    R.ara=h('input',{type:'search',class:'kutu cb-ara-g',id:aid,autocomplete:'off',spellcheck:'false',enterkeyhint:'search',maxlength:String(ARA_MAX),
       placeholder:tum?T('Ad, mesaj ya da bot ara','Search name, message or bot'):T('Ad ya da mesaj ara','Search name or message'),'aria-describedby':aid+'-n'});
     R.ara.value=S.gelen.ara;
     R.araN=h('span',{class:'sr',id:aid+'-n','aria-live':'polite'});
@@ -2984,12 +2984,17 @@ window.smcBotBasla=function(api){
   function gelenRozetler(){var o=oz()||{},b=(S.tas&&S.tas.ozet)||{};
     rozetYaz(R.durumBekR,o.bekleyen||0);rozetYaz(R.durumOkR,o.okunmamis||0);
     rozetYaz(R.buBotR,b.bekleyen||0,bekAc());rozetYaz(R.leadR,b.yeni_lead||0,yeniAc());rozetYaz(R.leadYeniR,b.yeni_lead||0)}
-  /* C13 C1-4: sunucu araması (C5) henüz canlı değil — arama yüklenen konuşmalarda istemcide. C5 gelince bu bayrak açılır: 'ara'
-     parametresi sunucuya gider (tek nokta), aramada liste baştan istenir (araDegisti) ve "yüklenenlerde bulunamadı" durumu kalkar */
-  var ARA_SUNUCU=false;
+  /* C5 + C13 C1-4: 'ara' her istekte sunucuya gider (tek nokta: filtreSorgu). Sunucu aramayı uyguladıysa yanıtta ara:true döner;
+     liste o yol için sunucuda süzülmüştür (S.gelen.araYol) ve ad, e-posta, son mesaj tüm konuşmalarda aranır. Yerel süzme yalnız
+     yedek: eski worker (ara:true yok), istek düşerse ya da yanıt beklenirken anında geri bildirim. Worker sınırı ARA_MAX karakter */
+  var ARA_MAX=80;
+  function araGonder(s){return Array.from(String(s||'').replace(/\s+/g,' ').trim()).slice(0,ARA_MAX).join('')}
   function filtreSorgu(){var g=S.gelen,q=[];
     if(g.durum)q.push('filtre='+g.durum);if(g.kanal)q.push('kanal='+g.kanal);if(tumMu()&&S.tum.bot)q.push('bot='+S.tum.bot);
-    if(ARA_SUNUCU&&araNorm(g.ara))q.push('ara='+encodeURIComponent(String(g.ara).trim()));return q.join('&')}
+    if(araNorm(g.ara))q.push('ara='+encodeURIComponent(araGonder(g.ara)));return q.join('&')}
+  /* yüklü liste şu anki arama için sunucuda mı süzüldü; arama sürerken yanıt bekleniyor mu (yüklü yol şimdiki yoldan farklı) */
+  function sunucuAradi(){return !!S.gelen.araYol&&S.gelen.araYol===listeYol(0)}
+  function araBekliyor(){return !!araNorm(S.gelen.ara)&&S.gelen.yol!==listeYol(0)}
   /* yol = görünüm (bu bot / tümü) + filtre; yanıt gelince değişmişse yeniden istenir */
   function listeYol(of){var q=filtreSorgu();if(of)q+=(q?'&':'')+'ofset='+of;return (tumMu()?'/gen/bot/konusmalar':'/gen/bot/'+S.bot.id+'/konusmalar')+(q?'?'+q:'')}
   function konAnah(k){return (k.bot_id||'')+':'+k.id}
@@ -3007,7 +3012,10 @@ window.smcBotBasla=function(api){
       if(!S.bot||!R.konListe||!R.konListe.isConnected)return;
       if(anah!==listeYol(0)){konusmaListeYukle(false);return} /* yanıt gelmeden görünüm, bot ya da filtre değişti */
       var j=js.filter(function(x){return !x||!x.ok})[0]||js[0];
-      if(!j||!j.ok){if(sessiz)return;j=j||{};if(genelYol(j)){R.konListe.removeAttribute('aria-busy');hataBildir(j);return}listeHataCiz(j,devam);return}
+      if(!j||!j.ok){if(sessiz)return;j=j||{};if(genelYol(j)){R.konListe.removeAttribute('aria-busy');hataBildir(j);return}
+        /* C5: arama isteği düştüyse liste yerinde kalır, arama yüklenenlerde sürer (yerel yedek); hata bölmesi açılmaz */
+        if(!devam&&araNorm(S.gelen.ara)&&S.gelen.liste.length){S.gelen.araYol=null;S.gelen.yol=anah;R.konListe.removeAttribute('aria-busy');konusmaListeCiz();return}
+        listeHataCiz(j,devam);return}
       R.konListe.removeAttribute('aria-busy');R.konHata.hidden=true;bosalt(R.konHata);if(R.iki)R.iki.classList.remove('cb-gelen-hatali');
       /* sayfalar birleşir; sayfa sınırında kayan satır iki kez gelmez. Liste kısaldıysa devamı olmayan ilk sayfada durulur */
       var v={},yeni=[],n=0,son=null;
@@ -3017,6 +3025,7 @@ window.smcBotBasla=function(api){
       /* sunucu özeti varsa sayaç ondan (değişen ama listede olmayan konuşmalar da sayılır); yoksa liste farkı */
       if(!devam){if(ilk.ozet&&typeof ilk.ozet.bekleyen==='number'){if(tum)tumOzAl(ilk.ozet);else if(S.tas.ozet)ozArt('bekleyen',ilk.ozet.bekleyen-(S.tas.ozet.bekleyen||0),S.bot.id)}else bekleyenFark(S.gelen.liste,yeni)}
       S.gelen.liste=devam?S.gelen.liste.concat(yeni):yeni;
+      if(!devam){S.gelen.yol=anah;S.gelen.araYol=ilk.ara===true?anah:null}
       S.gelen.sayfa=devam?sy+1:n;
       S.gelen.devam=!!son.devam;
       if(sessiz)listeTazele();else{konusmaListeCiz();
@@ -3096,15 +3105,20 @@ window.smcBotBasla=function(api){
     b.addEventListener('click',function(){konusmaSec(k)});
     return h('li',null,b);
   }
-  /* arama değişti: istemci araması anında süzer; sunucu araması (C5) açıksa liste 300 ms sonra baştan istenir */
   var araT=null;
-  function araDegisti(){if(!ARA_SUNUCU){konusmaListeCiz();return}clearTimeout(araT);araT=setTimeout(listeBastan,300)}
-  /* C13 C1-4: istemci araması yalnız yüklenenlerde; devamı varken "bulunamadı" demek yanlış olur → "Yüklenen {n} konuşmada bulunamadı" +
-     "Daha fazlasını yükle" (sonraki sayfa; arama yerinde kalır, yeni sayfada da aranır) */
-  function araYuklenende(){return !ARA_SUNUCU&&!!araNorm(S.gelen.ara)&&S.gelen.devam}
+  /* arama değişti (C5): yazarken yüklenenler hemen yerelde süzülür; 300 ms durunca liste sunucudan istenir (iskelet yok, satırlar yanıta kadar yerinde).
+     Arama temizlenince beklemeden. Yüklü yol şimdiki yolla aynıysa istek gitmez */
+  function araDegisti(){clearTimeout(araT);konusmaListeCiz();if(S.gelen.yol===listeYol(0))return;
+    araT=setTimeout(function(){if(S.gelen.yol!==listeYol(0))konusmaListeYukle(false)},araNorm(S.gelen.ara)?300:0)}
+  /* C13 C1-4: yerel yedekte arama yalnız yüklenenlerde; devamı varken "bulunamadı" demek yanlış olur → "Yüklenen {n} konuşmada
+     bulunamadı" + "Daha fazlasını yükle" (sonraki sayfa; arama yerinde kalır, yeni sayfada da aranır). Sunucu aradıysa ya da yanıt
+     bekleniyorsa bu durum çıkmaz */
+  function araYuklenende(){return !!araNorm(S.gelen.ara)&&S.gelen.devam&&!sunucuAradi()&&!araBekliyor()}
   function yukBulunamadi(){return f(T('Yüklenen {n} konuşmada bulunamadı.','Not found in the {n} loaded conversations.'),{n:sayi(S.gelen.liste.length)})}
   function bosDurum(){
     var g=S.gelen,tum=tumMu(),t;
+    /* C5: yüklenenlerde yok ama sunucu yanıtı bekleniyor — "bulunamadı" demeden önce tüm konuşmalarda aranır */
+    if(araBekliyor())return h('li',{class:'bos cb-kon-bos'},ikon('ara'),h('p',{text:T('Tüm konuşmalarda aranıyor…','Searching all conversations…')}));
     if(araYuklenende()){
       var li0=h('li',{class:'bos cb-kon-bos'},ikon('ara'),h('p',{text:yukBulunamadi()}),
         dugme('btn-cizgi btn-kucuk',T('Daha fazlasını yükle','Load more'),function(b){tekrarOdak='liste';api.mesgul(b,T('Yükleniyor…','Loading…'));konusmaListeYukle(true)}),
@@ -3139,13 +3153,15 @@ window.smcBotBasla=function(api){
     if(R.iki)R.iki.classList.toggle('cb-gelen-ilk',ilk);
     if(R.ilk){if(!ilk)bosalt(R.ilk);else if(!R.ilk.firstChild)R.ilk.appendChild(ilkDurum(tum))}
     if(odakGider){var ib=durumDugmesi(R.ilk);if(ib)ib.focus()}
-    var l=q?S.gelen.liste.filter(function(k){return araNorm(kisiAd(k)+' '+(k.son_mesaj||'')+' '+(k.son_ziyaretci||'')+' '+(tum?botEtiket(k):'')).indexOf(q)>=0}):S.gelen.liste;
+    var l=q&&!sunucuAradi()?S.gelen.liste.filter(function(k){return araNorm(kisiAd(k)+' '+(k.son_mesaj||'')+' '+(k.son_ziyaretci||'')+' '+(tum?botEtiket(k):'')).indexOf(q)>=0}):S.gelen.liste;
     /* C13 inceleme: yüklenenlerde sonuçsuzsa canlı bölge "0 sonuç" değil görünür metni duyurur (arama yalnız yüklenenlerde, devamı var) */
-    if(R.araN)R.araN.textContent=!q?'':!l.length&&araYuklenende()?yukBulunamadi():f(T('{n} sonuç','{n} results'),{n:l.length});
+    if(R.araN)R.araN.textContent=!q?'':!l.length&&araBekliyor()?T('Tüm konuşmalarda aranıyor…','Searching all conversations…'):!l.length&&araYuklenende()?yukBulunamadi():
+      f(S.gelen.devam&&sunucuAradi()?T('{n}+ sonuç','{n}+ results'):T('{n} sonuç',l.length===1?'{n} result':'{n} results'),{n:l.length});
     if(!l.length)R.konListe.appendChild(bosDurum());
     else{l.forEach(function(k){R.konListe.appendChild(konSatir(k,tum,sid))});satirDurak()}
-    /* aramada sonuç yoksa "Daha fazlasını yükle" boş durumun içinde (C13 C1-4); altta ikinci düğme yok */
-    if(S.gelen.devam&&!(!l.length&&araYuklenende()))R.konDaha.appendChild(dugme('btn-cizgi btn-kucuk',T('Daha fazlasını yükle','Load more'),function(){konusmaListeYukle(true)}));
+    /* aramada sonuç yoksa "Daha fazlasını yükle" boş durumun içinde (C13 C1-4); altta ikinci düğme yok. Sunucu araması beklenirken
+       (C5) de yok: sonuç gelince liste zaten değişir */
+    if(S.gelen.devam&&!(!l.length&&(araYuklenende()||araBekliyor())))R.konDaha.appendChild(dugme('btn-cizgi btn-kucuk',T('Daha fazlasını yükle','Load more'),function(){konusmaListeYukle(true)}));
     if(window.ckKesik)window.ckKesik(R.konListe);
   }
   /* yoklama ve satır değişiminde: liste bölmesinin kaydırma yeri ve odak korunur */

@@ -1,8 +1,8 @@
 // node --test src/chatbot-ux-c13.test.mjs — Chatbot UX C13 Gelen liste, süzgeç ve sözlük (cbux YOL §1 C13): yalnız dosya okur, ağ/gerçek DOM yok.
 // Her madde bir test: C0-3 devir her yerde "Ekipte" tek nötr ton, segment rozetleri aynı ölçü (cevap bekleyen; Lead'ler'de yeni), tek
 // nötr ck-rozet + sr ölçü metni; C1-1 durum çipleri tek satır yatay kayar, Kanal + Bot/site "Süz · n" açılır panelinde ck-secim ile,
-// "Süzgeci temizle"; C1-3 "Cevap bekliyor" nokta + kalın zaman, Cevap bekleyen süzgecinde yok; C1-4 sunucu araması (C5) kapalıyken
-// "Yüklenen {n} konuşmada bulunamadı" + "Daha fazlasını yükle", 'ara' parametresi tek noktada; C3-2 lead satırında "Konuşmayı aç";
+// "Süzgeci temizle"; C1-3 "Cevap bekliyor" nokta + kalın zaman, Cevap bekleyen süzgecinde yok; C1-4 'ara' sunucuya gider (C5), sunucu
+// aramadıysa (eski worker / istek düştü) "Yüklenen {n} konuşmada bulunamadı" + "Daha fazlasını yükle"; C3-2 lead satırında "Konuşmayı aç";
 // C3-4 lead süzgeci çip, araç çubuğu ortalı; değişmeyenler; ?v.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -61,20 +61,22 @@ function kur({ en = false, gelen = {}, tum = false, bot = "" } = {}) {
   DOC.activeElement = null;
   const T = (tr, enM) => (en ? enM : tr);
   const k = { yukle: [], mesgul: [], bastan: 0, ara: 0 };
-  const S = { gelen: { ara: "", liste: [], devam: false, durum: "", kanal: "", ...gelen }, tum: { bot } };
+  // listeYol sahte: yol = arama; gelen.yol verilmezse yüklü liste şimdiki aramayla istenmiş sayılır (yanıt beklenmiyor)
+  const S = { gelen: { ara: "", liste: [], devam: false, durum: "", kanal: "", araYol: null, ...gelen }, tum: { bot } };
+  if (!("yol" in gelen)) S.gelen.yol = "Y:" + S.gelen.ara;
   const R = {};
   const ikon = (ad) => { const s = new El("svg"); s.className = "cb-ikon"; s.setAttribute("data-ikon", ad); return s; };
   const govde = [
     "var LOC=" + JSON.stringify(en ? "en-US" : "tr-TR") + ";",
     "function sr(t){return h('span',{class:'sr',text:t})}",
     "function sayi(n){return Number(n||0).toLocaleString(LOC)}",
-    "var tekrarOdak='';var ARA_SUNUCU=false;",
+    "var tekrarOdak='';",
     fonk("f"), fonk("h"), fonk("ekle"), fonk("dugme"), fonk("rozetYaz"), fonk("bekAc"), fonk("yeniAc"), fonk("suzSay"), fonk("suzYaz"),
-    fonk("araNorm"), fonk("araYuklenende"), fonk("yukBulunamadi"), fonk("bosDurum"),
+    fonk("araNorm"), fonk("sunucuAradi"), fonk("araBekliyor"), fonk("araYuklenende"), fonk("yukBulunamadi"), fonk("bosDurum"),
     "return {rozetYaz:rozetYaz,bekAc:bekAc,yeniAc:yeniAc,suzYaz:suzYaz,bosDurum:bosDurum,tekrar:function(){return tekrarOdak}};"].join("\n");
-  const fn = new Function("d", "T", "ikon", "api", "S", "R", "tumMu", "konusmaListeYukle", "araDegisti", "listeBastan", govde);
+  const fn = new Function("d", "T", "ikon", "api", "S", "R", "tumMu", "konusmaListeYukle", "araDegisti", "listeBastan", "listeYol", govde);
   const api = { bosMu: () => false, mesgul: (b, m) => { k.mesgul.push(m); return () => {}; } };
-  const o = fn(DOC, T, ikon, api, S, R, () => tum, (x) => k.yukle.push(x), () => k.ara++, () => k.bastan++);
+  const o = fn(DOC, T, ikon, api, S, R, () => tum, (x) => k.yukle.push(x), () => k.ara++, () => k.bastan++, () => "Y:" + S.gelen.ara);
   return { ...o, k, S, R };
 }
 const DIL = [["tr", false], ["en", true]];
@@ -242,30 +244,129 @@ test("C1-4: devam varken sonuçsuz arama 'Yüklenen {n} konuşmada bulunamadı' 
   assert.equal(s2.bosDurum().hepsi((x) => x.tagName === "P")[0].textContent, "Aramana uyan konuşma yok.");
   // altta ikinci düğme çıkmaz; alttaki düğme de aynı adı taşır (inceleme: tek ad "Daha fazlasını yükle")
   const kc = fonk("konusmaListeCiz");
-  assert.match(kc, /if\(S\.gelen\.devam&&!\(!l\.length&&araYuklenende\(\)\)\)R\.konDaha\.appendChild\(dugme\('btn-cizgi btn-kucuk',T\('Daha fazlasını yükle','Load more'\)/);
+  assert.match(kc, /if\(S\.gelen\.devam&&!\(!l\.length&&\(araYuklenende\(\)\|\|araBekliyor\(\)\)\)\)R\.konDaha\.appendChild\(dugme\('btn-cizgi btn-kucuk',T\('Daha fazlasını yükle','Load more'\)/, "C5: sunucu araması beklenirken altta düğme yok");
   assert.match(fonk("leadTabloCiz"), /R\.leadDaha\.appendChild\(dugme\('btn-cizgi',T\('Daha fazlasını yükle','Load more'\)/);
   assert.doesNotMatch(KOD, /'Daha fazla göster'|'Show more'/);
   // inceleme: canlı bölge "0 sonuç" değil görünür metni duyurur
-  assert.match(kc, /if\(R\.araN\)R\.araN\.textContent=!q\?'':!l\.length&&araYuklenende\(\)\?yukBulunamadi\(\):f\(T\('\{n\} sonuç','\{n\} results'\),\{n:l\.length\}\);/);
+  assert.match(kc, /if\(R\.araN\)R\.araN\.textContent=!q\?'':!l\.length&&araBekliyor\(\)\?T\('Tüm konuşmalarda aranıyor…','Searching all conversations…'\):!l\.length&&araYuklenende\(\)\?yukBulunamadi\(\):\n\s*f\(S\.gelen\.devam&&sunucuAradi\(\)\?T\('\{n\}\+ sonuç','\{n\}\+ results'\):T\('\{n\} sonuç',l\.length===1\?'\{n\} result':'\{n\} results'\),\{n:l\.length\}\);/);
   assert.match(fonk("bosDurum"), /h\('p',\{text:yukBulunamadi\(\)\}\)/);
 });
 
-test("C1-4: sunucu araması (C5) tek noktada bekler — ARA_SUNUCU kapalı; açılınca 'ara' filtreSorgu'ya girer, arama listeyi baştan ister", () => {
-  assert.match(JS, /\n  var ARA_SUNUCU=false;\n/);
+/* ---------- C5 sunucu araması (istemci) ---------- */
+test("C5: 'ara' her istekte sunucuya gider — tek nokta filtreSorgu; boşluk kırpılır/teke iner, en çok 80 karakter (worker sınırı), giriş maxlength 80", () => {
+  assert.doesNotMatch(JS, /ARA_SUNUCU/, "bayrak kalktı");
+  assert.match(JS, /\n  var ARA_MAX=80;\n/);
   const fs = fonk("filtreSorgu");
-  assert.match(fs, /if\(ARA_SUNUCU&&araNorm\(g\.ara\)\)q\.push\('ara='\+encodeURIComponent\(String\(g\.ara\)\.trim\(\)\)\);/);
+  assert.match(fs, /if\(araNorm\(g\.ara\)\)q\.push\('ara='\+encodeURIComponent\(araGonder\(g\.ara\)\)\);/);
   assert.equal((KOD.match(/'ara='/g) || []).length, 1, "tek nokta");
-  // bayrak açıkken sorgu ve davranış (gerçek kod)
-  const calis = (bayrak, ara) => new Function("S", "tumMu", "ARA_SUNUCU", fonk("araNorm") + fonk("filtreSorgu") + "return filtreSorgu();")({ gelen: { durum: "bekleyen", kanal: "web", ara }, tum: { bot: "" } }, () => false, bayrak);
-  assert.equal(calis(false, "Ayşe"), "filtre=bekleyen&kanal=web");
-  assert.equal(calis(true, "Ayşe Y"), "filtre=bekleyen&kanal=web&ara=Ay%C5%9Fe%20Y");
-  assert.equal(calis(true, "  "), "filtre=bekleyen&kanal=web");
-  assert.match(fonk("araDegisti"), /if\(!ARA_SUNUCU\)\{konusmaListeCiz\(\);return\}clearTimeout\(araT\);araT=setTimeout\(listeBastan,300\)/);
-  assert.match(fonk("araYuklenende"), /return !ARA_SUNUCU&&!!araNorm\(S\.gelen\.ara\)&&S\.gelen\.devam/);
-  // arama girişi ve Esc aynı yoldan
+  const calis = (ara, tum = false, bot = "") => new Function("S", "tumMu", "ARA_MAX", fonk("araNorm") + fonk("araGonder") + fonk("filtreSorgu") + "return filtreSorgu();")({ gelen: { durum: "bekleyen", kanal: "web", ara }, tum: { bot } }, () => tum, 80);
+  assert.equal(calis(""), "filtre=bekleyen&kanal=web", "aramasız istek bugünküyle aynı");
+  assert.equal(calis("   "), "filtre=bekleyen&kanal=web");
+  assert.equal(calis("Ayşe Y"), "filtre=bekleyen&kanal=web&ara=Ay%C5%9Fe%20Y");
+  assert.equal(calis("  ayşe   \t yılmaz "), "filtre=bekleyen&kanal=web&ara=ay%C5%9Fe%20y%C4%B1lmaz");
+  assert.equal(calis("50%_indirim&x=1"), "filtre=bekleyen&kanal=web&ara=50%25_indirim%26x%3D1", "özel karakterler kodlanır (kaçış sunucuda)");
+  assert.equal(calis("kerem", true, "7"), "filtre=bekleyen&kanal=web&bot=7&ara=kerem");
+  const uzun = decodeURIComponent(calis("ş".repeat(95)).split("ara=")[1]);
+  assert.equal([...uzun].length, 80, "80 karakterde kesilir (kod noktası)");
   const p = fonk("listePaneCiz");
+  assert.match(p, /enterkeyhint:'search',maxlength:String\(ARA_MAX\),/);
+  // ipucu metni aynı kaldı: daha uzun ipucu 390'da kesiliyordu (ölçüm); e-posta araması ek yetenek olarak çalışır
+  assert.match(p, /placeholder:tum\?T\('Ad, mesaj ya da bot ara','Search name, message or bot'\):T\('Ad ya da mesaj ara','Search name or message'\)/);
   assert.match(p, /S\.gelen\.ara=R\.ara\.value;araDegisti\(\)/);
   assert.match(p, /R\.ara\.value='';S\.gelen\.ara='';araDegisti\(\)/);
+});
+
+/* araDegisti gerçek kodla: sahte zamanlayıcı + sayaçlar */
+function araKur(gelen) {
+  const k = { ciz: 0, yukle: [], zaman: [] };
+  const S = { gelen: { ara: "", yol: null, liste: [], ...gelen } };
+  const govde = "var araT=null;" + fonk("araNorm") + fonk("araDegisti") + "return araDegisti;";
+  const zam = (fn, ms) => { k.zaman.push(ms); k.fn = fn; return 1; };
+  const araDegisti = new Function("S", "listeYol", "konusmaListeCiz", "konusmaListeYukle", "setTimeout", "clearTimeout", govde)(S, () => "Y:" + S.gelen.ara, () => k.ciz++, (x) => k.yukle.push(x), zam, () => {});
+  return { S, k, araDegisti };
+}
+test("C5: yazarken yüklenenler hemen yerelde süzülür, 300 ms sonra sunucudan istenir (iskelet yok); temizleyince beklemeden; aynı yolsa istek yok", () => {
+  const a = araKur({ yol: "Y:" });
+  a.S.gelen.ara = "ker"; a.araDegisti();
+  assert.equal(a.k.ciz, 1, "anında yerel çizim");
+  assert.deepEqual(a.k.zaman, [300]);
+  a.k.fn();
+  assert.deepEqual(a.k.yukle, [false], "ilk sayfa (listeBastan değil: satırlar yanıta kadar yerinde)");
+  // yanıt geldi (yol = ker), aynı değer yeniden: istek yok
+  a.S.gelen.yol = "Y:ker"; a.araDegisti();
+  assert.deepEqual(a.k.zaman, [300]);
+  // temizle: 0 ms
+  a.S.gelen.ara = ""; a.araDegisti();
+  assert.deepEqual(a.k.zaman, [300, 0]);
+  // zamanlayıcı dolunca yol yine aynıysa (başka istek yetişti) istek gitmez
+  a.S.gelen.yol = "Y:"; a.k.fn();
+  assert.deepEqual(a.k.yukle, [false]);
+  assert.doesNotMatch(fonk("araDegisti"), /listeBastan|iskeletCiz/);
+});
+
+test("C5: sunucu aradıysa (yanıtta ara:true) yerel süzme yok, 'yüklenenlerde bulunamadı' yok; yanıt beklenirken 'Tüm konuşmalarda aranıyor…'", () => {
+  for (const [, en] of DIL) {
+    const liste = Array.from({ length: 50 }, (_, i) => ({ id: i }));
+    // sunucu aradı, sonuç yok
+    const s = kur({ en, gelen: { ara: "zzzz", liste: [], devam: false, araYol: "Y:zzzz" } });
+    const li = s.bosDurum();
+    assert.equal(li.hepsi((x) => x.tagName === "P")[0].textContent, en ? "No conversations match your search." : "Aramana uyan konuşma yok.");
+    assert.deepEqual(li.hepsi((x) => x.tagName === "BUTTON").map((x) => x.textContent), en ? ["Clear search"] : ["Aramayı temizle"]);
+    // sunucu aradı, devamı var ama bu sayfada sonuç yok (olamaz ama güvenli): yine "yüklenenlerde" denmez
+    const s1 = kur({ en, gelen: { ara: "zzzz", liste, devam: true, araYol: "Y:zzzz" } });
+    assert.notEqual(s1.bosDurum().hepsi((x) => x.tagName === "P")[0].textContent, en ? "Not found in the 50 loaded conversations." : "Yüklenen 50 konuşmada bulunamadı.");
+    // yanıt bekleniyor (yüklü yol eski arama): tek satır durum, düğme yok
+    const s2 = kur({ en, gelen: { ara: "zzzz", liste, devam: true, yol: "Y:zz", araYol: "Y:zz" } });
+    const li2 = s2.bosDurum();
+    assert.equal(li2.hepsi((x) => x.tagName === "P")[0].textContent, en ? "Searching all conversations…" : "Tüm konuşmalarda aranıyor…");
+    assert.equal(li2.hepsi((x) => x.tagName === "BUTTON").length, 0);
+    assert.equal(li2.className, "bos cb-kon-bos");
+    // araYol başka aramanınsa sunucu aramış sayılmaz → yerel yedek (eski worker gibi)
+    const s3 = kur({ en, gelen: { ara: "zzzz", liste, devam: true, araYol: "Y:baska" } });
+    assert.equal(s3.bosDurum().hepsi((x) => x.tagName === "P")[0].textContent, en ? "Not found in the 50 loaded conversations." : "Yüklenen 50 konuşmada bulunamadı.");
+  }
+  const kc = fonk("konusmaListeCiz");
+  assert.match(kc, /var l=q&&!sunucuAradi\(\)\?S\.gelen\.liste\.filter\(/, "sunucu süzdüyse liste olduğu gibi (e-posta eşleşmesi yerelde düşmez)");
+  assert.match(fonk("sunucuAradi"), /return !!S\.gelen\.araYol&&S\.gelen\.araYol===listeYol\(0\)/);
+  assert.match(fonk("araBekliyor"), /return !!araNorm\(S\.gelen\.ara\)&&S\.gelen\.yol!==listeYol\(0\)/);
+});
+
+/* konusmaListeYukle gerçek kodla: istek sahte, çizim sayaçlı */
+function yukKur({ ara = "", liste = [], yanit }) {
+  const k = { ciz: 0, hata: [], bildir: 0 };
+  const S = { bot: { id: 5 }, tas: { ozet: null }, gelen: { ara, liste, devam: false, sayfa: 1, yuk: false, yol: null, araYol: null } };
+  const R = { konListe: { isConnected: true, removeAttribute() {}, querySelector() { return null; } }, konHata: { hidden: true }, iki: null, ilk: null };
+  const govde = ["var SAYFA=50;", fonk("araNorm"), fonk("araGonder"), fonk("filtreSorgu"), fonk("listeYol"), fonk("konAnah"), fonk("sayfaSay"), fonk("konusmaListeYukle"), "return {yukle:konusmaListeYukle,listeYol:listeYol};"].join("\n");
+  const o = new Function("S", "R", "ARA_MAX", "tumMu", "istek", "genelYol", "hataBildir", "listeHataCiz", "konusmaListeCiz", "listeTazele", "tekrarOdakVer", "durumDugmesi", "bosalt", "tumOzAl", "ozArt", "bekleyenFark", govde)(
+    S, R, 80, () => false, () => Promise.resolve(yanit), (j) => j.status === 401, () => k.bildir++, (j, d) => k.hata.push(d), () => k.ciz++, () => {}, () => {}, () => null, () => {}, () => {}, () => {}, () => {});
+  return { S, k, ...o };
+}
+const bekle = () => new Promise((r) => setTimeout(r, 0));
+test("C5: yanıtta ara:true → liste sunucu sonucu (araYol); ara:true yoksa (eski worker) yerel yedek; arama isteği düşerse liste yerinde, hata bölmesi yok", async () => {
+  const sun = yukKur({ ara: "kerem", yanit: { ok: true, konusmalar: [{ id: 70 }], devam: null, ara: true } });
+  sun.yukle(false); await bekle();
+  assert.equal(sun.S.gelen.yol, "/gen/bot/5/konusmalar?ara=kerem");
+  assert.equal(sun.S.gelen.araYol, sun.S.gelen.yol);
+  assert.deepEqual(sun.S.gelen.liste.map((x) => x.id), [70]);
+  const eski = yukKur({ ara: "kerem", yanit: { ok: true, konusmalar: [{ id: 1 }, { id: 2 }], devam: 50 } });
+  eski.yukle(false); await bekle();
+  assert.equal(eski.S.gelen.araYol, null, "eski worker: ara:true yok → yerel süzme");
+  assert.equal(eski.S.gelen.yol, "/gen/bot/5/konusmalar?ara=kerem");
+  const dus = yukKur({ ara: "kerem", liste: [{ id: 1 }], yanit: { ok: false, status: 500, error: "internal" } });
+  dus.S.gelen.araYol = "/gen/bot/5/konusmalar?ara=ke";
+  dus.yukle(false); await bekle();
+  assert.deepEqual(dus.k.hata, [], "hata bölmesi açılmaz");
+  assert.equal(dus.k.ciz, 1, "yüklenenlerde yerel süzme");
+  assert.equal(dus.S.gelen.araYol, null);
+  assert.equal(dus.S.gelen.yol, "/gen/bot/5/konusmalar?ara=kerem", "'aranıyor' durumunda takılmaz");
+  assert.deepEqual(dus.S.gelen.liste.map((x) => x.id), [1]);
+  // arama yokken ya da liste boşken hata eskisi gibi yerinde; 401 genel yolda
+  const h1 = yukKur({ ara: "", liste: [{ id: 1 }], yanit: { ok: false, status: 500 } }); h1.yukle(false); await bekle();
+  assert.deepEqual(h1.k.hata, [false]);
+  const h2 = yukKur({ ara: "kerem", liste: [], yanit: { ok: false, status: 500 } }); h2.yukle(false); await bekle();
+  assert.deepEqual(h2.k.hata, [false]);
+  const h3 = yukKur({ ara: "kerem", liste: [{ id: 1 }], yanit: { ok: false, status: 401 } }); h3.yukle(false); await bekle();
+  assert.deepEqual([h3.k.hata.length, h3.k.bildir], [0, 1]);
 });
 
 /* ---------- C3-2 / C3-4 lead'ler ---------- */
@@ -371,7 +472,7 @@ test("Değişmeyen: sunucu filtre değerleri ve sorgu adları, okunmamış/bekle
 test("?v: chatbot.css f42, chatbot.js f45 (C14 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f53" defer'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f54" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
