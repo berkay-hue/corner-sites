@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f75" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p27" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p28" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p21"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p22"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p22", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p23", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -453,7 +453,7 @@ test("YOL §17 C06: hata ck-durum--hata + ck-durum__kod; yeniden deneme hakkı y
     const hb = sinifli(k[0], "ck-durum__baslik")[0];
     assert.equal(hb.textContent, M.hataBaslik);
     assert.equal(hb.tabIndex, -1); assert.equal(D.odak, hb, "odak kutu başlığında " + lang);
-    assert.equal(sinifli(k[0], "ck-durum__kod")[0].textContent, M.kod.replace("{k}", "ariza"));
+    assert.equal(sinifli(k[0], "ck-durum__kod")[0].textContent, M.kod.replace("{k}", "VP-ARZ"), "AX11 C06-4: görünen kod eşlemden, iç kod data-kod'da " + lang);
     assert.equal(sinifli(k[0], "avp-durum-ek")[0].textContent, M.hakVar.replace("{n}", "1"));
     assert.equal(birincil(k[0]).length, 1, "tek birincil " + lang);
     assert.equal(birincil(k[0])[0].textContent, M.tekrar);
@@ -790,24 +790,13 @@ test("YOL §16 C03-1/O11: maliyet + günlük sınır ayrı 14 px satırda, birin
   assert.ok(css.includes(".avp-maliyet{margin:0;color:var(--ink2);font:var(--t-14)}"), "maliyet 14 px --ink2");
 });
 
-test("YOL §16 C07-2/O16: hak 0'da 'AI Video hakkını kullanmaz' ve üstteki sayacın LinkedIn+blog hakkını saydığı aynı cümlede; çip modülü bunu sayıyor (TR/EN)", () => {
+test("YOL §16 C07-2/O16 → AX11 C03-7: hak 0'da tek kısa cümle 'AI Video hakkından düşmez.', üstteki sayaca gönderme yok (390'da çip LinkedIn+Blog yazmıyor) (TR/EN)", () => {
+  assert.equal(A.METIN.tr.notHakYok, "AI Video hakkından düşmez.");
+  assert.equal(A.METIN.en.notHakYok, "It doesn’t use your AI Video credits.", "EN 'credits' sözcüğü aynı (§4-B1 kararı beklenir)");
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
-    assert.ok(/AI Video/.test(M.notHakYok) && /LinkedIn/.test(M.notHakYok), lang);
+    assert.ok(!/sayaç|counter|LinkedIn|blog|üstteki|at the top/i.test(M.notHakYok), "sayaç göndermesi kalktı " + lang);
     assert.equal(M.notHakYok.split(/[.!?](\s|$)/).filter(x => x && x.trim()).length, 1, "tek cümle " + lang);
-  }
-  // hak-cip.js (kabuk, değiştirilmez): girişli hesapta üst çip linkedin_blog aylık hakkını sayar; kabuk değişirse bu metin de değişmeli
-  const hc = oku("assets/hak-cip.js");
-  assert.ok(hc.includes("tur:'linkedin_blog'") && hc.includes("linkedin_blog:'LinkedIn+Blog'"), "üst çip LinkedIn+Blog sayıyor");
-  // ai-video sayfasında türü studyo-kabuk.js belirler: Studyo.kaydet çağrılmadıkça (cfg yok) linkedin_blog. AI Video ya da Pro
-  // dosyaları kaydet çağırırsa çip /gen/aivideo → video_gorsel saymaya başlar ve notHakYok metni yanlış kalır.
-  const kb = oku("assets/studyo-kabuk.js");
-  assert.ok(kb.includes("tur:cfg?AY_TUR[cfg.yol]||'':'linkedin_blog'"), "kabuk: cfg yoksa çip linkedin_blog");
-  for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
-    const h = oku(sayfa);
-    assert.ok(h.includes("/assets/studyo-kabuk.js?v=") && h.includes("/assets/hak-cip.js?v="), "çip kabuktan " + sayfa);
-    const betik = [...h.matchAll(/src="\/(assets\/[^"?]+\.js)/g)].map(m => m[1]).filter(x => x !== "assets/studyo-kabuk.js");
-    for (const x of [...new Set([...betik, "assets/aivideo-pro.js", "assets/aivideo-pro-surucu.js", "assets/aivideo-pro-arayuz.js"])]) assert.ok(!/\b(?:Studyo|St)\s*\.\s*kaydet\s*\(|Studyo\s*\[\s*['"]kaydet/.test(oku(x)), "Studyo.kaydet çağrısı yok: " + x);
   }
 });
 
@@ -866,7 +855,8 @@ test("YOL §16 C04-1: istem alanında n / 2000 sayacı (aria-describedby), hata 
     assert.equal(sy.textContent, M.sayac.replace("{n}", "0").replace("{m}", "2000"));
     assert.equal(ta.attrs["aria-describedby"], sy.id);
     const alan = sinifli(D.panel, "avp-istem")[0];
-    assert.deepEqual(alan.children.map(n => n.tag + (cocukSinif(n, "alan-hata") ? ".hata" : cocukSinif(n, "avp-sayac") ? ".sayac" : "")), ["label", "textarea", "p.hata", "p.sayac"], "girdi → hata → sayaç");
+    assert.deepEqual(alan.children.map(n => n.tag + (cocukSinif(n, "alan-hata") ? ".hata" : cocukSinif(n, "avp-istem-alt") ? ".alt" : "")), ["label", "textarea", "p.hata", "div.alt"], "girdi → hata → örnek + sayaç (AX11)");
+    assert.equal(alan.children[3].children[1], sy, "sayaç örnek düğmesiyle aynı satırda, sağda");
     const yaz = v => { ta.value = v; for (const fn of ta._d.input || []) fn({}); };
     yaz("abcd");
     assert.equal(sy.textContent, M.sayac.replace("{n}", "4").replace("{m}", "2000"));
@@ -1964,4 +1954,178 @@ test("AX9: yeni metinler TR/EN eşli, düz kesme yok; CSS bölümü dosya sonund
   assert.ok(!/\.style\b|innerHTML|insertAdjacentHTML/.test(js));
   assert.ok(!/z-index\s*:\s*-?\d/.test(b));
   assert.ok(oku("assets/aivideo-paylas.js").includes("baslik:['Paylaş veya planla','Share or schedule']"), "AI Video paylaşım kartıyla aynı ad");
+});
+
+// ---- AX11 (2. tur YOL): VP metinleri (C03-4, C03-5, C03-7), durum kutusu ikonları (C06-3, C08-2), görünen kod (C06-4, O16) ----
+const ax11Ns = w => { w.document.createElementNS = (ns, t) => { const n = w.document.createElement(t); n.ns = ns; return n; }; };
+const radyoSec = (D, v) => { const r = bul(sinifli(D.panel, "avp-bicim")[0], n => n.tag === "input" && n.value === v)[0]; r.checked = true; for (const fn of r._d.change || []) fn({}); };
+const istemAlan = D => bul(D.panel, n => n.tag === "textarea")[0];
+const ornekDugme = (D, M) => dugmeX(D.panel, M.ornekDoldur)[0];
+
+test("AX11 C03-4: açıklama fayda cümlesi; 15–60 sn PRO_SURE_SN ile aynı; 'sahne kodlayıcı' jargonu yok (TR/EN)", () => {
+  assert.equal(A.METIN.tr.aciklama, "Seçtiğin viral kalıpla 15–60 sn’lik dikey bir video hazırlanır; AI sahneleri çizer, kontrol eder ve gerekirse düzeltir.");
+  assert.equal(A.METIN.en.aciklama, "Pick a viral format and get a 15–60 s vertical video; the AI draws, checks and fixes the scenes.");
+  const ar = Math.min(...PRO_SURE_SN) + "–" + Math.max(...PRO_SURE_SN);
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.ok(M.aciklama.includes(ar), "aralık sunucu süreleriyle uyumlu " + lang);
+    assert.ok(!/kodlayıcı|coder|yönetmen|director|eleştirmen|critic/i.test(M.aciklama), "iç rol adları yok " + lang);
+    const D = formDom(lang);
+    assert.equal(sinifli(D.panel, "avp-aciklama")[0].textContent, M.aciklama, lang);
+  }
+});
+
+test("AX11 C03-5: her biçimin kendi örneği (TR/EN); placeholder biçimle değişir; alandaki dokunulmamış örnek yeni biçime uyar, kullanıcı metni kalır", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], on = lang === "en" ? "Example: " : "Örnek: ";
+    for (const b of PRO_BICIM) {
+      const o = M["ornek_" + b];
+      assert.ok(typeof o === "string" && o.length >= 3 && o.length <= 2000, b + " " + lang);
+      assert.ok(!o.includes("'"), "düz kesme yok " + b + " " + lang);
+    }
+    assert.equal(new Set(PRO_BICIM.map(b => M["ornek_" + b])).size, PRO_BICIM.length, "örnekler farklı " + lang);
+    const D = formDom(lang), ta = istemAlan(D);
+    assert.equal(ta.placeholder, on + M.ornek_ikili_sec, "varsayılan biçimin örneği " + lang);
+    for (const b of ["sohbet", "burc_izgara", "ilk_ne_gordun", "test", "ikili_sec"]) {
+      radyoSec(D, b);
+      assert.equal(ta.placeholder, on + M["ornek_" + b], "biçim değişince placeholder " + b + " " + lang);
+      assert.equal(ta.value, "", "boş alan boş kalır " + lang);
+    }
+    ta.value = M.ornek_ikili_sec;
+    radyoSec(D, "sohbet");
+    assert.equal(ta.value, M.ornek_sohbet, "alandaki örnek yeni biçime uyar " + lang);
+    ta.value = "Benim kendi istemim";
+    radyoSec(D, "test");
+    assert.equal(ta.value, "Benim kendi istemim", "kullanıcı metnine dokunulmaz " + lang);
+  }
+});
+
+test("AX11 C03-5: 'Örnekle doldur' metin düğmesi sayaçla aynı satırda; boş alanı sormadan doldurur, sayaç + duyuru + alan hatası temizlenir; amber değil (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { bekleyen: false, onay: () => true, ek: ax11Ns }), ta = istemAlan(D);
+    const od = ornekDugme(D, M), sat = sinifli(D.panel, "avp-istem-alt")[0];
+    assert.ok(od.children[0].tag === "svg" && od.children[0].attrs.class === "ck-ikon ck-ikon--k" && od.children[0].attrs["aria-hidden"] === "true", "16 px süs simgesi (tıklanır olduğu görünür) " + lang);
+    assert.equal(od.textContent, M.ornekDoldur, "erişilebilir ad yalnız metin " + lang);
+    assert.ok(od && sat.children[0] === od, "düğme satırın başında " + lang);
+    assert.ok(cocukSinif(od, "btn") && cocukSinif(od, "btn-metin") && !cocukSinif(od, "btn-ana") && !("data-birincil" in od.attrs), "metin düğmesi, birincil değil " + lang);
+    assert.equal(od.type, "button", "form göndermez");
+    gonderForm(D, "");   // boş istem: alan hatası
+    assert.equal(ta.attrs["aria-invalid"], "true");
+    radyoSec(D, "burc_izgara");
+    od.click();
+    assert.equal(D.sorular.length, 0, "boş alanda soru yok " + lang);
+    assert.equal(ta.value, M.ornek_burc_izgara, "seçili biçimin örneği " + lang);
+    assert.equal(sinifli(D.panel, "avp-istem-sayac")[0].textContent, M.sayac.replace("{n}", String(ta.value.length)).replace("{m}", "2000"), "sayaç güncel");
+    assert.equal(ta.attrs["aria-invalid"], undefined, "alan hatası kalktı " + lang);
+    assert.equal(sinifli(D.panel, "alan-hata")[0].hidden, true);
+    assert.equal(ta.attrs["aria-describedby"], sinifli(D.panel, "avp-istem-sayac")[0].id);
+    await new Promise(r => setTimeout(r, 50));
+    const canli = bul(D.panel, n => n.attrs && n.attrs.role === "status" && n.attrs["aria-live"] === "polite")[0];
+    assert.equal(canli.textContent, M.ornekYazildi, "yazıldığı duyurulur " + lang);
+    od.click();
+    assert.equal(D.sorular.length, 0, "alanda zaten örnek varsa sormaz " + lang);
+  }
+});
+
+test("AX11 C03-5: alanda kullanıcı metni varsa önce sorar (kit diyaloğu; yoksa tarayıcı onayı); Vazgeç metni korur (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const cevap of [false, true]) {
+      const D = canliDom(lang, { bekleyen: false, onay: () => cevap }), ta = istemAlan(D);
+      ta.value = "Kendi yazdığım istem";
+      const od = ornekDugme(D, M);
+      od.click(); await tik(); await tik();
+      assert.equal(D.sorular.length, 1, "soru " + lang);
+      const q = D.sorular[0];
+      assert.deepEqual([q.baslik, q.metin, q.tamam, q.iptal], [M.ornekSoru, M.ornekMetin, M.ornekTamam, M.ornekVazgec], lang);
+      assert.ok(!q.tehlike, "silme tehlikeli işlem gibi kırmızı değil");
+      assert.ok(Array.isArray(q.donus) && q.donus[0] === od, "odak düğmeye döner");
+      assert.equal(ta.value, cevap ? M.ornek_ikili_sec : "Kendi yazdığım istem", (cevap ? "onay: örnek" : "Vazgeç: metin kalır") + " " + lang);
+    }
+    for (const cevap of [false, true]) {   // kit yok: tarayıcı onayı
+      const sor = [];
+      const D = canliDom(lang, { bekleyen: false, ek: w => { w.confirm = m => { sor.push(m); return cevap; }; } }), ta = istemAlan(D);
+      ta.value = "Kendi yazdığım istem";
+      ornekDugme(D, M).click();
+      assert.deepEqual(sor, [M.ornekSoru + " " + M.ornekMetin], lang);
+      assert.equal(ta.value, cevap ? M.ornek_ikili_sec : "Kendi yazdığım istem", lang);
+    }
+  }
+  for (const k of ["ornekDoldur", "ornekSoru", "ornekMetin", "ornekTamam", "ornekVazgec", "ornekYazildi"]) {
+    assert.ok(A.METIN.tr[k] && A.METIN.en[k], k);
+    assert.ok(!A.METIN.tr[k].includes("'"), "TR düz kesme yok " + k);
+  }
+  assert.equal(A.METIN.tr.ornekDoldur, "Örnekle doldur");
+});
+
+test("AX11 C03-7: maliyet satırı 'AI Video hakkından düşmez. Günde en çok 5 Pro video başlatabilirsin.'; yöneticide sınır kısmı göstergeyle tutarlı (TR/EN)", () => {
+  const bek = { tr: ["AI Video hakkından düşmez. Günde en çok 5 Pro video başlatabilirsin.", "AI Video hakkından düşmez. Günlük Pro video sınırın yok (Sınırsız · yönetici)."],
+    en: ["It doesn’t use your AI Video credits. You can start up to 5 Pro videos a day.", "It doesn’t use your AI Video credits. You have no daily Pro video limit (Unlimited · admin)."] };
+  for (const lang of ["tr", "en"]) {
+    const ml = D => sinifli(D.panel, "avp-form-maliyet")[0].textContent;
+    assert.equal(ml(formDom(lang, { hak: 0, gunluk: 5 })), bek[lang][0], "kural ve rakam aynı " + lang);
+    assert.equal(ml(formDom(lang, { hak: 0, gunluk: null, sinirsiz: true })), bek[lang][1], "yönetici: 'Günde en çok' yok, 'Sınırsız · yönetici' " + lang);
+    assert.equal(ml(formDom(lang, { hak: 4, gunluk: 5 })), A.METIN[lang].notHak.replace("{n}", "4") + " " + A.METIN[lang].notGunluk.replace("{n}", "5"), "hak > 0 değişmedi " + lang);
+  }
+});
+
+test("AX11 C06-3/C08-2: hata kutusunda kit ikon dairesi (rol dışında), uyarı kutusunda .ck-uyari>.ck-ikon; bilgi kutusu ikonsuz; createElementNS yoksa ikonsuz (TR/EN)", async () => {
+  const ikonMu = s => s && s.tag === "svg" && /\bck-ikon\b/.test(s.attrs.class) && s.attrs["aria-hidden"] === "true" && s.attrs.focusable === "false" && s.attrs.viewBox === "0 0 24 24"
+    && s.ns === "http://www.w3.org/2000/svg" && s.children.map(p => p.attrs.d).join("|") === "M12 4l9 16H3z|M12 10v4M12 17v.5";
+  for (const lang of ["tr", "en"]) {
+    let D = canliDom(lang, { ek: ax11Ns, devam: () => Promise.reject({ kod: "ariza", metin: "Sorun.", is_id: "is-1", ek: { is_id: "is-1", deneme_hak: 1 } }) });
+    await tik();
+    const k = sinifli(D.panel, "ck-durum--hata")[0], dk = k.children[0];
+    assert.ok(cocukSinif(dk, "ck-durum__ikon") && dk.tag === "span" && dk.attrs["aria-hidden"] === "true", "ikon dairesi ilk çocuk " + lang);
+    assert.ok(ikonMu(dk.children[0]), "kit uyarı üçgeni " + lang);
+    assert.equal(bul(sinifli(k, "avp-durum-ic")[0], n => n.tag === "svg").length, 0, "ikon duyurulan sarmalın dışında");
+    D = canliDom(lang, { ek: ax11Ns, devam: () => Promise.reject({ kod: "pro_gunluk", metin: "x" }) });
+    await tik();
+    const u = sinifli(D.panel, "ck-uyari--uyari")[0];
+    assert.ok(ikonMu(u.children[0]) && cocukSinif(u.children[1], "ck-uyari__govde"), "uyarı: .ck-uyari>.ck-ikon, sonra gövde " + lang);
+    bul(u, n => n.tag === "button" && n.textContent === A.METIN[lang].geri)[0].click();
+    const fu = sinifli(sinifli(D.panel, "avp-form")[0], "ck-uyari--uyari")[0];
+    assert.ok(ikonMu(fu.children[0]), "forma dönüş uyarısında da ikon " + lang);
+    D = canliDom(lang, { ek: ax11Ns, devam: () => Promise.reject({ kod: "iptal", metin: "x" }) });
+    await tik();
+    const bk = sinifli(sinifli(D.panel, "avp-form")[0], "ck-uyari")[0];
+    assert.ok(bk && !cocukSinif(bk, "ck-uyari--uyari"), "iptal notu bilgi kutusu " + lang);
+    assert.equal(bul(bk, n => n.tag === "svg").length, 0, "bilgi tonunda ikon yok " + lang);
+    D = canliDom(lang, { ek: ax11Ns });
+    sonuc(D, { durum: "taslak", taslak_neden: "tur", puan: 6 });
+    assert.ok(ikonMu(sinifli(D.panel, "avp-taslak")[0].children[0]), "taslak kutusu uyarı ikonlu " + lang);
+    D = canliDom(lang, { devam: () => Promise.reject({ kod: "ariza", metin: "Sorun." }) });   // createElementNS yok
+    await tik();
+    assert.equal(sinifli(D.panel, "ck-durum__ikon").length, 0, "eski ortamda ikonsuz, hata yok " + lang);
+  }
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX11 (p22)");
+  assert.ok(i > 0 && css.trimEnd().endsWith(css.slice(i).trimEnd()), "AX11 bölümü dosya sonunda");
+  const b = css.slice(i);
+  assert.ok(b.includes(".avp-uyari:not(.avp-taslak)>.ck-ikon~.ck-uyari__eylem{margin-inline-start:calc(var(--ck-s20) + var(--ck-s12))}"), "düğme satırı metin hizasında");
+  assert.ok(b.includes("@media (max-width:560px){.avp-uyari.avp-taslak>.ck-ikon~.ck-uyari__eylem{margin-inline-start:calc(var(--ck-s20) + var(--ck-s12))}}"), "dar ekranda alta inen taslak düğmesi de metin hizasında");
+  assert.ok(b.includes(".avp-istem-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}"));
+  assert.ok(!/z-index|!important|url\(/.test(b), "z-index/important/url yok");
+  assert.ok(b.includes("@media (forced-colors:active){.avp-uyari>.avp-ikon{color:CanvasText}}"), "forced-colors'ta uyarı ikonu sistem metin renginde");
+});
+
+test("AX11 C06-4 (O16): görünen kod 'Kod: VP-ARZ' biçiminde; iç kod yalnız data-kod'da; bilinmeyen kod VP-000; sürücünün her hata kodunun karşılığı var (TR/EN)", async () => {
+  assert.equal(A.KOD.ariza, "VP-ARZ"); assert.equal(A.KOD.server, "VP-500"); assert.equal(A.KOD.ag, "VP-AG");
+  assert.equal(A.KOD.quota, "VP-429"); assert.equal(A.KOD.genel, "VP-000");
+  const v = Object.values(A.KOD);
+  assert.equal(new Set(v).size, v.length, "kodlar tekil");
+  for (const x of v) assert.match(x, /^VP-[A-Z0-9]{2,3}$/);
+  for (const k of Object.keys(SUR.HATA.tr)) if (k !== "iptal") assert.ok(A.KOD[k], "sürücü kodu eşlemde: " + k);
+  assert.equal(A.kodGor("bilinmeyen_kod"), "VP-000"); assert.equal(A.kodGor("constructor"), "VP-000", "nesne ön tanımlı adı kod sayılmaz");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const kod of ["ariza", "server", "ag", "quota", "genel", "llm_busy", "bilinmeyen_kod"]) {
+      const D = canliDom(lang, { devam: () => Promise.reject({ kod, metin: "Sorun." }) });
+      await tik();
+      const k = sinifli(D.panel, "ck-durum--hata")[0], sat = sinifli(k, "ck-durum__kod")[0].textContent;
+      assert.equal(k.attrs["data-kod"], kod, "iç kod öznitelikte " + kod);
+      assert.equal(sat, M.kod.replace("{k}", A.KOD[kod] || "VP-000"), lang + " " + kod);
+      assert.match(sat, /^(Kod|Code): VP-[A-Z0-9]{2,3}$/);
+      assert.ok(!k.textContent.includes(kod === "ag" ? "Kod: ag" : kod), "ham iç kod görünmez " + kod);
+    }
+  }
 });

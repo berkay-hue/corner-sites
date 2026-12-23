@@ -61,7 +61,7 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f75'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p27');
+    const av = H.indexOf('/assets/aivideo.js?v=f75'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p28');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f54">'));
   });
@@ -100,7 +100,7 @@ test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-pan
   const A = oku('assets/aivideo-pro-arayuz.js');
   assert.ok(A.includes("d.getElementById('avp-panel')"));
   assert.ok(!A.includes('insertBefore') && !A.includes("'avp-kart'"));
-  assert.ok(KAPI_JS.includes("var V = 'p12', VC = 'p21', VA = 'p22'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
+  assert.ok(KAPI_JS.includes("var V = 'p12', VC = 'p22', VA = 'p23'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
   assert.ok(KAPI_JS.includes("!d.getElementById('avp-panel')"));
   assert.equal(KAPI_JS.includes('aivideo-pro'), false);
   assert.ok(KAPI_JS.includes("'.av-serit [role=\"tab\"][data-av-sekme]'") && KAPI_JS.includes("d.querySelector('.av-serit')"));
@@ -365,7 +365,7 @@ test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine 
   assert.equal(tekrar.textContent, 'Tekrar dene'); assert.equal(don.textContent, "AI Video’ya dön");
   assert.equal(tekrar.type, 'button'); assert.equal(tekrar.className, 'btn btn-ana'); assert.equal(don.className, 'btn btn-cizgi');
   assert.equal(tekrar.attrs['data-birincil'], '', 'tek birincil');
-  assert.equal(k.children[2].className, 'ck-durum__kod'); assert.equal(k.children[2].textContent, 'Kod: vp_betik');
+  assert.equal(k.children[2].className, 'ck-durum__kod'); assert.equal(k.children[2].textContent, 'Kod: VP-BTK');
   don.dinle.click[0]();
   assert.equal(etkinAd(S), 'ai-video'); assert.equal(panel.hidden, true);
   assert.equal(ad(S.document.activeElement), 'ai-video', 'odak AI Video sekmesine');
@@ -384,7 +384,7 @@ test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine 
   E.body[0].onerror();
   assert.equal(E.ids['avp-panel'].children[0].children[0].children[0].textContent, "Viral Pro couldn’t load");
   assert.equal(E.ids['avp-panel'].children[0].children[0].children[1].textContent, 'Check your connection and try again.');
-  assert.equal(E.ids['avp-panel'].children[0].children[2].textContent, 'Code: vp_betik');
+  assert.equal(E.ids['avp-panel'].children[0].children[2].textContent, 'Code: VP-BTK');
 });
 
 test('E1r inceleme CSS + Viral tek yer + pencere düğme rengi', () => {
@@ -661,7 +661,7 @@ test('§15 C02-4: hak yanıtı düşerse hemen, 15 sn dolarsa zaman aşımı kod
   assert.equal(k.className, 'ck-durum ck-durum--hata avp-durum-kutu'); assert.equal(k.attrs['data-kod'], 'vp_hak');
   assert.equal(k.children[0].children[0].tag, 'h2', 'h1 → h2 (seviye atlamaz)');
   assert.equal(k.children[0].children[1].textContent, 'Hesap bilgin alınamadı. Bağlantını kontrol edip tekrar dene.');
-  assert.equal(k.children[2].textContent, 'Kod: vp_hak');
+  assert.equal(k.children[2].textContent, 'Kod: VP-HAK');
   assert.equal(S.ids['avp-panel'].attrs['aria-busy'], undefined, 'hata gelince meşgul değil');
   assert.equal(b.querySelector('.avp-cip-isk'), null); assert.equal(S.ids['hak-yazi'].hidden, false);
   // 15 sn (yanıt hiç gelmedi) → vp_zaman, EN
@@ -677,7 +677,7 @@ test('§15 C02-4: hak yanıtı düşerse hemen, 15 sn dolarsa zaman aşımı kod
   assert.equal(z.children[0].children[0].textContent, "Viral Pro couldn’t load");
   assert.equal(z.children[0].children[1].textContent, 'Loading took longer than expected. Check your connection and try again.');
   assert.deepEqual(z.children[1].children.map((x) => x.textContent), ['Try again', 'Back to AI Video']);
-  assert.equal(z.children[2].textContent, 'Code: vp_zaman');
+  assert.equal(z.children[2].textContent, 'Code: VP-ZMN');
   // "AI Video'ya dön": hak bilinmese de AI Video açılır; şerit gizli olduğundan odak sayfa başlığına (gizli sekmeye değil)
   z.children[1].children[1].dinle.click[0]();
   assert.equal(E.ids['aivideo-kok'].hidden, false); assert.equal(E.ids['avp-panel'].hidden, true);
@@ -697,9 +697,9 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p27" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p28" defer></script>').length - 1, 1, h);
     assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f54">').length - 1, 1, h);
-    for (const e of ['aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
+    for (const e of ['aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });
 
@@ -738,4 +738,26 @@ test('AX7 A 13.1 (V payı): vp-kapi görünür metinlerinde düz kesme yok, ’ 
   const kod = KAPI_JS.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.equal(/\\'/.test(kod), false, 'kaçışlı düz kesme kalmadı');
   for (const x of ['AI Video’ya dön', 'AI Video’yu açtık', 'Viral Pro couldn’t load', 'isn’t available', 'We couldn’t load your account details']) assert.ok(KAPI_JS.includes(x), x);
+});
+
+test('AX11 (O16): kapı hata bloğunda görünen kod VP-xxx (iç kod data-kod\'da), kit ikon dairesi rolün dışında (createElementNS varsa) (TR/EN)', () => {
+  for (const [lang, arama, bek] of [['tr', '?sekme=viral-pro', 'Kod: VP-BTK'], ['en', '?tab=viral-pro', 'Code: VP-BTK']]) {
+    const S = sayfa({ lang, arama, depo: { 'smc-viralpro': '1', 'smc-aivideo': '1' } });
+    S.document.createElementNS = (ns, t) => { const n = oge(t); n.ns = ns; return n; };
+    S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+    S.window.smcHak.av({ aivideo_pro: PRO });
+    S.body[2].onerror();
+    const k = S.ids['avp-panel'].children[0];
+    assert.equal(k.attrs['data-kod'], 'vp_betik', 'iç kod öznitelikte ' + lang);
+    const [ik, ic, ey, kod] = k.children;
+    assert.equal(ik.className, 'ck-durum__ikon'); assert.equal(ik.attrs['aria-hidden'], 'true');
+    const sv = ik.children[0];
+    assert.equal(sv.ns, 'http://www.w3.org/2000/svg'); assert.equal(sv.attrs.class, 'ck-ikon avp-ikon'); assert.equal(sv.attrs['aria-hidden'], 'true');
+    assert.deepEqual(sv.children.map((p) => p.attrs.d), ['M12 4l9 16H3z', 'M12 10v4M12 17v.5'], 'kit i-uyari');
+    assert.equal(ic.attrs.role, 'alert'); assert.equal(ey.className, 'ck-durum__eylem');
+    assert.equal(kod.className, 'ck-durum__kod'); assert.equal(kod.textContent, bek);
+  }
+  const K = oku('assets/aivideo-vp-kapi.js');
+  assert.ok(K.includes("var KOD = { vp_zaman: 'VP-ZMN', vp_betik: 'VP-BTK', vp_hak: 'VP-HAK' };"));
+  assert.ok(K.includes("'Kod: ') + KOD[kod])") && !K.includes("'Kod: ') + kod)"), 'ham kod satıra yazılmaz');
 });

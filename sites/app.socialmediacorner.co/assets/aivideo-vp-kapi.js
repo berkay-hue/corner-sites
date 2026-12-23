@@ -52,10 +52,13 @@
   AX9 (p25→p26): VC p19→p20 (meşgul İndir solmaz, süreç alanı, çerçevesiz 44 px yıldız, basılı hızlı not çipi), VA p20→p21 (İptal,
   "%n", sekme bilgi kutusu, "Paylaş veya planla", "Bu video nasıl?", hızlı notlar seçim çipi); sürücü V p12 aynı.
   AX9 inceleme (p26→p27): VC p20→p21 (<360 ve meşgul Paylaş'ta satır 1 + 2 düzeni, ölü kural kalktı), VA p21→p22 (çipli notta sayaç
-  ve uyarı birleşik notu sayar, Paylaş hatasında doğru düğme adı, host beklenirken İptal, gerçek zamanlı kayıtta süreli bilgi). */
+  ve uyarı birleşik notu sayar, Paylaş hatasında doğru düğme adı, host beklenirken İptal, gerçek zamanlı kayıtta süreli bilgi).
+  AX11 (p27→p28): VC p21→p22 (örnek düğmesi satırı, uyarı ikonu hizası), VA p22→p23 (fayda cümlesi, biçime göre örnek + Örnekle doldur,
+  hak 0 cümlesi, durum kutusu ikonları, kod satırı VP-xxx); sürücü V p12 aynı. Kapının hata bloğu da aynı sözleşmede: kit ikon dairesi
+  (createElementNS varsa) ve görünen kod VP-ZMN / VP-BTK / VP-HAK (iç kod yalnız data-kod'da). */
 (function (w, d) {
   'use strict';
-  var V = 'p12', VC = 'p21', VA = 'p22', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p12', VC = 'p22', VA = 'p23', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -148,6 +151,16 @@
   var HATA = { vp_zaman: ['Yükleme beklenenden uzun sürdü. Bağlantını kontrol edip tekrar dene.', 'Loading took longer than expected. Check your connection and try again.'],
     vp_betik: ['Bağlantını kontrol edip tekrar dene.', 'Check your connection and try again.'],
     vp_hak: ['Hesap bilgin alınamadı. Bağlantını kontrol edip tekrar dene.', 'We couldn’t load your account details. Check your connection and try again.'] };
+  var KOD = { vp_zaman: 'VP-ZMN', vp_betik: 'VP-BTK', vp_hak: 'VP-HAK' };   // AX11 O16: görünen kod (pro-arayüz KOD eşleminin kapı kısmı)
+  function ikonKutu() {   // kit i-uyari simgesi ikon dairesinde (pro-arayüz durum('hata') ile aynı); süs, aria-hidden
+    if (typeof d.createElementNS !== 'function') return null;
+    var NS = 'http://www.w3.org/2000/svg', k = el('span', 'ck-durum__ikon'), s = d.createElementNS(NS, 'svg');
+    k.setAttribute('aria-hidden', 'true');
+    s.setAttribute('class', 'ck-ikon avp-ikon'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+    ['M12 4l9 16H3z', 'M12 10v4M12 17v.5'].forEach(function (x) { var p = d.createElementNS(NS, 'path'); p.setAttribute('d', x); s.appendChild(p); });
+    k.appendChild(s);
+    return k;
+  }
   function donus() {   // hata bloğundan AI Video'ya: odak görünür sekmeye, şerit gizliyse (derin bağlantı, hak bilinmiyor) sayfa başlığına
     sec('ai-video', 'it');
     var n = seritEl(), h = d.getElementById('h-aivideo');
@@ -177,7 +190,9 @@
       if (typeof b.addEventListener === 'function') b.addEventListener('click', x[2]);
       ey.appendChild(b);
     });
-    k.appendChild(ic); k.appendChild(ey); k.appendChild(el('p', 'ck-durum__kod', (EN ? 'Code: ' : 'Kod: ') + kod)); panel.appendChild(k);
+    var ik = ikonKutu();
+    if (ik) k.appendChild(ik);
+    k.appendChild(ic); k.appendChild(ey); k.appendChild(el('p', 'ck-durum__kod', (EN ? 'Code: ' : 'Kod: ') + KOD[kod])); panel.appendChild(k);
   }
   /* §15 C02-1/2 (O2): tek metin + Pro formunun biçiminde iskelet (aivideo.css .av-iskelet ölçüleri); kur() paneli temizler.
      Metin #durum'dan bir kez duyurulur: aria-busy panelin içinde yeni kurulan role=status çoğu ekran okuyucuda okunmaz */
