@@ -2995,6 +2995,10 @@ window.smcBotBasla=function(api){
   /* yüklü liste şu anki arama için sunucuda mı süzüldü; arama sürerken yanıt bekleniyor mu (yüklü yol şimdiki yoldan farklı) */
   function sunucuAradi(){return !!S.gelen.araYol&&S.gelen.araYol===listeYol(0)}
   function araBekliyor(){return !!araNorm(S.gelen.ara)&&S.gelen.yol!==listeYol(0)}
+  /* C5 inceleme B1/B4: arama yok ama yüklü liste şimdiki yola ait değil (ör. arama temizlendi, eski sunucu sonucu duruyor) */
+  function aramasizBekliyor(){return !araNorm(S.gelen.ara)&&S.gelen.yol!==listeYol(0)}
+  /* C5 inceleme B3: "Tüm konuşmalar" ayrı görünümün adı; Bu bot görünümünde aramanın kapsamı açıkça bu bot */
+  function araniyor(){return tumMu()?T('Tüm konuşmalarda aranıyor…','Searching all conversations…'):T('Bu botun bütün konuşmalarında aranıyor…','Searching all of this bot\'s conversations…')}
   /* yol = görünüm (bu bot / tümü) + filtre; yanıt gelince değişmişse yeniden istenir */
   function listeYol(of){var q=filtreSorgu();if(of)q+=(q?'&':'')+'ofset='+of;return (tumMu()?'/gen/bot/konusmalar':'/gen/bot/'+S.bot.id+'/konusmalar')+(q?'?'+q:'')}
   function konAnah(k){return (k.bot_id||'')+':'+k.id}
@@ -3013,8 +3017,11 @@ window.smcBotBasla=function(api){
       if(anah!==listeYol(0)){konusmaListeYukle(false);return} /* yanıt gelmeden görünüm, bot ya da filtre değişti */
       var j=js.filter(function(x){return !x||!x.ok})[0]||js[0];
       if(!j||!j.ok){if(sessiz)return;j=j||{};if(genelYol(j)){R.konListe.removeAttribute('aria-busy');hataBildir(j);return}
-        /* C5: arama isteği düştüyse liste yerinde kalır, arama yüklenenlerde sürer (yerel yedek); hata bölmesi açılmaz */
-        if(!devam&&araNorm(S.gelen.ara)&&S.gelen.liste.length){S.gelen.araYol=null;S.gelen.yol=anah;R.konListe.removeAttribute('aria-busy');konusmaListeCiz();return}
+        /* C5 inceleme B2: yüklü liste başka bir aramanın sunucu sonucuysa yerelde süzülmez (eksik sonuç "yok" denirdi): liste
+           bırakılır, hata yerinde kodlu "Yeniden dene" ile (listeHataCiz; boş listede iskeletle baştan ister) */
+        if(!devam&&S.gelen.araYol&&S.gelen.araYol!==anah){S.gelen.liste=[];S.gelen.devam=false;S.gelen.araYol=null;S.gelen.yol=null}
+        /* C5: arama isteği düştüyse aramasız yüklenmiş liste yerinde kalır, arama yüklenenlerde sürer (yerel yedek); hata bölmesi açılmaz */
+        else if(!devam&&araNorm(S.gelen.ara)&&S.gelen.liste.length){S.gelen.araYol=null;S.gelen.yol=anah;R.konListe.removeAttribute('aria-busy');konusmaListeCiz();return}
         listeHataCiz(j,devam);return}
       R.konListe.removeAttribute('aria-busy');R.konHata.hidden=true;bosalt(R.konHata);if(R.iki)R.iki.classList.remove('cb-gelen-hatali');
       /* sayfalar birleşir; sayfa sınırında kayan satır iki kez gelmez. Liste kısaldıysa devamı olmayan ilk sayfada durulur */
@@ -3108,7 +3115,11 @@ window.smcBotBasla=function(api){
   var araT=null;
   /* arama değişti (C5): yazarken yüklenenler hemen yerelde süzülür; 300 ms durunca liste sunucudan istenir (iskelet yok, satırlar yanıta kadar yerinde).
      Arama temizlenince beklemeden. Yüklü yol şimdiki yolla aynıysa istek gitmez */
-  function araDegisti(){clearTimeout(araT);konusmaListeCiz();if(S.gelen.yol===listeYol(0))return;
+  function araDegisti(){clearTimeout(araT);
+    /* C5 inceleme B2: önceki arama düştüyse (hata yerinde) yeni arama yeni istek demek — eski hata kalkar, yanıta kadar "aranıyor"
+       satırı görünür; yanıt gelince hata bölmesi kapanıp liste kaymaz (CLS) */
+    if(R.konHata&&!R.konHata.hidden&&S.gelen.yol!==listeYol(0)){R.konHata.hidden=true;bosalt(R.konHata);if(R.iki)R.iki.classList.remove('cb-gelen-hatali')}
+    konusmaListeCiz();if(S.gelen.yol===listeYol(0))return;
     araT=setTimeout(function(){if(S.gelen.yol!==listeYol(0))konusmaListeYukle(false)},araNorm(S.gelen.ara)?300:0)}
   /* C13 C1-4: yerel yedekte arama yalnız yüklenenlerde; devamı varken "bulunamadı" demek yanlış olur → "Yüklenen {n} konuşmada
      bulunamadı" + "Daha fazlasını yükle" (sonraki sayfa; arama yerinde kalır, yeni sayfada da aranır). Sunucu aradıysa ya da yanıt
@@ -3118,7 +3129,7 @@ window.smcBotBasla=function(api){
   function bosDurum(){
     var g=S.gelen,tum=tumMu(),t;
     /* C5: yüklenenlerde yok ama sunucu yanıtı bekleniyor — "bulunamadı" demeden önce tüm konuşmalarda aranır */
-    if(araBekliyor())return h('li',{class:'bos cb-kon-bos'},ikon('ara'),h('p',{text:T('Tüm konuşmalarda aranıyor…','Searching all conversations…')}));
+    if(araBekliyor())return h('li',{class:'bos cb-kon-bos'},ikon('ara'),h('p',{text:araniyor()}));
     if(araYuklenende()){
       var li0=h('li',{class:'bos cb-kon-bos'},ikon('ara'),h('p',{text:yukBulunamadi()}),
         dugme('btn-cizgi btn-kucuk',T('Daha fazlasını yükle','Load more'),function(b){tekrarOdak='liste';api.mesgul(b,T('Yükleniyor…','Loading…'));konusmaListeYukle(true)}),
@@ -3134,9 +3145,9 @@ window.smcBotBasla=function(api){
     else if(araNorm(g.ara))li.appendChild(dugme('btn-cizgi btn-kucuk',T('Aramayı temizle','Clear search'),function(){g.ara='';if(R.ara){R.ara.value='';R.ara.focus()}araDegisti()}));
     return li;
   }
-  /* C7 C1-6: ilk kullanım — süzgeç, arama ve sayfa yokken liste boş. İki bölme (boş liste + "Bir konuşma seç") yerine tek ck-durum:
+  /* C7 C1-6: ilk kullanım — süzgeç, arama ve sayfa yokken liste boş (C5 inceleme B1: yalnız yüklü liste şimdiki yola aitse). İki bölme (boş liste + "Bir konuşma seç") yerine tek ck-durum:
      sonraki adım "Kodu sitene ekle" (Kanallar), ikincil "Test et". Bu hâlde iki bölme (süzgeç, arama dahil) gizli (cb-gelen-ilk) */
-  function ilkKullanim(){var g=S.gelen;return !g.liste.length&&!g.devam&&!g.durum&&!g.kanal&&!araNorm(g.ara)&&!(tumMu()&&S.tum.bot)}
+  function ilkKullanim(){var g=S.gelen;return !g.liste.length&&!g.devam&&!g.durum&&!g.kanal&&!araNorm(g.ara)&&g.yol===listeYol(0)&&!(tumMu()&&S.tum.bot)}
   function ilkDurum(tum){
     return durumCiz(null,{ikon:'sohbet',baslik:tum?T('Henüz hiçbir botunda konuşma yok','None of your bots has conversations yet'):T('Henüz konuşma yok','No conversations yet'),
       metin:T('Botun sitende ya da Instagram\'da konuşmaya başlayınca burada görünür.','They show up here once your bot starts talking on your site or Instagram.'),
@@ -3144,6 +3155,9 @@ window.smcBotBasla=function(api){
       ikincil:{ad:T('Test et','Test'),fn:function(b){testCekmeceAc(b)}}})}
   function konusmaListeCiz(){
     if(!R.konListe)return;
+    /* C5 inceleme B1/B4: arama temizlendi, yüklü liste eski aramanın sunucu sonucu — aramasız liste gelene kadar iskelet (aria-busy);
+       eski sonuçlar süzülmemiş liste gibi durmaz, "Henüz konuşma yok" çıkmaz, odak arama kutusunda kalır. Hata yerindeyse dokunulmaz */
+    if(aramasizBekliyor()&&R.konHata.hidden){iskeletCiz();if(R.araN)R.araN.textContent='';return}
     bosalt(R.konListe);bosalt(R.konDaha);
     var tum=tumMu(),q=araNorm(S.gelen.ara),sid=seciliId();
     /* C7: ilk kullanım durumu bölmelerin yerine ayrı kapta (R.ilk); bölmeler gizlenir, var olan öğe kaymaz (CLS) */
@@ -3155,7 +3169,7 @@ window.smcBotBasla=function(api){
     if(odakGider){var ib=durumDugmesi(R.ilk);if(ib)ib.focus()}
     var l=q&&!sunucuAradi()?S.gelen.liste.filter(function(k){return araNorm(kisiAd(k)+' '+(k.son_mesaj||'')+' '+(k.son_ziyaretci||'')+' '+(tum?botEtiket(k):'')).indexOf(q)>=0}):S.gelen.liste;
     /* C13 inceleme: yüklenenlerde sonuçsuzsa canlı bölge "0 sonuç" değil görünür metni duyurur (arama yalnız yüklenenlerde, devamı var) */
-    if(R.araN)R.araN.textContent=!q?'':!l.length&&araBekliyor()?T('Tüm konuşmalarda aranıyor…','Searching all conversations…'):!l.length&&araYuklenende()?yukBulunamadi():
+    if(R.araN)R.araN.textContent=!q?'':!l.length&&araBekliyor()?araniyor():!l.length&&araYuklenende()?yukBulunamadi():
       f(S.gelen.devam&&sunucuAradi()?T('{n}+ sonuç','{n}+ results'):T('{n} sonuç',l.length===1?'{n} result':'{n} results'),{n:l.length});
     if(!l.length)R.konListe.appendChild(bosDurum());
     else{l.forEach(function(k){R.konListe.appendChild(konSatir(k,tum,sid))});satirDurak()}
