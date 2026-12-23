@@ -119,7 +119,14 @@ var SAF=(function(){
   var RF_SINIR=['limit','trial_ended','login_required','bad_input','not_ready','plan_required'];
   function rfDurum(h){h=h||{};var k=h.kod||'genel',s=h.status|0,sinir=RF_SINIR.indexOf(k)>=0;
     return {tur:sinir?'uyari':'hata',tekrar:!sinir,kod:(s>=500||(s>0&&k==='genel'))?String(s):''}}
-  return {kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  /* L9 B2-1 + B8-2: sonuç ve hata görünümünde form düğmesi (#uret) ikincildir; sayfanın tek birincili sonuçta "LinkedIn'de paylaş",
+     hatada "Tekrar dene · 1 hak". Boş, yükleniyor ve duvar görünümünde form düğmesi birincil kalır (duvar L12). */
+  function formIkincil(v){return v==='sonuc'||v==='hata'}
+  /* L9 B8-1: kabuğun #hata-kod metni "Kod: llm_fail · İstek no: <uuid>" (EN "Code: … · Request ID: …") parçalara ayrılır; istek no
+     ekranda ilk 8 karakter (tamamı title'da ve kopyalanır). Biçim tanınmazsa null (metin olduğu gibi kalır). */
+  function hataKodAyir(t){var m=/^(.+?):\s*(\S+?)(?:\s+·\s+(.+?):\s*(\S+))?\s*$/.exec(String(t||'').trim());if(!m)return null;
+    return {kodAd:m[1],kod:m[2],istekAd:m[3]||'',istek:m[4]||'',kisa:m[4]?m[4].slice(0,8):''}}
+  return {formIkincil:formIkincil,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -394,11 +401,10 @@ function refine(op,ton,btn){
     geriSun(n,once,rfBitti(op,n),btn);
   },function(h){st.rfI=null;arMesgul(false);rfHataGoster(h,op,ton,btn)});
 }
-/* B4-5: Ton menüsü kit açılırı; etiket seçili sekmenin tonunu söyler ("Ton: Samimi"), seçili öğe ✓ + kalın (renk nötr, CSS).
+/* B4-5: Ton menüsü kit açılırı; seçili sekmenin tonu menüde ✓ + kalın (renk nötr, CSS). L9 B2-3: tetikleyici "Metni ayarla", değer yazmaz.
    Ton sekme başınadır (st.tonlar[i]); dokunulmamış sekme üretimdeki tonla kalır, geri al önceki tonu da geri koyar. */
 function tonYaz(){var cur=st.tonlar[st.i]||(st.q&&st.q.tone)||'samimi';if(!TON[cur])cur='samimi';
-  $$('#li-tm [data-ton]').forEach(function(b){b.setAttribute('aria-current',b.getAttribute('data-ton')===cur?'true':'false')});
-  var v=$('#li-ton .li-ton-deger');if(v)v.textContent=': '+TON[cur]}
+  $$('#li-tm [data-ton]').forEach(function(b){b.setAttribute('aria-current',b.getAttribute('data-ton')===cur?'true':'false')})}
 
 /* kanca: görsel için ilk cümle/satır (≤280) */
 var kanca=SAF.kanca;
@@ -1317,6 +1323,31 @@ function mkKur(){
   }
 }
 
+/* ---- L9: sonuç hiyerarşisi ----
+   B2-1 + B8-2: panel.js tek birincil sırası .st-uret'i her görünümde önce seçer. Sonuç ve hata görünümünde (kabuk .st-onizle
+   data-gorunum yazar) #uret btn-ink alır: panel.js onu aday saymaz, birincil sıradaki [data-birincil]'e geçer (yayın kartının
+   "LinkedIn'de paylaş"ı ya da #hata-tekrar). Görünüm studyo-linkedin.css'te (çizgi düğme); kabuğun #uret mantığı ve metni aynen. */
+function birincilYaz(){var p=$('.st-onizle'),u=$('#uret');if(!p||!u)return;
+  var ik=SAF.formIkincil(p.getAttribute('data-gorunum'));if(ik!==u.classList.contains('btn-ink')){if(ik)u.classList.add('btn-ink');else u.classList.remove('btn-ink')}
+  if(typeof window.smcBirincil==='function')window.smcBirincil()}
+/* B8-1: kabuk #hata-kod'a tek satır metin yazar; burada kod ayrı satır, istek no ilk 8 karakter (tamamı title) + kopyala simge düğmesi.
+   Kabuk yeniden yazınca (yeni hata) gözlemci yeniden böler; kendi yazdığımız öğeler varsa dokunulmaz. */
+var KOPYA_IK=[['rect',{x:'9',y:'9',width:'12',height:'12',rx:'2'}],['path',{d:'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'}]];
+function hataKodYaz(){var p=$('#hata-kod');if(!p||p.firstElementChild)return;var a=SAF.hataKodAyir(p.textContent);if(!a)return;
+  p.textContent='';
+  var s1=el('span','li-kod-satir',a.kodAd+': ');s1.appendChild(el('span','li-kod-deger',a.kod));p.appendChild(s1);
+  if(!a.istek)return;
+  var s2=el('span','li-kod-satir',a.istekAd+': '),v=el('span','li-kod-deger',a.kisa);v.title=a.istek;s2.appendChild(v);
+  var ad=T('İstek numarasını kopyala','Copy request ID'),b=el('button','btn btn-hafif btn-kucuk li-istek-kopya');b.type='button';b.title=ad;b.setAttribute('aria-label',ad);
+  var NS='http://www.w3.org/2000/svg',ik=d.createElementNS(NS,'svg');ik.setAttribute('class','ikon');ik.setAttribute('viewBox','0 0 24 24');ik.setAttribute('aria-hidden','true');ik.setAttribute('focusable','false');svgDoldur(ik,KOPYA_IK);b.appendChild(ik);
+  b.addEventListener('click',function(){S.kopyala(a.istek,function(){toastAc({metin:T('İstek numarası kopyalandı.','Request ID copied.'),tur:'basari'})},
+    function(){toastAc({metin:T('Otomatik kopyalanamadı. İstek no: ','Couldn’t copy automatically. Request ID: ')+a.istek})})});
+  s2.appendChild(b);p.appendChild(s2)}
+function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-kod');
+  if(MO&&p)new MO(birincilYaz).observe(p,{attributes:true,attributeFilter:['data-gorunum']});
+  if(MO&&hk)new MO(hataKodYaz).observe(hk,{childList:true});
+  birincilYaz();hataKodYaz()}
+
 function kur(){
   kartBas();gKur();
   var s=$('#sekmeler');
@@ -1335,10 +1366,12 @@ function kur(){
   $('#li-duzenle').addEventListener('click',function(){if(st.duzen)duzenBitir(true);else if(this.getAttribute('aria-disabled')!=='true')duzenBasla()});
   $('#li-duzen').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();duzenBitir(true);$('#li-duzenle').focus()}});
   $('#li-duzen').addEventListener('input',function(){if(st.ds[st.i])st.ds[st.i].text=this.value;hataSil();olcuYaz()});
-  $$('[data-op]').forEach(function(b){if(b.hasAttribute('data-ton'))return;b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;refine(b.getAttribute('data-op'),null,b)})});
-  /* B4-5: Ton kit açılırı (data-ck-acilir-liste: Enter/↓ ilk öğe, Esc tetikleyiciye döner; kapanmayı kit yapar). Seçilen öğe kapanınca
-     gizlenir: odak önce tetikleyiciye alınır (BODY'ye düşmez). Kilitliyken (aria-disabled) panel açılmaz: yakalama evresinde durdurulur. */
+  /* B4-5 + L9 B2-3: "Metni ayarla ▾" kit açılırı (data-ck-acilir-liste: Enter/↓ ilk öğe, Esc tetikleyiciye döner; kapanmayı kit yapar).
+     Kısalt, Uzat ve tonlar menüde: seçilen öğe kapanınca gizlenir, odak önce tetikleyiciye alınır (BODY'ye düşmez) ve meşgul simgesi
+     tetikleyicide döner. Kilitliyken (aria-disabled) panel açılmaz: yakalama evresinde durdurulur. */
   var tt=$('#li-ton'),tm=$('#li-tm');
+  $$('[data-op]').forEach(function(b){if(b.hasAttribute('data-ton'))return;b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;
+    var m=!!(tm&&tt&&tm.contains(b));if(m)tt.focus();refine(b.getAttribute('data-op'),null,m?tt:b)})});
   $$('#li-tm [data-ton]').forEach(function(b){b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;if(tt)tt.focus();refine('tone',b.getAttribute('data-ton'),tt)})});
   /* panel yönü: çubuk alta yapışıkken yukarı açılır; üstte yer yoksa (dar ekranda çubuk sayfanın başında) aşağı */
   function tonYon(){var p=$('#li-ton-menu');if(!p||!tt)return;var r=tt.getBoundingClientRect();p.classList.toggle('li-ton-panel--alt',r.top<260&&window.innerHeight-r.bottom>r.top)}
@@ -1348,7 +1381,7 @@ function kur(){
     if(tt.getAttribute('aria-disabled')!=='true'){tonYon();return}e.preventDefault();e.stopPropagation();if(!once)S.durum(kilitNeden(kilitAl()))}
   if(tm){tm.addEventListener('click',tonKapali,true);tm.addEventListener('keydown',tonKapali,true)}
   /* L3 B4-4: kalıcı #li-geri düğmesi yok; geri al toast'ta (geriSun) */
-  ekKur();mkKur();
+  ekKur();mkKur();l9Kur();
   /* sekmeye dönünce kilit tazelenir: gece yarısı geçtiyse araçlar basılmadan önce kilitli ve nedenli görünür */
   d.addEventListener('visibilitychange',function(){if(!d.hidden&&st.ds.length)aracYaz()});
   window.addEventListener('focus',function(){if(st.ds.length)aracYaz()});
