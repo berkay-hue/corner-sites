@@ -261,7 +261,7 @@ test("?v: aivideo-viral-puan.js f4, aivideo.js f52, aivideo.css f32 (TR+EN); esk
   for (const [ad, H] of [["tr", TR], ["en", EN]]) {
     assert.ok(H.includes('<script src="/assets/aivideo-viral-puan.js?v=f4" defer></script>'), ad);
     assert.ok(H.includes('<script src="/assets/aivideo.js?v=f79" defer></script>'), ad);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f58">'), ad);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f59">'), ad);
     for (const eski of ["aivideo-viral-puan.js?v=f2\"", "aivideo-viral-puan.js?v=f3\"", "/aivideo.js?v=f50\"", "/aivideo.js?v=f51\"", "aivideo.css?v=f30\"", "aivideo.css?v=f31\""]) assert.ok(!H.includes(eski), ad + " " + eski);
     assert.ok(H.indexOf("aivideo-viral-puan.js?v=f4") < H.indexOf("/assets/aivideo.js?v=f79"), ad);
   }

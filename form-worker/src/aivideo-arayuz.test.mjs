@@ -650,7 +650,9 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   const dg = b.kok.sinifli("av-begen")[0], bz = b.kok.sinifli("av-benzer-ac")[0], gl = b.kok.sinifli("av-gelistir-ac")[0];
   assert.equal(b.kok.getAttribute("role"), "group");
   assert.equal(dg.getAttribute("aria-pressed"), "false");
-  assert.equal(dg.sinifli("av-begen-yazi")[0].textContent, "Beğen", "görünür etiket");
+  /* AX14: Beğen yalnız ikon; ad sabit aria-label, görünür ad kit ipucusu (durum yalnız aria-pressed) */
+  assert.equal(dg.getAttribute("aria-label"), "Beğen"); assert.equal(dg.textContent, "", "düğmede görünür yazı yok");
+  assert.equal(dg.parentNode.className, "ck-ipucu-kap av-begen-kap"); assert.equal(dg.parentNode.sinifli("ck-ipucu")[0].textContent, "Beğen");
   assert.equal(dg.hepsi(c => c.tagName === "SVG").length, 1, "kalp ikonu");
   assert.equal(gl.textContent, "Geliştir · 10 kredi");
   assert.equal(bz.textContent, "Benzerini yap · 20 kredi");
@@ -665,7 +667,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.deepEqual(giden[0], { mod: "begen", proje_id: "abcDEF0123456789", begen: true, baslik: ("Kahve " + "x".repeat(100)).slice(0, 80), imza: "imza-1" });
   await bekle();
   assert.deepEqual(degisen, [true]); assert.equal(dg.getAttribute("aria-busy"), null);
-  assert.equal(dg.sinifli("av-begen-yazi")[0].textContent, "Beğenildi");
+  assert.equal(dg.getAttribute("aria-label"), "Beğen", "ad durumla değişmez");
   assert.equal(bz.disabled, false); assert.equal(bz.getAttribute("aria-describedby"), null); assert.equal(ip.hidden, true);
   dg.click(); // kaldır → sunucu reddeder → geri alınır
   assert.equal(dg.getAttribute("aria-pressed"), "false");
@@ -682,7 +684,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   const E2 = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => ({ gelistir: 1, benzer: 4 }), kap: govdeYap() });
   assert.equal(E2.etiket("gelistir"), "Improve · 1 credit"); assert.equal(E2.etiket("benzer"), "Make one like this · 4 credits");
   const eb = E2.bar({ id: "abcDEF0123456789", baslik: "x", begeni: true, benzer: () => {} });
-  assert.equal(eb.kok.sinifli("av-begen-yazi")[0].textContent, "Liked"); assert.equal(eb.kok.sinifli("av-begen")[0].getAttribute("aria-pressed"), "true");
+  assert.equal(eb.kok.sinifli("av-begen")[0].getAttribute("aria-label"), "Like"); assert.equal(eb.kok.sinifli("av-begen")[0].getAttribute("aria-pressed"), "true");
   // 402 → Planlar bağlantısı (dile göre)
   const p402 = V.hataYaz(new Dugum("p"), { kod: "kredi_yetersiz", gerek: 20, kalanKredi: 5, durum: 402 });
   assert.match(p402.textContent, /20 kredi/); assert.equal(p402.sinifli("bag")[0].getAttribute("href"), "/fiyatlar");
@@ -1070,4 +1072,64 @@ test("F12-6 gelistirPanel Şekil: hepsi metin / 409 yalniz_metin_revize → segm
   const m = P3.kutular.find(k => !k.ym.hidden);
   assert.ok(m, "yalnız metin rozetli aday var");
   m.cb.checked = true; m.cb.dispatchEvent(new Olay("change")); assert.equal(P3.sekil.disabled, true, "yalnız metin seçimde baştan kapalı");
+});
+
+/* ---- AX14 (A 7.4c, yalnız görsel): geri bildirim grupları ----
+   "Bu projeden yeni video" başlıklı grup (h3 + aria-labelledby); ♥ Beğen ikon düğmesi film puan kartının yıldız satırındaki yuvaya
+   (aivideo-puan.js .av-puan-yan) bar eklendikten sonraki görevde taşınır, hata notu da onunla; yuva yoksa grupta kalır. Beğen ↔ Benzerini yap bağı aynı. */
+test("AX14 bar: başlıklı 'Bu projeden yeni video' grubu; Beğen yuvaya taşınır (hata notu dahil), ipucu yönü söyler; yuva yoksa yerinde; bağ aynı", async () => {
+  const { V, giden } = turevKur([{ ok: true }]);
+  const on = new Dugum("div"), film = new Dugum("section"), yan = new Dugum("span");
+  film.className = "av-puan"; film.setAttribute("data-hedef", "film"); yan.className = "av-puan-yan"; film.appendChild(yan); on.appendChild(film);
+  const secici = [];
+  on.querySelector = (s) => { secici.push(s); return s === '.av-puan[data-hedef="film"] .av-puan-yan' ? yan : null; };
+  const b = V.bar({ id: "abcDEF0123456789", baslik: "Kahve", begeni: false, gelistir: () => {}, benzer: () => {} });
+  on.appendChild(b.kok);   // aivideo.js: on.appendChild(pp.tb.kok) aynı görevde
+  const h = b.kok.children[0], sira = b.kok.sinifli("av-turev-sira")[0], bk = b.dugme.parentNode, ip = b.kok.sinifli("av-begen-ipucu")[0], not = b.kok.sinifli("av-turev-not")[0];
+  assert.equal(h.tagName, "H3"); assert.equal(h.className, "av-alt-baslik av-turev-baslik"); assert.equal(h.textContent, "Bu projeden yeni video");
+  assert.equal(b.kok.getAttribute("role"), "group"); assert.equal(b.kok.getAttribute("aria-labelledby"), h.id); assert.equal(b.kok.getAttribute("aria-label"), null, "ad başlıktan");
+  assert.deepEqual(sira.children.map((c) => c.className), ["ck-ipucu-kap av-begen-kap", "btn btn-cizgi btn-kucuk av-gelistir-ac", "btn btn-cizgi btn-kucuk av-benzer-ac", "ipucu av-begen-ipucu"], "taşınmadan önce");
+  assert.equal(b.gelistir.textContent, "Geliştir · 10 kredi"); assert.equal(b.benzer.textContent, "Benzerini yap · 20 kredi", "kredi sayısı aivideo_kredi'den, aynen");
+  assert.equal(b.dugme.className, "btn btn-hafif av-begen", "ikon düğmesi, tek amber değil");
+  await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(secici, ['.av-puan[data-hedef="film"] .av-puan-yan']);
+  assert.deepEqual(yan.children, [bk, not], "Beğen ve hata notu yıldız satırında");
+  assert.deepEqual(sira.children.map((c) => c.className), ["btn btn-cizgi btn-kucuk av-gelistir-ac", "btn btn-cizgi btn-kucuk av-benzer-ac", "ipucu av-begen-ipucu"]);
+  assert.equal(b.kok.getAttribute("data-yuva"), ""); assert.equal(ip.textContent, "Önce yukarıdaki kalple beğen");
+  assert.equal(b.yuvala(), false, "ikinci kez taşımaz");
+  /* bağ aynı: beğenmeden Benzerini yap kapalı ve ipucuya bağlı; beğenince açılır */
+  assert.equal(b.benzer.disabled, true); assert.equal(b.benzer.getAttribute("aria-describedby"), ip.id);
+  b.dugme.click(); await bekle();
+  assert.equal(giden[0].mod, "begen"); assert.equal(b.dugme.getAttribute("aria-pressed"), "true"); assert.equal(b.benzer.disabled, false); assert.equal(ip.hidden, true);
+  /* yuva yok (puan modülü yüklenmedi): Beğen grupta kalır, ipucu kısa */
+  const y2 = V.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false, benzer: () => {} }); const on2 = new Dugum("div"); on2.querySelector = () => null; on2.appendChild(y2.kok);
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(y2.dugme.parentNode.parentNode.className, "av-turev-sira"); assert.equal(y2.kok.getAttribute("data-yuva"), null);
+  assert.equal(y2.kok.sinifli("av-begen-ipucu")[0].textContent, "Önce beğen");
+  /* EN */
+  const E = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => ({ gelistir: 15, benzer: 20 }), kap: govdeYap() });
+  const eb = E.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false, gelistir: () => {}, benzer: () => {} }); const yanE = new Dugum("span");
+  assert.equal(eb.kok.children[0].textContent, "New video from this project"); assert.equal(eb.dugme.getAttribute("aria-label"), "Like");
+  assert.equal(eb.yuvala(yanE), true); assert.equal(eb.kok.sinifli("av-begen-ipucu")[0].textContent, "Like it with the heart above first");
+  /* yalnız Beğen (türev düğmesi yok): başlık yok, grup adı Beğen */
+  const yb = V.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false });
+  assert.equal(yb.kok.sinifli("av-turev-baslik").length, 0); assert.equal(yb.kok.getAttribute("aria-label"), "Beğen");
+});
+
+test("AX14 CSS: yıldız satırı + yuva (display:contents, ayraç), Beğen 44 px yuvarlak ikon, grup ızgarası; zorunlu renklerde basılı kalp Highlight", () => {
+  const i = CSS.indexOf("/* ---------- AX14 (A 7.4c, 9.1): geri bildirim grupları ----------");
+  assert.ok(i > 0, "AX14 bölümü dosyanın sonunda");
+  const B = CSS.slice(i);
+  for (const r of [
+    ".av-puan-satir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}",
+    ".av-puan-yan{display:contents}",
+    ".av-puan-yan>.av-begen-kap{padding-inline-start:var(--s2);border-inline-start:1px solid var(--line)}",
+    ".btn.av-begen{inline-size:var(--dokunma);min-inline-size:var(--dokunma);min-height:var(--dokunma);padding:0;border-radius:var(--ck-r-full)}",
+    ".av-turev-cubuk{display:grid;gap:var(--s2);align-items:start;margin-top:var(--s3)}",
+    ".av-turev-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}",
+    '.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:transparent;box-shadow:none}',
+    '@media (forced-colors:active){.av-begen[aria-pressed="true"],.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:Highlight;color:Highlight}.av-puan-yan>.av-begen-kap{border-inline-start-color:CanvasText}}',
+  ]) assert.ok(B.includes(r), r);
+  assert.ok(!/#[0-9a-f]{3,8}\b|\d+px(?!\))/i.test(B.replace(/\/\*[\s\S]*?\*\//g, "").replace(/1px solid/g, "")), "yalnız token");
+  assert.ok(CSS.includes('.av-begen[aria-pressed="true"] .av-begen-ikon path{fill:currentColor}'), "basılıyken dolu kalp (biçim farkı)");
 });

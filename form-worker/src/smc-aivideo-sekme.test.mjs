@@ -61,9 +61,9 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f79'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p29');
+    const av = H.indexOf('/assets/aivideo.js?v=f79'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p30');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f58">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f59">'));
   });
 }
 
@@ -100,7 +100,7 @@ test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-pan
   const A = oku('assets/aivideo-pro-arayuz.js');
   assert.ok(A.includes("d.getElementById('avp-panel')"));
   assert.ok(!A.includes('insertBefore') && !A.includes("'avp-kart'"));
-  assert.ok(KAPI_JS.includes("var V = 'p12', VC = 'p23', VA = 'p24'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
+  assert.ok(KAPI_JS.includes("var V = 'p12', VC = 'p23', VA = 'p25'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
   assert.ok(KAPI_JS.includes("!d.getElementById('avp-panel')"));
   assert.equal(KAPI_JS.includes('aivideo-pro'), false);
   assert.ok(KAPI_JS.includes("'.av-serit [role=\"tab\"][data-av-sekme]'") && KAPI_JS.includes("d.querySelector('.av-serit')"));
@@ -697,8 +697,8 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p29" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f58">').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p30" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f59">').length - 1, 1, h);
     for (const e of ['aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });

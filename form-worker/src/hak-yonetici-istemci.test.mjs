@@ -201,7 +201,7 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
 test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
   const V = { "hak-cip.js": ["f25", "f24"], "studyo-kabuk.js": ["f30", "f29"], "smc-hesap.js": ["f33", "f32"], "aivideo.js": ["f79", "f78"], "aivideo-viral.js": ["f10", "f9"],
     "cms.js": ["f17", "f16"], "rakip-radar.js": ["f4", "f3"], "studyo-kurgu-ses.js": ["f5", "f4"], "ust-hesap.js": ["f26", "f25"], "smc-admin.js": ["a47", "a46"], "smc-admin.css": ["f23", "f22"],
-    "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f42", "f41"], "aivideo-vp-kapi.js": ["p29", "p28"] };
+    "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f42", "f41"], "aivideo-vp-kapi.js": ["p30", "p29"] };
   const html = [];
   const gez = d => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -255,7 +255,7 @@ test("Viral Pro / seslendirme / editör: yönetici göstergeleri 'Sınırsız ·
   const P = oku("assets/aivideo-pro-arayuz.js");
   assert.ok(P.includes("notSinirsiz: 'Günlük Pro video sınırın yok (Sınırsız · yönetici).'") && P.includes("notSinirsiz: 'You have no daily Pro video limit (Unlimited · admin).'"));
   assert.ok(P.includes("B.sinirsiz === true ? mal + ' ' + M.notSinirsiz") && P.includes("B.sinirsiz === true ? h + ' ' + M.maliyetSinirsiz"));
-  assert.ok(oku("assets/aivideo-vp-kapi.js").includes("VA = 'p24'"), "Pro arayüz ?v yükleyicide arttı");
+  assert.ok(oku("assets/aivideo-vp-kapi.js").includes("VA = 'p25'"), "Pro arayüz ?v yükleyicide arttı");
   const SL = oku("assets/aivideo-seslendir.js");
   assert.ok(SL.includes("function yonMu(s) { return !!s && s.limit == null && s.sinirsiz === true; }"));
   assert.ok(SL.includes("T('Seslendirme: Sınırsız · yönetici', 'Voiceover: Unlimited · admin')"));

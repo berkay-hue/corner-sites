@@ -822,6 +822,7 @@
         x.setAttribute('aria-checked', i + 1 === puan ? 'true' : 'false');
         x.tabIndex = (puan ? i + 1 === puan : i === 0) ? 0 : -1;
         x.className = 'avp-yildiz' + (i < puan ? ' avp-yildiz-dolu' : '');
+        x.textContent = i < puan ? '\u2605' : '\u2606';   // AX14 (A 9.1, AV ile eş): dolu ★ / boş ☆, fark renkten bağımsız
       });
       const yildizSec = (n, odak) => {
         puan = n; yildizYaz(); dpYaz('', false);
@@ -829,7 +830,7 @@
         if (odak) yb[Math.max(n, 1) - 1].focus();
       };
       for (let i = 1; i <= 5; i++) {
-        const y = dugme('★', 'avp-yildiz', () => yildizSec(puan === i ? 0 : i, false));
+        const y = dugme('\u2606', 'avp-yildiz', () => yildizSec(puan === i ? 0 : i, false));
         y.setAttribute('role', 'radio');
         y.setAttribute('aria-label', f(M.yildiz, { n: i }));
         y.addEventListener('keydown', e => {

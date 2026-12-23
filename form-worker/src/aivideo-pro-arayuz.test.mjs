@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f79" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p29" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p30" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -147,7 +147,7 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p24", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p25", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -1805,9 +1805,12 @@ test("AX9 D03-2: puan kutusu AI Video ile tek görünüm: 'Bu video nasıl?', gr
     assert.equal(rg.attrs["aria-label"], M.gbYildiz);
     const ys = bul(rg, x => x.attrs.role === "radio");
     assert.equal(ys.length, 5);
-    assert.ok(ys.every(y => y.className === "avp-yildiz" && y.textContent === "★"), "kabuk .btn çerçevesi yok " + lang);
+    assert.ok(ys.every(y => y.className === "avp-yildiz" && y.textContent === "☆"), "kabuk .btn çerçevesi yok; AX14: boş yıldız ☆ " + lang);
     ys[2].click();
     assert.deepEqual(ys.map(y => y.className), ["avp-yildiz avp-yildiz-dolu", "avp-yildiz avp-yildiz-dolu", "avp-yildiz avp-yildiz-dolu", "avp-yildiz", "avp-yildiz"]);
+    assert.equal(ys.map(y => y.textContent).join(""), "★★★☆☆", "AX14 (AV ile eş): dolu ★ / boş ☆, renkten bağımsız " + lang);
+    ys[2].click(); assert.equal(ys.map(y => y.textContent).join(""), "☆☆☆☆☆", "aynı yıldız = 0 " + lang);
+    ys[2].click();
     assert.ok(ys[2].attrs["aria-checked"] === "true" && !("aria-pressed" in ys[2].attrs), "yıldız radyo, anahtar değil " + lang);
     const rk = sinifli(gb, "avp-geri-revize")[0];
     assert.ok(rk && sinifli(rk, "avp-cip").length === 0 && sinifli(rk, "avp-maliyet").length === 1, "ücretli revize kutusu ayrı " + lang);
