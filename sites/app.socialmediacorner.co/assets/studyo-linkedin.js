@@ -94,8 +94,10 @@ var SAF=(function(){
     if(e.tur==='belge')return (en?'PDF document':'PDF belge')+(n>0?' · '+n+(en?(n===1?' page':' pages'):' sayfa'):'');
     return '';
   }
-  /* medyaMeta: ortak medya satırının (O13) ikinci satırı "tür · süre/sayfa · boyut" */
-  function medyaMeta(e,en){var a=ekEtiket(e,en),b=e?boyutMetin(e.boyut,en):'';return a&&b?a+' · '+b:a||b}
+  /* medyaMeta: ortak medya satırının (O13) ikinci satırı "tür · süre/sayfa · boyut"; parça içi boşluk bölünmez (\u00a0): dar satırda
+     "61 KB" / "5 görsel" ikiye ayrılmaz, satır yalnız " · " ayracında kırılır */
+  function medyaMeta(e,en){var a=ekEtiket(e,en),b=e?boyutMetin(e.boyut,en):'';
+    return (a&&b?a+' · '+b:a||b).split(' · ').map(function(x){return x.replace(/ /g,'\u00a0')}).join(' · ')}
   /* tarihMetin: yerel takvim gününe göre "Bugün 14:05" / "Dün" / "3 Ara" */
   var AY_TR=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'],AY_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function tarihMetin(ts,simdi,en){
@@ -709,9 +711,10 @@ function medyaKucuk(k,dizi){
   var kc=el('span','li-medya-kucuk');
   if(k.tur==='karusel'&&k.kareler&&k.kareler[0]){var im=d.createElement('img');im.src=mkUrl(dizi,k.kareler[0]);im.alt='';im.decoding='async';im.width=48;im.height=48;kc.appendChild(im)}
   else if(k.tur==='video'&&k.dosya){
+    /* simge altta kalır: kare çizilmezse (iOS Safari preload=metadata, error olayı gelmeyebilir) kutu boş görünmez; kare gelince üstünü örter */
     var v=d.createElement('video');v.muted=true;v.preload='metadata';v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.tabIndex=-1;
-    v.addEventListener('error',function(){if(v.parentNode)v.parentNode.replaceChild(eIkon('video'),v)});
-    v.src=mkUrl(dizi,k.dosya)+'#t=0.1';kc.appendChild(v);
+    v.addEventListener('error',function(){if(v.parentNode)v.parentNode.removeChild(v)});
+    v.src=mkUrl(dizi,k.dosya)+'#t=0.1';kc.appendChild(eIkon('video'));kc.appendChild(v);
   }else kc.appendChild(eIkon(k.tur==='video'?'video':'belge'));
   return kc;
 }
@@ -867,15 +870,19 @@ function ekIndir(b){
    sonucu (silme, bulunamayan dosya); yükleme durumu ve hatası kutuların altında (yukDurum, L8 C6-2) */
 function ekDlgNot(m,tur){var n=$('#li-ek-dlg-not');if(!n)return;n.textContent=m||'';n.className='not'+(m&&tur?' not-'+tur:'')}
 /* L8 C6-2: yükleme durumu "Cihazından yükle" bölümünde, kutuların hemen altında (#li-ek-yuk-durum, role=status: pencere modal, dışarıdaki
-   S.durum duyurulmaz; tek duyuru burada). Meşgulken tek satır; hata kit ck-uyari--hata + "Tekrar dene" (aynı kutunun dosya seçicisi).
-   Mevcut hata metinleri aynen. */
-function yukDurum(m,tur){var k=$('#li-ek-yuk-durum');if(!k)return;k.textContent='';if(!m)return;
+   S.durum duyurulmaz; tek duyuru burada). Meşgulken tek satır; hata kit ck-uyari--hata + eylem (aynı kutunun dosya seçicisi): dosyanın
+   kendisi uygun değilse (tür/boyut/açılamadı, eylem 'baska') "Başka dosya seç", geçici hatada "Tekrar dene". Mevcut hata metinleri aynen.
+   Pencere bu arada kapandıysa hata kapalı pencerede kalmaz: sayfa notunda duyurulur. */
+function yukDurum(m,tur,eylem){var k=$('#li-ek-yuk-durum'),dl=$('#li-ek-dlg');if(!k)return;k.textContent='';if(!m)return;
+  if(tur==='hata'&&dl&&!dl.open){not(m,'hata');return}
   if(tur!=='hata'){k.appendChild(el('p','ipucu li-ek-yuk-mesgul',m));return}
   var u=el('div','ck-uyari ck-uyari--hata li-ek-yuk-hata'),g=el('div','ck-uyari__govde'),kt=ek.kutu&&ek.kutu.getAttribute('data-ek-sec');
   g.appendChild(el('p','ck-uyari__metin',m));
-  if(kt==='karusel'||kt==='video'){var ey=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',T('Tekrar dene','Try again'));b.type='button';b.setAttribute('data-ek-tekrar',kt);ey.appendChild(b);g.appendChild(ey)}
+  if(kt==='karusel'||kt==='video'){var ey=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',eylem==='baska'?T('Başka dosya seç','Choose another file'):T('Tekrar dene','Try again'));b.type='button';b.setAttribute('data-ek-tekrar',kt);ey.appendChild(b);g.appendChild(ey)}
   u.appendChild(g);k.appendChild(u)}
-/* "Tekrar dene": odak önce kutuya (hata kutusu silinirken odak kaybolmaz), sonra aynı kutunun dosya seçicisi (kullanıcı tıklaması içinde) */
+/* yükleme hatasının eylemi: dosya uygun değilse başka dosya, değilse aynı dosyayla yeniden */
+function yukEylem(h){var k=h&&h.message;return k==='buyuk'||k==='pdf'||k==='gorsel'?'baska':''}
+/* "Tekrar dene" / "Başka dosya seç": odak önce kutuya (hata kutusu silinirken odak kaybolmaz), sonra aynı kutunun dosya seçicisi (kullanıcı tıklaması içinde) */
 function yukTekrar(b){var kt=$('.li-ek-kutu[data-ek-sec="'+(b.getAttribute('data-ek-tekrar')==='video'?'video':'karusel')+'"]');if(!kt)return;kt.focus();yukDurum('');kt.click()}
 /* L8 C6-1: otomatik paylaşım seçiliyken (Paylaş kartında "Otomatik" işaretli) 25 MB satırı görünür; kutular bu satırı açıklama olarak okur */
 function otoSinirYaz(){
@@ -888,7 +895,7 @@ function ekDlgAc(){
   var dl=$('#li-ek-dlg');if(!dl||dl.open)return;
   if(st.duzen)duzenBitir();
   if(!st.ds.length){not(T('Önce bir gönderi taslağı oluştur; medyayı taslağa eklersin.','Create a post draft first; media is attached to a draft.'),'uyari');return}
-  ekDlgNot('');yukDurum('');otoSinirYaz();listeYaz();
+  ekDlgNot('');if(!ek.mesgul)yukDurum('');otoSinirYaz();listeYaz();
   /* Faz 5 C-2: metin yokken "Bu metinden oluştur" düğmeleri kapalı; nedeni düğmelerin altında görünür + aria-describedby */
   var v=!!SAF.kanca(metin()),ob=$$('[data-ek-olustur]',dl),oNid='li-ek-olustur-neden';
   nedenP(oNid,ob.length?ob[0].parentNode:null,T('Önce taslağa metin yaz; karusel ve video bu metinden oluşturulur.','Write the draft text first; the carousel and video are made from it.'),!v);
@@ -996,7 +1003,7 @@ function ekYukle(dosyalar,kutu,ops){
   else if((g2&&p)||(v&&(g2||p)))h=T('Görsel, PDF ve video birlikte eklenemez. Tek türde dosya seç.','Images, a PDF and a video can’t be mixed. Choose files of one type.');
   else if(p>1)h=T('Tek PDF seç. Birden çok sayfa için sayfaları tek PDF’te birleştir.','Choose a single PDF. For several pages, put them in one PDF.');
   else if(v>1)h=T('Tek video seç.','Choose a single video.');
-  if(h){nt(h,'hata');return}
+  if(h){nt(h,'hata','baska');return}
   var hedef=st.i,nesil=ek.nesil;
   function bitir(){ek.mesgul=false;if(kutu)kutu.removeAttribute('aria-busy')}
   ek.mesgul=true;if(kutu)kutu.setAttribute('aria-busy','true');nt(T('Dosya hazırlanıyor…','Preparing the file…'));
@@ -1012,7 +1019,7 @@ function ekYukle(dosyalar,kutu,ops){
     if(r.uyari)u.push(r.uyari);
     if(!r.ok)u.push(T('Tarayıcı dosyayı saklayamadı; bu sayfa açık kaldıkça ekli durur, yenileyince yeniden eklemen gerekir.','The browser couldn’t store the file; it stays attached while this page is open, and you’ll need to attach it again after a reload.'));
     if(u.length)not(u.join(' '),'uyari');
-  },function(h2){bitir();nt(yukHata(h2),'hata')});
+  },function(h2){bitir();nt(yukHata(h2),'hata',yukEylem(h2))});
 }
 
 /* bağlama / kaldırma / kalıcı başvuru */

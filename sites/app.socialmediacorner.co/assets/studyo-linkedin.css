@@ -56,7 +56,8 @@
 .li-ek-kutu span{font:var(--t-12);color:var(--ink3)}
 .li-ek-kutu[aria-busy="true"]{cursor:progress;opacity:.7}
 .li-ek-dlg .not{margin:0}
-.li-ek-dlg .not:empty{display:none}
+/* boş canlı bölgeler (role=status) yer kaplamaz ama erişilebilirlik ağacında kalır: ilk duyuru kaçmaz (display:none değil) */
+.li-ek-dlg .not:empty,.li-ek-yuk-durum:empty{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 
 /* --- L8 O13 ortak medya satırı (Medya ekle penceresi + Kendi medyan): 48 px kare küçük resim, ad, "tür · süre/sayfa · boyut";
    işaretli satır nötr: kalın --ink kenar + ✓ rozet (amber yok); Sil satırın içinde hayalet ikon (--kb-kontrol: 32, kaba işaretçide 44) --- */
@@ -64,11 +65,13 @@
 .li-medya-liste[hidden],.li-medya-liste>li[hidden],.li-medya-tumu[hidden]{display:none}
 .li-medya-satir{display:flex;align-items:center;gap:var(--s1);min-width:0;padding-right:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .li-medya-sec{display:flex;align-items:center;gap:var(--s3);flex:1;min-width:0;padding:var(--s1b);border:0;border-radius:var(--ck-r-md);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.li-medya-satir:has(.li-medya-sec:hover){border-color:var(--edge);background:var(--yuzey-hover)}
+@media (hover:hover) and (pointer:fine){.li-medya-satir:has(.li-medya-sec:hover){border-color:var(--edge);background:var(--yuzey-hover)}.li-ek-sil:hover{color:var(--danger);background:var(--danger-soft)}}
 .li-medya-sec:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}
 .li-medya-satir:has([aria-current="true"],[aria-pressed="true"]){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.li-medya-kucuk{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink3);overflow:hidden}
+.li-medya-kucuk{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink3);overflow:hidden}
 .li-medya-kucuk img,.li-medya-kucuk video{display:block;width:100%;height:100%;object-fit:cover}
+/* video: simge altta, kare üstte (kare çizilmezse simge görünür) */
+.li-medya-kucuk video{position:absolute;inset:0}
 .li-medya-kucuk>.ikon{width:var(--ikon-m);height:var(--ikon-m)}
 .li-medya-yazi{display:flex;flex-direction:column;gap:var(--s0);flex:1;min-width:0}
 .li-medya-yazi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);color:var(--ink)}
@@ -77,7 +80,7 @@
 .li-medya-isaret .ikon{width:14px;height:14px}
 [aria-current="true"]>.li-medya-isaret,[aria-pressed="true"]>.li-medya-isaret{display:inline-flex}
 .li-ek-sil{flex:none;width:var(--kb-kontrol);min-width:var(--kb-kontrol);height:var(--kb-kontrol);min-height:var(--kb-kontrol);padding:0}
-.li-ek-sil:hover,.li-ek-sil[data-onay="1"]{color:var(--danger);background:var(--danger-soft)}
+.li-ek-sil[data-onay="1"]{color:var(--danger);background:var(--danger-soft)}
 .li-medya-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-width:0}
 .li-medya-bas>h3,.li-medya-bas>p{min-width:0}
 .li-medya-tumu{flex:none;height:var(--kb-kontrol);min-height:var(--kb-kontrol)}
@@ -88,7 +91,6 @@
 .li-ek-bos{padding:var(--s4) var(--s3);border:1px dashed var(--line);border-radius:var(--ck-r-md)}
 .li-ek-bos[hidden]{display:none}
 /* L8 C6-1/C6-2: yükleme durumu kutuların hemen altında; 25 MB satırı; uzun sınır metni açılır "LinkedIn sınırları" */
-.li-ek-yuk-durum:empty{display:none}
 .li-ek-yuk-durum .ck-uyari,.li-ek-yuk-mesgul{margin:0}
 /* geniş pencerede hata metni ve "Tekrar dene" yan yana (pencere 1280×800'de kaydırmasız kalır) */
 @media (min-width:521px){.li-ek-yuk-hata .ck-uyari__govde{flex-direction:row;align-items:center;gap:var(--s3)}.li-ek-yuk-hata .ck-uyari__metin{flex:1;min-width:0}.li-ek-yuk-hata .ck-uyari__eylem{flex:none;margin-top:0}}
@@ -112,6 +114,11 @@
   #li-arac #li-kopya,#li-arac #li-duzenle{flex:1 1 calc(50% - var(--s2))}
   #li-arac .btn.st-rf{flex:1 1 0;padding:0 var(--s2)}
   #li-arac .st-ton{flex:1 1 0}
+}
+@media (max-width:520px){
+  /* işaretli satırda yalnız ✓ görünür (ad alanı daralmaz); "Ekli"/"Seçili" ekran okuyucuda okunmaya devam eder */
+  .li-medya-isaret{padding:0 var(--s1)}
+  .li-medya-isaret>span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 }
 @media (max-width:360px){
   .li-ek-kutular{grid-template-columns:1fr}
@@ -283,6 +290,8 @@
 /* Faz 7 C4: dar ekranda başlık/ad kırpılmaz, sarar (masaüstü aynı) */
 @media (max-width:768px){
   .li-ek-cubuk b,.li-ek-belge-yazi b,.li-medya-yazi b,.li-medya-yazi span,#ses-satir .ses-ad,.li-mk-secili-yazi b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+  /* meta ("tür · süre/sayfa · boyut") kelime ortasında bölünmez; yalnız " · " ayracında kırılır (parça içi boşluk \u00a0) */
+  .li-medya-yazi span{overflow-wrap:normal}
   #ses-satir .ses-durum{flex-wrap:wrap}
 }
 

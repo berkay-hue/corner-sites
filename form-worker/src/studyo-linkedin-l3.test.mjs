@@ -343,9 +343,9 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3+L4+L5 ?v: studyo-linkedin.css f28, .js f29, -yayin.js f14 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4+L5 ?v: studyo-linkedin.css f29, .js f30, -yayin.js f14 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f28'], ['studyo-linkedin.js', 'f29'], ['studyo-linkedin-yayin.js', 'f14']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f29'], ['studyo-linkedin.js', 'f30'], ['studyo-linkedin-yayin.js', 'f14']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

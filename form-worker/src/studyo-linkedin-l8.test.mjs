@@ -18,6 +18,8 @@ const TR = oku('index.html');
 const EN = oku('en/index.html');
 const SAYFA = [['TR', TR], ['EN', EN]];
 const KURAL_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+// meta parça içi boşluğu \u00a0 (dar satırda "78 KB" bölünmez); karşılaştırmada düz boşluğa çevrilir
+const duz = (x) => String(x).replace(/\u00a0/g, ' ');
 
 const win = {};
 vm.runInNewContext(LI, { window: win });
@@ -58,13 +60,14 @@ class E {
   }
   querySelector(s) { return this.tum().find((x) => x.esles(s)) || null; }
 }
-const BAG = { odak: null, tik: [] };
+const BAG = { odak: null, tik: [], not: null };
 function baglam({ en = false, ekli = null, mkId = null, kutular = [] } = {}) {
   const idler = {};
   const kok = new E('div');
   const kayit = (e, id) => { if (id) e.setAttribute('id', id); idler[e.id] = e; return e; };
   const c = {
     SAF, EN: en, T: (a, b) => (en ? b : a), MEDYA_ILK: 4,
+    not: (m, t) => { BAG.not = [m, t]; },
     st: { ek: [ekli ? { id: ekli } : null], i: 0 }, ek: { kutu: null, tumu: false, dlgUrl: [] }, mk: { id: mkId, tumu: false, url: [] },
     d: { createElement: (t) => new E(t), getElementById: (id) => idler[id] || null },
     $: (s) => (s[0] === '#' ? idler[s.slice(1)] || null : kok.querySelector(s)),
@@ -75,7 +78,7 @@ function baglam({ en = false, ekli = null, mkId = null, kutular = [] } = {}) {
     kayit, kok
   };
   vm.createContext(c);
-  vm.runInContext(['ekTurAd', 'medyaAd', 'medyaKucuk', 'medyaSatir', 'tumuYaz', 'tumuGoster', 'satir', 'mkOge', 'yukDurum', 'yukTekrar']
+  vm.runInContext(['ekTurAd', 'medyaAd', 'medyaKucuk', 'medyaSatir', 'tumuYaz', 'tumuGoster', 'satir', 'mkOge', 'yukDurum', 'yukEylem', 'yukTekrar']
     .map((f) => govde(LI, 'function ' + f + '(')).join('\n'), c);
   kutular.forEach((k) => { const b = new E('button'); b.className = 'li-ek-kutu'; b.setAttribute('data-ek-sec', k); kok.appendChild(b); });
   return c;
@@ -89,12 +92,15 @@ const WEBM = { id: 'ek-ornek-webm1', tur: 'video', ad: 'ekran-kaydi.webm', boyut
 /* ================= C6-3 + A3-3: ortak satır ================= */
 
 test('C6-3 sözlük: SAF.ekEtiket / medyaMeta "tür · süre/sayfa · boyut" (pencere ve Kendi medyan aynı ad: Görsel / Karusel / PDF belge / Video)', () => {
-  assert.equal(SAF.medyaMeta({ tur: 'karusel', sayfa: 5, boyut: 78 * 1024 }), 'Karusel · 5 görsel · 78 KB');
-  assert.equal(SAF.medyaMeta({ tur: 'karusel', sayfa: 1, boyut: 15 * 1024 }), 'Görsel · 15 KB');
-  assert.equal(SAF.medyaMeta({ tur: 'video', sure: 12, boyut: 89 * 1024 }), 'Video · 0:12 · 89 KB');
-  assert.equal(SAF.medyaMeta({ tur: 'belge', sayfa: 3, boyut: 48 * 1024 }), 'PDF belge · 3 sayfa · 48 KB');
-  assert.equal(SAF.medyaMeta({ tur: 'belge', sayfa: 3, boyut: 48 * 1024 }, true), 'PDF document · 3 pages · 48 KB');
-  assert.equal(SAF.medyaMeta({ tur: 'karusel', sayfa: 5, boyut: 3.5 * 1048576 }, true), 'Carousel · 5 images · 3.5 MB');
+  assert.equal(duz(SAF.medyaMeta({ tur: 'karusel', sayfa: 5, boyut: 78 * 1024 })), 'Karusel · 5 görsel · 78 KB');
+  assert.equal(duz(SAF.medyaMeta({ tur: 'karusel', sayfa: 1, boyut: 15 * 1024 })), 'Görsel · 15 KB');
+  assert.equal(duz(SAF.medyaMeta({ tur: 'video', sure: 12, boyut: 89 * 1024 })), 'Video · 0:12 · 89 KB');
+  assert.equal(duz(SAF.medyaMeta({ tur: 'belge', sayfa: 3, boyut: 48 * 1024 })), 'PDF belge · 3 sayfa · 48 KB');
+  assert.equal(duz(SAF.medyaMeta({ tur: 'belge', sayfa: 3, boyut: 48 * 1024 }, true)), 'PDF document · 3 pages · 48 KB');
+  assert.equal(duz(SAF.medyaMeta({ tur: 'karusel', sayfa: 5, boyut: 3.5 * 1048576 }, true)), 'Carousel · 5 images · 3.5 MB');
+  // inceleme #3: parça içi boşluk bölünmez (\u00a0), satır yalnız " · " ayracında kırılır
+  assert.equal(SAF.medyaMeta({ tur: 'karusel', sayfa: 5, boyut: 78 * 1024 }), 'Karusel · 5\u00a0görsel · 78\u00a0KB');
+  assert.equal(SAF.medyaMeta({ tur: 'belge', sayfa: 3, boyut: 48 * 1024 }), 'PDF\u00a0belge · 3\u00a0sayfa · 48\u00a0KB');
   assert.equal(SAF.medyaMeta({ tur: 'video', boyut: 0 }), 'Video', 'boyut/süre yoksa yalnız tür');
   assert.equal(SAF.medyaMeta(null), '');
   // satır boyutu (en×boy) ve kaynak/tarih yazmaz; pencerenin eski " · bu taslakta ekli" eki kalktı
@@ -113,7 +119,7 @@ test('C6-3: pencere satırı — 48 px kare, ad, meta; video ilk kare (#t=0.1); 
   assert.equal(kc.className, 'li-medya-kucuk'); assert.equal(kc.firstChild.localName, 'img'); assert.equal(kc.firstChild.alt, '');
   assert.equal(kc.firstChild.width, 48); assert.equal(kc.firstChild.height, 48);
   assert.equal(yazi.className, 'li-medya-yazi');
-  assert.deepEqual(yazi.children.map((x) => [x.localName, x.textContent]), [['b', 'musteri-kaybi-karusel'], ['span', 'Karusel · 5 görsel · 78 KB']]);
+  assert.deepEqual(yazi.children.map((x) => [x.localName, duz(x.textContent)]), [['b', 'musteri-kaybi-karusel'], ['span', 'Karusel · 5 görsel · 78 KB']]);
   assert.equal(isaret.className, 'ck-rozet li-medya-isaret', 'nötr kit rozeti (renk sınıfı yok, amber yok)');
   assert.equal(isaret.firstChild.getAttribute('data-ikon'), 'tamam', '✓');
   assert.equal(isaret.textContent, 'Ekli');
@@ -126,14 +132,17 @@ test('C6-3: pencere satırı — 48 px kare, ad, meta; video ilk kare (#t=0.1); 
   // ekli olmayan satır: aria-current yok; video küçük resmi ilk kare (<video #t=0.1>, sessiz, okunmaz, odak almaz)
   const v = c.satir(VID).firstChild;
   assert.equal(v.getAttribute('aria-current'), null);
-  const vid = v.firstChild.firstChild;
+  // inceleme #7: video simgesi altta, kare üstte (iOS'ta kare çizilmezse kutu boş kalmaz); kare açılamazsa video kalkar, simge kalır
+  const [vik, vid] = v.firstChild.children;
+  assert.equal(vik.getAttribute('data-ikon'), 'video', 'simge altta');
   assert.equal(vid.localName, 'video'); assert.equal(vid.src, 'blob:v1#t=0.1'); assert.equal(vid.muted, true); assert.equal(vid.preload, 'metadata');
   assert.equal(vid.getAttribute('aria-hidden'), 'true'); assert.equal(vid.tabIndex, -1);
-  assert.equal(typeof vid.ev.error, 'function', 'kare açılamazsa simgeye döner');
-  assert.equal(v.children[1].children[1].textContent, 'Video · 0:12 · 89 KB');
+  assert.equal(typeof vid.ev.error, 'function', 'kare açılamazsa simge kalır');
+  assert.match(govde(LI, 'function medyaKucuk('), /v\.addEventListener\('error',function\(\)\{if\(v\.parentNode\)v\.parentNode\.removeChild\(v\)\}\);/);
+  assert.equal(duz(v.children[1].children[1].textContent), 'Video · 0:12 · 89 KB');
   // PDF: simge; tek görsel "Görsel"; EN
   assert.equal(c.satir(PDF).firstChild.firstChild.firstChild.getAttribute('data-ikon'), 'belge');
-  assert.equal(c.satir(GOR).firstChild.children[1].children[1].textContent, 'Görsel · 15 KB');
+  assert.equal(duz(c.satir(GOR).firstChild.children[1].children[1].textContent), 'Görsel · 15 KB');
   const ce = baglam({ en: true, ekli: VID.id });
   const ve = ce.satir(VID);
   assert.equal(ve.firstChild.children[2].textContent, 'Attached');
@@ -148,7 +157,7 @@ test('A3-3: Kendi medyan aynı satırı kullanır; seçim aria-pressed (korunur)
   assert.equal(a.className, 'li-medya-sec'); assert.equal(a.getAttribute('data-mk-id'), KAR.id);
   assert.equal(a.getAttribute('aria-pressed'), 'false'); assert.equal(b.getAttribute('aria-pressed'), 'true');
   assert.equal(b.getAttribute('aria-current'), null);
-  assert.equal(b.firstChild.className, 'li-medya-kucuk'); assert.equal(b.firstChild.firstChild.localName, 'video', 'videoda ilk kare');
+  assert.equal(b.firstChild.className, 'li-medya-kucuk'); assert.equal(b.firstChild.children[1].localName, 'video', 'videoda ilk kare (simgenin üstünde)');
   assert.equal(b.children[2].textContent, 'Seçili'); assert.equal(b.children[2].getAttribute('aria-hidden'), 'true');
   assert.equal(b.getAttribute('aria-label'), null, 'ad içerikten gelir (görünen ad = erişilebilir ad, §2.9)');
   assert.equal(c.mkOge(KAR).children.length, 1, 'Kendi medyan satırında Sil yok (silme pencerede)');
@@ -200,15 +209,22 @@ test('A3-3: en çok 4 satır + "Tümünü göster (n)" başlık satırında; aç
   assert.match(govde(LI, 'function ekKur('), /if\(\(b=t\.closest\('\.li-medya-tumu'\)\)\)\{tumuGoster\(b\);return\}/);
   assert.match(govde(LI, 'function mkKur('), /else if\(b\.classList\.contains\('li-medya-tumu'\)\)tumuGoster\(b\);/);
   assert.equal(LI.match(/var MEDYA_ILK=(\d+);/)[1], '4');
-  for (const [ad, s, h3, p] of [['TR', TR, 'Bu tarayıcıdaki medyan', 'Bu tarayıcıdaki medyan'], ['EN', EN, 'Your media in this browser', 'Media in this browser']]) {
+  for (const [ad, s, h3, p] of [['TR', TR, 'Bu tarayıcıdaki medyan', 'Bu tarayıcıdaki medyan'], ['EN', EN, 'Your media in this browser', 'Your media in this browser']]) {
     assert.ok(s.includes('<div class="li-medya-bas"><h3 id="li-ek-b1">' + h3 + '</h3></div>\n          <ul class="li-medya-liste li-ek-liste"'), ad + ': pencere başlık satırı listenin hemen önünde');
     assert.ok(s.includes('<div class="li-medya-bas"><p class="li-mk-bas" id="li-mk-bas">' + p + '</p></div>\n              <ul class="li-medya-liste li-mk-liste"'), ad + ': Kendi medyan başlık satırı');
   }
 });
 
 test('C6-3 / C6-5 CSS: 48 px kare, nötr işaret (kalın --ink kenar, amber yok), Sil 32×32 (--kb-kontrol, kaba işaretçide 44), gizli satır, forced-colors', () => {
-  assert.match(KURAL_CSS, /\.li-medya-kucuk\{display:grid;place-items:center;width:48px;height:48px;flex:none;[^}]*overflow:hidden\}/);
+  assert.match(KURAL_CSS, /\.li-medya-kucuk\{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;[^}]*overflow:hidden\}/);
   assert.match(KURAL_CSS, /\.li-medya-kucuk img,\.li-medya-kucuk video\{display:block;width:100%;height:100%;object-fit:cover\}/);
+  assert.match(KURAL_CSS, /\.li-medya-kucuk video\{position:absolute;inset:0\}/, 'video simgenin üstünde');
+  // inceleme #3: ≤520'de işaretli satırda yalnız ✓ görünür ("Ekli"/"Seçili" görsel olarak gizli, okunur); meta kelime ortasında bölünmez
+  assert.match(KURAL_CSS, /@media \(max-width:520px\)\{\s*\.li-medya-isaret\{padding:0 var\(--s1\)\}\s*\.li-medya-isaret>span\{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset\(50%\);white-space:nowrap;border:0\}/);
+  assert.match(KURAL_CSS, /@media \(max-width:768px\)\{[^@]*\.li-medya-yazi span\{overflow-wrap:normal\}/);
+  // inceleme #12: satır ve Sil hover vurgusu yalnız gerçek hover'da (dokunmatikte takılı kalmaz)
+  assert.match(KURAL_CSS, /@media \(hover:hover\) and \(pointer:fine\)\{\.li-medya-satir:has\(\.li-medya-sec:hover\)\{border-color:var\(--edge\);background:var\(--yuzey-hover\)\}\.li-ek-sil:hover\{color:var\(--danger\);background:var\(--danger-soft\)\}\}/);
+  assert.ok(!/\n\.li-medya-satir:has\(\.li-medya-sec:hover\)/.test(KURAL_CSS) && !/\n\.li-ek-sil:hover/.test(KURAL_CSS), 'hover sorgusu dışında vurgu yok');
   assert.match(KURAL_CSS, /\.li-medya-satir:has\(\[aria-current="true"\],\[aria-pressed="true"\]\)\{border-color:var\(--ink\);box-shadow:inset 0 0 0 1px var\(--ink\)\}/);
   assert.match(KURAL_CSS, /\.li-medya-isaret\{display:none;flex:none\}/);
   assert.match(KURAL_CSS, /\[aria-current="true"\]>\.li-medya-isaret,\[aria-pressed="true"\]>\.li-medya-isaret\{display:inline-flex\}/);
@@ -264,7 +280,8 @@ test('C6-1: otomatik paylaşım seçiliyken "Otomatik paylaşımda dosya en çok
   assert.match(o, /ko=\$\('#li-yy-k-oto'\),ac=!!ko&&ko\.getAttribute\('aria-checked'\)==='true'&&ko\.getAttribute\('aria-disabled'\)!=='true'&&!ko\.closest\('\[hidden\]'\)/);
   assert.match(o, /o\.hidden=!ac;\$\$\('\.li-ek-kutu'\)\.forEach\(function\(b\)\{dby\(b,o\.id,ac\)\}\)/);
   assert.match(YY, /b\.id=on\+'k-'\+deger;b\.setAttribute\('role','radio'\)/, 'Otomatik seçeneği #li-yy-k-oto, aria-checked taşır');
-  assert.match(govde(LI, 'function ekDlgAc('), /ekDlgNot\(''\);yukDurum\(''\);otoSinirYaz\(\);listeYaz\(\);/);
+  // inceleme #4: yükleme sürerken pencere yeniden açılırsa "Dosya hazırlanıyor…" silinmez
+  assert.match(govde(LI, 'function ekDlgAc('), /ekDlgNot\(''\);if\(!ek\.mesgul\)yukDurum\(''\);otoSinirYaz\(\);listeYaz\(\);/);
   assert.match(KURAL_CSS, /\.li-ek-oto-sinir\[hidden\]\{display:none\}/);
 });
 
@@ -284,8 +301,9 @@ test('C6-2: #li-ek-yuk-durum (role=status) kutuların hemen altında; üst not y
   assert.deepEqual([...new Set(cagri)].sort(), ['ekDlgNot', 'ekSecTik', 'ekSilTik']);
   assert.match(govde(LI, 'function ekYukle('), /if\(nesil!==ek\.nesil\|\|!ekBagla\(r\.k,hedef\)\)\{yukDurum\(''\);/);
   assert.match(govde(LI, 'function ekDlgTemiz('), /if\(!ek\.mesgul\)yukDurum\(''\)/);
-  assert.match(KURAL_CSS, /\.li-ek-yuk-durum:empty\{display:none\}/);
-  assert.match(KURAL_CSS, /\.li-ek-dlg \.not:empty\{display:none\}/);
+  // inceleme #5: boş canlı bölgeler yer kaplamaz ama erişilebilirlik ağacında kalır (display:none değil)
+  assert.match(KURAL_CSS, /\.li-ek-dlg \.not:empty,\.li-ek-yuk-durum:empty\{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset\(50%\);border:0\}/);
+  assert.ok(!/(\.not|\.li-ek-yuk-durum):empty\{display:none\}/.test(KURAL_CSS));
 });
 
 test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Tekrar dene" (aynı kutu); Tekrar dene odağı kutuya verip dosya seçicisini açar', () => {
@@ -321,6 +339,28 @@ test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Tekrar de
   assert.equal(y2.children[0].firstChild.children[1].firstChild.textContent, 'Try again');
   // pencere tıklaması yönlendirilir
   assert.match(govde(LI, 'function ekKur('), /if\(\(b=t\.closest\('\[data-ek-tekrar\]'\)\)\)\{yukTekrar\(b\);return\}/);
+  // inceleme #6: dosyanın kendisi uygun değilse düğme "Başka dosya seç" (hata metni aynen), geçici hatada "Tekrar dene"
+  BAG.not = null;
+  const cb = baglam({ kutular: ['karusel'] }); const y3 = cb.kayit(new E('div'), 'li-ek-yuk-durum'); cb.ek.kutu = cb.$('.li-ek-kutu[data-ek-sec="karusel"]');
+  cb.yukDurum('Bu dosya PDF gibi görünmüyor. Başka bir dosya seç.', 'hata', 'baska');
+  assert.equal(y3.children[0].firstChild.children[1].firstChild.textContent, 'Başka dosya seç');
+  assert.equal(y3.children[0].firstChild.children[1].firstChild.getAttribute('data-ek-tekrar'), 'karusel', 'aynı kutunun dosya seçicisi');
+  const cbe = baglam({ en: true, kutular: ['video'] }); const y4 = cbe.kayit(new E('div'), 'li-ek-yuk-durum'); cbe.ek.kutu = cbe.$('.li-ek-kutu[data-ek-sec="video"]');
+  cbe.yukDurum('Choose a single video.', 'hata', 'baska');
+  assert.equal(y4.children[0].firstChild.children[1].firstChild.textContent, 'Choose another file');
+  assert.deepEqual(['buyuk', 'pdf', 'gorsel', 'genel', ''].map((m) => cb.yukEylem({ message: m })), ['baska', 'baska', 'baska', '', '']);
+  assert.equal(cb.yukEylem(null), '');
+  const yk = govde(LI, 'function ekYukle(');
+  assert.ok(yk.includes("if(h){nt(h,'hata','baska');return}"), 'tür/karışım/sayı hatası: başka dosya');
+  assert.ok(yk.includes("function(h2){bitir();nt(yukHata(h2),'hata',yukEylem(h2))}"));
+  assert.ok(govde(LI, 'function yukHata(').includes("T('Dosya eklenemedi. Tekrar dene.','The file couldn’t be added. Try again.')"), 'genel hata metni aynen');
+  assert.equal(BAG.not, null, 'açık (ya da bilinmeyen) pencerede sayfa notu yazılmaz');
+  // inceleme #4: pencere kapalıyken gelen hata kapalı pencereye yazılmaz, sayfa notunda duyurulur
+  const ck = baglam({ kutular: ['video'] }); const y5 = ck.kayit(new E('div'), 'li-ek-yuk-durum'); const dl = ck.kayit(new E('dialog'), 'li-ek-dlg'); dl.open = false;
+  ck.yukDurum('Tek video seç.', 'hata', 'baska');
+  assert.equal(y5.children.length, 0); assert.deepEqual(BAG.not, ['Tek video seç.', 'hata']);
+  BAG.not = null; dl.open = true; ck.yukDurum('Tek video seç.', 'hata');
+  assert.equal(y5.children.length, 1); assert.equal(BAG.not, null);
   assert.match(KURAL_CSS, /@media \(min-width:521px\)\{\.li-ek-yuk-hata \.ck-uyari__govde\{flex-direction:row;align-items:center;gap:var\(--s3\)\}/);
 });
 
@@ -328,7 +368,7 @@ test('C6-2: yukDurum — meşgulken tek satır, hata ck-uyari--hata + "Tekrar de
 
 test('C6-4: pencerenin boş durumu ck-durum "Henüz medya yok" + tek cümle, eylemsiz (TR + EN)', () => {
   for (const [ad, s, bas, m] of [['TR', TR, 'Henüz medya yok', 'Hazırladıkların ve cihazından yüklediklerin 3 gün bu tarayıcıda durur.'],
-    ['EN', EN, 'No media yet', 'What you make here and upload from your device stays in this browser for 3 days.']]) {
+    ['EN', EN, 'No media yet', 'Media you make here or upload from your device stays in this browser for 3 days.']]) {
     const b = bolum(s, 'li-ek-b1');
     const i = b.indexOf('<div class="ck-durum li-ek-bos" id="li-ek-st-bos">'), blok = b.slice(i, b.indexOf('</div>', i));
     assert.ok(i >= 0, ad);
@@ -354,10 +394,10 @@ test('L8 değişmeyen: silme onayı, saklama/gizlilik cümleleri, Kendi medyan b
   assert.match(LI, /function ekDb\(\)\{return new Promise\(function\(ok,red\)\{/);
 });
 
-test('L8 ?v: studyo-linkedin.css f28, .js f29 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L8 ?v: studyo-linkedin.css f29, .js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f28"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f29"').length - 1, 1, ad);
-    assert.ok(!s.includes('studyo-linkedin.css?v=f27') && !s.includes('studyo-linkedin.js?v=f28'), ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f29"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f30"').length - 1, 1, ad);
+    assert.ok(!/studyo-linkedin\.css\?v=f2[78]"/.test(s) && !/studyo-linkedin\.js\?v=f2[89]"/.test(s), ad);
   }
 });
