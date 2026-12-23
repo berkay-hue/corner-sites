@@ -26,10 +26,11 @@ function kes(src, bas) {
 }
 
 /* ---- son kayıt ortamı: localStorage + depo + sahte sayfa (cfg.temizle / sonUygula) ---- */
-function sonOrtam({ toast = true, en = false } = {}) {
+function sonOrtam({ toast = true, en = false, gen = 1280, az = false } = {}) {
   const ls = new Map();
-  const kayit = { temizle: 0, uygula: [], toast: [], durum: [], goster: [], odak: [], konuOdak: 0, notKaldir: 0, medyaOku: 0 };
-  const baslik = { id: "sonuc-baslik", focus() { kayit.odak.push("baslik"); } };
+  const kayit = { temizle: 0, uygula: [], toast: [], durum: [], goster: [], odak: [], konuOdak: 0, notKaldir: 0, medyaOku: 0, kaydir: [] };
+  const belge = { activeElement: null };
+  const baslik = { id: "sonuc-baslik", focus() { kayit.odak.push("baslik"); belge.activeElement = this; }, scrollIntoView(o) { kayit.kaydir.push(o); } };
   const D = { mesgul: false, kartVar: true, view: "sonuc", sonKayit: null };
   let toastApi = null;
   const ck = toast ? {
@@ -37,10 +38,10 @@ function sonOrtam({ toast = true, en = false } = {}) {
   } : undefined;
   const cfg = { kind: "linkedin", sonVer: () => ({}), sonAl: () => { kayit.medyaOku++; return { m: "sayfa" }; }, temizle: () => { kayit.temizle++; } };
   const ctx = {
-    D, cfg, EN: en, JSON, Number, String, Array, Date, Math,
+    D, cfg, EN: en, d: belge, azHareket: () => az, JSON, Number, String, Array, Date, Math,
     T: (tr, e) => (en ? e : tr),
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
-    window: { ck, ckOdak: { odakVer: (l) => { kayit.odak.push("odakVer"); l[0].focus(); } }, addEventListener() {}, MutationObserver: undefined },
+    window: { ck, ckOdak: { odakVer: (l) => { kayit.odak.push("odakVer"); l[0].focus(); } }, addEventListener() {}, MutationObserver: undefined, innerWidth: gen },
     $: (s) => (s === "#sonuc-baslik" ? baslik : null), konu: { focus() { kayit.konuOdak++; } },
     sonNotKaldir: () => { kayit.notKaldir++; }, hakemGizle() {}, sonKoru() {}, goster: (v) => { D.view = v; kayit.goster.push(v); }, durum: (m) => kayit.durum.push(m),
     sonUygula: (k) => { kayit.uygula.push(k); D.sonKayit = k; D.kartVar = true; D.view = "sonuc"; return true; },
@@ -97,8 +98,19 @@ test("B7-2 Temizle: ekran hemen boşalır, kayıt bildirim süresince durur; Ger
   assert.equal(o.kayit.uygula[0].r.drafts[0].text, "ilk");
   assert.equal(o.kayit.medyaOku, okunan, "geri yüklerken medya sayfadan yeniden yazılmaz");
   assert.deepEqual(o.kayit.odak, ["odakVer", "baslik"]);
+  assert.deepEqual(o.kayit.kaydir, [], "geniş ekranda kaydırılmaz");
   assert.ok(o.ls.has("studyo-son-linkedin"));
   assert.equal(o.f.bek(), null);
+});
+
+test("B7-2 inceleme #2: ≤1023'te Geri al sonrası odaklanan başlık görünür alanın başına alınır (azaltılmış harekette auto)", () => {
+  for (const [gen, az, beklenen] of [[390, false, [{ block: "start", behavior: "smooth" }]], [768, true, [{ block: "start", behavior: "auto" }]], [1023, false, [{ block: "start", behavior: "smooth" }]], [1024, false, []]]) {
+    const o = sonOrtam({ gen, az }); o.kayitKur();
+    o.f.sonTemizle();
+    o.D.kartVar = false; o.D.view = "bos";
+    o.kayit.toast[0].eylemFn();
+    assert.deepEqual(JSON.parse(JSON.stringify(o.kayit.kaydir)), beklenen, String(gen));
+  }
 });
 
 test("B7-2 Temizle: bildirim kapanınca / yeni üretimde / sayfadan çıkınca kayıt silinir; yeni sonuç varken Geri al eskiyi geri getirmez", () => {
@@ -179,9 +191,9 @@ function basSahne({ grup = true, kayitUstte = false, yeni = true, en = false } =
 
 test("B7-1 iki uca yaslı başlık satırı: bilgi başlığın altında .ck-meta alt yazı, Temizle ⋯ menüsünde (Yeni taslak ile tek grup)", () => {
   const s = basSahne();
-  s.f.sonNot("23 Aralık 2026");
+  s.f.sonNot("23 Aralık’ta");
   const p = s.bul("#son-not");
-  assert.equal(p.textContent, "Son taslağın, 23 Aralık 2026 tarihinde yazıldı.");
+  assert.equal(p.textContent, "Son taslağın 23 Aralık’ta yazıldı.");
   assert.equal(p.className, "ck-meta son-not");
   assert.equal(p.parentNode, s.h.parentNode, "başlıkla aynı blokta");
   assert.ok(p.parentNode.classList.contains("son-bas"));
@@ -198,16 +210,16 @@ test("B7-1 iki uca yaslı başlık satırı: bilgi başlığın altında .ck-met
   assert.equal(t.getAttribute("aria-controls"), "son-menu-panel");
   assert.equal(t.getAttribute("aria-label"), "Son taslak seçenekleri");
   const c = s.bul("#son-temizle");
-  assert.equal(c.className, "ck-acilir__oge son-temizle");
+  assert.equal(c.className, "ck-acilir__oge", "inceleme #3: eski bağlantı stili (.son-temizle) menü öğesine gelmez");
   assert.equal(c.textContent, "Son taslağı temizle");
   assert.equal(c.parentNode.parentNode.className, "ck-acilir__liste");
   assert.equal(s.bul("#son-menu-panel").hidden, true);
   assert.equal(s.baslatilan.length, 1, "kit açılırı bağlanır");
   // ikinci kez: aynı blok ve menü yeniden kullanılır, tek bilgi
-  s.f.sonNot("24 Aralık 2026");
+  s.f.sonNot("dün");
   assert.equal(s.baslatilan.length, 1);
   assert.equal(s.ust.children.filter((x) => x.classList.contains("son-bas")).length, 1);
-  assert.equal(s.bul("#son-not").textContent, "Son taslağın, 24 Aralık 2026 tarihinde yazıldı.");
+  assert.equal(s.bul("#son-not").textContent, "Son taslağın dün yazıldı.");
   // kaldırınca menü düğmesi gizlenir, Yeni taslak görünür kalır
   s.f.sonNotKaldir();
   assert.equal(s.bul("#son-not"), null);
@@ -236,10 +248,27 @@ test("B7-1 sarmalı satır (Blog) ⋯ Yeni taslak'ın arkasında, bilgi satırı
   assert.equal(y.bul("#son-temizle").textContent, "Temizle");
 
   const e = basSahne({ en: true });
-  e.f.sonNot("23 December 2026");
-  assert.equal(e.bul("#son-not").textContent, "Your last draft, written on 23 December 2026.");
+  e.f.sonNot("on 23 December");
+  assert.equal(e.bul("#son-not").textContent, "Your last draft was written on 23 December.");
   assert.equal(e.bul("#son-menu-ac").getAttribute("aria-label"), "Last draft options");
   assert.equal(e.bul("#son-temizle").textContent, "Clear last draft");
+});
+
+test("B7-1 inceleme #8 sonTarih: bugün / dün / '23 Aralık’ta' (ay ekleri), yıl yok, İstanbul takvimi; EN today / yesterday / on 23 December", () => {
+  const kur = (en) => { const ctx = { EN: en, T: (tr, e) => (en ? e : tr), Date, Number }; vm.createContext(ctx); vm.runInContext(kes(KABUK, "var AY_EK=") + kes(KABUK, "function sonTarih(") + "\nthis.f=sonTarih;", ctx); return ctx.f; };
+  const tr = kur(false), en = kur(true);
+  const simdi = Date.parse("2026-12-23T09:00:00Z"); // İstanbul 12:00
+  assert.equal(tr("2026-12-23T06:00:00Z", simdi), "bugün");
+  assert.equal(tr("2026-12-22T21:30:00Z", simdi), "bugün", "İstanbul'da 23 Aralık 00:30");
+  assert.equal(tr("2026-12-22T10:00:00Z", simdi), "dün");
+  assert.equal(tr("2026-12-20T10:00:00Z", simdi), "20 Aralık’ta");
+  assert.equal(en("2026-12-23T06:00:00Z", simdi), "today");
+  assert.equal(en("2026-12-22T10:00:00Z", simdi), "yesterday");
+  assert.equal(en("2026-12-20T10:00:00Z", simdi), "on 20 December");
+  const ekler = { 1: "Ocak’ta", 2: "Şubat’ta", 3: "Mart’ta", 4: "Nisan’da", 5: "Mayıs’ta", 6: "Haziran’da", 7: "Temmuz’da", 8: "Ağustos’ta", 9: "Eylül’de", 10: "Ekim’de", 11: "Kasım’da", 12: "Aralık’ta" };
+  for (const [ay, ek] of Object.entries(ekler)) assert.equal(tr(`2026-${String(ay).padStart(2, "0")}-10T10:00:00Z`, simdi + 400 * 864e5), "10 " + ek);
+  assert.equal(tr("bozuk", simdi), "");
+  assert.ok(kes(KABUK, "function sonUygula(").includes("sonNot(sonTarih(tarih))"));
 });
 
 test("B7-1 kaynak: satır içi stil ve HTML dizgesi yok", () => {
@@ -252,12 +281,12 @@ function planOrtam(plan, en = false) {
   const a = { href: "", hidden: false, attrs: {}, removeAttribute(k) { delete this.attrs[k]; this.href = ""; } }, k = { hidden: true };
   const ctx = { D: { plan }, EN: en, String, $: (s) => (s === "#kayit-planla" ? a : s === "#kayit-planla-k" ? k : null), avptYaz() {}, hakemYaz() {} };
   vm.createContext(ctx);
-  vm.runInContext(["var TASLAK_RE=", "var KUYRUK_PLAN=", "function kuyrukAcik(", "function planlaYaz("].map((b) => kes(KABUK, b)).join("\n") + "\nthis.f=planlaYaz;", ctx);
-  return { yaz: ctx.f, a, k };
+  vm.runInContext(["var TASLAK_RE=", "var KUYRUK_PLAN=", "function kuyrukAcik(", "function planlaYaz(", "function planlaGoster("].map((b) => kes(KABUK, b)).join("\n") + "\nthis.f=planlaYaz;this.g=planlaGoster;", ctx);
+  return { yaz: ctx.f, goster: ctx.g, D: ctx.D, a, k };
 }
 
-test("C5-2 Planla yalnız Pro/Enterprise'ta (sunucu QUEUE_PLANS); Basic ve yönetici Basic hesabında yok; plan bilinmiyorsa sunucu karar verir", () => {
-  for (const [plan, gor] of [["pro", true], ["enterprise", true], ["basic", false], ["free", false], [undefined, true], ["", true]]) {
+test("C5-2 Planla yalnız Pro/Enterprise'ta (sunucu QUEUE_PLANS); Basic ve yönetici Basic hesabında yok; plan bilinene kadar gizli", () => {
+  for (const [plan, gor] of [["pro", true], ["enterprise", true], ["basic", false], ["free", false], ["anon", false], [undefined, false], ["", false]]) {
     const o = planOrtam(plan); o.yaz(9201);
     assert.equal(o.k.hidden, !gor, String(plan));
     if (gor) assert.equal(o.a.href, "/yayin-kuyrugu?taslak=9201");
@@ -266,6 +295,13 @@ test("C5-2 Planla yalnız Pro/Enterprise'ta (sunucu QUEUE_PLANS); Basic ve yöne
   assert.equal(e.a.href, "/en/publish-queue?draft=9201");
   const g = planOrtam("pro"); g.yaz("x");
   assert.equal(g.k.hidden, true);
+  // inceleme #1: son taslak /gen/quota'dan önce geri gelir; plan sonra gelince son kimlikle yeniden çizilir (Basic'te gizli kalır)
+  const b = planOrtam(undefined); b.yaz(9201);
+  assert.equal(b.k.hidden, true);
+  b.D.plan = "basic"; b.goster(); assert.equal(b.k.hidden, true);
+  b.D.plan = "pro"; b.goster(); assert.equal(b.k.hidden, false); assert.equal(b.a.href, "/yayin-kuyrugu?taslak=9201");
+  const hak = kes(KABUK, "function hakAl(");
+  assert.ok(/var pe=D\.plan;D\.plan=r\.plan;[^}]*if\(pe!==D\.plan\)planlaGoster\(\)/.test(hak), "plan değişince Planla yeniden çizilir");
   const PLANS = readFileSync(new URL("./plans.js", import.meta.url), "utf8");
   assert.ok(/QUEUE_PLANS\s*=\s*Object\.freeze\(\[\s*"pro"\s*,\s*"enterprise"\s*\]\)/.test(PLANS), "istemci kuralı sunucuyla aynı");
 });
@@ -337,16 +373,16 @@ test("L3 notu CSS: kalıcı bildirim varken #icerik alt boşluğu bildirim payı
 });
 
 /* ---- ?v ---- */
-test("?v: studyo-kabuk.js f29 her HTML'de; studyo-linkedin.js/.css f35 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f30 her HTML'de; studyo-linkedin.js/.css f36 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { kabuk: 0, li: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f29", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f35", p); say.li++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f35", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f30", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f36", p); say.li++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f36", p); say.licss++; }
   }
   assert.deepEqual(say, { kabuk: 20, li: 2, licss: 2 });
 });

@@ -92,7 +92,7 @@ var AY_TUR={'/gen/linkedin':'linkedin_blog','/gen/blog':'linkedin_blog','/gen/vi
 function ayBilgi(){var k=cfg?AY_TUR[cfg.yol]:'linkedin_blog',a=k&&D.ay&&D.ay[k];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;
   var ek=typeof a.ek==='number'&&a.ek>0?a.ek:0;return {kalan:Math.max(0,a.limit-a.used)+ek,limit:a.limit,ek:ek}}
 function hakAl(r){if(!r)return;if(typeof r.left==='number'){D.left=Math.max(0,r.left);D.hakBilinmez=false}if(typeof r.cap==='number'&&r.cap>0)D.cap=r.cap;if(typeof r.reset_at==='string')D.reset=r.reset_at;if(/^(global|plan|user)$/.test(r.scope||''))D.hakScope=r.scope;if(typeof r.stock==='boolean')D.stock=r.stock;
-  if(typeof r.plan==='string'){D.plan=r.plan;if(r.plan==='anon')D.ay=null;D.yonetici=r.yonetici===true&&r.unlimited===true}stokDenemeAl(r.stock_trial);if(r.month&&typeof r.month==='object')D.ay=r.month;
+  if(typeof r.plan==='string'){var pe=D.plan;D.plan=r.plan;if(r.plan==='anon')D.ay=null;D.yonetici=r.yonetici===true&&r.unlimited===true;if(pe!==D.plan)planlaGoster()}stokDenemeAl(r.stock_trial);if(r.month&&typeof r.month==='object')D.ay=r.month;
   /* seslendirme hakkı (girişliyken /gen/quota): {limit,used,ek,kalan,reset_at} */
   if(r.seslendirme&&typeof r.seslendirme==='object'&&typeof r.seslendirme.kalan==='number')D.ses=r.seslendirme;else if(r.plan==='anon')D.ses=null;
   if(r.login_required===true)D.giris=true;else if(typeof r.plan==='string'&&r.plan!=='anon')D.giris=false;
@@ -488,10 +488,12 @@ function kancaDegis(metin,k,tum){metin=String(metin==null?'':metin);k=String(k==
   var i=metin.indexOf('\n');if(i>=0)return k+metin.slice(i);if(tum)return k;
   var m=/^[\s\S]*?[.!?…](?=\s+\S)/.exec(metin);return m?k+metin.slice(m[0].length):k}
 /* L14 C5-2: yayın kuyruğu yalnız Pro/Enterprise planında (sunucu plans.js QUEUE_PLANS; yönetici muafiyeti hak sınırları içindir, kuyruk
-   plan kuralı aynı). Plan biliniyorsa ve izin vermiyorsa Planla gösterilmez (Basic'te kuyruk sayfası iş açtırmaz); bilinmiyorsa sunucu karar verir. */
+   plan kuralı aynı). Planla yalnız plan bilinip izin veriyorsa görünür (Basic'te kuyruk sayfası iş açtırmaz). Son taslak /gen/quota
+   yanıtından önce geri gelebilir: plan bilinene kadar gizli kalır, plan gelince (hakAl) son kimlikle yeniden çizilir. */
 var KUYRUK_PLAN=/^(pro|enterprise)$/;
-function kuyrukAcik(){return !D.plan||KUYRUK_PLAN.test(D.plan)}
-function planlaYaz(id){avptYaz(id);hakemYaz(id);var a=$('#kayit-planla');if(!a)return;var k=$('#kayit-planla-k')||a;id=String(id==null?'':id);
+function kuyrukAcik(){return !!D.plan&&KUYRUK_PLAN.test(D.plan)}
+function planlaYaz(id){avptYaz(id);hakemYaz(id);D.planlaId=String(id==null?'':id);planlaGoster()}
+function planlaGoster(){var a=$('#kayit-planla');if(!a)return;var k=$('#kayit-planla-k')||a,id=D.planlaId||'';
   if(!TASLAK_RE.test(id)||!kuyrukAcik()){k.hidden=true;a.removeAttribute('href');return}
   a.href=(EN?'/en/publish-queue?draft=':'/yayin-kuyrugu?taslak=')+id;k.hidden=false}
 function kayitNot(r,tek){var n=$('#kayit-not');if(n)koruK(n,function(){kayitNot0(n,r,tek)})}
@@ -863,7 +865,7 @@ function sonMenu(b){var m=$('#son-menu');if(m)return m;var yt=$('#yeni-taslak');
   var t=el('button','btn btn-hafif btn-kucuk son-menu-ac');t.type='button';t.id='son-menu-ac';t.hidden=true;t.setAttribute('data-ck-acilir','');t.setAttribute('data-ck-acilir-liste','');
   t.setAttribute('aria-controls','son-menu-panel');t.setAttribute('aria-label',T('Son taslak seçenekleri','Last draft options'));t.appendChild(noktaIkon());
   var p=el('div','ck-acilir__panel');p.id='son-menu-panel';p.hidden=true;var ul=el('ul','ck-acilir__liste'),li=el('li');
-  var c=el('button','ck-acilir__oge son-temizle',T('Son taslağı temizle','Clear last draft'));c.type='button';c.id='son-temizle';
+  var c=el('button','ck-acilir__oge',T('Son taslağı temizle','Clear last draft'));c.type='button';c.id='son-temizle';
   c.addEventListener('click',sonTemizle);li.appendChild(c);ul.appendChild(li);p.appendChild(ul);
   if(b.grup&&yt.parentNode===b.ust){m.setAttribute('data-grup','');b.ust.insertBefore(m,yt);m.appendChild(yt)}
   else{m.hidden=true;yt.parentNode.insertBefore(m,yt.nextSibling)}
@@ -873,8 +875,15 @@ function sonMenu(b){var m=$('#son-menu');if(m)return m;var yt=$('#yeni-taslak');
 function sonMenuGoster(v){var m=$('#son-menu'),t=$('#son-menu-ac'),p=$('#son-menu-panel');if(!m||!t)return;
   if(m.hasAttribute('data-grup'))t.hidden=!v;else{m.hidden=!v;t.hidden=!v}
   if(!v&&p&&!p.hidden){p.hidden=true;t.setAttribute('aria-expanded','false')}}
+/* "bugün" / "dün" / "23 Aralık'ta" (EN today / yesterday / on 23 December); yıl yok: son taslak 3 gün saklanır. Gün Europe/Istanbul takvimiyle */
+var AY_EK=['ta','ta','ta','da','ta','da','da','ta','de','de','da','ta'];
+function sonTarih(s,simdi){var t=Date.parse(s||'');if(!isFinite(t))return '';
+  try{var z={timeZone:'Europe/Istanbul'},gun=function(x){return new Date(x).toLocaleDateString('en-CA',z)},n=simdi==null?Date.now():simdi,g=gun(t);
+    if(g===gun(n))return T('bugün','today');if(g===gun(n-864e5))return T('dün','yesterday');
+    var dm=new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'});
+    return EN?'on '+dm:dm+'’'+AY_EK[Number(g.slice(5,7))-1]}catch(e){return ''}}
 function sonNot(tarih){sonNotKaldir();var b=sonBas(),kn=$('#kayit-not'),m=b?sonMenu(b):null,p;
-  var metin=tarih?T('Son taslağın, '+tarih+' tarihinde yazıldı.','Your last draft, written on '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
+  var metin=tarih?T('Son taslağın '+tarih+' yazıldı.','Your last draft was written '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
   if(b&&kn&&b.ust.contains(kn)){p=el('p','not son-not',metin);p.id='son-not';kn.parentNode.insertBefore(p,kn)}
   else if(b&&b.grup){
     var bas=b.h.parentNode.classList&&b.h.parentNode.classList.contains('son-bas')?b.h.parentNode:null;
@@ -915,7 +924,9 @@ function sonGeriAl(b){if(sonBek!==b)return;sonBek=null;if(b.mo)try{b.mo.disconne
   /* yerel kayıt bekleme süresince silinmedi (depodaki = b.k): geri yüklenirken medya sayfadan yeniden yazılmaz */
   var ok=false;sonDonuk=true;try{ok=sonUygula(b.k,new Date(b.k.ts).toISOString())}catch(e){}sonDonuk=false;
   if(!ok){depo(sonAnah(),null);return}
-  var h=$('#sonuc-baslik'),O=window.ckOdak;if(h){if(O&&O.odakVer)O.odakVer([h],false);else h.focus({preventScroll:true})}}
+  /* ≤1023'te başlık alt sekme çubuğunun altında kalabilir: goster() kalıbıyla başlık görünür alanın başına alınır (WCAG 2.4.11) */
+  var h=$('#sonuc-baslik'),O=window.ckOdak;if(h){if(O&&O.odakVer)O.odakVer([h],false);else h.focus({preventScroll:true});
+    if(d.activeElement===h&&window.innerWidth<=1023&&h.scrollIntoView)h.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
 /* hata/duvar görünümü sonucu gizler; son taslak varsa "Son taslağa dön" ile geri gelinir (taslak silinmez) */
 function sonKoru(){
   [['#d-hata .st-hata-alt','hata-son'],['#duvar-taslak','duvar-son']].forEach(function(x){
@@ -937,7 +948,7 @@ function sonUygula(k,tarih){
   try{cfg.goster(r,q,{geri:true})}catch(e){D.kartVar=false;D.son=null;D.sonKayit=null;return false}
   goster('sonuc',false);kayitNot(r);
   try{cfg.sonVer(k.media||null)}catch(e){}
-  sonNot(tarihMetin(tarih));sonKoru();durum(T('Son taslağın geri getirildi.','Your last draft was restored.'));return true}
+  sonNot(sonTarih(tarih));sonKoru();durum(T('Son taslağın geri getirildi.','Your last draft was restored.'));return true}
 /* zorla: sayfa modülü (blog bekleyen yoklaması) eski geri getirilmiş sonucun yerine yeni taslağı açar */
 function taslakAc(id,zorla){
   if(!oturumJeton()){aktarimNot(T('Geçmiş’teki taslağı açmak için giriş yap.','Sign in to open the draft from your History.'),true);return}
