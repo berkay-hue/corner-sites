@@ -34,10 +34,12 @@
   --line:#e4e4e8;--edge:#85858f;
   /* Vurgu: dolgu (amber, beyazda 1,74:1 → yalnız dolgu), metin/işaret (strong, beyazda ≥4,5:1), bilgi notu zemini (soft), düğme metni */
   --accent:#ffb71b;--accent-strong:#8a5a00;--accent-soft:#fff4d6;--on-accent:#1f1600;
-  /* Durum: başarı, uyarı (ÖRNEK bandı), hata; metin + yumuşak zemin */
-  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#a3250a;--warn-soft:#fdebe7;--danger:#b0163c;--danger-soft:#fdedf1;--on-danger:#ffffff;
+  /* Durum: başarı, uyarı (ÖRNEK bandı), hata; metin + yumuşak zemin.
+     C2 (A-16/3): uyarı turuncu ailede (kit --ck-warn değerleri), hata kırmızıdan ayrı: ΔE00 açık 24,2 / koyu 31,0 (önce 14,8 / 17,4).
+     Uyarı metni ≥4,5:1 — açık: surface 5,63, bg 5,13, sunken 4,74, yuzey-hover 4,65, warn-soft 5,33; koyu: surface 8,12, bg 8,63, yuzey-hover 6,91, warn-soft 7,34. */
+  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#a84d08;--warn-soft:#fff8eb;--danger:#b0163c;--danger-soft:#fdedf1;--on-danger:#ffffff;
   /* Yumuşak zemin üstü metin (aynı ton, ≥4,5:1); seçim işareti nötr mürekkep (amber yalnız dolgu) */
-  --ok-on-soft:#0a5136;--warn-on-soft:#761d0a;--danger-on-soft:#810e2b;--info-on-soft:var(--accent-strong);--sel-mark:var(--ink);
+  --ok-on-soft:#0a5136;--warn-on-soft:#92400e;--danger-on-soft:#810e2b;--info-on-soft:var(--accent-strong);--sel-mark:var(--ink);
   /* Ters blok: balon, toast, "ekip / hizmet"; içinde --edge yerine --ters-edge */
   --ters-bg:#18181b;--ters-ink:#f4f4f5;--ters-ink2:#c8c8d0;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   /* Odak halkası ve dialog örtüsü; halka 2px, dolgudan 2px açık */
@@ -140,8 +142,8 @@
     --ink-hover:#ffffff;
     --line:#27272c;--edge:#72727c;
     --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
-    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;--on-danger:#141417;
-    --ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9;
+    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#fb923c;--warn-soft:#2d1a0c;--danger:#ff8aa3;--danger-soft:#30121a;--on-danger:#141417;
+    --ok-on-soft:#a3ecc9;--warn-on-soft:#fdba74;--danger-on-soft:#ffb8c9;
     --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
     --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
     --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
@@ -158,8 +160,8 @@
   --ink-hover:#ffffff;
   --line:#27272c;--edge:#72727c;
   --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
-  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;--on-danger:#141417;
-    --ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9;
+  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#fb923c;--warn-soft:#2d1a0c;--danger:#ff8aa3;--danger-soft:#30121a;--on-danger:#141417;
+    --ok-on-soft:#a3ecc9;--warn-on-soft:#fdba74;--danger-on-soft:#ffb8c9;
   --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
   --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
