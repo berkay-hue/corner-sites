@@ -274,7 +274,7 @@ test("C0-5 → C18 istatistik: son düzenin iskeleti — 4 KPI (ck-kpi-grup) + i
   assert.match(fonk("istatistikCiz"), /if\(S\.ist\.veri&&S\.ist\.veri\.gun===S\.ist\.gun\)istCiz\(S\.ist\.veri\);else istIskelet\(\);/);
 });
 
-test("C0-5 lead'ler: 5 satır (C18: tablo satırı 53 px; ≤700 kart 140 px), boş alan yalnız aria-busy değil", () => {
+test("C0-5 lead'ler: 5 satır (C18: tablo satırı 53 px; kart (kap ≤759) 140 px), boş alan yalnız aria-busy değil", () => {
   const R = { leadKap: new El("div") };
   iskeletKur("leadIskelet", R)();
   const w = R.leadKap.children[0];
@@ -282,7 +282,7 @@ test("C0-5 lead'ler: 5 satır (C18: tablo satırı 53 px; ≤700 kart 140 px), b
   assert.equal(w.sinif("cb-isk-lead").length, 5);
   assert.match(fonk("leadlerCiz"), /if\(S\.gelen\.leadler\.length\)leadTabloCiz\(\);else leadIskelet\(\);/);
   assert.match(KURAL, /\.cb-isk-lead\{[^}]*min-height:53px/);
-  assert.match(KURAL, /@media \(max-width:700px\)\{\s*\.cb-lead-kap \.cb-isk\{gap:var\(--s2\)\}\s*\.cb-isk-lead\{[^}]*min-height:140px/);
+  assert.match(KURAL, /@container \(max-width:759px\)\{\s*\.cb-lead-kap \.cb-isk\{gap:var\(--s2\)\}\s*\.cb-isk-lead\{[^}]*min-height:140px/);
 });
 
 /* ---------- boş durumlar ---------- */
@@ -441,8 +441,8 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
 
 test("?v: chatbot.css f42, chatbot.js f45 ve paket p3 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f49"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f52"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f53"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7"'));
     assert.ok(!/chatbot\.css\?v=f(2[89]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(3\d|4[0-4])"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }

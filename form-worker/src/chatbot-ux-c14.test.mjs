@@ -605,8 +605,8 @@ test("Değişmeyenler: devir mesajı ipucu (#842), 'Cevap bulunamazsa' değer ve
 
 test("?v: chatbot.css f44, chatbot.js f47 (C15), paket p5; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f49"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f52" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f53" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[0-2])"|chatbot\.js\?v=f(2\d|3\d|4[0-5])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);

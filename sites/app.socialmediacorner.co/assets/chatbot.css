@@ -56,11 +56,11 @@
 .cb-isk-balon{width:min(60%,320px);height:40px;border-radius:var(--ck-r-lg)}
 .cb-isk-balon--kul{justify-self:end}
 .cb-isk-balon--kisa{width:min(40%,220px);height:32px}
-/* C18: lead iskeleti son düzenin ölçüsünde — masaüstü satırı 53 px (ad + kanal · zaman), ≤700 kart 140 px */
+/* C18: lead iskeleti son düzenin ölçüsünde — masaüstü satırı 53 px (ad + kanal · zaman), kart (kap ≤759) 140 px */
 .cb-isk-lead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:var(--s4);min-height:53px;padding:0 var(--s3);border-bottom:1px solid var(--line)}
 .cb-isk-lead:last-child{border-bottom:0}
 .cb-lead-kap .cb-isk{gap:0}
-@media (max-width:700px){
+@container (max-width:759px){
   .cb-lead-kap .cb-isk{gap:var(--s2)}
   .cb-isk-lead{grid-template-columns:minmax(0,1fr);align-content:center;gap:var(--s2);min-height:140px;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
   .cb-isk-lead:last-child{border-bottom:1px solid var(--line)}
@@ -915,7 +915,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 .cb-tablo td{height:var(--satir);color:var(--ink2)}
 @media (hover:hover) and (pointer:fine){.cb-tablo tbody tr:hover{background:var(--yuzey-2)}}
 .cb-tablo tr:last-child td{border-bottom:0}
-.cb-tablo .cb-td-ad{color:var(--ink);overflow-wrap:anywhere}
+.cb-tablo .cb-td-ad{color:var(--ink);overflow-wrap:anywhere;min-width:10rem} /* C18 inceleme 2: ad sütunu harf harf kırılmaz (anywhere en dar içeriği 1 harfe indirir) */
 .cb-lead-ad{display:block;color:var(--ink);font-weight:var(--w-600)}
 .cb-td-not{max-width:280px;overflow-wrap:anywhere}
 .cb-td-sil{width:var(--cb-d);text-align:right}
@@ -933,7 +933,8 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
    hücresinde alt alta satır bağlantısı; boş hücre "—" sönük. ck-kes (kartta tek satır + title) masaüstünde sarar */
 .cb-lead-tablo .ck-kes{white-space:normal;overflow-wrap:anywhere}
 .cb-lead-tablo .ck-tablo__ikincil{color:var(--ink3);font:var(--cb-fi)}
-.cb-td-ilet,.cb-lead-tablo .cb-td-not{min-width:12rem}
+.cb-td-ilet{min-width:12rem}
+.cb-lead-tablo .cb-td-not{min-width:10rem}
 .cb-lead-bag{display:flex;align-items:center;gap:var(--s1b);min-width:0;min-height:var(--hedef)}
 .cb-lead-bag>.cb-ikon{flex:none;color:var(--ink3)}
 .cb-lead-bag>span{min-width:0}
@@ -942,38 +943,43 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (hover:hover) and (pointer:fine){.cb-kok .cb-tablo a.cb-lead-bag:hover>span{text-decoration-color:currentColor}}
 @media (max-width:768px),(pointer:coarse){.cb-lead-bag{min-height:var(--dokunma)}}
 .cb-tablo td.cb-hucre-bos{color:var(--ink3)}
-/* ≤700 kart (kit ck-tablo--kart ≤560 kuralının 700'e uzantısı; 561–700'de beş sütun sığmaz): üstte ad · durum · sil (kit: eylem
-   sağ üstte), altında not iki satır, en altta iletişim satırı (✉ ☎, varsa 💬 Konuşmayı aç) — e-posta satırın tamamını kullanır.
-   Etiket yok (ikon + görsel gizli tablo başlığı ekran okuyucuda). Boş hücre gizli. "Konuşmayı aç" kartta yalnız ikon (ad aynı) */
-@media (max-width:700px){
+/* Kart (kit ck-tablo--kart ≤560 kuralının kap genişliğine uzantısı): .cb-gelen kabı ≤759px iken beş sütun sığmaz (yan menü açık 900–1000
+   ekranda da) — @container, ekran değil. Düzen DOM sırasıyla eş (Tab: durum → ✉ ☎ → 💬 → sil): üstte ad · durum, altında
+   iletişim satırı (e-posta satırın tamamını kullanır; sığmazsa telefon alta iner), en altta not (2 satır) · eylemler (💬 sil; kit: eylem
+   kartta). Etiket yok (ikon + görsel gizli tablo başlığı ekran okuyucuda). Boş hücre gizli. "Konuşmayı aç" kartta yalnız ikon (ad aynı) */
+@container (max-width:759px){
   .cb-lead-kap{border:0;background:transparent;overflow:visible}
   .cb-kok .cb-lead-tablo,.cb-kok .cb-lead-tablo tbody{display:block;width:100%}
   .cb-kok .cb-lead-tablo thead{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-  .cb-kok .cb-lead-tablo tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"ana durum sil" "not not not" "ilet ilet ilet";align-items:center;gap:var(--s1) var(--s2);min-height:0;margin-bottom:var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
+  .cb-kok .cb-lead-tablo tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ana durum" "ilet ilet" "not eylem";align-items:center;gap:var(--s1) var(--s2);min-height:0;margin-bottom:var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
   .cb-kok .cb-lead-tablo.ck-tablo--kart td{display:block;width:auto;height:auto;min-width:0;max-width:none;padding:0;border:0;background:none;white-space:normal}
   .cb-kok .cb-lead-tablo.ck-tablo--kart td::before{content:none}
   .cb-kok .cb-lead-tablo.ck-tablo--kart td.cb-hucre-bos{display:none}
-  .cb-lead-tablo .ck-kes{white-space:nowrap;overflow-wrap:normal}
   .cb-lead-tablo .ck-tablo__ana{grid-area:ana}
-  .cb-lead-tablo .cb-td-durum{grid-area:durum}
+  .cb-lead-tablo .ck-kes{white-space:nowrap;overflow-wrap:normal}
+  .cb-lead-tablo .ck-tablo__ikincil.ck-kes{white-space:normal} /* inceleme 5: dar kartta tarih kesilmez, gerekirse alta iner */
+  .cb-lead-tablo .cb-td-durum{grid-area:durum;align-self:start}
   .cb-lead-tablo .cb-td-not{grid-area:not;color:var(--ink2)}
   .cb-lead-tablo .cb-not-m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-  .cb-kok .cb-lead-tablo.ck-tablo--kart .cb-td-ilet{grid-area:ilet;display:flex;gap:var(--s3)}
-  .cb-lead-tablo .cb-lead-bag{flex:0 1 auto}
+  .cb-kok .cb-lead-tablo.ck-tablo--kart .cb-td-ilet{grid-area:ilet;display:flex;flex-wrap:wrap;gap:0 var(--s3)}
+  .cb-lead-tablo .cb-lead-bag{flex:1 1 10rem;max-width:max-content}
   .cb-lead-tablo .cb-lead-bag[href^="tel:"]{flex:none}
-  .cb-kok .cb-lead-tablo tbody tr:has(.cb-lead-konusma){grid-template-areas:"ana durum sil" "not not not" "ilet ilet kon"}
-  .cb-kok .cb-lead-tablo.ck-tablo--kart .ck-tablo__eylem,.cb-lead-tablo .cb-lead-eylem{display:contents}
-  .cb-lead-tablo .cb-lead-konusma{grid-area:kon}
-  .cb-lead-tablo .cb-td-sil .cb-ikon-d{grid-area:sil}
+  .cb-kok .cb-lead-tablo.ck-tablo--kart .ck-tablo__eylem{grid-area:eylem;justify-self:end}
   .cb-lead-tablo .ck-secim{min-width:0}
-  .cb-kok .cb-lead-konusma{width:var(--dokunma);padding:0;justify-content:center}
+}
+/* inceleme 5: çok dar kart (kap ≤340, ~360 px telefon): ad tek satırda birkaç harfe düşmesin — 2 satıra kadar */
+@container (max-width:340px){.cb-lead-tablo .cb-lead-ad.ck-kes{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere}}
+/* "Konuşmayı aç" yalnız ikon: kart ve sıkışık tablo (kap ≤899px); ipucu (data-ipucu) yalnız bu hâlde, metin görünürken kapalı */
+@container (max-width:899px){
+  .cb-kok .cb-lead-konusma{width:var(--cb-d);padding:0;justify-content:center}
   .cb-lead-konusma-m{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 }
+@container (min-width:900px){.cb-lead-konusma::after{content:none}}
 
 /* ---------- İstatistik ---------- */
 .cb-ist{display:grid;gap:0;padding-top:var(--s4)}
 .cb-ist>:not(.cb-kart):not(.cb-ist-iki){margin-bottom:var(--s4)}
-.cb-ist>.ck-kpi-grup{margin-bottom:var(--s2)}
+.cb-ist>.ck-kpi-grup.cb-kpi-grup{margin-bottom:var(--s2)} /* (0,3,0): üstteki genel s4 kuralından sonra gelir, onu yener */
 /* C18 C4-1: kit ck-kpi-grup (tek yüzey, 1 px bölücü); 4 KPI geniş ekranda tek satır, ≤700'de 2×2; 3 KPI (puan yok) her genişlikte 3 sütun —
    boş hücre grup zemininde gri kutu bırakmaz */
 .cb-kpi-grup{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -981,6 +987,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:700px){.cb-kpi-grup:not(.cb-kpi-3){grid-template-columns:repeat(2,minmax(0,1fr))}.cb-kpi-grup>.ck-kpi{padding:var(--s3)}}
 .cb-kpi-alt{margin:0;color:var(--ink3);font:var(--cb-fi)}
 .cb-kok .cb-kpi-ikincil{margin:0;max-width:none;color:var(--ink2);font:var(--cb-fk);font-variant-numeric:tabular-nums}
+.cb-kpi-ikincil>span{white-space:nowrap} /* dar ekranda satır yalnız " · " ayracında kırılır */
 .cb-grafik-kap{display:grid;gap:var(--s1);margin:0}
 .cb-grafik{display:block;width:100%;height:160px;forced-color-adjust:none}
 .cb-grafik-y{color:var(--ink3);font:var(--cb-fi);font-variant-numeric:tabular-nums} /* C18 C4-3: üst ızgara çizgisinin değeri (en yüksek gün) */
@@ -1008,6 +1015,11 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:768px),(pointer:coarse){.cb-grafik-det>summary{min-height:var(--dokunma)}}
 .cb-grafik-tablo-kap{margin-top:var(--s2);max-height:min(50vh,420px)}
 .cb-grafik-tablo th[scope="row"]{color:var(--ink);font-weight:var(--w-400,400);text-align:start}
+/* C18 inceleme 1: kitin .ck-tablo th kuralı (sticky top:0 + box-shadow çizgi) gövdedeki satır başlıklarına da düşer; kaydırınca "Gün"ün
+   üstüne yığılırlardı. Gövde başlığı td gibi: akışta, aynı yükseklik, aynı alt çizgi, aynı yazı */
+.cb-grafik-tablo tbody th{position:static;z-index:auto;height:var(--ck-row);padding:var(--ck-s4) var(--ck-s12);border-bottom:1px solid var(--ck-line);box-shadow:none;background:transparent;font:inherit}
+.cb-grafik-tablo tbody tr:last-child th{border-bottom:0}
+.cb-grafik-tablo tbody tr:hover th{background:var(--ck-hover)}
 /* C18 C4-4: Cevaplanamayan sorular KPI'ların hemen altında, En çok eşleşen yanında; kartlar üstten hizalı (başlıklar aynı çizgide) */
 .cb-ist-iki{display:grid;gap:0 var(--s6);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;border-top:1px solid var(--line)}
 .cb-ist-iki>.cb-kart{align-content:start;border-top:0}
@@ -1117,7 +1129,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:768px){.cb-kon-son{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere}}
 /* Faz 7 C2: kaba işaretçide sekme genişliği de 44 px (#cb-sekme-ai 24×44) */
 @media (pointer:coarse){.cb-kok .cb-sekmeler .ck-sekme{min-width:var(--hedef,var(--dokunma))}}
-/* C18 C3-1: lead tablosu kit ck-tablo--kart (≤560 kart); eski data-et kart düzeni (≤700) kalktı — kurallar lead tablosu bölümünde */
+/* C18 C3-1: lead tablosu kit ck-tablo--kart (kart: .cb-gelen kabı ≤759, @container); eski data-et kart düzeni (≤700) kalktı — kurallar lead tablosu bölümünde */
 /* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
 [data-gm-list]{min-height:var(--gm-min,auto)}
 /* Faz 11 C6: <768 sekme şeridi kaydırma payı */

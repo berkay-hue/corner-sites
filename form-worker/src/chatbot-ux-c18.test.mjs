@@ -79,21 +79,22 @@ const LEADLER = () => [
   { id: 2, ad: "", eposta: "mert@ornek.com", telefon: "", notu: "", kanal: "ig", created_at: "2026-12-21 10:00:00", durum: "islendi", konusma_id: null },
 ];
 
-test("C3-1: lead tablosu kit ck-tablo--kart — ana hücre ad (yoksa e-posta) + ikincil 'kanal · zaman'; beş sütun, her hücrede data-etiket", () => {
+test("C3-1: lead tablosu kit ck-tablo--kart — ana hücre ad (yoksa e-posta) + ikincil 'kanal · zaman'; beş sütun (Ad · Durum · İletişim · Not · eylem), her hücrede data-etiket", () => {
   const { R } = leadOrtam({ leadler: LEADLER() });
   const tab = R.leadKap.c[0];
   assert.equal(tab.className, "cb-tablo cb-lead-tablo ck-tablo ck-tablo--kart");
   const th = tab.etiket("th");
-  assert.deepEqual(th.map(x => x.textContent), ["Ad", "İletişim", "Not", "Durum", "İşlem"]);
+  assert.deepEqual(th.map(x => x.textContent), ["Ad", "Durum", "İletişim", "Not", "İşlem"], "inceleme 3: DOM sırası kartın görsel sırası");
   assert.equal(th[4].c[0].className, "sr", "eylem sütun başlığı görsel olarak gizli");
   const tr = tab.etiket("tbody")[0].c;
   assert.equal(tr.length, 2);
-  const [ana1, ilet1, not1, durum1, eylem1] = tr[0].c;
+  const [ana1, durum1, ilet1, not1, eylem1] = tr[0].c;
   assert.equal(ana1.className, "ck-tablo__ana cb-td-ad");
   assert.equal(ana1.sinif("cb-lead-ad")[0].textContent, "Ayşe Y.");
   assert.equal(ana1.sinif("ck-tablo__ikincil")[0].textContent, "Web · Z(2026-12-23 10:00:00)");
   assert.equal(eylem1.className, "ck-tablo__eylem cb-td-sil");
   assert.equal(durum1.className, "cb-td-durum");
+  assert.equal(ilet1.className, "cb-td-ilet");
   assert.equal(not1.sinif("cb-not-m")[0].textContent, "Toptan fiyat istiyorum.");
   for (const td of tr[0].c.slice(0, 4)) assert.ok(td.getAttribute("data-etiket"), "data-etiket: " + td.className);
   assert.equal(tr[0].getAttribute("data-lead"), "1");
@@ -110,14 +111,14 @@ test("C3-1: lead tablosu kit ck-tablo--kart — ana hücre ad (yoksa e-posta) + 
 test("C3-1: e-posta ve telefon İletişim hücresinde satır bağlantısı (mailto/tel, ikon + .ck-kes metin); boş hücre '—' + gizli 'yok' (kartta gizli)", () => {
   const { R } = leadOrtam({ leadler: LEADLER() });
   const tr = R.leadKap.c[0].etiket("tbody")[0].c;
-  const bag = tr[0].c[1].sinif("cb-lead-bag");
+  const bag = tr[0].c[2].sinif("cb-lead-bag");
   assert.deepEqual(bag.map(a => a.getAttribute("href")), ["mailto:ayse@ornek.com", "tel:+905550000000"]);
   assert.deepEqual(bag.map(a => a.c[0].attrs["data-ikon"]), ["posta", "tel"]);
   assert.deepEqual(bag.map(a => a.c[1].className), ["ck-kes", "ck-kes"]);
   assert.equal(bag[1].c[1].textContent, "+90 555 000 00 00", "telefon görünen biçimde kalır");
   // ikinci lead: telefon yok, not yok
-  assert.equal(tr[1].c[1].sinif("cb-lead-bag").length, 1);
-  const not2 = tr[1].c[2];
+  assert.equal(tr[1].c[2].sinif("cb-lead-bag").length, 1);
+  const not2 = tr[1].c[3];
   assert.equal(not2.className, "cb-td-not cb-hucre-bos");
   assert.equal(not2.c[0].getAttribute("aria-hidden"), "true");
   assert.equal(not2.c[0].textContent, "—");
@@ -127,48 +128,70 @@ test("C3-1: e-posta ve telefon İletişim hücresinde satır bağlantısı (mail
   const en = leadOrtam({ en: true, leadler: [{ id: 3, ad: "", eposta: "", telefon: "", notu: "", kanal: "web", created_at: "x", durum: "yeni" }] });
   const tr3 = en.R.leadKap.c[0].etiket("tbody")[0].c[0];
   assert.equal(tr3.c[0].sinif("cb-lead-ad")[0].textContent, "Unnamed visitor");
-  assert.equal(tr3.c[1].className, "cb-td-ilet cb-hucre-bos");
-  assert.deepEqual(en.R.leadKap.c[0].etiket("th").map(x => x.textContent), ["Name", "Contact", "Note", "Status", "Action"]);
+  assert.equal(tr3.c[2].className, "cb-td-ilet cb-hucre-bos");
+  assert.deepEqual(en.R.leadKap.c[0].etiket("th").map(x => x.textContent), ["Name", "Status", "Contact", "Note", "Action"]);
+  // inceleme 8: "Konuşmayı aç" ikon hâlinde ipucu (data-ipucu); ad aynı
+  assert.equal(tr[0].c[4].sinif("cb-lead-konusma").length, 1, "Konuşmayı aç eylem hücresinde, sil'den önce");
+  assert.match(fonk("leadTabloCiz"), /\{ik:'sohbet','data-ipucu':T\('Konuşmayı aç','Open conversation'\)\}/);
 });
 
-test("C3-1 CSS: eski lead tablosu kart CSS'i (data-et ::before) kalktı; ≤700 kart ızgarası ad · durum · sil / not / iletişim; boş hücre ve başlık satırı kartta gizli", () => {
+test("C3-1 CSS: eski lead tablosu kart CSS'i (data-et ::before) kalktı; kart kap genişliğiyle (@container ≤759): ad · durum / iletişim / not · eylem; boş hücre ve başlık satırı kartta gizli", () => {
   assert.doesNotMatch(KURAL, /data-et\b/);
   assert.doesNotMatch(KURAL, /\.cb-tablo\.ck-tablo--kart td\{min-width:0;white-space:normal\}/);
-  assert.match(CSS, /C18 C3-1: lead tablosu kit ck-tablo--kart \(≤560 kart\); eski data-et kart düzeni \(≤700\) kalktı/);
-  const m = blok("@media (max-width:700px)");
+  assert.match(CSS, /C18 C3-1: lead tablosu kit ck-tablo--kart \(kart: \.cb-gelen kabı ≤759, @container\); eski data-et kart düzeni \(≤700\) kalktı/);
+  // inceleme 2: kart ekran değil kap genişliğiyle — yan menü açık 900–1000 ekranda tablo ezilmez; ad sütununun alt sınırı var
+  assert.doesNotMatch(KURAL, /@media \(max-width:700px\)\{\s*\.cb-lead-kap/);
+  assert.match(KURAL, /\.cb-gelen\{[^}]*container-type:inline-size/);
+  assert.match(KURAL, /\.cb-tablo \.cb-td-ad\{color:var\(--ink\);overflow-wrap:anywhere;min-width:10rem\}/);
+  assert.match(KURAL, /\.cb-td-ilet\{min-width:12rem\}\s*\.cb-lead-tablo \.cb-td-not\{min-width:10rem\}/);
+  const m = blok("@container (max-width:759px)");
+  assert.match(m, /\.cb-lead-kap\{border:0;background:transparent;overflow:visible\}/);
   assert.match(m, /\.cb-kok \.cb-lead-tablo thead\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
-  assert.match(m, /\.cb-kok \.cb-lead-tablo tbody tr\{display:grid;grid-template-columns:minmax\(0,1fr\) auto auto;grid-template-areas:"ana durum sil" "not not not" "ilet ilet ilet"/);
+  // inceleme 3 (WCAG 2.4.3): ızgara DOM sırasıyla eş — Tab durum → ✉ ☎ → 💬 → sil, yukarı-aşağı zikzak yok
+  assert.match(m, /\.cb-kok \.cb-lead-tablo tbody tr\{display:grid;grid-template-columns:minmax\(0,1fr\) auto;grid-template-areas:"ana durum" "ilet ilet" "not eylem"/);
+  assert.doesNotMatch(m, /grid-area:(sil|kon)\b/);
   assert.match(m, /\.cb-kok \.cb-lead-tablo\.ck-tablo--kart td::before\{content:none\}/);
   assert.match(m, /\.cb-kok \.cb-lead-tablo\.ck-tablo--kart td\.cb-hucre-bos\{display:none\}/);
   assert.match(m, /\.cb-lead-tablo \.cb-not-m\{[^}]*-webkit-line-clamp:2/);
-  assert.match(m, /\.cb-lead-konusma-m\{position:absolute;width:1px;height:1px/, "kartta 'Konuşmayı aç' yalnız ikon; ad sr ile aynı");
+  // inceleme 5: dar kartta tarih kesilmez; e-posta satırın tamamını kullanır, sığmazsa telefon alta iner; ≤340 kapta ad 2 satır
+  assert.match(m, /\.cb-lead-tablo \.ck-tablo__ikincil\.ck-kes\{white-space:normal\}/);
+  assert.match(m, /\.cb-kok \.cb-lead-tablo\.ck-tablo--kart \.cb-td-ilet\{grid-area:ilet;display:flex;flex-wrap:wrap;/);
+  assert.match(m, /\.cb-lead-tablo \.cb-lead-bag\{flex:1 1 10rem;max-width:max-content\}/);
+  assert.match(blok("@container (max-width:340px)"), /\.cb-lead-tablo \.cb-lead-ad\.ck-kes\{display:-webkit-box;[^}]*-webkit-line-clamp:2/);
+  // "Konuşmayı aç" kartta ve sıkışık tabloda (kap ≤899) yalnız ikon; ipucu yalnız o hâlde (geniş kapta ::after yok)
+  const d = blok("@container (max-width:899px)");
+  assert.match(d, /\.cb-kok \.cb-lead-konusma\{width:var\(--cb-d\);padding:0;justify-content:center\}/);
+  assert.match(d, /\.cb-lead-konusma-m\{position:absolute;width:1px;height:1px/, "ad sr ile aynı");
+  assert.match(KURAL, /@container \(min-width:900px\)\{\.cb-lead-konusma::after\{content:none\}\}/);
   // dokunma hedefi: satır bağlantısı 44 px (≤768 / dokunma), masaüstünde --hedef
   assert.match(KURAL, /\.cb-lead-bag\{display:flex;[^}]*min-height:var\(--hedef\)\}/);
   assert.match(KURAL, /@media \(max-width:768px\),\(pointer:coarse\)\{\.cb-lead-bag\{min-height:var\(--dokunma\)\}\}/);
-  assert.match(KURAL, /\.cb-kok \.cb-lead-konusma\{width:var\(--dokunma\)/);
   // iskelet son düzenle aynı boy
   assert.match(KURAL, /\.cb-isk-lead\{[^}]*min-height:53px/);
 });
 
-test("C18 Ek: lead silinince odak sonraki lead'in sil düğmesine; sonraki yoksa liste başlığına (tabindex -1)", () => {
+test("C18 Ek: lead silinince odak sonraki lead'in sil düğmesine; sonraki yoksa bir öncekine; liste boşsa boş durum başlığına, o da yoksa liste başlığına (tabindex -1)", () => {
   const src = fonk("leadSilOdak");
-  const kur = (satirSayi, gor = true) => {
+  const kur = (satirSayi, { gor = true, durum = false } = {}) => {
     const odak = { el: null };
     const dugmeler = Array.from({ length: satirSayi }, (_, i) => ({ ad: "sil" + i, focus() { odak.el = this; } }));
     const satirlar = dugmeler.map(b => ({ querySelector: (s) => (s === ".cb-td-sil .cb-ikon-d" ? b : null) }));
-    const bas = { at: {}, hasAttribute(a) { return a in this.at; }, setAttribute(a, v) { this.at[a] = v; }, focus() { odak.el = this; } };
-    const R = { leadKap: { querySelectorAll: (s) => (s === "tbody tr" ? satirlar : []) }, leadToplam: bas };
+    const yeni = () => ({ at: {}, hasAttribute(a) { return a in this.at; }, setAttribute(a, v) { this.at[a] = v; }, focus() { odak.el = this; } });
+    const bas = yeni(), dbas = durum ? yeni() : null;
+    const R = { leadKap: { querySelectorAll: (s) => (s === "tbody tr" ? satirlar : []), querySelector: (s) => (s === ".ck-durum__baslik" ? dbas : null) }, leadToplam: bas };
     const fn = new Function("R", "gorunur", src + "\nreturn leadSilOdak;")(R, () => gor);
-    return { fn, odak, bas, dugmeler };
+    return { fn, odak, bas, dbas, dugmeler };
   };
   // ortadaki (1.) silindi, yeniden çizimde 1. sırada bir sonraki lead var
   let o = kur(3); o.fn(1); assert.equal(o.odak.el.ad, "sil1");
-  // sonuncu silindi → sırada satır yok → başlık
-  o = kur(2); o.fn(2); assert.equal(o.odak.el, o.bas); assert.equal(o.bas.at.tabindex, "-1");
-  // liste boşaldı → başlık
-  o = kur(0); o.fn(0); assert.equal(o.odak.el, o.bas);
-  // düğme görünmüyorsa (ör. gizli) başlık
-  o = kur(3, false); o.fn(0); assert.equal(o.odak.el, o.bas);
+  // inceleme 4: yüklü son satır silindi → bir önceki lead (sayfa tepesine sıçramaz)
+  o = kur(2); o.fn(2); assert.equal(o.odak.el.ad, "sil1");
+  // liste boşaldı → boş durumun başlığı ("Henüz lead yok"; "Test et" hemen ardında)
+  o = kur(0, { durum: true }); o.fn(0); assert.equal(o.odak.el, o.dbas); assert.equal(o.dbas.at.tabindex, "-1");
+  // boş durum yoksa → "{n} lead" başlığı
+  o = kur(0); o.fn(0); assert.equal(o.odak.el, o.bas); assert.equal(o.bas.at.tabindex, "-1");
+  // düğmeler görünmüyorsa (ör. gizli) başlık
+  o = kur(3, { gor: false }); o.fn(0); assert.equal(o.odak.el, o.bas);
   // silme akışı: sıra filtreden önce alınır, çizimden sonra odak verilir
   assert.match(fonk("leadTabloCiz"), /var sira=S\.gelen\.leadler\.indexOf\(x\);\s*S\.gelen\.leadler=S\.gelen\.leadler\.filter\([^;]*;[^\n]*\n\s*leadTabloCiz\(\);leadSilOdak\(sira\);geriBildir\(T\('Lead silindi\.','Lead deleted\.'\),'ok'\)/);
 });
@@ -184,7 +207,7 @@ function istOrtam({ en = false, j, onceki = false } = {}) {
     durumCiz: (k, o) => k.appendChild(D.h("div", { class: "ck-durum", text: o.baslik })), sekmeSec() {}, niyetEkle() {}, testCekmeceAc() {}, istDoksan() {},
     grafik: () => D.h("figure", { class: "cb-grafik-kap" }), grafikTablo: () => D.h("details", { class: "cb-grafik-det" }) };
   const ad = Object.keys(ctx);
-  const kod = ["istCiz", "kart", "kpiIkincil", "puanOrt"].map(fonk).join("\n") + "\n" +
+  const kod = ["istCiz", "kart", "kpiIkincil", "cogul", "puanOrt"].map(fonk).join("\n") + "\n" + JS.match(/\n  var ESLESMEYEN_SINIR=\d+;/)[0] + "\n" +
     fonk("kpiDegisim").replace(/^/, "var ONCEKI_SUNUCU=" + (onceki ? "true" : "false") + ";\n");
   const api = new Function(...ad, kod + "\nreturn {istCiz:istCiz,kpiDegisim:kpiDegisim,kpiIkincil:kpiIkincil};")(...ad.map(k => ctx[k]));
   if (j) api.istCiz(j);
@@ -207,12 +230,23 @@ test("C4-1: kit ck-kpi-grup — 4 ana KPI (Konuşma, Eşleşme oranı, Lead, Ziy
   assert.ok(k.every(x => x.className === "ck-kpi"), "ck-kpi--ana (amber nokta) yok");
   assert.equal(R.ist.c[1].className, "ipucu cb-kpi-ikincil");
   assert.equal(R.ist.c[1].textContent, "288 gelen mesaj · 126 hazır, 57 AI cevap · 3 devir");
+  // dar ekranda satır yalnız " · " ayracında kırılır: her öbek bölünmez span
+  assert.deepEqual(R.ist.c[1].c.filter(x => typeof x === "object").map(x => x.tag), ["span", "span", "span"]);
+  assert.match(KURAL, /\.cb-kpi-ikincil>span\{white-space:nowrap\}/);
   // EN + puan yok → 3 KPI, 3 sütun
   const j = IST(); j.puan = null;
   const en = istOrtam({ en: true, j });
   assert.equal(en.R.ist.c[0].className, "ck-kpi-grup cb-kpi-grup cb-kpi-3");
   assert.deepEqual(en.R.ist.c[0].c.map(x => x.sinif("ck-kpi__etiket")[0].textContent), ["Conversations", "Match rate", "Lead"]);
-  assert.equal(en.R.ist.c[1].textContent, "288 incoming messages · 126 quick, 57 AI replies · 3 handoffs");
+  assert.equal(en.R.ist.c[1].textContent, "288 messages · 126 quick, 57 AI replies · 3 handoffs");
+  // inceleme 7: EN tekil ("1 handoffs", "1 ratings" yok)
+  const j1 = IST(); Object.assign(j1.toplam, { gelen: 1, devir: 1 }); j1.puan = { ortalama: 5, puanlanan: 1 };
+  const en1 = istOrtam({ en: true, j: j1 });
+  assert.equal(en1.R.ist.c[1].textContent, "1 message · 126 quick, 57 AI replies · 1 handoff");
+  assert.equal(en1.R.ist.c[0].c[3].sinif("cb-kpi-alt")[0].textContent, "1 rating");
+  assert.equal(istOrtam({ j: j1 }).R.ist.c[1].textContent, "1 gelen mesaj · 126 hazır, 57 AI cevap · 1 devir");
+  // inceleme 9: KPI grubu ile ikincil satır arası s2 (genel s4 kuralını yener)
+  assert.match(KURAL, /\.cb-ist>:not\(\.cb-kart\):not\(\.cb-ist-iki\)\{margin-bottom:var\(--s4\)\}\s*\.cb-ist>\.ck-kpi-grup\.cb-kpi-grup\{margin-bottom:var\(--s2\)\}/);
   // eski 8 kutulu cb-kpi ızgarası kalktı; KPI CSS'i kit + sütun sayısı
   assert.doesNotMatch(KURAL, /\.cb-kpi\{|\.cb-kpi-k\b/);
   assert.doesNotMatch(KOD, /ck-kpi--ana/);
@@ -232,7 +266,7 @@ test("C4-1 → C8 kancası: ONCEKI_SUNUCU kapalıyken ck-kpi__degisim çizilmez;
   assert.equal(d.length, 3, "puan kıyaslanmaz");
   assert.equal(d[0].textContent, "↑ +%20önceki döneme göre");
   assert.equal(d[0].c[0].className, "ck-kpi__yon ck-kpi__yon--artis");
-  assert.equal(d[1].textContent, "↑ +5,1 puanönceki döneme göre");
+  assert.equal(d[1].textContent, "↑ +5,1 yüzde puanönceki döneme göre", "inceleme 9: yandaki 'Ziyaretçi puanı / 2 puan' ile karışmaz");
   assert.equal(d[2].textContent, "Önceki dönemle aynı");
   // sunucu önceki dönem vermezse yine yok
   assert.equal(istOrtam({ j: IST(), onceki: true }).R.ist.sinif("ck-kpi__degisim").length, 0);
@@ -253,6 +287,12 @@ test("C4-4: Cevaplanamayan sorular KPI'ların hemen altında (başlıkta sayı r
   const j1 = IST(); j1.eslesmeyen = j1.eslesmeyen.slice(0, 1);
   assert.equal(istOrtam({ en: true, j: j1 }).R.ist.c[2].c[0].etiket("h2")[0].c[1].textContent, "1 question");
   assert.equal(istOrtam({ en: true, j: IST() }).R.ist.c[2].c[0].etiket("h2")[0].c[1].textContent, "2 questions");
+  // inceleme 6: sunucu en yeni 20'yi verir (LIMIT 20) — 20'de toplam bilinmez, rozet "Son 20"
+  const j20 = IST(); j20.eslesmeyen = Array.from({ length: 20 }, (_, i) => ({ metin: "s" + i, created_at: "a" }));
+  assert.equal(istOrtam({ j: j20 }).R.ist.c[2].c[0].sinif("cb-kart-sayi")[0].textContent, "Son 20");
+  assert.equal(istOrtam({ en: true, j: j20 }).R.ist.c[2].c[0].sinif("cb-kart-sayi")[0].textContent, "Latest 20");
+  const j19 = IST(); j19.eslesmeyen = j20.eslesmeyen.slice(0, 19);
+  assert.equal(istOrtam({ j: j19 }).R.ist.c[2].c[0].sinif("cb-kart-sayi")[0].textContent, "19 soru");
   const j0 = IST(); j0.eslesmeyen = [];
   assert.equal(istOrtam({ j: j0 }).R.ist.c[2].c[0].sinif("cb-kart-sayi").length, 0);
   assert.match(KURAL, /\.cb-ist-iki\{[^}]*align-items:start/);
@@ -311,6 +351,10 @@ test("C4-3: grafik verisi klavyeyle tablodan okunur — kapalı details 'Tablo o
   assert.match(KURAL, /\.cb-grafik-det>summary\{[^}]*min-height:var\(--hedef\)/);
   assert.match(KURAL, /@media \(max-width:768px\),\(pointer:coarse\)\{\.cb-grafik-det>summary\{min-height:var\(--dokunma\)\}\}/);
   assert.match(blok("@media (prefers-reduced-motion:reduce)"), /\.cb-grafik-det>summary>\.cb-ikon\{transition:none\}/);
+  // inceleme 1: kitin .ck-tablo th (sticky top:0) kuralı gövdedeki gün başlıklarına düşmez — kaydırınca "Gün"ün üstüne yığılmaz,
+  // alt çizgi veri hücreleriyle aynı hizada (td gibi: yükseklik, dolgu, kenar, yazı)
+  assert.match(KURAL, /\.cb-grafik-tablo tbody th\{position:static;z-index:auto;height:var\(--ck-row\);padding:var\(--ck-s4\) var\(--ck-s12\);border-bottom:1px solid var\(--ck-line\);box-shadow:none;background:transparent;font:inherit\}/);
+  assert.match(KURAL, /\.cb-grafik-tablo tbody tr:last-child th\{border-bottom:0\}/);
 });
 
 test("Y4 forced-colors: çubuklar forced-color-adjust:none + CanvasText dolgu / Canvas iz; seriler CanvasText · desen · GrayText; lejant eş", () => {
@@ -343,11 +387,11 @@ test("değişmeyenler: CSV biçimi, lead durum değerleri, puanOrt, sunucu iste�
   assert.match(JS, /name="cb-lead-d"|'cb-lead-d'/, "süzgeç çipleri yerinde");
 });
 
-test("?v: chatbot.css f49, chatbot.js f52 (C18), paket p7 — TR + EN, eski yok", () => {
+test("?v: chatbot.css f50, chatbot.js f53 (C18 + inceleme), paket p7 — TR + EN, eski yok", () => {
   for (const [ad, s] of [["TR", TR], ["EN", EN]]) {
-    assert.ok(s.includes("/assets/chatbot.css?v=f49"), ad + " css");
-    assert.ok(s.includes("/assets/chatbot.js?v=f52"), ad + " js");
+    assert.ok(s.includes("/assets/chatbot.css?v=f50"), ad + " css");
+    assert.ok(s.includes("/assets/chatbot.js?v=f53"), ad + " js");
     assert.ok(s.includes("/assets/chatbot-paket.js?v=p7"), ad + " paket");
-    for (const eski of ["chatbot.css?v=f48", "chatbot.js?v=f51"]) assert.ok(!s.includes(eski), ad + " eski " + eski);
+    for (const eski of ["chatbot.css?v=f48", "chatbot.css?v=f49", "chatbot.js?v=f51", "chatbot.js?v=f52"]) assert.ok(!s.includes(eski), ad + " eski " + eski);
   }
 });

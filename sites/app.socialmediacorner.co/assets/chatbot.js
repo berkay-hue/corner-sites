@@ -3541,9 +3541,10 @@ window.smcBotBasla=function(api){
         eylem:{ad:T('Test et','Test'),ik:'sohbet',fn:function(b){testCekmeceAc(b)}}});
       return}
     /* C18 C3-1: kit ck-tablo--kart. Ana hücre ad (yoksa e-posta, telefon) + ikincil "Web · 23 Ara 01:19"; e-posta ve telefon tek
-       İletişim hücresinde satır bağlantısı (≤768 44 px); boş hücre "—" masaüstünde sönük, kartta gizli (cb-hucre-bos). ≤700 kart düzeni CSS'te:
-       ad + durum üstte, not 2 satır, iletişim + eylemler altta. Sütunlar: 0 ana · 1 iletişim · 2 not · 3 durum · 4 eylem */
-    var kol=[T('Ad','Name'),T('İletişim','Contact'),T('Not','Note'),T('Durum','Status'),''];
+       İletişim hücresinde satır bağlantısı (≤768 44 px); boş hücre "—" masaüstünde sönük, kartta gizli (cb-hucre-bos). Kart düzeni CSS'te
+       (kap genişliği, @container): ad · durum / iletişim / not · eylemler. Sütunlar: 0 ana · 1 durum · 2 iletişim · 3 not · 4 eylem —
+       DOM sırası kartın görsel sırasıyla eş (inceleme 3, WCAG 2.4.3: Tab durum → ✉ ☎ → 💬 → sil, zikzak yok) */
+    var kol=[T('Ad','Name'),T('Durum','Status'),T('İletişim','Contact'),T('Not','Note'),''];
     var tb=h('tbody');
     l.forEach(function(x,i){
       var sid=yid('ld');
@@ -3568,17 +3569,18 @@ window.smcBotBasla=function(api){
             leadTabloCiz();leadSilOdak(sira);geriBildir(T('Lead silindi.','Lead deleted.'),'ok')})},b)},'cb-tehlike-metin');
       /* C13 C3-2: lead'in bıraktığı konuşmaya geçiş (sunucu konusma_id verir; elle silinen konuşmada null, 90 günlük temizlikte
          dolu kalabilir → leadKonusmaAc önce konuşmayı ister) */
-      /* C18: kartta (≤560) yalnız ikon — iletişim satırında ✉ ☎ 💬 yan yana; metin görsel olarak gizlenir, erişilebilir ad aynı */
-      var kon=x.konusma_id?dugme('btn-metin btn-kucuk cb-lead-konusma',null,function(b){leadKonusmaAc(x,b,sel)},{ik:'sohbet'}):null;
+      /* C18: dar kapta (kart ve sıkışık tablo) yalnız ikon; metin görsel olarak gizlenir, erişilebilir ad aynı. data-ipucu: ikon hâlinde
+         fare / klavye odağında "Konuşmayı aç" (inceleme 8); metin görünürken ipucu CSS'te kapalı */
+      var kon=x.konusma_id?dugme('btn-metin btn-kucuk cb-lead-konusma',null,function(b){leadKonusmaAc(x,b,sel)},{ik:'sohbet','data-ipucu':T('Konuşmayı aç','Open conversation')}):null;
       if(kon){kon.appendChild(h('span',{class:'cb-lead-konusma-m',text:T('Konuşmayı aç','Open conversation')}));kon.appendChild(sr(': '+(x.ad||x.eposta||x.telefon||'lead')))}
       var bag=[x.eposta?leadBag('mailto:'+x.eposta,'posta',x.eposta):null,x.telefon?leadBag('tel:'+String(x.telefon).replace(/[^\d+]/g,''),'tel',x.telefon):null].filter(Boolean);
       var bos=function(i,cls){return h('td',{class:(cls?cls+' ':'')+'cb-hucre-bos','data-etiket':kol[i]},h('span',{'aria-hidden':'true',text:'—'}),sr(T('yok','none')))};
       tb.appendChild(h('tr',{'data-lead':String(x.id)},
         h('td',{class:'ck-tablo__ana cb-td-ad','data-etiket':kol[0]},h('span',{class:'cb-lead-ad ck-kes',text:x.ad||x.eposta||x.telefon||T('Adsız ziyaretçi','Unnamed visitor')}),
           h('span',{class:'ck-tablo__ikincil ck-kes',text:(x.kanal==='ig'?'Instagram':'Web')+' · '+zaman(x.created_at,true)})),
-        bag.length?h('td',{class:'cb-td-ilet','data-etiket':kol[1]},bag):bos(1,'cb-td-ilet'),
-        x.notu?h('td',{class:'cb-td-not','data-etiket':kol[2]},h('span',{class:'cb-not-m',text:x.notu})):bos(2,'cb-td-not'),
-        h('td',{class:'cb-td-durum','data-etiket':kol[3]},h('span',{class:'ck-secim'},sel)),
+        h('td',{class:'cb-td-durum','data-etiket':kol[1]},h('span',{class:'ck-secim'},sel)),
+        bag.length?h('td',{class:'cb-td-ilet','data-etiket':kol[2]},bag):bos(2,'cb-td-ilet'),
+        x.notu?h('td',{class:'cb-td-not','data-etiket':kol[3]},h('span',{class:'cb-not-m',text:x.notu})):bos(3,'cb-td-not'),
         h('td',{class:'ck-tablo__eylem cb-td-sil'},h('span',{class:'cb-lead-eylem'},kon,sil))));
     });
     var tab=h('table',{class:'cb-tablo cb-lead-tablo ck-tablo ck-tablo--kart'},h('caption',{class:'sr',text:T("Lead'ler",'Leads')}),
@@ -3588,12 +3590,16 @@ window.smcBotBasla=function(api){
   }
   /* C18 C3-1: e-posta / telefon satır bağlantısı (ikon + tek satır metin; ≤768 44 px, kartta uzun adres … ile kısalır, tam hâli title) */
   function leadBag(href,ik,metin){return h('a',{class:'cb-lead-bag',href:href},ikon(ik),h('span',{class:'ck-kes',text:metin}))}
-  /* C18 (C13 notu): lead silinince odak bir sonraki lead'in aynı düğmesine; sonraki yoksa (son satır ya da liste boş) liste başlığına
-     ("{n} lead" satırı). Yeniden çizimdeki dizin tabanlı odak kurtarma (bosalt) bundan sonra çalışmaz: odak artık kayıp değil */
+  /* C18 (C13 notu): lead silinince odak bir sonraki lead'in aynı düğmesine; sonraki yoksa (yüklü son satır) bir öncekine — kullanıcı
+     listedeki yerinde kalır, sayfa tepesine sıçramaz (inceleme 4). Liste boşaldıysa boş durumun başlığına ("Henüz lead yok"; eylemi
+     hemen ardında), o da yoksa "{n} lead" satırına. Yeniden çizimdeki dizin tabanlı odak kurtarma (bosalt) bundan sonra çalışmaz */
   function leadSilOdak(i){
-    var tr=R.leadKap&&R.leadKap.querySelectorAll('tbody tr')[i],x=tr&&tr.querySelector('.cb-td-sil .cb-ikon-d');
-    if(x&&gorunur(x)){x.focus();return x}
-    var bas=R.leadToplam;if(!bas)return null;if(!bas.hasAttribute('tabindex'))bas.setAttribute('tabindex','-1');bas.focus();return bas}
+    var tr=R.leadKap?R.leadKap.querySelectorAll('tbody tr'):[];
+    var sil=function(t){var x=t&&t.querySelector('.cb-td-sil .cb-ikon-d');return x&&gorunur(x)?x:null};
+    var x=sil(tr[i])||(i>0?sil(tr[i-1]):null);
+    if(x){x.focus();return x}
+    var bas=(R.leadKap&&R.leadKap.querySelector('.ck-durum__baslik'))||R.leadToplam;if(!bas)return null;
+    if(!bas.hasAttribute('tabindex'))bas.setAttribute('tabindex','-1');bas.focus();return bas}
   /* Bu bot görünümüne geçer ve konuşmayı açar; görünüm segmenti de güncellenir.
      C13 inceleme: önce konuşma istenir — yoksa (90 günlük temizlik) lead listesinde kalınır, düğme kalkar, odak satırın durum seçicisine.
      Durum süzgeci "Tümü"ne alınır: açılan konuşma (bekleyen olmasa da) listede seçili görünür */
@@ -3687,16 +3693,17 @@ window.smcBotBasla=function(api){
        Amber ana işaret (ck-kpi--ana) yok: sayfada amber yalnız tek birincil düğmede. Önceki dönem kıyası kpiDegisim'de (C8) */
     var po=puanOrt(j);
     var kpi=[['konusma',T('Konuşma','Conversations'),sayi(t.konusma)],['eslesme_orani',T('Eşleşme oranı','Match rate'),yuzde(t.eslesme_orani)],['lead','Lead',sayi(t.lead)]];
-    if(po)kpi.push(['puan',T('Ziyaretçi puanı','Visitor rating'),po.ort+'/5',f(T('{n} puan','{n} ratings'),{n:sayi(po.n)})]);
+    if(po)kpi.push(['puan',T('Ziyaretçi puanı','Visitor rating'),po.ort+'/5',cogul(po.n,'{n} puan','1 rating','{n} ratings')]);
     R.ist.appendChild(h('dl',{class:'ck-kpi-grup cb-kpi-grup'+(kpi.length===3?' cb-kpi-3':'')},kpi.map(function(x){return h('div',{class:'ck-kpi'},h('dt',{class:'ck-kpi__etiket',text:x[1]}),
       h('dd',{class:'ck-kpi__deger',text:x[2]}),x[3]?h('dd',{class:'cb-kpi-alt',text:x[3]}):null,kpiDegisim(j,x[0]))})));
-    R.ist.appendChild(h('p',{class:'ipucu cb-kpi-ikincil',text:kpiIkincil(t)}));
+    R.ist.appendChild(h('p',{class:'ipucu cb-kpi-ikincil'},kpiIkincil(t).reduce(function(a,x,i){if(i)a.push(' · ');a.push(h('span',{text:x}));return a},[])));
     /* C18 C4-4: Cevaplanamayan sorular KPI'ların hemen altında (başlıkta sayı), yanında En çok eşleşen; iki kart üstten hizalı.
        Günlük grafik en altta */
     var ik=h('div',{class:'cb-iki cb-ist-iki'});
     var el=j.eslesmeyen||[];
+    /* inceleme 6: sunucu en yeni 20 cevaplanamayan mesajı verir (LIMIT 20) — 20'de toplam bilinmez, rozet "Son 20" der */
     var ek=kart(T('Cevaplanamayan sorular','Unanswered questions'),T('Bunları hazır cevap olarak ekleyip botu güçlendir.','Add these as quick replies to make your bot smarter.'),
-      el.length?(EN&&el.length===1?'1 question':f(T('{n} soru','{n} questions'),{n:sayi(el.length)})):null);
+      el.length>=ESLESMEYEN_SINIR?f(T('Son {n}','Latest {n}'),{n:sayi(ESLESMEYEN_SINIR)}):el.length?cogul(el.length,'{n} soru','1 question','{n} questions'):null);
     if(!el.length)ek.appendChild(h('p',{class:'ipucu',text:T('Hepsine cevap verildi.','Everything was answered.')}));
     else{var ul=h('ul',{class:'cb-eslesmeyen'});
       el.forEach(function(x){ul.appendChild(h('li',null,h('div',null,h('p',{class:'cb-esl-metin',text:x.metin}),h('span',{class:'ipucu',text:zaman(x.created_at,true)})),
@@ -3719,10 +3726,14 @@ window.smcBotBasla=function(api){
     else{gk.appendChild(grafik(gunluk));gk.appendChild(grafikTablo(gunluk))}
     R.ist.appendChild(gk);
   }
-  /* C18 C4-1: KPI'ların altındaki tek satır: "288 gelen mesaj · 126 hazır, 57 AI cevap · 3 devir" (hazır/AI adları kota çubuğuyla karışmaz) */
+  /* C18 C4-1: KPI'ların altındaki tek satır: "288 gelen mesaj · 126 hazır, 57 AI cevap · 3 devir" (hazır/AI adları kota çubuğuyla karışmaz).
+     Öbekler dizi döner; istCiz her öbeği bölünmez span'a koyar (dar ekranda satır yalnız " · " ayracında kırılır). EN tekil/çoğul (inceleme 7) */
   function kpiIkincil(t){
-    return [f(T('{n} gelen mesaj','{n} incoming messages'),{n:sayi(t.gelen)}),f(T('{h} hazır, {a} AI cevap','{h} quick, {a} AI replies'),{h:sayi(t.hazir),a:sayi(t.ai)}),
-      f(T('{n} devir','{n} handoffs'),{n:sayi(t.devir)})].join(' · ')}
+    return [cogul(t.gelen,'{n} gelen mesaj','1 message','{n} messages'),f(T('{h} hazır, {a} AI cevap','{h} quick, {a} AI replies'),{h:sayi(t.hazir),a:sayi(t.ai)}),
+      cogul(t.devir,'{n} devir','1 handoff','{n} handoffs')]}
+  /* EN tekil/çoğul (TR tek biçim): cogul(n,'{n} soru','1 question','{n} questions') */
+  function cogul(n,tr,en1,en){n=Number(n)||0;return f(EN?(n===1?en1:en):tr,{n:sayi(n)})}
+  var ESLESMEYEN_SINIR=20;
   /* C18 C4-1 → C8: önceki dönem kıyası tek noktadan açılır. C8 (sunucu, isteğe bağlı j.onceki.toplam) canlı olunca ONCEKI_SUNUCU=true;
      kapalıyken ck-kpi__degisim çizilmez. Yön yalnız renkle verilmez: ok + işaret + metin; oranda fark yüzde puanı */
   var ONCEKI_SUNUCU=false;
@@ -3731,7 +3742,7 @@ window.smcBotBasla=function(api){
     if(!o||k==='puan'||o[k]==null||t[k]==null)return null;
     var a=Number(t[k])||0,b=Number(o[k])||0,fark=a-b,oran=k==='eslesme_orani',deger;
     if(!fark)return h('dd',{class:'ck-kpi__degisim',text:T('Önceki dönemle aynı','Same as previous period')});
-    if(oran){var p=Math.round(Math.abs(fark)*1000)/10;deger=f(T('{n} puan','{n} pts'),{n:p.toLocaleString(LOC)})}
+    if(oran){var p=Math.round(Math.abs(fark)*1000)/10;deger=f(T('{n} yüzde puan','{n} pts'),{n:p.toLocaleString(LOC)})}
     else if(b>0)deger=yuzde(Math.abs(fark)/b);else deger=sayi(Math.abs(fark));
     return h('dd',{class:'ck-kpi__degisim'},h('span',{class:'ck-kpi__yon ck-kpi__yon--'+(fark>0?'artis':'azalis'),text:(fark>0?'↑ +':'↓ −')+deger}),
       T('önceki döneme göre','vs previous period'))}
