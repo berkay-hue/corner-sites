@@ -67,14 +67,21 @@ function cipKur(o = {}) {
   const ikonDugme = (ad, et, fn) => dugme("cb-ikon-d", et, fn);
   const CIP = [];
   const kaynak = fonk("normAlan") + fonk("cipAlan");
+  // fare basma bayrağı + bırakma kuyruğu (gerçek kodda window mouseup yakalaması); durumYaz sayacı (S.bot + bağlı R.ust iken)
+  const birakKuyruk = [];
+  const durum = { n: 0 };
   const cipAlan = new Function("d", "h", "dugme", "ikonDugme", "bosalt", "dby", "f", "T", "doluMetin", "ALAN_RE", "LOC", "kaydetAlan", "CIP", "odakKayip", "yid",
+    "BAS", "birakta", "S", "R", "durumYaz",
     `${kaynak}; return cipAlan;`)(DOC, h, dugme, ikonDugme, (e) => { e.children = []; return e; }, () => {}, fF, (tr) => tr, () => "dolu", ALAN_RE, "tr-TR",
-    () => {}, CIP, () => true, (p) => "cb-" + p);
+    () => {}, CIP, () => true, (p) => "cb-" + p,
+    BAS, (fn) => birakKuyruk.push(fn), { bot: o.editor ? { id: 1 } : null }, { ust: { isConnected: true } }, () => { durum.n++; });
   let liste = o.ilk ? o.ilk.slice() : [];
   const cagri = { yaz: 0, gecersiz: 0 };
   const c = cipAlan({ etiket: "Alan", max: o.max || 10, maxUz: 253, alanAdi: !!o.alanAdi, al: () => liste, yaz: (l) => { liste = l; cagri.yaz++; }, gecersiz: o.gecersiz === false ? null : () => { cagri.gecersiz++; } });
-  return { c, CIP, cagri, liste: () => liste };
+  const birak = () => birakKuyruk.splice(0).forEach((fn) => fn());
+  return { c, CIP, cagri, liste: () => liste, birak, durum };
 }
+const BAS = { an: false };
 
 test("Y1 / A-08/1: çip alanında yazılıp bırakılan değer blur'da eklenir; odak geri çekilmez, girdi boşalır", () => {
   const { c, cagri, liste } = cipKur({ alanAdi: true });
@@ -155,6 +162,65 @@ test("Y1: çip alanı CIP kaydına girer; Kaydet/otomatik kayıt öncesi bekleye
   assert.match(JS, /ALAN=\{\};CIP=\[\];R=\{durumlar:\[\],kaydetler:\[\]\};/);
 });
 
+test("inceleme 1-2: fare / dokunma ile çıkışta çip bırakmada (mouseup) eklenir — basma anında kayma tıkı boşa çıkarmaz", () => {
+  const { c, liste, birak } = cipKur({ alanAdi: true });
+  const olustur = new El("button");
+  c.inp.focus(); c.inp.value = "ornek.com";
+  BAS.an = true; olustur.focus(); c.inp.yay("blur", { relatedTarget: olustur });
+  assert.deepEqual(liste(), [], "basma anında eklenmez (liste görünmez, düğme kaymaz)");
+  BAS.an = false; birak();
+  assert.deepEqual(liste(), ["ornek.com"], "bırakınca eklendi");
+  assert.equal(DOC.activeElement, olustur, "odak basılan düğmede");
+  // geçersiz değer: bırakmada hata alanın altında, yazı girdide
+  c.inp.value = "gecersiz alan"; c.inp.focus(); BAS.an = true; olustur.focus(); c.inp.yay("blur", { relatedTarget: olustur }); BAS.an = false; birak();
+  assert.equal(c.hata.textContent, "Geçerli bir alan adı yaz, ör. ornek.com"); assert.equal(c.inp.value, "gecersiz alan");
+  // fareyle bir çipin Kaldır düğmesine basılıyorsa ekleme yok (çip listesi yeniden çizilip tık kaybolmasın)
+  const t = cipKur({ ilk: ["kargo"] });
+  const x = t.c.kok.querySelectorAll("button").find((b) => b.textContent.startsWith("Kaldır"));
+  t.c.inp.value = "iade"; BAS.an = true; x.focus(); t.c.inp.yay("blur", { relatedTarget: x }); BAS.an = false; t.birak();
+  assert.deepEqual(t.liste(), ["kargo"]); assert.equal(t.c.inp.value, "iade", "yazı girdide kalır, Kaydet / İleri öncesi eklenir");
+  // gerçek kod: basma bayrağı yakalama aşamasında, bırakma mouseup / pointercancel / dragend (tek sefer)
+  assert.match(JS, /var BAS=\{an:false\};\n  d\.addEventListener\('mousedown',function\(\)\{BAS\.an=true;setTimeout\(function\(\)\{BAS\.an=false\},0\)\},true\);/);
+  assert.match(fonk("birakta"), /var olaylar=\['mouseup','pointercancel','dragend'\]/);
+  assert.match(fonk("cipAlan"), /if\(BAS\.an\)\{if\(!icerde\)birakta\(function\(\)\{cikistaEkle\(-1\)\}\);return\}/);
+});
+
+test("inceleme 3: çip girdisinde yazı boş ↔ dolu geçişinde durum yazılır (her tuşta değil); eklenince sıfırlanır", () => {
+  const { c, durum } = cipKur({ alanAdi: true, editor: true });
+  c.inp.value = "y"; c.inp.yay("input"); assert.equal(durum.n, 1);
+  c.inp.value = "ye"; c.inp.yay("input"); assert.equal(durum.n, 1, "aynı durumda yeniden okunmaz");
+  c.inp.value = ""; c.inp.yay("input"); assert.equal(durum.n, 2);
+  c.inp.value = "yeni.com"; c.inp.yay("input"); assert.equal(durum.n, 3);
+  assert.equal(c.ekleIt(true), true);
+  c.inp.value = "b"; c.inp.yay("input"); assert.equal(durum.n, 4, "eklemeden sonra yeni yazı yine durumu günceller");
+  const s = cipKur({ alanAdi: true });
+  s.c.inp.value = "y"; s.c.inp.yay("input"); assert.equal(s.durum.n, 0, "sihirbazda (S.bot yok) durum satırı yok");
+  // sekme gizlenince odaktaki yazı da eklenir, sonra kaydedilir
+  assert.match(JS, /d\.addEventListener\('visibilitychange',function\(\)\{\n    if\(d\.visibilityState!=='hidden'\|\|!S\.bot\|\|KZ\.durdu\)return;\n    if\(cipBekliyor\(\)\)cipBekleyen\(true\);\n    if\(kirli\(\)\)kaydet\(false\);\n  \}\);/);
+  const cb = new Function("CIP", fonk("cipBekliyor") + " return cipBekliyor;");
+  assert.equal(cb([{ inp: { isConnected: true, value: "  " } }])(), false);
+  assert.equal(cb([{ inp: { isConnected: false, value: "a" } }, { inp: { isConnected: true, value: "a" } }])(), true);
+  assert.equal(cb([{ inp: { isConnected: false, value: "a" } }])(), false);
+});
+
+test("inceleme 4: geçersiz çip yazısı varken sekme değişmez (yazı sessizce silinmez), odak hatalı alana", () => {
+  const cagri = [];
+  const kur = (gh, sekme = "kanallar") => new Function("S", "cipBekleyen", "alanHata", fonk("sekmeBirak") + " return sekmeBirak;")({ sekme }, () => gh, (...a) => cagri.push(a));
+  assert.equal(kur([])("cevaplar"), true);
+  const inp = new El("input"), he = new El("p"); he.textContent = "Geçerli bir alan adı yaz, ör. ornek.com";
+  assert.equal(kur([{ inp, hata: he }])("cevaplar"), false);
+  assert.deepEqual(cagri[0], [inp, he, "Geçerli bir alan adı yaz, ör. ornek.com"]);
+  assert.equal(kur([{ inp, hata: he }], "cevaplar")("cevaplar"), true, "aynı sekme: engel yok");
+  assert.match(JS, /b\.addEventListener\('click',function\(\)\{if\(sekmeBirak\(s\.d\)\)sekmeSec\(s\.d,true,true\)\}\);/);
+  assert.match(JS, /e\.preventDefault\(\);if\(!sekmeBirak\(SEKMELER\[j\]\.d\)\)return;sekmeSec\(SEKMELER\[j\]\.d,false,true\);/);
+});
+
+test("inceleme 9: ≥769'da 409 uyarısı yapışkan kartı uzattığında scroll-padding artar", () => {
+  const genis = medya("(min-width:769px)");
+  assert.match(genis, /html:has\(\.cb-ust\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ 112px\)\}/);
+  assert.match(genis, /html:has\(\.cb-ust \.cb-cakisma\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ 300px\)\}/);
+});
+
 test("A-03/4: sihirbaz hatası formun dibindeki p[role=alert] değil, alanın hata satırında; aria-invalid + odak", () => {
   const sih = fonk("sihirbaz");
   assert.doesNotMatch(sih, /class:'alan-hata',role:'alert'/);
@@ -182,7 +248,7 @@ test("B-7/1: 409'da üst kartta ck-uyari--hata + kod + tek eylem 'Son hâlini y�
   const cc = fonk("cakismaCiz");
   assert.match(cc, /R\.cakisma=h\('div',\{class:'ck-uyari ck-uyari--hata cb-cakisma',role:'alert',id:uid_\},ik,/);
   assert.match(cc, /ik\.setAttribute\('class','cb-ikon ck-ikon'\)/);
-  assert.match(cc, /h\('p',\{class:'ck-uyari__baslik',text:T\('Bu bot başka bir sekmede değişti','This bot changed in another tab'\)\}\)/);
+  assert.match(cc, /h\('p',\{class:'ck-uyari__baslik',id:R\.cakismaBas,text:T\('Bu bot başka bir sekmede değişti','This bot changed in another tab'\)\}\)/);
   assert.match(cc, /h\('p',\{class:'ck-durum__kod',text:T\('Kod: 409 · cakisma','Code: 409 · cakisma'\)\}\)/);
   assert.match(cc, /R\.cakismaB=dugme\('btn-cizgi btn-kucuk',T\('Son hâlini yükle','Load the latest version'\),function\(\)\{sonHaliYukle\(\)\},\{ik:'yenile'\}\)/);
   assert.equal((cc.match(/dugme\(/g) || []).length, 1, "tek eylem");
@@ -191,14 +257,17 @@ test("B-7/1: 409'da üst kartta ck-uyari--hata + kod + tek eylem 'Son hâlini y�
   // Kaydet: aria-disabled + aria-describedby uyarıya
   const dy = fonk("durumYaz");
   assert.match(dy, /var ck=KZ\.son==='cakisma';\n    cakismaCiz\(ck\);/);
-  assert.match(dy, /b\.setAttribute\('aria-disabled',\(KZ\.ucuyor&&KZ\.son!=='eksik'\)\|\|ck\?'true':'false'\);\n      if\(R\.cakisma\)dby\(b,R\.cakisma\.id,ck\);/);
+  assert.match(dy, /b\.setAttribute\('aria-disabled',\(KZ\.ucuyor&&KZ\.son!=='eksik'\)\|\|ck\?'true':'false'\);\n      if\(b\.dataset\.durum\)dby\(b,b\.dataset\.durum,!ck\);\n      if\(R\.cakismaBas\)dby\(b,R\.cakismaBas,ck\);/,
+    "inceleme 8: çakışmada açıklama yalnız uyarı başlığı, durum satırı bağı kalkar");
+  assert.match(cc, /R\.cakismaBas=uid_\+'-bas';/);
+  assert.equal((JS.match(/'data-durum':d1\.id/g) || []).length + (JS.match(/'data-durum':d2Id/g) || []).length, 2, "iki Kaydet de kendi durum satırını bilir");
   // aria-disabled Kaydet'e basınca (kit yakalaması document'ta) pencere yakalaması uyarının düğmesine götürür
   assert.match(JS, /window\.addEventListener\('click',function\(e\)\{\n    if\(KZ\.son!=='cakisma'\|\|!R\.kaydetler\)return;[\s\S]*?setTimeout\(cakismaOdak,0\);\n  \},true\);/);
   // tek tık: botYukle(S.bot.id) — beforeunload bu eylemde atlanır, yüklenince odak seçili sekmede
   const sh = fonk("sonHaliYukle");
   assert.match(sh, /KZ\.birak=true;clearTimeout\(KZ\.t\);\n    botYukle\(S\.bot\.id,function\(\)\{var x=R\.sekmeler&&R\.sekmeler\.querySelector\('\[aria-selected="true"\]'\);if\(x\)x\.focus\(\)\}\)/);
   assert.match(JS, /window\.addEventListener\('beforeunload',function\(e\)\{if\(api\.ORNEK\|\|KZ\.birak\)return;/);
-  assert.match(fonk("botYukle"), /KZ\.durdu=false;KZ\.son='';KZ\.kayitZaman=0;KZ\.birak=false;KZ\.eksik=0;[\s\S]*editorCiz\(\);\n      if\(sonra\)sonra\(\);/);
+  assert.match(fonk("botYukle"), /KZ\.durdu=false;KZ\.son='';KZ\.kayitZaman=0;KZ\.birak=false;KZ\.eksik=0;KZ\.sorun=false;[\s\S]*editorCiz\(\);\n      if\(sonra\)sonra\(\);/);
   // kartta durum satırı yerine uyarı
   assert.match(KURAL, /\.cb-ust:has\(\.cb-cakisma\) \.cb-durum-ust\{display:none\}/);
   assert.match(KURAL, /\.cb-kok \.cb-cakisma\{margin:0\}/);
@@ -206,19 +275,35 @@ test("B-7/1: 409'da üst kartta ck-uyari--hata + kod + tek eylem 'Son hâlini y�
 
 test("B-7/1: beforeunload — çakışmada 'Son hâlini yükle' sonrası uyarı çıkmaz, sıradan kirli durumda çıkar", () => {
   const satir = JS.match(/window\.addEventListener\('beforeunload',(function\(e\)\{[^\n]*\})\);/)[1];
-  const kur = (KZ, kirli) => new Function("api", "KZ", "S", "kirli", `return ${satir};`)({ ORNEK: false }, KZ, { bot: { id: 1 } }, () => kirli);
+  const kur = (KZ, kirli, cip = false) => new Function("api", "KZ", "S", "kirli", "cipBekliyor", `return ${satir};`)({ ORNEK: false }, KZ, { bot: { id: 1 } }, () => kirli, () => cip);
   const ev = () => { const e = { varsayilan: false, preventDefault() { this.varsayilan = true; }, returnValue: null }; return e; };
   let e = ev(); kur({ ucuyor: false, birak: false }, true)(e); assert.equal(e.varsayilan, true);
   e = ev(); kur({ ucuyor: false, birak: true }, true)(e); assert.equal(e.varsayilan, false);
+  // inceleme 3: yalnız çip girdisinde eklenmemiş yazı varken de uyarır
+  e = ev(); kur({ ucuyor: false, birak: false }, false, true)(e); assert.equal(e.varsayilan, true);
+  e = ev(); kur({ ucuyor: false, birak: false }, false, false)(e); assert.equal(e.varsayilan, false);
 });
 
 test("B-7/3: durum '{n} alan eksik' (sayı dile bağlı, EN tekil/çoğul) + Göster btn-cizgi btn-kucuk; dar telefonda ayrı tam satır", () => {
-  const kur = (EN, KZ) => new Function("KZ", "T", "f", "sayi", "kirli", fonk("durumMetni") + " return durumMetni;")(KZ, (tr, en) => (EN ? en : tr), fF, sayiF(EN ? "en-US" : "tr-TR"), () => true);
+  const kur = (EN, KZ, kirli = true, cip = false) => new Function("KZ", "T", "f", "sayi", "kirli", "cipBekliyor", fonk("durumMetni") + " return durumMetni;")(KZ, (tr, en) => (EN ? en : tr), fF, sayiF(EN ? "en-US" : "tr-TR"), () => kirli, () => cip);
   assert.deepEqual(kur(false, { son: "eksik", eksik: 3 })(), { m: "Kaydedilmedi: 3 alan eksik", t: "hata", goster: true });
   assert.equal(kur(false, { son: "eksik", eksik: 0 })().m, "Kaydedilmedi: 1 alan eksik", "sunucu invalid → en az 1");
   assert.equal(kur(true, { son: "eksik", eksik: 1 })().m, "Not saved: 1 field needs attention");
   assert.equal(kur(true, { son: "eksik", eksik: 2 })().m, "Not saved: 2 fields need attention");
-  assert.match(fonk("kaydet"), /if\(j\.error==='invalid'\)\{KZ\.son='eksik';KZ\.eksik=1;/);
+  assert.match(fonk("kaydet"), /if\(j\.error==='invalid'\)\{KZ\.son='eksik';KZ\.eksik=1;KZ\.sorun=\(j\.neden\|\|'bos'\)!=='bos';/);
+  // inceleme 6: biçim / uzunluk / geçersiz çip yazısı "eksik" değil "düzelt"
+  assert.equal(kur(false, { son: "eksik", eksik: 1, sorun: true })().m, "Kaydedilmedi: 1 alanı düzelt");
+  assert.equal(kur(false, { son: "eksik", eksik: 2, sorun: true })().m, "Kaydedilmedi: 2 alanı düzelt");
+  assert.equal(kur(true, { son: "eksik", eksik: 2, sorun: true })().m, "Not saved: 2 fields need attention");
+  assert.match(fonk("kaydet"), /KZ\.sorun=cipH\.length>0\|\|hl\.some\(function\(x\)\{return x\.neden!=='bos'\}\);durumYaz\(\);/);
+  // inceleme 3: değişiklik yokken çip girdisinde bekleyen yazı "Kaydedilmemiş değişiklik"
+  assert.deepEqual(kur(false, { son: "" }, false, true)(), { m: "Kaydedilmemiş değişiklik", t: "kirli" });
+  assert.equal(kur(false, { son: "" }, false, false)().m, "Tüm değişiklikler kayıtlı");
+  // inceleme 5: çakışmada durum metni görsel (aria-hidden; uyarı okunur) + alt çubukta "Son hâlini yükle"
+  assert.deepEqual(kur(false, { son: "cakisma" })(), { m: "Kaydedilmedi: bot başka sekmede değişti", t: "hata", gizli: true, yukle: true });
+  const dy = fonk("durumYaz");
+  assert.match(dy, /el\.appendChild\(x\.gizli\?h\('span',\{'aria-hidden':'true',text:x\.m\}\):d\.createTextNode\(x\.m\)\);/);
+  assert.match(dy, /if\(x\.yukle\)el\.appendChild\(dugme\('btn-cizgi btn-kucuk cb-goster',T\('Son hâlini yükle','Load the latest version'\),function\(\)\{sonHaliYukle\(\)\},\{ik:'yenile'\}\)\);/);
   assert.match(fonk("durumYaz"), /dugme\('btn-cizgi btn-kucuk cb-goster',T\('Göster','Show'\),function\(\)\{kaydet\(true\)\}\)/);
   assert.doesNotMatch(JS, /btn-metin btn-kucuk cb-goster/);
   assert.doesNotMatch(KURAL, /\.cb-goster\{min-height:auto/, "çıplak metin düğme küçültmesi kalktı");
@@ -258,10 +343,10 @@ test("C3 notu: lead durumu değişince seçici disabled olmaz (odak body'ye dü�
   assert.match(JS, /\.then\(function\(r\)\{sel\.removeAttribute\('aria-disabled'\);sel\.removeAttribute\('aria-busy'\);sel\.removeAttribute\('data-bekle'\);/);
 });
 
-test("?v: chatbot.css f25 ve chatbot.js f28, TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f26 ve chatbot.js f29, TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f25"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f28"'));
-    assert.ok(!h.includes("chatbot.css?v=f24") && !h.includes("chatbot.js?v=f27"));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f26"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f29"'));
+    assert.ok(!/chatbot\.css\?v=f2[45]"/.test(h) && !/chatbot\.js\?v=f2[78]"/.test(h));
   }
 });

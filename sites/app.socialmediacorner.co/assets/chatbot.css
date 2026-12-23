@@ -162,6 +162,8 @@
 .btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 @media (min-width:769px){
   html:has(.cb-ust){scroll-padding-top:calc(var(--st-ust) + 112px)}
+  /* C4 inceleme 9: 409 uyarısı yapışkan kartı ~140 px uzatır (1280×800: kart altı 334 px); kaydırılan alan kartın altında kalmasın */
+  html:has(.cb-ust .cb-cakisma){scroll-padding-top:calc(var(--st-ust) + 300px)}
   .cb-kok .cb-ust{position:sticky;top:calc(var(--st-ust) + var(--s4));z-index:var(--ck-z-yapiskan)}
   .cb-ust::before{content:"";position:absolute;left:-1px;right:-1px;bottom:100%;height:calc(var(--s4) + 2px);background:var(--bg)}
 }
