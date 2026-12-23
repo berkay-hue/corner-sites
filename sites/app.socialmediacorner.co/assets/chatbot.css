@@ -219,6 +219,12 @@
 .cb-diger-panel .ck-acilir__oge>span:not(.rozet-sayi){flex:1 1 auto}
 .cb-diger-panel .ck-acilir__oge>.cb-ikon{flex:none;color:var(--ink3)}
 .cb-diger-panel .ck-acilir__oge--tehlike>.cb-ikon{color:currentColor}
+/* C11 inceleme B1/B2: kitin tehlike rengi ve pasif öğe görünümü @layer kit içinde; studyo button{color:inherit} (katmansız) eziyordu
+   (aivideo.css .av-sahne-diger eşi). Pasif Yeni bot soluk + not-allowed, nedeni hemen altında kısa satır (metin hizasında) */
+.cb-diger-panel .ck-acilir__oge--tehlike:not([aria-disabled="true"]){color:var(--danger)}
+.cb-diger-panel .ck-acilir__oge[aria-disabled="true"]{color:var(--ink3);cursor:not-allowed}
+.cb-diger-panel .ck-acilir__oge[aria-disabled="true"]:hover{background:none}
+.cb-kok .cb-yeni-neden{margin:0;padding:0 var(--s3) var(--s2) calc(var(--s3) + var(--ikon-s) + var(--s2));color:var(--ink3);font:var(--cb-fi)}
 .cb-diger-panel .rozet-sayi{margin-inline-start:auto;font-variant-numeric:tabular-nums}
 @media (min-width:769px){.cb-dar-oge{display:none}}
 /* C1-5: Gelen'de kısayol gizli (segmentte zaten var); Tüm görünümünde seçicinin altında bağlam notu */
@@ -230,7 +236,19 @@
 .cb-kota-rozet{display:none;font-variant-numeric:tabular-nums}
 :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-kota-rozet:not([hidden]){display:inline-flex;align-self:center}
 :is(.cb-duzen-gelen,.cb-duzen-ist) :is(.cb-rozetler,.cb-serit-d){display:none}
-@media (min-width:769px){:is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust-2:has(.cb-durum-ust[data-tur=ok]){display:none}}
+/* C11 inceleme B4: ≥769 Gelen/İstatistik'te kart tek satır kalır, durum satırı açılıp kapanmaz (kayıtta yükseklik değişmez).
+   Satır kapları display:contents; durum Bot açık'ın solunda (anahtar ve Kaydet yerinde kalır). Değişiklik/hata varken durum kota
+   rozetinin yerini alır (aynı genişlikte sığar); kayıtlıyken görsel gizli ama ekran okuyucu "Kaydedildi"yi duyar (role=status kalır) */
+@media (min-width:769px){
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) :is(.cb-ust-1,.cb-ust-2){display:contents}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust>:not(.cb-ust-1,.cb-ust-2){flex:1 1 100%;order:3}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust-kaydet{order:1;margin-left:auto}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust-eylem{order:2}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust:has(.cb-durum-ust:not([data-tur=ok])) .cb-ust-eylem{margin-left:0}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust:has(.cb-durum-ust:not([data-tur=ok])) .cb-kota-rozet{display:none}
+  :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-ust-kaydet:has(.cb-durum-ust[data-tur=ok]){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+}
 /* C11 A-16/2: kilit/uyarı tek yerde, üst kartın altında; tek eylem "Planları gör" 44 px. A-16/1 anahtar etiketi nedenle birlikte */
 .cb-kok .cb-kilit-uyari{margin:0}
 .cb-kok .cb-plan-b{min-height:var(--dokunma)}
@@ -251,7 +269,7 @@
 .btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 @media (min-width:769px){
   /* C11 Y3: kartın gerçek yüksekliği (--cb-ust-h, ResizeObserver) + üst boşluk + nefes payı; kart iki/üç satıra kırılınca ya da 409
-     uyarısı eklenince (C4 inceleme 9) odaklanan öğe kartın altında kalmaz. JS yoksa eski sabit 112 px */
+     uyarısı eklenince (C4 inceleme 9) odaklanan öğe kartın altında kalmaz. JS yoksa yedek 96 px kart (toplam 16 + 96 + 12 = 124 px) */
   html:has(.cb-ust){scroll-padding-top:calc(var(--st-ust) + var(--s4) + var(--cb-ust-h,96px) + var(--s3))}
   .cb-kok .cb-ust{position:sticky;top:calc(var(--st-ust) + var(--s4));z-index:var(--ck-z-yapiskan)}
   .cb-ust::before{content:"";position:absolute;left:-1px;right:-1px;bottom:100%;height:calc(var(--s4) + 2px);background:var(--bg)}
@@ -647,6 +665,10 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:560px){.cb-gelen-ust .cb-seg-kap .segment{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:auto}
   .cb-kok .cb-gelen-ust .segment .secim label{flex-wrap:wrap;row-gap:var(--s0);white-space:normal;overflow-wrap:normal;text-wrap:balance;line-height:var(--ck-lh-13)}}
 @media (max-width:400px){.cb-kok .cb-gelen-ust .segment .secim label{padding:0 var(--s2)}}
+/* C11 inceleme B8: EN "All conversations" ≤560'ta görünür ad "All" (tam ad ekran okuyucuda), seçenek üç satıra çıkmaz */
+.cb-seg-kisa{display:none}
+@media (max-width:560px){.cb-kok .cb-seg-kisa{display:inline}
+  .cb-kok .cb-seg-uzun{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}}
 
 /* geniş kap (≥760px içerik): iki bölme yan yana, sabit yükseklik; liste ve mesajlar kendi içinde kayar */
 @container (min-width:760px){
@@ -666,6 +688,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
   .cb-kok .cb-durum-cip .segment .secim input:checked+label{outline:2px solid Highlight;outline-offset:-2px}
   .cb-avatar,.cb-avatar-kanal{border:1px solid CanvasText}
   .cb-gun::before,.cb-gun::after{background:CanvasText}
+  .cb-diger-panel .ck-acilir__oge[aria-disabled="true"]{color:GrayText} /* C11 inceleme B2: pasif Yeni bot fc'de de ayırt edilir */
 }
 .cb-lead-kutu dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1) var(--s4);margin:0}
 .cb-lead-kutu dt{color:var(--ink3);font:var(--cb-fi)}

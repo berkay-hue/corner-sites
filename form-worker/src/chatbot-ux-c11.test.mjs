@@ -69,9 +69,9 @@ function kur({ en = false, kota = null, botlar = [{ id: 1 }], bot = 1, sekme = "
     "function bosalt(e){e.children=[];e._text=''}",
     "var MODLAR=[{d:'hazir',ad:T('Hazır cevap','Quick replies')},{d:'ai',ad:'AI'},{d:'karma',ad:T('Karma','Mixed')}];",
     fonk("h"), fonk("ekle"), fonk("dby"), fonk("dugme"), fonk("anahtar"), fonk("sinirDisi"), fonk("limitDolu"),
-    fonk("digerMenu"), fonk("botAyarAc"), fonk("botLimitKilit"), fonk("kilitDurum"), fonk("kilitCiz"),
+    fonk("digerMenu"), fonk("botAyarAc"), fonk("botLimitKilit"), fonk("kilitDurum"), fonk("kilitCiz"), fonk("aktifEtiketYaz"),
     fonk("kotaOzet"), fonk("kotaRozetYaz"), fonk("seritOzetYaz"), fonk("ustBaglam"),
-    "return {digerMenu:digerMenu,kilitDurum:kilitDurum,kilitCiz:kilitCiz,kotaOzet:kotaOzet,kotaRozetYaz:kotaRozetYaz,seritOzetYaz:seritOzetYaz,ustBaglam:ustBaglam,anahtar:anahtar,dugme:dugme,h:h};"].join("\n");
+    "return {digerMenu:digerMenu,kilitDurum:kilitDurum,kilitCiz:kilitCiz,aktifEtiketYaz:aktifEtiketYaz,kotaOzet:kotaOzet,kotaRozetYaz:kotaRozetYaz,seritOzetYaz:seritOzetYaz,ustBaglam:ustBaglam,anahtar:anahtar,dugme:dugme,h:h};"].join("\n");
   const ikon = (ad) => { const s = new El("svg"); s.className = "cb-ikon"; s.setAttribute("data-ikon", ad); return s; };
   const ALAN = { ad: { i: new El("input") } };
   const fn = new Function("d", "T", "ikon", "api", "S", "R", "PLANLAR", "sayi", "ALAN", "onayla", "botSil", "tumAc", "sihirbaz", "kirli", "kaydet",
@@ -105,13 +105,16 @@ test("B-0/1: ⋯ Diğer kit ck-acilir + data-ck-acilir-liste; öğeler Yeni bot,
     assert.equal(s.R.digerB, b);
     assert.equal(pan.className, "ck-acilir__panel cb-diger-panel");
     assert.equal(pan.hidden, true);
-    const ul = pan.children[0];
-    assert.equal(ul.tagName, "UL"); assert.equal(ul.className, "ck-acilir__liste");
+    // kit §8 kalıbı (inceleme B6): iki ul.ck-acilir__liste arasında hr.ck-acilir__ayrac; listelerde yalnız li
+    assert.deepEqual(pan.children.map((x) => x.tagName + "." + x.className), ["UL.ck-acilir__liste", "HR.ck-acilir__ayrac", "UL.ck-acilir__liste"]);
+    const [ul, , ul2] = pan.children;
     assert.equal(ul.getAttribute("aria-label"), en ? "Bot actions" : "Bot işlemleri");
-    const li = ul.children;
-    assert.deepEqual(li.map((x) => x.className), ["cb-dar-oge", "cb-dar-oge cb-tum-oge", "", "ck-acilir__ayrac", ""]);
-    assert.equal(li[3].getAttribute("role"), "separator");
-    const oge = li.filter((x) => x.children.length).map((x) => x.children[0]);
+    const li = [...ul.children, ...ul2.children];
+    assert.ok(li.every((x) => x.tagName === "LI"));
+    assert.deepEqual(li.map((x) => x.className), ["cb-dar-oge", "cb-dar-oge cb-tum-oge", "", ""]);
+    // pasif Yeni bot'un görünür neden satırı öğenin hemen altında, başta gizli
+    assert.equal(li[0].children[1], s.R.yeniNeden); assert.equal(s.R.yeniNeden.className, "cb-yeni-neden"); assert.equal(s.R.yeniNeden.hidden, true);
+    const oge = li.map((x) => x.children[0]);
     assert.ok(oge.every((x) => x.tagName === "BUTTON" && x.getAttribute("type") === "button" && x.classList.contains("ck-acilir__oge")));
     assert.deepEqual(oge.map((x) => x.textContent), en ? ["New bot", "All conversations", "Bot settings…", "Delete bot"] : ["Yeni bot", "Tüm konuşmalar", "Bot ayarları…", "Botu sil"]);
     assert.deepEqual(oge.map((x) => x.children[0].getAttribute("data-ikon")), ["arti", "sohbet", "ayar", "cop"]);
@@ -126,7 +129,7 @@ test("B-0/1: ⋯ Diğer kit ck-acilir + data-ck-acilir-liste; öğeler Yeni bot,
 
 test("B-0/1 / B-1/5: Botu sil Cevaplar'ın dibinden menüye taşındı; aynı onay metni, odak tetikleyiciye (Diğer) döner", () => {
   const s = kur(); const m = s.digerMenu();
-  const sil = m.children[1].children[0].children[4].children[0];
+  const sil = m.children[1].children[2].children[0].children[0];
   sil.click();
   assert.equal(s.k.onay.length, 1);
   const o = s.k.onay[0];
@@ -265,13 +268,16 @@ test("A-16/2: Yeni bot (kart + menü) devre dışıyken aria-disabled + nedeni u
     assert.equal(s.R.kilit.children[0].children[1].children[1].textContent, en
       ? "Bot limit on your plan: 3. To add a new bot, upgrade your plan or delete one."
       : "Planın en çok 3 bota izin veriyor. Yeni bot eklemek için planını yükselt ya da bir botu sil.");
-    for (const y of [s.R.yeniB, s.R.yeniM]) {
-      assert.equal(y.getAttribute("aria-disabled"), "true");
-      assert.equal(y.getAttribute("aria-describedby"), "cb-kilit-b cb-kilit-m");
-    }
+    for (const y of [s.R.yeniB, s.R.yeniM]) assert.equal(y.getAttribute("aria-disabled"), "true");
+    // kart düğmesi uyarıya, menü öğesi hemen altındaki görünür neden satırına (+ uyarının ayrıntısı) bağlı (inceleme B2)
+    const yn = s.R.yeniNeden;
+    assert.equal(yn.hidden, false); assert.equal(yn.textContent, en ? "You've reached your bot limit" : "Bot sınırın doldu");
+    assert.equal(s.R.yeniB.getAttribute("aria-describedby"), "cb-kilit-b cb-kilit-m");
+    assert.equal(s.R.yeniM.getAttribute("aria-describedby"), yn.id + " cb-kilit-m");
     s.R.yeniM.click(); assert.equal(s.k.sihirbaz, 0, "devre dışı: sihirbaz açılmaz");
     s.S.kota = KOTA; s.kilitCiz();
     for (const y of [s.R.yeniB, s.R.yeniM]) { assert.ok(!y.hasAttribute("aria-disabled")); assert.ok(!y.hasAttribute("aria-describedby")); }
+    assert.equal(yn.hidden, true);
     s.R.yeniM.click(); assert.equal(s.k.sihirbaz, 1);
   }
 });
@@ -375,13 +381,85 @@ test("iskelet: ≤768 üst kart 118 px, şerit tek satırlık özet (46 px); öl
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f35, chatbot.js f38 (C11 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f36, chatbot.js f39 (C11 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f35"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f38" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f36"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f39" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-4])"|chatbot\.js\?v=f(2\d|3[0-7])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-5])"|chatbot\.js\?v=f(2\d|3[0-8])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }
+});
+
+/* ---------- inceleme düzeltmeleri (B1–B8, B10) ---------- */
+test("inceleme B1/B2: menüde Botu sil tehlike renginde (studyo button{color:inherit} ezmez); pasif öğe soluk, not-allowed, fc'de GrayText", () => {
+  assert.match(KURAL, /\.cb-diger-panel \.ck-acilir__oge--tehlike:not\(\[aria-disabled="true"\]\)\{color:var\(--danger\)\}/);
+  assert.match(KURAL, /\.cb-diger-panel \.ck-acilir__oge\[aria-disabled="true"\]\{color:var\(--ink3\);cursor:not-allowed\}/);
+  assert.match(KURAL, /\.cb-diger-panel \.ck-acilir__oge\[aria-disabled="true"\]:hover\{background:none\}/);
+  assert.match(medya("(forced-colors:active)"), /\.cb-diger-panel \.ck-acilir__oge\[aria-disabled="true"\]\{color:GrayText\}/);
+  assert.match(KURAL, /\.cb-kok \.cb-yeni-neden\{margin:0;/);
+});
+
+test("inceleme B7: sınır dışı bot seçiliyken Yeni bot uyarıya değil (botun neden çalışmadığını anlatır) kendi neden satırına bağlı", () => {
+  for (const [, en] of DIL) {
+    const s = ust(kur({ en, kota: { ...KOTA, bot: { used: 2, limit: 1 } }, botlar: [{ id: 1 }, { id: 2 }], bot: 2 }));
+    s.kilitCiz();
+    assert.equal(s.R.kilit.children[0].getAttribute("data-kilit"), "sinir");
+    const yn = s.R.yeniNeden;
+    assert.equal(yn.textContent, en ? "You've reached your bot limit" : "Bot sınırın doldu");
+    for (const y of [s.R.yeniB, s.R.yeniM]) { assert.equal(y.getAttribute("aria-disabled"), "true"); assert.equal(y.getAttribute("aria-describedby"), yn.id); }
+    // deneme bitti: uyarı nedeni anlatır, kart düğmesi ona bağlı; menü satırı "Deneme süren bitti"
+    const d = ust(kur({ en, kota: { ...KOTA, deneme_bitti: true } })); d.kilitCiz();
+    assert.equal(d.R.yeniB.getAttribute("aria-describedby"), "cb-kilit-b");
+    assert.equal(d.R.yeniM.getAttribute("aria-describedby"), d.R.yeniNeden.id);
+    assert.equal(d.R.yeniNeden.textContent, en ? "Your trial has ended" : "Deneme süren bitti");
+  }
+});
+
+test("inceleme B3: içerik değişmeyince uyarı düğümü yeniden çizilmez (role=status yeniden okunmaz); değişince çizilir", () => {
+  const s = ust(kur({ kota: { ...KOTA, deneme_bitti: true } }));
+  s.kilitCiz(); const u = s.R.kilit.children[0];
+  s.kilitCiz(); s.kilitCiz();
+  assert.equal(s.R.kilit.children.length, 1); assert.equal(s.R.kilit.children[0], u, "aynı düğüm");
+  s.S.kota = { ...KOTA, uyari: "dolu" }; s.kilitCiz();
+  assert.notEqual(s.R.kilit.children[0], u); assert.equal(s.R.kilit.children[0].getAttribute("data-kilit"), "ai-dolu");
+  s.S.kota = KOTA; s.kilitCiz();
+  assert.equal(s.R.kilit.hidden, true); assert.equal(s.R.kilit.children.length, 0);
+});
+
+test("inceleme B5: kilitliyken anahtar kapatılınca etiket 'Bot açık' (ek yalnız açıkken); açılınca ek geri gelir; aria-describedby kalır", () => {
+  for (const [, en] of DIL) {
+    const s = ust(kur({ en, kota: { ...KOTA, deneme_bitti: true } })); s.kilitCiz();
+    const ad = s.R.aktif.querySelector(".cb-anahtar-ad");
+    s.R.aktif.girdi.checked = false; s.aktifEtiketYaz();
+    assert.equal(ad.textContent, en ? "Bot on" : "Bot açık");
+    assert.ok(!s.R.aktif.classList.contains("cb-anahtar-kilit"));
+    assert.equal(s.R.aktif.girdi.getAttribute("aria-describedby"), "cb-kilit-b");
+    s.R.aktif.girdi.checked = true; s.aktifEtiketYaz();
+    assert.equal(ad.textContent, en ? "Bot on · not running right now" : "Bot açık · şu an çalışmıyor");
+  }
+  assert.match(fonk("ustCiz"), /anahtar\(T\('Bot açık','Bot on'\),!!b\.aktif,function\(v\)\{S\.tas\.aktif=v;aktifEtiketYaz\(\);degisti\(\)\}\)/);
+});
+
+test("inceleme B4: ≥769 Gelen/İstatistik'te kart tek satır; durum satırı gizlenip açılmaz, Bot açık'ın solunda; kayıtlıyken görsel gizli (role=status kalır)", () => {
+  assert.doesNotMatch(KURAL, /\.cb-ust-2:has\(\.cb-durum-ust\[data-tur=ok\]\)\{display:none\}/);
+  const G = ":is\\(\\.cb-duzen-gelen,\\.cb-duzen-ist\\) ";
+  assert.match(GENIS, new RegExp(G + "\\.cb-ust\\{display:flex;flex-wrap:wrap;"));
+  assert.match(GENIS, new RegExp(G + ":is\\(\\.cb-ust-1,\\.cb-ust-2\\)\\{display:contents\\}"));
+  assert.match(GENIS, new RegExp(G + "\\.cb-ust-kaydet\\{order:1;margin-left:auto\\}"));
+  assert.match(GENIS, new RegExp(G + "\\.cb-ust:has\\(\\.cb-durum-ust:not\\(\\[data-tur=ok\\]\\)\\) \\.cb-kota-rozet\\{display:none\\}"));
+  // görsel gizli (display:none değil): canlı bölge erişilebilirlik ağacında kalır
+  assert.match(GENIS, new RegExp(G + "\\.cb-ust-kaydet:has\\(\\.cb-durum-ust\\[data-tur=ok\\]\\)\\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\\(50%\\)"));
+  assert.doesNotMatch(GENIS, /:is\(\.cb-duzen-gelen,\.cb-duzen-ist\) (?:\.cb-ust-2|\.cb-ust-kaydet|\.cb-durum-ust)[^{\s]*\{display:none\}/);
+});
+
+test("inceleme B8/B10: EN ≤560 'All' kısa adı (tam ad ekran okuyucuda); başlıklarda nokta yok (deneme cümlesi aynen)", () => {
+  assert.match(JS, /\{d:'tum',ad:T\('Tüm konuşmalar','All conversations'\),kisa:EN\?'All':null,rozet:R\.tumGorR\}/);
+  assert.match(fonk("segment"), /h\('span',\{class:'cb-seg-uzun',text:x\.ad\}\),h\('span',\{class:'cb-seg-kisa','aria-hidden':'true',text:x\.kisa\}\)/);
+  assert.match(KURAL, /\.cb-seg-kisa\{display:none\}/);
+  assert.match(medya("(max-width:560px)"), /\.cb-kok \.cb-seg-kisa\{display:inline\}/);
+  assert.match(medya("(max-width:560px)"), /\.cb-kok \.cb-seg-uzun\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
+  assert.equal(kur({ kota: { ...KOTA, uyari: "az" } }).kilitDurum().b, "AI cevap hakkın azalıyor");
+  assert.equal(kur({ en: true, kota: { ...KOTA, uyari: "az" } }).kilitDurum().b, "You are running low on AI replies");
 });

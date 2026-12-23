@@ -722,7 +722,8 @@ window.smcBotBasla=function(api){
       var id=yid('g');
       var inp=h('input',{type:'radio',name:ad,id:id,value:x.d,checked:x.d===secili});
       inp.addEventListener('change',function(){if(inp.checked)fn(x.d)});
-      var lb=h('label',{'for':id},x.ad);
+      /* C11 inceleme B8: kısa ad (x.kisa) ≤560'ta görünür, tam ad ekran okuyucuya kalır (görünür ad tam adın başı: WCAG 2.5.3) */
+      var lb=x.kisa?h('label',{'for':id},h('span',{class:'cb-seg-uzun',text:x.ad}),h('span',{class:'cb-seg-kisa','aria-hidden':'true',text:x.kisa})):h('label',{'for':id},x.ad);
       if(x.rozet)lb.appendChild(x.rozet);
       s.appendChild(h('span',{class:'secim'},inp,lb));
     });
@@ -1262,7 +1263,7 @@ window.smcBotBasla=function(api){
       if(kirli())kaydet(true).then(function(ok){if(ok)git()});else git();
     };
     R.yeniB=dugme('btn-cizgi cb-yeni-b',T('Yeni bot','New bot'),yeniFn,{ik:'arti'});
-    var akt=anahtar(T('Bot açık','Bot on'),!!b.aktif,function(v){S.tas.aktif=v;degisti()});
+    var akt=anahtar(T('Bot açık','Bot on'),!!b.aktif,function(v){S.tas.aktif=v;aktifEtiketYaz();degisti()});
     R.aktif=akt;
     var d2Id=yid('durum');
     var k2=dugme('btn-ana cb-kaydet-ust',T('Kaydet','Save'),function(){kaydet(true)},{'aria-describedby':d2Id,'data-durum':d2Id,'data-birincil':''});R.kaydetler.push(k2);
@@ -1294,8 +1295,8 @@ window.smcBotBasla=function(api){
     R.digerB=btn;
     function oge(ik,metin,fn,cls){var x=h('button',{type:'button',class:'ck-acilir__oge'+(cls?' '+cls:'')},ikon(ik),h('span',{text:metin}));
       x.addEventListener('click',function(e){if(!api.bosMu(x))fn(x,e)});return x}
-    /* devre dışı Yeni bot (aria-disabled): kit tıklamayı yakalama aşamasında durdurur, menü açık ve odak öğede kalır; neden
-       aria-describedby ile üst kartın altındaki uyarı (kilitCiz) */
+    /* devre dışı Yeni bot (aria-disabled): kit tıklamayı yakalama aşamasında durdurur, menü açık ve odak öğede kalır; neden öğenin
+       altındaki görünür satırda ve aria-describedby ile okunur (kilitCiz) */
     R.yeniM=oge('arti',T('Yeni bot','New bot'),function(){
       if(botLimitKilit())return;
       var git=function(){sihirbaz(true)};
@@ -1306,10 +1307,13 @@ window.smcBotBasla=function(api){
     var sil=oge('cop',T('Botu sil','Delete bot'),function(){
       onayla(f(T('“{a}” botunu sil?','Delete “{a}”?'),{a:botAdi(S.tas)}),T('Bot, konuşmaları ve lead\'leri kalıcı olarak silinir. Sitendeki kod çalışmayı bırakır.','The bot, its conversations and leads are deleted for good. The code on your site stops working.'),T('Botu sil','Delete bot'),function(){botSil(btn)},btn);
     },'ck-acilir__oge--tehlike');
+    /* C11 inceleme B2/B7: devre dışı Yeni bot'un nedeni öğenin hemen altında görünür kısa satır (kilitCiz yazar) */
+    R.yeniNeden=h('p',{class:'cb-yeni-neden',id:yid('yenineden')});R.yeniNeden.hidden=true;
+    /* kit §8 kalıbı: iki ul.ck-acilir__liste arasında hr.ck-acilir__ayrac (listede yalnız li kalır) */
     var ul=h('ul',{class:'ck-acilir__liste','aria-label':T('Bot işlemleri','Bot actions')},
-      h('li',{class:'cb-dar-oge'},R.yeniM),h('li',{class:'cb-dar-oge cb-tum-oge'},R.tumM),h('li',null,ayar),
-      h('li',{class:'ck-acilir__ayrac',role:'separator'}),h('li',null,sil));
-    var pan=h('div',{class:'ck-acilir__panel cb-diger-panel',id:pid},ul);pan.hidden=true;
+      h('li',{class:'cb-dar-oge'},R.yeniM,R.yeniNeden),h('li',{class:'cb-dar-oge cb-tum-oge'},R.tumM),h('li',null,ayar));
+    var pan=h('div',{class:'ck-acilir__panel cb-diger-panel',id:pid},ul,h('hr',{class:'ck-acilir__ayrac'}),
+      h('ul',{class:'ck-acilir__liste'},h('li',null,sil)));pan.hidden=true;
     return h('div',{class:'ck-acilir cb-diger'},btn,pan);
   }
   function botAyarAc(){
@@ -1326,7 +1330,7 @@ window.smcBotBasla=function(api){
     if(limitDolu())return {t:'limit',b:T('Bot sınırın doldu','You\'ve reached your bot limit'),
       m:f(T('Planın en çok {n} bota izin veriyor. Yeni bot eklemek için planını yükselt ya da bir botu sil.','Bot limit on your plan: {n}. To add a new bot, upgrade your plan or delete one.'),{n:k.bot.limit})};
     if(k.uyari==='dolu')return {t:'ai-dolu',b:T('AI cevap hakkın doldu','You\'ve used up your AI replies'),m:T('Bot şimdilik hazır cevaplarla ve geri dönüş mesajıyla cevap veriyor.','The bot answers with quick replies and the fallback message for now.')};
-    if(k.uyari==='az')return {t:'ai-az',bilgi:true,b:T('AI cevap hakkın azalıyor.','You are running low on AI replies.'),
+    if(k.uyari==='az')return {t:'ai-az',bilgi:true,b:T('AI cevap hakkın azalıyor','You are running low on AI replies'),
       m:k.ai&&k.ai.limit?f(T('Bu ay {n} AI cevabın kaldı.','{n} AI replies left this month.'),{n:sayi(Math.max(0,(k.ai.limit||0)-(k.ai.used||0)))}):null};
     return null;
   }
@@ -1334,24 +1338,32 @@ window.smcBotBasla=function(api){
      (aktif verisi değişmez); "Yeni bot" devre dışıyken nedeni bu uyarı. Kota değişince (test, istatistik) kotaCiz yeniden çağırır */
   function kilitCiz(){
     if(!R.kilit)return;
-    var x=kilitDurum();bosalt(R.kilit);R.kilit.hidden=!x;
+    var x=kilitDurum();
     var bid='cb-kilit-b',mid='cb-kilit-m';
-    if(x){var ik=ikon('uyari');ik.setAttribute('class','cb-ikon ck-ikon');
-      R.kilit.appendChild(h('div',{class:'ck-uyari'+(x.bilgi?'':' ck-uyari--uyari')+' cb-kilit-uyari',role:'status','data-kilit':x.t},ik,
-        h('div',{class:'ck-uyari__govde'},h('p',{class:'ck-uyari__baslik',id:bid,text:x.b}),x.m?h('p',{class:'ck-uyari__metin',id:mid,text:x.m}):null,
-          h('div',{class:'ck-uyari__eylem'},h('a',{class:'btn btn-cizgi cb-plan-b',href:PLANLAR,text:T('Planları gör','See plans')})))))}
+    /* C11 inceleme B3: içerik aynıysa role=status düğümü yeniden çizilmez (otomatik kayıt / test cevabı uyarıyı yeniden okutmaz) */
+    var anah=x?[x.t,x.b,x.m||''].join('|'):'';
+    if(R.kilit.anah!==anah){R.kilit.anah=anah;bosalt(R.kilit);R.kilit.hidden=!x;
+      if(x){var ik=ikon('uyari');ik.setAttribute('class','cb-ikon ck-ikon');
+        R.kilit.appendChild(h('div',{class:'ck-uyari'+(x.bilgi?'':' ck-uyari--uyari')+' cb-kilit-uyari',role:'status','data-kilit':x.t},ik,
+          h('div',{class:'ck-uyari__govde'},h('p',{class:'ck-uyari__baslik',id:bid,text:x.b}),x.m?h('p',{class:'ck-uyari__metin',id:mid,text:x.m}):null,
+            h('div',{class:'ck-uyari__eylem'},h('a',{class:'btn btn-cizgi cb-plan-b',href:PLANLAR,text:T('Planları gör','See plans')})))))}}
     var neden=x?(x.m?bid+' '+mid:bid):null;
-    if(R.aktif){var kl=!!(x&&x.kilit),ad=R.aktif.querySelector('.cb-anahtar-ad');
-      if(ad)ad.textContent=kl?T('Bot açık · şu an çalışmıyor','Bot on · not running right now'):T('Bot açık','Bot on');
-      R.aktif.classList.toggle('cb-anahtar-kilit',kl);
+    if(R.aktif){var kl=!!(x&&x.kilit);R.aktif.kilit=kl;aktifEtiketYaz();
       if(kl)R.aktif.girdi.setAttribute('aria-describedby',neden);else R.aktif.girdi.removeAttribute('aria-describedby')}
-    var dolu=botLimitKilit();
-    [R.yeniB,R.yeniM].forEach(function(y){if(!y)return;
-      if(dolu&&neden){y.setAttribute('aria-disabled','true');y.setAttribute('aria-describedby',neden)}
-      else if(dolu)y.setAttribute('aria-disabled','true');
+    /* B7: uyarı Yeni bot'un nedenini anlatıyorsa (deneme bitti, bot sınırı dolu) ona bağlanır; anlatmıyorsa (sınır dışı bot seçili)
+       menüdeki kısa neden satırına */
+    var dolu=botLimitKilit(),yn=R.yeniNeden,deneme=!!(S.kota&&S.kota.deneme_bitti);
+    if(yn){yn.textContent=dolu?(deneme?T('Deneme süren bitti','Your trial has ended'):T('Bot sınırın doldu','You\'ve reached your bot limit')):'';yn.hidden=!dolu}
+    var uyariAnlatir=!!(x&&(x.t==='deneme'||x.t==='limit'));
+    [[R.yeniB,uyariAnlatir?neden:(yn?yn.id:null)],[R.yeniM,yn?yn.id+(x&&x.t==='limit'&&x.m?' '+mid:''):neden]].forEach(function(p){var y=p[0];if(!y)return;
+      if(dolu){y.setAttribute('aria-disabled','true');if(p[1])y.setAttribute('aria-describedby',p[1]);else y.removeAttribute('aria-describedby')}
       else{y.removeAttribute('aria-disabled');y.removeAttribute('aria-describedby')}});
     ustYukseklikYaz();
   }
+  /* B5: "· şu an çalışmıyor" eki yalnız anahtar açıkken (kapalı anahtarda çelişmesin); anahtar değişince yeniden yazılır */
+  function aktifEtiketYaz(){if(!R.aktif)return;var kl=!!R.aktif.kilit&&R.aktif.girdi.checked,ad=R.aktif.querySelector('.cb-anahtar-ad');
+    if(ad)ad.textContent=kl?T('Bot açık · şu an çalışmıyor','Bot on · not running right now'):T('Bot açık','Bot on');
+    R.aktif.classList.toggle('cb-anahtar-kilit',kl)}
   /* kota özeti (dar ekran şerit özeti ve Gelen/İstatistik rozeti aynı metin) */
   function kotaOzet(k){if(!k||!k.ai||!(k.ai.limit||(k.hazir&&k.hazir.limit)))return '';
     return f(T('AI {a} · Hazır {h}','AI {a} · Quick {h}'),{a:sayi(k.ai.used)+'/'+sayi(k.ai.limit),h:sayi(k.hazir&&k.hazir.used)+'/'+sayi(k.hazir&&k.hazir.limit)})}
@@ -2172,7 +2184,7 @@ window.smcBotBasla=function(api){
     R.tumIp=h('p',{class:'ipucu cb-tum-ip',hidden:!tumMu(),text:T('Bütün botlarının web sitesi ve Instagram konuşmaları tek listede. Web konuşmalarına buradan her zaman cevap verebilirsin; Instagram\'a girmen gerekmez.',
       'Every bot\'s website and Instagram conversations in one list. You can always reply to website chats from here; no need to open Instagram.')});
     R.gelenUst=h('div',{class:'cb-gelen-ust'},
-      segment('cb-gelen-gor',T('Görünüm','View'),[{d:'konusmalar',ad:T('Bu bot','This bot'),rozet:R.buBotR},{d:'tum',ad:T('Tüm konuşmalar','All conversations'),rozet:R.tumGorR},{d:'leadler',ad:T("Lead'ler",'Leads'),rozet:R.leadR}],
+      segment('cb-gelen-gor',T('Görünüm','View'),[{d:'konusmalar',ad:T('Bu bot','This bot'),rozet:R.buBotR},{d:'tum',ad:T('Tüm konuşmalar','All conversations'),kisa:EN?'All':null,rozet:R.tumGorR},{d:'leadler',ad:T("Lead'ler",'Leads'),rozet:R.leadR}],
         S.gelen.gor,gorSec,{gizli:true}),R.tumIp);
     R.gelenIc=h('div',{class:'cb-gelen'});
     p.appendChild(R.gelenUst);p.appendChild(R.gelenIc);
