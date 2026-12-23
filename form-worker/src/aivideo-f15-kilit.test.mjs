@@ -132,14 +132,15 @@ test('F15 bağlantılar: mesgulYap kilitler (geliştirmede KB.g), bitir açar, y
   assert.ok(B.includes('function(){if(!mesgul)acBoya(b,t,function(){return mesgul})}'), 'son proje düğmesi kilitliyken açılmaz (ertelenen açılışta da yeniden bakılır)');
   assert.ok(B.includes('function(){if(mesgul)return;if(!w.indexedDB)'), 'taslaklar düğmesi kilitliyken açılmaz');
   assert.ok(B.includes("el('p','ipucu av-kilit-bilgi')"), 'bilgi satırı');
-  assert.match(B, /kb\.setAttribute\('role','status'\)/);
-  assert.match(B, /kb\.setAttribute\('aria-live','polite'\)/);
+  /* AX4 (O4): kilit satırı canlı bölge değil; başlangıç duyurusu işi başlatan yerde tek sefer (aynı metin iki kez okunmaz) */
+  assert.doesNotMatch(B, /kb\.setAttribute\('(role|aria-live)'/);
 });
 
 test('F15 bilgi metinleri TR/EN (tasarım §2)', () => {
   const m = JS.match(/var KB=\{u:T\('([^']*(?:\\'[^']*)*)','([^']*(?:\\'[^']*)*)'\),g:T\('([^']*(?:\\'[^']*)*)','([^']*(?:\\'[^']*)*)'\),k:T\('([^']*(?:\\'[^']*)*)','([^']*(?:\\'[^']*)*)'\)\};/);
   assert.ok(m, 'KB tablosu');
-  assert.match(m[1], /^Üretim sürüyor/); assert.match(m[2], /^Generation in progress/);
+  assert.equal(m[1], 'Video hazırlanıyor. Değiştirmek istersen Vazgeç’e bas.'); assert.equal(m[2], 'Your video is being prepared. To change something, press Cancel.'); /* AX4 A 4.4: "sonraki videoya uygulanır" iddiası yok */
+  assert.doesNotMatch(m[1] + m[2], /sonraki video|next video/);
   assert.match(m[3], /^Form, sonuç hazır olunca/); assert.match(m[4], /^The form unlocks again/); /* UX bölüm 4 inceleme (O5): fiil düğmede, kilit satırı yalnız ne zaman açılacağını söyler */
   assert.match(m[5], /^Sahneler hazırlanıyor; kredi harcandı/); assert.match(m[6], /^Scenes are being prepared; credits are spent/);
   for (const t of m.slice(1)) assert.ok(t.length > 20 && t.length < 160, t);

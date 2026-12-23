@@ -473,9 +473,8 @@
 .av-benzer-kitle{width:100%;min-height:var(--dokunma)}
 .av-benzer-kitle:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-cocuk-etiket{color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);overflow-wrap:anywhere}
-/* F15 üretim kilidi: kilitli formda radyo çipleri soluk, örnek döşemeleri etkisiz; bilgi satırı formun üstünde */
+/* F15 üretim kilidi: kilitli formda radyo çipleri pasif imleçli (AX4 A 3.1: seçili çip soluklaşmaz, metin --ink2), örnek döşemeleri etkisiz; bilgi satırı formun üstünde */
 form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not-allowed}
-form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
 .av-kilit-bilgi{margin:0 0 var(--s3)}
 .av-kilit-bilgi[hidden]{display:none}
 /* F13-1 puanlama: istem/film yıldızları, etiket çipleri, sahne oyları; yalnız kit sınıfları + belirteçler (form dışında da çalışsın diye --accent-*) */
@@ -861,3 +860,20 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-sv-kisa-ad{color:var(--ink);font-weight:var(--w-600)}
 .av-sv-kisa-rozet{flex:none}
 @media (forced-colors:active){.av-ayar-sekmeler .ck-sekme:not([aria-selected="true"]){border-bottom-color:Canvas}.av-sv-kisa-rozet{border:1px solid CanvasText}}
+/* ---------- AX4 (YOL O4; A 4.1, A 4.2): üretim beklemesi aşama listesi (aivideo-asama.js) ----------
+   Viral Pro beklemesiyle aynı desen: yatay ol, boş nokta = bekliyor, dolu = bitti, mürekkep çerçeveli nabızlı nokta = etkin (aria-current="step").
+   Belirsiz <progress> çubuğu AV'de yok (kitte :indeterminate yok). Süre notu 20 sn sonra görünür. Hareket azaltmada nabız yok;
+   forced-colors'ta dolu nokta CanvasText, etkin nokta Highlight; kilitli seçili çip Highlight zeminde HighlightText (A 3.1: kilit --ink2'si
+   CanvasText'e döner, Highlight üstünde okunmuyordu). Metin --ink2 / --ink (≥4,5:1). */
+.av-asama-kap{display:grid;gap:var(--s1);min-width:0}
+.av-asama-kap[hidden],.av-asama-not[hidden]{display:none}
+.av-asamalar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin:0;padding:0;list-style:none;color:var(--ink2);font:var(--t-13)}
+.av-asama{display:inline-flex;align-items:center;gap:var(--s1);min-width:0}
+.av-asama::before{content:"";flex:none;width:.625rem;height:.625rem;border:2px solid var(--edge);border-radius:var(--r-hap)}
+.av-asama[data-durum="bitti"]::before{border-color:var(--ink2);background:var(--ink2)}
+.av-asama[data-durum="etkin"]{color:var(--ink);font-weight:var(--w-600)}
+.av-asama[data-durum="etkin"]::before{border-color:var(--ink);animation:av-asama-nabiz var(--ck-dongu-parilti) ease-in-out infinite}
+@keyframes av-asama-nabiz{50%{opacity:.35}}
+.av-asama-not{margin:0;color:var(--ink2);font:var(--t-13);max-width:72ch}
+@media (prefers-reduced-motion:reduce){.av-asama[data-durum="etkin"]::before{animation:none}}
+@media (forced-colors:active){.av-asama[data-durum="bitti"]::before{background:CanvasText}.av-asama[data-durum="etkin"]::before{border-color:Highlight}form[data-av-kilit] .av-secici .cip input:disabled:checked+label,form[data-av-kilit] .av-secici .cip input:disabled:checked+label small{color:HighlightText}}
