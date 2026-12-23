@@ -83,7 +83,10 @@ test("A-21/1: Kanallar'ın en üstünde tek 'Sitene kur' kartı; eski dört böl
   assert.match(k, /h\('div',\{class:'ck-alan cb-kur-sec'\},h\('label',\{class:'etiket','for':sid,text:T\('Siten hangi altyapıda\?','What is your site built on\?'\)\}\),h\('span',\{class:'ck-secim'\},sel\)\)/);
   assert.match(k, /var sel=h\('select',\{class:'ck-girdi',id:sid\}\);/);
   // tek "Kodu kopyala": kod kutusunun başlık satırında, ⋯ ile birlikte; kart başka kopyala düğmesi taşımaz
-  assert.equal((JS.match(/T\('Kodu kopyala','Copy code'\)/g) || []).length, 1, "tek Kodu kopyala");
+  assert.equal((k.match(/T\('Kodu kopyala','Copy code'\)/g) || []).length, 1, "tek Kodu kopyala");
+  // C17 inceleme 2: ikinci kopya yalnız oluşturma sonrası "Botun hazır" kartının kod adımında (adimKartYaz)
+  assert.equal((JS.match(/T\('Kodu kopyala','Copy code'\)/g) || []).length, 2);
+  assert.equal((fonk("adimKartYaz").match(/T\('Kodu kopyala','Copy code'\)/g) || []).length, 1);
   assert.doesNotMatch(JS, /T\('Kopyala','Copy'\)/);
   assert.match(k, /h\('div',\{class:'cb-kur-kod-k'\},h\('div',\{class:'cb-kur-kod-bas'\},R\.kodAd,h\('div',\{class:'cb-kur-eylem'\},kop,kurDiger\(\)\)\),pre\)/);
   // sıra: seçim → kod → rehber → ön koşul / alan adı notu (kurOnYaz) → CSP
@@ -363,17 +366,18 @@ test("değişmeyenler: gömme kodu biçimi, data-api yok, CSP metni ve alan adı
   assert.doesNotMatch(fonk("kodSatir") + fonk("gtmKod") + fonk("wpZip"), /data-api/);
   assert.equal((JS.match(/script-src https:\/\/app\.socialmediacorner\.co; connect-src https:\/\/corner-forms\.berkay-999\.workers\.dev/g) || []).length, 3, "CSP kutusu + iki dilde e-posta");
   assert.match(fonk("wpZip"), /data-bot=\\""\+anahtar\+"\\" async><\/script>/);
-  const kc = fonk("kanallarCiz");
-  for (const a of ["kaydetAlan('web',akt.girdi,hataAkt);kaydetAlan('web.aktif',akt.girdi,hataAkt);", "alan:'web.alanlar'", "kaydetAlan('web.gorunum.renk',renk,renkHata);", "alan:'web.gorunum.baslik'"]) assert.ok(kc.includes(a), a);
+  /* C17 B-6/2: renk alanı renkAlan'a taşındı; kayıt alanı aynı yol (web.gorunum.renk), girdi artık metin kutusu */
+  const kc = fonk("kanallarCiz") + fonk("renkAlan");
+  for (const a of ["kaydetAlan('web',akt.girdi,hataAkt);kaydetAlan('web.aktif',akt.girdi,hataAkt);", "alan:'web.alanlar'", "kaydetAlan('web.gorunum.renk',mt,hata);", "alan:'web.gorunum.baslik'"]) assert.ok(kc.includes(a), a);
   assert.ok(JS.includes("eylem:{ad:T('Kodu sitene ekle','Add the code to your site'),ik:'web',fn:function(){sekmeSec('kanallar',true)}}"), "Gelen'den Kanallar'a yol aynı");
 });
 
 test("?v: chatbot.css f46, chatbot.js f49, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f46"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f49" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f51" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     for (const [d, l] of [["chatbot.css", ["f44", "f45"]], ["chatbot.js", ["f47", "f48"]], ["chatbot-paket.js", ["p5", "p6"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
-    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f49"), "paket önce yüklenir");
+    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f51"), "paket önce yüklenir");
   }
 });
