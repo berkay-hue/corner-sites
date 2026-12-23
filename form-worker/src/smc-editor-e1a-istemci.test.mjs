@@ -308,7 +308,7 @@ test('aivideo.js cipYaz + revize notu: gun ≥ 1e5 iken "Sınırsız"/"Unlimited
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes("else if(KALAN)m+=KALAN.yon?T(' · Sınırsız · yönetici',' · Unlimited · admin'):KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı'"));
   assert.ok(AV.includes("if(sayi(k.gun)>=1e5)ek.push(T('sınırsız','unlimited'));else{"));
-  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f75"'), dil);
+  for (const [dil, y] of [['tr', 'ai-video.html'], ['en', 'en/ai-video.html']]) assert.ok(oku(y).includes('/assets/aivideo.js?v=f76"'), dil);
 });
 
 /* ---- sayfalar ---- */
