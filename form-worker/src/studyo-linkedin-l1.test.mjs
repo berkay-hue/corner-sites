@@ -1,5 +1,5 @@
 // 23.12 LinkedIn gönderisi L1 — yerleşim ve tek satırlık düzeltmeler (liux YOL §1 L1).
-// Sonuç DOM sırası (kart → ölçü → araç çubuğu → #cubuk-not → Yayınla kartı → medya kutusu), yükleme iskeleti, kısa ölçü satırı,
+// Sonuç DOM sırası (kart → [ek/medya satırı] → ölçü → araç çubuğu → #cubuk-not → Yayınla kartı; L7: medya satırı kartın altına döndü), yükleme iskeleti, kısa ölçü satırı,
 // Düzenle'de aria-pressed yok, "Kuyrukta planla" görünen ad = erişilebilir ad, dar ekran/dokunma/forced-colors CSS kuralları.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,15 +25,17 @@ function govde(src, bas) {
 /* #d-sonuc bloğu: açılıştan #d-hata'ya kadar */
 const sonucBlok = (s) => s.slice(s.indexOf('id="d-sonuc"'), s.indexOf('id="d-hata"'));
 
-test('B2-2a/B3-4 + B4-1: sonuç sırası kart → ölçü → araç çubuğu → not → medya kutusu (gerçek DOM sırası, TR + EN)', () => {
+test('B2-2a/B3-4 + B4-1 (+L7): sonuç sırası kart → ek/medya satırı → ölçü → araç çubuğu → not (gerçek DOM sırası, TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
     const b = sonucBlok(s);
-    const yer = ['class="li-kart"', 'id="li-gorsel-alt"', 'id="li-ek-alt"', 'id="li-olcu"', 'id="li-arac"', 'id="cubuk-not"', 'id="li-medya"', 'id="kayit-not"'].map((x) => [x, b.indexOf(x)]);
+    const yer = ['class="li-kart"', 'id="li-gorsel-alt"', 'id="li-ek-alt"', 'id="li-medya"', 'id="li-olcu"', 'id="li-arac"', 'id="cubuk-not"', 'id="kayit-not"'].map((x) => [x, b.indexOf(x)]);
     for (const [x, i] of yer) assert.ok(i > 0, ad + ' ' + x);
     for (let n = 1; n < yer.length; n++) assert.ok(yer[n - 1][1] < yer[n][1], ad + ': ' + yer[n - 1][0] + ' < ' + yer[n][0]);
-    // medya kutusu sekme panelinin (li-panel) dışında; panel ölçüden önce kapanır
+    // L7 (L1 O1 kararı): tek satırlık medya yuvası panelde, ek satırının hemen altında (ek varken CSS ile gizli);
+    // böylece "LinkedIn'de paylaş"ın altında kalmaz, klavye sırası medya → araçlar → paylaş
     const panel = b.slice(b.indexOf('id="li-panel"'), b.indexOf('id="li-olcu"'));
-    assert.ok(!panel.includes('id="li-medya"'), ad + ': medya kutusu panelde kalmamalı');
+    assert.ok(panel.includes('id="li-medya"'), ad + ': medya satırı panelde, kartın altında');
+    assert.ok(!b.slice(b.indexOf('id="cubuk-not"')).includes('id="li-medya"'), ad + ': medya satırı Yayınla kartının (cubuk-not sonrası) altında değil');
     assert.ok(panel.includes('id="li-gorsel-alt"') && panel.includes('id="li-ek-alt"'), ad + ': ek/görsel satırı kartın hemen altında, panelde');
     assert.ok(!/\border\s*:/.test(CSS.slice(CSS.indexOf('L1 ·'))), 'sıra order ile değil');
   }
@@ -136,7 +138,7 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f17'], ['studyo-linkedin.js', 'f22'], ['studyo-linkedin-yayin.js', 'f6']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f18'], ['studyo-linkedin.js', 'f23'], ['studyo-linkedin-yayin.js', 'f6']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

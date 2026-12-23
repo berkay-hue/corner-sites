@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f23">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f14">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f17">
+<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f18">
 </head>
 <body>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -83,11 +83,11 @@
               <p class="li-mk-bas" id="li-mk-bas">Bu tarayıcıdaki medyan</p>
               <ul class="li-mk-liste" id="li-mk-liste" aria-labelledby="li-mk-bas" hidden></ul>
               <div class="li-mk-bos" id="li-mk-bos" hidden>
-                <p class="ipucu">Bu tarayıcıda henüz hazır medya yok. Bu metinden karusel ya da video oluşturabilir veya cihazından dosya yükleyebilirsin.</p>
-                <div class="li-mk-olustur"><button type="button" class="btn btn-cizgi btn-kucuk" data-mk-olustur="karusel"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 8v11a2 2 0 0 0 2 2h11"/></svg><span>Karusel oluştur</span></button><button type="button" class="btn btn-cizgi btn-kucuk" data-mk-olustur="video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Video oluştur</span></button></div>
+                <p class="ipucu">Bu tarayıcıda henüz medya yok.</p>
               </div>
               <button type="button" class="li-mk-birak" id="li-mk-birak" aria-describedby="li-mk-tur"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Dosya sürükle ya da seç</b><span id="li-mk-tur">JPG/PNG (birden çok = karusel), tek PDF ya da MP4/MOV/WebM video</span></button>
               <input type="file" id="li-mk-dosya" accept="image/jpeg,image/png,application/pdf,video/mp4,video/quicktime,video/webm" multiple hidden>
+              <p class="ipucu li-mk-yol" id="li-mk-yol" hidden>Ya da bu konudan hazırla: <a href="/gorsel" data-mk-olustur="karusel">Görsel ve karusel<span aria-hidden="true"> →</span></a> · <a href="/video" data-mk-olustur="video">Kısa video<span aria-hidden="true"> →</span></a></p>
             </div>
             <p class="not" id="li-mk-not" role="status" aria-live="polite"></p>
             <p class="ipucu li-mk-gizli">Dosyalar yalnız bu tarayıcıda durur (3 gün); sunucumuza ve LinkedIn’e gönderilmez. Gönderiyi paylaşırken dosyayı LinkedIn’e sen eklersin.</p>
@@ -186,6 +186,7 @@
               </article>
               <div class="li-gorsel-alt" id="li-gorsel-alt" role="group" aria-label="Gönderi görseli" tabindex="-1" hidden></div>
               <div class="li-ek-alt" id="li-ek-alt" role="group" aria-label="Gönderi medyası" tabindex="-1" hidden></div>
+              <div class="li-medya" id="li-medya" role="group" aria-label="Gönderi medyası"><button type="button" class="btn btn-cizgi btn-kucuk" id="li-ek-ekle" aria-haspopup="dialog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.5 12.5 21a5 5 0 0 1-7-7l9-9a3.4 3.4 0 0 1 4.8 4.8l-9 9a1.8 1.8 0 0 1-2.5-2.5l8.3-8.3"/></svg><span>Medya ekle</span></button><div class="ck-acilir li-md" id="li-md"><button type="button" class="btn btn-hafif btn-kucuk" id="li-md-ac" data-ck-acilir data-ck-acilir-liste aria-controls="li-md-menu" aria-label="Diğer medya seçenekleri"><span>Diğer</span><svg class="ikon li-md-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><div class="ck-acilir__panel ck-acilir__panel--sol li-md-panel" id="li-md-menu" hidden><ul class="ck-acilir__liste"><li><button type="button" class="ck-acilir__oge" id="li-gorsel"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 8v11a2 2 0 0 0 2 2h11"/></svg><span>Karusel oluştur</span></button></li><li><button type="button" class="ck-acilir__oge" id="li-video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Video oluştur</span></button></li></ul></div></div></div>
             </div>
             <p class="li-olcu" id="li-olcu"></p>
             <div class="st-arac" id="li-arac" role="group" aria-label="Taslak araçları">
@@ -200,15 +201,6 @@
           <p class="ipucu li-arac-not" id="li-arac-not">Düzenlemeler hakkından düşmez.</p>
           <div class="li-arac-durum" id="li-arac-durum" hidden></div>
           <p class="st-cubuk-not not" id="cubuk-not" role="status"></p>
-          <div class="li-medya" id="li-medya" role="group" aria-labelledby="li-medya-ad">
-            <p class="li-medya-ad" id="li-medya-ad">Gönderi medyası</p>
-            <div class="li-medya-dugme">
-              <button type="button" class="btn btn-cizgi btn-kucuk" id="li-ek-ekle" aria-haspopup="dialog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.5 12.5 21a5 5 0 0 1-7-7l9-9a3.4 3.4 0 0 1 4.8 4.8l-9 9a1.8 1.8 0 0 1-2.5-2.5l8.3-8.3"/></svg><span>Medya ekle</span></button>
-              <button type="button" class="btn btn-cizgi btn-kucuk" id="li-gorsel"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 8v11a2 2 0 0 0 2 2h11"/></svg><span>Karusel oluştur</span></button>
-              <button type="button" class="btn btn-cizgi btn-kucuk" id="li-video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Video oluştur</span></button>
-            </div>
-            <p class="ipucu">Genel kural: bir gönderiye tek tür medya eklenir (görsel, karusel belgesi ya da video).</p>
-          </div>
           <p class="not not-ok" id="kayit-not" role="status" hidden></p>
         </div>
         <div class="st-yuzey st-durum-k" id="d-hata" hidden>
@@ -455,7 +447,7 @@
 <script src="/assets/hak-cip.js?v=f19" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f23" defer></script>
 <script src="/assets/ust-hesap.js?v=f25" defer></script>
-<script src="/assets/studyo-linkedin.js?v=f22" defer></script>
+<script src="/assets/studyo-linkedin.js?v=f23" defer></script>
 <script src="/assets/studyo-linkedin-yayin.js?v=f6" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
