@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f73" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p25" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p27" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p19"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p21"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p20", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p22", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -320,6 +320,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
       appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
       getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
       addEventListener(t, fn) { (this._d[t] = this._d[t] || []).push(fn); }, querySelector() { return null; }, focus() { durum.odak = this; },
+      scrollIntoView(o) { durum.kaydir.push({ n: this, o }); },   // AX9: süreç alanı / paylaşım kartı görünür alana
       click() { for (const fn of this._d.click || []) fn({ preventDefault() {}, target: this }); },
       getContext() { return { fillRect() {}, drawImage() {} }; },   // son(): önizleme tuvali (host yok → yedek metin)
       captureStream() { return { getVideoTracks: () => [{ requestFrame() {} }] }; } };   // AX1: İndir (MediaRecorder yedeği) testi
@@ -330,7 +331,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
     });
     return n;
   };
-  const durum = { olay: null, iptal: 0, temizle: 0, devam: 0, sorular: [], odak: null, sekmeTik: 0, baslat: [], revize: [], toastlar: [] };
+  const durum = { olay: null, iptal: 0, temizle: 0, devam: 0, sorular: [], odak: null, sekmeTik: 0, baslat: [], revize: [], toastlar: [], kaydir: [], geriler: [] };
   const panel = dugum("section");
   panel.id = "avp-panel";
   const avSekme = dugum("a");
@@ -349,7 +350,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
       olustur: o => { durum.olay = o.olay; return { bekleyen: () => (typeof bekleyen === "function" ? bekleyen() : bekleyen), devam: () => { durum.devam++; return (devam || (() => new Promise(() => {})))(); },
         iptal: () => { durum.iptal++; }, temizle: () => { durum.temizle++; }, tekrar: () => new Promise(() => {}),
         baslat: g => { durum.baslat.push(g); return (baslat || (() => new Promise(() => {})))(g); },
-        revize: (id, not) => { durum.revize.push([id, not]); return (revize || (() => new Promise(() => {})))(id, not); }, geri: () => Promise.resolve({}) }; },
+        revize: (id, not) => { durum.revize.push([id, not]); return (revize || (() => new Promise(() => {})))(id, not); }, geri: (...a) => { durum.geriler.push(a); return Promise.resolve({}); } }; },
       ADIM: { tr: { devam: "Kaldığın yerden sürüyor" }, en: { devam: "Picking up where it left off" } }, MESAJ: SUR.MESAJ, hataMetni: () => "",
     },
     SmcAvPro: PRO_CEKIRDEK,
@@ -591,7 +592,8 @@ test("YOL §18 D01: sonuç sabit kartta (details yok), tek birincil İndir, haz�
     assert.equal(bul(D.panel, x => x.tag === "a").length, 0, "gizli indirme bağlantısı yok " + lang);
     const ilr = bul(D.panel, x => x.tag === "progress");
     assert.equal(ilr.length, 1, lang);
-    assert.ok(ilr[0].className.includes("ck-ilerleme") && ilr[0].hidden === true && ilr[0].max === 100, lang);
+    assert.ok(ilr[0].className.includes("ck-ilerleme") && ilr[0].max === 100, lang);
+    assert.equal(sinifli(D.panel, "avp-disa-surec")[0].hidden, true, "AX9: süreç alanı (çubuk + %n + bilgi) gizli " + lang);
     assert.equal(ilr[0].attrs["aria-label"], M.ilerlemeAd);
     assert.equal(k[0].attrs["aria-labelledby"], sinifli(k[0], "avp-sonuc-ad")[0].id, "kart adı başlıktan " + lang);
   }
@@ -749,7 +751,7 @@ test("YOL §18 D01 inceleme: 'Hazırlanıyor…' sabit (yüzde yalnız çubukta)
     assert.ok(!/%|\{p\}/.test(M.hazirlaniyor), lang);
   }
   const css = oku("assets/aivideo-pro.css");
-  assert.ok(css.includes(".avp-sonuc-arac .avp-indir{min-inline-size:"), "İndir genişliği");
+  assert.ok(!css.includes(".avp-sonuc-arac .avp-indir{min-inline-size:") && css.includes(".avp-sonuc-arac>.avp-indir{flex:1 1 auto}") && css.includes("@media (min-width:861px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}"), "AX9: İndir genişliği satırdan (390'da tek satır, geniş ekranda tam genişlik)");
   assert.ok(css.includes(".avp-geri-revize .btn-ink.avp-revize{border-color:var(--ink);font-weight:var(--w-600)}"), "revize --ink çerçeve");
   assert.ok(!/\.avp-revize[^{]*\{[^}]*background:var\(--accent/.test(css), "revize amber değil");
   const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
@@ -1251,8 +1253,8 @@ test("AX3 D01-1: ≤860'ta İndir + Oynat satırı alt menünün üstüne yapı�
     const M = A.METIN[lang], D = canliDom(lang); D.olay("son", SONUC);
     const arac = sinifli(D.panel, "avp-sonuc-arac")[0];
     assert.equal(arac.tag, "div");
-    assert.deepEqual(arac.children.map(c => c.textContent), [M.indir, M.oynat], lang);
-    assert.ok("data-birincil" in arac.children[0].attrs && !("data-birincil" in arac.children[1].attrs), "amber yalnız İndir " + lang);
+    assert.deepEqual(arac.children.filter(c => !c.hidden).map(c => c.textContent), [M.indir, M.paylas, M.oynat], "AX9: İndir + Paylaş veya planla + Oynat " + lang);
+    assert.ok("data-birincil" in arac.children[0].attrs && arac.children.slice(1).every(c => !("data-birincil" in c.attrs)), "amber yalnız İndir " + lang);
     assert.equal(birincilX(D.panel).length, 1, "sayfada tek birincil " + lang);
     assert.ok(bul(sinifli(D.panel, "avp-sonuc")[0], x => x === arac).length === 1, "satır sonuç kartının içinde " + lang);
   }
@@ -1488,7 +1490,7 @@ test("AX5 inceleme: sonuç duyurusu cümle olarak noktayla biter; meta satırı 
 });
 
 /* ---- AX7 (2. tur YOL AX7: C05-3, C05-4) bekleme ekranı: geçen süre, 9:16 iskelet, kapatma uyarısı, "Hazır" olayı ---- */
-const AX7_CSS = () => { const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX7 (p18)"); assert.ok(i > 0, "AX7 bölümü"); return { css, b: css.slice(i) }; };
+const AX7_CSS = () => { const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX7 (p18)"), j = css.indexOf("/* ---------- AX9 (p20)"); assert.ok(i > 0 && j > i, "AX7 bölümü, ardından AX9"); return { css, b: css.slice(i, j) }; };
 /* sahte saat: w.Date.now + w.setInterval/clearInterval kaydı; ilerle(ms) saati ilerletip aralık geri çağrılarını çalıştırır */
 const saatli = (lang, ek, ops) => {
   const S = { t: 1_000_000, araliklar: new Map(), no: 0, temizlenen: [], olaylar: [] };
@@ -1581,7 +1583,7 @@ test("AX7 C05-3: sonucun yerinde 9:16 ck-iskelet (aria-hidden) sonuç ekranını
     assert.equal(sinifli(sinifli(D.panel, "avp-sonuc-izgara")[0], "avp-onizleme").length, 1);
   }
   const { css, b } = AX7_CSS();
-  assert.ok(css.trimEnd().endsWith(b.trimEnd()), "AX7 bölümü dosya sonunda");
+  assert.ok(css.indexOf(b) > 0 && css.slice(css.indexOf(b) + b.length).startsWith("/* ---------- AX9 (p20)"), "AX7 bölümünü yalnız AX9 bölümü izler");
   assert.ok(b.includes(".avp-bekle-isk{flex:none;align-self:center;justify-self:center;width:auto;max-width:100%;height:min(60vh,32rem);aspect-ratio:9/16;border-radius:var(--r-m)}"), "≤860 önizleme sınırı min(60vh,32rem), 9:16");
   // AX7 inceleme (p19): genişlik önizleme tuvaliyle eş (kart iç boşluğu + çerçeve; 320'de 262×466), yükseklik 9:16'dan; parıltı üç geçiş; forced-colors çerçeve
   assert.ok(b.includes(".avp-bekle-isk{width:min(100% - 2*var(--s3) - 2px,calc(min(60vh,32rem) * 9 / 16));max-width:none;height:auto;animation-iteration-count:3}"), "dar: kartın iç genişliği");
@@ -1621,4 +1623,345 @@ test("AX7 C05-3: iş bitince document'a 'avp-hazir' olayı (sekme başlığını
   assert.deepEqual(H.S.olaylar, [], "hata 'Hazır' demez");
   const Y = canliDom("tr");   // CustomEvent/dispatchEvent yoksa sessiz
   assert.doesNotThrow(() => sonuc(Y));
+});
+
+// ---- AX9 (2. tur YOL: D06-1, D01-5, D03-2): indirme AI Video ile eş, paylaşım baştan görünür, puan kutusu tek görünüm ----
+const AX9_CSS = () => { const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX9 (p20)"); assert.ok(i > 0, "AX9 bölümü"); return { css, b: css.slice(i) }; };
+const uzunSonuc = (sn = 3) => ({ ...SONUC, sahneler: [{ id: "s1", sure: sn, veri: {}, kod: "sahne(function(){})" }] });
+/* İndir/Paylaş ortamı: sahte sahne host'u (kare gecikmeli), MediaRecorder yedeği ya da sahte WebCodecs; indirme bağlantısı, Blob URL,
+   SmcYayin kartı ve kaydırma sayaçları. azalt: prefers-reduced-motion */
+function ax9Ortam({ webcodecs = false, kareMs = 0, yayin = true, azalt = false } = {}) {
+  return (w, D) => {
+    D.indirme = 0; D.mr = 0; D.veKapat = 0; D.yayinAc = []; D.url = { olustur: 0, birak: 0 };
+    w.SmcAvSahne = { olustur: () => ({ ac: async () => {}, yukle: async () => {}, kare: () => new Promise(r => setTimeout(() => r(null), kareMs)), kapat() {} }) };
+    w.MediaRecorder = class { static isTypeSupported() { return true; } constructor() { D.mr++; } start() {} stop() { this.ondataavailable({ data: new Blob(["v"]) }); setTimeout(() => this.onstop(), 0); } };
+    if (webcodecs) {
+      w.VideoEncoder = class { static async isConfigSupported() { return { supported: true }; } constructor(o) { this.o = o; this.encodeQueueSize = 0; } configure() {} encode() {} async flush() {} close() { D.veKapat++; } };
+      w.VideoFrame = class { close() {} };
+      w.AivideoMux = { olustur: () => ({ videoEkle() {}, bitir: () => new Uint8Array(4) }) };
+    }
+    w.matchMedia = q => ({ matches: azalt && /reduced-motion/.test(q) });
+    const ce = w.document.createElement;
+    w.document.createElement = t => { const n = ce(t); if (t === "a") n.click = () => { if (n.download) D.indirme++; }; return n; };
+    if (yayin) w.SmcYayin = { ac: o => { const h = w.document.createElement("h3"), k = w.document.createElement("section"); k.className = "kr-yayin"; k.appendChild(h); k.querySelector = s => (s === "h3" ? h : null); o.kok.appendChild(k); D.yayinAc.push(o); D.kartBaslik = h; return { kok: k, kapat() {} }; } };
+    w.ck = Object.assign(w.ck || {}, { toast: o => { const t = { o, kapali: 0, kapat() { t.kapali++; }, el: null }; D.toastlar.push(t); return t; } });
+  };
+}
+/* global URL sayacı: arayüz URL.createObjectURL/revokeObjectURL'i doğrudan çağırır */
+async function urlSay(D, fn) {
+  const c0 = URL.createObjectURL, r0 = URL.revokeObjectURL;
+  URL.createObjectURL = b => { D.url.olustur++; return c0.call(URL, b); };
+  URL.revokeObjectURL = u => { D.url.birak++; return r0.call(URL, u); };
+  try { return await fn(); } finally { URL.createObjectURL = c0; URL.revokeObjectURL = r0; }
+}
+const bekleKos = async (f, ms = 3000) => { for (let t = 0; t < ms && !f(); t += 10) await new Promise(r => setTimeout(r, 10)); return f(); };
+const parca = D => {
+  const arac = sinifli(D.panel, "avp-sonuc-arac")[0];
+  return { arac, ind: sinifli(arac, "avp-indir")[0], pay: sinifli(arac, "avp-paylas")[0], ip: sinifli(arac, "avp-disa-iptal")[0],
+    sur: sinifli(D.panel, "avp-disa-surec")[0], yz: sinifli(D.panel, "avp-disa-yuzde")[0], ilr: bul(D.panel, x => x.tag === "progress")[0],
+    bant: sinifli(D.panel, "avp-disa-bant")[0], dp: sinifli(D.panel, "avp-disa")[0] };
+};
+
+test("AX9 D06-1: hazırlanırken İndir meşgul ama solmaz; çubuğun üstünde yalnız görsel '%n'; İptal ikincil; AI Video B07 bilgi kutusu; süreç alanı görünür alana kayar, hareket azaltılmışsa anlık (TR/EN)", async () => {
+  const av = oku("assets/aivideo.js");
+  for (const lang of ["tr", "en"]) for (const azalt of [false, true]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: ax9Ortam({ kareMs: 2, azalt }) });
+    D.olay("son", uzunSonuc(0.3));
+    const P = parca(D);
+    assert.equal(P.sur.hidden, true, "başta süreç alanı gizli " + lang);
+    assert.equal(P.ip.hidden, true, "başta İptal yok " + lang);
+    D.kaydir.length = 0;
+    await urlSay(D, async () => {
+      P.ind.click();
+      assert.equal(P.ind.attrs["aria-busy"], "true"); assert.equal(P.ind.attrs["aria-disabled"], "true");
+      assert.equal(P.ind.textContent, M.hazirlaniyor, "düğme adı sabit " + lang);
+      assert.equal(P.sur.hidden, false, lang);
+      assert.equal(P.yz.attrs["aria-hidden"], "true", "%n yalnız görsel " + lang);
+      assert.equal(P.yz.textContent, lang === "en" ? "0%" : "%0", lang);
+      assert.equal(P.ip.hidden, false, "İptal görünür " + lang);
+      assert.ok(P.ip.className.includes("btn-cizgi") && !("data-birincil" in P.ip.attrs), "İptal ikincil " + lang);
+      assert.equal(P.ip.textContent, M.disaIptal);
+      assert.equal(P.pay.hidden, true, "hazırlanırken Paylaş yerini İptal'e bırakır " + lang);
+      assert.equal(birincilX(D.panel).length, 1, "tek amber " + lang);
+      assert.ok(cocukSinif(P.bant, "ck-uyari") && !cocukSinif(P.bant, "ck-uyari--uyari"), "bilgi tonu " + lang);
+      assert.equal(P.bant.textContent, M.sekmeAcik);
+      assert.equal(P.bant.attrs.role, undefined, "rolsüz: tek duyuru " + lang);
+      const k = D.kaydir.find(x => x.n === P.sur);
+      assert.ok(k, "süreç alanı görünür alana " + lang);
+      assert.deepEqual(k.o, { block: "nearest", behavior: azalt ? "auto" : "smooth" }, lang);
+      await bekleKos(() => P.ind.textContent === M.indir);
+      assert.ok(Number(P.ilr.value) === 0 && P.yz.textContent === "" && P.sur.hidden && P.ip.hidden && !P.pay.hidden, "bitince ilk hâl " + lang);
+    });
+  }
+  assert.ok(av.includes(`T('${A.METIN.tr.sekmeAcik}','${A.METIN.en.sekmeAcik}')`), "bilgi cümlesi AI Video B07 ile aynı (TR/EN)");
+  const { css, b } = AX9_CSS();
+  assert.ok(css.includes('.avp-govde .btn[aria-disabled="true"]:not([aria-busy="true"]){opacity:.55;cursor:not-allowed}'), "soluk yalnız gerçek pasif");
+  assert.ok(!css.includes('.avp-govde .btn[aria-disabled="true"]{opacity'), "eski kural kalmadı");
+  assert.ok(b.includes(".avp-disa-yuzde{margin:0;color:var(--ink);font:var(--t-13-o);font-variant-numeric:tabular-nums}"), "yüzde rakamları sabit genişlikte");
+  assert.ok(b.includes(".avp-disa-surec[hidden]{display:none}"));
+});
+
+test("AX9 D06-1: İptal MediaRecorder döngüsünü durdurur; düğme, çubuk ve süreç alanı ilk hâline döner; Blob URL ve indirme oluşmaz; odak İptal'deyse İndir'e döner (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => false, ek: ax9Ortam() });
+    D.olay("son", uzunSonuc(3));   // gerçek zamanlı kayıt ~3 sn
+    const P = parca(D);
+    await urlSay(D, async () => {
+      const t0 = Date.now();
+      P.ind.click();
+      await new Promise(r => setTimeout(r, 120));
+      assert.equal(D.mr, 1, "MediaRecorder yedeği çalışıyor " + lang);
+      D.w.document.activeElement = P.ip;
+      P.ip.click();
+      await bekleKos(() => P.ind.textContent === M.indir);
+      assert.ok(Date.now() - t0 < 1500, "döngü erken durdu (3 sn beklenmedi) " + lang);
+      assert.ok(!("aria-busy" in P.ind.attrs) && !("aria-disabled" in P.ind.attrs), "İndir serbest " + lang);
+      assert.ok(P.sur.hidden && P.ip.hidden && !P.pay.hidden, lang);
+      assert.equal(Number(P.ilr.value), 0); assert.equal(P.yz.textContent, "");
+      assert.equal(D.odak, P.ind, "odak gizlenen İptal'den İndir'e " + lang);
+      assert.equal(D.url.olustur, 0, "Blob URL oluşmadı " + lang);
+      assert.equal(D.indirme + D.yayinAc.length, 0, "indirme ve kart yok " + lang);
+      await new Promise(r => setTimeout(r, 40));
+      assert.equal(P.dp.textContent, M.disaIptalNot, "iptal bildirimi durum satırında " + lang);
+      // iptalden sonra video indirilmiş sayılmaz: Yeni Pro video onay sorar
+      dugmeX(D.panel, M.yeni)[0].click(); await tik();
+      assert.equal(D.sorular.length, 1, lang);
+      // yeniden İndir baştan hazırlar ve bu kez indirir
+      P.ind.click();
+      await bekleKos(() => D.indirme === 1, 6000);
+      assert.equal(D.url.olustur, 1, lang);
+    });
+  }
+});
+
+test("AX9 D06-1: İptal WebCodecs döngüsünü de durdurur (kodlayıcı kapanır, MediaRecorder yedeğine düşmez); sonuçtan çıkınca süren hazırlık durur", async () => {
+  const M = A.METIN.tr, D = canliDom("tr", { onay: () => true, ek: ax9Ortam({ webcodecs: true, kareMs: 5 }) });
+  D.olay("son", uzunSonuc(3));   // 90 kare × 5 ms
+  const P = parca(D);
+  await urlSay(D, async () => {
+    P.ind.click();
+    await new Promise(r => setTimeout(r, 40));
+    P.ip.click();
+    await bekleKos(() => P.ind.textContent === M.indir);
+    assert.equal(D.veKapat, 1, "kodlayıcı kapandı");
+    assert.equal(D.mr, 0, "iptal yedek kayda düşmedi");
+    assert.equal(D.url.olustur + D.indirme, 0);
+    // sonuç ekranından çıkış (Yeni Pro video → onay): süren hazırlık iptal edilir, sonradan indirme/kart açılmaz
+    P.ind.click();
+    await new Promise(r => setTimeout(r, 30));
+    dugmeX(D.panel, M.yeni)[0].click(); await tik(); await tik();
+    assert.equal(sinifli(D.panel, "avp-form").length, 1);
+    await new Promise(r => setTimeout(r, 700));
+    assert.equal(D.url.olustur + D.indirme + D.yayinAc.length, 0, "formdayken indirme başlamadı");
+  });
+});
+
+test("AX9 D01-5: 'Paylaş veya planla' baştan İndir'in yanında (ikincil); aynı hazırlık, indirme yok, kart açılır ve odak kart başlığına; ikinci basış yeniden hazırlamaz; indirmeden Yeni Pro video onay sorar (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => false, ek: ax9Ortam() });
+    D.olay("son", SONUC);
+    const P = parca(D);
+    assert.ok(P.pay && !P.pay.hidden, "indirmeden görünür " + lang);
+    assert.equal(P.pay.textContent, M.paylas);
+    assert.ok(P.pay.className.includes("btn-cizgi") && !("data-birincil" in P.pay.attrs), "ikincil " + lang);
+    assert.equal(P.arac.children.indexOf(P.pay), P.arac.children.indexOf(P.ind) + 1, "İndir'in hemen yanında " + lang);
+    await urlSay(D, async () => {
+      P.pay.click();
+      assert.equal(P.pay.textContent, M.hazirlaniyor, "basılan düğme meşgul " + lang);
+      assert.equal(P.ind.hidden, true, lang);
+      await bekleKos(() => D.yayinAc.length === 1);
+      assert.equal(D.indirme, 0, "indirme yok " + lang);
+      const o = D.yayinAc[0];
+      assert.ok(o.aiEtiketi === true && o.aiUretim === true && o.kaynak === "aivideo" && o.kok === sinifli(D.panel, "avp-yayin")[0], "SmcYayin sözleşmesi aynı " + lang);
+      assert.equal(D.odak, D.kartBaslik, "odak kart başlığında " + lang);
+      assert.deepEqual(D.kaydir.at(-1), { n: D.kartBaslik, o: { block: "start", behavior: "smooth" } }, lang);
+      assert.ok(!P.ind.hidden && P.pay.textContent === M.paylas, "düğmeler ilk hâlinde " + lang);
+      assert.equal(sinifli(D.panel, "avp-disa")[0].textContent, "", "indirme cümlesi yazılmaz " + lang);
+      // ikinci basış: hazır videoda yeniden kodlanmaz, kart yeniden kurulmaz, odak karta
+      D.odak = null;
+      P.pay.click();
+      assert.equal(D.mr, 1); assert.equal(D.yayinAc.length, 1); assert.equal(D.odak, D.kartBaslik, lang);
+      // indirilmedi: Yeni Pro video onay sorar
+      dugmeX(D.panel, M.yeni)[0].click(); await tik();
+      assert.equal(D.sorular.length, 1, "paylaşım kartı açılması indirme sayılmaz " + lang);
+      // İndir aynı videoyu yeniden kodlamadan indirir; artık onay sorulmaz
+      P.ind.click();
+      assert.equal(D.indirme, 1); assert.equal(D.mr, 1); assert.equal(D.url.olustur, 1, lang);
+      dugmeX(D.panel, M.yeni)[0].click(); await tik();
+      assert.equal(D.sorular.length, 1, "indirildikten sonra onay yok " + lang);
+      assert.equal(D.toastlar.length, 1, lang);
+    });
+  }
+  // kart bileşeni yüklenmediyse uyarı satırı odak alır
+  const D = canliDom("tr", { ek: ax9Ortam({ yayin: false }) });
+  D.olay("son", SONUC);
+  parca(D).pay.click();
+  await bekleKos(() => sinifli(D.panel, "not-uyari").length === 1);
+  const u = sinifli(D.panel, "not-uyari")[0];
+  assert.equal(u.textContent, A.METIN.tr.yayinYok); assert.equal(u.tabIndex, -1); assert.equal(D.odak, u);
+});
+
+test("AX9 D03-2: puan kutusu AI Video ile tek görünüm: 'Bu video nasıl?', grup adı 'Video puanı', yıldız .btn değil (çerçevesiz 44 px yuvarlak), dolu yıldız rengi aynı; revize kutusu ayrı (TR/EN)", () => {
+  const puan = oku("assets/aivideo-puan.js");
+  assert.ok(puan.includes(`T('${A.METIN.tr.gbBaslik}', '${A.METIN.en.gbBaslik}')`), "başlık AI Video film puanıyla aynı");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang);
+    sonuc(D);
+    const gb = sinifli(D.panel, "avp-geri")[0], h = sinifli(gb, "avp-geri-baslik")[0];
+    assert.equal(h.tag, "h3"); assert.equal(h.textContent, M.gbBaslik);
+    assert.equal(gb.attrs["aria-labelledby"], h.id);
+    assert.equal(sinifli(gb, "avp-geri-etiket").length, 0, "ayrı 'Bu videoyu puanla' satırı yok " + lang);
+    const rg = bul(gb, x => x.attrs.role === "radiogroup")[0];
+    assert.equal(rg.attrs["aria-label"], M.gbYildiz);
+    const ys = bul(rg, x => x.attrs.role === "radio");
+    assert.equal(ys.length, 5);
+    assert.ok(ys.every(y => y.className === "avp-yildiz" && y.textContent === "★"), "kabuk .btn çerçevesi yok " + lang);
+    ys[2].click();
+    assert.deepEqual(ys.map(y => y.className), ["avp-yildiz avp-yildiz-dolu", "avp-yildiz avp-yildiz-dolu", "avp-yildiz avp-yildiz-dolu", "avp-yildiz", "avp-yildiz"]);
+    assert.ok(ys[2].attrs["aria-checked"] === "true" && !("aria-pressed" in ys[2].attrs), "yıldız radyo, anahtar değil " + lang);
+    const rk = sinifli(gb, "avp-geri-revize")[0];
+    assert.ok(rk && sinifli(rk, "avp-cip").length === 0 && sinifli(rk, "avp-maliyet").length === 1, "ücretli revize kutusu ayrı " + lang);
+  }
+  const { b } = AX9_CSS();
+  const avc = oku("assets/aivideo.css");
+  assert.ok(avc.includes(".av-puan-y{display:inline-flex;align-items:center;justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);padding:0;border:0;border-radius:var(--ck-r-full);background:transparent;color:var(--ink3);font:var(--t-20);line-height:1;cursor:pointer}"));
+  assert.ok(b.includes(".avp-yildiz{display:inline-flex;align-items:center;justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);padding:0;border:0;border-radius:var(--ck-r-full);background:transparent;color:var(--ink3);font:var(--t-20);line-height:1;cursor:pointer}"), "AI Video yıldız kutusuyla aynı");
+  assert.ok(b.includes(".avp-yildiz-dolu{color:var(--accent-strong)}"), "F13 rengi değişmedi");
+  assert.ok(b.includes(".avp-yildiz:focus-visible{outline:var(--odak-kalin) solid var(--focus)"), "odak halkası (.btn'siz)");
+  assert.ok(!/\.avp-yildiz\[aria-checked="true"\]\{background/.test(oku("assets/aivideo-pro.css")), "seçili yıldıza ayrıca zemin yok");
+});
+
+test("AX9 D03-2: hızlı notlar aria-pressed seçim çipi; metne yazılmaz; seçilenler Gönder'de ve ücretli revizede notun başına cümle olarak eklenir; yalnız çip de revize notu sayılır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true });
+    sonuc(D);
+    bul(D.panel, x => x.attrs.role === "radio")[3].click();
+    const cg = sinifli(D.panel, "avp-cipler")[0], cs = sinifli(cg, "avp-cip"), ta = bul(D.panel, x => x.tag === "textarea")[0];
+    assert.equal(cg.attrs.role, "group"); assert.equal(cg.attrs["aria-label"], M.gbCip);
+    assert.ok(cs.every(c => c.attrs["aria-pressed"] === "false"), lang);
+    ta.value = "";
+    cs[0].click(); cs[2].click();
+    assert.deepEqual(cs.map(c => c.attrs["aria-pressed"]), ["true", "false", "true", "false"], lang);
+    assert.equal(ta.value, "", "çip metne yazılmaz " + lang);
+    cs[2].click();
+    assert.equal(cs[2].attrs["aria-pressed"], "false", "ikinci basış seçimi kaldırır " + lang);
+    ta.value = "Kapanış net olsun";
+    dugmeX(D.panel, M.gbGonder)[0].click();
+    await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 4, M.cipTempo + ". Kapanış net olsun"], lang);
+    ta.value = "";
+    dugmeX(D.panel, M.revize)[0].click();
+    await tik(); await tik();
+    assert.equal(D.sorular.length, 1, "revize yine onayla sorulur " + lang);
+    assert.deepEqual(D.revize.at(-1), ["is-1", M.cipTempo], "yalnız çip: not kısa sayılmaz " + lang);
+  }
+  const { b } = AX9_CSS();
+  assert.ok(b.includes('.avp-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}'), "AI Video seçili çipiyle aynı nötr biçim");
+  assert.ok(oku("assets/aivideo.css").includes('.av-puan-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}'));
+  assert.ok(b.includes('@media (forced-colors:active){.avp-cip[aria-pressed="true"]{border-color:Highlight;color:Highlight}}'));
+});
+
+// ---- AX9 inceleme (p22): çipli notta sayaç/uyarı birleşik not, Paylaş hatası doğru düğme, host beklenirken İptal, gerçek zamanlı kayıt bilgisi, 320 düzeni ----
+const hostOrtam = ac => (w, D) => { ax9Ortam()(w, D); w.SmcAvSahne = { olustur: () => ({ ac, yukle: async () => {}, kare: async () => null, kapat() {} }) }; };
+test("AX9 inceleme: hızlı not çipi seçiliyken sayaç ve uyarı gönderilecek birleşik notu sayar; Gönder ve revize nedeni söyler (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true });
+    sonuc(D);
+    bul(D.panel, x => x.attrs.role === "radio")[3].click();
+    const cs = sinifli(sinifli(D.panel, "avp-cipler")[0], "avp-cip"), ta = bul(D.panel, x => x.tag === "textarea")[0];
+    const sy = sinifli(D.panel, "avp-sayac")[0], ah = sinifli(sinifli(D.panel, "avp-geri-not")[0], "alan-hata")[0];
+    ta.value = "a".repeat(490); ta._d.input.forEach(fn => fn({}));
+    assert.equal(sy.textContent, "490 / 500", lang);
+    assert.equal(ah.hidden, true, lang);
+    cs[0].click();
+    const n = 490 + M.cipTempo.length + 2;
+    assert.equal(sy.textContent, n + " / 500", "sayaç birleşik notu sayar " + lang);
+    assert.equal(ah.hidden, false, "çip seçilince sınır aşımı hemen söylenir " + lang);
+    assert.equal(ah.textContent, M.notUzunCip, lang);
+    assert.equal(ta.attrs["aria-invalid"], "true", lang);
+    dugmeX(D.panel, M.gbGonder)[0].click(); await tik();
+    assert.equal(ah.textContent, M.notUzunCip, "Gönder aynı nedeni söyler " + lang);
+    assert.equal(D.geriler.length, 0, lang);
+    dugmeX(D.panel, M.revize)[0].click(); await tik();
+    assert.equal(ah.textContent, M.notUzunCip, "revize aynı nedeni söyler " + lang);
+    assert.equal(D.sorular.length, 0, "sınır aşıkken ücretli onay açılmaz " + lang);
+    cs[0].click();
+    assert.equal(sy.textContent, "490 / 500", "çip kalkınca yalnız not " + lang);
+    assert.equal(ah.hidden, true, lang);
+    ta.value = "a".repeat(501); ta._d.input.forEach(fn => fn({}));
+    assert.equal(ah.textContent, M.notUzun, "çipsiz aşımda eski metin " + lang);
+  }
+});
+test("AX9 inceleme: Paylaş'tan başlayan hazırlık hata verirse metin Paylaş'ı söyler; İndir'de eski metin (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) for (const paylas of [true, false]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: hostOrtam(async () => { throw new Error("host"); }) });
+    D.olay("son", uzunSonuc(0.3));
+    const P = parca(D);
+    await tik(); await tik();
+    (paylas ? P.pay : P.ind).click();
+    await bekleKos(() => P.dp.textContent === (paylas ? M.disaHataPay : M.disaHata));
+    assert.equal(P.dp.textContent, paylas ? M.disaHataPay : M.disaHata, lang + " " + paylas);
+    assert.ok(P.sur.hidden && P.ip.hidden && !P.ind.hidden && !P.pay.hidden, "ilk hâl " + lang);
+  }
+  assert.ok(A.METIN.tr.disaHataPay.includes(A.METIN.tr.paylas) && A.METIN.en.disaHataPay.includes(A.METIN.en.paylas));
+});
+test("AX9 inceleme: önizleme hostu beklenirken basılan İptal hemen döner (host yanıtı beklenmez)", async () => {
+  const M = A.METIN.tr, D = canliDom("tr", { ek: hostOrtam(() => new Promise(() => {})) });
+  D.olay("son", uzunSonuc(0.3));
+  const P = parca(D);
+  await urlSay(D, async () => {
+    P.ind.click();
+    assert.equal(P.ip.hidden, false);
+    P.ip.click();
+    assert.ok(await bekleKos(() => P.ind.textContent === M.indir, 500), "iptal host'u beklemeden döndü");
+    assert.ok(P.sur.hidden && P.ip.hidden && !P.pay.hidden);
+    await new Promise(r => setTimeout(r, 40));
+    assert.equal(P.dp.textContent, M.disaIptalNot);
+    assert.equal(D.url.olustur + D.indirme, 0);
+  });
+});
+test("AX9 inceleme: gerçek zamanlı kayıt (MediaRecorder) yolunda bilgi kutusu AI Video B07 gibi süreyi söyler; sonraki hazırlık kısa metinle başlar (TR/EN)", async () => {
+  const av = oku("assets/aivideo.js");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => false, ek: ax9Ortam() });
+    D.olay("son", uzunSonuc(3));
+    const P = parca(D);
+    await urlSay(D, async () => {
+      P.ind.click();
+      await bekleKos(() => D.mr === 1);
+      assert.equal(P.bant.textContent, A.METIN[lang].sekmeKayit.replace("{s}", M.ozetSure.replace("{n}", "3")), lang);
+      P.ip.click();
+      await bekleKos(() => P.ind.textContent === M.indir);
+      P.ind.click();
+      assert.equal(P.bant.textContent, M.sekmeAcik, "yeni hazırlık kısa metinle başlar " + lang);
+      P.ip.click();
+      await bekleKos(() => P.ind.textContent === M.indir);
+    });
+  }
+  assert.ok(av.includes("Bu sekmeyi açık tut: kayıt gerçek zamanlı sürer (") && av.includes("), arka planda duraklar."), "TR kalıp AI Video ile aynı");
+  assert.ok(av.includes("Keep this tab open: recording runs in real time (") && av.includes(") and pauses in the background."), "EN kalıp AI Video ile aynı");
+});
+test("AX9 inceleme: <360 ve meşgul Paylaş'ta satır 1 + 2 düzeni; ölü .avp-disa-ilerleme[hidden] kuralı yok; yeni metinler TR/EN eşli", () => {
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX9 inceleme (p21)");
+  assert.ok(i > 0 && css.trimEnd().endsWith(css.slice(i).trimEnd()), "inceleme bölümü dosya sonunda");
+  const b = css.slice(i);
+  assert.ok(b.includes("@media (max-width:359px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}"));
+  assert.ok(b.includes('@media (min-width:861px),(max-width:359px){.avp-sonuc-arac>.avp-paylas[aria-busy="true"]{flex:1 1 100%}}'));
+  assert.ok(!css.includes(".avp-disa-ilerleme[hidden]"));
+  for (const k of ["notUzunCip", "disaHataPay", "sekmeKayit"]) {
+    assert.ok(A.METIN.tr[k] && A.METIN.en[k], k);
+    assert.ok(!/'/.test(A.METIN.tr[k]), "TR düz kesme yok " + k);
+  }
+});
+test("AX9: yeni metinler TR/EN eşli, düz kesme yok; CSS bölümü dosya sonunda, sayısal z-index ve satır içi stil yok", () => {
+  for (const k of ["paylas", "disaIptal", "disaIptalNot", "sekmeAcik", "yuzde", "gbBaslik", "gbYildiz", "gbCip"]) {
+    assert.ok(A.METIN.tr[k] && A.METIN.en[k], k);
+    assert.ok(!/'/.test(A.METIN.tr[k]), "TR düz kesme yok " + k);
+  }
+  assert.equal(A.METIN.tr.paylas, "Paylaş veya planla"); assert.equal(A.METIN.en.paylas, "Share or schedule");
+  const js = oku("assets/aivideo-pro-arayuz.js"), { css, b } = AX9_CSS();
+  assert.ok(css.trimEnd().endsWith(b.trimEnd()));
+  assert.ok(!/\.style\b|innerHTML|insertAdjacentHTML/.test(js));
+  assert.ok(!/z-index\s*:\s*-?\d/.test(b));
+  assert.ok(oku("assets/aivideo-paylas.js").includes("baslik:['Paylaş veya planla','Share or schedule']"), "AI Video paylaşım kartıyla aynı ad");
 });

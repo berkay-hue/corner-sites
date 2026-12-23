@@ -48,10 +48,14 @@
   'avp-hazir' olayı) başlığın başına "Hazır · " (EN "Ready · ") eklenir; sekmeye dönünce (visibilitychange) eski başlık geri gelir.
   Sekme geçişi (sec) başlığı yeniden yazdığı için işareti bırakır. Görünür metinlerde düz kesme yerine ’ (A 13.1).
   AX7 inceleme (p23→p24): V p11→p12 (içerik aynı, son ?v artışı), VC p18→p19 (iskelet genişliği önizlemeyle eş, parıltı üç geçiş,
-  forced-colors çerçeve), VA p18→p19 (kaldığı yerden süren işte süre satırı gizli, 8 dk sonrası "bu sefer biraz uzun sürüyor"). */
+  forced-colors çerçeve), VA p18→p19 (kaldığı yerden süren işte süre satırı gizli, 8 dk sonrası "bu sefer biraz uzun sürüyor").
+  AX9 (p25→p26): VC p19→p20 (meşgul İndir solmaz, süreç alanı, çerçevesiz 44 px yıldız, basılı hızlı not çipi), VA p20→p21 (İptal,
+  "%n", sekme bilgi kutusu, "Paylaş veya planla", "Bu video nasıl?", hızlı notlar seçim çipi); sürücü V p12 aynı.
+  AX9 inceleme (p26→p27): VC p20→p21 (<360 ve meşgul Paylaş'ta satır 1 + 2 düzeni, ölü kural kalktı), VA p21→p22 (çipli notta sayaç
+  ve uyarı birleşik notu sayar, Paylaş hatasında doğru düğme adı, host beklenirken İptal, gerçek zamanlı kayıtta süreli bilgi). */
 (function (w, d) {
   'use strict';
-  var V = 'p12', VC = 'p19', VA = 'p20', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p12', VC = 'p21', VA = 'p22', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
