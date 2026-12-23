@@ -34,7 +34,7 @@ test('A1-4: ≥5 seçenekli çipte seçili durum nötr — mürekkep kenar + iç
   const kural = CSS.match(new RegExp(COK.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&') + ' \\.cip input:checked\\+label\\{([^}]*)\\}'));
   assert.ok(kural, 'seçili hap kuralı');
   const g = kural[1];
-  assert.equal(g, 'background:var(--yuzey-2);border-color:var(--sel-mark);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)');
+  assert.equal(g, 'background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)');
   assert.ok(!/accent/.test(g), 'seçili hapta amber yok');
   // ağırlık temel .cip seçili kuralından (600) gelir; kenar 1 px + iç çizgi = 2 px görünüm, kutu ölçüsü değişmez (yer kaymaz)
   assert.match(CSS, /\n\.cip input:checked\+label\{[^}]*font-weight:var\(--w-600\)/);
@@ -68,8 +68,9 @@ test('N4 + C1-5: forced-colors — seçili çip/segment Highlight, kural dosyada
   const fc = son.metin;
   assert.ok(fc.includes(`  .cip input:checked+label,${COK} .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}`));
   assert.ok(fc.includes('  .cip input:checked+label small,.st-bolum .cip input:checked+label small{color:HighlightText}'));
-  assert.ok(fc.includes('  .cip label,:is(.cip-sira,.ses-cipler,.st-bolum) .cip label{border-color:ButtonText}'), 'seçilmemiş seçenek kenarlı');
-  assert.ok(fc.includes('  .cip input:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik)}'), 'gölge silinince odak çizgisi');
+  assert.ok(fc.includes('  .cip label,:is(.cip-sira,.ses-cipler,.st-bolum) .cip label{border-color:CanvasText}'), 'seçilmemiş seçenek Canvas üstünde CanvasText kenarlı');
+  assert.ok(fc.includes('  .cip input:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:calc(-1 * var(--odak-kalin))}'), 'gölge silinince odak çizgisi, içe çizilir (rayda komşuya taşmaz)');
+  assert.ok(!/ButtonText/.test(fc), 'ButtonText yok (Canvas zeminde eşleşmeyebilir)');
   // kaskad sırası: forced dışındaki son ".cip input:checked+label{" (zemin --segment-secili) bu bloktan önce
   const disi = forcedDisi(CSS);
   const sonZemin = Math.max(disi.lastIndexOf('\n.cip input:checked+label{'), disi.lastIndexOf(`\n${COK} .cip input:checked+label{`), disi.lastIndexOf('\n.st-bolum .cip input:checked+label small{'));
@@ -94,7 +95,7 @@ test('B9-3 + A6-1: duvar dökümü etiketleri cümle düzeni, orantılı yazı, 
 });
 
 test('L11 kuralları: satır içi stil yok, ham renk yok, z-index var() yedeği yok, token değeri eklenmedi', () => {
-  const yeni = CSS.split('\n').filter((l) => /L11|sel-mark\)|ButtonText\}|odak-aralik\)\}|--ck-lh-16\)\}/.test(l));
+  const yeni = CSS.split('\n').filter((l) => /L11|sel-mark\)|CanvasText\}|odak-kalin\)\)\}|--ck-lh-16\)\}/.test(l));
   assert.ok(yeni.length >= 6, 'L11 satırları bulundu');
   for (const l of yeni) {
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(l.replace(/\/\*.*?\*\//g, '')), 'ham hex yok: ' + l);
@@ -108,15 +109,15 @@ function htmlDosyalari(d) {
   for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) out.push(...htmlDosyalari(p)); else if (f.endsWith('.html')) out.push(p); }
   return out;
 }
-test('?v: studyo.css taşıyan TÜM sayfalar (TR + EN) tek ve güncel sürümle (f24), eski f23 kalmadı', () => {
+test('?v: studyo.css taşıyan TÜM sayfalar (TR + EN) tek ve güncel sürümle (f25), eski f24 kalmadı', () => {
   const sayfalar = htmlDosyalari(KOK).filter((p) => readFileSync(p, 'utf8').includes('/assets/studyo.css'));
   assert.ok(sayfalar.length >= 50, sayfalar.length + ' sayfa');
   for (const p of sayfalar) {
     const hepsi = readFileSync(p, 'utf8').match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g) || [];
-    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f24'], p);
+    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f25'], p);
   }
   for (const s of ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', 'gorsel.html', 'en/visual.html', 'video.html', 'en/video.html',
     'instagram-aciklama-uretici.html', 'en/instagram-caption-generator.html', 'reels-kanca-uretici.html', 'en/reels-hook-generator.html', 'seo-analizi.html', 'en/seo-analysis.html']) {
-    assert.ok(oku(s).includes('/assets/studyo.css?v=f24'), s);
+    assert.ok(oku(s).includes('/assets/studyo.css?v=f25'), s);
   }
 });

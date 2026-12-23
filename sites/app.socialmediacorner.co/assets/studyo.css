@@ -861,8 +861,8 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5))>.cip{flex:0 0 auto}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip label{padding:0 var(--s3);border-color:var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink)}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:hover+label{background:var(--yuzey-hover)}
-/* L11 A1-4: seçili hap nötr: 2 px mürekkep kenar (1 px kenar + iç çizgi, yer kaymaz) + 600 ağırlık; amber yalnız sayfanın birincilinde */
-:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{background:var(--yuzey-2);border-color:var(--sel-mark);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+/* L11 A1-4: seçili hap nötr: ikincil dolgu (kit --ck-surface-3, Viral Pro .avp-bicim ile aynı) + 2 px mürekkep kenar (1 px kenar + iç çizgi, kutu ölçüsü değişmez) + 600 ağırlık; amber yalnız sayfanın birincilinde */
+:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
 
@@ -964,10 +964,10 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
   .st-link[aria-current="page"]{outline:2px solid CanvasText;outline-offset:-2px}
   /* L11 N4/C1-5: seçili çip/segment (bölmeli ray, .st-bolum, ≥5 hap) sistem vurgusu; seçilmemiş seçenek düğme kenarıyla ayrışır.
      Dosya sonunda: yukarıdaki .cip input:checked+label zemini (--segment-secili → Canvas) önceki forced kuralını eziyordu. */
-  .cip label,:is(.cip-sira,.ses-cipler,.st-bolum) .cip label{border-color:ButtonText}
+  .cip label,:is(.cip-sira,.ses-cipler,.st-bolum) .cip label{border-color:CanvasText}
   .cip input:checked+label,:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
   .cip input:checked+label small,.st-bolum .cip input:checked+label small{color:HighlightText}
-  .cip input:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:var(--odak-aralik)}
+  .cip input:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:calc(-1 * var(--odak-kalin))} /* içe çizilir: 2 px aralıklı rayda komşu seçeneğe taşmaz */
 }
 
 /* örnek mod bandı (#ornek; body > p.bant, 28 px) kabuğun üstünde sayfa akışında durur: yapışkan rayın alt kartı kaydırma başında ekranın altında kalmasın */
