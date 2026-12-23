@@ -131,7 +131,7 @@ test("B-3/2: paket sonucu sıfır parçaları yazmaz — örnek metin birebir", 
   assert.equal(pm({ e: 15, d: 0, v: 2, s: 0, menu: true, kars: true, y: 0 }), "Paket eklendi: 15 yeni cevap geldi, 2 cevap zaten vardı, menü kuruldu, karşılama mesajı yazıldı.");
   assert.equal(pm({ e: 3, d: 0, v: 0, s: 4, menu: false, kars: false, y: 0 }), "Paket eklendi: 3 yeni cevap geldi, 4 cevap liste dolu olduğu için eklenmedi.");
   const m = pm({ e: 15, d: 0, v: 2, s: 0, menu: false, kars: false, y: 9 });
-  assert.equal(m, "Paket eklendi: 15 yeni cevap geldi, 2 cevap zaten vardı; 9 cevapta köşeli parantezli yerleri doldurman gerek.");
+  assert.equal(m, "Paket eklendi: 15 yeni cevap geldi, 2 cevap zaten vardı; 9 cevapta doldurman gereken yer var.");
   assert.doesNotMatch(m, /\b0 /, "sıfır parça yok");
   assert.equal((m.match(/\./g) || []).length, 1, "tek cümle (kit: toast tek cümle, nokta ile biter)");
   assert.equal(pm({ e: 1200, d: 0, v: 0, s: 0, menu: false, kars: false, y: 0 }), "Paket eklendi: 1.200 yeni cevap geldi.", "sayı dile göre");
@@ -140,22 +140,25 @@ test("B-3/2: paket sonucu sıfır parçaları yazmaz — örnek metin birebir", 
 test("B-3/2: EN tekil/çoğul ve sıfır parça yok", () => {
   const pm = paketMetniKur("en");
   assert.equal(pm({ e: 0, d: 15, v: 2, s: 0, menu: false, kars: false, y: 0 }), "Pack added: 15 updated, 2 already there.");
-  assert.equal(pm({ e: 1, d: 0, v: 0, s: 1, menu: true, kars: false, y: 1 }), "Pack added: 1 new reply, 1 skipped (list full), menu set up; 1 reply still has bracketed parts to fill in.");
+  assert.equal(pm({ e: 1, d: 0, v: 0, s: 1, menu: true, kars: false, y: 1 }), "Pack added: 1 new reply, 1 skipped (list full), menu set up; 1 reply has parts left to fill in.");
   // inceleme 8: "filled in … fill in" tekrarı yok
-  assert.equal(pm({ e: 15, d: 0, v: 0, s: 0, menu: false, kars: true, y: 15 }), "Pack added: 15 new replies, welcome message filled in; 15 replies still have bracketed parts to fill in.");
+  assert.equal(pm({ e: 15, d: 0, v: 0, s: 0, menu: false, kars: true, y: 15 }), "Pack added: 15 new replies, welcome message filled in; 15 replies have parts left to fill in.");
 });
 
 test("B-3/2: paketEkle 'zaten vardı' ile 'liste dolu'yu ayırır; yer tutucu sayımı paket regex'iyle aynı; sonuç toast'a", () => {
   const pe = fonk("paketEkle");
   assert.match(pe, /var once=\{\};l\.forEach\(function\(n\)\{if\(n&&n\.k\)once\[n\.k\]=1\}\);\n\s*var sn=PK\(\)\.birlestir/, "birlestir listeyi değiştirmeden önce");
   assert.match(pe, /var vardi=Math\.max\(0,Math\.min\(atlanan,pk\.niyetler\.filter\(function\(n\)\{return once\[n\.k\]\}\)\.length-degisen\.length\)\);/);
-  assert.match(pe, /geriBildir\(paketMetni\(\{e:eklenen\.length,d:degisen\.length,v:vardi,s:atlanan-vardi,menu:menuDoldu,kars:karsDoldu,/);
+  assert.match(pe, /geriBildir\(paketMetni\(\{e:eklenen\.length,d:degisen\.length,v:vardi,s:atlanan-vardi,menu:menuDoldu,kars:karsDoldu,y:yeniY\}\)/);
   assert.doesNotMatch(pe, /Köşeli parantezli yerleri kontrol et/);
   const paket = oku("assets/chatbot-paket.js");
+  // C15: chatbot.js kendi kopyasını tutmaz; paketin dışa açtığı YER_TUTUCU_RE kullanılır (yerVar), sayım filter(yerVar) ile
   const yerPaket = paket.match(/var YER_TUTUCU_RE = (\/[^\n]*\/i);/)[1];
-  const yerJs = JS.match(/var YER_RE=(\/[^\n]*\/i);/)[1];
-  assert.equal(yerJs, yerPaket, "chatbot-paket.js YER_TUTUCU_RE ile aynı");
-  const RE = new Function("return " + yerJs)();
+  assert.doesNotMatch(JS, /var YER_RE=/, "panelde regex kopyası yok");
+  assert.match(paket, /YER_TUTUCU_RE: YER_TUTUCU_RE,/, "paket dışa açar");
+  assert.match(JS, /function yerVar\(n\)\{var p=PK\(\),re=p&&p\.YER_TUTUCU_RE;/);
+  assert.match(pe, /var yeniY=eklenen\.concat\(degisen\)\.filter\(yerVar\)\.length;/);
+  const RE = new Function("return " + yerPaket)();
   assert.ok(RE.test("Kargo [buraya yaz] gün") && RE.test("[telefon / e-posta yaz]") && RE.test("[write here]") && !RE.test("[Kargo]"));
 });
 
@@ -445,8 +448,8 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
 
 test("?v: chatbot.js f45 ve chatbot.css f42 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f45"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f42"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f47"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f44"'));
     assert.ok(!/chatbot\.js\?v=f(29|3\d|4[0-4])"/.test(h) && !/chatbot\.css\?v=f(2[6789]|3\d|4[01])"/.test(h));
   }
 });

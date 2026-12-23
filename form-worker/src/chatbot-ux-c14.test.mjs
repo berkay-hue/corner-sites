@@ -603,12 +603,12 @@ test("Değişmeyenler: devir mesajı ipucu (#842), 'Cevap bulunamazsa' değer ve
   assert.match(fonk("digerMenu"), /T\('Botu sil','Delete bot'\),function\(\)\{botSil\(btn\)\},btn\);\s*\},'ck-acilir__oge--tehlike'\);/);
 });
 
-test("?v: chatbot.css f42, chatbot.js f45 (C14), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f44, chatbot.js f47 (C15), paket p5; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f42"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f45" defer'));
-    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f44"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f47" defer'));
+    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p5" defer'));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[0-2])"|chatbot\.js\?v=f(2\d|3\d|4[0-5])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }
