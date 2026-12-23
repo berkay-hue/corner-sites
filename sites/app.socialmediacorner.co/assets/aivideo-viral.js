@@ -163,7 +163,7 @@
     /* F18-14: bakiye > 0 iken "Hak al" (paket seçimi ödeme sayfasında); quota gelince HA_YAZ ile açılır */
     var hk = d.createElement('p'); hk.className = 'ipucu av-viral-al-k'; hk.hidden = true;
     var ha = d.createElement('a'); ha.id = 'av-viral-al'; ha.href = odemeYolu(en, 'urun=paket'); ha.textContent = METIN[en ? 'en' : 'tr'].hakAl;
-    var hs = d.createElement('span'); hs.hidden = true; hs.textContent = en ? 'Viral: unlimited · admin' : 'Viral: sınırsız · yönetici';
+    var hs = d.createElement('span'); hs.hidden = true; hs.textContent = en ? 'Viral: Unlimited · admin' : 'Viral: Sınırsız · yönetici';
     hk.appendChild(ha); hk.appendChild(hs); kok.appendChild(hk);
     var hy = function (q) { var sz = sinirsizMi(q); ha.hidden = sz; hs.hidden = !sz; hk.hidden = !sz && !hakAlGoster(q); };
     HA_YAZ = HA_YAZ.filter(function (f) { return f.kok.isConnected !== false; });

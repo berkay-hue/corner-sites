@@ -168,10 +168,17 @@
             </div>
           </div>
           <p class="ince" id="hak-durum"></p>
+          <div class="ck-uyari ck-uyari--uyari" id="hak-deneme" role="status" hidden>
+            <div class="ck-uyari__govde">
+              <p class="ck-uyari__baslik">Deneme bitti</p>
+              <p class="ck-uyari__metin">Ek hak, plan değişene kadar kullanılamaz. Önce planı değiştir.</p>
+            </div>
+            <div class="ck-uyari__eylem"><button type="button" class="btn btn-cizgi btn-kucuk" id="hak-plan">Planı değiştir</button></div>
+          </div>
           <div class="ad-plan-alanlar">
             <div class="alan-k">
               <label class="etiket" for="hak-n">Eklenecek hak</label>
-              <input class="kutu" id="hak-n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-describedby="hak-not">
+              <input class="kutu" id="hak-n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-describedby="hak-not hak-hata">
             </div>
           </div>
           <div class="ad-ses-hizli" role="group" aria-label="Hızlı seçim">
@@ -182,7 +189,7 @@
           <p class="ince" id="hak-not" aria-live="polite"></p>
           <p class="ad-hata" id="hak-hata" role="alert"></p>
           <div class="ad-hak-sifir" id="hak-sifir-k" hidden>
-            <button type="button" class="btn btn-tehlike btn-kucuk" id="hak-sifir">Ek bakiyeyi sıfırla</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk ad-hak-sifir-btn" id="hak-sifir">Ek bakiyeyi sıfırla</button>
           </div>
           </div>
           <div class="ck-modal__ayak">

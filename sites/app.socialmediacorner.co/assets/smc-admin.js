@@ -148,7 +148,7 @@ window.smcAdminBasla=function(api){
       {b:'Değiştiren',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}}
     ],j.plan_log||[],'Henüz plan değişikliği yok.');
     /* 23.12 Ek haklar: hak_log (seslendirme + video ve görsel + LinkedIn ve blog, sıfırlamalar dahil); eski sunucuda ses_log */
-    var HAK_TUR_AD={ses:'Seslendirme',vg:'Video ve görsel',lb:'LinkedIn ve blog'};
+    var HAK_TUR_AD={ses:'Seslendirme',vg:'Kısa video ve görsel',lb:'LinkedIn ve blog'};
     tablo($('#ad-seslog'),[
       {b:'Zaman',v:function(r){return zaman(r.at)}},
       {b:'Yönetici',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}},
@@ -299,22 +299,24 @@ window.smcAdminBasla=function(api){
       genelHata(j);
     });
   }
-  function hucre(metin,dugme){var w=el('div','ad-hucre');w.appendChild(el('span',null,metin));w.appendChild(dugme);return w}
-  var TUR_K={vg:'video_gorsel',lb:'linkedin_blog'},TUR_AD={vg:'Video ve görsel',lb:'LinkedIn ve blog'};
+  function hucre(metin,dugme,sinif){var w=el('div','ad-hucre'+(sinif?' '+sinif:''));w.appendChild(el('span',null,metin));w.appendChild(dugme);return w}
+  /* inceleme UX #10: tek ad "Kısa video ve görsel" (Berkay "kısa video" diyor); seçici, sütun, günlük ve bildirim aynı */
+  var TUR_K={vg:'video_gorsel',lb:'linkedin_blog'},TUR_AD={vg:'Kısa video ve görsel',lb:'LinkedIn ve blog'};
+  /* inceleme UX #2: hak hücreleri dar (ad-hucre-hak, 160 px): 1280 px'te iki hak sütunu ve "Hak ekle" kaydırmasız görünür */
   function hakHucre(u,tur){
     var k=TUR_K[tur],m=kotaU(u,k);if(u.yonetici)return m;
     var b=el('button','btn btn-cizgi btn-kucuk','Hak ekle');b.type='button';b.setAttribute('aria-label','Hak ekle: '+u.email+' — '+TUR_AD[tur]);
-    b.setAttribute('data-hak-ac',String(u.id));b.setAttribute('data-hak-tur',tur);b.addEventListener('click',function(){hakAc(u.id,tur,b)});return hucre(m,b);
+    b.setAttribute('data-hak-ac',String(u.id));b.setAttribute('data-hak-tur',tur);b.addEventListener('click',function(){hakAc(u.id,tur,b)});return hucre(m,b,'ad-hucre-hak');
   }
   var KOL_KULLANICI=[
     {b:'E-posta',s:'ad-eposta',v:epostaHucre},
     {b:'Ad',v:function(u){return u.name||'—'}},
     /* düğmeler ilgili hücrede: geniş tabloda en sağdaki sütun kaydırma alanının dışında kalıp görünmüyordu */
     {b:'Plan',v:function(u){var b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.setAttribute('data-plan-ac',String(u.id));b.addEventListener('click',function(){planAc(u.id,b)});return hucre(planMetin(u),b)}},
-    /* 23.12 "Hak ekle": hücre metni + düğme (yönetici satırında düğme yok: sınırsız) */
+    /* 23.12 "Hak ekle": hücre metni + düğme (yönetici satırında düğme yok: sınırsız); kısa video önce (en çok istenen) */
+    {b:'Kısa video ve görsel (ay)',s:'ad-sayi',v:function(u){return hakHucre(u,'vg')}},
     {b:'LinkedIn ve blog (ay)',s:'ad-sayi',v:function(u){return hakHucre(u,'lb')}},
-    {b:'Video ve görsel (ay)',s:'ad-sayi',v:function(u){return hakHucre(u,'vg')}},
-    {b:'Seslendirme',s:'ad-sayi',v:function(u){var e=el('button','btn btn-cizgi btn-kucuk','Ek hak ver');e.type='button';e.setAttribute('aria-label','Ek seslendirme hakkı ver: '+u.email);e.setAttribute('data-ses-ac',String(u.id));e.addEventListener('click',function(){sesAc(u.id,e)});return hucre(sesMetin(u),e)}},
+    {b:'Seslendirme',s:'ad-sayi',v:function(u){if(u.yonetici)return sesMetin(u);var e=el('button','btn btn-cizgi btn-kucuk','Ek hak ver');e.type='button';e.setAttribute('aria-label','Ek seslendirme hakkı ver: '+u.email);e.setAttribute('data-ses-ac',String(u.id));e.addEventListener('click',function(){sesAc(u.id,e)});return hucre(sesMetin(u),e)}},
     {b:'Taslak',s:'ad-sayi',v:function(u){return sayi(u.drafts)}},
     /* A14: cms {sites,aktif,duraklatildi,hata} (kaldırılanlar hariç); alan yoksa ya da site yoksa boş */
     {b:'Blog sitesi',s:'ad-sayi',v:function(u){var c=u.cms;if(!c||!(Number(c.sites)>0))return '';
@@ -487,10 +489,22 @@ window.smcAdminBasla=function(api){
   function hakTurSec(tur){if(!hTur)return;if(typeof hTur.ckSec==='function'){hTur.ckSec(tur);return}
     $$('[role="radio"]',hTur).forEach(function(r){var on=r.getAttribute('data-deger')===tur;r.setAttribute('aria-checked',on?'true':'false');r.tabIndex=on?0:-1})}
   function hakN(){var n=Number(hn.value);return hn.value!==''&&Number.isInteger(n)&&n>=1&&n<=1000?n:null}
-  function hakDurum(){
-    var u=kullanicilar[hakId];if(!u)return;var tur=hakTurAl(),k=TUR_K[tur],e=ekSay(u,k);
+  /* inceleme UX #9: canlı not (#hak-not, aria-live) yazarken her tuşta değil, girdi durunca (400 ms) bir kez; geçersizken
+     girdi aria-invalid, hata #hak-hata (aria-describedby'da). Onay ikinci basış durumu da canlı nota yazılır. */
+  var hakNotZ=0;
+  function hakNotYaz(hemen){
+    clearTimeout(hakNotZ);
+    var yaz=function(){var tur=hakTurAl(),n=hakN();
+      $('#hak-not').textContent=n?'Bu kullanıcıya '+sayi(n)+' ek '+TUR_AD[tur].toLocaleLowerCase('tr-TR')+' hakkı eklenecek. Plan hakkı bitince bunlardan düşer, ay dönümünde silinmez.':'';
+      if(n){hn.removeAttribute('aria-invalid');if(hh.textContent===HAK_HATA.bad_n)hh.textContent=''}else{hn.setAttribute('aria-invalid','true');hh.textContent=HAK_HATA.bad_n}};
+    if(hemen)yaz();else hakNotZ=setTimeout(yaz,400);
+  }
+  /* inceleme UX #3: deneme süresi bitmiş demo kullanıcıda ek hak plan değişene kadar kullanılamaz (sunucu trial_ended kilidi) → uyarı + Planı değiştir */
+  function hakDurum(hemen){
+    var u=kullanicilar[hakId];if(!u)return;var tur=hakTurAl(),k=TUR_K[tur],e=ekSay(u,k),bitti=!!(u.limits&&u.limits.trial_ended===true);
     $('#hak-durum').textContent='Bu ay '+kota(u.month&&u.month[k],u.limits&&u.limits[k])+' kullanıldı · ek bakiye '+sayi(e);
-    var n=hakN();$('#hak-not').textContent=n?'Bu kullanıcıya '+sayi(n)+' ek '+TUR_AD[tur].toLocaleLowerCase('tr-TR')+' hakkı eklenecek. Plan hakkı bitince bunlardan düşer, ay dönümünde silinmez.':HAK_HATA.bad_n;
+    var dn=$('#hak-deneme');if(dn)dn.hidden=!bitti;
+    hakNotYaz(hemen!==false);
     $('#hak-sifir-k').hidden=!(e>0);sifGeri();
   }
   function sifGeri(){if(!hSif)return;hSif.removeAttribute('data-onay');hSif.textContent='Ek bakiyeyi sıfırla';hSif.setAttribute('aria-label','Ek bakiyeyi sıfırla: '+TUR_AD[hakTurAl()])}
@@ -499,7 +513,7 @@ window.smcAdminBasla=function(api){
     if(planAcik())planKapat(false);
     sesKapat(false);
     hakId=id;hakDon=tetik||null;
-    $('#hak-kim').textContent=u.email;hn.value='10';hh.textContent='';hakTurSec(TUR_K[tur]?tur:'vg');hakDurum();
+    $('#hak-kim').textContent=u.email;hn.value='10';hh.textContent='';hn.removeAttribute('aria-invalid');hakTurSec(TUR_K[tur]?tur:'vg');hakDurum();
     var aday=['[data-hak-ac="'+id+'"][data-hak-tur="'+tur+'"]','[data-hak-ac="'+id+'"]'];
     if(dHak){dgAc(dHak,{tetik:hakDon,adaylar:aday,kapaninca:function(){if(hakId===id){hakId=null;hakDon=null}hh.textContent='';sifGeri()}});return}
     fh.hidden=false;$('#hak-baslik').focus();
@@ -516,13 +530,15 @@ window.smcAdminBasla=function(api){
   /* başarı: satırın ek/ay alanları sunucu özetinden; satır önbelleği atılır, tablo yerinde yeniden çizilir */
   function hakIsle(id,j){
     var u=kullanicilar[id],h=j.hak||{};delete onbellek[id];
-    if(u){u.ek=u.ek||{};u.month=u.month||{};Object.keys(TUR_K).forEach(function(t){var x=h[TUR_K[t]];if(x){u.ek[TUR_K[t]]=Number(x.ek)||0;u.month[TUR_K[t]]=Number(x.used)||0}})}
+    /* demo'da sunucu used'ı deneme toplamıdır; satır "bu ay" gösterdiği için month yalnız demo dışı planlarda güncellenir (inceleme UX #11) */
+    if(u){u.ek=u.ek||{};u.month=u.month||{};Object.keys(TUR_K).forEach(function(t){var x=h[TUR_K[t]];if(x){u.ek[TUR_K[t]]=Number(x.ek)||0;if(u.plan!=='demo')u.month[TUR_K[t]]=Number(x.used)||0}})}
     yenidenCiz();delete yuklendi.ozet;return u;
   }
   if(fh){
-    hn.addEventListener('input',function(){hh.textContent='';hakDurum()});
+    hn.addEventListener('input',function(){hakDurum(false)});
+    var hp=$('#hak-plan');if(hp)hp.addEventListener('click',function(){var id=hakId;if(id==null)return;hakKapat(false);planAc(id,$('[data-plan-ac="'+id+'"]'))});
     if(hTur){hTur.addEventListener('ck-secim',hakDurum);hTur.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('[role="radio"]');if(r&&typeof hTur.ckSec!=='function'){hakTurSec(r.getAttribute('data-deger'));hakDurum()}})}
-    $$('[data-hak-n]',fh).forEach(function(b){b.addEventListener('click',function(){hn.value=b.getAttribute('data-hak-n');hh.textContent='';hakDurum();hn.focus()})});
+    $$('[data-hak-n]',fh).forEach(function(b){b.addEventListener('click',function(){hn.value=b.getAttribute('data-hak-n');hakDurum();hn.focus()})});
     if(!dHak){
       $('#hak-vazgec').addEventListener('click',function(){hakKapat(true)});
       fh.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();hakKapat(true)}});
@@ -530,8 +546,8 @@ window.smcAdminBasla=function(api){
     fh.addEventListener('submit',function(e){
       e.preventDefault();
       var b=$('button[type="submit"]',fh);if(bosMu(b)||hakId==null)return;
-      var n=hakN();if(!n){hh.textContent=HAK_HATA.bad_n;hn.focus();return}
-      hh.textContent='';
+      var n=hakN();if(!n){hakNotYaz(true);hn.focus();return}
+      hh.textContent='';hn.removeAttribute('aria-invalid');
       var bitir=mesgul(b,'Ekleniyor…'),id=hakId,tur=hakTurAl();
       istek('/app/admin/'+encodeURIComponent(id)+'/hak-ek','POST',{tur:tur,n:n}).then(function(j){
         bitir();
@@ -546,11 +562,12 @@ window.smcAdminBasla=function(api){
       });
     });
     if(hSif){
-      hSif.addEventListener('blur',function(){if(hSif.hasAttribute('data-onay'))sifGeri()});
+      hSif.addEventListener('blur',function(){if(hSif.hasAttribute('data-onay')){sifGeri();hakNotYaz(true)}});
       hSif.addEventListener('click',function(){
         if(bosMu(hSif)||hakId==null)return;
         var tur=hakTurAl();
-        if(!hSif.hasAttribute('data-onay')){hSif.setAttribute('data-onay','');hSif.textContent='Emin misin?';hSif.setAttribute('aria-label','Emin misin? '+TUR_AD[tur]+' ek bakiyesini sıfırlamak için yeniden bas.');return}
+        if(!hSif.hasAttribute('data-onay')){hSif.setAttribute('data-onay','');hSif.textContent='Emin misin?';hSif.setAttribute('aria-label','Emin misin? '+TUR_AD[tur]+' ek bakiyesini sıfırlamak için yeniden bas.');
+          $('#hak-not').textContent=TUR_AD[tur]+' ek bakiyesini sıfırlamak için düğmeye yeniden bas.';return}
         sifGeri();
         var bitir=mesgul(hSif,'Sıfırlanıyor…'),id=hakId;
         istek('/app/admin/'+encodeURIComponent(id)+'/hak-ek-sifirla','POST',{tur:tur}).then(function(j){

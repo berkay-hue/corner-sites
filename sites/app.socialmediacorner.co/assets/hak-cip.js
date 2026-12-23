@@ -36,7 +36,7 @@ function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.used!=='number')ret
 function satirlar(st){var s=[];
   ['linkedin_blog','video_gorsel'].forEach(function(t){var a=ayAl(st.ay,t);if(!a)return;
     s.push(a.yon?a.ad+': '+YON:a.limit===0&&!a.ek?T(a.ad+': planınıza dahil değil',a.ad+': not in your plan'):sinirsiz(a.limit)?T(a.ad+': sınırsız',a.ad+': unlimited'):T(a.ad+': '+a.pk+'/'+a.limit+' kaldı',a.ad+': '+a.pk+'/'+a.limit+' left')+(a.ek?T(' · +'+a.ek+' ek',' · +'+a.ek+' extra'):''))});
-  var v=st.ses;if(v&&v.sinirsiz===true&&v.limit==null)s.push(T('Seslendirme: sınırsız · yönetici','Voiceover: unlimited · admin'));
+  var v=st.ses;if(v&&v.sinirsiz===true&&v.limit==null)s.push(T('Seslendirme: Sınırsız · yönetici','Voiceover: Unlimited · admin'));
   else if(v&&typeof v.limit==='number'){var ana=Math.max(0,v.limit-(v.used||0)),ek=v.ek||0;
     s.push(v.limit===0&&!ek?T('Seslendirme Basic ve Pro planlarda · ses örnekleri ücretsiz','Voiceover comes with Basic and Pro · voice samples are free'):
       T('Bu ay: '+ana+'/'+v.limit+' seslendirme hakkı'+(ek?' · Ek: '+ek:''),'This month: '+ana+'/'+v.limit+' voiceover credits'+(ek?' · Extra: '+ek:'')))}
@@ -99,10 +99,14 @@ function yaz(st){
     /* limit 0 = araç plana dahil değil ("0/0 kaldı" yerine) */
     if(ay.yon){ust=YON;alt=T('Yönetici hesabında kullanıcı sınırları yok; genel günlük kapasite yine geçerli.','Admin accounts have no per-user limits; the shared daily capacity still applies.')}
     else if(ay.limit===0&&!ay.ek){ust=T('Planınıza dahil değil','Not included in your plan');alt=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.')}
-    else if(ay.ek&&!sinirsiz(ay.limit)){ust=T('Bu ay '+ay.pk+'/'+ay.limit+' · +'+ay.ek+' ek',ay.pk+'/'+ay.limit+' left · +'+ay.ek+' extra');
+    else if(ay.ek&&!sinirsiz(ay.limit)&&st.plan!=='demo'){ust=T('Bu ay '+ay.pk+'/'+ay.limit+' · +'+ay.ek+' ek',ay.pk+'/'+ay.limit+' left · +'+ay.ek+' extra');
       alt=T('Planındaki aylık '+ay.ad+' hakkından '+ay.pk+'/'+ay.limit+' kaldı; ayrıca '+ay.ek+' ek hakkın var. Plan hakkı bitince ek haktan düşer; ek hak ay dönümünde silinmez.','You have '+ay.pk+'/'+ay.limit+' of your plan’s monthly '+ay.ad+' allowance left, plus '+ay.ek+' extra credits. Extra credits are used once the plan allowance runs out and don’t expire at month end.')}
-    else if(st.plan==='demo'){var bt=tarihMetin(st.dSon);ust=T('Deneme: '+ay.kalan+'/'+ay.limit+' kaldı','Trial: '+ay.kalan+'/'+ay.limit+' left');
-      alt=T('14 günlük ücretsiz denemede '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Deneme hakkı yenilenmez','Your 14-day free trial includes '+ay.limit+' '+ay.ad+'; '+ay.kalan+' left. The trial allowance doesn’t renew')+(bt?T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.'):'.')}
+    else if(st.plan==='demo'){var bt=tarihMetin(st.dSon);
+      /* inceleme UX #7: demo'da ek hak deneme diliyle (ek hak deneme bitince kullanılamaz; bitiş tarihi kalır) */
+      if(ay.ek){ust=T('Deneme: '+ay.pk+'/'+ay.limit+' · +'+ay.ek+' ek','Trial: '+ay.pk+'/'+ay.limit+' left · +'+ay.ek+' extra');
+        alt=T('14 günlük ücretsiz denemede '+ay.ad+' hakkından '+ay.pk+'/'+ay.limit+' kaldı; ayrıca '+ay.ek+' ek hakkın var. Ek hak da yalnız deneme süresince kullanılır','Your 14-day free trial has '+ay.pk+'/'+ay.limit+' '+ay.ad+' left, plus '+ay.ek+' extra credits. Extra credits can only be used during the trial')+(bt?T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.'):'.')}
+      else{ust=T('Deneme: '+ay.kalan+'/'+ay.limit+' kaldı','Trial: '+ay.kalan+'/'+ay.limit+' left');
+      alt=T('14 günlük ücretsiz denemede '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Deneme hakkı yenilenmez','Your 14-day free trial includes '+ay.limit+' '+ay.ad+'; '+ay.kalan+' left. The trial allowance doesn’t renew')+(bt?T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.'):'.')}}
     else if(sinirsiz(ay.limit)){ust=T('Sınırsız','Unlimited');alt=T('Planındaki aylık '+ay.ad+' hakkı sınırsız.','Your plan’s monthly '+ay.ad+' allowance is unlimited.')}
     else{ust=T('Bu ay '+ay.kalan+'/'+ay.limit+' kaldı',ay.kalan+'/'+ay.limit+' left this month');
       alt=T('Planındaki aylık '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Your plan’s monthly '+ay.ad+' allowance is '+ay.limit+'; '+ay.kalan+' left. Each generation uses 1 credit; it renews on the 1st of the month.')}

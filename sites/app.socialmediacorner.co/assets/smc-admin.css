@@ -60,6 +60,8 @@
 
 /* hücre içi: e-posta + rozetler + son e-posta durumu + işlem düğmeleri */
 .ad-hucre{display:grid;gap:var(--s1);min-width:var(--s-px260)}
+/* 23.12 inceleme UX #2: hak hücreleri (kısa video/görsel, LinkedIn/blog) dar: 1280 px'te "Hak ekle" kaydırmasız görünür; kart görünümünde 0 (aşağıda) */
+.ad-hucre.ad-hucre-hak{min-width:var(--s-px160)}
 .ad-hucre>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s1b);font-weight:var(--ck-fw-orta)}
 .ad-rozet{flex:none} /* görünüm: .rozet + .rozet-bilgi|uyari|notr (studyo.css); yerel boy/renk yok */
 .ad-posta{color:var(--ink3);font:var(--t-12);white-space:normal}
@@ -91,6 +93,9 @@
 .adm-dlg .ad-hak-tur>[role="radio"]{min-height:var(--hedef,var(--dokunma));white-space:normal}
 .ad-hak-sifir{display:flex;flex-wrap:wrap;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
 .ad-hak-sifir[hidden]{display:none}
+/* inceleme UX #8: sıfırlama çizgi düğme (dolu kırmızı değil; diyaloğun baskın öğesi olmasın), tehlike rengi yalnız metinde; ikinci basışta (data-onay) yumuşak tehlike zemini */
+.adm-dlg .ad-hak-sifir-btn{color:var(--danger)}
+.adm-dlg .ad-hak-sifir-btn[data-onay]{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
 @media (pointer:coarse){.adm-dlg .ad-ses-hizli .btn-kucuk,.ad-hak-sifir .btn-kucuk{min-height:var(--hedef,var(--dokunma));min-width:var(--hedef,var(--dokunma))}}
 
 /* ---- plan / seslendirme formu (eski işaretleme): tablonun üstünde kompakt kontrol paneli ---- */

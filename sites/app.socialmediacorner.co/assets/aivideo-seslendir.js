@@ -591,9 +591,11 @@
     /* ---- hak bilgisi ---- */
     function hakBilgi() { const H = w.smcHak, s = H && H.son; return s && s.seslendirme && typeof s.seslendirme === 'object' ? s.seslendirme : null; }
     function planYok() { const s = hakBilgi(); return !!(s && s.limit === 0 && !s.ek && !ridGecerli(st)); }
+    function yonMu(s) { return !!s && s.limit == null && s.sinirsiz === true; }
     function hakYaz() {
       const s = hakBilgi();
       if (sonKalan != null && !s) { hak.textContent = T('Kalan seslendirme hakkı: ' + sonKalan, 'Voiceover credits left: ' + sonKalan); hak.hidden = false; return; }
+      if (yonMu(s)) { hak.textContent = T('Seslendirme: Sınırsız · yönetici', 'Voiceover: Unlimited · admin'); hak.hidden = false; return; }  /* 23.12 yönetici (limit null + sinirsiz) */
       if (!s || typeof s.limit !== 'number') { hak.hidden = true; hak.textContent = ''; return; }
       const ana = Math.max(0, s.limit - (s.used || 0)), e = s.ek || 0;
       if (s.limit === 0 && !e) {
@@ -714,7 +716,7 @@
       } else {
         maliyet.textContent = T(M.length + ' sahne · ' + k + ' karakter · ', M.length + ' scene' + (M.length > 1 ? 's' : '') + ' · ' + k + ' characters · ')
           + (oturumAcik(M) ? T('Bu videonun seslendirme oturumu açık; değişiklikler hak harcamaz.', 'This video’s voiceover session is open; changes don’t use credits.')
-            : T('1 hak kullanır', 'Uses 1 credit'));
+            : yonMu(hakBilgi()) ? T('Sınırsız · yönetici', 'Unlimited · admin') : T('1 hak kullanır', 'Uses 1 credit'));
       }
       olustur.disabled = !!ab || !M.length || !st.ses || (planYok() && !oturumAcik(M));
     }
@@ -759,7 +761,8 @@
       const toplam = M.reduce((n, m) => n + m.metin.length, 0);
       if (toplam > RID_KAR) { hataP.textContent = hataMetni({ kod: 'toplam_uzun' }, EN); return; }
       let onayli = false;
-      if (!oturumAcik(M)) {
+      if (!oturumAcik(M) && yonMu(hakBilgi())) onayli = true;  /* 23.12 yönetici: kullanıcı hakkı yok → hak onayı sorulmaz */
+      else if (!oturumAcik(M)) {
         const s = hakBilgi(), kalan = s && typeof s.limit === 'number' ? Math.max(0, s.limit - (s.used || 0)) + (s.ek || 0) : null;
         onayli = await onayIste(T('Seslendirme 1 hak kullanır.', 'Voiceover uses 1 credit.'),
           T(M.length + ' sahne, ' + toplam + ' karakter seslendirilecek. Bu video için 1 seslendirme hakkı kullanılır; 24 saat içindeki değişiklikler ek hak harcamaz.' + (kalan != null ? ' Kalan hakkın: ' + kalan + '.' : ''),
