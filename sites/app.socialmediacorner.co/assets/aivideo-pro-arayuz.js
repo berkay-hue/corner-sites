@@ -74,7 +74,7 @@
       ornek_ilk_ne_gordun: 'İlk ne gördün: kahve fincanı mı, iki yüz mü? Cevaba göre iş hayatındaki tarzını söyleyen bir video.',
       ornek_test: 'Bir mum seç: kırmızı, mavi ya da yeşil. İzleyici seçimini yoruma yazsın; anlamı sonraki videoda.',
       ornekDoldur: 'Örnekle doldur', ornekSoru: 'Yazdığın metin örnekle değişsin mi?', ornekMetin: 'Şu an alandaki metin silinir.',
-      ornekTamam: 'Örnekle değiştir', ornekVazgec: 'Vazgeç', ornekYazildi: 'Örnek alana yazıldı; istersen düzenleyebilirsin.',
+      ornekTamam: 'Örnekle değiştir', ornekVazgec: 'Vazgeç', ornekYazildi: 'Örnek alana yazıldı; istersen düzenleyebilirsin.', ornekGuncel: 'Alandaki örnek seçtiğin biçime göre güncellendi.',
       bicim: 'Biçim', sure: 'Süre', sn: 'sn',
       b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
@@ -137,7 +137,7 @@
       ornek_ilk_ne_gordun: 'What did you see first: a coffee cup or two faces? A video where the answer reveals your work style.',
       ornek_test: 'Pick a candle: red, blue or green. Viewers comment their pick; the meaning comes in the next video.',
       ornekDoldur: 'Fill with example', ornekSoru: 'Replace your text with the example?', ornekMetin: 'The text in the field will be removed.',
-      ornekTamam: 'Replace with example', ornekVazgec: 'Cancel', ornekYazildi: 'The example is in the field; edit it if you like.',
+      ornekTamam: 'Replace with example', ornekVazgec: 'Cancel', ornekYazildi: 'The example is in the field; edit it if you like.', ornekGuncel: 'The example in the field now matches the format you picked.',
       bicim: 'Format', sure: 'Length', sn: 's',
       b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
       notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
@@ -199,12 +199,13 @@
     return !!u && u.beta === true;
   }
   /* AX11 C06-4 (O16): kullanıcıya görünen kod. İç kod (sürücü/sunucu) yalnız data-kod'da kalır; satır "Kod: VP-ARZ" (AI Video "Kod: AV-503"
-     kalıbıyla eş). Sayısal olanlar HTTP karşılığı, ötekiler üç harf; bilinmeyen kod genel (VP-000) gibi görünür, ham kod hiç görünmez. */
+     kalıbıyla eş). Sayısal olanlar HTTP karşılığı, ötekiler üç harf; bilinmeyen kod yanıtın HTTP durumuyla (4xx/5xx: VP-401, VP-429…;
+     destekle paylaşılan kod hatayı ayırır), o da yoksa genel (VP-000) gibi görünür; ham kod hiç görünmez. */
   const KOD = { genel: 'VP-000', ariza: 'VP-ARZ', server: 'VP-500', ag: 'VP-AG', quota: 'VP-429', bad_input: 'VP-400', login_required: 'VP-401',
     email_unverified: 'VP-403', not_found: 'VP-404', pro_mesgul: 'VP-409', kilit: 'VP-423', migration_pending: 'VP-503', llm_busy: 'VP-M01',
     llm_timeout: 'VP-M02', llm_fail: 'VP-M03', refused: 'VP-M04', imza: 'VP-IMZ', temas: 'VP-CIZ', durum: 'VP-DRM', tur_sira: 'VP-TUR',
     suruyor: 'VP-SRY', adim_suruyor: 'VP-ADM', deneme_yok: 'VP-DNM', sahne_yok: 'VP-SHN', tavan_video: 'VP-TVV', pro_gunluk: 'VP-GUN', tavan: 'VP-TVN' };
-  const kodGor = k => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : KOD.genel);
+  const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
   const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
   const ONIZ = { w: 360, h: 640 }, DISA = { w: 720, h: 1280, fps: 30, bit: 4e6 };
   const AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42e01f'];
@@ -331,7 +332,7 @@
         if (!ta.value.trim() || ornekMi(ta.value)) { doldur(); return; }
         const O = w.ckOdak, ck = w.ck;
         if (O && typeof O.onayDialog === 'function' && ck && typeof ck.onayla === 'function') {
-          O.onayDialog({ baslik: M.ornekSoru, metin: M.ornekMetin, tamam: M.ornekTamam, iptal: M.ornekVazgec, donus: [od] })
+          O.onayDialog({ baslik: M.ornekSoru, metin: M.ornekMetin, tamam: M.ornekTamam, iptal: M.ornekVazgec, tehlike: true, donus: [od] })
             .then(ok => { if (ok && ta.isConnected !== false) doldur(); }, () => {});
           return;
         }
@@ -361,13 +362,14 @@
         i.addEventListener('change', () => {
           if (!i.checked) return;
           yardim(b); bSec = b; ta.placeholder = f(M.istemYer, { x: ornek(b) });
-          if (ornekMi(ta.value) && ta.value !== ornek(b)) { ta.value = ornek(b); say(); }   // alandaki dokunulmamış örnek yeni biçime uyar
+          if (ornekMi(ta.value) && ta.value !== ornek(b)) { ta.value = ornek(b); say(); duyur(M.ornekGuncel); }   // alandaki dokunulmamış örnek yeni biçime uyar; değiştiği duyurulur
         });
         if (betaMi(b, B, P)) l.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
         c.appendChild(i); c.appendChild(l); bsira.appendChild(c); radyolar.push(i);
       });
       yardim(varsay);
       bSec = varsay; ta.placeholder = f(M.istemYer, { x: ornek(varsay) });
+      if (ornekMi(ta.value) && ta.value !== ornek(varsay)) { ta.value = ornek(varsay); say(); }   // forma dönüşte biçim varsayılana döner: alandaki dokunulmamış örnek de ona uyar
       if (bicimler.length > 1) fm.appendChild(bs);
 
       const sureler = (Array.isArray(B.sure_sn) ? B.sure_sn : []).filter(n => Number.isInteger(n) && n > 0);
@@ -461,7 +463,7 @@
       });
       if (ey.firstChild) k.appendChild(ey);
       if (notP) k.appendChild(notP);
-      if (kod && !uyari) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kodGor(kod) })));
+      if (kod && !uyari) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kodGor(kod, metin.http) })));
       return k;
     }
 
@@ -638,7 +640,7 @@
       ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); yenidenB = null; bas.textContent = M.baslik; form(); odakla(); }, birincil: !yeniden });
       const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız iş kimliği + sunucu verisi varsa
       const metin = h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin;
-      govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek }, h.kod, ey));
+      govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek, http: h.http }, h.kod, ey));
       odakla();
     }
 

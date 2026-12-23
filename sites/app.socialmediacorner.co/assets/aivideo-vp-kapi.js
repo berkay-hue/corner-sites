@@ -55,10 +55,13 @@
   ve uyarı birleşik notu sayar, Paylaş hatasında doğru düğme adı, host beklenirken İptal, gerçek zamanlı kayıtta süreli bilgi).
   AX11 (p27→p28): VC p21→p22 (örnek düğmesi satırı, uyarı ikonu hizası), VA p22→p23 (fayda cümlesi, biçime göre örnek + Örnekle doldur,
   hak 0 cümlesi, durum kutusu ikonları, kod satırı VP-xxx); sürücü V p12 aynı. Kapının hata bloğu da aynı sözleşmede: kit ikon dairesi
-  (createElementNS varsa) ve görünen kod VP-ZMN / VP-BTK / VP-HAK (iç kod yalnız data-kod'da). */
+  (createElementNS varsa) ve görünen kod VP-ZMN / VP-BTK / VP-HAK (iç kod yalnız data-kod'da).
+  AX11 inceleme (p28→p29): VC p22→p23 (dar ekranda taslak kutusu hizası, forced-colors'ta örnek yer tutucusu GrayText), VA p23→p24
+  (biçim değişince güncellenen örnek duyurulur, forma dönüşte örnek varsayılan biçime uyar, değiştirme onayı tehlike tonunda, eşlemde
+  olmayan kod HTTP durumuyla VP-4xx/5xx). */
 (function (w, d) {
   'use strict';
-  var V = 'p12', VC = 'p22', VA = 'p23', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p12', VC = 'p23', VA = 'p24', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

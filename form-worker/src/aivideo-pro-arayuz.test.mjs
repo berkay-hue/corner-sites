@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f75" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p28" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p29" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p22"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p23"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p23", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p24", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2038,7 +2038,7 @@ test("AX11 C03-5: alanda kullanıcı metni varsa önce sorar (kit diyaloğu; yok
       assert.equal(D.sorular.length, 1, "soru " + lang);
       const q = D.sorular[0];
       assert.deepEqual([q.baslik, q.metin, q.tamam, q.iptal], [M.ornekSoru, M.ornekMetin, M.ornekTamam, M.ornekVazgec], lang);
-      assert.ok(!q.tehlike, "silme tehlikeli işlem gibi kırmızı değil");
+      assert.equal(q.tehlike, true, "kullanıcının metni geri alınamaz silinir: sitedeki öteki silme onaylarıyla aynı tehlike tonu (AX11 inceleme)");
       assert.ok(Array.isArray(q.donus) && q.donus[0] === od, "odak düğmeye döner");
       assert.equal(ta.value, cevap ? M.ornek_ikili_sec : "Kendi yazdığım istem", (cevap ? "onay: örnek" : "Vazgeç: metin kalır") + " " + lang);
     }
@@ -2128,4 +2128,57 @@ test("AX11 C06-4 (O16): görünen kod 'Kod: VP-ARZ' biçiminde; iç kod yalnız 
       assert.ok(!k.textContent.includes(kod === "ag" ? "Kod: ag" : kod), "ham iç kod görünmez " + kod);
     }
   }
+});
+
+// ---- AX11 inceleme (p23/p24): örnek güncellemesi duyurulur, forma dönüşte örnek varsayılan biçime uyar, eşlemde olmayan kod HTTP durumuyla, CSS ----
+test("AX11 inceleme: alandaki örnek biçimle değişince canlı bölgeden duyurulur; boş alanda ve kullanıcı metninde duyuru yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = formDom(lang), ta = istemAlan(D);
+    const canli = () => bul(D.panel, n => n.attrs && n.attrs.role === "status" && n.attrs["aria-live"] === "polite")[0];
+    radyoSec(D, "sohbet"); await new Promise(r => setTimeout(r, 50));
+    assert.notEqual(canli().textContent, M.ornekGuncel, "boş alanda duyuru yok " + lang);
+    ta.value = M.ornek_sohbet;
+    radyoSec(D, "test"); await new Promise(r => setTimeout(r, 50));
+    assert.equal(ta.value, M.ornek_test);
+    assert.equal(canli().textContent, M.ornekGuncel, "örnek değişti: duyurulur " + lang);
+    assert.ok(A.METIN.tr.ornekGuncel && A.METIN.en.ornekGuncel && !A.METIN.tr.ornekGuncel.includes("'"), "TR/EN eşli, düz kesme yok");
+  }
+});
+
+test("AX11 inceleme: Forma dön ile form yeniden kurulunca alandaki dokunulmamış örnek varsayılan biçimin örneğine uyar; kullanıcı metni kalır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const [ist, beklenen] of [[M.ornek_burc_izgara, M.ornek_ikili_sec], ["Benim kendi istemim burada", "Benim kendi istemim burada"]]) {
+      const D = canliDom(lang, { bekleyen: false, baslat: () => Promise.reject({ kod: "server", metin: "Sorun." }) });
+      gonderForm(D, ist); await tik(); await tik();
+      dugmeX(D.panel, M.geri)[0].click();
+      const ta = istemAlan(D);
+      assert.equal(ta.placeholder, (lang === "en" ? "Example: " : "Örnek: ") + M.ornek_ikili_sec, "biçim varsayılan " + lang);
+      assert.equal(ta.value, beklenen, lang + " " + ist);
+    }
+  }
+});
+
+test("AX11 inceleme (O16): eşlemde olmayan kod yanıtın HTTP durumuyla VP-4xx/5xx görünür, durum yoksa VP-000; eşlemdeki kod HTTP'den etkilenmez (TR/EN)", async () => {
+  assert.equal(A.kodGor("auth", 401), "VP-401"); assert.equal(A.kodGor("rate", 429), "VP-429"); assert.equal(A.kodGor("banned", 403), "VP-403");
+  assert.equal(A.kodGor("bilinmeyen_kod", 0), "VP-000"); assert.equal(A.kodGor("bilinmeyen_kod", 200), "VP-000"); assert.equal(A.kodGor("x", "500"), "VP-000", "yalnız sayı");
+  assert.equal(A.kodGor("ariza", 502), "VP-ARZ"); assert.equal(A.kodGor("genel", 500), "VP-000");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { devam: () => Promise.reject({ kod: "not_ready", http: 409, metin: "Sorun." }) });
+    await tik();
+    const k = sinifli(D.panel, "ck-durum--hata")[0];
+    assert.equal(k.attrs["data-kod"], "not_ready");
+    assert.equal(sinifli(k, "ck-durum__kod")[0].textContent, M.kod.replace("{k}", "VP-409"), lang);
+    assert.ok(!k.textContent.includes("not_ready"), "ham iç kod görünmez " + lang);
+  }
+});
+
+test("AX11 inceleme (p23): dar ekranda taslak gövdesi ikonun yanında, düğme tam satır; forced-colors'ta yer tutucu GrayText; bölüm dosya sonunda", () => {
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX11 inceleme (p23)");
+  assert.ok(i > 0 && css.trimEnd().endsWith(css.slice(i).trimEnd()) && i > css.indexOf("/* ---------- AX11 (p22)"));
+  const b = css.slice(i);
+  assert.ok(b.includes("@media (max-width:560px){.avp-uyari.avp-taslak>.ck-uyari__govde{flex:1 1 0;min-width:0}.avp-uyari.avp-taslak>.ck-uyari__eylem{flex-basis:100%}}"));
+  assert.ok(b.includes("@media (forced-colors:active){.avp-istem textarea::placeholder{color:GrayText}}"));
+  assert.ok(!/z-index|!important|url\(/.test(b));
 });
