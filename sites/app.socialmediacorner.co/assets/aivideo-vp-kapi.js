@@ -58,7 +58,10 @@
   (createElementNS varsa) ve görünen kod VP-ZMN / VP-BTK / VP-HAK (iç kod yalnız data-kod'da).
   AX11 inceleme (p28→p29): VC p22→p23 (dar ekranda taslak kutusu hizası, forced-colors'ta örnek yer tutucusu GrayText), VA p23→p24
   (biçim değişince güncellenen örnek duyurulur, forma dönüşte örnek varsayılan biçime uyar, değiştirme onayı tehlike tonunda, eşlemde
-  olmayan kod HTTP durumuyla VP-4xx/5xx). */
+  olmayan kod HTTP durumuyla VP-4xx/5xx).
+  AX17 (p31→p32): bekleme şeridin ardına etiketsiz şerit yeri koyar (aivideo.css .av-isk-serit; panel kaymaz); hak çipinin yükleme iskeleti
+  artık hak-cip.js'te (her sayfada), cip() yalnız o yoksa çizer. Pro varlıklarının ?v'leri aynı.
+  AX17 inceleme (p32→p33): şerit yeri iki sekme biçiminde iki ck-iskelet + alt çizgi (gerçek şeride benzer). */
 (function (w, d) {
   'use strict';
   var V = 'p12', VC = 'p23', VA = 'p26', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
@@ -142,6 +145,7 @@
   function cip(on) {
     var b = d.getElementById('hak'), y = d.getElementById('hak-yazi');
     if (!b || !y || typeof b.setAttribute !== 'function') return;
+    if (on && b.getAttribute('aria-busy') === 'true' && !(typeof b.querySelector === 'function' && b.querySelector('.avp-cip-isk'))) return;   // AX17: hak-cip.js yükleme iskeleti zaten çizili (ikinci çubuk yok)
     var s = typeof b.querySelector === 'function' ? b.querySelector('.avp-cip-isk') : null;
     if (on) {
       if (!s) { s = el('span', 'ck-iskelet avp-cip-isk'); s.setAttribute('aria-hidden', 'true'); b.appendChild(s); }
@@ -198,10 +202,16 @@
     k.appendChild(ic); k.appendChild(ey); k.appendChild(el('p', 'ck-durum__kod', (EN ? 'Code: ' : 'Kod: ') + KOD[kod])); panel.appendChild(k);
   }
   /* §15 C02-1/2 (O2): tek metin + Pro formunun biçiminde iskelet (aivideo.css .av-iskelet ölçüleri); kur() paneli temizler.
-     Metin #durum'dan bir kez duyurulur: aria-busy panelin içinde yeni kurulan role=status çoğu ekran okuyucuda okunmaz */
+     Metin #durum'dan bir kez duyurulur: aria-busy panelin içinde yeni kurulan role=status çoğu ekran okuyucuda okunmaz.
+     AX17 (C02-1): şeridin hemen ardına (panelin dışına: panel kaymaz) şerit yüksekliğinde etiketsiz şerit yeri: iki ck-iskelet sekme + alt
+     çizgi (aivideo.css .av-isk-serit / .av-isk-sekme); yalnız şerit gizliyken ve bu bekleme görünürken görünür (:has), dus()/kur() beklemeyi kaldırınca kendiliğinden
+     gizlenir: Pro'su olmayan hesapta kalıcı boşluk yok. AI Video iskeleti aynı satırı kurmuşsa ikincisi eklenmez */
   function bekleme(panel) {
-    var m = EN ? 'Loading Viral Pro…' : 'Viral Pro yükleniyor…', k = el('div', 'avp-yukle av-iskelet'), p = el('p', 'ipucu avp-yukle-metin', m), sk = el('div', 'av-bas-sol');
+    var m = EN ? 'Loading Viral Pro…' : 'Viral Pro yükleniyor…', k = el('div', 'avp-yukle av-iskelet'), p = el('p', 'ipucu avp-yukle-metin', m), sk = el('div', 'av-bas-sol'), sr = seritEl();
     k.setAttribute('data-vp-yukle', ''); sk.setAttribute('aria-hidden', 'true');
+    if (sr && sr.parentNode && typeof sr.parentNode.insertBefore === 'function' && !d.querySelector('.av-isk-serit')) {
+      var yer = el('div', 'av-isk-serit'); yer.setAttribute('aria-hidden', 'true'); [0, 1].forEach(function () { yer.appendChild(el('span', 'ck-iskelet av-isk-sekme')); }); sr.parentNode.insertBefore(yer, sr.nextSibling || null);
+    }
     ['metin ck-iskelet--w60', 'metin av-isk-alan', 'satir ck-iskelet--w80', 'satir ck-iskelet--w40', 'satir av-isk-dugme'].forEach(function (x) { sk.appendChild(el('div', 'ck-iskelet ck-iskelet--' + x)); });
     k.appendChild(p); k.appendChild(sk); panel.appendChild(k);
     panel.setAttribute('aria-busy', 'true');

@@ -12,6 +12,8 @@ var MOCK=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\
 var ORNEK=!API||(MOCK&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
 var KABUK=!!d.querySelector('script[src*="studyo-kabuk.js"]');
 var AD={linkedin_blog:'LinkedIn+Blog',video_gorsel:T('Video+Görsel','Video+Visual')};
+/* AX17 A-1: dar hapta (≤520 ve 861–1180) görünen kısa tür eki; tam ad ekran okuyucuya ayraçla eklenir (studyo.css .hak-tur-uzun / -kisa / -acik) */
+var KISA={linkedin_blog:'LI+Blog',video_gorsel:AD.video_gorsel};
 /* kabuksuz sayfada duvar metinleri yok: giriş/deneme balonu studyo-kabuk.js DUVAR.giris/deneme (b+m) ile aynı */
 var YEDEK={
   giris:{b:T('Üretmek için ücretsiz kayıt ol ya da giriş yap.','Sign up for free or sign in to generate.'),
@@ -29,9 +31,9 @@ function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{ret
 function sinirsiz(n){return typeof n==='number'&&n>=1e6}
 var YON=T('Sınırsız · yönetici','Unlimited · admin');
 function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.used!=='number')return null;
-  if(a.sinirsiz===true&&a.limit==null)return {kalan:1e6,pk:1e6,ek:0,limit:null,ad:AD[tur],yon:true};
+  if(a.sinirsiz===true&&a.limit==null)return {kalan:1e6,pk:1e6,ek:0,limit:null,ad:AD[tur],kisa:KISA[tur],yon:true};
   if(typeof a.limit!=='number')return null;
-  var ek=typeof a.ek==='number'&&a.ek>0?a.ek:0,pk=Math.max(0,a.limit-a.used);return {kalan:pk+ek,pk:pk,ek:ek,limit:a.limit,ad:AD[tur]}}
+  var ek=typeof a.ek==='number'&&a.ek>0?a.ek:0,pk=Math.max(0,a.limit-a.used);return {kalan:pk+ek,pk:pk,ek:ek,limit:a.limit,ad:AD[tur],kisa:KISA[tur]}}
 /* balon satırları: iki tür + seslendirme (studyo-kurgu.js sesHakYaz ile aynı metin) */
 function satirlar(st){var s=[];
   ['linkedin_blog','video_gorsel'].forEach(function(t){var a=ayAl(st.ay,t);if(!a)return;
@@ -77,10 +79,20 @@ function formAltCiz(e,st){
   if(!m){e.hidden=true;e.textContent='';return}
   /* aynı metin yeniden yazılmaz (aria-live her yazımda tekrar okumasın) */
   if(e.hidden||e.textContent!==m+(bag?' '+T('Planları gör','See plans'):'')){e.textContent=m;if(bag)planBag(e)}e.hidden=false}
+/* AX17 A 1.2: hak bilinmezken (bel) hap "belli değil" yazmaz. /gen/quota yanıtı henüz yoksa ck-iskelet (#hak aria-busy, yazı yalnız ekran
+   okuyucuda: "Hak bilgin yükleniyor"); yanıt geldi ama hak hiç okunamadıysa (ağ/zaman aşımı, plan hatası) hap bütünüyle gizlenir, yerine kalıcı
+   yazı konmaz (sayfanın kendi uyarısı nedeni söyler). CEVAP: av() ya da bitir() çağrıldı (kabuk yanıt/hata sonrası önce av'i çağırır).
+   AX17 inceleme: BIL = hap bir kez bilinen durumla çizildi. Sonradan hak yeniden belirsizleşirse (üretimde ağ/zaman aşımı: hakkın düşüp
+   düşmediği hata kartında söylenir) hap kaybolmaz, odak ve yer korunur: iskelete döner (ad "Hak bilgin güncelleniyor"), yanıtla yerine gelir.
+   Gizlenen hap odaktaysa odak üst çubuktaki sonraki denetime (hesap düğmesi; yoksa ana içerik) geçer, body'ye düşmez (WCAG 2.4.3) */
+var CEVAP=false,BIL=false,ISK=null,YUK=T('Hak bilgin yükleniyor','Loading your credits'),GUN=T('Hak bilgin güncelleniyor','Updating your credits');
+function bekleCiz(on){if(!p)return;
+  if(on&&!ISK&&typeof p.appendChild==='function'){ISK=d.createElement('span');ISK.className='ck-iskelet hak-isk';ISK.setAttribute('aria-hidden','true');p.appendChild(ISK)}
+  p.setAttribute('aria-busy',on?'true':'false')}
 /* st: {bel,sc,left,cap,reset,giris,dBitti,dSon,plan,ay,ses,tur,dv} — sc yalnız duvar görünümündeyken dolu */
 function yaz(st){
   st=st||{};SON=st;formAlt(st);bedelYaz(!!st.yonetici||!!((st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)||{}).yon);if(!p||!y)return;
-  var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,cap=st.cap||3,ust,alt,veri,ay,tur='',sat=false;
+  var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,cap=st.cap||3,ust,alt,veri,ay,tur='',kisa='',sat=false,yuk=false;
   if(sc==='yakinda'){ust=T('Çok yakında','Coming soon');alt=T('Araç henüz açılmadı.','The tool isn’t open yet.');veri='?'}
   else if(st.giris||sc==='giris'){var g=DV.giris||YEDEK.giris;ust=T('Giriş yap · 14 gün ücretsiz dene','Sign in · 14-day free trial');alt=g.b+' '+g.m;veri='0'}
   else if(st.dBitti||sc==='deneme'){var dn=DV.deneme||YEDEK.deneme;ust=T('Deneme bitti','Trial ended');alt=dn.b+' '+dn.m;veri='0'}
@@ -89,12 +101,12 @@ function yaz(st){
   else if((sc==='global'||sc==='user')&&DV[sc]){ust=T('Bugünlük kapalı','Closed for today');alt=DV[sc].b+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';veri='0';sat=true}
   else if(sc==='plan'&&DV.plan){ust=T('Bu ay doldu','Used up this month');alt=DV.plan.b+' '+DV.plan.m;veri='0';sat=true}
   else if(st.yonetici&&L!=null){ust=YON;alt=T('Yönetici hesabında kullanıcı sınırları yok; genel günlük kapasite yine geçerli.','Admin accounts have no per-user limits; the shared daily capacity still applies.');veri='2';sat=true}
-  else if(st.bel||L==null){ust=T('Hak: belli değil','Credits: unknown');veri='?';sat=true;
+  else if(st.bel||L==null){ust=BIL?GUN:YUK;veri='?';sat=true;yuk=true;
     /* üretim yalnız girişli (GEN_LOGIN_REQUIRED): hak aylık (deneme: yenilenmez); "günde N hak" yalnız plan=anon yanıtında */
     alt=st.plan==='demo'?T('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.','Each generation uses 1 credit; trial credits don’t renew.'):st.plan!=='anon'?T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; credits renew on the 1st of the month.'):T('Her üretim 1 hak kullanır. Günde '+cap+' hak; yenilenme: ','Each generation uses 1 credit. '+cap+' credits a day; renews: ')+yenMetin(st.reset)+'.'}
   else if((ay=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)){
     /* girişli → aylık hak ("Bu ay 7/8 kaldı · LinkedIn+Blog"); demo (14 günlük deneme) ayda yenilenmez; günlük sınır daha darsa balonda söylenir */
-    tur=ay.ad;sat=true;
+    tur=ay.ad;kisa=ay.kisa||ay.ad;sat=true;
     /* limit 0 = araç plana dahil değil ("0/0 kaldı" yerine) */
     if(ay.yon){ust=YON;alt=T('Yönetici hesabında kullanıcı sınırları yok; genel günlük kapasite yine geçerli.','Admin accounts have no per-user limits; the shared daily capacity still applies.')}
     else if(ay.limit===0&&!ay.ek){ust=T('Planınıza dahil değil','Not included in your plan');alt=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.')}
@@ -117,9 +129,19 @@ function yaz(st){
     alt=sinirsiz(L)?T('Hakkın sınırsız.','Your credits are unlimited.'):(L<=0?T('Bugünkü '+cap+' hakkını kullandın.','You’ve used today’s '+cap+' credits.'):T('Her üretim 1 hak kullanır; bugün '+cap+' hakkından '+L+' kaldı.','Each generation uses 1 credit; '+L+' of today’s '+cap+' left.'))+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';
     veri=L<=0?'0':L===1?'1':'2';
   }
-  y.textContent=ust;if(tur){var s=d.createElement('span');s.className='hak-tur';s.textContent=' · '+tur;y.appendChild(s)}p.setAttribute('data-hak',veri);
+  y.textContent=ust;if(tur)turEk(tur,kisa);p.setAttribute('data-hak',veri);
+  if(!yuk)BIL=true;bekleCiz(yuk&&(!CEVAP||BIL));if(k){var gz=yuk&&CEVAP&&!BIL;if(gz){if(acikMi())kapat();odakTasi()}k.hidden=gz}
   if(bl){bl.textContent=alt;if(sat&&st.plan&&st.plan!=='anon')satirlar(st).forEach(function(x){bl.appendChild(d.createElement('br'));bl.appendChild(d.createTextNode(x))})}
 }
+/* AX17 A-1 + B-2: tür eki. Geniş hapta tam ad (.hak-tur-uzun) görünür; dar hapta (studyo.css) yerine görünür kısa ek "LI+Blog"
+   (.hak-tur-kisa) ve yalnız ekran okuyucuya " (LinkedIn+Blog)" (.hak-tur-acik). AX17 inceleme (WCAG 2.5.3): görünen kısa ek erişilebilir
+   adda da geçer ("… · LI+Blog (LinkedIn+Blog)"), sesle "LI+Blog" diyen eşleşir. Video+Görsel zaten kısa: açıklama parçası yok.
+   Hap metni ve sayılar değişmez; yönetici hapında da aynı ek */
+function turEk(tur,kisa){var s=d.createElement('span'),u=d.createElement('span'),ks=d.createElement('span'),a;s.className='hak-tur';
+  u.className='hak-tur-uzun';u.textContent=' · '+tur;ks.className='hak-tur-kisa';ks.textContent=' · '+kisa;s.appendChild(u);s.appendChild(ks);
+  if(kisa!==tur){a=d.createElement('span');a.className='hak-tur-acik';a.textContent=' ('+tur+')';s.appendChild(a)}y.appendChild(s)}
+function odakTasi(){var a=d.activeElement;if(!a||!k||typeof k.contains!=='function'||!k.contains(a))return;
+  ['hesap-dugme','icerik'].some(function(i){var x=d.getElementById(i);if(!x||typeof x.focus!=='function'||x.getClientRects&&!x.getClientRects().length)return false;x.focus();return d.activeElement===x})}
 /* L15 (#1033 ile tutarlılık): yönetici hesabında (sınırsız) düğmelerdeki "1 hak" eki gösterilmez: form düğmesi (.st-bedel; sonuçta
    "Yeni taslaklar yaz"), Görsel/Video özet çubuğundaki "Yeniden üret" (.st-brif-bedel + erişilebilir ad) ve hata kartındaki
    "Tekrar dene · 1 hak" (studyo-kabuk.js yazar; her görünüm değişiminde bu modülü yeniden çağırır, yani yazımdan sonra buraya gelir).
@@ -139,7 +161,7 @@ function durumAl(r){
     giris:r.login_required===true,yonetici:r.yonetici===true&&r.unlimited===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
   var a=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null;if(a&&(st.left==null||a.kalan<=st.left))st.left=a.kalan;
   return st}
-function acikMi(){return k.classList.contains('acik')}
+function acikMi(){return !!k&&!!k.classList&&k.classList.contains('acik')}
 function kapat(){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}
 /* Faz 6: açık balon window.ckOdak Esc zincirine bir kez kaydolur (zincir kapatır, odak hapa döner; fare/odak da balonu yeniden göstermesin diye
    balon-kapali eklenir); ckOdak yoksa aşağıdaki Esc dinleyicisi */
@@ -176,7 +198,7 @@ function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[dat
 var AVPT='smc-avpt',avptAcik=false;try{avptAcik=sessionStorage.getItem(AVPT)==='1'}catch(e){}
 function avpt(){return avptAcik}
 function avptYaz(){[].forEach.call(d.querySelectorAll('[data-avpt]'),function(x){x.hidden=!avptAcik})}
-function av(r){var acik=r&&typeof r==='object'?r.aivideo===true:null,k=acik&&r.aivideo_kalan&&typeof r.aivideo_kalan==='object'?r.aivideo_kalan:null;
+function av(r){CEVAP=true;var acik=r&&typeof r==='object'?r.aivideo===true:null,k=acik&&r.aivideo_kalan&&typeof r.aivideo_kalan==='object'?r.aivideo_kalan:null;
   if(acik!==null){avLink(acik);try{if(acik)sessionStorage.setItem(AVK,'1');else sessionStorage.removeItem(AVK)}catch(e){}
     avptAcik=acik&&r.aivideo_posttan===true;try{if(avptAcik)sessionStorage.setItem(AVPT,'1');else sessionStorage.removeItem(AVPT)}catch(e){}avptYaz()}
   H.aivideo={acik:acik,kalan:k};try{d.dispatchEvent(new CustomEvent('smc:aivideo',{detail:H.aivideo}))}catch(e){}if(typeof H.ku==='function')H.ku(r)}
@@ -216,9 +238,11 @@ try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}
 try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}
 try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){} /* çıkışta smc-aivideo silinir, smc-viralpro silinmez: ikisi birden ister */
+/* AX17: ilk çizim beklerken hap iskelet (statik "Hak" yazısı görünmez); yanıt gelince yaz() yerine koyar */
+if(p&&y&&!SON){y.textContent=YUK;bekleCiz(true)}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
-function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
+function bitir(r){CEVAP=true;H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
   if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}})}
 if(!p&&!(window.smcHakCb&&window.smcHakCb.length))return;
 if(ORNEK){bitir({plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}});return}

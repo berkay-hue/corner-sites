@@ -184,8 +184,8 @@ test('A 3.1 CSS: kilitli seçili çip soluklaşmaz (opacity:.7 yok), kilitli met
 test('?v: aivideo-asama.js f2 ayar-sekme ile aivideo.js f68 arasında, aivideo.css f48; eski ?v yok (TR + EN); satır bütçesi', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f81" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f62">'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f83" defer></script>'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">'), f);
     assert.equal((H.match(/aivideo-asama\.js/g) || []).length, 1, f);
     for (const e of ['aivideo.js?v=f66"', 'aivideo.css?v=f46"', 'aivideo.js?v=f67"', 'aivideo.css?v=f47"', 'aivideo-asama.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }

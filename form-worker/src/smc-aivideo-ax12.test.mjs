@@ -208,9 +208,9 @@ test('A 4.3 CSS: AX12 bölümü dosya sonunda; iskelet katmanı çerçeveyi kapl
 test('?v: aivideo.js f77, aivideo.css f56, aivideo-arayuz.js f22, aivideo-asama.js f4 (TR + EN); eski sürüm yok; asama başlığı', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    for (const s of ['<link rel="stylesheet" href="/assets/aivideo.css?v=f62">', '<script src="/assets/aivideo-arayuz.js?v=f28" defer></script>', '<script src="/assets/aivideo-asama.js?v=f4" defer></script>', '<script src="/assets/aivideo.js?v=f81" defer></script>']) assert.equal(H.split(s).length - 1, 1, f + ' ' + s);
+    for (const s of ['<link rel="stylesheet" href="/assets/aivideo.css?v=f64">', '<script src="/assets/aivideo-arayuz.js?v=f28" defer></script>', '<script src="/assets/aivideo-asama.js?v=f4" defer></script>', '<script src="/assets/aivideo.js?v=f83" defer></script>']) assert.equal(H.split(s).length - 1, 1, f + ' ' + s);
     for (const e of ['aivideo.css?v=f54"', 'aivideo-arayuz.js?v=f20"', 'aivideo-asama.js?v=f2"', '/aivideo.js?v=f75"', 'aivideo.css?v=f55"', 'aivideo-arayuz.js?v=f21"', 'aivideo-asama.js?v=f3"', '/aivideo.js?v=f76"']) assert.ok(!H.includes(e), f + ' ' + e);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f28') < H.indexOf('/assets/aivideo-asama.js?v=f4') && H.indexOf('/assets/aivideo-asama.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f81'), f + ': yükleme sırası');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f28') < H.indexOf('/assets/aivideo-asama.js?v=f4') && H.indexOf('/assets/aivideo-asama.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f83'), f + ': yükleme sırası');
   }
   assert.match(ASS, /^\/\* aivideo-asama\.js\?v=f4 /);
 });

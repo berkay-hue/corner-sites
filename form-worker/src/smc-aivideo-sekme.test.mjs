@@ -61,9 +61,9 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f81'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p31');
+    const av = H.indexOf('/assets/aivideo.js?v=f83'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p33');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f62">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">'));
   });
 }
 
@@ -697,8 +697,8 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p31" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f62">').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p33" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">').length - 1, 1, h);
     for (const e of ['aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });
@@ -760,4 +760,52 @@ test('AX11 (O16): kapı hata bloğunda görünen kod VP-xxx (iç kod data-kod\'d
   const K = oku('assets/aivideo-vp-kapi.js');
   assert.ok(K.includes("var KOD = { vp_zaman: 'VP-ZMN', vp_betik: 'VP-BTK', vp_hak: 'VP-HAK' };"));
   assert.ok(K.includes("'Kod: ') + KOD[kod])") && !K.includes("'Kod: ') + kod)"), 'ham kod satıra yazılmaz');
+});
+
+// ───────────── AX17 (YOL av2ux A 1.1 + C02-1): Viral Pro beklemesinde şerit yeri; çip iskeleti hak-cip.js'te ─────────────
+function seritli(S) {   // şerit #icerik'in ilk çocuğu (HTML'deki sıra: şerit → kök → panel); nextSibling ve .av-isk-serit araması
+  const main = S.ids.icerik;
+  main.children.unshift(S.nav); S.nav.parentNode = main;
+  Object.defineProperty(S.nav, 'nextSibling', { get() { return main.children[main.children.indexOf(S.nav) + 1] || null; } });
+  const q = S.document.querySelector;
+  S.document.querySelector = (s) => (s === '.av-isk-serit' ? main.children.find((c) => String(c.className).includes('av-isk-serit')) || null : q(s));
+  return main;
+}
+test('AX17 C02-1: derin bağlantı beklemesi şeridin hemen ardına tek etiketsiz şerit yeri (iki ck-iskelet sekme) koyar (panelin dışında); bekleme bloğu aynı', () => {
+  for (const [lang, arama] of [['tr', '?sekme=viral-pro'], ['en', '?tab=viral-pro']]) {
+    const S = sayfa({ lang, arama, depo: { 'smc-oturum': TOK } });
+    const main = seritli(S);
+    S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+    const y = main.children[1];
+    assert.equal(y.className, 'av-isk-serit', lang); assert.equal(y.attrs['aria-hidden'], 'true'); assert.equal(y.textContent, '', 'etiketsiz');
+    assert.deepEqual(y.children.map((c) => c.className), ['ck-iskelet av-isk-sekme', 'ck-iskelet av-isk-sekme'], 'inceleme: iki sekme biçimi');
+    assert.equal(main.children[0], S.nav); assert.equal(main.children[2], S.ids['aivideo-kok'], 'şerit → yer → kök → panel');
+    const p = S.ids['avp-panel'];
+    assert.equal(p.children.length, 1, 'panelde yalnız bekleme bloğu (yukleniyor() sözleşmesi)');
+    assert.equal(p.children[0].attrs['data-vp-yukle'], '');
+    assert.equal(p.children[0].children.some((c) => String(c.className).includes('av-isk-serit')), false, 'panelin içinde değil: panel kaymaz');
+    // AI Video'ya dönüp yeniden açınca (panel boşaldıysa yeni bekleme) ikinci satır eklenmez
+    S.kit(S.sekmeler[0]); p.textContent = ''; S.kit(S.sekmeler[1]);
+    assert.equal(main.children.filter((c) => String(c.className).includes('av-isk-serit')).length, 1, 'tek satır');
+    // hak geldi: şerit açılır; satır yerinde kalır, görünürlüğü CSS (şerit görünür → gizli) belirler
+    S.window.smcHak.av({ aivideo_pro: PRO });
+    assert.equal(S.nav.hidden, false);
+  }
+  // şerit sayfada yoksa (ör. sahte belge) satır eklenmez, bekleme yine kurulur
+  const N = sayfa({ arama: '?sekme=viral-pro', depo: { 'smc-oturum': TOK } });
+  N.calistir(SEKME_JS); N.calistir(KAPI_JS);
+  assert.equal(N.ids['avp-panel'].children[0].attrs['data-vp-yukle'], '');
+  assert.equal(N.ids.icerik.children.some((c) => String(c.className).includes('av-isk-serit')), false);
+});
+
+test('AX17 A 1.2: hak-cip.js yükleme iskeleti çiziliyse (#hak aria-busy="true") vp-kapi ikinci çubuk eklemez, adı ezmez', () => {
+  const S = sayfa({ arama: '?sekme=viral-pro', depo: { 'smc-oturum': TOK } });
+  const b = cipli(S);
+  b.setAttribute('aria-busy', 'true'); b.setAttribute('aria-label', 'hak-cip adı');
+  S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+  assert.equal(b.querySelector('.avp-cip-isk'), null, 'çubuk yok');
+  assert.equal(b.attrs['aria-label'], 'hak-cip adı'); assert.equal(S.ids['hak-yazi'].hidden, false, 'yazının gizliliği hak-cip.js/CSS işi');
+  S.window.smcHak.av({ aivideo_pro: PRO });
+  assert.equal(b.attrs['aria-busy'], 'true', 'kendi kurmadığını kaldırmaz (hak-cip.js yanıtla yazar)');
+  assert.ok(KAPI_JS.includes("if (on && b.getAttribute('aria-busy') === 'true' && !(typeof b.querySelector === 'function' && b.querySelector('.avp-cip-isk'))) return;"));
 });
