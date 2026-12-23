@@ -40,7 +40,7 @@
 .avp-disa:empty{min-height:0}
 .avp-yayin{display:grid;gap:var(--s3);min-width:0}
 .avp-yayin:empty{display:none}
-.avp-govde .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.avp-govde .btn[aria-disabled="true"]:not([aria-busy="true"]){opacity:.55;cursor:not-allowed}   /* AX9 D06-1: meşgul düğme dolgusunu korur (panel.css:185 kararı); soluk yalnız gerçek pasif */
 @media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-asama[data-durum="etkin"]::before{animation:none}}
 /* p9 (YOL §18 D01–D03): sabit sonuç kartı (section, açılır panel yok); başlık satırı ve taslak kutusu düzeni dosya sonundaki AX5 bölümünde */
 /* Geniş ekranda önizleme | İndir + ilerleme + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
@@ -49,18 +49,11 @@
 .avp-sonuc-izgara{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);align-items:start}
 .avp-sonuc-sag{display:grid;gap:var(--s3);min-width:0;align-content:start}
 .avp-sonuc-arac{margin:0}
-/* İnceleme F7: "Hazırlanıyor…" yazısı İndir genişliğini değiştirip Oynat'ı itmesin */
-.avp-sonuc-arac .avp-indir{min-inline-size:9rem}
 .avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}
 .avp-disa-ilerleme{width:100%}
 .avp-disa-ilerleme[hidden]{display:none}
 .avp-geri{display:grid;gap:var(--s2);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
 .avp-geri-baslik{margin:0;font:var(--t-14);font-weight:var(--w-600)}
-.avp-geri-etiket{margin:0;color:var(--ink2);font:var(--t-13)}
-.avp-yildizlar{display:flex;gap:var(--s1)}
-.avp-yildiz{min-width:2.75rem;min-height:2.75rem;padding:0;border:1px solid var(--line);background:var(--surface);color:var(--ink3);font:var(--t-20)}
-.avp-yildiz-dolu{color:var(--accent-strong);border-color:var(--accent-strong)}
-.avp-yildiz[aria-checked="true"]{background:var(--accent-soft)}
 .avp-geri-not textarea{width:100%;min-height:5rem;resize:vertical}
 .avp-geri-not .alan-hata[hidden]{display:none}
 .avp-sayac{margin:0;color:var(--ink2);font:var(--t-12);text-align:end;font-variant-numeric:tabular-nums}
@@ -175,3 +168,25 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{width:min(100%,calc(min(70vh,36rem) * 9 / 16));height:auto}}
 /* forced-colors: kitin GrayText dolgusu küçük satırlar için; 9:16 levhada ekranı kaplamasın, çerçeveli boş alan kalsın */
 @media (forced-colors:active){.avp-bekle-isk{background:Canvas;border:1px solid GrayText}}
+/* ---------- AX9 (p20): indirme AI Video ile eş, paylaşım baştan görünür, puan kutusu tek görünüm (2. tur YOL AX9: D06-1, D01-5, D03-2) ---------- */
+/* D01-5: satır İndir · Paylaş veya planla · (hazırlanırken İptal) · Oynat. Sabit 9rem İndir (eski F7 kuralı) üç düğmeyi 390'da iki satıra */
+/* itiyordu: ≤860 (yapışkan çubuk) İndir kalan yeri doldurur, ikinciller doğal genişlikte, satır tek kalır; hazırlanırken Paylaş'ın yerini */
+/* İptal alır, satır yine tek. ≥861 sağ sütun dar (~15rem): İndir tam genişlikte, ikinciller altında tek satır (birincil önce, amber tek). */
+.avp-sonuc-arac>.avp-indir{flex:1 1 auto}
+@media (min-width:861px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}
+/* D06-1: süreç alanı İndir satırının hemen altında ve yalnız hazırlanırken: "%n" (yalnız görsel, rakamlar sabit genişlikte), değerli */
+/* çubuk, AI Video B07'deki "Bu sekmeyi açık tut" bilgi kutusu (kit ck-uyari bilgi tonu). Meşgul düğmenin solmaması :45'te. */
+.avp-disa-surec{display:grid;gap:var(--s1);min-width:0}
+.avp-disa-surec[hidden]{display:none}
+.avp-disa-yuzde{margin:0;color:var(--ink);font:var(--t-13-o);font-variant-numeric:tabular-nums}
+.avp-disa-surec>.avp-disa-bant{margin-block-start:var(--s1)}
+/* D03-2: puan kutusu AI Video'nun .av-puan-y görünümünde: çerçevesiz, 44 px dokunma hedefi, yuvarlak; boş yıldız --ink3, dolu yıldızın */
+/* rengi F13'teki gibi --accent-strong (değişmez); seçili yıldıza ayrıca zemin yok. Hızlı notlar seçim çipi: basılıyken AI Video puan */
+/* çipiyle aynı nötr biçim (--ck-surface-3 + --ink çerçeve, renk değil biçim farkı); forced-colors'ta Highlight. */
+.avp-yildizlar{display:flex;gap:var(--s0)}
+.avp-yildiz{display:inline-flex;align-items:center;justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);padding:0;border:0;border-radius:var(--ck-r-full);background:transparent;color:var(--ink3);font:var(--t-20);line-height:1;cursor:pointer}
+.avp-yildiz-dolu{color:var(--accent-strong)}
+@media (hover:hover) and (pointer:fine){.avp-yildiz:hover{background:var(--accent-soft)}}
+.avp-yildiz:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.avp-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+@media (forced-colors:active){.avp-cip[aria-pressed="true"]{border-color:Highlight;color:Highlight}}

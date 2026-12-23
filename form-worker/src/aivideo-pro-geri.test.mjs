@@ -314,7 +314,7 @@ test("sonuç paneli erişilebilirlik (inceleme): yıldızlar radiogroup + aria-c
   const A = "../../sites/app.socialmediacorner.co/assets/";
   const js = readFileSync(new URL(A + "aivideo-pro-arayuz.js", import.meta.url), "utf8");
   const css = readFileSync(new URL(A + "aivideo-pro.css", import.meta.url), "utf8");
-  assert.ok(!js.includes("aria-pressed") && !css.includes("aria-pressed"), "yıldızlar düğme-anahtar değil");
+  assert.ok(!/y\.setAttribute\('aria-pressed'/.test(js) && !/\.avp-yildiz[^{]*aria-pressed/.test(css), "yıldızlar düğme-anahtar değil (AX9: aria-pressed yalnız hızlı not çiplerinde)");
   assert.match(js, /ys\.setAttribute\('role', 'radiogroup'\)/);
   assert.match(js, /y\.setAttribute\('role', 'radio'\)/);
   assert.match(js, /aria-checked/);
@@ -323,7 +323,7 @@ test("sonuç paneli erişilebilirlik (inceleme): yıldızlar radiogroup + aria-c
   assert.match(js, /bekle\(baslik\);\n\s*bas\.focus\(\);/, "calis: bekleme ekranı kurulunca odak başlığa");
   assert.match(js, /ta\.maxLength = NOT_MAX \* 2/, "maxLength UTF-16 sayar, sınır harf() ile");
   assert.match(css, /\.avp-sonuc-izgara>\.avp-onizleme\{grid-area:auto\}/, "≥1024px grid-area:on ızgarayı bozmaz");
-  assert.match(css, /\.avp-yildiz-dolu\{color:var\(--accent-strong\);border-color:var\(--accent-strong\)\}/, "F13 yıldızıyla aynı kontrast");
+  assert.match(css, /\.avp-yildiz-dolu\{color:var\(--accent-strong\)\}/, "F13 yıldızıyla aynı renk (AX9: çerçevesiz, renk değişmedi)");
   // YOL §18 D01: sonuç açılır panel değil, sabit kart (details/summary ve aç/kapa oku kalktı)
   assert.ok(!js.includes("el('details', 'avp-sonuc')") && js.includes("el('section', 'avp-sonuc')"), "sonuç sabit kart");
   assert.ok(!css.includes("avp-sonuc-ozet") && !css.includes(".avp-sonuc[open]"), "aç/kapa kuralları kalktı");
