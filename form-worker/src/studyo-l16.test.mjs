@@ -68,19 +68,21 @@ function satirKur(profilSatiri) {
   return { sat, sc, sel, dr, et, ad, nk, ac };
 }
 const HAZIR = [{ id: "kurumsal-b2b", ad: { tr: "Kurumsal B2B", en: "Corporate B2B" } }, { id: "samimi-kobi", ad: { tr: "Samimi KOBİ", en: "Friendly SMB" } }];
-function ortam({ en = false, yerel = false, hesap = false, hazir = HAZIR, secim = null } = {}) {
+function ortam({ en = false, yerel = false, hesap = false, hesapAcik = hesap, hazir = HAZIR, secim = null } = {}) {
   const u = satirKur(true);
+  const ozet = oge("span", { id: "ses-sec-ozet" });
   const ctx = {
-    d: dok, EN: en, secEl: u.sel, hesap: { voice: hesap ? { sector: "tech", tones: ["net"], samples: [], banned: [] } : null },
+    d: dok, EN: en, secEl: u.sel, secOzet: ozet, hesap: { durum: hesapAcik ? "acik" : "bilinmez", voice: hesap ? { sector: "tech", tones: ["net"], samples: [], banned: [] } : null },
     T: (a, b) => (en ? b : a), $: (s) => (s === "#ses-ac" ? u.ac : null),
     hesapDolu: (v) => !!(v && (v.sector || v.tones.length)), yerelVar: () => yerel, hazirlar: () => hazir,
     dil: (o) => (o && typeof o === "object" ? (en ? o.en : o.tr) : o), oku: () => (yerel ? { name: "Ada Yazılım" } : null),
     etkin: () => secim || (yerel ? { tur: "yerel", id: null } : hesap ? { tur: "hesap", id: null } : { tur: "yok", id: null }), Array
   };
   vm.createContext(ctx);
-  vm.runInContext([kes(SES, "function secAnahtar("), kes(SES, "function secenek("), kes(SES, "function secDoldur("), kes(SES, "function secDeger("),
-    "var acTarif=null;", kes(SES, "function kipYaz("), kes(SES, "function odakHedef(")].join("\n"), ctx);
-  return { ctx, u };
+  vm.runInContext([kes(SES, "function secAnahtar("), kes(SES, "function secenek("), kes(SES, "function secDoldur("), kes(SES, "function yeniEtiket("),
+    kes(SES, "function secDeger("), "var acTarif=null;", kes(SES, "function kipYaz("), kes(SES, "function odakHedef("),
+    kes(SES, "var tusAn="), kes(SES, "function yeniAc("), kes(SES, "function yeniBekle("), kes(SES, "function ozetGeri(")].join("\n"), ctx);
+  return { ctx, u, ozet };
 }
 
 test("A4-1 secDoldur: hazır sesler varken select görünür; sonda 'Yeni marka sesi ekle…'; profil satırı gizli (TR + EN)", () => {
@@ -118,9 +120,22 @@ test("A4-1 hesap sesi varken (profil yok): select'te 'Hesabımdaki marka sesi' +
   ctx.secDoldur();
   const s = u.sel.secenekler();
   assert.equal(s[0], "hesap:=Hesabımdaki marka sesi");
-  assert.equal(s.at(-1), "yeni:=Yeni marka sesi ekle…");
+  assert.equal(s.at(-1), "yeni:=Yeni marka sesi ekle… (hesabındaki sesi de günceller)");
   assert.equal(u.sel.value, "hesap:");
   assert.equal(u.dr.hidden, true);
+});
+
+test("İnceleme 1: 'Yeni…' etiketi kaydın hesaba da yazıldığını söyler (hesabaYaz PUT /app/voice); hesap kapalıysa düz (TR + EN)", () => {
+  for (const [en, hesap, hesapAcik, ek] of [
+    [false, true, true, " (hesabındaki sesi de günceller)"], [true, true, true, " (also updates your account voice)"],
+    [false, false, true, " (hesabına da kaydedilir)"], [true, false, true, " (also saved to your account)"],
+    [false, false, false, ""], [true, false, false, ""]]) {
+    const { ctx, u } = ortam({ en, hesap, hesapAcik });
+    ctx.secDoldur();
+    assert.equal(u.sel.secenekler().at(-1), "yeni:=" + (en ? "Add a new brand voice…" : "Yeni marka sesi ekle…") + ek, JSON.stringify({ en, hesap, hesapAcik }));
+  }
+  // davranış aynı: kayıt hesap açıkken hesaba yazılır (etiket bunu söyler, akış değişmez)
+  assert.ok(kes(SES, "function hesabaYaz(").startsWith("function hesabaYaz(p){\n  if(hesap.durum!=='acik'||!p)return Promise.resolve(false);"));
 });
 
 test("A4-1 hiç anlamlı seçenek yokken: select gizli, tek btn-cizgi 'Marka sesi ekle' (etiket/ad/nokta gizli, aria-describedby yok); ses gelince select'e döner", () => {
@@ -167,6 +182,7 @@ test("A4-1 change 'yeni:': seçim yazılmaz, select önceki değere döner, dial
     const { ctx, u } = ortam({ secim: onceki });
     ctx.secDoldur();
     let yazildi = 0, uygulandi = 0, acan = null;
+    ctx.tusAn = 0; // fare / açık listeden seçim
     Object.assign(ctx, { TURLER: ["hesap", "yerel", "hazir", "yok"], secimYaz: () => yazildi++, secUygula: () => uygulandi++, API: { ac: (b) => { acan = b; } } });
     u.sel.value = deger; assert.equal(u.sel.value, "yeni:");
     vm.runInContext("(function(){" + govde + "})()", ctx);
@@ -182,6 +198,51 @@ test("A4-1 change 'yeni:': seçim yazılmaz, select önceki değere döner, dial
   u.sel.value = "hazir:samimi-kobi";
   vm.runInContext("(function(){" + govde + "})()", ctx);
   assert.deepEqual({ ...yaz }, { tur: "hazir", id: "samimi-kobi" });
+});
+
+test("İnceleme 2 (WCAG 3.2.2): klavyeyle kapalı select'te 'Yeni…'ye gelinince dialog açılmaz; Enter/Boşluk açar, odak çıkınca önceki sese döner", () => {
+  const govde = (bas) => { const i = SES.indexOf(bas); assert.ok(i >= 0, bas); return SES.slice(i + bas.length, SES.indexOf("\n  });", i)); };
+  const degis = govde("secEl.addEventListener('change',function(){");
+  const tus = govde("secEl.addEventListener('keydown',function(e){");
+  const bulanik = SES.slice(SES.indexOf("secEl.addEventListener('blur',function(){") + "secEl.addEventListener('blur',function(){".length, SES.indexOf("});", SES.indexOf("secEl.addEventListener('blur'")));
+  for (const en of [false, true]) {
+    const { ctx, u, ozet } = ortam({ en, secim: { tur: "hazir", id: "kurumsal-b2b" } });
+    ctx.secDoldur();
+    ozet.textContent = "Sektör: Teknoloji";
+    let acildi = 0, yazildi = 0;
+    Object.assign(ctx, { TURLER: ["hesap", "yerel", "hazir", "yok"], secimYaz: () => yazildi++, secUygula: () => {}, API: { ac: (b) => { acildi++; assert.equal(b, u.sel); } } });
+    const calis = (g, e) => { ctx.__e = e; vm.runInContext("(function(e){" + g + "})(__e)", ctx); };
+    const tusa = (key, o = {}) => { const e = { key, altKey: false, ctrlKey: false, metaKey: false, onlendi: false, preventDefault() { this.onlendi = true; }, ...o }; calis(tus, e); return e; };
+    // ok tuşu: kapalı select'te seçim son seçeneğe geçer, change aynı tuşla gelir
+    tusa("ArrowDown"); u.sel.value = "yeni:"; calis(degis);
+    assert.equal(acildi, 0, "ok tuşuyla dialog açılmaz");
+    assert.equal(u.sel.value, "yeni:", "seçenek bekler");
+    assert.equal(yazildi, 0);
+    assert.equal(ozet.textContent, en ? "Press Enter to open the form." : "Pencereyi açmak için Enter’a bas.");
+    // Enter: dialog açılır, select önceki sese döner, özet geri gelir
+    const e1 = tusa("Enter");
+    assert.ok(e1.onlendi); assert.equal(acildi, 1);
+    assert.equal(u.sel.value, "hazir:kurumsal-b2b");
+    assert.equal(ozet.textContent, "Sektör: Teknoloji");
+    // yeniden ok + harfle arama ile gelip odak çıkınca: dialog yok, önceki ses, özet geri
+    tusa("y"); u.sel.value = "yeni:"; calis(degis);
+    assert.equal(acildi, 1);
+    calis(bulanik);
+    assert.equal(u.sel.value, "hazir:kurumsal-b2b"); assert.equal(ozet.textContent, "Sektör: Teknoloji");
+    // ok ile gelip yukarı dönünce: bekleme biter, sıradan seçim yazılır
+    tusa("End"); u.sel.value = "yeni:"; calis(degis);
+    tusa("ArrowUp"); u.sel.value = "yok:"; calis(degis);
+    assert.equal(yazildi, 1); assert.equal(acildi, 1);
+    // Boşluk da açar; bekleme yokken Enter hiçbir şey yapmaz
+    tusa("PageDown"); u.sel.value = "yeni:"; calis(degis);
+    const e2 = tusa(" "); assert.ok(e2.onlendi); assert.equal(acildi, 2);
+    const e3 = tusa("Enter"); assert.ok(!e3.onlendi); assert.equal(acildi, 2);
+    // fare / açık listeden (macOS) seçim: Enter'dan sonra gelen change hemen açar
+    u.sel.value = "yeni:"; calis(degis);
+    assert.equal(acildi, 3); assert.equal(u.sel.value, "hazir:kurumsal-b2b");
+    // değiştirici tuşlar (Alt+↓ listeyi açar) bekleme başlatmaz
+    ctx.tusAn = 0; tusa("ArrowDown", { altKey: true }); assert.equal(ctx.tusAn, 0);
+  }
 });
 
 test("A4-1 kaynak: satirYaz stüdyo sayfalarında kipYaz'ı çağırır; dialog kapanınca odakHedef; IG/Reels eski satır (kipYaz yalnız secEl varken)", () => {
@@ -216,10 +277,29 @@ test("A4-2 studyo-linkedin.css: sütun düzeni, tam genişlik, ok için dolgu; 1
   assert.ok(LICSS.includes("#ses-satir .ck-secim>select{width:100%;padding-inline-end:var(--s8)}"));
   assert.ok(!LICSS.includes("#ses-satir .ses-secim label{"), "eski satır içi etiket kuralı kalktı");
   assert.ok(!LICSS.includes("#ses-satir #ses-ac{flex:none;margin-left:auto}"), "tek düğme sola hizalı, sağa itilmez");
+  assert.ok(!LICSS.includes('#ses-satir .ses-durum>[aria-hidden="true"]{display:none}'), "İnceleme 6: '·' ayracı öteki Stüdyo sayfalarıyla aynı, görünür");
+  assert.ok(LICSS.includes("#ses-satir #ses-ac.btn-metin{margin-inline-start:calc(0px - var(--s2b) - 1px)}"), "bağlantı görünümünde metin ayraçtan bir boşluk sonra; btn-cizgi tek düğme kaymaz");
   const blok = LICSS.slice(LICSS.indexOf("/* L16 A4-1/A4-2"), LICSS.indexOf("#ses-satir #ses-ac{flex:none}"));
   assert.ok(!/font-size|--ck-fs-1[34]|--fs-1[34]/.test(blok), "select/etiket için 13–14 px yazılmaz");
   const ST = oku("assets/studyo.css");
   assert.match(ST, /\.st-girdi,\.alan-k input:not\(\[type="radio"\]\):not\(\[type="checkbox"\]\),\.alan-k select,\.alan-k textarea,\.st-yaz select\{min-height:var\(--kontrol\);padding:0 var\(--s2b\);border-radius:var\(--r-girdi\);font:var\(--t-16\)\}/);
+});
+
+test("İnceleme 3: Blog/Görsel/Video TR + EN profil satırı başta gizli, #ses-ac btn-metin 'Düzenle' (yüklemede eski satır yanıp sönmez)", () => {
+  for (const [p, ed] of [["blog.html", "Düzenle"], ["gorsel.html", "Düzenle"], ["video.html", "Düzenle"], ["en/blog.html", "Edit"], ["en/visual.html", "Edit"], ["en/video.html", "Edit"]]) {
+    const h = oku(p);
+    assert.ok(h.includes('id="ses-sec"'), p);
+    assert.ok(h.includes('<p class="ses-durum" hidden><span id="ses-etiket">'), p);
+    assert.ok(h.includes(`<button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">${ed}</button>`), p);
+    assert.ok(!h.includes('class="btn btn-cizgi btn-kucuk" id="ses-ac"'), p);
+  }
+});
+
+test("İnceleme 7: köprü işaretinin anahtarı kabuk, kurgu ve LinkedIn'de aynı ('studyo-li-donus')", () => {
+  const K = "studyo-li-donus";
+  assert.ok(kes(KABUK, "function liKopruBitir(").includes("sessionStorage.removeItem('" + K + "')"));
+  assert.match(oku("assets/studyo-kurgu.js"), new RegExp("var LI_DONUS='" + K + "',"));
+  assert.match(oku("assets/studyo-linkedin.js"), new RegExp(",DONUS='" + K + "',"));
 });
 
 test("Değişmeyen: ses verisi/istem fonksiyonları (stilAl, kaynak, stilMetni, etkin, voice) kaynak olarak aynı", () => {
@@ -250,16 +330,16 @@ test("L15 eki kabuk: çıkış onayında 'Onayla' → köprü işareti silinir (
   assert.ok(oku("assets/studyo-kurgu.js").includes("if(v.defaultPrevented||v.button||v.metaKey||v.ctrlKey||v.shiftKey||v.altKey)return;try{sessionStorage.removeItem(LI_DONUS)}catch(x){}"));
 });
 
-test("?v: smc-ses.js f10 (12 sayfa), studyo-kabuk.js f31 her HTML'de, studyo-linkedin.css f37 (TR + EN); eski sürüm yok", () => {
+test("?v: smc-ses.js f11 (12 sayfa), studyo-kabuk.js f32 her HTML'de, studyo-linkedin.css f38 (TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { ses: 0, kabuk: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f10", p); say.ses++; }
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f31", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f37", p); say.licss++; }
+    for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f11", p); say.ses++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f32", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f38", p); say.licss++; }
   }
   assert.equal(say.ses, 12);
   assert.equal(say.licss, 2);

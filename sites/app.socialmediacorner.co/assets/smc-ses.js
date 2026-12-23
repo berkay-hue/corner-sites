@@ -337,10 +337,16 @@ function secDoldur(){
     hz.forEach(function(h){if(h&&h.id)g.appendChild(secenek('hazir:'+h.id,dil(h.ad)||h.id))});secEl.appendChild(g)}
   secEl.appendChild(secenek('yok:',T('Yok','None')));
   /* L16 A4-1: sonda eylem seçeneği; tarayıcı profili zaten varsa yok (tek profil yuvası: üzerine yazmak yerine satırdaki "Düzenle") */
-  if(!yerelVar())secEl.appendChild(secenek('yeni:',T('Yeni marka sesi ekle…','Add a new brand voice…')));
+  if(!yerelVar())secEl.appendChild(secenek('yeni:',yeniEtiket()));
   secDeger(e);kipYaz();
 }
-function secDeger(e){e=e||etkin();secEl.value=secAnahtar(e);if(secEl.value!==secAnahtar(e))secEl.value='yok:'}
+/* kayıt hesap açıkken PUT /app/voice ile hesabın sesine de işlenir (hesabaYaz): etiket bunu saklamaz, "ayrı yeni ses" sanılmasın */
+function yeniEtiket(){
+  var t=T('Yeni marka sesi ekle…','Add a new brand voice…');
+  if(hesapDolu(hesap.voice))return t+T(' (hesabındaki sesi de günceller)',' (also updates your account voice)');
+  return hesap.durum==='acik'?t+T(' (hesabına da kaydedilir)',' (also saved to your account)'):t;
+}
+function secDeger(e){e=e||etkin();secEl.value=secAnahtar(e);if(secEl.value!==secAnahtar(e))secEl.value='yok:';if(bekleyen){bekleyen=false;ozetGeri()}}
 /* L16 A4-1 + A4-2: tek kontrol. Anlamlı seçenek (hesap sesi, tarayıcı profili ya da hazır ses) varsa yalnız select; "Tarayıcı profili:
    <ad> · Düzenle" satırı yalnız profil varken, düğmesi bağlantı görünümünde (btn-metin). Hiç anlamlı seçenek yoksa select gizli,
    aynı #ses-ac tek btn-cizgi "Marka sesi ekle" olur (dialog#ses'i açar). IG/Reels (#ses-sec yok) eski satırla kalır. */
@@ -381,17 +387,35 @@ function secUygula(){
   if(secOzet){secOzet.setAttribute('data-sabit','');secOzet.textContent=parca.join(' · ')}
   secSon=secAnahtar(etkin());
 }
+/* L16 eylem seçeneği: klavyeyle gelindiyse bekler (aşağıdaki keydown), aksi hâlde select önceki değere döner ve dialog#ses açılır
+   (odak kapanınca select'e döner; kaydedilirse aşağıdaki submit dinleyicisi yeni profili seçer). Seçim kaydedilmez. */
+var tusAn=0,bekleyen=false,ozetMetin='';
+function yeniAc(){secDeger();if(API.ac)API.ac(secEl)}
+function yeniBekle(){
+  if(!bekleyen&&secOzet)ozetMetin=secOzet.textContent;bekleyen=true;
+  if(secOzet){secOzet.setAttribute('data-sabit','');secOzet.textContent=T('Pencereyi açmak için Enter’a bas.','Press Enter to open the form.')}
+}
+function ozetGeri(){if(secOzet)secOzet.textContent=ozetMetin}
 function secimKur(){
   secEl=$('#ses-sec');if(!secEl)return false;secOzet=$('#ses-sec-ozet');
   secEl.setAttribute('data-sabit','');/* smc-en.js sözlüğü seçenekleri çevirmesin; metin zaten sayfa dilinde */
   secDoldur();secUygula();
   secEl.addEventListener('change',function(){
     var v=String(secEl.value||'yok:'),i=v.indexOf(':'),tur=v.slice(0,i),id=v.slice(i+1)||null;
-    /* L16 A4-1: "Yeni marka sesi ekle…" bir ses değil, eylem: seçim kaydedilmez, select önceki değere döner, dialog#ses açılır
-       (odak kapanınca select'e döner; kaydedilirse yukarıdaki submit dinleyicisi yeni profili seçer) */
-    if(tur==='yeni'){secDeger();if(API.ac)API.ac(secEl);return}
+    /* L16 A4-1: "Yeni marka sesi ekle…" bir ses değil, eylem (yeniAc/yeniBekle) */
+    if(tur==='yeni'){if(Date.now()-tusAn<300){yeniBekle();return}yeniAc();return}
+    if(bekleyen){bekleyen=false;ozetGeri()}
     if(TURLER.indexOf(tur)<0)return;secimYaz({tur:tur,id:tur==='hazir'?id:null});secUygula();
   });
+  /* WCAG 3.2.2: Windows/Linux/ChromeOS'ta kapalı select'te ok, Home/End, PageUp/PageDown ve harfle arama her adımda change verir.
+     Klavyeyle eylem seçeneğine gelinince dialog kendiliğinden açılmaz; seçenek bekler, Enter ya da Boşluk açar, odak çıkınca select
+     önceki sese döner. Fare ve açık listeden (macOS) seçim tek adımdır, hemen açar. */
+  secEl.addEventListener('keydown',function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='Enter'||e.key===' '){tusAn=0;if(bekleyen&&secEl.value==='yeni:'){e.preventDefault();yeniAc()}return}
+    if(e.key!=='Tab'&&e.key!=='Escape'&&e.key!=='Shift')tusAn=Date.now();
+  });
+  secEl.addEventListener('blur',function(){if(bekleyen)secDeger()});
   /* dialog kaydı → bu tarayıcıdaki profil seçilir; hesap sesi açıksa sunucuya da yazılır (sessiz) */
   var f=$('#ses-form');
   if(f)f.addEventListener('submit',function(){
