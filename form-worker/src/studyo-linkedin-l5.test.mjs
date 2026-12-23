@@ -66,7 +66,7 @@ const LISTE_KILIT = { ok: true, platforms: ['linkedin'], plan_required: 'pro', j
 
 /* o: {en, liste (GET /publish/jobs gövdesi; null → API yok), yanit (POST yolu → [durum, gövde]), ek, foto, ekDosya, farkli, ck} */
 function kur(o = {}) {
-  const durum = [], istek = [], baslat = [];
+  const durum = [], istek = [], baslat = [], uzun = [];
   const belge = { activeElement: null };
   const yap = (t) => new N(t, belge);
   const body = yap('body'), kap = yap('div'), cn = yap('p'); cn.id = 'cubuk-not'; kap.appendChild(cn); body.appendChild(kap);
@@ -93,16 +93,17 @@ function kur(o = {}) {
     const yol = String(u).replace('https://api.ornek.test', ''), y = (opt && opt.method) || 'GET';
     istek.push(y + ' ' + yol);
     if (y === 'GET' && o.listeHata) return Promise.reject(new Error('ag'));
+    if (y === 'GET' && o.listeAsili) return new Promise(() => {});
     const [st, g] = y === 'GET' ? [200, o.liste || { ok: true, platforms: [] }] : ((o.yanit && o.yanit(yol)) || [200, yol === '/publish/jobs' ? { ok: true, job: { id: 77 } } : { ok: true }]);
     return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) });
   };
-  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, setTimeout: (f) => f(), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
+  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, setTimeout: (f, ms) => (ms >= 5000 ? uzun.push(f) : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
   vm.createContext(c);
   vm.runInContext(YY, c);
   const kart = belge.getElementById('li-yayin');
   const id = (x) => kart.tum().find((y) => y.id === x);
   const seg = kart.querySelector('div.li-yy-seg');
-  return { kart, k, S, durum, istek, belge, id, seg, baslat,
+  return { kart, k, S, durum, istek, belge, id, seg, baslat, zamanAsimi() { uzun.splice(0).forEach((f) => f()); },
     ekKoy(e) { ek = e; k.yenile(); }, nesilArttir() { nesil++; k.yenile(); },
     tikla(x) { const r = typeof x === 'string' ? id(x) : x; return seg.tetik('click', { target: r }); },
     tus(key) { return seg.tetik('keydown', { key }); },
@@ -113,7 +114,7 @@ const bekle3 = async () => { await bekle(); await bekle(); await bekle(); };
 const KAR = { id: 'ek-k', tur: 'karusel', sayfa: 5, ad: 'musteri-kaybi-karusel', mime: 'image/png' };
 const HIZLI_TR = 'Metni kopyalar, LinkedIn’i yeni sekmede açar; orada yapıştırıp paylaşırsın.';
 const HIZLI_EN = 'Copies the text and opens LinkedIn in a new tab; paste it there and post.';
-const OTO_TR = 'Bağlı LinkedIn hesabında, seçtiğin saatte yayınlanır.', OTO_EN = 'Posted on your connected LinkedIn account at the time you pick.';
+const OTO_TR = 'Bağlı LinkedIn hesabında kendiliğinden yayınlanır.', OTO_EN = 'Posted automatically on your connected LinkedIn account.';
 const secili = (t) => [t.id('li-yy-k-hizli'), t.id('li-yy-k-oto')].map((b) => b.getAttribute('aria-checked') + '/' + b.tabIndex).join(' ');
 const gb = (t) => t.kart.querySelector('button.li-yy-gonder');
 const gbMetin = (t) => gb(t).querySelector('span').textContent;
@@ -126,7 +127,7 @@ test('C3-1 / C-M3: tek kit segmenti "Nasıl paylaşılsın?" [Kendin paylaş] [O
     assert.equal(yf.hidden, false);
     assert.ok(t.seg.classList.contains('ck-seg'));
     assert.equal(t.seg.getAttribute('role'), 'radiogroup');
-    assert.equal(t.id(t.seg.getAttribute('aria-labelledby')).textContent, en ? 'How to post' : 'Nasıl paylaşılsın?');
+    assert.equal(t.id(t.seg.getAttribute('aria-labelledby')).textContent, en ? 'How do you want to post?' : 'Nasıl paylaşılsın?');
     // kit segBagla aria-disabled seçeneği atlar: gezinme kartta, kit ikinci kez bağlamaz
     assert.equal(t.seg.getAttribute('data-ck-seg'), '1');
     const ops = t.seg.children;
@@ -246,7 +247,7 @@ test('C5-1: kilitli seçenek denenince (dokunma, odak, ok tuşu) bilgi kutusu + 
       assert.equal(gbMetin(t), en ? 'Share on LinkedIn' : 'LinkedIn’de paylaş');
       assert.ok(kb.classList.contains('ck-uyari') && !/ck-uyari--/.test(kb.className), 'kit bilgi kutusu (varsayılan ton)');
       assert.equal(kb.getAttribute('role'), null, 'ayrı canlı bölge yok (aria-describedby okur)');
-      assert.deepEqual(metinler(kb, 'p'), [en ? 'Auto-post is on the Pro plan: it posts on your connected LinkedIn account at the time you pick, on its own.'
+      assert.deepEqual(metinler(kb, 'p'), [en ? 'Auto-post is on the Pro plan: it publishes to your connected LinkedIn account at the time you pick.'
         : 'Otomatik paylaşım Pro planda: bağlı LinkedIn hesabında, seçtiğin saatte kendiliğinden yayınlanır.']);
       const a = kb.querySelector('a.li-yy-bag');
       assert.equal(a.textContent, en ? 'Upgrade to Pro' : 'Pro’ya geç', 'yolBag metni aynen');
@@ -271,6 +272,25 @@ test('C5-1 / C-M4: "…sonra yeniden dene" yalnız iş açılırken dönen plan_
   assert.match(YY, /plan_required:T\('Otomatik paylaşım Pro planda\. Planını yükselttikten sonra yeniden dene\.','Auto-post is on the Pro plan\. Upgrade your plan, then try again\.'\)/);
   // kilit kutusu iş hatasını taşımaz
   assert.ok(!govde(YY, 'function kilitKur(').includes('hataMetni'));
+  // inceleme #3: plan oturum içinde düştü → kart kilide geçer (C5-1 + C5-2): Kendin paylaş seçili, Otomatik kilitli, kuyruk menüsü yok; hata kalır
+  assert.equal(secili(t), 'true/0 false/-1');
+  const o = t.id('li-yy-k-oto');
+  assert.equal(o.getAttribute('aria-disabled'), 'true');
+  assert.equal(o.querySelectorAll('span.ck-rozet.li-yy-pro').length, 1);
+  assert.equal(t.kart.querySelector('div.li-yy-diger').hidden, true, 'C5-2: kuyruk menüsü gizli');
+  assert.equal(t.kart.querySelector('a.li-yy-kuyruk').getAttribute('href'), null);
+  assert.equal(gbMetin(t), 'LinkedIn’de paylaş');
+  assert.ok(cik.textContent.startsWith('Otomatik paylaşım Pro planda.'), 'hata satırı silinmez');
+  // ikinci kez kilit kurulmaz (rozet/ikon çoğalmaz)
+  t.tikla('li-yy-k-oto');
+  assert.equal(o.querySelectorAll('span.ck-rozet.li-yy-pro').length, 1);
+  // başka hatada kilit kurulmaz
+  const t2 = kur({ liste: LISTE_ACIK, yanit: (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'not_connected' }] : null) });
+  await bekle3();
+  t2.tikla('li-yy-k-oto'); gb(t2).click();
+  await bekle3(); await bekle3();
+  assert.equal(t2.id('li-yy-k-oto').getAttribute('aria-disabled'), null);
+  assert.equal(t2.kart.querySelector('div.li-yy-diger').hidden, false);
 });
 
 test('C3-3: birincil fiil + sonuç — Kendin: "LinkedIn’de paylaş"; Otomatik hemen: "Şimdi yayınla"; planla: "24 Ara 10:00’da yayınla"', async () => {
@@ -376,6 +396,17 @@ test('C5-2: plan kilidinde (Basic) kuyruk öğesi ve menü yok; platform listesi
   const an = kur({ anon: true });
   assert.equal(an.kart.querySelector('div.li-yy-diger').hidden, false, 'oturum yoksa liste beklenmez');
   assert.ok(!an.istek.length);
+  // inceleme #10: liste isteği asılı kalırsa 8 sn sonra okunamamış sayılır, kuyruk girişi görünür
+  const as = kur({ listeAsili: true });
+  await bekle3();
+  assert.equal(as.kart.querySelector('div.li-yy-diger').hidden, true, 'beklerken gizli');
+  as.zamanAsimi();
+  assert.equal(as.kart.querySelector('div.li-yy-diger').hidden, false, 'zaman aşımında görünür');
+  assert.match(YY, /var listeP=null,LISTE_BEKLE=8000;/);
+  // liste zamanında gelirse zaman aşımı bir şey değiştirmez (Basic gizli kalır)
+  const kz = kur({ liste: LISTE_KILIT });
+  await bekle3(); kz.zamanAsimi();
+  assert.equal(kz.kart.querySelector('div.li-yy-diger').hidden, true);
 });
 
 test('L4 notu: ek bu tarayıcıda bulunamadıysa durum satırı "Ekli … iner" demez; taslak/ek değişince eski haline döner', async () => {
@@ -397,6 +428,28 @@ test('L4 notu: ek bu tarayıcıda bulunamadıysa durum satırı "Ekli … iner" 
   assert.equal(t.kart.querySelector('p.li-yy-medya').textContent, HIZLI_TR + ' Ekli karusel PDF olarak iner.');
 });
 
+test('inceleme #9: MOV/WebM ölçütü ek listesi ile kartta aynı — adı .mov olan dosya mime video/mp4 görünse de otomatikte MP4 sayılmaz', async () => {
+  for (const [ad, bc] of [['tanitim.mov', 'MOV'], ['tanitim.webm', 'WebM']]) {
+    const t = kur({ liste: LISTE_ACIK, ek: { id: 'ek-v', tur: 'video', ad, mime: 'video/mp4' } });
+    await bekle3();
+    t.tikla('li-yy-k-oto');
+    const m = t.kart.querySelector('p.li-yy-medya').textContent;
+    assert.ok(m.includes('Bu video ' + bc + ', MP4 değil'), m);
+    assert.ok(!m.includes('Ekli video (MP4)'), m);
+  }
+  const t = kur({ liste: LISTE_ACIK, ek: { id: 'ek-v', tur: 'video', ad: 'tanitim.mp4', mime: 'video/mp4' } });
+  await bekle3();
+  t.tikla('li-yy-k-oto');
+  assert.ok(t.kart.querySelector('p.li-yy-medya').textContent.includes('Ekli video (MP4) gönderiyle birlikte yüklenir.'));
+  // ek listesi de adla bakar (WebM için de)
+  assert.ok(LI.includes("if(mime.indexOf('webm')>=0||/\\.webm$/i.test(String(e.ad||'')))k.push('video-webm');"));
+});
+test('inceleme #8: segment kitin iç bağlama anahtarına (dataset ckSeg) dayanır; kit tarafı da pinli', () => {
+  const KIT = oku('kit/js/bilesenler.js');
+  assert.match(KIT, /function bagli\(el, ad\) \{\s*var k = 'ck' \+ ad;\s*if \(el\.dataset\[k\]\) return true;/, 'kit bagli() dataset ck+ad anahtarı');
+  assert.match(KIT, /if \(bagli\(grup, 'Seg'\)\) return;/, 'kit segBagla Seg anahtarı');
+  assert.ok(YY.includes("seg.setAttribute('data-ck-seg','1')"));
+});
 test('L4 notu: MOV ek listesinde WebM gibi işaretlenir (otomatik paylaşımda gitmez)', () => {
   const win = {};
   vm.runInNewContext(LI, { window: win });
@@ -416,14 +469,16 @@ test('CSS: segment seçili nötr (2 px --edge, kalın, amber/brand-mark yok), ka
   assert.match(k, /\.li-yayin \.cip label\{border-width:2px\}/);
   assert.match(k, /\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-disabled="true"\],\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-disabled="true"\]:hover\{color:var\(--ink2\);cursor:not-allowed\}/);
   assert.ok(!/accent|brand-mark|opacity/.test(k), 'L5 kurallarında amber ve opaklık yok');
-  assert.match(k, /\.li-yayin \.li-yy-diger-panel\{top:auto;bottom:calc\(100% \+ var\(--s1\)\);transform-origin:bottom left\}/);
+  // inceleme #1: panel dar ekranda görünüm alanına sığar
+  assert.match(k, /\.li-yayin \.li-yy-diger-panel\{top:auto;bottom:calc\(100% \+ var\(--s1\)\);transform-origin:bottom left;min-width:min\(240px,calc\(100vw - 2\*var\(--s4\)\)\)\}/);
   assert.match(k, /\.li-yayin \.btn\.li-yy-diger-ac\{[^}]*min-height:var\(--dokunma\)/);
   const fc = k.slice(k.indexOf('@media (forced-colors:active){'));
   assert.match(fc, /\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-checked="true"\],\.li-yayin \.cip input:checked\+label\{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight\}/);
-  assert.match(fc, /\[aria-disabled="true"\]\{color:GrayText;border-color:GrayText\}/);
+  assert.match(fc, /\[aria-disabled="true"\],\.li-yayin \.li-yy-seg>\[role="radio"\]\[aria-disabled="true"\] span:not\(\.ck-rozet\)\{color:GrayText;border-color:GrayText\}/, 'inceleme #7: yazı da GrayText');
   // ayak: iki düğmeli ızgara ve kuyruk düğmesi kuralları kalktı; dar ekranda birincil kalan genişliği doldurur
   assert.ok(!/\.btn\.li-yy-kuyruk/.test(KURAL_CSS));
-  assert.match(KURAL_CSS, /@media \(max-width:768px\)\{\s*\.li-yayin\{padding:var\(--s3b\)\}\s*\.li-yayin \.btn\.li-yy-gonder\{flex:1 1 0\}\s*\}/);
+  // inceleme #1: 320 px'te [Diğer] + birincil tek satırda (min-width:0), uzun tarih etiketi iki satıra iner
+  assert.match(KURAL_CSS, /@media \(max-width:768px\)\{\s*\.li-yayin\{padding:var\(--s3b\)\}\s*\.li-yayin \.btn\.li-yy-gonder\{flex:1 1 0;min-width:0;white-space:normal\}\s*\}/);
 });
 
 test('Değişmeyen: planlama sınırları (5 dk–180 gün), cihaz saati ipucu, yolBag yolları, kuyruk adresleri', () => {
@@ -435,9 +490,9 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), cihaz saati ipucu, 
   for (const m of ["T('Hesap bağla','Connect account')", "T('Hesap sayfası','Account page')", "T('Giriş yap','Sign in')"]) assert.ok(yb.includes(m), m);
 });
 
-test('L5 ?v: studyo-linkedin.css f24, .js f27, -yayin.js f11 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L5 ?v: studyo-linkedin.css f25, .js f28, -yayin.js f12 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f24'], ['studyo-linkedin.js', 'f27'], ['studyo-linkedin-yayin.js', 'f11']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f12']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

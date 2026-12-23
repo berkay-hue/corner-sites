@@ -121,7 +121,7 @@ function kisaTarih(ms){var t=new Date(ms),l=EN?'en-GB':'tr-TR',o={day:'numeric',
 var EK_BIR=['da','de','de','te','te','te','da','de','de','da'],EK_ON=['da','da','de','da','ta','de'];
 function bulunmaEki(ss){var m=/(\d{1,2}):(\d{2})/.exec(String(ss||''));if(!m)return 'de';var n=+m[2]||+m[1];
   return n%10?EK_BIR[n%10]:EK_ON[Math.floor(n/10)]||'da'}
-var listeP=null;
+var listeP=null,LISTE_BEKLE=8000;
 function listeAl(){if(!listeP)listeP=api('GET','/publish/jobs');return listeP}
 
 function basla(){
@@ -138,7 +138,7 @@ function basla(){
      nötr (kalın kenar, amber yok); seçili seçeneğin tek yardım satırı medP (aria-describedby). Gezinme burada: kit segBagla
      aria-disabled seçeneği atlar, oysa kilitli Otomatik odaklanabilir kalır (C5-1) — data-ck-seg kit'in ikinci kez bağlamasını önler. */
   var yf=el('div','li-yy-yol');yf.hidden=true;
-  var yh=el('p','li-yy-yol-h',T('Nasıl paylaşılsın?','How to post'));yh.id=on+'yol-h';yf.appendChild(yh);
+  var yh=el('p','li-yy-yol-h',T('Nasıl paylaşılsın?','How do you want to post?'));yh.id=on+'yol-h';yf.appendChild(yh);
   var seg=el('div','ck-seg li-yy-seg');seg.setAttribute('role','radiogroup');seg.setAttribute('aria-labelledby',yh.id);seg.setAttribute('data-ck-seg','1');yf.appendChild(seg);
   function secenek(deger,metin){var b=el('button','li-yy-sec');b.type='button';b.id=on+'k-'+deger;b.setAttribute('role','radio');b.setAttribute('data-deger',deger);
     b.setAttribute('aria-checked','false');b.tabIndex=-1;b.appendChild(el('span',null,metin));seg.appendChild(b);return b}
@@ -153,7 +153,7 @@ function basla(){
      Rol yok: kilitli seçeneğin aria-describedby'ı okur, ayrı canlı bölge açılmaz (L3 tek duyuru). "…sonra yeniden dene" yalnız iş
      açılırken dönen plan_required hatasında (HATA.plan_required). */
   var kb=el('div','ck-uyari li-yy-kilit');kb.id=on+'kilit';kb.hidden=true;
-  var kbg=el('div','ck-uyari__govde');kbg.appendChild(el('p','ck-uyari__metin',T('Otomatik paylaşım Pro planda: bağlı LinkedIn hesabında, seçtiğin saatte kendiliğinden yayınlanır.','Auto-post is on the Pro plan: it posts on your connected LinkedIn account at the time you pick, on its own.')));
+  var kbg=el('div','ck-uyari__govde');kbg.appendChild(el('p','ck-uyari__metin',T('Otomatik paylaşım Pro planda: bağlı LinkedIn hesabında, seçtiğin saatte kendiliğinden yayınlanır.','Auto-post is on the Pro plan: it publishes to your connected LinkedIn account at the time you pick.')));
   var kbe=el('div','ck-uyari__eylem');kbe.appendChild(yolBag('plan_required'));kbg.appendChild(kbe);kb.appendChild(kbg);kart.appendChild(kb);
 
   /* zaman: yalnız otomatik kanalda */
@@ -252,8 +252,9 @@ function basla(){
     else if(f&&!k.ek())m+=T(' Stok fotoğrafı, paylaşınca çıkan “Fotoğrafı aç” bağlantısından kaydedersin.',' Save the stock photo from the “Open the photo” link that appears after you share.');
     return m;
   }
-  /* L5 C3-2: otomatikte tek yardım satırı (giriş + medya çelişmez); medya cümlesi yalnız ek ya da stok fotoğraf varken */
-  var OTO_BAS=T('Bağlı LinkedIn hesabında, seçtiğin saatte yayınlanır.','Posted on your connected LinkedIn account at the time you pick.');
+  /* L5 C3-2: otomatikte tek yardım satırı (giriş + medya çelişmez); medya cümlesi yalnız ek ya da stok fotoğraf varken. İnceleme #4: zaman
+     söylenmez ("Ne zaman?" altındaki Hemen/Planla satırı söyler; "seçtiğin saatte" + "Hemen: 2 dakika" çelişiyordu) */
+  var OTO_BAS=T('Bağlı LinkedIn hesabında kendiliğinden yayınlanır.','Posted automatically on your connected LinkedIn account.');
   function medyaYaz(){
     var oto=otoMu(),md=oto?medyaDurum():null,m=!oto?hizliMetni():md.neden==='yok'?OTO_BAS:OTO_BAS+' '+otoMedyaMetni(md);
     /* C8-1: karusel biçimi seçilirken medya açıklaması seçimin altında tek satır (bIp); yardım satırında yalnız giriş cümlesi kalır */
@@ -278,7 +279,8 @@ function basla(){
     var e=k.ek();
     if(!e)return {f:null,neden:k.foto()?'foto':'yok',e:null};
     var f=bicimSec(e);
-    if(f==='video'&&!/^video\/mp4\b/i.test(String(e.mime||'')))return {f:null,neden:'mp4degil',e:e};
+    /* inceleme #9: ek listesiyle (studyo-linkedin.js ekKural) aynı ölçüt; adı .mov/.webm olan dosya mime'ı mp4 görünse de MP4 sayılmaz */
+    if(f==='video'&&(!/^video\/mp4\b/i.test(String(e.mime||''))||videoBicim(e)))return {f:null,neden:'mp4degil',e:e};
     if(!f||!liAcik(f))return {f:null,neden:'kapali',e:e};
     return {f:f,neden:'',e:e};
   }
@@ -330,6 +332,9 @@ function basla(){
   /* plan_required (Basic) platform listesinden bağımsız okunur: kuyruk öğesi de ona bağlı (C5-2) */
   function listeYaz(){
     if(listeIstendi||!jeton())return;listeIstendi=true;
+    /* inceleme #10: liste isteği asılı kalırsa kuyruk girişi sonsuza dek gizli kalmaz; LISTE_BEKLE sonra okunamamış sayılır (Basic
+       yanıtı sonradan gelirse kuyrukYaz yine gizler) */
+    setTimeout(function(){if(!listeGeldi){listeGeldi=true;kuyrukYaz()}},LISTE_BEKLE);
     listeAl().then(function(y){
       var v=y&&y.data;listeGeldi=true;kilitli=!!(v&&v.ok&&v.plan_required);
       if(v&&v.ok&&Array.isArray(v.platforms)&&v.platforms.indexOf('linkedin')>=0){liste=v;yf.hidden=false;if(kilitli)kilitKur()}
@@ -529,6 +534,8 @@ function basla(){
         ciktiYaz([(planli?T('Planlandı: ','Scheduled: ')+tarihYaz(ms):T('Yayına alındı; yaklaşık 2 dakika içinde paylaşılır.','Queued; posted in about 2 minutes.'))+dm+' · ',kuyrukBag()],dustu?'uyari':'ok');
       }else{
         var kal=x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
+        /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
+        if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}
         var p=[hataMetni(x.kod,x.durum)+kal+' '],yb=yolBag(x.kod);
         if(yb)p.push(yb);else if(x.asama!=='ac'&&x.asama!=='medya')p.push(kuyrukBag(T('Kuyrukta aç','Open the queue')));
         ciktiYaz(p,'hata');

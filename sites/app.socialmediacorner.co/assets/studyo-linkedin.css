@@ -293,7 +293,8 @@
 .li-yayin .li-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
 @media (max-width:768px){
   .li-yayin{padding:var(--s3b)}
-  .li-yayin .btn.li-yy-gonder{flex:1 1 0}
+  /* inceleme #1: 320 px'te [Diğer] + birincil tek satırda kalır (min-width:0); uzun tarih etiketi iki satıra iner */
+  .li-yayin .btn.li-yy-gonder{flex:1 1 0;min-width:0;white-space:normal}
 }
 
 /* ================= L1 · Yerleşim ve tek satırlık düzeltmeler (23.12) =================
@@ -445,13 +446,13 @@
 .li-yayin .btn.li-yy-diger-ac{display:inline-flex;align-items:center;gap:var(--s1b);min-height:var(--dokunma);background:var(--surface)}
 .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{background:var(--yuzey-hover)}
 @media (hover:hover) and (pointer:fine){.li-yayin .btn.li-yy-diger-ac:hover{background:var(--yuzey-hover)}}
-.li-yayin .li-yy-diger-panel{top:auto;bottom:calc(100% + var(--s1));transform-origin:bottom left}
+.li-yayin .li-yy-diger-panel{top:auto;bottom:calc(100% + var(--s1));transform-origin:bottom left;min-width:min(240px,calc(100vw - 2*var(--s4)))}
 .li-yayin .li-yy-diger-panel .ck-acilir__oge{font:var(--t-14-o);color:var(--ink)}
 .li-yayin .li-yy-diger-panel .ck-acilir__oge .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink2)}
 @media (forced-colors:active){
   .li-yayin .li-yy-seg>[role="radio"]{border-color:ButtonText}
   .li-yayin .li-yy-seg>[role="radio"][aria-checked="true"],.li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
-  .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]{color:GrayText;border-color:GrayText}
+  .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"],.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"] span:not(.ck-rozet){color:GrayText;border-color:GrayText}
   .li-yayin .ck-rozet.li-yy-pro{box-shadow:none;border:1px solid CanvasText}
   .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{border-color:Highlight}
 }

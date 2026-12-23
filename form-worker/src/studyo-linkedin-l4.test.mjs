@@ -86,7 +86,7 @@ function kur(o = {}) {
     durum: (m) => durum.push(m), kopyala: (t, ok, hata) => { log.push('pano'); if (o.panoOk) ok(); else if (hata) hata(); } };
   const win = { Studyo: S, open: (u) => { log.push('ac:' + u); return null; } };
   const fetch = () => Promise.resolve({ status: 200, ok: true, text: () => Promise.resolve(JSON.stringify(o.liste || { ok: true, platforms: [] })) });
-  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, setTimeout: (f) => f(), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console };
+  const c = { window: win, document: belge, location: { pathname: '/', href: '' }, fetch, setTimeout: (f, ms) => (ms >= 5000 ? 0 : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console };
   vm.createContext(c);
   vm.runInContext(YY, c);
   const kart = belge.getElementById('li-yayin');
@@ -101,7 +101,7 @@ const bekle = () => new Promise((r) => setImmediate(r));
 const KAR = { id: 'ek-k', tur: 'karusel', sayfa: 5, ad: 'musteri-kaybi-karusel', mime: 'image/png' };
 const HIZLI_TR = 'Metni kopyalar, LinkedIn’i yeni sekmede açar; orada yapıştırıp paylaşırsın.';
 const HIZLI_EN = 'Copies the text and opens LinkedIn in a new tab; paste it there and post.';
-const OTO_TR = 'Bağlı LinkedIn hesabında, seçtiğin saatte yayınlanır.', OTO_EN = 'Posted on your connected LinkedIn account at the time you pick.';
+const OTO_TR = 'Bağlı LinkedIn hesabında kendiliğinden yayınlanır.', OTO_EN = 'Posted automatically on your connected LinkedIn account.';
 
 test('C1-1: otomatik kanal yokken kanal grubu gizli; kartta tek başlık "Paylaş" ve tek paragraf (durum satırı); giriş ve "hemen olur" yok', () => {
   for (const en of [false, true]) {
@@ -395,9 +395,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f24, -yayin.js f11 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f25, -yayin.js f12 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f24'], ['studyo-linkedin-yayin.js', 'f11']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin-yayin.js', 'f12']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

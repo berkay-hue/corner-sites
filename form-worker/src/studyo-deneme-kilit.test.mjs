@@ -74,9 +74,9 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
     "studyo.css": "f23", "studyo-kabuk.js": "f23", "hak-cip.js": "f19", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f13", "studyo-linkedin.js": "f27", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
+    "studyo-blog.js": "f13", "studyo-linkedin.js": "f28", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f32", "ust-hesap.js": "f25", "studyo-hesap.css": "f17",
-    "panel.css": "f18", "studyo-kuyruk.css": "f23", "studyo-linkedin.css": "f24", "theme.js": "f18", "smc-admin.css": "f21",
+    "panel.css": "f18", "studyo-kuyruk.css": "f23", "studyo-linkedin.css": "f25", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f17", "studyo-auth.css": "f14", "smc-hesap.css": "f18", "chatbot.js": "f33", "chatbot.css": "f30", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f26", "studyo-video.css": "f21", "studyo-gorsel.css": "f14", "smc-admin.js": "a45", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
@@ -86,7 +86,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
-    "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f11",
+    "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f12",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f68", "aivideo-asama.js": "f2", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f2", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f48", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
