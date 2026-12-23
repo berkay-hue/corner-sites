@@ -237,10 +237,10 @@ test('A5-3 işaretleme: .li-gonder (≥1024 çubuk) > .li-gonder-dugme yalnız #
   // hak-cip.js önce var olan #st-form-alt'ı kullanır (düğmenin yanına eklemez); kabuk A-4 bağı aynı kimlikle
   assert.match(HAK, /FA=d\.getElementById\('st-form-alt'\);if\(FA\)return FA;/);
   assert.ok(HAK.indexOf("FA=d.getElementById('st-form-alt');if(FA)return FA;") < HAK.indexOf("FA=d.createElement('p');FA.id='st-form-alt'"));
-  assert.match(KABUK, /var ID='st-form-alt';/);
+  assert.match(KABUK, /var IDS=\['st-form-alt','duvar-baslik'\];/); // L12: duvar görünürken neden duvarın başlığı
   // kabuk: gonderGozle formdaki İLK .st-gonder'i (dış çubuk) ölçer; sabitGozle tüm .st-gonder'leri izler, yalnız sticky olana yazar
   assert.match(KABUK, /function gonderGozle\(\)\{var f=\$\('#form'\),g=f&&\$\('\.st-gonder',f\)/);
-  assert.match(KABUK, /var gozcu=null,l=\$\$\('\.st-gonder'\);/);
+  assert.match(KABUK, /var gozcu=null,sonAlt=-1,l=\$\$\('\.st-gonder'\);/);
   assert.match(KABUK, /yap=getComputedStyle\(g\)\.position==='sticky'&&x\.isIntersecting/);
 });
 
