@@ -382,7 +382,8 @@
   /* ilerle({EN, git}) → { kok: ol.av-ilerle, kur(kareler, toplam, etiket), sec(n) → değişti mi }
      Her sahne bir düğme; genişlik --av-pay (kare/toplam). sec yalnız sahne değişince yazar (oynatma döngüsünde ucuz).
      AX13 (A 7.5): bölme en az 44 px (aivideo.css); sığmayınca şerit yatay kayar, kenar solması kit sekmeleriyle aynı sözleşme:
-     data-tasma="sag|sol|iki" (kaydırma + boyut değişince). Seçilen sahne değişince görünür alanın ortasına kaydırılır (yalnız şerit kayar, sayfa değil). */
+     data-tasma="sag|sol|iki" (kaydırma + boyut değişince). Seçilen sahne değişince görünür alanın ortasına kaydırılır (yalnız şerit kayar, sayfa değil).
+     İnceleme 6: kullanıcı şeridi elle kaydırıyorsa (tekerlek, dokunma, işaretçi) son hareketten 1,5 sn sonrasına kadar ortalanmaz (oynatma ile çekişmez). */
   function ilerle(o) {
     const EN = !!o.EN, k = el('ol', 'av-ilerle');
     k.setAttribute('aria-label', EN ? 'Scene progress' : 'Sahne ilerlemesi');
@@ -392,12 +393,14 @@
       const g = k.clientWidth, sol = k.scrollLeft > 1, sag = k.scrollLeft + g < k.scrollWidth - 1, v = !g ? '' : sol && sag ? 'iki' : sol ? 'sol' : sag ? 'sag' : '';
       if (v) { if (k.getAttribute('data-tasma') !== v) k.setAttribute('data-tasma', v); } else if (k.getAttribute('data-tasma') != null) k.removeAttribute('data-tasma');
     }
+    let elle = -Infinity; const ELLE_MS = 1500, simdi = () => Date.now();
     function ortala(b) {
-      if (!b || !(k.scrollWidth > k.clientWidth) || typeof k.getBoundingClientRect !== 'function') return;
+      if (!b || simdi() - elle < ELLE_MS || !(k.scrollWidth > k.clientWidth) || typeof k.getBoundingClientRect !== 'function') return;
       const kr = k.getBoundingClientRect(), r = b.parentNode.getBoundingClientRect();
       k.scrollLeft += (r.left + r.width / 2) - (kr.left + kr.width / 2); tasma();
     }
     k.addEventListener('scroll', tasma, { passive: true });
+    ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach(t => k.addEventListener(t, () => { elle = simdi(); }, { passive: true }));
     const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(tasma) : null; if (RO) RO.observe(k);
     function kur(kareler, toplam, etiket) {
       k.textContent = ''; D = []; aktif = -1;
