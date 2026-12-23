@@ -1,6 +1,6 @@
 /* Rakip Radarı v2 (Faz 14; Sales Corner takip yapısı + SMC ekleri): /rakip-radari, /en/competitor-radar.
    Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te). Amber dolgu yalnız --accent-soft zemin; amber metin yok.
-   Liste tam genişlik (kolon sınırı kaldırılır). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0). */
+   Liste tam genişlik (kolon sınırı kaldırılır). RR1: .rr-sosyal (kazınmayan kanallar için açıklama + Gönderi ekle). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0). */
 body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 #rr-kok{display:grid;gap:var(--g2);min-width:0}
 
@@ -77,6 +77,11 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 .rr-bag,.rr-baslik{display:inline-flex;align-items:center;min-height:var(--kontrol-k)}
 .rr-bag{font:var(--t-13)}
 .rr-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+/* RR1: LinkedIn/Instagram kazınmaz — sosyal bağlantılı rakipte sakin açıklama + görünür (birincil olmayan) Gönderi ekle */
+.rr-sosyal{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+.rr-sosyal__metin{flex:1 1 20rem;min-width:0;font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
+.rr-sosyal .btn-cizgi{background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.rr-sosyal .btn-cizgi:hover{background:var(--yuzey-hover)}}
 
 /* içerik listesi (tam genişlik) */
 .rr-icerik{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
@@ -125,6 +130,6 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 }
 @media (forced-colors:active){
   .rr-begen[aria-pressed="true"]{border:2px solid CanvasText}
-  .rr-row,.rr-rakip,.rr-sil-sor,.rr-benzer{border:1px solid CanvasText}
+  .rr-row,.rr-rakip,.rr-sil-sor,.rr-benzer,.rr-sosyal{border:1px solid CanvasText}
   #rr-kok .btn>.ikon,.rr-son>summary>.ikon{stroke:CanvasText}
 }

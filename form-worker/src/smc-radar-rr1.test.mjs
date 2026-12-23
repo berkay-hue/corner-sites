@@ -1,0 +1,142 @@
+// node --test src/smc-radar-rr1.test.mjs — RR1 (24.12, Berkay onaylı): Rakip Radarı LinkedIn/Instagram gönderilerini KAZIMAZ;
+// kullanıcı bunu üç yerde görür: (1) sosyal bağlantılı rakip kartında açıklama + görünür "Gönderi ekle", (2) "Şimdi tara" sonucunda
+// cümle + diyaloğu açan düğme, (4) boş durumda tek cümle. (3) Gönderi ekle diyaloğunda varsayılan kanal kartın ilk sosyal kanalı;
+// yapıştırılan adresin alan adından kanal seçilir (yalnız istemci ön doldurması; sunucuya giden alanlar ve doğrulama aynı).
+// vm: saf yardımcılar (sosyalKanallar, linkKanalBul) ve diyalog kanal seçimi (kanalSec, linkKanal) sahte DOM ile.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
+const oku = (p) => readFileSync(new URL(p, kok), 'utf8');
+const JS = oku('assets/rakip-radar.js');
+const CSS = oku('assets/rakip-radar.css');
+
+/* `bas` ile başlayan function … { … } gövdesi (dize ve düzenli ifade içindeki parantezler sayılmaz) */
+function kes(src, bas) {
+  const i = src.indexOf(bas);
+  assert.ok(i >= 0, 'bulunamadı: ' + bas);
+  let j = src.indexOf('{', i), der = 0, q = null;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (q) { if (c === '\\') { j++; continue } if (c === q) q = null; continue }
+    if (c === "'" || c === '"' || c === '`') { q = c; continue }
+    if (c === '/' && src[j - 1] === '=' ) { q = '/'; continue }
+    if (c === '{') der++;
+    else if (c === '}' && --der === 0) return src.slice(i, j + 1);
+  }
+  throw new Error('kapanmadı: ' + bas);
+}
+
+function yardimci() {
+  const c = { URL, String };
+  vm.createContext(c);
+  const kokSatir = JS.match(/^var IG_KOK=[^;]*;/m);
+  assert.ok(kokSatir, 'IG_KOK satırı');
+  vm.runInContext(['function str(x){return x==null?\'\':String(x)}', kokSatir[0],
+    kes(JS, 'function guvenli('), kes(JS, 'function igAdres('), kes(JS, 'function liAdres('),
+    kes(JS, 'function sosyalKanallar('), kes(JS, 'function linkKanalBul(')].join('\n'), c);
+  return c;
+}
+
+test('linkKanalBul: alan adından kanal (şemasız, alt alan adlı), benzer adlı alanlar eşleşmez', () => {
+  const c = yardimci();
+  const B = {
+    'https://www.instagram.com/p/ABC123/': 'instagram', 'instagram.com/reel/XYZ/': 'instagram', ' http://m.instagram.com/p/1 ': 'instagram',
+    'https://www.linkedin.com/posts/ornek_b2b-activity-1': 'linkedin', 'www.linkedin.com/feed/update/urn:li:activity:1/': 'linkedin',
+    'tr.linkedin.com/pulse/yazi': 'linkedin', 'HTTPS://WWW.LINKEDIN.COM/posts/x': 'linkedin', 'linkedin.com': 'linkedin',
+    'https://evilinstagram.com/p/1': '', 'https://instagram.com.ornek.example/p/1': '', 'https://ornek.example/linkedin.com/posts/1': '',
+    'notlinkedin.com/posts/1': '', '': '', 'Instagram gönderisi': '', 'javascript:alert(1)//instagram.com/': '',
+  };
+  for (const [v, k] of Object.entries(B)) assert.equal(c.linkKanalBul(v), k, JSON.stringify(v));
+  assert.equal(c.linkKanalBul(null), '');
+});
+
+test('sosyalKanallar: kart sırası Instagram, LinkedIn; yalnız geçerli bağlantılar', () => {
+  const c = yardimci();
+  const k = (r) => [...c.sosyalKanallar(r)];
+  assert.deepEqual(k({ ig: '@ornekajans', li: 'https://www.linkedin.com/company/ornek' }), ['instagram', 'linkedin']);
+  assert.deepEqual(k({ ig: '', li: 'linkedin.com/company/atlas-medya' }), ['linkedin']);
+  assert.deepEqual(k({ ig: 'instagram.com/ornek', li: '' }), ['instagram']);
+  assert.deepEqual(k({ web: 'https://ornek.example', ig: '', li: '' }), []);
+  assert.deepEqual(k({ ig: 'javascript:alert(1)', li: 'https://ornek.example/linkedin' }), []);
+  assert.deepEqual(k(null), []);
+});
+
+/* Diyalog: sahte iki radyo + bağlantı kutusu; kanalSec / linkKanal gerçek kaynak gövdeleriyle */
+test('diyalog: varsayılan kanal kartın ilk sosyal kanalı; yapıştırınca alan adından kanal, tanınmayan adreste seçim kalır', () => {
+  const c = yardimci();
+  const dom = { '#rr-k-kanal-ig': { checked: true }, '#rr-k-kanal-li': { checked: false }, link: '' };
+  c.$ = (s) => dom[s] || null;
+  c.deger = () => dom.link.trim();
+  vm.runInContext([kes(JS, 'function kanalSec('), kes(JS, 'function linkKanal(){')].join('\n'), c);
+  const sec = () => (dom['#rr-k-kanal-li'].checked ? 'linkedin' : 'instagram') + (dom['#rr-k-kanal-ig'].checked === dom['#rr-k-kanal-li'].checked ? '!' : '');
+  // kayitAc ile aynı ifade: sosyalKanallar(r)[0] || 'instagram'
+  const ac = (r) => c.kanalSec(c.sosyalKanallar(r)[0] || 'instagram');
+  ac({ ig: '', li: 'linkedin.com/company/a' }); assert.equal(sec(), 'linkedin');
+  ac({ ig: '@a', li: 'linkedin.com/company/a' }); assert.equal(sec(), 'instagram');
+  ac({ web: 'https://a.example' }); assert.equal(sec(), 'instagram');
+  dom.link = 'www.linkedin.com/posts/a_b-activity-1'; c.linkKanal(); assert.equal(sec(), 'linkedin');
+  dom.link = 'https://www.instagram.com/p/X/'; c.linkKanal(); assert.equal(sec(), 'instagram');
+  dom.link = 'https://ornek.example/yazi'; c.linkKanal(); assert.equal(sec(), 'instagram', 'tanınmayan adres seçimi değiştirmez');
+  assert.match(JS, /kanalSec\(sosyalKanallar\(r\)\[0\]\|\|'instagram'\)/, 'kayitAc varsayılanı');
+  assert.match(JS, /kl\.addEventListener\('input',linkKanal\);kl\.addEventListener\('change',linkKanal\)/, 'yapıştırma (input) anında kanal');
+});
+
+test('diyalog: sunucuya giden alanlar ve doğrulama değişmedi; yeni alan yok', () => {
+  const K = kes(JS, 'function kayitKaydet(');
+  assert.ok(K.includes("var govdeV={firma_id:r.id,kanal:kn,link:link,metin:metin};if(tarih)govdeV.tarih=tarih;"));
+  assert.ok(K.includes("var kn=($('#rr-k-kanal-li')&&$('#rr-k-kanal-li').checked)?'linkedin':'instagram'"));
+  assert.ok(K.includes("var host=kn==='linkedin'?/^https:\\/\\/([a-z0-9-]+\\.)*linkedin\\.com\\/(posts|feed\\/update|pulse)\\//i:/^https:\\/\\/([a-z0-9-]+\\.)*instagram\\.com\\/([A-Za-z0-9._]+\\/)?(p|reel|tv)\\//i;"));
+  for (const H of [oku('rakip-radari.html'), oku('en/competitor-radar.html')]) {
+    const dlg = H.slice(H.indexOf('<dialog class="dlg-k rr-kayit-dlg"'), H.indexOf('</dialog>'));
+    assert.equal((dlg.match(/<(input|textarea|select)\b/g) || []).length, 5, 'diyalogda 2 radyo + bağlantı + metin + tarih');
+  }
+});
+
+test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür birincil olmayan Gönderi ekle; yoksa satır yok', () => {
+  const S = kes(JS, 'function sosyalCiz(');
+  assert.match(JS, /w\.appendChild\(sosyalCiz\(r,ad\)\);icerikCiz\(w,r\);return w;/);
+  // satır yalnız kanal varken: dönüş satırdan önce
+  assert.ok(S.indexOf('if(!ks.length)return ey;') > 0 && S.indexOf('if(!ks.length)return ey;') < S.indexOf("el('div','rr-sosyal')"), 'bağlantı yoksa satır yok');
+  // düğme: btn-ana DEĞİL (panel.js birincil sırası .btn-ana'yı seçer; amber tek kalır); kanal varken küçük değil + artı simgesi
+  assert.ok(S.includes("ks.length?'btn btn-cizgi':'btn btn-cizgi btn-kucuk'"));
+  assert.ok(!/btn-ana|data-birincil/.test(S), 'sosyal satırda birincil aday yok');
+  assert.ok(S.includes("kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);"));
+  assert.ok(S.includes("'data-rr':'kayit-ekle','data-id':str(r.id)"), 'olay devri ve kayıttan sonraki odak aynı seçici');
+  for (const m of ["' gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.'", "' posts aren’t scanned automatically — add the ones you see.'", "kn.join(' ve ')", "kn.join(' and ')",
+    "L('Instagram’a git','Open Instagram')", "L('LinkedIn’e git','Open LinkedIn')"]) assert.ok(S.includes(m), 'metin: ' + m);
+  // düz kesme işareti yok (’ kullanılır)
+  // düz kesme işareti yok (’ kullanılır): tek tırnaklı dizelerde kaçışlı ' ya da çift tırnaklı dize yok
+  for (const G of [S, kes(JS, 'function elleNot('), kes(JS, 'function bosCiz(')]) assert.ok(!/\\'/.test(G) && !/"[^"\n]*'[^"\n]*"/.test(G), 'düz kesme işareti');
+  assert.ok(!JS.includes("\"Instagram'a git\"") && !JS.includes("\"LinkedIn'e git\""), 'eski düz tırnaklı bağlantı metni kalktı');
+});
+
+test('(2) Şimdi tara sonucu: başarı ve yarıda kalma bildiriminde cümle + diyaloğu açan düğme', () => {
+  const T = kes(JS, 'function tara(');
+  assert.ok(T.includes("a.bildir(m,hz?'uyari':'ok');elleNot(t);"), 'tam başarı (yeni yoksa da)');
+  assert.ok(T.includes("+ne,'uyari');elleNot(t);return}"), 'yarıda kalan tarama');
+  assert.ok(!/if\(!ok\)\{if\(erken\)hataGoster\(erken\);elleNot/.test(T), 'hiç taranmadıysa cümle yok');
+  const E = kes(JS, 'function elleNot(');
+  assert.ok(E.includes("L('Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.','Blogs and websites were scanned. You can add LinkedIn and Instagram posts yourself.')"));
+  assert.ok(E.includes("'data-rr-not':'kayit'"));
+  assert.ok(E.includes("t.rakipler.filter(function(x){return sosyalKanallar(x).length})[0]||t.rakipler[0]"), 'hedef: sosyal bağlantılı ilk rakip, yoksa ilk rakip');
+  assert.ok(E.includes('kayitAc(b,x)'), 'düğme diyaloğu açar (tetik = düğme; Vazgeç odağı geri verir)');
+  assert.ok(E.includes("'btn btn-cizgi btn-kucuk'") && !/btn-ana/.test(E));
+});
+
+test('(4) boş durum: tek cümlede ne taranır, ne elle eklenir', () => {
+  const B = kes(JS, 'function bosCiz(');
+  assert.ok(B.includes("Blog ve web sitesi haftada bir otomatik taranır; LinkedIn ve Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin."));
+  assert.ok(B.includes("Blogs and websites are scanned automatically once a week; LinkedIn and Instagram posts aren’t, so you add the ones you see."));
+});
+
+test('rakip-radar.css: .rr-sosyal yalnız belirteç, zorunlu renk kipinde kenarlı', () => {
+  const kurallar = CSS.split('\n').filter((s) => s.includes('.rr-sosyal'));
+  assert.ok(kurallar.length >= 3);
+  for (const k of kurallar) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|style=/i.test(k), k);
+  assert.match(CSS, /\.rr-sosyal\{[^}]*background:var\(--yuzey-2\)/);
+  assert.match(CSS, /\.rr-sosyal__metin\{[^}]*color:var\(--ink2\)/);
+  assert.match(CSS, /@media \(forced-colors:active\)\{[\s\S]*\.rr-sosyal\{border:1px solid CanvasText\}/);
+});
