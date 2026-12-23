@@ -891,3 +891,10 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
   .av-cubuk:has(>.av-cubuk-indir:not([hidden])){flex-wrap:wrap}
   .av-cubuk:has(>.av-cubuk-indir:not([hidden]))>.av-cubuk-durum:not(:empty){flex:1 1 100%}
 }
+/* ---------- AX8 inceleme (A12, ≤860): plan arızasında sayfanın tek birincili kutudaki "Tekrar dene"yken düğme satırı yapışık kalmaz ----------
+   Yapışık satırda amber olmayan ikinci bir "Video oluştur" kaydırırken öne çıkmaz; satır hata kutusunun hemen altında akışa döner
+   (pasif Oluştur kuralının eşi). Konu/ayar değişince birincil Video oluştur'a döner ve satır yeniden yapışır.
+   Form notu BR.durum ile .ck-uyari.av-durum sınıfını alır (.not sınıfı kalmaz); gerekçe ve 10/10 kutularında data-birincil olmaz. */
+@media (max-width:860px){
+  .av-form:not([aria-busy]):has(>.av-durum:not([hidden]) [data-birincil])>.av-eylem{position:static;box-shadow:none}
+}

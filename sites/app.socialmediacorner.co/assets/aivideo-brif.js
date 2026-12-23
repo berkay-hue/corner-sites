@@ -196,11 +196,12 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
      Kutuya rol verilmez: metin duyur() ile okunur (çift okuma olmaz). Planını yükselt var olan planlar sayfasına gider (data-ck-yukselt: panel.js
      ikinci bağlantı eklemez). Düğme SMC btn sisteminde (btn-cizgi btn-kucuk); amber yalnız sayfanın tek birincilinde kalır.
      AX8 (O16): kod satırı kit/Editör kalıbında "Kod: AV-503" / "Code: AV-503" (kodun kendisi aynen). AX8 (A 5.1): tekrar.birincil → düğme
-     btn-ana + data-birincil (sayfanın tek birincili kutudaki Tekrar dene olur; çağıran kendi birincilini o sürece ikincile indirir). */
+     btn-ana + data-birincil (sayfanın tek birincili kutudaki Tekrar dene olur; çağıran kendi birincilini o sürece ikincile indirir).
+     AX8 inceleme: sınır/kota kodları 5xx ile gelse de (daily_usd_cap, yaratici_kapasite: sunucu 503) geçici arıza sayılmaz; Tekrar dene çıkmaz. */
   const DURUM_UYARI = ['quota', 'trial_ended', 'plan', 'kredi_yetersiz', 'daily_limit', 'daily_usd_cap', 'yaratici_kapasite', 'taslak_dolu', 'too_large'];
   const TEKRAR = ['llm_busy', 'llm_timeout', 'llm_fail', 'invalid_output', 'not_ready', 'migration_pending', 'ag', 'zaman', 'bicim'];
   const durumTur = r => (r && r.kod === 'vazgec' ? 'bilgi' : r && DURUM_UYARI.indexOf(r.kod) >= 0 ? 'uyari' : 'hata');
-  const tekrarMi = r => !!r && typeof r === 'object' && (TEKRAR.indexOf(r.kod) >= 0 || Number(r.durum) >= 500);
+  const tekrarMi = r => !!r && typeof r === 'object' && DURUM_UYARI.indexOf(r.kod) < 0 && (TEKRAR.indexOf(r.kod) >= 0 || Number(r.durum) >= 500);
   function durum(kap, o) {
     const x = o || {}, EN = !!x.EN, doc = kok.document, tur = x.tur === 'uyari' || x.tur === 'hata' ? x.tur : 'bilgi';
     const el = (ad, sinif, yazi) => { const e = doc.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };

@@ -5,7 +5,9 @@
 // Vazgeç bilgi türünde, gerekçe varken maliyet satırı gizli, pasif Yaratıcı kuralı segment tabanından güçlü, maliyette birim, rol dalı kalktı.
 // aivideo.js f46, aivideo.css f26, aivideo-brif.js f4, aivideo-ozel.js f14, aivideo-taslak-yaz.js f3.
 // AX8 (23.12): plan arızasında kutudaki Tekrar dene tek birincil (A 5.1), taslak_dolu reddi açılıştaki 10/10 kutusuyla aynı (A 5.2),
-// kod satırı "Kod: AV-503" / "Code: AV-503" (A 5.3, O16). aivideo.js f71, aivideo-brif.js f6.
+// kod satırı "Kod: AV-503" / "Code: AV-503" (A 5.3, O16). İnceleme: 5xx ile gelen sınır kodlarında Tekrar dene yok, plan isteği 10/10'da
+// sunucuya gitmez (doluRed), duyuru kutudaki "Kod:" terimiyle, ≤860 hata kutusunda birincil varken düğme satırı yapışmaz.
+// aivideo.js f73, aivideo-brif.js f8, aivideo.css f52.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -47,6 +49,8 @@ test('O1 durumTur: sınır/kota uyarı, arıza hata, kullanıcının Vazgeç\'i 
   assert.equal(BR.durumTur(null), 'hata');
   for (const r of [{ kod: 'llm_busy' }, { kod: 'llm_timeout' }, { kod: 'ag' }, { kod: 'zaman' }, { kod: 'x', durum: 503 }]) assert.equal(BR.tekrarMi(r), true, JSON.stringify(r));
   for (const r of [{ kod: 'quota' }, { kod: 'refused' }, { kod: 'bad_input', durum: 400 }, null, 'llm_busy']) assert.equal(BR.tekrarMi(r), false, JSON.stringify(r));
+  /* AX8 inceleme: sunucu bazı sınırları 503 ile döner (daily_usd_cap, yaratici_kapasite); bugün tekrar denemek işe yaramaz */
+  for (const kod of ['daily_usd_cap', 'yaratici_kapasite', 'quota', 'taslak_dolu', 'too_large']) assert.equal(BR.tekrarMi({ kod, durum: 503 }), false, kod + ' 503');
 });
 
 test('O1 durum(): ck-uyari yapısı, iç kod yalnız ck-durum__kod, Tekrar dene tek düğme (btn-cizgi btn-kucuk)', () => {
@@ -123,7 +127,7 @@ test('O1: form notu tek yardımcıdan (BR.durum); geçici arızada Tekrar dene, 
   assert.match(JS, /function yaz\(sinif,m,r,fn\)\{[^]*?\}not\.hidden=false;if\(!BR\.durum\)\{not\.className=sinif;not\.textContent=m\}else BR\.durum\(not,/);
   assert.match(JS, /kod:r&&sayi\(r\.durum\)>=500\?'AV-'\+r\.durum:''/);
   assert.match(JS, /eylem:r&&YUKSELT\.indexOf\(r\.kod\)>=0\?\{yukselt:true\}:r&&r\.kod==='taslak_dolu'\?\{yazi:T\('Bir taslak sil','Delete a draft'\)/);
-  assert.match(JS, /r&&fn&&BR\.tekrarMi\(r\)\?\{tekrar:fn,birincil:fn===tkP\}:null\}\);vurgu\(!!not\.querySelector\('\[data-birincil\]'\)\);duyur\(m\)\}/, 'AX8 (A 5.1): plan arızasında Tekrar dene birincil');
+  assert.match(JS, /r&&fn&&BR\.tekrarMi\(r\)\?\{tekrar:fn,birincil:fn===tkP\}:null\}\);vurgu\(!!not\.querySelector\('\[data-birincil\]'\)\);duyur\(BR\.durum\?m\.replace\(T\(' Hata kodu: ',' Error code: '\),T\(' Kod: ',' Code: '\)\):m\)\}/, 'AX8 (A 5.1): plan arızasında Tekrar dene birincil');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(r),r,gelistir)"), 'İstemi geliştir hatasında Tekrar dene');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)})"), 'posttan hatasında Tekrar dene');
   assert.doesNotMatch(JS, /yukseltGoster|yukseltYenile/, 'eski gri ipucu + ayrı bağlantı kalktı');
@@ -378,10 +382,54 @@ test('AX8 (A 5.2, A19): plan isteğinin taslak_dolu reddi açılıştaki doluMu 
   assert.ok(JS.includes("var planTohum=null;"), 'planTohum aynen');
 });
 
-test('AX8 ?v: aivideo.js f71 + aivideo-brif.js f6 (TR + EN); eski ?v yok', () => {
+test('AX8 ?v: aivideo.js f73 + aivideo-brif.js f8 + aivideo.css f52 (TR + EN); eski ?v yok', () => {
   for (const y of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(y);
-    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f6" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f71" defer></script>'), y);
-    assert.ok(!H.includes('aivideo.js?v=f70"') && !H.includes('aivideo-brif.js?v=f5"'), y);
+    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f8" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f73" defer></script>'), y);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f52">'), y);
+    for (const e of ['aivideo.js?v=f70"', 'aivideo.js?v=f71"', 'aivideo-brif.js?v=f5"', 'aivideo-brif.js?v=f6"', 'aivideo.css?v=f50"', 'aivideo.js?v=f72"', 'aivideo-brif.js?v=f7"', 'aivideo.css?v=f51"']) assert.ok(!H.includes(e), y + ' ' + e);
   }
+});
+
+/* ---------- AX8 inceleme: sınır kodlarında Tekrar dene yok, 10/10'da plan sunucuya gitmez, duyuru "Kod:" der, ≤860 yapışkan satır ---------- */
+test('AX8 inceleme (1): 503 ile gelen sınır (daily_usd_cap, yaratici_kapasite) uyarıdır; Tekrar dene çıkmaz, Video oluştur birincil kalır', () => {
+  for (const EN of [false, true]) {
+    for (const kod of ['daily_usd_cap', 'yaratici_kapasite']) {
+      const S = ax8Form(EN);
+      S.cagir(() => S.yaz('not not-hata', (EN ? 'Limit reached.' : 'Sınıra ulaşıldı.') + (EN ? ' Error code: AV-503.' : ' Hata kodu: AV-503.'), { kod, mod: 'plan', durum: 503 }, S.tkP));
+      assert.equal(S.not.hidden, false); assert.ok(S.not.className.includes('ck-uyari--uyari'), kod + ': uyarı türü');
+      assert.equal(S.not.querySelector('button'), null, kod + ': kutuda Tekrar dene yok');
+      assert.deepEqual(S.amber(), [S.gonder], kod + ': tek birincil Video oluştur'); assert.equal(S.gonder.className, 'btn btn-ana');
+    }
+  }
+});
+
+test('AX8 inceleme (2): plan isteği önce cihazdaki 10/10\'a bakar; doluysa sunucuya gitmez, ret mod:plan ile yaz()\'a (açılıştaki kutu)', async () => {
+  const PARCA = "doluRed().then(function(){return istek(govde,95000)},function(e){e.mod='plan';throw e}).then(function(y){try{";
+  assert.ok(JS.includes(PARCA), 'plan isteği doluRed ardından');
+  assert.ok(JS.indexOf('govde.tohum=planTohum') < JS.indexOf(PARCA), 'tohum istekten önce (aynen)');
+  const kos = (dolu) => { let gitti = 0; const doluRed = () => (dolu ? Promise.reject({ kod: 'taslak_dolu' }) : Promise.resolve()); const istek = () => { gitti++; return Promise.resolve({ ok: 1 }); };
+    return new Function('doluRed', 'istek', 'govde', 'return ' + PARCA.slice(0, PARCA.indexOf('.then(function(y){try{')))(doluRed, istek, { mod: 'plan' }).then((y) => ({ y, gitti }), (r) => ({ r, gitti })); };
+  const a = await kos(true); assert.equal(a.gitti, 0, 'kredi harcanmaz'); assert.deepEqual(a.r, { kod: 'taslak_dolu', mod: 'plan' });
+  const b = await kos(false); assert.equal(b.gitti, 1); assert.deepEqual(b.y, { ok: 1 });
+  /* reddin yaz() yolu: açılıştaki kutu, ikinci hata kutusu yok */
+  const S = ax8Form(false); S.cagir(() => S.yaz('not not-hata', TY.metin('dolu', false), a.r, S.tkP));
+  assert.equal(S.not.hidden, true); assert.equal(S.gonder.getAttribute('aria-describedby'), 'av-taslak-dolu'); assert.equal(S.gonder.getAttribute('aria-disabled'), 'true');
+});
+
+test('AX8 inceleme (3): duyuru kutudaki kod satırıyla aynı terimi okur ("Kod: AV-503" / "Code: AV-503"); hataYazi metni aynen', () => {
+  for (const EN of [false, true]) {
+    const S = ax8Form(EN);
+    S.cagir(() => S.yaz('not not-hata', EN ? 'AI is busy right now; try again shortly. Error code: AV-503.' : 'AI şu an yoğun; biraz sonra tekrar dene. Hata kodu: AV-503.', { kod: 'llm_busy', mod: 'plan', durum: 503 }, S.tkP));
+    assert.deepEqual(S.duyuru, [EN ? 'AI is busy right now; try again shortly. Code: AV-503.' : 'AI şu an yoğun; biraz sonra tekrar dene. Kod: AV-503.']);
+    assert.equal(sinifli(S.not, 'ck-durum__kod')[0].textContent, EN ? 'Code: AV-503' : 'Kod: AV-503');
+  }
+});
+
+test('AX8 inceleme (4): ≤860 hata kutusunda birincil (Tekrar dene) varken düğme satırı yapışık kalmaz; dosya sonunda bölüm başlığıyla', () => {
+  const i = CSS.lastIndexOf('/* ---------- AX8 inceleme (A12, ≤860)');
+  assert.ok(i > 0 && i > CSS.lastIndexOf('/* ---------- UX bölüm 10'), 'yeni kural dosyanın sonunda');
+  assert.ok(CSS.slice(i).includes('@media (max-width:860px){\n  .av-form:not([aria-busy]):has(>.av-durum:not([hidden]) [data-birincil])>.av-eylem{position:static;box-shadow:none}\n}'));
+  assert.ok(CSS.includes('.av-form:not([aria-busy]):has(>.av-eylem>[data-birincil][aria-disabled="true"])>.av-eylem{position:static;box-shadow:none}'), 'pasif Oluştur kuralı aynen');
+  assert.equal(BR.durum(null, { metin: 'x' }).className, 'ck-uyari av-durum', 'form notu .av-durum sınıfını alır (seçici buna bağlı; .not sınıfı ezilir)');
 });
