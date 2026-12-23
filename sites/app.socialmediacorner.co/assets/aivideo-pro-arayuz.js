@@ -45,6 +45,8 @@
    solda, dar ekranda yazıların altında), yazılar sağ sütunda. Durum satırının altında "1:42 geçti · genelde 4–8 dk" (tabular-nums,
    aria-hidden, her saniye, canlı bölgeye yazılmaz; ekran okuyucu sabit "Hazırlanması 4–8 dakika sürer." cümlesini okur), kapatma uyarısı
    ayrı satırda bilgi tonunda rolsüz ck-uyari. İş bitince document'a 'avp-hazir' olayı (sekme başlığını kapı yönetir).
+   AX7 inceleme (?v=p19): kaldığı yerden süren işte süre satırı görünmez (başlangıç anı bilinmez); 8 dk aşılınca satır "bu sefer biraz
+   uzun sürüyor" der; iskelet genişliği önizlemeyle eş, parıltı üç geçişle sınırlı, forced-colors'ta çerçeveli (aivideo-pro.css).
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -70,7 +72,7 @@
       y_test: 'İzleyici seçimini yoruma yazar; cevap sonraki videoda gelir.',
       betaNot: 'Deneme aşamasında.', sayacSinir: 'Sınıra {n} karakter kaldı.', sayacTam: 'Sınıra ulaştın.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
-      bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', sahneSay: 'Sahne {i} / {n}', sureGecti: '{s} geçti · genelde 4–8 dk',
+      bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', sahneSay: 'Sahne {i} / {n}', sureGecti: '{s} geçti · genelde 4–8 dk', sureUzun: '{s} geçti · bu sefer biraz uzun sürüyor',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
       kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde bu tarayıcıda Viral Pro’yu yeniden açarsan kaldığı yerden sürer.',
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
@@ -125,7 +127,7 @@
       y_test: 'Viewers comment their pick; the answer is in the next video.',
       betaNot: 'Still in beta.', sayacSinir: '{n} characters left.', sayacTam: 'You’ve reached the limit.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
-      bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', sahneSay: 'Scene {i} / {n}', sureGecti: '{s} elapsed · usually 4–8 min',
+      bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', sahneSay: 'Scene {i} / {n}', sureGecti: '{s} elapsed · usually 4–8 min', sureUzun: '{s} elapsed · taking a bit longer this time',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
       kapatUyari: 'If you close the tab, the job pauses; reopen Viral Pro in this browser within 24 hours and it picks up where it left off.',
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
@@ -423,9 +425,12 @@
       sp.appendChild(sg); sp.appendChild(el('span', 'sr', M.notSure));
       bg.appendChild(el('p', 'ck-uyari__metin', M.kapatUyari)); bilgi.appendChild(bg);
       sag.appendChild(sp); sag.appendChild(bilgi);
+      /* AX7 inceleme: kaldığı yerden süren işte (sayfa yenilendi / "Kaldığı yerden dene") işin başlangıç anı bilinmez: süre satırı
+         görünmez (0:00'dan sayıp "genelde 4–8 dk" demek yanıltır). 8 dk aşılınca beklenen süre yerine "bu sefer biraz uzun sürüyor" */
       const saat = () => (w.Date || Date).now(), t0 = saat();   // sekme arka plandayken aralık seyrekleşse de süre saatten hesaplanır
-      const sure = () => { const n = Math.max(0, Math.floor((saat() - t0) / 1000)); sg.textContent = f(M.sureGecti, { s: Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') }); };
-      sure(); if (typeof w.setInterval === 'function') G.sayac = w.setInterval(sure, 1000);
+      const sure = () => { const n = Math.max(0, Math.floor((saat() - t0) / 1000)); sg.textContent = f(n > 480 ? M.sureUzun : M.sureGecti, { s: Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') }); };
+      if (baslik === (S.ADIM && S.ADIM[EN ? 'en' : 'tr'] || {}).devam) sg.hidden = true;
+      else { sure(); if (typeof w.setInterval === 'function') G.sayac = w.setInterval(sure, 1000); }
       const ey = el('div', 'av-eylem');
       const no = kosu;
       const ib = dugme(M.iptal, 'btn-cizgi', () => {
@@ -472,8 +477,8 @@
       G.tur.textContent = var_ ? f(M.tur, { n: Math.min(v.tur, v.tur_max), m: v.tur_max }) : ''; G.tur.hidden = !var_;
     }
 
-    /* aşama değişince satır boş kalmaz (sürücü yeni mesajı en geç 90 sn'de gönderir): o aşamada son gösterilen insan mesajı, yoksa
-       sürücü tablosunun ilk mesajı; listede olmayan durum (devam, bekle, son) kendi cümlesiyle */
+    /* aşama değişince satır boş kalmaz (AX7 C05-2'den beri sürücü aşama değişince mesajı hemen gönderir; bu, aynı tikte yedek):
+       o aşamada son gösterilen insan mesajı, yoksa sürücü tablosunun ilk mesajı; listede olmayan durum (devam, bekle, son) kendi cümlesiyle */
     function mesajYaz(v) {
       if (ASAMA_NO[v.adim] == null) { G.mesaj.textContent = v.metin; G.mesajAdim = null; return; }
       const t = S.MESAJ && S.MESAJ[EN ? 'en' : 'tr'], l = t && t[v.adim];

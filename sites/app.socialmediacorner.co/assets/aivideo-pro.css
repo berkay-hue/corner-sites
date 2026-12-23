@@ -165,3 +165,13 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{grid-column:1;grid-row:1;height:min(70vh,36rem)}.avp-bekle-izgara>.avp-bekle-sag{grid-column:2;grid-row:1}}
 /* C05-3: geçen süre yalnız görsel (aria-hidden), rakamlar sabit genişlikte: saniye değişirken satır oynamaz */
 .avp-sure{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}
+/* ---------- AX7 inceleme (p19): iskelet genişliği önizlemeyle eş, forced-colors levhası, parıltı sınırı ---------- */
+/* Önizleme tuvali kartın içindedir (.avp-sonuc iç boşluğu --s3 + 1 px çerçeve, iki yanda): dar ekranda (320) tuval kartın iç genişliğine */
+/* iner (262×466). İskelet de aynı sınırı alır, yükseklik genişlikten (9:16) gelir: 320'de 262×466, 390'da 285×506; geniş ekranda sütun */
+/* genişliği (min(70vh,36rem) × 9/16) ile 315×560. Geniş ekranda sonuç kartının başlık satırı ve iç boşluğu önizlemeyi aşağı/sağa alır; */
+/* başlık uzunluğa göre 1–2 satır olduğundan sabit pay verilmez (sonuç ayrı ekran, iskelet ölçüsü ve sütunu aynı). 4–8 dk süren beklemede */
+/* büyük alanda sürekli parıltı her karede yeniden boyar (mobilde pil): üç geçişten sonra durağan; canlılığı süre satırı verir. */
+.avp-bekle-isk{width:min(100% - 2*var(--s3) - 2px,calc(min(60vh,32rem) * 9 / 16));max-width:none;height:auto;animation-iteration-count:3}
+@media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{width:min(100%,calc(min(70vh,36rem) * 9 / 16));height:auto}}
+/* forced-colors: kitin GrayText dolgusu küçük satırlar için; 9:16 levhada ekranı kaplamasın, çerçeveli boş alan kalsın */
+@media (forced-colors:active){.avp-bekle-isk{background:Canvas;border:1px solid GrayText}}

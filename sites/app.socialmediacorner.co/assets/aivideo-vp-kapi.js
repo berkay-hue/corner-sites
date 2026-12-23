@@ -46,10 +46,12 @@
   AX7 (p22→p23): V p10→p11 (insan mesajı aşama değişince hemen; 90 sn yalnız aynı aşamada), VC p17→p18, VA p17→p18 (bekleme sonuç
   ızgarasında: 9:16 iskelet, geçen süre satırı, kapatma uyarısı ayrı ck-uyari). Sekme arka plandayken Pro video biterse (arayüzün
   'avp-hazir' olayı) başlığın başına "Hazır · " (EN "Ready · ") eklenir; sekmeye dönünce (visibilitychange) eski başlık geri gelir.
-  Sekme geçişi (sec) başlığı yeniden yazdığı için işareti bırakır. Görünür metinlerde düz kesme yerine ’ (A 13.1). */
+  Sekme geçişi (sec) başlığı yeniden yazdığı için işareti bırakır. Görünür metinlerde düz kesme yerine ’ (A 13.1).
+  AX7 inceleme (p23→p24): V p11→p12 (içerik aynı, son ?v artışı), VC p18→p19 (iskelet genişliği önizlemeyle eş, parıltı üç geçiş,
+  forced-colors çerçeve), VA p18→p19 (kaldığı yerden süren işte süre satırı gizli, 8 dk sonrası "bu sefer biraz uzun sürüyor"). */
 (function (w, d) {
   'use strict';
-  var V = 'p11', VC = 'p18', VA = 'p18', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p12', VC = 'p19', VA = 'p19', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
