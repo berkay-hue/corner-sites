@@ -69,7 +69,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
   for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
-    const i = h.indexOf('<script src="/assets/aivideo.js?v=f66" defer></script>');
+    const i = h.indexOf('<script src="/assets/aivideo.js?v=f68" defer></script>');
     const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p20" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);

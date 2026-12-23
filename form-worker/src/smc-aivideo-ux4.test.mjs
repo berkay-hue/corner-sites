@@ -69,7 +69,7 @@ function mesgulOrtam(EN = false) {
   const yap = (ad) => { const e = new Dugum('button'); e.ad = ad; return e; };
   const ctx = {
     EN, T: (tr, en) => (EN ? en : tr), gonder: yap('gonder'), gel: yap('gel'), iptal: yap('iptal'), sira: new Dugum('div'), f: new Dugum('form'),
-    adim: new Dugum('p'), il: new Dugum('progress'), kilitler: [], planNot: '', aiNot: '', KB: { g: 'KBG', u: 'KBU' },
+    adim: new Dugum('p'), il: { biten: 0, bitir() { this.biten++; } }, kilitler: [], planNot: '', aiNot: '', KB: { g: 'KBG', u: 'KBU' },
     aiAcik: () => true, hakYok: () => false, hakNot: () => '', pnYaz() {}, saat: [], silinen: [],
   };
   ctx.adim.hidden = true; ctx.iptal.hidden = true;
@@ -112,7 +112,7 @@ test('G5-1 gönderiden brif kendi fiilini ve adımlarını söyler (EN); Video o
   g.mesgulYap(g.gonder);
   assert.equal(g.gonder.textContent, 'Creating video…'); assert.equal(g.gel.textContent, 'Improve prompt');
   assert.ok(g.sira.classList.contains('av-uretiliyor') && !g.sira.classList.contains('av-gelistiriliyor'));
-  assert.equal(g.saat.length, 0, 'üretim adımları submit işleyicisinde (ADIMLAR) kalır');
+  assert.equal(g.saat.length, 0, 'üretim aşamaları submit işleyicisinde (AX4: SmcAvAsama; mesgulYap zamanlayıcı kurmaz)');
   assert.deepEqual(g.kilitler, [[true, 'KBU']]);
   assert.ok(B.includes('function posttanDoldur(pk){if(mesgul)return;notGizle(gel);mesgulYap(gel,PT);'));
   for (const [tr, en] of [...c.GEL.a, ...c.PT.a, c.GEL.d, c.PT.d]) { assert.match(tr, /…$/); assert.match(en, /…$/); assert.ok(tr.length < 40 && en.length < 40, tr); }
@@ -253,7 +253,7 @@ test('aivideo.js satır bütçesi korunur (≤889) ve ?v sabitleri TR/EN aynı',
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f66"', '/assets/aivideo.css?v=f46"', '/assets/aivideo-arayuz.js?v=f18"', '/assets/aivideo-puan.js?v=f9"']) assert.ok(H.includes(s), h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f68"', '/assets/aivideo.css?v=f48"', '/assets/aivideo-arayuz.js?v=f18"', '/assets/aivideo-puan.js?v=f9"']) assert.ok(H.includes(s), h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"', '/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(!H.includes(s), h + ' eski ' + s);
   }
 });

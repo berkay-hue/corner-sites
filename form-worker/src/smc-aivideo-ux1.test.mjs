@@ -133,8 +133,8 @@ test('O4: üretimde birincil durumu söyler, ikinciller gizli, Vazgeç ayrı; il
   assert.match(JS, /gonder\.textContent=T\('Video oluştur','Create video'\);sira\.classList\.remove\('av-uretiliyor'\)/);
   assert.ok(JS.includes("iptal=dugme(T('Vazgeç','Cancel'),'btn-cizgi av-vazgec',vazgec)"));
   assert.ok(JS.includes("var ml=el('p','av-maliyet');f.appendChild(ml);f.appendChild(sira);"));
-  assert.ok(JS.includes('f.appendChild(il);f.appendChild(adim);'));
-  assert.ok(JS.indexOf("f.appendChild(sira);") < JS.indexOf('f.appendChild(il);f.appendChild(adim);'), 'ilerleme + adım düğme sırasının altında');
+  assert.ok(JS.includes('if(il)f.appendChild(il.kok);f.appendChild(adim);'), 'AX4: aşama listesi (SmcAvAsama) + adım metni');
+  assert.ok(JS.indexOf("f.appendChild(sira);") < JS.indexOf('if(il)f.appendChild(il.kok);f.appendChild(adim);'), 'aşama listesi + adım düğme sırasının altında');
   assert.ok(JS.includes("T('Aylık video hakkı (Video ve AI Video ortak)','Monthly video allowance (shared by Video and AI Video)')"), 'O16 çip hangi hakkı saydığını söyler');
   const i = CSS.indexOf('UX adım 1');
   assert.ok(i > 0, 'yeni kurallar dosya sonunda ayrı bölümde');
