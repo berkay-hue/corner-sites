@@ -114,9 +114,10 @@ test("C4-1 etiket kısmı: KPI etiketleri cümle düzeni, 13 px sönük mürekke
   assert.match(KURAL, /\.cb-kpi-k dt\{color:var\(--ink3\);font:var\(--cb-fk\)\}/);
 });
 
-test(".ust-etiket (Önizleme, Sitende böyle görünür, İlk botunu kur, Bıraktığı bilgiler) yerelde sönük mürekkep ve cümle düzeni", () => {
+// C9 A-03/1: "İlk botunu kur" etiketi tanıtım kartıyla (.cb-bos) birlikte kalktı (chatbot-ux-c9)
+test(".ust-etiket (Önizleme, Sitende böyle görünür, Bıraktığı bilgiler) yerelde sönük mürekkep ve cümle düzeni", () => {
   assert.match(KURAL, /\.cb-kok \.ust-etiket\{color:var\(--ink3\);letter-spacing:0;text-transform:none\}/);
-  for (const m of ["T('Önizleme','Preview')", "T('Sitende böyle görünür','How it looks on your site')", "T('İlk botunu kur','Set up your first bot')", "T('Bıraktığı bilgiler','Contact details')"])
+  for (const m of ["T('Önizleme','Preview')", "T('Sitende böyle görünür','How it looks on your site')", "T('Bıraktığı bilgiler','Contact details')"])
     assert.ok(JS.includes("class:'ust-etiket',text:" + m), m);
 });
 
@@ -182,10 +183,10 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);/);
 });
 
-test("?v: chatbot.css f30 ve chatbot.js f33 (C7 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f31 ve chatbot.js f34 (C9 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f30"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f33"'));
-    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f31"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f34"'));
+    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });

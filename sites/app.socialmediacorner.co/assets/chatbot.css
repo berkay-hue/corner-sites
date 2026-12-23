@@ -72,9 +72,6 @@
 .cb-durum-k .ck-durum__baslik{text-wrap:balance}
 /* sonuç satırı (role=status) boşken de erişilebilirlik ağacında kalır (canlı bölge duyurusu güvenilir); boşluk flex gap telafisiyle kapanır */
 .cb-dogrula .cb-dogrula-sonuc:empty{margin-top:calc(0px - var(--ck-s8))}
-.cb-kok .cb-bos{display:grid;gap:var(--s1);justify-items:start;max-width:720px;margin:0 auto var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--yuzey-2)}
-.cb-bos p{margin:0;color:var(--ink2);font:var(--cb-fk)}
-.cb-bos .ust-etiket{font:var(--cb-fu);color:var(--ink3)}
 /* C3 (§2.1/§2.7): kabuk .ust-etiket (studyo-hesap.css) amber + büyük harf; bu sayfada sönük mürekkep, cümle düzeni */
 .cb-kok .ust-etiket{color:var(--ink3);letter-spacing:0;text-transform:none}
 
@@ -102,7 +99,10 @@
 .cb-tut{cursor:grab;touch-action:none}
 
 /* ---------- Sihirbaz ---------- */
-.cb-kok .cb-sihirbaz{display:grid;gap:var(--s4);max-width:720px;margin-inline:auto;padding:var(--s5);border-radius:var(--ck-r-lg)}
+/* C9 A-03/1: kart sayfa başlığıyla aynı sol kenarda (margin-inline:0; h1 x = kart x); --cb-sih-p kart iç boşluğu, yapışkan çubuk kenara bununla uzanır */
+.cb-kok .cb-sihirbaz{--cb-sih-p:var(--s5);display:grid;gap:var(--s4);max-width:720px;margin-inline:0;padding:var(--cb-sih-p);border-radius:var(--ck-r-lg)}
+.cb-sih-bas{display:grid;gap:var(--s1)}
+.cb-sih-not{margin:0;color:var(--ink2);font:var(--cb-fk)}
 .cb-adimlar{display:flex;gap:var(--s2);margin:0;padding:0;list-style:none}
 .cb-adimlar li{display:flex;align-items:center;gap:var(--s2);flex:1 1 0;padding-bottom:var(--s2);border-bottom:2px solid var(--line);color:var(--ink3);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde)}
 .cb-adimlar li.cb-adim-su{border-color:var(--eylem);color:var(--ink)}
@@ -112,6 +112,31 @@
 .cb-adim-bitti .cb-adim-no{background:var(--ok-soft);color:var(--ok)}
 .cb-sih-baslik{margin:0;font:var(--cb-fh2);color:var(--ink)}
 .cb-sih-alt{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);margin:0;padding-top:var(--s4);border-top:1px solid var(--line)}
+/* C9 A-03/2: ≤768'de Geri/İleri çubuğu alt sekme çubuğunun (+ safe-area + çerez bandı) üstüne yapışır; kartın iki kenarına ve dibine
+   uzanır (yüzey zemini, üst çizgi), düğmeler 44 px. Editörün kayıt çubuğu (.cb-alt-cubuk, C4 ≤430 kuralı) sihirbazda çizilmez: tek yapışkan çubuk */
+@media (max-width:768px){
+  .cb-sihirbaz>.cb-sih-alt{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-yapiskan);margin:0 calc(0px - var(--cb-sih-p)) calc(0px - var(--cb-sih-p));padding:var(--s3) var(--cb-sih-p);border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg);background:var(--surface)}
+  .cb-sih-alt>.btn{min-height:var(--dokunma)}
+  /* WCAG 2.4.11: Tab ile odaklanan alan yapışkan çubuğun (44 px düğme + 2×12 px + 1 px çizgi) altında kalmaz; kabuk payının üstüne eklenir.
+     Toast açıkken C6 kuralı (html:has(#cb-kok):has(.ck-toast…)) daha özgül; --cb-alt-ust ile bu çubuğu zaten sayar */
+  html:has(.cb-sihirbaz>.cb-sih-alt){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + 2*var(--s3) + 1px + var(--s4))}
+}
+@media (max-width:560px){.cb-sih-alt>[data-birincil]{flex:1 1 auto}}
+/* C9 A-03/6: AI modunda yedek hazır cevaplar kapalı details; özet satırı ad + seçili başlangıç, 44 px dokunma */
+.cb-sih-yedek{border:1px solid var(--line);border-radius:var(--ck-r-md)}
+.cb-sih-yedek>summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-height:var(--cb-d);padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);cursor:pointer}
+.cb-sih-yedek>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+@media (hover:hover) and (pointer:fine){.cb-sih-yedek>summary:hover{background:var(--yuzey-hover)}}
+.cb-sih-yedek-ad{font:var(--cb-fe);color:var(--ink)}
+.cb-sih-yedek-sec{color:var(--ink3);font:var(--cb-fk)}
+.cb-sih-yedek>summary::-webkit-details-marker{display:none}
+.cb-sih-yedek>summary{list-style:none}
+.cb-sih-yedek>summary>.cb-ikon{margin-inline-start:auto;color:var(--ink3);transition:transform var(--sure-hizli) var(--egri)}
+.cb-sih-yedek[open]>summary>.cb-ikon{transform:rotate(180deg)}
+/* details içeriği (::details-content) tek kutu: aralık grid gap ile değil, çocukların üst boşluğuyla */
+.cb-sih-yedek[open]{padding-bottom:var(--s3)}
+.cb-sih-yedek>:not(summary){margin:var(--s3) var(--s3) 0}
+.cb-sih-yedek[open]>summary{border-bottom:1px solid var(--line);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0}
 .cb-sihirbaz .cb-kart-alt{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:flex-end}
 @media (max-width:520px){.cb-adimlar li{flex-direction:column;align-items:flex-start;gap:var(--s1)}.cb-adimlar li>span:not(.cb-adim-no){overflow-wrap:anywhere}}
 
@@ -694,7 +719,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 
 /* ---------- Dar ekran ince ayar ---------- */
 @media (max-width:520px){
-  .cb-kok .cb-sihirbaz{padding:var(--s4)}
+  .cb-kok .cb-sihirbaz{--cb-sih-p:var(--s4)}
   .cb-cip-sira{flex-wrap:wrap}
   .cb-cip-sira>.btn{flex:1 1 auto}
   .cb-kok .cb-sekmeler{gap:var(--s3)}
@@ -705,7 +730,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (prefers-reduced-motion:reduce){
   .cb-yaziyor>span[aria-hidden]{animation:none;opacity:.7}
   .cb-cekmece[open]{animation:none}
-  .cb-anahtar-iz,.cb-anahtar-iz::after,.cb-cubuk-i,.cb-niyet-ac .cb-ikon,.cb-radyo-kart label,.cb-ikon-d{transition:none}
+  .cb-anahtar-iz,.cb-anahtar-iz::after,.cb-cubuk-i,.cb-niyet-ac .cb-ikon,.cb-radyo-kart label,.cb-ikon-d,.cb-sih-yedek>summary>.cb-ikon{transition:none}
 }
 @media (forced-colors:active){
   .cb-anahtar-iz{border:1px solid CanvasText}
@@ -735,7 +760,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:767px){.cb-kok .cb-sekmeler{scroll-padding-inline:var(--s4)}}
 
 /* Faz 11 C6: <360 kart iç boşluğu */
-@media (width<360px){.cb-kok .cb-sihirbaz,.cb-niyet-govde,.cb-bos-k{padding:var(--s3)}.cb-detay-ic,.cb-gelen-liste-ust,.cb-cevap{padding:var(--s2b)}}
+@media (width<360px){.cb-kok .cb-sihirbaz{--cb-sih-p:var(--s3)}.cb-niyet-govde,.cb-bos-k{padding:var(--s3)}.cb-detay-ic,.cb-gelen-liste-ust,.cb-cevap{padding:var(--s2b)}}
 
 /* C6: toast yapışkan alt çubuğu, Gelen cevap kutusunu ya da test önizlemesini örtmez. Değişkenler chatbot.js altPayYaz (toast varken):
    ≤1099 kit yeri ile (--cb-alt-ust + 8 px) büyüğü; ≥1100 test sütunu görünürken ana sütunun sağ kenarına hizalı, ana sütundan geniş değil.
