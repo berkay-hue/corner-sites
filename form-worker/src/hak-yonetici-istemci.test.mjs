@@ -82,7 +82,7 @@ test("hak-cip.js: ek hak → 'Bu ay 0/12 · +5 ek' (EN '0/12 left · +5 extra'),
 test("hak-cip.js durumAl: yönetici yalnız unlimited ve yonetici birlikte true iken; left 1e6 korunur (month limit null daraltmaz)", () => {
   const src = oku("assets/hak-cip.js");
   assert.ok(src.includes("yonetici:r.yonetici===true&&r.unlimited===true"));
-  assert.ok(src.includes("if(a.sinirsiz===true&&a.limit==null)return {kalan:1e6,pk:1e6,ek:0,limit:null,ad:AD[tur],yon:true};"));
+  assert.ok(src.includes("if(a.sinirsiz===true&&a.limit==null)return {kalan:1e6,pk:1e6,ek:0,limit:null,ad:AD[tur],kisa:KISA[tur],yon:true};"));
   assert.ok(!src.includes("generate.js yönetimi muaf tutmaz"), "eski yorum güncellendi");
 });
 
@@ -199,9 +199,9 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
 });
 
 test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
-  const V = { "hak-cip.js": ["f25", "f24"], "studyo-kabuk.js": ["f32", "f31"], "smc-hesap.js": ["f35", "f34"], "aivideo.js": ["f81", "f80"], "aivideo-viral.js": ["f12", "f11"],
+  const V = { "hak-cip.js": ["f26", "f25"], "studyo-kabuk.js": ["f32", "f31"], "smc-hesap.js": ["f35", "f34"], "aivideo.js": ["f82", "f81"], "aivideo-viral.js": ["f12", "f11"],
     "cms.js": ["f17", "f16"], "rakip-radar.js": ["f4", "f3"], "studyo-kurgu-ses.js": ["f5", "f4"], "ust-hesap.js": ["f26", "f25"], "smc-admin.js": ["a47", "a46"], "smc-admin.css": ["f23", "f22"],
-    "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f42", "f41"], "aivideo-vp-kapi.js": ["p31", "p30"] };
+    "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f42", "f41"], "aivideo-vp-kapi.js": ["p32", "p31"] };
   const html = [];
   const gez = d => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

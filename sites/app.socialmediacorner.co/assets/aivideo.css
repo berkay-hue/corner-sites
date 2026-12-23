@@ -1017,3 +1017,13 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-brif-ekle>.btn{flex:none}
 @media (pointer:coarse){.av-viral-satir>.btn.av-viral-daha{min-height:var(--dokunma)}}
 @media (forced-colors:active){.av-ornek-cipler>.btn.av-ornek-cip{border-color:ButtonText}}
+/* ---------- AX17 (YOL av2ux A 1.1 + C02-1): iskelette şerit yeri ----------
+   Derin bağlantıda (?sekme=viral-pro) ya da Viral Pro ipucu varken AI Video iskeleti (aivideo.js iskelet) ve Viral Pro beklemesi
+   (aivideo-vp-kapi.js bekleme) şeridin hemen ardına etiketsiz bir ck-iskelet satırı koyar. Satır kökün/panelin dışında durur: şerit
+   gelince yerini alır, kök ve panel kaymaz. Ölçü şeridin kendisi: iki satır (--ck-lh-14) + 2 px aralık + 8 px dolgu × 2 + 2 px sekme alt kenarı + 1 px liste çizgisi,
+   altında şeridin --g2 boşluğu. Yalnız şerit gizliyken ve AI Video iskeleti ya da Viral Pro beklemesi görünürken görünür; form, hata
+   ya da "Viral Pro açık değil" görünümünde satır yer tutmaz (Pro'su olmayan hesapta kalıcı boşluk yok).
+   Panelin dikey dolgusu aivideo-pro.css'teki .avp-panel ile aynı: Pro stili sonradan gelince bekleme bloğu 8 px aşağı kaymaz. */
+.av-isk-serit{display:none;width:min(100%,28rem);max-width:var(--olcu);height:calc(var(--ck-s8) * 2 + var(--ck-s2) + var(--ck-lh-14) * 2 + 3px);margin-bottom:var(--g2)}
+#icerik:has(>#aivideo-kok[data-durum="bekle"]:not([hidden]),>#avp-panel:not([hidden])>[data-vp-yukle])>.av-serit[hidden]+.av-isk-serit{display:block}
+#avp-panel{padding-block:var(--s2)}

@@ -178,7 +178,7 @@ const htmlDosyalari = (d) => readdirSync(d).flatMap((n) => {
 });
 
 test("e) ?v: tokens.css f19, studyo.css f30, studyo-hesap.css f19 taşıyan TÜM sayfalarda (TR + EN) tek ve güncel; eski yok", () => {
-  const beklenen = { "tokens.css": "f19", "studyo.css": "f30", "studyo-hesap.css": "f19" };
+  const beklenen = { "tokens.css": "f19", "studyo.css": "f31", "studyo-hesap.css": "f19" };
   const sayi = {};
   const html = htmlDosyalari(KOK);
   for (const p of html) {
@@ -196,6 +196,6 @@ test("e) ?v: tokens.css f19, studyo.css f30, studyo-hesap.css f19 taşıyan TÜM
   assert.ok(sayi["studyo-hesap.css"] >= 39, `studyo-hesap.css ${sayi["studyo-hesap.css"]} sayfada`);
   for (const s of ["chatbot.html", "en/chatbot.html", "kutuphane.html", "en/library.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
     assert.ok(oku(s).includes("/assets/tokens.css?v=f19"), s);
-    assert.ok(oku(s).includes("/assets/studyo.css?v=f30"), s);
+    assert.ok(oku(s).includes("/assets/studyo.css?v=f31"), s);
   }
 });
