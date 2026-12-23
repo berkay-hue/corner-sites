@@ -155,9 +155,10 @@ function basla(){
   bf.hidden=true;kart.appendChild(bf);
   var hzZaman=el('p','ipucu li-yy-hz-zaman',T('Hızlı paylaşım hemen olur.','Quick share happens right away.'));kart.appendChild(hzZaman);
 
-  var uzP=el('p','not not-uyari li-yy-uzun');uzP.hidden=true;kart.appendChild(uzP);
   var medP=el('p','ipucu li-yy-medya');kart.appendChild(medP);
   var hata=el('p','alan-hata li-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;kart.appendChild(hata);
+  /* L2 B5-2: 3000 sınırı uyarısı bir kez, araç çubuğunun altında (studyo-linkedin.js); kartta yalnız birincil aria-disabled + eylem satırının hemen üstünde tek satır neden */
+  var uzP=el('p','ipucu st-neden li-yy-uzun',T('Önce metni 3000 karaktere indir.','Shorten the text to 3,000 characters first.'));uzP.id=on+'uzun';uzP.hidden=true;kart.appendChild(uzP);
   var ey=el('div','li-yy-eylem');
   /* L1 C1-4: görünen ad = erişilebilir ad (WCAG 2.5.3); ayrı aria-label yok, bağlamı kartın başlığı verir */
   var kq=el('a','btn btn-cizgi li-yy-kuyruk',T('Kuyrukta planla','Schedule in queue'));kq.hidden=true;
@@ -225,14 +226,19 @@ function basla(){
     var e=k.ek(),cok=oto&&e&&e.tur==='karusel'&&kareSay(e)>1,iki=cok&&cokluOlur(e)&&liAcik('document');
     bf.hidden=!iki;
   }
+  /* birincil: iş sürerken ya da metin sınırı aşınca aria-disabled; sınırda neden satırı aria-describedby */
+  function gbYaz(u){
+    var uz=(u==null?uzunluk(k.metin()):u)>LIM;uzP.hidden=!uz;pasif(gb,is||uz);
+    var v=(gb.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==uzP.id});if(uz)v.push(uzP.id);
+    if(v.length)gb.setAttribute('aria-describedby',v.join(' '));else gb.removeAttribute('aria-describedby');
+  }
   function durumYaz(){
     var oto=otoMu(),u=uzunluk(k.metin());
     bicimYaz(oto);
     zf.hidden=!oto;hzZaman.hidden=oto;
     tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
     if(oto&&zPlan.checked){sinirYaz();if(!ti.value)ti.value=yerelDeger(Date.now()+60*60000)}
-    uzP.textContent=u>LIM?T('Metin '+u+' karakter; LinkedIn en çok '+LIM+' karakter kabul eder. Paylaşmadan önce kısalt.','The text is '+u+' characters; LinkedIn accepts at most '+LIM+'. Shorten it before posting.'):'';
-    uzP.hidden=u<=LIM;
+    gbYaz(u);
     var sp=gb.querySelector('span');if(sp)sp.textContent=!oto?T('LinkedIn’de paylaş','Share on LinkedIn'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');
     medyaYaz();
   }
@@ -321,7 +327,8 @@ function basla(){
   function hizliPaylas(){
     var t=k.metin(true);
     if(!String(t).trim()){hataYaz(hataMetni('body'));return}
-    /* sınır uyarısı görünür kalır; hızlı paylaşta engellenmez (LinkedIn'de kısaltılabilir) */
+    /* L2 B5-2: 3000 üstünde birincil pasif (gbYaz); LinkedIn bu metni zaten kabul etmez */
+    if(uzunluk(t)>LIM){gbYaz();return}
     var kopyalandi=kopyalaHemen(t);
     /* senkron kopya olmadıysa pano API'si; o da olmazsa adım metni ve duyuru "kopyalanamadı" der (yapıştır demez) */
     if(!kopyalandi)S.kopyala(t,function(){kopyalandi=true;var x=hz.querySelector('.li-yy-hz-kopya');if(x)x.textContent=T('Metin panoya kopyalandı.','The text was copied to the clipboard.');
@@ -332,7 +339,7 @@ function basla(){
     var foto=k.foto(),ek=k.ek(),bas=anahtar;
     is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');ciktiYaz(null);hzTemizle();
     function bitti(dosya,uyari){
-      is=false;pasif(gb,false);gb.removeAttribute('aria-busy');
+      is=false;gb.removeAttribute('aria-busy');gbYaz();
       /* ek hazırlanırken sekme/taslak/sonuç değiştiyse eski dosya inmez, kutu çizilmez */
       if(anahtar!==bas)return;
       hizliYaz(dosya,dosya?null:foto,kopyalandi);
@@ -442,7 +449,7 @@ function basla(){
       S.durum(cikti.textContent);
       if(!x.ok)cikti.focus({preventScroll:false});
     },function(){ciktiYaz([hataMetni('network')],'hata');S.durum(hataMetni('network'))}).then(function(){
-      is=false;pasif(gb,false);gb.removeAttribute('aria-busy');durumYaz();
+      is=false;gb.removeAttribute('aria-busy');durumYaz();
     });
   }
   gb.addEventListener('click',function(){
