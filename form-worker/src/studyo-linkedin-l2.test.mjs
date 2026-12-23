@@ -110,7 +110,7 @@ function ortam(o = {}) {
     $: (s) => ({ '#li-arac': D.arac, '#li-arac-not': D.not, '#li-arac-durum': D.kutu, '#li-duzen': D.duzen,
       '#li-arac-durum .ck-uyari__baslik': D.kutu.tum().find((x) => x.cls.has('ck-uyari__baslik')) }[s] || null),
     $$: (s) => (s === '#li-tm [data-ton]' ? D.tonlar : s.includes('[data-op="shorten"]') ? [D.kisalt, D.uzat, D.ton] : []),
-    not: (m) => { D.cubuk.m = m || ''; }, govdeYaz() {}, olcuYaz() {}, sekmeYaz() {}, tonYaz() {},
+    not: (m) => { D.cubuk.m = m || ''; }, govdeYaz() {}, olcuYaz() {}, sekmeYaz() {}, tonYaz() {}, kalici() {} /* L14 N2(a): son kayıt (studyo-l14) */,
     anlik: (n) => ({ text: st.ds[n].text, ton: st.tonlar[n], tid: st.tids[n], sunucu: st.sunucu[n] }),
     geriSun: (n, once, metin) => { st.onceki[n] = once; toastlar.push(metin); }, duzenBitir() { st.duzen = false; }, duzenBasla() { st.duzen = true; D.duzen.hidden = false; },
     S: { depo: (k) => (k === 'smc-son' ? (o.son === undefined ? SAF.gunTR() : o.son) : null), D: { anon: 'a1' }, dil: () => (o.en ? 'en' : 'tr'), durum: (m) => duyuru.push(m),
@@ -396,9 +396,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f34, .js f34, -yayin.js f16 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f35, .js f35, -yayin.js f16 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f34'], ['studyo-linkedin.js', 'f34'], ['studyo-linkedin-yayin.js', 'f16']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f35'], ['studyo-linkedin.js', 'f35'], ['studyo-linkedin-yayin.js', 'f16']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

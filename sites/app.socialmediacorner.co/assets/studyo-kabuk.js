@@ -181,11 +181,16 @@ function goster(v,odak){
   D.view=v;GOR.forEach(function(g){var e=$('#d-'+g);if(e)e.hidden=g!==v});
   var p=$('.st-onizle');if(p)p.setAttribute('data-gorunum',v);
   if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}
-  uretEsitle();hakYaz();kipYaz();
+  uretEtiket();uretEsitle();hakYaz();kipYaz();
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
   if((odak||gizlenen)&&O&&O.odakKayip&&O.odakKayip())O.odakVer([h,konu].filter(Boolean));
 }
+/* L14 B2-1 (metin): ekranda bir sonuç varken form düğmesi yeni bir üretim olduğunu söyler (cfg.uretSonuc [tr,en]; LinkedIn "Yeni taslaklar yaz").
+   Hak etiketi (.st-bedel, hak-cip.js) aynen. Etiket yalnız görünüm değişince yazılır: meşgulken (yükleniyor) sonuç durumu değişmez, etiket de. */
+var uretIlk=null;
+function uretEtiket(){if(!uretB||!cfg||!Array.isArray(cfg.uretSonuc))return;var s=uretB.querySelector('span:not(.st-bedel)');if(!s)return;
+  if(uretIlk==null)uretIlk=s.textContent;var m=D.kartVar?T(cfg.uretSonuc[0],cfg.uretSonuc[1]):uretIlk;if(s.textContent!==m)s.textContent=m}
 function azHareket(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
 
 /* ---- Faz 7: yapışkan gönder çubuğu sabitken data-ck-sabit (CSS ≤860 alt boşluk: alt sekme çubuğu + safe-area, öğeler --alt-bar).
@@ -412,7 +417,7 @@ function uret(){
 function yukle(q){
   q=q||D.sonGovde;if(!q)return;D.sonGovde=q;
   var no=++D.istek;D.vazgec=false;D.ac=window.AbortController?new AbortController():null;
-  uretMesgul(true);goster('yuk',false);yukBasla();durum(T(cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][1]:'Yazılıyor…',cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][2]:'Writing…'));
+  sonBekBitir(false);uretMesgul(true);goster('yuk',false);yukGoster();yukBasla();durum(T(cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][1]:'Yazılıyor…',cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][2]:'Writing…'));
   tsAl().then(function(tok){if(no!==D.istek)throw {kod:'vazgec'};q.ts=tok;q.t=Date.now()-T0;return post(cfg.yol,q,cfg.ms,false,D.ac)}).then(function(r){
     if(no!==D.istek)return;
     durdur();tsSifirla();hakAl(r);D.acik=true;depo('smc-acik','1');var g=gunAl();if(g)depo('smc-son',g);
@@ -426,6 +431,10 @@ function yukle(q){
     durum(cfg.hazirMetin?T(cfg.hazirMetin[0],cfg.hazirMetin[1]):T('Taslak hazır.','Draft ready.'));
   },function(h){if(no!==D.istek)return;durdur();tsSifirla();uretMesgul(false);uretBitti();hataIsle(h||{kod:'genel'});sonKoru()});
 }
+/* L14 B1-2: ≤1023'te yükleme kartı formun altında kalıyordu (390'da Vazgeç ilk ekranın dışında). Kart en yakın kenara kaydırılır
+   (block:'nearest'; yapışkan çubukların payı scroll-padding'de); odak meşgul düğmede kalır, azaltılmış harekette anında. */
+function yukGoster(){var y=$('#d-yuk');if(!y||y.hidden||window.innerWidth>1023||!y.scrollIntoView)return;
+  try{y.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})}catch(e){}}
 function vazgec(){D.vazgec=true;D.istek++;if(D.ac)try{D.ac.abort()}catch(e){}durdur();uretMesgul(false);uretBitti();goster(D.kartVar?'sonuc':'bos',false);durum(T('Vazgeçildi.','Cancelled.'));quotaSor();var bd=VK&&kip==='kompakt'&&$('#brif-duzenle');if(bd)bd.focus();else konu.focus()}
 /* Oturumlu üretimde worker LinkedIn, Instagram, blog ve video (karusel dahil) taslağı için draft_ids döner (geçmişte 3 gün kalır).
    Planla yalnız cfg.taslakId veren sayfada (LinkedIn, video/görsel); sayfa seçili sekmenin kimliğini verir.
@@ -478,14 +487,20 @@ function hakemCiz(h,id,r){h.textContent='';
 function kancaDegis(metin,k,tum){metin=String(metin==null?'':metin);k=String(k==null?'':k).replace(/[\r\n]+/g,' ').trim();if(!k)return metin;
   var i=metin.indexOf('\n');if(i>=0)return k+metin.slice(i);if(tum)return k;
   var m=/^[\s\S]*?[.!?…](?=\s+\S)/.exec(metin);return m?k+metin.slice(m[0].length):k}
-function planlaYaz(id){avptYaz(id);hakemYaz(id);var a=$('#kayit-planla');if(!a)return;id=String(id==null?'':id);
-  if(!TASLAK_RE.test(id)){a.hidden=true;a.removeAttribute('href');return}
-  a.href=(EN?'/en/publish-queue?draft=':'/yayin-kuyrugu?taslak=')+id;a.hidden=false}
+/* L14 C5-2: yayın kuyruğu yalnız Pro/Enterprise planında (sunucu plans.js QUEUE_PLANS; yönetici muafiyeti hak sınırları içindir, kuyruk
+   plan kuralı aynı). Plan biliniyorsa ve izin vermiyorsa Planla gösterilmez (Basic'te kuyruk sayfası iş açtırmaz); bilinmiyorsa sunucu karar verir. */
+var KUYRUK_PLAN=/^(pro|enterprise)$/;
+function kuyrukAcik(){return !D.plan||KUYRUK_PLAN.test(D.plan)}
+function planlaYaz(id){avptYaz(id);hakemYaz(id);var a=$('#kayit-planla');if(!a)return;var k=$('#kayit-planla-k')||a;id=String(id==null?'':id);
+  if(!TASLAK_RE.test(id)||!kuyrukAcik()){k.hidden=true;a.removeAttribute('href');return}
+  a.href=(EN?'/en/publish-queue?draft=':'/yayin-kuyrugu?taslak=')+id;k.hidden=false}
 function kayitNot(r,tek){var n=$('#kayit-not');if(n)koruK(n,function(){kayitNot0(n,r,tek)})}
 function kayitNot0(n,r,tek){n.textContent='';n.hidden=true;D.hakemAcik=!!(r&&r.hakem===true);if(!D.hakemAcik)hakemGizle();
   if(r&&Array.isArray(r.draft_ids)&&r.draft_ids.length){n.appendChild(d.createTextNode(T('Geçmiş’e kaydedildi, 3 gün saklanır. ','Saved to History for 3 days. ')));var a=el('a',null,T('Geçmişi aç','Open History'));a.href=EN?'/en/hesap/history':'/hesap/gecmis';n.appendChild(a);
-    if(cfg&&typeof cfg.taslakId==='function'){var p=el('a',null,T('Planla','Schedule'));p.id='kayit-planla';p.setAttribute('aria-label',T('Seçili taslağı yayın kuyruğunda planla','Schedule the selected draft in the publishing queue'));
-      n.appendChild(d.createTextNode(' · '));n.appendChild(p)}
+    /* L14 C1-3: sayfanın kendi yayın kartı varsa (cfg.kayitPlanla===false, LinkedIn) kayıt satırında ikinci bir Planla yok. Ayraç bağlantıyla
+       aynı kapta (#kayit-planla-k): plan kuyruğa izin vermiyorsa (C5-2) ikisi birlikte gizlenir */
+    if(cfg&&typeof cfg.taslakId==='function'&&cfg.kayitPlanla!==false){var pk=el('span');pk.id='kayit-planla-k';pk.hidden=true;var p=el('a',null,T('Planla','Schedule'));p.id='kayit-planla';p.setAttribute('aria-label',T('Seçili taslağı yayın kuyruğunda planla','Schedule the selected draft in the publishing queue'));
+      pk.appendChild(d.createTextNode(' · '));pk.appendChild(p);n.appendChild(pk)}
     /* ayraç bağlantıyla aynı kapta: gizliyken boş " · " kalmaz */
     var vk=el('span');vk.id='kayit-avpt';vk.hidden=true;var v=el('a',null,T('Videoya çevir','Turn into video'));v.setAttribute('aria-label',T('Seçili taslağı AI Video brifine çevir','Turn the selected draft into an AI Video brief'));
     vk.appendChild(d.createTextNode(' · '));vk.appendChild(v);n.appendChild(vk);
@@ -809,7 +824,9 @@ function sonAnah(){return 'studyo-son-'+(cfg&&cfg.kind||'')}
 function jsonOku(k){var v=depo(k);if(!v)return null;try{var j=JSON.parse(v);return j&&typeof j==='object'?j:null}catch(e){return null}}
 function sonAcik(){return !!(cfg&&cfg.kind&&typeof cfg.sonVer==='function')}
 function sonMedya(){if(!cfg||typeof cfg.sonAl!=='function')return null;try{var m=cfg.sonAl();return m&&typeof m==='object'?m:null}catch(e){return null}}
-function sonYaz(){var k=D.sonKayit;if(!k||!sonAcik())return;k.media=sonMedya();
+/* L14: sonDonuk iken (Temizle'de sayfa sıfırlanırken, Geri al'da geri yüklenirken) medya sayfadan yeniden okunmaz: kayıttaki medya korunur */
+var sonDonuk=false;
+function sonYaz(){var k=D.sonKayit;if(!k||!sonAcik())return;if(!sonDonuk)k.media=sonMedya();
   try{localStorage.setItem(sonAnah(),JSON.stringify(k))}catch(e){try{var y={};for(var a in k)y[a]=k[a];y.media=null;localStorage.setItem(sonAnah(),JSON.stringify(y))}catch(e2){}}}
 function sonKaydet(r,q){if(!sonAcik()||!r||!Array.isArray(r.drafts)||!r.drafts.length)return;sonNotKaldir();q=q||{};var qq={};
   ['topic','sector','tone','goal','length'].forEach(function(a){if(typeof q[a]==='string'||typeof q[a]==='number')qq[a]=q[a]});
@@ -818,16 +835,87 @@ function sonOku(){var an=sonAnah(),ham=depo(an);if(!ham)return null;var k=jsonOk
   if(!k||k.v!==1||typeof k.ts!=='number'||!k.r||!Array.isArray(k.r.drafts)||!k.r.drafts.length){depo(an,null);return null}
   var y=Date.now()-k.ts;if(y>SON_GUN||y<-6e4){depo(an,null);return null}
   if(k.lang!==dilAl())return null;return k}
-function sonSil(){D.sonKayit=null;if(cfg&&cfg.kind)depo(sonAnah(),null)}
+function sonSil(){sonBekBitir(true);D.sonKayit=null;if(cfg&&cfg.kind)depo(sonAnah(),null)}
 function sonGuncelle(){if(D.sonKayit)sonYaz()}
-function sonNotKaldir(){var n=$('#son-not');if(n&&n.parentNode)n.parentNode.removeChild(n)}
-function sonNot(tarih){sonNotKaldir();var yer=$('#kayit-not');if(!yer||!yer.parentNode)return;
-  var p=el('p','not son-not');p.id='son-not';p.appendChild(d.createTextNode(T('Son taslağın','Your last draft')+(tarih?' · '+tarih:'')+' '));
-  var b=el('button','son-temizle',T('Temizle','Clear'));b.type='button';b.id='son-temizle';b.setAttribute('aria-label',T('Son taslağı ekrandan ve bu tarayıcıdan temizle','Clear the last draft from the screen and this browser'));
-  b.addEventListener('click',sonTemizle);p.appendChild(b);yer.parentNode.insertBefore(p,yer)}
-function sonTemizle(){sonSil();if(cfg&&typeof cfg.temizle==='function')try{cfg.temizle()}catch(e){}
+/* L14 N2(a): sayfa sekmedeki metni değiştirince (elle düzenleme, Kısalt/Uzat/Ton, geri al) son kayıt da güncellenir; sayfa yenilenince
+   düzenlenmiş metin geri gelir. id: refine'ın yeni taslak kimliği (Planla/medya onu kullanır). sunucu: sunucudaki metin metinden farklıysa
+   kayda yazılır (sayfa geri getirirken "elle değişiklik kuyruğa gitmez" notu kaybolmasın). Kayıt yoksa (sonVer'siz sayfa) hiçbir şey olmaz. */
+function sonMetin(i,text,id,sunucu){var k=D.sonKayit;i=Number(i);
+  if(!k||!sonAcik()||!k.r||!Array.isArray(k.r.drafts)||typeof text!=='string'||!(i>=0)||!k.r.drafts[i]||typeof k.r.drafts[i]!=='object')return false;
+  var x=k.r.drafts[i],y={},a;for(a in x)if(a!=='sunucu')y[a]=x[a];y.text=text;if(typeof sunucu==='string'&&sunucu!==text)y.sunucu=sunucu;
+  var ds=k.r.drafts.slice();ds[i]=y;k.r={drafts:ds,draft_ids:Array.isArray(k.r.draft_ids)?k.r.draft_ids.slice():[]};
+  if(id!=null&&TASLAK_RE.test(String(id)))k.r.draft_ids[i]=Number(id);
+  sonYaz();return true}
+function sonNotKaldir(){var n=$('#son-not');if(n&&n.parentNode)n.parentNode.removeChild(n);sonMenuGoster(false)}
+/* L14 B7-1: "Son taslağın" bilgisi başlığın hemen altında alt yazı; "Temizle" başlık satırındaki ⋯ menüsünde (Yeni taslak'ın yanında, kit
+   açılırı). Başlık satırı iki uca yaslıysa (space-between: LinkedIn, Görsel, Video, IG, Reels) başlık + alt yazı tek blok (.son-bas) ve
+   Yeni taslak + ⋯ tek grup (.ck-acilir: satır içi esnek, sarmaz; dar ekranda başlık bloğu daralır, alt yazı sarar). Başka satırda (Blog:
+   Yeni taslak margin-left:auto, sarmalı satır) ⋯ Yeni taslak'ın arkasına, alt yazı satırın altına girer. Video'da kayıt satırı başlık
+   şeridinde (.st-sonuc-meta): bilgi orada kalır. Başlık satırı ya da Yeni taslak yoksa Temizle eskisi gibi notun içinde.
+   Satır içi stil yok: kit .ck-meta / .ck-acilir sınıfları. */
+var NS='http://www.w3.org/2000/svg';
+function noktaIkon(){var s=d.createElementNS(NS,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+  ['5','12','19'].forEach(function(cx){var c=d.createElementNS(NS,'circle');c.setAttribute('cx',cx);c.setAttribute('cy','12');c.setAttribute('r','1');s.appendChild(c)});return s}
+function sonBas(){var h=$('#sonuc-baslik'),u=h&&h.parentNode;while(u&&u!==d&&!(u.classList&&u.classList.contains('st-sonuc-ust')))u=u.parentNode;
+  return h&&u&&u!==d?{h:h,ust:u,grup:(function(){try{return getComputedStyle(u).justifyContent==='space-between'}catch(e){return false}})()}:null}
+function sonMenu(b){var m=$('#son-menu');if(m)return m;var yt=$('#yeni-taslak');if(!b||!yt||!b.ust.contains(yt))return null;
+  m=el('div','ck-acilir son-menu');m.id='son-menu';
+  var t=el('button','btn btn-hafif btn-kucuk son-menu-ac');t.type='button';t.id='son-menu-ac';t.hidden=true;t.setAttribute('data-ck-acilir','');t.setAttribute('data-ck-acilir-liste','');
+  t.setAttribute('aria-controls','son-menu-panel');t.setAttribute('aria-label',T('Son taslak seçenekleri','Last draft options'));t.appendChild(noktaIkon());
+  var p=el('div','ck-acilir__panel');p.id='son-menu-panel';p.hidden=true;var ul=el('ul','ck-acilir__liste'),li=el('li');
+  var c=el('button','ck-acilir__oge son-temizle',T('Son taslağı temizle','Clear last draft'));c.type='button';c.id='son-temizle';
+  c.addEventListener('click',sonTemizle);li.appendChild(c);ul.appendChild(li);p.appendChild(ul);
+  if(b.grup&&yt.parentNode===b.ust){m.setAttribute('data-grup','');b.ust.insertBefore(m,yt);m.appendChild(yt)}
+  else{m.hidden=true;yt.parentNode.insertBefore(m,yt.nextSibling)}
+  m.appendChild(t);m.appendChild(p);
+  if(window.ck&&typeof window.ck.baslat==='function')try{window.ck.baslat(m)}catch(e){}
+  return m}
+function sonMenuGoster(v){var m=$('#son-menu'),t=$('#son-menu-ac'),p=$('#son-menu-panel');if(!m||!t)return;
+  if(m.hasAttribute('data-grup'))t.hidden=!v;else{m.hidden=!v;t.hidden=!v}
+  if(!v&&p&&!p.hidden){p.hidden=true;t.setAttribute('aria-expanded','false')}}
+function sonNot(tarih){sonNotKaldir();var b=sonBas(),kn=$('#kayit-not'),m=b?sonMenu(b):null,p;
+  var metin=tarih?T('Son taslağın, '+tarih+' tarihinde yazıldı.','Your last draft, written on '+tarih+'.'):T('Son taslağın geri geldi.','Your last draft is back.');
+  if(b&&kn&&b.ust.contains(kn)){p=el('p','not son-not',metin);p.id='son-not';kn.parentNode.insertBefore(p,kn)}
+  else if(b&&b.grup){
+    var bas=b.h.parentNode.classList&&b.h.parentNode.classList.contains('son-bas')?b.h.parentNode:null;
+    if(!bas){bas=el('div','son-bas');b.h.parentNode.insertBefore(bas,b.h);bas.appendChild(b.h)}
+    p=el('p','ck-meta son-not',metin);p.id='son-not';bas.appendChild(p)}
+  else if(b){p=el('p','ck-meta son-not',metin);p.id='son-not';b.ust.parentNode.insertBefore(p,b.ust.nextSibling)}
+  else{if(!kn||!kn.parentNode)return;p=el('p','not son-not',metin);p.id='son-not';kn.parentNode.insertBefore(p,kn)}
+  if(m){sonMenuGoster(true);return}
+  p.appendChild(d.createTextNode(' '));var c=el('button','son-temizle',T('Temizle','Clear'));c.type='button';c.id='son-temizle';
+  c.setAttribute('aria-label',T('Son taslağı ekrandan ve bu tarayıcıdan temizle','Clear the last draft from the screen and this browser'));c.addEventListener('click',sonTemizle);p.appendChild(c)}
+/* L14 B7-2: Temizle ertelenmiş silmedir. Ekran hemen boşalır; yerel kayıt (yalnız bu tarayıcıdaki son taslak; Geçmiş'teki taslak durur)
+   "Son taslak temizlendi. Geri al" bildirimi kapanınca, yeni üretim başlayınca ya da sayfadan çıkınca silinir. Geri al taslağı (düzenlenmiş
+   metin ve medya dahil) geri getirir. Kit toast'u yoksa eski davranış: hemen silinir. */
+var sonBek=null;
+function sonBekBitir(geri){var b=sonBek;if(!b)return;sonBek=null;if(b.mo)try{b.mo.disconnect()}catch(e){}
+  if(!geri&&depo(sonAnah())!=null&&!D.sonKayit)depo(sonAnah(),null);
+  if(b.api&&b.api.kapat&&b.api.el&&b.api.el.isConnected)try{b.api.kapat()}catch(e){}}
+window.addEventListener('pagehide',function(){sonBekBitir(false)});
+function sonTemizle(){
+  if(D.mesgul)return;
+  var k=D.sonKayit,ck=window.ck,ert=!!(k&&ck&&typeof ck.toast==='function');
+  sonBekBitir(false);
+  /* önce kayıt güncel medyayla yazılır; sayfa sıfırlanırken (cfg.temizle: açık düzenleme kayda işlenir, ekler kalkar) medya kayıtta kalır */
+  if(ert)sonYaz();else sonSil();
+  sonDonuk=true;try{if(cfg&&typeof cfg.temizle==='function')cfg.temizle()}catch(e){}sonDonuk=false;
+  if(ert)D.sonKayit=null;
   sonNotKaldir();D.kartVar=false;D.son=null;D.sonGovde=null;D.hakemAcik=false;hakemGizle();var kn=$('#kayit-not');if(kn)kn.hidden=true;sonKoru();
-  goster('bos',false);durum(T('Son taslak temizlendi.','The last draft was cleared.'));if(konu)konu.focus()}
+  goster('bos',false);if(konu)konu.focus();
+  if(!ert){durum(T('Son taslak temizlendi.','The last draft was cleared.'));return}
+  /* tek duyuru: bildirim kendi canlı bölgesinden okunur (S.durum yazılmaz) */
+  var b={k:k,api:null,mo:null};sonBek=b;
+  b.api=ck.toast({metin:T('Son taslak temizlendi.','The last draft was cleared.'),eylem:T('Geri al','Undo'),odakGeri:konu||null,eylemFn:function(){sonGeriAl(b)}});
+  var t=b.api&&b.api.el;
+  if(t&&window.MutationObserver&&t.parentNode){b.mo=new MutationObserver(function(){if(sonBek===b&&(!t.isConnected||t.hasAttribute('data-cikis')))sonBekBitir(false)});
+    b.mo.observe(t.parentNode,{childList:true});b.mo.observe(t,{attributes:true,attributeFilter:['data-cikis']})}}
+function sonGeriAl(b){if(sonBek!==b)return;sonBek=null;if(b.mo)try{b.mo.disconnect()}catch(e){}
+  if(D.mesgul||D.kartVar||D.view==='duvar'){depo(sonAnah(),null);return}
+  /* yerel kayıt bekleme süresince silinmedi (depodaki = b.k): geri yüklenirken medya sayfadan yeniden yazılmaz */
+  var ok=false;sonDonuk=true;try{ok=sonUygula(b.k,new Date(b.k.ts).toISOString())}catch(e){}sonDonuk=false;
+  if(!ok){depo(sonAnah(),null);return}
+  var h=$('#sonuc-baslik'),O=window.ckOdak;if(h){if(O&&O.odakVer)O.odakVer([h],false);else h.focus({preventScroll:true})}}
 /* hata/duvar görünümü sonucu gizler; son taslak varsa "Son taslağa dön" ile geri gelinir (taslak silinmez) */
 function sonKoru(){
   [['#d-hata .st-hata-alt','hata-son'],['#duvar-taslak','duvar-son']].forEach(function(x){
@@ -1156,7 +1244,7 @@ window.Studyo={
   stokHarcaHata:function(){return harcaHata},stokHataMetni:stokHataMetni,stokAramaMetni:stokAramaMetni,stokSrc:stokSrc,
   stokKunye:stokKunye,stokKunyeHtml:stokKunyeHtml,stokKunyeMd:stokKunyeMd,
   /* B: son sonuç / medya kaydı / çıkış uyarısı */
-  sonKaydet:sonKaydet,sonGuncelle:sonGuncelle,sonSil:sonSil,medyaKaydet:medyaKaydet,medyaYerel:medyaYerel,mesgulAyar:mesgulAyar,taslakAc:taslakAc,al:al,oturumJeton:oturumJeton,tarihMetin:tarihMetin,
+  sonKaydet:sonKaydet,sonGuncelle:sonGuncelle,sonSil:sonSil,sonMetin:sonMetin,medyaKaydet:medyaKaydet,medyaYerel:medyaYerel,mesgulAyar:mesgulAyar,taslakAc:taslakAc,al:al,oturumJeton:oturumJeton,tarihMetin:tarihMetin,
   /* Faz 5 A-1: sayfanın birincil eylemi (ust-hesap.js işaretler; yoksa null) */
   birincil:function(){return typeof window.smcBirincil==='function'?window.smcBirincil():d.querySelector('main [data-ck-birincil]')},
   /* Faz 13: Rakip Radarı ön doldurma (son uygulanan smc-benzer kaydı; konu metni üreticisi) */
