@@ -4,6 +4,8 @@
 // İnceleme turu: sınır reddi yalnız plan isteğinde gerekçe kutusuna, ay/gün ayrı hak metni (hakNot), odak yönetimi (notOdak/notGizle),
 // Vazgeç bilgi türünde, gerekçe varken maliyet satırı gizli, pasif Yaratıcı kuralı segment tabanından güçlü, maliyette birim, rol dalı kalktı.
 // aivideo.js f46, aivideo.css f26, aivideo-brif.js f4, aivideo-ozel.js f14, aivideo-taslak-yaz.js f3.
+// AX8 (23.12): plan arızasında kutudaki Tekrar dene tek birincil (A 5.1), taslak_dolu reddi açılıştaki 10/10 kutusuyla aynı (A 5.2),
+// kod satırı "Kod: AV-503" / "Code: AV-503" (A 5.3, O16). aivideo.js f71, aivideo-brif.js f6.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -56,13 +58,13 @@ test('O1 durum(): ck-uyari yapısı, iç kod yalnız ck-durum__kod, Tekrar dene 
   assert.equal(g.className, 'ck-uyari__govde');
   assert.deepEqual(g.children.map((x) => x.className), ['ck-uyari__metin', 'ck-durum__kod', 'ck-uyari__eylem']);
   assert.equal(g.children[0].textContent, 'Sunucu şu an yanıt vermiyor.', 'kod metinden çıkar');
-  assert.equal(g.children[1].textContent, 'Hata kodu: AV-503');
+  assert.equal(g.children[1].textContent, 'Kod: AV-503', 'AX8 (O16): kit/Editör kalıbı');
   const b = g.children[2].children[0];
   assert.equal(b.tagName, 'BUTTON'); assert.equal(b.type, 'button'); assert.equal(b.className, 'btn btn-cizgi btn-kucuk'); assert.equal(b.textContent, 'Tekrar dene');
   b.olay('click'); assert.equal(tik, 1);
   const en = BR.durum(null, { EN: true, tur: 'hata', metin: 'Server busy. Error code: AV-502.', kod: 'AV-502', eylem: { tekrar() {} } });
   assert.equal(en.children[0].children[0].textContent, 'Server busy.');
-  assert.equal(en.children[0].children[1].textContent, 'Error code: AV-502');
+  assert.equal(en.children[0].children[1].textContent, 'Code: AV-502');
   assert.equal(en.children[0].children[2].children[0].textContent, 'Try again');
   /* geçersiz kod biçimi yazılmaz; bilgi türünde değiştirici sınıf yok; kullanılmayan rol/sinif seçenekleri kalktı (verilse de yok sayılır) */
   const bi = BR.durum(null, { tur: 'bilgi', metin: 'Bilgi', kod: '<b>1</b>', rol: true, sinif: 'x' });
@@ -114,14 +116,14 @@ test('G6-1: hata/bitişte hak yeniden okunur, hak yoksa Oluştur gerekçeyle pas
   assert.match(JS, /dlU\.querySelector\('button'\)\.focus\(\)\}else if\(pn\)pn\.focus\(\);else yaz\('not',planNot\);return\}/, 'pasifken tıklama gerekçeye odaklar; metin değişmediği için ayrıca duyurulmaz');
   assert.ok(JS.includes("var yk=r&&YUKSELT.indexOf(r.kod)>=0;if(BR.durum&&r&&r.mod==='plan'&&(yk&&(planNot||r.kod==='trial_ended'||r.kod==='plan')||r.kod==='daily_limit'&&planNot&&hakYok())){planNot=m;pnE=yk;gonder.setAttribute('aria-disabled','true');pnYaz();not.hidden=true;duyur(m);pn.focus();return}"), 'yalnız plan isteğinin sınır reddi gerekçe kutusuna; deneme bitti/plan kalıcı → Oluştur pasif + Planını yükselt; günlük sınır gerekçeyi yalnız hak 0 iken ezer');
   assert.ok(JS.includes('ml.hidden=!ml.textContent||!!planNot}'), 'gerekçe varken maliyet satırı yok');
-  assert.ok(JS.includes("f.insertBefore(dlU,ml);ml.hidden=true});"), '10/10 kutusunda maliyet satırı yok');
+  assert.ok(JS.includes("f.insertBefore(dlU,ml);ml.hidden=true}}"), '10/10 kutusunda maliyet satırı yok (AX8: açılış ve plan reddi aynı dluKur)');
 });
 
 test('O1: form notu tek yardımcıdan (BR.durum); geçici arızada Tekrar dene, 10/10 Bir taslak sil, kota Planını yükselt', () => {
   assert.match(JS, /function yaz\(sinif,m,r,fn\)\{[^]*?\}not\.hidden=false;if\(!BR\.durum\)\{not\.className=sinif;not\.textContent=m\}else BR\.durum\(not,/);
   assert.match(JS, /kod:r&&sayi\(r\.durum\)>=500\?'AV-'\+r\.durum:''/);
   assert.match(JS, /eylem:r&&YUKSELT\.indexOf\(r\.kod\)>=0\?\{yukselt:true\}:r&&r\.kod==='taslak_dolu'\?\{yazi:T\('Bir taslak sil','Delete a draft'\)/);
-  assert.match(JS, /r&&fn&&BR\.tekrarMi\(r\)\?\{tekrar:fn\}:null\}\);duyur\(m\)\}/);
+  assert.match(JS, /r&&fn&&BR\.tekrarMi\(r\)\?\{tekrar:fn,birincil:fn===tkP\}:null\}\);vurgu\(!!not\.querySelector\('\[data-birincil\]'\)\);duyur\(m\)\}/, 'AX8 (A 5.1): plan arızasında Tekrar dene birincil');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(r),r,gelistir)"), 'İstemi geliştir hatasında Tekrar dene');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)})"), 'posttan hatasında Tekrar dene');
   assert.doesNotMatch(JS, /yukseltGoster|yukseltYenile/, 'eski gri ipucu + ayrı bağlantı kalktı');
@@ -219,14 +221,167 @@ test('İnceleme: hakNot hangi hakkın bittiğini söyler (aylık / günlük), TR
 
 test('İnceleme: odak yönetimi — gizlenen kutudan odak düşmez, hata sonrası kutuya, Vazgeç sonrası başlatan düğmeye', () => {
   assert.ok(JS.includes("function notOdak(r,b){var v=r&&r.kod==='vazgec';if(v||!not.hidden)try{(v?b:not).focus()}catch(_){}}"), 'gerekçe kutusuna yönlenen ret odağı gizli kutuya çekmez');
-  assert.ok(JS.includes('function notGizle(b){if(not.contains(d.activeElement))try{b.focus()}catch(_){}not.hidden=true;geriAl.hidden=!onceki}'), 'UX bölüm 4 inceleme: şerit gizlenince Geri al satıra döner');
+  assert.ok(JS.includes('function notGizle(b){if(not.contains(d.activeElement))try{b.focus()}catch(_){}not.hidden=true;geriAl.hidden=!onceki;vurgu(false)}'), 'UX bölüm 4 inceleme: şerit gizlenince Geri al satıra döner; AX8: Video oluştur birincile döner');
   assert.ok(JS.includes("f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;OZ.iptal();kaynakUrl('');\n    if(planNot){notGizle(gonder);") && JS.includes('var k=konuDogru();if(!k)return;notGizle(gonder);'), 'Tekrar dene (submit) odağı Oluştur\'a taşır (UX bölüm 4 inceleme: doğrulamadan sonra)');
   assert.ok(JS.includes("function gelistir(){if(mesgul)return;if(aiNot){notGizle(gel);yaz('not',aiNot);return}var k=konuDogru();if(!k)return;notGizle(gel);"));
   assert.ok(JS.includes('function posttanDoldur(pk){if(mesgul)return;notGizle(gel);mesgulYap(gel,PT);'));
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(r),r,gelistir);notOdak(r,gel)});"), 'İstemi geliştir hatasında odak kutuya');
   assert.ok(JS.includes("yaz('not not-hata',hataYazi({kod:'invalid_output',mod:'istem'}));not.focus();return}"));
   assert.ok(JS.includes("if(od&&!f.contains(d.activeElement))try{not.querySelector('button').focus()}catch(_){}"), 'gelistir başarısında odak body\'de kalmaz (UX bölüm 4: şeridin Geri al düğmesine; gönderiden brifte taşınmaz)');
-  assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r),r,function(){gonder.click()});notOdak(r,gonder)});"));
+  assert.ok(JS.includes("yaz('not not-hata',vir&&VRM.hata(r,EN)||hataYazi(r),r,tkP);notOdak(r,gonder)});") && JS.includes('function tkP(){gonder.click()}'));
   assert.ok(JS.includes("yaz('not not-hata',hataYazi(e),e,function(){posttanDoldur(pk)});notOdak(e,gel)});"));
   assert.doesNotMatch(JS, /\.\.not\.hidden=true;mesgulYap/, 'eski çıplak gizleme kalmadı');
+});
+
+/* ---------- AX8 (A 5.1, A 5.2, A 5.3 / O16): hata ve sınır tekilleştirme, "Kod:" biçimi ----------
+   Davranış: aivideo.js'in gerçek yaz/notGizle/tkP/vurgu/dluKur kaynağı küçük bir DOM taklidinde çalışır (BR, TY gerçek modüller). */
+class El {
+  constructor(d, ad) { Object.assign(this, { d, tagName: ad.toUpperCase(), children: [], parentNode: null, className: '', id: '', _y: '', attrs: {}, dinle: {}, hidden: false, type: '', href: '', tabIndex: 0 }); }
+  get classList() { const e = this, l = () => e.className.split(/\s+/).filter(Boolean); return {
+    contains: (c) => l().includes(c),
+    toggle: (c, on) => { const v = l().filter((x) => x !== c); if (on === undefined ? !l().includes(c) : on) v.push(c); e.className = v.join(' '); },
+    replace: (a, b) => { if (!l().includes(a)) return false; e.className = l().map((x) => (x === a ? b : x)).join(' '); return true; },
+    add: (c) => { if (!l().includes(c)) e.className = l().concat(c).join(' '); }, remove: (c) => { e.className = l().filter((x) => x !== c).join(' '); } }; }
+  appendChild(c) { this.children.push(c); c.parentNode = this; return c; }
+  insertBefore(c, ref) { const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; }
+  get firstChild() { return this.children[0] || null; }
+  get isConnected() { return true; }
+  setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } hasAttribute(k) { return k in this.attrs; } removeAttribute(k) { delete this.attrs[k]; }
+  toggleAttribute(k, on) { const v = on === undefined ? !(k in this.attrs) : !!on; if (v) this.attrs[k] = ''; else delete this.attrs[k]; return v; }
+  get textContent() { return this._y + this.children.map((c) => c.textContent).join(''); } set textContent(v) { this._y = String(v); this.children = []; }
+  addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); } olay(t) { (this.dinle[t] || []).forEach((f) => f.call(this, { type: t })); }
+  click() { this.olay('click'); } focus() { this.d.activeElement = this; }
+  hepsi(f, o = []) { this.children.forEach((c) => { if (f(c)) o.push(c); c.hepsi(f, o); }); return o; }
+  contains(x) { return x === this || this.hepsi((c) => c === x).length > 0; }
+  closest(s) { let n = this; while (n) { if (s === 'form' && n.tagName === 'FORM') return n; if (s === '[hidden]' && n.hidden) return n; n = n.parentNode; } return null; }
+  esle(s) { return s === 'button' ? (c) => c.tagName === 'BUTTON' : (c) => c.hasAttribute(s.slice(1, -1)); }
+  querySelector(s) { return this.hepsi(this.esle(s))[0] || null; }
+  querySelectorAll(s) { return this.hepsi(this.esle(s)); }
+}
+const AX8_YAZ = (() => { const i = JS.indexOf('function yaz(sinif,m,r,fn){'); return JS.slice(i, JS.indexOf('\n', i)); })();
+const AX8_DLU = (() => { const i = JS.indexOf('function dluKur(){'); const m = JS.slice(i).match(/^function dluKur\(\)\{[^\n]*?ml\.hidden=true\}\}/); return m && m[0]; })();
+const AX8_DINLE = "['input','change'].forEach(function(t){f.addEventListener(t,function(){vurgu(false)})});";
+function ax8Form(EN) {
+  const d = { activeElement: null }; d.createElement = (ad) => new El(d, ad);
+  const f = d.createElement('form'), not = d.createElement('div'), ml = d.createElement('p'), sira = d.createElement('div');
+  const gonder = d.createElement('button'); gonder.className = 'btn btn-ana'; gonder.type = 'submit'; gonder.setAttribute('data-birincil', '');
+  not.hidden = true; f.appendChild(not); f.appendChild(ml); f.appendChild(sira); sira.appendChild(gonder);
+  const S = { d, f, not, ml, gonder, duyuru: [], gonderildi: 0, taslakAcildi: 0 };
+  gonder.addEventListener('click', () => { S.gonderildi++; });
+  const kod = 'var planNot="",pnE=false,pn=null,dlU=null,mesgul=false,onceki=null,geriAl={hidden:true};' + AX8_DLU + AX8_YAZ + AX8_DINLE +
+    ';return {yaz:yaz,notGizle:notGizle,tkP:tkP,dluKur:dluKur,acilis:function(){planNot=TY.metin("dolu",EN);dluKur()},durum:function(){return {planNot:planNot,dlU:dlU}}}';
+  const yardim = { T: (a, b) => (EN ? b : a), sayi: (x) => (typeof x === 'number' && isFinite(x) ? x : null), YUKSELT: ['quota', 'trial_ended', 'kredi_yetersiz', 'plan'],
+    duyur: (m) => S.duyuru.push(m), hakYok: () => false, pnYaz() {}, taslaklar: () => { S.taslakAcildi++; }, brifAl: () => ({}) };
+  const eski = globalThis.document; globalThis.document = d;
+  try { Object.assign(S, new Function('d', 'f', 'not', 'ml', 'gonder', 'BR', 'TY', 'EN', 'T', 'sayi', 'YUKSELT', 'duyur', 'hakYok', 'pnYaz', 'taslaklar', 'brifAl', kod)(d, f, not, ml, gonder, BR, TY, EN, yardim.T, yardim.sayi, yardim.YUKSELT, yardim.duyur, yardim.hakYok, yardim.pnYaz, yardim.taslaklar, yardim.brifAl)); } finally { globalThis.document = eski; }
+  S.cagir = (fn) => { const e = globalThis.document; globalThis.document = d; try { return fn(); } finally { globalThis.document = e; } };
+  S.amber = () => f.hepsi((c) => c.hasAttribute('data-birincil')).concat(gonder.hasAttribute('data-birincil') && !f.contains(gonder) ? [gonder] : []);
+  return S;
+}
+
+test('AX8 (A 5.3, O16): kod satırı "Kod: AV-503" / "Code: AV-503" (Editör kalıbı); kodun kendisi ve hataYazi metni aynen', () => {
+  const k = BR.durum(null, { tur: 'hata', metin: 'AI şu an yoğun; biraz sonra tekrar dene. Hata kodu: AV-503.', kod: 'AV-503', eylem: null });
+  assert.equal(k.children[0].children[0].textContent, 'AI şu an yoğun; biraz sonra tekrar dene.', 'hataYazi eki metinden yine ayıklanır');
+  assert.equal(k.children[0].children[1].className, 'ck-durum__kod'); assert.equal(k.children[0].children[1].textContent, 'Kod: AV-503');
+  const en = BR.durum(null, { EN: true, tur: 'hata', metin: 'AI is busy right now; try again shortly. Error code: AV-503.', kod: 'AV-503' });
+  assert.equal(en.children[0].children[0].textContent, 'AI is busy right now; try again shortly.'); assert.equal(en.children[0].children[1].textContent, 'Code: AV-503');
+  const SRC = oku('assets/aivideo-brif.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(SRC.includes("(EN ? 'Code: ' : 'Kod: ') + kod") && !/'Hata kodu: '\)|'Error code: '\)/.test(SRC), 'eski etiket yok');
+  assert.ok(JS.includes("m+=T(' Hata kodu: AV-'+r.durum+'.',' Error code: AV-'+r.durum+'.')"), 'hataYazi metinleri değişmez (kutuya girerken ayıklanır)');
+  assert.ok(JS.includes("T(' Hakkın düşmedi.',' No allowance was used.')"), '"Hakkın düşmedi" eki aynen');
+});
+
+test('AX8 (A 5.1): durum() tekrar.birincil → btn-ana + data-birincil; verilmezse ya da başka eylemde btn-cizgi', () => {
+  const b1 = BR.durum(null, { tur: 'hata', metin: 'x', eylem: { tekrar() {}, birincil: true } }).children[0].children[1].children[0];
+  assert.equal(b1.className, 'btn btn-ana btn-kucuk'); assert.equal(b1.getAttribute('data-birincil'), '');
+  const b2 = BR.durum(null, { tur: 'hata', metin: 'x', eylem: { tekrar() {} } }).children[0].children[1].children[0];
+  assert.equal(b2.className, 'btn btn-cizgi btn-kucuk'); assert.equal(b2.getAttribute('data-birincil'), null);
+  const b3 = BR.durum(null, { tur: 'uyari', metin: 'x', eylem: { yazi: 'Bir taslak sil', fn() {}, birincil: true } }).children[0].children[1].children[0];
+  assert.equal(b3.className, 'btn btn-cizgi btn-kucuk', 'birincil yalnız Tekrar dene için'); assert.equal(b3.getAttribute('data-birincil'), null);
+  const b4 = BR.durum(null, { tur: 'hata', metin: 'x', eylem: { tekrar() {}, birincil: 'evet' } }).children[0].children[1].children[0];
+  assert.equal(b4.className, 'btn btn-cizgi btn-kucuk', 'yalnız true');
+});
+
+test('AX8 (A 5.1, A12): plan arızasında kutudaki Tekrar dene tek birincil, Video oluştur konu/ayar değişene kadar ikincil; eylem sayısı aynı', () => {
+  assert.ok(AX8_DLU && AX8_YAZ.includes('function vurgu(v){') && JS.includes(AX8_DINLE), 'kaynak parçaları bulundu');
+  for (const EN of [false, true]) {
+    const S = ax8Form(EN);
+    S.cagir(() => S.yaz('not not-hata', EN ? 'AI is busy right now; try again shortly. Error code: AV-503.' : 'AI şu an yoğun; biraz sonra tekrar dene. Hata kodu: AV-503.', { kod: 'llm_busy', mod: 'plan', durum: 503 }, S.tkP));
+    assert.equal(S.not.hidden, false);
+    const td = S.not.querySelector('button');
+    assert.equal(td.textContent, EN ? 'Try again' : 'Tekrar dene'); assert.equal(td.className, 'btn btn-ana btn-kucuk'); assert.ok(td.hasAttribute('data-birincil'));
+    assert.equal(S.gonder.className, 'btn btn-cizgi', 'Video oluştur ikincil'); assert.ok(!S.gonder.hasAttribute('data-birincil'));
+    assert.equal(S.gonder.getAttribute('aria-disabled'), null, 'Video oluştur pasif değil: eylem sayısı aynı');
+    assert.deepEqual(S.amber(), [td], 'sayfada tek birincil');
+    assert.equal(S.not.querySelector('[data-birincil]'), td);
+    assert.equal(sinifli(S.not, 'ck-durum__kod')[0].textContent, EN ? 'Code: AV-503' : 'Kod: AV-503');
+    td.click(); assert.equal(S.gonderildi, 1, 'Tekrar dene aynı gönderimi yapar (tkP → gonder.click; planTohum korunur)');
+    /* konu değişince: Video oluştur birincile döner, kutudaki Tekrar dene ikincile iner (kutu ve kodu kalır) */
+    S.f.olay('input');
+    assert.equal(S.gonder.className, 'btn btn-ana'); assert.ok(S.gonder.hasAttribute('data-birincil'));
+    assert.equal(td.className, 'btn btn-cizgi btn-kucuk'); assert.ok(!td.hasAttribute('data-birincil'));
+    assert.equal(S.not.hidden, false, 'hata kutusu kalır'); assert.deepEqual(S.amber(), [S.gonder]);
+    /* ayar değişimi (change) da aynı; zaten birincilken dokunmaz (gereksiz öznitelik değişimi yok) */
+    const S2 = ax8Form(EN); S2.cagir(() => S2.yaz('not not-hata', 'x', { kod: 'ag', mod: 'plan' }, S2.tkP));
+    assert.ok(!S2.gonder.hasAttribute('data-birincil'), 'ağ hatası (kod yok) da aynı');
+    S2.f.olay('change'); assert.ok(S2.gonder.hasAttribute('data-birincil')); assert.deepEqual(S2.amber(), [S2.gonder]);
+    let degisim = 0; const sa = S2.gonder.setAttribute.bind(S2.gonder); S2.gonder.setAttribute = (k, v) => { degisim++; sa(k, v); }; const ta = S2.gonder.toggleAttribute.bind(S2.gonder); S2.gonder.toggleAttribute = (k, v) => { degisim++; return ta(k, v); };
+    S2.f.olay('input'); assert.equal(degisim, 0);
+    /* yeni gönderim (notGizle) de birincili geri verir: üretimde Video oluşturuluyor… görünür kalır (CSS .av-uretiliyor) */
+    const S3 = ax8Form(EN); S3.cagir(() => S3.yaz('not not-hata', 'x', { kod: 'llm_timeout', mod: 'plan' }, S3.tkP));
+    S3.not.querySelector('button').focus(); S3.cagir(() => S3.notGizle(S3.gonder));
+    assert.equal(S3.not.hidden, true); assert.ok(S3.gonder.hasAttribute('data-birincil')); assert.equal(S3.gonder.className, 'btn btn-ana'); assert.equal(S3.d.activeElement, S3.gonder);
+  }
+});
+
+test('AX8 (A 5.1): istem/posttan arızası, sınır ve 10/10 kutularında Video oluştur birincil kalır', () => {
+  const S = ax8Form(false);
+  const gelistir = () => {};
+  S.cagir(() => S.yaz('not not-hata', 'AI şu an yoğun.', { kod: 'llm_busy', mod: 'istem', durum: 503 }, gelistir));
+  assert.equal(S.not.querySelector('button').className, 'btn btn-cizgi btn-kucuk', 'birincil başka iş yapıyor: kutu eylemi ikincil');
+  assert.deepEqual(S.amber(), [S.gonder]);
+  /* önce plan arızası, sonra başka bir yazı (ör. Geri al bilgisi) kutuyu ezerse birincil geri döner */
+  S.cagir(() => S.yaz('not not-hata', 'x', { kod: 'llm_busy', mod: 'plan', durum: 503 }, S.tkP)); assert.ok(!S.gonder.hasAttribute('data-birincil'));
+  S.cagir(() => S.yaz('not', 'Önceki istem geri yüklendi.')); assert.deepEqual(S.amber(), [S.gonder]); assert.equal(S.gonder.className, 'btn btn-ana');
+  /* plan sınırı (kredi): Planını yükselt bağlantısı, düğme yok */
+  const K = ax8Form(false); K.cagir(() => K.yaz('not not-hata', 'Kredin yetmiyor.', { kod: 'kredi_yetersiz', mod: 'istem' }, K.tkP));
+  assert.equal(K.not.querySelector('button'), null); assert.deepEqual(K.amber(), [K.gonder]);
+});
+
+test('AX8 (A 5.2, A19): plan isteğinin taslak_dolu reddi açılıştaki doluMu yoluyla aynı: Oluştur pasif + aria-describedby + aynı TY.uyari, maliyet yok', () => {
+  for (const EN of [false, true]) {
+    const A = ax8Form(EN), B2 = ax8Form(EN);
+    A.cagir(() => A.acilis());
+    B2.cagir(() => B2.yaz('not not-hata', TY.metin('dolu', EN), { kod: 'taslak_dolu', mod: 'plan', durum: 409 }, B2.tkP));
+    for (const S of [A, B2]) {
+      const { planNot, dlU } = S.durum();
+      assert.equal(planNot, TY.metin('dolu', EN));
+      assert.ok(dlU && dlU.className.includes('ck-uyari--uyari') && dlU.className.includes('av-taslak-dolu'));
+      assert.equal(dlU.id, 'av-taslak-dolu'); assert.equal(S.gonder.getAttribute('aria-describedby'), 'av-taslak-dolu');
+      assert.equal(S.gonder.getAttribute('aria-disabled'), 'true'); assert.equal(S.ml.hidden, true, 'maliyet satırı yok');
+      assert.equal(S.f.children.indexOf(dlU), S.f.children.indexOf(S.ml) - 1, 'kutu maliyet satırının yerinde (düğmelerin hemen üstünde)');
+      assert.equal(S.not.hidden, true, 'ikinci (hata) kutusu yok');
+      assert.equal(S.gonder.className, 'btn btn-ana'); assert.ok(S.gonder.hasAttribute('data-birincil'), 'pasif birincil (amber değil: panel.css aria-disabled)');
+      assert.equal(sinifli(S.f, 'ck-uyari').length, 1);
+    }
+    /* iki yol aynı DOM: sınıf, metin, düğme */
+    const ozet = (S) => S.f.children.map((c) => c.tagName + '.' + c.className + (c.hidden ? '[gizli]' : '') + ':' + (c.hidden ? '' : c.textContent));
+    assert.deepEqual(ozet(B2), ozet(A));
+    /* reddin yolu: duyurulur, odak "Bir taslak sil"e (pasif Oluştur'a basınca olan aynı yer), düğme taslak listesini açar */
+    const sil = B2.durum().dlU.querySelector('button');
+    assert.equal(B2.d.activeElement, sil); assert.equal(sil.textContent, TY.metin('silGit', EN)); assert.deepEqual(B2.duyuru, [TY.metin('dolu', EN)]);
+    sil.click(); assert.equal(B2.taslakAcildi, 1);
+  }
+  /* dal yalnız plan isteğinde; TY yoksa eski kutu yolu */
+  assert.ok(JS.includes("if(TY&&r&&r.mod==='plan'&&r.kod==='taslak_dolu'){planNot=TY.metin('dolu',EN);dluKur();notGizle(gonder);duyur(planNot);dlU.querySelector('button').focus();return}"));
+  assert.ok(JS.includes("if(!planNot)doluMu().then(function(x){if(!x||planNot||!f.isConnected)return;planNot=TY.metin('dolu',EN);dluKur()});"), 'açılış aynı kurucuyu kullanır');
+  assert.ok(JS.includes("var planTohum=null;"), 'planTohum aynen');
+});
+
+test('AX8 ?v: aivideo.js f71 + aivideo-brif.js f6 (TR + EN); eski ?v yok', () => {
+  for (const y of ['ai-video.html', 'en/ai-video.html']) {
+    const H = oku(y);
+    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f6" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f71" defer></script>'), y);
+    assert.ok(!H.includes('aivideo.js?v=f70"') && !H.includes('aivideo-brif.js?v=f5"'), y);
+  }
 });

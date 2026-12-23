@@ -113,7 +113,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F12-7f §2E: kabuk geri bildirimli tek tekrar karar modülü (ozel'den önce) */
     "aivideo-kabuk-tekrar.js": "f1", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
-    "aivideo-brif.js": "f5",
+    "aivideo-brif.js": "f6",
     /* UX bölüm 3: Ayrıntılar üç fieldset + kit kontrolleri (brif önünde, aivideo.js öncesi) */
     "aivideo-ayrinti.js": "f4",
     /* UX bölüm 9: düzenleyici sol sütun sekmeleri (Görünüm · Ses · Dışa aktar) + kısa Seslendirme satırı (aivideo.js öncesi) */

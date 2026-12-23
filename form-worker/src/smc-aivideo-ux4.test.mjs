@@ -177,7 +177,7 @@ test('İnceleme: şerit gizlenince ya da ezilince Geri al satıra döner (onceki
   const kur = (onceki, odakNotta) => {
     const not = new Dugum('div'), geriAl = new Dugum('button'), gel = new Dugum('button'), ic = new Dugum('button');
     not.appendChild(ic); not.hidden = false; geriAl.hidden = true;
-    const ctx = { not, geriAl, onceki, d: globalThis.document };
+    const ctx = { not, geriAl, onceki, d: globalThis.document, vurgu() {} };
     globalThis.document.activeElement = odakNotta ? ic : null;
     vm.createContext(ctx); vm.runInContext(kes(B, 'function notGizle(b){'), ctx);
     ctx.notGizle(gel); return { ctx, gel };

@@ -177,7 +177,7 @@ test('B09-2: kayıt hatası durum sözleşmesiyle: arıza hata + kod + Tekrar de
   const kutu = D.sinif('ck-uyari')[0];
   assert.ok(kutu && kutu.className.includes('ck-uyari--hata') && kutu.className.includes('av-durum'));
   assert.equal(D.sinif('ck-uyari__metin')[0].textContent, 'Puanlama şu an bakımda.', 'inceleme 7: düğme varken metinde "tekrar dene" yok');
-  assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-503');
+  assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Kod: PU-503');
   assert.ok(D.className.includes('av-puan-hata'));
   const td = D.sinif('ck-uyari__eylem')[0].childNodes[0];
   assert.equal(td.textContent, 'Tekrar dene'); assert.ok(td.className.includes('btn-cizgi'));
@@ -192,7 +192,7 @@ test('B09-2: kayıt hatası durum sözleşmesiyle: arıza hata + kod + Tekrar de
   const k2 = durumK(K2).sinif('ck-uyari')[0];
   assert.ok(k2.className.includes('ck-uyari--uyari'));
   assert.equal(durumK(K2).sinif('ck-uyari__eylem').length, 0);
-  assert.equal(durumK(K2).sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-429');
+  assert.equal(durumK(K2).sinif('ck-durum__kod')[0].textContent, 'Kod: PU-429');
   // ağ hatası: kodsuz, Tekrar dene var; EN
   const A = ortam({ EN: true, yanit: () => 'ag' });
   const K3 = A.P.kart({ hedef: 'film', pid: () => 3 });
@@ -328,7 +328,7 @@ test('inceleme 4/6: Tekrar dene odağı yorum kaydında düğmede; kayıtlıya d
   K.C.dugmeler.find((b) => b.getAttribute('data-yon') === 'eksi' && b.gorunur()).click();
   assert.equal(D.textContent, '', 'kirlenince eski başarı metni kalkar');
   K.kaydet.click(); await sindir();
-  assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-500');
+  assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Kod: PU-500');
   D.sinif('ck-uyari__eylem')[0].childNodes[0].click(); await sindir();
   assert.equal(cagri.length, 3); assert.deepEqual(cagri[2].etiketler.length, 1);
   assert.equal(Dugum.odak, K.kaydet, 'odak Yorumu kaydet düğmesinde (yıldıza zıplamaz)');
@@ -351,7 +351,7 @@ test('inceleme 8/9: yükleme hatası durum kutusunda (kod, eylemsiz); satır kip
   const Dp = P.depo({ pid: 8 });
   await Dp.yukle();
   const D = durumK(Dp.film);
-  assert.equal(D.sinif('ck-uyari').length, 1); assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Hata kodu: PU-503');
+  assert.equal(D.sinif('ck-uyari').length, 1); assert.equal(D.sinif('ck-durum__kod')[0].textContent, 'Kod: PU-503');
   assert.equal(D.sinif('ck-uyari__eylem').length, 0);
   const S = ortam().P.kart({ hedef: 'istem', satir: true, pid: () => null });
   S.Y.dugmeler[3].click();
