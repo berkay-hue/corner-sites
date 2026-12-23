@@ -3,7 +3,7 @@
    aivideo.js'e ve standart/Yaratıcı/Viral akışına dokunmaz.
    E1r-ek (?v=p6): panel role=tabpanel ve onu denetleyen sekme (.av-serit [role=tab][aria-controls=avp-panel], id'li) varsa
    erişilebilir ad o sekmeden gelir (APG); şerit/sekme yoksa (eski düzen) yedek ad panelin kendi başlığıdır (#avp-baslik).
-   Giriş: serbest istem (sohbet gibi), Pro rozeti, biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
+   Giriş: serbest istem (sohbet gibi), biçim çipleri (sunucunun listesi, plan #49 sırası; test = beta), süre,
    maliyet/süre notu (4–8 dk; hak bilgisi sunucudan). Bekleme: tur n / en çok, adım, ≤ 90 sn'de bir insan mesajı, İptal.
    YOL §17 (?v=p8): bekleme aşama listesi (ol, aria-current="step"; çubuk yalnız ölçülebilir ilerlemede), İptal ck.onayla onayıyla;
    hata ck-durum--hata (+ ck-durum__kod, hak satırı yalnız sunucu verdiyse), günlük sınır ck-uyari--uyari + "AI Video'ya geç";
@@ -32,6 +32,15 @@
    forma dönüşte bildiri durum() kutusunda (eski .not yok), günlük sınırdan sonra başlat aria-disabled + gerekçe, tavandan sonra etkin.
    AX1 inceleme (?v=p15): Geri al ile dönen indirilmiş sonuç yine onaysız; ücretsiz tekrar/devam son girdiyi silmez; form bildirisi
    rolsüz (tek duyuru); Geri al AI Video sekmesindeyken önce Viral Pro'ya geçer; not metni düğmeyi adıyla söyler.
+   AX5 (?v=p16, O5/O7): "Pro" rozeti hiçbir ekranda görünmez (sekme "Viral Pro" diyor); h2 tek durum cümlesi ve yalnız bekleme ekranında
+   görünür (form, hata, sınır ve sonuçta ekran okuyucuda kalır, durumu kutu/kart söyler). Bekleme: adım başlığı kalktı; aşama listesinin
+   altında tek durum satırı (avp-mesaj): o aşamanın insan mesajı ya da listede olmayan durum (kaldığı yerden, bekleniyor, son video);
+   aşamanın kendi cümlesi listeyi tekrar etmez (yalnız duyurulur), aşama değişince önceki aşamanın mesajı kalmaz; tur etiketi
+   yalnız tur > 0 iken "Tur 2 / 3", büyük harf yok. Sonuç kartı: tam genişlikte h3 ad, altında tek meta satırı (rozet · süre · kalite
+   notu); taslak kutusu tek cümle + "Notunla geliştir" yanında, taslak nedeni Ayrıntılar'da; odak kart başlığında.
+   AX5 inceleme (?v=p17): rozet öğesi ve metni tamamen kalktı; aşama değişince durum satırı boş kalmaz: o aşamada son gösterilen
+   insan mesajı, yoksa sürücü MESAJ tablosunun ilki hemen yazılır (sürücünün 90 sn aralığı beklenmez, sürücü değişmez); sonuç
+   duyurusu noktayla biter.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -42,7 +51,7 @@
   const BICIM_SIRA = ['ikili_sec', 'sohbet', 'burc_izgara', 'ilk_ne_gordun', 'test'];   // plan #49
   const METIN = {
     tr: {
-      baslik: 'Viral Pro', rozet: 'Pro', beta: 'beta',
+      baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'Yönetmen, sahne kodlayıcı ve eleştirmen birlikte çalışır: video turlar hâlinde çizilir, incelenir ve düzeltilir.',
       istem: 'Ne anlatalım?', istemYer: 'Örnek: Ofiste kahve mi çay mı? İki seçenekli, esprili bir video; son karede takip et çağrısı.',
       bicim: 'Biçim', sure: 'Süre', sn: 'sn',
@@ -57,7 +66,7 @@
       y_test: 'İzleyici seçimini yoruma yazar; cevap sonraki videoda gelir.',
       betaNot: 'Deneme aşamasında.', sayacSinir: 'Sınıra {n} karakter kaldı.', sayacTam: 'Sınıra ulaştın.',
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
-      bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', turHazirlik: 'Hazırlık', sahneSay: 'Sahne {i} / {n}',
+      bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', sahneSay: 'Sahne {i} / {n}',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
       kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde bu tarayıcıda Viral Pro’yu yeniden açarsan kaldığı yerden sürer.',
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
@@ -69,13 +78,13 @@
       tavanSaat: 'Kapasite her gece 00:00’da (Türkiye saati) yenilenir.', devamDene: 'Kaldığı yerden dene',
       yarim: 'Yarım kalan videon bu tarayıcıda 24 saat saklanır; yer açılınca Viral Pro’yu yeniden açtığında kaldığı yerden sürer.',
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
-      sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakNot: 'Video hedef kaliteye tam ulaşmadı.',
+      sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakKutu: 'Hedef kaliteye tam ulaşmadı; en iyi sürüm gösteriliyor.',
       taslakTavan: 'Bu videonun hazırlama sınırı doldu.', taslakTur: 'Video birkaç kez düzeltildi ama hedef kaliteye ulaşmadı.',
       taslakEsik: 'Video hedef kaliteye ulaşmadı.', taslakDenetim: 'Video planı kontrolden geçmedi.',
-      taslakEnIyi: 'Elimizdeki en iyi sürümü gösteriyoruz.', taslakIpucu: 'Bir not yazıp geliştirebilir ya da olduğu gibi indirebilirsin.', gelistir: 'Notunla geliştir',
-      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti.', ozetSure: '{n} sn',
+      gelistir: 'Notunla geliştir',
+      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
-      aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
+      aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
       gbBaslik: 'Geri bildirim', gbYildiz: 'Bu videoyu puanla', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
       gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı not ekle',
@@ -97,7 +106,7 @@
       onizlemeAd: 'Pro video önizlemesi', onizlemeHata: 'Önizleme açılamadı. Sayfayı yenileyip tekrar dene.',
     },
     en: {
-      baslik: 'Viral Pro', rozet: 'Pro', beta: 'beta',
+      baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'A director, a scene coder and a critic work together: the video is drawn, reviewed and fixed in rounds.',
       istem: 'What should the video say?', istemYer: 'Example: Coffee or tea at the office? A funny two-choice video ending with a follow call.',
       bicim: 'Format', sure: 'Length', sn: 's',
@@ -112,7 +121,7 @@
       y_test: 'Viewers comment their pick; the answer is in the next video.',
       betaNot: 'Still in beta.', sayacSinir: '{n} characters left.', sayacTam: 'You’ve reached the limit.',
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
-      bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', turHazirlik: 'Preparation', sahneSay: 'Scene {i} / {n}',
+      bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', sahneSay: 'Scene {i} / {n}',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
       kapatUyari: 'If you close the tab, the job pauses; reopen Viral Pro in this browser within 24 hours and it picks up where it left off.',
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
@@ -124,13 +133,13 @@
       tavanSaat: 'Capacity renews every night at midnight Turkey time (21:00 UTC).', devamDene: 'Try resuming',
       yarim: 'Your unfinished video is kept in this browser for 24 hours; when space opens up, reopen Viral Pro and it picks up where it left off.',
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
-      sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakNot: 'The video did not fully reach the target quality.',
+      sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakKutu: 'It didn’t fully reach the target quality; showing the best version.',
       taslakTavan: 'This video reached its preparation limit.', taslakTur: 'The video was revised several times but did not reach the target quality.',
       taslakEsik: 'The video did not reach the target quality.', taslakDenetim: 'The video plan did not pass our checks.',
-      taslakEnIyi: 'We are showing the best version we have.', taslakIpucu: 'You can add a note to improve it, or download it as is.', gelistir: 'Improve with a note',
-      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'It passed the quality check.', ozetSure: '{n} s',
+      gelistir: 'Improve with a note',
+      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
-      aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
+      aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
       aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',
       gbBaslik: 'Feedback', gbYildiz: 'Rate this video', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
       gbNotYer: 'What did you like, and what should change?', gbCip: 'Add a quick note',
@@ -199,9 +208,9 @@
     const sekme = panel.getAttribute('role') === 'tabpanel' ? d.querySelector('.av-serit [role="tab"][aria-controls="avp-panel"]') : null;
     panel.setAttribute('aria-labelledby', sekme && sekme.id ? sekme.id : 'avp-baslik');   // APG: tabpanel adını sekmesinden alır
     const kart = panel;
-    const ust = el('div', 'avp-ust'), bas = el('h2', 'av-baslik', M.baslik), roz = el('span', 'ck-rozet avp-rozet', M.rozet);
+    const ust = el('div', 'avp-ust'), bas = el('h2', 'av-baslik', M.baslik);   // AX5 O5: "Pro" rozeti yok (sekme "Viral Pro" diyor)
     bas.id = 'avp-baslik'; bas.tabIndex = -1;
-    ust.appendChild(bas); ust.appendChild(roz); kart.appendChild(ust);
+    ust.appendChild(bas); kart.appendChild(ust);
     const govde = el('div', 'avp-govde');
     kart.appendChild(govde);
     const canli = el('p', 'sr');
@@ -215,7 +224,7 @@
       if (oniz) { oniz.kapat(); oniz = null; }
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
       govde.textContent = ''; G = {};
-      ust.className = 'avp-ust'; roz.hidden = false;   // form dışı ekranlarda başlık görünür (form() yeniden gizler)
+      ust.className = 'avp-ust sr';   // AX5 O5: h2 ekran okuyucuda (yalnız bekle() başlığı gösterir)
     }
 
     const surucu = S.olustur({ api: meta('api-base'), jeton, depo, en: EN, olay: olayAl });
@@ -248,7 +257,6 @@
     function form(bildiri) {
       temizle();
       sonR = null;
-      ust.className = 'avp-ust sr'; roz.hidden = true;   // O5: ad sekmede görünür; h2 yalnız ekran okuyucuya (rozet tekrar okunmaz)
       const ac = el('p', 'av-yazi avp-aciklama', M.aciklama);
       ac.tabIndex = -1; G.odak = ac;   // görünmeyen başlık yerine odak buraya (odakla)
       govde.appendChild(ac);
@@ -379,10 +387,12 @@
     const ASAMA_NO = { yonet: 0, sahne: 1, temas: 2, imza: 3, elestiri: 3, bitti: ASAMA.length };
     function bekle(baslik) {
       temizle();
+      const rev = baslik === M.revizeBaslik;   // revize: başlık işin kendisi ("Notunla revize hazırlanıyor"), durum satırında tekrar etmez
+      ust.className = 'avp-ust';   // AX5 O5: tek görünür başlık; adım metni aşama listesinin altındaki durum satırında
       const b = el('div', 'avp-bekle');
       b.setAttribute('aria-busy', 'true');
-      G.tur = el('p', 'avp-tur', M.turHazirlik);
-      G.adim = el('p', 'av-baslik avp-adim', baslik || '');
+      G.tur = el('p', 'avp-tur');
+      G.tur.hidden = true;   // Y3: yalnız tur > 0 iken (turYaz); "Hazırlık" etiketi yok
       G.asamalar = el('ol', 'avp-asamalar');
       G.asamalar.setAttribute('aria-label', M.asamaListe);
       G.asama = ASAMA.map(a => {
@@ -395,8 +405,9 @@
       G.asamaNo = -1;
       G.ilerleme = el('progress', 'ck-ilerleme av-ilerleme avp-ilerleme');
       G.ilerleme.hidden = true;
-      G.mesaj = el('p', 'av-yazi avp-mesaj');
-      b.appendChild(G.tur); b.appendChild(G.adim); b.appendChild(G.asamalar); b.appendChild(G.ilerleme); b.appendChild(G.mesaj);
+      G.mesaj = el('p', 'av-yazi avp-mesaj', rev ? '' : baslik || '');   // tek durum satırı: aşamanın insan mesajı ya da listede olmayan durum
+      G.mesajAdim = null; G.sonAdim = null; G.mesajlar = {};   // mesajlar: aşamaya dönülünce son gösterilen insan mesajı geri gelir
+      b.appendChild(G.tur); b.appendChild(G.asamalar); b.appendChild(G.ilerleme); b.appendChild(G.mesaj);
       b.appendChild(el('p', 'av-yazi avp-not', M.notSure + ' ' + M.kapatUyari));
       const ey = el('div', 'av-eylem');
       const no = kosu;
@@ -416,7 +427,7 @@
       ey.appendChild(ib);
       b.appendChild(ey);
       govde.appendChild(b);
-      bas.textContent = M.bekleBaslik;
+      bas.textContent = rev ? baslik : M.bekleBaslik;
     }
     function asamaYaz(i) {
       if (!G || !G.asama) return;
@@ -439,16 +450,28 @@
     }
     function turYaz(v) {
       if (!G || !G.tur) return;
-      G.tur.textContent = v.tur_max > 0 && v.tur > 0 ? f(M.tur, { n: Math.min(v.tur, v.tur_max), m: v.tur_max }) : M.turHazirlik;
+      const var_ = v.tur_max > 0 && v.tur > 0;
+      G.tur.textContent = var_ ? f(M.tur, { n: Math.min(v.tur, v.tur_max), m: v.tur_max }) : ''; G.tur.hidden = !var_;
     }
 
+    /* aşama değişince satır boş kalmaz (sürücü yeni mesajı en geç 90 sn'de gönderir): o aşamada son gösterilen insan mesajı, yoksa
+       sürücü tablosunun ilk mesajı; listede olmayan durum (devam, bekle, son) kendi cümlesiyle */
+    function mesajYaz(v) {
+      if (ASAMA_NO[v.adim] == null) { G.mesaj.textContent = v.metin; G.mesajAdim = null; return; }
+      const t = S.MESAJ && S.MESAJ[EN ? 'en' : 'tr'], l = t && t[v.adim];
+      const m = G.mesajlar[v.adim] || (Array.isArray(l) && l[0]) || '';
+      G.mesaj.textContent = m; G.mesajAdim = m ? v.adim : null;
+    }
     function olayAl(tip, v) {
       if (!aktif) return;   // iptal sonrası gelen geç olaylar ekranı değiştirmez
       if (tip === 'son' || tip === 'hata') aktif = false;
       if (tip === 'adim') {
-        if (!G || !G.adim) bekle();
+        if (!G || !G.asamalar) bekle();
         turYaz(v);
-        if (G.adim.textContent !== v.metin) { G.adim.textContent = v.metin; duyur(v.metin); }
+        if (G.sonAdim !== v.metin) {   // aynı aşamanın insan mesajı gösteriliyorsa adım olayı onu ezmez; aşama değişince eski mesaj kalmaz
+          G.sonAdim = v.metin; duyur(v.metin);   // aşama cümlesi listede görünür (etkin aşama), satıra yazılmaz: aynı durum iki kez okunmaz
+          if (G.mesajAdim !== v.adim) mesajYaz(v);
+        }
         if (ASAMA_NO[v.adim] != null) asamaYaz(ASAMA_NO[v.adim]);   // devam/bekle: aşama değişmez
         if (v.adim === 'sahne' && v.sahne_n > 0) {
           G.asama[1].ek.textContent = f(M.sahneSay, { i: Math.min(v.sahne_i + 1, v.sahne_n), n: v.sahne_n });
@@ -457,7 +480,7 @@
       } else if (tip === 'ilerleme' && G && G.ilerleme) {
         cubuk(1, Number(v.oran) || 0);
       } else if (tip === 'mesaj' && G && G.mesaj) {
-        G.mesaj.textContent = v.metin;
+        G.mesaj.textContent = v.metin; G.mesajAdim = v.adim; G.mesajlar[v.adim] = v.metin;
       } else if (tip === 'tur' && G && G.tur) {
         turYaz(v);
       } else if (tip === 'son') {
@@ -518,9 +541,10 @@
       odakla();
     }
 
-    /* ---- son (D01–D03): sabit sonuç kartı (section; açılır panel yok). Üst satır: nötr durum rozeti (ck-rozet) + ad + süre;
-       taslakta neden ck-uyari kutusunda (eylemi birincil değil). Önizleme | İndir (tek data-birincil) + değerli ilerleme
-       çubuğu + geri bildirim. Puan, eşik, tur ve basit düzen sahneleri yalnız "Ayrıntılar"da ---- */
+    /* ---- son (D01–D03): sabit sonuç kartı (section; açılır panel yok). AX5 D01-2: tam genişlikte ad (h3), altında tek meta
+       satırı: nötr durum rozeti (ck-rozet) · süre · kalite notu; h2 ekran okuyucuda (durumu rozet söyler). D01-3: taslakta tek
+       cümlelik ck-uyari + "Notunla geliştir" (birincil değil) yanında; neden Ayrıntılar'da. Önizleme | İndir (tek data-birincil)
+       + değerli ilerleme çubuğu + geri bildirim. Puan, eşik, tur ve basit düzen sahneleri yalnız "Ayrıntılar"da ---- */
     const NEDEN = { tavan: 'taslakTavan', tur: 'taslakTur', esik: 'taslakEsik', denetim: 'taslakDenetim' };
     const CIPLER = ['cipTempo', 'cipKisa', 'cipRenk', 'cipKanca'];
     const NOT_MAX = 500, NOT_MIN = 3;   // sunucu REVIZE_NOT_MAX / REVIZE_NOT_MIN (aivideo-pro.js)
@@ -528,7 +552,7 @@
     let sonR = null, indirUrl = null;   // sonR: revize hatasında "Sonuca dön" için son sonuç
     const indirilen = new WeakSet();   // AX1: indirilmiş sonuçlar; Geri al ile dönen sonuç (yeni dis) yine "indirildi" sayılır, onay sorulmaz
     function nedenMetni(r) {
-      if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || M.taslakNot;   // eski sunucu: genel metin
+      if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || '';   // eski sunucu: neden yok (kutu cümlesi yeter)
       return typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik ? M.hazirNeden : '';
     }
     function son(r) {
@@ -538,17 +562,18 @@
       bas.textContent = taslak ? M.taslakBaslik : M.sonBaslik;
       const ad = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80) || M.baslik;
       const neden = nedenMetni(r);
-      const kutu = el('section', 'avp-sonuc'), ub = el('div', 'avp-sonuc-bas'), sa = el('h3', 'avp-sonuc-ad', ad);
-      sa.id = kimlik('sa'); kutu.setAttribute('aria-labelledby', sa.id);
-      ub.appendChild(el('span', 'ck-rozet avp-durum', taslak ? M.durumTaslak : M.durumHazir));
-      ub.appendChild(sa);
-      if (toplam > 0) ub.appendChild(el('span', 'avp-sonuc-ek', f(M.ozetSure, { n: Math.round(toplam) })));
-      kutu.appendChild(ub);
+      const kutu = el('section', 'avp-sonuc'), ub = el('div', 'avp-sonuc-bas'), sa = el('h3', 'avp-sonuc-ad', ad), mt = el('p', 'avp-sonuc-meta');
+      sa.id = kimlik('sa'); sa.tabIndex = -1; kutu.setAttribute('aria-labelledby', sa.id);
+      mt.appendChild(el('span', 'ck-rozet avp-durum', taslak ? M.durumTaslak : M.durumHazir));
+      if (toplam > 0) mt.appendChild(el('span', 'avp-sonuc-ek', f(M.ozetSure, { n: Math.round(toplam) })));
+      if (!taslak && neden) mt.appendChild(el('span', 'avp-sonuc-neden', neden));
+      ub.appendChild(sa); ub.appendChild(mt); kutu.appendChild(ub);
       let gb = null;
       if (taslak) {
         const ey = r.is_id ? [{ x: M.gelistir, sinif: 'btn-cizgi', fn: () => { if (gb) gb.ac(true); } }] : [];
-        kutu.appendChild(durum('uyari', { baslik: neden, metin: M.taslakEnIyi, ek: r.is_id ? M.taslakIpucu : '' }, null, ey));
-      } else if (neden) kutu.appendChild(el('p', 'avp-sonuc-neden', neden));
+        const tk = durum('uyari', { baslik: M.taslakKutu }, null, ey);
+        tk.className += ' avp-taslak'; kutu.appendChild(tk);
+      }
 
       const izg = el('div', 'avp-sonuc-izgara'), sag = el('div', 'avp-sonuc-sag');
       const ob = el('div', 'av-onizleme avp-onizleme'), cv = el('canvas', 'av-tuval avp-tuval');
@@ -576,6 +601,7 @@
       ay.appendChild(el('summary', null, M.ayrinti));
       const satir = (k, v) => { if (v === '' || v == null) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, String(v))); };
       const bc = r.proje && typeof r.proje.bicim === 'string' ? r.proje.bicim : '';
+      satir(M.aNeden, taslak ? neden : '');   // D01-3: taslak nedeni kutudan buraya
       satir(M.aPuan, typeof r.puan !== 'number' ? '' : typeof r.esik === 'number' ? f(M.puanDeger, { p: r.puan, e: r.esik }) : r.puan);
       satir(M.aTur, r.tur_max > 0 && r.tur > 0 ? f(M.turDeger, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }) : '');
       satir(M.aGeriTur, Number(r.geri_tur) > 0 ? f(M.geriTurNot, { n: r.geri_tur }) : '');
@@ -593,8 +619,10 @@
       alt.appendChild(yv);
       govde.appendChild(alt);
       oniz = onizleme(r, cv, durumP);
-      bas.focus();
-      duyur(bas.textContent + (neden ? '. ' + neden : ''));   // taslak kutusu dolu eklendi (canlı bölge duyurmaz): neden buradan bir kez okunur
+      G.odak = sa; odakla();   // h2 görünmüyor: odak kartın başlığında (taslak kutusunun başlığında değil)
+      const ozet = taslak ? M.taslakKutu : neden;
+      const nokta = x => (/[.!?…]$/.test(x) ? x : x + '.');   // meta satırı noktasız; duyuru cümle olarak biter
+      duyur(nokta(bas.textContent) + (ozet ? ' ' + nokta(ozet) : ''));   // taslak kutusu dolu eklendi (canlı bölge duyurmaz): durum buradan bir kez okunur
     }
 
     /* AX1 D01-4: "Yeni Pro video" sonucu sessizce silmez. İndirilmemişse ck.onayla sorar (Vazgeç / Yeni video). İndirildiyse onay yok:
