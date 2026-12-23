@@ -12,8 +12,7 @@
 .avp-istem .alan-hata:empty,.avp-istem .alan-hata[hidden]{display:none}
 .avp-not{margin:0;color:var(--ink2);font:var(--t-13)}
 .avp-bekle{display:grid;gap:var(--s2);min-width:0}
-.avp-tur{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);letter-spacing:var(--ck-tr-etiket);text-transform:uppercase}
-.avp-adim{margin:0}
+.avp-tur{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}   /* AX5 Y3 (O7): büyük harf yok, yalnız tur > 0 */
 /* Aşama listesi (p7): Plan › Sahneler › Çizim › İnceleme; durum data-durum ile, etkin aşamada aria-current="step" */
 /* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (hidden) */
 .avp-asamalar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin:0;padding:0;list-style:none;color:var(--ink2);font:var(--t-13)}
@@ -47,10 +46,7 @@
 /* p9 (YOL §18 D01–D03): sabit sonuç kartı (section, açılır panel yok); üst satır nötr rozet (ck-rozet) + ad + süre; taslak nedeni ck-uyari kutusunda */
 /* Geniş ekranda önizleme | İndir + ilerleme + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
 .avp-sonuc{display:grid;gap:var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-.avp-sonuc-bas{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
-.avp-sonuc-neden{margin:0;min-width:0;color:var(--ink2);font:var(--t-14)}
-.avp-sonuc-ad{margin:0;flex:1 1 12rem;min-width:0;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);overflow-wrap:anywhere}
-.avp-sonuc-ek{color:var(--ink2);font:var(--t-13)}
+.avp-sonuc-ad{margin:0;min-width:0;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);overflow-wrap:anywhere}
 .avp-sonuc-izgara{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);align-items:start}
 .avp-sonuc-sag{display:grid;gap:var(--s3);min-width:0;align-content:start}
 .avp-sonuc-arac{margin:0}
@@ -148,3 +144,15 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
   .avp-sonuc :not(.avp-sonuc-arac):not(.avp-sonuc-arac *){scroll-margin-bottom:calc(var(--kontrol) + 3*var(--s2))}
 }
 @media (forced-colors:active) and (max-width:860px){.avp-form>.av-eylem,.avp-sonuc-arac{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet+.av-eylem{border-top:0}}
+/* ---------- AX5 (p16): tek başlık (O5), sonuç başlığı, taslak kutusu, büyük harf yok (2. tur YOL AX5: C05-1, D01-2, D01-3, Y2, Y3) ---------- */
+/* D01-2: başlık satırı sütun: önce tam genişlikte ad (uzun adda rozet ve süre yanında yüzmez, ad sıkışmaz), altında tek meta satırı */
+/* (rozet · süre · kalite notu; 13 px --ink2). Ayraç yalnız görsel (alt metni boş). Odak programla kart başlığına gelir (h2 ekran okuyucuda). */
+.avp-sonuc-bas{display:grid;gap:var(--s1);min-width:0}
+.avp-sonuc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
+.avp-sonuc-meta>*+*::before{content:"·"/"";margin-inline-end:var(--s2);color:var(--ink2)}
+.avp-sonuc-ad:focus{outline:none}
+.avp-sonuc-ad:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* D01-3: taslak kutusu tek cümle; "Notunla geliştir" cümlenin yanında, sığmazsa (390) altına iner. Gövde en az 14rem kalır, düğme metni sıkıştırmaz */
+.avp-uyari.avp-taslak{align-items:center}
+.avp-uyari.avp-taslak>.ck-uyari__govde{flex:1 1 14rem}
+.avp-uyari.avp-taslak>.ck-uyari__eylem{flex-basis:auto;margin-top:0}
