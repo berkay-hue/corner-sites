@@ -457,7 +457,7 @@ test("istemci: rozet metni deneysel + garanti değil, jeton yolu, kanca seçici 
   assert.match(AR, /S\.kancaDegis\(x\.text,k,REELS\)/);
   assert.match(LI, /S\.kancaDegis\(x\.text,k\)/);
   const html = read("../../sites/app.socialmediacorner.co/index.html");
-  assert.match(html, /studyo-kabuk\.js\?v=f30/);
+  assert.match(html, /studyo-kabuk\.js\?v=f31/);
   assert.match(html, /studyo-linkedin\.js\?v=f36/);
 });
 

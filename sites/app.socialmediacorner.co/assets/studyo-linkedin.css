@@ -147,15 +147,17 @@
 #form .st-gonder{gap:var(--s2)}
 #form .st-kvkk{color:var(--ink2)}
 
-/* marka sesi: iki sıkı satır (etiket + seçim · tarayıcı profili + düğme) */
+/* L16 A4-1/A4-2 marka sesi tek kontrol: etiket üstte (öteki alanlar gibi .st-alan/.st-etiket), select tam genişlik, metin 16 px
+   (.st-girdi; kit ★ girdi ≥16, 14 px kısmı atıldı), ok kit .ck-secim'den (.st-girdi dolgusu oku örtmesin). Altta "Tarayıcı profili: <ad> ·
+   Düzenle" yalnız profil varken (smc-ses.js kipYaz); hiç seçenek yokken select gizli, #ses-ac tek btn-cizgi "Marka sesi ekle". */
 #ses-satir{gap:var(--s1b)}
-#ses-satir .ses-secim{gap:var(--s1b) var(--s3)}
-#ses-satir .ses-secim label{flex:none;font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);color:var(--ink)}
-#ses-satir .ses-sec{flex:1 1 160px;min-width:0}
+#ses-satir .ses-secim{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:var(--etiket-ara)}
+#ses-satir .ck-secim>select{width:100%;padding-inline-end:var(--s8)}
 #ses-satir .ses-durum{flex-wrap:nowrap;gap:var(--s1b);min-width:0}
 #ses-satir .ses-durum>[aria-hidden="true"]{display:none}
 #ses-satir .ses-ad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ses-satir #ses-ac{flex:none;margin-left:auto}
+#ses-satir .ses-sec-ozet{flex-basis:auto}
+#ses-satir #ses-ac{flex:none}
 
 /* --- deneme şeridi: büyük kart yerine ince bant --- */
 #icerik #uy-kart{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b) var(--g2);max-width:none;margin:0;padding:var(--s2) var(--lk-tuval);border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--yuzey-2);box-shadow:none}

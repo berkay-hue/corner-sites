@@ -982,6 +982,9 @@ var CIKIS=T('Taslak hâlâ hazırlanıyor. Sayfadan çıkarsan bu sekmede yarıd
 /* Faz 9: örnek veri kipinde (API yok ya da yerel/önizleme + #ornek) çıkış uyarısı ve çıkışta medya kaydı kurulmaz: kaydedilecek
    sunucu taslağı yok, beforeunload dinleyicisi ölçüm turlarında (yeniden yükleme) gereksiz iş ve bfcache engeli olur */
 var ORNEK_KIP=!API||((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname))&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
+/* L16 (L15 eki): Görsel/Video köprü şeridindeki "Eklemeden dön" (studyo-kurgu.js .kr-li-serit) üretim sürerken bu onaydan geçer; kurgu
+   dinleyicisi defaultPrevented gördüğü için işareti silemez. "Onayla" denince işaret burada silinir; "Vazgeç"te dokunulmaz (köprü sürer). */
+function liKopruBitir(a){if(a&&a.closest&&a.closest('.kr-li-serit'))try{sessionStorage.removeItem('studyo-li-donus')}catch(x){}}
 function cikisKur(){
   if(!ORNEK_KIP)window.addEventListener('beforeunload',function(e){if(sayfaMesgul()&&Date.now()>=cikisOnay){e.preventDefault();e.returnValue='';return ''}});
   d.addEventListener('click',function(e){
@@ -995,7 +998,7 @@ function cikisKur(){
     /* tarayıcının yerel onay penceresi yerine ck.onayla (CSP + kit): tıklama durdurulur, onaylanırsa bağlantıya gidilir; ck yoksa beforeunload uyarısı devralır */
     var ck=window.ck;if(!ck||!ck.onayla)return;
     e.preventDefault();if(cikisSoruluyor)return;cikisSoruluyor=true;var hedef=u.href;
-    var O=window.ckOdak;(O&&O.onayDialog?O.onayDialog({metin:CIKIS,donus:[a,'#hesap-dugme']}):ck.onayla({metin:CIKIS})).then(function(ok){cikisSoruluyor=false;if(ok){cikisOnay=Date.now()+3000;location.href=hedef}},function(){cikisSoruluyor=false})},true);
+    var O=window.ckOdak;(O&&O.onayDialog?O.onayDialog({metin:CIKIS,donus:[a,'#hesap-dugme']}):ck.onayla({metin:CIKIS})).then(function(ok){cikisSoruluyor=false;if(ok){cikisOnay=Date.now()+3000;liKopruBitir(a);location.href=hedef}},function(){cikisSoruluyor=false})},true);
   if(ORNEK_KIP)return;
   window.addEventListener('pagehide',medyaHepsi);
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')medyaHepsi()});

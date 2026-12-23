@@ -219,6 +219,7 @@ function kur(){
     else{adEl.removeAttribute('data-sabit');adEl.textContent=var_?'adsız profil':'yok'}
     ac.textContent=var_?'Düzenle':'Ekle';
     if(depoYok&&var_)notYaz(satirNot,DEPO_MSJ,'uyari');
+    if(secEl)kipYaz();/* L16: stüdyo sayfalarında satırın görünümü (tek kontrol) seçiciyle birlikte kurulur */
   }
   function formdan(){
     var o={};o.name=$('#ses-ad-g').value;o.sector=$('#ses-sektor').value;o.audience=$('#ses-kitle').value;
@@ -263,7 +264,7 @@ function kur(){
     $('#ses-baslik').focus();
   }
   function sesKapat(){if(dlg.close){if(dlg.open)dlg.close()}else{dlg.removeAttribute('open');kapandi()}}
-  function kapandi(){adim(false);if(acan&&acan.focus)acan.focus()}
+  function kapandi(){adim(false);var h=odakHedef(acan);if(h&&h.focus)h.focus()}
   /* sektör çipi: profildeki sektör formdaki çipi seçer; change ile künye özeti güncellenir */
   function sektorUygula(p){
     if(!p||!p.sector)return;var form=$('#form');if(!form)return;
@@ -335,7 +336,31 @@ function secDoldur(){
   var hz=hazirlar();if(hz.length){var g=d.createElement('optgroup');g.label=T('Hazır sesler','Preset voices');
     hz.forEach(function(h){if(h&&h.id)g.appendChild(secenek('hazir:'+h.id,dil(h.ad)||h.id))});secEl.appendChild(g)}
   secEl.appendChild(secenek('yok:',T('Yok','None')));
-  secEl.value=secAnahtar(e);if(secEl.value!==secAnahtar(e))secEl.value='yok:';
+  /* L16 A4-1: sonda eylem seçeneği; tarayıcı profili zaten varsa yok (tek profil yuvası: üzerine yazmak yerine satırdaki "Düzenle") */
+  if(!yerelVar())secEl.appendChild(secenek('yeni:',T('Yeni marka sesi ekle…','Add a new brand voice…')));
+  secDeger(e);kipYaz();
+}
+function secDeger(e){e=e||etkin();secEl.value=secAnahtar(e);if(secEl.value!==secAnahtar(e))secEl.value='yok:'}
+/* L16 A4-1 + A4-2: tek kontrol. Anlamlı seçenek (hesap sesi, tarayıcı profili ya da hazır ses) varsa yalnız select; "Tarayıcı profili:
+   <ad> · Düzenle" satırı yalnız profil varken, düğmesi bağlantı görünümünde (btn-metin). Hiç anlamlı seçenek yoksa select gizli,
+   aynı #ses-ac tek btn-cizgi "Marka sesi ekle" olur (dialog#ses'i açar). IG/Reels (#ses-sec yok) eski satırla kalır. */
+var acTarif=null;
+function kipYaz(){
+  var ac=$('#ses-ac');if(!secEl||!ac)return;
+  var sc=secEl.closest('.ses-secim')||secEl.parentNode,dr=ac.closest('.ses-durum'),profil=yerelVar(),
+      bos=!profil&&!hesapDolu(hesap.voice)&&!hazirlar().some(function(h){return h&&h.id}),odakta=d.activeElement===ac;
+  if(acTarif===null)acTarif=ac.getAttribute('aria-describedby')||'';
+  sc.hidden=bos;
+  if(dr){dr.hidden=!(profil||bos);Array.prototype.forEach.call(dr.children,function(x){if(x!==ac)x.hidden=bos})}
+  ac.setAttribute('data-sabit','');/* metin sayfa dilinde yazılır; smc-en.js çevirmesin */
+  if(bos){ac.className='btn btn-cizgi';ac.textContent=T('Marka sesi ekle','Add brand voice');ac.removeAttribute('aria-describedby')}
+  else{ac.className='btn btn-metin btn-kucuk';ac.textContent=T('Düzenle','Edit');if(acTarif)ac.setAttribute('aria-describedby',acTarif)}
+  if(odakta&&dr&&dr.hidden)secEl.focus();
+}
+/* dialog kapanınca odak açan kontrole; o artık gizliyse (profil silindi) satırdaki görünür kontrole */
+function odakHedef(a){
+  function gor(x){return !!(x&&!x.hidden&&!(x.closest&&x.closest('[hidden]')))}
+  if(gor(a))return a;if(!secEl)return a;var ac=$('#ses-ac');return gor(secEl)?secEl:(gor(ac)?ac:a);
 }
 function cipEtiket(form,ad,deger){
   var i=$$('input[name="'+ad+'"]',form).filter(function(x){return x.value===deger})[0];if(!i)return '';
@@ -362,6 +387,9 @@ function secimKur(){
   secDoldur();secUygula();
   secEl.addEventListener('change',function(){
     var v=String(secEl.value||'yok:'),i=v.indexOf(':'),tur=v.slice(0,i),id=v.slice(i+1)||null;
+    /* L16 A4-1: "Yeni marka sesi ekle…" bir ses değil, eylem: seçim kaydedilmez, select önceki değere döner, dialog#ses açılır
+       (odak kapanınca select'e döner; kaydedilirse yukarıdaki submit dinleyicisi yeni profili seçer) */
+    if(tur==='yeni'){secDeger();if(API.ac)API.ac(secEl);return}
     if(TURLER.indexOf(tur)<0)return;secimYaz({tur:tur,id:tur==='hazir'?id:null});secUygula();
   });
   /* dialog kaydı → bu tarayıcıdaki profil seçilir; hesap sesi açıksa sunucuya da yazılır (sessiz) */
