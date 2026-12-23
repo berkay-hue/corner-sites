@@ -114,10 +114,10 @@ test('?v: studyo.css taşıyan TÜM sayfalar (TR + EN) tek ve güncel sürümle 
   assert.ok(sayfalar.length >= 50, sayfalar.length + ' sayfa');
   for (const p of sayfalar) {
     const hepsi = readFileSync(p, 'utf8').match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g) || [];
-    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f33'], p);
+    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f34'], p);
   }
   for (const s of ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', 'gorsel.html', 'en/visual.html', 'video.html', 'en/video.html',
     'instagram-aciklama-uretici.html', 'en/instagram-caption-generator.html', 'reels-kanca-uretici.html', 'en/reels-hook-generator.html', 'seo-analizi.html', 'en/seo-analysis.html']) {
-    assert.ok(oku(s).includes('/assets/studyo.css?v=f33'), s);
+    assert.ok(oku(s).includes('/assets/studyo.css?v=f34'), s);
   }
 });

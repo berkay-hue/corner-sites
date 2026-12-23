@@ -9,7 +9,8 @@
 // - A 1.1 + C02-1: oturum varken derin bağlantı ya da Viral Pro ipucu (smc-viralpro + smc-aivideo; inceleme: bayat smc-viralpro tek başına
 //   yetmez) varsa AI Video iskeleti (aivideo.js iskelet) şeridin hemen ardına etiketsiz şerit yeri (.av-isk-serit: iki .av-isk-sekme) koyar; Viral Pro beklemesinin payı smc-aivideo-sekme.test.mjs'te.
 //   Satır kökün dışında (kök kaymaz); görünürlüğü aivideo.css :has kuralı (şerit gizli + iskelet/bekleme görünür) belirler.
-// ?v: hak-cip.js f27, studyo.css f33, aivideo.js f83→f84, aivideo.css f64→f65 (AX16 üstüne), aivideo-vp-kapi.js p33 (TR + EN, tüm sayfalar).
+// ?v: hak-cip.js f27, studyo.css f32, aivideo.js f83→f84, aivideo.css f64→f65 (AX16 üstüne), aivideo-vp-kapi.js p33 (TR + EN, tüm sayfalar).
+//   Sonraki hatların artışları (ör. studyo.css) yalnız aşağıdaki V tablosunda izlenir.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -241,8 +242,8 @@ test("A 1.1 + C02-1 aivideo.css AX17: şerit yeri ölçüsü şeridin kendisi; y
   assert.equal(/amber|brand|accent|#[0-9a-fA-F]{3,8}\b/i.test(b.replace(/\/\*[^]*?\*\//g, "")), false, "amber/ham renk yok");
 });
 
-test("?v: hak-cip.js f27, studyo.css f33 tüm sayfalarda; aivideo.js f84, aivideo.css f65, aivideo-vp-kapi.js p33 TR + EN; eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f27", "f26", "f25"], "studyo.css": ["f33", "f32", "f31", "f30"], "aivideo.js": ["f84", "f83", "f82", "f81"], "aivideo.css": ["f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p33", "p32", "p31"] };
+test("?v: hak-cip.js, studyo.css tüm sayfalarda; aivideo.js, aivideo.css, aivideo-vp-kapi.js TR + EN güncel (V tablosu); eski sürüm yok", () => {
+  const V = { "hak-cip.js": ["f27", "f26", "f25"], "studyo.css": ["f34", "f33", "f32", "f31", "f30"], "aivideo.js": ["f84", "f83", "f82", "f81"], "aivideo.css": ["f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p33", "p32", "p31"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

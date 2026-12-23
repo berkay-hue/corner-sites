@@ -4,7 +4,7 @@
 //     görünür, "Düzenle" sola yaslı. Kurallar paylaşılan studyo.css'te; studyo-video.css'teki satır içi (etiket solda, 13 px) kurallar kalktı.
 //     IG/Reels (seçici yok) etkilenmez: profil satırı kuralları .ses-secim~ ile sınırlı. smc-ses.js davranışı DEĞİŞMEZ.
 // (2) aivideo-ses.js görünür TR metinlerinde kalan iki düz kesme işareti (YouTube'da, MB'tan) → ’; EN metinler aynı.
-// ?v: studyo.css f33 (tüm sayfalar), studyo-video.css f22 (video TR + EN), aivideo-ses.js f4 (ai-video + editor TR + EN).
+// ?v: studyo.css f34 (tüm sayfalar), studyo-video.css f23 (video TR + EN), aivideo-ses.js f5 (ai-video + editor TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -45,6 +45,7 @@ test("TK1 (1) studyo.css: sütun düzeni, tam genişlik, ok için dolgu; profil 
     ".ses-secim .ck-secim>select{width:100%;padding-inline-end:var(--s8)}",
     ".ses-secim~.ses-durum{flex-wrap:nowrap;gap:var(--s1b);min-width:0}",
     ".ses-secim~.ses-durum .ses-ad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".ses-secim~.ses-durum #ses-etiket{flex:none;white-space:nowrap}", // inceleme 1: uzun adda "Tarayıcı profili:" iki satıra kırılmaz
     ".ses-secim~.ses-durum #ses-ac{flex:none}",
     ".ses-secim~.ses-durum #ses-ac.btn-metin{margin-inline-start:calc(0px - var(--s2b) - 1px)}",
     "@media (max-width:768px){\n  .ses-secim~.ses-durum{flex-wrap:wrap}\n  .ses-secim~.ses-durum .ses-ad{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}\n}",
@@ -90,14 +91,14 @@ test("TK1 (2) aivideo-ses.js: görünür TR metinlerde düz kesme işareti yok (
   for (const [k, v] of en) assert.ok(!v.includes("’"), "EN değişmedi: " + k);
 });
 
-test("TK1 ?v: studyo.css f33 tüm sayfalarda, studyo-video.css f22 video TR + EN, aivideo-ses.js f4 ai-video + editor TR + EN; eski sürüm yok", () => {
+test("TK1 ?v: studyo.css f34 tüm sayfalarda, studyo-video.css f23 video TR + EN, aivideo-ses.js f5 ai-video + editor TR + EN; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const f of readdirSync(d)) { const p = d + "/" + f; if (statSync(p).isDirectory()) { if (!/^(assets|kit|_)/.test(f)) gez(p); } else if (f.endsWith(".html")) html.push(p); } };
   gez(new URL(".", S).pathname.replace(/\/$/, ""));
   const say = { st: 0, vd: 0, av: 0 };
   for (const p of html) {
     const h = readFileSync(p, "utf8");
-    for (const [d, v, a] of [["studyo.css", "f33", "st"], ["studyo-video.css", "f22", "vd"], ["aivideo-ses.js", "f4", "av"]]) {
+    for (const [d, v, a] of [["studyo.css", "f34", "st"], ["studyo-video.css", "f23", "vd"], ["aivideo-ses.js", "f5", "av"]]) {
       const m = h.match(new RegExp(`/assets/${d.replace(/\./g, "\\.")}\\?v=[a-z0-9]+`, "g")) || [];
       if (!m.length) continue;
       assert.deepEqual(m, [`/assets/${d}?v=${v}`], p + " " + d);
@@ -107,6 +108,6 @@ test("TK1 ?v: studyo.css f33 tüm sayfalarda, studyo-video.css f22 video TR + EN
   assert.ok(say.st >= 53, "studyo.css " + say.st);
   assert.equal(say.vd, 2);
   assert.equal(say.av, 4);
-  for (const p of ["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) assert.ok(oku(p).includes('/assets/aivideo-ses.js?v=f4" defer'), p);
-  for (const p of ["video.html", "en/video.html"]) assert.ok(oku(p).includes('/assets/studyo-video.css?v=f22"'), p);
+  for (const p of ["ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) assert.ok(oku(p).includes('/assets/aivideo-ses.js?v=f5" defer'), p);
+  for (const p of ["video.html", "en/video.html"]) assert.ok(oku(p).includes('/assets/studyo-video.css?v=f23"'), p);
 });

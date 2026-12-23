@@ -324,6 +324,7 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .ses-sec-ozet:empty{display:none}
 .ses-secim~.ses-durum{flex-wrap:nowrap;gap:var(--s1b);min-width:0}
 .ses-secim~.ses-durum .ses-ad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ses-secim~.ses-durum #ses-etiket{flex:none;white-space:nowrap}/* uzun profil adında "Tarayıcı profili:" kırılmaz; küçülen yalnız ad (…) */
 .ses-secim~.ses-durum #ses-ac{flex:none}
 .ses-secim~.ses-durum #ses-ac.btn-metin{margin-inline-start:calc(0px - var(--s2b) - 1px)}/* bağlantı görünümü: metin "·" ayracından bir boşluk sonra başlar */
 @media (max-width:768px){
