@@ -178,3 +178,13 @@ test("hak-ek: perm_log yoksa günlüksüz eklenir; gen_usage yoksa 503 not_ready
   assert.equal((await s3.call("POST", "/app/account/delete", { token: tok("M"), body: { password: pw } })).status, 200);
   assert.deepEqual(db3.prepare("SELECT day, key FROM gen_usage ORDER BY day, key").all().map(x => `${x.day}|${x.key}`), [`${TODAY}|u:2`, "vg_ek|u:3"]);
 });
+
+test("/auth/me: yönetici hesabında yonetici:true ve deneme alanı yok (menü 'Sınırsız · yönetici'); üyede alan yok", async () => {
+  const db = freshDb();
+  db.prepare("UPDATE users SET plan = 'demo', created_at = '2020-01-01 00:00:00' WHERE id IN (1, 2)").run();
+  const { call } = setup(db);
+  const a = (await call("GET", "/auth/me", { token: tok("A") })).body.user;
+  assert.deepEqual([a.plan, a.yonetici, a.trial_ended, a.trial_ends_at, a.admin], ["demo", true, undefined, undefined, true]);
+  const m = (await call("GET", "/auth/me", { token: tok("M") })).body.user;
+  assert.deepEqual([m.plan, m.yonetici, m.trial_ended], ["demo", undefined, true]);
+});

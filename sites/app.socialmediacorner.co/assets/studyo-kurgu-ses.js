@@ -117,6 +117,8 @@ function sesPanelKur(){
 function sesHakYaz(){
   if(!ctx.R.sesHak)return;
   var s=sesHakBilgi();
+  /* 23.12 yönetici (sunucu limit null + sinirsiz) */
+  if(s&&s.limit==null&&s.sinirsiz===true){ctx.R.sesHak.textContent=T('Seslendirme: sınırsız · yönetici','Voiceover: unlimited · admin');ctx.R.sesHak.hidden=false;return}
   if(!s||typeof s.limit!=='number'){ctx.R.sesHak.hidden=true;ctx.R.sesHak.textContent='';return}
   var ana=Math.max(0,s.limit-(s.used||0)),ek=s.ek||0;
   /* F10: planında seslendirme yoksa (demo/ücretsiz, limit 0) "0/0 hak" yerine planı söyle */

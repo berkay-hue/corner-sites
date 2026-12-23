@@ -26,15 +26,15 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f23">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f17">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-admin.css?v=f21">
+<link rel="stylesheet" href="/assets/smc-admin.css?v=f22">
 <script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>
 <script src="/assets/aivideo-pro.js?v=p2" defer></script>
 <script src="/assets/aivideo-gorsel-dil.js?v=f1" defer></script>
 <script src="/assets/aivideo-puan-etiket.js?v=f1" defer></script>
-<script src="/assets/smc-admin.js?v=a45" defer></script>
-<script src="/assets/smc-hesap.js?v=f32" defer></script>
-<script src="/assets/ust-hesap.js?v=f25" defer></script>
-<script src="/assets/hak-cip.js?v=f19" defer></script>
+<script src="/assets/smc-admin.js?v=a46" defer></script>
+<script src="/assets/smc-hesap.js?v=f33" defer></script>
+<script src="/assets/ust-hesap.js?v=f26" defer></script>
+<script src="/assets/hak-cip.js?v=f20" defer></script>
 </head>
 <body class="hs-govde" data-sayfa="admin" data-korumali>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -92,7 +92,7 @@
           <div class="ad-bolum"><h2>Bu ay üretim (<span id="ad-ay"></span>)</h2><div id="ad-ay-tablo"></div></div>
           <div class="ad-bolum"><h2>Plan değişiklikleri</h2><div id="ad-planlog"></div></div>
           <div class="ad-bolum ad-bolum-tam"><h2>Son 30 gün üretim (tüm ziyaretçiler)</h2><div id="ad-gunluk"></div></div>
-          <div class="ad-bolum"><h2>Ek seslendirme hakları</h2><div id="ad-seslog"></div></div>
+          <div class="ad-bolum ad-bolum-tam"><h2>Ek haklar</h2><div id="ad-seslog"></div></div>
           <div class="ad-bolum"><h2>Form silmeleri</h2><div id="ad-dellog"></div></div>
           <div class="ad-bolum ad-bolum-tam"><h2>IP yasakları</h2><div id="ad-ipban"></div></div>
         </div>
@@ -152,6 +152,42 @@
           <div class="ck-modal__ayak">
             <button type="button" class="btn btn-cizgi" id="ses-vazgec" data-ck-modal-kapat>Vazgeç</button>
             <button type="submit" class="btn btn-cizgi">Ekle</button>
+          </div>
+        </form>
+        </dialog>
+        <dialog class="ck-modal ck-diyalog adm-dlg" id="dlg-hak" aria-labelledby="hak-baslik">
+        <form class="ck-modal__ic" id="f-hak" novalidate>
+          <div class="ck-modal__bas"><h2 class="ck-modal__baslik" id="hak-baslik" tabindex="-1">Ek hak ver</h2></div>
+          <div class="ck-modal__govde">
+          <p class="ince"><span>Kullanıcı:</span> <span id="hak-kim" class="kullanici"></span></p>
+          <div class="ad-hak-tur-k">
+            <span class="etiket" id="hak-tur-etiket">Hak türü</span>
+            <div class="ck-seg ck-seg--tam ad-hak-tur" role="radiogroup" aria-labelledby="hak-tur-etiket" id="hak-tur">
+              <button type="button" role="radio" aria-checked="true" data-deger="vg">Kısa video ve görsel</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="lb">LinkedIn ve blog</button>
+            </div>
+          </div>
+          <p class="ince" id="hak-durum"></p>
+          <div class="ad-plan-alanlar">
+            <div class="alan-k">
+              <label class="etiket" for="hak-n">Eklenecek hak</label>
+              <input class="kutu" id="hak-n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-describedby="hak-not">
+            </div>
+          </div>
+          <div class="ad-ses-hizli" role="group" aria-label="Hızlı seçim">
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-hak-n="10">+10</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-hak-n="50">+50</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-hak-n="100">+100</button>
+          </div>
+          <p class="ince" id="hak-not" aria-live="polite"></p>
+          <p class="ad-hata" id="hak-hata" role="alert"></p>
+          <div class="ad-hak-sifir" id="hak-sifir-k" hidden>
+            <button type="button" class="btn btn-tehlike btn-kucuk" id="hak-sifir">Ek bakiyeyi sıfırla</button>
+          </div>
+          </div>
+          <div class="ck-modal__ayak">
+            <button type="button" class="btn btn-cizgi" id="hak-vazgec" data-ck-modal-kapat>Vazgeç</button>
+            <button type="submit" class="btn btn-ana" data-birincil>Hak ekle</button>
           </div>
         </form>
         </dialog>

@@ -644,6 +644,8 @@ const me = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, lang: u
 // A15 /auth/me plan alanları (yalnız smc çağırır): plan sütunu yoksa boş; demo'da deneme bitişi + bitti mi
 const planOut = u => {
   const P = planLimits(u);
+  // 23.12 yönetici (oturum sorgusundaki _yonetici): deneme alanları yok, yonetici:true (menüde "Sınırsız · yönetici")
+  if (P?.yonetici) return { plan: P.plan, yonetici: true };
   return P ? { plan: P.plan, ...(P.plan === "demo" && { trial_ends_at: P.trial_ends_at, trial_ended: P.trial_ended }) } : {};
 };
 

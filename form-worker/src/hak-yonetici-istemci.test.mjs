@@ -1,0 +1,206 @@
+// node --test src/hak-yonetici-istemci.test.mjs — 23.12 yönetici (sınırsız) + ek hak istemci göstergeleri (TR + EN):
+// hak-cip.js hap/balon/form altı (küçük sahte DOM'da çalıştırılır), aivideo-viral.js sinirsizMi, smc-admin.js hücre metinleri ve
+// "Hak ekle" diyaloğu, rakip-radar.js limAl, cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / studyo-kurgu-ses.js
+// metin denetimi, ?v ve /auth/me yonetici alanı.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import vm from "node:vm";
+
+const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+const oku = p => readFileSync(new URL(p, S), "utf8");
+
+/* ---- küçük sahte DOM (yalnız hak-cip.js'in kullandığı yüzey) ---- */
+function ogeYap(id) {
+  const o = {
+    id, hidden: false, children: [], attrs: {}, _text: "", parentNode: null, className: "",
+    classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, contains(c) { return this._s.has(c); }, toggle(c, on) { if (on ?? !this._s.has(c)) this._s.add(c); else this._s.delete(c); } },
+    setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; }, removeAttribute(k) { delete this.attrs[k]; },
+    addEventListener() {}, contains(x) { return x === this; }, querySelector() { return null; }, matches() { return false; },
+    appendChild(c) { this.children.push(c); c.parentNode = this; return c; }, insertBefore(c) { return this.appendChild(c); },
+    get textContent() { return this._text + this.children.map(c => (c.nodeType === 3 ? c.data : c.tagName === "BR" ? "\n" : c.textContent)).join(""); },
+    set textContent(v) { this._text = String(v); this.children = []; },
+  };
+  return o;
+}
+function hakCip(lang) {
+  const ogeler = { "hak-k": ogeYap("hak-k"), hak: ogeYap("hak"), "hak-yazi": ogeYap("hak-yazi"), "hak-balon": ogeYap("hak-balon") };
+  const document = {
+    documentElement: { lang }, body: {}, activeElement: null,
+    getElementById: id => ogeler[id] || null,
+    querySelector: s => (s.includes("studyo-kabuk.js") ? {} : null),
+    querySelectorAll: () => [],
+    createElement: t => Object.assign(ogeYap(), { tagName: t.toUpperCase() }),
+    createTextNode: data => ({ nodeType: 3, data }),
+    addEventListener() {}, dispatchEvent() {},
+  };
+  const window = { document, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail; } } };
+  const ctx = { window, document, location: { hostname: "app.socialmediacorner.co", hash: "" }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: () => null }, setTimeout, Date, Math, JSON, CustomEvent: window.CustomEvent, Intl };
+  vm.runInNewContext(oku("assets/hak-cip.js"), ctx);
+  return { H: window.smcHak, o: ogeler };
+}
+const AY = (lb, vg) => ({ linkedin_blog: lb, video_gorsel: vg });
+
+test("hak-cip.js: yönetici (unlimited+yonetici, limit null) → hap 'Sınırsız · yönetici' / 'Unlimited · admin', balon genel kapasite notu, 1e6 sayısı yazılmaz", () => {
+  for (const [lang, hap, not, satir] of [["tr", "Sınırsız · yönetici", "genel günlük kapasite yine geçerli", "Video+Görsel: Sınırsız · yönetici"],
+    ["en", "Unlimited · admin", "shared daily capacity still applies", "Video+Visual: Unlimited · admin"]]) {
+    const { H, o } = hakCip(lang);
+    H.yaz({ left: 1e6, cap: 1e6, plan: "enterprise", yonetici: true, tur: "video_gorsel",
+      ay: AY({ used: 4, limit: null, ek: 0, sinirsiz: true }, { used: 338, limit: null, ek: 0, sinirsiz: true }),
+      ses: { limit: null, used: 0, ek: 0, kalan: 1e6, sinirsiz: true } });
+    assert.ok(o["hak-yazi"].textContent.startsWith(hap), o["hak-yazi"].textContent);
+    const b = o["hak-balon"].textContent;
+    assert.ok(b.includes(not), b);
+    assert.ok(b.includes(satir), b);
+    assert.ok(!/1000000|1e6|338\/|\/100/.test(o["hak-yazi"].textContent + b), b);
+    assert.equal(o.hak.getAttribute("data-hak"), "2");
+  }
+});
+
+test("hak-cip.js: yönetici + genel tavan dolu (sc global) → yine 'Bugünlük kapalı' (genel tavan istemcide de görünür)", () => {
+  const { H, o } = hakCip("tr");
+  H.yaz({ left: 0, cap: 1e6, plan: "enterprise", yonetici: true, sc: "global", dv: { global: { b: "Bugünlük kapasite doldu." } }, tur: "linkedin_blog", ay: AY({ used: 1, limit: null, sinirsiz: true }) });
+  assert.equal(o["hak-yazi"].textContent, "Bugünlük kapalı");
+});
+
+test("hak-cip.js: ek hak → 'Bu ay 0/12 · +5 ek' (EN '0/12 left · +5 extra'), hak kalanı plan + ek, bitti/Planları gör yok", () => {
+  for (const [lang, hap, sat] of [["tr", "Bu ay 0/12 · +5 ek", "Video+Görsel: 0/12 kaldı · +5 ek"], ["en", "0/12 left · +5 extra", "Video+Visual: 0/12 left · +5 extra"]]) {
+    const { H, o } = hakCip(lang);
+    H.yaz({ left: 5, cap: 1000, plan: "pro", tur: "video_gorsel", ay: AY({ used: 3, limit: 40 }, { used: 12, limit: 12, ek: 5 }) });
+    assert.ok(o["hak-yazi"].textContent.startsWith(hap), o["hak-yazi"].textContent);
+    assert.ok(o["hak-balon"].textContent.includes(sat), o["hak-balon"].textContent);
+    assert.equal(o.hak.getAttribute("data-hak"), "2");
+  }
+  // ek yokken metin eskisiyle aynı
+  const { H, o } = hakCip("tr");
+  H.yaz({ left: 9, cap: 1000, plan: "pro", tur: "video_gorsel", ay: AY({ used: 3, limit: 40 }, { used: 3, limit: 12 }) });
+  assert.ok(o["hak-yazi"].textContent.startsWith("Bu ay 9/12 kaldı"), o["hak-yazi"].textContent);
+});
+
+test("hak-cip.js durumAl: yönetici yalnız unlimited ve yonetici birlikte true iken; left 1e6 korunur (month limit null daraltmaz)", () => {
+  const src = oku("assets/hak-cip.js");
+  assert.ok(src.includes("yonetici:r.yonetici===true&&r.unlimited===true"));
+  assert.ok(src.includes("if(a.sinirsiz===true&&a.limit==null)return {kalan:1e6,pk:1e6,ek:0,limit:null,ad:AD[tur],yon:true};"));
+  assert.ok(!src.includes("generate.js yönetimi muaf tutmaz"), "eski yorum güncellendi");
+});
+
+test("aivideo-viral.js sinirsizMi: yalnız kilitsiz + sinirsiz; yöneticide paket kartı ve 'Hak al' yok; kilitli (demo) kural aynı", () => {
+  const AV = createRequire(import.meta.url)("../../sites/app.socialmediacorner.co/assets/aivideo-viral.js");
+  const q = v => ({ plan: "enterprise", aivideo_kredi: { viral: v } });
+  assert.equal(AV.sinirsizMi(q({ dahil_kalan: 0, paket_kalan: 0, sinirsiz: true })), true);
+  assert.equal(AV.sinirsizMi(q({ dahil_kalan: 0, paket_kalan: 0, sinirsiz: true, kilitli: true })), false);
+  assert.equal(AV.sinirsizMi(q({ dahil_kalan: 0, paket_kalan: 0 })), false);
+  assert.equal(AV.gosterilsinMi(q({ dahil_kalan: 0, paket_kalan: 0, sinirsiz: true })), false, "yöneticiye satın alma kartı yok");
+  assert.equal(AV.gosterilsinMi(q({ dahil_kalan: 0, paket_kalan: 0 })), true, "yönetici olmayan aynen");
+  const src = oku("assets/aivideo-viral.js");
+  assert.ok(src.includes("'Viral: unlimited · admin' : 'Viral: sınırsız · yönetici'"));
+});
+
+/* ---- smc-admin.js: hücre metni (işlevler dosyadan çıkarılıp çalıştırılır) ---- */
+const ADM = oku("assets/smc-admin.js");
+function admFn() {
+  const al = ad => { const i = ADM.indexOf(`function ${ad}(`); assert.ok(i >= 0, ad); let d = 0, j = ADM.indexOf("{", i); for (; j < ADM.length; j++) { if (ADM[j] === "{") d++; else if (ADM[j] === "}" && !--d) break; } return ADM.slice(i, j + 1); };
+  return new Function(["sayi", "kota", "ekSay", "kotaU", "sesMetin"].map(al).join("\n") + "\nreturn {kotaU, sesMetin};")();
+}
+
+test("smc-admin.js: hücre '338/100 · +5 ek', ek 0'da eski metin, yönetici satırı 'Sınırsız · yönetici · bu ay N', demo 'bu ay' eki kalır", () => {
+  const { kotaU, sesMetin } = admFn();
+  const u = { plan: "enterprise", limits: { video_gorsel: 100, linkedin_blog: 100 }, month: { video_gorsel: 338, linkedin_blog: 2 }, ek: { video_gorsel: 5, linkedin_blog: 0 } };
+  assert.equal(kotaU(u, "video_gorsel"), "338 / 100 · +5 ek");
+  assert.equal(kotaU(u, "linkedin_blog"), "2 / 100");
+  assert.equal(kotaU({ ...u, ek: undefined }, "video_gorsel"), "338 / 100");
+  assert.equal(kotaU({ ...u, yonetici: true }, "video_gorsel"), "Sınırsız · yönetici · bu ay 338");
+  assert.equal(kotaU({ ...u, plan: "demo", limits: { video_gorsel: 1 }, month: { video_gorsel: 1 }, ek: { video_gorsel: 2 } }, "video_gorsel"), "1 / 1 · +2 ek · bu ay");
+  assert.equal(sesMetin({ yonetici: true, ses: { used_month: 3, extra: 0, limit_month: 6 } }), "Sınırsız · yönetici");
+  assert.equal(sesMetin({ ses: { used_month: 2, extra: 6, limit_month: 6 } }), "2/6 · +6 ek");
+});
+
+test("smc-admin.js 'Hak ekle': düğme sözleşmesi, uçlar, doğrulama 1..1000, iki basışlı sıfırlama, imza ek/yonetici içerir, yalnız textContent", () => {
+  assert.ok(ADM.includes("var b=el('button','btn btn-cizgi btn-kucuk','Hak ekle');"));
+  assert.ok(ADM.includes("b.setAttribute('data-hak-ac',String(u.id));b.setAttribute('data-hak-tur',tur);"));
+  assert.ok(ADM.includes("'Hak ekle: '+u.email+' — '+TUR_AD[tur]"));
+  assert.ok(ADM.includes("var k=TUR_K[tur],m=kotaU(u,k);if(u.yonetici)return m;"), "yönetici satırında düğme yok");
+  assert.ok(ADM.includes("istek('/app/admin/'+encodeURIComponent(id)+'/hak-ek','POST',{tur:tur,n:n})"));
+  assert.ok(ADM.includes("istek('/app/admin/'+encodeURIComponent(id)+'/hak-ek-sifirla','POST',{tur:tur})"));
+  assert.ok(ADM.includes("Number.isInteger(n)&&n>=1&&n<=1000?n:null"));
+  assert.ok(ADM.includes("bad_n:'1 ile 1000 arasında tam sayı gir"));
+  assert.ok(ADM.includes("bad_tur:'Geçersiz hak türü.'"));
+  assert.ok(ADM.includes("hSif.textContent='Emin misin?'"));
+  assert.ok(/function imza\(u\)\{return JSON\.stringify\(\[[^\]]*u\.yonetici[^\]]*u\.month,u\.ek,/.test(ADM));
+  assert.ok(ADM.includes("j.hak_log||j.ses_log||[]"), "özet: hak_log, eski sunucuda ses_log");
+  assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty|removeProperty)/.test(ADM), "HTML dizgisi / satır içi stil yok");
+});
+
+test("admin.html #dlg-hak: kit dialog, ck-seg radyo grubu, 16 px kutu (min 1 max 1000), hızlı +10/+50/+100, aria-live not, role=alert hata, btn-ana birincil, btn-tehlike sıfırla; 'Ek haklar' bölümü", () => {
+  const h = oku("hesap/admin.html");
+  const i = h.indexOf('<dialog class="ck-modal ck-diyalog adm-dlg" id="dlg-hak" aria-labelledby="hak-baslik">'), j = h.indexOf("</dialog>", i);
+  assert.ok(i > 0 && j > i);
+  const D = h.slice(i, j);
+  assert.ok(D.includes('<div class="ck-seg ck-seg--tam ad-hak-tur" role="radiogroup" aria-labelledby="hak-tur-etiket" id="hak-tur">'));
+  assert.ok(D.includes('<button type="button" role="radio" aria-checked="true" data-deger="vg">Kısa video ve görsel</button>'));
+  assert.ok(D.includes('<button type="button" role="radio" aria-checked="false" data-deger="lb">LinkedIn ve blog</button>'));
+  assert.ok(D.includes('<input class="kutu" id="hak-n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-describedby="hak-not">'));
+  for (const n of [10, 50, 100]) assert.ok(D.includes(`data-hak-n="${n}">+${n}</button>`));
+  assert.ok(D.includes('<p class="ince" id="hak-not" aria-live="polite"></p>'));
+  assert.ok(D.includes('<p class="ad-hata" id="hak-hata" role="alert"></p>'));
+  assert.ok(D.includes('<button type="submit" class="btn btn-ana" data-birincil>Hak ekle</button>'));
+  assert.ok(D.includes('<button type="button" class="btn btn-tehlike btn-kucuk" id="hak-sifir">Ek bakiyeyi sıfırla</button>'));
+  assert.ok(!/style=/.test(D));
+  assert.ok(h.includes('<div class="ad-bolum ad-bolum-tam"><h2>Ek haklar</h2><div id="ad-seslog"></div></div>'));
+  assert.ok(!h.includes("Ek seslendirme hakları</h2>"));
+  const css = oku("assets/smc-admin.css");
+  assert.ok(css.includes(".adm-dlg .ad-hak-tur>[role=\"radio\"]{min-height:var(--hedef,var(--dokunma));"), "radyo 44 px");
+});
+
+test("rakip-radar.js limAl: max null + sinirsiz → 1e6 (dolu sayılmaz) ve sayaç 'Sınırsız · yönetici' / 'Unlimited · admin'", () => {
+  const R = oku("assets/rakip-radar.js");
+  const i = R.indexOf("function limAl("), j = R.indexOf("\n", i);
+  const limAl = new Function(R.slice(i, j) + "\nreturn limAl;")();
+  assert.deepEqual(limAl({ limits: { max: null, used: 7, plan: "enterprise", sinirsiz: true } }), { max: 1e6, used: 7, plan: "enterprise", sinirsiz: true });
+  assert.deepEqual(limAl({ limits: { max: 5, used: 1 } }), { max: 5, used: 1 });
+  assert.ok(R.includes("L(u+' firma takipte · Sınırsız · yönetici',u+' companies tracked · Unlimited · admin')"));
+  assert.ok(R.includes("sinirsiz:x.sinirsiz===true}"));
+});
+
+test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / studyo-kurgu-ses.js: yönetici ve ek hak metinleri (TR + EN)", () => {
+  const C = oku("assets/cms.js");
+  assert.ok(C.includes("limits:{sites:lim.sinirsiz===true?1e6:+lim.sites||0"));
+  assert.ok(C.includes("kilit:lim.sinirsiz!==true&&("));
+  assert.ok(C.includes("lb_limit:kota.sinirsiz===true?0:(+kota.lb_limit||0)+(+kota.lb_ek>0?+kota.lb_ek:0)"));
+  assert.ok(C.includes("L('Sınırsız · yönetici','Unlimited · admin')"));
+  const H = oku("assets/smc-hesap.js");
+  assert.ok(H.includes('"Sınırsız · yönetici":"Unlimited · admin"'));
+  assert.ok(H.includes("var yon=ay.limit==null&&ay.sinirsiz===true;"));
+  assert.ok(H.includes("if(ekA)ust.appendChild(el('span','ince',t('+{e} ek hak',{e:ekA})))"));
+  const K = oku("assets/studyo-kabuk.js");
+  assert.ok(K.includes("D.yonetici=r.yonetici===true&&r.unlimited===true"));
+  assert.ok(K.includes("return {kalan:Math.max(0,a.limit-a.used)+ek,limit:a.limit,ek:ek}"));
+  assert.ok(K.includes("T('Yönetici hesabı: kullanıcı sınırı yok.','Admin account: no per-user limit.')"));
+  const A = oku("assets/aivideo.js");
+  assert.ok(A.includes("KALAN={ay:ay,gun:gun,yon:k.sinirsiz===true}"));
+  assert.ok(A.includes("KALAN.yon?T(' · Sınırsız · yönetici',' · Unlimited · admin')"));
+  assert.ok(oku("assets/ust-hesap.js").includes("if(u.yonetici===true)m+=' · '+T('Sınırsız · yönetici','Unlimited · admin');"));
+  assert.ok(oku("assets/studyo-kurgu-ses.js").includes("T('Seslendirme: sınırsız · yönetici','Voiceover: unlimited · admin')"));
+});
+
+test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
+  const V = { "hak-cip.js": ["f20", "f19"], "studyo-kabuk.js": ["f24", "f23"], "smc-hesap.js": ["f33", "f32"], "aivideo.js": ["f71", "f70"], "aivideo-viral.js": ["f9", "f8"],
+    "cms.js": ["f16", "f15"], "rakip-radar.js": ["f4", "f3"], "studyo-kurgu-ses.js": ["f4", "f3"], "ust-hesap.js": ["f26", "f25"], "smc-admin.js": ["a46", "a45"], "smc-admin.css": ["f22", "f21"] };
+  const html = [];
+  const gez = d => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
+  gez("");
+  const say = {};
+  for (const p of html) {
+    const h = oku(p);
+    for (const [f, [yeni, eski]] of Object.entries(V)) {
+      const re = v => new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=${v}"`, "g");
+      assert.equal((h.match(re(eski)) || []).length, 0, `${p}: ${f}?v=${eski}`);
+      say[f] = (say[f] || 0) + (h.match(re(yeni)) || []).length;
+      assert.equal((h.match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=`, "g")) || []).length, (h.match(re(yeni)) || []).length, `${p}: ${f} tek sürüm`);
+    }
+  }
+  for (const f of Object.keys(V)) assert.ok(say[f] > 0, f);
+  assert.ok(say["hak-cip.js"] >= 40 && say["ust-hesap.js"] >= 40, JSON.stringify(say));
+});

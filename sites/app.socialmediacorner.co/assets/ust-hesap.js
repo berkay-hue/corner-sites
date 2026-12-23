@@ -434,7 +434,9 @@ function planBas(u){
   $$('#hesap-menu .smc-plan').forEach(function(x){x.parentNode.removeChild(x)});
   if(!kim||!p||typeof p!=='string')return;
   var m=(PLAN_AD[p]||p)+' plan';
-  if(p==='demo'){
+  /* 23.12 yönetici hesabı: kullanıcı sınırı yok; "Deneme bitti" yazılmaz */
+  if(u.yonetici===true)m+=' · '+T('Sınırsız · yönetici','Unlimited · admin');
+  else if(p==='demo'){
     if(u.trial_ended===true)m=T('Deneme süresi bitti','Trial ended');
     else{var t=Date.parse(u.trial_ends_at||''),n=isNaN(t)?0:Math.max(1,Math.ceil((t-Date.now())/864e5));
       if(n)m+=' · '+T(n+' gün deneme kaldı',n+(n===1?' trial day left':' trial days left'))}

@@ -55,10 +55,12 @@
   /* bakiye(quota) → dahil + paket Viral hakkı ya da null (alan yok / bozuk) */
   function bakiye(q) {
     var v = q && q.aivideo_kredi && q.aivideo_kredi.viral;
-    if (!q || q.plan === 'demo' || !v || typeof v !== 'object' || v.kilitli === true) return null;
+    if (!q || q.plan === 'demo' || !v || typeof v !== 'object' || v.kilitli === true || v.sinirsiz === true) return null;
     var a = sayi(v.dahil_kalan), b = sayi(v.paket_kalan);
     return a !== null && b !== null ? a + b : null;
   }
+  /* 23.12 sinirsizMi(quota) → yönetici hesabı (sunucu viral.sinirsiz, kilit kuralı aynı): bakiye null → paket kartı ve "Hak al" yok */
+  function sinirsizMi(q) { var v = q && q.aivideo_kredi && q.aivideo_kredi.viral; return !!v && typeof v === 'object' && v.kilitli !== true && v.sinirsiz === true; }
   /* gosterilsinMi(quota) → true: viral alanı var, kilitli değil (demo / biten deneme hariç tüm planlar) ve dahil+paket = 0 */
   function gosterilsinMi(q) { return bakiye(q) === 0; }
   /* satinAl(quota) → { paket:[…], ek:bool, para:[…] } ya da null (ödeme kapalı → iletişim yedeği) */
@@ -161,8 +163,9 @@
     /* F18-14: bakiye > 0 iken "Hak al" (paket seçimi ödeme sayfasında); quota gelince HA_YAZ ile açılır */
     var hk = d.createElement('p'); hk.className = 'ipucu av-viral-al-k'; hk.hidden = true;
     var ha = d.createElement('a'); ha.id = 'av-viral-al'; ha.href = odemeYolu(en, 'urun=paket'); ha.textContent = METIN[en ? 'en' : 'tr'].hakAl;
-    hk.appendChild(ha); kok.appendChild(hk);
-    var hy = function (q) { hk.hidden = !hakAlGoster(q); };
+    var hs = d.createElement('span'); hs.hidden = true; hs.textContent = en ? 'Viral: unlimited · admin' : 'Viral: sınırsız · yönetici';
+    hk.appendChild(ha); hk.appendChild(hs); kok.appendChild(hk);
+    var hy = function (q) { var sz = sinirsizMi(q); ha.hidden = sz; hs.hidden = !sz; hk.hidden = !sz && !hakAlGoster(q); };
     HA_YAZ = HA_YAZ.filter(function (f) { return f.kok.isConnected !== false; });
     hy.kok = kok; HA_YAZ.push(hy); if (SON_Q) hy(SON_Q);
     /* viral(): F15 üretim kilidi kutuyu disabled yapar; seçim kilitte de okunur (gönderimde kilit gövdeden önce kurulur) */
@@ -292,7 +295,7 @@
     if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', bas); else bas();
   }
   return { METIN: METIN, FIYAT: FIYAT, gosterilsinMi: gosterilsinMi, baglanti: baglanti, tanitimKoku: tanitimKoku, kart: kart, calistir: calistir,
-    satinAl: satinAl, hakAlGoster: hakAlGoster, secenekler: secenekler, odemeYolu: odemeYolu, donus: donus,
+    satinAl: satinAl, hakAlGoster: hakAlGoster, sinirsizMi: sinirsizMi, secenekler: secenekler, odemeYolu: odemeYolu, donus: donus,
     KIP_METIN: KIP_METIN, kipGoster: kipGoster, kipAnahtar: kipAnahtar, kancaAl: kancaAl, filmIsle: filmIsle, kancaDegistir: kancaDegistir,
     kancaDugme: kancaDugme, hata: hata, quotaAl: quotaAl };
 });

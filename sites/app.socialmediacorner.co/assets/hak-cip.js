@@ -23,15 +23,21 @@ var SON=null;
 function yenMetin(reset){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!reset)return g;var dk=Math.max(1,Math.round((Date.parse(reset)-Date.now())/6e4));if(!isFinite(dk))return g;
   return g+T(', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra',', in about '+Math.floor(dk/60)+' h '+(dk%60)+' min')}
 function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
-/* E1: plan_limits ≥ 1e6 (enterprise gibi) sınırsız sayılır; sayı yerine "Sınırsız" yazılır. Yönetim hesabının AI Video
-   sınırsızlığı burada değil, aivideo.js cipYaz'da (aivideo_kalan.gun ≥ 1e5) gösterilir; generate.js yönetimi muaf tutmaz */
+/* E1: plan_limits ≥ 1e6 (enterprise gibi) sınırsız sayılır; sayı yerine "Sınırsız" yazılır.
+   23.12: yönetici hesabı (sunucu user_perms 'admin') kullanıcı başı sınırlardan muaf; /gen/quota unlimited/yonetici:true ve
+   month.X {limit:null, sinirsiz:true} döner → "Sınırsız · yönetici". Ek hak (panelden) month.X.ek: kalan = plan kalanı + ek */
 function sinirsiz(n){return typeof n==='number'&&n>=1e6}
-function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;return {kalan:Math.max(0,a.limit-a.used),limit:a.limit,ad:AD[tur]}}
+var YON=T('Sınırsız · yönetici','Unlimited · admin');
+function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.used!=='number')return null;
+  if(a.sinirsiz===true&&a.limit==null)return {kalan:1e6,pk:1e6,ek:0,limit:null,ad:AD[tur],yon:true};
+  if(typeof a.limit!=='number')return null;
+  var ek=typeof a.ek==='number'&&a.ek>0?a.ek:0,pk=Math.max(0,a.limit-a.used);return {kalan:pk+ek,pk:pk,ek:ek,limit:a.limit,ad:AD[tur]}}
 /* balon satırları: iki tür + seslendirme (studyo-kurgu.js sesHakYaz ile aynı metin) */
 function satirlar(st){var s=[];
   ['linkedin_blog','video_gorsel'].forEach(function(t){var a=ayAl(st.ay,t);if(!a)return;
-    s.push(a.limit===0?T(a.ad+': planınıza dahil değil',a.ad+': not in your plan'):sinirsiz(a.limit)?T(a.ad+': sınırsız',a.ad+': unlimited'):T(a.ad+': '+a.kalan+'/'+a.limit+' kaldı',a.ad+': '+a.kalan+'/'+a.limit+' left'))});
-  var v=st.ses;if(v&&typeof v.limit==='number'){var ana=Math.max(0,v.limit-(v.used||0)),ek=v.ek||0;
+    s.push(a.yon?a.ad+': '+YON:a.limit===0&&!a.ek?T(a.ad+': planınıza dahil değil',a.ad+': not in your plan'):sinirsiz(a.limit)?T(a.ad+': sınırsız',a.ad+': unlimited'):T(a.ad+': '+a.pk+'/'+a.limit+' kaldı',a.ad+': '+a.pk+'/'+a.limit+' left')+(a.ek?T(' · +'+a.ek+' ek',' · +'+a.ek+' extra'):''))});
+  var v=st.ses;if(v&&v.sinirsiz===true&&v.limit==null)s.push(T('Seslendirme: sınırsız · yönetici','Voiceover: unlimited · admin'));
+  else if(v&&typeof v.limit==='number'){var ana=Math.max(0,v.limit-(v.used||0)),ek=v.ek||0;
     s.push(v.limit===0&&!ek?T('Seslendirme Basic ve Pro planlarda · ses örnekleri ücretsiz','Voiceover comes with Basic and Pro · voice samples are free'):
       T('Bu ay: '+ana+'/'+v.limit+' seslendirme hakkı'+(ek?' · Ek: '+ek:''),'This month: '+ana+'/'+v.limit+' voiceover credits'+(ek?' · Extra: '+ek:'')))}
   return s}
@@ -62,7 +68,8 @@ function formAltCiz(e,st){
   if(sc&&(v=DV[sc])){m=v.b||v.h||'';bag=/^(plan|demo|deneme)$/.test(sc);if(sc==='plan'&&st.plan!=='demo'){var t0=tarihMetin(ayYenile());if(t0)m+=' '+T(t0+' tarihinde yenilenir.','Renews on '+t0+'.')}}
   else if(st.dBitti){v=DV.deneme||YEDEK.deneme;m=v.b;bag=true}
   else if(st.bel||L==null||!st.plan||st.plan==='anon'){e.hidden=true;e.textContent='';return}
-  else if(ay&&ay.limit===0){m=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.');bag=true}
+  else if(st.yonetici||ay&&ay.yon){m=T('Yönetici hesabı: sınırsız.','Admin account: unlimited.')}
+  else if(ay&&ay.limit===0&&!ay.ek){m=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.');bag=true}
   else{n=ay?ay.kalan:Math.max(0,L);
     if(ay?sinirsiz(ay.limit):sinirsiz(n))m=T('Bu ay hakkınız sınırsız.','Your credits are unlimited this month.');
     else if(n>0)m=st.plan==='demo'?T('Denemede '+n+' hakkınız kaldı.','You have '+n+' trial credits left.'):T('Bu ay '+n+' hakkınız kaldı.','You have '+n+' credits left this month.');
@@ -82,6 +89,7 @@ function yaz(st){
   else if(sc==='kapasite'&&DV.kapasite){ust=T('Kapasite doldu','Capacity is full');alt=DV.kapasite.m;veri='0'}
   else if((sc==='global'||sc==='user')&&DV[sc]){ust=T('Bugünlük kapalı','Closed for today');alt=DV[sc].b+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';veri='0';sat=true}
   else if(sc==='plan'&&DV.plan){ust=T('Bu ay doldu','Used up this month');alt=DV.plan.b+' '+DV.plan.m;veri='0';sat=true}
+  else if(st.yonetici&&L!=null){ust=YON;alt=T('Yönetici hesabında kullanıcı sınırları yok; genel günlük kapasite yine geçerli.','Admin accounts have no per-user limits; the shared daily capacity still applies.');veri='2';sat=true}
   else if(st.bel||L==null){ust=T('Hak: belli değil','Credits: unknown');veri='?';sat=true;
     /* üretim yalnız girişli (GEN_LOGIN_REQUIRED): hak aylık (deneme: yenilenmez); "günde N hak" yalnız plan=anon yanıtında */
     alt=st.plan==='demo'?T('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.','Each generation uses 1 credit; trial credits don’t renew.'):st.plan!=='anon'?T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; credits renew on the 1st of the month.'):T('Her üretim 1 hak kullanır. Günde '+cap+' hak; yenilenme: ','Each generation uses 1 credit. '+cap+' credits a day; renews: ')+yenMetin(st.reset)+'.'}
@@ -89,14 +97,17 @@ function yaz(st){
     /* girişli → aylık hak ("Bu ay 7/8 kaldı · LinkedIn+Blog"); demo (14 günlük deneme) ayda yenilenmez; günlük sınır daha darsa balonda söylenir */
     tur=ay.ad;sat=true;
     /* limit 0 = araç plana dahil değil ("0/0 kaldı" yerine) */
-    if(ay.limit===0){ust=T('Planınıza dahil değil','Not included in your plan');alt=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.')}
+    if(ay.yon){ust=YON;alt=T('Yönetici hesabında kullanıcı sınırları yok; genel günlük kapasite yine geçerli.','Admin accounts have no per-user limits; the shared daily capacity still applies.')}
+    else if(ay.limit===0&&!ay.ek){ust=T('Planınıza dahil değil','Not included in your plan');alt=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.')}
+    else if(ay.ek&&!sinirsiz(ay.limit)){ust=T('Bu ay '+ay.pk+'/'+ay.limit+' · +'+ay.ek+' ek',ay.pk+'/'+ay.limit+' left · +'+ay.ek+' extra');
+      alt=T('Planındaki aylık '+ay.ad+' hakkından '+ay.pk+'/'+ay.limit+' kaldı; ayrıca '+ay.ek+' ek hakkın var. Plan hakkı bitince ek haktan düşer; ek hak ay dönümünde silinmez.','You have '+ay.pk+'/'+ay.limit+' of your plan’s monthly '+ay.ad+' allowance left, plus '+ay.ek+' extra credits. Extra credits are used once the plan allowance runs out and don’t expire at month end.')}
     else if(st.plan==='demo'){var bt=tarihMetin(st.dSon);ust=T('Deneme: '+ay.kalan+'/'+ay.limit+' kaldı','Trial: '+ay.kalan+'/'+ay.limit+' left');
       alt=T('14 günlük ücretsiz denemede '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Deneme hakkı yenilenmez','Your 14-day free trial includes '+ay.limit+' '+ay.ad+'; '+ay.kalan+' left. The trial allowance doesn’t renew')+(bt?T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.'):'.')}
     else if(sinirsiz(ay.limit)){ust=T('Sınırsız','Unlimited');alt=T('Planındaki aylık '+ay.ad+' hakkı sınırsız.','Your plan’s monthly '+ay.ad+' allowance is unlimited.')}
     else{ust=T('Bu ay '+ay.kalan+'/'+ay.limit+' kaldı',ay.kalan+'/'+ay.limit+' left this month');
       alt=T('Planındaki aylık '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Your plan’s monthly '+ay.ad+' allowance is '+ay.limit+'; '+ay.kalan+' left. Each generation uses 1 credit; it renews on the 1st of the month.')}
-    if(L<ay.kalan&&!sinirsiz(L))alt+=' '+T('Bugün en çok '+L+' üretim daha yapabilirsin; yenilenme: ','You can make at most '+L+' more today; renews: ')+yenMetin(st.reset)+'.';
-    veri=ay.limit===0||L<=0?'0':L===1?'1':'2';
+    if(!ay.yon&&L<ay.kalan&&!sinirsiz(L))alt+=' '+T('Bugün en çok '+L+' üretim daha yapabilirsin; yenilenme: ','You can make at most '+L+' more today; renews: ')+yenMetin(st.reset)+'.';
+    veri=ay.limit===0&&!ay.ek||L<=0?'0':L===1?'1':'2';
   }
   else{
     ust=L===1?T('1 hak kaldı','1 credit left'):sinirsiz(L)?T('Sınırsız','Unlimited'):T(L+' hak kaldı',L+' credits left');
@@ -113,7 +124,7 @@ function durumAl(r){
   var st={left:typeof r.left==='number'?Math.max(0,r.left):null,cap:typeof r.cap==='number'&&r.cap>0?r.cap:3,reset:typeof r.reset_at==='string'?r.reset_at:'',
     plan:typeof r.plan==='string'?r.plan:null,ay:r.month&&typeof r.month==='object'?r.month:null,
     ses:r.seslendirme&&typeof r.seslendirme==='object'&&typeof r.seslendirme.kalan==='number'?r.seslendirme:null,
-    giris:r.login_required===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
+    giris:r.login_required===true,yonetici:r.yonetici===true&&r.unlimited===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
   var a=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null;if(a&&(st.left==null||a.kalan<=st.left))st.left=a.kalan;
   return st}
 function acikMi(){return k.classList.contains('acik')}

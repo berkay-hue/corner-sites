@@ -84,6 +84,14 @@
 .adm-dlg .kutu{inline-size:100%;min-width:0}
 .adm-dlg .ck-modal__baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--ck-r)}
 @media (max-width:560px){.adm-dlg .ck-modal__ayak :where(.btn,.ck-btn){inline-size:100%;min-height:var(--hedef,var(--dokunma))}}
+/* 23.12 ek hak diyaloğu (#dlg-hak): tür seçimi kit ck-seg, sıfırlama ayrı satırda (tehlikeli eylem birincil düğmeden uzak) */
+.adm-dlg .ad-hak-tur-k{display:grid;gap:var(--s1);min-width:0}
+.adm-dlg .ad-hak-tur-k>.etiket{font:var(--t-12-o);color:var(--ink2)}
+.adm-dlg .ad-hak-tur{min-width:0}
+.adm-dlg .ad-hak-tur>[role="radio"]{min-height:var(--hedef,var(--dokunma));white-space:normal}
+.ad-hak-sifir{display:flex;flex-wrap:wrap;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.ad-hak-sifir[hidden]{display:none}
+@media (pointer:coarse){.adm-dlg .ad-ses-hizli .btn-kucuk,.ad-hak-sifir .btn-kucuk{min-height:var(--hedef,var(--dokunma));min-width:var(--hedef,var(--dokunma))}}
 
 /* ---- plan / seslendirme formu (eski işaretleme): tablonun üstünde kompakt kontrol paneli ---- */
 .ad-plan{display:grid;gap:var(--s3);max-width:var(--st-icerik-dar);margin:0 0 var(--s4);padding:var(--s4);border:1px solid var(--line);border-left:2px solid var(--accent-isaret);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:none}

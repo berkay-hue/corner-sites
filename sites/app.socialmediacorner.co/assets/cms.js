@@ -190,9 +190,10 @@ function normal(j){
     unsupported:dz(j.unsupported).filter(function(p){return p&&p.id}),
     sites:dz(j.sites).filter(function(s){return s&&s.id!=null}),
     posts:dz(j.posts).filter(function(p){return p&&p.id!=null}),
-    limits:{sites:+lim.sites||0,used:+lim.used||0,per_week_max:siklikOk(+lim.per_week_max)?+lim.per_week_max:3,
-      kilit:!!lim.plan_required||(lim.sites!=null&&lim.sites!==''&&+lim.sites===0)},
-    quota:{lb_used:+kota.lb_used||0,lb_limit:+kota.lb_limit||0}
+    /* 23.12 yönetici: limits.sites null + sinirsiz, quota.lb_limit null + sinirsiz → sınır yok (0'a düşmez); lb_ek panelden ek hak */
+    limits:{sites:lim.sinirsiz===true?1e6:+lim.sites||0,used:+lim.used||0,per_week_max:siklikOk(+lim.per_week_max)?+lim.per_week_max:3,
+      kilit:lim.sinirsiz!==true&&(!!lim.plan_required||(lim.sites!=null&&lim.sites!==''&&+lim.sites===0)),sinirsiz:lim.sinirsiz===true},
+    quota:{lb_used:+kota.lb_used||0,lb_limit:kota.sinirsiz===true?0:(+kota.lb_limit||0)+(+kota.lb_ek>0?+kota.lb_ek:0)}
   };
 }
 function siteBul(id){for(var i=0;i<veri.sites.length;i++)if(String(veri.sites[i].id)===String(id))return veri.sites[i];return null}
@@ -400,11 +401,11 @@ function ozetCiz0(){
   var o=K.ozet;o.textContent='';
   var lim=veri.limits,used=lim.used||kullanilan();
   var s1=el('div','cms-ozet-k');
-  ekle(s1,el('span','ince',L('Bağlı site','Connected sites')),el('strong','cms-sayi',used+' / '+lim.sites));
+  ekle(s1,el('span','ince',L('Bağlı site','Connected sites')),el('strong','cms-sayi',lim.sinirsiz?used+' · '+L('Sınırsız · yönetici','Unlimited · admin'):used+' / '+lim.sites));
   /* aylık blog hakkı üst çubuktaki hak hapında (hak-cip.js); burada yalnız site sayısı */
   ekle(o,s1);
   /* sınır doluysa açıklama K.dolu kutusunda (Site bağla başlığı altında) */
-  if(lim.sites>0&&used<lim.sites){
+  if(!lim.sinirsiz&&lim.sites>0&&used<lim.sites){
     var u=el('p','ince cms-tam');
     u.textContent=L('Planında '+siteSayisi(lim.sites)+' bağlanabilir. Ek site için ','Your plan includes '+siteSayisi(lim.sites)+'. Need more sites? ');
     u.appendChild(el('a','bag',L('bizimle iletişime geç','Contact us'),{href:ILETISIM}));u.appendChild(d.createTextNode('.'));o.appendChild(u);

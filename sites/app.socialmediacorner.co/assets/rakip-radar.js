@@ -95,7 +95,8 @@ function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','iko
 function kucuk(s){return str(s).toLocaleLowerCase(YER)}
 
 /* Sunucu biçimi toleransı: limits|limit, takipler (yoksa eski firmalar tek rakipli takibe sarılır), rakip.web|site */
-function limAl(j){var x=j&&(j.limits||j.limit);return (x&&typeof x==='object')?x:null}
+/* 23.12 yönetici: sunucu max null + sinirsiz:true → max 1e6 (null 0 sayılıp "dolu" olmasın), metinde "Sınırsız · yönetici" */
+function limAl(j){var x=j&&(j.limits||j.limit);if(!x||typeof x!=='object')return null;if(x.sinirsiz===true){var y={};for(var k in x)y[k]=x[k];y.max=1e6;return y}return x}
 function rNorm(r){if(!r||r.id==null)return null;r.web=str(r.web||r.site);r.feed=str(r.feed);r.ig=str(r.ig);r.li=str(r.li);
   if(typeof r.otomatik!=='boolean')r.otomatik=!!(r.web||r.feed);r.durum=r.durum||{};r.icerik=dz(r.icerik);r.kayitlar=dz(r.kayitlar);return r}
 function tNorm(t){if(!t||t.id==null)return null;t.firma=str(t.firma||t.ad);t.rakipler=dz(t.rakipler).map(rNorm).filter(Boolean);t.kapsam_disi=t.kapsam_disi===true;return t}
@@ -162,7 +163,7 @@ window.smcRadarBasla=function(a){
   function erkenMetin(ms){var t=saatYaz(ms);return t?L('Bu rakip '+t+' sonra yeniden taranabilir.','This competitor can be scanned again after '+t+'.'):M.calisiyor}
   function hataGoster(j,h){h=h||hataCoz(j);if(h.genel){a.genelHata(j);return}a.bildir(h.kod!=null?kodlu(h.m,h.kod):h.m,'hata')}
   function planGuncelle(j){var l=durum.limits||{},x=limAl(j);
-    durum.limits=x?{max:sayi(x.max,l.max),used:sayi(x.used,l.used),plan:x.plan||l.plan,plan_required:x.plan_required!==undefined?x.plan_required:l.plan_required}
+    durum.limits=x?{max:sayi(x.max,l.max),used:sayi(x.used,l.used),plan:x.plan||l.plan,plan_required:x.plan_required!==undefined?x.plan_required:l.plan_required,sinirsiz:x.sinirsiz===true}
       :{max:sayi(j.limit,l.max),used:sayi(j.used,l.used),plan:l.plan,plan_required:j.plan_required!==undefined?j.plan_required:l.plan_required};ustGuncelle()}
 
   /* ---- Kalıcı iskelet: üst şerit (sayaç + Firma ekle), sınır notu, form kartı, arama, gövde ---- */
@@ -200,7 +201,7 @@ window.smcRadarBasla=function(a){
   function kullanilan(){var l=durum.limits||{};return sayi(l.used,durum.takipler.length)}
   function dolu(){var l=durum.limits||{},m=sayi(l.max,0);return m<=0||kullanilan()>=m}
   function ustGuncelle(){var l=durum.limits||{},u=kullanilan(),m=sayi(l.max,0);ust.hidden=false;
-    var yazi=L(u+' / '+m+' firma takipte',u+' / '+m+' companies tracked');if(sayac.textContent!==yazi)sayac.textContent=yazi;
+    var yazi=l.sinirsiz?L(u+' firma takipte · Sınırsız · yönetici',u+' companies tracked · Unlimited · admin'):L(u+' / '+m+' firma takipte',u+' / '+m+' companies tracked');if(sayac.textContent!==yazi)sayac.textContent=yazi;
     var tam=dolu(),formAcik=!formK.hidden;ekleB.hidden=!durum.takipler.length||tam||formAcik;ekleB.setAttribute('aria-expanded',formAcik?'true':'false');
     sinir.textContent='';sinir.hidden=!tam||!durum.takipler.length;if(sinir.hidden)return;
     var kc=l.plan==='demo'||l.plan==='basic'||!!l.plan_required;
@@ -230,7 +231,7 @@ window.smcRadarBasla=function(a){
       'Add competitors for your own company or a client. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself.')));
     var m=sayi((durum.limits||{}).max,0);
     if(m>0){var k=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});k.insertBefore(ikon('arti'),k.firstChild);b.appendChild(k);
-      b.appendChild(el('p','ince',L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
+      b.appendChild(el('p','ince',(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
     else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));b.appendChild(y)}
     return b}
 

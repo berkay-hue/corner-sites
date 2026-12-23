@@ -6,7 +6,7 @@
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
 var EN={"AI Video projeleri":"AI Video projects","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
-"Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra",
+"Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
 "Bağlantılar ya da Panel sayfasında bu hesabın bağlantısını kaldır.":"Remove this account’s connection on the Connections or Panel page.",
@@ -1005,15 +1005,20 @@ function kotaCiz(r,k){
   if(!r){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
   if(r.trial_ended===true){k.appendChild(el('p',null,t('Deneme bitti')));return}
   var m=r.month||{},ul=el('ul','gb-liste');
-  [['linkedin_blog','LinkedIn+Blog'],['video_gorsel','Video+Görsel']].forEach(function(c,i){var ay=m[c[0]];if(!ay||ay.limit==null)return;
-    var li=el('li','gb-kota'),id=on+i,ust=el('span','gb-alt');ust.appendChild(el('span','gb-kota-ad',t(c[1]),{id:id}));
-    if(+ay.limit===0){ust.appendChild(el('span','ince',t('Planınıza dahil değil')));li.appendChild(ust);ul.appendChild(li);return}
+  /* 23.12: yönetici hesabı (limit null + sinirsiz) "Sınırsız · yönetici", çubuk yok; panelden verilen ek hak (ay.ek) "+N ek hak" */
+  [['linkedin_blog','LinkedIn+Blog'],['video_gorsel','Video+Görsel']].forEach(function(c,i){var ay=m[c[0]];if(!ay)return;
+    var yon=ay.limit==null&&ay.sinirsiz===true;if(ay.limit==null&&!yon)return;
+    var li=el('li','gb-kota'),id=on+i,ust=el('span','gb-alt'),ekA=Math.max(0,ay.ek|0);ust.appendChild(el('span','gb-kota-ad',t(c[1]),{id:id}));
+    if(yon){ust.appendChild(el('span','ince',t('Sınırsız · yönetici')));li.appendChild(ust);ul.appendChild(li);return}
+    if(+ay.limit===0&&!ekA){ust.appendChild(el('span','ince',t('Planınıza dahil değil')));li.appendChild(ust);ul.appendChild(li);return}
     var lim=ay.limit|0,kalan=Math.max(0,lim-(ay.used|0));
-    ust.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kalan,l:lim})));li.appendChild(ust);
+    ust.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kalan,l:lim})));if(ekA)ust.appendChild(el('span','ince',t('+{e} ek hak',{e:ekA})));li.appendChild(ust);
+    if(lim<=0){ul.appendChild(li);return}
     var pr=el('progress','ck-ilerleme',null,{max:String(lim),'aria-labelledby':id});pr.value=kalan;li.appendChild(pr);ul.appendChild(li)});
   /* seslendirme hakkı ({limit, used, ek, kalan}; yalnız /gen/tts olan sitede gelir): aylık kalan + varsa ek bakiye */
   var sh=r.seslendirme;
-  if(sh&&typeof sh==='object'&&sh.limit!=null){var li2=el('li','gb-kota'),id2=on+'ses',u2=el('span','gb-alt'),lm=sh.limit|0,ek=Math.max(0,sh.ek|0);
+  if(sh&&typeof sh==='object'&&sh.limit==null&&sh.sinirsiz===true){var li3=el('li','gb-kota'),u3=el('span','gb-alt');u3.appendChild(el('span','gb-kota-ad',t('Seslendirme hakkı')));u3.appendChild(el('span','ince',t('Sınırsız · yönetici')));li3.appendChild(u3);ul.appendChild(li3)}
+  else if(sh&&typeof sh==='object'&&sh.limit!=null){var li2=el('li','gb-kota'),id2=on+'ses',u2=el('span','gb-alt'),lm=sh.limit|0,ek=Math.max(0,sh.ek|0);
     u2.appendChild(el('span','gb-kota-ad',t('Seslendirme hakkı'),{id:id2}));
     if(lm<=0&&!ek){u2.appendChild(el('span','ince',t('Planınıza dahil değil')));li2.appendChild(u2)}
     else{var kl=Math.max(0,lm-(sh.used|0));u2.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kl,l:lm})));if(ek)u2.appendChild(el('span','ince',t('+{e} ek hak',{e:ek})));li2.appendChild(u2);

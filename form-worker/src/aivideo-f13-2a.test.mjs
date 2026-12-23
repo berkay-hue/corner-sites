@@ -436,7 +436,7 @@ test("statik: not_metin sızmaz, satır sınırları, D1 bütçe satırı, yöne
   const alanlar = [...admin.matchAll(/<[^>]*class="[^"]*\bad-m-bayrak\b[^"]*"[^>]*>/g)].map(m => m[0]);
   assert.equal(alanlar.length, 5);
   for (const k of OG.PUAN_BAYRAKLARI) assert.ok(alanlar.some(a => a.includes(`id="ad-m-${k}"`)), k);
-  assert.ok(/smc-admin\.js\?v=a45\b/.test(admin), "?v F13-2b a41 → 18.12 tavan havuzları a42 → F18-9 TTS A/B a43 → 21.12 TTS v4 a44 → S izleme Kütüphane kullanımı a45");
+  assert.ok(/smc-admin\.js\?v=a46\b/.test(admin), "?v F13-2b a41 → 18.12 tavan havuzları a42 → F18-9 TTS A/B a43 → 21.12 TTS v4 a44 → S izleme Kütüphane kullanımı a45 → 23.12 Hak ekle a46");
   const pj = read("./aivideo-puan.js");
   assert.match(pj, /const SAHNE_YAR_RE = \/\^av-sahne\\d\+-y\(\?:k\\d\*\)\?\$\/;/);
   // gizlilik metinleri v10 (21.12 Kütüphane şifreleme)

@@ -31,10 +31,16 @@ function planMetin(u){
   if(l.trial_ended===true)return ad+' · bitti';
   var g=gun(l.trial_ends_at);return g?ad+' · bitiş '+g:ad;
 }
-/* demo hakkı deneme boyunca toplam; satırdaki sayaç yalnız bu ayı gösterir */
-function kotaU(u,k){var t=kota(u.month&&u.month[k],u.limits&&u.limits[k]);return u.plan==='demo'?t+' · bu ay':t}
+/* demo hakkı deneme boyunca toplam; satırdaki sayaç yalnız bu ayı gösterir.
+   23.12 ek hak: "338/100 · +5 ek"; yönetici hesabı (sunucu user_perms 'admin') kullanıcı sınırlarından muaf → "Sınırsız · yönetici · bu ay N" */
+function ekSay(u,k){return Number(u.ek&&u.ek[k])||0}
+function kotaU(u,k){
+  if(u.yonetici)return 'Sınırsız · yönetici · bu ay '+sayi(u.month&&u.month[k]||0);
+  var t=kota(u.month&&u.month[k],u.limits&&u.limits[k]),e=ekSay(u,k);if(e>0)t+=' · +'+sayi(e)+' ek';
+  return u.plan==='demo'?t+' · bu ay':t;
+}
 /* 27.11 seslendirme: ses {used_month, extra, limit_month} → "2/6 · +6 ek" */
-function sesMetin(u){var s=u.ses;if(!s)return '—';var t=sayi(s.used_month||0)+'/'+sayi(s.limit_month||0);return Number(s.extra)>0?t+' · +'+sayi(s.extra)+' ek':t}
+function sesMetin(u){var s=u.ses;if(!s)return '—';if(u.yonetici)return 'Sınırsız · yönetici';var t=sayi(s.used_month||0)+'/'+sayi(s.limit_month||0);return Number(s.extra)>0?t+' · +'+sayi(s.extra)+' ek':t}
 
 /* Faz 5 C-5/C-6: kullanıcının başlatmadığı tam yeniden çizimde kap eski yüksekliğini çizim bitene kadar tutar
    (--gm-min, CSSOM; kural [data-gm-list] smc-admin.css'te) ve sayfa kaydırması yerinde kalır. */
@@ -141,12 +147,15 @@ window.smcAdminBasla=function(api){
       {b:'Yeni plan',v:function(r){return PLAN_AD[r.plan]||r.plan}},
       {b:'Değiştiren',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}}
     ],j.plan_log||[],'Henüz plan değişikliği yok.');
+    /* 23.12 Ek haklar: hak_log (seslendirme + video ve görsel + LinkedIn ve blog, sıfırlamalar dahil); eski sunucuda ses_log */
+    var HAK_TUR_AD={ses:'Seslendirme',vg:'Video ve görsel',lb:'LinkedIn ve blog'};
     tablo($('#ad-seslog'),[
       {b:'Zaman',v:function(r){return zaman(r.at)}},
-      {b:'Kullanıcı',s:'ad-eposta',v:function(r){return r.email}},
-      {b:'Eklenen hak',s:'ad-sayi',v:function(r){return '+'+sayi(r.n)}},
-      {b:'Veren',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}}
-    ],j.ses_log||[],'Henüz ek seslendirme hakkı verilmedi.');
+      {b:'Yönetici',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}},
+      {b:'Kullanıcı',s:'ad-eposta',v:function(r){return r.email||(r.user_id==null?'—':'#'+r.user_id)}},
+      {b:'Tür',v:function(r){return HAK_TUR_AD[r.tur||'ses']||r.tur}},
+      {b:'Değişim',s:'ad-sayi',v:function(r){return r.sifir!=null?'Sıfırlandı (önceki '+sayi(r.sifir)+')':'+'+sayi(r.n)}}
+    ],j.hak_log||j.ses_log||[],'Henüz ek hak verilmedi.');
     /* Form kaydı silmeleri (son 100): silinen kaydın numarası ve silen yönetici; hesabı silinmişse #id */
     tablo($('#ad-dellog'),[
       {b:'Zaman',v:function(r){return zaman(r.at)}},
@@ -291,13 +300,20 @@ window.smcAdminBasla=function(api){
     });
   }
   function hucre(metin,dugme){var w=el('div','ad-hucre');w.appendChild(el('span',null,metin));w.appendChild(dugme);return w}
+  var TUR_K={vg:'video_gorsel',lb:'linkedin_blog'},TUR_AD={vg:'Video ve görsel',lb:'LinkedIn ve blog'};
+  function hakHucre(u,tur){
+    var k=TUR_K[tur],m=kotaU(u,k);if(u.yonetici)return m;
+    var b=el('button','btn btn-cizgi btn-kucuk','Hak ekle');b.type='button';b.setAttribute('aria-label','Hak ekle: '+u.email+' — '+TUR_AD[tur]);
+    b.setAttribute('data-hak-ac',String(u.id));b.setAttribute('data-hak-tur',tur);b.addEventListener('click',function(){hakAc(u.id,tur,b)});return hucre(m,b);
+  }
   var KOL_KULLANICI=[
     {b:'E-posta',s:'ad-eposta',v:epostaHucre},
     {b:'Ad',v:function(u){return u.name||'—'}},
     /* düğmeler ilgili hücrede: geniş tabloda en sağdaki sütun kaydırma alanının dışında kalıp görünmüyordu */
     {b:'Plan',v:function(u){var b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.setAttribute('data-plan-ac',String(u.id));b.addEventListener('click',function(){planAc(u.id,b)});return hucre(planMetin(u),b)}},
-    {b:'LinkedIn ve blog (ay)',s:'ad-sayi',v:function(u){return kotaU(u,'linkedin_blog')}},
-    {b:'Video ve görsel (ay)',s:'ad-sayi',v:function(u){return kotaU(u,'video_gorsel')}},
+    /* 23.12 "Hak ekle": hücre metni + düğme (yönetici satırında düğme yok: sınırsız) */
+    {b:'LinkedIn ve blog (ay)',s:'ad-sayi',v:function(u){return hakHucre(u,'lb')}},
+    {b:'Video ve görsel (ay)',s:'ad-sayi',v:function(u){return hakHucre(u,'vg')}},
     {b:'Seslendirme',s:'ad-sayi',v:function(u){var e=el('button','btn btn-cizgi btn-kucuk','Ek hak ver');e.type='button';e.setAttribute('aria-label','Ek seslendirme hakkı ver: '+u.email);e.setAttribute('data-ses-ac',String(u.id));e.addEventListener('click',function(){sesAc(u.id,e)});return hucre(sesMetin(u),e)}},
     {b:'Taslak',s:'ad-sayi',v:function(u){return sayi(u.drafts)}},
     /* A14: cms {sites,aktif,duraklatildi,hata} (kaldırılanlar hariç); alan yoksa ya da site yoksa boş */
@@ -309,7 +325,7 @@ window.smcAdminBasla=function(api){
   /* Faz 12 B2: satır önbelleği {imza,tr}; imza satırda görünen alanlardan. İmza aynıysa eski tr (dinleyicili Plan/Ses hücreleri dahil) yeniden kullanılır.
      Plan atanınca ve silinince o satırın kaydı atılır; ilk yüklemede (ekle=false) tümü. Silinmiş kullanıcı bekleyen parçada atlanır. */
   var onbellek={};
-  function imza(u){return JSON.stringify([u.email,u.name,u.admin,u.email_verified,u.disabled_at,u.last_mail,u.last_reset_mail,u.plan,u.limits,u.month,u.ses,u.drafts,u.cms,u.created_at,u.last_login])}
+  function imza(u){return JSON.stringify([u.email,u.name,u.admin,u.yonetici,u.email_verified,u.disabled_at,u.last_mail,u.last_reset_mail,u.plan,u.limits,u.month,u.ek,u.ses,u.drafts,u.cms,u.created_at,u.last_login])}
   function kullaniciSatir(u,y){
     if(!kullanicilar[u.id])return null;
     var m=imza(u),o=onbellek[u.id];if(o&&o.imza===m)return o.tr;
@@ -370,7 +386,7 @@ window.smcAdminBasla=function(api){
   function entGoster(){var e=sec.value==='enterprise';$$('[data-ent]',f).forEach(function(x){x.hidden=!e})}
   var planDon=null;
   function planAc(id,tetik){
-    var u=kullanicilar[id];if(!u)return;secili=id;planDon=tetik||null;sesKapat(false);
+    var u=kullanicilar[id];if(!u)return;secili=id;planDon=tetik||null;sesKapat(false);hakKapat(false);
     $('#plan-kim').textContent=u.email;
     sec.value=PLAN_AD[u.plan]?u.plan:'basic';
     var l=u.limits||{};lb.value=u.plan==='enterprise'&&l.linkedin_blog?l.linkedin_blog:'';vg.value=u.plan==='enterprise'&&l.video_gorsel?l.video_gorsel:'';
@@ -422,6 +438,7 @@ window.smcAdminBasla=function(api){
   function sesAc(id,tetik){
     var u=kullanicilar[id];if(!u)return;
     if(planAcik())planKapat(false);
+    hakKapat(false);
     sesId=id;sesDon=tetik||null;
     $('#ses-kim').textContent=u.email;sn.value='6';sh.textContent='';sesNot();
     if(dSes){dgAc(dSes,{tetik:sesDon,adaylar:['[data-ses-ac="'+id+'"]'],kapaninca:function(){if(sesId===id){sesId=null;sesDon=null}sh.textContent=''}});return}
@@ -461,6 +478,96 @@ window.smcAdminBasla=function(api){
       genelHata(j);
     });
   });
+
+  /* ---- 23.12 ek hak formu: POST /app/admin/:id/hak-ek {tur vg|lb, n 1..1000}; plan hakkı bitince bu bakiyeden düşer, ay dönümünde silinmez.
+     Sıfırlama POST /app/admin/:id/hak-ek-sifirla {tur}: iki basış ("Emin misin?"), süre sınırı yok, odak gidince geri döner. ---- */
+  var HAK_HATA={bad_tur:'Geçersiz hak türü.',bad_n:'1 ile 1000 arasında tam sayı gir (toplam ek bakiye en çok 100.000).',not_found:HATA.not_found};
+  var fh=$('#f-hak'),hn=$('#hak-n'),hh=$('#hak-hata'),hTur=$('#hak-tur'),hSif=$('#hak-sifir'),hakId=null,hakDon=null,dHak=dgBul(fh,'#dlg-hak');
+  function hakTurAl(){var x=hTur&&$('[role="radio"][aria-checked="true"]',hTur);return x&&TUR_K[x.getAttribute('data-deger')]?x.getAttribute('data-deger'):'vg'}
+  function hakTurSec(tur){if(!hTur)return;if(typeof hTur.ckSec==='function'){hTur.ckSec(tur);return}
+    $$('[role="radio"]',hTur).forEach(function(r){var on=r.getAttribute('data-deger')===tur;r.setAttribute('aria-checked',on?'true':'false');r.tabIndex=on?0:-1})}
+  function hakN(){var n=Number(hn.value);return hn.value!==''&&Number.isInteger(n)&&n>=1&&n<=1000?n:null}
+  function hakDurum(){
+    var u=kullanicilar[hakId];if(!u)return;var tur=hakTurAl(),k=TUR_K[tur],e=ekSay(u,k);
+    $('#hak-durum').textContent='Bu ay '+kota(u.month&&u.month[k],u.limits&&u.limits[k])+' kullanıldı · ek bakiye '+sayi(e);
+    var n=hakN();$('#hak-not').textContent=n?'Bu kullanıcıya '+sayi(n)+' ek '+TUR_AD[tur].toLocaleLowerCase('tr-TR')+' hakkı eklenecek. Plan hakkı bitince bunlardan düşer, ay dönümünde silinmez.':HAK_HATA.bad_n;
+    $('#hak-sifir-k').hidden=!(e>0);sifGeri();
+  }
+  function sifGeri(){if(!hSif)return;hSif.removeAttribute('data-onay');hSif.textContent='Ek bakiyeyi sıfırla';hSif.setAttribute('aria-label','Ek bakiyeyi sıfırla: '+TUR_AD[hakTurAl()])}
+  function hakAc(id,tur,tetik){
+    var u=kullanicilar[id];if(!u||!fh)return;
+    if(planAcik())planKapat(false);
+    sesKapat(false);
+    hakId=id;hakDon=tetik||null;
+    $('#hak-kim').textContent=u.email;hn.value='10';hh.textContent='';hakTurSec(TUR_K[tur]?tur:'vg');hakDurum();
+    var aday=['[data-hak-ac="'+id+'"][data-hak-tur="'+tur+'"]','[data-hak-ac="'+id+'"]'];
+    if(dHak){dgAc(dHak,{tetik:hakDon,adaylar:aday,kapaninca:function(){if(hakId===id){hakId=null;hakDon=null}hh.textContent='';sifGeri()}});return}
+    fh.hidden=false;$('#hak-baslik').focus();
+  }
+  /* odak: kapanınca tetikleyen düğmeye; tablo yeniden çizildiyse aynı kullanıcı + türün yeni düğmesine */
+  function hakKapat(odak){
+    if(!fh)return;
+    if(dHak){if(dHak.open)dgKapat(dHak,odak?'tamam':'iptal');return}
+    if(fh.hidden)return;
+    var id=hakId;fh.hidden=true;hakId=null;hh.textContent='';
+    if(odak)odakVer([hakDon&&d.contains(hakDon)?hakDon:null,'[data-hak-ac="'+id+'"]']);
+    hakDon=null;
+  }
+  /* başarı: satırın ek/ay alanları sunucu özetinden; satır önbelleği atılır, tablo yerinde yeniden çizilir */
+  function hakIsle(id,j){
+    var u=kullanicilar[id],h=j.hak||{};delete onbellek[id];
+    if(u){u.ek=u.ek||{};u.month=u.month||{};Object.keys(TUR_K).forEach(function(t){var x=h[TUR_K[t]];if(x){u.ek[TUR_K[t]]=Number(x.ek)||0;u.month[TUR_K[t]]=Number(x.used)||0}})}
+    yenidenCiz();delete yuklendi.ozet;return u;
+  }
+  if(fh){
+    hn.addEventListener('input',function(){hh.textContent='';hakDurum()});
+    if(hTur){hTur.addEventListener('ck-secim',hakDurum);hTur.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('[role="radio"]');if(r&&typeof hTur.ckSec!=='function'){hakTurSec(r.getAttribute('data-deger'));hakDurum()}})}
+    $$('[data-hak-n]',fh).forEach(function(b){b.addEventListener('click',function(){hn.value=b.getAttribute('data-hak-n');hh.textContent='';hakDurum();hn.focus()})});
+    if(!dHak){
+      $('#hak-vazgec').addEventListener('click',function(){hakKapat(true)});
+      fh.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();hakKapat(true)}});
+    }
+    fh.addEventListener('submit',function(e){
+      e.preventDefault();
+      var b=$('button[type="submit"]',fh);if(bosMu(b)||hakId==null)return;
+      var n=hakN();if(!n){hh.textContent=HAK_HATA.bad_n;hn.focus();return}
+      hh.textContent='';
+      var bitir=mesgul(b,'Ekleniyor…'),id=hakId,tur=hakTurAl();
+      istek('/app/admin/'+encodeURIComponent(id)+'/hak-ek','POST',{tur:tur,n:n}).then(function(j){
+        bitir();
+        if(j._s===200){
+          var u=hakIsle(id,j),x=(j.hak||{})[TUR_K[tur]]||{};hakKapat(true);
+          bildir('Ek hak eklendi: {e} (+{n} {t}, toplam ek {k})','ok',{e:u?u.email:'#'+id,n:sayi(n),t:TUR_AD[tur].toLocaleLowerCase('tr-TR'),k:sayi(x.ek||0)});
+          return;
+        }
+        if(j._s===400||(j._s===404&&j.error==='not_found')){hh.textContent=HAK_HATA[j.error]||('Eklenemedi (Kod: '+kod(j)+').');if(j.error==='bad_n')hn.focus();return}
+        if(j._s===503&&j.error==='not_ready'){hh.textContent='Hak sayacı tablosu (gen_usage) henüz yok.';return}
+        genelHata(j);
+      });
+    });
+    if(hSif){
+      hSif.addEventListener('blur',function(){if(hSif.hasAttribute('data-onay'))sifGeri()});
+      hSif.addEventListener('click',function(){
+        if(bosMu(hSif)||hakId==null)return;
+        var tur=hakTurAl();
+        if(!hSif.hasAttribute('data-onay')){hSif.setAttribute('data-onay','');hSif.textContent='Emin misin?';hSif.setAttribute('aria-label','Emin misin? '+TUR_AD[tur]+' ek bakiyesini sıfırlamak için yeniden bas.');return}
+        sifGeri();
+        var bitir=mesgul(hSif,'Sıfırlanıyor…'),id=hakId;
+        istek('/app/admin/'+encodeURIComponent(id)+'/hak-ek-sifirla','POST',{tur:tur}).then(function(j){
+          bitir();
+          if(j._s===200){
+            var u=hakIsle(id,j);if(j.already&&u){u.ek=u.ek||{};u.ek[TUR_K[tur]]=0}
+            hakDurum();$('#hak-n').focus();
+            bildir(j.already?'{e}: ek bakiye zaten 0.':'Ek bakiye sıfırlandı: {e} ({t}, önceki {k})','ok',{e:u?u.email:'#'+id,t:TUR_AD[tur].toLocaleLowerCase('tr-TR'),k:sayi(j.sifirlanan||0)});
+            return;
+          }
+          if(j._s===400||(j._s===404&&j.error==='not_found')){hh.textContent=HAK_HATA[j.error]||('Sıfırlanamadı (Kod: '+kod(j)+').');return}
+          if(j._s===503&&j.error==='not_ready'){hh.textContent='Hak sayacı tablosu (gen_usage) henüz yok.';return}
+          genelHata(j);
+        });
+      });
+    }
+  }
 
   /* ---- formlar, taslaklar, kuyruk ---- */
   var KOL_FORM=[
@@ -1458,7 +1565,7 @@ window.smcAdminBasla=function(api){
     if(sonlu(t.max_metin))AB.max=t.max_metin;
     $('#ad-m-ttsab-metin').setAttribute('maxlength',String(AB.max));
     while(s.options.length>1)s.remove(1);
-    L.forEach(function(v){var o=el('option',null,v.ad+' · '+(v.cok?'çok dilli':String(v.dil||'').toUpperCase()));o.value=v.id;s.appendChild(o)});
+    L.forEach(function(v){var o=el('option',null,v.ad+' · '+(v.cok?'çok dilli':String(v.dil||'').toUpperCase()));o.value=v.id;s.appendChild(o)});/* lint-izin: dil kodu ASCII anahtar (tr, en), Türkçe harf içermez */
     if(ms){ms.textContent='';TL.forEach(function(m,i){var w=el('span','secim'),c=el('input'),l=el('label',null,ttsAd(m));c.type='checkbox';c.name='ttsab-model';c.id='ad-m-ttsab-m'+i;c.value=m;c.checked=V.indexOf(m)>=0;l.htmlFor=c.id;w.appendChild(c);w.appendChild(l);ms.appendChild(w)})}
     ttsAbSay();
   }

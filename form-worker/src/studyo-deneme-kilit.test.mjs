@@ -73,23 +73,23 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f23", "studyo-kabuk.js": "f23", "hak-cip.js": "f19", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
+    "studyo.css": "f23", "studyo-kabuk.js": "f24", "hak-cip.js": "f20", "studyo-araclar.js": "f14", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f20", "studyo-medya.js": "ap11", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f32", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f32", "ust-hesap.js": "f25", "studyo-hesap.css": "f17",
-    "panel.css": "f18", "studyo-kuyruk.css": "f23", "studyo-linkedin.css": "f31", "theme.js": "f18", "smc-admin.css": "f21",
-    "tokens.css": "f17", "studyo-auth.css": "f14", "smc-hesap.css": "f18", "chatbot.js": "f41", "chatbot.css": "f38", "chatbot-paket.js": "p3", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f26", "studyo-video.css": "f21", "studyo-gorsel.css": "f14", "smc-admin.js": "a45", "smc-app.css": "f5",
+    "smc-hesap.js": "f33", "ust-hesap.js": "f26", "studyo-hesap.css": "f17",
+    "panel.css": "f18", "studyo-kuyruk.css": "f23", "studyo-linkedin.css": "f31", "theme.js": "f18", "smc-admin.css": "f22",
+    "tokens.css": "f17", "studyo-auth.css": "f14", "smc-hesap.css": "f18", "chatbot.js": "f41", "chatbot.css": "f38", "chatbot-paket.js": "p3", "cms.js": "f16", "seo-analiz.js": "f16",
+    "studyo-kuyruk.js": "f26", "studyo-video.css": "f21", "studyo-gorsel.css": "f14", "smc-admin.js": "a46", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
-    "panel.js": "f18", "boot.css": "f5", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
+    "panel.js": "f18", "boot.css": "f5", "studyo-kurgu.css": "f4", "studyo-kurgu-ses.js": "f4", "studyo-kurgu-ek.js": "f7", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m3",
     "smc-en.js": "ak5", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp2",
-    "rakip-radar.js": "f3", "rakip-radar.css": "f3",
+    "rakip-radar.js": "f4", "rakip-radar.css": "f3",
     /* K2: varlik.js API sarmalı (Kütüphane + Editör); varlik-sayfa/varlik.css/varlik-kit/varlik-yayin pinleri E1'de smc-kutuphane-pin.test.mjs'e taşındı */
     "varlik.js": "f1",
     "studyo-kurgu-yayin.js": "f14", "studyo-linkedin-yayin.js": "f16",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f70", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f2", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f2", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f50", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f71", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f2", "aivideo-taslak-yaz.js": "f3", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f2", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f50", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f20", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f14",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
