@@ -423,8 +423,8 @@
 
 /* ================= L4 · Yayınla kartı: hızlı paylaş sadeleşir (23.12) =================
    C1-2: kartın üst kenarı ve rozeti nötr (yukarıda); amber kartta yalnız paylaş düğmesinde. C1-1: tek durum satırı (.li-yy-medya).
-   C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (.ck-uyari--bilgi): başlık, numaralı adımlar, üç eylem tek satır (dar ekranda alt alta
-   tam genişlik). Kopya ikonu araç çubuğundaki Kopyala ile aynı; yeni sekmede açılan bağlantılarda görünür dis ikonu (sonda). */
+   C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (varsayılan .ck-uyari; kitte --bilgi yok): başlık, numaralı adımlar (ek bulunamadıysa
+   uyarı ikinci adım), üç eylem tek satır (600 px altında alt alta tam genişlik; tablette sığdığı kadar yan yana). Kopya ikonu araç çubuğundaki Kopyala ile aynı; yeni sekmede açılan bağlantılarda görünür dis ikonu (sonda). */
 /* C8-1: biçim açıklaması seçimin altında, Ne zaman? ipucuyla aynı aralık */
 .li-yayin .li-yy-bicim-ip{margin-top:var(--s2)}
 .li-yayin .li-yy-hz-adim{margin:0;padding-inline-start:var(--s4)}
@@ -433,6 +433,6 @@
 .li-yayin .li-yy-hz-sira .btn{min-height:var(--dokunma);background:var(--surface)}
 .li-yayin .btn.li-yy-ac{text-decoration:none}
 @media (hover:hover) and (pointer:fine){.li-yayin .li-yy-hz-sira .btn:hover{background:var(--yuzey-hover)}}
-@media (max-width:768px){
+@media (max-width:599px){
   .li-yayin .li-yy-hz-sira .btn{flex:1 1 100%;justify-content:center}
 }

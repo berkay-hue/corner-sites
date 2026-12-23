@@ -154,7 +154,8 @@ function basla(){
     var l=el('label',null,metin);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);bs.appendChild(s);return i}
   var bPdf=bRadyo('pdf',T('PDF belge (kaydırmalı)','PDF document (swipeable)'),true),bCoklu=bRadyo('coklu',T('Çoklu görsel','Multiple images'),false);
   /* L4 C8-1: biçimin açıklaması tek satır, seçili biçime göre (medyaYaz yazar); biçim seçimi görünürken medP yazılmaz */
-  var bIp=el('p','ipucu li-yy-bicim-ip');bIp.id=on+'bicim-ip';bf.appendChild(bIp);bf.setAttribute('aria-describedby',bIp.id);
+  /* inceleme #4: açıklama grubun içinde; aria-describedby fieldset'te değil radyolarda (grupta iki kez okunmaz, seçim değişince yeni açıklama okunur) */
+  var bIp=el('p','ipucu li-yy-bicim-ip');bIp.id=on+'bicim-ip';bf.appendChild(bIp);bPdf.setAttribute('aria-describedby',bIp.id);bCoklu.setAttribute('aria-describedby',bIp.id);
   bf.hidden=true;kart.appendChild(bf);
 
   var medP=el('p','ipucu li-yy-medya');kart.appendChild(medP);
@@ -171,8 +172,8 @@ function basla(){
   var kqNot=el('p','ipucu li-yy-kuyruk-not',T('Kuyruk kayıtlı taslağı açar; buradaki değişiklikler oraya gitmez. Önce Kopyala.','The queue opens the saved draft; changes made here don’t carry over. Copy first.'));kqNot.id=on+'kuyruk-not';kqNot.hidden=true;
   ey.appendChild(kq);ey.appendChild(kqNot);ey.appendChild(gb);kart.appendChild(ey);
   var cikti=el('div','not li-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;kart.appendChild(cikti);
-  /* L4 C2-1: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari--bilgi); başlık + adımlar + tek eylem satırı (hizliYaz) */
-  var hz=el('div','ck-uyari ck-uyari--bilgi li-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
+  /* L4 C2-1: hızlı paylaşım sonucu kit bilgi kutusu (varsayılan ck-uyari = bilgi, nötr; kitte --bilgi değiştiricisi yok); başlık + adımlar + tek eylem satırı (hizliYaz) */
+  var hz=el('div','ck-uyari li-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
   /* L1 B4-1: kart #cubuk-not'un sonrasına; Kısalt/Ton iletisi araç çubuğunun hemen altında kalır */
   cn.parentNode.insertBefore(kart,cn.nextSibling);
 
@@ -193,7 +194,7 @@ function basla(){
     else if(e&&e.tur==='video')m+=T(' Ekli video iner.',' The attached video downloads.');
     else if(e&&e.tur==='belge')m+=T(' Ekli PDF belgesi iner.',' The attached PDF document downloads.');
     else if(e)m+=T(' Ekli görsel iner.',' The attached image downloads.');
-    else if(f)m+=T(' Stok fotoğrafı ardından çıkan “Fotoğrafı aç” bağlantısından kaydedersin.',' Save the stock photo from the “Open the photo” link that appears next.');
+    else if(f)m+=T(' Stok fotoğrafı, paylaşınca çıkan “Fotoğrafı aç” bağlantısından kaydedersin.',' Save the stock photo from the “Open the photo” link that appears after you share.');
     return m;
   }
   function medyaYaz(){
@@ -231,7 +232,7 @@ function basla(){
     if(md.neden==='yok')return T('Otomatik paylaşımda yalnız metin gider.','Auto-post sends the text only.');
     if(md.neden==='foto')return T('Stok fotoğraf otomatik paylaşımda gönderilmez; yalnız metin gider.','The stock photo is not sent by auto-post; only the text goes.');
     if(md.neden==='mp4degil'){var bc=videoBicim(md.e);
-      return T('Bu video '+(bc?bc+', MP4 değil':'MP4 değil')+'; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.','This video is '+(bc?bc+', not MP4':'not MP4')+'; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.')}
+      return T('Bu video '+(bc?bc+', MP4 değil':'MP4 değil')+'; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.','This video is '+(bc?'a '+bc+' file, not MP4':'not MP4')+'; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.')}
     if(md.neden==='kapali')return T('LinkedIn’e medya gönderimi henüz açık değil; otomatik paylaşımda yalnız metin gider.','Sending media to LinkedIn is not open yet; auto-post sends the text only.');
     if(md.f==='video')return T('Ekli video (MP4) gönderiyle birlikte yüklenir.','The attached video (MP4) is uploaded with the post.');
     if(md.f==='image')return T('Ekli görsel gönderiyle birlikte yüklenir.','The attached image is uploaded with the post.');
@@ -304,7 +305,7 @@ function basla(){
   });
 
   /* hızlı paylaş sonucu (L4 C2-1/C2-2): kit bilgi kutusu "LinkedIn yeni sekmede açıldı" + 2 adım (ek/fotoğraf varsa 3) + tek eylem satırı:
-     [Metni tekrar kopyala] [Dosyayı tekrar indir | Fotoğrafı aç ↗] [LinkedIn'i aç ↗]. Duyuru L3 kuralıyla (bitti: S.durum ya da cikti), kutu canlı bölge değil */
+     [Metni tekrar kopyala] [Dosyayı tekrar indir | Fotoğrafı aç ↗] [LinkedIn'i aç ↗]. Duyuru L3 kuralıyla (bitti: tek S.durum; ek uyarısı kutuda adım), kutu canlı bölge değil */
   var dn=null;
   function duyur(m){if(!dn)return;dn.textContent='';setTimeout(function(){dn.textContent=m},30)}
   /* tıklamayla aynı anda, senkron: window.open odağı LinkedIn sekmesine geçirmeden önce kopyalanır */
@@ -322,14 +323,16 @@ function basla(){
   }
   /* ilk adım kopyalamanın sonucuna göre: kopyalanamadıysa "yapıştır" tek başına söylenmez */
   function yapistirAdim(kop){return kop?T('Kopyalanan metni “Gönderi başlat” kutusuna yapıştır.','Paste the copied text into the “Start a post” box.')
-    :T('Metni “Metni kopyala” ile kopyala, sonra “Gönderi başlat” kutusuna yapıştır.','Copy the text with “Copy the text”, then paste it into the “Start a post” box.')}
-  function hizliYaz(dosya,foto,kopyalandi){
+    :T('Önce “Metni kopyala”ya bas, sonra metni “Gönderi başlat” kutusuna yapıştır.','Press “Copy the text”, then paste it into the “Start a post” box.')}
+  function hizliYaz(dosya,foto,kopyalandi,uyari){
     hzTemizle();
     var g=el('div','ck-uyari__govde');
     var hh=el('p','ck-uyari__baslik li-yy-hz-baslik',T('LinkedIn yeni sekmede açıldı','LinkedIn opened in a new tab'));hh.id=on+'hz-h';g.appendChild(hh);
     var ol=el('ol','ck-uyari__metin li-yy-hz-adim');
     ol.appendChild(el('li','li-yy-hz-kopya',yapistirAdim(kopyalandi)));
-    if(dosya)ol.appendChild(el('li',null,T('İnen dosyayı ('+dosya.ad+') medya düğmesiyle ekle.','Add the downloaded file ('+dosya.ad+') with the media button.')));
+    /* inceleme #2: ek bulunamadı/hazırlanamadı uyarısı ayrı kutu değil, bu listede ikinci adım (aynı bilgi iki kutuda tekrarlanmaz) */
+    if(uyari)ol.appendChild(el('li','li-yy-hz-uyari',uyari));
+    else if(dosya)ol.appendChild(el('li',null,T('İnen dosyayı ('+dosya.ad+') medya düğmesiyle ekle.','Add the downloaded file ('+dosya.ad+') with the media button.')));
     else if(foto)ol.appendChild(el('li',null,T('Stok fotoğrafı “Fotoğrafı aç” ile kaydedip medya düğmesiyle ekle.','Save the stock photo with “Open the photo” and add it with the media button.')));
     ol.appendChild(el('li',null,T('Gönderiyi paylaş.','Post it.')));
     g.appendChild(ol);
@@ -350,10 +353,10 @@ function basla(){
     /* L2 B5-2: 3000 üstünde birincil pasif (gbYaz); LinkedIn bu metni zaten kabul etmez */
     if(uzunluk(t)>LIM){gbYaz();return}
     var kopyalandi=kopyalaHemen(t);
-    /* senkron kopya olmadıysa pano API'si; o da olmazsa adım metni ve duyuru "kopyalanamadı" der (yapıştır demez) */
+    /* senkron kopya olmadıysa pano API'si; o da olmazsa adım metni "Metni kopyala"ya bas der (yapıştır demez). Ayrı hata duyurusu yok:
+       bitti'deki tek S.durum aynı şeyi söyler (inceleme #8, L3 tek duyuru) */
     if(!kopyalandi)S.kopyala(t,function(){kopyalandi=true;var x=hz.querySelector('.li-yy-hz-kopya');if(x)x.textContent=yapistirAdim(true);
-        var sp=hz.querySelector('.li-yy-kopya span');if(sp)sp.textContent=T('Metni tekrar kopyala','Copy the text again')},
-      function(){duyur(T('Metin otomatik kopyalanamadı; “Metni kopyala” düğmesiyle kopyala.','The text could not be copied automatically; use the “Copy the text” button.'))});
+        var sp=hz.querySelector('.li-yy-kopya span');if(sp)sp.textContent=T('Metni tekrar kopyala','Copy the text again')},function(){});
     /* açılır pencere engeline takılmamak için sekme tıklamayla aynı anda açılır; ek dosya sonra iner */
     try{window.open(PAYLAS,'_blank','noopener')}catch(_w){}
     var foto=k.foto(),ek=k.ek(),bas=anahtar;
@@ -362,11 +365,11 @@ function basla(){
       is=false;gb.removeAttribute('aria-busy');gbYaz();
       /* ek hazırlanırken sekme/taslak/sonuç değiştiyse eski dosya inmez, kutu çizilmez */
       if(anahtar!==bas)return;
-      hizliYaz(dosya,dosya?null:foto,kopyalandi);
+      hizliYaz(dosya,dosya||uyari?null:foto,kopyalandi,uyari);
       var m=kopyalandi?T('LinkedIn paylaşım sayfası yeni sekmede açıldı; metni yapıştırıp paylaş.','The LinkedIn share page opened in a new tab; paste the text and post.')
-        :T('LinkedIn paylaşım sayfası yeni sekmede açıldı; metni “Metni kopyala” düğmesiyle kopyalayıp yapıştır.','The LinkedIn share page opened in a new tab; copy the text with the “Copy the text” button, then paste it.');
-      /* L3 C2-3 tek duyuru: uyarı varsa görünür çıktı (role=status) ana bilgiyle birlikte tek seferde duyurur, S.durum çağrılmaz */
-      if(uyari)ciktiYaz([m,' ',uyari],'uyari');else S.durum(m);
+        :T('LinkedIn paylaşım sayfası yeni sekmede açıldı; “Metni kopyala”ya basıp metni yapıştır.','The LinkedIn share page opened in a new tab; press “Copy the text”, then paste it.');
+      /* L3 C2-3 tek duyuru: ana bilgi ve (varsa) ek uyarısı tek S.durum'da birlikte; uyarı görünür olarak bilgi kutusunun adımında */
+      S.durum(uyari?m+' '+uyari:m);
     }
     if(!ek){bitti(null,null);return}
     k.ekDosya().then(function(dosya){

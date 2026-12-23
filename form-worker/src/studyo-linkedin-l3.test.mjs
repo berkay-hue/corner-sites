@@ -320,10 +320,11 @@ test('B4-4: kalıcı #li-geri düğmesi TR ve EN sayfada yok; JS ona dokunmuyor'
   assert.ok(!LI.includes("'#li-geri'") && !LI.includes('$(\'#li-geri\')'));
 });
 
-test('C2-3: hızlı paylaşımda uyarı varsa görünür çıktı (role=status) tek duyuru; S.durum yalnız uyarısız dalda', () => {
+test('C2-3: hızlı paylaşımda tek duyuru; uyarı varsa ana bilgiyle aynı S.durum çağrısında (L4: uyarı görünür olarak bilgi kutusunda adım)', () => {
   const g = govde(YY, 'function bitti(');
-  assert.match(g, /if\(uyari\)ciktiYaz\(\[m,' ',uyari\],'uyari'\);else S\.durum\(m\);/, 'inceleme #5: ana bilgi uyarıyla aynı bölgede okunur');
-  assert.ok(!/S\.durum\(m\+/.test(YY));
+  assert.match(g, /S\.durum\(uyari\?m\+' '\+uyari:m\);/, 'inceleme #5: ana bilgi uyarıyla aynı bölgede okunur');
+  assert.equal((g.match(/S\.durum\(/g) || []).length, 1);
+  assert.ok(!/ciktiYaz\(/.test(g), 'ayrı görünür uyarı kutusu yok');
 });
 
 test('N2(b): "Kuyrukta planla"nın hemen ardında tek satır; yalnız seçili sekme sunucudakinden farklıysa ve bağlantı varken; aria-describedby', () => {
@@ -346,7 +347,7 @@ test('N2(b): "Kuyrukta planla"nın hemen ardında tek satır; yalnız seçili se
 
 test('L3+L4 ?v: studyo-linkedin.css f22, .js f26, -yayin.js f9 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f22'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f9']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f23'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f10']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

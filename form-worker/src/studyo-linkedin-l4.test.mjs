@@ -1,8 +1,8 @@
 // 23.12 LinkedIn gönderisi L4 — Yayınla kartı: hızlı paylaş sadeleşir (liux YOL §1 L4).
 // C1-1 otomatik kanal yokken kanal grubu gizli; kartta tek durum satırı "Metni kopyalar, LinkedIn'i yeni sekmede açar; orada yapıştırıp
 // paylaşırsın." (+ ek varsa ne ineceği); giriş paragrafı ve "Hızlı paylaşım hemen olur." yok; tek başlık "Paylaş". C1-2 kartın üst kenarı
-// --line, rozet nötr; amber kartta yalnız paylaş düğmesinde. C2-1/C2-2 hızlı paylaşım sonucu kit ck-uyari--bilgi: "LinkedIn yeni sekmede
-// açıldı" + 2/3 adım, h4 yok, üç eylem tek satırda (kopya ikonu araç çubuğundaki Kopyala ile aynı, "LinkedIn'i aç" görünür dis ikonuyla).
+// --line, rozet nötr; amber kartta yalnız paylaş düğmesinde. C2-1/C2-2 hızlı paylaşım sonucu kit bilgi kutusu (varsayılan ck-uyari;
+// kitte --bilgi yok): "LinkedIn yeni sekmede açıldı" + 2/3 adım (ek bulunamadıysa uyarı ikinci adım, tek duyuru), h4 yok, üç eylem tek satırda (kopya ikonu araç çubuğundaki Kopyala ile aynı, "LinkedIn'i aç" görünür dis ikonuyla).
 // C8-1 karusel biçimi seçilirken açıklama tek satır, seçili biçime göre; medP yazılmaz. C-M1 "hızlı paylaşımı", C-M2 EN tek ad "Auto-post".
 // L7 notu: MOV videoda otomatik paylaşım uyarısı biçimin adını söyler. Değişmeyen: kopyalama/yeni sekme eşzamanlılığı, ek indirme yarış koruması.
 import { test } from 'node:test';
@@ -123,7 +123,7 @@ test('C1-1: durum satırı medyaya göre tek cümleye ek alır (karusel PDF, gö
     [{ id: 'g', tur: 'gorsel', sayfa: 1 }, null, ' Ekli görsel iner.', ' The attached image downloads.'],
     [{ id: 'v', tur: 'video', mime: 'video/mp4' }, null, ' Ekli video iner.', ' The attached video downloads.'],
     [{ id: 'b', tur: 'belge', sayfa: 3 }, null, ' Ekli PDF belgesi iner.', ' The attached PDF document downloads.'],
-    [null, { src: 'https://images.pexels.com/x.jpg' }, ' Stok fotoğrafı ardından çıkan “Fotoğrafı aç” bağlantısından kaydedersin.', ' Save the stock photo from the “Open the photo” link that appears next.']
+    [null, { src: 'https://images.pexels.com/x.jpg' }, ' Stok fotoğrafı, paylaşınca çıkan “Fotoğrafı aç” bağlantısından kaydedersin.', ' Save the stock photo from the “Open the photo” link that appears after you share.']
   ];
   for (const [ek, foto, tr, en] of vakalar) {
     for (const dil of [false, true]) {
@@ -156,7 +156,9 @@ test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçil
     t.sec('li-yy-k-oto');
     const bf = t.kart.querySelector('fieldset.li-yy-bicim'), ip = t.kart.querySelector('p.li-yy-bicim-ip'), med = t.kart.querySelector('p.li-yy-medya');
     assert.equal(bf.hidden, false);
-    assert.equal(bf.getAttribute('aria-describedby'), ip.id);
+    // inceleme #4: açıklama radyolarda (fieldset'te değil): grupta iki kez okunmaz, seçim değişince yeni açıklama okunur
+    assert.equal(bf.getAttribute('aria-describedby'), null);
+    for (const r of ['li-yy-b-pdf', 'li-yy-b-coklu']) assert.equal(t.id(r).getAttribute('aria-describedby'), ip.id);
     assert.equal(med.hidden, true, 'biçim seçimi görünürken medP boş ve gizli');
     const hepsi = () => metinler(t.kart, 'p').join(' | ');
     assert.equal(ip.textContent, en ? 'The images are combined into one PDF document and uploaded; it shows as a swipeable carousel on LinkedIn. The document title is the first line of the text.'
@@ -175,7 +177,7 @@ test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçil
   assert.ok(!YY.includes('çoklu görsel en çok 10 görsel alır'), 'sabit iki biçimli açıklama yok');
 });
 
-test('C2-1/C2-2: hızlı paylaşım sonucu ck-uyari--bilgi; başlık "LinkedIn yeni sekmede açıldı", 2 adım, h4 yok; iki eylem tek satır kapsayıcısında', async () => {
+test('C2-1/C2-2: hızlı paylaşım sonucu kit bilgi kutusu (ck-uyari, --bilgi değiştiricisi yok); başlık "LinkedIn yeni sekmede açıldı", 2 adım, h4 yok; iki eylem tek satır kapsayıcısında', async () => {
   for (const en of [false, true]) {
     for (const kopyaOk of [true, false]) {
       const t = kur({ en, kopyaOk });
@@ -183,7 +185,7 @@ test('C2-1/C2-2: hızlı paylaşım sonucu ck-uyari--bilgi; başlık "LinkedIn y
       await bekle();
       const hz = t.kart.querySelector('div.li-yy-hizli');
       assert.equal(hz.hidden, false);
-      assert.ok(hz.classList.contains('ck-uyari') && hz.classList.contains('ck-uyari--bilgi'));
+      assert.ok(hz.classList.contains('ck-uyari') && !/ck-uyari--/.test(hz.className), 'kitte ck-uyari--bilgi yok; varsayılan bilgi tonu');
       assert.equal(hz.querySelectorAll('h4').length, 0);
       const bas = hz.querySelector('p.ck-uyari__baslik');
       assert.equal(bas.textContent, en ? 'LinkedIn opened in a new tab' : 'LinkedIn yeni sekmede açıldı');
@@ -191,7 +193,7 @@ test('C2-1/C2-2: hızlı paylaşım sonucu ck-uyari--bilgi; başlık "LinkedIn y
       const adim = metinler(hz, 'li');
       assert.equal(adim.length, 2);
       assert.equal(adim[0], kopyaOk ? (en ? 'Paste the copied text into the “Start a post” box.' : 'Kopyalanan metni “Gönderi başlat” kutusuna yapıştır.')
-        : (en ? 'Copy the text with “Copy the text”, then paste it into the “Start a post” box.' : 'Metni “Metni kopyala” ile kopyala, sonra “Gönderi başlat” kutusuna yapıştır.'));
+        : (en ? 'Press “Copy the text”, then paste it into the “Start a post” box.' : 'Önce “Metni kopyala”ya bas, sonra metni “Gönderi başlat” kutusuna yapıştır.'));
       assert.equal(adim[1], en ? 'Post it.' : 'Gönderiyi paylaş.');
       const sira = hz.querySelectorAll('div.li-yy-hz-sira');
       assert.equal(sira.length, 1);
@@ -274,7 +276,7 @@ test('C2-1: eşzamanlı kopya geç gelirse ilk adım "Kopyalanan metni…"ne dö
   t.kart.querySelector('button.li-yy-gonder').click();
   await bekle();
   const hz = t.kart.querySelector('div.li-yy-hizli');
-  assert.equal(metinler(hz, 'li')[0], 'Metni “Metni kopyala” ile kopyala, sonra “Gönderi başlat” kutusuna yapıştır.');
+  assert.equal(metinler(hz, 'li')[0], 'Önce “Metni kopyala”ya bas, sonra metni “Gönderi başlat” kutusuna yapıştır.');
   ok();
   assert.equal(metinler(hz, 'li')[0], 'Kopyalanan metni “Gönderi başlat” kutusuna yapıştır.');
   assert.equal(metinler(hz.querySelector('button.li-yy-kopya'), 'span')[0], 'Metni tekrar kopyala');
@@ -298,6 +300,49 @@ test('Değişmeyen: kopyalama ve yeni sekme tıklamayla aynı anda (ek hazırlan
   assert.match(YY, /var PAYLAS='https:\/\/www\.linkedin\.com\/feed\/\?shareActive=true';/);
 });
 
+test('inceleme #2: ek bulunamadı / hazırlanamadı uyarısı bilgi kutusunda ikinci adım; ayrı uyarı kutusu yok, tek duyuru', async () => {
+  const vaka = [
+    [() => Promise.resolve(null), 'Ek dosya bu tarayıcıda bulunamadı; medyayı LinkedIn’de kendin ekle.', 'The attachment was not found in this browser; add the media on LinkedIn yourself.'],
+    [() => Promise.reject(new Error('idb')), 'Ek dosya hazırlanamadı; medyayı LinkedIn’de kendin ekle.', 'The attachment could not be prepared; add the media on LinkedIn yourself.']
+  ];
+  for (const [ekDosya, tr, enM] of vaka) {
+    for (const en of [false, true]) {
+      for (const kopyaOk of [true, false]) {
+        const t = kur({ en, ek: KAR, ekDosya, kopyaOk, foto: { src: 'https://images.pexels.com/p/1.jpg' } });
+        t.kart.querySelector('button.li-yy-gonder').click();
+        await bekle(); await bekle();
+        const hz = t.kart.querySelector('div.li-yy-hizli'), cik = t.kart.querySelector('div.li-yy-cikti');
+        assert.equal(hz.hidden, false);
+        const adim = metinler(hz, 'li');
+        assert.equal(adim.length, 3);
+        assert.equal(adim[1], en ? enM : tr, 'uyarı ikinci adım');
+        assert.equal(hz.querySelector('li.li-yy-hz-uyari').textContent, en ? enM : tr);
+        assert.equal(cik.textContent, '', 'ayrı uyarı kutusu (cikti) yazılmaz');
+        assert.ok(!cik.className.includes('not-uyari'));
+        assert.deepEqual(t.indirilen, []);
+        // inen dosya yok: "Dosyayı tekrar indir" ve stok "Fotoğrafı aç" yok; yalnız kopyala + LinkedIn'i aç
+        assert.deepEqual(hz.querySelector('div.li-yy-hz-sira').children.map((x) => x.className), ['btn btn-cizgi li-yy-kopya', 'btn btn-cizgi li-yy-ac']);
+        // tek duyuru: ana bilgi + uyarı bir S.durum'da; ikinci (gizli) duyuru yok
+        assert.equal(t.durum.length, 1);
+        assert.ok(t.durum[0].endsWith(' ' + (en ? enM : tr)), t.durum[0]);
+        assert.equal(hz.querySelector('p.li-yy-hz-ses').textContent, '');
+      }
+    }
+  }
+});
+
+test('inceleme #8: kopyalama tamamen başarısızsa tek duyuru (bitti); ayrı "otomatik kopyalanamadı" duyurusu yok', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en, kopyaOk: false, panoOk: false });
+    t.kart.querySelector('button.li-yy-gonder').click();
+    await bekle();
+    assert.ok(t.log.includes('pano'), 'pano API denendi');
+    assert.deepEqual(t.durum, [en ? 'The LinkedIn share page opened in a new tab; press “Copy the text”, then paste it.' : 'LinkedIn paylaşım sayfası yeni sekmede açıldı; “Metni kopyala”ya basıp metni yapıştır.']);
+    assert.equal(t.kart.querySelector('p.li-yy-hz-ses').textContent, '');
+  }
+  assert.ok(!YY.includes('otomatik kopyalanamadı') && !YY.includes('could not be copied automatically'));
+});
+
 test('C1-2: kartın üst kenarı --line, rozet nötr; kart kurallarında amber yalnız paylaş düğmesinde', () => {
   const kart = KURAL_CSS.match(/\.li-yayin\{[^}]*\}/)[0];
   assert.ok(!/accent/.test(kart) && !/border-top/.test(kart), kart);
@@ -314,7 +359,9 @@ test('C2-1 CSS: eski gömük kutu ve h4/ul kuralları kalktı; eylemler genişte
   assert.ok(!/\.li-yayin \.li-yy-hizli\{[^}]*background:var\(--sunken\)/.test(KURAL_CSS));
   const l4 = CSS.slice(CSS.indexOf('L4 · Yayınla kartı'));
   assert.match(l4, /\.li-yayin \.li-yy-hz-sira\{display:flex;flex-wrap:wrap;gap:var\(--s2\);margin-top:var\(--s2\)\}/);
-  assert.match(l4, /@media \(max-width:768px\)\{\s*\.li-yayin \.li-yy-hz-sira \.btn\{flex:1 1 100%;justify-content:center\}/);
+  // inceleme #7: tablette (600–768) eylemler sığdığı kadar yan yana; alt alta tam genişlik yalnız 600 altında
+  assert.match(l4, /@media \(max-width:599px\)\{\s*\.li-yayin \.li-yy-hz-sira \.btn\{flex:1 1 100%;justify-content:center\}/);
+  assert.ok(!/@media \(max-width:768px\)\{\s*\.li-yayin \.li-yy-hz-sira/.test(l4));
   assert.ok(!/accent/.test(l4.replace(/\/\*[\s\S]*?\*\//g, '')), 'L4 kurallarında amber yok');
 });
 
@@ -328,8 +375,8 @@ test('C-M1 / C-M2: TR "hızlı paylaşımı seç" (çekim), EN otomatik paylaş�
 
 test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılır; MP4 yüklenir', async () => {
   const vaka = [
-    [{ id: 'm', tur: 'video', mime: 'video/quicktime', ad: 'klip.mov' }, 'Bu video MOV, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', 'This video is MOV, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.'],
-    [{ id: 'w', tur: 'video', mime: 'video/webm', ad: 'kayit.webm' }, 'Bu video WebM, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', null],
+    [{ id: 'm', tur: 'video', mime: 'video/quicktime', ad: 'klip.mov' }, 'Bu video MOV, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', 'This video is a MOV file, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.'],
+    [{ id: 'w', tur: 'video', mime: 'video/webm', ad: 'kayit.webm' }, 'Bu video WebM, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', 'This video is a WebM file, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.'],
     [{ id: 'x', tur: 'video', mime: '', ad: 'video' }, 'Bu video MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', null],
     [{ id: 'v', tur: 'video', mime: 'video/mp4', ad: 'tanitim.mp4' }, 'Ekli video (MP4) gönderiyle birlikte yüklenir.', 'The attached video (MP4) is uploaded with the post.']
   ];
@@ -343,9 +390,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4 ?v: studyo-linkedin.css f22, -yayin.js f9 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4 ?v: studyo-linkedin.css f23, -yayin.js f10 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f22'], ['studyo-linkedin-yayin.js', 'f9']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f23'], ['studyo-linkedin-yayin.js', 'f10']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
