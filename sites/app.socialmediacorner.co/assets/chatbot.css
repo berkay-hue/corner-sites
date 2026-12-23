@@ -380,14 +380,26 @@ body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
 .cb-bos-k{display:grid;gap:var(--s2);justify-items:start;padding:var(--s4);border:1px dashed var(--edge);border-radius:var(--ck-r-md);color:var(--ink2);font:var(--cb-fk)}
 .cb-bos-k p{margin:0}
 .cb-yeni-niyet{justify-self:start}
-/* e-ticaret hazır paketi: sihirbaz formu + Cevaplar paneli + Kanallar platform rehberi */
+/* E-ticaret paketi: sihirbaz formu + Cevaplar'daki paket diyaloğu + Kanallar platform rehberi.
+   C10 A-06/1: 4 temel alan görünür, kalanı .cb-paket-diger (details, .cb-sih-yedek görünümü). A-06/3: uzun alan satırın tamamı.
+   A-06/4: sektörler kit ck-onay onay kutusu ızgarası (≤768/coarse 44 px satır), kapalı .cb-paket-sektor-d içinde. */
 .cb-niyet-alt{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
 .cb-paket{display:grid;gap:var(--s2)}
 .cb-paket-alanlar{display:grid;gap:var(--s2) var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.cb-paket-sira{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4)}
-.cb-paket-sektor legend{margin-bottom:var(--s1);color:var(--ink2);font:var(--cb-fe)}
-.cb-paket-panel{display:grid;gap:var(--s3);padding:var(--s3);border:1px solid var(--edge);border-radius:var(--ck-r-md);background:var(--sunken)}
-.cb-paket-panel[hidden],.cb-paket-kap[hidden]{display:none}
+.cb-paket-alanlar>.cb-paket-uzun{grid-column:1/-1}
+.cb-paket-onaylar{display:grid;gap:0 var(--s4);grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}
+.cb-paket-onaylar>.ck-onay{min-height:var(--cb-d);color:var(--ink);font:var(--cb-f)}
+.cb-paket-kap[hidden]{display:none}
+/* C10 B-3/1: paket diyaloğu (kit ck-modal). Geniş ekranda 640 px; ≤768 alttan açılan tam genişlik sayfa (kitin 560 eşiği
+   768'e çekilir), ≤560 ayak düğmeleri alt alta tam genişlik (birincil üstte), 44 px */
+.cb-paket-dlg{width:min(640px,calc(100vw - 32px))}
+.cb-paket-dlg .ck-modal__govde{gap:var(--s3)}
+.cb-paket-dlg .ck-modal__govde>.ipucu{margin:0}
+@media (max-width:768px){
+  .cb-paket-dlg{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--ck-r-lg) var(--ck-r-lg) 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .cb-paket-dlg .ck-modal__ayak>.btn{min-height:var(--dokunma)}
+}
+@media (max-width:560px){.cb-paket-dlg .ck-modal__ayak{flex-direction:column-reverse}.cb-paket-dlg .ck-modal__ayak>.btn{inline-size:100%}}
 .cb-platform{display:grid;gap:var(--s1)}
 .cb-platform ol{display:grid;gap:var(--s1);margin:0;padding-left:var(--s4);color:var(--ink2);font:var(--cb-fk)}
 .cb-platform-not{color:var(--ink3);font:var(--cb-fi)}
@@ -774,7 +786,7 @@ body:has(#cb-kok) .ck-toast-bolge{bottom:var(--cb-toast-alt,var(--ck-s16))}
    scroll-padding-bottom'u (studyo.css) kitin --ck-toast-pay ekini ezer; burada ikisinin büyüğü: bölgenin yeri + yüksekliği + 8 px */
 html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])){scroll-padding-bottom:max(calc(var(--cerez-h,0px) + var(--s2)),calc(var(--cb-toast-alt,var(--ck-s16)) + var(--ck-toast-pay,0px) + var(--ck-s8)))}
 @media (max-width:860px){html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])){scroll-padding-bottom:max(calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4)),calc(var(--cb-toast-alt,var(--ck-s16)) + var(--ck-toast-pay,0px) + var(--ck-s8)))}}
-/* İnceleme 1 (sayfa sonu): son öğeler (Yeni cevap ekle, E-ticaret hazır paket ekle) toastın altında kalmasın diye toast varken
+/* İnceleme 1 (sayfa sonu): son öğeler (Yeni cevap ekle, E-ticaret paketini ekle) toastın altında kalmasın diye toast varken
    sayfa sonunda toast boyu kadar kaydırma payı açılır. ≤1099 boşluk yapışkan çubuğun/cevap kutusunun üstünde (toast tam oraya
    oturur; çubuk yapışıkken görünmez); ≥1100 çubuk yok, pay kökün altında. Toast yokken düzen aynen. */
 html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])) :is(.cb-alt-cubuk,.cb-cevap-kap){margin-top:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}

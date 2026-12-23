@@ -235,7 +235,9 @@ test("A-03/4: sihirbaz hatası formun dibindeki p[role=alert] değil, alanın ha
   alanHata(inp, he, "Botuna bir ad ver.");
   assert.deepEqual(duyur, ["Botuna bir ad ver."]);
   // hata alanın hemen altında: girdi → hata → ipucu/sayaç (alanKutu ve çip alanı)
-  assert.match(fonk("alanKutu"), /h\('label',\{class:'etiket','for':id,text:o\.etiket\}\),inp,hataEl,\n      \(o\.ipucu\|\|sy\)\?h\('div',\{class:'alan-alt'\}/);
+  // C10 A-06/3: alt satır (ipucu + sayaç) önce kurulur (sayaç eşiği onu gizleyebilir); sıra aynı: girdi → hata → alt satır
+  assert.match(fonk("alanKutu"), /var altE=\(o\.ipucu\|\|sy\)\?h\('div',\{class:'alan-alt'\}/);
+  assert.match(fonk("alanKutu"), /h\('label',\{class:'etiket','for':id,text:o\.etiket\}\),inp,hataEl,altE\);/);
   assert.match(fonk("cipAlan"), /h\('div',\{class:'cb-cip-sira'\},inp,ekleB\),hataEl,\n      h\('div',\{class:'alan-alt'\}/);
   // alan-hata ipucuna bağlı (aria-describedby) kalır
   assert.match(fonk("alanKutu"), /'aria-describedby':\(o\.ipucu\?iid\+' ':''\)\+hid/);
@@ -343,10 +345,10 @@ test("C3 notu: lead durumu değişince seçici disabled olmaz (odak body'ye dü�
   assert.match(JS, /\.then\(function\(r\)\{sel\.removeAttribute\('aria-disabled'\);sel\.removeAttribute\('aria-busy'\);sel\.removeAttribute\('data-bekle'\);/);
 });
 
-test("?v: chatbot.css f32 ve chatbot.js f35 (C9 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f33 ve chatbot.js f36 (C10 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f32"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f35"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f33"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f36"'));
     assert.ok(!/chatbot\.css\?v=f(2[456789]|3[01])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3[01234])"/.test(h));
   }
 });

@@ -1,6 +1,7 @@
 /* SMC sohbet — e-ticaret hazır sistem paketi (AI'sız hazır cevaplar).
  * Sözleşme: scratchpad/eticaret/SOZLESME.md. Saf veri + fonksiyon; DOM'a dokunmaz. Düz <script defer> ile yüklenir,
  * window.SMC_CB_PAKET = { eticaret, doldur(dil, deger, sektorler), alanlar(dil), sektorler(dil), platformlar(dil) }.
+ * alanlar[].temel: 1 = formda hep görünen temel alan (C10 A-06/1); öteki alanlar "Diğer mağaza bilgileri" içinde. Yalnız arayüz işareti.
  * Eşleştirme form-worker/src/chatbot-kural.js botEslestir ile yapılır: tek sözcüklü anahtar önek eşleşir ("takip" ↔ "takipte"),
  * çok sözcüklü anahtar tam ifade arar. Ortak sözcükler (kargo, sipariş, ödeme) birden çok niyette tek sözcük anahtar değildir.
  * Cevaplarda süre/ücret gibi olgular yalnız {alan} yer tutucularından gelir. Test: form-worker/src/chatbot-paket.test.mjs.
@@ -19,16 +20,16 @@
   var TR = {
     karsilama: 'Merhaba, {magaza} müşteri hizmetlerine hoş geldiniz! Sipariş, kargo, iade ve ödeme sorularınızda yardımcı olabilirim. Aşağıdan bir konu seçebilir ya da sorunuzu yazabilirsiniz.',
     alanlar: [
-      { a: 'magaza', etiket: 'Mağaza adı', yer: 'ör. Lina Butik', max: 60, tur: 'metin' },
-      { a: 'takip_url', etiket: 'Sipariş takip sayfası', yer: 'https://…', max: 300, tur: 'url' },
+      { a: 'magaza', etiket: 'Mağaza adı', yer: 'ör. Lina Butik', max: 60, tur: 'metin', temel: 1 },
+      { a: 'takip_url', etiket: 'Sipariş takip sayfası', yer: 'https://…', max: 300, tur: 'url', temel: 1 },
       { a: 'kargo_firma', etiket: 'Kargo firması', yer: 'ör. Yurtiçi Kargo ve Aras Kargo', max: 80, tur: 'metin' },
-      { a: 'kargo_gun', etiket: 'Kargo ve teslimat süresi', yer: 'ör. 1-3 iş günü içinde kargoya verilir', max: 120, tur: 'metin' },
+      { a: 'kargo_gun', etiket: 'Kargo ve teslimat süresi', yer: 'ör. 1-3 iş günü içinde kargoya verilir', max: 120, tur: 'metin', temel: 1 },
       { a: 'kargo_ucret', etiket: 'Kargo ücreti', yer: 'ör. 49,90 TL', max: 60, tur: 'metin' },
       { a: 'ucretsiz_kargo', etiket: 'Ücretsiz kargo koşulu', yer: 'ör. 750 TL ve üzeri siparişlerde ücretsiz', max: 100, tur: 'metin' },
       { a: 'iade_gun', etiket: 'İade süresi', yer: 'ör. teslimattan itibaren 14 gün', max: 60, tur: 'metin' },
       { a: 'odeme', etiket: 'Ödeme yöntemleri', yer: 'ör. kredi kartı, banka kartı, havale/EFT, kapıda ödeme', max: 160, tur: 'metin' },
       { a: 'taksit', etiket: 'Taksit seçenekleri', yer: 'ör. anlaşmalı kartlara 9 taksite kadar', max: 120, tur: 'metin' },
-      { a: 'iletisim', etiket: 'İletişim bilgileri', yer: 'ör. WhatsApp 0555 000 00 00, destek@magaza.com', max: 160, tur: 'metin' },
+      { a: 'iletisim', etiket: 'İletişim bilgileri', yer: 'ör. WhatsApp 0555 000 00 00, destek@magaza.com', max: 160, tur: 'metin', temel: 1 },
       { a: 'saat', etiket: 'Çalışma saatleri', yer: 'ör. hafta içi 09:00-18:00', max: 80, tur: 'metin' }
     ],
     niyetler: [
@@ -209,16 +210,16 @@
   var EN = {
     karsilama: 'Hi, welcome to {magaza} customer support! I can help with orders, shipping, returns and payments. Pick a topic below or type your question.',
     alanlar: [
-      { a: 'magaza', etiket: 'Store name', yer: 'e.g. Lina Boutique', max: 60, tur: 'metin' },
-      { a: 'takip_url', etiket: 'Order tracking page', yer: 'https://…', max: 300, tur: 'url' },
+      { a: 'magaza', etiket: 'Store name', yer: 'e.g. Lina Boutique', max: 60, tur: 'metin', temel: 1 },
+      { a: 'takip_url', etiket: 'Order tracking page', yer: 'https://…', max: 300, tur: 'url', temel: 1 },
       { a: 'kargo_firma', etiket: 'Shipping carrier', yer: 'e.g. DHL and UPS', max: 80, tur: 'metin' },
-      { a: 'kargo_gun', etiket: 'Shipping and delivery time', yer: 'e.g. dispatched within 1-3 business days', max: 120, tur: 'metin' },
+      { a: 'kargo_gun', etiket: 'Shipping and delivery time', yer: 'e.g. dispatched within 1-3 business days', max: 120, tur: 'metin', temel: 1 },
       { a: 'kargo_ucret', etiket: 'Shipping cost', yer: 'e.g. $4.90', max: 60, tur: 'metin' },
       { a: 'ucretsiz_kargo', etiket: 'Free shipping threshold', yer: 'e.g. free on orders over $50', max: 100, tur: 'metin' },
       { a: 'iade_gun', etiket: 'Return window', yer: 'e.g. 14 days from delivery', max: 60, tur: 'metin' },
       { a: 'odeme', etiket: 'Payment methods', yer: 'e.g. credit card, debit card, bank transfer, cash on delivery', max: 160, tur: 'metin' },
       { a: 'taksit', etiket: 'Instalment options', yer: 'e.g. up to 9 instalments with partner cards', max: 120, tur: 'metin' },
-      { a: 'iletisim', etiket: 'Contact details', yer: 'e.g. WhatsApp +90 555 000 00 00, support@store.com', max: 160, tur: 'metin' },
+      { a: 'iletisim', etiket: 'Contact details', yer: 'e.g. WhatsApp +90 555 000 00 00, support@store.com', max: 160, tur: 'metin', temel: 1 },
       { a: 'saat', etiket: 'Opening hours', yer: 'e.g. Mon-Fri 09:00-18:00', max: 80, tur: 'metin' }
     ],
     niyetler: [
@@ -609,7 +610,7 @@
     platformlar: platformlar,
     alanlar: function (dil) {
       return P[dilSec(dil)].alanlar.map(function (al) {
-        return { a: al.a, etiket: al.etiket, yer: al.yer, max: al.max, tur: al.tur };
+        return { a: al.a, etiket: al.etiket, yer: al.yer, max: al.max, tur: al.tur, temel: !!al.temel };
       });
     },
     sektorler: function (dil) {
