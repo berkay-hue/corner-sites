@@ -240,6 +240,9 @@ function duzenlendiMi(n){var x=st.ds[n];return !!x&&typeof st.ilk[n]==='string'&
 /* N2(b): seçili sekmenin metni sunucudaki taslaktan farklı mı (kuyruk taslağı sunucudan okur; elle değişiklik oraya gitmez) */
 function sunucudanFarkli(n){var x=st.ds[n];return !!x&&typeof st.sunucu[n]==='string'&&x.text!==st.sunucu[n]}
 function anlik(n){return {text:st.ds[n].text,ton:st.tonlar[n],tid:st.tids[n],sunucu:st.sunucu[n]}}
+/* L14 N2(a): sekmenin metni değişince (elle düzenleme, Kısalt/Uzat/Ton, kanca, geri al) kabuğun son kaydı da güncellenir; sayfa yenilenince
+   düzenlenmiş metin, refine'ın taslak kimliği ve "sunucudakinden farklı" bilgisi (kuyruk notu) geri gelir */
+function kalici(n){var x=st.ds[n];if(x&&typeof S.sonMetin==='function')S.sonMetin(n,x.text,st.tids[n],st.sunucu[n])}
 /* odaktaki öğe toast'un altında kalmasın (WCAG 2.4.11): toast bölgesinin kutusu yerleşim bitince (iki kare sonra; giriş
    animasyonu yalnız transform) ölçülür, öğe onunla yatayda çakışıp altına giriyorsa sayfa aradaki fark kadar kaydırılır */
 var rAF=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
@@ -270,6 +273,7 @@ function geriAl(n,api){
   st.ds[n].text=o.text;st.tonlar[n]=o.ton;st.tids[n]=o.tid;st.sunucu[n]=o.sunucu;st.onceki[n]=null;st.gt[n]=null;
   /* taslak kimliği eskiye dönmüş olabilir: medya başvurusu yeni duruma göre yeniden yazılır */
   if(tidDegisti)ekKaliciHepsi();
+  kalici(n);
   if(n!==st.i)sec(n,false);else{st.acik=true;sekmeYaz();govdeYaz();olcuYaz();tonYaz();if(tidDegisti)S.planlaYaz(st.tids[n])}
   S.durum(T('Geri alındı.','Undone.'));
 }
@@ -278,7 +282,7 @@ function geriAl(n,api){
 function duzenBasla(){
   var ta=$('#li-duzen'),g=$('#li-govde'),b=$('#li-duzenle');
   /* L3 B3-2: düzenleme öncesi anlık (Bitti/Esc'de metin değiştiyse "Değişikliğin … uygulandı · Geri al") */
-  st.dzOnce=st.ds[st.i]?{n:st.i,o:anlik(st.i)}:null;
+  st.dzOnce=st.ds[st.i]?{n:st.i,o:anlik(st.i),ds:st.ds}:null;
   st.duzen=true;ta.value=metin();ta.hidden=false;g.hidden=true;b.lastChild.textContent=T('Bitti','Done');
   ta.focus();
 }
@@ -288,6 +292,7 @@ function duzenBitir(bildir){
   if(st.ds[st.i])st.ds[st.i].text=ta.value;
   st.duzen=false;ta.hidden=true;g.hidden=false;b.lastChild.textContent=T('Düzenle','Edit');
   st.acik=true;govdeYaz();olcuYaz();sekmeYaz();
+  if(on&&on.ds===st.ds&&on.n===st.i)kalici(st.i);
   /* "uygulandı" (kaydedildi değil): elle değişiklik sayfa yenilenince ve kuyrukta kalmaz */
   if(bildir&&on&&on.n===st.i&&st.ds[st.i]&&st.ds[st.i].text!==on.o.text){var a=sekmeAd(st.i);
     geriSun(st.i,on.o,a?T('Değişikliğin '+a+' taslağına uygulandı.','Your change was applied to the '+a+' draft.'):T('Değişikliğin uygulandı.','Your change was applied.'),b)}
@@ -406,6 +411,7 @@ function refine(op,ton,btn){
     st.ds[n].text=r.text;if(op==='tone')st.tonlar[n]=ton;
     /* oturumlu refine yeni taslak kimliği yazar (taslakId): sunucudaki metin artık bu */
     if(st.tids[n]!==once.tid)st.sunucu[n]=r.text;
+    kalici(n);
     if(n===st.i){st.acik=true;govdeYaz();olcuYaz();tonYaz()}
     sekmeYaz();
     /* tek duyuru: toast (kendi canlı bölgesi); #cubuk-not ve S.durum yazılmaz. Odak yalnız kaybolduysa düğmeye döner:
@@ -1466,6 +1472,9 @@ function kopruYenile(){if(S.liKopru&&S.liKopru.yenile)try{S.liKopru.yenile()}cat
 
 S.kaydet({
   kind:'linkedin',yol:'/gen/linkedin',ms:46000,sure:25,hedefMax:200,aktarim:[],
+  /* L14: Yayınla kartı kuyruğa kendi yolunu verir (Diğer ⋯ › Yayın kuyruğunda aç); kayıt satırında ikinci Planla yok (C1-3).
+     Sonuç varken form düğmesi "Yeni taslaklar yaz · 1 hak" (B2-1; "Metni ayarla" ücretsiz, bu yeni üretim) */
+  kayitPlanla:false,uretSonuc:['Yeni taslaklar yaz','Write new drafts'],
   /* Faz 13: Rakip Radarı "Benzerini oluştur" — kabuk konuyu yazdıktan sonra çağırır; #hedef yalnız boşsa özgünlük yönergesi (≤200), sayaç input ile */
   benzerUygula:function(k,o){var h=$('#hedef'),t=o&&o.T||T;if(!h||h.value.trim())return;
     h.value=t('Özgün ol: kaynaktaki cümleleri, başlığı ve yapıyı kopyalama; fikri markamızın deneyimiyle anlat.','Be original: don’t copy the source’s sentences, title or structure; tell the idea through our brand’s experience.').slice(0,200);
@@ -1476,7 +1485,8 @@ S.kaydet({
   goster:function(r,q,o){
     st.q=q;st.tonlar=[];st.ds=r.drafts.slice(0,3).map(function(x){return {angle:x.angle,text:typeof x.text==='string'?x.text:''}});
     st.i=0;st.acik=false;geriHepsiKapat();st.tids=[];st.rfI=null;if(st.duzen)duzenBitir();
-    st.ilk=st.ds.map(function(x){return x.text});st.sunucu=st.ilk.slice();
+    /* L14: geri getirilen kayıtta elle değişen sekmenin sunucu metni (x.sunucu) korunur: kuyruk notu ve düzenlendi işareti kalır */
+    st.ilk=st.ds.map(function(x,n){var y=r.drafts[n];return o&&o.geri&&y&&typeof y.sunucu==='string'?y.sunucu:x.text});st.sunucu=st.ilk.slice();
     st.ek=[null,null,null];ek.nesil++;if(!(o&&o.geri))S.oturumDepo(DONUS,null);
     /* Kendi medyan: bu formdan üretilen istekte seçildiyse üç taslağa da eklenir (geçmişten açılan sonuçta değil) */
     /* L3 A3-4: kalıcı yeşil not yok; ek taslakta görünür, üretim duyurusu kabukta */
@@ -1493,14 +1503,14 @@ S.kaydet({
   },
   /* tercih worker'a gitmez: q'ya alan eklenmez, yalnız bu isteğe not düşülür */
   govde:function(q){gIs={q:q,gorselli:!!(secim&&secim.tercih()==='stok'),medya:mkBasvuru()}},
-  sonAl:sonAl,sonVer:sonVer,temizle:function(){gSifir();geriHepsiKapat();st.ek=[null,null,null];ek.nesil++;ekYaz()},
+  sonAl:sonAl,sonVer:sonVer,temizle:function(){if(st.duzen)duzenBitir();gSifir();geriHepsiKapat();st.ek=[null,null,null];ek.nesil++;ekYaz()},
   /* Planla: üretimde 3 kimlik sekmelerle aynı sırada; düzenleme (refine) seçili sekmeye yeni kimlik yazar, geri al eskisine döner */
   /* L3: refine'ın kimliği isteğin başladığı sekmeye (st.rfI); eski kimlik o sekmenin geri al anlığında */
   taslakId:function(ids,tek){var n=tek&&st.rfI!=null?st.rfI:st.i;if(tek)st.tids[n]=ids[0];else st.tids=ids.slice(0,3);if(tek&&st.ek[n])ekKalici(n);if(!tek&&st.ek.some(Boolean))ekKaliciHepsi();var r=st.tids[st.i];kopruYenile();return r},
   /* F18-5 hakem kanca varyantı: seçili taslağın ilk satırı değişir; geri al eski metne döner (kimlik değişmez) */
   kancaUygula:function(k){var x=st.ds[st.i];if(!x||st.mesgul)return false;if(st.duzen)duzenBitir();
     var y=S.kancaDegis(x.text,k);if(y===x.text)return false;
-    var once=anlik(st.i);x.text=y;st.acik=true;govdeYaz();olcuYaz();sekmeYaz();
+    var once=anlik(st.i);x.text=y;st.acik=true;govdeYaz();olcuYaz();sekmeYaz();kalici(st.i);
     /* L3 tek duyuru: bilgi + Geri al toast'ta. Kabuk (değişmez) bu dönüşten sonra aynı olayı ckDuyur ile yazar; tıklamanın sonunda
        (mikro görev) yalnız kibar bölgenin bekleyen yazımı ckDuyur('') ile düşürülür, acil bölgeye dokunulmaz. ckDuyur yoksa kabuk
        #durum'a yazar ve bu iptal edilemez (ust-hesap.js bu sayfada her zaman yüklü). Geri al'dan sonra odak tıklanan kanca

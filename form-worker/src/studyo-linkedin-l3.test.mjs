@@ -29,7 +29,7 @@ const L3_BLOK = LI.slice(LI.indexOf('/* ---- L3: tek duyuru'), LI.indexOf('/* re
 
 /* ---------- DOM'suz çalıştırma: gerçek L3 bloğu (geri al + düzenleme), sahte kit toast'u ile ---------- */
 function ortam(o = {}) {
-  const toastlar = [], duyuru = [], secilen = [], kalici = [];
+  const toastlar = [], duyuru = [], secilen = [], kalici = [], sonKayit = [];
   const ck = { toast: (x) => { const api = { x, kapali: false, kapat() { api.kapali = true; } }; toastlar.push(api); return api; } };
   const ta = { value: '', hidden: true, focus() {} }, gv = { hidden: false }, dz = { lastChild: { textContent: 'Düzenle' } };
   const metinler = o.metinler || ['Hikâye metni', 'Liste metni', 'Görüş metni'];
@@ -45,11 +45,11 @@ function ortam(o = {}) {
     $: (s) => ({ '#li-duzen': ta, '#li-govde': gv, '#li-duzenle': dz }[s] || null),
     metin: () => (st.ds[st.i] ? st.ds[st.i].text : ''),
     sec: (n) => { st.i = n; secilen.push(n); }, sekmeYaz() {}, govdeYaz() {}, olcuYaz() {}, tonYaz() {}, ekKaliciHepsi: () => kalici.push(1),
-    S: { durum: (m) => duyuru.push(m), toast: (m) => duyuru.push('eski-toast:' + m), planlaYaz() {} },
+    S: { durum: (m) => duyuru.push(m), toast: (m) => duyuru.push('eski-toast:' + m), planlaYaz() {}, sonMetin: (n, t) => sonKayit.push(n) /* L14 N2(a) */ },
   };
   vm.createContext(c);
   vm.runInContext(L3_BLOK, c);
-  return { c, st, ta, dz, toastlar, duyuru, secilen, kalici, kaydir };
+  return { c, st, ta, dz, toastlar, duyuru, secilen, kalici, kaydir, sonKayit };
 }
 
 test('B4-4: geriSun kit toast açar (başarı, eylem "Geri al", odak dönüşü); Geri al metni, tonu, kimliği ve sunucu metnini geri koyar; tek duyuru', () => {
@@ -77,7 +77,7 @@ test('B4-4: geriSun kit toast açar (başarı, eylem "Geri al", odak dönüşü)
 });
 
 test('B4-4: geri al sekmeye bağlı — Kısalt → başka sekme → Geri al: doğru sekme geri döner ve seçilir; öteki sekmeye dokunulmaz', () => {
-  const { c, st, toastlar, secilen, kalici } = ortam();
+  const { c, st, toastlar, secilen, kalici, sonKayit } = ortam();
   c.geriSun(0, c.anlik(0), 'Hikâye taslağı kısaltıldı.', null); st.ds[0].text = 'kısa 0'; st.tids[0] = 9111;
   st.i = 1; st.ds[1].text = 'elle 1';
   assert.equal(toastlar[0].kapali, false, 'sekme değişince toast açık kalır');
@@ -87,6 +87,7 @@ test('B4-4: geri al sekmeye bağlı — Kısalt → başka sekme → Geri al: do
   assert.deepEqual(secilen, [0], 'geri alınan sekme ekrana gelir');
   assert.equal(st.ds[1].text, 'elle 1', 'öteki sekmeye dokunulmaz');
   assert.equal(kalici.length, 1, 'kimlik değişti: medya başvurusu eski kimliğe göre yeniden yazılır');
+  assert.deepEqual(sonKayit, [0], 'L14 N2(a): geri alınan metin son kayda da yazılır');
   // sec() artık geri al anlığını silmez
   assert.ok(!/st\.onceki=null/.test(govde(LI, 'function sec(')));
   assert.ok(!/geriYaz/.test(LI), 'kalıcı düğme yazıcısı kalmadı');
@@ -138,7 +139,7 @@ test('B4-4: aynı sekmede yeni iş eski toast\'u kapatır, eski toast\'un Geri a
   assert.equal(toastlar[2].kapali, true);
   assert.deepEqual([st.onceki.length, st.gt.length], [0, 0]);
   assert.match(LI, /goster:function\(r,q,o\)\{[\s\S]*?st\.i=0;st\.acik=false;geriHepsiKapat\(\);/);
-  assert.match(LI, /temizle:function\(\)\{gSifir\(\);geriHepsiKapat\(\);/);
+  assert.match(LI, /temizle:function\(\)\{if\(st\.duzen\)duzenBitir\(\);gSifir\(\);geriHepsiKapat\(\);/); // L14: açık düzenleme önce kayda işlenir
 });
 
 test('B3-2: elle düzenleme Bitti/Esc ile metni değiştirdiyse "Değişikliğin … uygulandı" + Geri al özgün metni döndürür; değişmediyse ya da sessiz bitişte toast yok', () => {
@@ -194,7 +195,8 @@ test('B2-7 / N2: düzenlendi = üretimdeki metinden farklı; kuyruk farkı = sun
   assert.match(r, /geriSun\(n,once,rfBitti\(op,n\),btn\);/);
   assert.ok(!/not\(RMESAJ|İstersen geri alabilirsin/.test(r), 'refine başarısında #cubuk-not yazılmaz');
   assert.match(LI, /taslakId:function\(ids,tek\)\{var n=tek&&st\.rfI!=null\?st\.rfI:st\.i;if\(tek\)st\.tids\[n\]=ids\[0\];/);
-  assert.match(LI, /st\.ilk=st\.ds\.map\(function\(x\)\{return x\.text\}\);st\.sunucu=st\.ilk\.slice\(\);/);
+  // L14 N2(a): geri getirilen kayıtta elle değişen sekmenin sunucu metni (x.sunucu) korunur
+  assert.match(LI, /st\.ilk=st\.ds\.map\(function\(x,n\)\{var y=r\.drafts\[n\];return o&&o\.geri&&y&&typeof y\.sunucu==='string'\?y\.sunucu:x\.text\}\);st\.sunucu=st\.ilk\.slice\(\);/);
 });
 
 test('B2-7: sekmede kalem işareti (aria-hidden svg) + sr " · düzenlendi" (TR) / " · edited" (EN); ek noktasından ayrı', () => {
@@ -343,9 +345,9 @@ test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3+L4+L5 ?v: studyo-linkedin.css f34, .js f34, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4+L5 ?v: studyo-linkedin.css f36, .js f36, -yayin.js f16 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f34'], ['studyo-linkedin.js', 'f34'], ['studyo-linkedin-yayin.js', 'f16']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f36'], ['studyo-linkedin.js', 'f36'], ['studyo-linkedin-yayin.js', 'f16']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

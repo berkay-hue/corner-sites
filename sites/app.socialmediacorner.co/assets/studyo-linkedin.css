@@ -604,6 +604,15 @@
   #form .li-ornek-cipler .st-ornek{border-color:ButtonText}
   #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:CanvasText}
 }
+/* ================= L14 · açık bildirim sayfa sonunu örtmez (L3 notu) =================
+   Eylemli toast (Geri al) kendiliğinden kapanmaz; sayfanın sonundaki kayıt satırı (#kayit-not) altında kalıyordu (1280'de sağ alt, 390'da
+   araç çubuğunun üstü). Toast açıkken içerik sonuna toast bölgesinin kapladığı yer kadar pay girer (kit --ck-toast-pay = bölge yüksekliği;
+   bölgenin alt boşluğu + çerez payı + 8 px). Toast kapanınca pay kalkar. */
+html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:calc(var(--ck-s16) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + var(--s2))}
+@media (max-width:860px){
+  html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-s8) + var(--ck-toast-pay,0px) + var(--s2))}
+  html:has(.st-onizle[data-gorunum="sonuc"]):has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:calc(var(--li-arac-ust) + var(--s2) + var(--ck-toast-pay,0px) + var(--s2))}
+}
 @media print{
   .li-ornek-sira{display:none}
   #form .li-gonder-dugme{position:static}

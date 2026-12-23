@@ -255,7 +255,7 @@ test("hak-cip.js smcHak.ayYenile: sonraki ayın ilki (İstanbul) — form altı 
 
 test("#1033 yönetici: hakAl sınırsız kalanı daraltmaz (duvar çıkmaz), hap 'Sınırsız · yönetici', form altı yönetici satırı; yönetici olmayan bitti → duvar", () => {
   const kod = [kes(KABUK, "var AY_TUR="), kes(KABUK, "function ayBilgi("), kes(KABUK, "function hakAl("), kes(KABUK, "function stokDenemeAl("), kes(KABUK, "function duvarSc(")].join("\n");
-  const yap = () => { const ctx = { D: { left: null, cap: 3, hakScope: "user", hakBilinmez: true }, cfg: { yol: "/gen/linkedin" } }; vm.runInNewContext(kod + "\nthis.hakAl=hakAl;this.duvarSc=duvarSc;", ctx); return ctx; };
+  const yap = () => { const ctx = { D: { left: null, cap: 3, hakScope: "user", hakBilinmez: true }, cfg: { yol: "/gen/linkedin" }, planlaGoster() {} /* L14 */ }; vm.runInNewContext(kod + "\nthis.hakAl=hakAl;this.duvarSc=duvarSc;", ctx); return ctx; };
   const y = yap();
   y.hakAl({ ok: true, plan: "pro", left: 1e6, cap: 1e6, scope: "plan", unlimited: true, yonetici: true, month: { linkedin_blog: { used: 75, limit: null, sinirsiz: true } } });
   assert.equal(y.D.yonetici, true);
@@ -334,7 +334,7 @@ test("inceleme #4: zorunlu renklerde kilitli üret metni ve kenarı GrayText (st
   assert.ok(css.slice(son).includes('.st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){color:GrayText;border-color:GrayText}'));
 });
 
-test("?v: studyo-kabuk.js f28 ve hak-cip.js f23 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f30 ve hak-cip.js f23 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -342,7 +342,7 @@ test("?v: studyo-kabuk.js f28 ve hak-cip.js f23 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f28", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f30", p);
     for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f23", p);
     say.kabuk += k.length; say.hak += c.length;
   }
