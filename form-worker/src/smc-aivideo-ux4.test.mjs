@@ -177,7 +177,7 @@ test('İnceleme: şerit gizlenince ya da ezilince Geri al satıra döner (onceki
   const kur = (onceki, odakNotta) => {
     const not = new Dugum('div'), geriAl = new Dugum('button'), gel = new Dugum('button'), ic = new Dugum('button');
     not.appendChild(ic); not.hidden = false; geriAl.hidden = true;
-    const ctx = { not, geriAl, onceki, d: globalThis.document };
+    const ctx = { not, geriAl, onceki, d: globalThis.document, vurgu() {} };
     globalThis.document.activeElement = odakNotta ? ic : null;
     vm.createContext(ctx); vm.runInContext(kes(B, 'function notGizle(b){'), ctx);
     ctx.notGizle(gel); return { ctx, gel };
@@ -253,7 +253,7 @@ test('aivideo.js satır bütçesi korunur (≤889) ve ?v sabitleri TR/EN aynı',
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f72"', '/assets/aivideo.css?v=f50"', '/assets/aivideo-arayuz.js?v=f20"', '/assets/aivideo-puan.js?v=f9"']) assert.ok(H.includes(s), h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f73"', '/assets/aivideo.css?v=f52"', '/assets/aivideo-arayuz.js?v=f20"', '/assets/aivideo-puan.js?v=f9"']) assert.ok(H.includes(s), h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"', '/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(!H.includes(s), h + ' eski ' + s);
   }
 });

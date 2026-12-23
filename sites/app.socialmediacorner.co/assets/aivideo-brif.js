@@ -191,14 +191,17 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
   /* ---------- UX adım 1 (O1, O11): tek durum kutusu + maliyet satırı ----------
      durum(kap, o) → kap'ı (yoksa yeni div) kit uyarısına çevirir: .ck-uyari[.ck-uyari--uyari|--hata].av-durum > .ck-uyari__govde >
      p.ck-uyari__metin (+ p.ck-durum__kod) + .ck-uyari__eylem (tek eylem). o = {EN, tur: 'bilgi'|'uyari'|'hata', metin, kod: 'AV-503',
-     eylem: {yukselt:true} | {tekrar:fn} | {yazi, fn}}. Sınır/kota uyarı, arıza hata, kullanıcının kendi Vazgeç'i bilgi (durumTur); geçici
+     eylem: {yukselt:true} | {tekrar:fn, birincil?} | {yazi, fn}}. Sınır/kota uyarı, arıza hata, kullanıcının kendi Vazgeç'i bilgi (durumTur); geçici
      arızada "Tekrar dene" (tekrarMi). İç kod yalnız ck-durum__kod'da: metnin sonundaki " Hata kodu: AV-503." kodun satırına taşınır.
      Kutuya rol verilmez: metin duyur() ile okunur (çift okuma olmaz). Planını yükselt var olan planlar sayfasına gider (data-ck-yukselt: panel.js
-     ikinci bağlantı eklemez). Düğme SMC btn sisteminde (btn-cizgi btn-kucuk); amber yalnız sayfanın tek birincilinde kalır. */
+     ikinci bağlantı eklemez). Düğme SMC btn sisteminde (btn-cizgi btn-kucuk); amber yalnız sayfanın tek birincilinde kalır.
+     AX8 (O16): kod satırı kit/Editör kalıbında "Kod: AV-503" / "Code: AV-503" (kodun kendisi aynen). AX8 (A 5.1): tekrar.birincil → düğme
+     btn-ana + data-birincil (sayfanın tek birincili kutudaki Tekrar dene olur; çağıran kendi birincilini o sürece ikincile indirir).
+     AX8 inceleme: sınır/kota kodları 5xx ile gelse de (daily_usd_cap, yaratici_kapasite: sunucu 503) geçici arıza sayılmaz; Tekrar dene çıkmaz. */
   const DURUM_UYARI = ['quota', 'trial_ended', 'plan', 'kredi_yetersiz', 'daily_limit', 'daily_usd_cap', 'yaratici_kapasite', 'taslak_dolu', 'too_large'];
   const TEKRAR = ['llm_busy', 'llm_timeout', 'llm_fail', 'invalid_output', 'not_ready', 'migration_pending', 'ag', 'zaman', 'bicim'];
   const durumTur = r => (r && r.kod === 'vazgec' ? 'bilgi' : r && DURUM_UYARI.indexOf(r.kod) >= 0 ? 'uyari' : 'hata');
-  const tekrarMi = r => !!r && typeof r === 'object' && (TEKRAR.indexOf(r.kod) >= 0 || Number(r.durum) >= 500);
+  const tekrarMi = r => !!r && typeof r === 'object' && DURUM_UYARI.indexOf(r.kod) < 0 && (TEKRAR.indexOf(r.kod) >= 0 || Number(r.durum) >= 500);
   function durum(kap, o) {
     const x = o || {}, EN = !!x.EN, doc = kok.document, tur = x.tur === 'uyari' || x.tur === 'hata' ? x.tur : 'bilgi';
     const el = (ad, sinif, yazi) => { const e = doc.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
@@ -209,7 +212,7 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
     k.textContent = '';
     const g = el('div', 'ck-uyari__govde');
     g.appendChild(el('p', 'ck-uyari__metin', m));
-    if (kod) g.appendChild(el('p', 'ck-durum__kod', (EN ? 'Error code: ' : 'Hata kodu: ') + kod));
+    if (kod) g.appendChild(el('p', 'ck-durum__kod', (EN ? 'Code: ' : 'Kod: ') + kod));
     k.appendChild(g);
     const e = x.eylem && typeof x.eylem === 'object' ? x.eylem : null;
     let b = null;
@@ -221,8 +224,9 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
       b.href = EN ? '/en/pricing' : '/fiyatlar';
       b.setAttribute('data-ck-yukselt', '');
     } else if (e && (typeof e.tekrar === 'function' || (e.yazi && typeof e.fn === 'function'))) {
-      b = el('button', 'btn btn-cizgi btn-kucuk', e.tekrar ? (EN ? 'Try again' : 'Tekrar dene') : e.yazi);
+      b = el('button', 'btn ' + (e.tekrar && e.birincil === true ? 'btn-ana' : 'btn-cizgi') + ' btn-kucuk', e.tekrar ? (EN ? 'Try again' : 'Tekrar dene') : e.yazi);
       b.type = 'button';
+      if (e.tekrar && e.birincil === true) b.setAttribute('data-birincil', '');
       b.addEventListener('click', e.tekrar || e.fn);
     }
     if (b) { const ey = el('div', 'ck-uyari__eylem'); ey.appendChild(b); g.appendChild(ey); }

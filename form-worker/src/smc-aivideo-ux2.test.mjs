@@ -124,14 +124,14 @@ test('A04: yüklenemedi durum sözleşmesiyle — role=alert, AV-001 / AV-002 ya
     assert.equal(u.className, 'ck-uyari ck-uyari--hata av-durum');
     const g = u.children[0];
     assert.equal(g.children[0].textContent, metin);
-    assert.equal(g.children[1].className, 'ck-durum__kod'); assert.equal(g.children[1].textContent, 'Hata kodu: ' + kod);
+    assert.equal(g.children[1].className, 'ck-durum__kod'); assert.equal(g.children[1].textContent, 'Kod: ' + kod, 'AX8 (O16): kit/Editör kalıbı');
     const b = g.children[2].children[0]; assert.equal(b.textContent, 'Tekrar dene'); assert.equal(b.className, 'btn btn-cizgi btn-kucuk');
     b.olay('click'); assert.equal(yen, 1);
   }
   const kok = document.createElement('div');
   new Function('document', 'kok', 'BR', 'EN', 'location', yardim + "function T(a,b){return EN?b:a}function dugme(){}" + src + ';yuklenemedi()')(globalThis.document, kok, BR, true, {});
   assert.equal(kok.children[0].children[0].children[0].textContent, 'AI Video could not load. Check your connection and try again.');
-  assert.equal(kok.children[0].children[0].children[1].textContent, 'Error code: AV-001');
+  assert.equal(kok.children[0].children[0].children[1].textContent, 'Code: AV-001');
 });
 
 test('O14/B08 (AX6 ile): Paylaş kartı düzenleyici yokken gizli; indir önde + belirgin (data-birincil yok); kartta tek açıklama cümlesi', () => {
@@ -182,7 +182,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f72" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f73" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f52">'));
   }
 });
