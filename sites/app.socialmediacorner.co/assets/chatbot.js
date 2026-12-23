@@ -978,7 +978,7 @@ window.smcBotBasla=function(api){
         var n=(S.tas.ozet&&S.tas.ozet.okunmamis)||0,r=b.querySelector('.rozet-sayi');
         if(!n){if(r)b.removeChild(r)}
         else{var al=f(T('{n} okunmamış','{n} unread'),{n:n}),tx=n>99?'99+':String(n);
-          if(!r){r=h('span',{class:'ck-rozet rozet-sayi'});b.appendChild(r)}
+          if(!r){r=h('span',{class:'ck-rozet rozet-sayi cb-sayi-yeni'});b.appendChild(r)}
           r.setAttribute('aria-label',al);if(r.textContent!==tx)r.textContent=tx}
       }
     });
@@ -1509,7 +1509,7 @@ window.smcBotBasla=function(api){
     if(dur==='yakinda'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('bilgi'),h('p',{text:T('Instagram DM yakında: Meta onayı bekleniyor.','Instagram DMs are coming soon: waiting for Meta approval.')})));return}
     if(dur==='bagli_degil'){R.igKap.appendChild(h('div',{class:'cb-not'},h('p',{text:T('Önce Instagram hesabını bağla.','Connect your Instagram account first.')}),
       bagDugme(T('Instagram\'ı bağla','Connect Instagram'))));return}
-    if(dur==='izin_yok'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('uyari'),h('p',{text:T('Mesaj izni yok; Instagram\'ı yeniden bağla.','No messaging permission; reconnect Instagram.')}),
+    if(dur==='izin_yok'){var uy=ikon('uyari');uy.setAttribute('class','cb-ikon cb-ikon-uyari');R.igKap.appendChild(h('div',{class:'cb-not'},uy,h('p',{text:T('Mesaj izni yok; Instagram\'ı yeniden bağla.','No messaging permission; reconnect Instagram.')}),
       S.igAcik?dmIzniDugme():null,bagDugme(T('Bağlı hesaplar','Connected accounts'))));return}
     if(dur==='baska_botta'){var bb=ig.baska_bot||{};R.igKap.appendChild(h('div',{class:'cb-not'},
       h('p',{text:f(T('{h} şu an “{a}” botunda.','{h} is currently on the “{a}” bot.'),{h:hes||'Instagram',a:bb.ad||'?'})}),
@@ -1690,8 +1690,8 @@ window.smcBotBasla=function(api){
   }
   /* sayı rozetleri yerinde: durum çipleri (açık görünümün özeti), Bu bot (okunmamış), Lead'ler (yeni) */
   function gelenRozetler(){var o=oz()||{},b=(S.tas&&S.tas.ozet)||{};
-    rozetYaz(R.durumBekR,o.bekleyen||0);rozetYaz(R.durumOkR,o.okunmamis||0,'rozet-notr');
-    rozetYaz(R.buBotR,b.okunmamis||0,'rozet-notr');rozetYaz(R.leadR,b.yeni_lead||0,'rozet-notr')}
+    rozetYaz(R.durumBekR,o.bekleyen||0);rozetYaz(R.durumOkR,o.okunmamis||0,'rozet-notr cb-sayi-yeni');
+    rozetYaz(R.buBotR,b.okunmamis||0,'rozet-notr cb-sayi-yeni');rozetYaz(R.leadR,b.yeni_lead||0,'rozet-notr cb-sayi-yeni')}
   function filtreSorgu(){var g=S.gelen,q=[];
     if(g.durum)q.push('filtre='+g.durum);if(g.kanal)q.push('kanal='+g.kanal);if(tumMu()&&S.tum.bot)q.push('bot='+S.tum.bot);return q.join('&')}
   /* yol = görünüm (bu bot / tümü) + filtre; yanıt gelince değişmişse yeniden istenir */
@@ -1787,7 +1787,7 @@ window.smcBotBasla=function(api){
           x?h('time',{class:'cb-kon-zaman',datetime:x.toISOString(),title:zaman(k.updated_at,true),text:goreli(k.updated_at)}):null),
         tum?h('span',{class:'cb-kon-bot',text:botEtiket(k)}):null,
         h('span',{class:'cb-kon-alt'},h('span',{class:'cb-kon-son','data-ck-kes':'',text:son||T('Henüz mesaj yok','No messages yet')}),
-          k.okunmadi?h('span',{class:'rozet rozet-notr rozet-sayi cb-kon-sayi',text:k.okunmadi>99?'99+':String(k.okunmadi)},sr(T(' okunmamış',' unread'))):null),
+          k.okunmadi?h('span',{class:'rozet rozet-notr rozet-sayi cb-kon-sayi cb-sayi-yeni',text:k.okunmadi>99?'99+':String(k.okunmadi)},sr(T(' okunmamış',' unread'))):null),
         rz.firstChild?rz:null));
     b.addEventListener('click',function(){konusmaSec(k)});
     return h('li',null,b);

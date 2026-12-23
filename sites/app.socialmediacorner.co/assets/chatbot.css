@@ -98,6 +98,7 @@
 .cb-not{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2);font:var(--cb-fk)}
 .cb-not p{margin:0;flex:1 1 200px}
 .cb-not .cb-ikon{color:var(--ink3)} /* C3 A-08/2: bilgi notu uyarı rengi taşımaz */
+.cb-not .cb-ikon-uyari{color:var(--warn)} /* gerçek sorun (Instagram mesaj izni yok) durum rengini korur (§2.9) */
 
 /* ---------- Anahtar (switch) ---------- */
 .cb-anahtar{position:relative;display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--cb-d);cursor:pointer;user-select:none}
@@ -115,9 +116,9 @@
 .cb-anahtar-k .cb-anahtar-g:checked+.cb-anahtar-iz::after{transform:translateX(12px)}
 @media (max-width:768px),(pointer:coarse){.cb-anahtar:has(>.sr){min-width:var(--dokunma);justify-content:center}} /* C1: yalnız etiketi gizli (izli) anahtar 28 px genişlikteydi; etiketli anahtarlar sola dayalı kalır */
 
-/* C3 B-0/3 (§2.1): seçili radyo hapı (kabuk .secim amber) nötr — --ck-surface-3 zemin + 1,5 px mürekkep; segment ve
+/* C3 B-0/3 (§2.1): seçili radyo hapı (kabuk .secim amber) nötr — --ck-surface-3 zemin + 2 px mürekkep (1 px kenar + 1 px iç gölge); segment ve
    durum çipi kendi (daha özgül) kurallarıyla kalır */
-.cb-kok .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink)}
+.cb-kok .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 /* segment: çekirdek .secim etiketi 44px/14px; kabukta kompakt (yalnız bu sayfa) */
 .cb-seg-kap{display:grid;gap:var(--s1b);justify-items:start;max-width:100%}
 .cb-seg-kap .segment{max-width:100%;flex-wrap:wrap;gap:var(--s0);padding:var(--s0);border-radius:var(--ck-r-md)}
@@ -374,9 +375,9 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-durum-cip .segment .secim{display:flex}
 .cb-kok .cb-durum-cip .segment .secim label{gap:var(--s1);min-height:var(--kontrol-k);padding:0 var(--s2b);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink2);font:var(--cb-fe);white-space:nowrap}
 @media (hover:hover) and (pointer:fine){.cb-kok .cb-durum-cip .segment .secim label:hover{border-color:var(--edge);color:var(--ink)}}
-.cb-kok .cb-durum-cip .segment .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink)} /* C3 C1-2 (§2.1): 1,5 px mürekkep, nötr zemin */
+.cb-kok .cb-durum-cip .segment .secim input:checked+label{border-color:var(--ink);background:var(--ck-surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)} /* C3 C1-2 (§2.1): 2 px mürekkep (tam piksel), nötr zemin */
 .cb-kok .cb-durum-cip .segment .secim input:focus-visible+label{box-shadow:var(--odak-halka)}
-.cb-kok .cb-durum-cip .segment .secim input:checked:focus-visible+label{box-shadow:inset 0 0 0 .5px var(--ink),var(--odak-halka)}
+.cb-kok .cb-durum-cip .segment .secim input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--ink),var(--odak-halka)}
 @media (max-width:768px),(pointer:coarse){.cb-kok .cb-durum-cip .segment .secim label{min-width:var(--dokunma);min-height:var(--dokunma)}}
 .cb-ara{position:relative;display:block}
 .cb-ara>.cb-ikon{position:absolute;top:50%;left:var(--s2b);color:var(--ink3);transform:translateY(-50%);pointer-events:none}
@@ -414,6 +415,8 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-rozet-kap:empty{display:none}
 .cb-rozet-kap{display:inline-flex}
 .cb-rozet-kap .rozet-sayi,.cb-tum-b .rozet-sayi{font-variant-numeric:tabular-nums}
+/* C3 §2.1: okunmamış/yeni sayısı amber olmadan öne çıkar — ters nötr dolgu (seçili çip zemininde de kaybolmaz) */
+.cb-kok .cb-sayi-yeni{background:var(--ink);color:var(--surface)}
 .cb-tum-b{gap:var(--s1b)}
 .cb-daha{display:flex;justify-content:center;padding:var(--s3)}
 .cb-daha:empty{display:none}
@@ -535,8 +538,9 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 /* C3 C3-3: durum seçicisi kit ck-secim (nötr; amber zemin kalktı). Veri bağlantıları (e-posta, telefon) mürekkep + alt çizgi:
    kit §1.9 bağlantı vurgu rengi almaz (kabuk a{color:--accent-strong} bu sayfada ezilir) */
 .cb-tablo .ck-secim{min-width:8rem}
+.cb-kok .cb-tablo .ck-secim>.ck-girdi{color:var(--ink);font:var(--cb-fk)} /* kabuk select{font:inherit;color:inherit} katmanlı kit .ck-girdi'yi ezer */
 @media (min-width:769px) and (pointer:fine){.cb-kok .cb-tablo .ck-secim>.ck-girdi{min-height:var(--kontrol);padding-block:0}}
-@media (max-width:768px),(pointer:coarse){.cb-kok .cb-tablo .ck-secim>.ck-girdi{min-height:var(--dokunma)}}
+@media (max-width:768px),(pointer:coarse){.cb-kok .cb-tablo .ck-secim>.ck-girdi{min-height:var(--dokunma);font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}} /* iOS odakta yakınlaştırmaz */
 .cb-kok .cb-tablo a,.cb-kok .cb-lead-kutu a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:.18em}
 @media (hover:hover) and (pointer:fine){.cb-kok .cb-tablo a:hover,.cb-kok .cb-lead-kutu a:hover{text-decoration-color:currentColor}}
 @media (max-width:700px){
@@ -654,7 +658,9 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
   .cb-cubuk,.cb-top-cubuk{border:1px solid CanvasText}
   .cb-radyo-kart input:checked+label{outline:2px solid Highlight}
   .cb-radyo-kart .cb-sec-isaret{color:Highlight}
+  .cb-kok .cb-sekmeler .ck-sekme{border-bottom-color:Canvas} /* kit saydam çizgisi fc'de CanvasText olur; yalnız seçili çizgi görünür */
   .cb-kok .cb-sekmeler .ck-sekme[aria-selected=true]{border-bottom-color:Highlight} /* metin CanvasText (Highlight metin Canvas üstünde 1,5:1) */
+  .cb-kok .cb-sayi-yeni{forced-color-adjust:none;border:1px solid CanvasText;background:CanvasText;color:Canvas} /* ters dolgu fc'de de okunur (sistem renkleriyle) */
   .cb-kok .secim-sira .secim input:checked+label{outline:2px solid Highlight;outline-offset:-2px}
   .cb-ust::before{background:Canvas}
   .cb-kok :focus-visible,.cb-cekmece :focus-visible,.cb-anahtar-g:focus-visible+.cb-anahtar-iz,.cb-radyo-kart input:focus-visible+label,.cb-kok .segment .secim input:focus-visible+label{outline:2px solid Highlight;outline-offset:2px}

@@ -55,17 +55,19 @@ test("A-03/3: seçili mod kartı nötr — --ck-surface-3 + 2 px mürekkep + ✓
   assert.match(fc, /\.cb-radyo-kart \.cb-sec-isaret\{color:Highlight\}/);
 });
 
-test("B-0/3: açık anahtar izi mürekkep; seçili radyo hapı (kabuk .secim amber) nötr 1,5 px mürekkep", () => {
+test("B-0/3: açık anahtar izi mürekkep; seçili radyo hapı (kabuk .secim amber) nötr 2 px mürekkep (tam piksel)", () => {
   assert.match(KURAL, /\.cb-anahtar-g:checked\+\.cb-anahtar-iz\{background:var\(--ink\)\}/);
-  assert.match(KURAL, /\.cb-kok \.secim input:checked\+label\{border-color:var\(--ink\);background:var\(--ck-surface-3\);color:var\(--ink\);box-shadow:inset 0 0 0 \.5px var\(--ink\)\}/);
+  assert.match(KURAL, /\.cb-kok \.secim input:checked\+label\{border-color:var\(--ink\);background:var\(--ck-surface-3\);color:var\(--ink\);box-shadow:inset 0 0 0 1px var\(--ink\)\}/);
   // segment ve durum çipi daha özgül kurallarıyla kendi görünümünde kalır
   assert.match(KURAL, /\.cb-kok \.segment \.secim input:checked\+label\{border-color:var\(--line\);background:var\(--surface\)/);
   assert.match(medya("(forced-colors:active)"), /\.cb-kok \.secim-sira \.secim input:checked\+label\{outline:2px solid Highlight;outline-offset:-2px\}/);
 });
 
 test("C1-2: seçili durum çipi nötr (amber zemin yok), odakta çerçeve + halka birlikte", () => {
-  assert.match(KURAL, /\.cb-kok \.cb-durum-cip \.segment \.secim input:checked\+label\{border-color:var\(--ink\);background:var\(--ck-surface-3\);color:var\(--ink\);box-shadow:inset 0 0 0 \.5px var\(--ink\)\}/);
-  assert.match(KURAL, /\.cb-kok \.cb-durum-cip \.segment \.secim input:checked:focus-visible\+label\{box-shadow:inset 0 0 0 \.5px var\(--ink\),var\(--odak-halka\)\}/);
+  assert.match(KURAL, /\.cb-kok \.cb-durum-cip \.segment \.secim input:checked\+label\{border-color:var\(--ink\);background:var\(--ck-surface-3\);color:var\(--ink\);box-shadow:inset 0 0 0 1px var\(--ink\)\}/);
+  assert.match(KURAL, /\.cb-kok \.cb-durum-cip \.segment \.secim input:checked:focus-visible\+label\{box-shadow:inset 0 0 0 1px var\(--ink\),var\(--odak-halka\)\}/);
+  // inceleme 7: yarım piksel (.5px) iç gölge kalmadı — 1× ekranda bulanık çizilir
+  assert.doesNotMatch(KURAL, /inset 0 0 0 \.5px/);
 });
 
 test("C3-3: lead durum seçicisi kit ck-secim (select.ck-girdi), amber zemin kuralı yok; masaüstünde 32 px, dokunmada 44 px", () => {
@@ -73,7 +75,9 @@ test("C3-3: lead durum seçicisi kit ck-secim (select.ck-girdi), amber zemin kur
   assert.match(JS, /h\('td',\{'data-et':kol\[6\]\},h\('span',\{class:'ck-secim'\},sel\)\)/);
   assert.doesNotMatch(KURAL, /cb-lead-sel[^{]*\{[^}]*accent/);
   assert.match(medya("(min-width:769px) and (pointer:fine)"), /\.cb-kok \.cb-tablo \.ck-secim>\.ck-girdi\{min-height:var\(--kontrol\);padding-block:0\}/);
-  assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-tablo \.ck-secim>\.ck-girdi\{min-height:var\(--dokunma\)\}/);
+  // inceleme 3: kabuk select{font:inherit;color:inherit} katmanlı kiti ezer — yazı/renk yerelde, dokunmada 16 px (iOS yakınlaştırmaz)
+  assert.match(KURAL, /\.cb-kok \.cb-tablo \.ck-secim>\.ck-girdi\{color:var\(--ink\);font:var\(--cb-fk\)\}/);
+  assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-tablo \.ck-secim>\.ck-girdi\{min-height:var\(--dokunma\);font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)\}/);
 });
 
 test("§2.1 amber izin listesi: chatbot.css'te --accent yalnız seçili konuşma şeridinde (+ C12/C18'e kalan iki yer)", () => {
@@ -128,8 +132,9 @@ test("A-08/2, A-26/1: bilgi notu ikonu sönük mürekkep; Instagram 'yakında' b
   assert.doesNotMatch(KURAL, /\.cb-not \.cb-ikon\{color:var\(--warn\)\}/);
   assert.match(JS, /bilgi:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h\.01'/);
   assert.match(JS, /if\(dur==='yakinda'\)\{R\.igKap\.appendChild\(h\('div',\{class:'cb-not'\},ikon\('bilgi'\)/);
-  // gerçek sorun (izin yok) uyarı şeklini korur
-  assert.match(JS, /if\(dur==='izin_yok'\)\{R\.igKap\.appendChild\(h\('div',\{class:'cb-not'\},ikon\('uyari'\)/);
+  // gerçek sorun (izin yok) uyarı şeklini ve durum rengini korur (inceleme 4, §2.9)
+  assert.match(JS, /if\(dur==='izin_yok'\)\{var uy=ikon\('uyari'\);uy\.setAttribute\('class','cb-ikon cb-ikon-uyari'\);R\.igKap\.appendChild\(h\('div',\{class:'cb-not'\},uy,/);
+  assert.match(KURAL, /\.cb-not \.cb-ikon-uyari\{color:var\(--warn\)\}/);
 });
 
 test("B-0/4: sekmeler kit ck-sekmeler__liste / ck-sekme; APG klavye ve tek panel yerel; kit kabı yok", () => {
@@ -152,11 +157,13 @@ test("B-0/4: sekmeler kit ck-sekmeler__liste / ck-sekme; APG klavye ve tek panel
   assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\{min-height:var\(--dokunma\)\}/);
   // fc: seçili sekme Highlight alt çizgiyle ayrılır, metin CanvasText kalır (Highlight metin 1,5:1 olurdu)
   assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:Highlight\}/);
+  // inceleme 1: kitin saydam alt çizgisi fc'de CanvasText olur — seçili olmayan sekmede Canvas, yalnız seçili çizgi görünür
+  assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\{border-bottom-color:Canvas\}/);
   assert.doesNotMatch(medya("(forced-colors:active)"), /\.ck-sekme[^{]*\{color:Highlight/);
 });
 
 test("B-0/4 sayı ve rozetler nötr: sekme sayısı ck-rozet; chatbot.js'te amber bilgi rozeti (rozet-bilgi) kalmadı", () => {
-  assert.match(fonk("sekmeBaslikCiz"), /if\(!r\)\{r=h\('span',\{class:'ck-rozet rozet-sayi'\}\);b\.appendChild\(r\)\}/);
+  assert.match(fonk("sekmeBaslikCiz"), /if\(!r\)\{r=h\('span',\{class:'ck-rozet rozet-sayi cb-sayi-yeni'\}\);b\.appendChild\(r\)\}/);
   assert.doesNotMatch(JS, /rozet-bilgi/);
   // kaynak rozeti (Gelen mesaj etiketi): AI amber 'bilgi' tonunda değil
   assert.match(JS, /var KAYNAK_TON=\{hazir:'ok',ai:'notr',/);
@@ -164,10 +171,21 @@ test("B-0/4 sayı ve rozetler nötr: sekme sayısı ck-rozet; chatbot.js'te ambe
   assert.match(JS, /class:'rozet '\+\(ig\.durum==='aktif'\?'rozet-ok':'rozet-notr'\)/);
 });
 
-test("?v: chatbot.css f23 ve chatbot.js f26, TR + EN aynı; eski sürüm kalmadı", () => {
+test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr dolgu (cb-sayi-yeni), fc'de sistem renkleriyle ters dolgu", () => {
+  assert.match(KURAL, /\.cb-kok \.cb-sayi-yeni\{background:var\(--ink\);color:var\(--surface\)\}/);
+  assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sayi-yeni\{forced-color-adjust:none;border:1px solid CanvasText;background:CanvasText;color:Canvas\}/);
+  assert.match(fonk("sekmeBaslikCiz"), /class:'ck-rozet rozet-sayi cb-sayi-yeni'/);
+  assert.match(JS, /rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0,'rozet-notr cb-sayi-yeni'\)/);
+  assert.match(JS, /rozetYaz\(R\.buBotR,b\.okunmamis\|\|0,'rozet-notr cb-sayi-yeni'\);rozetYaz\(R\.leadR,b\.yeni_lead\|\|0,'rozet-notr cb-sayi-yeni'\)/);
+  assert.match(JS, /class:'rozet rozet-notr rozet-sayi cb-kon-sayi cb-sayi-yeni'/);
+  // bekleyen (insan yanıtı bekliyor) durum rengini korur
+  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);/);
+});
+
+test("?v: chatbot.css f24 ve chatbot.js f27, TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f23"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f26"'));
-    assert.ok(!h.includes("chatbot.css?v=f22") && !h.includes("chatbot.js?v=f25"));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f24"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f27"'));
+    assert.ok(["f22", "f23"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
