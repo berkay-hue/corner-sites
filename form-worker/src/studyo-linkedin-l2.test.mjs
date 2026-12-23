@@ -100,16 +100,19 @@ function ortam(o = {}) {
   D.kutu.hidden = true; D.kutu.className = 'li-arac-durum';
   const istek = [], duyuru = [];
   let cevap = o.cevap || (() => Promise.resolve({ text: 'kısa' }));
-  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: null, tonlar: [] };
+  const st = { ds: [{ angle: 'hikaye', text: o.metin || 'Merhaba dünya' }], i: 0, mesgul: false, duzen: false, onceki: [], gt: [], tids: [], sunucu: [], rfI: null, tonlar: [] };
+  const toastlar = [];
   const c = {
     EN: !!o.en, LI_MAX: 3000, SAF, st, d: { createElementNS: (ns, t) => new E(t) }, document: { getElementById: () => null },
-    T: (a, b) => (o.en ? b : a), ACI: { hikaye: 1 }, localStorage: { getItem: () => '' },
+    T: (a, b) => (o.en ? b : a), ACI: { hikaye: 1 }, sekmeAd: () => '', localStorage: { getItem: () => '' },
     metin: () => st.ds[st.i].text, olcuSayi: (n) => (o.en ? n.toLocaleString('en-US') : String(n)),
     el: (tag, cls, txt) => { const e = new E(tag); if (cls) e.className = cls; if (txt != null) e.t = String(txt); return e; },
     $: (s) => ({ '#li-arac': D.arac, '#li-arac-not': D.not, '#li-arac-durum': D.kutu, '#li-duzen': D.duzen,
       '#li-arac-durum .ck-uyari__baslik': D.kutu.tum().find((x) => x.cls.has('ck-uyari__baslik')) }[s] || null),
     $$: (s) => (s === '#li-tm [data-ton]' ? D.tonlar : s.includes('[data-op="shorten"]') ? [D.kisalt, D.uzat, D.ton] : []),
-    not: (m) => { D.cubuk.m = m || ''; }, govdeYaz() {}, olcuYaz() {}, geriYaz() {}, tonYaz() {}, duzenBitir() { st.duzen = false; }, duzenBasla() { st.duzen = true; D.duzen.hidden = false; },
+    not: (m) => { D.cubuk.m = m || ''; }, govdeYaz() {}, olcuYaz() {}, sekmeYaz() {}, tonYaz() {},
+    anlik: (n) => ({ text: st.ds[n].text, ton: st.tonlar[n], tid: st.tids[n], sunucu: st.sunucu[n] }),
+    geriSun: (n, once, metin) => { st.onceki[n] = once; toastlar.push(metin); }, duzenBitir() { st.duzen = false; }, duzenBasla() { st.duzen = true; D.duzen.hidden = false; },
     S: { depo: (k) => (k === 'smc-son' ? (o.son === undefined ? SAF.gunTR() : o.son) : null), D: { anon: 'a1' }, dil: () => (o.en ? 'en' : 'tr'), durum: (m) => duyuru.push(m),
       refine: (q) => { istek.push(q); return cevap(q); }, DUVAR: { giris: { b: 'Giriş' }, deneme: { h: 'Deneme bitti' }, global: { b: 'Yoğun' } }, SINIR: 'Bugünkü 9 düzenleme hakkın doldu; gece yarısı yenilenir.' },
   };
@@ -117,7 +120,7 @@ function ortam(o = {}) {
   vm.createContext(c);
   const bolge = LI.slice(LI.indexOf('/* refine: üretim hakkı düşmez'), LI.indexOf('/* B4-5: Ton menüsü kit açılırı'));
   vm.runInContext(govde(LI, 'function svgDoldur(') + '\n' + bolge, c);
-  return { c, D, st, istek, duyuru, cevapVer: (f) => { cevap = f; } };
+  return { c, D, st, istek, duyuru, toastlar, cevapVer: (f) => { cevap = f; } };
 }
 const bekle = () => new Promise((r) => setTimeout(r, 0));
 const araclar = (D) => [D.kisalt, D.uzat, D.ton];
@@ -298,13 +301,15 @@ test('inceleme: Ton sekme başına (st.tonlar); refine tonu yalnız seçili sekm
   const { c, D, st } = ortam();
   c.refine('tone', 'cesur', D.ton); await bekle();
   assert.equal(st.tonlar[0], 'cesur');
-  assert.equal(st.onceki.ton, undefined, 'önceki ton (üretimdeki) geri al için saklı');
+  assert.equal(st.onceki[0].ton, undefined, 'önceki ton (üretimdeki) geri al için saklı (L3: sekme başına)');
   assert.equal(st.tonlar[1], undefined, 'diğer sekmeye dokunulmaz');
   assert.ok(!/st\.ton[^l]/.test(LI), 'genel st.ton kalmadı');
   assert.match(govde(LI, 'function tonYaz('), /var cur=st\.tonlar\[st\.i\]\|\|\(st\.q&&st\.q\.tone\)\|\|'samimi';/);
   assert.match(govde(LI, 'function sec('), /olcuYaz\(\);tonYaz\(\);/);
-  assert.match(LI, /\$\('#li-geri'\)\.addEventListener\('click',function\(\)\{if\(!st\.onceki\)return;st\.ds\[st\.onceki\.i\]\.text=st\.onceki\.text;var i=st\.onceki\.i;st\.tonlar\[i\]=st\.onceki\.ton;/);
-  assert.match(LI, /st\.onceki=\{i:st\.i,text:x\.text,ton:st\.tonlar\[st\.i\]\}/, 'kanca değişimi de tonu korur');
+  // L3: geri al toast'ta (geriAl), önceki tonu da geri koyar; kanca da aynı anlığı (ton dahil) kullanır
+  assert.match(govde(LI, 'function geriAl('), /st\.ds\[n\]\.text=o\.text;st\.tonlar\[n\]=o\.ton;/);
+  assert.match(govde(LI, 'function anlik('), /ton:st\.tonlar\[n\]/);
+  assert.match(LI, /kancaUygula:function\(k\)\{[\s\S]*?var once=anlik\(st\.i\);/, 'kanca değişimi de tonu korur');
   assert.match(LI, /goster:function\(r,q,o\)\{\s*st\.q=q;st\.tonlar=\[\];/);
 });
 
@@ -390,11 +395,36 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7 ?v: studyo-linkedin.css f19, .js f24, -yayin.js f6 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3 ?v: studyo-linkedin.css f21, .js f26, -yayin.js f8 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f19'], ['studyo-linkedin.js', 'f24'], ['studyo-linkedin-yayin.js', 'f6']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f21'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f8']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
   }
+});
+
+test('L3 B4-6/B4-4: refine başarısı tek duyuru — S.durum yalnız başlangıçta, bitiş toast\'ta (Geri al); #cubuk-not boş; sonuç isteğin başladığı sekmeye', async () => {
+  for (const en of [false, true]) {
+    let bitir;
+    const { c, D, st, duyuru, toastlar } = ortam({ en, cevap: () => new Promise((r) => { bitir = r; }) });
+    st.ds.push({ angle: 'liste', text: 'İkinci' });
+    st.tids = [9101, 9102];
+    c.refine('shorten', null, D.kisalt);
+    assert.equal(st.rfI, 0);
+    st.i = 1; // istek sürerken başka sekmeye geçildi
+    bitir({ text: 'kısa' }); await bekle();
+    assert.equal(st.ds[0].text, 'kısa', 'isteğin başladığı sekmeye yazılır');
+    assert.equal(st.ds[1].text, 'İkinci');
+    assert.equal(st.rfI, null);
+    assert.deepEqual(duyuru, [en ? 'Shortening…' : 'Kısaltılıyor…'], 'bitişte S.durum yok');
+    assert.deepEqual(toastlar, [en ? 'Shortened.' : 'Kısaltıldı.']);
+    assert.equal(D.cubuk.m, '');
+    assert.equal(st.onceki[0].text, 'Merhaba dünya', 'geri al anlığı o sekmenin');
+  }
+  // hata yolunda rfI temizlenir
+  const h = ortam({ cevap: () => Promise.reject({ kod: 'llm_busy', status: 503 }) });
+  h.c.refine('shorten', null, h.D.kisalt); await bekle();
+  assert.equal(h.st.rfI, null);
+  assert.deepEqual(h.toastlar, []);
 });

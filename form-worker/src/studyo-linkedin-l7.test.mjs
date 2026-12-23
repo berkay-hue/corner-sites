@@ -217,6 +217,6 @@ test('İnceleme: uyarı kutusu sessiz belirir; ekleme/seçim duyurusu uyarı say
   assert.equal(c.uyariSayMetin(2), ' Göz atman gereken 2 uyarı var.');
   assert.equal(e.uyariSayMetin(1), ' There is 1 warning to check.');
   assert.equal(e.uyariSayMetin(2), ' There are 2 warnings to check.');
-  assert.match(govde(LI, 'function ekBagla('), /\+uyariSayMetin\(\(k&&k\.sessiz\?1:0\)\+kuralSatir\(b\)\.length\);\n  not\(m,'ok'\);S\.durum\(m\);/);
+  assert.match(govde(LI, 'function ekBagla('), /\+uyariSayMetin\(\(k&&k\.sessiz\?1:0\)\+kuralSatir\(b\)\.length\);\n  not\(m,'ok'\);return true;/, 'L3: görünür not (role=status) tek duyuru');
   assert.match(govde(LI, 'function mkSec('), /m\+=uyariSayMetin\(kuralSatir\(b\)\.length\);\n  if\(ekMetin\)/);
 });
