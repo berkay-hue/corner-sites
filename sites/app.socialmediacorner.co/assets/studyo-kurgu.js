@@ -1833,9 +1833,9 @@ function gMesgul(){return typeof S.stokHarciyor==='function'?S.stokHarciyor():!!
 /* L13 A2-3 + N3: kilit nedeni kabukla tek dil (S.stokKilitNot: giriş gerekiyorsa "önce giriş yap", fiyatlı çağrı yok); plan hatasında notta kısa neden (S.hakNotMetni) */
 function gNeden(){
   var dr=gDurum();
-  if(dr==='kilit')return typeof S.stokKilitNot==='function'?S.stokKilitNot().metin:denemeDurum()==='bitti'?DENEME_BITTI+'.':T('Görselli seçenek Pro ve Enterprise planlarıyla açılır.','The image option comes with the Pro and Enterprise plans.');
+  if(dr==='kilit')return typeof S.stokKilitNot==='function'?S.stokKilitNot({vid:VID}).metin:denemeDurum()==='bitti'?DENEME_BITTI+'.':T('Görselli seçenek Pro ve Enterprise planlarıyla açılır.','The image option comes with the Pro and Enterprise plans.');
   if(dr==='yok')return T('Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır.','Image search isn’t available right now; the draft is made without images.');
-  if(dr==='hata'&&typeof S.hakNotMetni==='function')return S.hakNotMetni();
+  if(dr==='hata'&&typeof S.hakNotMetni==='function')return S.hakNotMetni({vid:VID});
   if(dr==='hata'&&typeof S.hakHataMetni==='function')return S.hakHataMetni();
   return T('Plan bilgisi alınıyor…','Checking your plan…');
 }
@@ -1866,7 +1866,7 @@ function gNotYaz(){
   }
   /* L13 A2-3 + N3: kilitte notta kısa neden, yükseltme ayrı ikincil düğme (kabuk eylem satırı, PRO_CAGRI aynen, amber yok); giriş gerekiyorsa düğme yok */
   if(dr==='kilit'&&typeof S.stokKilitNot==='function'){
-    var kn=S.stokKilitNot();gNot.textContent=kn.metin;
+    var kn=S.stokKilitNot({vid:VID});gNot.textContent=kn.metin;
     if(kn.dugme&&typeof S.gorselEylem==='function'&&typeof S.yukseltDugme==='function')S.gorselEylem(gNot,S.yukseltDugme());
     return;
   }

@@ -584,12 +584,14 @@
    Düğme kendi yerindeyken de alttaki örtülerin (≤860 "Menü" çubuğu + safe-area, ilk ziyarette çerez bandı) üstünde yapışır: bottom bu
    payı taşır, sabitGozle rootMargin'i bottom'dan okur. Yapışınca studyo.css A7'nin alt çubuk dolgusu (--ck-alt-ortu) eklenmez (pay zaten
    bottom'da): dolgu s2 kalır, çubuk yükseklik değiştirip sıçramaz. Yapışınca üst çizgi görünür (aynı önekle; saydam kenarı ezer); aşağı
-   bakan gölge alta yapışık çubukta görünmediği için yok. */
+   bakan gölge alta yapışık çubukta görünmediği için yok.
+   L13 inceleme #2: plan bilgisi alınamadıysa (#st-kota-uyari görünür) düğme yapışmaz: kilitli gri düğme ekranın altında nedeni ekran dışında
+   kalarak durmasın; uyarı ve düğme formun sonunda birlikte (uyarı düğmenin hemen üstünde). */
 .li-gonder-dugme{gap:0}
 @media (max-width:1023px){
   #form .li-gonder{display:contents}
   #form .li-gonder>:not(.li-gonder-dugme){margin-top:calc(var(--s2) - var(--yaz-ara))}
-  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s2) var(--lk-k);border-top:1px solid transparent;background:var(--surface)}
+  #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);margin-inline:calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s2) var(--lk-k);border-top:1px solid transparent;background:var(--surface)}
   #icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}
   html:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))){scroll-padding-bottom:calc(var(--kontrol-b) + 2 * var(--s2) + var(--cerez-h,0px) + var(--s4))}
 }

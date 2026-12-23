@@ -157,9 +157,11 @@ function kopyala(t,ok,fail){
 function yenMetin(){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!D.reset)return g;var dk=Math.max(1,Math.round((Date.parse(D.reset)-Date.now())/6e4));if(!isFinite(dk))return g;
   return g+T(', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra',', in about '+Math.floor(dk/60)+' h '+(dk%60)+' min')}
 /* hap ve balonu hak-cip.js (window.smcHak) çizer; burada yalnız sayfanın durumu verilir (tür, duvar, günlük kalan) */
+/* L13 inceleme #3: plan bilgisi alınamadıysa (D.hakHata) hak bilinmez sayılır: üst çip "Hak: belli değil", form altı satırı gizli
+   (uyarı "kalan hakkını göremiyoruz" derken eski "Bu ay N hakkın kaldı" çelişmesin; yapışkan çubuk bir satır kısalır) */
 function hakYaz(){
   if(!window.smcHak)return;
-  window.smcHak.yaz({bel:!!D.hakBilinmez||D.view==='hata'&&(HATA[D.hata]||HATA.genel).e==='istemci',sc:D.view==='duvar'?D.scope:'',
+  window.smcHak.yaz({bel:!!D.hakBilinmez||!!D.hakHata||D.view==='hata'&&(HATA[D.hata]||HATA.genel).e==='istemci',sc:D.view==='duvar'?D.scope:'',
     left:D.left,cap:D.cap,reset:D.reset,giris:!!D.giris,dBitti:!!D.dBitti,dSon:D.dSon,plan:D.plan,ay:D.ay||null,ses:D.ses||null,yonetici:!!D.yonetici,
     tur:cfg?AY_TUR[cfg.yol]||'':'linkedin_blog',dv:DUVAR});
 }
@@ -259,7 +261,9 @@ function brifKur(){
   var kn=el('p','st-brif-konu');kn.id='brif-konu';
   var cl=el('ul','st-brif-cip');cl.id='brif-cip';cl.setAttribute('aria-label',T('Ayarlar','Settings'));
   var dg=el('p','st-brif-degisti',T('Ayarları değiştirdin; uygulamak için yeniden üret.','You changed the settings; regenerate to apply them.'));dg.id='brif-degisti';dg.hidden=true;
-  bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);
+  /* L13 inceleme #1: plan bilgisi alınamadıysa kilitli "Yeniden üret"in görünür nedeni (aria-describedby); uyarının kendisi çekmecedeki formda */
+  var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;
+  bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);bil.appendChild(kt);
   var ey=el('div','st-brif-eylem');
   var du=el('button','btn btn-cizgi st-brif-d',T('Düzenle','Edit'));du.type='button';du.id='brif-duzenle';
   du.setAttribute('aria-controls','form');du.setAttribute('aria-expanded','false');
@@ -277,7 +281,9 @@ function brifKur(){
   var x=el('button','btn btn-cizgi btn-kucuk st-cek-kapat',T('Kapat','Close'));x.type='button';x.id='cek-kapat';
   x.addEventListener('click',function(){cekKapat()});
   bas.appendChild(h);bas.appendChild(x);form.insertBefore(bas,form.firstChild);
-  var p=el('div','st-cek-perde');p.setAttribute('aria-hidden','true');p.addEventListener('click',function(){cekKapat()});d.body.appendChild(p);cek.perde=p;
+  /* L13 ölçümü: perde ile çekmece aynı z katmanında (--ck-z-side-ust = --ck-z-side); perde body sonunda olunca DOM sırasıyla formun ÜSTÜNE
+     çiziliyordu (çekmecedeki her dokunuş perdeye gidip çekmeceyi kapatıyordu). Perde body'nin başına: eşit z'de form üstte kalır */
+  var p=el('div','st-cek-perde');p.setAttribute('aria-hidden','true');p.addEventListener('click',function(){cekKapat()});d.body.insertBefore(p,d.body.firstChild);cek.perde=p;
   d.addEventListener('keydown',function(e){if(e.key!=='Escape'||!cek.acik||e.defaultPrevented)return;if($('dialog[open]'))return;e.preventDefault();cekKapat()});
   window.addEventListener('popstate',function(e){if(geriYut(e))return;if(cek.acik&&cek.gecmis){cek.gecmis=false;cekKapat()}});
 }
@@ -290,7 +296,9 @@ function brifYaz0(){
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),brifEtiket('scene_images')]]).forEach(function(c){
     if(!c[1])return;var li=el('li','st-brif-c');li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]));cl.appendChild(li)});
   var dg=$('#brif-degisti');if(dg)dg.hidden=!(q&&D.view!=='yuk'&&((typeof q.topic==='string'&&konuDeger()&&konuDeger()!==q.topic)||(q.length!=null&&secili('length')&&secili('length')!==String(q.length))||(typeof q.sector==='string'&&secili('sector')&&secili('sector')!==q.sector)));
-  var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled')}
+  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Düzenle’yi açıp tekrar dene.','. Open Edit to try again.'):''}
+  var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
+    if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
 }
 /* kendi history.back()'imiz eşzamansız: o gelmeden yeni çekmece/pencere açılırsa bayat popstate onu kapatmasın.
    Sayaç window'da ortak (studyo-kurgu.js'teki Medyayı değiştir penceresi de kullanır); aynı olayı tek kez yutar. */
@@ -632,9 +640,10 @@ function bekleKur(){
 /* doğrulayıcı K5: API yoksa ya da araç açılmadıysa (not_ready) Görselli notu 12 sn "Plan bilgisi alınıyor…"da kalmasın; hak bilindi sayılır ('yok') */
 function hakKapali(){D.hakSoruluyor=false;hakGeldi=true;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'kapali'}}))}catch(e){}}
 /* doğrulayıcı K1/K2: Tekrar dene sonucu #durum (role=status) ile duyurulur; Görselli notu canlı bölge değil (radyo değişiminde çift okuma olmasın) */
+/* L13 inceleme #4 (§2.2 tek duyuru): Tekrar dene artık plan uyarısında; başarıda görsel notu okunmaz. Form altı satırı (#st-form-alt,
+   aria-live) kalan hakkı zaten söylüyorsa ikinci duyuru yok; söylemiyorsa (misafir, hak bilinmez) tek cümle. Bir tur sonra: hakYaz satırı yazsın */
 function hakTekrarDuyur(m){if(!D.hakTekrar)return;D.hakTekrar=false;if(m){durum(m);return}
-  /* not metni bir tur sonra okunur: sayfa modülleri (ör. LinkedIn mkNotAd) notu MutationObserver ile yeniden adlandırır */
-  setTimeout(function(){var n=$('#gorsel-not');durum(n&&n.textContent?n.textContent:T('Plan bilgisi alındı.','Got your plan details.'))},0)}
+  setTimeout(function(){var fa=$('#st-form-alt');if(!(fa&&!fa.hidden&&fa.textContent))durum(T('Plan bilgisi alındı.','Got your plan details.'))},0)}
 /* L13 A2-1 (YOL §2.4 durum sözleşmesi): /gen/quota başarısızken (not_ready hariç) birincil düğmenin hemen üstünde kit uyarısı
    (.ck-uyari--uyari): başlık, kısa neden, ck-durum__kod (HTTP durumu ya da network/timeout) ve tek eylem "Tekrar dene". #uret aria-disabled
    (nedeni uyarının başlığı, uretAciklama). Görsel notu yalnız kısa neden söyler (hakNotMetni). Sorgu sürerken düğme aria-busy +
@@ -648,7 +657,7 @@ function kotaUyariKur(){
   var yer=uretB.parentNode!==form&&uretB.parentNode.children.length===1?uretB.parentNode:uretB;
   var k=el('div','ck-uyari ck-uyari--uyari st-kota-uyari'),g=el('div','ck-uyari__govde'),b=el('p','ck-uyari__baslik'),kd=el('p','ck-durum__kod'),e=el('div','ck-uyari__eylem');
   k.id='st-kota-uyari';k.hidden=true;b.id='st-kota-uyari-b';kd.id='st-kota-kod';
-  g.appendChild(b);g.appendChild(el('p','ck-uyari__metin',T('Kalan hakkını göremediğimiz için üretim şimdilik kapalı.','We can’t see your remaining credits, so generating is paused for now.')));g.appendChild(kd);
+  g.appendChild(b);g.appendChild(el('p','ck-uyari__metin',T('Kalan hakkını göremiyoruz; üretim kapalı.','Credits unknown; generating is paused.')));g.appendChild(kd);
   /* eylem gövdenin içinde (başlık, neden, kod, düğme alt alta): dar form sütununda (336 px, 390) yan yana sıkışmaz; kit sınıfları aynen */
   e.appendChild(hakTekrarDugme());g.appendChild(e);k.appendChild(g);yer.parentNode.insertBefore(k,yer);
   return (kotaUy=k);
@@ -663,8 +672,12 @@ function kotaUyariYaz(){
   if(!hata&&ic){var O=window.ckOdak;if(O&&O.odakVer)O.odakVer([uretB,konu]);else if(uretB)uretB.focus()}
   return hata&&!once;
 }
-/* kilitli üret'e dokunma, Enter ya da Ctrl/⌘+Enter: odak uyarının Tekrar dene düğmesine (tarayıcı kaydırma payıyla görünür alana alır) */
-function kotaOdak(){var b=kotaUy&&!kotaUy.hidden&&$('button',kotaUy);if(b)try{b.focus()}catch(e){}return !!b}
+/* kilitli üret'e dokunma, Enter ya da Ctrl/⌘+Enter: odak uyarının Tekrar dene düğmesine (tarayıcı kaydırma payıyla görünür alana alır).
+   L13 inceleme #1: video/görselde sonuç görünümündeyken (kompakt) form kapalı çekmecede ve inert: önce çekmece açılır (brif "Yeniden üret",
+   hata görünümündeki Tekrar dene); odak dönüşü tetikleyene (cekKapat) */
+function kotaOdak(tetik){var b=kotaUy&&!kotaUy.hidden&&$('button',kotaUy);if(!b)return false;
+  var kc=VK&&kip==='kompakt';if(kc&&!cek.acik)cekAc(tetik);
+  try{b.focus(kc?{preventScroll:true}:undefined)}catch(e){b.focus()}return true}
 /* AI Video F5: /gen/quota yanıtı hak-cip.js smcHak.av'a gider (menü bağlantısı + smc:aivideo olayı); hata = null (görünürlük değişmez) */
 function avBildir(r){var H=window.smcHak;if(H&&typeof H.av==='function')H.av(r)}
 function quotaSor(ilk){
@@ -770,8 +783,9 @@ function formKur(){
   form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}uret()});
   /* L12 inceleme #1: kit aria-disabled düğmenin tıklamasını document yakalamasında durdurur (submit hiç olmaz). Duvar görünürken kilitli üret'e
      dokunmak/Enter/Space duvar başlığına götürür (≤1023 kaydırarak; dar ekranda duvar formun altında kalıyordu). window yakalaması kit'ten önce
-     çalışır; tıklama yine kit'te durur. L13 A2-1: plan bilgisi alınamadıysa odak uyarının Tekrar dene düğmesine. */
-  window.addEventListener('click',function(e){var t=e.target;if(!uretB||D.mesgul||!pasif(uretB)||!t||!t.closest||t.closest('#uret')!==uretB)return;if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak()},true);
+     çalışır; tıklama yine kit'te durur. L13 A2-1: plan bilgisi alınamadıysa odak uyarının Tekrar dene düğmesine. L13 inceleme #1: kompakt
+     kipte kilitli brif "Yeniden üret" de çıkışsız kalmaz (kotaOdak çekmeceyi açar, odak Tekrar dene'ye). */
+  window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata)kotaOdak(by)},true);
   konu.addEventListener('input',function(){sayacYaz(konu,konuSay,KONU_MAX);if(konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
@@ -935,8 +949,11 @@ function stokDurum(){
 /* kota sorgusu başarısızken kısa neden + Tekrar dene (gorselSecim ve kurgu aynı metni kullanır) */
 /* Faz 10: sunucu hatasında HTTP kodu ckHata.metin ile eklenir ("(Kod: 500)"); ham yanıt yok */
 function hakHataMetni(){if(navigator.onLine===false)return T('Bağlantı yok; plan bilgisi alınamadı.','You’re offline; we couldn’t check your plan.');var t=T('Plan bilgisi alınamadı.','We couldn’t check your plan.'),H=window.ckHata;return H&&H.metin?H.metin(D.hakKod,t):t}
-/* L13 A2-1: görsel notunda yalnız kısa neden; ayrıntı (başlık, kod, Tekrar dene) birincilin üstündeki uyarıda */
-function hakNotMetni(){return T('Stok görsel için plan bilgisi gerekiyor.','Stock images need your plan details.')}
+/* L13 A2-1: görsel notunda yalnız kısa neden; ayrıntı (başlık, kod, Tekrar dene) birincilin üstündeki uyarıda.
+   L13 inceleme #5 (§2.9): metin seçeneğin görünen adını söyler ("Görselli"; video {vid:true} "Görselli ve Videolu"); LinkedIn mkNotAd
+   "Görselli seçenek" / "“With images”" kalıbını "Stok görsel" adına çevirir */
+function secenekAd(o,bas){var v=o&&o.vid;return T(v?'Görselli ve Videolu seçenekler':'Görselli seçenek',(bas?'The':'the')+(v?' “With images” and “With video” options':' “With images” option'))}
+function hakNotMetni(o){return T(secenekAd(o)+' için plan bilgisi gerekiyor.',secenekAd(o,1)+(o&&o.vid?' need':' needs')+' your plan details.')}
 /* uyarının tek eylemi. yaz: sayfaların kayıtlı not işlevleri (hakTekrarKoy; sorgu başlayınca notu 'bekle'ye çevirir), ayrıca yaz verilebilir.
    Düğme sorgu boyunca yerinde kalır (aria-busy), odak düğmede; sonuç #durum'da duyurulur */
 function hakTekrarDugme(yaz){var b=el('button','btn btn-cizgi btn-kucuk st-gorsel-tekrar',T('Tekrar dene','Try again'));b.type='button';
@@ -954,9 +971,9 @@ function yukseltDugme(){var a=el('a','btn btn-cizgi btn-kucuk st-gorsel-bag',PRO
 /* L13 N3: giriş gerekiyor (quota login_required, giriş duvarı ya da oturum jetonu hiç yok): plan/fiyat gerekçesi yerine giriş nedeni */
 function girisGerek(){return D.giris===true||D.scope==='giris'||(!oturumJeton()&&(!D.plan||D.plan==='anon'))}
 /* L13 A2-3 + N3: kilitli stok seçeneğinin kısa nedeni (görsel notu) ve yükseltme düğmesi gerekip gerekmediği (gorselSecim ve kurgu ortak) */
-function stokKilitNot(){
-  if(girisGerek())return {metin:T('Stok görsel için önce giriş yap.','Sign in first to use stock images.'),dugme:false};
-  return {metin:stokDenemeBitti()?DENEME_BITTI+'.':T('Pexels stok fotoğrafları Pro ve Enterprise planlarında.','Pexels stock photos come with the Pro and Enterprise plans.'),dugme:true};
+function stokKilitNot(o){
+  if(girisGerek())return {metin:T(secenekAd(o)+' için önce giriş yap.','Sign in first to use '+secenekAd(o)+'.'),dugme:false};
+  return {metin:stokDenemeBitti()?DENEME_BITTI+'.':T(secenekAd(o)+' Pro ve Enterprise planlarıyla açılır.',secenekAd(o,1)+(o&&o.vid?' come':' comes')+' with the Pro and Enterprise plans.'),dugme:true};
 }
 function stokYayinla(){try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'stok'}}))}catch(e){}}
 /* 25.11: deneme harcaması (POST /gen/stock/use) başladı/bitti; Görselli/Görselsiz seçimi bu sürede kilitli kalır */

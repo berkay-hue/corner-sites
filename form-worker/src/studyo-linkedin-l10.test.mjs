@@ -250,7 +250,7 @@ test('A5-3 CSS: ≤1023 yalnız .li-gonder-dugme yapışık (sonuç/hata/duvar g
   const dar = m[1];
   assert.ok(dar.includes('  #form .li-gonder{display:contents}\n'), 'dış kap kutusuz: yapışkan düğmenin sınırı form (ebeveyn kutusu değil)');
   assert.ok(dar.includes('#form .li-gonder>:not(.li-gonder-dugme){margin-top:calc(var(--s2) - var(--yaz-ara))}'), 'hak satırı/KVKK arası eski s2');
-  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);'), 'inceleme 2: çerez bandı açıkken düğme bandın üstünde');
+  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);'), 'inceleme 2: çerez bandı açıkken düğme bandın üstünde');
   assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}'), 'inceleme 4: yapışınca çizgi, saydam kenarı aynı önekle ezer');
   assert.ok(!/box-shadow:var\(--yuk-2\)/.test(L10_CSS), 'aşağı bakan gölge alta yapışık çubukta yok');
   const d860 = L10_CSS.match(/@media \(max-width:860px\)\{\n([\s\S]*?)\n\}/)[1];
@@ -280,9 +280,9 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|setAttribute\('style'/.test(l10));
 });
 
-test('L10 ?v: studyo-linkedin.css f33, .js f34 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L10 ?v: studyo-linkedin.css f34, .js f34 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f33'], ['studyo-linkedin.js', 'f34']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f34'], ['studyo-linkedin.js', 'f34']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
