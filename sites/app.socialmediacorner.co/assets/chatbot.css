@@ -562,8 +562,8 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-ig-yakinda{margin:0}
 /* C16 A-21/1: "Sitene kur" kartı — başlık + son konuşma satırı, altyapı seçimi, kod kutusu (başlık satırında Kodu kopyala + ⋯), tek rehber */
 .cb-kart-bas>.cb-kur-son{flex:0 0 100%}
-.cb-kur-son{display:flex;align-items:center;gap:var(--s1b);margin:0;color:var(--ink2);font:var(--cb-fk)}
-.cb-kur-son .cb-ikon{flex:none;color:var(--ink3)}
+.cb-kur-son{display:flex;align-items:flex-start;gap:var(--s1b);margin:0;color:var(--ink2);font:var(--cb-fk)}
+.cb-kur-son .cb-ikon{flex:none;color:var(--ink3);margin-block-start:var(--s0)} /* dar ekranda iki satıra kırılınca ikon ilk satırda: (satır 20 - ikon 16) / 2 */
 .cb-kur-sec{max-inline-size:min(100%,360px)}
 .cb-kur-kod-k{display:grid;gap:var(--s2)}
 .cb-kur-kod-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2)}

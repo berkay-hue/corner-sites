@@ -184,10 +184,10 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0\);/);
 });
 
-test("?v: chatbot.css f44 ve chatbot.js f47 (C15 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f46 ve chatbot.js f49 (C16 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f45"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f48"'));
-    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f46"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f49"'));
+    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });

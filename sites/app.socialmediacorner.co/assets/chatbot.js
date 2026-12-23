@@ -2306,13 +2306,16 @@ window.smcBotBasla=function(api){
     p.appendChild(kurCiz());
     var k=kart(T('Web sitesi','Website'),T('Sitenin sağ ya da sol alt köşesinde sohbet balonu.','A chat bubble in the bottom corner of your site.'));
     var hataAkt=h('p',{class:'alan-hata'});
-    var akt=anahtar(T('Web sitemde göster','Show on my website'),!!w.aktif,function(v){S.tas.web.aktif=v;degisti();onIzleKanal()});
+    var akt=anahtar(T('Web sitemde göster','Show on my website'),!!w.aktif,function(v){S.tas.web.aktif=v;degisti();onIzleKanal();kurOnYaz()});
+    R.webAkt=akt.girdi;
     k.appendChild(akt);
     kaydetAlan('web',akt.girdi,hataAkt);kaydetAlan('web.aktif',akt.girdi,hataAkt);
     k.appendChild(hataAkt);
-    k.appendChild(cipAlan({etiket:T('İzinli alan adları','Allowed domains'),yer:'ornek.com',max:SN.ALAN,maxUz:253,alanAdi:true,ekleAd:T('Alan adı ekle','Add domain'),alan:'web.alanlar',
+    var alanC=cipAlan({etiket:T('İzinli alan adları','Allowed domains'),yer:'ornek.com',max:SN.ALAN,maxUz:253,alanAdi:true,ekleAd:T('Alan adı ekle','Add domain'),alan:'web.alanlar',
       ipucu:T('Bot yalnız bu alan adlarında çalışır (www. kendiliğinden dahil). Alt alan adları için *.ornek.com. Yerel deneme için localhost.','The bot only runs on these domains (www. included). Use *.example.com for subdomains, localhost for local testing.'),
-      al:function(){return S.tas.web.alanlar},yaz:function(l){S.tas.web.alanlar=l;degisti()},gecersiz:degisti}).kok);
+      al:function(){return S.tas.web.alanlar},yaz:function(l){S.tas.web.alanlar=l;degisti();kurOnYaz()},gecersiz:degisti});
+    R.alanGiris=alanC.inp;
+    k.appendChild(alanC.kok);
     var gor=h('div',{class:'cb-gorunum'});
     var rid=yid('renk');
     var renk=h('input',{type:'color',id:rid,class:'cb-renk',value:RENK_RE.test(w.gorunum.renk||'')?w.gorunum.renk:'#4f46e5'});
@@ -2381,21 +2384,24 @@ window.smcBotBasla=function(api){
     R.kod=h('code');
     var pre=h('pre',{class:'cb-kod cb-kur-kod',tabindex:'0','aria-labelledby':kid},R.kod);
     var kop=dugme('btn-cizgi btn-kucuk cb-kur-kopya',T('Kodu kopyala','Copy code'),function(b){
-      var metin=R.kod.textContent;
+      /* anahtar yoksa (kayıt öncesi wk_…) yer tutuculu kod kopyalanmaz: iki kipte de "Önce botu kaydet" */
+      var an=anahtarVar();if(!an)return;
       /* GTM Özel HTML, <script> üzerindeki data-* özniteliklerini siler: GTM kodu betiği createElement + setAttribute ile ekler */
-      if(R.kodGtm){var an=anahtarVar();if(!an)return;metin=gtmKod(an);R.kod.textContent=metin}
+      var metin=R.kodGtm?gtmKod(an):kodSatir(an);R.kod.textContent=metin;
       var tamam=function(){var g=api.mesgul(b,T('Kopyalandı','Copied'));setTimeout(g,1500);canliDuyur(T('Kod kopyalandı','Code copied'))};
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(metin).then(tamam,function(){secMetin(pre)});else secMetin(pre);
     },{ik:'kopya'});
     k.appendChild(h('div',{class:'cb-kur-kod-k'},h('div',{class:'cb-kur-kod-bas'},R.kodAd,h('div',{class:'cb-kur-eylem'},kop,kurDiger())),pre));
     R.kurRehber=h('div',{class:'cb-kur-rehber'});
     k.appendChild(R.kurRehber);
-    k.appendChild(h('p',{class:'ipucu',text:T('Bot yalnız izinli alan adlarında çalışır; siteni aşağıdaki Web sitesi bölümünde ekle.','The bot only runs on allowed domains; add your site in the Website section below.')}));
+    R.kurOn=h('div',{class:'cb-kur-on'});
+    k.appendChild(R.kurOn);
     k.appendChild(h('details',{class:'cb-sih-yedek cb-kur-ek',name:'cb-kur-ek'},
       h('summary',null,h('span',{class:'cb-sih-yedek-ad',text:T('Sitende CSP (içerik güvenlik politikası) varsa','If your site uses a Content Security Policy')}),ikon('asagi')),
       h('p',{class:'ipucu',text:T('Şu kaynakları izinli listeye ekle:','Allow these sources:')}),
       h('pre',{class:'cb-kod cb-kod-k',tabindex:'0'},h('code',{text:'script-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev'}))));
     kurRehberCiz(sel.value);
+    kurOnYaz();
     kurSonYukle();
     var K=window.ck;if(K&&typeof K.baslat==='function')K.baslat(k);
     return k;
@@ -2427,13 +2433,27 @@ window.smcBotBasla=function(api){
     var pid=yid('kurd'),ad=T('Kod işlemleri','Code actions');
     var btn=h('button',{type:'button',class:'btn btn-cizgi btn-kucuk cb-kur-diger-b','data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':pid,'aria-expanded':'false',
       'data-ipucu':ad},ikon('daha'),h('span',{class:'sr',text:ad}));
-    var ep=menuOge('gonder',T('Geliştiriciye e-postayla gönder','Email to my developer'),'eposta',function(){gelistiriciEposta()});
+    var ep=menuOge('gonder',T('Geliştiriciye e-postayla gönder','Email to my developer'),'eposta',function(){gelistiriciEposta();btn.focus()});
     var yen=menuOge('yenile',T('Anahtarı yenile','Regenerate key'),'yenile',function(){
       onayla(T('Anahtarı yenile?','Regenerate the key?'),T('Eski kod çalışmayı bırakır; sitendeki kodu güncellemen gerekir.','The old code stops working; you\'ll need to update the code on your site.'),T('Anahtarı yenile','Regenerate key'),function(){anahtarYenile(btn)},btn);
     },null,'ck-acilir__oge--tehlike');
     var pan=h('div',{class:'ck-acilir__panel cb-diger-panel',id:pid},h('ul',{class:'ck-acilir__liste','aria-label':ad},h('li',null,ep)),
       h('hr',{class:'ck-acilir__ayrac'}),h('ul',{class:'ck-acilir__liste'},h('li',null,yen)));pan.hidden=true;
     return h('div',{class:'ck-acilir cb-kur-diger'},btn,pan);
+  }
+  /* İnceleme: yeni botta web kapalı (web_aktif 0) ya da izinli alan adı yokken rehberin son adımında balon çıkmaz. Kart bunu söyler ve
+     tek düğmeyle aşağıdaki ayara (Web sitemde göster ya da alan adı girdisi) götürür; hazırsa yalnız alan adı ipucu kalır */
+  function kurOnYaz(){
+    var p=R.kurOn;if(!p)return;bosalt(p);
+    var w=S.tas.web||{},akt=!!w.aktif,al=(w.alanlar||[]).length>0;
+    if(akt&&al){p.appendChild(h('p',{class:'ipucu',text:T('Bot yalnız izinli alan adlarında çalışır; listeyi aşağıdaki Web sitesi bölümünde düzenlersin.','The bot only runs on allowed domains; you can edit the list in the Website section below.')}));return}
+    var ik=ikon('bilgi');ik.setAttribute('class','cb-ikon ck-ikon');
+    p.appendChild(h('div',{class:'cb-not'},ik,h('p',{text:akt
+      ?T('Balonun sitende görünmesi için siteni aşağıdaki izinli alan adlarına ekle.','For the bubble to appear on your site, add your site to the allowed domains below.')
+      :al?T('Balonun sitende görünmesi için aşağıda “Web sitemde göster”i aç.','For the bubble to appear on your site, turn on “Show on my website” below.')
+      :T('Balonun sitende görünmesi için aşağıda “Web sitemde göster”i aç ve siteni izinli alan adlarına ekle.','For the bubble to appear on your site, turn on “Show on my website” below and add your site to the allowed domains.')}),
+      dugme('btn-metin btn-kucuk cb-kur-on-git',!akt?T('Ayarı aç','Open setting'):T('Alan adı ekle','Add domain'),function(){
+        var g=!akt?R.webAkt:R.alanGiris;if(!g)return;g.scrollIntoView({block:'center'});g.focus({preventScroll:true})})));
   }
   function wpIndir(){
     var a=anahtarVar();if(!a)return;
@@ -2454,13 +2474,21 @@ window.smcBotBasla=function(api){
     if(c&&c.bot===id&&Date.now()-c.t<60000){kurSonYaz(c.k);return}
     istek('/gen/bot/'+id+'/konusmalar?kanal=web','GET').then(function(j){
       if(!j||!j.ok||!Array.isArray(j.konusmalar))return;
-      var k=j.konusmalar[0]||null;S.kurSon={bot:id,t:Date.now(),k:k};
-      if(S.bot&&S.bot.id===id)kurSonYaz(k);
+      var z=kurSonZaman(j.konusmalar);S.kurSon={bot:id,t:Date.now(),k:z};
+      if(S.bot&&S.bot.id===id)kurSonYaz(z);
     });
   }
-  function kurSonYaz(k){
+  /* İnceleme: updated_at'i ekip cevabı ve devir de günceller. Ziyaretçinin izi: her konuşmanın created_at'i (konuşmayı hep ziyaretçi
+     açar) ve son sözü ziyaretçide/botta kalan konuşmanın updated_at'i; en yenisi. Kesin alan C20'de (web_son_gorulme) */
+  function kurSonZaman(l){
+    var en=null,em=0;
+    (l||[]).forEach(function(k){[k.created_at,k.son_rol==='kullanici'||k.son_rol==='bot'?k.updated_at:null].forEach(function(s){
+      var x=utc(s);if(x&&x.getTime()>em){em=x.getTime();en=s}})});
+    return en;
+  }
+  function kurSonYaz(z){
     var p=R.kurSon;if(!p)return;bosalt(p);
-    var t=k&&utc(k.updated_at)?k.updated_at:null;
+    var t=z&&utc(z)?z:null;
     if(t){p.appendChild(ikon('sohbet'));p.appendChild(h('span',{text:f(T('Sitendeki son ziyaretçi konuşması: {z}','Latest visitor conversation on your site: {z}'),{z:onceYaz(t)})}));p.title=zaman(t,true)}
     else{p.appendChild(ikon('web'));p.appendChild(h('span',{text:T('Sitende henüz konuşma yok','No conversations on your site yet')}));p.removeAttribute('title')}
     p.hidden=false;

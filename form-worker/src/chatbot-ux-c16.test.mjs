@@ -86,8 +86,8 @@ test("A-21/1: Kanallar'ın en üstünde tek 'Sitene kur' kartı; eski dört böl
   assert.equal((JS.match(/T\('Kodu kopyala','Copy code'\)/g) || []).length, 1, "tek Kodu kopyala");
   assert.doesNotMatch(JS, /T\('Kopyala','Copy'\)/);
   assert.match(k, /h\('div',\{class:'cb-kur-kod-k'\},h\('div',\{class:'cb-kur-kod-bas'\},R\.kodAd,h\('div',\{class:'cb-kur-eylem'\},kop,kurDiger\(\)\)\),pre\)/);
-  // sıra: seçim → kod → rehber → alan adı notu → CSP
-  const s = ["cb-kur-sec", "cb-kur-kod-k", "R.kurRehber=h(", "Bot yalnız izinli alan adlarında çalışır", "cb-kur-ek"].map(x => k.indexOf(x));
+  // sıra: seçim → kod → rehber → ön koşul / alan adı notu (kurOnYaz) → CSP
+  const s = ["cb-kur-sec", "cb-kur-kod-k", "R.kurRehber=h(", "R.kurOn=h(", "cb-kur-ek"].map(x => k.indexOf(x));
   assert.ok(s.every((x, i) => x > 0 && (i === 0 || x > s[i - 1])), "sıra " + s);
   assert.match(KURAL, /\.cb-kur-kod-bas\{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;/);
 });
@@ -159,9 +159,11 @@ test("A-21/1: yalnız seçilen rehber — adımlar ol, not, doğru kod (GTM'de G
   assert.ok(D.bul(R.kurRehber, e => e.at && e.at.text === "Anahtarı yenilersen eklentiyi yeniden indirip güncelle.").length === 1);
 });
 
-test("A-21/1: Kodu kopyala GTM'de GTM kodunu (anahtar şartıyla) kopyalar; e-posta her zaman standart tek satırı yollar", () => {
+test("A-21/1: Kodu kopyala her kipte anahtar şartıyla (yer tutuculu kod kopyalanmaz), GTM'de GTM kodunu kopyalar; e-posta her zaman standart tek satırı yollar", () => {
   const k = fonk("kurCiz");
-  assert.match(k, /var metin=R\.kod\.textContent;\n[^\n]*\n\s*if\(R\.kodGtm\)\{var an=anahtarVar\(\);if\(!an\)return;metin=gtmKod\(an\);R\.kod\.textContent=metin\}/);
+  // inceleme #5: anahtar yokken (wk_…) tek satır kipi de "Önce botu kaydet" der, sessizce yer tutucu kopyalamaz
+  assert.match(k, /var an=anahtarVar\(\);if\(!an\)return;\n[^\n]*\n\s*var metin=R\.kodGtm\?gtmKod\(an\):kodSatir\(an\);R\.kod\.textContent=metin;/);
+  assert.doesNotMatch(k, /var metin=R\.kod\.textContent/);
   assert.match(k, /navigator\.clipboard\.writeText\(metin\)\.then\(tamam,function\(\)\{secMetin\(pre\)\}\);else secMetin\(pre\);/);
   const e = fonk("gelistiriciEposta");
   assert.match(e, /var a=anahtarVar\(\);if\(!a\)return;/);
@@ -186,6 +188,8 @@ test("A-21/4: Anahtarı yenile kod kutusunun ⋯ menüsünde — ayraçtan sonra
   assert.match(m, /class:'btn btn-cizgi btn-kucuk cb-kur-diger-b','data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':pid,'aria-expanded':'false'/);
   assert.match(m, /ikon\('daha'\),h\('span',\{class:'sr',text:ad\}\)/);
   assert.match(m, /,ad=T\('Kod işlemleri','Code actions'\)/);
+  // inceleme #3: e-posta seçilince kit paneli odaksız kapatır; odak ⋯ düğmesine döner
+  assert.match(m, /'eposta',function\(\)\{gelistiriciEposta\(\);btn\.focus\(\)\}\);/);
   assert.match(m, /menuOge\('yenile',T\('Anahtarı yenile','Regenerate key'\),'yenile',function\(\)\{\n\s*onayla\(T\('Anahtarı yenile\?','Regenerate the key\?'\),T\('Eski kod çalışmayı bırakır; sitendeki kodu güncellemen gerekir\.','The old code stops working; you\\'ll need to update the code on your site\.'\),T\('Anahtarı yenile','Regenerate key'\),function\(\)\{anahtarYenile\(btn\)\},btn\);\n\s*\},null,'ck-acilir__oge--tehlike'\);/);
   assert.match(m, /h\('ul',\{class:'ck-acilir__liste','aria-label':ad\},h\('li',null,ep\)\),\n\s*h\('hr',\{class:'ck-acilir__ayrac'\}\),h\('ul',\{class:'ck-acilir__liste'\},h\('li',null,yen\)\)\);pan\.hidden=true;/);
   assert.doesNotMatch(JS, /dugme\('btn-metin btn-kucuk',T\('Anahtarı yenile'/, "Kopyala'nın yanındaki düğme kalktı");
@@ -243,7 +247,7 @@ function sonKur(yanit, en = false) {
   const R = { kurSon: D.h("p", { class: "cb-kur-son", hidden: true }) };
   const S = { bot: { id: 7 } };
   const istek = (yol, y) => { cagri.push(yol + " " + y); return Promise.resolve(yanit); };
-  const kaynak = fonk("utc") + fonk("goreli") + fonk("kurSonYukle") + fonk("kurSonYaz") + fonk("onceYaz");
+  const kaynak = fonk("utc") + fonk("goreli") + fonk("kurSonYukle") + fonk("kurSonZaman") + fonk("kurSonYaz") + fonk("onceYaz");
   const o = new Function("R", "S", "h", "bosalt", "ikon", "T", "f", "istek", "zaman", "LOC",
     `${kaynak}; return {kurSonYukle, onceYaz};`)(R, S, D.h, D.bosalt, D.ikon, Tf(en), fF, istek, () => "tam", en ? "en-US" : "tr-TR");
   return { ...o, R, S, cagri };
@@ -251,7 +255,7 @@ function sonKur(yanit, en = false) {
 const sqlZaman = (dkOnce) => new Date(Date.now() - dkOnce * 60000).toISOString().slice(0, 19).replace("T", " ");
 
 test("A-21/7: son ziyaretçi konuşması — Gelen liste ucu kanal=web, ilk kayıt; yoksa 'henüz konuşma yok'; hata gizli; 60 sn önbellek", async () => {
-  const a = sonKur({ ok: true, konusmalar: [{ id: 31, updated_at: sqlZaman(10) }, { id: 29, updated_at: sqlZaman(2000) }] });
+  const a = sonKur({ ok: true, konusmalar: [{ id: 31, son_rol: "bot", created_at: sqlZaman(50), updated_at: sqlZaman(10) }, { id: 29, son_rol: "kullanici", created_at: sqlZaman(3000), updated_at: sqlZaman(2000) }] });
   a.kurSonYukle(); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(a.cagri, ["/gen/bot/7/konusmalar?kanal=web GET"]);
   assert.equal(a.R.kurSon.hidden, false);
@@ -268,6 +272,16 @@ test("A-21/7: son ziyaretçi konuşması — Gelen liste ucu kanal=web, ilk kay�
   c.kurSonYukle(); await new Promise(r => setTimeout(r, 0));
   assert.equal(c.R.kurSon.textContent, "Sitende henüz konuşma yok");
 
+  // inceleme #2: ekip cevabı / devir updated_at'i günceller — son sözü ekipte olanın updated_at'i sayılmaz, created_at sayılır;
+  // son_rol bilinmiyorsa (0034 öncesi) yalnız created_at
+  const e = sonKur({ ok: true, konusmalar: [{ id: 40, son_rol: "insan", created_at: sqlZaman(3000), updated_at: sqlZaman(1) },
+    { id: 38, son_rol: "kullanici", created_at: sqlZaman(500), updated_at: sqlZaman(180) }, { id: 37, son_rol: null, created_at: sqlZaman(400), updated_at: sqlZaman(2) }] });
+  e.kurSonYukle(); await new Promise(r => setTimeout(r, 0));
+  assert.equal(e.R.kurSon.textContent, "Sitendeki son ziyaretçi konuşması: 3 sa önce");
+  const g = sonKur({ ok: true, konusmalar: [{ id: 41, son_rol: "insan", created_at: sqlZaman(30), updated_at: sqlZaman(1) }] });
+  g.kurSonYukle(); await new Promise(r => setTimeout(r, 0));
+  assert.equal(g.R.kurSon.textContent, "Sitendeki son ziyaretçi konuşması: 30 dk önce", "ekip cevabı değil, konuşmanın açılışı");
+
   const d = sonKur({ ok: false, error: "not_ready", _s: 503 });
   d.kurSonYukle(); await new Promise(r => setTimeout(r, 0));
   assert.equal(d.R.kurSon.hidden, true, "hatada satır gizli");
@@ -278,6 +292,53 @@ test("A-21/7: son ziyaretçi konuşması — Gelen liste ucu kanal=web, ilk kay�
   assert.equal(sonKur({}, true).onceYaz(sqlZaman(180)), "3 h ago");
   assert.doesNotMatch(fonk("kurSonYaz"), /görüldü|seen/i, "metin 'konuşma' der");
   assert.match(KURAL, /\.cb-kart-bas>\.cb-kur-son\{flex:0 0 100%\}/);
+  // inceleme #6: iki satıra kırılınca ikon ilk satırda
+  assert.match(KURAL, /\.cb-kur-son\{display:flex;align-items:flex-start;/);
+  assert.match(KURAL, /\.cb-kur-son \.cb-ikon\{flex:none;color:var\(--ink3\);margin-block-start:var\(--s0\)\}/);
+});
+
+/* kurOnYaz gerçek kodu (inceleme #1) */
+function onKur(web, en = false) {
+  const D = sahteDom();
+  const R = { kurOn: D.h("div", { class: "cb-kur-on" }), webAkt: { odak: 0, kay: 0, focus() { this.odak++; }, scrollIntoView() { this.kay++; } },
+    alanGiris: { odak: 0, kay: 0, focus() { this.odak++; }, scrollIntoView() { this.kay++; } } };
+  const S = { tas: { web } };
+  const ikon = (ad) => ({ ikon: ad, textContent: "", setAttribute() {} });
+  const yaz = new Function("R", "S", "h", "bosalt", "ikon", "dugme", "T", `${fonk("kurOnYaz")}; return kurOnYaz;`)(R, S, D.h, D.bosalt, ikon, D.dugme, Tf(en));
+  yaz();
+  return { R, S, D, yaz };
+}
+
+test("inceleme #1: web kapalı ya da alan adı yokken kart balonun neden çıkmayacağını söyler ve tek düğmeyle ayara götürür", () => {
+  const a = onKur({ aktif: false, alanlar: [] });
+  const not = a.D.bul(a.R.kurOn, x => x.at && x.at.class === "cb-not");
+  assert.equal(not.length, 1);
+  assert.match(a.R.kurOn.textContent, /“Web sitemde göster”i aç ve siteni izinli alan adlarına ekle/);
+  const b1 = a.D.bul(a.R.kurOn, x => x.tag === "button");
+  assert.equal(b1.length, 1); assert.equal(b1[0].metin, "Ayarı aç"); assert.match(b1[0].cls, /^btn-metin btn-kucuk/);
+  b1[0].fn(); assert.equal(a.R.webAkt.odak, 1); assert.equal(a.R.webAkt.kay, 1); assert.equal(a.R.alanGiris.odak, 0);
+
+  // alan adı zaten varsa yalnız anahtarı söyler
+  const a2 = onKur({ aktif: false, alanlar: ["ornek.com"] });
+  assert.equal(a2.R.kurOn.textContent, "Balonun sitende görünmesi için aşağıda “Web sitemde göster”i aç.Ayarı aç");
+
+  const b = onKur({ aktif: true, alanlar: [] }, true);
+  assert.match(b.R.kurOn.textContent, /add your site to the allowed domains below/);
+  const b2 = b.D.bul(b.R.kurOn, x => x.tag === "button");
+  assert.equal(b2[0].metin, "Add domain"); b2[0].fn(); assert.equal(b.R.alanGiris.odak, 1);
+
+  const c = onKur({ aktif: true, alanlar: ["ornek.com"] });
+  assert.equal(c.D.bul(c.R.kurOn, x => x.tag === "button" || (x.at && x.at.class === "cb-not")).length, 0, "hazırsa uyarı ve düğme yok");
+  assert.match(c.R.kurOn.textContent, /^Bot yalnız izinli alan adlarında çalışır/);
+  // durum değişince yeniden yazılır
+  c.S.tas.web.aktif = false; c.yaz();
+  assert.equal(c.D.bul(c.R.kurOn, x => x.tag === "button").length, 1);
+
+  const kc = fonk("kanallarCiz");
+  assert.match(kc, /function\(v\)\{S\.tas\.web\.aktif=v;degisti\(\);onIzleKanal\(\);kurOnYaz\(\)\}\);\n\s*R\.webAkt=akt\.girdi;/);
+  assert.match(kc, /yaz:function\(l\)\{S\.tas\.web\.alanlar=l;degisti\(\);kurOnYaz\(\)\}/);
+  assert.match(kc, /R\.alanGiris=alanC\.inp;/);
+  assert.match(fonk("kurCiz"), /kurRehberCiz\(sel\.value\);\n\s*kurOnYaz\(\);/);
 });
 
 test("paket: WordPress adımı konumsuz ('yukarıdaki' yok), GTM adımı paneldeki tek 'Kodu kopyala'yı anar; test 9 kuralları geçer", () => {
@@ -285,6 +346,9 @@ test("paket: WordPress adımı konumsuz ('yukarıdaki' yok), GTM adımı panelde
     const l = PK.platformlar(dil);
     const wp = l.find(p => /WordPress/.test(p.ad)), gtm = l.find(p => p.kod === "gtm");
     assert.doesNotMatch(wp.adimlar[0], /yukarıdaki|button above/);
+    // inceleme #4: iki yol tek listede sırayla yapılmasın (betik iki kez yüklenir): eklentiyle kurulunca 2–4 atlanır, 2. adım 1'in yerine
+    assert.ok(wp.adimlar[0].includes(dil === "en" ? "skip steps 2–4" : "2–4. adımları atla"));
+    assert.ok(wp.adimlar[1].includes(dil === "en" ? "instead of step 1" : "1. adım yerine"));
     assert.ok(wp.adimlar[0].includes(dil === "en" ? '"Download WordPress plugin"' : '"WordPress eklentisini indir"'));
     assert.ok(gtm.adimlar[1].includes(dil === "en" ? '"Copy code"' : '"Kodu kopyala"'));
     assert.doesNotMatch(gtm.adimlar.join(" ") + gtm.not, /GTM kodunu kopyala|Copy GTM code|yukarıdaki|code above/);
@@ -304,12 +368,12 @@ test("değişmeyenler: gömme kodu biçimi, data-api yok, CSP metni ve alan adı
   assert.ok(JS.includes("eylem:{ad:T('Kodu sitene ekle','Add the code to your site'),ik:'web',fn:function(){sekmeSec('kanallar',true)}}"), "Gelen'den Kanallar'a yol aynı");
 });
 
-test("?v: chatbot.css f45, chatbot.js f48, chatbot-paket.js p6 — TR + EN, eski yok", () => {
+test("?v: chatbot.css f46, chatbot.js f49, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f45"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f48" defer'));
-    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p6" defer'));
-    assert.ok(!h.includes("chatbot.css?v=f44") && !h.includes("chatbot.js?v=f47") && !h.includes("chatbot-paket.js?v=p5"));
-    assert.ok(h.indexOf("chatbot-paket.js?v=p6") < h.indexOf("chatbot.js?v=f48"), "paket önce yüklenir");
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f46"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f49" defer'));
+    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
+    for (const [d, l] of [["chatbot.css", ["f44", "f45"]], ["chatbot.js", ["f47", "f48"]], ["chatbot-paket.js", ["p5", "p6"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
+    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f49"), "paket önce yüklenir");
   }
 });

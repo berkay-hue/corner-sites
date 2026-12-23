@@ -474,8 +474,8 @@
         'Kaydet\'e tıkla. Bot, bu temayı kullanan tüm mağaza sayfalarında görünür.'],
         not: 'Uygulama yerleştirmeleri (App embeds) yolunu değil, Kodu düzenle yolunu kullan. Ödeme (checkout) ve şifre sayfasında bot görünmez. Tema güncellemesi ya da tema değişikliğinden sonra kodu yeniden ekle.' },
       { ad: 'WordPress / WooCommerce', kod: 'satir', adimlar: [
-        'Önerilen yol: "WordPress eklentisini indir" düğmesiyle zip\'i indir. Eklentiler › Eklenti ekle › Eklenti yükle\'de zip\'i (açmadan) seç, Şimdi kur ve Eklentiyi etkinleştir\'e tıkla.',
-        'Eklentisiz yol: Eklentiler › Eklenti ekle\'de "WPCode" ara, Şimdi kur ve Etkinleştir\'e tıkla.',
+        'Önerilen yol: "WordPress eklentisini indir" düğmesiyle zip\'i indir. Eklentiler › Eklenti ekle › Eklenti yükle\'de zip\'i (açmadan) seç, Şimdi kur ve Eklentiyi etkinleştir\'e tıkla. Bu kadar; 2–4. adımları atla.',
+        'Bizim eklentimizi kurmak istemiyorsan 1. adım yerine bunu yap: Eklentiler › Eklenti ekle\'de "WPCode" ara, Şimdi kur ve Etkinleştir\'e tıkla.',
         'Sol menüde Kod Parçacıkları › Üst bilgi ve Alt bilgi sayfasını aç.',
         'Kopyaladığın kodu en alttaki Alt Bilgi alanına yapıştır ve Değişiklikleri Kaydet\'e tıkla. Önbellek eklentisi varsa önbelleği temizle.'],
         not: 'WooCommerce mağazaları da aynı adımları izler; bot sepet ve ödeme dahil tüm sayfalarda görünür. WordPress.com\'da eklenti kurmak ücretli plan ister. Eski sürümlerde menü adı "Yeni ekle" olabilir.' },
@@ -525,8 +525,8 @@
         'Click Save. The bot appears on every storefront page that uses this theme.'],
         not: 'Use Edit code, not App embeds. The bot won\'t show on checkout or the password page. Add the code again after a theme update or theme switch.' },
       { ad: 'WordPress / WooCommerce', kod: 'satir', adimlar: [
-        'Recommended: download the zip with the "Download WordPress plugin" button. In Plugins › Add Plugin › Upload Plugin, choose the zip (don\'t unzip it), then Install Now and Activate Plugin.',
-        'Without our plugin: in Plugins › Add Plugin, search for "WPCode", then Install Now and Activate.',
+        'Recommended: download the zip with the "Download WordPress plugin" button. In Plugins › Add Plugin › Upload Plugin, choose the zip (don\'t unzip it), then Install Now and Activate Plugin. That\'s it; skip steps 2–4.',
+        'If you\'d rather not use our plugin, do this instead of step 1: in Plugins › Add Plugin, search for "WPCode", then Install Now and Activate.',
         'In the sidebar, open Code Snippets › Header & Footer.',
         'Paste the copied code into the bottom Footer field and click Save Changes. Clear the cache if you use a caching plugin.'],
         not: 'WooCommerce stores follow the same steps; the bot shows on every page, including cart and checkout. On WordPress.com, plugins need a paid plan. Older versions call the menu "Add New".' },
