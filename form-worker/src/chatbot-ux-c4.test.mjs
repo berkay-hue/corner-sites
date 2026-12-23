@@ -345,10 +345,10 @@ test("C3 notu: lead durumu değişince seçici disabled olmaz (odak body'ye dü�
   assert.match(JS, /\.then\(function\(r\)\{sel\.removeAttribute\('aria-disabled'\);sel\.removeAttribute\('aria-busy'\);sel\.removeAttribute\('data-bekle'\);/);
 });
 
-test("?v: chatbot.css f33 ve chatbot.js f36 (C10 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f34 ve chatbot.js f37 (C10 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f33"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f36"'));
-    assert.ok(!/chatbot\.css\?v=f(2[456789]|3[01])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3[01234])"/.test(h));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f34"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f37"'));
+    assert.ok(!/chatbot\.css\?v=f(2[456789]|3[0123])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3[0-6])"/.test(h));
   }
 });

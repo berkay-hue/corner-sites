@@ -611,10 +611,15 @@ window.smcBotBasla=function(api){
     return {kok:kokE,inp:inp,hata:hataEl};
   }
   function kaydetAlan(yol,inp,hataEl){ALAN[yol]={i:inp,h:hataEl}}
-  /* C4 A-03/4: alan altı hata — metin alanın hata satırına, aria-invalid, odak alana. Odak zaten alandaysa (Enter) canlı bölge okur */
+  /* C4 A-03/4: alan altı hata — metin alanın hata satırına, aria-invalid, odak alana. Odak zaten alandaysa (Enter) canlı bölge okur.
+     C10: alan açık bir modal diyalogdaysa body'deki canlı bölge inert kalır (okunmaz); diyalogun kendi bölgesine (dlg.cbCanli) yazılır */
   function alanHata(inp,hataEl,m){
     if(hataEl)hataEl.textContent=m;inp.setAttribute('aria-invalid','true');
-    if(d.activeElement===inp)canliDuyur(m);else inp.focus();
+    if(d.activeElement!==inp){inp.focus();return}
+    for(var x=inp.parentNode;x;x=x.parentNode)if(x.tagName==='DIALOG'&&x.open&&x.cbCanli){
+      var c=x.cbCanli;c.textContent='';setTimeout(function(){c.textContent=m},30);return;
+    }
+    canliDuyur(m);
   }
   function hataSil(inp){if(inp.getAttribute('aria-invalid')){inp.removeAttribute('aria-invalid');var x=d.getElementById(inp.id+'-hata');if(x)x.textContent=''}}
   function anahtar(etiket,acik,fn,o){
@@ -653,7 +658,7 @@ window.smcBotBasla=function(api){
     var kap=h('div',{class:'cb-paket'});
     var bid=yid('pk');
     kap.appendChild(h('h3',{class:'cb-alt-baslik',id:bid,text:T('Mağaza bilgileri','Store details')}));
-    kap.appendChild(h('p',{class:'ipucu',text:T('Boş bıraktığın yerler “[buraya yaz]” olarak kalır.','Anything left blank stays as “[write here]”.')}));
+    kap.appendChild(h('p',{class:'ipucu',text:T('Boş bıraktığın yerler [buraya yaz] olarak kalır; sonra Hazır cevaplar listesinden doldurursun.','Anything left blank stays as [write here]; you can fill it in later under Quick replies.')}));
     var al=PK().alanlar(dil),temel=al.filter(function(a){return a.temel}),diger=al.filter(function(a){return !a.temel});
     function uzunMu(a){return a.tur!=='url'&&a.max>=100}
     function grup(l,o2){
@@ -1484,7 +1489,14 @@ window.smcBotBasla=function(api){
         h('p',{class:'ipucu',text:T('Kargo takibi, iade, ödeme, taksit gibi cevaplar listene eklenir. Aynı cevap zaten varsa atlanır; içinde hâlâ [buraya yaz] gibi bir yer tutucu olan şablon cevabıysa paketinkiyle değişir. Menü ve karşılama mesajı boşsa doldurulur.','Replies for order tracking, returns, payment, instalments and more are added to your list. Existing ones are skipped, unless they still contain a placeholder like [write here], in which case the pack replaces them; the menu and welcome message are filled only if empty.')})),
       h('div',{class:'ck-modal__ayak'},vazgec,ekle));
     var dlg=R.paketDlg=h('dialog',{class:'ck-modal cb-paket-dlg','aria-labelledby':bid},fm);
+    /* modal açıkken body'deki #ck-duyuru inert: Enter'la boş mağaza adı hatası diyalogun kendi canlı bölgesinden okunur (alanHata) */
+    dlg.cbCanli=fm.appendChild(h('p',{class:'sr',role:'status','aria-live':'polite'}));
     fm.addEventListener('submit',function(e){e.preventDefault();if(magazaDogrula(pf))dlg.close('ekle')});
+    /* zemine tıklayınca kapanır (kit modalBagla deseni: basma da zeminde başladıysa; girdide metin seçip dışarı sürüklemek kapatmaz).
+       Diyalog dinamik kurulduğu için kitin sayfa açılışındaki bağlaması ona ulaşmaz; değerler S.pd'de kalır */
+    var zBas=null;
+    dlg.addEventListener('pointerdown',function(e){zBas=e.target});
+    dlg.addEventListener('click',function(e){var z=e.target===dlg&&zBas===dlg;zBas=null;if(z&&dlg.open)dlg.close('iptal')});
     d.body.appendChild(dlg);
     var ck=window.ck;
     if(ck&&ck.modal&&ck.modal.ac)ck.modal.ac(dlg,tetik);

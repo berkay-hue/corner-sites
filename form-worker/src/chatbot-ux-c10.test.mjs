@@ -214,7 +214,17 @@ test("A-06/3: uzun alanlar (url dışı, en az 100 karakter) satırın tamamın�
   assert.deepEqual(ad(kap.children[2]), ["Mağaza adı", "Sipariş takip sayfası", "Kargo ve teslimat süresi*", "İletişim bilgileri*"]);
   assert.deepEqual(ad(kap.children[3].children[1]), ["Kargo firması", "Kargo ücreti", "İade süresi", "Çalışma saatleri", "Ücretsiz kargo koşulu*", "Ödeme yöntemleri*", "Taksit seçenekleri*"]);
   assert.match(KURAL, /\n\.cb-paket-alanlar>\.cb-paket-uzun\{grid-column:1\/-1\}/);
-  assert.match(KURAL, /\n\.cb-paket-alanlar\{display:grid;gap:var\(--s2\) var\(--s3\);grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,220px\),1fr\)\)\}/);
+  // en çok 2 sütun: tam satır uzun alanlar auto-fit'in boş izi daraltmasını engeller; 732–768'de 3. sütun boş kalmasın (inceleme #3)
+  assert.match(KURAL, /\n\.cb-paket-alanlar\{display:grid;gap:var\(--s2\) var\(--s3\);grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,max\(220px,calc\(\(100% - var\(--s3\)\)\/2\)\)\),1fr\)\)\}/);
+});
+
+test("İpucu: boş yerlerin [buraya yaz] kalacağını ve sonra nereden doldurulacağını söyler (TR/EN); yer tutucu tırnaksız (diyalog metniyle aynı)", () => {
+  for (const [dil, en] of DIL) {
+    const kap = kur({ en }).paketForm({}, [], dil, {});
+    assert.equal(kap.children[1].textContent, en ? "Anything left blank stays as [write here]; you can fill it in later under Quick replies."
+      : "Boş bıraktığın yerler [buraya yaz] olarak kalır; sonra Hazır cevaplar listesinden doldurursun.");
+  }
+  assert.doesNotMatch(fonk("paketForm"), /“\[|\]”/);
 });
 
 /* ---------- A-06/4 ---------- */
@@ -274,7 +284,9 @@ test("B-3/1: Cevaplar'daki paket düğmesi kit modalını açar (ck.modal.ac, te
     assert.equal(dlg.className, "ck-modal cb-paket-dlg"); assert.equal(dlg.tagName, "DIALOG"); assert.equal(dlg.open, true);
     const fm = dlg.children[0];
     assert.equal(fm.tagName, "FORM"); assert.equal(fm.className, "ck-modal__ic cb-kok"); assert.equal(fm.getAttribute("method"), "dialog"); assert.ok(fm.hasAttribute("novalidate"));
-    assert.deepEqual(cocuk(fm), ["div.ck-modal__bas", "div.ck-modal__govde", "div.ck-modal__ayak"]);
+    assert.deepEqual(cocuk(fm), ["div.ck-modal__bas", "div.ck-modal__govde", "div.ck-modal__ayak", "p.sr"]);
+    const cn = fm.children[3];
+    assert.equal(dlg.cbCanli, cn, "diyalogun kendi canlı bölgesi"); assert.equal(cn.getAttribute("role"), "status"); assert.equal(cn.getAttribute("aria-live"), "polite");
     const bas = fm.children[0].children[0];
     assert.equal(bas.tagName, "H2"); assert.equal(bas.className, "ck-modal__baslik"); assert.equal(bas.textContent, en ? "E-commerce pack" : "E-ticaret paketi");
     assert.equal(dlg.getAttribute("aria-labelledby"), bas.getAttribute("id"));
@@ -325,6 +337,37 @@ test("B-3/1: odak — kit ilk alana (Mağaza adı) götürür, kapanınca tetikl
   assert.match(fonk("paketPanelAc"), /if\(R\.paketDlg&&R\.paketDlg\.open\)return;/, "çift açılmaz");
 });
 
+test("B-3/1: odak zaten Mağaza adı'ndayken boş Enter — hata diyalogun canlı bölgesinden okunur (body'deki #ck-duyuru modal açıkken inert)", () => {
+  for (const [dil, en] of DIL) {
+    const s = kur({ en }); s.paketPanelAc({ deger: {}, sektor: [] }, new El("button"));
+    const dlg = s.k.modal[0].dlg, fm = dlg.children[0], m = fm.children[1].children[0].magaza;
+    m.inp.focus();
+    fm.yay("submit");
+    const msj = en ? "Enter your store name; it appears in the welcome message and replies." : "Mağaza adını yaz; karşılama mesajında ve cevaplarda görünür.";
+    assert.equal(dlg.open, true); assert.equal(m.inp.getAttribute("aria-invalid"), "true"); assert.equal(m.hata.textContent, msj);
+    assert.equal(dlg.cbCanli.textContent, msj);
+    assert.deepEqual(s.k.duyur, [], "sayfa geneli canlı bölgeye yazılmaz");
+    assert.equal(DOC.activeElement, m.inp);
+  }
+  // diyalog dışında (sihirbaz) eski davranış: odak alandaysa sayfa geneli canlı bölge
+  const s = kur(); const a = s.alanKutu({ etiket: "Mağaza adı", deger: "" }); a.inp.focus();
+  s.magazaDogrula({ magaza: a });
+  assert.deepEqual(s.k.duyur, ["Mağaza adını yaz; karşılama mesajında ve cevaplarda görünür."]);
+});
+
+test("B-3/1: zemine tıklayınca kapanır (basma da zeminde başladıysa), içerikte başlayıp zeminde biten sürükleme kapatmaz; hiçbir şey eklenmez", () => {
+  const s = kur(); const tetik = new El("button"); const pd = { deger: { magaza: "Lina" }, sektor: [] };
+  s.paketPanelAc(pd, tetik); let dlg = s.k.modal[0].dlg;
+  const inp = dlg.children[0].children[1].children[0].magaza.inp;
+  dlg.yay("pointerdown", { target: inp }); dlg.yay("click", { target: dlg });
+  assert.equal(dlg.open, true, "girdide başlayan seçim zeminde bitince kapanmaz");
+  dlg.yay("click", { target: inp });
+  assert.equal(dlg.open, true);
+  dlg.yay("pointerdown", { target: dlg }); dlg.yay("click", { target: dlg });
+  assert.equal(dlg.open, false); assert.equal(dlg.returnValue, "iptal"); assert.equal(DOC.activeElement, tetik);
+  assert.equal(s.k.paketEkle.length, 0);
+});
+
 test("B-3/1: ≤768'de alttan açılan tam genişlik sayfa (kitin 560 eşiği 768'e), ≤560 düğmeler alt alta tam genişlik, 44 px; geniş ekranda 640 px", () => {
   assert.match(KURAL, /\n\.cb-paket-dlg\{width:min\(640px,calc\(100vw - 32px\)\)\}/);
   const m = medya("(max-width:768px)");
@@ -343,12 +386,12 @@ test("Korunan: C6 paket sonucu (paketMetni + toast + ilk yeni cevaba odak), C9 s
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f33, chatbot.js f36, chatbot-paket.js p2 (TR + EN); eski sürüm yok; paket chatbot.js'ten önce", () => {
+test("?v: chatbot.css f34, chatbot.js f37, chatbot-paket.js p3 (TR + EN); eski sürüm yok; paket chatbot.js'ten önce", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f33"'));
-    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p2" defer'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f36" defer'));
-    assert.ok(!/chatbot\.css\?v=f32"|chatbot\.js\?v=f35"|chatbot-paket\.js\?v=p1"/.test(h));
-    assert.ok(h.indexOf("chatbot-paket.js?v=p2") < h.indexOf("chatbot.js?v=f36"));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f34"'));
+    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f37" defer'));
+    assert.ok(!/chatbot\.css\?v=f3[23]"|chatbot\.js\?v=f3[56]"|chatbot-paket\.js\?v=p[12]"/.test(h));
+    assert.ok(h.indexOf("chatbot-paket.js?v=p3") < h.indexOf("chatbot.js?v=f37"));
   }
 });
