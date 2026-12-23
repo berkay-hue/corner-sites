@@ -168,8 +168,8 @@ test('inceleme 1/2/4: iş sürerken başka sekmeye geçilse de sonuç Dışa akt
   doc.activeElement = null;
   assert.equal(S.ac(son), true); assert.equal(S.secili(), 'disa', 'bitince sonuç ve "Videoyu indir" görünür sekmede');
   assert.equal(doc.activeElement, null, 'ac odak çalmaz (odağı sonuc() verir)');
-  assert.ok(JS.includes("son.appendChild(e);yayinKur(r,s,anl);/* UX 9 inceleme 1: iş sürerken başka sekmeye geçildiyse sonuç ve \"Videoyu indir\" görünür olsun */if(P.sk)P.sk.ac(son);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');if(PY&&PY.altan())PY.git();else a.focus()}"),
-    'sekme açıldıktan sonra odak indirme düğmesine');
+  assert.ok(JS.includes("son.appendChild(e);yayinKur(r,s,anl);/* UX 9 inceleme 1: iş sürerken başka sekmeye geçildiyse sonuç ve \"Videoyu indir\" görünür olsun */if(P.sk)P.sk.ac(son);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');/* AX6 (A 8.1): bitince odak paylaş kartına */if(PY){PY.altan();PY.git()}else a.focus()}"),
+    'sekme açıldıktan sonra odak paylaş kartına (AX6; modül yoksa indirme bağlantısına)');
   assert.ok(JS.includes("duz.appendChild(cb.kok);/* UX 9 inceleme 2:") && JS.includes("*/if(dp.hata&&P.sk)P.sk.sec('disa');"),
     'bileşen yoksa hata metni görünür: Dışa aktar sekmesi açık başlar');
   depo.clear(); const D2 = duzen(), S2 = AS.kur({ kap: D2.fa, gruplar: [D2.gor, D2.ses, D2.disa] }); S2.sec('disa');
@@ -179,7 +179,7 @@ test('inceleme 1/2/4: iş sürerken başka sekmeye geçilse de sonuç Dışa akt
 });
 
 test('sayfadaki tek birincil ve yapışkan çubuk aynen: Dışa aktar düğmesi çubuğa taşınır, sekmeler yalnız yerleşim', () => {
-  assert.equal((JS.match(/setAttribute\('data-birincil',''\)/g) || []).length, 4, 'birincil sayısı taban (b0f73bb0) ile aynı: bu bölüm yeni birincil eklemez');
+  assert.equal((JS.match(/setAttribute\('data-birincil',''\)/g) || []).length, 3, 'birincil sayısı taban (b0f73bb0) 4 idi; AX6 sonuçtaki indirin birincilini çubuğa taşıdı (aivideo-arayuz.js cubuk.indir)');
   assert.ok(!/birincil/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, '')), 'sekme modülü birincil işaretlemez');
   assert.ok(JS.includes("var cb=AR.cubuk({EN:EN,kd:kd,hedef:kutu.id,dokun:function(){dokun()},git:dp.git,iptal:dp.iptal,ilerleme:dp.il,hata:dp.hata});duz.appendChild(cb.kok);"));
   assert.ok(!/kilitliMi|viral|AIVIDEO_F18|kredi/i.test(SRC.replace(/\/\*[\s\S]*?\*\//g, '')), 'kilit, Viral bayrağı ve krediye dokunulmaz');
@@ -271,9 +271,9 @@ test('CSS UX bölüm 9: dosya sonunda; sekme paneli, sekme adıyla aynı başlı
 test('?v: ayar-sekme f2 sahne-kart ile aivideo.js f64 arasında, ayrinti f4, aivideo.css f46; eski ?v yok (TR+EN)', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f68" defer></script>'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f1" defer></script>\n<script src="/assets/aivideo.js?v=f69" defer></script>'), f);
     assert.ok(H.includes('<script src="/assets/aivideo-ayrinti.js?v=f4" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f48">'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f49">'), f);
     assert.equal((H.match(/aivideo-ayar-sekme\.js/g) || []).length, 1, f);
     for (const e of ['aivideo.js?v=f62"', 'aivideo.js?v=f63"', 'aivideo.css?v=f44"', 'aivideo.css?v=f45"', 'aivideo-ayrinti.js?v=f2"', 'aivideo-ayrinti.js?v=f3"', 'aivideo-ayar-sekme.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }

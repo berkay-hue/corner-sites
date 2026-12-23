@@ -411,7 +411,7 @@
     }
     return { kok: k, kur, sec };
   }
-  /* cubuk({EN, kd, hedef, dokun, git, iptal, ilerleme}) → { kok, oynat } — .av-duzen'in SON çocuğu olarak eklenir (z-index'siz yapışkan).
+  /* cubuk({EN, kd, hedef, dokun, git, iptal, ilerleme}) → { kok, oynat, indir({url, ad, paylas}), disa() } — .av-duzen'in SON çocuğu olarak eklenir (z-index'siz yapışkan).
      kd (kayıt durumu) ve dışa aktar düğmesi KOPYALANMAZ, buraya taşınır; boş kalan eski kapsayıcı gizlenir.
      UX bölüm 12 (B07-2): ilerleme (disaIlerleme().kok) da taşınır: kayıt durumunun yerinde, dışa aktar düğmesinin hemen solunda/üstünde. */
   function cubuk(o) {
@@ -423,10 +423,33 @@
     if (o.hedef) oy.setAttribute('aria-controls', o.hedef);
     oy.addEventListener('click', () => { if (o.dokun) o.dokun(); });
     k.appendChild(oy);
+    let indir = () => {}, disa = () => {};
     if (o.git) {
       const eski = o.git.parentNode, E = el('div', 'av-cubuk-eylem');
       E.appendChild(o.git); if (o.iptal) E.appendChild(o.iptal); k.appendChild(E);
       if (eski && eski.children && !eski.children.length) eski.hidden = true;
+      /* AX6 (A 8.2): geçerli dışa aktarım varken eylem "Paylaş" (ikincil, kartı açar) + "Videoyu indir" (birincil, aynı dosya);
+         dışa aktar düğmesi gizlenir (taşınmaz, kopyalanmaz). disa(): düzenleme ya da yeni dışa aktarım → yeniden "Videoyu dışa aktar";
+         odak indirme grubundaysa dışa aktar düğmesine geçer (gizlenen düğmeden gövdeye düşmez). */
+      let I = null, a = null, pay = null, payFn = null;
+      indir = (x) => {
+        if (!x || !x.url) return;
+        if (!I) {
+          I = el('div', 'av-cubuk-eylem av-cubuk-indir'); I.hidden = true;
+          pay = el('button', 'btn btn-cizgi av-cubuk-paylas', EN ? 'Share' : 'Paylaş'); pay.type = 'button';
+          pay.addEventListener('click', () => { if (payFn) payFn(); });
+          a = el('a', 'btn btn-ana av-cubuk-indir-a', EN ? 'Download video' : 'Videoyu indir'); a.setAttribute('data-birincil', '');
+          I.appendChild(pay); I.appendChild(a); k.insertBefore(I, E);
+        }
+        a.href = x.url; a.download = x.ad || ''; payFn = typeof x.paylas === 'function' ? x.paylas : null; pay.hidden = !payFn;
+        I.hidden = false; E.hidden = true;
+      };
+      disa = () => {
+        if (!I || I.hidden) return;
+        const d = kok.document, od = !!(d && d.activeElement && I.contains(d.activeElement));
+        I.hidden = true; E.hidden = false; a.removeAttribute('href');
+        if (od) try { o.git.focus(); } catch (_) { /* odak verilemezse gövdede kalır */ }
+      };
     } else if (o.hata) {
       /* dışa aktarma bileşeni yüklenemedi: devre dışı görünen düğme hata metnine götürür (eylem alanı boş kalmasın) */
       const E = el('div', 'av-cubuk-eylem'), b = el('button', 'btn btn-ana', EN ? 'Export video' : 'Videoyu dışa aktar');
@@ -440,7 +463,7 @@
       });
       E.appendChild(b); k.appendChild(E);
     }
-    return { kok: k, oynat: oy };
+    return { kok: k, oynat: oy, indir, disa };
   }
 
   /* ---------- UX bölüm 12 (B06-1, B07-2, B07-3; O4) ----------
