@@ -2,7 +2,8 @@
 // bölümü sunumu smc-hesap.js'ten çıkarılan gerçek fonksiyonlarla vm'de (küçük sahte DOM) çalıştırılır, gerisi dosya okur.
 // A-12/1: 5 sayfa (chatbot, kutuphane, genel-bakis, editor, rakip-radari; TR + EN) hata bölümü kit ck-durum--hata kartı,
 // "{Bölüm} şu an yüklenemedi", ayrı satırda ck-durum__kod "Kod: 500 · internal", tek birincil "Yeniden dene", ikincil Genel bakış
-// (genel-bakis'te kendine değil Stüdyo'ya), sayfa h1'i bölümde görünür. Sınır kodları uyarı tonu + "Yeniden dene" yok.
+// (genel-bakis'te kendine değil Stüdyo'ya), sayfa h1'i bölümde görünür. Sınır kodları plan kilidi tonu (ck-durum--kilit), "Yeniden dene"
+// yok, tek birincil var olan "Planları gör"; yeni cümle yazılmaz.
 // A-12/3: yakında bölümünde göz başlığı (ust-etiket) ve "Bu bölüm henüz açılmadı" tekrarı yok. Değişmeyenler: chatbot.js/css.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -72,8 +73,7 @@ test("kapalı (A14) bölümü bu fazda değişmez", () => {
 /* ---- smc-hesap.js: gerçek fonksiyonlar vm'de ---- */
 const parca = HESAP.slice(HESAP.indexOf("var SON_HATA=null"), HESAP.indexOf("function hataGoster("));
 assert.ok(parca.length > 200, "hata sunumu parçası bulunamadı");
-const EN = { "Kod: {k}": "Code: {k}", "Bağlantını kontrol edip yeniden dene.": "Check your connection and try again.",
-  "Bu bir hesap sınırı; yeniden denemek şu an sonucu değiştirmez.": "This is an account limit; trying again won’t change the result right now." };
+const EN = { "Kod: {k}": "Code: {k}", "Bağlantını kontrol edip yeniden dene.": "Check your connection and try again.", "Planları gör": "See plans" };
 /* küçük sahte DOM: yalnız hataSun'un kullandığı seçiciler (#id, .sınıf, .a:not(.b):not(.c)) */
 function sahteDom() {
   const yeni = (tag, cls, id) => {
@@ -84,6 +84,7 @@ function sahteDom() {
       insertBefore(c, ref) { c.parentNode = this; const i = ref ? this.cocuk.indexOf(ref) : -1; if (i < 0) this.cocuk.push(c); else this.cocuk.splice(i, 0, c); return c; },
       remove() { if (this.parentNode) this.parentNode.cocuk.splice(this.parentNode.cocuk.indexOf(this), 1); this.parentNode = null; },
       closest(sec) { for (let x = this; x; x = x.parentNode) if (uyar(x, sec)) return x; return null; },
+      get firstChild() { return this.cocuk[0] || null; },
       get nextSibling() { const p = this.parentNode; return p ? p.cocuk[p.cocuk.indexOf(this) + 1] || null : null; },
       get className() { return [...this.classList.s].join(" "); } };
     return e;
@@ -101,7 +102,7 @@ function sahteDom() {
 }
 function calistir(dil, son) {
   const D = sahteDom();
-  const ctx = { $: D.$, el: D.el, t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k] != null ? String(p[k]) : m); return r; } };
+  const ctx = { dil, $: D.$, el: (tag, cls, txt, ozn) => { const e = D.el(tag, cls, txt); for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; }, t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k] != null ? String(p[k]) : m); return r; } };
   vm.runInNewContext(parca + "\nthis.hataKodu=hataKodu;this.hataSun=hataSun;this.kur=function(v){SON_HATA=v};", ctx);
   ctx.kur(son || null);
   return { D, ...ctx };
@@ -119,14 +120,17 @@ test("kod satırı: 'Kod: {HTTP} · {iç kod}'; HTTP son başarısız istekten; 
   assert.equal(k(""), "Kod: network");
   assert.equal(k("modul"), "Kod: modul");
   assert.equal(k("KIRMIZI-GOVDE-123", undefined, { s: 500, e: "KIRMIZI-GOVDE-123" }), "Kod: 500");
+  /* güvenli olmayan ad, HTTP yok, son hata başka: ağ sanılmaz */
+  assert.equal(k("KIRMIZI GOVDE", undefined, { s: 500, e: "internal" }), "Kod: unknown");
+  assert.equal(calistir("tr", null).hataKodu("KIRMIZI GOVDE").ic, "unknown");
   assert.equal(k("internal", 500, null, "en"), "Code: 500 · internal");
 });
 
-test("hata bölümü sunumu: ağ satırı, sınır kodlarında uyarı tonu + Yeniden dene yok, sonra yeniden hata tonu (vm)", () => {
+test("hata bölümü sunumu: ağ satırı, sınır kodlarında plan kilidi tonu + Yeniden dene yok + Planları gör, sonra yeniden hata tonu (vm)", () => {
   const { D, hataSun } = calistir("tr", { s: 500, e: "internal" });
   hataSun("internal", 500);
   assert.equal(D.kod.textContent, "Kod: 500 · internal");
-  assert.ok(D.kart.classList.contains("ck-durum--hata") && !D.kart.classList.contains("ck-durum--izin"));
+  assert.ok(D.kart.classList.contains("ck-durum--hata") && !D.kart.classList.contains("ck-durum--kilit"));
   assert.equal(D.kart.getAttribute("role"), "alert");
   assert.equal(D.tekrar.hidden, false);
   assert.equal(D.$(".hata-ag"), null);
@@ -136,28 +140,36 @@ test("hata bölümü sunumu: ağ satırı, sınır kodlarında uyarı tonu + Yen
   assert.equal(ag.length, 1);
   assert.equal(ag[0].className, "ck-durum__metin hata-ag");
   assert.equal(D.kart.cocuk.indexOf(ag[0]), D.kart.cocuk.indexOf(D.metin) + 1);
-  /* sınır kodları: uyarı tonu (kit ck-durum--izin), role=status, Yeniden dene ve sunucu cümlesi gizli, sınır cümlesi var, kod korunur */
+  /* sınır kodları: kit plan kilidi tonu (ck-durum--kilit), role=status, Yeniden dene ve "sunucu yanıt vermedi" cümlesi gizli, yeni cümle yok,
+     tek birincil "Planları gör" (/fiyatlar) eylem satırının başında; iki kez çağrılınca çoğalmaz; kod korunur */
   for (const [kod, s] of [["plan_required", 402], ["trial_ended", 403], ["limit", 429]]) {
     hataSun(kod, s);
     assert.equal(D.kod.textContent, `Kod: ${s} · ${kod}`);
-    assert.ok(!D.kart.classList.contains("ck-durum--hata") && D.kart.classList.contains("ck-durum--izin"), kod);
+    assert.ok(!D.kart.classList.contains("ck-durum--hata") && D.kart.classList.contains("ck-durum--kilit"), kod);
     assert.equal(D.kart.getAttribute("role"), "status");
     assert.equal(D.tekrar.hidden, true);
     assert.equal(D.metin.hidden, true);
-    assert.equal(D.kart.cocuk.filter(x => x.classList.contains("hata-sinir")).length, 1);
+    assert.equal(D.$(".hata-sinir"), null);
+    const pl = D.kart.cocuk.flatMap(x => x.cocuk).filter(x => x.classList.contains("hata-plan"));
+    assert.equal(pl.length, 1, kod);
+    assert.equal(pl[0].className, "btn btn-ana hata-plan");
+    assert.equal(pl[0].getAttribute("href"), "/fiyatlar");
+    assert.equal(pl[0].textContent, "Planları gör");
+    assert.equal(pl[0].parentNode.cocuk[0], pl[0]);
     assert.equal(D.$(".hata-ag"), null);
   }
-  assert.equal(D.$(".hata-sinir").textContent, "Bu bir hesap sınırı; yeniden denemek şu an sonucu değiştirmez.");
+  assert.equal(D.kart.cocuk.filter(x => x.classList.contains("ck-durum__metin")).length, 1);
   hataSun("internal", 500);
-  assert.ok(D.kart.classList.contains("ck-durum--hata") && !D.kart.classList.contains("ck-durum--izin"));
+  assert.ok(D.kart.classList.contains("ck-durum--hata") && !D.kart.classList.contains("ck-durum--kilit"));
   assert.equal(D.kart.getAttribute("role"), "alert");
   assert.equal(D.tekrar.hidden, false);
   assert.equal(D.metin.hidden, false);
-  assert.equal(D.$(".hata-sinir"), null);
+  assert.equal(D.$(".hata-plan"), null);
   /* EN */
   const en = calistir("en", null); en.hataSun("plan_required", 402);
   assert.equal(en.D.kod.textContent, "Code: 402 · plan_required");
-  assert.equal(en.D.$(".hata-sinir").textContent, "This is an account limit; trying again won’t change the result right now.");
+  assert.equal(en.D.$(".hata-plan").getAttribute("href"), "/en/pricing");
+  assert.equal(en.D.$(".hata-plan").textContent, "See plans");
 });
 
 test("smc-hesap.js bağlantıları: istek son başarısız yanıtı tutar, çağıranlar HTTP durumunu verir, chatbot için bölüm izlenir, odak kart başlığında", () => {
@@ -176,8 +188,9 @@ test("smc-hesap.js bağlantıları: istek son başarısız yanıtı tutar, çağ
   assert.ok(HESAP.includes(`if(odak){var h=s&&($('.ck-durum__baslik[tabindex="-1"]',s)||$('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}`));
   /* Yeniden dene: TEKRAR (yokla yeniden) ya da sayfa yenileme — ağ yeniden çağrılır */
   assert.ok(HESAP.includes("var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()"));
-  /* EN sözlük */
-  assert.ok(HESAP.includes('"Bu bir hesap sınırı; yeniden denemek şu an sonucu değiştirmez.":"This is an account limit; trying again won’t change the result right now.",'));
+  /* EN sözlük: sınır kipi var olan "Planları gör"ü kullanır, yeni cümle yok; kit yetki tonu (--izin) kullanılmaz */
+  assert.ok(HESAP.includes('"Planları gör":"See plans",'));
+  assert.doesNotMatch(HESAP, /hesap sınırı; yeniden denemek|ck-durum--izin|hata-sinir/);
 });
 
 test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin çözdüğü kalıp), chatbot.js/css ?v aynı", () => {
@@ -186,6 +199,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f53"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f34" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f35" defer'), p);
   }
 });

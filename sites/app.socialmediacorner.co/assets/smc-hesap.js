@@ -50,7 +50,6 @@ var EN={"AI Video projeleri":"AI Video projects","1 AI Video projesi":"1 AI Vide
 "Kaydediliyor…":"Saving…",
 "Kod: taken":"Code: taken",
 "Kod: {k}":"Code: {k}",
-"Bu bir hesap sınırı; yeniden denemek şu an sonucu değiştirmez.":"This is an account limit; trying again won’t change the result right now.",
 "Kopyala":"Copy",
 "Kopyala: {k}":"Copy: {k}",
 "Planla":"Schedule",
@@ -235,24 +234,25 @@ function durumH1(s){
 /* C19 A-12/1 durum ekranları ailesi (chatbot, kutuphane, genel-bakis, editor, rakip-radari; TR + EN): hata bölümü kit
    ck-durum--hata kartı; sayfa h1'i bölümde görünür kalır. Kod satırı ck-durum__kod "Kod: {HTTP} · {iç kod}" — HTTP durumu
    verilmezse son başarısız istekten (SON_HATA, aynı iç kodluysa) gelir; ağda yalnız "network". İç kod yalnız güvenli kısa ad
-   (kodTemiz kalıbı), ham sunucu metni ekrana çıkmaz. Sınır kodları (limit, trial_ended, plan_required) yinelemekle geçmez:
-   kart kitin uyarı tonuna (ck-durum--izin, role=status) döner, "Yeniden dene" gizlenir, sunucu cümlesi yerine sınır cümlesi
-   görünür; ikincil bağlantı [data-birincil-yedek] birincil olur (panel.js SIRA). Eski düzenli sayfalarda (sınıfsız kart) yalnız
-   kod satırı ve ağ satırı değişir.
+   (kodTemiz kalıbı), ham sunucu metni ekrana çıkmaz; güvenli olmayan ad HTTP'siz gelirse "unknown" (ağ sanılmaz). Sınır kodları
+   (limit, trial_ended, plan_required) yinelemekle geçmez: kart kitin plan kilidi tonuna (ck-durum--kilit, nötr ikon, role=status)
+   döner, "Yeniden dene" ve "sunucu yanıt vermedi" cümlesi gizlenir (yeni cümle yazılmaz), tek birincil var olan "Planları gör"
+   bağlantısı olur (/fiyatlar, /en/pricing; fiyat metni değişmez); ikincil Genel bakış aynı kalır. Eski düzenli sayfalarda
+   (sınıfsız kart) yalnız kod satırı ve ağ satırı değişir.
    Faz 12 B9: ağ hatasında tek "bağlantını kontrol et" satırı; öteki kodlarda satır kalkar. */
 var SON_HATA=null,SINIR_KOD=/^(limit|trial_ended|plan_required)$/;
 function hataKodu(kod,s){kod=(kod==null||kod===''||String(kod)==='0')?'network':String(kod);var ic=kod,h=s;
   if(/^\d+$/.test(kod)){h=+kod;ic=SON_HATA&&SON_HATA.s===h?SON_HATA.e:''}
   else if(h==null&&SON_HATA&&SON_HATA.e===kod)h=SON_HATA.s;
-  h=+h>0?Math.floor(+h):0;if(!/^[a-z0-9_]{1,40}$/i.test(ic||''))ic='';if(!h&&!ic)ic='network';
+  h=+h>0?Math.floor(+h):0;if(!/^[a-z0-9_]{1,40}$/i.test(ic||''))ic='';if(!h&&!ic)ic=kod==='network'?'network':'unknown';
   return {ic:ic,metin:t('Kod: {k}',{k:h&&ic?h+' · '+ic:(h?String(h):ic)})}}
 function hataSun(kod,s){var hk=$('#hata-kod');if(!hk)return;var k=hataKodu(kod,s),ag=k.ic==='network',kart=hk.closest('.ck-durum');hk.textContent=k.metin;
-  var x=$('.hata-ag',hk.parentNode),m=kart&&$('.ck-durum__metin:not(.hata-ag):not(.hata-sinir)',kart);
+  var x=$('.hata-ag',hk.parentNode),m=kart&&$('.ck-durum__metin:not(.hata-ag)',kart);
   if(ag&&!x){x=el('p',kart?'ck-durum__metin hata-ag':'giris-p hata-ag',t('Bağlantını kontrol edip yeniden dene.'));if(m)m.parentNode.insertBefore(x,m.nextSibling);else hk.parentNode.insertBefore(x,hk)}
   else if(!ag&&x)x.remove();
-  if(!kart)return;var sn=SINIR_KOD.test(k.ic),b=$('#hata-tekrar'),y=$('.hata-sinir',kart);
-  kart.classList.toggle('ck-durum--hata',!sn);kart.classList.toggle('ck-durum--izin',sn);kart.setAttribute('role',sn?'status':'alert');if(b)b.hidden=sn;if(m)m.hidden=sn;
-  if(sn&&!y){y=el('p','ck-durum__metin hata-sinir',t('Bu bir hesap sınırı; yeniden denemek şu an sonucu değiştirmez.'));if(m)m.parentNode.insertBefore(y,m.nextSibling)}else if(!sn&&y)y.remove()}
+  if(!kart)return;var sn=SINIR_KOD.test(k.ic),b=$('#hata-tekrar'),ey=$('.ck-durum__eylem',kart),pl=$('.hata-plan',kart);
+  kart.classList.toggle('ck-durum--hata',!sn);kart.classList.toggle('ck-durum--kilit',sn);kart.setAttribute('role',sn?'status':'alert');if(b)b.hidden=sn;if(m)m.hidden=sn;
+  if(sn&&!pl&&ey)ey.insertBefore(el('a','btn btn-ana hata-plan',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'}),ey.firstChild);else if(!sn&&pl)pl.remove()}
 function hataGoster(kod,odak,s){hataSun(kod,s);ekran('hata',odak)}
 /* C19: sayfa betiği durum bölümünü kendi açıyorsa (chatbot.js ekranGoster; hataEkrani #hata-kod'a "Kod: {iç kod}" yazar) bölüm görünür
    olunca sayfa başlığı h1 olur ve kod satırı aynı biçime getirilir. Yalnız ck-durum kartlı yakında/hata bölümlerinin hidden özniteliği
