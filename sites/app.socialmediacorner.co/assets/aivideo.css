@@ -115,7 +115,7 @@
 .av-muzik-ust{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .av-muzik-ac{display:flex;flex:1 1 auto;align-items:center;gap:var(--s2);min-width:0;min-height:var(--dokunma);padding:var(--s1b) var(--s2b);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:var(--t-13);text-align:start;cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
 .av-muzik-ac::after{content:"";flex:none;width:var(--s1b);height:var(--s1b);margin:0 var(--s1) 0 var(--s0);border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform var(--sure-hizli) var(--egri)}
-.av-muzik-ac[aria-expanded="true"]{border-color:var(--av-isaret)}
+.av-muzik-ac[aria-expanded="true"]{border-color:var(--av-secili);box-shadow:inset 0 0 0 1px var(--av-secili)} /* AX10 inceleme 4: açık hâl seçili parça kartıyla aynı nötr işaret (L11) */
 .av-muzik-ac[aria-expanded="true"]::after{margin-bottom:var(--s0);transform:rotate(45deg)}
 .av-muzik-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-muzik-baslik{flex:none;color:var(--ink2);font-weight:var(--w-600)}

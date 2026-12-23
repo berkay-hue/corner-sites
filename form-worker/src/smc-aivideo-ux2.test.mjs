@@ -163,7 +163,7 @@ test('A04 yedek: aivideo-brif.js yüklenmezse de kit hata uyarısı (biçimsiz d
 
 test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye değil görünür sayfa başlığına (h1#h-aivideo)', () => {
   const src = islev('goster');
-  assert.ok(src.includes("if(h&&h.classList.contains('ck-gizli'))h=d.getElementById('h-aivideo')||h;"));
+  assert.ok(src.includes("if(h&&h.classList.contains('ck-gizli'))h=alan.querySelector('.av-ust-ad')||d.getElementById('h-aivideo')||h;")); // AX10: düzenleyicide görünür film adı önce
   for (const [gizli, beklenen] of [[true, 'h1'], [false, 'h2']]) {
     let odak = null;
     const h1 = { focus: () => { odak = 'h1'; } };
@@ -182,7 +182,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f74" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f53">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f75" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f54">'));
   }
 });

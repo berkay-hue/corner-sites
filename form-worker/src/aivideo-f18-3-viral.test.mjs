@@ -528,5 +528,5 @@ test("düzenleyici: kayıt durumu öğesi (kd) B kancası düğmesiyle ezilmez; 
   assert.equal(kdTanim.length, 1, "duzenleyici içinde AR.cubuk'tan önce tek 'var kd=' olmalı");
   assert.match(govde, /var kd=el\('p','ipucu'\);P\.kayitDurum=kd;/);
   assert.match(govde, /var kbd=VRM\?VRM\.kancaDugme\(/);
-  assert.match(govde, /if\(kbd\)ustE\.appendChild\(kbd\)/);
+  assert.match(govde, /ust\.appendChild\(ustE\);if\(kbd\)ust\.appendChild\(kbd\)/); // AX10 inceleme 1: eylem kutusunda değil, araç çubuğunda tam satır
 });

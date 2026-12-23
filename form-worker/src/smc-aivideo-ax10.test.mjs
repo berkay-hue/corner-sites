@@ -4,7 +4,7 @@
 // A 7.2 — araç çubuğu başlığı film adı (tek satır, üç nokta, title), gizli h2 ekran okuyucu için;
 // A 7.3 — "Yeni oluştur" nötr btn-cizgi, ≤560'ta "Yeni oluştur" + "Taslaklar" tek "Diğer" ck-acilir menüsünde;
 // L11 eşi — seçili kart/çip/basılı düğme nötr (--sel-mark + --ck-surface-3), forced-colors oran simgesi HighlightText.
-// aivideo.js f74, aivideo.css f53.
+// aivideo.js f75, aivideo.css f54 (inceleme turunda bir kez daha artırıldı).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -36,9 +36,9 @@ const AX = CSS.slice(CSS.indexOf('/* ---------- AX10 (YOL av2ux'));
 const ACIKLAMA_TR = 'Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Video hakkın yalnız Video oluştur’a basınca düşer.';
 const ACIKLAMA_EN = 'Describe the video you want, optionally let AI improve your prompt; AI builds it scene by scene and you edit it in the preview. Your video allowance is used only when you press Create video.';
 
-test('ön koşul: aivideo.js satır sayısı artmadı (AX8 sonrası 796, sınır 889) ve sözdizimi geçerli', () => {
+test('ön koşul: aivideo.js satır sınırı (aivideo-f13-2a: 889) ve sözdizimi geçerli', () => {
   const n = JS.split('\n').length - (JS.endsWith('\n') ? 1 : 0);
-  assert.ok(n <= 796, 'net satır artışı yok: ' + n);
+  assert.ok(n <= 889, 'satır sınırı: ' + n); // AX10 net artış yasağı yalnız o adımın kuralıydı (796 kaldı); kalıcı sınır f13-2a
   assert.doesNotThrow(() => new Function(JS));
   assert.ok(AX.length > 500 && CSS.trimEnd().endsWith(AX.trimEnd()), 'AX10 CSS bölümü dosya sonunda');
 });
@@ -64,7 +64,7 @@ test('A 2.4 + S-1: .st-bas yalnız h1 (TR + EN); açıklama metni aynen başlang
 test('A 7.1 + 7.2: düzenleyici üstü kart değil araç çubuğu; görünür başlık film adı (title tam ad), h2 "AI Video düzenleyici" yalnız ekran okuyucuda; hak çipi kalır', () => {
   const z = islev('duzenleyici');
   assert.ok(z.includes("var ust=bolum('av-duz-b',T('AI Video düzenleyici','AI Video editor'));ust.className='av-ust';ust.firstChild.classList.add('ck-gizli');"));
-  assert.ok(z.includes("var ua=el('p','av-ust-ad');function uaYaz(){ua.textContent=P.film.baslik;ua.title=P.film.baslik}uaYaz();ust.appendChild(ua);"));
+  assert.ok(z.includes("var ua=el('p','av-ust-ad');ua.tabIndex=-1;function uaYaz(){ua.textContent=P.film.baslik;ua.title=P.film.baslik}uaYaz();ust.appendChild(ua);"));
   assert.ok(z.includes('dp.yenile();bayat();uaYaz();clearTimeout(zKalite)'), 'başlık değişince (degisti) yansıma tazelenir');
   assert.ok(z.includes("a.appendChild(ust);if(w.ck&&typeof w.ck.baslat==='function')w.ck.baslat(ust);"), 'kit menüyü bağlar');
   assert.ok(!z.includes("'av-ust')") && !/bolum\('av-duz-b'[^;]*'av-ust'\)/.test(z), 'ck-kart av-kart sınıfı yok');
@@ -72,7 +72,8 @@ test('A 7.1 + 7.2: düzenleyici üstü kart değil araç çubuğu; görünür ba
   const r = new Function('document', yardim + "function T(a,b){return a}" + islev('bolum') + ";var ust=bolum('av-duz-b',T('AI Video düzenleyici','AI Video editor'));ust.className='av-ust';ust.firstChild.classList.add('ck-gizli');return ust")(belge);
   assert.equal(r.tagName, 'SECTION'); assert.equal(r.className, 'av-ust'); assert.equal(r.getAttribute('aria-labelledby'), 'av-duz-b');
   assert.equal(r.firstChild.className, 'av-baslik ck-gizli'); assert.equal(r.firstChild.textContent, 'AI Video düzenleyici');
-  assert.ok(islev('goster').includes("h.classList.contains('ck-gizli'))h=d.getElementById('h-aivideo')||h"), 'gizli başlık yerine görünür h1 odaklanır');
+  assert.ok(islev('goster').includes("h.classList.contains('ck-gizli'))h=alan.querySelector('.av-ust-ad')||d.getElementById('h-aivideo')||h"), 'gizli başlık yerine görünür film adı (yoksa h1) odaklanır');
+  assert.ok(z.includes("var ua=el('p','av-ust-ad');ua.tabIndex=-1;"), 'film adı programla odaklanabilir (inceleme 2)');
   /* hak çipi studyoKur'da yerinde (ZAYIF §5: kaldırılmadı); "Sınırsız · yönetici" göstergesi aynen */
   assert.ok(islev('studyoKur').includes("cip=el('p','av-cip')") && islev('cipYaz').includes("T(' · Sınırsız · yönetici',' · Unlimited · admin')"));
   /* CSS: tek satır, üç nokta; notlar/10-10 kutusu tam satır; araç çubuğu ile önizleme arası 8 px */
@@ -97,7 +98,9 @@ test('A 7.3: "Yeni oluştur" nötr btn-cizgi (amber yok); ≤560\'ta iki ikincil
   /* ustDiger küçük DOM'da: kit sözleşmesi (değersiz data-ck-acilir + data-ck-acilir-liste, aria-controls = panel id, panel gizli), öğeler ck-acilir__oge */
   const cagri = [];
   const AR = { ikon: (ad, s) => { const e = belge.createElement('svg'); e.className = s; e.ad = ad; return e; } };
-  const ac = new Function('document', 'AR', 'f1', 'f2', yardim + "function T(a,b){return a}" + islev('ustDiger') + ";return ustDiger([['Yeni oluştur',f1],['Taslaklar',f2]])")(belge, AR, () => cagri.push('yeni'), () => cagri.push('taslak'));
+  const mq = { matches: true, dinle: [], addEventListener(t, f) { if (t === 'change') this.dinle.push(f); }, removeEventListener(t, f) { this.dinle = this.dinle.filter((x) => x !== f); } };
+  const w = { matchMedia: (q) => { assert.equal(q, '(max-width:560px)'); return mq; } };
+  const ac = new Function('document', 'AR', 'f1', 'f2', 'w', yardim + "function T(a,b){return a}" + islev('ustDiger') + ";return ustDiger([['Yeni oluştur',f1],['Taslaklar',f2]])")(belge, AR, () => cagri.push('yeni'), () => cagri.push('taslak'), w);
   assert.equal(ac.className, 'ck-acilir av-ust-diger');
   const [dg, p] = ac.children;
   assert.equal(dg.tagName, 'BUTTON'); assert.equal(dg.type, 'button'); assert.equal(dg.className, 'btn btn-cizgi btn-kucuk av-ust-diger-ac');
@@ -110,6 +113,12 @@ test('A 7.3: "Yeni oluştur" nötr btn-cizgi (amber yok); ≤560\'ta iki ikincil
   assert.deepEqual(og.map((x) => [x.tagName, x.type, x.className, x.textContent]), [['BUTTON', 'button', 'ck-acilir__oge', 'Yeni oluştur'], ['BUTTON', 'button', 'ck-acilir__oge', 'Taslaklar']]);
   assert.equal(p.children[0].className, 'ck-acilir__liste'); assert.deepEqual(p.children[0].children.map((x) => x.tagName), ['LI', 'LI']);
   og[0].olay('click'); og[1].olay('click'); assert.deepEqual(cagri, ['yeni', 'taslak'], 'menü öğeleri geniş düğmelerle aynı işi yapar');
+  /* inceleme 7: açıkken ekran 560'tan genişlerse menü kapanır (kit: açık tetikleyiciye tıklama paneli kapatır); dar ekranda dokunulmaz; sayfadan çıkan düğüm dinleyiciyi bırakır */
+  assert.equal(mq.dinle.length, 1); let tik = 0; dg.click = () => { tik++; }; dg.isConnected = true;
+  dg.setAttribute('aria-expanded', 'true'); mq.dinle[0](); assert.equal(tik, 0, 'dar ekranda açık kalır');
+  mq.matches = false; mq.dinle[0](); assert.equal(tik, 1, 'genişleyince kapanır');
+  dg.setAttribute('aria-expanded', 'false'); mq.dinle[0](); assert.equal(tik, 1, 'kapalıyken dokunulmaz');
+  dg.isConnected = false; mq.dinle[0](); assert.equal(mq.dinle.length, 0, 'düğüm kalkınca dinleyici kalkar');
   assert.ok(islev('ustDiger').includes("T('Diğer','More')"), 'EN More');
   /* tek amber: aivideo.js birincilleri değişmedi (giriş, Video oluştur, Dışa aktar) */
   assert.equal((JS.match(/setAttribute\('data-birincil',''\)/g) || []).length, 3);
@@ -140,10 +149,29 @@ test('L11 eşi: seçili kart/çip/basılı düğme nötr (--sel-mark kenar + iç
   assert.ok(CSS.includes('.av-secici .cip input:checked+label{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText}'), 'simgenin zemini Highlight');
 });
 
-test('?v: aivideo.js f74 ve aivideo.css f53 iki sayfada (TR + EN) tek; eski f73 / f52 yok', () => {
+test('inceleme 1, 2, 4: B kancası araç çubuğunun altında tam satır (dar ekranda taşma yok); düzenleyici açılınca odak görünür film adında; müzik seçicinin açık hâli nötr', () => {
+  const z = islev('duzenleyici');
+  assert.ok(z.includes('ust.appendChild(ustE);if(kbd)ust.appendChild(kbd);'), 'kbd eylem kutusunda değil, .av-ust çocuğu');
+  assert.ok(!z.includes('ustE.appendChild(kbd)'));
+  assert.match(AX, /\.av-ust>\.av-ust-eylem\{flex:none;flex-wrap:nowrap;margin-inline-start:auto\}/, 'eylem kutusu yalnız iki küçük düğme / Diğer taşır');
+  /* goster: gizli h2 varsa önce düzenleyicinin görünür film adı, o yoksa h1 */
+  for (const [ua, beklenen] of [[true, 'ua'], [false, 'h1']]) {
+    let odak = null;
+    const h2 = { classList: { contains: (c) => c === 'ck-gizli' }, focus: () => { odak = 'h2'; } };
+    const p = { focus: () => { odak = 'ua'; } };
+    const alan = { textContent: '', querySelector: (q) => (q === 'h2' ? h2 : q === '.av-ust-ad' && ua ? p : null) };
+    const d = { getElementById: (id) => (id === 'h-aivideo' ? { focus: () => { odak = 'h1'; } } : null) };
+    new Function('d', 'alan', 'function kayitBosalt(){}function oynatDur(){}var AR={ornekKapat:function(){}},P=null,PY=null;' + islev('goster') + ';goster(function(){})')(d, alan);
+    assert.equal(odak, beklenen);
+  }
+  assert.ok(CSS.includes('.av-muzik-ac[aria-expanded="true"]{border-color:var(--av-secili);box-shadow:inset 0 0 0 1px var(--av-secili)}'));
+  assert.ok(!CSS.includes('.av-muzik-ac[aria-expanded="true"]{border-color:var(--av-isaret)}'));
+});
+
+test('?v: aivideo.js f75 ve aivideo.css f54 iki sayfada (TR + EN) tek; eski f74 / f73 / f53 / f52 yok', () => {
   for (const H of [TR, EN]) {
-    assert.equal(H.split('<script src="/assets/aivideo.js?v=f74" defer></script>').length - 1, 1);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f53">').length - 1, 1);
-    for (const e of ['aivideo.js?v=f73"', 'aivideo.css?v=f52"']) assert.ok(!H.includes(e), e);
+    assert.equal(H.split('<script src="/assets/aivideo.js?v=f75" defer></script>').length - 1, 1);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f54">').length - 1, 1);
+    for (const e of ['aivideo.js?v=f74"', 'aivideo.js?v=f73"', 'aivideo.css?v=f53"', 'aivideo.css?v=f52"']) assert.ok(!H.includes(e), e);
   }
 });
