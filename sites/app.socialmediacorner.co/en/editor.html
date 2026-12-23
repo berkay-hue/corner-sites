@@ -55,7 +55,7 @@
 <script src="/assets/editor.js?v=f42" defer></script>
 <script src="/assets/aivideo-platform.js?v=f2" defer></script>
 <script src="/assets/studyo-kurgu-yayin.js?v=f14" defer></script>
-<script src="/assets/smc-hesap.js?v=f33" defer></script>
+<script src="/assets/smc-hesap.js?v=f35" defer></script>
 <script src="/assets/ust-hesap.js?v=f26" defer></script>
 <script src="/assets/hak-cip.js?v=f25" defer></script>
 </head>
@@ -128,25 +128,31 @@
   </section>
 
   <section data-ekran="yakinda" aria-labelledby="h-yakinda" hidden>
-    <div class="sheet hata acilis">
-      <p class="ust-etiket">Coming soon</p>
-      <h2 id="h-yakinda" tabindex="-1">This section is coming soon</h2>
-      <p>This section hasn’t opened yet. Your account is ready; for now you can keep using Studio.</p>
-      <div class="alt-sira">
-        <a class="btn btn-ana" href="/en/">Open Studio</a>
+    <div class="kol">
+      <div class="ekran-bas"><h2>Editor</h2></div>
+      <div class="sheet ck-durum">
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <h2 class="ck-durum__baslik" id="h-yakinda" tabindex="-1">Editor is coming soon</h2>
+        <p class="ck-durum__metin">Your account is ready; for now you can keep using Studio.</p>
+        <div class="ck-durum__eylem">
+          <a class="btn btn-ana" href="/en/">Open Studio</a>
+        </div>
       </div>
     </div>
   </section>
 
   <section data-ekran="hata" aria-labelledby="h-hata" hidden>
-    <div class="sheet sheet-hata hata" role="alert">
-      <p class="ust-etiket">Connection problem</p>
-      <h2 id="h-hata" tabindex="-1">We can’t reach your account right now</h2>
-      <p>The server did not respond. Your drafts and connections are safe; try again in a few minutes.</p>
-      <p class="kod" id="hata-kod"></p>
-      <div class="alt-sira">
-        <button type="button" class="btn btn-ana" id="hata-tekrar">Try again</button>
-        <a class="bag" href="https://socialmediacorner.co/en/">Back to the main site</a>
+    <div class="kol">
+      <div class="ekran-bas"><h2>Editor</h2></div>
+      <div class="sheet ck-durum ck-durum--hata" role="alert">
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+        <h2 class="ck-durum__baslik" id="h-hata" tabindex="-1">Editor couldn’t load right now</h2>
+        <p class="ck-durum__metin">The server did not respond. Your drafts and connections are safe; try again in a few minutes.</p>
+        <div class="ck-durum__eylem">
+          <button type="button" class="btn btn-ana" id="hata-tekrar">Try again</button>
+          <a class="btn btn-cizgi" href="/en/overview" data-birincil-yedek>Overview</a>
+        </div>
+        <p class="ck-durum__kod" id="hata-kod"></p>
       </div>
     </div>
   </section>

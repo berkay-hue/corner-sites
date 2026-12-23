@@ -197,7 +197,7 @@ function istek(yolu,yontem,govde){
   return fetch(API+yolu,o).then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):{}}catch(e){j={}}
     if(!j||typeof j!=='object'||Array.isArray(j))j={veri:j};j._s=r.status;return j})})
   .catch(function(){return {error:'network',_s:0}})
-  .then(function(j){if(z)clearTimeout(z);return j});
+  .then(function(j){if(z)clearTimeout(z);if(!(j._s>=200&&j._s<300))SON_HATA={s:j._s,e:typeof j.error==='string'?j.error:''};return j});
 }
 function ulasilir(){return fetch(API+'/',{method:'GET',credentials:'omit',cache:'no-store',mode:'no-cors'}).then(function(){return true},function(){return false})}
 /* /auth/me: 200 oturum · 401 açık · 403 origin ya da yanıt okunamayıp kök no-cors ile yanıt veriyorsa kapalı · diğerleri hata */
@@ -207,7 +207,7 @@ function yokla(){
     if(j._s===401)return {d:'acik'};
     if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready'))return {d:'kapali'};
     if(j._s===0)return ulasilir().then(function(v){return v?{d:'kapali'}:{d:'hata',kod:'network'}});
-    return {d:'hata',kod:j.error||String(j._s)};
+    return {d:'hata',kod:j.error||String(j._s),s:j._s};
   });
 }
 function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
@@ -220,20 +220,45 @@ function ekran(ad,odak){
   $$('[data-ekran]').forEach(function(s){s.hidden=s.getAttribute('data-ekran')!==ad});bootBitir();
   var ic=$('#icerik');if(ic)ic.removeAttribute('aria-busy');
   var s=$('[data-ekran="'+ad+'"]');if(s)durumH1(s);
-  if(odak){var h=s&&($('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
+  if(odak){var h=s&&($('.ck-durum__baslik[tabindex="-1"]',s)||$('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
 }
 /* Faz 8: görünen durum ekranının (yok/kapalı/yakında/hata) başlığı sayfanın tek görünür h1'i olur.
-   Yalnız düzey değişir: metin, id, sınıf, tabindex ve aria-labelledby bağı aynı kalır (CSS h1 ile h2:where(#h-…) eşit). */
+   Yalnız düzey değişir: metin, id, sınıf, tabindex ve aria-labelledby bağı aynı kalır (CSS h1 ile h2:where(#h-…) eşit).
+   C19: ck-durum ailesi bölümlerinde (yakında, hata) h1 olan sayfa başlığıdır (.ekran-bas>h2, kaynakta tek h1 kuralı); kart başlığı h2 kalır. */
 function durumH1(s){
-  if($('h1',s))return;var id=s.getAttribute('aria-labelledby'),h=id&&d.getElementById(id);
+  if($('h1',s))return;var id=s.getAttribute('aria-labelledby'),h=$('.ekran-bas>h2',s)||(id&&d.getElementById(id));
   if(!h||h.tagName!=='H2'||!s.contains(h))return;
   var y=d.createElement('h1');for(var i=0;i<h.attributes.length;i++)y.setAttribute(h.attributes[i].name,h.attributes[i].value);
   while(h.firstChild)y.appendChild(h.firstChild);h.parentNode.replaceChild(y,h);
 }
-/* Faz 12 B9: ağ hatasında (kod network/0) hata ekranına tek bir "bağlantını kontrol et" satırı; öteki kodlarda satır kalkar */
-function hataGoster(kod,odak){var hk=$('#hata-kod'),ag=!kod||kod==='network'||kod==='0';hk.textContent=t('Kod: {k}',{k:kod||'network'});
-  var x=$('.hata-ag',hk.parentNode);if(ag&&!x)hk.parentNode.insertBefore(el('p','giris-p hata-ag',t('Bağlantını kontrol edip yeniden dene.')),hk);else if(!ag&&x)x.remove();
-  ekran('hata',odak)}
+/* C19 A-12/1 durum ekranları ailesi (chatbot, kutuphane, genel-bakis, editor, rakip-radari; TR + EN): hata bölümü kit
+   ck-durum--hata kartı; sayfa h1'i bölümde görünür kalır. Kod satırı ck-durum__kod "Kod: {HTTP} · {iç kod}" — HTTP durumu
+   verilmezse son başarısız istekten (SON_HATA, aynı iç kodluysa) gelir; ağda yalnız "network". İç kod yalnız güvenli kısa ad
+   (kodTemiz kalıbı), ham sunucu metni ekrana çıkmaz; güvenli olmayan ad HTTP'siz gelirse "unknown" (ağ sanılmaz). Sınır kodları
+   (limit, trial_ended, plan_required) yinelemekle geçmez: kart kitin plan kilidi tonuna (ck-durum--kilit, nötr ikon, role=status)
+   döner, "Yeniden dene" ve "sunucu yanıt vermedi" cümlesi gizlenir (yeni cümle yazılmaz), tek birincil var olan "Planları gör"
+   bağlantısı olur (/fiyatlar, /en/pricing; fiyat metni değişmez); ikincil Genel bakış aynı kalır. Eski düzenli sayfalarda
+   (sınıfsız kart) yalnız kod satırı ve ağ satırı değişir.
+   Faz 12 B9: ağ hatasında tek "bağlantını kontrol et" satırı; öteki kodlarda satır kalkar. */
+var SON_HATA=null,SINIR_KOD=/^(limit|trial_ended|plan_required)$/;
+function hataKodu(kod,s){kod=(kod==null||kod===''||String(kod)==='0')?'network':String(kod);var ic=kod,h=s;
+  if(/^\d+$/.test(kod)){h=+kod;ic=SON_HATA&&SON_HATA.s===h?SON_HATA.e:''}
+  else if(h==null&&SON_HATA&&SON_HATA.e===kod)h=SON_HATA.s;
+  h=+h>0?Math.floor(+h):0;if(!/^[a-z0-9_]{1,40}$/i.test(ic||''))ic='';if(!h&&!ic)ic=kod==='network'?'network':'unknown';
+  return {ic:ic,metin:t('Kod: {k}',{k:h&&ic?h+' · '+ic:(h?String(h):ic)})}}
+function hataSun(kod,s){var hk=$('#hata-kod');if(!hk)return;var k=hataKodu(kod,s),ag=k.ic==='network',kart=hk.closest('.ck-durum');hk.textContent=k.metin;
+  var x=$('.hata-ag',hk.parentNode),m=kart&&$('.ck-durum__metin:not(.hata-ag)',kart);
+  if(ag&&!x){x=el('p',kart?'ck-durum__metin hata-ag':'giris-p hata-ag',t('Bağlantını kontrol edip yeniden dene.'));if(m)m.parentNode.insertBefore(x,m.nextSibling);else hk.parentNode.insertBefore(x,hk)}
+  else if(!ag&&x)x.remove();
+  if(!kart)return;var sn=SINIR_KOD.test(k.ic),b=$('#hata-tekrar'),ey=$('.ck-durum__eylem',kart),pl=$('.hata-plan',kart);
+  kart.classList.toggle('ck-durum--hata',!sn);kart.classList.toggle('ck-durum--kilit',sn);kart.setAttribute('role',sn?'status':'alert');if(b)b.hidden=sn;if(m)m.hidden=sn;
+  if(sn&&!pl&&ey)ey.insertBefore(el('a','btn btn-ana hata-plan',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'}),ey.firstChild);else if(!sn&&pl)pl.remove()}
+function hataGoster(kod,odak,s){hataSun(kod,s);ekran('hata',odak)}
+/* C19: sayfa betiği durum bölümünü kendi açıyorsa (chatbot.js ekranGoster; hataEkrani #hata-kod'a "Kod: {iç kod}" yazar) bölüm görünür
+   olunca sayfa başlığı h1 olur ve kod satırı aynı biçime getirilir. Yalnız ck-durum kartlı yakında/hata bölümlerinin hidden özniteliği
+   izlenir; biçimli satır yeniden işlenmez. */
+function durumIzle(){if(!window.MutationObserver)return;$$('[data-ekran="yakinda"],[data-ekran="hata"]').forEach(function(s){if(!$('.ck-durum',s))return;
+  new MutationObserver(function(){if(s.hidden)return;durumH1(s);var hk=$('#hata-kod',s),m=hk&&/^(?:Kod|Code):\s*(\S+)$/.exec(hk.textContent.trim());if(m)hataSun(m[1])}).observe(s,{attributes:true,attributeFilter:['hidden']})})}
 /* Faz 6: hata bildirimi gelirken odak body'ye düşmüşse (gönderen düğme yeniden çizimle gittiyse) bildirim kutusu odak alır */
 function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(tur?' bildirim-'+tur:'');n.textContent='';if(tr)n.appendChild(el('p',null,t(tr,p)));
   var a=d.activeElement;if(tr&&tur==='hata'&&(!a||a===d.body||!a.isConnected)){if(!n.hasAttribute('tabindex'))n.setAttribute('tabindex','-1');n.focus({focusVisible:false})}}
@@ -681,7 +706,7 @@ function baglarYukle(){
   if(don&&don.r==='pending'&&don.bilet)once=istek('/app/connect/finish','POST',{ticket:don.bilet});
   once.then(function(f){
     return baglarGetir().then(function(j){
-      if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s));return}
+      if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s),0,j._s);return}
       ekran('ana');cmsBasla();
       if(!don)return;
       var ad=BAGAD[don.p];
@@ -938,7 +963,7 @@ function gecmisYukle(){
     if(j._s===200){ekran('ana');gecmisCiz();return}
     if(bolumYok(j)){ekran('yakinda');return}
     if(j._s===401){oturumBitti();return}
-    hataGoster(j.error||String(j._s));
+    hataGoster(j.error||String(j._s),0,j._s);
   });
 }
 
@@ -952,7 +977,7 @@ function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
 function genelYukle(){
   if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');genelCiz(true);return}
   Promise.all([taslakGetir(false),baglarGetir()]).then(function(r){var j=r[0],b=r[1];
-    if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s));return}
+    if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s),0,j._s);return}
     if(b._s===401){oturumBitti();return}
     ekran('ana');genelCiz(b._s===200);
   });
@@ -1072,7 +1097,7 @@ function korumaliBasla(){
     if(son)son();
     if(r.d==='acik'){oturumBitti();return}
     if(r.d==='kapali'){ekran('kapali');return}
-    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod);return}
+    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}
     oturumKur(r.user);yukle();
   })})();
 }
@@ -1085,13 +1110,13 @@ function acikBasla(){
     if(son)son();
     if(r.d==='oturum'&&(SAYFA==='giris'||SAYFA==='kayit')){location.replace(hedefYol());return}
     if(r.d==='kapali'){uyelikDurum('kapali');ekran('kapali');return}
-    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod);return}
+    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}
     if(r.d==='acik'){uyelikDurum('acik');if(tok)tokenSil()}
     ekran('ana');
     if(SAYFA==='kayit')tsBasla();
   })})();
 }
-dilKur();dlgKur();formOrtak();hataTekrarKur();
+dilKur();dlgKur();formOrtak();hataTekrarKur();durumIzle();
 if(ORNEK)ornekKur();
 girisKur();cikisKur();baglarKur();gecmisKur();ayarSekmeKur();modBasla();
 notAl();
