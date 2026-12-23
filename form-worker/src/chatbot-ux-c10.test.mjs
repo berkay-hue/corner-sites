@@ -386,12 +386,12 @@ test("Korunan: C6 paket sonucu (paketMetni + toast + ilk yeni cevaba odak), C9 s
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f34, chatbot.js f37, chatbot-paket.js p3 (TR + EN); eski sürüm yok; paket chatbot.js'ten önce", () => {
+test("?v: chatbot.css f36, chatbot.js f39, chatbot-paket.js p3 (TR + EN); eski sürüm yok; paket chatbot.js'ten önce", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f34"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f36"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f37" defer'));
-    assert.ok(!/chatbot\.css\?v=f3[23]"|chatbot\.js\?v=f3[56]"|chatbot-paket\.js\?v=p[12]"/.test(h));
-    assert.ok(h.indexOf("chatbot-paket.js?v=p3") < h.indexOf("chatbot.js?v=f37"));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f39" defer'));
+    assert.ok(!/chatbot\.css\?v=f3[2345]"|chatbot\.js\?v=f3[5678]"|chatbot-paket\.js\?v=p[12]"/.test(h));
+    assert.ok(h.indexOf("chatbot-paket.js?v=p3") < h.indexOf("chatbot.js?v=f39"));
   }
 });

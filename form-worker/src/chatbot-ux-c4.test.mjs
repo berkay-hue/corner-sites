@@ -215,10 +215,12 @@ test("inceleme 4: geçersiz çip yazısı varken sekme değişmez (yazı sessizc
   assert.match(JS, /e\.preventDefault\(\);if\(!sekmeBirak\(SEKMELER\[j\]\.d\)\)return;sekmeSec\(SEKMELER\[j\]\.d,false,true\);/);
 });
 
-test("inceleme 9: ≥769'da 409 uyarısı yapışkan kartı uzattığında scroll-padding artar", () => {
+test("inceleme 9: ≥769'da 409 uyarısı yapışkan kartı uzattığında scroll-padding artar (C11 Y3: kartın ölçülen yüksekliği --cb-ust-h)", () => {
   const genis = medya("(min-width:769px)");
-  assert.match(genis, /html:has\(\.cb-ust\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ 112px\)\}/);
-  assert.match(genis, /html:has\(\.cb-ust \.cb-cakisma\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ 300px\)\}/);
+  // C11: sabit 112/300 px yerine ResizeObserver'ın yazdığı gerçek kart yüksekliği; 409 uyarısı kartın içinde olduğu için kendiliğinden sayılır
+  assert.match(genis, /html:has\(\.cb-ust\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ var\(--s4\) \+ var\(--cb-ust-h,96px\) \+ var\(--s3\)\)\}/);
+  assert.doesNotMatch(genis, /html:has\(\.cb-ust \.cb-cakisma\)/);
+  assert.match(JS, /R\.cakisma\.parentNode!==R\.ust\)R\.ust\.appendChild\(R\.cakisma\)/, "uyarı kartın içinde (ölçülen yüksekliğe girer)");
 });
 
 test("A-03/4: sihirbaz hatası formun dibindeki p[role=alert] değil, alanın hata satırında; aria-invalid + odak", () => {
@@ -345,10 +347,10 @@ test("C3 notu: lead durumu değişince seçici disabled olmaz (odak body'ye dü�
   assert.match(JS, /\.then\(function\(r\)\{sel\.removeAttribute\('aria-disabled'\);sel\.removeAttribute\('aria-busy'\);sel\.removeAttribute\('data-bekle'\);/);
 });
 
-test("?v: chatbot.css f34 ve chatbot.js f37 (C10 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f36 ve chatbot.js f39 (C11 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f34"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f37"'));
-    assert.ok(!/chatbot\.css\?v=f(2[456789]|3[0123])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3[0-6])"/.test(h));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f36"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f39"'));
+    assert.ok(!/chatbot\.css\?v=f(2[456789]|3[012345])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3[0-8])"/.test(h));
   }
 });
