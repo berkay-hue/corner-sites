@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f23">
 <link rel="stylesheet" href="/assets/studyo-auth.css?v=f14">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f31">
+<link rel="stylesheet" href="/assets/studyo-linkedin.css?v=f32">
 </head>
 <body>
 <script src="/assets/panel.js?v=f18" async></script>
@@ -62,11 +62,12 @@
       <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
         <div class="st-sayfa-bas"><div><h1 id="h-index" tabindex="-1">LinkedIn post</h1><p>Three drafts from one topic: story, list, opinion.</p></div></div>
         <div class="st-alan">
-          <label class="st-etiket" for="konu">What should we write about? <span class="zor">(required)</span></label>
-          <textarea class="st-girdi st-konu" id="konu" name="topic" maxlength="350" rows="4" required placeholder="E.g. We hired our first intern; what we learned in week one" aria-describedby="konu-sayac konu-hata"></textarea>
-          <div class="st-alt"><p class="ipucu">The more concrete the better: an event, a number, a lesson.</p><span class="sayac" id="konu-sayac">0 / 300</span></div>
+          <label class="st-etiket" for="konu">What should we write about?</label>
+          <textarea class="st-girdi st-konu" id="konu" name="topic" maxlength="300" rows="4" required placeholder="E.g. We hired our first intern; what we learned in week one" aria-describedby="konu-sayac konu-hata"></textarea>
+          <div class="st-alt"><p class="ipucu">The more concrete the better: an event, a number, a lesson.</p><span class="sayac" id="konu-sayac" hidden>0 / 300</span></div>
           <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
           <p class="not" id="aktarim-not" hidden></p>
+          <div class="li-ornek-sira" role="group" aria-labelledby="konu-ornek-ad"><p class="li-ornek-ad" id="konu-ornek-ad">Try a ready topic</p><div class="li-ornek-cipler"><button type="button" class="st-ornek" data-konu="A post on how we reduced customer churn this quarter">A post on how we reduced customer churn this quarter</button><button type="button" class="st-ornek" data-konu="We moved to a new office; thanks to the team and our customers">We moved to a new office; thanks to the team and our customers</button><button type="button" class="st-ornek" data-konu="5 ways to shorten the weekly meeting for remote teams">5 ways to shorten the weekly meeting for remote teams</button></div></div>
         </div>
         <fieldset class="cipler st-gorsel" id="gorsel-secim" data-durum="bekle" aria-describedby="gorsel-not">
           <legend class="st-etiket">Post image</legend>
@@ -93,7 +94,7 @@
           </div>
         </fieldset>
         <details class="st-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sector and tone<span class="st-ozet" data-ozet="sector,tone"></span></summary>
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sector, tone and goal<span class="st-ozet"><span data-ozet="sector,tone"></span><span id="hedef-ozet" hidden> · goal set</span></span></summary>
           <div class="st-acilir-ic">
             <fieldset class="cipler">
               <legend class="st-etiket">Sector</legend>
@@ -126,9 +127,10 @@
           </div>
         </details>
         <details class="st-acilir" id="stil-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Write like an example<span class="st-ozet" id="stil-ozet"></span></summary>
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Match a writing style<span class="st-ozet" id="stil-ozet"></span></summary>
           <div class="st-acilir-ic">
             <p class="st-ornek-acik">Paste a piece you like or one of your own posts; we match its voice, sentence length and structure. The content itself is not copied.</p>
+            <p class="ipucu li-stil-ses" id="stil-ses" hidden>The selected brand voice’s sample post is used too.</p>
             <div class="st-alan">
               <label class="st-etiket" for="stil">Example text <span class="zor">(optional)</span></label>
               <textarea class="st-girdi" id="stil" name="style" maxlength="3000" rows="6" aria-describedby="stil-sayac stil-hata"></textarea>
@@ -139,8 +141,11 @@
         </details>
         <div class="ses-satir" id="ses-satir"><p class="ses-secim"><label for="ses-sec">Brand voice</label> <select id="ses-sec" class="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">None</option></select> <span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></p><p class="ses-durum"><span id="ses-etiket">Browser profile:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-cizgi btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Add</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
         <div class="sr" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" aria-label="Leave this field empty" tabindex="-1" autocomplete="off"></label></div>
-        <div class="st-gonder">
-          <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Write LinkedIn drafts</span><span class="st-bedel">1 credit</span></button>
+        <div class="st-gonder li-gonder">
+          <div class="st-gonder li-gonder-dugme">
+            <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Write LinkedIn drafts</span><span class="st-bedel">1 credit</span></button>
+          </div>
+          <p class="st-form-alt ipucu" id="st-form-alt" aria-live="polite" hidden></p>
           <div id="turnstile"></div>
           <p class="not" id="form-not" role="alert"></p>
           <p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">KVKK privacy notice</a></p>
@@ -153,9 +158,9 @@
             <div class="lk-h-kart"><div class="lk-h-bas"><span class="lk-h-av"></span><div class="lk-h-ad"><span class="lk-h-c k"></span><span class="lk-h-c o"></span></div></div><span class="lk-h-c u"></span><span class="lk-h-c"></span><span class="lk-h-c o"></span><span class="lk-h-c u"></span><span class="lk-h-c k"></span></div>
           </div>
           <h2>Your first LinkedIn draft will appear here</h2>
-          <p>Write your topic or start with an example; the draft comes the way it will look on LinkedIn.</p>
+          <p>Write your topic or start with a ready one; the draft comes the way it will look on LinkedIn.</p>
           <div class="st-ornekler">
-            <p class="st-ornekler-ad">Try an example</p>
+            <p class="st-ornekler-ad">Try a ready topic</p>
             <button type="button" class="st-ornek" data-konu="A post on how we reduced customer churn this quarter"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>A post on how we reduced customer churn this quarter</span></button>
             <button type="button" class="st-ornek" data-konu="We moved to a new office; thanks to the team and our customers"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>We moved to a new office; thanks to the team and our customers</span></button>
             <button type="button" class="st-ornek" data-konu="5 ways to shorten the weekly meeting for remote teams"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>5 ways to shorten the weekly meeting for remote teams</span></button>
@@ -457,7 +462,7 @@
 <script src="/assets/hak-cip.js?v=f21" defer></script>
 <script src="/assets/studyo-kabuk.js?v=f24" defer></script>
 <script src="/assets/ust-hesap.js?v=f26" defer></script>
-<script src="/assets/studyo-linkedin.js?v=f32" defer></script>
+<script src="/assets/studyo-linkedin.js?v=f33" defer></script>
 <script src="/assets/studyo-linkedin-yayin.js?v=f16" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Cookie notice" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: <a href="/en/privacy#cerez">Cookie Policy</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Got it</button></div></section>
 </body>

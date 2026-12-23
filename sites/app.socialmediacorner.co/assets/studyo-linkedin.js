@@ -132,7 +132,12 @@ var SAF=(function(){
      ekranda ilk 8 karakter (tamamı title'da ve kopyalanır). Biçim tanınmazsa null (metin olduğu gibi kalır). */
   function hataKodAyir(t){var m=/^(.+?):\s*(\S+?)(?:\s+·\s+(.+?):\s*(\S+))?\s*$/.exec(String(t||'').trim());if(!m)return null;
     return {kodAd:m[1],kod:m[2],istekAd:m[3]||'',istek:m[4]||'',kisa:m[4]?m[4].slice(0,8):''}}
-  return {formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
+  /* L10 A1-7: konu sayacı 240 karakterden sonra görünür (sınır 300, kabuk KONU_MAX). N5: seçili marka sesi örnek gönderi taşıyorsa
+     "Yazı tarzı örneği" içinde tek satır; k = SMCSes.kaynak() ({ornekler:[]}) ya da null (Yok). */
+  var KONU_SAYAC_ESIK=240;
+  function konuSayacGorunur(n){return Number(n)>=KONU_SAYAC_ESIK}
+  function sesOrnekVar(k){return !!(k&&Array.isArray(k.ornekler)&&k.ornekler.some(function(o){return typeof o==='string'&&o.trim()}))}
+  return {konuSayacGorunur:konuSayacGorunur,sesOrnekVar:sesOrnekVar,formIkincil:formIkincil,adayMi:adayMi,hataKodAyir:hataKodAyir,kanca:kanca,boyutMetin:boyutMetin,sureMetin:sureMetin,ekKural:ekKural,ekIdGecerli:ekIdGecerli,pdfYap:pdfYap,ekBasvuru:ekBasvuru,pdfSayfaSay:pdfSayfaSay,ekEtiket:ekEtiket,medyaMeta:medyaMeta,tarihMetin:tarihMetin,gunTR:gunTR,aracKilit:aracKilit,rfDurum:rfDurum};
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
@@ -1358,6 +1363,23 @@ function l9Kur(){var MO=window.MutationObserver,p=$('.st-onizle'),hk=$('#hata-ko
   if(MO&&hk)new MO(hataKodYaz).observe(hk,{childList:true});
   birincilYaz();hataKodYaz()}
 
+/* ---- L10: form ilk kullanım ve alanlar ----
+   A1-7: #konu-sayac yalnız 240+ karakterde görünür (hidden). Kabuk sayacı her değişimde (yazma, çip, aktarım) yeniden yazar; gözlemci
+   o yazımı izler, böylece kabuğa dokunmadan her yol kapsanır. A1-3: amaç doluysa "Sektör, ton ve amaç" özetinde "· amaç var" (#hedef-ozet).
+   N5: seçili marka sesi örnek gönderi taşıyorsa "Yazı tarzı örneği" içinde tek satır (#stil-ses); smc-ses.js seçim/kayıt/silme/hesap
+   yüklemesinde #ses-sec-ozet'i yeniden yazar, gözlemci onu izler. İstem ve gövde aynen (style'ı kabuk + SMCSes.stilAl kurar). */
+function konuSayacYaz(){var k=$('#konu'),s=$('#konu-sayac');if(!k||!s)return;var g=SAF.konuSayacGorunur(k.value.length);if(s.hidden===g)s.hidden=!g}
+function hedefOzetYaz(){var h=$('#hedef'),o=$('#hedef-ozet');if(!h||!o)return;var g=!!h.value.trim();if(o.hidden===g)o.hidden=!g}
+function stilSesYaz(){var p=$('#stil-ses');if(!p)return;var k=null;try{k=window.SMCSes&&SMCSes.kaynak?SMCSes.kaynak():null}catch(e){k=null}
+  var g=SAF.sesOrnekVar(k);if(p.hidden===g)p.hidden=!g}
+function l10Kur(){var MO=window.MutationObserver,k=$('#konu'),s=$('#konu-sayac'),h=$('#hedef'),so=$('#ses-sec-ozet');
+  if(k)k.addEventListener('input',konuSayacYaz);
+  if(MO&&s)new MO(konuSayacYaz).observe(s,{childList:true,characterData:true,subtree:true});
+  if(h){h.addEventListener('input',hedefOzetYaz);h.addEventListener('change',hedefOzetYaz)}
+  if(MO&&so)new MO(stilSesYaz).observe(so,{childList:true,characterData:true,subtree:true});
+  window.addEventListener('pageshow',function(){konuSayacYaz();hedefOzetYaz()});
+  konuSayacYaz();hedefOzetYaz();stilSesYaz()}
+
 function kur(){
   kartBas();gKur();
   var s=$('#sekmeler');
@@ -1391,7 +1413,7 @@ function kur(){
     if(tt.getAttribute('aria-disabled')!=='true'){tonYon();return}e.preventDefault();e.stopPropagation();if(!once)S.durum(kilitNeden(kilitAl()))}
   if(tm){tm.addEventListener('click',tonKapali,true);tm.addEventListener('keydown',tonKapali,true)}
   /* L3 B4-4: kalıcı #li-geri düğmesi yok; geri al toast'ta (geriSun) */
-  ekKur();mkKur();l9Kur();
+  ekKur();mkKur();l9Kur();l10Kur();
   /* sekmeye dönünce kilit tazelenir: gece yarısı geçtiyse araçlar basılmadan önce kilitli ve nedenli görünür */
   d.addEventListener('visibilitychange',function(){if(!d.hidden&&st.ds.length)aracYaz()});
   window.addEventListener('focus',function(){if(st.ds.length)aracYaz()});
