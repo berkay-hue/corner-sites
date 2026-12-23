@@ -43,7 +43,7 @@
 .avp-yayin:empty{display:none}
 .avp-govde .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){.avp-panel *{scroll-behavior:auto}.avp-asama[data-durum="etkin"]::before{animation:none}}
-/* p9 (YOL §18 D01–D03): sabit sonuç kartı (section, açılır panel yok); üst satır nötr rozet (ck-rozet) + ad + süre; taslak nedeni ck-uyari kutusunda */
+/* p9 (YOL §18 D01–D03): sabit sonuç kartı (section, açılır panel yok); başlık satırı ve taslak kutusu düzeni dosya sonundaki AX5 bölümünde */
 /* Geniş ekranda önizleme | İndir + ilerleme + geri bildirim; dar ekranda tek sütun, eylemler önizlemenin hemen altında */
 .avp-sonuc{display:grid;gap:var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
 .avp-sonuc-ad{margin:0;min-width:0;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);overflow-wrap:anywhere}
@@ -89,7 +89,7 @@
   .avp-sonuc-izgara{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
   .avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}
 }
-@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}.ck-rozet.avp-durum,.ck-rozet.avp-rozet{border:1px solid CanvasText}.avp-geri-revize .btn-ink.avp-revize{border-width:2px;border-color:ButtonText}}
+@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}.ck-rozet.avp-durum{border:1px solid CanvasText}.avp-geri-revize .btn-ink.avp-revize{border-width:2px;border-color:ButtonText}}
 /* D03: revize onayı kit diyaloğunda (ck.onayla) — studyo.css katmansız color:inherit birincil düğme yazısını dolguyla aynı renge çekiyordu (ölçüm: açık 18,18,17 / 24,24,27; varlik.css f7 emsali) */
 body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* YOL §16 (p11) form: O5 başlık yalnız ekran okuyucuda (.sr), odak açıklama satırında; O6 seçili biçim çipi nötr (studyo.css 5+ çip
@@ -146,10 +146,10 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (forced-colors:active) and (max-width:860px){.avp-form>.av-eylem,.avp-sonuc-arac{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet+.av-eylem{border-top:0}}
 /* ---------- AX5 (p16): tek başlık (O5), sonuç başlığı, taslak kutusu, büyük harf yok (2. tur YOL AX5: C05-1, D01-2, D01-3, Y2, Y3) ---------- */
 /* D01-2: başlık satırı sütun: önce tam genişlikte ad (uzun adda rozet ve süre yanında yüzmez, ad sıkışmaz), altında tek meta satırı */
-/* (rozet · süre · kalite notu; 13 px --ink2). Ayraç yalnız görsel (alt metni boş). Odak programla kart başlığına gelir (h2 ekran okuyucuda). */
+/* (rozet · süre · kalite notu; 13 px --ink2). Ayraç görselde "·", ekran okuyucuda virgül (alt metin, p17). Odak programla kart başlığına gelir (h2 ekran okuyucuda). */
 .avp-sonuc-bas{display:grid;gap:var(--s1);min-width:0}
 .avp-sonuc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
-.avp-sonuc-meta>*+*::before{content:"·"/"";margin-inline-end:var(--s2);color:var(--ink2)}
+.avp-sonuc-meta>*+*::before{content:"·"/", ";margin-inline-end:var(--s2);color:var(--ink2)}
 .avp-sonuc-ad:focus{outline:none}
 .avp-sonuc-ad:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 /* D01-3: taslak kutusu tek cümle; "Notunla geliştir" cümlenin yanında, sığmazsa (390) altına iner. Gövde en az 14rem kalır, düğme metni sıkıştırmaz */

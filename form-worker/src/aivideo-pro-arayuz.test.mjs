@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const SITE = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = p => readFileSync(new URL(p, SITE), "utf8");
 const A = require(new URL("assets/aivideo-pro-arayuz.js", SITE).pathname);
+const SUR = require(new URL("assets/aivideo-pro-surucu.js", SITE).pathname);   // canlı DOM saplaması sürücünün gerçek MESAJ tablosunu taşır
 const ANON = "11111111-2222-4333-8444-555555555555";
 
 // ---- /gen/quota: aivideo_pro yalnız yönetim hesabında ----
@@ -70,7 +71,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f68" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p21" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p22" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +139,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p16"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p17"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p16", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p17", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -345,7 +346,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
         iptal: () => { durum.iptal++; }, temizle: () => { durum.temizle++; }, tekrar: () => new Promise(() => {}),
         baslat: g => { durum.baslat.push(g); return (baslat || (() => new Promise(() => {})))(g); },
         revize: (id, not) => { durum.revize.push([id, not]); return (revize || (() => new Promise(() => {})))(id, not); }, geri: () => Promise.resolve({}) }; },
-      ADIM: { tr: { devam: "Kaldığın yerden sürüyor" }, en: { devam: "Picking up where it left off" } }, hataMetni: () => "",
+      ADIM: { tr: { devam: "Kaldığın yerden sürüyor" }, en: { devam: "Picking up where it left off" } }, MESAJ: SUR.MESAJ, hataMetni: () => "",
     },
     SmcAvPro: PRO_CEKIRDEK,
   };
@@ -606,7 +607,7 @@ test("YOL §18 D01/O7: Hazır/Taslak nötr ck-rozet; puan, hedef ve tur yalnız 
     assert.ok(dd.includes(M.puanDeger.replace("{p}", "9").replace("{e}", "8")) && dd.includes("2 / 4"), lang);
     const ust = bul(D.panel, x => x.tag !== "dd" && x.tag !== "dt").filter(x => !bul(ay, y => y === x).length);
     assert.ok(!ust.some(x => x._t && /eşik|threshold|eleştirmen|critic|\b9\b/i.test(x._t)), "kart yüzeyinde puan/eşik yok " + lang);
-    assert.equal(sinifli(D.panel, "avp-rozet")[0].className, "ck-rozet avp-rozet", "Pro rozeti nötr " + lang);
+    assert.equal(sinifli(D.panel, "avp-rozet").length, 0, "AX5 inceleme: Pro rozeti öğesi yok " + lang);
     const tum = [M.hazirNeden, M.taslakTavan, M.taslakTur, M.taslakEsik, M.taslakDenetim, M.aTur, M.aYedek, M.taslakKutu, M.aNeden].join(" | ");
     assert.ok(!/eşik|eleştirmen|bütçe|yedek düzen|threshold|critic|budget|fallback/i.test(tum), tum);
   }
@@ -748,7 +749,8 @@ test("YOL §18 D01 inceleme: 'Hazırlanıyor…' sabit (yüzde yalnız çubukta)
   assert.ok(css.includes(".avp-geri-revize .btn-ink.avp-revize{border-color:var(--ink);font-weight:var(--w-600)}"), "revize --ink çerçeve");
   assert.ok(!/\.avp-revize[^{]*\{[^}]*background:var\(--accent/.test(css), "revize amber değil");
   const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
-  assert.ok(fc.includes(".ck-rozet.avp-durum,.ck-rozet.avp-rozet{border:1px solid CanvasText}"), "rozet forced-colors");
+  assert.ok(fc.includes(".ck-rozet.avp-durum{border:1px solid CanvasText}"), "rozet forced-colors");
+  assert.ok(!css.includes("avp-rozet"), "AX5 inceleme: Pro rozeti stili kalmadı");
 });
 
 // ---- YOL §16 (C03, C04, C07; O5, O6, O7, O11, O16): Viral Pro formu ----
@@ -808,12 +810,13 @@ test("YOL §16 O5: formda 'Viral Pro' başlığı ve rozeti görünmez (h2 ekran
     const D = formDom(lang), ust = sinifli(D.panel, "avp-ust")[0];
     assert.ok(cocukSinif(ust, "sr"), "form: başlık satırı görsel olarak gizli " + lang);
     assert.equal(ust.children[0].tag, "h2"); assert.equal(ust.children[0].id, "avp-baslik");
-    assert.equal(sinifli(ust, "avp-rozet")[0].hidden, true, "Pro rozeti ekran okuyucuda da tekrar etmez");
+    assert.equal(sinifli(ust, "avp-rozet").length, 0, "Pro rozeti ekran okuyucuda da tekrar etmez");
+    assert.ok(!("rozet" in A.METIN[lang]), "rozet metni kalktı " + lang);
     const ac = sinifli(D.panel, "avp-aciklama")[0];
     assert.equal(ac.tabIndex, -1, "odak hedefi açıklama satırı " + lang);
     const B = canliDom(lang), ub = sinifli(B.panel, "avp-ust")[0];   // bekleyen iş: bekleme ekranı
     assert.ok(!cocukSinif(ub, "sr"), "bekleme: başlık görünür " + lang);
-    assert.equal(sinifli(ub, "avp-rozet")[0].hidden, true, "AX5 C05-1: Pro rozeti beklemede de gizli (sekme 'Viral Pro' diyor) " + lang);
+    assert.equal(sinifli(ub, "avp-rozet").length, 0, "AX5 C05-1: Pro rozeti beklemede de yok (sekme 'Viral Pro' diyor) " + lang);
   }
 });
 
@@ -1291,7 +1294,7 @@ test("AX3 D01-6 + C03-6: Ayrıntılar özeti --kontrol yüksekliğinde (list-ite
 
 // ---- AX5 (2. tur YOL): tek başlık (O5: C05-1, D01-2, Y2), tur etiketi büyük harfsiz (Y3), sonuç başlığı (D01-2), taslak kutusu (D01-3) ----
 const AX5_CSS = () => { const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- AX5 (p16)"); assert.ok(i > 0, "AX5 bölümü dosya sonunda"); return { css, b: css.slice(i) }; };
-const basGor = D => { const ust = sinifli(D.panel, "avp-ust")[0]; return { gor: !cocukSinif(ust, "sr"), h2: ust.children[0], roz: sinifli(ust, "avp-rozet")[0] }; };
+const basGor = D => { const ust = sinifli(D.panel, "avp-ust")[0]; return { gor: !cocukSinif(ust, "sr"), h2: ust.children[0], tek: ust.children.length === 1 && sinifli(D.panel, "avp-rozet").length === 0 }; };
 /* görünür metin: .sr ve [hidden] altı ile kapalı Ayrıntılar (details) içeriği sayılmaz */
 const gorunurMetin = (n, out = []) => {
   if (n.hidden || cocukSinif(n, "sr") || n.tag === "details") return out;
@@ -1301,11 +1304,11 @@ const gorunurMetin = (n, out = []) => {
 };
 const sozSay = (D, re) => (gorunurMetin(D.panel).join(" | ").match(re) || []).length;
 
-test("AX5 C05-1/Y2/D01-2: Pro rozeti hiçbir ekranda görünmez; h2 yalnız beklemede görünür, form/hata/sınır/sonuçta ekran okuyucuda kalır (TR/EN)", async () => {
+test("AX5 C05-1/Y2/D01-2: Pro rozeti hiçbir ekranda yok; h2 yalnız beklemede görünür, form/hata/sınır/sonuçta ekran okuyucuda kalır (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
     const B = canliDom(lang); let b = basGor(B);
-    assert.ok(b.gor && b.roz.hidden, "bekleme: başlık görünür, rozet gizli " + lang);
+    assert.ok(b.gor && b.tek, "bekleme: başlık görünür, rozet yok " + lang);
     assert.equal(b.h2.textContent, M.bekleBaslik);
     assert.equal(bul(B.panel, x => cocukSinif(x, "av-baslik")).length, 1, "beklemede tek başlık sınıfı (adım metni başlık değil) " + lang);
     assert.equal(sinifli(B.panel, "avp-adim").length, 0, lang);
@@ -1321,7 +1324,7 @@ test("AX5 C05-1/Y2/D01-2: Pro rozeti hiçbir ekranda görünmez; h2 yalnız bekl
     for (const [ad, D] of ekranlar) {
       b = basGor(D);
       assert.ok(!b.gor, `${ad}: h2 görsel olarak gizli ${lang}`);
-      assert.equal(b.roz.hidden, true, `${ad}: rozet gizli ${lang}`);
+      assert.ok(b.tek, `${ad}: rozet yok ${lang}`);
       assert.equal(b.h2.id, "avp-baslik", `${ad}: h2 ekran okuyucu ve sekme yedek adı için yerinde ${lang}`);
     }
     assert.equal(basGor(ekranlar[1][1]).h2.textContent, M.baslik, "hata: h2 durumu tekrar etmez (kutu başlığı söyler) " + lang);
@@ -1330,8 +1333,9 @@ test("AX5 C05-1/Y2/D01-2: Pro rozeti hiçbir ekranda görünmez; h2 yalnız bekl
   }
 });
 
-test("AX5 C05-1: bekleme ekranında aşama listesinin altında tek durum satırı: aşamanın insan mesajı ya da listede olmayan durum; aşama cümlesi listeyi tekrar etmez, eski aşamanın mesajı kalmaz (TR/EN)", async () => {
+test("AX5 C05-1: bekleme ekranında aşama listesinin altında tek durum satırı: aşamanın insan mesajı ya da listede olmayan durum; aşama cümlesi listeyi tekrar etmez, eski aşamanın mesajı kalmaz, aşama değişince satır boş kalmaz (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
+    const MS = SUR.MESAJ[lang];
     const D = canliDom(lang), bk = sinifli(D.panel, "avp-bekle")[0];
     const sat = sinifli(D.panel, "avp-mesaj");
     assert.equal(sat.length, 1, "tek durum satırı " + lang);
@@ -1340,23 +1344,32 @@ test("AX5 C05-1: bekleme ekranında aşama listesinin altında tek durum satır�
     assert.ok(!cocukSinif(sat[0], "av-baslik"), "durum satırı başlık biçiminde değil " + lang);
     assert.equal(sat[0].textContent, lang === "en" ? "Picking up where it left off" : "Kaldığın yerden sürüyor", "açılışta devam cümlesi satırda " + lang);
     D.olay("adim", { adim: "yonet", metin: "Plan yazılıyor" });
-    assert.equal(sat[0].textContent, "", "aşama cümlesi listede (etkin aşama) görünür, satırda tekrar etmez " + lang);
+    assert.equal(sat[0].textContent, MS.yonet[0], "aşama cümlesi satırda tekrar etmez; satıra aşamanın ilk insan mesajı hemen yazılır (90 sn beklenmez) " + lang);
     D.olay("mesaj", { adim: "yonet", metin: "Yönetmen hikâyeyi bölüyor." });
     assert.equal(sat[0].textContent, "Yönetmen hikâyeyi bölüyor.", "insan mesajı adım metninin yerine " + lang);
     D.olay("adim", { adim: "yonet", metin: "Plan yazılıyor" });
     assert.equal(sat[0].textContent, "Yönetmen hikâyeyi bölüyor.", "aynı aşamanın adım olayı mesajı ezmez " + lang);
     D.olay("adim", { adim: "sahne", metin: "Sahneler hazırlanıyor", sahne_i: 0, sahne_n: 4 });
-    assert.equal(sat[0].textContent, "", "aşama değişti: önceki aşamanın mesajı kalmaz " + lang);
+    assert.equal(sat[0].textContent, MS.sahne[0], "aşama değişti: önceki aşamanın mesajı kalmaz, satır boş kalmaz " + lang);
     D.olay("adim", { adim: "bekle", metin: "Önceki adım bitiyor, bekleniyor" });
     assert.equal(sat[0].textContent, "Önceki adım bitiyor, bekleniyor", "listede olmayan durum satırda " + lang);
     D.olay("adim", { adim: "sahne", metin: "Sahneler hazırlanıyor", sahne_i: 1, sahne_n: 4 });
-    D.olay("mesaj", { adim: "sahne", metin: "Her sahne tek tek hazırlanıyor." });
+    assert.equal(sat[0].textContent, MS.sahne[0], "bekledikten sonra aşamaya dönünce satır yine dolu " + lang);
+    D.olay("mesaj", { adim: "sahne", metin: "Karakterler yerleşiyor." });
     D.olay("adim", { adim: "sahne", metin: "Sahneler hazırlanıyor", sahne_i: 2, sahne_n: 4 });
-    assert.equal(sat[0].textContent, "Her sahne tek tek hazırlanıyor.", "sahne ilerlemesi mesajı ezmez " + lang);
+    assert.equal(sat[0].textContent, "Karakterler yerleşiyor.", "sahne ilerlemesi mesajı ezmez " + lang);
+    D.olay("adim", { adim: "bekle", metin: "Önceki adım bitiyor, bekleniyor" });
+    D.olay("adim", { adim: "sahne", metin: "Sahneler hazırlanıyor", sahne_i: 2, sahne_n: 4 });
+    assert.equal(sat[0].textContent, "Karakterler yerleşiyor.", "bekle ↔ sahne döngüsünde son gösterilen sahne mesajı silinmez " + lang);
     assert.equal(sinifli(D.panel, "avp-mesaj").length, 1);
     await new Promise(r => setTimeout(r, 40));
     const canli = bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
     assert.equal(canli.textContent, "Sahneler hazırlanıyor", "aşama değişimi yine duyurulur " + lang);
+    const Y = canliDom(lang, { ek: w => { delete w.SmcAvProSurucu.MESAJ; } });   // eski sürücü (MESAJ yok): satır boş, hata yok
+    Y.olay("adim", { adim: "yonet", metin: "Plan yazılıyor" });
+    assert.equal(sinifli(Y.panel, "avp-mesaj")[0].textContent, "", lang);
+    Y.olay("mesaj", { adim: "yonet", metin: "Yönetmen hikâyeyi bölüyor." });
+    assert.equal(sinifli(Y.panel, "avp-mesaj")[0].textContent, "Yönetmen hikâyeyi bölüyor.", lang);
   }
 });
 
@@ -1369,7 +1382,7 @@ test("AX5 C05-1: revize beklemesinde başlık işin kendisi, durum satırında t
     dugmeBul(D.panel, M.revize)[0].click(); await tik();
     assert.equal(D.revize.length, 1, lang);
     const b = basGor(D);
-    assert.ok(b.gor && b.roz.hidden, lang);
+    assert.ok(b.gor && b.tek, lang);
     assert.equal(b.h2.textContent, M.revizeBaslik);
     assert.equal(sinifli(D.panel, "avp-mesaj")[0].textContent, "", "başlık durum satırında tekrar etmez " + lang);
     const F = canliDom(lang, { bekleyen: false });
@@ -1404,7 +1417,7 @@ test("AX5 D01-2: sonuç kartında tam genişlikte ad (h3), altında tek meta sat
   assert.ok(b.includes(".avp-sonuc-bas{display:grid;gap:var(--s1);min-width:0}"), "sütun düzeni");
   assert.ok(!/\.avp-sonuc-bas\{display:flex/.test(css) && !/\.avp-sonuc-ad\{[^}]*flex:/.test(css), "ad rozetle aynı satırda sıkışmaz");
   assert.ok(b.includes(".avp-sonuc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}"));
-  assert.ok(b.includes('.avp-sonuc-meta>*+*::before{content:"·"/"";'), "ayraç yalnız görsel (boş alt metin)");
+  assert.ok(b.includes('.avp-sonuc-meta>*+*::before{content:"·"/", ";'), "ayraç görselde nokta, ekran okuyucuda virgül (alt metin)");
   assert.ok(b.includes(".avp-sonuc-ad:focus{outline:none}") && b.includes(".avp-sonuc-ad:focus-visible{outline:var(--odak-kalin) solid var(--focus)"), "odak halkası klavyede");
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang);
@@ -1456,5 +1469,16 @@ test("AX5 D01-3: taslak kutusu tek cümle, 'Notunla geliştir' yanında; neden A
     await new Promise(r => setTimeout(r, 40));   // durum bir kez duyurulur: h2 + kutu cümlesi
     const canli = bul(Y.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
     assert.equal(canli.textContent, M.taslakBaslik + ". " + M.taslakKutu, lang);
+  }
+});
+
+test("AX5 inceleme: sonuç duyurusu cümle olarak noktayla biter; meta satırı görselde noktasız kalır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang);
+    sonuc(D);
+    await new Promise(r => setTimeout(r, 40));
+    const canli = bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
+    assert.equal(canli.textContent, M.sonBaslik + ". " + M.hazirNeden + ".", lang);
+    assert.equal(sinifli(D.panel, "avp-sonuc-neden")[0].textContent, M.hazirNeden, lang);
   }
 });

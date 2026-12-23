@@ -40,10 +40,12 @@
    AX3 (p18→p20): yalnız stil VC p13→p15 (tek ölçü sütunu, 390'da yapışkan birincil + maliyet satırı, Ayrıntılar dokunma hedefi, alan
    hatasında pembe zemin yok, inceleme düzeltmeleri); arayüz VA p15, sürücü V p10 aynı.
   AX5 (p20→p21): stil VC p15→p16, arayüz VA p15→p16 (tek görünür başlık yalnız beklemede, Pro rozeti gizli, tur etiketi büyük harfsiz ve
-  yalnız tur > 0, sonuç kartında tam genişlik ad + tek meta satırı, tek cümlelik taslak kutusu); sürücü V p10 aynı. */
+  yalnız tur > 0, sonuç kartında tam genişlik ad + tek meta satırı, tek cümlelik taslak kutusu); sürücü V p10 aynı.
+  AX5 inceleme (p21→p22): VC p16→p17, VA p16→p17 (rozet öğesi kalktı, aşama değişince durum satırı hemen dolu, meta ayracı
+  ekran okuyucuda virgül, sonuç duyurusu noktalı); sürücü V p10 aynı. */
 (function (w, d) {
   'use strict';
-  var V = 'p10', VC = 'p16', VA = 'p16', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p10', VC = 'p17', VA = 'p17', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
