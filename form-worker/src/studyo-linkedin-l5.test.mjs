@@ -267,7 +267,9 @@ test('C5-1 / C-M4: "…sonra yeniden dene" yalnız iş açılırken dönen plan_
   gb(t).click();
   await bekle3(); await bekle3();
   const cik = t.kart.querySelector('div.li-yy-cikti');
-  assert.ok(cik.textContent.startsWith('Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene. '), cik.textContent);
+  // L6 C4-2: metin hata kutusunun ilk satırı (ck-uyari__metin), ardından kod ve tek eylem
+  assert.equal(cik.querySelector('p.ck-uyari__metin').textContent, 'Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene.');
+  assert.ok(cik.textContent.startsWith('Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene.'), cik.textContent);
   assert.equal(cik.querySelector('a.li-yy-bag').textContent, 'Pro’ya geç');
   assert.match(YY, /plan_required:T\('Otomatik paylaşım Pro planda\. Planını yükselttikten sonra yeniden dene\.','Auto-post is on the Pro plan\. Upgrade your plan, then try again\.'\)/);
   // kilit kutusu iş hatasını taşımaz
@@ -490,9 +492,9 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), cihaz saati ipucu, 
   for (const m of ["T('Hesap bağla','Connect account')", "T('Hesap sayfası','Account page')", "T('Giriş yap','Sign in')"]) assert.ok(yb.includes(m), m);
 });
 
-test('L5 ?v: studyo-linkedin.css f25, .js f28, -yayin.js f12 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L5 ?v: studyo-linkedin.css f27, .js f28, -yayin.js f14 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f12']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f27'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f14']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

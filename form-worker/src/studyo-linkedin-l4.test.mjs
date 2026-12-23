@@ -165,8 +165,9 @@ test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçil
     for (const r of ['li-yy-b-pdf', 'li-yy-b-coklu']) assert.equal(t.id(r).getAttribute('aria-describedby'), ip.id);
     assert.equal(med.textContent, en ? OTO_EN : OTO_TR, 'biçim seçimi görünürken medP yalnız giriş cümlesi (medya açıklaması bIp\'de)');
     const hepsi = () => metinler(t.kart, 'p').join(' | ');
-    assert.equal(ip.textContent, en ? 'The images are combined into one PDF document and uploaded; it shows as a swipeable carousel on LinkedIn. The document title is the first line of the text.'
-      : 'Görseller tek PDF belgeye çevrilip yüklenir; LinkedIn’de kaydırmalı karusel olarak görünür. Belge başlığı metnin ilk satırıdır.');
+    // L6 C8-2: "Belge başlığı metnin ilk satırıdır." cümlesi kalktı; başlığın kendisi ayrı salt okunur satırda (p.li-yy-belge)
+    assert.equal(ip.textContent, en ? 'The images are combined into one PDF document and uploaded; it shows as a swipeable carousel on LinkedIn.'
+      : 'Görseller tek PDF belgeye çevrilip yüklenir; LinkedIn’de kaydırmalı karusel olarak görünür.');
     assert.equal((hepsi().match(en ? /swipeable carousel/g : /kaydırmalı karusel/g) || []).length, 1, 'biçim açıklaması 1 kez');
     t.sec('li-yy-b-coklu');
     assert.equal(ip.textContent, en ? 'The 5 images are uploaded as a multi-image post.' : '5 görsel çoklu görsel gönderisi olarak yüklenir.');
@@ -395,9 +396,9 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
   }
 });
 
-test('L4+L5 ?v: studyo-linkedin.css f25, -yayin.js f12 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f27, -yayin.js f14 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin-yayin.js', 'f12']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f27'], ['studyo-linkedin-yayin.js', 'f14']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

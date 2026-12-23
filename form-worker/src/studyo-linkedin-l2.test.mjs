@@ -377,7 +377,8 @@ test('B5-2: Yayınla kartında 3000 uyarısı tekrar edilmez — birincil aria-d
   const i = YY.indexOf('kart.appendChild(hata);'), j = YY.indexOf('kart.appendChild(uzP);'), k = YY.indexOf("var ey=el('div','li-yy-eylem');");
   assert.ok(i < j && j < k);
   const g = govde(YY, 'function gbYaz(');
-  assert.match(g, /uzP\.hidden=!uz;pasif\(gb,is\|\|uz\);/);
+  // L6: özet (aynı taslak az önce yayına alındı) da birincili pasif tutar
+  assert.match(g, /uzP\.hidden=!uz;pasif\(gb,is\|\|uz\|\|oz\);/);
   assert.match(g, /if\(uz\)v\.push\(uzP\.id\)/);
   assert.match(govde(YY, 'function durumYaz('), /gbYaz\(u\);/);
   // iş bitince birincil sınıra göre yeniden yazılır (pasif(gb,false) ile açılmaz)
@@ -395,9 +396,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f25, .js f28, -yayin.js f12 (TR + EN tek sürüm)', () => {
+test('L2+L7+L3+L4+L5 ?v: studyo-linkedin.css f27, .js f28, -yayin.js f14 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f12']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f27'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f14']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
