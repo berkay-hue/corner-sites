@@ -44,7 +44,7 @@
     tr: Object.freeze({
       baslik: 'Ses',
       kaynak: Object.freeze({ sentez: 'Otomatik müzik', dosya: 'Kendi sesin', yok: 'Ses yok' }),
-      telif: 'Yalnızca kullanma hakkına sahip olduğun müziği yükle. Telifli parçalar Instagram, TikTok ve YouTube\'da sesin kapatılmasına ya da videonun kaldırılmasına yol açabilir. Dosya cihazında işlenir, sunucuya gönderilmez.',
+      telif: 'Yalnızca kullanma hakkına sahip olduğun müziği yükle. Telifli parçalar Instagram, TikTok ve YouTube’da sesin kapatılmasına ya da videonun kaldırılmasına yol açabilir. Dosya cihazında işlenir, sunucuya gönderilmez.',
       dosyaIpucu: 'MP3, M4A, AAC, WAV ya da OGG; en fazla 15 MB.',
       muzikDuzeyi: 'Müzik düzeyi',
       efektDuzeyi: 'Efekt düzeyi',
@@ -52,7 +52,7 @@
       donguldu: 'Ses film süresine uyması için döngüye alındı.',
       hata: Object.freeze({
         bos: 'Dosya boş.',
-        boyut: 'Dosya 15 MB\'tan büyük.',
+        boyut: 'Dosya 15 MB’tan büyük.',
         tur: 'Bu dosya desteklenen bir ses biçimi değil (MP3, M4A, AAC, WAV, OGG).',
         okunamadi: 'Dosya okunamadı.',
         cozulemedi: 'Ses dosyası bu tarayıcıda açılamadı. Başka bir biçim dene.',
