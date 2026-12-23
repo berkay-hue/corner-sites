@@ -61,9 +61,9 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f82'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p32');
+    const av = H.indexOf('/assets/aivideo.js?v=f83'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p33');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f63">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">'));
   });
 }
 
@@ -697,8 +697,8 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p32" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f63">').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p33" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f64">').length - 1, 1, h);
     for (const e of ['aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });
@@ -771,13 +771,14 @@ function seritli(S) {   // şerit #icerik'in ilk çocuğu (HTML'deki sıra: şer
   S.document.querySelector = (s) => (s === '.av-isk-serit' ? main.children.find((c) => String(c.className).includes('av-isk-serit')) || null : q(s));
   return main;
 }
-test('AX17 C02-1: derin bağlantı beklemesi şeridin hemen ardına tek etiketsiz ck-iskelet satırı koyar (panelin dışında); bekleme bloğu aynı', () => {
+test('AX17 C02-1: derin bağlantı beklemesi şeridin hemen ardına tek etiketsiz şerit yeri (iki ck-iskelet sekme) koyar (panelin dışında); bekleme bloğu aynı', () => {
   for (const [lang, arama] of [['tr', '?sekme=viral-pro'], ['en', '?tab=viral-pro']]) {
     const S = sayfa({ lang, arama, depo: { 'smc-oturum': TOK } });
     const main = seritli(S);
     S.calistir(SEKME_JS); S.calistir(KAPI_JS);
     const y = main.children[1];
-    assert.equal(y.className, 'ck-iskelet av-isk-serit', lang); assert.equal(y.attrs['aria-hidden'], 'true'); assert.equal(y.textContent, '', 'etiketsiz');
+    assert.equal(y.className, 'av-isk-serit', lang); assert.equal(y.attrs['aria-hidden'], 'true'); assert.equal(y.textContent, '', 'etiketsiz');
+    assert.deepEqual(y.children.map((c) => c.className), ['ck-iskelet av-isk-sekme', 'ck-iskelet av-isk-sekme'], 'inceleme: iki sekme biçimi');
     assert.equal(main.children[0], S.nav); assert.equal(main.children[2], S.ids['aivideo-kok'], 'şerit → yer → kök → panel');
     const p = S.ids['avp-panel'];
     assert.equal(p.children.length, 1, 'panelde yalnız bekleme bloğu (yukleniyor() sözleşmesi)');

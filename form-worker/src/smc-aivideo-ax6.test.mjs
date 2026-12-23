@@ -69,7 +69,7 @@ test('A 8.1 bölüm: JS kurar; kimlikler ve gizli başlangıç; HTML iskeleti ik
   assert.equal(PS.kur({ d: belge(), w: {}, EN: true }).kok.children[0].textContent, 'Share or schedule');
   for (const [ad, H] of [['tr', TR], ['en', EN]]) {
     assert.ok(!H.includes('av-paylas'), ad + ': bölüm HTML’de değil');
-    const p = H.indexOf('<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f82" defer></script>');
+    const p = H.indexOf('<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f83" defer></script>');
     assert.ok(p > 0, ad + ': paylas aivideo.js’in hemen önünde');
     assert.ok(H.indexOf('/assets/studyo-kurgu-yayin.js?v=') < p, ad + ': SmcYayin önce');
     assert.equal(H.split('aivideo-paylas.js').length - 1, 1, ad);
@@ -278,7 +278,7 @@ test('satır bütçesi, güvenlik ve CSS: aivideo.js ≤889 ve AX4’ten kısa; 
 
 test('?v: aivideo.js f70, aivideo.css f50, aivideo-arayuz.js f20, aivideo-paylas.js f2 (TR + EN); eski ?v yok', () => {
   for (const [ad, H] of [['tr', TR], ['en', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f82"', '/assets/aivideo.css?v=f63"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-paylas.js?v=f2"']) assert.equal(H.split(s).length - 1, 1, ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f83"', '/assets/aivideo.css?v=f64"', '/assets/aivideo-arayuz.js?v=f28"', '/assets/aivideo-paylas.js?v=f2"']) assert.equal(H.split(s).length - 1, 1, ad + ' ' + s);
     for (const e of ['aivideo.js?v=f68"', 'aivideo.css?v=f48"', 'aivideo-arayuz.js?v=f18"', 'aivideo.js?v=f69"', 'aivideo.css?v=f49"', 'aivideo-arayuz.js?v=f19"', 'aivideo-paylas.js?v=f1"']) assert.ok(!H.includes(e), ad + ' ' + e);
   }
 });

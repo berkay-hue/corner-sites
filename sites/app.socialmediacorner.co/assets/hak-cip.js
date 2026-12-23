@@ -12,7 +12,7 @@ var MOCK=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\
 var ORNEK=!API||(MOCK&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
 var KABUK=!!d.querySelector('script[src*="studyo-kabuk.js"]');
 var AD={linkedin_blog:'LinkedIn+Blog',video_gorsel:T('Video+Görsel','Video+Visual')};
-/* AX17 A-1: dar hapta (≤520 ve 861–1180) görünen kısa tür eki; tam ad ekran okuyucuda kalır (studyo.css .hak-tur-uzun / -kisa) */
+/* AX17 A-1: dar hapta (≤520 ve 861–1180) görünen kısa tür eki; tam ad ekran okuyucuya ayraçla eklenir (studyo.css .hak-tur-uzun / -kisa / -acik) */
 var KISA={linkedin_blog:'LI+Blog',video_gorsel:AD.video_gorsel};
 /* kabuksuz sayfada duvar metinleri yok: giriş/deneme balonu studyo-kabuk.js DUVAR.giris/deneme (b+m) ile aynı */
 var YEDEK={
@@ -80,9 +80,12 @@ function formAltCiz(e,st){
   /* aynı metin yeniden yazılmaz (aria-live her yazımda tekrar okumasın) */
   if(e.hidden||e.textContent!==m+(bag?' '+T('Planları gör','See plans'):'')){e.textContent=m;if(bag)planBag(e)}e.hidden=false}
 /* AX17 A 1.2: hak bilinmezken (bel) hap "belli değil" yazmaz. /gen/quota yanıtı henüz yoksa ck-iskelet (#hak aria-busy, yazı yalnız ekran
-   okuyucuda: "Hak bilgin yükleniyor"); yanıt geldi ama hak okunamadıysa (ağ/zaman aşımı, plan hatası) hap bütünüyle gizlenir, yerine kalıcı
-   yazı konmaz (sayfanın kendi uyarısı nedeni söyler). CEVAP: av() ya da bitir() çağrıldı (kabuk yanıt/hata sonrası önce av'i çağırır) */
-var CEVAP=false,ISK=null,YUK=T('Hak bilgin yükleniyor','Loading your credits');
+   okuyucuda: "Hak bilgin yükleniyor"); yanıt geldi ama hak hiç okunamadıysa (ağ/zaman aşımı, plan hatası) hap bütünüyle gizlenir, yerine kalıcı
+   yazı konmaz (sayfanın kendi uyarısı nedeni söyler). CEVAP: av() ya da bitir() çağrıldı (kabuk yanıt/hata sonrası önce av'i çağırır).
+   AX17 inceleme: BIL = hap bir kez bilinen durumla çizildi. Sonradan hak yeniden belirsizleşirse (üretimde ağ/zaman aşımı: hakkın düşüp
+   düşmediği hata kartında söylenir) hap kaybolmaz, odak ve yer korunur: iskelete döner (ad "Hak bilgin güncelleniyor"), yanıtla yerine gelir.
+   Gizlenen hap odaktaysa odak üst çubuktaki sonraki denetime (hesap düğmesi; yoksa ana içerik) geçer, body'ye düşmez (WCAG 2.4.3) */
+var CEVAP=false,BIL=false,ISK=null,YUK=T('Hak bilgin yükleniyor','Loading your credits'),GUN=T('Hak bilgin güncelleniyor','Updating your credits');
 function bekleCiz(on){if(!p)return;
   if(on&&!ISK&&typeof p.appendChild==='function'){ISK=d.createElement('span');ISK.className='ck-iskelet hak-isk';ISK.setAttribute('aria-hidden','true');p.appendChild(ISK)}
   p.setAttribute('aria-busy',on?'true':'false')}
@@ -98,7 +101,7 @@ function yaz(st){
   else if((sc==='global'||sc==='user')&&DV[sc]){ust=T('Bugünlük kapalı','Closed for today');alt=DV[sc].b+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';veri='0';sat=true}
   else if(sc==='plan'&&DV.plan){ust=T('Bu ay doldu','Used up this month');alt=DV.plan.b+' '+DV.plan.m;veri='0';sat=true}
   else if(st.yonetici&&L!=null){ust=YON;alt=T('Yönetici hesabında kullanıcı sınırları yok; genel günlük kapasite yine geçerli.','Admin accounts have no per-user limits; the shared daily capacity still applies.');veri='2';sat=true}
-  else if(st.bel||L==null){ust=YUK;veri='?';sat=true;yuk=true;
+  else if(st.bel||L==null){ust=BIL?GUN:YUK;veri='?';sat=true;yuk=true;
     /* üretim yalnız girişli (GEN_LOGIN_REQUIRED): hak aylık (deneme: yenilenmez); "günde N hak" yalnız plan=anon yanıtında */
     alt=st.plan==='demo'?T('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.','Each generation uses 1 credit; trial credits don’t renew.'):st.plan!=='anon'?T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; credits renew on the 1st of the month.'):T('Her üretim 1 hak kullanır. Günde '+cap+' hak; yenilenme: ','Each generation uses 1 credit. '+cap+' credits a day; renews: ')+yenMetin(st.reset)+'.'}
   else if((ay=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)){
@@ -127,14 +130,18 @@ function yaz(st){
     veri=L<=0?'0':L===1?'1':'2';
   }
   y.textContent=ust;if(tur)turEk(tur,kisa);p.setAttribute('data-hak',veri);
-  bekleCiz(yuk&&!CEVAP);if(k){var gz=yuk&&CEVAP;if(gz&&acikMi())kapat();k.hidden=gz}
+  if(!yuk)BIL=true;bekleCiz(yuk&&(!CEVAP||BIL));if(k){var gz=yuk&&CEVAP&&!BIL;if(gz){if(acikMi())kapat();odakTasi()}k.hidden=gz}
   if(bl){bl.textContent=alt;if(sat&&st.plan&&st.plan!=='anon')satirlar(st).forEach(function(x){bl.appendChild(d.createElement('br'));bl.appendChild(d.createTextNode(x))})}
 }
-/* AX17 A-1 + B-2: tür eki iki parça. Geniş hapta tam ad görünür; dar hapta (studyo.css) tam ad ekran okuyucuya kalır, yerine görünür
-   kısa ek "LI+Blog" (aria-hidden; Video+Görsel zaten kısa, aynı kalır). Hap metni ve sayılar değişmez; yönetici hapında da aynı ek */
-function turEk(tur,kisa){var s=d.createElement('span'),u=d.createElement('span'),ks=d.createElement('span');s.className='hak-tur';
-  u.className='hak-tur-uzun';u.textContent=' · '+tur;ks.className='hak-tur-kisa';ks.setAttribute('aria-hidden','true');ks.textContent=' · '+kisa;
-  s.appendChild(u);s.appendChild(ks);y.appendChild(s)}
+/* AX17 A-1 + B-2: tür eki. Geniş hapta tam ad (.hak-tur-uzun) görünür; dar hapta (studyo.css) yerine görünür kısa ek "LI+Blog"
+   (.hak-tur-kisa) ve yalnız ekran okuyucuya " (LinkedIn+Blog)" (.hak-tur-acik). AX17 inceleme (WCAG 2.5.3): görünen kısa ek erişilebilir
+   adda da geçer ("… · LI+Blog (LinkedIn+Blog)"), sesle "LI+Blog" diyen eşleşir. Video+Görsel zaten kısa: açıklama parçası yok.
+   Hap metni ve sayılar değişmez; yönetici hapında da aynı ek */
+function turEk(tur,kisa){var s=d.createElement('span'),u=d.createElement('span'),ks=d.createElement('span'),a;s.className='hak-tur';
+  u.className='hak-tur-uzun';u.textContent=' · '+tur;ks.className='hak-tur-kisa';ks.textContent=' · '+kisa;s.appendChild(u);s.appendChild(ks);
+  if(kisa!==tur){a=d.createElement('span');a.className='hak-tur-acik';a.textContent=' ('+tur+')';s.appendChild(a)}y.appendChild(s)}
+function odakTasi(){var a=d.activeElement;if(!a||!k||typeof k.contains!=='function'||!k.contains(a))return;
+  ['hesap-dugme','icerik'].some(function(i){var x=d.getElementById(i);if(!x||typeof x.focus!=='function'||x.getClientRects&&!x.getClientRects().length)return false;x.focus();return d.activeElement===x})}
 /* L15 (#1033 ile tutarlılık): yönetici hesabında (sınırsız) düğmelerdeki "1 hak" eki gösterilmez: form düğmesi (.st-bedel; sonuçta
    "Yeni taslaklar yaz"), Görsel/Video özet çubuğundaki "Yeniden üret" (.st-brif-bedel + erişilebilir ad) ve hata kartındaki
    "Tekrar dene · 1 hak" (studyo-kabuk.js yazar; her görünüm değişiminde bu modülü yeniden çağırır, yani yazımdan sonra buraya gelir).
