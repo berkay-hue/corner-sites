@@ -4,7 +4,7 @@
    f19 (E1r): AI Video alt sekme şeridi (.av-serit: AI Video | Viral Pro, ad + bir satır açıklama) + Viral Pro sekmesi #avp-panel;
    Viral Pro sekmesinde sayfa altı paylaş kartı gizli. Editör sayfasında şerit yok (§10).
    f20 (puan): f19'da kapanmayan bu yorum #aivideo-kok kuralını yutuyordu (kapatıldı); dokunmatikte sahne ilerleme düğmeleri ≥44 px (--dokunma). */
-#aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu);--av-isaret:var(--accent-isaret);--av-zemin-soft:var(--accent-soft)}
+#aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu);--av-isaret:var(--accent-isaret);--av-zemin-soft:var(--accent-soft);--av-secili:var(--sel-mark);--av-secili-zemin:var(--ck-surface-3)}
 /* F8d renk uyumu: --av-vurgu/--av-onizleme-zemin JS'ten (SmcAvArayuz.temaUygula, .av-duzen üstünde). İşaret rengi tema mürekkebiyle
    karıştırılır: açık temada koyulaşır, koyuda açılır; 7 palet × açık/koyu yüzeye karşı ≥3:1 (aivideo-arayuz.test.mjs). Metin vurgu renginde yazılmaz. */
 @supports (color:color-mix(in srgb,currentColor 50%,transparent)){.av-duzen{--av-isaret:color-mix(in srgb,var(--av-vurgu,var(--accent-isaret)) 55%,var(--ink));--av-zemin-soft:color-mix(in srgb,var(--av-vurgu,var(--accent)) 14%,var(--surface))}} /* lint-izin: palet vurgusu tema mürekkebiyle karıştırılır (kontrast ≥3:1 testli) */
@@ -61,17 +61,7 @@
 .av-taslak-ad{color:var(--ink);font:var(--t-13);font-weight:var(--w-600);overflow-wrap:anywhere}
 .av-taslak .ipucu{margin:0}
 
-/* düzenleyici */
-.av-ust{grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:stretch;column-gap:var(--s3)}
-.av-ust>*{grid-column:1/-1}
-.av-ust>.av-baslik{grid-column:1;min-width:0;margin:0}
-.av-ust>.av-ust-eylem{grid-column:2;justify-content:flex-end}
-@media (max-width:480px){.av-ust>.av-ust-eylem{grid-column:1/-1;justify-content:flex-start}}
-.av-ust .ipucu:empty{display:none}
-/* "Yeni oluştur": sayfanın birincil eylemi değil (o Dışa aktar), ama çizgi düğmelerden ayrışır */
-.av-ust .btn.av-yeni{border-color:var(--accent-strong);color:var(--accent-strong)}
-.av-ust .btn.av-yeni::before{content:"+";content:"+"/"";font-weight:var(--w-600)}
-@media (hover:hover){.av-ust .btn.av-yeni:hover{background:var(--accent-soft)}}
+/* düzenleyici (üst araç çubuğu AX10 bölümünde, dosya sonunda) */
 .av-duzen{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start;min-width:0}
 .av-sol,.av-sag{display:grid;gap:var(--s4);min-width:0}
 .av-onizleme{justify-items:stretch}
@@ -125,7 +115,7 @@
 .av-muzik-ust{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .av-muzik-ac{display:flex;flex:1 1 auto;align-items:center;gap:var(--s2);min-width:0;min-height:var(--dokunma);padding:var(--s1b) var(--s2b);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:var(--t-13);text-align:start;cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
 .av-muzik-ac::after{content:"";flex:none;width:var(--s1b);height:var(--s1b);margin:0 var(--s1) 0 var(--s0);border:solid var(--ink3);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform var(--sure-hizli) var(--egri)}
-.av-muzik-ac[aria-expanded="true"]{border-color:var(--av-isaret)}
+.av-muzik-ac[aria-expanded="true"]{border-color:var(--av-secili);box-shadow:inset 0 0 0 1px var(--av-secili)} /* AX10 inceleme 4: açık hâl seçili parça kartıyla aynı nötr işaret (L11) */
 .av-muzik-ac[aria-expanded="true"]::after{margin-bottom:var(--s0);transform:rotate(45deg)}
 .av-muzik-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-muzik-baslik{flex:none;color:var(--ink2);font-weight:var(--w-600)}
@@ -139,16 +129,16 @@
 .av-parca{position:relative;display:grid;min-width:0}
 .av-parca>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .av-parca-etiket{display:grid;align-content:start;gap:var(--s0);min-width:0;min-height:calc(var(--dokunma) * 2);padding:var(--s2b) var(--s3);padding-block-end:calc(var(--kontrol-k) + var(--s3));border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
-.av-parca>input:checked+.av-parca-etiket{border-color:var(--av-isaret);background:var(--av-zemin-soft);box-shadow:inset 0 0 0 1px var(--av-isaret)}
+.av-parca>input:checked+.av-parca-etiket{border-color:var(--av-secili);background:var(--av-secili-zemin);box-shadow:inset 0 0 0 1px var(--av-secili)}
 .av-parca>input:focus-visible+.av-parca-etiket{box-shadow:var(--odak-halka)}
-.av-parca>input:checked:focus-visible+.av-parca-etiket{box-shadow:inset 0 0 0 1px var(--av-isaret),var(--odak-halka)}
+.av-parca>input:checked:focus-visible+.av-parca-etiket{box-shadow:inset 0 0 0 1px var(--av-secili),var(--odak-halka)}
 .av-parca-ad{color:var(--ink);font:var(--t-13);font-weight:var(--w-600);overflow-wrap:anywhere}
 .av-parca-ruh{color:var(--ink2);font:var(--t-12);overflow-wrap:anywhere}
 .av-parca-bpm{color:var(--ink3);font:var(--t-12);font-variant-numeric:tabular-nums}
 /* kartın Dinle düğmesi label dışında, sağ alt köşede; DOM'da radyodan sonra geldiği için onun üstünde tıklanır */
 .av-parca-dinle{position:absolute;inset-block-end:var(--s2);inset-inline-end:var(--s2)}
 .av-sv-dinle{flex:none}
-.av-parca-dinle[aria-pressed="true"],.av-muzik-dinle[aria-pressed="true"],.av-sv-dinle[aria-pressed="true"],.av-kontrol .btn[aria-pressed="true"]{background:var(--av-zemin-soft);border-color:var(--av-isaret)}
+.av-parca-dinle[aria-pressed="true"],.av-muzik-dinle[aria-pressed="true"],.av-sv-dinle[aria-pressed="true"],.av-kontrol .btn[aria-pressed="true"]{background:var(--av-secili-zemin);border-color:var(--av-secili);box-shadow:inset 0 0 0 1px var(--av-secili)}
 @media (hover:hover) and (pointer:fine){
   .av-muzik-ac:hover{border-color:var(--ink3);background:var(--yuzey-2)}
   .av-parca>input:hover:not(:checked)+.av-parca-etiket{border-color:var(--edge);background:var(--yuzey-2)}
@@ -178,19 +168,19 @@
 .av-tarz-ad{min-width:0;padding:0 var(--s0);font-weight:var(--w-600);overflow-wrap:anywhere}
 .av-tarzlar .cip label small{min-width:0;padding:0 var(--s0);color:var(--ink3);font:var(--t-12);overflow-wrap:anywhere}
 .av-tarz-ai{position:absolute;top:calc(var(--s1b) + var(--s1));left:calc(var(--s1b) + var(--s1));padding:0 var(--s1);border-radius:var(--r-hap);background:var(--surface);color:var(--ink);font:var(--t-12);font-weight:var(--w-600)}
-.av-tarzlar .cip input:checked+label{border-color:var(--av-isaret);background:var(--av-zemin-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--av-isaret);font-weight:inherit}
+.av-tarzlar .cip input:checked+label{border-color:var(--av-secili);background:var(--av-secili-zemin);color:var(--ink);box-shadow:inset 0 0 0 1px var(--av-secili);font-weight:inherit}
 .av-tarzlar .cip input:checked+label small{color:var(--ink2);opacity:1}
-.av-tarzlar .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--av-isaret),var(--odak-halka)}
+.av-tarzlar .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--av-secili),var(--odak-halka)}
 @media (hover:hover) and (pointer:fine){.av-tarzlar .cip input:hover:not(:checked)+label{border-color:var(--ink3);background:var(--yuzey-2)}}
 @media (max-width:420px){.av-tarz-izgara{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* oran kartları (2×2): şekil label::before, ölçüler /video ile aynı; seçilince simge --av-isaret */
+/* oran kartları (2×2): şekil label::before, ölçüler /video ile aynı; seçilince simge nötr seçili işareti (--av-secili = --sel-mark) */
 .av-oran-kartlar .st-bolum{grid-template-columns:repeat(2,minmax(0,1fr))}
 .av-oran-kartlar .cip label{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;justify-items:start;column-gap:var(--s2);min-width:0;min-height:var(--dokunma);padding:var(--s1b) var(--s2b);text-align:start;white-space:normal}
 .av-oran-kartlar .cip label::before{content:"";grid-row:1/span 2;justify-self:center;width:11px;height:20px;border:1.5px solid currentColor;border-radius:var(--ck-r-sm);color:var(--ink3)}
 .av-oran-kartlar .cip[data-oran="4:5"] label::before{width:15px;height:19px}
 .av-oran-kartlar .cip[data-oran="1:1"] label::before{width:16px;height:16px}
 .av-oran-kartlar .cip[data-oran="16:9"] label::before{width:22px;height:12px}
-.av-oran-kartlar .cip input:checked+label::before{color:var(--av-isaret)}
+.av-oran-kartlar .cip input:checked+label::before{color:var(--av-secili)}
 .av-oran-ad,.av-oran-kartlar .cip label small{grid-column:2;min-width:0;overflow-wrap:anywhere}
 /* palet çipleri: 3 renk noktası (zemin/metin/vurgu, --p-renk JS'ten) + ad; ≥5 çip hap kuralına girmemek için .av-pcip */
 .av-palet-sira{display:flex;flex-wrap:wrap;gap:var(--s1b);min-width:0}
@@ -200,9 +190,9 @@
 .av-noktalar{display:inline-flex;flex:none;gap:var(--s0)}
 .av-nokta{width:12px;height:12px;border:1px solid var(--edge);border-radius:var(--r-hap);background:var(--p-renk,var(--surface))}
 .av-palet-ad{min-width:0;overflow-wrap:anywhere}
-.av-pcip input:checked+label{border-color:var(--av-isaret);background:var(--av-zemin-soft);box-shadow:inset 0 0 0 1px var(--av-isaret);font-weight:var(--w-600)}
+.av-pcip input:checked+label{border-color:var(--av-secili);background:var(--av-secili-zemin);box-shadow:inset 0 0 0 1px var(--av-secili);font-weight:var(--w-600)}
 .av-pcip input:focus-visible+label{box-shadow:var(--odak-halka)}
-.av-pcip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--av-isaret),var(--odak-halka)}
+.av-pcip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--av-secili),var(--odak-halka)}
 @media (hover:hover) and (pointer:fine){.av-pcip input:hover:not(:checked)+label{border-color:var(--ink3);background:var(--yuzey-2)}}
 .av-sv{justify-items:stretch}
 .av-sv .ipucu,.av-sv .not{margin:0}
@@ -269,7 +259,7 @@
 .av-cubuk .av-cubuk-durum{flex:1 1 10rem;min-width:0;margin:0;color:var(--ink2);font:var(--t-12);overflow-wrap:anywhere}
 .av-cubuk-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .av-cubuk-eylem[hidden]{display:none}
-.av-cubuk .av-cubuk-oynat[aria-pressed="true"]{background:var(--av-zemin-soft);border-color:var(--av-isaret)}
+.av-cubuk .av-cubuk-oynat[aria-pressed="true"]{background:var(--av-secili-zemin);border-color:var(--av-secili);box-shadow:inset 0 0 0 1px var(--av-secili)}
 @media (max-width:860px){.av-cubuk{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));padding-bottom:var(--s3)}}
 @media (max-width:640px){ /* puan turu 2: dar ekranda durum metni kesilmez — kendi satırında tam görünür, düğmeler altında tek satır */
   .av-cubuk{gap:var(--s1) var(--s2);padding-inline:var(--s3)}
@@ -333,11 +323,11 @@
 @media (max-width:640px){.av-kart{padding:var(--s4)}.av-sahne{padding:var(--s2b)}}
 @media (prefers-reduced-motion:reduce){.av-muzik-ac,.av-muzik-ac::after,.av-parca-etiket,.av-pcip label,.av-ilerle-dugme::before,.av-katla-ikon,.av-ornek{transition:none}}
 @media (forced-colors:active){
-  #aivideo-kok,#aivideo-kok .av-duzen{--av-isaret:Highlight;--av-zemin-soft:Canvas}
+  #aivideo-kok,#aivideo-kok .av-duzen{--av-isaret:Highlight;--av-zemin-soft:Canvas;--av-secili:Highlight;--av-secili-zemin:Canvas}
   .av-parca>input:checked+.av-parca-etiket,.av-pcip input:checked+label{border-color:Highlight}
   .av-secici .cip input:checked+label{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText}
   .av-tarzlar .cip input:checked+label small{color:HighlightText}
-  .av-oran-kartlar .cip input:checked+label::before{color:Highlight}
+  .av-oran-kartlar .cip input:checked+label::before{color:HighlightText}
   .av-muzik-ac::after{border-color:CanvasText}
   .av-nokta{forced-color-adjust:none}
   .av-ilerle-dugme::before{background:GrayText}
@@ -429,7 +419,7 @@
 .av-turev-cubuk .btn,.av-begeniler .btn,.av-sekme,.av-turev-dlg .btn{min-height:var(--dokunma)}
 .av-begen{display:inline-flex;align-items:center;gap:var(--s1b)}
 .av-begen-ikon{width:var(--s4);height:var(--s4)}
-.av-begen[aria-pressed="true"]{background:var(--av-zemin-soft);border-color:var(--av-isaret)}
+.av-begen[aria-pressed="true"]{background:var(--av-secili-zemin);border-color:var(--av-secili);box-shadow:inset 0 0 0 1px var(--av-secili)}
 .av-begen[aria-pressed="true"] .av-begen-ikon path{fill:currentColor}
 .av-begen[aria-busy="true"]{cursor:progress}
 .av-begen-ipucu{margin:0}
@@ -452,9 +442,9 @@
 .av-turev-sahneler>legend{padding:0;margin-bottom:var(--s1);font:var(--t-13);font-weight:var(--w-600);color:var(--ink)}
 .av-turev-liste{display:grid;gap:var(--s1);margin:0;padding:0;list-style:none;min-width:0}
 .av-turev-sec{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-height:var(--dokunma);padding:var(--s1b) var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);cursor:pointer;min-width:0}
-.av-turev-sec:has(input:checked){border-color:var(--av-isaret);background:var(--av-zemin-soft)}
+.av-turev-sec:has(input:checked){border-color:var(--av-secili,var(--sel-mark));background:var(--av-secili-zemin,var(--ck-surface-3));box-shadow:inset 0 0 0 1px var(--av-secili,var(--sel-mark))}
 .av-turev-sec:has(input:disabled){cursor:not-allowed;color:var(--ink2)}
-.av-turev-sec input{flex:none;width:var(--s5);height:var(--s5);margin:0;accent-color:var(--av-isaret)}
+.av-turev-sec input{flex:none;width:var(--s5);height:var(--s5);margin:0;accent-color:var(--av-secili,var(--sel-mark))}
 .av-turev-sec input:focus-visible,.av-turev-istek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-turev-ad{font:var(--t-13);font-weight:var(--w-600)}
 .av-turev-rozet,.av-turev-metin{display:inline-block;padding:var(--s0) var(--s2);border-radius:var(--ck-r-full);font:var(--t-12);font-weight:var(--w-600)}
@@ -487,7 +477,7 @@ form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not
 .av-puan-ek,.av-puan-cipler,.av-puan-grup{display:grid;gap:var(--s2);min-width:0}
 .av-puan-grup-ad{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
 .av-puan-cip-sira,.av-puan-sahne-sira,.av-puan-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
-.av-puan-cip[aria-pressed="true"],.av-puan-oy[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-strong);color:var(--ink)}
+.av-puan-cip[aria-pressed="true"],.av-puan-oy[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)} /* AX10 (L11 eşi): sahne oyu "Beğendim/Beğenmedim" basılıyken de nötr; amber yalnız seçili yıldızda (F13) */
 .av-puan-cip[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .av-puan-not textarea{width:100%;min-height:calc(var(--dokunma) * 2);resize:vertical}
 .av-puan-sayac,.av-puan-durum{margin:0}
@@ -525,10 +515,10 @@ form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not
 @media (forced-colors:active){.av-serit .ck-sekme[aria-selected="true"]{border-color:Highlight;color:Highlight}}
 #avp-panel{max-width:none}
 #icerik[data-av-sekme="viral-pro"] .av-paylas{display:none}
-/* E1r inceleme: dar ekranda iki sekme genişliği paylaşır, açıklama alt satıra kayar (EN 360 px'de yatay taşma yok); sayfa açıklaması AI Video'nundur,
-   Viral Pro sekmesinde gizlenir; Pro betikleri gelmezse vp-kapi #avp-panel'e kodlu hata kutusu koyar (stili UX bölüm 15'te) */
+/* E1r inceleme: dar ekranda iki sekme genişliği paylaşır, açıklama alt satıra kayar (EN 360 px'de yatay taşma yok); sayfa açıklaması AI Video'nundur:
+   AX10'dan beri yalnız başlangıç formunun ilk satırında (.av-tanim; .st-bas'ta yalnız h1, şerit iki sekmede aynı y'de). Pro betikleri gelmezse vp-kapi
+   #avp-panel'e kodlu hata kutusu koyar (stili UX bölüm 15'te) */
 @media (max-width:560px){.av-serit .ck-sekme{flex:1 1 0;min-width:0;white-space:normal}}
-#icerik[data-av-sekme="viral-pro"] .st-bas p{display:none}
 /* E1r §10.1 m4: "Editörde düzenle" (aivideo-editore.js) — dışa aktarma eylem satırında; kilitte Pro rozetli bağlantı; durum satırı + onay penceresi listeleri */
 .av-ed{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .av-ed[hidden],.av-ed .btn[hidden],.av-ed-durum[hidden]{display:none}
@@ -898,3 +888,27 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 @media (max-width:860px){
   .av-form:not([aria-busy]):has(>.av-durum:not([hidden]) [data-birincil])>.av-eylem{position:static;box-shadow:none}
 }
+/* ---------- AX10 (YOL av2ux A 2.4 + S-1, A 7.1 a/c, A 7.2, A 7.3, L11 eşi): düzenleyicinin üst alanı, sekme şeridinin sabitliği, nötr seçili ----------
+   A 2.4 + S-1: sayfa açıklaması .st-bas'tan kalktı; aynı metin başlangıç formunun ilk satırı (.av-tanim). .st-bas'ta yalnız h1 kaldığı için şerit AI Video ve
+   Viral Pro'da aynı y'de durur; düzenleyici, taslaklar ve hata ekranında açıklama yok (eski Viral Pro gizleme kuralı gereksizleşti, silindi).
+   A 7.1 + 7.2: "AI Video düzenleyici" kartı yerine önizlemenin üstünde tek satır araç çubuğu: görünür başlık film adı (tek satır, üç nokta, title tam ad),
+   h2 yalnız ekran okuyucuda (.ck-gizli). Hak çipi yerinde kalır. Notlar ve 10/10 kutusu araç çubuğunun altında tam satır.
+   A 7.3: "Yeni oluştur" nötr btn-cizgi (amber yalnız sayfanın tek birincilinde, kit §1.9); ≤560'ta "Yeni oluştur" + "Taslaklar" tek "Diğer ▾" (kit ck-acilir).
+   L11 eşi: seçili kart/çip/basılı düğme amber ya da palet tonu yerine nötr (--av-secili = --sel-mark kenar + iç çizgi, --av-secili-zemin = --ck-surface-3);
+   seçili yıldız amber kalır (F13). forced-colors'ta seçili oran kartı simgesi Highlight zeminde HighlightText (önceden Highlight üstünde Highlight, görünmüyordu). */
+.av-tanim{max-width:64ch;text-wrap:pretty}
+.av-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0}
+.av-alan:has(>.av-ust){row-gap:var(--s2)} /* araç çubuğu önizlemeye ait: aradaki boşluk 8 px (390'da önizleme ilk ekranda y ≤ 300) */
+.av-ust-ad{flex:1 1 12rem;min-width:0;margin:0;overflow:hidden;color:var(--ink);font:var(--t-16-k);text-overflow:ellipsis;white-space:nowrap}
+.av-ust>.av-ust-eylem{flex:none;flex-wrap:nowrap;margin-inline-start:auto}
+.av-ust>:not(.av-baslik):not(.av-ust-ad):not(.av-ust-eylem){flex:1 1 100%}
+.av-ust .btn.av-yeni::before{content:"+";content:"+"/"";font-weight:var(--w-600)}
+.av-ust-diger{display:none}
+.btn.av-ust-diger-ac{gap:var(--s1)}
+.av-ust-diger-ok{display:block;flex:none;width:var(--s4);height:var(--s4);transition:transform var(--sure-hizli) var(--egri)}
+.av-ust-diger-ac[aria-expanded="true"] .av-ust-diger-ok{transform:rotate(180deg)}
+@media (max-width:560px){
+  .av-ust .av-ust-genis{display:none}
+  .av-ust-diger{display:block}
+}
+@media (prefers-reduced-motion:reduce){.av-ust-diger-ok{transition:none}}
