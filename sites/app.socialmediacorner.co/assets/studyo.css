@@ -519,7 +519,7 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .st-kod{font:var(--f-sayac);color:var(--ink3)}
 .st-dokum{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--s-px160),1fr));gap:var(--s3);width:100%;max-width:var(--s-px620)}
 .st-dokum div{padding:var(--s3) var(--g2);border-radius:var(--r-m);background:var(--yuzey-2);border:1px solid var(--line)}
-.st-dokum dt{font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
+.st-dokum dt{font:var(--t-13-o);color:var(--ink2)} /* L11 B9-3/A6-1: cümle düzeni, orantılı yazı (büyük harf + mono yalnız sayı/kod) */
 .st-dokum dd{margin-top:var(--s1);font:var(--t-14-k);color:var(--ink)}
 .st-duvar-ic{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--g2);width:100%;margin-top:var(--s2)}
 .cikis{display:flex;flex-direction:column;gap:var(--s3);padding:var(--g3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--yuzey-2)}
@@ -602,7 +602,7 @@ dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
   .st-balon{transition:none}
 }
 @media (forced-colors:active){
-  .cip input:checked+label,.st-link[aria-current="page"],.st-sekmeler [role="tab"][aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  .st-link[aria-current="page"],.st-sekmeler [role="tab"][aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
   .st-link[aria-current="page"] .ikon{color:HighlightText}
   .st-link[aria-current="page"]::before,.st-sekme a[aria-current="page"]::before,.st-sekme-fazla.etkin::before{background:Highlight}
   .st-ust,.st-ust-marka,.st-rail,.st-sekme{border-color:CanvasText}
@@ -818,7 +818,7 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 /* -- girdi -- (metin 16/24 her genişlikte: iOS yakınlaştırmaz; yükseklik --kontrol aynı, 24 + 2 kenar ≤ 32) */
 .st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select{min-height:var(--kontrol);padding:0 var(--s2b);border-radius:var(--r-girdi);font:var(--t-16)}
 textarea.st-girdi,.alan-k textarea{padding:var(--s2) var(--s2b);line-height:var(--ck-lh-16)}
-textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs-14);line-height:var(--lh-govde)}
+textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs-16);line-height:var(--ck-lh-16)} /* L11 A1-6: ana alan her genişlikte 16/24 (kit ★ girdi ≥16 px) */
 .st-girdi:hover,.alan-k input:hover,.alan-k select:hover,.alan-k textarea:hover,.ses-sec:hover{border-color:var(--ink3)}
 .st-girdi:focus-visible,.alan-k input:focus-visible,.alan-k select:focus-visible,.alan-k textarea:focus-visible,.ses-sec:focus-visible{border-color:var(--focus);box-shadow:var(--odak-halka)}
 /* Faz 6: hatalı alan rengin ötesinde iç çizgi + zeminle de ayrışır; odaktayken halka korunur (hata kenarı + odak halkası birlikte) */
@@ -835,7 +835,7 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 .onay input{width:var(--s4);height:var(--s4);margin-top:var(--s0)}
 .onay{grid-template-columns:var(--s4) minmax(0,1fr);gap:var(--s2)}
 @media (max-width:860px),(pointer:coarse){
-  textarea.st-konu,.ses-sec{font-size:var(--fs-16)}
+  .ses-sec{font-size:var(--fs-16)}
   .onay{grid-template-columns:var(--s5) minmax(0,1fr);gap:var(--s3)}
   .onay input{width:var(--s5);height:var(--s5)}
 }
@@ -861,8 +861,10 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5))>.cip{flex:0 0 auto}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip label{padding:0 var(--s3);border-color:var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink)}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:hover+label{background:var(--yuzey-hover)}
-:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{background:var(--accent-soft);border-color:var(--accent-isaret);color:var(--accent-strong);box-shadow:none}
-:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked:focus-visible+label,:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
+/* L11 A1-4: seçili hap nötr: ikincil dolgu (kit --ck-surface-3, Viral Pro .avp-bicim ile aynı) + 2 px mürekkep kenar (1 px kenar + iç çizgi, kutu ölçüsü değişmez) + 600 ağırlık; amber yalnız sayfanın birincilinde */
+:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
+:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
 
 /* -- form kartı + açılır satır -- */
 .st-yaz{--yaz-ara:16px;gap:var(--yaz-ara);padding:var(--s4);border-radius:var(--r-kagit);box-shadow:none}
@@ -960,7 +962,12 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 @media (forced-colors:active){
   .not,.st-toast{border:1px solid CanvasText}
   .st-link[aria-current="page"]{outline:2px solid CanvasText;outline-offset:-2px}
-  :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  /* L11 N4/C1-5: seçili çip/segment (bölmeli ray, .st-bolum, ≥5 hap) sistem vurgusu; seçilmemiş seçenek düğme kenarıyla ayrışır.
+     Dosya sonunda: yukarıdaki .cip input:checked+label zemini (--segment-secili → Canvas) önceki forced kuralını eziyordu. */
+  .cip label,:is(.cip-sira,.ses-cipler,.st-bolum) .cip label{border-color:CanvasText}
+  .cip input:checked+label,:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
+  .cip input:checked+label small,.st-bolum .cip input:checked+label small{color:HighlightText}
+  .cip input:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:calc(-1 * var(--odak-kalin))} /* içe çizilir: 2 px aralıklı rayda komşu seçeneğe taşmaz */
 }
 
 /* örnek mod bandı (#ornek; body > p.bant, 28 px) kabuğun üstünde sayfa akışında durur: yapışkan rayın alt kartı kaydırma başında ekranın altında kalmasın */
