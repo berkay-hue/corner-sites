@@ -2302,6 +2302,8 @@ window.smcBotBasla=function(api){
     var w=S.tas.web||(S.tas.web={aktif:false,alanlar:[],gorunum:{renk:'#4f46e5',konum:'sag',baslik:''}});
     if(!w.gorunum)w.gorunum={renk:'#4f46e5',konum:'sag',baslik:''};
     if(!w.alanlar)w.alanlar=[];
+    /* C16 A-21/1: kurulum en üstte tek kart; web ayarları (anahtar, alan adları, görünüm) altında */
+    p.appendChild(kurCiz());
     var k=kart(T('Web sitesi','Website'),T('Sitenin sağ ya da sol alt köşesinde sohbet balonu.','A chat bubble in the bottom corner of your site.'));
     var hataAkt=h('p',{class:'alan-hata'});
     var akt=anahtar(T('Web sitemde göster','Show on my website'),!!w.aktif,function(v){S.tas.web.aktif=v;degisti();onIzleKanal()});
@@ -2327,87 +2329,157 @@ window.smcBotBasla=function(api){
     R.kanalOn=h('div',{class:'cb-site-onizle','aria-hidden':'true'});
     k.appendChild(h('div',{class:'cb-onizle-kap'},h('p',{class:'ust-etiket',text:T('Sitende böyle görünür','How it looks on your site')}),R.kanalOn));
     onIzleKanal();
-    /* kod */
-    k.appendChild(h('h3',{class:'cb-alt-baslik',text:T('Sitene eklenecek kod','Code for your site')}));
-    k.appendChild(h('p',{class:'ipucu',text:T('Bu kodu sitendeki her sayfada </body> etiketinden hemen önce yapıştır.','Paste this code right before </body> on every page of your site.')}));
-    R.kod=h('code');
-    var pre=h('pre',{class:'cb-kod',tabindex:'0','aria-label':T('Kurulum kodu','Install code')},R.kod);
-    kodYaz();
-    var kop=dugme('btn-cizgi btn-kucuk',T('Kopyala','Copy'),function(b){
-      var metin=R.kod.textContent;
-      var tamam=function(){var g=api.mesgul(b,T('Kopyalandı','Copied'));setTimeout(g,1500);canliDuyur(T('Kod kopyalandı','Code copied'))};
-      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(metin).then(tamam,function(){secMetin(pre)});else secMetin(pre);
-    },{ik:'kopya'});
-    var yen=dugme('btn-metin btn-kucuk',T('Anahtarı yenile','Regenerate key'),function(b){
-      onayla(T('Anahtarı yenile?','Regenerate the key?'),T('Eski kod çalışmayı bırakır; sitendeki kodu güncellemen gerekir.','The old code stops working; you\'ll need to update the code on your site.'),T('Anahtarı yenile','Regenerate key'),function(){anahtarYenile(b)},b);
-    },{ik:'yenile'});
-    k.appendChild(pre);
-    k.appendChild(h('div',{class:'cb-kod-alt'},kop,yen));
-    /* siteye bağla: kod yapıştırmadan kurulum yolları */
-    k.appendChild(h('h3',{class:'cb-alt-baslik',text:T('Siteme bağla','Connect to my site')}));
-    k.appendChild(h('p',{class:'ipucu',text:T('Kod yapıştırmak istemiyorsan: WordPress sitende eklentiyi indirip Eklentiler › Yeni ekle › Eklenti yükle ile kur ve etkinleştir. Başka bir altyapıdaysan kodu geliştiricine e-postayla gönder.',
-      'Don\'t want to paste code? On WordPress, download the plugin and install it via Plugins › Add New › Upload Plugin, then activate it. On another platform, email the code to your developer.')}));
-    var wp=dugme('btn-cizgi btn-kucuk',T('WordPress eklentisini indir','Download WordPress plugin'),function(){
-      var a=anahtarVar();if(!a)return;
-      indirBlob(wpZip(a),'smc-sohbet.zip','application/zip');
-      canliDuyur(T('Eklenti indirildi','Plugin downloaded'));
-    },{ik:'indir'});
-    var gel=dugme('btn-metin btn-kucuk',T('Geliştiriciye e-postayla gönder','Email to my developer'),function(){
-      if(!anahtarVar())return;
-      var konu=T('Sitemize sohbet botu kodu','Chat bot code for our site');
-      var govde=T('Merhaba,\n\nSitemizdeki her sayfada </body> etiketinden hemen önce şu kodu ekler misin:\n\n','Hi,\n\nCould you add this code right before </body> on every page of our site:\n\n')+R.kod.textContent+
-        T('\n\nSitede CSP varsa izin verilecek kaynaklar:\nscript-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev\n\nTeşekkürler.','\n\nIf the site uses a CSP, allow:\nscript-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev\n\nThanks.');
-      window.location.href='mailto:?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
-    },{ik:'gonder'});
-    k.appendChild(h('div',{class:'cb-kod-alt'},wp,gel));
-    k.appendChild(h('p',{class:'ipucu',text:T('Bot yalnız yukarıdaki izinli alan adlarında çalışır; siteni oraya eklemeyi unutma. Anahtarı yenilersen eklentiyi tekrar indirip güncelle.',
-      'The bot only runs on the allowed domains above, so add your site there. If you regenerate the key, download and update the plugin again.')}));
-    k.appendChild(h('details',{class:'cb-csp'},h('summary',{text:T('Sitende CSP (içerik güvenlik politikası) varsa','If your site uses a Content Security Policy')}),
-      h('p',{class:'ipucu',text:T('Şu kaynakları izinli listeye ekle:','Allow these sources:')}),
-      h('pre',{class:'cb-kod cb-kod-k',tabindex:'0'},h('code',{text:'script-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev'}))));
-    /* hızlı entegrasyon: mağaza altyapısına göre adım adım kurulum (veri: chatbot-paket.js platformlar) */
-    var pl=paketVar()&&typeof PK().platformlar==='function'?PK().platformlar(EN?'en':'tr'):[];
-    if(pl&&pl.length){
-      k.appendChild(h('h3',{class:'cb-alt-baslik',text:T('Mağaza altyapına göre kurulum','Setup by store platform')}));
-      k.appendChild(h('p',{class:'ipucu',text:T('Altyapını aç, adımları sırayla izle. Yapıştıracağın kodu her bölümdeki düğmeyle kopyala.','Open your platform and follow the steps in order. Copy the code to paste with the button in each section.')}));
-      pl.forEach(function(x){
-        /* GTM: kod sayfada da görünsün; pano erişimi yoksa bu kutu seçilir */
-        var gtmPre=x.kod==='gtm'?h('pre',{class:'cb-kod cb-kod-k',tabindex:'0','aria-label':T('GTM kodu','GTM code')},h('code')):null;
-        if(gtmPre){R.gtm=gtmPre;kodYaz()}
-        var kp=dugme('btn-cizgi btn-kucuk',x.kod==='gtm'?T('GTM kodunu kopyala','Copy GTM code'):T('Kodu kopyala','Copy code'),function(b){
-          var an=anahtarVar();if(!an)return;
-          /* GTM Özel HTML, <script> üzerindeki data-* özniteliklerini siler: betik createElement + setAttribute ile eklenir */
-          var metin=R.kod.textContent,hedef=pre;
-          if(gtmPre){metin=gtmKod(an);gtmPre.firstChild.textContent=metin;hedef=gtmPre}
-          var tamam=function(){var g=api.mesgul(b,T('Kopyalandı','Copied'));setTimeout(g,1500);canliDuyur(T('Kod kopyalandı','Code copied'))};
-          if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(metin).then(tamam,function(){secMetin(hedef)});else secMetin(hedef);
-        },{ik:'kopya'});
-        var ol=h('ol');(x.adimlar||[]).forEach(function(t){ol.appendChild(h('li',{text:t}))});
-        k.appendChild(h('details',{class:'cb-csp cb-platform'},h('summary',{text:x.ad}),ol,
-          x.not?h('p',{class:'cb-platform-not',text:x.not}):null,gtmPre,h('div',{class:'cb-kod-alt'},kp)));
-      });
-    }
     p.appendChild(k);
 
-    /* Instagram */
+    /* Instagram. C16 A-26/1: "yakında" başlığın yanında nötr kit rozeti (uyarı/bilgi ikonu yok); 24 saat ve bağlantı butonu ipuçları
+       yalnız hazır/aktif durumda (igCiz) */
     var ig=kart('Instagram DM',T('Instagram\'a gelen mesajlara bot cevap verir.','The bot replies to Instagram messages.'));
+    R.igRozet=h('span',{class:'ck-rozet cb-ig-rozet',text:T('Yakında','Coming soon'),hidden:true});
+    ig.querySelector('h2').appendChild(R.igRozet);
     R.igKap=h('div',{class:'cb-ig'});
     ig.appendChild(R.igKap);
     igCiz();
-    ig.appendChild(h('p',{class:'ipucu',text:T('Instagram, yalnız son mesajdan sonraki 24 saat içinde cevap vermeye izin verir.','Instagram only allows replies within 24 hours of the last message.')}));
-    ig.appendChild(h('p',{class:'ipucu',text:T('Bağlantı butonları Instagram\'da görünmez.','Link buttons are not shown on Instagram.')}));
     p.appendChild(ig);
   }
+  /* C16 A-21/1: "Sitene kur" kartı. Sıra: başlık + son konuşma satırı (A-21/7) → "Siten hangi altyapıda?" (kit ck-secim; Kod
+     yapıştırarak, 8 altyapı, Geliştiricim kuracak; seçim localStorage smc-cb-altyapi, try içinde: lsAl/lsYaz) → kod kutusu + tek "Kodu
+     kopyala" + ⋯ (A-21/4) → yalnız seçilen rehber (kurRehberCiz). GTM seçiliyse kutu GTM kodunu gösterir. CSP ayrıntısı seçicisiz kalan
+     tek details (A-21/3: işaret ikonu, name ile tek açık akordeon). Gömme kodu biçimi, data-api, CSP metni ve alan adı (K3) aynı */
+  var KUR_LS='smc-cb-altyapi';
+  function kurSecenekler(){
+    var pl=paketVar()&&typeof PK().platformlar==='function'?PK().platformlar(EN?'en':'tr'):[];
+    var l=[{id:'kod',ad:T('Kod yapıştırarak','By pasting the code'),kod:'satir',adimlar:[
+      T('"Kodu kopyala" düğmesine bas.','Click "Copy code".'),
+      T('Sitendeki her sayfada </body> etiketinden hemen önce yapıştır. Çoğu sitede burası bütün sayfaların ortak kullandığı alt bilgi (footer) şablonudur.','Paste it right before </body> on every page of your site. On most sites that’s the footer template all pages share.'),
+      T('Kaydet, siteni yeni sekmede aç ve alt köşedeki sohbet balonunu kontrol et.','Save, open your site in a new tab and check the chat bubble in the bottom corner.')]}];
+    (pl||[]).forEach(function(x){
+      /* kimlik paketteki addan türer (paket verisi değişmez): shopify, wordpress, ikas, ticimax, ideasoft, tsoft, wix, gtm */
+      var id=x.kod==='gtm'?'gtm':araNorm(x.ad).split(/[\s/]/)[0].replace(/[^a-z0-9]/g,'');
+      l.push({id:id,ad:x.ad,kod:x.kod,adimlar:x.adimlar||[],not:x.not||''});
+    });
+    l.push({id:'gelistirici',ad:T('Geliştiricim kuracak','My developer will set it up'),kod:'satir',adimlar:[
+      T('Kodu geliştiricine e-postayla gönder. E-postada kod ve sitende CSP varsa izin verilecek kaynaklar hazır yazılı.','Email the code to your developer. The email already includes the code and the sources to allow if your site uses a CSP.'),
+      T('Geliştiricin kodu sitendeki her sayfada </body> etiketinden hemen önce ekler.','Your developer adds the code right before </body> on every page of your site.'),
+      T('Kod eklenince siteni aç ve alt köşedeki sohbet balonunu kontrol et.','Once it’s added, open your site and check the chat bubble in the bottom corner.')]});
+    return l;
+  }
+  function kurCiz(){
+    var k=kart(T('Sitene kur','Add to your site'),T('Kodu bir kez eklersin; bot sitendeki her sayfada çalışır.','Add the code once and the bot runs on every page of your site.'));
+    k.classList.add('cb-kur');
+    R.kurSon=h('p',{class:'cb-kur-son',hidden:true});
+    k.querySelector('.cb-kart-bas').appendChild(R.kurSon);
+    var l=R.kurL=kurSecenekler(),sid=yid('altyapi');
+    var sel=h('select',{class:'ck-girdi',id:sid});
+    l.forEach(function(x){sel.appendChild(h('option',{value:x.id,text:x.ad}))});
+    var kayit=lsAl(KUR_LS);
+    sel.value=l.some(function(x){return x.id===kayit})?kayit:'kod';
+    sel.addEventListener('change',function(){lsYaz(KUR_LS,sel.value);kurRehberCiz(sel.value)});
+    k.appendChild(h('div',{class:'ck-alan cb-kur-sec'},h('label',{class:'etiket','for':sid,text:T('Siten hangi altyapıda?','What is your site built on?')}),h('span',{class:'ck-secim'},sel)));
+    /* kod kutusu: başlık satırında tek "Kodu kopyala" + ⋯ (Geliştiriciye e-postayla gönder · ayraç · Anahtarı yenile) */
+    var kid=yid('kod');
+    R.kodAd=h('span',{class:'etiket',id:kid});
+    R.kod=h('code');
+    var pre=h('pre',{class:'cb-kod cb-kur-kod',tabindex:'0','aria-labelledby':kid},R.kod);
+    var kop=dugme('btn-cizgi btn-kucuk cb-kur-kopya',T('Kodu kopyala','Copy code'),function(b){
+      var metin=R.kod.textContent;
+      /* GTM Özel HTML, <script> üzerindeki data-* özniteliklerini siler: GTM kodu betiği createElement + setAttribute ile ekler */
+      if(R.kodGtm){var an=anahtarVar();if(!an)return;metin=gtmKod(an);R.kod.textContent=metin}
+      var tamam=function(){var g=api.mesgul(b,T('Kopyalandı','Copied'));setTimeout(g,1500);canliDuyur(T('Kod kopyalandı','Code copied'))};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(metin).then(tamam,function(){secMetin(pre)});else secMetin(pre);
+    },{ik:'kopya'});
+    k.appendChild(h('div',{class:'cb-kur-kod-k'},h('div',{class:'cb-kur-kod-bas'},R.kodAd,h('div',{class:'cb-kur-eylem'},kop,kurDiger())),pre));
+    R.kurRehber=h('div',{class:'cb-kur-rehber'});
+    k.appendChild(R.kurRehber);
+    k.appendChild(h('p',{class:'ipucu',text:T('Bot yalnız izinli alan adlarında çalışır; siteni aşağıdaki Web sitesi bölümünde ekle.','The bot only runs on allowed domains; add your site in the Website section below.')}));
+    k.appendChild(h('details',{class:'cb-sih-yedek cb-kur-ek',name:'cb-kur-ek'},
+      h('summary',null,h('span',{class:'cb-sih-yedek-ad',text:T('Sitende CSP (içerik güvenlik politikası) varsa','If your site uses a Content Security Policy')}),ikon('asagi')),
+      h('p',{class:'ipucu',text:T('Şu kaynakları izinli listeye ekle:','Allow these sources:')}),
+      h('pre',{class:'cb-kod cb-kod-k',tabindex:'0'},h('code',{text:'script-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev'}))));
+    kurRehberCiz(sel.value);
+    kurSonYukle();
+    var K=window.ck;if(K&&typeof K.baslat==='function')K.baslat(k);
+    return k;
+  }
+  /* yalnız seçilen altyapının rehberi: adımlar ol, not (aradaki boşluk grid gap), WordPress'te eklenti indirme ve Geliştiricim kuracak'ta
+     e-posta düğmesi 1. adımın içinde. Kod kutusunun başlığı ve içeriği seçime uyar (GTM kodu ya da tek satır) */
+  function kurRehberCiz(id){
+    var l=R.kurL||[],x=l.filter(function(o){return o.id===id})[0]||l[0];
+    if(!x||!R.kurRehber)return;
+    R.kodGtm=x.kod==='gtm';
+    R.kodAd.textContent=R.kodGtm?T('Google Tag Manager kodu','Google Tag Manager code'):T('Sitene eklenecek kod','Code for your site');
+    kodYaz();
+    bosalt(R.kurRehber);
+    var ol=h('ol',{class:'cb-kur-adim'});
+    x.adimlar.forEach(function(t,i){
+      var li=h('li',null,h('span',{text:t}));
+      if(i===0&&x.id==='wordpress')li.appendChild(dugme('btn-cizgi btn-kucuk',T('WordPress eklentisini indir','Download WordPress plugin'),wpIndir,{ik:'indir'}));
+      if(i===0&&x.id==='gelistirici')li.appendChild(dugme('btn-cizgi btn-kucuk',T('Geliştiriciye e-postayla gönder','Email to my developer'),gelistiriciEposta,{ik:'gonder'}));
+      ol.appendChild(li);
+    });
+    R.kurRehber.appendChild(h('h3',{class:'cb-alt-baslik',text:x.id==='kod'||x.id==='gelistirici'?T('Adımlar','Steps'):f(T('{a} için adımlar','Steps for {a}'),{a:x.ad})}));
+    R.kurRehber.appendChild(ol);
+    if(x.not)R.kurRehber.appendChild(h('p',{class:'cb-platform-not',text:x.not}));
+    if(x.id==='wordpress')R.kurRehber.appendChild(h('p',{class:'cb-platform-not',text:T('Anahtarı yenilersen eklentiyi yeniden indirip güncelle.','If you regenerate the key, download and update the plugin again.')}));
+  }
+  /* C16 A-21/4: kod kutusunun ⋯ menüsü (§2.5; C12 konuşma başı deseni, menuOge). Anahtarı yenile ayraçtan sonra en altta tehlike tonunda;
+     onay aynı (ck.onayla, odak ⋯'e döner) */
+  function kurDiger(){
+    var pid=yid('kurd'),ad=T('Kod işlemleri','Code actions');
+    var btn=h('button',{type:'button',class:'btn btn-cizgi btn-kucuk cb-kur-diger-b','data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':pid,'aria-expanded':'false',
+      'data-ipucu':ad},ikon('daha'),h('span',{class:'sr',text:ad}));
+    var ep=menuOge('gonder',T('Geliştiriciye e-postayla gönder','Email to my developer'),'eposta',function(){gelistiriciEposta()});
+    var yen=menuOge('yenile',T('Anahtarı yenile','Regenerate key'),'yenile',function(){
+      onayla(T('Anahtarı yenile?','Regenerate the key?'),T('Eski kod çalışmayı bırakır; sitendeki kodu güncellemen gerekir.','The old code stops working; you\'ll need to update the code on your site.'),T('Anahtarı yenile','Regenerate key'),function(){anahtarYenile(btn)},btn);
+    },null,'ck-acilir__oge--tehlike');
+    var pan=h('div',{class:'ck-acilir__panel cb-diger-panel',id:pid},h('ul',{class:'ck-acilir__liste','aria-label':ad},h('li',null,ep)),
+      h('hr',{class:'ck-acilir__ayrac'}),h('ul',{class:'ck-acilir__liste'},h('li',null,yen)));pan.hidden=true;
+    return h('div',{class:'ck-acilir cb-kur-diger'},btn,pan);
+  }
+  function wpIndir(){
+    var a=anahtarVar();if(!a)return;
+    indirBlob(wpZip(a),'smc-sohbet.zip','application/zip');
+    canliDuyur(T('Eklenti indirildi','Plugin downloaded'));
+  }
+  function gelistiriciEposta(){
+    var a=anahtarVar();if(!a)return;
+    var konu=T('Sitemize sohbet botu kodu','Chat bot code for our site');
+    var govde=T('Merhaba,\n\nSitemizdeki her sayfada </body> etiketinden hemen önce şu kodu ekler misin:\n\n','Hi,\n\nCould you add this code right before </body> on every page of our site:\n\n')+kodSatir(a)+
+      T('\n\nSitede CSP varsa izin verilecek kaynaklar:\nscript-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev\n\nTeşekkürler.','\n\nIf the site uses a CSP, allow:\nscript-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev\n\nThanks.');
+    window.location.href='mailto:?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
+  }
+  /* C16 A-21/7 (göçsüz ilk sürüm): sitedeki son ziyaretçi konuşması var olan Gelen liste ucundan (kanal=web, ilk kayıt = en son
+     güncellenen). Hata ya da erişim yoksa satır gizli kalır; bot başına 60 sn önbellek. Metin "görüldü" değil "konuşma" der */
+  function kurSonYukle(){
+    var id=S.bot&&S.bot.id,c=S.kurSon;if(!id||!R.kurSon)return;
+    if(c&&c.bot===id&&Date.now()-c.t<60000){kurSonYaz(c.k);return}
+    istek('/gen/bot/'+id+'/konusmalar?kanal=web','GET').then(function(j){
+      if(!j||!j.ok||!Array.isArray(j.konusmalar))return;
+      var k=j.konusmalar[0]||null;S.kurSon={bot:id,t:Date.now(),k:k};
+      if(S.bot&&S.bot.id===id)kurSonYaz(k);
+    });
+  }
+  function kurSonYaz(k){
+    var p=R.kurSon;if(!p)return;bosalt(p);
+    var t=k&&utc(k.updated_at)?k.updated_at:null;
+    if(t){p.appendChild(ikon('sohbet'));p.appendChild(h('span',{text:f(T('Sitendeki son ziyaretçi konuşması: {z}','Latest visitor conversation on your site: {z}'),{z:onceYaz(t)})}));p.title=zaman(t,true)}
+    else{p.appendChild(ikon('web'));p.appendChild(h('span',{text:T('Sitende henüz konuşma yok','No conversations on your site yet')}));p.removeAttribute('title')}
+    p.hidden=false;
+  }
+  /* "10 dk önce", "3 sa önce"; bir günden eskiyse goreli (dün, 12 Ara) */
+  function onceYaz(s){var x=utc(s);if(!x)return '';var dk=Math.floor((Date.now()-x.getTime())/60000);
+    if(dk<1)return T('az önce','just now');if(dk<60)return f(T('{n} dk önce','{n} min ago'),{n:dk});
+    if(dk<1440)return f(T('{n} sa önce','{n} h ago'),{n:Math.floor(dk/60)});
+    return goreli(s)}
   function gtmKod(a){ /* a: anahtarVar() — yalnız [A-Za-z0-9_-] */
     return '<script>(function(){var s=document.createElement(\'script\');s.src=\'https://app.socialmediacorner.co/w/sohbet.js?v=1\';s.async=true;s.setAttribute(\'data-bot\',\''+a+'\');document.head.appendChild(s);})();</script>';
   }
+  function kodSatir(a){return '<!-- Social Media Corner sohbet -->\n<script src="https://app.socialmediacorner.co/w/sohbet.js?v=1" data-bot="'+a+'" async></script>'}
   function secMetin(el){try{var r=d.createRange();r.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(r);
     geriBildir(T('Kod seçildi; kopyalamak için Ctrl+C (Mac\'te ⌘C).','Code selected; press Ctrl+C (⌘C on Mac) to copy.'),'bilgi')}catch(e){}}
   function kodYaz(){
     if(!R.kod)return;
     var a=(S.tas.web&&S.tas.web.anahtar)||'wk_…';
-    R.kod.textContent='<!-- Social Media Corner sohbet -->\n<script src="https://app.socialmediacorner.co/w/sohbet.js?v=1" data-bot="'+a+'" async></script>';
-    if(R.gtm)R.gtm.firstChild.textContent=gtmKod(a);
+    R.kod.textContent=R.kodGtm?gtmKod(a):kodSatir(a);
   }
   function anahtarVar(){
     var a=S.tas.web&&S.tas.web.anahtar;
@@ -2485,7 +2557,8 @@ window.smcBotBasla=function(api){
     var ig=S.tas.ig||{durum:'yakinda'},hes=ig.hesap?'@'+String(ig.hesap).replace(/^@/,''):'';
     var dur=ig.durum||'yakinda';
     if(!S.igAcik&&dur!=='aktif'&&dur!=='hazir')dur=dur==='bagli_degil'||dur==='izin_yok'||dur==='baska_botta'?dur:'yakinda';
-    if(dur==='yakinda'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('bilgi'),h('p',{text:T('Instagram DM yakında: Meta onayı bekleniyor.','Instagram DMs are coming soon: waiting for Meta approval.')})));return}
+    if(R.igRozet)R.igRozet.hidden=dur!=='yakinda';
+    if(dur==='yakinda'){R.igKap.appendChild(h('p',{class:'ipucu cb-ig-yakinda',text:T('Meta onayı bekleniyor. Açılınca Instagram hesabını buradan bağlarsın.','Waiting for Meta approval. Once it’s available, you’ll connect your Instagram account here.')}));return}
     if(dur==='bagli_degil'){R.igKap.appendChild(h('div',{class:'cb-not'},h('p',{text:T('Önce Instagram hesabını bağla.','Connect your Instagram account first.')}),
       bagDugme(T('Instagram\'ı bağla','Connect Instagram'))));return}
     if(dur==='izin_yok'){var uy=ikon('uyari');uy.setAttribute('class','cb-ikon cb-ikon-uyari');R.igKap.appendChild(h('div',{class:'cb-not'},uy,h('p',{text:T('Mesaj izni yok; Instagram\'ı yeniden bağla.','No messaging permission; reconnect Instagram.')}),
@@ -2496,6 +2569,9 @@ window.smcBotBasla=function(api){
     var hataP=h('p',{class:'alan-hata',role:'alert'});
     var sw=anahtar(f(T('{h} mesajlarına cevap ver','Reply to {h} messages'),{h:hes||'Instagram'}),dur==='aktif',function(v,inp){igDegistir(v,inp,hataP)});
     R.igKap.appendChild(sw);R.igKap.appendChild(hataP);
+    /* C16 A-26/1: kanal kullanılabilir olunca geçerli iki kural */
+    R.igKap.appendChild(h('p',{class:'ipucu',text:T('Instagram, yalnız son mesajdan sonraki 24 saat içinde cevap vermeye izin verir.','Instagram only allows replies within 24 hours of the last message.')}));
+    R.igKap.appendChild(h('p',{class:'ipucu',text:T('Bağlantı butonları Instagram\'da görünmez.','Link buttons are not shown on Instagram.')}));
   }
   function dmIzniDugme(){
     return dugme('btn-ink btn-kucuk',T('DM izni ver','Allow DMs'),function(b){

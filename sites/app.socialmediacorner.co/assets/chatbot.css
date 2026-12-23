@@ -528,9 +528,6 @@ body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
   .cb-ayar-dlg .ck-modal__ayak>.btn{min-height:var(--dokunma)}
 }
 @media (max-width:560px){.cb-ayar-dlg .ck-modal__ayak>.btn{inline-size:100%}}
-.cb-platform{display:grid;gap:var(--s1)}
-.cb-platform ol{display:grid;gap:var(--s1);margin:0;padding-left:var(--s4);color:var(--ink2);font:var(--cb-fk)}
-.cb-platform-not{color:var(--ink3);font:var(--cb-fi)}
 
 /* ---------- AI ---------- */
 .cb-ton-ust{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)}
@@ -559,13 +556,26 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-kod{max-width:100%;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);color:var(--ink);font:var(--w-500) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere} /* C1 A-21/2: dar ekranda anahtar kesilmez */
 .cb-kod:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-kod-k{white-space:pre-wrap;overflow-wrap:anywhere}
-.cb-kod-alt{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.cb-csp{font:var(--cb-fk)}
-.cb-csp summary{display:inline-flex;align-items:center;min-height:var(--cb-d);border-radius:var(--ck-r-md);color:var(--ink2);font:var(--cb-fe);cursor:pointer}
-@media (hover:hover) and (pointer:fine){.cb-csp summary:hover{color:var(--ink)}}
-.cb-csp summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.cb-csp[open]{display:grid;gap:var(--s2)}
 .cb-ig{display:grid;gap:var(--s3)}
+/* C16 A-26/1: Instagram "yakında" başlığın yanında nötr kit rozeti (ck-rozet, tonsuz) */
+.cb-ig-rozet{margin-inline-start:var(--s2);vertical-align:middle}
+.cb-ig-yakinda{margin:0}
+/* C16 A-21/1: "Sitene kur" kartı — başlık + son konuşma satırı, altyapı seçimi, kod kutusu (başlık satırında Kodu kopyala + ⋯), tek rehber */
+.cb-kart-bas>.cb-kur-son{flex:0 0 100%}
+.cb-kur-son{display:flex;align-items:center;gap:var(--s1b);margin:0;color:var(--ink2);font:var(--cb-fk)}
+.cb-kur-son .cb-ikon{flex:none;color:var(--ink3)}
+.cb-kur-sec{max-inline-size:min(100%,360px)}
+.cb-kur-kod-k{display:grid;gap:var(--s2)}
+.cb-kur-kod-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2)}
+.cb-kur-kod-bas>.etiket{margin:0}
+.cb-kur-eylem{display:flex;align-items:center;gap:var(--s2);margin-inline-start:auto}
+.cb-kur-diger-b{min-width:var(--kontrol-k);padding-inline:var(--s2)}
+@media (max-width:768px),(pointer:coarse){.cb-kok .cb-kur-diger-b{min-width:var(--dokunma);min-height:var(--dokunma)}}
+.cb-kur-rehber{display:grid;gap:var(--s2)} /* A-21/3: not listeye yapışmaz */
+.cb-kur-rehber>.cb-alt-baslik{margin:0}
+.cb-kur-adim{display:grid;gap:var(--s2);margin:0;padding-inline-start:var(--s4);color:var(--ink2);font:var(--cb-fk)}
+.cb-kur-adim>li>.btn{display:flex;inline-size:max-content;max-inline-size:100%;margin-block-start:var(--s2)}
+.cb-platform-not{margin:0;color:var(--ink3);font:var(--cb-fi)}
 
 /* ---------- Gelen kutusu: iki bölmeli (liste + konuşma); Test et sütunu bu sekmede yok ---------- */
 /* C1 C4-5: İstatistik'te de Test sütunu gizli (KPI tam genişlik); <1100 alt çubukta "Test et" kalır */

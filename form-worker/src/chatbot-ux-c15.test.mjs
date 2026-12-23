@@ -293,10 +293,10 @@ test("Değişmeyenler: paket mantığı, bot JSON alanları, fiyat/ödeme yok, s
 
 test("?v: chatbot.css f44, chatbot.js f47, chatbot-paket.js p5 (C15); TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f44"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f47" defer'));
-    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p5" defer'));
-    assert.ok(h.indexOf("chatbot-paket.js?v=p5") < h.indexOf("chatbot.js?v=f47"), "paket önce yüklenir");
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f45"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f48" defer'));
+    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p6" defer'));
+    assert.ok(h.indexOf("chatbot-paket.js?v=p6") < h.indexOf("chatbot.js?v=f48"), "paket önce yüklenir");
     assert.ok(!/chatbot\.css\?v=f4[0-3]"|chatbot\.js\?v=f4[0-6]"|chatbot-paket\.js\?v=p[0-4]"/.test(h));
   }
 });

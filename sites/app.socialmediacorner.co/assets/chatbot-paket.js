@@ -474,7 +474,7 @@
         'Kaydet\'e tıkla. Bot, bu temayı kullanan tüm mağaza sayfalarında görünür.'],
         not: 'Uygulama yerleştirmeleri (App embeds) yolunu değil, Kodu düzenle yolunu kullan. Ödeme (checkout) ve şifre sayfasında bot görünmez. Tema güncellemesi ya da tema değişikliğinden sonra kodu yeniden ekle.' },
       { ad: 'WordPress / WooCommerce', kod: 'satir', adimlar: [
-        'Önerilen yol: yukarıdaki "WordPress eklentisini indir" düğmesiyle zip\'i indir. Eklentiler › Eklenti ekle › Eklenti yükle\'de zip\'i (açmadan) seç, Şimdi kur ve Eklentiyi etkinleştir\'e tıkla.',
+        'Önerilen yol: "WordPress eklentisini indir" düğmesiyle zip\'i indir. Eklentiler › Eklenti ekle › Eklenti yükle\'de zip\'i (açmadan) seç, Şimdi kur ve Eklentiyi etkinleştir\'e tıkla.',
         'Eklentisiz yol: Eklentiler › Eklenti ekle\'de "WPCode" ara, Şimdi kur ve Etkinleştir\'e tıkla.',
         'Sol menüde Kod Parçacıkları › Üst bilgi ve Alt bilgi sayfasını aç.',
         'Kopyaladığın kodu en alttaki Alt Bilgi alanına yapıştır ve Değişiklikleri Kaydet\'e tıkla. Önbellek eklentisi varsa önbelleği temizle.'],
@@ -511,10 +511,10 @@
         not: 'Özel Kod için sitenin yayında olması ve bağlı bir alan adı (Premium paket) gerekir; ücretsiz wixsite.com adresinde çalışmaz.' },
       { ad: 'Google Tag Manager', kod: 'gtm', adimlar: [
         'Çalışma alanında Etiketler › Yeni\'ye tıkla. Etiket Yapılandırması\'nda Özel HTML\'yi seç.',
-        '"GTM kodunu kopyala" düğmesiyle kopyaladığın kodu HTML alanına yapıştır. Alanın altındaki ek seçenek kutularını boş bırak.',
+        '"Kodu kopyala" düğmesiyle kopyaladığın GTM kodunu HTML alanına yapıştır. Alanın altındaki ek seçenek kutularını boş bırak.',
         'Tetikleyici bölümünde All Pages (Tüm Sayfalar) tetikleyicisini seç ve Kaydet\'e tıkla.',
         'Önizle ile siteni açıp balonu kontrol et. Sonra Gönder › Yayınlama ve Sürüm Oluşturma › Yayınla.'],
-        not: 'GTM, Özel HTML içindeki <script> etiketinden data-bot özniteliğini siler; bu yüzden yukarıdaki tek satır değil, buradaki GTM kodu kullanılır.' }
+        not: 'GTM, Özel HTML içindeki <script> etiketinden data-bot özniteliğini siler; bu yüzden standart tek satır kod değil, GTM\'e özel bu kod kullanılır.' }
     ],
     en: [
       { ad: 'Shopify', kod: 'satir', adimlar: [
@@ -525,7 +525,7 @@
         'Click Save. The bot appears on every storefront page that uses this theme.'],
         not: 'Use Edit code, not App embeds. The bot won\'t show on checkout or the password page. Add the code again after a theme update or theme switch.' },
       { ad: 'WordPress / WooCommerce', kod: 'satir', adimlar: [
-        'Recommended: download the zip with the "Download WordPress plugin" button above. In Plugins › Add Plugin › Upload Plugin, choose the zip (don\'t unzip it), then Install Now and Activate Plugin.',
+        'Recommended: download the zip with the "Download WordPress plugin" button. In Plugins › Add Plugin › Upload Plugin, choose the zip (don\'t unzip it), then Install Now and Activate Plugin.',
         'Without our plugin: in Plugins › Add Plugin, search for "WPCode", then Install Now and Activate.',
         'In the sidebar, open Code Snippets › Header & Footer.',
         'Paste the copied code into the bottom Footer field and click Save Changes. Clear the cache if you use a caching plugin.'],
@@ -562,10 +562,10 @@
         not: 'Custom Code needs a published site with a connected domain (Premium plan); it doesn\'t run on a free wixsite.com address.' },
       { ad: 'Google Tag Manager', kod: 'gtm', adimlar: [
         'In your workspace, click Tags › New. Under Tag Configuration, choose Custom HTML.',
-        'Paste the code from the "Copy GTM code" button into the HTML field. Leave the extra option boxes under the field unchecked.',
+        'Paste the GTM code from the "Copy code" button into the HTML field. Leave the extra option boxes under the field unchecked.',
         'Under Triggering, choose All Pages and click Save.',
         'Use Preview to check the bubble on your site, then Submit › Publish and Create Version › Publish.'],
-        not: 'GTM strips the data-bot attribute from <script> tags in Custom HTML, so use this GTM code, not the one-line code above.' }
+        not: 'GTM strips the data-bot attribute from <script> tags in Custom HTML, so this GTM-specific code is used instead of the standard one-line code.' }
     ]
   };
   function platformlar(dil) {

@@ -106,7 +106,7 @@ test("A-21/5, B-2/5: .cb-alt-baslik h3 — 14 px 600 mürekkep, cümle düzeni",
   assert.match(KURAL, /\.cb-alt-baslik\{margin:var\(--s1\) 0 0;color:var\(--ink\);font:var\(--w-600\) var\(--ck-fs-14\)\/var\(--ck-lh-14\) var\(--govde\)\}/);
   // alt başlıklar h3 (hiyerarşi h2 > h3 > etiket)
   const h3 = JS.match(/h\('(\w+)',\{class:'cb-alt-baslik'/g) || [];
-  assert.ok(h3.length >= 5);
+  assert.ok(h3.length >= 4); // C16: Kanallar'daki üç alt başlık (kod, Siteme bağla, altyapı) tek rehber başlığına ("Adımlar") indi
   assert.ok(h3.every(x => x.startsWith("h('h3'")), "alt başlık her yerde h3");
 });
 
@@ -130,11 +130,12 @@ test("B-2/5: cevap gövdesi beyaz yüzey + sol 2 px çizgi; buton kartı çizgil
   assert.match(KURAL, /\.cb-buton-liste:empty\{border-top:0\}/);
 });
 
-test("A-08/2, A-26/1: bilgi notu ikonu sönük mürekkep; Instagram 'yakında' bilgi ikonuyla (uyarı değil)", () => {
+test("A-08/2, A-26/1: bilgi notu ikonu sönük mürekkep; Instagram 'yakında' uyarı değil (C16'dan beri ikonsuz, nötr ck-rozet)", () => {
   assert.match(KURAL, /\.cb-not \.cb-ikon\{color:var\(--ink3\)\}/);
   assert.doesNotMatch(KURAL, /\.cb-not \.cb-ikon\{color:var\(--warn\)\}/);
   assert.match(JS, /bilgi:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h\.01'/);
-  assert.match(JS, /if\(dur==='yakinda'\)\{R\.igKap\.appendChild\(h\('div',\{class:'cb-not'\},ikon\('bilgi'\)/);
+  assert.match(JS, /if\(R\.igRozet\)R\.igRozet\.hidden=dur!=='yakinda';\n\s*if\(dur==='yakinda'\)\{R\.igKap\.appendChild\(h\('p',\{class:'ipucu cb-ig-yakinda'/);
+  assert.doesNotMatch(JS, /if\(dur==='yakinda'\)\{[^\n]*ikon\('uyari'\)/);
   // gerçek sorun (izin yok) uyarı şeklini ve durum rengini korur (inceleme 4, §2.9)
   assert.match(JS, /if\(dur==='izin_yok'\)\{var uy=ikon\('uyari'\);uy\.setAttribute\('class','cb-ikon cb-ikon-uyari'\);R\.igKap\.appendChild\(h\('div',\{class:'cb-not'\},uy,/);
   assert.match(KURAL, /\.cb-not \.cb-ikon-uyari\{color:var\(--warn\)\}/);
@@ -185,8 +186,8 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
 
 test("?v: chatbot.css f44 ve chatbot.js f47 (C15 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f44"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f47"'));
-    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f45"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f48"'));
+    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
