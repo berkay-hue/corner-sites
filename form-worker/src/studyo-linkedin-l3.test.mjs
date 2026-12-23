@@ -327,27 +327,25 @@ test('C2-3: hızlı paylaşımda tek duyuru; uyarı varsa ana bilgiyle aynı S.d
   assert.ok(!/ciktiYaz\(/.test(g), 'ayrı görünür uyarı kutusu yok');
 });
 
-test('N2(b): "Kuyrukta planla"nın hemen ardında tek satır; yalnız seçili sekme sunucudakinden farklıysa ve bağlantı varken; aria-describedby', () => {
+test('N2(b): kuyruk notu (L5: "Diğer ⋯" menüsünde) "Yayın kuyruğunda aç"ın hemen ardında tek satır; yalnız seçili sekme sunucudakinden farklıysa ve bağlantı varken; aria-describedby', () => {
   assert.match(YY, /var kqNot=el\('p','ipucu li-yy-kuyruk-not',T\('Kuyruk kayıtlı taslağı açar; buradaki değişiklikler oraya gitmez\. Önce Kopyala\.','The queue opens the saved draft; changes made here don’t carry over\. Copy first\.'\)\);kqNot\.id=on\+'kuyruk-not';kqNot\.hidden=true;/);
-  assert.match(YY, /ey\.appendChild\(kq\);ey\.appendChild\(kqNot\);ey\.appendChild\(gb\);kart\.appendChild\(ey\);/);
-  const y = govde(YY, 'function yenile(');
-  assert.match(y, /var fk=!kq\.hidden&&!!\(k\.farkli&&k\.farkli\(\)\);kqNot\.hidden=!fk;if\(fk\)kq\.setAttribute\('aria-describedby',kqNot\.id\);else kq\.removeAttribute\('aria-describedby'\);/);
+  assert.match(YY, /dli\.appendChild\(kq\);dl\.appendChild\(dli\);dp\.appendChild\(dl\);/);
+  assert.match(YY, /dp\.appendChild\(kqNot\);dm\.appendChild\(dp\);/, 'not menüde, öğenin hemen ardında');
+  const y = govde(YY, 'function kuyrukYaz(');
+  assert.match(y, /var fk=!!kh&&!!\(k\.farkli&&k\.farkli\(\)\);kqNot\.hidden=!fk;if\(fk\)kq\.setAttribute\('aria-describedby',kqNot\.id\);else kq\.removeAttribute\('aria-describedby'\);/);
+  assert.match(govde(YY, 'function yenile('), /kuyrukYaz\(\);/);
   assert.match(LI, /farkli:function\(\)\{return sunucudanFarkli\(st\.i\)\}/);
-  // yerleşim: dar ekranda DOM sırası (düğmenin altında); genişte iki düğme yan yana, not altta sağa yaslı (order yok)
   const l3 = CSS.slice(CSS.indexOf('L3 · Tek duyuru'));
-  assert.match(l3, /\.li-yayin \.li-yy-kuyruk-not\{flex:1 1 100%;margin:0;color:var\(--ink2\)\}/);
-  assert.match(l3, /@media \(min-width:769px\)\{[^@]*grid-template-areas:"kq gb" "not not"/);
+  assert.match(l3, /\.li-yayin \.li-yy-kuyruk-not\{margin:0;padding:var\(--s1\) var\(--s2b\) var\(--s2\);color:var\(--ink2\)\}/);
+  assert.ok(!/grid-template-areas:"kq gb"/.test(CSS), 'iki düğmeli ayak ızgarası kalktı (L5 C1-3)');
   assert.ok(!/\border\s*:/.test(l3));
   assert.ok(!/accent/.test(l3), 'L3 kurallarında amber yok');
-  // inceleme #6: gizli notun boş satırı boşluk bırakmaz; görünen not sütunları genişletmez
-  assert.match(l3, /column-gap:var\(--s2\);row-gap:0\}/);
-  assert.match(l3, /\.li-yayin \.li-yy-kuyruk-not\{grid-area:not;margin-top:var\(--s2\);text-align:end;contain:inline-size\}/);
   assert.ok(!/CSS order/.test(YY), 'eskimiş yorum kalmadı');
 });
 
-test('L3+L4 ?v: studyo-linkedin.css f22, .js f26, -yayin.js f9 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L3+L4+L5 ?v: studyo-linkedin.css f25, .js f28, -yayin.js f12 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f23'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f10']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f12']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

@@ -26,7 +26,9 @@ var SAF=(function(){
     var k=[];if(!e)return k;
     var mb=(Number(e.boyut)||0)/MB,mime=String(e.mime||'').toLocaleLowerCase('en-US'),sayfa=Number(e.sayfa)||0;
     if(e.tur==='video'){
-      if(mime.indexOf('webm')>=0)k.push('video-webm');
+      if(mime.indexOf('webm')>=0||/\.webm$/i.test(String(e.ad||'')))k.push('video-webm');
+      /* L5 (L4 notu): MOV da otomatik paylaşımda gitmez (yalnız MP4); ek listesinde WebM gibi işaretlenir */
+      else if(mime.indexOf('quicktime')>=0||/\.mov$/i.test(String(e.ad||'')))k.push('video-mov');
       if(mb>500)k.push('video-buyuk');
       var s=Number(e.sure);if(isFinite(s)&&s>0){if(s<3)k.push('video-kisa');else if(s>1800)k.push('video-uzun')}
     }else if(e.tur==='belge'){
@@ -609,7 +611,7 @@ function ekGecerli(k){
   if(k.tur==='karusel')return Array.isArray(k.kareler)&&k.kareler.length>0&&k.kareler.length<=EK_KARE&&k.kareler.every(function(b){return b instanceof Blob});
   return (k.tur==='video'||k.tur==='belge'||k.tur==='gorsel')&&k.dosya instanceof Blob;
 }
-/* 'gorsel' (Yayınla kartının “Kuyrukta planla”sı tek slaytı böyle yazar) burada tek kareli karusel gibi işlenir: etiket “Görsel”,
+/* 'gorsel' (Yayınla kartının “Yayın kuyruğunda aç”ı tek slaytı böyle yazar) burada tek kareli karusel gibi işlenir: etiket “Görsel”,
    gönderide görsel olarak gider. Depodaki kayıt değişmez; yalnız sayfadaki görünümü çevrilir. */
 function ekNorm(k){
   if(!k||k.tur!=='gorsel')return k;
@@ -677,6 +679,7 @@ function ekBasvuruYap(k){return SAF.ekBasvuru({id:k.id,tur:k.tur,ad:k.ad,mime:k.
 /* LinkedIn sınırları: yol gösterici uyarılar (API ile doğrulanmış değil; LinkedIn değiştirebilir) */
 var KURAL={
   'video-webm':T('WebM: LinkedIn MP4 ister. Otomatik paylaşımda bu video gitmez, yalnız metin gider.','WebM: LinkedIn expects MP4. With auto-post this video isn’t sent; only the text goes.'),
+  'video-mov':T('MOV: LinkedIn MP4 ister. Otomatik paylaşımda bu video gitmez, yalnız metin gider.','MOV: LinkedIn expects MP4. With auto-post this video isn’t sent; only the text goes.'),
   'video-buyuk':T('Video oldukça büyük. LinkedIn çok büyük videoları kabul etmeyebilir; yüklenmezse kısalt ya da sıkıştır.','This video is quite large. LinkedIn may not accept very large videos; if it won’t upload, shorten or compress it.'),
   'video-kisa':T('Video 3 saniyeden kısa; LinkedIn çok kısa videoları kabul etmeyebilir.','The video is under 3 seconds; LinkedIn may not accept very short videos.'),
   'video-uzun':T('Video 30 dakikadan uzun; LinkedIn’e yüklerken sorun çıkabilir.','The video is over 30 minutes; uploading it to LinkedIn may fail.'),
@@ -1300,7 +1303,7 @@ function kur(){
 S.liKopru={
   metin:function(bitir){if(bitir&&st.duzen)duzenBitir();return metin()},
   taslakId:function(){return taslakNo(st.tids[st.i])},
-  /* L3 N2(b): seçili sekmenin metni sunucudaki taslaktan farklı mı (elle düzenleme / kanca; "Kuyrukta planla" sunucu metnini açar) */
+  /* L3 N2(b): seçili sekmenin metni sunucudaki taslaktan farklı mı (elle düzenleme / kanca; "Yayın kuyruğunda aç" sunucu metnini açar) */
   farkli:function(){return sunucudanFarkli(st.i)},
   sira:function(){return st.i},
   /* sonuç nesli: yeni üretim ve Temizle'de artar (oturumsuz kullanıcıda taslak kimliği yok; kart eski çıktıyı buna göre siler) */
@@ -1309,7 +1312,7 @@ S.liKopru={
   ekGetir:ekGetir,karuselPdf:karuselPdf,indir:ekIndirBlob,
   /* PNG/JPEG dışı kare (WebP…) yüklenmeden önce JPEG'e çevrilir: Blob → Promise<Blob image/jpeg> */
   jpeg:function(b){return kareJpeg(b).then(function(p){return new Blob([p.veri],{type:'image/jpeg'})})},
-  /* “Kuyrukta planla” bağlantısı için: seçili sekmenin eki depoda kalıcı mı? Yalnız bellekte duruyorsa (önceki yazma
+  /* “Yayın kuyruğunda aç” bağlantısı için: seçili sekmenin eki depoda kalıcı mı? Yalnız bellekte duruyorsa (önceki yazma
      başarısız) bir kez daha depoya yazılır. Promise<ek id | null> */
   ekKalici:function(){var e=st.ek[st.i];if(!e)return Promise.resolve(null);
     var b=ek.bellek[e.id];

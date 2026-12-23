@@ -111,10 +111,11 @@ test('B3-3: Düzenle/Bitti düğmesinde aria-pressed yok, yalnız etiket değiş
   }
 });
 
-test('C1-4: "Kuyrukta planla" görünen adı erişilebilir ad; ayrı aria-label yok', () => {
-  const sat = YY.match(/var kq=el\('a','btn btn-cizgi li-yy-kuyruk',T\('Kuyrukta planla','Schedule in queue'\)\);[^\n]*/);
+test('C1-4: kuyruk girişi görünen adı erişilebilir ad; ayrı aria-label yok (L5 C1-3: "Diğer ⋯" menüsünde "Yayın kuyruğunda aç")', () => {
+  const sat = YY.match(/var kq=el\('a','ck-acilir__oge li-yy-kuyruk'\);kq\.appendChild\(ikon\('kuyruk'\)\);kq\.appendChild\(el\('span',null,T\('Yayın kuyruğunda aç','Open in the publish queue'\)\)\);[^\n]*/);
   assert.ok(sat, 'kuyruk bağlantısı');
   assert.ok(!sat[0].includes('aria-label'));
+  assert.ok(!YY.includes('Kuyrukta planla') && !YY.includes('Schedule in queue'));
   assert.ok(!YY.includes('Seçili taslağı yayın kuyruğunda planla'));
   assert.ok(!YY.includes('Schedule the selected draft in the publishing queue'));
 });
@@ -138,7 +139,7 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f23'], ['studyo-linkedin.js', 'f26'], ['studyo-linkedin-yayin.js', 'f10']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f25'], ['studyo-linkedin.js', 'f28'], ['studyo-linkedin-yayin.js', 'f12']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
