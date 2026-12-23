@@ -34,10 +34,12 @@
    betikleri beklenirken), vp_betik (Pro betiği yüklenemedi). İnceleme: AI Video da kapalıysa bilgi satırı yalnız ilk cümle
    (altındaki "yakında" kartıyla çelişmez); şerit gizliyken #avp-panel de sekme paneli değildir (rol/tabindex yok, ad aria-label);
    bekleme metni #durum'dan duyurulur (meşgul panelin içindeki yeni role=status okunmaz); "AI Video'ya dön" odağı şerit
-   gizliyse sayfa başlığına verir. */
+   gizliyse sayfa başlığına verir.
+   AX1 (p17→p18): arayüz VA p14→p15 (Yeni Pro video onayı/Geri al, geçici hatada Yeniden başlat, forma dönüş bildirisi; inceleme
+   düzeltmeleri), stil VC p13 (formdaki pasif başlat soluklaşmaz); sürücü V p10 aynı. */
 (function (w, d) {
   'use strict';
-  var V = 'p10', VC = 'p12', VA = 'p13', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p10', VC = 'p13', VA = 'p15', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
