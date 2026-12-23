@@ -915,10 +915,13 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 /* ---------- AX12 (YOL av2ux A 4.3): üretim beklemesi önizleme alanında ----------
    Üretim sürerken sağ sütundaki örnek çerçeve aynı boyda ck-iskelet tuvaline döner (aivideo-arayuz.js ornek().bekle): tuval görünmez ama
    boyu korur (CLS yok), "Örnek" rozeti ve alt satır (oynat düğmesi) gizli, film durur. ≥1024'te aşama listesi (SmcAvAsama) çerçevenin
-   altında yüzey kartında, dikey; dar ekranda eylem satırında düğmenin hemen üstünde (≤860 yapışkan; B07 dışa aktarım ilerlemesiyle aynı yer):
-   tek satır, yalnız etkin aşamanın adı görünür, öteki aşamalar nokta (adlar ekran okuyucuda kalır). Üretimde yapışık maliyet özeti gizli
-   (önceki kural .av-eylem[data-av-yapisik]>.av-maliyet-kisa:not([hidden]) özgüllüğüne yeniliyordu; 390'da liste ile iki satır olurdu).
-   forced-colors: iskelet kitte GrayText, kart kenarı CanvasText. Hareket azaltmada iskelet parıltısı kitte durur. */
+   altında yüzey kartında, dikey; beklerken sağ sütun yapışkan (inceleme 1: Ayrıntılar açık + aşağı kaydırılmış 1280'de liste ekran dışında
+   kalıyordu; üst çubuğun --st-ust kadar altına yapışır, bekleme dışında sütun sayfayla akar). Dar ekranda eylem satırında düğmenin hemen önünde
+   (B07 dışa aktarım ilerlemesiyle aynı yer); ≤860'ta (yapışkan satır) tek satır: yalnız etkin aşamanın adı görünür, öteki aşamalar nokta
+   (adlar ekran okuyucuda kalır); 861–1023'te yer bol, AX4'teki tam yatay liste (inceleme 3). Üretimde ve İstemi geliştir sürerken yapışık
+   maliyet özeti gizli (eski 784. satırın niyeti; önceki kural .av-eylem[data-av-yapisik]>.av-maliyet-kisa:not([hidden]) özgüllüğüne yeniliyordu;
+   390'da liste ile iki satır olurdu). forced-colors: kitteki GrayText iskelet ince satırlar için; 264×460 çerçevede düz blok olmasın diye
+   katman Canvas (inceleme 2), kart kenarı CanvasText. Hareket azaltmada iskelet parıltısı kitte durur. */
 .av-ornek-alt[hidden]{display:none}
 .av-ornek-onizleme[data-av-bekle] .av-tuval{visibility:hidden}
 .av-ornek-bekle{position:absolute;inset:0;display:grid;align-content:end;padding:var(--s3);background:var(--surface)}
@@ -929,6 +932,7 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-ornek-yuva .av-asamalar{flex-direction:column;gap:var(--s2)}
 .av-eylem>.av-asama-kap{flex:1 0 100%}
 .av-eylem>.av-asama-kap .av-asamalar{gap:var(--s1) var(--s2)}
-.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:860px){.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}
 .av-eylem:is(.av-uretiliyor,.av-gelistiriliyor)[data-av-yapisik]>.av-maliyet-kisa{display:none}
-@media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}}
+@media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}.av-ornek-isk{background:Canvas}}

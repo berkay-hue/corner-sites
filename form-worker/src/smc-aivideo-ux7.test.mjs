@@ -194,9 +194,9 @@ test('CSS (UX bölüm 7): satırın tamamı Aç; Sil üstte; yalnız belirteç; 
 
 test('?v: taslak-yaz → taslak-liste f2 → aivideo.js f51; aivideo.css f31, aivideo-arayuz f10; eski ?v yok (TR+EN)', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f3" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f76" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f55">'));
-    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f21" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>\n<script src="/assets/aivideo-taslak-db.js?v=f2" defer></script>\n<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f77" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f56">'));
+    assert.ok(H.includes('<script src="/assets/aivideo-arayuz.js?v=f22" defer></script>'));
     assert.doesNotMatch(H, /aivideo\.js\?v=f48|aivideo\.css\?v=f28|aivideo-arayuz\.js\?v=f8"/);
   }
 });

@@ -4,7 +4,10 @@
 //          satırında düğmenin hemen üstünde (≤860 yapışkan; B07 dışa aktarım ilerlemesiyle aynı yer). Vazgeç / hata / bitişte örnek film
 //          geri gelir. Liste tek: aşama duyurusu yok, başlangıç duyurusu tek yerde (aivideo.js duyur(KB.u)).
 //   Ek: üretimde yapışık maliyet özeti gizli (eski kural özgüllükte yeniliyordu; 390'da liste ile üst üste iki satır olurdu).
-// aivideo.js f76, aivideo.css f55, aivideo-arayuz.js f21, aivideo-asama.js f3.
+//   İnceleme (20ddf071): (1) ≥1024'te beklerken sağ sütun yapışkan (Ayrıntılar açık + kaydırılmış 1280'de liste ekran dışındaydı);
+//   (2) forced-colors'ta iskelet katmanı Canvas (düz GrayText blok değil); (3) tek satır sıkışık liste yalnız ≤860; (4) genişlik dinleyicisi
+//   yalnız basla–bitir arasında bağlı (yeni başlangıç ekranları eski örneği tutmaz); (5) maliyet özeti İstemi geliştir'de de gizli (yorum).
+// aivideo.js f77, aivideo.css f56, aivideo-arayuz.js f22, aivideo-asama.js f4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -132,9 +135,21 @@ test('A 4.3 SmcAvAsama.onizleme: bekleme sürerken genişlik eşiği geçilirse 
   /* yeni iş yeniden yerleştirir */
   o.a.basla({ ust: 3 }); assert.equal(o.a.kok.parentNode, o.sira);
   o.a.bitir();
-  /* başlangıç ekranı kapandı (form DOM'dan çıktı): ilk genişlik değişiminde dinleyici kalkar */
+  assert.equal(o.mq.l.length, 0, 'inceleme 4: bitir genişlik dinleyicisini hemen çözer');
+  /* bekleme sürerken başlangıç ekranı kapandı (form DOM'dan çıktı): ilk genişlik değişiminde dinleyici kalkar */
+  o.a.basla({ ust: 3 }); assert.equal(o.mq.l.length, 1, 'beklerken tek dinleyici');
   o.g.children = []; o.f.parentNode = null;
   o.mq.degis(true); assert.equal(o.mq.l.length, 0, 'sızıntı yok');
+});
+
+test('A 4.3 inceleme 4: genişlik dinleyicisi yalnız beklerken bağlı; onizleme yeniden çağrılınca eski dinleyici kalkar; pencere hiç boyutlanmasa da birikmez', () => {
+  const o = asamaOrtam(true);
+  assert.equal(o.mq.l.length, 0, 'onizleme tek başına dinleyici eklemez');
+  for (let i = 0; i < 5; i++) { o.a.basla({ ust: 3 }); assert.equal(o.mq.l.length, 1, 'basla tek dinleyici'); o.a.bitir(); assert.equal(o.mq.l.length, 0, 'bitir çözer'); }
+  o.a.basla({ ust: 3 }); o.a.basla({ ust: 3 }); assert.equal(o.mq.l.length, 1, 'üst üste basla birikmez');
+  const mq2 = { matches: false, l: [], addEventListener(t, h) { this.l.push(h); }, removeEventListener(t, h) { this.l = this.l.filter((x) => x !== h); } };
+  o.a.onizleme({ on: { bekle: () => null }, sira: o.sira, dugme: o.gonder, mq: mq2 });
+  assert.equal(o.mq.l.length, 0, 'yeni onizleme eski sorgunun dinleyicisini çözer'); assert.equal(mq2.l.length, 0);
 });
 
 test('A 4.3 SmcAvAsama: onizleme yoksa (eski çağrı) davranış AX4 ile aynı; bitir onizlemesiz örneğe dokunmaz; canlı bölge yok', () => {
@@ -175,19 +190,24 @@ test('A 4.3 CSS: AX12 bölümü dosya sonunda; iskelet katmanı çerçeveyi kapl
     '.av-eylem>.av-asama-kap{flex:1 0 100%}',
     '.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
     '.av-eylem:is(.av-uretiliyor,.av-gelistiriliyor)[data-av-yapisik]>.av-maliyet-kisa{display:none}',
-    '@media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}}',
+    '@media (max-width:860px){.av-eylem>.av-asama-kap .av-asama:not([data-durum="etkin"])>.av-asama-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}',
+    '@media (min-width:1024px){.av-bas-sag:has(>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}',
+    '@media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}.av-ornek-isk{background:Canvas}}',
   ]) assert.ok(K.includes(r), r);
+  /* inceleme 3: sıkışık tek satır 861–1023'te yok (yalnız ≤860 medya sorgusunda) */
+  assert.equal(K.split('.av-asama:not([data-durum="etkin"])>.av-asama-ad').length - 1, 1, 'sıkışık kural tek ve medya içinde');
+  assert.ok(/\.av-bas-izgara\{grid-template-columns:minmax\(0,1fr\) minmax\(16rem,22rem\);align-items:start\}/.test(CSS), 'inceleme 1: yapışkan sağ sütun ızgarada üstten hizalı (sticky çalışır)');
   assert.ok(CSS.includes('.av-sahnelik>.av-oynatici{position:relative;'), 'katman çerçeveye göre konumlanır');
   assert.ok(CSS.includes('.av-eylem[data-av-yapisik]>.av-maliyet-kisa:not([hidden]){display:block;'), 'gizleme kuralı bu kuraldan özgül (5 > 4 sınıf/öznitelik)');
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|z-index|!important|--accent|--av-isaret|--ck-brand/i.test(K), 'ham renk / z-index / !important / vurgu rengi yok');
 });
 
-test('?v: aivideo.js f76, aivideo.css f55, aivideo-arayuz.js f21, aivideo-asama.js f3 (TR + EN); eski sürüm yok; asama başlığı', () => {
+test('?v: aivideo.js f77, aivideo.css f56, aivideo-arayuz.js f22, aivideo-asama.js f4 (TR + EN); eski sürüm yok; asama başlığı', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    for (const s of ['<link rel="stylesheet" href="/assets/aivideo.css?v=f55">', '<script src="/assets/aivideo-arayuz.js?v=f21" defer></script>', '<script src="/assets/aivideo-asama.js?v=f3" defer></script>', '<script src="/assets/aivideo.js?v=f76" defer></script>']) assert.equal(H.split(s).length - 1, 1, f + ' ' + s);
-    for (const e of ['aivideo.css?v=f54"', 'aivideo-arayuz.js?v=f20"', 'aivideo-asama.js?v=f2"', '/aivideo.js?v=f75"']) assert.ok(!H.includes(e), f + ' ' + e);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f21') < H.indexOf('/assets/aivideo-asama.js?v=f3') && H.indexOf('/assets/aivideo-asama.js?v=f3') < H.indexOf('/assets/aivideo.js?v=f76'), f + ': yükleme sırası');
+    for (const s of ['<link rel="stylesheet" href="/assets/aivideo.css?v=f56">', '<script src="/assets/aivideo-arayuz.js?v=f22" defer></script>', '<script src="/assets/aivideo-asama.js?v=f4" defer></script>', '<script src="/assets/aivideo.js?v=f77" defer></script>']) assert.equal(H.split(s).length - 1, 1, f + ' ' + s);
+    for (const e of ['aivideo.css?v=f54"', 'aivideo-arayuz.js?v=f20"', 'aivideo-asama.js?v=f2"', '/aivideo.js?v=f75"', 'aivideo.css?v=f55"', 'aivideo-arayuz.js?v=f21"', 'aivideo-asama.js?v=f3"', '/aivideo.js?v=f76"']) assert.ok(!H.includes(e), f + ' ' + e);
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f22') < H.indexOf('/assets/aivideo-asama.js?v=f4') && H.indexOf('/assets/aivideo-asama.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f77'), f + ': yükleme sırası');
   }
-  assert.match(ASS, /^\/\* aivideo-asama\.js\?v=f3 /);
+  assert.match(ASS, /^\/\* aivideo-asama\.js\?v=f4 /);
 });

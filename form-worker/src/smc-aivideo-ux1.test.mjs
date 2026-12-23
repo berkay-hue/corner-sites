@@ -385,8 +385,8 @@ test('AX8 (A 5.2, A19): plan isteğinin taslak_dolu reddi açılıştaki doluMu 
 test('AX8 ?v: aivideo.js f73 + aivideo-brif.js f8 + aivideo.css f52 (TR + EN); eski ?v yok', () => {
   for (const y of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(y);
-    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f8" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f76" defer></script>'), y);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f55">'), y);
+    assert.ok(H.includes('<script src="/assets/aivideo-brif.js?v=f8" defer></script>') && H.includes('<script src="/assets/aivideo.js?v=f77" defer></script>'), y);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f56">'), y);
     for (const e of ['aivideo.js?v=f70"', 'aivideo.js?v=f71"', 'aivideo-brif.js?v=f5"', 'aivideo-brif.js?v=f6"', 'aivideo.css?v=f50"', 'aivideo.js?v=f72"', 'aivideo-brif.js?v=f7"', 'aivideo.css?v=f51"']) assert.ok(!H.includes(e), y + ' ' + e);
   }
 });
