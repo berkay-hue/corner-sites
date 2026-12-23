@@ -188,3 +188,36 @@ test("/auth/me: yönetici hesabında yonetici:true ve deneme alanı yok (menü '
   const m = (await call("GET", "/auth/me", { token: tok("M") })).body.user;
   assert.deepEqual([m.plan, m.yonetici, m.trial_ended], ["demo", undefined, true]);
 });
+
+// ---- 23.12 inceleme #4/#5/#6 ----
+test("hak-ek: eşzamanlı tavan aşımında kaybeden istek 400 bad_n ve perm_log'a satır yazmaz (hayalet '+N' yok)", async () => {
+  const { db, call } = setup();
+  await hakEk(call, 2, { tur: "vg", n: 1 });
+  db.prepare("UPDATE gen_usage SET n = 99000 WHERE day = 'vg_ek' AND key = 'u:2'").run();
+  const [a, b] = await Promise.all([hakEk(call, 2, { tur: "vg", n: 1000 }), hakEk(call, 2, { tur: "vg", n: 1000 })]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 400]);
+  assert.equal(ekOku(db, 2, "vg").n, 100000);
+  assert.deepEqual(loglar(db).map(l => l.perm), ["vg_ek:+1", "vg_ek:+1000"], "yalnız yazılan ekleme günlükte");
+});
+
+test("hak-ek: hedef yönetici hesabıysa özet limit null + sinirsiz (sayısal limit değil); deneme bitmiş demo hedefte trial_ended + kalan 0", async () => {
+  const db = freshDb();
+  db.prepare("UPDATE users SET plan = 'demo', created_at = '2020-01-01 00:00:00' WHERE id = 3").run();
+  const { call } = setup(db);
+  let r = await hakEk(call, 1, { tur: "vg", n: 5 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.hak.video_gorsel, { used: 0, limit: null, ek: 5, sinirsiz: true });
+  r = await hakEk(call, 3, { tur: "lb", n: 2 });
+  assert.deepEqual(r.body.hak.linkedin_blog, { used: 0, limit: 4, ek: 2, kalan: 0, trial_ended: true });
+});
+
+test("yönetim özeti: ses_log kendi son 100 satırını alır; lb/vg ek hakları çoğalınca eski ses satırı düşmez", async () => {
+  const { db, call } = setup();
+  await call("POST", "/app/admin/2/ses-ek", { token: tok("A"), body: { n: 6 } });
+  const ins = db.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (1, 2, ?, 1)");
+  for (let i = 0; i < 120; i++) ins.run("lb_ek:+1");
+  const h = await call("GET", "/app/admin", { token: tok("A") });
+  assert.deepEqual(h.body.ses_log.map(l => [l.user_id, l.n]), [[2, 6]]);
+  assert.equal(h.body.hak_log.length, 100);
+  assert.ok(h.body.hak_log.every(l => l.tur === "lb"));
+});

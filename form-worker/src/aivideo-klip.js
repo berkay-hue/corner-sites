@@ -492,7 +492,7 @@ export async function klipDegistir(c, a) {
     const K = krediAyar(env), yon = await yonetimMi(c, uid);
     const { m, off, ek } = await planCounts(db, month, uid, a.user, a.P), mmax = ayTavan(a.P, m.vg, yon);
     // 23.12: önce plan kredisi, bitince ek hak bakiyesi (hak-ek.js)
-    const hk = hakKalemleri({ month, uid, kind: "vg", inc: KLIP_KREDI, m: m.vg, off: off.vg, mmax, ek: ek.vg });
+    const hk = hakKalemleri({ month, uid, kind: "vg", inc: KLIP_KREDI, m: m.vg, off: off.vg, mmax, ek: ek.vg, sinirsiz: yon });
     const r = hk ? await reserve(db, day, hk.kalemler) : { ok: false };
     if (!r.ok) {
       await db.batch([degGeri(), sayfaGeri()]);

@@ -15,6 +15,14 @@ export const ekKey = uid => "u:" + uid;
 // iade satır yoksa yeniden oluşturur (bakiye sıfırlanıp silinmiş olsa da hak kaybolmaz).
 export const EK_DUS = "UPDATE gen_usage SET n = n - ? WHERE day = ? AND key = ? AND n >= ? RETURNING n";
 export const EK_IADE = "INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, ?, ?) ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + excluded.n";
+// Taşma iadesi (inceleme 23.12 #1/#3): ayrılmış bir aylık hak (mo) iade edilirken gen_month satırı plan tavanının (lim = mmax − off)
+// üstündeyse taşan pay ek bakiyeye döner: MIN(inc, n − lim). Aynı batch'te M_DECR'den ÖNCE çalışır. Böylece "ek = verilen ek −
+// max(0, toplam üretim − lim)" eşitliği, eşzamanlı plan/ek yolları hangi sırayla iade edilirse edilsin korunur: plan yolundan
+// ayrılan hak, araya ek yolundan bir üretim girmişken iade edilince birim kaybolmaz; ek yolunun iadesi de ek kalemine bakmadan
+// aynı hesapla döner (ek kalemi ayrıca iade edilmez, çift sayılmaz). Bağlar: day, key, kind, inc, lim, month, user_id, kind, lim.
+export const EK_TASMA = `INSERT INTO gen_usage (day, key, kind, n) SELECT ?, ?, ?, MIN(?, n - ?) FROM gen_month
+  WHERE month = ? AND user_id = ? AND kind = ? AND n > ? ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + excluded.n`;
+export const tasmaBind = (st, i) => st.bind(EK_GUN[i.kind], ekKey(i.user), EK_KIND[i.kind], i.inc, i.lim, i.month, i.user, i.kind, i.lim);
 
 // Ay kalanı (plan + ek): plan kalanı negatif olmaz (gen_month limitin üstünde olabilir: ekten karşılanan üretim)
 export const ayKalan = (mmax, m, ek) => Math.max(0, (Number(mmax) || 0) - (Number(m) || 0)) + Math.max(0, Number(ek) || 0);
@@ -23,14 +31,16 @@ export const ayKalan = (mmax, m, ek) => Math.max(0, (Number(mmax) || 0) - (Numbe
 // mmax = plan sınırı (yöneticide SINIRSIZ → her zaman "plan" yolu), ek = ek bakiye. → { kalemler, kaynak } | null (hak yetmez).
 // "plan": bugünkü davranış birebir (mo tavanı mmax − off). "ek"/"karma": mo iyimser kilitle (okunan değer + inc; araya başka üretim
 // girdiyse kalem düşer, çağıran bir kez yeniden okur) + ek bakiyeden inc − plan kalanı.
-export function hakKalemleri({ month, uid, kind, inc, m, off = 0, mmax, ek = 0 }) {
+// mo kalemi lim (= mmax − off, gen_month satırının plan tavanı) taşır: generate.js decr iadede taşmayı ek bakiyeye çevirir (EK_TASMA).
+// sinirsiz (yönetici; aivideo ayTavan sınırı kayan bir değer) → lim yok, iade düz M_DECR (ek bakiyeye dokunulmaz).
+export function hakKalemleri({ month, uid, kind, inc, m, off = 0, mmax, ek = 0, sinirsiz = false }) {
   if (!(inc > 0)) return { kalemler: [], kaynak: "yok" };
-  const p = Math.max(0, mmax - m);
-  if (p >= inc) return { kalemler: [{ name: "mo", month, user: uid, kind, inc, max: mmax - off }], kaynak: "plan" };
+  const p = Math.max(0, mmax - m), lim = sinirsiz ? {} : { lim: mmax - off };
+  if (p >= inc) return { kalemler: [{ name: "mo", month, user: uid, kind, inc, max: mmax - off, ...lim }], kaynak: "plan" };
   if (p + Math.max(0, ek) < inc) return null;
   return {
     kalemler: [
-      { name: "mo", month, user: uid, kind, inc, max: m - off + inc },
+      { name: "mo", month, user: uid, kind, inc, max: m - off + inc, ...lim },
       { name: "ek", ek: true, day: EK_GUN[kind], key: ekKey(uid), kind: EK_KIND[kind], inc: inc - p },
     ],
     kaynak: p > 0 ? "karma" : "ek",
@@ -38,7 +48,8 @@ export function hakKalemleri({ month, uid, kind, inc, m, off = 0, mmax, ek = 0 }
 }
 
 // Kısmi iade (k birim, k ≤ ayrılan inc): mo k azalır, ek min(ek payı, k) geri gelir (önce ek iade edilir; inc − k birim baştan
-// ayrılsaydı plan payı önce düşerdi). k = inc → kalemlerin tamamı.
+// ayrılsaydı plan payı önce düşerdi). k = inc → kalemlerin tamamı. lim'li mo varken decr ek kalemini atlar, ek payı EK_TASMA ile
+// gen_month taşmasından hesaplanır (sıralı durumda aynı sonuç: min(k, n − lim)).
 export function hakIade(kalemler, k) {
   const out = [];
   for (const i of kalemler) {

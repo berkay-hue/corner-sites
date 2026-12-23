@@ -642,7 +642,7 @@ async function aiKurgu(c, id) {
   const K = krediAyar(env), vg = Math.max(1, Math.round(kp.kredi / K.birim)), dusen = vg * K.birim;
   const { m, off, ek } = await planCounts(db, month, uid, c.user, P), mmax = ayTavan(P, m.vg, yon);
   // 23.12: önce plan kredisi, bitince ek hak bakiyesi (hak-ek.js); ikisi de yetmezse 402
-  const hk = hakKalemleri({ month, uid, kind: "vg", inc: vg, m: m.vg, off: off.vg, mmax, ek: ek.vg });
+  const hk = hakKalemleri({ month, uid, kind: "vg", inc: vg, m: m.vg, off: off.vg, mmax, ek: ek.vg, sinirsiz: yon });
   if (!hk) hata("kredi", 402, { gerekli: dusen, bakiye: ayKalan(mmax, m.vg, ek.vg) * K.birim });
   const it = [
     ...hk.kalemler,

@@ -1226,7 +1226,7 @@ export async function plan(c, a, v, secenek = {}) {
     ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
   const pc = await aylik(c, a, month);
   if (!pc) return fail("migration_pending", 503, origin);
-  const { m, off, ek } = pc, mmax = ayTavan(P, m.vg, yon);  // 23.12 ek = ek hak bakiyesi (hak-ek.js; plan kredisi bitince düşer)
+  let { m, off, ek } = pc; const mmax = ayTavan(P, m.vg, yon);  // 23.12 ek = ek hak bakiyesi (hak-ek.js; plan kredisi bitince düşer)
   const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(yar && !ben ? { avyt: ytK } : {}), ...(ben ? { avb: bK } : {}) });
   let odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
   let ekK = ek.vg;  // ek bakiye (ayrılınca reserve sonrası kalan)
@@ -1294,7 +1294,7 @@ export async function plan(c, a, v, secenek = {}) {
     const N = v.eski ? Math.min(yYapi.sahne, v.ozel_sayi ?? AV.OZEL_SAYI) : yYapi.sahne;
     if (t.sahneDolu || !(t.sahneKalanUsd >= N * AV.SAHNE_USD_TAHMIN)) return fail("yaratici_kapasite", 503, origin, { oneri: "standart" });
   }
-  const hk = hakKalemleri({ month, uid, kind: "vg", inc, m: m.vg, off: off.vg, mmax, ek: ek.vg });  // 23.12: önce plan, bitince ek bakiye (karma bölünür); yetmezse 402
+  const hakK = () => hakKalemleri({ month, uid, kind: "vg", inc, m: m.vg, off: off.vg, mmax, ek: ek.vg, sinirsiz: yon }); let hk = hakK();  // 23.12: önce plan, bitince ek (karma bölünür); yetmezse 402
   if (inc > 0 && !hk) {
     if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: ayKalan(mmax, m.vg, ek.vg) * K.birim, kalan: kalan(m.vg, n) });
     return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
@@ -1315,11 +1315,15 @@ export async function plan(c, a, v, secenek = {}) {
     avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: IPG },
   };
   const hak = inc > 0 ? [...hk.kalemler] : [], gunluk = [it.avp, it.u, it.avip];
-  const r = await reserve(db, day, [...hak, ...gunluk]);
+  let r = await reserve(db, day, [...hak, ...gunluk]);
+  if (!r.ok && inc > 0 && hk.kaynak !== "plan" && r.failed.every(x => x === "mo" || x === "ek")) {  // 23.12 (inceleme #2): ek/karma mo iyimser kilidi araya giren vg üretimiyle düştü → bir kez yeniden oku + kur (producePlan kalıbı)
+    const pc2 = await aylik(c, a, month); if (pc2) ({ m, off, ek } = pc2); hk = hakK();
+    if (hk) { hak.splice(0, hak.length, ...hk.kalemler); it.mo = hk.kalemler[0]; ekK = ek.vg; r = await reserve(db, day, [...hak, ...gunluk]); }
+  }
   if (yenidenHak) hak.push(avytIt);  // LLM hatasında ücretsiz yeniden plan hakkı da iade
   if (!r.ok) {
     await avytIade();
-    if (r.failed.includes("mo") || r.failed.includes("ek")) { ekK = 0;
+    if (!hk || r.failed.includes("mo") || r.failed.includes("ek")) { ekK = 0;
       if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: 0, kalan: kalan(mmax, n) });
       return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
     }
@@ -1450,7 +1454,7 @@ export async function plan(c, a, v, secenek = {}) {
       ...(ben ? { tur: "benzer" } : {}) })], ben?.ebeveyn_id);
     sonuc.film.gorsel_dil = kart;
     // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir (bos: ozel_plan = 0 korumasının tek istisnası)
-    const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true });
+    const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true, ...(!yon && { lim: mmax - off.vg }) });
     if (iade) vg = Math.max(0, vg - iade / K.birim);
     const kl = iade ? {} : await klipYanit(c, { uid, proje, day, n: sonuc.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v], varlik: vl });  // F14-2: kapı kapalıysa {} (yanıt aynı)
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ...(vir ? { viral: viralYanit(dus) } : {}), ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
@@ -1488,7 +1492,7 @@ async function revize(c, a) {
   const n = await counts(db, day, { avr: rK, avip: ipK });
   const pc = await aylik(c, a, day.slice(0, 7));
   const RG = yon ? SINIRSIZ : AV.REVIZE_GUN, RP = yon ? SINIRSIZ : AV.REVIZE_PROJE, IPG = yon ? SINIRSIZ : AV.IP_GUN;
-  const ay = pc ? Math.max(0, ayTavan(a.P, pc.m.vg, yon) - pc.m.vg) : null;
+  const ay = pc ? ayKalan(ayTavan(a.P, pc.m.vg, yon), pc.m.vg, pc.ek?.vg) : null;  // 23.12 (inceleme #2): plan + ek hak bakiyesi
   let projeN = null;
   try { projeN = Number((await db.prepare("SELECT revize FROM aivideo_proje WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first())?.revize) || 0; }
   catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }

@@ -2127,3 +2127,23 @@ test("F11d revizeTemizle yaratıcı: gönderilenden kalıtım, son sahne kapanı
   const st = revizeTemizle({ sahneler: [{ i: 0, sahne: { ...g.get(0), satirlar: ["Yeni açılış"] } }] }, g, { dil: "tr", bpm: 120, sahne_sayisi: 7 });
   assert.deepEqual([st.sahneler[0].sahne.bolum, st.sahneler[0].sahne.gecis], ["hook", "cut"]);
 });
+
+// ---- 23.12 inceleme #2/#7: ek hak bakiyesi AI Video plan ve revize yolunda ----
+test("ek hak (AI Video): basic vg 2/2 + ek 2 → plan ekten düşer (kalan.ay ek'i sayar), LLM reddinde ek geri gelir; revize kalan.ay ek'i sayar", async () => {
+  const db = freshDb(), ay = genDay().slice(0, 7);
+  db.prepare("INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, 1, 'vg', 2)").run(ay);
+  db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES ('vg_ek', 'u:1', 'vge', 2)").run();
+  const ek = () => n(db, "SELECT n FROM gen_usage WHERE day = 'vg_ek' AND key = 'u:1'");
+  let r = await plan(db, {}, { who: "A" });
+  assert.deepEqual([r.status, r.body.charged, r.body.kalan.ay, ek(), vg(db, 1)], [200, true, 1, 1, 3], JSON.stringify(r.body));
+  // LLM reddi (iade sınıfı): ek kalemi taşma hesabıyla geri döner
+  r = await call(db, "/gen/aivideo", planBody(), { q: [llmOk(ORNEK_FILM_1, { stop_reason: "refusal" })] });
+  assert.deepEqual([r.body.charged, ek(), vg(db, 1)], [false, 1, 3], JSON.stringify(r.body));
+  // revize: plan kalanı 0 + ek 1 → kalan.ay 1 (önceden 0 dönüyordu ve "Oluştur" kilitleniyordu)
+  r = await call(db, "/gen/aivideo", revizeBody(), { q: [revizeLlm()] });
+  assert.deepEqual([r.status, r.body.kalan.ay], [200, 1], JSON.stringify(r.body));
+  // ek bakiye tükenince 402 quota (LLM yok); ek gelince yine plan alır
+  db.prepare("UPDATE gen_usage SET n = 0 WHERE day = 'vg_ek' AND key = 'u:1'").run();
+  r = await plan(db);
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [402, "quota", 0]);
+});

@@ -18,7 +18,7 @@ registerHooks({
   },
 });
 
-const { generate, genCleanup, genDay, sesDurum, planQuota } = await import("./generate.js");
+const { generate, genCleanup, genDay, sesDurum, planQuota, reserve, decr } = await import("./generate.js");
 const { planLimits, PLANS, SINIRSIZ, yoneticiMi } = await import("./plans.js");
 const { hakKalemleri, hakIade, ayKalan, EK_GUN } = await import("./hak-ek.js");
 const { kilitli } = await import("./aivideo-viral-kota.js");
@@ -246,10 +246,10 @@ test("sessionUser: user_perms tablosu yoksa oturum yine çözülür, yönetici s
 // ---------- ek hak bakiyesi ----------
 test("hakKalemleri / hakIade / ayKalan: plan önce, sonra ek; karma bölme; yetmezse null; kısmi iade ek payını önce geri verir", () => {
   const b = { month: "2026-12", uid: 7, kind: "vg", off: 0 };
-  assert.deepEqual(hakKalemleri({ ...b, inc: 1, m: 5, mmax: 12, ek: 3 }), { kalemler: [{ name: "mo", month: "2026-12", user: 7, kind: "vg", inc: 1, max: 12 }], kaynak: "plan" });
+  assert.deepEqual(hakKalemleri({ ...b, inc: 1, m: 5, mmax: 12, ek: 3 }), { kalemler: [{ name: "mo", month: "2026-12", user: 7, kind: "vg", inc: 1, max: 12, lim: 12 }], kaynak: "plan" });
   const k = hakKalemleri({ ...b, inc: 3, m: 11, mmax: 12, ek: 5 });
   assert.equal(k.kaynak, "karma");
-  assert.deepEqual(k.kalemler, [{ name: "mo", month: "2026-12", user: 7, kind: "vg", inc: 3, max: 14 }, { name: "ek", ek: true, day: "vg_ek", key: "u:7", kind: "vge", inc: 2 }]);
+  assert.deepEqual(k.kalemler, [{ name: "mo", month: "2026-12", user: 7, kind: "vg", inc: 3, max: 14, lim: 12 }, { name: "ek", ek: true, day: "vg_ek", key: "u:7", kind: "vge", inc: 2 }]);
   assert.equal(hakKalemleri({ ...b, inc: 1, m: 338, mmax: 100, ek: 1 }).kaynak, "ek");
   assert.equal(hakKalemleri({ ...b, inc: 3, m: 12, mmax: 12, ek: 2 }), null);
   assert.deepEqual(hakKalemleri({ ...b, inc: 0, m: 99, mmax: 1, ek: 0 }), { kalemler: [], kaynak: "yok" });
@@ -258,6 +258,9 @@ test("hakKalemleri / hakIade / ayKalan: plan önce, sonra ek; karma bölme; yetm
   assert.deepEqual([ayKalan(12, 12, 3), ayKalan(100, 338, 2), ayKalan(12, 5, 0)], [3, 2, 7]);
   // demo deneme toplamı: off bu ay dışı pay, mo tavanı ek yolunda okunan değer + inc
   assert.deepEqual(hakKalemleri({ ...b, inc: 1, m: 1, off: 1, mmax: 1, ek: 2 }).kalemler[0].max, 1);
+  // lim (taşma iadesi tavanı) = mmax − off; yöneticide (sinirsiz) yok
+  assert.equal(hakKalemleri({ ...b, inc: 1, m: 1, off: 1, mmax: 4, ek: 0 }).kalemler[0].lim, 3);
+  assert.equal("lim" in hakKalemleri({ ...b, inc: 1, m: 1, mmax: 101, ek: 0, sinirsiz: true }).kalemler[0], false);
 });
 
 test("ek hak: Pro vg 12/12 + ek 3 → 3 üretim ekten (vg_ek 0, gen_month 15), 4. → 429 plan; plan kaldıkça ek düşmez", async () => {
@@ -335,4 +338,86 @@ test("yarış: plan kalan 1 + ek 1 → iki eşzamanlı üretim de geçer (biri p
   assert.deepEqual([a.status, b.status], [200, 200], JSON.stringify([a.body, b.body]));
   assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [13, 0]);
   assert.equal((await gen(s, "video", auth("pro"))).body.scope, "plan");
+});
+
+// ---------- inceleme 23.12 #1/#3: taşma iadesi (hak-ek.js EK_TASMA) ----------
+test("taşma iadesi: plan yolu A + ek yolu B eşzamanlı, A iade edilince ek birimi kaybolmaz; hangi sırayla iade edilirse edilsin başa döner", async () => {
+  for (const sira of ["A", "B"]) {
+    const s = setup(), DB = s.env.DB, day = genDay(), month = day.slice(0, 7), b = { month, uid: ID.pro, kind: "vg", mmax: 12 };
+    s.seed(ID.pro, "vg", 11); s.ekVer(ID.pro, "vg", 1);
+    const A = hakKalemleri({ ...b, inc: 1, m: 11, ek: 1 }), B = hakKalemleri({ ...b, inc: 1, m: 12, ek: 1 });
+    assert.deepEqual([A.kaynak, B.kaynak], ["plan", "ek"]);
+    assert.ok((await reserve(DB, day, A.kalemler)).ok);
+    assert.ok((await reserve(DB, day, B.kalemler)).ok);
+    assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [13, 0]);
+    const [ilk, son] = sira === "A" ? [A, B] : [B, A];
+    await DB.batch(decr(DB, day, ilk.kalemler));
+    assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [12, 1], `${sira} önce: toplam 12 + 1 ek, harcanan 12 → 1 ek kalır`);
+    await DB.batch(decr(DB, day, son.kalemler));
+    assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [11, 1], "ikisi de iade: başlangıç (11/12, ek 1)");
+  }
+});
+
+test("taşma iadesi: karma kısmi iade (hakIade) = taşma payı; ek kalemi düşen rezervasyonun geri alması ek'e hak yazmaz; yöneticide (lim yok) ek'e dokunulmaz", async () => {
+  const s = setup(), DB = s.env.DB, day = genDay(), month = day.slice(0, 7);
+  s.seed(ID.pro, "vg", 11); s.ekVer(ID.pro, "vg", 5);
+  const k = hakKalemleri({ month, uid: ID.pro, kind: "vg", inc: 3, m: 11, mmax: 12, ek: 5 });
+  assert.ok((await reserve(DB, day, k.kalemler)).ok);
+  assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [14, 3]);
+  await DB.batch(decr(DB, day, hakIade(k.kalemler, 1)));
+  assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [13, 4], "kısmi 1: ek payından");
+  await DB.batch(decr(DB, day, hakIade(k.kalemler, 2)));
+  assert.deepEqual([s.month(ID.pro, "vg"), s.ek(ID.pro, "vg")], [11, 5], "kalan 2: 1 ek + 1 plan");
+  // okunan ek 1 ama bakiye 0 (araya başka ek harcaması girdi): mo kilidi geçer, ek düşer → mo kendi artışını geri alır, ek 0 kalır
+  s.seed(ID.basic, "vg", 2); s.ekVer(ID.basic, "vg", 0);
+  const e = hakKalemleri({ month, uid: ID.basic, kind: "vg", inc: 1, m: 2, mmax: 2, ek: 1 });
+  const r = await reserve(DB, day, e.kalemler);
+  assert.deepEqual([r.ok, r.failed], [false, ["ek"]]);
+  assert.deepEqual([s.month(ID.basic, "vg"), s.ek(ID.basic, "vg")], [2, 0]);
+  // plan yolu + başka kalem düşerse (ör. u) geri alma taşma hesaplı decr ile: araya giren yoksa başa döner, ek'e hak yazılmaz
+  s.seed(ID.ent, "vg", 99); s.ekVer(ID.ent, "vg", 1);
+  s.db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, 'k-dolu', 'u', 1)").run(day);
+  const p = hakKalemleri({ month, uid: ID.ent, kind: "vg", inc: 1, m: 99, mmax: 100, ek: 1 });
+  const rr = await reserve(DB, day, [...p.kalemler, { name: "u", kind: "u", key: "k-dolu", inc: 1, max: 1 }]);
+  assert.deepEqual([rr.ok, rr.failed], [false, ["u"]]);
+  assert.deepEqual([s.month(ID.ent, "vg"), s.ek(ID.ent, "vg")], [99, 1]);
+  // yönetici: lim yok → düz düşüm, ek satırı oluşmaz
+  s.seed(ID.yon, "vg", 500);
+  const y = hakKalemleri({ month, uid: ID.yon, kind: "vg", inc: 1, m: 500, mmax: 600, ek: 0, sinirsiz: true });
+  assert.ok((await reserve(DB, day, y.kalemler)).ok);
+  await DB.batch(decr(DB, day, y.kalemler));
+  assert.deepEqual([s.month(ID.yon, "vg"), s.ek(ID.yon, "vg")], [500, null]);
+});
+
+// ---------- inceleme 23.12 #7: stok muafiyeti, yonetimMi kısa devresi ----------
+test("stok: yönetici kullanıcı başı günlük 'su' ve saatlik 'sk' tavanından muaf; IP 'st' tavanı yöneticide de 429; yönetici olmayan 'su'da 429 user", async () => {
+  const s = setup({ env: { PEXELS_API_KEY: "pk", GEN_STOCK_USER_PER_DAY: "1", GEN_STOCK_USER_PER_HOUR: "1", GEN_STOCK_IP_PER_DAY: "3" } });
+  const f = async function (url) {
+    if (this !== undefined) throw new TypeError("Illegal invocation");
+    if (String(url).startsWith("https://api.pexels.com/")) return Response.json({ photos: [], total_results: 0, page: 1, per_page: 15 });
+    throw new Error("beklenmeyen fetch " + url);
+  };
+  const ara = async (who, ip) => {
+    const req = new Request("https://forms.test/gen/stock?q=ofis", { method: "GET", headers: { authorization: auth(who).auth, "cf-connecting-ip": ip } });
+    const res = await generate(req, new URL(req.url), s.env, APP, { waitUntil: () => {} }, { fetch: f });
+    return { status: res.status, body: JSON.parse(await res.text()) };
+  };
+  for (let i = 0; i < 3; i++) assert.equal((await ara("yon", "198.51.100.1")).status, 200, `yönetici ${i + 1}. arama`);
+  const ip = await ara("yon", "198.51.100.1");
+  assert.deepEqual([ip.status, ip.body.scope], [429, "ip"], "IP tavanı (kötüye kullanım) yöneticide de geçerli");
+  assert.equal((await ara("pro", "198.51.100.2")).status, 200);
+  const u = await ara("pro", "198.51.100.2");
+  assert.deepEqual([u.status, u.body.scope], [429, "user"]);
+});
+
+test("yonetimMi: oturum satırında _yonetici varsa D1 sorgusu yok; başka kullanıcı ya da alan yoksa user_perms sorgusu", async () => {
+  const { yonetimMi } = await import("./aivideo.js");
+  let q = 0;
+  const db = { prepare: () => { q++; return { bind: () => ({ first: async () => null }) }; } };
+  assert.equal(await yonetimMi({ db, user: { id: 5, _yonetici: 1 } }, 5), true);
+  assert.equal(await yonetimMi({ db, acct: { user: { id: 5, _yonetici: 0 } } }, 5), false);
+  assert.equal(q, 0, "kısa devre: sorgu yok");
+  assert.equal(await yonetimMi({ db, user: { id: 5, _yonetici: 1 } }, 6), false);
+  assert.equal(await yonetimMi({ db, user: { id: 5 } }, 5), false);
+  assert.equal(q, 2, "başka kullanıcı / alansız oturum: user_perms sorgusu");
 });

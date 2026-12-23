@@ -127,8 +127,8 @@ async function benzerIs(c, a, v) {
       let s = null;
       try { s = r.sonuc ? JSON.parse(r.sonuc) : null; } catch {}
       if (s) {
-        const { m } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P);
-        return json({ ...s, kredi: { harcanan: 0, kalan: Math.max(0, ayTavan(a.P, m.vg, await yonetimMi(c, uid)) - m.vg) * K.birim }, charged: false, tekrar: true }, 200, origin);
+        const { m, ek } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P);  // 23.12: kalan = plan + ek hak bakiyesi
+        return json({ ...s, kredi: { harcanan: 0, kalan: ayKalan(ayTavan(a.P, m.vg, await yonetimMi(c, uid)), m.vg, ek.vg) * K.birim }, charged: false, tekrar: true }, 200, origin);
       }
       // sonuç saklanamadıysa (8 KB üstü) plan yeniden çağrılır: aynı gün aynı çocukta önbellek isabeti ücretsizdir (avy/avb)
       tamamdi = true;
@@ -393,10 +393,13 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
       if (!Number((await bayatDevral(db, uid, proje, r)).meta?.changes)) return fail("isleniyor", 409, origin);
       // ölen işin kredisi (mo) ve proje başına iş işareti (avg) geri; günlük sayaçlar (avgd/avip) kalır.
       // Sınır: işçi reserve ile "vg" yazımı arasında öldüyse vg 0'dır, iade edilemez (avg o gün bu çocuğu kilitler; ertesi gün yeni kimlik).
-      const eskiVg = Number(r.vg) || 0, rd = typeof r.day === "string" && r.day ? r.day : day;
+      // 23.12 (inceleme #3): lim ile iade taşmayı ek hak bakiyesine çevirir (hak-ek.js EK_TASMA; satır ek payını tutmasa da kayıp yok).
+      // Başka ayın satırında off bilinmez → lim = plan sınırı (en çok az iade; fazladan hak yazılmaz). Yöneticide lim yok.
+      const eskiVg = Number(r.vg) || 0, rd = typeof r.day === "string" && r.day ? r.day : day, rAy = rd.slice(0, 7);
       if (eskiVg > 0) {
         const gK0 = await keyOf(env, rd, "avg", `${uid}|${proje}`);
-        await db.batch(decr(db, rd, [{ month: rd.slice(0, 7), user: uid, kind: "vg", inc: eskiVg }, { kind: "avg", key: gK0, inc: 1 }]));
+        const lim = yon ? {} : { lim: mmax - (rAy === month ? off.vg : 0) };
+        await db.batch(decr(db, rd, [{ month: rAy, user: uid, kind: "vg", inc: eskiVg, ...lim }, { kind: "avg", key: gK0, inc: 1 }]));
       }
     } else if (r?.durum !== "hata") return fail("isleniyor", 409, origin);
     else {
@@ -411,7 +414,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   if (!(await turnstile(env, c.io.fetch, body.ts, ip))) { await satirSil(); return fail("bot", 403, origin); }
   // 6) kredi + günlük sınırlar
   const [gK, gdK, ipK] = await Promise.all([keyOf(env, day, "avg", `${uid}|${proje}`), keyOf(env, day, "avgd", uid), keyOf(env, day, "avip", ipPrefix(ip))]);
-  const hk = hakKalemleri({ month, uid, kind: "vg", inc: K.vg_gel, m: m.vg, off: off.vg, mmax, ek: ek.vg });
+  const hk = hakKalemleri({ month, uid, kind: "vg", inc: K.vg_gel, m: m.vg, off: off.vg, mmax, ek: ek.vg, sinirsiz: yon });
   if (!hk) { await satirSil(); return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: K.vg_gel * K.birim, kalan_kredi: ayKalan(mmax, m.vg, ek.vg) * K.birim }); }
   const it = {
     mo: hk.kalemler[0],

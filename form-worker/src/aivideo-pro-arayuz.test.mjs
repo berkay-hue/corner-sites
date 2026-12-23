@@ -26,7 +26,8 @@ test("quota: yönetim hesabı (B) aivideo_pro alır; biçim sırası #49, beta =
   assert.equal(r.body.ok, true);
   assert.ok(r.body.aivideo, "standart AI Video alanları korunur");
   const p = r.body.aivideo_pro;
-  assert.deepEqual(p, { bicim: [...PRO_BICIM], beta: ["burc_izgara", "ilk_ne_gordun", "test"], sure_sn: [...PRO_SURE_SN], tur_max: 4, gunluk: 10, hak: 0 });
+  // 23.12: yönetim hesabında kullanıcı başı günlük Pro adedi yok (rezervAl SINIRSIZ) → gunluk null + sinirsiz (yalnız gösterim)
+  assert.deepEqual(p, { bicim: [...PRO_BICIM], beta: ["burc_izgara", "ilk_ne_gordun", "test"], sure_sn: [...PRO_SURE_SN], tur_max: 4, gunluk: null, hak: 0, sinirsiz: true });
   assert.equal(p.bicim[0], "ikili_sec");
 });
 
@@ -49,7 +50,10 @@ test("quota: tur_max ve gunluk sunucu ayarından", async () => {
   const db = freshDb();
   const r = await quota(db, "B", { AIVIDEO_F18: F18({ acik: "", tur: 2, gunluk: 3 }) });
   assert.equal(r.body.aivideo_pro.tur_max, 2);
-  assert.equal(r.body.aivideo_pro.gunluk, 3);
+  assert.deepEqual([r.body.aivideo_pro.gunluk, r.body.aivideo_pro.sinirsiz], [null, true], "yönetim: günlük ayar gösterilmez");
+  // yönetici olmayan (Pro herkese açık "1"): sunucu ayarı aynen, sinirsiz yok
+  const p = await quota(db, "P", { AIVIDEO_F18: F18({ acik: "1", tur: 2, gunluk: 3 }) });
+  assert.deepEqual([p.body.aivideo_pro?.gunluk, "sinirsiz" in (p.body.aivideo_pro || {})], [3, false]);
 });
 
 // ---- metinler ----

@@ -47,7 +47,7 @@ import { siteConf } from "./sites.js";
 // K1 Kütüphane: bekleyen (yüklenmemiş) varlık temizliği genCleanup sonunda (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
 import { varlikCleanup, kutuphaneListe, kutuphaneBlok, kutuphaneSema, varlikIdSuz } from "./varlik.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK, SINIRSIZ } from "./plans.js";
-import { EK_DUS, EK_IADE, EK_GUN, ekKey, hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
+import { EK_DUS, EK_IADE, EK_TASMA, tasmaBind, EK_GUN, ekKey, hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
 
 export const genEnabled = env => env?.GEN_ENABLED === "1" && Boolean(env.ANTHROPIC_API_KEY && env.GEN_SALT && env.TURNSTILE_SECRET);
 
@@ -159,12 +159,22 @@ export async function reserve(db, day, items) {
   items.forEach((i, x) => { const row = res[x]?.results?.[0]; if (row) n[i.name] = Number(row.n); else failed.push(i.name); });
   if (failed.length) {
     const back = items.filter(i => n[i.name] !== undefined);
-    if (back.length) await db.batch(back.map(i => down(db, day, i)));
+    // 23.12: ek kalemi düştüyse (bakiye yetmedi) mo yalnız kendi artışını geri alır (taşma iadesi ek'e karşılıksız hak yazardı);
+    // öbür durumlarda iade decr ile (plan yolu mo da taşmayı ek'e çevirir: araya giren ek yolu üretimi birim kaybettirmez)
+    const ekDustu = items.some(i => i.ek && failed.includes(i.name));
+    if (back.length) await db.batch(ekDustu ? back.map(i => down(db, day, i)) : decr(db, day, back));
   }
   return { ok: !failed.length, n, failed };
 }
 
-const decr = (db, day, items) => items.map(i => down(db, day, i));
+// İade deyimleri. 23.12 (inceleme #1/#3): lim'li aylık kalem (hak-ek.js hakKalemleri) önce taşma payını ek bakiyeye çevirir
+// (EK_TASMA, M_DECR'den önce, aynı batch); listede aynı kullanıcı + türün lim'li mo kalemi varsa ek kalemi atlanır (pay
+// EK_TASMA'dan gelir, çift sayılmaz). lim'siz kalemler (eski çağıranlar, yönetici) aynen.
+const limli = i => Boolean(i.month) && i.lim !== undefined;
+const decr = (db, day, items) => items.flatMap(i => {
+  if (i.ek && items.some(x => limli(x) && ekKey(x.user) === i.key && EK_GUN[x.kind] === i.day)) return [];
+  return limli(i) ? [tasmaBind(db.prepare(EK_TASMA), i), down(db, day, i)] : [down(db, day, i)];
+});
 
 const noTable = e => /no such table/i.test(e?.message || "");
 
@@ -756,7 +766,7 @@ async function producePlan(c, v, req, post, save, a) {
   // tek ücretsiz tekrar hakkı. Tekrar aylık hak ve kullanıcı günlük tavanından düşmez, global'den (ve demo alt tavanından) düşer.
   // 23.12 aylık hak kalemleri (hak-ek.js): önce plan hakkı, bitince ek bakiye; ikisi de yetmezse "plan"
   const retry = n.rid === 1;
-  const hakK = () => hakKalemleri({ month, uid, kind: mk, inc: 1, m: m[mk], off: off[mk], mmax, ek: ek[mk] });
+  const hakK = () => hakKalemleri({ month, uid, kind: mk, inc: 1, m: m[mk], off: off[mk], mmax, ek: ek[mk], sinirsiz: P.yonetici === true });
   let hk = retry ? { kalemler: [] } : hakK();
   const full = !retry && !hk ? "plan" : !retry && n.u + 1 > U ? "user"
     : n.all + GEN_UNITS > L.cap || (dK && n.demo + GEN_UNITS > dmax) ? "global" : null;
@@ -962,10 +972,13 @@ async function refinePlan(c, v, a) {
 // F19-9: Pro kartının sunucu bilgisi. Biçim sırası plan #49 (PRO_BICIM); beta listesi biçim üst verisinden (F19-11: PRO_BICIM_BETA =
 // burç ızgarası, ilk ne gördün, test). Pro AI Video hakkından düşmez,
 // kullanıcı başı günlük Pro işi sınırı (gunluk) ve tur üst sınırı sunucu ayarından gelir; istemci bunları göndermez, yalnız gösterir.
-function proBilgi(env) {
+// 23.12 yon (P.yonetici): yöneticide kullanıcı başı günlük Pro iş adedi yok (aivideo-pro.js rezervAl SINIRSIZ) → gunluk null + sinirsiz
+// (yalnız gösterim; Viral bayrağı/kilitli ve USD havuzu aynen)
+function proBilgi(env, yon = false) {
   const p = proAyar(env);
   if (!p) return null;
-  return { bicim: [...PRO_BICIM], beta: [...PRO_BICIM_BETA], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p), gunluk: Math.floor(sayiAyar(p.gunluk, PRO_VARSAYILAN.gunluk)), hak: 0 };
+  return { bicim: [...PRO_BICIM], beta: [...PRO_BICIM_BETA], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p),
+    gunluk: yon ? null : Math.floor(sayiAyar(p.gunluk, PRO_VARSAYILAN.gunluk)), hak: 0, ...(yon && { sinirsiz: true }) };
 }
 
 async function quotaRoute(c) {
@@ -990,7 +1003,7 @@ async function quotaRoute(c) {
       // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede
       const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40), ek);
       // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
-      const pro = av && (await proGorunur(c)) ? proBilgi(env) : null;
+      const pro = av && (await proGorunur(c)) ? proBilgi(env, a.P.yonetici === true) : null;
       // K1 Kütüphane / E1a Editör: { kutuphane|editor: true|false } yalnız GET /app/varlik|editor uç listesinde olan sitede; true =
       // KULLANILABİLİR (bayrak AIVIDEO_F18 + S fazı plan, f18PlanDurum "acik"). Bayrak "1" iken planda yoksa (demo/basic) ek olarak
       // { kutuphane_kilit|editor_kilit: true } (istemci menüde görür, sayfada "Pro'da var" gösterir); kapalı bayrakta alan yok.

@@ -359,6 +359,45 @@ test("run: geçersiz rid 400; aylık kota doluysa 402 quota", async t => {
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 0);
 });
 
+// ---- 23.12 ek hak bakiyesi (hak-ek.js; inceleme #1/#7): plan hakkı bitince ek'ten (charged 2), iade taşma hesabıyla ----
+const ekLb = db => db.prepare("SELECT n FROM gen_usage WHERE day = 'lb_ek' AND key = 'u:1'").get()?.n ?? null;
+test("ek hak: lb 40/40 + ek 1 → run 200 (charged 2, ek 0); üretim hatasında ek geri gelir; ek yokken 402", async t => {
+  stubProviders(t);
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const month = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
+  db.prepare("INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, 1, 'lb', 40)").run(month);
+  db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES ('lb_ek', 'u:1', 'lbe', 1)").run();
+  const r = await call("POST", `/app/cms/${s.id}/run`, { body: { rid: RID } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(db.prepare("SELECT charged FROM cms_posts WHERE id = ?").get(r.body.post.id).charged, 2);
+  assert.deepEqual([counters(db).lb, ekLb(db)], [41, 0]);
+  const out = await cmsTick(env, async () => LLM_FAIL(), { log: () => {} });
+  assert.equal(out.produce_failed, 1, JSON.stringify(out));
+  assert.deepEqual([counters(db).lb, ekLb(db)], [40, 1], "iade: ek geri, gen_month geri");
+  await cmsTick(env, async () => LLM_FAIL(), { log: () => {} });
+  assert.deepEqual([counters(db).lb, ekLb(db)], [40, 1], "iade tekrarlanmaz");
+  db.prepare("UPDATE gen_usage SET n = 0 WHERE day = 'lb_ek'").run();
+  const q = await call("POST", `/app/cms/${s.id}/run`, { body: { rid: RID2 } });
+  assert.deepEqual([q.status, q.body.error], [402, "quota"]);
+});
+
+test("ek hak yarışı: plan yolundan ayrılan yazı (charged 1), araya ek yolundan üretim girmişken iade edilince ek birimi kaybolmaz", async t => {
+  stubProviders(t);
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const month = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
+  db.prepare("INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, 1, 'lb', 39)").run(month);
+  db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES ('lb_ek', 'u:1', 'lbe', 1)").run();
+  const r = await call("POST", `/app/cms/${s.id}/run`, { body: { rid: RID } });
+  assert.equal(db.prepare("SELECT charged FROM cms_posts WHERE id = ?").get(r.body.post.id).charged, 1);
+  // araya ek yolundan bir LinkedIn üretimi (gen_month 40 → 41, ek 1 → 0)
+  db.prepare("UPDATE gen_month SET n = n + 1 WHERE month = ? AND user_id = 1 AND kind = 'lb'").run(month);
+  db.prepare("UPDATE gen_usage SET n = n - 1 WHERE day = 'lb_ek' AND key = 'u:1'").run();
+  await cmsTick(env, async () => LLM_FAIL(), { log: () => {} });
+  assert.deepEqual([counters(db).lb, ekLb(db)], [40, 1], "toplam 40 + 1 ek, harcanan 40 → 1 ek kalır");
+});
+
 // ---- "Şimdi bir yazı yaz" (25.11): site başına günde 1 elle tetik, aktif olmayan sitede 409, takvim bozulmaz ----
 const RID2 = "223e4567-e89b-42d3-a456-426614174001", RID3 = "323e4567-e89b-42d3-a456-426614174002";
 const cmN = db => db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM gen_usage WHERE kind = 'cm'").get().n;

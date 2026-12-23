@@ -7,8 +7,8 @@
 import { PROVIDERS, UNSUPPORTED, ERROR_HELP, slugify, escHtml } from "./cms-providers.js";
 import { encrypt, decrypt, redirectUri, returnBase } from "./oauth.js";
 import { planLimits, PLANS, CMS_FREQS, SINIRSIZ, YONETICI_SUTUN } from "./plans.js";
-import { hakKalemleri, EK_IADE, EK_GUN, EK_KIND, ekKey } from "./hak-ek.js";
-import { genDay, resetAt, genEnabled, keyOf, ipPrefix, reserve, DECR, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts } from "./generate.js";
+import { hakKalemleri, EK_GUN, EK_KIND, ekKey } from "./hak-ek.js";
+import { genDay, resetAt, genEnabled, keyOf, ipPrefix, reserve, decr, DECR, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts } from "./generate.js";
 import { TONES, SECTORS, STUDIO_MAX } from "./gen-prompt.js";
 import { makeLlm, LlmError } from "./llm.js";
 import { kaydet, faturali } from "./llm-usage.js";
@@ -309,22 +309,27 @@ async function lbCap(db, user, P, month) {
 }
 // 23.12 aylık blog hakkı rezervi: önce plan hakkı (lbCap; demo dışı planlarda sorgusuz), plan dolu ve öbür kalemler geçtiyse ek hak
 // bakiyesi (hak-ek.js; planCounts tek sorgu). Yönetici (P.yonetici) linkedin_blog SINIRSIZ → hep plan yolu. Deneme bittiyse ek de
-// kullanılamaz (ended). → { r, ek, ended?, items } (ek true → cms_posts.charged = 2; refundBatch ek bakiyeyi de geri verir)
+// kullanılamaz (ended). → { r, ek, ended?, items } (ek true → cms_posts.charged = 2, bilgi amaçlı; iade refundBatch taşma hesabıyla)
+// mo kalemi lim taşır (yönetici hariç): aynı istekteki geri alma generate.js decr ile taşmayı ek bakiyeye çevirir (hak-ek.js EK_TASMA).
 async function lbRezerv(db, user, P, month, day, diger) {
   const cap = await lbCap(db, user, P, month);
   if (cap.ended) return { r: { ok: false, failed: ["mo"] }, ek: false, ended: true, items: [] };
-  const mo = cap.max === null ? null : { name: "mo", month, user: user.id, kind: "lb", inc: 1, max: cap.max };
+  const mo = cap.max === null ? null : { name: "mo", month, user: user.id, kind: "lb", inc: 1, max: cap.max, ...(!P.yonetici && { lim: cap.max }) };
   let items = mo ? [mo, ...diger] : [];
   let r = mo ? await reserve(db, day, items) : { ok: false, failed: ["mo"] };
   if (r.ok || r.failed.length !== 1 || r.failed[0] !== "mo") return { r, ek: false, items };
   const pc = await planCounts(db, month, user.id, user, P);
-  const hk = hakKalemleri({ month, uid: user.id, kind: "lb", inc: 1, m: pc.m.lb, off: pc.off.lb, mmax: P.linkedin_blog, ek: pc.ek.lb });
+  const hk = hakKalemleri({ month, uid: user.id, kind: "lb", inc: 1, m: pc.m.lb, off: pc.off.lb, mmax: P.linkedin_blog, ek: pc.ek.lb, sinirsiz: P.yonetici === true });
   if (!hk) return { r, ek: false, items };
   items = [...hk.kalemler, ...diger];
   r = await reserve(db, day, items);
   return { r: r.ok || !r.failed.includes("ek") ? r : { ...r, failed: [...r.failed, "mo"] }, ek: hk.kaynak !== "plan", items };
 }
-const ekGeri = (db, uid) => db.prepare(EK_IADE).bind(EK_GUN.lb, ekKey(uid), EK_KIND.lb, 1);
+// Cron/oturumsuz kullanıcı okuması (_yonetici dahil, plans.js YONETICI_SUTUN); user_perms yoksa sütunsuz
+async function kullaniciOku(db, id) {
+  try { return await db.prepare(`SELECT u.*, ${YONETICI_SUTUN} FROM users u WHERE u.id = ?`).bind(id).first(); }
+  catch (e) { if (!NO_TABLE.test(String(e?.message || ""))) throw e; return db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first(); }
+}
 const userPosts = c => c.env.DB.prepare(
   "SELECT p.* FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.user_id = ? AND s.site = ? ORDER BY p.created_at DESC, p.id DESC LIMIT ?",
 ).bind(c.user.id, c.site, LIST_POSTS).all();
@@ -466,11 +471,7 @@ async function run(c, id) {
   ).bind(s.id, uid, slot, s.auto_publish ? "publish" : "draft", lr.ek ? 2 : 1, month, day).first();
   if (row) return ok(c, { post: postOut(row) });
   // Eşzamanlı aynı rid, iki rezervasyon da geçtiyse (ör. öteki isteğin hakkı arada iade edildi): öteki ekledi; bu rezervasyonu geri al
-  await env.DB.batch([
-    env.DB.prepare("UPDATE gen_month SET n = MAX(0, n - 1) WHERE month = ? AND user_id = ? AND kind = 'lb'").bind(month, uid),
-    ...diger.map(i => env.DB.prepare("UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ?").bind(day, i.key)),
-    ...(lr.ek ? [ekGeri(env.DB, uid)] : []),
-  ]);
+  await env.DB.batch(decr(env.DB, day, lr.items));  // 23.12: taşma iadeli (hak-ek.js EK_TASMA; ek kalemi ayrıca iade edilmez)
   const again = await env.DB.prepare("SELECT * FROM cms_posts WHERE cms_site_id = ? AND slot = ?").bind(s.id, slot).first();
   return ok(c, { post: postOut(again) });
 }
@@ -564,7 +565,7 @@ async function edit(c, id) {
 async function skip(c, id) {
   const p = await ownPost(c, id);
   if (p.state === "uretiliyor") {
-    const br = await refundBatch(c.env, p, "iptal", "skipped", { manual: false }); // tetik→atla döngüsü bedava üretim olmasın
+    const br = await refundBatch(c.env, p, "iptal", "skipped", { manual: false, P: planLimits(c.user) }); // tetik→atla döngüsü bedava üretim olmasın
     if (!(Number(br?.[br.length - 1]?.meta?.changes) > 0)) bad("state");
     return ok(c, { post: postOut({ ...p, state: "iptal", last_error: "skipped" }) });
   }
@@ -826,19 +827,25 @@ const styleFrom = samples => { const a = jsonOr(samples, []); return (Array.isAr
 
 // İade: aylık (lb) + günlük kullanıcı (u) sayacı; elle tetikte (slot manual:…) günlük tetik hakları (site cm + kullanıcı cu) da. Atomik ve
 // idempotent: sayaç yalnız satır hâlâ charged=1 ve 'uretiliyor' iken düşer, aynı batch satırı charged=0 + son duruma çeker.
-// 23.12: charged = 2 → hak ek bakiyeden düşmüştü (lbRezerv); aynı batch ek bakiyeyi de 1 geri verir (satır charged 2 iken).
-async function refundBatch(env, p, state, err, { manual: withManual = true } = {}) {
+// 23.12 (inceleme #1): charged 1 (plan yolu) ya da 2 (ek yolu) fark etmez: gen_month 'lb' satırı plan tavanının (lim = planın aylık
+// blog hakkı) üstündeyse taşan 1 birim ek bakiyeye döner (hak-ek.js EK_TASMA kalıbı, gen_month düşümünden önce, aynı batch). Böylece
+// plan yolundan ayrılmış bir yazı, araya ek yolundan bir yazı girmişken iade edilince ek hak kaybolmaz; ek yolunun iadesi çift
+// sayılmaz. P (planLimits) verilmezse kullanıcı okunur (yalnız iade yolu); yönetici ya da plan yoksa taşma deyimi yok.
+async function refundBatch(env, p, state, err, { manual: withManual = true, P } = {}) {
   const db = env.DB, ukey = await keyOf(env, p.day, "u", p.user_id), still = "EXISTS (SELECT 1 FROM cms_posts WHERE id = ? AND charged IN (1, 2) AND state = 'uretiliyor')";
+  if (P === undefined) { const u = await kullaniciOku(db, p.user_id); P = u ? planLimits(u) : null; }
+  const lim = P && !P.yonetici && Number.isFinite(P.linkedin_blog) ? P.linkedin_blog : null;
   const manual = withManual && String(p.slot || "").startsWith("manual:") ? [
     db.prepare(`UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ? AND ${still}`).bind(p.day, await manualKey(env, p.day, p.cms_site_id), p.id),
     db.prepare(`UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ? AND ${still}`).bind(p.day, await manualUserKey(env, p.day, p.user_id), p.id),
   ] : [];
   return db.batch([
+    ...(lim === null ? [] : [db.prepare(`INSERT INTO gen_usage (day, key, kind, n) SELECT ?, ?, ?, MIN(1, n - ?) FROM gen_month
+      WHERE month = ? AND user_id = ? AND kind = 'lb' AND n > ? AND ${still} ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + excluded.n`)
+      .bind(EK_GUN.lb, ekKey(p.user_id), EK_KIND.lb, lim, p.month, p.user_id, lim, p.id)]),
     db.prepare(`UPDATE gen_month SET n = MAX(0, n - 1) WHERE month = ? AND user_id = ? AND kind = 'lb' AND ${still}`).bind(p.month, p.user_id, p.id),
     db.prepare(`UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ? AND ${still}`).bind(p.day, ukey, p.id),
     ...manual,
-    db.prepare(`INSERT INTO gen_usage (day, key, kind, n) SELECT ?, ?, ?, 1 WHERE EXISTS (SELECT 1 FROM cms_posts WHERE id = ? AND charged = 2 AND state = 'uretiliyor')
-      ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + 1`).bind(EK_GUN.lb, ekKey(p.user_id), EK_KIND.lb, p.id),
     db.prepare("UPDATE cms_posts SET charged = 0, state = ?, last_error = ?, lease_until = NULL, updated_at = datetime('now') WHERE id = ? AND state = 'uretiliyor'")
       .bind(state, err, p.id),
   ]);
@@ -994,7 +1001,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
       "SELECT p.id, p.user_id, p.cms_site_id, p.slot, p.month, p.day FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.state = 'uretiliyor' AND s.state = 'kaldirildi' LIMIT ?",
     ).bind(CANCEL_PER_TICK).all();
     for (const p of results || []) {
-      if (!take(3)) break;
+      if (!take(4)) break;  // 23.12: + kullanıcı okuması (refundBatch taşma iadesi için plan)
       await refundBatch(env, p, "iptal", "site_removed");
       out.cancelled++;
     }
@@ -1081,9 +1088,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
       // Slot önden alındığı için sıradaki slot slotun kendisinden sonra aranır (now'dan değil; yoksa aynı slot tekrar gelir)
       const slot = s.next_run_at, sm = slotMs(slot), next = nextRunAt(jsonOr(s.days, []), Number(s.hour), Number.isFinite(sm) ? Math.max(sm, now()) : now());
       // 23.12: _yonetici (plans.js YONETICI_SUTUN) → planLimits yönetici muafiyeti; user_perms yoksa sütunsuz
-      let user;
-      try { user = await db.prepare(`SELECT u.*, ${YONETICI_SUTUN} FROM users u WHERE u.id = ?`).bind(s.user_id).first(); }
-      catch (e) { if (!NO_TABLE.test(String(e?.message || ""))) throw e; user = await db.prepare("SELECT * FROM users WHERE id = ?").bind(s.user_id).first(); }
+      const user = await kullaniciOku(db, s.user_id);
       const P = user ? planLimits(user) : null;
       // Plan düştü: blog otomatiği yok (cms_sites 0 → plan_required) ya da site sıklığı > planın cms_per_week (plan_frequency).
       // Bu slotta üretim yok, site duraklatılır (istemci last_error'u açıklar)
@@ -1116,11 +1121,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
              ON CONFLICT(cms_site_id, slot) DO NOTHING RETURNING id`,
           ).bind(s.id, s.user_id, slot, mode, lr.ek ? 2 : 1, month, day, t).first();
           if (row) out.scheduled++;
-          else await db.batch([ // slot zaten var (önceki tik yarıda kaldı): bu rezervasyonu geri al
-            db.prepare("UPDATE gen_month SET n = MAX(0, n - 1) WHERE month = ? AND user_id = ? AND kind = 'lb'").bind(month, s.user_id),
-            db.prepare("UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ?").bind(day, ukey),
-            ...(lr.ek ? [ekGeri(db, s.user_id)] : []),
-          ]);
+          else await db.batch(decr(db, day, lr.items)); // slot zaten var (önceki tik yarıda kaldı): bu rezervasyonu geri al (taşma iadeli)
         }
       }
       // Ayar bu arada değiştiyse (next_run_at farklı) onunkini koru
@@ -1143,8 +1144,9 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
            AND state = 'uretiliyor' AND (lease_until IS NULL OR lease_until < ?) RETURNING *`,
       ).bind(lease(), t, t, t).first();
       if (!p) return;
+      let Pu; // kullanıcı okununca planLimits (iade taşma hesabı; okunmadan önceki hatada refundBatch kendisi okur)
       const produceErr = async e => { // iade + basarisiz; yazı satırı gerçekten değiştiyse bildirim
-        const br = await refundBatch(env, p, "basarisiz", e);
+        const br = await refundBatch(env, p, "basarisiz", e, { P: Pu });
         out.produce_failed++;
         if (changed(br?.[br.length - 1])) note({ kind: "produce_err", post_id: p.id, user_id: p.user_id, site_id: p.cms_site_id, title: p.title, err: e });
       };
@@ -1154,8 +1156,9 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
       let voice = null;
       try { voice = await db.prepare("SELECT sector, samples FROM brand_voice WHERE user_id = ? AND site = ?").bind(s.user_id, s.site).first(); }
       catch (e) { if (!NO_TABLE.test(String(e?.message || ""))) throw e; }
-      const user = await db.prepare("SELECT * FROM users WHERE id = ?").bind(s.user_id).first();
+      const user = await kullaniciOku(db, s.user_id);  // 23.12 _yonetici dahil (planLimits yönetici muafiyeti)
       const P = user ? planLimits(user) : null;
+      Pu = P;
       const { results: prev } = await db.prepare("SELECT title FROM cms_posts WHERE cms_site_id = ? AND title IS NOT NULL ORDER BY id DESC LIMIT ?")
         .bind(s.id, AVOID_TITLES).all();
       const lang = s.lang === "en" ? "en" : "tr", topics = jsonOr(s.topics, []), queued = Array.isArray(topics) && topics.length ? str(topics[0]) : "";

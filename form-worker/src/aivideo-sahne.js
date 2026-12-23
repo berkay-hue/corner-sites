@@ -8,7 +8,7 @@
 // Kütüphane: müşteri metni taşımayan (denetle → aday) ve istemcide çizilebilen kod aday olarak kaydedilir; başka kullanıcılara yalnız
 // yönetim 'onayli' yaptıktan sonra verilir. Çizim hatası çoğalan (en az 3 ayrı kullanıcı) onaylı kod kendiliğinden gizlenir.
 
-import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
+import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip, ONB_1SA, kabukAdlar } from "./aivideo-sahne-istem.js";
@@ -371,7 +371,8 @@ export function iadeSinir(K, tur) {
 // Hiçbir özel sahne çizilemediyse farkı bir kez iade et. → iade edilen kredi (0 = yok)
 // F11b: ozel_plan = 0 iken iade YOK (F11'de koşul boş atamada yanlışlıkla doğruydu). Tek istisna, plan() içindeki boş atama yolu
 // ({ bos: true }): yaratıcı plan özel sahne atayamadıysa fark F11'deki gibi hemen iade edilir.
-export async function iadeKontrol(c, uid, proje, { bos = false } = {}) {
+// 23.12 lim (planın aylık vg sınırı; yöneticide yok): iade generate.js decr ile taşmayı ek hak bakiyesine çevirir (hak-ek.js EK_TASMA)
+export async function iadeKontrol(c, uid, proje, { bos = false, lim } = {}) {
   const K = krediAyar(c.env), r = await sonSatir(c.db, uid, proje);
   if (!r || r.iade || r.ozel_ok > 0 || r.ozel_hata < r.ozel_plan) return 0;
   if (r.ozel_plan <= 0 && !bos) return 0;
@@ -380,7 +381,7 @@ export async function iadeKontrol(c, uid, proje, { bos = false } = {}) {
   const u = await c.db.prepare(`UPDATE aivideo_yaratici SET iade = 1, vg = vg - ? WHERE user_id = ? AND proje_id = ? AND day = ? AND iade = 0 AND vg = ?
     AND ozel_ok = 0 AND ozel_hata >= ozel_plan`).bind(miktar, uid, proje, r.day, r.vg).run();
   if (!u.meta?.changes) return 0;
-  if (miktar > 0) await c.db.prepare(M_DECR).bind(miktar, r.day.slice(0, 7), uid, "vg").run();
+  if (miktar > 0) await c.db.batch(decr(c.db, r.day, [{ month: r.day.slice(0, 7), user: uid, kind: "vg", inc: miktar, ...(Number.isFinite(lim) && { lim }) }]));
   return miktar * K.birim;
 }
 
@@ -433,9 +434,9 @@ async function kullaniciSahneUsd(db, day, uid) {
   return Number((await db.prepare(KULLANICI_SAHNE_SQL).bind(day, uid).first())?.musd) || 0;
 }
 
-async function hataSay(c, uid, proje, r) {
+async function hataSay(c, uid, proje, r, lim) {
   await c.db.prepare("UPDATE aivideo_yaratici SET ozel_hata = ozel_hata + 1 WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, r.day).run();
-  return iadeKontrol(c, uid, proje);
+  return iadeKontrol(c, uid, proje, { lim });
 }
 
 // F11b: gorsel_dil (atama kartı) + kod_hash (sha256 hex) yazılır; 0040 yoksa F11 INSERT'üne düşer.
@@ -704,7 +705,7 @@ export async function sahne(c, a) {
   // F11c §2.5: hataSay yalnız sahnenin bu plan turundaki İLK kesin hatasında ('avsh' max 1): ozel_hata = kesin başarısız AYRI sahne sayısı,
   // N=14'te 7 sahne × 2 deneme erken iade etmez. Kesin: son deneme hatası, tavan/kullanici_tavan/limit/faturasız, aynı sahnede ikinci meşgul.
   // F12-7f 2E: kabuk tekrarında sahnenin çizilmiş kodu durur; tekrarın hatası kesin hata değildir (hataSay/iade yok)
-  const kesin = async () => kabukTekrar ? 0 : (await reserve(db, r.day, [{ name: "h", kind: "avsh", key: hK, inc: 1, max: 1 }])).ok ? hataSay(c, uid, proje, r) : 0;
+  const kesin = async () => kabukTekrar ? 0 : (await reserve(db, r.day, [{ name: "h", kind: "avsh", key: hK, inc: 1, max: 1 }])).ok ? hataSay(c, uid, proje, r, a.P?.yonetici ? undefined : a.P?.video_gorsel) : 0;
   const iadeAlan = iade => iade ? { iade: { kredi: iade } } : {};
   // [D#11] ozel_ok yalnız sahnenin bu plan turundaki İLK kodunda artar (kodKaydet'ten önce bakılır)
   const ilkKod = async () => !(await db.prepare("SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND created_at >= ? LIMIT 1")

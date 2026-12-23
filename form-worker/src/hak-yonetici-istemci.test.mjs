@@ -95,7 +95,7 @@ test("aivideo-viral.js sinirsizMi: yalnız kilitsiz + sinirsiz; yöneticide pake
   assert.equal(AV.gosterilsinMi(q({ dahil_kalan: 0, paket_kalan: 0, sinirsiz: true })), false, "yöneticiye satın alma kartı yok");
   assert.equal(AV.gosterilsinMi(q({ dahil_kalan: 0, paket_kalan: 0 })), true, "yönetici olmayan aynen");
   const src = oku("assets/aivideo-viral.js");
-  assert.ok(src.includes("'Viral: unlimited · admin' : 'Viral: sınırsız · yönetici'"));
+  assert.ok(src.includes("'Viral: Unlimited · admin' : 'Viral: Sınırsız · yönetici'"));
 });
 
 /* ---- smc-admin.js: hücre metni (işlevler dosyadan çıkarılıp çalıştırılır) ---- */
@@ -133,7 +133,7 @@ test("smc-admin.js 'Hak ekle': düğme sözleşmesi, uçlar, doğrulama 1..1000,
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty|removeProperty)/.test(ADM), "HTML dizgisi / satır içi stil yok");
 });
 
-test("admin.html #dlg-hak: kit dialog, ck-seg radyo grubu, 16 px kutu (min 1 max 1000), hızlı +10/+50/+100, aria-live not, role=alert hata, btn-ana birincil, btn-tehlike sıfırla; 'Ek haklar' bölümü", () => {
+test("admin.html #dlg-hak: kit dialog, ck-seg radyo grubu, 16 px kutu (min 1 max 1000, hata describedby), hızlı +10/+50/+100, aria-live not, role=alert hata, btn-ana birincil, çizgi sıfırla, deneme bitti uyarısı; 'Ek haklar' bölümü", () => {
   const h = oku("hesap/admin.html");
   const i = h.indexOf('<dialog class="ck-modal ck-diyalog adm-dlg" id="dlg-hak" aria-labelledby="hak-baslik">'), j = h.indexOf("</dialog>", i);
   assert.ok(i > 0 && j > i);
@@ -141,17 +141,27 @@ test("admin.html #dlg-hak: kit dialog, ck-seg radyo grubu, 16 px kutu (min 1 max
   assert.ok(D.includes('<div class="ck-seg ck-seg--tam ad-hak-tur" role="radiogroup" aria-labelledby="hak-tur-etiket" id="hak-tur">'));
   assert.ok(D.includes('<button type="button" role="radio" aria-checked="true" data-deger="vg">Kısa video ve görsel</button>'));
   assert.ok(D.includes('<button type="button" role="radio" aria-checked="false" data-deger="lb">LinkedIn ve blog</button>'));
-  assert.ok(D.includes('<input class="kutu" id="hak-n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-describedby="hak-not">'));
+  assert.ok(D.includes('<input class="kutu" id="hak-n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-describedby="hak-not hak-hata">'));
   for (const n of [10, 50, 100]) assert.ok(D.includes(`data-hak-n="${n}">+${n}</button>`));
   assert.ok(D.includes('<p class="ince" id="hak-not" aria-live="polite"></p>'));
   assert.ok(D.includes('<p class="ad-hata" id="hak-hata" role="alert"></p>'));
   assert.ok(D.includes('<button type="submit" class="btn btn-ana" data-birincil>Hak ekle</button>'));
-  assert.ok(D.includes('<button type="button" class="btn btn-tehlike btn-kucuk" id="hak-sifir">Ek bakiyeyi sıfırla</button>'));
+  // inceleme UX #8: sıfırlama dolu kırmızı değil (çizgi, tehlike rengi yalnız metinde)
+  assert.ok(D.includes('<button type="button" class="btn btn-cizgi btn-kucuk ad-hak-sifir-btn" id="hak-sifir">Ek bakiyeyi sıfırla</button>'));
+  assert.ok(!D.includes("btn-tehlike"));
+  // inceleme UX #3: deneme bitmiş demo için uyarı + Planı değiştir (kit ck-uyari, role=status)
+  assert.ok(D.includes('<div class="ck-uyari ck-uyari--uyari" id="hak-deneme" role="status" hidden>'));
+  assert.ok(D.includes('Ek hak, plan değişene kadar kullanılamaz. Önce planı değiştir.'));
+  assert.ok(D.includes('<button type="button" class="btn btn-cizgi btn-kucuk" id="hak-plan">Planı değiştir</button>'));
   assert.ok(!/style=/.test(D));
   assert.ok(h.includes('<div class="ad-bolum ad-bolum-tam"><h2>Ek haklar</h2><div id="ad-seslog"></div></div>'));
   assert.ok(!h.includes("Ek seslendirme hakları</h2>"));
   const css = oku("assets/smc-admin.css");
   assert.ok(css.includes(".adm-dlg .ad-hak-tur>[role=\"radio\"]{min-height:var(--hedef,var(--dokunma));"), "radyo 44 px");
+  // inceleme UX #2: hak hücreleri 160 px (1280'de "Hak ekle" görünür); kart görünümü yine 0
+  assert.ok(css.includes(".ad-hucre.ad-hucre-hak{min-width:var(--s-px160)}"));
+  assert.ok(css.includes(".ad-tablo.ck-tablo--kart .ad-hucre{min-width:0}"));
+  assert.ok(css.includes(".adm-dlg .ad-hak-sifir-btn{color:var(--danger)}"));
 });
 
 test("rakip-radar.js limAl: max null + sinirsiz → 1e6 (dolu sayılmaz) ve sayaç 'Sınırsız · yönetici' / 'Unlimited · admin'", () => {
@@ -168,7 +178,9 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
   const C = oku("assets/cms.js");
   assert.ok(C.includes("limits:{sites:lim.sinirsiz===true?1e6:+lim.sites||0"));
   assert.ok(C.includes("kilit:lim.sinirsiz!==true&&("));
-  assert.ok(C.includes("lb_limit:kota.sinirsiz===true?0:(+kota.lb_limit||0)+(+kota.lb_ek>0?+kota.lb_ek:0)"));
+  // inceleme UX #1: ek iki kez sayılmaz (lb_used toplam üretim, lb_ek kalan bakiye) → kalan = max(0, limit − used) + ek
+  assert.ok(C.includes("quota:{lb_used:+kota.lb_used||0,lb_limit:kota.sinirsiz===true?0:+kota.lb_limit||0,lb_ek:+kota.lb_ek>0?+kota.lb_ek:0,sinirsiz:kota.sinirsiz===true}"));
+  assert.ok(C.includes("if(q.lb_limit>0&&lbKalan(q)===0){"));
   assert.ok(C.includes("L('Sınırsız · yönetici','Unlimited · admin')"));
   const H = oku("assets/smc-hesap.js");
   assert.ok(H.includes('"Sınırsız · yönetici":"Unlimited · admin"'));
@@ -179,10 +191,11 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
   assert.ok(K.includes("return {kalan:Math.max(0,a.limit-a.used)+ek,limit:a.limit,ek:ek}"));
   assert.ok(K.includes("T('Yönetici hesabı: kullanıcı sınırı yok.','Admin account: no per-user limit.')"));
   const A = oku("assets/aivideo.js");
-  assert.ok(A.includes("KALAN={ay:ay,gun:gun,yon:k.sinirsiz===true}"));
+  assert.ok(A.includes("KALAN={ay:ay,gun:gun,yon:k.sinirsiz===true||!!(KALAN&&KALAN.yon)}"), "inceleme UX #4: yon üretim yanıtından sonra da kalır");
+  assert.ok(A.includes("if(KALAN&&KALAN.yon)return '';"), "yöneticide kredi sayısı yazılmaz");
   assert.ok(A.includes("KALAN.yon?T(' · Sınırsız · yönetici',' · Unlimited · admin')"));
   assert.ok(oku("assets/ust-hesap.js").includes("if(u.yonetici===true)m+=' · '+T('Sınırsız · yönetici','Unlimited · admin');"));
-  assert.ok(oku("assets/studyo-kurgu-ses.js").includes("T('Seslendirme: sınırsız · yönetici','Voiceover: unlimited · admin')"));
+  assert.ok(oku("assets/studyo-kurgu-ses.js").includes("T('Seslendirme: Sınırsız · yönetici','Voiceover: Unlimited · admin')"));
 });
 
 test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
@@ -203,4 +216,56 @@ test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sür
   }
   for (const f of Object.keys(V)) assert.ok(say[f] > 0, f);
   assert.ok(say["hak-cip.js"] >= 40 && say["ust-hesap.js"] >= 40, JSON.stringify(say));
+});
+
+// ---- 23.12 inceleme UX #1: cms.js aylık blog kalanı (davranış) ----
+test("cms.js lbKalan + yerel sayım: Pro 40/40 + 6 ek → 3 ekten yazı sonrası kalan 3 (uyarı yok), 6 sonrası 0 (uyarı); yönetici null", () => {
+  const C = oku("assets/cms.js");
+  const i = C.indexOf("function lbKalan("), j = C.indexOf("\n", i);
+  const lbKalan = new Function(C.slice(i, j) + "\nreturn lbKalan;")();
+  // run sonrası yerel artış (cms.js ile aynı ifade)
+  const k = C.indexOf("{var q0=veri.quota;"), m = C.indexOf("q0.lb_used+=1}", k) + "q0.lb_used+=1}".length;
+  const artir = new Function("veri", C.slice(k, m));
+  const veri = { quota: { lb_used: 40, lb_limit: 40, lb_ek: 6, sinirsiz: false } };
+  assert.equal(lbKalan(veri.quota), 6);
+  for (let n = 1; n <= 3; n++) artir(veri);
+  assert.deepEqual([veri.quota.lb_used, veri.quota.lb_ek, lbKalan(veri.quota)], [43, 3, 3], "ek hak kalmışken uyarı yok");
+  for (let n = 1; n <= 3; n++) artir(veri);
+  assert.equal(lbKalan(veri.quota), 0, "ek de bitti → uyarı");
+  const p = { quota: { lb_used: 10, lb_limit: 40, lb_ek: 2, sinirsiz: false } };
+  artir(p);
+  assert.deepEqual([p.quota.lb_used, p.quota.lb_ek, lbKalan(p.quota)], [11, 2, 31], "plan hakkı varken ek düşmez");
+  assert.equal(lbKalan({ lb_used: 5, lb_limit: 0, lb_ek: 0, sinirsiz: true }), null);
+});
+
+// ---- 23.12 inceleme UX #5/#6/#7/#11 ----
+test("hak-cip.js demo + ek: deneme dili ('Deneme: 1/4 · +3 ek'), bitiş tarihi kalır; demo dışı ek metni aynen", () => {
+  for (const [lang, ust, deneme] of [["tr", "Deneme: 1/4 · +3 ek", "deneme"], ["en", "Trial: 1/4 left · +3 extra", "trial"]]) {
+    const { H, o } = hakCip(lang);
+    H.yaz({ left: 4, cap: 40, plan: "demo", tur: "linkedin_blog", ay: AY({ used: 3, limit: 4, ek: 3 }, { used: 0, limit: 1 }), dSon: "2026-12-30T00:00:00Z" });
+    assert.ok(o["hak-yazi"].textContent.startsWith(ust), o["hak-yazi"].textContent);
+    assert.match(o["hak-balon"].textContent, /2026|30/, "bitiş tarihi");
+    assert.match(o["hak-balon"].textContent.toLocaleLowerCase(lang), new RegExp(deneme));
+    assert.ok(!/ay dönümünde silinmez|don’t expire at month end/.test(o["hak-balon"].textContent), "demo'da aylık ek metni yok");
+  }
+});
+
+test("Viral Pro / seslendirme / editör: yönetici göstergeleri 'Sınırsız · yönetici' (TR + EN), hak onayı sorulmaz; admin satırında Seslendirme düğmesi yok; demo 'bu ay' sayacı ezilmez", () => {
+  const P = oku("assets/aivideo-pro-arayuz.js");
+  assert.ok(P.includes("notSinirsiz: 'Günlük Pro video sınırın yok (Sınırsız · yönetici).'") && P.includes("notSinirsiz: 'You have no daily Pro video limit (Unlimited · admin).'"));
+  assert.ok(P.includes("B.sinirsiz === true ? mal + ' ' + M.notSinirsiz") && P.includes("B.sinirsiz === true ? h + ' ' + M.maliyetSinirsiz"));
+  assert.ok(oku("assets/aivideo-vp-kapi.js").includes("VA = 'p20'"), "Pro arayüz ?v yükleyicide arttı");
+  const SL = oku("assets/aivideo-seslendir.js");
+  assert.ok(SL.includes("function yonMu(s) { return !!s && s.limit == null && s.sinirsiz === true; }"));
+  assert.ok(SL.includes("T('Seslendirme: Sınırsız · yönetici', 'Voiceover: Unlimited · admin')"));
+  assert.ok(SL.includes("if (!oturumAcik(M) && yonMu(hakBilgi())) onayli = true;"));
+  const KS = oku("assets/studyo-kurgu-ses.js");
+  assert.ok(KS.includes("yon?(ctx.st.ses.yeniden?T('Yeniden seslendir','Voice again'):T('Seslendir','Voice it'))"));
+  const E = oku("assets/editor.js");
+  assert.ok(E.includes("ai_kredi_yon:'AI Video kredisi: Sınırsız · yönetici'") && E.includes("ai_kredi_yon:'AI Video credits: Unlimited · admin'"));
+  assert.ok(ADM.includes("{b:'Seslendirme',s:'ad-sayi',v:function(u){if(u.yonetici)return sesMetin(u);"));
+  assert.ok(ADM.includes("if(u.plan!=='demo')u.month[TUR_K[t]]=Number(x.used)||0"));
+  assert.ok(ADM.includes("TUR_AD={vg:'Kısa video ve görsel',lb:'LinkedIn ve blog'}") && ADM.includes("{b:'Kısa video ve görsel (ay)'"));
+  assert.ok(ADM.includes("hn.setAttribute('aria-invalid','true');hh.textContent=HAK_HATA.bad_n"));
+  assert.ok(ADM.includes("hakNotZ=setTimeout(yaz,400)"), "canlı not tuş başına değil");
 });
