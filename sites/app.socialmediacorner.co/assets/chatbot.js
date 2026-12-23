@@ -32,7 +32,8 @@ window.smcBotBasla=function(api){
      eylem: {ad, fn, odak} — odak: toast kapanırken içindeyse odağın döneceği öğe.
      İnceleme 2: kit aynı anda en çok 3 kalıcı toast tutar, fazlasında en eskisini sessizce kapatır. Bu yüzden ekranda
      sayfanın tek hata toast'u durur (yeni hata eskisinin yerini alır) ve cevap silmeleri tek Geri al toast'unda toplanır
-     (niyetSil): kalıcı toast en çok 2 olur, Geri al hiçbir zaman sessizce düşmez. */
+     (niyetSil); C14'ten beri buton kaldırmaları da tek toast'ta (butonSil): kalıcı toast en çok 3 olur (kit sınırı), Geri al
+     hiçbir zaman sessizce düşmez. */
   var geriToastlar=[],hataToast=null;
   function geriBildir(m,tur,eylem){var ck=window.ck;
     if(!ck||typeof ck.toast!=='function'){bildir(m,tur);return null}
@@ -836,18 +837,11 @@ window.smcBotBasla=function(api){
       ciz({i:j,s:odakSinif||'.cb-buton-tut'});
       canliDuyur(f(T('{a}: {n}. sıraya taşındı','{a}: moved to position {n}'),{a:adi(x,j),n:j+1}));
     }
+    /* C14 inceleme 3–4: kaldırma butonYigin'a yazılır (tek Geri al toast'u; düzenleyici ekrandan kalksa da geri konur) */
     function kaldir(i){
-      var y=o.al();if(!y[i])return;var x=y.splice(i,1)[0],ad=adi(x,i),bid=S.bot&&S.bot.id;o.yaz(y);
+      var y=o.al();if(!y[i])return;var x=y.splice(i,1)[0],ad=adi(x,i),sh=o.sahip?o.sahip():S.tas;o.yaz(y);
       ciz(y.length?{i:Math.min(i,y.length-1),s:'.cb-buton-diger-b'}:-1);
-      var m=f(T('“{a}” butonu kaldırıldı.','“{a}” button removed.'),{a:ad});
-      var t=geriBildir(m,'ok',{ad:T('Geri al','Undo'),fn:function(){
-        /* yalnız aynı bot ve aynı düzenleyici ekrandayken; liste dolduysa geri konmaz */
-        if(!S.bot||S.bot.id!==bid||!kap.isConnected)return;
-        var z=o.al();if(z.length>=o.max)return;
-        var k=Math.min(i,z.length);z.splice(k,0,x);o.yaz(z);ciz({i:k,s:'.cb-buton-diger-b'});
-        canliDuyur(f(T('“{a}” butonu geri geldi.','“{a}” button is back.'),{a:ad}));
-      }});
-      if(!t)canliDuyur(m);
+      butonSil({ed:ed,k:sh&&sh!==S.tas?sh.k:null,alan:o.alan||'menu',max:o.max,i:i,b:x,ad:ad,odak:d.activeElement});
     }
     function ciz(odak,deg){
       bosalt(kap);
@@ -895,7 +889,7 @@ window.smcBotBasla=function(api){
         et.addEventListener('input',function(){hataSil(et);var y=o.al();y[i].etiket=et.value;o.yaz(y);
           var a=adi(y[i],i);tut.setAttribute('aria-label',tutAd(a));dB.setAttribute('aria-label',digAd(a));pilCiz()});
         var li=h('div',{class:'cb-buton-sat',role:'listitem'},tut,
-          h('div',{class:'alan-k cb-be'},h('label',{class:'etiket','for':eid,text:f(T('Buton {n}','Button {n}'),{n:i+1})}),et,h('p',{class:'alan-hata',id:eid+'-hata'})),
+          h('div',{class:'alan-k cb-be'},h('label',{class:'etiket','for':eid},d.createTextNode(f(T('Buton {n}','Button {n}'),{n:i+1})),sr(T(': Buton yazısı',': Button label'))),et,h('p',{class:'alan-hata',id:eid+'-hata'})),
           h('div',{class:'alan-k cb-bh'},h('label',{class:'etiket','for':sid},sr(f(T('Buton {n}: ','Button {n}: '),{n:i+1})),d.createTextNode(T('Ne yapsın?','What it does'))),sel,h('p',{class:'alan-hata',id:sid+'-hata'})),
           h('div',{class:'ck-acilir cb-buton-diger'},dB,pan),
           urlK);
@@ -937,8 +931,56 @@ window.smcBotBasla=function(api){
       if(o.degisti)o.degisti();
       degisti();
     }
+    var ed={kok:kap,kap:kap,ciz:function(){ciz(null,false)},yenile:function(){ciz()}};
     ciz(null,false);
-    return {kok:kap,ciz:function(){ciz(null,false)}};
+    return ed;
+  }
+  /* C14 inceleme 3–4: menü ve cevap butonu kaldırmaları TEK Geri al toast'unda toplanır (niyetSil deseni): "2 buton kaldırıldı".
+     Yeni kaldırmada eski toast kapanır, kayıt yığına eklenir; kalıcı toast en çok 3 (cevap silme + buton kaldırma + hata) = kit sınırı,
+     Geri al sessizce düşmez. Geri al hepsini sondan başlayarak eski sırasına koyar. Veri S.tas'tan çözülür (menü ya da k'sı aynı cevap):
+     sekme değişse, kart kapansa ya da bölüm yeniden çizilse de geri konur ve Cevaplar'da görünür. Bot değiştiyse, cevap silindiyse ya
+     da liste dolduysa geri konamayan kayıt nedeniyle söylenir. r:{ed,k,alan,max,i,b,ad,odak} */
+  var butonYigin=null;
+  function butonSil(r){
+    var tas=S.tas,y=butonYigin,te=y&&y.t&&y.t.el;
+    if(!y||y.bitti||y.tas!==tas||!te||!te.isConnected||te.hasAttribute('data-cikis'))y=butonYigin={tas:tas,l:[],t:null};
+    y.l.push(r);
+    var m=y.l.length===1?f(T('“{a}” butonu kaldırıldı.','“{a}” button removed.'),{a:r.ad}):f(T('{n} buton kaldırıldı.','{n} buttons removed.'),{n:sayi(y.l.length)});
+    var eski=y.t,tok={};y.tok=tok;
+    if(eski){try{eski.kapat()}catch(e){}}
+    y.t=geriBildir(m,'ok',{ad:T('Geri al','Undo'),odak:r.odak,fn:function(){butonGeriAl(y,tok)}});
+    if(!y.t)canliDuyur(m);
+  }
+  function butonGeriAl(y,tok){
+    if(y.bitti||y.tok!==tok)return;y.bitti=true;if(butonYigin===y)butonYigin=null;
+    var tas=y.tas;
+    if(S.tas!==tas){geriBildir(T('Bot değiştiği için bu kaldırma geri alınamadı.','This removal can\'t be undone because the bot changed.'),'uyari');return}
+    var gelen=[],yok=0,dolu=0,max=0;
+    y.l.slice().reverse().forEach(function(r){
+      var sh=r.k==null?tas:(tas.niyetler||[]).filter(function(n){return n.k===r.k})[0];
+      if(!sh){yok++;return}
+      var a=Array.isArray(sh[r.alan])?sh[r.alan].slice():[];
+      if(a.length>=r.max){dolu++;max=r.max;return}
+      r.yer=Math.min(r.i,a.length);a.splice(r.yer,0,r.b);sh[r.alan]=a;gelen.push(r);
+    });
+    var neden=yok?T('Ait olduğu cevap silindi.','The reply it belonged to was deleted.'):dolu?f(T('Liste dolu: en çok {n} buton olabilir.','The list is full: up to {n} buttons.'),{n:max}):'';
+    if(!gelen.length){geriBildir(y.l.length===1?f(T('“{a}” butonu geri konamadı. {s}','“{a}” button couldn\'t be restored. {s}'),{a:y.l[0].ad,s:neden}):
+      f(T('Butonlar geri konamadı. {s}','The buttons couldn\'t be restored. {s}'),{s:neden}),'uyari');return}
+    var son=gelen[gelen.length-1];
+    if(gelen.every(function(r){return r.ed.kap.isConnected})){
+      var l=[];gelen.forEach(function(r){if(l.indexOf(r.ed)<0)l.push(r.ed)});l.forEach(function(e){e.yenile()});
+    }else{
+      /* düzenleyici ekrandan kalktı: cevap kartı açılır, Cevaplar yeniden çizilir (başka sekmedeyse oraya geçilir) */
+      gelen.forEach(function(r){if(r.k!=null)S.acik[r.k]=true});
+      if(S.sekme!=='cevaplar'&&sekmeBirak('cevaplar'))sekmeSec('cevaplar',false);
+      else{niyetListeCiz();if(R.menuEd)R.menuEd.ciz();karsilamaOnizle();if(R.karsBolum)R.karsBolum.ozetYaz()}
+      degisti();
+    }
+    var kap=son.ed.kap.isConnected?son.ed.kap:son.k==null?R.menuEd&&R.menuEd.kok:R.niyetListe&&R.niyetListe.querySelector('[data-k="'+css(son.k)+'"] .cb-butonlar');
+    var sat=kap&&kap.isConnected&&kap.querySelectorAll('.cb-buton-sat')[son.yer],x=sat&&sat.querySelector('.cb-buton-diger-b');
+    if(x&&S.sekme==='cevaplar'){bolumAcik(x);x.focus()}
+    canliDuyur(gelen.length===1?f(T('“{a}” butonu geri geldi.','“{a}” button is back.'),{a:son.ad}):f(T('{n} buton geri geldi.','{n} buttons are back.'),{n:sayi(gelen.length)}));
+    if(neden)geriBildir(f(T('{n} buton geri konamadı: {s}','{n} couldn\'t be restored: {s}'),{n:sayi(yok+dolu),s:neden}),'uyari');
   }
   function pil(b){
     var url=b.hedef&&b.hedef.indexOf('url:')===0;
@@ -1406,15 +1448,23 @@ window.smcBotBasla=function(api){
     dlg.addEventListener('pointerdown',function(e){zBas=e.target});
     dlg.addEventListener('click',function(e){var z=e.target===dlg&&zBas===dlg;zBas=null;if(z&&dlg.open)dlg.close('iptal')});
     d.body.appendChild(dlg);
-    if(!tetik||!tetik.isConnected||(tetik.classList&&tetik.classList.contains('cb-goster')))tetik=(R.kaydetler||[]).filter(gorunur)[0]||R.digerB||null;
+    /* C14 inceleme 1–2: dönüş hedefi kapanışta yeniden çözülür. Diyalog açıkken otomatik kayıt üst kartı (⋯ Diğer, Kaydet) yeniden
+       kurar, durumYaz Göster'i yeniler; Göster'den gelince tetik body olur. Saklanan öğe DOM'dan çıkınca odak body'ye düşerdi.
+       Menüden açıldıysa güncel ⋯ Diğer; Göster'den, body'den ya da kopmuş öğeden açıldıysa görünen Kaydet. Kitin kendi dönüşünden
+       sonra çalışır (close dinleyicisi ondan sonra eklenir) */
+    var menuden=!!(tetik&&(tetik===R.digerB||(tetik.closest&&tetik.closest('.cb-diger'))));
+    function donus(){var x=menuden?R.digerB:tetik;
+      if(!x||x===d.body||x===d.documentElement||(x.classList&&x.classList.contains('cb-goster'))||!gorunur(x))x=(R.kaydetler||[]).filter(gorunur)[0]||R.digerB||null;
+      return x}
+    tetik=donus();
     var ck=window.ck;
     if(ck&&ck.modal&&ck.modal.ac)ck.modal.ac(dlg,tetik);
     else{
       try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
       adK.inp.focus();
-      dlg.addEventListener('close',function(){if(tetik&&tetik.isConnected)tetik.focus()},{once:true});
     }
     dlg.addEventListener('close',function(){
+      var x=donus();if(x&&d.activeElement!==x)x.focus();
       if(R.ayarDlg===dlg)R.ayarDlg=null;
       setTimeout(function(){if(dlg.parentNode)dlg.parentNode.removeChild(dlg)},200);/* kitin çıkış geçişi (150 ms) bitsin */
     },{once:true});
@@ -1525,7 +1575,7 @@ window.smcBotBasla=function(api){
     /* C11 A-16/2: kota uyarıları (deneme bitti, AI doldu/azalıyor) burada değil, üst kartın altındaki tek uyarıda (kilitCiz) */
     kotaYan();
   }
-  function kotaYan(){kotaRozetYaz();seritOzetYaz();kilitCiz()}
+  function kotaYan(){kotaRozetYaz();seritOzetYaz();kilitCiz();karmaGecYaz()}
   function modCiz(){
     bosalt(R.mod);
     var acik=h('p',{class:'cb-mod-acik giris-p'});
@@ -1663,9 +1713,14 @@ window.smcBotBasla=function(api){
     var bas=tur==='hazir'?T('Bot şu an yalnız hazır cevaplarla çalışıyor','Your bot is using quick replies only'):T('Bot şu an AI ile cevap veriyor','Your bot is answering with AI');
     var mt=tur==='hazir'?T('Bu ayarlar AI ya da Karma modda devreye girer.','These settings apply in AI or Hybrid mode.'):T('Bu cevaplar yalnız AI kotası dolarsa yedek olarak kullanılır.','These replies are only used as a backup when your AI quota runs out.');
     var gec=dugme('btn-cizgi btn-kucuk cb-karma-gec',T('Karma moda geç','Switch to Hybrid'),function(){karmaGec()});
+    var ey=h('div',{class:'ck-uyari__eylem'},gec);ey.hidden=!karmaOnerilir();
     return h('div',{class:'ck-uyari cb-mod-not',role:'status','data-mod':tur},ik,
-      h('div',{class:'ck-uyari__govde'},h('p',{class:'ck-uyari__baslik',text:bas}),h('p',{class:'ck-uyari__metin',text:mt}),h('div',{class:'ck-uyari__eylem'},gec)));
+      h('div',{class:'ck-uyari__govde'},h('p',{class:'ck-uyari__baslik',text:bas}),h('p',{class:'ck-uyari__metin',text:mt}),ey));
   }
+  /* C14 inceleme 8: deneme bittiyse ya da AI hakkı yoksa (doldu ya da plan 0) Karma önerilmez; not kalır, mod seçici aynı.
+     Kota sonradan gelir ya da değişirse kotaYan → karmaGecYaz yeniler */
+  function karmaOnerilir(){var k=S.kota;if(!k)return true;if(k.deneme_bitti||k.uyari==='dolu')return false;return !(k.ai&&typeof k.ai.limit==='number'&&k.ai.limit<=0)}
+  function karmaGecYaz(){var a=karmaOnerilir();[R.notAi,R.notHazir].forEach(function(n){var e=n&&n.querySelector('.ck-uyari__eylem');if(e)e.hidden=!a})}
   function karmaGec(){
     if(!S.tas||S.tas.mod==='karma')return;
     S.tas.mod='karma';modCiz();modNotlari();degisti();
@@ -1943,7 +1998,7 @@ window.smcBotBasla=function(api){
     g.appendChild(alanKutu({etiket:T('Cevap','Reply'),tur:'textarea',satir:3,deger:n.cevap,max:SN.CEVAP,alan:y+'.cevap',
       yer:T('Bot bu soruya ne yazsın?','What should the bot reply?'),giris:function(v){S.tas.niyetler[i].cevap=v;degisti()}}).kok);
     g.appendChild(h('h3',{class:'cb-alt-baslik',text:T('Cevabın altındaki butonlar','Buttons under the reply')}));
-    g.appendChild(butonDuzenleyici({yol:y+'.butonlar',max:SN.BUTON,al:function(){return nesne().butonlar||(nesne().butonlar=[])},yaz:function(v){nesne().butonlar=v}}).kok);
+    g.appendChild(butonDuzenleyici({yol:y+'.butonlar',max:SN.BUTON,alan:'butonlar',sahip:nesne,al:function(){return nesne().butonlar||(nesne().butonlar=[])},yaz:function(v){nesne().butonlar=v}}).kok);
     /* C6 B-5/1: silme taslakta, geri alınabilir → onay yok, toast + Geri al (§2.4). Kit toast'u yoksa eski onay kalır */
     g.appendChild(h('div',{class:'cb-kart-alt'},dugme('btn-metin cb-tehlike-metin',T('Bu cevabı sil','Delete this reply'),function(btn){
       if(window.ck&&typeof window.ck.toast==='function'){niyetSil(i);return}

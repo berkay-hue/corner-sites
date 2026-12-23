@@ -60,6 +60,7 @@ class El {
     for (const x of p) l = l.flatMap((e) => e.hepsi((c) => c.esle(x))); return l[0] || null; }
   querySelectorAll(s) { if (s === ".cb-buton-sat input[type=text]") return this.sinif("cb-buton-sat").flatMap((r) => r.hepsi((c) => c.tagName === "INPUT" && c.getAttribute("type") === "text"));
     return this.hepsi((c) => c.esle(s)); }
+  closest(sel) { for (let x = this; x instanceof El; x = x.parentNode) if (x.esle(sel)) return x; return null; }
   close(v) { this.open = false; this.returnValue = v || ""; this.yay("close"); }
   /* erişilebilir ad yaklaşığı: aria-hidden alt ağaç sayılmaz */
   ad() { return this.children.map((c) => (c instanceof El ? (c.getAttribute("aria-hidden") === "true" ? "" : c.ad()) : c.textContent)).join(""); }
@@ -74,7 +75,7 @@ const METIN = { tr: { karsilama: "Merhaba!", geri: "Anlamadım.", devir: "Aktar�
 function kur({ en = false, tas = {}, bot = {}, ck = true } = {}) {
   DOC.activeElement = null; BODY.children = [];
   const T = (tr, enM) => (en ? enM : tr);
-  const k = { degisti: 0, duyuru: [], toast: [], modal: [], sekme: [], niyetAc: [], modCiz: 0, modNot: 0, onizle: 0, dilYaz: 0 };
+  const k = { degisti: 0, duyuru: [], toast: [], modal: [], sekme: [], niyetAc: [], modCiz: 0, modNot: 0, onizle: 0, dilYaz: 0, liste: 0 };
   const S = { bolum: {}, acik: {}, sekme: "cevaplar", bot: { id: 1, ...bot }, tas: { id: 1, ad: "Mağaza asistanı", dil: "tr", mod: "karma", karsilama: "", menu: [], niyetler: [], bulunamazsa: "ikisi", ...tas } };
   const R = { kaydetler: [], panel: new El("div"), mod: new El("div") };
   BODY.appendChild(R.panel);
@@ -92,15 +93,17 @@ function kur({ en = false, tas = {}, bot = {}, ck = true } = {}) {
     fonk("butonDuzenleyici"), fonk("suruklemeKur"), fonk("dogrulaButonlar"), fonk("dogrula"), fonk("nedenMetni"), fonk("alanSekme"), fonk("alanBul"),
     fonk("hatalariTemizle"), "var AYAR_ALAN={ad:1};", fonk("hatalariIsle"), fonk("alanAdi"), fonk("botAyarAc"),
     fonk("bolum"), fonk("bolumAcik"), fonk("kisalt"), fonk("karsilamaOzet"), fonk("bulunamazMetni"),
-    JS.match(/\n  var BULUNAMAZ=[\s\S]*?\]\];/)[0], fonk("bulunamazOzet"), fonk("bildirimIpucu"), fonk("modNot"), fonk("karmaGec"),
-    "return {butonDuzenleyici:butonDuzenleyici,botAyarAc:botAyarAc,hatalariIsle:hatalariIsle,alanAdi:alanAdi,bolum:bolum,bolumAcik:bolumAcik,karsilamaOzet:karsilamaOzet,bulunamazOzet:bulunamazOzet,bulunamazMetni:bulunamazMetni,bildirimIpucu:bildirimIpucu,modNot:modNot,karmaGec:karmaGec,ALAN:function(){return ALAN},nedenMetni:nedenMetni};"].join("\n");
+    JS.match(/\n  var BULUNAMAZ=[\s\S]*?\]\];/)[0], fonk("bulunamazOzet"), fonk("bildirimIpucu"), fonk("modNot"), fonk("karmaOnerilir"), fonk("karmaGecYaz"), fonk("karmaGec"),
+    "var butonYigin=null;", fonk("butonSil"), fonk("butonGeriAl"),
+    "return {butonDuzenleyici:butonDuzenleyici,botAyarAc:botAyarAc,hatalariIsle:hatalariIsle,alanAdi:alanAdi,bolum:bolum,bolumAcik:bolumAcik,karsilamaOzet:karsilamaOzet,bulunamazOzet:bulunamazOzet,bulunamazMetni:bulunamazMetni,bildirimIpucu:bildirimIpucu,modNot:modNot,karmaGec:karmaGec,karmaOnerilir:karmaOnerilir,karmaGecYaz:karmaGecYaz,ALAN:function(){return ALAN},nedenMetni:nedenMetni};"].join("\n");
   const ckApi = ck ? { modal: { ac: (dlg, tetik) => { k.modal.push({ dlg, tetik }); dlg.open = true; } }, baslat: () => {} } : undefined;
   const win = { ck: ckApi };
   const fn = new Function("d", "T", "ikon", "api", "S", "R", "METIN", "window", "degisti", "canliDuyur", "geriBildir", "gorunur", "sekmeSec", "niyetKartYenile",
-    "karsilamaOnizle", "modCiz", "modNotlari", "setTimeout", govde);
+    "karsilamaOnizle", "modCiz", "modNotlari", "setTimeout", "sekmeBirak", "niyetListeCiz", "css", govde);
   const o = fn(DOC, T, ikon, { bosMu: (b) => b.getAttribute("aria-disabled") === "true" }, S, R, METIN, win, () => k.degisti++, (m) => k.duyuru.push(m),
-    (m, tur, eylem) => { k.toast.push({ m, tur, eylem }); return ck ? {} : null; }, (x) => !!x && x.isConnected && !x.hidden, (s) => { k.sekme.push(s); S.sekme = s; },
-    (i) => k.niyetAc.push(i), () => k.onizle++, () => k.modCiz++, () => k.modNot++, (f) => f());
+    (m, tur, eylem) => { const el = BODY.appendChild(new El("div")); const t = { m, tur, eylem, el, kapandi: false, kapat() { t.kapandi = true; if (el.parentNode) el.parentNode.removeChild(el); } };
+      k.toast.push(t); return ck ? t : null; }, (x) => !!x && x.isConnected && !x.hidden, (s) => { k.sekme.push(s); S.sekme = s; },
+    (i) => k.niyetAc.push(i), () => k.onizle++, () => k.modCiz++, () => k.modNot++, (f) => f(), () => true, () => k.liste++, (x) => x);
   return { ...o, k, S, R, T, win };
 }
 const DIL = [["tr", false], ["en", true]];
@@ -273,6 +276,8 @@ test("B-1/3: satır [tutamaç][buton yazısı][ne yapsın?][⋯]; sütun başlı
     assert.equal(r.children[0].getAttribute("aria-label"), en ? "Move: Shipping. Use arrow keys to reorder.".replace("Shipping", "Kargo") : "Taşı: Kargo. Ok tuşlarıyla sırasını değiştir.");
     const lb = r.children[2].querySelector("label");
     assert.equal(lb.ad(), en ? "Button 2: What it does" : "Buton 2: Ne yapsın?", "gizli etiket satırı söyler");
+    // inceleme 6 (WCAG 2.5.3): metin girdisinin adı görünen sütun başlığını ("Buton yazısı") da taşır; ≤560'ta görünen "Buton 2" başta
+    assert.equal(r.children[1].querySelector("label").ad(), en ? "Button 2: Button label" : "Buton 2: Buton yazısı");
     // ⋯: kit ck-acilir + data-ck-acilir-liste; Yukarı/Aşağı taşı, ayraç, Kaldır (tehlike, en altta)
     const dB = r.children[3].children[0], pan = r.children[3].children[1];
     assert.ok(dB.hasAttribute("data-ck-acilir") && dB.hasAttribute("data-ck-acilir-liste"));
@@ -349,11 +354,12 @@ test("B-1/3: ⋯ Kaldır onaysız, toast + Geri al (§2.4); odak aynı sıradaki
     assert.deepEqual(s.S.tas.menu.map((x) => x.etiket), ["Fiyatlar", "Kargo", "İletişim"]);
     assert.equal(DOC.activeElement, ed.kok.sinif("cb-buton-diger-b")[1]);
     assert.equal(s.k.duyuru.pop(), en ? "“Kargo” button is back." : "“Kargo” butonu geri geldi.");
-    // bot değiştiyse Geri al bir şey yapmaz
+    // bot değiştiyse Geri al geri koymaz ve nedenini söyler
     islem(ed.kok.sinif("cb-buton-sat")[0], "kaldir").click();
-    s.S.bot = { id: 2 };
-    s.k.toast.pop().eylem.fn();
-    assert.deepEqual(s.S.tas.menu.map((x) => x.etiket), ["Kargo", "İletişim"]);
+    const eski = s.S.tas; s.S.tas = { id: 2, menu: [] }; s.S.bot = { id: 2 };
+    s.k.toast[s.k.toast.length - 1].eylem.fn();
+    assert.deepEqual(eski.menu.map((x) => x.etiket), ["Kargo", "İletişim"]); assert.deepEqual(s.S.tas.menu, []);
+    assert.equal(s.k.toast.pop().m, en ? "This removal can't be undone because the bot changed." : "Bot değiştiği için bu kaldırma geri alınamadı.");
   }
   const s = kur({ tas: { menu: [{ etiket: "Tek", hedef: "menu" }] } });
   const ed = s.butonDuzenleyici({ yol: "menu", max: 13, onIzle: false, al: () => s.S.tas.menu, yaz: (l) => { s.S.tas.menu = l; } });
@@ -392,6 +398,96 @@ test("B-1/3 CSS: ≥561 tek satır ızgara + görsel gizli etiket + başlık sat
   assert.match(DAR, /\.cb-bh\{grid-column:2;grid-row:2\}/);
   assert.match(DAR, /\.cb-buton-diger\{grid-column:3;grid-row:1;align-self:end\}/);
   assert.doesNotMatch(KURAL, /cb-buton-sil/);
+});
+
+test("İnceleme 3: art arda Kaldır tek Geri al toast'unda ('3 buton kaldırıldı'); eski toast kapanır; Geri al hepsini eski sırasıyla koyar", () => {
+  for (const [, en] of DIL) {
+    const s = kur({ en, tas: { menu: MENU() } });
+    const ed = s.butonDuzenleyici({ yol: "menu", max: 13, onIzle: false, al: () => s.S.tas.menu, yaz: (l) => { s.S.tas.menu = l; } });
+    BODY.appendChild(ed.kok);
+    islem(ed.kok.sinif("cb-buton-sat")[0], "kaldir").click();
+    islem(ed.kok.sinif("cb-buton-sat")[1], "kaldir").click();
+    islem(ed.kok.sinif("cb-buton-sat")[0], "kaldir").click();
+    assert.equal(s.S.tas.menu.length, 0);
+    assert.equal(s.k.toast.filter((t) => !t.kapandi).length, 1, "ekranda tek kalıcı Geri al");
+    const t = s.k.toast[s.k.toast.length - 1];
+    assert.equal(t.m, en ? "3 buttons removed." : "3 buton kaldırıldı.");
+    t.eylem.fn();
+    assert.deepEqual(s.S.tas.menu.map((x) => x.etiket), ["Fiyatlar", "Kargo", "İletişim"]);
+    assert.equal(s.k.duyuru.pop(), en ? "3 buttons are back." : "3 buton geri geldi.");
+    assert.equal(DOC.activeElement, ed.kok.sinif("cb-buton-diger-b")[0], "odak ilk kaldırılanın ⋯'sinde");
+    t.eylem.fn(); assert.equal(s.S.tas.menu.length, 3, "ikinci Geri al etkisiz");
+    // toast kapandıktan sonraki kaldırma yeni yığın açar
+    islem(ed.kok.sinif("cb-buton-sat")[2], "kaldir").click();
+    assert.equal(s.k.toast[s.k.toast.length - 1].m, en ? "“İletişim” button removed." : "“İletişim” butonu kaldırıldı.");
+  }
+  // menü + cevap butonları aynı yığında; her biri kendi listesine döner (veri S.tas'tan, k ile)
+  const s = kur({ tas: { menu: MENU(), niyetler: [{ k: "kargo", ad: "Kargo", butonlar: [{ etiket: "İade", hedef: "insan" }] }] } });
+  const m = s.butonDuzenleyici({ yol: "menu", max: 13, onIzle: false, al: () => s.S.tas.menu, yaz: (l) => { s.S.tas.menu = l; } });
+  const nesne = () => s.S.tas.niyetler[0];
+  const n = s.butonDuzenleyici({ yol: "niyetler.0.butonlar", max: 13, alan: "butonlar", sahip: nesne, al: () => nesne().butonlar, yaz: (v) => { nesne().butonlar = v; } });
+  BODY.appendChild(m.kok); BODY.appendChild(n.kok);
+  islem(n.kok.sinif("cb-buton-sat")[0], "kaldir").click();
+  islem(m.kok.sinif("cb-buton-sat")[2], "kaldir").click();
+  assert.equal(s.k.toast.filter((t) => !t.kapandi).length, 1);
+  s.k.toast[s.k.toast.length - 1].eylem.fn();
+  assert.deepEqual(s.S.tas.menu.map((x) => x.etiket), ["Fiyatlar", "Kargo", "İletişim"]);
+  assert.deepEqual(s.S.tas.niyetler[0].butonlar.map((x) => x.etiket), ["İade"]);
+  // kaynak: niyet kartı düzenleyicisi sahip/alan geçirir
+  assert.match(fonk("niyetKart"), /butonDuzenleyici\(\{yol:y\+'\.butonlar',max:SN\.BUTON,alan:'butonlar',sahip:nesne,/);
+});
+
+test("İnceleme 4: Geri al düzenleyici ekrandan kalksa da (sekme / kart / yeniden çizim) geri koyar; konamazsa nedenini söyler", () => {
+  for (const [, en] of DIL) {
+    const s = kur({ en, tas: { menu: MENU() } });
+    const ed = s.butonDuzenleyici({ yol: "menu", max: 13, onIzle: false, al: () => s.S.tas.menu, yaz: (l) => { s.S.tas.menu = l; } });
+    BODY.appendChild(ed.kok);
+    islem(ed.kok.sinif("cb-buton-sat")[1], "kaldir").click();
+    BODY.removeChild(ed.kok); s.S.sekme = "ai";
+    s.k.toast[s.k.toast.length - 1].eylem.fn();
+    assert.deepEqual(s.S.tas.menu.map((x) => x.etiket), ["Fiyatlar", "Kargo", "İletişim"], "veri geri geldi");
+    assert.deepEqual(s.k.sekme, ["cevaplar"], "Cevaplar'a geçilir");
+    assert.equal(s.k.duyuru.pop(), en ? "“Kargo” button is back." : "“Kargo” butonu geri geldi.");
+    // liste doldu
+    const t = kur({ en, tas: { menu: MENU() } });
+    const e2 = t.butonDuzenleyici({ yol: "menu", max: 3, onIzle: false, al: () => t.S.tas.menu, yaz: (l) => { t.S.tas.menu = l; } });
+    BODY.appendChild(e2.kok);
+    islem(e2.kok.sinif("cb-buton-sat")[0], "kaldir").click();
+    t.S.tas.menu.push({ etiket: "Yeni", hedef: "menu" });
+    t.k.toast[t.k.toast.length - 1].eylem.fn();
+    assert.equal(t.S.tas.menu.length, 3);
+    assert.equal(t.k.toast.pop().m, en ? "“Fiyatlar” button couldn't be restored. The list is full: up to 3 buttons." : "“Fiyatlar” butonu geri konamadı. Liste dolu: en çok 3 buton olabilir.");
+    // ait olduğu cevap silindi
+    const u = kur({ en, tas: { niyetler: [{ k: "kargo", ad: "Kargo", butonlar: [{ etiket: "İade", hedef: "insan" }] }] } });
+    const ns = () => u.S.tas.niyetler[0];
+    const e3 = u.butonDuzenleyici({ yol: "niyetler.0.butonlar", max: 13, alan: "butonlar", sahip: ns, al: () => ns().butonlar, yaz: (v) => { ns().butonlar = v; } });
+    BODY.appendChild(e3.kok);
+    islem(e3.kok.sinif("cb-buton-sat")[0], "kaldir").click();
+    u.S.tas.niyetler = [];
+    u.k.toast[u.k.toast.length - 1].eylem.fn();
+    assert.equal(u.k.toast.pop().m, en ? "“İade” button couldn't be restored. The reply it belonged to was deleted." : "“İade” butonu geri konamadı. Ait olduğu cevap silindi.");
+  }
+});
+
+test("İnceleme 1–2: Bot ayarları kapanınca odak güncel ⋯ Diğer'e (üst kart yeniden kurulduysa da); Göster/body'den açıldıysa görünen Kaydet'e", () => {
+  const s = kur();
+  const diger = BODY.appendChild(new El("div")); diger.className = "ck-acilir cb-diger";
+  const dB = diger.appendChild(new El("button")); s.R.digerB = dB;
+  const oge = diger.appendChild(new El("div")).appendChild(new El("button"));
+  const dlg = s.botAyarAc(oge);
+  assert.equal(s.k.modal[0].tetik, dB, "menü öğesi değil ⋯ Diğer");
+  // otomatik kayıt üst kartı yeniden kurdu: eski ⋯ Diğer DOM'dan çıktı
+  BODY.removeChild(diger); const yeni = BODY.appendChild(new El("button")); s.R.digerB = yeni;
+  DOC.activeElement = BODY; dlg.close("bitti");
+  assert.equal(DOC.activeElement, yeni);
+  // Göster: durumYaz düğmeyi yeniledi, activeElement body → görünen Kaydet; Kaydet de yeniden kurulduysa yenisi
+  const t = kur(); const k1 = BODY.appendChild(new El("button")); t.R.kaydetler.push(k1);
+  const d2 = t.botAyarAc(DOC.body);
+  assert.equal(t.k.modal[0].tetik, k1);
+  BODY.removeChild(k1); const k2 = BODY.appendChild(new El("button")); t.R.kaydetler = [k2];
+  DOC.activeElement = BODY; d2.close("iptal");
+  assert.equal(DOC.activeElement, k2);
+  assert.match(fonk("botAyarAc"), /dlg\.addEventListener\('close',function\(\)\{\s*var x=donus\(\);if\(x&&d\.activeElement!==x\)x\.focus\(\);/);
 });
 
 /* ---------- B-1/4 sözlük ---------- */
@@ -471,6 +567,25 @@ test("B-4/2: 'Karma moda geç' — mod Karma, mod seçici ve notlar yenilenir, o
   }
 });
 
+test("İnceleme 8: deneme bittiyse ya da AI hakkı yoksa (doldu, plan 0) 'Karma moda geç' gizli, not kalır; kota değişince yenilenir", () => {
+  const s = kur({ tas: { mod: "hazir" } });
+  for (const [kota, ok] of [[undefined, true], [{ deneme_bitti: true }, false], [{ uyari: "dolu" }, false], [{ ai: { limit: 0, used: 0 } }, false], [{ ai: { limit: 300, used: 12 }, uyari: "az" }, true]]) {
+    s.S.kota = kota;
+    assert.equal(s.karmaOnerilir(), ok, JSON.stringify(kota));
+    const n = s.modNot("hazir");
+    assert.equal(n.sinif("ck-uyari__eylem")[0].hidden, !ok);
+    assert.equal(n.sinif("ck-uyari__metin")[0].textContent.length > 0, true, "not metni kalır");
+  }
+  s.S.kota = { deneme_bitti: true }; s.R.notHazir = s.modNot("hazir"); s.R.notAi = null;
+  s.S.kota = { ai: { limit: 300, used: 0 } }; s.karmaGecYaz();
+  assert.equal(s.R.notHazir.sinif("ck-uyari__eylem")[0].hidden, false);
+  assert.match(JS, /function kotaYan\(\)\{kotaRozetYaz\(\);seritOzetYaz\(\);kilitCiz\(\);karmaGecYaz\(\)\}/);
+});
+
+test("İnceleme 9: ≤560 kapalı bölüm özeti iki satıra kadar", () => {
+  assert.match(DAR, /\.cb-kok \.cb-bolum-oz\{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere\}/);
+});
+
 /* ---------- değişmeyenler ---------- */
 test("Değişmeyenler: devir mesajı ipucu (#842), 'Cevap bulunamazsa' değer ve etiketleri, bot JSON alanları, widget düğme adları", () => {
   const c = fonk("cevaplarCiz");
@@ -488,12 +603,12 @@ test("Değişmeyenler: devir mesajı ipucu (#842), 'Cevap bulunamazsa' değer ve
   assert.match(fonk("digerMenu"), /T\('Botu sil','Delete bot'\),function\(\)\{botSil\(btn\)\},btn\);\s*\},'ck-acilir__oge--tehlike'\);/);
 });
 
-test("?v: chatbot.css f41, chatbot.js f44 (C14), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f42, chatbot.js f45 (C14), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f41"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f44" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f42"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f45" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3\d|40)"|chatbot\.js\?v=f(2\d|3\d|4[0-3])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }

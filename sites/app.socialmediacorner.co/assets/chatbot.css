@@ -393,6 +393,8 @@
 @media (hover:hover) and (pointer:fine){.cb-bolum-ust:hover .cb-bolum-ad{text-decoration:underline;text-decoration-color:var(--cizgi-guclu);text-underline-offset:3px}.cb-bolum-ust:hover .cb-bolum-ac>.cb-ikon{color:var(--ink)}}
 .cb-kok .cb-bolum-oz{margin:0;max-inline-size:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cb-bolum-acik .cb-bolum-oz{white-space:normal}
+/* C14 inceleme 9: dar ekranda kapalı bölüm özeti iki satıra kadar (EN 320'de bildirim kısmı kesilmesin), sonra üç nokta */
+@media (max-width:560px){.cb-kok .cb-bolum-oz{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere}}
 .cb-bolum-govde{display:grid;gap:var(--s3b);padding-top:var(--s3b)}
 .cb-bolum+.cb-niyetler{border-top:1px solid var(--line)}
 @media (forced-colors:active){.cb-bolum-ac:focus-visible::after{outline-color:Highlight}}
