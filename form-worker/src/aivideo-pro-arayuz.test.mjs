@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f64" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p16" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p17" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -142,7 +142,7 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p13", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p14", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -309,14 +309,15 @@ test("F19-11 kapı: ai-video yükleyicisi Pro çekirdeğini yönetim sayfasıyla
 });
 
 // YOL §17 (C05/C06/C08): dinleyicileri tutan sahte DOM; sürücü sahte, bekleyen iş "devam" ile bekleme ekranını açar
-function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bilgi } = {}) {
+function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bilgi, baslat, ek } = {}) {
   const dugum = tag => {
     const n = { tag, children: [], className: "", hidden: false, attrs: {}, _t: "", _d: {},
       appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
       getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
       addEventListener(t, fn) { (this._d[t] = this._d[t] || []).push(fn); }, querySelector() { return null; }, focus() { durum.odak = this; },
       click() { for (const fn of this._d.click || []) fn({ preventDefault() {}, target: this }); },
-      getContext() { return { fillRect() {}, drawImage() {} }; } };   // son(): önizleme tuvali (host yok → yedek metin)
+      getContext() { return { fillRect() {}, drawImage() {} }; },   // son(): önizleme tuvali (host yok → yedek metin)
+      captureStream() { return { getVideoTracks: () => [{ requestFrame() {} }] }; } };   // AX1: İndir (MediaRecorder yedeği) testi
     Object.defineProperty(n, "firstChild", { get() { return n.children[0] || null; } });
     Object.defineProperty(n, "textContent", {
       get() { return n._t + n.children.map(c => c.textContent).join(""); },
@@ -324,7 +325,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
     });
     return n;
   };
-  const durum = { olay: null, iptal: 0, temizle: 0, devam: 0, sorular: [], odak: null, sekmeTik: 0 };
+  const durum = { olay: null, iptal: 0, temizle: 0, devam: 0, sorular: [], odak: null, sekmeTik: 0, baslat: [], revize: [], toastlar: [] };
   const panel = dugum("section");
   panel.id = "avp-panel";
   const avSekme = dugum("a");
@@ -340,9 +341,10 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
     document, sessionStorage: depo, localStorage: depo, setTimeout, location: { href: "" },
     SmcAvProBilgi: Object.freeze({ bicim: [...PRO_BICIM], beta: ["test"], sure_sn: [15, 30], tur_max: 4, gunluk: 10, hak: 0, ...(bilgi || {}) }),
     SmcAvProSurucu: {
-      olustur: o => { durum.olay = o.olay; return { bekleyen: () => bekleyen, devam: () => { durum.devam++; return (devam || (() => new Promise(() => {})))(); },
+      olustur: o => { durum.olay = o.olay; return { bekleyen: () => (typeof bekleyen === "function" ? bekleyen() : bekleyen), devam: () => { durum.devam++; return (devam || (() => new Promise(() => {})))(); },
         iptal: () => { durum.iptal++; }, temizle: () => { durum.temizle++; }, tekrar: () => new Promise(() => {}),
-        revize: revize || (() => new Promise(() => {})), geri: () => Promise.resolve({}) }; },
+        baslat: g => { durum.baslat.push(g); return (baslat || (() => new Promise(() => {})))(g); },
+        revize: (id, not) => { durum.revize.push([id, not]); return (revize || (() => new Promise(() => {})))(id, not); }, geri: () => Promise.resolve({}) }; },
       ADIM: { tr: { devam: "Kaldığın yerden sürüyor" }, en: { devam: "Picking up where it left off" } }, hataMetni: () => "",
     },
     SmcAvPro: PRO_CEKIRDEK,
@@ -351,6 +353,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
     w.ck = { onayla: () => Promise.resolve(true) };
     w.ckOdak = { onayDialog: o => { durum.sorular.push(o); return Promise.resolve(onay(o)); } };
   }
+  if (ek) ek(w, durum);
   A.kur(w);
   durum.panel = panel; durum.w = w; durum.avSekme = avSekme;
   return durum;
@@ -502,8 +505,11 @@ test("YOL §17 C08: günlük sınır ck-uyari--uyari (hata değil); kişisel sı
       const geri = bul(D.panel, x => x.tag === "button" && x.textContent === M.geri)[0];
       geri.click();
       assert.equal(D.temizle, 1, "baştan sınır: bekleyen iş silinir");
-      const n = bul(D.panel, x => x.tag === "p" && x.attrs.role === "alert")[0];
-      assert.equal(n.textContent, (tavan ? M.tavanBaslik : M.sinirBaslik) + ". " + (tavan ? M.tavanSaat : M.sinirSaat));
+      // AX1 C03-8: forma dönüşte eski .not (role=alert) yok; bildiri formun içinde ck-uyari--uyari kutusunda (başlık + saat)
+      assert.equal(bul(D.panel, x => x.tag === "p" && x.attrs.role === "alert").length, 0, "eski .not yok");
+      const fu = sinifli(sinifli(D.panel, "avp-form")[0], "ck-uyari--uyari")[0];
+      assert.equal(sinifli(fu, "ck-uyari__baslik")[0].textContent, tavan ? M.tavanBaslik : M.sinirBaslik);
+      assert.equal(sinifli(fu, "ck-uyari__metin")[0].textContent, tavan ? M.tavanSaat : M.sinirSaat);
     }
     const Y = canliDom(lang, { sekme: false, devam: () => Promise.reject({ kod: "pro_gunluk", metin: "x" }) });
     await tik();
@@ -872,4 +878,250 @@ test("YOL §16 C04-1: istem alanında n / 2000 sayacı (aria-describedby), hata 
     assert.equal(ah.hidden, false);
     assert.equal(ta.attrs["aria-describedby"], sy.id + " " + ah.id, "hata + sayaç birlikte " + lang);
   }
+});
+
+// ---- AX1: Pro sonucunun kaybolmasını önle (D01-4), geçici hatada yeniden deneme (C06-1), forma dönüş bildirisi (C03-8) ----
+const dugmeX = (n, x) => bul(n, y => y.tag === "button" && y.textContent === x);
+const birincilX = n => bul(n, x => x.tag === "button" && "data-birincil" in x.attrs);
+const gonderForm = (D, ist = "Kahve mi çay mı, iki seçenekli") => {
+  const fm = sinifli(D.panel, "avp-form")[0];
+  bul(fm, x => x.tag === "textarea")[0].value = ist;
+  for (const fn of fm._d.submit || []) fn({ preventDefault() {} });
+};
+const SONUC = { durum: "bitti", is_id: "is-1", proje: { baslik: "Kahve mi çay mı" }, puan: 9, esik: 8, tur: 2, tur_max: 4,
+  sahneler: [{ id: "s1", sure: 0.1, veri: {}, kod: "sahne(function(){})" }] };
+/* İndir'i gerçekten çalıştıran ortam: sahte sahne host'u + MediaRecorder yedeği (WebCodecs yok) + toast/pagehide yakalayıcı */
+const indirOrtam = (w, D) => {
+  w.SmcAvSahne = { olustur: () => ({ ac: async () => {}, yukle: async () => {}, kare: async () => null, kapat() {} }) };
+  w.MediaRecorder = class { static isTypeSupported() { return true; } start() {} stop() { this.ondataavailable({ data: new Blob(["v"]) }); setTimeout(() => this.onstop(), 0); } };
+  w.ck = Object.assign(w.ck || {}, { toast: o => { const t = { o, kapali: 0, kapat() { t.kapali++; }, el: null }; D.toastlar.push(t); return t; } });
+  w.dinle = {};
+  w.addEventListener = (ad, fn) => { (w.dinle[ad] = w.dinle[ad] || []).push(fn); };
+};
+async function indir(D) {
+  dugmeX(D.panel, D.M.indir)[0].click();
+  for (let i = 0; i < 100 && !sinifli(D.panel, "avp-yayin")[0].children.length; i++) await new Promise(r => setTimeout(r, 10));
+  assert.ok(sinifli(D.panel, "avp-yayin")[0].children.length, "dışa aktarım bitti (paylaşım satırı kuruldu)");
+}
+
+test("AX1 D01-4: indirilmemiş sonuçta 'Yeni Pro video' ck.onayla ile sorar; Vazgeç → sonuç ve kayıt yerinde, Yeni video → form (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    let cevap = false;
+    const D = canliDom(lang, { onay: () => cevap });   // açılışta saklı iş sürer (aktif koşu) → son olayı sonucu kurar
+    D.olay("son", SONUC);
+    const yv = dugmeX(D.panel, M.yeni)[0];
+    yv.click(); await tik();
+    assert.equal(D.sorular.length, 1, lang);
+    const s = D.sorular[0];
+    assert.equal(s.baslik, M.yeniSoru); assert.equal(s.metin, M.yeniMetin);
+    assert.equal(s.tamam, M.yeniTamam); assert.equal(s.iptal, M.yeniVazgec); assert.equal(s.tehlike, true);
+    assert.equal(s.donus[0], yv, "Vazgeç'te odak düğmeye döner " + lang);
+    assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, "vazgeç: sonuç yerinde " + lang);
+    assert.equal(D.temizle, 0, "vazgeç: saklı kayıt silinmez " + lang);
+    cevap = true;
+    yv.click(); await tik();
+    assert.equal(sinifli(D.panel, "avp-sonuc").length, 0, lang);
+    assert.equal(sinifli(D.panel, "avp-form").length, 1, "form açıldı " + lang);
+    assert.equal(D.temizle, 1, "onay: kayıt silindi " + lang);
+    assert.equal(D.toastlar.length, 0, "indirilmemişte toast yok " + lang);
+  }
+  // kit yoksa yine sorulur (tarayıcı onayı); reddedilirse sonuç kalır
+  let evet = false;
+  const K = canliDom("tr", { ek: w => { w.confirm = () => evet; } });
+  K.olay("son", SONUC);
+  dugmeX(K.panel, A.METIN.tr.yeni)[0].click();
+  assert.equal(sinifli(K.panel, "avp-sonuc").length, 1); assert.equal(K.temizle, 0);
+  evet = true;
+  dugmeX(K.panel, A.METIN.tr.yeni)[0].click();
+  assert.equal(sinifli(K.panel, "avp-form").length, 1); assert.equal(K.temizle, 1);
+});
+
+test("AX1 D01-4: indirilmiş sonuçta onay yok; 'Önceki video kapatıldı · Geri al' toast'u, kayıt silme ertelenir, Geri al sonucu geri getirir (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { bekleyen: () => "is-1", onay: () => true, ek: indirOrtam });
+    D.M = M;
+    D.devam = 0;
+    D.olay("son", SONUC);
+    await indir(D);
+    dugmeX(D.panel, M.yeni)[0].click(); await tik();
+    assert.equal(D.sorular.length, 0, "indirildi: onay sorulmaz " + lang);
+    assert.equal(sinifli(D.panel, "avp-form").length, 1, "form açıldı " + lang);
+    assert.equal(D.temizle, 0, "kayıt silme ertelendi " + lang);
+    assert.equal(D.toastlar.length, 1);
+    const t = D.toastlar[0];
+    assert.equal(t.o.metin, M.kapatildi); assert.equal(t.o.eylem, M.geriAl);
+    assert.ok(t.o.odakGeri && /\bavp-aciklama\b/.test(t.o.odakGeri.className), "toast kapanınca odak formun açıklama satırına " + lang);
+    t.o.eylemFn();   // Geri al
+    assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, "sonuç geri geldi " + lang);
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, SONUC.proje.baslik);
+    assert.equal(D.temizle, 0, "geri alınınca kayıt silinmez " + lang);
+    assert.ok(D.w.dinle.pagehide && D.w.dinle.pagehide.length === 1, "sayfadan çıkışta bekleyen silme tamamlanır");
+    D.w.dinle.pagehide[0]();
+    assert.equal(D.temizle, 0, "geri alınmış iş sonradan silinmez " + lang);
+  }
+});
+
+test("AX1 D01-4: toast açıkken sayfadan çıkış ya da yeni koşu ertelenen silmeyi tamamlar; kayıt artık başka işinse dokunulmaz", async () => {
+  const M = A.METIN.tr;
+  let kayit = "is-1";
+  const D = canliDom("tr", { bekleyen: () => kayit, ek: indirOrtam });
+  D.M = M;
+  D.olay("son", SONUC);
+  await indir(D);
+  dugmeX(D.panel, M.yeni)[0].click();
+  D.w.dinle.pagehide[0]();
+  assert.equal(D.temizle, 1, "sayfadan çıkış: kayıt silindi");
+  assert.equal(D.toastlar[0].kapali, 1, "toast kapandı");
+  D.toastlar[0].o.eylemFn();
+  assert.equal(sinifli(D.panel, "avp-sonuc").length, 0, "kapanmış toast'un Geri al'ı etkisiz");
+
+  const Y = canliDom("tr", { bekleyen: () => kayit, ek: indirOrtam });
+  Y.M = M;
+  Y.olay("son", SONUC);
+  await indir(Y);
+  dugmeX(Y.panel, M.yeni)[0].click();
+  kayit = "is-2";   // bu arada başka iş kaydedildi
+  gonderForm(Y);
+  assert.equal(Y.baslat.length, 1, "yeni koşu başladı");
+  assert.equal(Y.toastlar[0].kapali, 1, "yeni koşu Geri al toast'unu kapatır");
+  assert.equal(Y.temizle, 0, "başka işin kaydı silinmez");
+  kayit = "is-1";
+  const Z = canliDom("tr", { bekleyen: () => kayit, ek: indirOrtam });
+  Z.M = M;
+  Z.olay("son", SONUC);
+  await indir(Z);
+  dugmeX(Z.panel, M.yeni)[0].click();
+  gonderForm(Z);
+  assert.equal(Z.temizle, 1, "kayıt hâlâ eski işinse yeni koşudan önce silinir");
+});
+
+test("AX1 C06-1: geçici hatada (genel, llm_busy, llm_timeout, llm_fail, server, ag, imza, bilinmeyen) birincil 'Yeniden başlat' son girdiyle; not düğmenin altında; Forma dön ikincil (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const kod of ["genel", "llm_busy", "llm_timeout", "llm_fail", "server", "ag", "imza", "quota"]) {
+      const D = canliDom(lang, { bekleyen: false, baslat: () => Promise.reject({ kod, metin: "Tekrar dene." }),
+        ek: w => { w.SmcAvProSurucu.HATA = { tr: { genel: 1, llm_busy: 1, llm_timeout: 1, llm_fail: 1, server: 1, ag: 1, imza: 1, refused: 1 } }; } });
+      gonderForm(D); await tik();
+      const k = sinifli(D.panel, "ck-durum--hata")[0];
+      assert.ok(k, `${lang} ${kod}`);
+      const b = birincilX(k);
+      assert.equal(b.length, 1, "tek birincil " + kod);
+      assert.equal(b[0].textContent, M.yenidenBaslat, kod);
+      assert.ok(b[0].className.includes("btn-ana"));
+      const n = sinifli(k, "avp-eylem-not")[0];
+      assert.equal(n.textContent, M.yenidenNot); assert.ok(n.className.includes("ck-yardim"));
+      assert.equal(b[0].attrs["aria-describedby"], n.id, "not düğmenin açıklaması " + kod);
+      assert.ok(!/\d/.test(M.yenidenNot), "rakam yazılmaz");
+      const fd = dugmeX(k, M.geri)[0];
+      assert.ok(fd && !("data-birincil" in fd.attrs) && fd.className.includes("btn-cizgi"), "Forma dön ikincil " + kod);
+      b[0].click(); await tik();
+      assert.equal(D.baslat.length, 2, "yeniden başlatıldı " + kod);
+      assert.deepEqual(D.baslat[1], D.baslat[0], "son girdiyle " + kod);
+      assert.equal(sinifli(D.panel, "ck-durum--hata").length, 1, "ikinci hata yine yeniden başlatılabilir " + kod);
+      assert.equal(birincilX(sinifli(D.panel, "ck-durum--hata")[0])[0].textContent, M.yenidenBaslat);
+    }
+    for (const kod of ["refused", "bad_input", "pro_mesgul", "temas"]) {   // kalıcı hata: yeni iş açmak çözmez
+      const D = canliDom(lang, { bekleyen: false, baslat: () => Promise.reject({ kod, metin: "x" }),
+        ek: w => { w.SmcAvProSurucu.HATA = { tr: { refused: 1, bad_input: 1, pro_mesgul: 1, temas: 1 } }; } });
+      gonderForm(D); await tik();
+      const k = sinifli(D.panel, "ck-durum--hata")[0];
+      assert.equal(dugmeX(k, M.yenidenBaslat).length, 0, `${lang} ${kod}`);
+      assert.equal(birincilX(k)[0].textContent, M.geri);
+      assert.equal(sinifli(k, "avp-eylem-not").length, 0);
+    }
+  }
+});
+
+test("AX1 C06-1: sınır/tavan yolu aynı; açılışta kaldığı yerden süren işte 'Yeniden başlat' yok; saklı işte önce ücretsiz 'Kaldığı yerden dene'", async () => {
+  const M = A.METIN.tr;
+  for (const kod of ["pro_gunluk", "tavan"]) {
+    const D = canliDom("tr", { bekleyen: false, baslat: () => Promise.reject({ kod, metin: "x" }) });
+    gonderForm(D); await tik();
+    const u = sinifli(D.panel, "ck-uyari--uyari")[0];
+    assert.ok(u, kod);
+    assert.equal(dugmeX(D.panel, M.yenidenBaslat).length, 0, kod);
+    assert.equal(birincilX(u)[0].textContent, M.avGec, kod);
+  }
+  const A0 = canliDom("tr", { devam: () => Promise.reject({ kod: "server", metin: "x" }) });   // açılışta devam: son girdi yok
+  await tik();
+  assert.equal(dugmeX(A0.panel, M.yenidenBaslat).length, 0, "girdi yokken yeniden başlat yok");
+  // iş kimliği var ve kayıt saklı (iş yarıda koptu): ücretsiz sürdürme birincil, yeni iş açılmaz
+  let sakli = false;
+  const S3 = canliDom("tr", { bekleyen: () => sakli, baslat: () => { sakli = true; return Promise.reject({ kod: "ag", metin: "x", is_id: "is-1" }); } });
+  gonderForm(S3); await tik();
+  const k = sinifli(S3.panel, "ck-durum--hata")[0];
+  assert.equal(birincilX(k)[0].textContent, M.devamDene, "saklı iş: kaldığı yerden");
+  assert.equal(dugmeX(k, M.yenidenBaslat).length, 0, "saklı işte yeni iş önerilmez");
+  assert.equal(sinifli(k, "avp-eylem-not").length, 0, "ücretsiz yolda günlük sayı notu yok");
+  birincilX(k)[0].click(); await tik();
+  assert.equal(S3.devam, 1, "devam çağrıldı");
+  assert.equal(S3.baslat.length, 1, "yeni iş başlamadı");
+});
+
+test("AX1 C06-1: revize geçici hatada 'Yeniden başlat' aynı notla revizeyi yeniden başlatır; Sonuca dön kalır", async () => {
+  const M = A.METIN.tr;
+  const D = canliDom("tr", { onay: () => true, revize: () => Promise.reject({ kod: "llm_busy", metin: "x" }) });
+  D.olay("son", { ...SONUC, sahneler: [] });
+  bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+  dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
+  assert.equal(D.revize.length, 1);
+  const k = sinifli(D.panel, "ck-durum--hata")[0];
+  assert.equal(birincilX(k)[0].textContent, M.yenidenBaslat);
+  assert.equal(dugmeX(k, M.sonucaDon).length, 1, "Sonuca dön yerinde");
+  birincilX(k)[0].click(); await tik();
+  assert.equal(D.revize.length, 2);
+  assert.deepEqual(D.revize[1], D.revize[0], "aynı iş + aynı not");
+  assert.equal(D.baslat.length, 0, "form girdisi değil, revize yeniden başlatıldı");
+});
+
+test("AX1 C03-8: forma dönüşte eski .not yok; günlük sınırda başlat aria-disabled + gerekçe aria-describedby, istek gitmez; tavanda etkin (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const kod of ["pro_gunluk", "tavan"]) {
+      const D = canliDom(lang, { bekleyen: false, baslat: () => Promise.reject({ kod, metin: "x" }) });
+      gonderForm(D); await tik();
+      dugmeX(D.panel, M.geri)[0].click();
+      const fm = sinifli(D.panel, "avp-form")[0];
+      assert.equal(bul(fm, x => / not( |$)|^not /.test(x.className || "")).length, 0, "eski .not yok " + kod);
+      const u = sinifli(fm, "ck-uyari--uyari")[0];
+      assert.ok(u, "ck-uyari kutusu formda " + kod);
+      assert.equal(sinifli(u, "ck-uyari__govde")[0].attrs.role, "status");
+      const bb = birincilX(fm)[0];
+      assert.equal(bb.textContent, M.basla);
+      if (kod === "pro_gunluk") {
+        assert.equal(bb.attrs["aria-disabled"], "true", lang);
+        assert.ok(u.id && bb.attrs["aria-describedby"] === u.id, "gerekçe bağlı " + lang);
+        gonderForm(D);
+        assert.equal(D.baslat.length, 1, "pasif başlat istek göndermez " + lang);
+      } else {
+        assert.equal("aria-disabled" in bb.attrs, false, "tavan: etkin " + lang);
+        assert.ok(/avp-form-maliyet/.test(bul(fm, x => x.id === bb.attrs["aria-describedby"])[0].className), "tavan: maliyet satırı " + lang);
+        gonderForm(D); await tik();
+        assert.equal(D.baslat.length, 2, "tavanda yeniden başlatılabilir " + lang);
+      }
+      // kutu birincil düğmenin üstünde: maliyet satırı ile düğme arasında değil, ondan önce
+      const sira = fm.children.map(c => c.className);
+      assert.ok(sira.findIndex(c => /ck-uyari/.test(c)) < sira.findIndex(c => /avp-form-maliyet/.test(c)), "kutu → maliyet → düğme " + lang);
+    }
+    // iptal sonrası: nötr bilgi kutusu (ck-uyari, --uyari yok), başlat etkin, odak açıklama satırında
+    const I = canliDom(lang, { devam: () => Promise.reject({ kod: "iptal", metin: "x" }) });
+    await tik();
+    const fm = sinifli(I.panel, "avp-form")[0];
+    const bk = sinifli(fm, "ck-uyari")[0];
+    assert.ok(bk && !/ck-uyari--/.test(bk.className), "bilgi tonu " + lang);
+    assert.equal(sinifli(bk, "ck-uyari__baslik")[0].textContent, M.iptalNot);
+    assert.equal(bul(I.panel, x => x.attrs && x.attrs.role === "alert").length, 0, "alert yok " + lang);
+    assert.equal("aria-disabled" in birincilX(fm)[0].attrs, false);
+    assert.ok(I.odak && /\bavp-aciklama\b/.test(I.odak.className), "odak açıklama satırında " + lang);
+  }
+});
+
+test("AX1: düz kesme işareti yok, yeni metinler TR/EN eşli; durum kutusu SVG/satır içi stil kullanmaz", () => {
+  for (const k of ["yeniSoru", "yeniMetin", "yeniTamam", "yeniVazgec", "kapatildi", "geriAl", "yenidenBaslat", "yenidenNot"]) {
+    for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k] && !A.METIN[dil][k].includes("'"), dil + "." + k);
+  }
+  assert.equal(A.METIN.tr.yeniTamam, "Yeni video");
+  assert.equal(A.METIN.tr.yenidenNot, "Günlük Pro sayından düşer.");
 });
