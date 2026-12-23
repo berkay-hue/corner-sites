@@ -593,6 +593,10 @@ function ekSakla(k){return ekKoy(k).then(function(){return true},function(){ek.b
 
 /* L7 C7-3 (sözlük §2.9): Karusel (2+ görsel) / Görsel (1) / PDF belge / Video */
 function ekTurAd(e){return e.tur==='video'?'Video':e.tur==='belge'?T('PDF belge','PDF document'):Number(e.sayfa)===1?T('Görsel','Image'):T('Karusel','Carousel')}
+/* cümle öznesi: etikette "PDF belge", cümlede doğal iyelik "PDF belgesi" ("PDF belgesi gönderiye eklendi.") */
+function ekTurOzne(e){return e.tur==='belge'?T('PDF belgesi','PDF document'):ekTurAd(e)}
+/* tek duyuruya uyarı sayısı: kutu sessiz belirir, ekran okuyucu ekleme duyurusunda kaç uyarı olduğunu duyar */
+function uyariSayMetin(n){return n>0?T(' Göz atman gereken '+n+' uyarı var.',n===1?' There is 1 warning to check.':' There are '+n+' warnings to check.'):''}
 function ekOzet(e){
   var p=[ekTurAd(e)];
   if(e.tur==='video'){var s=SAF.sureMetin(e.sure);if(s)p.push(s)}
@@ -888,7 +892,7 @@ function ekBagla(k,n){
   n=n==null?st.i:n;var b=ekBasvuruYap(k);
   if(!b||!st.ds[n])return false;
   st.ek[n]=b;ekKalici(n);S.sonGuncelle();ekDlgKapat();sekmeYaz();if(n===st.i)ekYaz(true);
-  var m=T(ekTurAd(b)+' gönderiye eklendi. Dosya bu tarayıcıda durur; LinkedIn’e sen eklersin.',ekTurAd(b)+' attached to the post. The file stays in this browser; you add it on LinkedIn yourself.');
+  var m=T(ekTurOzne(b)+' gönderiye eklendi. Dosya bu tarayıcıda durur; LinkedIn’e sen eklersin.',ekTurOzne(b)+' attached to the post. The file stays in this browser; you add it on LinkedIn yourself.')+uyariSayMetin((k&&k.sessiz?1:0)+kuralSatir(b).length);
   not(m,'ok');S.durum(m);return true;
 }
 function ekKaldir(){
@@ -940,8 +944,10 @@ function ekOlustur(mod){
 function ekKur(){
   var dl=$('#li-ek-dlg'),ekle=$('#li-ek-ekle'),alt=$('#li-ek-alt'),gb=$('#li-gorsel'),vb=$('#li-video'),geri=$('#li-geri');
   if(ekle)ekle.addEventListener('click',ekDlgAc);
-  if(gb)gb.addEventListener('click',function(){ekOlustur('gorsel')});
-  if(vb)vb.addEventListener('click',function(){ekOlustur('video')});
+  /* kit paneli odağı geri vermeden kapanır: önce tetikleyiciye odak (Ton menüsü gibi), metin boşsa odak BODY'ye düşmez */
+  var md=$('#li-md-ac');
+  if(gb)gb.addEventListener('click',function(){if(md)md.focus();ekOlustur('gorsel')});
+  if(vb)vb.addEventListener('click',function(){if(md)md.focus();ekOlustur('video')});
   if(alt)alt.addEventListener('click',function(ev){
     var b=ev.target.closest('[data-ek]');if(!b||!alt.contains(b))return;var ne=b.getAttribute('data-ek');
     if(ne==='indir')ekIndir(b);else if(ne==='degis')ekDlgAc();else if(ne==='kaldir')ekKaldir();
@@ -1085,8 +1091,9 @@ function mkSec(k,ekMetin,odak){
   var m,tur='ok';
   if(st.ds[st.i]){
     st.ek[st.i]=SAF.ekBasvuru(b);ekKalici(st.i);S.sonGuncelle();sekmeYaz();ekYaz(false);
-    m=T(ekTurAd(b)+' seçildi ve açık taslağın önizlemesine eklendi.',ekTurAd(b)+' selected and added to the open draft’s preview.');
-  }else m=T(ekTurAd(b)+' seçildi. Taslak oluşunca gönderiye eklenir.',ekTurAd(b)+' selected. It is attached to the post when the draft is ready.');
+    m=T(ekTurOzne(b)+' seçildi ve açık taslağın önizlemesine eklendi.',ekTurOzne(b)+' selected and added to the open draft’s preview.');
+  }else m=T(ekTurOzne(b)+' seçildi. Taslak oluşunca gönderiye eklenir.',ekTurOzne(b)+' selected. It is attached to the post when the draft is ready.');
+  m+=uyariSayMetin(kuralSatir(b).length);
   if(ekMetin){m+=' '+ekMetin;tur='uyari'}
   mkNot(m,tur);S.durum(m);
   if(odak){var dg=$('#li-mk-secili [data-mk="degis"]');if(dg)dg.focus()}

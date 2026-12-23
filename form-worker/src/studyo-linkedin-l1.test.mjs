@@ -138,7 +138,7 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f18'], ['studyo-linkedin.js', 'f23'], ['studyo-linkedin-yayin.js', 'f6']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f19'], ['studyo-linkedin.js', 'f24'], ['studyo-linkedin-yayin.js', 'f6']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

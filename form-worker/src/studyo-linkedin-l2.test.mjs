@@ -390,9 +390,9 @@ test('sınır sayıları, refine istemi ve kabuk değişmez: LI_MAX 3000, istek 
   assert.match(oku('../../form-worker/src/generate.js'), /if \(n\.u < 1 && n\.anon < 1\) return fail\("bad_input", 400, origin, \{ field: "anon"/);
 });
 
-test('L2+L7 ?v: studyo-linkedin.css f18, .js f23, -yayin.js f6 (TR + EN tek sürüm)', () => {
+test('L2+L7 ?v: studyo-linkedin.css f19, .js f24, -yayin.js f6 (TR + EN tek sürüm)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f18'], ['studyo-linkedin.js', 'f23'], ['studyo-linkedin-yayin.js', 'f6']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f19'], ['studyo-linkedin.js', 'f24'], ['studyo-linkedin-yayin.js', 'f6']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

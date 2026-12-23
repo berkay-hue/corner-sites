@@ -389,6 +389,10 @@
    Inter, --ink2; büyük harf + mono yalnız sayı/kod. Rehber uyarıları tek ck-uyari--uyari kutusu. */
 #li-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s3) 0 0;padding:var(--s1b) var(--s2);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
 #li-medya[hidden],.li-sahne.li-ek-var #li-medya{display:none}
+/* Diğer paneli tetikleyiciye değil satırın başına bağlı: 320 px'te kitin 240 px alt sınırı sağdan taşmaz (kit dosyası değişmez) */
+#li-medya{position:relative}
+#li-md{position:static}
+#li-md .li-md-panel{inset-inline-start:var(--s2);inset-inline-end:auto}
 #li-md .ck-acilir__oge{font:var(--t-14-o);color:var(--ink)}
 #li-md .ck-acilir__oge .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink2)}
 #li-md-ac .li-md-ok{width:var(--ikon-s);height:var(--ikon-s);transition:transform var(--sure-hizli) var(--egri)}
@@ -396,14 +400,14 @@
 #li-md-ac[aria-expanded="true"] .li-md-ok{transform:rotate(180deg)}
 /* C7-6: ek araçları tek aile (btn-cizgi btn-kucuk), noktalı tuvalde zemin --surface */
 #li-panel .li-ek-arac .btn{background:var(--surface)}
-@media (hover:hover) and (pointer:fine){#li-panel .li-ek-arac .btn:hover{background:var(--yuzey-hover)}}
-#li-panel .li-ek-arac .li-ek-kaldir:hover,.li-mk-arac .li-ek-kaldir:hover{color:var(--danger);background:var(--danger-soft)}
+@media (hover:hover) and (pointer:fine){#li-panel .li-ek-arac .btn:hover{background:var(--yuzey-hover)}#li-panel .li-ek-arac .li-ek-kaldir:hover,.li-mk-arac .li-ek-kaldir:hover{color:var(--danger);background:var(--danger-soft)}}
 /* C7-5: tek uyarı kutusu; birden çok satır liste */
 .li-ek-uyari{margin:0}
 .li-ek-uyari-liste{display:flex;flex-direction:column;gap:var(--s1);margin:0;padding-inline-start:var(--s4)}
 /* A3-1: Kendi medyan boşken tek eylem bırakma alanı; oluşturma yolları satır içi bağlantı */
 .li-mk-yol{margin:0}
 .li-mk-yol[hidden]{display:none}
+.li-mk-yol a{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#li-md-ac .li-md-ok{transition:none}}
 @media (forced-colors:active){
   #li-md-ac[aria-expanded="true"]{border-color:Highlight}
