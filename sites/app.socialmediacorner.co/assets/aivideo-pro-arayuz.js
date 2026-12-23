@@ -51,7 +51,11 @@
    WebCodecs ve MediaRecorder döngüsünde), "Bu sekmeyi açık tut; arka planda duraklar." bilgi kutusu, süreç alanı görünür alana kayar;
    İndir'in yanında baştan "Paylaş veya planla" (indirmeden SmcYayin kartı, odak kart başlığında); puan kutusu AI Video'yla tek
    görünüm: "Bu video nasıl?", çerçevesiz 44 px yuvarlak yıldız (renk aynı), hızlı notlar aria-pressed seçim çipi (nota cümle olarak eklenir).
-   Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, betaMi } (parite testi). */
+   AX11 (?v=p23, C03-4/C03-5/C03-7/C06-3/C06-4/C08-2): açıklama fayda cümlesi (15–60 sn = PRO_SURE_SN); istem örneği seçili biçimden
+   (ornek_<biçim>, placeholder biçimle değişir) + "Örnekle doldur" (dolu alanda önce sorar); hak 0 cümlesi "AI Video hakkından düşmez."
+   (sayaç göndermesi yok); hata kutusunda kit ikon dairesi, uyarı kutusunda .ck-uyari>.ck-ikon; kod satırı "Kod: VP-ARZ" (KOD eşlemi,
+   ham iç kod yalnız data-kod'da).
+   Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi } (parite testi). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -62,12 +66,19 @@
   const METIN = {
     tr: {
       baslik: 'Viral Pro', beta: 'beta',
-      aciklama: 'Yönetmen, sahne kodlayıcı ve eleştirmen birlikte çalışır: video turlar hâlinde çizilir, incelenir ve düzeltilir.',
-      istem: 'Ne anlatalım?', istemYer: 'Örnek: Ofiste kahve mi çay mı? İki seçenekli, esprili bir video; son karede takip et çağrısı.',
+      aciklama: 'Seçtiğin viral kalıpla 15–60 sn’lik dikey bir video hazırlanır; AI sahneleri çizer, kontrol eder ve gerekirse düzeltir.',
+      istem: 'Ne anlatalım?', istemYer: 'Örnek: {x}',
+      ornek_ikili_sec: 'Ofiste kahve mi çay mı? İki seçenekli, esprili bir video; son karede takip et çağrısı.',
+      ornek_sohbet: 'Müşteriyle destek ekibi arasında komik bir yazışma: “Kargom nerede?” Sonunda çözüm ve takip et çağrısı.',
+      ornek_burc_izgara: 'Burçlar pazartesi sabahı ofise gelince ne yapar? Her burç için kısa, esprili bir tepki.',
+      ornek_ilk_ne_gordun: 'İlk ne gördün: kahve fincanı mı, iki yüz mü? Cevaba göre iş hayatındaki tarzını söyleyen bir video.',
+      ornek_test: 'Bir mum seç: kırmızı, mavi ya da yeşil. İzleyici seçimini yoruma yazsın; anlamı sonraki videoda.',
+      ornekDoldur: 'Örnekle doldur', ornekSoru: 'Yazdığın metin örnekle değişsin mi?', ornekMetin: 'Şu an alandaki metin silinir.',
+      ornekTamam: 'Örnekle değiştir', ornekVazgec: 'Vazgeç', ornekYazildi: 'Örnek alana yazıldı; istersen düzenleyebilirsin.', ornekGuncel: 'Alandaki örnek seçtiğin biçime göre güncellendi.',
       bicim: 'Biçim', sure: 'Süre', sn: 'sn',
       b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
-      notHakYok: 'Bu video AI Video hakkını kullanmaz; üstteki sayaç LinkedIn ve blog hakkını gösterir.',
+      notHakYok: 'AI Video hakkından düşmez.',
       notGunluk: 'Günde en çok {n} Pro video başlatabilirsin.', notSinirsiz: 'Günlük Pro video sınırın yok (Sınırsız · yönetici).', notTur: 'Video en çok {n} inceleme turunda düzeltilir.',
       y_ikili_sec: 'İzleyici ızgaradan birini seçer, cevaplar sırayla açılır.',
       y_sohbet: 'Mesaj balonlarıyla akan bir sohbet ekranı.',
@@ -118,12 +129,19 @@
     },
     en: {
       baslik: 'Viral Pro', beta: 'beta',
-      aciklama: 'A director, a scene coder and a critic work together: the video is drawn, reviewed and fixed in rounds.',
-      istem: 'What should the video say?', istemYer: 'Example: Coffee or tea at the office? A funny two-choice video ending with a follow call.',
+      aciklama: 'Pick a viral format and get a 15–60 s vertical video; the AI draws, checks and fixes the scenes.',
+      istem: 'What should the video say?', istemYer: 'Example: {x}',
+      ornek_ikili_sec: 'Coffee or tea at the office? A funny two-choice video ending with a follow call.',
+      ornek_sohbet: 'A funny chat between a customer and support: “Where’s my package?” It ends with the fix and a follow call.',
+      ornek_burc_izgara: 'What does each zodiac sign do on Monday morning at the office? A short, funny reaction for each.',
+      ornek_ilk_ne_gordun: 'What did you see first: a coffee cup or two faces? A video where the answer reveals your work style.',
+      ornek_test: 'Pick a candle: red, blue or green. Viewers comment their pick; the meaning comes in the next video.',
+      ornekDoldur: 'Fill with example', ornekSoru: 'Replace your text with the example?', ornekMetin: 'The text in the field will be removed.',
+      ornekTamam: 'Replace with example', ornekVazgec: 'Cancel', ornekYazildi: 'The example is in the field; edit it if you like.', ornekGuncel: 'The example in the field now matches the format you picked.',
       bicim: 'Format', sure: 'Length', sn: 's',
       b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
       notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
-      notHakYok: 'This video doesn’t use your AI Video credits; the counter at the top shows your LinkedIn and blog credits.',
+      notHakYok: 'It doesn’t use your AI Video credits.',
       notGunluk: 'You can start up to {n} Pro videos a day.', notSinirsiz: 'You have no daily Pro video limit (Unlimited · admin).', notTur: 'The video is revised in up to {n} review rounds.',
       y_ikili_sec: 'Viewers pick one from a grid; the answers follow.',
       y_sohbet: 'A chat screen with message bubbles.',
@@ -180,6 +198,14 @@
     try { u = P && typeof P.bicimBilgi === 'function' ? P.bicimBilgi(b) : null; } catch (e) { u = null; }
     return !!u && u.beta === true;
   }
+  /* AX11 C06-4 (O16): kullanıcıya görünen kod. İç kod (sürücü/sunucu) yalnız data-kod'da kalır; satır "Kod: VP-ARZ" (AI Video "Kod: AV-503"
+     kalıbıyla eş). Sayısal olanlar HTTP karşılığı, ötekiler üç harf; bilinmeyen kod yanıtın HTTP durumuyla (4xx/5xx: VP-401, VP-429…;
+     destekle paylaşılan kod hatayı ayırır), o da yoksa genel (VP-000) gibi görünür; ham kod hiç görünmez. */
+  const KOD = { genel: 'VP-000', ariza: 'VP-ARZ', server: 'VP-500', ag: 'VP-AG', quota: 'VP-429', bad_input: 'VP-400', login_required: 'VP-401',
+    email_unverified: 'VP-403', not_found: 'VP-404', pro_mesgul: 'VP-409', kilit: 'VP-423', migration_pending: 'VP-503', llm_busy: 'VP-M01',
+    llm_timeout: 'VP-M02', llm_fail: 'VP-M03', refused: 'VP-M04', imza: 'VP-IMZ', temas: 'VP-CIZ', durum: 'VP-DRM', tur_sira: 'VP-TUR',
+    suruyor: 'VP-SRY', adim_suruyor: 'VP-ADM', deneme_yok: 'VP-DNM', sahne_yok: 'VP-SHN', tavan_video: 'VP-TVV', pro_gunluk: 'VP-GUN', tavan: 'VP-TVN' };
+  const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
   const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
   const ONIZ = { w: 360, h: 640 }, DISA = { w: 720, h: 1280, fps: 30, bit: 4e6 };
   const AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42e01f'];
@@ -277,7 +303,7 @@
       const fm = el('form', 'avp-form');
       fm.noValidate = true;
       const alan = el('div', 'alan-k avp-istem'), lb = el('label', null, M.istem), ta = el('textarea', 'st-girdi');
-      ta.id = kimlik('istem'); lb.htmlFor = ta.id; ta.rows = 4; ta.maxLength = ISTEM_MAX; ta.placeholder = M.istemYer; ta.value = sonIstem;
+      ta.id = kimlik('istem'); lb.htmlFor = ta.id; ta.rows = 4; ta.maxLength = ISTEM_MAX; ta.value = sonIstem;
       ta.setAttribute('autocomplete', 'off');
       const ah = el('p', 'alan-hata'), sy = el('p', 'avp-sayac avp-istem-sayac');
       ah.id = kimlik('hata'); ah.hidden = true; sy.id = kimlik('isy');
@@ -292,7 +318,33 @@
         if (n >= ISTEM_MAX) sy.setAttribute('data-tam', ''); else sy.removeAttribute('data-tam');   // sınırda kalın (renk değil, ağırlık)
       };
       ta.addEventListener('input', say); say();
-      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); alan.appendChild(sy); fm.appendChild(alan);   // girdi → hata → sayaç
+      /* AX11 C03-5: örnek seçili biçimden (placeholder biçimle değişir); "Örnekle doldur" metin düğmesi sayaçla aynı satırda. Alanda
+         kullanıcının kendi metni varsa önce sorar (kit diyaloğu, yoksa tarayıcı onayı); alan boşsa ya da bir örnekse sormadan yazar.
+         Odak düğmede kalır (dokunmatikte klavye açılmaz), yazıldığı canlı bölgeden duyurulur; alan hatası varsa kalkar. */
+      let bSec = null;
+      const ornek = b => M['ornek_' + b] || M.ornek_ikili_sec, ornekMi = v => BICIM_SIRA.some(b => M['ornek_' + b] === v);
+      const doldur = () => {
+        ta.value = ornek(bSec); say();
+        ah.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
+        duyur(M.ornekYazildi);
+      };
+      const od = dugme('', 'btn-metin btn-kucuk avp-ornek', () => {
+        if (!ta.value.trim() || ornekMi(ta.value)) { doldur(); return; }
+        const O = w.ckOdak, ck = w.ck;
+        if (O && typeof O.onayDialog === 'function' && ck && typeof ck.onayla === 'function') {
+          O.onayDialog({ baslik: M.ornekSoru, metin: M.ornekMetin, tamam: M.ornekTamam, iptal: M.ornekVazgec, tehlike: true, donus: [od] })
+            .then(ok => { if (ok && ta.isConnected !== false) doldur(); }, () => {});
+          return;
+        }
+        if (typeof w.confirm === 'function' && !w.confirm(M.ornekSoru + ' ' + M.ornekMetin)) return;
+        doldur();
+      });
+      const oi = ikon(ORNEK_IK, true);
+      if (oi) od.appendChild(oi);
+      od.appendChild(el('span', null, M.ornekDoldur));
+      const ia = el('div', 'avp-istem-alt');
+      ia.appendChild(od); ia.appendChild(sy);
+      alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); alan.appendChild(ia); fm.appendChild(alan);   // girdi → hata → örnek + sayaç
 
       const bicimler = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
       const varsay = bicimler.indexOf('ikili_sec') >= 0 ? 'ikili_sec' : bicimler[0];
@@ -307,11 +359,17 @@
       bicimler.forEach(b => {
         const c = el('div', 'cip'), i = el('input'), l = el('label', null, M['b_' + b] || b);
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); l.htmlFor = i.id; i.checked = b === varsay;
-        i.addEventListener('change', () => { if (i.checked) yardim(b); });
+        i.addEventListener('change', () => {
+          if (!i.checked) return;
+          yardim(b); bSec = b; ta.placeholder = f(M.istemYer, { x: ornek(b) });
+          if (ornekMi(ta.value) && ta.value !== ornek(b)) { ta.value = ornek(b); say(); duyur(M.ornekGuncel); }   // alandaki dokunulmamış örnek yeni biçime uyar; değiştiği duyurulur
+        });
         if (betaMi(b, B, P)) l.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
         c.appendChild(i); c.appendChild(l); bsira.appendChild(c); radyolar.push(i);
       });
       yardim(varsay);
+      bSec = varsay; ta.placeholder = f(M.istemYer, { x: ornek(varsay) });
+      if (ornekMi(ta.value) && ta.value !== ornek(varsay)) { ta.value = ornek(varsay); say(); }   // forma dönüşte biçim varsayılana döner: alandaki dokunulmamış örnek de ona uyar
       if (bicimler.length > 1) fm.appendChild(bs);
 
       const sureler = (Array.isArray(B.sure_sn) ? B.sure_sn : []).filter(n => Number.isInteger(n) && n > 0);
@@ -369,10 +427,23 @@
        AX1: 'bilgi' = nötr ck-uyari (kit varsayılanı, role=status); eylemde not → düğme satırının altında tek ck-yardim satırı,
        düğmenin aria-describedby'ı (ör. "Yeniden başlatmak günlük Pro sayından düşer."). rolsuz: kutuya role konmaz (form bildirisi;
        duyuru tek kaynaktan, duyur() ile — aynı metin iki canlı bölgeden okunmaz). */
+    /* kit ikon ailesi (24×24, 1,75 çizgi; kit/panel/ornek i-uyari = üçgen + ünlem); süs: aria-hidden; createElementNS yoksa (eski ortam) ikonsuz.
+       ORNEK_IK: "Örnekle doldur" düğmesinin 16 px simgesi (metin satırları + artı): düz yazının tıklanır olduğunu gösterir */
+    const SVGNS = 'http://www.w3.org/2000/svg', UCGEN = ['M12 4l9 16H3z', 'M12 10v4M12 17v.5'], ORNEK_IK = ['M4 6h16M4 12h10M4 18h7', 'M18 14v8M14 18h8'];
+    function ikon(yollar, kucuk) {
+      if (typeof d.createElementNS !== 'function') return null;
+      const s = d.createElementNS(SVGNS, 'svg');
+      s.setAttribute('class', kucuk ? 'ck-ikon ck-ikon--k' : 'ck-ikon avp-ikon'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+      (yollar || UCGEN).forEach(x => { const p = d.createElementNS(SVGNS, 'path'); p.setAttribute('d', x); s.appendChild(p); });
+      return s;
+    }
     function durum(tur, metin, kod, eylem, rolsuz) {
       const uyari = tur === 'uyari' || tur === 'bilgi', on = uyari ? 'ck-uyari' : 'ck-durum';
       const k = el('div', tur === 'bilgi' ? 'ck-uyari avp-uyari' : uyari ? 'ck-uyari ck-uyari--uyari avp-uyari' : 'ck-durum ck-durum--hata avp-durum-kutu');
-      if (kod) k.setAttribute('data-kod', kod);
+      if (kod) k.setAttribute('data-kod', kod);   // iç kod yalnız öznitelikte; görünen satır kodGor() ile
+      const ik = tur === 'bilgi' ? null : ikon();   // AX11 C06-3/C08-2: hata = ikon dairesi (ck-durum__ikon), uyarı = .ck-uyari>.ck-ikon (renk kitten)
+      if (ik && uyari) k.appendChild(ik);
+      else if (ik) { const dk = el('span', 'ck-durum__ikon'); dk.setAttribute('aria-hidden', 'true'); dk.appendChild(ik); k.appendChild(dk); }
       const ic = el('div', uyari ? 'ck-uyari__govde' : 'avp-durum-ic');
       if (!rolsuz) ic.setAttribute('role', uyari ? 'status' : 'alert');
       const hb = el(uyari ? 'p' : 'h3', on + '__baslik', metin.baslik);
@@ -392,7 +463,7 @@
       });
       if (ey.firstChild) k.appendChild(ey);
       if (notP) k.appendChild(notP);
-      if (kod && !uyari) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kod })));
+      if (kod && !uyari) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kodGor(kod, metin.http) })));
       return k;
     }
 
@@ -569,7 +640,7 @@
       ey.push({ x: M.geri, sinif: yeniden ? 'btn-cizgi' : 'btn-ana', fn: () => { surucu.temizle(); yenidenB = null; bas.textContent = M.baslik; form(); odakla(); }, birincil: !yeniden });
       const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız iş kimliği + sunucu verisi varsa
       const metin = h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin;
-      govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek }, h.kod, ey));
+      govde.appendChild(durum('hata', { baslik: M.hataBaslik, metin, ek, http: h.http }, h.kod, ey));
       odakla();
     }
 
@@ -1066,5 +1137,5 @@
     w.SmcAvProArayuz = { surucu };
   }
 
-  return Object.freeze({ METIN, BICIM_SIRA, betaMi, kur });
+  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, kur });
 });

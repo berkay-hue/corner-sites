@@ -194,3 +194,22 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* altında tek satır. Paylaş hazırlanırken İndir gizlenir; meşgul düğme de tam genişlik alır, satır biçimi (1 + 2) sıçramaz. */
 @media (max-width:359px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}
 @media (min-width:861px),(max-width:359px){.avp-sonuc-arac>.avp-paylas[aria-busy="true"]{flex:1 1 100%}}
+/* ---------- AX11 (p22): örnek düğmesi, durum kutusu ikonları (2. tur YOL AX11: C03-5, C06-3, C08-2) ---------- */
+/* C03-5: "Örnekle doldur" (btn-metin) ile n / 2000 sayacı aynı satırda; düğme yazısı alanın sol kenarıyla hizalı, sayaç sağda. Dar ekranda sığmazsa */
+/* sayaç alt satırda sağda kalır. Dokunma hedefi kabuktan (--hedef 44 px, dokunmatik). */
+.avp-istem-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.avp-istem-alt>.avp-ornek{margin-inline-start:calc(0px - var(--s2))}
+.avp-istem-alt>.avp-istem-sayac{margin-inline-start:auto}
+/* C06-3/C08-2: ikonlar kitten (.ck-durum__ikon 40 px daire, hata renginde; .ck-uyari>.ck-ikon 20 px, --_c rengi). Uyarı kutusunda ikon solda; tam */
+/* genişliğe inen düğme satırı ikonun altına değil metnin hizasına girer (ikon 20 px + kit aralığı). */
+.avp-uyari:not(.avp-taslak)>.ck-ikon~.ck-uyari__eylem{margin-inline-start:calc(var(--ck-s20) + var(--ck-s12))}
+/* Taslak kutusunda düğme geniş ekranda cümlenin yanında; dar ekranda (≤560) alta inince o da metin hizasına girer */
+@media (max-width:560px){.avp-uyari.avp-taslak>.ck-ikon~.ck-uyari__eylem{margin-inline-start:calc(var(--ck-s20) + var(--ck-s12))}}
+/* forced-colors: Chrome SVG kökünde açıkça verilen rengi (--_c) korur; ikon sistem metin rengine çekilir (beyaz ve siyah yüksek karşıtlıkta görünür) */
+@media (forced-colors:active){.avp-uyari>.avp-ikon{color:CanvasText}}
+/* ---------- AX11 inceleme (p23): dar ekranda taslak kutusu hizası, forced-colors'ta örnek yer tutucusu ---------- */
+/* ≤560: taslak gövdesinin 14rem tabanı ikon + aralıkla 320–350'de sığmıyordu; ikon ilk satırda yalnız, metin ve düğme ayrı hizalardaydı. */
+/* Dar ekranda gövde ikonun yanında kalan yeri alır, "Notunla geliştir" tam satırla alta iner ve AX11 girintisiyle metin hizasına girer. */
+@media (max-width:560px){.avp-uyari.avp-taslak>.ck-uyari__govde{flex:1 1 0;min-width:0}.avp-uyari.avp-taslak>.ck-uyari__eylem{flex-basis:100%}}
+/* forced-colors: yer tutucu artık tam bir örnek cümle; sistem metin renginde dolu alan sanılmasın diye GrayText */
+@media (forced-colors:active){.avp-istem textarea::placeholder{color:GrayText}}
