@@ -27,6 +27,8 @@ var SAF=(function(){
     var mb=(Number(e.boyut)||0)/MB,mime=String(e.mime||'').toLocaleLowerCase('en-US'),sayfa=Number(e.sayfa)||0;
     if(e.tur==='video'){
       if(mime.indexOf('webm')>=0)k.push('video-webm');
+      /* L5 (L4 notu): MOV da otomatik paylaşımda gitmez (yalnız MP4); ek listesinde WebM gibi işaretlenir */
+      else if(mime.indexOf('quicktime')>=0||/\.mov$/i.test(String(e.ad||'')))k.push('video-mov');
       if(mb>500)k.push('video-buyuk');
       var s=Number(e.sure);if(isFinite(s)&&s>0){if(s<3)k.push('video-kisa');else if(s>1800)k.push('video-uzun')}
     }else if(e.tur==='belge'){
@@ -677,6 +679,7 @@ function ekBasvuruYap(k){return SAF.ekBasvuru({id:k.id,tur:k.tur,ad:k.ad,mime:k.
 /* LinkedIn sınırları: yol gösterici uyarılar (API ile doğrulanmış değil; LinkedIn değiştirebilir) */
 var KURAL={
   'video-webm':T('WebM: LinkedIn MP4 ister. Otomatik paylaşımda bu video gitmez, yalnız metin gider.','WebM: LinkedIn expects MP4. With auto-post this video isn’t sent; only the text goes.'),
+  'video-mov':T('MOV: LinkedIn MP4 ister. Otomatik paylaşımda bu video gitmez, yalnız metin gider.','MOV: LinkedIn expects MP4. With auto-post this video isn’t sent; only the text goes.'),
   'video-buyuk':T('Video oldukça büyük. LinkedIn çok büyük videoları kabul etmeyebilir; yüklenmezse kısalt ya da sıkıştır.','This video is quite large. LinkedIn may not accept very large videos; if it won’t upload, shorten or compress it.'),
   'video-kisa':T('Video 3 saniyeden kısa; LinkedIn çok kısa videoları kabul etmeyebilir.','The video is under 3 seconds; LinkedIn may not accept very short videos.'),
   'video-uzun':T('Video 30 dakikadan uzun; LinkedIn’e yüklerken sorun çıkabilir.','The video is over 30 minutes; uploading it to LinkedIn may fail.'),

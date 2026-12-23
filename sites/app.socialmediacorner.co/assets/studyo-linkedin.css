@@ -278,16 +278,11 @@
 .li-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
 .li-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 .li-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.li-yayin .cip-kapali{opacity:.55}
-.li-yayin .cip-kapali input,.li-yayin .cip-kapali label{cursor:not-allowed}
 .li-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b);margin-top:var(--s2)}
 .li-yayin .st-girdi{width:100%;min-height:var(--dokunma)}
 .li-yayin .li-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
-.li-yayin .li-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-13,var(--ck-fs-14))/var(--ck-lh-14) var(--govde)}
-.li-yayin .li-yy-oto{margin-top:var(--s3)}
-.li-yayin .li-yy-oto-ip,.li-yayin .li-yy-zaman>.ipucu{margin-top:var(--s2)}
+.li-yayin .li-yy-zaman>.ipucu{margin-top:var(--s2)}
 .li-yayin .li-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
-.li-yayin .btn.li-yy-kuyruk{display:inline-flex;align-items:center;min-height:var(--dokunma);text-decoration:none}
 .li-yayin .btn.li-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma);background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
 @media (hover:hover) and (pointer:fine){.li-yayin .btn.li-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
 .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
@@ -298,8 +293,7 @@
 .li-yayin .li-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
 @media (max-width:768px){
   .li-yayin{padding:var(--s3b)}
-  .li-yayin .btn.li-yy-gonder,.li-yayin .btn.li-yy-kuyruk{flex:1 1 100%}
-  .li-yayin .btn.li-yy-kuyruk{width:100%;justify-content:center}
+  .li-yayin .btn.li-yy-gonder{flex:1 1 0}
 }
 
 /* ================= L1 · Yerleşim ve tek satırlık düzeltmeler (23.12) =================
@@ -408,18 +402,11 @@
 
 /* ================= L3 · Tek duyuru + Geri al toast'u + düzenleme izi (23.12) =================
    Geri al kalıcı düğme değil, kit toast'unda (eylemli, kendiliğinden kapanmaz). Metni üretimdekinden farklı sekmede kalem simgesi
-   (ek noktası ile aynı yerde, currentColor; ekran okuyucuya " · düzenlendi"). Kuyruk notu DOM'da Kuyrukta planla'nın hemen ardında (aria-describedby). */
+   (ek noktası ile aynı yerde, currentColor; ekran okuyucuya " · düzenlendi"). Kuyruk notu L5'ten beri "Diğer ⋯" menüsünde, "Yayın kuyruğunda aç"ın
+   hemen ardında (aria-describedby). */
 #sekmeler [role="tab"] .li-dz-ikon{display:inline-block;margin-left:var(--s1b);vertical-align:middle}
-.li-yayin .li-yy-kuyruk-not{flex:1 1 100%;margin:0;color:var(--ink2)}
+.li-yayin .li-yy-kuyruk-not{margin:0;padding:var(--s1) var(--s2b) var(--s2);color:var(--ink2)}
 .li-yayin .li-yy-kuyruk-not[hidden]{display:none}
-/* genişte iki düğme yan yana kalır, not ikisinin altında sağa yaslı (DOM sırası değişmez: not Kuyrukta planla'nın ardında) */
-@media (min-width:769px){
-  .li-yayin .li-yy-eylem{display:grid;grid-template-columns:auto auto;grid-template-areas:"kq gb" "not not";justify-content:end;align-items:center;column-gap:var(--s2);row-gap:0}
-  .li-yayin .btn.li-yy-kuyruk{grid-area:kq}
-  .li-yayin .btn.li-yy-gonder{grid-area:gb}
-  /* not gizliyken boş ikinci satır boşluk bırakmaz (row-gap 0, aralık notun margin-top'u); görününce sütunları genişletmez (contain) */
-  .li-yayin .li-yy-kuyruk-not{grid-area:not;margin-top:var(--s2);text-align:end;contain:inline-size}
-}
 
 /* ================= L4 · Yayınla kartı: hızlı paylaş sadeleşir (23.12) =================
    C1-2: kartın üst kenarı ve rozeti nötr (yukarıda); amber kartta yalnız paylaş düğmesinde. C1-1: tek durum satırı (.li-yy-medya).
@@ -435,4 +422,36 @@
 @media (hover:hover) and (pointer:fine){.li-yayin .li-yy-hz-sira .btn:hover{background:var(--yuzey-hover)}}
 @media (max-width:599px){
   .li-yayin .li-yy-hz-sira .btn{flex:1 1 100%;justify-content:center}
+}
+
+/* ================= L5 · Yayınla kartı: paylaşım yolu segmenti, kilit, Diğer menüsü (23.12) =================
+   C3-1: "Nasıl paylaşılsın?" tek segment (kit .ck-seg, role=radiogroup); görünüm kartın öteki seçimleriyle (Ne zaman?, Karusel) aynı gömük
+   ray. Seçili nötr: --segment-secili zemin + 2 px --edge kenar (renk dışı ipucu) + kalın yazı; kitin amber alt çizgisi (--ck-brand-mark)
+   bu kartta yok, amber yalnız birincilde. Kartın öteki seçimleri de aynı seçili dilini alır. C5-1: kilitli seçenek opaklıkla değil kilit
+   ikonu + nötr "Pro" rozetiyle ayrılır; yazı --ink2 (AA). C1-3: ayakta "Diğer ⋯" + birincil tek satır; menü yukarı açılır (ayak kartın
+   en altında, dar ekranda alt "Menü" çubuğunun hemen üstü). */
+.li-yayin .li-yy-yol-h{margin:0 0 var(--s1b);color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.li-yayin .ck-seg.li-yy-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--s0);width:100%;padding:var(--s0);border-radius:var(--r-m);background:var(--sunken)}
+.li-yayin .li-yy-seg>[role="radio"]{gap:var(--s1b);min-width:0;padding:var(--s1) var(--s2b);border:2px solid transparent;border-radius:var(--r-s);background:transparent;color:var(--ink2);font:var(--t-13-o);white-space:normal;text-align:center;box-shadow:none}
+.li-yayin .li-yy-seg>[role="radio"][aria-checked="true"],.li-yayin .cip input:checked+label{background:var(--segment-secili);border-color:var(--edge);color:var(--ink);font-weight:var(--w-600);box-shadow:var(--yuk-1)}
+.li-yayin .cip label{border-width:2px}
+@media (hover:hover) and (pointer:fine){.li-yayin .li-yy-seg>[role="radio"]:not([aria-checked="true"]):hover{color:var(--ink)}}
+.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"],.li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]:hover{color:var(--ink2);cursor:not-allowed}
+.li-yayin .li-yy-seg .ikon{width:var(--ikon-s);height:var(--ikon-s)}
+.li-yayin .ck-rozet.li-yy-pro{padding:0 var(--s1b);background:var(--surface);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);font-weight:var(--w-600)}
+.li-yayin .li-yy-kilit{margin:0}
+/* ayak: [Diğer ⋯] [birincil]; dar ekranda birincil kalan genişliği doldurur (≤768 kuralı yukarıda) */
+.li-yayin .li-yy-diger{flex:none}
+.li-yayin .btn.li-yy-diger-ac{display:inline-flex;align-items:center;gap:var(--s1b);min-height:var(--dokunma);background:var(--surface)}
+.li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{background:var(--yuzey-hover)}
+@media (hover:hover) and (pointer:fine){.li-yayin .btn.li-yy-diger-ac:hover{background:var(--yuzey-hover)}}
+.li-yayin .li-yy-diger-panel{top:auto;bottom:calc(100% + var(--s1));transform-origin:bottom left}
+.li-yayin .li-yy-diger-panel .ck-acilir__oge{font:var(--t-14-o);color:var(--ink)}
+.li-yayin .li-yy-diger-panel .ck-acilir__oge .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink2)}
+@media (forced-colors:active){
+  .li-yayin .li-yy-seg>[role="radio"]{border-color:ButtonText}
+  .li-yayin .li-yy-seg>[role="radio"][aria-checked="true"],.li-yayin .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  .li-yayin .li-yy-seg>[role="radio"][aria-disabled="true"]{color:GrayText;border-color:GrayText}
+  .li-yayin .ck-rozet.li-yy-pro{box-shadow:none;border:1px solid CanvasText}
+  .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{border-color:Highlight}
 }

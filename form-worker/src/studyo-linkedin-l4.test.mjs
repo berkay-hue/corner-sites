@@ -46,6 +46,8 @@ class N {
   focus() { this.ownerDocument.activeElement = this; }
   select() {}
   tum() { return this.children.flatMap((c) => [c, ...c.tum()]); }
+  closest(sec) { const m = /^\[role="(\w+)"\]$/.exec(sec); for (let a = this; a && a.getAttribute; a = a.parentNode) if (m && a.getAttribute('role') === m[1]) return a; return null; }
+  contains(x) { for (let a = x; a; a = a.parentNode) if (a === this) return true; return false; }
   uyar(p) { const m = /^([a-z0-9]*)((?:\.[\w-]+)*)$/i.exec(p); const tag = m[1], cls = m[2].split('.').filter(Boolean);
     return (x) => x.tagName !== '#TEXT' && (!tag || x.tagName === tag.toUpperCase()) && cls.every((c) => x.classList.contains(c)); }
   querySelectorAll(s) { const parca = s.trim().split(/\s+/).map((p) => this.uyar(p)); const son = parca.pop();
@@ -91,23 +93,26 @@ function kur(o = {}) {
   const id = (x) => kart.tum().find((y) => y.id === x);
   return { kart, k, S, log, durum, indirilen, belge, id,
     ekKoy(e) { ek = e; k.yenile(); }, nesilArttir() { nesil++; k.yenile(); },
-    sec(x) { const r = id(x); for (const y of kart.tum()) if (y.tagName === 'INPUT' && y.name === r.name) y.checked = false; r.checked = true; r.tetik('change'); } };
+    /* L5: paylaşım yolu segment düğmesi (role=radio, tıklama grupta) ya da çip radyosu (change) */
+    sec(x) { const r = id(x); if (r.getAttribute('role') === 'radio') { r.parentNode.tetik('click', { target: r }); return; }
+      for (const y of kart.tum()) if (y.tagName === 'INPUT' && y.name === r.name) y.checked = false; r.checked = true; r.tetik('change'); } };
 }
 const bekle = () => new Promise((r) => setImmediate(r));
 const KAR = { id: 'ek-k', tur: 'karusel', sayfa: 5, ad: 'musteri-kaybi-karusel', mime: 'image/png' };
 const HIZLI_TR = 'Metni kopyalar, LinkedIn’i yeni sekmede açar; orada yapıştırıp paylaşırsın.';
 const HIZLI_EN = 'Copies the text and opens LinkedIn in a new tab; paste it there and post.';
+const OTO_TR = 'Bağlı LinkedIn hesabında, seçtiğin saatte yayınlanır.', OTO_EN = 'Posted on your connected LinkedIn account at the time you pick.';
 
 test('C1-1: otomatik kanal yokken kanal grubu gizli; kartta tek başlık "Paylaş" ve tek paragraf (durum satırı); giriş ve "hemen olur" yok', () => {
   for (const en of [false, true]) {
     const { kart } = kur({ en });
     assert.equal(kart.hidden, false);
     assert.deepEqual(metinler(kart, 'h3'), [en ? 'Share' : 'Paylaş']);
-    assert.equal(kart.querySelector('fieldset.li-yy-kanal').hidden, true, 'tek seçenekli grup gizli');
+    assert.equal(kart.querySelector('div.li-yy-yol').hidden, true, 'tek seçenekli grup gizli (L5: segment)');
     assert.deepEqual(metinler(kart, 'p').concat(metinler(kart, 'legend')), [en ? HIZLI_EN : HIZLI_TR], 'kartta görünür tek paragraf');
     assert.equal(kart.querySelectorAll('h4').length, 0);
     const dugmeler = kart.querySelectorAll('button').filter(gorunur).map((b) => b.textContent);
-    assert.deepEqual(dugmeler, [en ? 'Share on LinkedIn' : 'LinkedIn’de paylaş'], 'kartta tek düğme (Kuyrukta planla bağlantısı L5\'te menüye gider)');
+    assert.deepEqual(dugmeler, [en ? 'Share on LinkedIn' : 'LinkedIn’de paylaş'], 'kartta tek düğme (L5: kuyruk "Diğer ⋯" menüsünde, liste gelene kadar menü yok)');
   }
   assert.ok(!YY.includes('li-yy-giris') && !YY.includes('hzZaman') && !YY.includes('li-yy-hz-zaman'));
   assert.ok(!YY.includes('Hızlı paylaşım hemen olur.') && !YY.includes('Quick share happens right away.'));
@@ -140,16 +145,15 @@ test('C1-1: liste LinkedIn\'i döndürünce (açık ya da plan kilitli) kanal gr
   for (const liste of [LISTE_ACIK, LISTE_KILIT]) {
     const { kart } = kur({ liste });
     await bekle(); await bekle(); await bekle();
-    assert.equal(kart.querySelector('fieldset.li-yy-kanal').hidden, false);
-    assert.equal(kart.querySelector('div.li-yy-oto').hidden, false);
+    assert.equal(kart.querySelector('div.li-yy-yol').hidden, false);
     assert.equal(kart.querySelector('p.li-yy-medya').textContent, HIZLI_TR);
   }
   const g = govde(YY, 'function listeYaz(');
-  assert.match(g, /liste=v;otoK\.hidden=false;kf\.hidden=false;/);
-  assert.match(YY, /var kf=el\('fieldset','cipler li-yy-kanal'\);kf\.hidden=true;/);
+  assert.match(g, /liste=v;yf\.hidden=false;/);
+  assert.match(YY, /var yf=el\('div','li-yy-yol'\);yf\.hidden=true;/);
 });
 
-test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçili biçime göre; medP yazılmaz', async () => {
+test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçili biçime göre; medP\'de yalnız yolun giriş cümlesi (L5 C3-2)', async () => {
   for (const en of [false, true]) {
     const t = kur({ en, liste: LISTE_ACIK, ek: KAR });
     await bekle(); await bekle(); await bekle();
@@ -159,7 +163,7 @@ test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçil
     // inceleme #4: açıklama radyolarda (fieldset'te değil): grupta iki kez okunmaz, seçim değişince yeni açıklama okunur
     assert.equal(bf.getAttribute('aria-describedby'), null);
     for (const r of ['li-yy-b-pdf', 'li-yy-b-coklu']) assert.equal(t.id(r).getAttribute('aria-describedby'), ip.id);
-    assert.equal(med.hidden, true, 'biçim seçimi görünürken medP boş ve gizli');
+    assert.equal(med.textContent, en ? OTO_EN : OTO_TR, 'biçim seçimi görünürken medP yalnız giriş cümlesi (medya açıklaması bIp\'de)');
     const hepsi = () => metinler(t.kart, 'p').join(' | ');
     assert.equal(ip.textContent, en ? 'The images are combined into one PDF document and uploaded; it shows as a swipeable carousel on LinkedIn. The document title is the first line of the text.'
       : 'Görseller tek PDF belgeye çevrilip yüklenir; LinkedIn’de kaydırmalı karusel olarak görünür. Belge başlığı metnin ilk satırıdır.');
@@ -167,7 +171,7 @@ test('C8-1: otomatikte karusel biçimi seçilirken açıklama tek satır, seçil
     t.sec('li-yy-b-coklu');
     assert.equal(ip.textContent, en ? 'The 5 images are uploaded as a multi-image post.' : '5 görsel çoklu görsel gönderisi olarak yüklenir.');
     assert.equal((hepsi().match(en ? /swipeable carousel/g : /kaydırmalı karusel/g) || []).length, 0);
-    assert.equal(med.hidden, true);
+    assert.equal(med.textContent, en ? OTO_EN : OTO_TR);
     // hızlıya dönünce biçim seçimi gizli, durum satırı hızlı cümlesi
     t.sec('li-yy-k-hizli');
     assert.equal(bf.hidden, true);
@@ -365,9 +369,10 @@ test('C2-1 CSS: eski gömük kutu ve h4/ul kuralları kalktı; eylemler genişte
   assert.ok(!/accent/.test(l4.replace(/\/\*[\s\S]*?\*\//g, '')), 'L4 kurallarında amber yok');
 });
 
-test('C-M1 / C-M2: TR "hızlı paylaşımı seç" (çekim), EN otomatik paylaşımın tek adı "Auto-post"', () => {
-  assert.ok(!/hızlı paylaşı seç/.test(YY));
-  assert.equal((YY.match(/hızlı paylaşımı seç/g) || []).length, 4, 'size, rate, hazirla, MP4 değil');
+test('C-M1 / C-M2: hata metinleri seçeneği görünen adıyla anar (L5: “Kendin paylaş”ı seç / choose “Post yourself”), EN otomatik paylaşımın tek adı "Auto-post"', () => {
+  assert.ok(!/hızlı paylaşı seç/.test(YY) && !/hızlı paylaşımı seç/.test(YY) && !/choose quick share/.test(YY));
+  assert.equal((YY.match(/“Kendin paylaş”ı seç/g) || []).length, 4, 'size, rate, hazirla, MP4 değil');
+  assert.equal((YY.match(/choose “Post yourself”/g) || []).length, 4);
   assert.ok(!/Auto-sharing/i.test(YY));
   assert.match(YY, /plan_required:T\('Otomatik paylaşım Pro planda\. Planını yükselttikten sonra yeniden dene\.','Auto-post is on the Pro plan\. Upgrade your plan, then try again\.'\)/);
   for (const [, s] of SAYFA) assert.ok(!/Auto-sharing/i.test(s));
@@ -375,9 +380,9 @@ test('C-M1 / C-M2: TR "hızlı paylaşımı seç" (çekim), EN otomatik paylaş�
 
 test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılır; MP4 yüklenir', async () => {
   const vaka = [
-    [{ id: 'm', tur: 'video', mime: 'video/quicktime', ad: 'klip.mov' }, 'Bu video MOV, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', 'This video is a MOV file, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.'],
-    [{ id: 'w', tur: 'video', mime: 'video/webm', ad: 'kayit.webm' }, 'Bu video WebM, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', 'This video is a WebM file, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.'],
-    [{ id: 'x', tur: 'video', mime: '', ad: 'video' }, 'Bu video MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşımı seç.', null],
+    [{ id: 'm', tur: 'video', mime: 'video/quicktime', ad: 'klip.mov' }, 'Bu video MOV, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da “Kendin paylaş”ı seç.', 'This video is a MOV file, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose “Post yourself”.'],
+    [{ id: 'w', tur: 'video', mime: 'video/webm', ad: 'kayit.webm' }, 'Bu video WebM, MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da “Kendin paylaş”ı seç.', 'This video is a WebM file, not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose “Post yourself”.'],
+    [{ id: 'x', tur: 'video', mime: '', ad: 'video' }, 'Bu video MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da “Kendin paylaş”ı seç.', null],
     [{ id: 'v', tur: 'video', mime: 'video/mp4', ad: 'tanitim.mp4' }, 'Ekli video (MP4) gönderiyle birlikte yüklenir.', 'The attached video (MP4) is uploaded with the post.']
   ];
   for (const [ek, tr, en] of vaka) {
@@ -385,14 +390,14 @@ test('L7 notu: MOV / WebM video otomatik paylaşımda biçimin adıyla uyarılı
       const t = kur({ en: dil, liste: LISTE_ACIK, ek });
       await bekle(); await bekle(); await bekle();
       t.sec('li-yy-k-oto');
-      assert.equal(t.kart.querySelector('p.li-yy-medya').textContent, dil ? en : tr);
+      assert.equal(t.kart.querySelector('p.li-yy-medya').textContent, (dil ? OTO_EN : OTO_TR) + ' ' + (dil ? en : tr), 'L5 C3-2: yolun giriş cümlesi + medya cümlesi tek satırda');
     }
   }
 });
 
-test('L4 ?v: studyo-linkedin.css f23, -yayin.js f10 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L4+L5 ?v: studyo-linkedin.css f24, -yayin.js f11 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f23'], ['studyo-linkedin-yayin.js', 'f10']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f24'], ['studyo-linkedin-yayin.js', 'f11']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
