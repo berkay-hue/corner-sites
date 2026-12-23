@@ -5,6 +5,8 @@
 // (yol kodunda yolBag, yeniden denenebilirde Tekrar dene, iş kuyrukta kaldıysa kuyruk), tek S.durum; alan-hata role=alert yalnız alan
 // doğrulamasında; çıktı kutusu canlı bölge değil. C8-3: 25 MB üstü video/PDF önceden söylenir, birincil etkin, yalnız metin gider.
 // C8-2: PDF biçiminde belge başlığı salt okunur. Değişmeyen: publish.js, GECIKME, aç→gönder→onayla sırası, duplicate koruması, hata metinleri.
+// İnceleme turu: özet sekme dönüşünde geri gelir (ikinci Yayınla yok), toast iş saatinde kapanır, her yayının kendi toast'u, özet pasif nedeni,
+// kısa iptal hata metinleri, tek kuyruk bağlantı adı, iş açıldıktan sonraki beklenmedik red "Tekrar dene" ile yeni iş açmaz.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -64,7 +66,7 @@ const METIN = 'Geçen çeyrek 9 müşteri kaybettik.\nİkinci satır.';
 
 /* o: {en, liste, yanit(yol, yontem) → [durum, gövde] | 'RED' (ağ hatası) | null (varsayılan), ek, ekGetir, toastYok} */
 function kur(o = {}) {
-  const durum = [], istek = [], govdeler = [], toast = [];
+  const durum = [], istek = [], govdeler = [], toast = [], zamanlar = [];
   const belge = { activeElement: null };
   const yap = (t) => new N(t, belge);
   const body = yap('body'), kap = yap('div'), cn = yap('p'); cn.id = 'cubuk-not'; kap.appendChild(cn); body.appendChild(kap);
@@ -96,17 +98,18 @@ function kur(o = {}) {
     if (y !== 'GET' && opt.headers['Content-Type'] === 'application/json') govdeler.push([yol, JSON.parse(opt.body)]);
     const ozel = y === 'GET' ? null : o.yanit && o.yanit(yol, y);
     if (ozel === 'RED') return Promise.reject(new TypeError('Failed to fetch'));
+    if (ozel === 'GOVDE_RED') return Promise.resolve({ status: 200, ok: true, text: () => Promise.reject(new TypeError('network error')) });
     const [st, g] = y === 'GET' ? [200, o.liste || LISTE_ACIK]
       : ozel || [200, yol === '/publish/jobs' ? { ok: true, job: { id: 77 } } : yol === '/publish/media' ? { ok: true, url: 'https://m.ornek.test/a' } : { ok: true }];
     return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) });
   };
-  const c = { window: win, document: belge, location: loc, fetch, setTimeout: (f, ms) => (ms >= 5000 ? 0 : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
+  const c = { window: win, document: belge, location: loc, fetch, setTimeout: (f, ms) => (ms >= 5000 ? (zamanlar.push([f, ms]), 0) : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
   vm.createContext(c);
   vm.runInContext(YY, c);
   const kart = belge.getElementById('li-yayin');
   const id = (x) => kart.tum().find((y) => y.id === x);
   const seg = kart.querySelector('div.li-yy-seg');
-  return { kart, k, durum, istek, govdeler, toast, belge, id, loc,
+  return { kart, k, durum, istek, govdeler, toast, belge, id, loc, zamanlar,
     oto() { seg.tetik('click', { target: id('li-yy-k-oto') }); },
     hizli() { seg.tetik('click', { target: id('li-yy-k-hizli') }); },
     sec(x) { const r = id(x); for (const y of kart.tum()) if (y.tagName === 'INPUT' && y.name === r.name) y.checked = false; r.checked = true; r.tetik('change'); },
@@ -160,11 +163,14 @@ test('C4-1: kart "Planlandı · <tarih>" özetine geçer; seçimler gizli; birin
     assert.equal(oz.getAttribute('role'), null, 'özet canlı bölge değil (toast duyurur)');
     assert.equal(oz.querySelector('p.ck-uyari__baslik').textContent, (en ? 'Scheduled · ' : 'Planlandı · ') + tarihYaz(ms, en));
     const a = oz.querySelector('a.li-yy-bag');
-    assert.equal(a.textContent, en ? 'See it in the publish queue' : 'Yayın kuyruğunda gör');
+    assert.equal(a.textContent, en ? 'Open queue' : 'Kuyruğu aç');
     assert.equal(a.href, en ? '/en/publish-queue' : '/yayin-kuyrugu');
     assert.ok(t.kart.classList.contains('li-yy--ozet'));
     assert.equal(gb(t).getAttribute('aria-disabled'), 'true');
-    assert.ok(gb(t).getAttribute('aria-describedby').split(' ').includes(oz.id));
+    // inceleme #6: pasif birincilin görünür nedeni; aria-describedby başlık + neden (bağlantı metni okunmaz)
+    const ne = oz.querySelector('p.li-yy-ozet-neden');
+    assert.equal(ne.textContent, en ? 'The same text isn’t posted twice; edit the text to publish it again.' : 'Aynı metin iki kez yayınlanmaz; metni değiştirirsen yeniden yayınlayabilirsin.');
+    assert.deepEqual(gb(t).getAttribute('aria-describedby').split(' '), [oz.querySelector('p.li-yy-ozet-h').id, ne.id]);
     assert.equal(gb(t).getAttribute('aria-busy'), null);
     // odak gizlenen segmentteydi (Otomatik seçildi): kaybolmaz, birincile geçer
     assert.equal(t.belge.activeElement, gb(t));
@@ -219,7 +225,7 @@ test('C4-1: iş yayınlanmaya başladıysa (409 state) cancel hatası toast\'ta 
     t.toast[0].eylemFn(); await bekleN();
     const x = t.toast[1];
     assert.equal(x.tur, 'hata');
-    assert.equal(x.metin, en ? 'Couldn’t undo: the post is already publishing or published.' : 'Geri alınamadı: gönderi paylaşılmaya başladı ya da paylaşıldı.');
+    assert.equal(x.metin, en ? 'Couldn’t undo: the post is no longer scheduled.' : 'Geri alınamadı: gönderi artık planlı değil.');
     // kit toast'unda eylem metnin yanında: kısa ad (390'da metin sütunu ezilmez)
     assert.equal(x.eylem, en ? 'Open queue' : 'Kuyruğu aç');
     x.eylemFn();
@@ -234,14 +240,21 @@ test('C4-1: iş yayınlanmaya başladıysa (409 state) cancel hatası toast\'ta 
   await yayinla(t);
   t.toast[0].eylemFn(); await bekleN();
   assert.equal(t.toast[1].tur, 'hata');
-  assert.ok(t.toast[1].metin.startsWith('Geri alınamadı. '), t.toast[1].metin);
+  assert.equal(t.toast[1].metin, 'Geri alınamadı: bir sorun oldu.', 'inceleme #3: kısa, kodsuz');
   assert.equal(t.toast[1].eylem, 'Tekrar dene');
   t.toast[1].eylemFn(); await bekleN();
   assert.equal(t.say('POST /publish/jobs/77/cancel'), 2);
   assert.equal(t.toast[2].metin, 'Geri alındı; gönderi paylaşılmayacak.');
+  // ağ hatası: kısa metin + Tekrar dene
+  const t2 = kur({ en: true, yanit: (yol) => (/\/cancel$/.test(yol) ? 'RED' : null) });
+  await bekleN();
+  await yayinla(t2);
+  t2.toast[0].eylemFn(); await bekleN();
+  assert.equal(t2.toast[1].metin, 'Couldn’t undo: no connection.');
+  assert.equal(t2.toast[1].eylem, 'Try again');
 });
 
-test('C4-1: taslak değişince özet sıfırlanır (metin, sekme, nesil); açık Geri al eski işi geri alır', async () => {
+test('C4-1: başka taslağa geçince özet kalkar (metin, sekme, nesil); açık Geri al eski işi geri alır', async () => {
   for (const degis of ['metin', 'sira', 'nesil']) {
     const t = kur();
     await bekleN();
@@ -266,20 +279,78 @@ test('C4-1: taslak değişince özet sıfırlanır (metin, sekme, nesil); açık
   assert.equal(gb(t).getAttribute('aria-disabled'), null);
 });
 
-test('C4-1: kartta aynı anda tek Geri al toast\'u — yeni yayın öncekini kapatır; kit yoksa kabuk toast\'u (Geri al\'sız)', async () => {
+test('C4-1 (inceleme #1): sekme değişip aynı taslağa dönünce özet geri gelir; ikinci Yayınla iş açmaz; her sekmenin kendi kaydı', async () => {
+  for (const en of [false, true]) {
+    let n = 0; // her iş kendi kimliği: 77, 78
+    const t = kur({ en, yanit: (yol) => (yol === '/publish/jobs' ? [200, { ok: true, job: { id: 77 + n++ } }] : null) });
+    await bekleN();
+    await yayinla(t);
+    const bas = cik(t).querySelector('p.ck-uyari__baslik').textContent;
+    t.siraYap(1);
+    assert.equal(cik(t).children.length, 0);
+    assert.equal(gb(t).getAttribute('aria-disabled'), null, 'öteki sekme yayınlanabilir');
+    t.siraYap(0);
+    const oz = cik(t).querySelector('div.li-yy-ozet');
+    assert.ok(oz, 'özet geri geldi');
+    assert.equal(oz.querySelector('p.ck-uyari__baslik').textContent, bas);
+    assert.ok(t.kart.classList.contains('li-yy--ozet'));
+    assert.equal(gb(t).getAttribute('aria-disabled'), 'true');
+    gb(t).click(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs'), 1, 'ikinci Yayınla aynı taslakta iş açmaz');
+    // sekme 1 de yayınlanınca iki kayıt; 0'a dönünce yine özet
+    t.siraYap(1); gb(t).click(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs'), 2);
+    t.siraYap(0);
+    assert.ok(cik(t).querySelector('div.li-yy-ozet'));
+    t.siraYap(1);
+    assert.ok(cik(t).querySelector('div.li-yy-ozet'));
+    // Geri al yalnız kendi sekmesinin kaydını siler
+    t.toast[0].eylemFn(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs/77/cancel'), 1);
+    assert.ok(cik(t).querySelector('div.li-yy-ozet'), 'sekme 1 özeti duruyor');
+    t.siraYap(0);
+    assert.equal(cik(t).children.length, 0, 'sekme 0 geri alındı');
+    assert.equal(gb(t).getAttribute('aria-disabled'), null);
+  }
+});
+
+test('C4-1: her yayının kendi Geri al toast\'u (inceleme #5: yeni yayın öncekini kapatmaz); kit yoksa kabuk toast\'u (Geri al\'sız)', async () => {
   const t = kur();
   await bekleN();
   await yayinla(t);
   t.siraYap(1);
   gb(t).click(); await bekleN();
   assert.equal(t.toast.length, 2);
-  assert.equal(t.toast[0].api.kapandi, true);
+  assert.equal(t.toast[0].api.kapandi, false, 'ilk gönderinin Geri al\'ı açık kalır');
   assert.equal(t.toast[1].api.kapandi, false);
+  assert.ok(!/yT\.kapat|\.kapat\(\);?\s*var x=toastAc/.test(YY));
   const t2 = kur({ toastYok: true });
   await bekleN();
   await yayinla(t2);
   assert.deepEqual(t2.toast, [{ metin: 'Yayına alındı, 2 dakika içinde paylaşılır.', kabuk: true }]);
   assert.ok(cik(t2).querySelector('div.li-yy-ozet'));
+});
+
+test('C4-1 (inceleme #2): Geri al toast\'u iş saati gelince kapanır (Hemen ≈ 2 dk, Planla seçilen saat); özet kalır', async () => {
+  const t = kur();
+  await bekleN();
+  await yayinla(t);
+  const ms = runAt(t), z = t.zamanlar.filter(([, n]) => n > 60000 && n <= 2 * 60000);
+  assert.equal(z.length, 1, 'tek kapanış zamanlayıcısı');
+  assert.ok(Math.abs(Date.now() + z[0][1] - ms) < 2000, 'iş saatinde');
+  assert.equal(t.toast[0].api.kapandi, false);
+  z[0][0]();
+  assert.equal(t.toast[0].api.kapandi, true);
+  assert.ok(cik(t).querySelector('div.li-yy-ozet'), 'özet ve kuyruk bağlantısı kalır');
+  const t2 = kur();
+  await bekleN();
+  t2.oto(); t2.sec('li-yy-z-plan'); gb(t2).click(); await bekleN();
+  const ms2 = runAt(t2), z2 = t2.zamanlar.filter(([, n]) => n > 30 * 60000);
+  assert.equal(z2.length, 1);
+  assert.ok(Math.abs(Date.now() + z2[0][1] - ms2) < 2000);
+  // setTimeout taşmasın: ~24,8 günden uzak planda zamanlayıcı kurulmaz (toast elle kapanır)
+  assert.match(govde(YY, 'function yayinToast('), /kalan<ZAMAN_MAX/);
+  assert.match(YY, /ZAMAN_MAX=2147483647/);
 });
 
 test('C4-1: medya yüklemesi kapalıysa (503) özet uyarı tonunda, yalnız metin notu toast ve özette', async () => {
@@ -300,13 +371,16 @@ const DALLAR = [
   ['ac (ağ)', (yol) => (yol === '/publish/jobs' ? 'RED' : null), 'Kod: network',
     'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', ['Tekrar dene', 'BUTTON']],
   ['gonder (500)', (yol) => (/\/submit$/.test(yol) ? [500, { ok: false, error: 'server' }] : null), 'Kod: server · 500',
-    null, ['Kuyrukta aç', 'A']],
+    null, ['Kuyruğu aç', 'A']],
   ['onay (ağ)', (yol) => (/\/approve$/.test(yol) ? 'RED' : null), 'Kod: network',
-    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyrukta aç', 'A']],
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyruğu aç', 'A']],
+  // inceleme #9: iş açıldıktan sonra yanıt gövdesi okunamazsa da aşama doğru: "Tekrar dene" yerine kuyruk (yeni iş açılmaz)
+  ['onay (gövde okunamadı)', (yol) => (/\/approve$/.test(yol) ? 'GOVDE_RED' : null), 'Kod: network',
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyruğu aç', 'A']],
   ['medya (rate)', (yol) => (yol === '/publish/media' ? [429, { ok: false, error: 'rate' }] : null), 'Kod: rate',
     'Bugünkü medya yükleme sınırına ulaştın. Yarın yeniden dene ya da “Kendin paylaş”ı seç.', null],
   ['ac (duplicate)', (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'duplicate' }] : null), 'Kod: duplicate',
-    'Bu metin bu hesapta zaten planlı ya da yayınlanmış.', ['Yayın kuyruğunda gör', 'A']]
+    'Bu metin bu hesapta zaten planlı ya da yayınlanmış.', ['Kuyruğu aç', 'A']]
 ];
 test('C4-2: dört aşamanın hatası (aç/gönder/onay/medya) tek yerde — ck-uyari--hata + ck-durum__kod + en çok bir eylem; tek S.durum; odak yerinde', async () => {
   for (const [ad, yanit, kod, metin, eylem] of DALLAR) {
@@ -358,12 +432,19 @@ test('C4-2: kod tek yerde — kabuk ckHata metne "(Kod: 500)" eklese de hata kut
   const h2 = cik(t2).querySelector('div.li-yy-hk');
   assert.equal(h2.querySelector('p.ck-durum__kod').textContent, 'Kod: not_ready');
   assert.equal(h2.querySelectorAll('div.ck-uyari__eylem').length, 0);
-  // geri al hatasında (toast; kod satırı yok) kabuk kodu metinde kalır
+  // geri al hatasında (toast) kısa metin, kod metne eklenmez (inceleme #3: 320'de toast 8 satıra çıkıyordu)
   const t3 = kur({ ckHata: true, yanit: (yol) => (/\/cancel$/.test(yol) ? [500, { ok: false, error: 'server' }] : null) });
   await bekleN();
   await yayinla(t3);
   t3.toast[0].eylemFn(); await bekleN();
-  assert.equal(t3.toast[1].metin, 'Geri alınamadı. Bir sorun oldu. Biraz sonra yeniden dene. (Kod: 500)');
+  assert.equal(t3.toast[1].metin, 'Geri alınamadı: bir sorun oldu.');
+  // tanınan ama yeniden denenmeyen kod (not_found): mevcut metin yalın, eylem kuyruk
+  const t4 = kur({ ckHata: true, yanit: (yol) => (/\/cancel$/.test(yol) ? [404, { ok: false, error: 'not_found' }] : null) });
+  await bekleN();
+  await yayinla(t4);
+  t4.toast[0].eylemFn(); await bekleN();
+  assert.equal(t4.toast[1].metin, 'Geri alınamadı. Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.');
+  assert.equal(t4.toast[1].eylem, 'Kuyruğu aç');
 });
 
 test('C4-2: "Tekrar dene" iş açmayı yeniden dener (odak birincile geçer); kullanıcı yolu değiştirince hata kalkar', async () => {
@@ -519,9 +600,9 @@ test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; iste
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
 });
 
-test('L6 ?v: studyo-linkedin.css f26, -yayin.js f13 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L6 ?v: studyo-linkedin.css f27, -yayin.js f14 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f26'], ['studyo-linkedin-yayin.js', 'f13']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f27'], ['studyo-linkedin-yayin.js', 'f14']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

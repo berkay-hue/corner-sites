@@ -457,8 +457,8 @@
 
 /* ================= L6 · Otomatik paylaşım sonrası: özet, Geri al, hata sözleşmesi (23.12) =================
    Sonuç kutusu eylem satırının hemen üstünde (kit ck-uyari; canlı bölge değil: başarı toast'la, hata tek S.durum ile duyurulur).
-   C4-1: özetteyken kart yalnız başlık + "Planlandı · <tarih>" + [Diğer ⋯] [birincil, aria-disabled]; seçimler gizli, taslak değişince geri
-   gelir. C4-2: hata kutusu metin + ck-durum__kod (kitin mono satırı) + tek eylem. C8-2: belge başlığı salt okunur, değer --ink kalın. */
+   C4-1: özetteyken kart yalnız başlık + "Planlandı · <tarih>" + pasif nedeni + [Diğer ⋯] [birincil, aria-disabled]; seçimler gizli, metin
+   değişince geri gelir (başka sekmeden dönünce özet yeniden çizilir). C4-2: hata kutusu metin + ck-durum__kod (kitin mono satırı) + tek eylem. C8-2: belge başlığı salt okunur, değer --ink kalın. */
 .li-yayin .li-yy-cikti .ck-uyari{margin:0}
 .li-yayin .li-yy-cikti .ck-uyari__eylem{margin-top:var(--s1)}
 .li-yayin.li-yy--ozet :is(.li-yy-yol,.li-yy-medya,.li-yy-kilit,.li-yy-zaman,.li-yy-bicim,.li-yy-belge,.li-yy-hata,.li-yy-uzun){display:none}

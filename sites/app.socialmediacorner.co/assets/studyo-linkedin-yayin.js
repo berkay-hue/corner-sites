@@ -12,8 +12,8 @@
    kuyruk öğesi yoktur: kuyrukta iş açmak da Pro ister (publish.js needPlan).
    Kanal listesi kart ilk görünür olduğunda, oturum varsa bir kez okunur; başarısızlık sessizdir (yalnız hızlı paylaş).
    L6: otomatik paylaşım başarısında kit toast'u "Yayına alındı, 2 dakika içinde paylaşılır." + Geri al (mevcut POST /publish/jobs/:id/cancel,
-   iş kimliği kanalIs'ten); kart "Planlandı · <tarih>" özetine geçer, birincil aynı taslak (anahtar + metin) için aria-disabled, taslak
-   değişince sıfırlanır. Hata tek yerde: ck-uyari--hata + ck-durum__kod + tek eylem (yol bağlantısı / Tekrar dene / kuyruk), tek S.durum;
+   iş kimliği kanalIs'ten; toast iş saati gelince kapanır); kart "Planlandı · <tarih>" özetine geçer, birincil aynı taslak (anahtar + metin)
+   için aria-disabled; metin değişince sıfırlanır, başka sekmeye gidip dönünce özet geri gelir. Hata tek yerde: ck-uyari--hata + ck-durum__kod + tek eylem (yol bağlantısı / Tekrar dene / kuyruk), tek S.durum;
    alan-hata (role=alert) yalnız alan doğrulamasında. 25 MB üstü video/PDF önceden söylenir (yalnız metin gider); PDF biçiminde belge
    başlığı salt okunur gösterilir.
    Satır içi stil ve innerHTML yok; dış adres yalnız LinkedIn paylaşım sayfası ve stok fotoğraf. */
@@ -58,13 +58,13 @@ function api(method,yol,govde){
   var t=jeton();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
   var opt={method:method,headers:{Authorization:'Bearer '+t},credentials:'omit',cache:'no-store'};
   if(method!=='GET'){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(govde||{})}
-  return fetch(API+yol,opt).then(cevapOku,ag);
+  return fetch(API+yol,opt).then(cevapOku).then(null,ag);
 }
 /* Ham medya gövdesi (studyo-kurgu-yayin.js ile aynı kalıp): Content-Type image/jpeg|image/png|video/mp4|application/pdf */
 function medyaYukle(blob,tur){
   if(!API)return Promise.resolve(ag());
   var t=jeton();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
-  return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':tur},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku,ag);
+  return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':tur},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku).then(null,ag);
 }
 function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
 var HATA={
@@ -111,7 +111,9 @@ function yolBag(kod){
   if(!h)return null;
   var a=el('a','li-yy-bag',m);a.href=h;return a;
 }
-function kuyrukBag(m){var a=el('a','li-yy-bag',m||T('Yayın kuyruğunda gör','See it in the publish queue'));a.href=KUYRUK;return a}
+/* inceleme #8: düz kuyruk bağlantısı her yerde aynı ad (özet, hata kutusu, toast); "Diğer ⋯" menüsündeki "Yayın kuyruğunda aç" bu taslağı açar */
+var KUYRUK_AD=T('Kuyruğu aç','Open queue');
+function kuyrukBag(){var a=el('a','li-yy-bag',KUYRUK_AD);a.href=KUYRUK;return a}
 function uzunluk(s){return Array.from(String(s||'')).length}
 function p2(n){return (n<10?'0':'')+n}
 function yerelDeger(ms){var t=new Date(ms);return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate())+'T'+p2(t.getHours())+':'+p2(t.getMinutes())}
@@ -221,9 +223,9 @@ function basla(){
   if(window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(dm);
 
   var liste=null,listeIstendi=false,listeGeldi=false,is=false,anahtar=null,yol='hizli',kilitli=false,ekKayip=null;
-  /* L6 C4-1: yayinda = son başarılı otomatik paylaşım {anahtar, metin, jid, ms, dustu}; aynı taslak (anahtar + metin) gösterildikçe kart
-     özettedir. yT = açık Geri al toast'u (kartta aynı anda tek), iptalde = cancel isteği sürüyor */
-  var yayinda=null,yT=null,iptalde=false;
+  /* L6 C4-1: yayinlar[anahtar] = o taslağın son başarılı otomatik paylaşımı {metin, jid, ms, dustu}; aynı taslak (anahtar + metin)
+     gösterildikçe kart özettedir (inceleme #1: sekme değişip dönünce de; ikinci Yayınla aynı taslakta yok). iptalde[jid] = cancel sürüyor */
+  var yayinlar={},iptalde={};
   function otoMu(){return yol==='oto'&&!kilitli&&!yf.hidden}
   /* segment (APG Radio Group): ok tuşları/Home/End seçer ve odaklar; kilitli seçenek odak alır ama seçilmez, bilgi kutusunu açar */
   function yolSec(b,odakla){
@@ -249,18 +251,22 @@ function basla(){
     yolSec(kHizli,false);
   }
   function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
-  /* L6: sonuç kutusu boşalır (özet ya da hata). Özet yayinda'dan çizilir; yayinda yalnız sıfırlanınca (taslak değişti, geri alındı) silinir */
+  /* L6: sonuç kutusu boşalır (özet ya da hata). Özet yayinlar[anahtar]'dan çizilir; kayıt yalnız metin değişince ya da geri alınınca silinir */
   function sonucSil(){while(cikti.firstChild)cikti.removeChild(cikti.firstChild)}
-  function ozetMi(){return !!yayinda&&yayinda.anahtar===anahtar&&yayinda.metin===k.metin()}
+  function yayinda(){var y=anahtar!==null&&yayinlar[anahtar];return y&&y.metin===k.metin()?y:null}
+  function ozetMi(){return !!yayinda()}
   function kutuKur(tur,cls){
     var b=el('div','ck-uyari ck-uyari--'+tur+' '+cls),g=el('div','ck-uyari__govde');b.appendChild(g);sonucSil();cikti.appendChild(b);return g;
   }
-  /* C4-1: "Planlandı · <tarih>" + (medya yüklemesi kapalıysa) yalnız metin notu + kuyruk bağlantısı (iptal/düzenleme orada) */
+  /* C4-1: "Planlandı · <tarih>" + (medya yüklemesi kapalıysa) yalnız metin notu + birincilin pasif nedeni (inceleme #6, L2 st-neden gibi
+     görünür; birincil aria-describedby ile başlık + bu satırı okur, bağlantıyı değil) + kuyruk bağlantısı (iptal/düzenleme orada) */
   var DUSTU=T('Medya yükleme şu an kapalı; gönderi yalnız metinle eklendi.','Media upload is off right now; the post was added with the text only.');
   function ozetYaz(){
-    var g=kutuKur(yayinda.dustu?'uyari':'ok','li-yy-ozet');g.parentNode.id=on+'ozet';
-    g.appendChild(el('p','ck-uyari__baslik li-yy-ozet-h',T('Planlandı · ','Scheduled · ')+tarihYaz(yayinda.ms)));
-    if(yayinda.dustu)g.appendChild(el('p','ck-uyari__metin',DUSTU));
+    var y=yayinda(),g=kutuKur(y.dustu?'uyari':'ok','li-yy-ozet');g.parentNode.id=on+'ozet';
+    var oh=el('p','ck-uyari__baslik li-yy-ozet-h',T('Planlandı · ','Scheduled · ')+tarihYaz(y.ms));oh.id=on+'ozet-h';g.appendChild(oh);
+    if(y.dustu)g.appendChild(el('p','ck-uyari__metin',DUSTU));
+    var on2=el('p','ck-uyari__metin li-yy-ozet-neden',T('Aynı metin iki kez yayınlanmaz; metni değiştirirsen yeniden yayınlayabilirsin.','The same text isn’t posted twice; edit the text to publish it again.'));
+    on2.id=on+'ozet-neden';g.appendChild(on2);
     var e=el('div','ck-uyari__eylem');e.appendChild(kuyrukBag());g.appendChild(e);
   }
   /* C4-2: tek hata yeri (L2 #li-arac-durum ile aynı kalıp): ck-uyari--hata + ck-durum__kod + tek eylem; kutuya rol yok, metin tek S.durum
@@ -279,7 +285,7 @@ function basla(){
     if(!a&&ac&&tekrarMi(x)){a=dugme('btn-cizgi btn-kucuk li-yy-tekrar',null,T('Tekrar dene','Try again'));
       /* kutu yeniden kurulurken odak kaybolmasın: düğme silinmeden önce birincile geçer (meşgulken aria-busy okur) */
       a.addEventListener('click',function(){if(is||!otoMu())return;hataYaz('');gb.focus();otoPaylas()})}
-    else if(!a&&(!ac||x.kod==='duplicate'))a=kuyrukBag(ac?null:T('Kuyrukta aç','Open the queue'));
+    else if(!a&&(!ac||x.kod==='duplicate'))a=kuyrukBag();
     if(a){var e=el('div','ck-uyari__eylem');e.appendChild(a);g.appendChild(e)}
     S.durum(m);
   }
@@ -363,7 +369,8 @@ function basla(){
   /* birincil: iş sürerken, metin sınırı aşınca ya da bu taslak az önce yayına alındıysa (L6 özet) aria-disabled; görünür neden aria-describedby */
   function gbYaz(u){
     var uz=(u==null?uzunluk(k.metin()):u)>LIM,oz=ozetMi();uzP.hidden=!uz;pasif(gb,is||uz||oz);
-    var v=(gb.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==uzP.id&&x!==on+'ozet'});if(uz)v.push(uzP.id);if(oz)v.push(on+'ozet');
+    var oi=[on+'ozet-h',on+'ozet-neden'],v=(gb.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==uzP.id&&oi.indexOf(x)<0});
+    if(uz)v.push(uzP.id);if(oz)v=v.concat(oi);
     if(v.length)gb.setAttribute('aria-describedby',v.join(' '));else gb.removeAttribute('aria-describedby');
   }
   function durumYaz(){
@@ -411,8 +418,11 @@ function basla(){
     var e=k.ek(),id=k.taslakId(),yeni=String(k.nesil?k.nesil():'')+'|'+String(k.sira())+'|'+(id||'')+'|'+(e&&e.id||'');
     if(anahtar!==null&&yeni!==anahtar&&!is){sonucSil();hzTemizle();hataYaz('')}
     anahtar=yeni;
-    /* L6 C4-1: taslak değişti (sekme, nesil, ek ya da metin): özet kalkar, birincil yeniden etkin. Açık Geri al toast'u eski işi geri alır */
-    if(yayinda&&!is&&!ozetMi()){yayinda=null;sonucSil()}
+    /* L6 C4-1: aynı taslağın metni değişti: o taslağın özeti kalkar, birincil yeniden etkin (aynı metne dönmek geri getirmez). Sekme, nesil
+       ya da ek değişince kayıt durur; aynı taslağa dönünce özet yeniden çizilir (inceleme #1). Açık Geri al toast'u eski işi geri alır */
+    var y=yayinlar[anahtar];
+    if(y&&!is&&y.metin!==k.metin()){delete yayinlar[anahtar];sonucSil()}
+    if(!is&&ozetMi()&&!cikti.firstChild)ozetYaz();
     kuyrukYaz();
     durumYaz();
   }
@@ -559,15 +569,18 @@ function basla(){
         :{media_url:u[0],media_type:'image',platform_opts:{format:'multi_image',items:u}}});
     }).then(null,hz);
   }
-  function kanalIs(metin,runAt,medya){
+  /* iz.asama (inceleme #9): beklenmedik bir red hangi aşamada olduysa hata kutusu onu söyler; iş açıldıktan sonra "Tekrar dene" yeni iş açmaz */
+  function kanalIs(metin,runAt,medya,iz){
+    iz=iz||{};iz.asama='ac';
     var govde={rid:rastgeleRid(),platform:'linkedin',body:metin,run_at:runAt};
     if(medya){govde.media_url=medya.media_url;govde.media_type=medya.media_type;govde.platform_opts=medya.platform_opts}
     function sonuc(y,asama){var kod=hataKodu(y);if(asama==='ac'&&kod==='not_found')kod='not_connected';return {ok:false,kod:kod,durum:y.status,asama:asama}}
     return isAc(govde).then(function(y){
       if(!(y.data&&y.data.ok&&y.data.job))return sonuc(y,'ac');
-      var jid=y.data.job.id;
+      var jid=y.data.job.id;iz.asama='gonder';
       return api('POST','/publish/jobs/'+jid+'/submit',{}).then(function(y2){
         if(!(y2.data&&y2.data.ok))return sonuc(y2,'gonder');
+        iz.asama='onay';
         return api('POST','/publish/jobs/'+jid+'/approve',{run_at:runAt}).then(function(y3){
           if(!(y3.data&&y3.data.ok))return sonuc(y3,'onay');
           /* L6 C4-1: iş kimliği Geri al (cancel) için döner */
@@ -586,52 +599,57 @@ function basla(){
       /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay */
       if(!(ms>=Date.now()+ERKEN-60000&&ms<=Date.now()+UZAK-60000)){hataYaz(hataMetni('run_at'),ti);return}}
     is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');sonucSil();hzTemizle();
-    var md=medyaDurum(),dustu=false,bas=anahtar;
+    var md=medyaDurum(),dustu=false,bas=anahtar,iz={asama:'ac'};
     S.durum(md.f?T('Medya yükleniyor…','Uploading the media…'):T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…'));
     /* medya yüklemesi kapalıysa (503 not_ready) yalnız metne düşülür ve sonuçta söylenir; diğer yükleme hataları iş açmaz */
     var hazir=md.f?medyaHazirla(md,t).then(null,function(h){if(h&&h.dus){dustu=true;if(liste)liste.media_upload=false;return null}throw h}):Promise.resolve(null);
     hazir.then(function(medya){
       if(md.f)S.durum(T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…'));
-      return kanalIs(t,new Date(ms).toISOString(),medya);
+      return kanalIs(t,new Date(ms).toISOString(),medya,iz);
     },function(h){return {ok:false,kod:h&&h.kod||'hazirla',durum:h&&h.durum||0,asama:'medya'}}).then(function(x){
       if(x.ok){
         /* L6 C4-1: tek duyuru toast'ta (Geri al ile); kart özeti canlı bölge değil. Sekme/taslak bu arada değiştiyse özet çizilmez, toast kalır */
-        yayinda={anahtar:bas,metin:t,jid:x.jid,ms:ms,dustu:dustu};
+        yayinlar[bas]={metin:t,jid:x.jid,ms:ms,dustu:dustu};
         if(ozetMi())ozetYaz();
-        yayinToast((planli?T('Planlandı: ','Scheduled: ')+tarihYaz(ms)+'.':T('Yayına alındı, 2 dakika içinde paylaşılır.','Queued. It will be posted in 2 minutes.'))+(dustu?' '+DUSTU:''),x.jid);
+        yayinToast((planli?T('Planlandı: ','Scheduled: ')+tarihYaz(ms)+'.':T('Yayına alındı, 2 dakika içinde paylaşılır.','Queued. It will be posted in 2 minutes.'))+(dustu?' '+DUSTU:''),x.jid,ms);
       }else{
         /* inceleme #3: plan oturum içinde düştüyse (iş açılırken plan_required) kart kilide geçer: Otomatik kilitli, kuyruk öğesi yok (C5-2) */
         if(x.kod==='plan_required'&&!kilitli){kilitli=true;kilitKur();kuyrukYaz()}
         hataGoster(x);
       }
-    },function(){hataGoster({kod:'network',durum:0,asama:'ac'})}).then(function(){
+    },function(){hataGoster({kod:'network',durum:0,asama:iz.asama})}).then(function(){
       is=false;gb.removeAttribute('aria-busy');durumYaz();
     });
   }
-  /* L6 C4-1: Geri al = kit eylemli toast'u (kendiliğinden kapanmaz, Esc zincirinde; odak düğmeye döner). Kartta aynı anda tek Geri al
-     toast'u: yeni yayın öncekini kapatır. Kit yoksa kabuk toast'u (Geri al'sız; iptal kuyruktan) */
+  /* L6 C4-1: Geri al = kit eylemli toast'u (kendiliğinden kapanmaz, Esc zincirinde; odak düğmeye döner). Her yayının kendi toast'u
+     (inceleme #5: yeni yayın öncekini kapatmaz; kit en çok 3 kalıcı toast tutar). İnceleme #2: iş saati gelince toast kapanır (gerçek
+     zamanlı olay, WCAG 2.2.1 istisnası): Geri al artık çalışmayacakken görünmez. Kit yoksa kabuk toast'u (Geri al'sız; iptal kuyruktan) */
+  var ZAMAN_MAX=2147483647;
   function toastAc(o){var ck=window.ck;if(ck&&typeof ck.toast==='function')return ck.toast(o);if(S.toast)S.toast(o.metin);return null}
-  function yayinToast(m,jid){
-    if(yT&&yT.kapat)yT.kapat();
-    var api=toastAc({metin:m,tur:'basari',eylem:T('Geri al','Undo'),eylemFn:function(){if(yT===api)yT=null;iptal(jid)},odakGeri:gb});
-    yT=api;
+  function yayinToast(m,jid,ms){
+    var x=toastAc({metin:m,tur:'basari',eylem:T('Geri al','Undo'),eylemFn:function(){iptal(jid)},odakGeri:gb}),kalan=ms-Date.now();
+    if(x&&x.kapat&&kalan<ZAMAN_MAX)setTimeout(function(){x.kapat()},Math.max(0,kalan));
   }
   /* mevcut POST /publish/jobs/:id/cancel (sahiplik sunucuda). Başarıda özet kalkar; iş yayınlanmaya başladıysa (409 state) açıkça söylenir */
   function iptal(jid){
-    if(iptalde||!jid)return;iptalde=true;
+    if(!jid||iptalde[jid])return;iptalde[jid]=true;
     api('POST','/publish/jobs/'+jid+'/cancel',{}).then(function(y){
-      iptalde=false;
+      delete iptalde[jid];
       if(y.data&&y.data.ok){
-        if(yayinda&&yayinda.jid===jid){yayinda=null;sonucSil();durumYaz()}
+        var bu=false;Object.keys(yayinlar).forEach(function(a){if(yayinlar[a].jid===jid){if(a===anahtar)bu=true;delete yayinlar[a]}});
+        if(bu){sonucSil();durumYaz()}
         toastAc({metin:T('Geri alındı; gönderi paylaşılmayacak.','Undone; the post won’t be published.'),tur:'basari'});
         return;
       }
       var kod=hataKodu(y),tk=tekrarMi({kod:kod,durum:y.status});
-      toastAc({tur:'hata',odakGeri:gb,
-        /* kit toast'u dar ekranda eylemi metnin yanına koyar: eylem adı kısa (390'da metin sütunu ezilmesin) */
-        metin:kod==='state'?T('Geri alınamadı: gönderi paylaşılmaya başladı ya da paylaşıldı.','Couldn’t undo: the post is already publishing or published.')
-          :T('Geri alınamadı. ','Couldn’t undo. ')+hataMetni(kod,y.status),
-        eylem:tk?T('Tekrar dene','Try again'):T('Kuyruğu aç','Open queue'),
+      /* kit toast'u dar ekranda eylemi metnin yanına koyar: metin ve eylem adı kısa (inceleme #3: 320'de metin sütunu ezilmesin; kod
+         metne eklenmez). 409 state (inceleme #7): iş yayınlanıyor, yayınlandı ya da başka yerden iptal edildi olabilir; hepsinde doğru
+         olan "artık planlı değil" söylenir, durum "Kuyruğu aç"ta */
+      var m=kod==='state'?T('Geri alınamadı: gönderi artık planlı değil.','Couldn’t undo: the post is no longer scheduled.')
+        :kod==='network'?T('Geri alınamadı: bağlantı kurulamadı.','Couldn’t undo: no connection.')
+        :tk?T('Geri alınamadı: bir sorun oldu.','Couldn’t undo: something went wrong.')
+        :T('Geri alınamadı. ','Couldn’t undo. ')+hataMetni(kod,y.status,true);
+      toastAc({tur:'hata',odakGeri:gb,metin:m,eylem:tk?T('Tekrar dene','Try again'):KUYRUK_AD,
         eylemFn:tk?function(){iptal(jid)}:function(){location.href=KUYRUK}});
     });
   }
