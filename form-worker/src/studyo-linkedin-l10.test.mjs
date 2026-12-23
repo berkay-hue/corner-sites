@@ -166,8 +166,8 @@ test('A1-3 işaretleme: başlık "Sektör, ton ve amaç" / "Sector, tone and goa
   // kabuk ozetYaz [data-ozet] öğesine textContent yazar (iç span); "· amaç var" kardeşte kalır
   assert.match(KABUK, /\$\$\('\[data-ozet\]',form\)\.forEach\(function\(o\)\{/);
   assert.match(KABUK, /o\.textContent=parca\.join\(' · '\);/);
-  // L13'e kalan: hata metni kabukta aynen
-  assert.ok(KABUK.includes("T('Hedef en çok '+cfg.hedefMax+' karakter olabilir.','The goal can be at most '+cfg.hedefMax+' characters.')"));
+  // L13 A1-3: hata metni alanın adıyla (kabuk HEDEF_AD; ayrıntılı test studyo-l13.test.mjs)
+  assert.ok(KABUK.includes("var HEDEF_AD={linkedin:['Amaç','The goal'],"));
 });
 
 test('A1-3 hedefOzetYaz: amaç (boşluk dışı) doluyken "· amaç var" görünür, boşken gizli; input/change ile ve ilk kurulumda', () => {
@@ -237,7 +237,7 @@ test('A5-3 işaretleme: .li-gonder (≥1024 çubuk) > .li-gonder-dugme yalnız #
   // hak-cip.js önce var olan #st-form-alt'ı kullanır (düğmenin yanına eklemez); kabuk A-4 bağı aynı kimlikle
   assert.match(HAK, /FA=d\.getElementById\('st-form-alt'\);if\(FA\)return FA;/);
   assert.ok(HAK.indexOf("FA=d.getElementById('st-form-alt');if(FA)return FA;") < HAK.indexOf("FA=d.createElement('p');FA.id='st-form-alt'"));
-  assert.match(KABUK, /var IDS=\['st-form-alt','duvar-baslik'\];/); // L12: duvar görünürken neden duvarın başlığı
+  assert.match(KABUK, /var IDS=\['st-form-alt','duvar-baslik','st-kota-uyari-b'\];/); // L12: duvar görünürken neden duvarın başlığı; L13: kota uyarısı başlığı
   // kabuk: gonderGozle formdaki İLK .st-gonder'i (dış çubuk) ölçer; sabitGozle tüm .st-gonder'leri izler, yalnız sticky olana yazar
   assert.match(KABUK, /function gonderGozle\(\)\{var f=\$\('#form'\),g=f&&\$\('\.st-gonder',f\)/);
   assert.match(KABUK, /var gozcu=null,sonAlt=-1,l=\$\$\('\.st-gonder'\);/);

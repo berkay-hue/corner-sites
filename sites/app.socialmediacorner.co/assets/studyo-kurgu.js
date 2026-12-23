@@ -1830,11 +1830,12 @@ function gDurum(){
 /* 25.11: deneme hakkı harcanıyor (POST /gen/stock/use yolda): seçim kısa süre kilitli; eski kabukta OTO bayrağı */
 var G_MESGUL=S.GORSEL_MESGUL||T('Görsel ekleniyor… Bitince Görselli/Görselsiz seçimini değiştirebilirsin.','Adding the image… You can switch between with and without images when it’s done.');
 function gMesgul(){return typeof S.stokHarciyor==='function'?S.stokHarciyor():!!(OTO&&OTO.harciyor)}
-function gUye(){var u=$('.st-ust[data-hesap]');return !!(u&&u.getAttribute('data-hesap')==='uye')}
+/* L13 A2-3 + N3: kilit nedeni kabukla tek dil (S.stokKilitNot: giriş gerekiyorsa "önce giriş yap", fiyatlı çağrı yok); plan hatasında notta kısa neden (S.hakNotMetni) */
 function gNeden(){
   var dr=gDurum();
-  if(dr==='kilit')return denemeDurum()==='bitti'?DENEME_BITTI+'.':T('Görselli seçenek Pro ve Enterprise planlarıyla açılır.','The image option comes with the Pro and Enterprise plans.');
+  if(dr==='kilit')return typeof S.stokKilitNot==='function'?S.stokKilitNot().metin:denemeDurum()==='bitti'?DENEME_BITTI+'.':T('Görselli seçenek Pro ve Enterprise planlarıyla açılır.','The image option comes with the Pro and Enterprise plans.');
   if(dr==='yok')return T('Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır.','Image search isn’t available right now; the draft is made without images.');
+  if(dr==='hata'&&typeof S.hakNotMetni==='function')return S.hakNotMetni();
   if(dr==='hata'&&typeof S.hakHataMetni==='function')return S.hakHataMetni();
   return T('Plan bilgisi alınıyor…','Checking your plan…');
 }
@@ -1863,16 +1864,10 @@ function gNotYaz(){
     if(denemeDurum()==='var'){var kl=denemeKalan();gNot.textContent+=' '+T(kl+' deneme görseli hakkın var; Pro’da sınırsız.','You have '+kl+' trial image'+(kl===1?'':'s')+'; unlimited on Pro.')}
     return;
   }
-  if(dr==='kilit'&&denemeDurum()==='bitti'){
-    gNot.appendChild(d.createTextNode(DENEME_BITTI+'. '));
-    var ab=planBag();gNot.appendChild(ab);
-    return;
-  }
-  if(dr==='kilit'){
-    gNot.appendChild(d.createTextNode((VID?T('Görselli: her sahneye Pexels stok fotoğrafı. Bu seçenek Pro ve Enterprise planlarıyla açılır','With images: a Pexels stock photo on each scene. This option comes with the Pro and Enterprise plans')
-      :T('Görselli: her karta Pexels stok fotoğrafı. Bu seçenek Pro ve Enterprise planlarıyla açılır','With images: a Pexels stock photo on each card. This option comes with the Pro and Enterprise plans'))+
-      (gUye()?T('; hesabında şu an bu planlardan biri tanımlı değil. ','; your account isn’t on one of these plans yet. '):'. ')));
-    gNot.appendChild(planBag());
+  /* L13 A2-3 + N3: kilitte notta kısa neden, yükseltme ayrı ikincil düğme (kabuk eylem satırı, PRO_CAGRI aynen, amber yok); giriş gerekiyorsa düğme yok */
+  if(dr==='kilit'&&typeof S.stokKilitNot==='function'){
+    var kn=S.stokKilitNot();gNot.textContent=kn.metin;
+    if(kn.dugme&&typeof S.gorselEylem==='function'&&typeof S.yukseltDugme==='function')S.gorselEylem(gNot,S.yukseltDugme());
     return;
   }
   gNot.textContent=gNeden();
