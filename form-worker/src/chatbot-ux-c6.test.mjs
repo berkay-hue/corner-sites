@@ -95,16 +95,16 @@ test("Y6: yerel eylem sonuçları geriBildir'e taşındı; bildir yalnız yedek 
   assert.match(JS, /some settings were not saved; finish them in the Channels and AI tabs\.'\),'hata'\);/);
 });
 
-test("Y6: hataBildir — eylem hatası toast'a (eylemHata), sayfa/bölüm yüklemesi #not'ta; 401/origin/doğrulama genel yolda", () => {
+test("Y6: hataBildir — eylem hatası toast'a (eylemHata); bölüm yüklemesinde yalnız 401/origin/doğrulama genel yolda (C7: öteki hatalar yerinde)", () => {
   assert.match(JS, /function hataBildir\(j,eylem\)\{if\(j&&j\._s===403&&j\.error==='email_unverified'\)\{api\.genelHata\(j\);return\}var m=hataMetni\(j\);if\(m&&j\._s!==401\)\{\(eylem\?geriBildir:bildir\)\(m,'hata'\);return\}api\.genelHata\(j\)\}/);
   assert.match(JS, /function eylemHata\(j\)\{hataBildir\(j,true\)\}/);
   const eylem = (JS.match(/eylemHata\([jr]\)/g) || []).length;
   const sayfa = (JS.match(/[^A-Za-z]hataBildir\([jr]\)/g) || []).length;
   assert.ok(eylem >= 13, "eylem hatası yerleri: " + eylem);
-  assert.equal(sayfa, 5, "sayfa/bölüm yüklemesi (liste, ayrıntı, lead'ler, istatistik) ve doğrulama: " + sayfa);
-  // bölüm yüklemeleri değişmedi (C7'nin işi)
-  assert.match(JS, /R\.leadKap\.removeAttribute\('aria-busy'\);\n\s*if\(!j\.ok\)\{hataBildir\(j\);return\}/);
-  assert.match(JS, /İstatistik şu an alınamadı\.[^\n]*hataBildir\(j\);return\}/);
+  assert.equal(sayfa, 5, "sayfa/bölüm yüklemesinin genel yolu (liste, ayrıntı, lead'ler, istatistik) ve doğrulama: " + sayfa);
+  // C7: bölüm yüklemesinde hataBildir yalnız genel yol (401/origin/doğrulama); öteki hatalar yerinde (chatbot-ux-c7)
+  assert.match(JS, /R\.leadKap\.removeAttribute\('aria-busy'\);\n\s*if\(!j\.ok\)\{if\(genelYol\(j\)\)\{hataBildir\(j\);return\}/);
+  assert.match(JS, /if\(!j\.ok\)\{if\(genelYol\(j\)\)\{hataBildir\(j\);return\}\n\s*yuklemeHatasi\(R\.ist,/);
   // silme / kaydetme / gönderme hataları
   assert.match(JS, /istek\('\/gen\/bot\/'\+id\+'\/sil','POST',\{\}\)\.then\(function\(j\)\{\n\s*geri\(\);\n\s*if\(!j\.ok\)\{eylemHata\(j\);return\}/);
   assert.match(JS, /if\(elle\|\|j\._s===401\|\|\(j\._s===403&&j\.error==='origin'\)\)eylemHata\(j\);/);
@@ -443,10 +443,10 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
   assert.equal(st["--cb-alt-ust"], undefined, "≥1100'de yapışkan çubuk yok");
 });
 
-test("?v: chatbot.js f31 ve chatbot.css f28 (C6 + inceleme), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.js f33 ve chatbot.css f30 (C7 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f31"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f28"'));
-    assert.ok(!/chatbot\.js\?v=f(29|30)"/.test(h) && !/chatbot\.css\?v=f2[67]"/.test(h));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f33"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f30"'));
+    assert.ok(!/chatbot\.js\?v=f(29|30|31|32)"/.test(h) && !/chatbot\.css\?v=f2[6789]"/.test(h));
   }
 });

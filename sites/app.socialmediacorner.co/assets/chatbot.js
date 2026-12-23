@@ -137,6 +137,12 @@ window.smcBotBasla=function(api){
     if(sc){var l=sc.querySelectorAll(z.sec);x=l[Math.min(Math.max(z.i,0),l.length-1)];if(gorunur(x))return x}
     return Array.prototype.filter.call(kap.querySelectorAll(ODAKLANIR),gorunur)[0]||null}
   function odakKayip(){var a=d.activeElement;return !a||a===d.body||!a.isConnected}
+  /* C7 inceleme: "Yeniden dene" düğmesi bölümle birlikte DOM'dan çıkar. Yanıt gelince odak hâlâ kayıpsa yüklenen bölgeye
+     (ya da yeniden çizilen "Yeniden dene"ye) taşınır. Yalnız kullanıcının bastığı yeniden denemeden sonra: ilk açılışta odak çalınmaz */
+  var tekrarOdak='';
+  function tekrarOdakVer(bolge,x){if(tekrarOdak!==bolge)return;tekrarOdak='';
+    if(!x||!odakKayip())return;if(!x.matches(ODAKLANIR)&&!x.hasAttribute('tabindex'))x.setAttribute('tabindex','-1');x.focus()}
+  function durumDugmesi(kap){return kap&&kap.querySelector('.ck-durum__eylem .btn')}
   function bosalt(e){
     var a=d.activeElement,z=null;
     if(e&&a&&a!==d.body&&e.contains(a)){try{z=odakAnahtar(a,e)}catch(_){z=null}}
@@ -235,8 +241,33 @@ window.smcBotBasla=function(api){
     var ic=d.getElementById('icerik');if(ic)ic.removeAttribute('aria-busy');
     var x=d.querySelector('[data-ekran="'+ad+'"] h2[tabindex="-1"]');if(x&&ad!=='ana')x.focus();
   }
-  function dogrulaEkrani(){bosalt(kok);kok.appendChild(h('div',{class:'bildirim bildirim-uyari',role:'alert'},h('p',{text:DOGRULA}),
-    h('a',{class:'btn btn-cizgi btn-kucuk',href:HESAP,text:T('Hesap sayfasına git','Go to your Account page')})))}
+  /* C7 A-12/2: e-posta doğrulama ekranı kit ck-durum (açılışta role=alert yok: hata değil, yapılacak iş). Birincil eylem yerinde —
+     hesap-ayar.js dogrulaGonder ile aynı istek (POST /auth/verify/resend {lang}); sonuç düğmenin altındaki tek role=status satırında.
+     "Zaten doğrulanmış" yanıtında bölüm yeniden yüklenir. Hesap sayfası bağlantısı ikincil. */
+  function dogrulaEkrani(){
+    var u=api.kullanici||{},ep=typeof u.email==='string'&&u.email.indexOf('@')>0?u.email:'';
+    var sonuc=h('p',{class:'ck-durum__metin cb-dogrula-sonuc',role:'status'});
+    var e=durumCiz(kok,{ikon:'posta',seviye:'h2',baslik:T('E-posta adresini doğrula','Verify your email address'),
+      metin:ep?f(T('Chatbot’u kurmak için önce e-posta adresini doğrulaman gerekiyor. {e} adresine gönderdiğimiz bağlantıya tıklaman yeterli.','To set up a chatbot, verify your email address first. Just click the link we sent to {e}.'),{e:ep})
+        :T('Chatbot’u kurmak için önce e-posta adresini doğrulaman gerekiyor. E-postana gönderdiğimiz bağlantıya tıklaman yeterli.','To set up a chatbot, verify your email address first. Just click the link we sent to your email.'),
+      eylem:{ad:T('Doğrulama e-postasını yeniden gönder','Resend verification email'),birincil:true,fn:function(b){dogrulaGonder(b,sonuc)}},
+      ikincil:{ad:T('Hesap sayfasına git','Go to your Account page'),href:HESAP}});
+    var kod=h('p',{class:'ck-durum__kod',hidden:true});
+    e.classList.add('cb-dogrula');e.appendChild(sonuc);e.appendChild(kod);R.dogrulaKod=kod}
+  function dogrulaGonder(b,sonuc){
+    var kp=R.dogrulaKod,yaz=function(m,k){sonuc.textContent=m;if(kp){kp.textContent=k||'';kp.hidden=!k}};
+    if(ORNEK){yaz(T('ÖRNEK: Doğrulama e-postası gönderildi.','SAMPLE: Verification email sent.'));return}
+    var bitir=api.mesgul(b,T('Gönderiliyor…','Sending…'));yaz('');
+    istek('/auth/verify/resend','POST',{lang:EN?'en':'tr'}).then(function(j){bitir();
+      if(j._s===200&&j.already){yaz(T('E-posta adresin zaten doğrulanmış. Chatbot açılıyor…','Your email is already verified. Opening your chatbot…'));basla();return}
+      if(j._s===200){yaz(j.pending_email?f(T('Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.','We sent the verification link to {e}. The link is valid for 24 hours.'),{e:j.pending_email})
+        :T('Doğrulama bağlantısını e-postana gönderdik. Bağlantı 24 saat geçerli.','We sent the verification link to your email. The link is valid for 24 hours.'));return}
+      if(j._s===429){yaz(T('Çok fazla doğrulama e-postası istendi. Biraz sonra yeniden dene.','Too many verification emails were requested. Try again a little later.'));return}
+      if(j._s===503&&j.error==='mail'){yaz(T('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','We can\'t send email right now. Try again a little later.'));return}
+      if(genelYol(j)&&j.error!=='email_unverified'){api.genelHata(j);return}
+      yaz(bolumHataMetni(j),durumKod(j));
+    });
+  }
   function hataEkrani(kod){var k=d.getElementById('hata-kod');if(k)k.textContent=f(T('Kod: {k}','Code: {k}'),{k:kod||'network'});ekranGoster('hata')}
   function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
   /* Faz 10: tanınan hata metinleri HTTP koduyla döner — ckHata.metin ("… (Kod: 409)"), yoksa yerel; kod 0 (ağ) → kodsuz */
@@ -269,6 +300,45 @@ window.smcBotBasla=function(api){
   function hataBildir(j,eylem){if(j&&j._s===403&&j.error==='email_unverified'){api.genelHata(j);return}var m=hataMetni(j);if(m&&j._s!==401){(eylem?geriBildir:bildir)(m,'hata');return}api.genelHata(j)}
   /* C6 Y6: kullanıcının başlattığı eylemin (oluştur, kaydet, sil, gönder…) tanınan hatası toast'a; 401/origin/doğrulama genel yolda kalır */
   function eylemHata(j){hataBildir(j,true)}
+  /* C7 (cbux YOL §1 C7, §2.2–2.3): bölüm durumu tek sözleşmeyle — yükleniyor, hata, boş.
+     durumCiz(kap,{tur,baslik,metin,kod,eylem,ikincil,ikon,seviye}) kabı boşaltıp kit .ck-durum yazar ve döndürür:
+       ikon dairesi (.ck-durum__ikon) + başlık + metin + .ck-durum__eylem (tek eylem, varsa tek ikincil) + .ck-durum__kod.
+     tur 'hata' → .ck-durum--hata role=alert, kit §14 — bölgenin tek duyurusu; öteki türlerde rol yok.
+     eylem/ikincil: {ad, fn, cls, href, birincil} — düğme SMC btn-* sistemiyle; amber yalnız sayfanın tek birincili (data-birincil).
+     Kod yalnız .ck-durum__kod satırında: "Kod: 500 · internal"; metin içine kod yazılmaz. */
+  function durumKod(j){if(!j)return '';var p=[],e=j.error;
+    if(typeof j._s==='number'&&j._s>0)p.push(String(j._s));
+    if(typeof e==='string'&&/^[a-z0-9_]{1,40}$/i.test(e))p.push(e);
+    return p.length?f(T('Kod: {k}','Code: {k}'),{k:p.join(' · ')}):''}
+  /* yerinde hata metni: tanınan kodun kendi cümlesi (hiz, too_large…), yoksa ağ / sunucu cümlesi — kodsuz (kod ayrı satırda) */
+  function bolumHataMetni(j){var m=j&&j.error!=='email_unverified'?hataTemel(j):'';if(m)return m;
+    return j&&j._s===0?T('İnternet bağlantın kesilmiş olabilir. Bağlantını kontrol et.','Your internet connection may be down. Check your connection.')
+      :T('Bizim tarafta geçici bir sorun var. Verilerin yerinde.','There\'s a temporary problem on our side. Your data is safe.')}
+  /* 401 (oturum), 403 origin ve e-posta doğrulaması yerinde gösterilmez: smc-hesap genel yolu (C0-4) */
+  function genelYol(j){return !j||j._s===401||j.error==='email_unverified'||(j._s===403&&j.error==='origin')}
+  function durumDugme(o,ikincil){if(!o)return null;
+    if(o.href)return h('a',{class:'btn '+(o.cls||(ikincil?'btn-metin btn-kucuk':'btn-cizgi btn-kucuk')),href:o.href,text:o.ad});
+    return dugme((o.cls||(o.birincil?'btn-ana':ikincil?'btn-metin btn-kucuk':'btn-cizgi btn-kucuk'))+(o.ek?' '+o.ek:''),o.ad,o.fn,Object.assign({},o.birincil?{'data-birincil':''}:{},o.ik?{ik:o.ik}:{}))}
+  function durumCiz(kap,o){o=o||{};var hata=o.tur==='hata';
+    var ik=ikon(o.ikon||(hata?'uyari':'bilgi'));
+    var e=h('div',{class:'ck-durum cb-durum-k'+(hata?' ck-durum--hata':''),role:hata?'alert':null},
+      h('span',{class:'ck-durum__ikon','aria-hidden':'true'},ik),
+      o.baslik?h(o.seviye||'h3',{class:'ck-durum__baslik',text:o.baslik}):null,
+      o.metin?h('p',{class:'ck-durum__metin',text:o.metin}):null,
+      o.eylem||o.ikincil?h('div',{class:'ck-durum__eylem'},durumDugme(o.eylem,false),durumDugme(o.ikincil,true)):null,
+      o.kod?h('p',{class:'ck-durum__kod',text:o.kod}):null);
+    if(kap){bosalt(kap);kap.removeAttribute('aria-busy');kap.appendChild(e)}
+    return e}
+  /* tek tip bölüm hatası: başlık + yerinde metin + "Yeniden dene" + "Kod: …"; #not/hataBildir çağrılmaz (çift duyuru yok) */
+  function yuklemeHatasi(kap,baslik,j,tekrar,seviye,ikincil){
+    return durumCiz(kap,{tur:'hata',baslik:baslik,metin:bolumHataMetni(j),kod:durumKod(j),seviye:seviye,
+      eylem:{ad:T('Yeniden dene','Try again'),ik:'yenile',fn:tekrar},ikincil:ikincil})}
+  /* §2.3 yükleniyor: son boyutlu ck-iskelet + tek gizli role=status; meşgul bölge iskeletin kendi kabı (.cb-isk-kap aria-busy):
+     içerik gelip kap boşaltılınca meşgul işareti de kendiliğinden gider (kalıcı aria-busy kalmaz). İskelet aria-hidden */
+  function iskelet(cls,ek){return h('span',{class:'ck-iskelet'+(cls?' '+cls:'')+(ek?' '+ek:'')})}
+  function iskeletKap(kap,metin,govde){bosalt(kap);
+    var g=h('div',{class:'cb-isk','aria-hidden':'true'},govde);
+    kap.appendChild(h('div',{class:'cb-isk-kap','aria-busy':'true'},h('p',{class:'sr',role:'status',text:metin}),g));return g}
 
   function onayla(baslik,metin,evet,fn,tetik){var O=window.ckOdak,ck=window.ck;/* Faz 11 C3: kit onay diyaloğu (odak tetiğe döner); yoksa #dlg-cb-onay yedeği */
     if(O&&O.onayDialog&&ck&&ck.onayla){O.onayDialog({baslik:baslik,metin:metin,tamam:evet,iptal:T('Vazgeç','Cancel'),tehlike:true,donus:tetik||[]}).then(function(ok){if(ok)fn()});return}if(!onayDlg)return;
@@ -302,7 +372,16 @@ window.smcBotBasla=function(api){
       botYukle(sec.id);
     });
   }
-  function yukleniyor(m){bosalt(kok);kok.appendChild(h('p',{class:'cb-yukleniyor',role:'status',text:m||T('Yükleniyor…','Loading…')}))}
+  /* C7 A-01/1: bot yüklenirken editörün son düzeni — üst kart + 2 satır (mod/kota şeridi, sekmeler), ≥1100'de sağda test sütunu.
+     Aynı iskelet chatbot.html'de ilk çizim (#cb-kok) olarak durur; sınıflar ve sıra iki yerde aynı (chatbot-ux-c7 testi) */
+  function botIskelet(){
+    return h('div',{class:'cb-duzen cb-isk-bot'},
+      h('div',{class:'cb-ana'},
+        h('div',{class:'cb-ust sheet cb-isk-ust'},iskelet('ck-iskelet--satir','ck-iskelet--w60'),iskelet('ck-iskelet--metin','ck-iskelet--w40')),
+        h('div',{class:'cb-isk-serit'},iskelet('ck-iskelet--satir','ck-iskelet--w80'),iskelet('ck-iskelet--satir')),
+        h('div',{class:'cb-isk-sekme'},iskelet('ck-iskelet--metin','ck-iskelet--w60'))),
+      h('div',{class:'cb-test-yan'},h('div',{class:'cb-test cb-isk-test'},iskelet('ck-iskelet--baslik','ck-iskelet--w40'),iskelet('cb-isk-tel'))))}
+  function yukleniyor(m){iskeletKap(kok,m||T('Yükleniyor…','Loading…'),botIskelet())}
 
   function botYukle(id,sonra){
     yukleniyor(T('Bot yükleniyor…','Loading the bot…'));
@@ -313,7 +392,12 @@ window.smcBotBasla=function(api){
           if(S.botlar.length)botYukle(S.botlar[0].id);else sihirbaz(false);return}
         if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
         if(j.error==='email_unverified'){dogrulaEkrani();return}
-        hataEkrani(j.error||j._s);return;
+        /* C7 (C4 notu): bot açılamadıysa sayfa hata ekranına dönmez — başlık ve menü yerinde, bölümde kodlu "Yeniden dene".
+           Başka botu varsa ikincil "Başka bir bot aç": kalıcı hata veren bot kullanıcıyı kilitlemez (seçici o botta) */
+        var dig=S.botlar.filter(function(b){return b.id!==id})[0];
+        yuklemeHatasi(kok,T('Bot yüklenemedi','Couldn\'t load the bot'),j,function(){tekrarOdak='bot';botYukle(id,sonra)},'h2',
+          dig?{ad:T('Başka bir bot aç','Open another bot'),fn:function(){tekrarOdak='bot';botYukle(dig.id)}}:null);
+        tekrarOdakVer('bot',durumDugmesi(kok));return;
       }
       if(j.kota)S.kota=j.kota;
       geriToastKapat();S.bot=kopyala(j.bot);S.tas=kopyala(j.bot);S.acik={};S.test=[];
@@ -323,6 +407,7 @@ window.smcBotBasla=function(api){
       listeGuncelle(j.bot);
       editorCiz();
       if(sonra)sonra();
+      tekrarOdakVer('bot',R.panel);
     });
   }
   function listeGuncelle(b){
@@ -1877,7 +1962,8 @@ window.smcBotBasla=function(api){
     durumVarsayilan();
     R.listePane=h('section',{class:'cb-gelen-liste','aria-label':tumMu()?T('Tüm konuşmalar','All conversations'):T('Konuşmalar','Conversations')});
     R.detayPane=h('section',{class:'cb-gelen-detay','aria-label':T('Açık konuşma','Open conversation')});
-    R.iki=h('div',{class:'cb-gelen-iki'},R.listePane,R.detayPane);
+    R.ilk=h('div',{class:'cb-gelen-ilk-kap'});
+    R.iki=h('div',{class:'cb-gelen-iki'},R.listePane,R.detayPane,R.ilk);
     R.gelenIc.appendChild(R.iki);
     listePaneCiz();
     detayPaneCiz();
@@ -1932,7 +2018,7 @@ window.smcBotBasla=function(api){
     else if(e.key==='Home')n=0;else if(e.key==='End')n=l.length-1;else return;
     e.preventDefault();l.forEach(function(b,x){b.tabIndex=x===n?0:-1});l[n].focus()}
   /* filtre değişti: liste baştan, açık konuşma yerinde kalır */
-  function listeBastan(){S.gelen.liste=[];S.gelen.devam=false;if(R.konHata)R.konHata.hidden=true;iskeletCiz();konusmaListeYukle(false)}
+  function listeBastan(){S.gelen.liste=[];S.gelen.devam=false;if(R.konHata){R.konHata.hidden=true;bosalt(R.konHata)}if(R.iki)R.iki.classList.remove('cb-gelen-hatali','cb-gelen-ilk');if(R.ilk)bosalt(R.ilk);iskeletCiz();konusmaListeYukle(false)}
   function iskeletCiz(){
     if(!R.konListe)return;bosalt(R.konListe);bosalt(R.konDaha);R.konListe.setAttribute('aria-busy','true');
     for(var i=0;i<5;i++)R.konListe.appendChild(h('li',{class:'cb-kon-isk','aria-hidden':'true'},h('span',{class:'ck-iskelet cb-avatar'}),
@@ -1961,8 +2047,8 @@ window.smcBotBasla=function(api){
       if(!S.bot||!R.konListe||!R.konListe.isConnected)return;
       if(anah!==listeYol(0)){konusmaListeYukle(false);return} /* yanıt gelmeden görünüm, bot ya da filtre değişti */
       var j=js.filter(function(x){return !x||!x.ok})[0]||js[0];
-      if(!j||!j.ok){if(sessiz)return;j=j||{};if(j._s===401||j.error==='email_unverified'){R.konListe.removeAttribute('aria-busy');hataBildir(j);return}listeHataCiz(j,devam);return}
-      R.konListe.removeAttribute('aria-busy');R.konHata.hidden=true;
+      if(!j||!j.ok){if(sessiz)return;j=j||{};if(genelYol(j)){R.konListe.removeAttribute('aria-busy');hataBildir(j);return}listeHataCiz(j,devam);return}
+      R.konListe.removeAttribute('aria-busy');R.konHata.hidden=true;bosalt(R.konHata);if(R.iki)R.iki.classList.remove('cb-gelen-hatali');
       /* sayfalar birleşir; sayfa sınırında kayan satır iki kez gelmez. Liste kısaldıysa devamı olmayan ilk sayfada durulur */
       var v={},yeni=[],n=0,son=null;
       if(devam)S.gelen.liste.forEach(function(x){v[konAnah(x)]=1});
@@ -1973,15 +2059,20 @@ window.smcBotBasla=function(api){
       S.gelen.liste=devam?S.gelen.liste.concat(yeni):yeni;
       S.gelen.sayfa=devam?sy+1:n;
       S.gelen.devam=!!son.devam;
-      if(sessiz)listeTazele();else konusmaListeCiz();
+      if(sessiz)listeTazele();else{konusmaListeCiz();
+        tekrarOdakVer('liste',(R.iki&&R.iki.classList.contains('cb-gelen-ilk')&&durumDugmesi(R.ilk))||R.konListe.querySelector('.cb-kon[tabindex="0"]')||R.konListe.querySelector('button'))}
     });
   }
+  /* C7 C0-4: liste hatası yerinde — kit ck-durum--hata, "Kod: 500 · internal", tek "Yeniden dene". Liste boşken sağ bölmedeki
+     "Bir konuşma seç" gizlenir (cb-gelen-hatali): seçilecek konuşma yok, iki çelişen mesaj kalmaz */
   function listeHataCiz(j,devam){
-    var m=hataMetni(j);bosalt(R.konHata);R.konHata.hidden=false;
-    if(!S.gelen.liste.length){bosalt(R.konListe);R.konListe.removeAttribute('aria-busy')}
-    R.konHata.appendChild(h('div',{class:'bildirim bildirim-hata',role:'alert'},h('span',null,h('strong',{text:T('Konuşmalar yüklenemedi.','Conversations couldn\'t be loaded.')}),m?' '+m:'')));
-    R.konHata.appendChild(dugme('btn-cizgi btn-kucuk',T('Tekrar dene','Try again'),function(){R.konHata.hidden=true;if(!S.gelen.liste.length)iskeletCiz();konusmaListeYukle(devam)},{ik:'yenile'}));
-    var x=R.konHata.querySelector('button');if(x&&odakKayip())x.focus();
+    R.konHata.hidden=false;
+    if(!S.gelen.liste.length){bosalt(R.konListe);R.konListe.removeAttribute('aria-busy');if(R.iki)R.iki.classList.remove('cb-gelen-ilk');if(R.ilk)bosalt(R.ilk)}
+    if(R.iki)R.iki.classList.toggle('cb-gelen-hatali',!S.gelen.liste.length);
+    yuklemeHatasi(R.konHata,T('Konuşmalar yüklenemedi','Couldn\'t load conversations'),j,function(){tekrarOdak='liste';
+      R.konHata.hidden=true;bosalt(R.konHata);if(R.iki)R.iki.classList.remove('cb-gelen-hatali');
+      if(!S.gelen.liste.length)iskeletCiz();konusmaListeYukle(devam)});
+    var x=durumDugmesi(R.konHata);if(tekrarOdak==='liste')tekrarOdak='';if(x&&odakKayip())x.focus();
   }
   /* özet sayacı (Cevap bekleyen) yoklamada da tutarlı kalsın: iki listede de olan konuşmaların değişimi sayılır */
   function bekleyenFark(eski,yeni){
@@ -2047,17 +2138,32 @@ window.smcBotBasla=function(api){
     if(araNorm(g.ara))t=T('Aramana uyan konuşma yok.','No conversations match your search.');
     else if(g.durum==='bekleyen')t=T('Cevap bekleyen konuşma yok. Ziyaretçi yazınca burada görünür.','No conversations awaiting a reply. New messages show up here.');
     else if(g.durum||g.kanal||(tum&&S.tum.bot))t=T('Bu filtrede konuşma yok.','No conversations for this filter.');
-    else t=tum?T('Henüz hiçbir botunda konuşma yok.','None of your bots has conversations yet.'):T('Henüz konuşma yok. Botun sitende ya da Instagram\'da konuşmaya başlayınca burada görünür.','No conversations yet. They show up here once your bot starts talking on your site or Instagram.');
+    else return h('li',{class:'cb-kon-ilk'}); /* ilk kullanım: liste bölmesi gizli, durum R.ilk'te (konusmaListeCiz) */
     var li=h('li',{class:'bos cb-kon-bos'},ikon(araNorm(g.ara)?'ara':'sohbet'),h('p',{text:t}));
     if(!araNorm(g.ara)&&g.durum==='bekleyen')li.appendChild(dugme('btn-cizgi btn-kucuk',T('Tümünü göster','Show all'),function(){
       g.durum='';var x=R.listePane&&R.listePane.querySelector('input[name="cb-gelen-durum"][value=""]');if(x){x.checked=true;x.focus()}listeBastan()}));
     else if(araNorm(g.ara))li.appendChild(dugme('btn-cizgi btn-kucuk',T('Aramayı temizle','Clear search'),function(){g.ara='';if(R.ara){R.ara.value='';R.ara.focus()}konusmaListeCiz()}));
     return li;
   }
+  /* C7 C1-6: ilk kullanım — süzgeç, arama ve sayfa yokken liste boş. İki bölme (boş liste + "Bir konuşma seç") yerine tek ck-durum:
+     sonraki adım "Kodu sitene ekle" (Kanallar), ikincil "Test et". Bu hâlde iki bölme (süzgeç, arama dahil) gizli (cb-gelen-ilk) */
+  function ilkKullanim(){var g=S.gelen;return !g.liste.length&&!g.devam&&!g.durum&&!g.kanal&&!araNorm(g.ara)&&!(tumMu()&&S.tum.bot)}
+  function ilkDurum(tum){
+    return durumCiz(null,{ikon:'sohbet',baslik:tum?T('Henüz hiçbir botunda konuşma yok','None of your bots has conversations yet'):T('Henüz konuşma yok','No conversations yet'),
+      metin:T('Botun sitende ya da Instagram\'da konuşmaya başlayınca burada görünür.','They show up here once your bot starts talking on your site or Instagram.'),
+      eylem:{ad:T('Kodu sitene ekle','Add the code to your site'),ik:'web',fn:function(){sekmeSec('kanallar',true)}},
+      ikincil:{ad:T('Test et','Test'),fn:function(b){testCekmeceAc(b)}}})}
   function konusmaListeCiz(){
     if(!R.konListe)return;
     bosalt(R.konListe);bosalt(R.konDaha);
     var tum=tumMu(),q=araNorm(S.gelen.ara),sid=seciliId();
+    /* C7: ilk kullanım durumu bölmelerin yerine ayrı kapta (R.ilk); bölmeler gizlenir, var olan öğe kaymaz (CLS) */
+    var ilk=ilkKullanim()&&S.gelen.secili==null,a=d.activeElement;
+    /* odak gizlenecek bölmedeyse (ör. "Tümünü göster" → "Tümü" seçeneği) ilk kullanım kutusunun birincil eylemine geçer, body'ye düşmez */
+    var odakGider=ilk&&!!R.iki&&!!a&&a!==d.body&&R.iki.contains(a)&&!(R.ilk&&R.ilk.contains(a));
+    if(R.iki)R.iki.classList.toggle('cb-gelen-ilk',ilk);
+    if(R.ilk){if(!ilk)bosalt(R.ilk);else if(!R.ilk.firstChild)R.ilk.appendChild(ilkDurum(tum))}
+    if(odakGider){var ib=durumDugmesi(R.ilk);if(ib)ib.focus()}
     var l=q?S.gelen.liste.filter(function(k){return araNorm(kisiAd(k)+' '+(k.son_mesaj||'')+' '+(k.son_ziyaretci||'')+' '+(tum?botEtiket(k):'')).indexOf(q)>=0}):S.gelen.liste;
     if(R.araN)R.araN.textContent=q?f(T('{n} sonuç','{n} results'),{n:l.length}):'';
     if(!l.length)R.konListe.appendChild(bosDurum());
@@ -2093,18 +2199,22 @@ window.smcBotBasla=function(api){
         h('p',{class:'ipucu',text:T('Soldaki listeden bir konuşma açınca mesajlar ve cevap kutusu burada görünür.','Open a conversation from the list to see its messages and reply box here.')})));
       return}
     var geri=dugme('btn-metin btn-kucuk cb-geri',tumMu()?T('Tüm konuşmalar','All conversations'):T('Konuşmalar','Conversations'),listeyeDon,{ik:'geri'});
-    R.detayIc=h('div',{class:'cb-detay-ic','aria-busy':'true'},h('p',{class:'cb-yukleniyor',text:T('Yükleniyor…','Loading…')}));
+    R.detayIc=h('div',{class:'cb-detay-ic'});detayIskelet();
     R.cevapKap=h('div',{class:'cb-cevap-kap'});
     R.detay=h('div',{class:'cb-detay','data-gm-list':''},geri,R.detayIc,R.cevapKap);
     R.detayPane.appendChild(R.detay);
     if(S.gelen.detay)detayCiz(S.gelen.detay);
     konusmaAc(S.gelen.secili,false);
   }
+  /* C7 C0-5: ayrıntı yüklenirken baş (avatar + ad + bilgi satırı) + 3 balon; gerçek düzenin ölçüleri (cb-detay-bas, cb-balon) */
+  function detayIskelet(){
+    iskeletKap(R.detayIc,T('Konuşma yükleniyor…','Loading conversation…'),[
+      h('div',{class:'cb-isk-bas'},iskelet('cb-isk-avatar'),h('span',{class:'cb-isk-bas-g'},iskelet('ck-iskelet--baslik','ck-iskelet--w40'),iskelet('ck-iskelet--metin','ck-iskelet--w60'))),
+      h('div',{class:'cb-isk-balonlar'},iskelet('cb-isk-balon','cb-isk-balon--kul'),iskelet('cb-isk-balon','cb-isk-balon--bot'),iskelet('cb-isk-balon','cb-isk-balon--kul cb-isk-balon--kisa'))])}
+  /* C7 C0-4: ayrıntı hatası yerinde — ck-durum--hata + kod + tek "Yeniden dene" (düğme içerik genişliğinde, bölmeyi kaplamaz) */
   function detayHataCiz(kid,j){
-    var m=hataMetni(j);bosalt(R.detayIc);R.detayIc.removeAttribute('aria-busy');
-    R.detayIc.appendChild(h('div',{class:'bildirim bildirim-hata',role:'alert'},h('span',null,h('strong',{text:T('Mesajlar yüklenemedi.','Messages couldn\'t be loaded.')}),m?' '+m:'')));
-    R.detayIc.appendChild(dugme('btn-cizgi btn-kucuk cb-geri-dene',T('Tekrar dene','Try again'),function(){
-      bosalt(R.detayIc);R.detayIc.setAttribute('aria-busy','true');R.detayIc.appendChild(h('p',{class:'cb-yukleniyor',text:T('Yükleniyor…','Loading…')}));konusmaAc(kid,false)},{ik:'yenile'}));
+    yuklemeHatasi(R.detayIc,T('Mesajlar yüklenemedi','Couldn\'t load messages'),j,function(){tekrarOdak='detay';detayIskelet();konusmaAc(kid,false)});
+    tekrarOdakVer('detay',durumDugmesi(R.detayIc));
   }
   function konusmaAc(kid,sessiz){
     var id=kb();if(!id)return;
@@ -2112,7 +2222,7 @@ window.smcBotBasla=function(api){
       if(kb()!==id||S.gelen.secili!==kid||!R.detay||!R.detay.isConnected)return;
       if(!j.ok){if(sessiz)return;
         if(j.error==='bulunamadi'){S.gelen.liste=S.gelen.liste.filter(function(x){return x.id!==kid});secimSifirla();detayPaneCiz();gelenAnket();konusmaListeCiz();geriBildir(T('Konuşma bulunamadı.','Conversation not found.'),'uyari');return}
-        if(j._s===401||j.error==='email_unverified'||S.gelen.detay){hataBildir(j);return}
+        if(genelYol(j)||S.gelen.detay){hataBildir(j);return}
         detayHataCiz(kid,j);return}
       var once=S.gelen.detay;
       S.gelen.detay=j;
@@ -2120,6 +2230,7 @@ window.smcBotBasla=function(api){
       if(l&&l.okunmadi){ozArt('okunmamis',-l.okunmadi,id);S.gelen.liste=S.gelen.liste.map(function(x){return x===l?Object.assign({},x,{okunmadi:0}):x});listeTazele();l=null}
       konusmaGuncelle(once?once.konusma:l,j.konusma);
       if(!once||!esit(once.mesajlar,j.mesajlar)||!esit(once.konusma,j.konusma)||!esit(once.lead,j.lead)){if(sessiz)koruCiz(R.detay,function(){detayCiz(j)});else detayCiz(j)}
+      if(!sessiz)tekrarOdakVer('detay',R.detayIc&&R.detayIc.querySelector('.cb-detay-bas h3'));
     });
   }
   function sekmeRozetYenile(){var a=d.activeElement;sekmeBaslikCiz();if(a&&a.id&&!a.isConnected){var x=d.getElementById(a.id);if(x)x.focus()}}
@@ -2333,30 +2444,47 @@ window.smcBotBasla=function(api){
     var csv=dugme('btn-cizgi btn-kucuk',T('CSV indir','Download CSV'),function(b){csvIndir(b)},{ik:'indir'});
     ust.appendChild(h('div',{class:'cb-lead-d'},R.leadToplam,csv));
     R.gelenIc.appendChild(ust);
-    R.leadKap=h('div',{class:'cb-lead-kap','aria-busy':'true'});
+    R.leadKap=h('div',{class:'cb-lead-kap'});
     R.gelenIc.appendChild(R.leadKap);
     R.leadDaha=h('div',{class:'cb-daha'});
     R.gelenIc.appendChild(R.leadDaha);
-    if(S.gelen.leadler.length)leadTabloCiz();
+    if(S.gelen.leadler.length)leadTabloCiz();else leadIskelet();
     leadYukle(false);
   }
+  /* C7 C0-5: lead'ler yüklenirken 5 satır (tablo satırı yüksekliği; dar ekranda kart yüksekliği) */
+  function leadIskelet(){var l=[];for(var i=0;i<5;i++)l.push(h('div',{class:'cb-isk-lead'},iskelet('ck-iskelet--metin','ck-iskelet--w60'),iskelet('ck-iskelet--metin','ck-iskelet--w40')));
+    iskeletKap(R.leadKap,T('Lead\'ler yükleniyor…','Loading leads…'),l)}
   function leadYol(of){var q=[];if(S.gelen.leadDurum)q.push('durum='+S.gelen.leadDurum);if(of)q.push('ofset='+of);return '/gen/bot/'+S.bot.id+'/leadler'+(q.length?'?'+q.join('&'):'')}
   function leadYukle(devam){
     var id=S.bot.id;
     istek(leadYol(devam?S.gelen.leadler.length:0),'GET').then(function(j){
       if(!S.bot||S.bot.id!==id||!R.leadKap||!R.leadKap.isConnected)return;
       R.leadKap.removeAttribute('aria-busy');
-      if(!j.ok){hataBildir(j);return}
+      if(!j.ok){if(genelYol(j)){hataBildir(j);return}
+        /* C7 C0-4: yerinde, kodlu; "Daha fazla göster" hatası listenin altında (yüklenenler yerinde kalır) */
+        /* "Daha fazla göster" yeniden denenirken düğme meşgul kalır (bölge boşalmaz); liste hatasında iskelet */
+        var kap=devam&&S.gelen.leadler.length?R.leadDaha:R.leadKap;
+        yuklemeHatasi(kap,T('Lead\'ler yüklenemedi','Couldn\'t load leads'),j,function(b){tekrarOdak='lead';
+          if(kap===R.leadDaha)api.mesgul(b,T('Yükleniyor…','Loading…'));else{bosalt(R.leadDaha);leadIskelet()}leadYukle(devam)});
+        tekrarOdakVer('lead',durumDugmesi(kap));return}
       S.gelen.leadler=devam?S.gelen.leadler.concat(j.leadler||[]):(j.leadler||[]);
       S.gelen.leadDevam=!!j.devam;S.gelen.leadToplam=j.toplam||S.gelen.leadler.length;
       leadTabloCiz();
+      tekrarOdakVer('lead',(R.leadDaha&&R.leadDaha.querySelector('.btn'))||(R.gelenIc&&R.gelenIc.querySelector('input[name="cb-lead-d"]:checked')));
     });
   }
   function leadTabloCiz(){
     bosalt(R.leadKap);bosalt(R.leadDaha);
     R.leadToplam.textContent=f(T('{n} lead','{n} leads'),{n:sayi(S.gelen.leadToplam)});
     var l=S.gelen.leadler;
-    if(!l.length){R.leadKap.appendChild(h('div',{class:'bos'},h('p',{text:T('Henüz lead yok. Ziyaretçiler "Bilgilerimi bırak" ile iletişim bilgisi bırakınca burada görünür.','No leads yet. They appear here when visitors leave their details.')})));return}
+    /* C7 C3-5: boş durum ck-durum; metin aynı, eylem "Test et" (lead formunu önizlemede dene). Süzgeç sonucu boşsa "Tümünü göster" */
+    if(!l.length){
+      if(S.gelen.leadDurum)durumCiz(R.leadKap,{ikon:'kisi',baslik:T('Bu süzgeçte lead yok','No leads for this filter'),
+        eylem:{ad:T('Tümünü göster','Show all'),fn:function(){S.gelen.leadDurum='';var x=R.gelenIc&&R.gelenIc.querySelector('input[name="cb-lead-d"][value=""]');if(x){x.checked=true;x.focus()}leadIskelet();leadYukle(false)}}});
+      else durumCiz(R.leadKap,{ikon:'kisi',baslik:T('Henüz lead yok','No leads yet'),
+        metin:T('Ziyaretçiler "Bilgilerimi bırak" ile iletişim bilgisi bırakınca burada görünür.','They appear here when visitors leave their details.'),
+        eylem:{ad:T('Test et','Test'),ik:'sohbet',fn:function(b){testCekmeceAc(b)}}});
+      return}
     var kol=[T('Ad','Name'),T('E-posta','Email'),T('Telefon','Phone'),T('Not','Note'),T('Kanal','Channel'),T('Tarih','Date'),T('Durum','Status'),''];
     var tb=h('tbody');
     l.forEach(function(x){
@@ -2430,25 +2558,41 @@ window.smcBotBasla=function(api){
   function istatistikCiz(p){
     p.appendChild(segment('cb-ist-gun',T('Aralık','Range'),[{d:'7',ad:T('7 gün','7 days')},{d:'30',ad:T('30 gün','30 days')},{d:'90',ad:T('90 gün','90 days')}],String(S.ist.gun),
       function(v){S.ist.gun=Number(v);istYukle()},{gizli:true}));
-    R.ist=h('div',{class:'cb-ist','aria-busy':'true'});
+    R.ist=h('div',{class:'cb-ist'});
     p.appendChild(R.ist);
-    if(S.ist.veri&&S.ist.veri.gun===S.ist.gun)istCiz(S.ist.veri);else R.ist.appendChild(h('p',{class:'cb-yukleniyor',text:T('Yükleniyor…','Loading…')}));
+    if(S.ist.veri&&S.ist.veri.gun===S.ist.gun)istCiz(S.ist.veri);else istIskelet();
     istYukle();
   }
+  /* C7 C0-5: İstatistik yüklenirken 8 KPI kutusu + 160 px grafik kartı (cb-kpi ızgarası ve cb-kart ölçüleri; kesikli kutu yok) */
+  function istIskelet(){var k=[];for(var i=0;i<8;i++)k.push(h('div',{class:'cb-kpi-k'},iskelet('ck-iskelet--metin','ck-iskelet--w60'),iskelet('ck-iskelet--kpi','ck-iskelet--w40')));
+    iskeletKap(R.ist,T('İstatistikler yükleniyor…','Loading stats…'),[h('div',{class:'cb-kpi'},k),
+      h('div',{class:'sheet cb-kart cb-isk-grafik'},iskelet('ck-iskelet--baslik','ck-iskelet--w40'),iskelet('cb-isk-160'))])}
+  function istDoksan(){S.ist.gun=90;var x=R.panel&&R.panel.querySelector('input[name="cb-ist-gun"][value="90"]');if(x){x.checked=true;x.focus()}istIskelet();istYukle()}
   function istYukle(){
     var id=S.bot.id,gun=S.ist.gun;
     R.ist.setAttribute('aria-busy','true');
     istek('/gen/bot/'+id+'/istatistik?gun='+gun,'GET').then(function(j){
       if(!S.bot||S.bot.id!==id||!R.ist||!R.ist.isConnected||gun!==S.ist.gun)return;
       R.ist.removeAttribute('aria-busy');
-      if(!j.ok){bosalt(R.ist);R.ist.appendChild(h('div',{class:'bos'},h('p',{text:T('İstatistik şu an alınamadı.','Stats are unavailable right now.')})));hataBildir(j);return}
+      /* C7 C0-4: yerinde, kodlu "Yeniden dene"; sayfa tepesine ikinci duyuru (#not) gitmez */
+      if(!j.ok){if(genelYol(j)){hataBildir(j);return}
+        yuklemeHatasi(R.ist,T('İstatistikler yüklenemedi','Couldn\'t load stats'),j,function(){tekrarOdak='ist';istIskelet();istYukle()},'h2');
+        tekrarOdakVer('ist',durumDugmesi(R.ist));return}
       if(j.kota){S.kota=j.kota;kotaCiz()}
       S.ist.veri=j;istCiz(j);
+      tekrarOdakVer('ist',R.panel&&R.panel.querySelector('input[name="cb-ist-gun"]:checked'));
     });
   }
   function istCiz(j){
     bosalt(R.ist);
     var t=j.toplam||{};
+    /* C7 C4-2: aralıkta hiç konuşma yoksa sıfır dolu KPI'lar ve boş grafik yerine tek ck-durum; aralık seçimi üstte kalır.
+       İkincil: kısa aralıkta "Son 90 güne bak" (kod kurulu ama son günlerde konuşma yoksa doğru sonraki adım); 90 günde "Test et" —
+       alt çubukta aynı düğme görünürken (<1100) gizli (cb-durum-test), ekranda iki "Test et" olmaz */
+    if(Number(t.konusma)===0){durumCiz(R.ist,{ikon:'sohbet',seviye:'h2',baslik:T('Bu aralıkta konuşma yok','No conversations in this range'),
+      metin:T('Bu aralıkta botuna kimse yazmamış. Kod henüz sitende değilse önce onu ekle.','Nobody messaged your bot in this range. If the code isn\'t on your site yet, add it first.'),
+      eylem:{ad:T('Kodu sitene ekle','Add the code to your site'),ik:'web',fn:function(){sekmeSec('kanallar',true)}},
+      ikincil:S.ist.gun<90?{ad:T('Son 90 güne bak','Look at the last 90 days'),fn:istDoksan}:{ad:T('Test et','Test'),ek:'cb-durum-test',fn:function(b){testCekmeceAc(b)}}});return}
     var kpi=[[T('Konuşma','Conversations'),sayi(t.konusma)],[T('Gelen mesaj','Incoming messages'),sayi(t.gelen)],[T('Hazır cevap','Quick replies'),sayi(t.hazir)],
       ['AI '+T('cevap','replies'),sayi(t.ai)],[T('Eşleşme oranı','Match rate'),yuzde(t.eslesme_orani)],['Lead',sayi(t.lead)],[T('Devir','Handoffs'),sayi(t.devir)]];
     var po=puanOrt(j);if(po)kpi.push([T('Ziyaretçi puanı','Visitor rating'),po.ort+'/5',f(T('{n} puan','{n} ratings'),{n:sayi(po.n)})]);
@@ -2534,19 +2678,24 @@ window.smcBotBasla=function(api){
     if(mqGenis.matches){
       if(R.cekmece&&R.cekmece.open)R.cekmece.close();
       R.testYan.appendChild(R.test);R.testKapat.hidden=true;
-    }else{
-      if(!R.cekmece){
-        R.cekmece=h('dialog',{class:'cb-cekmece','aria-labelledby':'cb-test-b'});
-        R.cekmece.addEventListener('click',function(e){if(e.target===R.cekmece)R.cekmece.close()});
-        R.cekmece.addEventListener('close',function(){if(R.testAc&&R.testAc.isConnected)R.testAc.focus()});
-        d.body.appendChild(R.cekmece);
-      }
-      R.cekmece.appendChild(R.test);R.testKapat.hidden=false;
-    }
+    }else cekmeceYerlestir();
   }
-  function testCekmeceAc(){
-    if(mqGenis.matches){R.testGiris.focus();return}
-    yerlestir();
+  function cekmeceYerlestir(){
+    if(!R.cekmece){
+      R.cekmece=h('dialog',{class:'cb-cekmece','aria-labelledby':'cb-test-b'});
+      R.cekmece.addEventListener('click',function(e){if(e.target===R.cekmece)R.cekmece.close()});
+      /* C7: Gelen/İstatistik'te ≥1100 açılan çekmece kapanınca önizleme yan sütuna döner; odak açan düğmeye (görünmüyorsa Test et) */
+      R.cekmece.addEventListener('close',function(){var x=R.testDonus;R.testDonus=null;
+        if(mqGenis.matches&&R.test){R.testYan.appendChild(R.test);R.testKapat.hidden=true}
+        if(x&&gorunur(x))x.focus();else if(R.testAc&&R.testAc.isConnected)R.testAc.focus()});
+      d.body.appendChild(R.cekmece);
+    }
+    R.cekmece.appendChild(R.test);R.testKapat.hidden=false;
+  }
+  /* C7: boş durumlardaki "Test et" de buradan açar. Yan sütun görünmüyorsa (Gelen, İstatistik) geniş ekranda da çekmece açılır */
+  function testCekmeceAc(tetik){
+    if(mqGenis.matches&&gorunur(R.testYan)){R.testGiris.focus();return}
+    cekmeceYerlestir();R.testDonus=tetik&&tetik.nodeType===1?tetik:null;
     if(!R.cekmece.open){try{R.cekmece.showModal()}catch(e){R.cekmece.setAttribute('open','')}}
     setTimeout(function(){R.testGiris.focus()},30);
   }
