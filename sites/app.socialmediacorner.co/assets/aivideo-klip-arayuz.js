@@ -113,7 +113,7 @@
       i.type = 'checkbox'; i.checked = false;
       l.appendChild(i); l.appendChild(el('span', null, T('Gerçek video (Pexels)', 'Real video (Pexels)')));
       kap.appendChild(l);
-      kap.appendChild(el('p', 'ipucu', T('Bazı ara sahnelerin arkasına Pexels\'ten gerçek stok video konur; yazılar okunur kalır.', 'Adds real Pexels stock footage behind some middle scenes; text stays readable.')));
+      kap.appendChild(el('p', 'ipucu', T('Bazı ara sahnelerin arkasına Pexels’ten gerçek stok video konur; yazılar okunur kalır.', 'Adds real Pexels stock footage behind some middle scenes; text stays readable.')));
       kap.hidden = true;
       an = { kok: kap, i: i };
       return kap;

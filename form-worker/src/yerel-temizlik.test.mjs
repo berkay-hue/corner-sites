@@ -121,7 +121,8 @@ function temizleKos(src, idbKur) {
 
 test("g) çıkışta LinkedIn ek deposu (IndexedDB 'smc-ek'), AI Video taslakları ('smc-aivideo-taslak') ve dönüş işareti de silinir", () => {
   const LI = oku("studyo-linkedin.js");
-  assert.ok(oku("aivideo.js").includes("DB_AD='smc-aivideo-taslak'"), "AI Video taslak deposunun adı değişti: yerelTemizle de güncellenmeli");
+  /* AX2: AI Video taslak deposu aivideo-taslak-db.js'te (aivideo.js'ten taşındı) */
+  assert.ok(oku("aivideo-taslak-db.js").includes("DB_AD='smc-aivideo-taslak'"), "AI Video taslak deposunun adı değişti: yerelTemizle de güncellenmeli");
   assert.ok(LI.includes("var EK_DB='smc-ek',"), "ek deposunun adı değişti: yerelTemizle de güncellenmeli");
   assert.ok(LI.includes("DONUS='studyo-li-donus'"), "dönüş işaretinin adı değişti: YEREL_TAM da güncellenmeli");
   assert.equal(govde(HESAP, "function yerelTemizle(){"), govde(UST, "function yerelTemizle(){"), "iki dosyada yerelTemizle birebir aynı olmalı");

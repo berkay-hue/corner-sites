@@ -755,7 +755,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   const bk = bl.kok.sinifli("av-begeni-bos")[0];
   assert.equal(bk.className, "ck-durum av-begeni-bos"); assert.equal(bk.hidden, false);
   assert.equal(bk.sinifli("ck-durum__baslik")[0].textContent, "Henüz beğendiğin proje yok");
-  assert.match(bk.sinifli("ck-durum__metin")[0].textContent, /Beğen'e bastığın projeler burada toplanır/);
+  assert.match(bk.sinifli("ck-durum__metin")[0].textContent, /Beğen’e bastığın projeler burada toplanır/);
   assert.equal(bl.kok.sinifli("av-begeni-durum")[0].hidden, true);
   // EN: aynı yapı, İngilizce metin
   const BE = turevKur([{ ok: true, liste: [] }], { EN: true }); const ble = BE.V.liste({ yerel: () => false }); await ble.yukle(false);
@@ -767,7 +767,9 @@ test("F11b bağlama: türev arayüzü yalnız aiAcik + Yaratıcı açıkken (bay
   const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
   assert.match(AV, /function tvAl\(fn\)\{if\(!aiAcik\(\)\)return;OZ\.oku\(\)\.then\(function\(K\)\{if\(!K\|\|K\.acik!==true\)return;/);
   assert.ok(AV.includes("fiyat:OZ.K"), "fiyat yalnız aivideo_kredi (SmcAvOzel)");
-  assert.ok(AV.includes("kilit:AK.kilitAl(x.kilit),tv:AK.tvAl(x.tv)}}") && AV.includes("kilit:P.vr?P.vr.kilit():null,tv:AK.tvAl(P.tv)}") && AV.includes("tv:AK.tvAl(o.tv)}"));
+  /* AX2: taslak okuma/yazma aivideo-taslak-db.js'te */
+  const TDB = readFileSync(new URL(KOK + "aivideo-taslak-db.js", import.meta.url), "utf8");
+  assert.ok(TDB.includes("kilit:AK.kilitAl(x.kilit),tv:AK.tvAl(x.tv)}}") && TDB.includes("kilit:P.vr?P.vr.kilit():null,tv:AK.tvAl(P.tv)}") && AV.includes("tv:AK.tvAl(o.tv)}"));
   assert.equal((AV.match(/fetch\(/g) || []).length, 1, "yeni ağ çağrısı yok");
   assert.equal(AK.tvAl(null), null); assert.equal(AK.tvAl({ begeni: false }), null);
   assert.deepEqual(AK.tvAl({ begeni: true, tur: "benzer", ebeveyn_id: "<x>" }), { begeni: true, tur: null, ebeveyn_id: null, ebeveyn_ad: "" });
@@ -1059,7 +1061,7 @@ test("F12-6 gelistirPanel Şekil: hepsi metin / 409 yalniz_metin_revize → segm
   assert.doesNotMatch(P.onay.textContent, /Revize/);
   P.metin.value = "daha sade"; P.gonder.click(); await bekle(); await bekle();
   assert.equal(sk.disabled, true, "Revize'ye dönünce şekil kapalı");
-  assert.match(P.onay.textContent, /Revize kredi harcamaz\. Şekil seçimi Revize'de kullanılmaz\.$/);
+  assert.match(P.onay.textContent, /Revize kredi harcamaz\. Şekil seçimi Revize’de kullanılmaz\.$/);
   fsSec(sk, "ayni"); P.guncelle();
   assert.doesNotMatch(P.onay.textContent, /Şekil seçimi/, "Otomatik'te ek not yok");
   // hepsi metin film (ebeveynde 3 özel çevrim): baştan kapalı

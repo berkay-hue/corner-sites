@@ -53,6 +53,8 @@ function kes(src, bas) {
   for (; j < src.length; j++) {
     const c = src[j];
     if (q) { if (c === '\\') { j++; continue; } if (c === q) q = null; continue; }
+    /* AX2: yorumlar atlanır (yorumdaki tek kesme işareti, ör. "E3'", dizge sanılmaz) */
+    if (c === '/' && src[j + 1] === '*') { const e = src.indexOf('*/', j + 2); j = e < 0 ? src.length : e + 1; continue; }
     if (c === "'" || c === '"' || c === '`') { q = c; continue; }
     if (c === '{') der++;
     else if (c === '}' && --der === 0) return src.slice(i, j + 1);
@@ -163,7 +165,7 @@ test('G5-2 bağlantılar: İstemi geliştir ve gönderiden brif gelOk kullanır;
   assert.ok(B.includes("gelOk(an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu.','Prompt improved; Details and Flow are filled in.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu.','Prompt improved; Details are filled in.'),true);"));
   assert.ok(B.includes('kaynakUrl(y.kaynak);gelOk(an?'), 'gönderiden brif de şeritte Geri al verir');
   assert.ok(B.includes("'Prompt improved; Details are filled in.'),true);"), 'yalnız kullanıcının başlattığı geliştirmede odak şeride');
-  assert.ok(!/Videoyu oluştur|create the video/.test(B) && B.includes("Düzenle, sonra Video oluştur\\'a bas.") && B.includes('Edit it, then press Create video.'), 'düğme adı metinde aynen');
+  assert.ok(!/Videoyu oluştur|create the video/.test(B) && B.includes("Düzenle, sonra Video oluştur’a bas.") && B.includes('Edit it, then press Create video.'), 'düğme adı metinde aynen');
   assert.ok(!/İstersen düzenle ya da geri al|Edit it or undo/.test(JS), 'O5: Geri al düğmesi şeritteyken metin aynı şeyi söylemez');
   assert.ok(B.includes("PU.kart({hedef:'istem',satir:true,pid:function(){return null}})") && B.includes('f.insertBefore(puIst.kok,ml)'), 'puan düğme satırının üstünde (maliyet satırından önce)');
   assert.ok(B.indexOf('f.insertBefore(puIst.kok,ml)') > B.indexOf('f.appendChild(sira)'), 'sira kurulduktan sonra eklenir, sıra: şerit → puan → maliyet → düğmeler');
@@ -251,7 +253,7 @@ test('aivideo.js satır bütçesi korunur (≤889) ve ?v sabitleri TR/EN aynı',
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f64"', '/assets/aivideo.css?v=f46"', '/assets/aivideo-arayuz.js?v=f16"', '/assets/aivideo-puan.js?v=f7"']) assert.ok(H.includes(s), h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f65"', '/assets/aivideo.css?v=f46"', '/assets/aivideo-arayuz.js?v=f17"', '/assets/aivideo-puan.js?v=f8"']) assert.ok(H.includes(s), h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"', '/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(!H.includes(s), h + ' eski ' + s);
   }
 });

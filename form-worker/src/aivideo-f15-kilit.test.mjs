@@ -19,6 +19,8 @@ function kes(src, bas) {
   for (; j < src.length; j++) {
     const c = src[j];
     if (q) { if (c === '\\') { j++; continue } if (c === q) q = null; continue }
+    /* AX2: yorumlar atlanır (yorumdaki tek kesme işareti, ör. "E3'", dizge sanılmaz) */
+    if (c === '/' && src[j + 1] === '*') { const e = src.indexOf('*/', j + 2); j = e < 0 ? src.length : e + 1; continue }
     if (c === "'" || c === '"' || c === '`') { q = c; continue }
     if (c === '{') der++;
     else if (c === '}' && --der === 0) return src.slice(i, j + 1);

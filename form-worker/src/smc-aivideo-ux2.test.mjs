@@ -48,7 +48,7 @@ test('ön koşul: aivideo.js ≤889 satır (aivideo-f13-2a sınırı) ve sözdiz
 test('O5: açıklama tek yerde — sayfa başında; kartta tekrar yok, "Yeni AI Video" başlığı .ck-gizli', () => {
   assert.match(JS, /var s=bolum\('av-bas-b',T\('Yeni AI Video','New AI Video'\)\);s\.querySelector\('h2'\)\.classList\.add\('ck-gizli'\);/);
   for (const eski of ['Yalnız Video oluştur haktan düşer', 'Only Create video uses your allowance', 'Önce ne anlatan bir video istediğini yazıp AI ile oluştur']) assert.ok(!JS.includes(eski), eski);
-  assert.ok(TR.includes('<p>Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Video hakkın yalnız Video oluştur\'a basınca düşer.</p>'));
+  assert.ok(TR.includes('<p>Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Video hakkın yalnız Video oluştur’a basınca düşer.</p>'));
   assert.ok(EN.includes("<p>Describe the video you want, optionally let AI improve your prompt; AI builds it scene by scene and you edit it in the preview. Your video allowance is used only when you press Create video.</p>"));
   for (const H of [TR, EN]) assert.equal((H.match(/<div class="st-bas">/g) || []).length, 1);
 });
@@ -184,7 +184,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f64" defer></script>'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f65" defer></script>'));
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f46">'));
   }
 });
