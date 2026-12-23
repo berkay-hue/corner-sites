@@ -115,3 +115,36 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (forced-colors:active){#avp-panel .avp-bicim .cip input:checked+label .avp-beta{forced-color-adjust:auto;background:Canvas;color:CanvasText}}
 /* AX1 inceleme (p13): günlük sınırdan sonra formdaki pasif başlat düğmesi soluklaştırılmaz; kabuğun pasif stili (studyo.css .btn[aria-disabled]) tek başına yeter, yazı okunur kalır */
 .avp-form .av-eylem .btn[data-birincil][aria-disabled="true"]{opacity:1}
+/* ---------- AX3 (p14): tek ölçü sütunu, 390'da yapışkan birincil (2. tur YOL AX3: C08-1, D03-1, C06-2, D01-1, C03-3, D01-6, C03-6) ---------- */
+/* Ölçü: .avp-panel justify-items:start yüzünden gövde içeriği kadar genişti; 1280'de dört ekranın dört sağ kenarı vardı (hata 591, form 903, */
+/* sonuç 906 → geri bildirim açılınca 1256, sınır kutusu 1141). Gövde artık tek sütun (--olcu); form, sonuç kartı, durum ve uyarı kutuları bu */
+/* sütunu doldurur. Sonuç kartı sütun genişliğinde sabit kalır, geri bildirim açılınca büyümez. */
+#avp-panel>.avp-govde{width:100%;max-width:var(--olcu)}
+.avp-govde>.avp-sonuc{justify-self:stretch;max-width:var(--olcu)}
+/* C03-6: alan hatasında zemin pembeye boyanmaz (AI Video istisnasının eşi, aivideo.css .av-form … [aria-invalid]); kenar + hata satırı yeter */
+#avp-panel .alan-k [aria-invalid="true"]{background:var(--surface)}
+/* Geniş ekranda önizleme sütunu önizlemenin kendi genişliği kadar (9:16, yükseklik :94'teki sınır, değişmez): 22rem'lik boş pay sağ sütuna geçer; */
+/* sabit kartta İndir + Oynat tek satırda kalır, beş yıldız ve not alanı sağ sütuna sığar. İnceleme: sağ sütun en az 15rem (beş 44 px yıldız + */
+/* aralık 236 px; yüksek ekranda pay 0'dı), gerekirse önizleme sütunu birkaç px daralır. 861: AI Video sınırı, 860'ta iki blok birden eşleşmez */
+@media (min-width:861px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc(min(70vh,36rem) * 9 / 16)) minmax(15rem,1fr)}}
+/* D01-6: Ayrıntılar özeti dokunma hedefi; --kontrol dokunmatikte ve ≤860'ta 44, masaüstünde 32 px. list-item kalır (açılır üçgen görünür), yazı align-content ile ortalanır */
+.avp-ayrinti summary{min-block-size:var(--kontrol);align-content:center}
+/* ≤860: birincil satır alt menünün üstüne yapışır; ofset AI Video'nun yapışkan çubuğuyla aynı (--alt-bar + safe-area + çerez bandı --cerez-h + */
+/* "Geri al" bildirimi varken --ck-toast-pay). Form (C03-3): zemin sayfa zemini (--bg, panel kartsız); yazı alanı odaktayken (ekran klavyesi) ve */
+/* başlat pasifken akışa döner; odaklanan öğe satırın altında kalmaz (scroll-margin). Sonuç (D01-1): İndir + Oynat satırı kartın içinde, kart */
+/* zemininde kalır; satır önizlemenin üstünde de yapışabilsin diye ızgara dar ekranda tek sütunlu akış olur (sağ sütun kutusuz), sıra değişmez. */
+/* İnceleme (O11): formda maliyet satırı çubukla birlikte yapışır, çubuğun hemen üstünde (bottom = çubuk ofseti + çubuk yüksekliği); 4 hakkı */
+/* görmeden başlatılmaz. Çizgi maliyetin üstüne geçer; odakta ve pasifte ikisi birlikte akışa döner; scroll-margin maliyeti de (≤3 satır) aşar. */
+@media (max-width:860px){
+  .avp-form>.av-eylem{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)));padding-block:var(--s2);background:var(--bg);box-shadow:0 -1px 0 var(--line),calc(-1*var(--s4)) 0 0 var(--bg),var(--s4) 0 0 var(--bg),calc(-1*var(--s4)) -1px 0 var(--line),var(--s4) -1px 0 var(--line)}
+  .avp-form>.avp-form-maliyet{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)) + var(--kontrol) + 2*var(--s2));padding-block-start:var(--s2);background:var(--bg);box-shadow:0 -1px 0 var(--line),calc(-1*var(--s4)) 0 0 var(--bg),var(--s4) 0 0 var(--bg),calc(-1*var(--s4)) -1px 0 var(--line),var(--s4) -1px 0 var(--line)}
+  .avp-form>.avp-form-maliyet+.av-eylem{box-shadow:calc(-1*var(--s4)) 0 0 var(--bg),var(--s4) 0 0 var(--bg)}
+  .avp-form :not(.av-eylem):not(.av-eylem *):not(.avp-form-maliyet){scroll-margin-bottom:calc(var(--kontrol) + 4*var(--s2) + 3*var(--ck-lh-14))}
+  .avp-form:has(textarea:focus)>.avp-form-maliyet,.avp-form:has(>.av-eylem>[data-birincil][aria-disabled="true"])>.avp-form-maliyet{position:static;padding-block-start:0;box-shadow:none}
+  .avp-form:has(textarea:focus)>.av-eylem,.avp-form:has(>.av-eylem>[data-birincil][aria-disabled="true"])>.av-eylem{position:static;box-shadow:none}
+  .avp-sonuc-izgara{display:flex;flex-direction:column;align-items:stretch}
+  .avp-sonuc-sag{display:contents}
+  .avp-sonuc-arac{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + clamp(0px,var(--ck-toast-pay,0px) * 1000,var(--s4)));padding-block:var(--s2);background:var(--surface);box-shadow:0 -1px 0 var(--line),calc(-1*var(--s3)) 0 0 var(--surface),var(--s3) 0 0 var(--surface),calc(-1*var(--s3)) -1px 0 var(--line),var(--s3) -1px 0 var(--line)}
+  .avp-sonuc :not(.avp-sonuc-arac):not(.avp-sonuc-arac *){scroll-margin-bottom:calc(var(--kontrol) + 3*var(--s2))}
+}
+@media (forced-colors:active) and (max-width:860px){.avp-form>.av-eylem,.avp-sonuc-arac{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet+.av-eylem{border-top:0}}
