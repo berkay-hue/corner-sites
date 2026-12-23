@@ -168,11 +168,11 @@ test('LinkedIn ek katmanı sunucuya yazmaz; taslak bağı küçük başvurudur',
   }
   assert.match(LI, /o\.ek=st\.ek\.map\(function\(e\)\{return e\|\|null\}\)/, 'sonAl başvuruları taşır');
   assert.match(LI, /ekGeriAl\(m\);sekmeYaz\(\);ekYaz\(\);ekDonenUygula\(\);/, 'sonVer geri yükler');
-  assert.match(LI, /temizle:function\(\)\{gSifir\(\);st\.ek=\[null,null,null\];ek\.nesil\+\+;ekYaz\(\)\}/);
+  assert.match(LI, /temizle:function\(\)\{gSifir\(\);geriHepsiKapat\(\);st\.ek=\[null,null,null\];ek\.nesil\+\+;ekYaz\(\)\}/);
 });
 
 test('TR ve EN sayfada aynı ek öğeleri var', () => {
-  const idler = ['li-ek-alan', 'li-ek-alt', 'li-panel', 'li-ek-ekle', 'li-gorsel', 'li-video', 'li-geri', 'li-ek-dlg', 'li-ek-bas', 'li-ek-kapat',
+  const idler = ['li-ek-alan', 'li-ek-alt', 'li-panel', 'li-ek-ekle', 'li-gorsel', 'li-video', 'li-ek-dlg', 'li-ek-bas', 'li-ek-kapat',
     'li-ek-dlg-not', 'li-ek-liste', 'li-ek-st-bos', 'li-ek-dosya-k', 'li-ek-dosya-v', 'li-ek-b1', 'li-ek-b2', 'aktarim-not'];
   for (const sayfa of [TR, EN]) {
     for (const id of idler) assert.equal(sayfa.split('id="' + id + '"').length - 1, 1, id);
@@ -387,7 +387,7 @@ test('Kendi medyan bloğu sunucuya yazmaz; üretime küçük başvuru olarak gir
   assert.match(blok, /function mkListeYaz\(\)\{[\s\S]*?ekListe\(\)\.then/);
   // worker'a giden q'ya alan eklenmez; başvuru yalnız yerel istek notunda (gIs) taşınır
   assert.match(LI, /govde:function\(q\)\{gIs=\{q:q,gorselli:!!\(secim&&secim\.tercih\(\)==='stok'\),medya:mkBasvuru\(\)\}\}/);
-  assert.match(LI, /if\(!\(o&&o\.geri\)&&gIs&&gIs\.q===q&&gIs\.medya\)\{for\(var n=0;n<st\.ds\.length;n\+\+\)st\.ek\[n\]=SAF\.ekBasvuru\(gIs\.medya\);mkNot\(T\('Seçili medya üç taslağa da eklendi\.','The selected media was added to all three drafts\.'\),'ok'\)\}/);
+  assert.match(LI, /if\(!\(o&&o\.geri\)&&gIs&&gIs\.q===q&&gIs\.medya\)\{for\(var n=0;n<st\.ds\.length;n\+\+\)st\.ek\[n\]=SAF\.ekBasvuru\(gIs\.medya\);mkNot\(''\)\}/, 'L3 A3-4: kalıcı yeşil not yok');
   assert.match(LI, /if\(!tek&&st\.ek\.some\(Boolean\)\)ekKaliciHepsi\(\);/, 'üretimde gelen kimliklerle başvuru kalıcı yazılır');
   assert.match(LI, /ekKur\(\);mkKur\(\);/);
   // yükleme Medya ekle penceresinin denetimlerini (ekYukle) paylaşır

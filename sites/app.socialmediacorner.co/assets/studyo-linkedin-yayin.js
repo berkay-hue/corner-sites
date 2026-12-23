@@ -163,7 +163,10 @@ function basla(){
   /* L1 C1-4: görünen ad = erişilebilir ad (WCAG 2.5.3); ayrı aria-label yok, bağlamı kartın başlığı verir */
   var kq=el('a','btn btn-cizgi li-yy-kuyruk',T('Kuyrukta planla','Schedule in queue'));kq.hidden=true;
   var gb=dugme('btn-ana li-yy-gonder','yukle',T('LinkedIn’de paylaş','Share on LinkedIn'));
-  ey.appendChild(kq);ey.appendChild(gb);kart.appendChild(ey);
+  /* L3 N2(b): kuyruk taslağı sunucudan açar; seçili sekmede elle değişiklik (düzenleme, kanca) varsa "Kuyrukta planla"nın hemen altında
+     tek satır (dar ekranda düğmenin altında; genişte eylem satırının altında, CSS order). Bağlantı satırı aria-describedby ile okur. */
+  var kqNot=el('p','ipucu li-yy-kuyruk-not',T('Elle yaptığın değişiklikler kuyruğa gitmez; önce Kopyala.','Your manual edits don’t go to the queue; copy the text first.'));kqNot.id=on+'kuyruk-not';kqNot.hidden=true;
+  ey.appendChild(kq);ey.appendChild(kqNot);ey.appendChild(gb);kart.appendChild(ey);
   var cikti=el('div','not li-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;kart.appendChild(cikti);
   var hz=el('div','li-yy-hizli');hz.hidden=true;hz.tabIndex=-1;hz.setAttribute('role','group');hz.setAttribute('aria-labelledby',on+'hz-h');kart.appendChild(hz);
   /* L1 B4-1: kart #cubuk-not'un sonrasına; Kısalt/Ton iletisi araç çubuğunun hemen altında kalır */
@@ -270,6 +273,7 @@ function basla(){
     anahtar=yeni;
     var kh=kuyrukHref(id,e&&e.id);
     if(kh){kq.href=kh;kq.hidden=false}else{kq.hidden=true;kq.removeAttribute('href')}
+    var fk=!kq.hidden&&!!(k.farkli&&k.farkli());kqNot.hidden=!fk;if(fk)kq.setAttribute('aria-describedby',kqNot.id);else kq.removeAttribute('aria-describedby');
     durumYaz();
   }
 
@@ -345,8 +349,8 @@ function basla(){
       hizliYaz(dosya,dosya?null:foto,kopyalandi);
       var m=kopyalandi?T('LinkedIn paylaşım sayfası yeni sekmede açıldı; metni yapıştırıp paylaş.','The LinkedIn share page opened in a new tab; paste the text and post.')
         :T('LinkedIn paylaşım sayfası yeni sekmede açıldı; metni “Metni kopyala” düğmesiyle kopyalayıp yapıştır.','The LinkedIn share page opened in a new tab; copy the text with the “Copy the text” button, then paste it.');
-      if(uyari)ciktiYaz([uyari],'uyari');
-      S.durum(m+(uyari?' '+uyari:''));
+      /* L3 C2-3 tek duyuru: uyarı varsa görünür çıktı (role=status) duyurur, S.durum tekrar çağrılmaz */
+      if(uyari)ciktiYaz([uyari],'uyari');else S.durum(m);
     }
     if(!ek){bitti(null,null);return}
     k.ekDosya().then(function(dosya){
