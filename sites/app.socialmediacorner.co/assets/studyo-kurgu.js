@@ -2029,21 +2029,24 @@ function liDugme(){
    sonuç hazırsa şeritte de "LinkedIn gönderisine ekle" (eylem satırındaki düğmeyi çalıştırır), her zaman "Eklemeden dön" (dönüş
    işareti silinir, ?ek yok). Süre (LI_SAAT, 6 sa) dolduysa şerit yok. body[data-li-kopru]: studyo.css yayın kartının dolgusunu
    bu kipte söndürür (tek amber). Şerit .st-bas içinde, başlığın altında tam satır: genişlik ve hiza başlıkla aynı (metinler div:
-   kompakt kipte .st-bas p gizlenir ve soluk yazı alır). */
+   kompakt kipte .st-bas p gizlenir ve soluk yazı alır). role=note: sabit bilgi kutusu, canlı bölge değil (tek duyuru #durum'da).
+   Şeritteki ekle düğmesi odağı her zaman asıl düğmeye taşır (meşgulken ilerleme orada görünür), istek yalnız asıl düğme etkinken.
+   "Eklemeden dön": işaret yalnız bu sekmede gerçekten gidilecekse silinir: kabuk çıkış onayı tıklamayı durdurduysa (defaultPrevented)
+   ya da yeni sekme/pencere (orta tık, Ctrl/⌘/Shift/Alt) ise işaret kalır; böylece "Vazgeç" deyince köprü kopmaz. */
 function liSerit(){
   var j=liIsaret(),s=liSer,b=d.body;
   if(!j){if(s&&!s.hidden){s.hidden=true;b.removeAttribute('data-li-kopru')}return}
   if(!s){
     var bas=$('.st-bas');if(!bas)return;
-    s=el('div','ck-uyari kr-li-serit');s.setAttribute('role','status');
+    s=el('div','ck-uyari kr-li-serit');s.setAttribute('role','note');
     var g=el('div','ck-uyari__govde');
     g.appendChild(el('div','ck-uyari__baslik',VID?T('LinkedIn gönderin için video hazırlıyorsun.','You’re making a video for your LinkedIn post.'):T('LinkedIn gönderin için karusel hazırlıyorsun.','You’re making a carousel for your LinkedIn post.')));
     g.appendChild(el('div','ck-uyari__metin',T('Hazır olunca gönderine ekle; LinkedIn taslağına geri dönersin.','When it’s ready, attach it and you’ll go back to your LinkedIn draft.')));
     var ey=el('div','ck-uyari__eylem');
     var e=dugme('btn-cizgi btn-kucuk','yukle',T('LinkedIn gönderisine ekle','Attach to LinkedIn post'));e.hidden=true;
-    e.addEventListener('click',function(){var x=liB;if(!x||!x.isConnected||x.hidden||pasifMi(x))return;x.focus();liEkle(x)});
+    e.addEventListener('click',function(){var x=liB;if(!x||!x.isConnected||x.hidden)return;x.focus();if(!pasifMi(x))liEkle(x)});
     var a=el('a','btn btn-metin btn-kucuk',T('Eklemeden dön','Go back without attaching'));a.href=j.dil==='en'?'/en/':'/';
-    a.addEventListener('click',function(){try{sessionStorage.removeItem(LI_DONUS)}catch(x){}});
+    a.addEventListener('click',function(v){if(v.defaultPrevented||v.button||v.metaKey||v.ctrlKey||v.shiftKey||v.altKey)return;try{sessionStorage.removeItem(LI_DONUS)}catch(x){}});
     ey.appendChild(e);ey.appendChild(a);s.appendChild(g);s.appendChild(ey);bas.appendChild(s);liSer=s;s.hidden=true;
   }
   if(s.hidden){s.hidden=false;b.setAttribute('data-li-kopru','')}

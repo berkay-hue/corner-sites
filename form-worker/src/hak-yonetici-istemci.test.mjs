@@ -199,7 +199,7 @@ test("cms.js / smc-hesap.js / studyo-kabuk.js / aivideo.js / ust-hesap.js / stud
 });
 
 test("?v: değişen istemci dosyaları tüm sayfalarda yeni sürümde, eski sürüm hiçbir HTML'de yok (TR + EN)", () => {
-  const V = { "hak-cip.js": ["f24", "f23"], "studyo-kabuk.js": ["f30", "f29"], "smc-hesap.js": ["f33", "f32"], "aivideo.js": ["f77", "f76"], "aivideo-viral.js": ["f10", "f9"],
+  const V = { "hak-cip.js": ["f25", "f24"], "studyo-kabuk.js": ["f30", "f29"], "smc-hesap.js": ["f33", "f32"], "aivideo.js": ["f77", "f76"], "aivideo-viral.js": ["f10", "f9"],
     "cms.js": ["f17", "f16"], "rakip-radar.js": ["f4", "f3"], "studyo-kurgu-ses.js": ["f5", "f4"], "ust-hesap.js": ["f26", "f25"], "smc-admin.js": ["a47", "a46"], "smc-admin.css": ["f23", "f22"],
     "aivideo-seslendir.js": ["f6", "f5"], "editor.js": ["f42", "f41"], "aivideo-vp-kapi.js": ["p29", "p28"] };
   const html = [];

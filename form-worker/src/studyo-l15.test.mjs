@@ -36,7 +36,7 @@ function oge(tag, cls) {
     appendChild(c) { return this.insertBefore(c, null); },
     insertBefore(c, ref) { if (c.parentNode) c.parentNode.children.splice(c.parentNode.children.indexOf(c), 1); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); c.parentNode = this; return c; },
     addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); },
-    tikla() { (this.dinle.click || []).forEach((f) => f({ target: this })); },
+    tikla(ek) { (this.dinle.click || []).forEach((f) => f({ target: this, button: 0, ...(ek || {}) })); },
     focus() { this.odak++; },
     get textContent() { return this._t + this.children.map((c) => c.textContent).join(""); },
     tum(f, out = []) { for (const c of this.children) { if (f(c)) out.push(c); c.tum(f, out); } return out; },
@@ -126,7 +126,8 @@ test("C9-2: form görünümünde (sonuç yok) şerit başlık bloğunda, metin +
   assert.ok(s && gorunen(s));
   assert.equal(s.parentNode, o.bas, ".st-bas içinde (başlıkla aynı genişlik)");
   assert.ok(s.className.split(" ").includes("ck-uyari"), "kit uyarı (varsayılan = bilgi)");
-  assert.equal(s.getAttribute("role"), "status");
+  assert.equal(s.getAttribute("role"), "note", "sabit bilgi kutusu, canlı bölge değil (tek duyuru #durum'da)");
+  assert.equal(s.hasAttribute("aria-live"), false);
   assert.ok(s.textContent.startsWith("LinkedIn gönderin için karusel hazırlıyorsun."), s.textContent);
   const btn = s.tum((c) => c.tagName === "BUTTON")[0], a = s.tum((c) => c.tagName === "A")[0];
   assert.equal(gorunen(btn), false, "sonuç yokken ekle düğmesi gizli");
@@ -152,6 +153,7 @@ test("C9-2: sonuç gelince şeritteki 'LinkedIn gönderisine ekle' görünür ve
   assert.deepEqual(o.kayit.ekle, [rb]);
   rb.setAttribute("aria-disabled", "true"); btn.tikla();
   assert.equal(o.kayit.ekle.length, 1, "meşgulken şeritten de ikinci istek yok");
+  assert.equal(rb.odak, 2, "meşgulken de odak asıl düğmeye (ilerleme orada görünür)");
 });
 
 test("C9-2: 'Eklemeden dön' dönüş işaretini siler (?ek yok); EN sayfada /en/ ve İngilizce metin", () => {
@@ -169,6 +171,34 @@ test("C9-2: 'Eklemeden dön' dönüş işaretini siler (?ek yok); EN sayfada /en
   assert.equal(s.tum((c) => c.tagName === "A")[0].href, "/en/");
   assert.equal(s.tum((c) => c.tagName === "A")[0].textContent, "Go back without attaching");
   assert.equal(e.eylem.children[0].textContent, "Attach to LinkedIn post");
+});
+
+test("C9-2: 'Eklemeden dön' kabuk çıkış onayı tıklamayı durdurduysa ya da yeni sekmede açılıyorsa işaret KALIR (Vazgeç → köprü kopmaz)", () => {
+  const o = ortam({ sonuc: true });
+  o.f.liKur();
+  const a = o.serit().tum((c) => c.tagName === "A")[0];
+  for (const ek of [{ defaultPrevented: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    a.tikla(ek);
+    assert.equal(o.ss.has("studyo-li-donus"), true, JSON.stringify(ek));
+  }
+  a.tikla();
+  assert.equal(o.ss.has("studyo-li-donus"), false, "düz tık (bu sekmede gidiş) işareti siler");
+  // kabuk (studyo-kabuk.js cikisKur) yakalama aşamasında (true) dinler ve meşgulken preventDefault eder: bizim dinleyiciden önce çalışır
+  const K = oku("assets/studyo-kabuk.js");
+  assert.match(K, /if\(!sayfaMesgul\(\)\|\|e\.defaultPrevented\|\|e\.button!==0/);
+  assert.match(K, /e\.preventDefault\(\);if\(cikisSoruluyor\)return;/);
+});
+
+test("C9-2 hiza: 'Eklemeden dön' satır başına inince yazısı şerit başlığıyla aynı hizada; ≤360 Yeni taslak ikonu başlıkla aynı hizada", () => {
+  assert.ok(CSS.includes(".st-bas>.kr-li-serit>.ck-uyari__eylem{align-items:center;gap:var(--s2) var(--s4);margin-top:0}"));
+  assert.ok(CSS.includes(".st-bas>.kr-li-serit>.ck-uyari__eylem>.btn-metin{margin-inline-start:calc(0px - var(--s2) - 1px)}"));
+  // .btn-metin iç boşluğu --s2 (bilesenler.css), .btn kenarı 1px (studyo.css); değişirse hiza bozulur
+  assert.match(oku("assets/bilesenler.css"), /\.btn-metin\{min-height:var\(--dokunma\);padding:0 var\(--s2\);/);
+  assert.match(CSS, /\.btn\{display:inline-flex;[^}]*border:1px solid transparent;/);
+  const i = CSS.indexOf("@media (max-width:360px){");
+  const blok = CSS.slice(i, CSS.indexOf("\n}", i));
+  assert.ok(blok.includes("#d-sonuc .st-sonuc-ust>.son-bas+.son-menu>.btn-hafif.btn-kucuk:first-child{margin-inline-start:calc(0px - var(--s2b) - 1px)}"));
+  assert.match(CSS, /\.btn-kucuk,\.btn-ust\{min-height:var\(--kontrol-k\);padding:0 var\(--s2b\);/);
 });
 
 test("C9: video köprüsünde metin 'video'; tarayıcı video kaydedemiyorsa düğme yok, şeritte yalnız 'Eklemeden dön'", () => {
@@ -274,6 +304,13 @@ test("yönetici olmayan: metin, erişilebilir ad ve hak miktarı AYNEN ('1 hak',
   assert.equal(o.by.getAttribute("aria-label"), "Yeniden üret, 1 hak");
 });
 
+test("yönetici: hak-cip 'Tekrar dene · 1 hak' metni kabuktaki hata düğmesi metniyle birebir aynı (kabuk değişirse bu test kırılır)", () => {
+  const K = oku("assets/studyo-kabuk.js"), H = oku("assets/hak-cip.js");
+  const m = H.match(/var TEKRAR_HAK=(T\('[^']+','[^']+'\));/);
+  assert.ok(m, "hak-cip TEKRAR_HAK");
+  assert.ok(K.includes("b.textContent=" + m[1] + ";"), "studyo-kabuk.js hata düğmesi metni: " + m[1]);
+});
+
 test("yönetici: başka metinli hata düğmeleri (ör. 'Konuyu düzenle', 'Yeniden dene') ve özet çubuğu olmayan sayfa etkilenmez", () => {
   for (const m of ["Konuyu düzenle", "Sayfayı yenile", "Tekrar dene", "Yeniden dene"]) {
     const o = hakCip("tr", { hata: [m, null], brif: false });
@@ -294,15 +331,15 @@ test("L14 notu: ≤360 px LinkedIn sonuç başlığında başlık bloğu tam sat
   assert.ok(oku("assets/studyo-linkedin.css").includes("#d-sonuc .st-sonuc-ust{flex-direction:row;flex-wrap:nowrap;align-items:center}"));
 });
 
-test("?v: studyo-kurgu.js f23 (Görsel/Video TR + EN), hak-cip.js f24 ve studyo.css f27 LinkedIn + Görsel + Video sayfalarında; eski yok", () => {
+test("?v: studyo-kurgu.js f24 (Görsel/Video TR + EN), hak-cip.js f25 ve studyo.css f28 LinkedIn + Görsel + Video sayfalarında; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f23"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f24"], p);
   }
   for (const p of ["index.html", "en/index.html", "gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f24"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f27"], p);
+    assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f25"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f28"], p);
   }
 });
 

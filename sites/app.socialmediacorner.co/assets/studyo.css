@@ -1117,7 +1117,10 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
    Bu kipte (body[data-li-kopru]) yayın kartının gönder düğmesi dolgusuz: sayfada tek amber. Kip yokken hiçbiri uygulanmaz. */
 .st-bas>.kr-li-serit{flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
 .st-bas>.kr-li-serit>.ck-uyari__govde{flex:1 1 var(--s-px320)}
-.st-bas>.kr-li-serit>.ck-uyari__eylem{align-items:center;margin-top:0}
+.st-bas>.kr-li-serit>.ck-uyari__eylem{align-items:center;gap:var(--s2) var(--s4);margin-top:0}
+/* "Eklemeden dön" çerçevesiz metin düğmesi: satır başına indiğinde (dar ekran, form görünümü) yazısı şerit başlığıyla aynı hizada;
+   kutu iç boşluk + kenar kadar sola, hover zemini düğmeyle aynı kalır (yan yanayken arada --s4 boşluk) */
+.st-bas>.kr-li-serit>.ck-uyari__eylem>.btn-metin{margin-inline-start:calc(0px - var(--s2) - 1px)}
 body:is([data-studyo=video],[data-studyo=gorsel]) .kr-eylem>.kr-li-ekle{flex:1 1 100%;min-height:max(var(--kontrol-b),var(--dokunma))}
 body[data-li-kopru]:is([data-studyo=video],[data-studyo=gorsel]) #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]){background:transparent;border-color:var(--line);color:var(--ink)}
 @media (hover:hover) and (pointer:fine){body[data-li-kopru]:is([data-studyo=video],[data-studyo=gorsel]) #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);border-color:var(--line);color:var(--ink)}}
@@ -1126,9 +1129,11 @@ body[data-li-kopru][data-studyo=gorsel] main#icerik #brif-yeniden{border-color:v
 @media (hover:hover) and (pointer:fine){body[data-li-kopru][data-studyo=gorsel] main#icerik #brif-yeniden:hover{border-color:var(--line);background:var(--yuzey-hover);color:var(--ink)}}
 /* L15: yönetici hesabında hak eki gizli (hak-cip.js bedelYaz); .st-uret .st-bedel'in display kuralı [hidden]'ı ezmesin */
 .st-uret .st-bedel[hidden]{display:none}
-/* L14 notu: ≤360 px LinkedIn sonuç başlığı (studyo-linkedin.css tek satır tutar) sıkışıyordu: başlık + "Son taslağın…" tam satır,
-   Yeni taslak + ⋯ grubu altına sarar. Diğer sayfalarda bu genişlikte satır zaten sütun. */
+/* L14 notu: ≤360 px sonuç başlığı sıkışıyordu (en çok LinkedIn: studyo-linkedin.css ≤768'de tek satır tutar). Başlık + "Son taslağın…"
+   (.son-bas; kabuk sonNot iki uca yaslı başlık satırlarında kurar: LinkedIn, Görsel, Video, IG, Reels) tam satır, Yeni taslak + ⋯ grubu
+   altına sarar; grubun ilk düğmesi çerçevesiz (btn-hafif): ikonu başlık yazısıyla aynı hizada (iç boşluk + kenar kadar sola). */
 @media (max-width:360px){
   #d-sonuc .st-sonuc-ust:has(>.son-bas){flex-wrap:wrap}
   #d-sonuc .st-sonuc-ust>.son-bas{flex:1 1 100%}
+  #d-sonuc .st-sonuc-ust>.son-bas+.son-menu>.btn-hafif.btn-kucuk:first-child{margin-inline-start:calc(0px - var(--s2b) - 1px)}
 }
