@@ -936,3 +936,32 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 @media (min-width:1024px){.av-bas-sag:has(>.av-ornek-onizleme[data-av-bekle]){position:sticky;top:calc(var(--st-ust,0px) + var(--s4))}}
 .av-eylem:is(.av-uretiliyor,.av-gelistiriliyor)[data-av-yapisik]>.av-maliyet-kisa{display:none}
 @media (forced-colors:active){.av-ornek-yuva{border-color:CanvasText}.av-ornek-isk{background:Canvas}}
+/* ---------- AX13 (YOL av2ux A 7.4a, 7.4b, 7.5, 7.7): önizleme kartı sade, dokunma hedefleri 44 px ----------
+   7.4a: sahne metinleri kapalı açılırda ("Sahne metinleri (n)", st-acilir; özet ≤860/dokunmatikte 44 px); tuval aria-details ile ona bağlı.
+   7.4b: kısayol satırı yalnız oynatıcı klavyeyle odaktayken ve duruyorken görünür (kit ck-kbd; gruplar sözcükten bölünmez).
+   İnceleme 1: satır sahnede (.av-sahnelik) oynatıcının alt kenarında, ortalı çip (position:absolute): odaklanan alanın içinde
+   göründüğü yerde durur, altındaki içerik kaymaz, tıklamayı yutmaz (pointer-events:none). Oynarken (data-av-cal) gizli: videoyu
+   örtmez. 1280'de tek satır; 390'da sahne dar, gruplar arasından iki satıra sarar (kısayol gizlenmez). Gizliyken de oynatıcının
+   aria-describedby açıklamasıdır.
+   7.5: şerit bölmesi en az 44 px (fare, dokunma, klavye aynı); bölmeler bitişik, görünür aralık çubuğun iç payında (hedef boşluksuz).
+   Sığmayınca şerit yatay kayar: kaydırma çubuğu gizli, kenar solması kit sekmeleriyle aynı data-tasma sözleşmesi (aivideo-arayuz.js
+   ilerle yazar; genişlik --kenar-solma); odak ve seçilen sahne solmanın dışına gelsin diye scroll-padding. Odak halkası içeride (kayan
+   kap kırpmaz). Zaman kaydırıcısı zaten 44 px (.av-kaydirac min-height) — ölçümle doğrulandı, kural değişmedi.
+   7.7: "Güvenli alanı göster" kit ck-onay (kutucuk() hepsi); önizleme kartında satır her genişlikte 44 px. */
+.av-onizleme>.av-sahnelik{position:relative}
+.av-sahnelik>.av-kisayol{display:none}
+.av-sahnelik>.av-oynatici:focus-visible:not([data-av-cal])+.av-kisayol{position:absolute;inset-inline:var(--s2);bottom:var(--s2);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--s1) var(--s3);width:fit-content;margin:0 auto;padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken);box-shadow:var(--yuk-1);pointer-events:none}
+.av-kisayol-g{display:inline-flex;align-items:center;gap:var(--s1);white-space:nowrap}
+.av-ilerle{gap:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-padding-inline:var(--kenar-solma);scrollbar-width:none}
+.av-ilerle::-webkit-scrollbar{display:none}
+.av-ilerle-oge{min-width:var(--dokunma)}
+.av-ilerle-dugme::before{margin-inline:var(--s0)}
+.av-ilerle-dugme:focus-visible{outline-offset:calc(0px - var(--odak-kalin))}
+.av-ilerle[data-tasma="sag"]{mask-image:linear-gradient(to right,currentColor calc(100% - var(--kenar-solma)),transparent)}
+.av-ilerle[data-tasma="sol"]{mask-image:linear-gradient(to left,currentColor calc(100% - var(--kenar-solma)),transparent)}
+.av-ilerle[data-tasma="iki"]{mask-image:linear-gradient(to right,transparent,currentColor var(--kenar-solma),currentColor calc(100% - var(--kenar-solma)),transparent)}
+@media (prefers-reduced-motion:no-preference){.av-ilerle{scroll-behavior:smooth}}
+.av-onizleme>.ck-onay{min-height:var(--dokunma)}
+.av-metin-ac{width:100%;min-width:0}
+.av-metin-ac>.av-metinler{margin-top:var(--s2)}
+@media (forced-colors:active){.av-sahnelik>.av-kisayol{border-color:CanvasText}}
