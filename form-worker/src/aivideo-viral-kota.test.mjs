@@ -274,7 +274,7 @@ test("/gen/quota aivideo_kredi.viral: bayrak boş → yalnız yönetim; '1' → 
   const q = async (who, env = {}) => (await gcall(db, "/gen/quota", { anon: ANON }, { who, env })).body;
   const a0 = await q("A");
   assert.ok(a0.aivideo_kredi && !("viral" in a0.aivideo_kredi), "bayrak kapalı → alan yok");
-  assert.deepEqual((await q("B")).aivideo_kredi.viral, { dahil_kalan: 0, paket_kalan: 0, pro_paket_kalan: 0 }, "yönetim görür");
+  assert.deepEqual((await q("B")).aivideo_kredi.viral, { dahil_kalan: 0, paket_kalan: 0, pro_paket_kalan: 0, sinirsiz: true }, "yönetim görür (23.12: sinirsiz gösterim alanı; hak düşmez)");
   const ac = { AIVIDEO_F18: JSON.stringify({ viral: "1" }) };
   const a1 = await q("A", ac);
   assert.deepEqual(a1.aivideo_kredi.viral, { dahil_kalan: 0, paket_kalan: 5, pro_paket_kalan: 3 });

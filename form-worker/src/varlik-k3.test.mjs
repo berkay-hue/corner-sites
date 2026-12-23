@@ -419,7 +419,7 @@ test("bulgu 9: başkasının id'si poster / brand.logo'da; 60 üstü başvuru D1
   cok.scenes[0].thumb = "varlik:61";
   const r = await s.media(id, cok);
   assert.deepEqual([r.status, r.body.error], [400, "media"]);
-  assert.ok(!log.some(q => /marka_varlik|user_perms/.test(q)), "kütüphane / yetki sorgusu yok");
+  assert.ok(!log.some(q => /marka_varlik|user_perms/.test(q) && !/FROM sessions s JOIN users u/.test(q)), "kütüphane / yetki sorgusu yok");
   assert.ok(!("media" in (s.meta(id) || {})));
 });
 
@@ -450,7 +450,7 @@ test("bulgu 5: yavaşlık / Turnstile / limit reddinde kütüphane ve yetki tabl
     const r = await s.call({ kutuphane: true, ...ek });
     assert.deepEqual([r.status, r.body.error], [durum, ad]);
     assert.equal(s.istekler.length, 0);
-    assert.ok(!log.some(q => /marka_varlik|user_perms/.test(q)), `${ad}: ${log.filter(q => /marka_varlik|user_perms/.test(q)).join(" ; ")}`);
+    assert.ok(!log.some(q => /marka_varlik|user_perms/.test(q) && !/FROM sessions s JOIN users u/.test(q)), `${ad}: ${log.filter(q => /marka_varlik|user_perms/.test(q) && !/FROM sessions s JOIN users u/.test(q)).join(" ; ")}`);
   }
 });
 

@@ -424,16 +424,17 @@ test("rezerv: eşzamanlı iki istek → biri 200, öteki 429 pro_mesgul; tek LLM
   assert.equal(s.istekler.length, 1);
 });
 
-test("rezerv: günlük adet (pro.gunluk) dolunca 429 pro_gunluk; varsayılan 10", async () => {
+test("rezerv: günlük adet (pro.gunluk) yöneticiye uygulanmaz (23.12; yönetici olmayan rezervAl doğrudan testte 429 pro_gunluk); varsayılan 10", async () => {
   const db = freshDb();
   const env = { AIVIDEO_F18: F18({ acik: "", gunluk: 2 }) };
   assert.equal((await call(db, GOVDE, { env, f: sahteFetch().f })).status, 200);
   assert.equal((await call(db, GOVDE, { env, f: sahteFetch([], { status: 400 }).f })).status, 502);   // başarısız deneme de adetten düşer
-  const r = await call(db, GOVDE, { env });
-  assert.equal(r.status, 429);
-  assert.equal(r.body.error, "pro_gunluk");
+  const r = await call(db, GOVDE, { env, f: sahteFetch().f });
+  assert.equal(r.status, 200, "yönetici: günlük iş adedi SINIRSIZ (açık iş kilidi ve USD havuzu aynen)");
+  assert.equal(rezervler(db).filter(x => x.adim === 0).length, 3, "rezerv satırları yine yazılır");
   assert.equal(PRO_VARSAYILAN.gunluk, 10);
-  assert.equal((await call(db, GOVDE, { f: sahteFetch().f })).status, 200);   // varsayılan 10'a göre yine geçer
+  const c = { db: d1(db) };
+  assert.deepEqual((await rezervAl(c, { gunluk: 0 }, 3, 1, Date.now())).hata, ["pro_gunluk", 429], "yönetici olmayan: adet sınırı aynen");
 });
 
 test("rezerv: ölçüm + açık rezervler + bu tahmin tavanı aşarsa 503 tavan (fetch yok)", async () => {

@@ -308,8 +308,8 @@ test("kredi: sahne başına ilk 2 başarılı değişim ücretsiz, 3. değişim 
   assert.equal(r.status, 503);
   assert.equal(vgAy(db), 1);
   assert.deepEqual(atamaOku(db), once);
-  // günlük kota → kredi iade, satır aynı
-  r = await deg(db, {}, { env: { AIVIDEO_KLIP_PER_DAY: "1" } });
+  // günlük kota → kredi iade, satır aynı (23.12: yönetici kullanıcı başı 'avk'den muaf; Stok genel 'sa' tavanı herkese)
+  r = await deg(db, {}, { env: { GEN_STOCK_PER_DAY: "1" } });
   assert.equal(r.status, 429);
   assert.equal(vgAy(db), 1);
   assert.deepEqual(atamaOku(db), once);

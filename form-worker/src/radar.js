@@ -8,7 +8,7 @@
 // ayrıştırıcılar ReDoS'a karşı doğrusal ([^<>] sınırlı, indexOf/lastIndex) yazıldı. SSRF: rdUrlOk her istek ve her
 // yönlendirme adımında; redirect:"manual"; alt istek (RD_ALT), süre (RD_SURE), gövde (RD_MAX), toplam bayt (RD_BAYT /
 // RD_TICK_BAYT; CPU) sınırları.
-import { planLimits, PLANS } from "./plans.js";
+import { planLimits, PLANS, YONETICI_SUTUN } from "./plans.js";
 
 export const RD_MAX = 200000; // gövde baytı (Sales FY_MAX 400 KB'ın yarısı; CPU)
 // CPU (ücretsiz plan 10 ms): ayrıştırma okunan bayta doğrusal → bir taramada ve bir cron koşusunda okunan toplam gövde sınırlı.
@@ -466,12 +466,15 @@ const takipOut = (t, sira, max, rakipler) => ({
   id: t.id, firma: t.firma, created_at: Number(t.created_at) || 0, sira, kapsam_disi: sira > max, rakipler,
   yeni7: rakipler.reduce((a, r) => a + r.yeni7, 0),
 });
+// 23.12 yönetici (P.yonetici): takip sınırı yok. İçeride max sayı (rakip_radar SINIRSIZ, karşılaştırmalar aynen); yanıtta (limOut)
+// max null + sinirsiz: true (istemci null'u 0 saymaz).
 function limitsOf(c, used) {
   const P = planLimits(c.user), max = P?.rakip_radar ?? PLANS.basic.rakip_radar;
+  if (P?.yonetici) return { max, used, plan: P.plan, plan_required: null, sinirsiz: true };
   return { max, used, plan: P?.plan || "basic", plan_required: max < 5 ? "pro" : null };
 }
 // limit {max, used} (Faz 14 biçimi) + limits (Faz 13 biçimi, plan/plan_required ile)
-const limOut = L => ({ limit: { max: L.max, used: L.used }, limits: L });
+const limOut = L => L.sinirsiz ? { limit: { max: null, used: L.used, sinirsiz: true }, limits: { ...L, max: null } } : { limit: { max: L.max, used: L.used }, limits: L };
 // Takip sayısı (+ henüz onarılmamış yetim rakipler: her biri bir takip olacak)
 const sayi = async c => Number((await c.env.DB.prepare(
   "SELECT (SELECT COUNT(*) FROM radar_takip WHERE user_id = ?1 AND site = ?2) + (SELECT COUNT(*) FROM radar_firma WHERE takip_id IS NULL AND user_id = ?1 AND site = ?2) AS n",
@@ -939,20 +942,24 @@ export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, n
   try {
     const t = now();
     out.d1++;
-    const { results } = await DB.prepare(
+    // 23.12: _yonetici (plans.js YONETICI_SUTUN) → planLimits yönetici muafiyeti (takip sırası sınırı yok); user_perms yoksa 0
+    const secim = yon => DB.prepare(
       "SELECT f.id, f.user_id, f.site, f.web, f.feed, f.takip_id, f.created_at AS fc, d.sonraki, d.son_tarama, d.hata_say, d.kaynak, "
-      + `u.plan, u.plan_limits, u.created_at, u.disabled_at, ${SIRA} AS sira `
+      + `u.plan, u.plan_limits, u.created_at, u.disabled_at, ${SIRA} AS sira, ${yon} `
       + "FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id JOIN users u ON u.id = f.user_id "
       // site/RSS'siz (yalnız IG/LinkedIn) rakip cron'da seçilmez; sira = takibin sırası (plan sınırı takip sayar, Faz 14)
       + "WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND (f.web <> '' OR f.feed <> '') ORDER BY d.sonraki, d.firma_id LIMIT 6",
     ).bind(t).all();
+    let results;
+    try { ({ results } = await secim(YONETICI_SUTUN)); }
+    catch (e) { if (!/no such table: user_perms/i.test(String(e?.message || ""))) throw e; ({ results } = await secim("0 AS _yonetici")); }
     // gecikme = seçilen en eski işin bekleme süresi (sonraki; ilk taramada created_at); kapasite izlemesi (log)
     for (const r of results || []) out.gecikme = Math.max(out.gecikme, t - (Number(r.sonraki) || Number(r.fc) || t));
     // Yetim rakip (eski kodun deploy penceresinde eklediği) → tüm kullanıcılar için onarım; bu turda sira'sı "en son" sayılır
     if ((results || []).some(r => r.takip_id == null)) { out.d1 += 3; const o = await DB.batch(onarStm(DB)); out.onar = Number(o[1]?.meta?.changes) || 0; }
     const uygun = [], atla = [];
     for (const r of results || []) {
-      const P = planLimits({ plan: r.plan, plan_limits: r.plan_limits, created_at: r.created_at }, t);
+      const P = planLimits({ plan: r.plan, plan_limits: r.plan_limits, created_at: r.created_at, _yonetici: r._yonetici }, t);
       if (!P || P.trial_ended || r.disabled_at || r.sira > (P.rakip_radar ?? PLANS.basic.rakip_radar)) atla.push(r.id);
       else uygun.push(r);
     }

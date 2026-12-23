@@ -8,6 +8,7 @@
 // listesine girer. Şema eksikse (0040 uygulanmamış) 503 migration_pending.
 import { json, fail, sha, reserve, keyOf, genDay, decr, turnstile, olcum, planCounts, ipPrefix } from "./generate.js";
 import { parseUtc } from "./plans.js";
+import { hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
@@ -374,8 +375,9 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
 
   const K = krediAyar(env), yon = await yonetimMi(c, uid);
   const t = await tavanDurum(c, day, yon);  // 18.12: yönetim ayrı havuz (× YONETIM_TAVAN_KAT), diğerleri yönetim satırlarını saymaz
-  const { m, off } = await planCounts(db, month, uid, a.user, P), mmax = ayTavan(P, m.vg, yon);
-  const kredi = (h, vg) => ({ kredi: { harcanan: h * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
+  const { m, off, ek } = await planCounts(db, month, uid, a.user, P), mmax = ayTavan(P, m.vg, yon);
+  let ekK = ek.vg;  // 23.12 ek hak bakiyesi (hak-ek.js): plan kredisi bitince düşer
+  const kredi = (h, vg) => ({ kredi: { harcanan: h * K.birim, kalan: ayKalan(mmax, vg, ekK) * K.birim } });
 
   // 4) idempotans
   const ins = await turevYaz(db, { uid, proje, ebeveyn: v.ebeveyn, tur: "gelistir", day, sahneler: v.sahneler.join(","), istek_boy: [...v.istek].length }).run();
@@ -409,20 +411,23 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   if (!(await turnstile(env, c.io.fetch, body.ts, ip))) { await satirSil(); return fail("bot", 403, origin); }
   // 6) kredi + günlük sınırlar
   const [gK, gdK, ipK] = await Promise.all([keyOf(env, day, "avg", `${uid}|${proje}`), keyOf(env, day, "avgd", uid), keyOf(env, day, "avip", ipPrefix(ip))]);
+  const hk = hakKalemleri({ month, uid, kind: "vg", inc: K.vg_gel, m: m.vg, off: off.vg, mmax, ek: ek.vg });
+  if (!hk) { await satirSil(); return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: K.vg_gel * K.birim, kalan_kredi: ayKalan(mmax, m.vg, ek.vg) * K.birim }); }
   const it = {
-    mo: { name: "mo", month, user: uid, kind: "vg", inc: K.vg_gel, max: mmax - off.vg },
+    mo: hk.kalemler[0],
     avg: { name: "avg", kind: "avg", key: gK, inc: 1, max: 1 },
     avgd: { name: "avgd", kind: "avgd", key: gdK, inc: 1, max: yon ? SINIRSIZ : AV.GELISTIR_GUN },
     avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: yon ? SINIRSIZ : AV.IP_GUN },
   };
-  const r = await reserve(db, day, [it.mo, it.avg, it.avgd, it.avip]);
+  const r = await reserve(db, day, [...hk.kalemler, it.avg, it.avgd, it.avip]);
   if (!r.ok) {
     await satirSil();
-    if (r.failed.includes("mo")) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: K.vg_gel * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim });
+    if (r.failed.includes("mo") || r.failed.includes("ek")) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: K.vg_gel * K.birim, kalan_kredi: ayKalan(mmax, m.vg, ek.vg) * K.birim });
     if (r.failed.includes("avg")) return fail("isleniyor", 409, origin);
     return fail("daily_limit", 429, origin, { scope: r.failed.includes("avgd") ? "gelistir" : "ip" });
   }
   let vg = r.n.mo + off.vg;
+  ekK = ekSonra(r, ek.vg);
   await db.prepare("UPDATE aivideo_turev SET vg = ? WHERE user_id = ? AND proje_id = ?").bind(K.vg_gel, uid, proje).run();
 
   // 7) LLM (tek çağrı; serbest istek yalnız burada)
@@ -445,7 +450,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
     // §2.3: kredi (mo) her sınıfta iade; "hepsi"de günlük sayaçlar da. avg (proje başına tek iş işareti) her sınıfta geri alınır:
     // yoksa 'hata' satırının yeniden denemesi bugün hiç geçemezdi.
     const [kod, durum, sinifH] = hataSinifi(err);
-    const iade = sinifH === "hepsi" ? [it.mo, it.avg, it.avgd, it.avip] : [it.mo, it.avg];
+    const iade = sinifH === "hepsi" ? [...hk.kalemler, it.avg, it.avgd, it.avip] : [...hk.kalemler, it.avg];
+    for (const i of hk.kalemler) if (i.ek) ekK += i.inc;
     await db.batch([...decr(db, day, iade),
       db.prepare("UPDATE aivideo_turev SET durum = 'hata', iade = vg WHERE user_id = ? AND proje_id = ?").bind(uid, proje)]);
     vg = Math.max(0, vg - K.vg_gel);

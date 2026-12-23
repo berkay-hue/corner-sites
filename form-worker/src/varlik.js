@@ -23,6 +23,7 @@ import { f18PlanDurum } from "./aivideo-posttan.js";
 import { genDay, keyOf, UPSERT, DECR, noTable } from "./generate.js";
 import { SCHEMA_VIDEO } from "./gen-prompt.js";
 import { siteConf } from "./sites.js";
+import { yoneticiMi, SINIRSIZ } from "./plans.js";
 import { KUTUPHANE_ADET, KUTUPHANE_AD, KUTUPHANE_ETIKET, istemMetni } from "./varlik-blok.js";
 // K6 kütüphaneden yayın: /publish/media ile ortak kapı/plan (publish.js) ve sayaç/KV yazımı/yanıt (publish-media.js). Döngü
 // (varlik → publish → platform → varlik) yalnız istek anında kullanılır.
@@ -332,7 +333,7 @@ async function olustur(c) {
   // Günlük yükleme sayacı (gen_usage, tür "vy"; genCleanup 2 günden eskiyi siler). Satır açılınca düşer, geri verilmez
   // (koşullu ekleme kota yarışında reddedilirse geri verilir).
   const day = genDay(), gk = await keyOf(env, day, "vy", c.user.id);
-  const gun = await db.prepare(UPSERT).bind(day, gk, "vy", 1, VARLIK_GUN).all();
+  const gun = await db.prepare(UPSERT).bind(day, gk, "vy", 1, yoneticiMi(c.user) ? SINIRSIZ : VARLIK_GUN).all();  // 23.12 yönetici: günlük yükleme tavanı yok (adet/bayt depolama kotası aynen)
   if (!gun.results?.length) hata("rate", 429, { limit: VARLIK_GUN });
   // Kota yarışına karşı ekleme koşullu (iki eşzamanlı istekten biri geçer)
   const anahtar = `v/${c.user.id}/${hex(16)}`;

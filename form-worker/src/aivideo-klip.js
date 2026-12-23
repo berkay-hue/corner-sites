@@ -14,7 +14,8 @@ import {
   STOCK_VIDEO_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, STOCK_ASPECT, STOCK_ASPECT_ORIENT, stockFit, stockVidOk, stockVidFiles, stockShort, stockLink,
   reserve, decr, keyOf, int, noTable, OFFSET, json, fail, genDay, planCounts,
 } from "./generate.js";
-import { yonetimMi, PROJE_RE, ayTavan } from "./aivideo.js";
+import { yonetimMi, PROJE_RE, ayTavan, SINIRSIZ } from "./aivideo.js";
+import { hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
 import { yaraticiAcik, krediAyar } from "./aivideo-sahne.js";
 import { klipGecerli, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
 import { kutuphaneKapi, varlikKlipDogrula } from "./varlik.js";
@@ -294,12 +295,12 @@ export async function klipAcik(c, uid) {
   }
 }
 
-// Sayaçlar: tek AI Video kalemi + Stok genel günlük ve saatlik toplam
-export async function klipKalemler(env, day, uid, now = Date.now()) {
+// Sayaçlar: tek AI Video kalemi + Stok genel günlük ve saatlik toplam. 23.12 yon: yönetici → kullanıcı başı 'avk' SINIRSIZ (sa/sh aynen)
+export async function klipKalemler(env, day, uid, now = Date.now(), yon = false) {
   const hour = new Date(now + OFFSET).toISOString().slice(11, 13);
   const [kK, aK, hK] = await Promise.all([keyOf(env, day, "avk", String(uid)), keyOf(env, day, "sa", "global"), keyOf(env, day, "sh", "global|" + hour)]);
   return [
-    { name: "klip", kind: "avk", key: kK, inc: 1, max: int(env.AIVIDEO_KLIP_PER_DAY, KLIP_GUN) },
+    { name: "klip", kind: "avk", key: kK, inc: 1, max: yon ? SINIRSIZ : int(env.AIVIDEO_KLIP_PER_DAY, KLIP_GUN) },
     { name: "all", kind: "sa", key: aK, inc: 1, max: int(env.GEN_STOCK_PER_DAY, STOCK_DAY_MAX) },
     { name: "hour", kind: "sh", key: hK, inc: 1, max: int(env.GEN_STOCK_PER_HOUR, KLIP_SAAT) },
   ];
@@ -308,7 +309,7 @@ export async function klipKalemler(env, day, uid, now = Date.now()) {
 // F14-5: sayfa (varsayılan 1) — "Klibi değiştir" aynı sorgunun sonraki sayfasını ister.
 export async function klipAra(c, { uid, day, sorgu, oran, sayfa = 1 }) {
   const { env, db } = c;
-  const items = await klipKalemler(env, day, uid);
+  const items = await klipKalemler(env, day, uid, Date.now(), await yonetimMi(c, uid));
   if (!(await reserve(db, day, items)).ok) return { videolar: [], durum: "kota" };
   const iade = async durum => {
     try { await db.batch(decr(db, day, items)); } catch (e) { console.log("klip iade", e?.message?.slice(0, 80)); }
@@ -489,17 +490,19 @@ export async function klipDegistir(c, a) {
   let kr = null;
   if (deg0 >= KLIP_UCRETSIZ) {
     const K = krediAyar(env), yon = await yonetimMi(c, uid);
-    const { m, off } = await planCounts(db, month, uid, a.user, a.P), mmax = ayTavan(a.P, m.vg, yon);
-    const r = await reserve(db, day, [{ name: "mo", month, user: uid, kind: "vg", inc: KLIP_KREDI, max: mmax - off.vg }]);
+    const { m, off, ek } = await planCounts(db, month, uid, a.user, a.P), mmax = ayTavan(a.P, m.vg, yon);
+    // 23.12: önce plan kredisi, bitince ek hak bakiyesi (hak-ek.js)
+    const hk = hakKalemleri({ month, uid, kind: "vg", inc: KLIP_KREDI, m: m.vg, off: off.vg, mmax, ek: ek.vg });
+    const r = hk ? await reserve(db, day, hk.kalemler) : { ok: false };
     if (!r.ok) {
       await db.batch([degGeri(), sayfaGeri()]);
-      return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: KLIP_KREDI * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim });
+      return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: KLIP_KREDI * K.birim, kalan_kredi: ayKalan(mmax, m.vg, ek.vg) * K.birim });
     }
-    kr = { K, kalan: Math.max(0, mmax - (r.n.mo + off.vg)) };
+    kr = { K, kalan: ayKalan(mmax, r.n.mo + off.vg, ekSonra(r, ek.vg)), kalemler: hk.kalemler };
   }
   const krediIade = async () => {
     if (!kr) return;
-    try { await db.batch(decr(db, day, [{ month, user: uid, kind: "vg", inc: KLIP_KREDI }])); } catch (e) { console.log("klip kredi iade", e?.message?.slice(0, 80)); }
+    try { await db.batch(decr(db, day, kr.kalemler)); } catch (e) { console.log("klip kredi iade", e?.message?.slice(0, 80)); }
   };
   const oran = Object.hasOwn(STOCK_ASPECT, atama.oran) ? atama.oran : "9:16";
   const go = Array.isArray(atama.go) ? atama.go : [];

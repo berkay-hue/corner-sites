@@ -117,7 +117,7 @@ export async function viralPuan(c, a) {
   if (!(await f18Acik(c, uid, "viral"))) return fail("not_found", 404, origin);
   if (c.size > VIRALPUAN_BODY) return fail("too_large", 413, origin);
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-  if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+  if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
   const g = viralPuanGirdi(body);
   if (!g.ok) return fail("bad_input", 400, origin, { field: g.field });
   const t = g.t;

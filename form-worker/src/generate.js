@@ -46,7 +46,8 @@ import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 // K1 Kütüphane: bekleyen (yüklenmemiş) varlık temizliği genCleanup sonunda (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
 import { varlikCleanup, kutuphaneListe, kutuphaneBlok, kutuphaneSema, varlikIdSuz } from "./varlik.js";
-import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
+import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK, SINIRSIZ } from "./plans.js";
+import { EK_DUS, EK_IADE, EK_GUN, ekKey, hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
 
 export const genEnabled = env => env?.GEN_ENABLED === "1" && Boolean(env.ANTHROPIC_API_KEY && env.GEN_SALT && env.TURNSTILE_SECRET);
 
@@ -144,8 +145,11 @@ export const DECR = "UPDATE gen_usage SET n = MAX(0, n - ?) WHERE day = ? AND ke
 export const M_UPSERT = "INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, ?, ?, ?) ON CONFLICT(month, user_id, kind) DO UPDATE SET n = gen_month.n + excluded.n WHERE gen_month.n + excluded.n <= ? RETURNING n";
 export const M_DECR = "UPDATE gen_month SET n = MAX(0, n - ?) WHERE month = ? AND user_id = ? AND kind = ?";
 // item.day verilirse o satır çağrının gününü değil kendi gününü kullanır (W2 /gen/tts aylık karakter bütçesi "tts:YYYY-MM")
-const up = (db, day, i) => i.month ? db.prepare(M_UPSERT).bind(i.month, i.user, i.kind, i.inc, i.max) : db.prepare(UPSERT).bind(i.day || day, i.key, i.kind, i.inc, i.max);
-const down = (db, day, i) => i.month ? db.prepare(M_DECR).bind(i.inc, i.month, i.user, i.kind) : db.prepare(DECR).bind(i.inc, i.day || day, i.key);
+// item.ek (23.12 ek hak bakiyesi, hak-ek.js): koşullu düşüm (bakiye yetmezse satır dönmez), iade bakiyeye geri ekler
+const up = (db, day, i) => i.ek ? db.prepare(EK_DUS).bind(i.inc, i.day, i.key, i.inc)
+  : i.month ? db.prepare(M_UPSERT).bind(i.month, i.user, i.kind, i.inc, i.max) : db.prepare(UPSERT).bind(i.day || day, i.key, i.kind, i.inc, i.max);
+const down = (db, day, i) => i.ek ? db.prepare(EK_IADE).bind(i.day, i.key, i.kind, i.inc)
+  : i.month ? db.prepare(M_DECR).bind(i.inc, i.month, i.user, i.kind) : db.prepare(DECR).bind(i.inc, i.day || day, i.key);
 
 // Koşullu artışlar tek db.batch'te; satır dönmeyen varsa artanlar aynı day/key ile geri alınır.
 // items: [{name, kind, key, inc, max}] (aylık: {name, month, user, kind, inc, max}) → { ok, n:{name:yeni değer}, failed:[name] }
@@ -162,44 +166,53 @@ export async function reserve(db, day, items) {
 
 const decr = (db, day, items) => items.map(i => down(db, day, i));
 
-// Girişli kullanıcının bu ayki sayaçları {lb, vg}; 0018 yoksa "no such table" atar
-async function monthCounts(db, month, uid) {
-  const { results } = await db.prepare("SELECT kind, n FROM gen_month WHERE month = ? AND user_id = ?").bind(month, uid).all();
-  const m = { lb: 0, vg: 0 };
-  for (const r of results || []) if (Object.hasOwn(m, r.kind)) m[r.kind] = Number(r.n) || 0;
-  return m;
-}
 const noTable = e => /no such table/i.test(e?.message || "");
 
-// A15 plan sayaçları: { m, off }. m = sayılan kullanım {lb, vg}; off = m'nin bu ay dışındaki payı. Demo'da deneme boyunca toplam
+// A15 plan sayaçları: { m, off, ek }. m = sayılan kullanım {lb, vg}; off = m'nin bu ay dışındaki payı. Demo'da deneme boyunca toplam
 // (trialMonth(created_at) .. bu ay; deneme 14 gün, en çok iki ay) → ay dönümünde sıfırlanmaz; bu ayın gen_month satırının rezerv
 // tavanı limit - off olur. Öbür planlarda (ya da created_at okunamazsa) yalnız bu ay, off 0. 0018 yoksa "no such table" atar.
+// 23.12 ek = ek hak bakiyesi {lb, vg} (hak-ek.js; gen_usage 'lb_ek'/'vg_ek'), aynı sorguda UNION ALL (ek D1 sorgusu yok).
+const EK_UNION = `UNION ALL SELECT 'e', day, NULL, n FROM gen_usage WHERE key = ? AND day IN ('${EK_GUN.lb}', '${EK_GUN.vg}')`;
+const PC_AY = `SELECT 'm' AS t, month AS a, kind, n FROM gen_month WHERE month = ? AND user_id = ? ${EK_UNION}`;
+const PC_DEMO = `SELECT 'm' AS t, month AS a, kind, n FROM gen_month WHERE user_id = ? AND month >= ? AND month <= ? ${EK_UNION}`;
 export async function planCounts(db, month, uid, user, P) {
   const since = P?.plan === "demo" ? trialMonth(user) : null;
-  if (!since || since >= month) return { m: await monthCounts(db, month, uid), off: { lb: 0, vg: 0 } };
-  const { results } = await db.prepare("SELECT month, kind, n FROM gen_month WHERE user_id = ? AND month >= ? AND month <= ?").bind(uid, since, month).all();
-  const m = { lb: 0, vg: 0 }, off = { lb: 0, vg: 0 };
+  const tek = !since || since >= month;
+  const { results } = await (tek ? db.prepare(PC_AY).bind(month, uid, ekKey(uid)) : db.prepare(PC_DEMO).bind(uid, since, month, ekKey(uid))).all();
+  const m = { lb: 0, vg: 0 }, off = { lb: 0, vg: 0 }, ek = { lb: 0, vg: 0 };
   for (const r of results || []) {
-    if (!Object.hasOwn(m, r.kind)) continue;
     const k = Number(r.n) || 0;
+    if (r.t === "e") { if (r.a === EK_GUN.lb) ek.lb = Math.max(0, k); else if (r.a === EK_GUN.vg) ek.vg = Math.max(0, k); continue; }
+    if (!Object.hasOwn(m, r.kind)) continue;
     m[r.kind] += k;
-    if (r.month !== month) off[r.kind] += k;
+    if (!tek && r.a !== month) off[r.kind] += k;
   }
-  return { m, off };
+  return { m, off, ek };
 }
 // demo deneme alanları (yalnız demo'da; öbür planların yanıtı aynen)
 const trialOut = P => P?.plan === "demo" ? { trial_ends_at: P.trial_ends_at, trial_ended: P.trial_ended } : {};
 
 // Girişli kalan: min(bu türün aylık kalanı (tür yoksa iki türün büyüğü), kullanıcı günlük tavanı, global/3).
-// cap = kullanıcı günlük tavanı (reset_at günlük); aylık sayılar month'ta.
-function planQuota(L, U, P, n, m, mk) {
-  const rem = k => P[KIND_NAME[k]] - (m[k] || 0);
+// cap = kullanıcı günlük tavanı (reset_at günlük); aylık sayılar month'ta. 23.12: aylık kalan = plan kalanı + ek bakiye (month.X.ek;
+// yalnız > 0 iken, yanıt ek haksız hesapta eskisiyle aynı).
+// Yönetici (P.yonetici, plans.js): kullanıcı sınırı yok → unlimited/yonetici true, month.X.limit null + sinirsiz; left yalnız GENEL
+// tavan (global) dolunca 0, yoksa SINIRSIZ (sayı kalır: eski istemci null'u "bitti" sanardı); demo deneme alanları gönderilmez.
+export function planQuota(L, U, P, n, m, mk, ek = {}) {
+  const g = Math.floor((L.cap - (n.all || 0)) / GEN_UNITS);
+  if (P.yonetici) {
+    const ay = k => ({ used: m[k] || 0, limit: null, ek: ek[k] || 0, sinirsiz: true });
+    return {
+      left: g > 0 ? SINIRSIZ : 0, cap: SINIRSIZ, reset_at: resetAt(), scope: g > 0 ? "yonetici" : "global", plan: P.plan,
+      unlimited: true, yonetici: true, month: { linkedin_blog: ay("lb"), video_gorsel: ay("vg") },
+    };
+  }
+  const rem = k => ayKalan(P[KIND_NAME[k]], m[k], ek[k]);
   const p = P.trial_ended ? 0 : mk ? rem(mk) : Math.max(rem("lb"), rem("vg"));
-  const d = U - (n.u || 0), g = Math.floor((L.cap - (n.all || 0)) / GEN_UNITS);
+  const d = U - (n.u || 0);
   const scope = p <= d && p <= g ? "plan" : d <= g ? "user" : "global";
   return {
     left: Math.max(0, Math.min(p, d, g)), cap: U, reset_at: resetAt(), scope, plan: P.plan,
-    month: { linkedin_blog: { used: m.lb || 0, limit: P.linkedin_blog }, video_gorsel: { used: m.vg || 0, limit: P.video_gorsel } },
+    month: { linkedin_blog: { used: m.lb || 0, limit: P.linkedin_blog, ...(ek.lb > 0 && { ek: ek.lb }) }, video_gorsel: { used: m.vg || 0, limit: P.video_gorsel, ...(ek.vg > 0 && { ek: ek.vg }) } },
     ...trialOut(P),
   };
 }
@@ -725,30 +738,33 @@ async function produce(c, v, req, post = d => d, save) {
 // ise null döner, çağıran anonim akışa düşer (üretim kırılmaz). gen_daily'de anon'a özgü ölçümler (uniq_anon, anon/ip_full) yazılmaz.
 async function producePlan(c, v, req, post, save, a) {
   const { env, db, origin, ctx, io, ip } = c;
-  const L = limits(env), U = int(env.GEN_USER_PER_DAY, 40), day = genDay(), month = day.slice(0, 7);
+  // 23.12 yönetici (P.yonetici): aylık plan (mmax SINIRSIZ, planLimits) ve kullanıcı günlük tavanı (U) yok; global/demo havuzu aynen
+  const L = limits(env), U = a.P.yonetici ? SINIRSIZ : int(env.GEN_USER_PER_DAY, 40), day = genDay(), month = day.slice(0, 7);
   const uid = a.user.id, P = a.P, mk = MONTH_KIND[save.platform], mmax = P[KIND_NAME[mk]];
   // A15: demo süresi dolduysa sayaç/Turnstile/LLM yok
   if (P.trial_ended) return fail("trial_ended", 403, origin, { plan: P.plan, ...trialOut(P) });
-  let m, off;
-  try { ({ m, off } = await planCounts(db, month, uid, a.user, P)); } catch (e) { if (noTable(e)) return null; throw e; }
+  let m, off, ek;
+  try { ({ m, off, ek } = await planCounts(db, month, uid, a.user, P)); } catch (e) { if (noTable(e)) return null; throw e; }
   // rid anahtarı kullanıcı + tür (lb|vg) bağlı: linkedin'de harcanan rid /gen/video'da tekrar sayılmaz
   const dmax = P.plan === "demo" ? demoCap(env, L) : 0;
   const [uK, allK, ridK, dK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "all"), keyOf(env, day, "rid", `u:${uid}:${mk}:${v.rid}`),
     dmax ? keyOf(env, day, "dc", "demo") : null]);
   const n = await counts(db, day, { u: uK, all: allK, rid: ridK, ...(dK && { demo: dK }) });
-  const pq = (nn, mo) => planQuota(L, U, P, nn, { ...m, [mk]: mo }, mk);
-  const limit = (scope, nn, mo) => fail("limit", 429, origin, { ...pq(nn, mo), scope, ...(scope === "plan" && { kind: KIND_NAME[mk] }) });
+  const pq = (nn, mo, e = ek[mk]) => planQuota(L, U, P, nn, { ...m, [mk]: mo }, mk, { ...ek, [mk]: e });
+  const limit = (scope, nn, mo, e) => fail("limit", 429, origin, { ...pq(nn, mo, e), scope, ...(scope === "plan" && { kind: KIND_NAME[mk] }) });
   // rid satırı: 0 yeni, 2 sürüyor/kullanıldı (normal deneme 2 ayırır, başarıda 2 kalır), 1 = faturalı başarısız deneme sonrası
   // tek ücretsiz tekrar hakkı. Tekrar aylık hak ve kullanıcı günlük tavanından düşmez, global'den (ve demo alt tavanından) düşer.
+  // 23.12 aylık hak kalemleri (hak-ek.js): önce plan hakkı, bitince ek bakiye; ikisi de yetmezse "plan"
   const retry = n.rid === 1;
-  const full = !retry && m[mk] + 1 > mmax ? "plan" : !retry && n.u + 1 > U ? "user"
+  const hakK = () => hakKalemleri({ month, uid, kind: mk, inc: 1, m: m[mk], off: off[mk], mmax, ek: ek[mk] });
+  let hk = retry ? { kalemler: [] } : hakK();
+  const full = !retry && !hk ? "plan" : !retry && n.u + 1 > U ? "user"
     : n.all + GEN_UNITS > L.cap || (dK && n.demo + GEN_UNITS > dmax) ? "global" : null;
   if (full) return limit(full, n, m[mk]);
 
   if (!(await turnstile(env, io.fetch, v.ts, ip))) return fail("bot", 403, origin);
 
   const it = {
-    mo: { name: "mo", month, user: uid, kind: mk, inc: 1, max: mmax - off[mk] },
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
     all: { name: "all", kind: "all", key: allK, inc: GEN_UNITS, max: L.cap },
     rid: { name: "rid", kind: "rid", key: ridK, inc: 2, max: 2 },
@@ -757,17 +773,29 @@ async function producePlan(c, v, req, post, save, a) {
   };
   const dm = it.demo ? [it.demo] : [];
   let mode = retry ? "retry" : "normal";
-  const tasi = md => md === "retry" ? [it.all, ...dm, it.rr] : [it.mo, it.u, it.all, ...dm, ...(n.rid < 2 ? [it.rid] : [])];
+  const tasi = md => md === "retry" ? [it.all, ...dm, it.rr] : [...hk.kalemler, it.u, it.all, ...dm, ...(n.rid < 2 ? [it.rid] : [])];
   let r = await reserve(db, day, tasi(mode));
-  if (!r.ok && r.failed.length === 1 && r.failed[0] === "rid") { mode = "normal"; n.rid = 2; r = await reserve(db, day, tasi(mode)); }
+  if (!r.ok && r.failed.length === 1 && r.failed[0] === "rid") {
+    mode = "normal"; n.rid = 2;
+    if (!hk.kalemler.length) hk = hakK();
+    if (hk) r = await reserve(db, day, tasi(mode));
+  }
+  // Aylık kalem yarışta düştüyse (plan hakkı araya giren üretimle bitti ya da ek kilidi bozuldu) sayaçlar bir kez yeniden okunur
+  if (hk && !r.ok && mode === "normal" && r.failed.every(x => x === "mo" || x === "ek")) {
+    try { ({ m, off, ek } = await planCounts(db, month, uid, a.user, P)); } catch (e) { if (!noTable(e)) throw e; }
+    hk = hakK();
+    if (hk) r = await reserve(db, day, tasi(mode));
+  }
+  if (!hk) return limit("plan", n, m[mk]);
   if (!r.ok) {
     const top = { mo: mmax, u: U, all: L.cap }, base = { mo: m[mk], u: n.u, all: n.all };
-    const cur = name => r.failed.includes(name) ? top[name] : r.n[name] !== undefined ? r.n[name] - it[name].inc + (name === "mo" ? off[mk] : 0) : base[name];
-    const scope = r.failed.includes("mo") ? "plan" : r.failed.includes("u") ? "user" : "global";
-    return limit(scope, { u: cur("u"), all: cur("all") }, cur("mo"));
+    const moIt = hk.kalemler[0];
+    const cur = name => r.failed.includes(name) ? top[name] : r.n[name] !== undefined ? r.n[name] - (name === "mo" ? moIt.inc : it[name].inc) + (name === "mo" ? off[mk] : 0) : base[name];
+    const scope = r.failed.includes("mo") || r.failed.includes("ek") ? "plan" : r.failed.includes("u") ? "user" : "global";
+    return limit(scope, { u: cur("u"), all: cur("all") }, scope === "plan" ? Math.max(m[mk], mmax) : cur("mo"), scope === "plan" ? 0 : ek[mk]);
   }
   const charged = mode === "normal";
-  const after = { mo: charged ? r.n.mo + off[mk] : m[mk], u: charged ? r.n.u : n.u, all: r.n.all };
+  const after = { mo: charged ? r.n.mo + off[mk] : m[mk], u: charged ? r.n.u : n.u, all: r.n.all, ek: ekSonra(r, ek[mk]) };
   const reserved = tasi(mode);
 
   let out, err, o;
@@ -785,7 +813,7 @@ async function producePlan(c, v, req, post, save, a) {
     if (L.cap - (after.all - GEN_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
     await batchLater(ctx, db, [daily(db, day, inc)]);
     const ids = await saveDrafts(c, save, out.drafts);
-    return json({ ok: true, drafts: out.drafts, charged, ...pq(after, after.mo), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, save.platform, ids)) }) }, 200, origin);
+    return json({ ok: true, drafts: out.drafts, charged, ...pq(after, after.mo, after.ek), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, save.platform, ids)) }) }, 200, origin);
   }
 
   const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
@@ -799,7 +827,7 @@ async function producePlan(c, v, req, post, save, a) {
     try {
       const rfK = await keyOf(env, day, "rf", `u:${uid}`);
       const res = await db.prepare(UPSERT).bind(day, rfK, "rf", 1, 1).all();
-      if (res?.results?.length) refund = [it.mo, it.u];
+      if (res?.results?.length) refund = [...hk.kalemler, it.u];
     } catch (e) { console.log("gen rf", e?.message?.slice(0, 80)); }
     // faturalı kalan başarısız deneme: rid 2 → 1, aynı rid + aynı tür ile tek ücretsiz tekrar açılır (başarıda ya da rf iadesinde
     // 2 kalır → tekrar ücretli)
@@ -807,10 +835,10 @@ async function producePlan(c, v, req, post, save, a) {
       try { await db.prepare(DECR).bind(1, day, ridK).run(); } catch (e) { console.log("gen rid", e?.message?.slice(0, 80)); }
     }
   }
-  for (const i of refund) if (after[i.name] !== undefined) after[i.name] = Math.max(0, after[i.name] - i.inc);
+  for (const i of refund) if (after[i.name] !== undefined) after[i.name] = i.ek ? after.ek + i.inc : Math.max(0, after[i.name] - i.inc);
   await batchLater(ctx, db, [...decr(db, day, refund), daily(db, day, inc)]);
-  const stillCharged = charged && !refund.includes(it.mo);
-  return json({ ok: false, error: code, charged: stillCharged, ...pq(after, after.mo) }, status, origin);
+  const stillCharged = charged && !(hk.kalemler.length && refund.includes(hk.kalemler[0]));
+  return json({ ok: false, error: code, charged: stillCharged, ...pq(after, after.mo, after.ek) }, status, origin);
 }
 
 async function refine(c) {
@@ -880,17 +908,19 @@ async function refine(c) {
 // üretim (girişli 'u' ya da aynı tarayıcıdan anonim). 0018 yarımsa null → anonim refine.
 async function refinePlan(c, v, a) {
   const { env, db, origin, ctx, io } = c;
-  const L = limits(env), U = int(env.GEN_USER_PER_DAY, 40), day = genDay(), uid = a.user.id;
+  // 23.12 yönetici: kullanıcı günlük düzenleme tavanı ('ra') ve U yok; global/demo havuzu ve "o gün en az bir üretim" ön şartı aynen
+  const yon = a.P.yonetici === true, L = limits(env), U = yon ? SINIRSIZ : int(env.GEN_USER_PER_DAY, 40), day = genDay(), uid = a.user.id;
+  if (yon) L.ra = SINIRSIZ;
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-  let m;
-  try { ({ m } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P)); } catch (e) { if (noTable(e)) return null; throw e; }
+  let m, ek;
+  try { ({ m, ek } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P)); } catch (e) { if (noTable(e)) return null; throw e; }
   const dmax = a.P.plan === "demo" ? demoCap(env, L) : 0;
   const [uK, anonK, allK, raK, dK] = await Promise.all([
     keyOf(env, day, "u", uid), keyOf(env, day, "anon", v.anon), keyOf(env, day, "all"), keyOf(env, day, "ra", `u:${uid}`),
     dmax ? keyOf(env, day, "dc", "demo") : null,
   ]);
   const n = await counts(db, day, { u: uK, anon: anonK, all: allK, ra: raK, ...(dK && { demo: dK }) });
-  const pq = nn => planQuota(L, U, a.P, nn, m);
+  const pq = nn => planQuota(L, U, a.P, nn, m, undefined, ek);
   if (n.u < 1 && n.anon < 1) return fail("bad_input", 400, origin, { field: "anon", ...pq(n) });
   const full = n.ra + 1 > L.ra ? "user" : n.all + REFINE_UNITS > L.cap || (dK && n.demo + REFINE_UNITS > dmax) ? "global" : null;
   if (full) return fail("limit", 429, origin, { ...pq(n), scope: full });
@@ -945,8 +975,8 @@ async function quotaRoute(c) {
   // A9b: girişli + plan → kullanıcı sayaçları, plan, month; stock = anahtar var VE plan izin veriyor (anonimde false)
   const a = await account(c);
   if (a?.P) {
-    let m = null;
-    try { ({ m } = await planCounts(db, day.slice(0, 7), a.user.id, a.user, a.P)); } catch (e) { if (!noTable(e)) throw e; }
+    let m = null, ek;
+    try { ({ m, ek } = await planCounts(db, day.slice(0, 7), a.user.id, a.user, a.P)); } catch (e) { if (!noTable(e)) throw e; }
     if (m) {
       const [uK, allK] = await Promise.all([keyOf(env, day, "u", a.user.id), keyOf(env, day, "all")]);
       const n = await counts(db, day, { u: uK, all: allK });
@@ -958,7 +988,7 @@ async function quotaRoute(c) {
         try { ses = await sesDurum(db, a.user.id, a.P); } catch (e) { if (!noTable(e)) throw e; }
       }
       // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede
-      const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40));
+      const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40), ek);
       // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
       const pro = av && (await proGorunur(c)) ? proBilgi(env) : null;
       // K1 Kütüphane / E1a Editör: { kutuphane|editor: true|false } yalnız GET /app/varlik|editor uç listesinde olan sitede; true =
@@ -970,7 +1000,7 @@ async function quotaRoute(c) {
         return { [ad]: d === "acik", ...(d === "kilit" && { [`${ad}_kilit`]: true }) };
       };
       const kut = await ozDurum("GET /app/varlik", "kutuphane"), edt = await ozDurum("GET /app/editor", "editor");
-      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
+      return json({ ok: true, charged: false, ...planQuota(L, a.P.yonetici ? SINIRSIZ : int(env.GEN_USER_PER_DAY, 40), a.P, n, m, undefined, ek), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }), ...kut, ...edt }, 200, origin);
     }
   }
   const [anonK, ipK, allK] = await Promise.all([keyOf(env, day, "anon", body.anon), keyOf(env, day, "ip", ipPrefix(ip)), keyOf(env, day, "all")]);
@@ -1131,11 +1161,12 @@ async function stockRoute(c) {
   const items = [
     // deneme kullanıcısı (demo/basic) hak harcanana kadar arayabilir; ücretsiz hesaplar Pro'nun paylaştığı günlük toplamı
     // tüketmesin diye günlük arama tavanı GEN_STOCK_TRIAL_PER_DAY (varsayılan 20) ile daraltılır
-    { name: "user", kind: "su", key: uK, inc: 1, max: trial ? Math.min(int(env.GEN_STOCK_USER_PER_DAY, 100), int(env.GEN_STOCK_TRIAL_PER_DAY, 20)) : int(env.GEN_STOCK_USER_PER_DAY, 100) },
+    // 23.12 yönetici (stock true, planLimits): kullanıcı başı günlük 'su' ve saatlik 'sk' yok; IP 'st', global 'sa'/'sh' aynen
+    { name: "user", kind: "su", key: uK, inc: 1, max: a.P.yonetici ? SINIRSIZ : trial ? Math.min(int(env.GEN_STOCK_USER_PER_DAY, 100), int(env.GEN_STOCK_TRIAL_PER_DAY, 20)) : int(env.GEN_STOCK_USER_PER_DAY, 100) },
     { name: "ip", kind: "st", key: ipK, inc: 1, max: int(env.GEN_STOCK_IP_PER_DAY, 120) },
     { name: "all", kind: "sa", key: allK, inc: 1, max: int(env.GEN_STOCK_PER_DAY, STOCK_DAY_MAX) },
     { name: "hour", kind: "sh", key: hK, inc: 1, max: int(env.GEN_STOCK_PER_HOUR, 180) },
-    { name: "uhour", kind: "sk", key: ukK, inc: 1, max: int(env.GEN_STOCK_USER_PER_HOUR, 40) },
+    { name: "uhour", kind: "sk", key: ukK, inc: 1, max: a.P.yonetici ? SINIRSIZ : int(env.GEN_STOCK_USER_PER_HOUR, 40) },
     ...(trial ? [
       { name: "trial_hour", kind: "sd", key: tdK, inc: 1, max: int(env.GEN_STOCK_TRIAL_PER_HOUR, 40) },
       // deneme aramaları birlikte günlük alt tavan (GEN_STOCK_TRIAL_PER_DAY_GLOBAL, 200): Pro'nun paylaştığı 'sa' günlük toplamı korunur
@@ -1528,6 +1559,8 @@ export async function sesDurum(db, uid, P, now = Date.now()) {
   const { results } = await db.prepare("SELECT day, n FROM gen_usage WHERE key = ? AND day IN (?, 'ses_ek')").bind("u:" + uid, ay).all();
   let used = 0, ek = 0;
   for (const r of results || []) { if (r.day === ay) used = Number(r.n) || 0; else ek = Number(r.n) || 0; }
+  // 23.12 yönetici: aylık hak yok (limit null + sinirsiz; kalan sayı kalır: eski istemci null'u 0 sanmasın)
+  if (P?.yonetici) return { limit: null, used, ek, kalan: SINIRSIZ, sinirsiz: true, reset_at: sesResetAt(now) };
   const limit = sesLimit(P);
   return { limit, used, ek, kalan: Math.max(0, limit - used) + ek, reset_at: sesResetAt(now) };
 }
@@ -1540,6 +1573,7 @@ const SES_EK_SAY = "INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'sx'
 // kullanıcı/ay karakter tavanı: env sabiti ya da (plan seslendirme + ek bakiye + bu ay harcanan ek) × GEN_TTS_CHARS_PER_HAK; en az 1 hak.
 // Okuma hatasında ek 0 sayılır (tavan küçük kalır; yalnız ek alanı etkiler) ve loglanır.
 async function sesKarakterTavan(env, db, uid, P, ay) {
+  if (P?.yonetici) return SINIRSIZ;  // 23.12 yönetici: kullanıcı/ay karakter tavanı yok (aylık global 'tc' bütçesi aynen)
   if (env.GEN_TTS_USER_CHARS_PER_MONTH) return int(env.GEN_TTS_USER_CHARS_PER_MONTH, 15000);
   const perHak = int(env.GEN_TTS_CHARS_PER_HAK, 2500);
   let ek = 0;
@@ -1608,16 +1642,19 @@ async function ttsRoute(c) {
     ornek ? keyOf(env, day, "to", String(uid)) : rid ? sha(rid).then(h => "r:" + h.slice(0, 32)) : null,
     ornek ? keyOf(env, day, "tg", "global") : null, ornek ? keyOf(env, month, "tk", "global") : null,
     ornek ? keyOf(env, month, "tm", String(uid)) : null]);
+  // 23.12 yönetici: kullanıcı başı 'tu', 'to', 'tm', 'sc' tavanı yok (aylık hak da: seslendirme SINIRSIZ); global 'tc', 'ta', 'tg',
+  // 'tk' ve oturum (rid) karakter sınırı 'sr' aynen
+  const yon = a.P?.yonetici === true;
   const items = [
-    { name: "user", kind: "tu", key: uK, inc: 1, max: int(env.GEN_TTS_USER_PER_DAY, 60) },
+    { name: "user", kind: "tu", key: uK, inc: 1, max: yon ? SINIRSIZ : int(env.GEN_TTS_USER_PER_DAY, 60) },
     { name: "chars", kind: "tc", key: cK, inc: n, max: int(env.GEN_TTS_CHARS_PER_MONTH, 108000), day: month },
     // örnek ("Dinle") ödenmiş işin global günlük 'ta' sayacını yemez; kendi global/gün ve aylık karakter alt tavanı var
     ...(ornek ? [
-      { name: "ornek", kind: "to", key: oK, inc: 1, max: int(env.GEN_TTS_SAMPLE_PER_DAY, 30) },
+      { name: "ornek", kind: "to", key: oK, inc: 1, max: yon ? SINIRSIZ : int(env.GEN_TTS_SAMPLE_PER_DAY, 30) },
       { name: "ornek_global", kind: "tg", key: gK, inc: 1, max: int(env.GEN_TTS_SAMPLE_GLOBAL_PER_DAY, 150) },
       { name: "ornek_ay", kind: "tk", key: kK, inc: n, max: int(env.GEN_TTS_SAMPLE_CHARS_PER_MONTH, 10000), day: month },
       // kullanıcı başı aylık örnek tavanı: tek hesap aylık 'tk' örnek bütçesini tüketip herkesin "Dinle"sini kapatamaz
-      { name: "ornek_kisi", kind: "tm", key: mK, inc: 1, max: int(env.TTS_ORNEK_USER_MONTH, 20), day: month },
+      { name: "ornek_kisi", kind: "tm", key: mK, inc: 1, max: yon ? SINIRSIZ : int(env.TTS_ORNEK_USER_MONTH, 20), day: month },
     ] : [
       { name: "all", kind: "ta", key: allK, inc: 1, max: int(env.GEN_TTS_PER_DAY, 600) },
       { name: "rid", kind: "sr", key: oK, inc: n, max: int(env.GEN_TTS_RID_CHARS, 6000), day: ridDay },
