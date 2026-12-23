@@ -34,25 +34,18 @@
 .li-ek-alt .not{padding:var(--s2) var(--s3);font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}
 .li-ek-bilgi{margin:0;font:var(--t-12);color:var(--ink2);overflow-wrap:anywhere}
 .li-ek-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-.li-ek-kaldir:hover{color:var(--danger);background:var(--danger-soft)}
 .li-ek-arac .btn[aria-busy="true"]{cursor:progress;opacity:.7}
 
 /* Bir gönderide tek tür medya: ek varken stok görsel bu taslakta gösterilmez (silinmez). */
 .li-sahne.li-ek-var #li-gorsel-alan,.li-sahne.li-ek-var #li-gorsel-alt{display:none}
 
-/* --- medya yuvası: ekle / burada oluştur --- */
-.li-medya{display:flex;flex-direction:column;gap:var(--s2);max-width:555px;margin:var(--g2) auto 0}
-.li-medya[hidden]{display:none}
-.li-medya-ad{margin:0;font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
-.li-medya-dugme{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.li-medya .ipucu{margin:0}
 
 /* Sekmede ek işareti */
 #sekmeler [role="tab"].li-ek-isaret::after{content:"";display:inline-block;width:6px;height:6px;margin-left:var(--s1b);border-radius:var(--ck-r-full);background:currentColor;vertical-align:middle}
 
 /* --- ek seçici (dialog) --- */
 .li-ek-bolum{display:flex;flex-direction:column;gap:var(--s2)}
-.li-ek-bolum h3{margin:0;font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
+.li-ek-bolum h3{margin:0;font:var(--t-13-k);color:var(--ink2)}
 .li-ek-bolum .ipucu{margin:0}
 .li-ek-liste{display:flex;flex-direction:column;gap:var(--s2);margin:0;padding:0;list-style:none}
 .li-ek-liste[hidden]{display:none}
@@ -80,10 +73,7 @@
   /* Ek seçici dar ekranda tam sayfa (kabuktaki #teklif / .ses-dlg ile aynı davranış) */
   dialog.li-ek-dlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}
   dialog.li-ek-dlg .dlg{height:100%;max-height:100%;border-radius:0}
-  .li-medya,.li-ek-alt{padding:0 var(--s1)}
-  .li-medya-dugme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .li-medya-dugme #li-ek-ekle{grid-column:1 / -1}
-  .li-medya-dugme .btn{padding:0 var(--s2)}
+  .li-ek-alt{padding:0 var(--s1)}
   .li-ek-arac .btn{flex:1 1 auto}
   /* Araç çubuğu: Kopyala + Düzenle üst satırı paylaşır, incelt grubu (Kısalt/Uzat/Ton) tek satır */
   #li-arac #li-kopya,#li-arac #li-duzenle{flex:1 1 calc(50% - var(--s2))}
@@ -172,10 +162,6 @@
 #icerik .li-kart{max-width:none;border-radius:var(--ck-r-lg);box-shadow:var(--yuk-1)}
 #icerik .li-olcu,#icerik .li-ek-alt,#icerik .li-gorsel-alt{max-width:none}
 #icerik .li-olcu{margin-top:0}
-#li-medya{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s1b) var(--s3);max-width:none;margin:var(--s3) 0 0;padding:var(--s2b) var(--s3);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
-#li-medya[hidden]{display:none}
-#li-medya .li-medya-dugme{justify-content:flex-end;gap:var(--s1b)}
-#li-medya .ipucu{grid-column:1 / -1}
 #li-arac{align-self:center;width:auto;max-width:100%;padding:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
 
 
@@ -207,10 +193,6 @@
 }
 @media (max-width:599px){
 }
-@media (max-width:520px){
-  #li-medya{grid-template-columns:minmax(0,1fr)}
-  #li-medya .li-medya-dugme{justify-content:stretch}
-}
 @media (forced-colors:active){
   #form.st-yaz,#icerik #uy-kart,.lk-h-kart,.lk-h-av,#li-arac,#li-medya{border-color:CanvasText}
   .lk-h-c{background:GrayText}
@@ -228,7 +210,7 @@
 .li-mk{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2);min-width:0}
 .li-mk[hidden],.li-mk-sec[hidden],.li-mk-secili[hidden],.li-mk-liste[hidden],.li-mk-bos[hidden]{display:none}
 .li-mk-sec{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
-.li-mk-bas{margin:0;font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink2)}
+.li-mk-bas{margin:0;font:var(--t-13-k);color:var(--ink2)}
 .li-mk-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--s2);margin:0;padding:0;list-style:none;min-width:0;max-height:300px;overflow-y:auto;overscroll-behavior:contain}
 .li-mk-hucre{min-width:0}
 .li-mk-oge{display:flex;flex-direction:column;width:100%;min-width:0;padding:0;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;overflow:hidden}
@@ -256,7 +238,7 @@
 .li-mk-birak[aria-busy="true"]{cursor:progress;opacity:.7}
 .li-mk-bos{display:flex;flex-direction:column;gap:var(--s2)}
 .li-mk-bos .ipucu,.li-mk-gizli{margin:0}
-.li-mk-olustur,.li-mk-arac{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.li-mk-arac{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .li-mk-secili{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s2);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);min-width:0}
 .li-mk-secili .not{margin:0}
 .li-mk-secili-sat{display:flex;align-items:center;gap:var(--s3);min-width:0}
@@ -264,7 +246,7 @@
 .li-mk-secili-yazi{display:flex;flex-direction:column;gap:1px;min-width:0}
 .li-mk-secili-yazi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--w-600);color:var(--ink)}
 .li-mk-secili-yazi span{font:var(--t-12);color:var(--ink2)}
-.li-mk-secili-yazi .li-mk-ust{font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--accent-strong)}
+.li-mk-secili-yazi .li-mk-ust{font:var(--t-13-k);color:var(--ink2)}
 #li-mk-not{margin:0}
 @media (max-width:520px){
   .li-mk-liste{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
@@ -328,7 +310,8 @@
 }
 
 /* ================= L1 · Yerleşim ve tek satırlık düzeltmeler (23.12) =================
-   Sıra index'te gerçek DOM sırası: kart → ölçü → araç çubuğu → #cubuk-not → Yayınla kartı → medya kutusu (order yok). */
+   Sıra index'te gerçek DOM sırası: kart → ölçü → araç çubuğu → #cubuk-not → Yayınla kartı (order yok). L7: medya satırı kartın altına,
+   ek satırının yerine döndü (aşağıda). */
 
 /* B1-1: yükleme iskeleti kartı taklit eder; zemin düz, parçalar (.isk) kendi parıltısını taşır */
 #d-yuk .li-isk{background:var(--surface)}
@@ -339,9 +322,6 @@
 
 /* B2-4 / B5-3: ölçü satırı orantılı yazı, rakamlar eş genişlikte; sınır uyarısı ayrı satır (studyo.css space-between ezilir) */
 #icerik #li-olcu{align-self:center;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s1);font:var(--t-12);font-variant-numeric:tabular-nums;color:var(--ink3);text-align:center}
-
-/* medya kutusu artık #d-sonuc'un çocuğu: dikey boşluk kabın gap'inden gelir */
-#d-sonuc>#li-medya{margin-top:0}
 
 /* B2-6: "…devamını gör" hedefi ≥24 px; dikey dolgu satır yüksekliğini değiştirmez */
 .li-devam{padding-block:var(--s1);margin-block:calc((0 - var(--k-1)) * var(--s1))}
@@ -401,4 +381,34 @@
 @media (forced-colors:active){
   #li-tm .ck-acilir__oge[aria-current="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
   #li-ton[aria-expanded="true"]{border-color:Highlight}
+}
+
+/* ================= L7 · Gönderideki ek ve medya kutusu (23.12) =================
+   Medya yuvası kartın hemen altında, ek satırıyla (#li-ek-alt) aynı yerde: ek yokken tek satır "Medya ekle" + "Diğer ▾" (kit açılırı:
+   Karusel oluştur, Video oluştur), ek varken gizli (değiştir/kaldır ek satırında; aynı eylem iki kez sunulmaz). Başlıklar cümle düzeni,
+   Inter, --ink2; büyük harf + mono yalnız sayı/kod. Rehber uyarıları tek ck-uyari--uyari kutusu. */
+#li-medya{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s3) 0 0;padding:var(--s1b) var(--s2);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--surface)}
+#li-medya[hidden],.li-sahne.li-ek-var #li-medya{display:none}
+/* Diğer paneli tetikleyiciye değil satırın başına bağlı: 320 px'te kitin 240 px alt sınırı sağdan taşmaz (kit dosyası değişmez) */
+#li-medya{position:relative}
+#li-md{position:static}
+#li-md .li-md-panel{inset-inline-start:var(--s2);inset-inline-end:auto}
+#li-md .ck-acilir__oge{font:var(--t-14-o);color:var(--ink)}
+#li-md .ck-acilir__oge .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink2)}
+#li-md-ac .li-md-ok{width:var(--ikon-s);height:var(--ikon-s);transition:transform var(--sure-hizli) var(--egri)}
+#li-md-ac[aria-expanded="true"]{background:var(--yuzey-hover)}
+#li-md-ac[aria-expanded="true"] .li-md-ok{transform:rotate(180deg)}
+/* C7-6: ek araçları tek aile (btn-cizgi btn-kucuk), noktalı tuvalde zemin --surface */
+#li-panel .li-ek-arac .btn{background:var(--surface)}
+@media (hover:hover) and (pointer:fine){#li-panel .li-ek-arac .btn:hover{background:var(--yuzey-hover)}#li-panel .li-ek-arac .li-ek-kaldir:hover,.li-mk-arac .li-ek-kaldir:hover{color:var(--danger);background:var(--danger-soft)}}
+/* C7-5: tek uyarı kutusu; birden çok satır liste */
+.li-ek-uyari{margin:0}
+.li-ek-uyari-liste{display:flex;flex-direction:column;gap:var(--s1);margin:0;padding-inline-start:var(--s4)}
+/* A3-1: Kendi medyan boşken tek eylem bırakma alanı; oluşturma yolları satır içi bağlantı */
+.li-mk-yol{margin:0}
+.li-mk-yol[hidden]{display:none}
+.li-mk-yol a{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#li-md-ac .li-md-ok{transition:none}}
+@media (forced-colors:active){
+  #li-md-ac[aria-expanded="true"]{border-color:Highlight}
 }

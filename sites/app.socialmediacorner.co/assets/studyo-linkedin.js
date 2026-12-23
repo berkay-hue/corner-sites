@@ -591,11 +591,16 @@ function ekGetir(id){
 }
 function ekSakla(k){return ekKoy(k).then(function(){return true},function(){ek.bellek[k.id]=k;return false})}
 
-function ekTurAd(e){return e.tur==='video'?'Video':e.tur==='belge'?T('PDF karusel','PDF carousel'):T('Karusel','Carousel')}
+/* L7 C7-3 (sözlük §2.9): Karusel (2+ görsel) / Görsel (1) / PDF belge / Video */
+function ekTurAd(e){return e.tur==='video'?'Video':e.tur==='belge'?T('PDF belge','PDF document'):Number(e.sayfa)===1?T('Görsel','Image'):T('Karusel','Carousel')}
+/* cümle öznesi: etikette "PDF belge", cümlede doğal iyelik "PDF belgesi" ("PDF belgesi gönderiye eklendi.") */
+function ekTurOzne(e){return e.tur==='belge'?T('PDF belgesi','PDF document'):ekTurAd(e)}
+/* tek duyuruya uyarı sayısı: kutu sessiz belirir, ekran okuyucu ekleme duyurusunda kaç uyarı olduğunu duyar */
+function uyariSayMetin(n){return n>0?T(' Göz atman gereken '+n+' uyarı var.',n===1?' There is 1 warning to check.':' There are '+n+' warnings to check.'):''}
 function ekOzet(e){
   var p=[ekTurAd(e)];
   if(e.tur==='video'){var s=SAF.sureMetin(e.sure);if(s)p.push(s)}
-  else if(e.sayfa>0)p.push(e.tur==='belge'?T(e.sayfa+' sayfa',e.sayfa+(e.sayfa===1?' page':' pages')):T(e.sayfa+' görsel',e.sayfa+(e.sayfa===1?' image':' images')));
+  else if(e.sayfa>0&&!(e.tur==='karusel'&&e.sayfa===1))p.push(e.tur==='belge'?T(e.sayfa+' sayfa',e.sayfa+(e.sayfa===1?' page':' pages')):T(e.sayfa+' görsel',e.sayfa+(e.sayfa===1?' image':' images')));
   if(e.en>0&&e.boy>0)p.push(e.en+'×'+e.boy);
   var b=SAF.boyutMetin(e.boyut,EN);if(b)p.push(b);
   return p.join(' · ');
@@ -603,14 +608,22 @@ function ekOzet(e){
 function ekBasvuruYap(k){return SAF.ekBasvuru({id:k.id,tur:k.tur,ad:k.ad,mime:k.mime,boyut:k.boyut,sure:k.sure,sayfa:k.tur==='karusel'?k.kareler.length:k.sayfa,en:k.en,boy:k.boy,kaynak:k.kaynak})}
 /* LinkedIn sınırları: yol gösterici uyarılar (API ile doğrulanmış değil; LinkedIn değiştirebilir) */
 var KURAL={
-  'video-webm':T('Bu video WebM biçiminde; LinkedIn genelde MP4 ister. Yüklenmezse videoyu MP4 olarak yeniden indir ya da dönüştür.','This video is WebM; LinkedIn usually expects MP4. If it won’t upload, download it again as MP4 or convert it.'),
+  'video-webm':T('WebM: LinkedIn MP4 ister. Otomatik paylaşımda bu video gitmez, yalnız metin gider.','WebM: LinkedIn expects MP4. With auto-post this video isn’t sent; only the text goes.'),
   'video-buyuk':T('Video oldukça büyük. LinkedIn çok büyük videoları kabul etmeyebilir; yüklenmezse kısalt ya da sıkıştır.','This video is quite large. LinkedIn may not accept very large videos; if it won’t upload, shorten or compress it.'),
   'video-kisa':T('Video 3 saniyeden kısa; LinkedIn çok kısa videoları kabul etmeyebilir.','The video is under 3 seconds; LinkedIn may not accept very short videos.'),
   'video-uzun':T('Video 30 dakikadan uzun; LinkedIn’e yüklerken sorun çıkabilir.','The video is over 30 minutes; uploading it to LinkedIn may fail.'),
   'belge-buyuk':T('Dosya 100 MB’tan büyük; LinkedIn belge olarak kabul etmeyebilir.','The file is over 100 MB; LinkedIn may not accept it as a document.'),
-  'belge-sayfa':T('300’den fazla sayfa var; LinkedIn belgelerde genelde 300 sayfaya kadar izin verir.','There are more than 300 pages; LinkedIn usually allows up to 300 pages in a document.'),
-  'karusel-tek':T('Tek görsel var; LinkedIn’de karusel yerine tek görselli gönderi olarak görünür.','There is only one image; on LinkedIn it will appear as a single-image post, not a carousel.')
+  'belge-sayfa':T('300’den fazla sayfa var; LinkedIn belgelerde genelde 300 sayfaya kadar izin verir.','There are more than 300 pages; LinkedIn usually allows up to 300 pages in a document.')
+  /* 'karusel-tek' gösterilmez (L7 C7-3): tür adı zaten "Görsel" diyor; kod SAF.ekKural'da kalır */
 };
+/* L7 C7-5: rehber uyarıları tek ck-uyari--uyari kutusunda (kırmızı değil, engellemez); birden çoksa liste. Rol yok: ek çizilirken
+   kendiliğinden belirir, ekleme duyurusu ayrıca yapılır (tek duyuru). */
+function kuralSatir(e){return SAF.ekKural(e).map(function(k){return KURAL[k]}).filter(Boolean)}
+function uyariKutu(satirlar){if(!satirlar||!satirlar.length)return null;
+  var k=el('div','ck-uyari ck-uyari--uyari li-ek-uyari'),g=el('div','ck-uyari__govde');
+  if(satirlar.length===1)g.appendChild(el('p','ck-uyari__metin',satirlar[0]));
+  else{var ul=el('ul','ck-uyari__metin li-ek-uyari-liste');satirlar.forEach(function(x){ul.appendChild(el('li',null,x))});g.appendChild(ul)}
+  k.appendChild(g);return k}
 
 /* önizleme: LinkedIn kartının içinde, metnin altında */
 function ekUrl(b){var u=URL.createObjectURL(b);ek.url.push(u);return u}
@@ -620,7 +633,6 @@ function ekYaz(odak){kopruYenile();
   var ekli=st.ek[st.i]||null,no=++ek.no,ic=alt.contains(d.activeElement)||alan.contains(d.activeElement);
   ekUrlBirak();alan.textContent='';alt.textContent='';alan.hidden=!ekli;alt.hidden=!ekli;alan.removeAttribute('aria-busy');
   if(pn)pn.classList.toggle('li-ek-var',!!ekli);
-  if(ekle){var y=$('span',ekle);if(y)y.textContent=ekli?T('Medyayı değiştir','Replace media'):T('Medya ekle','Add media')}
   if(!ekli){ek.karId=null;if(ic&&ekle)ekle.focus();return}
   alan.setAttribute('aria-busy','true');alan.appendChild(el('span','isk li-gorsel-isk'));alt.appendChild(el('p','li-ek-bilgi',T('Medya yükleniyor…','Loading media…')));
   ekGetir(ekli.id).then(function(k){
@@ -639,7 +651,7 @@ function ekCiz(e,k,alan,alt){
     var vk=el('div','li-ek-video'),su=SAF.sureMetin(e.sure);
     v.src=ekUrl(k.dosya)+'#t=0.1';vk.appendChild(v);if(su)vk.appendChild(el('span','li-ek-sure',su));alan.appendChild(vk);
   }else if(e.tur==='karusel')alan.appendChild(ekKarusel(e,k));
-  else alan.appendChild(ekKutucuk('belge',T('PDF belgesi','PDF document'),T('LinkedIn’de “belge” olarak eklenir; sayfalar karusel gibi kaydırılır.','Added as a “document” on LinkedIn; the pages swipe like a carousel.')));
+  else alan.appendChild(ekKutucuk('belge',T('PDF belge','PDF document'),T('LinkedIn’de “belge” olarak eklenir; sayfalar karusel gibi kaydırılır.','Added as a “document” on LinkedIn; the pages swipe like a carousel.')));
   alan.appendChild(ekCubuk(e));ekAltYaz(e,alt,false,k);
 }
 function ekOk(yon){var b=el('button','li-ek-ok');b.type='button';b.setAttribute('data-ek-yon',String(yon));b.setAttribute('aria-label',yon<0?T('Önceki görsel','Previous image'):T('Sonraki görsel','Next image'));b.appendChild(eIkon(yon<0?'sol':'sag'));return b}
@@ -678,14 +690,14 @@ function ekKutucuk(ikonAd,ad,altYazi,yok){
 function ekAltYaz(e,alt,yok,k){
   if(yok)alt.appendChild(el('p','not not-uyari',T('Eklediğin medya bu tarayıcıda artık yok (3 günlük saklama doldu, tarayıcı verisi temizlendi ya da başka bir cihazdasın). Dosyan cihazında duruyorsa yeniden ekle.','The media you attached is no longer in this browser (the 3-day storage ran out, browser data was cleared, or you are on another device). If you still have the file, attach it again.')));
   else{
-    if(k&&k.sessiz)alt.appendChild(el('p','not not-uyari',T('Bu video sessiz kaydedildi: tarayıcı seslendirmeyi kayda almadı. Sesli olması için Video sayfasında önizlemeyi bir kez oynatıp yeniden oluştur.','This video was recorded without sound: the browser didn’t capture the voiceover. For sound, play the preview once on the Video page and create it again.')));
-    SAF.ekKural(e).forEach(function(kod){if(KURAL[kod])alt.appendChild(el('p','not not-uyari',KURAL[kod]))});
+    var u=k&&k.sessiz?[T('Bu video sessiz kaydedildi: tarayıcı seslendirmeyi kayda almadı. Sesli olması için Video sayfasında önizlemeyi bir kez oynatıp yeniden oluştur.','This video was recorded without sound: the browser didn’t capture the voiceover. For sound, play the preview once on the Video page and create it again.')]:[];
+    var uk=uyariKutu(u.concat(kuralSatir(e)));if(uk)alt.appendChild(uk);
     alt.appendChild(el('p','li-ek-bilgi',T('Dosya bu tarayıcıda saklanır; LinkedIn’e kendiliğinden gitmez. Metni kopyala, dosyayı indir ve LinkedIn’de gönderine ekle.','The file stays in this browser; it is not sent to LinkedIn. Copy the text, download the file and add it to your post on LinkedIn.')));
   }
   var a=el('div','li-ek-arac');
   if(!yok)a.appendChild(eBtn('indir',e.tur==='video'?T('Videoyu indir','Download video'):e.tur==='karusel'&&e.sayfa>1?T('PDF olarak indir','Download as PDF'):e.tur==='karusel'?T('Görseli indir','Download image'):T('PDF’i indir','Download PDF')));
   a.appendChild(eBtn('degis',yok?T('Yeniden ekle','Attach again'):T('Değiştir','Replace')));
-  a.appendChild(eBtn('kaldir',T('Kaldır','Remove'),'btn-hafif li-ek-kaldir'));
+  a.appendChild(eBtn('kaldir',T('Kaldır','Remove'),'btn-cizgi li-ek-kaldir'));
   alt.appendChild(a);
 }
 function ekYokCiz(e,alan,alt){alan.appendChild(ekKutucuk(e.tur==='video'?'video':e.tur==='belge'?'belge':'karusel',e.ad||ekTurAd(e),T('Dosya bu tarayıcıda bulunamadı.','The file wasn’t found in this browser.'),true));ekAltYaz(e,alt,true,null)}
@@ -880,7 +892,7 @@ function ekBagla(k,n){
   n=n==null?st.i:n;var b=ekBasvuruYap(k);
   if(!b||!st.ds[n])return false;
   st.ek[n]=b;ekKalici(n);S.sonGuncelle();ekDlgKapat();sekmeYaz();if(n===st.i)ekYaz(true);
-  var m=T(ekTurAd(b)+' gönderiye eklendi. Dosya bu tarayıcıda durur; LinkedIn’e sen eklersin.',ekTurAd(b)+' attached to the post. The file stays in this browser; you add it on LinkedIn yourself.');
+  var m=T(ekTurOzne(b)+' gönderiye eklendi. Dosya bu tarayıcıda durur; LinkedIn’e sen eklersin.',ekTurOzne(b)+' attached to the post. The file stays in this browser; you add it on LinkedIn yourself.')+uyariSayMetin((k&&k.sessiz?1:0)+kuralSatir(b).length);
   not(m,'ok');S.durum(m);return true;
 }
 function ekKaldir(){
@@ -932,8 +944,10 @@ function ekOlustur(mod){
 function ekKur(){
   var dl=$('#li-ek-dlg'),ekle=$('#li-ek-ekle'),alt=$('#li-ek-alt'),gb=$('#li-gorsel'),vb=$('#li-video'),geri=$('#li-geri');
   if(ekle)ekle.addEventListener('click',ekDlgAc);
-  if(gb)gb.addEventListener('click',function(){ekOlustur('gorsel')});
-  if(vb)vb.addEventListener('click',function(){ekOlustur('video')});
+  /* kit paneli odağı geri vermeden kapanır: önce tetikleyiciye odak (Ton menüsü gibi), metin boşsa odak BODY'ye düşmez */
+  var md=$('#li-md-ac');
+  if(gb)gb.addEventListener('click',function(){if(md)md.focus();ekOlustur('gorsel')});
+  if(vb)vb.addEventListener('click',function(){if(md)md.focus();ekOlustur('video')});
   if(alt)alt.addEventListener('click',function(ev){
     var b=ev.target.closest('[data-ek]');if(!b||!alt.contains(b))return;var ne=b.getAttribute('data-ek');
     if(ne==='indir')ekIndir(b);else if(ne==='degis')ekDlgAc();else if(ne==='kaldir')ekKaldir();
@@ -1039,12 +1053,12 @@ function mkOge(k){
   li.appendChild(b);return li;
 }
 function mkListeYaz(){
-  var ul=$('#li-mk-liste'),bos=$('#li-mk-bos');if(!ul)return;var no=++mk.lno;
+  var ul=$('#li-mk-liste'),bos=$('#li-mk-bos'),yol=$('#li-mk-yol');if(!ul)return;var no=++mk.lno;
   ekListe().then(function(a){
     if(no!==mk.lno)return;
     var ic=ul.contains(d.activeElement),odakId=ic&&d.activeElement.getAttribute('data-mk-id');
     mkBirak(mk.url);ul.textContent='';a.forEach(function(k){ul.appendChild(mkOge(k))});
-    ul.hidden=!a.length;if(bos)bos.hidden=!!a.length;
+    ul.hidden=!a.length;if(bos)bos.hidden=!!a.length;if(yol)yol.hidden=!!a.length;
     if(odakId){var o=ul.querySelector('[data-mk-id="'+odakId+'"]');if(o)o.focus()}
     if(mk.id&&!a.some(function(k){return k.id===mk.id})){mkSecimBirak();mkNot(T('Seçtiğin medya bu tarayıcıda artık yok (3 günlük saklama doldu ya da tarayıcı verisi temizlendi). Listeden başka bir medya seç ya da dosya yükle.','The media you picked is no longer in this browser (the 3-day storage ran out or browser data was cleared). Pick another item or upload a file.'),'uyari')}
   });
@@ -1061,8 +1075,8 @@ function mkSeciliYaz(k){
   y.appendChild(el('b',null,ad));
   y.appendChild(el('span',null,SAF.ekEtiket(e,EN)+(tr?' · '+tr:'')));
   sat.appendChild(y);s.appendChild(sat);
-  SAF.ekKural(e).forEach(function(kod){if(KURAL[kod])s.appendChild(el('p','not not-uyari',KURAL[kod]))});
-  var dg=el('button','btn btn-cizgi btn-kucuk'),kl=el('button','btn btn-hafif btn-kucuk li-ek-kaldir');
+  var uk=uyariKutu(kuralSatir(e));if(uk)s.appendChild(uk);
+  var dg=el('button','btn btn-cizgi btn-kucuk'),kl=el('button','btn btn-cizgi btn-kucuk li-ek-kaldir');
   dg.type='button';dg.setAttribute('data-mk','degis');dg.appendChild(eIkon('degis'));dg.appendChild(el('span',null,T('Değiştir','Replace')));
   kl.type='button';kl.setAttribute('data-mk','kaldir');kl.appendChild(eIkon('kaldir'));kl.appendChild(el('span',null,T('Kaldır','Remove')));
   a.appendChild(dg);a.appendChild(kl);s.appendChild(a);
@@ -1077,8 +1091,9 @@ function mkSec(k,ekMetin,odak){
   var m,tur='ok';
   if(st.ds[st.i]){
     st.ek[st.i]=SAF.ekBasvuru(b);ekKalici(st.i);S.sonGuncelle();sekmeYaz();ekYaz(false);
-    m=T(ekTurAd(b)+' seçildi ve açık taslağın önizlemesine eklendi.',ekTurAd(b)+' selected and added to the open draft’s preview.');
-  }else m=T(ekTurAd(b)+' seçildi. Taslak oluşunca gönderiye eklenir.',ekTurAd(b)+' selected. It is attached to the post when the draft is ready.');
+    m=T(ekTurOzne(b)+' seçildi ve açık taslağın önizlemesine eklendi.',ekTurOzne(b)+' selected and added to the open draft’s preview.');
+  }else m=T(ekTurOzne(b)+' seçildi. Taslak oluşunca gönderiye eklenir.',ekTurOzne(b)+' selected. It is attached to the post when the draft is ready.');
+  m+=uyariSayMetin(kuralSatir(b).length);
   if(ekMetin){m+=' '+ekMetin;tur='uyari'}
   mkNot(m,tur);S.durum(m);
   if(odak){var dg=$('#li-mk-secili [data-mk="degis"]');if(dg)dg.focus()}
@@ -1152,11 +1167,12 @@ function mkKur(){
   if(SAF.ekIdGecerli(id))ekGetir(id).then(function(k){if(k&&!mk.id){mk.id=k.id;mk.b=ekBasvuruYap(k);mkSeciliYaz(k);mkIsaretle()}else if(!k)S.depo(MK_ID,null)});
   else if(id)S.depo(MK_ID,null);
   p.addEventListener('click',function(ev){
-    var b=ev.target.closest?ev.target.closest('button'):null;if(!b||!p.contains(b))return;
+    var b=ev.target.closest?ev.target.closest('button,a[data-mk-olustur]'):null;if(!b||!p.contains(b))return;
+    /* A3-1: oluşturma yolları bağlantı; değiştirici tuşla (yeni sekme) tarayıcıya bırakılır, sayfa konuyu taşımadan açılır */
+    if(b.tagName==='A'){if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||ev.button)return;ev.preventDefault();mkOlustur(b.getAttribute('data-mk-olustur')==='video'?'video':'gorsel');return}
     if(b.hasAttribute('data-mk-id'))mkTik(b);
     else if(b.getAttribute('data-mk')==='kaldir')mkKaldir();
     else if(b.getAttribute('data-mk')==='degis')mkDegis();
-    else if(b.hasAttribute('data-mk-olustur'))mkOlustur(b.getAttribute('data-mk-olustur')==='video'?'video':'gorsel');
     else if(b.id==='li-mk-birak'){if(ek.mesgul)return;var i=$('#li-mk-dosya');if(i){i.value='';i.click()}}
   });
   var inp=$('#li-mk-dosya'),kb=$('#li-mk-birak');
