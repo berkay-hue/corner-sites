@@ -5,7 +5,9 @@
 //   A 8.2: geçerli dışa aktarımda yapışkan çubuk "Paylaş" (ikincil, kartı açar) + "Videoyu indir" (birincil); düzenleme (bayat) ya da yeni
 //          dışa aktarım çubuğu "Videoyu dışa aktar"a döndürür. Sonuçtaki "Videoyu indir" ikincil (sayfada tek amber).
 //   A 8.3: kartta tek açıklama cümlesi; hesap bağlama satırı yalnız hesap bağlı değilken (GET /app/connections).
-// ?v: aivideo.js f69, aivideo.css f49, aivideo-arayuz.js f19, aivideo-paylas.js f1 (yeni).
+// İnceleme (AX6): 1 dar çubuk sarar, 2 Klibi değiştir dosyayı eskitir, 3 Editör'e aktarımda odak sonuçta, 4 yayın kartı yol seçilince kurulur,
+//   5 bayat kartın cümlesini de değiştirir, 7 sekmeye dönünce hesap satırı yeniden kurulur, 9 bileşen yoksa yollar aria-disabled.
+// ?v: aivideo.js f70, aivideo.css f50, aivideo-arayuz.js f20, aivideo-paylas.js f2 (yeni).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,7 +69,7 @@ test('A 8.1 bölüm: JS kurar; kimlikler ve gizli başlangıç; HTML iskeleti ik
   assert.equal(PS.kur({ d: belge(), w: {}, EN: true }).kok.children[0].textContent, 'Share or schedule');
   for (const [ad, H] of [['tr', TR], ['en', EN]]) {
     assert.ok(!H.includes('av-paylas'), ad + ': bölüm HTML’de değil');
-    const p = H.indexOf('<script src="/assets/aivideo-paylas.js?v=f1" defer></script>\n<script src="/assets/aivideo.js?v=f69" defer></script>');
+    const p = H.indexOf('<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f70" defer></script>');
     assert.ok(p > 0, ad + ': paylas aivideo.js’in hemen önünde');
     assert.ok(H.indexOf('/assets/studyo-kurgu-yayin.js?v=') < p, ad + ': SmcYayin önce');
     assert.equal(H.split('aivideo-paylas.js').length - 1, 1, ad);
@@ -128,22 +130,68 @@ test('A 8.3 hesap satırı: oturum yoksa giriş (yeni sekme); hesap bağlıysa y
   assert.equal(PS.bagliMi(null), null); assert.equal(PS.bagliMi({ connections: [{ platform: 'youtube', status: 'error' }] }), false); assert.equal(PS.bagliMi({ connections: [{ platform: 'youtube', status: 'connected' }] }), true);
 });
 
-test('A 8.1 video: "Videon hazır" tek cümle, indir bağlantısı grubun ilk öğesi; bileşen yoksa uyarı kartta; git() kartı görünür alana alır ve başlığa odaklanır', async () => {
+test('A 8.1 video: "Videon hazır" tek cümle, indir bağlantısı grubun ilk öğesi; yayın kartı ilk yol seçiminde kurulur (inceleme 4); bileşen yoksa uyarı kartta; git() kartı görünür alana alır ve başlığa odaklanır', async () => {
   const { PY, dis, sec, d } = kur({ yanit: ['youtube'] });
   PY.hazir(dis); PY.isliyor();
-  let kapandi = 0; const yolS = [];
-  PY.video({ url: 'blob:v1', ad: 'rapor.mp4', kur: (host) => Promise.resolve({ yol: (y) => yolS.push(y), kapat: () => kapandi++, host }) });
+  let kapandi = 0, kuruldu = 0; const yolS = [];
+  PY.video({ url: 'blob:v1', ad: 'rapor.mp4', kur: (host) => { kuruldu++; return Promise.resolve({ yol: (y) => yolS.push(y), kapat: () => kapandi++, host }); } });
   await bekle(); await bekle();
   assert.equal(PY.kok.children[1].textContent, 'Videon hazır: indir, şimdi yayınla ya da 6 güne kadar planla.');
+  assert.equal(kuruldu, 0, 'yol seçilmeden yayın kartı (kanallar, açıklama, Yayınla) kurulmaz: önizlemenin altı kısa kalır');
   const g = sec((x) => x.getAttribute('role') === 'group')[0];
   assert.equal(g.children[0].tagName, 'A'); assert.equal(g.children[0].href, 'blob:v1'); assert.equal(g.children[0].download, 'rapor.mp4'); assert.equal(g.children[0].textContent, 'Videoyu indir');
-  g.children[1].click(); assert.deepEqual(yolS, ['hemen'], 'yollar yayın kartına gider');
+  g.children[1].click(); g.children[2].click();
+  assert.equal(sec((x) => x.textContent === 'Paylaşım kartı hazırlanıyor…').length, 1, 'kurulurken tek bekleme cümlesi');
+  await bekle(); await bekle(); await bekle();
+  assert.equal(kuruldu, 1, 'kart bir kez kurulur'); assert.deepEqual(yolS, ['plan'], 'kurulurken son seçilen yol açılır');
+  g.children[3].click(); assert.deepEqual(yolS, ['plan', 'hizli'], 'kart varken yol doğrudan karta gider');
   assert.equal(sec((x) => x.textContent === 'Paylaşım kartı hazırlanıyor…').length, 0, 'kart gelince bekleme cümlesi kalkar');
+  assert.equal(sec((x) => x.className === 'ipucu av-py-bag')[0], PY.kok.children[2].children[PY.kok.children[2].children.length - 1], 'hesap satırı kartın sonunda kalır');
   PY.git();
   assert.deepEqual(PY.kok.kaydi, { block: 'start', behavior: 'auto' }); assert.equal(d.activeElement, PY.kok.children[0], 'odak kart başlığında');
   const o = kur(); o.PY.hazir(o.dis); o.PY.video({ url: 'blob:v2', ad: 'x.mp4', kur: null }); await bekle(); await bekle();
-  assert.equal(o.sec((x) => x.className === 'not not-uyari')[0].textContent, 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.');
+  const u = o.sec((x) => x.className === 'not not-uyari')[0];
+  assert.equal(u.textContent, 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.');
+  const og = o.sec((x) => x.getAttribute('role') === 'group')[0];
+  assert.ok(og.children.slice(1).every((b) => b.getAttribute('aria-disabled') === 'true' && b.getAttribute('aria-describedby') === u.id), 'inceleme 9: üç yol devre dışı görünür, nedeni okunur');
+  assert.equal(og.children[0].hasAttribute('aria-disabled'), false, 'indirme açık');
   o.PY.bos(); assert.equal(o.PY.kok.hidden, true); assert.equal(o.PY.kok.children[2].children.length, 0);
+  // kur null dönerse (ör. dışa aktarım değişti) ilk yolda uyarı + devre dışı
+  const n = kur(); n.PY.hazir(n.dis); n.PY.video({ url: 'blob:v3', ad: 'y.mp4', kur: () => Promise.resolve(null) });
+  const ng = n.sec((x) => x.getAttribute('role') === 'group')[0]; ng.children[1].click(); await bekle(); await bekle(); await bekle();
+  assert.equal(n.sec((x) => x.className === 'not not-uyari').length, 1); assert.equal(ng.children[1].getAttribute('aria-disabled'), 'true');
+  ng.children[2].click(); await bekle(); assert.equal(n.sec((x) => x.className === 'not not-uyari').length, 1, 'tekrar tıklama uyarı çoğaltmaz');
+});
+
+test('inceleme 5: video gösterilirken düzenleme → kartın cümlesi uyarır, yollar ona bağlanır; dışa aktarım sırasında düzenleme olduysa video baştan bu cümleyle gelir', () => {
+  const ESKI = 'Son değişikliklerin bu videoda yok; güncel hâli için videoyu yeniden dışa aktar.';
+  const { PY, dis, sec, cb } = kur(); PY.cubuk(cb);
+  PY.hazir(dis); PY.bayat(); assert.equal(PY.kok.children[1].textContent, 'İndir, şimdi yayınla ya da 6 güne kadar planla; önce video bu cihazda hazırlanır.', 'video yokken cümle değişmez');
+  PY.isliyor(); PY.video({ url: 'blob:a', ad: 'a.mp4', kur: null });
+  const ac = PY.kok.children[1], g = () => sec((x) => x.getAttribute('role') === 'group')[0];
+  assert.equal(ac.textContent, 'Videon hazır: indir, şimdi yayınla ya da 6 güne kadar planla.'); assert.equal(g().hasAttribute('aria-describedby'), false);
+  PY.bayat(); assert.equal(ac.textContent, ESKI); assert.equal(g().getAttribute('aria-describedby'), ac.id); assert.equal(ac.id, 'av-paylas-acik');
+  PY.hazir(dis); assert.notEqual(ac.textContent, ESKI, 'yeni dışa aktarım hazırlığında cümle sıfırlanır');
+  PY.isliyor(); PY.bayat(); PY.video({ url: 'blob:b', ad: 'b.mp4', kur: null });
+  assert.equal(ac.textContent, ESKI, 'çubuk indirmeye geçmedi, kart da "hazır" demez');
+  const E = kur({ EN: true }); E.PY.hazir(E.dis); E.PY.isliyor(); E.PY.video({ url: 'blob:e', ad: 'e.mp4', kur: null }); E.PY.bayat();
+  assert.equal(E.PY.kok.children[1].textContent, 'Your latest changes are not in this video; export it again to get the current version.');
+});
+
+test('inceleme 7: oturumsuz giriş satırı, yeni sekmede giriş yapılıp dönülünce aynı yerde hesap satırına döner (bağlıysa gizli)', async () => {
+  let jet = null;
+  const d = belge(), w = { fetch: () => Promise.resolve({ ok: true, json: async () => ({ connections: [] }) }) };
+  const PY = PS.kur({ d, w, EN: false, AZ: true, jeton: () => jet, api: 'https://api.test' }); d.body.appendChild(PY.kok);
+  const dis = d.createElement('button'); PY.hazir(dis);
+  const satir = () => PY.kok.hepsi((x) => x.className === 'ipucu av-py-bag');
+  assert.ok(satir()[0].textContent.startsWith('Yayınlamak ve planlamak için giriş yap'));
+  jet = 'tok'; d.on.visibilitychange.forEach((f) => f()); await bekle(); await bekle();
+  assert.equal(satir().length, 1, 'satır çoğalmaz');
+  assert.ok(satir()[0].textContent.startsWith('Otomatik paylaşım ve planlama için'), 'giriş satırı kalktı');
+  assert.equal(satir()[0].hidden, false, 'hesap bağlı değil: görünür');
+  const dr = PY.kok.children[2]; assert.equal(dr.children[dr.children.length - 1], satir()[0], 'yeri aynı (kartın sonu)');
+  w.fetch = () => Promise.resolve({ ok: true, json: async () => ({ connections: [{ platform: 'instagram', status: 'connected' }] }) });
+  d.on.visibilitychange.forEach((f) => f()); await bekle(); await bekle(); assert.equal(satir()[0].hidden, true);
 });
 
 test('A 8.2 durum: dışa aktarım bitince çubuk indirmeye geçer; sırada düzenleme olduysa geçmez; hazir/bayat çubuğu dışa aktara döndürür; bos çubuğu bırakır', async () => {
@@ -197,7 +245,11 @@ test('A 8.2 bağlantı (aivideo.js): çubuk karta bağlı; düzenleme, ses, logo
   assert.ok(JS.includes("cizKare();kayitZamanla();if(P.kayitDurum)P.kayitDurum.textContent='';logoTaze();bayat()};"), 'logo boyut/konum');
   assert.ok(JS.includes("a=el('a','btn btn-cizgi',T('Videoyu indir','Download video'));a.href=url;a.download=D.dosyaAdi(ad,r.uzanti,anl.film.tohum);e.appendChild(a);"), 'sonuçtaki indir ikincil');
   assert.ok(!/a=el\('a','btn btn-ana',T\('Videoyu indir'/.test(JS));
-  assert.ok(JS.includes('/* AX6 (A 8.1): bitince odak paylaş kartına */if(PY){PY.altan();PY.git()}else a.focus()}'));
+  assert.ok(JS.includes('if(PY)PY.altan();if(PY&&!edaB)PY.git();else a.focus();edaB=false}'), 'bitince odak karta; Editör’e aktarımda sonuçta (inceleme 3)');
+  assert.ok(JS.includes('disa:function(){if(!ab)baslat();edaB=!!ab;return !!ab}}'), 'EDA bayrağı dışa aktarım başladıktan sonra');
+  assert.ok(JS.includes("oynatDur();edaB=false;serbest();if(PY)PY.isliyor();"), 'her dışa aktarımda bayrak sıfırlanır');
+  assert.ok(JS.includes("ka=KA.ac(P,function(){if(P!==kp)return;if(oy&&!oy.cal)cizKare();") && JS.includes('var s=kaI();if(s!==kaS){kaS=s;bayat()}});kaS=kaI();if(ka)on.appendChild(ka)}'), 'Klibi değiştir → çubuk dışa aktara döner; yalnız klip ataması değişince');
+  assert.ok(JS.includes('kaI=function(){return JSON.stringify(P.film.sahneler.map(function(_,i){return [KLa.atif(i),KLa.varlik?KLa.varlik(i):null]}))}'), 'imza: sahne başına Pexels atfı ya da kütüphane varlığı');
   const yk = JS.slice(JS.indexOf('function yayinKur('), JS.indexOf('function kapat(){sira++'));
   assert.ok(!yk.includes('PY.git()') && !yk.includes('sayfanın altında') && !yk.includes('av-disa-yayin'), 'yönlendirme satırları kalktı');
   assert.ok(yk.includes("aiEtiketi:true") && yk.includes("kaynak:'aivideo'") && yk.includes('kullaniciMuzik:s===\'dosya\''), 'yayın kartı içeriği aynen');
@@ -210,21 +262,22 @@ test('satır bütçesi, güvenlik ve CSS: aivideo.js ≤889 ve AX4’ten kısa; 
   assert.ok(n <= 889, 'aivideo.js satır sınırı'); assert.ok(n < 840, 'PY taşındı: net satır azaldı (AX4 sonrası 840)');
   assert.doesNotThrow(() => new Function(SRC));
   assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|\.style\.|cssText|setAttribute\('style'/.test(SRC), 'HTML dizesi / satır içi stil yok');
-  assert.match(SRC, /^\/\* aivideo-paylas\.js\?v=f1 /);
+  assert.match(SRC, /^\/\* aivideo-paylas\.js\?v=f2 /);
   assert.ok(!/kilitliMi|AIVIDEO_F18|viral|kredi|fiyat/i.test(SRC.replace(/\/\*[\s\S]*?\*\//g, '')), 'Viral bayrağı, kilit, kredi, fiyat yok');
   const i = CSS.indexOf('/* ---------- AX6 (YOL av2ux');
   assert.ok(i > 0 && CSS.indexOf('/* ----------', i + 10) < 0, 'AX6 bölümü dosyanın son bölümü');
   const blok = CSS.slice(i);
   assert.ok(blok.includes('.av-duzen>.av-paylas{max-width:none;margin:0}'), '1280: kart ızgara genişliğinde, önünde boşluk yok');
   assert.ok(blok.includes('.av-py-bag[hidden]{display:none}'));
+  assert.ok(blok.includes('@media (max-width:640px){\n  .av-cubuk:has(>.av-cubuk-indir:not([hidden])){flex-wrap:wrap}\n  .av-cubuk:has(>.av-cubuk-indir:not([hidden]))>.av-cubuk-durum:not(:empty){flex:1 1 100%}\n}'), 'inceleme 1: dar ekranda indirme kipinde durum ayrı satır');
   assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|z-index|!important/i.test(blok.replace(/\/\*[\s\S]*?\*\//g, '')));
   assert.ok(CSS.includes('#icerik[data-av-sekme="viral-pro"] .av-paylas{display:none}'), 'Viral Pro sekmesinde kart gizli (korunur)');
   assert.ok(!CSS.includes('.av-disa-yayin') && !CSS.includes('av-yy-ac') && !CSS.includes('av-py-not') && !CSS.includes('margin-top:var(--s5);justify-items:stretch'), 'eski yönlendirme ve sayfa altı kuralları kalktı');
 });
 
-test('?v: aivideo.js f69, aivideo.css f49, aivideo-arayuz.js f19, aivideo-paylas.js f1 (TR + EN); eski ?v yok', () => {
+test('?v: aivideo.js f70, aivideo.css f50, aivideo-arayuz.js f20, aivideo-paylas.js f2 (TR + EN); eski ?v yok', () => {
   for (const [ad, H] of [['tr', TR], ['en', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f69"', '/assets/aivideo.css?v=f49"', '/assets/aivideo-arayuz.js?v=f19"', '/assets/aivideo-paylas.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, ad + ' ' + s);
-    for (const e of ['aivideo.js?v=f68"', 'aivideo.css?v=f48"', 'aivideo-arayuz.js?v=f18"']) assert.ok(!H.includes(e), ad + ' ' + e);
+    for (const s of ['/assets/aivideo.js?v=f70"', '/assets/aivideo.css?v=f50"', '/assets/aivideo-arayuz.js?v=f20"', '/assets/aivideo-paylas.js?v=f2"']) assert.equal(H.split(s).length - 1, 1, ad + ' ' + s);
+    for (const e of ['aivideo.js?v=f68"', 'aivideo.css?v=f48"', 'aivideo-arayuz.js?v=f18"', 'aivideo.js?v=f69"', 'aivideo.css?v=f49"', 'aivideo-arayuz.js?v=f19"', 'aivideo-paylas.js?v=f1"']) assert.ok(!H.includes(e), ad + ' ' + e);
   }
 });

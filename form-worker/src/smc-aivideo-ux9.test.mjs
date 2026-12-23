@@ -168,7 +168,7 @@ test('inceleme 1/2/4: iş sürerken başka sekmeye geçilse de sonuç Dışa akt
   doc.activeElement = null;
   assert.equal(S.ac(son), true); assert.equal(S.secili(), 'disa', 'bitince sonuç ve "Videoyu indir" görünür sekmede');
   assert.equal(doc.activeElement, null, 'ac odak çalmaz (odağı sonuc() verir)');
-  assert.ok(JS.includes("son.appendChild(e);yayinKur(r,s,anl);/* UX 9 inceleme 1: iş sürerken başka sekmeye geçildiyse sonuç ve \"Videoyu indir\" görünür olsun */if(P.sk)P.sk.ac(son);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');/* AX6 (A 8.1): bitince odak paylaş kartına */if(PY){PY.altan();PY.git()}else a.focus()}"),
+  assert.ok(JS.includes("son.appendChild(e);yayinKur(r,s,anl);/* UX 9 inceleme 1: iş sürerken başka sekmeye geçildiyse sonuç ve \"Videoyu indir\" görünür olsun */if(P.sk)P.sk.ac(son);notYaz('not not-ok',T('Video hazır: ','Video ready: ')+bil+'.');/* AX6 (A 8.1): bitince odak paylaş kartına; inceleme 3: \"Editör’de düzenle\" başlattıysa odak sonuçta (Kütüphane yüklemesi bu sekmede) */if(PY)PY.altan();if(PY&&!edaB)PY.git();else a.focus();edaB=false}"),
     'sekme açıldıktan sonra odak paylaş kartına (AX6; modül yoksa indirme bağlantısına)');
   assert.ok(JS.includes("duz.appendChild(cb.kok);/* UX 9 inceleme 2:") && JS.includes("*/if(dp.hata&&P.sk)P.sk.sec('disa');"),
     'bileşen yoksa hata metni görünür: Dışa aktar sekmesi açık başlar');
@@ -271,9 +271,9 @@ test('CSS UX bölüm 9: dosya sonunda; sekme paneli, sekme adıyla aynı başlı
 test('?v: ayar-sekme f2 sahne-kart ile aivideo.js f64 arasında, ayrinti f4, aivideo.css f46; eski ?v yok (TR+EN)', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f1" defer></script>\n<script src="/assets/aivideo.js?v=f69" defer></script>'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f70" defer></script>'), f);
     assert.ok(H.includes('<script src="/assets/aivideo-ayrinti.js?v=f4" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f49">'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">'), f);
     assert.equal((H.match(/aivideo-ayar-sekme\.js/g) || []).length, 1, f);
     for (const e of ['aivideo.js?v=f62"', 'aivideo.js?v=f63"', 'aivideo.css?v=f44"', 'aivideo.css?v=f45"', 'aivideo-ayrinti.js?v=f2"', 'aivideo-ayrinti.js?v=f3"', 'aivideo-ayar-sekme.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }

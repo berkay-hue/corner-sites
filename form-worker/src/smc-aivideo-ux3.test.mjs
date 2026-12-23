@@ -263,9 +263,9 @@ test('?v: aivideo-ayrinti f2 (puan → ayrinti → brif → … → aivideo.js f
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
     assert.ok(H.includes('<script src="/assets/aivideo-puan.js?v=f9" defer></script>\n<script src="/assets/aivideo-ayrinti.js?v=f4" defer></script>\n<script src="/assets/aivideo-brif.js?v=f5" defer></script>'), f);
-    assert.ok(H.indexOf('aivideo-ayrinti.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f69'), 'aivideo.js öncesi');
+    assert.ok(H.indexOf('aivideo-ayrinti.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f70'), 'aivideo.js öncesi');
     assert.equal((H.match(/aivideo-ayrinti\.js/g) || []).length, 1);
-    assert.ok(H.includes('/assets/aivideo.css?v=f49"') && H.includes('/assets/aivideo-viral.js?v=f8"'));
+    assert.ok(H.includes('/assets/aivideo.css?v=f50"') && H.includes('/assets/aivideo-viral.js?v=f8"'));
     for (const e of ['aivideo.js?v=f59', 'aivideo.css?v=f41', 'aivideo-ayrinti.js?v=f1"', 'aivideo-viral.js?v=f7"', 'aivideo-brif.js?v=f4"']) assert.ok(!H.includes(e), f + ' ' + e);
   }
   assert.match(SRC, /^\/\* aivideo-ayrinti\.js\?v=f4 /);

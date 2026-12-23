@@ -182,7 +182,7 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f49', 'aivideo.js': 'f69', 'studyo.css': 'f23', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f19', 'ust-hesap.js': 'f25' });
+    }, { 'aivideo.css': 'f50', 'aivideo.js': 'f70', 'studyo.css': 'f23', 'studyo-kabuk.js': 'f23', 'hak-cip.js': 'f19', 'ust-hesap.js': 'f25' });
     const sira = ['/assets/hak-cip.js?v=f19" defer', '/assets/studyo-kabuk.js?v=f23" defer', '/assets/ust-hesap.js?v=f25" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f11" defer', '/assets/aivideo-klip.js?v=f7" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
@@ -190,7 +190,7 @@ for (const dil of ['tr', 'en']) {
       '/assets/aivideo-paket/minimal.js?v=f2" defer', '/assets/aivideo-paket/pop.js?v=f2" defer', '/assets/aivideo-paket/retro.js?v=f2" defer',
       '/assets/aivideo-paket/organik.js?v=f2" defer', '/assets/aivideo-paket/kinetik.js?v=f2" defer',
       '/assets/aivideo-paket/veri.js?v=f2" defer', '/assets/aivideo-paket/kurumsal.js?v=f2" defer', '/assets/aivideo-hareket.js?v=f1" defer', '/assets/aivideo-viral-puan.js?v=f4" defer', '/assets/aivideo-sahne-host.js?v=f15" defer', '/assets/aivideo-motor.js?v=f12" defer', '/assets/aivideo-kompozitor.js?v=f4" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/aivideo-arayuz.js?v=f19" defer', '/assets/aivideo-akis.js?v=f9" defer', '/assets/aivideo-disa.js?v=f13" defer', '/assets/aivideo-kabuk-tekrar.js?v=f1" defer', '/assets/aivideo-ozel.js?v=f14" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/aivideo-puan-etiket.js?v=f1" defer', '/assets/aivideo-puan.js?v=f9" defer', '/assets/aivideo-ayrinti.js?v=f4" defer', '/assets/aivideo-brif.js?v=f5" defer', '/assets/aivideo-klip-arayuz.js?v=f11" defer', '/assets/aivideo-taslak-yaz.js?v=f3" defer', '/assets/aivideo-taslak-liste.js?v=f2" defer', '/assets/aivideo-sahne-kart.js?v=f2" defer', '/assets/aivideo.js?v=f69" defer'].map((s) => H.indexOf(s));
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f5" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/aivideo-arayuz.js?v=f20" defer', '/assets/aivideo-akis.js?v=f9" defer', '/assets/aivideo-disa.js?v=f13" defer', '/assets/aivideo-kabuk-tekrar.js?v=f1" defer', '/assets/aivideo-ozel.js?v=f14" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/aivideo-puan-etiket.js?v=f1" defer', '/assets/aivideo-puan.js?v=f9" defer', '/assets/aivideo-ayrinti.js?v=f4" defer', '/assets/aivideo-brif.js?v=f5" defer', '/assets/aivideo-klip-arayuz.js?v=f11" defer', '/assets/aivideo-taslak-yaz.js?v=f3" defer', '/assets/aivideo-taslak-liste.js?v=f2" defer', '/assets/aivideo-sahne-kart.js?v=f2" defer', '/assets/aivideo.js?v=f70" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((x) => x > 0), 'kırk defer script var (F14: klip + klip-arayuz; F18-1: altyazi; F18-6: platform; F12-7f: kabuk-tekrar)');
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, gorsel-dil (F11b), palet, sema, klip (F14), paket kaydı + 11 paket (F9D2/D3/S), hareket (F10 U2), sahne-host (F11), motor, kompozitör (F10 U3), mux, video-kodla (E1b), ses, seslendir, arayuz, akis (F10 U5), disa, kabuk-tekrar (F12-7f), ozel (F11), kurgu-yayin, puan-etiket + puan (F13-1), brif (F12-6), klip-arayuz (F14), taslak-yaz (E3 taslak), aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
@@ -291,7 +291,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
   test(`${dil} ai-video: "Paylaş veya planla" iskeleti HTML'de yok (AX6: JS kurar), aivideo-paylas.js aivideo.js'ten önce`, () => {
     assert.ok(!H.includes('id="av-paylas"') && !H.includes('av-paylas-durum') && !H.includes('av-paylas-kart'), 'kökün dışındaki bölüm kalktı');
     assert.equal((H.match(/<h1\b/g) || []).length, 1, 'tek h1');
-    assert.ok(H.indexOf('<script src="/assets/aivideo-paylas.js?v=f1" defer></script>') > 0 && H.indexOf('/assets/aivideo-paylas.js?v=') < H.indexOf('/assets/aivideo.js?v='));
+    assert.ok(H.indexOf('<script src="/assets/aivideo-paylas.js?v=f2" defer></script>') > 0 && H.indexOf('/assets/aivideo-paylas.js?v=') < H.indexOf('/assets/aivideo.js?v='));
     assert.ok(H.indexOf('/assets/studyo-kurgu-yayin.js?v=') < H.indexOf('/assets/aivideo-paylas.js?v='), 'yayın kartı (SmcYayin) önce');
   });
 }
@@ -309,7 +309,7 @@ test('aivideo.js + aivideo-paylas.js: PY kartı düzenleyicide yönetir; dışa 
   assert.ok(JS.includes("kaynak:'aivideo',aiEtiketi:true"));
   // üç yol + indir; video düzenleyicide hazırken ayrı "oluştur" adımı yok
   assert.ok(PYS.includes("['hemen','plan','hizli'].forEach("));
-  assert.ok(PYS.includes("yollar(function(x){if(yay&&yay.yol)yay.yol(x)},a)"));
+  assert.ok(PYS.includes("yollar(yolAc,a)") && kes(PYS, 'function yolAc(').includes('if(yay){if(yay.yol)yay.yol(x);return}'), 'yollar yayın kartına (ilk seçimde kurulur: AX6 inceleme 4)');
   assert.ok(!PYS.includes('oluştur ve paylaş') && !PYS.includes('Create and share') && !PYS.includes('henüz oluşturulmadı'), 'oluştur adımı metni yok');
   const hz = kes(PYS, 'hazir:function(');
   assert.ok(hz.includes('yollar(git1,b)') && hz.includes("git1('indir')"), 'hazırda üç yol + indir doğrudan');
@@ -317,12 +317,12 @@ test('aivideo.js + aivideo-paylas.js: PY kartı düzenleyicide yönetir; dışa 
   assert.match(PYS, /if\(dis\.getAttribute\('aria-busy'\)!=='true'\)\{altan=false;sec=null;/, 'başlamazsa seçim düşer');
   const vd = kes(PYS, 'video:function(');
   assert.ok(vd.startsWith('video:function(o){var y=sec;sec=null;temiz();'), 'seçim temizlikten önce alınır');
-  assert.ok(vd.includes("if(y==='indir')a.click()") && vd.includes("else if(y&&y!=='indir'&&k.yol)k.yol(y)"), 'seçilen yol kendiliğinden açılır');
+  assert.ok(vd.includes("if(y==='indir')a.click()") && vd.includes("if(y&&y!=='indir')yolAc(y)"), 'seçilen yol kendiliğinden açılır');
   assert.ok(!kes(PYS, 'function temiz(').includes('sec='), 'temiz seçimi silmez (dışa aktarma başında hazir yeniden çalışır)');
   assert.ok(kes(PYS, 'altan:function(').includes('sec=null'), 'iptal/hata seçimi tüketir');
   assert.ok(JS.includes('var r=IL.yaz(o,asama);if(PY)PY.ilerle(r.y);') && kes(PYS, 'isliyor:function(').includes("el('progress','ck-ilerleme av-ilerleme')"));
   // odak: dışa aktarım bitince karta (A 8.1); hata olunca alttan başlatıldıysa karta, yoksa dışa aktar düğmesine
-  assert.ok(JS.includes("/* AX6 (A 8.1): bitince odak paylaş kartına */if(PY){PY.altan();PY.git()}else a.focus()}"));
+  assert.ok(JS.includes("/* AX6 (A 8.1): bitince odak paylaş kartına; inceleme 3: \"Editör’de düzenle\" başlattıysa odak sonuçta (Kütüphane yüklemesi bu sekmede) */if(PY)PY.altan();if(PY&&!edaB)PY.git();else a.focus();edaB=false}"));
   assert.match(JS, /if\(PY&&PY\.altan\(\)\)PY\.git\(\);else git\.focus\(\)/);
   assert.match(JS, /if\(PY\)\{PY\.altan\(\);PY\.hazir\(git\)\}/, 'iptalde bayrak tüketilir');
   const tz = kes(PYS, 'function temiz(');

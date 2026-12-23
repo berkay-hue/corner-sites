@@ -285,9 +285,9 @@ test('CSS UX bölüm 8: dosya sonunda; birincil sağa yaslı, ≤640 tek satır;
 test('?v: aivideo.js f58, aivideo.css f40, aivideo-arayuz.js f16, aivideo-puan.js f7 (TR + EN); eski sürüm yok; etiket kataloğu f1', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f69"', '/assets/aivideo.css?v=f49"', '/assets/aivideo-arayuz.js?v=f19"', '/assets/aivideo-puan.js?v=f9"', '/assets/aivideo-puan-etiket.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f70"', '/assets/aivideo.css?v=f50"', '/assets/aivideo-arayuz.js?v=f20"', '/assets/aivideo-puan.js?v=f9"', '/assets/aivideo-puan-etiket.js?v=f1"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
     for (const s of ['aivideo.js?v=f56"', 'aivideo.js?v=f57"', 'aivideo.css?v=f38"', 'aivideo.css?v=f39"', 'aivideo-arayuz.js?v=f14"', 'aivideo-arayuz.js?v=f15"', 'aivideo-puan.js?v=f5"', 'aivideo-puan.js?v=f6"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f19') < H.indexOf('/assets/aivideo-puan.js?v=f9') && H.indexOf('/assets/aivideo-puan.js?v=f9') < H.indexOf('/assets/aivideo-brif.js?v=') && H.indexOf('/assets/aivideo-brif.js?v=') < H.indexOf('/assets/aivideo.js?v=f69'), h + ' sıra');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f20') < H.indexOf('/assets/aivideo-puan.js?v=f9') && H.indexOf('/assets/aivideo-puan.js?v=f9') < H.indexOf('/assets/aivideo-brif.js?v=') && H.indexOf('/assets/aivideo-brif.js?v=') < H.indexOf('/assets/aivideo.js?v=f70'), h + ' sıra');
   }
 });
 

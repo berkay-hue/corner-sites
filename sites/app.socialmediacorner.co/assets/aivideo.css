@@ -885,3 +885,9 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 }
 .av-paylas .av-py-acik{max-width:none}
 .av-py-bag[hidden]{display:none}
+/* inceleme 1: ≤640'ta indirme kipinde (Oynat + Paylaş + Videoyu indir) durum metni kendi satırına iner; 320'de harf harf sıkışıp
+   çubuğu uzatmaz. Boş durum satır tutmaz (yukarıdaki :empty kuralı). */
+@media (max-width:640px){
+  .av-cubuk:has(>.av-cubuk-indir:not([hidden])){flex-wrap:wrap}
+  .av-cubuk:has(>.av-cubuk-indir:not([hidden]))>.av-cubuk-durum:not(:empty){flex:1 1 100%}
+}
