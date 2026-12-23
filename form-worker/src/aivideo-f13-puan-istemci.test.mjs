@@ -379,12 +379,12 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
   assert.match(P, /min-(width|height):var\(--dokunma\)/);
 });
 
-test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a41'den önce", () => {
+test("?v: ai-video (TR+en) puan-etiket f1 → puan f11 → aivideo f79, css f60 (AX14); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f9" defer'), c = h.indexOf('/assets/aivideo.js?v=f79" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f11" defer'), c = h.indexOf('/assets/aivideo.js?v=f79" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f58"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f60"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");
@@ -553,4 +553,79 @@ test("F15 pid yokken düğme gizli, aktar sonrası görünür; sahne kartında �
   assert.equal(Z.bekleyen(), 1, "sahne kartı değişmedi: çip 700 ms'de kaydeder");
   Z.akit(); await sindir();
   assert.equal(cagri.length, 3);
+});
+
+/* ---------- AX14 (A 7.4c, 9.1, 9.2): geri bildirim satırı, ☆/★ biçim farkı, zorunlu renkler ---------- */
+const STUDYO_CSS = oku("assets/studyo.css");
+test("AX14 yıldız biçimi: boş ☆, dolu ★ (renkten bağımsız); seçim/silme/ok tuşları biçimi de günceller; aria ve data-dolu aynı", () => {
+  const { P } = ortam();
+  const Y = P.yildizlar("Video puanı", () => {});
+  const bicim = () => Y.dugmeler.map((b) => b.textContent).join("");
+  assert.equal(bicim(), "☆☆☆☆☆", "ilk durumda hepsi boş");
+  Y.dugmeler[2].click();
+  assert.equal(bicim(), "★★★☆☆");
+  assert.deepEqual(Y.dugmeler.map((b) => b.getAttribute("data-dolu")), ["1", "1", "1", "0", "0"], "renk kancası aynı (F13)");
+  assert.equal(Y.dugmeler[2].getAttribute("aria-checked"), "true");
+  Y.dugmeler[2].tus("End"); assert.equal(bicim(), "★★★★★");
+  Y.dugmeler[4].click(); assert.equal(bicim(), "☆☆☆☆☆", "aynı yıldız = 0: hepsi boş");
+  Y.yaz(2); assert.equal(bicim(), "★★☆☆☆", "sunucudan gelen puan da biçimle");
+  assert.equal(Y.dugmeler[0].getAttribute("aria-label"), "1 yıldız", "ad glif değil aria-label");
+  /* renk ve zorunlu renk kuralları F13'teki gibi (dolu = vurgu / Highlight) */
+  assert.ok(CSS.includes('.av-puan-y{display:inline-flex;align-items:center;justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);padding:0;border:0;border-radius:var(--ck-r-full);background:transparent;color:var(--ink3);font:var(--t-20);line-height:1;cursor:pointer}'));
+  assert.ok(CSS.includes('.av-puan-y[data-dolu="1"]{color:var(--accent-strong)}'), "yıldız rengi değişmedi");
+  assert.ok(CSS.includes('@media (forced-colors:active){.av-puan-y[data-dolu="1"],.av-puan-cip[aria-pressed="true"],.av-puan-oy[aria-pressed="true"]{color:Highlight;border-color:Highlight}}'));
+  assert.ok(PUJS.includes("x.textContent = n <= deger ? '\\u2605' : '\\u2606';"));
+});
+
+test("AX14 film kartı: yıldızlar .av-puan-satir içinde, yanında boş .av-puan-yan yuvası (Beğen için); istem kartında ve satır kipinde yuva yok", () => {
+  const { P } = ortam();
+  const B = P.depo({ pid: "p1234567890", bekleyen: null });
+  const fk = B.film.kok, sat = fk.sinif("av-puan-satir");
+  assert.equal(sat.length, 1);
+  assert.equal(fk.childNodes[0].tagName, "H3"); assert.equal(fk.childNodes[0].textContent, "Bu video nasıl?", "başlık AX9 ile aynı");
+  assert.equal(fk.childNodes[1], sat[0], "başlığın hemen altında");
+  assert.equal(sat[0].childNodes[0].getAttribute("role"), "radiogroup");
+  assert.equal(sat[0].childNodes[1].className, "av-puan-yan"); assert.equal(sat[0].childNodes[1].childNodes.length, 0, "yuva boş gelir");
+  assert.equal(B.istem.kok.sinif("av-puan-yan").length, 0);
+  assert.equal(P.kart({ hedef: "istem", satir: true, pid: () => null }).kok.sinif("av-puan-yan").length, 0);
+  assert.equal(P.kart({ hedef: "film", pid: () => null }).kok.sinif("av-puan-yan").length, 0, "yalnız depo (düzenleyici) açar");
+  assert.ok(PUJS.includes("var film = kart({ hedef: 'film', pid: pid, yan: true });"));
+});
+
+test("AX14 bütünleşik: Beğen puan satırına yerleşir; yıldız Beğen'i işaretlemez, Beğen yıldızı değiştirmez (iki ayrı sinyal, istek ayrı)", async () => {
+  const eski = globalThis.document;
+  globalThis.document = { createElement: (t) => new Dugum(t), createElementNS: (ns, t) => new Dugum(t) };
+  try {
+    const AR = req(KOK + "assets/aivideo-arayuz.js");
+    const giden = [];
+    const { P, Z, cagri } = ortam();
+    const B = P.depo({ pid: "p1234567890", bekleyen: null });
+    const V = AR.turev({ EN: false, istek: (g) => { giden.push(g); return Promise.resolve({ ok: true }); }, fiyat: () => ({ gelistir: 15, benzer: 20 }), kap: new Dugum("div") });
+    const b = V.bar({ id: "p1234567890", baslik: "x", begeni: false, gelistir: () => {}, benzer: () => {} });
+    const yan = B.film.kok.sinif("av-puan-yan")[0];
+    assert.equal(b.yuvala(yan), true);
+    assert.equal(yan.childNodes[0].className, "ck-ipucu-kap av-begen-kap");
+    assert.equal(yan.childNodes[0].childNodes[0], b.dugme);
+    assert.equal(b.kok.childNodes[1].textContent, "Bu projeden yeni video");
+    B.film.Y.dugmeler[4].click(); Z.akit(); await sindir();
+    assert.equal(b.dugme.getAttribute("aria-pressed"), "false", "5 yıldız Beğen'i işaretlemez (§4-B2)");
+    assert.equal(b.benzer.disabled, true, "Benzerini yap yalnız Beğen'e bağlı");
+    assert.equal(cagri.length, 1); assert.equal(cagri[0].g.mod, "puan"); assert.equal(giden.length, 0);
+    b.dugme.click(); await sindir();
+    assert.equal(giden.length, 1); assert.equal(giden[0].mod, "begen");
+    assert.equal(B.film.Y.oku(), 5, "Beğen yıldızı değiştirmez"); assert.equal(cagri.length, 1, "Beğen puan isteği atmaz");
+    assert.equal(b.benzer.disabled, false);
+  } finally { globalThis.document = eski; }
+});
+
+test("AX14 A 9.2: seçili segment alt yazısı zorunlu renklerde HighlightText (kabuk L11 kuralı, AV'de ezilmez); yalnız kilitli seçenek GrayText", () => {
+  assert.ok(STUDYO_CSS.includes(".cip input:checked+label small,.st-bolum .cip input:checked+label small{color:HighlightText}"), "kabuk kuralı");
+  assert.ok(STUDYO_CSS.includes("forced-color-adjust:none;background:Highlight;color:HighlightText"), "seçili segment zemini Highlight");
+  /* aivideo.css zorunlu renk bloklarında segment alt yazısının rengini HighlightText dışına çeken kural yok (pasif kip hariç) */
+  const bloklar = CSS.match(/@media \(forced-colors:active\)\{[\s\S]*?\}\s*\}/g) || [];
+  assert.ok(bloklar.length > 3);
+  for (const b of bloklar) for (const k of b.split("}")) {
+    const sec = k.split("{").slice(-2, -1)[0] || "";
+    if (/\.av-segment/.test(sec) && /small/.test(sec) && /color:/.test(k)) assert.match(sec, /av-kip-pasif/, k);
+  }
 });

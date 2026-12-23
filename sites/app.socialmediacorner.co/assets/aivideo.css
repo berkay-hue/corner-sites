@@ -965,3 +965,18 @@ html.ckb-acik .av-form :is(input,select,textarea,summary,button,a,[tabindex]):no
 .av-metin-ac{width:100%;min-width:0}
 .av-metin-ac>.av-metinler{margin-top:var(--s2)}
 @media (forced-colors:active){.av-sahnelik>.av-kisayol{border-color:CanvasText}}
+/* ---------- AX14 (A 7.4c, 9.1): geri bildirim grupları ----------
+   "Bu video nasıl?" kartında yıldızlar ve ♥ Beğen tek satır (.av-puan-yan yuvası, ince ayraçla; yuva kendi kutusu olmadan satıra katılır).
+   Beğen yalnız ikon, 44 px yuvarlak; durum dolu kalp + aria-pressed. "Bu projeden yeni video" başlıklı ayrı grup: Geliştir, Benzerini yap. */
+.av-puan-satir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.av-puan-yan{display:contents}
+.av-puan-yan>.av-begen-kap{padding-inline-start:var(--s2);border-inline-start:1px solid var(--line)}
+.btn.av-begen{inline-size:var(--dokunma);min-inline-size:var(--dokunma);min-height:var(--dokunma);padding:0;border-radius:var(--ck-r-full)}
+.btn.av-begen .av-begen-ikon{width:var(--ikon-m);height:var(--ikon-m)}
+.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:transparent;box-shadow:none} /* yıldızlar gibi: durum dolu biçimde (dolu kalp + zemin), odak halkasıyla karışan çift çizgi yok */
+.av-turev-cubuk{display:grid;gap:var(--s2);align-items:start;margin-top:var(--s3)}
+.av-turev-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+@media (forced-colors:active){.av-begen[aria-pressed="true"],.av-puan-yan .btn.av-begen[aria-pressed="true"]{border-color:Highlight;color:Highlight}.av-puan-yan>.av-begen-kap{border-inline-start-color:CanvasText}}
+/* inceleme #2: satır 5 yıldız (228) + boşluk + ayraç + kalp (44) = 289 px'ten darsa ayraç kalkar: 375'te kalp yine yanında, 360 ve altında alta iner ve başta tek kalan çizgi olmaz */
+.av-puan-satir{container:av-puan-satir/inline-size}
+@container av-puan-satir (max-width:288px){.av-puan-yan>.av-begen-kap{border-inline-start:0;padding-inline-start:0}}

@@ -273,7 +273,7 @@ test('?v: ayar-sekme f2 sahne-kart ile aivideo.js f64 arasında, ayrinti f4, aiv
     const H = oku(f);
     assert.ok(H.includes('<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f4" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f79" defer></script>'), f);
     assert.ok(H.includes('<script src="/assets/aivideo-ayrinti.js?v=f4" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f58">'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f60">'), f);
     assert.equal((H.match(/aivideo-ayar-sekme\.js/g) || []).length, 1, f);
     for (const e of ['aivideo.js?v=f62"', 'aivideo.js?v=f63"', 'aivideo.css?v=f44"', 'aivideo.css?v=f45"', 'aivideo-ayrinti.js?v=f2"', 'aivideo-ayrinti.js?v=f3"', 'aivideo-ayar-sekme.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }

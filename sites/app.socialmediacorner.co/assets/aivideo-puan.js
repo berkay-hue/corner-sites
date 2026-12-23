@@ -193,6 +193,7 @@
           var n = k + 1;
           x.setAttribute('aria-checked', n === deger ? 'true' : 'false');
           x.setAttribute('data-dolu', n <= deger ? '1' : '0');
+          x.textContent = n <= deger ? '\u2605' : '\u2606';   // AX14 (A 9.1): dolu ★ / boş ☆; fark renkten bağımsız, zorunlu renklerde de görünür
           x.tabIndex = (deger ? n === deger : n === 1) ? 0 : -1;
         });
       }
@@ -202,7 +203,7 @@
         degis(n);
       }
       for (var k = 1; k <= 5; k++) (function (n) {
-        var x = dugme('★', 'av-puan-y');
+        var x = dugme('\u2606', 'av-puan-y');
         x.setAttribute('role', 'radio');
         x.setAttribute('aria-label', EN ? (n === 1 ? '1 star' : n + ' stars') : n + ' yıldız');
         x.addEventListener('click', function () { sec(n === deger ? 0 : n, false); });
@@ -257,7 +258,10 @@
         if (!n) { C.yaz([]); not.value = ''; sayac(); notAcik = false; digerAcik = false; }
         ek.hidden = !n; K.planla(false); asama(); dugmeYenile();
       });
-      kap.appendChild(Y.kok);
+      /* AX14 (A 7.4c): yan:true (düzenleyicinin film kartı) → yıldızlar bir satırda, yanında .av-puan-yan yuvası; türev çubuğu
+         (aivideo-arayuz.js bar) ♥ Beğen'i buraya taşır. Yuva boşken görünmez; puan ile beğeni ayrı sinyal kalır (F13) */
+      if (o.yan) { var sat = el('div', 'av-puan-satir'); sat.appendChild(Y.kok); sat.appendChild(el('span', 'av-puan-yan')); kap.appendChild(sat); }
+      else kap.appendChild(Y.kok);
       var ek = el('div', 'av-puan-ek'); ek.hidden = true;
       /* satir: çip + not kapalı açılırda ("Ayrıntı ekle"); yıldıza basınca birincil düğme ekranın dışına itilmez (390'da ~400 px) */
       var ekIc = ek, ekAc = null;
@@ -404,7 +408,7 @@
     function depo(o) {
       var pid = function () { return o.pid; }, S = {}, W = {}, istemVar = false;
       var kap = el('div', 'av-puan-kap');
-      var film = kart({ hedef: 'film', pid: pid });
+      var film = kart({ hedef: 'film', pid: pid, yan: true });
       var istem = kart({ hedef: 'istem', pid: pid, baslik: T('İstem nasıldı?', 'How was the prompt?'), kaydedildi: function (p) { istemVar = p.yildiz > 0; } });
       var bek = o.bekleyen && temiz(o.bekleyen).yildiz ? temiz(o.bekleyen) : null;
       istem.kok.hidden = !bek;
