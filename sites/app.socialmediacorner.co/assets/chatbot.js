@@ -1889,12 +1889,21 @@ window.smcBotBasla=function(api){
     }
     degisti();
     sekmeCiz();
-    geriBildir(paketMetni({e:eklenen.length,d:degisen.length,v:vardi,s:atlanan-vardi,menu:menuDoldu,kars:karsDoldu,
-      y:eklenen.concat(degisen).filter(yerVar).length}),'ok',yerSay()?{ad:T('Göster','Show'),fn:function(){yerGoster()}}:null);
+    /* C15 inceleme 4: Göster yalnız bu paketin getirdiği yer tutucu varsa (eylemli toast kalıcıdır); yeni paket toast'u öncekini
+       kapatır (hataToast deseni): kalıcı toast en çok 3 kuralı (hata + Geri al + buton kaldır) paketle bozulmaz */
+    var yeniY=eklenen.concat(degisen).filter(yerVar).length;
+    if(paketToast){try{paketToast.kapat()}catch(e){}paketToast=null}
+    var pt=geriBildir(paketMetni({e:eklenen.length,d:degisen.length,v:vardi,s:atlanan-vardi,menu:menuDoldu,kars:karsDoldu,y:yeniY}),
+      'ok',yeniY?{ad:T('Göster','Show'),fn:function(){yerGoster()}}:null);
+    if(yeniY)paketToast=pt;
     var yeniK=eklenen.concat(degisen),ilkN=l.filter(function(n){return yeniK.indexOf(n)>=0})[0];
-    var ilk=ilkN&&d.querySelector('.cb-niyet-liste [data-k="'+css(ilkN.k)+'"] .cb-niyet-ac');
+    var sec=function(){return ilkN&&d.querySelector('.cb-niyet-liste [data-k="'+css(ilkN.k)+'"]')},kart=sec();
+    /* C15 inceleme 2: süzgeç ilk yeni cevabı gizliyorsa süzgeç temizlenir (eklenen görünmeden kalmasın) */
+    if(kart&&kart.hidden){suzgecSifirla();niyetSuzUygula(false);kart=sec()}
+    var ilk=kart&&kart.querySelector('.cb-niyet-ac');
     (ilk||R.yeniNiyet||d.body).focus();
   }
+  var paketToast=null;
   /* C6 B-3/2: paket sonucu tek cümle; sıfır olan parça yazılmaz. Ör. "Paket eklendi: 15 cevap güncellendi, 2 cevap zaten vardı."
      y: eklenen/değişen cevaplardan hâlâ köşeli parantezli yer tutucusu olanların sayısı (varsa cümlenin sonuna) */
   function paketMetni(o){
@@ -1936,6 +1945,7 @@ window.smcBotBasla=function(api){
     var k=yeniK();
     var n={k:k,ad:ornek?ornek.slice(0,SN.NIYET_AD):'',ornekler:ornek?[ornek.slice(0,SN.ORNEK_UZ)]:[],anahtarlar:[],cevap:'',butonlar:[],aktif:true};
     l.push(n);S.acik[k]=true;
+    suzgecSifirla(); /* C15 inceleme 2: süzgeç/arama açıkken yeni (boş, açık) cevap gizli kalmasın */
     niyetListeCiz();degisti();
     var kartE=R.niyetListe.lastChild;
     if(kartE){kartE.scrollIntoView({block:'nearest'});var x=kartE.querySelector(ornek?'textarea':'input.kutu');if(x)x.focus()}
@@ -1979,12 +1989,27 @@ window.smcBotBasla=function(api){
   }
   function yerSay(){var c=0;((S.tas&&S.tas.niyetler)||[]).forEach(function(n){if(yerVar(n))c++});return c}
   function siralanir(){var z=niyetSuzDurum();return !z.tur&&!String(z.ara||'').trim()}
+  function suzgecSifirla(){var z=niyetSuzDurum();z.tur='';z.ara=''}
+  /* ⋯ menüsündeki Yukarı/Aşağı taşı öğesinin kapalı nedeni (null: açık). Süzgeç değişince niyetSuzUygula yerinde yeniden yazar */
+  function tasiNeden(yon,i,son,sira){
+    if(!sira)return T(', süzgeç açıkken sıralanmaz',', not while filtering');
+    if(yon==='yukari'&&i===0)return T(', zaten en üstte',', already at the top');
+    if(yon==='asagi'&&i===son)return T(', zaten en altta',', already at the bottom');
+    return null;
+  }
+  function ogeNeden(x,neden){var e=x.querySelector('.sr');if(e)x.removeChild(e);
+    if(neden){x.setAttribute('aria-disabled','true');x.appendChild(sr(neden))}else x.removeAttribute('aria-disabled')}
   function niyetSuzUygula(duyur){
     var L=R.niyetListe;if(!L||!S.tas)return;
     var l=S.tas.niyetler||[],z=niyetSuzDurum(),gor=niyetSuz(l,z.tur,z.ara,yerVar),say=0,sira=siralanir();
-    l.forEach(function(n,i){var c=L.children[i];if(c&&c.getAttribute('data-k')===String(n.k)){c.hidden=!gor[i];if(gor[i])say++}});
+    var son=l.length-1;
+    l.forEach(function(n,i){var c=L.children[i];if(c&&c.getAttribute('data-k')===String(n.k)){c.hidden=!gor[i];if(gor[i])say++;
+      /* C15 inceleme 1: taşı öğeleri süzgeçle birlikte açılır/kapanır (menü kart çizilirken bir kez kuruluyordu) */
+      ['yukari','asagi'].forEach(function(yon){var x=c.querySelector('.cb-diger-panel [data-islem="'+yon+'"]');if(x)ogeNeden(x,tasiNeden(yon,i,son,sira))})}});
     L.classList.toggle('cb-niyet-suzulu',!sira);
     if(R.niyetSiraNot)R.niyetSiraNot.textContent=sira?'':T('Süzgeç açıkken sıralama kapalı; sıralamak için Tümü\'yü seç ve aramayı temizle.','Reordering is off while filtering; choose All and clear the search to reorder.');
+    /* C15 inceleme 3: araç çubuğu odak içindeyken gizlenirse odak ilk görünür cevaba (BODY'ye düşmez) */
+    var aracOdak=R.niyetArac&&!R.niyetArac.hidden&&R.niyetArac.contains(d.activeElement);
     if(R.niyetArac){R.niyetArac.hidden=!(l.length>=NIYET_ARAC_ESIK||!sira);
       if(R.niyetAra&&R.niyetAra.value!==z.ara)R.niyetAra.value=z.ara;
       if(R.niyetSeg)Array.prototype.forEach.call(R.niyetSeg.querySelectorAll('input'),function(x){x.checked=x.value===z.tur})}
@@ -1994,6 +2019,7 @@ window.smcBotBasla=function(api){
         metin:String(z.ara).trim()?f(T('“{a}” için ad, örnek soru ya da anahtar kelimede eşleşme yok.','Nothing matches “{a}” in names, sample questions or keywords.'),{a:String(z.ara).trim()}):null,
         eylem:{ad:T('Süzgeci temizle','Clear filter'),fn:function(){niyetSuzTemizle()}}});
       else bosalt(R.niyetBos)}
+    if(aracOdak&&R.niyetArac.hidden){var ilkAc=Array.prototype.filter.call(L.querySelectorAll('.cb-niyet-ac'),gorunur)[0];if(ilkAc||R.yeniNiyet)(ilkAc||R.yeniNiyet).focus()}
     yerIsaretYaz();
     if(duyur&&R.niyetAraN){var m=sira?f(T('Tüm cevaplar gösteriliyor: {n}','Showing all replies: {n}'),{n:sayi(l.length)}):f(T('{n} cevap gösteriliyor','{n} replies shown'),{n:sayi(say)});
       R.niyetAraN.textContent='';setTimeout(function(){if(R.niyetAraN)R.niyetAraN.textContent=m},30)}
@@ -2016,13 +2042,16 @@ window.smcBotBasla=function(api){
     var l=S.tas.niyetler||[],i=-1;l.some(function(n,j){if(yerVar(n)){i=j;return true}return false});
     var c=i>=0&&R.niyetListe?R.niyetListe.children[i]:null,x=c&&c.querySelector('.cb-niyet-ac');
     if(R.niyetArac&&gorunur(R.niyetArac))R.niyetArac.scrollIntoView({block:'start'});
+    /* C15 inceleme 8: bayat toast'tan basıldıysa (doldurulacak kalmadı) odak boş durumun düğmesine */
+    if(!x)x=(R.niyetBos&&!R.niyetBos.hidden&&R.niyetBos.querySelector('button'))||R.yeniNiyet;
     if(x)x.focus({preventScroll:true});
   }
   function yerUyariKur(){
     var id=yid('yu'),ik=ikon('uyari');ik.setAttribute('class','cb-ikon ck-ikon');
     var bas=h('p',{class:'ck-uyari__baslik',id:id});
     var g=dugme('btn-cizgi btn-kucuk cb-yer-goster',T('Göster','Show'),function(){yerGoster()},{'aria-describedby':id});
-    var u=h('div',{class:'ck-uyari ck-uyari--uyari cb-yer-uyari',role:'status',hidden:true},ik,
+    /* C15 inceleme 6: role yok — sayı her tuşta değişebilir, sürekli okunmasın (değişiklik toast ve "Doldur" rozetiyle duyurulur) */
+    var u=h('div',{class:'ck-uyari ck-uyari--uyari cb-yer-uyari',hidden:true},ik,
       h('div',{class:'ck-uyari__govde'},bas,
         h('p',{class:'ck-uyari__metin',text:T('Ziyaretçi bu yerleri “[buraya yaz]” olarak görür. Cevabı açıp kendi bilginle değiştir.','Visitors see these parts as “[write here]”. Open the reply and put in your own details.')}),
         h('div',{class:'ck-uyari__eylem'},g)));
@@ -2047,7 +2076,7 @@ window.smcBotBasla=function(api){
   }
   /* C15 B-2/2: satır ⋯ menüsü öğesi (C14 butonDuzenleyici ⋯ deseni: ck-acilir__oge + data-islem; kapalıysa aria-disabled + okunan neden) */
   function menuOge(ik,metin,islem,fn,neden,cls){var x=h('button',{type:'button',class:'ck-acilir__oge'+(cls?' '+cls:''),'data-islem':islem},ikon(ik),h('span',{text:metin}));
-    if(neden){x.setAttribute('aria-disabled','true');x.appendChild(sr(neden))}
+    if(neden)ogeNeden(x,neden);
     x.addEventListener('click',function(e){if(x.getAttribute('aria-disabled')==='true'){e.preventDefault();return}if(!api.bosMu(x))fn(x,e)});return x}
   /* B-2/2: "Kopyasını oluştur" — aynı cevap yeni k ile hemen altına (butonlar dahil, kapalıysa kapalı); odak yeni satırın açma düğmesinde */
   function niyetKopya(i){
@@ -2060,7 +2089,8 @@ window.smcBotBasla=function(api){
     canliDuyur(f(T('“{a}” oluşturuldu.','“{a}” created.'),{a:n.ad}));
   }
   function niyetTasi(i,j,odakSinif){
-    var l=S.tas.niyetler;if(j<0||j>=l.length||i===j)return;
+    var l=S.tas.niyetler;if(!siralanir()){niyetListeCiz();return} /* C15 inceleme 1: süzgeç açıkken gizli komşuyla yer değiştirmez */
+    if(j<0||j>=l.length||i===j)return;
     var x=l.splice(i,1)[0];l.splice(j,0,x);
     niyetListeCiz();degisti();
     var k=R.niyetListe.children[j];if(k){var b=k.querySelector(odakSinif||'.cb-tut');if(b&&b.getAttribute('aria-disabled')!=='true')b.focus();else if(k.querySelector('.cb-tut'))k.querySelector('.cb-tut').focus()}
@@ -2097,13 +2127,12 @@ window.smcBotBasla=function(api){
        liste doluysa Kopyasını oluştur da. Sil onaysız, C6 toast'u + Geri al (niyetSil). Odak taşınan satırın ⋯'sine döner */
     var pid=yid('nm'),son=S.tas.niyetler.length-1,sira=siralanir(),dolu=S.tas.niyetler.length>=SN.NIYET;
     var digAd=f(T('Cevap işlemleri: {a}','Reply actions: {a}'),{a:n.ad||T('Adsız cevap','Untitled reply')});
-    var suzNeden=T(', süzgeç açıkken sıralanmaz',', not while filtering');
     var dB=h('button',{type:'button',class:'cb-ikon-d cb-niyet-diger-b','data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':pid,'aria-expanded':'false',
       'aria-label':digAd,'data-ipucu':T('Taşı, kopyala ya da sil','Move, duplicate or delete')},ikon('daha'));
     var pan=h('div',{class:'ck-acilir__panel cb-diger-panel',id:pid},
       h('ul',{class:'ck-acilir__liste','aria-label':digAd},
-        h('li',null,menuOge('yukari',T('Yukarı taşı','Move up'),'yukari',function(){niyetTasi(i,i-1,'.cb-niyet-diger-b')},!sira?suzNeden:i===0?T(', zaten en üstte',', already at the top'):null)),
-        h('li',null,menuOge('asagi',T('Aşağı taşı','Move down'),'asagi',function(){niyetTasi(i,i+1,'.cb-niyet-diger-b')},!sira?suzNeden:i===son?T(', zaten en altta',', already at the bottom'):null)),
+        h('li',null,menuOge('yukari',T('Yukarı taşı','Move up'),'yukari',function(){niyetTasi(i,i-1,'.cb-niyet-diger-b')},tasiNeden('yukari',i,son,sira))),
+        h('li',null,menuOge('asagi',T('Aşağı taşı','Move down'),'asagi',function(){niyetTasi(i,i+1,'.cb-niyet-diger-b')},tasiNeden('asagi',i,son,sira))),
         h('li',null,menuOge('kopya',T('Kopyasını oluştur','Duplicate'),'kopya',function(){niyetKopya(i)},dolu?f(T(', liste dolu (en çok {n})',', list is full (up to {n})'),{n:SN.NIYET}):null))),
       h('hr',{class:'ck-acilir__ayrac'}),
       h('ul',{class:'ck-acilir__liste'},h('li',null,menuOge('cop',T('Cevabı sil','Delete reply'),'sil',function(btn){

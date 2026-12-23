@@ -112,12 +112,13 @@ test("B-2/2: satır [tutamaç][ad + özet][anahtar][⋯]; taşı satırdan ⋯ m
   assert.match(k, /niyetTasi\(i,i-1,'\.cb-niyet-diger-b'\)/);
   assert.match(k, /niyetTasi\(i,i\+1,'\.cb-niyet-diger-b'\)/);
   // uçta / süzgeçte / liste doluyken öğe aria-disabled + okunan neden; kapalı öğe işlem yapmaz
-  assert.match(k, /!sira\?suzNeden:i===0\?T\(', zaten en üstte',', already at the top'\):null/);
-  assert.match(k, /!sira\?suzNeden:i===son\?T\(', zaten en altta',', already at the bottom'\):null/);
+  assert.match(k, /tasiNeden\('yukari',i,son,sira\)\)\),/);
+  assert.match(k, /tasiNeden\('asagi',i,son,sira\)\)\),/);
   assert.match(k, /dolu\?f\(T\(', liste dolu \(en çok \{n\}\)',', list is full \(up to \{n\}\)'\),\{n:SN\.NIYET\}\):null/);
   const calisti = [];
-  const h = (tag, at, ...c) => ({ tag, at, c, attrs: {}, l: {}, setAttribute(a, v) { this.attrs[a] = v; }, getAttribute(a) { return this.attrs[a] ?? null; }, appendChild(x) { this.c.push(x); }, addEventListener(t, f) { this.l[t] = f; } });
-  const { menuOge } = new Function("h", "ikon", "sr", "api", `${fonk("menuOge")}; return {menuOge};`)(h, () => null, (t) => ({ t }), { bosMu: () => false });
+  const h = (tag, at, ...c) => ({ tag, at, c, attrs: {}, l: {}, setAttribute(a, v) { this.attrs[a] = v; }, getAttribute(a) { return this.attrs[a] ?? null; },
+    removeAttribute(a) { delete this.attrs[a]; }, querySelector() { return null; }, appendChild(x) { this.c.push(x); }, addEventListener(t, f) { this.l[t] = f; } });
+  const { menuOge } = new Function("h", "ikon", "sr", "api", `${fonk("ogeNeden")}${fonk("menuOge")}; return {menuOge};`)(h, () => null, (t) => ({ t }), { bosMu: () => false });
   const kapali = menuOge("yukari", "Yukarı taşı", "yukari", () => calisti.push("kapali"), ", zaten en üstte");
   const acik = menuOge("asagi", "Aşağı taşı", "asagi", () => calisti.push("acik"), null);
   let dp = false; kapali.l.click({ preventDefault() { dp = true; } }); acik.l.click({ preventDefault() {} });
@@ -167,7 +168,7 @@ test("B-2/2: Kopyasını oluştur — yeni k ile hemen altına, ad '(kopya)' (�
 
 test("A-06/2b: yer tutuculu cevap varsa Cevaplar üstünde ck-uyari--uyari '{n} cevapta doldurulmamış yer var' + Göster (Doldurulacak'a alır)", () => {
   const u = fonk("yerUyariKur");
-  assert.match(u, /h\('div',\{class:'ck-uyari ck-uyari--uyari cb-yer-uyari',role:'status',hidden:true\},ik,/);
+  assert.match(u, /h\('div',\{class:'ck-uyari ck-uyari--uyari cb-yer-uyari',hidden:true\},ik,/, "inceleme 6: role yok, sayı değişince sürekli okunmaz");
   assert.match(u, /dugme\('btn-cizgi btn-kucuk cb-yer-goster',T\('Göster','Show'\),function\(\)\{yerGoster\(\)\},\{'aria-describedby':id\}\)/);
   const y = fonk("yerIsaretYaz");
   assert.match(y, /u\.hidden=!n;/);
@@ -189,7 +190,8 @@ test("A-06/2b: yer tutuculu cevap varsa Cevaplar üstünde ck-uyari--uyari '{n} 
 
 test("A-06/2b: C6 paket toast'unda da 'Göster' (yer tutuculu cevap varsa); metin sözlükte 'doldurman gereken yer'", () => {
   const pe = fonk("paketEkle");
-  assert.match(pe, /y:eklenen\.concat\(degisen\)\.filter\(yerVar\)\.length\}\),'ok',yerSay\(\)\?\{ad:T\('Göster','Show'\),fn:function\(\)\{yerGoster\(\)\}\}:null\);/);
+  assert.match(pe, /var yeniY=eklenen\.concat\(degisen\)\.filter\(yerVar\)\.length;/);
+  assert.match(pe, /menu:menuDoldu,kars:karsDoldu,y:yeniY\}\),\s*'ok',yeniY\?\{ad:T\('Göster','Show'\),fn:function\(\)\{yerGoster\(\)\}\}:null\);/, "inceleme 4: Göster yalnız bu paket yer tutucu getirdiyse");
   assert.match(fonk("paketMetni"), /T\('\{n\} cevapta doldurman gereken yer var','\{n\} replies have parts left to fill in'\)/);
   assert.doesNotMatch(JS, /köşeli parantezli yerleri doldurman gerek/);
 });
@@ -222,6 +224,65 @@ test("C6 silme odağı: süzgeç açıkken görünen en yakın karta (sonraki, y
   assert.match(s, /for\(q=Math\.min\(i,sn\)-1;q>=0&&!k;q--\)if\(ch\[q\]&&!ch\[q\]\.hidden\)k=ch\[q\];/);
 });
 
+test("İnceleme 1: ⋯ taşı öğeleri süzgeç değişince güncellenir; süzgeç açıkken niyetTasi gizli komşuyla yer değiştirmez", () => {
+  const { tasiNeden } = new Function("T", `${fonk("tasiNeden")}; return {tasiNeden};`)(TRf);
+  assert.equal(tasiNeden("yukari", 0, 3, false), ", süzgeç açıkken sıralanmaz");
+  assert.equal(tasiNeden("asagi", 1, 3, false), ", süzgeç açıkken sıralanmaz");
+  assert.equal(tasiNeden("yukari", 0, 3, true), ", zaten en üstte");
+  assert.equal(tasiNeden("asagi", 3, 3, true), ", zaten en altta");
+  assert.equal(tasiNeden("yukari", 2, 3, true), null);
+  assert.equal(tasiNeden("asagi", 2, 3, true), null);
+  // ogeNeden: neden açılıp kapanır, eski okunan metin kalmaz
+  const mk = () => { const x = { attrs: {}, c: [], setAttribute(a, v) { this.attrs[a] = v; }, removeAttribute(a) { delete this.attrs[a]; },
+    appendChild(e) { this.c.push(e); }, removeChild(e) { this.c.splice(this.c.indexOf(e), 1); }, querySelector() { return this.c.find((e) => e.sr) || null; } }; return x; };
+  const { ogeNeden } = new Function("sr", `${fonk("ogeNeden")}; return {ogeNeden};`)((t) => ({ sr: 1, t }));
+  const x = mk(); ogeNeden(x, ", süzgeç açıkken sıralanmaz");
+  assert.equal(x.attrs["aria-disabled"], "true"); assert.equal(x.c.length, 1);
+  ogeNeden(x, null); assert.equal(x.attrs["aria-disabled"], undefined); assert.equal(x.c.length, 0);
+  ogeNeden(x, ", zaten en üstte"); ogeNeden(x, ", zaten en altta"); assert.equal(x.c.length, 1); assert.equal(x.c[0].t, ", zaten en altta");
+  const u = fonk("niyetSuzUygula");
+  assert.match(u, /\['yukari','asagi'\]\.forEach\(function\(yon\)\{var x=c\.querySelector\('\.cb-diger-panel \[data-islem="'\+yon\+'"\]'\);if\(x\)ogeNeden\(x,tasiNeden\(yon,i,son,sira\)\)\}\)/);
+  // niyetTasi gerçek kod: süzgeç açıkken sıra değişmez, yeniden çizilir
+  const kur = (sira) => {
+    const S = { tas: { niyetler: [n("a", "A", "1"), n("b", "B", "2"), n("c", "C", "3")] } }; let ciz = 0, deg = 0;
+    const { niyetTasi } = new Function("S", "R", "siralanir", "niyetListeCiz", "degisti", "canliDuyur", "f", "T",
+      `${fonk("niyetTasi")}; return {niyetTasi};`)(S, { niyetListe: { children: [] } }, () => sira, () => ciz++, () => deg++, () => {}, fF, TRf);
+    return { S, niyetTasi, ciz: () => ciz, deg: () => deg };
+  };
+  const kapali = kur(false); kapali.niyetTasi(1, 0);
+  assert.deepEqual(kapali.S.tas.niyetler.map((x) => x.k), ["a", "b", "c"]); assert.equal(kapali.deg(), 0); assert.equal(kapali.ciz(), 1);
+  const acik = kur(true); acik.niyetTasi(1, 0);
+  assert.deepEqual(acik.S.tas.niyetler.map((x) => x.k), ["b", "a", "c"]); assert.equal(acik.deg(), 1);
+});
+
+test("İnceleme 2: süzgeç açıkken yeni cevap ya da paket eklenince süzgeç sıfırlanır (eklenen görünür)", () => {
+  assert.match(fonk("suzgecSifirla"), /var z=niyetSuzDurum\(\);z\.tur='';z\.ara=''/);
+  const e = fonk("niyetEkle");
+  assert.ok(e.indexOf("suzgecSifirla();") > 0 && e.indexOf("suzgecSifirla();") < e.indexOf("niyetListeCiz();"), "çizimden önce");
+  assert.match(fonk("paketEkle"), /if\(kart&&kart\.hidden\)\{suzgecSifirla\(\);niyetSuzUygula\(false\);kart=sec\(\)\}/);
+});
+
+test("İnceleme 3: araç çubuğu odak içindeyken gizlenirse odak ilk görünür cevaba; inceleme 8: Göster'de doldurulacak yoksa boş durum düğmesi", () => {
+  const u = fonk("niyetSuzUygula");
+  assert.match(u, /var aracOdak=R\.niyetArac&&!R\.niyetArac\.hidden&&R\.niyetArac\.contains\(d\.activeElement\);/);
+  assert.match(u, /if\(aracOdak&&R\.niyetArac\.hidden\)\{var ilkAc=Array\.prototype\.filter\.call\(L\.querySelectorAll\('\.cb-niyet-ac'\),gorunur\)\[0\];/);
+  assert.ok(u.indexOf("var aracOdak=") < u.indexOf("R.niyetArac.hidden=!("), "gizlemeden önce bakılır");
+  assert.match(fonk("yerGoster"), /if\(!x\)x=\(R\.niyetBos&&!R\.niyetBos\.hidden&&R\.niyetBos\.querySelector\('button'\)\)\|\|R\.yeniNiyet;/);
+});
+
+test("İnceleme 4: paket toast'u kalıcıysa yenisi öncekini kapatır (kalıcı toast ≤3)", () => {
+  const pe = fonk("paketEkle");
+  assert.match(pe, /if\(paketToast\)\{try\{paketToast\.kapat\(\)\}catch\(e\)\{\}paketToast=null\}/);
+  assert.match(pe, /if\(yeniY\)paketToast=pt;/);
+  assert.match(JS, /\n  var paketToast=null;\n/);
+});
+
+test("İnceleme 5 + 7: son satırın alt köşesi yuvarlak (gövde kapalıyken); 'Doldur' rozeti zorlanmış renklerde çerçeveli", () => {
+  assert.match(KURAL, /\.cb-niyet-liste>\.cb-niyet:last-child:not\(:has\(>\.cb-niyet-govde\)\)>\.cb-niyet-ust\{border-end-start-radius:var\(--ck-r-md\);border-end-end-radius:var\(--ck-r-md\)\}/);
+  assert.doesNotMatch(KURAL, /\.cb-niyet-ust:last-child/);
+  assert.match(medya("(forced-colors:active)"), /\.cb-doldur\{border:1px solid CanvasText\}/);
+});
+
 test("Değişmeyenler: paket mantığı, bot JSON alanları, fiyat/ödeme yok, satır içi stil ve HTML dizesi yok", () => {
   assert.equal(typeof PK.birlestir, "function"); assert.equal(typeof PK.doldur, "function");
   assert.match(JS, /var UST=\['ad','mod','aktif','dil','karsilama','geri_donus','devir_mesaji','bulunamazsa','menu','niyetler','ai','web','bildirim_eposta'\];/);
@@ -230,12 +291,12 @@ test("Değişmeyenler: paket mantığı, bot JSON alanları, fiyat/ödeme yok, s
   assert.doesNotMatch(KURAL, /\.cb-niyet[^{]*\{[^}]*--accent/, "satırda amber yok");
 });
 
-test("?v: chatbot.css f43, chatbot.js f46, chatbot-paket.js p4 (C15); TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f44, chatbot.js f47, chatbot-paket.js p5 (C15); TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f43"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f46" defer'));
-    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p4" defer'));
-    assert.ok(h.indexOf("chatbot-paket.js?v=p4") < h.indexOf("chatbot.js?v=f46"), "paket önce yüklenir");
-    assert.ok(!/chatbot\.css\?v=f4[0-2]"|chatbot\.js\?v=f4[0-5]"|chatbot-paket\.js\?v=p[0-3]"/.test(h));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f44"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f47" defer'));
+    assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p5" defer'));
+    assert.ok(h.indexOf("chatbot-paket.js?v=p5") < h.indexOf("chatbot.js?v=f47"), "paket önce yüklenir");
+    assert.ok(!/chatbot\.css\?v=f4[0-3]"|chatbot\.js\?v=f4[0-6]"|chatbot-paket\.js\?v=p[0-4]"/.test(h));
   }
 });

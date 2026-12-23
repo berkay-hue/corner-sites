@@ -461,7 +461,7 @@ body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
 .cb-niyet-liste:empty{display:none}
 .cb-kok .cb-niyet{display:grid;grid-template-columns:minmax(0,1fr);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .cb-niyet-liste>.cb-niyet:first-child>.cb-niyet-ust{border-start-start-radius:var(--ck-r-md);border-start-end-radius:var(--ck-r-md)}
-.cb-niyet-liste>.cb-niyet:last-child>.cb-niyet-ust:last-child{border-end-start-radius:var(--ck-r-md);border-end-end-radius:var(--ck-r-md)}
+.cb-niyet-liste>.cb-niyet:last-child:not(:has(>.cb-niyet-govde))>.cb-niyet-ust{border-end-start-radius:var(--ck-r-md);border-end-end-radius:var(--ck-r-md)} /* C15 inceleme 5: ust'ten sonra hep p.alan-hata gelir, eski :last-child hiç eşleşmiyordu */
 .cb-niyet-liste>.cb-niyet+.cb-niyet{border-top:1px solid var(--line)}
 .cb-niyet-kapali .cb-niyet-ad{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--ink3)} /* C15: soluklaştırma yok (özet 2,6:1 kontrasta düşüyordu) */
 .cb-surukle{outline:2px dashed var(--ink);outline-offset:-2px;opacity:.85}
@@ -853,6 +853,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
   .cb-avatar,.cb-avatar-kanal{border:1px solid CanvasText}
   .cb-gun::before,.cb-gun::after{background:CanvasText}
   .cb-diger-panel .ck-acilir__oge[aria-disabled="true"]{color:GrayText} /* C11 inceleme B2: pasif Yeni bot fc'de de ayırt edilir */
+  .cb-doldur{border:1px solid CanvasText} /* C15 inceleme 7: "Doldur" rozeti fc'de düz metne dönmesin */
 }
 .cb-lead-kutu dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1) var(--s4);margin:0}
 .cb-lead-kutu dt{color:var(--ink3);font:var(--cb-fi)}

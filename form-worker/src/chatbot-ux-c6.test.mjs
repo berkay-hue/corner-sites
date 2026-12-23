@@ -149,7 +149,7 @@ test("B-3/2: paketEkle 'zaten vardı' ile 'liste dolu'yu ayırır; yer tutucu sa
   const pe = fonk("paketEkle");
   assert.match(pe, /var once=\{\};l\.forEach\(function\(n\)\{if\(n&&n\.k\)once\[n\.k\]=1\}\);\n\s*var sn=PK\(\)\.birlestir/, "birlestir listeyi değiştirmeden önce");
   assert.match(pe, /var vardi=Math\.max\(0,Math\.min\(atlanan,pk\.niyetler\.filter\(function\(n\)\{return once\[n\.k\]\}\)\.length-degisen\.length\)\);/);
-  assert.match(pe, /geriBildir\(paketMetni\(\{e:eklenen\.length,d:degisen\.length,v:vardi,s:atlanan-vardi,menu:menuDoldu,kars:karsDoldu,/);
+  assert.match(pe, /geriBildir\(paketMetni\(\{e:eklenen\.length,d:degisen\.length,v:vardi,s:atlanan-vardi,menu:menuDoldu,kars:karsDoldu,y:yeniY\}\)/);
   assert.doesNotMatch(pe, /Köşeli parantezli yerleri kontrol et/);
   const paket = oku("assets/chatbot-paket.js");
   // C15: chatbot.js kendi kopyasını tutmaz; paketin dışa açtığı YER_TUTUCU_RE kullanılır (yerVar), sayım filter(yerVar) ile
@@ -157,7 +157,7 @@ test("B-3/2: paketEkle 'zaten vardı' ile 'liste dolu'yu ayırır; yer tutucu sa
   assert.doesNotMatch(JS, /var YER_RE=/, "panelde regex kopyası yok");
   assert.match(paket, /YER_TUTUCU_RE: YER_TUTUCU_RE,/, "paket dışa açar");
   assert.match(JS, /function yerVar\(n\)\{var p=PK\(\),re=p&&p\.YER_TUTUCU_RE;/);
-  assert.match(pe, /y:eklenen\.concat\(degisen\)\.filter\(yerVar\)\.length\}\)/);
+  assert.match(pe, /var yeniY=eklenen\.concat\(degisen\)\.filter\(yerVar\)\.length;/);
   const RE = new Function("return " + yerPaket)();
   assert.ok(RE.test("Kargo [buraya yaz] gün") && RE.test("[telefon / e-posta yaz]") && RE.test("[write here]") && !RE.test("[Kargo]"));
 });
@@ -448,8 +448,8 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
 
 test("?v: chatbot.js f45 ve chatbot.css f42 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f46"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f43"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f47"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f44"'));
     assert.ok(!/chatbot\.js\?v=f(29|3\d|4[0-4])"/.test(h) && !/chatbot\.css\?v=f(2[6789]|3\d|4[01])"/.test(h));
   }
 });
