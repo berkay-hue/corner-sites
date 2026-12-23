@@ -56,11 +56,11 @@ class El {
 class Metin { constructor(t) { this.textContent = String(t); } }
 const DOC = { createElement: (t) => new El(t), createTextNode: (t) => new Metin(t), activeElement: null };
 
-/* Gerçek parçalar (h, ekle, dugme, anahtar, dby, digerMenu, botAyarAc, kilit*, kota*, ustBaglam) sahte DOM'da çalışır */
+/* Gerçek parçalar (h, ekle, dugme, anahtar, dby, digerMenu, kilit*, kota*, ustBaglam) sahte DOM'da çalışır; botAyarAc (C14 diyaloğu) sahte */
 function kur({ en = false, kota = null, botlar = [{ id: 1 }], bot = 1, sekme = "cevaplar", tum = false, mod = "karma" } = {}) {
   DOC.activeElement = null;
   const T = (tr, enM) => (en ? enM : tr);
-  const k = { onay: [], sil: [], tum: 0, sihirbaz: 0, sekmeSec: [], ust: 0 };
+  const k = { onay: [], sil: [], tum: 0, sihirbaz: 0, sekmeSec: [], ust: 0, ayar: [] };
   const S = { kota, botlar, tas: { id: bot, ad: "Mağaza asistanı", mod }, sekme };
   const R = {};
   const govde = [
@@ -69,16 +69,16 @@ function kur({ en = false, kota = null, botlar = [{ id: 1 }], bot = 1, sekme = "
     "function bosalt(e){e.children=[];e._text=''}",
     "var MODLAR=[{d:'hazir',ad:T('Hazır cevap','Quick replies')},{d:'ai',ad:'AI'},{d:'karma',ad:T('Karma','Mixed')}];",
     fonk("h"), fonk("ekle"), fonk("dby"), fonk("dugme"), fonk("anahtar"), fonk("sinirDisi"), fonk("limitDolu"),
-    fonk("digerMenu"), fonk("botAyarAc"), fonk("botLimitKilit"), fonk("kilitDurum"), fonk("kilitCiz"), fonk("aktifEtiketYaz"),
+    fonk("digerMenu"), fonk("botLimitKilit"), fonk("kilitDurum"), fonk("kilitCiz"), fonk("aktifEtiketYaz"),
     fonk("kotaOzet"), fonk("kotaRozetYaz"), fonk("seritOzetYaz"), fonk("ustBaglam"),
     "return {digerMenu:digerMenu,kilitDurum:kilitDurum,kilitCiz:kilitCiz,aktifEtiketYaz:aktifEtiketYaz,kotaOzet:kotaOzet,kotaRozetYaz:kotaRozetYaz,seritOzetYaz:seritOzetYaz,ustBaglam:ustBaglam,anahtar:anahtar,dugme:dugme,h:h};"].join("\n");
   const ikon = (ad) => { const s = new El("svg"); s.className = "cb-ikon"; s.setAttribute("data-ikon", ad); return s; };
   const ALAN = { ad: { i: new El("input") } };
   const fn = new Function("d", "T", "ikon", "api", "S", "R", "PLANLAR", "sayi", "ALAN", "onayla", "botSil", "tumAc", "sihirbaz", "kirli", "kaydet",
-    "sekmeBirak", "sekmeSec", "tumMu", "botAdi", "ustYukseklikYaz", "window", govde);
+    "sekmeBirak", "sekmeSec", "tumMu", "botAdi", "ustYukseklikYaz", "window", "botAyarAc", govde);
   const o = fn(DOC, T, ikon, { bosMu: () => false }, S, R, en ? "/en/pricing" : "/fiyatlar", (n) => Number(n || 0).toLocaleString(en ? "en-US" : "tr-TR"), ALAN,
     (b, m, e, cb, tetik) => k.onay.push({ b, m, e, cb, tetik }), (btn) => k.sil.push(btn), () => k.tum++, () => k.sihirbaz++, () => false, () => Promise.resolve(true),
-    () => true, (s) => { k.sekmeSec.push(s); S.sekme = s; }, () => tum, (b) => b.ad, () => k.ust++, {});
+    () => true, (s) => { k.sekmeSec.push(s); S.sekme = s; }, () => tum, (b) => b.ad, () => k.ust++, {}, (t) => k.ayar.push(t));
   return { ...o, k, S, R, T, ALAN };
 }
 const DIL = [["tr", false], ["en", true]];
@@ -143,17 +143,17 @@ test("B-0/1 / B-1/5: Botu sil Cevaplar'ın dibinden menüye taşındı; aynı on
   assert.equal((JS.match(/dugme\('btn-metin cb-tehlike-metin'/g) || []).length, 1, "kalan tek metin tehlike düğmesi: Bu cevabı sil");
 });
 
-test("B-0/1: Tüm konuşmalar ve Bot ayarları… eylemleri; Bot ayarları… Cevaplar'a geçer ve Bot adı alanına odaklanır", () => {
+test("B-0/1: Tüm konuşmalar ve Bot ayarları… eylemleri; Bot ayarları… (C14) sekme değiştirmeden ayar diyaloğunu açar, tetik menü öğesi", () => {
   const s = kur({ sekme: "gelen" }); s.digerMenu();
   s.R.tumM.click(); assert.equal(s.k.tum, 1);
   const ayar = s.R.digerB.parentNode.children[1].children[0].children[2].children[0];
+  assert.equal(ayar.getAttribute("aria-haspopup"), "dialog");
   ayar.click();
-  assert.deepEqual(s.k.sekmeSec, ["cevaplar"]);
-  assert.equal(DOC.activeElement, s.ALAN.ad.i);
+  assert.deepEqual(s.k.ayar, [ayar], "botAyarAc(menü öğesi): kit odak dönüşünü ⋯ Diğer'e çevirir");
+  assert.deepEqual(s.k.sekmeSec, [], "Gelen'de kalır");
   const s2 = kur({ sekme: "cevaplar" }); s2.digerMenu();
   s2.R.digerB.parentNode.children[1].children[0].children[2].children[0].click();
-  assert.deepEqual(s2.k.sekmeSec, [], "zaten Cevaplar'da: sekme değişmez");
-  assert.equal(DOC.activeElement, s2.ALAN.ad.i);
+  assert.equal(s2.k.ayar.length, 1); assert.deepEqual(s2.k.sekmeSec, []);
 });
 
 test("B-0/1: üst kart sırası ve ≥769/≤768 düzeni: Yeni bot + Tüm konuşmalar ≥769'da kartta, ≤768'de menüde; Kaydet yeri aynı (K1)", () => {
@@ -257,7 +257,7 @@ test("A-16/2: eski kopyalar kalktı (limit notu, sınır dışı satırı, kota 
   assert.equal((KOD.match(/'Plan sınırı dışında'/g) || []).length, 1);
   assert.doesNotMatch(fonk("kotaCiz"), /bildirim/);
   assert.match(fonk("kotaCiz"), /var k=S\.kota;if\(!k\)\{R\.kota\.hidden=true;kotaYan\(\);return\}/);
-  assert.match(JS, /function kotaYan\(\)\{kotaRozetYaz\(\);seritOzetYaz\(\);kilitCiz\(\)\}/);
+  assert.match(JS, /function kotaYan\(\)\{kotaRozetYaz\(\);seritOzetYaz\(\);kilitCiz\(\);karmaGecYaz\(\)\}/);
 });
 
 test("A-16/2: Yeni bot (kart + menü) devre dışıyken aria-disabled + nedeni uyarı; sınır açılınca ikisi de kalkar", () => {
@@ -381,12 +381,12 @@ test("iskelet: ≤768 üst kart 118 px, şerit tek satırlık özet (46 px); öl
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f40, chatbot.js f43 (C13 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f42, chatbot.js f45 (C14 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f40"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f43" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f42"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f45" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3\d)"|chatbot\.js\?v=f(2\d|3\d|4[012])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }

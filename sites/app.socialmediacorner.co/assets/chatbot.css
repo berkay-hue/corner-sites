@@ -96,7 +96,7 @@
 .cb-ikon-d:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-ikon-d[aria-disabled=true]{opacity:.4;cursor:not-allowed}
 @media (hover:hover) and (pointer:fine){.cb-ikon-d[aria-disabled=true]:hover{background:transparent;color:var(--ink3)}}
-@media (hover:hover) and (pointer:fine){.cb-buton-sil:hover,.cb-cip-x:hover{color:var(--danger)}}
+@media (hover:hover) and (pointer:fine){.cb-cip-x:hover{color:var(--danger)}}
 .cb-tut{cursor:grab;touch-action:none}
 
 /* ---------- Sihirbaz ---------- */
@@ -378,6 +378,26 @@
 .cb-ust-bosluk{margin-top:var(--s2)}
 .cb-bolum-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s4)}
 .cb-bolum-bas h2{margin:0;font:var(--cb-fh3);color:var(--ink)}
+/* C14 B-1/1: katlanır bölüm (Karşılama, Cevap bulunamadığında). h2 > düğme; başlık satırının tamamı tıklanır (düğmenin saydam ::after
+   katmanı satırı örter, özet metni de hedefin içinde; odak halkası bu katmanda). Kapalıyken özet tek satır, açıkken kısa açıklama */
+.cb-kok .cb-bolum{gap:0}
+.cb-bolum-ust{position:relative;display:grid;gap:var(--s0)}
+.cb-bolum-ust h2{margin:0;font:var(--cb-fh3);color:var(--ink)}
+.cb-bolum-ac{display:flex;align-items:center;gap:var(--s2);inline-size:100%;min-height:var(--cb-d);margin:0;padding:0;border:0;border-radius:var(--ck-r-md);background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.cb-bolum-ac::after{content:"";position:absolute;inset:0;border-radius:var(--ck-r-md)}
+.cb-bolum-ad{flex:1 1 auto}
+.cb-bolum-ac>.cb-ikon{color:var(--ink3);transition:transform var(--sure-hizli) var(--egri)}
+.cb-bolum-ac[aria-expanded=true]>.cb-ikon{transform:rotate(180deg)}
+.cb-bolum-ac:focus-visible{outline:none}
+.cb-bolum-ac:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+@media (hover:hover) and (pointer:fine){.cb-bolum-ust:hover .cb-bolum-ad{text-decoration:underline;text-decoration-color:var(--cizgi-guclu);text-underline-offset:3px}.cb-bolum-ust:hover .cb-bolum-ac>.cb-ikon{color:var(--ink)}}
+.cb-kok .cb-bolum-oz{margin:0;max-inline-size:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cb-bolum-acik .cb-bolum-oz{white-space:normal}
+/* C14 inceleme 9: dar ekranda kapalı bölüm özeti iki satıra kadar (EN 320'de bildirim kısmı kesilmesin), sonra üç nokta */
+@media (max-width:560px){.cb-kok .cb-bolum-oz{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere}}
+.cb-bolum-govde{display:grid;gap:var(--s3b);padding-top:var(--s3b)}
+.cb-bolum+.cb-niyetler{border-top:1px solid var(--line)}
+@media (forced-colors:active){.cb-bolum-ac:focus-visible::after{outline-color:Highlight}}
 .cb-tehlike-metin,.btn.btn-metin.cb-tehlike-metin{color:var(--danger)} /* C1 Y2: studyo .btn.btn-metin (0,2,0) griye çekiyordu */
 @media (hover:hover) and (pointer:fine){.cb-tehlike-metin:hover,.btn.btn-metin.cb-tehlike-metin:hover{color:var(--danger);background:var(--danger-soft)}}
 /* C1: kit onay modalındaki dolu tehlike düğmesi — studyo button{color:inherit} kit --_fg'yi eziyordu (3,27:1); varlik.css:253 eşi, kök düzeltme C2'de */
@@ -407,14 +427,24 @@ body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
 .cb-buton-liste{display:grid;gap:0;margin:0;padding:0;list-style:none;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 .cb-buton-liste:empty{border-top:0}
 /* C3 B-2/5: buton satırı gri kart değil, çizgiyle ayrılan satır */
-.cb-buton-sat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--cb-d);gap:var(--s2) var(--s3);align-items:end;padding:var(--s3) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
-.cb-buton-sat .cb-buton-sil{align-self:end}
-.cb-buton-url{grid-column:1/-1}
+.cb-buton-sat{display:grid;grid-template-columns:var(--cb-d) minmax(0,1fr) minmax(0,1fr) var(--cb-d);gap:var(--s2) var(--s3);align-items:end;padding:var(--s3) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+/* C14 B-1/3: ≥561 tek satır [tutamaç][buton yazısı][ne yapsın?][⋯]; sütun başlıkları bir kez (.cb-buton-bas, aria-hidden), satır
+   etiketleri görsel gizli (ekran okuyucu okur). Hata satırı varsa satır kendiliğinden uzar. ≤560 yığılı: tutamaç ve ⋯ girdinin hizasında */
+.cb-buton-bas{display:none}
+.cb-buton-sat>.cb-buton-tut,.cb-buton-diger{align-self:start}
+.cb-buton-url{grid-column:2/4}
+@media (min-width:561px){
+  .cb-buton-bas{display:grid;grid-template-columns:var(--cb-d) minmax(0,1fr) minmax(0,1fr) var(--cb-d);gap:var(--s3);padding-bottom:var(--s1);color:var(--ink3);font:var(--cb-fu)}
+  .cb-buton-sat{padding-block:var(--s2)}
+  .cb-buton-sat .etiket{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+}
 @media (max-width:560px){
-  .cb-buton-sat{grid-template-columns:minmax(0,1fr) var(--cb-d)}
-  .cb-be{grid-column:1/2}
-  .cb-bh{grid-column:1/2;grid-row:2}
-  .cb-buton-sat .cb-buton-sil{grid-column:2;grid-row:1}
+  .cb-buton-sat{grid-template-columns:var(--cb-d) minmax(0,1fr) var(--cb-d);gap:var(--s2)}
+  .cb-buton-sat>.cb-buton-tut{grid-column:1;grid-row:1;align-self:end}
+  .cb-be{grid-column:2;grid-row:1}
+  .cb-bh{grid-column:2;grid-row:2}
+  .cb-buton-diger{grid-column:3;grid-row:1;align-self:end}
+  .cb-buton-url{grid-column:2/3}
 }
 .cb-buton-alt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3)}
 .cb-pil-sira{display:flex;flex-wrap:wrap;gap:var(--s1b);padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--sunken)}
@@ -471,6 +501,15 @@ body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
   .cb-paket-dlg .ck-modal__ayak>.btn{min-height:var(--dokunma)}
 }
 @media (max-width:560px){.cb-paket-dlg .ck-modal__ayak{flex-direction:column-reverse}.cb-paket-dlg .ck-modal__ayak>.btn{inline-size:100%}}
+/* C14 B-1/1: Bot ayarları diyaloğu (Bot adı + Bot dili). Paket diyaloğunun ölçüsünde, daha dar; ≤768 alttan açılan sayfa */
+.cb-ayar-dlg{width:min(480px,calc(100vw - 32px))}
+.cb-ayar-dlg .ck-modal__govde{gap:var(--s3)}
+.cb-ayar-dlg .cb-ayar-not{margin:0}
+@media (max-width:768px){
+  .cb-ayar-dlg{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--ck-r-lg) var(--ck-r-lg) 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .cb-ayar-dlg .ck-modal__ayak>.btn{min-height:var(--dokunma)}
+}
+@media (max-width:560px){.cb-ayar-dlg .ck-modal__ayak>.btn{inline-size:100%}}
 .cb-platform{display:grid;gap:var(--s1)}
 .cb-platform ol{display:grid;gap:var(--s1);margin:0;padding-left:var(--s4);color:var(--ink2);font:var(--cb-fk)}
 .cb-platform-not{color:var(--ink3);font:var(--cb-fi)}
