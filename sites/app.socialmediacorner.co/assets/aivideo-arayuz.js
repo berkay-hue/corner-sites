@@ -380,12 +380,25 @@
     return { kok: k, ac, acik: () => acik, yaz };
   }
   /* ilerle({EN, git}) → { kok: ol.av-ilerle, kur(kareler, toplam, etiket), sec(n) → değişti mi }
-     Her sahne bir düğme; genişlik --av-pay (kare/toplam). sec yalnız sahne değişince yazar (oynatma döngüsünde ucuz). */
+     Her sahne bir düğme; genişlik --av-pay (kare/toplam). sec yalnız sahne değişince yazar (oynatma döngüsünde ucuz).
+     AX13 (A 7.5): bölme en az 44 px (aivideo.css); sığmayınca şerit yatay kayar, kenar solması kit sekmeleriyle aynı sözleşme:
+     data-tasma="sag|sol|iki" (kaydırma + boyut değişince). Seçilen sahne değişince görünür alanın ortasına kaydırılır (yalnız şerit kayar, sayfa değil). */
   function ilerle(o) {
     const EN = !!o.EN, k = el('ol', 'av-ilerle');
     k.setAttribute('aria-label', EN ? 'Scene progress' : 'Sahne ilerlemesi');
     let D = [], aktif = -1;
     function odakla(i) { if (D[i]) D[i].focus(); }
+    function tasma() {
+      const g = k.clientWidth, sol = k.scrollLeft > 1, sag = k.scrollLeft + g < k.scrollWidth - 1, v = !g ? '' : sol && sag ? 'iki' : sol ? 'sol' : sag ? 'sag' : '';
+      if (v) { if (k.getAttribute('data-tasma') !== v) k.setAttribute('data-tasma', v); } else if (k.getAttribute('data-tasma') != null) k.removeAttribute('data-tasma');
+    }
+    function ortala(b) {
+      if (!b || !(k.scrollWidth > k.clientWidth) || typeof k.getBoundingClientRect !== 'function') return;
+      const kr = k.getBoundingClientRect(), r = b.parentNode.getBoundingClientRect();
+      k.scrollLeft += (r.left + r.width / 2) - (kr.left + kr.width / 2); tasma();
+    }
+    k.addEventListener('scroll', tasma, { passive: true });
+    const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(tasma) : null; if (RO) RO.observe(k);
     function kur(kareler, toplam, etiket) {
       k.textContent = ''; D = []; aktif = -1;
       const t = toplam > 0 ? toplam : (kareler || []).reduce((a, x) => a + (x.kare || 0), 0) || 1;
@@ -400,13 +413,14 @@
         });
         li.appendChild(b); k.appendChild(li); D.push(b);
       });
+      tasma();
     }
     function sec(n) {
       if (n === aktif) return false;
       const e = D[aktif];
       if (e) { e.removeAttribute('aria-current'); e.tabIndex = -1; } else D.forEach(b => { b.tabIndex = -1; }); /* kur sonrası: D[0]'ın sekme durağı da kalkar */
       aktif = n; const y = D[n];
-      if (y) { y.setAttribute('aria-current', 'step'); y.tabIndex = 0; } else if (D[0]) D[0].tabIndex = 0;
+      if (y) { y.setAttribute('aria-current', 'step'); y.tabIndex = 0; ortala(y); } else if (D[0]) D[0].tabIndex = 0;
       return true;
     }
     return { kok: k, kur, sec };
