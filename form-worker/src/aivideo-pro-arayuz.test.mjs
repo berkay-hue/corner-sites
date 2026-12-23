@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f64" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p17" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p18" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,11 +138,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p12"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p13"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p14", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p15", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -1087,7 +1087,8 @@ test("AX1 C03-8: forma dönüşte eski .not yok; günlük sınırda başlat aria
       assert.equal(bul(fm, x => / not( |$)|^not /.test(x.className || "")).length, 0, "eski .not yok " + kod);
       const u = sinifli(fm, "ck-uyari--uyari")[0];
       assert.ok(u, "ck-uyari kutusu formda " + kod);
-      assert.equal(sinifli(u, "ck-uyari__govde")[0].attrs.role, "status");
+      assert.equal(sinifli(u, "ck-uyari__govde")[0].attrs.role, undefined, "form bildirisi rolsüz: tek duyuru panelin canlı bölgesinden " + kod);
+      assert.equal(bul(fm, x => x.attrs && (x.attrs.role === "status" || x.attrs.role === "alert")).length, 0, "formda ikinci canlı bölge yok " + kod);
       const bb = birincilX(fm)[0];
       assert.equal(bb.textContent, M.basla);
       if (kod === "pro_gunluk") {
@@ -1123,5 +1124,76 @@ test("AX1: düz kesme işareti yok, yeni metinler TR/EN eşli; durum kutusu SVG/
     for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k] && !A.METIN[dil][k].includes("'"), dil + "." + k);
   }
   assert.equal(A.METIN.tr.yeniTamam, "Yeni video");
-  assert.equal(A.METIN.tr.yenidenNot, "Günlük Pro sayından düşer.");
+  assert.equal(A.METIN.tr.yenidenNot, "Yeniden başlatmak günlük Pro sayından düşer.");
+  assert.equal(A.METIN.en.yenidenNot, "Starting again counts toward your daily Pro limit.");
+  const css = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-pro.css", import.meta.url), "utf8");
+  assert.ok(css.includes('.avp-form .av-eylem .btn[data-birincil][aria-disabled="true"]{opacity:1}'), "formdaki pasif başlat soluklaşmaz (kabuğun pasif stili yeter)");
+});
+
+/* AX1 inceleme düzeltmeleri */
+test("AX1 inceleme 1: Geri al ile dönen indirilmiş sonuçta 'Yeni Pro video' yine onaysız (toast), yanlış 'indirilmedi' onayı açılmaz (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { bekleyen: () => "is-1", onay: () => true, ek: indirOrtam });
+    D.M = M;
+    D.olay("son", SONUC);
+    await indir(D);
+    dugmeX(D.panel, M.yeni)[0].click(); await tik();
+    D.toastlar[0].o.eylemFn();   // Geri al
+    assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, lang);
+    dugmeX(D.panel, M.yeni)[0].click(); await tik();
+    assert.equal(D.sorular.length, 0, "indirilmiş sonuç için onay sorulmaz " + lang);
+    assert.equal(D.toastlar.length, 2, "yine Geri al toast'u " + lang);
+    assert.equal(sinifli(D.panel, "avp-form").length, 1, lang);
+    assert.equal(D.temizle, 0, "silme yine ertelendi " + lang);
+  }
+});
+
+test("AX1 inceleme 2: ücretsiz tekrar ya da kaldığı yerden deneme de geçici hatayla biterse 'Yeniden başlat' son form girdisiyle kalır", async () => {
+  const M = A.METIN.tr;
+  const tekrarRed = w => { const o = w.SmcAvProSurucu.olustur; w.SmcAvProSurucu.olustur = x => Object.assign(o(x), { tekrar: () => Promise.reject({ kod: "llm_busy", metin: "x" }) }); };
+  const D = canliDom("tr", { bekleyen: false, ek: tekrarRed,
+    baslat: () => Promise.reject({ kod: "ariza", metin: "x", is_id: "is-1", ek: { deneme_hak: 1 } }) });
+  gonderForm(D); await tik();
+  const k = sinifli(D.panel, "ck-durum--hata")[0];
+  assert.equal(birincilX(k)[0].textContent, M.tekrar, "önce ücretsiz tekrar");
+  birincilX(k)[0].click(); await tik();
+  const k2 = sinifli(D.panel, "ck-durum--hata")[0];
+  assert.equal(birincilX(k2)[0].textContent, M.yenidenBaslat, "tekrar llm_busy: çıkmaz yok, Yeniden başlat birincil");
+  assert.equal(dugmeX(k2, M.geri)[0].className.includes("btn-cizgi"), true);
+  birincilX(k2)[0].click(); await tik();
+  assert.equal(D.baslat.length, 2);
+  assert.deepEqual(D.baslat[1], D.baslat[0], "son form girdisiyle");
+  // kaldığı yerden dene → yine geçici hata (kayıt artık yok): Yeniden başlat
+  let sakli = false;
+  const S = canliDom("tr", { bekleyen: () => sakli, devam: () => { sakli = false; return Promise.reject({ kod: "llm_timeout", metin: "x" }); },
+    baslat: () => { sakli = true; return Promise.reject({ kod: "ag", metin: "x", is_id: "is-1" }); } });
+  gonderForm(S); await tik();
+  birincilX(sinifli(S.panel, "ck-durum--hata")[0])[0].click(); await tik();
+  assert.equal(S.devam, 1);
+  assert.equal(birincilX(sinifli(S.panel, "ck-durum--hata")[0])[0].textContent, M.yenidenBaslat, "devam sonrası da Yeniden başlat");
+});
+
+test("AX1 inceleme 6: Geri al AI Video sekmesindeyken önce Viral Pro sekmesine geçer, sonuç görünür panele kurulur", async () => {
+  const M = A.METIN.tr;
+  const D = canliDom("tr", { bekleyen: () => "is-1", ek: (w, X) => {
+    indirOrtam(w, X);
+    const p = w.document.getElementById("avp-panel"), q = w.document.querySelector;
+    p.attrs.role = "tabpanel";
+    X.vpSekme = { id: "avs-viral-pro", hidden: false, tik: 0, click() { this.tik++; p.hidden = false; } };
+    w.document.querySelector = s => (s === '.av-serit [role="tab"][aria-controls="avp-panel"]' ? X.vpSekme : q(s));
+  } });
+  D.M = M;
+  D.olay("son", SONUC);
+  await indir(D);
+  dugmeX(D.panel, M.yeni)[0].click(); await tik();
+  D.panel.hidden = true;   // kullanıcı AI Video sekmesine geçti, toast açık
+  D.toastlar[0].o.eylemFn();
+  assert.equal(D.vpSekme.tik, 1, "Viral Pro sekmesine geçildi");
+  assert.equal(D.panel.hidden, false);
+  assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, "sonuç geri geldi");
+  // panel zaten görünürse sekmeye dokunulmaz
+  dugmeX(D.panel, M.yeni)[0].click(); await tik();
+  D.toastlar[1].o.eylemFn();
+  assert.equal(D.vpSekme.tik, 1, "görünür panelde sekme tıklanmaz");
 });
