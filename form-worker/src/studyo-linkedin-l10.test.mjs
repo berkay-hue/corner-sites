@@ -166,8 +166,8 @@ test('A1-3 işaretleme: başlık "Sektör, ton ve amaç" / "Sector, tone and goa
   // kabuk ozetYaz [data-ozet] öğesine textContent yazar (iç span); "· amaç var" kardeşte kalır
   assert.match(KABUK, /\$\$\('\[data-ozet\]',form\)\.forEach\(function\(o\)\{/);
   assert.match(KABUK, /o\.textContent=parca\.join\(' · '\);/);
-  // L13'e kalan: hata metni kabukta aynen
-  assert.ok(KABUK.includes("T('Hedef en çok '+cfg.hedefMax+' karakter olabilir.','The goal can be at most '+cfg.hedefMax+' characters.')"));
+  // L13 A1-3: hata metni alanın adıyla (kabuk HEDEF_AD; ayrıntılı test studyo-l13.test.mjs)
+  assert.ok(KABUK.includes("var HEDEF_AD={linkedin:['Amaç','The goal'],"));
 });
 
 test('A1-3 hedefOzetYaz: amaç (boşluk dışı) doluyken "· amaç var" görünür, boşken gizli; input/change ile ve ilk kurulumda', () => {
@@ -237,7 +237,7 @@ test('A5-3 işaretleme: .li-gonder (≥1024 çubuk) > .li-gonder-dugme yalnız #
   // hak-cip.js önce var olan #st-form-alt'ı kullanır (düğmenin yanına eklemez); kabuk A-4 bağı aynı kimlikle
   assert.match(HAK, /FA=d\.getElementById\('st-form-alt'\);if\(FA\)return FA;/);
   assert.ok(HAK.indexOf("FA=d.getElementById('st-form-alt');if(FA)return FA;") < HAK.indexOf("FA=d.createElement('p');FA.id='st-form-alt'"));
-  assert.match(KABUK, /var IDS=\['st-form-alt','duvar-baslik'\];/); // L12: duvar görünürken neden duvarın başlığı
+  assert.match(KABUK, /var IDS=\['st-form-alt','duvar-baslik','st-kota-uyari-b'\];/); // L12: duvar görünürken neden duvarın başlığı; L13: kota uyarısı başlığı
   // kabuk: gonderGozle formdaki İLK .st-gonder'i (dış çubuk) ölçer; sabitGozle tüm .st-gonder'leri izler, yalnız sticky olana yazar
   assert.match(KABUK, /function gonderGozle\(\)\{var f=\$\('#form'\),g=f&&\$\('\.st-gonder',f\)/);
   assert.match(KABUK, /var gozcu=null,sonAlt=-1,l=\$\$\('\.st-gonder'\);/);
@@ -250,7 +250,7 @@ test('A5-3 CSS: ≤1023 yalnız .li-gonder-dugme yapışık (sonuç/hata/duvar g
   const dar = m[1];
   assert.ok(dar.includes('  #form .li-gonder{display:contents}\n'), 'dış kap kutusuz: yapışkan düğmenin sınırı form (ebeveyn kutusu değil)');
   assert.ok(dar.includes('#form .li-gonder>:not(.li-gonder-dugme){margin-top:calc(var(--s2) - var(--yaz-ara))}'), 'hak satırı/KVKK arası eski s2');
-  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);'), 'inceleme 2: çerez bandı açıkken düğme bandın üstünde');
+  assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form:not(:has(#st-kota-uyari:not([hidden]))) .li-gonder-dugme{position:sticky;bottom:var(--cerez-h,0px);z-index:var(--ck-z-ust);'), 'inceleme 2: çerez bandı açıkken düğme bandın üstünde');
   assert.ok(dar.includes('#icerik:not(:has(.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="hata"],[data-gorunum="duvar"]))) #form .li-gonder-dugme[data-ck-sabit]{border-top-color:var(--line)}'), 'inceleme 4: yapışınca çizgi, saydam kenarı aynı önekle ezer');
   assert.ok(!/box-shadow:var\(--yuk-2\)/.test(L10_CSS), 'aşağı bakan gölge alta yapışık çubukta yok');
   const d860 = L10_CSS.match(/@media \(max-width:860px\)\{\n([\s\S]*?)\n\}/)[1];
@@ -280,9 +280,9 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|setAttribute\('style'/.test(l10));
 });
 
-test('L10 ?v: studyo-linkedin.css f33, .js f34 (TR + EN tek sürüm, eski sürüm yok)', () => {
+test('L10 ?v: studyo-linkedin.css f34, .js f34 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f33'], ['studyo-linkedin.js', 'f34']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f34'], ['studyo-linkedin.js', 'f34']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

@@ -157,9 +157,11 @@ function kopyala(t,ok,fail){
 function yenMetin(){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!D.reset)return g;var dk=Math.max(1,Math.round((Date.parse(D.reset)-Date.now())/6e4));if(!isFinite(dk))return g;
   return g+T(', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra',', in about '+Math.floor(dk/60)+' h '+(dk%60)+' min')}
 /* hap ve balonu hak-cip.js (window.smcHak) çizer; burada yalnız sayfanın durumu verilir (tür, duvar, günlük kalan) */
+/* L13 inceleme #3: plan bilgisi alınamadıysa (D.hakHata) hak bilinmez sayılır: üst çip "Hak: belli değil", form altı satırı gizli
+   (uyarı "kalan hakkını göremiyoruz" derken eski "Bu ay N hakkın kaldı" çelişmesin; yapışkan çubuk bir satır kısalır) */
 function hakYaz(){
   if(!window.smcHak)return;
-  window.smcHak.yaz({bel:!!D.hakBilinmez||D.view==='hata'&&(HATA[D.hata]||HATA.genel).e==='istemci',sc:D.view==='duvar'?D.scope:'',
+  window.smcHak.yaz({bel:!!D.hakBilinmez||!!D.hakHata||D.view==='hata'&&(HATA[D.hata]||HATA.genel).e==='istemci',sc:D.view==='duvar'?D.scope:'',
     left:D.left,cap:D.cap,reset:D.reset,giris:!!D.giris,dBitti:!!D.dBitti,dSon:D.dSon,plan:D.plan,ay:D.ay||null,ses:D.ses||null,yonetici:!!D.yonetici,
     tur:cfg?AY_TUR[cfg.yol]||'':'linkedin_blog',dv:DUVAR});
 }
@@ -178,7 +180,7 @@ function goster(v,odak){
   var a=d.activeElement,gizlenen=!!(a&&a!==d.body&&GOR.some(function(g){var e=$('#d-'+g);return g!==v&&e&&e.contains(a)}));
   D.view=v;GOR.forEach(function(g){var e=$('#d-'+g);if(e)e.hidden=g!==v});
   var p=$('.st-onizle');if(p)p.setAttribute('data-gorunum',v);
-  if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}
+  if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}
   uretEsitle();hakYaz();kipYaz();
   var h={sonuc:'#sonuc-baslik',hata:'#hata-baslik',duvar:'#duvar-baslik'}[v],O=window.ckOdak;
   if(odak&&h){var he=$(h);if(he){if(O&&O.odakVer)O.odakVer([he],false);else he.focus({preventScroll:true});if(d.activeElement===he&&window.innerWidth<=1023&&he.scrollIntoView)he.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'})}}
@@ -259,7 +261,9 @@ function brifKur(){
   var kn=el('p','st-brif-konu');kn.id='brif-konu';
   var cl=el('ul','st-brif-cip');cl.id='brif-cip';cl.setAttribute('aria-label',T('Ayarlar','Settings'));
   var dg=el('p','st-brif-degisti',T('Ayarları değiştirdin; uygulamak için yeniden üret.','You changed the settings; regenerate to apply them.'));dg.id='brif-degisti';dg.hidden=true;
-  bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);
+  /* L13 inceleme #1: plan bilgisi alınamadıysa kilitli "Yeniden üret"in görünür nedeni (aria-describedby); uyarının kendisi çekmecedeki formda */
+  var kt=el('p','st-brif-degisti');kt.id='brif-kota';kt.hidden=true;
+  bil.appendChild(kn);bil.appendChild(cl);bil.appendChild(dg);bil.appendChild(kt);
   var ey=el('div','st-brif-eylem');
   var du=el('button','btn btn-cizgi st-brif-d',T('Düzenle','Edit'));du.type='button';du.id='brif-duzenle';
   du.setAttribute('aria-controls','form');du.setAttribute('aria-expanded','false');
@@ -277,7 +281,9 @@ function brifKur(){
   var x=el('button','btn btn-cizgi btn-kucuk st-cek-kapat',T('Kapat','Close'));x.type='button';x.id='cek-kapat';
   x.addEventListener('click',function(){cekKapat()});
   bas.appendChild(h);bas.appendChild(x);form.insertBefore(bas,form.firstChild);
-  var p=el('div','st-cek-perde');p.setAttribute('aria-hidden','true');p.addEventListener('click',function(){cekKapat()});d.body.appendChild(p);cek.perde=p;
+  /* L13 ölçümü: perde ile çekmece aynı z katmanında (--ck-z-side-ust = --ck-z-side); perde body sonunda olunca DOM sırasıyla formun ÜSTÜNE
+     çiziliyordu (çekmecedeki her dokunuş perdeye gidip çekmeceyi kapatıyordu). Perde body'nin başına: eşit z'de form üstte kalır */
+  var p=el('div','st-cek-perde');p.setAttribute('aria-hidden','true');p.addEventListener('click',function(){cekKapat()});d.body.insertBefore(p,d.body.firstChild);cek.perde=p;
   d.addEventListener('keydown',function(e){if(e.key!=='Escape'||!cek.acik||e.defaultPrevented)return;if($('dialog[open]'))return;e.preventDefault();cekKapat()});
   window.addEventListener('popstate',function(e){if(geriYut(e))return;if(cek.acik&&cek.gecmis){cek.gecmis=false;cekKapat()}});
 }
@@ -290,7 +296,9 @@ function brifYaz0(){
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),brifEtiket('scene_images')]]).forEach(function(c){
     if(!c[1])return;var li=el('li','st-brif-c');li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]));cl.appendChild(li)});
   var dg=$('#brif-degisti');if(dg)dg.hidden=!(q&&D.view!=='yuk'&&((typeof q.topic==='string'&&konuDeger()&&konuDeger()!==q.topic)||(q.length!=null&&secili('length')&&secili('length')!==String(q.length))||(typeof q.sector==='string'&&secili('sector')&&secili('sector')!==q.sector)));
-  var yu=$('#brif-yeniden');if(yu){if(D.mesgul)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled')}
+  var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Düzenle’yi açıp tekrar dene.','. Open Edit to try again.'):''}
+  var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
+    if(kh)yu.setAttribute('aria-describedby','brif-kota');else yu.removeAttribute('aria-describedby')}
 }
 /* kendi history.back()'imiz eşzamansız: o gelmeden yeni çekmece/pencere açılırsa bayat popstate onu kapatmasın.
    Sayaç window'da ortak (studyo-kurgu.js'teki Medyayı değiştir penceresi de kullanır); aynı olayı tek kez yutar. */
@@ -343,7 +351,7 @@ function ozetYaz(){
   });
   var st=$('#stil-ozet');if(st&&stil)st.textContent=stil.value.trim()?T('açık · ','on · ')+stil.value.trim().length+T(' karakter',' chars'):'';
 }
-function uretMesgul(m){D.mesgul=m;if(!uretB)return;if(m){uretB.setAttribute('aria-busy','true');uretB.setAttribute('aria-disabled','true')}else{uretB.removeAttribute('aria-busy');uretB.removeAttribute('aria-disabled')}}
+function uretMesgul(m){D.mesgul=m;if(!uretB)return;if(m){uretB.setAttribute('aria-busy','true');uretB.setAttribute('aria-disabled','true')}else{uretB.removeAttribute('aria-busy');if(!D.hakHata)uretB.removeAttribute('aria-disabled')}}
 
 /* gövde: ortak alanlar + sayfa modülünün eklediği (kind, length); voice gönderilmez (worker bu uçlarda yok sayar) */
 function istekKur(){
@@ -357,12 +365,15 @@ function istekKur(){
   if(cfg.govde)cfg.govde(q);
   return q;
 }
+/* L13 A1-3: #hedef hata metni alanın görünen adını söyler (LinkedIn "Gönderinin amacı" → Amaç; blog "Anahtar sözcük ya da okur"); bilinmeyen sayfada eski ad */
+var HEDEF_AD={linkedin:['Amaç','The goal'],blog:['Anahtar sözcük ya da okur','The keyword or reader']};
+function hedefAd(){return HEDEF_AD[cfg&&cfg.kind]||['Hedef','The goal']}
 function dogrula(){
   var ilk=null,k=konuDeger();
   alanHata(konu,konuHataEl,'');if(hedef)alanHata(hedef,hedefHataEl,'');if(stil)alanHata(stil,stilHataEl,'');formNot('');
   if(!k){alanHata(konu,konuHataEl,T('Konu boş. Ne hakkında yazacağını bir cümleyle anlat.','The topic is empty. Describe what to write about in one sentence.'));ilk=konu}
   else if(k.length>KONU_MAX){alanHata(konu,konuHataEl,T('Konu en çok '+KONU_MAX+' karakter olabilir.','The topic can be at most '+KONU_MAX+' characters.'));ilk=konu}
-  if(hedef&&cfg.hedefMax&&hedef.value.replace(/\s+/g,' ').trim().length>cfg.hedefMax){alanHata(hedef,hedefHataEl,T('Hedef en çok '+cfg.hedefMax+' karakter olabilir.','The goal can be at most '+cfg.hedefMax+' characters.'));ilk=ilk||hedef}
+  if(hedef&&cfg.hedefMax&&hedef.value.replace(/\s+/g,' ').trim().length>cfg.hedefMax){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' en çok '+cfg.hedefMax+' karakter olabilir.',ha[1]+' can be at most '+cfg.hedefMax+' characters.'));ilk=ilk||hedef}
   if(stil&&stil.value.trim().length>STIL_MAX){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin en çok '+STIL_MAX+' karakter olabilir; kısalt.','The example can be at most '+STIL_MAX+' characters; shorten it.'));ilk=ilk||stil}
   if(ilk){formAc(ilk);return false}
   return true;
@@ -389,6 +400,7 @@ function durdur(){clearInterval(yukT);yukT=null}
 function hakYok(){duvarGoster(duvarSc(),true)}
 function uret(){
   if(!cfg||D.mesgul)return;
+  if(D.hakHata){kotaOdak();return}
   if(!dogrula())return;
   if(D.left===0&&!D.hakBilinmez){hakYok();return}
   var q=istekKur();
@@ -494,7 +506,7 @@ function hataIsle(h){
   if(k==='too_large'||k==='slow_down'||(k==='bad_input'&&/^(topic|goal|style)$/.test(h.field||''))){
     goster(D.kartVar?'sonuc':'bos',false);durum('');
     if(k==='slow_down'){formNot(T('İstek çok hızlı geldi. Birkaç saniye sonra tekrar dene.','The request came in too fast. Try again in a few seconds.'),'uyari');return}
-    if(h.field==='goal'&&hedef){alanHata(hedef,hedefHataEl,T('Hedef kabul edilmedi; kısaltıp tekrar dene.','The goal wasn’t accepted; shorten it and try again.'));formAc(hedef);return}
+    if(h.field==='goal'&&hedef){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' kabul edilmedi; kısaltıp tekrar dene.',ha[1]+' wasn’t accepted; shorten it and try again.'));formAc(hedef);return}
     if((h.field==='style'||k==='too_large')&&stil&&stil.value.trim()){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin kabul edilmedi; kısaltıp tekrar dene.','The example text wasn’t accepted; shorten it and try again.'));formAc(stil);return}
     alanHata(konu,konuHataEl,k==='too_large'?T('Metin çok uzun. Konuyu kısalt.','The text is too long. Shorten the topic.'):HATA.bad_input.b+' '+HATA.bad_input.m);formAc(konu);return}
   hataGoster(k+(h.charged?'-charged':''),true,s);
@@ -628,9 +640,44 @@ function bekleKur(){
 /* doğrulayıcı K5: API yoksa ya da araç açılmadıysa (not_ready) Görselli notu 12 sn "Plan bilgisi alınıyor…"da kalmasın; hak bilindi sayılır ('yok') */
 function hakKapali(){D.hakSoruluyor=false;hakGeldi=true;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'kapali'}}))}catch(e){}}
 /* doğrulayıcı K1/K2: Tekrar dene sonucu #durum (role=status) ile duyurulur; Görselli notu canlı bölge değil (radyo değişiminde çift okuma olmasın) */
+/* L13 inceleme #4 (§2.2 tek duyuru): Tekrar dene artık plan uyarısında; başarıda görsel notu okunmaz. Form altı satırı (#st-form-alt,
+   aria-live) kalan hakkı zaten söylüyorsa ikinci duyuru yok; söylemiyorsa (misafir, hak bilinmez) tek cümle. Bir tur sonra: hakYaz satırı yazsın */
 function hakTekrarDuyur(m){if(!D.hakTekrar)return;D.hakTekrar=false;if(m){durum(m);return}
-  /* not metni bir tur sonra okunur: sayfa modülleri (ör. LinkedIn mkNotAd) notu MutationObserver ile yeniden adlandırır */
-  setTimeout(function(){var n=$('#gorsel-not');if(n&&n.textContent)durum(n.textContent)},0)}
+  setTimeout(function(){var fa=$('#st-form-alt');if(!(fa&&!fa.hidden&&fa.textContent))durum(T('Plan bilgisi alındı.','Got your plan details.'))},0)}
+/* L13 A2-1 (YOL §2.4 durum sözleşmesi): /gen/quota başarısızken (not_ready hariç) birincil düğmenin hemen üstünde kit uyarısı
+   (.ck-uyari--uyari): başlık, kısa neden, ck-durum__kod (HTTP durumu ya da network/timeout) ve tek eylem "Tekrar dene". #uret aria-disabled
+   (nedeni uyarının başlığı, uretAciklama). Görsel notu yalnız kısa neden söyler (hakNotMetni). Sorgu sürerken düğme aria-busy +
+   aria-disabled, etiketi değişmez (K2). Uyarıya rol verilmez: duyuru #durum'dan tek kez (tek duyuru kuralı). Yer: #uret'in hemen
+   önü; düğme tek çocuklu bir sarmalayıcıdaysa (LinkedIn .li-gonder-dugme, ≤1023 yapışkan) sarmalayıcının önü. */
+var kotaUy=null,KOTA_YAZ=[];
+function kotaBaslik(){return navigator.onLine===false?T('Bağlantı yok','You’re offline'):T('Plan bilgisi alınamadı','We couldn’t check your plan')}
+function kotaKod(){return D.hakHata==='zaman'?'timeout':D.hakHata==='ag'||!D.hakKod?'network':String(D.hakKod)}
+function kotaUyariKur(){
+  if(kotaUy&&kotaUy.isConnected)return kotaUy;if(!uretB||!uretB.parentNode)return null;
+  var yer=uretB.parentNode!==form&&uretB.parentNode.children.length===1?uretB.parentNode:uretB;
+  var k=el('div','ck-uyari ck-uyari--uyari st-kota-uyari'),g=el('div','ck-uyari__govde'),b=el('p','ck-uyari__baslik'),kd=el('p','ck-durum__kod'),e=el('div','ck-uyari__eylem');
+  k.id='st-kota-uyari';k.hidden=true;b.id='st-kota-uyari-b';kd.id='st-kota-kod';
+  g.appendChild(b);g.appendChild(el('p','ck-uyari__metin',T('Kalan hakkını göremiyoruz; üretim kapalı.','Credits unknown; generating is paused.')));g.appendChild(kd);
+  /* eylem gövdenin içinde (başlık, neden, kod, düğme alt alta): dar form sütununda (336 px, 390) yan yana sıkışmaz; kit sınıfları aynen */
+  e.appendChild(hakTekrarDugme());g.appendChild(e);k.appendChild(g);yer.parentNode.insertBefore(k,yer);
+  return (kotaUy=k);
+}
+/* uyarıyı D.hakHata'ya göre çizer; gizliyken görünür olduysa true döner (ilk görünüş duyurusu) */
+function kotaUyariYaz(){
+  var hata=!!D.hakHata,k=hata?kotaUyariKur():kotaUy;if(!k)return false;var once=!k.hidden,ic=k.contains(d.activeElement),b=$('button',k);
+  if(hata){$('#st-kota-uyari-b',k).textContent=kotaBaslik();$('#st-kota-kod',k).textContent=T('Kod: ','Code: ')+kotaKod();if(uretB&&!D.mesgul)uretB.setAttribute('aria-disabled','true')}
+  if(b){if(D.hakSoruluyor){b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true')}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}}
+  k.hidden=!hata;uretEsitle();brifYaz();
+  /* sorun çözüldü, odak uyarıdaydı: kaybolan düğmenin yerine hemen altındaki birincil (yoksa konu) */
+  if(!hata&&ic){var O=window.ckOdak;if(O&&O.odakVer)O.odakVer([uretB,konu]);else if(uretB)uretB.focus()}
+  return hata&&!once;
+}
+/* kilitli üret'e dokunma, Enter ya da Ctrl/⌘+Enter: odak uyarının Tekrar dene düğmesine (tarayıcı kaydırma payıyla görünür alana alır).
+   L13 inceleme #1: video/görselde sonuç görünümündeyken (kompakt) form kapalı çekmecede ve inert: önce çekmece açılır (brif "Yeniden üret",
+   hata görünümündeki Tekrar dene); odak dönüşü tetikleyene (cekKapat) */
+function kotaOdak(tetik){var b=kotaUy&&!kotaUy.hidden&&$('button',kotaUy);if(!b)return false;
+  var kc=VK&&kip==='kompakt';if(kc&&!cek.acik)cekAc(tetik);
+  try{b.focus(kc?{preventScroll:true}:undefined)}catch(e){b.focus()}return true}
 /* AI Video F5: /gen/quota yanıtı hak-cip.js smcHak.av'a gider (menü bağlantısı + smc:aivideo olayı); hata = null (görünürlük değişmez) */
 function avBildir(r){var H=window.smcHak;if(H&&typeof H.av==='function')H.av(r)}
 function quotaSor(ilk){
@@ -646,13 +693,16 @@ function quotaSor(ilk){
     if(D.view==='duvar'&&D.left>0&&/^(plan|user|global|demo)$/.test(D.scope))goster(D.kartVar?'sonuc':'bos',false);
     /* L12: duvar görünürken üret kilitli kalır (duvarın eylemi birincil) */
     if(uretB&&D.scope!=='kapasite'&&D.view!=='duvar'&&!D.mesgul)uretB.removeAttribute('aria-disabled');
+    kotaUyariYaz();
     if(ilk&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}
     hakYaz();
   },function(h){
     D.hakSoruluyor=false;avBildir(null);
     /* Faz 3 açık sorun: ağ/zaman aşımı/sunucu hatasında "Plan bilgisi alınıyor…" asılı kalmasın; 'hata' durumu + Tekrar dene */
-    if(!(h&&h.kod==='not_ready')){D.hakHata=(h&&h.kod)||'genel';D.hakKod=h&&h.status||0;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'hata'}}))}catch(e){}hakTekrarDuyur(hakHataMetni())}
-    if(h&&h.kod==='not_ready'){D.hakTekrar=false;D.acik=false;depo('smc-acik',null);hakKapali();if(D.view==='bos'&&!D.kartVar||D.view==='duvar')duvarGoster('yakinda',false);return}
+    /* L13 A2-1: uyarı birincilin üstünde; ilk görünüşte (sayfa açılışı, çevrimiçi olma) başlık bir kez duyurulur, Tekrar dene sonucu hakTekrarDuyur'da */
+    if(!(h&&h.kod==='not_ready')){D.hakHata=(h&&h.kod)||'genel';D.hakKod=h&&h.status||0;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'hata'}}))}catch(e){}
+      var yeni=kotaUyariYaz();if(D.hakTekrar)hakTekrarDuyur(hakHataMetni());else if(yeni)durum(kotaBaslik())}
+    if(h&&h.kod==='not_ready'){D.hakTekrar=false;D.acik=false;depo('smc-acik',null);D.hakHata='';kotaUyariYaz();hakKapali();if(D.view==='bos'&&!D.kartVar||D.view==='duvar')duvarGoster('yakinda',false);return}
     hakYaz();
   });
 }
@@ -712,12 +762,13 @@ function hashOku(){var h=location.hash.replace(/^#/,'');if(!h)return;
 /* ---- kurulum ---- */
 /* Faz 5 A-4: #uret aria-disabled="true" iken nedenini formun altındaki satır söyler (#st-form-alt, hak-cip.js); kalkınca
    bağ da kalkar. Hangi yol koyarsa koysun (meşgul, duvar, kapasite) tek gözlemci eşitler; öteki describedby kimlikleri kalır.
-   L12: duvar görünürken form altı gizli (tekrar), neden duvarın başlığıdır (#duvar-baslik); goster() da eşitler (uretEsitle). */
+   L12: duvar görünürken form altı gizli (tekrar), neden duvarın başlığıdır (#duvar-baslik); goster() da eşitler (uretEsitle).
+   L13 A2-1: plan bilgisi alınamadıysa neden birincilin üstündeki uyarının başlığıdır (#st-kota-uyari-b). */
 function uretAciklama(b){
-  var IDS=['st-form-alt','duvar-baslik'];
+  var IDS=['st-form-alt','duvar-baslik','st-kota-uyari-b'];
   function esitle(){
     var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&IDS.indexOf(x)<0});
-    if(b.getAttribute('aria-disabled')==='true')l.push(D.view==='duvar'&&$('#duvar-baslik')?'duvar-baslik':'st-form-alt');
+    if(b.getAttribute('aria-disabled')==='true')l.push(D.view==='duvar'&&$('#duvar-baslik')?'duvar-baslik':D.hakHata&&!D.mesgul&&$('#st-kota-uyari-b')?'st-kota-uyari-b':'st-form-alt');
     var v=l.join(' ');if(v===(b.getAttribute('aria-describedby')||''))return;
     if(v)b.setAttribute('aria-describedby',v);else b.removeAttribute('aria-describedby');
   }
@@ -729,11 +780,12 @@ function formKur(){
   konu=$('#konu');konuSay=$('#konu-sayac');konuHataEl=$('#konu-hata');stil=$('#stil');stilSay=$('#stil-sayac');stilHataEl=$('#stil-hata');
   hedef=$('#hedef');hedefHataEl=$('#hedef-hata');uretB=$('#uret');formNotEl=$('#form-not');
   if(uretB)uretAciklama(uretB);
-  form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar')goster('duvar',true);return}uret()});
+  form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}uret()});
   /* L12 inceleme #1: kit aria-disabled düğmenin tıklamasını document yakalamasında durdurur (submit hiç olmaz). Duvar görünürken kilitli üret'e
      dokunmak/Enter/Space duvar başlığına götürür (≤1023 kaydırarak; dar ekranda duvar formun altında kalıyordu). window yakalaması kit'ten önce
-     çalışır; tıklama yine kit'te durur. */
-  window.addEventListener('click',function(e){var t=e.target;if(!uretB||D.view!=='duvar'||D.mesgul||!pasif(uretB)||!t||!t.closest||t.closest('#uret')!==uretB)return;goster('duvar',true)},true);
+     çalışır; tıklama yine kit'te durur. L13 A2-1: plan bilgisi alınamadıysa odak uyarının Tekrar dene düğmesine. L13 inceleme #1: kompakt
+     kipte kilitli brif "Yeniden üret" de çıkışsız kalmaz (kotaOdak çekmeceyi açar, odak Tekrar dene'ye). */
+  window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata)kotaOdak(by)},true);
   konu.addEventListener('input',function(){sayacYaz(konu,konuSay,KONU_MAX);if(konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
@@ -897,14 +949,32 @@ function stokDurum(){
 /* kota sorgusu başarısızken kısa neden + Tekrar dene (gorselSecim ve kurgu aynı metni kullanır) */
 /* Faz 10: sunucu hatasında HTTP kodu ckHata.metin ile eklenir ("(Kod: 500)"); ham yanıt yok */
 function hakHataMetni(){if(navigator.onLine===false)return T('Bağlantı yok; plan bilgisi alınamadı.','You’re offline; we couldn’t check your plan.');var t=T('Plan bilgisi alınamadı.','We couldn’t check your plan.'),H=window.ckHata;return H&&H.metin?H.metin(D.hakKod,t):t}
-/* yaz: sorgu başlayınca not alanını 'bekle'ye çeviren sayfa işlevi; düğme kaybolacağı için odak seçili radyoya geçer; sonuç #durum'da duyurulur */
+/* L13 A2-1: görsel notunda yalnız kısa neden; ayrıntı (başlık, kod, Tekrar dene) birincilin üstündeki uyarıda.
+   L13 inceleme #5 (§2.9): metin seçeneğin görünen adını söyler ("Görselli"; video {vid:true} "Görselli ve Videolu"); LinkedIn mkNotAd
+   "Görselli seçenek" / "“With images”" kalıbını "Stok görsel" adına çevirir */
+function secenekAd(o,bas){var v=o&&o.vid;return T(v?'Görselli ve Videolu seçenekler':'Görselli seçenek',(bas?'The':'the')+(v?' “With images” and “With video” options':' “With images” option'))}
+function hakNotMetni(o){return T(secenekAd(o)+' için plan bilgisi gerekiyor.',secenekAd(o,1)+(o&&o.vid?' need':' needs')+' your plan details.')}
+/* uyarının tek eylemi. yaz: sayfaların kayıtlı not işlevleri (hakTekrarKoy; sorgu başlayınca notu 'bekle'ye çevirir), ayrıca yaz verilebilir.
+   Düğme sorgu boyunca yerinde kalır (aria-busy), odak düğmede; sonuç #durum'da duyurulur */
 function hakTekrarDugme(yaz){var b=el('button','btn btn-cizgi btn-kucuk st-gorsel-tekrar',T('Tekrar dene','Try again'));b.type='button';
-  b.addEventListener('click',function(){if(D.hakSoruluyor)return;var fs=b.closest('fieldset')||$('#gorsel-secim'),r=fs&&fs.querySelector('input:checked');D.hakTekrar=true;quotaSor(false);if(typeof yaz==='function')yaz();if(r&&r.focus)r.focus();durum(T('Plan bilgisi alınıyor…','Checking your plan…'))});return b}
-/* doğrulayıcı K2: düğme radyoların aria-describedby'ı olan notun İÇİNDE değil, hemen ardındaki .st-gorsel-eylem'de durur
-   (açıklama "… Tekrar dene" diye okunmaz); yaz verilmezse eylem satırı boşalır ve gizlenir */
-function hakTekrarKoy(not,yaz){if(!not||!not.parentNode)return;var s=not.nextElementSibling;
-  if(!s||!s.classList.contains('st-gorsel-eylem')){if(!yaz)return;s=el('div','st-gorsel-eylem');not.parentNode.insertBefore(s,not.nextSibling)}
-  koruK(not.parentNode,function(){s.textContent='';s.hidden=!yaz;if(yaz)s.appendChild(hakTekrarDugme(yaz))})}
+  b.addEventListener('click',function(){if(D.hakSoruluyor||pasif(b))return;D.hakTekrar=true;quotaSor(false);
+    KOTA_YAZ.concat(typeof yaz==='function'?[yaz]:[]).forEach(function(f){try{f()}catch(e){}});kotaUyariYaz();durum(T('Plan bilgisi alınıyor…','Checking your plan…'))});return b}
+/* doğrulayıcı K2: notun eylemi radyoların aria-describedby'ı olan notun İÇİNDE değil, hemen ardındaki .st-gorsel-eylem'de durur
+   (açıklama "… Pro'ya geç" diye okunmaz); dugme verilmezse eylem satırı boşalır ve gizlenir */
+function gorselEylem(not,dugme){if(!not||!not.parentNode)return;var s=not.nextElementSibling;
+  if(!s||!s.classList.contains('st-gorsel-eylem')){if(!dugme)return;s=el('div','st-gorsel-eylem');not.parentNode.insertBefore(s,not.nextSibling)}
+  koruK(not.parentNode,function(){s.textContent='';s.hidden=!dugme;if(dugme)s.appendChild(dugme)})}
+/* L13 A2-1: Tekrar dene artık nottan ayrı (birincilin üstündeki uyarıda); sayfanın yaz işlevi uyarının düğmesi için kaydedilir, not satırı boşalır */
+function hakTekrarKoy(not,yaz){if(typeof yaz==='function'&&KOTA_YAZ.indexOf(yaz)<0)KOTA_YAZ.push(yaz);gorselEylem(not,null)}
+/* L13 A2-3: yükseltme çağrısı kit ck-kilit dilinde ayrı ikincil düğme (amber yok; sayfanın amberi birincilde), metin PRO_CAGRI aynen */
+function yukseltDugme(){var a=el('a','btn btn-cizgi btn-kucuk st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;a.setAttribute('data-ck-yukselt','');return a} /* Faz 11: sayfadaki tek yükseltme çağrısı; ckKilit ikinci .ck-yukselt eklemez */
+/* L13 N3: giriş gerekiyor (quota login_required, giriş duvarı ya da oturum jetonu hiç yok): plan/fiyat gerekçesi yerine giriş nedeni */
+function girisGerek(){return D.giris===true||D.scope==='giris'||(!oturumJeton()&&(!D.plan||D.plan==='anon'))}
+/* L13 A2-3 + N3: kilitli stok seçeneğinin kısa nedeni (görsel notu) ve yükseltme düğmesi gerekip gerekmediği (gorselSecim ve kurgu ortak) */
+function stokKilitNot(o){
+  if(girisGerek())return {metin:T(secenekAd(o)+' için önce giriş yap.','Sign in first to use '+secenekAd(o)+'.'),dugme:false};
+  return {metin:stokDenemeBitti()?DENEME_BITTI+'.':T(secenekAd(o)+' Pro ve Enterprise planlarıyla açılır.',secenekAd(o,1)+(o&&o.vid?' come':' comes')+' with the Pro and Enterprise plans.'),dugme:true};
+}
 function stokYayinla(){try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'stok'}}))}catch(e){}}
 /* 25.11: deneme harcaması (POST /gen/stock/use) başladı/bitti; Görselli/Görselsiz seçimi bu sürede kilitli kalır */
 function harcaYayinla(){try{d.dispatchEvent(new CustomEvent('studyo:harca',{detail:{suruyor:!!harcaP}}))}catch(e){}}
@@ -1017,15 +1087,13 @@ function gorselSecim(fs,ayar){
   function acikMi(){var x=stokDurum();return x==='acik'||x==='deneme'}
   function fsDurum(){var x=stokDurum();return x==='deneme'?'acik':x}
   function tercih(){return stk.checked&&(acikMi()||stokDurum()==='bekle')?'stok':'yok'}
-  function uye(){var u=$('.st-ust[data-hesap]');return !!(u&&u.getAttribute('data-hesap')==='uye')}
   function neden(){
     var x=stokDurum();
-    if(x==='kilit')return stokDenemeBitti()?DENEME_BITTI+'.':T('Görselli seçenek Pro ve Enterprise planlarıyla açılır.','The image option comes with the Pro and Enterprise plans.');
+    if(x==='kilit')return stokKilitNot().metin;
     if(x==='yok')return T('Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır.','Image search isn’t available right now; the draft is made without images.');
-    if(x==='hata')return hakHataMetni();
+    if(x==='hata')return hakNotMetni();
     return T('Plan bilgisi alınıyor…','Checking your plan…');
   }
-  function bag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;a.setAttribute('data-ck-yukselt','');return a} /* Faz 11: sayfadaki tek yükseltme çağrısı; ckKilit ikinci .ck-yukselt eklemez */
   function notYaz(){if(not)koruK(not.parentNode,notYaz0)}
   function notYaz0(){var x=stokDurum(),kl=stokDenemeKalan();not.textContent='';hakTekrarKoy(not,x==='hata'&&!harcaP?guncelle:null);
     if(harcaP){not.textContent=MESGUL;return}
@@ -1035,12 +1103,8 @@ function gorselSecim(fs,ayar){
     if(x==='deneme'){not.textContent=stk.checked
       ?T('Taslak hazır olunca Pexels’ten 1 stok fotoğraf eklenir. '+kl+' deneme görselin var; bu üretimde 1 tanesi kullanılır. Pro’da '+bir+' sınırsız.','When the draft is ready, 1 Pexels stock photo is added. You have '+kl+' trial image'+(kl===1?'':'s')+'; this generation uses one. Pro has unlimited '+bir+'.')
       :T('Taslak yalnız metinle hazırlanır. '+kl+' deneme görselin var; “Görselli”yi seçersen bu üretimde kullanılır.','The draft is text only. You have '+kl+' trial image'+(kl===1?'':'s')+'; pick “With images” to use it in this generation.');return}
-    if(x==='kilit'&&stokDenemeBitti()){not.appendChild(d.createTextNode(DENEME_BITTI+'. '));not.appendChild(bag());return}
-    if(x==='kilit'){
-      not.appendChild(d.createTextNode(T('Görselli: '+bir+' için Pexels stok fotoğrafı. Bu seçenek Pro ve Enterprise planlarıyla açılır','With images: Pexels stock photos for the '+bir+'. This option comes with the Pro and Enterprise plans')+
-        (uye()?T('; hesabında şu an bu planlardan biri tanımlı değil. ','; your account isn’t on one of these plans yet. '):'. ')));
-      not.appendChild(bag());return;
-    }
+    /* L13 A2-3 + N3: kilitte notta kısa neden, yükseltme ayrı ikincil düğme (eylem satırı); giriş gerekiyorsa fiyatlı çağrı yok */
+    if(x==='kilit'){var kn=stokKilitNot();not.textContent=kn.metin;if(kn.dugme)gorselEylem(not,yukseltDugme());return}
     not.textContent=neden();
   }
   function guncelle(){
@@ -1085,7 +1149,9 @@ window.Studyo={
   hakYaz:hakYaz,brif:brifYaz,formAc:function(){formAc(konu)},planlaYaz:planlaYaz,kancaDegis:kancaDegis,olay:olay,hata:hataIsle,kopyala:kopyala,toast:toast,durum:durum,dil:dilAl,T:T,goster:goster,
   D:D,el:el,$:$,$$:$$,depo:depo,oturumDepo:oturumDepo,yenMetin:yenMetin,cp:cp,azHareket:azHareket,
   /* ortak görsel yardımcıları (Görselli/Görselsiz; yukarıdaki blok) */
-  gorselSecim:gorselSecim,stokDurum:stokDurum,hakHataMetni:hakHataMetni,hakTekrarDugme:hakTekrarDugme,hakTekrarKoy:hakTekrarKoy,stokDenemeVar:stokDenemeVar,stokDenemeKalan:stokDenemeKalan,stokOtomatik:stokOtomatik,stokHarca:stokHarca,
+  gorselSecim:gorselSecim,stokDurum:stokDurum,hakHataMetni:hakHataMetni,hakTekrarDugme:hakTekrarDugme,hakTekrarKoy:hakTekrarKoy,
+  /* L13: kısa plan notu, kilit nedeni (giriş/deneme/plan), ayrı eylem satırı ve yükseltme düğmesi (kurgu aynı dili kullanır) */
+  hakNotMetni:hakNotMetni,stokKilitNot:stokKilitNot,girisGerek:girisGerek,gorselEylem:gorselEylem,yukseltDugme:yukseltDugme,stokDenemeVar:stokDenemeVar,stokDenemeKalan:stokDenemeKalan,stokOtomatik:stokOtomatik,stokHarca:stokHarca,
   stokHarciyor:function(){return !!harcaP},GORSEL_MESGUL:MESGUL,
   stokHarcaHata:function(){return harcaHata},stokHataMetni:stokHataMetni,stokAramaMetni:stokAramaMetni,stokSrc:stokSrc,
   stokKunye:stokKunye,stokKunyeHtml:stokKunyeHtml,stokKunyeMd:stokKunyeMd,

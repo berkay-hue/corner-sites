@@ -168,7 +168,8 @@ test("DUVAR başlıkları ve fiyat/plan metinleri değişmedi (TR + EN)", () => 
 
 test("üret kilidi: duvardan çıkınca goster() geri açar; çok yakında ve kapasite kilidi kalır; meşgulken dokunmaz; quotaSor duvar görünürken açmaz", () => {
   const g = kes(KABUK, "function goster(");
-  assert.ok(g.includes("if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}"));
+  // L13 A2-1: plan bilgisi alınamadıysa (D.hakHata) kilit duvardan çıkınca da kalır (studyo-l13.test.mjs)
+  assert.ok(g.includes("if(v!=='duvar'&&D.duvarKilit){D.duvarKilit=false;if(uretB&&!D.mesgul&&!D.hakHata&&!/^(yakinda|kapasite)$/.test(D.scope))uretB.removeAttribute('aria-disabled')}"));
   assert.ok(g.includes("uretEsitle();hakYaz();kipYaz();"), "görünüm değişince describedby eşitlenir");
   // davranış: goster'ın kilit satırı sahte ortamda
   const satir = g.split("\n").find((x) => x.includes("D.duvarKilit"));
@@ -183,6 +184,11 @@ test("üret kilidi: duvardan çıkınca goster() geri açar; çok yakında ve ka
   assert.deepEqual(kos("yakinda", false), ["true", false]);
   assert.deepEqual(kos("kapasite", false), ["true", false]);
   assert.deepEqual(kos("plan", true), ["true", false]);
+  {
+    const u = oge("button", "uret"); u.setAttribute("aria-disabled", "true");
+    vm.runInNewContext("var v='bos';" + satir, { D: { duvarKilit: true, scope: "plan", mesgul: false, hakHata: "genel" }, uretB: u });
+    assert.equal(u.getAttribute("aria-disabled"), "true", "L13: kota hatasında kilit kalır");
+  }
   const q = kes(KABUK, "function quotaSor(");
   assert.ok(q.includes("if(uretB&&D.scope!=='kapasite'&&D.view!=='duvar'&&!D.mesgul)uretB.removeAttribute('aria-disabled');"));
   assert.ok(q.indexOf("goster(D.kartVar?'sonuc':'bos',false)") < q.indexOf("uretB.removeAttribute('aria-disabled')"), "çok yakından çıkış önce, kilit açma sonra");
@@ -286,7 +292,7 @@ test("inceleme #1: duvar görünürken kilitli üret'e dokunmak (kit tıklamayı
   const satir = f.split("\n").find((x) => x.includes("window.addEventListener('click'"));
   assert.ok(satir, "window yakalama dinleyicisi formKur'da");
   assert.ok(satir.trim().endsWith(",true);"), "yakalama aşaması (kit'in document dinleyicisinden önce)");
-  assert.ok(f.includes("if(D.view==='duvar')goster('duvar',true);return}uret()"), "requestSubmit yolu da goster ile (≤1023 kaydırır)");
+  assert.ok(f.includes("if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}uret()"), "requestSubmit yolu da goster ile (≤1023 kaydırır); L13 kota uyarısı");
   const kos = ({ view = "duvar", kilit = true, mesgul = false, hedef = "uret" } = {}) => {
     const uretB = oge("button", "uret"); if (kilit) uretB.setAttribute("aria-disabled", "true");
     const cagri = []; let dinle = null;
@@ -311,7 +317,7 @@ test("inceleme #2: hak duvarı görünürken /gen/quota hak geri verirse duvar k
     const D = { view: "duvar", scope, left: 0, kartVar, mesgul: false };
     const ctx = { API: "x", D, d: { dispatchEvent() {} }, CustomEvent: class {}, uretB: oge("button", "uret"),
       post: () => ({ then: (ok) => ok({ ok: true, left }) }), anonAl: () => "a", depo() {}, avBildir() {}, tsYukle() {}, hakTekrarDuyur() {}, hakYaz() {},
-      hakAl: (r) => { D.left = r.left; }, goster: (v, o) => { cagri.push([v, o]); D.view = v; }, duvarGoster: (sc) => cagri.push(["duvarGoster", sc]), duvarSc: () => scope, hakKapali() {} };
+      hakAl: (r) => { D.left = r.left; }, kotaUyariYaz() {}, goster: (v, o) => { cagri.push([v, o]); D.view = v; }, duvarGoster: (sc) => cagri.push(["duvarGoster", sc]), duvarSc: () => scope, hakKapali() {} };
     vm.runInNewContext(q + "\nquotaSor(false);", ctx);
     return cagri;
   };
@@ -328,7 +334,7 @@ test("inceleme #4: zorunlu renklerde kilitli üret metni ve kenarı GrayText (st
   assert.ok(css.slice(son).includes('.st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){color:GrayText;border-color:GrayText}'));
 });
 
-test("?v: studyo-kabuk.js f26 ve hak-cip.js f23 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f28 ve hak-cip.js f23 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -336,7 +342,7 @@ test("?v: studyo-kabuk.js f26 ve hak-cip.js f23 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f26", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f28", p);
     for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f23", p);
     say.kabuk += k.length; say.hak += c.length;
   }
