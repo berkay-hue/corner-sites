@@ -231,11 +231,11 @@ test("A-01/1 bot: üst kart + 2 satır (şerit, sekmeler), ≥1100 sağ sütun; 
     iskeletKap(kap, m, botIskelet());
     assert.ok(h.includes(`<div class="cb-kok" id="cb-kok">\n        ${yazim(kap.children[0])}\n      </div>`), "chatbot.html iskeleti JS ile aynı: " + m);
   }
-  // son boyut (ölçüm 390/1280): üst kart 198/122, şerit kota kutusu 160/113, sekme 45/37; test sütunu kitteki .cb-test-yan .cb-test yüksekliği
+  // son boyut (ölçüm 390/1280): üst kart 118/122 (C11: ≤768 iki satır), şerit ≤768 tek satırlık özet 46 / ≥769 kota kutusu 113, sekme 45/37
   assert.match(KURAL, /\.cb-isk-ust\{align-content:start;min-height:122px\}/);
   assert.match(KURAL, /\.cb-isk-serit>\.ck-iskelet:last-child\{height:113px;/);
   assert.match(KURAL, /\.cb-isk-sekme\{display:flex;align-items:center;min-height:37px;/);
-  assert.match(KURAL, /@media \(max-width:768px\)\{\.cb-isk-ust\{min-height:198px\}\.cb-isk-sekme\{min-height:45px\}\}/);
+  assert.match(KURAL, /@media \(max-width:768px\)\{\.cb-isk-ust\{min-height:118px\}\.cb-isk-sekme\{min-height:45px\}\.cb-isk-serit>\.ck-iskelet:first-child\{width:100%;height:46px;border-radius:var\(--ck-r-md\)\}\.cb-isk-serit>\.ck-iskelet:last-child\{display:none\}\}/);
 });
 
 function iskeletKur(ad, R) {
@@ -436,11 +436,11 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
   assert.match(JS, /y\.t=geriBildir\(m\+'\.','ok',\{ad:T\('Geri al','Undo'\),odak:odak,fn:function\(\)\{niyetGeriAl\(y,tok\)\}\}\);/);
 });
 
-test("?v: chatbot.css f34, chatbot.js f37 ve paket p3 (C10 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f35, chatbot.js f38 ve paket p3 (C11 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f34"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f37"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f35"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f38"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3"'));
-    assert.ok(!/chatbot\.css\?v=f(2[89]|3[0-3])"/.test(h) && !/chatbot\.js\?v=f3[0-6]"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2[89]|3[0-4])"/.test(h) && !/chatbot\.js\?v=f3[0-7]"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }
 });

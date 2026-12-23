@@ -38,8 +38,9 @@ const yardimci = (loc) => {
 test("Y2: metin tehlike düğmesi studyo .btn.btn-metin grisini yener (renk + hover)", () => {
   assert.match(CSS, /\.btn\.btn-metin\.cb-tehlike-metin\{color:var\(--danger\)\}/);
   assert.match(CSS, /\.btn\.btn-metin\.cb-tehlike-metin:hover\{color:var\(--danger\);background:var\(--danger-soft\)\}/);
-  // "Botu sil" ve "Bu cevabı sil" bu sınıfla çizilir
-  assert.equal((JS.match(/dugme\('btn-metin cb-tehlike-metin'/g) || []).length, 2);
+  // "Bu cevabı sil" bu sınıfla çizilir; "Botu sil" C11'de ⋯ Diğer menüsüne taşındı (ck-acilir__oge--tehlike)
+  assert.equal((JS.match(/dugme\('btn-metin cb-tehlike-metin'/g) || []).length, 1);
+  assert.match(JS, /var sil=oge\('cop',T\('Botu sil','Delete bot'\),function\(\)\{[\s\S]*?\},'ck-acilir__oge--tehlike'\);/);
 });
 
 test("modal tehlike düğmesi: kit --_fg rengi geri gelir (varlik.css:253 eşi); bot silme onayı 'Botu sil' der", () => {
