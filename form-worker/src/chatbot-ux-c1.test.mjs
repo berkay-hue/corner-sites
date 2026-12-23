@@ -102,8 +102,8 @@ test("C4-5: İstatistik'te Test sütunu gizli, ≥1100 tek sütun; sınıfı sek
   assert.match(medya("(min-width:1100px)"), /\.cb-duzen\.cb-duzen-gelen,\.cb-duzen\.cb-duzen-ist\{grid-template-columns:minmax\(0,1fr\)\}/);
   assert.match(JS, /R\.duzen\.classList\.toggle\('cb-duzen-ist',S\.sekme==='istatistik'\)/);
   assert.match(JS, /\(S\.sekme==='istatistik'\?' cb-duzen-ist':''\)/);
-  // geniş içerikte 7–8 KPI 4+4 dizilir (tek satıra yayılmaz)
-  assert.match(CSS, /\.cb-kpi\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,max\(132px,calc\(\(100% - 3 \* var\(--s2\)\) \/ 4\)\)\),1fr\)\)/);
+  // C18: KPI'lar kit ck-kpi-grup — en çok 4 sütun (≤700'de 2×2; 3 KPI'da 3 sütun)
+  assert.match(CSS, /\.cb-kpi-grup\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/);
 });
 
 test("B-4/3: ölü 'Web sitemden çek' düğmesi kalktı; bilgi tabanı ipucu 'yakında' der (TR + EN)", () => {
@@ -124,7 +124,7 @@ test("B-8/1 + Y5: yuzde() dile bağlı (TR %85,1 · EN 85.1%); eşleşme 'Eşle�
   assert.equal(en.eslesmeMetni("Shipping", 0.82), "Matched reply: Shipping (82%)");
   assert.equal(tr.eslesmeMetni("Kargo", null), "Eşleşen cevap: Kargo");
   // üç kullanım yeri: KPI, Gelen mesaj etiketi, test önizlemesi
-  assert.match(JS, /\[T\('Eşleşme oranı','Match rate'\),yuzde\(t\.eslesme_orani\)\]/);
+  assert.match(JS, /\['eslesme_orani',T\('Eşleşme oranı','Match rate'\),yuzde\(t\.eslesme_orani\)\]/); // C18: KPI anahtarlı (kpiDegisim)
   assert.match(JS, /class:'cb-eslesme',text:eslesmeMetni\(niyetAdi\(m\.niyet\),m\.puan\)/);
   assert.match(JS, /class:'cb-eslesme',text:eslesmeMetni\(m\.eslesme\.ad\|\|m\.eslesme\.k,m\.eslesme\.puan\)/);
   assert.doesNotMatch(JS, /toFixed\(2\)/);

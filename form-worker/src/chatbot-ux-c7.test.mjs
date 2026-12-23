@@ -259,27 +259,30 @@ test("C0-5 ayrıntı: baş (avatar + 2 satır) + 3 balon (ziyaretçi sağda, bot
   assert.match(KURAL, /\.cb-isk-balon--kul\{justify-self:end\}/);
 });
 
-test("C0-5 istatistik: 8 KPI kutusu (cb-kpi ızgarası) + 160 px grafik kartı; kesikli kutu yok", () => {
+test("C0-5 → C18 istatistik: son düzenin iskeleti — 4 KPI (ck-kpi-grup) + ikincil satır, iki kart, 160 px grafik kartı; kesikli kutu yok", () => {
   const R = { ist: new El("div") };
   iskeletKur("istIskelet", R)();
   const w = R.ist.children[0];
   assert.equal(w.children[0].textContent, "İstatistikler yükleniyor…");
-  assert.equal(w.sinif("cb-kpi").length, 1);
-  assert.equal(w.sinif("cb-kpi-k").length, 8);
+  assert.equal(w.sinif("ck-kpi-grup").length, 1);
+  assert.equal(w.sinif("ck-kpi").length, 4);
+  assert.equal(w.sinif("cb-ist-iki").length, 1);
   assert.equal(w.sinif("cb-isk-160").length, 1);
-  assert.equal(w.sinif("cb-isk-grafik")[0].className, "sheet cb-kart cb-isk-grafik");
+  assert.equal(w.sinif("cb-isk-grafik").length, 3);
+  assert.equal(w.sinif("cb-isk-grafik")[2].className, "sheet cb-kart cb-isk-grafik");
   assert.match(KURAL, /\.cb-isk-160\{height:160px;/);
   assert.match(fonk("istatistikCiz"), /if\(S\.ist\.veri&&S\.ist\.veri\.gun===S\.ist\.gun\)istCiz\(S\.ist\.veri\);else istIskelet\(\);/);
 });
 
-test("C0-5 lead'ler: 5 satır (tablo satırı 49 px; dar ekranda kart), boş alan yalnız aria-busy değil", () => {
+test("C0-5 lead'ler: 5 satır (C18: tablo satırı 53 px; ≤700 kart 140 px), boş alan yalnız aria-busy değil", () => {
   const R = { leadKap: new El("div") };
   iskeletKur("leadIskelet", R)();
   const w = R.leadKap.children[0];
   assert.equal(w.children[0].textContent, "Lead'ler yükleniyor…");
   assert.equal(w.sinif("cb-isk-lead").length, 5);
   assert.match(fonk("leadlerCiz"), /if\(S\.gelen\.leadler\.length\)leadTabloCiz\(\);else leadIskelet\(\);/);
-  assert.match(KURAL, /\.cb-isk-lead\{[^}]*min-height:49px/);
+  assert.match(KURAL, /\.cb-isk-lead\{[^}]*min-height:53px/);
+  assert.match(KURAL, /@media \(max-width:700px\)\{\s*\.cb-lead-kap \.cb-isk\{gap:var\(--s2\)\}\s*\.cb-isk-lead\{[^}]*min-height:140px/);
 });
 
 /* ---------- boş durumlar ---------- */
@@ -438,8 +441,8 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
 
 test("?v: chatbot.css f42, chatbot.js f45 ve paket p3 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f51"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f49"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f52"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7"'));
     assert.ok(!/chatbot\.css\?v=f(2[89]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(3\d|4[0-4])"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }
