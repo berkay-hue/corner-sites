@@ -334,7 +334,7 @@ test("inceleme #4: zorunlu renklerde kilitli üret metni ve kenarı GrayText (st
   assert.ok(css.slice(son).includes('.st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){color:GrayText;border-color:GrayText}'));
 });
 
-test("?v: studyo-kabuk.js f30 ve hak-cip.js f23 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f30 ve hak-cip.js f24 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -343,7 +343,7 @@ test("?v: studyo-kabuk.js f30 ve hak-cip.js f23 her HTML'de (TR + en/) tek sür�
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
     for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f30", p);
-    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f23", p);
+    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f24", p);
     say.kabuk += k.length; say.hak += c.length;
   }
   assert.ok(say.kabuk >= 20 && say.hak >= 40, JSON.stringify(say));
