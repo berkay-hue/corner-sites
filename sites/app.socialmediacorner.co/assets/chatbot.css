@@ -340,6 +340,8 @@
 .cb-ilk-adim>li>.btn{vertical-align:middle}
 .cb-ilk-adim>li>.ipucu{margin:var(--s1) 0 0;color:var(--ink2);font:var(--cb-fk)}
 .cb-ilk .ck-uyari__eylem{margin-top:0}
+/* İnceleme 2: kod adımında "Kodu kopyala" + "Kurulum adımları" yan yana, dar ekranda alta kırılır */
+.cb-ilk-sira{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .cb-ilk .cb-ilk-sonra{min-width:var(--dokunma);padding-inline:0;justify-content:flex-start} /* "Sonra" kart metniyle aynı hizada; hedef yine ≥44 px */
 
 .cb-kota{display:grid;gap:var(--s1b);min-width:0;padding:var(--s2b) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
@@ -556,9 +558,10 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 /* genel .alan-k input kuralı (width:100%) renk kutusunu yayıp kodu dikey sarıyordu */
 .alan-k .cb-renk-sira input.cb-renk[type="color"]{width:var(--cb-d);min-height:0;padding:var(--s0)}
 .alan-k .cb-renk-sira input.cb-renk-metin{flex:none;inline-size:calc(7ch + 2 * var(--s3) + 2px);font-family:var(--sayi)}
-/* C17 B-6/2: 6 hazır renk (aria-pressed). Seçili: nötr halka (1,5 px --ink, §2.1) + ✓; renk ≤768/coarse'ta 44 px dokunma hedefi */
+/* C17 B-6/2: 6 hazır renk (aria-pressed). Seçili: nötr halka (1,5 px --ink, §2.1) + ✓; renk ≤768/coarse'ta 44 px dokunma hedefi.
+   İnceleme 11: kenar --ink3 (koyu temada "Siyah" örnek zeminden ayrılır; --edge orada zayıftı) */
 .cb-renk-hazir{display:flex;flex-wrap:wrap;gap:var(--s2);margin-block-start:var(--s2)}
-.cb-renk-orn{display:grid;place-items:center;inline-size:32px;block-size:32px;flex:none;padding:0;border:1px solid var(--edge);border-radius:var(--ck-r-full);background:var(--cb-renk);color:var(--cb-renk-yazi);cursor:pointer}
+.cb-renk-orn{display:grid;place-items:center;inline-size:32px;block-size:32px;flex:none;padding:0;border:1px solid var(--ink3);border-radius:var(--ck-r-full);background:var(--cb-renk);color:var(--cb-renk-yazi);cursor:pointer}
 .cb-renk-orn .cb-ikon{width:var(--ikon-s);height:var(--ikon-s);visibility:hidden}
 .cb-renk-orn[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
 .cb-renk-orn[aria-pressed="true"] .cb-ikon{visibility:visible}

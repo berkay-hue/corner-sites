@@ -375,7 +375,7 @@ test("inceleme 4: Geri al başka sekmedeyken basılırsa Cevaplar sekmesine geç
 /* ---------- inceleme 3: sihirbazda çelişen iki toast yok ---------- */
 test("inceleme 3: oluşturma sonrası ayar kaydı başarısızsa 'Bot hazır' toast'u çıkmaz, yalnız 'Bot oluştu ama …'", () => {
   /* C17 A-10/1: başarıda odak "Botun hazır" kartının başlığına; kart çizilemediyse eski toast. Sessizde (ayar kaydı başarısız) ikisi de yok */
-  assert.match(JS, /var son=function\(b2,sessiz\)\{geri\(\);listeGuncelle\(b2\);S\.sekme='cevaplar';lsYaz\(ILK_LS\+b2\.id,'ac'\);botYukleHazir\(b2\);\n\s*if\(!sessiz\)\{if\(R\.adimBas&&gorunur\(R\.adimBas\)\)R\.adimBas\.focus\(\);else geriBildir\(T\('Bot hazır\./);
+  assert.match(JS, /var son=function\(b2,sessiz\)\{geri\(\);listeGuncelle\(b2\);S\.sekme='cevaplar';lsYaz\('smc-cb-sekme','cevaplar'\);\n[^\n]*history\.replaceState\(null,'','#cevaplar'\)[^\n]*\n\s*lsYaz\(ILK_LS\+b2\.id,'ac'\);botYukleHazir\(b2\);\n\s*if\(!sessiz\)\{if\(R\.adimBas&&gorunur\(R\.adimBas\)\)R\.adimBas\.focus\(\);else geriBildir\(T\('Bot hazır\./);
   assert.match(JS, /if\(j2\.ok\)\{son\(j2\.bot\);return\}\n\s*son\(bot,true\);geriBildir\(eti\?/);
   assert.doesNotMatch(JS, /son\(bot\);geriBildir/);
 });
@@ -449,8 +449,8 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
 
 test("?v: chatbot.js f45 ve chatbot.css f42 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f50"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f47"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f51"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
     assert.ok(!/chatbot\.js\?v=f(29|3\d|4[0-4])"/.test(h) && !/chatbot\.css\?v=f(2[6789]|3\d|4[01])"/.test(h));
   }
 });

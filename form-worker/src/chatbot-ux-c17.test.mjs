@@ -59,24 +59,33 @@ function sahteDom() {
 }
 
 /* ---------- A-10/1 ---------- */
-const ADIM = ["adimDurum", "adimListe", "adimKapat", "adimKod", "adimKartKur", "adimKartYaz", "adimKaldir"];
-function kartOrtam({ durum, n = 0, en = false } = {}) {
-  const D = sahteDom(), ls = {}, cagri = [];
+const ADIM = ["adimDurum", "adimListe", "adimKapat", "adimKod", "adimKartKur", "adimKopyaUygun", "adimKopya", "adimKartYaz", "adimTamam", "adimKaldir"];
+const ANAHTAR = "wk_ABCDEFGHIJKLMNOPQRSTUVWX";
+function kartOrtam({ durum, n = 0, en = false, web = {}, altyapi, pano = true } = {}) {
+  const D = sahteDom(), ls = {}, cagri = [], bildirim = [], duyuru = [];
   if (durum != null) ls["smc-cb-ilk-9"] = durum;
-  const S = { bot: { id: 9 } }, R = {}, d = { activeElement: null };
+  if (altyapi != null) ls["smc-cb-altyapi"] = altyapi;
+  const S = { bot: { id: 9 }, tas: { web } }, R = {}, d = { activeElement: null };
   const ctx = { S, R, d, ...D, lsAl: (k) => (k in ls ? ls[k] : null), lsYaz: (k, v) => { ls[k] = v; }, yerSay: () => ctx.n, n,
-    f: fF, T: Tf(en), sayi: (x) => String(x), yerGoster: () => cagri.push("yerGoster"), kurGoster: () => cagri.push("kurGoster") };
+    f: fF, T: Tf(en), sayi: (x) => String(x), yerGoster: () => cagri.push("yerGoster"), kurGoster: () => cagri.push("kurGoster"),
+    KUR_LS: "smc-cb-altyapi", anahtarVar: () => web.anahtar || "", kodSatir: (a) => "<script data-bot=\"" + a + "\"></script>",
+    secMetin: () => cagri.push("secMetin"), geriBildir: (m, t) => bildirim.push([m, t]), canliDuyur: (m) => duyuru.push(m),
+    navigator: { clipboard: { writeText: (t) => { cagri.push("pano:" + t); return pano ? Promise.resolve() : Promise.reject(new Error("izin")); } } } };
   const ad = Object.keys(ctx);
   const api = new Function(...ad, "var ILK_LS='smc-cb-ilk-';\n" + ADIM.map(fonk).join("\n") +
-    "\nreturn {kur:adimKartKur,yaz:adimKartYaz,kod:adimKod,kapat:adimKapat,yerSayAyar:function(x){n=x}};")(...ad.map(k => ctx[k]));
+    "\nreturn {kur:adimKartKur,yaz:adimKartYaz,kod:adimKod,kapat:adimKapat,kopya:adimKopya,uygun:adimKopyaUygun,yerSayAyar:function(x){n=x}};")(...ad.map(k => ctx[k]));
   api.yerSayAyar = (x) => { ctx.n = x; };
-  return { api, ls, R, D, cagri, ctx };
+  return { api, ls, R, D, cagri, ctx, bildirim, duyuru };
 }
+const HAZIR_WEB = () => ({ aktif: true, alanlar: ["ornek.com"], anahtar: ANAHTAR });
 const adimlar = (R, D) => D.bul(R.adimL, x => x.tag === "button").map(b => b.getAttribute("data-adim"));
 
 test("A-10/1: oluşturunca smc-cb-ilk-<id>='ac' yazılır, sonra editör çizilir; başarıda odak kartın başlığına, toast yalnız kart yoksa", () => {
-  const m = JS.match(/var son=function\(b2,sessiz\)\{([^\n]*)\n([^\n]*)\};/);
+  const m = JS.match(/var son=function\(b2,sessiz\)\{([\s\S]*?botYukleHazir\(b2\);)\n([^\n]*)\};/);
   assert.ok(m, "son()");
+  // inceleme 3: sekme adresten/smc-cb-sekme'den okunur; ikisi de çizimden önce Cevaplar'a çekilir (sekmeSec ile aynı yazım)
+  assert.ok(m[1].indexOf("lsYaz('smc-cb-sekme','cevaplar')") >= 0 && m[1].indexOf("lsYaz('smc-cb-sekme','cevaplar')") < m[1].indexOf("botYukleHazir(b2)"));
+  assert.match(m[1], /if\(!ORNEK&&window\.history&&history\.replaceState\)\{try\{history\.replaceState\(null,'','#cevaplar'\)\}catch\(e\)\{\}\}\n\s*lsYaz\(ILK_LS/);
   assert.ok(m[1].indexOf("lsYaz(ILK_LS+b2.id,'ac')") >= 0 && m[1].indexOf("lsYaz(ILK_LS+b2.id,'ac')") < m[1].indexOf("botYukleHazir(b2)"), "durum çizimden önce");
   assert.match(m[2], /if\(!sessiz\)\{if\(R\.adimBas&&gorunur\(R\.adimBas\)\)R\.adimBas\.focus\(\);else geriBildir\(T\('Bot hazır\. Önizlemeden hemen deneyebilirsin\.'/);
   assert.equal((JS.match(/lsYaz\(ILK_LS\+[^,]*,'ac'\)/g) || []).length, 1, "'ac' yalnız oluşturmada");
@@ -149,11 +158,26 @@ test("A-10/1: bir kez — durum yoksa ya da 'kapali'ysa kart yok; kod adımı bi
   a.api.kur();
   assert.deepEqual(adimlar(a.R, a.D), ["doldur"]);
   assert.equal(a.R.adimBas.textContent, "Botun hazır — bir adım kaldı");
-  // boş yerler doldurulunca (yerIsaretYaz → adimKartYaz) kart kalkar, durum kapanır
+  // boş yerler doldurulunca (yerIsaretYaz → adimKartYaz) durum kapanır; inceleme 7: kart yazarken kalkmaz, "Adımlar tamam" olur
+  const kart = a.R.adimK;
   a.api.yerSayAyar(0);
   a.api.yaz();
-  assert.equal(a.R.adimK, null);
+  assert.equal(a.R.adimK, kart, "kart yerinde (içerik kaymaz)");
   assert.equal(a.ls["smc-cb-ilk-9"], "kapali");
+  assert.equal(a.R.adimBas.textContent, "Adımlar tamam");
+  assert.equal(a.R.adimL.c.length, 0);
+  assert.equal(a.R.adimL.hidden, true);
+  assert.equal(a.R.adimSonra.textContent, "Kapat");
+  assert.match(a.R.adimMetin.textContent, /sohbet balonunu kontrol et/);
+  assert.deepEqual(a.duyuru, ["Adımlar tamam."], "odak kartta değilse duyurulur");
+  a.api.yerSayAyar(2); a.api.yaz();
+  assert.equal(a.R.adimBas.textContent, "Adımlar tamam", "tamam durumu geri dönmez");
+  // sonraki çizimde kart yok
+  assert.equal(a.api.kur(), null);
+  // 'kod' durumunda yerler başka yoldan doldurulduysa (sayfa yenilendi) kart hiç çizilmez, durum kapanır
+  const y = kartOrtam({ durum: "kod", n: 0 });
+  assert.equal(y.api.kur(), null);
+  assert.equal(y.ls["smc-cb-ilk-9"], "kapali");
   // boş yer yokken kod kopyalanırsa doğrudan kapanır
   const b = kartOrtam({ durum: "ac", n: 0 });
   b.api.kod();
@@ -172,7 +196,68 @@ test("A-10/1: kart Cevaplar'ın en üstünde; boş yer sayısı değişince yeni
   assert.match(fonk("yerIsaretYaz"), /rozetYaz\(R\.niyetDolR,[^\n]*\n\s*adimKartYaz\(\);/);
   assert.match(fonk("sekmeCiz"), /R\.adimK=null;R\.adimBas=null;R\.adimL=null;R\.kurKart=null;/);
   // aynı adım/sayı için liste yeniden yazılmaz (odak korunur)
-  assert.match(fonk("adimKartYaz"), /var anah=l\.join\('\|'\)\+'\|'\+n;if\(k\.anah===anah\)return;/);
+  assert.match(fonk("adimKartYaz"), /var anah=l\.join\('\|'\)\+'\|'\+n\+'\|'\+kop;if\(k\.anah===anah\)return;/);
+});
+
+test("inceleme 2: düz satır kodda (Kod yapıştırarak, web açık, alan adı + anahtar hazır) kod karttan kopyalanır; öteki durumlarda 'Kodu sitene ekle'", () => {
+  const o = kartOrtam({ durum: "ac", n: 2, web: HAZIR_WEB() });
+  o.api.kur();
+  assert.deepEqual(adimlar(o.R, o.D), ["doldur", "kopya", "kod"]);
+  const b = o.D.bul(o.R.adimL, x => x.tag === "button");
+  assert.equal(b[1].metin, "Kodu kopyala");
+  assert.equal(b[1].getAttribute("class"), "btn btn-cizgi btn-kucuk", "ikincil");
+  assert.equal(b[1].getAttribute("ik"), "kopya");
+  assert.ok(b[1].getAttribute("aria-describedby"));
+  assert.equal(b[2].metin, "Kurulum adımları");
+  assert.equal(b[2].getAttribute("class"), "btn btn-metin btn-kucuk");
+  const sira = o.D.bul(o.R.adimL, x => x.getAttribute && x.getAttribute("class") === "cb-ilk-sira")[0];
+  assert.deepEqual(sira.c, [b[1], b[2]]);
+  const ip = o.D.bul(o.R.adimL, x => x.getAttribute && x.getAttribute("id") === b[1].getAttribute("aria-describedby"))[0];
+  assert.match(ip.textContent, /<\/body> etiketinden hemen önce yapıştır/);
+  b[2].fn();
+  assert.deepEqual(o.cagri, ["kurGoster"]);
+  for (const en of [true]) {
+    const e = kartOrtam({ durum: "ac", n: 0, en, web: HAZIR_WEB() }); e.api.kur();
+    assert.deepEqual(e.D.bul(e.R.adimL, x => x.tag === "button").map(x => x.metin), ["Copy code", "Setup steps"]);
+  }
+  // seçili altyapı eklenti/GTM/geliştirici, web kapalı, alan adı ya da anahtar yoksa tek "Kodu sitene ekle"
+  const durumlar = [{ altyapi: "wordpress", web: HAZIR_WEB() }, { altyapi: "gtm", web: HAZIR_WEB() }, { altyapi: "gelistirici", web: HAZIR_WEB() },
+    { web: { ...HAZIR_WEB(), aktif: false } }, { web: { ...HAZIR_WEB(), alanlar: [] } }, { web: { ...HAZIR_WEB(), anahtar: "wk_kisa" } }, { web: {} }];
+  for (const x of durumlar) { const k = kartOrtam({ durum: "ac", n: 0, ...x }); k.api.kur(); assert.deepEqual(adimlar(k.R, k.D), ["kod"], JSON.stringify(x)); }
+  const kod = kartOrtam({ durum: "ac", n: 0, altyapi: "kod", web: HAZIR_WEB() }); kod.api.kur();
+  assert.deepEqual(adimlar(kod.R, kod.D), ["kopya", "kod"], "kayıtlı seçim 'kod'");
+});
+
+test("inceleme 2: karttan kopyalayınca toast + kod adımı biter; pano olmazsa C16 kartına gidip kodu seçer (adım bitmez)", async () => {
+  const o = kartOrtam({ durum: "ac", n: 2, web: HAZIR_WEB() });
+  o.api.kur();
+  const b = o.D.bul(o.R.adimL, x => x.tag === "button")[1];
+  b.fn(b);
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(o.cagri, ["pano:<script data-bot=\"" + ANAHTAR + "\"></script>"]);
+  assert.equal(o.bildirim.length, 1);
+  assert.equal(o.bildirim[0][1], "ok");
+  assert.match(o.bildirim[0][0], /^Kod kopyalandı\. Sitendeki her sayfada <\/body> etiketinden hemen önce yapıştır\.$/);
+  assert.equal(o.ls["smc-cb-ilk-9"], "kod");
+  assert.deepEqual(adimlar(o.R, o.D), ["doldur"], "liste yenilendi");
+  assert.equal(o.R.adimBas.textContent, "Botun hazır — bir adım kaldı");
+  // boş yer yoksa kopyalayınca kart "Adımlar tamam"
+  const t = kartOrtam({ durum: "ac", n: 0, web: HAZIR_WEB() });
+  t.api.kur(); const tb = t.D.bul(t.R.adimL, x => x.tag === "button")[0]; tb.fn(tb);
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(t.ls["smc-cb-ilk-9"], "kapali");
+  assert.equal(t.R.adimBas.textContent, "Adımlar tamam");
+  // pano reddederse
+  const p = kartOrtam({ durum: "ac", n: 0, web: HAZIR_WEB(), pano: false });
+  p.api.kur(); const pb = p.D.bul(p.R.adimL, x => x.tag === "button")[0]; pb.fn(pb);
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(p.cagri.slice(1), ["kurGoster"], "kurGoster; secMetin kartta kod kutusu varsa");
+  assert.equal(p.ls["smc-cb-ilk-9"], "ac", "adım bitmez");
+  assert.equal(p.bildirim.length, 0);
+  assert.match(fonk("adimKopya"), /var olmaz=function\(\)\{kurGoster\(\);var p=R\.kurKart&&R\.kurKart\.querySelector\('\.cb-kur-kod'\);if\(p\)\{p\.focus\(\{preventScroll:true\}\);secMetin\(p\)\}\};/);
+  // odak: biten adımın düğmesindeyse kalan ilk adıma geçer
+  assert.match(fonk("adimKartYaz"), /if\(ic&&!odaklandi&&ilkB\)ilkB\.focus\(\);/);
+  assert.match(fonk("adimTamam"), /if\(ic\)R\.adimBas\.focus\(\);else canliDuyur\(T\('Adımlar tamam\.','Steps done\.'\)\);/);
 });
 
 test("A-10/1 (2): Kodu sitene ekle → Kanallar (sekmeBirak), 'Sitene kur' kartı başa, odak 'Siten hangi altyapıda?' seçicisinde", () => {
@@ -267,9 +352,10 @@ test("B-6/2: 6 hazır renk (varsayılan #4f46e5 ilk); hepsinde başlık yazısı
 });
 
 /* renkAlan davranışı sahte DOM'da */
-function renkOrtam(baslangic = "#4f46e5") {
+function renkOrtam(baslangic = "#4f46e5", kayitli) {
   const D = sahteDom(), olay = { degisti: 0, onIzle: 0, hataSil: 0 };
   const S = { tas: { web: { gorunum: { renk: baslangic, konum: "sag", baslik: "" } } } };
+  if (kayitli) S.bot = { web: { gorunum: { renk: kayitli } } };
   const kayit = {};
   const ctx = { S, ...D, T: Tf(false), RENK_RE, RENK_HAZIR: RENK_HAZIR(false), window: {}, ...renkFn,
     renkParlak: null, hataSil: (i) => { olay.hataSil++; i.removeAttribute("aria-invalid"); },
@@ -341,15 +427,72 @@ test("B-6/2: geçersiz kod değişimde mevcut hata satırına yazılır, aria-in
   o.mt.value = "   "; o.mt.tetik("change");
   assert.equal(o.mt.value, "#be123c");
   assert.equal(o.S.tas.web.gorunum.renk, "#be123c");
-  // hata metni insan dili, iki dilde örnekli
-  assert.ok(JS.includes("'web.gorunum.renk':{bicim:T('Renk kodu # ve 6 karakter olmalı. Ör. #4f46e5','Use # and 6 characters, e.g. #4f46e5.')}"));
+  // hata metni insan dili, iki dilde aynı noktalama, kabul edilen biçimle uyumlu (inceleme 12)
+  assert.ok(JS.includes("'web.gorunum.renk':{bicim:T('Renk kodunu 6 haneli yaz, ör. #4f46e5','Enter a 6-digit colour code, e.g. #4f46e5')}"));
+});
+
+test("inceleme 1: taslakta geçersiz kod varken alan yeniden çizilince kutu ham değeri ve hatayı gösterir, hazır renk seçili değil", () => {
+  const o = renkOrtam("#12", "#0f766e");
+  assert.equal(o.mt.value, "#12");
+  assert.equal(o.mt.getAttribute("aria-invalid"), "true");
+  assert.equal(o.hata.textContent, "bicim:web.gorunum.renk");
+  assert.equal(basili(o.hz), "falsefalsefalsefalsefalsefalse");
+  assert.equal(o.pk.value, "#0f766e", "seçici kayıtlı renkte");
+  assert.equal(o.S.tas.web.gorunum.renk, "#12", "taslak aynı");
+  assert.equal(o.olay.degisti, 0, "çizim kayıt tetiklemez");
+  // boşaltınca son geçerli (kayıtlı) renk
+  o.mt.value = ""; o.mt.tetik("change");
+  assert.equal(o.mt.value, "#0f766e");
+  assert.equal(o.S.tas.web.gorunum.renk, "#0f766e");
+  assert.equal(o.mt.getAttribute("aria-invalid"), null);
+  // kayıtlı renk yoksa varsayılan
+  const v = renkOrtam("#zz"); assert.equal(v.pk.value, "#4f46e5"); assert.equal(v.mt.value, "#zz");
+  // taslakta renk boşsa varsayılan, hata yok
+  const b = renkOrtam(""); assert.equal(b.mt.value, "#4f46e5"); assert.equal(b.mt.getAttribute("aria-invalid"), null);
+});
+
+test("inceleme 4 + 6: yazarken 3 hane uygulanmaz (değişimde uygulanır); boşta son geçerli renge döner", () => {
+  const o = renkOrtam();
+  o.mt.value = "#22c"; o.mt.tetik("input");
+  assert.equal(o.S.tas.web.gorunum.renk, "#4f46e5", "#22c yazarken #2222cc olmaz");
+  o.mt.value = "#22c55e"; o.mt.tetik("input");
+  assert.equal(o.S.tas.web.gorunum.renk, "#22c55e");
+  o.mt.value = "#abc"; o.mt.tetik("change");
+  assert.equal(o.S.tas.web.gorunum.renk, "#aabbcc", "değişimde 3 hane açılır");
+  assert.equal(o.mt.value, "#aabbcc");
+  const s = renkOrtam();
+  s.hz.c[2].tetik("click");
+  s.mt.value = "#12"; s.mt.tetik("change");
+  assert.equal(s.S.tas.web.gorunum.renk, "#12");
+  s.mt.value = ""; s.mt.tetik("change");
+  assert.equal(s.mt.value, "#0f766e", "#4f46e5 değil, son geçerli");
+  assert.equal(s.S.tas.web.gorunum.renk, "#0f766e");
+});
+
+test("inceleme 5: yapıştırma yalnız tam kod ya da 7'den uzun metinde kutuyu değiştirir; kısa parça tarayıcıya bırakılır", async () => {
+  const o = renkOrtam();
+  let engel = 0; const ev = (t) => ({ preventDefault() { engel++; }, clipboardData: { getData: () => t } });
+  o.mt.value = "#0f766"; o.mt.tetik("paste", ev("e"));
+  assert.equal(engel, 0, "kısa parça: varsayılan yapıştırma");
+  o.mt.value = "#0f766e"; /* tarayıcı imlece ekledi */
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(o.S.tas.web.gorunum.renk, "#0f766e");
+  o.mt.value = "#0f7"; o.mt.tetik("paste", ev("x"));
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(engel, 0);
+  assert.equal(o.mt.getAttribute("aria-invalid"), null, "yarım değerde yapıştırma hata vermez (değişimde verir)");
+  o.mt.tetik("paste", ev("rgb(10, 20, 30)"));
+  assert.equal(engel, 1, "uzun metin kesilir");
+  assert.equal(o.mt.value, "rgb(10,");
+  assert.equal(o.mt.getAttribute("aria-invalid"), "true");
 });
 
 test("B-6/2: hazır renk tıklanınca uygulanır, aria-pressed tek; seçici değişince metin de güncellenir; düşük kontrastta not", () => {
   const o = renkOrtam();
   const b = o.hz.c[4];
   assert.equal(b.getAttribute("type"), "button");
-  assert.equal(b.getAttribute("aria-label"), "Kırmızı #be123c");
+  assert.equal(b.getAttribute("aria-label"), "Kırmızı", "inceleme 10: ekran okuyucu kodu harf harf okumaz");
+  assert.equal(b.getAttribute("data-ipucu"), "Kırmızı · #be123c");
   assert.equal(b.stil["--cb-renk"], "#be123c");
   assert.equal(b.stil["--cb-renk-yazi"], renkFn.renkYazi("#be123c"));
   b.tetik("click");
@@ -361,7 +504,8 @@ test("B-6/2: hazır renk tıklanınca uygulanır, aria-pressed tek; seçici değ
   assert.equal(o.mt.value, "#ff3b30");
   assert.equal(o.S.tas.web.gorunum.renk, "#ff3b30");
   assert.equal(o.kn.c.length, 1, "kontrast notu");
-  assert.match(o.kn.textContent, /zor okunur/);
+  assert.match(o.kn.textContent, /zor okunur\. Daha koyu bir ton ya da hazır renklerden birini seç\./);
+  assert.equal(o.kn.c[0].getAttribute("class"), "ck-uyari ck-uyari--uyari cb-renk-uyari", "inceleme 9: §2.2 uyarı sınıfı");
   // aynı renge tekrar basmak kaydı yeniden tetiklemez
   const n = o.olay.degisti; o.hz.c[0].tetik("click"); o.hz.c[0].tetik("click");
   assert.equal(o.olay.degisti, n + 1);
@@ -377,6 +521,8 @@ test("B-6/2 CSS: hazır renkler ≥24 px, ≤768/coarse'ta 44 px; seçili nötr 
   assert.match(KURAL, /\.alan-k \.cb-renk-sira input\.cb-renk-metin\{flex:none;inline-size:calc\(7ch \+ 2 \* var\(--s3\) \+ 2px\);font-family:var\(--sayi\)\}/);
   assert.match(KURAL, /\.cb-gorunum\{[^}]*align-items:start\}/);
   assert.match(KURAL, /\.cb-renk-uyari-k:empty\{display:none\}/);
+  assert.match(KURAL, /\.cb-renk-orn\{[^}]*border:1px solid var\(--ink3\);/, "inceleme 11: koyu temada Siyah örnek seçilir");
+  assert.match(KURAL, /\.cb-ilk-sira\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\)\}/);
 });
 
 /* ---------- değişmeyenler ---------- */
@@ -395,11 +541,11 @@ test("değişmeyenler: web.gorunum alanları ve varsayılanlar, renkYazi, RENK_R
   assert.doesNotMatch(fonk("renkAlan"), /\.style\.(?!setProperty)/);
 });
 
-test("?v: chatbot.css f47, chatbot.js f50, chatbot-paket.js p7 — TR + EN, eski yok", () => {
+test("?v: chatbot.css f48, chatbot.js f51, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f47"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f50" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f51" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
-    for (const [d, l] of [["chatbot.css", ["f45", "f46"]], ["chatbot.js", ["f48", "f49"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
+    for (const [d, l] of [["chatbot.css", ["f45", "f46", "f47"]], ["chatbot.js", ["f48", "f49", "f50"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
   }
 });

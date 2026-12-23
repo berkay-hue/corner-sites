@@ -186,8 +186,8 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
 
 test("?v: chatbot.css f46 ve chatbot.js f49 (C16 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f47"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f50"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f48"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f51"'));
     assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
