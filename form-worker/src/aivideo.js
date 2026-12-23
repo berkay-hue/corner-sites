@@ -20,6 +20,7 @@ import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, ORNEK_FIL
 import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js"; import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai)
 import { siteConf } from "./sites.js";
+import { SINIRSIZ, yoneticiMi } from "./plans.js"; import { hakKalemleri, hakIade, ayKalan, ekSonra } from "./hak-ek.js";  // 23.12 yönetici + ek hak
 import { AIVIDEO_MODELLER } from "./platform.js";
 import {
   json, fail, int, sha, counts, decr, noTable, trialOut, batchLater, turnstile, account, olcum,
@@ -955,8 +956,9 @@ export async function bayrakAcik(c, uid, ad = "AIVIDEO_ENABLED") {
 }
 // Yönetim test hesabı (user_perms admin; 16.12 Berkay "limit olmasın, deneyebilelim"): kullanıcı başı günlük/aylık AI Video sınırları
 // (plan/revize/istem/sahne/geliştir sayaçları, aylık kredi, IP) uygulanmaz. Günlük USD tavanı kalır; 18.12'den beri ayrı havuz (tavanDurum).
-export const SINIRSIZ = 1e6;
-export async function yonetimMi(c, uid) {
+export { SINIRSIZ };  // 23.12: değer plans.js'ten
+export async function yonetimMi(c, uid) {  // 23.12: oturum satırı (c.acct/c.user) bu kullanıcıysa _yonetici (sessionUser EXISTS) sorgusuz; cron/başka kullanıcı eski sorgu
+  for (const u of [c.acct?.user, c.user]) if (u && u.id === uid && u._yonetici !== undefined && u._yonetici !== null) return yoneticiMi(u);
   try {
     return Boolean(await c.db.prepare("SELECT 1 FROM user_perms WHERE user_id = ? AND perm = 'admin'").bind(uid).first());
   } catch (e) {
@@ -965,7 +967,7 @@ export async function yonetimMi(c, uid) {
   }
 }
 // aylık kredi tavanı: yönetimde harcanan + plan büyüklüğü (en az 100) → kalan hiç bitmez, gösterim makul kalır
-export const ayTavan = (P, vg, yon) => yon ? (Number(vg) || 0) + Math.max(Number(P.video_gorsel) || 0, 100) : P.video_gorsel;
+export const ayTavan = (P, vg, yon) => yon ? (Number(vg) || 0) + Math.max(P.yonetici ? 0 : Number(P.video_gorsel) || 0, 100) : P.video_gorsel;  // 23.12: P.yonetici'de video_gorsel SINIRSIZ → pay 100
 
 // 0036 tabloları: ayarlar + bugünkü aivideo_* ve editor_ai (tavanOzellikSql) maliyeti (µUSD = token × USD/MTok, platform.js costCte ile aynı formül) ve fiyatsız
 // modellerin çıkış tokeni. Tablo yoksa atar (çağıran 503 migration_pending). 18.12 kapsam: TAVAN_SQL anahtarı (sabit, ek sorgu/bind yok).
@@ -1082,21 +1084,21 @@ export async function aivideoRoute(c) {
   if (body.mod === "istem") {
     if (c.size > AV.ISTEM_BODY) return fail("too_large", 413, origin);
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
     return istem(c, a);
   }
   if (body.mod === "posttan") return posttan(c, a); if (body.mod === "viralpuan") return viralPuan(c, a);  // F18-2 Posttan videoya: kapı (bayrak 404, 413, 403, 402) aivideo-posttan.js içinde; F18-4 viralpuan aynı kapı aivideo-viral-puan.js içinde
   if (body.mod === "sahne" || body.mod === "sahne_sonuc") {  // F11 yaratıcı kip (Turnstile yok; günlük 'avs2' + plan başına sınır)
     if (c.size > (body.mod === "sahne" ? AV.SAHNE_BODY : AV.SONUC_BODY)) return fail("too_large", 413, origin);
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
     return body.mod === "sahne" ? sahne(c, a) : sahneSonuc(c, a);
   }
   if (TUREV_MOD.has(body.mod)) {  // F11b (aivideo-turev.js, B): Geliştir / Benzerini yap / Beğen / Beğendiklerim
     const sinir = body.mod === "gelistir" ? AV.GELISTIR_BODY : body.mod === "benzer" ? AV.PLAN_YAR_BODY : AV.BEGEN_BODY;
     if (c.size > sinir) return fail("too_large", 413, origin);
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
     return TUREV_MOD.get(body.mod)(c, a);
   }
   if (body.mod === "puan" || body.mod === "puanlar") {  // F13-1 (aivideo-puan.js): herkese açık; deneme bitmiş/demo hesap da puanlar
@@ -1106,7 +1108,7 @@ export async function aivideoRoute(c) {
   if (body.mod === "klip_degistir" || body.mod === "klip_oku") {  // F14-5 (aivideo-klip.js): değiştir = başka Pexels klibi; oku = yeniden açılışta kayıtlı klipler
     if (c.size > KLIP_DEG_BODY) return fail("too_large", 413, origin);
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
     return body.mod === "klip_oku" ? klipOku(c, a) : klipDegistir(c, a);
   }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
@@ -1114,7 +1116,7 @@ export async function aivideoRoute(c) {
   // F12-5 inceleme: brif_ek yalnız yaratıcıda okunur → 6 KB yalnız yaratıcı (ve hep yaratıcı olan benzer) gövdeye; standart 4 KB kalır
   if (body.mod === "plan" && c.size > (body.kip === "yaratici" ? AV.PLAN_YAR_BODY : AV.PLAN_BODY)) return fail("too_large", 413, origin);
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-  if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+  if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
   return body.mod === "plan" ? plan(c, a) : revize(c, a);
 }
 
@@ -1224,12 +1226,13 @@ export async function plan(c, a, v, secenek = {}) {
     ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
   const pc = await aylik(c, a, month);
   if (!pc) return fail("migration_pending", 503, origin);
-  const { m, off } = pc, mmax = ayTavan(P, m.vg, yon);
+  let { m, off, ek } = pc; const mmax = ayTavan(P, m.vg, yon);  // 23.12 ek = ek hak bakiyesi (hak-ek.js; plan kredisi bitince düşer)
   const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(yar && !ben ? { avyt: ytK } : {}), ...(ben ? { avb: bK } : {}) });
   let odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
-  const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
+  let ekK = ek.vg;  // ek bakiye (ayrılınca reserve sonrası kalan)
+  const kalan = (vg, nn) => ({ ay: ayKalan(mmax, vg, ekK), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
   const K = krediAyar(env);
-  const kredi = (harcanan, vg) => ({ kredi: { harcanan: harcanan * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
+  const kredi = (harcanan, vg) => ({ kredi: { harcanan: harcanan * K.birim, kalan: ayKalan(mmax, vg, ekK) * K.birim } });
   // F11 yaratıcı: 0039 yoksa LLM'den önce 503 (hak düşmez)
   if (yar) {
     try { await db.prepare("SELECT 1 FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, day).first(); }
@@ -1291,8 +1294,9 @@ export async function plan(c, a, v, secenek = {}) {
     const N = v.eski ? Math.min(yYapi.sahne, v.ozel_sayi ?? AV.OZEL_SAYI) : yYapi.sahne;
     if (t.sahneDolu || !(t.sahneKalanUsd >= N * AV.SAHNE_USD_TAHMIN)) return fail("yaratici_kapasite", 503, origin, { oneri: "standart" });
   }
-  if (inc > 0 && m.vg + inc > mmax) {
-    if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim, kalan: kalan(m.vg, n) });
+  const hakK = () => hakKalemleri({ month, uid, kind: "vg", inc, m: m.vg, off: off.vg, mmax, ek: ek.vg, sinirsiz: yon }); let hk = hakK();  // 23.12: önce plan, bitince ek (karma bölünür); yetmezse 402
+  if (inc > 0 && !hk) {
+    if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: ayKalan(mmax, m.vg, ek.vg) * K.birim, kalan: kalan(m.vg, n) });
     return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
   }
   const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > IPG ? "ip" : null;
@@ -1301,7 +1305,7 @@ export async function plan(c, a, v, secenek = {}) {
   if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return avytIade(fail("bot", 403, origin));
 
   const it = {
-    mo: { name: "mo", month, user: uid, kind: "vg", inc, max: mmax - off.vg },
+    mo: hk.kalemler[0],  // hak kalemleri (inc 0 ise yok): mo (+ ek)
     avy: { name: "avy", kind: "avy", key: yK, inc: 1, max: 1 },
     avb: { name: "avb", kind: "avb", key: bK, inc: 1, max: 1 },
     avyu: { name: "avyu", kind: "avyu", key: yuK, inc: 1, max: 1e9 },  // kullanıcı başı ödenen yaratıcı video (sınırsız); avs2 tavanı buna bağlı (B)
@@ -1310,12 +1314,16 @@ export async function plan(c, a, v, secenek = {}) {
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
     avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: IPG },
   };
-  const hak = inc > 0 ? [it.mo] : [], gunluk = [it.avp, it.u, it.avip];
-  const r = await reserve(db, day, [...hak, ...gunluk]);
+  const hak = inc > 0 ? [...hk.kalemler] : [], gunluk = [it.avp, it.u, it.avip];
+  let r = await reserve(db, day, [...hak, ...gunluk]);
+  if (!r.ok && inc > 0 && hk.kaynak !== "plan" && r.failed.every(x => x === "mo" || x === "ek")) {  // 23.12 (inceleme #2): ek/karma mo iyimser kilidi araya giren vg üretimiyle düştü → bir kez yeniden oku + kur (producePlan kalıbı)
+    const pc2 = await aylik(c, a, month); if (pc2) ({ m, off, ek } = pc2); hk = hakK();
+    if (hk) { hak.splice(0, hak.length, ...hk.kalemler); it.mo = hk.kalemler[0]; ekK = ek.vg; r = await reserve(db, day, [...hak, ...gunluk]); }
+  }
   if (yenidenHak) hak.push(avytIt);  // LLM hatasında ücretsiz yeniden plan hakkı da iade
   if (!r.ok) {
     await avytIade();
-    if (r.failed.includes("mo")) {
+    if (!hk || r.failed.includes("mo") || r.failed.includes("ek")) { ekK = 0;
       if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: 0, kalan: kalan(mmax, n) });
       return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
     }
@@ -1323,7 +1331,8 @@ export async function plan(c, a, v, secenek = {}) {
     return fail("daily_limit", 429, origin, { scope, kalan: kalan(m.vg, n) });
   }
   let charged = inc > 0, odenen = inc;
-  let vg = charged ? r.n.mo + off.vg : m.vg;
+  let vg = charged ? r.n.mo + off.vg : m.vg; ekK = ekSonra(r, ek.vg);
+  const hakGeri = k => { const g = hakIade(hk.kalemler, k); for (const i of g) if (i.ek) ekK += i.inc; return decr(db, day, g); };  // kısmi/tam kredi iadesi (ek payı önce)
   const nn = { avp: r.n.avp, u: r.n.u };
   const dus = vir && !yon ? await viralDus(c, a, proje, () => batchLater(c.ctx, db, decr(db, day, [...hak, ...gunluk]))) : null;  // F18-3: LLM'den önce (yaratıcı+viral: kredi ve yeniden plan hakkı da geri; düz viralde hak boş)
   if (dus && !dus.ok) return viralRed(dus.hata, origin, kalan(m.vg, n));
@@ -1403,24 +1412,24 @@ export async function plan(c, a, v, secenek = {}) {
   else await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
   if (!err) {
     if (!yar && charged && !(await reserve(db, day, [it.idem])).ok) {  // eşzamanlı başka plan işareti önce koydu: bu hak iade
-      await batchLater(c.ctx, db, decr(db, day, [it.mo]));
+      await batchLater(c.ctx, db, hakGeri(inc));
       charged = false;  // vg aynı kalır: kendi hakkı iade (−1), işareti koyan istek bu proje için zaten düştü (+1)
     }
     if (ben && charged) {  // benzer işareti (avb) ikinci koyan kendi kredisini iade eder; avy/avi de konur (çocukta yeniden plan bedava)
       if (!(await reserve(db, day, [it.avb])).ok) {
-        await batchLater(c.ctx, db, decr(db, day, [it.mo]));
+        await batchLater(c.ctx, db, hakGeri(inc));
         charged = false;
       } else await reserve(db, day, [it.avy, it.avyu, ...(ayrildi ? [] : [it.idem])]);
     } else if (yar && charged && ucretliYeniden) {  // ücretli yeniden plan: avy zaten dolu; yalnız ödenen video sayısı (avyu) +1
       await reserve(db, day, [it.avyu]);
     } else if (yar && charged) {  // yaratıcı işareti (avy) ikinci koyan kendi kredisini iade eder; standart işareti (avi) de konur (sonra standart bedava)
       if (!(await reserve(db, day, [it.avy, it.avyu])).ok) {  // ilk ödeme: avyu +1 aynı batch'te (avy dolarsa geri alınır)
-        await batchLater(c.ctx, db, decr(db, day, [it.mo]));
+        await batchLater(c.ctx, db, hakGeri(inc));
         charged = false;
       } else if (!ayrildi && !(await reserve(db, day, [it.idem])).ok) {
         // F11 D: eşzamanlı standart plan bu proje için vg_std'yi bu arada ödedi ve işareti koydu: bu istek yalnız farkı öder
         // (toplam vg_yar). Fazla vg_std iade edilir; satırdaki vg yine vg_yar (proje için bugün ödenen toplam).
-        await batchLater(c.ctx, db, decr(db, day, [{ ...it.mo, inc: K.vg_std }]));
+        await batchLater(c.ctx, db, hakGeri(K.vg_std));
         odenen -= K.vg_std;  // vg aynı kalır: kendi fazlası iade (−vg_std), standart istek bu arada vg_std düştü (+vg_std)
       }
     }
@@ -1445,7 +1454,7 @@ export async function plan(c, a, v, secenek = {}) {
       ...(ben ? { tur: "benzer" } : {}) })], ben?.ebeveyn_id);
     sonuc.film.gorsel_dil = kart;
     // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir (bos: ozel_plan = 0 korumasının tek istisnası)
-    const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true });
+    const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true, ...(!yon && { lim: mmax - off.vg }) });
     if (iade) vg = Math.max(0, vg - iade / K.birim);
     const kl = iade ? {} : await klipYanit(c, { uid, proje, day, n: sonuc.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v], varlik: vl });  // F14-2: kapı kapalıysa {} (yanıt aynı)
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ...(vir ? { viral: viralYanit(dus) } : {}), ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
@@ -1455,6 +1464,7 @@ export async function plan(c, a, v, secenek = {}) {
   const iade = sinif === "hepsi" ? [...hak, ...gunluk] : hak;
   await batchLater(c.ctx, db, decr(db, day, iade));
   if (iade.includes(it.mo)) vg = Math.max(0, vg - inc);
+  for (const i of iade) if (i.ek) ekK += i.inc;
   if (sinif === "hepsi") { nn.avp--; nn.u--; }
   return json({ ok: false, error: kod, charged: charged && !iade.includes(it.mo), kalan: kalan(vg, nn), ...(yar ? kredi(0, vg) : {}), ...(vir ? await viralIade(c, uid, proje, dus) : {}) }, durum, origin);  // F18-3 hak iadesi
 }
@@ -1482,7 +1492,7 @@ async function revize(c, a) {
   const n = await counts(db, day, { avr: rK, avip: ipK });
   const pc = await aylik(c, a, day.slice(0, 7));
   const RG = yon ? SINIRSIZ : AV.REVIZE_GUN, RP = yon ? SINIRSIZ : AV.REVIZE_PROJE, IPG = yon ? SINIRSIZ : AV.IP_GUN;
-  const ay = pc ? Math.max(0, ayTavan(a.P, pc.m.vg, yon) - pc.m.vg) : null;
+  const ay = pc ? ayKalan(ayTavan(a.P, pc.m.vg, yon), pc.m.vg, pc.ek?.vg) : null;  // 23.12 (inceleme #2): plan + ek hak bakiyesi
   let projeN = null;
   try { projeN = Number((await db.prepare("SELECT revize FROM aivideo_proje WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first())?.revize) || 0; }
   catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
@@ -1624,7 +1634,7 @@ async function begeniSay(db, uid) {
 
 // /gen/quota ek alanları: bayrak bu kullanıcıya açıksa { aivideo: true, aivideo_kalan: { ay, gun } } (yalnız uç listesinde olan sitede);
 // kapalıysa alan eklenmez (yanıt bayraksız hâliyle aynı kalır, arayüz alan yoksa özelliği gizler).
-export async function aivideoDurum(c, a, m, U) {
+export async function aivideoDurum(c, a, m, U, ek = {}) {
   if (!siteConf(a.site).routes?.includes("POST /gen/aivideo")) return null;
   const acik = await bayrakAcik(c, a.user.id);
   if (!acik) return null;
@@ -1635,14 +1645,15 @@ export async function aivideoDurum(c, a, m, U) {
   const [avpK, uK] = await Promise.all([keyOf(c.env, day, "avp", uid), keyOf(c.env, day, "u", uid)]);
   const n = await counts(c.db, day, { avp: avpK, u: uK });
   const demo = !yon && (a.P.plan === "demo" || a.P.trial_ended);
-  const ay = demo ? 0 : Math.max(0, ayTavan(a.P, m?.vg, yon) - (m?.vg || 0)), K = krediAyar(c.env);
+  const ay = demo ? 0 : ayKalan(ayTavan(a.P, m?.vg, yon), m?.vg, ek.vg), K = krediAyar(c.env);  // 23.12: + ek hak bakiyesi
   const yar = await yaraticiAcik(c, uid), vk = await viralKredi(c, a);  // F18-8 vk: { dahil_kalan, paket_kalan, pro_paket_kalan } yalnız AIVIDEO_F18.viral açıkken
   // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
   const kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, kalan: ay * K.birim, yaratici_acik: yar, ...(vk && { viral: vk }) };
-  const r = { aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)) }, aivideo_kredi: kredi };
+  const r = { aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)), ...(yon && { sinirsiz: true }) }, aivideo_kredi: kredi };
+  if (yon && vk && !vk.kilitli) kredi.viral = { ...vk, sinirsiz: true };  // 23.12 yönetici: Viral hakkı düşmez (`vir && !yon`); yalnız gösterim (bayrak/kilitli aynı)
   // F11b alanları yalnız Yaratıcı açıkken: bayrak kapalıyken yanıt F11 ile aynı kalır (begeni sorgusu da çalışmaz)
   if (yar) {
-    r.aivideo_kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: kredi.kalan, yaratici_acik: true, ...(vk && { viral: vk }) };
+    r.aivideo_kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: kredi.kalan, yaratici_acik: true, ...(kredi.viral && { viral: kredi.viral }) };
     if (await klipGosterilir(c, yon)) r.aivideo_kredi.klip_acik = true;  // F14-5: "Gerçek video" anahtarı; kapalıyken alan yok (yanıt aynı)
     r.begeni_n = await begeniSay(c.db, uid);  // Beğendiklerim sayısı (0040 yoksa 0)
   }

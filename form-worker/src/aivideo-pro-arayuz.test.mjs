@@ -26,7 +26,8 @@ test("quota: yönetim hesabı (B) aivideo_pro alır; biçim sırası #49, beta =
   assert.equal(r.body.ok, true);
   assert.ok(r.body.aivideo, "standart AI Video alanları korunur");
   const p = r.body.aivideo_pro;
-  assert.deepEqual(p, { bicim: [...PRO_BICIM], beta: ["burc_izgara", "ilk_ne_gordun", "test"], sure_sn: [...PRO_SURE_SN], tur_max: 4, gunluk: 10, hak: 0 });
+  // 23.12: yönetim hesabında kullanıcı başı günlük Pro adedi yok (rezervAl SINIRSIZ) → gunluk null + sinirsiz (yalnız gösterim)
+  assert.deepEqual(p, { bicim: [...PRO_BICIM], beta: ["burc_izgara", "ilk_ne_gordun", "test"], sure_sn: [...PRO_SURE_SN], tur_max: 4, gunluk: null, hak: 0, sinirsiz: true });
   assert.equal(p.bicim[0], "ikili_sec");
 });
 
@@ -49,7 +50,10 @@ test("quota: tur_max ve gunluk sunucu ayarından", async () => {
   const db = freshDb();
   const r = await quota(db, "B", { AIVIDEO_F18: F18({ acik: "", tur: 2, gunluk: 3 }) });
   assert.equal(r.body.aivideo_pro.tur_max, 2);
-  assert.equal(r.body.aivideo_pro.gunluk, 3);
+  assert.deepEqual([r.body.aivideo_pro.gunluk, r.body.aivideo_pro.sinirsiz], [null, true], "yönetim: günlük ayar gösterilmez");
+  // yönetici olmayan (Pro herkese açık "1"): sunucu ayarı aynen, sinirsiz yok
+  const p = await quota(db, "P", { AIVIDEO_F18: F18({ acik: "1", tur: 2, gunluk: 3 }) });
+  assert.deepEqual([p.body.aivideo_pro?.gunluk, "sinirsiz" in (p.body.aivideo_pro || {})], [3, false]);
 });
 
 // ---- metinler ----
@@ -70,8 +74,8 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
   for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
-    const i = h.indexOf('<script src="/assets/aivideo.js?v=f70" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p24" defer></script>');
+    const i = h.indexOf('<script src="/assets/aivideo.js?v=f72" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p25" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,7 +147,7 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p19", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p20", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);

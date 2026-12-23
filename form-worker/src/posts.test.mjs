@@ -609,8 +609,8 @@ test("D1: istek başına ifade (GET admin, perm, snap); tablo yokken ilk istek b
   const count = async (...args) => { n.q = 0; ok200(await call(...args)); return n.q; };
   const perm = on => count("POST", `/app/admin/${iu}/perm`, { token: a, body: { perm: "edit_metrics", on } });
   const snap = likes => count("POST", `/app/admin/${pid}/snap`, { token: a, body: { at: "2026-01-01", likes } });
-  assert.deepEqual([await count("GET", "/app/admin", { token: a }), await perm(true), await snap(2)], [7, 6, 6]);
+  assert.deepEqual([await count("GET", "/app/admin", { token: a }), await perm(true), await snap(2)], [6, 5, 5]);  // 23.12: yönetici bilgisi oturum sorgusunda (sessionUser _yonetici) → isAdmin perms sorgusu yok (−1)
   for (const x of ["perm_log", "post_edits"]) db.exec(`DROP TABLE ${x}`);
   t.after(() => { MISSING.perm_log = MISSING.post_edits = false; });
-  assert.deepEqual([await perm(false), await snap(3), await perm(true), await snap(4)], [7, 7, 5, 5]);
+  assert.deepEqual([await perm(false), await snap(3), await perm(true), await snap(4)], [6, 6, 4, 4]);
 });

@@ -107,7 +107,7 @@ test('G6-1: hata/bitişte hak yeniden okunur, hak yoksa Oluştur gerekçeyle pas
   assert.match(JS, /function bitir\(\)\{[^\n]*if\(!planNot&&aiAcik\(\)&&hakYok\(\)\)\{planNot=hakNot\(\);pnYaz\(\)\}/);
   assert.match(JS, /function mlYaz\(\)\{[^\n]*if\(!planNot&&!mesgul&&aiAcik\(\)&&hakYok\(\)\)\{planNot=hakNot\(\);gonder\.setAttribute\('aria-disabled','true'\);pnYaz\(\)\}/);
   assert.ok(JS.includes("planNot=aiNot||(hakYok()?hakNot():'');"), 'açılışta da aynı metin');
-  assert.match(JS, /if\(ay!==null&&gun!==null\)KALAN=\{ay:ay,gun:gun\}\}if\(mlY\)mlY\(\);/, 'cipYaz yeni hakkı maliyet satırına ve G6-1 denetimine iletir');
+  assert.match(JS, /if\(ay!==null&&gun!==null\)KALAN=\{ay:ay,gun:gun,yon:k\.sinirsiz===true\|\|!!\(KALAN&&KALAN\.yon\)\}\}if\(mlY\)mlY\(\);/, 'cipYaz yeni hakkı maliyet satırına ve G6-1 denetimine iletir');
   assert.match(JS, /if\(r&&r\.kod==='quota'\)cipYaz\(\{ay:0,gun:KALAN\?KALAN\.gun:0\}\);bitir\(\);/, 'quota reddinde hak 0 yazılır, sonra bitir');
   assert.match(JS, /pnYaz\(\)\{if\(!BR\.durum\)return;[^\n]*gonder\.setAttribute\('aria-describedby',pn\.id\);ml\.hidden=true\}/, 'gerekçe kalıcı kit uyarısında, Oluştur ona bağlı, maliyet satırı gizli');
   assert.match(JS, /eylem:!aiNot&&\(pnE\|\|KALAN&&KALAN\.ay===0\)\?\{yukselt:true\}:null/, 'aylık hak 0 ya da kalıcı plan reddi → Planını yükselt');

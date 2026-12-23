@@ -111,8 +111,30 @@ export function trialMonth(user) {
   return t === null ? null : new Date(t + 3 * 3600e3).toISOString().slice(0, 7);
 }
 
+// Yönetici hesabı (23.12, Berkay "yönetim panelinin olduğu alan limitsiz olmalı"): user_perms 'admin' izni olan kullanıcı. Bilgi
+// YALNIZ sunucudaki D1 satırından gelir: platform.js sessionUser oturum sorgusunun içinde EXISTS (... user_perms ...) AS _yonetici
+// (ek sorgu yok); cron sorguları aynı sütunu kendisi seçer. İstemciden gelen hiçbir alan (gövde/başlık/sorgu) okunmaz.
+// SINIRSIZ: kullanıcı başı sınırların yöneticideki değeri (aivideo.js kalıbı; sayaçlar yine yazılır, yalnız tavan yükselir).
+export const SINIRSIZ = 1e6;
+export const yoneticiMi = user => user?._yonetici === 1 || user?._yonetici === true;
+// Cron/oturumsuz kullanıcı okumaları aynı sütunu seçer (users tablosu takma adı u); user_perms yoksa çağıran EXISTS'siz yeniden dener
+export const YONETICI_SUTUN = "EXISTS (SELECT 1 FROM user_perms yp WHERE yp.user_id = u.id AND yp.perm = 'admin') AS _yonetici";
+// Yöneticide kullanıcı başı plan sınırları SINIRSIZ'a çıkar (aylık lb/vg, CMS site, seslendirme, Rakip Radarı), Pexels açık, demo
+// deneme kilidi (trial_ended) kalkar ve P.yonetici = true. PLANS sayıları ve GENEL tavanlar (generate.js all/dc, AI Video USD havuzu,
+// TTS aylık karakter bütçesi, IP sınırları, LLM meşgul) değişmez. Viral (viralHak/kilitli) bu alanlara bakmaz: demo kilitli kalır.
+const yoneticiP = P => ({
+  ...P, linkedin_blog: SINIRSIZ, video_gorsel: SINIRSIZ, stock: true, stock_trial: 0, cms_sites: SINIRSIZ,
+  cms_per_week: CMS_FREQS[CMS_FREQS.length - 1], seslendirme: SINIRSIZ, rakip_radar: SINIRSIZ, yonetici: true,
+  ...(P.plan === "demo" && { trial_ended: false }),
+});
+
 // {plan, linkedin_blog, video_gorsel, stock, stock_trial, cms_sites, cms_per_week, seslendirme, rakip_radar, kutuphane, editor}; plan null ise null. demo'da ayrıca trial_ends_at, trial_ended.
+// Yöneticide (yoneticiMi) yukarıdaki yoneticiP ile genişletilir (+ yonetici: true).
 export function planLimits(user, now = Date.now()) {
+  const P = planLimitsHam(user, now);
+  return P && yoneticiMi(user) ? yoneticiP(P) : P;
+}
+function planLimitsHam(user, now) {
   const plan = planOf(user);
   if (!plan) return null;
   if (plan === "demo") return { plan, ...PLANS.demo, trial_ends_at: trialEndsAt(user), trial_ended: trialEnded(user, now) };

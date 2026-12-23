@@ -64,7 +64,7 @@
       b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
       notHakYok: 'Bu video AI Video hakkını kullanmaz; üstteki sayaç LinkedIn ve blog hakkını gösterir.',
-      notGunluk: 'Günde en çok {n} Pro video başlatabilirsin.', notTur: 'Video en çok {n} inceleme turunda düzeltilir.',
+      notGunluk: 'Günde en çok {n} Pro video başlatabilirsin.', notSinirsiz: 'Günlük Pro video sınırın yok (Sınırsız · yönetici).', notTur: 'Video en çok {n} inceleme turunda düzeltilir.',
       y_ikili_sec: 'İzleyici ızgaradan birini seçer, cevaplar sırayla açılır.',
       y_sohbet: 'Mesaj balonlarıyla akan bir sohbet ekranı.',
       y_burc_izgara: '12 karakter tek ızgarada; sonra her biri kısa bir tepki verir.',
@@ -100,7 +100,7 @@
       notGecersiz: 'Not geçersiz. 3 ile 500 karakter arasında yaz.', puanGecersiz: 'Puan 1 ile 5 arasında olmalı.',
       revize: 'Bu notla revize et', revizeBaslik: 'Notunla revize hazırlanıyor',
       maliyetHak: 'Revize, notunla yeni bir Pro video başlatır ve {n} AI Video hakkı kullanır.',
-      maliyetHakYok: 'Revize, notunla yeni bir Pro video başlatır; AI Video hakkından düşmez.', maliyetGunluk: 'Günlük {n} Pro video sınırına sayılır.',
+      maliyetHakYok: 'Revize, notunla yeni bir Pro video başlatır; AI Video hakkından düşmez.', maliyetGunluk: 'Günlük {n} Pro video sınırına sayılır.', maliyetSinirsiz: 'Günlük sınıra sayılmaz (Sınırsız · yönetici).',
       revizeSoru: 'Notunla yeni bir Pro video başlatılsın mı?', revizeTamam: 'Revizeyi başlat', revizeVazgec: 'Vazgeç',
       sonucaDon: 'Sonuca dön',
       oynat: 'Oynat', durdur: 'Durdur', hazirlaniyor: 'Hazırlanıyor…', indir: 'İndir',
@@ -119,7 +119,7 @@
       b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
       notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
       notHakYok: 'This video doesn’t use your AI Video credits; the counter at the top shows your LinkedIn and blog credits.',
-      notGunluk: 'You can start up to {n} Pro videos a day.', notTur: 'The video is revised in up to {n} review rounds.',
+      notGunluk: 'You can start up to {n} Pro videos a day.', notSinirsiz: 'You have no daily Pro video limit (Unlimited · admin).', notTur: 'The video is revised in up to {n} review rounds.',
       y_ikili_sec: 'Viewers pick one from a grid; the answers follow.',
       y_sohbet: 'A chat screen with message bubbles.',
       y_burc_izgara: '12 characters in one grid, then a reaction from each.',
@@ -155,7 +155,7 @@
       notGecersiz: 'The note is not valid. Write between 3 and 500 characters.', puanGecersiz: 'The rating must be between 1 and 5.',
       revize: 'Revise with this note', revizeBaslik: 'Preparing a revision with your note',
       maliyetHak: 'Revising starts a new Pro video with your note and uses {n} AI Video credits.',
-      maliyetHakYok: 'Revising starts a new Pro video with your note; it does not use AI Video credits.', maliyetGunluk: 'It counts toward your daily limit of {n} Pro videos.',
+      maliyetHakYok: 'Revising starts a new Pro video with your note; it does not use AI Video credits.', maliyetGunluk: 'It counts toward your daily limit of {n} Pro videos.', maliyetSinirsiz: 'It doesn’t count toward a daily limit (Unlimited · admin).',
       revizeSoru: 'Start a new Pro video with your note?', revizeTamam: 'Start revision', revizeVazgec: 'Cancel',
       sonucaDon: 'Back to the result',
       oynat: 'Play', durdur: 'Stop', hazirlaniyor: 'Preparing…', indir: 'Download',
@@ -328,7 +328,7 @@
         duyur(bildiri.baslik + (bildiri.metin ? '. ' + bildiri.metin : ''));
       }
       const mal = Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok;
-      const ml = el('p', 'avp-maliyet avp-form-maliyet', Number(B.gunluk) > 0 ? mal + ' ' + f(M.notGunluk, { n: B.gunluk }) : mal);
+      const ml = el('p', 'avp-maliyet avp-form-maliyet', B.sinirsiz === true ? mal + ' ' + M.notSinirsiz : Number(B.gunluk) > 0 ? mal + ' ' + f(M.notGunluk, { n: B.gunluk }) : mal);  // 23.12 yönetici: gunluk null + sinirsiz
       ml.id = kimlik('fm'); fm.appendChild(ml);
       const ey = el('div', 'av-eylem'), bb = dugme(M.basla, 'btn-ana');
       const kilit = !!(bk && bildiri.kilit);
@@ -714,7 +714,7 @@
     }
     function maliyetMetni() {
       const h = Number(B.hak) > 0 ? f(M.maliyetHak, { n: B.hak }) : M.maliyetHakYok;
-      return Number(B.gunluk) > 0 ? h + ' ' + f(M.maliyetGunluk, { n: B.gunluk }) : h;
+      return B.sinirsiz === true ? h + ' ' + M.maliyetSinirsiz : Number(B.gunluk) > 0 ? h + ' ' + f(M.maliyetGunluk, { n: B.gunluk }) : h;
     }
     function geriBildirim(r) {
       const b = el('section', 'avp-geri'), hb = el('h3', 'avp-geri-baslik', M.gbBaslik);

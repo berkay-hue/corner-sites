@@ -212,7 +212,7 @@ export async function posttan(c, a) {
   if (!(await f18Acik(c, a.user.id, "posttan"))) return fail("not_found", 404, origin);
   if (c.size > POSTTAN_BODY) return fail("too_large", 413, origin);
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
-  if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+  if (a.P.plan === "demo" && !a.P.yonetici) return fail("plan", 402, origin, { need: "basic" });
   const km = typeof body.kaynak === "string" ? KAYNAK_RE.exec(body.kaynak.trim()) : null;
   if (!km) return fail("bad_input", 400, origin, { field: "kaynak" });
   if (body.dil !== undefined && body.dil !== null && body.dil !== "tr" && body.dil !== "en") return fail("bad_input", 400, origin, { field: "dil" });

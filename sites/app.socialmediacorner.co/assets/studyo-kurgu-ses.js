@@ -117,6 +117,8 @@ function sesPanelKur(){
 function sesHakYaz(){
   if(!ctx.R.sesHak)return;
   var s=sesHakBilgi();
+  /* 23.12 yönetici (sunucu limit null + sinirsiz) */
+  if(s&&s.limit==null&&s.sinirsiz===true){ctx.R.sesHak.textContent=T('Seslendirme: Sınırsız · yönetici','Voiceover: Unlimited · admin');ctx.R.sesHak.hidden=false;return}
   if(!s||typeof s.limit!=='number'){ctx.R.sesHak.hidden=true;ctx.R.sesHak.textContent='';return}
   var ana=Math.max(0,s.limit-(s.used||0)),ek=s.ek||0;
   /* F10: planında seslendirme yoksa (demo/ücretsiz, limit 0) "0/0 hak" yerine planı söyle */
@@ -182,13 +184,13 @@ function sesYaz(){
   if(ctx.R.sesHizli){ctx.R.sesHizli.hidden=!acik;pasif(ctx.R.sesHizli,is||!acik)}
   [ctx.R.sesSec,ctx.R.sesDinle,ctx.R.sesHizli].forEach(function(b){dby(b,ctx.R.sesSay.id,is)});if(is)ctx.R.sesSay.parentNode.parentNode.setAttribute('aria-busy','true');else ctx.R.sesSay.parentNode.parentNode.removeAttribute('aria-busy');
   ctx.R.sesIl.hidden=!is;
-  var ob=ctx.R.sesOlustur,sp=ob.querySelector('span'),rg=ridGecerli(),hb=sesHakBilgi();
+  var ob=ctx.R.sesOlustur,sp=ob.querySelector('span'),rg=ridGecerli(),hb=sesHakBilgi(),yon=!!hb&&hb.limit==null&&hb.sinirsiz===true;  /* 23.12 yönetici: hak metni yok */
   /* hak yoksa (ve oturum yoksa) düğme yerine hak bitti paneli */
   var bitti=!rg&&(SES.hakYok||(hb&&hb.kalan<=0));
-  if(sp)sp.textContent=rg?T('Sesi güncelle','Update audio'):ctx.st.ses.yeniden?T('Yeniden seslendir (1 hak)','Voice again (1 credit)'):T('Seslendir (1 hak)','Voice it (1 credit)');
+  if(sp)sp.textContent=rg?T('Sesi güncelle','Update audio'):yon?(ctx.st.ses.yeniden?T('Yeniden seslendir','Voice again'):T('Seslendir','Voice it')):ctx.st.ses.yeniden?T('Yeniden seslendir (1 hak)','Voice again (1 credit)'):T('Seslendir (1 hak)','Voice it (1 credit)');
   ob.hidden=is||!e||bitti;pasif(ob,is||!e||bitti);
   if(ctx.R.sesKilit)ctx.R.sesKilit.hidden=ob.hidden;
-  if(ctx.R.sesHakNot){ctx.R.sesHakNot.textContent=rg?T('Bu videonun seslendirme oturumu açık; değişiklikler hak harcamaz.','This video’s voiceover session is open; changes don’t use credits.'):T('1 hak kullanır','Uses 1 credit')+(hb?' · '+T('kalan '+hb.kalan,hb.kalan+' left'):'')}
+  if(ctx.R.sesHakNot){ctx.R.sesHakNot.textContent=rg?T('Bu videonun seslendirme oturumu açık; değişiklikler hak harcamaz.','This video’s voiceover session is open; changes don’t use credits.'):yon?T('Seslendirme: Sınırsız · yönetici','Voiceover: Unlimited · admin'):T('1 hak kullanır','Uses 1 credit')+(hb?' · '+T('kalan '+hb.kalan,hb.kalan+' left'):'')}
   if(ctx.R.sesPanel){
     ctx.R.sesPanel.hidden=!(acik&&ctx.st.ses.acik&&bitti&&e&&!is);
     if(!ctx.R.sesPanel.hidden){

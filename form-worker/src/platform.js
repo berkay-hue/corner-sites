@@ -13,7 +13,8 @@ import { metricsEnabled, accountMetrics, linkMetrics, parseAudience } from "./me
 import { NICHE_LIST } from "./classify.js";
 import { authHosts, previewSite, resetPath, siteConf, siteRoles, roleAllowed, routeAllowed } from "./sites.js";
 import { TR as TR_FOLD } from "./gen-prompt.js";
-import { PLANS, KIND_NAME, planLimits, SES_EK } from "./plans.js";
+import { PLANS, KIND_NAME, planLimits, SES_EK, YONETICI_SUTUN } from "./plans.js";
+import { EK_TUR, EK_GUN, EK_KIND, EK_MAX_EKLE, EK_BAKIYE_MAX, ekKey, ayKalan } from "./hak-ek.js";
 // Döngü: cms.js → generate.js → platform.js. CMS_ROUTES modül tepesinde okunmaz/yayılmaz (TDZ); yalnız istek anında bakılır.
 import { CMS_ROUTES, siteOut } from "./cms.js";
 // Faz 13 Rakip Radarı (radar modülü yalnız plans.js'i import eder; döngü yok)
@@ -21,7 +22,7 @@ import { RADAR_ROUTES } from "./radar.js";
 // iyzico aboneliği (odeme modülü platform.js'ten import eder; döngü yalnız çağrı anında kullanılır)
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar, ekOzet } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
-import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
+import { sesDurum, planCounts, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, TTS_AB_VARSAYILAN, ttsAb, ttsSesler } from "./generate.js";
 import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai); maliyet sekmesi göstergesi aynı
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
@@ -154,10 +155,20 @@ export async function platform(req, url, env, origin, deliver, ctx) {
 // Oturum çözümleyici (platform() ve /gen/* taslak kaydı, generate modülü): biçimi bozuk, süresi dolmuş, başka sitenin
 // ya da rolü sitede kabul edilmeyen (sites modülü roles; brandcorner.co'da her rol) oturum null.
 export const bearerToken = req => (req.headers.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+// 23.12: _yonetici (0/1) = user_perms'te 'admin' izni (aynı sorguda EXISTS, birincil anahtar araması; ek D1 sorgusu yok). plans.js
+// yoneticiMi/planLimits bunu okur (kullanıcı başı hak sınırlarından muafiyet). Tablo yoksa (eski test veritabanı) EXISTS'siz bir kez daha.
+const OTURUM_SQL = "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.site = ?";
 export async function sessionUser(env, token, site) {
-  const user = token && await env.DB.prepare(
-    "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.site = ?",
-  ).bind(await sha256(token), site).first();
+  if (!token) return null;
+  const h = await sha256(token);
+  let user;
+  try {
+    user = await env.DB.prepare(`SELECT u.*, EXISTS (SELECT 1 FROM user_perms p WHERE p.user_id = u.id AND p.perm = 'admin') AS _yonetici ${OTURUM_SQL}`)
+      .bind(h, site).first();
+  } catch (e) {
+    if (!noTable(e)) throw e;
+    user = await env.DB.prepare(`SELECT u.*, 0 AS _yonetici ${OTURUM_SQL}`).bind(h, site).first();
+  }
   // Yönetimden kapatılmış hesap (0025 disabled_at; sütun yoksa undefined) oturumsuz sayılır
   return user && roleAllowed(site, user.role) && !user.disabled_at ? user : null;
 }
@@ -633,6 +644,8 @@ const me = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, lang: u
 // A15 /auth/me plan alanları (yalnız smc çağırır): plan sütunu yoksa boş; demo'da deneme bitişi + bitti mi
 const planOut = u => {
   const P = planLimits(u);
+  // 23.12 yönetici (oturum sorgusundaki _yonetici): deneme alanları yok, yonetici:true (menüde "Sınırsız · yönetici")
+  if (P?.yonetici) return { plan: P.plan, yonetici: true };
   return P ? { plan: P.plan, ...(P.plan === "demo" && { trial_ends_at: P.trial_ends_at, trial_ended: P.trial_ended }) } : {};
 };
 
@@ -645,7 +658,8 @@ async function perms(c) {
   catch (e) { if (!noTable(e)) throw e; c.perms = null; }
   return c.perms;
 }
-const isAdmin = async c => !!(await perms(c))?.includes("admin");
+// Oturum satırı _yonetici = 1 ise (sessionUser EXISTS) sorgusuz true; 0/yoksa perms (edit_metrics vb. için aynen)
+const isAdmin = async c => c.user?._yonetici === 1 || !!(await perms(c))?.includes("admin");
 const canEdit = async c => { const p = await perms(c); return !p || p.includes("edit_metrics") || p.includes("admin"); };
 
 // cron'dan: süresi dolan oturumlar ve sıfırlama linkleri, eski deneme kayıtları, süresi dolan OAuth state'leri.
@@ -774,6 +788,9 @@ const ACCT = {
   "POST admin/:id/plan": (c, id) => smcAdminPlan(c, id),
   "POST admin/:id/ses-ek": (c, id) => smcAdminSesEk(c, id),
   "POST admin/:id/viral-ver": (c, id) => smcAdminViralVer(c, id),
+  // 23.12 ek hak bakiyesi (LinkedIn + blog / kısa video + görsel; hak-ek.js)
+  "POST admin/:id/hak-ek": (c, id) => smcAdminHakEk(c, id),
+  "POST admin/:id/hak-ek-sifirla": (c, id) => smcAdminHakEkSifirla(c, id),
   "POST admin/:id/submission-delete": (c, id) => smcAdminSubmissionDelete(c, id),
   "POST admin/:id/delete": (c, id) => smcAdminDelete(c, id),
   "POST admin/:id/verify-resend": (c, id) => smcAdminVerifyResend(c, id),
@@ -1147,7 +1164,7 @@ async function purgeUser(env, site, user) {
   add(["gen_month"], q("DELETE FROM gen_month WHERE user_id = ?", id));
   // 27.11 seslendirme hakları (gen_usage, kalıcı satırlar: aylık "ses:YYYY-MM" ve ek bakiye "ses_ek"; günlük sayaçlar 2 günde silinir).
   // Aynı ay satırında kullanıcı/ay karakter ("c:u:<id>", kind sc) ve harcanan ek ("e:u:<id>", kind sx) de durur.
-  add(["gen_usage"], q("DELETE FROM gen_usage WHERE key = ? AND (day = 'ses_ek' OR day GLOB 'ses:*')", "u:" + id));
+  add(["gen_usage"], q("DELETE FROM gen_usage WHERE key = ? AND (day IN ('ses_ek', 'lb_ek', 'vg_ek') OR day GLOB 'ses:*')", "u:" + id));  // 23.12 + ek hak bakiyeleri (hak-ek.js)
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key IN (?, ?) AND day GLOB 'ses:*'", "c:u:" + id, "e:u:" + id));
   // F18-8 (0044): Viral / Viral Pro aylık dahil hak sayaçları ("viral:YYYY-MM", key u:<id> ve p:u:<id>) ve paket bakiyeleri
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key IN (?, ?) AND day GLOB 'viral:*'", "u:" + id, "p:u:" + id));
@@ -2083,16 +2100,18 @@ const submitSites = c => JSON.stringify(siteConf(c.site).submitSites || [c.site]
 
 // generate.js sesLimit ile aynı: aylık plan seslendirme hakkı, demo denemesi bittiyse 0
 const sesLimitOf = L => L?.trial_ended ? 0 : L?.seslendirme ?? 0;
+// 23.12: ek = ek hak bakiyesi (hak-ek.js; lb_ek/vg_ek, ses sorgusunun içinde); yonetici = admin izni (kullanıcı sınırları yok, plans.js)
 const smcUserOut = (u, L = planLimits(u)) => ({
   id: u.id, email: u.email, name: u.name, plan: u.plan, plan_limits: jsonOr(u.plan_limits, null), limits: L,
   created_at: u.created_at, last_login: u.last_login, drafts: u.drafts, month: { linkedin_blog: u.lb || 0, video_gorsel: u.vg || 0 },
+  ek: { linkedin_blog: u.lb_ek || 0, video_gorsel: u.vg_ek || 0 },
   cms: u.cms || { sites: 0, aktif: 0, duraklatildi: 0, hata: 0 },
   ses: { used_month: u.ses_ay || 0, extra: u.ses_ek || 0, limit_month: sesLimitOf(L) },
   ...(u.email_verified !== undefined && { email_verified: u.email_verified !== 0 }),
   ...(u.mail && { last_mail: u.mail }),
   ...(u.reset_mail && { last_reset_mail: u.reset_mail }),
   ...(u.disabled_at && { disabled_at: u.disabled_at }),
-  ...(u.admin && { admin: true }),
+  ...(u.admin && { admin: true, yonetici: true }),
 });
 async function smcUsers(c, before) {
   const month = smcMonth();
@@ -2111,11 +2130,13 @@ async function smcUsers(c, before) {
       SUM(state = 'duraklatildi') duraklatildi, SUM(state = 'hata') hata FROM cms_sites WHERE site = ? AND state != 'kaldirildi'
       AND user_id IN (${ids.map(() => "?").join(",")}) GROUP BY user_id`, c.site, ...ids)).map(r => [r.user_id, r]));
     for (const u of page) { const r = cms.get(u.id); if (r) u.cms = { sites: r.sites, aktif: r.aktif || 0, duraklatildi: r.duraklatildi || 0, hata: r.hata || 0 }; }
-    // 27.11 seslendirme: bu ay harcanan (ses:YYYY-MM 'ss') ve ek bakiye (ses_ek 'se'); gen_usage yoksa 0
-    const ses = await listOr(c.env, `SELECT day, key, n FROM gen_usage WHERE day IN (?, 'ses_ek') AND key IN (${ids.map(() => "?").join(",")})`,
+    // 27.11 seslendirme: bu ay harcanan (ses:YYYY-MM 'ss') ve ek bakiye (ses_ek 'se'); 23.12 aynı sorguda lb/vg ek hak bakiyesi
+    // (lb_ek/vg_ek, hak-ek.js; ek sorgu yok); gen_usage yoksa 0
+    const ses = await listOr(c.env, `SELECT day, key, n FROM gen_usage WHERE day IN (?, 'ses_ek', '${EK_GUN.lb}', '${EK_GUN.vg}') AND key IN (${ids.map(() => "?").join(",")})`,
       "ses:" + month, ...ids.map(i => "u:" + i));
     const byKey = new Map(page.map(u => ["u:" + u.id, u]));
-    for (const r of ses) { const u = byKey.get(r.key); if (u) u[r.day === "ses_ek" ? "ses_ek" : "ses_ay"] = Number(r.n) || 0; }
+    const alan = { ses_ek: "ses_ek", [EK_GUN.lb]: "lb_ek", [EK_GUN.vg]: "vg_ek" };
+    for (const r of ses) { const u = byKey.get(r.key); if (u) u[alan[r.day] || "ses_ay"] = Number(r.n) || 0; }
     // 01.12 e-posta doğrulama durumu (0023) ve son gönderim (mail_log, 0024); sütun/tablo yoksa alan yok (liste 503'e düşmesin)
     const inIds = `IN (${ids.map(() => "?").join(",")})`, byId = new Map(page.map(u => [u.id, u]));
     try {
@@ -2133,11 +2154,20 @@ async function smcUsers(c, before) {
   return { users: page.map(u => smcUserOut(u)), next };
 }
 
+// 23.12 ek hak günlüğü (tek perm_log sorgusu): ses_log geriye uyumlu biçim (yalnız 'ses_ek:+<n>', n) + hak_log tüm ek haklar
+// {id, at, actor_id, actor_email, user_id, email, tur: 'ses'|'lb'|'vg', n?: eklenen, sifir?: sıfırlanan önceki bakiye}
+const logSatir = r => ({ id: r.id, at: r.at, actor_id: r.actor_id, actor_email: r.actor_email, user_id: r.user_id, email: r.email });
+const sesLogOut = rows => rows.filter(r => String(r.perm).startsWith("ses_ek:+")).map(r => ({ ...logSatir(r), n: Number(String(r.perm).slice(8)) || 0 }));
+const hakLogOut = rows => rows.map(r => {
+  const p = String(r.perm), m = /^(ses|lb|vg)_ek:(?:\+(\d+)|sifir:(\d+))$/.exec(p);
+  return m && { ...logSatir(r), tur: m[1], ...(m[2] !== undefined ? { n: Number(m[2]) } : { sifir: Number(m[3]) }) };
+}).filter(Boolean);
+
 // Panelin ilk isteği: kullanıcıların ilk sayfası, plan dağılımı, bu ayın sayaç toplamı, son 30 günün gen_daily'si, plan geçmişi,
 // ek ses hakları ve form kaydı silmeleri
 const smcAdminHome = adminRoute(async c => {
   const { env, site } = c, month = smcMonth();
-  const [users, plans, monthTotals, daily, planLog, sesLog, delLog, ipBans] = await Promise.all([
+  const [users, plans, monthTotals, daily, planLog, sesLog, hakLog, delLog, ipBans] = await Promise.all([
     smcUsers(c, null),
     listAll(env, "SELECT plan, COUNT(*) n FROM users WHERE site = ? GROUP BY plan ORDER BY plan", site),
     listAll(env, `SELECT g.kind, SUM(g.n) n, COUNT(DISTINCT g.user_id) users FROM gen_month g JOIN users u ON u.id = g.user_id AND u.site = ?
@@ -2148,10 +2178,14 @@ const smcAdminHome = adminRoute(async c => {
     listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, l.user_id, u.email, substr(l.perm, 6) plan
       FROM perm_log l JOIN users u ON u.id = l.user_id AND u.site = ? LEFT JOIN users a ON a.id = l.actor_id
       WHERE l.perm LIKE 'plan:%' ORDER BY l.id DESC LIMIT 100`, site),
-    // 27.11 ek seslendirme hakları (smcAdminSesEk 'ses_ek:+<n>'); n eklenen hak
-    listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, l.user_id, u.email, CAST(substr(l.perm, 9) AS INTEGER) n
+    // 27.11 ek seslendirme hakları (smcAdminSesEk 'ses_ek:+<n>'; son 100, ses_log) ve 23.12 tüm ek haklar (ses + lb/vg 'lb_ek:+<n>',
+    // 'vg_ek:sifir:<önceki>'; son 100, hak_log). İki ayrı sorgu (inceleme #6): lb/vg satırları çoğalınca ses_log'dan eski satır düşmesin
+    listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, l.user_id, u.email, l.perm
       FROM perm_log l JOIN users u ON u.id = l.user_id AND u.site = ? LEFT JOIN users a ON a.id = l.actor_id
       WHERE substr(l.perm, 1, 8) = 'ses_ek:+' ORDER BY l.id DESC LIMIT 100`, site),
+    listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, l.user_id, u.email, l.perm
+      FROM perm_log l JOIN users u ON u.id = l.user_id AND u.site = ? LEFT JOIN users a ON a.id = l.actor_id
+      WHERE substr(l.perm, 1, 8) = 'ses_ek:+' OR substr(l.perm, 1, 6) IN ('lb_ek:', 'vg_ek:') ORDER BY l.id DESC LIMIT 100`, site),
     // Form kaydı silmeleri (smcAdminSubmissionDelete 'submission_delete:<id>'; yalnız smc'de yazılır). Silen yönetici hesabını
     // sonradan silmiş olabilir: LEFT JOIN, e-posta yoksa actor_id kalır. submission_id silinen kaydın numarası
     site === SMC_APP ? listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, CAST(substr(l.perm, 19) AS INTEGER) submission_id
@@ -2166,7 +2200,7 @@ const smcAdminHome = adminRoute(async c => {
     month, ...users,
     plans: Object.fromEntries(plans.map(r => [r.plan, r.n])),
     gen_month: Object.fromEntries(monthTotals.map(r => [KIND_NAME[r.kind] || r.kind, { n: r.n, users: r.users }])),
-    gen_daily: daily, plan_log: planLog, ses_log: sesLog, del_log: delLog, ...(site === SMC_APP && { ip_bans: ipBans }),
+    gen_daily: daily, plan_log: planLog, ses_log: sesLogOut(sesLog), hak_log: hakLogOut(hakLog), del_log: delLog, ...(site === SMC_APP && { ip_bans: ipBans }),
   });
 });
 
@@ -2272,6 +2306,69 @@ const smcAdminSesEk = adminRoute(async (c, id) => {
   await batchOr(env, "perm_log", ed => ed ? [log, add] : [add]);
   const s = await sesDurum(env.DB, id, planLimits(u));
   return ok(c, { user_id: id, ses: { plan: s.limit, used_month: s.used, extra: s.ek, kalan: s.kalan } });
+});
+
+// 23.12 Ek hak ver (Berkay: "panelden arttıramıyorum, oradan arttırma alanı olmalı"): gövde {tur: "lb"|"vg", n: 1..1000 tam sayı}.
+// Her planda (demo/basic/pro/enterprise). gen_usage ('lb_ek'|'vg_ek', 'u:<id>', 'lbe'|'vge') bakiyesine eklenir (hak-ek.js: aylık plan
+// hakkı bitince düşer, ay dönümünde silinmez); toplam bakiye en çok EK_BAKIYE_MAX (aşarsa 400 bad_n, eklenmez). perm_log '<tur>_ek:+<n>'
+// (aynı batch; perm_log yoksa günlüksüz). Gövde nesne değil 400 json, tur 400 bad_tur, n 400 bad_n; hedef bu sitenin kullanıcısı
+// değil 404. Dönüş {user_id, tur, eklenen, hak: {linkedin_blog|video_gorsel: {used, limit, ek, kalan}}} (planCounts tek sorgu);
+// hedef yönetici hesabıysa (user_perms admin, inceleme #5) {used, limit: null, ek, sinirsiz: true}; demo denemesi bittiyse trial_ended: true
+// (kalan 0: ek hak plan değişene kadar kullanılamaz, panel uyarır).
+const hakOzet = async (env, id, u, month = smcMonth()) => {
+  const L = planLimits(u), { m, ek } = await planCounts(env.DB, month, id, u, L);
+  const o = k => {
+    if (L?.yonetici) return { used: m[k], limit: null, ek: ek[k], sinirsiz: true };
+    const lim = L?.[KIND_NAME[k]] ?? 0;
+    return { used: m[k], limit: lim, ek: ek[k], kalan: L?.trial_ended ? 0 : ayKalan(lim, m[k], ek[k]), ...(L?.trial_ended && { trial_ended: true }) };
+  };
+  return { linkedin_blog: o("lb"), video_gorsel: o("vg") };
+};
+// Hedef kullanıcı (bu sitenin) + _yonetici (plans.js YONETICI_SUTUN; user_perms yoksa sütunsuz)
+async function hakHedef(env, id, site) {
+  try { return await env.DB.prepare(`SELECT u.id, u.plan, u.plan_limits, u.created_at, ${YONETICI_SUTUN} FROM users u WHERE u.id = ? AND u.site = ?`).bind(id, site).first(); }
+  catch (e) { if (!noTable(e)) throw e; return env.DB.prepare("SELECT id, plan, plan_limits, created_at FROM users WHERE id = ? AND site = ?").bind(id, site).first(); }
+}
+const hakTur = b => {
+  need(b && typeof b === "object" && !Array.isArray(b), "json", 400);
+  need(typeof b.tur === "string" && EK_TUR.includes(b.tur), "bad_tur", 400);
+  return b.tur;
+};
+const smcAdminHakEk = adminRoute(async (c, id) => {
+  const { env } = c, b = c.body, tur = hakTur(b);
+  need(Number.isSafeInteger(b.n) && b.n >= 1 && b.n <= EK_MAX_EKLE, "bad_n", 400);
+  const u = await hakHedef(env, id, c.site);
+  need(u, "not_found", 404);
+  const day = EK_GUN[tur], key = ekKey(id);
+  // Bakiye tavanı koşullu eklemede (eşzamanlı eklemede de aşılmaz): satır dönmezse 400 bad_n, hiçbir şey yazılmaz. Günlük satırı
+  // YALNIZ ekleme gerçekten yazıldıktan sonra (inceleme #4: aynı batch'te koşulsuz günlük, tavan aşımında hayalet "+N" bırakıyordu)
+  const add = env.DB.prepare(`INSERT INTO gen_usage (day, key, kind, n) SELECT ?, ?, ?, ? WHERE ? <= ${EK_BAKIYE_MAX}
+    ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + excluded.n WHERE gen_usage.n + excluded.n <= ${EK_BAKIYE_MAX} RETURNING n`)
+    .bind(day, key, EK_KIND[tur], b.n, b.n);
+  const r = await add.all();
+  need(r?.results?.length, "bad_n", 400);
+  if (!MISSING.perm_log) {
+    try { await env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, id, `${tur}_ek:+${b.n}`).run(); }
+    catch (e) { if (!/no such table: perm_log\b/i.test(String(e?.message))) throw e; MISSING.perm_log = true; }
+  }
+  return ok(c, { user_id: id, tur, eklenen: b.n, hak: await hakOzet(env, id, u) });
+});
+
+// 23.12 Ek hak bakiyesini sıfırla (geri alma = sıfırla + yeniden ekle; negatif ekleme yok): gövde {tur}. Önceki bakiye 0 ise
+// {already: true} (günlük yazılmaz). perm_log '<tur>_ek:sifir:<önceki>', granted 0 (aynı batch, silmeden önce). Hatalar hak-ek ile aynı.
+const smcAdminHakEkSifirla = adminRoute(async (c, id) => {
+  const { env } = c, tur = hakTur(c.body);
+  const u = await hakHedef(env, id, c.site);
+  need(u, "not_found", 404);
+  const day = EK_GUN[tur], key = ekKey(id);
+  const onceki = Number((await env.DB.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, key).first())?.n) || 0;
+  if (onceki <= 0) return ok(c, { user_id: id, tur, already: true, hak: await hakOzet(env, id, u) });
+  const log = env.DB.prepare(`INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT ?, ?, '${tur}_ek:sifir:' || n, 0
+    FROM gen_usage WHERE day = ? AND key = ? AND n > 0`).bind(c.user.id, id, day, key);
+  const del = env.DB.prepare("DELETE FROM gen_usage WHERE day = ? AND key = ? RETURNING n").bind(day, key);
+  const r = await batchOr(env, "perm_log", ed => ed ? [log, del] : [del]);
+  const silinen = Number(r?.[r.length - 1]?.results?.[0]?.n) || 0;
+  return ok(c, { user_id: id, tur, sifirlanan: silinen, hak: await hakOzet(env, id, u) });
 });
 
 // F18-8 Viral hakkı ver (elle; ödeme sonrası 1 iş günü): gövde {adet 1..100, tur "vr"|"vp", son_kullanma? "YYYY-MM-DD"} — son kullanma

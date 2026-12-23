@@ -429,14 +429,14 @@ test("statik: not_metin sızmaz, satır sınırları, D1 bütçe satırı, yöne
   assert.ok(!/^import\b/m.test(og), "yaprak modül: içe aktarım yok");
   for (const s of [OG.UYGUN_GENIS_SQL, OG.KAYNAK_SOSYAL_SQL, OG.PUAN_BAYRAK_SQL, ...OG.PUAN_TEMIZLIK.map(x => x[0])]) assert.ok(!/not_metin/.test(s));
   const satir = p => read(p).split("\n").length - (read(p).endsWith("\n") ? 1 : 0);
-  assert.ok(satir("./aivideo.js") <= 1652, `aivideo.js ${satir("./aivideo.js")} > 1652`);  // F18-2 +2: posttan yönlendirici + durum alanı (kapı ve mantık aivideo-posttan.js içinde); F18-6 +2: planGirdi platform alanı + plan bayrak kapısı; F18-3 +16: viral kip kapısı/hak/kanca/iade çağrıları (istem, hakem ve hak mantığı aivideo-viral-kanca.js içinde); Yaratıcı + Viral +11: kip/şema/istem seçimi, maliyet ve kanca çağrıları (ek istem aivideo-viral-kanca.js içinde); K5 +7: kütüphane kapısı/süzgeç/şema çağrıları (mantık varlik.js + varlik-blok.js içinde)
+  assert.ok(satir("./aivideo.js") <= 1663, `aivideo.js ${satir("./aivideo.js")} > 1663`);  // 23.12 inceleme +4: ek kilidi yarışında bir kez yeniden okuma, iade lim (taşma ek'e); 23.12 +7: yönetici kısa devresi (yonetimMi), ek hak kalemleri/iadesi (mantık hak-ek.js içinde), yönetici gösterim alanları; F18-2 +2: posttan yönlendirici + durum alanı (kapı ve mantık aivideo-posttan.js içinde); F18-6 +2: planGirdi platform alanı + plan bayrak kapısı; F18-3 +16: viral kip kapısı/hak/kanca/iade çağrıları (istem, hakem ve hak mantığı aivideo-viral-kanca.js içinde); Yaratıcı + Viral +11: kip/şema/istem seçimi, maliyet ve kanca çağrıları (ek istem aivideo-viral-kanca.js içinde); K5 +7: kütüphane kapısı/süzgeç/şema çağrıları (mantık varlik.js + varlik-blok.js içinde)
   assert.ok(satir("../../sites/app.socialmediacorner.co/assets/aivideo.js") <= 889, "istemci aivideo.js > 889 (F15 bütçesi 872+15; F18-1 +2: kelimeAl çizelgesi + yorumu)");
   assert.match(read("./index.js"), /let d1 = Math\.max\(0, 50 - 1 - results\.length - 5 - 5 - 9 - 2 - 4 - 1\);[\s\S]*const pt = puanTemizlikDeyim\(env\.DB, Date\.now\(\)\);\s*if \(d1 >= pt\.length\) \{/);
   const admin = read("../../sites/app.socialmediacorner.co/hesap/admin.html");
   const alanlar = [...admin.matchAll(/<[^>]*class="[^"]*\bad-m-bayrak\b[^"]*"[^>]*>/g)].map(m => m[0]);
   assert.equal(alanlar.length, 5);
   for (const k of OG.PUAN_BAYRAKLARI) assert.ok(alanlar.some(a => a.includes(`id="ad-m-${k}"`)), k);
-  assert.ok(/smc-admin\.js\?v=a45\b/.test(admin), "?v F13-2b a41 → 18.12 tavan havuzları a42 → F18-9 TTS A/B a43 → 21.12 TTS v4 a44 → S izleme Kütüphane kullanımı a45");
+  assert.ok(/smc-admin\.js\?v=a47\b/.test(admin), "?v F13-2b a41 → 18.12 tavan havuzları a42 → F18-9 TTS A/B a43 → 21.12 TTS v4 a44 → S izleme Kütüphane kullanımı a45 → 23.12 Hak ekle a46 → inceleme düzeltmeleri a47");
   const pj = read("./aivideo-puan.js");
   assert.match(pj, /const SAHNE_YAR_RE = \/\^av-sahne\\d\+-y\(\?:k\\d\*\)\?\$\/;/);
   // gizlilik metinleri v10 (21.12 Kütüphane şifreleme)

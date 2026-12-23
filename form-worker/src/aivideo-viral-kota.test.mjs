@@ -274,7 +274,7 @@ test("/gen/quota aivideo_kredi.viral: bayrak boş → yalnız yönetim; '1' → 
   const q = async (who, env = {}) => (await gcall(db, "/gen/quota", { anon: ANON }, { who, env })).body;
   const a0 = await q("A");
   assert.ok(a0.aivideo_kredi && !("viral" in a0.aivideo_kredi), "bayrak kapalı → alan yok");
-  assert.deepEqual((await q("B")).aivideo_kredi.viral, { dahil_kalan: 0, paket_kalan: 0, pro_paket_kalan: 0 }, "yönetim görür");
+  assert.deepEqual((await q("B")).aivideo_kredi.viral, { dahil_kalan: 0, paket_kalan: 0, pro_paket_kalan: 0, sinirsiz: true }, "yönetim görür (23.12: sinirsiz gösterim alanı; hak düşmez)");
   const ac = { AIVIDEO_F18: JSON.stringify({ viral: "1" }) };
   const a1 = await q("A", ac);
   assert.deepEqual(a1.aivideo_kredi.viral, { dahil_kalan: 0, paket_kalan: 5, pro_paket_kalan: 3 });
@@ -434,7 +434,7 @@ test("istemci aivideo-viral.js: kart kilitsiz planda bakiye 0 + alan varken; ba�
   assert.deepEqual(ana(AV.METIN.en.donus), ana(AV.METIN.tr.donus));
   const kaynak = SITE("assets/aivideo-viral.js");
   assert.ok(!/innerHTML\s*=/.test(kaynak), "innerHTML yok");
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f8" defer><\/script>/, p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f10" defer><\/script>/, p);
 });
 
 test("fiyat sayfaları: Viral paket notu gizli başlar, fiyatlar VIRAL_PAKET ile aynı (TR TL, EN USD, KDV dahil); yönetim formu yüklenir", () => {

@@ -85,10 +85,11 @@ function oturumSina(){if(SINANDI)return;SINANDI=true;var tk=oturumJeton();if(!tk
 /* A9b: girişliyken (plan basic|pro|enterprise) yanıt month taşır; left = aylık (bu sayfanın türü) ∧ kullanıcı günlük ∧ global.
    Quota tür bilmez (iki türün büyüğünü verir); sayfanın türü cfg.yol'dan, kalan buradan daraltılır. */
 var AY_TUR={'/gen/linkedin':'linkedin_blog','/gen/blog':'linkedin_blog','/gen/video':'video_gorsel','/gen/instagram':'video_gorsel','/gen/aivideo':'video_gorsel'};
+/* 23.12: ek hak (panelden, month.X.ek) plan hakkına eklenir; yönetici (month.X.limit null + sinirsiz) daraltılmaz (null) */
 function ayBilgi(){var k=cfg?AY_TUR[cfg.yol]:'linkedin_blog',a=k&&D.ay&&D.ay[k];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;
-  return {kalan:Math.max(0,a.limit-a.used),limit:a.limit}}
+  var ek=typeof a.ek==='number'&&a.ek>0?a.ek:0;return {kalan:Math.max(0,a.limit-a.used)+ek,limit:a.limit,ek:ek}}
 function hakAl(r){if(!r)return;if(typeof r.left==='number'){D.left=Math.max(0,r.left);D.hakBilinmez=false}if(typeof r.cap==='number'&&r.cap>0)D.cap=r.cap;if(typeof r.reset_at==='string')D.reset=r.reset_at;if(/^(global|plan|user)$/.test(r.scope||''))D.hakScope=r.scope;if(typeof r.stock==='boolean')D.stock=r.stock;
-  if(typeof r.plan==='string'){D.plan=r.plan;if(r.plan==='anon')D.ay=null}stokDenemeAl(r.stock_trial);if(r.month&&typeof r.month==='object')D.ay=r.month;
+  if(typeof r.plan==='string'){D.plan=r.plan;if(r.plan==='anon')D.ay=null;D.yonetici=r.yonetici===true&&r.unlimited===true}stokDenemeAl(r.stock_trial);if(r.month&&typeof r.month==='object')D.ay=r.month;
   /* seslendirme hakkı (girişliyken /gen/quota): {limit,used,ek,kalan,reset_at} */
   if(r.seslendirme&&typeof r.seslendirme==='object'&&typeof r.seslendirme.kalan==='number')D.ses=r.seslendirme;else if(r.plan==='anon')D.ses=null;
   if(r.login_required===true)D.giris=true;else if(typeof r.plan==='string'&&r.plan!=='anon')D.giris=false;
@@ -156,7 +157,7 @@ function yenMetin(){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbu
 function hakYaz(){
   if(!window.smcHak)return;
   window.smcHak.yaz({bel:!!D.hakBilinmez||D.view==='hata'&&(HATA[D.hata]||HATA.genel).e==='istemci',sc:D.view==='duvar'?D.scope:'',
-    left:D.left,cap:D.cap,reset:D.reset,giris:!!D.giris,dBitti:!!D.dBitti,dSon:D.dSon,plan:D.plan,ay:D.ay||null,ses:D.ses||null,
+    left:D.left,cap:D.cap,reset:D.reset,giris:!!D.giris,dBitti:!!D.dBitti,dSon:D.dSon,plan:D.plan,ay:D.ay||null,ses:D.ses||null,yonetici:!!D.yonetici,
     tur:cfg?AY_TUR[cfg.yol]||'':'linkedin_blog',dv:DUVAR});
 }
 /* yapışkan gönder çubuğu (#form içinde, alta yapışık) odaklanan alanı örtmesin: yüksekliği --gonder-h (kökte; form.style adlı alanla gölgelenir) formun scroll-padding-bottom'una girer (WCAG 2.4.11) */
@@ -494,7 +495,7 @@ function hataGoster(kod,odak,hakBilgi){
   var ik=$('#d-hata .st-simge');if(ik){ik.classList.toggle('st-simge-uyari',h.e==='istemci');ik.classList.toggle('st-simge-hata',h.e!=='istemci')}
   var hk=$('#hata-hak');
   var ay=D.plan&&D.plan!=='anon'?ayBilgi():null;
-  hk.textContent=ch&&ay&&D.plan==='demo'?T('Bu istek 1 hak kullandı. Denemedeki '+ay.limit+' hakkından '+ay.kalan+' kaldı.','This attempt used 1 credit. '+ay.kalan+' of your trial’s '+ay.limit+' left.'):ch&&ay?T('Bu deneme 1 hak kullandı. Bu ay '+ay.limit+' hakkından '+ay.kalan+' kaldı.','This attempt used 1 credit. '+ay.kalan+' of this month’s '+ay.limit+' left.'):ch&&typeof D.left==='number'?T('Bu deneme 1 hak kullandı. Bugün '+D.cap+' hakkından '+D.left+' kaldı.','This attempt used 1 credit. '+D.left+' of today’s '+D.cap+' left.'):h.e==='istemci'?T('Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez.','We can’t tell yet whether a credit was used. Trying again sends the same request; you won’t be charged twice.'):T('Hakkın düşmedi.','No credit used.');
+  hk.textContent=ch&&D.yonetici?T('Yönetici hesabı: kullanıcı sınırı yok.','Admin account: no per-user limit.'):ch&&ay&&ay.ek?T('Bu deneme 1 hak kullandı. Bu ay '+ay.kalan+' hakkın kaldı ('+ay.ek+' ek dahil).','This attempt used 1 credit. '+ay.kalan+' credits left this month ('+ay.ek+' extra included).'):ch&&ay&&D.plan==='demo'?T('Bu istek 1 hak kullandı. Denemedeki '+ay.limit+' hakkından '+ay.kalan+' kaldı.','This attempt used 1 credit. '+ay.kalan+' of your trial’s '+ay.limit+' left.'):ch&&ay?T('Bu deneme 1 hak kullandı. Bu ay '+ay.limit+' hakkından '+ay.kalan+' kaldı.','This attempt used 1 credit. '+ay.kalan+' of this month’s '+ay.limit+' left.'):ch&&typeof D.left==='number'?T('Bu deneme 1 hak kullandı. Bugün '+D.cap+' hakkından '+D.left+' kaldı.','This attempt used 1 credit. '+D.left+' of today’s '+D.cap+' left.'):h.e==='istemci'?T('Hakkının düşüp düşmediği henüz belli değil. Tekrar denersen aynı istek gider; hak iki kez düşmez.','We can’t tell yet whether a credit was used. Trying again sends the same request; you won’t be charged twice.'):T('Hakkın düşmedi.','No credit used.');
   var b=$('#hata-tekrar');b.setAttribute('data-e',h.e);b.removeAttribute('aria-label');
   if(h.e==='duzenle')b.textContent=T('Konuyu düzenle','Edit topic');
   else if(h.e==='yenile')b.textContent=T('Sayfayı yenile','Refresh page');
@@ -1039,7 +1040,7 @@ window.Studyo={
   kaydet:function(c){cfg=c;if(c.hedefMax==null)c.hedefMax=0},
   uret:uret,
   refine:function(q){return post('/gen/refine',q,30000).then(function(r){hakAl(r);hakYaz();kayitNot(r,true);var a=r&&r.drafts&&r.drafts[0];return {text:a&&typeof a.text==='string'?a.text:null,say:a&&typeof a.say==='string'?a.say:null,flags:a&&Array.isArray(a.flags)?a.flags.slice(0,5):[]}})},
-  hak:function(){return {left:D.left,cap:D.cap,reset:D.reset,scope:D.hakScope,bilinmez:D.hakBilinmez,plan:D.plan||null,ay:D.ay||null,ses:D.ses||null}},
+  hak:function(){return {left:D.left,cap:D.cap,reset:D.reset,scope:D.hakScope,bilinmez:D.hakBilinmez,plan:D.plan||null,ay:D.ay||null,ses:D.ses||null,yonetici:!!D.yonetici}},
   stok:stokAra,
   /* 25.11: deneme görselini harca; ok → {stock_trial:{limit,used}} ya da {unlimited:true} */
   stokKullan:function(id){return post('/gen/stock/use',id?{id:id}:{},10000).then(function(r){if(r&&r.stock_trial){stokDenemeAl(r.stock_trial);if(r.stock_trial.used>=r.stock_trial.limit)D.stock=false}return r},function(e){if(e&&e.stock_trial)stokDenemeAl(e.stock_trial);if(e&&e.trial_used)D.stock=false;throw e})},

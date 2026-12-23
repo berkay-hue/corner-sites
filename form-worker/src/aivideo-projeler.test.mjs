@@ -214,7 +214,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f3" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f32" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f3" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f33" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     assert.ok(!/\/assets\/aivideo\.js/.test(H), "geçmiş sayfası motoru yüklemez");
     assert.ok(!/style=|<script>(?!<)/.test(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")), "satır içi stil/betik yok");

@@ -16,7 +16,7 @@
 // {"t":"hata",…}); yönetmen çağrısı 1–3 dk sürebilir, istemcinin 95 sn sınırı ilk bayta göre değil toplam süreye göre işler.
 
 import { json, fail, account } from "./generate.js";
-import { aivideoGorunur, yonetimMi } from "./aivideo.js";
+import { aivideoGorunur, yonetimMi, SINIRSIZ } from "./aivideo.js";
 import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
@@ -123,7 +123,8 @@ const REZ_ADIM = `INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti
 // → { id, musd } ya da { hata: [kod, durum] }. Tablo yoksa "no such table" fırlar (çağıran migration_pending).
 export async function rezervAl(c, pro, uid, musd, now = Date.now()) {
   const tavan = Math.floor(havuzUsd(pro) * 1e6);
-  const gunluk = Math.floor(sayiAyar(pro?.gunluk, PRO_VARSAYILAN.gunluk));
+  // 23.12 yönetici: kullanıcı başı günlük iş adedi yok (SINIRSIZ); açık iş kilidi (pro_mesgul) ve USD havuzu (tavan) aynen
+  const gunluk = (await yonetimMi(c, uid)) ? SINIRSIZ : Math.floor(sayiAyar(pro?.gunluk, PRO_VARSAYILAN.gunluk));
   const g = gun(now), esik = now - PRO_KILIT_MS;
   const r = await c.db.prepare(REZ_AL).bind(uid, g, now, musd, uid, esik, uid, g, gunluk, ...FIYAT_BIND(), g, g, musd, tavan).run();
   if (Number(r?.meta?.changes) === 1) return { id: Number(r.meta.last_row_id), musd };

@@ -19,6 +19,7 @@
 import { gate, hata, varlikDenetle } from "./editor.js";
 import { reserve, decr, keyOf, genDay, planCounts } from "./generate.js";
 import { planLimits } from "./plans.js";
+import { hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
 import { llmJson, LlmError } from "./llm.js";
 import { kaydet, faturali } from "./llm-usage.js";
 import { yonetimMi, tavanDurum, ayTavan, SINIRSIZ } from "./aivideo.js";
@@ -630,23 +631,26 @@ async function aiKurgu(c, id) {
   const P = planLimits(c.user);
   if (!P) hata("not_ready", 503);
   if (P.trial_ended) hata("trial_ended", 403, { plan: P.plan });
-  if (P.plan === "demo") hata("plan", 402, { need: "basic" });
+  if (P.plan === "demo" && !P.yonetici) hata("plan", 402, { need: "basic" });
   if (!env.ANTHROPIC_API_KEY) hata("not_ready", 503);
-  const cc = { env, db }, day = genDay(), month = day.slice(0, 7);
+  const cc = { env, db, user: c.user }, day = genDay(), month = day.slice(0, 7);  // user: yonetimMi oturum satırından (_yonetici) sorgusuz
   const yon = await yonetimMi(cc, uid);
   const t = await tavanDurum(cc, day, yon);
   if (t.dolu) hata("daily_usd_cap", 429);
 
   // kredi: aylık vg havuzu (koşullu artış) + günlük kullanıcı sayacı, tek batch; biri dolarsa öteki geri alınır (reserve)
   const K = krediAyar(env), vg = Math.max(1, Math.round(kp.kredi / K.birim)), dusen = vg * K.birim;
-  const { m, off } = await planCounts(db, month, uid, c.user, P), mmax = ayTavan(P, m.vg, yon);
+  const { m, off, ek } = await planCounts(db, month, uid, c.user, P), mmax = ayTavan(P, m.vg, yon);
+  // 23.12: önce plan kredisi, bitince ek hak bakiyesi (hak-ek.js); ikisi de yetmezse 402
+  const hk = hakKalemleri({ month, uid, kind: "vg", inc: vg, m: m.vg, off: off.vg, mmax, ek: ek.vg, sinirsiz: yon });
+  if (!hk) hata("kredi", 402, { gerekli: dusen, bakiye: ayKalan(mmax, m.vg, ek.vg) * K.birim });
   const it = [
-    { name: "mo", month, user: uid, kind: "vg", inc: vg, max: mmax - off.vg },
+    ...hk.kalemler,
     { name: "edd", kind: "edai", key: await keyOf(env, day, "edai", uid), inc: 1, max: yon ? SINIRSIZ : EDITOR_AI_GUN },
   ];
   const r = await reserve(db, day, it);
   if (!r.ok) {
-    if (r.failed.includes("mo")) hata("kredi", 402, { gerekli: dusen, bakiye: Math.max(0, mmax - m.vg) * K.birim });
+    if (r.failed.includes("mo") || r.failed.includes("ek")) hata("kredi", 402, { gerekli: dusen, bakiye: ayKalan(mmax, m.vg, ek.vg) * K.birim });
     hata("daily_limit", 429, { max: EDITOR_AI_GUN });
   }
   // İade atarsa (D1 kesintisi) asıl hata kodu korunur; ham hata 500'e dönmez. Kredi o durumda düşmüş kalır, loglanır
@@ -655,7 +659,7 @@ async function aiKurgu(c, id) {
   // başarısızlık (max_tokens kesilmesi, zaman aşımı, bozuk JSON, ret) ve ai_bos bize token harcatır; sayaç da iade edilseydi kullanıcı
   // bunları döngüye sokup günlük USD tavanını (herkes için ortak) bedavaya doldurabilirdi. Böylece kişi başı en çok EDITOR_AI_GUN.
   const iade = async (sayacDa = true) => {
-    const geri = sayacDa ? it : it.filter(x => x.name === "mo");
+    const geri = sayacDa ? it : it.filter(x => x.name === "mo" || x.name === "ek");
     try { await db.batch(decr(db, day, geri)); } catch (e) { console.log(`${kp.ozellik} iade`, e?.message?.slice(0, 80)); }
   };
   const olc = (x, ok) => kaydet(env, c.ctx, { ozellik: kp.ozellik, kullanici: uid, site: c.site, model: x.model }, x.usage, x.ms, ok);
@@ -677,7 +681,7 @@ async function aiKurgu(c, id) {
   let t2;
   try { t2 = kp.temizle(o.obj, g); } catch (e) { await iade(false); throw e; }
   if (!t2) { await iade(false); hata("ai_bos", 502); }
-  return { kurgu: t2.kurgu, kredi: { dusen, bakiye: Math.max(0, mmax - (r.n.mo + off.vg)) * K.birim }, ...(t2.uyari.length && { uyari: t2.uyari }) };
+  return { kurgu: t2.kurgu, kredi: { dusen, bakiye: ayKalan(mmax, r.n.mo + off.vg, ekSonra(r, ek.vg)) * K.birim }, ...(t2.uyari.length && { uyari: t2.uyari }) };
 }
 
 // Ayrı uç tablosu (editor.js EDITOR_ROUTES'u değiştirmez; E1a testindeki anahtar listesi sabit kalır, döngüsel içe aktarma yok)

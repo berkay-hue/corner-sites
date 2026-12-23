@@ -9,7 +9,7 @@ import { llmJson, LlmError } from "./llm.js";
 import { kaydet, faturali } from "./llm-usage.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
-import { planLimits } from "./plans.js";
+import { planLimits, SINIRSIZ } from "./plans.js";
 
 export const SEO_PER_DAY = { demo: 3, basic: 10, pro: 25, enterprise: 50 };
 export const SEO_UA = "SocialMediaCornerBot/1.0 (+https://socialmediacorner.co)";
@@ -444,7 +444,9 @@ async function accountOf(c) {
   return c.acct;
 }
 
-export const seoLimit = P => SEO_PER_DAY[P?.plan] ?? SEO_PER_DAY.basic;
+// 23.12 yönetici (P.yonetici): kullanıcı günlük SEO hakkı ve deneme sayacı SINIRSIZ (yanıtta limit null + sinirsiz)
+export const seoLimit = P => P?.yonetici ? SINIRSIZ : SEO_PER_DAY[P?.plan] ?? SEO_PER_DAY.basic;
+const sq = (q, P) => P?.yonetici ? { used: q.used, limit: null, sinirsiz: true } : q;
 
 const RESERVE = "INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'so', 1) ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + 1 WHERE gen_usage.n + 1 <= ? RETURNING n";
 const REFUND = "UPDATE gen_usage SET n = n - 1 WHERE day = ? AND key = ? AND n >= 1";
@@ -474,18 +476,18 @@ export async function seoRoute(c) {
   const day = seoDay(), key = "u:" + a.user.id, limit = seoLimit(a.P);
   if (body.check === true) {
     const r = await db.prepare(USED).bind(day, key).first();
-    return json({ ok: true, charged: false, seo_quota: { used: Math.min(limit, Number(r?.n) || 0), limit } }, 200, origin);
+    return json({ ok: true, charged: false, seo_quota: sq({ used: Math.min(limit, Number(r?.n) || 0), limit }, a.P) }, 200, origin);
   }
   const v = checkUrl(body.url);
   if (!v.ok) return fail("bad_url", 400, origin, { reason: v.reason });
 
   const got = await db.prepare(RESERVE).bind(day, key, limit).first();
-  if (!got) return fail("seo_limit", 429, origin, { limit, used: limit, seo_quota: { used: limit, limit } });
+  if (!got) return fail("seo_limit", 429, origin, { limit, used: limit, seo_quota: sq({ used: limit, limit }, a.P) });
   const used = Number(got.n);
   const refund = async () => {
     try { await db.prepare(REFUND).bind(day, key).run(); } catch (e) { console.log("gen seo refund", e?.message?.slice(0, 80)); }
   };
-  const quota = { used: used - 1, limit };
+  const quota = sq({ used: used - 1, limit }, a.P);
 
   const f = c.io.fetch;
   // indirme/ayrıştırmada beklenmedik hata da iade edilir (hak boşa düşmesin)
@@ -535,7 +537,7 @@ export async function seoRoute(c) {
     await metric(c, { [err.kind === "refusal" ? "refused" : err.kind === "fail" ? "fail" : "busy"]: 1, ...tok(err.usage) });
     const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
     return iade ? fail(code, status, origin, { seo_quota: quota })
-      : json({ ok: false, error: code, charged: true, seo_quota: { used, limit } }, status, origin);
+      : json({ ok: false, error: code, charged: true, seo_quota: sq({ used, limit }, a.P) }, status, origin);
   }
   if (lr) await olc(lr, true);
   await metric(c, { ok: 1, ...tok(usage) });
@@ -555,6 +557,6 @@ export async function seoRoute(c) {
   return json({
     ok: true, charged: true, url: pg.url, analyzed_at: new Date().toISOString(),
     seo_score: sc, page_info, keywords: ai.keywords, issues: issues.slice(0, 10), generated_content: ai.generated_content,
-    seo_quota: { used, limit },
+    seo_quota: sq({ used, limit }, a.P),
   }, 200, origin);
 }

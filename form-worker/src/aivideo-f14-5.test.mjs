@@ -229,19 +229,18 @@ test("klip_degistir: sahne süresine yeten klip önce; yetmiyorsa ilk aday", asy
   assert.equal(r.body.klip[1].id, 23);
 });
 
-test("klip_degistir kota: AIVIDEO_KLIP_PER_DAY dolu → 429 daily_limit scope klip, Pexels çağrısı yok, satır aynı", async () => {
+test("klip_degistir kota: yönetici AIVIDEO_KLIP_PER_DAY'den muaf (23.12); Stok genel tavanı (GEN_STOCK_PER_DAY) dolu → 429 daily_limit scope klip, Pexels çağrısı yok, satır aynı", async () => {
   const db = freshDb();
   await kurulu(db);
-  const once = atamaOku(db);
   const r = await deg(db, {}, { env: { AIVIDEO_KLIP_PER_DAY: "1" } });
-  assert.equal(r.status, 429, r.text);
-  assert.equal(r.body.error, "daily_limit");
-  assert.equal(r.body.scope, "klip");
-  assert.equal(r.body.charged, false);
-  assert.equal(r.f.pex.length, 0);
+  assert.equal(r.status, 200, "yönetici: kullanıcı başı günlük klip tavanı yok");
+  assert.deepEqual(await sayac(db), { avk: 2, sa: 2 }, "sayaç yine yazılır");
+  const once = atamaOku(db);
+  const s = await deg(db, {}, { env: { GEN_STOCK_PER_DAY: "2" } });
+  assert.equal(s.body.error, "daily_limit");
+  assert.equal(s.body.charged, false);
+  assert.equal(s.f.pex.length, 0);
   assert.deepEqual(atamaOku(db), once);
-  assert.deepEqual(await sayac(db), { avk: 1, sa: 1 });
-  const s = await deg(db, {}, { env: { GEN_STOCK_PER_DAY: "1" } });
   assert.equal(s.status, 429, "stok genel sayacı da ortak");
   assert.equal(s.body.scope, "klip");
 });

@@ -122,7 +122,7 @@ test('A7 ?v: ust-hesap.js\'i yükleyen her sayfa f25 (TR + EN), tek bağlantı, 
   for (const f of l) {
     const s = oku(f);
     assert.equal(s.split('/assets/ust-hesap.js?v=').length - 1, 1, f + ' tek bağlantı');
-    assert.ok(s.includes('/assets/ust-hesap.js?v=f25"'), f + ' f25');
+    assert.ok(s.includes('/assets/ust-hesap.js?v=f26"'), f + ' f25');
   }
 });
 
@@ -320,11 +320,11 @@ test('B6 CSS (editor-e6.css E6 bölümü dosya sonunda): önizleme clamp(14rem, 
 });
 
 test('B7 ?v: editor.js f31, editor-e6.css f7 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f41 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f42 '));
   assert.ok(E6.startsWith('/* editor-e6.css?v=f7 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f41" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.js?v=f42" defer').length - 1, 1, f);
     assert.equal(h.split('/assets/editor-e6.css?v=f7"').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f(29|30)"|\/assets\/editor-e6\.css\?v=f[56]"/.test(h), f + ' eski ?v');
     assert.ok(h.includes('/assets/editor-iz.js?v=f1"') && h.includes('/assets/editor.css?v=f27"'), f + ' öbür ?v değişmedi');

@@ -41,7 +41,7 @@ function islev(src, ad) {
 // ───────────────────────── sayfalar: betik sırası + ?v ─────────────────────────
 
 const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor-kayit.js', 'editor-liste.js', 'editor.js'];
-const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f8', 'editor.js': 'f41', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2', 'editor-liste.js': 'f3' };
+const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f8', 'editor.js': 'f42', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2', 'editor-liste.js': 'f3' };
 
 for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
   test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f5 editor.css'ten sonra; satır içi betik yok`, () => {
@@ -54,7 +54,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f32, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f32'), edi = h.indexOf('/assets/editor.js?v=f41');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f33'), edi = h.indexOf('/assets/editor.js?v=f42');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f32 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
     // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)
@@ -67,7 +67,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
 }
 
 test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f7, öteki AI modülleri f1)', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f41'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f42'));
   for (const f of ['editor-sinyal.js', 'editor-ai.js']) assert.ok(oku('assets/' + f).startsWith('/* ' + f + '?v=f1'), f);
   assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f8'), 'editor-ai-panel.js');
   assert.ok(oku('assets/editor-ai-panel.css').startsWith('/* editor-ai-panel.css?v=f5'));
@@ -495,9 +495,9 @@ function krediVm(ornek, hak) {
   const istek = [];
   let coz = [];
   const c = {
-    ORNEK: ornek, AI: {}, aiKrediSira: 0, aiKrediEl: { hidden: true, textContent: '' },
+    ORNEK: ornek, AI: {}, aiKrediSira: 0, aiYon: false, aiKrediEl: { hidden: true, textContent: '' },
     kok: { smcHak: hak, localStorage: { getItem: (k) => (k === 'smc-anon' ? '0f8fad5b-d9cb-469f-a165-70867728950e' : null) } },
-    anonOku: E.anonOku, krediKalan: E.krediKalan,
+    anonOku: E.anonOku, krediKalan: E.krediKalan, krediYon: E.krediYon,
     T: (k, v) => k + ':' + v.n,
     a: { istek: (...x) => { istek.push(x); return new Promise((ok) => coz.push(ok)); } },
   };
@@ -568,7 +568,7 @@ test('geç imza (kaynak): proje değişince aiIsit sıfırlanır, aiNesil artar;
   assert.ok(ui.includes('delete is[k];var u=r&&r.url;if(u&&n===aiNesil)aiUrl.set(k,u)'));
   assert.ok(islev(ED_SRC, 'aiYenile').includes('if(u&&n===aiNesil)aiUrl.set(k,u)'));
   assert.equal(ED_SRC.split('var aiIsit=').length - 1, 0, 'aiIsit kapanış başında tek tanım (var aiNesil=0,aiIsit={}…)');
-  assert.ok(ED_SRC.includes('var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0;'));
+  assert.ok(ED_SRC.includes('var aiNesil=0,aiIsit={},aiKrediEl=null,aiKrediSira=0,aiYon=false;'));
 });
 
 test('geç imza (vm): eski projenin imza sözü yeni projenin aiUrl önbelleğine yazmaz; aynı projede yazar', async () => {

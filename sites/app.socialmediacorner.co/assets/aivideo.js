@@ -119,13 +119,13 @@ function studyoKur(kalan){
   cipYaz(kalan);otoAc();w.addEventListener('pagehide',kayitBosalt);w.addEventListener('pagehide',function(){OZ.iptal()});w.addEventListener('pagehide',function(){if(KA)KA.birak()});
 }
 function cipYaz(k){
-  if(k&&typeof k==='object'){var ay=sayi(k.ay),gun=sayi(k.gun);if(ay!==null&&gun!==null)KALAN={ay:ay,gun:gun}}if(mlY)mlY();
+  if(k&&typeof k==='object'){var ay=sayi(k.ay),gun=sayi(k.gun);if(ay!==null&&gun!==null)KALAN={ay:ay,gun:gun,yon:k.sinirsiz===true||!!(KALAN&&KALAN.yon)}}if(mlY)mlY(); /* 23.12 yon: yönetici (sunucu user_perms; /gen/quota aivideo_kalan.sinirsiz), ay = plan + ek hak. İnceleme UX #4: üretim/revize yanıtının kalan'ında alan yok → bir kez öğrenilen yon kalır */
   if(!cip)return;
   var m=T('Aylık video hakkı (Video ve AI Video ortak)','Monthly video allowance (shared by Video and AI Video)');
   if(ORNEK)m+=T(' · örnek kip: AI kapalı, taslak ve düzenleme açık',' · sample mode: AI off, drafts and editing on');
-  else if(KALAN)m+=KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı',' · '+KALAN.ay+' left this month, '+KALAN.gun+' today'); /* E1: yönetimde gun = 1e6 − kullanım (W SINIRSIZ); planlı hesapta ≤ 40 */
+  else if(KALAN)m+=KALAN.yon?T(' · Sınırsız · yönetici',' · Unlimited · admin'):KALAN.gun>=1e5?T(' · Sınırsız',' · Unlimited'):T(' · bu ay '+KALAN.ay+', bugün '+KALAN.gun+' hak kaldı',' · '+KALAN.ay+' left this month, '+KALAN.gun+' today'); /* E1: yönetimde gun = 1e6 − kullanım (W SINIRSIZ); planlı hesapta ≤ 40 */
   if(!ORNEK)m+=krediEk();cip.textContent=m;
-}/* puan 3 (a): kalan kredi yalnız bu çipte (kip seçicideki ayrı "Kalan: N kredi" satırı kalktı); yalnız kip seçici görünürken (Yaratıcı açık) anlamlı; inceleme: KALAN gelmeden ve Sınırsız dalda da yazılır */function krediEk(){var K=OZ&&OZ.K?OZ.K():null;return K&&K.acik&&sayi(K.yaratici)&&sayi(K.kalan)!==null?T(' ('+K.kalan+' kredi)',' ('+K.kalan+' credits)'):''}
+}/* puan 3 (a): kalan kredi yalnız bu çipte (kip seçicideki ayrı "Kalan: N kredi" satırı kalktı); yalnız kip seçici görünürken (Yaratıcı açık) anlamlı; inceleme: KALAN gelmeden ve Sınırsız dalda da yazılır */function krediEk(){var K=OZ&&OZ.K?OZ.K():null;if(KALAN&&KALAN.yon)return '';return K&&K.acik&&sayi(K.yaratici)&&sayi(K.kalan)!==null?T(' ('+K.kalan+' kredi)',' ('+K.kalan+' credits)'):''}
 var duyurSaat=0,mlY=null;/* UX adım 1: maliyet satırı yenileyicisi (yalnız açık brif formunda) */
 function duyur(m){var D=w.ckDuyur;if(typeof D==='function'){try{D(m);return}catch(_){}}
   if(!sr)return;sr.textContent='';clearTimeout(duyurSaat);duyurSaat=setTimeout(function(){sr.textContent=m},60)}

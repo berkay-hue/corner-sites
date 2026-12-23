@@ -258,12 +258,16 @@ test("arama: 429 ve 5xx → iade (sayaçlar 0), boş liste; zaman aşımı ve a�
     assert.deepEqual(await sayac(db), { avk: 0, sa: 0 }, durum);
   }
 });
-test("arama: günlük klip tavanı (AIVIDEO_KLIP_PER_DAY) dolunca Pexels çağrılmaz; Stok genel tavanı (GEN_STOCK_PER_DAY) da sayılır", async () => {
+test("arama: günlük klip tavanı (AIVIDEO_KLIP_PER_DAY) dolunca Pexels çağrılmaz (yönetici muaf, 23.12); Stok genel tavanı (GEN_STOCK_PER_DAY) yöneticide de sayılır", async () => {
   let db = freshDb(), x = ctxOf(db, { env: { AIVIDEO_KLIP_PER_DAY: "1" } });
-  assert.equal((await klipAra(x.c, { uid: 2, day: genDay(), sorgu: "a", oran: "9:16" })).durum, "ok");
-  assert.equal((await klipAra(x.c, { uid: 2, day: genDay(), sorgu: "a", oran: "9:16" })).durum, "kota");
+  assert.equal((await klipAra(x.c, { uid: 3, day: genDay(), sorgu: "a", oran: "9:16" })).durum, "ok");
+  assert.equal((await klipAra(x.c, { uid: 3, day: genDay(), sorgu: "a", oran: "9:16" })).durum, "kota");
   assert.equal(x.f.pex.length, 1);
-  assert.deepEqual(await sayac(db), { avk: 1, sa: 1 });
+  assert.deepEqual(await sayac(db, 3), { avk: 1, sa: 1 });
+  // yönetici (uid 2, user_perms admin): kullanıcı başı 'avk' SINIRSIZ
+  db = freshDb(); x = ctxOf(db, { env: { AIVIDEO_KLIP_PER_DAY: "1" } });
+  for (let i = 0; i < 3; i++) assert.equal((await klipAra(x.c, { uid: 2, day: genDay(), sorgu: "a", oran: "9:16" })).durum, "ok");
+  assert.deepEqual(await sayac(db), { avk: 3, sa: 3 }, "sayaç yine yazılır");
   db = freshDb(); x = ctxOf(db, { env: { GEN_STOCK_PER_DAY: "1" } });
   db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'sa', 1)").run(genDay(), await keyOf({ GEN_SALT: "s" }, genDay(), "sa", "global"));
   assert.equal((await klipAra(x.c, { uid: 2, day: genDay(), sorgu: "a", oran: "9:16" })).durum, "kota");

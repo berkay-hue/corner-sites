@@ -190,11 +190,15 @@ function normal(j){
     unsupported:dz(j.unsupported).filter(function(p){return p&&p.id}),
     sites:dz(j.sites).filter(function(s){return s&&s.id!=null}),
     posts:dz(j.posts).filter(function(p){return p&&p.id!=null}),
-    limits:{sites:+lim.sites||0,used:+lim.used||0,per_week_max:siklikOk(+lim.per_week_max)?+lim.per_week_max:3,
-      kilit:!!lim.plan_required||(lim.sites!=null&&lim.sites!==''&&+lim.sites===0)},
-    quota:{lb_used:+kota.lb_used||0,lb_limit:+kota.lb_limit||0}
+    /* 23.12 yönetici: limits.sites null + sinirsiz, quota.lb_limit null + sinirsiz → sınır yok (0'a düşmez); lb_ek panelden ek hak */
+    limits:{sites:lim.sinirsiz===true?1e6:+lim.sites||0,used:+lim.used||0,per_week_max:siklikOk(+lim.per_week_max)?+lim.per_week_max:3,
+      kilit:lim.sinirsiz!==true&&(!!lim.plan_required||(lim.sites!=null&&lim.sites!==''&&+lim.sites===0)),sinirsiz:lim.sinirsiz===true},
+    /* inceleme UX #1: lb_used = bu ay TOPLAM üretim (ekten düşenler dahil), lb_ek = kalan ek bakiye → ayrı tutulur, kalan lbKalan ile */
+    quota:{lb_used:+kota.lb_used||0,lb_limit:kota.sinirsiz===true?0:+kota.lb_limit||0,lb_ek:+kota.lb_ek>0?+kota.lb_ek:0,sinirsiz:kota.sinirsiz===true}
   };
 }
+/* aylık blog kalanı = plan kalanı (eksiye düşmez) + ek bakiye; yönetici sınırsız → null */
+function lbKalan(q){return q.sinirsiz?null:Math.max(0,q.lb_limit-q.lb_used)+q.lb_ek}
 function siteBul(id){for(var i=0;i<veri.sites.length;i++)if(String(veri.sites[i].id)===String(id))return veri.sites[i];return null}
 function siteKoy(s){if(!s||s.id==null)return;surum++;for(var i=0;i<veri.sites.length;i++)if(String(veri.sites[i].id)===String(s.id)){veri.sites[i]=s;return}veri.sites.unshift(s)}
 function yaziKoy(p){if(!p||p.id==null)return;surum++;for(var i=0;i<veri.posts.length;i++)if(String(veri.posts[i].id)===String(p.id)){veri.posts[i]=p;return}veri.posts.unshift(p)}
@@ -400,11 +404,11 @@ function ozetCiz0(){
   var o=K.ozet;o.textContent='';
   var lim=veri.limits,used=lim.used||kullanilan();
   var s1=el('div','cms-ozet-k');
-  ekle(s1,el('span','ince',L('Bağlı site','Connected sites')),el('strong','cms-sayi',used+' / '+lim.sites));
+  ekle(s1,el('span','ince',L('Bağlı site','Connected sites')),el('strong','cms-sayi',lim.sinirsiz?used+' · '+L('Sınırsız · yönetici','Unlimited · admin'):used+' / '+lim.sites));
   /* aylık blog hakkı üst çubuktaki hak hapında (hak-cip.js); burada yalnız site sayısı */
   ekle(o,s1);
   /* sınır doluysa açıklama K.dolu kutusunda (Site bağla başlığı altında) */
-  if(lim.sites>0&&used<lim.sites){
+  if(!lim.sinirsiz&&lim.sites>0&&used<lim.sites){
     var u=el('p','ince cms-tam');
     u.textContent=L('Planında '+siteSayisi(lim.sites)+' bağlanabilir. Ek site için ','Your plan includes '+siteSayisi(lim.sites)+'. Need more sites? ');
     u.appendChild(el('a','bag',L('bizimle iletişime geç','Contact us'),{href:ILETISIM}));u.appendChild(d.createTextNode('.'));o.appendChild(u);
@@ -785,7 +789,7 @@ function siraCiz0(){
     return;
   }
   var q=veri.quota;
-  if(q.lb_limit>0&&q.lb_used>=q.lb_limit){var u=el('p','bildirim bildirim-uyari');u.textContent=hataMetni('quota')+' ';u.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));k.appendChild(u)}
+  if(q.lb_limit>0&&lbKalan(q)===0){var u=el('p','bildirim bildirim-uyari');u.textContent=hataMetni('quota')+' ';u.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));k.appendChild(u)}
   aktif.forEach(function(s){
     var kutu=el('div','sheet cms-sira-k');
     var bas=el('div','cms-yazi-bas');
@@ -900,7 +904,8 @@ function simdiYaz(s,b){
     if(j._s===200&&j.post){
       bitti();yaziKoy(j.post);
       /* tekrar (önceki istek zaman aşımına uğradıysa) sunucu aynı yazıyı döner: hak zaten düşmüş olabilir → yerelde sayma, sunucudan oku */
-      if(!tekrar&&veri.quota.lb_limit>0&&j.post.state!=='kota')veri.quota.lb_used=Math.min(veri.quota.lb_used+1,veri.quota.lb_limit);
+      /* sunucu sırası: önce plan hakkı, bitince ek (plan doluyken üretim ek bakiyeden 1 düşer; lb_used toplam sayar) */
+      if(!tekrar&&veri.quota.lb_limit>0&&j.post.state!=='kota'){var q0=veri.quota;if(q0.lb_used>=q0.lb_limit&&q0.lb_ek>0)q0.lb_ek-=1;q0.lb_used+=1}
       ozetCiz();siraCiz();yazilarCiz();
       kartNotu(anahtar,j.post.state==='kota'?hataMetni('quota'):L('Sıraya alındı; birkaç dakika içinde aşağıdaki “Hazırlanan ve gönderilen yazılar” listesinde görünür.','Queued; it shows up in “Prepared and sent posts” below within a few minutes.'),j.post.state==='kota'?'uyari':'ok');
       if(tekrar)durumTazele(anahtar);
