@@ -61,9 +61,9 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f73'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p27');
+    const av = H.indexOf('/assets/aivideo.js?v=f74'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p27');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f52">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f53">'));
   });
 }
 
@@ -390,7 +390,7 @@ test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine 
 test('E1r inceleme CSS + Viral tek yer + pencere düğme rengi', () => {
   const AV = oku('assets/aivideo.css'), AVJ = oku('assets/aivideo.js'), EK = oku('assets/aivideo-editore.js');
   assert.ok(AV.includes('@media (max-width:560px){.av-serit .ck-sekme{flex:1 1 0;min-width:0;white-space:normal}}'), 'dar ekranda iki sekme sığar');
-  assert.ok(AV.includes('#icerik[data-av-sekme="viral-pro"] .st-bas p{display:none}'), 'AI Video açıklaması Viral Pro sekmesinde gizli');
+  assert.ok(!AV.includes('.st-bas p'), 'AX10: açıklama .st-bas\'ta yok (formda); Viral Pro gizleme kuralı gereksizleşti');
   assert.ok(!AV.includes('.avp-hata') && AV.includes('.av-ed-dlg .ck-btn{color:var(--_fg)}'), 'eski .avp-hata kuralı kalktı (§15 kodlu kutu)');
   assert.ok(EK.includes("dlg=el('dialog','ck-modal av-ed-dlg')"));
   assert.ok(AVJ.includes('vrA.goster(VRM.kipGoster(q)&&!(q&&q.aivideo_pro&&Array.isArray(q.aivideo_pro.bicim)&&q.aivideo_pro.bicim.length>0))'), 'Pro hesapta viral anahtarı gizli');
@@ -698,7 +698,7 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
     assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p27" defer></script>').length - 1, 1, h);
-    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f52">').length - 1, 1, h);
+    assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f53">').length - 1, 1, h);
     for (const e of ['aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });

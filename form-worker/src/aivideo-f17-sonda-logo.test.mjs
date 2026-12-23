@@ -254,6 +254,6 @@ test("sürüm: ai-video TR/EN disa f10 + aivideo f27", () => {
   for (const h of ["ai-video.html", "en/ai-video.html"]) {
     const H = oku(h);
     assert.ok(H.includes('/assets/aivideo-disa.js?v=f13"'), h);
-    assert.ok(H.includes('/assets/aivideo.js?v=f73"'), h);
+    assert.ok(H.includes('/assets/aivideo.js?v=f74"'), h);
   }
 });

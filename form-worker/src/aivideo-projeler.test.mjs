@@ -172,9 +172,9 @@ test("aivideo.js: (E1r) açılışta başlangıç formu + son taslaklar listesi;
   assert.ok(/function goster\(fn,sessiz\)/.test(AV));
   const y = kes(AV, "function yeniOlustur(");
   assert.ok(y.indexOf("kayitIptal()") < y.indexOf("taslakKaydet()") && y.indexOf("taslakKaydet()") < y.indexOf("baslangic()"), "önce kaydet, sonra seçim ekranı");
-  // kit .btn-ana'yı data-ck-birincil yoksa nötrler; sayfanın birincili Dışa aktar kalır, "Yeni oluştur" av-yeni vurgusu taşır
-  assert.ok(AV.includes("dugme(T('Yeni oluştur','Create new'),'btn-cizgi btn-kucuk av-yeni',yeniOlustur)"), "üst satırda vurgulu düğme");
-  assert.equal((AV.match(/T\('Yeni oluştur','Create new'\)/g) || []).length, 1, "tek Yeni oluştur düğmesi (açılış notu ayrı düğme eklemez)");
+  // kit .btn-ana'yı data-ck-birincil yoksa nötrler; sayfanın birincili Dışa aktar kalır; AX10 (A 7.3): "Yeni oluştur" nötr btn-cizgi, dar ekranda aynı iş "Diğer" menüsünde
+  assert.ok(AV.includes("yo=T('Yeni oluştur','Create new')") && AV.includes("dugme(yo,'btn-cizgi btn-kucuk av-yeni av-ust-genis',yeniOlustur)") && AV.includes("ustDiger([[yo,yeniOlustur],[ty,taslaklar]])"), "üst satırda Yeni oluştur + dar ekran menüsü");
+  assert.equal((AV.match(/T\('Yeni oluştur','Create new'\)/g) || []).length, 1, "tek Yeni oluştur metni (açılış notu ayrı düğme eklemez)");
   const n = kes(AV, "function otoNot(");
   assert.ok(!n.includes("dugme(") && n.includes(".av-ust > .av-eylem"), "not düzenleyicinin eylem satırının hemen üstüne");
   assert.ok(o.includes("Projelerin kontrol ediliyor…") && !o.includes("Son proje yükleniyor"), "nötr yer tutucu");

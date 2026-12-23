@@ -283,8 +283,8 @@ test('aivideo.css UX bölüm 10: dosya sonunda; eylem satırı dar ekranda kayar
 test('?v: taslak-liste f2 → sahne-kart f2 → aivideo.js f62 art arda, aivideo.css f44; eski ?v yok (TR + EN)', () => {
   for (const f of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(f);
-    assert.ok(H.includes('<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f73" defer></script>'), f);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f52">'), f);
+    assert.ok(H.includes('<script src="/assets/aivideo-taslak-liste.js?v=f2" defer></script>\n<script src="/assets/aivideo-sahne-kart.js?v=f2" defer></script>\n<script src="/assets/aivideo-ayar-sekme.js?v=f2" defer></script>\n<script src="/assets/aivideo-asama.js?v=f2" defer></script>\n<script src="/assets/aivideo-paylas.js?v=f2" defer></script>\n<script src="/assets/aivideo.js?v=f74" defer></script>'), f);
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f53">'), f);
     assert.equal((H.match(/aivideo-sahne-kart\.js/g) || []).length, 1, f);
     for (const e of ['aivideo.js?v=f60', 'aivideo.css?v=f42', 'aivideo.js?v=f61"', 'aivideo.css?v=f43"', 'aivideo-sahne-kart.js?v=f1"']) assert.ok(!H.includes(e), f + ' ' + e);
   }

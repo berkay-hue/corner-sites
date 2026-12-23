@@ -597,7 +597,7 @@ test("aivideo.css F9D3: tarz kart ızgarası, tam satır, seçili kart işaret r
   assert.match(CSS, /\.av-ayar-izgara>\.av-tarzlar\{grid-column:1\/-1\}/);
   assert.match(CSS, /\.av-tarz-izgara\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(100%,9rem\),1fr\)\)/);
   assert.match(CSS, /\.av-tarz-tuval\{[^}]*aspect-ratio:16\/9/);
-  assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label\{border-color:var\(--av-isaret\)/);
+  assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label\{border-color:var\(--av-secili\);background:var\(--av-secili-zemin\)/); /* AX10: seçili kart nötr (L11) */
   assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label small\{color:HighlightText\}/);
 });
 

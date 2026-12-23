@@ -45,12 +45,11 @@ test('ön koşul: aivideo.js ≤889 satır (aivideo-f13-2a sınırı) ve sözdiz
   assert.doesNotThrow(() => new Function(JS));
 });
 
-test('O5: açıklama tek yerde — sayfa başında; kartta tekrar yok, "Yeni AI Video" başlığı .ck-gizli', () => {
+test('O5 + AX10: açıklama tek yerde — başlangıç formunun ilk satırında (sayfa başında değil); kartta tekrar yok, "Yeni AI Video" başlığı .ck-gizli', () => {
   assert.match(JS, /var s=bolum\('av-bas-b',T\('Yeni AI Video','New AI Video'\)\);s\.querySelector\('h2'\)\.classList\.add\('ck-gizli'\);/);
   for (const eski of ['Yalnız Video oluştur haktan düşer', 'Only Create video uses your allowance', 'Önce ne anlatan bir video istediğini yazıp AI ile oluştur']) assert.ok(!JS.includes(eski), eski);
-  assert.ok(TR.includes('<p>Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Video hakkın yalnız Video oluştur’a basınca düşer.</p>'));
-  assert.ok(EN.includes("<p>Describe the video you want, optionally let AI improve your prompt; AI builds it scene by scene and you edit it in the preview. Your video allowance is used only when you press Create video.</p>"));
-  for (const H of [TR, EN]) assert.equal((H.match(/<div class="st-bas">/g) || []).length, 1);
+  assert.ok(JS.includes("f.appendChild(el('p','av-yazi av-tanim',T('Ne anlatan bir video istediğini yaz, istersen istemini AI ile geliştir; AI videoyu sahne sahne oluşturur, sen önizlemede düzenlersin. Video hakkın yalnız Video oluştur’a basınca düşer.','Describe the video you want, optionally let AI improve your prompt; AI builds it scene by scene and you edit it in the preview. Your video allowance is used only when you press Create video.')));"));
+  for (const H of [TR, EN]) { assert.equal((H.match(/<div class="st-bas">/g) || []).length, 1); assert.ok(H.includes('<div class="st-bas"><div><h1 id="h-aivideo" tabindex="-1">AI Video</h1></div></div>'), 'AX10: .st-bas yalnız h1'); }
 });
 
 test('A13 sıra: etiket → girdi → hata → tek satır (yardım + sayaç); yardım "3–300 karakter" tekrar etmez (sayaç söyler)', () => {
@@ -102,7 +101,8 @@ test('A03: hazırlanırken açılacak düzende iskelet — çip + iki sütunlu k
   const iz = kok.children[2].children[0];
   assert.equal(iz.className, 'av-bas-izgara', 'stüdyonun ızgarası: düzen kaymaz');
   assert.deepEqual(iz.children.map((c) => c.className), ['av-bas-sol', 'av-bas-sag']);
-  assert.equal(sinifli(iz.children[0], 'ck-iskelet').length, 6);
+  assert.equal(sinifli(iz.children[0], 'ck-iskelet').length, 7, 'AX10: açıklama satırı (formun ilk satırı) + 6');
+  assert.equal(iz.children[0].children[0].className, 'ck-iskelet ck-iskelet--metin ck-iskelet--w80');
   assert.ok(sinifli(iz.children[0], 'av-isk-alan').length === 1 && sinifli(iz.children[1], 'av-isk-tuval').length === 1);
   assert.match(JS, /if\(a==='bekle'\)\{iskelet\(\);return\}/);
   assert.ok(!JS.includes("'not av-bekle'"), 'düz "hazırlanıyor" satırı kalktı');
@@ -182,7 +182,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f73" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f52">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f74" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f53">'));
   }
 });
