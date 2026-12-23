@@ -287,8 +287,6 @@
 @media (hover:hover) and (pointer:fine){.li-yayin .btn.li-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
 .li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
 .li-yayin .li-yy-cikti:empty{display:none}
-.li-yayin .li-yy-cikti:focus{outline:none}
-.li-yayin .li-yy-cikti:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
 .li-yayin .li-yy-hizli:focus{outline:none}
 .li-yayin .li-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
 @media (max-width:768px){
@@ -456,3 +454,13 @@
   .li-yayin .ck-rozet.li-yy-pro{box-shadow:none;border:1px solid CanvasText}
   .li-yayin .btn.li-yy-diger-ac[aria-expanded="true"]{border-color:Highlight}
 }
+
+/* ================= L6 · Otomatik paylaşım sonrası: özet, Geri al, hata sözleşmesi (23.12) =================
+   Sonuç kutusu eylem satırının hemen üstünde (kit ck-uyari; canlı bölge değil: başarı toast'la, hata tek S.durum ile duyurulur).
+   C4-1: özetteyken kart yalnız başlık + "Planlandı · <tarih>" + [Diğer ⋯] [birincil, aria-disabled]; seçimler gizli, taslak değişince geri
+   gelir. C4-2: hata kutusu metin + ck-durum__kod (kitin mono satırı) + tek eylem. C8-2: belge başlığı salt okunur, değer --ink kalın. */
+.li-yayin .li-yy-cikti .ck-uyari{margin:0}
+.li-yayin .li-yy-cikti .ck-uyari__eylem{margin-top:var(--s1)}
+.li-yayin.li-yy--ozet :is(.li-yy-yol,.li-yy-medya,.li-yy-kilit,.li-yy-zaman,.li-yy-bicim,.li-yy-belge,.li-yy-hata,.li-yy-uzun){display:none}
+.li-yayin .li-yy-belge-ad{color:var(--ink);font-weight:var(--w-600)}
+.li-yayin .li-yy-bicim>.li-yy-belge{margin-top:var(--s1b)}

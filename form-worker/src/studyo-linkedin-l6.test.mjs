@@ -1,0 +1,529 @@
+// 23.12 LinkedIn gönderisi L6 — Otomatik paylaşım sonrası: geri al, özet, hata sözleşmesi (liux YOL §1 L6).
+// C4-1: kanalIs başarıda {ok:true, jid}; kit toast'u "Yayına alındı, 2 dakika içinde paylaşılır." + Geri al → mevcut POST /publish/jobs/:id/cancel
+// (doğru jid ile bir kez); kart "Planlandı · <tarih>" özetine geçer, birincil aynı taslak için aria-disabled, taslak değişince sıfırlanır; iş
+// yayınlanmaya başladıysa (409 state) cancel hatası toast'ta açıkça söylenir. C4-2: tek hata yeri ck-uyari--hata + ck-durum__kod + tek eylem
+// (yol kodunda yolBag, yeniden denenebilirde Tekrar dene, iş kuyrukta kaldıysa kuyruk), tek S.durum; alan-hata role=alert yalnız alan
+// doğrulamasında; çıktı kutusu canlı bölge değil. C8-3: 25 MB üstü video/PDF önceden söylenir, birincil etkin, yalnız metin gider.
+// C8-2: PDF biçiminde belge başlığı salt okunur. Değişmeyen: publish.js, GECIKME, aç→gönder→onayla sırası, duplicate koruması, hata metinleri.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
+const oku = (p) => readFileSync(new URL(p, kok), 'utf8');
+const YY = oku('assets/studyo-linkedin-yayin.js');
+const CSS = oku('assets/studyo-linkedin.css');
+const TR = oku('index.html');
+const EN = oku('en/index.html');
+const PUB = readFileSync(new URL('./publish.js', import.meta.url), 'utf8');
+const KURAL_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+
+function govde(src, bas) {
+  const i = src.indexOf(bas);
+  assert.ok(i >= 0, bas);
+  let d = 0, j = src.indexOf('{', i);
+  for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) break; }
+  return src.slice(i, j + 1);
+}
+
+/* ---------- küçük sahte DOM (L4 testindeki gibi) + closest/contains (segment tıklaması) ---------- */
+class N {
+  constructor(tag, belge) { this.tagName = String(tag).toUpperCase(); this.ownerDocument = belge; this.children = []; this.attrs = {}; this.hidden = false; this.parentNode = null; this._t = ''; this.dinle = {}; this.id = ''; this.checked = false; this.disabled = false; this.value = ''; this.tabIndex = 0;
+    const self = this; this.classList = { add(c) { const s = self.className.split(/\s+/).filter(Boolean); if (!s.includes(c)) s.push(c); self.className = s.join(' '); }, contains(c) { return self.className.split(/\s+/).includes(c); } }; }
+  get className() { return this.attrs.class || ''; } set className(v) { this.attrs.class = String(v); }
+  setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } removeAttribute(k) { delete this.attrs[k]; } hasAttribute(k) { return k in this.attrs; }
+  appendChild(x) { if (x.parentNode) x.parentNode.removeChild(x); x.parentNode = this; this.children.push(x); return x; }
+  removeChild(x) { const i = this.children.indexOf(x); if (i >= 0) this.children.splice(i, 1); x.parentNode = null; return x; }
+  insertBefore(x, ref) { if (x.parentNode) x.parentNode.removeChild(x); x.parentNode = this; const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(x); else this.children.splice(i, 0, x); return x; }
+  get firstChild() { return this.children[0] || null; }
+  get nextSibling() { const p = this.parentNode; if (!p) return null; return p.children[p.children.indexOf(this) + 1] || null; }
+  get textContent() { return this.tagName === '#TEXT' ? this._t : this._t + this.children.map((c) => c.textContent).join(''); }
+  set textContent(v) { for (const c of this.children) c.parentNode = null; this.children = []; this._t = String(v); }
+  addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
+  tetik(t, ev = {}) { const e = { button: 0, target: this, varsayilan: false, preventDefault() { this.varsayilan = true; }, ...ev }; for (const f of this.dinle[t] || []) f(e); return e; }
+  click() { this.tetik('click'); }
+  focus() { this.ownerDocument.activeElement = this; this.tetik('focus'); }
+  select() {}
+  closest(sec) { const m = /^\[role="(\w+)"\]$/.exec(sec); for (let a = this; a && a.getAttribute; a = a.parentNode) if (m && a.getAttribute('role') === m[1]) return a; return null; }
+  contains(x) { for (let a = x; a; a = a.parentNode) if (a === this) return true; return false; }
+  tum() { return this.children.flatMap((c) => [c, ...c.tum()]); }
+  uyar(p) { const m = /^([a-z0-9]*)((?:\.[\w-]+)*)$/i.exec(p); const tag = m[1], cls = m[2].split('.').filter(Boolean);
+    return (x) => x.tagName !== '#TEXT' && (!tag || x.tagName === tag.toUpperCase()) && cls.every((c) => x.classList.contains(c)); }
+  querySelectorAll(s) { const parca = s.trim().split(/\s+/).map((p) => this.uyar(p)); const son = parca.pop();
+    return this.tum().filter((x) => { if (!son(x)) return false; let i = parca.length - 1, a = x.parentNode; while (i >= 0 && a && a !== this.parentNode) { if (parca[i](a)) i--; a = a.parentNode; } return i < 0; }); }
+  querySelector(s) { return this.querySelectorAll(s)[0] || null; }
+}
+const gizliMi = (x) => { for (let a = x; a; a = a.parentNode) if (a.hidden) return true; return false; };
+const gorunur = (x) => !gizliMi(x) && !(function sr(a) { for (; a; a = a.parentNode) if (a.classList && a.classList.contains('sr')) return true; return false; })(x);
+const metinler = (kok2, sec) => kok2.querySelectorAll(sec).filter(gorunur).map((x) => x.textContent);
+
+
+const LISTE_ACIK = { ok: true, platforms: ['linkedin'], media_upload: true, li_formats: ['image', 'video', 'document', 'multi_image'], jobs: [] };
+const METIN = 'Geçen çeyrek 9 müşteri kaybettik.\nİkinci satır.';
+
+/* o: {en, liste, yanit(yol, yontem) → [durum, gövde] | 'RED' (ağ hatası) | null (varsayılan), ek, ekGetir, toastYok} */
+function kur(o = {}) {
+  const durum = [], istek = [], govdeler = [], toast = [];
+  const belge = { activeElement: null };
+  const yap = (t) => new N(t, belge);
+  const body = yap('body'), kap = yap('div'), cn = yap('p'); cn.id = 'cubuk-not'; kap.appendChild(cn); body.appendChild(kap);
+  const meta = yap('meta'); meta.setAttribute('content', 'https://api.ornek.test');
+  Object.assign(belge, {
+    body, createElement: yap, createElementNS: (ns, t) => yap(t), createTextNode: (t) => { const x = yap('#text'); x._t = String(t); return x; },
+    querySelector: (s) => (s === 'meta[name="api-base"]' ? meta : null),
+    getElementById: (id) => [body, ...body.tum()].find((x) => x.id === id) || null,
+    execCommand: () => true, addEventListener() {}
+  });
+  let ek = o.ek || null, nesil = 1, sira = 0, metin = METIN;
+  const k = {
+    var: () => true, metin: () => metin, sira: () => sira, taslakId: () => 9101, nesil: () => nesil,
+    ek: () => ek, foto: () => null, farkli: () => false,
+    ekDosya: () => Promise.resolve(null), indir: () => {},
+    ekGetir: o.ekGetir || (() => Promise.resolve({ dosya: { size: 1000 } })),
+    karuselPdf: () => Promise.resolve({ size: 1000 }), jpeg: (b) => Promise.resolve(b)
+  };
+  const S = { liKopru: k, T: (a, b) => (o.en ? b : a), dil: () => (o.en ? 'en' : 'tr'), oturumJeton: () => 'tok',
+    el: (t, c, ic) => { const e = yap(t); if (c) e.className = c; if (ic != null) e.textContent = ic; return e; },
+    durum: (m) => durum.push(m), kopyala: (t, ok) => ok(), toast: (m) => toast.push({ metin: m, kabuk: true }) };
+  const win = { Studyo: S, open: () => null };
+  if (o.ckHata) win.ckHata = { metin: (d, t) => t + ' (Kod: ' + d + ')', metinKod: (d, t) => t + ' (Kod: ' + d + ')' };
+  if (!o.toastYok) win.ck = { baslat() {}, toast: (x) => { const api = { kapandi: false, kapat() { api.kapandi = true; } }; toast.push({ ...x, api }); return api; } };
+  const loc = { pathname: '/', href: '' };
+  const fetch = (u, opt) => {
+    const yol = String(u).replace('https://api.ornek.test', ''), y = (opt && opt.method) || 'GET';
+    istek.push(y + ' ' + yol);
+    if (y !== 'GET' && opt.headers['Content-Type'] === 'application/json') govdeler.push([yol, JSON.parse(opt.body)]);
+    const ozel = y === 'GET' ? null : o.yanit && o.yanit(yol, y);
+    if (ozel === 'RED') return Promise.reject(new TypeError('Failed to fetch'));
+    const [st, g] = y === 'GET' ? [200, o.liste || LISTE_ACIK]
+      : ozel || [200, yol === '/publish/jobs' ? { ok: true, job: { id: 77 } } : yol === '/publish/media' ? { ok: true, url: 'https://m.ornek.test/a' } : { ok: true }];
+    return Promise.resolve({ status: st, ok: st < 400, text: () => Promise.resolve(JSON.stringify(g)) });
+  };
+  const c = { window: win, document: belge, location: loc, fetch, setTimeout: (f, ms) => (ms >= 5000 ? 0 : f()), crypto: { getRandomValues: (a) => a }, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), console, Date, Intl };
+  vm.createContext(c);
+  vm.runInContext(YY, c);
+  const kart = belge.getElementById('li-yayin');
+  const id = (x) => kart.tum().find((y) => y.id === x);
+  const seg = kart.querySelector('div.li-yy-seg');
+  return { kart, k, durum, istek, govdeler, toast, belge, id, loc,
+    oto() { seg.tetik('click', { target: id('li-yy-k-oto') }); },
+    hizli() { seg.tetik('click', { target: id('li-yy-k-hizli') }); },
+    sec(x) { const r = id(x); for (const y of kart.tum()) if (y.tagName === 'INPUT' && y.name === r.name) y.checked = false; r.checked = true; r.tetik('change'); },
+    metinYap(m) { metin = m; k.yenile(); }, siraYap(n) { sira = n; k.yenile(); }, nesilArttir() { nesil++; k.yenile(); }, ekKoy(e) { ek = e; k.yenile(); },
+    say: (s) => istek.filter((x) => x === s).length };
+}
+const bekle = () => new Promise((r) => setImmediate(r));
+const bekleN = async (n = 8) => { for (let i = 0; i < n; i++) await bekle(); };
+const gb = (t) => t.kart.querySelector('button.li-yy-gonder');
+const cik = (t) => t.kart.querySelector('div.li-yy-cikti');
+const tarihYaz = (ms, en) => new Date(ms).toLocaleString(en ? 'en-GB' : 'tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+const runAt = (t) => Date.parse(t.govdeler.find(([y]) => y === '/publish/jobs')[1].run_at);
+async function yayinla(t) { t.oto(); gb(t).click(); await bekleN(); }
+
+/* ---------------- C4-1: başarı → toast + Geri al + özet ---------------- */
+test('C4-1: kanalIs başarıda {ok:true, jid}; aç → gönder → onayla sırası ve GECIKME aynen', () => {
+  const g = govde(YY, 'function kanalIs(');
+  assert.match(g, /return \{ok:true,jid:jid\};/);
+  assert.ok(!/return \{ok:true\};/.test(g));
+  const a = g.indexOf("isAc(govde)"), b = g.indexOf("'/submit'"), c2 = g.indexOf("'/approve'");
+  assert.ok(a >= 0 && a < b && b < c2, 'iş açma → submit → approve');
+  assert.match(YY, /GECIKME=2\*60000,/);
+  assert.match(govde(YY, 'function otoPaylas('), /var ms=Date\.now\(\)\+GECIKME,planli=zPlan\.checked;/);
+});
+
+test('C4-1: başarıda tek duyuru toast — "Yayına alındı, 2 dakika içinde paylaşılır." + Geri al (odak birincile döner); S.durum sonucu tekrarlamaz', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en });
+    await bekleN();
+    await yayinla(t);
+    assert.deepEqual(t.istek.filter((x) => x.startsWith('POST')), ['POST /publish/jobs', 'POST /publish/jobs/77/submit', 'POST /publish/jobs/77/approve']);
+    assert.equal(t.toast.length, 1);
+    const x = t.toast[0];
+    assert.equal(x.metin, en ? 'Queued. It will be posted in 2 minutes.' : 'Yayına alındı, 2 dakika içinde paylaşılır.');
+    assert.equal(x.eylem, en ? 'Undo' : 'Geri al');
+    assert.equal(x.tur, 'basari');
+    assert.equal(x.odakGeri, gb(t));
+    assert.equal(typeof x.eylemFn, 'function');
+    // S.durum yalnız başlangıçtaki arka plan aşaması; sonuç toast'ta
+    assert.deepEqual(t.durum, [en ? 'Adding the LinkedIn post to the queue…' : 'LinkedIn gönderisi kuyruğa ekleniyor…']);
+  }
+});
+
+test('C4-1: kart "Planlandı · <tarih>" özetine geçer; seçimler gizli; birincil aria-disabled + özet nedeni; ikinci basış iş açmaz', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en });
+    await bekleN();
+    await yayinla(t);
+    const ms = runAt(t), oz = cik(t).querySelector('div.li-yy-ozet');
+    assert.ok(oz && oz.classList.contains('ck-uyari') && oz.classList.contains('ck-uyari--ok'), 'özet kit başarı kutusu');
+    assert.equal(oz.getAttribute('role'), null, 'özet canlı bölge değil (toast duyurur)');
+    assert.equal(oz.querySelector('p.ck-uyari__baslik').textContent, (en ? 'Scheduled · ' : 'Planlandı · ') + tarihYaz(ms, en));
+    const a = oz.querySelector('a.li-yy-bag');
+    assert.equal(a.textContent, en ? 'See it in the publish queue' : 'Yayın kuyruğunda gör');
+    assert.equal(a.href, en ? '/en/publish-queue' : '/yayin-kuyrugu');
+    assert.ok(t.kart.classList.contains('li-yy--ozet'));
+    assert.equal(gb(t).getAttribute('aria-disabled'), 'true');
+    assert.ok(gb(t).getAttribute('aria-describedby').split(' ').includes(oz.id));
+    assert.equal(gb(t).getAttribute('aria-busy'), null);
+    // odak gizlenen segmentteydi (Otomatik seçildi): kaybolmaz, birincile geçer
+    assert.equal(t.belge.activeElement, gb(t));
+    // ikinci basış: istek yok (sunucu duplicate korumasına kalmaz)
+    gb(t).click(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs'), 1);
+    assert.equal(t.toast.length, 1);
+  }
+});
+
+test('C4-1: planlı paylaşımda toast ve özet seçilen saati söyler', async () => {
+  const t = kur();
+  await bekleN();
+  t.oto(); t.sec('li-yy-z-plan');
+  gb(t).click(); await bekleN();
+  const ms = runAt(t);
+  assert.ok(ms > Date.now() + 50 * 60000, 'varsayılan 1 saat sonrası');
+  assert.equal(t.toast[0].metin, 'Planlandı: ' + tarihYaz(ms) + '.');
+  assert.equal(t.toast[0].eylem, 'Geri al');
+  assert.equal(cik(t).querySelector('p.ck-uyari__baslik').textContent, 'Planlandı · ' + tarihYaz(ms));
+});
+
+test('C4-1: Geri al → POST /publish/jobs/:id/cancel doğru jid ile bir kez; özet kalkar, birincil açılır, "Geri alındı" toast\'u', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en });
+    await bekleN();
+    await yayinla(t);
+    const f = t.toast[0].eylemFn;
+    f(); f(); // art arda iki basış tek istek
+    await bekleN();
+    assert.equal(t.say('POST /publish/jobs/77/cancel'), 1);
+    assert.equal(t.istek.filter((x) => /\/cancel$/.test(x)).length, 1);
+    assert.equal(cik(t).children.length, 0, 'özet kalktı');
+    assert.ok(!t.kart.classList.contains('li-yy--ozet'));
+    assert.equal(gb(t).getAttribute('aria-disabled'), null);
+    assert.equal(gb(t).getAttribute('aria-describedby'), null);
+    assert.equal(t.toast.length, 2);
+    assert.equal(t.toast[1].metin, en ? 'Undone; the post won’t be published.' : 'Geri alındı; gönderi paylaşılmayacak.');
+    assert.equal(t.toast[1].tur, 'basari');
+    assert.equal(t.toast[1].eylem, undefined);
+    // yeniden yayınlanabilir
+    gb(t).click(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs'), 2);
+  }
+});
+
+test('C4-1: iş yayınlanmaya başladıysa (409 state) cancel hatası toast\'ta açıkça — kuyruğa yol; özet kalır', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en, yanit: (yol) => (/\/cancel$/.test(yol) ? [409, { ok: false, error: 'state' }] : null) });
+    await bekleN();
+    await yayinla(t);
+    t.toast[0].eylemFn(); await bekleN();
+    const x = t.toast[1];
+    assert.equal(x.tur, 'hata');
+    assert.equal(x.metin, en ? 'Couldn’t undo: the post is already publishing or published.' : 'Geri alınamadı: gönderi paylaşılmaya başladı ya da paylaşıldı.');
+    // kit toast'unda eylem metnin yanında: kısa ad (390'da metin sütunu ezilmez)
+    assert.equal(x.eylem, en ? 'Open queue' : 'Kuyruğu aç');
+    x.eylemFn();
+    assert.equal(t.loc.href, en ? '/en/publish-queue' : '/yayin-kuyrugu');
+    assert.ok(cik(t).querySelector('div.li-yy-ozet'), 'iş duruyor: özet kalır');
+    assert.equal(gb(t).getAttribute('aria-disabled'), 'true');
+  }
+  // geçici hata (500): Tekrar dene aynı jid ile yeniden ister
+  let n = 0;
+  const t = kur({ yanit: (yol) => (/\/cancel$/.test(yol) && n++ === 0 ? [500, { ok: false, error: 'server' }] : null) });
+  await bekleN();
+  await yayinla(t);
+  t.toast[0].eylemFn(); await bekleN();
+  assert.equal(t.toast[1].tur, 'hata');
+  assert.ok(t.toast[1].metin.startsWith('Geri alınamadı. '), t.toast[1].metin);
+  assert.equal(t.toast[1].eylem, 'Tekrar dene');
+  t.toast[1].eylemFn(); await bekleN();
+  assert.equal(t.say('POST /publish/jobs/77/cancel'), 2);
+  assert.equal(t.toast[2].metin, 'Geri alındı; gönderi paylaşılmayacak.');
+});
+
+test('C4-1: taslak değişince özet sıfırlanır (metin, sekme, nesil); açık Geri al eski işi geri alır', async () => {
+  for (const degis of ['metin', 'sira', 'nesil']) {
+    const t = kur();
+    await bekleN();
+    await yayinla(t);
+    assert.equal(gb(t).getAttribute('aria-disabled'), 'true');
+    if (degis === 'metin') t.metinYap(METIN + ' Ek cümle.');
+    else if (degis === 'sira') t.siraYap(1);
+    else t.nesilArttir();
+    assert.equal(cik(t).children.length, 0, degis + ': özet kalktı');
+    assert.ok(!t.kart.classList.contains('li-yy--ozet'));
+    assert.equal(gb(t).getAttribute('aria-disabled'), null, degis + ': birincil etkin');
+    assert.equal(t.toast[0].api.kapandi, false, 'toast açık kalır');
+    t.toast[0].eylemFn(); await bekleN();
+    assert.equal(t.say('POST /publish/jobs/77/cancel'), 1);
+  }
+  // aynı metne geri dönmek eski özeti geri getirmez (sıfırlandı)
+  const t = kur();
+  await bekleN();
+  await yayinla(t);
+  t.metinYap('x'); t.metinYap(METIN);
+  assert.equal(cik(t).children.length, 0);
+  assert.equal(gb(t).getAttribute('aria-disabled'), null);
+});
+
+test('C4-1: kartta aynı anda tek Geri al toast\'u — yeni yayın öncekini kapatır; kit yoksa kabuk toast\'u (Geri al\'sız)', async () => {
+  const t = kur();
+  await bekleN();
+  await yayinla(t);
+  t.siraYap(1);
+  gb(t).click(); await bekleN();
+  assert.equal(t.toast.length, 2);
+  assert.equal(t.toast[0].api.kapandi, true);
+  assert.equal(t.toast[1].api.kapandi, false);
+  const t2 = kur({ toastYok: true });
+  await bekleN();
+  await yayinla(t2);
+  assert.deepEqual(t2.toast, [{ metin: 'Yayına alındı, 2 dakika içinde paylaşılır.', kabuk: true }]);
+  assert.ok(cik(t2).querySelector('div.li-yy-ozet'));
+});
+
+test('C4-1: medya yüklemesi kapalıysa (503) özet uyarı tonunda, yalnız metin notu toast ve özette', async () => {
+  const t = kur({ ek: { id: 'ek-v', tur: 'video', ad: 'a.mp4', mime: 'video/mp4', boyut: 1000 }, yanit: (yol) => (yol === '/publish/media' ? [503, { ok: false, error: 'not_ready' }] : null) });
+  await bekleN();
+  await yayinla(t);
+  const oz = cik(t).querySelector('div.li-yy-ozet');
+  assert.ok(oz.classList.contains('ck-uyari--uyari'));
+  assert.equal(oz.querySelector('p.ck-uyari__metin').textContent, 'Medya yükleme şu an kapalı; gönderi yalnız metinle eklendi.');
+  assert.equal(t.toast[0].metin, 'Yayına alındı, 2 dakika içinde paylaşılır. Medya yükleme şu an kapalı; gönderi yalnız metinle eklendi.');
+});
+
+/* ---------------- C4-2: hata sözleşmesi ---------------- */
+const DALLAR = [
+  // [ad, yanit, beklenen kod satırı, metin, eylem [etiket, tür]]
+  ['ac (not_connected)', (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'not_connected' }] : null), 'Kod: not_connected',
+    'Bağlı LinkedIn hesabı yok. Önce hesabını bağla.', ['Hesap bağla', 'A']],
+  ['ac (ağ)', (yol) => (yol === '/publish/jobs' ? 'RED' : null), 'Kod: network',
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', ['Tekrar dene', 'BUTTON']],
+  ['gonder (500)', (yol) => (/\/submit$/.test(yol) ? [500, { ok: false, error: 'server' }] : null), 'Kod: server · 500',
+    null, ['Kuyrukta aç', 'A']],
+  ['onay (ağ)', (yol) => (/\/approve$/.test(yol) ? 'RED' : null), 'Kod: network',
+    'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene. Onay bekliyor olarak kuyrukta kaldı.', ['Kuyrukta aç', 'A']],
+  ['medya (rate)', (yol) => (yol === '/publish/media' ? [429, { ok: false, error: 'rate' }] : null), 'Kod: rate',
+    'Bugünkü medya yükleme sınırına ulaştın. Yarın yeniden dene ya da “Kendin paylaş”ı seç.', null],
+  ['ac (duplicate)', (yol) => (yol === '/publish/jobs' ? [409, { ok: false, error: 'duplicate' }] : null), 'Kod: duplicate',
+    'Bu metin bu hesapta zaten planlı ya da yayınlanmış.', ['Yayın kuyruğunda gör', 'A']]
+];
+test('C4-2: dört aşamanın hatası (aç/gönder/onay/medya) tek yerde — ck-uyari--hata + ck-durum__kod + en çok bir eylem; tek S.durum; odak yerinde', async () => {
+  for (const [ad, yanit, kod, metin, eylem] of DALLAR) {
+    const t = kur({ yanit, ek: /medya/.test(ad) ? { id: 'ek-v', tur: 'video', ad: 'a.mp4', mime: 'video/mp4', boyut: 1000 } : null });
+    await bekleN();
+    t.oto(); gb(t).focus(); gb(t).click(); await bekleN();
+    const c2 = cik(t), hk = c2.querySelector('div.li-yy-hk');
+    assert.ok(hk, ad);
+    assert.equal(c2.children.length, 1, ad + ': tek kutu');
+    assert.deepEqual(hk.className.split(' '), ['ck-uyari', 'ck-uyari--hata', 'li-yy-hk'], ad);
+    assert.equal(hk.getAttribute('role'), null, ad + ': kutu rol taşımaz');
+    assert.equal(c2.getAttribute('role'), null); assert.equal(c2.getAttribute('aria-live'), null);
+    assert.equal(hk.querySelector('p.ck-durum__kod').textContent, kod, ad);
+    const m = hk.querySelector('p.ck-uyari__metin').textContent;
+    if (metin) assert.equal(m, metin, ad);
+    else assert.ok(m.endsWith(' Taslak kuyrukta kaldı.'), ad + ': ' + m);
+    const ey = hk.querySelectorAll('div.ck-uyari__eylem');
+    if (!eylem) assert.equal(ey.length, 0, ad + ': eylemsiz (sınır kodu)');
+    else {
+      assert.equal(ey.length, 1, ad);
+      const e = ey[0].children;
+      assert.equal(e.length, 1, ad + ': tek eylem');
+      assert.equal(e[0].textContent, eylem[0], ad);
+      assert.equal(e[0].tagName, eylem[1], ad);
+    }
+    // tek duyuru: başlangıç aşaması + sonuç metni bir kez; alan-hata boş; odak taşınmaz
+    const son = t.durum.filter((x) => !/…$/.test(x));
+    assert.deepEqual(son, [m], ad);
+    assert.equal(t.kart.querySelector('p.li-yy-hata').hidden, true, ad);
+    assert.equal(t.belge.activeElement, gb(t), ad);
+    assert.equal(gb(t).getAttribute('aria-disabled'), null, ad + ': birincil yeniden etkin');
+    assert.equal(t.toast.length, 0, ad + ': hata toast\'a gitmez');
+  }
+});
+
+test('C4-2: kod tek yerde — kabuk ckHata metne "(Kod: 500)" eklese de hata kutusunda metin yalın, kod ck-durum__kod satırında', async () => {
+  const t = kur({ ckHata: true, yanit: (yol) => (/\/submit$/.test(yol) ? [500, { ok: false, error: 'server' }] : null) });
+  await bekleN();
+  await yayinla(t);
+  const hk = cik(t).querySelector('div.li-yy-hk');
+  assert.equal(hk.querySelector('p.ck-uyari__metin').textContent, 'Bir sorun oldu. Biraz sonra yeniden dene. Taslak kuyrukta kaldı.');
+  assert.equal(hk.querySelector('p.ck-durum__kod').textContent, 'Kod: server · 500');
+  assert.ok(!/\(Kod:/.test(hk.textContent));
+  assert.deepEqual(t.durum.filter((x) => !/…$/.test(x)), ['Bir sorun oldu. Biraz sonra yeniden dene. Taslak kuyrukta kaldı.']);
+  // bilinen kodda HTTP durumu eklenmez; 503 not_ready yeniden denenmez (eylemsiz)
+  const t2 = kur({ ckHata: true, yanit: (yol) => (yol === '/publish/jobs' ? [503, { ok: false, error: 'not_ready' }] : null) });
+  await bekleN();
+  await yayinla(t2);
+  const h2 = cik(t2).querySelector('div.li-yy-hk');
+  assert.equal(h2.querySelector('p.ck-durum__kod').textContent, 'Kod: not_ready');
+  assert.equal(h2.querySelectorAll('div.ck-uyari__eylem').length, 0);
+  // geri al hatasında (toast; kod satırı yok) kabuk kodu metinde kalır
+  const t3 = kur({ ckHata: true, yanit: (yol) => (/\/cancel$/.test(yol) ? [500, { ok: false, error: 'server' }] : null) });
+  await bekleN();
+  await yayinla(t3);
+  t3.toast[0].eylemFn(); await bekleN();
+  assert.equal(t3.toast[1].metin, 'Geri alınamadı. Bir sorun oldu. Biraz sonra yeniden dene. (Kod: 500)');
+});
+
+test('C4-2: "Tekrar dene" iş açmayı yeniden dener (odak birincile geçer); kullanıcı yolu değiştirince hata kalkar', async () => {
+  let n = 0;
+  const t = kur({ yanit: (yol) => (yol === '/publish/jobs' && n++ === 0 ? 'RED' : null) });
+  await bekleN();
+  t.oto(); gb(t).click(); await bekleN();
+  const b = cik(t).querySelector('button.li-yy-tekrar');
+  assert.deepEqual(b.className.split(' '), ['btn', 'btn-cizgi', 'btn-kucuk', 'li-yy-tekrar'], 'SMC btn-* ikincil; amber değil');
+  b.focus(); b.click(); await bekleN();
+  assert.equal(t.say('POST /publish/jobs'), 2);
+  assert.equal(t.belge.activeElement, gb(t));
+  assert.ok(cik(t).querySelector('div.li-yy-ozet'), 'ikinci denemede başarı');
+  // yol değişince eski hata gider
+  let m = 0;
+  const t2 = kur({ yanit: (yol) => (yol === '/publish/jobs' && m++ === 0 ? [409, { ok: false, error: 'not_connected' }] : null) });
+  await bekleN();
+  t2.oto(); gb(t2).click(); await bekleN();
+  assert.ok(cik(t2).querySelector('div.li-yy-hk'));
+  t2.hizli();
+  assert.equal(cik(t2).children.length, 0);
+});
+
+test('C4-2: alan-hata (role=alert) yalnız alan doğrulamasında; sonuç kutusu canlı bölge değil, odak almaz; S.durum(cikti...) yok', async () => {
+  const t = kur();
+  await bekleN();
+  t.oto(); t.sec('li-yy-z-plan');
+  t.id('li-yy-tarih').value = '2000-01-01T10:00';
+  gb(t).click(); await bekleN();
+  const h = t.kart.querySelector('p.li-yy-hata');
+  assert.equal(h.hidden, false);
+  assert.equal(h.getAttribute('role'), 'alert');
+  assert.equal(cik(t).children.length, 0, 'alan hatası sonuç kutusuna yazılmaz');
+  assert.equal(t.istek.filter((x) => x.startsWith('POST')).length, 0);
+  // hataYaz yalnız alan doğrulaması (boş, uzun, tarih) ve temizleme için
+  const cagri = YY.match(/hataYaz\(hataMetni\('[a-z_]+'\)/g);
+  assert.deepEqual([...new Set(cagri)].sort(), ["hataYaz(hataMetni('body')", "hataYaz(hataMetni('run_at')", "hataYaz(hataMetni('too_long')"]);
+  assert.ok(!/S\.durum\(cikti\.textContent\)/.test(YY));
+  assert.ok(!/cikti\.focus\(/.test(YY));
+  assert.ok(!/cikti\.setAttribute\('role'/.test(YY) && !/cikti\.setAttribute\('aria-live'/.test(YY));
+  assert.ok(!/ciktiYaz\(/.test(YY), 'eski düz metin çıktısı yok');
+  assert.ok(!/not-hata|not-ok|not-uyari/.test(YY));
+});
+
+test('C4-2: sonuç kutusu eylem satırının hemen üstünde; mevcut hata metinleri aynen', () => {
+  const a = YY.indexOf('kart.appendChild(hata);'), b = YY.indexOf('kart.appendChild(cikti);'), c2 = YY.indexOf('kart.appendChild(uzP);'), d = YY.indexOf('kart.appendChild(ey);');
+  assert.ok(a < b && b < c2 && c2 < d);
+  for (const s of ["not_connected:T('Bağlı LinkedIn hesabı yok. Önce hesabını bağla.'", "duplicate:T('Bu metin bu hesapta zaten planlı ya da yayınlanmış.'",
+    "state:T('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.'", "network:T('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.'",
+    "plan_required:T('Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene.'", "size:T('Medya dosyası 25 MB sınırını aşıyor."]) assert.ok(YY.includes(s), s);
+});
+
+/* ---------------- C8-3: 25 MB ön uyarı ---------------- */
+test('C8-3: 25 MB üstü video/PDF otomatikte önceden söylenir; birincil etkin; yayında medya yüklenmez, yalnız metin gider', async () => {
+  const MB = 1048576;
+  const vaka = [
+    [{ id: 'ek-v', tur: 'video', ad: 'lansman.mp4', mime: 'video/mp4', boyut: 31 * MB }, 'Video 25 MB’tan büyük; otomatik paylaşımda yalnız metin gider. Kendin paylaşırsan video iner.',
+      'The video is larger than 25 MB; auto-post sends the text only. If you post yourself, the video downloads.'],
+    [{ id: 'ek-b', tur: 'belge', ad: 'rapor.pdf', mime: 'application/pdf', boyut: 26 * MB, sayfa: 40 }, 'PDF 25 MB’tan büyük; otomatik paylaşımda yalnız metin gider. Kendin paylaşırsan PDF iner.',
+      'The PDF is larger than 25 MB; auto-post sends the text only. If you post yourself, the PDF downloads.']
+  ];
+  for (const [ek, tr, enM] of vaka) {
+    for (const en of [false, true]) {
+      const t = kur({ en, ek });
+      await bekleN();
+      t.oto();
+      const med = t.kart.querySelector('p.li-yy-medya').textContent;
+      assert.equal(med, (en ? 'Posted automatically on your connected LinkedIn account. ' : 'Bağlı LinkedIn hesabında kendiliğinden yayınlanır. ') + (en ? enM : tr));
+      assert.equal(gb(t).getAttribute('aria-disabled'), null, 'birincil etkin');
+      assert.equal(t.kart.querySelector('p.li-yy-belge').hidden, true, 'gitmeyen belgenin başlığı gösterilmez');
+      gb(t).click(); await bekleN();
+      assert.equal(t.say('POST /publish/media'), 0, 'yükleme denenmez');
+      const g = t.govdeler.find(([y]) => y === '/publish/jobs')[1];
+      assert.equal(g.media_url, undefined); assert.equal(g.platform_opts, undefined);
+      assert.ok(cik(t).querySelector('div.li-yy-ozet'));
+      // kendin paylaşta dosya iner (hızlı cümlesi değişmez)
+      t.siraYap(1); t.hizli();
+      assert.ok(t.kart.querySelector('p.li-yy-medya').textContent.endsWith(ek.tur === 'video' ? (en ? ' The attached video downloads.' : ' Ekli video iner.') : (en ? ' The attached PDF document downloads.' : ' Ekli PDF belgesi iner.')));
+    }
+  }
+  // sınırda (tam 25 MB) ve karusel (PDF boyutu dönüşümden sonra belli) ön uyarı yok
+  for (const ek of [{ id: 'ek-v', tur: 'video', ad: 'a.mp4', mime: 'video/mp4', boyut: 25 * MB }, { id: 'ek-k', tur: 'karusel', ad: 'k', mime: 'image/png', sayfa: 5, boyut: 90 * MB }]) {
+    const t = kur({ ek });
+    await bekleN();
+    t.oto();
+    assert.ok(!/25 MB/.test(t.kart.textContent), ek.tur);
+  }
+  assert.match(govde(YY, 'function medyaDurum('), /if\(\(e\.tur==='video'\|\|e\.tur==='belge'\)&&Number\(e\.boyut\)>MEDYA_MAX\)return \{f:null,neden:'buyuk',e:e\};/);
+  assert.match(YY, /MEDYA_MAX=25\*1048576,/);
+  // gönderim sırasındaki 'size' dalı korunur (karusel PDF'i)
+  assert.match(govde(YY, 'function yukle('), /if\(b\.size>MEDYA_MAX\)return Promise\.reject\(\{kod:'size'\}\);/);
+});
+
+/* ---------------- C8-2: belge başlığı ---------------- */
+test('C8-2: PDF biçiminde belge başlığı salt okunur (metnin ilk satırı); metin değişince güncellenir; çoklu görselde ve kendin paylaşta yok', async () => {
+  for (const en of [false, true]) {
+    const t = kur({ en, ek: { id: 'ek-b', tur: 'belge', ad: 'ceyrek-raporu.pdf', mime: 'application/pdf', boyut: 1000, sayfa: 3 } });
+    await bekleN();
+    const bb = t.kart.querySelector('p.li-yy-belge');
+    assert.equal(bb.hidden, true, 'kendin paylaşta yok');
+    t.oto();
+    assert.equal(bb.hidden, false);
+    assert.equal(bb.tagName, 'P', 'salt okunur satır (girdi değil)');
+    assert.equal(bb.textContent, (en ? 'Document title (first line of the text): ' : 'Belge başlığı (metnin ilk satırı): ') + 'Geçen çeyrek 9 müşteri kaybettik.');
+    assert.equal(bb.querySelector('span.li-yy-belge-ad').textContent, 'Geçen çeyrek 9 müşteri kaybettik.');
+    // yeri: medya satırının hemen altı
+    const kids = t.kart.children;
+    assert.equal(kids.indexOf(bb), kids.indexOf(t.kart.querySelector('p.li-yy-medya')) + 1);
+    t.metinYap('  <Yeni>   başlık  \nikinci');
+    assert.equal(bb.querySelector('span.li-yy-belge-ad').textContent, 'Yeni başlık', 'belgeBaslik türetimi (< > atılır, boşluk sadeleşir)');
+    t.hizli();
+    assert.equal(bb.hidden, true);
+  }
+  // karusel: biçim seçimi görünürken seçimin içinde; Çoklu görselde gizli
+  const t = kur({ ek: { id: 'ek-k', tur: 'karusel', ad: 'k', mime: 'image/png', sayfa: 5, boyut: 1000 } });
+  await bekleN();
+  t.oto();
+  const bb = t.kart.querySelector('p.li-yy-belge'), bf = t.kart.querySelector('fieldset.li-yy-bicim');
+  assert.equal(bf.hidden, false);
+  assert.equal(bb.parentNode, bf);
+  assert.equal(bb.hidden, false);
+  t.sec('li-yy-b-coklu');
+  assert.equal(bb.hidden, true);
+  t.sec('li-yy-b-pdf');
+  assert.equal(bb.hidden, false);
+  // yükleme kapalıyken (yalnız metin) başlık yok
+  const t3 = kur({ liste: { ...LISTE_ACIK, media_upload: false }, ek: { id: 'ek-b', tur: 'belge', ad: 'a.pdf', mime: 'application/pdf', boyut: 1000 } });
+  await bekleN();
+  t3.oto();
+  assert.equal(t3.kart.querySelector('p.li-yy-belge').hidden, true);
+  // gönderilen başlık gösterilenle aynı türetim
+  assert.match(govde(YY, 'function belgeYaz('), /belgeBaslik\(k\.metin\(\),e\)/);
+  assert.match(govde(YY, 'function medyaHazirla('), /var bas=belgeBaslik\(metin,e\)/);
+  assert.ok(!YY.includes('Belge başlığı metnin ilk satırıdır.'), 'cümle tekrarı kalktı (başlık ayrı satırda)');
+});
+
+/* ---------------- CSS, değişmeyen, ?v ---------------- */
+test('CSS: özette seçimler gizli; sonuç kutusu kit ck-uyari; belge başlığı değeri --ink kalın; amber yok', () => {
+  const l6 = CSS.slice(CSS.indexOf('L6 · Otomatik paylaşım sonrası'));
+  const k = l6.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(k, /\.li-yayin\.li-yy--ozet :is\(\.li-yy-yol,\.li-yy-medya,\.li-yy-kilit,\.li-yy-zaman,\.li-yy-bicim,\.li-yy-belge,\.li-yy-hata,\.li-yy-uzun\)\{display:none\}/);
+  assert.match(k, /\.li-yayin \.li-yy-belge-ad\{color:var\(--ink\);font-weight:var\(--w-600\)\}/);
+  assert.ok(!/accent|brand|opacity|!important/.test(k));
+  assert.match(KURAL_CSS, /\.li-yayin \.li-yy-cikti:empty\{display:none\}/);
+  assert.ok(!/\.li-yy-cikti:focus/.test(KURAL_CSS), 'çıktı kutusu odak almaz');
+});
+
+test('Değişmeyen: publish.js cancel ucu ve sahiplik; duplicate koruması; istemcide satır içi stil / HTML dizesi yok', () => {
+  assert.match(PUB, /else if \(act === "cancel"\) \{/);
+  assert.match(PUB, /const job = await own\(c, id\);/);
+  assert.match(YY, /api\('POST','\/publish\/jobs\/'\+jid\+'\/cancel',\{\}\)/);
+  const kod = YY.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|style=/.test(kod));
+});
+
+test('L6 ?v: studyo-linkedin.css f26, -yayin.js f13 (TR + EN tek sürüm, eski sürüm yok)', () => {
+  for (const [ad, s] of [['TR', TR], ['EN', EN]]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f26'], ['studyo-linkedin-yayin.js', 'f13']]) {
+      const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
+      assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
+    }
+  }
+});
