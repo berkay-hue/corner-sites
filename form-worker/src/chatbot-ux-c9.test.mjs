@@ -125,10 +125,12 @@ test("A-03/1: kart sayfa başlığıyla aynı sol kenarda (margin-inline:0), sat
 });
 
 /* ---------- A-03/2 ---------- */
-test("A-03/2: ≤768'de Geri/İleri çubuğu alt sekme çubuğu + safe-area + çerez bandı üstüne yapışır, 44 px, kart kenarına uzanır", () => {
-  const m = medya("(max-width:768px)");
+test("A-03/2: ≤768'de Geri/İleri çubuğu alt sekme çubuğu + safe-area + çerez bandı üstüne yapışır, 44 px, kart kenarına uzanır; alçak ekranda (<500) akışta", () => {
+  const m = medya("(max-width:768px) and (min-height:500px)");
   assert.match(m, /\.cb-sihirbaz>\.cb-sih-alt\{position:sticky;bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\)\);z-index:var\(--ck-z-yapiskan\);margin:0 calc\(0px - var\(--cb-sih-p\)\) calc\(0px - var\(--cb-sih-p\)\);padding:var\(--s3\) var\(--cb-sih-p\);border-radius:0 0 var\(--ck-r-lg\) var\(--ck-r-lg\);background:var\(--surface\)\}/);
-  assert.match(m, /\.cb-sih-alt>\.btn\{min-height:var\(--dokunma\)\}/);
+  // 44 px düğme yatay telefonda da (yükseklik koşulu yok); yapışkanlık yalnız yükseklik ≥500'de
+  assert.match(medya("(max-width:768px)"), /^\.cb-sih-alt>\.btn\{min-height:var\(--dokunma\)\}/m);
+  assert.doesNotMatch(medya("(max-width:768px)"), /cb-sih-alt\{position:sticky|cb-sih-alt\)\{scroll-padding/);
   assert.match(medya("(max-width:560px)"), /\.cb-sih-alt>\[data-birincil\]\{flex:1 1 auto\}/);
   // geniş ekranda akışta (yapışkan değil)
   assert.match(KURAL, /\n\.cb-sih-alt\{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var\(--s2\);margin:0;padding-top:var\(--s4\);border-top:1px solid var\(--line\)\}/);
@@ -160,7 +162,7 @@ test("A-03/2: toast yapışkan sihirbaz çubuğunu sayar (İleri'yi örtmez); ed
 });
 
 test("A-03/2 (WCAG 2.4.11): ≤768'de odaklanan alan yapışkan çubuğun altında kalmaz; toast kuralı daha özgül kalır", () => {
-  assert.match(medya("(max-width:768px)"), /html:has\(\.cb-sihirbaz>\.cb-sih-alt\)\{scroll-padding-bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\) \+ var\(--dokunma\) \+ 2\*var\(--s3\) \+ 1px \+ var\(--s4\)\)\}/);
+  assert.match(medya("(max-width:768px) and (min-height:500px)"), /html:has\(\.cb-sihirbaz>\.cb-sih-alt\)\{scroll-padding-bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\) \+ var\(--dokunma\) \+ 2\*var\(--s3\) \+ 1px \+ var\(--s4\)\)\}/);
   assert.ok(KURAL.includes("html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis])){scroll-padding-bottom:"), "C6 toast payı yerinde");
 });
 
@@ -175,7 +177,7 @@ test("C4 notu: sihirbazda editörün kayıt çubuğu yok — ekranda tek yapış
 });
 
 /* ---------- A-03/6 ---------- */
-test("A-03/6: AI modunda önce Bilgi tabanı, sonra kapalı 'Yedek hazır cevaplar' (özet: seçili başlangıç); radyo grubunun adı gizli legend", () => {
+test("A-03/6: AI modunda önce Bilgi tabanı, sonra kapalı 'Yedek hazır cevaplar' (özet: seçili başlangıç); radyo grubunun adı gizli legend 'Başlangıç'", () => {
   for (const en of [false, true]) {
     const s = kur({ en }); s.sihirbaz(false); s.adAyarla("X"); s.kayit.mod.fn("ai"); s.ileri();
     const k = s.kutu();
@@ -190,7 +192,7 @@ test("A-03/6: AI modunda önce Bilgi tabanı, sonra kapalı 'Yedek hazır cevapl
     assert.equal(ozet.children[1].textContent, en ? "Start from a template" : "Hazır şablonla başla");
     assert.deepEqual(cocukSinif(yd), ["summary", "p.ipucu", "fieldset.secim-grup", "div.cb-paket-kap"]);
     const lg = yd.children[2].children[0];
-    assert.equal(lg.tagName, "legend"); assert.equal(lg.className, "sr"); assert.equal(lg.textContent, en ? "Backup quick replies" : "Yedek hazır cevaplar");
+    assert.equal(lg.tagName, "legend"); assert.equal(lg.className, "sr"); assert.equal(lg.textContent, en ? "Starting point" : "Başlangıç", "özet adı ikinci kez okunmaz");
     // seçim özeti günceller
     s.kayit.radyo.find((r) => r.deger === "bos").fn();
     assert.equal(ozet.children[1].textContent, en ? "Start empty" : "Boş başla");
@@ -257,18 +259,18 @@ test("A-08/2: durağan giriş metni S.igAcik yanlış dalı (TR/EN); JS Instagra
 
 test("A-08/2: 3. adım kanal notu — Instagram kapalıyken 'yakında', açıkken önceki metin (TR/EN)", () => {
   const not = (o) => { const s = kur(o); s.sihirbaz(false); s.adAyarla("X"); s.ileri(); s.ileri(); return s.kutu().sinif("cb-not")[0].textContent; };
-  assert.equal(not({}), "Instagram DM yakında. Açıldığında Kanallar sekmesinden bağlarsın.");
-  assert.equal(not({ en: true }), "Instagram DMs are coming soon. When they open, you can connect them from the Channels tab.");
+  assert.equal(not({}), "Instagram DM yakında. Açılınca Kanallar sekmesinden bağlayabilirsin.");
+  assert.equal(not({ en: true }), "Instagram DMs are coming soon. Once they’re available, connect them in the Channels tab.");
   assert.equal(not({ igAcik: true }), "Instagram DM bağlantısını bot oluştuktan sonra Kanallar sekmesinden açarsın.");
   assert.equal(not({ igAcik: true, en: true }), "You can turn on Instagram DMs from the Channels tab after the bot is created.");
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f31 ve chatbot.js f34 (C9 ile arttı), TR + EN aynı; eski sürüm kalmadı; paket p1 değişmedi", () => {
+test("?v: chatbot.css f32 ve chatbot.js f35 (C9 ile arttı), TR + EN aynı; eski sürüm kalmadı; paket p1 değişmedi", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f31"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f34"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f32"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f35"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p1"'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|30)"/.test(h) && !/chatbot\.js\?v=f(2\d|3[0-3])"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3[01])"/.test(h) && !/chatbot\.js\?v=f(2\d|3[0-4])"/.test(h));
   }
 });

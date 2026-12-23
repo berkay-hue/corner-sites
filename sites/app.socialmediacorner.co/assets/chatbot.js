@@ -467,7 +467,8 @@ window.smcBotBasla=function(api){
            C9 A-03/6: AI modunda önce Bilgi tabanı (AI'nın asıl kaynağı), yedek hazır cevaplar altta kapalı details içinde;
            özet satırı seçili başlangıcı gösterir. Hazır ve Karma modda sıra aynı */
         var ai=w.mod==='ai';
-        var sg=h('fieldset',{class:'secim-grup'},h('legend',{class:ai?'sr':null,text:ai?T('Yedek hazır cevaplar','Backup quick replies'):T('Başlangıç','Starting point')}));
+        /* AI modunda grup adı özet satırını ("Yedek hazır cevaplar") ikinci kez okutmaz: gizli legend "Başlangıç" */
+        var sg=h('fieldset',{class:'secim-grup'},h('legend',{class:ai?'sr':null,text:T('Başlangıç','Starting point')}));
         var ss=h('div',{class:'cb-kartlar'});
         var sec=[{d:'genel',ad:T('Hazır şablonla başla','Start from a template'),acik:T('Fiyatlar, Çalışma saatleri, İletişim, İade ve kargo için örnek cevaplar. Köşeli parantezli yerleri doldurursun.','Sample replies for Pricing, Opening hours, Contact, Returns & shipping. You fill in the bracketed parts.')},
          {d:'bos',ad:T('Boş başla','Start empty'),acik:T('Cevapları kendin yazarsın.','You write the replies yourself.')}];
@@ -512,7 +513,7 @@ window.smcBotBasla=function(api){
         kutu.appendChild(alanK.kok);
         /* C9 A-08/2 (K7): Instagram yakındayken not "açarsın" demez; açıkken metin aynı */
         kutu.appendChild(h('div',{class:'cb-not'},ikon('sohbet'),h('p',{text:S.igAcik?T('Instagram DM bağlantısını bot oluştuktan sonra Kanallar sekmesinden açarsın.','You can turn on Instagram DMs from the Channels tab after the bot is created.')
-          :T('Instagram DM yakında. Açıldığında Kanallar sekmesinden bağlarsın.','Instagram DMs are coming soon. When they open, you can connect them from the Channels tab.')})));
+          :T('Instagram DM yakında. Açılınca Kanallar sekmesinden bağlayabilirsin.','Instagram DMs are coming soon. Once they’re available, connect them in the Channels tab.')})));
       }
       /* C9 A-03/2: ≤768'de çubuk alt sekme çubuğunun (+ safe-area, çerez bandı) üstüne yapışır; Geri ikincil (çizgi), İleri tek birincil.
          Editörün kayıt çubuğu (.cb-alt-cubuk) sihirbazda yok: ekranda tek yapışkan alt çubuk kalır */

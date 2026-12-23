@@ -113,10 +113,11 @@
 .cb-sih-baslik{margin:0;font:var(--cb-fh2);color:var(--ink)}
 .cb-sih-alt{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);margin:0;padding-top:var(--s4);border-top:1px solid var(--line)}
 /* C9 A-03/2: ≤768'de Geri/İleri çubuğu alt sekme çubuğunun (+ safe-area + çerez bandı) üstüne yapışır; kartın iki kenarına ve dibine
-   uzanır (yüzey zemini, üst çizgi), düğmeler 44 px. Editörün kayıt çubuğu (.cb-alt-cubuk, C4 ≤430 kuralı) sihirbazda çizilmez: tek yapışkan çubuk */
-@media (max-width:768px){
+   uzanır (yüzey zemini, üst çizgi), düğmeler 44 px. Editörün kayıt çubuğu (.cb-alt-cubuk, C4 ≤430 kuralı) sihirbazda çizilmez: tek yapışkan çubuk.
+   Alçak ekranda (yatay telefon, yükseklik <500) üst bar + alt sekme çubuğu + yapışkan çubuk içeriğe ~190 px bırakırdı: orada çubuk akışta kalır */
+@media (max-width:768px){.cb-sih-alt>.btn{min-height:var(--dokunma)}}
+@media (max-width:768px) and (min-height:500px){
   .cb-sihirbaz>.cb-sih-alt{position:sticky;bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px));z-index:var(--ck-z-yapiskan);margin:0 calc(0px - var(--cb-sih-p)) calc(0px - var(--cb-sih-p));padding:var(--s3) var(--cb-sih-p);border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg);background:var(--surface)}
-  .cb-sih-alt>.btn{min-height:var(--dokunma)}
   /* WCAG 2.4.11: Tab ile odaklanan alan yapışkan çubuğun (44 px düğme + 2×12 px + 1 px çizgi) altında kalmaz; kabuk payının üstüne eklenir.
      Toast açıkken C6 kuralı (html:has(#cb-kok):has(.ck-toast…)) daha özgül; --cb-alt-ust ile bu çubuğu zaten sayar */
   html:has(.cb-sihirbaz>.cb-sih-alt){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--dokunma) + 2*var(--s3) + 1px + var(--s4))}
