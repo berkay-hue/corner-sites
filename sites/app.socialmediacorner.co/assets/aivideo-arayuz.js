@@ -701,7 +701,7 @@
     return k;
   }
   /* AX15 (A-5): projeGit({EN, n, ac}) → { kok: button.btn.btn-metin.av-projeler-git, say(n) }: textarea'nın üstünde "Projeler (n)" (› CSS'te,
-     ekran okuyucuya okunmaz). Yalnız cihazda kayıt varken görünür (n > 0); ac() Projeler ekranını açar ("Taslak aç" ile aynı yer). */
+     ekran okuyucuya okunmaz). Yalnız cihazda kayıt varken görünür (n > 0); ac() Projeler ekranını açar ("Proje aç" ile aynı yer). */
   function projeGit(o) {
     const EN = !!o.EN, b = el('button', 'btn btn-metin av-projeler-git'); b.type = 'button';
     b.addEventListener('click', () => { if (o.ac) o.ac(); });
@@ -901,6 +901,12 @@
       k.appendChild(dur); k.appendChild(bosK); k.appendChild(ul); k.appendChild(daha);
       let imlec = null, yuk = false, n = 0;
       function bosYaz() { dur.hidden = true; dur.textContent = ''; bosK.hidden = !!n; }
+      /* AX16 inceleme 5: kaldırılan satırdaki odak BODY'ye düşmez: sonraki (yoksa önceki) görünür satırın ilk düğmesi; liste boşsa kartın h2'si (Tüm projeler'deki silme ile aynı) */
+      function odakSonra(li) {
+        const yan = y => { let s = li[y]; while (s && s.hidden) s = s[y]; return s; }, s = yan('nextElementSibling') || yan('previousElementSibling');
+        const b = s && s.querySelector('.btn:not([disabled])'), bl = !b && typeof k.closest === 'function' ? k.closest('section') : null, h = b || (bl && bl.querySelector('h2'));
+        if (h && typeof h.focus === 'function') h.focus();
+      }
       function satir(x) {
         if (!x || typeof x.proje_id !== 'string' || !PROJE.test(x.proje_id) || typeof p.satir !== 'function') return null;
         const yerel = !!(typeof p.yerel === 'function' && p.yerel(x.proje_id)), gl = yerel && typeof p.gelistir === 'function', bz = typeof p.benzer === 'function';
@@ -918,7 +924,8 @@
         kal.addEventListener('click', () => {
           if (kal.disabled) return; kal.disabled = true;
           iste({ mod: 'begen', proje_id: x.proje_id, begen: false }).then(() => {
-            li.hidden = true; n = Math.max(0, n - 1); bosYaz(); duyur(T('Beğeni kaldırıldı: ', 'Like removed: ') + ad);
+            const ak = D.activeElement, od = !ak || ak === D.body || (typeof li.contains === 'function' && li.contains(ak));
+            li.hidden = true; n = Math.max(0, n - 1); bosYaz(); if (od) odakSonra(li); duyur(T('Beğeni kaldırıldı: ', 'Like removed: ') + ad);
             if (typeof p.kaldirildi === 'function') p.kaldirildi(x.proje_id);
           }, r => { kal.disabled = false; duyur(T('Beğeni kaldırılamadı. ', 'Could not remove the like. ') + hataMetni(r)); });
         });

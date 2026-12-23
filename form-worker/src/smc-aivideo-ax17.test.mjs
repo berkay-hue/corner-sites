@@ -9,7 +9,7 @@
 // - A 1.1 + C02-1: oturum varken derin bağlantı ya da Viral Pro ipucu (smc-viralpro + smc-aivideo; inceleme: bayat smc-viralpro tek başına
 //   yetmez) varsa AI Video iskeleti (aivideo.js iskelet) şeridin hemen ardına etiketsiz şerit yeri (.av-isk-serit: iki .av-isk-sekme) koyar; Viral Pro beklemesinin payı smc-aivideo-sekme.test.mjs'te.
 //   Satır kökün dışında (kök kaymaz); görünürlüğü aivideo.css :has kuralı (şerit gizli + iskelet/bekleme görünür) belirler.
-// ?v: hak-cip.js f27, studyo.css f32, aivideo.js f83, aivideo.css f64, aivideo-vp-kapi.js p33 (TR + EN, tüm sayfalar).
+// ?v: hak-cip.js f27, studyo.css f32, aivideo.js f83→f84, aivideo.css f64→f65 (AX16 üstüne), aivideo-vp-kapi.js p33 (TR + EN, tüm sayfalar).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -229,8 +229,9 @@ test("A 1.1 aivideo.js iskelet: oturum + derin bağlantı ya da ipucu (iki anaht
 test("A 1.1 + C02-1 aivideo.css AX17: şerit yeri ölçüsü şeridin kendisi; yalnız şerit gizli + iskelet/bekleme görünürken; panel dolgusu Pro stiliyle eş", () => {
   const i = AVCSS.indexOf("/* ---------- AX17 (YOL av2ux A 1.1 + C02-1)");
   assert.ok(i > 0);
-  const b = AVCSS.slice(i);
-  assert.ok(!/\n\/\* ---------- /.test(b.slice(10)), "dosya sonunda");
+  /* AX16 (rebase): AX16 bölümleri bu bölümün ardından gelir; bölüm bir sonraki başlığa kadar okunur, sonrakiler şerit yerini ezmez */
+  const s0 = AVCSS.slice(i), j = s0.indexOf("\n/* ---------- ", 10), b = j < 0 ? s0 : s0.slice(0, j);
+  assert.ok(!/\.av-isk-(serit|sekme)|#avp-panel/.test(j < 0 ? "" : s0.slice(j)), "sonraki bölümler şerit yerini ezmez");
   assert.ok(b.includes(".av-isk-serit{display:none;gap:var(--ck-s24);max-width:var(--olcu);height:calc(var(--ck-s8) * 2 + var(--ck-s2) + var(--ck-lh-14) * 2 + 3px);margin-bottom:var(--g2);padding:var(--ck-s8) var(--ck-s12);border-bottom:thin solid var(--line)}"));
   assert.ok(b.includes('#icerik:has(>#aivideo-kok[data-durum="bekle"]:not([hidden]),>#avp-panel:not([hidden])>[data-vp-yukle])>.av-serit[hidden]+.av-isk-serit{display:flex}'));
   assert.ok(b.includes(".av-isk-sekme{flex:0 1 8rem;min-width:0;height:calc(var(--ck-lh-14) * 2 + var(--ck-s2))}") && b.includes("@media (max-width:560px){.av-isk-sekme{flex:1 1 0}}"), "iki sekme biçimi");
@@ -240,8 +241,8 @@ test("A 1.1 + C02-1 aivideo.css AX17: şerit yeri ölçüsü şeridin kendisi; y
   assert.equal(/amber|brand|accent|#[0-9a-fA-F]{3,8}\b/i.test(b.replace(/\/\*[^]*?\*\//g, "")), false, "amber/ham renk yok");
 });
 
-test("?v: hak-cip.js f27, studyo.css f32 tüm sayfalarda; aivideo.js f83, aivideo.css f64, aivideo-vp-kapi.js p33 TR + EN; eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f27", "f26", "f25"], "studyo.css": ["f32", "f31", "f30"], "aivideo.js": ["f83", "f82", "f81"], "aivideo.css": ["f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p33", "p32", "p31"] };
+test("?v: hak-cip.js f27, studyo.css f32 tüm sayfalarda; aivideo.js f84, aivideo.css f65, aivideo-vp-kapi.js p33 TR + EN; eski sürüm yok", () => {
+  const V = { "hak-cip.js": ["f27", "f26", "f25"], "studyo.css": ["f32", "f31", "f30"], "aivideo.js": ["f84", "f83", "f82", "f81"], "aivideo.css": ["f65", "f64", "f63", "f62"], "aivideo-vp-kapi.js": ["p33", "p32", "p31"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

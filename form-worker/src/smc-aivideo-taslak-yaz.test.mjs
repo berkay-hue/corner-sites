@@ -1,4 +1,4 @@
-// SMC E3' (21.12, UX-PLAN §2.1 + §4.3): AI Video taslak güvenliği (assets/aivideo-taslak-yaz.js?v=f4).
+// SMC E3' (21.12, UX-PLAN §2.1 + §4.3): AI Video taslak güvenliği (assets/aivideo-taslak-yaz.js?v=f5).
 // - 10/10 sınırı: kendi taslağı 10 iken YENİ id yazılmaz ({ok:false,dolu:true}); aynı id üzerine yazma serbest;
 //   başka sahibin kayıtları (hesap değişimi) aynı işlemde silinir; kendi taslakları hiçbir zaman kendiliğinden silinmez.
 //   Karşılaştırılan sahip çağırandan (güncel sahip()) gelir; eski hesabın bekleyen kaydı güncel hesabın taslaklarını silemez.
@@ -296,7 +296,7 @@ test('geriBildirim: ck.toast basari + "Geri al" + odakGeri; sure verilmez (kit: 
 });
 
 test('kaynak: modül ağ isteği ve HTML dizesi kullanmaz; başlık ?v=f2', () => {
-  assert.match(SRC, /^\/\* aivideo-taslak-yaz\.js\?v=f4 /);
+  assert.match(SRC, /^\/\* aivideo-taslak-yaz\.js\?v=f5 /);
   assert.doesNotMatch(SRC, /\bfetch\s*\(|XMLHttpRequest|innerHTML|insertAdjacentHTML/);
 });
 
@@ -331,9 +331,9 @@ test('aivideo.js f39: sessiz kırpma yok; yeni üretim yollarında ön kontrol; 
 test('?v pinleri: TR/EN ai-video.html taslak-yaz f2 → aivideo f39', () => {
   for (const s of ['ai-video.html', 'en/ai-video.html']) {
     const h = oku(s);
-    const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f4" defer></script>');
-    const b = h.indexOf('<script src="/assets/aivideo.js?v=f83" defer></script>');
-    const e = h.indexOf('/assets/aivideo-editore.js?v=f4');
+    const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>');
+    const b = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
+    const e = h.indexOf('/assets/aivideo-editore.js?v=f5');
     assert.ok(a > 0 && b > a && e > 0 && e < a, s + ': editore → taslak-yaz → aivideo');
     assert.doesNotMatch(h, /aivideo\.js\?v=f37/);
   }

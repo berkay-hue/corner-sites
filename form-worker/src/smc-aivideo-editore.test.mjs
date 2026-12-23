@@ -1,4 +1,4 @@
-// SMC E1r (21.12, UX-PLAN §10.1 m4): AI Video → Editör aktarımı ("Editör’de düzenle", assets/aivideo-editore.js?v=f4; UX bölüm 12'de f2).
+// SMC E1r (21.12, UX-PLAN §10.1 m4): AI Video → Editör aktarımı ("Editör’de düzenle", assets/aivideo-editore.js?v=f5; UX bölüm 12'de f2).
 // - editorJson: sahne sırası (her sahne videonun kendi aralığı, ayrı klip), süre, oran (4:5 dahil), sahne yazısı etiket;
 //   kısa video kırpma, 0.1 sn altı sahne birleştirme, 200 klip tavanı, geçersiz girdi null; 64 KB sınırında etiketler düşer.
 // - Çıktı sunucu projeDogrula'dan (editor.js) geçer; 4:5 sunucuda da kabul (EDITOR_ORAN; form-worker yayını gerekir).
@@ -166,15 +166,15 @@ test('kilit: Pro rozetli bağlantı fiyat sayfasına (#pl-pro), plan hatasında 
 test('sayfa: ai-video.html TR/EN editore f1 aivideo.js f39\'den önce; aivideo.js EDA bağlı; aivideo.css av-ed stilleri; editor.html 4:5', () => {
   for (const ad of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(ad);
-    assert.equal(H.split('<script src="/assets/aivideo-editore.js?v=f4" defer></script>').length - 1, 1, ad);
-    assert.ok(H.indexOf('aivideo-editore.js?v=f4') < H.indexOf('/assets/aivideo.js?v=f83'), ad + ': sıra');
+    assert.equal(H.split('<script src="/assets/aivideo-editore.js?v=f5" defer></script>').length - 1, 1, ad);
+    assert.ok(H.indexOf('aivideo-editore.js?v=f5') < H.indexOf('/assets/aivideo.js?v=f84'), ad + ': sıra');
   }
   const AV = oku('assets/aivideo.js');
   assert.ok(AV.includes('var EDA=w.SmcAvEditore&&w.SmcAvEditore.kur?w.SmcAvEditore.kur({EN:EN,yer:edY,film:'));
   assert.ok(AV.includes('if(EDA)EDA.sonuc(r,anl)') && AV.includes('if(EDA)EDA.vazgec()') && AV.includes('if(EDA)EDA.birak()'));
   const CSS = oku('assets/aivideo.css');
   for (const k of ['.av-ed{', '.av-ed-kilit{', '.av-ed-durum{', '.av-ed-liste{']) assert.ok(CSS.includes(k), k);
-  assert.ok(SRC.startsWith('/* aivideo-editore.js?v=f4'));
+  assert.ok(SRC.startsWith('/* aivideo-editore.js?v=f5'));
   const CZ = oku('assets/editor-cizelge.js');
   assert.ok(CZ.includes("ORAN:['9:16','4:5','1:1','16:9']") && CZ.includes("oran==='4:5'?{w:n,h:cift(n*5/4)}"), 'Editör 4:5 projeyi açar ve önizler');
   assert.ok(oku('editor.html').includes('9:16, 4:5, 1:1 ya da 16:9') && oku('en/editor.html').includes('4:5'));

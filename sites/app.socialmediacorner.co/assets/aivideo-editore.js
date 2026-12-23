@@ -1,4 +1,4 @@
-/* aivideo-editore.js?v=f4 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
+/* aivideo-editore.js?v=f5 — E1r (UX-PLAN §10.1 m4): AI Video → Editör aktarımı, "Editör’de düzenle" (window.SmcAvEditore).
    UX bölüm 12 (DIS D09-2/3): ürün adları özel ad, TR ekler tipografik kesme işaretiyle tek kuralda (Editör’de, Editör’e, Kütüphane’ye);
    proje belgesine kaynak işareti (kaynak:'aivideo'; Editör listesinde "AI Video’dan aktarıldı" rozeti E7 editor.js'te bundan okunur).
    Pencere birincili mürekkep ck-btn--birincil KALIR (amber yalnız sayfanın tek data-ck-birincil'inde; avux/edux ayıklandı).

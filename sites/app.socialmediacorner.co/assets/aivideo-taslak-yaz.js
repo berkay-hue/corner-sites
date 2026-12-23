@@ -1,4 +1,4 @@
-/* aivideo-taslak-yaz.js?v=f4 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-yaz.js?v=f5 — E3' AI Video taslak güvenliği (UX-PLAN §4.3, §2.1). aivideo.js'ten ÖNCE yüklenir.
    AX16 (A 11.3): kullanıcıya görünen metinde nesnenin adı "proje" ("10/10 AI Video projesi", "Bir proje sil", "Proje silindi."); kod adları (taslak) aynı.
    - kaydet: tek readwrite işlemde (sekmeler arası yarış yok) başka sahibin kayıtlarını siler (hesap değişimi temizliği korunur);
      kendi taslak sayısı SAKLA'ya (10) ulaştıysa YENİ id yazılmaz → {ok:false,dolu:true}. Aynı id üzerine yazma her zaman serbest.

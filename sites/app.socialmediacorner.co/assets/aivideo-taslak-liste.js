@@ -1,4 +1,4 @@
-/* aivideo-taslak-liste.js?v=f3 — AI Video "Projeler" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15; AX16 A 11.1–11.4). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-liste.js?v=f4 — AI Video "Projeler" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15; AX16 A 11.1–11.4). aivideo.js'ten ÖNCE yüklenir.
    Davranış (açma, silme + Geri al, 10/10 sınırı) aivideo.js ve aivideo-taslak-yaz.js'te kalır; bu dosya yalnız DOM kurar:
    - AX16 (A 11.3, ortak dil §2.9): nesnenin adı "proje" ("Projeler", "1 / 10 proje"); "taslak" yalnız kayıt durumunda (aivideo-taslak-db).
    - ust(): saklama cümlesi (O15, tek cümle) + "n / 10 proje" sayacı (ck-rozet; 10/10'da --uyari ve "bir proje sil" uyarısı).
@@ -15,7 +15,8 @@
      ("n sahne · süre · oran · tarih") + isteğe bağlı not. Birincil düğme görsel olarak öne çıkan ama amber olmayan düğme (çok satırda
      birden fazla amber olmasın). Tüm projeler: "Aç" + satırın tamamı Aç'ın tıklama alanı (CSS ::after), "Sil" hayalet.
      Beğendiklerim (o.ac = {metin, sinif}, o.tumSatir === false): birincil "Benzerini yap · N kredi" (yalnız düğme tıklanır), o.ek ikincil
-     düğmeler hayalet ("Beğeniyi kaldır"). Olay bağlamak çağırana kalır.
+     düğmeler hayalet ("Beğeniyi kaldır"). Hayalet düğmeler (ek + Sil) .av-proje-ikincil grubunda. Görsel dil rozeti kendi boyunda (sütunu
+     doldurmaz). Olay bağlamak çağırana kalır.
    DOM yalnız createElement/textContent/setAttribute; renk yalnız --avp-r özel özelliğiyle (setProperty). Ağ yok. */
 (function (kok, fab) {
   var m = fab(kok);
@@ -120,10 +121,13 @@
         li.appendChild(bi);
         var A = s.ac && typeof s.ac.metin === 'string' ? s.ac : null, ac = null;
         if (s.ac !== false) { ac = dugme(A ? A.metin : Y.ac, 'btn-cizgi btn-kucuk av-proje-ac' + (A && A.sinif ? ' ' + A.sinif : '')); ac.setAttribute('aria-label', (A ? (A.etiket || A.metin) + ': ' : Y.acE) + ad); ey.appendChild(ac); }
+        /* hayalet ikinciller tek grupta (inceleme 4): Beğendiklerim'de birincilin altında kendi satırları, ilk yazı birincilin sol kenarıyla hizalı */
+        var ik = el('div', 'av-proje-ikincil');
         var ek = (Array.isArray(s.ek) ? s.ek : []).filter(function (x) { return x && typeof x.metin === 'string'; }).map(function (x) {
-          var b = dugme(x.metin, 'btn-hafif btn-kucuk av-proje-ek' + (x.sinif ? ' ' + x.sinif : '')); b.setAttribute('aria-label', (x.etiket || x.metin) + ': ' + ad); ey.appendChild(b); return b;
+          var b = dugme(x.metin, 'btn-hafif btn-kucuk av-proje-ek' + (x.sinif ? ' ' + x.sinif : '')); b.setAttribute('aria-label', (x.etiket || x.metin) + ': ' + ad); ik.appendChild(b); return b;
         });
-        var sil = null; if (s.sil) { sil = dugme(Y.sil, 'btn-hafif btn-kucuk av-proje-sil'); sil.setAttribute('aria-label', Y.silE + ad); ey.appendChild(sil); }
+        var sil = null; if (s.sil) { sil = dugme(Y.sil, 'btn-hafif btn-kucuk av-proje-sil'); sil.setAttribute('aria-label', Y.silE + ad); ik.appendChild(sil); }
+        if (ik.children.length) ey.appendChild(ik);
         li.appendChild(ey);
         return { li: li, ac: ac, sil: sil, ek: ek };
       }

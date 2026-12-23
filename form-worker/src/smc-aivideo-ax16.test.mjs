@@ -6,7 +6,8 @@
 //            (N aivideo_kredi.benzer, sunucudan aynen), "Beğeniyi kaldır" hayalet; sayaç yalnız Tüm projeler panelinde.
 //   A 11.4 — alttaki "Geri" kalktı; kartın üstünde "‹ Yeni video" (kit §4.2 "‹ Üst"; ‹ CSS'te, okunmaz).
 //   Değişmeyen: 10 proje sınırı, IndexedDB şeması (depo 'taslak'), küçük resim kaynağı (palet), ?taslak/?draft bağlantıları.
-// aivideo.js f82, aivideo-arayuz.js f29, aivideo-taslak-liste.js f3, aivideo-taslak-yaz.js f4, aivideo-editore.js f4, aivideo.css f63.
+// İnceleme: #1 rozet kendi boyunda, #2 ≤560'ta üç satır başlık, #4 hayalet ikinciller tek grupta ve hizalı, #5 Beğeniyi kaldır sonrası odak, #6 ölü kurallar.
+// aivideo.js f84, aivideo-arayuz.js f30, aivideo-taslak-liste.js f4, aivideo-taslak-yaz.js f5, aivideo-editore.js f5, aivideo.css f65.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,6 +31,12 @@ class Dugum {
   hepsi(f, o = []) { this.children.forEach((c) => { if (f(c)) o.push(c); c.hepsi(f, o); }); return o; }
   get isConnected() { return true; }
   focus() { d.activeElement = this; }
+  contains(x) { return x === this || this.hepsi(() => true).includes(x); }
+  get nextElementSibling() { const p = this.parentNode; return (p && p.children[p.children.indexOf(this) + 1]) || null; }
+  get previousElementSibling() { const p = this.parentNode; return (p && p.children[p.children.indexOf(this) - 1]) || null; }
+  /* yalnız bu dosyadaki iki seçici: '.btn:not([disabled])' ve 'h2' */
+  querySelector(sel) { return this.hepsi((x) => (sel === 'h2' ? x.tagName === 'H2' : (' ' + x.className + ' ').includes(' btn ') && !x.disabled))[0] || null; }
+  closest(sel) { let x = this; while (x && x.tagName !== sel.toUpperCase()) x = x.parentNode; return x || null; }
 }
 const d = { activeElement: null, createElement: (ad) => new Dugum(ad), createElementNS: (_ns, ad) => new Dugum(ad) };
 globalThis.document = d;
@@ -150,7 +157,11 @@ test('A 11.2: Beğendiklerim satırı Tüm projeler ile aynı bileşen; birincil
   assert.equal(sinifli(yr, 'ipucu')[0].textContent, 'Kinetik yazı'); assert.equal(sinifli(yr, 'av-yok').length, 0);
   assert.match(sinifli(uz, 'av-yok')[0].textContent, /^Bu cihazda kayıtlı değil\./);
   /* eylemler: birincil öne çıkan çizgili (amber değil, data-birincil yok), ikinciller hayalet; sıra Benzerini yap → Geliştir → Beğeniyi kaldır */
-  const ey = (li) => li.children[2].children.map((b) => [b.textContent, b.className]);
+  /* hayalet ikinciller tek grupta (AX16 inceleme 4): eylem = birincil + .av-proje-ikincil */
+  assert.deepEqual(yr.children[2].children.map((x) => x.className.split(' ').pop()), ['av-benzer-ac', 'av-proje-ikincil']);
+  assert.equal(tum.children[2].children[1].className, 'av-proje-ikincil'); assert.equal(tum.children[2].children[1].children[0].className, 'btn btn-hafif btn-kucuk av-proje-sil');
+  const duz = (e) => e.children.flatMap((b) => (b.className === 'av-proje-ikincil' ? b.children : [b]));
+  const ey = (li) => duz(li.children[2]).map((b) => [b.textContent, b.className]);
   assert.deepEqual(ey(yr), [['Benzerini yap · 30 kredi', 'btn btn-cizgi btn-kucuk av-proje-ac av-benzer-ac'], ['Geliştir · 20 kredi', 'btn btn-hafif btn-kucuk av-proje-ek av-gelistir-ac'], ['Beğeniyi kaldır', 'btn btn-hafif btn-kucuk av-proje-ek av-begeni-kaldir']]);
   assert.deepEqual(ey(uz), [['Benzerini yap · 30 kredi', 'btn btn-cizgi btn-kucuk av-proje-ac av-benzer-ac'], ['Beğeniyi kaldır', 'btn btn-hafif btn-kucuk av-proje-ek av-begeni-kaldir']]);
   assert.ok([yr, uz].every((li) => li.hepsi((x) => x.hasAttribute('data-birincil') || x.hasAttribute('data-ck-birincil')).length === 0), 'satırda amber yok');
@@ -164,7 +175,7 @@ test('A 11.2: Beğendiklerim satırı Tüm projeler ile aynı bileşen; birincil
   /* kredi rakamı koddan değil, aivideo_kredi'den: fiyat bilinmiyorsa yalnız ad */
   const V2 = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true, liste: [{ proje_id: 'uzakProje0000002', baslik: 'Far' }], sonraki: null }), duyur: () => {}, fiyat: () => null, kap: d.createElement('body') });
   const bl2 = V2.liste({ satir: TLM.kur({ d, EN: true, PL }).satir, yerel: () => false, benzer: () => {} }); await bl2.yukle(false);
-  assert.deepEqual(sinifli(bl2.kok, 'av-begeni')[0].children[2].children.map((b) => b.textContent), ['Make one like this', 'Remove like']);
+  assert.deepEqual(duz(sinifli(bl2.kok, 'av-begeni')[0].children[2]).map((b) => b.textContent), ['Make one like this', 'Remove like']);
   assert.ok(!/Benzerini yap · 30|30 kredi/.test(ARS), 'sabit fiyat yazılmaz');
 });
 
@@ -182,7 +193,7 @@ test('A 11.2 bağlama: sayaç ve saklama cümlesi Tüm projeler panelinde (Beğe
   assert.match(AX, /\.av-proje>\.av-proje-kucuk\{grid-row:1\/span 2\}/);
   assert.match(AX, /\.av-taslaklar \.av-proje \.btn\{min-height:var\(--kontrol\)\}/);
   assert.match(AX, /\.av-proje:not\(\.av-proje-isk\) \.av-proje-kucuk:empty\{border-style:dashed;background:var\(--bg\)\}/);
-  assert.doesNotMatch(AX.replace(/\/\*[\s\S]*?\*\//g, '').replace('- 1px)', ')'), /#[0-9a-f]{3,6}\b|\d+px/i, 'yalnız token (kenar payı 1px hariç, AX15 Projeler ile aynı hiza)');
+  assert.doesNotMatch(AX.replace(/\/\*[\s\S]*?\*\//g, '').replaceAll('- 1px)', ')').replace('@media (max-width:560px)', ''), /#[0-9a-f]{3,6}\b|\d+px/i, 'yalnız token (kenar payı 1px ve kırılım hariç)');
 });
 
 test('A 11.4: alttaki Geri kalktı; kartın üstünde "‹ Yeni video" (btn-metin, ‹ okunmaz), brifi koruyarak forma döner', () => {
@@ -200,18 +211,51 @@ test('A 11.4: alttaki Geri kalktı; kartın üstünde "‹ Yeni video" (btn-meti
   assert.ok(TLS.includes('geriGit: function (fn)'));
 });
 
-test('?v: aivideo.js f82, aivideo-arayuz.js f29, aivideo-taslak-liste.js f3, aivideo-taslak-yaz.js f4, aivideo-editore.js f4, aivideo.css f63 (TR + EN); eski yok', () => {
-  const Y = [['aivideo.js', 'f82', 'f81'], ['aivideo-arayuz.js', 'f29', 'f28'], ['aivideo-taslak-liste.js', 'f3', 'f2'], ['aivideo-taslak-yaz.js', 'f4', 'f3'], ['aivideo-editore.js', 'f4', 'f3'], ['aivideo.css', 'f63', 'f62']];
+test('?v: aivideo.js f84, aivideo-arayuz.js f30, aivideo-taslak-liste.js f4, aivideo-taslak-yaz.js f5, aivideo-editore.js f5, aivideo.css f65 (TR + EN); eski (main ve ara sürüm) yok', () => {
+  const Y = [['aivideo.js', 'f84', 'f81', 'f82', 'f83'], ['aivideo-arayuz.js', 'f30', 'f28', 'f29'], ['aivideo-taslak-liste.js', 'f4', 'f2', 'f3'], ['aivideo-taslak-yaz.js', 'f5', 'f3', 'f4'], ['aivideo-editore.js', 'f5', 'f3', 'f4'], ['aivideo.css', 'f65', 'f62', 'f63', 'f64']];
   for (const [ad, H] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const [f, yeni, eski] of Y) {
+    for (const [f, yeni, ...eski] of Y) {
       assert.equal(H.split('/assets/' + f + '?v=' + yeni + '"').length - 1, 1, ad + ' ' + f + ' ' + yeni);
-      assert.ok(!H.includes('/assets/' + f + '?v=' + eski + '"'), ad + ' eski ' + f + ' ' + eski);
+      for (const e of eski) assert.ok(!H.includes('/assets/' + f + '?v=' + e + '"'), ad + ' eski ' + f + ' ' + e);
     }
   }
-  assert.ok(TLS.startsWith('/* aivideo-taslak-liste.js?v=f3 ') && oku('assets/aivideo-taslak-yaz.js').startsWith('/* aivideo-taslak-yaz.js?v=f4 ') && oku('assets/aivideo-editore.js').startsWith('/* aivideo-editore.js?v=f4 '));
+  assert.ok(TLS.startsWith('/* aivideo-taslak-liste.js?v=f4 ') && oku('assets/aivideo-taslak-yaz.js').startsWith('/* aivideo-taslak-yaz.js?v=f5 ') && oku('assets/aivideo-editore.js').startsWith('/* aivideo-editore.js?v=f5 '));
   const HY = readFileSync(new URL('./hak-yonetici-istemci.test.mjs', import.meta.url), 'utf8');
-  assert.ok(HY.includes('"aivideo.js": ["f82", "f81"]'), 'hak-yonetici V tablosu');
+  assert.ok(HY.includes('"aivideo.js": ["f84", "f83"]'), 'hak-yonetici V tablosu');
   const DK = readFileSync(new URL('./studyo-deneme-kilit.test.mjs', import.meta.url), 'utf8');
   for (const [f, yeni] of Y) assert.ok(DK.includes('"' + f + '": "' + yeni + '"'), 'deneme-kilit V ' + f);
   assert.ok(JS.split('\n').length <= 889, 'aivideo.js satır bütçesi');
+});
+
+test('AX16 inceleme 1, 2, 4, 6: rozet kendi boyunda; ≤560 üç satır başlık; hayalet ikinciller hizalı grup; ölü kurallar kalktı', () => {
+  assert.match(AX, /\.av-taslak-bilgi>\.av-gd-rozet\{justify-self:start\}/, 'rozet bilgi sütununu doldurmaz');
+  assert.match(AX, /@media \(max-width:560px\)\{\.av-taslak-ad\{-webkit-line-clamp:3;line-clamp:3\}\}/, 'dar ekranda 80 karakterlik ad sözcük ortasında kesilmez');
+  assert.match(AX, /\.av-proje--tiksiz \.av-proje-ikincil\{flex:1 1 100%\}/);
+  assert.match(AX, /\.av-proje--tiksiz \.av-proje-ikincil>\.btn:first-child\{margin-inline-start:calc\(0% - var\(--s2b\) - 1px\)\}/, 'hayalet yazısı birincilin sol kenarıyla hizalı');
+  assert.ok(!CSS.includes('.av-begeni-alt') && !CSS.includes('.av-begeniler .btn'), 'kullanılmayan ve ezilen kurallar yok');
+  assert.ok(!ARS.includes('"Taslak aç"'));
+});
+
+test('AX16 inceleme 5: Beğeniyi kaldır sonrası odak sonraki (yoksa önceki) satırın ilk düğmesine, liste boşalınca kartın h2\'sine', async () => {
+  const { V, TL } = begeniKur([{ ok: true, liste: [
+    { proje_id: 'birinciProje0001', baslik: 'Bir' }, { proje_id: 'ikinciProje00002', baslik: 'İki' }, { proje_id: 'ucuncuProje00003', baslik: 'Üç' },
+  ], sonraki: null }, { ok: true }, { ok: true }, { ok: true }]);
+  const bl = V.liste({ satir: TL.satir, yerel: () => false, benzer: () => {} });
+  const sec = d.createElement('section'), h2 = d.createElement('h2'); sec.appendChild(h2); sec.appendChild(bl.kok);
+  await bl.yukle(false);
+  const [a, b, c] = sinifli(bl.kok, 'av-begeni'), kal = (li) => sinifli(li, 'av-begeni-kaldir')[0];
+  kal(b).focus(); kal(b).click(); await bekle(); await bekle();
+  assert.equal(b.hidden, true); assert.equal(d.activeElement, sinifli(c, 'av-benzer-ac')[0], 'sonraki satırın birincili');
+  kal(c).focus(); kal(c).click(); await bekle(); await bekle();
+  assert.equal(d.activeElement, sinifli(a, 'av-benzer-ac')[0], 'sonda: önceki görünür satır (gizli satır atlanır)');
+  const dis = d.createElement('button'); dis.focus(); kal(a).click(); await bekle(); await bekle();
+  assert.equal(d.activeElement, dis, 'odak başka yerdeyse dokunulmaz');
+  assert.equal(a.hidden, true);
+  /* liste boşalırken odak satırdaysa kartın h2'si */
+  const k2 = begeniKur([{ ok: true, liste: [{ proje_id: 'tekProje00000001', baslik: 'Tek' }], sonraki: null }, { ok: true }]);
+  const bl2 = k2.V.liste({ satir: k2.TL.satir, yerel: () => false, benzer: () => {} });
+  const sec2 = d.createElement('section'), h22 = d.createElement('h2'); sec2.appendChild(h22); sec2.appendChild(bl2.kok);
+  await bl2.yukle(false);
+  const t = sinifli(bl2.kok, 'av-begeni')[0]; kal(t).focus(); kal(t).click(); await bekle(); await bekle();
+  assert.equal(d.activeElement, h22);
 });
