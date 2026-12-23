@@ -67,9 +67,11 @@
 .cb-isk-grafik{align-content:start}
 .cb-isk-160{height:160px;border-radius:var(--ck-r-md)}
 .cb-kok>.ck-durum,.cb-ist>.ck-durum,.cb-lead-kap>.ck-durum{border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
-.cb-lead-kap.cb-lead-bos{border:0;background:transparent;overflow:visible}
+/* lead kabında durum kutusu (boş, süzgeç boş, hata) varsa kabın çerçevesi kalkar: her yolda tek çerçeve */
+.cb-lead-kap:has(>.ck-durum){border:0;background:transparent;overflow:visible}
 .cb-durum-k .ck-durum__baslik{text-wrap:balance}
-.cb-dogrula .cb-dogrula-sonuc:empty{display:none}
+/* sonuç satırı (role=status) boşken de erişilebilirlik ağacında kalır (canlı bölge duyurusu güvenilir); boşluk flex gap telafisiyle kapanır */
+.cb-dogrula .cb-dogrula-sonuc:empty{margin-top:calc(0px - var(--ck-s8))}
 .cb-kok .cb-bos{display:grid;gap:var(--s1);justify-items:start;max-width:720px;margin:0 auto var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--yuzey-2)}
 .cb-bos p{margin:0;color:var(--ink2);font:var(--cb-fk)}
 .cb-bos .ust-etiket{font:var(--cb-fu);color:var(--ink3)}
@@ -215,6 +217,8 @@
   .cb-alt-cubuk .btn{min-height:var(--kontrol-b)}
 }
 @media (min-width:1100px){.cb-alt-cubuk{display:none}}
+/* İstatistik boş durumundaki ikincil "Test et" yalnız alt çubuk gizliyken (≥1100): ekranda iki "Test et" olmaz */
+@media (max-width:1099px){.cb-durum-test{display:none}}
 
 /* ---------- Mod + kota şeridi ---------- */
 .cb-serit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:var(--s3) var(--s5);align-items:start}

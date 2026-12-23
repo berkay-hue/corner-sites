@@ -144,6 +144,7 @@ test("C0-4 liste: yerinde kodlu hata, sağ bölmedeki 'Bir konuşma seç' gizli;
   assert.match(l, /yuklemeHatasi\(R\.konHata,T\('Konuşmalar yüklenemedi','Couldn\\'t load conversations'\),j,function\(\)\{/);
   assert.match(l, /R\.iki\.classList\.toggle\('cb-gelen-hatali',!S\.gelen\.liste\.length\)/);
   assert.match(l, /if\(!S\.gelen\.liste\.length\)iskeletCiz\(\);konusmaListeYukle\(devam\)/);
+  assert.match(l, /yuklemeHatasi\(R\.konHata,[^\n]*function\(\)\{tekrarOdak='liste';/, "yeniden deneme odak bayrağı");
   assert.doesNotMatch(l, /hataBildir|bildir\(/);
   const y = fonk("konusmaListeYukle");
   assert.match(y, /if\(genelYol\(j\)\)\{R\.konListe\.removeAttribute\('aria-busy'\);hataBildir\(j\);return\}listeHataCiz\(j,devam\);return\}/);
@@ -153,7 +154,7 @@ test("C0-4 liste: yerinde kodlu hata, sağ bölmedeki 'Bir konuşma seç' gizli;
 });
 
 test("C0-4 ayrıntı: yerinde kodlu hata (düğme içerik genişliğinde), yeniden denemede baş + 3 balon iskeleti", () => {
-  assert.match(fonk("detayHataCiz"), /yuklemeHatasi\(R\.detayIc,T\('Mesajlar yüklenemedi','Couldn\\'t load messages'\),j,function\(\)\{detayIskelet\(\);konusmaAc\(kid,false\)\}\)/);
+  assert.match(fonk("detayHataCiz"), /yuklemeHatasi\(R\.detayIc,T\('Mesajlar yüklenemedi','Couldn\\'t load messages'\),j,function\(\)\{tekrarOdak='detay';detayIskelet\(\);konusmaAc\(kid,false\)\}\);\n\s*tekrarOdakVer\('detay',durumDugmesi\(R\.detayIc\)\);/);
   assert.match(fonk("konusmaAc"), /if\(genelYol\(j\)\|\|S\.gelen\.detay\)\{hataBildir\(j\);return\}\n\s*detayHataCiz\(kid,j\);return\}/);
   assert.match(KURAL, /\.cb-detay-ic>\.ck-durum\{flex:1 1 auto;justify-content:center\}/);
   // kit .ck-durum__eylem flex + center: düğme bölmeyi kaplamaz (C15'teki tam genişlik "Tekrar dene" kalktı)
@@ -164,12 +165,12 @@ test("C0-4 lead'ler: yerinde kodlu hata (daha fazla göster hatası listenin alt
   const y = fonk("leadYukle");
   assert.match(y, /if\(!j\.ok\)\{if\(genelYol\(j\)\)\{hataBildir\(j\);return\}/);
   assert.match(y, /var kap=devam&&S\.gelen\.leadler\.length\?R\.leadDaha:R\.leadKap;/);
-  assert.match(y, /yuklemeHatasi\(kap,T\('Lead\\'ler yüklenemedi','Couldn\\'t load leads'\),j,function\(\)\{bosalt\(R\.leadDaha\);if\(kap===R\.leadKap\)leadIskelet\(\);leadYukle\(devam\)\}\);return\}/);
+  assert.match(y, /yuklemeHatasi\(kap,T\('Lead\\'ler yüklenemedi','Couldn\\'t load leads'\),j,function\(b\)\{tekrarOdak='lead';\n\s*if\(kap===R\.leadDaha\)api\.mesgul\(b,T\('Yükleniyor…','Loading…'\)\);else\{bosalt\(R\.leadDaha\);leadIskelet\(\)\}leadYukle\(devam\)\}\);/);
 });
 
 test("C0-4 istatistik: yerinde kodlu hata, sayfa tepesine ikinci duyuru yok (C21'de iki duyuru vardı)", () => {
   const y = fonk("istYukle");
-  assert.match(y, /if\(!j\.ok\)\{if\(genelYol\(j\)\)\{hataBildir\(j\);return\}\n\s*yuklemeHatasi\(R\.ist,T\('İstatistikler yüklenemedi','Couldn\\'t load stats'\),j,function\(\)\{istIskelet\(\);istYukle\(\)\},'h2'\);return\}/);
+  assert.match(y, /if\(!j\.ok\)\{if\(genelYol\(j\)\)\{hataBildir\(j\);return\}\n\s*yuklemeHatasi\(R\.ist,T\('İstatistikler yüklenemedi','Couldn\\'t load stats'\),j,function\(\)\{tekrarOdak='ist';istIskelet\(\);istYukle\(\)\},'h2'\);\n\s*tekrarOdakVer\('ist',durumDugmesi\(R\.ist\)\);return\}/);
   assert.equal((y.match(/hataBildir\(/g) || []).length, 1, "yalnız genel yol");
 });
 
@@ -186,10 +187,16 @@ test("Ölçüt: 4 bölüm hatası (liste, ayrıntı, lead'ler, istatistik) + bot
 test("C4 notu: bot açılamazsa sayfa hata ekranına dönmez — h1 ve menü yerinde, bölümde kodlu 'Yeniden dene' (aynı bot, aynı sonra)", () => {
   const b = fonk("botYukle");
   assert.doesNotMatch(b, /hataEkrani\(/);
-  assert.match(b, /yuklemeHatasi\(kok,T\('Bot yüklenemedi','Couldn\\'t load the bot'\),j,function\(\)\{botYukle\(id,sonra\)\},'h2'\);return;/);
+  assert.match(b, /yuklemeHatasi\(kok,T\('Bot yüklenemedi','Couldn\\'t load the bot'\),j,function\(\)\{tekrarOdak='bot';botYukle\(id,sonra\)\},'h2',/);
+  // inceleme 6: başka botu varsa ikincil "Başka bir bot aç" — kalıcı hata veren bot kilitlemez
+  assert.match(b, /var dig=S\.botlar\.filter\(function\(b\)\{return b\.id!==id\}\)\[0\];/);
+  assert.match(b, /dig\?\{ad:T\('Başka bir bot aç','Open another bot'\),fn:function\(\)\{tekrarOdak='bot';botYukle\(dig\.id\)\}\}:null\);\n\s*tekrarOdakVer\('bot',durumDugmesi\(kok\)\);return;/);
   // panel açılışı (GET /gen/bot) sayfa düzeyi kalır: C19'un işi
   assert.match(fonk("basla"), /hataEkrani\(j\.error\|\|j\._s\);return;/);
   assert.match(KURAL, /\.cb-kok>\.ck-durum,\.cb-ist>\.ck-durum,\.cb-lead-kap>\.ck-durum\{border:1px solid var\(--line\);border-radius:var\(--ck-r-lg\);background:var\(--surface\)\}/);
+  // inceleme 4: lead kabında durum kutusu varsa (boş, süzgeç boş, hata) kabın çerçevesi kalkar — tek çerçeve, sınıf yarışı yok
+  assert.match(KURAL, /\.cb-lead-kap:has\(>\.ck-durum\)\{border:0;background:transparent;overflow:visible\}/);
+  assert.doesNotMatch(JS + KURAL, /cb-lead-bos/);
 });
 
 /* ---------- yükleniyor: son boyutlu iskelet + tek gizli role=status ---------- */
@@ -291,7 +298,12 @@ test("C1-6 Gelen ilk kullanım: tek ck-durum + 'Kodu sitene ekle' (Kanallar) + i
   assert.match(d, /ikincil:\{ad:T\('Test et','Test'\),fn:function\(b\)\{testCekmeceAc\(b\)\}\}/);
   assert.match(fonk("bosDurum"), /else return h\('li',\{class:'cb-kon-ilk'\}\);/);
   const c = fonk("konusmaListeCiz");
-  assert.match(c, /var ilk=ilkKullanim\(\)&&S\.gelen\.secili==null;\n\s*if\(R\.iki\)R\.iki\.classList\.toggle\('cb-gelen-ilk',ilk\);/);
+  assert.match(c, /var ilk=ilkKullanim\(\)&&S\.gelen\.secili==null,a=d\.activeElement;/);
+  assert.match(c, /\n\s*if\(R\.iki\)R\.iki\.classList\.toggle\('cb-gelen-ilk',ilk\);/);
+  // inceleme 3: odak gizlenecek bölmedeyse ilk kullanım kutusunun birincil eylemine geçer (body'ye düşmez)
+  assert.match(c, /var odakGider=ilk&&!!R\.iki&&!!a&&a!==d\.body&&R\.iki\.contains\(a\)&&!\(R\.ilk&&R\.ilk\.contains\(a\)\);/);
+  assert.match(c, /if\(odakGider\)\{var ib=durumDugmesi\(R\.ilk\);if\(ib\)ib\.focus\(\)\}/);
+  assert.ok(c.indexOf("var odakGider=") < c.indexOf("classList.toggle('cb-gelen-ilk'"), "odak, bölme gizlenmeden önce okunur");
   assert.match(c, /if\(R\.ilk\)\{if\(!ilk\)bosalt\(R\.ilk\);else if\(!R\.ilk\.firstChild\)R\.ilk\.appendChild\(ilkDurum\(tum\)\)\}/, "yoklamada durum yeniden kurulmaz (odak korunur)");
   assert.match(fonk("gelenIcCiz"), /R\.ilk=h\('div',\{class:'cb-gelen-ilk-kap'\}\);\n\s*R\.iki=h\('div',\{class:'cb-gelen-iki'\},R\.listePane,R\.detayPane,R\.ilk\);/);
   // bölmeler kaydırılmaz, gizlenir: var olan liste yer değiştirmez (ölçüm: C11-1280 CLS)
@@ -314,7 +326,12 @@ test("C3-5 lead'ler boş: ck-durum, metin aynı, eylem 'Test et'; süzgeçte bo�
 test("C4-2 istatistik: konusma===0 ise KPI ve grafik yerine tek ck-durum (aralık seçimi kalır); alan yoksa eski çizim", () => {
   const c = fonk("istCiz");
   assert.match(c, /if\(Number\(t\.konusma\)===0\)\{durumCiz\(R\.ist,\{ikon:'sohbet',seviye:'h2',baslik:T\('Bu aralıkta konuşma yok','No conversations in this range'\)/);
-  assert.match(c, /eylem:\{ad:T\('Kodu sitene ekle','Add the code to your site'\),ik:'web',fn:function\(\)\{sekmeSec\('kanallar',true\)\}\},\n\s*ikincil:\{ad:T\('Test et','Test'\),fn:function\(b\)\{testCekmeceAc\(b\)\}\}\}\);return\}/);
+  assert.match(c, /eylem:\{ad:T\('Kodu sitene ekle','Add the code to your site'\),ik:'web',fn:function\(\)\{sekmeSec\('kanallar',true\)\}\},\n\s*ikincil:S\.ist\.gun<90\?\{ad:T\('Son 90 güne bak','Look at the last 90 days'\),fn:istDoksan\}:\{ad:T\('Test et','Test'\),ek:'cb-durum-test',fn:function\(b\)\{testCekmeceAc\(b\)\}\}\}\);return\}/);
+  // inceleme 7: kısa aralıkta ikincil "Son 90 güne bak" — aralık seçimi 90'a geçer, odak oraya, iskelet + yükleme
+  assert.match(fonk("istDoksan"), /S\.ist\.gun=90;var x=R\.panel&&R\.panel\.querySelector\('input\[name="cb-ist-gun"\]\[value="90"\]'\);if\(x\)\{x\.checked=true;x\.focus\(\)\}istIskelet\(\);istYukle\(\)/);
+  // inceleme 5: alt çubuktaki "Test et" görünürken (<1100) kutudaki ikincil gizli — ekranda iki "Test et" yok
+  assert.match(KURAL, /@media \(max-width:1099px\)\{\.cb-durum-test\{display:none\}\}/);
+  assert.match(KURAL, /@media \(min-width:1100px\)\{\.cb-alt-cubuk\{display:none\}\}/);
   assert.ok(c.indexOf("Number(t.konusma)===0") < c.indexOf("var kpi="), "KPI'lar çizilmeden önce");
   assert.ok(Number(undefined) !== 0 && Number("0") === 0 && Number(0) === 0, "toplam alanı yoksa durum çıkmaz");
 });
@@ -337,7 +354,9 @@ test("A-12/2: e-posta doğrulama ekranı ck-durum (role=alert yok), birincil 'Do
   assert.match(e, /eylem:\{ad:T\('Doğrulama e-postasını yeniden gönder','Resend verification email'\),birincil:true,fn:function\(b\)\{dogrulaGonder\(b,sonuc\)\}\}/);
   assert.match(e, /ikincil:\{ad:T\('Hesap sayfasına git','Go to your Account page'\),href:HESAP\}/);
   assert.match(e, /var sonuc=h\('p',\{class:'ck-durum__metin cb-dogrula-sonuc',role:'status'\}\);/);
-  assert.match(KURAL, /\.cb-dogrula \.cb-dogrula-sonuc:empty\{display:none\}/);
+  // inceleme 2: boş sonuç satırı display:none değil — canlı bölge erişilebilirlik ağacında kalır; boşluk flex gap telafisiyle kapanır
+  assert.match(KURAL, /\.cb-dogrula \.cb-dogrula-sonuc:empty\{margin-top:calc\(0px - var\(--ck-s8\)\)\}/);
+  assert.doesNotMatch(KURAL, /cb-dogrula-sonuc[^{]*\{[^}]*display:none/);
 });
 
 test("A-12/2: yeniden gönderme hesap-ayar.js ile aynı istek (POST /auth/verify/resend {lang}); sonuç tek role=status satırında", async () => {
@@ -374,6 +393,42 @@ test("A-12/2: yeniden gönderme hesap-ayar.js ile aynı istek (POST /auth/verify
   assert.equal(r.cagri.genel.length, 1, "oturum düştüyse genel yol");
 });
 
+/* ---------- inceleme 1: "Yeniden dene" sonrası odak ---------- */
+test("Yeniden dene sonrası odak body'ye düşmez: başarıda yüklenen bölgeye, yeni hatada yeni 'Yeniden dene'ye; ilk açılışta odak çalınmaz", () => {
+  const g = fonk("tekrarOdakVer");
+  assert.match(g, /if\(tekrarOdak!==bolge\)return;tekrarOdak='';/);
+  assert.match(g, /if\(!x\|\|!odakKayip\(\)\)return;/);
+  // sahte: bayrak yalnız bir kez, yalnız odak kayıpsa; odaklanamayan hedefe tabindex=-1
+  const calis = (bayrak, kayip, hedef) => {
+    const kap = { tekrarOdak: bayrak };
+    const fn = new Function("odakKayip", "ODAKLANIR", "K", "var tekrarOdak=K.tekrarOdak;" + g + " return function(b,x){tekrarOdakVer(b,x);K.tekrarOdak=tekrarOdak};")(() => kayip, "button", kap);
+    return (b) => { fn(b, hedef); return kap.tekrarOdak; };
+  };
+  const h3 = { a: {}, odak: 0, matches: () => false, hasAttribute(k) { return k in this.a; }, setAttribute(k, v) { this.a[k] = v; }, focus() { this.odak++; } };
+  assert.equal(calis("detay", true, h3)("detay"), "");
+  assert.equal(h3.odak, 1); assert.equal(h3.a.tabindex, "-1");
+  const b = { odak: 0, matches: () => true, hasAttribute: () => false, focus() { this.odak++; } };
+  calis("", true, b)("liste"); assert.equal(b.odak, 0, "yeniden deneme yoksa odak çalınmaz");
+  calis("liste", false, b)("liste"); assert.equal(b.odak, 0, "kullanıcı başka yere geçtiyse dokunulmaz");
+  assert.equal(calis("liste", true, b)("ist"), "liste", "başka bölgenin bayrağı korunur");
+  // her bölüm: yeniden deneme bayrağı + başarıda hedef
+  assert.match(fonk("botYukle"), /if\(sonra\)sonra\(\);\n\s*tekrarOdakVer\('bot',R\.panel\);/);
+  assert.match(fonk("konusmaListeYukle"), /else\{konusmaListeCiz\(\);\n\s*tekrarOdakVer\('liste',\(R\.iki&&R\.iki\.classList\.contains\('cb-gelen-ilk'\)&&durumDugmesi\(R\.ilk\)\)\|\|R\.konListe\.querySelector\('\.cb-kon\[tabindex="0"\]'\)/);
+  assert.match(fonk("konusmaAc"), /if\(!sessiz\)tekrarOdakVer\('detay',R\.detayIc&&R\.detayIc\.querySelector\('\.cb-detay-bas h3'\)\);/);
+  assert.match(fonk("leadYukle"), /leadTabloCiz\(\);\n\s*tekrarOdakVer\('lead',/);
+  assert.match(fonk("istYukle"), /S\.ist\.veri=j;istCiz\(j\);\n\s*tekrarOdakVer\('ist',R\.panel&&R\.panel\.querySelector\('input\[name="cb-ist-gun"\]:checked'\)\);/);
+  assert.match(fonk("listeHataCiz"), /var x=durumDugmesi\(R\.konHata\);if\(tekrarOdak==='liste'\)tekrarOdak='';if\(x&&odakKayip\(\)\)x\.focus\(\);/);
+  // yuklemeHatasi isteğe bağlı ikincil eylem taşır; durumDugme ek sınıf (ek) alır
+  const { yuklemeHatasi } = kur();
+  const e = yuklemeHatasi(null, "Bot yüklenemedi", { _s: 500, error: "internal" }, () => {}, "h2", { ad: "Başka bir bot aç", fn() {} });
+  const d = e.sinif("btn");
+  assert.deepEqual(d.map((x) => x.textContent), ["Yeniden dene", "Başka bir bot aç"]);
+  assert.match(d[1].className, /btn-metin btn-kucuk/);
+  const { durumCiz } = kur();
+  const t = durumCiz(null, { baslik: "B", eylem: { ad: "Kodu sitene ekle", fn() {} }, ikincil: { ad: "Test et", ek: "cb-durum-test", fn() {} } });
+  assert.match(t.sinif("btn")[1].className, /^btn btn-metin btn-kucuk cb-durum-test$/);
+});
+
 /* ---------- C6 korunur ---------- */
 test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast'ta, #not yalnız genel yol", () => {
   assert.match(fonk("geriBildir"), /if\(!ck\|\|typeof ck\.toast!=='function'\)\{bildir\(m,tur\);return null\}/);
@@ -381,11 +436,11 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
   assert.match(JS, /y\.t=geriBildir\(m\+'\.','ok',\{ad:T\('Geri al','Undo'\),odak:odak,fn:function\(\)\{niyetGeriAl\(y,tok\)\}\}\);/);
 });
 
-test("?v: chatbot.css f29 ve chatbot.js f32 (C7), TR + EN aynı; eski sürüm kalmadı; paket p1 değişmedi", () => {
+test("?v: chatbot.css f30 ve chatbot.js f33 (C7 + inceleme), TR + EN aynı; eski sürüm kalmadı; paket p1 değişmedi", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f29"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f32"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f30"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f33"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p1"'));
-    assert.ok(!/chatbot\.css\?v=f28"/.test(h) && !/chatbot\.js\?v=f31"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f2[89]"/.test(h) && !/chatbot\.js\?v=f3[12]"/.test(h));
   }
 });

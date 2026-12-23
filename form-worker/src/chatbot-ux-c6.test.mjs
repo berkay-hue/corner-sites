@@ -443,10 +443,10 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
   assert.equal(st["--cb-alt-ust"], undefined, "≥1100'de yapışkan çubuk yok");
 });
 
-test("?v: chatbot.js f32 ve chatbot.css f29 (C7 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.js f33 ve chatbot.css f30 (C7 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f32"'));
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f29"'));
-    assert.ok(!/chatbot\.js\?v=f(29|30|31)"/.test(h) && !/chatbot\.css\?v=f2[678]"/.test(h));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f33"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f30"'));
+    assert.ok(!/chatbot\.js\?v=f(29|30|31|32)"/.test(h) && !/chatbot\.css\?v=f2[6789]"/.test(h));
   }
 });
