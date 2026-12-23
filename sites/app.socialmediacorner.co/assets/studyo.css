@@ -968,6 +968,8 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
   .cip input:checked+label,:is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
   .cip input:checked+label small,.st-bolum .cip input:checked+label small{color:HighlightText}
   .cip input:focus-visible+label{outline:var(--odak-kalin) solid CanvasText;outline-offset:calc(-1 * var(--odak-kalin))} /* içe çizilir: 2 px aralıklı rayda komşu seçeneğe taşmaz */
+  /* L12 inceleme #4: duvar görünürken üret her duvarda kilitli; zorunlu renklerde metin + kenar GrayText (yalnız kesikli kenarla ayrışmıyordu) */
+  .st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){color:GrayText;border-color:GrayText}
 }
 
 /* örnek mod bandı (#ornek; body > p.bant, 28 px) kabuğun üstünde sayfa akışında durur: yapışkan rayın alt kartı kaydırma başında ekranın altında kalmasın */

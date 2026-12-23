@@ -4,6 +4,8 @@
 // tarih (hak-cip.js ayYenile), "Sınır" hücreleri kalktı, form altı satırı duvar görünürken gizli. A6-2: başlığı tekrarlayan ilk cümle yazılmaz
 // (yeni vaat yok). A6-3: giriş/yakında simgesi nötr. #1033: yönetici hesabında duvar çıkmaz. L10 notu: çerez bandı kapanınca sabitGozle
 // yeniden ölçer. Kabuk fonksiyonları kaynaktan kesilip küçük sahte DOM'da çalıştırılır.
+// İnceleme düzeltmeleri: kilitli üret'e dokununca duvar başlığı (#1), hak geri gelince duvar kapanır (#2), ayrı zamanlayıcılar (#3),
+// zorunlu renklerde kilitli üret GrayText (#4).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -271,12 +273,62 @@ test("L10 notu: sabitGozle çerez bandı açılıp kapanınca (kökte class/styl
   const f = kes(KABUK, "function sabitGozle(");
   assert.ok(f.includes("function altOlc(){var alt=0;l.forEach(function(g){var cs=getComputedStyle(g);if(cs.position==='sticky')alt=Math.max(alt,parseFloat(cs.bottom)||0)});return alt}"));
   assert.ok(f.includes("var alt=sonAlt=altOlc();"));
-  assert.ok(f.includes("if(window.MutationObserver)new MutationObserver(function(){clearTimeout(bekle);bekle=setTimeout(function(){if(altOlc()!==sonAlt)kur()},150)})"));
+  assert.ok(f.includes("if(window.MutationObserver)new MutationObserver(function(){clearTimeout(bekleK);bekleK=setTimeout(function(){if(altOlc()!==sonAlt)kur()},150)})"));
   assert.ok(f.includes(".observe(root,{attributes:true,attributeFilter:['class','style']});"));
-  assert.ok(f.includes("window.addEventListener('resize',function(){clearTimeout(bekle);bekle=setTimeout(kur,150)},{passive:true});"), "yeniden boyutlandırma yolu kalır");
+  assert.ok(f.includes("window.addEventListener('resize',function(){clearTimeout(bekleR);bekleR=setTimeout(kur,150)},{passive:true});"), "yeniden boyutlandırma yolu kalır");
+  // inceleme #3: iki tetikleyici ayrı zamanlayıcı; kök değişikliği yeniden boyutlandırmanın koşulsuz kurulumunu iptal etmez
+  assert.ok(!/clearTimeout\(bekle\)/.test(f));
 });
 
-test("?v: studyo-kabuk.js f25 ve hak-cip.js f22 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
+/* ---- inceleme düzeltmeleri ---- */
+test("inceleme #1: duvar görünürken kilitli üret'e dokunmak (kit tıklamayı durdursa da) duvar başlığına götürür; window yakalaması, yalnız duvarda", () => {
+  const f = kes(KABUK, "function formKur(");
+  const satir = f.split("\n").find((x) => x.includes("window.addEventListener('click'"));
+  assert.ok(satir, "window yakalama dinleyicisi formKur'da");
+  assert.ok(satir.trim().endsWith(",true);"), "yakalama aşaması (kit'in document dinleyicisinden önce)");
+  assert.ok(f.includes("if(D.view==='duvar')goster('duvar',true);return}uret()"), "requestSubmit yolu da goster ile (≤1023 kaydırır)");
+  const kos = ({ view = "duvar", kilit = true, mesgul = false, hedef = "uret" } = {}) => {
+    const uretB = oge("button", "uret"); if (kilit) uretB.setAttribute("aria-disabled", "true");
+    const cagri = []; let dinle = null;
+    const ctx = { D: { view, mesgul }, uretB, goster: (v, o) => cagri.push([v, o]), pasif: (b) => b.getAttribute("aria-disabled") === "true",
+      window: { addEventListener: (t, fn, yak) => { assert.equal(t, "click"); assert.equal(yak, true); dinle = fn; } } };
+    vm.runInNewContext(satir, ctx);
+    const ic = { closest: (s) => (s === "#uret" ? (hedef === "uret" ? uretB : null) : null) };
+    dinle({ target: hedef === "uret" ? ic : { closest: () => null } });
+    return cagri;
+  };
+  assert.deepEqual(kos(), [["duvar", true]], "kilitli üret + duvar → başlığa odak");
+  assert.deepEqual(kos({ view: "bos" }), [], "duvar yokken (çok yakında/kapasite kilidi değil) dokunmaz");
+  assert.deepEqual(kos({ kilit: false }), [], "açık düğmede normal gönderim");
+  assert.deepEqual(kos({ mesgul: true }), [], "üretim sürerken dokunmaz");
+  assert.deepEqual(kos({ hedef: "baska" }), [], "başka hedef");
+});
+
+test("inceleme #2: hak duvarı görünürken /gen/quota hak geri verirse duvar kapanır (plan/user/global/demo); giriş, deneme, çok yakında, kapasite kalır", () => {
+  const q = kes(KABUK, "function quotaSor(");
+  const kos = (scope, left, kartVar = false) => {
+    const cagri = [];
+    const D = { view: "duvar", scope, left: 0, kartVar, mesgul: false };
+    const ctx = { API: "x", D, d: { dispatchEvent() {} }, CustomEvent: class {}, uretB: oge("button", "uret"),
+      post: () => ({ then: (ok) => ok({ ok: true, left }) }), anonAl: () => "a", depo() {}, avBildir() {}, tsYukle() {}, hakTekrarDuyur() {}, hakYaz() {},
+      hakAl: (r) => { D.left = r.left; }, goster: (v, o) => { cagri.push([v, o]); D.view = v; }, duvarGoster: (sc) => cagri.push(["duvarGoster", sc]), duvarSc: () => scope, hakKapali() {} };
+    vm.runInNewContext(q + "\nquotaSor(false);", ctx);
+    return cagri;
+  };
+  for (const sc of ["plan", "user", "global", "demo"]) assert.deepEqual(kos(sc, 3), [["bos", false]], sc);
+  assert.deepEqual(kos("plan", 3, true), [["sonuc", false]], "taslak varsa son taslağa döner");
+  for (const sc of ["giris", "deneme", "yakinda", "kapasite"]) assert.deepEqual(kos(sc, 3), [], sc);
+  assert.deepEqual(kos("plan", 0), [], "hak yoksa duvar kalır");
+});
+
+test("inceleme #4: zorunlu renklerde kilitli üret metni ve kenarı GrayText (studyo.css son forced-colors bloğu)", () => {
+  const css = oku("assets/studyo.css");
+  const son = css.lastIndexOf("@media (forced-colors:active){");
+  assert.ok(son > 0);
+  assert.ok(css.slice(son).includes('.st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){color:GrayText;border-color:GrayText}'));
+});
+
+test("?v: studyo-kabuk.js f26 ve hak-cip.js f23 her HTML'de (TR + en/) tek sürüm; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -284,8 +336,8 @@ test("?v: studyo-kabuk.js f25 ve hak-cip.js f22 her HTML'de (TR + en/) tek sür�
   for (const p of html) {
     const h = oku(p);
     const k = h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || [], c = h.match(/\/assets\/hak-cip\.js\?v=[A-Za-z0-9]+/g) || [];
-    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f25", p);
-    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f22", p);
+    for (const x of k) assert.equal(x, "/assets/studyo-kabuk.js?v=f26", p);
+    for (const x of c) assert.equal(x, "/assets/hak-cip.js?v=f23", p);
     say.kabuk += k.length; say.hak += c.length;
   }
   assert.ok(say.kabuk >= 20 && say.hak >= 40, JSON.stringify(say));

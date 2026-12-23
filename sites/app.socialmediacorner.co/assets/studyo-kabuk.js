@@ -204,8 +204,9 @@ function sabitGozle(){
     l.forEach(function(g){gozcu.observe(g)});
   }
   kur();
-  var bekle=0;window.addEventListener('resize',function(){clearTimeout(bekle);bekle=setTimeout(kur,150)},{passive:true});
-  if(window.MutationObserver)new MutationObserver(function(){clearTimeout(bekle);bekle=setTimeout(function(){if(altOlc()!==sonAlt)kur()},150)})
+  /* iki tetikleyici ayrı zamanlayıcıyla: kök değişikliği yeniden boyutlandırmanın koşulsuz kurulumunu koşulluya çevirmez */
+  var bekleR=0,bekleK=0;window.addEventListener('resize',function(){clearTimeout(bekleR);bekleR=setTimeout(kur,150)},{passive:true});
+  if(window.MutationObserver)new MutationObserver(function(){clearTimeout(bekleK);bekleK=setTimeout(function(){if(altOlc()!==sonAlt)kur()},150)})
     .observe(root,{attributes:true,attributeFilter:['class','style']});
 }
 
@@ -641,6 +642,8 @@ function quotaSor(ilk){
     try{d.dispatchEvent(new CustomEvent('studyo:hak'))}catch(e){}
     hakTekrarDuyur();
     if(ilk&&D.view==='duvar'&&D.scope==='yakinda')goster(D.kartVar?'sonuc':'bos',false);
+    /* L12 inceleme #2: hak duvarı görünürken hak geri geldiyse (gece yarısı, çevrimiçi olma, hak "Tekrar dene") duvar kapanır, goster() üret kilidini açar */
+    if(D.view==='duvar'&&D.left>0&&/^(plan|user|global|demo)$/.test(D.scope))goster(D.kartVar?'sonuc':'bos',false);
     /* L12: duvar görünürken üret kilitli kalır (duvarın eylemi birincil) */
     if(uretB&&D.scope!=='kapasite'&&D.view!=='duvar'&&!D.mesgul)uretB.removeAttribute('aria-disabled');
     if(ilk&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}
@@ -726,7 +729,11 @@ function formKur(){
   konu=$('#konu');konuSay=$('#konu-sayac');konuHataEl=$('#konu-hata');stil=$('#stil');stilSay=$('#stil-sayac');stilHataEl=$('#stil-hata');
   hedef=$('#hedef');hedefHataEl=$('#hedef-hata');uretB=$('#uret');formNotEl=$('#form-not');
   if(uretB)uretAciklama(uretB);
-  form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar'){var h=$('#duvar-baslik');if(h)h.focus()}return}uret()});
+  form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar')goster('duvar',true);return}uret()});
+  /* L12 inceleme #1: kit aria-disabled düğmenin tıklamasını document yakalamasında durdurur (submit hiç olmaz). Duvar görünürken kilitli üret'e
+     dokunmak/Enter/Space duvar başlığına götürür (≤1023 kaydırarak; dar ekranda duvar formun altında kalıyordu). window yakalaması kit'ten önce
+     çalışır; tıklama yine kit'te durur. */
+  window.addEventListener('click',function(e){var t=e.target;if(!uretB||D.view!=='duvar'||D.mesgul||!pasif(uretB)||!t||!t.closest||t.closest('#uret')!==uretB)return;goster('duvar',true)},true);
   konu.addEventListener('input',function(){sayacYaz(konu,konuSay,KONU_MAX);if(konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
