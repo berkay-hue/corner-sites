@@ -42,10 +42,16 @@
   AX5 (p20→p21): stil VC p15→p16, arayüz VA p15→p16 (tek görünür başlık yalnız beklemede, Pro rozeti gizli, tur etiketi büyük harfsiz ve
   yalnız tur > 0, sonuç kartında tam genişlik ad + tek meta satırı, tek cümlelik taslak kutusu); sürücü V p10 aynı.
   AX5 inceleme (p21→p22): VC p16→p17, VA p16→p17 (rozet öğesi kalktı, aşama değişince durum satırı hemen dolu, meta ayracı
-  ekran okuyucuda virgül, sonuç duyurusu noktalı); sürücü V p10 aynı. */
+  ekran okuyucuda virgül, sonuç duyurusu noktalı); sürücü V p10 aynı.
+  AX7 (p22→p23): V p10→p11 (insan mesajı aşama değişince hemen; 90 sn yalnız aynı aşamada), VC p17→p18, VA p17→p18 (bekleme sonuç
+  ızgarasında: 9:16 iskelet, geçen süre satırı, kapatma uyarısı ayrı ck-uyari). Sekme arka plandayken Pro video biterse (arayüzün
+  'avp-hazir' olayı) başlığın başına "Hazır · " (EN "Ready · ") eklenir; sekmeye dönünce (visibilitychange) eski başlık geri gelir.
+  Sekme geçişi (sec) başlığı yeniden yazdığı için işareti bırakır. Görünür metinlerde düz kesme yerine ’ (A 13.1).
+  AX7 inceleme (p23→p24): V p11→p12 (içerik aynı, son ?v artışı), VC p18→p19 (iskelet genişliği önizlemeyle eş, parıltı üç geçiş,
+  forced-colors çerçeve), VA p18→p19 (kaldığı yerden süren işte süre satırı gizli, 8 dk sonrası "bu sefer biraz uzun sürüyor"). */
 (function (w, d) {
   'use strict';
-  var V = 'p10', VC = 'p17', VA = 'p17', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p12', VC = 'p19', VA = 'p19', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -107,6 +113,18 @@
     } catch (e) { /* sessiz */ }
   }
   var BASLIK = typeof d.title === 'string' ? d.title : '';
+  /* AX7 C05-3: arka planda biten Pro video sekme başlığında "Hazır · "; hazirOnce = işaretten önceki başlık (işaret yoksa null) */
+  var HAZIR = EN ? 'Ready · ' : 'Hazır · ', hazirOnce = null;
+  function hazirKaldir() {
+    if (hazirOnce === null) return;
+    if (d.title === HAZIR + hazirOnce) d.title = hazirOnce;
+    hazirOnce = null;
+  }
+  function hazirIsaret() {
+    if (hazirOnce !== null || d.visibilityState !== 'hidden' || typeof d.title !== 'string') return;
+    hazirOnce = d.title;
+    d.title = HAZIR + hazirOnce;
+  }
   function yukleniyor(p) { var f = p && p.firstChild; return !!f && !f.nextSibling && typeof f.getAttribute === 'function' && f.getAttribute('data-vp-yukle') !== null; }
   var zaman = 0, gecikti = false, simdi = 'ai-video', ipucu = false;   // zaman: bekleme süresi; gecikti: sekme gizliyken süre doldu/betik düştü
   function el(t, c, x) { var e = d.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -125,7 +143,7 @@
   }
   var HATA = { vp_zaman: ['Yükleme beklenenden uzun sürdü. Bağlantını kontrol edip tekrar dene.', 'Loading took longer than expected. Check your connection and try again.'],
     vp_betik: ['Bağlantını kontrol edip tekrar dene.', 'Check your connection and try again.'],
-    vp_hak: ['Hesap bilgin alınamadı. Bağlantını kontrol edip tekrar dene.', 'We couldn\'t load your account details. Check your connection and try again.'] };
+    vp_hak: ['Hesap bilgin alınamadı. Bağlantını kontrol edip tekrar dene.', 'We couldn’t load your account details. Check your connection and try again.'] };
   function donus() {   // hata bloğundan AI Video'ya: odak görünür sekmeye, şerit gizliyse (derin bağlantı, hak bilinmiyor) sayfa başlığına
     sec('ai-video', 'it');
     var n = seritEl(), h = d.getElementById('h-aivideo');
@@ -145,10 +163,10 @@
     panel.removeAttribute('aria-busy');
     var k = el('div', 'ck-durum ck-durum--hata avp-durum-kutu'), ic = el('div', 'avp-durum-ic'), ey = el('div', 'ck-durum__eylem');
     k.setAttribute('data-kod', kod); ic.setAttribute('role', 'alert');
-    ic.appendChild(el('h2', 'ck-durum__baslik', EN ? 'Viral Pro couldn\'t load' : 'Viral Pro açılamadı'));
+    ic.appendChild(el('h2', 'ck-durum__baslik', EN ? 'Viral Pro couldn’t load' : 'Viral Pro açılamadı'));
     ic.appendChild(el('p', 'ck-durum__metin', HATA[kod][EN ? 1 : 0]));
     [[EN ? 'Try again' : 'Tekrar dene', 'btn btn-ana', function () { try { w.location.reload(); } catch (e) { /* sessiz */ } }],
-      [EN ? 'Back to AI Video' : 'AI Video\'ya dön', 'btn btn-cizgi', donus]].forEach(function (x, i) {
+      [EN ? 'Back to AI Video' : 'AI Video’ya dön', 'btn btn-cizgi', donus]].forEach(function (x, i) {
       var b = el('button', x[1], x[0]);
       b.type = 'button';
       if (!i) b.setAttribute('data-birincil', '');
@@ -169,9 +187,9 @@
   }
   /* §15 C01: Viral Pro istenip hak yoksa AI Video formunun üstünde görünür bilgi (bilgi tonu, Kapat ile kalkar; fiyat/plan yok).
      AI Video da kapalıysa (yanıtta aivideo !== true) yalnız ilk cümle: altındaki "yakında" kartıyla çelişen yönlendirme yazılmaz */
-  var BILGI = ['Viral Pro bu hesapta açık değil, bu yüzden AI Video\'yu açtık. Konunu yazıp buradan video oluşturabilirsin.',
-    'Viral Pro isn\'t available on this account, so we opened AI Video instead. Write your topic and create your video here.'],
-    BILGI_KISA = ['Viral Pro bu hesapta açık değil.', 'Viral Pro isn\'t available on this account.'];
+  var BILGI = ['Viral Pro bu hesapta açık değil, bu yüzden AI Video’yu açtık. Konunu yazıp buradan video oluşturabilirsin.',
+    'Viral Pro isn’t available on this account, so we opened AI Video instead. Write your topic and create your video here.'],
+    BILGI_KISA = ['Viral Pro bu hesapta açık değil.', 'Viral Pro isn’t available on this account.'];
   function bilgiKaldir() { var b = d.getElementById('avp-bilgi'); if (b && b.parentNode && typeof b.parentNode.removeChild === 'function') b.parentNode.removeChild(b); }
   function bilgi(avAcik) {
     var kok = d.getElementById('aivideo-kok'), ana = kok && kok.parentNode, m = (avAcik ? BILGI : BILGI_KISA)[EN ? 1 : 0], BR = w.SmcAvBrif;
@@ -198,6 +216,7 @@
     var kok = d.getElementById('aivideo-kok'), panel = d.getElementById('avp-panel'), vp = ad === SEKME;
     if (!kok || !panel) return;
     simdi = vp ? SEKME : 'ai-video';
+    hazirOnce = null;   // başlık yeniden yazılıyor: eski "Hazır" işareti geri alınmaz
     if (BASLIK) d.title = vp ? 'Viral Pro · ' + BASLIK : BASLIK;
     kok.hidden = vp;
     panel.hidden = !vp;
@@ -256,6 +275,8 @@
       if (ad !== simdi) sec(ad, 'it');
     });
     d.addEventListener('DOMContentLoaded', kokRol);   // kit bağlamasından sonra (kit dinleyicisi önce kuruldu)
+    d.addEventListener('avp-hazir', hazirIsaret);
+    d.addEventListener('visibilitychange', function () { if (d.visibilityState !== 'hidden') hazirKaldir(); });
   }
   if (typeof w.addEventListener === 'function') {   // Geri/İleri: adres hangi sekmeyi söylüyorsa o (hak yoksa AI Video); yeni kayıt yazılmaz
     w.addEventListener('popstate', function () {

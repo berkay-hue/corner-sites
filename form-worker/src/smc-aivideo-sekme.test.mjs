@@ -61,7 +61,7 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f70'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p22');
+    const av = H.indexOf('/assets/aivideo.js?v=f70'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p24');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">'));
   });
@@ -100,7 +100,7 @@ test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-pan
   const A = oku('assets/aivideo-pro-arayuz.js');
   assert.ok(A.includes("d.getElementById('avp-panel')"));
   assert.ok(!A.includes('insertBefore') && !A.includes("'avp-kart'"));
-  assert.ok(KAPI_JS.includes("var V = 'p10', VC = 'p17', VA = 'p17'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
+  assert.ok(KAPI_JS.includes("var V = 'p12', VC = 'p19', VA = 'p19'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
   assert.ok(KAPI_JS.includes("!d.getElementById('avp-panel')"));
   assert.equal(KAPI_JS.includes('aivideo-pro'), false);
   assert.ok(KAPI_JS.includes("'.av-serit [role=\"tab\"][data-av-sekme]'") && KAPI_JS.includes("d.querySelector('.av-serit')"));
@@ -362,7 +362,7 @@ test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine 
   assert.equal(k.children[0].children[0].textContent, 'Viral Pro açılamadı');
   assert.equal(k.children[0].children[1].textContent, 'Bağlantını kontrol edip tekrar dene.');
   const [tekrar, don] = k.children[1].children;
-  assert.equal(tekrar.textContent, 'Tekrar dene'); assert.equal(don.textContent, "AI Video'ya dön");
+  assert.equal(tekrar.textContent, 'Tekrar dene'); assert.equal(don.textContent, "AI Video’ya dön");
   assert.equal(tekrar.type, 'button'); assert.equal(tekrar.className, 'btn btn-ana'); assert.equal(don.className, 'btn btn-cizgi');
   assert.equal(tekrar.attrs['data-birincil'], '', 'tek birincil');
   assert.equal(k.children[2].className, 'ck-durum__kod'); assert.equal(k.children[2].textContent, 'Kod: vp_betik');
@@ -382,7 +382,7 @@ test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine 
   E.calistir(SEKME_JS); E.calistir(KAPI_JS);
   E.window.smcHak.av({ aivideo_pro: PRO });
   E.body[0].onerror();
-  assert.equal(E.ids['avp-panel'].children[0].children[0].children[0].textContent, "Viral Pro couldn't load");
+  assert.equal(E.ids['avp-panel'].children[0].children[0].children[0].textContent, "Viral Pro couldn’t load");
   assert.equal(E.ids['avp-panel'].children[0].children[0].children[1].textContent, 'Check your connection and try again.');
   assert.equal(E.ids['avp-panel'].children[0].children[2].textContent, 'Code: vp_betik');
 });
@@ -450,7 +450,7 @@ test('vp-kapi (inceleme 2): #aivideo-kok yalnız şerit görünürken role=tabpa
 });
 
 test('vp-kapi (inceleme 2 + §15): hak yokken Viral Pro\'dan AI Video\'ya düşüş görünür satırın metniyle #durum\'a bir kez duyurulur (TR + EN); istenmediyse duyuru yok', () => {
-  for (const [lang, arama, metin] of [['tr', '?sekme=viral-pro', "Viral Pro bu hesapta açık değil, bu yüzden AI Video'yu açtık. Konunu yazıp buradan video oluşturabilirsin."], ['en', '?tab=viral-pro', "Viral Pro isn't available on this account, so we opened AI Video instead. Write your topic and create your video here."]]) {
+  for (const [lang, arama, metin] of [['tr', '?sekme=viral-pro', "Viral Pro bu hesapta açık değil, bu yüzden AI Video’yu açtık. Konunu yazıp buradan video oluşturabilirsin."], ['en', '?tab=viral-pro', "Viral Pro isn’t available on this account, so we opened AI Video instead. Write your topic and create your video here."]]) {
     const S = sayfa({ lang, arama });
     S.ids.durum = oge('p');
     S.calistir(SEKME_JS); S.calistir(KAPI_JS);
@@ -492,7 +492,7 @@ test('vp-kapi (inceleme 2): bekleme süresi Viral Pro gizliyken dolarsa geri dö
   S.body[2].onerror();
   S.kit(S.sekmeler[1]);
   assert.equal(S.ids['avp-panel'].children[0].attrs['data-kod'], 'vp_betik');
-  assert.equal(S.ids['avp-panel'].children[0].children[0].children[0].textContent, "Viral Pro couldn't load");
+  assert.equal(S.ids['avp-panel'].children[0].children[0].children[0].textContent, "Viral Pro couldn’t load");
   // 3) süre dolmadan dönüp yeniden açınca ikinci süre kurulmaz; süre dolunca (panel açık) hata bloğu
   [S, sure] = kur();
   S.kit(S.sekmeler[1]); S.kit(S.sekmeler[0]); S.kit(S.sekmeler[1]);
@@ -518,8 +518,8 @@ function cipli(S, lang = 'tr') {   // üst çubuktaki hak çipi (#hak > #hak-yaz
   S.ids.hak = b; S.ids['hak-yazi'] = y;
   return b;
 }
-const VP15 = { tr: "Viral Pro bu hesapta açık değil, bu yüzden AI Video'yu açtık. Konunu yazıp buradan video oluşturabilirsin.",
-  en: "Viral Pro isn't available on this account, so we opened AI Video instead. Write your topic and create your video here." };
+const VP15 = { tr: "Viral Pro bu hesapta açık değil, bu yüzden AI Video’yu açtık. Konunu yazıp buradan video oluşturabilirsin.",
+  en: "Viral Pro isn’t available on this account, so we opened AI Video instead. Write your topic and create your video here." };
 
 test('§15 C01: ?sekme=viral-pro + hak yok → AI Video formunun üstünde görünür, kapatılabilir bilgi satırı (bilgi tonu, rol yok, tek duyuru); fiyat/kilit yok', () => {
   for (const [lang, arama, kapat] of [['tr', '?sekme=viral-pro', 'Kapat'], ['en', '?tab=viral-pro', 'Dismiss']]) {
@@ -548,7 +548,7 @@ test('§15 C01: ?sekme=viral-pro + hak yok → AI Video formunun üstünde gör�
     assert.equal(S.document.activeElement, S.ids['h-aivideo'], 'odak sayfa başlığına');
   }
   // §15 inceleme: AI Video da kapalıysa yalnız ilk cümle ("yakında" kartıyla çelişen yönlendirme yok), TR + EN
-  for (const [lang, arama, metin] of [['tr', '?sekme=viral-pro', 'Viral Pro bu hesapta açık değil.'], ['en', '?tab=viral-pro', "Viral Pro isn't available on this account."]]) {
+  for (const [lang, arama, metin] of [['tr', '?sekme=viral-pro', 'Viral Pro bu hesapta açık değil.'], ['en', '?tab=viral-pro', "Viral Pro isn’t available on this account."]]) {
     const K = sayfa({ lang, arama });
     K.ids.durum = oge('p');
     K.calistir(SEKME_JS); K.calistir(KAPI_JS);
@@ -674,7 +674,7 @@ test('§15 C02-4: hak yanıtı düşerse hemen, 15 sn dolarsa zaman aşımı kod
   sure[0].fn();
   const z = E.ids['avp-panel'].children[0];
   assert.equal(z.attrs['data-kod'], 'vp_zaman');
-  assert.equal(z.children[0].children[0].textContent, "Viral Pro couldn't load");
+  assert.equal(z.children[0].children[0].textContent, "Viral Pro couldn’t load");
   assert.equal(z.children[0].children[1].textContent, 'Loading took longer than expected. Check your connection and try again.');
   assert.deepEqual(z.children[1].children.map((x) => x.textContent), ['Try again', 'Back to AI Video']);
   assert.equal(z.children[2].textContent, 'Code: vp_zaman');
@@ -697,8 +697,45 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p22" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p24" defer></script>').length - 1, 1, h);
     assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f50">').length - 1, 1, h);
-    for (const e of ['aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
+    for (const e of ['aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
+});
+
+test('AX7 C05-3: sekme arka plandayken Pro video biterse (avp-hazir) başlığın başına "Hazır · " (EN "Ready · "); sekmeye dönünce eski hâli; görünürken ve ikinci olayda değişmez', () => {
+  for (const [lang, on] of [['tr', 'Hazır · '], ['en', 'Ready · ']]) {
+    const S = sayfa({ lang, arama: lang === 'en' ? '?tab=viral-pro' : '?sekme=viral-pro', depo: { 'smc-viralpro': '1', 'smc-aivideo': '1' } });
+    S.document.title = 'AI Video · Social Media Corner';
+    S.document.visibilityState = 'visible';
+    S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+    S.window.smcHak.av({ aivideo_pro: PRO });
+    const b0 = S.document.title;
+    assert.equal(b0, 'Viral Pro · AI Video · Social Media Corner', lang);
+    S.olay('avp-hazir');
+    assert.equal(S.document.title, b0, 'sekme görünürken başlık değişmez ' + lang);
+    S.document.visibilityState = 'hidden'; S.olay('visibilitychange');
+    S.olay('avp-hazir');
+    assert.equal(S.document.title, on + b0, lang);
+    S.olay('avp-hazir');
+    assert.equal(S.document.title, on + b0, 'çift ek yok ' + lang);
+    S.olay('visibilitychange');
+    assert.equal(S.document.title, on + b0, 'hâlâ arka planda: ek kalır ' + lang);
+    S.document.visibilityState = 'visible'; S.olay('visibilitychange');
+    assert.equal(S.document.title, b0, 'sekmeye dönünce eski hâli ' + lang);
+    // işaretliyken sekme geçişi başlığı yeniden yazar: dönüşte bu başlık ezilmez
+    S.document.visibilityState = 'hidden'; S.olay('avp-hazir');
+    assert.equal(S.document.title, on + b0);
+    S.kit(S.sekmeler[0]);
+    assert.equal(S.document.title, 'AI Video · Social Media Corner', lang);
+    S.document.visibilityState = 'visible'; S.olay('visibilitychange');
+    assert.equal(S.document.title, 'AI Video · Social Media Corner', 'sec() sonrası işaret bırakıldı ' + lang);
+  }
+  assert.ok(KAPI_JS.includes("d.addEventListener('avp-hazir', hazirIsaret)") && KAPI_JS.includes("d.addEventListener('visibilitychange'"));
+});
+
+test('AX7 A 13.1 (V payı): vp-kapi görünür metinlerinde düz kesme yok, ’ kullanılır (TR + EN)', () => {
+  const kod = KAPI_JS.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.equal(/\\'/.test(kod), false, 'kaçışlı düz kesme kalmadı');
+  for (const x of ['AI Video’ya dön', 'AI Video’yu açtık', 'Viral Pro couldn’t load', 'isn’t available', 'We couldn’t load your account details']) assert.ok(KAPI_JS.includes(x), x);
 });
