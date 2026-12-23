@@ -147,7 +147,8 @@ test("C0-4 liste: yerinde kodlu hata, sağ bölmedeki 'Bir konuşma seç' gizli;
   assert.match(l, /yuklemeHatasi\(R\.konHata,[^\n]*function\(\)\{tekrarOdak='liste';/, "yeniden deneme odak bayrağı");
   assert.doesNotMatch(l, /hataBildir|bildir\(/);
   const y = fonk("konusmaListeYukle");
-  assert.match(y, /if\(genelYol\(j\)\)\{R\.konListe\.removeAttribute\('aria-busy'\);hataBildir\(j\);return\}listeHataCiz\(j,devam\);return\}/);
+  // C5: arama isteği düşerse (liste doluyken) yerel yedek; diğer her hata yerinde
+  assert.match(y, /if\(genelYol\(j\)\)\{R\.konListe\.removeAttribute\('aria-busy'\);hataBildir\(j\);return\}\n[^\n]*(\n[^\n]*)*?\n\s*if\(!devam&&S\.gelen\.araYol&&S\.gelen\.araYol!==anah\)\{S\.gelen\.liste=\[\];S\.gelen\.devam=false;S\.gelen\.araYol=null;S\.gelen\.yol=null\}\n[^\n]*\n\s*else if\(!devam&&araNorm\(S\.gelen\.ara\)&&S\.gelen\.liste\.length\)\{[^\n]*konusmaListeCiz\(\);return\}\n\s*listeHataCiz\(j,devam\);return\}/);
   assert.match(y, /R\.konHata\.hidden=true;bosalt\(R\.konHata\);if\(R\.iki\)R\.iki\.classList\.remove\('cb-gelen-hatali'\);/, "başarıda hata ve gizleme kalkar");
   assert.match(fonk("listeBastan"), /R\.iki\.classList\.remove\('cb-gelen-hatali','cb-gelen-ilk'\);if\(R\.ilk\)bosalt\(R\.ilk\);/);
   assert.match(KURAL, /\.cb-gelen-hatali \.cb-detay-bos\{visibility:hidden\}/);
@@ -287,13 +288,16 @@ test("C0-5 lead'ler: 5 satır (C18: tablo satırı 53 px; kart (kap ≤759) 140 
 
 /* ---------- boş durumlar ---------- */
 test("C1-6 Gelen ilk kullanım: tek ck-durum + 'Kodu sitene ekle' (Kanallar) + ikincil 'Test et'; süzgeç/arama ve sağ bölme gizli", () => {
-  const ilk = new Function("S", "araNorm", "tumMu", fonk("ilkKullanim") + " return ilkKullanim;");
-  const S = (g, tb) => ({ gelen: { liste: [], devam: false, durum: "", kanal: "", ara: "", ...g }, tum: { bot: tb || "" } });
+  const ilk0 = new Function("S", "araNorm", "tumMu", "listeYol", fonk("ilkKullanim") + " return ilkKullanim;");
+  const ilk = (S, an, tm) => ilk0(S, an, tm, () => "Y");
+  const S = (g, tb) => ({ gelen: { liste: [], devam: false, durum: "", kanal: "", ara: "", yol: "Y", ...g }, tum: { bot: tb || "" } });
   const an = (s) => String(s || "").trim();
   assert.equal(ilk(S({}), an, () => false)(), true);
   assert.equal(ilk(S({ durum: "bekleyen" }), an, () => false)(), false, "süzgeçli boşluk ilk kullanım değil");
   assert.equal(ilk(S({ kanal: "web" }), an, () => false)(), false);
   assert.equal(ilk(S({ ara: "kargo" }), an, () => false)(), false);
+  assert.equal(ilk(S({ yol: "Y?ara=zzzz" }), an, () => false)(), false, "C5 inceleme B1: arama temizlenirken eski sunucu sonucu (boş) ilk kullanım değil");
+  assert.equal(ilk(S({ yol: null }), an, () => false)(), false, "yüklü liste yok (istek düştü / bekleniyor)");
   assert.equal(ilk(S({ liste: [{ id: 1 }] }), an, () => false)(), false);
   assert.equal(ilk(S({}, "2"), an, () => true)(), false, "tüm konuşmalarda bot süzgeci");
   const d = fonk("ilkDurum");
@@ -442,7 +446,7 @@ test("C6 korunur: geriBildir/toast ve Geri al değişmedi; eylem hataları toast
 test("?v: chatbot.css f42, chatbot.js f45 ve paket p3 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f53"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f56"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7"'));
     assert.ok(!/chatbot\.css\?v=f(2[89]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(3\d|4[0-4])"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }

@@ -387,11 +387,11 @@ test("değişmeyenler: CSV biçimi, lead durum değerleri, puanOrt, sunucu iste�
   assert.match(JS, /name="cb-lead-d"|'cb-lead-d'/, "süzgeç çipleri yerinde");
 });
 
-test("?v: chatbot.css f50, chatbot.js f53 (C18 + inceleme), paket p7 — TR + EN, eski yok", () => {
+test("?v: chatbot.css f50, chatbot.js f56 (C18 + inceleme, C5 sunucu araması + inceleme), paket p7 — TR + EN, eski yok", () => {
   for (const [ad, s] of [["TR", TR], ["EN", EN]]) {
     assert.ok(s.includes("/assets/chatbot.css?v=f50"), ad + " css");
-    assert.ok(s.includes("/assets/chatbot.js?v=f53"), ad + " js");
+    assert.ok(s.includes("/assets/chatbot.js?v=f56"), ad + " js");
     assert.ok(s.includes("/assets/chatbot-paket.js?v=p7"), ad + " paket");
-    for (const eski of ["chatbot.css?v=f48", "chatbot.css?v=f49", "chatbot.js?v=f51", "chatbot.js?v=f52"]) assert.ok(!s.includes(eski), ad + " eski " + eski);
+    for (const eski of ["chatbot.css?v=f48", "chatbot.css?v=f49", "chatbot.js?v=f51", "chatbot.js?v=f52", "chatbot.js?v=f53", "chatbot.js?v=f54", "chatbot.js?v=f55"]) assert.ok(!s.includes(eski), ad + " eski " + eski);
   }
 });
