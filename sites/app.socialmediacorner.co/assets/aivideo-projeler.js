@@ -3,7 +3,11 @@
    taslakları listeler. Kaynak: IndexedDB 'smc-aivideo-taslak' (aivideo.js ile AYNI ad, sürüm 1,
    'taslak' deposu, keyPath 'id'). Kayıtlar güvenilmez: id deseni, sahip eşleşmesi, uzunluk ve
    sayı sınırları burada uygulanır; çıktı yalnız textContent ile yazılmalıdır.
-   window.SmcAvProjeler: { ozet(kayit,sahip), etiket(ozet|kayit,EN), sirala(liste,sahip), liste(), enSon(), al(id) } */
+   window.SmcAvProjeler: { ozet(kayit,sahip), etiket(ozet|kayit,EN), sirala(liste,sahip), liste(), enSon(), al(id), silinebilir(), sil(id), geriYaz(ham) }
+   AX18 (A 12.1): Geçmiş'te silme + Geri al. Sözleşme AI Video proje listesiyle aynı (aivideo.js): SmcAvTaslakYaz.sil ham kaydı
+   (logo Blob dahil) aynı işlemde okuyup siler, sonra bosalt bekleyen (cihaz doluyken kaydedilemeyen) projeyi boşalan yere yazar;
+   geriYaz daha yeni sürümü ezmez (false), yer dolduysa 'dolu' → ham kayıt bekle() ile bellekte kalır. Yalnız bu cihaz (IndexedDB),
+   sunucuya istek yok. aivideo-taslak-yaz.js bu dosyadan önce yüklenir; yoksa silinebilir() false, Sil düğmesi çizilmez. */
 (function(kok,kur){var api=kur(kok);if(typeof module==='object'&&module&&module.exports)module.exports=api;else if(kok&&!kok.SmcAvProjeler)kok.SmcAvProjeler=api})(typeof globalThis!=='undefined'?globalThis:this,function(kok){
 'use strict';
 var DB_AD='smc-aivideo-taslak',DB_SURUM=1,DEPO='taslak',SAKLA=10,BASLIK_MAX=60,SAHNE_MAX=16;
@@ -62,6 +66,19 @@ function enSon(){return liste().then(function(l){return l[0]||null})}
 function al(id){if(typeof id!=='string'||!ID_RE.test(id))return Promise.resolve(null);
   return hamListe().then(function(a){var l=sirala(a,sahipOku(),500);for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null},function(){return null})}
 function destek(){return !!(kok&&kok.indexedDB)}
+function tyAl(){var T=kok&&kok.SmcAvTaslakYaz;return T&&typeof T.sil==='function'&&typeof T.geriYaz==='function'&&typeof T.bosalt==='function'&&typeof T.bekle==='function'?T:null}
+/* görünür proje süzgeci (10 sınırını yalnız listede görünen kayıtlar doldurur; sahip karşılaştırması TY.karar'da) */
+function gecerli(x){return !!(x&&typeof x==='object'&&ozet(x,x.sahip))}
+function silinebilir(){return !!(tyAl()&&destek())}
+/* yalnız bu hesabın listede görünen projesi silinir; {ham, yazilan} (yazilan = boşalan yere yazılan bekleyen proje sayısı).
+   Kayıt bu hesabın listesinde yoksa (başka sekmede silinmiş) hiçbir şeye dokunulmaz, {ham:null, yazilan:0} döner: çağıran listeyi yeniler (inceleme #3);
+   depo okunamazsa reddedilir (al() gibi null'a düşmez, "silindi" sanılmaz) */
+function sil(id){var T=tyAl(),ben=sahipOku();if(!T||typeof id!=='string'||!ID_RE.test(id))return Promise.reject(0);
+  return hamListe().then(function(a){if(!sirala(a,ben,500).some(function(o){return o.id===id}))return {ham:null,yazilan:0};return dbAc().then(function(db){return T.sil(db,id).then(function(ham){
+    return T.bosalt(db,gecerli,ben).then(function(n){return {ham:ham,yazilan:n}},function(){return {ham:ham,yazilan:0}})})})})}
+/* true = geri yazıldı, false = daha yeni sürüm korundu, 'dolu' = cihazda 10/10 proje: bellekte bekler, bir proje silinince yazılır */
+function geriYaz(ham){var T=tyAl();if(!T||!gecerli(ham))return Promise.reject(0);
+  return dbAc().then(function(db){return T.geriYaz(db,ham,gecerli)}).then(function(y){if(y==='dolu')T.bekle(ham);return y})}
 
-return {DB_AD:DB_AD,DB_SURUM:DB_SURUM,DEPO:DEPO,SAKLA:SAKLA,ID_RE:ID_RE,ozet:ozet,etiket:etiket,sirala:sirala,liste:liste,enSon:enSon,al:al,destek:destek};
+return {DB_AD:DB_AD,DB_SURUM:DB_SURUM,DEPO:DEPO,SAKLA:SAKLA,ID_RE:ID_RE,ozet:ozet,etiket:etiket,sirala:sirala,liste:liste,enSon:enSon,al:al,destek:destek,silinebilir:silinebilir,sil:sil,geriYaz:geriYaz};
 });

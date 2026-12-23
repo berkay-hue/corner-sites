@@ -1,7 +1,7 @@
 // node --test src/aivideo-av14-gecmis.test.mjs — AI Video UX bölüm 14: Geçmiş › AI Video projeleri (B15; O6, O13, O15).
 // 1) Saklama metni: Geçmiş'teki AI Video cümlesi AI Video sayfasındakiyle (aivideo-taslak-liste.js M.sakla) birebir aynı (TR + EN);
 //    3 günlük kural "Stüdyo taslakları" diye bölümünü söyler; süzgeç değişince gizlenip açılmaz (dar ekranda şerit parmağın altında kaymaz).
-// 2) Satır tıklaması: smc-hesap.js avCiz sahte DOM'da çalıştırılır — satırda tek etkileşimli öğe (başlık bağlantısı), iç içe yok,
+// 2) Satır tıklaması: smc-hesap.js avCiz sahte DOM'da çalıştırılır (silme kapalıyken; AX18 Sil düğmesi: aivideo-ax18-gecmis-sil.test.mjs) — satırda tek etkileşimli öğe (başlık bağlantısı), iç içe yok,
 //    "Aç" yalnız görsel (aria-hidden span), ayrıntı aria-describedby ile; CSS ::after satırı kaplar.
 // 3) 390 filtre: ≤768 px'te tür segmenti tek satır + yatay kaydırma (eski 6/3 sütunlu ızgarayı ezer), seçili tür nötr.
 import { test } from "node:test";
@@ -162,6 +162,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f18"') && H.includes('/assets/smc-hesap.js?v=f35" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f20"') && H.includes('/assets/smc-hesap.js?v=f37" defer'));
   });
 }

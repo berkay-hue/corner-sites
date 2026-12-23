@@ -385,3 +385,30 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-c
 @media (pointer:coarse){
 body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-bag:active){background:var(--yuzey-hover)}
 }
+
+/* =====================================================================
+   AX18 — Geçmiş › AI Video projeleri: hayalet "Sil" + "Geri al" (YOL AX18, A 12.1; O10 kaybı önleme)
+   "Aç" (görsel ipucu, aria-hidden) ile "Sil" tek eylem kutusunda. Satırın tamamı hâlâ başlık bağlantısıdır (::after inset:0);
+   Sil konumlu ve DOM'da bağlantıdan sonra geldiği için ::after katmanının üstünde boyanır, basınca bağlantı tetiklenmez
+   (yığın sırası sayısı gerekmez; kit lint yalnız --ck-z-* belirteci ister). Sil hayalet: yalnız üstüne gelince ya da odakta tehlike
+   rengi; Sil'in üstündeyken satır vurgusu ve başlık alt çizgisi kalkar (tıklamanın ne yapacağı belli olsun). Dokunmatikte 44 px.
+   ≤480 px (inceleme #5): satır tek satırlı kalır (~64 px); yalnız görsel ipucu olan "Aç" gizlenir (satırın tamamı zaten açar), sağda
+   yalnız gerçek eylem "Sil" durur (Sil yoksa Aç kalır). Geçmiş sıkı bir liste: başlık tek satır kısalır, iki satıra inmek yer kazandırmazdı.
+   ===================================================================== */
+body[data-sayfa="gecmis"] .st-icerik .avp-eylem{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s2)}
+body[data-sayfa="gecmis"] .st-icerik .avp-sil{position:relative;color:var(--ink2)}
+body[data-sayfa="gecmis"] .st-icerik .avp-sil:focus-visible{color:var(--danger)}
+@media (hover:hover) and (pointer:fine){
+body[data-sayfa="gecmis"] .st-icerik .avp-sil:hover{background:var(--danger-soft);color:var(--danger)}
+body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-sil:hover){background:transparent}
+body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-sil:hover) .avp-bag{text-decoration:none}
+}
+@media (pointer:coarse){
+body[data-sayfa="gecmis"] .st-icerik .avp-sil{min-width:var(--dokunma);min-height:var(--dokunma)}
+}
+@media (forced-colors:active){
+body[data-sayfa="gecmis"] .st-icerik .avp-sil,body[data-sayfa="gecmis"] .st-icerik .avp-sil:is(:hover,:focus-visible){background:transparent;color:ButtonText}
+}
+@media (max-width:480px){
+body[data-sayfa="gecmis"] .st-icerik .avp-eylem:has(.avp-sil)>.avp-ac{display:none}
+}
