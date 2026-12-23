@@ -117,8 +117,10 @@ test("C4-1 etiket kısmı: KPI etiketleri cümle düzeni, 13 px sönük mürekke
 // C9 A-03/1: "İlk botunu kur" etiketi tanıtım kartıyla (.cb-bos) birlikte kalktı (chatbot-ux-c9)
 test(".ust-etiket (Önizleme, Sitende böyle görünür, Bıraktığı bilgiler) yerelde sönük mürekkep ve cümle düzeni", () => {
   assert.match(KURAL, /\.cb-kok \.ust-etiket\{color:var\(--ink3\);letter-spacing:0;text-transform:none\}/);
-  for (const m of ["T('Önizleme','Preview')", "T('Sitende böyle görünür','How it looks on your site')", "T('Bıraktığı bilgiler','Contact details')"])
+  for (const m of ["T('Önizleme','Preview')", "T('Sitende böyle görünür','How it looks on your site')"])
     assert.ok(JS.includes("class:'ust-etiket',text:" + m), m);
+  // C12 C2-3: lead özet satırının öneki (dar kapta yalnız ekran okuyucuda) — chatbot-ux-c12
+  assert.ok(JS.includes("class:'ust-etiket cb-lead-on',text:T('Bıraktığı bilgiler','Contact details')"));
 });
 
 test("B-2/5: cevap gövdesi beyaz yüzey + sol 2 px çizgi; buton kartı çizgili satır (iç içe gri yüzey yok)", () => {
@@ -183,10 +185,10 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);/);
 });
 
-test("?v: chatbot.css f36 ve chatbot.js f39 (C11 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f37 ve chatbot.js f40 (C12 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f36"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f39"'));
-    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38"].every(v => !h.includes("chatbot.js?v=" + v)));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f37"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f40"'));
+    assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
