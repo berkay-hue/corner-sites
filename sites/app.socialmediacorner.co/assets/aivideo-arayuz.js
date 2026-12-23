@@ -554,9 +554,13 @@
     if (n) n.hidden = !q;
     if (q && n) k.setAttribute('aria-describedby', n.id); else k.removeAttribute('aria-describedby');
   }
-  /* ornek({M, S, EN, AZ, genis, oran, raf, caf, belge, kap}) → { kok: figure, kapat(), calisiyor() }
+  /* ornek({M, S, EN, AZ, genis, oran, raf, caf, belge, kap}) → { kok: figure, kapat(), calisiyor(), bekle(on) }
      İlk şablondan (S.SABLONLAR[0]) film kurar, küçük tuvale M.ciz ile çizer. /video ornekKur gibi: AZ'de ya da dar ekranda
-     (genis=false) duran kare; gizlenince / sekme arka plana geçince / DOM'dan çıkınca durur. raf/caf/belge testte enjekte edilir. */
+     (genis=false) duran kare; gizlenince / sekme arka plana geçince / DOM'dan çıkınca durur. raf/caf/belge testte enjekte edilir.
+     AX12 (YOL av2ux A 4.3): bekle(true) üretim süresince filmi durdurur; çerçeve aynı boyda ck-iskelet tuvaline döner (tuval görünmez
+     ama boyu korur, CLS yok; ekran okuyucudan gizli), "Örnek" rozeti ve alt satır (oynat düğmesiyle) gizlenir, figür aria-busy.
+     Dönüş: çerçevenin içindeki yuva (aşama listesi SmcAvAsama oraya taşınır; boşken CSS ile gizli). Katman ilk beklemede kurulur.
+     bekle(false): katman gizlenir, film kaldığı kareden döner (oynuyorduysa oynamaya devam eder; duraklatıldıysa duran kare). */
   let acikOrnek = null;
   function ornekKapat() { const x = acikOrnek; acikOrnek = null; if (x) x.kapat(); }
   function ornek(o) {
@@ -568,19 +572,19 @@
     const oran = o.oran || '9:16', cer = el('div', 'av-oynatici av-ornek-cerceve'); cer.setAttribute('data-oran', oran);
     const cv = el('canvas', 'av-tuval'); cv.setAttribute('role', 'img');
     cv.setAttribute('aria-label', T('Örnek AI video önizlemesi: kanca, üç madde ve kapanış.', 'Sample AI video preview: a hook, three points and a close.'));
-    cer.appendChild(cv); cer.appendChild(el('span', 'av-rozet', T('Örnek', 'Sample'))); sl.appendChild(cer); fig.appendChild(sl);
+    const rz = el('span', 'av-rozet', T('Örnek', 'Sample')); cer.appendChild(cv); cer.appendChild(rz); sl.appendChild(cer); fig.appendChild(sl);
     const cap = el('figcaption', 'av-ornek-alt');
     cap.appendChild(el('span', null, T('Örnek önizleme · AI Video böyle oynar', 'Sample preview · AI Video plays like this')));
     const tg = el('button', 'btn btn-hafif btn-kucuk av-ornek-dugme'); tg.type = 'button'; cap.appendChild(tg); fig.appendChild(cap);
     let film = null, K = [], toplam = 1, t = 0, id = 0, bas = 0, t0 = 0, kapali = false;
-    let calis = !o.AZ && o.genis !== false && !!raf;
+    let calis = !o.AZ && o.genis !== false && !!raf, bekliyor = false, bk = null, yuva = null;
     try {
       const sb = S && S.SABLONLAR && S.SABLONLAR[0], r = sb ? S.sablonUret(sb.id, {}, { dil: EN ? 'en' : 'tr', sure: 30 }) : null;
       if (r && r.ok) { film = r.film; K = S.sahneKareleri(film, 30); const s = K[K.length - 1]; toplam = s ? s.bas + s.kare : 1; }
     } catch (_) { film = null; }
     if (M && M.olcuSec) { const z = M.olcuSec(oran); cv.width = Math.round(z.w / 4); cv.height = Math.round(z.h / 4); cer.style.setProperty('--av-oran', z.w + ' / ' + z.h); }
     function ciz() { if (!film || !M) return; try { M.ciz(cv.getContext('2d'), film, t, { fps: 30 }); } catch (e) { cizHata(e); /* çizim hatası örneği bozmasın */ } }
-    function gorunur() { return !kapali && fig.isConnected !== false && !B.hidden && !(o.kap && o.kap.hidden); }
+    function gorunur() { return !kapali && !bekliyor && fig.isConnected !== false && !B.hidden && !(o.kap && o.kap.hidden); }
     function dur() { if (id) caf(id); id = 0; }
     function adim(an) {
       id = 0; if (fig.isConnected === false) { kapat(); return; } /* başlangıç ekranı kapandı (goster alanı boşalttı) */
@@ -594,7 +598,7 @@
       tg.setAttribute('aria-label', calis ? T('Örneği duraklat', 'Pause sample') : T('Örneği oynat', 'Play sample'));
     }
     function gizDegisti() { if (fig.isConnected === false) { kapat(); return; } if (!gorunur()) dur(); else if (calis) basla(); }
-    if (!film) { fig.hidden = true; return { kok: fig, kapat() {}, calisiyor: () => false }; }
+    if (!film) { fig.hidden = true; return { kok: fig, kapat() {}, calisiyor: () => false, bekle: () => null }; }
     t = K[0] ? (K[0].kare / 30) * 0.7 : 0; ciz();
     if (M.fontlarHazir) M.fontlarHazir().then(() => { if (!id) ciz(); }, () => {});
     tg.addEventListener('click', () => { calis = !calis; if (calis) basla(); else dur(); yaz(); });
@@ -602,9 +606,22 @@
     let mo = null;
     if (o.kap && kok.MutationObserver) { mo = new kok.MutationObserver(gizDegisti); mo.observe(o.kap, { attributes: true, attributeFilter: ['hidden'] }); }
     function kapat() { kapali = true; dur(); if (B.removeEventListener) B.removeEventListener('visibilitychange', gizDegisti); if (mo) mo.disconnect(); }
+    function bekle(on) {
+      bekliyor = !!on;
+      if (bekliyor && !bk) {
+        bk = el('div', 'av-ornek-bekle'); const isk = el('div', 'ck-iskelet av-ornek-isk'); isk.setAttribute('aria-hidden', 'true');
+        yuva = el('div', 'av-ornek-yuva'); bk.appendChild(isk); bk.appendChild(yuva); cer.appendChild(bk);
+      }
+      if (bk) bk.hidden = !bekliyor;
+      rz.hidden = cap.hidden = bekliyor;
+      if (bekliyor) { dur(); fig.setAttribute('data-av-bekle', ''); fig.setAttribute('aria-busy', 'true'); cv.setAttribute('aria-hidden', 'true'); return yuva; }
+      fig.removeAttribute('data-av-bekle'); fig.removeAttribute('aria-busy'); cv.removeAttribute('aria-hidden');
+      if (calis) basla();
+      return null;
+    }
     yaz(); if (calis) basla();
     acikOrnek = { kapat };
-    return { kok: fig, kapat, calisiyor: () => !!id, gizDegisti };
+    return { kok: fig, kapat, calisiyor: () => !!id, gizDegisti, bekle };
   }
   /* basIzgara(s, sag) → başlangıç bölümünü iki sütuna böler: h2 kalır, geri kalanlar sola (.av-bas-sol), sag sağa */
   function basIzgara(s, sol, sag) {
