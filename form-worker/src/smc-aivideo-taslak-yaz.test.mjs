@@ -25,6 +25,8 @@ const SRC = readFileSync(YOL, 'utf8');
 const kok = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
 const oku = (p) => readFileSync(new URL(p, kok), 'utf8');
 const AV = oku('assets/aivideo.js');
+/* AX2: taslak yazma (TY.kaydet/durumYaz/bekle) ve 10/10 ön kontrolü (doluMu/doluRed) aivideo-taslak-db.js'te; aivideo.js çağırır */
+const TDB = oku('assets/aivideo-taslak-db.js');
 
 /* Sahte IndexedDB: istekler zaman uyumsuz (setTimeout), işlem bekleyen istek kalmayınca oncomplete; değerler structuredClone ile saklanır. */
 function sahteDb(ilk = []) {
@@ -302,10 +304,12 @@ test('aivideo.js f39: sessiz kırpma yok; yeni üretim yollarında ön kontrol; 
   assert.doesNotMatch(AV, /slice\(SAKLA\)|\bSAKLA\b/, 'eski "son 10 kalsın" kırpması kalktı');
   assert.ok(AV.split('\n').length <= 900, 'aivideo.js ≤900 satır');
   assert.match(AV, /TY=w\.SmcAvTaslakYaz/);
-  assert.match(AV, /TY\.kaydet\(db,kayit,kayitOku,sahip\(\)\)/, 'güncel sahip ayrı verilir');
-  assert.match(AV, /TY\.durumYaz\(p\.kayitDurum,dolu,EN,taslaklar,T\([^)]*\),p\.doluKutu\)/, 'uyarı yapışkan çubuk dışındaki kutuda');
+  assert.match(TDB, /TY\.kaydet\(db,kayit,kayitOku,sahip\(\)\)/, 'güncel sahip ayrı verilir');
+  assert.match(TDB, /TY\.durumYaz\(p\.kayitDurum,dolu,EN,c\.taslaklar,T\([^)]*\),p\.doluKutu\)/, 'uyarı yapışkan çubuk dışındaki kutuda');
   assert.match(AV, /var dk=el\('div','av-taslak-kutu'\);dk\.hidden=true;ust\.appendChild\(dk\);P\.doluKutu=dk;/);
-  assert.match(AV, /TY\.bekle\(kayit\)/);
+  assert.match(TDB, /TY\.bekle\(kayit\)/);
+  assert.match(TDB, /function doluRed\(\)\{return doluMu\(\)\.then\(function\(x\)\{if\(x\)return Promise\.reject\(\{kod:'taslak_dolu'\}\)\}\)\}/);
+  assert.match(AV, /doluMu=TK\.doluMu,doluRed=TK\.doluRed/, 'aivideo.js ön kontrolü taslak katmanından alır');
   assert.equal((AV.match(/doluRed\(\)\.then\(function\(\)\{return istek\(/g) || []).length, 2, 'Benzerini yap + Geliştir isteği öncesi 10/10 kontrolü');
   assert.match(AV, /if\(!planNot\)doluMu\(\)\.then\(function\(x\)\{if\(!x\|\|planNot\|\|!f\.isConnected\)return;planNot=TY\.metin\('dolu',EN\)/, 'brif ön kontrolü Oluştur\'u engeller');
   assert.match(AV, /dlU=TY\.uyari\(d,EN,function\(\)\{taslaklar\(brifAl\(\)\)\},'dolu','av-taslak-dolu'\);gonder\.setAttribute\('aria-describedby',dlU\.id\)/, 'pasif Oluştur gerekçesi aria-describedby ile');
@@ -328,7 +332,7 @@ test('?v pinleri: TR/EN ai-video.html taslak-yaz f2 → aivideo f39', () => {
   for (const s of ['ai-video.html', 'en/ai-video.html']) {
     const h = oku(s);
     const a = h.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f3" defer></script>');
-    const b = h.indexOf('<script src="/assets/aivideo.js?v=f64" defer></script>');
+    const b = h.indexOf('<script src="/assets/aivideo.js?v=f66" defer></script>');
     const e = h.indexOf('/assets/aivideo-editore.js?v=f3');
     assert.ok(a > 0 && b > a && e > 0 && e < a, s + ': editore → taslak-yaz → aivideo');
     assert.doesNotMatch(h, /aivideo\.js\?v=f37/);

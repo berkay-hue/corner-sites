@@ -722,7 +722,7 @@
       const k = el('div', 'av-begeni-kap'), dur = el('p', 'not av-begeni-durum'), ul = el('ul', 'av-taslaklar av-begeniler'), bosK = el('div', 'ck-durum av-begeni-bos');
       dur.setAttribute('role', 'status'); bosK.hidden = true;
       bosK.appendChild(el('h3', 'ck-durum__baslik', T('Henüz beğendiğin proje yok', 'No liked projects yet')));
-      bosK.appendChild(el('p', 'ck-durum__metin', T('Düzenleyicide Beğen\'e bastığın projeler burada toplanır; sonra buradan benzerini yaparsın.', 'Projects you like in the editor collect here; later you can make one like them from here.')));
+      bosK.appendChild(el('p', 'ck-durum__metin', T('Düzenleyicide Beğen’e bastığın projeler burada toplanır; sonra buradan benzerini yaparsın.', 'Projects you like in the editor collect here; later you can make one like them from here.')));
       const daha = dugme(T('Daha fazla göster', 'Show more'), 'btn-cizgi btn-kucuk av-begeni-daha', () => yukle(true)); daha.hidden = true;
       k.appendChild(dur); k.appendChild(bosK); k.appendChild(ul); k.appendChild(daha);
       let imlec = null, yuk = false, n = 0;
@@ -866,7 +866,7 @@
         const n = fiyat('gelistir');
         gb.textContent = hm ? T('Bunu ücretsiz Revize ile yap', 'Do this with free Revise') : etiket('gelistir');
         not.textContent = hm ? T('Seçtiğin sahnelerde yalnız metin değişir; Revize kredi harcamaz.', 'Only the text changes in the scenes you picked; Revise uses no credits.')
-          + (sk.value && sk.value !== 'ayni' ? T(' Şekil seçimi Revize\'de kullanılmaz.', ' The shape choice is not used in Revise.') : '')
+          + (sk.value && sk.value !== 'ayni' ? T(' Şekil seçimi Revize’de kullanılmaz.', ' The shape choice is not used in Revise.') : '')
           : (n !== null ? T(n + ' kredi düşülecek. ', n + (n === 1 ? ' credit' : ' credits') + ' will be used. ') : '') + T('Seçmediğin sahneler aynen kalır.', 'Scenes you did not select stay the same.');
       }
       function hataGoster(r) { hataYaz(hata, r, '', () => d.kapat()); hata.hidden = false; duyur(hata.textContent); hata.focus(); }

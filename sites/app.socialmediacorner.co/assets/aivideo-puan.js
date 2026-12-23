@@ -275,7 +275,7 @@
       var nk = el('div', 'alan-k av-puan-not'), nid = uid('n'), nl = el('label', null, T('Not (isteğe bağlı)', 'Note (optional)'));
       nl.htmlFor = nid; nk.appendChild(nl);
       var not = el('textarea', null); not.id = nid; not.rows = 2; not.maxLength = NOT_MAX; not.setAttribute('maxlength', String(NOT_MAX));
-      var ipu = el('p', 'ipucu', T('Notun yalnız ürün ekibince okunur; AI\'a gönderilmez.', 'Only our product team reads your note; it is never sent to AI.'));
+      var ipu = el('p', 'ipucu', T('Notun yalnız ürün ekibince okunur; AI’a gönderilmez.', 'Only our product team reads your note; it is never sent to AI.'));
       ipu.id = nid + '-i'; not.setAttribute('aria-describedby', ipu.id);
       nk.appendChild(not); nk.appendChild(ipu);
       var alt = el('div', 'av-puan-alt'), sy = el('span', 'ipucu av-puan-sayac'), ky = el('span', 'ipucu av-puan-kirli', T('Kaydedilmemiş değişiklik var.', 'You have unsaved changes.'));

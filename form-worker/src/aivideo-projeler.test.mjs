@@ -16,6 +16,8 @@ const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, kok), "utf8");
 const KAYNAK = oku("assets/aivideo-projeler.js");
 const AV = oku("assets/aivideo.js");
+/* AX2: taslak deposu (IndexedDB), kayıt okuma/yazma ve otomatik kayıt zamanlayıcısı aivideo-taslak-db.js'te */
+const TDB = oku("assets/aivideo-taslak-db.js");
 const HESAP = oku("assets/smc-hesap.js");
 const HESAP_CSS = oku("assets/smc-hesap.css");
 const SAYFA = { tr: oku("hesap/gecmis.html"), en: oku("en/hesap/history.html") };
@@ -25,19 +27,22 @@ const kayit = (o = {}) => ({
   film: { baslik: "Kampanya", dil: "tr", palet: "gece", sahneler: [{}, {}, {}] }, ...o,
 });
 
-function kes(src, bas) {
+/* AX2: yorumAtla — yorumdaki tek kesme işareti (ör. "E3'") dizge sanılmaz; aivideo-taslak-db.js için (kesY) */
+function kes(src, bas, yorumAtla) {
   const i = src.indexOf(bas);
   assert.ok(i >= 0, "bulunamadı: " + bas);
   let j = src.indexOf("{", i), der = 0, q = null;
   for (; j < src.length; j++) {
     const c = src[j];
     if (q) { if (c === "\\") { j++; continue } if (c === q) q = null; continue }
+    if (yorumAtla && c === "/" && src[j + 1] === "*") { const e = src.indexOf("*/", j + 2); j = e < 0 ? src.length : e + 1; continue }
     if (c === "'" || c === '"' || c === "`") { q = c; continue }
     if (c === "{") der++;
     else if (c === "}" && --der === 0) return src.slice(i, j + 1);
   }
   throw new Error("kapanmadı: " + bas);
 }
+const kesY = (src, bas) => kes(src, bas, true);
 
 test("ozet: geçerli kayıt özetlenir", () => {
   const o = P.ozet(kayit(), "s1");
@@ -135,9 +140,10 @@ test("DB: aivideo.js ile aynı ad/sürüm/depo; sürüm yükseltilmez", () => {
   assert.equal(P.DB_AD, "smc-aivideo-taslak");
   assert.equal(P.DB_SURUM, 1);
   assert.equal(P.DEPO, "taslak");
-  assert.ok(AV.includes("DB_AD='smc-aivideo-taslak'"));
-  assert.ok(AV.includes("indexedDB.open(DB_AD,1)"));
-  assert.ok(AV.includes("createObjectStore('taslak',{keyPath:'id'})"));
+  assert.ok(TDB.includes("DB_AD='smc-aivideo-taslak',DB_SURUM=1"));
+  assert.ok(TDB.includes("indexedDB.open(DB_AD,DB_SURUM)"));
+  assert.ok(TDB.includes("createObjectStore('taslak',{keyPath:'id'})"));
+  assert.ok(!AV.includes("indexedDB.open(") && !AV.includes("smc-aivideo-taslak"), "aivideo.js depoya kendisi bağlanmaz");
   assert.ok(KAYNAK.includes("createObjectStore(DEPO,{keyPath:'id'})"));
   assert.ok(KAYNAK.includes("'readonly'") && !/'readwrite'|\.put\(|\.delete\(|deleteDatabase/.test(KAYNAK), "modül yalnız okur");
   assert.ok(KAYNAK.includes("getItem('smc-yerel-sahip')"));
@@ -165,7 +171,7 @@ test("aivideo.js: (E1r) açılışta başlangıç formu + son taslaklar listesi;
   assert.ok(kes(AV, "function otoNot(").includes("duyur(m)"), "aria-live duyurusu");
   assert.ok(/function goster\(fn,sessiz\)/.test(AV));
   const y = kes(AV, "function yeniOlustur(");
-  assert.ok(y.indexOf("clearTimeout(zKayit)") < y.indexOf("taslakKaydet()") && y.indexOf("taslakKaydet()") < y.indexOf("baslangic()"), "önce kaydet, sonra seçim ekranı");
+  assert.ok(y.indexOf("kayitIptal()") < y.indexOf("taslakKaydet()") && y.indexOf("taslakKaydet()") < y.indexOf("baslangic()"), "önce kaydet, sonra seçim ekranı");
   // kit .btn-ana'yı data-ck-birincil yoksa nötrler; sayfanın birincili Dışa aktar kalır, "Yeni oluştur" av-yeni vurgusu taşır
   assert.ok(AV.includes("dugme(T('Yeni oluştur','Create new'),'btn-cizgi btn-kucuk av-yeni',yeniOlustur)"), "üst satırda vurgulu düğme");
   assert.equal((AV.match(/T\('Yeni oluştur','Create new'\)/g) || []).length, 1, "tek Yeni oluştur düğmesi (açılış notu ayrı düğme eklemez)");
@@ -174,15 +180,18 @@ test("aivideo.js: (E1r) açılışta başlangıç formu + son taslaklar listesi;
   assert.ok(o.includes("Projelerin kontrol ediliyor…") && !o.includes("Son proje yükleniyor"), "nötr yer tutucu");
   assert.ok(/setTimeout\(function\(\)\{if\(!karar\)alan\.appendChild\(yer\)\},300\)/.test(o) && o.includes("clearTimeout(zYer)"), "yer tutucu gecikmeli, karar verilince iptal");
   // bekleyen otomatik kayıt kaybolmaz: ekran değişimi, yeni düzenleyici, sekme gizlenmesi, sayfadan çıkış
-  assert.ok(kes(AV, "function kayitBosalt(").includes("clearTimeout(zKayit);zKayit=0;if(P)taslakKaydet()"));
+  assert.ok(kesY(TDB, "function kayitBosalt(").includes("clearTimeout(zKayit);zKayit=0;if(ac())taslakKaydet()"));
+  assert.ok(kesY(TDB, "function kayitIptal(").includes("clearTimeout(zKayit);zKayit=0") && !kesY(TDB, "function kayitIptal(").includes("taslakKaydet"), "kayitIptal kaydetmez");
   assert.ok(/function goster\(fn,sessiz\)\{\s*kayitBosalt\(\);/.test(AV), "goster önce bekleyen kaydı yazar");
   assert.ok(/function duzenleyici\(o,sessiz\)\{\s*kayitBosalt\(\);var eb=P&&P\.logoBmp;P=\{/.test(AV), "P değişmeden önce yazılır (F10 U1: eski logo bitmap'i kapatılmak üzere tutulur)");
   assert.ok(AV.includes("function gizlen(){if(d.hidden){oynatDur();kayitBosalt()}}"));
   assert.ok(kes(AV, "function studyoKur(").includes("addEventListener('pagehide',kayitBosalt)"));
-  assert.ok(!AV.includes("setTimeout(taslakKaydet,800)") && (AV.match(/setTimeout\(kayitZ,800\)/g) || []).length === 3); // degisti + sesDegisti + F9A logo ayarDegisti
+  assert.ok(!AV.includes("setTimeout(taslakKaydet,800)") && (AV.match(/kayitZamanla\(\)/g) || []).length === 3); // degisti + sesDegisti + F9A logo ayarDegisti
+  assert.ok(TDB.includes("KAYIT_MS=800") && kesY(TDB, "function kayitZamanla(").includes("clearTimeout(zKayit);zKayit=setTimeout(kayitZ,KAYIT_MS)"), "800 ms otomatik kayıt");
+  assert.ok(AV.includes("clearTimeout(zKalite);kayitIptal();clearTimeout(zSes);"), "düzenleyici kapanınca bekleyen kayıt zamanlayıcısı düşer");
   // eski düzenleyicinin geç gelen kayıt sonucu yeni düzenleyiciye yazılmaz
-  const k = kes(AV, "function taslakKaydet(");
-  assert.ok(k.includes("var p=P;") && !k.includes("if(P&&P.kayitDurum)") && (k.match(/P===p&&p\.kayitDurum/g) || []).length === 2);
+  const k = kesY(TDB, "function taslakKaydet(");
+  assert.ok(k.includes("var P=ac();if(!P||!w.indexedDB)return;var p=P;") && !k.includes("if(P&&P.kayitDurum)") && (k.match(/ac\(\)===p&&p\.kayitDurum/g) || []).length === 2);
   assert.ok(!AV.includes("'Yeni proje'"), "eski 'Yeni proje' düğmesi kalmadı");
   /* E1r §10.1: "Son projeye dön" yerine formun altında en çok 3 son taslak (düğme + tarih) */
   assert.ok(!AV.includes("Son projeye dön: ") && !AV.includes("Back to latest project: "));
@@ -252,9 +261,9 @@ test("F9A logoAyar: özet ayarlı/ayarsız kayıtta aynı; taslak kaydı yazar, 
   assert.deepEqual(P.ozet(kayit({ logoAyar: { boyut: 35, konum: "sag-ust" } }), "s1"), eski);
   assert.deepEqual(P.ozet(kayit({ logoAyar: "bozuk" }), "s1"), eski);
   assert.ok(!("logoAyar" in eski), "özet logo ayarı sızdırmaz");
-  const oku = kes(AV, "function kayitOku(");
+  const oku = kesY(TDB, "function kayitOku(");
   assert.ok(oku.includes("logoAyar:logoAyarAl(x.logoAyar)"), "kayitOku logo ayarını temizler");
-  const yaz = kes(AV, "function taslakKaydet(");
+  const yaz = kesY(TDB, "function taslakKaydet(");
   assert.ok(yaz.includes("logoAyar:logoAyarAl(P.logoAyar)"), "taslakKaydet logo ayarını yazar");
   assert.ok(kes(AV, "function acTaslak(").includes("logoAyar:t.logoAyar"), "acTaslak ayarı düzenleyiciye geçirir");
   assert.ok(kes(AV, "function duzenleyici(").includes("logoAyar:logoAyarAl(o.logoAyar)"), "düzenleyici ayarı temizler");

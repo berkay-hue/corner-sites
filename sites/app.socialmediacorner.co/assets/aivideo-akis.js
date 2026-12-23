@@ -43,7 +43,7 @@
     const det = el('details', 'st-acilir av-ayrinti av-akis'), sm = el('summary', null, T('Akış', 'Flow'));
     const ozet = el('span', 'st-ozet'), ic = el('div', 'st-acilir-ic'), izgara = el('div', 'av-izgara');
     sm.appendChild(ozet); det.appendChild(sm); det.appendChild(ic);
-    const ipucu = el('p', 'ipucu', T('Oto bıraktığını AI konuya göre seçer. Anlatım havası seçersen sahnelerin sesinde ve hareketinde Ayrıntılar\'daki Ton\'un yerine geçer.',
+    const ipucu = el('p', 'ipucu', T('Oto bıraktığını AI konuya göre seçer. Anlatım havası seçersen sahnelerin sesinde ve hareketinde Ayrıntılar’daki Ton’un yerine geçer.',
       'AI picks anything left on Auto. If you choose a mood, it takes the place of the Tone in Details for both wording and motion.'));
     ic.appendChild(ipucu); ic.appendChild(izgara);
     const S = {}, elle = new Set();

@@ -32,6 +32,8 @@ const K = req(KOK + "aivideo-kompozitor.js");
 const AK = req(KOK + "aivideo-akis.js");
 const JS = readFileSync(new URL(KOK + "aivideo.js", import.meta.url), "utf8");
 const KAYNAK = readFileSync(new URL(KOK + "aivideo-akis.js", import.meta.url), "utf8");
+/* AX2: taslak okuma/yazma (kilit, tv alanları) aivideo-taslak-db.js'te */
+const TDB = readFileSync(new URL(KOK + "aivideo-taslak-db.js", import.meta.url), "utf8");
 const kopya = x => JSON.parse(JSON.stringify(x));
 
 /* ---------- form ---------- */
@@ -218,7 +220,7 @@ test("varyasyon: sonuç şemadan ve kalite kapısından geçer; kayda yazılan f
 test("bağlantı: yonetim gövdeye yalnız doluysa girer; uyarı, kilit, tohumlu dosya adı; akış dosyasında ağ/innerHTML yok", () => {
   assert.match(JS, /var yn=ak\.oku\(\);if\(yn\)govde\.yonetim=yn;/);
   assert.match(JS, /akisNot=AK\.sahneNot\(y\.uyarilar,EN\)/);
-  assert.match(JS, /kilit:P\.vr\?P\.vr\.kilit\(\):null/);
+  assert.match(TDB, /kilit:P\.vr\?P\.vr\.kilit\(\):null/);
   assert.match(JS, /kilit:t\.kilit\|\|null/);
   /* U7: MP4, WAV, SRT, VTT, kapak ve Yayınla adı aynı tohumu taşır (her dosyaAdi çağrısı tohumla biter) */
   const adlar = JS.split("D.dosyaAdi(").slice(1).map(p => p.slice(0, p.search(/[;}]/)));
