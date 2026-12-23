@@ -313,14 +313,24 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .ses-satir{display:flex;flex-direction:column;gap:var(--s2)}
 .ses-durum{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;font:var(--f-ipucu);color:var(--ink2);max-width:72ch}
 .ses-ad{font-weight:var(--w-600);color:var(--ink)}
-/* PLAN 1 · ses seçici: hesap / tarayıcı profili / hazır sesler / yok */
-.ses-secim{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin:0}
-.ses-secim label{font:var(--f-ipucu);font-weight:var(--w-600);color:var(--ink)}
-.ses-sec{min-height:var(--dokunma);max-width:100%;padding:var(--s2) var(--s3);border:1px solid var(--edge);border-radius:var(--r-girdi);background:var(--surface);color:var(--ink);font:var(--f-ipucu)}
-.ses-sec:hover{border-color:var(--ink2)}
-.ses-sec:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-color:var(--accent-isaret)}
-.ses-sec-ozet{flex-basis:100%;font:var(--f-ipucu);color:var(--ink2)}
+/* PLAN 1 · ses seçici: hesap / tarayıcı profili / hazır sesler / yok.
+   TK1 (L16 A4-2 + inceleme 6): LinkedIn, Blog, Görsel, Video aynı yapı — .st-alan.ses-secim > label.st-etiket (üstte) + kit .ck-secim > select.ck-girdi.st-girdi
+   (tam genişlik, yazı .st-girdi'den 16 px); "Tarayıcı profili: <ad> · Düzenle" tek satır, ayraç görünür, Düzenle sola yaslı.
+   Profil satırı kuralları .ses-secim~ ile sınırlı: IG/Reels (seçici yok) kendi satırını korur. */
+.ses-satir:has(>.ses-secim){gap:var(--s1b)}
+.ses-secim{display:flex;flex-direction:column;align-items:stretch;gap:var(--etiket-ara);margin:0}
+.ses-secim .ck-secim>select{width:100%;padding-inline-end:var(--s8)}
+.ses-sec-ozet{font:var(--f-ipucu);color:var(--ink2)}
 .ses-sec-ozet:empty{display:none}
+.ses-secim~.ses-durum{flex-wrap:nowrap;gap:var(--s1b);min-width:0}
+.ses-secim~.ses-durum .ses-ad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ses-secim~.ses-durum #ses-etiket{flex:none;white-space:nowrap}/* uzun profil adında "Tarayıcı profili:" kırılmaz; küçülen yalnız ad (…) */
+.ses-secim~.ses-durum #ses-ac{flex:none}
+.ses-secim~.ses-durum #ses-ac.btn-metin{margin-inline-start:calc(0px - var(--s2b) - 1px)}/* bağlantı görünümü: metin "·" ayracından bir boşluk sonra başlar */
+@media (max-width:768px){
+  .ses-secim~.ses-durum{flex-wrap:wrap}
+  .ses-secim~.ses-durum .ses-ad{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+}
 
 /* üret düğmesi + Turnstile + KVKK */
 .st-gonder{display:flex;flex-direction:column;gap:var(--s3)}
@@ -822,12 +832,11 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 .st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select{min-height:var(--kontrol);padding:0 var(--s2b);border-radius:var(--r-girdi);font:var(--t-16)}
 textarea.st-girdi,.alan-k textarea{padding:var(--s2) var(--s2b);line-height:var(--ck-lh-16)}
 textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs-16);line-height:var(--ck-lh-16)} /* L11 A1-6: ana alan her genişlikte 16/24 (kit ★ girdi ≥16 px) */
-.st-girdi:hover,.alan-k input:hover,.alan-k select:hover,.alan-k textarea:hover,.ses-sec:hover{border-color:var(--ink3)}
-.st-girdi:focus-visible,.alan-k input:focus-visible,.alan-k select:focus-visible,.alan-k textarea:focus-visible,.ses-sec:focus-visible{border-color:var(--focus);box-shadow:var(--odak-halka)}
+.st-girdi:hover,.alan-k input:hover,.alan-k select:hover,.alan-k textarea:hover{border-color:var(--ink3)}
+.st-girdi:focus-visible,.alan-k input:focus-visible,.alan-k select:focus-visible,.alan-k textarea:focus-visible{border-color:var(--focus);box-shadow:var(--odak-halka)}
 /* Faz 6: hatalı alan rengin ötesinde iç çizgi + zeminle de ayrışır; odaktayken halka korunur (hata kenarı + odak halkası birlikte) */
 .st-girdi[aria-invalid="true"]:not(:focus-visible),.alan-k [aria-invalid="true"]:not(:focus-visible){border-color:var(--danger);background:var(--danger-soft);box-shadow:inset 0 0 0 1px var(--danger)}
 .st-girdi[aria-invalid="true"]:focus-visible,.alan-k [aria-invalid="true"]:focus-visible{border-color:var(--danger);box-shadow:var(--odak-halka)}
-.ses-sec{min-height:var(--kontrol);padding:0 var(--s2b)}
 .st-alan{gap:var(--etiket-ara)}
 .st-etiket,.alan-k label,.cipler legend{font:var(--t-13-k);color:var(--ink)}
 .cipler legend{margin-bottom:var(--etiket-ara)}
@@ -838,7 +847,6 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 .onay input{width:var(--s4);height:var(--s4);margin-top:var(--s0)}
 .onay{grid-template-columns:var(--s4) minmax(0,1fr);gap:var(--s2)}
 @media (max-width:860px),(pointer:coarse){
-  .ses-sec{font-size:var(--fs-16)}
   .onay{grid-template-columns:var(--s5) minmax(0,1fr);gap:var(--s3)}
   .onay input{width:var(--s5);height:var(--s5)}
 }

@@ -59,11 +59,8 @@ body[data-studyo="video"] #icerik #form>details.st-acilir>summary{min-height:42p
 body[data-studyo="video"] #icerik #form>details.st-acilir[open]{padding-bottom:var(--s3b)}
 body[data-studyo="video"] #icerik #form>details.st-acilir .st-acilir-ic{padding-top:var(--s1);gap:var(--s3)}
 body[data-studyo="video"] #icerik #form .st-ornek-acik{margin:0;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
-/* marka sesi */
+/* marka sesi: etiket üstte, seçim tam genişlik (studyo.css TK1, LinkedIn ile aynı yapı); burada yalnız denetçi satırı çizgisi ve sıkı profil satırı */
 body[data-studyo="video"] #icerik #form .ses-satir{gap:var(--s1b);margin:calc(0px - var(--s3b)) calc((0 - var(--k-1)) * var(--vd-ic)) 0;padding:var(--s3) var(--vd-ic) 0;border-top:1px solid var(--line)}
-body[data-studyo="video"] #icerik #form .ses-secim{flex-wrap:wrap;gap:var(--s1b) var(--s2b)}
-body[data-studyo="video"] #icerik #form .ses-secim label{font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);color:var(--ink)}
-body[data-studyo="video"] #icerik #form .ses-secim .ses-sec{flex:1 1 160px;min-width:0}
 body[data-studyo="video"] #icerik #form .ses-durum{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--ink3)}
 /* gönder: denetçinin altına yapışık */
 body[data-studyo="video"] #icerik #form .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);gap:var(--s2);margin:auto calc((0 - var(--k-1)) * var(--vd-ic)) 0;padding:var(--s3) var(--vd-ic) calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}

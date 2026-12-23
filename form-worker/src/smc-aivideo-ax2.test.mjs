@@ -224,9 +224,8 @@ test('A 13.1: görünür TR metinlerde ’ (düz kesme işareti yok), anlam ayn�
   for (const [f, l] of Object.entries(beklenen)) { const s = oku(f); for (const m of l) assert.ok(s.includes(m), f + ': ' + m); }
   assert.equal((AV.match(/Video oluştur’a bas\./g) || []).length, 4, 'AX15 inceleme #4: gönderiden brifin n=0 metinleri de aynı ’ ile');
   /* inceleme 6: dosyanın tamamında (T() dışı diziler, DISA_UYARI dahil) kaçışlı düz kesme yalnız İngilizce 's / 't kısaltmasında kalır;
-     Türkçe ek ('da, 'tan, 'a …) kalmadı. aivideo-ses.js editor.html'de de yüklendiği için (Editör ?v'si bu fazda değişmez) iki bilinen
-     istisna burada açıkça duruyor; dosya ele alındığında liste boşalmalı. */
-  const istisna = { 'assets/aivideo-ses.js': ["YouTube\\'da", "MB\\'tan"] };
+     Türkçe ek ('da, 'tan, 'a …) kalmadı. aivideo-ses.js'teki iki istisna (YouTube'da, MB'tan) TK1'de ’ oldu; liste boş. */
+  const istisna = {};
   for (const f of [...Object.keys(beklenen), 'assets/aivideo-ses.js']) {
     const s = oku(f), re = /.{0,12}[A-Za-zÇĞİÖŞÜçğıöşü0-9]\\'(?![st]\b)[a-zçğıöşü]{1,4}/g;
     const kalan = (s.match(re) || []).map((x) => x.slice(x.search(/\S+\\'/)));

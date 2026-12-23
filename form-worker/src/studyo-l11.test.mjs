@@ -49,10 +49,10 @@ test('A1-4: ≥5 seçenekli çipte seçili durum nötr — mürekkep kenar + iç
   assert.ok(disi.lastIndexOf('\n.cip input:checked+label{') > disi.indexOf('\n.cip input:checked+label{background:var(--accent)'), 'eski amber temel kural sonra gelen nötr kuralla ezilir');
 });
 
-test('A1-6: konu alanı (textarea.st-konu) her genişlikte 16 px / 24 satır; ≤860 kuralında yalnız marka sesi seçicisi kalır', () => {
+test('A1-6: konu alanı (textarea.st-konu) her genişlikte 16 px / 24 satır; ≤860 kuralında 16 px istisnası kalmadı (TK1: marka sesi seçicisi de .st-girdi, her genişlikte 16 px)', () => {
   assert.match(CSS, /\ntextarea\.st-konu\{min-height:var\(--s-px120\);padding:var\(--s2b\);font-size:var\(--fs-16\);line-height:var\(--ck-lh-16\)\}/);
   assert.ok(!/textarea\.st-konu[^{]*\{[^}]*font-size:var\(--fs-14\)/.test(CSS), '14 px kalmadı');
-  assert.match(CSS, /@media \(max-width:860px\),\(pointer:coarse\)\{\n  \.ses-sec\{font-size:var\(--fs-16\)\}/);
+  assert.ok(!/\.ses-sec\{/.test(CSS), 'TK1: eski .ses-sec seçici kuralı kalktı; marka sesi seçicisi .st-girdi (16 px) kullanır');
   assert.ok(!/@media \(max-width:860px\),\(pointer:coarse\)\{[^@]*textarea\.st-konu/.test(CSS), 'dar ekran istisnası kalktı');
   // sayfa kuralları konu yazı boyutunu ezmez (yalnız yükseklik/yeniden boyutlandırma)
   for (const f of ['assets/studyo-blog.css', 'assets/studyo-gorsel.css', 'assets/studyo-video.css', 'assets/studyo-linkedin.css']) {
@@ -114,10 +114,10 @@ test('?v: studyo.css taşıyan TÜM sayfalar (TR + EN) tek ve güncel sürümle 
   assert.ok(sayfalar.length >= 50, sayfalar.length + ' sayfa');
   for (const p of sayfalar) {
     const hepsi = readFileSync(p, 'utf8').match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g) || [];
-    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f32'], p);
+    assert.deepEqual(hepsi, ['/assets/studyo.css?v=f34'], p);
   }
   for (const s of ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', 'gorsel.html', 'en/visual.html', 'video.html', 'en/video.html',
     'instagram-aciklama-uretici.html', 'en/instagram-caption-generator.html', 'reels-kanca-uretici.html', 'en/reels-hook-generator.html', 'seo-analizi.html', 'en/seo-analysis.html']) {
-    assert.ok(oku(s).includes('/assets/studyo.css?v=f32'), s);
+    assert.ok(oku(s).includes('/assets/studyo.css?v=f34'), s);
   }
 });
