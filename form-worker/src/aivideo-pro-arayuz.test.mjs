@@ -70,7 +70,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f66" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p19" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p20" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -138,7 +138,7 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p14"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p15"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p10", false],
@@ -1223,7 +1223,8 @@ test("AX3 C08-1/D03-1/C06-2: gövde tek --olcu sütunu; form, sonuç kartı, hat
 
 test("AX3 D03-1: geniş ekranda önizleme sütunu önizlemenin kendi 9:16 genişliği; önizleme yüksekliği ve ızgara sırası değişmez", () => {
   const css = AX3_CSS();
-  assert.ok(css.includes("@media (min-width:860px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc(min(70vh,36rem) * 9 / 16)) minmax(0,1fr)}}"));
+  assert.ok(css.includes("@media (min-width:861px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc(min(70vh,36rem) * 9 / 16)) minmax(15rem,1fr)}}"), "sağ sütun en az 15rem: beş yıldız + not her yükseklikte sığar; 861 AI Video sınırı");
+  assert.ok(!css.includes("@media (min-width:860px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc("));
   assert.ok(css.includes(".avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}") && css.includes(".avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}"), "önizleme yüksekliği aynı (sütun bu sınırdan türer)");
   const D = canliDom("tr"); D.olay("son", SONUC);
   const izg = sinifli(D.panel, "avp-sonuc-izgara")[0];
@@ -1253,11 +1254,17 @@ test("AX3 C03-3: ≤860'ta form başlat satırı yapışkan (zemin --bg); yazı 
   const dar = ax3Dar(AX3_CSS());
   assert.ok(dar.includes(".avp-form>.av-eylem{position:sticky;" + AV_ALT_OFSET + ";padding-block:var(--s2);background:var(--bg);"), "yapışkan, sayfa zemini");
   assert.ok(dar.includes(".avp-form:has(textarea:focus)>.av-eylem,.avp-form:has(>.av-eylem>[data-birincil][aria-disabled=\"true\"])>.av-eylem{position:static;box-shadow:none}"), "odakta ve pasifte statik");
-  assert.ok(dar.includes(".avp-form :not(.av-eylem):not(.av-eylem *){scroll-margin-bottom:calc(var(--kontrol) + 3*var(--s2))}"));
-  assert.ok(AX3_CSS().includes("@media (forced-colors:active) and (max-width:860px){.avp-form>.av-eylem,.avp-sonuc-arac{border-top:1px solid CanvasText}}"), "zorunlu renkte çubuk çizgisi");
+  assert.ok(dar.includes(".avp-form :not(.av-eylem):not(.av-eylem *):not(.avp-form-maliyet){scroll-margin-bottom:calc(var(--kontrol) + 4*var(--s2) + 3*var(--ck-lh-14))}"), "odaklanan öğe çubuk + maliyet satırının altında kalmaz");
+  const MAL_OFSET = AV_ALT_OFSET.slice(0, -1) + " + var(--kontrol) + 2*var(--s2))";
+  assert.ok(dar.includes(".avp-form>.avp-form-maliyet{position:sticky;" + MAL_OFSET + ";padding-block-start:var(--s2);background:var(--bg);box-shadow:0 -1px 0 var(--line),"), "O11: maliyet satırı çubuğun hemen üstünde birlikte yapışır");
+  assert.ok(dar.includes(".avp-form>.avp-form-maliyet+.av-eylem{box-shadow:calc(-1*var(--s4)) 0 0 var(--bg),var(--s4) 0 0 var(--bg)}"), "çizgi maliyetin üstünde, maliyet ile düğme arasında çizgi yok");
+  assert.ok(dar.includes(".avp-form:has(textarea:focus)>.avp-form-maliyet,.avp-form:has(>.av-eylem>[data-birincil][aria-disabled=\"true\"])>.avp-form-maliyet{position:static;padding-block-start:0;box-shadow:none}"), "maliyet de odakta ve pasifte akışa döner");
+  assert.ok(dar.indexOf(".avp-form>.av-eylem{position:sticky;") < dar.indexOf(".avp-form>.avp-form-maliyet{position:sticky;"), "sıra");
+  assert.ok(AX3_CSS().includes("@media (forced-colors:active) and (max-width:860px){.avp-form>.av-eylem,.avp-sonuc-arac{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet{border-top:1px solid CanvasText}.avp-form>.avp-form-maliyet+.av-eylem{border-top:0}}"), "zorunlu renkte çizgi maliyetin üstünde, maliyet ile düğme arasında değil");
   for (const lang of ["tr", "en"]) {
     const D = formDom(lang), fm = formu(D), ey = fm.children[fm.children.length - 1];
     assert.ok(cocukSinif(ey, "av-eylem"), "eylem satırı formun son çocuğu (:has(>.av-eylem>…) eşleşir) " + lang);
+    assert.ok(cocukSinif(fm.children[fm.children.length - 2], "avp-form-maliyet"), "maliyet satırı çubuğun hemen önünde (+.av-eylem eşleşir) " + lang);
     assert.ok("data-birincil" in ey.children[0].attrs && ey.children[0].type === "submit", lang);
     assert.equal(bul(fm, x => x.tag === "textarea").length, 1, "formdaki tek yazı alanı textarea (:has(textarea:focus)) " + lang);
     assert.equal(bul(fm, x => x.tag === "input" && !/radio|checkbox/.test(x.type || "")).length, 0, "başka yazı girdisi yok " + lang);

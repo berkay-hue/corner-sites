@@ -37,11 +37,11 @@
    gizliyse sayfa başlığına verir.
    AX1 (p17→p18): arayüz VA p14→p15 (Yeni Pro video onayı/Geri al, geçici hatada Yeniden başlat, forma dönüş bildirisi; inceleme
    düzeltmeleri), stil VC p13 (formdaki pasif başlat soluklaşmaz); sürücü V p10 aynı.
-   AX3 (p18→p19): yalnız stil VC p13→p14 (tek ölçü sütunu, 390'da yapışkan birincil, Ayrıntılar dokunma hedefi, alan hatasında pembe
-   zemin yok); arayüz VA p15, sürücü V p10 aynı. */
+   AX3 (p18→p20): yalnız stil VC p13→p15 (tek ölçü sütunu, 390'da yapışkan birincil + maliyet satırı, Ayrıntılar dokunma hedefi, alan
+   hatasında pembe zemin yok, inceleme düzeltmeleri); arayüz VA p15, sürücü V p10 aynı. */
 (function (w, d) {
   'use strict';
-  var V = 'p10', VC = 'p14', VA = 'p15', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p10', VC = 'p15', VA = 'p15', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
