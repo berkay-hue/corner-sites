@@ -91,10 +91,10 @@ test("C2-1: Gelen'de konuşma seçiliyken R.duzen.cb-duzen-detay (C11 ustBaglam 
 });
 
 test("C2-1: ≤768'de üst kart, kilit uyarısı, şerit, sekmeler ve görünüm segmenti gizli; sayfa başlığı yalnız ekran okuyucuda; yükseklik ekrana sığar", () => {
-  assert.match(DAR, /\.cb-duzen-detay :is\(\.cb-ust,\.cb-kilit,\.cb-serit-d,\.cb-sekmeler,\.cb-gelen-ust\)\{display:none\}/);
+  assert.match(DAR, /\.cb-duzen-detay :is\(\.cb-ust,\.cb-kilit:not\(\.cb-kilit-sert\),\.cb-serit-d,\.cb-sekmeler,\.cb-gelen-ust\)\{display:none\}/);
   assert.match(DAR, /\.cb-sayfa:has\(\.cb-duzen-detay\) \.cb-bas\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
   // tam ekran: ekran − üst çubuk − s4 − alt çubuk − g4 − çerez bandı − güvenli alan; akış esner, cevap kutusu altta
-  assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-gelen-iki\{grid-template-rows:minmax\(0,1fr\);height:calc\(100dvh - var\(--st-ust\) - var\(--s4\) - var\(--alt-bar\) - var\(--g4\) - var\(--cerez-h,0px\) - env\(safe-area-inset-bottom,0px\)\)\}/);
+  assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-gelen-iki\{grid-template-rows:minmax\(0,1fr\);height:calc\(100dvh - var\(--st-ust\) - var\(--s4\) - var\(--alt-bar\) - var\(--g4\) - var\(--cerez-h,0px\) - env\(safe-area-inset-bottom,0px\) - var\(--cb-kilit-y,0px\)\)\}/);
   assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-thread-kap\{flex:1 1 auto;min-height:160px\}/);
   assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-thread\{flex:1 1 auto;min-height:0;max-height:none\}/);
   // kısa ekranda (yatay telefon) sabit yükseklik yok: sayfa kayar, kutu yine yapışkan
@@ -176,7 +176,7 @@ test("C2-3: lead kutusu tek satır özet (e-posta > telefon > ad) + Ayrıntılar
 });
 
 test("C2-3: kanal ipucu ve Enter kısayolu yalnız cevap kutusu odaktayken görünür", () => {
-  assert.match(KURAL, /(^|\n)\.cb-cevap:not\(:focus-within\) \.cb-cevap-alt\{display:none\}/);
+  assert.match(KURAL, /(^|\n)\.cb-cevap:not\(:focus-within\):not\(:has\(\.cb-cevap-g:disabled\)\) \.cb-cevap-alt\{display:none\}/);
   const c = fonk("cevapKur");
   assert.match(c, /h\('div',\{class:'cb-cevap-alt'\},h\('span',\{class:'cb-cevap-bilgi'\},R\.cevapIp,/);
   // ipucu aria-describedby ile bağlı kalır (gizliyken de okunur)
@@ -332,13 +332,75 @@ test("C12: satır içi stil ve HTML dizesi yok", () => {
 });
 
 /* ---------- ?v ---------- */
-test("?v: chatbot.css f37, chatbot.js f40 (C12 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
+test("?v: chatbot.css f38, chatbot.js f41 (C12 inceleme ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f37"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f40" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f38"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f41" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p3" defer'));
-    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-6])"|chatbot\.js\?v=f(2\d|3\d)"/.test(h));
+    assert.ok(!/chatbot\.css\?v=f(2\d|3[0-7])"|chatbot\.js\?v=f(2\d|3\d|40)"/.test(h));
     assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
     assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
   }
+});
+
+/* ---------- C12 inceleme düzeltmeleri ---------- */
+test("İnceleme B1: Gönder'e basış kutu odaktayken odağı almaz (Safari/Firefox'ta ipucu kalkıp düğme kaymaz, click kaybolmaz)", () => {
+  const c = fonk("cevapKur");
+  assert.match(c, /R\.cevapB\.addEventListener\('mousedown',function\(e\)\{if\(e\.button===0&&d\.activeElement===R\.cevapG\)e\.preventDefault\(\)\}\);/);
+  // gönderim yolu aynı (submit → cevapGonder)
+  assert.match(c, /form\.addEventListener\('submit',function\(e\)\{e\.preventDefault\(\);if\(!api\.bosMu\(R\.cevapB\)\)cevapGonder\(sy\)\}\);/);
+});
+
+test("İnceleme B2: gönderimi engelleyen kilit (deneme, sınır dışı) ≤768 tam ekranda görünür, yüksekliği bölmeden düşülür", () => {
+  const k = fonk("kilitCiz");
+  assert.match(k, /R\.kilit\.classList\.toggle\('cb-kilit-sert',!!\(x&&x\.kilit\)\);/);
+  // kilit:true yalnız deneme ve sınır dışında
+  const kd = fonk("kilitDurum");
+  assert.equal((kd.match(/kilit:true/g) || []).length, 2);
+  assert.match(kd, /\{t:'deneme',kilit:true,/); assert.match(kd, /\{t:'sinir',kilit:true,/);
+  assert.match(DAR, /\.cb-duzen-detay:has\(\.cb-kilit-sert\)\{--cb-kilit-y:calc\(var\(--cb-kilit-h,0px\) \+ var\(--s3\)\)\}/);
+  assert.match(fonk("ustYukseklikYaz"), /if\(R\.kilit\)d\.documentElement\.style\.setProperty\('--cb-kilit-h',Math\.ceil\(R\.kilit\.getBoundingClientRect\(\)\.height\)\+'px'\)/);
+  assert.match(JS, /R\.kilit=h\('div',\{class:'cb-kilit'\}\);if\(ustRO\)ustRO\.observe\(R\.kilit\);/);
+});
+
+test("İnceleme B3: ⋯ menüsü açıkken yoklama ayrıntıyı yeniden çizmez (menü ve odak korunur)", () => {
+  const ka = fonk("konusmaAc");
+  assert.match(ka, /if\(sessiz&&digerAcik\(\)\)return;/);
+  assert.ok(ka.indexOf("if(sessiz&&digerAcik())return;") < ka.indexOf("S.gelen.detay=j"), "durum güncellenmeden önce: sonraki tik yeni mesajı yakalar");
+  const R = {}; const da = new Function("R", fonk("digerAcik") + "\nreturn digerAcik;")(R);
+  assert.equal(da(), false);
+  R.detayDigerB = new El("button"); R.detayDigerB.setAttribute("aria-expanded", "false"); assert.equal(da(), false);
+  R.detayDigerB.setAttribute("aria-expanded", "true"); assert.equal(da(), true);
+});
+
+test("İnceleme B4: IG penceresi kapalıyken yönlendirme cümlesi görünür, Enter ipucu gizli", () => {
+  assert.match(KURAL, /(^|\n)\.cb-cevap:has\(\.cb-cevap-g:disabled\) \.cb-cevap-kisa\{display:none\}/);
+  assert.match(fonk("cevapDurum"), /else if\(kapali\)ip=T\('Ziyaretçi yeniden yazarsa buradan cevap verebilirsin\.','If they message again, you can reply here\.'\);/);
+});
+
+test("İnceleme B5: kısa ekranda (≤768, <600 yükseklik) cevap kutusu yapışkan değil, akışı örtmez", () => {
+  assert.match(blok("@media (max-width:768px) and (max-height:599px)"), /\.cb-gelen-secili \.cb-cevap-kap\{position:static;box-shadow:none\}/);
+  assert.ok(KURAL.indexOf("@media (max-width:768px) and (max-height:599px)") > KURAL.indexOf(".cb-gelen-secili .cb-cevap-kap{position:sticky"), "yapışkan kuraldan sonra (aynı özgüllük)");
+});
+
+test("İnceleme B8: lead'de yalnız not varsa özet notun ilk satırı", () => {
+  for (const [, en] of DIL) {
+    const s = kur({ en });
+    const kutu = s.leadKart({ notu: "Toptan fiyat istiyorum\nYarın arayın" }, 12);
+    assert.equal(kutu.sinif("cb-lead-bir")[0].textContent, "Toptan fiyat istiyorum");
+    assert.equal(kutu.sinif("cb-lead-ac").length, 1, "tam not Ayrıntılar'da");
+    const ad = s.leadKart({ ad: "Ayşe", notu: "Not" }, 13);
+    assert.equal(ad.sinif("cb-lead-bir")[0].textContent, "Ayşe");
+  }
+});
+
+test("İnceleme B6: geniş kapta meta satırı adın altında tam genişlikte (EN devralınmışta akış ≥300); yatay telefonda üst çubuk tek satır", () => {
+  assert.match(KAP_GENIS, /\.cb-detay-bas\{display:grid;grid-template-columns:auto minmax\(0,1fr\) auto;align-items:center;gap:var\(--s0\) var\(--s2b\)\}/);
+  assert.match(KAP_GENIS, /\.cb-detay-kim,\.cb-detay-kim-m\{display:contents\}/);
+  assert.match(KAP_GENIS, /\.cb-detay-meta\{grid-row:2;grid-column:2\/-1\}/);
+  assert.match(KAP_GENIS, /\.cb-detay-d\{grid-row:1;grid-column:3\}/);
+  const Y = blok("@media (max-width:768px) and (max-height:599px) and (min-width:600px)");
+  assert.match(Y, /\.cb-detay-bas\{grid-template-columns:var\(--dokunma\) minmax\(0,1fr\) auto auto\}/);
+  assert.match(Y, /\.cb-detay-e\{grid-row:1;grid-column:3\}/);
+  assert.match(Y, /\.cb-detay-diger\{grid-column:4\}/);
 });

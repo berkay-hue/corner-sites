@@ -1199,7 +1199,7 @@ window.smcBotBasla=function(api){
     R.panel=h('div',{class:'cb-panel',role:'tabpanel',tabindex:'-1'});
     /* C11 A-16/2: kilit/uyarı tek yerde, üst kartın hemen altında (her sekmede). C11 B-0/1: mod + kota şeridi ≤768'de tek satırlık
        details özeti ("Cevap modu: Karma · AI 412/1.000 · Hazır 1.870/5.000"); ≥769'da hep açık, özet satırı gizli (seritAcikYaz) */
-    R.kilit=h('div',{class:'cb-kilit'});
+    R.kilit=h('div',{class:'cb-kilit'});if(ustRO)ustRO.observe(R.kilit);
     R.seritOzet=h('span',{class:'cb-serit-ozet-m'});
     R.serit=h('details',{class:'cb-serit-d'},h('summary',{class:'cb-serit-ozet'},R.seritOzet,ikon('asagi')),h('div',{class:'cb-serit'},R.mod,R.kota));
     R.serit.addEventListener('toggle',function(){if(mqDar.matches)seritAcik=R.serit.open});
@@ -1227,7 +1227,9 @@ window.smcBotBasla=function(api){
      kırılınca ya da 409 uyarısı eklenince Tab ile odaklanan öğe kartın altında kalmaz — WCAG 2.4.11) */
   var ustRO=window.ResizeObserver?new ResizeObserver(function(){ustYukseklikYaz()}):null,ustGozlenen=null;
   function ustYukseklikYaz(){if(!R.ust||!R.ust.isConnected)return;var y=Math.ceil(R.ust.getBoundingClientRect().height);
-    if(y)d.documentElement.style.setProperty('--cb-ust-h',y+'px')}
+    if(y)d.documentElement.style.setProperty('--cb-ust-h',y+'px');
+    /* C12 inceleme B2: ≤768 tam ekranda görünen kilit uyarısının yüksekliği bölme yüksekliğinden düşülür (CSS --cb-kilit-y) */
+    if(R.kilit)d.documentElement.style.setProperty('--cb-kilit-h',Math.ceil(R.kilit.getBoundingClientRect().height)+'px')}
   function ustGozle(){if(ustGozlenen===R.ust)return;if(ustRO){if(ustGozlenen)ustRO.unobserve(ustGozlenen);ustRO.observe(R.ust)}ustGozlenen=R.ust;ustYukseklikYaz()}
 
   /* C11 B-0/1: üst kart. ≥769: [Bot ▾] [Yeni bot] [Tüm konuşmalar] [⋯ Diğer] … [Bot açık] [Kaydet] / rozetler + durum.
@@ -1342,6 +1344,8 @@ window.smcBotBasla=function(api){
     var bid='cb-kilit-b',mid='cb-kilit-m';
     /* C11 inceleme B3: içerik aynıysa role=status düğümü yeniden çizilmez (otomatik kayıt / test cevabı uyarıyı yeniden okutmaz) */
     var anah=x?[x.t,x.b,x.m||''].join('|'):'';
+    /* C12 inceleme B2: gönderimi engelleyen kilit (deneme, sınır dışı) ≤768 tam ekran konuşmada da görünür (CSS .cb-kilit-sert) */
+    R.kilit.classList.toggle('cb-kilit-sert',!!(x&&x.kilit));
     if(R.kilit.anah!==anah){R.kilit.anah=anah;bosalt(R.kilit);R.kilit.hidden=!x;
       if(x){var ik=ikon('uyari');ik.setAttribute('class','cb-ikon ck-ikon');
         R.kilit.appendChild(h('div',{class:'ck-uyari'+(x.bilgi?'':' ck-uyari--uyari')+' cb-kilit-uyari',role:'status','data-kilit':x.t},ik,
@@ -2471,6 +2475,8 @@ window.smcBotBasla=function(api){
     var id=kb();if(!id)return;
     istek('/gen/bot/'+id+'/konusma/'+kid,'GET').then(function(j){
       if(kb()!==id||S.gelen.secili!==kid||!R.detay||!R.detay.isConnected)return;
+      /* C12 inceleme B3: ⋯ menüsü açıkken yoklama başlığı yeniden kurmaz (menü kapanır, odak kaybolurdu); sonraki tik yakalar */
+      if(sessiz&&digerAcik())return;
       if(!j.ok){if(sessiz)return;
         if(j.error==='bulunamadi'){S.gelen.liste=S.gelen.liste.filter(function(x){return x.id!==kid});secimSifirla();detayPaneCiz();gelenAnket();konusmaListeCiz();geriBildir(T('Konuşma bulunamadı.','Conversation not found.'),'uyari');return}
         if(genelYol(j)||S.gelen.detay){hataBildir(j);return}
@@ -2511,7 +2517,8 @@ window.smcBotBasla=function(api){
     function satir(et,icerik,kop,kopEt){return [h('dt',{text:et}),h('dd',null,icerik,kop?ikonDugme('kopya',kopEt,function(){panoyaKopyala(kop)},'cb-kopya-d'):null)]}
     var tel=ld.telefon?String(ld.telefon):'';
     var epA=ld.eposta?h('a',{href:'mailto:'+ld.eposta,text:ld.eposta}):null,telA=tel?h('a',{href:'tel:'+tel.replace(/[^\d+]/g,''),text:tel}):null;
-    var bir=ld.eposta?h('a',{href:'mailto:'+ld.eposta,text:ld.eposta}):tel?h('a',{href:'tel:'+tel.replace(/[^\d+]/g,''),text:tel}):h('span',{text:ld.ad||''});
+    /* inceleme B8: yalnız not varsa özette notun ilk satırı (özet boş kalmaz) */
+    var bir=ld.eposta?h('a',{href:'mailto:'+ld.eposta,text:ld.eposta}):tel?h('a',{href:'tel:'+tel.replace(/[^\d+]/g,''),text:tel}):h('span',{text:ld.ad||String(ld.notu||'').split('\n')[0]});
     var birKop=ld.eposta?ikonDugme('kopya',T('E-postayı kopyala','Copy email'),function(){panoyaKopyala(ld.eposta)},'cb-kopya-d'):
       tel?ikonDugme('kopya',T('Telefonu kopyala','Copy phone'),function(){panoyaKopyala(tel)},'cb-kopya-d'):null;
     var ozet=h('div',{class:'cb-lead-ozet'},ikon('kisi'),h('span',{class:'ust-etiket cb-lead-on',text:T('Bıraktığı bilgiler','Contact details')}),h('span',{class:'cb-lead-bir'},bir),birKop);
@@ -2561,6 +2568,7 @@ window.smcBotBasla=function(api){
     R.detayDigerB=btn;
     return h('div',{class:'ck-acilir cb-detay-diger'},btn,pan);
   }
+  function digerAcik(){var b=R.detayDigerB;return !!(b&&b.isConnected&&b.getAttribute('aria-expanded')==='true')}
   /* C12 C2-7: akış sonda mı (yeni mesaj hapı ve otomatik kaydırma için) */
   function threadAltta(){var t=R.thread;return !t||!t.isConnected||t.scrollHeight-t.scrollTop-t.clientHeight<24}
   function yeniZiyaretci(eski,yeni){var v={};(eski||[]).forEach(function(m){v[m.id]=1});
@@ -2641,6 +2649,9 @@ window.smcBotBasla=function(api){
     R.cevapDevir=h('div',{class:'ck-uyari cb-devir-not',id:id+'-dv',hidden:true},dik,h('div',{class:'ck-uyari__govde'},
       h('p',{class:'ck-uyari__metin',text:T('Bu konuşmayı devraldın; bot burada cevap vermez. Aşağıdan cevap yaz ya da işin bitince "Bota geri bırak" ile botu yeniden aç.','You took over this conversation; the bot won\'t reply here. Reply below, or use "Hand back to bot" when you\'re done.')})));
     R.cevapB=h('button',{type:'submit',class:'btn btn-ana btn-kucuk cb-cevap-b'},ikon('gonder'),T('Gönder','Send'));
+    /* C12 inceleme B1: Safari/Firefox'ta düğmeye basmak odağı kutudan alır; ipucu satırı kalkıp Gönder kayınca tıklama kaybolurdu.
+       Kutu odaktaysa basış odağı değiştirmez (click yine oluşur, mobilde klavye açık kalır) */
+    R.cevapB.addEventListener('mousedown',function(e){if(e.button===0&&d.activeElement===R.cevapG)e.preventDefault()});
     /* kanal ipuçları (cb-cevap-bilgi) yalnız kutu odaktayken görünür (CSS); geniş kapta sayaç + Gönder kutunun yanında (cb-cevap-satir) */
     var form=h('form',{class:'cb-cevap',novalidate:''},
       h('label',{class:'sr','for':id,text:T('Cevabın','Your reply')}),
