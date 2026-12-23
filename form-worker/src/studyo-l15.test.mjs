@@ -339,7 +339,7 @@ test("?v: studyo-kurgu.js f24 (Görsel/Video TR + EN), hak-cip.js f25 ve studyo.
   for (const p of ["index.html", "en/index.html", "gorsel.html", "en/visual.html", "video.html", "en/video.html", "ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.deepEqual(h.match(/\/assets\/hak-cip\.js\?v=[a-z0-9]+/g), ["/assets/hak-cip.js?v=f25"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f29"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo\.css\?v=[a-z0-9]+/g), ["/assets/studyo.css?v=f30"], p);
   }
 });
 

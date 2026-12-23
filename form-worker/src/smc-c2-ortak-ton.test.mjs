@@ -1,8 +1,9 @@
 // node --test src/smc-c2-ortak-ton.test.mjs — 23.12 Chatbot UX C2 [ortak]: modal tehlike kökü ve uyarı tonu (statik denetim).
 // a) Modal kökü: studyo.css taban "button{color:inherit}" katmansız; kit katmanındaki .ck-btn color:var(--_fg)'yi eziyordu.
-//    Kök düzeltme SMC katmanında (studyo.css): modal içindeki kit düğmesi --_fg'ye döner, tehlike metni --on-danger.
-//    Kit (kit/panel + SMC kopyası, brandcorner da kullanıyor) değişmez; --on-danger kitin tehlike dolgusunda iki temada ≥4,5:1.
-// b) --warn turuncu ailede (kit --ck-warn değerleri): iki temada metin ≥4,5:1, --danger'dan ΔE00 ≥20 (önce 14,8 / 17,4).
+//    Kök düzeltme SMC katmanında (studyo.css): modal içindeki kit düğmesi kitin --_fg'sine döner (tehlike --ck-danger-fg,
+//    devre dışı kitin soluk rengi); yüksek karşıtlıkta sistem renkleri (Canvas üstüne Canvas olmaz, devre dışı GrayText).
+//    Kit (kit/panel + SMC kopyası, brandcorner da kullanıyor) değişmez; --ck-danger-fg kitin tehlike dolgusunda iki temada ≥4,5:1.
+// b) --warn = SMC marka --ck-warn* (marka-smc.css): iki temada metin ≥4,5:1, --danger'dan ΔE00 ≥18 (önce 14,8 / 17,4), amberden ≥18.
 // c) .rozet-bilgi nötr zemin (amber yok). d) .ust-etiket --ink-3 (amber yok). e) ?v tek ve güncel.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -58,15 +59,25 @@ const uc = (css, ad) => {
 };
 const TEMA = ["açık", "sistem koyu", "data-theme=dark"];
 
-test("a) modal kökü: studyo.css'te modal kit düğmesi --_fg'ye döner, tehlike metni --on-danger (devre dışı kitte kalır)", () => {
+test("a) modal kökü: studyo.css'te modal kit düğmesi (devre dışı dahil) kitin --_fg'sine döner; tehlike --_fg'si ezilmez", () => {
   assert.match(STUDYO, /button,input,select,textarea\{font:inherit;color:inherit\}/, "kök neden (taban color:inherit) bilinen yerinde");
-  assert.match(STUDYO, /\n\.ck-modal \.ck-btn:not\(:disabled\)\{color:var\(--_fg\)\}\n/);
-  assert.match(STUDYO, /\n\.ck-modal \.ck-btn--tehlike:not\(:disabled,\[aria-disabled="true"\]\)\{--_fg:var\(--on-danger\)\}\n/);
+  assert.match(STUDYO, /\n\.ck-modal \.ck-btn\{color:var\(--_fg\)\}\n/);
+  // tehlike düğmesinin --_fg'si SMC katmanında ezilmez: --on-danger forced-colors'ta Canvas, zorlanan Canvas zeminde görünmez olurdu
+  assert.doesNotMatch(STUDYO, /\.ck-btn--tehlike[^{]*\{[^}]*--_fg/);
+  assert.doesNotMatch(STUDYO, /\.ck-modal \.ck-btn:not\(:disabled\)/, "devre dışı kit düğmesi taban color:inherit'e düşmez");
   // kural @layer içinde değil (katmansız taban kuralını ancak katmansız kural geçer) ve @media içinde değil
-  const i = STUDYO.indexOf(".ck-modal .ck-btn:not(:disabled){");
+  const i = STUDYO.indexOf("\n.ck-modal .ck-btn{color:var(--_fg)}");
   const once = STUDYO.slice(0, i);
   assert.equal((once.match(/\{/g) || []).length, (once.match(/\}/g) || []).length, "kök kural en dış düzeyde");
   assert.doesNotMatch(STUDYO, /@layer/);
+});
+
+test("a) yüksek karşıtlık (forced-colors): modal düğmesi metni sistem rengi; devre dışı GrayText (kitteki gibi)", () => {
+  assert.match(STUDYO, /\n@media \(forced-colors:active\)\{\.ck-modal \.ck-btn:disabled,\.ck-modal \.ck-btn\[aria-disabled="true"\]\{color:GrayText\}\}\n/);
+  assert.match(KIT_CSS, /\.ck-btn:disabled, \.ck-btn\[aria-disabled="true"\] \{ color: GrayText; border-color: GrayText; \}/);
+  // --_fg forced-colors'ta zorlanır (sistem rengi değil); --on-danger:Canvas yalnız SMC .btn-tehlike'de, kit tehlike düğmesine bağlanmaz
+  assert.match(TOKENS, /--on-danger:Canvas;/);
+  assert.doesNotMatch(STUDYO, /\.ck-btn[^{]*\{[^}]*--on-danger/);
 });
 
 test("a) kit değişmez: tehlike düğmesi kuralı ve SMC kopyası kit/panel ile aynı (brandcorner da aynı kiti kullanır)", () => {
@@ -75,12 +86,10 @@ test("a) kit değişmez: tehlike düğmesi kuralı ve SMC kopyası kit/panel ile
   if (existsSync(join(KIT, "tokens.css"))) assert.equal(KIT_TOK, readFileSync(join(KIT, "tokens.css"), "utf8"), "kit/tokens.css kopyası kit/panel ile aynı");
 });
 
-test("a) --on-danger kitin tehlike dolgusunda (normal + hover) iki temada ≥4,5:1", () => {
-  const bg = [...KIT_TOK.matchAll(/--ck-danger-bg:\s*(#[0-9a-f]{6});\s*--ck-danger-bg-hover:\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2]]);
-  assert.ok(bg.length >= 2, "kit açık + koyu tehlike dolgusu");
-  const on = uc(TOKENS, "on-danger");
-  const cift = [[on[0], bg[0]], [on[1], bg[1]], [on[2], bg[bg.length - 1]]];
-  cift.forEach(([o, [n, h]], k) => {
+test("a) kitin --ck-danger-fg'si kitin tehlike dolgusunda (normal + hover) iki temada ≥4,5:1", () => {
+  const bg = [...KIT_TOK.matchAll(/--ck-danger-bg:\s*(#[0-9a-f]{6});\s*--ck-danger-bg-hover:\s*(#[0-9a-f]{6});\s*--ck-danger-fg:\s*(#[0-9a-f]{6});/gi)].map((m) => [m[3], [m[1], m[2]]]);
+  assert.equal(bg.length, 3, "kit açık + iki koyu tehlike dolgusu");
+  bg.forEach(([o, [n, h]], k) => {
     assert.ok(oran(o, n) >= 4.5, `${TEMA[k]} normal ${oran(o, n).toFixed(2)}`);
     assert.ok(oran(o, h) >= 4.5, `${TEMA[k]} hover ${oran(o, h).toFixed(2)}`);
   });
@@ -100,16 +109,26 @@ test("b) --warn turuncu ailede: iki temada uyarı metni zeminlerde ≥4,5:1, yum
     assert.ok(oran(w[k], ws[k]) >= 4.5, `${TEMA[k]} --warn/--warn-soft ${oran(w[k], ws[k]).toFixed(2)}`);
     assert.ok(oran(wo[k], ws[k]) >= 4.5, `${TEMA[k]} --warn-on-soft/--warn-soft ${oran(wo[k], ws[k]).toFixed(2)}`);
   }
-  assert.deepEqual(w, ["#a84d08", "#fb923c", "#fb923c"], "kit --ck-warn değerleri");
-  assert.match(KIT_TOK, /--ck-warn: #a84d08;/);
-  assert.match(KIT_TOK, /--ck-warn: #fb923c;/);
 });
 
-test("b) --warn --danger'dan belirgin ayrı: ΔE00 ≥20, ton açısı turuncu (45–75°), hata kırmızı (<30°)", () => {
-  const w = uc(TOKENS, "warn"), d = uc(TOKENS, "danger");
+test("b) --warn* SMC marka --ck-warn* ile birebir (kit uyarıları ile SMC rozet/uyarıları aynı turuncu)", () => {
+  const MARKA = oku("kit/marka/marka-smc.css");
+  const mk = (ad) => [...MARKA.matchAll(new RegExp(`--ck-${ad}:\\s*(#[0-9a-fA-F]{6});`, "g"))].map((m) => m[1].toLowerCase());
+  for (const [t, k] of [["warn", "warn"], ["warn-soft", "warn-soft"], ["warn-on-soft", "warn-on-soft"]]) {
+    const m = mk(k), v = uc(TOKENS, t).map((x) => x.toLowerCase());
+    assert.equal(m.length, 3, `marka-smc --ck-${k}: açık + iki koyu blok`);
+    assert.deepEqual(v, m, `--${t} = marka --ck-${k}`);
+  }
+  assert.deepEqual(uc(TOKENS, "warn"), ["#b93d0b", "#ff8a4c", "#ff8a4c"]);
+});
+
+test("b) --warn --danger'dan ve amberden belirgin ayrı: ΔE00 ≥18, ton açısı turuncu (45–75°), hata kırmızı (<30°)", () => {
+  const w = uc(TOKENS, "warn"), d = uc(TOKENS, "danger"), as = uc(TOKENS, "accent-strong"), a = uc(TOKENS, "accent");
   for (let k = 0; k < 3; k++) {
     const fark = de00(w[k], d[k]);
-    assert.ok(fark >= 20, `${TEMA[k]} ΔE00 ${fark.toFixed(1)}`);
+    assert.ok(fark >= 18, `${TEMA[k]} --warn/--danger ΔE00 ${fark.toFixed(1)}`);
+    assert.ok(de00(w[k], as[k]) >= 18, `${TEMA[k]} --warn/--accent-strong ΔE00 ${de00(w[k], as[k]).toFixed(1)}`);
+    assert.ok(de00(w[k], a[k]) >= 18, `${TEMA[k]} --warn/--accent ΔE00 ${de00(w[k], a[k]).toFixed(1)}`);
     assert.ok(ton(w[k]) >= 45 && ton(w[k]) <= 75, `${TEMA[k]} --warn ton ${ton(w[k]).toFixed(0)}°`);
     assert.ok(ton(d[k]) < 30, `${TEMA[k]} --danger ton ${ton(d[k]).toFixed(0)}°`);
   }
@@ -126,10 +145,13 @@ test("b) amber marka ve birincil düğme tonları değişmedi", () => {
   assert.match(TOKENS, /--danger:#b0163c;--danger-soft:#fdedf1;--on-danger:#ffffff;/);
 });
 
-test("c) .rozet-bilgi nötr zemin: amber/bilgi-yumuşak yok, mürekkep metin + ince kenar (nötr rozetten ayrılır)", () => {
+test("c) .rozet-bilgi nötr zemin: amber/bilgi-yumuşak yok, mürekkep metin + belirgin kenar (nötr rozetten ayrılır)", () => {
   const m = /\n\.rozet-bilgi\{([^}]*)\}/.exec(STUDYO);
   assert.ok(m, ".rozet-bilgi kuralı");
-  assert.equal(m[1], "background:var(--yuzey-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)");
+  assert.equal(m[1], "background:var(--yuzey-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)");
+  // kenar zeminde ≥3:1 (WCAG 1.4.11): yalnız --line (1,2:1) ile nötr rozetten ayırt edilmiyordu
+  const e = uc(TOKENS, "edge"), y2 = uc(TOKENS, "yuzey-2");
+  for (let k = 0; k < 3; k++) assert.ok(oran(e[k], y2[k]) >= 3, `${TEMA[k]} edge/yuzey-2 ${oran(e[k], y2[k]).toFixed(2)}`);
   assert.doesNotMatch(m[1], /--accent|--info-soft|--info-on-soft/);
   assert.match(STUDYO, /\.rozet-notr,\.rozet-gri,[^{]*\{background:var\(--yuzey-2\);color:var\(--ink-2\)\}/);
   assert.equal((STUDYO.match(/\.rozet-bilgi\{/g) || []).length, 1, "tek tanım");
@@ -155,8 +177,8 @@ const htmlDosyalari = (d) => readdirSync(d).flatMap((n) => {
   return n.endsWith(".html") ? [p] : [];
 });
 
-test("e) ?v: tokens.css f18, studyo.css f29, studyo-hesap.css f18 taşıyan TÜM sayfalarda (TR + EN) tek ve güncel; eski yok", () => {
-  const beklenen = { "tokens.css": "f18", "studyo.css": "f29", "studyo-hesap.css": "f18" };
+test("e) ?v: tokens.css f19, studyo.css f30, studyo-hesap.css f19 taşıyan TÜM sayfalarda (TR + EN) tek ve güncel; eski yok", () => {
+  const beklenen = { "tokens.css": "f19", "studyo.css": "f30", "studyo-hesap.css": "f19" };
   const sayi = {};
   const html = htmlDosyalari(KOK);
   for (const p of html) {
@@ -173,7 +195,7 @@ test("e) ?v: tokens.css f18, studyo.css f29, studyo-hesap.css f18 taşıyan TÜM
   assert.ok(sayi["studyo.css"] >= 53, `studyo.css ${sayi["studyo.css"]} sayfada`);
   assert.ok(sayi["studyo-hesap.css"] >= 39, `studyo-hesap.css ${sayi["studyo-hesap.css"]} sayfada`);
   for (const s of ["chatbot.html", "en/chatbot.html", "kutuphane.html", "en/library.html", "ai-video.html", "en/ai-video.html", "editor.html", "en/editor.html"]) {
-    assert.ok(oku(s).includes("/assets/tokens.css?v=f18"), s);
-    assert.ok(oku(s).includes("/assets/studyo.css?v=f29"), s);
+    assert.ok(oku(s).includes("/assets/tokens.css?v=f19"), s);
+    assert.ok(oku(s).includes("/assets/studyo.css?v=f30"), s);
   }
 });
