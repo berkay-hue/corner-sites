@@ -121,6 +121,9 @@ export function botPanel(row, { liste = false, ig, ozet, planDisi = false } = {}
   };
   // 0032 uygulanmadan sütun yok → alan da yok (panel bildirim kutusunu göstermez, kayıtta göndermez)
   if (row.bildirim_eposta !== undefined) o.bildirim_eposta = row.bildirim_eposta || "";
+  // C20 (0057): salt okunur kurulum doğrulama — widget'ın sitede son görüldüğü an (UTC) + alan adı. Göç öncesi sütun yok → alan yok;
+  // panel kayıtta bu alanları göndermez, gönderse de kayıt yolu tanımaz
+  if (row.web_son_gorulme !== undefined) { o.web_son_gorulme = row.web_son_gorulme || null; o.web_son_alan = row.web_son_alan || null; }
   if (liste) o.niyet_sayisi = Array.isArray(niyetler) ? niyetler.length : 0;
   return o;
 }
@@ -237,6 +240,10 @@ async function botGuncelle(req, env, origin, h, id) {
   if (d.web?.aktif === true && d.web.alanlar === undefined && !botJsonAl(row.web_alanlar, []).length)
     return botFail(origin, 400, "invalid", { alan: "web.alanlar", neden: "bos" });
   const { set, arg } = botSetler(d, row);
+  // C20 inceleme: görülen alan adı yeni izinli listeden çıktıysa "Sitende görüldü" o alanı göstermeye devam etmesin — aynı UPDATE'te
+  // sıfırlanır (ek yazım yok). 0057 öncesi sütun yok → dokunulmaz
+  if (d.web?.alanlar !== undefined && row.web_son_alan && !botOriginIzinli("https://" + row.web_son_alan, d.web.alanlar))
+    set.push("web_son_gorulme = NULL", "web_son_alan = NULL");
   const yeni = await env.DB.prepare(
     `UPDATE chatbots SET ${set.map(s => s + ", ").join("")}surum = surum + 1, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND surum = ? RETURNING *`
   ).bind(...arg, id, h.user.id, Number(row.surum)).first();
@@ -274,6 +281,9 @@ async function botAnahtarYenile(req, env, origin, h, id) {
   try { r = await yaz(botAnahtar()); }
   catch (e) { if (!anahtarCakisma(e)) throw e; r = await yaz(botAnahtar()); }
   if (!r) return botFail(origin, 404, "bulunamadi");
+  // C20: eski anahtarlı kod artık çalışmaz → "Sitende görüldü" yeni kod görülene kadar boş. Ayrı, en iyi çaba (0057 öncesi sütun yok)
+  try { await env.DB.prepare("UPDATE chatbots SET web_son_gorulme = NULL, web_son_alan = NULL WHERE id = ? AND user_id = ?").bind(id, h.user.id).run(); }
+  catch (e) { if (!/no such column/i.test(String(e?.message || e))) console.log(`bot gorulme sifirla ${id} ${String(e?.message || e).slice(0, 120)}`); }
   return botOk(origin, { anahtar: r.web_anahtar });
 }
 
@@ -1265,6 +1275,39 @@ export function botOriginIzinli(origin, alanlar) {
   return false;
 }
 
+// C20 (A-21/7, göç 0057): kurulum doğrulama. Widget'ın /config isteği izinli Origin'den geldiyse botun web_son_gorulme (UTC) ve
+// web_son_alan (yalnız hostname) sütunlarını yazar. D1 yazım sınırı için en çok GORULME_DK dakikada bir: önce satırdaki değerle JS'te,
+// sonra yarışa karşı SQL koşulunda. localhost/127.0.0.1/IP, panelin kendi alanı (önizleme/test) ve göç öncesi (sütun yok) yazmaz.
+// Yazım /config yanıtını beklemez ve bozmaz (waitUntil + catch).
+export const GORULME_DK = 10;
+// Eşik SQL'e GORULME_DK'den hesaplanıp bağlanır (iki yerde ayrı sabit yok). web_anahtar koşulu: anahtar yenilenirken okunmuş eski
+// anahtarlı bir istek, sıfırlamadan sonra görülmeyi geri yazamaz
+const GORULME_YAZ = `UPDATE chatbots SET web_son_gorulme = datetime(?, 'unixepoch'), web_son_alan = ?
+  WHERE id = ? AND web_anahtar = ? AND (web_son_gorulme IS NULL OR web_son_gorulme < datetime(?, 'unixepoch'))`;
+const GORULME_DISI = new Set(["app.socialmediacorner.co"]);
+// izinli (botOriginIzinli geçmiş) Origin → yazılacak alan adı; yazılmayacaksa null
+export function gorulmeAlani(origin) {
+  let u;
+  try { u = new URL(origin); } catch { return null; }
+  if (u.protocol !== "https:") return null;
+  const h = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(":") || h.startsWith("[")) return null;
+  if (GORULME_DISI.has(h)) return null;
+  return h;
+}
+function botGorulmeYaz(env, ctx, bot, origin, now) {
+  if (bot.web_son_gorulme === undefined) return; // 0057 uygulanmadı
+  const alan = gorulmeAlani(origin);
+  if (!alan) return;
+  const son = bot.web_son_gorulme ? Date.parse(String(bot.web_son_gorulme).replace(" ", "T") + "Z") : NaN;
+  if (Number.isFinite(son) && now - son < GORULME_DK * 60e3) return;
+  const sn = Math.floor(now / 1000);
+  const p = env.DB.prepare(GORULME_YAZ).bind(sn, alan, bot.id, bot.web_anahtar, sn - GORULME_DK * 60).run()
+    .catch(e => console.log(`bot gorulme ${bot.id} ${String(e?.message || e).slice(0, 120)}`));
+  if (ctx?.waitUntil) ctx.waitUntil(p);
+  else return p;
+}
+
 const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at, u.site AS u_site,
   (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no
   FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
@@ -1327,6 +1370,8 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     const limits = botLimits(user, now);
     const kapali = !limits || limits.deneme_bitti || !Number(bot.aktif) || !Number(bot.web_aktif) || Number(bot.sira_no) >= Number(limits.bot);
     if (uc === "config") {
+      // C20: kod sitede yüklü (bot kapalı olsa da) → son görülme; yanıt biçimi aynı
+      try { const p = botGorulmeYaz(env, ctx, bot, origin, now); if (p) await p; } catch (e) { console.log(`bot gorulme ${bot.id} ${String(e?.message || e).slice(0, 120)}`); }
       if (kapali) return botOk(origin, { aktif: false });
       const dil = bot.dil === "en" ? "en" : "tr";
       return botOk(origin, { aktif: true, bot: {

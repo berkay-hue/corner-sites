@@ -544,7 +544,7 @@ test("değişmeyenler: web.gorunum alanları ve varsayılanlar, renkYazi, RENK_R
 test("?v: chatbot.css f48, chatbot.js f51, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f58" defer'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f60" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     for (const [d, l] of [["chatbot.css", ["f45", "f46", "f47"]], ["chatbot.js", ["f48", "f49", "f50"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
   }
