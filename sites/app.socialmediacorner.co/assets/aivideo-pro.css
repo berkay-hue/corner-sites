@@ -506,6 +506,8 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .ck-seg.avp-ses-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
 .ck-seg.avp-ses-seg>[role="radio"][aria-disabled="true"]{cursor:not-allowed}
 .avp-ses-not{flex-basis:100%;margin:0;text-align:center}
+/* inceleme 5 (p47): önizleme açılmadıysa ses satırı gizli (display:flex [hidden]'ı ezmesin) */
+.avp-ses[hidden]{display:none}
 @media (max-width:860px){.avp-ses{justify-content:flex-start}.avp-ses-not{text-align:start}}
 /* Diğer menüsünde kenarlıklı oranlar: kapak öğesiyle aynı pasif + gerekçe düzeni */
 .ck-acilir__oge.avp-diger-oran{flex-wrap:wrap}
