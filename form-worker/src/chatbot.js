@@ -352,6 +352,8 @@ export async function chatbotRoute(req, env, ctx, io = {}) {
 }
 
 // ---------- §3.1 saklama temizliği (saatlik cron) ----------
+// Mesaj + konuşma saklama süresi (gün): TEMIZLIK'teki '-90 days' ile aynı; istatistik önceki dönemi (C8) buna göre kısılır.
+const BOT_SAKLAMA_GUN = 90;
 const TEMIZLIK = [
   "DELETE FROM bot_messages WHERE id IN (SELECT id FROM bot_messages WHERE created_at < datetime('now', '-90 days') ORDER BY id LIMIT 2000)",
   "DELETE FROM bot_conversations WHERE id IN (SELECT id FROM bot_conversations WHERE updated_at < datetime('now', '-90 days') LIMIT 500)",
@@ -1143,12 +1145,15 @@ async function botLeadSil(req, env, origin, h, id, lid) {
 // ---------- istatistik (§7.7) ----------
 const sqlZaman = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 
+// C8: oncekiAlt = önceki dönemin başı. Önceki dönem [oncekiAlt, alt) — bitişi şimdiki dönemin başı (alt), çakışma yok;
+// uzunluğu şimdiki dönemle eşit (now − alt; bugün yarım gün olduğundan önceki dönem de aynı sürede biter, kıyas adil kalır).
 export function istatGunler(now, gun) {
   const bugun = genDay(now), t0 = Date.parse(bugun + "T00:00:00Z");
   const gunler = [];
   for (let i = gun - 1; i >= 0; i--) gunler.push(new Date(t0 - i * 864e5).toISOString().slice(0, 10));
   // UTC+3 gün başı → UTC alt sınır
-  return { gunler, alt: sqlZaman(Date.parse(gunler[0] + "T00:00:00Z") - 3 * 3600e3) };
+  const altMs = Date.parse(gunler[0] + "T00:00:00Z") - 3 * 3600e3;
+  return { gunler, alt: sqlZaman(altMs), oncekiAlt: sqlZaman(altMs - Math.max(0, now - altMs)) };
 }
 
 async function botIstatistik(env, origin, h, id, url, now) {
@@ -1157,13 +1162,23 @@ async function botIstatistik(env, origin, h, id, url, now) {
   if (![7, 30, 90].includes(gun) || (gs && !/^\d+$/.test(gs))) return gecersiz(origin, "gun");
   const row = await botSahip(env, h, id);
   if (!row) return bulunamadi(origin);
-  const { gunler, alt } = istatGunler(now, gun);
+  const { gunler, alt, oncekiAlt: oAlt } = istatGunler(now, gun);
+  // C8 inceleme: önceki dönem eksiksiz değilse onceki hiç gönderilmez (istemci bugünkü görünüme düşer), sahte artış çizilmez:
+  //  (1) saklama — mesajlar ve konuşmalar BOT_SAKLAMA_GUN (90) günde silinir, lead'ler 365 günde; oncekiAlt bu sınırdan eskiyse
+  //      (pratikte gun=90: önceki dönem 90–180 gün önce) mesaj sayıları ~0, lead gerçek olur → "Konuşma +%9.833" gibi yanlış kıyas;
+  //  (2) bot önceki dönemin ortasında kurulmuşsa (chatbots.created_at > oncekiAlt) önceki dönem kısa kalır, kıyas şişer.
+  // Kıyas yoksa ?3 = alt: önceki aralık boş, sorgular C8 öncesiyle aynı satırları tarar (90 günde ek D1 okuması yok).
+  const oncekiVar = Date.parse(oAlt.replace(" ", "T") + "Z") >= now - BOT_SAKLAMA_GUN * 864e5 && !(row.created_at && String(row.created_at) > oAlt);
+  const oncekiAlt = oncekiVar ? oAlt : alt;
+  // C8: aynı sorgu iki aralığı birden sayar (ek sorgu yok). o=1 → önceki dönem [?3, ?2): günlere bölünmez (g NULL), tek öbek;
+  // o=0 → şimdiki dönem, eskisi gibi gün gün. Aralık bot_msg_istat (bot_id, created_at) indeksinde tek tarama.
   const [say, niy, esl] = await env.DB.batch([
-    env.DB.prepare(`SELECT date(created_at, '+3 hours') AS g, rol AS r, kaynak AS k, COUNT(*) AS n FROM bot_messages
-        WHERE bot_id = ?1 AND created_at >= ?2 GROUP BY g, r, k
-      UNION ALL SELECT date(created_at, '+3 hours'), 'lead', NULL, COUNT(*) FROM bot_leads WHERE bot_id = ?1 AND created_at >= ?2
-        GROUP BY date(created_at, '+3 hours')
-      UNION ALL SELECT NULL, 'konusma', NULL, COUNT(*) FROM bot_conversations WHERE bot_id = ?1 AND created_at >= ?2`).bind(id, alt),
+    env.DB.prepare(`SELECT created_at < ?2 AS o, CASE WHEN created_at >= ?2 THEN date(created_at, '+3 hours') END AS g, rol AS r, kaynak AS k,
+        COUNT(*) AS n FROM bot_messages WHERE bot_id = ?1 AND created_at >= ?3 GROUP BY o, g, r, k
+      UNION ALL SELECT created_at < ?2, CASE WHEN created_at >= ?2 THEN date(created_at, '+3 hours') END, 'lead', NULL, COUNT(*) FROM bot_leads
+        WHERE bot_id = ?1 AND created_at >= ?3 GROUP BY created_at < ?2, CASE WHEN created_at >= ?2 THEN date(created_at, '+3 hours') END
+      UNION ALL SELECT created_at < ?2, NULL, 'konusma', NULL, COUNT(*) FROM bot_conversations WHERE bot_id = ?1 AND created_at >= ?3
+        GROUP BY created_at < ?2`).bind(id, alt, oncekiAlt),
     env.DB.prepare(`SELECT niyet AS k, COUNT(*) AS n FROM bot_messages WHERE bot_id = ? AND rol = 'bot' AND niyet IS NOT NULL
       AND created_at >= ? GROUP BY niyet ORDER BY n DESC, niyet ASC LIMIT 10`).bind(id, alt),
     env.DB.prepare(`SELECT substr(metin, 1, 200) AS metin, created_at FROM bot_messages WHERE bot_id = ? AND rol = 'kullanici'
@@ -1171,40 +1186,55 @@ async function botIstatistik(env, origin, h, id, url, now) {
   ]);
   const bos = () => ({ gelen: 0, hazir: 0, ai: 0, geri: 0, lead: 0 });
   const gunluk = new Map(gunler.map(g => [g, { gun: g, ...bos() }]));
-  const toplam = { konusma: 0, gelen: 0, hazir: 0, ai: 0, geri: 0, kota: 0, devir: 0, lead: 0, eslesme_orani: 0 };
+  const topBos = () => ({ konusma: 0, gelen: 0, hazir: 0, ai: 0, geri: 0, kota: 0, devir: 0, lead: 0, eslesme_orani: 0 });
+  const toplam = topBos(), oTop = topBos();
   for (const x of say?.results || []) {
-    const n = Number(x.n) || 0, gk = x.g ? gunluk.get(x.g) : null;
+    const n = Number(x.n) || 0, once = Number(x.o) === 1, hedef = once ? oTop : toplam, gk = !once && x.g ? gunluk.get(x.g) : null;
     let alan = null;
-    if (x.r === "konusma") { toplam.konusma += n; continue; }
+    if (x.r === "konusma") { hedef.konusma += n; continue; }
     if (x.r === "lead") alan = "lead";
     else if (x.r === "kullanici") alan = "gelen";
     else if (x.r === "bot" && ["hazir", "ai", "geri", "kota"].includes(x.k)) alan = x.k;
     else if (x.r === "sistem" && x.k === "devir_acildi") alan = "devir";
     if (!alan) continue;
-    toplam[alan] += n;
+    hedef[alan] += n;
     if (gk && alan in gk) gk[alan] += n;
   }
-  const payda = toplam.hazir + toplam.ai + toplam.geri + toplam.kota;
-  toplam.eslesme_orani = payda ? Math.round(((toplam.hazir + toplam.ai) / payda) * 1000) / 1000 : 0;
+  for (const t of [toplam, oTop]) {
+    const payda = t.hazir + t.ai + t.geri + t.kota;
+    t.eslesme_orani = payda ? Math.round(((t.hazir + t.ai) / payda) * 1000) / 1000 : 0;
+  }
   const adlar = new Map(botJsonAl(row.niyetler, []).filter(n => n?.k).map(n => [n.k, n.ad || n.k]));
   const niyetler = (niy?.results || []).map(x => ({ k: x.k, ad: adlar.get(x.k) || x.k, n: Number(x.n) || 0 }));
   const eslesmeyen = (esl?.results || []).map(x => ({ metin: x.metin, created_at: x.created_at }));
   const kota = await botKota(env, h.user, h.limits, now);
-  return botOk(origin, { gun, gunluk: [...gunluk.values()], toplam, niyetler, eslesmeyen, kota, puan: await botPuanIstat(env, id, alt) });
+  const puan = await botPuanIstat(env, id, alt, oncekiAlt);
+  // C8: isteğe bağlı onceki — şimdiki alanlarla aynı anahtarlar (toplam, puan); mevcut alanlar birebir aynı kalır
+  const govde = { gun, gunluk: [...gunluk.values()], toplam, niyetler, eslesmeyen, kota, puan: puan && puan.simdi };
+  if (oncekiVar) govde.onceki = { toplam: oTop, puan: puan && puan.onceki };
+  return botOk(origin, govde);
 }
 
 // 0035: dönemde (puan_at ≥ alt) puanlanan konuşmalar → { ortalama (1 ondalık; yoksa null), puanlanan, dagilim {"1".."5"} }.
 // Ayrı sorgu (istatistik batch'inde değil): göç öncesi "no such column" yalnız bu alanı null yapar, istatistiğin geri kalanı döner.
 // Tarama yalnız bu botun konuşmalarında (bot_conv_liste indeksi bot_id ile başlar).
+// C8: aynı sorgu önceki dönemi [oncekiAlt, alt) de sayar (o=1) → { simdi, onceki }; göç öncesi null.
 const puanYuvarla = v => Math.round(Number(v) * 10) / 10;
-async function botPuanIstat(env, id, alt) {
-  const r = await env.DB.prepare(`SELECT puan AS p, COUNT(*) AS n FROM bot_conversations WHERE bot_id = ? AND puan IS NOT NULL AND puan_at >= ?
-    GROUP BY puan`).bind(id, alt).all().then(x => x.results || [], e => { if (notReadyErr(e)) return null; throw e; });
+async function botPuanIstat(env, id, alt, oncekiAlt) {
+  const r = await env.DB.prepare(`SELECT puan_at < ?2 AS o, puan AS p, COUNT(*) AS n FROM bot_conversations
+    WHERE bot_id = ?1 AND puan IS NOT NULL AND puan_at >= ?3 GROUP BY o, puan`).bind(id, alt, oncekiAlt).all()
+    .then(x => x.results || [], e => { if (notReadyErr(e)) return null; throw e; });
   if (!r) return null;
-  const dagilim = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  let n = 0, t = 0;
-  for (const x of r) { const p = Number(x.p), k = Number(x.n) || 0; if (!(p in dagilim)) continue; dagilim[p] += k; n += k; t += p * k; }
-  return { ortalama: n ? puanYuvarla(t / n) : null, puanlanan: n, dagilim };
+  const ozet = once => {
+    const dagilim = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let n = 0, t = 0;
+    for (const x of r) {
+      if ((Number(x.o) === 1) !== once) continue;
+      const p = Number(x.p), k = Number(x.n) || 0; if (!(p in dagilim)) continue; dagilim[p] += k; n += k; t += p * k;
+    }
+    return { ortalama: n ? puanYuvarla(t / n) : null, puanlanan: n, dagilim };
+  };
+  return { simdi: ozet(false), onceki: ozet(true) };
 }
 
 // ---------- §9 web widget — herkese açık uçlar (/bot/w/:key/config|mesaj|lead|yeni|puan) ----------

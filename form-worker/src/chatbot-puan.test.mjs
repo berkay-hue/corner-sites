@@ -382,6 +382,14 @@ test("0035 öncesi şema: /puan 503 not_ready (çökmez); liste/ayrıntı/tüm p
   assert.equal(ist.status, 200);
   assert.equal(ist.body.puan, null);
   assert.ok(ist.body.toplam.gelen >= 1, "istatistiğin geri kalanı döner");
+  // C8: yeni kurulan botta önceki dönem yok (bot o dönemde yoktu) → onceki gelmez
+  assert.ok(!("onceki" in ist.body));
+  // C8: bot önceki dönemden eskiyse önceki dönemin puanı da null; önceki toplamlar yine döner
+  s.db.prepare("UPDATE chatbots SET created_at = '2020-01-01 00:00:00' WHERE id = ?").run(id);
+  const ist2 = await s.call("GET", `/gen/bot/${id}/istatistik?gun=30`);
+  assert.equal(ist2.body.puan, null);
+  assert.equal(ist2.body.onceki.puan, null);
+  assert.equal(ist2.body.onceki.toplam.gelen, 0);
   // göç uygulanır → aynı oturum puanlanır, var olan konuşmalar NULL başlar
   s.db.exec(PUAN);
   assert.equal(s.konusma(kid).puan, null);

@@ -390,8 +390,8 @@ test("?v: chatbot.css f42, chatbot.js f45, chatbot-paket.js p3 (TR + EN); eski s
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f56" defer'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f58" defer'));
     assert.ok(!/chatbot\.css\?v=f(3[2-9]|4[01])"|chatbot\.js\?v=f(3[56789]|4[0-4])"|chatbot-paket\.js\?v=p[12]"/.test(h));
-    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f56"));
+    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f58"));
   }
 });

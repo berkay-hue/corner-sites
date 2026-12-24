@@ -197,7 +197,7 @@ test("C18 Ek: lead silinince odak sonraki lead'in sil düğmesine; sonraki yoksa
 });
 
 /* ---------- İstatistik ---------- */
-function istOrtam({ en = false, j, onceki = false } = {}) {
+function istOrtam({ en = false, j } = {}) {
   const D = sahteDom();
   const R = { ist: D.h("div") };
   const LOC = en ? "en-US" : "tr-TR";
@@ -208,12 +208,12 @@ function istOrtam({ en = false, j, onceki = false } = {}) {
     grafik: () => D.h("figure", { class: "cb-grafik-kap" }), grafikTablo: () => D.h("details", { class: "cb-grafik-det" }) };
   const ad = Object.keys(ctx);
   const kod = ["istCiz", "kart", "kpiIkincil", "cogul", "puanOrt"].map(fonk).join("\n") + "\n" + JS.match(/\n  var ESLESMEYEN_SINIR=\d+;/)[0] + "\n" +
-    fonk("kpiDegisim").replace(/^/, "var ONCEKI_SUNUCU=" + (onceki ? "true" : "false") + ";\n");
+    JS.match(/\n  var KIYAS_TABAN=\d+;/)[0] + "\n" + fonk("cevapSay") + fonk("kpiDegisim");
   const api = new Function(...ad, kod + "\nreturn {istCiz:istCiz,kpiDegisim:kpiDegisim,kpiIkincil:kpiIkincil};")(...ad.map(k => ctx[k]));
   if (j) api.istCiz(j);
   return { R, api, D };
 }
-const IST = () => ({ toplam: { konusma: 96, gelen: 288, hazir: 126, ai: 57, geri: 9, devir: 3, lead: 7, eslesme_orani: 0.851 },
+const IST = () => ({ gun: 30, toplam: { konusma: 96, gelen: 288, hazir: 126, ai: 57, geri: 9, devir: 3, lead: 7, eslesme_orani: 0.851 },
   puan: { ortalama: 4.5, puanlanan: 2 }, gunluk: [{ gun: "2026-12-22", hazir: 4, ai: 3, geri: 0 }],
   eslesmeyen: [{ metin: "toptan alımda indirim var mı", created_at: "a" }, { metin: "kapıda ödeme", created_at: "b" }], niyetler: [{ k: "kargo", ad: "Kargo", n: 57 }] });
 
@@ -255,21 +255,70 @@ test("C4-1: kit ck-kpi-grup — 4 ana KPI (Konuşma, Eşleşme oranı, Lead, Ziy
   assert.match(KURAL, /@media \(max-width:700px\)\{\.cb-kpi-grup:not\(\.cb-kpi-3\)\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
 });
 
-test("C4-1 → C8 kancası: ONCEKI_SUNUCU kapalıyken ck-kpi__degisim çizilmez; açılınca ok + işaret + metin (oranda yüzde puanı)", () => {
-  assert.match(JS, /\n  var ONCEKI_SUNUCU=false;\n/);
+test("C8: sunucu onceki verirse ck-kpi__degisim dolar (ok + işaret + metin, oranda yüzde puanı, aralık gün sayısıyla); vermezse görünüm aynen", () => {
+  assert.doesNotMatch(JS, /ONCEKI_SUNUCU/, "geçici bayrak kalktı: alanın varlığı yeter");
   assert.equal((KOD.match(/ck-kpi__degisim/g) || []).length, 2, "tek kanca: kpiDegisim");
-  const j = Object.assign(IST(), { onceki: { toplam: { konusma: 80, eslesme_orani: 0.8, lead: 7 } } });
-  const kapali = istOrtam({ j });
-  assert.equal(kapali.R.ist.sinif("ck-kpi__degisim").length, 0);
-  const acik = istOrtam({ j, onceki: true });
-  const d = acik.R.ist.sinif("ck-kpi__degisim");
-  assert.equal(d.length, 3, "puan kıyaslanmaz");
-  assert.equal(d[0].textContent, "↑ +%20önceki döneme göre");
+  const onc = (t) => ({ toplam: { konusma: 80, gelen: 240, hazir: 100, ai: 40, geri: 20, kota: 0, devir: 2, lead: 7, eslesme_orani: 0.8, ...t }, puan: { ortalama: 3, puanlanan: 4 } });
+  const j = Object.assign(IST(), { onceki: onc() });
+  const d = istOrtam({ j }).R.ist.sinif("ck-kpi__degisim");
+  assert.equal(d.length, 3, "puan kıyaslanmaz (az örnekle oynak)");
+  assert.equal(d[0].textContent, "↑ +%20 önceki 30 güne göre");
   assert.equal(d[0].c[0].className, "ck-kpi__yon ck-kpi__yon--artis");
-  assert.equal(d[1].textContent, "↑ +5,1 yüzde puanönceki döneme göre", "inceleme 9: yandaki 'Ziyaretçi puanı / 2 puan' ile karışmaz");
-  assert.equal(d[2].textContent, "Önceki dönemle aynı");
-  // sunucu önceki dönem vermezse yine yok
-  assert.equal(istOrtam({ j: IST(), onceki: true }).R.ist.sinif("ck-kpi__degisim").length, 0);
+  assert.equal(d[1].textContent, "↑ +5,1 yüzde puan önceki 30 güne göre", "inceleme 9: yandaki 'Ziyaretçi puanı / 2 puan' ile karışmaz");
+  assert.equal(d[2].textContent, "Önceki 30 günle aynı");
+  // dd her KPI'da değerin (ve varsa alt metnin) ardında
+  const k0 = istOrtam({ j }).R.ist.c[0].c[0];
+  assert.deepEqual(k0.c.map(x => x.className || x.tag), ["ck-kpi__etiket", "ck-kpi__deger", "ck-kpi__degisim"]);
+  // azalış + EN + 7 gün
+  const j7 = Object.assign(IST(), { gun: 7, onceki: onc({ konusma: 120, eslesme_orani: 0.9, lead: 5 }) });
+  const e = istOrtam({ en: true, j: j7 }).R.ist.sinif("ck-kpi__degisim");
+  assert.equal(e[0].textContent, "↓ −20% vs previous 7 days");
+  assert.equal(e[0].c[0].className, "ck-kpi__yon ck-kpi__yon--azalis");
+  assert.equal(e[1].textContent, "↓ −4.9 pts vs previous 7 days");
+  // inceleme 4: önceki lead 5 (küçük taban, < 10) → yüzde değil sayı farkı
+  assert.equal(e[2].textContent, "↑ +2 vs previous 7 days");
+  const ayni = Object.assign(IST(), { gun: 90, onceki: onc({ konusma: 96, eslesme_orani: 0.851 }) });
+  assert.equal(istOrtam({ en: true, j: ayni }).R.ist.sinif("ck-kpi__degisim")[0].textContent, "Same as the previous 90 days");
+  // önceki değer 0 ama dönemde veri var: yüzde yerine sayı farkı
+  const sifir = Object.assign(IST(), { onceki: onc({ lead: 0 }) });
+  assert.equal(istOrtam({ j: sifir }).R.ist.sinif("ck-kpi__degisim")[2].textContent, "↑ +7 önceki 30 güne göre");
+  // sunucu önceki dönem vermezse (eski worker) yok; görünüm onceki'siz çizimle aynı
+  const yok = istOrtam({ j: IST() });
+  assert.equal(yok.R.ist.sinif("ck-kpi__degisim").length, 0);
+  assert.equal(JSON.stringify(yok.R.ist.c[0].c.map(x => x.textContent)), JSON.stringify(["Konuşma96", "Eşleşme oranı%85,1", "Lead7", "Ziyaretçi puanı4,5/52 puan"]));
+  // önceki dönem tümden boş (yeni bot): "+96" gibi anlamsız artış yok
+  const bos = Object.assign(IST(), { onceki: { toplam: { konusma: 0, gelen: 0, hazir: 0, ai: 0, geri: 0, kota: 0, devir: 0, lead: 0, eslesme_orani: 0 }, puan: { ortalama: null, puanlanan: 0 } } });
+  assert.equal(istOrtam({ j: bos }).R.ist.sinif("ck-kpi__degisim").length, 0);
+  // önceki dönemde konuşma var ama bot cevabı yok: oran (0) kıyaslanmaz, sayılar kıyaslanır
+  const cevapsiz = Object.assign(IST(), { onceki: onc({ hazir: 0, ai: 0, geri: 0, kota: 0, eslesme_orani: 0 }) });
+  const dc = istOrtam({ j: cevapsiz }).R.ist.c[0].c;
+  assert.deepEqual(dc.map(x => x.sinif("ck-kpi__degisim").length), [1, 0, 1, 0]);
+  // inceleme 3: bu dönemde bot cevabı yok (hepsi devir): oran "%0 ↓" kıyaslanmaz, sayılar kıyaslanır
+  const buCevapsiz = Object.assign(IST(), { onceki: onc() }); Object.assign(buCevapsiz.toplam, { hazir: 0, ai: 0, geri: 0, kota: 0, eslesme_orani: 0 });
+  assert.deepEqual(istOrtam({ j: buCevapsiz }).R.ist.c[0].c.map(x => x.sinif("ck-kpi__degisim").length), [1, 0, 1, 0]);
+  // inceleme 4: küçük taban (< 10) ya da 10 katı aşan değişim → sayı farkı; 10 ve üstü taban, ≤ 10 kat → yüzde
+  const taban = (konusma) => istOrtam({ j: Object.assign(IST(), { onceki: onc({ konusma }) }) }).R.ist.sinif("ck-kpi__degisim")[0].textContent;
+  assert.equal(taban(1), "↑ +95 önceki 30 güne göre");
+  assert.equal(taban(9), "↑ +87 önceki 30 güne göre");
+  assert.equal(taban(10), "↑ +%860 önceki 30 güne göre");
+  const kat = Object.assign(IST(), { onceki: onc({ konusma: 10 }) }); kat.toplam.konusma = 1200;
+  assert.equal(istOrtam({ j: kat }).R.ist.sinif("ck-kpi__degisim")[0].textContent, "↑ +1.190 önceki 30 güne göre");
+  // inceleme 5: metinde yön ile açıklama arasında gerçek boşluk (flex gap'e güvenilmez)
+  assert.match(fonk("kpiDegisim"), /' '\+f\(T\('önceki \{n\} güne göre','vs previous \{n\} days'\),g\)/);
+  // puan yokken (3 KPI) de kıyas çalışır
+  const p0 = Object.assign(IST(), { puan: null, onceki: onc() });
+  assert.equal(istOrtam({ j: p0 }).R.ist.sinif("ck-kpi__degisim").length, 3);
+  // konuşma yoksa durum ekranı: kıyas çizilmez
+  const k0j = Object.assign(IST(), { onceki: onc() }); k0j.toplam.konusma = 0;
+  assert.equal(istOrtam({ j: k0j }).R.ist.sinif("ck-kpi__degisim").length, 0);
+});
+
+test("C8: örnek kip (ornekIst) sunucuyla aynı biçimde onceki verir (aynı anahtarlar)", () => {
+  const src = fonk("ornekIst");
+  // sunucu gibi: 90 günde (saklama süresi) onceki gelmez
+  assert.match(src, /onceki:gun<90\?onceki:undefined/);
+  for (const k of ["konusma", "gelen", "hazir", "ai", "geri", "kota", "devir", "lead", "eslesme_orani"]) assert.match(src, new RegExp("var onceki=\\{toplam:\\{[^}]*\\b" + k + ":"), k);
+  assert.match(src, /puan:\{ortalama:4,puanlanan:3,dagilim:\{1:0,2:0,3:1,4:1,5:1\}\}\}/);
 });
 
 test("C4-4: Cevaplanamayan sorular KPI'ların hemen altında (başlıkta sayı rozeti), yanında En çok eşleşen; Günlük grafik en altta; kartlar üstten hizalı", () => {
@@ -387,11 +436,11 @@ test("değişmeyenler: CSV biçimi, lead durum değerleri, puanOrt, sunucu iste�
   assert.match(JS, /name="cb-lead-d"|'cb-lead-d'/, "süzgeç çipleri yerinde");
 });
 
-test("?v: chatbot.css f50, chatbot.js f56 (C18 + inceleme, C5 sunucu araması + inceleme), paket p7 — TR + EN, eski yok", () => {
+test("?v: chatbot.css f50, chatbot.js f58 (C18 + inceleme, C5 sunucu araması + inceleme, C8 önceki dönem kıyası + inceleme), paket p7 — TR + EN, eski yok", () => {
   for (const [ad, s] of [["TR", TR], ["EN", EN]]) {
     assert.ok(s.includes("/assets/chatbot.css?v=f50"), ad + " css");
-    assert.ok(s.includes("/assets/chatbot.js?v=f56"), ad + " js");
+    assert.ok(s.includes("/assets/chatbot.js?v=f58"), ad + " js");
     assert.ok(s.includes("/assets/chatbot-paket.js?v=p7"), ad + " paket");
-    for (const eski of ["chatbot.css?v=f48", "chatbot.css?v=f49", "chatbot.js?v=f51", "chatbot.js?v=f52", "chatbot.js?v=f53", "chatbot.js?v=f54", "chatbot.js?v=f55"]) assert.ok(!s.includes(eski), ad + " eski " + eski);
+    for (const eski of ["chatbot.css?v=f48", "chatbot.css?v=f49", "chatbot.js?v=f51", "chatbot.js?v=f52", "chatbot.js?v=f53", "chatbot.js?v=f54", "chatbot.js?v=f55", "chatbot.js?v=f56", "chatbot.js?v=f57"]) assert.ok(!s.includes(eski), ad + " eski " + eski);
   }
 });
