@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p2" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p4" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -305,4 +305,26 @@ test("pro istemci: F19-11 BICIMLER — sunucu PRO_BICIM_BILGI ile birebir (id, t
   assert.equal(P.bicimBilgi("burc_izgara").beta, true);
   assert.equal(P.bicimBilgi("ikili_sec").beta, false);
   assert.equal(P.bicimBilgi("yok"), null);
+});
+
+test("vpux25 Y7 yeni biçim kontrol listesi: PRO_BICIM = PRO_BICIM_BILGI (sure dahil) = istemci BICIMLER = arayüz BICIM_SIRA + METIN b_/y_/ornek_ (TR/EN) = istem §1 satırı = bicimKurallari dalı", async () => {
+  const { PRO_BICIM, PRO_BICIM_BILGI, PRO_SURE_SN } = await import("./aivideo-pro-sema.js");
+  const { PRO_SISTEM_BLOK } = await import("./aivideo-pro-istem.js");
+  const A = require(join(SITE, "assets/aivideo-pro-arayuz.js"));
+  // matris: istemci ↔ sunucu birebir, donuk, PRO_SURE_SN (/gen/quota sure_sn) alt kümesi
+  assert.deepEqual(P.BICIMLER.map((b) => [b.id, [...b.sure]]), PRO_BICIM_BILGI.map((b) => [b.id, [...b.sure]]));
+  for (const b of P.BICIMLER) {
+    assert.ok(Object.isFrozen(b.sure), b.id);
+    assert.ok(b.sure.length && b.sure.every((s) => PRO_SURE_SN.includes(s)), b.id);
+  }
+  assert.deepEqual([...P.bicimBilgi("burc_izgara").sure], [30, 45, 60]);
+  assert.deepEqual([...P.bicimBilgi("test").sure], [15, 30, 45]);
+  assert.deepEqual([...A.BICIM_SIRA], [...PRO_BICIM]);
+  const sema = readFileSync(new URL("./aivideo-pro-sema.js", import.meta.url), "utf8");
+  const kural = sema.slice(sema.indexOf("function bicimKurallari"));
+  PRO_BICIM.forEach((b, i) => {
+    for (const dil of ["tr", "en"]) for (const on of ["b_", "y_", "ornek_"]) assert.ok(typeof A.METIN[dil][on + b] === "string" && A.METIN[dil][on + b].trim(), `${dil} ${on}${b}`);
+    assert.ok(PRO_SISTEM_BLOK.split("\n").some((x) => x.startsWith(`${i + 1}) ${b} `)), `istem §1 satırı: ${b}`);
+    assert.ok(kural.includes(`obj.bicim === "${b}"`), `bicimKurallari dalı: ${b}`);
+  });
 });

@@ -6,13 +6,13 @@
 // Kullanıcı istemi VERİDİR: <kullanici_istemi> içine kaçışlı girer, < ve > dönüştürülür (etiket kapatılamaz); çıktıda etiket yankısı
 // aivideo-pro-sema.js proDenetle'de reddedilir.
 
-import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, proSureUydur, proIzinliSuz } from "./aivideo-pro-sema.js";
 
 // avp2 (F19-11): 3–5. biçim satırları beta (burç ızgarası, ilk ne gördün, mum seç → cevap sonraki videoda) ve §6 sahne sayısı satırı;
 // 1) ikili_sec ve 2) sohbet satırları bayt bayt aynı (sha256 testle sabit: aivideo-pro-beta.test.mjs)
 export const PRO_ISTEM_SURUM = "avp2";
 export const PRO_ISTEM_MIN = 3, PRO_ISTEM_MAX = 2000;   // kod noktası (kullanıcı istemi)
-export const PRO_SURE_SN = Object.freeze([15, 30, 45, 60]);
+export { PRO_SURE_SN };   // vpux25: tanım aivideo-pro-sema.js'te (biçim–süre matrisi); dışa açık ad aynı
 
 const L = PRO_SINIR;
 
@@ -88,19 +88,24 @@ export function istemTemizle(v) {
 // Önceki proje JSON'u veri bloğuna gömülürken < > & \u kaçışına çevrilir: JSON geçerli kalır, etiket kapatılamaz
 export const projeVeri = p => JSON.stringify(p ?? {}).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 
-// { istem, bicim ("oto" | PRO_BICIM), dil, sure_sn, tohum, revize? {onceki, not} } → llmJsonAkis girdisi { system, user }
+// { istem, bicim ("oto" | PRO_BICIM), dil, sure_sn, tohum, revize? {onceki, not}, izinli? } → llmJsonAkis girdisi { system, user }
+// vpux25 (N1.2): "oto"da izinli biçim listesi YALNIZ kullanıcı mesajının bicim satırında gider (sistem bloğu ve sha aynı, önbellek bozulmaz);
+// izinli verilmezse ya da boşsa güvenli varsayılan proOtoIzinli(null, süre) = beta kapalı (proIzinliSuz, denetimle ortak).
+// Hedef süre biçimin izinli süresine çekilir (proSureUydur).
 // revize (F19-8): önceki proje ve kullanıcı notu ayrı, VERİ olarak işaretli etiketlerde; sistem bloğu ve revizesiz istem bayt bayt aynı.
 // vpux23: revize.onceki yoksa (null) yalnız not bloğu gider; sistem bloğu yine aynı (PRO_ISTEM_SURUM değişmez).
-export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null }) {
+export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null }) {
   const b = PRO_BICIM.includes(bicim) ? bicim : "oto";
   const d = dil === "en" ? "en" : "tr";
   const sn0 = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30;
-  // test (beta) kısa biçim: 2–3 sahne × ≤15 sn; daha uzun hedef istemle çelişir → TEST_SURE_MAX_MS'e kırpılır (sema test_sure ile eş)
-  const sn = b === "test" ? Math.min(sn0, PRO_SINIR.TEST_SURE_MAX_MS / 1000) : sn0;
+  // vpux25 (B1.2): biçim–süre matrisi (F19-11'in test kırpmasının genel hâli): test 60 → 45 (sema test_sure ile eş), burç 15 → 30.
+  // proGovde yeni işte aynı çekimi yapar; bu satır eski kayıtlı girdilerin (tekrar/revize) güvenlik ağı.
+  const sn = proSureUydur(b, sn0);
+  const izin = b === "oto" ? proIzinliSuz(izinli, sn) : null;   // proDenetle ile aynı süzgeç ve varsayılan
   const t = Number.isInteger(tohum) && tohum >= 0 && tohum <= 0xffffffff ? tohum : 0;
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
-    `- bicim: ${b}${b === "oto" ? " (konuya göre sen seç; §1 sırasıyla)" : " (yalnız bu biçim)"}`,
+    `- bicim: ${b}${b === "oto" ? ` (konuya göre sen seç; §1 sırasıyla; yalnız şunlar: ${izin.join(", ")})` : " (yalnız bu biçim)"}`,
     `- dil: ${d}`,
     `- hedef_sure_sn: ${sn} (sure_ms ≈ ${sn * 1000})`,
     `- tohum: ${t}`,

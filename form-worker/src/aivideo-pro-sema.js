@@ -10,16 +10,50 @@ import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
 export const PRO_SEMA_SURUM = "pro1";
 // Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta
 export const PRO_BICIM = Object.freeze(["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+// Formun hedef süre seçenekleri (sn). vpux25: aivideo-pro-istem.js'ten buraya taşındı (biçim–süre matrisi için); istem modülü yeniden dışa verir.
+export const PRO_SURE_SN = Object.freeze([15, 30, 45, 60]);
 // F19-11: biçim üst verisi (istemci seçim çipleri bunu gösterir). beta=true → arayüzde "beta" etiketi; sıra PRO_BICIM ile aynı.
+// vpux25 (B1.2): sure = o biçimde izinli hedef süreler (PRO_SURE_SN alt kümesi, artan). Burç ≥ 30 sn (kapak + 12 karakter sahnesi + kapanış
+// tempo kuralına 15 sn'de sığmaz), mum seç ≤ 45 sn (PRO_SINIR.TEST_SURE_MAX_MS). İstemci BICIMLER (assets/aivideo-pro.js) ile birebir (parite testi).
+const SURE_HEPSI = PRO_SURE_SN;
 export const PRO_BICIM_BILGI = Object.freeze([
-  Object.freeze({ id: "ikili_sec", tr: "İkili SEÇ", en: "Pick one", beta: false }),
-  Object.freeze({ id: "sohbet", tr: "Sohbet", en: "Chat", beta: false }),
-  Object.freeze({ id: "burc_izgara", tr: "Burç ızgarası", en: "Zodiac grid", beta: true }),
-  Object.freeze({ id: "ilk_ne_gordun", tr: "İlk ne gördün", en: "What did you see first", beta: true }),
-  Object.freeze({ id: "test", tr: "Mum seç testi", en: "Candle pick quiz", beta: true }),
+  Object.freeze({ id: "ikili_sec", tr: "İkili SEÇ", en: "Pick one", beta: false, sure: SURE_HEPSI }),
+  Object.freeze({ id: "sohbet", tr: "Sohbet", en: "Chat", beta: false, sure: SURE_HEPSI }),
+  Object.freeze({ id: "burc_izgara", tr: "Burç ızgarası", en: "Zodiac grid", beta: true, sure: Object.freeze([30, 45, 60]) }),
+  Object.freeze({ id: "ilk_ne_gordun", tr: "İlk ne gördün", en: "What did you see first", beta: true, sure: SURE_HEPSI }),
+  Object.freeze({ id: "test", tr: "Mum seç testi", en: "Candle pick quiz", beta: true, sure: Object.freeze([15, 30, 45]) }),
 ]);
 // Sunucu bilgisi (/gen/quota aivideo_pro.beta) ve istemci çipleri için hazır liste: ["burc_izgara", "ilk_ne_gordun", "test"]
 export const PRO_BICIM_BETA = Object.freeze(PRO_BICIM_BILGI.filter(b => b.beta).map(b => b.id));
+
+// vpux25 (B1.2): istenen süre biçimin listesinde yoksa en yakın izinli süre (eşitlikte kısa olan): burç 15 → 30, test 60 → 45.
+// Bilinmeyen biçim ya da "oto": süre aynen (oto'da izinli liste süreye göre süzülür, proOtoIzinli).
+export function proSureUydur(bicim, sn) {
+  const b = PRO_BICIM_BILGI.find(x => x.id === bicim);
+  if (!b || b.sure.includes(sn)) return sn;
+  return b.sure.reduce((en, s) => (Math.abs(s - sn) < Math.abs(en - sn) ? s : en));
+}
+// vpux25 (N1.2, §4-K13): oto'da beta biçimler yalnız AIVIDEO_F18.pro.oto_beta ile izinli listeye girer — true / 1 / "1" = hepsi,
+// dizi ya da "burc_izgara,test" = yalnız adı geçenler; ayar yok ya da başka değer = hiçbiri (KAPALI başlar). Sıra PRO_BICIM_BETA.
+export function proOtoBeta(pro) {
+  const v = pro?.oto_beta;
+  if (v === true || v === 1 || v === "1") return [...PRO_BICIM_BETA];
+  const l = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [];
+  return PRO_BICIM_BETA.filter(b => l.some(x => typeof x === "string" && x.trim() === b));
+}
+// vpux25 (N1.2): "oto"da yönetmenin seçebileceği biçimler (PRO_BICIM sırası): hazır biçimler + açılmış betalar, hedef sürenin izinli
+// olduğu biçimlerle süzülür (test yalnız ≤ 45 sn, burç ≥ 30 sn). Geçersiz süre 30 sayılır (proIstem varsayılanı). Hazır biçimler her
+// süreye açık olduğundan liste hiç boş kalmaz.
+export function proOtoIzinli(pro, sure_sn) {
+  const sn = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30, beta = proOtoBeta(pro);
+  return PRO_BICIM_BILGI.filter(b => (!b.beta || beta.includes(b.id)) && b.sure.includes(sn)).map(b => b.id);
+}
+// vpux25 (inceleme): proIstem ile proDenetle'nin ORTAK süzgeci — verilen listeden yalnız bilinen biçimler; liste dizi değilse ya da
+// süzgeçten boş çıkarsa güvenli varsayılan proOtoIzinli(null, süre) (beta kapalı). Böylece istem ile denetim aynı listeyi görür.
+export function proIzinliSuz(izinli, sure_sn) {
+  const l = Array.isArray(izinli) ? izinli.filter(x => PRO_BICIM.includes(x)) : [];
+  return l.length ? l : proOtoIzinli(null, sure_sn);
+}
 export const PRO_DIL = Object.freeze(["tr", "en"]);
 export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis"]);
 export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
@@ -108,7 +142,9 @@ function idDenetle(h, yol, v) {
   if (YASAK_KUCUK.has(v)) return h.push({ yol, kod: "yasak_id" });
 }
 
-// obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer).
+// obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
+// modelin seçebileceği biçimler (proOtoIzinli); proje biçimi listede değilse bicim_izinsiz. Verilmezse biçim kısıtı yok (eski çağrılar).
+// Liste proIstem ile aynı süzgeçten geçer (proIzinliSuz; boş/geçersiz → güvenli varsayılan, opt.sure_sn ile süzülür).
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -121,6 +157,10 @@ export function proDenetle(obj, opt = {}) {
   if (obj.sema !== PRO_SEMA_SURUM) h.push({ yol: "sema", kod: "surum" });
   if (!PRO_BICIM.includes(obj.bicim)) h.push({ yol: "bicim", kod: "enum" });
   else if (opt.bicim && opt.bicim !== "oto" && opt.bicim !== obj.bicim) h.push({ yol: "bicim", kod: "secilen_degil", beklenen: opt.bicim });
+  else if ((!opt.bicim || opt.bicim === "oto") && Array.isArray(opt.izinli)) {
+    const izin = proIzinliSuz(opt.izinli, opt.sure_sn);
+    if (!izin.includes(obj.bicim)) h.push({ yol: "bicim", kod: "bicim_izinsiz", izin });
+  }
   if (!PRO_DIL.includes(obj.dil)) h.push({ yol: "dil", kod: "enum" });
   else if (opt.dil && opt.dil !== obj.dil) h.push({ yol: "dil", kod: "secilen_degil", beklenen: opt.dil });
   metinDenetle(h, "baslik", obj.baslik, PRO_SINIR.BASLIK_MAX);

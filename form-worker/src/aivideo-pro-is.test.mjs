@@ -294,7 +294,7 @@ test("NDJSON: akis:true → bekle satırı + son satırı (kod)", async () => {
   assert.equal(son.kod, KOD);
 });
 
-test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi), kaynakta hak 2; ikinci deneme 409 deneme_yok", async () => {
+test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi; vpux25: oto kaynağın biçiminde kilitli), kaynakta hak 2; ikinci deneme 409 deneme_yok", async () => {
   const db = freshDb();
   const k = isEkle(db, { durum: "taslak", deneme_hak: 1 });
   const { f } = sahteFetch(akis());
@@ -302,7 +302,7 @@ test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi
   assert.equal(r.status, 200);
   const yeni = isOku(db, r.body.is_id);
   assert.equal(yeni.kaynak_is, k);
-  assert.equal(yeni.girdi, isOku(db, k).girdi);
+  assert.deepEqual(JSON.parse(yeni.girdi), { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec" }, "istem/dil/süre aynı, oto → kaynak proje biçimi");
   assert.equal(isOku(db, k).deneme_hak, 2);
   const r2 = await call(db, { tekrar: k }, { path: YONET, f: HATA_YOK });
   assert.equal(r2.status, 409);
@@ -419,4 +419,112 @@ test("vpux23 Y4: denetim taslağından revize önceki projeyi taşımaz (yalnız
   const n = sahteFetch(akis());
   await call(db, { revize: b, not: "Daha hızlı tempo" }, { path: YONET, f: n.f });
   assert.match(JSON.stringify(n.istekler[0].body.messages), /onceki_proje/);
+});
+
+// ---- vpux25 (N1.2 c): oto işinin revizesi / ücretsiz tekrarı önceki projenin biçiminde kilitlenir ----
+const sohbetProje = () => {
+  const p = ikili();
+  p.bicim = "sohbet"; p.secenekler = [];
+  p.sahneler = [
+    { id: "kapak", duzen: "kapak", sure_ms: 9000, metinler: [{ rol: "baslik", metin: "Müşteri indirim gününde yazıyor" }], karakterler: [], secenekler: [], yonerge: "", seslendirme: "" },
+    { id: "mesaj", duzen: "sohbet", sure_ms: 15000, metinler: ["gelen", "giden", "gelen", "giden", "gelen", "giden"].map((rol, i) => ({ rol, metin: `Mesaj ${i + 1}` })), karakterler: [], secenekler: [], yonerge: "", seslendirme: "" },
+    { id: "kapanis", duzen: "kapanis", sure_ms: 6000, metinler: [{ rol: "cta", metin: "Sen ne yazardın? Yorumla." }], karakterler: [], secenekler: [], yonerge: "", seslendirme: "" },
+  ];
+  return p;
+};
+const bicimSatiri = ist => JSON.stringify(ist.istekler[0].body.messages).split("\\n").find(x => x.startsWith("- bicim:"));
+
+test("vpux25 revize: oto ile yapılmış Sohbet videosunun revizesi sohbet olarak kalır (girdi + istem satırı 'yalnız bu biçim'); model İkili seç döndürürse secilen_degil", async () => {
+  const db = freshDb();
+  const k = isEkle(db, { durum: "bitti", proje: sohbetProje() });
+  assert.equal(JSON.parse(isOku(db, k).girdi).bicim, "oto");
+  const s = sahteFetch(akis(sohbetProje()));
+  const r = await call(db, { revize: k, not: "Kancayı güçlendir" }, { path: YONET, f: s.f });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  const g = JSON.parse(isOku(db, r.body.is_id).girdi);
+  assert.equal(g.bicim, "sohbet");
+  assert.equal(g.sure_sn, 30);
+  assert.equal(bicimSatiri(s), "- bicim: sohbet (yalnız bu biçim)");
+  // model biçimi değiştirirse denetim yakalar (taslak + ücretsiz deneme, sahneye geçmez)
+  const s2 = sahteFetch(akis(ikili()));
+  const r2 = await call(db, { revize: k, not: "Kancayı güçlendir" }, { path: YONET, f: s2.f });
+  assert.deepEqual(r2.body.denetim.hatalar.map(h => h.kod), ["secilen_degil"]);
+  assert.equal(isOku(db, r2.body.is_id).durum, "taslak");
+});
+
+test("vpux25 tekrar: oto + tur taslağı → kaynak projenin biçimi; denetim taslağında oto kalır (izinli listeyle); seçili biçimli girdi bayt bayt aynı", async () => {
+  const db = freshDb();
+  const k = isEkle(db, { durum: "taslak", deneme_hak: 1, proje: sohbetProje() });
+  const s = sahteFetch(akis(sohbetProje()));
+  const r = await call(db, { tekrar: k }, { path: YONET, f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(isOku(db, r.body.is_id).girdi).bicim, "sohbet");
+  assert.equal(bicimSatiri(s), "- bicim: sohbet (yalnız bu biçim)");
+  // denetim taslağı: projesi geçerli sayılmaz → oto kalır, istem satırı izinli listeyi taşır
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis({ ...ikili(), baslik: "Detay: www.ornek.com" })).f });
+  assert.equal(isOku(db, y.body.is_id).taslak_neden, "denetim");
+  const s2 = sahteFetch(akis());
+  const r2 = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: s2.f });
+  assert.equal(r2.status, 200);
+  assert.equal(JSON.parse(isOku(db, r2.body.is_id).girdi).bicim, "oto");
+  assert.equal(bicimSatiri(s2), "- bicim: oto (konuya göre sen seç; §1 sırasıyla; yalnız şunlar: ikili_sec, sohbet)");
+  // seçili biçimle açılmış iş: girdi değişmez
+  const yb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
+  db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', deneme_hak = 1 WHERE is_id = ?").run(yb.body.is_id);
+  const r3 = await call(db, { tekrar: yb.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
+  assert.equal(isOku(db, r3.body.is_id).girdi, isOku(db, yb.body.is_id).girdi);
+});
+
+test("vpux25 kilit + matris: eski oto girdisi 15 sn, kaynak proje burç → revize girdisi burc_izgara + 30 sn", async () => {
+  const db = freshDb();
+  const k = isEkle(db, { durum: "bitti" });
+  const p = ikili(); p.bicim = "burc_izgara";
+  db.prepare("UPDATE aivideo_pro_is SET proje = ?, girdi = ? WHERE is_id = ?").run(JSON.stringify(p), JSON.stringify({ istem: "Burçlar indirimde", bicim: "oto", dil: "tr", sure_sn: 15 }), k);
+  const s = sahteFetch(akis());
+  const r = await call(db, { revize: k, not: "Daha komik olsun" }, { path: YONET, f: s.f });
+  assert.equal(r.status, 200);
+  const g = JSON.parse(isOku(db, r.body.is_id).girdi);
+  assert.deepEqual([g.bicim, g.sure_sn], ["burc_izgara", 30]);
+  assert.match(JSON.stringify(s.istekler[0].body.messages), /- hedef_sure_sn: 30 /);
+});
+
+test("vpux25 /pro/is: oto denetim taslağının ihlal kodları izinli listeyle yeniden kurulur (bicim_izinsiz kaybolmaz)", async () => {
+  const db = freshDb();
+  const p = ikili(); p.bicim = "test";   // oto'da izinsiz beta (proje kuralları ayrıca bozuk olsa da biçim önce durur)
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(p)).f });
+  assert.deepEqual(y.body.denetim.hatalar.map(h => h.kod), ["bicim_izinsiz"]);
+  const r = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.taslak_neden, "denetim");
+  assert.deepEqual(r.body.denetim_kodlari, ["bicim_izinsiz"]);
+  assert.deepEqual(r.body.proje, { baslik: "1–4 arası bir kutu seç", bicim: "test" });
+  assert.deepEqual(r.body.sahneler, []);
+});
+
+test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kurar (ayar sonradan değişse de kodlar aynı); listesiz eski iş bugünkü ayarla", async () => {
+  const db = freshDb();
+  const p = ikili(); p.bicim = "test";
+  // açılışta oto_beta açık: test izinli → biçim geçer, yalnız yapı kuralları kalır
+  const ac = { AIVIDEO_F18: F18({ acik: "", oto_beta: true }) };
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(p)).f, env: ac });
+  const kod0 = y.body.denetim.hatalar.map(h => h.kod);
+  assert.ok(kod0.length && !kod0.includes("bicim_izinsiz"), kod0.join());
+  const g = JSON.parse(isOku(db, y.body.is_id).girdi);
+  assert.deepEqual(g.oto_izinli, ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+  // ayar kapandıktan sonra da /pro/is aynı kodları kurar (bicim_izinsiz eklenmez)
+  const r = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(r.status, 200);
+  assert.ok(!r.body.denetim_kodlari.includes("bicim_izinsiz"), r.body.denetim_kodlari.join());
+  // tekrar: eski liste taşınmaz, yeni işin listesi bugünkü ayarla yazılır; seçili biçimli işte liste hiç yok
+  const t = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
+  assert.equal(t.status, 200);
+  assert.deepEqual(JSON.parse(isOku(db, t.body.is_id).girdi).oto_izinli, ["ikili_sec", "sohbet"]);
+  const sb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
+  assert.equal("oto_izinli" in JSON.parse(isOku(db, sb.body.is_id).girdi), false);
+  // listesiz eski iş (vpux25 öncesi girdi): bugünkü ayar (kapalı) → bicim_izinsiz
+  const { oto_izinli: _x, ...eski } = g;
+  db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?").run(JSON.stringify(eski), y.body.is_id);
+  const r2 = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.deepEqual(r2.body.denetim_kodlari, ["bicim_izinsiz"]);
 });
