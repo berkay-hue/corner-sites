@@ -334,7 +334,8 @@ test("igux5 #2: kart içi p.kart-durum[role=status] kalktı (JS + CSS); Diğer d
   assert.ok(!/kart-durum/.test(CSS), "C'de kart-durum kuralı yok");
   /* igux6: Diğer satır ailesinin eylem kutusunda (.rw-a, sağ sütun) sonda; kutu tek satır */
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-a{flex-wrap:nowrap;gap:var(--s1);margin:0}'));
-  const c = kes(HESAP, "function gecmisCiz(");
+  /* igux7: satır satirKur’da kurulur (gecmisCiz ve "Daha eski" aynı yol) */
+  const c = kes(HESAP, "function gecmisCiz(") + kes(HESAP, "function satirKur(");
   assert.ok(!/role:'status'/.test(c));
   assert.ok(c.includes("kopyala(x.metin,li)") && c.includes("digerMenu(x,konu,tid,sh,li)"));
   assert.ok(kes(HESAP, "function digerMenu(").includes("kopyala(ac,a,'Açıklama kopyalandı.')"));
@@ -348,9 +349,9 @@ test("igux5: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|smcHak|innerHTML|insertAdjacentHTML|\.style\b/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux5 ?v ${d} (igux6 inceleme artırdı): smc-hesap.js f68, smc-hesap.css f49; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f68" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f49">'));
+  test(`igux5 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[4567]"|smc-hesap\.css\?v=f4[5678]"/);
   });
 }

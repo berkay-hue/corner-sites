@@ -214,7 +214,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f68" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f70" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     /* AX18 (A 12.1): silme + Geri al sözleşmesi (SmcAvTaslakYaz) projeler modülünden hemen önce yüklenir */
     assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), "taslak-yaz → projeler sırası");
@@ -253,7 +253,8 @@ test("smc-hesap.css: AI Video bölümü kit belirteçleriyle", () => {
   const satir = HESAP_CSS.split("\n").filter((l) => /\.av-projeler|\.avp/.test(l));
   assert.ok(satir.length >= 10);
   for (const l of satir) {
-    assert.ok(l.startsWith('body[data-sayfa="gecmis"] .st-icerik '), l);
+    /* igux7 inceleme 6: @media bloğu içindeki girintili satırlar da aynı kapsamda */
+    assert.ok(l.trimStart().startsWith('body[data-sayfa="gecmis"] .st-icerik '), l);
     assert.ok(!/#[0-9a-f]{3,8}\b|z-index|\d+px(?!\))/i.test(l.replace(/1px solid|1px dashed/g, "")), l);
   }
   assert.ok(HESAP_CSS.includes("background:var(--avp-r)"));

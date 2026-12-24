@@ -16,6 +16,8 @@ const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const HESAP = oku("assets/smc-hesap.js"), CSS = oku("assets/smc-hesap.css"), PANEL = oku("assets/panel.css"), KQ = oku("assets/studyo-kuyruk.js"), KABUK = oku("assets/studyo-kabuk.js");
 const SAYFA = { tr: oku("hesap/gecmis.html"), en: oku("en/hesap/history.html") };
 
+/* igux7: tarih grubu adları ve kimlik sayacı (satirEkle) */
+const GC_ON = HESAP.match(/var GC_GRUP=[^;]*;/)[0] + "\n";
 function kes(src, bas) {
   const i = src.indexOf(bas);
   assert.ok(i >= 0, "bulunamadı: " + bas);
@@ -66,7 +68,7 @@ const LISTE = [
 
 /* gecmisCiz sahte DOM'da; plan: kuyruk planı, avpt: Videoya çevir hakkı, birincil: sayfada önceden işaret var mı */
 function ciz({ dil = "tr", liste = LISTE, plan = "pro", avpt = true, ornek = false, birincil = false, pano = null } = {}) {
-  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#h-gecmis"]) D[k] = new E("div");
+  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#daha-not", "#h-gecmis"]) D[k] = new E("div");
   const kok = D["#kayitlar"];
   const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t),
     querySelector: (s) => { assert.equal(s, "main#icerik [data-birincil]"); return birincil ? new E("a") : kok.hepsi().find((e) => e.hasAttribute("data-birincil")) || null; } };
@@ -78,17 +80,20 @@ function ciz({ dil = "tr", liste = LISTE, plan = "pro", avpt = true, ornek = fal
   const navigator = { clipboard: { writeText: (m) => { kayit.kopya.push(m); return { then: (ok) => ok() }; } } };
   const window = { smcHak: { avpt: () => avpt }, ck: { toast: (o) => { kayit.toast.push(o); return { kapat() {} }; } } };
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "gecmisPlan", "planGeldi", "SAHIP_ID", "navigator", "kayit", "CSS",
-    "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
+    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function kisaOlc(){}function avCiz(){}function seritCiz(){}function yol(k){return k==='kuyruk'?(dil==='en'?'/en/publishing-queue':'/yayin-kuyrugu'):k==='aivideo'?(dil==='en'?'/en/ai-video':'/ai-video'):'/'}\n" +
     "function silAc(x){kayit.sil.push(x.id)}function odakVer(l){kayit.odak.push(l)}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
+      /* igux7: tarih grupları ve satır kurucu */
+      "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz",
       "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "digerSec",
       /* igux6: satır ailesi + Önizle */
       "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih", "govdeCiz", "onizleKur", "onizleAc") + "\ngecmisCiz();return {digerSec:digerSec};");
   const api = f(d, $, $$, EN, dil, ornek, ornek, window, liste, plan, true, null, navigator, kayit, { escape: (x) => x });
   /* igux6: #kayitlar > ul.rows.gc-rows > li.rw.kayit; başlık h3.rw-t.kayit-ad, eylem kutusu div.rw-a.eylemler */
-  const satir = kok.children[0].children.map((a) => {
+  /* igux7: tarih grubu başına bir ul (h3.gc-grup + ul.rows) */
+  const satir = kok.children.filter((u) => u.tagName === "UL").flatMap((u) => u.children).map((a) => {
     const tum = a.hepsi(), ey = tum.find((e) => /\beylemler\b/.test(e.className)), h2 = tum.find((e) => /\bkayit-ad\b/.test(e.className));
     const tetik = tum.find((e) => /\bkayit-diger-ac\b/.test(e.className)), panel = tum.find((e) => e.className === "ck-acilir__panel");
     const ogeler = panel ? panel.hepsi().filter((e) => /\bck-acilir__oge\b/.test(e.className)) : [];
@@ -101,13 +106,13 @@ const satirBul = (r, id) => r.satir.find((s) => s.id === id);
 
 /* ---------- 1) başlık bağlantısı ---------- */
 for (const dil of ["tr", "en"]) {
-  test(`igux4 #1 ${dil}: taslak başlığı Stüdyo’da açan bağlantı (h3 > a.kayit-bag, studyoHref; igux6 h2 → h3); açılamayan türde düz başlık`, () => {
+  test(`igux4 #1 ${dil}: taslak başlığı Stüdyo’da açan bağlantı (h4 > a.kayit-bag, studyoHref; igux6 h2 → h3, igux7 h3 → h4); açılamayan türde düz başlık`, () => {
     const r = ciz({ dil });
     const bek = { tr: { 8: "/?taslak=8", 7: "/instagram-aciklama-uretici?taslak=7", 6: "/reels-kanca-uretici?taslak=6", 5: "/blog?taslak=5", 4: "/video?taslak=4", 3: "/gorsel?taslak=3" },
       en: { 8: "/en/?taslak=8", 7: "/en/instagram-caption-generator?taslak=7", 6: "/en/reels-hook-generator?taslak=6", 5: "/en/blog?taslak=5", 4: "/en/video?taslak=4", 3: "/en/visual?taslak=3" } }[dil];
     for (const [id, href] of Object.entries(bek)) {
       const s = satirBul(r, id);
-      assert.equal(s.h2.tagName, "H3", "igux6: görünmez h2 'Stüdyo taslakları' altında"); assert.equal(s.h2.getAttribute("id"), "kt-" + id, "başlık kimliği aynen");
+      assert.equal(s.h2.tagName, "H4", "igux7: görünmez h2 'Stüdyo taslakları' > h3 tarih grubu altında"); assert.equal(s.h2.getAttribute("id"), "kt-" + id, "başlık kimliği aynen");
       assert.equal(s.h2.getAttribute("tabindex"), null, "bağlantılı başlıkta h2 odak hedefi değil (odak bağlantıda)");
       assert.equal(s.bag.tagName, "A"); assert.equal(s.bag.className, "kayit-bag"); assert.equal(s.bag.getAttribute("href"), href);
       assert.equal(s.bag.textContent, s.id === "6" ? (dil === "en" ? "Untitled draft" : "Başlıksız taslak") : LISTE.find((x) => x.id === id).konu, "görünür ad = başlık");
@@ -277,8 +282,10 @@ test("igux4: liste kartları overflow:hidden taşımaz (menü kırpılmaz); ilk/
   const k = (sec) => { const m = CSS.match(new RegExp(sec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}")); assert.ok(m, sec); return m[1]; };
   assert.ok(!/overflow:hidden/.test(k('body[data-sayfa="gecmis"] .st-icerik .kayitlar')));
   assert.ok(!/overflow:hidden/.test(k('body[data-sayfa="gecmis"] .st-icerik .avp-liste')));
-  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}'));
-  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:last-child{border-end-start-radius:calc(var(--ck-r-lg) - 1px);border-end-end-radius:calc(var(--ck-r-lg) - 1px)}'));
+  /* igux7: taslak kartında tarih grupları — üst köşe ilk grup başlığında, alt köşe kartın son listesinin son satırında; AI listesi ilk/son satır */
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .avp-liste>.rw:first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}'));
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.avp-liste,.kayitlar>.gc-rows:last-child)>.rw:last-child{border-end-start-radius:calc(var(--ck-r-lg) - 1px);border-end-end-radius:calc(var(--ck-r-lg) - 1px)}'));
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .kayitlar>.gc-grup:first-child,'));
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac){width:var(--s-px36);min-width:var(--s-px36);padding:0;justify-content:center;color:var(--ink2)}'));
   assert.match(CSS, /@media \(pointer:coarse\)\{\n[^\n]*:is\(\.kayit-diger-ac,\.avp-diger-ac\)\{width:var\(--dokunma\);min-width:var\(--dokunma\);min-height:var\(--dokunma\)\}/);
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger,.avp-diger)[data-yon="yukari"]>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--ck-s4));transform-origin:bottom right}'));
@@ -362,9 +369,9 @@ test("igux4: yeni dizeler EN sözlükte; Viral bayrağı, kilitliMi, fiyat/ödem
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|innerHTML|insertAdjacentHTML|style\.|\.style/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux4 ?v ${d} (igux6 inceleme artırdı): smc-hesap.js f68, smc-hesap.css f49`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f68" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f49">'));
+  test(`igux4 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
     assert.ok(H.includes('<script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>'), "kit 1.3.1 (data-ck-acilir-liste)");
   });
 }

@@ -100,7 +100,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Yükleniyor…":"Loading…",
 "{n} / {m} taslak gösteriliyor":"Showing {n} of {m} drafts",
 "{n} karakter":"{n} characters",
-"{n} taslak":"{n} drafts",
+"{n} taslak":"{n} drafts","{n}+ taslak":"{n}+ drafts","Bugün":"Today","Dün":"Yesterday","Önceki günler":"Earlier","1 içerik daha yüklendi":"1 more item loaded","{n} içerik daha yüklendi":"{n} more items loaded",
 "{p} bağlandı.":"{p} connected.",
 "{p} bağlantısı henüz hazır değil. Hazır olunca bu düğme açılır.":"The {p} connection isn’t ready yet. This button turns on once it is.",
 "{p} bağlantısı tamamlanamadı. Yeniden bağlanmayı dene.":"The {p} connection couldn’t be completed. Try connecting again.",
@@ -878,51 +878,87 @@ function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)retu
   var ph=p.offsetHeight,as=alt-r.bottom-12,yu=r.top-ust-12;if(ph>as&&yu>as)k.setAttribute('data-yon','yukari')}
 /* igux6 (bul 1.1/1.4, ux 1.2/1.3/1.4/1.6/2.2; YOL §2-A): satır ailesi .rows > .rw (studyo.css; değişmez) — Genel bakış gbux7 ile aynı kalıp.
    li.rw.kayit: .rw-i (32 px kutu: tür ikonu, raydaki SVG; görselli video/karuselde ilk görsel karenin küçük resmi, yüklenemezse ikon),
-   .rw-b (h3.rw-t başlık = Stüdyo’da açan bağlantı, en çok 2 satır, tam metin title’da; altında p.rw-m "Tür · göreli tarih · silinme süresi"),
-   .rw-a (igux4: Kopyala + Diğer). DOM’da başlık önce, meta sonra; bağlantının (açılamayan türde başlığın) aria-describedby’ı meta. Tarih goreTarih
-   + <time datetime title>; yalnız "Bugün silinecek" data-sil-bugun alır (--warn). Gövde, ton ve karakter sayısı satırda yok: "Önizle"de (onizleAc).
-   Liste görünmez h2 "Stüdyo taslakları"nın (#h-taslak) altında: satır başlıkları AI satırlarıyla aynı düzeyde (h1 > h2 > h3) */
+   .rw-b (başlık .rw-t = Stüdyo’da açan bağlantı, en çok 2 satır, tam metin title’da; altında p.rw-m "Tür · zaman · silinme süresi"),
+   .rw-a (igux4: Kopyala + Diğer). DOM’da başlık önce, meta sonra; bağlantının (açılamayan türde başlığın) aria-describedby’ı meta.
+   Yalnız "Bugün silinecek" data-sil-bugun alır (--warn). Gövde, ton ve karakter sayısı satırda yok: "Önizle"de (onizleAc).
+   igux7 (bul 1.3; YOL §2-E): satırlar tarih gruplarında — h3.gc-grup "Bugün" / "Dün" / "Önceki günler" (EN Today / Yesterday / Earlier),
+   her grup kendi ul.rows’u (aria-labelledby = grup başlığı). Gruplar görünmez h2 "Stüdyo taslakları"nın (#h-taslak) altında: h1 > h2 > h3 grup >
+   h4 satır başlığı (AI satırları h2 "AI Video projeleri" > h3). Grup takvim günü farkıyla (goreTarih ile aynı hesap, gunFark) */
 function gecmisCiz(){
   var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar'),ht=$('#h-taslak');kap.textContent='';kap.removeAttribute('data-durum');
   /* igux3 (saklama 1.3): saklama cümlesi süzgecin altındaki sonuç satırında; ilk kullanım boşunda süzgeçle birlikte gizli (boş durum metni 3 günü zaten söyler) */
   $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;if(ht)ht.hidden=!f.length;
   var say=$('#sonuc-say');
-  sonSay=bos?'':(ORNEK&&f.length!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:f.length,m:liste.length}):(f.length===1?t('1 taslak'):t('{n} taslak',{n:f.length}));say.textContent=sonSay;sunucuBos=bos;
+  sonSay=bos?'':sayacMetin(f);say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
-  /* liste çizimden önce belgede: E1 işareti (data-birincil) sorgusu önceki satırları görür, yalnız ilk bağlantılı başlık alır */
-  var ul=el('ul','rows gc-rows',null,{'aria-labelledby':'h-taslak'});if(f.length)kap.appendChild(ul);
-  f.forEach(function(x){
-    var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),li=el('li','rw kayit'),konu=taslakAd(x),sh=studyoHref(x),mid='km-'+tid;
-    li.appendChild(satirIkon(x));
-    /* igux4 (yeniden 1.2, ux 1.1): başlık Stüdyo’da açan bağlantı; ::after satırı kaplar (AI satırı .avp-bag ile aynı kural). Açılamayan türde
-       başlık düz kalır (tabindex -1: liste yenilenince odak hedefi). E1 işareti (data-birincil) sayfada başka yoksa ilk bağlantılı başlıkta, dolgusuz */
-    var gv=el('div','rw-b'),h=el('h3','rw-t kayit-ad',null,{id:'kt-'+tid,title:konu});gv.appendChild(h);
-    if(sh){var bg=el('a','kayit-bag',konu,{href:sh,'aria-describedby':mid});if(!d.querySelector('main#icerik [data-birincil]'))bg.setAttribute('data-birincil','');h.appendChild(bg)}
-    else{h.textContent=konu;h.setAttribute('tabindex','-1');h.setAttribute('aria-describedby',mid)}
-    if(ORNEK&&x.konu)h.setAttribute('lang','tr');
-    gv.appendChild(taslakMeta(x,mid));li.appendChild(gv);
-    /* igux4 (ux 1.1, yeniden 1.2/1.5/1.6): görünür en çok 2 kontrol — "Kopyala" (hayalet, tam metin) ve "Diğer" (⋯, kit ck-acilir menüsü).
-       Menü sırası (YOL §2-C, igux6 başına Önizle): Önizle · Stüdyo’da aç · Yayın kuyruğunda planla · Videoya çevir · Benzerini üret · Açıklamayı kopyala | Sil.
-       igux5: geri bildirim kit toast’unda (satır içi durum satırı yok; satır yüksekliği kopyalayınca değişmez) */
-    var ey=el('div','rw-a eylemler');
-    /* inceleme 1: ≤360 genişlikte "Kopyala" yalnız ikon (Stüdyo’daki kopyalama çizimi; ad aria-label’da), başlık sütunu genişler */
-    var kb=btn('btn-cizgi btn-kucuk kayit-kopyala','Kopyala',null,function(){kopyala(x.metin,li)});kb.textContent='';kb.appendChild(ikonYap(TIKON.kopya));kb.appendChild(el('span','kayit-kopyala-ad',t('Kopyala')));
-    kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
-    ey.appendChild(digerMenu(x,konu,tid,sh,li));li.appendChild(ey);
-    /* önizleme alanı boş ve gizli çizilir (aria-controls geçerli kalsın); içerik ilk açılışta kurulur (50 satırda DOM şişmez) */
-    var p=el('div','kayit-onizle',null,{id:'kp-'+tid,role:'region','aria-label':t('Önizleme: {k}',{k:konu}),tabindex:'-1'});p.hidden=true;li.appendChild(p);
-    li._x=x;li._konu=konu;ul.appendChild(li);
-  });
+  gcGun=gunAnahtar();satirEkle(kap,f);
   digerBagla(kap);
-  $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar);
+  /* igux7 inceleme 8 (igux2’den): son sayfadan sonra silme/Geri al yeniden çizince "Başka taslak yok." notu kaybolmaz (düğme zaten gizli; yeni
+     arama/süzgeç yenile() ile notu boşaltır) */
+  $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar&&!$('#daha-not').textContent);
   avCiz();
 }
-/* igux6 (ux 1.4, saklama 1.1; YOL §2-E): meta "Tür · göreli tarih · silinme süresi" — gbux7 sözleşmesi (yeni dize yok). Ayraç "·" CSS’te, okunmaz */
-function taslakMeta(x,id){var m=el('p','rw-m kayit-ust',null,{id:id}),g=goreTarih(x.tarih),kg=ORNEK?'':kalanGun(x.tarih);
+/* igux7 (bul 5.1): sunucuda daha eski sayfa varken (dahaVar; yanıtta next) sayaç "50+ taslak" — sunucu toplam döndürmez, COUNT sorgusu yok */
+function sayacMetin(f){var n=f.length;return (ORNEK&&n!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:n,m:liste.length}):(!ORNEK&&dahaVar&&n)?t('{n}+ taslak',{n:n}):(n===1?t('1 taslak'):t('{n} taslak',{n:n}))}
+/* igux7: tarih grubu — 0 Bugün, 1 Dün, 2 Önceki günler. Takvim günü farkı goreTarih’teki hesapla aynı (gelecek = bugün; tarih okunamazsa Önceki günler) */
+var GC_GRUP=['Bugün','Dün','Önceki günler'],gcGrupSira=0,gcGun='';
+/* igux7 inceleme 3: son tam çizimin yerel takvim günü — sayfa gece yarısını geçince "Daha eski" tam çizime döner (gruplar yeni güne göre) */
+function gunAnahtar(){var b=new Date();return b.getFullYear()+'-'+b.getMonth()+'-'+b.getDate()}
+function gunFark(s){var x=tarihNesne(s);if(isNaN(x.getTime()))return 2;var b=new Date();
+  return Math.max(0,Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5))}
+function grupNo(x){var n=gunFark(x.tarih);return n<1?0:n===1?1:2}
+/* igux7: satırları listenin sonuna ekler — son ul’nin grubu sürüyorsa ona, yoksa yeni h3 + ul (ilk çizim ve "Daha eski" aynı yol; liste sıralı,
+   gruplar artmayan tarihle gelir). ul satırlardan önce belgede: E1 işareti (data-birincil) sorgusu önceki satırları görür. Döner: eklenen li’ler */
+function satirEkle(kap,f){var c=kap.children,son=c.length?c[c.length-1]:null,ul=son&&son.tagName==='UL'?son:null,g=ul?+ul.getAttribute('data-grup'):-1,yeni=[];
+  f.forEach(function(x){var n=grupNo(x);
+    if(!ul||n!==g){var id='gg-'+(++gcGrupSira);g=n;kap.appendChild(el('h3','gc-grup',t(GC_GRUP[n]),{id:id}));ul=el('ul','rows gc-rows',null,{'aria-labelledby':id,'data-grup':String(n)});kap.appendChild(ul)}
+    var li=satirKur(x,n);ul.appendChild(li);yeni.push(li)});
+  return yeni}
+function satirKur(x,gn){
+  var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),li=el('li','rw kayit'),konu=taslakAd(x),sh=studyoHref(x),mid='km-'+tid;
+  li.appendChild(satirIkon(x));
+  /* igux4 (yeniden 1.2, ux 1.1): başlık Stüdyo’da açan bağlantı; ::after satırı kaplar (AI satırı .avp-bag ile aynı kural). Açılamayan türde
+     başlık düz kalır (tabindex -1: liste yenilenince odak hedefi). E1 işareti (data-birincil) sayfada başka yoksa ilk bağlantılı başlıkta, dolgusuz */
+  var gv=el('div','rw-b'),h=el('h4','rw-t kayit-ad',null,{id:'kt-'+tid,title:konu});gv.appendChild(h);
+  if(sh){var bg=el('a','kayit-bag',konu,{href:sh,'aria-describedby':mid});if(!d.querySelector('main#icerik [data-birincil]'))bg.setAttribute('data-birincil','');h.appendChild(bg)}
+  else{h.textContent=konu;h.setAttribute('tabindex','-1');h.setAttribute('aria-describedby',mid)}
+  if(ORNEK&&x.konu)h.setAttribute('lang','tr');
+  gv.appendChild(taslakMeta(x,mid,gn));li.appendChild(gv);
+  /* igux4 (ux 1.1, yeniden 1.2/1.5/1.6): görünür en çok 2 kontrol — "Kopyala" (hayalet, tam metin) ve "Diğer" (⋯, kit ck-acilir menüsü).
+     Menü sırası (YOL §2-C, igux6 başına Önizle): Önizle · Stüdyo’da aç · Yayın kuyruğunda planla · Videoya çevir · Benzerini üret · Açıklamayı kopyala | Sil.
+     igux5: geri bildirim kit toast’unda (satır içi durum satırı yok; satır yüksekliği kopyalayınca değişmez) */
+  var ey=el('div','rw-a eylemler');
+  /* inceleme 1: ≤360 genişlikte "Kopyala" yalnız ikon (Stüdyo’daki kopyalama çizimi; ad aria-label’da), başlık sütunu genişler */
+  var kb=btn('btn-cizgi btn-kucuk kayit-kopyala','Kopyala',null,function(){kopyala(x.metin,li)});kb.textContent='';kb.appendChild(ikonYap(TIKON.kopya));kb.appendChild(el('span','kayit-kopyala-ad',t('Kopyala')));
+  kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
+  ey.appendChild(digerMenu(x,konu,tid,sh,li));li.appendChild(ey);
+  /* önizleme alanı boş ve gizli çizilir (aria-controls geçerli kalsın); içerik ilk açılışta kurulur (50 satırda DOM şişmez) */
+  var p=el('div','kayit-onizle',null,{id:'kp-'+tid,role:'region','aria-label':t('Önizleme: {k}',{k:konu}),tabindex:'-1'});p.hidden=true;li.appendChild(p);
+  li._x=x;li._konu=konu;return li}
+/* igux7 (bul 5.2): "Daha eski" sayfası listeye eklenir — önceki satırlar yeniden kurulmaz (açık önizleme, yüklenmiş küçük resim, odak yerinde kalır).
+   Yalnız o anki süzgece uyanlar (platUyar) eklenir; sayaç sessiz güncellenir (avSessiz: tek duyuru "{n} içerik daha yüklendi", çağıranın).
+   Liste çizili değilse (boş, hata, bulunamadı) ya da son tam çizimden beri gün değiştiyse (inceleme 3) tam çizim yapılır; inceleme 4: o yolda da
+   gelen sayfanın çizilen satırları döner (odak ve tek duyuru aynı kural). Sayaç sayacYaz ile (AI satırları yeniden kurulmaz, inceleme 7).
+   Döner: eklenen li’ler (boş olabilir) */
+function gecmisEkle(gelen){var kap=$('#kayitlar'),g=(gelen||[]).filter(platUyar);
+  if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}
+  var yeni=satirEkle(kap,g);
+  sonSay=sayacMetin(suzulmus());avSessiz();digerBagla(kap);sayacYaz();
+  return yeni}
+/* igux7 inceleme 7: avCiz’in sayaç birleşimi ("50+ taslak · 2 AI Video projesi") çizili AI listesinden — süzgeç ve arama son avCiz’den beri aynı */
+function sayacYaz(){var s=$('#av-projeler'),n=s&&!s.hidden?$$('#avp-liste > li').length:0;
+  bulYaz([sonSay,n?(n===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:n})):''].filter(Boolean).join(' · '))}
+/* igux6 (ux 1.4, saklama 1.1; YOL §2-E): meta "Tür · zaman · silinme süresi" — gbux7 sözleşmesi. Ayraç "·" CSS’te, okunmaz.
+   igux7 (bul 1.3, ux 1.4): Bugün ve Dün gruplarında satırda yalnız saat ("14:20"; gün grup başlığında), Önceki günler’de goreTarih ("2 gün önce",
+   7+ gün kısa tarih). Tam tarih ve saat her zaman <time title>, makine biçimi datetime. gn verilmezse grupNo’dan.
+   İnceleme 1: Tab ile gezen ekran okuyucu grup başlığını duymaz — saatin önünde gizli (ck-gizli) "Bugün " / "Dün " (açıklama "Blog Dün 21:03 …") */
+function taslakMeta(x,id,gn){var m=el('p','rw-m kayit-ust',null,{id:id}),g=goreTarih(x.tarih),kg=ORNEK?'':kalanGun(x.tarih);if(gn==null)gn=grupNo(x);
   m.appendChild(el('span',null,padAd(x)));
-  if(g)m.appendChild(el('time',null,g.metin,{datetime:g.iso,title:g.tam}));
+  if(g){var z=el('time',null,gn<2?null:g.metin,{datetime:g.iso,title:g.tam});
+    if(gn<2){z.appendChild(el('span','ck-gizli',t(GC_GRUP[gn])+' '));z.appendChild(el('span',null,saatYaz(x.tarih)))}m.appendChild(z)}
   if(kg){var s=el('span','gc-sil',kg);if(kg===t('Bugün silinecek'))s.setAttribute('data-sil-bugun','');m.appendChild(s)}
   return m}
+function saatYaz(s){try{return new Intl.DateTimeFormat(LOC(),{hour:'2-digit',minute:'2-digit'}).format(tarihNesne(s))}catch(e){return ''}}
 /* igux6 (bul 1.4; K/STANDART 1.8 "ya hepsi ikonlu ya hiçbiri"): .rw-i — raydaki tür ikonları (H menüsüyle aynı çizim; yeni ikon yok) 32 px kutuda.
    Görselli video/karuselde ilk görsel karenin (Pexels küçük resmi; medyaDuz süzmüş) 32 px kapağı ikonun üstüne gelir; resim yüklenemezse kalkar,
    ikon görünür. Kutu dekoratif (aria-hidden): tür meta metninde yazılı */
@@ -1208,7 +1244,8 @@ function taslakGetir(ekle){
     if(j._s!==200)return j;
     /* igux5: Geri al’ı bekleyen (sunucuda henüz silinmemiş) taslaklar gelen sayfadan süzülür; yeni liste nesli Geri al’ın yerleştirme kuralını seçer */
     var gelen=(Array.isArray(j.drafts)?j.drafts:[]).filter(function(x){return x&&x.id!=null&&!bekleyenMi(x.id)}).map(taslakCevir);
-    if(!ekle)silNesil++;liste=ekle?liste.concat(gelen):gelen;dahaVar=!!j.next;return j;
+    /* igux7: eklenen sayfa (j._gelen) "Daha eski"de satır satır eklenir (gecmisEkle) */
+    if(!ekle)silNesil++;liste=ekle?liste.concat(gelen):gelen;dahaVar=!!j.next;j._gelen=gelen;return j;
   });
 }
 function gecmisKur(){
@@ -1240,7 +1277,15 @@ function gecmisKur(){
     function son(tr){b.hidden=true;$('#daha').hidden=false;var n=$('#daha-not');n.textContent=t(tr);n.focus()}
     if(ORNEK){zaman(function(){bitir();son('ÖRNEK: Başka taslak yok.')},500);return}
     /* igux2 (ux 4.3): hata düğmenin hemen üstünde (dahaHata); liste yerinde kalır, aynı düğme yeniden dener */
-    taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();gecmisCiz();if(!dahaVar)son('Başka taslak yok.')});
+    /* igux7 (bul 5.2): yeni sayfa listeye eklenir (gecmisEkle; önceki satırlar yerinde). Odak eklenen ilk satırın başlığına, tek duyuru
+       "{n} içerik daha yüklendi" (ortak duyuru bölgesi; sayaç sessiz). Son sayfada "Başka taslak yok." notu sessizce yazılır, düğme gizlenir.
+       Gösterilecek yeni satır yoksa eski davranış: son sayfada not odak alır, değilse odak düğmede kalır */
+    taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();
+      var y=gecmisEkle(j._gelen);
+      if(!y.length){if(!dahaVar)son('Başka taslak yok.');return}
+      if(!dahaVar){b.hidden=true;$('#daha').hidden=false;$('#daha-not').textContent=t('Başka taslak yok.')}
+      odakVer([$('.kayit-bag',y[0])||$('.kayit-ad',y[0]),'#h-gecmis']);
+      mesgulDuyur(y.length===1?t('1 içerik daha yüklendi'):t('{n} içerik daha yüklendi',{n:y.length}))});
   });
 }
 function ornekListe(){return TASLAK.map(function(x){return {id:String(x.id),p:x.p,tur:x.tur||'',tarih:x.tarih,ton:x.ton,konu:x.konu,metin:x.metin,medya:medyaDuz(x.medya)||medyaDuz(medyaYerel(x.id))}})}

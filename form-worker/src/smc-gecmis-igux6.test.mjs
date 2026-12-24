@@ -18,6 +18,8 @@ const oku = (p) => readFileSync(new URL(p, S), "utf8");
 const HESAP = oku("assets/smc-hesap.js"), CSS = oku("assets/smc-hesap.css"), ST = oku("assets/studyo.css");
 const SAYFA = { tr: oku("hesap/gecmis.html"), en: oku("en/hesap/history.html") };
 
+/* igux7: tarih grubu adları ve kimlik sayacı (satirEkle) */
+const GC_ON = HESAP.match(/var GC_GRUP=[^;]*;/)[0] + "\n";
 function kes(src, bas) {
   const i = src.indexOf(bas);
   assert.ok(i >= 0, "bulunamadı: " + bas);
@@ -73,7 +75,7 @@ const LISTE = [
 
 /* gecmisCiz sahte DOM'da (Önizle, Esc kaydı ve kopyalama dahil) */
 function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
-  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#h-gecmis", "#h-taslak"]) D[k] = new E("div");
+  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#daha-not", "#h-gecmis", "#h-taslak"]) D[k] = new E("div");
   D["#h-taslak"] = new E("h2");
   const kok = D["#kayitlar"];
   const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t), querySelector: () => kok.hepsi().find((e) => e.hasAttribute("data-birincil")) || null };
@@ -84,31 +86,35 @@ function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
   const navigator = { clipboard: { writeText: (m) => { kayit.kopya.push(m); return { then: (ok) => ok() }; } } };
   const window = { smcHak: { avpt: () => true }, ck: { toast: (o) => { kayit.toast.push(o); return { kapat() {} }; } }, ckOdak, getSelection: () => null };
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "navigator", "kayit",
-    "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3,PAD=" + kesVar("var PAD=").replace(/;$/, "") +
+    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,gecmisPlan='pro',planGeldi=true,SAHIP_ID=null,KIMLIK=/^[1-9]\\d{0,14}$/,SAKLA_GUN=3,PAD=" + kesVar("var PAD=").replace(/;$/, "") +
     ",KUYRUK_PLAN=/^(pro|enterprise)$/,TON=" + kesVar("var TON=").replace(/;$/, "") + ";var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){}function seritCiz(m){kayit.serit.push(m);return el('div','gc-serit')}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}" +
     "function silAc(){}function odakVer(){}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz", "ikonYap", "aciklama", "benzerHref",
+    F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
+      /* igux7: tarih grupları ve satır kurucu */
+      "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref",
       "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
       "kalanGun", "tonAd", "sayi", "govdeCiz", "onizleKur", "onizleAc") + "\ngecmisCiz();return {onizleAc:onizleAc,govdeCiz:govdeCiz};");
   const api = f(d, $, $$, EN, dil, ornek, ornek, window, liste, navigator, kayit);
-  const ul = kok.children[0];
+  /* igux7: #kayitlar > (h3.gc-grup + ul.rows) × tarih grubu; satırlar bütün listelerden */
+  const uls = kok.children.filter((c) => c.tagName === "UL"), ul = { children: uls.flatMap((u) => u.children) };
   const satir = (id) => {
     const li = ul.children.find((x) => bul(x, "kayit-ad").getAttribute("id") === "kt-" + id);
     const diger = bul(li, "ck-acilir__panel");
     return { li, ikon: li.children[0], govde: li.children[1], ey: li.children[2], onizle: li.children[3], h: bul(li, "kayit-ad"), m: bul(li, "kayit-ust"), bag: bul(li, "kayit-bag"),
       tetik: bul(li, "kayit-diger-ac"), on: diger.hepsi().find((e) => e.hasAttribute("data-onizle")), ogeler: diger.hepsi().filter((e) => sinif(e, "ck-acilir__oge")) };
   };
-  return { D, kok, ul, satir, kayit, api };
+  return { D, kok, ul, uls, satir, kayit, api };
 }
 
 /* ---------- 1) satır ailesi ---------- */
 for (const dil of ["tr", "en"]) {
-  test(`igux6 #1 ${dil}: taslak satırı li.rw.kayit > .rw-i · .rw-b (h3.rw-t + p.rw-m) · .rw-a; başlık önce, describedby meta; liste görünmez h2'nin altında`, () => {
+  test(`igux6 #1 ${dil}: taslak satırı li.rw.kayit > .rw-i · .rw-b (h4.rw-t + p.rw-m) · .rw-a; başlık önce, describedby meta; listeler görünmez h2'nin altında (igux7: tarih grupları)`, () => {
     const r = ciz({ dil });
-    assert.equal(r.kok.children.length, 1, "#kayitlar içinde tek liste");
-    assert.equal(r.ul.tagName, "UL"); assert.equal(r.ul.className, "rows gc-rows"); assert.equal(r.ul.getAttribute("aria-labelledby"), "h-taslak");
+    /* igux7: her tarih grubu h3.gc-grup + ul.rows.gc-rows (aria-labelledby = grup başlığı) */
+    assert.ok(r.uls.length >= 1);
+    for (const u of r.uls) { assert.equal(u.className, "rows gc-rows"); const h = r.kok.children[r.kok.children.indexOf(u) - 1]; assert.equal(h.tagName, "H3"); assert.equal(u.getAttribute("aria-labelledby"), h.getAttribute("id")); }
     assert.equal(r.D["#h-taslak"].hidden, false, "satır varken bölüm başlığı (ekran okuyucu) var");
     assert.equal(r.ul.children.length, LISTE.length);
     for (const x of LISTE) {
@@ -117,7 +123,7 @@ for (const dil of ["tr", "en"]) {
       assert.deepEqual(s.li.children.map((e) => e.className), ["rw-i gc-tur", "rw-b", "rw-a eylemler", "kayit-onizle"]);
       assert.equal(s.ikon.tagName, "SPAN"); assert.equal(s.ikon.getAttribute("aria-hidden"), "true", "kutu dekoratif: tür metinde");
       assert.equal(s.ikon.children[0].tagName, "SVG"); assert.equal(s.ikon.children[0].getAttribute("class"), "ikon");
-      assert.deepEqual(s.govde.children.map((e) => e.tagName), ["H3", "P"], "başlık önce, meta sonra");
+      assert.deepEqual(s.govde.children.map((e) => e.tagName), ["H4", "P"], "başlık önce, meta sonra (igux7: h3 tarih grubu altında h4)");
       assert.equal(s.h.className, "rw-t kayit-ad"); assert.equal(s.m.className, "rw-m kayit-ust"); assert.equal(s.m.getAttribute("id"), "km-" + x.id);
       const odak = s.bag || s.h;
       assert.equal(odak.getAttribute("aria-describedby"), "km-" + x.id, "başlık (bağlantı) metayı ayrıntı olarak okur");
@@ -386,9 +392,9 @@ test("igux6: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.ok(SAYFA.tr.includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux6 ?v ${d}: smc-hesap.js f68, smc-hesap.css f49; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f68" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f49">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[67]"|smc-hesap\.css\?v=f4[78]"/);
+  test(`igux6 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[6-9]"|smc-hesap\.css\?v=(f4[7-9]|f50)"/);
   });
 }
