@@ -51,7 +51,7 @@
 .avp-disa-ilerleme{width:100%}
 .avp-geri{display:grid;gap:var(--s2);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
 .avp-geri-baslik{margin:0;font:var(--t-14);font-weight:var(--w-600)}
-.avp-geri-not textarea{width:100%;min-height:5rem;resize:vertical}
+.avp-geri-not textarea{width:100%;min-height:3.5rem;resize:vertical}   /* vpux210: (a) notu kısa (2 satır); revize notu kendi alanında */
 .avp-geri-not .alan-hata[hidden]{display:none}
 .avp-sayac{margin:0;color:var(--ink2);font:var(--t-12);text-align:end;font-variant-numeric:tabular-nums}
 .avp-cipler{display:flex;flex-wrap:wrap;gap:var(--s1)}
@@ -59,12 +59,9 @@
 .avp-geri-ek{display:grid;gap:var(--s2);min-width:0}
 .avp-geri-ek[hidden]{display:none}
 .avp-geri-eylem{margin:0;align-items:center}
-/* Revize ücretli: ayrı çerçeve, maliyet notu düğmeden önce (O11: 14 px, --ink-2); düğme btn-ink (amber değil, Gönder'den farklı) */
-.avp-geri-revize{display:grid;gap:var(--s2);justify-items:start;margin-block-start:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--sunken)}
+/* vpux210: revize ücretli; kendi bölümünde kapalı açılır satırın içinde, maliyet notu düğmeden önce (O11: 14 px, --ink-2) */
+.avp-geri-revize{display:grid;gap:var(--s2);justify-items:start;min-width:0}
 .avp-maliyet{margin:0;color:var(--ink2);font:var(--t-14)}
-/* İnceleme F1: revize dolgusuz kalır (§1.6) ama Gönder hayaletinden ayrışır: --ink çerçeve + kalın yazı */
-.avp-geri-revize .btn-ink.avp-revize{border-color:var(--ink);font-weight:var(--w-600)}
-@media (hover:hover) and (pointer:fine){.avp-geri-revize .btn-ink.avp-revize:hover{border-color:var(--ink)}}
 .avp-geri-durum{margin:0;min-height:1.5em;color:var(--ink2)}
 .avp-geri-durum:empty{min-height:0}
 .avp-geri-tamam{color:var(--ink);font-weight:var(--w-600)}
@@ -75,7 +72,7 @@
   .avp-sonuc-izgara{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
   .avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}
 }
-@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}.ck-rozet.avp-durum{border:1px solid CanvasText}.avp-geri-revize .btn-ink.avp-revize{border-width:2px;border-color:ButtonText}}
+@media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}.ck-rozet.avp-durum{border:1px solid CanvasText}}
 /* D03: revize onayı kit diyaloğunda (ck.onayla) — studyo.css katmansız color:inherit birincil düğme yazısını dolguyla aynı renge çekiyordu (ölçüm: açık 18,18,17 / 24,24,27; varlik.css f7 emsali) */
 body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* YOL §16 (p11) form: O5 başlık yalnız ekran okuyucuda (.sr), odak açıklama satırında; O6 seçili biçim nötr (vpux26: .avp-secenek listesi dosya sonunda)
@@ -406,3 +403,38 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-secenek[data-pasif]>.avp-secenek-ad{color:var(--ink2)}   /* inceleme: soluk ad 4,16:1'di; --ink2 okunur kalır, pasiflik imleç + gerekçe satırıyla */
 @media (hover:hover) and (pointer:fine){.avp-secenek[data-pasif]:hover{background:var(--surface)}}
 @media (forced-colors:active){.avp-oynat-ikon{forced-color-adjust:none;color:ButtonText}.avp-kare-tuval{border:1px solid CanvasText}.avp-secenek[data-pasif]{border-color:GrayText;color:GrayText}}
+/* ---------- vpux210 (p38): geri bildirim ve revize ayrımı, otomatik kayıt, sürüm seçici (GX3.1–GX3.5, U6.1/U6.2) ---------- */
+/* (a) "Bu video nasıl?" düğmesiz (otomatik kayıt); (b) "Değiştirmek ister misin?" ayrı bölüm, içinde AI Video deseninde kapalı açılır satır */
+/* (studyo.css .st-acilir). Satırın üst çizgisi bölüm çizgisiyle çift olmasın diye kalkar; özet satırı 44 px. Revize düğmesi çizgili + ↻. */
+.avp-revize-bolum{display:grid;gap:var(--s1);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
+.avp-revize-bolum>.st-acilir{border-top:0;padding-top:0}
+.avp-revize-ac>summary{min-height:var(--dokunma);font:var(--t-14);color:var(--ink)}
+.avp-revize-ac>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.avp-revize-ac>.st-acilir-ic{padding-block:var(--s1) 0}
+.avp-revize-not{justify-self:stretch;min-width:0}
+.avp-revize-not textarea{width:100%;min-height:5rem;resize:vertical}
+.avp-revize-not .alan-hata[hidden]{display:none}
+.avp-revize-alt{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);min-width:0}
+.avp-revize-alt>.avp-sayac{margin-inline-start:auto}
+.btn.avp-notumu-kullan{padding-inline-start:0}   /* metin düğmesinin yazısı alanın sol kenarıyla hizalı */
+.btn.avp-notumu-kullan[hidden]{display:none}
+.btn.avp-revize{gap:var(--s2)}
+.avp-revize::before{content:"↻";content:"↻"/"";font-size:var(--fs-16);line-height:1}
+/* Kayıt hatası: kit ck-durum--hata, sağ sütunda sıkı (ikon yok, sola hizalı, ince çerçeve); kod satırı kit stili */
+.avp-geri-hata-kap:empty{display:none}
+.avp-geri-alt{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s2);min-width:0}
+.avp-geri-alt>.avp-sayac{margin-inline-start:auto}
+.ck-durum.avp-geri-hata{align-items:flex-start;gap:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);text-align:start}
+.avp-geri-hata-ic{display:grid;gap:var(--s0)}
+.avp-geri-hata .ck-durum__baslik{font:var(--t-14);font-weight:var(--w-600)}
+.avp-geri-hata .ck-durum__eylem{justify-content:flex-start;margin-top:0}
+/* GX3.5: sürüm seçici kart başlığının altında, içeriği kadar geniş (dar ekranda satırı doldurur) */
+.ck-seg.avp-surum{justify-self:start;max-width:100%}
+/* Seçili sürümün alt çizgisi nötr (kitte marka işareti): sayfada amber yalnız İndir */
+.ck-seg.avp-surum>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
+@media (max-width:560px){.ck-seg.avp-surum{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;justify-self:stretch}}
+/* Revize beklemesi: önceki sürümün karesi soluk küçük resim + yardım cümlesi */
+.avp-onceki{display:flex;align-items:center;gap:var(--s2);margin:0;min-width:0}
+.avp-onceki-tuval{flex:none;width:2.5rem;height:auto;aspect-ratio:9/16;border-radius:var(--ck-r);background:var(--sunken);opacity:.5}
+.avp-onceki-not{margin:0;min-width:0}
+@media (forced-colors:active){.avp-onceki-tuval{border:1px solid CanvasText;opacity:1}.ck-durum.avp-geri-hata{border-color:CanvasText}}

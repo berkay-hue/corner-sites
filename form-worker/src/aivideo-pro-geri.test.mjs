@@ -319,7 +319,7 @@ test("sonuç paneli erişilebilirlik (inceleme): yıldızlar radiogroup + aria-c
   assert.match(js, /y\.setAttribute\('role', 'radio'\)/);
   assert.match(js, /aria-checked/);
   for (const k of ["ArrowRight", "ArrowLeft", "Home", "End"]) assert.ok(js.includes(`'${k}'`), k);
-  assert.match(js, /x\.tabIndex = \(puan \? i \+ 1 === puan : i === 0\) \? 0 : -1/, "roving tabindex");
+  assert.match(js, /x\.tabIndex = \(st\.puan \? i \+ 1 === st\.puan : i === 0\) \? 0 : -1/, "roving tabindex (vpux210: puan iş başına bellekte)");
   assert.match(js, /bekle\(baslik\);\n\s*bas\.focus\(\);/, "calis: bekleme ekranı kurulunca odak başlığa");
   assert.match(js, /ta\.maxLength = NOT_MAX \* 2/, "maxLength UTF-16 sayar, sınır harf() ile");
   assert.match(css, /\.avp-sonuc-izgara>\.avp-onizleme\{grid-area:auto\}/, "≥1024px grid-area:on ızgarayı bozmaz");

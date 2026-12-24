@@ -111,10 +111,12 @@
   kalan sahne sayısı; yönetim sayfası aynı ?v).
   vpux29 inceleme (p53→p54): VA p43→p44 (aynı istemle başka biçimde Otomatik de seçilemez, varsayılan ilk somut biçim; Diğer paneli yeri
   ölçülerek yukarı/aşağı; İstem 3 satır + Tamamını göster; oynarken Oynat köşede, tuvale tık; kopyalanamazsa kalıcı toast; kapak toast'ta,
-  önizleme yoksa pasif + gerekçe, bekleme süre yarışında), VC p36→p37 (bu düzenin stilleri), VK p7→p8 (ölçümde ara sürüm çağrılmış olabilir). */
+  önizleme yoksa pasif + gerekçe, bekleme süre yarışında), VC p36→p37 (bu düzenin stilleri), VK p7→p8 (ölçümde ara sürüm çağrılmış olabilir).
+  vpux210 (p54→p55): VA p44→p45 (geri bildirim düğmesiz otomatik kayıt, puan + not birlikte; ayrı "Değiştirmek ister misin?" bölümünde kapalı
+  "Notunla yeni sürüm iste", "Notumu kullan"; revize beklemesinde önceki sürümün soluk karesi; sonuçta Sürüm 1 · Sürüm 2 seçici), VC p37→p38. */
 (function (w, d) {
   'use strict';
-  var V = 'p22', VC = 'p37', VA = 'p44', VK = 'p8', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p22', VC = 'p38', VA = 'p45', VK = 'p8', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
