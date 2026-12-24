@@ -68,7 +68,7 @@ const LISTE = [
 
 /* gecmisCiz sahte DOM'da; plan: kuyruk planı, avpt: Videoya çevir hakkı, birincil: sayfada önceden işaret var mı */
 function ciz({ dil = "tr", liste = LISTE, plan = "pro", avpt = true, ornek = false, birincil = false, pano = null } = {}) {
-  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#h-gecmis"]) D[k] = new E("div");
+  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#daha-not", "#h-gecmis"]) D[k] = new E("div");
   const kok = D["#kayitlar"];
   const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t),
     querySelector: (s) => { assert.equal(s, "main#icerik [data-birincil]"); return birincil ? new E("a") : kok.hepsi().find((e) => e.hasAttribute("data-birincil")) || null; } };
@@ -86,7 +86,7 @@ function ciz({ dil = "tr", liste = LISTE, plan = "pro", avpt = true, ornek = fal
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
       /* igux7: tarih grupları ve satır kurucu */
-      "sayacMetin", "satirEkle", "satirKur", "gunFark", "grupNo", "saatYaz",
+      "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz",
       "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "digerSec",
       /* igux6: satır ailesi + Önizle */
       "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih", "govdeCiz", "onizleKur", "onizleAc") + "\ngecmisCiz();return {digerSec:digerSec};");
@@ -283,7 +283,7 @@ test("igux4: liste kartları overflow:hidden taşımaz (menü kırpılmaz); ilk/
   assert.ok(!/overflow:hidden/.test(k('body[data-sayfa="gecmis"] .st-icerik .kayitlar')));
   assert.ok(!/overflow:hidden/.test(k('body[data-sayfa="gecmis"] .st-icerik .avp-liste')));
   /* igux7: taslak kartında tarih grupları — üst köşe ilk grup başlığında, alt köşe kartın son listesinin son satırında; AI listesi ilk/son satır */
-  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.avp-liste,.kayitlar>.gc-rows:first-child)>.rw:first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}'));
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .avp-liste>.rw:first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}'));
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.avp-liste,.kayitlar>.gc-rows:last-child)>.rw:last-child{border-end-start-radius:calc(var(--ck-r-lg) - 1px);border-end-end-radius:calc(var(--ck-r-lg) - 1px)}'));
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .kayitlar>.gc-grup:first-child,'));
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac){width:var(--s-px36);min-width:var(--s-px36);padding:0;justify-content:center;color:var(--ink2)}'));
@@ -369,9 +369,9 @@ test("igux4: yeni dizeler EN sözlükte; Viral bayrağı, kilitliMi, fiyat/ödem
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|innerHTML|insertAdjacentHTML|style\.|\.style/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux4 ?v ${d} (igux7 artırdı): smc-hesap.js f69, smc-hesap.css f50`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f69" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f50">'));
+  test(`igux4 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
     assert.ok(H.includes('<script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>'), "kit 1.3.1 (data-ck-acilir-liste)");
   });
 }

@@ -891,15 +891,19 @@ function gecmisCiz(){
   var say=$('#sonuc-say');
   sonSay=bos?'':sayacMetin(f);say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
-  satirEkle(kap,f);
+  gcGun=gunAnahtar();satirEkle(kap,f);
   digerBagla(kap);
-  $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar);
+  /* igux7 inceleme 8 (igux2’den): son sayfadan sonra silme/Geri al yeniden çizince "Başka taslak yok." notu kaybolmaz (düğme zaten gizli; yeni
+     arama/süzgeç yenile() ile notu boşaltır) */
+  $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar&&!$('#daha-not').textContent);
   avCiz();
 }
 /* igux7 (bul 5.1): sunucuda daha eski sayfa varken (dahaVar; yanıtta next) sayaç "50+ taslak" — sunucu toplam döndürmez, COUNT sorgusu yok */
 function sayacMetin(f){var n=f.length;return (ORNEK&&n!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:n,m:liste.length}):(!ORNEK&&dahaVar&&n)?t('{n}+ taslak',{n:n}):(n===1?t('1 taslak'):t('{n} taslak',{n:n}))}
 /* igux7: tarih grubu — 0 Bugün, 1 Dün, 2 Önceki günler. Takvim günü farkı goreTarih’teki hesapla aynı (gelecek = bugün; tarih okunamazsa Önceki günler) */
-var GC_GRUP=['Bugün','Dün','Önceki günler'],gcGrupSira=0;
+var GC_GRUP=['Bugün','Dün','Önceki günler'],gcGrupSira=0,gcGun='';
+/* igux7 inceleme 3: son tam çizimin yerel takvim günü — sayfa gece yarısını geçince "Daha eski" tam çizime döner (gruplar yeni güne göre) */
+function gunAnahtar(){var b=new Date();return b.getFullYear()+'-'+b.getMonth()+'-'+b.getDate()}
 function gunFark(s){var x=tarihNesne(s);if(isNaN(x.getTime()))return 2;var b=new Date();
   return Math.max(0,Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5))}
 function grupNo(x){var n=gunFark(x.tarih);return n<1?0:n===1?1:2}
@@ -933,18 +937,25 @@ function satirKur(x,gn){
   li._x=x;li._konu=konu;return li}
 /* igux7 (bul 5.2): "Daha eski" sayfası listeye eklenir — önceki satırlar yeniden kurulmaz (açık önizleme, yüklenmiş küçük resim, odak yerinde kalır).
    Yalnız o anki süzgece uyanlar (platUyar) eklenir; sayaç sessiz güncellenir (avSessiz: tek duyuru "{n} içerik daha yüklendi", çağıranın).
-   Liste çizili değilse (boş, hata, bulunamadı) tam çizim yapılır ve null döner. Döner: eklenen li’ler */
-function gecmisEkle(gelen){var kap=$('#kayitlar');
-  if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)){gecmisCiz();return null}
-  var yeni=satirEkle(kap,(gelen||[]).filter(platUyar));
-  sonSay=sayacMetin(suzulmus());avSessiz();digerBagla(kap);avCiz();
+   Liste çizili değilse (boş, hata, bulunamadı) ya da son tam çizimden beri gün değiştiyse (inceleme 3) tam çizim yapılır; inceleme 4: o yolda da
+   gelen sayfanın çizilen satırları döner (odak ve tek duyuru aynı kural). Sayaç sayacYaz ile (AI satırları yeniden kurulmaz, inceleme 7).
+   Döner: eklenen li’ler (boş olabilir) */
+function gecmisEkle(gelen){var kap=$('#kayitlar'),g=(gelen||[]).filter(platUyar);
+  if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}
+  var yeni=satirEkle(kap,g);
+  sonSay=sayacMetin(suzulmus());avSessiz();digerBagla(kap);sayacYaz();
   return yeni}
+/* igux7 inceleme 7: avCiz’in sayaç birleşimi ("50+ taslak · 2 AI Video projesi") çizili AI listesinden — süzgeç ve arama son avCiz’den beri aynı */
+function sayacYaz(){var s=$('#av-projeler'),n=s&&!s.hidden?$$('#avp-liste > li').length:0;
+  bulYaz([sonSay,n?(n===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:n})):''].filter(Boolean).join(' · '))}
 /* igux6 (ux 1.4, saklama 1.1; YOL §2-E): meta "Tür · zaman · silinme süresi" — gbux7 sözleşmesi. Ayraç "·" CSS’te, okunmaz.
    igux7 (bul 1.3, ux 1.4): Bugün ve Dün gruplarında satırda yalnız saat ("14:20"; gün grup başlığında), Önceki günler’de goreTarih ("2 gün önce",
-   7+ gün kısa tarih). Tam tarih ve saat her zaman <time title>, makine biçimi datetime. gn verilmezse grupNo’dan */
+   7+ gün kısa tarih). Tam tarih ve saat her zaman <time title>, makine biçimi datetime. gn verilmezse grupNo’dan.
+   İnceleme 1: Tab ile gezen ekran okuyucu grup başlığını duymaz — saatin önünde gizli (ck-gizli) "Bugün " / "Dün " (açıklama "Blog Dün 21:03 …") */
 function taslakMeta(x,id,gn){var m=el('p','rw-m kayit-ust',null,{id:id}),g=goreTarih(x.tarih),kg=ORNEK?'':kalanGun(x.tarih);if(gn==null)gn=grupNo(x);
   m.appendChild(el('span',null,padAd(x)));
-  if(g)m.appendChild(el('time',null,gn<2?saatYaz(x.tarih):g.metin,{datetime:g.iso,title:g.tam}));
+  if(g){var z=el('time',null,gn<2?null:g.metin,{datetime:g.iso,title:g.tam});
+    if(gn<2){z.appendChild(el('span','ck-gizli',t(GC_GRUP[gn])+' '));z.appendChild(el('span',null,saatYaz(x.tarih)))}m.appendChild(z)}
   if(kg){var s=el('span','gc-sil',kg);if(kg===t('Bugün silinecek'))s.setAttribute('data-sil-bugun','');m.appendChild(s)}
   return m}
 function saatYaz(s){try{return new Intl.DateTimeFormat(LOC(),{hour:'2-digit',minute:'2-digit'}).format(tarihNesne(s))}catch(e){return ''}}
@@ -1271,7 +1282,7 @@ function gecmisKur(){
        Gösterilecek yeni satır yoksa eski davranış: son sayfada not odak alır, değilse odak düğmede kalır */
     taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();
       var y=gecmisEkle(j._gelen);
-      if(!y||!y.length){if(!dahaVar)son('Başka taslak yok.');return}
+      if(!y.length){if(!dahaVar)son('Başka taslak yok.');return}
       if(!dahaVar){b.hidden=true;$('#daha').hidden=false;$('#daha-not').textContent=t('Başka taslak yok.')}
       odakVer([$('.kayit-bag',y[0])||$('.kayit-ad',y[0]),'#h-gecmis']);
       mesgulDuyur(y.length===1?t('1 içerik daha yüklendi'):t('{n} içerik daha yüklendi',{n:y.length}))});

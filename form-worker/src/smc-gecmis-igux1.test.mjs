@@ -220,7 +220,7 @@ test("igux1 #6: çağıranlar eski yanıtı yok sayar (yenile, Daha eski, ilk y�
 
 /* ---------- 7) Planla ---------- */
 function planlaCiz(plan, { sonraPlan, geldi = true, sahip = null, depo = {} } = {}) {
-  const S = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha"]) S[k] = new E("div");
+  const S = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#daha-not"]) S[k] = new E("div");
   const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t), querySelector: () => null };
   const $ = (s) => S[s];
   const $$ = (s) => { assert.equal(s, "#kayitlar [data-planla]"); return S["#kayitlar"].hepsi().filter((x) => x.hasAttribute("data-planla")); };
@@ -234,7 +234,7 @@ function planlaCiz(plan, { sonraPlan, geldi = true, sahip = null, depo = {} } = 
     "function btn(c,tr){return el('button','btn '+c,t(tr),{type:'button'})}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function avCiz(){}function seritCiz(){}function kopyala(){}function silAc(){}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}\n" +
     F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
       /* igux7: tarih grupları ve satır kurucu */
-      "sayacMetin", "satirEkle", "satirKur", "gunFark", "grupNo", "saatYaz",
+      "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz",
       /* igux6: satır ailesi yardımcıları (ad, meta, tür kutusu) */
       "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
       /* igux4: Planla artık satırın Diğer menüsünde (li[data-planla]) */
@@ -319,7 +319,7 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux7 artırdı): smc-hesap.js f69 (33 sayfa), smc-hesap.css f50 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux7 artırdı): smc-hesap.js f70 (33 sayfa), smc-hesap.css f51 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -327,8 +327,8 @@ test("igux1 ?v (igux7 artırdı): smc-hesap.js f69 (33 sayfa), smc-hesap.css f50
   for (const p of html) {
     const h = oku(p);
     assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f69" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f50"/g) || []).length;
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f70" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f51"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });

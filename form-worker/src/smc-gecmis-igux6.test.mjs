@@ -75,7 +75,7 @@ const LISTE = [
 
 /* gecmisCiz sahte DOM'da (Önizle, Esc kaydı ve kopyalama dahil) */
 function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
-  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#h-gecmis", "#h-taslak"]) D[k] = new E("div");
+  const D = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha", "#daha-not", "#h-gecmis", "#h-taslak"]) D[k] = new E("div");
   D["#h-taslak"] = new E("h2");
   const kok = D["#kayitlar"];
   const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t), querySelector: () => kok.hepsi().find((e) => e.hasAttribute("data-birincil")) || null };
@@ -93,7 +93,7 @@ function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
     "function silAc(){}function odakVer(){}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
     F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
       /* igux7: tarih grupları ve satır kurucu */
-      "sayacMetin", "satirEkle", "satirKur", "gunFark", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref",
+      "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref",
       "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
       "kalanGun", "tonAd", "sayi", "govdeCiz", "onizleKur", "onizleAc") + "\ngecmisCiz();return {onizleAc:onizleAc,govdeCiz:govdeCiz};");
   const api = f(d, $, $$, EN, dil, ornek, ornek, window, liste, navigator, kayit);
@@ -392,9 +392,9 @@ test("igux6: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.ok(SAYFA.tr.includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux6 ?v ${d} (igux7 artırdı): smc-hesap.js f69, smc-hesap.css f50; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f69" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f50">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[6-8]"|smc-hesap\.css\?v=f4[7-9]"/);
+  test(`igux6 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[6-9]"|smc-hesap\.css\?v=(f4[7-9]|f50)"/);
   });
 }
