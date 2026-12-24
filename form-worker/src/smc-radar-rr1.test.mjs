@@ -119,8 +119,8 @@ test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür
 
 test('(2) Şimdi tara sonucu: başarı ve yarıda kalma bildiriminde cümle + diyaloğu açan düğme', () => {
   const T = kes(JS, 'function tara(');
-  assert.ok(T.includes("a.bildir(m,hz?'uyari':'ok');elleNot(t,!hz,bas);"), 'tam başarı (yeni yoksa da); kaynağı okunamayan varsa tam değil');
-  assert.ok(T.includes("+ne,'uyari');elleNot(t,false,bas);return}"), 'yarıda kalan tarama: tam değil');
+  assert.ok(T.includes("a.bildir(m,hz||liHz?'uyari':'ok');elleNot(t,!hz,liOk>0);"), 'tam başarı (yeni yoksa da); kaynağı okunamayan varsa tam değil');
+  assert.ok(T.includes("+ne,'uyari');elleNot(t,false,liOk>0);return}"), 'yarıda kalan tarama: tam değil');
   assert.ok(!/if\(!ok\)\{if\(erken\)hataGoster\(erken\);elleNot/.test(T), 'hiç taranmadıysa cümle yok');
   const E = kes(JS, 'function elleNot(');
   // RR2: cümle parçalı (smc-radar-rr2 vm ile sınar); "tarandı" yalnız tam başarıda ve blog kaynağı varken

@@ -314,6 +314,7 @@ export const LI_MAX = 200000; // okunacak en çok bayt (JSON-LD <head> içinde; 
 export const LI_SURE = 6000; // LinkedIn isteğinin süresi (ms; blog taramasından ayrı pencere)
 export const LI_TUT = 10; // bir okumada en çok gönderi
 export const LI_METIN = 280; // saklanan metin
+export const LI_YON = 2; // en çok yönlendirme (ör. /company/x/ → /company/x, ülke alt alanı → www); istek = LI_YON + 1
 const LI_HOST = /^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/i;
 const LI_SLUG = /^[A-Za-z0-9%._~-]{1,150}$/;
 export function liListe(env) {
@@ -332,6 +333,9 @@ export function liSirket(li) {
   if (x.protocol !== "https:" || x.username || x.password || x.port || !LI_HOST.test(x.hostname) || !m || !LI_SLUG.test(m[1])) return "";
   return `https://www.linkedin.com/company/${m[1]}/`;
 }
+// Okunacak sayfa: kullanıcı LinkedIn alanını doldurduysa YALNIZ o (kişi/showcase sayfasıysa "" → okunmaz; sitede bulunan başka
+// şirket sayfasına geçilmez), boşsa rakibin sitesinde bulunan şirket sayfası (li_bul). rdRakip, durumOut, tara ve cron aynı kural.
+export const liHedef = f => (f?.li ? liSirket(f.li) : liSirket(f?.li_bul));
 // SSRF: yalnız https linkedin.com (www/ülke alt alanı) /company/<ad> ve altındaki /posts; başka her şey (giriş duvarı dahil) red
 export function liUrlOk(u) {
   if (!rdUrlOk(u)) return false;
@@ -339,7 +343,8 @@ export function liUrlOk(u) {
   return x.protocol === "https:" && !x.port && LI_HOST.test(x.hostname) && /^\/company\/[A-Za-z0-9%._~-]{1,150}(?:\/posts)?\/?$/.test(x.pathname);
 }
 const LI_DUVAR = /^\/(?:authwall|login|checkpoint|uas|signup|m\/login)(?:\/|$)/i;
-// Tek LinkedIn sayfası: yönlendirme en çok 2 (aynı şirket sayfası içinde), gövde </head>'e ya da LI_MAX'a kadar.
+// Tek LinkedIn sayfası: yönlendirme en çok LI_YON (aynı şirket sayfası içinde; her adım B.n'den bir istek), gövde LI_MAX'a kadar;
+// </head>'e kadar SocialMediaPosting görüldüyse orada durur (bloklar <head> içinde), görülmediyse gövdede de aranır.
 // Hata kodu: url | yonlendirme | authwall | engel (999/403) | oran (429) | http_NNN | tur | zaman | baglanti | okuma | istek
 async function liGet(u, B, fx) {
   for (let i = 0; ; i++) {
@@ -359,7 +364,7 @@ async function liGet(u, B, fx) {
     if (r.status >= 300 && r.status < 400) {
       r.body?.cancel?.().catch(() => {});
       const loc = r.headers.get("location");
-      if (!loc || i >= 2) throw rdErr("yonlendirme");
+      if (!loc || i >= LI_YON) throw rdErr("yonlendirme");
       try { u = new URL(loc, u).href; } catch { throw rdErr("yonlendirme"); }
       continue;
     }
@@ -368,17 +373,22 @@ async function liGet(u, B, fx) {
     if (!r.ok) { r.body?.cancel?.().catch(() => {}); throw rdErr(`http_${r.status}`); }
     const ct = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     if (ct && ct !== "text/html") { r.body?.cancel?.().catch(() => {}); throw rdErr("tur"); }
-    let text = "", n = 0;
+    let text = "", n = 0, bas = 0;
     if (r.body) {
       const rd = r.body.getReader(), dec = new TextDecoder();
       try {
         while (n < LI_MAX) {
           const { done, value } = await rd.read();
           if (done) break;
-          const v = value.byteLength > LI_MAX - n ? value.subarray(0, LI_MAX - n) : value, bas = Math.max(0, text.length - 8);
+          const v = value.byteLength > LI_MAX - n ? value.subarray(0, LI_MAX - n) : value;
           text += dec.decode(v, { stream: true });
           n += v.byteLength;
-          if (text.indexOf("</head", bas) >= 0) break; // JSON-LD <head> içinde: gövdeyi okumaya gerek yok
+          if (bas >= 0) {
+            const h = text.indexOf("</head", Math.max(0, bas - 8));
+            if (h < 0) bas = text.length;
+            else if (text.lastIndexOf("SocialMediaPosting", h) >= 0) break; // gönderiler <head> içinde: gövdeyi okumaya gerek yok
+            else bas = -1; // <head>'de gönderi yok: gövdede aranır (LI_MAX'a kadar)
+          }
         }
       } catch (e) { throw rdErr(zamanMi(e) ? "zaman" : "okuma"); }
       finally { rd.cancel().catch(() => {}); B.okunan = (B.okunan || 0) + n; }
@@ -438,14 +448,22 @@ export function rdLiAyikla(html, now = Date.now()) {
   }
   return out;
 }
-// Rakip sitesindeki ilk linkedin.com/company/<ad> bağlantısı (indexOf, en çok 30 aday) → şirket sayfası; yoksa ""
+// Rakip sitesindeki ilk linkedin.com/company/<ad> bağlantısı (indexOf, en çok 30 aday; JSON içinde kaçışlı "\/" biçimi de) →
+// şirket sayfası; yoksa ""
+const LI_IZ = ["linkedin.com/company/", "linkedin.com\\/company\\/"];
 export function rdLiBul(html) {
   if (typeof html !== "string") return "";
   let i = 0;
+  const yer = [-2, -2]; // her iz için sıradaki konum; -2 = henüz aranmadı, -1 = yok
   for (let k = 0; k < 30; k++) {
-    const p = html.indexOf("linkedin.com/company/", i);
+    let p = -1, L = 0;
+    for (let z = 0; z < 2; z++) {
+      if (yer[z] === -1) continue;
+      if (yer[z] < i) yer[z] = html.indexOf(LI_IZ[z], i);
+      if (yer[z] >= 0 && (p < 0 || yer[z] < p)) { p = yer[z]; L = LI_IZ[z].length; }
+    }
     if (p < 0) return "";
-    i = p + 21;
+    i = p + L;
     const m = /^[A-Za-z0-9%._~-]{1,150}/.exec(html.slice(i, i + 151));
     const onu = html.slice(Math.max(0, p - 12), p);
     if (m && /(?:^|[/"'=\s])(?:https?:\/\/)?(?:(?:www|[a-z]{2})\.)?$/i.test(onu) && !/^(?:linkedin|company)$/i.test(m[0])) return `https://www.linkedin.com/company/${m[0]}/`;
@@ -453,11 +471,12 @@ export function rdLiBul(html) {
   return "";
 }
 // Şirket sayfasını okur → {ok, error, items}; ağ hataları dönüşe yazılır (atılmaz). Giriş/kayıt sayfası (200) → authwall.
-export async function rdLiTara(li, { fetch: fx = globalThis.fetch, B = { n: 1, bitis: Date.now() + LI_SURE } } = {}) {
+// İstek kanonik adrese gider (sonda "/" yok: 24.12 ön ölçümde /posts/ → /company/<ad>; boşuna yönlendirme adımı harcanmaz).
+export async function rdLiTara(li, { fetch: fx = globalThis.fetch, B = { n: LI_YON + 1, bitis: Date.now() + LI_SURE } } = {}) {
   const u = liSirket(li);
   if (!u) return { ok: false, error: "url", items: [] };
   let r;
-  try { r = await liGet(u, B, fx); } catch (e) { return { ok: false, error: e?.kod || "baglanti", items: [] }; }
+  try { r = await liGet(u.slice(0, -1), B, fx); } catch (e) { return { ok: false, error: e?.kod || "baglanti", items: [] }; }
   const items = rdLiAyikla(r.text);
   if (items.length) return { ok: true, error: "", items };
   const baslik = /<title[^<>]*>([^<]{0,200})/i.exec(r.text)?.[1] || "";
@@ -610,10 +629,11 @@ async function rdYaz(DB, f, s, now, ilk, l = null) {
 }
 
 // Bir rakibin otomatik kanalları: blog (site/RSS varsa; B bütçesi) + LinkedIn (liOn ve şirket sayfası: kayıtlı alan, yoksa sitede
-// bulunan). LinkedIn'in tek isteği RD_ALT'tan ayrılır (rakip başına toplam ≤ RD_ALT); kendi LI_SURE penceresi var. Bu taramada
-// sitede ilk kez bulunan adres yalnız blog bütçesinden istek arttıysa aynı turda okunur. → {s, l, sub, bayt}
+// bulunan; liHedef). LinkedIn'e blog bütçesinden 1 istek ayrılır, blogdan artan istekle en çok LI_YON + 1 (yönlendirme) olur; rakip
+// başına toplam ≤ RD_ALT; kendi LI_SURE penceresi var. Bu taramada sitede ilk kez bulunan adres yalnız blog bütçesinden istek
+// arttıysa aynı turda okunur. → {s, l, sub, bayt}
 async function rdRakip(f, { fx, liOn, bitis, bayt }) {
-  let liAdr = liOn ? liSirket(f.li) || liSirket(f.li_bul) : "";
+  let liAdr = liOn ? liHedef(f) : "";
   const n0 = RD_ALT - (liAdr ? 1 : 0), B = { n: n0, bitis, bayt };
   let s = null, l = null, sub = 0, okunan = 0;
   if (f.web || f.feed) {
@@ -624,10 +644,10 @@ async function rdRakip(f, { fx, liOn, bitis, bayt }) {
     if (!liAdr && liOn && !f.li && s?.li_bul && B.n > 0) liAdr = liSirket(s.li_bul);
   }
   if (liAdr) {
-    const Bl = { n: 1, bitis: Date.now() + LI_SURE };
+    const ln = Math.max(1, Math.min(LI_YON + 1, RD_ALT - sub)), Bl = { n: ln, bitis: Date.now() + LI_SURE };
     try { l = await rdLiTara(liAdr, { fetch: fx, B: Bl }); }
     catch { l = { ok: false, error: "okuma", items: [] }; }
-    sub += 1 - Math.max(0, Bl.n);
+    sub += ln - Math.max(0, Bl.n);
     okunan += Bl.okunan || 0;
   }
   return { s, l, sub, bayt: okunan };
@@ -655,7 +675,7 @@ function durumOut(r, now, liOn = false) {
   const st = Number(r.son_tarama) || 0, nz = st ? st + RD_ERKEN : 0;
   return {
     son_tarama: st, sonraki: Number(r.sonraki) || 0, son_hata: r.son_hata || "", feed_url: r.feed_url || "", kaynak: r.kaynak || "", tara_ne_zaman: nz > now ? nz : 0,
-    li_oto: liOn && !!(liSirket(r.li) || liSirket(r.li_bul)), li_son: Number(r.li_son) || 0, li_hata: r.li_hata || "", li_bul: r.li ? "" : liSirket(r.li_bul),
+    li_oto: liOn && !!liHedef(r), li_son: Number(r.li_son) || 0, li_hata: r.li_hata || "", li_bul: r.li ? "" : liSirket(r.li_bul),
   };
 }
 // Rakip nesnesi (Faz 13 firma nesnesi + takip_id, web; site = web eski istemci için). otomatik: site/RSS (ya da RR2 LinkedIn) → cron tarar.
@@ -1074,7 +1094,7 @@ async function tara(c, id) {
   const DB = c.env.DB, L = limitsOf(c, await sayi(c));
   if (f.sira > L.max) planHata(L); // plan düşürülmüş: sınır üstündeki takiplerin rakipleri taranmaz (silinebilir)
   const liOn = liAcik(c.env, c.user.id);
-  if (!f.web && !f.feed && !(liOn && (liSirket(f.li) || liSirket(f.li_bul)))) fail("kaynak_yok", 409, { neden: "kaynak_yok" });
+  if (!f.web && !f.feed && !(liOn && liHedef(f))) fail("kaynak_yok", 409, { neden: "kaynak_yok" });
   const now = Date.now(), st = Number(f.son_tarama) || 0;
   if (st && st + RD_ERKEN > now) fail("erken", 409, { neden: "erken", ne_zaman: st + RD_ERKEN });
   const [, kil] = await DB.batch([
@@ -1168,7 +1188,7 @@ export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, n
       // site/RSS'siz (yalnız IG/LinkedIn) rakip cron'da seçilmez (RR2: LinkedIn bayrağı açıksa şirket sayfalı olan seçilir);
       // sira = takibin sırası (plan sınırı takip sayar, Faz 14)
       + "WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND (f.web <> '' OR f.feed <> '' OR ((?2 = 1 OR f.user_id IN (SELECT value FROM json_each(?3))) "
-      + "AND (f.li LIKE 'https://www.linkedin.com/company/%' OR d.li_bul <> ''))) ORDER BY d.sonraki, d.firma_id LIMIT 6",
+      + "AND (f.li LIKE 'https://www.linkedin.com/company/%' OR (f.li = '' AND d.li_bul <> '')))) ORDER BY d.sonraki, d.firma_id LIMIT 6",
     ).bind(t, LL.hepsi ? 1 : 0, JSON.stringify(LL.ids)).all();
     let results;
     try { ({ results } = await secim(YONETICI_SUTUN)); }
@@ -1189,7 +1209,8 @@ export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, n
       out.atlandi = atla.length;
     }
     for (const f of uygun.slice(0, 3)) {
-      if (sub - out.sub < RD_ALT || d1 - out.d1 < 4 || RD_TICK_BAYT - out.bayt < RD_TICK_MIN) break;
+      // D1: kilit 1 + yazım 3 (LinkedIn okunursa 4); bayrak açık kullanıcıda LinkedIn bu turda sitede de bulunabilir → 5 ayrılır
+      if (sub - out.sub < RD_ALT || d1 - out.d1 < (liOn(f.user_id) ? 5 : 4) || RD_TICK_BAYT - out.bayt < RD_TICK_MIN) break;
       out.d1++;
       const t1 = now();
       const kil = await DB.prepare("UPDATE radar_durum SET kilit = ?1 WHERE firma_id = ?2 AND kilit < ?3").bind(t1 + RD_KILIT, f.id, t1).run();

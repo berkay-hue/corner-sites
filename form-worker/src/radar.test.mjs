@@ -912,9 +912,10 @@ test("radarTick: gecikme = seçilen en eski işin beklemesi (ilk taramada create
 // ---- RR2 (24.12): LinkedIn şirket sayfası otomatik okuma (RADAR_LI bayrağı; varsayılan kapalı) ----
 // Örnek: src/radar-li-ornek.html = gerçek oturumsuz şirket sayfası <head> yapısından kırpıldı, içerik nötr örnek veriyle değişti
 // (kişi adları yalnız "alınmamalı" sınaması için uydurma). Gerçek LinkedIn/Instagram'a istek yok (globalThis.fetch = YASAK).
-const { rdLiAyikla, rdLiBul, rdLiTara, liSirket, liUrlOk, liListe, liAcik, LI_MAX, LI_TUT, LI_METIN } = R;
+const { rdLiAyikla, rdLiBul, rdLiTara, liSirket, liHedef, liUrlOk, liListe, liAcik, LI_MAX, LI_TUT, LI_METIN, LI_YON } = R;
 const LI_ORNEK = read("./radar-li-ornek.html");
 const LI = "https://www.linkedin.com/company/rakip-as/";
+const LIK = LI.slice(0, -1); // istek adresi (kanonik, sonda "/" yok)
 const KISI = /Ayşe|Örnekkişi|ornekkisi|Mehmet|Yorumcu/i;
 const liSayfa = (body = LI_ORNEK) => ({ body, ct: "text/html; charset=utf-8" });
 // Node Response 200–599 dışını kurmaz; LinkedIn'in 999 yanıtı Workers fetch'inde gelir → sahte yanıt nesnesi
@@ -978,27 +979,32 @@ test("RR2 SSRF: yalnız https linkedin.com /company/<ad> (+/posts); kişi/vitrin
 
 test("RR2 rdLiTara: tek GET; yönlendirme yalnız aynı şirket sayfasında; giriş duvarı/999/429/boş → hata kodu (atılmaz)", async () => {
   let log = [];
-  let s = await rdLiTara(LI, { fetch: web({ [LI]: liSayfa() }, log) });
-  assert.deepEqual([s.ok, s.error, s.items.length, log], [true, "", 8, [LI]]);
+  let s = await rdLiTara(LI, { fetch: web({ [LIK]: liSayfa() }, log) });
+  assert.deepEqual([s.ok, s.error, s.items.length, log], [true, "", 8, [LIK]]);
   log = [];
-  s = await rdLiTara(LI, { fetch: web({ [LI]: { loc: "https://www.linkedin.com/company/rakip-as", status: 301 }, "https://www.linkedin.com/company/rakip-as": liSayfa() }, log), B: { n: 2, bitis: Date.now() + 5000 } });
-  assert.deepEqual([s.ok, s.items.length, log.length], [true, 8, 2]);
+  // inceleme #1: yönlendirme zinciri (sonda "/", ülke alt alanı) varsayılan bütçeyle (LI_YON + 1 istek) okunur
+  s = await rdLiTara(LI, { fetch: web({ [LIK]: { loc: LI, status: 301 }, [LI]: { loc: "https://tr.linkedin.com/company/rakip-as", status: 302 }, "https://tr.linkedin.com/company/rakip-as": liSayfa() }, log) });
+  assert.deepEqual([s.ok, s.items.length, log], [true, 8, [LIK, LI, "https://tr.linkedin.com/company/rakip-as"]]);
+  assert.equal(LI_YON, 2);
+  log = [];
+  assert.equal((await rdLiTara(LI, { fetch: web({ [LIK]: { loc: LI }, [LI]: { loc: LIK + "/posts" }, [LIK + "/posts"]: { loc: LIK } }, log) })).error, "yonlendirme", "LI_YON aşılınca");
+  assert.equal(log.length, 3);
   const kod = async (map, B) => (await rdLiTara(LI, { fetch: web(map), ...(B ? { B } : {}) })).error;
-  assert.equal(await kod({ [LI]: { loc: "https://www.linkedin.com/authwall?trk=x" } }), "authwall");
-  assert.equal(await kod({ [LI]: { loc: "https://rakip.example.com/" } }, { n: 2, bitis: Date.now() + 5000 }), "yonlendirme");
-  assert.equal(await kod({ [LI]: { loc: "http://169.254.169.254/" } }, { n: 2, bitis: Date.now() + 5000 }), "yonlendirme");
-  assert.equal(await kod({ [LI]: r999 }), "engel");
-  assert.equal(await kod({ [LI]: { body: "", status: 403, ct: "text/html" } }), "engel");
-  assert.equal(await kod({ [LI]: { body: "", status: 429, ct: "text/html" } }), "oran");
-  assert.equal(await kod({ [LI]: { body: "", status: 500, ct: "text/html" } }), "http_500");
-  assert.equal(await kod({ [LI]: liSayfa(HTML()) }), "bos");
-  assert.equal(await kod({ [LI]: liSayfa("<html><head><title>Sign Up | LinkedIn</title></head></html>") }), "authwall");
-  assert.equal(await kod({ [LI]: { body: "{}", ct: "application/json" } }), "tur");
-  assert.equal(await kod({ [LI]: () => { throw new Error("ağ"); } }), "baglanti");
+  assert.equal(await kod({ [LIK]: { loc: "https://www.linkedin.com/authwall?trk=x" } }), "authwall");
+  assert.equal(await kod({ [LIK]: { loc: "https://rakip.example.com/" } }, { n: 2, bitis: Date.now() + 5000 }), "yonlendirme");
+  assert.equal(await kod({ [LIK]: { loc: "http://169.254.169.254/" } }, { n: 2, bitis: Date.now() + 5000 }), "yonlendirme");
+  assert.equal(await kod({ [LIK]: r999 }), "engel");
+  assert.equal(await kod({ [LIK]: { body: "", status: 403, ct: "text/html" } }), "engel");
+  assert.equal(await kod({ [LIK]: { body: "", status: 429, ct: "text/html" } }), "oran");
+  assert.equal(await kod({ [LIK]: { body: "", status: 500, ct: "text/html" } }), "http_500");
+  assert.equal(await kod({ [LIK]: liSayfa(HTML()) }), "bos");
+  assert.equal(await kod({ [LIK]: liSayfa("<html><head><title>Sign Up | LinkedIn</title></head></html>") }), "authwall");
+  assert.equal(await kod({ [LIK]: { body: "{}", ct: "application/json" } }), "tur");
+  assert.equal(await kod({ [LIK]: () => { throw new Error("ağ"); } }), "baglanti");
   assert.equal((await rdLiTara("https://www.linkedin.com/in/ayse/", { fetch: YASAK })).error, "url");
-  // tek istek: yönlendirme bütçesi varsayılan 1 → ikinci adım atılmaz
+  // bütçe 1 istek (blog bütçesi bitmiş) → yönlendirme adımı atılmaz
   log = [];
-  assert.equal((await rdLiTara(LI, { fetch: web({ [LI]: { loc: "https://www.linkedin.com/company/rakip-as" } }, log) })).error, "istek");
+  assert.equal((await rdLiTara(LI, { fetch: web({ [LIK]: { loc: LI } }, log), B: { n: 1, bitis: Date.now() + 5000 } })).error, "istek");
   assert.equal(log.length, 1);
 });
 
@@ -1015,12 +1021,25 @@ test("RR2 rdLiTara: </head> görülünce gövde okunmaz; LI_MAX tavanı; okunan 
   const B2 = { n: 1, bitis: Date.now() + 5000 };
   const s2 = await rdLiTara(LI, { fetch: async () => new Response(new ReadableStream({ pull(c) { cekilen++; if (cekilen < 50) c.enqueue(dolgu); else c.close(); } }), { headers: { "content-type": "text/html" } }), B: B2 });
   assert.deepEqual([s2.error, B2.okunan], ["bos", LI_MAX]);
+  // inceleme #6: <head>'de gönderi yoksa </head>'de durulmaz; gövdedeki JSON-LD (parça parça gelen akış) da okunur
+  const govde = liHead(3), hb = govde.indexOf("</head>"), bas = govde.slice(0, govde.indexOf("<script")), bloklar = govde.slice(govde.indexOf("<script"), hb);
+  const sayfa = bas + "</head><body><main>" + "y".repeat(30000) + "</main>" + bloklar + "</body></html>", enc = new TextEncoder().encode(sayfa);
+  assert.ok(sayfa.indexOf("SocialMediaPosting") > sayfa.indexOf("</head>"));
+  let k = 0;
+  const B3 = { n: 1, bitis: Date.now() + 5000 };
+  const s3 = await rdLiTara(LI, { fetch: async () => new Response(new ReadableStream({ pull(c) { if (k >= enc.length) return c.close(); c.enqueue(enc.subarray(k, k + 4096)); k += 4096; } }), { headers: { "content-type": "text/html" } }), B: B3 });
+  assert.deepEqual([s3.ok, s3.items.length, B3.okunan], [true, 3, enc.length]);
 });
 
 test("RR2 rdLiBul: sitedeki ilk linkedin.com/company bağlantısı; benzer alan adı, kişi sayfası, linkedin'in kendi sayfası alınmaz", () => {
   assert.equal(rdLiBul(HTML("", `<a href="https://tr.linkedin.com/company/rakip-as?trk=x">LinkedIn</a>`)), LI);
   assert.equal(rdLiBul(`<a href='//www.linkedin.com/company/linkedin'></a><a href=https://linkedin.com/company/rakip-as/>`), LI);
   for (const h of ["notlinkedin.com/company/x", "https://www.linkedin.com/in/ayse", "linkedin.com/company/", "", null, "x".repeat(1000)]) assert.equal(rdLiBul(h), "", String(h).slice(0, 40));
+  // inceleme #8: JSON içinde kaçışlı bağlantı (Next.js/Wix); ilk görülen (düz ya da kaçışlı) alınır
+  assert.equal(rdLiBul(`<script>{"sosyal":"https:\\/\\/www.linkedin.com\\/company\\/rakip-as\\/"}</script>`), LI);
+  assert.equal(rdLiBul(`"https:\\/\\/linkedin.com\\/company\\/rakip-as" <a href="https://www.linkedin.com/company/baska/">`), LI);
+  assert.equal(rdLiBul(`<a href="https://www.linkedin.com/company/rakip-as/"> "notlinkedin.com\\/company\\/x"`), LI);
+  assert.equal(rdLiBul(`"notlinkedin.com\\/company\\/x"`), "");
 });
 
 test("RR2 bayrak: RADAR_LI yok/''/'0' kapalı, '1' herkes, '6,12' yalnız o kullanıcılar", () => {
@@ -1033,7 +1052,7 @@ test("RR2 bayrak kapalı (varsayılan): linkedin.com'a istek yok; LinkedIn'li ra
   const { db, env, call } = setup();
   const tk = (await takipEkle(call, [{ ad: "R", web: O, li: LI }, { ad: "Yalnız LI", li: LI }])).body.takip;
   const log = [];
-  t.mock.method(globalThis, "fetch", web({ [`${O}/`]: { body: rss(2) }, [LI]: liSayfa() }, log));
+  t.mock.method(globalThis, "fetch", web({ [`${O}/`]: { body: rss(2) }, [LIK]: liSayfa() }, log));
   let r = await call("POST", `/app/radar/${tk.rakipler[0].id}/run`);
   assert.deepEqual([r.status, r.body.firma.icerik.map(i => i.kanal), r.body.firma.durum.li_oto, r.body.firma.durum.li_son], [200, ["blog", "blog"], false, 0]);
   r = await call("POST", `/app/radar/${tk.rakipler[1].id}/run`);
@@ -1051,7 +1070,7 @@ test("RR2 bayrak açık: Şimdi tara blog + LinkedIn; içerik kartına kanal 'li
   env.RADAR_LI = "1";
   const tk = (await takipEkle(call, [{ ad: "R", web: O, li: "tr.linkedin.com/company/rakip-as" }, { ad: "Yalnız LI", li: LI }])).body.takip;
   const log = [], ornek = LI_ORNEK.replaceAll("ornek-yazilim_", "rakip-as_");
-  t.mock.method(globalThis, "fetch", web({ [`${O}/`]: { body: rss(2) }, [LI]: liSayfa(ornek) }, log));
+  t.mock.method(globalThis, "fetch", web({ [`${O}/`]: { body: rss(2) }, [LIK]: liSayfa(ornek) }, log));
   const t0 = Date.now();
   let r = await call("POST", `/app/radar/${tk.rakipler[0].id}/run`);
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -1081,19 +1100,19 @@ test("RR2 engel/boş sayfa: LinkedIn hatası taramayı başarısız saymaz (blog
   const { db, env, call } = setup();
   env.RADAR_LI = "1";
   const tk = (await takipEkle(call, [{ ad: "R", web: O, li: LI }])).body.takip, id = tk.rakipler[0].id;
-  const harita = { [`${O}/`]: { body: rss(3) }, [LI]: r999 };
+  const harita = { [`${O}/`]: { body: rss(3) }, [LIK]: r999 };
   t.mock.method(globalThis, "fetch", web(harita));
   let r = await call("POST", `/app/radar/${id}/run`);
   let d = r.body.firma.durum;
   assert.deepEqual([d.son_hata, d.li_hata, d.sonraki - d.son_tarama, r.body.firma.icerik.length], ["", "engel", RD_ARALIK, 3]);
   for (const [v, k] of [[{ loc: "https://www.linkedin.com/authwall" }, "authwall"], [{ body: "", status: 429, ct: "text/html" }, "oran"], [liSayfa(HTML()), "bos"]]) {
-    harita[LI] = v;
+    harita[LIK] = v;
     db.exec("UPDATE radar_durum SET son_tarama = 0, kilit = 0");
     d = (await call("POST", `/app/radar/${id}/run`)).body.firma.durum;
     assert.deepEqual([d.li_hata, d.son_hata, d.sonraki - d.son_tarama], [k, "", RD_ARALIK], JSON.stringify(v).slice(0, 60));
   }
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_blog WHERE kanal = 'blog'"), 3);
-  harita[LI] = liSayfa(liHead(2));
+  harita[LIK] = liSayfa(liHead(2));
   db.exec("UPDATE radar_durum SET son_tarama = 0, kilit = 0");
   d = (await call("POST", `/app/radar/${id}/run`)).body.firma.durum;
   assert.deepEqual([d.li_hata, d.son_hata], ["", ""]);
@@ -1102,7 +1121,7 @@ test("RR2 engel/boş sayfa: LinkedIn hatası taramayı başarısız saymaz (blog
 test("RR2 sitede bulunan LinkedIn adresi: alan boşsa durumda saklanır (rakip alanı değişmez), aynı turda okunur; site değişince silinir", async t => {
   const { db, env, call } = setup();
   const ana = HTML(`<link rel="alternate" type="application/rss+xml" href="/feed">`, `<footer><a href="https://www.linkedin.com/company/rakip-as/">LinkedIn</a></footer>`);
-  const harita = { [`${O}/`]: liSayfa(ana), [`${O}/feed`]: { body: rss(2) }, [LI]: liSayfa(liHead(2)) }, log = [];
+  const harita = { [`${O}/`]: liSayfa(ana), [`${O}/feed`]: { body: rss(2) }, [LIK]: liSayfa(liHead(2)) }, log = [];
   t.mock.method(globalThis, "fetch", web(harita, log));
   const tk = (await takipEkle(call, [{ ad: "R", web: O }])).body.takip, id = tk.rakipler[0].id;
   // bayrak kapalı: adres bulunur ve saklanır ama LinkedIn'e istek yok
@@ -1122,13 +1141,39 @@ test("RR2 sitede bulunan LinkedIn adresi: alan boşsa durumda saklanır (rakip a
   assert.deepEqual([r.body.takip.rakipler[0].icerik.length, n(db, "SELECT COUNT(*) AS n FROM radar_durum WHERE li_bul <> ''")], [0, 0]);
 });
 
+test("RR2 kişi/vitrin sayfası girilince (inceleme #2): sitede bulunan başka şirket sayfası okunmaz; Şimdi tara, cron ve durum aynı kural", async t => {
+  const KP = "https://www.linkedin.com/in/ayse-ornek/";
+  assert.deepEqual([liHedef({ li: KP, li_bul: LI }), liHedef({ li: "", li_bul: LI }), liHedef({ li: LI, li_bul: "https://www.linkedin.com/company/baska/" }), liHedef(null)], ["", LI, LI, ""]);
+  const { db, env, call } = setup();
+  env.RADAR_LI = "1";
+  const ana = HTML(`<link rel="alternate" type="application/rss+xml" href="/feed">`, `<footer><a href="https://www.linkedin.com/company/rakip-as/">LinkedIn</a></footer>`);
+  const log = [];
+  t.mock.method(globalThis, "fetch", web({ [`${O}/`]: liSayfa(ana), [`${O}/feed`]: { body: rss(2) }, [LIK]: liSayfa(liHead(2)) }, log));
+  const tk = (await takipEkle(call, [{ ad: "R", web: O, li: KP }, { ad: "Yalnız kişi", li: KP }])).body.takip;
+  let r = await call("POST", `/app/radar/${tk.rakipler[0].id}/run`);
+  assert.deepEqual([r.status, r.body.firma.li, r.body.firma.durum.li_oto, r.body.firma.durum.li_bul, r.body.firma.durum.li_son, r.body.firma.icerik.map(i => i.kanal)],
+    [200, KP, false, "", 0, ["blog", "blog"]]);
+  assert.ok(!log.some(u => /linkedin/.test(u)), JSON.stringify(log));
+  r = await call("POST", `/app/radar/${tk.rakipler[1].id}/run`);
+  assert.deepEqual([r.status, r.body.error], [409, "kaynak_yok"]);
+  // cron: site/RSS'siz kişi sayfalı rakip, durumda li_bul olsa da seçilmez; siteli olanda LinkedIn okunmaz
+  db.exec(`UPDATE radar_durum SET sonraki = 0, kilit = 0, son_tarama = 0, li_bul = '${LI}'`);
+  db.exec(`INSERT OR IGNORE INTO radar_durum (firma_id, li_bul) VALUES (${tk.rakipler[1].id}, '${LI}')`);
+  const o = await radarTick(env, web({ [`${O}/`]: liSayfa(ana), [`${O}/feed`]: { body: rss(2) }, [LIK]: liSayfa(liHead(2)) }, log), { sub: 40, d1: 40, log: () => {} });
+  assert.equal(o.tarandi, 1, JSON.stringify(o));
+  assert.ok(!log.some(u => /linkedin/.test(u)), JSON.stringify(log));
+  assert.equal(n(db, "SELECT son_tarama AS n FROM radar_durum WHERE firma_id = ?", tk.rakipler[1].id), 0);
+  const l = await call("GET", "/app/radar");
+  assert.deepEqual(l.body.takipler[0].rakipler.map(x => [x.otomatik, x.durum.li_oto, x.durum.li_bul]), [[true, false, ""], [false, false, ""]]);
+});
+
 test("RR2 radarTick: bayrak açık kullanıcının LinkedIn'li rakibi (site yoksa da) seçilir; listede olmayan kullanıcınki seçilmez; ≤RD_ALT istek", async () => {
   const { db, env, call } = setup();
   const a = (await takipEkle(call, [{ ad: "LI", li: LI }, { ad: "Web+LI", web: O, li: LI }])).body.takip;
   const m = (await takipEkle(call, [{ ad: "M LI", li: LI }], { token: tok("M") })).body.takip;
   env.RADAR_LI = "1";
   const sayac = new Map(), log = [];
-  const fx = async (u, init) => { sayac.set(u, (sayac.get(u) || 0) + 1); return web({ [LI]: liSayfa(liHead(2)), [`${O}/`]: { body: rss(1) } }, log)(u, init); };
+  const fx = async (u, init) => { sayac.set(u, (sayac.get(u) || 0) + 1); return web({ [LIK]: liSayfa(liHead(2)), [`${O}/`]: { body: rss(1) } }, log)(u, init); };
   env.RADAR_LI = "1,0";
   const logs = [];
   let o = await radarTick(env, fx, { sub: 40, d1: 40, log: x => logs.push(x) });
@@ -1143,4 +1188,15 @@ test("RR2 radarTick: bayrak açık kullanıcının LinkedIn'li rakibi (site yoks
   o = await radarTick(env, fx, { sub: 40, d1: 40, log: () => {} });
   assert.equal(o.tarandi, 1);
   assert.ok(d(m.rakipler[0].id).li_son > 0 && d(m.rakipler[0].id).sonraki - d(m.rakipler[0].id).son_tarama === RD_ARALIK);
+});
+
+test("RR2 radarTick D1 bütçesi (inceleme #7): LinkedIn'li rakip 5 sorgu ayırır; bütçe yetmezse tarama başlamaz, sayaç aşılmaz", async () => {
+  const { env, call } = setup();
+  await takipEkle(call, [{ ad: "Web+LI", web: O, li: LI }]);
+  env.RADAR_LI = "1";
+  const fx = web({ [LIK]: liSayfa(liHead(2)), [`${O}/`]: { body: rss(1) } });
+  let o = await radarTick(env, fx, { sub: 40, d1: 5, log: () => {} });
+  assert.deepEqual([o.tarandi, o.d1 <= 5], [0, true], JSON.stringify(o));
+  o = await radarTick(env, fx, { sub: 40, d1: 6, log: () => {} });
+  assert.deepEqual([o.tarandi, o.d1 <= 6], [1, true], JSON.stringify(o));
 });

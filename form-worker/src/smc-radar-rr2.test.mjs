@@ -72,10 +72,15 @@ test('RR2 sosyalSatirlar: kanal başına dürüst satır (okunuyor / okunamadı 
   assert.deepEqual(s(R({ li: LIC, ig: '@a', durum: { li_oto: true, li_son: 42 } })),
     ['LinkedIn: son tarama T42.', 'Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.']);
   assert.deepEqual(s(R({ web: 'https://a.example', durum: { li_oto: true, li_son: 42, li_bul: LIC } })), ['LinkedIn: son tarama T42 (sayfa rakibin sitesinden bulundu).']);
-  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, sonraki: 77 } })), ['LinkedIn: ilk tarama T77 civarında.']);
+  const IL = 4e12; // gelecekte
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, sonraki: IL } })), [`LinkedIn: ilk tarama T${IL} civarında.`]);
+  // inceleme #3: gecikmiş iş (sonraki geçmişte) → geçmiş saat yazılmaz
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, sonraki: 77 } })), ['LinkedIn: ilk tarama bir saat içinde.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true } })), ['LinkedIn: ilk tarama bir saat içinde.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_son: 9, li_hata: 'engel' } })), ['LinkedIn gönderileri otomatik okunamadı (LinkedIn erişimi kısıtladı) — gördüğün gönderiyi elle ekle.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'bos' } })), ['LinkedIn gönderileri otomatik okunamadı (sayfada herkese açık gönderi yok) — gördüğün gönderiyi elle ekle.']);
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'yonlendirme' } })), ['LinkedIn gönderileri otomatik okunamadı (LinkedIn sayfayı başka bir adrese yönlendirdi) — gördüğün gönderiyi elle ekle.']);
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'istek' } })), ['LinkedIn gönderileri otomatik okunamadı (tarama sınırı doldu, bir sonraki turda yeniden denenir) — gördüğün gönderiyi elle ekle.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'http_500' } })), ['LinkedIn gönderileri otomatik okunamadı — gördüğün gönderiyi elle ekle.'], 'bilinmeyen kod metne sızmaz');
   assert.deepEqual(s(R({ li: 'https://www.linkedin.com/in/ayse/' })), ['LinkedIn: yalnız şirket sayfaları (linkedin.com/company/…) otomatik okunur — bu hesabın gönderilerini elle ekle.']);
   assert.deepEqual(s(R({ web: 'https://a.example' })), []);
@@ -83,6 +88,8 @@ test('RR2 sosyalSatirlar: kanal başına dürüst satır (okunuyor / okunamadı 
   assert.deepEqual(s(R({ li: LIC, ig: '@a' })), ['LinkedIn gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.', 'Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.']);
   c = ortam({ en: true, li: true });
   assert.deepEqual(s(R({ li: LIC, ig: '@a', durum: { li_oto: true, li_son: 42, li_bul: '' } })), ['LinkedIn: last scan T42.', 'Instagram posts can’t be read automatically — add the ones you see.']);
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, sonraki: IL } })), [`First LinkedIn scan around T${IL}.`]);
+  assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true } })), ['First LinkedIn scan within an hour.']);
   assert.deepEqual(s(R({ li: LIC, durum: { li_oto: true, li_hata: 'authwall' } })), ['LinkedIn posts couldn’t be read automatically (LinkedIn asked for a sign-in) — add the ones you see.']);
   const SS = kes(JS, '  function sosyalSatirlar(') + satir('  var LI_NEDEN=');
   assert.ok(!/\\'/.test(SS) && !/"[^"\n]*'[^"\n]*"/.test(SS), 'düz kesme işareti yok');
@@ -99,30 +106,42 @@ function notOrtam(o) {
   return { c, p, nt };
 }
 test('RR2 elleNot: "tarandı" yalnız tam + blog; "LinkedIn okundu" yalnız bu taramada; elle kanallar bayrağa ve hataya göre', () => {
-  const bas = 1000, cumle = (o, t, tam) => { const { c, p, nt } = notOrtam(o); c.elleNot(t, tam, bas); return [p.metin, nt.cocuk.length, nt.cocuk[0]?.ozn?.['aria-label']]; };
+  // liBu = bu taramada LinkedIn'i hatasız okunan rakip var mı (tara() sunucu li_son'unu önceki değerle kıyaslayarak sayar)
+  const bas = 1000, cumle = (o, t, tam, liBu = false) => { const { c, p, nt } = notOrtam(o); c.elleNot(t, tam, liBu); return [p.metin, nt.cocuk.length, nt.cocuk[0]?.ozn?.['aria-label']]; };
   const okunan = R({ id: 1, ad: 'A', web: 'https://a.example', li: LIC, durum: { li_oto: true, li_son: bas + 5 } });
   const ig = R({ id: 2, ad: 'B', web: 'https://b.example', ig: '@b' });
-  assert.deepEqual(cumle({ li: true }, { rakipler: [okunan, ig] }, true),
+  assert.deepEqual(cumle({ li: true }, { rakipler: [okunan, ig] }, true, true),
     [' Blog ve web sitesi tarandı. LinkedIn gönderileri de okundu. Instagram gönderilerini elle ekleyebilirsin.', 1, 'Gönderi ekle: B']);
   // bayrak kapalı: RR1 anlamı (LinkedIn ve Instagram elle)
   assert.deepEqual(cumle({ li: false }, { rakipler: [R({ id: 3, ad: 'C', web: 'https://c.example', li: LIC })] }, true),
     [' Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.', 1, 'Gönderi ekle: C']);
   // yalnız LinkedIn'li rakip: blog cümlesi yok
-  assert.deepEqual(cumle({ li: true }, { rakipler: [R({ id: 4, ad: 'D', li: LIC, durum: { li_oto: true, li_son: bas } })] }, true)[0],
+  assert.deepEqual(cumle({ li: true }, { rakipler: [R({ id: 4, ad: 'D', li: LIC, durum: { li_oto: true, li_son: bas } })] }, true, true)[0],
     ' LinkedIn gönderileri okundu. Instagram gönderilerini elle ekleyebilirsin.');
-  // önceki taramada okunmuş (li_son < bas) → "okundu" denmez; okunamayan LinkedIn → elle kanallara girer
+  // önceki taramada okunmuş (bu taramada okunan yok: liBu false) → "okundu" denmez; okunamayan LinkedIn → elle kanallara girer
   const eski = R({ id: 5, ad: 'E', web: 'https://e.example', li: LIC, durum: { li_oto: true, li_son: bas - 1 } });
   const engel = R({ id: 6, ad: 'F', web: 'https://f.example', li: LIC, durum: { li_oto: true, li_son: bas + 1, li_hata: 'engel' } });
   assert.deepEqual(cumle({ li: true }, { rakipler: [eski, engel] }, true), [' Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.', 1, 'Gönderi ekle: F']);
   // biri okundu, biri okunamadı: "okundu" + "okunamayan LinkedIn" (çelişki yok)
-  assert.deepEqual(cumle({ li: true }, { rakipler: [okunan, engel] }, true)[0],
+  assert.deepEqual(cumle({ li: true }, { rakipler: [okunan, engel] }, true, true)[0],
     ' Blog ve web sitesi tarandı. LinkedIn gönderileri de okundu. Instagram ve okunamayan LinkedIn gönderilerini elle ekleyebilirsin.');
-  assert.deepEqual(cumle({ en: true, li: true }, { rakipler: [okunan, engel] }, false)[0],
+  assert.deepEqual(cumle({ en: true, li: true }, { rakipler: [okunan, engel] }, false, true)[0],
     ' LinkedIn posts were read. You can add Instagram and unread LinkedIn posts yourself.');
   // yarıda kalan tarama: çelişkisiz tek cümle
   assert.deepEqual(cumle({ li: false }, { rakipler: [ig] }, false)[0], ' LinkedIn ve Instagram gönderileri otomatik okunmuyor; gördüğünü elle ekleyebilirsin.');
-  assert.deepEqual(cumle({ en: true, li: true }, { rakipler: [okunan, ig] }, true)[0],
+  assert.deepEqual(cumle({ en: true, li: true }, { rakipler: [okunan, ig] }, true, true)[0],
     ' Blogs and websites were scanned. LinkedIn posts were read too. You can add Instagram posts yourself.');
+  // inceleme #5: istemci saati kullanılmaz (li_son >= bas kıyası yok)
+  assert.ok(!/li_son>=|Date\.now\(\)/.test(kes(JS, '  function elleNot(')));
+});
+
+test('RR2 Şimdi tara bildirimi (inceleme #4): LinkedIn okunamayan rakip sayılır, uyarı tonunda söylenir; li_son önceki değerle kıyaslanır', () => {
+  const T = kes(JS, '  function tara(');
+  assert.ok(T.includes('function bir(r){var oLi=sayi(r.durum&&r.durum.li_son,0);'));
+  assert.ok(T.includes('if(y.durum.li_oto&&y.durum.li_son>oLi){if(y.durum.li_hata)liHz++;else liOk++}'));
+  assert.ok(T.includes(`if(liHz)m+=' '+L(liHz+' rakibin LinkedIn sayfası okunamadı.',"Couldn't read the LinkedIn page for "+liHz+(liHz===1?' competitor.':' competitors.'));`));
+  assert.ok(T.includes("a.bildir(m,hz||liHz?'uyari':'ok');elleNot(t,!hz,liOk>0);"));
+  assert.ok(!/bas=Date\.now\(\)/.test(T));
 });
 
 test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) + Gönderiyi aç; Benzerini oluştur LinkedIn kaynağıyla', () => {
