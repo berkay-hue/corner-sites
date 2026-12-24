@@ -75,7 +75,7 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
   const $ = (s) => S[s];
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
-    kes(HESAP, "function avSayi("), kes(HESAP, "function tarihNesne("), kes(HESAP, "function goreTarih("), kes(HESAP, "var TIKON="), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz("),
+    kes(HESAP, "function avSayi("), kes(HESAP, "function tarihNesne("), kes(HESAP, "function goreTarih("), kes(HESAP, "var TIKON="), kes(HESAP, "function avCiz("), kes(HESAP, "function suzgecGoster("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz("),
     /* igux4: Diğer menüsü yardımcıları (silme kapalıyken menü kurulmaz) */
     kes(HESAP, "function ikonYap("), kes(HESAP, "function digerOge("), kes(HESAP, "function digerKur("), kes(HESAP, "function digerBagla(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",

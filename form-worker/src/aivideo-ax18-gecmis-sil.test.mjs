@@ -166,7 +166,7 @@ function kur({ dil = "tr", liste, plat = "aivideo", sunucuBos = false, silSonuc 
     const el = { isConnected: true, hasAttribute: () => false }, h = { el, kapat() { kayit.kapat++; el.isConnected = false; } }; kayit.tutamac.push(h); return h; } } };
   const odakVer = (l) => { kayit.odak.push(l); const x = l.find((v) => v && typeof v !== "string"); return x || S[l.find((v) => typeof v === "string")]; };
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
-  const ad = ["function el(", "function t(", "function LOC(", "function avModul(", "function avHref(", "function avSayi(", "function tarihNesne(", "function goreTarih(", "var TIKON=", "function avYukle(", "function avCiz(", "function avYeniAcik(", "function avYeniYaz(", "function avSayacCiz(",
+  const ad = ["function el(", "function t(", "function LOC(", "function avModul(", "function avHref(", "function avSayi(", "function tarihNesne(", "function goreTarih(", "var TIKON=", "function avYukle(", "function avCiz(", "function suzgecGoster(", "function avYeniAcik(", "function avYeniYaz(", "function avSayacCiz(",
     "function avSilinir(", "function bulYaz(", "function avDigerSec(", "function ikonYap(", "function digerOge(", "function digerKur(", "function digerBagla(", "function avSessiz(", "function avSil(", "function avBildir(", "function avGeriYaz("];
   const f = new Function("d", "$", "$$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window", "odakVer", "CSS",
     "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,avMesgul=false,avGeri=null,AV_SINIR=10;\n" + ad.map((a) => kes(HESAP, a)).join("\n") +

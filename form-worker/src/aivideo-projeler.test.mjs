@@ -241,7 +241,8 @@ test("smc-hesap.js: AI Video bölümü yalnız DOM API, ağ yok, filtreyle uyuml
   assert.ok(gy.indexOf("avYukle();") >= 0 && gy.indexOf("avYukle();") < gy.indexOf("if(ORNEK)"));
   // sunucu boşken tek boş durum; sonuç sayısı AI eşleşmelerini de söyler
   /* AX18: son AI projesi silinince sunucu listesi de boşsa tek boş durum geri gelir */
-  assert.ok(c.includes("if(sunucuBos){var avVar=avListe.length>0;$('#f-suzgec').hidden=!avVar;$('#gecmis-bos').hidden=avVar;if(!avVar)s.hidden=true}"));
+  /* igux8 inceleme 2: süzgeç suzgecGoster ile gizlenir (odak formdaysa boş duruma geçer) */
+  assert.ok(c.includes("if(sunucuBos){var avVar=avListe.length>0;$('#gecmis-bos').hidden=avVar;suzgecGoster(avVar);if(!avVar)s.hidden=true}"));
   assert.ok(c.includes("sy=[sonSay,ek].filter(Boolean).join(' · ')") && c.includes("bulYaz(sy);"), "sayacı bulYaz yazar (igux3 inceleme 1)");
   assert.ok(kes(HESAP, "function gecmisCiz(").includes("say.textContent=sonSay;sunucuBos=bos;"));
   assert.ok(y.includes("sonSay='';"), "süzgeç değişince eski sayı taşınmaz");

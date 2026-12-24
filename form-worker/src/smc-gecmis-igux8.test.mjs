@@ -212,7 +212,8 @@ test("igux8 #3: adrese yazma — tür push, yazarken replace; değişmeyen adres
 test("igux8 #3: arama yazılırken adres gecikmeli (300 ms) replace; temizle push; Geri/İleri (popstate) okur ve değiştiyse listeyi yeniler", () => {
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("$('#ara').addEventListener('input',function(){q=this.value.trim().slice(0,100);yenile(300);clearTimeout(adresZ);adresZ=zaman(function(){gcAdresYaz(false)},300)});"));
-  assert.ok(k.includes("window.addEventListener('popstate',function(){if(ilkYuk||!gcAcik)return;var q0=q,p0=plat;gcAdresOku();turYaz();if(q!==q0||plat!==p0)yenile(0)});"));
+  /* inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir (gcPopBekle), ilk yanıt çizilince gecmisSonuc işler */
+  assert.ok(k.includes("gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat;gcAdresOku();turYaz();if(q!==q0||plat!==p0)yenile(0)};\n  window.addEventListener('popstate',function(){gcPop()});"));
   assert.ok(k.includes("q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()"));
 });
 
@@ -281,7 +282,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
   const TR = dil === "tr";
   test(`igux8 #1 ${dil}: süzgeç formunda arama + tek Tür tetiği (btn-cizgi, data-ck-acilir-liste, aria-controls); radyo ve fieldset yok`, () => {
     const f = H.slice(H.indexOf('id="f-suzgec"'), H.indexOf("</form>"));
-    assert.ok(f.includes(`<div class="ck-acilir gc-tursec" id="gc-tursec">\n          <button type="button" class="btn btn-cizgi gc-tur-ac" id="gc-tur-ac" data-ck-acilir data-ck-acilir-liste aria-controls="gc-tur-p" aria-expanded="false"><span class="gc-tur-ad" id="gc-tur-ad">${TR ? "Tür: Tümü" : "Type: All"}</span><svg class="ikon gc-tur-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>\n          <div class="ck-acilir__panel gc-tur-p" id="gc-tur-p" hidden></div>\n        </div>`));
+    assert.ok(f.includes(`<div class="ck-acilir gc-tursec" id="gc-tursec">\n          <button type="button" class="btn btn-cizgi gc-tur-ac" id="gc-tur-ac" data-ck-acilir data-ck-acilir-liste aria-controls="gc-tur-p" aria-expanded="false"><span class="gc-tur-ad" id="gc-tur-ad"><span class="gc-tur-on">${TR ? "Tür: " : "Type: "}</span><span>${TR ? "Tümü" : "All"}</span></span><svg class="ikon gc-tur-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>\n          <div class="ck-acilir__panel gc-tur-p" id="gc-tur-p" hidden></div>\n        </div>`));
     assert.doesNotMatch(f, /type="radio"|<fieldset|class="segment"|data-ck-birincil|btn-birincil/);
     assert.equal((H.match(/data-ck-birincil/g) || []).length <= 1, true);
   });
@@ -299,9 +300,79 @@ test("igux8 #4 CSS: süzgeç her genişlikte yapışkan ve tek satır (nowrap); 
   assert.ok(CSS.includes('@media (prefers-reduced-motion:no-preference){body[data-sayfa="gecmis"] .st-icerik .suzgec .gc-tur-ok{transition:transform var(--sure-hizli) var(--egri)}}'));
 });
 
+/* ---------- inceleme düzeltmeleri ---------- */
+test("igux8 inceleme 1 CSS: Tür paneli pencereye sığmazsa kendi içinde kayar; ≤860'ta alt sekme çubuğu düşülür; kısa pencerede (≤500) çubuk yapışkan değil, panel tam boy", () => {
+  const H = "calc(100dvh - var(--st-ust,48px) - var(--kontrol-b) - var(--s6) - var(--s4)";
+  assert.ok(CSS.includes(`\nbody[data-sayfa="gecmis"] .st-icerik .gc-tur-p{max-block-size:${H.replace("100dvh", "100vh")});max-block-size:${H});overflow-y:auto;overscroll-behavior:contain}`));
+  assert.ok(CSS.includes(`@media (max-width:860px){body[data-sayfa="gecmis"] .st-icerik .gc-tur-p{max-block-size:${H.replace("100dvh", "100vh")} - var(--alt-bar) - env(safe-area-inset-bottom));max-block-size:${H} - var(--alt-bar) - env(safe-area-inset-bottom))}}`));
+  const i = CSS.indexOf("@media (max-height:500px){");
+  assert.ok(i > CSS.indexOf("overscroll-behavior:contain}"), "kısa pencere kuralı panel kuralından sonra");
+  const m = CSS.slice(i, CSS.indexOf("\n}", i));
+  assert.ok(m.includes('body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static}'));
+  assert.ok(m.includes('html:has(>body[data-sayfa="gecmis"] .st-icerik .suzgec:not([hidden])){scroll-padding-top:calc(var(--st-ust,48px) + var(--s4))}'), "yapışkan değilken kaydırma payı kabuğun payına döner");
+  assert.ok(m.includes('body[data-sayfa="gecmis"] .st-icerik .gc-tur-p{max-block-size:none;overflow-y:visible}'));
+  /* iki satırlı (≤359) yapışkan çubukta pay ve panel bir satır daha düşer; kısa pencerede bu kural devreye girmez */
+  const j = CSS.indexOf("@media (max-width:359px) and (min-height:501px){");
+  assert.ok(j > 0 && CSS.slice(j, CSS.indexOf("\n}", j)).includes("var(--kontrol-b) * 2 - var(--s2)"));
+});
+function goster({ ic = false, gizli = false } = {}) {
+  const odak = []; const a = { id: "gc-tur-ac" };
+  const f = { hidden: gizli, contains: (x) => ic && x === a };
+  const fn = new Function("$", "d", "odakVer", F("suzgecGoster") + "\nreturn suzgecGoster;")((s) => (s === "#f-suzgec" ? f : null), { activeElement: a }, (l) => { odak.push(l); });
+  return { f, odak, fn };
+}
+test("igux8 inceleme 2: süzgeç gizlenirken odak içindeyse boş durumun bağlantısına (yoksa başlığa) geçer; değilse ya da açılırken dokunulmaz", () => {
+  let x = goster({ ic: true }); x.fn(false);
+  assert.equal(x.f.hidden, true); assert.deepEqual(x.odak, [["#gecmis-bos .ck-durum__eylem .btn", "#h-gecmis"]]);
+  x = goster({ ic: false }); x.fn(false); assert.equal(x.f.hidden, true); assert.deepEqual(x.odak, []);
+  x = goster({ ic: true }); x.fn(true); assert.equal(x.f.hidden, false); assert.deepEqual(x.odak, [], "açılırken odak taşınmaz");
+  x = goster({ ic: true, gizli: true }); x.fn(false); assert.deepEqual(x.odak, [], "zaten gizliyse yeniden taşınmaz");
+  /* iki gizleme yeri de bu yoldan; boş durum önce görünür olur ki odakVer onu bulsun */
+  assert.ok(kes(HESAP, "function gecmisCiz(").includes("$('#gecmis-bos').hidden=!bos;suzgecGoster(!bos);"));
+  assert.ok(kes(HESAP, "function avCiz(").includes("$('#gecmis-bos').hidden=avVar;suzgecGoster(avVar);"));
+  assert.doesNotMatch(HESAP, /\$\('#f-suzgec'\)\.hidden=(bos|!avVar)/);
+});
+test("igux8 inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir; ilk yanıt (başarı ya da liste hatası) çizilince işlenir", () => {
+  const kayit = [];
+  /* gerçek gecmisAc (gcAcik=true) ile */
+  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
+    "\ngcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;kayit.push('pop')};\nreturn {sonuc:gecmisSonuc,pop:function(){gcPop()}};";
+  const kur = () => new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir", "kayit", src)(
+    () => {}, () => false, () => {}, () => {}, () => kayit.push("ciz"), () => kayit.push("hata"), () => {}, () => {}, () => {}, kayit);
+  let h = kur(); kayit.length = 0;
+  h.pop(); assert.deepEqual(kayit, [], "ilk yüklemede işlenmez");
+  h.sonuc({ _s: 200 }, 0); assert.deepEqual(kayit, ["ciz", "pop"], "çizimden sonra bekleyen Geri işlenir");
+  h.sonuc({ _s: 200 }, 0); assert.deepEqual(kayit, ["ciz", "pop", "ciz"], "bekleyen yoksa yeniden işlenmez");
+  h = kur(); kayit.length = 0; h.pop(); h.sonuc({ _s: 500, error: "internal" }, 0); assert.deepEqual(kayit, ["hata", "pop"], "liste hatasında da");
+  h = kur(); kayit.length = 0; h.sonuc({ _s: 200 }, 0); h.pop(); assert.deepEqual(kayit, ["ciz", "pop"], "ilk yüklemeden sonra hemen işlenir");
+});
+for (const dil of ["tr", "en"]) {
+  test(`igux8 inceleme 4 ${dil}: tetik metni önek (span.gc-tur-on) + ad; tür seçiliyken gc-tur-ad--secili`, () => {
+    const { ad, api } = turHarness(dil);
+    const TR = dil === "tr";
+    api.turKur(); api.turYaz();
+    assert.deepEqual(ad.children.map((c) => [c.className, c.textContent]), [["gc-tur-on", TR ? "Tür: " : "Type: "], ["", TR ? "Tümü" : "All"]]);
+    assert.equal(ad.className, "gc-tur-ad");
+    api.plat("gorsel"); api.turYaz();
+    assert.equal(ad.textContent, TR ? "Tür: Görsel ve karusel" : "Type: Images & carousels", "erişilebilir ad önekli kalır");
+    assert.equal(ad.className, "gc-tur-ad gc-tur-ad--secili");
+    assert.equal(ad.children.length, 2, "yeniden yazımda eski parçalar kalmaz");
+  });
+}
+test("igux8 inceleme 4 CSS: ≤480 tetik en çok 40vw ve seçiliyken önek görsel gizli; ≤359 arama tek satır, Tür altında", () => {
+  const i = CSS.indexOf("@media (max-width:480px){\n  body[data-sayfa=\"gecmis\"] .st-icerik .suzgec .gc-tur-ac{max-inline-size:40vw}");
+  assert.ok(i > CSS.indexOf("max-inline-size:55vw"), "768 kuralından sonra");
+  assert.ok(CSS.slice(i, CSS.indexOf("\n}", i)).includes(".gc-tur-ad--secili>.gc-tur-on{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}"));
+  const j = CSS.indexOf("@media (max-width:359px){\n  body[data-sayfa=\"gecmis\"] .st-icerik .suzgec{flex-wrap:wrap}");
+  assert.ok(j > 0);
+  const m = CSS.slice(j, CSS.indexOf("\n}", j));
+  assert.ok(m.includes(".suzgec{flex-wrap:wrap}") && m.includes(".suzgec .alan-k{flex:1 1 100%}") && m.includes(".suzgec .gc-tur-ac{max-inline-size:100%}"));
+  assert.ok(m.includes(".gc-tur-p{inset-inline-start:0;inset-inline-end:auto;transform-origin:top left}"), "Tür solda: panel sola hizalı");
+});
+
 /* ---------- EN + kapsam + ?v ---------- */
 test("igux8 EN: yeni dizeler sözlükte", () => {
-  assert.equal(EN["Tür"], "Type"); assert.equal(EN["Tür: {t}"], "Type: {t}"); assert.equal(EN["Tümü"], "All");
+  assert.equal(EN["Tür"], "Type"); assert.equal(EN["Tür:"], "Type:"); assert.equal(EN["Tür: {t}"], undefined); assert.equal(EN["Tümü"], "All");
   /* grup adları sözlük satırında TR/EN birlikte (PAD_GRUP), t() gerekmez */
   assert.match(HESAP, /var PAD_GRUP=\[\['yazi','Yazı','Text'\],\['video','Video','Video'\],\['gorsel','Görsel','Images'\]\];/);
 });

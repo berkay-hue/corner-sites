@@ -151,7 +151,7 @@ test("igux2 #2: ağ hatasında kartta tek cümle (ck-durum kartında 'sunucu yan
 function sonucKur() {
   const iz = [];
   const f = new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisAc", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir",
-    "var SINIR_KOD=/^(limit|trial_ended|plan_required)$/,ilkYuk=true,gcAcik=false;\n" + F("tamSayfa", "gecmisSonuc") + "\nreturn {sonuc:gecmisSonuc,ilk:function(){return ilkYuk}};");
+    "var SINIR_KOD=/^(limit|trial_ended|plan_required)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null;\n" + F("tamSayfa", "gecmisSonuc") + "\nreturn {sonuc:gecmisSonuc,ilk:function(){return ilkYuk}};");
   const api = f(() => iz.push("oturum"), (j) => j._s === 404 || (j._s === 503 && j.error === "not_ready"), (a, o) => iz.push("ekran:" + a + ":" + (o ? 1 : 0)),
     (k, o, s) => iz.push("tam:" + k + ":" + s), () => iz.push("ac"), () => iz.push("ciz"), (j) => iz.push("kart-ici:" + j._s), (on) => iz.push("kilit:" + on), (on) => iz.push("mesgul:" + on), () => iz.push("daha-temiz"));
   return { api, iz };

@@ -84,7 +84,7 @@ function ciz({ dil = "tr", liste = LISTE, plan = "pro", avpt = true, ornek = fal
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function kisaOlc(){}function avCiz(){}function seritCiz(){}function yol(k){return k==='kuyruk'?(dil==='en'?'/en/publishing-queue':'/yayin-kuyrugu'):k==='aivideo'?(dil==='en'?'/en/ai-video':'/ai-video'):'/'}\n" +
     "function silAc(x){kayit.sil.push(x.id)}function odakVer(l){kayit.odak.push(l)}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
-    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz", "suzgecGoster",
       /* igux7: tarih grupları ve satır kurucu */
       "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz",
       "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "digerSec",

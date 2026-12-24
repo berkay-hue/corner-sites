@@ -69,7 +69,7 @@ function calistir({ dil = "tr", plat = "hepsi", q = "", liste = [], sunucuBos = 
   const $ = (s) => D[s];
   const window = modul ? { SmcAvProjeler: { liste() {}, silinebilir: () => false }, indexedDB: {}, SmcAvTaslakYaz: TY } : { SmcAvTaslakYaz: TY };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + "var TIKON=" + kes(HESAP, "var TIKON=").slice(10) + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") +
+    AV_ON + "var TIKON=" + kes(HESAP, "var TIKON=").slice(10) + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "suzgecGoster", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") +
     "\navCiz();return {avYeniYaz:avYeniYaz,plat:function(p){plat=p},liste:function(l){avListe=l}};");
   const r = f(d, $, EN, dil, plat, q, liste, sonSay, sunucuBos, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   if (api) Object.assign(api, r);

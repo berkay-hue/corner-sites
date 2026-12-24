@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Taslak geri alındı.":"Draft restored.","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Tür":"Type","Tür: {t}":"Type: {t}","Tümü":"All","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
+var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Taslak geri alındı.":"Draft restored.","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Tür":"Type","Tür:":"Type:","Tümü":"All","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
 "Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bekleyenler":"Waiting on you","Onay bekliyor":"Awaiting approval","Başarısız":"Failed","İlgini bekliyor":"Needs your attention","Cevap bekliyor":"Awaiting reply","Yayın kuyruğu":"Publishing queue","Chatbot":"Chatbot","1 yayın başarısız":"1 post failed to publish","{n} yayın başarısız":"{n} posts failed to publish","1 gönderi ilgini bekliyor":"1 post needs your attention","{n} gönderi ilgini bekliyor":"{n} posts need your attention","Yayın kuyruğuna git":"Open publishing queue","Bekleyen işler alınamadı.":"Couldn’t load what’s waiting on you.","Yayın kuyruğu durumu alınamadı.":"Couldn’t load the publishing queue status.","Chatbot durumu alınamadı.":"Couldn’t load the chatbot status.","{n} taslak bugün silinecek":"{n} drafts expire today",
 "Bağla":"Connect",
@@ -899,10 +899,14 @@ function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)retu
    igux7 (bul 1.3; YOL §2-E): satırlar tarih gruplarında — h3.gc-grup "Bugün" / "Dün" / "Önceki günler" (EN Today / Yesterday / Earlier),
    her grup kendi ul.rows’u (aria-labelledby = grup başlığı). Gruplar görünmez h2 "Stüdyo taslakları"nın (#h-taslak) altında: h1 > h2 > h3 grup >
    h4 satır başlığı (AI satırları h2 "AI Video projeleri" > h3). Grup takvim günü farkıyla (goreTarih ile aynı hesap, gunFark) */
+/* igux8 inceleme 2: süzgeç formu ilk kullanım boşunda gizlenir; odak içindeyse (ör. "Tüm türleri göster" sonrası Tür tetiği, adresten gelen
+   ?tur= ile boş hesap) gövdeye düşmez: boş durumun "Stüdyo’yu aç" bağlantısına, yoksa sayfa başlığına geçer */
+function suzgecGoster(acik){var f=$('#f-suzgec');if(!f)return;var a=d.activeElement,ic=!acik&&!f.hidden&&!!a&&f.contains(a);f.hidden=!acik;
+  if(ic)odakVer(['#gecmis-bos .ck-durum__eylem .btn','#h-gecmis'])}
 function gecmisCiz(){
   var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar'),ht=$('#h-taslak');kap.textContent='';kap.removeAttribute('data-durum');
   /* igux3 (saklama 1.3): saklama cümlesi süzgecin altındaki sonuç satırında; ilk kullanım boşunda süzgeçle birlikte gizli (boş durum metni 3 günü zaten söyler) */
-  $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;if(ht)ht.hidden=!f.length;
+  $('#gecmis-bos').hidden=!bos;suzgecGoster(!bos);if(ht)ht.hidden=!f.length;
   var say=$('#sonuc-say');
   sonSay=bos?'':sayacMetin(f);say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
@@ -1076,7 +1080,7 @@ function avCiz(){
      sonuç sayısı AI Video eşleşmelerini de söyler; arama AI’da eşleşirse "bulunamadı" iletisi çelişmesin */
   if(!yalniz){
     /* AX18: son AI projesi silinince sunucu listesi de boşsa tek boş durum geri gelir (süzgeç/boş kuralı gecmisCiz ile aynı) */
-    if(sunucuBos){var avVar=avListe.length>0;$('#f-suzgec').hidden=!avVar;$('#gecmis-bos').hidden=avVar;if(!avVar)s.hidden=true}
+    if(sunucuBos){var avVar=avListe.length>0;$('#gecmis-bos').hidden=avVar;suzgecGoster(avVar);if(!avVar)s.hidden=true}
     var ek=!s.hidden&&l.length?(l.length===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:l.length})):'';
     /* igux2: ilk taslak yanıtı gelene dek (iskeletin gizli durum satırı #kayitlar-durum duruyorken) sayaç boş kalır: AI sayısı tek başına
        "sonuç" gibi okunmasın, tek duyuru yanıt gelince */
@@ -1277,7 +1281,10 @@ function turKur(){var p=$('#gc-tur-p');if(!p||p._kuruldu)return;p._kuruldu=1;
   PAD_GRUP.forEach(function(g){var gid='gc-tur-g-'+g[0],ul=el('ul','ck-acilir__liste',null,{'aria-labelledby':gid});p.appendChild(el('p','gc-tur-g',g[dil==='en'?2:1],{id:gid}));
     Object.keys(PAD).forEach(function(k){if(PAD[k][2]===g[0])ul.appendChild(turOge(k,PAD[k][dil==='en'?1:0]))});p.appendChild(ul)})}
 function turAd(k){return k==='hepsi'?t('Tümü'):Object.prototype.hasOwnProperty.call(PAD,k)?PAD[k][dil==='en'?1:0]:''}
-function turYaz(){var a=$('#gc-tur-ad');if(a)a.textContent=t('Tür: {t}',{t:turAd(plat)});
+/* igux8 inceleme 4: tetik metni iki parça — "Tür: " öneki (span.gc-tur-on) + seçili ad. Dar ekranda (≤480) tür seçiliyken önek görsel olarak gizlenir
+   (CSS, gc-tur-ad--secili): yer seçili ada kalır, arama kutusu daralmaz; erişilebilir ad yine "Tür: <ad>" (görünen ad adın içinde, WCAG 2.5.3) */
+function turYaz(){var a=$('#gc-tur-ad');if(a){a.textContent='';a.appendChild(el('span','gc-tur-on',t('Tür:')+' '));a.appendChild(el('span',null,turAd(plat)));
+    a.className='gc-tur-ad'+(plat!=='hepsi'?' gc-tur-ad--secili':'')}
   $$('#gc-tur-p [data-tur]').forEach(function(o){o.setAttribute('aria-pressed',o.getAttribute('data-tur')===plat?'true':'false')})}
 /* igux2 kilidi Tür tetiğinde: aria-disabled iken tıklama ve ↓/↑ kitin dinleyicisine ulaşmadan (yakalama evresi, kapsayıcıda) durur; menü açılmaz */
 function turKilit(){var k=$('#gc-tursec');if(!k)return;['click','keydown'].forEach(function(tur){k.addEventListener(tur,function(e){var b=$('#gc-tur-ac');
@@ -1293,6 +1300,8 @@ function gcAdresYaz(it){var u;try{u=new URL(location.href)}catch(e){return}var s
   ['q','tur','type'].forEach(function(k){sp.delete(k)});if(q)sp.set('q',q);
   if(plat!=='hepsi'&&Object.prototype.hasOwnProperty.call(PAD,plat))sp.set(dil==='en'?'type':'tur',dil==='en'?PAD[plat][5]:plat);
   var s2=sp.toString();if(s2===once)return;try{history[it?'pushState':'replaceState']({gc:1},'',u.pathname+(s2?'?'+s2:'')+u.hash)}catch(e){}}
+/* igux8: Geri/İleri işleyicisi (gecmisKur kurar; yenile oranın yerel işlevi). İlk yükleme sürerken gelen olay gcPopBekle ile bekletilir */
+var gcPopBekle=false,gcPop=null;
 /* igux8 (bul 2.4; K/STANDART "Kısayol"): "/" arama kutusuna odaklar — Kütüphane (varlik-sayfa.js f16–f19, #981) ile aynı kural. Kutuda
    aria-keyshortcuts="/", ince imleçli cihazda kutunun içinde kbd "/" (CSS; odakta ya da yazılıyken gizli). Metin alanı/contenteditable
    içinde "/" yazıdır; açık diyalogda bir şey yapılmaz; Ctrl/Meta/Alt ile çalışmaz. Yakalama evresinde: kabuk paleti (ust-hesap.js,
@@ -1343,8 +1352,10 @@ function gecmisKur(){
   $('#gc-tur-ac').addEventListener('click',function(){digerEsc(this)});
   /* igux3: aramadan sonra odak arama kutusuna, yalnız tür süzgecinden sonra ("Tüm türleri göster") "Tür" düğmesine (igux8) */
   $('#temizle').addEventListener('click',function(){var ara=!!q;q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()});
-  /* igux8: Geri/İleri adresteki aramayı ve türü geri getirir; değiştiyse liste yeniden istenir (ilk yükleme sürerken dokunulmaz) */
-  window.addEventListener('popstate',function(){if(ilkYuk||!gcAcik)return;var q0=q,p0=plat;gcAdresOku();turYaz();if(q!==q0||plat!==p0)yenile(0)});
+  /* igux8: Geri/İleri adresteki aramayı ve türü geri getirir; değiştiyse liste yeniden istenir. İnceleme 3: ilk yükleme sürerken (süzgeç kilitli)
+     gelen Geri/İleri unutulmaz; ilk yanıt çizilince (gecmisSonuc) adres yeniden okunur */
+  gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat;gcAdresOku();turYaz();if(q!==q0||plat!==p0)yenile(0)};
+  window.addEventListener('popstate',function(){gcPop()});
   kisayolKur();
   $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Yükleniyor…');
     /* igux2 inceleme: son sayfada gecmisCiz #daha kapsayıcısını gizler; not görünür kalsın, odak sayfa gövdesine düşmesin */
@@ -1380,9 +1391,9 @@ function tamSayfa(j,o){
   return false}
 /* taslak isteği sonucu (ilk yükleme, arama/süzgeç, kart içi Yeniden dene): true = liste çizildi */
 function gecmisSonuc(j,o){ilkYuk=false;suzgecKilit(false);listeMesgul(false);
-  if(j._s===200){gecmisAc();dahaUyariKaldir();gecmisCiz();return true}
+  if(j._s===200){gecmisAc();dahaUyariKaldir();gecmisCiz();if(gcPopBekle&&gcPop)gcPop();return true}
   if(tamSayfa(j,o))return false;
-  gecmisAc();listeHata(j);return false}
+  gecmisAc();listeHata(j);if(gcPopBekle&&gcPop)gcPop();return false}
 /* igux2: kart içi kısmi hata — Genel bakış gbUyari kalıbı (kit ck-uyari--uyari): "Taslaklar alınamadı." (mevcut dize), ağda tek "Bağlantını kontrol
    edip yeniden dene.", ck-durum__kod (gbKod: yalnız bu yanıttan), yinele verilirse yenilemesiz btn-cizgi "Yeniden dene". Canlı bölge değil
    (§2-F: tek duyuru #sonuc-say; "Daha eski"de ckDuyur); düğmenin aria-describedby'ı başlık, varsa metin ve kod satırı. */

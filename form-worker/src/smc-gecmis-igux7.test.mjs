@@ -84,7 +84,7 @@ function ciz({ dil = "tr", liste = LISTE, dahaVar = false, ornek = false } = {})
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){kayit.av++;kayit.sonSay=sonSay}function sayacYaz(){kayit.say++;kayit.sonSay=sonSay}function avSessiz(){kayit.sessiz++}function seritCiz(){return el('div','gc-serit')}" +
     "function yol(k){return '/'+k}function silAc(){}function kopyala(){}function onizleAc(){}var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "platUyar", "suzulmus", "gecmisCiz", "sayacMetin", "satirEkle", "satirKur", "gecmisEkle",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "platUyar", "suzulmus", "gecmisCiz", "suzgecGoster", "sayacMetin", "satirEkle", "satirKur", "gecmisEkle",
       "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar",
       "kapakSrc", "tarihNesne", "goreTarih", "kalanGun", "tonAd", "sayi") +
     "\ngecmisCiz();return {ekle:function(l){liste=liste.concat(l);return gecmisEkle(l)},ciz:gecmisCiz,dahaYok:function(){dahaVar=false},gunBoz:function(){gcGun='eski'},sayac:function(){return sonSay},grupNo:grupNo,gunFark:gunFark,saatYaz:saatYaz,goreTarih:goreTarih,sayacMetin:sayacMetin};");
