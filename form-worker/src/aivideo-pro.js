@@ -249,12 +249,14 @@ async function onarimTuru(c, pro, o) {
   if (usd0 + tahmin > videoTavanMusd(pro)) return null;
   const rez = await rezervAdim(c, pro, uid, rezervTahmin(istem, maxTokens)).catch(e => { if (noTable(e)) return { hata: true }; throw e; });
   if (rez.hata) return null;
-  if (typeof ilerle?.onarim === "function") ilerle.onarim();
-  // onarım sürerken iş usd'si temkinli (ilk çağrı ölçülen + onarım azami tahmini); sonunda gerçek toplam yazılır
-  await c.db.prepare("UPDATE aivideo_pro_is SET usd = ? WHERE is_id = ?").bind(usd0 + tahmin, isId).run();
   const olcO = { ...olc, ozellik: PRO_ONARIM_OZELLIK };
   let kalan = rez.musd;
   try {
+    // onarım sürerken iş usd'si temkinli (ilk çağrı ölçülen + onarım azami tahmini); sonunda gerçek toplam yazılır. Bu yazım olmazsa
+    // (inceleme) onarım yapılmaz: henüz çağrı yok, rezerv 0 ile kapanır, iş bugünkü gibi denetim taslağına düşer
+    try { await c.db.prepare("UPDATE aivideo_pro_is SET usd = ? WHERE is_id = ?").bind(usd0 + tahmin, isId).run(); }
+    catch (e) { console.log("avpro onarim usd", String(e?.message || e).slice(0, 80)); kalan = 0; return null; }
+    if (typeof ilerle?.onarim === "function") ilerle.onarim();
     let r;
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
@@ -303,7 +305,7 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
   const tahmin = rezervTahmin(istem, maxTokens, F);
   const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
   let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
-  let r, proje, denetim, usd;
+  let r, proje, denetim, usd, onarim = 0;
   try {
     if (kaynak) {
       const h = await c.db.prepare("UPDATE aivideo_pro_is SET deneme_hak = 2 WHERE is_id = ? AND kullanici = ? AND deneme_hak = 1").bind(kaynak, uid).run();
@@ -338,10 +340,13 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
     if (!denetim.ok) {
       // vpux211: onarım boyunca iş hâlâ yönetmen aşamasında: açık iş kilidi sürer (ilk rezerv tutarı 0'a iner — ölçüm llm_usage'da —
       // ama açık kalır, kilit penceresi onarım başından sayılır); rezerv aşağıdaki finally'de kapanır
-      await c.db.prepare("UPDATE aivideo_pro_rezerv SET musd = 0, bas = ? WHERE id = ?").bind(Date.now(), rez.id).run();
-      const o = await onarimTuru(c, pro, { istem: proIstem({ ...istemGir, onarim: denetim.hatalar }), model, effort, maxTokens, uid, isId, olc,
-        usd0: usd, ilerle });
+      // (inceleme) bu yazım olmazsa onarım atlanır, ilk proje denetim taslağı olur (ölçüm yazıldı; rezerv finally'de 0 ile kapanır)
+      const kilit = await c.db.prepare("UPDATE aivideo_pro_rezerv SET musd = 0, bas = ? WHERE id = ?").bind(Date.now(), rez.id).run()
+        .then(() => true, e => { console.log("avpro onarim kilit", String(e?.message || e).slice(0, 80)); return false; });
+      const o = kilit ? await onarimTuru(c, pro, { istem: proIstem({ ...istemGir, onarim: denetim.hatalar }), model, effort, maxTokens, uid, isId,
+        olc, usd0: usd, ilerle }) : null;
       if (o) {
+        onarim = 1;
         usd += o.usd;
         if (o.r) { r = o.r; proje = { ...r.obj, tohum }; denetim = denetle(proje); }
       }
@@ -359,8 +364,9 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
     govde: {
       // vpux23 (Y4): denetimden geçmeyen projenin metni istemciye gitmez (yalnız biçim + temiz başlık; ihlaller denetim.hatalar'da, metinsiz)
       ok: true, is_id: isId, sema: PRO_SEMA_SURUM, istem_surum: PRO_ISTEM_SURUM, proje: denetim.ok ? proje : denetimOzeti(proje, denetim).proje, denetim,
+      // kullanim (teşhis): jetonlar dönen projenin çağrısınınki; onarım turu yapıldıysa onarim: 1 (iki çağrının toplamı llm_usage'da)
       kullanim: { model: r.model, effort, tok_in: u.input_tokens, tok_out: u.output_tokens, cache_read: u.cache_read_input_tokens,
-        cache_w: u.cache_creation_input_tokens, dusunme: r.dusunme, ms: r.ms },
+        cache_w: u.cache_creation_input_tokens, dusunme: r.dusunme, ms: r.ms, ...(onarim && { onarim: 1 }) },
     },
   };
 }

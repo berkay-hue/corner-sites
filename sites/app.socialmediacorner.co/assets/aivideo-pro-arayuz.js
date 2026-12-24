@@ -80,6 +80,8 @@
    Kapatma uyarısı tek satır ck-yardim; süre satırı 14 px --ink. Otomatik yardımı plan kartına göre ("plan hazır olunca görürsün").
    vpux211 (?v=p37; B2.4b): burç ızgarasının yeni denetim kodları (karakter_eksik, karakter_sahne_sayisi) DENETIM_KOD'da insan diliyle (TR/EN).
    Onarım turunun bekleme cümlesi sürücüde (ADIM/MESAJ 'onarim'); aşama listesi değişmez (Plan etkin kalır).
+   vpux211 inceleme (?v=p38): dnt_cevap (İkili seç + İlk ne gördün; birkaç seçenek aynı sahnede açılabilir) ve dnt_karakter_eksik "bazı
+   seçenekler" diliyle; "her/kendi" yanlış okunmaz.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR } (parite + paylaşım + denetim + biçim/süre + plan kartı testleri). */
@@ -143,14 +145,14 @@
       bicimDegistir: 'Biçimi değiştir', dntForm: 'Otomatik’le yeniden dene ya da listeden bir biçim seç', dntFormIstem: 'İstemin yerinde duruyor.',
       dnt_secenek: 'Seçenek sayısı bu biçime uymadı.', dnt_kapak_secenek: 'Açılış karesi seçeneklerin hepsini göstermedi.',
       dnt_kapak_baslik: 'Açılış karesinde büyük bir başlık yoktu.', dnt_kapanis: 'Kapanışta takip et ya da yorum yaz çağrısı yoktu.',
-      dnt_sonraki: 'Kapanış, cevabın sonraki videoda geleceğini söylemedi.', dnt_cevap: 'Her seçeneğin kendi cevap sahnesi yoktu.',
+      dnt_sonraki: 'Kapanış, cevabın sonraki videoda geleceğini söylemedi.', dnt_cevap: 'Bazı seçeneklerin cevabı videoda açılmadı.',
       dnt_test_cevap: 'Bu biçimde cevap sonraki videoya kalır ama bu videoda verildi.', dnt_test_sure: 'Video bu biçim için fazla uzun oldu.',
       dnt_burc: 'Metinde burç işareti ya da emoji vardı; videoda bunlar çizimle gösterilir.', dnt_sohbet: 'Yazışma sahnesi yoktu.',
       dnt_mesaj: 'Yazışmadaki mesaj sayısı bu biçime uymadı.', dnt_baglanti: 'Metinde bağlantı vardı; videoda bağlantı yer almaz.',
       dnt_karakter: 'Metinde videoya giremeyen işaretler vardı.', dnt_uzun: 'Metinlerden biri bu biçim için fazla uzundu.',
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
-      dnt_karakter_eksik: 'Her seçeneğe bir karakter bağlanmadı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
+      dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
@@ -227,14 +229,14 @@
       bicimDegistir: 'Change format', dntForm: 'Try Automatic again or pick a format from the list', dntFormIstem: 'Your prompt is still here.',
       dnt_secenek: 'The number of choices didn’t fit this format.', dnt_kapak_secenek: 'The opening frame didn’t show every choice.',
       dnt_kapak_baslik: 'The opening frame had no big headline.', dnt_kapanis: 'The ending had no call to follow or comment.',
-      dnt_sonraki: 'The ending didn’t say the answer comes in the next video.', dnt_cevap: 'Not every choice had its own answer scene.',
+      dnt_sonraki: 'The ending didn’t say the answer comes in the next video.', dnt_cevap: 'Some choices never got their answer in the video.',
       dnt_test_cevap: 'This format saves the answer for the next video, but it was given here.', dnt_test_sure: 'The video was too long for this format.',
       dnt_burc: 'The text had zodiac signs or emoji; the video draws these instead.', dnt_sohbet: 'There was no chat scene.',
       dnt_mesaj: 'The number of chat messages didn’t fit this format.', dnt_baglanti: 'The text had a link; videos don’t include links.',
       dnt_karakter: 'The text had characters that can’t go in a video.', dnt_uzun: 'One of the texts was too long for this format.',
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
-      dnt_karakter_eksik: 'Not every choice was tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
+      dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',

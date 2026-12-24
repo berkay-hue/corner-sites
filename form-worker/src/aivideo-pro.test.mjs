@@ -831,6 +831,51 @@ test("vpux211 onarım: onarım sürerken açık iş kilidi sürer — aynı kull
   assert.equal(ic.body.error, "pro_mesgul");
 });
 
+// D1 yazım arızası: desene uyan run() bir kez hata verir (geri kalan aynen)
+function hataliD1(db, desen) {
+  const d = d1(db);
+  let atti = false;
+  return { ...d, prepare: sql => {
+    const st = d.prepare(sql);
+    const sar = x => ({ ...x, bind: (...a) => sar(x.bind(...a)), run: async () => { if (!atti && desen.test(sql)) { atti = true; throw new Error("D1 arıza"); } return x.run(); } });
+    return sar(st);
+  } };
+}
+
+test("vpux211 inceleme: rezerv kilit yazımı (musd = 0) hata verirse onarım atlanır → 500 değil, ilk proje denetim taslağı; rezerv kapalı", async () => {
+  const db = freshDb();
+  const s = siraliFetch([akis(cevapsizIkili()), akis()]);
+  const r = await call(db, GOVDE, { f: s.f, env: { DB: hataliD1(db, /SET musd = 0, bas = \?/) } });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 1, "onarım çağrısı yok");
+  assert.deepEqual(r.body.denetim.hatalar.map(h => h.kod), ["cevap_yok"]);
+  assert.equal(r.body.kullanim.onarim, undefined);
+  const is = db.prepare("SELECT durum, taslak_neden, deneme_hak, usd FROM aivideo_pro_is").get();
+  assert.deepEqual({ ...is }, { durum: "taslak", taslak_neden: "denetim", deneme_hak: 1, usd: musdOf({ input_tokens: 900, output_tokens: 6200, cache_read_input_tokens: 5200 }) });
+  assert.deepEqual(rezOku(db), [{ adim: 0, bitti: 1, musd: 0 }]);
+});
+
+test("vpux211 inceleme: onarımın geçici usd yazımı hata verirse onarım yapılmaz; onarım rezervi 0 ile kapanır (havuzda yer tutmaz), bekle onarim:1 gitmez", async () => {
+  const db = freshDb();
+  const s = siraliFetch([akis(cevapsizIkili()), akis()]);
+  const r = await call(db, { ...GOVDE, akis: true }, { f: s.f, ham: true, env: { DB: hataliD1(db, /^UPDATE aivideo_pro_is SET usd = \? WHERE is_id = \?$/) } });
+  const satirlar = r.metin.trim().split("\n").map(x => JSON.parse(x));
+  assert.equal(s.istekler.length, 1);
+  assert.equal(satirlar.some(x => x.onarim === 1), false);
+  assert.equal(satirlar.at(-1).denetim.ok, false);
+  assert.deepEqual(rezOku(db), [{ adim: 0, bitti: 1, musd: 0 }, { adim: 1, bitti: 1, musd: 0 }]);
+  assert.equal(db.prepare("SELECT taslak_neden FROM aivideo_pro_is").get().taslak_neden, "denetim");
+});
+
+test("vpux211 inceleme: yanıttaki kullanim onarım turunda onarim: 1 taşır (onarımsızda alan yok)", async () => {
+  let r = await call(freshDb(), GOVDE, { f: siraliFetch([akis(cevapsizIkili()), akis()]).f });
+  assert.equal(r.body.kullanim.onarim, 1);
+  r = await call(freshDb(), GOVDE, { f: siraliFetch([akis(cevapsizIkili()), { status: 500 }]).f });
+  assert.equal(r.body.kullanim.onarim, 1, "başarısız onarım da işaretlenir");
+  r = await call(freshDb(), GOVDE, { f: siraliFetch([akis()]).f });
+  assert.equal("onarim" in r.body.kullanim, false);
+});
+
 test("vpux211 onarım: revize işinde onarım istemi revize bloğunu ve DÜZELTME'yi birlikte taşır", async () => {
   const db = freshDb();
   await call(db, GOVDE, { f: siraliFetch([akis()]).f });
