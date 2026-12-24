@@ -111,10 +111,15 @@
   kalan sahne sayısı; yönetim sayfası aynı ?v).
   vpux29 inceleme (p53→p54): VA p43→p44 (aynı istemle başka biçimde Otomatik de seçilemez, varsayılan ilk somut biçim; Diğer paneli yeri
   ölçülerek yukarı/aşağı; İstem 3 satır + Tamamını göster; oynarken Oynat köşede, tuvale tık; kopyalanamazsa kalıcı toast; kapak toast'ta,
-  önizleme yoksa pasif + gerekçe, bekleme süre yarışında), VC p36→p37 (bu düzenin stilleri), VK p7→p8 (ölçümde ara sürüm çağrılmış olabilir). */
+  önizleme yoksa pasif + gerekçe, bekleme süre yarışında), VC p36→p37 (bu düzenin stilleri), VK p7→p8 (ölçümde ara sürüm çağrılmış olabilir).
+  vpux210 (p54→p55): VA p44→p45 (geri bildirim düğmesiz otomatik kayıt, puan + not birlikte; ayrı "Değiştirmek ister misin?" bölümünde kapalı
+  "Notunla yeni sürüm iste", "Notumu kullan"; revize beklemesinde önceki sürümün soluk karesi; sonuçta Sürüm 1 · Sürüm 2 seçici), VC p37→p38.
+  vpux210 inceleme (p55→p56): VA p45→p46 (sürüm numarası Projeler rozetiyle aynı kural, ücretsiz tekrar da zincirde; Yeniden dene'de odak
+  kaybolmaz; Notumu kullan yazılanı silmez; not geçersizken puan yine kaydedilir; sayfadan çıkarken bekleyen kayıt gider), VC p38→p39
+  (dar ekranda sürüm seçici sarılır, üst üste binmez), V p22→p23 (geri kaydı keepalive alabilir), VJ p2→p3 (Aç sürüm numarasını taşır). */
 (function (w, d) {
   'use strict';
-  var V = 'p22', VC = 'p37', VA = 'p44', VK = 'p8', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p23', VC = 'p39', VA = 'p46', VK = 'p8', VJ = 'p3', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

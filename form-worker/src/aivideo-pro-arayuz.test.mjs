@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p54" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p56" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,12 +145,12 @@ test("yükleyici: aivideo_pro varsa 1 stil + 4 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p37"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p39"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p22", false],
-    ["script", "/assets/aivideo-pro-projeler.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p44", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p23", false],
+    ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p46", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -334,6 +334,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
       appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
       getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
       addEventListener(t, fn) { (this._d[t] = this._d[t] || []).push(fn); }, querySelector() { return null; }, focus() { durum.odak = this; },
+      contains(x) { return x === this || this.children.some(c => c && typeof c.contains === "function" && c.contains(x)); },   // vpux210 inceleme 2
       scrollIntoView(o) { durum.kaydir.push({ n: this, o }); },   // AX9: süreç alanı / paylaşım kartı görünür alana
       click() { for (const fn of this._d.click || []) fn({ preventDefault() {}, target: this }); },
       getContext() { return { fillRect() {}, drawImage() {} }; },   // son(): önizleme tuvali (host yok → yedek metin)
@@ -364,7 +365,8 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
       olustur: o => { durum.olay = o.olay; return { bekleyen: () => (typeof bekleyen === "function" ? bekleyen() : bekleyen), devam: () => { durum.devam++; return (devam || (() => new Promise(() => {})))(); },
         iptal: () => { durum.iptal++; }, temizle: id => { durum.temizle++; durum.temizleId.push(id); }, tekrar: () => new Promise(() => {}),
         baslat: g => { durum.baslat.push(g); return (baslat || (() => new Promise(() => {})))(g); },
-        revize: (id, not) => { durum.revize.push([id, not]); return (revize || (() => new Promise(() => {})))(id, not); }, geri: (...a) => { durum.geriler.push(a); return Promise.resolve({}); } }; },
+        revize: (id, not) => { durum.revize.push([id, not]); if (w.__sira) w.__sira.push("revize"); return (revize || (() => new Promise(() => {})))(id, not); },
+        geri: (...a) => { durum.geriler.push(a); if (w.__sira) w.__sira.push("geri"); return w.__geri ? w.__geri(...a) : Promise.resolve({}); } }; },   // vpux210: __geri/__sira test kancaları
       ADIM: { tr: { devam: "Kaldığın yerden sürüyor" }, en: { devam: "Picking up where it left off" } }, MESAJ: SUR.MESAJ, hataMetni: () => "",
     },
     SmcAvPro: PRO_CEKIRDEK,
@@ -380,6 +382,15 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
 }
 const sinifli = (n, s) => bul(n, x => (" " + x.className + " ").includes(" " + s + " "));
 const tik = () => new Promise(r => setTimeout(r, 0));
+const revNot = P => bul(sinifli(P, "avp-revize-not")[0] || P, x => x.tag === "textarea")[0];   // vpux210: revize notu (b) bölümünün kendi alanı
+const yazT = (ta, v) => { ta.value = v; for (const fn of ta._d.input || []) fn({ target: ta }); };   // gerçek tarayıcıdaki gibi input olayı
+/* vpux210: otomatik kayıt zamanlayıcıları (≥ 700 ms) elle ilerletilir; kısa olanlar gerçek */
+const kayitSaati = (w, D) => {
+  D.zam = [];
+  w.setTimeout = (fn, ms) => { if (ms >= 700) { const t = { fn, ms }; D.zam.push(t); return t; } return setTimeout(fn, ms); };
+  w.clearTimeout = t => { const i = D.zam.indexOf(t); if (i >= 0) D.zam.splice(i, 1); else clearTimeout(t); };
+  D.ilerlet = () => { const l = D.zam.splice(0); l.forEach(t => t.fn()); };
+};
 
 test("YOL §17 C05: bekleme ekranı aşama listesi (ol, etkin aşamada aria-current=step), çubuk yalnız ölçülebilir ilerlemede (TR/EN)", () => {
   for (const lang of ["tr", "en"]) {
@@ -565,7 +576,7 @@ test("YOL §17 C08: revize sınıra takılırsa önceki sonuç kaybolmaz (Sonuca
   const M = A.METIN.tr;
   const D = canliDom("tr", { revize: () => Promise.reject({ kod: "pro_gunluk", metin: "x" }) });
   D.olay("son", { durum: "hazir", is_id: "is-1", sahneler: [], proje: { baslik: "Kahve mi çay mı" }, puan: 9, esik: 8 });
-  const ta = bul(D.panel, x => x.tag === "textarea")[0];
+  const ta = revNot(D.panel);
   ta.value = "Daha hızlı olsun";
   bul(D.panel, x => x.tag === "button" && x.textContent === M.revize)[0].click();
   await tik();
@@ -634,7 +645,7 @@ test("YOL §18 D01/O7: Hazır/Taslak nötr ck-rozet; puan, hedef ve tur yalnız 
   }
 });
 
-test("YOL §18 D01 (AX5 D01-3): taslakta tek cümlelik ck-uyari kutusu, neden Ayrıntılar'da; 'Notunla geliştir' birincil değil, geri bildirimi açar (TR/EN)", () => {
+test("YOL §18 D01 (AX5 D01-3) → vpux210: taslakta tek cümlelik ck-uyari kutusu, neden Ayrıntılar'da; 'Notunla geliştir' birincil değil, 'Notunla yeni sürüm iste' satırını açar, odak revize notunda (TR/EN)", () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang);
     sonuc(D, { durum: "taslak", taslak_neden: "esik", puan: 6 });
@@ -645,48 +656,67 @@ test("YOL §18 D01 (AX5 D01-3): taslakta tek cümlelik ck-uyari kutusu, neden Ay
     assert.equal(sinifli(D.panel, "avp-durum")[0].textContent, M.durumTaslak);
     const g = dugmeBul(u, M.gelistir)[0];
     assert.ok(g && !("data-birincil" in g.attrs), "taslak eylemi amber değil " + lang);
-    assert.equal(sinifli(D.panel, "avp-geri-ek")[0].hidden, true);
+    const ra = sinifli(D.panel, "avp-revize-ac")[0];
+    assert.equal(ra.open, false, "revize satırı kapalı başlar " + lang);
     g.click();
-    assert.equal(sinifli(D.panel, "avp-geri-ek")[0].hidden, false, lang);
-    assert.equal(D.odak && D.odak.tag, "textarea", "odak nota " + lang);
+    assert.equal(ra.open, true, "(b) açık geldi " + lang);
+    assert.equal(D.odak, revNot(D.panel), "odak revize notunda " + lang);
   }
 });
-
-test("YOL §18 D02: önce yalnız yıldızlar; yıldız seçilince not açılır; Gönder → 'Kaydedildi.' (role=status) (TR/EN)", async () => {
+test("YOL §18 D02 → vpux210 GX3.2: önce yalnız yıldızlar; yıldız seçilince çipler + not açılır; Gönder yok, 700 ms sonra kendiliğinden kaydedilir → 'Kaydedildi.' (role=status) (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
-    const M = A.METIN[lang], D = canliDom(lang);
+    const M = A.METIN[lang], D = canliDom(lang, { ek: kayitSaati });
     sonuc(D);
     const ek = sinifli(D.panel, "avp-geri-ek")[0];
     assert.equal(ek.hidden, true, "not + çipler kapalı " + lang);
-    assert.ok(bul(ek, x => x.tag === "textarea").length && sinifli(ek, "avp-cipler").length && dugmeBul(ek, M.gbGonder).length, lang);
+    assert.ok(bul(ek, x => x.tag === "textarea").length && sinifli(ek, "avp-cipler").length, lang);
+    assert.ok(!("gbGonder" in M) && !("gbBos" in M), "Gönder düğmesi ve 'bir yıldız seç' uyarısı kalktı " + lang);
+    assert.equal(bul(D.panel, x => x.tag === "button" && /^(Gönder|Send)$/.test(x.textContent)).length, 0, lang);
     bul(D.panel, x => x.attrs.role === "radio")[3].click();
     assert.equal(ek.hidden, false, "yıldız seçilince açıldı " + lang);
-    bul(ek, x => x.tag === "textarea")[0].value = "";
-    dugmeBul(D.panel, M.gbGonder)[0].click();
-    await tik(); await tik();
+    assert.equal(D.geriler.length, 0, "hemen istek yok " + lang);
+    assert.deepEqual(D.zam.map(t => t.ms), [700], "yıldız: 700 ms " + lang);
+    D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler, [["is-1", 4, ""]], lang);
     const dp = sinifli(D.panel, "avp-geri-durum")[0];
     assert.equal(dp.attrs.role, "status");
     assert.equal(dp.textContent, M.gbTamam);
-    assert.ok(/^(Kaydedildi|Saved)/.test(M.gbTamam), lang);
+    assert.ok(/^(Kaydedildi\.|Saved\.)$/.test(M.gbTamam), "tek kısa duyuru " + lang);
     assert.ok(dp.className.includes("avp-geri-tamam"), "görünür biçim " + lang);
+    assert.equal(bul(D.panel, x => x.attrs.role === "status" && sinifli(D.panel, "avp-geri")[0] && bul(sinifli(D.panel, "avp-geri")[0], y => y === x).length).length, 1, "bölümde tek status " + lang);
   }
 });
-
-test("YOL §18 D03: maliyet notu revize düğmesinden önce, aria-describedby; revize Gönder'den farklı ve amber değil (TR/EN)", () => {
+test("YOL §18 D03 → vpux210 GX3.1: revize ayrı bölümde ('Değiştirmek ister misin?' h3), kapalı st-acilir 'Notunla yeni sürüm iste'; maliyet notu düğmeden önce, aria-describedby; düğme btn-cizgi, amber değil; maliyet metni aynen (TR/EN)", () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang);
     sonuc(D);
-    const rk = sinifli(D.panel, "avp-geri-revize")[0];
-    const ml = sinifli(rk, "avp-maliyet")[0], rv = dugmeBul(rk, M.revize)[0], gd = dugmeBul(D.panel, M.gbGonder)[0];
+    const gb = sinifli(D.panel, "avp-geri")[0], rb = sinifli(D.panel, "avp-revize-bolum")[0];
+    assert.ok(rb && rb.tag === "section", lang);
+    assert.equal(bul(gb, x => x === rb).length, 0, "revize geri bildirim bölümünün dışında " + lang);
+    const sag = sinifli(D.panel, "avp-sonuc-sag")[0];
+    assert.ok(sag.children.indexOf(gb) >= 0 && sag.children.indexOf(rb) === sag.children.indexOf(gb) + 1 && sag.children.indexOf(sinifli(sag, "avp-ayrinti")[0]) > sag.children.indexOf(rb), "sıra: puan → değiştir → Ayrıntılar " + lang);
+    const h = bul(rb, x => x.tag === "h3")[0];
+    assert.equal(h.textContent, M.rvBaslik); assert.equal(rb.attrs["aria-labelledby"], h.id);
+    const ra = sinifli(rb, "avp-revize-ac")[0];
+    assert.ok(ra.tag === "details" && ra.className.includes("st-acilir") && ra.open === false, "kapalı açılır satır " + lang);
+    assert.equal(bul(ra, x => x.tag === "summary")[0].textContent, M.rvAc);
+    const rk = sinifli(rb, "avp-geri-revize")[0];
+    const ml = sinifli(rk, "avp-maliyet")[0], rv = dugmeBul(rk, M.revize)[0];
     assert.ok(rk.children.indexOf(ml) >= 0 && rk.children.indexOf(ml) < rk.children.indexOf(rv), "önce maliyet " + lang);
     assert.equal(rv.attrs["aria-describedby"], ml.id);
     assert.equal(ml.textContent, M.maliyetHakYok + " " + M.maliyetGunluk.replace("{n}", "10"), "hak 0, günlük 10 " + lang);
-    assert.notEqual(rv.className, gd.className);
-    assert.ok(rv.className.includes("btn-ink") && !rv.className.includes("btn-ana") && !("data-birincil" in rv.attrs), lang);
-    assert.ok(gd.className.includes("btn-cizgi"), "Gönder ücretsiz, çizgi " + lang);
+    assert.ok(rv.className.includes("btn-cizgi") && rv.className.includes("avp-revize") && !rv.className.includes("btn-ink") && !rv.className.includes("btn-ana") && !("data-birincil" in rv.attrs), lang);
+    const ta = revNot(D.panel);
+    assert.ok(ta && bul(rk, x => x === ta).length === 1 && ta !== bul(gb, x => x.tag === "textarea")[0], "revize notu kendi alanında " + lang);
+    assert.equal(bul(rk, x => x.tag === "label" && x.htmlFor === ta.id)[0].textContent, M.rvNot);
   }
+  // maliyet/onay metinleri değişmedi (YOL kısıtı)
+  assert.equal(A.METIN.tr.maliyetHak, "Revize, notunla yeni bir Pro video başlatır ve {n} AI Video hakkı kullanır.");
+  assert.equal(A.METIN.tr.maliyetHakYok, "Revize, notunla yeni bir Pro video başlatır; AI Video hakkından düşmez.");
+  assert.equal(A.METIN.tr.revizeSoru, "Notunla yeni bir Pro video başlatılsın mı?");
+  assert.equal(A.METIN.en.maliyetHak, "Revising starts a new Pro video with your note and uses {n} AI Video credits.");
+  assert.equal(A.METIN.en.revizeTamam, "Start revision");
 });
-
 test("YOL §18 D03: revize ck.onayla ile sorulur; Vazgeç → iş başlamaz, onay → bekleme (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
@@ -695,7 +725,7 @@ test("YOL §18 D03: revize ck.onayla ile sorulur; Vazgeç → iş başlamaz, ona
       const D = canliDom(lang, { onay: () => cevap, revize: () => { rev++; return new Promise(() => {}); } });
       sonuc(D);
       bul(D.panel, x => x.attrs.role === "radio")[2].click();
-      bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+      revNot(D.panel).value = "Daha hızlı olsun";
       dugmeBul(D.panel, M.revize)[0].click();
       await tik(); await tik();
       assert.equal(D.sorular.length, 1, lang);
@@ -710,7 +740,7 @@ test("YOL §18 D03: revize ck.onayla ile sorulur; Vazgeç → iş başlamaz, ona
     const K = canliDom(lang, { onay: () => true });
     sonuc(K);
     bul(K.panel, x => x.attrs.role === "radio")[0].click();
-    bul(K.panel, x => x.tag === "textarea")[0].value = "ok";
+    revNot(K.panel).value = "ok";
     dugmeBul(K.panel, M.revize)[0].click();
     assert.equal(K.sorular.length, 0, "kısa notta önce alan uyarısı, onay sorulmaz " + lang);
   }
@@ -721,28 +751,24 @@ test("YOL §18 D03: revize onayı kit diyaloğunda birincil düğme yazısı oku
 });
 
 // İnceleme düzeltmeleri (2. adım): tek duyuru, başarı biçimi sıfırlanır, kit yoksa tarayıcı onayı, sabit düğme adı, revize görsel ayrımı
-test("YOL §18 D02 inceleme: Gönder'de ara metin yok (aria-busy); başarı biçimi yıldız değişince ve 'Bir yıldız seç' uyarısında kalkar (TR/EN)", async () => {
+test("YOL §18 D02 inceleme → vpux210: kayıtta ara metin yok; başarı biçimi değişiklikte kalkar; puan yok ve not boşsa istek atılmaz; değişmeyen durum yeniden yazılmaz (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
-    const M = A.METIN[lang], D = canliDom(lang);
-    assert.ok(!("gbGonderiliyor" in M), "ara 'Gönderiliyor…' metni yok " + lang);
+    const M = A.METIN[lang];
+    let coz = null;
+    const D = canliDom(lang, { ek: (w, d) => { kayitSaati(w, d); } });
     sonuc(D);
-    const yb = bul(D.panel, x => x.attrs.role === "radio"), dp = sinifli(D.panel, "avp-geri-durum")[0], gd = dugmeBul(D.panel, M.gbGonder)[0];
-    bul(D.panel, x => x.tag === "textarea")[0].value = "";
-    yb[3].click();
-    gd.click();
-    assert.equal(dp.textContent, "", "gönderirken metin yazılmaz " + lang);
-    assert.equal(gd.attrs["aria-busy"], "true", lang);
-    await tik(); await tik();
-    assert.ok(!("aria-busy" in gd.attrs) && !("aria-disabled" in gd.attrs), "iş bitince düğme serbest " + lang);
+    const yb = bul(D.panel, x => x.attrs.role === "radio"), dp = sinifli(D.panel, "avp-geri-durum")[0];
+    yb[3].click(); D.ilerlet(); await tik(); await tik();
     assert.ok(dp.className.includes("avp-geri-tamam"), lang);
     yb[3].click();   // aynı yıldız: seçim kalkar
-    assert.ok(!dp.className.includes("avp-geri-tamam") && dp.textContent === "", "yıldız değişince başarı biçimi kalkar " + lang);
-    gd.click();
-    assert.equal(dp.textContent, M.gbBos, lang);
-    assert.ok(!dp.className.includes("avp-geri-tamam"), "uyarı başarı biçiminde değil " + lang);
+    assert.ok(!dp.className.includes("avp-geri-tamam") && dp.textContent === "", "değişince başarı biçimi kalkar " + lang);
+    D.ilerlet(); await tik();
+    assert.equal(D.geriler.length, 1, "puan 0 ve not boş: istek yok (400/ezme yok) " + lang);
+    yb[3].click(); D.ilerlet(); await tik(); await tik();
+    assert.equal(D.geriler.length, 1, "kayıtlı durumla aynı: yeniden yazılmaz " + lang);
+    assert.ok(!("gbGonderiliyor" in M), lang);
   }
 });
-
 test("YOL §18 D03 inceleme: kit diyaloğu yoksa ücretli revize tarayıcı onayıyla sorulur; reddedilirse iş başlamaz (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
@@ -751,7 +777,7 @@ test("YOL §18 D03 inceleme: kit diyaloğu yoksa ücretli revize tarayıcı onay
       const D = canliDom(lang, { revize: () => { rev++; return new Promise(() => {}); } });
       D.w.confirm = m => { soru = m; return cevap; };
       sonuc(D);
-      bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+      revNot(D.panel).value = "Daha hızlı olsun";
       dugmeBul(D.panel, M.revize)[0].click();
       await tik();
       assert.ok(soru.startsWith(M.revizeSoru) && soru.includes(M.maliyetHakYok), "soru + maliyet " + lang);
@@ -760,20 +786,20 @@ test("YOL §18 D03 inceleme: kit diyaloğu yoksa ücretli revize tarayıcı onay
   }
 });
 
-test("YOL §18 D01 inceleme: 'Hazırlanıyor…' sabit (yüzde yalnız çubukta); İndir genişliği sabit; revize çerçevesi Gönder'den ayrı; rozet forced-colors çerçevesi", () => {
+test("YOL §18 D01 inceleme → vpux210: 'Hazırlanıyor…' sabit (yüzde yalnız çubukta); İndir genişliği sabit; revize çizgili + ↻ (btn-ink/--ink çerçeve kalktı); rozet forced-colors çerçevesi", () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
     assert.ok(!/%|\{p\}/.test(M.hazirlaniyor), lang);
   }
   const css = oku("assets/aivideo-pro.css");
   assert.ok(!css.includes(".avp-sonuc-arac .avp-indir{min-inline-size:") && css.includes(".avp-sonuc-arac>.avp-indir{flex:1 1 auto}") && css.includes("@media (min-width:861px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}"), "AX9: İndir genişliği satırdan (390'da tek satır, geniş ekranda tam genişlik)");
-  assert.ok(css.includes(".avp-geri-revize .btn-ink.avp-revize{border-color:var(--ink);font-weight:var(--w-600)}"), "revize --ink çerçeve");
+  assert.ok(!css.includes("btn-ink.avp-revize") && !oku("assets/aivideo-pro-arayuz.js").includes("btn-ink avp-revize"), "vpux210: --ink kalın çerçeve kalktı");
+  assert.ok(css.includes('.avp-revize::before{content:"↻";content:"↻"/"";'), "↻ işareti, ekran okuyucuda okunmaz");
   assert.ok(!/\.avp-revize[^{]*\{[^}]*background:var\(--accent/.test(css), "revize amber değil");
   const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
   assert.ok(fc.includes(".ck-rozet.avp-durum{border:1px solid CanvasText}"), "rozet forced-colors");
   assert.ok(!css.includes("avp-rozet"), "AX5 inceleme: Pro rozeti stili kalmadı");
 });
-
 // ---- YOL §16 (C03, C04, C07; O5, O6, O7, O11, O16): Viral Pro formu ----
 const formDom = (lang, bilgi) => canliDom(lang, { bekleyen: false, bilgi });
 const formu = D => sinifli(D.panel, "avp-form")[0];
@@ -1078,7 +1104,7 @@ test("AX1 C06-1: revize geçici hatada 'Yeniden başlat' aynı notla revizeyi ye
   const M = A.METIN.tr;
   const D = canliDom("tr", { onay: () => true, revize: () => Promise.reject({ kod: "llm_busy", metin: "x" }) });
   D.olay("son", { ...SONUC, sahneler: [] });
-  bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+  revNot(D.panel).value = "Daha hızlı olsun";
   dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
   assert.equal(D.revize.length, 1);
   const k = sinifli(D.panel, "ck-durum--hata")[0];
@@ -1395,7 +1421,7 @@ test("AX5 C05-1: revize beklemesinde başlık işin kendisi, durum satırında t
     const M = A.METIN[lang], D = canliDom(lang, { onay: () => true });
     sonuc(D);
     bul(D.panel, x => x.attrs.role === "radio")[2].click();
-    bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+    revNot(D.panel).value = "Daha hızlı olsun";
     dugmeBul(D.panel, M.revize)[0].click(); await tik();
     assert.equal(D.revize.length, 1, lang);
     const b = basGor(D);
@@ -1834,8 +1860,8 @@ test("AX9 D03-2: puan kutusu AI Video ile tek görünüm: 'Bu video nasıl?', gr
     ys[2].click(); assert.equal(ys.map(y => y.textContent).join(""), "☆☆☆☆☆", "aynı yıldız = 0 " + lang);
     ys[2].click();
     assert.ok(ys[2].attrs["aria-checked"] === "true" && !("aria-pressed" in ys[2].attrs), "yıldız radyo, anahtar değil " + lang);
-    const rk = sinifli(gb, "avp-geri-revize")[0];
-    assert.ok(rk && sinifli(rk, "avp-cip").length === 0 && sinifli(rk, "avp-maliyet").length === 1, "ücretli revize kutusu ayrı " + lang);
+    const rk = sinifli(D.panel, "avp-revize-bolum")[0];
+    assert.ok(rk && !bul(gb, x => x === rk).length && sinifli(rk, "avp-cip").length === 0 && sinifli(rk, "avp-maliyet").length === 1, "vpux210: ücretli revize ayrı bölümde " + lang);
   }
   const { b } = AX9_CSS();
   const avc = oku("assets/aivideo.css");
@@ -1846,46 +1872,51 @@ test("AX9 D03-2: puan kutusu AI Video ile tek görünüm: 'Bu video nasıl?', gr
   assert.ok(!/\.avp-yildiz\[aria-checked="true"\]\{background/.test(oku("assets/aivideo-pro.css")), "seçili yıldıza ayrıca zemin yok");
 });
 
-test("AX9 D03-2: hızlı notlar aria-pressed seçim çipi; metne yazılmaz; seçilenler Gönder'de ve ücretli revizede notun başına cümle olarak eklenir; yalnız çip de revize notu sayılır (TR/EN)", async () => {
+test("AX9 D03-2 → vpux210: hızlı notlar aria-pressed seçim çipi (btn-cizgi btn-kucuk); metne yazılmaz; seçilenler kaydedilen notun başına cümle olarak eklenir; 'Notumu kullan' birleşik notu revize alanına kopyalar (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
-    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true });
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true, ek: kayitSaati });
     sonuc(D);
+    const nk = dugmeX(D.panel, M.notumuKullan)[0];
+    assert.ok(nk && nk.className.includes("btn-metin") && nk.hidden === true, "(a) boşken 'Notumu kullan' görünmez " + lang);
     bul(D.panel, x => x.attrs.role === "radio")[3].click();
-    const cg = sinifli(D.panel, "avp-cipler")[0], cs = sinifli(cg, "avp-cip"), ta = bul(D.panel, x => x.tag === "textarea")[0];
+    const cg = sinifli(D.panel, "avp-cipler")[0], cs = sinifli(cg, "avp-cip"), ta = bul(sinifli(D.panel, "avp-geri")[0], x => x.tag === "textarea")[0];
     assert.equal(cg.attrs.role, "group"); assert.equal(cg.attrs["aria-label"], M.gbCip);
-    assert.ok(cs.every(c => c.attrs["aria-pressed"] === "false"), lang);
-    ta.value = "";
+    assert.ok(cs.every(c => c.attrs["aria-pressed"] === "false" && c.className.includes("btn-cizgi") && c.className.includes("btn-kucuk")), lang);
     cs[0].click(); cs[2].click();
     assert.deepEqual(cs.map(c => c.attrs["aria-pressed"]), ["true", "false", "true", "false"], lang);
     assert.equal(ta.value, "", "çip metne yazılmaz " + lang);
     cs[2].click();
     assert.equal(cs[2].attrs["aria-pressed"], "false", "ikinci basış seçimi kaldırır " + lang);
-    ta.value = "Kapanış net olsun";
-    dugmeX(D.panel, M.gbGonder)[0].click();
-    await tik(); await tik();
+    yazT(ta, "Kapanış net olsun");
+    D.ilerlet(); await tik(); await tik();
     assert.deepEqual(D.geriler.at(-1), ["is-1", 4, M.cipTempo + ". Kapanış net olsun"], lang);
-    ta.value = "";
+    assert.equal(nk.hidden, false, "(a) dolu: 'Notumu kullan' görünür " + lang);
+    nk.click();
+    assert.equal(revNot(D.panel).value, M.cipTempo + ". Kapanış net olsun", "birleşik not kopyalandı " + lang);
+    assert.equal(D.odak, revNot(D.panel), "odak revize notunda " + lang);
     dugmeX(D.panel, M.revize)[0].click();
     await tik(); await tik();
     assert.equal(D.sorular.length, 1, "revize yine onayla sorulur " + lang);
-    assert.deepEqual(D.revize.at(-1), ["is-1", M.cipTempo], "yalnız çip: not kısa sayılmaz " + lang);
+    assert.deepEqual(D.revize.at(-1), ["is-1", M.cipTempo + ". Kapanış net olsun"], lang);
   }
   const { b } = AX9_CSS();
   assert.ok(b.includes('.avp-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}'), "AI Video seçili çipiyle aynı nötr biçim");
   assert.ok(oku("assets/aivideo.css").includes('.av-puan-cip[aria-pressed="true"]{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}'));
   assert.ok(b.includes('@media (forced-colors:active){.avp-cip[aria-pressed="true"]{border-color:Highlight;color:Highlight}}'));
 });
-
 // ---- AX9 inceleme (p22): çipli notta sayaç/uyarı birleşik not, Paylaş hatası doğru düğme, host beklenirken İptal, gerçek zamanlı kayıt bilgisi, 320 düzeni ----
 const hostOrtam = ac => (w, D) => { ax9Ortam()(w, D); w.SmcAvSahne = { olustur: () => ({ ac, yukle: async () => {}, kare: async () => null, kapat() {} }) }; };
-test("AX9 inceleme: hızlı not çipi seçiliyken sayaç ve uyarı gönderilecek birleşik notu sayar; Gönder ve revize nedeni söyler (TR/EN)", async () => {
+test("AX9 inceleme → vpux210: çip seçiliyken sayaç ve uyarı kaydedilecek birleşik notu sayar; sınır aşıkken kayıt gitmez; revize kendi alanını ölçer (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
-    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true });
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true, ek: kayitSaati });
     sonuc(D);
     bul(D.panel, x => x.attrs.role === "radio")[3].click();
-    const cs = sinifli(sinifli(D.panel, "avp-cipler")[0], "avp-cip"), ta = bul(D.panel, x => x.tag === "textarea")[0];
-    const sy = sinifli(D.panel, "avp-sayac")[0], ah = sinifli(sinifli(D.panel, "avp-geri-not")[0], "alan-hata")[0];
-    ta.value = "a".repeat(490); ta._d.input.forEach(fn => fn({}));
+    D.ilerlet(); await tik(); await tik();
+    const g0 = D.geriler.length;
+    const gb = sinifli(D.panel, "avp-geri")[0];
+    const cs = sinifli(sinifli(gb, "avp-cipler")[0], "avp-cip"), ta = bul(gb, x => x.tag === "textarea")[0];
+    const sy = sinifli(gb, "avp-sayac")[0], ah = sinifli(sinifli(gb, "avp-geri-not")[0], "alan-hata")[0];
+    yazT(ta, "a".repeat(490));
     assert.equal(sy.textContent, "490 / 500", lang);
     assert.equal(ah.hidden, true, lang);
     cs[0].click();
@@ -1894,17 +1925,22 @@ test("AX9 inceleme: hızlı not çipi seçiliyken sayaç ve uyarı gönderilecek
     assert.equal(ah.hidden, false, "çip seçilince sınır aşımı hemen söylenir " + lang);
     assert.equal(ah.textContent, M.notUzunCip, lang);
     assert.equal(ta.attrs["aria-invalid"], "true", lang);
-    dugmeX(D.panel, M.gbGonder)[0].click(); await tik();
-    assert.equal(ah.textContent, M.notUzunCip, "Gönder aynı nedeni söyler " + lang);
-    assert.equal(D.geriler.length, 0, lang);
-    dugmeX(D.panel, M.revize)[0].click(); await tik();
-    assert.equal(ah.textContent, M.notUzunCip, "revize aynı nedeni söyler " + lang);
-    assert.equal(D.sorular.length, 0, "sınır aşıkken ücretli onay açılmaz " + lang);
+    D.ilerlet(); await tik();
+    assert.equal(D.geriler.length, g0, "geçersiz not kaydedilmez " + lang);
     cs[0].click();
     assert.equal(sy.textContent, "490 / 500", "çip kalkınca yalnız not " + lang);
     assert.equal(ah.hidden, true, lang);
-    ta.value = "a".repeat(501); ta._d.input.forEach(fn => fn({}));
+    yazT(ta, "a".repeat(501));
     assert.equal(ah.textContent, M.notUzun, "çipsiz aşımda eski metin " + lang);
+    const rt = revNot(D.panel), rah = sinifli(sinifli(D.panel, "avp-revize-not")[0], "alan-hata")[0];
+    rt.value = "a".repeat(501);
+    dugmeX(D.panel, M.revize)[0].click(); await tik();
+    assert.equal(rah.textContent, M.notUzun, "revize kendi alanında nedeni söyler " + lang);
+    assert.equal(D.sorular.length, 0, "sınır aşıkken ücretli onay açılmaz " + lang);
+    rt.value = "ok";
+    dugmeX(D.panel, M.revize)[0].click(); await tik();
+    assert.equal(rah.textContent, M.notKisa, lang);
+    assert.equal(D.sorular.length, 0, lang);
   }
 });
 test("AX9 inceleme: Paylaş'tan başlayan hazırlık hata verirse metin Paylaş'ı söyler; İndir'de eski metin (TR/EN)", async () => {
@@ -2396,8 +2432,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p37', VA = 'p44'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p54" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p39', VA = 'p46'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p56" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -2679,7 +2715,7 @@ test("vpux24 inceleme 2: revize notu reddedilince başlık nota özel, birincil 
     const M = A.METIN[lang];
     const D = canliDom(lang, { onay: () => true, revize: () => Promise.reject({ kod: "refused", metin: "Sürücü metni." }) });
     D.olay("son", { ...SONUC, sahneler: [] });
-    bul(D.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+    revNot(D.panel).value = "Daha hızlı olsun";
     dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
     const k = v24Kutu(D);
     assert.equal(sinifli(k, "ck-durum__baslik")[0].textContent, M.hbRetNot, lang);
@@ -3105,7 +3141,7 @@ test("vpux28 G16: '(otomatik seçildi)' yalnız bu oturumda Otomatik'le başlat�
     const R = canliDom(lang, { onay: () => true });
     sonuc(R);
     bul(R.panel, x => x.attrs.role === "radio")[2].click();
-    bul(R.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+    revNot(R.panel).value = "Daha hızlı olsun";
     dugmeBul(R.panel, M.revize)[0].click(); await tik();
     R.olay("is", { proje: VP28_PLAN(), devam: false });
     assert.equal(meta0(R).textContent, M.b_sohbet, "revize: biçim önceki sonuçtan " + lang);
@@ -3292,7 +3328,7 @@ test("vpux28 inceleme 5: revize koşusunda 'Planı değiştir' yok (not ve önce
     const R = canliDom(lang, { onay: () => true });
     sonuc(R);
     bul(R.panel, x => x.attrs.role === "radio")[2].click();
-    bul(R.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+    revNot(R.panel).value = "Daha hızlı olsun";
     dugmeBul(R.panel, M.revize)[0].click(); await tik();
     R.olay("is", { proje: VP28_PLAN(), devam: false });
     assert.ok(planKutu(R) && !cocukSinif(planKutu(R), "avp-plan--bekliyor"), "kart kuruldu " + lang);
@@ -3781,12 +3817,12 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux29 ?v: vp-kapi V p22 / VC p37 / VA p44 / VK p8 / VJ p2 (Projeler arayüzden önce), HTML p54; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux210 inceleme ?v: vp-kapi V p23 / VC p39 / VA p46 / VK p8 / VJ p3 (Projeler arayüzden önce), HTML p56; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p22', VC = 'p37', VA = 'p44', VK = 'p8', VJ = 'p2'"));
+  assert.ok(kapi.includes("var V = 'p23', VC = 'p39', VA = 'p46', VK = 'p8', VJ = 'p3'"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4154,4 +4190,344 @@ test("vpux29 CSS (p37): bölüm dosya sonunda; sayısal z-index/satır içi stil
   assert.ok(b.includes("@media (pointer:coarse){.avp-ayrinti .btn{min-height:var(--dokunma)}}"), "Kopyala dokunmatikte 44 px");
   const AR = oku("assets/aivideo-pro-arayuz.js");
   assert.equal(/\.style\.|innerHTML|insertAdjacentHTML/.test(AR), false, "satır içi stil / HTML dizesi yok");
+});
+
+/* ---- vpux210: geri bildirim ve revize ayrımı (GX3.1), otomatik kayıt (GX3.2 + Y8), revizede bekleyen kayıt (GX3.3), sürüm seçici (GX3.5) ---- */
+const gbAlan = D => bul(sinifli(D.panel, "avp-geri")[0], x => x.tag === "textarea")[0];
+test("vpux210 GX3.2 + Y8: yıldız/çip 700 ms, not 1,5 sn duraklamada ya da odak çıkınca; art arda değişiklik tek istek; her istekte puan ve not birlikte (puan değişince not korunur) (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: kayitSaati });
+    sonuc(D);
+    const yb = bul(D.panel, x => x.attrs.role === "radio");
+    yb[2].click(); yb[3].click();
+    assert.equal(D.zam.length, 1, "önceki zamanlayıcı silinir " + lang);
+    D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler, [["is-1", 4, ""]], "tek istek, son yıldız " + lang);
+    const ta = gbAlan(D);
+    yazT(ta, "İkinci sahne uzun");
+    assert.deepEqual(D.zam.map(t => t.ms), [1500], "yazarken 1,5 sn " + lang);
+    assert.equal(sinifli(D.panel, "avp-geri-durum")[0].textContent, "", "kaydedilmemiş değişiklikte 'Kaydedildi' görünmez " + lang);
+    for (const fn of ta._d.blur) fn({});
+    assert.equal(D.zam.length, 0, "odak çıkınca beklemeden " + lang);
+    await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 4, "İkinci sahne uzun"], lang);
+    yb[1].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 2, "İkinci sahne uzun"], "puan değişince not da gider (sunucu notu NULL'lamaz) " + lang);
+    yb[1].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", null, "İkinci sahne uzun"], "yıldız kalkınca not tek başına " + lang);
+    assert.equal(D.geriler.length, 4, lang);
+    yazT(ta, "ok");
+    for (const fn of ta._d.blur) fn({});
+    await tik();
+    assert.equal(D.geriler.length, 4, "1–2 karakterlik not gönderilmez " + lang);
+    const ah = sinifli(sinifli(D.panel, "avp-geri-not")[0], "alan-hata")[0];
+    assert.equal(ah.textContent, M.notKisaKayit, "nedeni alanın altında " + lang);
+  }
+});
+
+test("vpux210 GX3.2: süren kayıt varken gelen değişiklik bitince bir kez daha yazılır; 'Kaydedildi.' yalnız son durumda (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], coz = [];
+    const D = canliDom(lang, { ek: (w, d) => { kayitSaati(w, d); w.__geri = () => new Promise(r => coz.push(r)); } });   // geri sözü elle çözülür
+    sonuc(D);
+    const yb = bul(D.panel, x => x.attrs.role === "radio"), dp = sinifli(D.panel, "avp-geri-durum")[0];
+    yb[3].click(); D.ilerlet();
+    assert.equal(D.geriler.length, 1, lang);
+    yb[4].click(); D.ilerlet();
+    assert.equal(D.geriler.length, 1, "süren istek bitmeden ikinci gitmez " + lang);
+    coz.shift()({}); await tik(); await tik();
+    assert.equal(dp.textContent, "", "ara sonuç duyurulmaz " + lang);
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, ""], "son durum yazıldı " + lang);
+    coz.shift()({}); await tik(); await tik();
+    assert.equal(dp.textContent, M.gbTamam, lang);
+  }
+});
+
+test("vpux210 GX3.2: kayıt hatası kit ck-durum--hata (role=alert) + kod + 'Yeniden dene'; odak çalınmaz; yeniden deneme başarılıysa kutu kalkar (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    let bozuk = true;
+    const D = canliDom(lang, { ek: (w, d) => { kayitSaati(w, d); w.__geri = () => (bozuk ? Promise.reject({ kod: "server", http: 500, metin: "x" }) : Promise.resolve({})); } });
+    sonuc(D);
+    bul(D.panel, x => x.attrs.role === "radio")[3].click();
+    const odak = D.odak;
+    D.ilerlet(); await tik(); await tik(); await tik();
+    const gb = sinifli(D.panel, "avp-geri")[0], k = sinifli(gb, "avp-geri-hata")[0];
+    assert.ok(k && k.className.includes("ck-durum") && k.className.includes("ck-durum--hata"), lang);
+    assert.equal(bul(k, x => x.attrs.role === "alert").length, 1, lang);
+    assert.equal(sinifli(k, "ck-durum__baslik")[0].textContent, M.gbHata);
+    assert.ok(/^(Kod|Code): VP-/.test(sinifli(k, "ck-durum__kod")[0].textContent) || sinifli(k, "ck-durum__kod")[0].textContent.startsWith(M.kod.replace("{k}", "")), "kod satırı " + lang);
+    assert.equal(D.odak, odak, "odak çalınmadı " + lang);
+    assert.equal(sinifli(gb, "avp-geri-durum")[0].textContent, "", "hata 'Kaydedildi' demez " + lang);
+    bozuk = false;
+    const yd = dugmeX(k, M.gbYeniden)[0];
+    assert.ok(yd.className.includes("btn-cizgi"), lang);
+    yd.click(); await tik(); await tik(); await tik();
+    assert.equal(sinifli(gb, "avp-geri-hata").length, 0, "kutu kalktı " + lang);
+    assert.equal(sinifli(gb, "avp-geri-durum")[0].textContent, M.gbTamam, lang);
+    assert.equal(D.geriler.length, 2, lang);
+  }
+});
+
+test("vpux210 GX3.3: revize onaylanınca gönderilmemiş puan/not bir kez yazılır (revizeden önce); kayıtlıysa ek istek yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], sira = [];
+    const D = canliDom(lang, { onay: () => true, ek: (w, d) => { kayitSaati(w, d); w.__sira = sira; } });
+    sonuc(D);
+    bul(D.panel, x => x.attrs.role === "radio")[1].click();   // 700 ms dolmadı
+    revNot(D.panel).value = "Kancayı hızlandır";
+    dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
+    assert.deepEqual(D.geriler, [["is-1", 2, ""]], "bekleyen puan yazıldı " + lang);
+    assert.deepEqual(sira, ["geri", "revize"], "önce geri bildirim, sonra revize " + lang);
+    assert.equal(D.zam.length, 0, "zamanlayıcı kalmadı " + lang);
+    const K = canliDom(lang, { onay: () => true, ek: kayitSaati });
+    sonuc(K);
+    bul(K.panel, x => x.attrs.role === "radio")[1].click(); K.ilerlet(); await tik(); await tik();
+    revNot(K.panel).value = "Kancayı hızlandır";
+    dugmeX(K.panel, M.revize)[0].click(); await tik(); await tik();
+    assert.equal(K.geriler.length, 1, "kayıtlı durum yeniden yazılmaz " + lang);
+    assert.equal(K.revize.length, 1, lang);
+  }
+});
+
+test("vpux210 GX3.5: revize sonucu gelince kit segment 'Sürüm 1 · Sürüm 2 (notunla)' kart başlığının altında; seçim kartı o sürümle kurar, odak seçili öğede, tek duyuru; tek sonuçta ve denetim taslağında segment yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true, ek: kayitSaati });
+    sonuc(D);
+    assert.equal(sinifli(D.panel, "avp-surum").length, 0, "tek sürümde segment yok " + lang);
+    revNot(D.panel).value = "Kancayı hızlandır";
+    dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
+    assert.equal(D.revize.length, 1, lang);
+    D.olay("son", { durum: "hazir", is_id: "is-2", sahneler: [], proje: { baslik: "Yeni kanca" }, puan: 9, esik: 8 });
+    const sg = sinifli(D.panel, "avp-surum")[0];
+    assert.ok(sg && sg.className.includes("ck-seg") && sg.attrs.role === "radiogroup" && sg.attrs["aria-label"] === M.surumGrup, lang);
+    const kutu = sinifli(D.panel, "avp-sonuc")[0];
+    assert.equal(kutu.children.indexOf(sg), kutu.children.indexOf(sinifli(kutu, "avp-sonuc-bas")[0]) + 1, "başlığın hemen altında " + lang);
+    let r = bul(sg, x => x.attrs.role === "radio");
+    assert.deepEqual(r.map(x => x.textContent), [M.surum.replace("{n}", "1"), M.surumNotlu.replace("{n}", "2")], lang);
+    assert.deepEqual(r.map(x => x.attrs["aria-checked"]), ["false", "true"], lang);
+    assert.ok(r.every(x => !/\bbtn\b/.test(x.className)), "kit segment öğesi (SMC .btn değil) " + lang);
+    assert.deepEqual(r.map(x => x.tabIndex), [-1, 0], "dolaşan tabindex " + lang);
+    // sürüm 2'de puan ver, sürüm 1'e geç, geri dön: puan yerinde
+    bul(D.panel, x => x.attrs.role === "radio" && /avp-yildiz/.test(x.className))[4].click();
+    r[0].click();
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, "Kahve mi çay mı", "sürüm 1 kartı " + lang);
+    r = bul(sinifli(D.panel, "avp-surum")[0], x => x.attrs.role === "radio");
+    assert.deepEqual(r.map(x => x.attrs["aria-checked"]), ["true", "false"], lang);
+    assert.equal(D.odak, r[0], "odak seçili sürümde " + lang);
+    await new Promise(z => setTimeout(z, 40));
+    const canli = bul(D.panel, x => x.attrs && x.attrs["aria-live"]).map(x => x.textContent).join("|");
+    assert.ok(canli.includes(M.surumGoster.replace("{n}", "1")), "tek duyuru " + lang + " " + canli);
+    assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, "tek kart " + lang);
+    const yer = sinifli(D.panel, "avp-sonuc")[0];
+    r[0].click();
+    assert.equal(sinifli(D.panel, "avp-sonuc")[0], yer, "aynı sürüme basış kartı yeniden kurmaz " + lang);
+    r[1].click();
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, "Yeni kanca", lang);
+    assert.equal(bul(D.panel, x => /avp-yildiz-dolu/.test(x.className)).length, 5, "sürüm 2'nin puanı bellekte " + lang);
+    // kit yolu: ok tuşları ck-secim olayıyla
+    const sg2 = sinifli(D.panel, "avp-surum")[0];
+    for (const fn of sg2._d["ck-secim"]) fn({ detail: { deger: "1" } });
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, "Kahve mi çay mı", "ck-secim ile seçim " + lang);
+    // denetim taslağı sürüm olmaz
+    const T = canliDom(lang, { onay: () => true });
+    sonuc(T);
+    revNot(T.panel).value = "Kancayı hızlandır";
+    dugmeX(T.panel, M.revize)[0].click(); await tik(); await tik();
+    T.olay("son", { durum: "taslak", taslak_neden: "denetim", is_id: "is-3", sahneler: [], denetim_kodlari: ["secenek_sayisi"] });
+    assert.equal(sinifli(T.panel, "avp-surum").length, 0, "denetim taslağında segment yok " + lang);
+  }
+});
+
+test("vpux210 GX3.5: revize beklemesinde 'Sürüm 1 hazır kalıyor' (önizleme açılmadıysa kare yok); form koşusunda yok; geçici hatada Yeniden başlat zinciri korur (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    let red = true;
+    const D = canliDom(lang, { revize: () => (red ? Promise.reject({ kod: "llm_busy", metin: "x" }) : new Promise(() => {})) });
+    sonuc(D);
+    revNot(D.panel).value = "Kancayı hızlandır";
+    dugmeX(D.panel, M.revize)[0].click();
+    const fg = sinifli(D.panel, "avp-onceki")[0];
+    assert.ok(fg && fg.tag === "figure", "bekleme ekranında önceki sürüm " + lang);
+    assert.equal(sinifli(fg, "avp-onceki-not")[0].textContent, M.surumKalir.replace("{n}", "1"), lang);
+    assert.equal(bul(fg, x => x.tag === "canvas").length, 0, "önizleme açılmadı: kare yok, cümle var " + lang);
+    await tik(); await tik();
+    red = false;
+    dugmeX(D.panel, M.yenidenBaslat)[0].click();
+    assert.equal(sinifli(D.panel, "avp-onceki").length, 1, "Yeniden başlat: kaynak korunur " + lang);
+    D.olay("son", { durum: "hazir", is_id: "is-2", sahneler: [], proje: { baslik: "Yeni kanca" }, puan: 9, esik: 8 });
+    assert.equal(sinifli(D.panel, "avp-surum").length, 1, "zincir kopmadı " + lang);
+    const F = canliDom(lang);
+    assert.equal(sinifli(F.panel, "avp-onceki").length, 0, "kaldığı yerden/form beklemesinde yok " + lang);
+  }
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes(".avp-onceki-tuval{flex:none;width:2.5rem;height:auto;aspect-ratio:9/16;border-radius:var(--ck-r);background:var(--sunken);opacity:.5}"), "soluk kare");
+  assert.ok(css.includes(".avp-revize-bolum>.st-acilir{border-top:0;padding-top:0}"), "çift çizgi yok");
+  assert.ok(css.includes('.ck-seg.avp-surum>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}'), "segmentte amber yok (tek amber İndir)");
+  assert.ok(css.includes(".avp-geri-alt>.avp-sayac{margin-inline-start:auto}"), "durum ve sayaç tek satır");
+});
+
+test("vpux210: önizleme açıldıysa revize beklemesindeki kare özgün tuvalden kopyalanır (ağ yok), aria-hidden", async () => {
+  const M = A.METIN.tr;
+  const D = canliDom("tr", { ek: (w, d) => { w.SmcAvSahne = { olustur: () => ({ ac: async () => {}, yukle: async () => {}, kare: async () => null, kapat() {} }) }; } });
+  D.olay("son", { durum: "hazir", is_id: "is-1", sahneler: [{ id: "s1", sure: 3, veri: {}, kod: "x" }], proje: { baslik: "Kahve" }, puan: 9, esik: 8 });
+  for (let i = 0; i < 6; i++) await tik();
+  revNot(D.panel).value = "Kancayı hızlandır";
+  dugmeX(D.panel, M.revize)[0].click();
+  const c = bul(sinifli(D.panel, "avp-onceki")[0], x => x.tag === "canvas")[0];
+  assert.ok(c && c.attrs["aria-hidden"] === "true", "kare var, süs");
+  assert.equal(c.className, "avp-onceki-tuval");
+});
+
+// ---------------------------------------------------------------- vpux210 inceleme ----------------------------------------------------------------
+/* inceleme 2: odağı izlemek için sahte document.activeElement (yalnız bu testlerde) + pagehide/visibilitychange yakalayıcı */
+const incOrtam = (w, D) => {
+  kayitSaati(w, D);
+  Object.defineProperty(w.document, "activeElement", { get: () => D.odak, configurable: true });
+  D.dinle = {};
+  w.addEventListener = (ad, fn) => { (D.dinle[ad] = D.dinle[ad] || []).push(fn); };
+  w.document.addEventListener = (ad, fn) => { (D.dinle["d:" + ad] = D.dinle["d:" + ad] || []).push(fn); };
+};
+const yildizlar = D => bul(D.panel, x => x.attrs.role === "radio" && /avp-yildiz/.test(x.className));
+const gbDurum = D => sinifli(D.panel, "avp-geri-durum")[0].textContent;
+
+test("vpux210 inceleme 1+4: sürüm numarası Projeler rozetiyle aynı (liste_surum + zincir); ücretsiz tekrar da zincirde, '(notunla)' yalnız revizede; dar ekranda segment sarılır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true, ek: kayitSaati });
+    sonuc(D, { liste_surum: 2 });   // Projeler'den "Sürüm 2" rozetli iş
+    revNot(D.panel).value = "Kancayı hızlandır";
+    dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
+    D.olay("son", { durum: "taslak", taslak_neden: "tur", deneme_hak: 1, is_id: "is-2", sahneler: [], proje: { baslik: "Yeni kanca" }, puan: 6, esik: 8 });
+    const ad = () => bul(sinifli(D.panel, "avp-surum")[0], x => x.attrs.role === "radio").map(x => x.textContent);
+    assert.deepEqual(ad(), [M.surum.replace("{n}", "2"), M.surumNotlu.replace("{n}", "3")], "Projeler numarasıyla sürer " + lang);
+    dugmeX(D.panel, M.tekrar)[0].click();   // taslakta ücretsiz tekrar
+    D.olay("son", { durum: "hazir", is_id: "is-3", sahneler: [], proje: { baslik: "Üçüncü" }, puan: 9, esik: 8 });
+    assert.deepEqual(ad(), [M.surum.replace("{n}", "2"), M.surumNotlu.replace("{n}", "3"), M.surum.replace("{n}", "4")], "tekrar zincirde, notsuz " + lang);
+    const r = bul(sinifli(D.panel, "avp-surum")[0], x => x.attrs.role === "radio");
+    r[0].click();
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, "Kahve mi çay mı", "üç sürümde de dönülür " + lang);
+    await new Promise(z => setTimeout(z, 40));
+    assert.ok(bul(D.panel, x => x.attrs && x.attrs["aria-live"]).map(x => x.textContent).join("|").includes(M.surumGoster.replace("{n}", "2")), lang);
+    // kaynak denetim taslağıysa tekrar sonucu öncülün zincirine bağlanır, numara denetimi de sayar
+    const T = canliDom(lang, { onay: () => true, ek: kayitSaati });
+    sonuc(T);
+    revNot(T.panel).value = "Kancayı hızlandır";
+    dugmeX(T.panel, M.revize)[0].click(); await tik(); await tik();
+    T.olay("son", { durum: "taslak", taslak_neden: "denetim", deneme_hak: 1, is_id: "is-d", sahneler: [], denetim_kodlari: ["secenek_sayisi"] });
+    dugmeX(T.panel, M.tekrar)[0].click();
+    T.olay("son", { durum: "hazir", is_id: "is-4", sahneler: [], proje: { baslik: "Dördüncü" }, puan: 9, esik: 8 });
+    assert.deepEqual(bul(sinifli(T.panel, "avp-surum")[0], x => x.attrs.role === "radio").map(x => x.textContent),
+      [M.surum.replace("{n}", "1"), M.surum.replace("{n}", "3")], "denetim taslağı segmentte yok, numarada sayılır " + lang);
+  }
+  assert.equal(A.METIN.en.surumNotlu, "Version {n} (with your note)");
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes('@media (max-width:560px){.ck-seg.avp-surum{display:flex;justify-self:stretch}.ck-seg.avp-surum>[role="radio"]{flex:1 1 auto}}'), "dar ekranda sarılır");
+  assert.equal(/avp-surum\{[^}]*grid-auto-columns/.test(css), false, "daralan 1fr sütun yok (yazı taşmaz)");
+  assert.equal(css.includes(".avp-geri-eylem"), false, "kullanılmayan kural kalktı");
+});
+
+test("vpux210 inceleme 2: 'Yeniden dene' istek bitene dek yerinde (aria-disabled + aria-busy); yine hata → odak yeni düğmede; başarı → odak 'Bu video nasıl?' başlığında, body'ye düşmez (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], coz = [];
+    const D = canliDom(lang, { ek: (w, d) => { incOrtam(w, d); w.__geri = () => new Promise((ok, red) => coz.push({ ok, red })); } });
+    sonuc(D);
+    yildizlar(D)[3].click(); D.ilerlet();
+    coz.shift().red({ kod: "server", http: 500, metin: "x" }); await tik(); await tik(); await tik();
+    let yd = dugmeX(sinifli(D.panel, "avp-geri-hata")[0], M.gbYeniden)[0];
+    yd.focus(); yd.click();
+    assert.equal(yd.attrs["aria-disabled"], "true", "istek sürerken pasif " + lang);
+    assert.equal(yd.attrs["aria-busy"], "true", lang);
+    assert.equal(sinifli(D.panel, "avp-geri-hata").length, 1, "kutu yerinde " + lang);
+    yd.click();
+    assert.equal(D.geriler.length, 2, "pasifken ikinci istek yok " + lang);
+    coz.shift().red({ kod: "server", http: 500, metin: "x" }); await tik(); await tik(); await tik();
+    const yd2 = dugmeX(sinifli(D.panel, "avp-geri-hata")[0], M.gbYeniden)[0];
+    assert.notEqual(yd2, yd, lang);
+    assert.equal(D.odak, yd2, "yine hata: odak yeni Yeniden dene'de " + lang);
+    assert.equal(yd2.attrs["aria-disabled"], undefined, lang);
+    yd2.click();
+    coz.shift().ok({}); await tik(); await tik(); await tik();
+    assert.equal(sinifli(D.panel, "avp-geri-hata").length, 0, lang);
+    const hb = sinifli(sinifli(D.panel, "avp-geri")[0], "avp-geri-baslik")[0];
+    assert.equal(D.odak, hb, "başarı: odak bölüm başlığında " + lang);
+    assert.equal(hb.tabIndex, -1, lang);
+    assert.equal(gbDurum(D), M.gbTamam, lang);
+    // odak kutuda değilse çalınmaz
+    const K = canliDom(lang, { ek: (w, d) => { incOrtam(w, d); let n = 0; w.__geri = () => (n++ ? Promise.resolve({}) : Promise.reject({ kod: "server", http: 500 })); } });
+    sonuc(K);
+    yildizlar(K)[1].click(); K.ilerlet(); await tik(); await tik(); await tik();
+    const ta = gbAlan(K); ta.focus();
+    dugmeX(sinifli(K.panel, "avp-geri-hata")[0], M.gbYeniden)[0].click(); await tik(); await tik(); await tik();
+    assert.equal(K.odak, ta, "odak başka yerdeyse yerinde kalır " + lang);
+  }
+});
+
+test("vpux210 inceleme 3: 'Notumu kullan' revize alanı boşsa kopyalar, doluysa yazılanın sonuna ekler, zaten içindeyse eklemez (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: kayitSaati });
+    sonuc(D);
+    yildizlar(D)[3].click();
+    yazT(gbAlan(D), "İkinci sahne uzun.");
+    const rt = revNot(D.panel), nk = dugmeX(D.panel, M.notumuKullan)[0];
+    nk.click();
+    assert.equal(rt.value, "İkinci sahne uzun.", "boş alana kopya " + lang);
+    yazT(rt, "Benim yazdığım uzun revize notu");
+    nk.click();
+    assert.equal(rt.value, "Benim yazdığım uzun revize notu. İkinci sahne uzun.", "yazılan silinmez, sona eklenir " + lang);
+    nk.click();
+    assert.equal(rt.value, "Benim yazdığım uzun revize notu. İkinci sahne uzun.", "ikinci basış tekrar eklemez " + lang);
+    yazT(rt, "Kancayı hızlandır!");
+    nk.click();
+    assert.equal(rt.value, "Kancayı hızlandır! İkinci sahne uzun.", "noktalamadan sonra boşlukla " + lang);
+  }
+});
+
+test("vpux210 inceleme 5+6: not 1–2 karakterken puan yine kaydedilir (son geçerli notla, sunucudaki not ezilmez) ve nedeni söylenir; puan ve not boşa çekilince istek yok, önceki kaydın durduğu söylenir (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: kayitSaati });
+    sonuc(D);
+    const yb = yildizlar(D);
+    yb[2].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 3, ""], lang);
+    const ta = gbAlan(D);
+    yazT(ta, "ok");
+    yb[4].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, ""], "puan gitti, kısa not gitmedi " + lang);
+    assert.equal(gbDurum(D), M.gbPuanKisa, lang);
+    yazT(ta, "Güzel olmuş"); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, "Güzel olmuş"], lang);
+    yazT(ta, "ok"); yb[3].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 4, "Güzel olmuş"], "son kaydedilen geçerli not korunur " + lang);
+    for (const fn of ta._d.blur) fn({});
+    assert.equal(sinifli(sinifli(D.panel, "avp-geri-not")[0], "alan-hata")[0].textContent, M.notKisaKayit, lang);
+    // inceleme 6
+    const K = canliDom(lang, { ek: kayitSaati });
+    sonuc(K);
+    const kb = yildizlar(K);
+    kb[2].click(); K.ilerlet(); await tik(); await tik();
+    assert.equal(K.geriler.length, 1, lang);
+    kb[2].click(); K.ilerlet(); await tik(); await tik();   // seçili yıldıza tekrar: 0
+    assert.equal(K.geriler.length, 1, "puan ve not boş: istek yok (sunucu 400) " + lang);
+    assert.equal(gbDurum(K), M.gbKalir, "önceki kayıt duruyor " + lang);
+  }
+});
+
+test("vpux210 inceleme 7: sekme gizlenince ya da sayfadan çıkarken bekleyen otomatik kayıt keepalive ile hemen gider; bekleyen yoksa istek yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const D = canliDom(lang, { ek: incOrtam });
+    sonuc(D);
+    assert.equal(D.dinle.pagehide.length, 1, "tek pagehide dinleyicisi " + lang);
+    yazT(gbAlan(D), "Son kare güzel");
+    assert.equal(D.zam.length, 1, lang);
+    D.w.document.visibilityState = "hidden";
+    for (const fn of D.dinle["d:visibilitychange"]) fn({});
+    assert.deepEqual(D.geriler, [["is-1", null, "Son kare güzel", { keepalive: true }]], "gizlenince gitti " + lang);
+    assert.equal(D.zam.length, 0, lang);
+    await tik(); await tik();
+    D.dinle.pagehide[0]({});
+    assert.equal(D.geriler.length, 1, "bekleyen yok: ikinci istek yok " + lang);
+    yildizlar(D)[4].click();
+    D.dinle.pagehide[0]({});
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, "Son kare güzel", { keepalive: true }], "sayfadan çıkarken gitti " + lang);
+  }
 });
