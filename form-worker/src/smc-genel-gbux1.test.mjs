@@ -27,8 +27,8 @@ for (const [p, dil, yuk] of SAYFA) {
     /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok; gbux2: ikinci role=status boş Sıradaki adım şeridi kabı (#gb-adim) */
     assert.equal((s.match(/role="status"/g) || []).length, 2);
     assert.equal((s.match(/<div class="gb-adim" id="gb-adim" role="status"><\/div>/g) || []).length, 1);
-    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f5"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="gb-olustur" id="olustur" aria-labelledby="gb-h-olustur">`),
-      "gb-iskelet.js eşzamanlı (defer/async yok) ve ızgaradan hemen önce");
+    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f7"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">`),
+      "gb-iskelet.js eşzamanlı (defer/async yok) ve şeritten hemen önce; gbux5: şeridin altında Başlarken");
     /* gbux4: Oluştur ızgarası şeritle kartlar arasında (smc-genel-gbux4) */
     assert.ok(s.includes('      </section>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'));
     assert.equal((s.match(/class="ck-gizli"(?! data-gb-pro)/g) || []).length, 1, "gbux4: Editör kutusundaki gizli ' · Pro’da var' eki ayrıca");
@@ -41,8 +41,8 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f26">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f45" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
@@ -292,7 +292,8 @@ test("gbux1 inceleme: iskelet satır sayısı — çizimde smc-gb-n yazılır, g
     vm.runInNewContext(GI, ctx); return oz; };
   assert.deepEqual(calis(null), {}, "ilk ziyaret: öznitelik yok (taslak 2, bağlantı 3)");
   assert.deepEqual(calis("5,3"), { "data-gb-t": "5", "data-gb-b": "3" });
-  assert.deepEqual(calis("0,9"), { "data-gb-t": "2", "data-gb-b": "4" }, "sınırlar: taslak en az 2, bağlantı en çok 4");
+  assert.deepEqual(calis("0,9"), { "data-gb-t": "0", "data-gb-b": "4" }, "sınırlar: bağlantı en çok 4; gbux5: taslak 0 kendi değeri (kompakt boş durum)");
+  assert.deepEqual(calis("1,9"), { "data-gb-t": "2", "data-gb-b": "4" }, "taslak 1 → en az 2");
   assert.deepEqual(calis(",2"), { "data-gb-b": "2" });
   assert.deepEqual(calis("x<y,z"), {}, "sayı olmayan değer yok sayılır");
   const tut = (() => { const ctx = { window: { get localStorage() { throw new Error("engelli"); } }, document: {}, String, parseInt, isNaN, Math }; vm.runInNewContext(GI, ctx); return true; })();

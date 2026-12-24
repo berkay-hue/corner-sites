@@ -24,15 +24,15 @@ const BOLUM = kes("function bolumYok(j)", "\n");
 for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]]) {
   test(`gbux2 HTML ${dil}: boş #gb-adim kabı (role=status) iskelet betiğinden sonra, ızgaradan önce; başlıkta tek birincil; güncel ?v`, () => {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f5"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="gb-olustur" id="olustur" aria-labelledby="gb-h-olustur">'),
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">'),
       "ayrılan yer ilk boyamada hazır olsun diye kap eşzamanlı ipucu betiğinden sonra");
     /* gbux4: Oluştur ızgarası şeritle kartlar arasında (smc-genel-gbux4) */
     assert.ok(h.includes('      </section>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'));
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f26">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f45" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }

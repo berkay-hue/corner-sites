@@ -6,7 +6,7 @@
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
 var EN={"AI Video projeleri":"AI Video projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
-"Henüz taslak yok.":"No drafts yet.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
+"Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
 "Bağlantılar ya da Panel sayfasında bu hesabın bağlantısını kaldır.":"Remove this account’s connection on the Connections or Panel page.",
@@ -1030,10 +1030,13 @@ var GB_N='smc-gb-n';
    gb-iskelet.js o an geçtiyse ızgarayı ilk boyamada gizler: deneme cihazdan uzaktayken bittiyse dönüşte kartlar kaymaz), beşinci alan kapalı
    görülen kutular ("a" AI Video, "e" Editör). gbux4 inceleme: altıncı alan ipucunun sahibi (smc-yerel-sahip ile aynı kimlik, yalnız [\w-]);
    gb-iskelet.js 4. ve 5. alanı yalnız sahip bu cihazın sahip etiketiyle aynıysa kullanır (paylaşılan cihazda önceki hesabın ipucu geçmez),
-   sahip değişince eski alanlar silinir (sahipsiz eski değer gbux2'den kalmadır, korunur). Sondaki boş alanlar yazılmaz ("2,2", "2,2,,0", "2,2,,,ae") */
+   sahip değişince eski alanlar silinir (sahipsiz eski değer gbux2'den kalmadır, korunur). Sondaki boş alanlar yazılmaz ("2,2", "2,2,,0", "2,2,,,ae").
+   gbux5: yedinci alan Başlarken listesinin ipucu ("1" son açılışta görünüyordu, "0" görünmüyordu; gb-iskelet.js → html[data-gb-basla]).
+   Sahip değişince Başlarken bayrağı (smc-gb-basla, yalnız "1") da silinir: paylaşılan cihazda önceki hesabın "Gizle"si sonrakine geçmez
+   (smc-gb-n çıkışta silinmez, sahip etiketi smc-yerel-sahip silinir; ayrımı bu alan yapar). */
 function gbSahip(x){return String(x==null?'':x).replace(/[^\w-]/g,'').slice(0,64)}
 function gbNYaz(i,n){if(ORNEK)return;var s=depo('l'),v=[],sh=gbSahip(SAHIP_ID);try{v=String((s&&s.getItem(GB_N))||'').split(',')}catch(e){}
-  v=[v[0]||'',v[1]||'',v[2]||'',v[3]||'',v[4]||'',v[5]||''];if(sh){if(v[5]&&v[5]!==sh)v=['','','','','',''];v[5]=sh}v[i]=String(n);
+  v=[v[0]||'',v[1]||'',v[2]||'',v[3]||'',v[4]||'',v[5]||'',v[6]||''];if(sh){if(v[5]&&v[5]!==sh){v=['','','','','','',''];try{if(s)s.removeItem('smc-gb-basla')}catch(e){}}v[5]=sh}v[i]=String(n);
   while(v.length>2&&!v[v.length-1])v.length--;
   try{if(s)s.setItem(GB_N,v.join(','))}catch(e){}}
 /* deneme sürüyorsa bitiş anı (ms), değilse boş — 4. alan */
@@ -1046,7 +1049,7 @@ function gbDenemeKullanici(u){if(!u||typeof u!=='object'||typeof u.plan!=='strin
 function gbKod(j){if(j._s===0)return hataKodu('network').metin;var e=typeof j.error==='string'?j.error:'';
   return e?hataKodu(e,j._s).metin:t('Kod: {k}',{k:String(j._s)})}
 function gbDuyur(m){var s=$('#gb-durum');if(!s)return;s.textContent='';if(m)zaman(function(){s.textContent=m},60)}
-function gbBitti(ad,cumle,b){GB_DURUM[ad]=cumle||'ok';
+function gbBitti(ad,cumle,b){GB_DURUM[ad]=cumle||'ok';gbHazir();
   if(b){var k=$(GB_KART[ad]),h=k&&k.closest('.gb-kart');h=h&&$('.ck-kart__baslik',h);
     if(cumle){var nb=k&&$('.ck-uyari button',k);if(nb)nb.focus();gbDuyur(t(cumle))}
     else{if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:GB_KB})}gbDuyur('')}return}
@@ -1054,7 +1057,7 @@ function gbBitti(ad,cumle,b){GB_DURUM[ad]=cumle||'ok';
 /* gbux1: kart içi kısmi hata — kit ck-uyari--uyari (role=status, alert değil): var olan cümle, ağda tek "Bağlantını kontrol edip yeniden dene.",
    ck-durum__kod (hataKodu; 2xx'te kod satırı yok) ve yalnız o kartın isteğini yineleyen btn-cizgi "Yeniden dene" */
 var GB_UYARI_IKON=[['path',{d:'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'}]];
-function gbKartHata(ad,cumle,j,yinele,b){var k=$(GB_KART[ad]);if(!k)return;kartBitir(k);
+function gbKartHata(ad,cumle,j,yinele,b){var k=$(GB_KART[ad]);if(!k)return;kartBitir(k);gbBosIsaret(k.closest('.gb-kart'),false);
   var u=el('div','ck-uyari ck-uyari--uyari gb-uyari',null,{role:'status'}),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_UYARI_IKON);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',t(cumle)));
   if(j._s===0)g.appendChild(el('p','ck-uyari__metin',t('Bağlantını kontrol edip yeniden dene.')));
@@ -1100,9 +1103,9 @@ function gbAracKur(){if(SAYFA!=='genel'||!$('#olustur'))return;var ss=depo('s'),
 function gbOlustur(gizli,r){var s=$('#olustur');if(!s)return false;var ae=document.activeElement,od=!!(gizli&&!s.hidden&&ae&&s.contains(ae));
   s.hidden=!!gizli;document.documentElement.removeAttribute('data-gb-olustur');gbNYaz(3,gizli?'0':gbDenemeSon(r));return od}
 function genelYukle(){
-  GB_DURUM={};gbAdimBasla();
-  if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');gbTaslakCiz();gbBagCiz();gbBitti('taslak');gbBitti('bag');gbAdimVeri('t',1);gbAdimVeri('b',1);radarKart();return}
-  ekran('ana');gbTaslakYukle();gbBagYukle();radarKart();
+  GB_DURUM={};GB_BS={b0:!!$('#gb-basla')&&gbBaslaBayrak()};gbBaslaKur();gbAdimBasla();
+  if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');gbTaslakCiz();gbBagCiz();gbBitti('taslak');gbBitti('bag');gbAdimVeri('t',1);gbAdimVeri('b',1);radarKart();gbSesYukle();return}
+  ekran('ana');gbTaslakYukle();gbBagYukle();radarKart();gbSesYukle();
 }
 function gbTaslakYukle(b,bitir){
   taslakGetir(false).then(function(j){if(bitir)bitir();var o=b?1:0;
@@ -1124,8 +1127,9 @@ function gbBagYukle(b,bitir){
 function gbTaslakCiz(){
   var k=kartBitir($('#gb-taslak')),son=liste.slice(0,5);gbNYaz(0,son.length);
   /* gbux4 (HZ-1.2): boş kartta "İlk içeriğini oluştur" yok — araçlar hemen üstteki Oluştur ızgarasında; ızgara gizliyse (deneme bitti) tek yol
-     şeritteki "Planları gör" (gbux4 inceleme: hakkı olmayan forma götüren düğme de çizilmez) */
-  if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));k.appendChild(bs)}
+     şeritteki "Planları gör" (gbux4 inceleme: hakkı olmayan forma götüren düğme de çizilmez).
+     gbux5: iç gri kutu yok; çerçevesiz kompakt ck-durum (neden boş + ne olur), eylemsiz. Kart [data-gb-bos]: Başlarken görünürken çizilmez */
+  if(!son.length)gbBos(k,'Henüz taslak yok.','Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.')
   else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
     /* gbux1 inceleme: başlık tek satırda kısalır (smc-hesap.css), tam metin title'da; erişilebilir ad zaten tam metin */
     if(x.konu)a.setAttribute('title',x.konu);
@@ -1133,8 +1137,9 @@ function gbTaslakCiz(){
     li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
   /* gbux2: taslak kartı artık .mod--ana üst çizgisi almaz (birincil yer başlık ya da Sıradaki adım şeridi).
      onay 09.12 (madde 8): başlıkta Yeni içerik oluştur (.gb-yeni) varsa birincil odur; Tümünü gör ikincil bağlantı kalır */
-  var gk=k.closest('.gb-kart');
-  var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
+  var gk=k.closest('.gb-kart');gbBosIsaret(gk,!son.length);
+  /* gbux5 (Y6): taslak yokken "Tümünü gör" gizli — boş geçmişe götürmez (geçmiş de aynı 3 günlük taslakları gösterir) */
+  var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){tg.hidden=!son.length;if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
 }
 function gbBagCiz(){
   var bk=kartBitir($('#gb-bag')),bu=el('ul','gb-liste');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
@@ -1143,7 +1148,7 @@ function gbBagCiz(){
     var sag=el('span','gb-alt'),hd=yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':'');if(b.s!=='yok')sag.appendChild(el('span',r[0],t(r[1])));
     if(b.s==='yok')sag.appendChild(el('a','bag',t('Bağla'),{href:hd,'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
     else if(b.s==='yenile')sag.appendChild(el('a','bag',t('Yeniden yetkilendir'),{href:hd,'aria-label':BAGAD[p]+': '+t('Yeniden yetkilendir')}));
-    li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu);
+    li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu);gbBosIsaret(bk.closest('.gb-kart'),!gbBagVar());
 }
 /* gbux2 (24.12): Sıradaki adım şeridi — başlığın altında tek ck-uyari--uyari, içinde sayfanın tek birincili (data-birincil). Öncelik yalnız
    eldeki veriyle (YOL §2.2): 1) hak yok (#hak[data-hak="0"]; başlık haptaki metnin aynısı, eylem var olan "Planları gör"), 2) bağlantı yetkisi
@@ -1181,7 +1186,7 @@ function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#
     if(x){var hr=studyoHref(x),konu=x.konu||t('Başlıksız taslak');
       return {tur:'sil',baslik:bs,metin:konu,eylem:hr?t('Stüdyo’da aç'):t('İçerik geçmişi'),aria:hr?t('Stüdyo’da aç: {k}',{k:konu}):'',href:hr||yol('gecmis')}}}
   return null}
-function gbAdim(){var g=GB_ADIM;if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-adim'))return;gbAdimCiz(gbAdimSec())}
+function gbAdim(){var g=GB_ADIM;gbBasla();if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-adim'))return;gbAdimCiz(gbAdimSec())}
 /* gbux2 inceleme: ipucu türü yazılır ("1" tek satır, "2" konu satırlı) — ayrılan yer şerit boyunda. İpucu varken (gb-iskelet.js düğmeyi ilk
    boyamada .btn-cizgi yapar) ve hak henüz kesin değilken şerit yoksa beklenir: düğme amber↔çizgi yanıp sönmez, ayrılan yer durur. Hak kesinleşip
    koşul yoksa kökteki data-gb-adim kalkar (bayat ipucu kalıcı boşluk bırakmaz). Yeniden çizimde odak şeritteyse yeni birincile geçer. */
@@ -1189,7 +1194,7 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
   if(!a&&!kesin&&!k.firstChild&&r.hasAttribute('data-gb-adim'))return;
   var odO=kesin&&gbOlustur(!!(g0.h&&a&&a.tur==='hak'&&g0.r&&g0.r.trial_ended===true),g0.h?g0.r:null);
   gbNYaz(2,a?(a.metin?2:1):'');
-  if(y){y.classList.toggle('btn-ana',!a);y.classList.toggle('btn-cizgi',!!a);if(a)y.removeAttribute('data-birincil');else y.setAttribute('data-birincil','')}
+  GB_SERIT=!!a;gbBirincil();
   if(!a)r.removeAttribute('data-gb-adim');
   var key=a?[a.tur,a.baslik,a.metin||'',a.href].join('\n'):'';if(key===GB_ADIM_K){if(odO){var x0=$('a[data-birincil]',k)||y;if(x0)x0.focus()}return}GB_ADIM_K=key;
   var ae=document.activeElement,od=odO||!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
@@ -1199,18 +1204,90 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
   if(a.metin){var m=el('p','ck-uyari__metin',a.metin,{title:a.metin});g.appendChild(m)}
   var ey=el('div','ck-uyari__eylem'),l=el('a','btn btn-ana',a.eylem,{href:a.href,'data-birincil':''});if(a.aria)l.setAttribute('aria-label',a.aria);ey.appendChild(l);
   u.appendChild(ik);u.appendChild(g);u.appendChild(ey);k.appendChild(u);if(od)l.focus()}
+/* gbux5 (24.12): İlk kullanım — "Başlarken" listesi (#gb-basla, statik HTML: dört adım, yollar ve adlar; YOL §1 gbux5). Var olan uçlarla:
+   marka sesi GET /app/voice (öteki üç istekle aynı dalgada; smc-ses.js hesapDolu kuralı: sektör, ton, örnek ya da yasak kelimeden biri dolu),
+   bağlantı /app/connections (bağlı ya da yetkisi düşmüş hesap bağlı sayılır), ilk içerik taslak > 0 ya da hak yanıtında bu ay kullanım > 0
+   (smcHak.son.month.*.used; yalnız okuma, hak metni yazılmaz), rakip /app/radar?ozet=1 firma > 0 (bölüm yoksa ya da plan sınırı 0 ise adım yok).
+   YENİ-Z: liste taslak sayısına bağlı değil (taslaklar 3 gün saklanır); yalnız (marka sesi yok ya da hiç bağlı hesap yok) ve smc-gb-basla
+   bayrağı yokken gerekir. Deneme bittiyse (/auth/me ya da hak yanıtı trial_ended) çizilmez. Bilinmeyen (ses ucu hata) "yok" sayılmaz.
+   Kayma yok: liste yalnız ilk boyamada yeri ayrılmışsa (gb-iskelet.js ipucu → html[data-gb-basla="1"]; yeni hesapta kurulumdan gelen deneme
+   ipucu yeter) bu açılışta görünür. Ayrılmamışsa ve gerekiyorsa bu açılışta çizilmez, ipucu yazılır, sonraki açılışta ilk boyamada yerinde
+   gelir (ölçüm: geç gelen liste 1280'de ızgarayı ve kartları ~330 px itiyordu, CLS 0,23). Yer ayrılmışken gerek kalmadıysa (adımlar başka
+   sayfada tamamlandı) liste bu açılış boyunca "Tamam"larla kalır, sonraki açılışta çıkmaz. Hemen kapanan tek yollar: "Gizle" (kullanıcı
+   eylemi) ve deneme bitti.
+   Bayrak 4/4 tamam olunca ya da "Gizle" ile yazılır (yalnız "1"; hesap değişince gbNYaz siler). Görünürlük html[data-gb-basla="1"]
+   (smc-hesap.css: kart, boş-hesap giriş cümlesi, boş kartlar gizli); karar smc-gb-n 7. alanına ipucu olarak yazılır (gb-iskelet.js).
+   Tek amber (YOL §2.1): şerit > ilk eksik adım > başlıktaki "Yeni içerik oluştur" (gbBirincil). */
+var GB_BASLA='smc-gb-basla',GB_BS={},GB_SERIT=false,GB_BASLA_KUR=false;
+function gbBaslaBayrak(){var s=depo('l');try{return !!(s&&s.getItem(GB_BASLA))}catch(e){return false}}
+function gbBaslaBayrakYaz(){if(ORNEK)return;var s=depo('l');try{if(s)s.setItem(GB_BASLA,'1')}catch(e){}}
+function gbBaslaBayrakSil(){var s=depo('l');try{if(s)s.removeItem(GB_BASLA)}catch(e){}}
+function gbSesDolu(v){return !!(v&&typeof v==='object'&&(v.sector||(Array.isArray(v.tones)&&v.tones.length)||(Array.isArray(v.samples)&&v.samples.length)||(Array.isArray(v.banned)&&v.banned.length)))}
+function gbBagVar(){return bagP.some(function(p){var s=(bag[p]||{}).s;return s==='bagli'||s==='yenile'})}
+function gbKullanim(r){var m=r&&r.month;if(!m||typeof m!=='object')return false;for(var x in m){var a=m[x];if(a&&typeof a.used==='number'&&a.used>0)return true}return false}
+function gbDenemeBitti(){var r=GB_ADIM.r;return !!(KULLANICI&&KULLANICI.trial_ended===true)||!!(GB_ADIM.h&&r&&r.trial_ended===true)}
+function gbSesYukle(){if(!$('#gb-basla'))return;
+  if(ORNEK){GB_BS.sk=1;GB_BS.ses=true;gbBasla();return}
+  istek('/app/voice','GET').then(function(j){if(j._s===401){oturumBitti();return}
+    GB_BS.sk=1;GB_BS.ses=j._s===200&&j&&typeof j==='object'?gbSesDolu('voice' in j?j.voice:j):null;gbBasla()})}
+/* boş kart işareti (data-gb-bos): Başlarken görünürken smc-hesap.css çizmez; görünmüyorken kart kendi boş durumunu gösterir */
+function gbBosIsaret(gk,bos){if(!gk)return;if(bos)gk.setAttribute('data-gb-bos','');else gk.removeAttribute('data-gb-bos')}
+function gbBos(k,bas,metin,eylem){var d=el('div','ck-durum gb-bos');d.appendChild(el('p','ck-durum__baslik',t(bas)));d.appendChild(el('p','ck-durum__metin',t(metin)));
+  if(eylem){var e=el('div','ck-durum__eylem');e.appendChild(eylem);d.appendChild(e)}k.appendChild(d)}
+/* üç kart da çizildi: Başlarken kipinde kartlar birlikte açılır (tek tek açılsalar iki sütunlu ızgarada yer değiştirirlerdi) */
+function gbHazir(){for(var x in GB_KART)if(!GB_DURUM[x])return;var z=$('.gb-izgara');if(z)z.setAttribute('data-gb-hazir','')}
+/* tek amber: şerit varsa onun düğmesi; yoksa Başlarken görünürken ilk eksik adım; o da yoksa başlıktaki "Yeni içerik oluştur" */
+function gbBaslaAcik(){return !!$('#gb-basla')&&document.documentElement.getAttribute('data-gb-basla')==='1'}
+function gbBirincil(){var y=$('.gb-yeni'),bs=gbBaslaAcik(),a=bs&&$('#gb-basla .gb-basla-adim[data-durum="sira"] .gb-basla-git');
+  if(!a){var kb=$('#gb-basla'),o=kb&&kb.querySelector('.gb-basla-git[data-birincil]');if(o){o.removeAttribute('data-birincil');o.classList.remove('btn-ana');o.classList.add('btn-cizgi')}}
+  if(a){a.classList.toggle('btn-ana',!GB_SERIT);a.classList.toggle('btn-cizgi',GB_SERIT);if(GB_SERIT)a.removeAttribute('data-birincil');else a.setAttribute('data-birincil','')}
+  /* liste görünür ama karar gelmedi (satır durumu yok): ilk boyamadaki gibi çizgi kalır, amber yanıp sönmez; 4/4 tamamsa başlık düğmesi geri alır */
+  if(y){var bek=bs&&!$('#gb-basla[data-gb-hazir]'),ana=!GB_SERIT&&!a&&!bek;y.classList.toggle('btn-ana',ana);y.classList.toggle('btn-cizgi',!ana);if(ana)y.setAttribute('data-birincil','');else y.removeAttribute('data-birincil')}}
+function gbBaslaKur(){var b=$('#gb-basla-gizle');if(!b||GB_BASLA_KUR)return;GB_BASLA_KUR=true;
+  b.addEventListener('click',function(){gbBaslaBayrakYaz();gbNYaz(6,'0');gbBaslaGoster(false);gbBaslaGeriAl()})}
+/* gbux5 inceleme: "Gizle" tek dokunuşla kalıcıydı — kit geri al toast'u (eylemli, kendiliğinden kapanmaz; STANDART "geri alınabilir işlem").
+   Bayrak hemen yazılır (kullanıcı sayfadan çıkarsa da gizli kalır); "Geri al" bayrağı siler, ipucunu "1" yapar, listeyi açar, odak Gizle'ye döner */
+function gbBaslaGeriAl(){var C=typeof window==='object'&&window.ck;if(!C||typeof C.toast!=='function')return;
+  C.toast({metin:t('Başlarken listesi gizlendi.'),tur:'bilgi',eylem:t('Geri al'),odakGeri:$('#gb-adim a[data-birincil]')||$('.gb-yeni')||undefined,
+    eylemFn:function(){if(gbDenemeBitti())return;gbBaslaBayrakSil();gbNYaz(6,'1');gbBaslaGoster(true);var g=$('#gb-basla-gizle');if(g)g.focus()}})}
+/* yalnız kapatır (açma ilk boyamada gb-iskelet.js'te); odak içindeyse sayfanın birincil eylemine geçer (BODY'ye düşmez) */
+function gbBaslaGoster(on){var r=document.documentElement,k=$('#gb-basla'),ae=document.activeElement,ic=!!(k&&ae&&k.contains(ae));
+  if(on)r.setAttribute('data-gb-basla','1');else r.removeAttribute('data-gb-basla');gbBirincil();
+  if(!on&&ic){var x=$('#gb-adim a[data-birincil]')||$('.gb-yeni');if(x)x.focus()}}
+function gbBasla(){var k=$('#gb-basla');if(!k)return;var g=GB_ADIM,s=GB_BS,acik=gbBaslaAcik();
+  /* gbux5 inceleme: bilinmeyen (ses ya da bağlantı ucu hata verdi / henüz gelmedi) null — satır nötr (rozet ve birincil yok), birincil sonraki eksik adıma geçer */
+  var a={ses:s.ses===true?true:s.ses===false?false:null,bag:g.b===1?gbBagVar():null,icerik:(g.t===1&&liste.length>0)||(!!g.h&&gbKullanim(g.r)),radar:s.rf===true};
+  if(a.ses&&a.bag&&a.icerik&&(a.radar||s.ry===true))gbBaslaBayrakYaz();
+  if(s.b0||gbDenemeBitti()){gbNYaz(6,'0');if(acik)gbBaslaGoster(false);return}
+  var tam=s.sk&&g.b;if(tam)gbNYaz(6,s.ses===false||(g.b===1&&!gbBagVar())?'1':'0');
+  if(acik&&(tam||g.son)){gbBaslaCiz(a);gbBirincil()}}
+/* satır durumu: tamam (ck-rozet--ok) · sira (ilk eksik adım, düğme) · bekliyor (satırın tamamı bağlantı) — satır boyu aynı, kart boyu değişmez */
+function gbBaslaCiz(a){var k=$('#gb-basla'),ilk=null,n=0,top=0,ae=document.activeElement,od=!!(ae&&k.contains(ae));
+  $$('.gb-basla-adim',k).forEach(function(li){var ad=li.getAttribute('data-adim'),yok=ad==='radar'&&GB_BS.ry===true;li.hidden=yok;if(yok)return;top++;
+    var d=a[ad]===true?'tamam':ilk||a[ad]==null?'bekliyor':'sira';if(d==='sira')ilk=li;if(a[ad]===true)n++;li.setAttribute('data-durum',d);
+    var nm=$('.gb-basla-ad',li);if(nm){if(d==='tamam')nm.removeAttribute('aria-hidden');else nm.setAttribute('aria-hidden','true')}
+    var l=$('.gb-basla-git',li);if(l&&d!=='sira'){l.classList.remove('btn','btn-ana','btn-cizgi');l.removeAttribute('data-birincil')}else if(l)l.classList.add('btn')});
+  var say=$('#gb-basla-say'),cb=$('#gb-basla-cubuk');if(say)say.textContent=t('{n}/{t} tamam',{n:n,t:top});
+  if(cb){cb.setAttribute('max',String(top));cb.setAttribute('value',String(n))}
+  /* gbux5 inceleme: 4/4 tamamsa giriş cümlesi dolu-hesap biçimine döner (smc-hesap.css #gb-basla[data-gb-tam]) */
+  k.setAttribute('data-gb-hazir','');if(top&&n===top)k.setAttribute('data-gb-tam','');else k.removeAttribute('data-gb-tam');
+  /* odaktaki adım tamamlandıysa (bağlantısı kalktı) odak sıradaki adımın düğmesine */
+  if(od&&!k.contains(document.activeElement)||od&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-durum="tamam"]')){var x=ilk&&$('.gb-basla-git',ilk);if(x)x.focus()}}
 /* Faz 13/14: GET /app/radar?ozet=1 → "Son 7 gün" toplamı + en çok 3 takip edilen firma (Faz 14: ozet.firmalar = takipler); 404/503 (bölüm yok) → kart gizli; ÖRNEK ağsız.
    gbux1: taslak ve bağlantı istekleriyle aynı dalgada başlar; hata kart içi uyarıdır (Yeniden dene yalnız bu ucu yineler) */
 function radarOrnek(){return {_s:200,ok:true,limits:{max:5,used:2,plan:'pro',plan_required:null},ozet:{firma:2,yeni7:3,firmalar:[{id:1,ad:'Örnek Ajans',yeni7:3,son_tarama:Date.now()-2*36e5,son_hata:''},{id:2,ad:'Kuzey Dijital',yeni7:0,son_tarama:Date.now()-5*36e5,son_hata:'bos'}]}}}
 function radarKart(b,bitir){if(!$('#gb-radar')){gbBitti('radar');return}
   var p=ORNEK?Promise.resolve(radarOrnek()):istek('/app/radar?ozet=1','GET');
   p.then(function(j){if(bitir)bitir();var k=$('#gb-radar');if(!k)return;var gk=k.closest('.gb-kart')||k;
-    if(bolumYok(j)){kartBitir(k);gk.hidden=true;gbBitti('radar',null,b);return}
+    if(bolumYok(j)){kartBitir(k);gk.hidden=true;GB_BS.ry=true;GB_BS.rk=1;gbBitti('radar',null,b);gbBasla();return}
     if(j._s===401){oturumBitti();return}
-    var o=j._s===200&&j.ozet;if(!o||typeof o!=='object'){gbKartHata('radar','Rakip durumu alınamadı.',j,radarKart,b);return}
+    var o=j._s===200&&j.ozet;if(!o||typeof o!=='object'){GB_BS.rk=1;GB_BS.rf=null;gbKartHata('radar','Rakip durumu alınamadı.',j,radarKart,b);gbBasla();return}
     kartBitir(k);
-    var sufx=ORNEK&&MOCKHOST?'#ornek':'';
-    if(!(o.firma>0)){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz takip edilen firma yok.')));bs.appendChild(el('a','btn btn-cizgi',t('Firma ekle'),{href:yol('radar')+sufx}));k.appendChild(bs);gbBitti('radar',null,b);return}
+    var sufx=ORNEK&&MOCKHOST?'#ornek':'',lm=j.limits&&typeof j.limits==='object'?j.limits:{},kapali=lm.max===0&&lm.sinirsiz!==true;
+    GB_BS.rk=1;GB_BS.rf=o.firma>0;GB_BS.ry=kapali&&!(o.firma>0);gbBosIsaret(gk,!(o.firma>0));
+    /* gbux5: çerçevesiz kompakt boş durum; "Firma ekle" yalnız firma eklenebiliyorsa (Y5: deneme bitmişse radar yazma kapalı; plan sınırı 0) */
+    if(!(o.firma>0)){gbBos(k,'Henüz takip edilen firma yok.','Firma ekleyince rakiplerinin yeni içerikleri burada görünür.',kapali||gbDenemeBitti()?null:el('a','btn btn-cizgi',t('Firma ekle'),{href:yol('radar')+sufx}));gbBitti('radar',null,b);gbBasla();return}
+    gbBasla();
     var n=Math.max(0,o.yeni7|0);
     k.appendChild(el('p','ince',t('Son 7 gün')+': '+(n===0?t('Yeni içerik yok'):n===1?t('1 yeni içerik'):t('{n} yeni içerik',{n:n}))));
     var fl=Array.isArray(o.firmalar)?o.firmalar.slice().sort(function(a,b){return (b.yeni7|0)-(a.yeni7|0)}).slice(0,3):[];
