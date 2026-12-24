@@ -64,7 +64,7 @@ a:hover{color:var(--ink)}
 .st-hak[data-hak="0"]::before{background:var(--danger)}
 .st-hak[data-hak="?"]::before{background:var(--ink3)}
 #hak-yazi{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.st-balon{position:absolute;right:0;top:calc(100% + var(--s2));z-index:var(--ck-z-bildirim);width:max-content;max-width:var(--s-px280);padding:var(--s2) var(--s2b);border-radius:var(--r-m);background:var(--ters-bg);color:var(--ters-ink);font:var(--t-12);box-shadow:var(--yuk-2);opacity:0;visibility:hidden;transform:translateY(-2px);transition:opacity var(--sure-hizli) var(--egri),transform var(--sure-hizli) var(--egri),visibility 0s linear var(--sure-hizli)}
+.st-balon{position:absolute;inset-inline-end:0;top:calc(100% + var(--s2));z-index:var(--ck-z-bildirim);width:max-content;max-width:min(var(--s-px280),calc(100vw - 2 * var(--g2)));padding:var(--s2) var(--s2b);border-radius:var(--r-m);background:var(--ters-bg);color:var(--ters-ink);font:var(--t-12);box-shadow:var(--yuk-2);opacity:0;visibility:hidden;transform:translateY(-2px);transition:opacity var(--sure-hizli) var(--egri),transform var(--sure-hizli) var(--egri),visibility 0s linear var(--sure-hizli)}
 .st-hak-k:hover .st-balon,.st-hak:focus-visible+.st-balon,.st-hak-k.acik .st-balon{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 /* Faz 6 (WCAG 1.4.13): hak-cip.js Esc ile fare/odak balonunu gizler (tıkla-aç .acik hariç) */
 .st-hak-k.balon-kapali:not(.acik) .st-balon{opacity:0;visibility:hidden;transition:none}
@@ -236,7 +236,8 @@ html:root .st-link[data-ipucu][data-ipucu-kapali]::after{content:none;display:no
 @media (max-width:520px){
   /* balon üst çubuğa bağlanır (yapışkan .st-ust kapsayıcı): örnek bandı ya da çerez bandı çubuğu kaydırsa da başlığın altında kalır, odaklı denetimi örtmez (WCAG 2.4.11) */
   .st-hak-k{position:static}
-  .st-balon{position:absolute;left:var(--g2);right:var(--g2);top:calc(100% + var(--s2));width:auto;max-width:none}
+  /* gbux10: balon hapın bitiş kenarına (inset-inline-end) hizalı, içeriği kadar geniş, ekrana sığar */
+  .st-balon{position:absolute;inset-inline:auto var(--g2);top:calc(100% + var(--s2));width:max-content;max-width:calc(100% - 2 * var(--g2))}
 }
 /* ≤480: sayfa adına yer aç — denetimler 44 px dokunma alanını korur, aralarındaki boşluk kalkar */
 @media (max-width:480px){
@@ -971,7 +972,8 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 /* Faz 12 (A7): #toast kit .ck-toast-bolge ile aynı alt pay; ≤560 alt çubuk + 8 + çerez + güvenli alan */
 @media (max-width:560px){.st-toast{bottom:calc(var(--ck-alt-bar) + var(--ck-s8) + var(--cerez-h,0px) + env(safe-area-inset-bottom,0px))}}
 @media (forced-colors:active){
-  .not,.st-toast{border:1px solid CanvasText}
+  /* gbux10: hak balonu kartların üstüne binince (alt/yan yer) zorunlu renklerde kenarıyla ayrışır */
+  .not,.st-toast,.st-balon{border:1px solid CanvasText}
   .st-link[aria-current="page"]{outline:2px solid CanvasText;outline-offset:-2px}
   /* L11 N4/C1-5: seçili çip/segment (bölmeli ray, .st-bolum, ≥5 hap) sistem vurgusu; seçilmemiş seçenek düğme kenarıyla ayrışır.
      Dosya sonunda: yukarıdaki .cip input:checked+label zemini (--segment-secili → Canvas) önceki forced kuralını eziyordu. */
@@ -1050,7 +1052,9 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 /* A3: hak hapı metni kırpılmaz — taşarsa iki satıra iner (metin aralığı +%12/+%35 dahil); hap genişliği sınırlı */
 #hak-yazi{overflow:visible;padding-block:var(--s0);text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:var(--ck-lh-12);text-wrap:balance}
 @media (min-width:561px){.st-hak{max-width:min(var(--s-px260),100%)}}
-@media (max-width:560px){.st-hak{max-width:46vw}}
+/* gbux10: ≤560 üst çubuğun ortası boş (ray düğmesi ≤860'ta gizli); hap 46vw ile EN ve deneme metninde gereksiz yere iki satıra iniyordu.
+   Sınır kapsayıcının kalan yeri: 390'da tek satır; yer kalmazsa (≤340, metin aralığı) A3 kuralıyla iki satıra iner, kırpılmaz */
+@media (max-width:560px){.st-hak{max-width:100%}}
 
 /* A4: ses, teklif ve stok diyaloğu ≤560 alt levha (≤520 tam ekran kuralını ve ses-dlg genişliğini ezer); büyütme tam ekran kalır */
 @media (max-width:560px){
@@ -1147,6 +1151,14 @@ body[data-li-kopru][data-studyo=gorsel] main#icerik #brif-yeniden{border-color:v
   #d-sonuc .st-sonuc-ust>.son-bas{flex:1 1 100%}
   #d-sonuc .st-sonuc-ust>.son-bas+.son-menu>.btn-hafif.btn-kucuk:first-child{margin-inline-start:calc(0px - var(--s2b) - 1px)}
 }
+/* ---------- gbux10 (YOL gbux UX-7.3): hak balonu birincil düğmeyi örtmez ----------
+   panel.js (smcBalonYer) balonu açılmadan varsayılan yerinde ölçer; sayfanın [data-ck-birincil] düğmesiyle kesişirse #hak-k'ya
+   data-balon-yer yazar. "yan" (≥521): hapın başında, üst kenarı hapla hizalı. "alt" (≤520): alt çubuğun ve çerez bandının üstünde, tam
+   genişlik. Yeni yer de örterse ya da ekrana sığmazsa öznitelik yazılmaz (varsayılan). Metin, aç/kapa ve Esc hak-cip.js'te aynen. */
+@media (min-width:521px){.st-hak-k[data-balon-yer="yan"] .st-balon{top:0;inset-inline-end:calc(100% + var(--s2))}
+  /* yan balonla hap arasındaki --s2 boşluğu köprü: fare boşluktan geçerken :hover düşmez (hareket azaltmada geçiş gecikmesi yok, WCAG 1.4.13) */
+  .st-hak-k[data-balon-yer="yan"] .st-balon::after{content:"";position:absolute;inset-block:0;inset-inline-start:100%;inline-size:var(--s2)}}
+@media (max-width:520px){.st-hak-k[data-balon-yer="alt"] .st-balon{position:fixed;top:auto;bottom:calc(var(--alt-bar) + var(--g2) + var(--cerez-h,0px) + env(safe-area-inset-bottom,0px));inset-inline:var(--g2);width:auto;max-width:none}}
 /* ---------- AX17 (YOL av2ux A-1 + B-2, A 1.2): hak hapı kısa tür eki ve yükleme iskeleti ----------
    Tür eki (hak-cip.js turEk): geniş hapta tam ad (.hak-tur-uzun); dar hapta (≤520 ve 861–1180) görünür kısa ek "LI+Blog" (.hak-tur-kisa)
    ve yalnız ekran okuyucuda " (LinkedIn+Blog)" (.hak-tur-acik): hangi hakkın sayıldığı 390'da da okunur, görünen ek adda da geçer
