@@ -60,10 +60,13 @@ for (const [dil, yuk] of [["tr", "Yükleniyor…"], ["en", "Loading…"]]) test(
   const h = SAYFA[dil];
   const k = h.match(/<div class="kayitlar" id="kayitlar"[^>]*>([\s\S]*?)<\/div>\s*<div class="bos" id="bulunamadi"/);
   assert.ok(k, "kayitlar");
-  assert.ok(h.includes(`<div class="kayitlar" id="kayitlar" aria-busy="true" aria-describedby="kayitlar-durum"><p class="ck-gizli" id="kayitlar-durum" role="status">${yuk}</p>`));
-  const satir = h.match(/<div class="kayit-iskelet" aria-hidden="true">((?:<span class="ck-iskelet [^"]+"><\/span>){4})<\/div>/g) || [];
+  assert.ok(h.includes(`<div class="kayitlar" id="kayitlar" aria-busy="true"><p class="ck-gizli" id="kayitlar-durum" role="status">${yuk}</p>`));
+  /* inceleme 5: rolü olmayan div üzerindeki aria-describedby bir şey sağlamıyordu */
+  assert.doesNotMatch(h, /aria-describedby="kayitlar-durum"/);
+  const satir = h.match(/<div class="kayit-iskelet" aria-hidden="true">((?:<span class="ck-iskelet [^"]+"><\/span>){6})<\/div>/g) || [];
   assert.equal(satir.length, 5, "5 iskelet satırı");
-  for (const s of satir) assert.equal((s.match(/ck-iskelet--(baslik|metin)/g) || []).length, 4, "başlık + meta + iki satır önizleme");
+  /* inceleme 2: nihai boy — başlık, rozet boyunda meta, iki satır önizleme, "Tamamını göster" ve eylem satırı */
+  for (const s of satir) assert.equal(s, '<div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div>');
   assert.doesNotMatch(h, /data-boot|class="boot-m"/, "eski 'Yükleniyor…' satırı (boş sayfa) kalktı");
   /* iskelet .kayit değil: kisaOlc/sayımlar iskeleti taslak sanmaz */
   assert.doesNotMatch(k[1], /class="kayit[ "]/);
@@ -72,9 +75,9 @@ for (const [dil, yuk] of [["tr", "Yükleniyor…"], ["en", "Loading…"]]) test(
 test("igux2 #1: gecmisYukle ekranı yanıt beklemeden açar (AI listesi okununca, en geç 150 ms), süzgeç kilitli; sonra taslak isteği", () => {
   const g = kes(HESAP, "function gecmisYukle(");
   assert.ok(g.includes("var av=avYukle();"));
-  const i = g.indexOf("suzgecKilit(true);$('#daha').hidden=true;"), a = g.indexOf("av.then(gecmisAc,gecmisAc);zaman(gecmisAc,150);"), r = g.indexOf("taslakGetir(false)");
+  const i = g.indexOf("suzgecKilit(true);$('#daha').hidden=true;"), a = g.indexOf("var acik=new Promise(function(r){av.then(r,r);zaman(r,150)});acik.then(gecmisAc);"), r = g.indexOf("taslakGetir(false)");
   assert.ok(i > 0 && a > i && r > a, "kilit → açılış → istek sırası");
-  assert.ok(g.includes("gecmisSonuc(j,0);"), "yanıt tek yoldan (açılışta odak taşınmaz)");
+  assert.ok(g.includes("acik.then(function(){gecmisSonuc(j,0)});"), "yanıt tek yoldan (açılışta odak taşınmaz), açılış kapısından sonra");
   /* gecmisAc yalnız bir kez ekran('ana') çağırır; tam sayfa durum seçildiyse geç kalan açılış onu ezmez */
   const f = new Function("ekran", "var gcAcik=false;\n" + F("gecmisAc") + "\nreturn {ac:gecmisAc,kapat:function(){gcAcik=true}};");
   const ek = []; const a1 = f((x) => ek.push(x)); a1.ac(); a1.ac(); assert.deepEqual(ek, ["ana"]);
@@ -97,12 +100,28 @@ test("igux2 #1: suzgecKilit arama kutusunu salt okunur + aria-disabled yapar, t�
 test("igux2 #1: ilk yanıt gelene dek sayaç boş (AI sayısı tek başına yazılmaz); yanıtta iskelet ve meşguliyet kalkar", () => {
   const c = kes(HESAP, "function avCiz(");
   assert.ok(c.includes("if(!$('#kayitlar-durum'))$('#sonuc-say').textContent=[sonSay,ek].filter(Boolean).join(' · ')"));
-  const k = new E("div"); k.setAttribute("aria-busy", "true"); k.setAttribute("aria-describedby", "kayitlar-durum");
+  const k = new E("div"); k.setAttribute("aria-busy", "true");
   const f = new Function("$", F("listeMesgul") + "\nreturn listeMesgul;");
   const m = f((s) => (s === "#kayitlar" ? k : null));
-  m(false); assert.equal(k.hasAttribute("aria-busy"), false); assert.equal(k.hasAttribute("aria-describedby"), false);
+  m(false); assert.equal(k.hasAttribute("aria-busy"), false);
   m(true); assert.equal(k.getAttribute("aria-busy"), "true");
   assert.ok(kes(HESAP, "function gecmisSonuc(").startsWith("function gecmisSonuc(j,o){ilkYuk=false;suzgecKilit(false);listeMesgul(false);"));
+});
+
+test("igux2 inceleme ölçümü: taslak yanıtı AI listesinden önce gelirse liste AI okununca (ya da 150 ms) çizilir — AI bölümü taslakları itmez", async () => {
+  const iz = []; let avBitir, zamanFn = null, taslakBitir;
+  const f = new Function("avYukle", "suzgecKilit", "$", "zaman", "gecmisAc", "taslakGetir", "gecmisSonuc", "ornekListe", "listeMesgul", "ekran", "gecmisCiz",
+    "var ORNEK=false,ilkYuk=true,gcAcik=false,liste=[];\n" + F("gecmisYukle") + "\nreturn gecmisYukle;");
+  const kur = () => f(() => new Promise((r) => { avBitir = () => { iz.push("av"); r(); }; }), () => {}, () => ({}), (fn) => { zamanFn = fn; return 1; }, () => iz.push("ac"),
+    () => new Promise((r) => { taslakBitir = (j) => { iz.push("taslak"); r(j); }; }), (j) => iz.push("ciz:" + j._s), null, () => {}, () => {}, () => {});
+  const bekle = () => new Promise((r) => setTimeout(r, 0));
+  kur()(); taslakBitir({ _s: 200 }); await bekle();
+  assert.deepEqual(iz, ["taslak"], "AI okunmadan liste çizilmez");
+  avBitir(); await bekle();
+  assert.deepEqual(iz, ["taslak", "av", "ac", "ciz:200"]);
+  /* AI okuması takılırsa 150 ms kapısı */
+  iz.length = 0; kur()(); taslakBitir({ _s: 500 }); await bekle(); assert.deepEqual(iz, ["taslak"]);
+  zamanFn(); await bekle(); assert.deepEqual(iz, ["taslak", "ac", "ciz:500"]);
 });
 
 /* ---------- 2) Tam sayfa hata kartı ---------- */
@@ -185,7 +204,25 @@ test("igux2 #3: kart içi uyarı — kit ck-uyari--uyari, 'Taslaklar alınamadı
   const n = uyariKur({ _s: 0 }, null).u;
   assert.equal(n.bul(sinif("ck-uyari__metin")).textContent, "Bağlantını kontrol edip yeniden dene.");
   assert.equal(n.bul((x) => x.tagName === "BUTTON"), null);
+  assert.equal(n.gcDs, "gc-uyari-b1 gc-uyari-m1 gc-uyari-k1", "Daha eski düğmesi metin satırına da bağlanır");
   assert.equal(EN["Taslaklar alınamadı."], "Couldn’t load drafts.");
+});
+test("igux2 inceleme 4: 429'da kart 'biraz bekle' rehberliğini metin satırı olarak verir; Yeniden dene bu satıra da bağlı", () => {
+  for (const j of [{ _s: 429, error: "rate_limited" }, { _s: 429 }, { _s: 503, error: "rate_limited" }]) {
+    const { u } = uyariKur(j, () => {});
+    const m = u.bul(sinif("ck-uyari__metin")), b = u.bul((x) => x.tagName === "BUTTON");
+    assert.equal(m.textContent, "Çok fazla deneme. Biraz bekleyip yeniden dene.", JSON.stringify(j));
+    assert.equal(b.getAttribute("aria-describedby"), "gc-uyari-b1 gc-uyari-m1 gc-uyari-k1");
+    assert.equal(u.bul(sinif("ck-durum__kod")) !== null, true, "kod satırı da kalır");
+  }
+  /* 5xx'te açıklama satırı yok, describedby başlık + kod */
+  assert.equal(uyariKur({ _s: 500 }, () => {}).u.gcDs, "gc-uyari-b1 gc-uyari-k1");
+  assert.equal(EN["Çok fazla deneme. Biraz bekleyip yeniden dene."], "Too many attempts. Wait a little and try again.");
+});
+test("igux2 inceleme 3: 'Daha eski' son sayfayı getirince not görünür (#daha açılır), odak BODY'ye düşmez", () => {
+  const k = kes(HESAP, "function gecmisKur(");
+  assert.ok(k.includes("function son(tr){b.hidden=true;$('#daha').hidden=false;var n=$('#daha-not');n.textContent=t(tr);n.focus()}"));
+  assert.ok(k.includes("silGonder(false);sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';"));
 });
 test("igux2 #3: kart içi Yeniden dene yalnız taslak isteğini yineler (location.reload yok); çizilince odak ilk taslakta", async () => {
   const y = kes(HESAP, "function taslakYinele(");
@@ -232,7 +269,7 @@ test("igux2 #4: Daha eski hatası düğmenin hemen üstünde, düğme describedb
   const daha = new E("div"), b = new E("button"); b.setAttribute("id", "daha-btn"); daha.appendChild(b);
   const duy = [];
   let n = 0;
-  const gcUyari = (j, y) => { assert.equal(y, null, "kendi düğmesi yok: Daha eski düğmesi yeniden dener"); n++; const u = el("div", "ck-uyari ck-uyari--uyari gc-uyari"); u.appendChild(el("p", "ck-uyari__baslik", "Taslaklar alınamadı.", { id: "gc-uyari-b" + n })); u.appendChild(el("p", "ck-durum__kod", "Kod: 500", { id: "gc-uyari-k" + n })); return u; };
+  const gcUyari = (j, y) => { assert.equal(y, null, "kendi düğmesi yok: Daha eski düğmesi yeniden dener"); n++; const u = el("div", "ck-uyari ck-uyari--uyari gc-uyari"); u.appendChild(el("p", "ck-uyari__baslik", "Taslaklar alınamadı.", { id: "gc-uyari-b" + n })); u.appendChild(el("p", "ck-durum__kod", "Kod: 500", { id: "gc-uyari-k" + n })); u.gcDs = "gc-uyari-b" + n + " gc-uyari-k" + n; return u; };
   const $ = (s, kok) => { if (kok) return kok.bul(sinif(s.slice(1))); if (s === "#daha .gc-uyari") return daha.bul(sinif("gc-uyari")); if (s === "#daha-btn") return b; return null; };
   const f = new Function("$", "gcUyari", "mesgulDuyur", F("dahaUyariKaldir", "dahaHata") + "\nreturn {h:dahaHata,k:dahaUyariKaldir};");
   const api = f($, gcUyari, (m) => duy.push(m));
@@ -248,13 +285,16 @@ test("igux2 #4: Daha eski hatası düğmenin hemen üstünde, düğme describedb
 /* ---------- 5) Süzgeç meşgul ---------- */
 test("igux2 #5: istek sürerken liste meşgul; tür seçimi ve temizle 0 ms, yazarken 300 ms; AI Video kipi meşguliyeti kaldırır", () => {
   const iz = []; let gecikme = null;
-  const D = { "#daha": new E("div") };
+  const D = { "#daha": new E("div"), "#daha-btn": new E("button"), "#daha-not": new E("p") };
+  D["#daha-btn"].hidden = true; D["#daha-not"].textContent = "Başka taslak yok.";
   const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "avCiz", "silGonder", "listeMesgul", "gecmisSonuc", "taslakGetir",
     "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + kes(HESAP, "function yenile(") + "\nreturn {yenile:yenile,plat:function(v){plat=v}};");
   const api = f(null, null, (s) => D[s], (fn, ms) => { gecikme = ms; return 1; }, () => iz.push("ciz"), () => iz.push("av"), () => iz.push("sil"), (on) => iz.push("mesgul:" + on), () => {}, () => Promise.resolve({ _eski: true }));
   api.yenile(0);
   assert.deepEqual(iz, ["sil", "mesgul:true", "av"], "meşgul işareti istekten önce");
   assert.equal(gecikme, 0);
+  assert.equal(D["#daha-btn"].hidden, false, "inceleme 3: yeni liste Daha eski düğmesini geri getirir");
+  assert.equal(D["#daha-not"].textContent, "", "eski 'Başka taslak yok.' notu kalmaz");
   api.yenile(300); assert.equal(gecikme, 300);
   iz.length = 0; api.plat("aivideo"); api.yenile(0);
   assert.deepEqual(iz, ["sil", "mesgul:false", "ciz"]);
@@ -272,14 +312,21 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]'), "overflow:visible;border:0;border-radius:0;background:transparent");
   assert.ok(kur('body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say').startsWith("min-height:var(--ck-lh-12);"));
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:var(--ink3);cursor:not-allowed}'));
-  const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf('body[data-sayfa="gecmis"] .st-icerik .kayit{'));
+  /* inceleme 2: iskelet nihai boyda — rozet boyu, "Tamamını göster" satırı, eylem satırı; ≥900'de eylem sağ sütunda (taslak satırı gibi) */
+  assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__rozet'), "height:calc(var(--s6) + var(--s1));border-radius:var(--ck-r-full)");
+  assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__ac'), "width:var(--s-px96);margin-block:var(--s0)");
+  assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem'), "margin-top:var(--s2)");
+  assert.ok(CSS.includes('  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{grid-row:1/span 2;grid-column:2;width:calc(var(--s9) * 4);margin-top:0}'));
+  /* inceleme 7: forced-colors'ta kilitli tür seçimi GrayText */
+  assert.ok(CSS.includes('@media (forced-colors:active){body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:GrayText}}'));
+  const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf('body[data-sayfa="gecmis"] .st-icerik .kayit{')).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v: smc-hesap.js f58 ve smc-hesap.css f39 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v: smc-hesap.js f60 ve smc-hesap.css f41 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f58" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f39">'));
-    assert.doesNotMatch(h, /smc-hesap\.js\?v=f57"|smc-hesap\.css\?v=f38"/);
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f60" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f41">'));
+    assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[789]"|smc-hesap\.css\?v=f(3[89]|40)"/);
   }
 });
 test("igux2 kaynak: Viral bayrağı, kilitliMi, fiyat/ödeme metni ve hak-cip.js bu fazın fonksiyonlarında yok", () => {

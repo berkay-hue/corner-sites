@@ -1038,7 +1038,8 @@ function gecmisKur(){
   /* igux2 (bul 2.2): ms = istek gecikmesi — yalnız yazarken 300 ms, tür seçimi ve "Süzgeçleri temizle"de 0. İstek sürerken liste meşgul
      (#kayitlar[aria-busy], soluk satırlar); yanıt (gecmisSonuc) ya da AI Video kipi meşguliyeti kaldırır. Hata listenin yerinde (gecmisSonuc → listeHata) */
   function yenile(ms){
-    silGonder(false);sonSay='';
+    /* igux2 inceleme: yeni liste "Daha eski" düğmesini geri getirir, eski "Başka taslak yok." notu kalmaz */
+    silGonder(false);sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';
     /* AI Video süzgeci yalnız bu cihazdaki projeleri gösterir: sunucuya istek yok; uçuştaki sunucu yanıtı da bayat sayılır (igux1 inceleme) */
     if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisIstek++;listeMesgul(false);gecmisCiz();return}
     /* igux1 inceleme: yeni liste gelene dek "Daha eski" gizli; bekleyen aramanın yanıtı bir "Daha eski" isteğiyle atılmasın */
@@ -1052,7 +1053,8 @@ function gecmisKur(){
   $$('input[name=plat]').forEach(function(r){r.addEventListener('change',function(){if(ilkYuk){var o=$('input[name=plat][value="'+plat+'"]');if(o)o.checked=true;return}plat=r.value;yenile(0)})});
   $('#temizle').addEventListener('click',function(){q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile(0);$('#ara').focus()});
   $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;silGonder(false);var bitir=mesgul(b,'Yükleniyor…');
-    function son(tr){b.hidden=true;var n=$('#daha-not');n.textContent=t(tr);n.focus()}
+    /* igux2 inceleme: son sayfada gecmisCiz #daha kapsayıcısını gizler; not görünür kalsın, odak sayfa gövdesine düşmesin */
+    function son(tr){b.hidden=true;$('#daha').hidden=false;var n=$('#daha-not');n.textContent=t(tr);n.focus()}
     if(ORNEK){zaman(function(){bitir();son('ÖRNEK: Başka taslak yok.')},500);return}
     /* igux2 (ux 4.3): hata düğmenin hemen üstünde (dahaHata); liste yerinde kalır, aynı düğme yeniden dener */
     taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();gecmisCiz();if(!dahaVar)son('Başka taslak yok.')});
@@ -1064,7 +1066,7 @@ function ornekListe(){return TASLAK.map(function(x){return {id:String(x.id),p:x.
    AI listesi (IndexedDB) okununca, en geç 150 ms sonra açılır: bölüm sonradan gelip iskeleti itmez (CLS). gcAcik ekranın bir kez açıldığını tutar;
    tam sayfa durum (yakında, kapalı, sınır) seçilince geç kalan açılış onu ezmez. */
 function gecmisAc(){if(gcAcik)return;gcAcik=true;ekran('ana')}
-function listeMesgul(on){var k=$('#kayitlar');if(!k)return;if(on){k.setAttribute('aria-busy','true');return}k.removeAttribute('aria-busy');k.removeAttribute('aria-describedby')}
+function listeMesgul(on){var k=$('#kayitlar');if(!k)return;if(on){k.setAttribute('aria-busy','true');return}k.removeAttribute('aria-busy')}
 function suzgecKilit(on){var a=$('#ara');if(a)a.readOnly=!!on;$$('#f-suzgec input').forEach(function(i){if(on)i.setAttribute('aria-disabled','true');else i.removeAttribute('aria-disabled')})}
 /* igux2 (ux 4.2, saklama 4.1): tam sayfa yalnız oturum (401), bölüm yok (404/not_ready), kapalı (403 origin) ve sınır kodlarında
    (gbTaslakYukle ile aynı dallanma); true = sayfa durumu değişti */
@@ -1081,13 +1083,15 @@ function gecmisSonuc(j,o){ilkYuk=false;suzgecKilit(false);listeMesgul(false);
   gecmisAc();listeHata(j);return false}
 /* igux2: kart içi kısmi hata — Genel bakış gbUyari kalıbı (kit ck-uyari--uyari): "Taslaklar alınamadı." (mevcut dize), ağda tek "Bağlantını kontrol
    edip yeniden dene.", ck-durum__kod (gbKod: yalnız bu yanıttan), yinele verilirse yenilemesiz btn-cizgi "Yeniden dene". Canlı bölge değil
-   (§2-F: tek duyuru #sonuc-say; "Daha eski"de ckDuyur); düğmenin aria-describedby'ı başlık ve kod satırı. */
+   (§2-F: tek duyuru #sonuc-say; "Daha eski"de ckDuyur); düğmenin aria-describedby'ı başlık, varsa metin ve kod satırı. */
 var GC_UYARI_N=0;
 function gcUyari(j,yinele){var n=++GC_UYARI_N,u=el('div','ck-uyari ck-uyari--uyari gc-uyari'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_UYARI_IKON);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',t('Taslaklar alınamadı.'),{id:'gc-uyari-b'+n}));
-  if(j._s===0)g.appendChild(el('p','ck-uyari__metin',t('Bağlantını kontrol edip yeniden dene.')));
+  /* igux2 inceleme: 429 yanıtında hemen yeniden denemesin diye eski rehberlik metni (mevcut dize) metin satırı olur; metin satırı da düğmeyi tanımlar */
+  var mt=j._s===0?t('Bağlantını kontrol edip yeniden dene.'):(j._s===429||j.error==='rate_limited')?t('Çok fazla deneme. Biraz bekleyip yeniden dene.'):'',ds='gc-uyari-b'+n+(mt?' gc-uyari-m'+n:'')+' gc-uyari-k'+n;
+  if(mt)g.appendChild(el('p','ck-uyari__metin',mt,{id:'gc-uyari-m'+n}));u.gcDs=ds;
   g.appendChild(el('p','ck-durum__kod',gbKod(j),{id:'gc-uyari-k'+n}));
-  if(yinele){var ey=el('div','ck-uyari__eylem'),yb=el('button','btn btn-cizgi',t('Yeniden dene'),{type:'button','aria-describedby':'gc-uyari-b'+n+' gc-uyari-k'+n});
+  if(yinele){var ey=el('div','ck-uyari__eylem'),yb=el('button','btn btn-cizgi',t('Yeniden dene'),{type:'button','aria-describedby':ds});
     yb.addEventListener('click',function(){if(bosMu(yb))return;yinele(yb,mesgul(yb,'Deneniyor…'))});ey.appendChild(yb);g.appendChild(ey)}
   u.appendChild(ik);u.appendChild(g);return u}
 /* listenin yerinde hata (Y6): eski liste ve sonuç sayısı temizlenir, sayaç "Sonuçlar alınamadı"; AI Video bölümü ve süzgeç çalışmaya devam eder */
@@ -1100,17 +1104,19 @@ function taslakYinele(yb,bitir){listeMesgul(true);taslakGetir(false).then(functi
   if(gecmisSonuc(j,1)){odakVer(['#kayitlar .kayit-ad','#h-gecmis']);return}var b=$('#kayitlar .gc-uyari button');if(b)b.focus()})}
 /* "Daha eski" hatası: düğmenin üstünde aynı uyarı (kendi düğmesi yok — "Daha eski taslakları göster" yeniden dener); liste yerinde kalır */
 function dahaUyariKaldir(){var u=$('#daha .gc-uyari'),b=$('#daha-btn');if(u)u.remove();if(b)b.removeAttribute('aria-describedby')}
-function dahaHata(j,b){dahaUyariKaldir();var u=gcUyari(j,null),k=$('.ck-durum__kod',u);b.parentNode.insertBefore(u,b);
-  b.setAttribute('aria-describedby',$('.ck-uyari__baslik',u).id+' '+k.id);mesgulDuyur('Taslaklar alınamadı.')}
+function dahaHata(j,b){dahaUyariKaldir();var u=gcUyari(j,null);b.parentNode.insertBefore(u,b);
+  b.setAttribute('aria-describedby',u.gcDs);mesgulDuyur('Taslaklar alınamadı.')}
 function gecmisYukle(){
   /* AI Video listesi oturum ve sahip etiketi (sahipBak) kesinleştikten sonra okunur: başka hesabın yerel projeleri bir an bile görünmez */
   var av=avYukle();
   if(ORNEK){ilkYuk=false;gcAcik=true;liste=ornekListe();listeMesgul(false);ekran('ana');gecmisCiz();return}
   suzgecKilit(true);$('#daha').hidden=true;
-  av.then(gecmisAc,gecmisAc);zaman(gecmisAc,150);
+  /* igux2 inceleme ölçümü: taslak yanıtı AI listesinden önce gelirse de liste aynı kapıdan (AI okundu ya da 150 ms) çizilir; AI bölümü sonradan
+     gelip çizilmiş taslakları aşağı itmez (1280 genişlikte ölçülen kayma 0,15). İlk yüklemede süzgeç kilitli: arada yeni istek yok. */
+  var acik=new Promise(function(r){av.then(r,r);zaman(r,150)});acik.then(gecmisAc);
   taslakGetir(false).then(function(j){
     if(j._eski)return;
-    gecmisSonuc(j,0);
+    acik.then(function(){gecmisSonuc(j,0)});
   });
 }
 

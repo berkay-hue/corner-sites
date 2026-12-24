@@ -301,6 +301,7 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-c
 /* igux2: ilk yükleme sürerken süzgeç kilitli (aria-disabled; arama kutusu salt okunur) */
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:var(--ink3);cursor:not-allowed}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .kutu[aria-disabled="true"]{cursor:not-allowed}
+@media (forced-colors:active){body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:GrayText}}
 /* igux2: sayaç boşken de satır yüksekliği ayrılı (yükleniyorken boş; 390'da yanıt gelince alttaki bölümler kaymaz) */
 body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{min-height:var(--ck-lh-12);margin:0 0 0 auto;color:var(--ink3);font:var(--t-12-o);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (min-width:769px){
@@ -310,11 +311,21 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{min-height:var(--ck-lh-1
 /* liste: TEK kart; satırlar 1 px çizgiyle ayrılır */
 body[data-sayfa="gecmis"] .st-icerik .kayitlar{display:block;grid-template-columns:none;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar:empty{display:none}
-/* igux2 (bul 6.1): yükleniyor iskeleti — HTML'de 5 satır, taslak satırı boyunda (başlık, meta, iki satır önizleme; kit ck-iskelet).
+/* igux2 (bul 6.1): yükleniyor iskeleti — HTML'de 5 satır, taslak satırı boyunda: başlık, rozet boyunda meta, iki satır önizleme,
+   "Tamamını göster" (kayit-ac boyu: 20 px satır + dikey boşluk = s6, ≤768 genişlikte s7) ve eylem satırı (kit ck-iskelet); ≥900 genişlikte eylemler taslak
+   satırındaki gibi sağ sütunda.
    İstek sürerken (arama/süzgeç, kart içi Yeniden dene) liste aria-busy: satırlar soluk, imleç bekliyor. Kart içi hata (data-durum="hata")
    çerçevesiz: uyarı kutusu kart içinde kart olmasın. "Daha eski" hatası düğmenin üstünde tam genişlikte. */
 body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{display:grid;gap:var(--s2);align-content:start;padding:var(--yg-kart) var(--s4)}
 body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet+.kayit-iskelet{border-top:1px solid var(--line)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__rozet{height:calc(var(--s6) + var(--s1));border-radius:var(--ck-r-full)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__ac{width:var(--s-px96);margin-block:var(--s0)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{margin-top:var(--s2)}
+@media (min-width:900px){
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--g3)}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>*{grid-column:1}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{grid-row:1/span 2;grid-column:2;width:calc(var(--s9) * 4);margin-top:0}
+}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]{cursor:progress}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.kayit,.gc-uyari){opacity:.6;transition:opacity var(--ck-t-3)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]{overflow:visible;border:0;border-radius:0;background:transparent}
@@ -402,6 +413,7 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:
   body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{margin-left:0}
   body[data-sayfa="gecmis"] .st-icerik .kayit{padding:var(--yg-kart) var(--s3)}
   body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{padding:var(--yg-kart) var(--s3)}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__ac{margin-block:calc(var(--s1) + var(--s0))}
   body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler .btn{min-height:var(--s-px36)}
   body[data-sayfa="gecmis"] .st-icerik .kayit-ac{min-height:var(--s7)}
   body[data-sayfa="gecmis"] .st-icerik .bos{padding:var(--s7) var(--s4)}
