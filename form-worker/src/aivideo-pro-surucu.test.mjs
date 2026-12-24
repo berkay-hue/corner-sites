@@ -177,7 +177,7 @@ test("akış: yonet → sahneler → 2 tur (puan 6 → 9) → bitti; istemci tur
   const yollar = st.istekler.map(i => i.yol.split("?")[0].replace("/gen/aivideo/pro/", ""));
   assert.deepEqual(yollar, ["yonet", "is", "sahne", "sahne", "sahne", "is", "imza", "sayfa", "imza", "sayfa"]);
   const yonet = st.istekler[0];
-  assert.deepEqual(yonet.govde, { istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30, akis: true });
+  assert.deepEqual(yonet.govde, { istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30, akis: true, arka: 1 });   // vpux35a arka: 1
   assert.equal(yonet.init.headers.authorization, "Bearer " + "J".repeat(43));
   assert.equal(yonet.init.credentials, "omit");
   assert.ok(st.istekler.every(i => !/tur_max|usd|esik|puan/.test(typeof i.govde === "string" ? i.govde : JSON.stringify(i.govde ?? ""))));
@@ -266,7 +266,7 @@ test("arıza: /is durum ariza → 'ariza' (is_id + deneme_hak ile); ariza=tavan 
   const { st, f } = sunucu();
   const { s } = kur({ f });
   await s.tekrar(IS);
-  assert.deepEqual(st.istekler[0].govde, { tekrar: IS, akis: true });
+  assert.deepEqual(st.istekler[0].govde, { tekrar: IS, akis: true, arka: 1 });
 });
 
 test("hata kodları: sunucu kodu → TR/EN metin; 404 gövdesiz → not_found; ağ kopması → 'ag'", async () => {
@@ -1562,4 +1562,157 @@ test("vpux34 inceleme 6: arızada deneme_hak yalnız projeli işte taşınır (z
     const sv = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "ariza", ariza, tur_no: 0, tur_max: 4, proje, sahneler: [], deneme_hak: 0 }) : null) });
     await assert.rejects(kur({ f: sv.f, depo: depoIs(), simdi: () => 1 }).s.devam(), e => e.kod === "ariza" && ("deneme_hak" in e.ek) === var_, ariza + " " + !!proje);
   }
+});
+
+// ---- vpux35a: yönetmen kuyrukta (arka: 1 → { is_id, kuyrukta: true }; /pro/is yoklaması) ----
+const kuyrukSunucu = (yonetmenN = 2, o = {}) => {
+  let oku = 0;
+  const srv = sunucu({ ...o, ozel: (yol, g, st) => {
+    if (o.ozel2) { const r = o.ozel2(yol, g, st, oku); if (r) return r; }
+    if (yol === S.YOL.yonet) return js({ ok: true, is_id: IS, kuyrukta: true, charged: false }, 202);
+    if (yol === S.YOL.is && ++oku <= yonetmenN) return js({ ok: true, is_id: IS, durum: "yonetmen", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 });
+    return null;
+  } });
+  return srv;
+};
+
+test("vpux35a SR: kuyrukta yanıtı → kayıt hemen, 'yonet' adımı bir kez, 3 sn'lik yoklama; 'sahne'ye geçince plan kartı yeni koşu gibi (devam: false), sahneler ve turlar", async () => {
+  const srv = kuyrukSunucu(2);
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi hataları", bicim: "oto" });
+  assert.equal(r.durum, "bitti");
+  const yollar = srv.st.istekler.map(i => i.yol.split("?")[0].replace("/gen/aivideo/pro/", ""));
+  assert.deepEqual(yollar.slice(0, 4), ["yonet", "is", "is", "is"], "NDJSON yok; yonetmen okumaları");
+  assert.equal(srv.st.istekler[0].govde.arka, 1);
+  assert.equal(srv.st.istekler[0].govde.akis, true);
+  assert.deepEqual(k.uykular.slice(0, 2), [3000, 3000], "görünür sayfada 3 sn");
+  const adimlar = k.tip("adim").map(x => x.adim);
+  assert.equal(adimlar.filter(a => a === "yonet").length, 1);
+  assert.equal(k.tip("hata").length, 0);
+  const is = k.tip("is");
+  assert.equal(is.length, 1);
+  assert.equal(is[0].devam, false, "kuyruktaki koşu yeni plan (duyuru + otomatik etiketi)");
+  assert.equal(is[0].hazir, 0);
+  assert.equal(k.tip("mesaj").filter(m => m.adim === "yonet").length, 1, "zaman ilerlemezken 90 sn kuralı: tek cümle");
+});
+
+test("vpux35a SR: kayıt kuyrukta yanıtıyla yazılır (sekme kapanırsa açılışta sürer); ilk okuma beklenmeden yazılmış olur", async () => {
+  let depoAn = null;
+  const depo = depoYap();
+  const srv = kuyrukSunucu(1, { ozel2: (yol, g, st, oku) => { if (yol === S.YOL.is && oku === 0) depoAn = depo.getItem(S.DEPO_ANAHTAR); return null; } });
+  const k = kur({ f: srv.f, depo, simdi: () => 5 });
+  await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.ok(depoAn && JSON.parse(depoAn)[0].is_id === IS, "ilk /pro/is'ten önce kayıtta");
+});
+
+test("vpux35a SR: yoklama aralığı — gizli sayfada 15 sn (5 × 3 sn uyku), görünürken 3 sn; gizliyken görünür olunca sonraki 3 sn'de okunur", async () => {
+  for (const [gizli, beklenen] of [[true, [5, 5]], [false, [1, 1]]]) {
+    const srv = kuyrukSunucu(2);
+    let uyku = 0;
+    const okumada = [];
+    const f = async (u, i) => { if (u.endsWith(S.YOL.is)) okumada.push(uyku); return srv.f(u, i); };
+    const s = S.olustur({ api: API + "/", fetch: f, jeton: () => "J".repeat(43), depo: depoYap(), Pro: proYap(), olay: () => {}, simdi: () => 1,
+      gizli: () => gizli, uyku: async () => { uyku++; } });
+    await s.baslat({ istem: "Muhasebe ekiplerinin ay sonu hataları" });
+    assert.equal(okumada[0], 0, "kuyrukta yanıtından hemen sonra ilk okuma (işi doğrular)");
+    assert.deepEqual([okumada[1] - okumada[0], okumada[2] - okumada[1]], beklenen, "gizli=" + gizli);
+  }
+  // gizliyken araya görünür olma: 2. uykudan sonra görünür → okuma 2 uykuda
+  const srv = kuyrukSunucu(1);
+  let uyku = 0, gizli = true;
+  const okumada = [];
+  const f = async (u, i) => { if (u.endsWith(S.YOL.is)) okumada.push(uyku); return srv.f(u, i); };
+  const s = S.olustur({ api: API + "/", fetch: f, jeton: () => "J".repeat(43), depo: depoYap(), Pro: proYap(), olay: () => {}, simdi: () => 1,
+    gizli: () => gizli, uyku: async () => { uyku++; if (uyku === 2) gizli = false; } });
+  await s.baslat({ istem: "Emlak danışmanlarının ilan hataları" });
+  assert.equal(okumada[1], 2, "görünür olunca bir sonraki 3 sn'de");
+});
+
+test("vpux35a SR: sunucu kesilen işi zaman arızasıyla kapatırsa 'ariza' (hak satırı yok); 10 dk yoklamadan sonra hâlâ 'yonetmen'de ise eski 'suruyor' (sonsuz yoklama yok); iptal → yeni istek yok", async () => {
+  const a = kuyrukSunucu(1, { ozel2: (yol, g, st, oku) => yol === S.YOL.is && oku >= 1 ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "zaman", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+  const k1 = kur({ f: a.f, simdi: () => 1 });
+  await assert.rejects(k1.s.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "ariza" && e.is_id === IS && !("deneme_hak" in e.ek));
+  const b = kuyrukSunucu(1e9);
+  const k2 = kur({ f: b.f, simdi: () => 1 });
+  await assert.rejects(k2.s.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "suruyor" && e.is_id === IS);
+  assert.equal(k2.uykular.reduce((t, x) => t + x, 0), 600000, "toplam 10 dk");
+  assert.equal(b.st.istekler.filter(i => i.yol === S.YOL.is).length, 201, "ilk okuma + 200 yoklama");
+  // iptal: yoklama uykusunda
+  const c = kuyrukSunucu(1e9);
+  let s3;
+  const k3 = kur({ f: c.f, simdi: () => 1, uyku: async () => { s3.iptal(); } });
+  s3 = k3.s;
+  await assert.rejects(s3.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "iptal");
+  assert.equal(c.st.istekler.filter(i => i.yol === S.YOL.is).length, 1);
+});
+
+test("vpux35a inceleme 1: kuyrukta yönetmen LLM hatasıyla biterse hata NDJSON yolundakiyle aynı (kod + HTTP, iş kimliği ve hak yok), kayıt düşer; durum().kuyruk; devamda projesiz LLM arızasında hak satırı yok", async () => {
+  const ndjsonHata = {};
+  for (const [kod, http] of [["llm_busy", 503], ["refused", 422], ["llm_timeout", 503], ["llm_fail", 502]]) {
+    // eski yol: NDJSON hata satırı
+    const n = sunucu({ ozel: yol => yol === S.YOL.yonet ? ndj({ t: "bekle", kar: 0 }, { t: "hata", durum: http, ok: false, error: kod, charged: false }) : null });
+    const kn = kur({ f: n.f });
+    let eski = null;
+    await kn.s.baslat({ istem: "B2B satışta takip hataları" }).catch(e => { eski = e; });
+    ndjsonHata[kod] = eski;
+    // kuyruk yolu
+    const depo = depoYap();
+    let durumAni = null;
+    const q = kuyrukSunucu(1, { ozel2: (yol, g, st, oku) => yol === S.YOL.is && oku >= 1 ? js({ ok: true, is_id: IS, durum: "ariza", ariza: kod, tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+    let k;
+    const f = async (u, i) => { if (u.endsWith(S.YOL.is) && k && !durumAni) durumAni = k.s.durum(); return q.f(u, i); };
+    k = kur({ f, depo, simdi: () => 1 });
+    let yeni = null;
+    await k.s.baslat({ istem: "B2B satışta takip hataları" }).catch(e => { yeni = e; });
+    assert.ok(yeni && yeni.name === "ProHata", kod);
+    assert.deepEqual([yeni.kod, yeni.http, yeni.is_id, yeni.metin, yeni.ek], [eski.kod, eski.http, eski.is_id, eski.metin, eski.ek], kod + " NDJSON ile aynı");
+    assert.equal(yeni.kod, kod);
+    assert.equal(yeni.http, http);
+    assert.equal(yeni.is_id, null, "iş kimliği yok: 'Kaldığı yerden dene' çıkmaz");
+    assert.equal(depo.getItem(S.DEPO_ANAHTAR) === null || JSON.parse(depo.getItem(S.DEPO_ANAHTAR)).length === 0, true, kod + " kayıt düştü");
+    assert.equal(durumAni.kuyruk, true);
+    assert.equal(durumAni.adim, "yonet");
+  }
+  // kuyruk dışı (devam): projesiz LLM arızası genel 'ariza' kalır, hak satırı yok (deneme hakkı hiç doğmadı)
+  const d = sunucu({ ozel: yol => yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "llm_busy", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+  const k2 = kur({ f: d.f, depo: depoIs() });
+  await assert.rejects(k2.s.devam(), e => e.kod === "ariza" && e.is_id === IS && !("deneme_hak" in e.ek));
+  assert.equal(k2.s.durum().kuyruk, false);
+});
+
+test("vpux35a SR: kuyrukta gelmeyen yanıt (eski sunucu / bayrak kapalı) bugünkü NDJSON akışı; devam() kuyruk bayrağını taşımaz (25 sn bekleme)", async () => {
+  const srv = sunucu();
+  const k = kur({ f: srv.f });
+  const r = await k.s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(k.tip("is")[0].devam, false);
+  assert.deepEqual(k.uykular, []);
+  // kuyruklu koşudan sonra devam(): yönetmendeki iş eski 25 sn kuralıyla
+  let oku = 0;
+  const d = sunucu({ ozel: (yol) => yol === S.YOL.is && ++oku <= 1 ? js({ ok: true, is_id: IS, durum: "yonetmen", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+  const k2 = kur({ f: d.f, depo: depoIs(), simdi: () => 1 });
+  await k2.s.devam();
+  assert.deepEqual(k2.uykular, [25000]);
+});
+
+test("vpux35a sözleşme: gerçek worker + kuyruk — baslat → 202 kuyrukta → tüketici yönetmeni yürütür → sürücü /pro/is ile sahneye geçer → 6 sahne → 2 tur → bitti; LLM 1 + 6 + 2", async () => {
+  const ARKA = await import("./aivideo-pro-arka.js");
+  const db = freshDb();
+  const mesajlar = [];
+  const ARKA_F18 = F18({ acik: "", arka: "" });
+  const llm = sahteFetch(akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
+  const w = workerFetch(db, llm.f, { AIVIDEO_F18: ARKA_F18, AVPRO_Q: { send: async m => { mesajlar.push(JSON.parse(JSON.stringify(m))); } } });
+  const ENVK = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "claude-sonnet-5-5", AIVIDEO_ENABLED: "1", AIVIDEO_F18: ARKA_F18 };
+  let tuketildi = 0;
+  const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); tuketildi++; } };
+  const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
+  assert.equal(tuketildi, 1);
+  assert.equal(r.durum, "bitti");
+  assert.equal(isOku(db, r.is_id).arka, 1);
+  assert.equal(llm.istekler.length, 1 + 6 + 2);
+  assert.equal(w.kayit[0].yol, S.YOL.yonet);
+  assert.equal(w.kayit[0].status, 202);
+  assert.equal(k.tip("is")[0].devam, false);
 });

@@ -17,6 +17,7 @@ import { SITES } from "./sites.js";
 import { isVarlikGet, varlikImzaGet } from "./varlik.js";
 import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
+import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 
 // 10 dakikada IP başına en fazla RATE, ağ öneki (IPv4 /24, IPv6 /48) başına NET_RATE gönderim;
 // site başına günde en fazla SUBMIT_MAIL_DAY (varsayılan MAIL_DAY) bildirim e-postası
@@ -232,6 +233,12 @@ async function route(req, env, ctx) {
 export default {
   async fetch(req, env, ctx) {
     return harden(await route(req, env, ctx));
+  },
+
+  // vpux35a: Viral Pro arka plan kuyruğu (smc-avpro, wrangler.toml queues.consumers; mesaj başına tek adım). Ücretsiz planda tüketici de
+  // 10 ms CPU ve 50 D1 sorgusu sınırında; adımlar aivideo-pro-arka.js'te (yönetmen çağrısı ve LLM'siz "dene" ölçümü)
+  async queue(batch, env, ctx) {
+    await proArkaKuyruk(batch, env, ctx);
   },
 
   // E-postası gitmemiş kayıtları tekrar dene (binding sonradan açılınca eskiler de gelir)

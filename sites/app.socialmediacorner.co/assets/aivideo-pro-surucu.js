@@ -36,7 +36,14 @@
    + 25 sn'de bir /pro/is (YONET_BEKLE_UST × 25 sn = 10 dk > yönetmen + onarım turu). Sunucu kesilen yönetmeni /pro/is'te zaman aşımı
    arızasıyla kapatır (iade/inceleme kaydı) → 'ariza' hatası (vpux24 hata sözleşmesi). devam(is_id) Projeler'den açılan işi tarayıcı
    kaydından bağımsız sürdürür (başka cihazda başlamış iş de); ilk okuma işin sürdüğünü doğrularsa kaydeder, arızalı iş kayda girmez (inceleme
-   1). Projesiz zaman arızasında deneme_hak hataya taşınmaz (inceleme 6). liste() tur_max taşır (Projeler "Kalite turları bekliyor · n/m"). */
+   1). Projesiz zaman arızasında deneme_hak hataya taşınmaz (inceleme 6). liste() tur_max taşır (Projeler "Kalite turları bekliyor · n/m").
+   vpux35a (?v=p33; YOL vpux35a-5): baslat/tekrar/revize gövdesi arka: 1 taşır. Sunucu yönetmeni kuyruğa aldıysa yanıt NDJSON değil JSON
+   { is_id, kuyrukta: true } olur: iş kaydedilir, 'yonet' adımı sürer ve /pro/is yoklanır — sayfa görünürken 3 sn'de bir, gizliyken 15 sn'de
+   bir (3 sn'lik uykularla: sekmeye dönünce en geç 3 sn'de okunur). Bekleme cümleleri aynı (MESAJ, 90 sn kuralı). Plan kartı yeni koşu gibi
+   kurulur (devam: false). Üst sınır 10 dk (sonra eski 'suruyor'); sunucu kesilen işi zaman aşımı arızasıyla kapatır. kuyrukta gelmezse
+   (eski sunucu, bayrak kapalı, kuyruk hatası) bugünkü akış.
+   vpux35a inceleme (?v=p34): kuyrukta yönetmen LLM hatasıyla biterse (llm_busy/refused/llm_timeout/llm_fail) hata NDJSON yolundakinin
+   aynısı (genel arıza değil); projesiz bu arızalarda hak satırı yok; durum() kuyruk bayrağını verir (iptal onayı). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -59,6 +66,11 @@
   const BEKLE_UST = 13;
   const SUREN_DURUM = ['yonetmen', 'sahne', 'tur'];   // vpux34: sunucu ACIK_DURUM ile eş (süren iş)
   const YONET_BEKLE_UST = 24;      // vpux34: iş 'yonetmen'de → 24 × 25 sn = 10 dk (2 × PRO_KILIT_MS); sonra sunucu işi zaman aşımıyla kapatmış olur
+  /* vpux35a: kuyruktaki yönetmen işinin yoklaması — görünürken 3 sn, gizliyken 15 sn (3 sn'lik uykularla; görünür olunca hemen); toplam
+     bekleme üst sınırı vpux34 yönetmen beklemesiyle aynı (10 dk) */
+  const KUYRUK_MS = 3000, KUYRUK_GIZLI_MS = 15000, KUYRUK_UST_MS = YONET_BEKLE_UST * 25 * 1000;
+  /* vpux35a inceleme 1: yönetmenin LLM hata kodları → HTTP durumu (sunucu LLM_HATA ile eş; NDJSON hata satırındaki durum) */
+  const LLM_ARIZA = Object.freeze({ llm_busy: 503, refused: 422, llm_timeout: 503, llm_fail: 502 });
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
     imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa', geri: '/gen/aivideo/pro/geri',
@@ -506,11 +518,14 @@
     const depo = o.depo || null;
     const aralik = Number(o.mesajAralik) > 0 ? Number(o.mesajAralik) : MESAJ_ARALIK;
     const Pro = () => o.Pro || kok.SmcAvPro;
+    /* vpux35a: sayfa gizli mi (yoklama aralığı); test için o.gizli */
+    const gizliMi = typeof o.gizli === 'function' ? o.gizli
+      : () => { try { return !!(kok.document && kok.document.visibilityState === 'hidden'); } catch (e) { return false; } };
     /* sira/sus: iptal edilen koşu henüz kapanmadan yeni koşu istenirse yeni koşu onun bitmesini bekler; eski koşunun
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
       mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false,
-      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0 };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
+      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0 };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
       const t = setTimeout(coz, ms);
@@ -646,6 +661,17 @@
       kontrol();
     }
 
+    /* vpux35a: yönetmen kuyrukta (bu koşu başlattı). Kısa aralıklı yoklama; gizli sayfada 15 sn'ye dek uyur ama görünür olunca sonraki 3 sn'de
+       okur. Bekleme cümlesi aşama kuralıyla (90 sn). Üst sınır aşılırsa (sunucu kapatmadıysa) eski 'suruyor' metni */
+    async function kuyrukBekle(is_id) {
+      if (D.kuyrukMs >= KUYRUK_UST_MS) throw ProHata('suruyor', 0, { is_id }, en);
+      if (D.adim !== 'yonet') adim('yonet');
+      let ms = 0;
+      do { await uyku(KUYRUK_MS); ms += KUYRUK_MS; kontrol(); } while (gizliMi() && ms < KUYRUK_GIZLI_MS);
+      D.kuyrukMs += ms;
+      mesajDene(D.adim);
+    }
+
     async function sahnelerYap(is_id, d) {
       const bekleyen = (d.sahneler || []).filter(s => s && !s.kod && !s.yedek);
       D.sahneN = (d.sahneler || []).length;
@@ -742,7 +768,7 @@
           if (!D.planOlay && (d.durum === 'sahne' || d.durum === 'tur')) {
             D.planOlay = true;
             const hazir = (Array.isArray(d.sahneler) ? d.sahneler : []).filter(x => x && (x.kod || x.yedek)).length;
-            olay('is', { is_id, proje, devam: true, hazir });
+            olay('is', { is_id, proje, devam: !D.kuyruk, hazir });   // vpux35a: kuyrukta başlatılan koşunun planı yeni plan gibi (devam: false)
           }
         }
         const durum = d.durum;
@@ -751,13 +777,21 @@
           const r = sonucKur(is_id, d, D.dntKod);
           return sonYap(is_id, durum, r.proje, r.sahneler, r);
         }
-        /* vpux34 inceleme 6: plan aşamasında zaman aşımıyla kapanan (projesiz) işte deneme hakkı hiç doğmadı → hak satırı yok */
+        /* vpux34 inceleme 6: plan aşamasında zaman aşımıyla kapanan (projesiz) işte deneme hakkı hiç doğmadı → hak satırı yok.
+           vpux35a inceleme 1: yönetmen LLM hatasıyla da (projesiz) aynı. Kuyrukta başlatılan koşuda bu hata NDJSON yolundaki hatanın
+           aynısı olur (kod, HTTP, çare: meşgulde Yeniden başlat, retde İstemi düzenle; iş kimliği ve hak yok) ve kayıt düşer */
         if (durum === 'ariza') {
-          const hakYok = d.ariza === 'zaman' && (d.proje === null || d.proje === undefined);
+          const projesiz = d.proje === null || d.proje === undefined;
+          if (D.kuyruk && projesiz && LLM_ARIZA[d.ariza]) {
+            depoSil(is_id);
+            D.is_id = null;   // NDJSON yolunda da hata anında iş kimliği yok (calistir eklemez)
+            throw ProHata(d.ariza, LLM_ARIZA[d.ariza], { ok: false, error: d.ariza, charged: false }, en);
+          }
+          const hakYok = projesiz && (d.ariza === 'zaman' || !!LLM_ARIZA[d.ariza]);
           throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, hakYok ? { is_id } : { is_id, deneme_hak: d.deneme_hak }, en);
         }
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
-        if (durum === 'yonetmen') { await yonetmenBekle(is_id); d = null; dongu--; continue; }   // bekleme döngü sınırına sayılmaz (YONET_BEKLE_UST)
+        if (durum === 'yonetmen') { await (D.kuyruk ? kuyrukBekle(is_id) : yonetmenBekle(is_id)); d = null; dongu--; continue; }   // bekleme döngü sınırına sayılmaz (YONET_BEKLE_UST / KUYRUK_UST_MS)
         if (durum !== 'tur') throw ProHata('suruyor', 0, { is_id }, en);
         if (D.tur >= D.tur_max) { d = null; throw ProHata('tur_sira', 409, { is_id }, en); }
         let r;
@@ -805,6 +839,7 @@
       }
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
       D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null; D.bicim = null; D.planOlay = false; D.yonetBekle = 0;
+      D.kuyruk = false; D.kuyrukMs = 0;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
       const p = (async () => {
         try { return await f(); } catch (e) {
@@ -826,12 +861,19 @@
         D.is_id = null;
         adim('yonet');
         let r;
-        try { r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true })); } catch (e) {
+        /* vpux35a: arka: 1 = sunucu bayrak açıksa yönetmeni kuyruğa alabilir (yanıt JSON kuyrukta); eski sunucu alanı yok sayar */
+        try { r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true, arka: 1 })); } catch (e) {
           if (e && e.name === 'ProHata' && kaynak && IS_RE.test(kaynak)) e.kaynak_is = kaynak;
           throw e;
         }
         if (typeof r.is_id !== 'string' || !IS_RE.test(r.is_id)) throw ProHata('server', 0, null, en);
         D.is_id = r.is_id;
+        if (r.kuyrukta === true) {
+          /* plan sunucuda yazılıyor: kayıt hemen (sekme kapanırsa açılışta sürer), plan kartı /pro/is 'sahne'ye geçince kurulur */
+          D.kuyruk = true;
+          depoYaz(r.is_id);
+          return ilerlet(r.is_id);
+        }
         if (r.denetim && r.denetim.ok === false && Array.isArray(r.denetim.hatalar)) D.dntKod = denetimKodlari(r.denetim.hatalar.map(h => h && h.kod));
         depoYaz(r.is_id);
         /* vpux28 (G16): plan kartı. Denetimden geçmeyen projenin metni gösterilmez (Y4): proje null */
@@ -937,8 +979,9 @@
         return { is_id: id, silindi: true };
       },
       durum() {
+        /* vpux35a inceleme 2: kuyruk = bu koşunun yönetmeni sunucuda kuyrukta (iptal planı durdurmaz; arayüz onay metnini buna göre seçer) */
         return { calisiyor: D.calisiyor, adim: D.adim, tur: D.tur, tur_max: D.tur_max, is_id: D.is_id, sahne_i: D.sahneI,
-          sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null };
+          sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null, kuyruk: D.kuyruk };
       },
     });
   }

@@ -148,10 +148,13 @@
   vpux34 (p68→p69; vpux31a'nın üstüne): V p31→p32 (yönetmendeki iş beklenir, devam(is_id) işi ilk okuma sürdüğünü doğrularsa kaydeder —
   arızalı iş kayda yazılmaz —, projesiz zaman arızasında hak satırı yok, liste tur_max), VJ p3→p6 (süren işler: rozet, Aç → devam, Sil yalnız
   bitti/taslak/tur), VA p58→p59 (kapatma uyarısı Projeler'i söyler, Projeler devam kancası). Dalın ara sürümleri (p67/p68, V p30/p31, VJ p4/p5,
-  VA p57/p58) yayınlanmadı. */
+  VA p57/p58) yayınlanmadı.
+  vpux35a (p69→p71): V p32→p34 (yönetmen kuyrukta: gövdede arka: 1; kuyrukta yanıtında /pro/is yoklaması 3 sn / gizliyken 15 sn; kuyrukta
+  LLM hatası NDJSON yolundaki hata ekranıyla, durum().kuyruk), VA p59→p60 (kuyruktaki planın iptal onayı "Beklemeyi bırak"). Dalın ara
+  sürümleri (p70, V p33) yayınlanmadı. */
 (function (w, d) {
   'use strict';
-  var V = 'p32', VC = 'p49', VA = 'p59', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p34', VC = 'p49', VA = 'p60', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

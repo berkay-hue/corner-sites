@@ -16,7 +16,7 @@
 // {"t":"hata",…}); yönetmen çağrısı 1–3 dk sürebilir, istemcinin 95 sn sınırı ilk bayta göre değil toplam süreye göre işler.
 
 import { json, fail, account } from "./generate.js";
-import { aivideoGorunur, yonetimMi, SINIRSIZ } from "./aivideo.js";
+import { aivideoGorunur, yonetimMi, bayrakAcik, SINIRSIZ } from "./aivideo.js";
 import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
@@ -64,6 +64,29 @@ export async function proGorunur(c) {
   if (f === "1") return true;
   if (f.split(",").map(x => x.trim()).filter(Boolean).includes(String(a.user.id))) return true;
   return yonetimMi(c, a.user.id);
+}
+
+// vpux35a (YOL vpux35a-4): kuyruk tüketicisinin kapısı — oturum yok, kullanıcı iş satırından. proGorunur ile aynı kural: Pro kapısı
+// (AIVIDEO_F18.pro) + AI Video bayrağı (aivideoGorunur'un oturumsuz eşi bayrakAcik; Pro'nun uç listesi yalnız app sitesinde) + liste/yönetim.
+export async function proGorunurUid(c, uid) {
+  const pro = proAyar(c.env);
+  if (!pro || !Number.isInteger(uid) || uid <= 0) return false;
+  if (!(await bayrakAcik(c, uid))) return false;
+  const f = String(pro.acik ?? "").trim();
+  if (f === "1") return true;
+  if (f.split(",").map(x => x.trim()).filter(Boolean).includes(String(uid))) return true;
+  return yonetimMi(c, uid);
+}
+// vpux35a: arka yol kapısı AIVIDEO_F18.pro.arka (yeni değişken yok). "" = yalnız yönetim, "3,7" = bu kullanıcılar + yönetim, "1" = herkes;
+// anahtar yoksa, false ya da dizgi/sayı değilse kapalı (bugünkü yol). Arka yol ayrıca kuyruk bağlaması (AVPRO_Q) ve istemcinin gövdede
+// arka: 1 göndermesini ister (eski ?v sekmesi NDJSON beklerken JSON almasın; proYonetRoute).
+export async function arkaAcik(c, pro, uid) {
+  const v = pro?.arka;
+  if (typeof v !== "string" && typeof v !== "number") return false;
+  const f = String(v).trim();
+  if (f === "1") return true;
+  if (f.split(",").map(x => x.trim()).filter(Boolean).includes(String(uid))) return true;
+  return yonetimMi(c, uid);
 }
 
 // ---- günlük Pro havuzu ----
@@ -338,41 +361,71 @@ async function onarimTuru(c, pro, o) {
 // Revize (g.revize = {kaynak, not}): ücretli yeni iş, kaynak_is = revize kaynağı; önceki proje + kullanıcı notu yönetmene ayrı veri bloğunda
 // gider. Tavan, rezerv, tek açık iş ve günlük adet kuralları aynen geçerlidir. onceki: proYonetRoute'un sahip denetimiyle okuduğu proje.
 // kaynakHata (vpux211): denetim taslağının ücretsiz tekrarında kaynak projenin denetim hataları; ilk çağrının kullanıcı mesajına gider.
+// vpux35a (YOL vpux35a-3): gövde ikiye bölündü. yonetAc (HTTP'de: kapı sonrası istem, rezerv, deneme hakkı düşümü, iş satırı) ve yonetKos
+// (HTTP'de ya da kuyruk tüketicisinde: LLM, ölçüm, denetim, onarım turu, rezerv kapanışı, iş güncellemesi). Kuyruk yolu kapalıyken yonet
+// ikisini sırayla çağırır: D1 yazımları, istem ve yanıt bayt bayt eskisi (aivideo-pro-arka.test.mjs altın karşılaştırması).
 async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null) {
+  const ac = await yonetAc(c, a, pro, g0, kaynak, onceki, kaynakHata);
+  return ac.yanit || yonetKos(c, a, pro, ac.ac, ilerle);
+}
+
+// yonetKos'un girdisi (ac) — HTTP'de yonetAc kurar, kuyrukta aivideo-pro-arka.js iş satırından yeniden kurar (aynı istem: girdi + kayıtlı
+// tohum + izinli liste + marka sesi + revize önceki projesi + kaynak hataları). Saf; D1 yok.
+export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki = null, kaynakHata = null }) {
+  const { model, effort } = elestiriModel(pro);
+  const maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
+  // vpux219 (GX4.1): marka sesi açıksa ton + yasak kelimeler yalnız kullanıcı mesajında (<marka_sesi>); yasak kelimeler denetimde (onarım dahil)
+  const istemGir = { ...g, tohum, izinli, marka, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
+  const istem = proIstem({ ...istemGir, onarim: kaynakHata });
+  return { g, tohum, izinli, marka, istemGir, istem, model, effort, maxTokens, F };
+}
+
+// → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
+export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null) {
   // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
   // vpux216: kaynağın metin düzeltme kaydı (girdi.metin) yeni işe geçmez: yeni işin metni yönetmenden gelir
   const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, ...g } = g0 || {};
-  const { model, effort } = elestiriModel(pro);
-  const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
+  const tohum = tohumUret();
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
   // vpux31b: liste istemin güçlü oyun işaretine göre daralır (aivideo-pro-oto.js; işaret yoksa ["konu","sohbet"], kart oyunu listede yok)
   const izinli = g.bicim === "oto" ? proOtoIzinliIstem(pro, g.sure_sn, g.istem) : null;
-  // vpux219 (GX4.1): marka sesi açıksa ton + yasak kelimeler yalnız kullanıcı mesajında (<marka_sesi>); yasak kelimeler denetimde (onarım dahil)
   const marka = await markaGirdi(c, a, g);
-  const istemGir = { ...g, tohum, izinli, marka, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
-  const istem = proIstem({ ...istemGir, onarim: kaynakHata });
+  const ac = yonetIstem(pro, g, { tohum, izinli, marka, onceki, kaynakHata });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
   const isKaynak = kaynak || g.revize?.kaynak || null;
   let rez;
-  try { rez = await rezervAl(c, pro, uid, rezervTahmin(istem, maxTokens)); }
-  catch (e) { if (noTable(e)) return { durum: 503, govde: { ok: false, error: "migration_pending", charged: false } }; throw e; }
-  if (rez.hata) return { durum: rez.hata[1], govde: { ok: false, error: rez.hata[0], charged: false } };
-  const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
-  const tahmin = rezervTahmin(istem, maxTokens, F);
-  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }) });
-  let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
-  let r, proje, denetim, usd, onarim = 0;
+  try { rez = await rezervAl(c, pro, uid, rezervTahmin(ac.istem, ac.maxTokens)); }
+  catch (e) { if (noTable(e)) return { yanit: { durum: 503, govde: { ok: false, error: "migration_pending", charged: false } } }; throw e; }
+  if (rez.hata) return { yanit: { durum: rez.hata[1], govde: { ok: false, error: rez.hata[0], charged: false } } };
+  const tahmin = rezervTahmin(ac.istem, ac.maxTokens, ac.F);
+  let kalan = rez.musd, acildi = false;   // beklenmeyen hata: rezerv tam kalır (temkinli)
   try {
     if (kaynak) {
       const h = await c.db.prepare("UPDATE aivideo_pro_is SET deneme_hak = 2 WHERE is_id = ? AND kullanici = ? AND deneme_hak = 1").bind(kaynak, uid).run();
-      if (Number(h?.meta?.changes) !== 1) { kalan = 0; return { durum: 409, govde: { ok: false, error: "deneme_yok", charged: false } }; }
+      if (Number(h?.meta?.changes) !== 1) { kalan = 0; return { yanit: { durum: 409, govde: { ok: false, error: "deneme_yok", charged: false } } }; }
     }
     // vpux25 (inceleme): "oto" işinin izinli listesi girdiyle saklanır; /pro/is denetim kodlarını açılıştaki listeyle yeniden kurar.
     // vpux213 (Y6): işin çizildiği kabuk sürümü (kp1?v=2) girdiyle saklanır; Projeler eski işi yeniden çizmeden önce karşılaştırır
     await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
       VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now,
       JSON.stringify({ ...g, ...(izinli && { oto_izinli: izinli }), kabuk: PRO_KABUK_KAYIT }), tohum, isKaynak).run();
+    acildi = true;
+  } finally {
+    if (!acildi) await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
+  }
+  return { ac: { ...ac, uid, isId, rez } };
+}
+
+// ac: yonetAc'ın (ya da kuyrukta aivideo-pro-arka.js'in) kurduğu nesne. Rezerv her yolda burada (finally) kapanır.
+export async function yonetKos(c, a, pro, ac, ilerle) {
+  const { g, tohum, izinli, marka, istemGir, istem, model, effort, maxTokens, F, uid, isId, rez } = ac;
+  const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
+  const tahmin = rezervTahmin(istem, maxTokens, F);
+  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }) });
+  let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
+  let r, proje, denetim, usd, onarim = 0;
+  try {
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
     } catch (e) {
@@ -458,6 +511,26 @@ export function ndjson(c, is) {
   });
 }
 
+// vpux35a: kuyruk mesajı { v, adim: "yonet", is_id, rez: { id, musd }, onarim? }. Kullanıcı metni ve proje mesaja girmez (tüketici iş
+// satırından okur); onarim = denetim taslağının ücretsiz tekrarında kaynak projenin denetim hataları (yalnız kod/yol/sayı). Mesaj
+// ARKA_MESAJ_MAX'ı aşarsa (kuyruk sınırı 128 KB) ya da send düşerse false → çağıran bugünkü yola döner.
+export const ARKA_MESAJ_MAX = 64 * 1024;
+// Yönetmen adımının sahiplik satırı aivideo_pro_adim (is_id, 0, 'yonet'): tüketici (aivideo-pro-arka.js) ve send hatasındaki HTTP yedeği
+// aynı satırı INSERT OR IGNORE ile alır; kim önce alırsa LLM'i o çağırır (vpux35a inceleme 3). yazim sütunu kullanılmaz (tur yazım işareti).
+export const ARKA_ADIM = "yonet";
+export const ARKA_ADIM_AL = "INSERT OR IGNORE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, ?, NULL, 0, ?)";
+export const arkaAdimSonuc = s => ({ durum: s.durum, ...(s.govde.ok ? {} : { error: s.govde.error }) });
+export const arkaAdimBitir = (c, isId, sonuc) => c.db.prepare("UPDATE aivideo_pro_adim SET sonuc = ? WHERE is_id = ? AND tur_no = 0 AND adim = ? AND sonuc IS NULL")
+  .bind(JSON.stringify(sonuc), isId, ARKA_ADIM).run();
+export async function arkaGonder(env, ac, kaynakHata = null) {
+  const m = { v: 1, adim: "yonet", is_id: ac.isId, rez: { id: ac.rez.id, musd: ac.rez.musd }, ...(Array.isArray(kaynakHata) && kaynakHata.length && { onarim: kaynakHata }) };
+  let boy = 0;
+  try { boy = JSON.stringify(m).length; } catch { return false; }
+  if (boy > ARKA_MESAJ_MAX) return false;
+  try { await env.AVPRO_Q.send(m); return true; }
+  catch (e) { console.log("avpro arka send", String(e?.message || e).slice(0, 80)); return false; }
+}
+
 export async function proYonetRoute(c) {
   const { body, origin, env } = c;
   if (!(await proGorunur(c))) return fail("not_found", 404, origin);
@@ -498,6 +571,29 @@ export async function proYonetRoute(c) {
     girdi = g.girdi;
   }
   const pro = proAyar(env);
+  // vpux35a (YOL vpux35a-3): arka yol yalnız üç şart birlikteyse — istemci arka: 1 gönderdi, kuyruk bağlaması var, pro.arka bu kullanıcıya
+  // açık. Rezerv, deneme hakkı ve iş satırı burada (HTTP) yazılır; yönetmen çağrısı tüketicide. send düşerse (günlük işlem sınırı, bağlama
+  // hatası) aynı istekte bugünkü yol: akis ise NDJSON, değilse JSON. Şartlardan biri yoksa aşağıdaki yol bayt bayt eskisi.
+  // inceleme 3: send hata verse de mesaj kuyruğa girmiş olabilir (belirsiz hata, ör. zaman aşımı). Yedek yol LLM'den önce yönetmen adımını
+  // aynı satırla sahiplenir: tüketici önce aldıysa yanıt yine kuyrukta (ikinci yönetmen çağrısı ve ikinci ücret yok); burada alındıysa
+  // tüketici adımı sürüyor görür, 310 sn sonra kayıtlı sonucu (ya da işin 'yonetmen' dışına geçtiğini) bulup bırakır.
+  if (body.arka === 1 && typeof env.AVPRO_Q?.send === "function" && await arkaAcik(c, pro, a.user.id)) {
+    const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata);
+    if (ac.yanit) return json(ac.yanit.govde, ac.yanit.durum, origin);
+    const kuyrukta = () => json({ ok: true, is_id: ac.ac.isId, kuyrukta: true, charged: false }, 202, origin);
+    if (await arkaGonder(env, ac.ac, kaynakHata)) return kuyrukta();
+    const al = await c.db.prepare(ARKA_ADIM_AL).bind(ac.ac.isId, ARKA_ADIM, Date.now()).run()
+      .then(r => Number(r?.meta?.changes) === 1, e => { console.log("avpro arka adim", String(e?.message || e).slice(0, 80)); return true; });
+    if (!al) return kuyrukta();
+    const kos = async ilerle => {
+      const s = await yonetKos(c, a, pro, ac.ac, ilerle);
+      await arkaAdimBitir(c, ac.ac.isId, arkaAdimSonuc(s)).catch(e => console.log("avpro arka adim", String(e?.message || e).slice(0, 80)));
+      return s;
+    };
+    if (body.akis === true) return ndjson(c, kos);
+    const s = await kos();
+    return json(s.govde, s.durum, origin);
+  }
   if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata));
   const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki, kaynakHata);
   return json(s.govde, s.durum, origin);
@@ -518,9 +614,9 @@ export function notDenetle(not, { bos = false } = {}) {
 }
 // vpux23 (Y4): denetimden geçmemiş taslağın projesi önceki proje olarak yönetmene gitmez (null → yalnız istem + not).
 // SELECT *: 0048 öncesi şemada taslak_neden sütunu yoksa sorgu yine çalışır.
-const denetimTaslagiMi = is => is?.durum === "taslak" && is?.taslak_neden === "denetim";
-const projeJson = k => { try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; } };
-async function oncekiProje(c, uid, isId) {
+export const denetimTaslagiMi = is => is?.durum === "taslak" && is?.taslak_neden === "denetim";
+export const projeJson = k => { try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; } };
+export async function oncekiProje(c, uid, isId) {
   const k = await c.db.prepare(SAHIP_SQL).bind(isId, uid).first().catch(() => null);
   return denetimTaslagiMi(k) ? null : projeJson(k);
 }
