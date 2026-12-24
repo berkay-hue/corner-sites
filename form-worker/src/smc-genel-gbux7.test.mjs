@@ -178,7 +178,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
 
 const OK7 = [{ id: 11, konu: "Yıl sonu", p: "linkedin", tarih: "a" }];
 
-const RADAR_IKI = { _s: 200, ok: true, limits: { max: 5, used: 2 }, ozet: { firma: 2, yeni7: 3, firmalar: [{ id: 1, ad: "Örnek Ajans", yeni7: 3 }, { id: 2, ad: "Kuzey", yeni7: 0, son_hata: "bos" }] } };
+const RADAR_IKI = { _s: 200, ok: true, limits: { max: 5, used: 2 }, ozet: { firma: 2, yeni7: 3, firmalar: [{ id: 1, ad: "Örnek Ajans", yeni7: 3, son_tarama: 1766575200000 }, { id: 2, ad: "Kuzey", yeni7: 0, son_tarama: 1766575200000, son_hata: "bos" }] } };
 const TASLAK5 = [
   { id: 5, konu: "Yıl sonu", p: "linkedin", tarih: "t0" }, { id: 4, konu: "", p: "video", tur: "carousel", tarih: "t1" },
   { id: 3, konu: "KPI", p: "blog", tarih: "t2" }, { id: 2, konu: "Reels", p: "instagram", tur: "reels", tarih: "t3" }, { id: 1, konu: "Video", p: "video", tarih: "t4" }];
@@ -239,10 +239,11 @@ test("gbux7 hesap ve radar satırları: .rows > .rw — hesapta .rw-i ikon + .rw
   assert.deepEqual(bu.cocuk.map((li) => li.cocuk[1].textContent), ["LinkedIn", "Instagram"]);
   assert.deepEqual(bu.cocuk[1].cocuk[2].cocuk.map((x) => x.textContent), ["Yetki yenilenmeli", "Yeniden yetkilendir"]);
   const ru = S.$("#gb-radar ul"); assert.equal(ru.className, "rows gb-rows"); assert.equal(ru.cocuk.length, 2);
-  for (const li of ru.cocuk) { assert.equal(li.className, "rw"); assert.deepEqual(li.cocuk.map((x) => x.className), ["rw-t gb-konu", "rw-x"]); }
-  assert.deepEqual(ru.cocuk[1].cocuk[1].cocuk.map((x) => x.textContent), ["0 yeni içerik", "Tarama hatası"], "radar içeriği gbux9'a kadar aynı");
+  /* gbux9: satır .rw-b (firma .rw-t + meta) + .rw-x düz metin; içerik smc-genel-gbux9.test.mjs'te */
+  for (const li of ru.cocuk) { assert.equal(li.className, "rw"); assert.deepEqual(li.cocuk.map((x) => x.className), ["rw-b", "rw-x"]); }
+  assert.deepEqual(ru.cocuk.map((li) => li.cocuk[1].textContent), ["Rakiplerinden 3 yeni", "Yeni içerik yok"]);
   /* inceleme B6: firma adı 2 satırda kesilebilir; tam ad title'da */
-  assert.deepEqual(ru.cocuk.map((li) => li.cocuk[0].getAttribute("title")), ["Örnek Ajans", "Kuzey"]);
+  assert.deepEqual(ru.cocuk.map((li) => li.cocuk[0].cocuk[0].getAttribute("title")), ["Örnek Ajans", "Kuzey"]);
   assert.equal(S.$("#gb-bag .gb-satir") || S.$("#gb-radar .gb-satir") || S.$("#gb-bag .gb-alt") || S.$("#gb-radar .gb-alt"), null);
 });
 
@@ -303,10 +304,10 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires
   assert.ok(GENEL.includes("t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')"));
 });
 
-for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f53, smc-hesap.css f34, gb-iskelet.js f9 (gbux8 artırdı)`, () => {
+for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f55, smc-hesap.css f36, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f36">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f55" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });
