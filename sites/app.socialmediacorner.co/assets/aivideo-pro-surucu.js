@@ -258,7 +258,8 @@
       '}'],
   };
   const YK_SON = ['{', '  yazi(bas, H(0.36), 84);', '  yazi(alt, H(0.6), 52);', '}'];
-  const YK_GRUP = { sohbet: 'sohbet', izgara: 'izgara', secim: 'izgara', karakter: 'karakter', cevap: 'karakter', sayac: 'sayac', kapak: 'kapak', kapanis: 'kapak', metin: '' };
+  /* vpux31a: madde (konu biçiminin değer sahnesi) metin gibi düz yazıya düşer (başlık + alt); büyük sıra numaralı konu dalı vpux33'te */
+  const YK_GRUP = { sohbet: 'sohbet', izgara: 'izgara', secim: 'izgara', karakter: 'karakter', cevap: 'karakter', sayac: 'sayac', kapak: 'kapak', kapanis: 'kapak', metin: '', madde: '' };
   const ykZincir = l => l.reduce((o, g, i) => o.concat(i ? ['else ' + YK_GENEL[g][0]] : [YK_GENEL[g][0]], YK_GENEL[g].slice(1)), [])
     .concat(l.length ? ['else ' + YK_SON[0]] : [YK_SON[0]], YK_SON.slice(1));
   const ykKur = l => YK_BAS.concat(l, ['});']).map(x => x.trim()).join('\n');   // girinti yalnız kaynakta (kod bütçesi)
@@ -378,7 +379,7 @@
   };
 
   /* vpux28 (N2.3): sahne aşamasında biçime göre insan mesajı (biçim yönetmenin planından gelir; Otomatik'te modelin seçtiği). Her biçimde
-     genel listeyle aynı sayıda (3) cümle, TR/EN eş; jargon yok. Diğer aşamalar biçimden bağımsız (genel MESAJ). */
+     genel listeyle aynı sayıda (3) cümle, TR/EN eş; jargon yok. Diğer aşamalar biçimden bağımsız (genel MESAJ). vpux31a: konu (kanca → maddeler → kapanış). */
   const MESAJ_BICIM = {
     tr: {
       ikili_sec: ['Seçenek kartları tek tek kuruluyor.', 'Her seçeneğin cevap sahnesi hazırlanıyor.', 'Kapanış ve takip çağrısı yerleşiyor.'],
@@ -386,6 +387,7 @@
       burc_izgara: ['12 burç ızgaraya yerleşiyor.', 'Her burcun tepkisi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
       ilk_ne_gordun: ['Algı resmi kuruluyor.', 'Her olası cevabın sahnesi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
       test: ['Seçenekler kuruluyor.', 'Merak sahnesi hazırlanıyor.', 'Cevabın sonraki videoda geleceğini söyleyen kapanış yerleşiyor.'],
+      konu: ['Kanca ve açılış karesi kuruluyor.', 'Her madde kendi sahnesine yerleşiyor.', 'Kapanış ve takip çağrısı yerleşiyor.'],
     },
     en: {
       ikili_sec: ['Building the choice cards one by one.', 'Preparing an answer scene for each choice.', 'Placing the ending and the call to follow.'],
@@ -393,6 +395,7 @@
       burc_izgara: ['Placing the 12 signs on the grid.', 'Preparing each sign’s reaction.', 'Placing the ending and the call to comment.'],
       ilk_ne_gordun: ['Building the illusion image.', 'Preparing a scene for each possible answer.', 'Placing the ending and the call to comment.'],
       test: ['Setting up the choices.', 'Preparing the suspense scene.', 'Placing the ending that says the answer comes in the next video.'],
+      konu: ['Building the hook and the opening frame.', 'Placing each point on its own scene.', 'Placing the ending and the call to follow.'],
     },
   };
   function mesajListe(adim, bicim, en) {

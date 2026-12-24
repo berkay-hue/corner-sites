@@ -9,8 +9,9 @@ import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { fold } from "./gen-prompt.js";
 
 export const PRO_SEMA_SURUM = "pro1";
-// Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta
-export const PRO_BICIM = Object.freeze(["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+// Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta. vpux31a: "konu" (konu odaklı, oyunsuz)
+// SONA eklendi: indeks/sıra varsayımları bozulmaz; Otomatik önceliği sıradan değil istem §1 metninden gelir (formda öne alınır: BICIM_SIRA).
+export const PRO_BICIM = Object.freeze(["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test", "konu"]);
 // Formun hedef süre seçenekleri (sn). vpux25: aivideo-pro-istem.js'ten buraya taşındı (biçim–süre matrisi için); istem modülü yeniden dışa verir.
 export const PRO_SURE_SN = Object.freeze([15, 30, 45, 60]);
 // F19-11: biçim üst verisi (istemci seçim çipleri bunu gösterir). beta=true → arayüzde "beta" etiketi; sıra PRO_BICIM ile aynı.
@@ -23,6 +24,8 @@ export const PRO_BICIM_BILGI = Object.freeze([
   Object.freeze({ id: "burc_izgara", tr: "Burç ızgarası", en: "Zodiac grid", beta: true, sure: Object.freeze([30, 45, 60]) }),
   Object.freeze({ id: "ilk_ne_gordun", tr: "İlk ne gördün", en: "What did you see first", beta: true, sure: SURE_HEPSI }),
   Object.freeze({ id: "test", tr: "Mum seç testi", en: "Candle pick quiz", beta: true, sure: Object.freeze([15, 30, 45]) }),
+  // vpux31a: hazır (beta değil) — beta olsaydı Otomatik onu hiç seçemezdi (K13, proOtoIzinli); Pro bugün yalnız yönetime açık
+  Object.freeze({ id: "konu", tr: "Konu odaklı", en: "Topic-led", beta: false, sure: SURE_HEPSI }),
 ]);
 // Sunucu bilgisi (/gen/quota aivideo_pro.beta) ve istemci çipleri için hazır liste: ["burc_izgara", "ilk_ne_gordun", "test"]
 export const PRO_BICIM_BETA = Object.freeze(PRO_BICIM_BILGI.filter(b => b.beta).map(b => b.id));
@@ -56,7 +59,9 @@ export function proIzinliSuz(izinli, sure_sn) {
   return l.length ? l : proOtoIzinli(null, sure_sn);
 }
 export const PRO_DIL = Object.freeze(["tr", "en"]);
-export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis"]);
+// vpux31a: "madde" = konu biçiminin değer sahnesi (rol baslik + alt; yeni rol yok). Sona eklendi; kp1 düzene göre dallanmaz, sahne yazarı
+// düzeni yalnız metin olarak görür.
+export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis", "madde"]);
 export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
 export const PRO_PALET = Object.freeze(["zemin", "metin", "vurgu", "ikincil"]);
 
@@ -76,6 +81,8 @@ export const PRO_SINIR = Object.freeze({
   ILK_SECENEK_MIN: 2, ILK_SECENEK_MAX: 4,  // F19-11 beta: algı resminde 2–4 okuma
   TEST_SECENEK_MIN: 2, TEST_SECENEK_MAX: 8, // F19-11 beta: mum seç (cevap sonraki videoda)
   TEST_SURE_MAX_MS: 45000,                  // F19-11 beta: test kısa (kapak + ≤1 merak/sayaç + kapanış); hedef süre istemde buna kırpılır
+  KONU_MADDE_MIN: 3, KONU_MADDE_MAX: 6,     // vpux31a: konu biçiminde kapak ile kapanış arasındaki "madde" sahnesi sayısı
+  KONU_KANIT_MAX: 1,                        // vpux31a: konu biçiminde en çok bir kanıt (sayac) sahnesi
   VERI_MAX: 16384,                      // kabuğa veri olarak verilen proje JSON'u (§2.2 c, değişmez)
 });
 
@@ -124,6 +131,12 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const BURC_ISARET_RE = /[\u2648-\u2653\u26ce\ufe0f\u{1F300}-\u{1FAFF}]|\p{Emoji_Presentation}/u;
 // F19-11 test biçimi: kapanış çağrısı cevabın sonraki videoda olduğunu söyler
 const SONRAKI_RE = /sonrak[iıİI]\s+(video|bölüm|bolum|klip)|yeni\s+videoda|devam\s+videosu|2\.\s?bölüm|ikinci\s+bölüm|next\s+(video|part|episode|clip)|part\s?(2|two)|follow-?up\s+video/i;
+
+// vpux31a (§5-13): konu biçiminin başlığında/kapağında seçim oyunu kalıbı — katlanmış metinde (katla: Türkçe harf → ASCII, küçük harf).
+// Dar desen: yıl aralıkları ("2020–2025 arasında") ve "how to choose a CRM" geçer. "bir … seç" yalnız kelime sonunda ya da -in/-iniz
+// ekiyle (emir kipi): "Bir CRM seçerken 4 hata" geçer. Doğrusal, geri izlemesiz.
+const OYUN_KALIBI_RE = /\b1\s*[–-]\s*\d{1,2}\s*aras|\bbir \S+ sec(?:in|iniz)?\b|\b(?:pick|choose) (?:a|one) (?:card|box|number|cup)\b|\bfrom 1 to \d{1,2}\b|yorumlara (?:yaz|numara)/;
+export const oyunKalibi = v => typeof v === "string" && OYUN_KALIBI_RE.test(katla(v));
 
 const cp = s => [...s].length;
 const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -382,6 +395,22 @@ function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
     // "SONRAKİ VİDEO": /i İ'yi i'ye katlamaz → Türkçe küçük harfle de dene (İngilizce "VIDEO" düz küçük harfle yakalanır)
     if (!son.metinler.some(m => m.rol === "cta" && (SONRAKI_RE.test(m.metin) || SONRAKI_RE.test(m.metin.toLocaleLowerCase("tr")))))
       h.push({ yol: `sahneler.${sahneler.length - 1}`, kod: "sonraki_video_cta" });
+  } else if (obj.bicim === "konu") {
+    // vpux31a: konu odaklı — kanca (kapak) → 0–1 sorun (metin) → 3–6 değer (madde) → en çok 1 kanıt (sayac) → kapanış. Seçenek/ızgara yok.
+    if (n !== 0) h.push({ yol: "secenekler", kod: "konu_secenek", n });
+    let madde = 0, kanit = 0;
+    sahneler.forEach((sh, i) => {
+      if (sh.duzen === "sayac") kanit++;
+      if (sh.duzen !== "madde" || i === 0 || i === sahneler.length - 1) return;
+      madde++;
+      if (!sh.metinler.some(m => m.rol === "baslik" && m.metin.trim())) h.push({ yol: `sahneler.${i}`, kod: "madde_baslik" });
+    });
+    if (madde < PRO_SINIR.KONU_MADDE_MIN || madde > PRO_SINIR.KONU_MADDE_MAX)
+      h.push({ yol: "sahneler", kod: "madde_sayisi", min: PRO_SINIR.KONU_MADDE_MIN, max: PRO_SINIR.KONU_MADDE_MAX, n: madde });
+    if (kanit > PRO_SINIR.KONU_KANIT_MAX) h.push({ yol: "sahneler", kod: "kanit_cok", max: PRO_SINIR.KONU_KANIT_MAX, n: kanit });
+    // seçim oyunu kalıbı yalnız kanca yüzeyinde: başlık ve kapak metinleri (kapanış CTA'sı "yorumlara yaz" diyebilir)
+    if (oyunKalibi(obj.baslik)) h.push({ yol: "baslik", kod: "oyun_kalibi" });
+    ilk.metinler.forEach((m, j) => { if (oyunKalibi(m.metin)) h.push({ yol: `sahneler.0.metinler.${j}.metin`, kod: "oyun_kalibi" }); });
   }
   if (obj.bicim === "burc_izgara") {
     const ekran = [["baslik", obj.baslik], ["kapanis", obj.kapanis]];

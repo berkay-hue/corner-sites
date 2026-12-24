@@ -469,7 +469,7 @@ test("vpux25 tekrar: oto + tur taslağı → kaynak projenin biçimi; denetim ta
   const r2 = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: s2.f });
   assert.equal(r2.status, 200);
   assert.equal(JSON.parse(isOku(db, r2.body.is_id).girdi).bicim, "oto");
-  assert.equal(bicimSatiri(s2), "- bicim: oto (konuya göre sen seç; §1 sırasıyla; yalnız şunlar: ikili_sec, sohbet)");
+  assert.equal(bicimSatiri(s2), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, sohbet, konu)");
   // seçili biçimle açılmış iş: girdi değişmez
   const yb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
   db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', deneme_hak = 1 WHERE is_id = ?").run(yb.body.is_id);
@@ -512,7 +512,7 @@ test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kur
   const kod0 = y.body.denetim.hatalar.map(h => h.kod);
   assert.ok(kod0.length && !kod0.includes("bicim_izinsiz"), kod0.join());
   const g = JSON.parse(isOku(db, y.body.is_id).girdi);
-  assert.deepEqual(g.oto_izinli, ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+  assert.deepEqual(g.oto_izinli, ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test", "konu"]);
   // ayar kapandıktan sonra da /pro/is aynı kodları kurar (bicim_izinsiz eklenmez)
   const r = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
   assert.equal(r.status, 200);
@@ -520,7 +520,7 @@ test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kur
   // tekrar: eski liste taşınmaz, yeni işin listesi bugünkü ayarla yazılır; seçili biçimli işte liste hiç yok
   const t = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal(t.status, 200);
-  assert.deepEqual(JSON.parse(isOku(db, t.body.is_id).girdi).oto_izinli, ["ikili_sec", "sohbet"]);
+  assert.deepEqual(JSON.parse(isOku(db, t.body.is_id).girdi).oto_izinli, ["ikili_sec", "sohbet", "konu"]);
   const sb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal("oto_izinli" in JSON.parse(isOku(db, sb.body.is_id).girdi), false);
   // listesiz eski iş (vpux25 öncesi girdi): bugünkü ayar (kapalı) → bicim_izinsiz

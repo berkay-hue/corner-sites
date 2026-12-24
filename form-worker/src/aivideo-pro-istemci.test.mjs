@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p8" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p9" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -319,7 +319,9 @@ test("vpux25 Y7 yeni biçim kontrol listesi: PRO_BICIM = PRO_BICIM_BILGI (sure d
   }
   assert.deepEqual([...P.bicimBilgi("burc_izgara").sure], [30, 45, 60]);
   assert.deepEqual([...P.bicimBilgi("test").sure], [15, 30, 45]);
-  assert.deepEqual([...A.BICIM_SIRA], [...PRO_BICIM]);
+  // vpux31a: form sırası Konu odaklı başta (UX kararı), küme sunucuyla birebir; sunucu sırası (PRO_BICIM) sonda konu
+  assert.deepEqual([...A.BICIM_SIRA], ["konu", ...PRO_BICIM.filter(b => b !== "konu")]);
+  assert.deepEqual([...A.BICIM_SIRA].sort(), [...PRO_BICIM].sort());
   const sema = readFileSync(new URL("./aivideo-pro-sema.js", import.meta.url), "utf8");
   const kural = sema.slice(sema.indexOf("function bicimKurallari"));
   PRO_BICIM.forEach((b, i) => {
@@ -393,7 +395,8 @@ const NIYET_YANLIS_POZITIF = [
 test("vpux27 niyetIpucu: 20 TR + 20 EN istemde doğru biçim ≥ 18/20 (biçim, biçim dışı, öneri yok) + yanlış pozitif listesi tam; yanıt biçimi { bicim, neden } | { bicim_disi, neden }", () => {
   for (const [dil, L] of [["tr", NIYET_TR], ["en", NIYET_EN]]) {
     assert.equal(L.length, 20, dil);
-    for (const b of [...P.BICIMLER.map(x => x.id), "bicim_disi", null]) assert.ok(L.some(x => x[1] === b), "her sonuç türü tabloda " + dil + " " + b);
+    // vpux31a: konu biçimi yerel süzgece vpux33'te girer (YOL vpux3 §1 vpux33-2); o zamana dek niyetIpucu konu döndürmez
+    for (const b of [...P.BICIMLER.map(x => x.id).filter(x => x !== "konu"), "bicim_disi", null]) assert.ok(L.some(x => x[1] === b), "her sonuç türü tabloda " + dil + " " + b);
     const yanlis = L.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
     assert.ok(L.length - yanlis.length >= 18, dil + " doğru " + (L.length - yanlis.length) + "/20: " + yanlis.join(" | "));
   }
@@ -416,8 +419,9 @@ test("vpux27 niyetIpucu: büyük harf / Türkçe harf / aksan farkı sonucu değ
 });
 
 test("vpux27 niyetIpucu tablosu: her BICIMLER biçiminin kuralı var, tablo biçim dışı kimlik taşımaz; dondurulmuş, ağ/LLM yok", () => {
-  const ids = P.BICIMLER.map(b => b.id);
+  const ids = P.BICIMLER.map(b => b.id).filter(b => b !== "konu");   // vpux31a: konu satırı vpux33'te (sunucu bekçisiyle hizalı) açılır
   assert.deepEqual([...new Set(P.NIYET.map(k => k.bicim))].sort(), [...ids].sort(), "yeni biçim eklenince süzgeç satırı da açılır (YOL §2-2)");
+  assert.equal(P.NIYET.some(k => k.bicim === "konu"), false, "vpux33'e kadar süzgeç konu önermez");
   assert.ok(Object.isFrozen(P.NIYET) && P.NIYET.every(k => Object.isFrozen(k) && k.re instanceof RegExp && !k.re.global), "dondurulmuş, g bayrağısız (lastIndex yok)");
   assert.ok(P.NIYET.every(k => k.zayif === null || (k.zayif instanceof RegExp && !k.zayif.global)), "zayıf işaret listesi: RegExp ya da null, g bayrağısız");
   assert.equal(niyetSonuc("Yeni ürün tanıtımı: kahve mi çay mı?"), "bicim_disi", "zayıf işaret (mi … mi) biçim dışından sonra");

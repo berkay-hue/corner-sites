@@ -140,10 +140,12 @@
   vpux219 (p64→p65): V p27→p28 (surucu.markaSesi: GET /app/voice özeti; baslat marka_sesi), VA p54→p55 (formda "Ayrıntılar · Marka sesi
   açık ›" satırı, denetimde yasak kelime cümlesi), VC p47→p48 (satır yerleşimi).
   vpux219 inceleme (p65→p66): V p28→p29 (ara sürüm yenilemesi), VA p55→p56 (Düzenle öncesi istem taslağı sekme deposunda, yeniden çizimde
-  odak korunur, yalnız yasak kelimede başlık marka sesi + Forma dön), VC p48→p49 (Düzenle bağlantısı alt satırda meta ile hizalı). */
+  odak korunur, yalnız yasak kelimede başlık marka sesi + Forma dön), VC p48→p49 (Düzenle bağlantısı alt satırda meta ile hizalı).
+  vpux31a (p66→p67): yeni hazır biçim "Konu odaklı" (konu). VK p8→p9 (BICIMLER'e konu), V p29→p30 (MESAJ_BICIM.konu, yedekKod madde),
+  VD p4→p5 (düzen adı Madde), VS p2→p3 (TARZ.konu), VA p56→p57 (konu hazırların başında, Otomatik örneği konu, denetim kodları). */
 (function (w, d) {
   'use strict';
-  var V = 'p29', VC = 'p49', VA = 'p56', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p30', VC = 'p49', VA = 'p57', VK = 'p9', VJ = 'p3', VD = 'p5', VS = 'p3', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

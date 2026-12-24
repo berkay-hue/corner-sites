@@ -126,6 +126,10 @@
    var ("tanımlıysa yine kullanılır" — sunucu profili kendisi okur); okunurken yalnız "okunuyor". Gönderimde marka_sesi yalnız seçim anlamlıysa
    (var/okunamadı/okunuyor) gider; profil yoksa alan gitmez. Sayfa geri gelince (bfcache) özet yeniden okunur. Sürücüde markaSesi yoksa
    (eski önbellek) satır çıkmaz. Denetim taslağında yasak_kelime insan diliyle (dnt_yasak). Ses ve oran formda değil, sonuçta (GX4.2/4.3).
+   vpux31a (?v=p57): yeni hazır biçim "Konu odaklı" (konu; oyunsuz: kanca → 3–6 madde → kapanış) BICIM_SIRA'nın ve "Hazır biçimler"
+   grubunun başında; METIN b_/y_/n_/gec_/ornek_/cip_konu (TR/EN), Dene çiplerinin ilki finans dışı B2B örnek ("Satış hataları"); Otomatik'in
+   placeholder örneği sunucu konu'yu tanıyorsa konu örneği. Denetim taslağında konu kodları insan diliyle (dnt_konu_secenek, dnt_madde_sayisi,
+   dnt_madde_baslik, dnt_kanit, dnt_oyun). Sunucu konu'yu tanımıyorsa (eski worker) kart ve çip çıkmaz: liste sunucudan gelir.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, ORAN, oranOlcu, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
@@ -135,12 +139,14 @@
   else if (kok && kok.document) api.kur(kok);
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
-  const BICIM_SIRA = ['ikili_sec', 'sohbet', 'burc_izgara', 'ilk_ne_gordun', 'test'];   // plan #49
+  /* plan #49; vpux31a: "Konu odaklı" hazır biçimlerin başında (Otomatik'in varsayılanı; sunucu PRO_BICIM'de sonda, sıra yalnız formun) */
+  const BICIM_SIRA = ['konu', 'ikili_sec', 'sohbet', 'burc_izgara', 'ilk_ne_gordun', 'test'];
   const METIN = {
     tr: {
       baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'Ne istediğini yaz; uygun viral kalıbı biz seçelim ya da sen seç. AI 15–60 sn’lik dikey videoyu çizer, kontrol eder ve gerekirse düzeltir.',
       istem: 'Nasıl bir video istiyorsun?', istemYer: 'Örnek: {x}',
+      ornek_konu: 'Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata ve her birinin kısa çözümü; sonda takip et çağrısı.',
       ornek_ikili_sec: '1–6 arası bir fincan seç: bu hafta ofiste hangi tipsin? Her fincana kısa, esprili bir cevap; sonda takip et çağrısı.',
       ornek_sohbet: 'Müşteriyle destek ekibi arasında komik bir yazışma: “Kargom nerede?” Sonunda çözüm ve takip et çağrısı.',
       ornek_burc_izgara: 'Burçlar pazartesi sabahı ofise gelince ne yapar? Her burç için kısa, esprili bir tepki.',
@@ -155,12 +161,12 @@
       markaOkunuyor: 'Marka sesin okunuyor…', markaOkunamadi: 'Marka sesin şu an gösterilemiyor; tanımlıysa yine kullanılır.',
       markaDuzenle: 'Düzenle', markaDuzenleAd: 'Marka sesini düzenle', markaTanimla: 'Tanımla', markaTanimlaAd: 'Marka sesini tanımla', markaYol: '/hesap/kurulum',
       ton_samimi: 'Samimi', ton_kurumsal: 'Kurumsal', ton_esprili: 'Esprili', ton_ogretici: 'Öğretici', ton_ilham: 'İlham verici', ton_net: 'Net ve kısa', ton_veri: 'Veri odaklı',
-      b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
-      cip_ikili_sec: 'Fincan seç', cip_sohbet: 'Kargo yazışması', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk ne gördün?', cip_test: 'Bir mum seç',
+      b_konu: 'Konu odaklı', b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
+      cip_konu: 'Satış hataları', cip_ikili_sec: 'Fincan seç', cip_sohbet: 'Kargo yazışması', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk ne gördün?', cip_test: 'Bir mum seç',
       niyetOneri: 'Önerimiz: {b} · {n}; kesin seçim planda.', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
-      n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
+      n_konu: 'istemin bir konu anlatımına benziyor', n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
       n_ilk_ne_gordun: 'istemin bir algı testine benziyor', n_test: 'istemin cevabı sonraki videoya bırakıyor',
-      gec_ikili_sec: 'İkili seç’e geç', gec_sohbet: 'Sohbet’e geç', gec_burc_izgara: 'Burç ızgarası’na geç', gec_ilk_ne_gordun: 'İlk ne gördün’e geç', gec_test: 'Mum seç testi’ne geç',
+      gec_konu: 'Konu odaklı’ya geç', gec_ikili_sec: 'İkili seç’e geç', gec_sohbet: 'Sohbet’e geç', gec_burc_izgara: 'Burç ızgarası’na geç', gec_ilk_ne_gordun: 'İlk ne gördün’e geç', gec_test: 'Mum seç testi’ne geç',
       disiBaslik: 'Bu istek bir tanıtım ya da anlatım videosuna benziyor; AI Video bunu daha iyi yapar.', avAc: 'AI Video’da aç', yineDe: 'Yine de Viral Pro ile yap',
       avTasindi: 'İstemin AI Video’ya taşındı.', avKisaldi: 'İstemin AI Video’nun {n} karakter sınırına göre kısaltıldı; sonunu kontrol et.',
       avKopya: 'AI Video şu an başka bir videoda açık; istemini panoya kopyaladık, alana yapıştırabilirsin.', avTasinmadi: 'AI Video şu an başka bir videoda açık; istemini taşıyamadık, buradan kopyalayabilirsin.',
@@ -168,6 +174,7 @@
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
       notHakYok: 'AI Video hakkından düşmez.',
       notGunluk: 'Günde en çok {n} Pro video başlatabilirsin.', notSinirsiz: 'Günlük Pro video sınırın yok (Sınırsız · yönetici).', notTur: 'Video en çok {n} inceleme turunda düzeltilir.',
+      y_konu: 'Konuyu doğrudan anlatır: güçlü bir kanca, 3–6 kısa madde, sonda takip çağrısı.',
       y_ikili_sec: 'İzleyici ızgaradan birini seçer, cevaplar sırayla açılır.',
       y_sohbet: 'Mesaj balonlarıyla akan bir sohbet ekranı.',
       y_burc_izgara: '12 karakter tek ızgarada; sonra her biri kısa bir tepki verir.',
@@ -214,6 +221,9 @@
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
       dnt_yasak: 'Metinde marka sesindeki yasak kelimelerden biri geçti. Yeniden denemede yine kontrol edilir.',
+      dnt_konu_secenek: 'Konu odaklı videoda seçenek olmaz ama plan seçenek ekledi.', dnt_madde_sayisi: 'Konu odaklı videoda 3 ile 6 arası madde olur; plan bu sayıyı tutturamadı.',
+      dnt_madde_baslik: 'Bazı maddelerin ekranda başlığı yoktu.', dnt_kanit: 'Planda birden fazla sayı sahnesi vardı; bu biçimde en çok bir tane olur.',
+      dnt_oyun: 'Başlık bir seçim oyunu gibi yazılmıştı; konu odaklı videoda konu doğrudan anlatılır.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
       aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metne ait', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
@@ -262,6 +272,7 @@
       baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'Describe the video you want; we’ll pick the viral format, or you can. The AI draws a 15–60 s vertical video, checks it and fixes it if needed.',
       istem: 'What kind of video do you want?', istemYer: 'Example: {x}',
+      ornek_konu: 'The 4 mistakes sales teams make most on Monday mornings, each with a quick fix; ends with a follow call.',
       ornek_ikili_sec: 'Pick a cup from 1 to 6: what kind of office type are you this week? A short, funny answer for each cup, ending with a follow call.',
       ornek_sohbet: 'A funny chat between a customer and support: “Where’s my package?” It ends with the fix and a follow call.',
       ornek_burc_izgara: 'What does each zodiac sign do on Monday morning at the office? A short, funny reaction for each.',
@@ -276,12 +287,12 @@
       markaOkunuyor: 'Loading your brand voice…', markaOkunamadi: 'We can’t show your brand voice right now; if you’ve set one up, it’s still used.',
       markaDuzenle: 'Edit', markaDuzenleAd: 'Edit brand voice', markaTanimla: 'Set up', markaTanimlaAd: 'Set up brand voice', markaYol: '/en/hesap/setup',
       ton_samimi: 'Friendly', ton_kurumsal: 'Corporate', ton_esprili: 'Witty', ton_ogretici: 'Educational', ton_ilham: 'Inspiring', ton_net: 'Short and clear', ton_veri: 'Data-driven',
-      b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
-      cip_ikili_sec: 'Pick a cup', cip_sohbet: 'Delivery chat', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'What did you see first?', cip_test: 'Pick a candle',
+      b_konu: 'Topic-led', b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
+      cip_konu: 'Sales mistakes', cip_ikili_sec: 'Pick a cup', cip_sohbet: 'Delivery chat', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'What did you see first?', cip_test: 'Pick a candle',
       niyetOneri: 'Our suggestion: {b} · {n}; final pick in the plan.', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
-      n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
+      n_konu: 'your prompt reads like a topic to explain', n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
       n_ilk_ne_gordun: 'your prompt sounds like a perception test', n_test: 'your prompt saves the answer for the next video',
-      gec_ikili_sec: 'Switch to Pick one', gec_sohbet: 'Switch to Chat', gec_burc_izgara: 'Switch to Zodiac grid', gec_ilk_ne_gordun: 'Switch to What did you see first', gec_test: 'Switch to Candle pick quiz',
+      gec_konu: 'Switch to Topic-led', gec_ikili_sec: 'Switch to Pick one', gec_sohbet: 'Switch to Chat', gec_burc_izgara: 'Switch to Zodiac grid', gec_ilk_ne_gordun: 'Switch to What did you see first', gec_test: 'Switch to Candle pick quiz',
       disiBaslik: 'This sounds like a promo or explainer video; AI Video does that better.', avAc: 'Open in AI Video', yineDe: 'Use Viral Pro anyway',
       avTasindi: 'Your prompt is now in AI Video.', avKisaldi: 'Your prompt was shortened to AI Video’s {n}-character limit; check the ending.',
       avKopya: 'AI Video is busy with another video; we copied your prompt, paste it into the field.', avTasinmadi: 'AI Video is busy with another video; we couldn’t move your prompt, copy it from here.',
@@ -289,6 +300,7 @@
       notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
       notHakYok: 'It doesn’t use your AI Video credits.',
       notGunluk: 'You can start up to {n} Pro videos a day.', notSinirsiz: 'You have no daily Pro video limit (Unlimited · admin).', notTur: 'The video is revised in up to {n} review rounds.',
+      y_konu: 'Gets straight to the topic: a strong hook, 3–6 short points, a follow call at the end.',
       y_ikili_sec: 'Viewers pick one from a grid; the answers follow.',
       y_sohbet: 'A chat screen with message bubbles.',
       y_burc_izgara: '12 characters in one grid, then a reaction from each.',
@@ -335,6 +347,9 @@
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
       dnt_yasak: 'The text used one of your brand voice’s banned words. It’s checked again when you retry.',
+      dnt_konu_secenek: 'Topic-led videos have no choices, but the plan added some.', dnt_madde_sayisi: 'Topic-led videos have 3 to 6 points; the plan didn’t hit that number.',
+      dnt_madde_baslik: 'Some points had no on-screen heading.', dnt_kanit: 'The plan had more than one number scene; this format allows one.',
+      dnt_oyun: 'The headline read like a pick-one game; topic-led videos get straight to the topic.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', duzenlendi: 'Edited',
       aMetin: 'Text', aMetinDuzen: 'Edited by hand; the quality score is for the original text', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
@@ -406,7 +421,8 @@
     baglanti: 'dnt_baglanti', etiket: 'dnt_karakter', kod: 'dnt_karakter', kontrol: 'dnt_karakter', uzun: 'dnt_uzun',
     secilen_degil: 'dnt_secilen', sahne_sayisi: 'dnt_sahne', toplam: 'dnt_sure', bicim_izinsiz: 'dnt_bicim_izinsiz',
     karakter_eksik: 'dnt_karakter_eksik', karakter_sahne_sayisi: 'dnt_karakter_sahne',   // vpux211 (B2.4b): burç ızgarası kuralları
-    yasak_kelime: 'dnt_yasak' };   // vpux219: marka sesinin yasak kelimesi
+    yasak_kelime: 'dnt_yasak',   // vpux219: marka sesinin yasak kelimesi
+    konu_secenek: 'dnt_konu_secenek', madde_sayisi: 'dnt_madde_sayisi', madde_baslik: 'dnt_madde_baslik', kanit_cok: 'dnt_kanit', oyun_kalibi: 'dnt_oyun' };   // vpux31a: konu biçimi
   const DENETIM_GOSTER = 2;
   function denetimMetinleri(kodlar, M) {
     const o = [];
@@ -798,7 +814,10 @@
          kullanıcının kendi metni varsa gizlenir, yine de tıklanırsa bugünkü onay sorulur (kit diyaloğu, yoksa tarayıcı onayı). Odak çipte kalır
          (dokunmatikte klavye açılmaz), yazıldığı canlı bölgeden duyurulur; alan hatası varsa kalkar. */
       let bSec = null, sSec = null;
-      const ornek = b => M['ornek_' + b] || M.ornek_ikili_sec, ornekMi = v => BICIM_SIRA.some(b => M['ornek_' + b] === v);
+      /* vpux31a: Otomatik'in örneği (placeholder) konu odaklı — Otomatik'in varsayılanı artık konu; sunucu konu'yu henüz tanımıyorsa
+         (Pages önce yayınlanır) eskisi gibi İkili seç örneği */
+      const otoOrnek = Array.isArray(B.bicim) && B.bicim.indexOf('konu') >= 0 ? 'konu' : 'ikili_sec';
+      const ornek = b => M['ornek_' + b] || M['ornek_' + otoOrnek], ornekMi = v => BICIM_SIRA.some(b => M['ornek_' + b] === v);
       const cipBicim = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
       const cs = el('div', 'av-ornek-cipler avp-ornek-cipler'), csb = el('span', 'av-ornek-cip-baslik', M.ornekBaslik);
       csb.setAttribute('aria-hidden', 'true'); cs.appendChild(csb);

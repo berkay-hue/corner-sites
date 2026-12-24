@@ -1437,3 +1437,10 @@ test("vpux219 SR: baslat marka_sesi yalnız boolean ise gövdede (true/false); y
     assert.equal("marka_sesi" in g, bek !== undefined);
   }
 });
+
+test("vpux31a SR: MESAJ_BICIM.konu kanca → madde → kapanış (TR/EN); yedekKod konu × madde genel düz yazı dalına düşer (YK_GRUP.madde)", () => {
+  assert.deepEqual(S.MESAJ_BICIM.tr.konu, ["Kanca ve açılış karesi kuruluyor.", "Her madde kendi sahnesine yerleşiyor.", "Kapanış ve takip çağrısı yerleşiyor."]);
+  assert.deepEqual(S.MESAJ_BICIM.en.konu, ["Building the hook and the opening frame.", "Placing each point on its own scene.", "Placing the ending and the call to follow."]);
+  assert.equal(S.yedekKod("konu", "madde"), S.yedekKod("konu", "metin"), "madde = metin dalı (büyük sıra numaralı konu dalı vpux33)");
+  assert.ok(S.yedekKod("konu", "madde").length > 0);
+});

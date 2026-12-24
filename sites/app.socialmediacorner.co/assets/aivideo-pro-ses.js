@@ -30,6 +30,7 @@
     burc_izgara: Object.freeze({ tarz: 'kinetik', bpm: 124, ruh: 'enerjik' }),
     ilk_ne_gordun: Object.freeze({ tarz: 'veri', bpm: 96, ruh: 'sakin' }),
     test: Object.freeze({ tarz: 'veri', bpm: 92, ruh: 'gerilim' }),
+    konu: Object.freeze({ tarz: 'kurumsal', bpm: 112, ruh: 'neseli' }),   // vpux31a: konu odaklı B2B anlatım; iyimser majör, sohbetten hızlı
   });
   const GENEL = Object.freeze({ tarz: 'kurumsal', bpm: 110, ruh: 'sakin' });
   const METIN = Object.freeze({
