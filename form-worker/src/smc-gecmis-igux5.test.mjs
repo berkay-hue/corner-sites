@@ -77,14 +77,14 @@ function kur({ dil = "tr", ornek = false, yanit = () => ({ _s: 200, ok: true }),
   const window = { ck: kit ? K.ck : null, MutationObserver: K.MO };
   const sunucu = { drafts: [], next: null };
   const f = new Function("d", "$", "EN", "dil", "ORNEK", "API", "window", "CSS", "kayit", "satir", "E", "yanit", "sunucu", "LISTE", "DAHA",
-    "var liste=LISTE.map(function(x){return Object.assign({},x)}),q='',plat='hepsi',dahaVar=DAHA,bekleyen=[],gecmisIstek=0;\n" +
+    "var liste=LISTE.map(function(x){return Object.assign({},x)}),q='',plat='hepsi',dahaVar=DAHA,bekleyen=[],gecmisIstek=0,PAD=" + kesVar("var PAD=") + "\n" +
     "function gecmisCiz(){kayit.ciz++;satir.forEach(function(e){e.isConnected=false});satir.clear();suzulmus().forEach(function(x){var e=new E('button');e.setAttribute('data-diger',x.id);satir.set(x.id,e)})}\n" +
     "function odakVer(l){kayit.odak.push(l);for(var i=0;i<l.length;i++){var e=typeof l[i]==='string'?$(l[i]):l[i];if(e){e.focus();return e}}return null}\n" +
     "function avSessiz(){kayit.sessiz=(kayit.sessiz||0)+1}function koru(k,f){f()}function genelHata(j){kayit.genel.push(j)}function bildir(tr,tur,p){kayit.bildir.push([t(tr,p),tur])}function tokenAl(){return 'tok'}\n" +
     "function fetch(u,o){kayit.fetch.push([u,o]);return Promise.resolve()}function istek(u,y,g){kayit.istek.push([u,y]);return Promise.resolve(u.indexOf('/app/drafts?')===0||u==='/app/drafts'?Object.assign({_s:200},sunucu):yanit(u))}\n" +
     "function taslakCevir(x){return {id:String(x.id),p:x.platform,tur:x.kind||'',konu:x.topic||'',metin:x.body||''}}\n" +
     "var silT=null,silNesil=0;\n" +
-    F("t", "LOC", "platUyar", "suzulmus", "digerSec", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriYok", "geriAl", "geriKoy", "silYol", "silGonder", "taslakGetir") +
+    F("t", "LOC", "padAnahtar", "platUyar", "suzulmus", "digerSec", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriYok", "geriAl", "geriKoy", "silYol", "silGonder", "taslakGetir") +
     "\nreturn {silAc:silAc,silGonder:silGonder,silCikis:silCikis,getir:taslakGetir,liste:function(){return liste},bekleyen:function(){return bekleyen},q:function(v){q=v},plat:function(v){plat=v},bul:function(id){return liste.filter(function(x){return x.id===id})[0]}};");
   const api = f({ activeElement: null }, $, EN, dil, ornek, "https://api.x", window, { escape: (x) => x }, kayit, satir, E, yanit, sunucu, LISTE, dahaVar);
   return { api, K, kayit, satir, h1, sunucu };
@@ -349,9 +349,9 @@ test("igux5: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|smcHak|innerHTML|insertAdjacentHTML|\.style\b/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux5 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
+  test(`igux5 ?v ${d} (igux8 artırdı): smc-hesap.js f71, smc-hesap.css f52; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f71" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f52">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[4567]"|smc-hesap\.css\?v=f4[5678]"/);
   });
 }

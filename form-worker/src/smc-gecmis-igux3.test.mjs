@@ -55,16 +55,16 @@ class E {
 }
 const AV_ON = "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n";
 const SEC = ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#bul-b", "#bul-m", "#temizle", "#daha", "#f-suzgec",
-  "#gecmis-bos", ".saklama", "#taslak-yok", "#p-aivideo", "#avp-sayac", "#avp-not", "#avp-dolu", "#h-avp", "#h-gecmis"];
+  "#gecmis-bos", ".saklama", "#taslak-yok", "#tur-aivideo", "#avp-sayac", "#avp-not", "#avp-dolu", "#h-avp", "#h-gecmis"];
 /* avCiz sahte DOM'da: bul = gecmisCiz'in #bulunamadi için verdiği karar (true = görünür); ray = raydaki AI Video bağlantısı; modul = IndexedDB/modül var */
 function calistir({ dil = "tr", plat = "hepsi", q = "", liste = [], sunucuBos = false, sonSay = "", bul = false, ray = { hidden: false }, modul = true, api = null, mesgul = false, eskiB = null, eskiSay = null }) {
-  const D = {}; for (const k of SEC) D[k] = new E(k === "#p-aivideo" ? "input" : "div");
+  const D = {}; for (const k of SEC) D[k] = new E(k === "#tur-aivideo" ? "button" : "div");
   D["#avp-not"].className = "ck-uyari avp-not"; D["#avp-dolu"].hidden = true; D["#avp-sayac"].hidden = true; D["#sonuc-say"].className = "sonuc-say";
   D["#bulunamadi"].hidden = !bul; D["#taslak-yok"].hidden = true; D["#bul-b"].textContent = "Aramana uyan taslak yok";
   if (mesgul) D["#kayitlar"].setAttribute("aria-busy", "true");
   if (eskiB) { D["#bul-b"].textContent = eskiB; D["#temizle"].textContent = "Süzgeçleri temizle"; }
   if (eskiSay !== null) D["#sonuc-say"].textContent = eskiSay;
-  const cip = new E("span"); cip.appendChild(D["#p-aivideo"]); D.cip = cip;
+  const cip = new E("span"); cip.appendChild(D["#tur-aivideo"]); D.cip = cip;
   const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t), querySelector: (s) => (s === ".st-rail a.st-link[data-aivideo]" ? ray : null) };
   const $ = (s) => D[s];
   const window = modul ? { SmcAvProjeler: { liste() {}, silinebilir: () => false }, indexedDB: {}, SmcAvTaslakYaz: TY } : { SmcAvTaslakYaz: TY };
@@ -158,13 +158,13 @@ test("igux3 #2: bulunamadı gizliyken sayaç yeniden görünür (ck-gizli kalmaz
   assert.equal(D3["#sonuc-say"].className, "sonuc-say ck-gizli");
   assert.equal(D3["#bul-b"].textContent, "Bu türde içerik yok");
 });
-test("igux3 #2: EN sözlükte yeni dizeler; Temizle düğmesi aramadan sonra arama kutusuna, tür süzgecinden sonra 'Tümü'ne odaklar", () => {
+test("igux3 #2: EN sözlükte yeni dizeler; Temizle düğmesi aramadan sonra arama kutusuna, tür süzgecinden sonra 'Tür' düğmesine odaklar (igux8)", () => {
   assert.equal(EN["“{q}” için sonuç yok"], "No results for “{q}”");
   assert.equal(EN["Bu türde içerik yok"], "No content of this type");
   assert.equal(EN["Tüm türleri göster"], "Show all types");
   assert.equal(EN["Süzgeçleri temizle"], "Clear filters");
   const k = kes(HESAP, "function gecmisKur(");
-  assert.ok(k.includes("$('#temizle').addEventListener('click',function(){var ara=!!q;q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile(0);$(ara?'#ara':'#p-hepsi').focus()});"));
+  assert.ok(k.includes("$('#temizle').addEventListener('click',function(){var ara=!!q;q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()});"));
 });
 
 test("igux3 inceleme 1: istek sürerken (#kayitlar[aria-busy]) bulunamadı yazılmaz — başlık/düğme eski hâlinde, sayaç boş ve gizli; yanıtta tek yazım", () => {
@@ -189,7 +189,7 @@ test("igux3 inceleme 1: istek sürerken (#kayitlar[aria-busy]) bulunamadı yazı
 for (const [dil, metin, ad] of [["tr", "Stüdyo taslakları 3 gün saklanır.", "İçerikleri süz"], ["en", "Studio drafts are kept for 3 days.", "Filter content"]]) {
   test(`igux3 #3 ${dil}: saklama cümlesi #sonuc-say'ın yanında, süzgeç formunun hemen altında (yapışkan bölgenin dışında); başlık bloğunda yok; sayı 3 gün`, () => {
     const h = SAYFA[dil];
-    assert.ok(h.includes(`</fieldset>\n      </form>\n      <div class="sonuc-satir">\n        <p class="sonuc-say" id="sonuc-say" role="status"></p>\n        <p class="saklama" id="gc-saklama">${metin}</p>\n      </div>\n      <section class="av-projeler"`));
+    assert.ok(h.includes(`</div>\n        </div>\n      </form>\n      <div class="sonuc-satir">\n        <p class="sonuc-say" id="sonuc-say" role="status"></p>\n        <p class="saklama" id="gc-saklama">${metin}</p>\n      </div>\n      <section class="av-projeler"`));
     assert.ok(h.includes(`role="search" aria-label="${ad}" novalidate>`), "form adı arama kapsamını söyler (inceleme 5)");
     assert.doesNotMatch(h, /Taslakları süz|Filter drafts|>Taslaklar 3 gün|>Drafts are kept/);
     const bas = h.slice(h.indexOf('<div class="ekran-bas">'), h.indexOf("</div>", h.indexOf('<div class="ekran-bas">')));
@@ -215,14 +215,15 @@ test("igux3 #3 CSS: sonuç satırı süzgecin altında kendi satırında, saklam
   assert.doesNotMatch(CSS, /\.ekran-bas>\.saklama/, "eski sağ üst yerleşim kalktı");
   assert.doesNotMatch(CSS, /\.suzgec \.(sonuc-satir|sonuc-say|saklama)\b/, "sonuç satırı artık formun içinde değil");
 });
-test("igux3 inceleme 3: yapışkan çubuk (≥769) yalnız arama + tür; form gizliyken sonuç satırı da gizli", () => {
-  assert.ok(CSS.includes('@media (min-width:769px){\n  body[data-sayfa="gecmis"] .st-icerik .suzgec{position:sticky;top:var(--st-ust);z-index:var(--ck-z-ust)}\n}'));
+test("igux3 inceleme 3: yapışkan çubuk yalnız arama + tür (igux8: her genişlikte); form gizliyken sonuç satırı da gizli", () => {
+  assert.match(CSS, /\nbody\[data-sayfa="gecmis"\] \.st-icerik \.suzgec\{position:sticky;top:var\(--st-ust\);z-index:var\(--ck-z-ust\);/);
+  assert.ok(!CSS.includes('@media (min-width:769px){\n  body[data-sayfa="gecmis"] .st-icerik .suzgec{position:sticky'), "≥769 sarmalı kalktı");
   assert.doesNotMatch(CSS, /\.sonuc-satir\{[^}]*position:sticky/);
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .suzgec[hidden]+.sonuc-satir{display:none}'));
   for (const h of Object.values(SAYFA)) assert.doesNotMatch(h.slice(h.indexOf('id="f-suzgec"'), h.indexOf("</form>")), /sonuc-say|saklama/);
 });
 test("igux3 inceleme 4: ≤600 sayaç ve saklama iki sabit satırda, ayraç çizilmez", () => {
-  const i = CSS.indexOf("@media (max-width:600px){\n  body[data-sayfa=\"gecmis\"]"); assert.ok(i >= 0);
+  const i = CSS.indexOf("@media (max-width:600px){\n  /* igux3 inceleme 4"); assert.ok(i >= 0);
   const m = CSS.slice(i, CSS.indexOf("\n}", i));
   assert.ok(m.includes('.sonuc-satir{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--ck-lh-12),auto) minmax(var(--ck-lh-13),auto);gap:var(--s0) 0}'));
   assert.ok(m.includes('.sonuc-satir>.sonuc-say{grid-row:1;white-space:normal}'));
@@ -288,7 +289,7 @@ test("igux3 #8: bayrak olayı (smc:aivideo → avYeniYaz) seçeneği listeyi çi
   ray.hidden = true; api.liste(projeler(1)); api.avYeniYaz();
   assert.equal(D.cip.hidden, false, "proje varken görünür");
   assert.ok(!kes(HESAP, "function avYeniYaz(").includes("avCiz("), "liste yeniden çizilmez (odak korunur)");
-  assert.ok(kes(HESAP, "function gecmisKur(").includes("var pa=$('#p-aivideo');if(pa&&!avModul()&&pa.parentNode)pa.parentNode.hidden=true;"), "modül yokken ilk karede gizli (değişmedi)");
+  assert.ok(kes(HESAP, "function gecmisKur(").includes("var pa=$('#tur-aivideo');if(pa&&!avModul()&&pa.parentNode)pa.parentNode.hidden=true;"), "modül yokken ilk karede gizli (değişmedi)");
 });
 
 /* ---------- kapsam ---------- */

@@ -91,7 +91,7 @@ function ciz({ dil = "tr", liste = LISTE, ornek = false } = {}) {
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){}function seritCiz(m){kayit.serit.push(m);return el('div','gc-serit')}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}" +
     "function silAc(){}function odakVer(){}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
       /* igux7: tarih grupları ve satır kurucu */
       "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref",
       "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
@@ -141,8 +141,9 @@ for (const dil of ["tr", "en"]) {
       assert.equal(kb.getAttribute("aria-label"), (dil === "en" ? "Copy: " : "Kopyala: ") + s.h.textContent);
     }
     assert.equal(r.satir("9").m.children[0].textContent, "LinkedIn");
-    assert.equal(r.satir("8").m.children[0].textContent, "Video");
-    assert.equal(r.satir("3").m.children[0].textContent, dil === "en" ? "Carousel" : "Karusel");
+    /* igux8: meta tür adı tek sözlükten tam ad (raydaki adlar; padAd(x,true)) */
+    assert.equal(r.satir("8").m.children[0].textContent, dil === "en" ? "Short video" : "Kısa video");
+    assert.equal(r.satir("3").m.children[0].textContent, dil === "en" ? "Images & carousels" : "Görsel ve karusel");
     assert.equal(r.satir("9").m.children[2].textContent, dil === "en" ? "Expires in 3 days" : "Silinmesine 3 gün");
     assert.ok(!r.kok.hepsi().some((e) => sinif(e, "metin") || sinif(e, "kayit-ac") || e.tagName === "ARTICLE"), "eski satır içi gövde ve Tamamını göster yok");
   });
@@ -392,9 +393,9 @@ test("igux6: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.ok(SAYFA.tr.includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux6 ?v ${d} (igux7 artırdı): smc-hesap.js f70, smc-hesap.css f51; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[6-9]"|smc-hesap\.css\?v=(f4[7-9]|f50)"/);
+  test(`igux6 ?v ${d} (igux8 artırdı): smc-hesap.js f71, smc-hesap.css f52; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f71" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f52">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6[6-9]|f70)"|smc-hesap\.css\?v=(f4[7-9]|f5[01])"/);
   });
 }

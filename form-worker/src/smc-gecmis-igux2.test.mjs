@@ -84,18 +84,18 @@ test("igux2 #1: gecmisYukle ekranı yanıt beklemeden açar (AI listesi okununca
   const ek2 = []; const a2 = f((x) => ek2.push(x)); a2.kapat(); a2.ac(); assert.deepEqual(ek2, [], "yakında/kapalı/sınır sonrası ana açılmaz");
   assert.ok(kes(HESAP, "function tamSayfa(").split("gcAcik=true;").length - 1 === 3);
 });
-test("igux2 #1: suzgecKilit arama kutusunu salt okunur + aria-disabled yapar, tür radyolarını aria-disabled; açınca kalkar", () => {
+test("igux2 #1: suzgecKilit arama kutusunu salt okunur + aria-disabled yapar, Tür düğmesini (igux8) aria-disabled; açınca kalkar", () => {
   const ara = new E("input"), r1 = new E("input"), r2 = new E("input");
   const f = new Function("$", "$$", F("suzgecKilit") + "\nreturn suzgecKilit;");
-  const k = f((s) => (s === "#ara" ? ara : null), (s) => { assert.equal(s, "#f-suzgec input"); return [ara, r1, r2]; });
+  const k = f((s) => (s === "#ara" ? ara : null), (s) => { assert.equal(s, "#f-suzgec input, #gc-tur-ac"); return [ara, r1, r2]; });
   k(true);
   assert.equal(ara.readOnly, true);
   for (const x of [ara, r1, r2]) assert.equal(x.getAttribute("aria-disabled"), "true");
   k(false);
   assert.equal(ara.readOnly, false);
   for (const x of [ara, r1, r2]) assert.equal(x.hasAttribute("aria-disabled"), false);
-  /* yükleme sürerken tür değişimi geri alınır (seçim eski değerine döner, istek yok) */
-  assert.ok(kes(HESAP, "function gecmisKur(").includes("if(ilkYuk){var o=$('input[name=plat][value=\"'+plat+'\"]');if(o)o.checked=true;return}plat=r.value;yenile(0)"));
+  /* yükleme sürerken tür değişmez (igux8: seçim yok sayılır, istek yok; tetik açılmaz — turKilit) */
+  assert.ok(kes(HESAP, "function gecmisKur(").includes("if(ilkYuk||v===plat)return;plat=v;turYaz();gcAdresYaz(true);yenile(0)"));
 });
 test("igux2 #1: ilk yanıt gelene dek sayaç boş (AI sayısı tek başına yazılmaz); yanıtta iskelet ve meşguliyet kalkar", () => {
   const c = kes(HESAP, "function avCiz(");
@@ -303,8 +303,8 @@ test("igux2 #5: istek sürerken liste meşgul; tür seçimi ve temizle 0 ms, yaz
   assert.deepEqual(iz, ["mesgul:false", "ciz"]);
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("q=this.value.trim().slice(0,100);yenile(300)"));
-  assert.ok(k.includes("plat=r.value;yenile(0)"));
-  assert.ok(k.includes("$('#p-hepsi').checked=true;yenile(0);"));
+  assert.ok(k.includes("plat=v;turYaz();gcAdresYaz(true);yenile(0)"));
+  assert.ok(k.includes("q='';plat='hepsi';$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);"));
 });
 test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart içi hata, sayaç satırı ayrılı; renk/sabit yok", () => {
   const kur = (sec) => { const m = CSS.match(new RegExp(sec.replace(/[[\]().*+?^$|\\]/g, "\\$&") + "\\{([^}]*)\\}")); assert.ok(m, sec); return m[1]; };
@@ -316,21 +316,21 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]'), "cursor:progress");
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]'), "overflow:visible;border:0;border-radius:0;background:transparent");
   assert.ok(kur('body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say').startsWith("min-height:var(--ck-lh-12);"));
-  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:var(--ink3);cursor:not-allowed}'));
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .suzgec .gc-tur-ac[aria-disabled="true"]{color:var(--ink3);cursor:not-allowed}'));
   /* inceleme 2 → igux6: iskelet nihai boyda — 32 px kutu, iki metin satırı, iki kontrol boyunda eylem; ≤480 satır gibi */
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__i'), "grid-area:i;width:var(--s7);height:var(--s7);border-radius:var(--ck-r)");
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__a'), "grid-area:a;width:calc(var(--s9) + var(--s4) + var(--s1) + var(--kontrol-k));height:var(--kontrol-k)");
   assert.ok(CSS.includes('  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{grid-template-areas:"i t a" "i m m";row-gap:0;padding:var(--s1) var(--s3) var(--s-px3)}'));
   assert.ok(!/kayit-iskelet__(rozet|ac|eylem)/.test(CSS), "eski iskelet parçaları kalktı");
   /* inceleme 7: forced-colors'ta kilitli tür seçimi GrayText */
-  assert.ok(CSS.includes('@media (forced-colors:active){body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:GrayText}}'));
+  assert.ok(CSS.includes('@media (forced-colors:active){body[data-sayfa="gecmis"] .st-icerik .suzgec .gc-tur-ac[aria-disabled="true"]{color:GrayText}}'));
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf("/* igux6 (bul 1.1/1.4")).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v (igux7 artırdı): smc-hesap.js f70 ve smc-hesap.css f51 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux8 artırdı): smc-hesap.js f71 ve smc-hesap.css f52 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f71" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f52">'));
     assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-6])"|smc-hesap\.css\?v=f(3[89]|4[0-7])"/);
   }
 });
