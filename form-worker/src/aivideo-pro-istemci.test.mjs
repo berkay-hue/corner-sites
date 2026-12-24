@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p4" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p6" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -327,4 +327,101 @@ test("vpux25 Y7 yeni biçim kontrol listesi: PRO_BICIM = PRO_BICIM_BILGI (sure d
     assert.ok(PRO_SISTEM_BLOK.split("\n").some((x) => x.startsWith(`${i + 1}) ${b} `)), `istem §1 satırı: ${b}`);
     assert.ok(kural.includes(`obj.bicim === "${b}"`), `bicimKurallari dalı: ${b}`);
   });
+});
+
+/* ---------- vpux27 (N1.3/N3.3): yerel niyet süzgeci — 20 TR + 20 EN istem, her dilde doğru biçim ≥ 18/20 ---------- */
+const NIYET_TR = [
+  ["1–8 arası bir kutu seç: bu hafta işine yarayacak pazarlama taktiği", "ikili_sec"],
+  ["1–6 arası bir fincan seç: bu hafta ofiste hangi tipsin?", "ikili_sec"],
+  ["Ofiste kahve mi çay mı? Ekip ikiye bölünüyor.", "ikili_sec"],
+  ["Bir kapı seç, arkasında hangi satış hatası var?", "ikili_sec"],
+  ["Müşteriyle destek ekibi arasında komik bir yazışma: “Kargom nerede?”", "sohbet"],
+  ["Satış müdürüyle stajyer arasında WhatsApp mesajlaşması", "sohbet"],
+  ["Müşteri indirim gününde satış ekibine DM atıyor", "sohbet"],
+  ["Patronla çalışan arasında komik bir sohbet ekranı", "sohbet"],
+  ["Burçlar pazartesi sabahı ofise gelince ne yapar?", "burc_izgara"],
+  ["Her burcun toplantıda söylediği cümle", "burc_izgara"],
+  ["Ofisteki 12 karakter tipi indirim gününde", "burc_izgara"],
+  ["İlk ne gördün: kuş mu, ağaç mı, yüz mü?", "ilk_ne_gordun"],
+  ["Bu resimde ilk gördüğün şey senin liderlik tarzını söylüyor", "ilk_ne_gordun"],
+  ["Göz yanılsaması: resimde ne görüyorsun?", "ilk_ne_gordun"],
+  ["Bir mum seç: kırmızı, mavi ya da yeşil. Anlamı sonraki videoda.", "test"],
+  ["Bir kart seç, cevabı bir sonraki videoda vereceğiz", "test"],
+  ["Yeni CRM ürünümüzün 3 özelliğini anlatan bir tanıtım videosu", "bicim_disi"],
+  ["Uygulamamız nasıl kullanılır, adım adım anlat", "bicim_disi"],
+  ["Yılbaşı kampanyamızın duyurusu", "bicim_disi"],
+  ["Haftalık satış raporlarını tek ekranda toplayan panel", null],
+];
+const NIYET_EN = [
+  ["Pick a box from 1 to 8: the marketing tactic you need this week", "ikili_sec"],
+  ["Pick a cup from 1 to 6: what kind of office type are you?", "ikili_sec"],
+  ["Coffee or tea at the office?", "ikili_sec"],
+  ["Choose a door: which sales mistake is behind it?", "ikili_sec"],
+  ["A funny chat between a customer and support: “Where is my package?”", "sohbet"],
+  ["A WhatsApp conversation between a sales manager and an intern", "sohbet"],
+  ["A customer sends a DM to the sales team on Black Friday", "sohbet"],
+  ["Text messages between a boss and an employee who is late", "sohbet"],
+  ["What each zodiac sign does on Monday morning at the office", "burc_izgara"],
+  ["Your star sign as a project manager", "burc_izgara"],
+  ["12 personalities in every team meeting", "burc_izgara"],
+  ["What did you see first: a bird, a tree or a face?", "ilk_ne_gordun"],
+  ["The first thing you see in this picture reveals your leadership style", "ilk_ne_gordun"],
+  ["An optical illusion for marketers", "ilk_ne_gordun"],
+  ["Pick a candle: red, blue or green. The meaning comes in the next video.", "test"],
+  ["Choose a card; the answers are in the next video", "test"],
+  ["A product launch video explaining the 3 key features of our new CRM", "bicim_disi"],
+  ["How to set up your account, step by step", "bicim_disi"],
+  ["Announce our holiday sale with a short promo", "bicim_disi"],
+  ["A dashboard that puts weekly sales reports on one screen", null],
+];
+const niyetSonuc = s => { const r = P.niyetIpucu(s); return r ? (r.bicim_disi ? "bicim_disi" : r.bicim) : null; };
+/* inceleme 1-2 (vpux27): kuralın kendi örnekleri dışında gerçek tanıtım istekleri — zayıf biçim işareti (or…?, candle, sms, part 2, 12 farklı)
+   biçim dışını ezmemeli; "mi … mi" soru işaretsiz de seçim oyunudur. Hepsi doğru olmalı (eşik yok). */
+const NIYET_YANLIS_POZITIF = [
+  ["Promo video for our candle shop", "bicim_disi"],
+  ["Should we do a product demo or a tutorial?", "bicim_disi"],
+  ["Which launch video for our app or website?", "bicim_disi"],
+  ["SMS kampanyamızı duyuran video", "bicim_disi"],
+  ["12 farklı ürün özelliğini anlatan video", "bicim_disi"],
+  ["Part 2 of our brand story", "bicim_disi"],
+  ["A conversation-style explainer about our new features", "bicim_disi"],
+  ["Sohbet botumuzun tanıtım videosu", "bicim_disi"],
+  ["Kediler mi köpekler mi daha iyi?", "ikili_sec"],
+  ["Mumlarımızın yeni koleksiyon lansmanı", "bicim_disi"],
+];
+
+test("vpux27 niyetIpucu: 20 TR + 20 EN istemde doğru biçim ≥ 18/20 (biçim, biçim dışı, öneri yok) + yanlış pozitif listesi tam; yanıt biçimi { bicim, neden } | { bicim_disi, neden }", () => {
+  for (const [dil, L] of [["tr", NIYET_TR], ["en", NIYET_EN]]) {
+    assert.equal(L.length, 20, dil);
+    for (const b of [...P.BICIMLER.map(x => x.id), "bicim_disi", null]) assert.ok(L.some(x => x[1] === b), "her sonuç türü tabloda " + dil + " " + b);
+    const yanlis = L.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
+    assert.ok(L.length - yanlis.length >= 18, dil + " doğru " + (L.length - yanlis.length) + "/20: " + yanlis.join(" | "));
+  }
+  const yp = NIYET_YANLIS_POZITIF.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
+  assert.deepEqual(yp, [], "yanlış pozitif listesi (inceleme 1)");
+  assert.deepEqual(P.niyetIpucu("Müşteriyle WhatsApp yazışması"), { bicim: "sohbet", neden: "sohbet" });
+  assert.deepEqual(P.niyetIpucu("Yeni ürünümüzün tanıtım videosu"), { bicim_disi: true, neden: "anlatim" });
+});
+
+test("vpux27 niyetIpucu: büyük harf / Türkçe harf / aksan farkı sonucu değiştirmez; boş, kısa ve bozuk girdi null; biçimin açık işareti biçim dışından önce gelir", () => {
+  assert.equal(niyetSonuc("BURÇLAR PAZARTESİ SABAHI"), "burc_izgara");
+  assert.equal(niyetSonuc("İLK NE GÖRDÜN?"), "ilk_ne_gordun");
+  assert.equal(niyetSonuc("ilk ne gordun"), "ilk_ne_gordun", "Türkçe harfsiz yazım");
+  assert.equal(niyetSonuc("Müşteri yazışması"), niyetSonuc("Musteri yazismasi"));
+  for (const x of [null, undefined, "", "   ", "ab", "!!", 42, {}, []]) assert.equal(P.niyetIpucu(x), null, String(x));
+  assert.equal(niyetSonuc("Ürün tanıtımı ama WhatsApp yazışması gibi"), "sohbet", "biçim işareti biçim dışından önce");
+  assert.equal(niyetSonuc("Bir kart seç, cevap sonraki videoda"), "test", "cevap sonraki videoda → test (ikili seçten önce)");
+  assert.equal(niyetSonuc("Bir mum seç"), "test");
+  assert.equal(niyetSonuc("Annem için hediye fikri: pick a gift for your mum"), "ikili_sec", "İngilizce 'mum' (anne) mum seç testi sayılmaz");
+});
+
+test("vpux27 niyetIpucu tablosu: her BICIMLER biçiminin kuralı var, tablo biçim dışı kimlik taşımaz; dondurulmuş, ağ/LLM yok", () => {
+  const ids = P.BICIMLER.map(b => b.id);
+  assert.deepEqual([...new Set(P.NIYET.map(k => k.bicim))].sort(), [...ids].sort(), "yeni biçim eklenince süzgeç satırı da açılır (YOL §2-2)");
+  assert.ok(Object.isFrozen(P.NIYET) && P.NIYET.every(k => Object.isFrozen(k) && k.re instanceof RegExp && !k.re.global), "dondurulmuş, g bayrağısız (lastIndex yok)");
+  assert.ok(P.NIYET.every(k => k.zayif === null || (k.zayif instanceof RegExp && !k.zayif.global)), "zayıf işaret listesi: RegExp ya da null, g bayrağısız");
+  assert.equal(niyetSonuc("Yeni ürün tanıtımı: kahve mi çay mı?"), "bicim_disi", "zayıf işaret (mi … mi) biçim dışından sonra");
+  assert.equal(niyetSonuc("WhatsApp yazışmasıyla ürün tanıtımı"), "sohbet", "güçlü işaret biçim dışından önce");
+  const blok = KAYNAK_METIN.slice(KAYNAK_METIN.indexOf("vpux27 (N1.3/N3.3)"), KAYNAK_METIN.indexOf("function niyetIpucu"));
+  assert.ok(blok.length > 0 && !/fetch|XMLHttpRequest|sendBeacon/.test(blok), "süzgeç ağ isteği yapmaz");
 });

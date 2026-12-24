@@ -11,6 +11,7 @@
    - F19-11: BICIMLER (id, tr, en, beta; sunucu PRO_BICIM_BILGI ile aynı) + bicimBilgi(id): Pro arayüzü beta biçimlere "beta" çipi koyar
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
    - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
+   - vpux27: niyetIpucu(istem) yerel niyet süzgeci (TR/EN anahtar kelime tablosu, ağsız); Pro formu biçim önerisi ve AI Video yönlendirmesi için kullanır.
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -41,6 +42,56 @@
     Object.freeze({ id: 'test', tr: 'Mum seç testi', en: 'Candle pick quiz', beta: true, sure: Object.freeze([15, 30, 45]) }),
   ]);
   const bicimBilgi = id => BICIMLER.find(b => b.id === id) || null;
+
+  /* vpux27 (N1.3/N3.3): yerel niyet süzgeci — LLM yok, ağ yok, ücretsiz; yalnız öneri (sunucu Otomatik'te kendi seçer).
+     niyetIpucu(istem) → { bicim, neden: bicim } | { bicim_disi: true, neden: 'anlatim' } | null.
+     İstem küçük harfe ve ASCII'ye indirilir (İ/I → i, ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u; aksanlar atılır). Her biçimin iki işaret listesi var:
+     re (güçlü: biçimin kendisini anlatır — whatsapp, yazışma, burç, ilk ne gördün, "1–6 arası", cevap sonraki videoda) ve zayif (tek başına
+     belirsiz — "mi … mi", "X or Y?", candle, sms, conversation, part 2, 12 farklı). Sıra: 1) güçlü işaretler (ilk ne gördün → burç → cevap
+     sonraki videoda → yazışma → seçim ızgarası), 2) biçim dışı (tanıtım / anlatım / eğitim videosu), 3) zayıf işaretler. İnceleme 1: zayıf
+     işaret biçim dışını ezmez ("Promo video for our candle shop", "SMS kampanyamızı duyuran video" → biçim dışı). Yeni biçim eklenince
+     satırı burada açılır (YOL §2-2 kontrol listesi); tablo testi aivideo-pro-istemci.test.mjs (TR/EN istem + yanlış pozitif listesi). */
+  const kalip = l => new RegExp(l.join('|'));
+  const NIYET = Object.freeze([
+    Object.freeze({ bicim: 'ilk_ne_gordun', re: kalip([
+      '\\bilk (ne|neyi|hangisini|hangi \\w+) gor', '\\bilk gordug', '\\bne goruyorsun', '\\bgozune ilk', '\\balgi (testi|resmi|yanilsamasi)',
+      '\\bgoz yanilsamasi', '\\billuzyon', '\\bwhat (did|do) you (see|notice) first', '\\bfirst (thing )?you (see|saw|notice)', '\\billusion',
+      '\\bperception test', '\\bsee first\\b']), zayif: null }),
+    Object.freeze({ bicim: 'burc_izgara', re: kalip(['\\bburc', '\\bzodiac', '\\bhoroscope', '\\bastrolog', '\\bstar signs?\\b']),
+      zayif: kalip(['\\b12 (karakter|tip|kisilik|farkli)', '\\b(12|twelve) (characters|types|personalities)\\b']) }),
+    Object.freeze({ bicim: 'test', re: kalip([
+      '\\b(cevap|yanit|anlam)\\w* (da |de )?(bir )?sonraki (video|bolum)', '\\bsonraki videoda\\b',
+      '\\banswers? (is |are |come |comes |will come |will be )?(in|on) (the |my |our )?next (video|post|part)', '\\b(in|on) the next video\\b',
+      '\\bmum (sec|yak)', '\\bbir mum\\b', '\\b(pick|choose) a candle\\b']),
+      zayif: kalip(['\\bikinci bolumde\\b', '\\bpart 2\\b', '\\bmumlar\\b', '\\bcandles?\\b']) }),
+    Object.freeze({ bicim: 'sohbet', re: kalip([
+      '\\byazism', '\\bmesajlas', '\\bmesaj (balon|ekran)', '\\bwhatsapp', '\\btext(ing)? (thread|conversation|messages?)\\b', '\\btexting\\b',
+      '\\bmessage bubbles?\\b', '\\bimessage', '\\bdm\\b', '\\bdms\\b', '\\byazisiyor', '\\byazistig']),
+      zayif: kalip(['\\bsohbet', '\\bchat\\b', '\\bchats\\b', '\\bchatting\\b', '\\bconversation', '\\bmessaging\\b', '\\bsms\\b', '\\bdiyalog', '\\bdialog(ue)?\\b']) }),
+    Object.freeze({ bicim: 'ikili_sec', re: kalip([
+      '\\b\\d{1,2} ?[-–] ?\\d{1,2} arasi',
+      '\\bbir (kutu|kart|kapi|zarf|bardak|fincan|sayi|renk|numara|hediye|anahtar|sandik|kupa)\\w* sec', '\\bbirini sec', '\\bhangisini sec',
+      '\\bhangi tipsin', '\\bhangisisin', '\\bpick (a|one|your)\\b', '\\bchoose (a|one|your)\\b', '\\bfrom 1 to \\d', '\\bwhich one are you',
+      '\\bwhich (one )?would you (pick|choose)']),
+      zayif: kalip(['\\bm[iu]\\b[^?.!]{1,60}\\bm[iu]\\b', '\\b\\w+ or \\w+[^?.!,;]{0,30}\\?']) }),
+  ]);
+  const NIYET_DISI = kalip([
+    '\\btanit', '\\blansman', '\\bozelli[kg]', '\\bnasil kullanilir', '\\badim adim', '\\begitim videosu', '\\bkampanya', '\\bduyuru', '\\bdemo\\b',
+    '\\bvaka (calismasi|analizi)', '\\bmusteri (yorumu|hikayesi)', '\\breferans video', '\\bwebinar', '\\bkurumsal (video|film)', '\\bhakkimizda',
+    '\\bmarka (hikayesi|filmi)', '\\bexplainer', '\\bproduct (launch|demo|tour|video|overview)', '\\bfeatures?\\b', '\\bhow to\\b', '\\btutorial',
+    '\\bstep[- ]by[- ]step', '\\bwalkthrough', '\\bannounce', '\\bpromo(tional)?\\b', '\\btestimonial', '\\bcase study', '\\bonboarding',
+    '\\babout us\\b', '\\bbrand (story|film)', '\\blaunch']);
+  const ASCII = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
+  const niyetMetni = s => String(s == null ? '' : s).replace(/[İI]/g, 'i').toLocaleLowerCase('tr').replace(/[çğıöşü]/g, h => ASCII[h])
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '\'').replace(/\s+/g, ' ');
+  function niyetIpucu(istem) {
+    const s = niyetMetni(istem);
+    if (s.replace(/[^a-z0-9]/g, '').length < 3) return null;
+    for (const k of NIYET) if (k.re.test(s)) return { bicim: k.bicim, neden: k.bicim };
+    if (NIYET_DISI.test(s)) return { bicim_disi: true, neden: 'anlatim' };
+    for (const k of NIYET) if (k.zayif && k.zayif.test(s)) return { bicim: k.bicim, neden: k.bicim };
+    return null;
+  }
 
   const sayi = x => typeof x === 'number' && Number.isFinite(x);
   const duzNesne = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -206,5 +257,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, niyetIpucu, sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });

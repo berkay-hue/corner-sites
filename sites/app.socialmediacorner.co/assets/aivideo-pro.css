@@ -177,10 +177,8 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (max-width:359px){.avp-sonuc-arac>.avp-indir{flex-basis:100%}}
 @media (min-width:861px),(max-width:359px){.avp-sonuc-arac>.avp-paylas[aria-busy="true"]{flex:1 1 100%}}
 /* ---------- AX11 (p22): örnek düğmesi, durum kutusu ikonları (2. tur YOL AX11: C03-5, C06-3, C08-2) ---------- */
-/* C03-5: "Örnekle doldur" (btn-metin) ile n / 2000 sayacı aynı satırda; düğme yazısı alanın sol kenarıyla hizalı, sayaç sağda. Dar ekranda sığmazsa */
-/* sayaç alt satırda sağda kalır. Dokunma hedefi kabuktan (--hedef 44 px, dokunmatik). */
+/* C03-5: n / 2000 sayacı alanın altında sağda (vpux27: "Örnekle doldur" düğmesi kalktı; örnekler alanın altındaki Dene çiplerinde). */
 .avp-istem-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
-.avp-istem-alt>.avp-ornek{margin-inline-start:calc(0px - var(--s2))}
 .avp-istem-alt>.avp-istem-sayac{margin-inline-start:auto}
 /* C06-3/C08-2: ikonlar kitten (.ck-durum__ikon 40 px daire, hata renginde; .ck-uyari>.ck-ikon 20 px, --_c rengi). Uyarı kutusunda ikon solda; tam */
 /* genişliğe inen düğme satırı ikonun altına değil metnin hizasına girer (ikon 20 px + kit aralığı). */
@@ -296,3 +294,15 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* kayıyordu (2 × 0,0006). Geniş ekranda durum satırına iki satırlık yer ayrılır (sol sütundaki plan kartı zaten daha uzun: sayfa uzamaz). */
 @media (min-width:861px){.avp-bekle-sag>.avp-mesaj{min-block-size:calc(2*var(--ck-lh-13))}}
 @media (forced-colors:active){.avp-plan{border-color:CanvasText}.avp-plan--bekliyor>.avp-plan-isk{background:GrayText}.avp-asama[data-durum="bitti"]::before{background:transparent;color:CanvasText}.avp-plan-sahne>li[data-durum="bitti"]::before{color:CanvasText}}
+/* ---------- vpux27 (p32): Dene çipleri + niyet kutusu (U2.1, N1.3, N3.3) ---------- */
+/* Çipler aivideo.css .av-ornek-cipler görünümünde (btn-cizgi, 44 px, hap köşe, "Dene:" etiketi; dar ekranda yatay kayar, kenar solması */
+/* data-tasma). AI Video ≥1024'te çipleri gizler (orada kart listesi var); Viral Pro'da kart listesi yok: geniş ekranda da görünür. Tek satır */
+/* kalır (dar ekrandaki gibi yatay kayar + kenar solması): iki satıra sarınca 1280×800'de form kaydırma istiyordu (ölçüm 825 px). Gizli */
+/* çip satırı (hidden) yine gizli kalır. Çipler odaklanınca görünür alana kayar (scroll-padding, aivideo.css). */
+@media (min-width:1024px){.avp-ornek-cipler:not([hidden]){display:flex}}
+/* inceleme 4/7 (vpux27): geniş ekranda 5 çip satıra sığar (kısa etiketler; 1280'de son çip solmanın altında kalıyordu, yatay tekerleksiz fare */
+/* ulaşamıyordu) ve yükseklik formun öteki küçük düğmeleriyle aynı (kit --ck-h-sm: ince işaretçide 32 px, dokunmatikte kit 44 px'e çeker). */
+@media (min-width:1024px){.avp-ornek-cipler>.btn.avp-ornek-cip{min-height:var(--ck-h-sm)}}
+/* Niyet kutusu nötr ck-uyari (bilgi tonu, ikonsuz); boşken yer tutmaz. Düğmeler kutunun kendi eylem satırında (kit). */
+.avp-niyet[hidden]{display:none}
+.avp-niyet{min-width:0}
