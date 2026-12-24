@@ -10,7 +10,7 @@
    süre sayacı yok, Geri al kullanıcı kapatana dek durur. /pro/sil 404 = zaten silinmiş = başarı; 409 suruyor (adım kilidi) 60 sn arayla
    en çok 6 kez yeniden denenir; başka hatada satır geri gelir. Başka cihazda silinmiş iş açılırsa satır düşer, VP-404 yerine yumuşak
    bilgi cümlesi. Ekran ve sonuç yerleşimi Viral Pro arayüzünde (aivideo-pro-arayuz.js); bu dosya yalnız Projeler ekranını kurar.
-   vpux34 (?v=p4; YOL vpux34-3/4): süren işler de listede (sunucu yonetmen/sahne/tur). Meta satırının başında bilgi rozeti (kit ck-rozet--bilgi):
+   vpux34 (?v=p6; YOL vpux34-3/4): süren işler de listede (sunucu yonetmen/sahne/tur). Meta satırının başında bilgi rozeti (kit ck-rozet--bilgi):
    "Hazırlanıyor" (plan ya da sahneler) / "Kalite turları bekliyor · 2/4" (tur_no / sunucunun tur_max'ı). "Aç" sürmekte olan işi tarayıcı
    kaydından bağımsız sürdürür (o.devam(is_id) → sürücü devam; başka cihazda başlamış iş de). Diğer › Sil yalnız silinebilen işte
    (bitti/taslak/tur; sunucu SIL_DURUM): plan ya da sahneler hazırlanırken menü yok (sunucu 409 durum verirdi). Yönetmendeki işin

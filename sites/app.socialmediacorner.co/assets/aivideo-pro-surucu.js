@@ -32,10 +32,11 @@
    sesi ÖZETİ (GET /app/voice, Marka sesi sayfasının ucu; LLM yok, ücret yok): { durum: 'var'|'kismi'|'yok', tonlar, yasak_n }. Yalnız
    bilinen ton kimlikleri ve yasak kelime SAYISI arayüze geçer (örnek gönderi ve kelimelerin kendisi tutulmaz). Başarılı yanıt sayfa boyunca
    önbellekte (yenile: true yeniden okur); hata önbelleğe girmez; 10 sn'de yanıt yoksa 'ag'.
-   vpux34 (?v=p30; YOL vpux34-2/3): kaldığı yerden sürmede iş hâlâ 'yonetmen'deyse "birkaç dakika sonra yenile" hatası yok: 'yonet' adımı
+   vpux34 (?v=p32; YOL vpux34-2/3): kaldığı yerden sürmede iş hâlâ 'yonetmen'deyse "birkaç dakika sonra yenile" hatası yok: 'yonet' adımı
    + 25 sn'de bir /pro/is (YONET_BEKLE_UST × 25 sn = 10 dk > yönetmen + onarım turu). Sunucu kesilen yönetmeni /pro/is'te zaman aşımı
    arızasıyla kapatır (iade/inceleme kaydı) → 'ariza' hatası (vpux24 hata sözleşmesi). devam(is_id) Projeler'den açılan işi tarayıcı
-   kaydından bağımsız sürdürür ve kaydeder (başka cihazda başlamış iş de). liste() tur_max taşır (Projeler "Kalite turları bekliyor · n/m"). */
+   kaydından bağımsız sürdürür (başka cihazda başlamış iş de); ilk okuma işin sürdüğünü doğrularsa kaydeder, arızalı iş kayda girmez (inceleme
+   1). Projesiz zaman arızasında deneme_hak hataya taşınmaz (inceleme 6). liste() tur_max taşır (Projeler "Kalite turları bekliyor · n/m"). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
