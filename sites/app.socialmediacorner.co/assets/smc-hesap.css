@@ -361,7 +361,11 @@ body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-a{flex-wrap:nowrap;gap:var(--s
 body[data-sayfa="gecmis"] .st-icerik .gc-rows>.kayit>.rw-a{position:relative}
 /* Önizle alanı (Diğer › Önizle): gömük zemin, gövde düz metin (paragraf ve satır sonu korunur), Markdown başlığı kalın satır; üstte ton ve
    karakter sayısı, altta görsel şeridi ve "Önizlemeyi kapat". Konumlu: satırı kaplayan başlık bağlantısının üstünde (metin seçilir, tıklama açmaz) */
-body[data-sayfa="gecmis"] .st-icerik .kayit-onizle{position:relative;grid-column:2/-1;display:grid;justify-items:start;gap:var(--s2);min-width:0;margin:var(--s1) 0;padding:var(--s3);border-radius:var(--ck-r-md);background:var(--sunken);cursor:auto}
+body[data-sayfa="gecmis"] .st-icerik .kayit-onizle{position:relative;isolation:isolate;grid-column:2/-1;display:grid;justify-items:start;gap:var(--s2);min-width:0;margin:var(--s1) 0;padding:var(--s3);border-radius:var(--ck-r-md);background:var(--sunken);cursor:auto}
+/* inceleme 8: alanın çevresindeki boşluk (üst/alt pay, satırın iç boşluğu, ikon sütununun altı) da önizlemenin: görünmez ::before satırın kenarına
+   kadar uzanır, alanın içeriğinin altında kalır (izole yığın, --ck-z-geri). Metin seçerken kutunun hemen dışına tıklamak Stüdyo’yu açmaz;
+   başlık ve meta satırı yine açar. Değerler satırın ölçüsü: iç boşluk s4, tür kutusu s7, sütun aralığı s3; alan payı s1 üst, s1 alt + satır s2 */
+body[data-sayfa="gecmis"] .st-icerik .kayit-onizle::before{content:"";position:absolute;z-index:var(--ck-z-geri);inset:calc(var(--s1) * -1) calc(var(--s4) * -1) calc((var(--s1) + var(--s2)) * -1) calc((var(--s4) + var(--s7) + var(--s3)) * -1)}
 body[data-sayfa="gecmis"] .st-icerik .kayit-onizle[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .kayit-onizle:focus{outline:none}
 body[data-sayfa="gecmis"] .st-icerik .kayit-onizle:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
@@ -371,6 +375,15 @@ body[data-sayfa="gecmis"] .st-icerik :is(.gc-govde,.gc-aciklama){display:grid;ga
 body[data-sayfa="gecmis"] .st-icerik .gc-govde{color:var(--ink);font:var(--t-13)}
 body[data-sayfa="gecmis"] .st-icerik .gc-p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 body[data-sayfa="gecmis"] .st-icerik .gc-p--baslik{font:var(--t-14);font-weight:var(--ck-fw-kalin)}
+/* inceleme 4: Markdown işareti soluk ve ince, seçilebilir (kopyalama hatasında seçilen metin ham gövdeyle aynı) */
+body[data-sayfa="gecmis"] .st-icerik .gc-md{color:var(--ink3);font-weight:var(--ck-fw-normal)}
+/* inceleme 1: önizlemenin başındaki tam başlık yalnız ≤480 (satırda 2 satırda kırpılır, dokunmatikte title görünmez); genişte satır başlığı tam */
+body[data-sayfa="gecmis"] .st-icerik .gc-ad{display:none;margin:0;color:var(--ink);font:var(--t-14-o);overflow-wrap:anywhere}
+/* inceleme 1: Kopyala ikonu yalnız ≤360 (aşağıda); genişte metin düğmesi */
+body[data-sayfa="gecmis"] .st-icerik .kayit-kopyala>.ikon{display:none}
+/* inceleme 6: "Aç" ipucu ikincil mürekkep + küçük sağ ok: gidiş ipucu, hayalet "Kopyala" düğmesinden ayrılır */
+body[data-sayfa="gecmis"] .st-icerik .avp-eylem>.avp-ac{gap:var(--s0);padding-inline-end:var(--s1);color:var(--ink2)}
+body[data-sayfa="gecmis"] .st-icerik .avp-eylem>.avp-ac>.ikon{width:var(--s4);height:var(--s4)}
 body[data-sayfa="gecmis"] .st-icerik .kayit-onizle .gc-serit{gap:var(--s1b);max-width:100%}
 body[data-sayfa="gecmis"] .st-icerik .kayit-onizle .gc-kare{height:var(--s9)}
 body[data-sayfa="gecmis"] .st-icerik .kayit-onizle .gc-yazi{-webkit-line-clamp:3;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
@@ -388,8 +401,23 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-onizle-kapat:hover{color:var(--ink)}
   body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-m{grid-area:m}
   body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw>.rw-a{grid-area:a}
   body[data-sayfa="gecmis"] .st-icerik .kayit-onizle{grid-column:1/-1;margin-bottom:var(--s2)}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-onizle::before{inset:calc(var(--s1) * -1) calc(var(--s3) * -1) calc((var(--s2) + var(--s-px3)) * -1) calc(var(--s3) * -1)}
+  body[data-sayfa="gecmis"] .st-icerik .gc-ad{display:block}
   body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{grid-template-areas:"i t a" "i m m";row-gap:0;padding:var(--s1) var(--s3) var(--s-px3)}
   body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__t{align-self:center}
+}
+/* inceleme 1: ≤360 (320 telefon) başlık sütunu dar — "Kopyala" yalnız ikon (ad aria-label’da; Diğer ile aynı kare), AI satırındaki "Aç" ipucu gizli
+   (satırın tamamı bağlantı; ⋯ kalır). Başlık iki kelimede kesilmez, "Düzenlenmiş taslak · …" işlem adını gösterir */
+@media (max-width:360px){
+body[data-sayfa="gecmis"] .st-icerik .kayit-kopyala{width:var(--s-px36);min-width:var(--s-px36);padding:0;justify-content:center}
+body[data-sayfa="gecmis"] .st-icerik .kayit-kopyala>.ikon{display:block}
+body[data-sayfa="gecmis"] .st-icerik .kayit-kopyala>.kayit-kopyala-ad{display:none}
+body[data-sayfa="gecmis"] .st-icerik .avp-eylem>.avp-ac{display:none}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__a{width:calc(var(--s-px36) + var(--s1) + var(--kontrol-k))}
+}
+@media (max-width:360px) and (pointer:coarse){
+body[data-sayfa="gecmis"] .st-icerik .kayit-kopyala{width:var(--dokunma);min-width:var(--dokunma);min-height:var(--dokunma)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__a{width:calc(var(--dokunma) * 2 + var(--s1))}
 }
 @media (forced-colors:active){
   body[data-sayfa="gecmis"] .st-icerik .gc-tur>.gc-renk{display:none}
@@ -726,6 +754,9 @@ body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:has(.kayit-bag):hover{backgrou
 body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:hover .kayit-bag{text-decoration:underline;text-underline-offset:0.2em}
 body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:has(:is(.rw-a,.kayit-onizle):hover){background:transparent}
 body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:has(:is(.rw-a,.kayit-onizle):hover) :is(.kayit-bag,.avp-bag){text-decoration:none}
+/* igux6 inceleme 5: panel .rw-a içinde — studyo.css’in .rw-a button hover zemini (--yuzey-hover) menüdeki düğme öğelerine de geçiyordu; bağlantı
+   öğeleriyle aynı kit zemini (--ck-hover-raised): tek menüde tek hover */
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger,.avp-diger) .ck-acilir__oge:hover{background:var(--ck-hover-raised)}
 }
 @media (pointer:coarse){
 body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac){width:var(--dokunma);min-width:var(--dokunma);min-height:var(--dokunma)}

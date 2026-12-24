@@ -2,8 +2,10 @@
 // 1) Taslak ve AI satırları studyo.css .rows > .rw: .rw-i (20 px tür ikonu, 32 px kutu; görselli video/karuselde ilk kare kapağı; AI'da renk şeridi
 //    küçük kapak), .rw-t en çok 2 satır --t-14-o, .rw-m "Tür · göreli tarih · silinme süresi" (<time datetime title>), .rw-a igux4 eylemleri.
 //    DOM'da başlık önce, meta sonra; başlık bağlantısının aria-describedby'ı meta. Ayraç content:"·" / "" (okunmaz). Görünmez h2 "Stüdyo taslakları".
-// 2) Gövde satırda yok: Diğer › "Önizle" (aria-expanded + aria-controls, Esc ckOdak.aciklik) tam düz metin; "## Başlık" kalın satır (textContent);
-//    seritCiz; ton + karakter sayısı önizlemede. Faz 11 kırpma istisnası, kisaOlc ve resize dinleyicisi kalktı.
+// 2) Gövde satırda yok: Diğer › "Önizle" (etiket değişir; menü öğesinde aria-expanded yok — inceleme 2; Esc ckOdak.aciklik) tam düz metin;
+//    "## Başlık" kalın satır, işaret soluk span'da seçilebilir (inceleme 4); en üstte tam başlık (≤480, inceleme 1); seritCiz; ton + karakter
+//    sayısı önizlemede. Faz 11 kırpma istisnası, kisaOlc ve resize dinleyicisi kalktı. Alan çevresi satır bağlantısını açmaz (inceleme 8).
+// inceleme 1/5/6: ≤360 Kopyala yalnız ikon, Aç gizli; menü hover kit zemini; Aç ipucu ikincil mürekkep + ok.
 // 3) "Bugün silinecek" data-sil-bugun + --warn + --t-13-o; forced-colors'ta CanvasText.
 // 4) Konusuz düzenleme (refine) satırı: meta.op varsa "Düzenlenmiş taslak · Kısaltıldı/Uzatıldı/Ton değişti" (TR + EN).
 // 5) AI kapağı (renk şeridi) forced-colors'ta gizli. + iskelet yeni satır boyunda, kapsam, ?v.
@@ -126,6 +128,11 @@ for (const dil of ["tr", "en"]) {
       assert.match(zaman.getAttribute("datetime"), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/); assert.ok(zaman.getAttribute("title").length > 6, "tam tarih ve saat title'da");
       /* eylem kutusu: igux4 iki kontrol */
       assert.deepEqual(s.ey.children.map((e) => e.className), ["btn btn-cizgi btn-kucuk kayit-kopyala", "ck-acilir kayit-diger"]);
+      /* inceleme 1: Kopyala = kopyalama ikonu (≤360'ta tek başına) + ad; erişilebilir ad aria-label'da */
+      const kb = s.ey.children[0];
+      assert.deepEqual(kb.children.map((e) => e.tagName + ":" + (e.getAttribute("class") || e.className)), ["SVG:ikon", "SPAN:kayit-kopyala-ad"]);
+      assert.equal(kb.textContent, dil === "en" ? "Copy" : "Kopyala");
+      assert.equal(kb.getAttribute("aria-label"), (dil === "en" ? "Copy: " : "Kopyala: ") + s.h.textContent);
     }
     assert.equal(r.satir("9").m.children[0].textContent, "LinkedIn");
     assert.equal(r.satir("8").m.children[0].textContent, "Video");
@@ -174,7 +181,8 @@ test("igux6 #1 CSS: satır ailesi studyo.css'te (değişmez); geçmişe özgü �
   assert.ok(blok.length > 1000);
   /* oynat üçgeni (gc-oynat) Faz 8 kuralının taşınmış hâli: üçgen kenarları px kalır */
   const temiz = blok.replace(/1px solid/g, "").replace(/@media \([^)]*\)/g, "").split("\n").filter((l) => !/gc-oynat/.test(l)).join("\n");
-  assert.doesNotMatch(temiz, /#[0-9a-f]{3,6}\b|rgb|\d+px|z-index|!important/i, "yalnız belirteç");
+  /* yığın sırası yalnız kit belirteciyle (Önizle alanı çevresi: --ck-z-geri, inceleme 8) */
+  assert.doesNotMatch(temiz.replace(/z-index:var\(--ck-z-[\w-]+\)/g, ""), /#[0-9a-f]{3,6}\b|rgb|\d+px|z-index|!important/i, "yalnız belirteç");
 });
 for (const [dil, bas] of [["tr", "Stüdyo taslakları"], ["en", "Studio drafts"]]) {
   test(`igux6 #1 ${dil}: görünmez h2 "${bas}" listenin üstünde (h1 > h2 > h3); AI listesi de satır ailesi; iskelet yeni satır boyunda`, () => {
@@ -209,40 +217,50 @@ test("igux6 #1: AI satırı aynı aile — renk şeridi .rw-i'de AI ikonunun üs
 
 /* ---------- 2) Önizle ---------- */
 for (const dil of ["tr", "en"]) {
-  test(`igux6 #2 ${dil}: Diğer › Önizle (ilk öğe, aria-expanded + aria-controls) satırın altındaki alanı açar/kapatır; içerik ilk açılışta kurulur`, () => {
+  test(`igux6 #2 ${dil}: Diğer › Önizle (ilk öğe; etiket değişir, aria-expanded yok) satırın altındaki alanı açar/kapatır; içerik ilk açılışta kurulur`, () => {
     const r = ciz({ dil }), s = r.satir("9");
     assert.equal(s.on.tagName, "BUTTON"); assert.equal(s.on.textContent, dil === "en" ? "Preview" : "Önizle");
     assert.equal(s.ogeler[0], s.on, "menünün ilk öğesi");
-    assert.equal(s.on.getAttribute("aria-expanded"), "false"); assert.equal(s.on.getAttribute("aria-controls"), "kp-9");
+    /* inceleme 2: menü öğesi kapanınca ağaçta yok sayılır; aria-expanded + "Önizlemeyi kapat" çift sinyal olurdu */
+    assert.equal(s.on.hasAttribute("aria-expanded"), false); assert.equal(s.on.hasAttribute("aria-controls"), false);
     assert.equal(s.onizle.getAttribute("id"), "kp-9"); assert.equal(s.onizle.getAttribute("role"), "region");
     assert.equal(s.onizle.getAttribute("aria-label"), (dil === "en" ? "Preview: " : "Önizleme: ") + "Kış kampanyası");
     assert.equal(s.onizle.hidden, true); assert.equal(s.onizle.children.length, 0, "kapalıyken boş (50 satırda DOM şişmez)");
     s.on.tikla();
-    assert.equal(s.onizle.hidden, false); assert.equal(s.on.getAttribute("aria-expanded"), "true");
+    assert.equal(s.onizle.hidden, false); assert.equal(s.on.hasAttribute("aria-expanded"), false);
     assert.equal(s.on.textContent, dil === "en" ? "Close preview" : "Önizlemeyi kapat");
     assert.equal(E.odak, s.onizle, "odak alana (bölge adı okunur)");
     assert.equal(s.onizle.getAttribute("tabindex"), "-1");
-    assert.deepEqual(s.onizle.children.map((e) => e.className), ["gc-bilgi", "gc-govde", "btn btn-metin kayit-onizle-kapat"]);
+    assert.deepEqual(s.onizle.children.map((e) => e.className), ["gc-ad", "gc-bilgi", "gc-govde", "btn btn-metin kayit-onizle-kapat"]);
+    /* inceleme 1: en üstte tam başlık (satırda 2 satırda kırpılır; dokunmatikte title görünmez) */
+    assert.equal(s.onizle.children[0].tagName, "P"); assert.equal(s.onizle.children[0].textContent, "Kış kampanyası");
     /* ton ve karakter sayısı önizlemede (satırda değil) */
-    const bilgi = s.onizle.children[0].children.map((e) => e.textContent);
+    const bilgi = s.onizle.children[1].children.map((e) => e.textContent);
     assert.equal(bilgi.length, 2); assert.ok(bilgi[1].endsWith(dil === "en" ? " characters" : " karakter"));
     assert.ok(!s.m.textContent.includes("karakter") && !s.m.textContent.includes("Ton"), "meta satırında ton/karakter yok");
     /* ikinci tık kapatır; içerik yeniden kurulmaz */
-    const ilk = s.onizle.children[1];
-    s.on.tikla(); assert.equal(s.onizle.hidden, true); assert.equal(s.on.getAttribute("aria-expanded"), "false");
-    s.on.tikla(); assert.equal(s.onizle.children[1], ilk, "tembel kurulum bir kez");
+    const ilk = s.onizle.children[2];
+    s.on.tikla(); assert.equal(s.onizle.hidden, true); assert.equal(s.on.textContent, dil === "en" ? "Preview" : "Önizle");
+    s.on.tikla(); assert.equal(s.onizle.children[2], ilk, "tembel kurulum bir kez");
     /* Önizlemeyi kapat düğmesi: kapatır, odak Diğer tetiğine */
-    s.onizle.children[2].tikla(); assert.equal(s.onizle.hidden, true); assert.equal(E.odak, s.tetik);
+    s.onizle.children[3].tikla(); assert.equal(s.onizle.hidden, true); assert.equal(E.odak, s.tetik);
   });
 }
-test("igux6 #2: gövde düz metin — boş satır paragraf ayırır, satır sonu korunur, '## Başlık' işaretsiz kalın satır (textContent); HTML yok", () => {
+test("igux6 #2: gövde düz metin — boş satır paragraf ayırır, satır sonu korunur, '## Başlık' kalın satır, işaret soluk span'da seçilebilir (textContent); HTML yok", () => {
   const r = ciz(), s = r.satir("9");
   s.on.tikla();
-  const g = s.onizle.children[1];
-  assert.deepEqual(g.children.map((p) => [p.className, p.textContent]), [["gc-p gc-p--baslik", "Kış geldi"], ["gc-p", "İlk satır\nikinci satır"], ["gc-p", "Son paragraf"]]);
+  const g = s.onizle.children[2];
+  /* inceleme 4: seçilen metin (kopyalama hatası) ham gövdeyle aynı — "## " kalır */
+  assert.deepEqual(g.children.map((p) => [p.className, p.textContent]), [["gc-p gc-p--baslik", "## Kış geldi"], ["gc-p", "İlk satır\nikinci satır"], ["gc-p", "Son paragraf"]]);
   assert.equal(g.children[0].tagName, "P", "başlık p (belge başlık sırası bozulmaz: h1 > h2 > h3)");
-  const yap = (m) => { const k = new E("div"); new Function("d", "el", kes(HESAP, "function govdeCiz(") + "\nreturn govdeCiz;")({}, (tag, c, txt) => { const e = new E(tag); e.className = c; e.textContent = txt; return e; })(k, m); return k.children.map((p) => [p.className, p.textContent]); };
-  assert.deepEqual(yap("# Bir\n### Üç ###\nmetin"), [["gc-p gc-p--baslik", "Bir"], ["gc-p gc-p--baslik", "Üç"], ["gc-p", "metin"]]);
+  const [md, ad] = g.children[0].children;
+  assert.equal(md.className, "gc-md"); assert.equal(md.textContent, "## "); assert.equal(md.getAttribute("aria-hidden"), "true", "işaret ekran okuyucuda okunmaz");
+  assert.equal(ad.textContent, "Kış geldi");
+  const yap = (m) => { const k = new E("div"); new Function("d", "el", kes(HESAP, "function govdeCiz(") + "\nreturn govdeCiz;")({}, (tag, c, txt) => { const e = new E(tag); e.className = c || ""; if (txt != null) e.textContent = txt; return e; })(k, m); return k.children.map((p) => [p.className, p.textContent]); };
+  assert.deepEqual(yap("# Bir\n### Üç ###\nmetin"), [["gc-p gc-p--baslik", "# Bir"], ["gc-p gc-p--baslik", "### Üç ###"], ["gc-p", "metin"]]);
+  const ad2 = (m) => { const k = new E("div"); new Function("d", "el", kes(HESAP, "function govdeCiz(") + "\nreturn govdeCiz;")({}, (tag, c, txt) => { const e = new E(tag); e.className = c || ""; if (txt != null) e.textContent = txt; return e; })(k, m); return k.children[0].children.map((e) => [e.className, e.textContent]); };
+  assert.deepEqual(ad2("### Üç ###"), [["gc-md", "### "], ["", "Üç"], ["gc-md", " ###"]], "kapanış dizisi de soluk işaret");
+  assert.deepEqual(ad2("## C#"), [["gc-md", "## "], ["", "C#"]], "boşluksuz # kapanış dizisi değil: başlığın parçası");
   assert.deepEqual(yap("#etiket değil\n####### yedi"), [["gc-p", "#etiket değil\n####### yedi"]], "boşluksuz # ve 7+ # başlık değil (hashtag korunur)");
   assert.deepEqual(yap("a\r\n\r\n\r\nb"), [["gc-p", "a"], ["gc-p", "b"]]);
   assert.deepEqual(yap("<b>x</b>"), [["gc-p", "<b>x</b>"]], "etiket metin olarak kalır");
@@ -253,12 +271,12 @@ test("igux6 #2: video/karuselde sahneler ve açıklama ayrı bloklar; görsel ş
   const r = ciz(), s = r.satir("8");
   assert.equal(r.kayit.serit.length, 0, "satırda şerit yok");
   s.on.tikla();
-  const g = s.onizle.children[1];
+  const g = s.onizle.children[2];
   assert.deepEqual(g.children.map((e) => e.className), ["gc-p", "gc-aciklama"]);
   assert.equal(g.children[0].textContent, "Sahne 1\nSahne 2");
   assert.equal(g.children[1].children[0].textContent, "Cumartesi gel, ilk kahve bizden.");
   assert.equal(r.kayit.serit.length, 1, "seritCiz önizlemede bir kez"); assert.equal(r.kayit.serit[0], LISTE[1].medya);
-  assert.deepEqual(s.onizle.children.map((e) => e.className), ["gc-bilgi", "gc-govde", "gc-serit", "btn btn-metin kayit-onizle-kapat"]);
+  assert.deepEqual(s.onizle.children.map((e) => e.className), ["gc-ad", "gc-bilgi", "gc-govde", "gc-serit", "btn btn-metin kayit-onizle-kapat"]);
 });
 test("igux6 #2: Esc ckOdak.aciklik ile — tetik Diğer düğmesi, kapat önizlemeyi kapatır, acikMi alanın durumu; kapanınca kayıt silinir", () => {
   const r = ciz(), s = r.satir("9");
@@ -268,7 +286,7 @@ test("igux6 #2: Esc ckOdak.aciklik ile — tetik Diğer düğmesi, kapat önizle
   assert.equal(k.tetik, s.tetik, "Esc sonrası odak Diğer tetiğine (ust-hesap.js zinciri)"); assert.equal(k.panel, s.onizle);
   assert.equal(k.acikMi(), true);
   k.kapat();
-  assert.equal(s.onizle.hidden, true); assert.equal(s.on.getAttribute("aria-expanded"), "false");
+  assert.equal(s.onizle.hidden, true); assert.equal(s.on.textContent, "Önizle");
   assert.equal(r.kayit.aciklik.length, 0, "kapanınca kayıt silinir (zincir şişmez)");
   s.on.tikla(); s.on.tikla(); s.on.tikla();
   assert.equal(r.kayit.aciklik.length, 1, "açık başına tek kayıt");
@@ -293,6 +311,22 @@ test("igux6 #2: Faz 11 kırpma istisnası, kisaOlc, resize ve fonts.ready dinley
   assert.equal(EN["Önizle"], "Preview"); assert.equal(EN["Önizlemeyi kapat"], "Close preview"); assert.equal(EN["Önizleme: {k}"], "Preview: {k}");
   /* 1.4.12 kurulum ve bağlı hesaplarda sürer */
   assert.ok(CSS.includes('body:is([data-sayfa="gecmis"],[data-sayfa="kurulum"],[data-sayfa="baglantilar"]) .st-icerik{container:hs/inline-size}'));
+});
+
+test("igux6 inceleme 1/5/6/8 CSS: ≤360 Kopyala yalnız ikon + Aç gizli; önizlemede tam başlık ≤480; menü hover kit zemini; Aç ikincil + ok; alan çevresi bağlantıyı açmaz", () => {
+  const m360 = CSS.slice(CSS.indexOf("@media (max-width:360px){"), CSS.indexOf("@media (max-width:360px) and (pointer:coarse){"));
+  for (const k of ['.kayit-kopyala{width:var(--s-px36);min-width:var(--s-px36);padding:0;justify-content:center}', '.kayit-kopyala>.ikon{display:block}',
+    '.kayit-kopyala>.kayit-kopyala-ad{display:none}', '.avp-eylem>.avp-ac{display:none}']) assert.ok(m360.includes('body[data-sayfa="gecmis"] .st-icerik ' + k), k);
+  assert.equal(kural('body[data-sayfa="gecmis"] .st-icerik .kayit-kopyala>.ikon'), "display:none", "genişte metin düğmesi");
+  assert.ok(CSS.includes('@media (max-width:360px) and (pointer:coarse){\nbody[data-sayfa="gecmis"] .st-icerik .kayit-kopyala{width:var(--dokunma);min-width:var(--dokunma);min-height:var(--dokunma)}'), "dokunmatikte 44 px");
+  assert.equal(kural('body[data-sayfa="gecmis"] .st-icerik .gc-ad'), "display:none;margin:0;color:var(--ink);font:var(--t-14-o);overflow-wrap:anywhere");
+  assert.ok(CSS.includes('  body[data-sayfa="gecmis"] .st-icerik .gc-ad{display:block}'), "≤480 görünür");
+  assert.equal(kural('body[data-sayfa="gecmis"] .st-icerik .gc-md'), "color:var(--ink3);font-weight:var(--ck-fw-normal)");
+  assert.match(CSS, /@media \(hover:hover\) and \(pointer:fine\)\{\n[^@]*body\[data-sayfa="gecmis"\] \.st-icerik :is\(\.kayit-diger,\.avp-diger\) \.ck-acilir__oge:hover\{background:var\(--ck-hover-raised\)\}/);
+  assert.equal(kural('body[data-sayfa="gecmis"] .st-icerik .avp-eylem>.avp-ac'), "gap:var(--s0);padding-inline-end:var(--s1);color:var(--ink2)");
+  assert.ok(HESAP.includes("ai.appendChild(ikonYap(TIKON.ac))"));
+  assert.ok(kural('body[data-sayfa="gecmis"] .st-icerik .kayit-onizle').startsWith("position:relative;isolation:isolate;"));
+  assert.ok(kural('body[data-sayfa="gecmis"] .st-icerik .kayit-onizle::before').startsWith('content:"";position:absolute;z-index:var(--ck-z-geri);inset:'));
 });
 
 /* ---------- 3) Bugün silinecek ---------- */
