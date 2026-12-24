@@ -174,7 +174,24 @@ AIVIDEO_YARATICI = "6"
 # platform (F18-6): plan gövdesindeki isteğe bağlı hedef platform → istem satırı + etiket tavanı; platform gönderilmeyen istekte çıktı değişmez.
 # kutuphane (K1): /app/varlik uçları + /gen/quota kutuphane alanı; kapalıyken uçlar 404 (var olmayan uç gibi).
 # editor (E1a): /app/editor uçları + /gen/quota editor alanı; aynı anlam (anahtar yoksa da yalnız yönetim).
-AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1"}'
+# pro (vpux35a): Viral Pro ayarları (aivideo-pro.js proAyar). Yalnız arka anahtarı yazılı: "" = arka plan (yönetmen kuyrukta) yalnız
+# yönetim hesaplarında; "1" herkes; anahtar yoksa ya da false ise kapalı. pro.acik yazılmadığı için Pro yine yalnız yönetimde.
+AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1","pro":{"arka":""}}'
+
+# vpux35a Viral Pro arka plan kuyruğu (Cloudflare Queues, Workers Free; 24.12 D3 onayı). Kuyruk smc-avpro hesapta açıldı (25.12,
+# id ed4d14b8a0814e128e01ff6593a9bf08); tekrar oluşturma. Üretici /gen/aivideo/pro/yonet (istemci arka: 1 + AIVIDEO_F18.pro.arka açık),
+# tüketici index.js queue() → aivideo-pro-arka.js. Mesaj başına tek adım (tüketici de 10 ms CPU, 50 D1 sorgusu); 4 eşzamanlı tüketici;
+# 3 yeniden deneme (adım kilidi 300 sn: yeniden deneme 310 sn sonra). Günlük 10 bin işlem aşılırsa send hata verir, iş bugünkü yola düşer.
+[[queues.producers]]
+queue = "smc-avpro"
+binding = "AVPRO_Q"
+
+[[queues.consumers]]
+queue = "smc-avpro"
+max_batch_size = 1
+max_batch_timeout = 1
+max_retries = 3
+max_concurrency = 4
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]

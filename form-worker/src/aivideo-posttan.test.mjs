@@ -439,7 +439,7 @@ test("kaynak: wrangler AIVIDEO_F18 posttan=1; 0043 yalnız ekleme, sqlite_sequen
   const wr = read("../wrangler.toml");
   const m = wr.match(/^AIVIDEO_F18 = '(.+)'$/m);
   assert.ok(m, "AIVIDEO_F18 var");
-  assert.deepEqual(JSON.parse(m[1]), { viral: "", altyazi: "", posttan: "1", hakem: "", platform: "1", kutuphane: "1", editor: "1" });  // F18-6 platform anahtarı; K1 kutuphane, E1a editor (S fazı: herkese görünür, plan kapısı f18PlanDurum)
+  assert.deepEqual(JSON.parse(m[1]), { viral: "", altyazi: "", posttan: "1", hakem: "", platform: "1", kutuphane: "1", editor: "1", pro: { arka: "" } });  // F18-6 platform anahtarı; K1 kutuphane, E1a editor (S fazı: herkese görünür, plan kapısı f18PlanDurum); vpux35a pro.arka (öteki anahtarlar aynen)
   const g = read("../migrations/0043_aivideo_kaynak.sql").replace(/--[^\n]*/g, "");
   assert.ok(!/sqlite_sequence|DROP|ALTER|UPDATE|DELETE/i.test(g));
   const A = p => read(`../../sites/app.socialmediacorner.co/assets/${p}`);

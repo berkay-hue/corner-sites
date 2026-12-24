@@ -191,7 +191,7 @@ test("AX19 aivideo.css: iskelet kipi kit .ck-iskelet görünümünde, seçili ç
 });
 
 test("AX19 ?v: hak-cip.js, ust-hesap.js, smc-hesap.js tüm sayfalarda; aivideo.css + aivideo-vp-kapi.js ai-video TR + EN; eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f29", "f28", "f27"], "ust-hesap.js": ["f28", "f27", "f26"], "smc-hesap.js": ["f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f58", "f57", "f56", "f55"], "aivideo.css": ["f67", "f66", "f65"], "aivideo-vp-kapi.js": ["p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34"] };
+  const V = { "hak-cip.js": ["f29", "f28", "f27"], "ust-hesap.js": ["f28", "f27", "f26"], "smc-hesap.js": ["f72", "f71", "f70", "f69", "f68", "f67", "f66", "f65", "f64", "f63", "f62", "f61", "f60", "f58", "f57", "f56", "f55"], "aivideo.css": ["f67", "f66", "f65"], "aivideo-vp-kapi.js": ["p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46", "p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
