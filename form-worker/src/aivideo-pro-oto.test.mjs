@@ -1,7 +1,8 @@
 // vpux31b (YOL vpux3 §1): Viral Pro "Otomatik" deterministik bekçisi — aivideo-pro-oto.js. Saf modül; D1, ağ, LLM yok.
 // Ölçütler: D1'deki gerçek istem ve Berkay'ın ifadesi kart oyununa gidemez; 20 B2B konusu (tuzak satırlar dahil: DM, WhatsApp, choose your,
 // pick the right, "mi … mi") 20/20 konu ilk ve ikili seç listede yok; 10 açık oyun istemi kendi biçimi ilk; istemci yanlış pozitif listesi
-// aynen geçer (oyun açılmaz); parite: sunucu güçlü işaretleri ⊆ istemci (güçlü ∪ zayıf); CPU medyan + p99 (2000 kod noktası).
+// aynen geçer (oyun açılmaz); parite: sunucu güçlü işaretleri ⊆ istemci (güçlü ∪ zayıf), derlemde ve alt desen örneklerinde; inceleme tuzakları
+// (ızgara nesnesi olmayan "bir renk seç", "kısa mesajlaşma", "Burcu Hanım"…) ve inceleme oyun istemleri; CPU medyan + p99 (2000 kod noktası).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -71,9 +72,75 @@ const NIYET_YANLIS_POZITIF = [
   ["Mumlarımızın yeni koleksiyon lansmanı", "bicim_disi"],
 ];
 
+// İnceleme (vpux31b) tuzakları: B2B dilinde sık geçen ızgara/sohbet/beta sözcükleri; beta kapalı ve açıkken [konu, sohbet], güçlü işaret yok
+const TUZAK_INCELEME = [
+  ["Choose one key message for your landing page", "ızgara nesnesi değil: key"],
+  ["Pick a color palette for your SaaS brand", "colour"],
+  ["Choose a number that sells: pricing psychology", "number"],
+  ["Yılbaşında müşterin için bir hediye seç: 5 kurumsal hediye fikri", "hediye"],
+  ["Logon için bir renk seç: renk psikolojisi", "renk"],
+  ["Bir numara seçin, müşteri hizmetleri hattı nasıl kurulur", "numara"],
+  ["Bir kartvizit seç: 5 tasarım ipucu", "kart\\w* → kartvizit"],
+  ["Choose your card wisely: business credit cards", "EN nesneden sonra ifade sürüyor"],
+  ["Kısa mesajlaşma (SMS) pazarlamasında 5 hata", "kısa mesajlaşma = SMS"],
+  ["Müşterilerle nasıl yazışıyorsunuz? 5 ipucu", "yazışıyor"],
+  ["Müşteriyle yazıştığın e-postalarda 3 hata", "yazıştığın"],
+  ["Satış ve destek ekibi arasındaki yazışma kuralları", "arasındaki yazışma"],
+  ["WhatsApp mesajlaşması ile satış", "tamlama, iki taraf yok"],
+  ["The conversation between the sales and marketing teams", "conversation between the"],
+  ["Chat between a SaaS founder and investor: 5 lessons", "chat between a"],
+  ["LinkedIn DM thread etiquette", "DM thread"],
+  ["Funny chatbot fails in customer support", "funny chat → chatbot"],
+  ["A funny message from a customer to support", "funny message (istemcide işaret yok)"],
+  ["Cevabını sonraki bölümde veriyoruz", "cevab + sonraki bölüm (istemcide işaret yok)"],
+  ["Cevabını bir sonraki bölümde veriyoruz: CRM seçimi", "beta test"],
+  ["Ziyaretçinin ana sayfada ilk gördüğü 3 şey", "beta ilk ne gördün: soru değil"],
+  ["The first thing you see on a landing page matters", "beta ilk ne gördün: soru değil"],
+  ["Müşterinin gözüne ilk çarpan 3 detay", "beta ilk ne gördün: soru değil"],
+  ["Burcu Hanım'ın satış ekibine 5 tavsiyesi", "beta burç: kişi adı"],
+  ["Burçin'in satış notları", "beta burç: kişi adı"],
+  ["Bir mum yakmanın ofise 5 faydası", "beta test: buyruk değil"],
+];
+
+// İnceleme (vpux31b) açık oyun istemleri: biçimin kalıbı (sayı + nesne + birini seç, choose your door:, iki taraf arasında WhatsApp …)
+const OYUN_EK = [
+  ["8 kutudan birini seç", "ikili_sec"],
+  ["1-8 arası kutulardan birini seç", "ikili_sec"],
+  ["4 bardak, birini seç", "ikili_sec"],
+  ["Pick one of 8 boxes", "ikili_sec"],
+  ["Choose your door: 4 sales mistakes", "ikili_sec"],
+  ["Müşteri ile satıcı WhatsApp konuşması", "sohbet"],
+  ["Satış müdürüyle stajyer arasında WhatsApp mesajlaşması", "sohbet"],
+  ["Text conversation between boss and intern", "sohbet"],
+  ["Sohbet videosu: müşteri ve destek", "sohbet"],
+];
+
+// Biçimin yalnız ADI: istemci niyetIpucu bunlarda null (işaret yok) → parite gereği sunucu da güçlü saymaz; iki taraf vpux33'te birlikte
+// ekler (istemci bunları tanıyınca bu test kırılır ve hatırlatır)
+const BICIM_ADI = ["Pazarlama için 4 kutulu seç videosu", "İkili seç videosu: pazarlama"];
+
+// Her güçlü alt desen için örnek cümle (desen düzeyinde parite: örnek sunucuda o biçimi, istemcide aynı biçimin güçlü ∪ zayıf işaretini tutar)
+const ORNEK = {
+  ilk_ne_gordun: ["İlk ne gördün: kuş mu, ağaç mı, yüz mü?", "İlk gördüğün şey ne?", "Gözüne ilk ne çarptı?", "Algı testi: bu resimde kaç yüz var?",
+    "Göz yanılsaması: çizgiler eğri mi?", "What did you see first?", "What's the first thing you see?", "Optical illusion for sales teams",
+    "Perception test: duck or rabbit"],
+  burc_izgara: ["Burçlar pazartesi sabahı ofise gelince ne yapar?", "Zodiac signs as SaaS founders", "Horoscope for marketers",
+    "Astrology for sales teams", "Star signs at the office"],
+  test: ["Bir mum seç, anlamı sonraki videoda", "Bir kart seç, cevabı sonraki videoda", "Choose a card; the answers are in the next video",
+    "Mum seçin: kırmızı mı mavi mi", "Pick a candle and find out"],
+  sohbet: ["Yazışma ekranı: müşteri ve muhasebeci", "Mesaj balonlarıyla kısa sahne", "Müşteriyle destek ekibi arasında komik bir yazışma",
+    "Satış müdürüyle stajyer arasında WhatsApp mesajlaşması", "Müşteri ile satıcı WhatsApp konuşması", "WhatsApp screen: client vs designer",
+    "Message bubbles between a boss and an intern", "Text conversation between boss and intern", "A funny chat between a customer and support",
+    "WhatsApp skit: boss and intern"],
+  ikili_sec: ["1–8 arası bir kutu seç: pazarlama taktiği", "1-8 arası kutulardan birini seç", "Bir kapı seç, arkasında hangi satış hatası var?",
+    "8 kutudan birini seç", "Choose your door: 4 sales mistakes", "Pick a box from 1 to 8: the marketing tactic you need this week",
+    "Pick one of 8 boxes"],
+};
+
 const DERLEM = [...DAY_TRADER, ...B2B.map(x => x[0]), ...OYUN.map(x => x[0]), ...NIYET_YANLIS_POZITIF.map(x => x[0]),
   "Yeni CRM ürünümüzün tanıtımı, 1-6 arası bir kart seç", "Burçlar arasında komik bir yazışma", "Bir kart seç, cevabı sonraki videoda",
-  "Sonraki videoda fiyatlandırmayı anlatacağız", "Marka rengi için bir renk seçimi nasıl yapılır", "The illusion of productivity in sales teams"];
+  "Sonraki videoda fiyatlandırmayı anlatacağız", "Marka rengi için bir renk seçimi nasıl yapılır", "The illusion of productivity in sales teams",
+  ...TUZAK_INCELEME.map(x => x[0]), ...OYUN_EK.map(x => x[0]), ...BICIM_ADI, ...Object.values(ORNEK).flat()];
 
 test("vpux31b D1 istemi + Berkay'ın ifadesi → [konu, sohbet]; ikili seç yok (beta kapalı/açık, her süre)", () => {
   for (const s of DAY_TRADER) for (const pro of [KAPALI, ACIK]) for (const sn of PRO_SURE_SN) {
@@ -113,6 +180,25 @@ test("vpux31b 10 açık oyun istemi → kendi biçimi ilk, ardından konu; beta 
   assert.deepEqual(liste("Burçlar pazartesi sabahı ofise gelince ne yapar?", { oto_beta: "burc_izgara" }), ["burc_izgara", "konu"]);
 });
 
+test("vpux31b inceleme tuzakları: ızgara/sohbet/beta sözcüğü geçen B2B istemleri → [konu, sohbet], güçlü işaret yok (beta kapalı ve açık)", () => {
+  for (const [s, neden] of TUZAK_INCELEME) {
+    assert.deepEqual(O.otoIsaret(s).ham, [], `${neden}: ${s}`);
+    for (const pro of [KAPALI, ACIK]) assert.deepEqual(liste(s, pro), ["konu", "sohbet"], `${neden}: ${s}`);
+  }
+});
+
+test("vpux31b inceleme oyun istemleri: sayı + nesne + birini seç, choose your door:, iki taraf arasında WhatsApp … → kendi biçimi ilk", () => {
+  for (const [s, b] of OYUN_EK) {
+    assert.deepEqual(O.otoIsaret(s).guclu, [b], s);
+    assert.deepEqual(liste(s), [b, "konu"], s);
+  }
+  // biçimin yalnız adı: istemcide işaret yok → sunucuda da güçlü değil (vpux33)
+  for (const s of BICIM_ADI) {
+    assert.equal(P.niyetIpucu(s), null, "istemci: " + s);
+    assert.deepEqual(liste(s), ["konu", "sohbet"], s);
+  }
+});
+
 test("vpux31b kapsama ve süre: 'Bir kart seç, cevabı sonraki videoda' test'tir (ikili seç çelişki sayılmaz); test kapalıyken hazır ikili seçe döner; 60 sn'de test, 15 sn'de burç yok", () => {
   const s = "Bir kart seç, cevabı sonraki videoda";
   assert.deepEqual(O.otoIsaret(s), { guclu: ["test"], zayif: [], disi: false, celiski: false, ham: ["test", "ikili_sec"] });
@@ -138,13 +224,14 @@ test("vpux31b çelişki (vpux221 guclu/celiski): güçlü biçim + biçim dış�
   }
 });
 
-test("vpux31b değişmezler: liste ⊆ proOtoIzinli(pro, süre), konu hep var, tekrar yok, en çok 3; bozuk girdi fırlatmaz → [konu, sohbet]", () => {
+test("vpux31b değişmezler: liste ⊆ proOtoIzinli(pro, süre), konu hep var, tekrar yok, uzunluk ≤ 1 + güçlü biçim sayısı (derlemde ≤ 3); bozuk girdi fırlatmaz → [konu, sohbet]", () => {
   const pros = [KAPALI, ACIK, { oto_beta: ["test"] }, { oto_beta: "burc_izgara,ilk_ne_gordun" }, null, undefined];
   for (const s of DERLEM) for (const pro of pros) for (const sn of [...PRO_SURE_SN, 20, null]) {
     const l = O.proOtoIzinliIstem(pro, sn, s), izin = proOtoIzinli(pro, sn);
     assert.ok(l.includes("konu") && l.every(b => izin.includes(b) && PRO_BICIM.includes(b)), `${s} ${sn} ${l}`);
     assert.equal(new Set(l).size, l.length);
-    assert.ok(l.length >= 2 && l.length <= 3, l.join());
+    assert.ok(l.length >= 2 && l.length <= Math.max(2, 1 + O.otoIsaret(s).ham.length), l.join());
+    assert.ok(l.length <= 3, "derlemde ≤ 3: " + l.join());
   }
   for (const x of [null, undefined, "", "   ", 42, {}, [], "ab"]) assert.deepEqual(O.proOtoIzinliIstem(null, 30, x), ["konu", "sohbet"], String(x));
   assert.ok(Object.isFrozen(O.OTO_ISARET) && O.OTO_ISARET.every(Object.isFrozen) && Object.isFrozen(O.OTO_VARSAYILAN));
@@ -171,6 +258,20 @@ test("vpux31b parite: her sunucu güçlü işareti istemcinin aynı biçimdeki (
   for (const s of ["İLK NE GÖRDÜN?", "Müşteri yazışması — “Kargom nerede?”", "Çağrı  merkezi\tŞÖLEN"]) {
     assert.equal(O.otoMetni(s), String(s).replace(/[İI]/g, "i").toLocaleLowerCase("tr").replace(/[çğıöşü]/g, h => ({ "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u" })[h])
       .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’'`]/g, "'").replace(/\s+/g, " "));
+  }
+});
+
+test("vpux31b parite (desen düzeyi): her güçlü alt desenin örnek cümlesi var; örnek sunucuda o biçimi, istemcide aynı biçimin güçlü ∪ zayıf işaretini tutar", () => {
+  const ist = Object.fromEntries(P.NIYET.map(k => [k.bicim, k]));
+  for (const k of O.OTO_ISARET) {
+    const ornek = ORNEK[k.bicim];
+    assert.ok(Array.isArray(ornek) && ornek.length, k.bicim);
+    for (const d of k.desen) assert.ok(ornek.some(s => new RegExp(d).test(O.otoMetni(s))), `${k.bicim}: örneksiz alt desen ${d}`);
+    for (const s of ornek) {
+      const m = O.otoMetni(s), c = ist[k.bicim];
+      assert.ok(O.otoIsaret(s).ham.includes(k.bicim), `sunucu ${k.bicim}: ${s}`);
+      assert.ok(c.re.test(m) || (c.zayif && c.zayif.test(m)), `istemci ${k.bicim}: ${s}`);
+    }
   }
 });
 
