@@ -755,14 +755,21 @@ var TASLAK=[
  {id:2,p:'linkedin',tarih:'2026-11-10',ton:'Net ve kısa',konu:'Uzaktan çalışmada toplantıları azalttık',metin:'Haftalık toplantı saatimizi 9’dan 4’e indirdik.\n\nTek kural koyduk: gündem yoksa toplantı yok. Kararlar yazılı, durum güncellemeleri belge üzerinden.\n\nKazandığımız beş saat ürüne gitti.'},
  {id:1,p:'linkedin',tarih:'2026-11-04',ton:'Veri odaklı',konu:'KOBİ’lerde dijital pazarlama: görüşme notları',metin:'Görüştüğümüz 40 KOBİ’den 31’i sosyal medyayı satış kanalı olarak görüyor, ama yalnız 9’u düzenli ölçüm yapıyor.\n\nEn sık duyduğumuz engel zaman. İkinci sırada ne paylaşacağını bilmemek geliyor.\n\nGörüşme notlarının tamamını önümüzdeki hafta paylaşacağız.'}
 ];
-var liste=[],q='',plat='hepsi',dahaVar=false,bekleyen=null,araZ=null,gecmisIstek=0,gecmisPlan=null;
+var liste=[],q='',plat='hepsi',dahaVar=false,bekleyen=null,araZ=null,gecmisIstek=0,gecmisPlan=null,planGeldi=false;
 /* igux1 (yeniden 1.4): Planla, kuyruğun kabul ettiği türlerde (LinkedIn, Instagram açıklaması/Reels, kısa video, karusel; blog değil:
    studyo-kuyruk.js taslakOn) ve yalnız kuyruk planında (studyo-kabuk.js KUYRUK_PLAN ile aynı: Pro/Enterprise) görünür. Plan /gen/quota
    yanıtından (kotaAl; hak-cip.js tek istek) yalnız okunur; bilinene kadar gizli. Hak/fiyat metni yok. */
 var KUYRUK_PLAN=/^(pro|enterprise)$/;
 function planlaTur(x){return x.p==='linkedin'||x.p==='instagram'||x.p==='video'}
-function planlaAcik(){return typeof gecmisPlan==='string'&&KUYRUK_PLAN.test(gecmisPlan)}
-function planlaYaz(r){gecmisPlan=r&&typeof r.plan==='string'?r.plan:null;$$('#kayitlar [data-planla]').forEach(function(a){a.hidden=!planlaAcik()})}
+/* igux1 inceleme (CLS): hak yanıtı gelene dek bu sekmede aynı hesabın son bilinen planı kullanılır (sessionStorage smc-gecmis-plan =
+   "<kullanıcı id>:<plan>"; başka hesabın değeri okunmaz), Planla ilk çizimde yerini alır; yanıt doğrular ya da gizler. Hak yanıtı
+   alınamazsa (r null) gizli kalır, önbellek değişmez. */
+var PLAN_K='smc-gecmis-plan';
+function planOnbellek(){if(!SAHIP_ID)return null;try{var v=sessionStorage.getItem(PLAN_K)||'',i=v.lastIndexOf(':');return i>0&&v.slice(0,i)===SAHIP_ID?v.slice(i+1):null}catch(e){return null}}
+function planlaAcik(){var p=planGeldi?gecmisPlan:planOnbellek();return typeof p==='string'&&KUYRUK_PLAN.test(p)}
+function planlaYaz(r){planGeldi=true;gecmisPlan=r&&typeof r.plan==='string'?r.plan:null;
+  if(gecmisPlan!==null&&SAHIP_ID&&!ORNEK){try{sessionStorage.setItem(PLAN_K,SAHIP_ID+':'+gecmisPlan)}catch(e){}}
+  $$('#kayitlar [data-planla]').forEach(function(a){a.hidden=!planlaAcik()})}
 /* D (madde 2): küçük resim şeridi ve "Stüdyo'da aç". medya önce sunucudaki meta.media'dan, yoksa bu cihazdaki
    studyo-medya-<id> yedeğinden gelir (W canlı değilken uç 404 döner, kabuk yerel yazar). Yalnız Pexels adresleri resim olur;
    anahtarı çözülemeyen foto/video kullanıcının yüklediği dosyadır (blob saklanmaz) ve yer tutucuyla gösterilir. */
@@ -865,8 +872,8 @@ function avCiz(){
   if(!M||avListe===null){s.hidden=true;if(yalniz){$('#sonuc-say').textContent=M?t('Yükleniyor…'):'';$('#bulunamadi').hidden=true;$('#daha').hidden=true}return}
   var qq=q.toLocaleLowerCase(LOC()),l=avListe.filter(function(x){return x&&AV_ID.test(String(x.id))&&(!qq||String(x.baslik||'').toLocaleLowerCase(LOC()).indexOf(qq)>=0)});
   s.hidden=!(yalniz||(plat==='hepsi'&&(!qq||l.length>0)));
-  var yeniAc=avYeniAcik();ul.textContent='';ul.hidden=!l.length;bosK.hidden=l.length>0||!!qq;$('#avp-yeni').hidden=!avListe.length||!yeniAc;$('#avp-olustur').hidden=!yeniAc;
-  $('#avp-yeni').setAttribute('href',yeni);$('#avp-olustur').setAttribute('href',yeni);avSayacCiz(avListe.length);
+  ul.textContent='';ul.hidden=!l.length;bosK.hidden=l.length>0||!!qq;
+  $('#avp-yeni').setAttribute('href',yeni);$('#avp-olustur').setAttribute('href',yeni);avYeniYaz();
   l.forEach(function(x){
     var ad=String(x.baslik||'').slice(0,60)||'AI video',li=el('li','avp'),sr=el('span','avp-serit',null,{'aria-hidden':'true'});
     (Array.isArray(x.renkler)?x.renkler.slice(0,3):[]).forEach(function(h){if(typeof h==='string'&&AV_HEX.test(h)){var r=el('span','avp-renk');r.style.setProperty('--avp-r',h);sr.appendChild(r)}});
@@ -900,12 +907,17 @@ function avCiz(){
 /* igux1 (yeniden 5.2): "Yeni AI Video" / "AI Video oluştur" yalnız raydaki AI Video bağlantısı görünürken (hak-cip.js avLink: /gen/quota aivideo
    bayrağı, yalnız okunur). Var olan projeleri açma ve silme her durumda açık kalır. */
 function avYeniAcik(){var a=typeof d.querySelector==='function'?d.querySelector('.st-rail a.st-link[data-aivideo]'):null;return !!(a&&!a.hidden)}
+/* igux1 inceleme: bayrak olayında (smc:aivideo) liste yeniden çizilmez (odaktaki Sil DOM'dan kopar, #sonuc-say yeniden yazılır);
+   yalnız iki bağlantının görünürlüğü ile sayaç/10-10 başlığı güncellenir. avCiz de aynı yolu kullanır. */
+function avYeniYaz(){var y=avYeniAcik(),a=$('#avp-yeni'),o=$('#avp-olustur'),n=Array.isArray(avListe)?avListe.length:0;
+  if(a)a.hidden=!n||!y;if(o)o.hidden=!y;avSayacCiz(n)}
 /* igux1 (saklama 2.2): başlıkta "n / 10 proje" rozeti (AI Video sayfasındaki aivideo-taslak-liste.js ust() sayacıyla aynı kalıp). Nötr ck-rozet,
    8 ve üstünde --uyari; rozet aria-hidden, sayı h2'nin aria-describedby'ından okunur. 10/10'da saklama kutusu tek uyarıya döner: başlığı
-   aivideo-taslak-yaz.js M.dolu (mevcut dize), altında saklama cümlesi. Kutu canlı bölge değil (tek duyuru #sonuc-say). */
+   aivideo-taslak-yaz.js M.dolu (mevcut dize), altında saklama cümlesi. Kutu canlı bölge değil (tek duyuru #sonuc-say).
+   İnceleme: M.dolu "yeni proje için birini sil" der; yeni proje açılamayan hesapta (avYeniAcik yanlış) başlık çıkmaz, yalnız rozet uyarı tonunda. */
 var AV_SINIR=10;
 function avSayacCiz(n){var r=$('#avp-sayac'),k=$('#avp-not'),b=$('#avp-dolu');if(!r)return;
-  n=typeof n==='number'&&n>0?Math.min(Math.floor(n),99):0;var dolu=n>=AV_SINIR,TY=window.SmcAvTaslakYaz,dm=dolu&&TY&&typeof TY.metin==='function'?TY.metin('dolu',dil==='en'):'';
+  n=typeof n==='number'&&n>0?Math.min(Math.floor(n),99):0;var dolu=n>=AV_SINIR&&avYeniAcik(),TY=window.SmcAvTaslakYaz,dm=dolu&&TY&&typeof TY.metin==='function'?TY.metin('dolu',dil==='en'):'';
   r.textContent=n?t('{n} / {m} proje',{n:n,m:AV_SINIR}):'';r.className='ck-rozet avp-sayac'+(n>=8?' ck-rozet--uyari':'');r.hidden=!n;
   if(k)k.className='ck-uyari avp-not'+(dm?' ck-uyari--uyari':'');if(b){b.textContent=dm;b.hidden=!dm}}
 /* AX18 (A 12.1): AI Video projesini sil — yalnız bu cihaz (IndexedDB), sunucuya istek yok. Onaysız; ham kayıt (logo dahil) bellekte,
@@ -1019,13 +1031,14 @@ function gecmisKur(){
   if(d.fonts&&d.fonts.ready)d.fonts.ready.then(kisaOlc);
   window.addEventListener('pagehide',function(){silGonder(true)});
   kotaAl(planlaYaz);
-  /* igux1 (yeniden 5.2): "Yeni AI Video" raydaki AI Video bağlantısını izler (hak-cip.js avLink); bayrak değişince bölüm yeniden çizilir */
-  d.addEventListener('smc:aivideo',function(){avCiz()});
+  /* igux1 (yeniden 5.2): "Yeni AI Video" raydaki AI Video bağlantısını izler (hak-cip.js avLink); bayrak değişince yalnız görünürlük güncellenir */
+  d.addEventListener('smc:aivideo',function(){avYeniYaz()});
   function yenile(){
     silGonder(false);sonSay='';
-    /* AI Video süzgeci yalnız bu cihazdaki projeleri gösterir: sunucuya istek yok */
-    if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisCiz();return}
-    avCiz();
+    /* AI Video süzgeci yalnız bu cihazdaki projeleri gösterir: sunucuya istek yok; uçuştaki sunucu yanıtı da bayat sayılır (igux1 inceleme) */
+    if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisIstek++;gecmisCiz();return}
+    /* igux1 inceleme: yeni liste gelene dek "Daha eski" gizli; bekleyen aramanın yanıtı bir "Daha eski" isteğiyle atılmasın */
+    dahaVar=false;$('#daha').hidden=true;avCiz();
     clearTimeout(araZ);araZ=zaman(function(){taslakGetir(false).then(function(j){if(j._eski)return;if(j._s===200)gecmisCiz();else genelHata(j)})},ORNEK?0:300);
   }
   var pa=$('#p-aivideo');if(pa&&!avModul()&&pa.parentNode)pa.parentNode.hidden=true;

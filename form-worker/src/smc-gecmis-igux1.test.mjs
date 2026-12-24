@@ -30,6 +30,9 @@ function kes(src, bas) {
   for (; j < src.length; j++) {
     const c = src[j];
     if (q) { if (c === "\\") { j++; continue } if (c === q) q = null; continue }
+    /* yorumlar atlanır: içlerindeki düz kesme işareti ya da süslü ayraç sayımı bozmasın (kaçışlı "\/\/" düzenli ifade sonu yorum değildir) */
+    if (c === "/" && src[j - 1] !== "\\" && src[j + 1] === "/") { const n = src.indexOf("\n", j); j = n < 0 ? src.length : n; continue }
+    if (c === "/" && src[j - 1] !== "\\" && src[j + 1] === "*") { const n = src.indexOf("*/", j + 2); j = n < 0 ? src.length : n + 1; continue }
     if (c === "'" || c === '"' || c === "`") { q = c; continue }
     if (c === "{") der++;
     else if (c === "}" && --der === 0) return src.slice(i, j + 1);
@@ -58,15 +61,16 @@ class E {
 const AV_ON = "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n";
 const SEC = ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#daha", "#f-suzgec", "#gecmis-bos", ".saklama", "#avp-sayac", "#avp-not", "#avp-dolu", "#h-avp", "#h-gecmis"];
 /* avCiz: ray = null (bağlantı yok) | {hidden}; M = SmcAvProjeler sahtesi */
-function avCalistir({ dil = "tr", plat = "hepsi", liste, ray = { hidden: false }, M = {}, silinebilir = false }) {
+function avCalistir({ dil = "tr", plat = "hepsi", liste, ray = { hidden: false }, M = {}, silinebilir = false, api = null }) {
   const S = {}; for (const k of SEC) S[k] = new E("div");
   S["#avp-not"].className = "ck-uyari avp-not"; S["#avp-dolu"].hidden = true; S["#avp-sayac"].hidden = true;
   const d = { createElement: (t) => new E(t), querySelector: (s) => (s === ".st-rail a.st-link[data-aivideo]" ? ray : null) };
   const $ = (s) => S[s];
   const window = { SmcAvProjeler: Object.assign({ liste() {}, silinebilir: () => silinebilir }, M), indexedDB: {}, SmcAvTaslakYaz: TY, ck: silinebilir ? { toast() { return {}; } } : undefined };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avSayacCiz", "avSilinir") + "\navCiz();");
-  f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
+    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir") + "\navCiz();return {avYeniYaz:avYeniYaz};");
+  const r = f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
+  if (api) Object.assign(api, r);
   return S;
 }
 const proje = (i, ek = {}) => ({ id: "avtest" + String(i).padStart(4, "0"), baslik: "Proje " + i, sahne: 3, oran: "9:16", sure: 30, tarih: 1766400000000 - i * 1000, renkler: ["#15120e"], ...ek });
@@ -133,7 +137,8 @@ test("igux1 #2: avSayacCiz canlı bölge kurmaz, HTML dizesi yok; EN sözlüğü
   assert.ok(!/role|aria-live|innerHTML|insertAdjacentHTML/.test(c));
   assert.ok(c.includes("TY.metin('dolu',dil==='en')"));
   assert.equal(EN["{n} / {m} proje"], "{n} / {m} projects");
-  assert.ok(kes(HESAP, "function avCiz(").includes("avSayacCiz(avListe.length)"));
+  assert.ok(kes(HESAP, "function avCiz(").includes("avYeniYaz();"));
+  assert.ok(kes(HESAP, "function avYeniYaz(").includes("avSayacCiz(n)"));
 });
 
 /* ---------- 3) LinkedIn derin bağlantı ---------- */
@@ -245,7 +250,7 @@ test("igux1 #6: çağıranlar eski yanıtı yok sayar (yenile, Daha eski, ilk y�
 });
 
 /* ---------- 7) Planla ---------- */
-function planlaCiz(plan, { sonraPlan } = {}) {
+function planlaCiz(plan, { sonraPlan, geldi = true, sahip = null, depo = {} } = {}) {
   const S = {}; for (const k of ["#kayitlar", "#f-suzgec", "#gecmis-bos", ".saklama", "#sonuc-say", "#bulunamadi", "#daha"]) S[k] = new E("div");
   const d = { createElement: (t) => new E(t), querySelector: () => null };
   const $ = (s) => S[s];
@@ -254,11 +259,12 @@ function planlaCiz(plan, { sonraPlan } = {}) {
     { id: "8", p: "linkedin", tur: "li" }, { id: "7", p: "instagram", tur: "caption" }, { id: "6", p: "instagram", tur: "reels" }, { id: "5", p: "blog", tur: "blog" },
     { id: "4", p: "video", tur: "video" }, { id: "3", p: "video", tur: "carousel" }, { id: "2", p: "linkedin", tur: "" },
   ].map((x) => ({ ...x, tarih: "2026-12-24 10:00:00", ton: "", konu: "Konu " + x.id, metin: "Metin", medya: null }));
-  const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "gecmisPlan",
-    "var q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
+  const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "gecmisPlan", "planGeldi", "SAHIP_ID", "sessionStorage",
+    "var PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "function btn(c,tr){return el('button','btn '+c,t(tr),{type:'button'})}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function kisaOlc(){}function avCiz(){}function seritCiz(){}function kopyala(){}function silAc(){}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}\n" +
-    F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz") + "\ngecmisCiz();return {planlaYaz:planlaYaz};");
-  const api = f(d, $, $$, EN, "tr", false, false, { smcHak: { avpt: () => true } }, liste, plan);
+    F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz") + "\ngecmisCiz();return {planlaYaz:planlaYaz};");
+  const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v); } };
+  const api = f(d, $, $$, EN, "tr", false, false, { smcHak: { avpt: () => true } }, liste, plan, geldi, sahip, ss);
   if (sonraPlan !== undefined) api.planlaYaz(sonraPlan);
   const satir = S["#kayitlar"].children.map((a) => ({ id: a.getAttribute("aria-labelledby"), planla: a.hepsi().filter((x) => x.hasAttribute("data-planla")) }));
   return { satir, gorunur: satir.filter((s) => s.planla.some((x) => !x.hidden)).map((s) => s.id.replace("kt-", "")) };
@@ -304,10 +310,11 @@ for (const dil of ["tr", "en"]) {
     assert.equal(S["#avp-olustur"].hidden, false);
   });
 }
-test("igux1 #8: bayrak yalnız okunur (hak-cip.js avLink); bayrak olayı gelince bölüm yeniden çizilir", () => {
+test("igux1 #8: bayrak yalnız okunur (hak-cip.js avLink); bayrak olayı yalnız görünürlüğü günceller (liste yeniden çizilmez)", () => {
   assert.ok(kes(HESAP, "function avYeniAcik(").includes("d.querySelector('.st-rail a.st-link[data-aivideo]')"));
   assert.ok(!/sessionStorage|setItem|smc-aivideo'/.test(kes(HESAP, "function avYeniAcik(")));
-  assert.ok(kes(HESAP, "function gecmisKur(").includes("d.addEventListener('smc:aivideo',function(){avCiz()});"));
+  assert.ok(kes(HESAP, "function gecmisKur(").includes("d.addEventListener('smc:aivideo',function(){avYeniYaz()});"));
+  assert.ok(!kes(HESAP, "function avYeniYaz(").includes("avCiz("), "avYeniYaz listeyi çizmez");
 });
 
 /* ---------- 9) türev etiketi ---------- */
@@ -334,18 +341,122 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v: smc-hesap.js f56 (33 sayfa), smc-hesap.css f37 (12 sayfa), aivideo-taslak-liste.js f5 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v: smc-hesap.js f57 (33 sayfa), smc-hesap.css f38 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f5[45]"|smc-hesap\.css\?v=f3[56]"|aivideo-taslak-liste\.js\?v=f[34]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f56" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f37"/g) || []).length;
-    say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f5" defer/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f5[456]"|smc-hesap\.css\?v=f3[567]"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f57" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f38"/g) || []).length;
+    say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
-  assert.ok(ATL.startsWith("/* aivideo-taslak-liste.js?v=f5 "));
+  assert.ok(ATL.startsWith("/* aivideo-taslak-liste.js?v=f6 "));
+});
+
+/* ---------- inceleme düzeltmeleri ---------- */
+/* İnceleme 1 (ORTA): bekleyen arama varken "Daha eski" tıklanamaz; yenile yeni liste gelene dek düğmeyi gizler */
+function yenileKur() {
+  const bek = [], S = { "#daha": new E("div") }, olay = { ciz: 0, hata: 0 };
+  let zz = null;
+  const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "genelHata", "avCiz", "silGonder",
+    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + F("taslakGetir") + "\n" + kes(HESAP, "function yenile(") +
+    "\nreturn {yenile:yenile,getir:taslakGetir,q:function(v){q=v},plat:function(v){plat=v},liste:function(){return liste},daha:function(){return dahaVar}};");
+  const api = f((u) => new Promise((ok) => bek.push({ u, ok })), (x) => ({ id: String(x.id), konu: x.topic || "" }), (s) => S[s],
+    (fn) => { zz = fn; return 1; }, () => { olay.ciz++; S["#daha"].hidden = !api.daha(); }, () => { olay.hata++; }, () => {}, () => {});
+  return { api, bek, S, olay, zamanla: () => { const z = zz; zz = null; if (z) z(); } };
+}
+test("igux1 inceleme 1: aramada 'Daha eski' yeni liste gelene dek gizli; geç gelen arama yanıtı listeyi kurar", async () => {
+  const { api, bek, S, zamanla } = yenileKur();
+  /* ilk sayfa: 50 taslak + next */
+  const p0 = api.getir(false); bek[0].ok({ _s: 200, drafts: taslak(50), next: 8950 }); await p0; S["#daha"].hidden = !api.daha();
+  assert.equal(S["#daha"].hidden, false, "ilk sayfada Daha eski var");
+  api.q("kış"); api.yenile();
+  assert.equal(S["#daha"].hidden, true, "arama yazılınca Daha eski hemen gizli (tıklanamaz)");
+  assert.equal(api.daha(), false);
+  zamanla(); assert.match(bek[1].u, /q=k%C4%B1%C5%9F$/);
+  bek[1].ok({ _s: 200, drafts: [{ id: 3, topic: "Kış" }], next: null }); await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(api.liste().map((x) => x.konu), ["Kış"], "arama yanıtı atılmadı");
+  assert.equal(S["#daha"].hidden, true);
+  /* uçuştaki "Daha eski" yanıtı aramadan sonra gelirse bayat sayılır */
+  const b = yenileKur(); const q0 = b.api.getir(false); b.bek[0].ok({ _s: 200, drafts: taslak(50), next: 8950 }); await q0;
+  const dp = b.api.getir(true); b.api.q("kış"); b.api.yenile(); b.zamanla();
+  b.bek[2].ok({ _s: 200, drafts: [{ id: 3, topic: "Kış" }], next: null }); b.bek[1].ok({ _s: 200, drafts: taslak(50, 8950), next: 8900 });
+  assert.deepEqual(await dp, { _eski: true }); await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(b.api.liste().map((x) => x.konu), ["Kış"]);
+});
+/* İnceleme 9: AI Video süzgecine geçiş uçuştaki sunucu yanıtını bayat yapar */
+test("igux1 inceleme 9: AI Video süzgecine geçişte istek sayacı artar; bekleyen yanıt listeyi değiştirmez", async () => {
+  const { api, bek, olay } = yenileKur();
+  api.q("ab"); api.yenile();
+  const p = api.getir(false); api.plat("aivideo"); api.yenile();
+  assert.equal(olay.ciz, 1, "AI Video kipi hemen çizilir");
+  bek.at(-1).ok({ _s: 200, drafts: [{ id: 1, topic: "bayat" }], next: null });
+  assert.deepEqual(await p, { _eski: true });
+  assert.deepEqual(api.liste(), []);
+});
+/* İnceleme 2: bayrak olayı odaktaki Sil'i DOM'dan koparmaz */
+test("igux1 inceleme 2: avYeniYaz listeyi yeniden çizmez, yalnız iki bağlantı ve sayacı günceller", () => {
+  const ray = { hidden: true }, api = {};
+  const S = avCalistir({ liste: projeler(3), ray, silinebilir: true, api });
+  const once = S["#avp-liste"].children.slice(), say = S["#sonuc-say"].textContent;
+  assert.equal(S["#avp-yeni"].hidden, true);
+  ray.hidden = false; api.avYeniYaz();
+  assert.deepEqual(S["#avp-liste"].children, once, "aynı satır düğümleri (odak kopmaz)");
+  assert.equal(S["#sonuc-say"].textContent, say, "#sonuc-say yeniden yazılmadı");
+  assert.equal(S["#avp-yeni"].hidden, false); assert.equal(S["#avp-olustur"].hidden, false);
+});
+/* İnceleme 5: yeni proje açamayan hesapta 10/10 başlığı yok, rozet uyarı tonunda */
+for (const dil of ["tr", "en"]) {
+  test(`igux1 inceleme 5 ${dil}: erişim yokken 10/10 başlığı çıkmaz; erişim gelince çıkar`, () => {
+    const ray = { hidden: true }, api = {};
+    const S = avCalistir({ dil, liste: projeler(10), ray, api });
+    assert.equal(S["#avp-dolu"].hidden, true, "başlık yok");
+    assert.equal(S["#avp-not"].className, "ck-uyari avp-not", "kutu bilgi tonunda");
+    assert.match(S["#avp-sayac"].className, /ck-rozet--uyari/, "rozet uyarı tonunda");
+    assert.equal(S["#avp-sayac"].textContent, dil === "en" ? "10 / 10 projects" : "10 / 10 proje");
+    ray.hidden = false; api.avYeniYaz();
+    assert.equal(S["#avp-dolu"].hidden, false);
+    assert.equal(S["#avp-dolu"].textContent, TY.metin("dolu", dil === "en"));
+    assert.equal(S["#avp-not"].className, "ck-uyari avp-not ck-uyari--uyari");
+  });
+}
+/* İnceleme 3: Planla aynı hesabın sekmedeki son planıyla ilk çizimde yerini alır (CLS) */
+test("igux1 inceleme 3: plan önbelleği yalnız aynı hesapta okunur; yanıt doğrular ya da gizler; hata önbelleği silmez", () => {
+  const PRO = ["8", "7", "6", "4", "3", "2"];
+  assert.deepEqual(planlaCiz(null, { geldi: false, sahip: "42", depo: { "smc-gecmis-plan": "42:pro" } }).gorunur, PRO, "aynı hesap: ilk çizimde var");
+  assert.deepEqual(planlaCiz(null, { geldi: false, sahip: "43", depo: { "smc-gecmis-plan": "42:pro" } }).gorunur, [], "başka hesabın değeri okunmaz");
+  assert.deepEqual(planlaCiz(null, { geldi: false, sahip: null, depo: { "smc-gecmis-plan": "42:pro" } }).gorunur, [], "sahip bilinmezken okunmaz");
+  assert.deepEqual(planlaCiz(null, { geldi: false, sahip: "42", depo: { "smc-gecmis-plan": "42:basic" } }).gorunur, []);
+  assert.deepEqual(planlaCiz(null, { geldi: false, sahip: "42", depo: { "smc-gecmis-plan": "42:pro" }, sonraPlan: { plan: "basic" } }).gorunur, [], "yanıt gizler");
+  const depo = {};
+  planlaCiz(null, { geldi: false, sahip: "42", depo, sonraPlan: { plan: "enterprise" } });
+  assert.equal(depo["smc-gecmis-plan"], "42:enterprise", "yanıt önbelleğe yazılır");
+  planlaCiz(null, { geldi: false, sahip: "42", depo, sonraPlan: null });
+  assert.equal(depo["smc-gecmis-plan"], "42:enterprise", "hak yanıtı yoksa önbellek değişmez");
+  assert.deepEqual(planlaCiz(null, { geldi: false, sahip: "42", depo: { "smc-gecmis-plan": "42:pro" }, sonraPlan: null }).gorunur, [], "hak alınamadıysa gizli");
+  assert.ok(!/localStorage/.test(kes(HESAP, "function planOnbellek(") + kes(HESAP, "function planlaYaz(")), "yalnız sekme deposu");
+});
+/* İnceleme 6: türev etiketi kendi satırında, ayırıcı almaz */
+test("igux1 inceleme 6: .avp-etiket tam satır; ayırıcı etiketten sonraki parçaya eklenmez", () => {
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .avp-ust>span:not(.avp-etiket)+span::before{content:"·";'));
+  assert.ok(!CSS.includes('.avp-ust>span+span::before'));
+  assert.match(CSS, /\.avp-etiket\{flex-basis:100%;min-width:0;overflow-wrap:anywhere\}/);
+});
+/* İnceleme 4 (kısmi): Geçmiş'in kendi boş durumu da "tarayıcı" der (M.dolu paralel hattın dosyası, sonraki iş) */
+test("igux1 inceleme 4: AI boş durumu 'bu tarayıcıda' (TR/EN); 'cihaz' Geçmiş'in AI bölümünde yalnız M.dolu'dan gelir", () => {
+  assert.ok(SAYFA.tr.includes("<p>Bu tarayıcıda henüz AI Video projesi yok.</p>"));
+  assert.ok(SAYFA.en.includes("<p>No AI Video projects in this browser yet.</p>"));
+  for (const H of Object.values(SAYFA)) {
+    const bolum = H.slice(H.indexOf('id="av-projeler"'), H.indexOf("</section>", H.indexOf('id="av-projeler"')));
+    assert.ok(!/cihaz|device/i.test(bolum), "AI bölümünde 'cihaz' yok");
+  }
+});
+/* İnceleme 10: kes() yorumlardaki kesme işaretine dayanıklı */
+test("igux1 inceleme 10: kes() yorumdaki düz kesme işareti ve ayraçla şaşmaz", () => {
+  const src = "function a(){ // DOM'da {\n var x='}';/* AI'da } */ return /\\/\\//.test(x)}\nfunction b(){}";
+  assert.equal(kes(src, "function a("), src.slice(0, src.indexOf("\nfunction b")));
 });

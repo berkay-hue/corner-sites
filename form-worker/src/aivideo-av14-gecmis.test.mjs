@@ -73,7 +73,7 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
   const $ = (s) => S[s];
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
-    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir(")].join("\n");
+    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
     "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n" + kaynak + "\navCiz();");
   const window = { SmcAvProjeler: { liste() {} }, indexedDB: {} };
@@ -164,6 +164,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f37"') && H.includes('/assets/smc-hesap.js?v=f56" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f38"') && H.includes('/assets/smc-hesap.js?v=f57" defer'));
   });
 }
