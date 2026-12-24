@@ -25,10 +25,14 @@ export async function proGeriRoute(c) {
   if (y.yanit) return y.yanit;
   if (!GERI_DURUM.includes(y.is.durum)) return fail("durum", 409, origin, { durum: y.is.durum });
   const now = Date.now();
+  let w;
   try {
-    await c.db.prepare(`INSERT INTO aivideo_pro_geri (is_id, kullanici, puan, notu, zaman, guncelleme) VALUES (?, ?, ?, ?, ?, ?)
+    // vpux213: okuma ile yazım arasında iş silindiyse (/pro/sil) not yazılmaz → 404 (tek ifade; iş hâlâ sahibin bitti/taslak işi olmalı)
+    w = await c.db.prepare(`INSERT INTO aivideo_pro_geri (is_id, kullanici, puan, notu, zaman, guncelleme) SELECT ?, ?, ?, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ? AND durum IN ('bitti', 'taslak'))
       ON CONFLICT(is_id) DO UPDATE SET puan = excluded.puan, notu = excluded.notu, guncelleme = excluded.guncelleme`)
-      .bind(y.is.is_id, a.user.id, p, not || null, now, now).run();
+      .bind(y.is.is_id, a.user.id, p, not || null, now, now, y.is.is_id, a.user.id).run();
   } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  if (Number(w?.meta?.changes) !== 1) return fail("not_found", 404, origin);
   return json({ ok: true, is_id: y.is.is_id, puan: p, not }, 200, origin);
 }

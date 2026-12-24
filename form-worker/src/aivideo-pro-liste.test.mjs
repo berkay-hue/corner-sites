@@ -4,12 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { freshDb, d1, call, sahteFetch, akis, isEkle, isOku, hepsiKod, ikili, KOD, F18, png, ozet, callHam } from "./aivideo-pro-test-ortam.mjs";
+import { freshDb, d1, call, sahteFetch, akis, sahneAkis, isEkle, isOku, hepsiKod, ikili, KOD, F18, png, ozet, callHam, PALET } from "./aivideo-pro-test-ortam.mjs";
 // ortam cloudflare:* saplarını kurduktan sonra
 const { genCleanup, PRO_SAKLAMA_GUN, proSilIfadeleri } = await import("./generate.js");
 const { LISTE_SAYFA, SIL_DURUM } = await import("./aivideo-pro-is.js");
-const { denetimOzeti, SAHIP_SQL } = await import("./aivideo-pro.js");
-const { proDenetle, proBaslikGecer, PRO_SINIR } = await import("./aivideo-pro-sema.js");
+const { denetimOzeti, SAHIP_SQL, arizaYaz, PRO_KILIT_MS } = await import("./aivideo-pro.js");
+const { proDenetle, PRO_SINIR } = await import("./aivideo-pro-sema.js");
 const { PRO_KABUK, PRO_KABUK_V, PRO_KABUK_KAYIT } = await import("./aivideo-pro-kutuphane-doc.js");
 const { imzala } = await import("./aivideo-pro-sayfa.js");
 
@@ -136,15 +136,88 @@ test("liste: denetim taslağının başlığı /pro/is ile aynı kuralla (deneti
   assert.equal(gelen[idler.temiz], "Hangi kutu senin?");
   assert.equal(gelen[idler.baglanti], null);
   assert.equal(gelen[idler.buyuk], null);
-  // denetimden geçmiş (bitti) işte başlık süzgeci yok; bozuk JSON'lu satır sorguyu düşürmez
-  assert.equal(proBaslikGecer("Hangi kutu senin?", 100), true);
-  assert.equal(proBaslikGecer("Hangi kutu senin?", PRO_SINIR.VERI_MAX + 1), false);
+  // bozuk JSON'lu satır sorguyu düşürmez
   const bozuk = isEkle(db, { durum: "bitti" });
   db.prepare("UPDATE aivideo_pro_is SET girdi = '{bozuk', proje = 'nope' WHERE is_id = ?").run(bozuk);
   const r2 = await liste(db);
   assert.equal(r2.status, 200);
   const b = r2.body.isler.find(x => x.is_id === bozuk);
   assert.deepEqual([b.bicim, b.sure, b.baslik, b.proje_bicim, b.kabuk], [null, null, null, null, null]);
+});
+
+// burc_izgara: 12 karakter, kapakta 12'si; ardından 6 grup sahnesi (aivideo-pro-sema.test.mjs burc() ile aynı kurgu)
+function burc(baslik) {
+  const k = Array.from({ length: 12 }, (_, i) => `tip_${i + 1}`);
+  return {
+    sema: "pro1", bicim: "burc_izgara", dil: "en", baslik, sure_ms: 30000, tohum: 99, palet: { ...PALET },
+    karakterler: k.map((id, i) => ({ id, ad: `Type ${i + 1}`, rol: "shopper", ifade: "excited" })),
+    secenekler: k.map((id, i) => ({ id: `s_${i + 1}`, etiket: `Type ${i + 1}`, karakter: id })),
+    sahneler: [
+      { id: "kapak", duzen: "izgara", sure_ms: 4000, metinler: [{ rol: "baslik", metin: "Which one are you?" }], karakterler: [...k], secenekler: k.map((_, i) => `s_${i + 1}`), yonerge: "", seslendirme: "" },
+      ...[0, 1, 2, 3, 4, 5].map(g => ({ id: `grup_${g}`, duzen: "karakter", sure_ms: 3500, metinler: [{ rol: "balon", metin: `Group ${g + 1} reacts` }], karakterler: k.slice(g * 2, g * 2 + 2), secenekler: [], yonerge: "", seslendirme: "" })),
+      { id: "son", duzen: "kapanis", sure_ms: 5000, metinler: [{ rol: "cta", metin: "Tag a friend who is type 7." }], karakterler: [], secenekler: [], yonerge: "", seslendirme: "" },
+    ],
+    kapanis: "Follow for more.", aciklama: "", etiketler: ["sale"],
+  };
+}
+const BURC_GIRDI = JSON.stringify({ istem: "Indirim gunu musteri tipleri", bicim: "burc_izgara", dil: "en", sure_sn: 30 });
+
+test("liste (inceleme): denetim taslağının başlığı her durumda /pro/is ile aynı — burç işareti/emoji (biçim kuralı), girdi uyuşmazlığı, oto", async () => {
+  const db = freshDb();
+  const durumlar = {
+    burc_temiz: [burc("Customer types on sale day"), BURC_GIRDI],
+    burc_isaret: [burc("\u2648 Customer types on sale day"), BURC_GIRDI],
+    burc_emoji: [burc("Customer types \u{1F389} on sale day"), BURC_GIRDI],
+    burc_oto: [burc("\u2648 Customer types on sale day"), null],     // isEkle girdisi oto/tr → dil hatası, proDenetle biçim kuralını koşmaz
+    ikili_emoji: [{ ...ikili(), baslik: "Hangi kutu \u{1F389} senin?" }, null],
+    bozuk_proje: ["{bozuk", null],
+  };
+  const idler = {};
+  for (const [ad, [proje, girdi]] of Object.entries(durumlar)) {
+    idler[ad] = isEkle(db, { durum: "taslak", proje: typeof proje === "string" ? {} : proje });
+    db.prepare("UPDATE aivideo_pro_is SET taslak_neden = 'denetim' WHERE is_id = ?").run(idler[ad]);
+    if (girdi) db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?").run(girdi, idler[ad]);
+    if (typeof proje === "string") db.prepare("UPDATE aivideo_pro_is SET proje = ? WHERE is_id = ?").run(proje, idler[ad]);
+  }
+  const gelen = Object.fromEntries((await liste(db)).body.isler.map(x => [x.is_id, x.baslik]));
+  for (const [ad, id] of Object.entries(idler)) {
+    const r = await call(db, { is_id: id });
+    assert.equal(r.status, 200, ad);
+    assert.equal(gelen[id], r.body.proje?.baslik || null, `${ad}: liste = /pro/is`);
+  }
+  assert.equal(gelen[idler.burc_temiz], "Customer types on sale day");
+  assert.equal(gelen[idler.burc_isaret], null, "burç işareti: denetim başlığı düşürür, liste de göstermez");
+  assert.equal(gelen[idler.burc_emoji], null);
+  assert.equal(gelen[idler.burc_oto], null, "öteki hatalar yüzünden biçim kuralı koşmasa da burç işaretli başlık iki uçta da gizli");
+  assert.equal(gelen[idler.ikili_emoji], "Hangi kutu \u{1F389} senin?", "burç dışı biçimde emoji başlığı düşürmez");
+  assert.equal(gelen[idler.bozuk_proje], null);
+});
+
+test("liste CPU (inceleme): 30 satırın hepsi en büyük burç denetim taslağı (≈16 KB proje; ayrıştırma yok) — medyan ≤ 10 ms", async () => {
+  const db = freshDb();
+  const buyuk = burc("\u2648 Customer types on sale day");
+  buyuk.aciklama = "x".repeat(PRO_SINIR.ACIKLAMA_MAX);
+  for (const s of buyuk.sahneler) { s.yonerge = "y".repeat(PRO_SINIR.YONERGE_MAX); s.seslendirme = "s".repeat(PRO_SINIR.SESLENDIRME_MAX); }
+  // grup sahnelerine en uzun balon metinleri (ekran metni: her biri burç işareti taramasından da geçer), 16 KB sınırının hemen altına kadar
+  for (let k = 0; JSON.stringify(buyuk).length + 200 < PRO_SINIR.VERI_MAX; k++) {
+    const sh = buyuk.sahneler[1 + (k % 6)];
+    if (sh.metinler.length >= PRO_SINIR.METIN_SAHNE_MAX) break;
+    sh.metinler.push({ rol: "balon", metin: "b".repeat(PRO_SINIR.METIN_MAX) });
+  }
+  const boy = JSON.stringify(buyuk).length;
+  assert.ok(boy <= PRO_SINIR.VERI_MAX && boy > PRO_SINIR.VERI_MAX * 0.95, `proje ${boy} bayt`);
+  assert.deepEqual(proDenetle(buyuk, { bicim: "burc_izgara", dil: "en" }).hatalar.map(h => h.kod), ["burc_isaret"], "geçerli burç projesi, yalnız başlıkta işaret");
+  for (let i = 0; i < 31; i++) {
+    const id = isEkle(db, { durum: "taslak", proje: buyuk });
+    db.prepare("UPDATE aivideo_pro_is SET taslak_neden = 'denetim', girdi = ? WHERE is_id = ?").run(BURC_GIRDI, id);
+  }
+  for (let i = 0; i < 10; i++) await liste(db);
+  const xs = [];
+  let son;
+  for (let i = 0; i < 30; i++) { const t = process.cpuUsage(); son = await liste(db); const d = process.cpuUsage(t); assert.equal(son.body.isler.length, 30); xs.push((d.user + d.system) / 1000); }
+  xs.sort((a, b) => a - b);
+  assert.ok(xs[15] <= 10, `medyan ${xs[15].toFixed(2)} ms`);
+  assert.ok(son.body.isler.every(x => x.baslik === null), "burç işaretli başlık gizli");
 });
 
 test("liste: girdi alanları yalnız bilinen değerlerle döner (biçim, süre, kabuk dışı değer null)", async () => {
@@ -248,10 +321,76 @@ test("sil: SQL bağımlıları yalnız bu kullanıcıda silindi olan işe dokunu
   const D = d1(db);
   for (const [isId, uid] of [[sahne, 2], [onun, 2]]) {
     const once = [satirlar(db, "aivideo_pro_sahne", isId), satirlar(db, "aivideo_pro_adim", isId), satirlar(db, "aivideo_pro_geri", isId), isOku(db, isId)];
-    const r = await D.batch(proSilIfadeleri(D, isId, uid));
+    const r = await D.batch(proSilIfadeleri(D, isId, uid, Date.now() - PRO_KILIT_MS));
     assert.deepEqual(r.map(x => x.meta.changes), [0, 0, 0, 0]);
     assert.deepEqual([satirlar(db, "aivideo_pro_sahne", isId), satirlar(db, "aivideo_pro_adim", isId), satirlar(db, "aivideo_pro_geri", isId), isOku(db, isId)], once);
   }
+});
+
+// ---- /pro/sil yarışları (inceleme) ----
+test("sil (inceleme): eski sekmede sahne adımı sürerken iş taslağa düşüp silinmek istenirse 409 suruyor; adım bitince silinir, kod geri gelmez", async () => {
+  const db = freshDb();
+  const isId = isEkle(db, { durum: "sahne" });
+  let ara = null;
+  const s = sahteFetch(sahneAkis());
+  const f = async (u, i) => {
+    // LLM beklerken başka bir çağrı işi tavanda taslağa düşürdü; kullanıcı Projeler'den siliyor
+    db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', taslak_neden = 'tavan' WHERE is_id = ?").run(isId);
+    ara = await call(db, { is_id: isId }, { path: SIL });
+    return s.f(u, i);
+  };
+  const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  assert.equal(r.status, 200);
+  assert.equal(ara.status, 409);
+  assert.equal(ara.body.error, "suruyor");
+  assert.equal(isOku(db, isId).durum, "taslak", "açık adım varken iş çevrilmedi");
+  // adım kapandı: silme geçer, kod ve adım sonucu saklamadaki gibi boşalır
+  const sil = await call(db, { is_id: isId }, { path: SIL });
+  assert.equal(sil.status, 200);
+  assert.ok(satirlar(db, "aivideo_pro_sahne", isId).every(x => x.kod === null));
+  assert.ok(satirlar(db, "aivideo_pro_adim", isId).every(x => !String(x.sonuc ?? "").includes("kod")), "adım sonucunda kod yok");
+});
+
+test("sil (inceleme): bayat adım kilidi (worker yarıda öldü, > PRO_KILIT_MS) silmeyi engellemez; taze kilit engeller", async () => {
+  const db = freshDb();
+  const bayat = dolu(db), taze = dolu(db);
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 3, 'elestiri', NULL, 0, ?)").run(bayat, Date.now() - PRO_KILIT_MS - 1000);
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 3, 'elestiri', NULL, 0, ?)").run(taze, Date.now() - 1000);
+  assert.equal((await call(db, { is_id: bayat }, { path: SIL })).status, 200);
+  const t = await call(db, { is_id: taze }, { path: SIL });
+  assert.deepEqual([t.status, t.body.error], [409, "suruyor"]);
+  assert.equal(isOku(db, taze).durum, "bitti");
+  assert.notEqual(isOku(db, taze).proje, null);
+});
+
+test("sil (inceleme): silinen işte geç gelen arıza işi geri getirmez, iade kaydı açmaz; geç sahne kodu yazılmaz", async () => {
+  const db = freshDb();
+  const isId = dolu(db);
+  assert.equal((await call(db, { is_id: isId }, { path: SIL })).status, 200);
+  const once = isOku(db, isId);
+  assert.equal(await arizaYaz({ db: d1(db) }, isId, 2, "llm_fail"), 0);
+  assert.deepEqual(isOku(db, isId), once, "silindi kalır");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_iade WHERE is_id = ?").get(isId).n, 0);
+  // sahne adımı ile sahne kodu yazımı arasındaki dar aralıkta silinen iş: kod satırı yazılmaz
+  const yeni = isEkle(db, { durum: "sahne" });
+  const s = sahteFetch(sahneAkis());
+  const f = async (u, i) => { const y = await s.f(u, i); db.prepare("UPDATE aivideo_pro_is SET durum = 'silindi' WHERE is_id = ?").run(yeni); return y; };
+  await call(db, { is_id: yeni, sahne: "kapak" }, { path: SAHNE, f });
+  assert.deepEqual(satirlar(db, "aivideo_pro_sahne", yeni), [], "silinen işe sahne kodu yazılmadı");
+});
+
+test("geri (inceleme): okuma ile yazım arasında silinen işe not yazılmaz → 404", async () => {
+  const db = freshDb();
+  const isId = dolu(db);
+  db.prepare("DELETE FROM aivideo_pro_geri WHERE is_id = ?").run(isId);
+  const D = d1(db);
+  // sahiplik okumasından hemen sonra iş silinir (başka sekmede /pro/sil)
+  const araya = { ...D, prepare: sql => { const st = D.prepare(sql); if (sql !== SAHIP_SQL) return st;
+    const sar = x => ({ ...x, bind: (...a) => sar(x.bind(...a)), first: async () => { const r = await x.first(); db.prepare("UPDATE aivideo_pro_is SET durum = 'silindi' WHERE is_id = ?").run(isId); return r; } });
+    return sar(st); } };
+  const r = await call(db, { is_id: isId, puan: 5, not: "Kapak çok iyi" }, { path: GERI, env: { DB: araya } });
+  assert.deepEqual([r.status, r.body.error], [404, "not_found"]);
+  assert.deepEqual(satirlar(db, "aivideo_pro_geri", isId), []);
 });
 
 // ---- Y6 kabuk sürümü + N4.1 girdi_bicim ----

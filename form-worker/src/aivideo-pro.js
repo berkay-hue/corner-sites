@@ -21,7 +21,7 @@ import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
-import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret } from "./aivideo-pro-sema.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
@@ -194,10 +194,11 @@ export async function iadeYaz(c, isId, uid, neden, now = Date.now()) {
   const d = await c.db.prepare("SELECT durum FROM aivideo_pro_iade WHERE is_id = ?").bind(isId).first();
   return Number(d?.durum) || 0;
 }
-// Sunucu doğrulamalı arıza: iş durur ('ariza', bitis) ve iade/inceleme kaydı açılır. Bitmiş iş (bitti/taslak/ariza) değişmez.
+// Sunucu doğrulamalı arıza: iş durur ('ariza', bitis) ve iade/inceleme kaydı açılır. Bitmiş iş (bitti/taslak/ariza) ve kullanıcının sildiği
+// iş (silindi, vpux213: eski sekmede bekleyen adım sonradan arızayla bitse de iş geri gelmez, iade kaydı açılmaz) değişmez.
 export async function arizaYaz(c, isId, uid, kod, now = Date.now()) {
   const r = await c.db.prepare(`UPDATE aivideo_pro_is SET durum = 'ariza', ariza = ?, bitis = ?
-    WHERE is_id = ? AND durum NOT IN ('bitti', 'taslak', 'ariza')`).bind(kod, now, isId).run();
+    WHERE is_id = ? AND durum NOT IN ('bitti', 'taslak', 'ariza', 'silindi')`).bind(kod, now, isId).run();
   return Number(r?.meta?.changes) === 1 ? iadeYaz(c, isId, uid, kod, now) : 0;
 }
 // Kalite kapısı geçilmedi / video tavanı doldu / tur bitti: son geçerli sürüm iadesiz teslim; iş ücretsiz denemenin kendisi değilse
@@ -224,7 +225,9 @@ export function denetimOzeti(proje, denetim) {
   const h = Array.isArray(denetim?.hatalar) ? denetim.hatalar.filter(nesne) : [];
   const kodlar = [...new Set(h.map(x => x.kod).filter(k => typeof k === "string" && k))].slice(0, DENETIM_KOD_MAX);
   if (!nesne(proje)) return { proje: null, kodlar };
-  const baslik = typeof proje.baslik === "string" && !h.some(x => x.yol === "" || x.yol === "baslik") ? proje.baslik : "";
+  // vpux213 (inceleme): burç ızgarasında başlıktaki burç işareti, kural öteki hatalar yüzünden koşmamış olsa da başlığı düşürür (liste ile eş)
+  const baslik = typeof proje.baslik === "string" && !h.some(x => x.yol === "" || x.yol === "baslik") && !burcBaslikIsaret(proje.bicim, proje.baslik)
+    ? proje.baslik : "";
   return { proje: { baslik, bicim: PRO_BICIM.includes(proje.bicim) ? proje.bicim : null }, kodlar };
 }
 // TASLAK_SET CASE'inin JS karşılığı: iş ücretsiz deneme hakkı alabilir mi (ücretsiz denemenin kendisi değil)
