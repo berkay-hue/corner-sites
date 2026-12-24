@@ -1199,22 +1199,36 @@ var GB_BEK_IKON={kuyruk:[['rect',{x:'3',y:'5',width:'18',height:'16',rx:'2'}],['
 function gbBekleOrnek(){return [{_s:200,ok:true,plan_required:null,ozet:{onay_bekliyor:2,basarisiz:0,kontrol:0,planlandi:1}},
   {_s:200,ok:true,konusmalar:[],devam:null,ozet:{bekleyen:1,okunmamis:1,botlar:[{bot_id:1,ad:'Örnek bot',bekleyen:1,okunmamis:1}]}}]}
 function gbSay(x){return typeof x==='number'&&isFinite(x)&&x>0?Math.floor(x):0}
+/* kuyruk yanıtından Sıradaki adım verisi (başarısız f, kontrol c); kilitli plan ya da ozet yoksa null */
+function gbBekleY(jk){var oz=jk._s===200&&!jk.plan_required&&jk.ozet&&typeof jk.ozet==='object'?jk.ozet:null;
+  return oz?{f:gbSay(oz.basarisiz),c:gbSay(oz.kontrol)}:null}
+/* gbux8 inceleme B4: Sıradaki adım şeridi kuyruk yanıtı gelir gelmez beslenir (Chatbot ucu yavaşsa 3 sn'lik son sınırdan sonra şerit başarısız
+   yayını bilmeden çizilip ikinci kez değişmesin); kart yine iki yanıtı bekleyip tek kez çizilir */
 function gbBekleYukle(b,bitir){if(!$('#gb-bekle')){gbBitti('bekle');gbAdimVeri('k',1);return}
-  var p=ORNEK?Promise.resolve(gbBekleOrnek()):Promise.all([istek('/publish/jobs?ozet=1','GET'),istek('/gen/bot/konusmalar?ozet=yalniz','GET')]);
+  var p;if(ORNEK)p=Promise.resolve(gbBekleOrnek());
+  else{var pk=istek('/publish/jobs?ozet=1','GET');
+    pk.then(function(jk){if(jk._s===401||!$('#gb-bekle'))return;GB_ADIM.y=gbBekleY(jk);gbAdimVeri('k',1)});
+    p=Promise.all([pk,istek('/gen/bot/konusmalar?ozet=yalniz','GET')])}
   p.then(function(r){if(bitir)bitir();gbBekleCiz(r[0],r[1],b)})}
+/* gbux8 inceleme B1: kart kalkınca odak görünen ilk başlığa (Başlarken kipinde boş kartlar ve ızgara display:none olabilir) */
+function gbGorunurBaslik(){var l=['#gb-h-taslak','#gb-h-bag','#gb-radar-b','#h-genel'];
+  for(var i=0;i<l.length;i++){var h=$(l[i]);if(h&&h.getClientRects().length)return h}return $('#h-genel')}
 function gbBekleCiz(jk,jb,b){var k=$('#gb-bekle');if(!k)return;var gk=k.closest('.gb-kart')||k,sx=ORNEK&&MOCKHOST?'#ornek':'',satir=[],hk0=null,hb0=null,y=null;
   if(jk._s===401||jb._s===401){oturumBitti();return}
-  var oz=jk._s===200&&jk.ozet&&typeof jk.ozet==='object'?jk.ozet:null,kilit=jk._s===200&&!!jk.plan_required;
-  if(oz&&!kilit){var hk=yol('kuyruk')+sx;y={f:gbSay(oz.basarisiz),c:gbSay(oz.kontrol)};
-    [['Onay bekliyor',gbSay(oz.onay_bekliyor)],[y.c?'İlgini bekliyor':'Başarısız',y.f+y.c]].forEach(function(x){if(x[1])satir.push({ad:x[0],m:'Yayın kuyruğu',n:x[1],href:hk,ik:'kuyruk'})})}
-  else if(!kilit&&!bolumYok(jk))hk0=jk;
+  var kilit=jk._s===200&&!!jk.plan_required;y=gbBekleY(jk);
+  if(y){var hk=yol('kuyruk')+sx;
+    [['Onay bekliyor',gbSay(jk.ozet.onay_bekliyor)],[y.c?'İlgini bekliyor':'Başarısız',y.f+y.c]].forEach(function(x){if(x[1])satir.push({ad:x[0],m:'Yayın kuyruğu',n:x[1],href:hk,ik:'kuyruk'})})}
+  /* gbux8 inceleme B3: ozet'siz 200 (gbux3 öncesi worker ya da beklenmeyen gövde) Chatbot kolu gibi sessiz; 404/not_ready sessiz */
+  else if(!kilit&&jk._s!==200&&!bolumYok(jk))hk0=jk;
   var bo=jb._s===200&&jb.ozet&&typeof jb.ozet==='object'?jb.ozet:null;
   if(bo){var nb=Array.isArray(bo.botlar)&&bo.botlar.length?gbSay(bo.bekleyen):0;if(nb)satir.push({ad:'Cevap bekliyor',m:'Chatbot',n:nb,href:yol('chatbot')+sx,ik:'bot'})}
   /* ozet'siz 200 (0034 öncesi göç) sessiz; 404/not_ready sessiz */
   else if(jb._s!==200&&!bolumYok(jb))hb0=jb;
   /* uyarı cümlesi hangi kaynağın gelmediğini söyler: gelen satırlar yanında "hiçbiri alınamadı" sanılmasın */
   var hata=hk0||hb0,hc=hk0&&hb0?'Bekleyen işler alınamadı.':hk0?'Yayın kuyruğu durumu alınamadı.':'Chatbot durumu alınamadı.';
-  GB_ADIM.y=y;kartBitir(k);gk.removeAttribute('data-gb-ilk');gbNYaz(7,satir.length||'');
+  GB_ADIM.y=y;kartBitir(k);gk.removeAttribute('data-gb-ilk');
+  /* gbux8 inceleme B2: yalnız uyarıyla çizilen kart da ipucu bırakır (1 iskelet satırı; hata sürerse sonraki açılışta alttakiler daha az itilir) */
+  gbNYaz(7,satir.length||(hata?1:''));
   gk.hidden=!satir.length&&!hata;
   if(satir.length){var ul=el('ul','rows gb-rows');satir.forEach(function(x,i){var li=el('li','rw'),gv=el('div','rw-b'),mid='gb-bm-'+i,ik=ikonYap(GB_BEK_IKON[x.ik]);
       ik.setAttribute('class','ikon rw-i');li.appendChild(ik);
@@ -1224,7 +1238,7 @@ function gbBekleCiz(jk,jb,b){var k=$('#gb-bekle');if(!k)return;var gk=k.closest(
   if(hata)k.appendChild(gbUyari(hc,hata,gbBekleYukle));
   gbAdimVeri('k',1);
   /* Yeniden dene sonrası kart kalktıysa (hepsi sıfır) odak sonraki kartın başlığına geçer (BODY'ye düşmez) */
-  if(gk.hidden){if(b){var h=$('#gb-h-taslak');if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:GB_KB})}}gbBitti('bekle');return}
+  if(gk.hidden){if(b){var h=gbGorunurBaslik();if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:GB_KB})}}gbBitti('bekle');return}
   gbBitti('bekle',hata?hc:null,b)}
 /* gbux2 (24.12): Sıradaki adım şeridi — başlığın altında tek ck-uyari--uyari, içinde sayfanın tek birincili (data-birincil). Öncelik yalnız
    eldeki veriyle (YOL §2.2): 1) hak yok (#hak[data-hak="0"]; başlık haptaki metnin aynısı, eylem var olan "Planları gör"), 2) bağlantı yetkisi

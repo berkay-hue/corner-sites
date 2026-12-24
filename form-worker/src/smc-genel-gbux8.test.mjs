@@ -40,7 +40,9 @@ function sahteDom() {
       addEventListener(t, f) { (this.olay[t] = this.olay[t] || []).push(f); },
       tikla() { (this.olay.click || []).forEach((f) => f({ detail: 1 })); },
       contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; },
-      focus() { D.odak = this; } };
+      focus() { D.odak = this; },
+      /* görünürlük: kendisi ya da atası hidden, ya da Başlarken kipinde (kökte data-gb-basla="1") boş kart [data-gb-bos] ise kutu yok (CSS display:none) */
+      getClientRects() { for (let x = this; x; x = x.parentNode) if (x.hidden || ("data-gb-bos" in x.ozn && D.basla1 && D.basla1())) return []; return [{}]; } };
     return e;
   };
   /* seçici: etiket + #id / .sınıf / [öznitelik] / [öznitelik="değer"], boşlukla soy, ">" çocuk */
@@ -61,6 +63,7 @@ function sahteDom() {
   D.hak = D.govde.appendChild(yeni("button", "st-hak")); D.hak.setAttribute("id", "hak"); D.hak.setAttribute("data-hak", "?");
   D.hakYazi = D.hak.appendChild(yeni("span")); D.hakYazi.setAttribute("id", "hak-yazi");
   const ana = D.govde.appendChild(yeni("section"));
+  D.h1 = ana.appendChild(yeni("h1")); D.h1.setAttribute("id", "h-genel");
   const bas = ana.appendChild(yeni("div", "ekran-bas")); D.yeniBtn = bas.appendChild(yeni("a", "btn btn-ana gb-yeni")); D.yeniBtn.setAttribute("data-birincil", "");
   D.adim = bas.appendChild(yeni("div", "gb-adim")); D.adim.setAttribute("id", "gb-adim");
   D.durum = ana.appendChild(yeni("p", "ck-gizli")); D.durum.setAttribute("id", "gb-durum");
@@ -102,6 +105,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
   const depoV = {}; if (gbn) depoV["smc-gb-n"] = gbn; if (bayrak) depoV["smc-gb-basla"] = bayrak;
   const depoL = { getItem: (k) => (k in depoV ? depoV[k] : null), setItem: (k, v) => { depoV[k] = String(v); }, removeItem: (k) => { delete depoV[k]; } };
   const kok = { ozn: { ...kok0 }, setAttribute(k, v) { this.ozn[k] = String(v); }, removeAttribute(k) { delete this.ozn[k]; }, hasAttribute(k) { return k in this.ozn; }, getAttribute(k) { return this.ozn[k] ?? null; } };
+  D.basla1 = () => kok.getAttribute("data-gb-basla") === "1";
   const belge = { documentElement: kok, get activeElement() { return D.odak || D.govde; }, addEventListener: () => {} };
   let bekleyen = [], hakCb = [], sayac = [], sayac3 = [];
   const istekler = [], tostlar = [];
@@ -226,6 +230,47 @@ test("gbux8 Yeniden dene iki ucu yineler; hepsi 0 gelirse kart kalkar ve odak So
   assert.equal(R.D.odak && R.D.odak.getAttribute("id"), "gb-h-bekle", "başarıda odak kart başlığında (gbux1 kalıbı)");
 });
 
+test("gbux8 inceleme B1: Başlarken kipinde taslak kartı boşken Yeniden dene → hepsi 0: odak görünen ilk başlığa (gizli Son taslaklar'a ve BODY'ye düşmez)", async () => {
+  let n = 0; const kuyruk = () => (n++ ? { ...PRO0 } : { _s: 500, error: "server" });
+  const S = kur({ kok: { "data-gb-basla": "1" }, kuyruk, bot: botO(0), radar: RADAR_DOLU }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.acik(), true, "Başlarken açık"); assert.equal(S.D.kart.taslak.hasAttribute("data-gb-bos"), true, "taslak kartı boş");
+  S.$("#gb-bekle button").tikla(); await S.coz();
+  assert.equal(S.D.bekle.hidden, true);
+  const id = S.D.odak && S.D.odak.getAttribute("id");
+  assert.notEqual(id, "gb-h-taslak"); assert.ok(S.D.odak.getClientRects().length, "odak görünür bir başlıkta: " + id);
+  assert.equal(id, "gb-radar-b", "takip edilen firma var: radar başlığı ilk görünen");
+  /* hiçbir kart görünmüyorsa sayfa başlığı */
+  let m = 0; const H = kur({ kok: { "data-gb-basla": "1" }, kuyruk: () => (m++ ? { ...PRO0 } : { _s: 500, error: "server" }), bot: botO(0) }); H.ctx.genelYukle(); await H.coz();
+  H.$("#gb-bekle button").tikla(); await H.coz();
+  assert.equal(H.D.odak && H.D.odak.getAttribute("id"), "h-genel");
+});
+
+test("gbux8 inceleme B2: yalnız uyarıyla çizilen kart 8. alana 1 yazar (hata sürerse sonraki açılışta bir iskelet satırı yer ayırır)", async () => {
+  const S = kur({ kuyruk: { _s: 500, error: "server" }, bot: botO(0) }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.$$("#gb-bekle li").length, 0); assert.ok(S.$("#gb-bekle .ck-uyari")); assert.equal(S.ipucu8(), "1");
+});
+
+test("gbux8 inceleme B3: kuyruk ucu ozet'siz 200 dönerse sessiz (Chatbot kolu gibi); uyarı ya da satır yok", async () => {
+  const S = kur({ kuyruk: { _s: 200, ok: true, jobs: [] }, bot: botO(0) }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.D.bekle.hidden, true); assert.equal(S.$("#gb-bekle .ck-uyari"), null);
+  const B = kur({ kuyruk: { _s: 200, ok: true, jobs: [] }, bot: botO(2) }); B.ctx.genelYukle(); await B.coz();
+  assert.deepEqual(satirlar(B).map((x) => x.ad), ["Cevap bekliyor: 2"]); assert.equal(B.$("#gb-bekle .ck-uyari"), null);
+});
+
+test("gbux8 inceleme B4: Chatbot ucu geç kalsa da şerit kuyruk yanıtıyla hemen çizilir (3 sn sonunu beklemez, bir kez değişir); kart iki yanıtı bekler", async () => {
+  let ac; const bekle = new Promise((r) => { ac = r; });
+  const YEN = { linkedin: { s: "yenile" }, instagram: { s: "yok" } };
+  const S = kur({ bag: YEN, kuyruk: PRO3, bot: botO(2) });
+  const asil = S.ctx.istek; S.ctx.istek = (y, m) => (y === "/gen/bot/konusmalar?ozet=yalniz" ? bekle.then(() => botO(2)) : asil(y, m));
+  S.ctx.genelYukle(); await S.coz(); S.hak(PRO_HAK, "2", "Bu ay 56/60 kaldı");
+  assert.equal(S.$("#gb-adim .ck-uyari__baslik").textContent, "1 yayın başarısız", "kuyruk geldi: şerit hemen");
+  assert.equal(S.D.bekle.hasAttribute("data-gb-ilk"), true, "kart henüz çizilmedi");
+  const ilk = S.$("#gb-adim .ck-uyari");
+  S.sure3(); ac(); await S.coz(); await new Promise((r) => setTimeout(r, 5));
+  assert.equal(S.$("#gb-adim .ck-uyari"), ilk, "şerit yeniden yazılmadı");
+  assert.deepEqual(satirlar(S).map((x) => x.ad), ["Onay bekliyor: 2", "Başarısız: 1", "Cevap bekliyor: 2"]);
+});
+
 test("gbux8 401 (iki uçtan biri) oturumu bitirir", async () => {
   const S = kur({ kuyruk: { _s: 401, error: "auth" }, bot: botO(1) }); S.ctx.genelYukle(); await S.coz();
   assert.equal(S.ctx.oturum, true);
@@ -333,10 +378,10 @@ for (const [p, bas] of [["genel-bakis.html", "Bekleyenler"], ["en/overview.html"
   const g = h.slice(h.indexOf('id="gb-bekle"'), h.indexOf("</section>", k));
   assert.equal((g.match(/ck-iskelet--satir/g) || []).length, 3); assert.ok(g.includes('aria-busy="true"'));
   assert.doesNotMatch(h.slice(k, t), /style=|btn-ana|data-birincil/);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f33">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f52" defer></script>'));
-  assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f8"></script>'));
-  assert.doesNotMatch(h, /smc-hesap\.js\?v=f51|smc-hesap\.css\?v=f32|gb-iskelet\.js\?v=f7"/);
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
+  assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
+  assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[12]"|smc-hesap\.css\?v=f3[23]"|gb-iskelet\.js\?v=f[78]"/);
 });
 
 test("gbux8 CSS: ilk boyamada kart yok, ipucuyla yerinde (iskelet sayısı); iki sütunda sağ yığının üstü; sayı tabular-nums; nötr renk", () => {

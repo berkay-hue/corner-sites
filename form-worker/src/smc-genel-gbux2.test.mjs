@@ -25,7 +25,7 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
   test(`gbux2 HTML ${dil}: boş #gb-adim kabı (role=status) iskelet betiğinden sonra, ızgaradan önce; başlıkta tek birincil; güncel ?v`, () => {
     const h = oku(p);
     /* gbux6: kap ve betik başlık bloğunun (.ekran-bas) içinde, başlık düğmesinden sonra — betik .gb-yeni'yi ve kabı ilk boyamadan önce görür */
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f8"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n'),
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n'),
       "ayrılan yer ilk boyamada hazır olsun diye kap eşzamanlı ipucu betiğinden sonra");
     assert.ok(h.indexOf('class="btn btn-ana gb-yeni"') < h.indexOf('gb-iskelet.js') && h.indexOf('id="gb-adim"') < h.indexOf('id="gb-basla"'));
     /* gbux4: Oluştur ızgarası şeritle kartlar arasında (smc-genel-gbux4) */
@@ -33,8 +33,8 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f33">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f52" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }

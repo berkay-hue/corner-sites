@@ -303,11 +303,11 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires
   assert.ok(GENEL.includes("t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')"));
 });
 
-for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f52, smc-hesap.css f33, gb-iskelet.js f8 (gbux8 artırdı)`, () => {
+for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f53, smc-hesap.css f34, gb-iskelet.js f9 (gbux8 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f33">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f52" defer></script>'));
-  assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f8"></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
+  assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });
 

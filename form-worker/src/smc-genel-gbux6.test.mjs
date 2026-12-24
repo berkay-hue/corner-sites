@@ -31,7 +31,7 @@ for (const [dil, S] of Object.entries(SAYFA)) {
   test(`gbux6 HTML ${dil}: iki sütun + sağ yığın, nötr başlık bağlantıları, şerit başlık bloğunda; ?v`, () => {
     const h = oku(S.p), a = bolum(h, "ana");
     /* şerit kabı başlık bloğunun son çocuğu; iskelet betiği hemen önünde (eşzamanlı) */
-    assert.ok(a.includes(`<span>${S.yeni}</span></a>\n        <script src="/assets/gb-iskelet.js?v=f8"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n      <p class="ck-gizli" id="gb-durum" role="status">${S.y}</p>`));
+    assert.ok(a.includes(`<span>${S.yeni}</span></a>\n        <script src="/assets/gb-iskelet.js?v=f9"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n      <p class="ck-gizli" id="gb-durum" role="status">${S.y}</p>`));
     /* ızgara: solda taslak kartı, sağda yığın (hesaplar, radar) — kaynak sırası dar ekrandaki sırayla aynı */
     const z = a.slice(a.indexOf('<div class="ck-izgara ck-izgara--2 gb-izgara">'));
     const iT = z.indexOf('aria-labelledby="gb-h-taslak"'), iY = z.indexOf('<div class="gb-yigin">'), iB = z.indexOf('aria-labelledby="gb-h-bag"'), iR = z.indexOf('id="gb-radar"');
@@ -43,8 +43,8 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.deepEqual(git, S.git);
     assert.doesNotMatch(a, /<div class="ck-kart__bas">[^\n]*class="bag"/);
     assert.equal((a.match(/data-birincil/g) || []).length, 1, "tek birincil başlık düğmesi");
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f33">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f52" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
     assert.doesNotMatch(h, /smc-hesap\.css\?v=f28|smc-hesap\.js\?v=f47/);
   });
 
