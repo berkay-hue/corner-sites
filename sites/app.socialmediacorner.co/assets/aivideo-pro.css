@@ -68,12 +68,9 @@
 .avp-geri-durum{margin:0;min-height:1.5em;color:var(--ink2)}
 .avp-geri-durum:empty{min-height:0}
 .avp-geri-tamam{color:var(--ink);font-weight:var(--w-600)}
-.avp-ayrinti summary{cursor:pointer;color:var(--ink2);font:var(--t-13);font-weight:var(--w-600)}
-.avp-ayrinti summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.avp-ayrinti-liste{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--s1) var(--s3);margin:var(--s2) 0 0;font:var(--t-13)}
+.avp-ayrinti-liste{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:var(--s1) var(--s3);margin:0;font:var(--t-13)}
 .avp-ayrinti-liste dt{color:var(--ink2)}
 .avp-ayrinti-liste dd{margin:0;overflow-wrap:anywhere}
-.avp-sonuc-alt{margin:0}
 @media (min-width:860px){
   .avp-sonuc-izgara{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
   .avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}
@@ -107,8 +104,6 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* sabit kartta İndir + Oynat tek satırda kalır, beş yıldız ve not alanı sağ sütuna sığar. İnceleme: sağ sütun en az 15rem (beş 44 px yıldız + */
 /* aralık 236 px; yüksek ekranda pay 0'dı), gerekirse önizleme sütunu birkaç px daralır. 861: AI Video sınırı, 860'ta iki blok birden eşleşmez */
 @media (min-width:861px){.avp-sonuc-izgara{grid-template-columns:minmax(0,calc(min(70vh,36rem) * 9 / 16)) minmax(15rem,1fr)}}
-/* D01-6: Ayrıntılar özeti dokunma hedefi; --kontrol dokunmatikte ve ≤860'ta 44, masaüstünde 32 px. list-item kalır (açılır üçgen görünür), yazı align-content ile ortalanır */
-.avp-ayrinti summary{min-block-size:var(--kontrol);align-content:center}
 /* ≤860: birincil satır alt menünün üstüne yapışır; ofset AI Video'nun yapışkan çubuğuyla aynı (--alt-bar + safe-area + çerez bandı --cerez-h + */
 /* "Geri al" bildirimi varken --ck-toast-pay). Form (C03-3): zemin sayfa zemini (--bg, panel kartsız); yazı alanı odaktayken (ekran klavyesi) ve */
 /* başlat pasifken akışa döner; odaklanan öğe satırın altında kalmaz (scroll-margin). Sonuç (D01-1): İndir + Oynat satırı kartın içinde, kart */
@@ -354,3 +349,42 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-sonuc-ust{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
 .avp-acilis{margin:0}
 @media (forced-colors:active){.avp-proje{border-color:CanvasText}.avp-proje-kapak{forced-color-adjust:none;border-color:CanvasText;background:Canvas;color:CanvasText}.avp-proje .avp-proje-ac{border-width:2px;border-color:ButtonText}}
+/* ---------- vpux29 (p36): sonuç düzeni — "Yeni Pro video" başlıkta, Diğer menüsü, Oynat önizlemede, Ayrıntılar sağda (U5.1–U5.3, GX1.2, GX1.6, G17, N4.2) ---------- */
+/* U5.3: başlık satırı iki sütun: ad + meta solda, "Yeni Pro video" (btn-cizgi btn-kucuk) sağ üstte; ≤560'ta düğme gizlenir (sütun ve aralık da), */
+/* Diğer menüsünün ilk öğesi görünür. */
+.avp-sonuc-bas{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3)}
+.avp-sonuc-bas>:not(.avp-sonuc-yeni){grid-column:1}
+.avp-sonuc-bas>.avp-sonuc-yeni{grid-column:2;grid-row:1;align-self:start}
+.avp-diger-yeni{display:none}
+@media (max-width:560px){.avp-sonuc-bas{grid-template-columns:minmax(0,1fr)}.avp-sonuc-bas>.avp-sonuc-yeni{display:none}.avp-diger-yeni{display:block}}
+/* GX1.2: Oynat her genişlikte önizlemenin ortasında 56 px yuvarlak düğme; satırda yerine Diğer (geniş ekranda sağ sütun ~245 px, üç ikincil sığmıyordu). */
+/* Şekil renk değil biçim: oynatırken üçgen iki çubuğa döner (data-oynuyor). Düğme dolu kart yüzeyinde, gölgeli (her renkteki karenin üstünde ayrışır). */
+.avp-onizleme{position:relative}
+.btn.avp-oynat-ust{position:absolute;inset-block-start:50%;inset-inline-start:50%;translate:-50% -50%;width:3.5rem;min-width:0;height:3.5rem;min-height:0;padding:0;border-color:var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-2)}
+@media (hover:hover) and (pointer:fine){.btn.avp-oynat-ust:hover{background:var(--surface);color:var(--ink);border-color:var(--edge)}}
+.avp-oynat-ikon{display:block;width:1.25rem;height:1.25rem;margin-inline-start:var(--s-px3);background:currentColor;clip-path:polygon(15% 8%,92% 50%,15% 92%)}
+.avp-oynat-ust[data-oynuyor] .avp-oynat-ikon{width:1rem;margin-inline-start:0;border-inline:.3125rem solid currentColor;background:transparent;clip-path:none}
+/* Diğer ▾: kit ck-acilir; ok işareti CSS'te (açıkken yukarı). ≤860'ta satır ekranın altına yapışık: panel yukarı açılır (aşağıda yer yok). */
+.btn.avp-sonuc-diger-ac{gap:var(--s2)}
+.avp-sonuc-diger-ac::after{content:"";flex:none;width:var(--s2);height:var(--s2);margin-block-end:var(--s-px3);border-inline-end:2px solid currentColor;border-block-end:2px solid currentColor;transform:rotate(45deg)}
+.avp-sonuc-diger-ac[aria-expanded="true"]::after{margin-block:var(--s-px3) 0;transform:rotate(-135deg)}
+@media (max-width:860px){.avp-sonuc-diger>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--ck-s4));transform-origin:bottom right}}
+/* U5.1/U5.2: Ayrıntılar AI Video deseninde (studyo.css .st-acilir: üst çizgi, sağda özet, ›/⌄); özet --ink2 (biçim satırı gibi), ayraç okunmaz. */
+.avp-ayrinti>summary .st-ozet{flex:0 1 auto;max-width:none;min-width:0;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:normal}   /* dar sağ sütunda kesilmez, ayraçtan sarar */
+.avp-ayrinti>summary .avp-ayrac{color:var(--ink2)}
+.avp-ayrinti>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+/* GX1.6: İş no kısaltılmış + "Kopyala" (btn-metin) aynı satırda; dokunmatikte 44 px. */
+.avp-ayrinti-is{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2)}
+.avp-is-kisa{font-variant-numeric:tabular-nums}
+@media (pointer:coarse){.avp-ayrinti .btn{min-height:var(--dokunma)}}
+/* G17: sahne kareleri — 9:16 küçük resimler, en az 3,25rem (dar sağ sütunda dört, 390’da beş), satırı eşit paylaşır; çizilene kadar nötr yüzey. */
+.avp-kareler{display:grid;gap:var(--s2);min-width:0}
+.avp-kareler-baslik{margin:0;color:var(--ink2);font:var(--t-13);font-weight:var(--w-600)}
+.avp-kare-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.25rem,1fr));gap:var(--s2);margin:0;padding:0;list-style:none}
+.avp-kare-tuval{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:var(--ck-r);background:var(--sunken)}
+.avp-kare-yok{margin:0}
+/* N4.2: "Aynı istemle başka biçim" dönüşünde önceki biçimin kartı seçilemez: soluk, imleç yasak, üzerine gelme yok (gerekçe yardım satırında). */
+.avp-secenek[data-pasif]{cursor:not-allowed}
+.avp-secenek[data-pasif]>input,.avp-secenek[data-pasif]>.avp-secenek-ad{opacity:.55}
+@media (hover:hover) and (pointer:fine){.avp-secenek[data-pasif]:hover{background:var(--surface)}}
+@media (forced-colors:active){.avp-oynat-ikon{forced-color-adjust:none;color:ButtonText}.avp-kare-tuval{border:1px solid CanvasText}.avp-secenek[data-pasif]{border-color:GrayText;color:GrayText}}
