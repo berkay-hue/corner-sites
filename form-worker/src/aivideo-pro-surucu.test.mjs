@@ -1466,11 +1466,11 @@ test("vpux34 SR: kaldığı yerden sürmede iş 'yonetmen'de → 'yonet' adımı
   assert.equal(k.tip("is")[0].devam, true);
 });
 
-test("vpux34 SR: sunucu kesilen yönetmeni zaman aşımı arızasıyla kapatırsa 'ariza' (vpux24 hata sözleşmesi; is_id + deneme_hak); 24 beklemeden sonra hâlâ yönetmendeyse eski 'suruyor' (sonsuz bekleme yok)", async () => {
+test("vpux34 SR: sunucu kesilen yönetmeni zaman aşımı arızasıyla kapatırsa 'ariza' (vpux24 hata sözleşmesi; is_id, projesiz işte deneme_hak yok); 24 beklemeden sonra hâlâ yönetmendeyse eski 'suruyor' (sonsuz bekleme yok)", async () => {
   let oku = 0;
   const kapanan = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: ++oku < 3 ? "yonetmen" : "ariza", ariza: "zaman", iade: 1, tur_no: 0, tur_max: 4, proje: null, sahneler: [], deneme_hak: 0 }) : null) });
   const k = kur({ f: kapanan.f, depo: depoIs(), simdi: () => 1 });
-  await assert.rejects(k.s.devam(), e => e.kod === "ariza" && e.is_id === IS && e.metin === S.HATA.tr.ariza);
+  await assert.rejects(k.s.devam(), e => e.kod === "ariza" && e.is_id === IS && e.metin === S.HATA.tr.ariza && !("deneme_hak" in e.ek));
   assert.equal(k.uykular.length, 2);
   const sonsuz = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "yonetmen", tur_no: 0, tur_max: 4, proje: null, sahneler: [] }) : null) });
   const k2 = kur({ f: sonsuz.f, depo: depoIs(), simdi: () => 1, en: true });
@@ -1532,4 +1532,34 @@ test("vpux34 sözleşme: gerçek worker — yönetmen iş bayatlayınca /pro/is 
   assert.equal(k.uykular.length, 0);
   assert.equal(db.prepare("SELECT iade, ariza FROM aivideo_pro_is WHERE is_id = ?").get(id).ariza, "zaman");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_iade WHERE is_id = ?").get(id).n, 1);
+});
+
+// ---- vpux34 inceleme 1/6: Projeler'den açılan arızalı iş tarayıcı kaydına yazılmaz; projesiz zaman arızasında hak satırı yok ----
+test("vpux34 inceleme 1: devam(is_id) — ilk /pro/is 'ariza' (bayat yönetmen kapandı) → hata, kayda YAZILMAZ (sonraki açılış formla); süren iş (yonetmen/sahne/tur) yazılır", async () => {
+  const ar = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "zaman", iade: 1, tur_no: 0, tur_max: 4, proje: null, sahneler: [], deneme_hak: 0 }) : null) });
+  const depo = depoYap();
+  const k = kur({ f: ar.f, depo, simdi: () => 7 });
+  await assert.rejects(k.s.devam(IS), e => e.kod === "ariza" && e.is_id === IS);
+  assert.equal(depo.m.get(S.DEPO_ANAHTAR) ?? null, null, "arızalı iş kayda girmez");
+  assert.equal(k.s.bekleyen(), null);
+  const ac = await k.s.acilis();
+  assert.equal(ac.tur, "yok", "sonraki açılışta hata ekranı geri gelmez");
+  // tavan arızası da yazılmaz
+  const tv = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "tavan", tur_no: 1, tur_max: 4, proje: { sahneler: [] }, sahneler: [], deneme_hak: 1 }) : null) });
+  const d2 = depoYap();
+  await assert.rejects(kur({ f: tv.f, depo: d2, simdi: () => 7 }).s.devam(IS), e => e.kod === "tavan_video" && e.ek.deneme_hak === 1);
+  assert.equal(d2.m.get(S.DEPO_ANAHTAR) ?? null, null);
+  // yönetmendeki iş: ilk okumada süren → kayda yazılır (sayfa kapanırsa açılışta sürer), sonra arızaya düşse de kayıt bugünkü gibi kalır
+  let n = 0;
+  const yo = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: ++n < 2 ? "yonetmen" : "ariza", ariza: "zaman", tur_no: 0, tur_max: 4, proje: null, sahneler: [] }) : null) });
+  const d3 = depoYap();
+  await assert.rejects(kur({ f: yo.f, depo: d3, simdi: () => 9 }).s.devam(IS), e => e.kod === "ariza");
+  assert.deepEqual(JSON.parse(d3.m.get(S.DEPO_ANAHTAR)), [{ is_id: IS, zaman: 9 }]);
+});
+
+test("vpux34 inceleme 6: arızada deneme_hak yalnız projeli işte taşınır (zaman + proje null → yok; zaman + projeli ve api arızası → var)", async () => {
+  for (const [ariza, proje, var_] of [["zaman", null, false], ["zaman", { sahneler: [] }, true], ["api", null, true]]) {
+    const sv = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "ariza", ariza, tur_no: 0, tur_max: 4, proje, sahneler: [], deneme_hak: 0 }) : null) });
+    await assert.rejects(kur({ f: sv.f, depo: depoIs(), simdi: () => 1 }).s.devam(), e => e.kod === "ariza" && ("deneme_hak" in e.ek) === var_, ariza + " " + !!proje);
+  }
 });

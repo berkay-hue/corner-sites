@@ -358,7 +358,8 @@
       Promise.resolve().then(() => surucu.sonuc(x.is_id)).then(r => {
         if (!etkin(e) || !b.isConnected) return;
         birak();
-        /* vpux34: süren iş (plan/sahne/kalite turları) → sürücü devam akışı (bekleme ekranı; tarayıcı kaydından bağımsız). Eski arayüzde kanca yok */
+        /* vpux34: süren iş (plan/sahne/kalite turları) → sürücü devam akışı (bekleme ekranı; tarayıcı kaydından bağımsız). Sunucu işi bu
+           okumada arızayla kapattıysa (bayat yönetmen) aynı akış hata ekranını kurar; sürücü işi kayda yazmaz (inceleme 1). Eski arayüzde kanca yok */
         if (r && r.bitmedi && typeof o.devam === 'function') { ekran = null; o.devam(x.is_id); return; }
         if (!r || r.bitmedi) { toastAc(M.acHata, { tur: 'hata' }); return; }
         const u = kabukUyum(r.kabuk_surum !== undefined ? r.kabuk_surum : x.kabuk, o.kaynak);

@@ -23,7 +23,7 @@ import { smtpReady } from "./smtp.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
   turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti, isDenetle, markaGirdi, SAHIP_SQL,
-  yonetmenBayatKapat,
+  yonetmenBayatKapat, yonetmenBayatMi,
 } from "./aivideo-pro.js";
 import { PRO_BICIM, PRO_SURE_SN, proBaslikGecer } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
@@ -234,13 +234,14 @@ const girdiBicim = b => b === "oto" || PRO_BICIM.includes(b) ? b : null;
 const KABUK_RE = /^kp[0-9]{1,2}\?v=[0-9]{1,4}$/;
 const kabukOku = k => typeof k === "string" && KABUK_RE.test(k) ? k : null;
 export const LISTE_SAYFA = 30;
+export const LISTE_BAYAT_UST = 3;   // vpux34 inceleme 2: liste isteği başı en çok 3 bayat yönetmen kapanışı
 // İmleç: son satırın "olusturma_isid"i (opak; anahtar kümesi sayfalaması, aynı milisaniyede açılan işler is_id ile ayrılır)
 const IMLEC_RE = /^([0-9]{1,16})_([0-9a-f]{32})$/;
 // JSON yalnız SQL'de (json_extract; Worker'da JSON.parse yok, CPU küçük). json_valid: bozuk satır tüm sorguyu düşürmesin. Saklama süresi
 // vpux22 ile aynı (PRO_SAKLAMA_GUN, açılıştan sayılır): sınırı geçmiş ama saatlik temizliği henüz koşmamış iş de listede görünmez.
 // proje_boy yalnız denetim taslağında (başlık kuralı: proBaslikGecer; ham proje.bicim burç işareti kuralı için). Dizin: idx_aivideo_pro_is_kul.
 // vpux34: süren işler de (yonetmen/sahne/tur; Projeler rozeti "Hazırlanıyor" / "Kalite turları bekliyor · n/m"); ariza ve silindi yok.
-// Yeni sütun okunmaz: liste 0059'dan bağımsız.
+// Yeni sütun okunmaz: liste 0059'dan bağımsız (bayat yönetmen kapanışı da yeni sütun istemez).
 export const LISTE_DURUM = Object.freeze(["bitti", "taslak", ...ACIK_DURUM]);
 const LISTE_SQL = `SELECT is_id, durum, taslak_neden, olusturma, kaynak_is, tur_no,
     CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.bicim') END AS bicim,
@@ -248,7 +249,8 @@ const LISTE_SQL = `SELECT is_id, durum, taslak_neden, olusturma, kaynak_is, tur_
     CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.kabuk') END AS kabuk,
     CASE WHEN json_valid(proje) THEN json_extract(proje, '$.baslik') END AS baslik,
     CASE WHEN json_valid(proje) THEN json_extract(proje, '$.bicim') END AS proje_bicim,
-    CASE WHEN taslak_neden = 'denetim' THEN length(CAST(proje AS BLOB)) END AS proje_boy
+    CASE WHEN taslak_neden = 'denetim' THEN length(CAST(proje AS BLOB)) END AS proje_boy,
+    proje IS NULL AS projesiz
   FROM aivideo_pro_is
   WHERE kullanici = ? AND durum IN ('bitti', 'taslak', 'yonetmen', 'sahne', 'tur') AND olusturma >= ?
     AND (? IS NULL OR olusturma < ? OR (olusturma = ? AND is_id < ?))
@@ -282,8 +284,21 @@ export async function proListeRoute(c) {
     ({ results = [] } = await c.db.prepare(LISTE_SQL)
       .bind(a.user.id, sinir, im ? 1 : null, im?.t ?? 0, im?.t ?? 0, im?.id ?? "", LISTE_SAYFA + 1).all());
   } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
-  const isler = results.slice(0, LISTE_SAYFA).map(listeSatir);
-  const son = isler[isler.length - 1];
+  const sayfa = results.slice(0, LISTE_SAYFA), kapanan = new Set(), now = Date.now();
+  // vpux34 inceleme 2: plan aşamasında sekmesi kapanan iş tarayıcı kaydına hiç girmez (kayıt yönetmen yanıtıyla yazılır), açılıştaki devam
+  // onu tetiklemez; liste de onu 30 gün "Hazırlanıyor" göstermesin. Bayat yönetmen satırı /pro/is ile aynı yardımcıyla kapanır (aynı iade,
+  // koşullu UPDATE: tek kez) ve listeden düşer (ariza listelenmez). İstek başı en çok LISTE_BAYAT_UST kapanış (CPU/D1 sınırlı; kalanı
+  // sonraki listede ya da /pro/is'te). Okuma yolu: kapanış hatası listeyi düşürmez, satır süren olarak kalır, /pro/is yeniden dener.
+  let bayatN = 0;
+  for (const r of sayfa) {
+    if (bayatN >= LISTE_BAYAT_UST) break;
+    const is = { is_id: r.is_id, durum: r.durum, proje: Number(r.projesiz) === 1 ? null : true, olusturma: r.olusturma };
+    if (!yonetmenBayatMi(is, now)) continue;
+    bayatN++;
+    try { if (await yonetmenBayatKapat(c, is, a.user.id, now)) kapanan.add(r.is_id); } catch { /* satır kalır */ }
+  }
+  const isler = sayfa.filter(r => !kapanan.has(r.is_id)).map(listeSatir);
+  const son = sayfa[sayfa.length - 1];   // imleç süzülmeden önceki son satırdan: sayfalama kaymaz
   const imlec = results.length > LISTE_SAYFA ? `${son.olusturma}_${son.is_id}` : null;
   return json({ ok: true, isler, imlec, saklama_gun: PRO_SAKLAMA_GUN, tur_max: turMax(pro) }, 200, origin);
 }

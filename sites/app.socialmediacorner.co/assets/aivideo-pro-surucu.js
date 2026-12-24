@@ -56,6 +56,7 @@
      bayat kilit sunucuda devralınır. Sınır aşılırsa 'adim_suruyor'. */
   const BEKLE_MS = 25 * 1000;
   const BEKLE_UST = 13;
+  const SUREN_DURUM = ['yonetmen', 'sahne', 'tur'];   // vpux34: sunucu ACIK_DURUM ile eş (süren iş)
   const YONET_BEKLE_UST = 24;      // vpux34: iş 'yonetmen'de → 24 × 25 sn = 10 dk (2 × PRO_KILIT_MS); sonra sunucu işi zaman aşımıyla kapatmış olur
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
@@ -717,7 +718,9 @@
       return D.sonuc;
     }
 
-    async function ilerlet(is_id) {
+    /* kaydet (vpux34 inceleme 1): Projeler'den açılan, kayıtta olmayan iş ilk okumada süren üçlüdeyse (yonetmen/sahne/tur) kayda yazılır;
+       arızalı/bitmiş iş yazılmaz (yoksa hata ekranı 24 saat her açılışta geri gelir) */
+    async function ilerlet(is_id, kaydet) {
       D.is_id = is_id;
       let d = null, L = null, proje = null, gEk = {};
       for (let dongu = 0; dongu < DONGU_UST; dongu++) {
@@ -727,6 +730,7 @@
             if (e.kod === 'not_found') depoSil(is_id);
             throw e;
           }
+          if (kaydet) { kaydet = false; if (SUREN_DURUM.indexOf(d && d.durum) >= 0) depoYaz(is_id); }
           gEk = girdiEk(d);
           D.tur_max = Number(d.tur_max) || D.tur_max;
           D.tur = Number(d.tur_no) || 0;
@@ -746,7 +750,11 @@
           const r = sonucKur(is_id, d, D.dntKod);
           return sonYap(is_id, durum, r.proje, r.sahneler, r);
         }
-        if (durum === 'ariza') throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, { is_id, deneme_hak: d.deneme_hak }, en);
+        /* vpux34 inceleme 6: plan aşamasında zaman aşımıyla kapanan (projesiz) işte deneme hakkı hiç doğmadı → hak satırı yok */
+        if (durum === 'ariza') {
+          const hakYok = d.ariza === 'zaman' && (d.proje === null || d.proje === undefined);
+          throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, hakYok ? { is_id } : { is_id, deneme_hak: d.deneme_hak }, en);
+        }
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
         if (durum === 'yonetmen') { await yonetmenBekle(is_id); d = null; dongu--; continue; }   // bekleme döngü sınırına sayılmaz (YONET_BEKLE_UST)
         if (durum !== 'tur') throw ProHata('suruyor', 0, { is_id }, en);
@@ -871,13 +879,14 @@
       /* vpux214 (Y2): kayıt listesi (en yeni başta, ≤3, 24 sa); bekleyen() en yeni işi verir (eski arayüz sözleşmesi) */
       bekleyen() { return depoOku(); },
       bekleyenler() { return depoListe().map(x => x.is_id); },
-      /* vpux34: is_id verilirse (Projeler'den, başka cihazda başlamış olabilir) kayıtta olmayan iş tarayıcı kaydına yazılır; sayfa kapanırsa
-         açılışta sürer. Kayıttaki işin zamanı yenilenmez (24 saatlik ömür açılıştan sayılır) */
+      /* vpux34: is_id verilirse (Projeler'den, başka cihazda başlamış olabilir) kayıtta olmayan iş ilk /pro/is okuması sürdüğünü
+         doğrularsa tarayıcı kaydına yazılır (inceleme 1: arızalı iş yazılmaz); sayfa kapanırsa açılışta sürer. Kayıttaki işin zamanı
+         yenilenmez (24 saatlik ömür açılıştan sayılır) */
       devam(is_id) {
         const acik = typeof is_id === 'string' && IS_RE.test(is_id);
         const id = acik ? is_id : depoOku();
         if (!id) return Promise.resolve(null);
-        return calistir(async () => { if (acik && !depoListe().some(x => x.is_id === id)) depoYaz(id); adim('devam'); return ilerlet(id); });
+        return calistir(async () => { adim('devam'); return ilerlet(id, acik && !depoListe().some(x => x.is_id === id)); });
       },
       iptal() {
         if (D.sira) D.siraIptal = true;
