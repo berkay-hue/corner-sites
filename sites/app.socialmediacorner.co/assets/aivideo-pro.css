@@ -213,3 +213,10 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (max-width:560px){.avp-uyari.avp-taslak>.ck-uyari__govde{flex:1 1 0;min-width:0}.avp-uyari.avp-taslak>.ck-uyari__eylem{flex-basis:100%}}
 /* forced-colors: yer tutucu artık tam bir örnek cümle; sistem metin renginde dolu alan sanılmasın diye GrayText */
 @media (forced-colors:active){.avp-istem textarea::placeholder{color:GrayText}}
+/* ---------- vpux21 (p24): paylaşım kartı sonuç kartının tam genişlik satırında (U7.1) ---------- */
+/* Kart AI Video'nun .av-yy-kart görünümünü kullanır (kapak 6rem küçük resim, alanlar, ≤768 tam genişlik düğmeler). Sonuç kartının içinde ikinci */
+/* gölge ve amber üst çizgi yok (iç içe kart değil, bölüm); sayfada amber yalnız İndir: kartın gönder düğmesi çizgili ikincil görünümde. */
+.avp-yayin.av-yy-kart>.kr-yayin{border-top-width:1px;border-top-color:var(--line);box-shadow:none}
+.avp-yayin.av-yy-kart>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]){background:transparent;border-color:var(--line);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.avp-yayin.av-yy-kart>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);border-color:var(--line);color:var(--ink)}}
+@media (forced-colors:active){.avp-yayin.av-yy-kart>.kr-yayin{border-color:CanvasText}}

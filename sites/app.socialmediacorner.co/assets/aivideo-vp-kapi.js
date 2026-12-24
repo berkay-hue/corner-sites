@@ -61,10 +61,12 @@
   olmayan kod HTTP durumuyla VP-4xx/5xx).
   AX17 (p31→p32): bekleme şeridin ardına etiketsiz şerit yeri koyar (aivideo.css .av-isk-serit; panel kaymaz); hak çipinin yükleme iskeleti
   artık hak-cip.js'te (her sayfada), cip() yalnız o yoksa çizer. Pro varlıklarının ?v'leri aynı.
-  AX17 inceleme (p32→p33): şerit yeri iki sekme biçiminde iki ck-iskelet + alt çizgi (gerçek şeride benzer). */
+  AX17 inceleme (p32→p33): şerit yeri iki sekme biçiminde iki ck-iskelet + alt çizgi (gerçek şeride benzer).
+  vpux21 (p34→p35): Pro arayüz VA p26→p27 (paylaşım kartı doğru girdiyle: AI beyanı, açıklama + etiketler, kapak, 1080p, dosya adı,
+  tam genişlik kart) ve Pro stili VC p23→p24 (kart görünümü, amber yalnız İndir). */
 (function (w, d) {
   'use strict';
-  var V = 'p12', VC = 'p23', VA = 'p26', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p12', VC = 'p24', VA = 'p27', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

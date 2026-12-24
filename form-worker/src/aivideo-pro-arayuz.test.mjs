@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p34" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p35" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p23"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p24"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p26", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p27", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2184,4 +2184,160 @@ test("AX11 inceleme (p23): dar ekranda taslak gövdesi ikonun yanında, düğme 
   assert.ok(b.includes("@media (max-width:560px){.avp-uyari.avp-taslak>.ck-uyari__govde{flex:1 1 0;min-width:0}.avp-uyari.avp-taslak>.ck-uyari__eylem{flex-basis:100%}}"));
   assert.ok(b.includes("@media (forced-colors:active){.avp-istem textarea::placeholder{color:GrayText}}"));
   assert.ok(!/z-index|!important|url\(/.test(b));
+});
+
+/* ---------- vpux21 (p27/p24): paylaşım kartı doğru girdiyle (G1/G2/GX2.1/GX2.2, U7.1, GX1.4, GX1.5, G10) ---------- */
+const DISA_H = require(new URL("assets/aivideo-disa.js", SITE).pathname);
+const PLAT_H = require(new URL("assets/aivideo-platform.js", SITE).pathname);
+const MAC = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", platform: "MacIntel", maxTouchPoints: 0, deviceMemory: 8 };
+const IPHONE = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 };
+const KP1_SAHNE = [{ id: "s1", sure: 4, veri: { metin: "E-posta mı, panel mi?" }, kod: "sahne(function(){})" }, { id: "s2", sure: 5, veri: { metin: "Panel: 2 dk" }, kod: "sahne(function(){})" }];
+
+test("vpux21 G10: dosya adı başlıktan ASCII, ≤ 40 karakter + '-viral-pro.<uzantı>'; boş başlıkta bugünkü 'viral-pro.mp4'", () => {
+  assert.equal(A.dosyaAdi("Kahve mi, çay mı? İkisi de güzel!", "mp4"), "kahve-mi-cay-mi-ikisi-de-guzel-viral-pro.mp4");
+  assert.equal(A.dosyaAdi("ŞIĞÖÜÇ şığöüç âîû", "mp4"), "sigouc-sigouc-aiu-viral-pro.mp4");
+  const uzun = A.dosyaAdi("Bölge müdürlerinin her pazartesi sabahı beş dakikada karar verdiği haftalık satış paneli tanıtımı", "mp4");
+  assert.ok(/^[a-z0-9-]+-viral-pro\.mp4$/.test(uzun), uzun);
+  assert.ok(uzun.length <= 40 + "-viral-pro.mp4".length, uzun);
+  assert.ok(!uzun.includes("--") && !/^-/.test(uzun), "kesilen yerde çift tire yok " + uzun);
+  for (const bos of ["", "   ", "!!!", null, undefined, "🙂🙂"]) assert.equal(A.dosyaAdi(bos, "mp4"), "viral-pro.mp4", String(bos));
+  assert.equal(A.dosyaAdi("Deneme", "webm"), "deneme-viral-pro.webm");
+  assert.equal(A.dosyaAdi("Deneme", "../x"), "deneme-viral-pro.x", "uzantı süzülür");
+});
+
+test("vpux21 G1/GX2.2: paylaşım açıklaması = proje.aciklama + #etiketler (SmcAvDisa.yayinMetni); açıklama boşsa başlık; yardımcı yoksa bugünkü başlık", () => {
+  const r = { proje: { baslik: "Kahve mi çay mı", aciklama: "Sabah hangisi? Yorumda yaz.", etiketler: ["kahve", "#çay", "kahve", "sabah rutini", 5] }, sahneler: KP1_SAHNE };
+  for (const en of [false, true]) {
+    const g = A.yayinGirdi(r, "Kahve mi çay mı", DISA_H, PLAT_H, en);
+    assert.equal(g.caption, "Sabah hangisi? Yorumda yaz.\n\n#kahve #çay #sabahrutini", "tekrar eden etiket tek, # eklenir, boşluk kalkar " + en);
+    assert.equal(g.baslik, "Kahve mi çay mı");
+  }
+  const bos = A.yayinGirdi({ proje: { baslik: "B", aciklama: "  ", etiketler: ["x"] } }, "B", DISA_H, PLAT_H, false);
+  assert.equal(bos.caption, "B\n\n#x", "açıklama boş: gövde başlık");
+  assert.equal(A.yayinGirdi({ proje: { baslik: "B" } }, "B", DISA_H, PLAT_H, false).caption, "B", "etiketsiz eski proje: bugünkü başlık");
+  assert.equal(A.yayinGirdi(r, "Kahve mi çay mı", null, PLAT_H, false).caption, "Kahve mi çay mı", "yardımcı yok: bugünkü başlık");
+  assert.equal(A.yayinGirdi(r, "K", { yayinMetni() { throw new Error("x"); } }, PLAT_H, false).caption, "K", "yardımcı hata: başlık");
+  // sınır + "AI ile üretildi" payı yayinMetni'den (2200 − 24 kod noktası); etiketler sığmazsa sondan düşer, gövde kelime sınırında "…"
+  const uzun = A.yayinGirdi({ proje: { baslik: "U", aciklama: "kelime ".repeat(800), etiketler: ["a", "b"] } }, "U", DISA_H, PLAT_H, false).caption;
+  assert.ok(Array.from(uzun).length <= 2200 - 24, Array.from(uzun).length);
+  assert.ok(uzun.endsWith("…\n\n#a #b"), uzun.slice(-20));
+  assert.equal(A.yayinGirdi(r, "K", DISA_H, PLAT_H, false).caption.includes("Panel: 2 dk"), false, "sahne yazıları açıklamaya karışmaz");
+});
+
+test("vpux21 G2/GX2.1: AI beyanı sabit değil — kp1 tuval sahnelerinde aiUretim false (SmcAvPlatform.aiUretimMi); üretken kaynakta true; yardımcı yoksa/hata verirse true", () => {
+  assert.equal(A.yayinGirdi({ proje: {}, sahneler: KP1_SAHNE }, "x", DISA_H, PLAT_H, false).aiUretim, false);
+  assert.equal(A.yayinGirdi({ proje: {} }, "x", DISA_H, PLAT_H, false).aiUretim, false, "sahnesiz");
+  const sahte = { aiUretimMi: p => p.sahneler.some(s => s.uretim === "fal") };
+  assert.equal(A.yayinGirdi({ sahneler: [{ ...KP1_SAHNE[0], uretim: "fal" }] }, "x", DISA_H, sahte, false).aiUretim, true, "üretken adım beyan edilir");
+  assert.equal(A.yayinGirdi({ sahneler: KP1_SAHNE }, "x", DISA_H, null, false).aiUretim, true, "yardımcı yok: güvenli taraf");
+  assert.equal(A.yayinGirdi({ sahneler: KP1_SAHNE }, "x", DISA_H, { aiUretimMi() { throw new Error("x"); } }, false).aiUretim, true, "hata: güvenli taraf");
+  assert.equal(A.yayinGirdi({ sahneler: KP1_SAHNE }, "x", DISA_H, { aiUretimMi: () => "evet" }, false).aiUretim, false, "yalnız true beyan sayılır");
+});
+
+test("vpux21 GX1.5: dışa aktarım ölçüsü SmcAvDisa.varsayilanKalite kuralıyla — masaüstü 1080×1920 (~8 Mbps), iOS 720×1280; yardımcı yoksa 720", () => {
+  assert.deepEqual({ ...A.disaOlcu(DISA_H, MAC, 30) }, { w: 1080, h: 1920, fps: 30, bit: 8e6 });
+  assert.deepEqual({ ...A.disaOlcu(DISA_H, IPHONE, 30) }, { w: 720, h: 1280, fps: 30, bit: 4e6 });
+  assert.equal(A.disaOlcu(DISA_H, { ...MAC, maxTouchPoints: 5 }, 30).w, 720, "iPadOS (MacIntel + dokunma)");
+  assert.equal(A.disaOlcu(DISA_H, { ...MAC, deviceMemory: 4 }, 61).w, 720, "düşük bellek + 60 sn üstü");
+  assert.equal(A.disaOlcu(DISA_H, { ...MAC, deviceMemory: 4 }, 30).w, 1080, "AI Video kuralı: düşük bellekte kısa film 1080");
+  assert.equal(A.disaOlcu(null, MAC, 30).w, 720, "yardımcı yok: bugünkü 720");
+  assert.equal(A.disaOlcu({ varsayilanKalite() { throw new Error("x"); } }, MAC, 30).w, 720, "hata: 720");
+});
+
+/* tam akış: gerçek SmcAvDisa + SmcAvPlatform, sahte WebCodecs (configure ölçüsü kaydı), toBlob'lu tuval (kapak), indirme adı kaydı */
+function vpux21Ortam({ nav = MAC, destek = null, toBlob = true } = {}) {
+  return (w, D) => {
+    ax9Ortam({ webcodecs: true })(w, D);
+    D.cfg = []; D.indirAd = []; D.kapakIstek = [];
+    w.navigator = nav; w.SmcAvDisa = DISA_H; w.SmcAvPlatform = PLAT_H;
+    w.VideoEncoder = class {
+      static async isConfigSupported(c) { return { supported: destek ? destek(c) : true }; }
+      constructor() { this.encodeQueueSize = 0; } configure(c) { D.cfg.push(c); } encode() {} async flush() {} close() { D.veKapat++; }
+    };
+    const ce = w.document.createElement;
+    w.document.createElement = t => {
+      const n = ce(t);
+      if (t === "a") n.click = () => { if (n.download) { D.indirme++; D.indirAd.push(n.download); } };
+      if (t === "canvas" && toBlob) n.toBlob = (cb, tur, q) => { D.kapakIstek.push({ w: n.width, h: n.height, tur, q }); cb(new Blob(["j"], { type: tur })); };
+      return n;
+    };
+  };
+}
+const VP21 = { ...SONUC, proje: { baslik: "Kahve mi, çay mı?", aciklama: "Sabah hangisi? Yorumda yaz.", etiketler: ["kahve", "çay"] }, sahneler: KP1_SAHNE.map(s => ({ ...s, sure: 0.1 })) };
+
+test("vpux21 U7.1/G1/G2/GX1.4/GX1.5: Paylaş kartı doğru girdiyle — açıklama + etiketler, aiUretim false, JPEG kapak, 1080×1920 MP4; kart sonuç kartının tam genişlik satırında (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: vpux21Ortam() });
+    D.olay("son", VP21);
+    const kutu = sinifli(D.panel, "avp-sonuc")[0], yayin = sinifli(D.panel, "avp-yayin")[0], izg = sinifli(kutu, "avp-sonuc-izgara")[0];
+    assert.ok(yayin.className.includes("av-yy-kart"), "AI Video kart görünümü " + lang);
+    assert.equal(sinifli(sinifli(D.panel, "avp-sonuc-sag")[0], "avp-yayin").length, 0, "sağ sütunda değil " + lang);
+    const sira = kutu.children;
+    assert.equal(sira.indexOf(yayin), sira.indexOf(izg) + 1, "ızgaranın hemen altında " + lang);
+    assert.equal(sira[sira.indexOf(yayin) + 1].tag, "details", "Ayrıntılar'dan önce " + lang);
+    await urlSay(D, async () => {
+      parca(D).pay.click();
+      await bekleKos(() => D.yayinAc.length === 1);
+      const o = D.yayinAc[0];
+      assert.equal(o.caption, "Sabah hangisi? Yorumda yaz.\n\n#kahve #çay", lang);
+      assert.equal(o.baslik, "Kahve mi, çay mı?");
+      assert.equal(o.aiUretim, false, "tuval çizimi gerçekçi AI görüntü değil " + lang);
+      assert.equal(o.aiEtiketi, true, "hesap tercihi aynı " + lang);
+      assert.ok(o.kapak instanceof Blob && o.kapak.type === "image/jpeg", "kapak JPEG " + lang);
+      assert.deepEqual(D.kapakIstek, [{ w: 1080, h: 1920, tur: "image/jpeg", q: 0.9 }], lang);
+      assert.equal(D.cfg.length, 1); assert.equal(D.cfg[0].width, 1080); assert.equal(D.cfg[0].height, 1920); assert.equal(D.cfg[0].bitrate, 8e6);
+      assert.equal(o.kok, yayin); assert.equal(D.odak, D.kartBaslik, "odak kart başlığında " + lang);
+      assert.equal(D.indirme, 0);
+      parca(D).ind.click();
+      assert.deepEqual(D.indirAd, ["kahve-mi-cay-mi-viral-pro.mp4"], "indirilen dosyanın adı başlıktan " + lang);
+      assert.equal(parca(D).ind.textContent, M.indir);
+    });
+  }
+});
+
+test("vpux21 GX1.5/GX1.4: iOS'ta 720×1280; kodlayıcı 1080'i desteklemezse 720 (yedek kayda düşmez); toBlob yoksa kapaksız kart; yardımcılar yoksa bugünkü girdi", async () => {
+  const D1 = canliDom("tr", { ek: vpux21Ortam({ nav: IPHONE }) });
+  D1.olay("son", VP21); parca(D1).pay.click();
+  await bekleKos(() => D1.yayinAc.length === 1);
+  assert.deepEqual([D1.cfg[0].width, D1.cfg[0].height, D1.cfg[0].bitrate], [720, 1280, 4e6]);
+  const D2 = canliDom("tr", { ek: vpux21Ortam({ destek: c => c.width <= 720, toBlob: false }) });
+  D2.olay("son", VP21); parca(D2).pay.click();
+  await bekleKos(() => D2.yayinAc.length === 1);
+  assert.deepEqual([D2.cfg[0].width, D2.cfg[0].height], [720, 1280]); assert.equal(D2.mr, 0, "MediaRecorder'a düşmedi");
+  assert.equal(D2.yayinAc[0].kapak, null, "kapaksız");
+  const D3 = canliDom("en", { ek: (w, D) => { vpux21Ortam()(w, D); delete w.SmcAvDisa; delete w.SmcAvPlatform; } });
+  D3.olay("son", VP21); parca(D3).pay.click();
+  await bekleKos(() => D3.yayinAc.length === 1);
+  assert.equal(D3.yayinAc[0].caption, "Kahve mi, çay mı?"); assert.equal(D3.yayinAc[0].aiUretim, true); assert.equal(D3.cfg[0].width, 720);
+});
+
+test("vpux21 GX1.4: kapak hazırlanırken basılan İptal de hazırlığı durdurur; kart açılmaz, indirme yok", async () => {
+  let birak = null;
+  const D = canliDom("tr", { ek: (w, X) => { vpux21Ortam()(w, X); const ce = w.document.createElement; w.document.createElement = t => { const n = ce(t); if (t === "canvas" && n.toBlob) { const tb = n.toBlob; n.toBlob = (cb, a, b) => { birak = () => tb(cb, a, b); }; } return n; }; } });
+  D.olay("son", VP21);
+  const P = parca(D);
+  P.pay.click();
+  await bekleKos(() => birak !== null);
+  P.ip.click();
+  await bekleKos(() => P.ip.hidden === true);
+  birak();
+  await tik(); await tik();
+  assert.equal(D.yayinAc.length, 0); assert.equal(D.indirme, 0);
+  await bekleKos(() => sinifli(D.panel, "avp-disa")[0].textContent === A.METIN.tr.disaIptalNot, 500);
+  assert.equal(sinifli(D.panel, "avp-disa")[0].textContent, A.METIN.tr.disaIptalNot, "iptal notu");
+  assert.equal(P.pay.textContent, A.METIN.tr.paylas);
+});
+
+test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üst çizgi yok; gönder düğmesi çizgili (amber yalnız İndir); forced-colors çerçeve; sayısal z-index/satır içi stil yok", () => {
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- vpux21 (p24)");
+  assert.ok(i > 0, "vpux21 bölümü");
+  const b = css.slice(i);
+  assert.ok(b.includes(".avp-yayin.av-yy-kart>.kr-yayin{border-top-width:1px;border-top-color:var(--line);box-shadow:none}"));
+  assert.ok(b.includes('.avp-yayin.av-yy-kart>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]){background:transparent;border-color:var(--line);color:var(--ink)}'));
+  assert.ok(b.includes("@media (forced-colors:active){.avp-yayin.av-yy-kart>.kr-yayin{border-color:CanvasText}}"));
+  assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
+  assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
+  const kapi = oku("assets/aivideo-vp-kapi.js");
+  assert.ok(kapi.includes("VC = 'p24', VA = 'p27'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p35" defer></script>'), h);
 });
