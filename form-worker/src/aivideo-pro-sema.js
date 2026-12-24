@@ -83,8 +83,13 @@ export const PRO_SINIR = Object.freeze({
   TEST_SURE_MAX_MS: 45000,                  // F19-11 beta: test kısa (kapak + ≤1 merak/sayaç + kapanış); hedef süre istemde buna kırpılır
   KONU_MADDE_MIN: 3, KONU_MADDE_MAX: 6,     // vpux31a: konu biçiminde kapak ile kapanış arasındaki "madde" sahnesi sayısı
   KONU_KANIT_MAX: 1,                        // vpux31a: konu biçiminde en çok bir kanıt (sayac) sahnesi
+  BRIF_KITLE_MAX: 60, BRIF_SORUN_MAX: 80, BRIF_ACI_MAX: 80, BRIF_VAAT_MAX: 120,  // vpux32a: brif (istemi geliştir) alanları, kod noktası
   VERI_MAX: 16384,                      // kabuğa veri olarak verilen proje JSON'u (§2.2 c, değişmez)
 });
+
+// vpux32a: brif = yönetmenin istemi geliştirdiği plan (kitle, sorun, tek açı, somut vaat); ekranda görünmez. Alan sırası şemadaki sıra.
+export const PRO_BRIF_ALAN = Object.freeze(["kitle", "sorun", "aci", "vaat"]);
+const BRIF_MAX = Object.freeze({ kitle: PRO_SINIR.BRIF_KITLE_MAX, sorun: PRO_SINIR.BRIF_SORUN_MAX, aci: PRO_SINIR.BRIF_ACI_MAX, vaat: PRO_SINIR.BRIF_VAAT_MAX });
 
 // ---- yapılandırılmış çıktı şeması (aivideo.js:106-109 yardımcılarıyla aynı biçim) ----
 const S = { type: "string" }, I = { type: "integer" };
@@ -96,8 +101,11 @@ const METIN_SEMA = O({ rol: E(PRO_METIN_ROL), metin: S });
 const SAHNE_SEMA = O({
   id: S, duzen: E(PRO_DUZEN), sure_ms: I, metinler: A(METIN_SEMA), karakterler: A(S), secenekler: A(S), yonerge: S, seslendirme: S,
 });
+// vpux32a: brif sema'dan hemen sonra, biçim ve başlıktan ÖNCE — yapılandırılmış çıktı alanları şema sırasıyla yazılır, böylece model önce
+// konuyu planlar (ucuz "önce planla" adımı, ek LLM çağrısı yok). Şemada zorunlu (her biçimde yazılır); PRO_SEMA_SURUM aynı (geriye uyumlu ek).
 export const PRO_SEMA = O({
   sema: E([PRO_SEMA_SURUM]),
+  brif: O(Object.fromEntries(PRO_BRIF_ALAN.map(k => [k, S]))),
   bicim: E(PRO_BICIM),
   dil: E(PRO_DIL),
   baslik: S,
@@ -213,9 +221,24 @@ export function yasakVar(metin, kat) {
   }
   return false;
 }
+// vpux32a: brif. Alan hiç yoksa kural yok (avp4 öncesi kayıtlı projeler: isDenetle, /pro/is, /pro/metin geri uyum). Varsa her alan metin
+// güvenliğinden geçer (bağlantı, kod, etiket yankısı, kontrol, uzunluk); konu biçiminde dört alan da dolu olmalı (brif_bos), öteki biçimlerde
+// boş serbest. Biçim kurallarından SONRA koşar (yasakDenetle gibi): brif görünmez, hatası biçim kurallarını gizlemesin; onarım turu ikisini
+// birlikte alır (inceleme: brif_bos tek başına madde_sayisi'ni saklıyordu → ikinci denetimde taslak).
+function brifDenetle(h, obj) {
+  if (obj.brif === undefined) return;
+  if (!nesne(obj.brif)) return h.push({ yol: "brif", kod: "tur" });
+  for (const k of PRO_BRIF_ALAN) {
+    const v = obj.brif[k], y = `brif.${k}`;
+    if (obj.bicim === "konu" && (v === undefined || (typeof v === "string" && v.trim() === ""))) h.push({ yol: y, kod: "brif_bos" });
+    else if (v !== undefined) metinDenetle(h, y, v, BRIF_MAX[k], true);
+  }
+}
 function yasakDenetle(h, obj, kat) {
   const bak = (yol, v) => { if (yasakVar(v, kat)) h.push({ yol, kod: "yasak_kelime" }); };
   const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+  // vpux32a: brif ekranda görünmez ama yönetmenin planıdır; sahnelere taşınmasın diye yasak kelime burada da aranır
+  if (nesne(obj.brif)) for (const k of PRO_BRIF_ALAN) bak(`brif.${k}`, obj.brif[k]);
   bak("baslik", obj.baslik); bak("kapanis", obj.kapanis); bak("aciklama", obj.aciklama);
   liste(obj.etiketler, PRO_SINIR.ETIKET_SAY).forEach((e, i) => bak(`etiketler.${i}`, e));
   liste(obj.karakterler, PRO_SINIR.KARAKTER_MAX).forEach((k, i) => { if (nesne(k)) { bak(`karakterler.${i}.ad`, k.ad); bak(`karakterler.${i}.rol`, k.rol); bak(`karakterler.${i}.ifade`, k.ifade); } });
@@ -230,8 +253,8 @@ function yasakDenetle(h, obj, kat) {
 // obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
 // modelin seçebileceği biçimler (proOtoIzinli); proje biçimi listede değilse bicim_izinsiz. Verilmezse biçim kısıtı yok (eski çağrılar).
 // Liste proIstem ile aynı süzgeçten geçer (proIzinliSuz; boş/geçersiz → güvenli varsayılan, opt.sure_sn ile süzülür).
-// opt.yasak (vpux219): marka sesinin yasak kelimeleri; yönetmen çıktısında görünür metinde geçerse yasak_kelime (biçim kurallarından sonra,
-// onlarla birlikte raporlanır). Verilmezse ya da boşsa kural yok (metin düzeltme ve eski çağrılar).
+// opt.yasak (vpux219): marka sesinin yasak kelimeleri; yönetmen çıktısında görünür metinde (vpux32a: ve brif'te) geçerse yasak_kelime (biçim
+// kurallarından sonra, onlarla birlikte raporlanır). Verilmezse ya da boşsa kural yok (metin düzeltme ve eski çağrılar).
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -340,6 +363,7 @@ export function proDenetle(obj, opt = {}) {
 
   // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
   if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
+  brifDenetle(h, obj);
   const kat = yasakKatla(opt.yasak);
   if (kat.length) yasakDenetle(h, obj, kat);
   return sonuc();
