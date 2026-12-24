@@ -125,6 +125,9 @@ body[data-sayfa="genel"] .gb-giris-bos,body[data-sayfa="genel"] .gb-basla{displa
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-giris-bos{display:inline}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-giris-dolu{display:none}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla{display:block}
+/* gbux5 inceleme: liste 4/4 tamamken hesap dolu — giriş cümlesi dolu biçime döner (smc-hesap.js gbBaslaCiz → #gb-basla[data-gb-tam]) */
+html[data-gb-basla="1"] body[data-sayfa="genel"]:has(#gb-basla[data-gb-tam]) .gb-giris-bos{display:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"]:has(#gb-basla[data-gb-tam]) .gb-giris-dolu{display:inline}
 body[data-sayfa="genel"] #gb-adim:not(:empty)+.gb-basla,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim+.gb-basla{margin-top:var(--s4)}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla+.gb-olustur{margin-top:var(--s5)}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-kart[data-gb-bos],
@@ -137,6 +140,8 @@ body[data-sayfa="genel"] .gb-basla-ilerleme>.ck-ilerleme{flex:1 1 auto;max-inlin
 body[data-sayfa="genel"] .gb-basla .ck-ilerleme::-webkit-progress-value{background:var(--ok)}
 body[data-sayfa="genel"] .gb-basla .ck-ilerleme::-moz-progress-bar{background:var(--ok)}
 body[data-sayfa="genel"] .gb-basla-adim{position:relative;min-height:calc(var(--dokunma) + 2 * var(--s1));padding-block:var(--s1)}
+/* gbux5 inceleme: rakip adımı gizliyken (DOM'da son çocuk o) son görünür satırın altında ayraç kalmaz — studyo.css .rows>:not(:last-child) */
+body[data-sayfa="genel"] .gb-basla-adim:not(:has(~ .gb-basla-adim:not([hidden]))){border-block-end:0}
 body[data-sayfa="genel"] .gb-basla-no{display:grid;place-items:center;width:var(--s6);height:var(--s6);border:1px solid var(--line);border-radius:var(--ck-r-full);color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums}
 body[data-sayfa="genel"] .gb-basla-sag{display:flex;align-items:center;justify-content:flex-end;min-height:var(--dokunma)}
 body[data-sayfa="genel"] .gb-basla:not([data-gb-hazir]) .gb-basla-sag{visibility:hidden}

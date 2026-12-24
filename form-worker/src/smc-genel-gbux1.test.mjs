@@ -27,7 +27,7 @@ for (const [p, dil, yuk] of SAYFA) {
     /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok; gbux2: ikinci role=status boş Sıradaki adım şeridi kabı (#gb-adim) */
     assert.equal((s.match(/role="status"/g) || []).length, 2);
     assert.equal((s.match(/<div class="gb-adim" id="gb-adim" role="status"><\/div>/g) || []).length, 1);
-    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f6"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">`),
+    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f7"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">`),
       "gb-iskelet.js eşzamanlı (defer/async yok) ve şeritten hemen önce; gbux5: şeridin altında Başlarken");
     /* gbux4: Oluştur ızgarası şeritle kartlar arasında (smc-genel-gbux4) */
     assert.ok(s.includes('      </section>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'));
@@ -41,8 +41,8 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f27">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f46" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }

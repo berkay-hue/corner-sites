@@ -66,9 +66,9 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.deepEqual(S.ek, R.diger.map((r) => [r[0], r[1]]), "Diğer araçlar raydakiyle aynı");
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f6"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f27">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f46" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
   });
 }
 
@@ -124,7 +124,8 @@ test("gbux4 gb-iskelet.js: sessionStorage bayrakları → data-gb-av / data-gb-e
   assert.deepEqual(calis("3,2,,x,,42", { "smc-editor": "0" }), { "data-gb-t": "3", "data-gb-b": "2" }, "yalnız bilinen değerler");
   /* gbux4 inceleme: deneme bitiş anı (ms) geçtiyse ilk boyamada gizli; gelecekteyse dokunulmaz */
   assert.deepEqual(calis(`3,2,,${Date.now() - 864e5},,42`), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-olustur": "0" }, "deneme cihazdan uzaktayken bitti");
-  assert.deepEqual(calis(`3,2,,${Date.now() + 864e5},,42`), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-basla": "1" }, "deneme sürüyor (gbux5: yeni hesap ipucu → Başlarken yeri)");
+  assert.deepEqual(calis(`3,2,,${Date.now() + 864e5},,42`), { "data-gb-t": "3", "data-gb-b": "2" }, "deneme sürüyor, Genel bakış daha önce açılmış (gbux5 inceleme: Başlarken yeri yalnız ilk açılışta)");
+  assert.deepEqual(calis(`,,,${Date.now() + 864e5},,42`), { "data-gb-basla": "1" }, "deneme sürüyor, Genel bakış ilk kez (gbux5: yeni hesap ipucu → Başlarken yeri)");
   /* paylaşılan cihaz: sahip yoksa ya da başka hesabınsa 4. ve 5. alan yok sayılır (1–3. alan gbux1/gbux2 kuralıyla kalır) */
   assert.deepEqual(calis("3,2,1,0,ae,7"), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-adim": "1" }, "başka hesabın ipucu");
   assert.deepEqual(calis("3,2,,0,ae"), { "data-gb-t": "3", "data-gb-b": "2" }, "sahipsiz ipucu");

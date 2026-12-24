@@ -21,14 +21,14 @@ const BOLUM = kes("function bolumYok(j)", "\n");
 const EN = vm.runInNewContext("(" + HESAP.match(/var EN=(\{[\s\S]*?\});\n/)[1] + ")");
 
 const SAYFA = {
-  tr: { p: "genel-bakis.html", bas: "Başlarken", gizle: "Gizle", gizleA: "Başlarken listesini gizle", tamam: "Tamam",
+  tr: { p: "genel-bakis.html", bas: "Başlarken", gizle: "Gizle", gizleA: "Başlarken listesini gizle", tamam: "Tamam", ilerleme: "Başlarken ilerlemesi",
     dolu: "Taslakların, hesapların ve rakiplerin tek bakışta.", bos: "Birkaç adımda ilk içeriğini hazırlayalım.",
     adim: [["ses", "/hesap/kurulum", "Marka sesini kur", "Kur"], ["bag", "/hesap/baglantilar", "Bir hesap bağla", "Bağla"],
-      ["icerik", "/", "İlk içeriğini oluştur", "Oluştur"], ["radar", "/rakip-radari", "Bir rakip ekle", "Ekle"]] },
-  en: { p: "en/overview.html", bas: "Getting started", gizle: "Hide", gizleA: "Hide getting started", tamam: "Done",
+      ["icerik", "#olustur", "İlk içeriğini oluştur", "Oluştur"], ["radar", "/rakip-radari", "Bir rakip ekle", "Ekle"]] },
+  en: { p: "en/overview.html", bas: "Getting started", gizle: "Hide", gizleA: "Hide getting started", tamam: "Done", ilerleme: "Getting started progress",
     dolu: "Your drafts, accounts and competitors at a glance.", bos: "Let’s get your first content ready in a few steps.",
     adim: [["ses", "/en/hesap/setup", "Set up your brand voice", "Set up"], ["bag", "/en/hesap/connections", "Connect an account", "Connect"],
-      ["icerik", "/en/", "Create your first content", "Create"], ["radar", "/en/competitor-radar", "Add a competitor", "Add"]] },
+      ["icerik", "#olustur", "Create your first content", "Create"], ["radar", "/en/competitor-radar", "Add a competitor", "Add"]] },
 };
 const basla = (h) => { const m = h.match(/<section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">[\s\S]*?\n      <\/section>\n/); assert.ok(m, "Başlarken yok"); return m[0]; };
 
@@ -39,7 +39,10 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      ' + b + '      <section class="gb-olustur" id="olustur"'), "yer: şerit ile ızgara arası");
     assert.ok(b.includes(`<div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-basla">${S.bas}</h2><button type="button" class="btn btn-metin btn-kucuk" id="gb-basla-gizle" aria-label="${S.gizleA}">${S.gizle}</button></div>`));
     assert.ok(S.gizleA.toLowerCase().includes(S.gizle.toLowerCase()), "görünür ad erişilebilir adın içinde");
-    assert.ok(b.includes('<div class="gb-basla-ilerleme"><span class="ck-ilerleme-metin" id="gb-basla-say"></span><progress class="ck-ilerleme" id="gb-basla-cubuk" max="4" value="0" aria-labelledby="gb-basla-say"></progress></div>'));
+    /* gbux5 inceleme: ilerleme çubuğunun adı karar gelmeden de var (boş sayaca bağlı değil) */
+    assert.ok(b.includes(`<div class="gb-basla-ilerleme"><span class="ck-ilerleme-metin" id="gb-basla-say"></span><progress class="ck-ilerleme" id="gb-basla-cubuk" max="4" value="0" aria-label="${S.ilerleme}"></progress></div>`));
+    /* gbux5 inceleme: "İlk içeriğini oluştur" sayfadaki Oluştur ızgarasına götürür (tür seçimi kullanıcıda; amber LinkedIn formuna zorlamaz) */
+    assert.ok(h.includes('<section class="gb-olustur" id="olustur"'));
     assert.ok(b.includes('<ol class="rows gb-basla-adimlar">'));
     const li = [...b.matchAll(/<li class="rw gb-basla-adim" data-adim="([a-z]+)"><span class="rw-i gb-basla-no" aria-hidden="true">(\d)<\/span><span class="rw-t gb-basla-ad">([^<]+)<\/span><span class="rw-x gb-basla-sag"><span class="ck-rozet ck-rozet--ok">([^<]+)<\/span><a class="gb-basla-git" href="([^"]+)" aria-label="([^"]+)"><span class="gb-basla-fiil">([^<]+)<\/span><svg class="ikon gb-basla-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"\/><\/svg><\/a><\/span><\/li>/g)];
     assert.equal(li.length, 4, "dört adım");
@@ -63,9 +66,9 @@ test("gbux5 HTML: EN terim — 'content' tek terim ('Create your first post' yok
   const tr = oku(SAYFA.tr.p), en = oku(SAYFA.en.p);
   for (const h of [tr, en]) {
     assert.doesNotMatch(h, /your first post/i);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f6"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f27">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f46" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
   }
   assert.ok(en.includes("Create new content") && en.includes("Create your first content"));
   assert.doesNotMatch(HESAP, /Create your first post/);
@@ -97,6 +100,7 @@ test("gbux5 CSS: görünürlük tek kök özniteliğiyle; boş kartlar ve hazır
     'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--dokunma)}',
     /* son açılışta taslak yoksa tek satır boyu */
     'html[data-gb-t="0"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+2){display:none}',
+    'body[data-sayfa="genel"] .gb-basla-adim:not(:has(~ .gb-basla-adim:not([hidden]))){border-block-end:0}',
     'html[data-gb-t="0"] body[data-sayfa="genel"] .gb-kart>#gb-taslak{min-height:calc(var(--gb-sh,var(--dokunma)) + 2 * var(--s1) + 2 * var(--ck-s16))}',
   ]) assert.ok(SH.includes(k), k);
   const satirlar = SH.split("\n").filter((x) => /gb-(basla|giris|bos)\b|data-gb-basla/.test(x) && x.includes("{") && !x.trim().startsWith("/*"));
@@ -116,6 +120,11 @@ test("gbux5 gb-iskelet.js: Başlarken yeri — yedinci alan '1' ya da (boşken) 
   let r = calis(`,,,${ileri},,42`);
   assert.equal(r.oz["data-gb-basla"], "1"); assert.equal(r.dugme, "btn btn-cizgi gb-yeni", "amber ilk boyamada yok");
   assert.equal(calis("2,2,,,,42,1").oz["data-gb-basla"], "1", "son açılışta liste vardı");
+  /* gbux5 inceleme: yedinci alan boşken süren deneme yalnız Genel bakış bu cihazda hiç açılmamışsa (1. ve 2. alan boş) — sahipBak 4. ve 6. alanı
+     her sayfada yazar; dağıtımdan sonra süren denemedeki eski kullanıcı listeyi ilk açılışta görmez */
+  assert.equal(calis(`3,1,,${ileri},,42`).oz["data-gb-basla"], undefined, "eski deneme kullanıcısı (taslak, bağlantı var)");
+  assert.equal(calis(`0,1,,${ileri},,42`).oz["data-gb-basla"], undefined, "eski deneme kullanıcısı (taslak 0, bağlantı var)");
+  assert.equal(calis(`0,,,${ileri},,42`).oz["data-gb-basla"], undefined, "Genel bakış açılmış (taslak alanı yazılmış)");
   assert.equal(calis(`2,2,,${ileri},,42,0`).oz["data-gb-basla"], undefined, "'0': son açılışta yoktu");
   assert.equal(calis("2,2").oz["data-gb-basla"], undefined, "ipucu yok (eski hesap, deneme bilgisi yok): yer ayrılmaz");
   assert.equal(calis(`,,,${ileri},,42`, { bayrak: "1" }).oz["data-gb-basla"], undefined, "Gizle / 4/4 bayrağı");
@@ -180,7 +189,7 @@ function sahteDom() {
   D.cubuk = il.appendChild(yeni("progress", "ck-ilerleme")); D.cubuk.setAttribute("id", "gb-basla-cubuk");
   const ol = gv.appendChild(yeni("ol", "rows gb-basla-adimlar")); D.satir = {};
   for (const ad of ["ses", "bag", "icerik", "radar"]) { const li = ol.appendChild(yeni("li", "rw gb-basla-adim")); li.setAttribute("data-adim", ad); D.satir[ad] = li;
-    const sg = li.appendChild(yeni("span", "rw-x gb-basla-sag")); sg.appendChild(yeni("span", "ck-rozet ck-rozet--ok")); li.git = sg.appendChild(yeni("a", "gb-basla-git")); }
+    li.ad = li.appendChild(yeni("span", "rw-t gb-basla-ad")); const sg = li.appendChild(yeni("span", "rw-x gb-basla-sag")); sg.appendChild(yeni("span", "ck-rozet ck-rozet--ok")); li.git = sg.appendChild(yeni("a", "gb-basla-git")); }
   D.olustur = ana.appendChild(yeni("section", "gb-olustur")); D.olustur.setAttribute("id", "olustur");
   D.izgara = ana.appendChild(yeni("div", "ck-izgara ck-izgara--2 gb-izgara")); D.kart = {};
   for (const [id, h, ad] of [["gb-taslak", "gb-h-taslak", "taslak"], ["gb-bag", "gb-h-bag", "bag"], ["gb-radar", "gb-radar-b", "radar"]]) {
@@ -208,9 +217,10 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
   const kok = { ozn: { ...kok0 }, setAttribute(k, v) { this.ozn[k] = String(v); }, removeAttribute(k) { delete this.ozn[k]; }, hasAttribute(k) { return k in this.ozn; }, getAttribute(k) { return this.ozn[k] ?? null; } };
   const belge = { documentElement: kok, get activeElement() { return D.odak || D.govde; }, addEventListener: () => {} };
   let bekleyen = [], hakCb = [], sayac = [], sayac3 = [];
-  const istekler = [];
+  const istekler = [], tostlar = [];
   const sozVer = (j) => new Promise((ok) => bekleyen.push(() => ok(typeof j === "function" ? j() : { ...j })));
   const ctx = {
+    window: { ck: { toast: (o) => { tostlar.push(o); return { kapat() {}, el: null }; } } },
     dil, ORNEK: false, MOCKHOST: false, SAYFA: "genel", KULLANICI: kullanici, SAHIP_ID: sahip, liste: [], bag: {}, bagP: ["linkedin", "instagram"], BAGAD: { linkedin: "LinkedIn", instagram: "Instagram" },
     ROZET, PIKON: { linkedin: [], instagram: [] }, $, $$, setTimeout, document: belge,
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
@@ -232,7 +242,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
   const birincil = () => { const l = []; const gez = (e) => { if (e.hasAttribute && e.hasAttribute("data-birincil")) l.push(e); e.cocuk.forEach(gez); }; gez(D.govde); return l; };
   const acik = () => kok.getAttribute("data-gb-basla") === "1";
   const ipucu = () => (depoV["smc-gb-n"] || "").split(",")[6] || "";
-  return { ctx, D, $, coz, hak, durum, birincil, acik, ipucu, depoV, kok, istekler, sure3: () => sayac3.splice(0).forEach((f) => f()) };
+  return { ctx, D, $, coz, hak, durum, birincil, acik, ipucu, depoV, kok, istekler, tostlar, sure3: () => sayac3.splice(0).forEach((f) => f()) };
 }
 const YER = { "data-gb-basla": "1" };
 
@@ -256,6 +266,9 @@ test("gbux5 yeni hesap: 0/4, ilk eksik adım (Marka sesini kur) sayfanın tek bi
   for (const k of ["taslak", "bag", "radar"]) assert.equal(S.D.kart[k].hasAttribute("data-gb-bos"), true, k + " boş: Başlarken görünürken çizilmez");
   assert.equal(S.D.izgara.hasAttribute("data-gb-hazir"), true, "üç kart birlikte açılır");
   assert.equal(S.ipucu(), "1"); assert.equal(S.acik(), true);
+  /* gbux5 inceleme: bağlantısı görünen satırda ad yalnız bağlantının adı olarak okunur (çift okuma yok); tamamlanan satırda ad + "Tamam" */
+  for (const ad of ["ses", "bag", "icerik", "radar"]) assert.equal(S.D.satir[ad].ad.getAttribute("aria-hidden"), "true", ad);
+  const A2 = kur({ kok: YER, ses: SES_VAR }); A2.ctx.genelYukle(); await A2.coz(); assert.equal(A2.D.satir.ses.ad.hasAttribute("aria-hidden"), false);
   /* EN: ilerleme metni sözlükten */
   const E = kur({ kok: YER, dil: "en" }); E.ctx.genelYukle(); await E.coz();
   assert.equal(E.D.say.textContent, "0 of 4 done");
@@ -323,6 +336,11 @@ test("gbux5 4/4: bayrak yazılır; liste bu açılışta tamamlanmış hâliyle 
   assert.equal(S.depoV["smc-gb-basla"], "1", "yalnız bayrak");
   assert.deepEqual(S.durum(), { ses: "tamam", bag: "tamam", icerik: "tamam", radar: "tamam" }); assert.equal(S.D.say.textContent, "4/4 tamam");
   assert.deepEqual(S.birincil(), [S.D.yeniBtn]); assert.ok(S.D.yeniBtn.classList.contains("btn-ana"));
+  /* gbux5 inceleme: 4/4 → #gb-basla[data-gb-tam]: giriş cümlesi dolu biçime döner (CSS) */
+  assert.equal(S.D.basla.hasAttribute("data-gb-tam"), true);
+  for (const k of ['html[data-gb-basla="1"] body[data-sayfa="genel"]:has(#gb-basla[data-gb-tam]) .gb-giris-bos{display:none}',
+    'html[data-gb-basla="1"] body[data-sayfa="genel"]:has(#gb-basla[data-gb-tam]) .gb-giris-dolu{display:inline}']) assert.ok(SH.includes(k), k);
+  const Y = kur({ kok: YER, ses: SES_VAR }); Y.ctx.genelYukle(); await Y.coz(); assert.equal(Y.D.basla.hasAttribute("data-gb-tam"), false);
   /* bayrak varken (sonraki açılış) yer ayrılmış olsa da kapanır */
   const B = kur({ kok: YER, bayrak: "1" }); B.ctx.genelYukle(); await B.coz();
   assert.equal(B.acik(), false); assert.equal(B.ipucu(), "0");
@@ -333,6 +351,13 @@ test("gbux5 Gizle: bayrak '1', liste kapanır, ipucu '0'; odak sayfanın birinci
   S.D.gizle.focus(); S.D.gizle.tikla();
   assert.equal(S.depoV["smc-gb-basla"], "1"); assert.equal(S.acik(), false); assert.equal(S.ipucu(), "0");
   assert.equal(S.D.odak, S.D.yeniBtn, "odak BODY'ye düşmez"); assert.deepEqual(S.birincil(), [S.D.yeniBtn]);
+  /* gbux5 inceleme: kit geri al toast'u (eylemli, kendiliğinden kapanmaz); Geri al bayrağı siler, listeyi açar, odak Gizle'ye */
+  assert.equal(S.tostlar.length, 1); const ts = S.tostlar[0];
+  assert.equal(ts.metin, "Başlarken listesi gizlendi."); assert.equal(ts.eylem, "Geri al"); assert.equal(ts.tur, "bilgi"); assert.equal(ts.sure, undefined);
+  assert.equal(ts.odakGeri, S.D.yeniBtn); assert.ok(EN["Başlarken listesi gizlendi."]);
+  ts.eylemFn();
+  assert.equal(S.depoV["smc-gb-basla"], undefined); assert.equal(S.acik(), true); assert.equal(S.ipucu(), "1");
+  assert.equal(S.D.odak, S.D.gizle); assert.deepEqual(S.birincil(), [S.D.satir.ses.git], "tek amber yine ilk eksik adımda");
   /* şerit varken odak şeridin düğmesine */
   const T = kur({ kok: YER, bag: { linkedin: { s: "yenile" }, instagram: { s: "yok" } } }); T.ctx.genelYukle(); await T.coz(); T.hak(DEMO, "4", "Deneme: 4/4 kaldı");
   T.D.gizle.focus(); T.D.gizle.tikla(); assert.equal(T.D.odak, T.$("#gb-adim a[data-birincil]"));
@@ -358,7 +383,13 @@ test("gbux5 bilinmeyen: ses ucu hata verirse 'yok' sayılmaz (bağlantı varsa l
   const S = kur({ kok: YER, ses: { _s: 500, error: "server" }, bag: BAG_VAR }); S.ctx.genelYukle(); await S.coz();
   assert.equal(S.ipucu(), "0");
   const T = kur({ kok: YER, ses: { _s: 500, error: "server" } }); T.ctx.genelYukle(); await T.coz();
-  assert.equal(T.ipucu(), "1"); assert.equal(T.durum().ses, "sira");
+  assert.equal(T.ipucu(), "1");
+  /* gbux5 inceleme: bilinmeyen satır nötr (rozet ve birincil yok); birincil sonraki eksik adımda — marka sesi olan kullanıcı yeniden kurmaya itilmez */
+  assert.deepEqual(T.durum(), { ses: "bekliyor", bag: "sira", icerik: "bekliyor", radar: "bekliyor" }); assert.equal(T.D.say.textContent, "0/4 tamam");
+  assert.deepEqual(T.birincil(), [T.D.satir.bag.git]); assert.equal(T.D.satir.ses.git.classList.contains("btn"), false);
+  /* bağlantı ucu hata: bağlantı satırı da nötr */
+  const B = kur({ kok: YER, ses: SES_VAR }); B.ctx.baglarGetir = () => Promise.resolve({ _s: 500, error: "server" }); B.ctx.genelYukle(); await B.coz();
+  assert.deepEqual(B.durum(), { ses: "tamam", bag: "bekliyor", icerik: "sira", radar: "bekliyor" });
   const O = kur({ kok: YER, ses: { _s: 401, error: "auth" } }); O.ctx.genelYukle(); await O.coz(); assert.equal(O.ctx.oturum, true);
 });
 
