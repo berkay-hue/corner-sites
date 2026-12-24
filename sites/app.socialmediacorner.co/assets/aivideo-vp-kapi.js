@@ -98,10 +98,16 @@
   VK p4→p5 (Pro çekirdeğinde niyetIpucu yerel süzgeç tablosu; yönetim sayfası aynı ?v).
   vpux27 inceleme (p49→p50): VA p39→p40 (deneme biçiminin Dene çipi o biçimi seçer, kısa çip etiketleri, "Önerimiz" satırı söz vermez,
   AI Video başka ekrandayken istem panoya), VC p32→p33 (geniş ekranda çip yüksekliği kit --ck-h-sm), VK p5→p6 (süzgeçte güçlü/zayıf işaret:
-  zayıf işaret biçim dışını ezmez). */
+  zayıf işaret biçim dışını ezmez).
+  vpux214 (p50→p51): V p20→p21 (kayıt listesi ≤3 iş / 24 sa, iki sekmede iki iş; acilis, liste, sil, sonuc), VA p40→p41 (Projeler girişi,
+  açılışta biten iş "Son videon", Yeni Pro video onaysız + Geri al, silinmiş iş yumuşak bilgi), VC p33→p34 (Projeler satırları, durumlar),
+  VJ p1 (yeni: Projeler ekranı, arayüzden önce yüklenir).
+  vpux214 inceleme (p51→p52): V p21→p22 (tekrar/revize hatası kaynak_is taşır; yalnız not_found silinmiş), VA p41→p42 (silinmiş kaynak
+  tekrar/Geliştir'de yumuşak bilgi), VC p34→p35 (Sürüm rozeti hizası, eski sürüm ekranında video adı başlık), VJ p1→p2 (Projeler'den
+  çıkınca geç yanıt formu ezmez, hata tek duyuru + duruma göre metin, eski sürümde tek dönüş + "Pro video başlat", EN tekil). */
 (function (w, d) {
   'use strict';
-  var V = 'p20', VC = 'p33', VA = 'p40', VK = 'p6', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p22', VC = 'p35', VA = 'p42', VK = 'p6', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -126,7 +132,7 @@
     var l = d.createElement('link');
     l.rel = 'stylesheet'; l.href = ON + '.css?v=' + VC;   // VC: stil kendi ?v'siyle (YOL §16 p11), sürücü V ile
     d.head.appendChild(l);
-    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-arayuz.js?v=' + VA].forEach(function (s) {
+    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-projeler.js?v=' + VJ, ON + '-arayuz.js?v=' + VA].forEach(function (s) {   // VJ: Projeler (vpux214)
       var e = d.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
       e.src = s; e.async = false; e.onerror = function () { hata('vp_betik'); };
       d.body.appendChild(e);

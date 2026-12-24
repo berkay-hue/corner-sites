@@ -95,7 +95,7 @@ test("sürücü: sabitler — p1, 90 sn mesaj aralığı, Pro uçları, dondurul
   assert.equal(S.SURUM, "p1");
   assert.equal(S.MESAJ_ARALIK, 90000);
   assert.equal(S.DEPO_ANAHTAR, "smc-avpro-is");
-  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa", "geri"].map(x => "/gen/aivideo/pro/" + x));
+  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa", "geri", "liste", "sil"].map(x => "/gen/aivideo/pro/" + x));
   assert.ok(Object.isFrozen(S));
 });
 
@@ -207,7 +207,7 @@ test("akış: yonet → sahneler → 2 tur (puan 6 → 9) → bitti; istemci tur
   assert.equal(tip("adim").find(a => a.adim === "elestiri").tur, 1);
   // iş depoda kalır (yenilemede sonucu yeniden göstermek için); temizle siler
   assert.equal(s.bekleyen(), IS);
-  assert.equal(JSON.parse(depo.m.get(S.DEPO_ANAHTAR)).is_id, IS);
+  assert.equal(JSON.parse(depo.m.get(S.DEPO_ANAHTAR))[0].is_id, IS);
   s.temizle();
   assert.equal(s.bekleyen(), null);
   assert.equal(s.durum().calisiyor, false);
@@ -932,4 +932,136 @@ test("vpux211 sözleşme: gerçek worker — ilk plan kuralsız → aynı akış
   assert.deepEqual(r2.denetim_kodlari, ["cevap_yok"]);
   assert.deepEqual(r2.sahneler, []);
   assert.equal(k2.tip("adim").filter(a => a.adim === "onarim").length, 1);
+});
+
+/* ---------- vpux214: kayıt listesi (Y2), açılış (Y9), Projeler uçları (GX5.1) ---------- */
+const IS2 = "a".repeat(32), IS3 = "b".repeat(32), IS4 = "c".repeat(32);
+const kayit = d => JSON.parse(d.m.get(S.DEPO_ANAHTAR) || "null");
+
+test("vpux214 Y2: kayıt en çok 3 işlik liste (en yeni başta, 24 sa); eski tek nesne okunur; iptal/temizle yalnız o işi siler", async () => {
+  /* eski biçim → tek satırlık liste, okurken yeni biçime yazılır */
+  const d0 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+  const k0 = kur({ f: async () => js({}), depo: d0, simdi: () => 1000 });
+  assert.equal(k0.s.bekleyen(), IS);
+  assert.deepEqual(k0.s.bekleyenler(), [IS]);
+  assert.deepEqual(kayit(d0), [{ is_id: IS, zaman: 0 }]);
+  /* bayat satır düşer, ötekisi kalır; 4. kayıt en eskiyi atar; aynı iş tekrar yazılırsa başa geçer (kopya yok) */
+  const H = 3600e3;
+  const d1 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS, zaman: 30 * H }, { is_id: IS2, zaman: 0 }, { is_id: "../x", zaman: 30 * H }]) });
+  const k1 = kur({ f: async () => js({}), depo: d1, simdi: () => 30 * H });
+  assert.deepEqual(k1.s.bekleyenler(), [IS], "24 saati geçen ve bozuk satır düştü");
+  assert.deepEqual(kayit(d1).map(x => x.is_id), [IS]);
+  k1.s.unut(IS);
+  assert.equal(d1.m.has(S.DEPO_ANAHTAR), false, "liste boşalınca anahtar silinir");
+  /* iki sekme (iki sürücü, tek depo): ikisi de kendi işini yazar, biri ötekini ezmez */
+  const ortak = depoYap();
+  let t = 1;
+  const sunA = sunucu(), sunB = sunucu({ ozel: (yol) => (yol === S.YOL.yonet ? ndj({ t: "son", durum: 200, is_id: IS2, proje: PROJE }) : null) });
+  const A = kur({ f: sunA.f, depo: ortak, simdi: () => t++ }), B = kur({ f: sunB.f, depo: ortak, simdi: () => t++ });
+  const pa = A.s.baslat({ istem: "a" }), pb = B.s.baslat({ istem: "b" });
+  const [ra] = await Promise.allSettled([pa, pb]);   // B'nin sahte sunucusu IS'e göre çizer: sonu önemsiz, kayıt yazıldı mı bakılır
+  assert.equal(ra.value.durum, "bitti");
+  assert.deepEqual(A.s.bekleyenler().sort(), [IS, IS2].sort(), "iki iş de kayıtlı");
+  /* A'nın işi biter + temizle → yalnız A'nın kaydı düşer; B'ninki kalır */
+  A.s.temizle();
+  assert.deepEqual(B.s.bekleyenler(), [IS2]);
+  /* temizle(is_id) ve iptal yalnız kendi işine dokunur */
+  const d2 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS3, zaman: 5 }, { is_id: IS4, zaman: 4 }]) });
+  const k2 = kur({ f: async () => js({}), depo: d2, simdi: () => 10 });
+  k2.s.temizle(IS4);
+  assert.deepEqual(k2.s.bekleyenler(), [IS3]);
+  k2.s.iptal();   // bu koşunun işi yok → başka kayıt silinmez
+  assert.deepEqual(k2.s.bekleyenler(), [IS3]);
+  /* devam(is_id) verilen işi sürdürür (en yeniyi değil) */
+  const d3 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS2, zaman: 9 }, { is_id: IS, zaman: 8 }]) });
+  const s3 = sunucu(); s3.st.durum = "bitti"; s3.st.tur_no = 2;
+  const k3 = kur({ f: s3.f, depo: d3, simdi: () => 10 });
+  await k3.s.devam(IS).catch(() => {});
+  assert.equal(s3.st.istekler[0].govde.is_id, IS);
+});
+
+test("vpux214 Y9: acilis() — biten iş doğrudan sonuç (bekleme yok), süren iş devam, 404 kayıt sessizce düşer, kayıt yoksa 'yok'", async () => {
+  const durumlar = { [IS]: "bitti", [IS2]: "sahne", [IS3]: "yok", [IS4]: "taslak" };
+  const f = async (u, init) => {
+    const g = JSON.parse(init.body);
+    const d = durumlar[g.is_id];
+    if (d === "yok") return js({ ok: false, error: "not_found" }, 404);
+    return js({ ok: true, is_id: g.is_id, durum: d, tur_no: 2, tur_max: 3, proje: PROJE, sahneler: sahneler("sahne(function(){});"), girdi_bicim: "oto", kabuk: "kp1?v=2" });
+  };
+  /* en yeni silinmiş (404) → düşer; sonraki biten → son (adım olayı yok: bekleme ekranı kurulmaz) */
+  const d1 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS3, zaman: 9 }, { is_id: IS, zaman: 8 }]) });
+  const k1 = kur({ f, depo: d1, simdi: () => 10 });
+  const a1 = await k1.s.acilis();
+  assert.equal(a1.tur, "son");
+  assert.equal(a1.sonuc.is_id, IS);
+  assert.equal(a1.sonuc.durum, "bitti");
+  assert.equal(a1.sonuc.girdi_bicim, "oto");
+  assert.equal(a1.sonuc.kabuk_surum, "kp1?v=2");
+  assert.equal(a1.sonuc.kabuk.palet.bg, PROJE.palet.zemin);
+  assert.equal(a1.sonuc.kabuk.tohum, 77);
+  assert.equal(a1.sonuc.sahneler.length, 3);
+  assert.deepEqual(k1.s.bekleyenler(), [IS], "404 kayıt düştü, biten kalır (Yeni Pro video'ya kadar)");
+  assert.equal(k1.tip("adim").length, 0);
+  assert.equal(k1.s.durum().sonuc.is_id, IS, "temizle()/yeniVideo için tutulur");
+  /* süren iş (eskide olsa) önce: devam */
+  const d2 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS4, zaman: 9 }, { is_id: IS2, zaman: 8 }]) });
+  assert.deepEqual(await kur({ f, depo: d2, simdi: () => 10 }).s.acilis(), { tur: "devam", is_id: IS2 });
+  /* ağ hatası → o iş devam yoluna (hata orada gösterilir) */
+  const d3 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS, zaman: 9 }]) });
+  assert.deepEqual(await kur({ f: async () => { throw new TypeError("ağ"); }, depo: d3, simdi: () => 10 }).s.acilis(), { tur: "devam", is_id: IS });
+  /* kayıt yok / hepsi 404 */
+  assert.deepEqual(await kur({ f, depo: depoYap(), simdi: () => 10 }).s.acilis(), { tur: "yok" });
+  const d4 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS3, zaman: 9 }]) });
+  assert.deepEqual(await kur({ f, depo: d4, simdi: () => 10 }).s.acilis(), { tur: "yok" });
+  assert.equal(d4.m.has(S.DEPO_ANAHTAR), false);
+  /* denetim taslağı: metin/sahne yok, kodlar */
+  const fd = async () => js({ ok: true, durum: "taslak", taslak_neden: "denetim", proje: { baslik: "x", bicim: "burc_izgara" }, sahneler: [], denetim_kodlari: ["burc_isaret"], kabuk: null, girdi_bicim: "burc_izgara" });
+  const r = await kur({ f: fd, depo: depoYap(), simdi: () => 10 }).s.sonuc(IS);
+  assert.deepEqual(r.proje, { bicim: "burc_izgara" });
+  assert.deepEqual(r.sahneler, []);
+  assert.deepEqual(r.denetim_kodlari, ["burc_isaret"]);
+  assert.equal(r.kabuk_surum, null);
+  /* bitmemiş iş Projeler'den açılmaz: bitmedi */
+  assert.deepEqual(await kur({ f, depo: depoYap(), simdi: () => 10 }).s.sonuc(IS2), { is_id: IS2, bitmedi: true, durum: "sahne" });
+  await assert.rejects(kur({ f, depo: depoYap() }).s.sonuc(IS3), e => e.kod === "not_found");
+  await assert.rejects(kur({ f, depo: depoYap() }).s.sonuc("../x"), e => e.kod === "not_found");
+});
+
+test("vpux214 inceleme 2: tekrar/revize yonet hatası kaynak işi kaynak_is olarak taşır (silinmiş kaynak 404 not_found); baslat taşımaz", async () => {
+  const f = async () => js({ ok: false, error: "not_found" }, 404);
+  const { s } = kur({ f, depo: depoYap(), simdi: () => 1 });
+  await assert.rejects(s.tekrar(IS), e => e.kod === "not_found" && e.kaynak_is === IS && !e.is_id);
+  await assert.rejects(s.revize(IS2, "daha kısa"), e => e.kod === "not_found" && e.kaynak_is === IS2);
+  await assert.rejects(s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" }), e => e.kod === "not_found" && e.kaynak_is === undefined);
+  await assert.rejects(s.tekrar("../x"), e => e.kod === "not_found" && e.kaynak_is === undefined, "geçersiz kimlik taşınmaz");
+});
+
+test("vpux214 GX5.1: liste(imlec) ve sil — bağımsız istek (iptal sonrası da), 404 silmede başarı, 409 suruyor hata, keepalive", async () => {
+  const ist = [];
+  let silYanit = () => js({ ok: true, is_id: IS, silindi: true });
+  const f = async (u, init) => {
+    const yol = u.replace(API, ""), g = JSON.parse(init.body);
+    ist.push({ yol, g, init });
+    if (yol === S.YOL.liste) return js({ ok: true, isler: [{ is_id: IS, durum: "bitti" }, { is_id: "../x" }, null], imlec: g.imlec ? null : "1_" + IS, saklama_gun: 30 });
+    if (yol === S.YOL.sil) return silYanit();
+    throw new Error(yol);
+  };
+  const depo = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS, zaman: 9 }, { is_id: IS2, zaman: 8 }]) });
+  const { s } = kur({ f, depo, simdi: () => 10 });
+  s.iptal();   // D.iptal açıkken de liste/sil çalışır (bağımsız)
+  const l = await s.liste();
+  assert.deepEqual(l, { isler: [{ is_id: IS, durum: "bitti" }], imlec: "1_" + IS, saklama_gun: 30 });
+  assert.deepEqual(ist[0].g, {});
+  assert.equal((await s.liste("1_" + IS)).imlec, null);
+  assert.deepEqual(ist[1].g, { imlec: "1_" + IS });
+  assert.deepEqual(await s.sil(IS), { is_id: IS, silindi: true });
+  assert.equal(ist[2].init.keepalive, undefined);
+  assert.deepEqual(s.bekleyenler(), [IS2], "silinen iş tarayıcı kaydından da düşer");
+  silYanit = () => js({ ok: false, error: "not_found" }, 404);
+  assert.deepEqual(await s.sil(IS2, { keepalive: true }), { is_id: IS2, silindi: true }, "404 = zaten yok = başarı");
+  assert.equal(ist[3].init.keepalive, true);
+  silYanit = () => js({ ok: false, error: "suruyor" }, 409);
+  await assert.rejects(s.sil(IS), e => e.kod === "suruyor" && e.http === 409);
+  silYanit = () => js({ ok: false, error: "server" }, 500);
+  await assert.rejects(s.sil(IS), e => e.kod === "server");
 });
