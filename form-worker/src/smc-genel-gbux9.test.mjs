@@ -306,8 +306,8 @@ for (const [p, bas, git] of [["genel-bakis.html", "Rakip Radarı", "Radara git"]
   const g = kart.match(/<div class="ck-kart__govde" id="gb-radar" aria-busy="true">([\s\S]*?)<\/div>/)[1];
   assert.deepEqual([...g.matchAll(/class="([^"]+)"/g)].map((m) => m[1]),
     ["ck-iskelet ck-iskelet--metin ck-iskelet--w60", "ck-iskelet ck-iskelet--kpi ck-iskelet--w40", "ck-iskelet ck-iskelet--satir", "ck-iskelet ck-iskelet--satir ck-iskelet--w80"]);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f43">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f62" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f45">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f64" defer></script>'));
   assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[34]"|smc-hesap\.css\?v=f3[45]"/);
 });
 

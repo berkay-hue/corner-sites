@@ -69,15 +69,17 @@ class E {
   hepsi() { return this.children.flatMap((c) => [c, ...c.hepsi()]); }
 }
 function calistir({ plat = "aivideo", dil = "tr", liste }) {
-  const d = { createElement: (t) => new E(t) };
+  const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t) };
   const S = {};
   for (const k of ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#daha", "#f-suzgec", "#gecmis-bos", ".saklama"]) S[k] = new E("div");
   const $ = (s) => S[s];
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
-    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz(")].join("\n");
+    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz("),
+    /* igux4: Diğer menüsü yardımcıları (silme kapalıyken menü kurulmaz) */
+    kes(HESAP, "function ikonYap("), kes(HESAP, "function digerOge("), kes(HESAP, "function digerKur("), kes(HESAP, "function digerBagla(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n" + kaynak + "\navCiz();");
+    "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n" + kaynak + "\navCiz();");
   const window = { SmcAvProjeler: { liste() {} }, indexedDB: {} };
   f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   return S;
@@ -166,6 +168,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f43"') && H.includes('/assets/smc-hesap.js?v=f62" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f45"') && H.includes('/assets/smc-hesap.js?v=f64" defer'));
   });
 }
