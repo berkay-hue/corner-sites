@@ -116,10 +116,12 @@
   "Notunla yeni sürüm iste", "Notumu kullan"; revize beklemesinde önceki sürümün soluk karesi; sonuçta Sürüm 1 · Sürüm 2 seçici), VC p37→p38.
   vpux210 inceleme (p55→p56): VA p45→p46 (sürüm numarası Projeler rozetiyle aynı kural, ücretsiz tekrar da zincirde; Yeniden dene'de odak
   kaybolmaz; Notumu kullan yazılanı silmez; not geçersizken puan yine kaydedilir; sayfadan çıkarken bekleyen kayıt gider), VC p38→p39
-  (dar ekranda sürüm seçici sarılır, üst üste binmez), V p22→p23 (geri kaydı keepalive alabilir), VJ p2→p3 (Aç sürüm numarasını taşır). */
+  (dar ekranda sürüm seçici sarılır, üst üste binmez), V p22→p23 (geri kaydı keepalive alabilir), VJ p2→p3 (Aç sürüm numarasını taşır).
+  vpux215 (p56→p57): VD p1 (yeni: Pro devam dosyası -devam.js — "Bu videoyla devam et" grubu, Editör'de düzenle, Kütüphane'ye kaydet; arayüzden
+  önce yüklenir), VA p46→p47 (grubun yeri puanla revize arasında, Diğer › Kütüphane'ye kaydet, İndir'le ortak hazırlık), VC p39→p40. */
 (function (w, d) {
   'use strict';
-  var V = 'p23', VC = 'p39', VA = 'p46', VK = 'p8', VJ = 'p3', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p23', VC = 'p40', VA = 'p47', VK = 'p8', VJ = 'p3', VD = 'p1', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -144,7 +146,7 @@
     var l = d.createElement('link');
     l.rel = 'stylesheet'; l.href = ON + '.css?v=' + VC;   // VC: stil kendi ?v'siyle (YOL §16 p11), sürücü V ile
     d.head.appendChild(l);
-    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-projeler.js?v=' + VJ, ON + '-arayuz.js?v=' + VA].forEach(function (s) {   // VJ: Projeler (vpux214)
+    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-projeler.js?v=' + VJ, ON + '-devam.js?v=' + VD, ON + '-arayuz.js?v=' + VA].forEach(function (s) {   // VJ: Projeler (vpux214); VD: devam grubu (vpux215)
       var e = d.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
       e.src = s; e.async = false; e.onerror = function () { hata('vp_betik'); };
       d.body.appendChild(e);
