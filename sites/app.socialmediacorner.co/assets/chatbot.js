@@ -2631,6 +2631,8 @@ window.smcBotBasla=function(api){
      güncellenen). Hata ya da erişim yoksa satır gizli kalır; bot başına 60 sn önbellek. Metin "görüldü" değil "konuşma" der */
   function kurSonYukle(){
     var id=S.bot&&S.bot.id,c=S.kurSon;if(!id||!R.kurSon)return;
+    /* C21: sunucu widget'ı sitede gördüyse (C20, göç 0057) kesin satır; yoksa aşağıdaki konuşma yedeği aynen */
+    if(utc(S.bot.web_son_gorulme)){kurGorulmeYaz(S.bot.web_son_gorulme,S.bot.web_son_alan);return}
     if(c&&c.bot===id&&Date.now()-c.t<60000){kurSonYaz(c.k);return}
     istek('/gen/bot/'+id+'/konusmalar?kanal=web','GET').then(function(j){
       if(!j||!j.ok||!Array.isArray(j.konusmalar))return;
@@ -2652,6 +2654,14 @@ window.smcBotBasla=function(api){
     if(t){p.appendChild(ikon('sohbet'));p.appendChild(h('span',{text:f(T('Sitendeki son ziyaretçi konuşması: {z}','Latest visitor conversation on your site: {z}'),{z:onceYaz(t)})}));p.title=zaman(t,true)}
     else{p.appendChild(ikon('web'));p.appendChild(h('span',{text:T('Sitende henüz konuşma yok','No conversations on your site yet')}));p.removeAttribute('title')}
     p.hidden=false;
+  }
+  /* C21: "Sitende görüldü: 5 dk önce · magazam.com" — z: web_son_gorulme (UTC), alan: web_son_alan (yalnız alan adı; yoksa nokta yok) */
+  function kurGorulmeYaz(z,alan){
+    var p=R.kurSon;if(!p)return;bosalt(p);
+    var a=typeof alan==='string'?alan.trim():'';
+    p.appendChild(ikon('tamam'));
+    p.appendChild(h('span',{text:f(T('Sitende görüldü: {z}','Seen on your site: {z}'),{z:onceYaz(z)})+(a?' · '+a:'')}));
+    p.title=zaman(z,true);p.hidden=false;
   }
   /* "10 dk önce", "3 sa önce"; bir günden eskiyse goreli (dün, 12 Ara) */
   function onceYaz(s){var x=utc(s);if(!x)return '';var dk=Math.floor((Date.now()-x.getTime())/60000);
@@ -2722,6 +2732,8 @@ window.smcBotBasla=function(api){
       geri();
       if(!j.ok){eylemHata(j);return}
       if(j.anahtar){S.bot.web=S.bot.web||{};S.bot.web.anahtar=j.anahtar;S.tas.web.anahtar=j.anahtar}
+      /* C21: eski kod artık çalışmaz; sunucu görülmeyi sıfırladı (C20) → satır konuşma yedeğine döner */
+      if(S.bot.web_son_gorulme){S.bot.web_son_gorulme=null;S.bot.web_son_alan=null;kurSonYukle()}
       kodYaz();geriBildir(T('Yeni anahtar hazır. Sitendeki kodu güncelle.','New key ready. Update the code on your site.'),'ok');
     });
   }
