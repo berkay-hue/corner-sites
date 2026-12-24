@@ -31,13 +31,15 @@ function kes(src, bas) {
   throw new Error("kapanmadı: " + bas);
 }
 const metinAl = (H, sinif) => { const m = H.match(new RegExp(`<p class="ince ${sinif}">(?:<span>)?([^<]+)`)); assert.ok(m, sinif); return m[1]; };
+/* igux1: AI Video saklama cümlesi kit bilgi kutusunda (div.ck-uyari.avp-not > .ck-uyari__govde > p.ck-uyari__metin) */
+const avNotAl = (H) => { const m = H.match(/<div class="ck-uyari avp-not" id="avp-not"><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="avp-dolu" hidden><\/p><p class="ck-uyari__metin">([^<]+)<\/p><\/div><\/div>/); assert.ok(m, "avp-not kutusu"); return m[1]; };
 
 /* ---------- 1) saklama metni ---------- */
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 saklama ${d}: AI Video cümlesi AI Video sayfasıyla birebir aynı, 3 gün yalnız Stüdyo'da`, () => {
     const av = TL.M[d].sakla;
     assert.ok(av && av.length > 20);
-    assert.equal(metinAl(H, "avp-not"), av, "Geçmiş › AI Video projeleri = aivideo-taslak-liste.js M." + d + ".sakla");
+    assert.equal(avNotAl(H), av, "Geçmiş › AI Video projeleri = aivideo-taslak-liste.js M." + d + ".sakla");
     const st = metinAl(H, "saklama");
     assert.match(st, d === "tr" ? /^Stüdyo taslakları 3 gün saklanır/ : /^Studio drafts are kept for 3 days/, "3 günlük kural hangi bölüme ait olduğunu söyler");
     /* AI Video bölümünde 3 gün / sunucu ifadesi yok; 3 gün yalnız sayfa başı (.saklama) ve Stüdyo boş durumunda */
@@ -71,9 +73,9 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
   const $ = (s) => S[s];
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
-    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz(")].join("\n");
+    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/;\n" + kaynak + "\navCiz();");
+    "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n" + kaynak + "\navCiz();");
   const window = { SmcAvProjeler: { liste() {} }, indexedDB: {} };
   f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   return S;
@@ -162,6 +164,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f36"') && H.includes('/assets/smc-hesap.js?v=f55" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f38"') && H.includes('/assets/smc-hesap.js?v=f57" defer'));
   });
 }

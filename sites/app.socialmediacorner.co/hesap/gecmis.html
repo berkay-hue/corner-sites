@@ -31,10 +31,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f36">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f38">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f55" defer></script>
+<script src="/assets/smc-hesap.js?v=f57" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -95,13 +95,13 @@
       </form>
       <section class="av-projeler" id="av-projeler" aria-labelledby="h-avp" hidden>
         <div class="avp-bas">
-          <h2 id="h-avp">AI Video projeleri</h2>
+          <h2 id="h-avp" aria-describedby="avp-sayac">AI Video projeleri <span class="ck-rozet avp-sayac" id="avp-sayac" aria-hidden="true" hidden></span></h2>
           <a class="btn btn-cizgi btn-kucuk" id="avp-yeni" href="/ai-video?yeni=1">Yeni AI Video</a>
         </div>
-        <p class="ince avp-not">AI Video projeleri yalnız bu cihazda tutulur (en çok 10); kendiliğinden silinmez.</p>
+        <div class="ck-uyari avp-not" id="avp-not"><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="avp-dolu" hidden></p><p class="ck-uyari__metin">AI Video projelerin yalnız bu tarayıcıda durur (en çok 10). Çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir.</p></div></div>
         <ul class="avp-liste" id="avp-liste"></ul>
         <div class="avp-bos" id="avp-bos" hidden>
-          <p>Bu cihazda henüz AI Video projesi yok.</p>
+          <p>Bu tarayıcıda henüz AI Video projesi yok.</p>
           <a class="btn btn-cizgi btn-kucuk" id="avp-olustur" href="/ai-video?yeni=1">AI Video oluştur</a>
         </div>
       </section>

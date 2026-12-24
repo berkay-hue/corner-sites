@@ -354,7 +354,10 @@ body[data-sayfa="gecmis"] .st-icerik .av-projeler{display:grid;gap:var(--s2);min
 body[data-sayfa="gecmis"] .st-icerik .av-projeler[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0}
 body[data-sayfa="gecmis"] .st-icerik .avp-bas h2{margin:0;font:var(--t-14-k);letter-spacing:0}
-body[data-sayfa="gecmis"] .st-icerik .avp-not{margin:0;color:var(--ink3);font:var(--t-12)}
+/* igux1 (saklama 2.1/2.2): saklama cümlesi kit bilgi kutusunda (ck-uyari; 10/10'da --uyari, başlığı "bir proje sil" uyarısı); başlıkta
+   "n / 10 proje" rozeti (kit ck-rozet, tabular-nums kitten; 8+ --uyari). Renk ve kenar kitten gelir; burada yalnız boyut ve hizalama. */
+body[data-sayfa="gecmis"] .st-icerik .avp-not{margin:0;font:var(--t-13)}
+body[data-sayfa="gecmis"] .st-icerik .avp-sayac{margin-inline-start:var(--s2);vertical-align:middle}
 body[data-sayfa="gecmis"] .st-icerik .avp-liste{display:block;margin:0;padding:0;list-style:none;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-sayfa="gecmis"] .st-icerik .avp-liste:empty{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s3);min-width:0;padding:var(--s2b) var(--s4)}
@@ -364,7 +367,9 @@ body[data-sayfa="gecmis"] .st-icerik .avp-renk{flex:1 1 0;background:var(--avp-r
 body[data-sayfa="gecmis"] .st-icerik .avp-bilgi{display:grid;gap:var(--s0);min-width:0}
 body[data-sayfa="gecmis"] .st-icerik .avp-ad{margin:0;overflow:hidden;font:var(--t-14-o);letter-spacing:0;text-overflow:ellipsis;white-space:nowrap}
 body[data-sayfa="gecmis"] .st-icerik .avp-ust{display:flex;flex-wrap:wrap;gap:var(--s0) var(--s2);margin:0;color:var(--ink3);font:var(--t-12);font-variant-numeric:tabular-nums}
-body[data-sayfa="gecmis"] .st-icerik .avp-ust>span+span::before{content:"·";margin-right:var(--s2);color:var(--ink3)}
+body[data-sayfa="gecmis"] .st-icerik .avp-ust>span:not(.avp-etiket)+span::before{content:"·";margin-right:var(--s2);color:var(--ink3)}
+/* igux1 inceleme: türev etiketi ("Geliştirilmiş · <ebeveyn>") kendi satırında; içindeki "·" ayırıcıyla karışmaz, alt satır "·" ile başlamaz */
+body[data-sayfa="gecmis"] .st-icerik .avp-etiket{flex-basis:100%;min-width:0;overflow-wrap:anywhere}
 body[data-sayfa="gecmis"] .st-icerik .avp-bos{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) var(--s4);border:1px dashed var(--line);border-radius:var(--ck-r-lg)}
 body[data-sayfa="gecmis"] .st-icerik .avp-bos[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:var(--t-13)}
