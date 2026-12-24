@@ -21,6 +21,28 @@ body[data-sayfa="gecmis"] .st-icerik .kol{max-width:var(--st-icerik-orta)}
 body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.saklama{grid-column:2;grid-row:1/span 2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--s2) var(--s3);max-width:none;margin:0;color:var(--ink3);font:var(--t-12)}
 /* onay 09.12 (madde 8): Genel bakış birincil eylemi — başlık alanının sağında, iki satıra yaslı; dar ekranda başlığın altında */
 body[data-sayfa="genel"] .st-icerik .ekran-bas>.gb-yeni{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end}
+/* gbux1 (24.12): Genel bakış ilk karede görünür; yükleniyor iskeleti nihai boyutta — satır iskeleti .gb-satir kadar (44 px hedef + 2 × 4 px dolgu,
+   aralarında 1 px çizgi). Satır sayısı son ziyaretten (smc-gb-n → gb-iskelet.js; ilk ziyarette taslak 2, bağlantı 3), radar özet + 2 satır.
+   Taslak ve bağlantı gövdesi en az 2 satır boyunda: 0/1 taslak, boş durum ve kart içi uyarı bu boya sığar. Başlık tek satırda kısalır
+   (uzun başlık satırı ikiye bölmez). Kart dolunca alttaki kartlar kaymaz (CLS) */
+body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--ck-s16) + var(--s1))}
+body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]>.ck-iskelet--satir{height:var(--gb-sh,var(--dokunma))}
+/* HTML'de taslak 5, bağlantı 4 iskelet satırı; gb-iskelet.js'in kökte yazdığı sayıdan fazlası çizilmez (öznitelik yoksa taslak 2, bağlantı 3) */
+html:not([data-gb-t="3"]):not([data-gb-t="4"]):not([data-gb-t="5"]) body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+3),
+html[data-gb-t="3"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+4),
+html[data-gb-t="4"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+5),
+html:not([data-gb-b="2"]):not([data-gb-b="4"]) body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+4),
+html[data-gb-b="2"] body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+3){display:none}
+body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + 2 * var(--ck-s16))}
+body[data-sayfa="genel"] #gb-taslak .gb-konu{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:var(--dokunma)}
+/* Taslak satırı kart genişliğine göre iki kalıptan biri, içerikten bağımsız: geniş kartta tek satır (başlık + tür · tarih),
+   dar kartta (≤ 26rem; 390/320 telefon) başlık üstte, tür · tarih altta. İskelet satırı aynı boyu alır (--gb-sh) */
+body[data-sayfa="genel"] .gb-kart[aria-labelledby="gb-h-taslak"]{container:gb-taslak/inline-size}
+@container gb-taslak (max-width:26rem){
+  body[data-sayfa="genel"] #gb-taslak{--gb-sh:calc(var(--dokunma) + var(--s1) + var(--s5))}
+  body[data-sayfa="genel"] #gb-taslak .gb-konu{flex-basis:100%}
+  body[data-sayfa="genel"] #gb-taslak .gb-alt{flex-wrap:nowrap;min-height:var(--s5);white-space:nowrap}
+}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}

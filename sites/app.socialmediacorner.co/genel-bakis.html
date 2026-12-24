@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f34">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f20">
-<script src="/assets/smc-hesap.js?v=f39" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f22">
+<script src="/assets/smc-hesap.js?v=f41" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -65,25 +65,27 @@
   <div id="not" class="bildirim" role="status" aria-live="polite"></div>
   <noscript><p class="bildirim bildirim-uyari">Bu sayfa JavaScript ile çalışır. Tarayıcında JavaScript’i açıp yeniden dene.</p></noscript>
 
-  <section data-ekran="ana" aria-labelledby="h-genel" hidden>
+  <section data-ekran="ana" aria-labelledby="h-genel">
     <div class="kol gb">
       <div class="ekran-bas">
         <h1 id="h-genel" tabindex="-1">Genel bakış</h1>
         <p class="giris-p">Son taslakların ve bağlı hesapların tek yerde.</p>
         <a class="btn btn-ana gb-yeni" data-birincil href="/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni içerik oluştur</span></a>
       </div>
+      <p class="ck-gizli" id="gb-durum" role="status">Yükleniyor…</p>
+      <script src="/assets/gb-iskelet.js?v=f1"></script>
       <div class="ck-izgara ck-izgara--2 gb-izgara">
         <section class="ck-kart gb-kart" aria-labelledby="gb-h-taslak">
           <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-taslak">Son taslaklar</h2><a class="bag" href="/hesap/gecmis">Tümünü gör</a></div>
-          <div class="ck-kart__govde" id="gb-taslak" aria-busy="true"><span class="ck-gizli">Yükleniyor…</span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
+          <div class="ck-kart__govde" id="gb-taslak" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
         </section>
         <section class="ck-kart gb-kart" aria-labelledby="gb-h-bag">
           <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-bag">Bağlı hesaplar</h2><a class="bag" href="/hesap/baglantilar">Yönet</a></div>
-          <div class="ck-kart__govde" id="gb-bag" aria-busy="true"><span class="ck-gizli">Yükleniyor…</span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
+          <div class="ck-kart__govde" id="gb-bag" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span></div>
         </section>
         <section class="ck-kart gb-kart gb-radar" aria-labelledby="gb-radar-b">
           <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-radar-b">Rakip Radarı · son 7 gün</h2><a class="bag" href="/rakip-radari">Radara git</a></div>
-          <div class="ck-kart__govde" id="gb-radar" aria-busy="true"><span class="ck-gizli">Yükleniyor…</span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
+          <div class="ck-kart__govde" id="gb-radar" aria-busy="true"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
         </section>
       </div>
     </div>
