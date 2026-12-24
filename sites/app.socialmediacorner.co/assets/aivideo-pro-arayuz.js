@@ -113,7 +113,8 @@
       hataBaslik: 'Pro video tamamlanamadı', tekrar: 'Ücretsiz yeniden dene', geri: 'Forma dön',
       hbEposta: 'Önce e-postanı doğrula', hbMesgul: 'Başka bir Pro videon hazırlanıyor', hbRet: 'Bu istemle video hazırlanamıyor', hbIstem: 'İstemi kontrol et',
       istemDuzenle: 'İstemi düzenle', istemDuruyor: 'İstemin formda duruyor.', mesgulSure: 'En geç 5 dakika içinde yenisini başlatabilirsin.',
-      sureneDon: 'Süren videoya dön', hesabaGit: 'Hesap sayfasına git',
+      hbRetNot: 'Bu notla revize hazırlanamıyor', retNotMetin: 'Notunu değiştirip tekrar dene.', hesabaGit: 'Hesap sayfasına git',
+      ayarGecersiz: 'Seçtiğin ayarlardan biri geçersiz. Sayfayı yenileyip tekrar dene.',
       sonBaslik: 'Pro videon hazır', taslakBaslik: 'Pro videonun taslağı hazır', taslakKutu: 'Hedef kaliteye tam ulaşmadı; en iyi sürüm gösteriliyor.',
       taslakTavan: 'Bu videonun hazırlama sınırı doldu.', taslakTur: 'Video birkaç kez düzeltildi ama hedef kaliteye ulaşmadı.',
       taslakEsik: 'Video hedef kaliteye ulaşmadı.', taslakDenetim: 'Video planı kontrolden geçmedi.',
@@ -188,9 +189,10 @@
       tavanSaat: 'Capacity renews every night at midnight Turkey time (21:00 UTC).', devamDene: 'Try resuming',
       yarim: 'Your unfinished video is kept in this browser for 24 hours; when space opens up, reopen Viral Pro and it picks up where it left off.',
       hataBaslik: 'The Pro video could not be completed', tekrar: 'Retry for free', geri: 'Back to the form',
-      hbEposta: 'Verify your email first', hbMesgul: 'Another Pro video of yours is being prepared', hbRet: 'A video can’t be made from this prompt', hbIstem: 'Check your prompt',
-      istemDuzenle: 'Edit your prompt', istemDuruyor: 'Your prompt is still in the form.', mesgulSure: 'You can start a new one within 5 minutes at the latest.',
-      sureneDon: 'Back to the video in progress', hesabaGit: 'Go to your Account page',
+      hbEposta: 'Verify your email first', hbMesgul: 'Another of your Pro videos is in progress', hbRet: 'A video can’t be made from this prompt', hbIstem: 'Check your prompt',
+      istemDuzenle: 'Edit your prompt', istemDuruyor: 'Your prompt is still in the form.', mesgulSure: 'You’ll be able to start a new one in 5 minutes at most.',
+      hbRetNot: 'This note can’t be used for a revision', retNotMetin: 'Change your note and try again.', hesabaGit: 'Go to your Account page',
+      ayarGecersiz: 'One of the settings you picked isn’t valid. Reload the page and try again.',
       sonBaslik: 'Your Pro video is ready', taslakBaslik: 'Your Pro video draft is ready', taslakKutu: 'It didn’t fully reach the target quality; showing the best version.',
       taslakTavan: 'This video reached its preparation limit.', taslakTur: 'The video was revised several times but did not reach the target quality.',
       taslakEsik: 'The video did not reach the target quality.', taslakDenetim: 'The video plan did not pass our checks.',
@@ -414,12 +416,13 @@
       fm.noValidate = true;
       /* vpux24 (U2.4/F12): günlük sınır kilidinde kutu formun başında, açıklama satırının hemen altında (390'da sondaydı ve alt menünün
          altında kalıyordu) + ikincil "AI Video'ya geç" (sınır ekranındaki çare). Başlat aria-disabled kalır, istem alanı açık (yarına yazılabilir). */
-      let bk = null;
+      let bk = null, bkAcik = '';
       const kilitUst = !!(bildiri && bildiri.kilit);
       const bildiriKur = () => {
         const ey = kilitUst ? [{ x: M.avGec, sinif: 'btn-cizgi', fn: aiVideoyaGec }] : null;
-        bk = durum(bildiri.tur, { baslik: bildiri.baslik, metin: bildiri.metin || '' }, null, ey, true);
-        bk.id = kimlik('fb'); G.odak = ac;   // odak açıklama satırında kalır (§16); kutu rolsüz: metin yalnız panelin canlı bölgesinden bir kez duyurulur
+        const idler = [];   // inceleme 3: Başlat'ın gerekçesi yalnız başlık + metin p'leri (eylem satırındaki "AI Video'ya geç" açıklamaya girmez)
+        bk = durum(bildiri.tur, { baslik: bildiri.baslik, metin: bildiri.metin || '', idler }, null, ey, true);
+        bk.id = kimlik('fb'); bkAcik = idler.join(' '); G.odak = ac;   // odak açıklama satırında kalır (§16); kutu rolsüz: metin yalnız panelin canlı bölgesinden bir kez duyurulur
         fm.appendChild(bk);
         duyur(bildiri.baslik + (bildiri.metin ? '. ' + bildiri.metin : ''));
       };
@@ -520,7 +523,7 @@
       ml.id = kimlik('fm'); fm.appendChild(ml);
       const ey = el('div', 'av-eylem'), bb = dugme(M.basla, 'btn-ana');
       const kilit = !!(bk && bildiri.kilit);
-      bb.type = 'submit'; bb.setAttribute('data-birincil', ''); bb.setAttribute('aria-describedby', kilit ? bk.id : ml.id);
+      bb.type = 'submit'; bb.setAttribute('data-birincil', ''); bb.setAttribute('aria-describedby', kilit ? bkAcik : ml.id);
       if (kilit) bb.setAttribute('aria-disabled', 'true');
       ey.appendChild(bb); fm.appendChild(ey);
       fm.addEventListener('submit', e => {
@@ -573,7 +576,11 @@
       hb.tabIndex = -1;
       if (G) G.odak = hb;
       ic.appendChild(hb);
-      if (metin.metin) ic.appendChild(el('p', on + '__metin', metin.metin));
+      const mp = metin.metin ? ic.appendChild(el('p', on + '__metin', metin.metin)) : null;
+      if (Array.isArray(metin.idler)) {   // vpux24 inceleme 3: aria-describedby için başlık + metin kimlikleri (eylem düğmeleri hariç)
+        hb.id = kimlik('db'); metin.idler.push(hb.id);
+        if (mp) { mp.id = kimlik('dm'); metin.idler.push(mp.id); }
+      }
       if (Array.isArray(metin.liste) && metin.liste.length) {   // vpux23: ihlal cümleleri (en çok 2) madde listesi
         const ul = el('ul', on + '__metin avp-dnt-liste');
         metin.liste.forEach(x => ul.appendChild(el('li', null, x)));
@@ -769,14 +776,17 @@
       try { sakli = gecici && !!h.is_id && !!surucu.bekleyen(); } catch (e) { sakli = false; }
       const yb = yenidenB;
       /* vpux24 (U4.1–U4.5, §2-6 hata durum sözleşmesi): başlık koda göre (başlamamış işe "tamamlanamadı" denmez); birincil eylem çare:
-         Süren videoya dön (meşgul, iş bu tarayıcıda), Hesap sayfası (e-posta), İstemi düzenle (ret/geçersiz istem). Hak düşüren "Yeniden
-         başlat" llm_busy'de birincil değil (yoğunlukta hemen basmak ikinci hata + bir günlük hak demek); birincil Forma dön / Sonuca dön.
-         Meşgulde iş başka yerdeyse çare yok, yalnız beklenir: amber yok, metin üst sınırı söyler (kilit yalnız yönetmen aşamasında, en çok 5 dk). */
-      const istemKod = h.kod === 'refused' || (h.kod === 'bad_input' && !(h.ek && h.ek.field && h.ek.field !== 'istem'));
+         Hesap sayfası (e-posta), İstemi düzenle (ret/geçersiz istem). Hak düşüren "Yeniden başlat" llm_busy'de birincil değil (yoğunlukta
+         hemen basmak ikinci hata + bir günlük hak demek); birincil Forma dön / Sonuca dön.
+         Meşgul (inceleme 1): sunucu kilidi yalnız yönetmen aşamasında tutulur, tarayıcı işi ancak yönetmen yanıtından sonra kaydeder; yani
+         kilidi tutan iş hiçbir zaman bu tarayıcının kaydında değildir (kayıt varsa eski bir iştir). Çare yok, yalnız beklenir: amber yok,
+         metin üst sınırı söyler (en çok 5 dk), Forma dön kaydı silmez (başka sekmede süren işin devam kaydı olabilir).
+         Revize notu reddedilince (inceleme 2) sorun nottadır: başlık nota özel, birincil Sonuca dön (not alanı orada), İstemi düzenle yok. */
+      const istemAlan = h.kod === 'refused' || (h.kod === 'bad_input' && !(h.ek && h.ek.field && h.ek.field !== 'istem'));
+      const istemKod = istemAlan && !sonR;
+      const revizeRet = h.kod === 'refused' && !!sonR;
       const istemVar = istemKod && !!sonIstem;   // ret metni neden uydurmaz; istem gerçekten formda duruyorsa söylenir
       const mesgul = h.kod === 'pro_mesgul';
-      let surenIs = false;
-      if (mesgul) { try { surenIs = !!surucu.bekleyen(); } catch (e) { surenIs = false; } }   // süren iş bu tarayıcıda kayıtlı (başka sekmede başladı)
       const ey = [];
       let pahali = null;
       if (hak > 0) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(h.is_id)), birincil: true });
@@ -785,23 +795,25 @@
         const a = { x: M.yenidenBaslat, fn: () => calis(yb.baslat, yb.baslik, true), not: M.yenidenNot };
         if (h.kod === 'llm_busy') pahali = a; else ey.push(Object.assign(a, { sinif: 'btn-ana', birincil: true }));
       }
-      if (surenIs) ey.push({ x: M.sureneDon, sinif: 'btn-ana', fn: () => calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam), birincil: true });
       if (h.kod === 'email_unverified') ey.push({ x: M.hesabaGit, sinif: 'btn-ana', href: EN ? '/en/hesap/settings' : '/hesap/ayarlar', birincil: true });
-      let bos = ey.length === 0 && !(mesgul && !surenIs);   // birincil yoksa dönüş eylemi birincil olur
-      if (sonR) {   // revize hatası: önceki sonuç kaybolmaz; llm_busy'de güvenli çare sonuca dönmek
-        const x = sonR, bir = bos && !!pahali;
+      let bos = ey.length === 0 && !mesgul;   // birincil yoksa dönüş eylemi birincil olur
+      if (sonR) {   // revize hatası: önceki sonuç kaybolmaz; llm_busy'de ve not reddinde güvenli çare sonuca dönmek
+        const x = sonR, bir = bos && (!!pahali || revizeRet);
         ey.push({ x: M.sonucaDon, sinif: bir ? 'btn-ana' : 'btn-cizgi', fn: () => son(x), birincil: bir });
         if (bir) bos = false;
       }
       ey.push({ x: istemVar ? M.istemDuzenle : M.geri, sinif: bos ? 'btn-ana' : 'btn-cizgi', birincil: bos,
-        fn: () => { if (!surenIs) surucu.temizle(); yenidenB = null; bas.textContent = M.baslik; form(null, istemVar ? { odakIstem: true } : null); odakla(); } });   // süren iş kaydı silinmez
+        fn: () => { if (!mesgul) surucu.temizle(); yenidenB = null; bas.textContent = M.baslik; form(null, istemVar ? { odakIstem: true } : null); odakla(); } });
       if (pahali) ey.push(Object.assign(pahali, { sinif: 'btn-cizgi' }));
-      if (mesgul && !surenIs) ey.push({ x: M.avGec, sinif: 'btn-cizgi', fn: aiVideoyaGec });
+      if (mesgul) ey.push({ x: M.avGec, sinif: 'btn-cizgi', fn: aiVideoyaGec });
       const ek = hak == null ? '' : hak > 0 ? f(M.hakVar, { n: hak }) : M.hakYok;   // hak bilgisi yalnız iş kimliği + sunucu verisi varsa
-      let metin = h.kod === 'bad_input' && h.ek && h.ek.field === 'not' ? M.notGecersiz : h.metin;
-      if (mesgul && !surenIs) metin += ' ' + M.mesgulSure;
+      const fl = h.ek && h.ek.field;
+      let metin = h.kod === 'bad_input' && fl === 'not' ? M.notGecersiz
+        : h.kod === 'bad_input' && fl && fl !== 'istem' ? M.ayarGecersiz   // inceleme 4: biçim/dil/süre/json alanı; istem geçerli, "3–2000 karakter" denmez
+        : revizeRet ? M.retNotMetin : h.metin;
+      if (mesgul) metin += ' ' + M.mesgulSure;
       if (istemVar) metin += ' ' + M.istemDuruyor;
-      const baslik = BASLIK_KOD[h.kod] && (h.kod !== 'bad_input' || istemKod) ? M[BASLIK_KOD[h.kod]] : M.hataBaslik;
+      const baslik = revizeRet ? M.hbRetNot : BASLIK_KOD[h.kod] && (h.kod !== 'bad_input' || istemKod) ? M[BASLIK_KOD[h.kod]] : M.hataBaslik;
       govde.appendChild(durum('hata', { baslik, metin, ek, http: h.http }, h.kod, ey));
       odakla();
     }
@@ -1005,6 +1017,7 @@
       const fl = h && h.ek && h.ek.field;
       if (h && h.kod === 'bad_input' && fl === 'not') return M.notGecersiz;
       if (h && h.kod === 'bad_input' && fl === 'puan') return M.puanGecersiz;
+      if (h && h.kod === 'email_unverified') return M.hbEposta + '. ' + S.hataMetni(h.kod, EN);   // inceleme 5: başlıksız alanda "önce doğrula" bilgisi kaybolmaz
       return S.hataMetni(h && h.kod ? h.kod : 'genel', EN);
     }
     function maliyetMetni() {
