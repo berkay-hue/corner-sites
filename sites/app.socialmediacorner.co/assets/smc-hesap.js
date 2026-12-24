@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"AI Video projeleri":"AI Video projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+var EN={"AI Video projeleri":"AI Video projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
 "Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
@@ -169,6 +169,17 @@ function tarihNesne(s){
   return new Date(s);
 }
 function tarih(s){try{var x=tarihNesne(s);if(isNaN(x.getTime()))return '';return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric'}).format(x)}catch(e){return ''}}
+/* gbux7 (UX-1.7, VR-E7-2): Genel bakış için göreli tarih — takvim günü farkıyla "Bugün 14:20", "Dün", "2 gün önce" (Intl.RelativeTimeFormat;
+   bugün/dün numeric:auto, 2+ gün numeric:always — TR auto "evvelsi gün" der; EN "Today 14:20", "Yesterday", "2 days ago"), 7 gün ve ötesi kısa tarih ("21 Ara"; başka yılsa yıl eklenir). Gelecek (saat
+   kayması) bugün sayılır. Döndürür {metin, tam, iso}: tam tarih ve saat <time title>, makine biçimi <time datetime> içinde kalır.
+   tarih() olduğu gibi kalır (Geçmiş, Bağlı hesaplar ve öteki sayfalar kullanıyor). */
+function goreTarih(s){try{var x=tarihNesne(s);if(isNaN(x.getTime()))return null;var L=LOC(),b=new Date(),
+  n=Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5),
+  R=typeof Intl.RelativeTimeFormat==='function'?new Intl.RelativeTimeFormat(L,{numeric:'auto'}):null,bh=function(v){return v.charAt(0).toLocaleUpperCase(L)+v.slice(1)},
+  saat=new Intl.DateTimeFormat(L,{hour:'2-digit',minute:'2-digit'}).format(x),m;
+  if(R&&n<=0)m=bh(R.format(0,'day'))+' '+saat;else if(R&&n<7)m=n===1?bh(R.format(-1,'day')):new Intl.RelativeTimeFormat(L,{numeric:'always'}).format(-n,'day');
+  else m=new Intl.DateTimeFormat(L,b.getFullYear()===x.getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'}).format(x);
+  return {metin:m,tam:new Intl.DateTimeFormat(L,{day:'numeric',month:'long',year:'numeric'}).format(x)+' '+saat,iso:x.toISOString()}}catch(e){return null}}
 function yol(k){var y=YOL[k];return y?y[dil==='en'?1:0]:'/'}
 function gitYol(u){if(ORNEK&&API&&u.indexOf('#')<0)u+='#ornek';location.assign(u)}
 function adresTemizle(){try{history.replaceState(null,'',location.pathname+(ORNEK&&API?'#ornek':''))}catch(e){}}
@@ -1101,9 +1112,13 @@ function gbAracKur(){if(SAYFA!=='genel'||!$('#olustur'))return;var ss=depo('s'),
 /* gbux4 deneme bitti (Ç4; YOL §2.8): hak hapı 0 ve /gen/quota trial_ended iken ızgara gizli, tek yol Sıradaki adım şeridinin hak eylemi.
    Karar şeritle aynı anda verilir (gbAdimCiz, hak kesinleşince): şerit girerken ızgara çıkar, kartlar iki kez kaymaz. Hak alınamadıysa ızgara
    görünür kalır. Karar smc-gb-n 4. alanına yazılır ("0", deneme sürüyorsa bitiş anı; gb-iskelet.js → data-gb-olustur: dönüşte ilk boyamada gizli).
-   Döndürdüğü değer: odak ızgaradaydı ve ızgara gizlendi (gbAdimCiz odağı şeridin birincil düğmesine taşır; BODY'ye düşmez). */
-function gbOlustur(gizli,r){var s=$('#olustur');if(!s)return false;var ae=document.activeElement,od=!!(gizli&&!s.hidden&&ae&&s.contains(ae));
-  s.hidden=!!gizli;document.documentElement.removeAttribute('data-gb-olustur');gbNYaz(3,gizli?'0':gbDenemeSon(r));return od}
+   gbux7 EK: görünür ızgara artık açılış ortasında gizlenmez (odak taşıma gereği de kalktı). */
+function gbOlustur(gizli,r){var s=$('#olustur'),k=document.documentElement;if(!s)return;
+  /* gbux7 EK: ızgara yalnız ilk boyamada zaten görünmüyorsa gizlenir (ipucu "0" → data-gb-olustur, ya da önceki çizimde gizlendi). Deneme bu
+     açılışta bittiyse (ipucu yoktu, ızgara ilk boyamada görünüyordu) ızgara olduğu gibi yerinde kalır: kartlar yukarı kaymaz (1280 CLS).
+     İpucu yine "0" yazılır; bir sonraki açılışta ızgara ilk boyamadan gizli gelir. gbux7 inceleme (B2): yalnız dar alanda gizlemek ölçüldü,
+     600 ve 820 px'te CLS 0,12–0,19 verdi (390'da 0); her genişlikte yerinde kalır. */
+  s.hidden=!!gizli&&(s.hidden||k.getAttribute('data-gb-olustur')==='0');k.removeAttribute('data-gb-olustur');gbNYaz(3,gizli?'0':gbDenemeSon(r))}
 function genelYukle(){
   GB_DURUM={};GB_BS={b0:!!$('#gb-basla')&&gbBaslaBayrak()};gbBaslaKur();gbAdimBasla();
   if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');gbTaslakCiz();gbBagCiz();gbBitti('taslak');gbBitti('bag');gbAdimVeri('t',1);gbAdimVeri('b',1);radarKart();gbSesYukle();return}
@@ -1132,11 +1147,19 @@ function gbTaslakCiz(){
      şeritteki "Planları gör" (gbux4 inceleme: hakkı olmayan forma götüren düğme de çizilmez).
      gbux5: iç gri kutu yok; çerçevesiz kompakt ck-durum (neden boş + ne olur), eylemsiz. Kart [data-gb-bos]: Başlarken görünürken çizilmez */
   if(!son.length)gbBos(k,'Henüz taslak yok.','Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.')
-  else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
-    /* gbux1 inceleme: başlık tek satırda kısalır (smc-hesap.css), tam metin title'da; erişilebilir ad zaten tam metin */
+  /* gbux7 (UX-1.2, UX-7.1/7.2): satır ailesi .rows > .rw (studyo.css) — gövdede başlık (.rw-t, en çok 2 satır, tam metin title'da) ve altında
+     meta (.rw-m: "Tür · göreli tarih · silinme süresi"); tür artık nötr rozet değil, meta metni (koyu temadaki rozet ayrımı sorunu da kalkar).
+     Ayraç "·" smc-hesap.css'te üretilir (ekran okuyucuya okunmaz). Meta bağlantının açıklamasıdır (aria-describedby). Silinme süresi var olan
+     kalanGun dizeleri; yalnız "Bugün silinecek" data-gb-bugun alır (--warn). Liste altında Geçmiş sayfasındaki saklama cümlesi (yeni dize yok). */
+  else{var ul=el('ul','rows gb-rows');son.forEach(function(x,i){var li=el('li','rw'),gv=el('div','rw-b'),mid='gb-tm-'+i,
+      a=el('a','rw-t gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis'),'aria-describedby':mid});
     if(x.konu)a.setAttribute('title',x.konu);
     if(ORNEK&&x.konu)a.setAttribute('lang','tr');
-    li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
+    var m=el('span','rw-m',null,{id:mid}),g=goreTarih(x.tarih),kg=ORNEK?'':kalanGun(x.tarih);m.appendChild(el('span',null,padAd(x)));
+    if(g)m.appendChild(el('time',null,g.metin,{datetime:g.iso,title:g.tam}));
+    if(kg){var ks=el('span','gb-sil',kg);if(kg===t('Bugün silinecek'))ks.setAttribute('data-gb-bugun','');m.appendChild(ks)}
+    gv.appendChild(a);gv.appendChild(m);li.appendChild(gv);ul.appendChild(li)});k.appendChild(ul);
+    k.appendChild(el('p','ince gb-sakla',t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')))}
   /* gbux2: taslak kartı artık .mod--ana üst çizgisi almaz (birincil yer başlık ya da Sıradaki adım şeridi).
      onay 09.12 (madde 8): başlıkta Yeni içerik oluştur (.gb-yeni) varsa birincil odur; Tümünü gör ikincil bağlantı kalır */
   var gk=k.closest('.gb-kart');gbBosIsaret(gk,!son.length);
@@ -1145,10 +1168,11 @@ function gbTaslakCiz(){
   var tg=gk&&gk.querySelector('.ck-kart__bas a');if(tg){tg.hidden=!son.length;if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
 }
 function gbBagCiz(){
-  var bk=kartBitir($('#gb-bag')),bu=el('ul','gb-liste');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
-    var sol=el('span','gb-bag-ad');sol.appendChild(ikonYap(PIKON[p]));sol.appendChild(el('span',null,BAGAD[p]));li.appendChild(sol);
+  /* gbux7: satır ailesi — .rw-i platform ikonu, .rw-t ad, .rw-x sağ uç (durum rozeti ve/veya fiil) */
+  var bk=kartBitir($('#gb-bag')),bu=el('ul','rows gb-rows');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','rw gb-bag');
+    var ik=ikonYap(PIKON[p]);ik.setAttribute('class','ikon rw-i');li.appendChild(ik);li.appendChild(el('span','rw-t',BAGAD[p]));
     /* gbux2 (Y7): bağlı değilken rozet yok, yalnız "Bağla"; yetki düşmüşse rozet kalır, bağlantı var olan "Yeniden yetkilendir" fiilini alır */
-    var sag=el('span','gb-alt'),hd=yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':'');if(b.s!=='yok')sag.appendChild(el('span',r[0],t(r[1])));
+    var sag=el('span','rw-x'),hd=yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':'');if(b.s!=='yok')sag.appendChild(el('span',r[0],t(r[1])));
     if(b.s==='yok')sag.appendChild(el('a','bag',t('Bağla'),{href:hd,'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
     else if(b.s==='yenile')sag.appendChild(el('a','bag',t('Yeniden yetkilendir'),{href:hd,'aria-label':BAGAD[p]+': '+t('Yeniden yetkilendir')}));
     li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu);gbBosIsaret(bk.closest('.gb-kart'),!gbBagVar());
@@ -1195,17 +1219,14 @@ function gbAdim(){var g=GB_ADIM;gbBasla();if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-ad
    koşul yoksa kökteki data-gb-adim kalkar (bayat ipucu kalıcı boşluk bırakmaz). Yeniden çizimde odak şeritteyse yeni birincile geçer. */
 function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.documentElement,kesin=g0.h||g0.son;if(!k)return;
   if(!a&&!kesin&&!k.firstChild&&r.hasAttribute('data-gb-adim'))return;
-  /* gbux6: geniş alanda şerit başlık satırının sağında (smc-hesap.css). Deneme bu açılışta bitti ve Oluştur ızgarası şimdi kalkıyorsa (ilk
-     boyamada görünüyordu) şerit başlığın altında açılır (data-gb-alt): ızgaranın boşalttığı yerin bir kısmını doldurur. Açılış boyunca yeri
-     değişmez; şerit kalkınca öznitelik de kalkar. */
-  var oz=$('#olustur');if(a&&a.tur==='hak'&&kesin&&g0.h&&g0.r&&g0.r.trial_ended===true&&oz&&!oz.hidden&&r.getAttribute('data-gb-olustur')!=='0')k.setAttribute('data-gb-alt','');
-  if(!a)k.removeAttribute('data-gb-alt');
-  var odO=kesin&&gbOlustur(!!(g0.h&&a&&a.tur==='hak'&&g0.r&&g0.r.trial_ended===true),g0.h?g0.r:null);
+  /* gbux6: geniş alanda şerit başlık satırının sağında (smc-hesap.css). gbux7 EK: deneme bu açılışta bittiğinde Oluştur ızgarası artık bu
+     açılışta kalkmıyor (gbOlustur), şerit de her durumda başlık satırının sağındaki ayrılmış yerde açılır; eski data-gb-alt geçişi yok. */
+  if(kesin)gbOlustur(!!(g0.h&&a&&a.tur==='hak'&&g0.r&&g0.r.trial_ended===true),g0.h?g0.r:null);
   gbNYaz(2,a?(a.metin?2:1):'');
   GB_SERIT=!!a;gbBirincil();
   if(!a)r.removeAttribute('data-gb-adim');
-  var key=a?[a.tur,a.baslik,a.metin||'',a.href].join('\n'):'';if(key===GB_ADIM_K){if(odO){var x0=$('a[data-birincil]',k)||y;if(x0)x0.focus()}return}GB_ADIM_K=key;
-  var ae=document.activeElement,od=odO||!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
+  var key=a?[a.tur,a.baslik,a.metin||'',a.href].join('\n'):'';if(key===GB_ADIM_K)return;GB_ADIM_K=key;
+  var ae=document.activeElement,od=!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
   if(!a){if(od&&y)y.focus();return}
   var u=el('div','ck-uyari ck-uyari--uyari gb-adim-k'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_ADIM_IKON[a.tur]);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',a.baslik,{title:a.baslik}));
@@ -1299,8 +1320,9 @@ function radarKart(b,bitir){if(!$('#gb-radar')){gbBitti('radar');return}
     var n=Math.max(0,o.yeni7|0);
     k.appendChild(el('p','ince',t('Son 7 gün')+': '+(n===0?t('Yeni içerik yok'):n===1?t('1 yeni içerik'):t('{n} yeni içerik',{n:n}))));
     var fl=Array.isArray(o.firmalar)?o.firmalar.slice().sort(function(a,b){return (b.yeni7|0)-(a.yeni7|0)}).slice(0,3):[];
-    if(fl.length){var ul=el('ul','gb-liste');fl.forEach(function(f){var li=el('li','gb-satir'),ad=el('a','gb-konu',String(f.ad||'').slice(0,80),{href:yol('radar')+sufx});
-      if(ORNEK)ad.setAttribute('lang','tr');li.appendChild(ad);var alt=el('span','gb-alt'),y=Math.max(0,f.yeni7|0);
+    /* gbux7: satır ailesi — .rw-t firma (en çok 2 satır), .rw-x sağ uç; içerik gbux9'da sadeleşir */
+    if(fl.length){var ul=el('ul','rows gb-rows');fl.forEach(function(f){var li=el('li','rw'),fa=String(f.ad||'').slice(0,80),ad=el('a','rw-t gb-konu',fa,{href:yol('radar')+sufx,title:fa});
+      if(ORNEK)ad.setAttribute('lang','tr');li.appendChild(ad);var alt=el('span','rw-x'),y=Math.max(0,f.yeni7|0);
       alt.appendChild(el('span','rozet '+(y?'rozet-bilgi':'rozet-sessiz'),y===1?t('1 yeni içerik'):t('{n} yeni içerik',{n:y})));
       if(f.son_hata)alt.appendChild(el('span','rozet rozet-hata',t('Tarama hatası')));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
     gbBitti('radar',null,b);

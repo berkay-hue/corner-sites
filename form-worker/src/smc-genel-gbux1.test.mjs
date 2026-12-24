@@ -42,8 +42,8 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f30">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f49" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f51" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
@@ -59,10 +59,9 @@ test("gbux1 CSS: iskelet satırı .gb-satir boyunda (44 px + 2 × 4 px dolgu + 1
     'html[data-gb-b="2"] body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+3){display:none}',
     /* 0/1 taslak, boş durum ve kart içi uyarı iskeletin en küçük boyuna sığar */
     'body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + var(--s2) + var(--ck-s16))}',
-    /* başlık tek satırda kısalır; satır kalıbı içerikten değil kart genişliğinden */
-    'body[data-sayfa="genel"] #gb-taslak .gb-konu{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:var(--dokunma)}',
-    'body[data-sayfa="genel"] .gb-kart[aria-labelledby="gb-h-taslak"]{container:gb-taslak/inline-size}', '@container gb-taslak (max-width:26rem){',
-    '  body[data-sayfa="genel"] #gb-taslak{--gb-sh:calc(var(--dokunma) + var(--s1) + var(--s5))}']) assert.ok(SH.includes(k), k);
+    /* gbux7: taslak satırı her genişlikte aynı kalıp (başlık + altında meta); iskelet satırı onun boyunda (smc-genel-gbux7.test.mjs) */
+    'html:not([data-gb-t="0"]) body[data-sayfa="genel"] .gb-kart>#gb-taslak[aria-busy="true"]>.ck-iskelet--satir{height:calc(var(--ck-lh-14) + var(--s0) + var(--ck-lh-13))}']) assert.ok(SH.includes(k), k);
+  assert.doesNotMatch(SH, /@container gb-taslak/);
   /* studyo.css gb-* kuralları korunur (Ayarlar kotaCiz kullanıyor) */
   const SC = oku("assets/studyo.css");
   for (const k of [".gb-satir{", ".gb-liste{", ".gb-kota{", ".gb-alt{"]) assert.ok(SC.includes(k), k);
@@ -131,7 +130,7 @@ function kur({ dil = "tr", yanit }) {
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k]); return r; },
     ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "/", padAd: () => "LinkedIn", tarih: () => "24 Aralık 2026",
+    yol: (k) => "/" + k, studyoHref: () => "/", padAd: () => "LinkedIn", tarih: () => "24 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }), kalanGun: () => "Silinmesine 2 gün",
     bosMu: (b) => b.getAttribute("aria-busy") === "true",
     mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: (ad, o) => { log.ekran.push(ad); log.odak.push(o ? 1 : 0); }, oturumBitti: () => { log.oturum++; }, hataGoster: (k, o, s) => { log.hata.push([k, s]); log.odak.push(o ? 1 : 0); },
@@ -159,7 +158,7 @@ test("gbux1 istek dalgası: taslak, bağlantı ve radar aynı anda başlar (Prom
   assert.equal(S.D.durum.textContent, "Yükleniyor…");
   await S.coz();
   for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.equal(S.$("#" + id).getAttribute("aria-busy"), null, id);
-  assert.equal(S.$("#gb-taslak li.gb-satir").textContent.startsWith("A"), true);
+  assert.equal(S.$("#gb-taslak li.rw").textContent.startsWith("A"), true);
   assert.equal(S.D.durum.textContent, "", "hepsi geldiyse duyuru boşalır");
   assert.equal(S.log.hata.length + S.log.oturum, 0);
   /* statik: eski bekleme ve sonradan başlayan radar yok */
@@ -178,7 +177,7 @@ test("gbux1 kartlar bağımsız: taslak 500 yalnız taslak kartında uyarı; ba�
   assert.equal(u.ikon, "ikon ck-ikon");
   assert.deepEqual(u.p, [["ck-uyari__baslik", "Taslaklar alınamadı."], ["ck-durum__kod", "Kod: 500 · server"]]);
   assert.equal(u.dugme.className, "btn btn-cizgi"); assert.equal(u.dugme.textContent, "Yeniden dene"); assert.equal(u.dugme.getAttribute("type"), "button");
-  assert.ok(S.$("#gb-bag ul.gb-liste") && S.$("#gb-radar ul.gb-liste"), "öteki kartlar dolu");
+  assert.ok(S.$("#gb-bag ul.gb-rows") && S.$("#gb-radar ul.gb-rows"), "öteki kartlar dolu");
   assert.equal(S.D.durum.textContent, "Taslaklar alınamadı.", "tek duyuru");
   /* tek amber: kart uyarısında btn-ana yok */
   assert.equal(S.$("#gb-taslak .btn-ana"), null);
@@ -189,7 +188,7 @@ test("gbux1 ağ hatası kartta: tek ek cümle 'Bağlantını kontrol edip yenide
   S.ctx.genelYukle(); await S.coz();
   assert.deepEqual(uyari(S.$, "gb-bag").p, [["ck-uyari__baslik", "Bağlantı durumu alınamadı."], ["ck-uyari__metin", "Bağlantını kontrol edip yeniden dene."], ["ck-durum__kod", "Kod: network"]]);
   assert.deepEqual(uyari(S.$, "gb-radar").p, [["ck-uyari__baslik", "Rakip durumu alınamadı."], ["ck-durum__kod", "Kod: 503 · internal"]]);
-  assert.ok(S.$("#gb-taslak ul.gb-liste"));
+  assert.ok(S.$("#gb-taslak ul.gb-rows"));
   assert.equal(S.D.durum.textContent, "Bağlantı durumu alınamadı. Rakip durumu alınamadı.");
   const E = kur({ dil: "en", yanit: { ...OK, drafts: () => ({ _s: 0, error: "network" }) } });
   E.ctx.genelYukle(); await E.coz();
@@ -219,7 +218,7 @@ test("gbux1 Yeniden dene: yalnız o kartın ucu bir kez istenir; başarıda odak
   bagS = 200; const once2 = S.log.istek.length;
   yeniB.click(); await S.coz();
   assert.deepEqual(S.log.istek.slice(once2), ["connections"], "taslak ve radar yeniden istenmez");
-  assert.equal(uyari(S.$, "gb-bag"), null); assert.ok(S.$("#gb-bag ul.gb-liste"));
+  assert.equal(uyari(S.$, "gb-bag"), null); assert.ok(S.$("#gb-bag ul.gb-rows"));
   const h = S.$("#gb-h-bag"); assert.equal(S.odak(), h); assert.equal(h.getAttribute("tabindex"), "-1");
   assert.equal(S.D.durum.textContent, "");
   assert.ok(uyari(S.$, "gb-radar"), "radar uyarısı yerinde kalır");

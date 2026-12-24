@@ -4,7 +4,7 @@
 //    ust-etiket yok, nötr ikon, var olan metin, ikincil "Yeniden dene", var olan "Stüdyo’yu aç") — TR + EN; ?v.
 // 2) CSS: align-items:start + yığın; radar tam satır/--olcu geçersiz; amber ve alt çizgi yok (başlık bağlantısı, taslak/firma başlığı, Bağla,
 //    Diğer araçlar); satırın tamamı tıklanır; sağ kenar hizası; başlık alt boşluğu --s2; şerit geniş alanda başlık satırının sağında (CLS).
-// 3) smc-hesap.js (gerçek fonksiyonlar vm'de): başlık bağlantısı seçicisi; data-gb-alt yalnız bu açılışta biten deneme geçişinde;
+// 3) smc-hesap.js (gerçek fonksiyonlar vm'de): başlık bağlantısı seçicisi; data-gb-alt gbux7 EK ile kalktı;
 //    kapalı "Yeniden dene" sayfayı yeniler (meşgulken ikinci tık yok).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -43,8 +43,8 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.deepEqual(git, S.git);
     assert.doesNotMatch(a, /<div class="ck-kart__bas">[^\n]*class="bag"/);
     assert.equal((a.match(/data-birincil/g) || []).length, 1, "tek birincil başlık düğmesi");
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f30">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f49" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f51" defer></script>'));
     assert.doesNotMatch(h, /smc-hesap\.css\?v=f28|smc-hesap\.js\?v=f47/);
   });
 
@@ -62,13 +62,12 @@ for (const [dil, S] of Object.entries(SAYFA)) {
 test("gbux6 CSS 1: kartlar içerik boyunda; sağ yığın; radar tam satır değil ve --olcu ile daralmaz; Başlarken kipinde yığın subgrid", () => {
   for (const k of ['body[data-sayfa="genel"] .gb-izgara{align-items:start}',
     'body[data-sayfa="genel"] .gb-yigin{display:flex;flex-direction:column;gap:var(--ck-s16);min-width:0}',
-    'body[data-sayfa="genel"] .gb-radar .gb-liste{max-inline-size:none}',
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:start;gap:var(--ck-s16)}',
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-yigin:not(:has(.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}',
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not(:has(.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}',
     /* inceleme: yığında tek kart görünüyorsa tam satır (sağ yarı boş kalmaz), radar listesi --olcu ile daralır */
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-kart{grid-column:1/-1}',
-    'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-radar .gb-liste{max-inline-size:var(--olcu)}']) assert.ok(SH.includes(k), k);
+    'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-radar .gb-rows{max-inline-size:var(--olcu)}']) assert.ok(SH.includes(k), k);
   /* studyo.css (kabuk) değişmedi: tam satır kuralı yalnız doğrudan çocuğa bakar, yığındaki radar eşleşmez */
   assert.ok(SC.includes(".gb-izgara>.gb-radar{"), "studyo.css .gb-izgara>.gb-radar doğrudan çocuk seçicisi");
 });
@@ -76,14 +75,14 @@ test("gbux6 CSS 1: kartlar içerik boyunda; sağ yığın; radar tam satır değ
 test("gbux6 CSS 2: amber ve alt çizgi yok — başlık bağlantısı nötr + ›, taslak/firma başlığı --ink, satırın tamamı tıklanır; Bağla ve Diğer araçlar nötr", () => {
   for (const k of ['body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git{--gb-git-y:calc((var(--ck-lh-16) - var(--kontrol-k)) / 2);flex:none;gap:var(--s1);min-height:var(--kontrol-k);margin-block:var(--gb-git-y);margin-inline-end:calc(0px - var(--s2));color:var(--ink2);font:var(--t-13-o)}',
     'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git:hover{color:var(--ink);text-decoration:none}',
-    'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git::after,body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag::after{content:"›";content:"›" / "";font:var(--t-14-o)}',
-    'body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu){position:relative}',
+    'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git::after,body[data-sayfa="genel"] #gb-bag .rw-x>a.bag::after{content:"›";content:"›" / "";font:var(--t-14-o)}',
+    'body[data-sayfa="genel"] .gb-kart .gb-rows>.rw:has(.gb-konu){position:relative}',
     'body[data-sayfa="genel"] .gb-kart .gb-konu{color:var(--ink);text-decoration:none}',
     'body[data-sayfa="genel"] .gb-kart .gb-konu::after{content:"";position:absolute;inset:0 calc(0px - var(--s2));border-radius:var(--ck-r-sm)}',
     'body[data-sayfa="genel"] .gb-kart .gb-konu:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}',
-    '  body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu):hover{background:var(--yuzey-hover);box-shadow:calc(0px - var(--s2)) 0 0 var(--yuzey-hover),var(--s2) 0 0 var(--yuzey-hover)}',
+    '  body[data-sayfa="genel"] .gb-kart .gb-rows>.rw:has(.gb-konu):hover{background:var(--yuzey-hover);box-shadow:calc(0px - var(--s2)) 0 0 var(--yuzey-hover),var(--s2) 0 0 var(--yuzey-hover)}',
     'body[data-sayfa="genel"] .gb-diger>.bag{color:var(--ink2);text-decoration:none}',
-    '@media (forced-colors:active){body[data-sayfa="genel"] .gb-kart .gb-konu,body[data-sayfa="genel"] .gb-diger>.bag,body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag,body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git{color:LinkText}}'])
+    '@media (forced-colors:active){body[data-sayfa="genel"] .gb-kart .gb-konu,body[data-sayfa="genel"] .gb-diger>.bag,body[data-sayfa="genel"] #gb-bag .rw-x>a.bag,body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git{color:LinkText}}'])
     assert.ok(SH.includes(k), k);
   /* gbux6 bloğunda amber/accent rengi yok */
   const blok = SH.slice(SH.indexOf("/* ===== gbux6"), SH.indexOf("@container gb-kol"));
@@ -96,24 +95,26 @@ test("gbux6 CSS 2: amber ve alt çizgi yok — başlık bağlantısı nötr + �
 });
 
 test("gbux6 CSS 3: sağ kenar hizası (Bağla flex-end, btn-metin iç boşluğu kadar dışa) ve başlık alt boşluğu --s2; Y6 başlık satırı", () => {
-  for (const k of ['body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag{justify-content:flex-end;gap:var(--s1);min-height:var(--kontrol-k);margin-inline-end:calc(0px - var(--s2));padding:0 var(--s2);border-radius:var(--r-dugme);color:var(--ink2);font:var(--t-13-o);text-decoration:none}',
-    'body[data-sayfa="genel"] #gb-bag .gb-satir{min-height:calc(var(--dokunma) + 2 * var(--s1))}',
+  for (const k of ['body[data-sayfa="genel"] #gb-bag .rw-x>a.bag{justify-content:flex-end;gap:var(--s1);min-height:var(--kontrol-k);margin-inline-end:calc(0px - var(--s2));padding:0 var(--s2);border-radius:var(--r-dugme);color:var(--ink2);font:var(--t-13-o);text-decoration:none}',
+    /* gbux7: satır boyu satır ailesinde (hesap ve radar 44 + 2 × 4 px) */
+    'body[data-sayfa="genel"] .gb-kart .gb-rows>.rw{min-height:calc(var(--dokunma) + 2 * var(--s1));padding-block:var(--s1)}',
     'body[data-sayfa="genel"] .gb-kart>.ck-kart__govde{padding-top:var(--s2)}',
     'body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--s2) + var(--s1)) calc(var(--ck-s16) + var(--s1))}',
     'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--ck-lh-16)}'])
     assert.ok(SH.includes(k), k);
 });
 
-test("gbux6 CSS EK: şerit geniş alanda başlık satırının sağında (yer baştan ayrılı, kayma yok); dar alanda başlığın altında tam genişlik; geçişte data-gb-alt", () => {
+test("gbux6 CSS EK: şerit geniş alanda başlık satırının sağında (yer baştan ayrılı, kayma yok); dar alanda başlığın altında tam genişlik; gbux7: data-gb-alt geçişi yok", () => {
   for (const k of ['body[data-sayfa="genel"] .kol.gb{container:gb-kol/inline-size}',
     'body[data-sayfa="genel"] #gb-adim{grid-column:1/-1;justify-self:stretch;margin-top:calc(var(--s4) - var(--s0))}',
     'html:not([data-gb-adim]) body[data-sayfa="genel"] #gb-adim:empty{position:absolute}',
     '@container gb-kol (min-width:56rem){\n  body[data-sayfa="genel"] [data-ekran="ana"] .ekran-bas{grid-template-columns:minmax(0,1fr) minmax(0,30rem) auto;min-height:calc(var(--kontrol) + 2 * var(--s2) + 2px)}',
     '  body[data-sayfa="genel"] .st-icerik [data-ekran="ana"] .ekran-bas>.gb-yeni{grid-column:3}',
-    '  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt]){grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end;max-width:100%;margin-top:0}',
+    '  body[data-sayfa="genel"] #gb-adim{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end;max-width:100%;margin-top:0}',
     '  body[data-sayfa="genel"] #gb-adim:empty{position:absolute}',
-    '  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt]) .ck-uyari__baslik{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'])
+    '  body[data-sayfa="genel"] #gb-adim .ck-uyari__baslik{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'])
     assert.ok(SH.includes(k), k);
+  assert.doesNotMatch(SH, /data-gb-alt\]/, "gbux7 EK: data-gb-alt seçicisi kalmadı");
   /* eski kardeş seçicili boşluk kuralları kalktı (şerit artık Başlarken/Oluştur'un kardeşi değil) */
   assert.doesNotMatch(SH, /#gb-adim:not\(:empty\)(~|\+)/);
   /* tüm #gb-adim kuralları Genel bakış kapsamında */
@@ -211,7 +212,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { const m = dil === "en" ? EN[s] || s : s; return p ? m.replace(/\{(\w+)\}/g, (x, k) => p[k]) : m; }, ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", kalanGun: () => "Silinmesine 2 gün",
+    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün",
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: () => {}, oturumBitti: () => { ctx.oturum = true; }, hataGoster: () => {}, depo: () => depoL, SON_HATA: null,
@@ -241,29 +242,14 @@ test("gbux6 JS: başlık bağlantısı seçicisi (.ck-kart__bas a) — taslak yo
   assert.equal(D.D.kart.taslak.bag.hidden, false, "dolu: görünür");
 });
 
-test("gbux6 JS: data-gb-alt yalnız deneme bu açılışta bittiğinde (Oluştur ilk boyamada görünüyordu); ilk boyamada biliniyorsa ya da başka şeritte yok; şerit kalkınca silinir", async () => {
-  /* deneme bu açılışta bitti: Oluştur görünür, kökte data-gb-olustur yok → şerit başlığın altında */
+test("gbux6 JS (gbux7 EK): data-gb-alt artık hiç yazılmaz — şerit her durumda başlık satırının sağında; başlıkta tam metin title'da", async () => {
+  assert.doesNotMatch(HESAP, /data-gb-alt'/);
   const A = kur({ taslak: OK_TASLAK, bag: BAG_VAR, ses: SES_VAR, radar: RADAR_DOLU }); A.ctx.genelYukle(); await A.coz();
   A.hak(BITTI, "0", "Deneme bitti");
   assert.ok(A.$("#gb-adim .ck-uyari"), "şerit çizildi");
-  /* inceleme: geniş alanda başlık tek satırda kısalabilir — tam metin title'da (metin satırındaki gibi) */
   const bs = A.$("#gb-adim .ck-uyari__baslik"); assert.ok(bs); assert.equal(bs.getAttribute("title"), bs.textContent);
-  assert.equal(A.D.adim.hasAttribute("data-gb-alt"), true);
-  /* ilk boyamada biliniyordu (ipucu: Oluştur kapalı) → şerit başlık satırının sağında */
-  const B = kur({ kok: { "data-gb-olustur": "0" }, taslak: OK_TASLAK, bag: BAG_VAR, ses: SES_VAR, radar: RADAR_DOLU }); B.D.olustur.hidden = true; B.ctx.genelYukle(); await B.coz();
-  B.hak(BITTI, "0", "Deneme bitti");
-  assert.ok(B.$("#gb-adim .ck-uyari")); assert.equal(B.D.adim.hasAttribute("data-gb-alt"), false);
-  /* süren plan, hak bitmedi: şerit yok, öznitelik yok */
-  const C = kur({ taslak: OK_TASLAK, bag: BAG_VAR, ses: SES_VAR, radar: RADAR_DOLU }); C.ctx.genelYukle(); await C.coz();
-  C.hak({ plan: "pro", left: 56, month: { linkedin_blog: { used: 4, limit: 60 } } }, "2", "Bu ay 56/60 kaldı");
-  assert.equal(C.$("#gb-adim .ck-uyari"), null); assert.equal(C.D.adim.hasAttribute("data-gb-alt"), false);
-  /* ay hakkı doldu (deneme değil): şerit var, Oluştur kalır → başlık satırının sağında */
-  const M = kur({ taslak: OK_TASLAK, bag: BAG_VAR, ses: SES_VAR, radar: RADAR_DOLU }); M.ctx.genelYukle(); await M.coz();
-  M.hak({ plan: "basic", left: 0, month: { linkedin_blog: { used: 8, limit: 8 } } }, "0", "Bu ay 0/8 kaldı");
-  assert.ok(M.$("#gb-adim .ck-uyari")); assert.equal(M.D.adim.hasAttribute("data-gb-alt"), false);
-  /* şerit kalkarsa öznitelik de kalkar */
-  A.D.adim.setAttribute("data-gb-alt", ""); A.ctx.gbAdimCiz(null);
   assert.equal(A.D.adim.hasAttribute("data-gb-alt"), false);
+  assert.equal(A.D.olustur.hidden, false, "bu açılışta biten denemede ızgara yerinde");
 });
 
 test("gbux6 JS: kapalı ekranı 'Yeniden dene' sayfayı yeniler; meşgulken ikinci tık yok; düğme yoksa hata vermez", () => {
