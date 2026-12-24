@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   freshDb, call, sahteFetch, HATA_YOK, akis, sahneAkis, RED, F18, isEkle, isOku, kullanim, hepsiKod, SAHNE_IDLER,
-  SONNET_MUSD, OPUS_MUSD, KOD,
+  SONNET_MUSD, OPUS_MUSD, KOD, ikili,
 } from "./aivideo-pro-test-ortam.mjs";
 
 const SAHNE = "/gen/aivideo/pro/sahne", YONET = "/gen/aivideo/pro/yonet";
@@ -325,4 +325,98 @@ test("yönetmen arızası: model reddi → iş 'ariza' + iade 1 (yanıt biçimi 
   assert.equal(is.durum, "ariza");
   assert.equal(is.iade, 1);
   assert.equal(iadeler(db, 2).length, 1);
+});
+
+// ---- vpux23 (Y4): denetim taslağı güvenli: /pro/is metin ve sahne sızdırmaz, revize önceki projeyi taşımaz ----
+const IS_YOL = "/gen/aivideo/pro/is";
+const kotuProje = () => {
+  const p = ikili();
+  p.baslik = "Detaylar için www.ornek.com";                       // baglanti
+  p.sahneler[1].metinler[1].metin = "Linke tıkla: https://ornek.com"; // baglanti (sahne metni)
+  return p;
+};
+
+test("vpux23 Y4: denetim taslağında /pro/is sahne ve metin döndürmez; proje yalnız {baslik, bicim}, ihlal kodları tekil (TR)", async () => {
+  const db = freshDb();
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(kotuProje())).f });
+  assert.equal(y.status, 200);
+  assert.equal(y.body.denetim.ok, false);
+  // yönetmen yanıtı da denetimden geçmeyen metni taşımaz (ihlaller metinsiz denetim.hatalar'da)
+  assert.deepEqual(y.body.proje, { baslik: "", bicim: "ikili_sec" });
+  assert.equal(/ornek\.com|Linke tıkla|kutu seç/i.test(JSON.stringify(y.body)), false);
+  const is = isOku(db, y.body.is_id);
+  assert.deepEqual([is.durum, is.taslak_neden, is.deneme_hak], ["taslak", "denetim", 1]);
+  const r = await call(db, { is_id: y.body.is_id }, { path: IS_YOL });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.sahneler, []);
+  assert.deepEqual(r.body.proje, { baslik: "", bicim: "ikili_sec" }, "başlık ihlalliyse boş");
+  assert.deepEqual(r.body.denetim_kodlari, ["baglanti"], "tekilleştirilmiş");
+  assert.equal(r.body.deneme_hak, 1);
+  assert.equal(r.body.taslak_neden, "denetim");
+  assert.equal(/ornek\.com|Linke tıkla|taktiği dene|Kutu 1/i.test(JSON.stringify(r.body)), false, "hiçbir proje metni yanıtta yok");
+});
+
+test("vpux23 Y4: yalnız biçim kuralı çiğnenirse temiz başlık döner; kodlar tekil; proje silinmişse (30 gün) null + boş kod; öteki taslaklar sahneli", async () => {
+  const db = freshDb();
+  const p = ikili();
+  p.secenekler = p.secenekler.slice(0, 3);   // ikili_sec 4/6/8/16 ister
+  p.sahneler[0].secenekler = ["k1", "k2", "k3"];
+  p.sahneler = p.sahneler.filter(s => s.id !== "cevap_4");
+  p.sure_ms = 25000;
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(p)).f });
+  assert.equal(isOku(db, y.body.is_id).taslak_neden, "denetim");
+  const r = await call(db, { is_id: y.body.is_id }, { path: IS_YOL });
+  assert.deepEqual(r.body.proje, { baslik: "1–4 arası bir kutu seç", bicim: "ikili_sec" });
+  assert.deepEqual(r.body.denetim_kodlari, ["secenek_sayisi"]);
+  assert.deepEqual(r.body.sahneler, []);
+  // bozuk proje (kök düzeyde çok ihlal): kodlar tekil, başlık ve biçim gitmez
+  const cok = { sema: "x", bicim: "yok", dil: "xx", baslik: "", kapanis: "", aciklama: 3, tohum: -1, palet: null, etiketler: null, karakterler: null, secenekler: null, sahneler: null, sure_ms: 0 };
+  const k = isEkle(db, { durum: "taslak", proje: cok });
+  db.prepare("UPDATE aivideo_pro_is SET taslak_neden = 'denetim' WHERE is_id = ?").run(k);
+  const rk = await call(db, { is_id: k }, { path: IS_YOL });
+  assert.ok(rk.body.denetim_kodlari.length >= 3 && rk.body.denetim_kodlari.length <= 8, JSON.stringify(rk.body.denetim_kodlari));
+  assert.equal(new Set(rk.body.denetim_kodlari).size, rk.body.denetim_kodlari.length, "tekil");
+  assert.deepEqual(rk.body.proje, { baslik: "", bicim: null });
+  // vpux22 saklama: proje NULL → proje null, kod yok, atmaz
+  db.prepare("UPDATE aivideo_pro_is SET proje = NULL WHERE is_id = ?").run(k);
+  const rn = await call(db, { is_id: k }, { path: IS_YOL });
+  assert.equal(rn.status, 200);
+  assert.deepEqual([rn.body.proje, rn.body.denetim_kodlari, rn.body.sahneler], [null, [], []]);
+  // tur/eşik taslağı ve biten iş: sahneler ve proje aynen (davranış değişmez), denetim_kodlari alanı yok
+  const t = isEkle(db, { durum: "taslak", kodlar: hepsiKod() });
+  db.prepare("UPDATE aivideo_pro_is SET taslak_neden = 'tur' WHERE is_id = ?").run(t);
+  const rt = await call(db, { is_id: t }, { path: IS_YOL });
+  assert.deepEqual(rt.body.sahneler.map(s => s.id), SAHNE_IDLER);
+  assert.equal(rt.body.proje.baslik, "1–4 arası bir kutu seç");
+  assert.equal("denetim_kodlari" in rt.body, false);
+});
+
+test("vpux23 Y4: denetim taslağından revize önceki projeyi taşımaz (yalnız istem + not); ücretsiz tekrarı da; normal revize aynen", async () => {
+  const db = freshDb();
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(kotuProje())).f });
+  const k = y.body.is_id;
+  const { istekler, f } = sahteFetch(akis());
+  const r = await call(db, { revize: k, not: "Bağlantı olmasın, kapanış daha net" }, { path: YONET, f });
+  assert.equal(r.status, 200);
+  const u = istekler[0].body.messages.map(m => typeof m.content === "string" ? m.content : JSON.stringify(m.content)).join("\n");
+  assert.equal(/onceki_proje/.test(u), false, "önceki proje bloğu yok");
+  assert.equal(/ornek\.com|Linke tıkla/.test(u), false, "denetimden geçmeyen metin yönetmene dönmez");
+  assert.match(u, /<kullanici_notu>\nBağlantı olmasın, kapanış daha net\n<\/kullanici_notu>/);
+  assert.match(u, /<kullanici_istemi>\nPazarlama için 4 kutulu seç videosu\n<\/kullanici_istemi>/);
+  // revize işi tavanla taslağa düşerse ücretsiz tekrarı da önceki projeyi okumaz, notu yine taşır
+  const rv = r.body.is_id;
+  const env = { AIVIDEO_F18: F18({ acik: "", tavan: 0.000001 }) };
+  await call(db, { is_id: rv, sahne: "kapak" }, { path: SAHNE, env });
+  assert.equal(isOku(db, rv).deneme_hak, 1);
+  const t = sahteFetch(akis());
+  const r2 = await call(db, { tekrar: rv }, { path: YONET, f: t.f });
+  assert.equal(r2.status, 200);
+  const u2 = JSON.stringify(t.istekler[0].body.messages);
+  assert.equal(/onceki_proje|ornek\.com/.test(u2), false);
+  assert.match(u2, /Bağlantı olmasın/);
+  // normal (bitmiş) işten revize: önceki proje bloğu yine gider
+  const b = isEkle(db, { durum: "bitti" });
+  const n = sahteFetch(akis());
+  await call(db, { revize: b, not: "Daha hızlı tempo" }, { path: YONET, f: n.f });
+  assert.match(JSON.stringify(n.istekler[0].body.messages), /onceki_proje/);
 });

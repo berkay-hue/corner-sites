@@ -3,7 +3,9 @@
    sayfaOzet → /pro/imza → /pro/sayfa (ham PNG, NDJSON) → sunucunun döndürdüğü sahne kodu → sunucu bitti/taslak deyince son.
    Tur sayısı, harcama ve kalite eşiği SUNUCUDADIR: istemci bunları hiç göndermez, yalnız gösterir.
    Sekme kapanır/yenilenirse is_id localStorage'dan okunur, D1'deki iş /pro/is ile son turundan sürer (plan #44 seçenek A).
-   İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test). */
+   İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test).
+   vpux23 (?v=p13→p14, Y4): denetim taslağı (taslak + taslak_neden 'denetim') sahnesiz sonuçlanır: proje yalnız { bicim }, sahneler [],
+   denetim_kodlari (sunucu /pro/is; yoksa bu koşunun yönetmen yanıtı) — denetimden geçmemiş metin YEDEK_KOD ile çizilmez. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -54,6 +56,15 @@
       geri_tur: Number(r && r.geri_tur) || 0,
     };
   }
+  /* vpux23 (Y4): denetim taslağı. İhlal kodları yalnız [a-z0-9_] (sunucu /pro/is denetim_kodlari; eski sunucuda yönetmen yanıtının
+     denetim.hatalar'ı), tekil, en çok 8. Proje metni sonuca taşınmaz: yalnız biçim kimliği; sahne listesi boş (önizleme/indirme kurulmaz). */
+  const DENETIM_KOD_MAX = 8, KOD_RE = /^[a-z][a-z0-9_]{0,31}$/;
+  function denetimKodlari(l) {
+    const o = [];
+    (Array.isArray(l) ? l : []).forEach(k => { if (typeof k === 'string' && KOD_RE.test(k) && o.indexOf(k) < 0 && o.length < DENETIM_KOD_MAX) o.push(k); });
+    return o;
+  }
+  const denetimMi = (durum, ek) => durum === 'taslak' && !!ek && ek.taslak_neden === 'denetim';
   const SON_DURUM = ['bitti', 'taslak'];
   const KABUK = { w: 1080, h: 1920, fps: 30, guvenli: { x: 80, y: 200, w: 920, h: 1520 } };
 
@@ -277,7 +288,8 @@
     /* sira/sus: iptal edilen koşu henüz kapanmadan yeni koşu istenirse yeni koşu onun bitmesini bekler; eski koşunun
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
-      mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false };
+      mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false,
+      dntKod: null };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği)
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
       const t = setTimeout(coz, ms);
@@ -451,7 +463,12 @@
         }
         const durum = d.durum;
         if (SON_DURUM.indexOf(durum) >= 0) {
-          return sonYap(is_id, durum, proje, L, sonucEk(d));
+          const ek = sonucEk(d);
+          if (denetimMi(durum, ek)) {   // vpux23: eski sunucu tam proje + sahne gönderse de çizilmez
+            const bc = proje && typeof proje.bicim === 'string' && KOD_RE.test(proje.bicim) ? proje.bicim : null;
+            return sonYap(is_id, durum, { bicim: bc }, [], Object.assign(ek, { denetim_kodlari: denetimKodlari(Array.isArray(d.denetim_kodlari) ? d.denetim_kodlari : D.dntKod) }));
+          }
+          return sonYap(is_id, durum, proje, L, ek);
         }
         if (durum === 'ariza') throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, { is_id, deneme_hak: d.deneme_hak }, en);
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
@@ -501,7 +518,7 @@
         }
       }
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
-      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0;
+      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
       const p = (async () => {
         try { return await f(); } catch (e) {
@@ -523,6 +540,7 @@
         const r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true }));
         if (typeof r.is_id !== 'string' || !IS_RE.test(r.is_id)) throw ProHata('server', 0, null, en);
         D.is_id = r.is_id;
+        if (r.denetim && r.denetim.ok === false && Array.isArray(r.denetim.hatalar)) D.dntKod = denetimKodlari(r.denetim.hatalar.map(h => h && h.kod));
         depoYaz(r.is_id);
         olay('is', { is_id: r.is_id, proje: r.proje });
         return ilerlet(r.is_id);
@@ -568,5 +586,5 @@
   }
 
   return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
-    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk });
+    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari });
 });

@@ -202,6 +202,18 @@ export async function taslakYaz(neden, kos) {
   try { return await kos(taslakSet(neden)); }
   catch (e) { if (nedenYok(e)) return kos(TASLAK_SET); throw e; }
 }
+
+// vpux23 (Y4): denetimden geçmeyen projenin istemciye giden özeti. Metin gitmez: biçim (enum içindeyse) + başlık yalnız başlığın kendisi
+// denetlendiyse ve geçtiyse (kök düzey hata — tür/boyut — başlığı denetlemeden durur). kodlar: tekilleştirilmiş ihlal kodları (≤ 8; insan
+// dili istemcide). Doğrusal, LLM yok.
+export const DENETIM_KOD_MAX = 8;
+export function denetimOzeti(proje, denetim) {
+  const h = Array.isArray(denetim?.hatalar) ? denetim.hatalar.filter(nesne) : [];
+  const kodlar = [...new Set(h.map(x => x.kod).filter(k => typeof k === "string" && k))].slice(0, DENETIM_KOD_MAX);
+  if (!nesne(proje)) return { proje: null, kodlar };
+  const baslik = typeof proje.baslik === "string" && !h.some(x => x.yol === "" || x.yol === "baslik") ? proje.baslik : "";
+  return { proje: { baslik, bicim: PRO_BICIM.includes(proje.bicim) ? proje.bicim : null }, kodlar };
+}
 // TASLAK_SET CASE'inin JS karşılığı: iş ücretsiz deneme hakkı alabilir mi (ücretsiz denemenin kendisi değil)
 export function ilkIsMi(is) {
   if (!is?.kaynak_is) return true;
@@ -216,7 +228,8 @@ export function ilkIsMi(is) {
 async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
-  const istem = proIstem({ ...g, tohum, ...(g.revize && onceki && { revize: { onceki, not: g.revize.not } }) });
+  // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
+  const istem = proIstem({ ...g, tohum, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
   const isKaynak = kaynak || g.revize?.kaynak || null;
   let rez;
@@ -268,7 +281,8 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
   return {
     durum: 200,
     govde: {
-      ok: true, is_id: isId, sema: PRO_SEMA_SURUM, istem_surum: PRO_ISTEM_SURUM, proje, denetim,
+      // vpux23 (Y4): denetimden geçmeyen projenin metni istemciye gitmez (yalnız biçim + temiz başlık; ihlaller denetim.hatalar'da, metinsiz)
+      ok: true, is_id: isId, sema: PRO_SEMA_SURUM, istem_surum: PRO_ISTEM_SURUM, proje: denetim.ok ? proje : denetimOzeti(proje, denetim).proje, denetim,
       kullanim: { model: r.model, effort, tok_in: u.input_tokens, tok_out: u.output_tokens, cache_read: u.cache_read_input_tokens,
         cache_w: u.cache_creation_input_tokens, dusunme: r.dusunme, ms: r.ms },
     },
@@ -321,7 +335,8 @@ export async function proYonetRoute(c) {
     // vpux22: 30 günlük saklama istemi sildiyse (generate.js PRO_SAKLAMA) aynı istemle deneme yapılamaz
     if (typeof girdi?.istem !== "string") return fail("deneme_yok", 409, origin);
     kaynak = body.tekrar;
-    // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa düz istemle sürer
+    // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa (ya da denetimden
+    // geçmemiş taslaksa) yalnız istem + not gider (vpux23)
     if (girdi?.revize?.kaynak) onceki = await oncekiProje(c, a.user.id, girdi.revize.kaynak);
   } else {
     const g = proGovde(body);
@@ -347,8 +362,12 @@ export function notDenetle(not, { bos = false } = {}) {
   if (temiz < REVIZE_NOT_MIN) return { hata: ["bad_input", 400, { field: "not", min: REVIZE_NOT_MIN, max: REVIZE_NOT_MAX }] };
   return { not: n };
 }
+// vpux23 (Y4): denetimden geçmemiş taslağın projesi önceki proje olarak yönetmene gitmez (null → yalnız istem + not).
+// SELECT *: 0048 öncesi şemada taslak_neden sütunu yoksa sorgu yine çalışır.
+const denetimTaslagiMi = is => is?.durum === "taslak" && is?.taslak_neden === "denetim";
 async function oncekiProje(c, uid, isId) {
-  const k = await c.db.prepare("SELECT proje FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(isId, uid).first().catch(() => null);
+  const k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(isId, uid).first().catch(() => null);
+  if (denetimTaslagiMi(k)) return null;
   try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; }
 }
 // → { girdi, onceki } | { hata }. Sahibi olmayan ya da bulunmayan iş 404; bitmemiş ya da projesiz iş 409 durum.
@@ -357,7 +376,7 @@ async function revizeGirdi(c, a, body) {
   const nd = notDenetle(body.not);
   if (nd.hata) return nd;
   let k;
-  try { k = await c.db.prepare("SELECT girdi, proje, durum FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.revize, a.user.id).first(); }
+  try { k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.revize, a.user.id).first(); }
   catch (e) { if (noTable(e)) return { hata: ["migration_pending", 503] }; throw e; }
   if (!k) return { hata: ["not_found", 404] };
   if ((k.durum !== "bitti" && k.durum !== "taslak") || !k.proje) return { hata: ["durum", 409] };
@@ -365,5 +384,5 @@ async function revizeGirdi(c, a, body) {
   try { eski = JSON.parse(k.girdi); onceki = JSON.parse(k.proje); } catch { return { hata: ["server", 500] }; }
   if (!nesne(eski) || !nesne(onceki)) return { hata: ["server", 500] };
   const { istem, bicim, dil, sure_sn } = eski;
-  return { girdi: { istem, bicim, dil, sure_sn, revize: { kaynak: body.revize, not: nd.not } }, onceki };
+  return { girdi: { istem, bicim, dil, sure_sn, revize: { kaynak: body.revize, not: nd.not } }, onceki: denetimTaslagiMi(k) ? null : onceki };
 }

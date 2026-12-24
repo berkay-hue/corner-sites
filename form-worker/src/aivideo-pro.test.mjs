@@ -567,3 +567,30 @@ test("mevcut /gen/aivideo: pro kapısı ona dokunmaz (AIVIDEO_F18 yokken üye 40
   assert.notEqual(r.status, 404);
   assert.equal(r.body.error === "not_found", false);
 });
+
+// ---- vpux23 (Y4): denetim özeti ve kaynak projesiz revize istemi ----
+test("vpux23 denetimOzeti: metin yok — biçim enum içindeyse, başlık yalnız denetlenip geçtiyse; kodlar tekil ve ≤ 8; bozuk girdi atmaz", async () => {
+  const { denetimOzeti, DENETIM_KOD_MAX } = await import("./aivideo-pro.js");
+  assert.equal(DENETIM_KOD_MAX, 8);
+  const p = { baslik: "Kahve mi çay mı?", bicim: "ikili_sec", sahneler: [{ metinler: [{ metin: "gizli" }] }], aciklama: "uzun metin" };
+  const kodlar = ["a", "b", "a", "c", "d", "e", "f", "g", "h", "i", "j"].map(kod => ({ yol: "secenekler", kod }));
+  const o = denetimOzeti(p, { ok: false, hatalar: kodlar });
+  assert.deepEqual(o, { proje: { baslik: "Kahve mi çay mı?", bicim: "ikili_sec" }, kodlar: ["a", "b", "c", "d", "e", "f", "g", "h"] });
+  assert.equal(denetimOzeti(p, { hatalar: [{ yol: "baslik", kod: "baglanti" }] }).proje.baslik, "", "başlık ihlali");
+  assert.equal(denetimOzeti(p, { hatalar: [{ yol: "", kod: "veri_buyuk" }] }).proje.baslik, "", "kök hata: başlık denetlenmedi");
+  assert.equal(denetimOzeti({ ...p, bicim: "uydurma" }, { hatalar: [] }).proje.bicim, null);
+  assert.deepEqual(denetimOzeti(null, null), { proje: null, kodlar: [] });
+  assert.deepEqual(denetimOzeti(p, { hatalar: [null, 3, { kod: 7 }, { kod: "" }, { yol: "x", kod: "ok_kod" }] }).kodlar, ["ok_kod"]);
+});
+
+test("vpux23 proIstem: revize.onceki yoksa <onceki_proje> gitmez, not veri bloğunda; sistem bloğu ve önceki projeli revize aynı", async () => {
+  const { proIstem } = await import("./aivideo-pro-istem.js");
+  const g = { istem: "Kahve mi çay mı", bicim: "ikili_sec", dil: "tr", sure_sn: 30, tohum: 5 };
+  const duz = proIstem(g), yalniz = proIstem({ ...g, revize: { onceki: null, not: "Daha <b>hızlı</b>" } }), tam = proIstem({ ...g, revize: { onceki: { baslik: "x" }, not: "Daha hızlı" } });
+  assert.deepEqual(yalniz.system, duz.system);
+  assert.deepEqual(tam.system, duz.system);
+  assert.equal(yalniz.user.includes("<onceki_proje>"), false);
+  assert.ok(yalniz.user.includes("<kullanici_notu>\nDaha &lt;b&gt;hızlı&lt;/b&gt;\n</kullanici_notu>"), "not kaçışlı veri");
+  assert.ok(yalniz.user.startsWith(duz.user.split("Şimdi")[0]), "parametre + istem bölümü aynı");
+  assert.ok(tam.user.includes("<onceki_proje>") && tam.user.includes("<kullanici_notu>"));
+});

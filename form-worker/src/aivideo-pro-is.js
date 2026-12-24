@@ -1,5 +1,6 @@
 // AI Video Pro (F19-5 + F19-6, plan ~/smc-ai-video/F19-YONETMEN-PLAN.md §2.1 e, §2.2 d–e, §2.4, §3) — iş durumu ve sahne yazarı.
-//   POST /gen/aivideo/pro/is    { is_id }                    → iş durumu (proje, sahneler: sunucunun kurduğu veri + kod/yedek)
+//   POST /gen/aivideo/pro/is    { is_id }                    → iş durumu (proje, sahneler: sunucunun kurduğu veri + kod/yedek;
+//                                                              denetim taslağında sahneler [], proje {baslik, bicim}, denetim_kodlari)
 //   POST /gen/aivideo/pro/sahne { is_id, sahne, akis? }      → tek sahnenin kodu (Sonnet; ≤2 yeniden yazım, sonra kütüphane sahnesi)
 // Kapı aivideo-pro.js ile aynı (AIVIDEO_F18.pro; "" = yalnız yönetim); kapalıyken generate() 404 verir. Başkasının işi 404 (varlığı sızmaz).
 // llmAdim: her LLM adımı (sahne, eleştiri) (is_id, tur_no, adim) üzerinde idempotenttir: aynı adımın ikinci isteği kayıtlı sonucu alır,
@@ -15,8 +16,9 @@ import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
-  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik,
+  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti,
 } from "./aivideo-pro.js";
+import { proDenetle } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 
 const SMC_APP = "app.socialmediacorner.co";
@@ -152,16 +154,27 @@ export async function proIsRoute(c) {
   if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
   const y = await isYukle(c, a.user.id, body.is_id);
   if (y.yanit) return y.yanit;
-  const is = y.is, proje = projeOku(is);
-  const satir = await sahneSatir(c, is.is_id);
-  const sahneler = (Array.isArray(proje?.sahneler) ? proje.sahneler : []).filter(s => s && typeof s.id === "string").map(s => {
-    const v = proSahneVeri(proje, s.id), r = satir.get(s.id);
-    return { id: s.id, sure: v?.sure ?? 0, veri: v?.veri ?? null, kod: r?.kod ?? null, yedek: Number(r?.yedek) === 1, deneme: Number(r?.deneme) || 0 };
-  });
+  const is = y.is;
+  let proje = projeOku(is), sahneler = [], denetimKod = null;
+  if (is.durum === "taslak" && is.taslak_neden === "denetim") {
+    // vpux23 (Y4): denetimden geçmeyen proje sahneye hiç geçmedi; metni istemciye gitmez (önizleme/indirme/paylaşım yok). Kaldığı yerden
+    // sürmede de insan dili kurulabilsin diye ihlal kodları kayıtlı projeden yeniden hesaplanır (deterministik, doğrusal, ≤ 24 sahne)
+    let g = null;
+    try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
+    const o = denetimOzeti(proje, proje ? proDenetle(proje, { bicim: g?.bicim, dil: g?.dil }) : null);
+    proje = o.proje; denetimKod = o.kodlar;
+  } else {
+    const satir = await sahneSatir(c, is.is_id);
+    sahneler = (Array.isArray(proje?.sahneler) ? proje.sahneler : []).filter(s => s && typeof s.id === "string").map(s => {
+      const v = proSahneVeri(proje, s.id), r = satir.get(s.id);
+      return { id: s.id, sure: v?.sure ?? 0, veri: v?.veri ?? null, kod: r?.kod ?? null, yedek: Number(r?.yedek) === 1, deneme: Number(r?.deneme) || 0 };
+    });
+  }
   const govde = {
     ok: true, is_id: is.is_id, durum: is.durum, tur_no: Number(is.tur_no), tur_max: turMax(pro), proje, sahneler,
     deneme_hak: Number(is.deneme_hak), iade: Number(is.iade), ariza: is.ariza || null,
     taslak_neden: is.taslak_neden || null, esik: kaliteEsik(pro), puan: await sonPuan(c, is),
+    ...(denetimKod && { denetim_kodlari: denetimKod }),
   };
   if (await yonetimMi(c, a.user.id)) Object.assign(govde, { usd: Number(is.usd) / 1e6, tavan_usd: videoTavanMusd(pro) / 1e6 });
   return json(govde, 200, origin);
