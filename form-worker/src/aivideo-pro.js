@@ -515,6 +515,13 @@ export function ndjson(c, is) {
 // satırından okur); onarim = denetim taslağının ücretsiz tekrarında kaynak projenin denetim hataları (yalnız kod/yol/sayı). Mesaj
 // ARKA_MESAJ_MAX'ı aşarsa (kuyruk sınırı 128 KB) ya da send düşerse false → çağıran bugünkü yola döner.
 export const ARKA_MESAJ_MAX = 64 * 1024;
+// Yönetmen adımının sahiplik satırı aivideo_pro_adim (is_id, 0, 'yonet'): tüketici (aivideo-pro-arka.js) ve send hatasındaki HTTP yedeği
+// aynı satırı INSERT OR IGNORE ile alır; kim önce alırsa LLM'i o çağırır (vpux35a inceleme 3). yazim sütunu kullanılmaz (tur yazım işareti).
+export const ARKA_ADIM = "yonet";
+export const ARKA_ADIM_AL = "INSERT OR IGNORE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, ?, NULL, 0, ?)";
+export const arkaAdimSonuc = s => ({ durum: s.durum, ...(s.govde.ok ? {} : { error: s.govde.error }) });
+export const arkaAdimBitir = (c, isId, sonuc) => c.db.prepare("UPDATE aivideo_pro_adim SET sonuc = ? WHERE is_id = ? AND tur_no = 0 AND adim = ? AND sonuc IS NULL")
+  .bind(JSON.stringify(sonuc), isId, ARKA_ADIM).run();
 export async function arkaGonder(env, ac, kaynakHata = null) {
   const m = { v: 1, adim: "yonet", is_id: ac.isId, rez: { id: ac.rez.id, musd: ac.rez.musd }, ...(Array.isArray(kaynakHata) && kaynakHata.length && { onarim: kaynakHata }) };
   let boy = 0;
@@ -567,12 +574,24 @@ export async function proYonetRoute(c) {
   // vpux35a (YOL vpux35a-3): arka yol yalnız üç şart birlikteyse — istemci arka: 1 gönderdi, kuyruk bağlaması var, pro.arka bu kullanıcıya
   // açık. Rezerv, deneme hakkı ve iş satırı burada (HTTP) yazılır; yönetmen çağrısı tüketicide. send düşerse (günlük işlem sınırı, bağlama
   // hatası) aynı istekte bugünkü yol: akis ise NDJSON, değilse JSON. Şartlardan biri yoksa aşağıdaki yol bayt bayt eskisi.
+  // inceleme 3: send hata verse de mesaj kuyruğa girmiş olabilir (belirsiz hata, ör. zaman aşımı). Yedek yol LLM'den önce yönetmen adımını
+  // aynı satırla sahiplenir: tüketici önce aldıysa yanıt yine kuyrukta (ikinci yönetmen çağrısı ve ikinci ücret yok); burada alındıysa
+  // tüketici adımı sürüyor görür, 310 sn sonra kayıtlı sonucu (ya da işin 'yonetmen' dışına geçtiğini) bulup bırakır.
   if (body.arka === 1 && typeof env.AVPRO_Q?.send === "function" && await arkaAcik(c, pro, a.user.id)) {
     const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata);
     if (ac.yanit) return json(ac.yanit.govde, ac.yanit.durum, origin);
-    if (await arkaGonder(env, ac.ac, kaynakHata)) return json({ ok: true, is_id: ac.ac.isId, kuyrukta: true, charged: false }, 202, origin);
-    if (body.akis === true) return ndjson(c, ilerle => yonetKos(c, a, pro, ac.ac, ilerle));
-    const s = await yonetKos(c, a, pro, ac.ac);
+    const kuyrukta = () => json({ ok: true, is_id: ac.ac.isId, kuyrukta: true, charged: false }, 202, origin);
+    if (await arkaGonder(env, ac.ac, kaynakHata)) return kuyrukta();
+    const al = await c.db.prepare(ARKA_ADIM_AL).bind(ac.ac.isId, ARKA_ADIM, Date.now()).run()
+      .then(r => Number(r?.meta?.changes) === 1, e => { console.log("avpro arka adim", String(e?.message || e).slice(0, 80)); return true; });
+    if (!al) return kuyrukta();
+    const kos = async ilerle => {
+      const s = await yonetKos(c, a, pro, ac.ac, ilerle);
+      await arkaAdimBitir(c, ac.ac.isId, arkaAdimSonuc(s)).catch(e => console.log("avpro arka adim", String(e?.message || e).slice(0, 80)));
+      return s;
+    };
+    if (body.akis === true) return ndjson(c, kos);
+    const s = await kos();
     return json(s.govde, s.durum, origin);
   }
   if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata));

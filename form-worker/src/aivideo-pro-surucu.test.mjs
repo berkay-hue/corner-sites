@@ -1628,10 +1628,10 @@ test("vpux35a SR: yoklama aralığı — gizli sayfada 15 sn (5 × 3 sn uyku), g
   assert.equal(okumada[1], 2, "görünür olunca bir sonraki 3 sn'de");
 });
 
-test("vpux35a SR: sunucu kesilen işi arızayla kapatırsa 'ariza'; 10 dk yoklamadan sonra hâlâ 'yonetmen'de ise eski 'suruyor' (sonsuz yoklama yok); iptal → yeni istek yok", async () => {
-  const a = kuyrukSunucu(1, { ozel2: (yol, g, st, oku) => yol === S.YOL.is && oku >= 1 ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "llm_busy", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+test("vpux35a SR: sunucu kesilen işi zaman arızasıyla kapatırsa 'ariza' (hak satırı yok); 10 dk yoklamadan sonra hâlâ 'yonetmen'de ise eski 'suruyor' (sonsuz yoklama yok); iptal → yeni istek yok", async () => {
+  const a = kuyrukSunucu(1, { ozel2: (yol, g, st, oku) => yol === S.YOL.is && oku >= 1 ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "zaman", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
   const k1 = kur({ f: a.f, simdi: () => 1 });
-  await assert.rejects(k1.s.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "ariza" && e.is_id === IS);
+  await assert.rejects(k1.s.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "ariza" && e.is_id === IS && !("deneme_hak" in e.ek));
   const b = kuyrukSunucu(1e9);
   const k2 = kur({ f: b.f, simdi: () => 1 });
   await assert.rejects(k2.s.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "suruyor" && e.is_id === IS);
@@ -1644,6 +1644,40 @@ test("vpux35a SR: sunucu kesilen işi arızayla kapatırsa 'ariza'; 10 dk yoklam
   s3 = k3.s;
   await assert.rejects(s3.baslat({ istem: "B2B satışta takip hataları" }), e => e.kod === "iptal");
   assert.equal(c.st.istekler.filter(i => i.yol === S.YOL.is).length, 1);
+});
+
+test("vpux35a inceleme 1: kuyrukta yönetmen LLM hatasıyla biterse hata NDJSON yolundakiyle aynı (kod + HTTP, iş kimliği ve hak yok), kayıt düşer; durum().kuyruk; devamda projesiz LLM arızasında hak satırı yok", async () => {
+  const ndjsonHata = {};
+  for (const [kod, http] of [["llm_busy", 503], ["refused", 422], ["llm_timeout", 503], ["llm_fail", 502]]) {
+    // eski yol: NDJSON hata satırı
+    const n = sunucu({ ozel: yol => yol === S.YOL.yonet ? ndj({ t: "bekle", kar: 0 }, { t: "hata", durum: http, ok: false, error: kod, charged: false }) : null });
+    const kn = kur({ f: n.f });
+    let eski = null;
+    await kn.s.baslat({ istem: "B2B satışta takip hataları" }).catch(e => { eski = e; });
+    ndjsonHata[kod] = eski;
+    // kuyruk yolu
+    const depo = depoYap();
+    let durumAni = null;
+    const q = kuyrukSunucu(1, { ozel2: (yol, g, st, oku) => yol === S.YOL.is && oku >= 1 ? js({ ok: true, is_id: IS, durum: "ariza", ariza: kod, tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+    let k;
+    const f = async (u, i) => { if (u.endsWith(S.YOL.is) && k && !durumAni) durumAni = k.s.durum(); return q.f(u, i); };
+    k = kur({ f, depo, simdi: () => 1 });
+    let yeni = null;
+    await k.s.baslat({ istem: "B2B satışta takip hataları" }).catch(e => { yeni = e; });
+    assert.ok(yeni && yeni.name === "ProHata", kod);
+    assert.deepEqual([yeni.kod, yeni.http, yeni.is_id, yeni.metin, yeni.ek], [eski.kod, eski.http, eski.is_id, eski.metin, eski.ek], kod + " NDJSON ile aynı");
+    assert.equal(yeni.kod, kod);
+    assert.equal(yeni.http, http);
+    assert.equal(yeni.is_id, null, "iş kimliği yok: 'Kaldığı yerden dene' çıkmaz");
+    assert.equal(depo.getItem(S.DEPO_ANAHTAR) === null || JSON.parse(depo.getItem(S.DEPO_ANAHTAR)).length === 0, true, kod + " kayıt düştü");
+    assert.equal(durumAni.kuyruk, true);
+    assert.equal(durumAni.adim, "yonet");
+  }
+  // kuyruk dışı (devam): projesiz LLM arızası genel 'ariza' kalır, hak satırı yok (deneme hakkı hiç doğmadı)
+  const d = sunucu({ ozel: yol => yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "llm_busy", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 }) : null });
+  const k2 = kur({ f: d.f, depo: depoIs() });
+  await assert.rejects(k2.s.devam(), e => e.kod === "ariza" && e.is_id === IS && !("deneme_hak" in e.ek));
+  assert.equal(k2.s.durum().kuyruk, false);
 });
 
 test("vpux35a SR: kuyrukta gelmeyen yanıt (eski sunucu / bayrak kapalı) bugünkü NDJSON akışı; devam() kuyruk bayrağını taşımaz (25 sn bekleme)", async () => {

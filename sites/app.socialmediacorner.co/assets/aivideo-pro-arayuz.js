@@ -135,7 +135,10 @@
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri).
    vpux34 (?v=p59; YOL vpux34-3/6): kapatma uyarısı "bu tarayıcıda / 24 saat" demez (süren iş Projeler'de her cihazdan görünür): "…Viral Pro’yu
    açınca Projeler’den kaldığı yerden sürer." Projeler'den açılan süren iş (plan/sahne/kalite turları) devam akışıyla sürer (PJ devam kancası
-   → devamEt(is_id)); hak metinleri değişmez. */
+   → devamEt(is_id)); hak metinleri değişmez.
+   vpux35a inceleme 2 (?v=p60): plan kuyrukta yazılırken (surucu.durum().kuyruk, adım 'yonet') "İptal et" onayı işin durduğunu söylemez:
+   "Beklemeyi bırakıyor musun?" — plan sunucuda sürer, bitince Projeler'de durur, o sürede yeni Pro video başlamaz (tek açık iş kilidi);
+   tehlike tonu yok, onaydan sonraki bilgi satırı da buna göre. Kuyruk dışında metinler ve ton aynen. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -192,6 +195,8 @@
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
       kapatUyari: 'Sekmeyi kapatırsan iş duraklar; Viral Pro’yu açınca Projeler’den kaldığı yerden sürer.',
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
+      iptalSoruArka: 'Beklemeyi bırakıyor musun?', iptalMetinArka: 'Plan sunucuda yazılmaya devam eder ve bitince Projeler’de durur; oradan kaldığı yerden sürdürebilirsin. Plan bitene kadar yeni Pro video başlatamazsın.',
+      iptalTamamArka: 'Beklemeyi bırak', iptalNotArka: 'Plan arka planda yazılıyor; bitince Projeler’de bulursun.',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
       planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planDaha1: '+1 sahne daha', planSahneNo: 'Sahne {i}',
       planHazir: 'Plan hazır: {b}, {n} sahne.', planDegistir: 'Planı değiştir', oncekiPlan: 'Önceki plan: {ad} · {b}',
@@ -318,6 +323,8 @@
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
       kapatUyari: 'Closing the tab pauses the job; reopen Viral Pro and pick it up from Projects where it left off.',
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
+      iptalSoruArka: 'Stop waiting here?', iptalMetinArka: 'The plan keeps being written on our server and lands in Projects when it’s done; you can pick it up from there. You can’t start a new Pro video until the plan is finished.',
+      iptalTamamArka: 'Stop waiting', iptalNotArka: 'The plan is being written in the background; you’ll find it in Projects when it’s done.',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
       planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planDaha1: '+1 more scene', planSahneNo: 'Scene {i}',
       planHazir: 'Plan ready: {b}, {n} scenes.', planDegistir: 'Change plan', oncekiPlan: 'Previous plan: {ad} · {b}',
@@ -1275,15 +1282,22 @@
     /* vpux28: iptal onayı tek yerde: "İptal et" ve "Planı değiştir" aynı soruyu (metin, tehlike tonu aynı) sorar; onayda iş bu koşuysa
        sürücü durur ve sonra() ekranı kurar (form). Kit diyalog kapanırken odağı açılıştaki öğeye geri verir; o öğe artık .sr başlıksa (ya
        da odak düştüyse) bir tur sonra G.odak'a alınır — onayDialog'un kendi denetiminden sonra çalışır. Kit yoksa sormadan (eski davranış). */
+    /* vpux35a inceleme 2: plan kuyrukta yazılıyorsa (sunucu yönetmeni tarayıcıdan bağımsız sürdürür) iptal planı durdurmaz: onay bunu
+       söyler (tehlike tonu yok), onayda yalnız bu sayfadaki bekleme biter; plan bitince Projeler'de durur. sonra(arka) metni seçer */
+    function arkaPlan() {
+      try { const s = surucu.durum(); return !!(s && s.kuyruk === true && s.adim === 'yonet'); } catch (e) { return false; }
+    }
     function iptalSor(no, dg, sonra) {
+      const arka = arkaPlan();
       const yap = () => {
         if (!aktif || no !== kosu) return;
-        aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; sonra(); odakla();
+        aktif = false; kosu++; surucu.iptal(); bas.textContent = M.baslik; sonra(arka); odakla();
         w.setTimeout(() => { const a = d.activeElement; if (G.odak && (!a || a === d.body || a === bas || !a.isConnected)) odakla(); }, 0);
       };
       const O = w.ckOdak, ck = w.ck;
       if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') { yap(); return; }
-      O.onayDialog({ baslik: M.iptalSoru, metin: M.iptalMetin, tamam: M.iptalTamam, iptal: M.iptalVazgec, tehlike: true, donus: [dg, '#avp-panel .avp-aciklama', bas] })
+      O.onayDialog({ baslik: arka ? M.iptalSoruArka : M.iptalSoru, metin: arka ? M.iptalMetinArka : M.iptalMetin, tamam: arka ? M.iptalTamamArka : M.iptalTamam,
+        iptal: M.iptalVazgec, tehlike: !arka, donus: [dg, '#avp-panel .avp-aciklama', bas] })
         .then(ok => { if (ok) yap(); }, () => {});
     }
     function bekle(baslik) {
@@ -1343,7 +1357,7 @@
       else { sure(); if (typeof w.setInterval === 'function') G.sayac = w.setInterval(sure, 1000); }
       const ey = el('div', 'av-eylem');
       const no = kosu;
-      const ib = dugme(M.iptal, 'btn-cizgi', () => iptalSor(no, ib, () => form({ tur: 'bilgi', baslik: M.iptalNot })));
+      const ib = dugme(M.iptal, 'btn-cizgi', () => iptalSor(no, ib, arka => form({ tur: 'bilgi', baslik: arka ? M.iptalNotArka : M.iptalNot })));
       ey.appendChild(ib);
       sag.appendChild(ey);
       izg.appendChild(sag); izg.appendChild(pk); b.appendChild(izg);

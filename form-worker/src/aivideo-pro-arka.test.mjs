@@ -65,10 +65,12 @@ test("vpux35a kapı: pro.arka '' = yalnız yönetim, '3,7' = liste + yönetim, '
   const W = read("../wrangler.toml");
   const m = W.match(/^AIVIDEO_F18\s*=\s*'([^']*)'/m);
   const f18 = JSON.parse(m[1]);
-  assert.deepEqual(f18.pro, { arka: "" });
+  // inceleme 5: ilk yayında arka kapalı (false); dene mesajı geçince "" (yalnız yönetim) yapılır
+  assert.deepEqual(f18.pro, { arka: false });
   assert.equal(f18.viral, "", "Viral bayrağı korunur");
   assert.equal(String(proAyar({ AIVIDEO_F18: m[1] }).acik ?? ""), "", "Pro yine yalnız yönetim");
-  assert.equal(proAyar({ AIVIDEO_F18: m[1] }).arka, "");
+  assert.equal(proAyar({ AIVIDEO_F18: m[1] }).arka, false);
+  assert.equal(await arkaAcik(c, proAyar({ AIVIDEO_F18: m[1] }), 2), false, "canlı değerle yönetimde de kapalı");
 });
 
 test("vpux35a wrangler: kuyruk smc-avpro üretici AVPRO_Q + tüketici (batch 1, timeout 1, retries 3, concurrency 4); index.js queue → proArkaKuyruk", async () => {
@@ -266,7 +268,8 @@ test("vpux35a bayat kilit: önceki teslim yarıda öldü (adım kilidi > 300 sn,
   assert.equal(s.ist.length, 1);
   assert.equal(isOku(db, m.is_id).durum, "sahne");
   const rz = db.prepare("SELECT adim, bitti, musd FROM aivideo_pro_rezerv ORDER BY id").all().map(x => ({ ...x }));
-  assert.deepEqual(rz, [{ adim: 0, bitti: 1, musd: 0 }, { adim: 1, bitti: 1, musd: m.rez.musd }]);
+  // inceleme 4: ek pay kilitten önce alınır; eski sahip tazeyken (ikinci teslim) alınan ek pay 0 ile kapandı (havuzda yer tutmaz)
+  assert.deepEqual(rz, [{ adim: 0, bitti: 1, musd: 0 }, { adim: 1, bitti: 1, musd: 0 }, { adim: 1, bitti: 1, musd: m.rez.musd }]);
 });
 
 test("vpux35a kilit tutulamıyor: rezerv kapanmış (beklenmedik hata sonrası) → LLM yok; bayat yol işi zaman arızası + iade ile tek kez kapatır; başka işin taze kilidi varken kapatmaz", async () => {
@@ -303,6 +306,11 @@ test("vpux35a tüketici kapı ve arıza: Pro kapandıysa LLM yok (atla kapi); LL
   db.prepare("UPDATE aivideo_pro_is SET kullanici = 1 WHERE is_id = ?").run(m.is_id);
   assert.deepEqual(await ARKA.proArkaAdim(ENVK(db, { AIVIDEO_ENABLED: "", AIVIDEO_F18: F18({ acik: "1", arka: "1" }) }), m, { fetch: HATA_YOK }), { sonuc: "atla", neden: "kapi" });
   db.prepare("UPDATE aivideo_pro_is SET kullanici = 2 WHERE is_id = ?").run(m.is_id);
+  // inceleme 4: hiç teslim başlamadan çıkıldı → açık rezerv 0 ile kapandı (kilit ve havuz payı boşa tutulmaz); adım satırı yok
+  assert.deepEqual({ ...db.prepare("SELECT bitti, musd FROM aivideo_pro_rezerv WHERE id = ?").get(m.rez.id) }, { bitti: 1, musd: 0 });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_adim").get().n, 0);
+  // sürdürmek için rezerv yeniden açılır (Pro yeniden açıldı senaryosu)
+  db.prepare("UPDATE aivideo_pro_rezerv SET bitti = 0, musd = ? WHERE id = ?").run(m.rez.musd, m.rez.id);
   const s = sirali([{ status: 500 }]);
   const r = await ARKA.proArkaAdim(ENVK(db), m, { fetch: s.f });
   assert.equal(r.durum, 503);
@@ -402,4 +410,63 @@ test("vpux35a kuyruk sarmalayıcısı: beklenmedik hata → retry 310 (adım kil
   const { k, b } = batch({ v: 1, adim: "yonet", is_id: "a".repeat(32), rez: { id: 1, musd: 1 } }, "bozuk", null, { adim: "yonet", is_id: "zz" });
   await ARKA.proArkaKuyruk(b, bozukEnv, {});
   assert.deepEqual(k, [["retry", 0, 310], ["ack", 1], ["ack", 2], ["ack", 3]]);
+});
+
+// ---------------------------------------------------------------- inceleme 3 ve 4 ----------------------------------------------------------------
+test("vpux35a inceleme 3: send hata verdi ama mesaj kuyruğa girdi → tek yönetmen çağrısı: tüketici önce aldıysa HTTP 202 kuyrukta (LLM 0); HTTP önce aldıysa tüketici sürüyor görür, sonra bırakır", async () => {
+  // (a) tüketici send sırasında koşar (mesaj girdi), send yine de fırlatır
+  const db = freshDb(), s = sirali([akis()]);
+  const q = { mesajlar: [], send: async m => { q.mesajlar.push(m); await ARKA.proArkaAdim(ENVK(db), JSON.parse(JSON.stringify(m)), { fetch: s.f }); throw new Error("Queue send timed out"); } };
+  const r = await call(db, { ...GOVDE, akis: true, arka: 1 }, { f: HATA_YOK, path: "/gen/aivideo/pro/yonet", env: { AIVIDEO_F18: ARKA_F18, AVPRO_Q: q } });
+  assert.equal(r.status, 202);
+  assert.equal(r.body.kuyrukta, true);
+  assert.equal(s.ist.length, 1, "yalnız tüketici çağırdı");
+  assert.equal(isOku(db, r.body.is_id).durum, "sahne");
+  assert.equal(kullanim(db, "avpro_yonet").length, 1, "tek ölçüm (tek ücret)");
+  // (b) mesaj girdi, tüketici HTTP yedeği LLM'deyken gelir
+  const db2 = freshDb(), q2 = { mesajlar: [], send: async m => { q2.mesajlar.push(JSON.parse(JSON.stringify(m))); throw new Error("Queue send timed out"); } };
+  let ara;
+  const s2 = sirali([akis()], async () => { ara = await ARKA.proArkaAdim(ENVK(db2), q2.mesajlar[0], { fetch: HATA_YOK }); });
+  const r2 = await call(db2, { ...GOVDE, arka: 1 }, { f: s2.f, path: "/gen/aivideo/pro/yonet", env: { AIVIDEO_F18: ARKA_F18, AVPRO_Q: q2 } });
+  assert.equal(r2.status, 200);
+  assert.equal(r2.body.proje.bicim, "ikili_sec");
+  assert.deepEqual(ara, { tekrar: 310 }, "HTTP sürerken tüketici yeniden dener");
+  const ad = db2.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 0 AND adim = 'yonet'").get(r2.body.is_id);
+  assert.deepEqual(JSON.parse(ad.sonuc), { durum: 200 }, "HTTP yedeği sonucu yazdı");
+  assert.deepEqual(await ARKA.proArkaAdim(ENVK(db2), q2.mesajlar[0], { fetch: HATA_YOK }), { sonuc: "atla", neden: "durum" });
+  assert.equal(s2.ist.length, 1, "toplam LLM 1");
+  assert.equal(kullanim(db2, "avpro_yonet").length, 1);
+});
+
+test("vpux35a inceleme 4: LLM'siz erken çıkışta açık rezerv kapanır — girdi bozuk (0), iş kuyrukta beklerken bayat kapandı (0), kapanmış rezervin ölçüsü ezilmez; devralmada havuz dolu → ana rezervin kilidi tazelenmez", async () => {
+  const yeni = async () => { const db = freshDb(), q = kuyruk(); await call(db, { ...GOVDE, arka: 1 }, { f: HATA_YOK, path: "/gen/aivideo/pro/yonet", env: { AIVIDEO_F18: ARKA_F18, AVPRO_Q: q } }); return { db, m: q.mesajlar[0] }; };
+  const rez = (db, id) => ({ ...db.prepare("SELECT bitti, musd, bas FROM aivideo_pro_rezerv WHERE id = ?").get(id) });
+  // girdi bozuk
+  { const { db, m } = await yeni();
+    db.prepare("UPDATE aivideo_pro_is SET girdi = '{' WHERE is_id = ?").run(m.is_id);
+    assert.deepEqual(await ARKA.proArkaAdim(ENVK(db), m, { fetch: HATA_YOK }), { sonuc: "atla", neden: "girdi" });
+    assert.equal(rez(db, m.rez.id).bitti, 1); assert.equal(rez(db, m.rez.id).musd, 0);
+    // kilit serbest: aynı kullanıcı yeni Pro video başlatabilir (pro_mesgul yok)
+    const r = await call(db, { ...GOVDE, arka: 1 }, { f: HATA_YOK, path: "/gen/aivideo/pro/yonet", env: { AIVIDEO_F18: ARKA_F18, AVPRO_Q: kuyruk() } });
+    assert.equal(r.status, 202); }
+  // iş kuyrukta beklerken bayat yoldan kapandı (hiç teslim başlamadı)
+  { const { db, m } = await yeni();
+    db.prepare("UPDATE aivideo_pro_is SET durum = 'ariza', ariza = 'zaman' WHERE is_id = ?").run(m.is_id);
+    assert.deepEqual(await ARKA.proArkaAdim(ENVK(db), m, { fetch: HATA_YOK }), { sonuc: "atla", neden: "durum" });
+    assert.deepEqual([rez(db, m.rez.id).bitti, rez(db, m.rez.id).musd], [1, 0]); }
+  // kapanmış rezerv (yonetKos ölçtü): ikinci teslim ölçüyü ezmez
+  { const { db, m } = await yeni();
+    await ARKA.proArkaAdim(ENVK(db), m, { fetch: sirali([akis()]).f });
+    db.prepare("UPDATE aivideo_pro_rezerv SET musd = 77 WHERE id = ?").run(m.rez.id);
+    assert.deepEqual(await ARKA.proArkaAdim(ENVK(db), m, { fetch: HATA_YOK }), { sonuc: "atla", neden: "durum" });
+    assert.equal(rez(db, m.rez.id).musd, 77); }
+  // devralma + havuz dolu: ana rezervin bas'ı eski kalır (kilit bayat, iş hemen bayat yoldan kapanabilir), tahmini sayılır
+  { const { db, m } = await yeni(), T0 = Date.now();
+    db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, 'yonet', NULL, 0, ?)").run(m.is_id, T0 - 400000);
+    db.prepare("UPDATE aivideo_pro_rezerv SET bas = ? WHERE id = ?").run(T0 - 400000, m.rez.id);
+    db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(T0 - 400000, m.is_id);
+    assert.deepEqual(await ARKA.proArkaAdim(ENVK(db, { AIVIDEO_F18: F18({ acik: "", arka: "", havuz: 0.0001 }) }), m, { fetch: HATA_YOK, now: T0 }), { sonuc: "atla", neden: "tavan" });
+    assert.deepEqual(rez(db, m.rez.id), { bitti: 0, musd: m.rez.musd, bas: T0 - 400000 });
+    const g = await call(db, { is_id: m.is_id }, { env: { AIVIDEO_F18: ARKA_F18 } });
+    assert.equal(g.body.durum, "ariza", "bayat yol hemen kapatır (zaman + iade)"); }
 });

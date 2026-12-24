@@ -41,7 +41,9 @@
    { is_id, kuyrukta: true } olur: iş kaydedilir, 'yonet' adımı sürer ve /pro/is yoklanır — sayfa görünürken 3 sn'de bir, gizliyken 15 sn'de
    bir (3 sn'lik uykularla: sekmeye dönünce en geç 3 sn'de okunur). Bekleme cümleleri aynı (MESAJ, 90 sn kuralı). Plan kartı yeni koşu gibi
    kurulur (devam: false). Üst sınır 10 dk (sonra eski 'suruyor'); sunucu kesilen işi zaman aşımı arızasıyla kapatır. kuyrukta gelmezse
-   (eski sunucu, bayrak kapalı, kuyruk hatası) bugünkü akış. */
+   (eski sunucu, bayrak kapalı, kuyruk hatası) bugünkü akış.
+   vpux35a inceleme (?v=p34): kuyrukta yönetmen LLM hatasıyla biterse (llm_busy/refused/llm_timeout/llm_fail) hata NDJSON yolundakinin
+   aynısı (genel arıza değil); projesiz bu arızalarda hak satırı yok; durum() kuyruk bayrağını verir (iptal onayı). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -67,6 +69,8 @@
   /* vpux35a: kuyruktaki yönetmen işinin yoklaması — görünürken 3 sn, gizliyken 15 sn (3 sn'lik uykularla; görünür olunca hemen); toplam
      bekleme üst sınırı vpux34 yönetmen beklemesiyle aynı (10 dk) */
   const KUYRUK_MS = 3000, KUYRUK_GIZLI_MS = 15000, KUYRUK_UST_MS = YONET_BEKLE_UST * 25 * 1000;
+  /* vpux35a inceleme 1: yönetmenin LLM hata kodları → HTTP durumu (sunucu LLM_HATA ile eş; NDJSON hata satırındaki durum) */
+  const LLM_ARIZA = Object.freeze({ llm_busy: 503, refused: 422, llm_timeout: 503, llm_fail: 502 });
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
     imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa', geri: '/gen/aivideo/pro/geri',
@@ -773,9 +777,17 @@
           const r = sonucKur(is_id, d, D.dntKod);
           return sonYap(is_id, durum, r.proje, r.sahneler, r);
         }
-        /* vpux34 inceleme 6: plan aşamasında zaman aşımıyla kapanan (projesiz) işte deneme hakkı hiç doğmadı → hak satırı yok */
+        /* vpux34 inceleme 6: plan aşamasında zaman aşımıyla kapanan (projesiz) işte deneme hakkı hiç doğmadı → hak satırı yok.
+           vpux35a inceleme 1: yönetmen LLM hatasıyla da (projesiz) aynı. Kuyrukta başlatılan koşuda bu hata NDJSON yolundaki hatanın
+           aynısı olur (kod, HTTP, çare: meşgulde Yeniden başlat, retde İstemi düzenle; iş kimliği ve hak yok) ve kayıt düşer */
         if (durum === 'ariza') {
-          const hakYok = d.ariza === 'zaman' && (d.proje === null || d.proje === undefined);
+          const projesiz = d.proje === null || d.proje === undefined;
+          if (D.kuyruk && projesiz && LLM_ARIZA[d.ariza]) {
+            depoSil(is_id);
+            D.is_id = null;   // NDJSON yolunda da hata anında iş kimliği yok (calistir eklemez)
+            throw ProHata(d.ariza, LLM_ARIZA[d.ariza], { ok: false, error: d.ariza, charged: false }, en);
+          }
+          const hakYok = projesiz && (d.ariza === 'zaman' || !!LLM_ARIZA[d.ariza]);
           throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, hakYok ? { is_id } : { is_id, deneme_hak: d.deneme_hak }, en);
         }
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
@@ -967,8 +979,9 @@
         return { is_id: id, silindi: true };
       },
       durum() {
+        /* vpux35a inceleme 2: kuyruk = bu koşunun yönetmeni sunucuda kuyrukta (iptal planı durdurmaz; arayüz onay metnini buna göre seçer) */
         return { calisiyor: D.calisiyor, adim: D.adim, tur: D.tur, tur_max: D.tur_max, is_id: D.is_id, sahne_i: D.sahneI,
-          sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null };
+          sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null, kuyruk: D.kuyruk };
       },
     });
   }
