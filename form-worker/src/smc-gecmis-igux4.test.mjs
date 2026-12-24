@@ -126,7 +126,7 @@ test("igux4 #1 CSS: başlık bağlantısının ::after'ı satırı kaplar; öniz
 /* ---------- 2) görünür en çok 2 kontrol, Diğer menüsü ---------- */
 for (const dil of ["tr", "en"]) {
   const L = dil === "en"
-    ? { kop: "Copy", ac: "Open in Studio", pl: "Schedule in Publishing queue", vc: "Turn into video", bz: "Create something similar", ak: "Copy caption", sil: "Delete", dg: "More actions: " }
+    ? { kop: "Copy", ac: "Open in Studio", pl: "Schedule in publishing queue", vc: "Turn into video", bz: "Create something similar", ak: "Copy caption", sil: "Delete", dg: "More actions: " }
     : { kop: "Kopyala", ac: "Stüdyo’da aç", pl: "Yayın kuyruğunda planla", vc: "Videoya çevir", bz: "Benzerini üret", ak: "Açıklamayı kopyala", sil: "Sil", dg: "Diğer işlemler: " };
   test(`igux4 #2 ${dil}: satırda görünür kontrol Kopyala + Diğer; menü sırası aç · planla · çevir · benzeri · açıklama | Sil`, () => {
     const r = ciz({ dil });
@@ -173,7 +173,7 @@ test("igux4 #2: Planla ve Videoya çevir kuralları aynen (plan/hak yoksa li giz
   assert.equal(vc.getAttribute("href"), "/ai-video?kaynak=d:8"); assert.ok(vc.parentNode.hasAttribute("data-avpt"), "hak-cip [data-avpt] li'yi yönetir"); assert.equal(vc.parentNode.hidden, true);
   r = ciz({ dil: "en" });
   const e = satirBul(r, "8");
-  assert.equal(e.ogeler.find((o) => o.textContent === "Schedule in Publishing queue").getAttribute("href"), "/en/publishing-queue?draft=8");
+  assert.equal(e.ogeler.find((o) => o.textContent === "Schedule in publishing queue").getAttribute("href"), "/en/publishing-queue?draft=8");
   assert.equal(e.ogeler.find((o) => o.textContent === "Turn into video").getAttribute("href"), "/en/ai-video?source=d:8");
   r = ciz({ ornek: true });
   assert.ok(!satirBul(r, "8").ogeler.some((o) => o.textContent === "Videoya çevir"), "ÖRNEK modunda Videoya çevir çizilmez (eski kural)");
@@ -290,16 +290,73 @@ test("igux4: menü aşağıda sığmıyorsa ve yukarıda daha çok yer varsa yuk
   assert.ok(kes(HESAP, "function digerBagla(").includes("C.baslat(kok)") && kes(HESAP, "function gecmisCiz(").includes("digerBagla(kap);"), "kit bağlaması çizimden sonra, yön dinleyicisi kitinkinden sonra");
 });
 
+/* ---------- inceleme bulguları ---------- */
+/* inceleme 1: ust-hesap.js Esc zinciri (yakalama aşaması) son kaydı önce kapatır; menü açılınca kaydolmazsa önce açılmış Tamamını göster
+   kapanır, menü açık kalırdı. Sahte zincir ust-hesap.js döngüsünü izler: sondan başa ilk açık olan kapanır */
+test("igux4 inceleme 1: açılan Diğer menüsü Esc zincirine kaydolur; Tamamını göster açıkken Esc önce menüyü kapatır, metin açık kalır", () => {
+  const ACIK = [];
+  const aciklik = (tetik, panel, o) => { const k = { tetik, panel, ...o }; ACIK.push(k); return () => { const i = ACIK.indexOf(k); if (i >= 0) ACIK.splice(i, 1); }; };
+  const esc = () => { for (let i = ACIK.length - 1; i >= 0; i--) { const k = ACIK[i]; if (!k.acikMi()) continue; k.kapat(); E.odak = k.tetik; return k; } return null; };
+  const panel = new E("div"), d = { getElementById: (id) => (id === "kd-8-p" ? panel : null) };
+  const yap = new Function("d", "window", "var digerKayit=null;\n" + kes(HESAP, "function digerEsc(") + "\nreturn digerEsc;");
+  const digerEsc = yap(d, { ckOdak: { aciklik } });
+  /* Tamamını göster açık (ckOdak.aciklik kaydı gecmisCiz’deki gibi) */
+  let metinAcik = true; const tb = new E("button");
+  aciklik(tb, null, { kapat: () => { metinAcik = false; }, acikMi: () => metinAcik });
+  /* kit düğmesi: tıklama aria-expanded’i çevirir, sonra bizim dinleyicimiz (digerBagla sırası) */
+  const b = new E("button"); b.isConnected = true; b.setAttribute("aria-controls", "kd-8-p"); b.setAttribute("aria-expanded", "false");
+  b.click = () => { b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") === "true" ? "false" : "true"); digerEsc(b); };
+  b.click();
+  assert.equal(ACIK.length, 2, "menü zincirde");
+  assert.equal(ACIK[1].panel, panel);
+  const k = esc();
+  assert.equal(k.tetik, b, "ilk Esc menüyü kapatır");
+  assert.equal(b.getAttribute("aria-expanded"), "false");
+  assert.equal(metinAcik, true, "Tamamını göster açık kalır");
+  assert.equal(E.odak, b, "odak Diğer tetiğinde");
+  assert.equal(ACIK.length, 1, "kapanınca kayıt silinir");
+  assert.equal(esc().tetik, tb, "ikinci Esc metni kısaltır");
+  assert.equal(metinAcik, false);
+  /* yeni açılışta tek kayıt; kopan düğme (yeniden çizim) açık sayılmaz */
+  b.click(); const b2 = new E("button"); b2.isConnected = true; b2.setAttribute("aria-controls", "kd-8-p"); b2.setAttribute("aria-expanded", "true"); digerEsc(b2);
+  assert.equal(ACIK.filter((x) => x.tetik === b || x.tetik === b2).length, 1, "aynı anda tek menü kaydı");
+  b2.isConnected = false; assert.equal(ACIK[ACIK.length - 1].acikMi(), false, "kopan düğme kapalı sayılır");
+  /* ckOdak yoksa sessizce geçer */
+  assert.doesNotThrow(() => yap(d, {})(b));
+  assert.ok(kes(HESAP, "function digerBagla(").includes("digerYon(b);digerEsc(b)"), "kaydı kit düğmeyi çevirdikten sonra yapar");
+});
+test("igux4 inceleme 2: ayracın üstünde görünür öğe yoksa ayraç çizilmez (CSS; planlaYaz/hak-cip sonradan açınca geri gelir)", () => {
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger,.avp-diger) .ck-acilir__liste:not(:has(>li:not([hidden])))+.ck-acilir__ayrac{display:none}'));
+  /* ücretsiz plan + hak yok + açılamayan tür: üst listede yalnız gizli li, ayraç DOM’da (CSS gizler), Sil görünür */
+  const s = satirBul(ciz({ plan: "free", avpt: false }), "1");
+  assert.deepEqual(s.metin, ["Sil"]);
+  const ilk = s.panel.children[0];
+  assert.equal(ilk.className, "ck-acilir__liste");
+  assert.ok(ilk.children.length > 0 && ilk.children.every((li) => li.hidden), "üst listede yalnız gizli öğeler");
+  assert.equal(s.panel.children[1].className, "ck-acilir__ayrac");
+});
+test("igux4 inceleme 5: satır vurgusu yalnız başlığı bağlantı olan (tıklanan) satırda", () => {
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .kayit:has(.kayit-bag):hover{background:var(--yuzey-2)}'));
+  assert.ok(!CSS.includes('body[data-sayfa="gecmis"] .st-icerik .kayit:hover{background'), "eski koşulsuz vurgu kalktı");
+});
+test("igux4 inceleme 4/7: EN cümle içi küçük harf; kullanılmayan eski eylem anahtarları sözlükte yok", () => {
+  assert.equal(EN["Yayın kuyruğunda planla"], "Schedule in publishing queue");
+  for (const k of ["Planla", "Planla: {k}", "Sil: {k}", "Videoya çevir: {k}"]) {
+    assert.ok(!Object.prototype.hasOwnProperty.call(EN, k), k);
+    assert.ok(!HESAP.includes("'" + k + "'"), "kodda kullanılmıyor: " + k);
+  }
+});
+
 /* ---------- dil, kapsam, ?v ---------- */
 test("igux4: yeni dizeler EN sözlükte; Viral bayrağı, kilitliMi, fiyat/ödeme metni yeni fonksiyonlarda yok", () => {
-  for (const [k, v] of [["Diğer işlemler: {k}", "More actions: {k}"], ["Yayın kuyruğunda planla", "Schedule in Publishing queue"], ["Benzerini üret", "Create something similar"], ["Açıklamayı kopyala", "Copy caption"], ["Açıklama kopyalandı.", "Caption copied."]]) assert.equal(EN[k], v, k);
+  for (const [k, v] of [["Diğer işlemler: {k}", "More actions: {k}"], ["Yayın kuyruğunda planla", "Schedule in publishing queue"], ["Benzerini üret", "Create something similar"], ["Açıklamayı kopyala", "Copy caption"], ["Açıklama kopyalandı.", "Caption copied."]]) assert.equal(EN[k], v, k);
   const js = F("aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "digerYon");
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|innerHTML|insertAdjacentHTML|style\.|\.style/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux4 ?v ${d}: smc-hesap.js f63, smc-hesap.css f44`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f63" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f44">'));
+  test(`igux4 ?v ${d}: smc-hesap.js f64, smc-hesap.css f45`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f64" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f45">'));
     assert.ok(H.includes('<script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>'), "kit 1.3.1 (data-ck-acilir-liste)");
   });
 }

@@ -53,12 +53,9 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Kod: {k}":"Code: {k}",
 "Kopyala":"Copy",
 "Kopyala: {k}":"Copy: {k}",
-"Planla":"Schedule",
-"Planla: {k}":"Schedule: {k}",
 "Videoya çevir":"Turn into video",
-"Videoya çevir: {k}":"Turn into video: {k}",
 "Kopyalanamadı. Metni seçip elle kopyala.":"Couldn’t copy. Select the text and copy it manually.",
-"Kopyalandı.":"Copied.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in Publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption",
+"Kopyalandı.":"Copied.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption",
 "Kurumsal":"Corporate",
 "Kısalt":"Show less",
 "Net ve kısa":"Short and clear",
@@ -67,7 +64,6 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Sektör":"Sector",
 "Seçilmedi":"Not chosen",
 "Sil":"Delete",
-"Sil: {k}":"Delete: {k}",
 "Siliniyor…":"Deleting…",
 "Son güncelleme: {t}":"Last updated: {t}",
 "Bağlanma tarihi: {t}":"Connected on: {t}",
@@ -847,9 +843,17 @@ function digerMenu(x,konu,tid,sh,durumP){
   if(ul.children.length){m.p.appendChild(ul);m.p.appendChild(el('hr','ck-acilir__ayrac'))}
   var u2=el('ul','ck-acilir__liste');digerOge(u2,'button','Sil',{'data-sil':String(x.id)},function(){silAc(x)},'ck-acilir__oge--tehlike');m.p.appendChild(u2);
   return m.k}
-/* kit bağlaması (ck.baslat) yeni satırlar çizildikten sonra; yön dinleyicisi kitinkinden SONRA eklenir (panel açılmış ve ölçülebilir olur) */
+/* kit bağlaması (ck.baslat) yeni satırlar çizildikten sonra; yön dinleyicisi kitinkinden SONRA eklenir (panel açılmış ve ölçülebilir olur).
+   igux4 inceleme 1: açılan menü ckOdak.aciklik Esc zincirine de kaydolur. Zincir (ust-hesap.js) Esc’i yakalama aşamasında alır; kayıt olmazsa
+   önce açılmış bir açıklık (Tamamını göster, hak balonu) kapanır, menü açık kalırdı. Son kayıt önce kapanır, odak tetiğe döner. Kit aynı anda
+   tek panel açık tutar: tek kayıt yeter, yeni açılışta eskisi silinir (yeniden çizimde kopan düğmeler zincirde birikmez) */
+var digerKayit=null;
+function digerEsc(b){var O=window.ckOdak;if(digerKayit){digerKayit();digerKayit=null}
+  if(b.getAttribute('aria-expanded')!=='true'||!O||typeof O.aciklik!=='function')return;
+  var p=d.getElementById(b.getAttribute('aria-controls'));
+  digerKayit=O.aciklik(b,p,{kapat:function(){if(b.getAttribute('aria-expanded')==='true')b.click()},acikMi:function(){return b.isConnected&&b.getAttribute('aria-expanded')==='true'}})}
 function digerBagla(kok){var C=window.ck;if(!kok||!C||typeof C.baslat!=='function')return;try{C.baslat(kok)}catch(e){return}
-  $$('.kayit-diger-ac,.avp-diger-ac',kok).forEach(function(b){if(b._yon)return;b._yon=1;b.addEventListener('click',function(){digerYon(b)})})}
+  $$('.kayit-diger-ac,.avp-diger-ac',kok).forEach(function(b){if(b._yon)return;b._yon=1;b.addEventListener('click',function(){digerYon(b);digerEsc(b)})})}
 /* panel aşağıda sığmıyorsa ve yukarıda daha çok yer varsa yukarı açılır (data-yon; VPP inceleme 2 kalıbı). Alt sınır pencerenin altı ya da
    ≤860 genişlikteki alt sekme çubuğu; üst sınır yapışkan üst çubuk ve masaüstünde yapışkan süzgeç */
 function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)return;k.removeAttribute('data-yon');if(b.getAttribute('aria-expanded')!=='true'||p.hidden)return;
