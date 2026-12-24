@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p37" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p38" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p26"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p27"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p13", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p29", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p14", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p30", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2352,8 +2352,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p26', VA = 'p29'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p37" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p27', VA = 'p30'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p38" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -2381,7 +2381,7 @@ test("vpux23 Y4/B2.1: denetim taslağında video kartı yok (önizleme, İndir, 
     assert.ok(["ck-uyari", "ck-uyari--uyari", "avp-uyari"].every(c => cocukSinif(k[0], c)), "kit uyarı tonu " + lang);
     assert.equal(k[0].attrs["data-kod"], "denetim");
     const g = sinifli(k[0], "ck-uyari__govde")[0];
-    assert.equal(g.attrs.role, "status", "eşzamansız sonuç: status " + lang);
+    assert.equal(bul(k[0], x => x.attrs.role).length, 0, "kutu rolsüz (inceleme 5): liste yalnız canlı bölgeden bir kez " + lang);
     assert.equal(sinifli(g, "ck-uyari__baslik")[0].textContent, M.dntBaslik);
     const li = bul(g, x => x.tag === "li").map(x => x.textContent);
     assert.deepEqual(li, [M.dnt_baglanti, M.dnt_karakter], "ilk 2 farklı cümle (etiket/kod aynı cümle) " + lang);
@@ -2414,7 +2414,10 @@ test("vpux23: hak yoksa birincil 'Biçimi değiştir' + hak bitti satırı; kod 
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
     for (const [ek, liste] of [[{ deneme_hak: 2, denetim_kodlari: undefined }, [M.dntGenel]], [{ deneme_hak: 0, denetim_kodlari: ["uydurma", "zzz"] }, [M.dntGenel]],
-      [{ deneme_hak: 0, denetim_kodlari: ["uydurma", "kapanis_cta", "sonraki_video_cta"] }, [M.dntGenel, M.dnt_kapanis]]]) {
+      [{ deneme_hak: 0, denetim_kodlari: ["uydurma", "kapanis_cta", "sonraki_video_cta"] }, [M.dnt_kapanis, M.dnt_sonraki]],
+      // inceleme 2: şema düzeyi kodlar (enum, renk) önce gelse de somut biçim nedenleri düşmez
+      [{ deneme_hak: 0, denetim_kodlari: ["enum", "renk", "kapak_baslik", "kapanis_cta"] }, [M.dnt_kapak_baslik, M.dnt_kapanis]],
+      [{ deneme_hak: 0, denetim_kodlari: ["enum", "renk", "kapak_baslik"] }, [M.dnt_kapak_baslik]]]) {
       const D = canliDom(lang);
       D.olay("son", DNT(ek));
       const k = sinifli(D.panel, "avp-dnt")[0];
@@ -2436,6 +2439,7 @@ test("vpux23 denetimMetinleri: her tablo kodu TR/EN dolu; aynı cümle bir kez; 
     assert.deepEqual(A.denetimMetinleri(["test_sure", "cevap_yok", "burc_isaret"], M), [M.dnt_test_sure, M.dnt_cevap]);
     assert.deepEqual(A.denetimMetinleri(null, M), [M.dntGenel]);
     assert.deepEqual(A.denetimMetinleri([7, "__proto__", "toString"], M), [M.dntGenel]);
+    assert.deepEqual(A.denetimMetinleri(["aralik", "bos", "baglanti", "surum", "uzun"], M), [M.dnt_baglanti, M.dnt_uzun], "genel cümle somut nedeni kapmaz");
   }
   // sunucunun biçim kuralı kodlarının hepsi tabloda (yeni biçim eklenince insan dili de eklenir)
   const sema = readFileSync(new URL("./aivideo-pro-sema.js", import.meta.url), "utf8");
@@ -2467,6 +2471,10 @@ test("vpux23: 'Biçimi değiştir' forma döner — istem ve son biçim korunur,
     assert.equal(bul(b, x => x.attrs.role).length, 0, "rolsüz " + lang);
     assert.equal(sinifli(b, "ck-uyari__baslik")[0].textContent, M.dntForm);
     assert.equal(sinifli(b, "ck-uyari__metin")[0].textContent, M.dntFormIstem);
+    // inceleme 3: kutu biçim seçiminin hemen üstünde (dar ekranda yapışkan eylem çubuğunun altında kalmaz), tek kutu
+    const bsK = sinifli(fm, "avp-bicim")[0];
+    assert.equal(fm.children.indexOf(b) + 1, fm.children.indexOf(bsK), "bilgi kutusu biçim seçiminden hemen önce " + lang);
+    assert.equal(sinifli(fm, "ck-uyari").length, 1, lang);
     await new Promise(r => setTimeout(r, 40));
     assert.equal(bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0].textContent, M.dntForm + ". " + M.dntFormIstem);
   }
@@ -2538,5 +2546,6 @@ test("vpux23 CSS (p26): ihlal listesi kit metin ölçüsünde girintili; kod sat
   assert.ok(b.includes(".avp-dnt-liste{margin:0;padding-inline-start:var(--s4)}"));
   assert.ok(b.includes(".avp-uyari>.ck-ikon~.ck-durum__kod{flex-basis:100%;margin-inline-start:calc(var(--ck-s20) + var(--ck-s12))}"));
   assert.ok(b.includes(".avp-dnt-liste+.avp-durum-ek{margin-block-start:var(--s1)}"), "hak bitti satırı listeden ayrık");
+  assert.ok(b.includes("@media (max-width:560px){.avp-uyari.avp-taslak>.ck-uyari__eylem>.btn:not(:only-child){flex:1 1 auto}}"), "inceleme 7: iki düğme dar ekranda eşit genişlik");
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
 });

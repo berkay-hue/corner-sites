@@ -61,7 +61,7 @@
    dosya adı başlıktan (ASCII, ≤ 40) + "-viral-pro.mp4"; kart sağ sütunda değil sonuç kartında ızgaranın altında tam genişlik satır.
    vpux21 inceleme (?v=p28): düşük bellekte kısa filmde de 720×1280 (plan: "iOS ve düşük bellekte 720"); kapak karesi 3 sn içinde
    gelmezse kart kapaksız açılır (hazırlık %100'de asılı kalmaz), süresi dolan/iptal edilen çizim JPEG'e kodlanmaz.
-   vpux23 (?v=p29, Y4/B2.1/B2.2): denetim taslağında (taslak_neden 'denetim') video kartı kurulmaz: uyarı tonunda durum kutusu
+   vpux23 (?v=p29, inceleme p30; Y4/B2.1/B2.2): denetim taslağında (taslak_neden 'denetim') video kartı kurulmaz: uyarı tonunda durum kutusu
    "Video planı bu biçimin kurallarına uymadı" + ilk 2 ihlal insan diliyle (DENETIM_KOD tablosu; bilinmeyen kod genel cümle) + "Kod: VP-DNT";
    önizleme, İndir, Paylaş ve puan kutusu yok. Birincil "Ücretsiz yeniden dene" (deneme_hak 1) ya da "Biçimi değiştir" (forma döner, istem
    ve son biçim korunur, odak biçim seçiminde). Tur/eşik/tavan taslağında hak varsa kutuda ikincil "Ücretsiz yeniden dene" (indirilmemiş
@@ -242,7 +242,9 @@
     denetim: 'VP-DNT' };
   const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
   /* vpux23 (Y4): denetim ihlal kodu (sunucu proDenetle, aivideo-pro-sema.js) → insan dili METIN anahtarı. Aynı cümleye düşen kodlar bir
-     kez yazılır, en çok 2 cümle; tabloda olmayan kod (ya da hiç kod yoksa) genel cümle. Ham kod hiç görünmez. */
+     kez yazılır, en çok 2 cümle. Önce tabloda karşılığı olan (somut) cümleler toplanır: sunucu şema düzeyi kodları (enum, renk…) biçim
+     kurallarından önce yazdığı için genel cümle somut nedeni düşürmesin; genel cümle yalnız hiç somut neden yoksa (inceleme 2). Ham kod
+     hiç görünmez. */
   const DENETIM_KOD = { secenek_sayisi: 'dnt_secenek', kapak_tum_secenek: 'dnt_kapak_secenek', kapak_baslik: 'dnt_kapak_baslik',
     kapanis_cta: 'dnt_kapanis', sonraki_video_cta: 'dnt_sonraki', cevap_yok: 'dnt_cevap', test_cevap_var: 'dnt_test_cevap',
     test_sure: 'dnt_test_sure', burc_isaret: 'dnt_burc', sohbet_sahnesi_yok: 'dnt_sohbet', mesaj_sayisi: 'dnt_mesaj',
@@ -252,9 +254,8 @@
   function denetimMetinleri(kodlar, M) {
     const o = [];
     (Array.isArray(kodlar) ? kodlar : []).forEach(k => {
-      const a = typeof k === 'string' && Object.prototype.hasOwnProperty.call(DENETIM_KOD, k) ? DENETIM_KOD[k] : 'dntGenel';
-      const x = M[a] || M.dntGenel;
-      if (o.indexOf(x) < 0 && o.length < DENETIM_GOSTER) o.push(x);
+      const x = typeof k === 'string' && Object.prototype.hasOwnProperty.call(DENETIM_KOD, k) ? M[DENETIM_KOD[k]] : '';
+      if (x && o.indexOf(x) < 0 && o.length < DENETIM_GOSTER) o.push(x);
     });
     return o.length ? o : [M.dntGenel];
   }
@@ -467,6 +468,17 @@
       yardim(varsay);
       bSec = varsay; ta.placeholder = f(M.istemYer, { x: ornek(varsay) });
       if (ornekMi(ta.value) && ta.value !== ornek(varsay)) { ta.value = ornek(varsay); say(); }   // forma dönüşte biçim varsayılana döner: alandaki dokunulmamış örnek de ona uyar
+      /* inceleme 3 (vpux23): "Biçimi değiştir" ile dönüşte bilgi kutusu biçim seçiminin hemen üstünde (odak seçili radyoda); 390/320'de
+         formun sonunda yapışkan eylem çubuğunun altında ya da ekran dışında kalıyordu. Öteki bildiriler yerinde (birincil düğmenin üstü). */
+      let bk = null;
+      const bkUst = !!(bildiri && ops && ops.odakBicim && bicimler.length > 1);
+      const bildiriKur = () => {
+        bk = durum(bildiri.tur, { baslik: bildiri.baslik, metin: bildiri.metin || '' }, null, null, true);
+        bk.id = kimlik('fb'); G.odak = ac;   // odak açıklama satırında kalır (§16); kutu rolsüz: metin yalnız panelin canlı bölgesinden bir kez duyurulur
+        fm.appendChild(bk);
+        duyur(bildiri.baslik + (bildiri.metin ? '. ' + bildiri.metin : ''));
+      };
+      if (bkUst) bildiriKur();
       if (bicimler.length > 1) fm.appendChild(bs);
 
       const sureler = (Array.isArray(B.sure_sn) ? B.sure_sn : []).filter(n => Number.isInteger(n) && n > 0);
@@ -482,13 +494,7 @@
 
       /* O11: süre + tur bilgi satırında; maliyet + günlük sınır ayrı satırda, birincil düğmenin hemen üstünde (kural/rakam aynı) */
       fm.appendChild(el('p', 'ck-yardim avp-form-bilgi', Number(B.tur_max) > 0 ? M.notSure + ' ' + f(M.notTur, { n: B.tur_max }) : M.notSure));
-      let bk = null;
-      if (bildiri) {
-        bk = durum(bildiri.tur, { baslik: bildiri.baslik, metin: bildiri.metin || '' }, null, null, true);
-        bk.id = kimlik('fb'); G.odak = ac;   // odak açıklama satırında kalır (§16); kutu rolsüz: metin yalnız panelin canlı bölgesinden bir kez duyurulur
-        fm.appendChild(bk);
-        duyur(bildiri.baslik + (bildiri.metin ? '. ' + bildiri.metin : ''));
-      }
+      if (bildiri && !bkUst) bildiriKur();
       if (ops && ops.odakBicim && bicimler.length > 1) G.odak = radyolar.filter(r => r.checked)[0] || G.odak;
       const mal = Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok;
       const ml = el('p', 'avp-maliyet avp-form-maliyet', B.sinirsiz === true ? mal + ' ' + M.notSinirsiz : Number(B.gunluk) > 0 ? mal + ' ' + f(M.notGunluk, { n: B.gunluk }) : mal);  // 23.12 yönetici: gunluk null + sinirsiz
@@ -764,7 +770,8 @@
     }
     /* vpux23 (Y4/B2.1): denetimden geçmemiş plan hiçbir zaman önizlenmez, indirilmez, paylaşılmaz. Video kartı yerine uyarı tonunda
        durum kutusu: başlık + ilk 2 ihlal (insan dili) + hak bitti satırı (yalnız hak yoksa) + eylemler + "Kod: VP-DNT". Odak kutu başlığında
-       (bekleme ekranı kalktı; son()/hata() ile aynı), gövde canlı bölgeden bir kez duyurulur. */
+       (bekleme ekranı kalktı; son()/hata() ile aynı), gövde canlı bölgeden bir kez duyurulur: kutu rolsüz (inceleme 5; dolu status bölgesi
+       eklenince liste iki kez okunmasın), başlık odakla okunur. */
     function denetimTaslak(r) {
       temizle();
       sonR = null;   // revize/tekrar hatasında "Sonuca dön" bu ekrana dönmez (tekrar hakkı harcanmış olabilir)
@@ -779,7 +786,7 @@
       if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(r.is_id)), birincil: true });
       ey.push({ x: M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana', fn: degistir, birincil: !hak });
       const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? '' : M.hakYok;
-      const k = durum('uyari', { baslik: M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey);
+      const k = durum('uyari', { baslik: M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
       k.className += ' avp-dnt';
       govde.appendChild(k);
       odakla();

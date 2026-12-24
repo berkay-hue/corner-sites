@@ -66,10 +66,12 @@
   tam genişlik kart) ve Pro stili VC p23→p24 (kart görünümü, amber yalnız İndir).
   vpux21 inceleme (p35→p36): VA p27→p28 (düşük bellekte 720, kapak 3 sn zaman aşımı), VC p24→p25 (kart adım dairesi nötr; tek amber).
   vpux23 (p36→p37): V p12→p13 (denetim taslağı sahnesiz sonuçlanır, ihlal kodları), VA p28→p29 (denetim taslağı ekranı: video kartı yok,
-  ilk 2 ihlal insan diliyle, Kod: VP-DNT, Ücretsiz yeniden dene / Biçimi değiştir; taslak kutusunda ücretsiz deneme), VC p25→p26. */
+  ilk 2 ihlal insan diliyle, Kod: VP-DNT, Ücretsiz yeniden dene / Biçimi değiştir; taslak kutusunda ücretsiz deneme), VC p25→p26.
+  vpux23 inceleme (p37→p38): VA p29→p30 (genel cümle somut nedeni kapmaz, "Biçimi değiştir" bilgi kutusu biçim seçiminin üstünde, denetim
+  kutusu rolsüz), VC p26→p27 (taslak kutusunda iki düğme dar ekranda eşit genişlik), V p13→p14 (son sürüm yeniden; içerik aynı). */
 (function (w, d) {
   'use strict';
-  var V = 'p13', VC = 'p26', VA = 'p29', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p14', VC = 'p27', VA = 'p30', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

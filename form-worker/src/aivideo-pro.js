@@ -335,7 +335,8 @@ export async function proYonetRoute(c) {
     // vpux22: 30 günlük saklama istemi sildiyse (generate.js PRO_SAKLAMA) aynı istemle deneme yapılamaz
     if (typeof girdi?.istem !== "string") return fail("deneme_yok", 409, origin);
     kaynak = body.tekrar;
-    // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa düz istemle sürer
+    // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa (ya da denetimden
+    // geçmemiş taslaksa) yalnız istem + not gider (vpux23)
     if (girdi?.revize?.kaynak) onceki = await oncekiProje(c, a.user.id, girdi.revize.kaynak);
   } else {
     const g = proGovde(body);

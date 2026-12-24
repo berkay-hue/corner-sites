@@ -4,7 +4,7 @@
    Tur sayısı, harcama ve kalite eşiği SUNUCUDADIR: istemci bunları hiç göndermez, yalnız gösterir.
    Sekme kapanır/yenilenirse is_id localStorage'dan okunur, D1'deki iş /pro/is ile son turundan sürer (plan #44 seçenek A).
    İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test).
-   vpux23 (?v=p13, Y4): denetim taslağı (taslak + taslak_neden 'denetim') sahnesiz sonuçlanır: proje yalnız { bicim }, sahneler [],
+   vpux23 (?v=p13→p14, Y4): denetim taslağı (taslak + taslak_neden 'denetim') sahnesiz sonuçlanır: proje yalnız { bicim }, sahneler [],
    denetim_kodlari (sunucu /pro/is; yoksa bu koşunun yönetmen yanıtı) — denetimden geçmemiş metin YEDEK_KOD ile çizilmez. */
 (function (kok, fab) {
   const api = fab(kok);
