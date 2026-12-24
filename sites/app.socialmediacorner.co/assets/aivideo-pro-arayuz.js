@@ -119,7 +119,7 @@
    tarayıcıda Oynat'a basılmasa da müzik WebM kaydına girer). Ses değişince kart açıksa cümle söyler ve yazılan açıklama yeni karta taşınır;
    kart gönderirken ses değişmez. Önizleme açılmadıysa ses satırı gizli. Durdurma basışı bağlam kurmaz. Müzik eklenemediyse cümle indirme
    cümlesinden önce; Editör/Kütüphane yolunda toast. Kenarlıklıda İptal odağı Diğer'e döner. Sonuç ekranından çıkınca sentez önbelleği bırakılır.
-   vpux219 (?v=p55; GX4.1 / G11): formda Süre'nin altında AI Video deseninde kapalı "Ayrıntılar · Marka sesi açık ›" satırı (details.st-acilir).
+   vpux219 (?v=p55, inceleme p56; GX4.1 / G11): formda Süre'nin altında AI Video deseninde kapalı "Ayrıntılar · Marka sesi açık ›" satırı (details.st-acilir).
    İçinde hesabın marka sesi (surucu.markaSesi → GET /app/voice özeti): profil varsa kit ck-onay "Marka sesimi kullan" (varsayılan açık; seçim
    bellekte, Yeni Pro video sıfırlar) + ck-meta "Ton: …, n yasak kelime" + "Düzenle" bağlantısı (Marka sesi sayfası); profil yoksa "Marka
    sesi tanımlı değil." + "Tanımla"; yalnız sektör/örnek varsa "ton ya da yasak kelime seçilmemiş" + "Düzenle"; okunamazsa onay kutusu yine

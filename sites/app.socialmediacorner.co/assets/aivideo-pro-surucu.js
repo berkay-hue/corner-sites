@@ -28,7 +28,7 @@
    ayrık + balon başın üstünde, mum ve ilk ne gördün çizilemezse düşüş, sira yoksa kapak düzene göre.
    vpux216 (?v=p26→p27; GX3.4): metin(is_id, metinler) → POST /pro/metin (ücretsiz, LLM'siz "Metni düzelt"; koşudan bağımsız). /pro/is
    duzenlendi + metin_ozgun döndürdüyse sonuç nesnesi metin_duzen: { ozgun: { yol: n } } taşır (düzeltilmemiş işte alan yok).
-   vpux219 (?v=p28; GX4.1 / G11): baslat(g) g.marka_sesi boolean ise gövdeye taşır (yoksa alan gitmez). markaSesi({ yenile }) → hesabın marka
+   vpux219 (?v=p28, inceleme p29; GX4.1 / G11): baslat(g) g.marka_sesi boolean ise gövdeye taşır (yoksa alan gitmez). markaSesi({ yenile }) → hesabın marka
    sesi ÖZETİ (GET /app/voice, Marka sesi sayfasının ucu; LLM yok, ücret yok): { durum: 'var'|'kismi'|'yok', tonlar, yasak_n }. Yalnız
    bilinen ton kimlikleri ve yasak kelime SAYISI arayüze geçer (örnek gönderi ve kelimelerin kendisi tutulmaz). Başarılı yanıt sayfa boyunca
    önbellekte (yenile: true yeniden okur); hata önbelleğe girmez; 10 sn'de yanıt yoksa 'ag'. */
