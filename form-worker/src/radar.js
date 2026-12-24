@@ -2,9 +2,9 @@
 // taraması + elle eklenen Instagram/LinkedIn gönderi kayıtları. Uçlar platform() → acct() üzerinden (SMC_EXTRA; başka
 // hostta 404), saatlik radarTick index.js cron'unda syncDue'dan kalan bütçeyle çalışır. Tablolar: migrations/0029_radar.sql +
 // 0030_radar_takip.sql (Faz 14: firma takibi = radar_takip, her takipte 1–RD_RAKIP rakip = radar_firma.takip_id; plan sınırı
-// rakip_radar takip sayar).
-// MALİYET: ücretli servis, arama API'si, LLM ya da yeni secret YOK; LinkedIn ve Instagram sunucudan kazınmaz (yalnız
-// kullanıcının yapıştırdığı bağlantı saklanır). Tarama Sales rtRakip akışının (sites/salescorner.co/_worker.js) uyarlaması;
+// rakip_radar takip sayar). RR2 (0058_radar_sosyal.sql): LinkedIn şirket sayfası gönderileri radar_blog'a kanal 'linkedin' ile.
+// MALİYET: ücretli servis, arama API'si, LLM ya da yeni secret YOK. Instagram sunucudan okunmaz (elle kayıt). LinkedIn yalnız
+// RADAR_LI bayrağı açıkken ve yalnız şirket sayfasının herkese açık JSON-LD'si okunur (aşağıda "LinkedIn şirket sayfası"). Tarama Sales rtRakip akışının (sites/salescorner.co/_worker.js) uyarlaması;
 // ayrıştırıcılar ReDoS'a karşı doğrusal ([^<>] sınırlı, indexOf/lastIndex) yazıldı. SSRF: rdUrlOk her istek ve her
 // yönlendirme adımında; redirect:"manual"; alt istek (RD_ALT), süre (RD_SURE), gövde (RD_MAX), toplam bayt (RD_BAYT /
 // RD_TICK_BAYT; CPU) sınırları.
@@ -302,6 +302,187 @@ export function rdHtmlList(html, base) {
 }
 const rdIsHtml = r => !!r?.ok && /<html|<!doctype html/i.test(r.text.slice(0, 2000));
 
+// ---- LinkedIn şirket sayfası (RR2, 24.12) ----
+// Bayrak RADAR_LI (wrangler [vars]): yok/"" ya da "0" = kapalı (linkedin.com'a hiç istek yok; RR1 elle ekleme), "1" = herkes,
+// "6,12" = yalnız bu kullanıcı id'leri (pilot). NEDEN VARSAYILAN KAPALI: linkedin.com/robots.txt "User-agent: * Disallow: /"
+// ve otomatik erişimi izne bağlıyor (whitelist-crawl@linkedin.com); açmak Berkay'ın kararı (PR.md).
+// Okuma: oturumsuz şirket sayfası, istek başına TEK GET (RD_UA, yönlendirme yalnız aynı /company/<ad> içinde), <head> içindeki
+// JSON-LD SocialMediaPosting blokları indexOf ile (doğrusal) ayıklanır; </head> görülünce okuma durur (LI_MAX tavan).
+// KİŞİSEL VERİ YOK: yalnız gönderi adresi, metnin ilk LI_METIN karakteri ve yayın günü; yazar, yorum, tepki, görsel saklanmaz;
+// yazarı kişi (Person) olan gönderi (paylaşılan çalışan gönderisi) alınmaz.
+export const LI_MAX = 200000; // okunacak en çok bayt (JSON-LD <head> içinde; tipik 15–60 KB)
+export const LI_SURE = 6000; // LinkedIn isteğinin süresi (ms; blog taramasından ayrı pencere)
+export const LI_TUT = 10; // bir okumada en çok gönderi
+export const LI_METIN = 280; // saklanan metin
+export const LI_YON = 2; // en çok yönlendirme (ör. /company/x/ → /company/x, ülke alt alanı → www); istek = LI_YON + 1
+const LI_HOST = /^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/i;
+const LI_SLUG = /^[A-Za-z0-9%._~-]{1,150}$/;
+export function liListe(env) {
+  const v = String(env?.RADAR_LI ?? "").trim();
+  if (!v || v === "0") return { hepsi: false, ids: [] };
+  if (v === "1") return { hepsi: true, ids: [] };
+  return { hepsi: false, ids: v.split(",").map(x => Number(x.trim())).filter(x => Number.isSafeInteger(x) && x > 0) };
+}
+export const liAcik = (env, uid) => { const L = liListe(env); return L.hepsi || L.ids.includes(Number(uid)); };
+// Kayıtlı LinkedIn alanı (liNorm biçimi) ya da sitede bulunan adres → okunacak şirket sayfası; şirket değilse (in/showcase) ""
+export function liSirket(li) {
+  if (typeof li !== "string" || !li || li.length > 300) return "";
+  let x;
+  try { x = new URL(li); } catch { return ""; }
+  const m = /^\/company\/([^/]+)\/?$/.exec(x.pathname);
+  if (x.protocol !== "https:" || x.username || x.password || x.port || !LI_HOST.test(x.hostname) || !m || !LI_SLUG.test(m[1])) return "";
+  return `https://www.linkedin.com/company/${m[1]}/`;
+}
+// Okunacak sayfa: kullanıcı LinkedIn alanını doldurduysa YALNIZ o (kişi/showcase sayfasıysa "" → okunmaz; sitede bulunan başka
+// şirket sayfasına geçilmez), boşsa rakibin sitesinde bulunan şirket sayfası (li_bul). rdRakip, durumOut, tara ve cron aynı kural.
+export const liHedef = f => (f?.li ? liSirket(f.li) : liSirket(f?.li_bul));
+// SSRF: yalnız https linkedin.com (www/ülke alt alanı) /company/<ad> ve altındaki /posts; başka her şey (giriş duvarı dahil) red
+export function liUrlOk(u) {
+  if (!rdUrlOk(u)) return false;
+  const x = new URL(u);
+  return x.protocol === "https:" && !x.port && LI_HOST.test(x.hostname) && /^\/company\/[A-Za-z0-9%._~-]{1,150}(?:\/posts)?\/?$/.test(x.pathname);
+}
+const LI_DUVAR = /^\/(?:authwall|login|checkpoint|uas|signup|m\/login)(?:\/|$)/i;
+// Tek LinkedIn sayfası: yönlendirme en çok LI_YON (aynı şirket sayfası içinde; her adım B.n'den bir istek), gövde LI_MAX'a kadar;
+// </head>'e kadar SocialMediaPosting görüldüyse orada durur (bloklar <head> içinde), görülmediyse gövdede de aranır.
+// Hata kodu: url | yonlendirme | authwall | engel (999/403) | oran (429) | http_NNN | tur | zaman | baglanti | okuma | istek
+async function liGet(u, B, fx) {
+  for (let i = 0; ; i++) {
+    if (!liUrlOk(u)) {
+      let duvar = false;
+      try { const x = new URL(u); duvar = LI_HOST.test(x.hostname) && LI_DUVAR.test(x.pathname); } catch { /* geçersiz */ }
+      throw rdErr(duvar ? "authwall" : i ? "yonlendirme" : "url");
+    }
+    if (B.n <= 0) throw rdErr("istek");
+    const kalan = B.bitis - Date.now();
+    if (kalan <= 0) throw rdErr("zaman");
+    B.n--;
+    let r;
+    try {
+      r = await fx(u, { redirect: "manual", headers: { "user-agent": RD_UA, accept: "text/html" }, signal: AbortSignal.timeout(Math.min(LI_SURE, kalan)) });
+    } catch (e) { throw rdErr(zamanMi(e) ? "zaman" : "baglanti"); }
+    if (r.status >= 300 && r.status < 400) {
+      r.body?.cancel?.().catch(() => {});
+      const loc = r.headers.get("location");
+      if (!loc || i >= LI_YON) throw rdErr("yonlendirme");
+      try { u = new URL(loc, u).href; } catch { throw rdErr("yonlendirme"); }
+      continue;
+    }
+    if (r.status === 999 || r.status === 403) { r.body?.cancel?.().catch(() => {}); throw rdErr("engel"); }
+    if (r.status === 429) { r.body?.cancel?.().catch(() => {}); throw rdErr("oran"); }
+    if (!r.ok) { r.body?.cancel?.().catch(() => {}); throw rdErr(`http_${r.status}`); }
+    const ct = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (ct && ct !== "text/html") { r.body?.cancel?.().catch(() => {}); throw rdErr("tur"); }
+    let text = "", n = 0, bas = 0;
+    if (r.body) {
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      try {
+        while (n < LI_MAX) {
+          const { done, value } = await rd.read();
+          if (done) break;
+          const v = value.byteLength > LI_MAX - n ? value.subarray(0, LI_MAX - n) : value;
+          text += dec.decode(v, { stream: true });
+          n += v.byteLength;
+          if (bas >= 0) {
+            const h = text.indexOf("</head", Math.max(0, bas - 8));
+            if (h < 0) bas = text.length;
+            else if (text.lastIndexOf("SocialMediaPosting", h) >= 0) break; // gönderiler <head> içinde: gövdeyi okumaya gerek yok
+            else bas = -1; // <head>'de gönderi yok: gövdede aranır (LI_MAX'a kadar)
+          }
+        }
+      } catch (e) { throw rdErr(zamanMi(e) ? "zaman" : "okuma"); }
+      finally { rd.cancel().catch(() => {}); B.okunan = (B.okunan || 0) + n; }
+    }
+    return { url: u, text };
+  }
+}
+const tipMi = (o, t) => !!o && typeof o === "object" && (o["@type"] === t || (Array.isArray(o["@type"]) && o["@type"].includes(t)));
+const liMetin = s => {
+  // paragraf (\n) korunur (istemci pre-line); öteki denetim karakterleri ve boşluk dizileri tek boşluk, en çok bir boş satır
+  s = String(s).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").replace(/[ \u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (s.length <= LI_METIN) return s;
+  let k = s.slice(0, LI_METIN - 1);
+  if (/[\ud800-\udbff]$/.test(k)) k = k.slice(0, -1);
+  return k.replace(/\s+\S{0,30}$/, "") + "…";
+};
+const LI_POST = /^\/(?:posts|feed\/update)\/[^?#\s]{1,400}$/;
+// HTML → [{link, baslik, tarih}] (≤LI_TUT; sayfa sırası). Yalnız <script type="application/ld+json"> blokları (en çok 40,
+// blok ≤100 KB) indexOf ile; içinde dizi, @graph ya da tek nesne. Kişi yazarlı gönderi atlanır; alanlar yalnız bu üçü.
+export function rdLiAyikla(html, now = Date.now()) {
+  if (typeof html !== "string" || !html) return [];
+  const out = [], gor = new Set(), sinir = now + RD_GUN;
+  let i = 0, blok = 0;
+  while (out.length < LI_TUT && blok < 40) {
+    const s = html.indexOf("<script", i);
+    if (s < 0) break;
+    const te = html.indexOf(">", s);
+    if (te < 0) break;
+    const ce = html.indexOf("</script", te);
+    if (ce < 0) break;
+    i = ce + 8;
+    const tag = html.slice(s, te + 1);
+    if (!/\stype\s*=\s*["']?application\/ld\+json["'\s>]/i.test(tag)) continue;
+    blok++;
+    if (ce - te > 100000) continue;
+    let j;
+    try { j = JSON.parse(html.slice(te + 1, ce)); } catch { continue; }
+    const kok = Array.isArray(j) ? j : Array.isArray(j?.["@graph"]) ? j["@graph"] : [j];
+    for (const o of kok.slice(0, 50)) {
+      if (out.length >= LI_TUT || !tipMi(o, "SocialMediaPosting")) continue;
+      const au = Array.isArray(o.author) ? o.author[0] : o.author;
+      if (tipMi(au, "Person")) continue;
+      const ham = typeof o.url === "string" ? o.url : typeof o.mainEntityOfPage === "string" ? o.mainEntityOfPage : o.mainEntityOfPage?.["@id"];
+      let link;
+      try {
+        const x = new URL(String(ham || ""));
+        if (x.protocol !== "https:" || !LI_HOST.test(x.hostname) || !LI_POST.test(x.pathname)) continue;
+        link = "https://www.linkedin.com" + x.pathname;
+      } catch { continue; }
+      if (link.length > 500 || gor.has(link)) continue;
+      const metin = liMetin([o.articleBody, o.text, o.headline].find(v => typeof v === "string" && v.trim()) || "");
+      if (!metin) continue;
+      gor.add(link);
+      const t = Date.parse(typeof o.datePublished === "string" ? o.datePublished : "");
+      out.push({ link, baslik: metin, tarih: t > 0 && t <= sinir ? istDay(t) : "" });
+    }
+  }
+  return out;
+}
+// Rakip sitesindeki ilk linkedin.com/company/<ad> bağlantısı (indexOf, en çok 30 aday; JSON içinde kaçışlı "\/" biçimi de) →
+// şirket sayfası; yoksa ""
+const LI_IZ = ["linkedin.com/company/", "linkedin.com\\/company\\/"];
+export function rdLiBul(html) {
+  if (typeof html !== "string") return "";
+  let i = 0;
+  const yer = [-2, -2]; // her iz için sıradaki konum; -2 = henüz aranmadı, -1 = yok
+  for (let k = 0; k < 30; k++) {
+    let p = -1, L = 0;
+    for (let z = 0; z < 2; z++) {
+      if (yer[z] === -1) continue;
+      if (yer[z] < i) yer[z] = html.indexOf(LI_IZ[z], i);
+      if (yer[z] >= 0 && (p < 0 || yer[z] < p)) { p = yer[z]; L = LI_IZ[z].length; }
+    }
+    if (p < 0) return "";
+    i = p + L;
+    const m = /^[A-Za-z0-9%._~-]{1,150}/.exec(html.slice(i, i + 151));
+    const onu = html.slice(Math.max(0, p - 12), p);
+    if (m && /(?:^|[/"'=\s])(?:https?:\/\/)?(?:(?:www|[a-z]{2})\.)?$/i.test(onu) && !/^(?:linkedin|company)$/i.test(m[0])) return `https://www.linkedin.com/company/${m[0]}/`;
+  }
+  return "";
+}
+// Şirket sayfasını okur → {ok, error, items}; ağ hataları dönüşe yazılır (atılmaz). Giriş/kayıt sayfası (200) → authwall.
+// İstek kanonik adrese gider (sonda "/" yok: 24.12 ön ölçümde /posts/ → /company/<ad>; boşuna yönlendirme adımı harcanmaz).
+export async function rdLiTara(li, { fetch: fx = globalThis.fetch, B = { n: LI_YON + 1, bitis: Date.now() + LI_SURE } } = {}) {
+  const u = liSirket(li);
+  if (!u) return { ok: false, error: "url", items: [] };
+  let r;
+  try { r = await liGet(u.slice(0, -1), B, fx); } catch (e) { return { ok: false, error: e?.kod || "baglanti", items: [] }; }
+  const items = rdLiAyikla(r.text);
+  if (items.length) return { ok: true, error: "", items };
+  const baslik = /<title[^<>]*>([^<]{0,200})/i.exec(r.text)?.[1] || "";
+  return { ok: false, error: /sign ?(in|up)|log ?in|join linkedin|oturum aç|üye ol|giriş/i.test(baslik) || r.text.includes("authwall") ? "authwall" : "bos", items: [] };
+}
+
 // ---- tarama ----
 const ONCELIK = { url: 9, yonlendirme: 8, zaman: 7, baglanti: 6, tur: 5, okuma: 4, istek: 3 };
 const yazi = p => { try { return /\/(blog|blogs|post|posts|article|articles|news|insights|resources|magazine|haber|yazi|yazilar|makale|makaleler)\/[^/]+/i.test(new URL(p.link).pathname); } catch { return false; } };
@@ -394,9 +575,11 @@ export async function rdTara(f, { fetch: fx = globalThis.fetch, B = { n: RD_ALT,
     return items.length >= 2 ? { r: pg, p: { kind: "html", items } } : null;
   }
   if (!cand && live()) cand = await blogSayfa();
+  // RR2: rakibin sitesindeki LinkedIn şirket sayfası bağlantısı (okunan ana sayfa HTML'inden; yoksa alan yok)
+  const lbv = page ? rdLiBul(page.text) : "", lb = lbv ? { li_bul: lbv } : {};
   if (!cand || !cand.p.items.length) {
     const error = !anyOk ? e0 || "bos" : son === "istek" || son === "zaman" ? son : "bos";
-    return { ok: false, error, feed_url: "", kaynak: "", items: [] };
+    return { ok: false, error, feed_url: "", kaynak: "", items: [], ...lb };
   }
   const sinir = Date.now() + RD_GUN, gor = new Set(), items = [];
   for (const i of cand.p.items) {
@@ -410,29 +593,64 @@ export async function rdTara(f, { fetch: fx = globalThis.fetch, B = { n: RD_ALT,
   items.sort((a, b) => (b.t - a.t) || (a.sira - b.sira));
   return {
     ok: true, error: "", feed_url: cand.r.url, kaynak: cand.p.kind,
-    items: items.slice(0, RD_TUT).map(i => ({ link: i.link, baslik: i.baslik, tarih: i.t ? istDay(i.t) : "" })),
+    items: items.slice(0, RD_TUT).map(i => ({ link: i.link, baslik: i.baslik, tarih: i.t ? istDay(i.t) : "" })), ...lb,
   };
 }
 
-// Tarama sonucunu yazar (tek batch): içerik ekle + 50'ye buda + durum (kilit açılır). ilk: henüz başarılı tarama yok.
-async function rdYaz(DB, f, s, now, ilk) {
-  const basari = !!s.ok, hs = basari ? 0 : (Number(f.hata_say) || 0) + 1;
-  const sonraki = now + (basari || hs >= 3 ? RD_ARALIK : RD_GUN), stm = [];
-  if (basari && s.items.length) {
+// Tarama sonucunu yazar (tek batch): içerik ekle + kanal başına RD_TUT'a buda + durum (kilit açılır). ilk: henüz başarılı blog
+// taraması yok. s = blog sonucu; site/RSS'siz (yalnız LinkedIn) rakipte null → blog durumu (hata, kaynak) değişmez, sonraki haftalık.
+// l = LinkedIn sonucu (okunmadıysa null): başarısızlığı taramayı başarısız saymaz (sonraki/hata_say blog'a göre), yalnız li_hata.
+async function rdYaz(DB, f, s, now, ilk, l = null) {
+  const stm = [];
+  const icerikYaz = (items, kanal, ilkTur) => {
     stm.push(DB.prepare(
-      "INSERT OR IGNORE INTO radar_blog (firma_id, link, baslik, tarih, ilk_gorulme, ilk_tur) SELECT ?1, json_extract(j.value, '$.l'), "
-      + "json_extract(j.value, '$.b'), json_extract(j.value, '$.t'), ?2, ?3 FROM json_each(?4) j",
-    ).bind(f.id, now, ilk ? 1 : 0, JSON.stringify(s.items.map(i => ({ l: i.link, b: i.baslik, t: i.tarih })))));
+      "INSERT OR IGNORE INTO radar_blog (firma_id, link, baslik, tarih, ilk_gorulme, ilk_tur, kanal) SELECT ?1, json_extract(j.value, '$.l'), "
+      + "json_extract(j.value, '$.b'), json_extract(j.value, '$.t'), ?2, ?3, ?5 FROM json_each(?4) j",
+    ).bind(f.id, now, ilkTur ? 1 : 0, JSON.stringify(items.map(i => ({ l: i.link, b: i.baslik, t: i.tarih }))), kanal));
     stm.push(DB.prepare(
-      "DELETE FROM radar_blog WHERE firma_id = ?1 AND id NOT IN (SELECT id FROM radar_blog WHERE firma_id = ?1 "
+      "DELETE FROM radar_blog WHERE firma_id = ?1 AND kanal = ?3 AND id NOT IN (SELECT id FROM radar_blog WHERE firma_id = ?1 AND kanal = ?3 "
       + "ORDER BY tarih DESC, ilk_gorulme DESC, id DESC LIMIT ?2)",
-    ).bind(f.id, RD_TUT));
+    ).bind(f.id, RD_TUT, kanal));
+  };
+  if (s?.ok && s.items.length) icerikYaz(s.items, "blog", ilk);
+  if (l?.ok && l.items.length) icerikYaz(l.items, "linkedin", !(Number(f.li_son) > 0));
+  if (s) {
+    const basari = !!s.ok, hs = basari ? 0 : (Number(f.hata_say) || 0) + 1;
+    const sonraki = now + (basari || hs >= 3 ? RD_ARALIK : RD_GUN);
+    stm.push(DB.prepare(
+      "UPDATE radar_durum SET son_tarama = ?1, sonraki = ?2, son_hata = ?3, hata_say = ?4, feed_url = CASE WHEN ?5 = 1 THEN ?6 ELSE feed_url END, "
+      + "kaynak = CASE WHEN ?5 = 1 THEN ?7 ELSE kaynak END, li_bul = CASE WHEN ?9 <> '' THEN ?9 ELSE li_bul END, kilit = 0 WHERE firma_id = ?8",
+    ).bind(now, sonraki, basari ? "" : String(s.error || "bos").slice(0, 20), hs, basari ? 1 : 0, s.feed_url || "", s.kaynak || "", f.id, liSirket(s.li_bul || "")));
+  } else {
+    stm.push(DB.prepare("UPDATE radar_durum SET son_tarama = ?1, sonraki = ?2, kilit = 0 WHERE firma_id = ?3").bind(now, now + RD_ARALIK, f.id));
   }
-  stm.push(DB.prepare(
-    "UPDATE radar_durum SET son_tarama = ?1, sonraki = ?2, son_hata = ?3, hata_say = ?4, feed_url = CASE WHEN ?5 = 1 THEN ?6 ELSE feed_url END, "
-    + "kaynak = CASE WHEN ?5 = 1 THEN ?7 ELSE kaynak END, kilit = 0 WHERE firma_id = ?8",
-  ).bind(now, sonraki, basari ? "" : String(s.error || "bos").slice(0, 20), hs, basari ? 1 : 0, s.feed_url || "", s.kaynak || "", f.id));
+  if (l) stm.push(DB.prepare("UPDATE radar_durum SET li_son = ?1, li_hata = ?2 WHERE firma_id = ?3").bind(now, l.ok ? "" : String(l.error || "bos").slice(0, 20), f.id));
   await DB.batch(stm);
+}
+
+// Bir rakibin otomatik kanalları: blog (site/RSS varsa; B bütçesi) + LinkedIn (liOn ve şirket sayfası: kayıtlı alan, yoksa sitede
+// bulunan; liHedef). LinkedIn'e blog bütçesinden 1 istek ayrılır, blogdan artan istekle en çok LI_YON + 1 (yönlendirme) olur; rakip
+// başına toplam ≤ RD_ALT; kendi LI_SURE penceresi var. Bu taramada sitede ilk kez bulunan adres yalnız blog bütçesinden istek
+// arttıysa aynı turda okunur. → {s, l, sub, bayt}
+async function rdRakip(f, { fx, liOn, bitis, bayt }) {
+  let liAdr = liOn ? liHedef(f) : "";
+  const n0 = RD_ALT - (liAdr ? 1 : 0), B = { n: n0, bitis, bayt };
+  let s = null, l = null, sub = 0, okunan = 0;
+  if (f.web || f.feed) {
+    try { s = await rdTara({ web: f.web, feed: f.feed }, { fetch: fx, B }); }
+    catch { s = { ok: false, error: "okuma", items: [] }; }
+    sub += n0 - Math.max(0, B.n);
+    okunan += (bayt ?? RD_BAYT) - Math.max(0, B.bayt ?? 0);
+    if (!liAdr && liOn && !f.li && s?.li_bul && B.n > 0) liAdr = liSirket(s.li_bul);
+  }
+  if (liAdr) {
+    const ln = Math.max(1, Math.min(LI_YON + 1, RD_ALT - sub)), Bl = { n: ln, bitis: Date.now() + LI_SURE };
+    try { l = await rdLiTara(liAdr, { fetch: fx, B: Bl }); }
+    catch { l = { ok: false, error: "okuma", items: [] }; }
+    sub += ln - Math.max(0, Bl.n);
+    okunan += Bl.okunan || 0;
+  }
+  return { s, l, sub, bayt: okunan };
 }
 
 // ---- çıktı ----
@@ -444,22 +662,28 @@ async function rdYaz(DB, f, s, now, ilk) {
 const SIRA = "(SELECT COUNT(*) FROM radar_takip x WHERE x.user_id = f.user_id AND x.site = f.site AND x.id <= COALESCE(f.takip_id, 9223372036854775807)) + (f.takip_id IS NULL)";
 const FD = `f.*, COALESCE(d.son_tarama, 0) AS son_tarama, COALESCE(d.sonraki, 0) AS sonraki, COALESCE(d.son_hata, '') AS son_hata, `
   + "COALESCE(d.hata_say, 0) AS hata_say, COALESCE(d.feed_url, '') AS feed_url, COALESCE(d.kaynak, '') AS kaynak, COALESCE(d.kilit, 0) AS kilit, "
+  + "COALESCE(d.li_son, 0) AS li_son, COALESCE(d.li_hata, '') AS li_hata, COALESCE(d.li_bul, '') AS li_bul, "
   + `${SIRA} AS sira`;
 // Rakip süzgeci: ?1 kullanıcı, ?2 site, ?3 takip id (NULL → tüm takipler)
 const F_SAHIP = "f.user_id = ?1 AND f.site = ?2 AND (?3 IS NULL OR f.takip_id = ?3)";
 const pencere = now => ({ d7: istDay(now - 7 * RD_GUN), t7: now - 7 * RD_GUN });
 const yeniMi = (r, w) => (r.tarih ? r.tarih >= w.d7 : !r.ilk_tur && Number(r.ilk_gorulme) >= w.t7);
-const icerikOut = (r, w) => ({ id: r.id, kanal: "blog", baslik: r.baslik || "", link: r.link, tarih: r.tarih || "", ilk_gorulme: Number(r.ilk_gorulme) || 0, yeni: yeniMi(r, w) });
+const icerikOut = (r, w) => ({ id: r.id, kanal: r.kanal === "linkedin" ? "linkedin" : "blog", baslik: r.baslik || "", link: r.link, tarih: r.tarih || "", ilk_gorulme: Number(r.ilk_gorulme) || 0, yeni: yeniMi(r, w) });
 const kayitOut = r => ({ id: r.id, firma_id: r.firma_id, kanal: r.kanal, link: r.link, metin: r.metin || "", tarih: r.tarih, begeni: !!r.begeni, created_at: Number(r.created_at) || 0 });
-function durumOut(r, now) {
+// RR2: li_oto = bu rakibin LinkedIn şirket sayfası otomatik okunur (bayrak açık + kayıtlı ya da sitede bulunan /company/ adresi)
+function durumOut(r, now, liOn = false) {
   const st = Number(r.son_tarama) || 0, nz = st ? st + RD_ERKEN : 0;
-  return { son_tarama: st, sonraki: Number(r.sonraki) || 0, son_hata: r.son_hata || "", feed_url: r.feed_url || "", kaynak: r.kaynak || "", tara_ne_zaman: nz > now ? nz : 0 };
+  return {
+    son_tarama: st, sonraki: Number(r.sonraki) || 0, son_hata: r.son_hata || "", feed_url: r.feed_url || "", kaynak: r.kaynak || "", tara_ne_zaman: nz > now ? nz : 0,
+    li_oto: liOn && !!liHedef(r), li_son: Number(r.li_son) || 0, li_hata: r.li_hata || "", li_bul: r.li ? "" : liSirket(r.li_bul),
+  };
 }
-// Rakip nesnesi (Faz 13 firma nesnesi + takip_id, web; site = web eski istemci için). otomatik: site/RSS var → cron tarar.
-function firmaOut(r, icerik, kayitlar, yeni7, now) {
+// Rakip nesnesi (Faz 13 firma nesnesi + takip_id, web; site = web eski istemci için). otomatik: site/RSS (ya da RR2 LinkedIn) → cron tarar.
+function firmaOut(r, icerik, kayitlar, yeni7, now, liOn = false) {
+  const durum = durumOut(r, now, liOn);
   return {
     id: r.id, takip_id: r.takip_id ?? null, ad: r.ad, site: r.web, web: r.web, feed: r.feed || "", ig: r.ig || "", li: r.li || "",
-    otomatik: !!(r.web || r.feed), created_at: Number(r.created_at) || 0, durum: durumOut(r, now), icerik, kayitlar, yeni7,
+    otomatik: !!(r.web || r.feed) || durum.li_oto, created_at: Number(r.created_at) || 0, durum, icerik, kayitlar, yeni7,
   };
 }
 const takipOut = (t, sira, max, rakipler) => ({
@@ -505,7 +729,7 @@ async function firmaTek(c, f, now = Date.now()) {
     DB.prepare("SELECT COUNT(*) AS n FROM radar_kayit WHERE firma_id = ? AND created_at >= ?").bind(f.id, w.t7).first(),
   ]);
   const icerik = (bl || []).map(r => icerikOut(r, w));
-  return firmaOut(f, icerik, (ky || []).map(kayitOut), icerik.filter(i => i.yeni).length + (Number(yk?.n) || 0), now);
+  return firmaOut(f, icerik, (ky || []).map(kayitOut), icerik.filter(i => i.yeni).length + (Number(yk?.n) || 0), now, liAcik(c.env, c.user.id));
 }
 
 // Son 7 günün yeni içerik + elle kayıt sayısı, rakip başına (?1 kullanıcı, ?2 site, ?3 takip|NULL, ?4 gün, ?5 ms)
@@ -543,7 +767,8 @@ async function yukle(c, tk = null, now = Date.now()) {
   const grup = (rows, fn) => { const m = new Map(); for (const r of rows || []) { if (!m.has(r.firma_id)) m.set(r.firma_id, []); m.get(r.firma_id).push(fn(r)); } return m; };
   const bm = grup(bl, r => icerikOut(r, w)), km = grup(ky, kayitOut), ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
   const L = limitsOf(c, (tr || []).length), yetim = (fr || []).some(r => r.takip_id == null);
-  const takipler = dagit(tr, fr, tk, r => firmaOut(r, bm.get(r.id) || [], km.get(r.id) || [], ym.get(r.id) || 0, now))
+  const liOn = liAcik(c.env, uid);
+  const takipler = dagit(tr, fr, tk, r => firmaOut(r, bm.get(r.id) || [], km.get(r.id) || [], ym.get(r.id) || 0, now, liOn))
     .map(g => takipOut(g.t, g.sira, L.max, g.rakipler));
   return { L, takipler, yetim };
 }
@@ -679,12 +904,23 @@ function onarStm(DB, uid = null, site = null) {
     DB.prepare(`UPDATE radar_takip SET firma = COALESCE((SELECT f.ad FROM radar_firma f WHERE f.takip_id = radar_takip.id ORDER BY f.id LIMIT 1), '-') WHERE substr(firma, 1, length(?1)) = ?1${kf}`).bind(...a),
   ];
 }
-// Kaynak (web/feed) değişti: durum sıfırlanır (son_tarama kalır → 20 saat kuralı işler), eski blog satırları silinir
+// Kaynak (web/feed) değişti: durum sıfırlanır (son_tarama kalır → 20 saat kuralı işler), eski blog satırları ve sitede bulunan
+// LinkedIn adresi silinir. RR2: LinkedIn adresi değişti (ya da sitede bulunan adres geçersizleşti): LinkedIn satırları ve durumu.
 const kaynakSifirla = (DB, id) => [
   DB.prepare("INSERT OR IGNORE INTO radar_durum (firma_id) VALUES (?)").bind(id),
-  DB.prepare("UPDATE radar_durum SET sonraki = 0, son_hata = '', hata_say = 0, feed_url = '', kaynak = '' WHERE firma_id = ?").bind(id),
-  DB.prepare("DELETE FROM radar_blog WHERE firma_id = ?").bind(id),
+  DB.prepare("UPDATE radar_durum SET sonraki = 0, son_hata = '', hata_say = 0, feed_url = '', kaynak = '', li_bul = '' WHERE firma_id = ?").bind(id),
+  DB.prepare("DELETE FROM radar_blog WHERE firma_id = ? AND kanal = 'blog'").bind(id),
 ];
+const liSifirla = (DB, id) => [
+  DB.prepare("INSERT OR IGNORE INTO radar_durum (firma_id) VALUES (?)").bind(id),
+  DB.prepare("UPDATE radar_durum SET sonraki = 0, li_son = 0, li_hata = '' WHERE firma_id = ?").bind(id),
+  DB.prepare("DELETE FROM radar_blog WHERE firma_id = ? AND kanal = 'linkedin'").bind(id),
+];
+// Düzenlemede değişen kaynağa göre sıfırlama adımları (o: eski satır, r: yeni alanlar)
+function degisim(DB, id, o, r) {
+  const site = r.web !== o.web || r.feed !== (o.feed || ""), li = r.li !== (o.li || "");
+  return [...(site ? kaynakSifirla(DB, id) : []), ...(li || (site && !r.li) ? liSifirla(DB, id) : [])];
+}
 // Rakipleri (id listesi, JSON) elle kayıt, içerik ve durumuyla siler; yalnız bu takibin ve kullanıcının satırları
 function rakipSilStm(c, tid, ids) {
   const DB = c.env.DB, j = JSON.stringify(ids), sec = "(SELECT f.id FROM radar_firma f JOIN json_each(?1) j ON j.value = f.id WHERE f.takip_id = ?2 AND f.user_id = ?3 AND f.site = ?4)";
@@ -761,7 +997,8 @@ async function liste(c) {
   let y = await yukle(c, null, now);
   if (y.yetim) { await onar(c); y = await yukle(c, null, now); }
   const { L, takipler } = y;
-  return ok(c, { ...limOut(L), takipler, yeni7: takipler.reduce((a, t) => a + t.yeni7, 0) });
+  // RR2 oto: hangi sosyal kanal sunucuda otomatik okunur (istemci metni buna göre; Instagram hiç okunmaz)
+  return ok(c, { ...limOut(L), takipler, yeni7: takipler.reduce((a, t) => a + t.yeni7, 0), oto: { li: liAcik(c.env, c.user.id), ig: false } });
 }
 
 // POST radartakip/add {firma, rakipler:[{ad, web, feed, ig, li}]} → 201 {takip, limit, limits}
@@ -780,7 +1017,7 @@ async function takipDuzenle(c, id) {
   const t = await takipSahipOl(c, id);
   kapali(c);
   const a = takipAlan(govde(c), true), DB = c.env.DB, uid = c.user.id, site = c.site, now = Date.now();
-  const { results: mev } = await DB.prepare("SELECT id, web, feed FROM radar_firma WHERE takip_id = ? AND user_id = ? AND site = ?").bind(t.id, uid, site).all();
+  const { results: mev } = await DB.prepare("SELECT id, web, feed, li FROM radar_firma WHERE takip_id = ? AND user_id = ? AND site = ?").bind(t.id, uid, site).all();
   const mm = new Map((mev || []).map(r => [r.id, r]));
   if (a.rakipler.some(r => r.id != null && !mm.has(r.id))) fail("not_found", 404, { yok: "rakip" });
   const kalan = new Set(a.rakipler.map(r => r.id).filter(x => x != null)), sil = [...mm.keys()].filter(x => !kalan.has(x));
@@ -791,7 +1028,7 @@ async function takipDuzenle(c, id) {
     const o = mm.get(r.id);
     stm.push(DB.prepare("UPDATE radar_firma SET ad = ?, web = ?, feed = ?, ig = ?, li = ? WHERE id = ? AND takip_id = ? AND user_id = ? AND site = ?")
       .bind(r.ad, r.web, r.feed, r.ig, r.li, r.id, t.id, uid, site));
-    if (r.web !== o.web || r.feed !== (o.feed || "")) stm.push(...kaynakSifirla(DB, r.id));
+    stm.push(...degisim(DB, r.id, o, r));
   }
   const yeni = a.rakipler.filter(r => r.id == null), e0 = stm.length;
   stm.push(...rakipEkleStm(c, { id: t.id }, yeni, now));
@@ -827,7 +1064,7 @@ async function duzenle(c, id) {
   const DB = c.env.DB, a = rakipAlan(govde(c));
   const stm = [DB.prepare("UPDATE radar_firma SET ad = ?, web = ?, feed = ?, ig = ?, li = ? WHERE id = ? AND user_id = ? AND site = ?")
     .bind(a.ad, a.web, a.feed, a.ig, a.li, f.id, c.user.id, c.site)];
-  if (a.web !== f.web || a.feed !== (f.feed || "")) stm.push(...kaynakSifirla(DB, f.id));
+  stm.push(...degisim(DB, f.id, f, a));
   await DB.batch(stm);
   return ok(c, { firma: await firmaTek(c, await sahip(c, f.id)) });
 }
@@ -856,7 +1093,8 @@ async function tara(c, id) {
   kapali(c);
   const DB = c.env.DB, L = limitsOf(c, await sayi(c));
   if (f.sira > L.max) planHata(L); // plan düşürülmüş: sınır üstündeki takiplerin rakipleri taranmaz (silinebilir)
-  if (!f.web && !f.feed) fail("kaynak_yok", 409, { neden: "kaynak_yok" });
+  const liOn = liAcik(c.env, c.user.id);
+  if (!f.web && !f.feed && !(liOn && liHedef(f))) fail("kaynak_yok", 409, { neden: "kaynak_yok" });
   const now = Date.now(), st = Number(f.son_tarama) || 0;
   if (st && st + RD_ERKEN > now) fail("erken", 409, { neden: "erken", ne_zaman: st + RD_ERKEN });
   const [, kil] = await DB.batch([
@@ -869,10 +1107,8 @@ async function tara(c, id) {
     if (s2 && s2 + RD_ERKEN > now) fail("erken", 409, { neden: "erken", ne_zaman: s2 + RD_ERKEN });
     fail("calisiyor", 409, { neden: "calisiyor" });
   }
-  let s;
-  try { s = await rdTara({ web: f.web, feed: f.feed }, { fetch: globalThis.fetch, B: { n: RD_ALT, bitis: now + RD_SURE } }); }
-  catch { s = { ok: false, error: "okuma", items: [] }; }
-  await rdYaz(DB, f, s, Date.now(), !f.kaynak);
+  const x = await rdRakip(f, { fx: globalThis.fetch, liOn, bitis: now + RD_SURE });
+  await rdYaz(DB, f, x.s, Date.now(), !f.kaynak, x.l);
   return ok(c, { firma: await firmaTek(c, await sahip(c, f.id)) });
 }
 
@@ -936,20 +1172,24 @@ export const RADAR_ROUTES = {
 // Uygun olmayan (deneme bitmiş, kapatılmış hesap, plan sınırı üstündeki firma) 1 gün ertelenir. Tablo yoksa sessiz.
 // → {sub: harcanan alt istek, d1: harcanan D1, bayt, tarandi, atlandi, hata, gecikme: en eski seçilen işin beklemesi (ms), onar}
 export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, now = () => Date.now(), log = console.log } = {}) {
-  const out = { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0, gecikme: 0, onar: 0 };
+  const out = { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0, gecikme: 0, onar: 0 }, li = [0, 0];
   if (!env?.DB || sub < RD_ALT || d1 < 5) return out;
   const DB = env.DB;
   try {
     const t = now();
     out.d1++;
     // 23.12: _yonetici (plans.js YONETICI_SUTUN) → planLimits yönetici muafiyeti (takip sırası sınırı yok); user_perms yoksa 0
+    // RR2: RADAR_LI açık kullanıcının (hepsi ya da id listesi) LinkedIn şirket sayfalı rakibi site/RSS'siz de seçilir
+    const LL = liListe(env), liOn = uid => LL.hepsi || LL.ids.includes(Number(uid));
     const secim = yon => DB.prepare(
-      "SELECT f.id, f.user_id, f.site, f.web, f.feed, f.takip_id, f.created_at AS fc, d.sonraki, d.son_tarama, d.hata_say, d.kaynak, "
-      + `u.plan, u.plan_limits, u.created_at, u.disabled_at, ${SIRA} AS sira, ${yon} `
+      "SELECT f.id, f.user_id, f.site, f.web, f.feed, f.li, f.takip_id, f.created_at AS fc, d.sonraki, d.son_tarama, d.hata_say, d.kaynak, "
+      + `d.li_son, d.li_bul, u.plan, u.plan_limits, u.created_at, u.disabled_at, ${SIRA} AS sira, ${yon} `
       + "FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id JOIN users u ON u.id = f.user_id "
-      // site/RSS'siz (yalnız IG/LinkedIn) rakip cron'da seçilmez; sira = takibin sırası (plan sınırı takip sayar, Faz 14)
-      + "WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND (f.web <> '' OR f.feed <> '') ORDER BY d.sonraki, d.firma_id LIMIT 6",
-    ).bind(t).all();
+      // site/RSS'siz (yalnız IG/LinkedIn) rakip cron'da seçilmez (RR2: LinkedIn bayrağı açıksa şirket sayfalı olan seçilir);
+      // sira = takibin sırası (plan sınırı takip sayar, Faz 14)
+      + "WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND (f.web <> '' OR f.feed <> '' OR ((?2 = 1 OR f.user_id IN (SELECT value FROM json_each(?3))) "
+      + "AND (f.li LIKE 'https://www.linkedin.com/company/%' OR (f.li = '' AND d.li_bul <> '')))) ORDER BY d.sonraki, d.firma_id LIMIT 6",
+    ).bind(t, LL.hepsi ? 1 : 0, JSON.stringify(LL.ids)).all();
     let results;
     try { ({ results } = await secim(YONETICI_SUTUN)); }
     catch (e) { if (!/no such table: user_perms/i.test(String(e?.message || ""))) throw e; ({ results } = await secim("0 AS _yonetici")); }
@@ -969,22 +1209,22 @@ export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, n
       out.atlandi = atla.length;
     }
     for (const f of uygun.slice(0, 3)) {
-      if (sub - out.sub < RD_ALT || d1 - out.d1 < 4 || RD_TICK_BAYT - out.bayt < RD_TICK_MIN) break;
+      // D1: kilit 1 + yazım 3 (LinkedIn okunursa 4); bayrak açık kullanıcıda LinkedIn bu turda sitede de bulunabilir → 5 ayrılır
+      if (sub - out.sub < RD_ALT || d1 - out.d1 < (liOn(f.user_id) ? 5 : 4) || RD_TICK_BAYT - out.bayt < RD_TICK_MIN) break;
       out.d1++;
       const t1 = now();
       const kil = await DB.prepare("UPDATE radar_durum SET kilit = ?1 WHERE firma_id = ?2 AND kilit < ?3").bind(t1 + RD_KILIT, f.id, t1).run();
       if (!kil?.meta?.changes) continue;
-      const B = { n: RD_ALT, bitis: t1 + RD_SURE, bayt: Math.min(RD_BAYT, RD_TICK_BAYT - out.bayt) }, b0 = B.bayt;
-      let s;
-      try { s = await rdTara({ web: f.web, feed: f.feed }, { fetch: fx, B }); }
-      catch { s = { ok: false, error: "okuma", items: [] }; }
-      out.sub += RD_ALT - Math.max(0, B.n);
-      out.bayt += b0 - Math.max(0, B.bayt);
-      out.d1 += 3;
-      await rdYaz(DB, f, s, now(), !f.kaynak);
-      if (s.ok) out.tarandi++; else out.hata++;
+      const x = await rdRakip(f, { fx, liOn: liOn(f.user_id), bitis: t1 + RD_SURE, bayt: Math.min(RD_BAYT, RD_TICK_BAYT - out.bayt) });
+      out.sub += x.sub;
+      out.bayt += x.bayt;
+      out.d1 += x.l ? 4 : 3;
+      await rdYaz(DB, f, x.s, now(), !f.kaynak, x.l);
+      if (!x.s || x.s.ok) out.tarandi++; else out.hata++;
+      if (x.l) { if (x.l.ok) li[0]++; else li[1]++; }
     }
-    if (out.tarandi || out.hata || out.atlandi || out.onar) log?.(`radar tarandi=${out.tarandi} hata=${out.hata} atlandi=${out.atlandi} sub=${out.sub} gecikme_dk=${Math.round(out.gecikme / 6e4)}${out.onar ? ` onar=${out.onar}` : ""}`);
+    const liLog = li[0] || li[1] ? ` li=${li[0]} li_hata=${li[1]}` : "";
+    if (out.tarandi || out.hata || out.atlandi || out.onar) log?.(`radar tarandi=${out.tarandi} hata=${out.hata} atlandi=${out.atlandi} sub=${out.sub} gecikme_dk=${Math.round(out.gecikme / 6e4)}${out.onar ? ` onar=${out.onar}` : ""}${liLog}`);
     return out;
   } catch (e) {
     if (NO_TABLE.test(String(e?.message || ""))) return out;

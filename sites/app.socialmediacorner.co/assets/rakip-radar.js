@@ -3,8 +3,12 @@
    window.smcRadarBasla(a) çağırır: a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}.
    Model: firma takibi (kendi firman ya da müşterin) → 1–6 rakip. Uçlar: GET /app/radar ({takipler, limits}),
    POST /app/radartakip/add | /:id/edit | /:id/delete, POST /app/radar/:rakipId/run, POST /app/radarkayit/add | /:id/delete | /:id/like.
-   Blog yazıları sunucuda haftada bir taranır; Instagram ve LinkedIn gönderileri bağlantı + metinle elle eklenir (sunucu bu sitelere istek atmaz).
-   RR1: bu ayrım üç yerde söylenir: sosyal bağlantılı rakip kartı (açıklama + Gönderi ekle), Şimdi tara sonucu (+ diyaloğu açan düğme), boş durum.
+   Blog yazıları sunucuda haftada bir taranır; Instagram gönderileri bağlantı + metinle elle eklenir (sunucu Instagram'a istek atmaz).
+   RR2: sunucu bayrağı açıksa (GET yanıtında oto.li) rakibin LinkedIn ŞİRKET sayfası da haftalık okunur; gönderiler içerik listesine
+   kanal 'linkedin' ile düşer (Benzerini oluştur çalışır). Rakip başına durum.li_oto/li_son/li_hata/li_bul; okunamazsa ya da bayrak
+   kapalıysa kart elle eklemeyi önerir (RR1 Gönderi ekle yedek yol olarak kalır).
+   RR1+RR2: ne otomatik okunur, ne elle eklenir üç yerde söylenir: sosyal bağlantılı rakip kartı (kanal başına satır + Gönderi ekle),
+   Şimdi tara sonucu (+ diyaloğu açan düğme), boş durum; takip formunun ipucu da aynı ayrımı söyler.
    "Benzerini oluştur": sessionStorage 'smc-benzer' (10 dk; studyo-kabuk.js benzerAl okur ve siler) → üreticiye gider; hak burada düşmez.
    Takip silme: satır içi onay (Evet, sil / Vazgeç; confirm yok) + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1). Gönderi silme: iyimser + Geri al.
    Plan düşünce sınır dışı kalan takip (kapsam_disi) işaretli gösterilir ve taranmaz.
@@ -86,7 +90,13 @@ function liAdres(v){v=str(v).trim();if(!v)return '';if(/^([a-z]{2,3}\.)?linkedin
   var g=guvenli(v);return /^https?:\/\/([a-z0-9-]+\.)*linkedin\.com\//i.test(g)?g:''}
 /* RR1: kayıtlı sosyal kanallar kart sırasıyla (Instagram, LinkedIn; diyalogdaki seçim sırası); ilki diyalogda varsayılan kanal.
    linkKanalBul: yapıştırılan gönderi adresinin alan adından kanal (yalnız istemci ön doldurması; doğrulama kayitKaydet'te aynı) */
-function sosyalKanallar(r){var l=[];if(r&&igAdres(r.ig))l.push('instagram');if(r&&liAdres(r.li))l.push('linkedin');return l}
+function sosyalKanallar(r){var l=[];if(r&&igAdres(r.ig))l.push('instagram');if(liEtkin(r))l.push('linkedin');return l}
+/* RR2: rakibin LinkedIn adresi: kayıtlı alan, yoksa sunucunun rakip sitesinde bulduğu şirket sayfası (durum.li_bul; alan doldurulmaz).
+   liOtoOk: sunucu bu sayfayı otomatik okuyor ve son okuma hatasız. elleKanallar: kullanıcının elle eklemesi gereken kanallar
+   (Instagram hiç okunmaz; LinkedIn yalnız otomatik okunamıyorsa) */
+function liEtkin(r){return r?liAdres(r.li)||liAdres(r.durum&&r.durum.li_bul):''}
+function liOtoOk(r){var ds=r&&r.durum||{};return ds.li_oto===true&&!ds.li_hata}
+function elleKanallar(r){var l=[];if(r&&igAdres(r.ig))l.push('instagram');if(liEtkin(r)&&!liOtoOk(r))l.push('linkedin');return l}
 function linkKanalBul(v){var m=/^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(instagram|linkedin)\.com(?:[\/?#:]|$)/i.exec(str(v).trim());return m?(/^l/i.test(m[1])?'linkedin':'instagram'):''}
 function siteKisa(u){return str(u).replace(/^https?:\/\//i,'').replace(/\/$/,'')}
 function dis(cls,txt,href,ozn){var a=el('a',cls,txt,ozn);a.href=href;a.rel='noopener noreferrer nofollow';return a}
@@ -103,7 +113,10 @@ function kucuk(s){return str(s).toLocaleLowerCase(YER)}
 /* 23.12 yönetici: sunucu max null + sinirsiz:true → max 1e6 (null 0 sayılıp "dolu" olmasın), metinde "Sınırsız · yönetici" */
 function limAl(j){var x=j&&(j.limits||j.limit);if(!x||typeof x!=='object')return null;if(x.sinirsiz===true){var y={};for(var k in x)y[k]=x[k];y.max=1e6;return y}return x}
 function rNorm(r){if(!r||r.id==null)return null;r.web=str(r.web||r.site);r.feed=str(r.feed);r.ig=str(r.ig);r.li=str(r.li);
-  if(typeof r.otomatik!=='boolean')r.otomatik=!!(r.web||r.feed);r.durum=r.durum||{};r.icerik=dz(r.icerik);r.kayitlar=dz(r.kayitlar);return r}
+  if(typeof r.otomatik!=='boolean')r.otomatik=!!(r.web||r.feed);r.durum=r.durum||{};r.icerik=dz(r.icerik);r.kayitlar=dz(r.kayitlar);
+  var ds=r.durum;ds.li_oto=ds.li_oto===true;ds.li_son=sayi(ds.li_son,0);ds.li_hata=str(ds.li_hata);ds.li_bul=str(ds.li_bul);return r}
+/* RR2: sunucuda hangi sosyal kanal otomatik okunur (yoksa/eski sunucu: hiçbiri) */
+function otoAl(j){var o=j&&j.oto;return {li:!!(o&&o.li===true)}}
 function tNorm(t){if(!t||t.id==null)return null;t.firma=str(t.firma||t.ad);t.rakipler=dz(t.rakipler).map(rNorm).filter(Boolean);t.kapsam_disi=t.kapsam_disi===true;return t}
 function listeAl(j){if(Array.isArray(j.takipler))return j.takipler.map(tNorm).filter(Boolean);
   return dz(j.firmalar).map(function(f){return f&&f.id!=null?tNorm({id:f.id,firma:f.ad,created_at:f.created_at,yeni7:f.yeni7,rakipler:[f]}):null}).filter(Boolean)}
@@ -112,7 +125,7 @@ function listeAl(j){if(Array.isArray(j.takipler))return j.takipler.map(tNorm).fi
 function ornekVeri(){var n=Date.now(),g=864e5;function gun(k){return new Date(n-k*g).toISOString().slice(0,10)}
   var uzun=L('B2B karar vericiler için hazırladığımız yeni rehber yayında! İçerik takvimini çeyreklik planlamak isteyen ekipler için. Rehberde şablon, örnek takvim ve onay akışı var. Bağlantı profilde.',
     'Our new guide for B2B decision makers is live! For teams that want to plan their content calendar quarterly. The guide includes a template, a sample calendar and an approval flow. Link in bio.');
-  return {limits:{max:5,used:2,plan:'pro',plan_required:null},takipler:[
+  return {limits:{max:5,used:2,plan:'pro',plan_required:null},oto:{li:false,ig:false},takipler:[
     {id:1,firma:L('Mavi Kahve','Blue Bean Coffee'),created_at:n-30*g,sira:1,kapsam_disi:false,yeni7:2,rakipler:[
       {id:1,takip_id:1,ad:'Örnek Ajans',web:OA,feed:OA+'/feed',ig:'@ornekajans',li:'',otomatik:true,created_at:n-30*g,
         durum:{son_tarama:n-2*36e5,sonraki:n+7*g,son_hata:'',feed_url:OA+'/feed',kaynak:'rss',tara_ne_zaman:0},
@@ -134,7 +147,7 @@ function ornekVeri(){var n=Date.now(),g=864e5;function gun(k){return new Date(n-
 window.smcRadarBasla=function(a){
   var kok=$('#rr-kok');if(!kok||kok.getAttribute('data-hazir'))return;kok.setAttribute('data-hazir','1');
   var ORNEK=!!a.ORNEK,H=window.ckHata;
-  var durum={limits:null,takipler:[]},bekleyen=null,acik=null,duzenTid=null,kayitRid=null,sonId=100,silSor=null,acikMap={},eskiMap={},taraniyor={},sorgu='',formTetik=null,satirSay=0,gonderilen=[];
+  var durum={limits:null,takipler:[],oto:{li:false}},bekleyen=null,acik=null,duzenTid=null,kayitRid=null,sonId=100,silSor=null,acikMap={},eskiMap={},taraniyor={},sorgu='',formTetik=null,satirSay=0,gonderilen=[];
 
   function odak(l){var O=window.ckOdak;if(O&&O.odakVer)return O.odakVer(l);
     for(var i=0;i<l.length;i++){var x=typeof l[i]==='string'?$(l[i]):l[i];if(x&&x.isConnected&&!x.disabled&&!x.closest('[hidden]')){x.focus();return x}}return null}
@@ -185,13 +198,11 @@ window.smcRadarBasla=function(a){
   function alanK(id,etiket,kutu,ozn){var k=el('div','alan-k'),lb=el('label','etiket',etiket,{for:id}),x=el(kutu||'input','kutu',null,ozn);x.id=id;
     var db=[id+'-hata'];if(ozn&&ozn['aria-describedby'])db.unshift(ozn['aria-describedby']);x.setAttribute('aria-describedby',db.join(' '));
     ekle(k,lb,x,el('p','alan-hata',null,{id:id+'-hata'}));return k}
-  var fsR=el('fieldset','rr-rakipler',null,{'aria-describedby':'rr-t-ipucu rr-t-rakipler-hata'}),satirlar=el('div','rr-satirlar'),
+  var ipucuP=el('p','ipucu',null,{id:'rr-t-ipucu'}),fsR=el('fieldset','rr-rakipler',null,{'aria-describedby':'rr-t-ipucu rr-t-rakipler-hata'}),satirlar=el('div','rr-satirlar'),
     satirEkleB=el('button','btn btn-cizgi btn-kucuk rr-satir-ekle',L('Rakip ekle','Add competitor'),{type:'button','data-rr':'satir-ekle'});
   satirEkleB.insertBefore(ikon('arti'),satirEkleB.firstChild);
   ekle(fsR,el('legend',null,L('Rakipler','Competitors')),
-    el('p','ipucu',L('1–6 rakip; her rakip için site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir. Blog yazıları haftada bir otomatik taranır; Instagram ve LinkedIn gönderilerini sonra elle eklersin.',
-      'Up to 6 competitors; for each, enter at least one of site, RSS, Instagram or LinkedIn. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself later.'),{id:'rr-t-ipucu'}),
-    satirlar,el('p','alan-hata',null,{id:'rr-t-rakipler-hata'}),satirEkleB);
+    ipucuP,satirlar,el('p','alan-hata',null,{id:'rr-t-rakipler-hata'}),satirEkleB);
   var kaydetB=el('button','btn btn-ana',L('Takibe al','Start tracking'),{type:'submit'}),
     vazB=el('button','btn btn-cizgi',L('Vazgeç','Cancel'),{type:'button','data-rr':'form-kapat'}),fAlt=el('div','rr-form-alt');
   ekle(fAlt,kaydetB,vazB);
@@ -232,8 +243,11 @@ window.smcRadarBasla=function(a){
   }
   function bosCiz(){var b=el('section','ck-kart rr-bos',null,{'aria-labelledby':'rr-bos-b'});
     b.appendChild(el('h2',null,L('Henüz takip edilen firma yok','No companies tracked yet'),{id:'rr-bos-b'}));
-    b.appendChild(el('p',null,L('Kendi firman ya da müşterin için rakipleri ekle. Blog ve web sitesi haftada bir otomatik taranır; LinkedIn ve Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.',
-      'Add competitors for your own company or a client. Blogs and websites are scanned automatically once a week; LinkedIn and Instagram posts aren’t, so you add the ones you see.')));
+    b.appendChild(el('p',null,durum.oto.li
+      ?L('Kendi firman ya da müşterin için rakipleri ekle. Blog, web sitesi ve LinkedIn şirket sayfası haftada bir otomatik taranır; Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.',
+        'Add competitors for your own company or a client. Blogs, websites and LinkedIn company pages are scanned automatically once a week; Instagram posts aren’t, so you add the ones you see.')
+      :L('Kendi firman ya da müşterin için rakipleri ekle. Blog ve web sitesi haftada bir otomatik taranır; LinkedIn ve Instagram gönderileri taranmaz, gördüğün gönderiyi sen eklersin.',
+        'Add competitors for your own company or a client. Blogs and websites are scanned automatically once a week; LinkedIn and Instagram posts aren’t, so you add the ones you see.')));
     var m=sayi((durum.limits||{}).max,0);
     if(m>0){var k=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});k.insertBefore(ikon('arti'),k.firstChild);b.appendChild(k);
       b.appendChild(el('p','ince',(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
@@ -295,7 +309,7 @@ window.smcRadarBasla=function(a){
     var su=guvenli(r.web);if(su)bas.appendChild(dis('rr-site',siteKisa(r.web),su));
     if(!r.otomatik)bas.appendChild(cip('rozet-notr',L('Elle takip','Manual tracking')));
     w.appendChild(bas);
-    if(r.otomatik){var k=el('p','rr-kaynak');
+    if(r.otomatik&&(r.web||r.feed)){var k=el('p','rr-kaynak');
       if(t.kapsam_disi)k.textContent=L('Taranmaz (plan dışı).','Not scanned (outside plan).');
       else if(ds.son_hata){k.appendChild(el('span','rozet rozet-hata',L('Kaynak bulunamadı: ','Source not found: ')+kaynakHata(ds.son_hata)));
         if(ds.son_tarama>0)k.appendChild(el('span','ince',' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
@@ -305,19 +319,37 @@ window.smcRadarBasla=function(a){
       w.appendChild(k)}
     w.appendChild(sosyalCiz(r,ad));icerikCiz(w,r);return w;
   }
-  /* RR1: LinkedIn/Instagram kazınmaz. Rakibin bu kanallardan bağlantısı kayıtlıysa sakin bir açıklama satırı + görünür (birincil olmayan)
-     "Gönderi ekle"; bağlantı yoksa satır yok, yalnız küçük düğme kalır */
-  function sosyalCiz(r,ad){var ig=igAdres(r.ig),li=liAdres(r.li),ks=sosyalKanallar(r),kb=el('button',ks.length?'btn btn-cizgi':'btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'kayit-ekle','data-id':str(r.id),'aria-label':L('Gönderi ekle: ','Add post: ')+ad});
+  /* RR1+RR2: rakibin sosyal bağlantısı (ya da sitesinde bulunan LinkedIn sayfası) varsa sakin bir kutu: kanal başına bir satır
+     (sosyalSatirlar) + görünür (birincil olmayan) "Gönderi ekle". Elle eklenecek kanal yoksa (LinkedIn otomatik okunuyor, IG yok)
+     düğme küçük yedek olarak kalır; bağlantı hiç yoksa kutu yok, yalnız küçük düğme */
+  var LI_NEDEN={engel:L('LinkedIn erişimi kısıtladı','LinkedIn limited access'),oran:L('LinkedIn erişimi kısıtladı','LinkedIn limited access'),
+    authwall:L('LinkedIn giriş istedi','LinkedIn asked for a sign-in'),bos:L('sayfada herkese açık gönderi yok','no public posts on the page'),
+    zaman:L('LinkedIn yanıt vermedi','LinkedIn didn’t respond'),baglanti:L('LinkedIn yanıt vermedi','LinkedIn didn’t respond'),
+    yonlendirme:L('LinkedIn sayfayı başka bir adrese yönlendirdi','LinkedIn redirected the page elsewhere'),
+    istek:L('tarama sınırı doldu, bir sonraki turda yeniden denenir','scan limit reached; it retries next round'),
+    tur:L('sayfa okunamadı','the page couldn’t be read'),okuma:L('sayfa okunamadı','the page couldn’t be read')};
+  function sosyalSatirlar(r){var ds=r.durum||{},l=[],bul=!liAdres(r.li)&&!!liAdres(ds.li_bul),
+      bulM=bul?L(' (sayfa rakibin sitesinden bulundu)',' (page found on the competitor’s site)'):'';
+    if(liEtkin(r)){
+      if(liOtoOk(r))l.push(ds.li_son>0?L('LinkedIn: son tarama ','LinkedIn: last scan ')+saatYaz(ds.li_son)+bulM+'.'
+        :ds.sonraki>Date.now()?L('LinkedIn: ilk tarama '+saatYaz(ds.sonraki)+' civarında','First LinkedIn scan around '+saatYaz(ds.sonraki))+bulM+'.'
+        :L('LinkedIn: ilk tarama bir saat içinde','First LinkedIn scan within an hour')+bulM+'.');
+      else if(ds.li_oto){var ne=LI_NEDEN[ds.li_hata];l.push(L('LinkedIn gönderileri otomatik okunamadı','LinkedIn posts couldn’t be read automatically')+(ne?' ('+ne+')':'')+L(' — gördüğün gönderiyi elle ekle.',' — add the ones you see.'))}
+      else if(durum.oto.li)l.push(L('LinkedIn: yalnız şirket sayfaları (linkedin.com/company/…) otomatik okunur — bu hesabın gönderilerini elle ekle.','LinkedIn: only company pages (linkedin.com/company/…) are read automatically — add this account’s posts yourself.'));
+      else l.push(L('LinkedIn gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.','LinkedIn posts aren’t scanned automatically — add the ones you see.'))}
+    if(igAdres(r.ig))l.push(L('Instagram gönderileri otomatik okunamıyor — gördüğün gönderiyi ekle.','Instagram posts can’t be read automatically — add the ones you see.'));
+    return l}
+  function sosyalCiz(r,ad){var ig=igAdres(r.ig),li=liEtkin(r),ks=sosyalKanallar(r),elle=elleKanallar(r).length>0,kb=el('button',elle?'btn btn-cizgi':'btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'kayit-ekle','data-id':str(r.id),'aria-label':L('Gönderi ekle: ','Add post: ')+ad});
     var ey=el('div','rr-eylem rr-rakip__eylem');ey.appendChild(kb);
     if(ig)ey.appendChild(dis('rr-bag',L('Instagram’a git','Open Instagram'),ig,{'aria-label':L('Instagram’a git: ','Open Instagram: ')+ad}));
     if(li)ey.appendChild(dis('rr-bag',L('LinkedIn’e git','Open LinkedIn'),li,{'aria-label':L('LinkedIn’e git: ','Open LinkedIn: ')+ad}));
     if(!ks.length)return ey;
-    var kn=ks.length>1?L('LinkedIn ve Instagram','LinkedIn and Instagram'):KANAL_AD[ks[0]],nid='rr-r-'+idK(r.id)+'-sosyal',k=el('div','rr-sosyal');
-    kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);
-    k.appendChild(el('p','rr-sosyal__metin',L(kn+' gönderileri otomatik taranmaz — gördüğün gönderiyi ekle.',kn+' posts aren’t scanned automatically — add the ones you see.'),{id:nid}));
-    k.appendChild(ey);return k}
+    var nid='rr-r-'+idK(r.id)+'-sosyal',k=el('div','rr-sosyal'),mt=el('div','rr-sosyal__metin',null,{id:nid});
+    if(elle)kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);
+    sosyalSatirlar(r).forEach(function(x){mt.appendChild(el('p',null,x))});
+    k.appendChild(mt);k.appendChild(ey);return k}
   function ogeler(r){var n=Date.now(),l=[];
-    dz(r.icerik).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'icerik',x:x,kanal:'blog',tarih:str(x.tarih),ms:sayi(x.ilk_gorulme,0),yeni:x.yeni===true})});
+    dz(r.icerik).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'icerik',x:x,kanal:x.kanal==='linkedin'?'linkedin':'blog',tarih:str(x.tarih),ms:sayi(x.ilk_gorulme,0),yeni:x.yeni===true})});
     dz(r.kayitlar).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'kayit',x:x,kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih),ms:sayi(x.created_at,0),yeni:sayi(x.created_at,0)>=n-YEDI})});
     l.sort(function(p,q){if(p.yeni!==q.yeni)return p.yeni?-1:1;if(p.tarih!==q.tarih){if(!p.tarih)return 1;if(!q.tarih)return -1;return p.tarih<q.tarih?1:-1}return q.ms-p.ms});
     return l}
@@ -333,7 +365,7 @@ window.smcRadarBasla=function(a){
     dt.appendChild(el('summary',null,L('Daha eski içerikler ('+n+')',(n===1?'1 older item':n+' older items'))));
     kalan.forEach(function(o){u2.appendChild(satirCiz(r,o))});dt.appendChild(u2);
     dt.addEventListener('toggle',function(){eskiMap[rid]=dt.open});s.appendChild(dt)}
-  function satirAd(r,o){if(o.tip==='icerik')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(r.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+gunYaz(o.tarih):'')}
+  function satirAd(r,o){if(o.tip==='icerik'&&o.kanal==='blog')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(r.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+gunYaz(o.tarih):'')}
   function satirCiz(r,o){var x=o.x,li=el('li','rr-satir'+(o.yeni?' rr-satir--yeni':''),null,{'data-kanal':o.kanal}),id=str(r.id),kid=str(x.id),ad=satirAd(r,o);
     var bas=el('p','rr-satir__bas');
     bas.appendChild(el('span','rozet rr-kanal '+(o.kanal==='blog'?'rozet-notr':'rozet-sessiz'),KANAL_AD[o.kanal]));
@@ -341,8 +373,8 @@ window.smcRadarBasla=function(a){
     var gy=gunYaz(o.tarih);if(gy)bas.appendChild(el('time','ince rr-tarih',gy,{datetime:o.tarih}));
     li.appendChild(bas);
     var lk=guvenli(x.link);
-    if(o.tip==='icerik'){var bt=kes(x.baslik,220)||siteKisa(x.link);li.appendChild(lk?dis('rr-baslik',bt,lk):el('p','rr-baslik',bt))}
-    else{var mt=str(x.metin);
+    if(o.tip==='icerik'&&o.kanal==='blog'){var bt=kes(x.baslik,220)||siteKisa(x.link);li.appendChild(lk?dis('rr-baslik',bt,lk):el('p','rr-baslik',bt))}
+    else{var mt=str(o.tip==='kayit'?x.metin:x.baslik); /* RR2: otomatik okunan LinkedIn gönderisinde metin = baslik (ilk 280 karakter) */
       if(mt){li.appendChild(el('p','rr-metin',mt.length>160?mt.slice(0,160).replace(/\s+\S*$/,'')+'…':mt));
         if(mt.length>160){var dt=el('details','rr-devam');dt.appendChild(el('summary',null,L('Devamı','Show more')));dt.appendChild(el('p','rr-metin',mt));li.appendChild(dt)}}
       if(lk)li.appendChild(dis('rr-baslik',L('Gönderiyi aç','Open post'),lk,{'aria-label':L('Gönderiyi aç: ','Open post: ')+ad}))}
@@ -364,11 +396,11 @@ window.smcRadarBasla=function(a){
   /* ---- Yükleme ---- */
   function yukle(){govde.setAttribute('aria-busy','true');
     return silGonder().then(function(){
-      if(ORNEK){if(!durum.limits){var o=ornekVeri();durum.limits=o.limits;durum.takipler=listeAl(o)}return {_s:200,ok:true,ornek:true}}
+      if(ORNEK){if(!durum.limits){var o=ornekVeri();durum.limits=o.limits;durum.oto=otoAl(o);durum.takipler=listeAl(o)}return {_s:200,ok:true,ornek:true}}
       return a.istek('/app/radar','GET');
     }).then(function(j){govde.removeAttribute('aria-busy');
-      if(j._s===200&&j.ok!==false){if(!j.ornek){durum.limits=limAl(j)||{};durum.takipler=listeAl(j)}
-        if(silSor!=null&&!takipBul(silSor))silSor=null;ustGuncelle();cizKoru();return true}
+      if(j._s===200&&j.ok!==false){if(!j.ornek){durum.limits=limAl(j)||{};durum.oto=otoAl(j);durum.takipler=listeAl(j)}
+        if(silSor!=null&&!takipBul(silSor))silSor=null;ipucuYaz();ustGuncelle();cizKoru();return true}
       yukHata(j);return false;
     });
   }
@@ -424,12 +456,13 @@ window.smcRadarBasla=function(a){
   function tara(tid,b){var t=takipBul(tid);if(!t||a.bosMu(b))return;var l=taraUygun(t);if(!l.length||t.kapsam_disi)return;
     var bit=a.mesgul(b,L('Taranıyor…','Scanning…')),kart=b.closest('.rr-takip'),dc=kart&&$('.rr-cipler',kart);taraniyor[t.id]=true;
     if(dc){var c=durumCip(t);dc.replaceChild(c,dc.firstChild)}
-    var ok=0,hz=0,yeniN=0,dur=null,erken=null,yok=false;
-    function bir(r){return cagri('/app/radar/'+encodeURIComponent(r.id)+'/run',null,function(){var n=Date.now(),y=JSON.parse(JSON.stringify(r));
-        y.durum.son_tarama=n;y.durum.tara_ne_zaman=n+20*36e5;y.durum.sonraki=n+(y.durum.son_hata?864e5:7*864e5);return {_s:200,ok:true,firma:y}})
+    /* liOk/liHz: bu taramada LinkedIn'i okunan / okunamayan rakip (sunucunun li_son'u taramadan önceki değeriyle kıyaslanır; istemci saati karışmaz) */
+    var ok=0,hz=0,liOk=0,liHz=0,yeniN=0,dur=null,erken=null,yok=false;
+    function bir(r){var oLi=sayi(r.durum&&r.durum.li_son,0);return cagri('/app/radar/'+encodeURIComponent(r.id)+'/run',null,function(){var n=Date.now(),y=JSON.parse(JSON.stringify(r));
+        y.durum.son_tarama=n;y.durum.tara_ne_zaman=n+20*36e5;y.durum.sonraki=n+(y.durum.son_hata?864e5:7*864e5);if(y.durum.li_oto)y.durum.li_son=n;return {_s:200,ok:true,firma:y}})
       .then(function(j){
         if(j._s===200&&j.firma&&j.firma.id!=null){var y=rNorm(j.firma),i=t.rakipler.indexOf(r);if(!y.kayitlar.length&&r.kayitlar.length)y.kayitlar=r.kayitlar;if(i>=0)t.rakipler[i]=y;
-          ok++;if(y.durum.son_hata)hz++;yeniN+=y.icerik.filter(function(x){return x&&x.yeni===true}).length;return}
+          ok++;if(y.durum.son_hata)hz++;if(y.durum.li_oto&&y.durum.li_son>oLi){if(y.durum.li_hata)liHz++;else liOk++}yeniN+=y.icerik.filter(function(x){return x&&x.yeni===true}).length;return}
         if(j.error==='erken'&&j.ne_zaman>0){r.durum.tara_ne_zaman=j.ne_zaman;erken=j;return}
         if(j.error==='calisiyor'||j.error==='kaynak_yok'){erken=erken||j;return}
         var h=hataCoz(j);if(h.yok)yok=true;dur={j:j,h:h};
@@ -442,22 +475,33 @@ window.smcRadarBasla=function(a){
       if(dur&&dur.h.plan)planGuncelle(dur.j);
       if(dur&&!ok){hataGoster(dur.j,dur.h);return}
       if(dur){var kalan=l.length-ok,ne=dur.h.genel||dur.h.m==null?M.genel:dur.h.m;
-        a.bildir(L('Tarama yarıda kaldı: '+ok+' rakip tarandı, '+kalan+' rakip taranmadı. ','Scan stopped early: '+ok+(ok===1?' competitor':' competitors')+' scanned, '+kalan+(kalan===1?' competitor':' competitors')+' not scanned. ')+ne,'uyari');elleNot(t,false);return}
+        a.bildir(L('Tarama yarıda kaldı: '+ok+' rakip tarandı, '+kalan+' rakip taranmadı. ','Scan stopped early: '+ok+(ok===1?' competitor':' competitors')+' scanned, '+kalan+(kalan===1?' competitor':' competitors')+' not scanned. ')+ne,'uyari');elleNot(t,false,liOk>0);return}
       if(!ok){if(erken)hataGoster(erken);return}
       var m=L('Tarama bitti: '+ok+' rakip tarandı, '+yeniN+' yeni içerik.','Scan finished: '+ok+(ok===1?' competitor':' competitors')+' scanned, '+yeniN+' new '+(yeniN===1?'item.':'items.'));
       if(hz)m+=' '+L(hz+' rakibin kaynağı okunamadı.',"Couldn't read the source for "+hz+(hz===1?' competitor.':' competitors.'));
-      a.bildir(m,hz?'uyari':'ok');elleNot(t,!hz);
+      if(liHz)m+=' '+L(liHz+' rakibin LinkedIn sayfası okunamadı.',"Couldn't read the LinkedIn page for "+liHz+(liHz===1?' competitor.':' competitors.'));
+      a.bildir(m,hz||liHz?'uyari':'ok');elleNot(t,!hz,liOk>0);
     });
   }
-  /* RR1: tarama sonucu (yeni yoksa da) LinkedIn/Instagram'ın taranmadığını söyler; düğme (bildirim kutusunda metnin yanında, dar ekranda altında) gönderi diyaloğunu açar.
-     "Blog ve web sitesi tarandı" yalnız tam başarıda (tam); yarıda kalan / kaynağı okunamayan taramada çelişmesin diye yalnız LinkedIn/Instagram cümlesi.
-     Hedef: firmanın sosyal bağlantısı kayıtlı ilk rakibi, yoksa ilk rakibi (diyalog başlığında rakip adı yazar); bu arada silindiyse liste yenilenir + "artık yok" */
-  function elleNot(t,tam){var nt=$('#not'),ps=$$('#not p'),n=ps[ps.length-1];if(!n||!t)return;
-    var r=t.rakipler.filter(function(x){return sosyalKanallar(x).length})[0]||t.rakipler[0];if(!r)return;
+  /* RR1+RR2: tarama sonucu (yeni yoksa da) neyin otomatik okunduğunu, neyin elle ekleneceğini söyler; düğme (bildirim kutusunda metnin
+     yanında, dar ekranda altında) gönderi diyaloğunu açar. "Blog ve web sitesi tarandı" yalnız tam başarıda ve blog kaynağı varsa;
+     "LinkedIn gönderileri okundu" yalnız bu taramada hatasız okunan rakip varsa (liBu, tara() sayar). Elle eklenecek kanallar: Instagram
+     her zaman; LinkedIn bayrak kapalıysa ya da bir rakibinki okunamıyorsa. Hedef: elle eklenecek kanalı olan ilk rakip, yoksa sosyal
+     bağlantılı ilk rakip, yoksa ilk rakip (diyalog başlığında rakip adı yazar); bu arada silindiyse liste yenilenir + "artık yok" */
+  function elleNot(t,tam,liBu){var nt=$('#not'),ps=$$('#not p'),n=ps[ps.length-1];if(!n||!t)return;
+    var r=t.rakipler.filter(function(x){return elleKanallar(x).length})[0]||t.rakipler.filter(function(x){return sosyalKanallar(x).length})[0]||t.rakipler[0];if(!r)return;
+    var blog=t.rakipler.some(function(x){return !!(x.web||x.feed)}),liOk=liBu===true,
+      liElle=!durum.oto.li||t.rakipler.some(function(x){return elleKanallar(x).indexOf('linkedin')>=0}),
+      kn=liElle?L('LinkedIn ve Instagram','LinkedIn and Instagram'):'Instagram',c=[];
+    /* bir rakibin LinkedIn sayfası okundu, öbürününki okunamadı: okundu ile elle ekle cümleleri çelişmesin */
+    var knTam=liElle&&liOk?L('Instagram ve okunamayan LinkedIn','Instagram and unread LinkedIn'):kn;
+    if(tam&&blog)c.push(L('Blog ve web sitesi tarandı.','Blogs and websites were scanned.'));
+    if(liOk)c.push(tam&&blog?L('LinkedIn gönderileri de okundu.','LinkedIn posts were read too.'):L('LinkedIn gönderileri okundu.','LinkedIn posts were read.'));
+    c.push(tam||liOk?L(knTam+' gönderilerini elle ekleyebilirsin.','You can add '+knTam+' posts yourself.')
+      :L(kn+' gönderileri otomatik okunmuyor; gördüğünü elle ekleyebilirsin.',kn+' posts aren’t read automatically; you can add the ones you see yourself.'));
     var b=el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr-not':'kayit','aria-label':L('Gönderi ekle: ','Add post: ')+kes(r.ad,80)}),rid=r.id;
     b.addEventListener('click',function(){var x=rakipBul(rid);if(x){benzerKapat(false);kayitAc(b,x);return}yukle().then(function(){a.bildir(M.yok,'hata')})});
-    n.appendChild(d.createTextNode(' '+(tam?L('Blog ve web sitesi tarandı. LinkedIn ve Instagram gönderilerini elle ekleyebilirsin.','Blogs and websites were scanned. You can add LinkedIn and Instagram posts yourself.')
-      :L('LinkedIn ve Instagram gönderileri zaten otomatik taranmaz; gördüğünü elle ekleyebilirsin.','LinkedIn and Instagram posts aren’t scanned automatically anyway; you can add the ones you see yourself.'))));nt.appendChild(b)}
+    n.appendChild(d.createTextNode(' '+c.join(' ')));nt.appendChild(b)}
 
   /* ---- Beğen (yalnız elle kayıtlar) ---- */
   function begen(rid,kid,b){var r=rakipBul(rid),x=kayitBul(r,kid);if(!x||b.getAttribute('aria-busy')==='true')return;
@@ -488,7 +532,9 @@ window.smcRadarBasla=function(a){
     var kaynak;
     if(tip==='kayit'){var x=kayitBul(r,b.getAttribute('data-kid'));if(!x)return;var kn=x.kanal==='linkedin'?'linkedin':'instagram';
       kaynak={firma:kes(r.ad,80),kanal:kn,baslik:kes(str(r.ad)+' · '+KANAL_AD[kn],220),link:kes(x.link,500),metin:kes(x.metin,2000)}}
-    else{var c=icerikBul(r,b.getAttribute('data-kid'));if(!c)return;kaynak={firma:kes(r.ad,80),kanal:'blog',baslik:kes(c.baslik,220),link:kes(c.link,500),metin:''}}
+    else{var c=icerikBul(r,b.getAttribute('data-kid'));if(!c)return;
+      kaynak=c.kanal==='linkedin'?{firma:kes(r.ad,80),kanal:'linkedin',baslik:kes(str(r.ad)+' · '+KANAL_AD.linkedin,220),link:kes(c.link,500),metin:kes(c.baslik,2000)}
+        :{firma:kes(r.ad,80),kanal:'blog',baslik:kes(c.baslik,220),link:kes(c.link,500),metin:''}}
     try{sessionStorage.setItem('smc-benzer',JSON.stringify({tur:tur,kaynak:kaynak,ts:Date.now()}))}catch(e){}
     var git=y[EN?1:0]+(ORNEK?'#ornek':'');
     silGonder().then(function(){location.assign(git)});
@@ -518,7 +564,14 @@ window.smcRadarBasla=function(a){
     rs.forEach(function(w,i){var rk=w.getAttribute('data-k');$('label[for="'+rk+'-ad"]',w).textContent=L('Rakip '+(i+1)+' adı','Competitor '+(i+1)+' name');
       var x=$('.rr-row__sil',w);x.hidden=n<2;x.setAttribute('aria-label',L((i+1)+'. rakibi kaldır','Remove competitor '+(i+1)))});
     satirEkleB.hidden=n>=6}
-  function formAc(t,tetik){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}
+  /* RR2: ipucu sunucunun okuduğu kanallara göre (form her açılışta günceller) */
+  function ipucuYaz(){ipucuP.textContent=durum.oto.li
+    ?L('1–6 rakip; her rakip için site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir. Blog ve LinkedIn şirket sayfası (linkedin.com/company/…) haftada bir otomatik taranır; Instagram gönderilerini sonra elle eklersin.',
+      'Up to 6 competitors; for each, enter at least one of site, RSS, Instagram or LinkedIn. Blogs and LinkedIn company pages (linkedin.com/company/…) are scanned automatically once a week; you add Instagram posts yourself later.')
+    :L('1–6 rakip; her rakip için site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir. Blog yazıları haftada bir otomatik taranır; Instagram ve LinkedIn gönderilerini sonra elle eklersin.',
+      'Up to 6 competitors; for each, enter at least one of site, RSS, Instagram or LinkedIn. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself later.')}
+  ipucuYaz();
+  function formAc(t,tetik){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}ipucuYaz();
     duzenTid=t?t.id:null;formTetik=tetik||null;alanTemizle(fT);satirlar.textContent='';
     (t&&t.rakipler.length?t.rakipler:[null]).forEach(function(r){satirlar.appendChild(satirCizF(r))});satirNo();
     $('#rr-t-firma').value=t?kes(t.firma,80):'';
