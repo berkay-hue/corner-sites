@@ -27,7 +27,8 @@ for (const [p, dil, yuk] of SAYFA) {
     /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok; gbux2: ikinci role=status boş Sıradaki adım şeridi kabı (#gb-adim) */
     assert.equal((s.match(/role="status"/g) || []).length, 2);
     assert.equal((s.match(/<div class="gb-adim" id="gb-adim" role="status"><\/div>/g) || []).length, 1);
-    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f7"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">`),
+    /* gbux6: şerit kabı ve iskelet betiği başlık bloğunun (.ekran-bas) içinde, başlık düğmesinden sonra; Başlarken başlık bloğunun hemen altında */
+    assert.ok(s.includes(`<span>${dil === "tr" ? "Yeni içerik oluştur" : "Create new content"}</span></a>\n        <script src="/assets/gb-iskelet.js?v=f7"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n      <p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">`),
       "gb-iskelet.js eşzamanlı (defer/async yok) ve şeritten hemen önce; gbux5: şeridin altında Başlarken");
     /* gbux4: Oluştur ızgarası şeritle kartlar arasında (smc-genel-gbux4) */
     assert.ok(s.includes('      </section>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'));
@@ -41,14 +42,15 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f29">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f48" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
 
 test("gbux1 CSS: iskelet satırı .gb-satir boyunda (44 px + 2 × 4 px dolgu + 1 px çizgi), yalnız Genel bakış kapsamında", () => {
-  assert.ok(SH.includes('body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--ck-s16) + var(--s1))}'));
+  /* gbux6: gövde üst boşluğu --s2 — iskelet satırı yine ilk satırın içeriğiyle aynı yerde başlar */
+  assert.ok(SH.includes('body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--s2) + var(--s1)) calc(var(--ck-s16) + var(--s1))}'));
   assert.ok(SH.includes('body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]>.ck-iskelet--satir{height:var(--gb-sh,var(--dokunma))}'));
   /* satır sayısı kökteki data-gb-t / data-gb-b'den; öznitelik yoksa taslak 2, bağlantı 3 */
   for (const k of ['html:not([data-gb-t="3"]):not([data-gb-t="4"]):not([data-gb-t="5"]) body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+3),',
@@ -56,7 +58,7 @@ test("gbux1 CSS: iskelet satırı .gb-satir boyunda (44 px + 2 × 4 px dolgu + 1
     'html:not([data-gb-b="2"]):not([data-gb-b="4"]) body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+4),',
     'html[data-gb-b="2"] body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+3){display:none}',
     /* 0/1 taslak, boş durum ve kart içi uyarı iskeletin en küçük boyuna sığar */
-    'body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + 2 * var(--ck-s16))}',
+    'body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + var(--s2) + var(--ck-s16))}',
     /* başlık tek satırda kısalır; satır kalıbı içerikten değil kart genişliğinden */
     'body[data-sayfa="genel"] #gb-taslak .gb-konu{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:var(--dokunma)}',
     'body[data-sayfa="genel"] .gb-kart[aria-labelledby="gb-h-taslak"]{container:gb-taslak/inline-size}', '@container gb-taslak (max-width:26rem){',

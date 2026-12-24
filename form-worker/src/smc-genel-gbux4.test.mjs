@@ -45,7 +45,7 @@ const ray = (h) => { const g = h.match(/<div class="st-grup" data-grup="olustur"
 for (const [dil, S] of Object.entries(SAYFA)) {
   test(`gbux4 HTML ${dil}: ızgara şeritle kartlar arasında; ray sırası, adları, yolları ve ikonları birebir; K2 açıklamaları; Diğer araçlar satırı`, () => {
     const h = oku(S.p), z = izgara(h), R = ray(h);
-    assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla"'), "şeridin hemen altında Başlarken (gbux5)");
+    assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n      <p class="ck-gizli" id="gb-durum" role="status">' + (dil === "tr" ? "Yükleniyor…" : "Loading…") + '</p>\n      <section class="ck-kart gb-basla" id="gb-basla"'), "şeridin (gbux6: başlık bloğunda) hemen altında Başlarken (gbux5)");
     assert.ok(h.includes('          </ol>\n        </div>\n      </section>\n      <section class="gb-olustur" id="olustur" aria-labelledby="gb-h-olustur">'), "ızgara Başlarken'in hemen altında");
     assert.ok(h.includes('      </section>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'), "kartlardan önce");
     assert.ok(z.includes(`<h2 class="ck-kart__baslik" id="gb-h-olustur">${S.bas}</h2>`));
@@ -67,8 +67,8 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f29">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f48" defer></script>'));
   });
 }
 

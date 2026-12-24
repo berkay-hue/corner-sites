@@ -178,8 +178,8 @@ test('statik: Viral ek paketi bölümü iki sayfada, Plan sekmesinde, gizli baş
   }
   assert.match(SAYFA.tr, />Viral ek paketini iptal et</);
   assert.match(SAYFA.en, />Cancel Viral add-on</);
-  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f47/);
-  assert.match(SAYFA.en, /smc-hesap\.js\?v=f47/);
+  assert.match(SAYFA.tr, /smc-hesap\.js\?v=f48/);
+  assert.match(SAYFA.en, /smc-hesap\.js\?v=f48/);
 });
 
 test('vm: viral_ek yoksa bölüm gizli; plan özeti etkilenmez', () => {
