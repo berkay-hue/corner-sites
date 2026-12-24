@@ -9,7 +9,12 @@
    vpux28 (?v=p17, inceleme p18; G16/N2.1/N2.3): 'is' olayı koşu başına bir kez: yönetmen yanıtında { is_id, proje, devam: false, hazir: 0 } (denetimden
    geçmeyen projede proje null: metin gösterilmez), kaldığı yerden sürmede /pro/is okumasından { proje, devam: true, hazir: biten sahne sayısı }
    (iş sahne/tur aşamasındaysa). Sahne aşamasının insan mesajı biçime göre (MESAJ_BICIM; biçim yoksa ya da tabloda yoksa genel MESAJ.sahne);
-   mesajListe(adim, bicim, en) arayüzle ortak. */
+   mesajListe(adim, bicim, en) arayüzle ortak.
+   vpux211 (?v=p19; B2.3): yönetmen ilk planı denetimden geçmezse sunucu aynı akışta bir onarım turu yapar ve bekle satırlarına onarim: 1
+   koyar; sürücü yönetmen adımındayken bir kez 'onarim' adımına geçer ("Plan biçimin kurallarına göre düzeltiliyor" + MESAJ.onarim). Aşama
+   listesinde Plan etkin kalır (arayüz ASAMA_NO'da 'onarim' yok).
+   vpux211 inceleme (?v=p20): onarım cümleleri çok ihlale uyar ("kurallarına tam uymadı"); ikinci cümle onarımın da kalabileceği için söz
+   vermez ("kontrol edilecek; uyarsa sahnelere geçilir"). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -184,10 +189,10 @@
   const ADIM = {
     tr: { yonet: 'Yönetmen planı yazıyor', sahne: 'Sahneler hazırlanıyor', temas: 'Sahneler çiziliyor', imza: 'Kareler kontrol ediliyor',
       elestiri: 'Eleştirmen inceliyor', son: 'Son video hazırlanıyor', bitti: 'Hazır', devam: 'Kaldığın yerden sürüyor',
-      bekle: 'Önceki adım bitiyor, bekleniyor' },
+      bekle: 'Önceki adım bitiyor, bekleniyor', onarim: 'Plan biçimin kurallarına göre düzeltiliyor' },
     en: { yonet: 'Director is writing the plan', sahne: 'Preparing the scenes', temas: 'Drawing the scenes', imza: 'Checking the frames',
       elestiri: 'Critic is reviewing', son: 'Preparing the final video', bitti: 'Ready', devam: 'Resuming where you left off',
-      bekle: 'Waiting for the previous step to finish' },
+      bekle: 'Waiting for the previous step to finish', onarim: 'Fixing the plan to fit the format’s rules' },
   };
   const MESAJ = {
     tr: {
@@ -198,6 +203,7 @@
       elestiri: ['Eleştirmen kareleri tek tek inceliyor.', 'Okunurluk ve tempo puanlanıyor.', 'Düzeltmeler bir sonraki tura işleniyor.'],
       son: ['Son dokunuşlar yapılıyor.'],
       bekle: ['Bu iş başka bir sekmede ya da kopan bağlantıda sürüyordu; o adımın bitmesini bekliyoruz.'],
+      onarim: ['İlk plan biçimin kurallarına tam uymadı; yönetmen planı bir kez daha yazıyor.', 'Düzeltilen plan kontrol edilecek; uyarsa sahnelere geçilir.'],
     },
     en: {
       yonet: ['The director is splitting the story into scenes.', 'Planning the hook, flow and ending.', 'The plan is almost ready; scenes are next.'],
@@ -207,6 +213,7 @@
       elestiri: ['The critic is reviewing every frame.', 'Scoring readability and pacing.', 'Fixes go into the next round.'],
       son: ['Final touches.'],
       bekle: ['This job was running in another tab or a dropped connection; waiting for that step to finish.'],
+      onarim: ['The first plan didn’t fully follow the format’s rules; the director is writing it once more.', 'The fixed plan gets checked next; if it fits, scenes start.'],
     },
   };
 
@@ -377,7 +384,8 @@
       const ct = (yanit.headers && typeof yanit.headers.get === 'function' && yanit.headers.get('content-type')) || '';
       try {
         if (yanit.status === 200 && /ndjson/i.test(ct)) {
-          r = await ndjsonOku(yanit, b => { olay('bekle', b); mesajDene(D.adim); });
+          /* vpux211 (B2.3): yönetmen onarım turu — sunucu bekle satırında onarim: 1 → 'onarim' adımı (bir kez; yalnız yönetmen akışında) */
+          r = await ndjsonOku(yanit, b => { if (b && b.onarim && D.adim === 'yonet') adim('onarim'); olay('bekle', b); mesajDene(D.adim); });
         } else {
           let j = null;
           try { j = await yanit.json(); } catch (e) { j = null; }

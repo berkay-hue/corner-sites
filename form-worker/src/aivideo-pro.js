@@ -229,19 +229,72 @@ export function ilkIsMi(is) {
   try { return JSON.parse(is.girdi)?.revize?.kaynak === is.kaynak_is; } catch { return false; }
 }
 
-// Asıl iş: rezerv (tavan/kilit/adet) → iş kaydı → yönetmen çağrısı → ölçüm → rezerv kapanışı → denetim → iş kaydı güncellemesi.
+// vpux211: iş girdisine göre proje denetimi (oto işinde açılışta saklanan izinli listeyle; listesiz eski işte bugünkü ayarla). /pro/is
+// (aivideo-pro-is.js) ve denetim taslağının ücretsiz tekrarı aynı kuralı kullanır. Doğrusal, LLM yok.
+export function isDenetle(proje, g, pro) {
+  const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
+  return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
+}
+
+// ---- vpux211 (B2.3): yönetmen onarım turu ----
+// İlk proje denetimden geçmezse yönetmen BİR KEZ daha çağrılır; ihlaller kullanıcı mesajında (proIstem onarim, sistem bloğu aynı).
+// Rezerv REZ_ADIM (adim = 1: yalnız günlük havuz; günlük adede ve açık iş kilidine sayılmaz). İş başı video tavanı: ilk çağrının
+// ölçülen tutarı + onarımın azami tahmini tavanı aşarsa onarım yapılmaz. Ölçüm ayrı özellikte (avpro_onarim; TAVAN_SQL 'avpro\_%' ile
+// aynı havuza girer). Onarım çağrısı arızası işi arızaya düşürmez: ilk proje denetim taslağı olarak kalır (iadesiz, ücretsiz deneme hakkı),
+// faturalanan kısım işin usd'sine eklenir. → null (yapılmadı) | { usd, r? } (r yoksa çağrı başarısız)
+export const PRO_ONARIM_OZELLIK = "avpro_onarim";
+async function onarimTuru(c, pro, o) {
+  const { istem, model, effort, maxTokens, uid, isId, olc, usd0, ilerle } = o;
+  const F = fiyatOf(model), tahmin = rezervTahmin(istem, maxTokens, F);
+  if (usd0 + tahmin > videoTavanMusd(pro)) return null;
+  const rez = await rezervAdim(c, pro, uid, rezervTahmin(istem, maxTokens)).catch(e => { if (noTable(e)) return { hata: true }; throw e; });
+  if (rez.hata) return null;
+  const olcO = { ...olc, ozellik: PRO_ONARIM_OZELLIK };
+  let kalan = rez.musd;
+  try {
+    // onarım sürerken iş usd'si temkinli (ilk çağrı ölçülen + onarım azami tahmini); sonunda gerçek toplam yazılır. Bu yazım olmazsa
+    // (inceleme) onarım yapılmaz: henüz çağrı yok, rezerv 0 ile kapanır, iş bugünkü gibi denetim taslağına düşer
+    try { await c.db.prepare("UPDATE aivideo_pro_is SET usd = ? WHERE is_id = ?").bind(usd0 + tahmin, isId).run(); }
+    catch (e) { console.log("avpro onarim usd", String(e?.message || e).slice(0, 80)); kalan = 0; return null; }
+    if (typeof ilerle?.onarim === "function") ilerle.onarim();
+    let r;
+    try {
+      r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
+    } catch (e) {
+      if (!(e instanceof LlmError)) throw e;
+      kalan = 0;
+      let fatura = 0;
+      if (faturali(e)) {
+        await kaydet(c.env, null, { ...olcO, model: e.model || model }, e.usage, e.ms, false);
+        if (e.eksik) kalan = rez.musd - musdOf(e.usage);
+        fatura = e.eksik ? tahmin : musdOf(e.usage, F);
+      }
+      return { usd: fatura };
+    }
+    await kaydet(c.env, null, { ...olcO, model: r.model, dusunme: r.dusunme }, r.usage, r.ms, true);
+    kalan = 0;
+    return { usd: musdOf(r.usage, fiyatOf(r.model)), r };
+  } finally {
+    await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro onarim rezerv", String(e?.message || e).slice(0, 80)));
+  }
+}
+
+// Asıl iş: rezerv (tavan/kilit/adet) → iş kaydı → yönetmen çağrısı → ölçüm → denetim → (denetimden geçmezse bir onarım turu) → rezerv
+// kapanışı → iş kaydı güncellemesi.
 // Dönüş { durum, govde } (yanıt biçiminden bağımsız; JSON ve NDJSON paylaşır). kaydet ctx'siz çağrılır (beklenir): rezerv ancak gerçek
 // ölçüm yazıldıktan sonra düşer. kaynak: ücretsiz yeniden denemede kaynak iş (girdi onun girdisidir; hak rezerv alındıktan sonra atomik düşer).
 // Revize (g.revize = {kaynak, not}): ücretli yeni iş, kaynak_is = revize kaynağı; önceki proje + kullanıcı notu yönetmene ayrı veri bloğunda
 // gider. Tavan, rezerv, tek açık iş ve günlük adet kuralları aynen geçerlidir. onceki: proYonetRoute'un sahip denetimiyle okuduğu proje.
-async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null) {
+// kaynakHata (vpux211): denetim taslağının ücretsiz tekrarında kaynak projenin denetim hataları; ilk çağrının kullanıcı mesajına gider.
+async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null) {
   const { oto_izinli: _eskiIzin, ...g } = g0 || {};   // tekrar girdisindeki eski liste taşınmaz; bu işin listesi aşağıda yeniden kurulur
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
   const izinli = g.bicim === "oto" ? proOtoIzinli(pro, g.sure_sn) : null;
-  const istem = proIstem({ ...g, tohum, izinli, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) });
+  const istemGir = { ...g, tohum, izinli, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
+  const istem = proIstem({ ...istemGir, onarim: kaynakHata });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
   const isKaynak = kaynak || g.revize?.kaynak || null;
   let rez;
@@ -250,8 +303,9 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null) {
   if (rez.hata) return { durum: rez.hata[1], govde: { ok: false, error: rez.hata[0], charged: false } };
   const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
   const tahmin = rezervTahmin(istem, maxTokens, F);
+  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
   let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
-  let r;
+  let r, proje, denetim, usd, onarim = 0;
   try {
     if (kaynak) {
       const h = await c.db.prepare("UPDATE aivideo_pro_is SET deneme_hak = 2 WHERE is_id = ? AND kullanici = ? AND deneme_hak = 1").bind(kaynak, uid).run();
@@ -280,12 +334,26 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null) {
     }
     await kaydet(c.env, null, { ...olc, model: r.model, dusunme: r.dusunme }, r.usage, r.ms, true);
     kalan = 0;
+    proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
+    denetim = denetle(proje);
+    usd = musdOf(r.usage, fiyatOf(r.model));
+    if (!denetim.ok) {
+      // vpux211: onarım boyunca iş hâlâ yönetmen aşamasında: açık iş kilidi sürer (ilk rezerv tutarı 0'a iner — ölçüm llm_usage'da —
+      // ama açık kalır, kilit penceresi onarım başından sayılır); rezerv aşağıdaki finally'de kapanır
+      // (inceleme) bu yazım olmazsa onarım atlanır, ilk proje denetim taslağı olur (ölçüm yazıldı; rezerv finally'de 0 ile kapanır)
+      const kilit = await c.db.prepare("UPDATE aivideo_pro_rezerv SET musd = 0, bas = ? WHERE id = ?").bind(Date.now(), rez.id).run()
+        .then(() => true, e => { console.log("avpro onarim kilit", String(e?.message || e).slice(0, 80)); return false; });
+      const o = kilit ? await onarimTuru(c, pro, { istem: proIstem({ ...istemGir, onarim: denetim.hatalar }), model, effort, maxTokens, uid, isId,
+        olc, usd0: usd, ilerle }) : null;
+      if (o) {
+        onarim = 1;
+        usd += o.usd;
+        if (o.r) { r = o.r; proje = { ...r.obj, tohum }; denetim = denetle(proje); }
+      }
+    }
   } finally {
     await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
   }
-  const proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
-  const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
-  const usd = musdOf(r.usage, fiyatOf(r.model));
   // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
   if (denetim.ok) await c.db.prepare("UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?").bind(usd, JSON.stringify(proje), isId).run();
   else await taslakYaz("denetim", set => c.db.prepare(`UPDATE aivideo_pro_is SET usd = ?, proje = ?, ${set} WHERE is_id = ?`)
@@ -296,8 +364,9 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null) {
     govde: {
       // vpux23 (Y4): denetimden geçmeyen projenin metni istemciye gitmez (yalnız biçim + temiz başlık; ihlaller denetim.hatalar'da, metinsiz)
       ok: true, is_id: isId, sema: PRO_SEMA_SURUM, istem_surum: PRO_ISTEM_SURUM, proje: denetim.ok ? proje : denetimOzeti(proje, denetim).proje, denetim,
+      // kullanim (teşhis): jetonlar dönen projenin çağrısınınki; onarım turu yapıldıysa onarim: 1 (iki çağrının toplamı llm_usage'da)
       kullanim: { model: r.model, effort, tok_in: u.input_tokens, tok_out: u.output_tokens, cache_read: u.cache_read_input_tokens,
-        cache_w: u.cache_creation_input_tokens, dusunme: r.dusunme, ms: r.ms },
+        cache_w: u.cache_creation_input_tokens, dusunme: r.dusunme, ms: r.ms, ...(onarim && { onarim: 1 }) },
     },
   };
 }
@@ -306,8 +375,11 @@ export function ndjson(c, is) {
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter(), enc = new TextEncoder();
   const yaz = o => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
-  let son = 0;
-  const ilerle = d => { const n = Date.now(); if (n - son < BEKLE_ARALIK) return; son = n; yaz({ t: "bekle", kar: d.metinKar, dusunme_kar: d.dusunmeKar }); };
+  let son = 0, onarim = false;
+  // vpux211: onarım turu başlayınca hemen bir satır ve sonraki bütün canlı tutma satırları onarim: 1 taşır (istemci "Plan kurallara göre
+  // düzeltiliyor" der; bir satır kaçsa da sonraki yakalar)
+  const ilerle = d => { const n = Date.now(); if (n - son < BEKLE_ARALIK) return; son = n; yaz({ t: "bekle", kar: d.metinKar, dusunme_kar: d.dusunmeKar, ...(onarim && { onarim: 1 }) }); };
+  ilerle.onarim = () => { onarim = true; son = Date.now(); yaz({ t: "bekle", kar: 0, dusunme_kar: 0, onarim: 1 }); };
   const p = (async () => {
     await yaz({ t: "bekle", kar: 0, dusunme_kar: 0 });
     let s;
@@ -332,7 +404,7 @@ export async function proYonetRoute(c) {
   if (a.site === SMC_APP && a.user.email_verified === 0 && smtpReady(env)) return fail("email_unverified", 403, origin);
   // ücretsiz yeniden deneme: { tekrar: is_id } — aynı istem (kaynak işin girdisi), yeni tohum; hak kaynakta 1 ise
   // revize: { revize: is_id, not } — bitmiş/taslak işin projesi + kullanıcı notu ile ücretli yeni iş (aynı istem, bicim, dil, süre)
-  let girdi, kaynak = null, onceki = null;
+  let girdi, kaynak = null, onceki = null, kaynakHata = null;
   if (nesne(body) && "revize" in body) {
     const r = await revizeGirdi(c, a, body);
     if (r.hata) return fail(r.hata[0], r.hata[1], origin, r.hata[2]);
@@ -349,6 +421,9 @@ export async function proYonetRoute(c) {
     // vpux22: 30 günlük saklama istemi sildiyse (generate.js PRO_SAKLAMA) aynı istemle deneme yapılamaz
     if (typeof girdi?.istem !== "string") return fail("deneme_yok", 409, origin);
     kaynak = body.tekrar;
+    // vpux211 (B2.3): denetim taslağının ücretsiz tekrarı kaynak projenin denetim hatalarını ilk çağrıda taşır (onarım turuyla aynı blok;
+    // kodlar kayıtlı projeden, kaynak işin girdisi ve izinli listesiyle yeniden hesaplanır — ek LLM yok)
+    if (denetimTaslagiMi(k)) { const p = projeJson(k); if (p) kaynakHata = isDenetle(p, girdi, proAyar(env)).hatalar; }
     // vpux25 (N1.2 c): "oto" girdisi kaynak işin (denetimden geçmiş) proje biçiminde kilitlenir; değişmezse girdi bayt bayt aynı kalır
     girdi = bicimKilit(girdi, denetimTaslagiMi(k) ? null : projeJson(k));
     // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa (ya da denetimden
@@ -360,8 +435,8 @@ export async function proYonetRoute(c) {
     girdi = g.girdi;
   }
   const pro = proAyar(env);
-  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki));
-  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki);
+  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata));
+  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki, kaynakHata);
   return json(s.govde, s.durum, origin);
 }
 

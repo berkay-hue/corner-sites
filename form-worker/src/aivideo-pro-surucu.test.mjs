@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { denetleOnar } from "./aivideo-sahne-kontrol.js";
 import { PRO_BICIM as VP28_BICIM } from "./aivideo-pro-sema.js";
 import {
-  generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER,
+  generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER, ikili,
 } from "./aivideo-pro-test-ortam.mjs";
 
 const require = createRequire(import.meta.url);
@@ -854,4 +854,82 @@ test("vpux28 inceleme 6: biçim mesajları doğal dil — EN 'call to follow/com
   assert.ok(!/okuma/i.test(tr), tr);
   assert.equal(S.MESAJ_BICIM.tr.ilk_ne_gordun[1], "Her olası cevabın sahnesi hazırlanıyor.");
   assert.equal(S.MESAJ_BICIM.en.ilk_ne_gordun[1], "Preparing a scene for each possible answer.");
+});
+
+/* ---- vpux211 (B2.3): yönetmen onarım turu — bekleme cümlesi ---- */
+test("vpux211: ADIM/MESAJ 'onarim' TR/EN — 'Plan biçimin kurallarına göre düzeltiliyor'; mesajListe onarim → MESAJ.onarim; kod/jargon ve hak/kredi sözü yok", () => {
+  assert.equal(S.ADIM.tr.onarim, "Plan biçimin kurallarına göre düzeltiliyor");
+  assert.equal(S.ADIM.en.onarim, "Fixing the plan to fit the format’s rules");
+  assert.equal(S.MESAJ.tr.onarim.length, 2);
+  assert.deepEqual(S.mesajListe("onarim", "ikili_sec", false), S.MESAJ.tr.onarim, "biçim mesajı yalnız sahne aşamasında");
+  assert.deepEqual(S.mesajListe("onarim", null, true), S.MESAJ.en.onarim);
+  for (const t of [S.ADIM.tr.onarim, S.ADIM.en.onarim, ...S.MESAJ.tr.onarim, ...S.MESAJ.en.onarim]) {
+    assert.doesNotMatch(t, /hak|kredi|ücret|credit|charge|free|denetim|VP-|onarım|_|'/i, t);
+  }
+});
+
+test("vpux211: yönetmen akışında bekle onarim:1 → bir kez 'onarim' adımı (+ mesajı), sonra sahneler; onarımsız akışta adım yok", async () => {
+  const yonet = ndj({ t: "bekle", kar: 0 }, { t: "bekle", kar: 300 }, { t: "bekle", kar: 0, onarim: 1 }, { t: "bekle", kar: 120, onarim: 1 }, { t: "bekle", kar: 900, onarim: 1 },
+    { t: "son", durum: 200, is_id: IS, proje: PROJE });
+  const k = kur({ f: sunucu({ ozel: yol => (yol === S.YOL.yonet ? yonet : null) }).f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "abc" });
+  assert.equal(r.durum, "bitti");
+  const ad = k.tip("adim").map(a => a.adim);
+  assert.deepEqual(ad.slice(0, 3), ["yonet", "onarim", "sahne"], ad.join());
+  assert.equal(ad.filter(a => a === "onarim").length, 1);
+  const on = k.tip("adim").find(a => a.adim === "onarim");
+  assert.equal(on.metin, S.ADIM.tr.onarim);
+  const ms = k.tip("mesaj");
+  assert.deepEqual(ms.slice(0, 3).map(m => m.adim), ["yonet", "onarim", "sahne"], "onarım cümlesi aşama değişince hemen; sahneye geçince sahne mesajı");
+  assert.equal(ms[1].metin, S.MESAJ.tr.onarim[0]);
+  // EN
+  const k2 = kur({ f: sunucu({ ozel: yol => (yol === S.YOL.yonet ? ndj({ t: "bekle", onarim: 1 }, { t: "son", durum: 200, is_id: IS, proje: PROJE }) : null) }).f, en: true, simdi: () => 1 });
+  await k2.s.baslat({ istem: "abc" });
+  assert.equal(k2.tip("adim").find(a => a.adim === "onarim").metin, S.ADIM.en.onarim);
+  assert.equal(k2.tip("mesaj").find(m => m.adim === "onarim").metin, S.MESAJ.en.onarim[0]);
+  // onarımsız akış (bugünkü sunucu): onarim adımı yok
+  const k3 = kur({ f: sunucu().f, simdi: () => 1 });
+  await k3.s.baslat({ istem: "abc" });
+  assert.equal(k3.tip("adim").some(a => a.adim === "onarim"), false);
+});
+
+test("vpux211: onarim:1 yalnız yönetmen adımında işlenir — sahne/sayfa akışındaki bekle satırı adımı değiştirmez", async () => {
+  const k = kur({ f: sunucu({ ozel: (yol, g, st) => {
+    if (yol === S.YOL.sahne) {
+      st.kodlar[g.sahne] = "x";
+      if (Object.keys(st.kodlar).length === 3) st.durum = "tur";
+      return ndj({ t: "bekle", onarim: 1 }, { t: "son", durum: 200, sahne: g.sahne, kod: "x", yedek: false });
+    }
+    return null;
+  } }).f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "abc" });
+  assert.equal(r.durum, "bitti");
+  assert.ok(k.tip("adim").some(a => a.adim === "sahne"));
+  assert.equal(k.tip("adim").some(a => a.adim === "onarim"), false);
+});
+
+test("vpux211 sözleşme: gerçek worker — ilk plan kuralsız → aynı akışta onarım (onarim adımı), onarılmış planla 6 sahne → bitti; LLM 1 + 1 onarım + 6 + 2", async () => {
+  const db = freshDb();
+  const kotu = ikili(); kotu.sahneler.splice(3, 1); kotu.sahneler[1].sure_ms += 5000;   // 3. kutunun cevabı yok (cevap_yok)
+  const llm = sahteFetch(akis(kotu), akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
+  const w = workerFetch(db, llm.f);
+  const { s, tip } = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B") });
+  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(tip("hata").length, 0, JSON.stringify(tip("hata")[0]));
+  assert.equal(r.durum, "bitti");
+  assert.deepEqual(r.sahneler.map(x => x.id), SAHNE_IDLER);
+  const ad = tip("adim").map(a => a.adim);
+  assert.deepEqual(ad.slice(0, 3), ["yonet", "onarim", "sahne"], ad.join());
+  assert.equal(llm.istekler.length, 1 + 1 + 6 + 2);
+  assert.equal(isOku(db, r.is_id).durum, "bitti");
+  // ikisi de kuralsız → denetim taslağı ekranı (vpux23): sahnesiz, kodlar sunucudan
+  const db2 = freshDb();
+  const w2 = workerFetch(db2, sahteFetch(akis(kotu), akis(kotu)).f);
+  const k2 = kur({ f: w2.f, Pro: proYap(), jeton: () => tok("B") });
+  const r2 = await k2.s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec" });
+  assert.equal(r2.durum, "taslak");
+  assert.equal(r2.taslak_neden, "denetim");
+  assert.deepEqual(r2.denetim_kodlari, ["cevap_yok"]);
+  assert.deepEqual(r2.sahneler, []);
+  assert.equal(k2.tip("adim").filter(a => a.adim === "onarim").length, 1);
 });

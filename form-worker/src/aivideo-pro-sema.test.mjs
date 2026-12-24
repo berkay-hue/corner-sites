@@ -42,7 +42,7 @@ function sohbet() {
     kapanis: "Takip et.", aciklama: "", etiketler: [],
   };
 }
-// burc_izgara: 12 karakter, kapakta 12'si; ardından 3 grup sahnesi
+// burc_izgara: 12 karakter, kapakta 12'si; ardından 6 grup sahnesi (vpux211 B2.4b: en az 6 karakter sahnesi)
 function burc() {
   const k = Array.from({ length: 12 }, (_, i) => `tip_${i + 1}`);
   return {
@@ -51,7 +51,7 @@ function burc() {
     secenekler: k.map((id, i) => ({ id: `s_${i + 1}`, etiket: `Type ${i + 1}`, karakter: id })),
     sahneler: [
       { id: "kapak", duzen: "izgara", sure_ms: 4000, metinler: [{ rol: "baslik", metin: "Which one are you?" }], karakterler: [...k], secenekler: k.map((_, i) => `s_${i + 1}`), yonerge: "", seslendirme: "" },
-      ...[0, 1, 2].map(g => ({ id: `grup_${g}`, duzen: "karakter", sure_ms: 7000, metinler: [{ rol: "balon", metin: `Group ${g + 1} reacts` }], karakterler: k.slice(g * 4, g * 4 + 4), secenekler: [], yonerge: "", seslendirme: "" })),
+      ...[0, 1, 2, 3, 4, 5].map(g => ({ id: `grup_${g}`, duzen: "karakter", sure_ms: 3500, metinler: [{ rol: "balon", metin: `Group ${g + 1} reacts` }], karakterler: k.slice(g * 2, g * 2 + 2), secenekler: [], yonerge: "", seslendirme: "" })),
       { id: "son", duzen: "kapanis", sure_ms: 5000, metinler: [{ rol: "cta", metin: "Tag a friend who is type 7." }], karakterler: [], secenekler: [], yonerge: "", seslendirme: "" },
     ],
     kapanis: "Follow for more.", aciklama: "", etiketler: ["sale"],
@@ -333,4 +333,57 @@ test("vpux25 inceleme: proIzinliSuz istem ile denetimin ortak süzgeci — bilin
   assert.equal(proIstem({ ...a, izinli: [] }).user, proIstem(a).user);
   assert.equal(proIstem({ ...a, izinli: ["<x>"] }).user, proIstem(a).user);
   assert.match(proIstem({ ...a, izinli: ["sohbet", "<x>"] }).user, /yalnız şunlar: sohbet\)/);
+});
+
+// ---- vpux211 (B2.4a/b): eksik biçim kuralları ----
+test("vpux211 B2.4a: ikili_sec cevap_yok — her seçenek kapak ile kapanış arasında 'cevap' metniyle açılır; birkaç seçenek tek sahnede olabilir", () => {
+  // cevabı olmayan kutu (3. kutunun sahnesi yok)
+  let o = ikili(); o.sahneler.splice(3, 1); o.sahneler[1].sure_ms += 5000;
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.2:cevap_yok"]);
+  // seçenek sahnede ama 'cevap' metni yok
+  o = ikili(); o.sahneler[2].metinler = [{ rol: "baslik", metin: "Kutu 2" }];
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.1:cevap_yok"]);
+  // cevap yalnız kapanışta (CTA karesine sıkıştırılmış) sayılmaz
+  o = ikili(); o.sahneler.splice(4, 1); o.sahneler[1].sure_ms += 5000; o.sahneler.at(-1).secenekler = ["k4"]; o.sahneler.at(-1).metinler.push({ rol: "cevap", metin: "Kutu 4: hemen dene." });
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.3:cevap_yok"]);
+  // kapakta cevap metni de sayılmaz (kapak ızgaradır)
+  o = ikili(); o.sahneler.splice(1, 1); o.sahneler[1].sure_ms += 5000; o.sahneler[0].metinler.push({ rol: "cevap", metin: "Kutu 1: yorumları öne çıkar." });
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.0:cevap_yok"]);
+  // 4 kutu iki sahnede ikişer açılır → geçer
+  o = ikili();
+  o.sahneler.splice(1, 4,
+    { id: "cevap_a", duzen: "cevap", sure_ms: 10000, metinler: [{ rol: "cevap", metin: "Kutu 1: yorumları öne çıkar." }, { rol: "cevap", metin: "Kutu 2: kısa video dene." }], karakterler: [], secenekler: ["k1", "k2"], yonerge: "", seslendirme: "" },
+    { id: "cevap_b", duzen: "cevap", sure_ms: 10000, metinler: [{ rol: "cevap", metin: "Kutu 3: e-posta listeni temizle." }, { rol: "cevap", metin: "Kutu 4: tek CTA kullan." }], karakterler: [], secenekler: ["k3", "k4"], yonerge: "", seslendirme: "" });
+  assert.deepEqual(proDenetle(o).hatalar, []);
+  // seçenek sayısı/kapak hatası varken cevap kuralı gürültü yapmaz
+  o = ikili(); o.sahneler[0].secenekler = ["k1", "k2", "k3"]; o.sahneler.splice(3, 1); o.sahneler[1].sure_ms += 5000;
+  assert.deepEqual(kodlar(proDenetle(o)), ["kapak_tum_secenek"]);
+  // 16 kutu dört sahnede dörder: geçer
+  o = ikili();
+  const s16 = Array.from({ length: 16 }, (_, i) => `k${i + 1}`);
+  o.secenekler = s16.map((id, i) => ({ id, etiket: `Kutu ${i + 1}`, karakter: "" }));
+  o.sahneler = [{ ...o.sahneler[0], secenekler: [...s16], metinler: [{ rol: "baslik", metin: "1–16 arası bir kutu seç" }] },
+    ...[0, 1, 2, 3].map(g => ({ id: `grup_${g}`, duzen: "cevap", sure_ms: 5000, metinler: s16.slice(g * 4, g * 4 + 4).map((_, j) => ({ rol: "cevap", metin: `Kutu ${g * 4 + j + 1}: bir taktik.` })), karakterler: [], secenekler: s16.slice(g * 4, g * 4 + 4), yonerge: "", seslendirme: "" })),
+    o.sahneler.at(-1)];
+  assert.deepEqual(proDenetle(o).hatalar, []);
+});
+
+test("vpux211 B2.4b: burc_izgara karakter_eksik (her seçeneğin karakteri dolu) + en az 6 karakter/cevap sahnesi (tam 12 istenmez)", () => {
+  assert.equal(PRO_SINIR.BURC_SAHNE_MIN, 6);
+  assert.deepEqual(proDenetle(burc()).hatalar, [], "6 grup sahnesi geçer");
+  let o = burc(); o.secenekler[3].karakter = ""; o.secenekler[7].karakter = "";
+  assert.deepEqual(yollar(proDenetle(o)), ["secenekler.3.karakter:karakter_eksik", "secenekler.7.karakter:karakter_eksik"]);
+  // 3 grup sahnesi (eski örnek) → min 6, bulunan 3
+  o = burc(); o.sahneler.splice(4, 3); o.sahneler[1].sure_ms += 10500;
+  assert.deepEqual(proDenetle(o).hatalar, [{ yol: "sahneler", kod: "karakter_sahne_sayisi", min: 6, n: 3 }]);
+  // karaktersiz ama 'cevap' metinli sahne sayılır; kapak ve kapanış sayılmaz
+  o = burc(); o.sahneler[1].karakterler = []; o.sahneler[1].metinler = [{ rol: "cevap", metin: "Type 1 buys everything." }];
+  assert.deepEqual(proDenetle(o).hatalar, []);
+  o = burc(); o.sahneler[1].karakterler = [];
+  assert.deepEqual(kodlar(proDenetle(o)), ["karakter_sahne_sayisi"], "karaktersiz, cevapsız sahne sayılmaz");
+  // seçenek sayısı yanlışken de karakter kuralları ayrıca söylenir (onarım turu hepsini görsün)
+  o = burc(); o.secenekler.pop(); o.sahneler[0].secenekler.pop(); o.secenekler[0].karakter = "";
+  assert.deepEqual(kodlar(proDenetle(o)), ["secenek_sayisi", "karakter_eksik"]);
+  // öteki biçimlerde boş karakter serbest (ikili_sec, ilk ne gördün)
+  assert.deepEqual(proDenetle(ikili()).hatalar, []);
 });

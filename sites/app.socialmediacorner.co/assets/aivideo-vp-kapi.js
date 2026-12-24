@@ -88,10 +88,14 @@
   aşama listesi, bitmiş aşama ✓, süre satırı 14 px).
   vpux28 inceleme (p45→p46): VA p35→p36 (sığmayan sahne satırı gizlenir, '+n' onu sayar; meta iki satır; revizede Planı değiştir yok; çubuk
   data-bos), V p17→p18 (EN sahne mesajları doğal dil), VC p30→p31 (≤359 px / em tek sütun aşama listesi, ek tek parça, geniş ekranda durum
-  satırına iki satır yer). */
+  satırına iki satır yer).
+  vpux211 (p46→p47): V p18→p19 (yönetmen onarım turu: bekle satırındaki onarim: 1 → 'onarim' adımı, "Plan biçimin kurallarına göre
+  düzeltiliyor"), VA p36→p37 (burç ızgarasının yeni denetim kodları insan diliyle).
+  vpux211 inceleme (p47→p48): V p19→p20 (onarım bekleme cümleleri: "kurallarına tam uymadı", ikinci cümle söz vermez), VA p37→p38
+  (cevap_yok / karakter_eksik cümleleri "bazı seçenekler" diliyle). */
 (function (w, d) {
   'use strict';
-  var V = 'p18', VC = 'p31', VA = 'p36', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
+  var V = 'p20', VC = 'p31', VA = 'p38', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
