@@ -44,7 +44,7 @@ function mum(dil = "tr") {
     kapanis: "Takip et.", aciklama: "", etiketler: [],
   };
 }
-// burc_izgara: 12 burç; kapak ızgara + kapanış (kural denetimi için kısa)
+// burc_izgara: 12 burç; kapak ızgara + 6 karakter sahnesi (vpux211 B2.4b: en az 6) + kapanış (kural denetimi için kısa)
 function burc() {
   const ad = ["Koç", "Boğa", "İkizler", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Oğlak", "Kova", "Balık"];
   const k = ad.map((_, i) => `b${i + 1}`);
@@ -53,8 +53,9 @@ function burc() {
     karakterler: k.map((id, i) => ({ id, ad: ad[i], rol: "", ifade: "" })),
     secenekler: k.map((id, i) => ({ id: `s${i + 1}`, etiket: ad[i], karakter: id })),
     sahneler: [
-      { id: "kapak", duzen: "izgara", sure_ms: 6000, ...bos, metinler: [{ rol: "baslik", metin: "Burcun ne alır?" }], karakterler: [...k], secenekler: k.map((_, i) => `s${i + 1}`) },
-      { id: "son", duzen: "kapanis", sure_ms: 6000, ...bos, metinler: [{ rol: "cta", metin: "Burcunu yorumlara yaz." }], secenekler: [] },
+      { id: "kapak", duzen: "izgara", sure_ms: 3000, ...bos, metinler: [{ rol: "baslik", metin: "Burcun ne alır?" }], karakterler: [...k], secenekler: k.map((_, i) => `s${i + 1}`) },
+      ...[0, 1, 2, 3, 4, 5].map(j => ({ id: `ikili_${j + 1}`, duzen: "karakter", sure_ms: 1000, ...bos, metinler: [{ rol: "alt", metin: "Sepet doldu." }], karakterler: k.slice(j * 2, j * 2 + 2), secenekler: [`s${j * 2 + 1}`, `s${j * 2 + 2}`] })),
+      { id: "son", duzen: "kapanis", sure_ms: 3000, ...bos, metinler: [{ rol: "cta", metin: "Burcunu yorumlara yaz." }], secenekler: [] },
     ],
     kapanis: "Takip et.", aciklama: "", etiketler: [],
   };
@@ -235,4 +236,55 @@ test("vpux25 proIstem matris: burç 15 → 30, test 60 → 45 (eski kayıtlı gi
   assert.equal(hd("burc_izgara", 15), "- hedef_sure_sn: 30 (sure_ms ≈ 30000)");
   assert.equal(hd("test", 60), "- hedef_sure_sn: 45 (sure_ms ≈ 45000)");
   for (const b of ["oto", "ikili_sec", "sohbet", "ilk_ne_gordun"]) for (const sn of PRO_SURE_SN) assert.equal(hd(b, sn), `- hedef_sure_sn: ${sn} (sure_ms ≈ ${sn * 1000})`, `${b} ${sn}`);
+});
+
+// ---- vpux211 (B2.3): onarım bloğu yalnız kullanıcı mesajında ----
+test("vpux211 proIstem onarim: sistem bloğu ve sha aynı (avp2); onarımsız/boş/geçersiz liste kullanıcı mesajı bayt bayt eskisi; blok son yönergeden önce", async () => {
+  const { onarimSatirlari, ONARIM_MAX } = await import("./aivideo-pro-istem.js");
+  assert.equal(sha(PRO_SISTEM_BLOK), "7a3bf3b628ef9dea55334e0478168be9be66a34fb5172265414728b8061ae283");
+  assert.equal(PRO_ISTEM_SURUM, "avp2");
+  const g = { istem: "Pazarlama kutuları", bicim: "ikili_sec", dil: "tr", sure_sn: 30, tohum: 5 };
+  const duz = proIstem(g);
+  for (const onarim of [null, [], [null, 3, { kod: "Büyük" }, { kod: "" }, { yol: "x" }], "cevap_yok"]) assert.equal(proIstem({ ...g, onarim }).user, duz.user, JSON.stringify(onarim));
+  const o = proIstem({ ...g, onarim: [{ yol: "secenekler.2", kod: "cevap_yok" }] });
+  assert.deepEqual(o.system, duz.system);
+  assert.ok(o.user.startsWith(duz.user.slice(0, duz.user.lastIndexOf("Şimdi"))));
+  assert.ok(o.user.endsWith(`</denetim_hatalari>\nProjeyi baştan yaz ve bu kuralların hepsine uy; öteki kurallar ve parametreler aynen geçerli.\n\nŞimdi "pro1" şemasına uyan proje JSON'unu yaz.`));
+  // revize (kaynaksız) ve oto satırı aynen; blok notun ardından
+  const rv = proIstem({ ...g, bicim: "oto", revize: { onceki: null, not: "Daha hızlı" }, onarim: [{ yol: "bicim", kod: "bicim_izinsiz", izin: ["ikili_sec", "sohbet"] }] });
+  assert.ok(rv.user.indexOf("</kullanici_notu>") < rv.user.indexOf("<denetim_hatalari>"));
+  assert.match(rv.user, /- bicim_izinsiz \(bicim; izin: ikili_sec, sohbet\): biçim yalnız parametrede izin verilen/);
+  assert.equal(ONARIM_MAX, 8);
+});
+
+test("vpux211 onarimSatirlari: kod başına tek satır (ilk yol + kaç yerde), ≤ 8 kod, ayrıntı yalnız sayı/enum; model/kullanıcı metni girmez", async () => {
+  const { onarimSatirlari } = await import("./aivideo-pro-istem.js");
+  const s = onarimSatirlari([
+    { yol: "secenekler.1", kod: "cevap_yok" }, { yol: "secenekler.3", kod: "cevap_yok" },
+    { yol: "secenekler", kod: "secenek_sayisi", izin: [4, 6, 8, 16], n: 5 },
+    { yol: "sahneler", kod: "karakter_sahne_sayisi", min: 6, n: 3 },
+    { yol: "", kod: "veri_buyuk", max: 16384, n: 20000 },
+    { yol: "sahneler.0.metinler.0.metin", kod: "uzun", max: 120, n: 140, metin: "<b>gizli</b>" },
+    { yol: "bicim", kod: "secilen_degil", beklenen: "sohbet" },
+    { yol: "baslik<script>", kod: "bos", n: "<x>", izin: ["Kötü değer", 3] },
+  ]);
+  assert.deepEqual(s, [
+    "- cevap_yok (secenekler.1, 2 yerde): her seçenek kapak ile kapanış arasındaki bir sahnenin secenekler alanında yer almalı ve o sahnede rol \"cevap\" olan bir metin olmalı; birkaç seçenek aynı sahnede açılabilir",
+    "- secenek_sayisi (secenekler; izin: 4, 6, 8, 16; bulunan: 5): seçenek sayısı bu biçimin izin verdiği sayılardan biri olmalı",
+    "- karakter_sahne_sayisi (sahneler; en az: 6; bulunan: 3): kapak ile kapanış arasında karakterlerin tepki verdiği yeterli sahne olmalı (her birinde en az bir karakter)",
+    "- veri_buyuk (proje; en çok: 16384; bulunan: 20000)",
+    "- uzun (sahneler.0.metinler.0.metin; en çok: 120; bulunan: 140): metin karakter sınırını aşmamalı; kısa yaz",
+    "- secilen_degil (bicim; beklenen: sohbet): biçim ve dil parametredeki değerle aynı olmalı",
+    "- bos (proje; izin: 3)",
+  ]);
+  assert.ok(!s.join("\n").includes("gizli") && !s.join("\n").includes("<"));
+  // ≤ 8 farklı kod; sonrakiler düşer, ilk 8'in tekrarları sayılır
+  const cok = Array.from({ length: 12 }, (_, i) => ({ yol: "x", kod: `kod_${"abcdefghijkl"[i]}` }));
+  const t = onarimSatirlari([...cok, { yol: "y", kod: "kod_a" }]);
+  assert.equal(t.length, 8);
+  assert.equal(t[0], "- kod_a (x, 2 yerde)");
+  // sunucunun bütün biçim kuralı kodlarının tarifi var (yeni kural eklenince tarifi de eklenir)
+  const sema = (await import("node:fs")).readFileSync(new URL("./aivideo-pro-sema.js", import.meta.url), "utf8");
+  for (const k of new Set([...sema.slice(sema.indexOf("function cevapDenetle")).matchAll(/kod: "([a-z_]+)"/g)].map(m => m[1])))
+    assert.match(onarimSatirlari([{ yol: "", kod: k }])[0], /\): \S/, k);
 });

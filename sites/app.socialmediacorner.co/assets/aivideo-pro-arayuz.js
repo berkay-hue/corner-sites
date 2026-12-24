@@ -78,6 +78,8 @@
    biçimi seçili, bilgi kutusu "Önceki plan: {başlık} · {biçim}" (+ günlük sınır varsa mevcut "Yeniden başlatmak…" cümlesi; iade vaadi yok).
    Aşama listesi ≥861'de dikey (aivideo-pro.css), bitmiş aşama ✓; "Tur 2 / 3" ayrı satır değil, etkin Çizim/İnceleme satırının ekinde.
    Kapatma uyarısı tek satır ck-yardim; süre satırı 14 px --ink. Otomatik yardımı plan kartına göre ("plan hazır olunca görürsün").
+   vpux211 (?v=p37; B2.4b): burç ızgarasının yeni denetim kodları (karakter_eksik, karakter_sahne_sayisi) DENETIM_KOD'da insan diliyle (TR/EN).
+   Onarım turunun bekleme cümlesi sürücüde (ADIM/MESAJ 'onarim'); aşama listesi değişmez (Plan etkin kalır).
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR } (parite + paylaşım + denetim + biçim/süre + plan kartı testleri). */
@@ -148,6 +150,7 @@
       dnt_karakter: 'Metinde videoya giremeyen işaretler vardı.', dnt_uzun: 'Metinlerden biri bu biçim için fazla uzundu.',
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
+      dnt_karakter_eksik: 'Her seçeneğe bir karakter bağlanmadı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
@@ -231,6 +234,7 @@
       dnt_karakter: 'The text had characters that can’t go in a video.', dnt_uzun: 'One of the texts was too long for this format.',
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
+      dnt_karakter_eksik: 'Not every choice was tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
@@ -280,7 +284,8 @@
     kapanis_cta: 'dnt_kapanis', sonraki_video_cta: 'dnt_sonraki', cevap_yok: 'dnt_cevap', test_cevap_var: 'dnt_test_cevap',
     test_sure: 'dnt_test_sure', burc_isaret: 'dnt_burc', sohbet_sahnesi_yok: 'dnt_sohbet', mesaj_sayisi: 'dnt_mesaj',
     baglanti: 'dnt_baglanti', etiket: 'dnt_karakter', kod: 'dnt_karakter', kontrol: 'dnt_karakter', uzun: 'dnt_uzun',
-    secilen_degil: 'dnt_secilen', sahne_sayisi: 'dnt_sahne', toplam: 'dnt_sure', bicim_izinsiz: 'dnt_bicim_izinsiz' };
+    secilen_degil: 'dnt_secilen', sahne_sayisi: 'dnt_sahne', toplam: 'dnt_sure', bicim_izinsiz: 'dnt_bicim_izinsiz',
+    karakter_eksik: 'dnt_karakter_eksik', karakter_sahne_sayisi: 'dnt_karakter_sahne' };   // vpux211 (B2.4b): burç ızgarası kuralları
   const DENETIM_GOSTER = 2;
   function denetimMetinleri(kodlar, M) {
     const o = [];

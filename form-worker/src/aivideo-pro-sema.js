@@ -70,6 +70,7 @@ export const PRO_SINIR = Object.freeze({
   KARAKTER_MAX: 16, AD_MAX: 40, ROL_MAX: 80, IFADE_MAX: 40,
   SECENEK_MAX: 16, SECENEK_ETIKET_MAX: 40,
   IKILI_SECENEK: Object.freeze([4, 6, 8, 16]), BURC_SECENEK: 12,
+  BURC_SAHNE_MIN: 6,                    // vpux211 (B2.4b): kapak ile kapanış arasında en az 6 karakter/cevap sahnesi (tam 12 istenmez: matris 30 sn)
   SOHBET_MESAJ_MIN: 6, SOHBET_MESAJ_MAX: 12,
   ILK_SECENEK_MIN: 2, ILK_SECENEK_MAX: 4,  // F19-11 beta: algı resminde 2–4 okuma
   TEST_SECENEK_MIN: 2, TEST_SECENEK_MAX: 8, // F19-11 beta: mum seç (cevap sonraki videoda)
@@ -256,6 +257,15 @@ export function proDenetle(obj, opt = {}) {
   return sonuc();
 }
 
+// Her seçenek kapak dışı ve kapanış dışı bir sahnede (id'si o sahnenin secenekler alanında) rol "cevap" metniyle açılır: kapanışa sıkıştırılan
+// cevaplar CTA ile aynı karede kalır (cevap kendi sahnesinde açılmaz). İlk ne gördün (F19-11) ve İkili seç (vpux211, B2.4a) ortak.
+function cevapDenetle(h, obj, sahneler) {
+  obj.secenekler.forEach((s, i) => {
+    if (!sahneler.some((sh, j) => j > 0 && j < sahneler.length - 1 && sh.secenekler.includes(s.id) && sh.metinler.some(m => m.rol === "cevap")))
+      h.push({ yol: `secenekler.${i}`, kod: "cevap_yok" });
+  });
+}
+
 function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
   const ilk = sahneler[0], son = sahneler[sahneler.length - 1];
   // kapak = kare 0: büyük kanca başlığı (karanlık açılış izlenmeyi düşürdü; parlaklık kp1 kabuğunda ölçülür)
@@ -267,9 +277,16 @@ function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
     if (!PRO_SINIR.IKILI_SECENEK.includes(n)) h.push({ yol: "secenekler", kod: "secenek_sayisi", izin: PRO_SINIR.IKILI_SECENEK, n });
     // kare 0 tüm seçenekleri gösterir (kapak = ızgara); "1–N arası seç, yorumlara yaz"
     else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
+    // vpux211 (B2.4a): "SEÇ → CEVAP" vaadi — her seçeneğin cevabı kapak ile kapanış arasında açılır (İlk ne gördün deseni; birkaç seçenek tek sahnede olabilir)
+    else cevapDenetle(h, obj, sahneler);
   } else if (obj.bicim === "burc_izgara") {
     if (n !== PRO_SINIR.BURC_SECENEK) h.push({ yol: "secenekler", kod: "secenek_sayisi", izin: [PRO_SINIR.BURC_SECENEK], n });
     else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
+    // vpux211 (B2.4b): karakter skeci — her seçenek bir karaktere bağlı (boş karakter yok; bilinmeyen id zaten şema düzeyinde) ve kapak ile
+    // kapanış arasında en az BURC_SAHNE_MIN karakter/cevap sahnesi (karakter taşıyan ya da rol "cevap" metinli sahne). Tam 12 istenmez.
+    obj.secenekler.forEach((s, i) => { if (s.karakter === "") h.push({ yol: `secenekler.${i}.karakter`, kod: "karakter_eksik" }); });
+    const ks = sahneler.filter((sh, j) => j > 0 && j < sahneler.length - 1 && (sh.karakterler.length > 0 || sh.metinler.some(m => m.rol === "cevap"))).length;
+    if (ks < PRO_SINIR.BURC_SAHNE_MIN) h.push({ yol: "sahneler", kod: "karakter_sahne_sayisi", min: PRO_SINIR.BURC_SAHNE_MIN, n: ks });
   } else if (obj.bicim === "sohbet") {
     if (!sohbetSahne) h.push({ yol: "sahneler", kod: "sohbet_sahnesi_yok" });
     if (mesaj < PRO_SINIR.SOHBET_MESAJ_MIN || mesaj > PRO_SINIR.SOHBET_MESAJ_MAX)
@@ -279,11 +296,7 @@ function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
     if (n < PRO_SINIR.ILK_SECENEK_MIN || n > PRO_SINIR.ILK_SECENEK_MAX)
       h.push({ yol: "secenekler", kod: "secenek_sayisi", min: PRO_SINIR.ILK_SECENEK_MIN, max: PRO_SINIR.ILK_SECENEK_MAX, n });
     else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
-    // cevap sahnesi kapak ve kapanış arasında olmalı: kapanışa sıkıştırılan cevaplar CTA ile aynı karede kalır (okuma kendi sahnesinde açılmaz)
-    else obj.secenekler.forEach((s, i) => {
-      if (!sahneler.some((sh, j) => j > 0 && j < sahneler.length - 1 && sh.secenekler.includes(s.id) && sh.metinler.some(m => m.rol === "cevap")))
-        h.push({ yol: `secenekler.${i}`, kod: "cevap_yok" });
-    });
+    else cevapDenetle(h, obj, sahneler);
   } else if (obj.bicim === "test") {
     // beta: "mum seç, cevap sonraki videoda" — bu videoda cevap yok, kapanış sonraki videoyu söyler
     if (n < PRO_SINIR.TEST_SECENEK_MIN || n > PRO_SINIR.TEST_SECENEK_MAX)

@@ -16,9 +16,8 @@ import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
-  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti,
+  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti, isDenetle,
 } from "./aivideo-pro.js";
-import { proDenetle, proOtoIzinli } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 
 const SMC_APP = "app.socialmediacorner.co";
@@ -163,8 +162,8 @@ export async function proIsRoute(c) {
     try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
     // vpux25: "oto" işinde izinli biçim listesi açılışta girdiyle saklanan listedir (oto_izinli; ayar sonradan değişse de kodlar aynı
     // kalır). Listesiz eski işte (vpux25 öncesi) bugünkü pro.oto_beta ayarıyla kurulur; bicim_izinsiz kodu kaybolmasın
-    const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
-    const o = denetimOzeti(proje, proje ? proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) }) : null);
+    // (vpux211: kural aivideo-pro.js isDenetle'de; ücretsiz tekrar da aynısını kullanır)
+    const o = denetimOzeti(proje, proje ? isDenetle(proje, g, pro) : null);
     proje = o.proje; denetimKod = o.kodlar;
   } else {
     const satir = await sahneSatir(c, is.is_id);

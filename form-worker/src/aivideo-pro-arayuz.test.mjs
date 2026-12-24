@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p46" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p47" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -146,8 +146,8 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p31"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p18", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p36", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p19", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p37", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2373,8 +2373,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p31', VA = 'p36'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p46" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p31', VA = 'p37'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p47" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3303,4 +3303,39 @@ test("vpux28 inceleme 1/3/7/9 CSS + metin: aşama adı kelime içinden kırılma
   assert.ok(!css.includes(".avp-plan-ad:focus"), "ölü kural yok");
   for (const lang of ["tr", "en"]) assert.ok(!A.METIN[lang].planHazir.includes("{ad}") && A.METIN[lang].planHazir.endsWith("."), lang);
   for (const k of ["planDaha1"]) for (const lang of ["tr", "en"]) assert.ok(A.METIN[lang][k] && !/VP-|_|\{/.test(A.METIN[lang][k]), k + " " + lang);
+});
+
+// ---- vpux211 (B2.4b): burç ızgarasının yeni denetim kodları ----
+test("vpux211: karakter_eksik ve karakter_sahne_sayisi insan diliyle (TR/EN); denetim ekranında li olarak, ham kod görünmez; onarım adımı aşama listesini değiştirmez", async () => {
+  assert.equal(A.DENETIM_KOD.karakter_eksik, "dnt_karakter_eksik");
+  assert.equal(A.DENETIM_KOD.karakter_sahne_sayisi, "dnt_karakter_sahne");
+  assert.equal(A.METIN.tr.dnt_karakter_eksik, "Her seçeneğe bir karakter bağlanmadı.");
+  assert.equal(A.METIN.tr.dnt_karakter_sahne, "Karakterlerin tepki verdiği sahne sayısı yetmedi.");
+  assert.equal(A.METIN.en.dnt_karakter_eksik, "Not every choice was tied to a character.");
+  assert.equal(A.METIN.en.dnt_karakter_sahne, "There weren’t enough scenes where the characters react.");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.deepEqual(A.denetimMetinleri(["karakter_eksik", "karakter_sahne_sayisi", "secenek_sayisi"], M), [M.dnt_karakter_eksik, M.dnt_karakter_sahne], lang);
+    const D = canliDom(lang);
+    D.olay("son", DNT({ proje: { bicim: "burc_izgara" }, denetim_kodlari: ["karakter_sahne_sayisi", "karakter_eksik"] }));
+    const k = sinifli(D.panel, "avp-dnt")[0];
+    assert.deepEqual(bul(k, x => x.tag === "li").map(x => x.textContent), [M.dnt_karakter_sahne, M.dnt_karakter_eksik], lang);
+    assert.equal(/karakter_|sahne_sayisi/.test(gorunurMetin(D.panel).join(" ")), false, "ham kod görünmez " + lang);
+  }
+  // bekleme: sürücünün 'onarim' adımı Plan aşamasını etkin bırakır, satıra onarım cümlesi yazılır (aşama listesi değişmez)
+  const S = SUR;
+  for (const lang of ["tr", "en"]) {
+    const en = lang === "en", D = canliDom(lang);
+    D.olay("adim", { adim: "yonet", metin: S.ADIM[lang].yonet, tur: 0, tur_max: 4 });
+    D.olay("adim", { adim: "onarim", metin: S.ADIM[lang].onarim, tur: 0, tur_max: 4 });
+    D.olay("mesaj", { adim: "onarim", metin: S.MESAJ[lang].onarim[0] });
+    const li = sinifli(D.panel, "avp-asama");
+    assert.equal(li.length, 4, lang);
+    assert.deepEqual(li.map(x => x.attrs["data-durum"]), ["etkin", "bekliyor", "bekliyor", "bekliyor"], "Plan etkin kalır " + lang);
+    assert.equal(sinifli(D.panel, "avp-mesaj")[0].textContent, S.MESAJ[lang].onarim[0], lang);
+    await new Promise(r => setTimeout(r, 40));
+    const canli = bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
+    assert.equal(canli.textContent, S.ADIM[lang].onarim, "aşama cümlesi bir kez duyurulur " + lang);
+    assert.ok(en ? !/[ğüşıöç]/.test(S.MESAJ.en.onarim.join(" ")) : true);
+  }
 });
