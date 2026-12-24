@@ -425,3 +425,16 @@ test("vpux219 proDenetle opt.yasak: görünür metinler (başlık, kapanış, a�
   b.sahneler.splice(3, 1); b.sahneler[1].sure_ms += 5000; b.baslik = "ucuz";
   assert.deepEqual(kodlar(proDenetle(b, { bicim: "ikili_sec", dil: "tr", yasak: ["ucuz"] })).sort(), ["cevap_yok", "yasak_kelime"]);
 });
+
+test("vpux219 inceleme 4-5: olumsuzluk eki (-sız/-siz/-suz/-süz, -sızlık, -less) anlamı çevirir, yakalanmaz; kelimenin kendisi yasaksa yakalanır; katlama gen-prompt fold ile aynı", async () => {
+  const { yasakVar, yasakKatla } = await import("./aivideo-pro-sema.js");
+  const { fold } = await import("./gen-prompt.js");
+  const k = yasakKatla(["ücret", "sorun", "price", "en"]);
+  for (const t of ["ÜCRETSİZ deneme", "ücretsizlik", "sorunsuz geçiş", "Sorunsuzluk", "Priceless", "ensiz"])
+    assert.equal(yasakVar(t, k), false, t);
+  for (const t of ["ücreti ne kadar", "Ücretler", "sorunlu", "PRICES", "price-less"]) assert.equal(yasakVar(t, k), true, t);
+  assert.equal(yasakVar("ÜCRETSİZ deneme", yasakKatla(["ücretsiz"])), true, "olumsuz hâl de yasaksa listeye yazılır, yakalanır");
+  // katlama: önbellekli/ASCII yolu gen-prompt fold ile birebir (Türkçe harf, tam genişlik, görünmez, benzer harf, seçici)
+  for (const s of ["İSTANBUL ÜCRETSİZ", "ｕｃｕｚ", "u\u200bcuz", "\u0443cuz", "u\uFE0Fcuz", "Plain ASCII\tText", "😀 ﬁyat"])
+    assert.deepEqual(yasakKatla([s]), [fold(s).f.replace(/\s+/g, " ").trim()].filter(Boolean), s);
+});

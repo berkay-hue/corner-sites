@@ -521,3 +521,4 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-marka-onay{align-self:start;font:var(--t-14);color:var(--ink)}
 .avp-marka-satir{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s2);row-gap:0;min-width:0}
 .avp-marka-meta{margin:0;min-width:0;overflow-wrap:anywhere}
+.avp-marka-satir>.avp-marka-bag.btn-metin{margin-inline-start:calc(0px - var(--s2) - 1px)}/* vpux219 inceleme 6: metin bağlantı görünümünde; alt satıra inince yazısı meta satırıyla aynı hizada, yan yanayken arada --s2 */

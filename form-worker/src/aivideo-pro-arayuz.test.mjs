@@ -5278,6 +5278,7 @@ test("vpux219 AR: profil yok → 'Marka sesi tanımlı değil.' + Tanımla; eksi
     }
   }
   assert.equal(A.METIN.tr.markaYok, "Marka sesi tanımlı değil.");
+  assert.equal(A.METIN.tr.markaEksik, "Marka sesinde ton seçilmemiş, yasak kelime de eklenmemiş.", "inceleme 7: yasak kelime seçilmez, eklenir");
 });
 
 test("vpux219 AR: okunamadı → onay kutusu yine var + 'tanımlıysa yine kullanılır' (sunucu profili kendisi okur), gövdede true; okunuyor → yalnız 'okunuyor', gövdede true (TR/EN)", async () => {
@@ -5318,8 +5319,8 @@ test("vpux219 AR: sürücüde markaSesi yoksa (eski önbellek) satır çıkmaz, 
 
 test("vpux219 AR: denetim taslağında yasak_kelime insan diliyle (TR/EN), kod metinde yok", () => {
   assert.equal(A.DENETIM_KOD.yasak_kelime, "dnt_yasak");
-  assert.equal(A.METIN.tr.dnt_yasak, "Metinde marka sesindeki yasak kelimelerden biri geçti.");
-  assert.equal(A.METIN.en.dnt_yasak, "The text used one of your brand voice’s banned words.");
+  assert.equal(A.METIN.tr.dnt_yasak, "Metinde marka sesindeki yasak kelimelerden biri geçti. Yeniden denemede yine kontrol edilir.");
+  assert.equal(A.METIN.en.dnt_yasak, "The text used one of your brand voice’s banned words. It’s checked again when you retry.");
   for (const dil of ["tr", "en"]) assert.deepEqual(A.denetimMetinleri(["yasak_kelime"], A.METIN[dil]), [A.METIN[dil].dnt_yasak]);
 });
 
@@ -5333,4 +5334,132 @@ test("vpux219 CSS: Ayrıntılar satırı Süre'ye bitişik, iç düzen yerel avp
   assert.ok(!/z-index|!important|url\(|accent|#[0-9a-f]{3,6}\b/i.test(b));
   for (const k of Object.keys(A.METIN.tr).filter(k => /^marka|^ton_|^dnt_yasak$/.test(k))) assert.ok(typeof A.METIN.en[k] === "string" && A.METIN.en[k].trim(), k);
   assert.ok(!/<|style=/.test(oku("assets/aivideo-pro-arayuz.js").slice(oku("assets/aivideo-pro-arayuz.js").indexOf("function markaSatiri"), oku("assets/aivideo-pro-arayuz.js").indexOf("/* ---- durum sözleşmesi"))), "HTML dizgisi / satır içi stil yok");
+});
+
+// ---------------------------------------------------------------- vpux219 inceleme ----------------------------------------------------------------
+/* sekme deposu (sessionStorage) gerçek Map; localStorage boş kalır */
+const seDepo = (ilk = {}) => { const m = new Map(Object.entries(ilk)); return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } }; };
+const TASLAK_K = "smc-avp-form-taslak";
+
+test("vpux219 inceleme 1: Düzenle/Tanımla'ya basınca istem + biçim + süre + marka seçimi sekme deposuna yazılır; yeniden yüklenen sayfa formu onlarla açar ve kaydı siler; 1 saatten eski kayıt yok sayılır; bfcache dönüşü kaydı siler (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const ss = seDepo();
+    const D = v219(lang, MK_VAR, w => { w.sessionStorage = ss; });
+    await tik();
+    const ta = bul(formu(D), x => x.tag === "textarea")[0];
+    yazT(ta, "Kahve mi çay mı, iki seçenekli");
+    const cb = sinifli(markaSatir(D), "avp-marka-onay")[0].children[0];
+    cb.checked = false; for (const fn of cb._d.change || []) fn({});
+    sinifli(markaSatir(D), "avp-marka-bag")[0].click();
+    const k = JSON.parse(ss.m.get(TASLAK_K));
+    assert.equal(k.istem, "Kahve mi çay mı, iki seçenekli", lang);
+    assert.equal(k.marka, false, lang);
+    assert.equal(typeof k.sure, "number");
+    assert.ok(Math.abs(Date.now() - k.t) < 5000);
+    // yeniden yükleme: kayıtlı iş olsa bile form istemle açılır, kayıt silinir; marka kapalı gelir
+    const ss2 = seDepo({ [TASLAK_K]: JSON.stringify(k) });
+    const D2 = canliDom(lang, { bekleyen: true, bilgi: { sure_sn: SURE4 }, ek: w => {
+      w.sessionStorage = ss2;
+      const o = w.SmcAvProSurucu.olustur;
+      w.SmcAvProSurucu.olustur = x => Object.assign(o(x), { markaSesi: () => Promise.resolve(MK_VAR) });
+    } });
+    await tik();
+    assert.equal(bul(formu(D2), x => x.tag === "textarea")[0].value, "Kahve mi çay mı, iki seçenekli", "istem geri geldi " + lang);
+    assert.equal(D2.devam, 0, "kaldığı yerden sürme yerine form " + lang);
+    assert.equal(ss2.m.has(TASLAK_K), false, "kayıt bir kez okunur " + lang);
+    assert.equal(markaOzetX(D2), A.METIN[lang].markaKapali, "marka seçimi geri geldi " + lang);
+    gonderForm(D2);
+    assert.equal(D2.baslat[0].marka_sesi, false);
+    // eski kayıt (1 saatten eski) ve bozuk kayıt yok sayılır, silinir
+    for (const x of [JSON.stringify({ ...k, t: Date.now() - 3600001 }), "{bozuk", JSON.stringify({ t: Date.now(), istem: 5 })]) {
+      const ss3 = seDepo({ [TASLAK_K]: x });
+      const D3 = v219(lang, MK_VAR, w => { w.sessionStorage = ss3; });
+      assert.equal(bul(formu(D3), y => y.tag === "textarea")[0].value, "", lang + " " + x);
+      assert.equal(ss3.m.has(TASLAK_K), false);
+    }
+    // bfcache dönüşü: form yerinde, kayıt silinir
+    const dn = {}, ss4 = seDepo();
+    const D4 = v219(lang, MK_VAR, w => { w.sessionStorage = ss4; w.addEventListener = (t, fn) => { (dn[t] = dn[t] || []).push(fn); }; });
+    await tik();
+    sinifli(markaSatir(D4), "avp-marka-bag")[0].click();
+    assert.equal(ss4.m.has(TASLAK_K), true);
+    dn.pageshow[0]({ persisted: true });
+    assert.equal(ss4.m.has(TASLAK_K), false, "bfcache: kayıt silindi " + lang);
+  }
+});
+
+test("vpux219 inceleme 2: Geri dönüşte yeniden çizim odağı kaybetmez — odak bağlantıdaysa yeni bağlantıya, onay kutusundaysa yeni kutuya, o öğe artık yoksa satırın başlığına geçer", async () => {
+  const dn = {};
+  let o = MK_VAR;
+  const D = canliDom("tr", { bekleyen: false, bilgi: { sure_sn: SURE4 }, ek: (w, D) => {
+    Object.defineProperty(w.document, "activeElement", { get: () => D.odak, configurable: true });
+    w.addEventListener = (t, fn) => { (dn[t] = dn[t] || []).push(fn); };
+    const ol = w.SmcAvProSurucu.olustur;
+    w.SmcAvProSurucu.olustur = x => Object.assign(ol(x), { markaSesi: () => Promise.resolve(o) });
+  } });
+  await tik();
+  const a1 = sinifli(markaSatir(D), "avp-marka-bag")[0];
+  a1.focus();
+  dn.pageshow[0]({ persisted: true }); await tik();
+  const a2 = sinifli(markaSatir(D), "avp-marka-bag")[0];
+  assert.notEqual(a2, a1, "yeniden çizildi");
+  assert.equal(D.odak, a2, "odak yeni bağlantıda");
+  const c1 = sinifli(markaSatir(D), "avp-marka-onay")[0].children[0];
+  c1.focus();
+  dn.pageshow[0]({ persisted: true }); await tik();
+  const c2 = sinifli(markaSatir(D), "avp-marka-onay")[0].children[0];
+  assert.notEqual(c2, c1);
+  assert.equal(D.odak, c2, "odak yeni onay kutusunda");
+  o = { durum: "yok", tonlar: [], yasak_n: 0 };   // profil silindi: onay kutusu yok
+  dn.pageshow[0]({ persisted: true }); await tik();
+  assert.equal(D.odak, markaSatir(D).children[0], "kutu yok: odak satır başlığında (summary)");
+  // odak satır dışındaysa yeniden çizim odağa dokunmaz
+  const ta = bul(formu(D), x => x.tag === "textarea")[0];
+  ta.focus();
+  dn.pageshow[0]({ persisted: true }); await tik();
+  assert.equal(D.odak, ta);
+});
+
+/* denetim taslağı ekranı (kayıtlı iş sürüyor: olay "son" gelir) + marka sesi sürücüsü */
+const v219d = lang => canliDom(lang, { bilgi: { sure_sn: SURE4 }, ek: (w, D) => {
+  const ol = w.SmcAvProSurucu.olustur;
+  w.SmcAvProSurucu.olustur = x => Object.assign(ol(x), { markaSesi: () => Promise.resolve(MK_VAR) });
+  tekrarYakala(w, D);
+} });
+test("vpux219 inceleme 3: plan yalnız yasak kelimeye takıldıysa başlık marka sesini söyler, ikinci düğme 'Forma dön' (marka satırı açık, odak onun başlığında, bildiri); başka kodla birlikteyse eski başlık ve 'Biçimi değiştir' (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = v219d(lang);
+    D.olay("son", DNT({ denetim_kodlari: ["yasak_kelime", "yasak_kelime"] }));
+    const k = sinifli(D.panel, "avp-dnt")[0];
+    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, M.dntBaslikMarka, lang);
+    assert.deepEqual(bul(k, x => x.tag === "li").map(x => x.textContent), [M.dnt_yasak]);
+    const ey = sinifli(k, "ck-uyari__eylem")[0].children;
+    assert.deepEqual(ey.map(b => b.textContent), [M.tekrar, M.geri], lang);
+    assert.equal(birincilX(D.panel).length, 1);
+    ey[1].click();
+    await tik();
+    const md = markaSatir(D);
+    assert.equal(md.open, true, "marka satırı açık " + lang);
+    assert.equal(D.odak, md.children[0], "odak satır başlığında " + lang);
+    assert.ok(gorunurMetin(D.panel).includes(M.dntFormMarka), lang);
+    // karışık kodlar: biçim sorunu da var
+    const D2 = v219d(lang);
+    D2.olay("son", DNT({ denetim_kodlari: ["yasak_kelime", "baglanti"] }));
+    const k2 = sinifli(D2.panel, "avp-dnt")[0];
+    assert.equal(sinifli(k2, "ck-uyari__baslik")[0].textContent, M.dntBaslik);
+    assert.deepEqual(sinifli(k2, "ck-uyari__eylem")[0].children.map(b => b.textContent), [M.tekrar, M.bicimDegistir]);
+    // hak yoksa "Forma dön" birincil
+    const D3 = v219d(lang);
+    D3.olay("son", DNT({ deneme_hak: 0, denetim_kodlari: ["yasak_kelime"] }));
+    const ey3 = sinifli(sinifli(D3.panel, "avp-dnt")[0], "ck-uyari__eylem")[0].children;
+    assert.deepEqual(ey3.map(b => b.textContent), [M.geri]);
+    assert.ok(ey3[0].className.includes("btn-ana") && "data-birincil" in ey3[0].attrs);
+  }
+  for (const k of ["dntBaslikMarka", "dntFormMarka"]) for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k], dil + " " + k);
+});
+
+test("vpux219 inceleme 6: dar ekranda alta sarılan Düzenle/Tanımla yazısı meta satırıyla hizalı (btn-metin iç boşluğu + kenar kadar)", () => {
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes(".avp-marka-satir>.avp-marka-bag.btn-metin{margin-inline-start:calc(0px - var(--s2) - 1px)}"));
 });

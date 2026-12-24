@@ -151,7 +151,7 @@
       bicim: 'Biçim', sure: 'Süre',
       markaAcik: 'Marka sesi açık', markaKapali: 'Marka sesi kapalı', markaYokOzet: 'Marka sesi yok', markaEksikOzet: 'Marka sesi eksik',
       markaKullan: 'Marka sesimi kullan', markaTon: 'Ton: {t}', markaTonYok: 'Ton seçilmemiş', markaYasak: '{n} yasak kelime', markaYasakBir: '1 yasak kelime',
-      markaYasakYok: 'yasak kelime yok', markaYok: 'Marka sesi tanımlı değil.', markaEksik: 'Marka sesinde ton ya da yasak kelime seçilmemiş.',
+      markaYasakYok: 'yasak kelime yok', markaYok: 'Marka sesi tanımlı değil.', markaEksik: 'Marka sesinde ton seçilmemiş, yasak kelime de eklenmemiş.',
       markaOkunuyor: 'Marka sesin okunuyor…', markaOkunamadi: 'Marka sesin şu an gösterilemiyor; tanımlıysa yine kullanılır.',
       markaDuzenle: 'Düzenle', markaDuzenleAd: 'Marka sesini düzenle', markaTanimla: 'Tanımla', markaTanimlaAd: 'Marka sesini tanımla', markaYol: '/hesap/kurulum',
       ton_samimi: 'Samimi', ton_kurumsal: 'Kurumsal', ton_esprili: 'Esprili', ton_ogretici: 'Öğretici', ton_ilham: 'İlham verici', ton_net: 'Net ve kısa', ton_veri: 'Veri odaklı',
@@ -200,8 +200,9 @@
       taslakTavan: 'Bu videonun hazırlama sınırı doldu.', taslakTur: 'Video birkaç kez düzeltildi ama hedef kaliteye ulaşmadı.',
       taslakEsik: 'Video hedef kaliteye ulaşmadı.', taslakDenetim: 'Video planı kontrolden geçmedi.',
       gelistir: 'Notunla geliştir',
-      dntBaslik: 'Video planı bu biçimin kurallarına uymadı', dntGenel: 'Plan, biçimin yapı kurallarından birine uymadı.',
+      dntBaslik: 'Video planı bu biçimin kurallarına uymadı', dntBaslikMarka: 'Video planı marka sesine uymadı', dntGenel: 'Plan, biçimin yapı kurallarından birine uymadı.',
       bicimDegistir: 'Biçimi değiştir', dntForm: 'Otomatik’le yeniden dene ya da listeden bir biçim seç', dntFormIstem: 'İstemin yerinde duruyor.',
+      dntFormMarka: 'İstersen marka sesini burada kapat ya da istemini değiştirip yeniden dene',
       dnt_secenek: 'Seçenek sayısı bu biçime uymadı.', dnt_kapak_secenek: 'Açılış karesi seçeneklerin hepsini göstermedi.',
       dnt_kapak_baslik: 'Açılış karesinde büyük bir başlık yoktu.', dnt_kapanis: 'Kapanışta takip et ya da yorum yaz çağrısı yoktu.',
       dnt_sonraki: 'Kapanış, cevabın sonraki videoda geleceğini söylemedi.', dnt_cevap: 'Bazı seçeneklerin cevabı videoda açılmadı.',
@@ -212,7 +213,7 @@
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
-      dnt_yasak: 'Metinde marka sesindeki yasak kelimelerden biri geçti.',
+      dnt_yasak: 'Metinde marka sesindeki yasak kelimelerden biri geçti. Yeniden denemede yine kontrol edilir.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
       aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metne ait', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
@@ -320,8 +321,9 @@
       taslakTavan: 'This video reached its preparation limit.', taslakTur: 'The video was revised several times but did not reach the target quality.',
       taslakEsik: 'The video did not reach the target quality.', taslakDenetim: 'The video plan did not pass our checks.',
       gelistir: 'Improve with a note',
-      dntBaslik: 'The video plan didn’t follow this format’s rules', dntGenel: 'The plan broke one of the format’s structure rules.',
+      dntBaslik: 'The video plan didn’t follow this format’s rules', dntBaslikMarka: 'The video plan didn’t match your brand voice', dntGenel: 'The plan broke one of the format’s structure rules.',
       bicimDegistir: 'Change format', dntForm: 'Try Automatic again or pick a format from the list', dntFormIstem: 'Your prompt is still here.',
+      dntFormMarka: 'You can turn off your brand voice here, or change your prompt and try again',
       dnt_secenek: 'The number of choices didn’t fit this format.', dnt_kapak_secenek: 'The opening frame didn’t show every choice.',
       dnt_kapak_baslik: 'The opening frame had no big headline.', dnt_kapanis: 'The ending had no call to follow or comment.',
       dnt_sonraki: 'The ending didn’t say the answer comes in the next video.', dnt_cevap: 'Some choices never got their answer in the video.',
@@ -332,7 +334,7 @@
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
-      dnt_yasak: 'The text used one of your brand voice’s banned words.',
+      dnt_yasak: 'The text used one of your brand voice’s banned words. It’s checked again when you retry.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', duzenlendi: 'Edited',
       aMetin: 'Text', aMetinDuzen: 'Edited by hand; the quality score is for the original text', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
@@ -655,6 +657,27 @@
     }
     let sonIstem = '', sonBicim = null, sonSure = null, aktif = false, kosu = 0, yenidenB = null;
     let sonMarka = null;   // vpux219: "Marka sesimi kullan" seçimi (null = varsayılan açık); forma dönüşte gelir, Yeni Pro video sıfırlar
+    /* vpux219 inceleme 1: formdan Marka sesi sayfasına (aynı sekme) giderken istem ve seçimler sekme deposuna yazılır; sayfa önbellekten
+       (bfcache) dönmez de yeniden yüklenirse açılışta bir kez okunur ve silinir (1 saatten eskisi yok sayılır). Önbellekten dönüşte
+       form zaten yerinde: kayıt silinir. Yalnız bu sekme (sessionStorage); istem sunucuya ya da kalıcı depoya gitmez. */
+    const TASLAK_ANAHTAR = 'smc-avp-form-taslak', TASLAK_MS = 3600000;
+    let depoS = null;
+    try { depoS = w.sessionStorage || null; } catch (e) { depoS = null; }
+    function taslakYaz(o) {
+      try { if (depoS) depoS.setItem(TASLAK_ANAHTAR, JSON.stringify({ t: Date.now(), istem: String(o.istem || '').slice(0, ISTEM_MAX), bicim: o.bicim, sure: o.sure, marka: o.marka })); } catch (e) { /* dolu ya da kapalı */ }
+    }
+    function taslakSil() { try { if (depoS) depoS.removeItem(TASLAK_ANAHTAR); } catch (e) { /* yok */ } }
+    function taslakOku() {
+      let o = null;
+      try { o = depoS ? JSON.parse(depoS.getItem(TASLAK_ANAHTAR) || 'null') : null; } catch (e) { o = null; }
+      taslakSil();
+      if (!o || typeof o !== 'object' || !(Date.now() - Number(o.t) < TASLAK_MS) || typeof o.istem !== 'string') return false;
+      sonIstem = o.istem.slice(0, ISTEM_MAX);
+      sonBicim = typeof o.bicim === 'string' ? o.bicim : null;
+      sonSure = typeof o.sure === 'number' && isFinite(o.sure) ? o.sure : null;
+      sonMarka = typeof o.marka === 'boolean' ? o.marka : null;
+      return true;
+    }
     /* vpux28: bu oturumda formdan Otomatik'le başlatılan koşu (ve aynı girdiyle ücretsiz tekrarı / yeniden başlatılması): plan kartı
        "(otomatik seçildi)" der. Kaldığı yerden sürmede (plan /pro/is'ten, devam:true; sayfa açılışı ya da "Kaldığı yerden dene") yazılmaz;
        revizede (biçim önceki sonuçtan) ve Yeni Pro video'da bayrak sıfırlanır. */
@@ -955,7 +978,9 @@
       }
       sureUyumla();   // açılışta (son süre / dönüş biçimi) sessiz uyum
       if (sureler.length) fm.appendChild(sd);
-      const mk = markaSatiri();   // vpux219: "Ayrıntılar · Marka sesi açık ›" (sürücüde markaSesi yoksa null)
+      /* vpux219: "Ayrıntılar · Marka sesi açık ›" (sürücüde markaSesi yoksa null). inceleme 1: Düzenle/Tanımla aynı sekmede Marka sesi
+         sayfasını açar; yazılan istem ve seçimler önce sekme deposuna yazılır (taslakYaz), sayfa yeniden yüklenirse form onlarla açılır */
+      const mk = markaSatiri({ acik: !!(ops && ops.odakMarka), git: () => { if (G.ta === ta) taslakYaz({ istem: ta.value, bicim: bicimVar ? bSec : null, sure: sSec, marka: sonMarka }); } });
       if (mk) fm.appendChild(mk.kok);
 
       /* vpux27 (N1.3/N3.3): yerel niyet süzgeci (SmcAvPro.niyetIpucu; ağ yok, ücretsiz, yalnız öneri). Yazma durunca 400 ms sonra; çip, biçim
@@ -1055,7 +1080,8 @@
       if (bildiri && !bkUst && !kilitUst) bildiriKur();
       if (ops && ops.odakBicim && bicimVar) G.odak = radyolar.filter(r => r.checked)[0] || G.odak;
       G.ta = ta;
-      if (ops && ops.odakIstem) G.odak = ta;   // vpux24 (U4.5): "İstemi düzenle" dönüşü; odakla() imleci sona koyar
+      if (ops && ops.odakIstem) G.odak = ta;
+      if (ops && ops.odakMarka && mk) G.odak = mk.tetik;   // vpux219 inceleme 3: yasak kelime taslağından dönüş   // vpux24 (U4.5): "İstemi düzenle" dönüşü; odakla() imleci sona koyar
       const mal = Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok;
       const ml = el('p', 'avp-maliyet avp-form-maliyet', B.sinirsiz === true ? mal + ' ' + M.notSinirsiz : Number(B.gunluk) > 0 ? mal + ' ' + f(M.notGunluk, { n: B.gunluk }) : mal);  // 23.12 yönetici: gunluk null + sinirsiz
       ml.id = kimlik('fm'); fm.appendChild(ml);
@@ -1090,14 +1116,19 @@
        hata. var ve hata'da kit ck-onay "Marka sesimi kullan" (varsayılan açık; hata'da sunucu profili kendisi okur, yoksa blok gitmez); yok/kismi'de
        onay kutusu yok, Marka sesi sayfasına bağlantı (btn-metin). deger(): true/false (var, hata, okunuyor) | null (yok, kismi: alan gitmez).
        Özet ve iç metin yerinde değişir (satır kapalı: düzen kayması yok); duyuru yok (değişiklik kişinin eylemi değil). */
-    function markaSatiri() {
+    function markaSatiri(mo) {
       if (typeof surucu.markaSesi !== 'function') return null;
       const md = el('details', 'st-acilir avp-secim avp-marka-ac'), msm = el('summary'), moz = el('span', 'st-ozet');
+      if (mo && mo.acik) md.open = true;
       msm.appendChild(el('span', 'avp-secim-ad', M.ayrinti)); msm.appendChild(moz); md.appendChild(msm);
       const mic = el('div', 'st-acilir-ic avp-marka-ic');
       md.appendChild(mic);
       let durumM = 'okunuyor', acik = sonMarka !== false, ozet = null;
-      const bag = (x, ad) => { const a = el('a', 'btn btn-metin avp-marka-bag', x); a.href = M.markaYol; a.setAttribute('aria-label', ad); return a; };
+      const bag = (x, ad) => {
+        const a = el('a', 'btn btn-metin avp-marka-bag', x); a.href = M.markaYol; a.setAttribute('aria-label', ad);
+        if (mo && typeof mo.git === 'function') a.addEventListener('click', () => { try { mo.git(); } catch (e) { /* depo yok */ } });
+        return a;
+      };
       const ozetYaz = () => {
         moz.textContent = durumM === 'okunuyor' ? '' : durumM === 'yok' ? M.markaYokOzet : durumM === 'kismi' ? M.markaEksikOzet : acik ? M.markaAcik : M.markaKapali;
       };
@@ -1107,14 +1138,23 @@
         const n = ozet.yasak_n;
         return [t.length ? f(M.markaTon, { t: t.join(', ') }) : M.markaTonYok, n === 1 ? M.markaYasakBir : n > 1 ? f(M.markaYasak, { n }) : M.markaYasakYok].join(' · ');
       };
+      /* inceleme 2: yeniden çizim (Geri ile dönüşte güncel profil) odaktaki öğeyi silmesin: odak satırın içindeyse aynı türdeki yeni öğeye
+         (onay kutusu ya da bağlantı) geçer; o tür artık yoksa satırın başlığına */
       const ciz = () => {
-        mic.textContent = '';
+        const od = d.activeElement;
+        const odTur = !od || od === mic || typeof mic.contains !== 'function' || !mic.contains(od) ? null : od === cbM ? 'kutu' : 'bag';
+        cizIc();
+        if (odTur) { const y = (odTur === 'kutu' ? cbM : bagM) || msm; try { y.focus(); } catch (e) { /* yok */ } }
+      };
+      let cbM = null, bagM = null;   // son çizimin onay kutusu ve bağlantısı
+      const cizIc = () => {
+        mic.textContent = ''; cbM = null; bagM = null;
         ozetYaz();
         if (durumM === 'okunuyor') { mic.appendChild(el('p', 'ck-meta avp-marka-meta', M.markaOkunuyor)); return; }
         if (durumM === 'yok' || durumM === 'kismi') {
           const sat = el('div', 'avp-marka-satir');
           sat.appendChild(el('p', 'ck-meta avp-marka-meta', durumM === 'yok' ? M.markaYok : M.markaEksik));
-          sat.appendChild(durumM === 'yok' ? bag(M.markaTanimla, M.markaTanimlaAd) : bag(M.markaDuzenle, M.markaDuzenleAd));
+          bagM = sat.appendChild(durumM === 'yok' ? bag(M.markaTanimla, M.markaTanimlaAd) : bag(M.markaDuzenle, M.markaDuzenleAd));
           mic.appendChild(sat);
           return;
         }
@@ -1124,7 +1164,7 @@
         lb.appendChild(cb); lb.appendChild(el('span', null, M.markaKullan));
         const sat = el('div', 'avp-marka-satir'), mt = el('p', 'ck-meta avp-marka-meta', metaYaz());
         mt.id = kimlik('mm'); cb.setAttribute('aria-describedby', mt.id);
-        sat.appendChild(mt); sat.appendChild(bag(M.markaDuzenle, M.markaDuzenleAd));
+        sat.appendChild(mt); bagM = sat.appendChild(bag(M.markaDuzenle, M.markaDuzenleAd)); cbM = cb;
         mic.appendChild(lb); mic.appendChild(sat);
       };
       const oku = yenile => {
@@ -1144,7 +1184,7 @@
       ciz();
       oku(false);
       G.markaYenile = () => oku(true);
-      return { kok: md, deger: () => (durumM === 'yok' || durumM === 'kismi' ? null : acik) };
+      return { kok: md, tetik: msm, deger: () => (durumM === 'yok' || durumM === 'kismi' ? null : acik) };
     }
 
     /* ---- durum sözleşmesi (O12, Viral Pro kopyası; AI Video hattıyla dosya paylaşmaz) ----
@@ -1586,11 +1626,19 @@
         surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
         form({ tur: 'bilgi', baslik: M.dntForm, metin: sonIstem ? M.dntFormIstem : '' }, { bicim: OTO, odakBicim: true }); odakla();
       };
+      /* vpux219 inceleme 3: plan yalnız marka sesinin yasak kelimesine takıldıysa sorun biçimde değil: başlık marka sesini söyler, ikinci
+         düğme "Forma dön" (biçim ve süre yerinde, marka sesi satırı açık, odak onun başlığında; kişi kapatabilir ya da istemi değiştirir) */
+      const kodlar = Array.isArray(r.denetim_kodlari) ? r.denetim_kodlari : [];
+      const yalnizMarka = kodlar.length > 0 && kodlar.every(x => x === 'yasak_kelime');
+      const markayaDon = () => {
+        surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
+        form({ tur: 'bilgi', baslik: M.dntFormMarka, metin: sonIstem ? M.dntFormIstem : '' }, { odakMarka: true }); odakla();
+      };
       const ey = [];
       if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(kaynakli(() => surucu.tekrar(r.is_id), r)), birincil: true });
-      ey.push({ x: M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana', fn: degistir, birincil: !hak });
+      ey.push({ x: yalnizMarka ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana', fn: yalnizMarka ? markayaDon : degistir, birincil: !hak });
       const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? '' : M.hakYok;
-      const k = durum('uyari', { baslik: M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
+      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
       k.className += ' avp-dnt';
       if (PJ && projeIs.has(r)) govde.appendChild(dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster()));   // vpux214: Projeler'den açıldı
       govde.appendChild(k);
@@ -2009,9 +2057,10 @@
       try { g.t.kapat(); } catch (e) { /* kapalı */ }
       try { surucu.temizle(g.is_id); } catch (e) { /* yok */ }   // yalnız o işin kaydı; bu arada başlayan işin kaydına dokunulmaz
     }
-    if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', () => { geriBosalt(); eskiyiBirak(); });
-    /* vpux219: Marka sesi sayfasından Geri ile dönülünce (bfcache) form satırı güncel profili yeniden okur */
-    if (typeof w.addEventListener === 'function') w.addEventListener('pageshow', e => { if (e && e.persisted && G && typeof G.markaYenile === 'function') G.markaYenile(); });   // vpux210 inceleme 7: önce bekleyen geri bildirim kaydı
+    if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', () => { geriBosalt(); eskiyiBirak(); });   // vpux210 inceleme 7: önce bekleyen geri bildirim kaydı
+    /* vpux219: Marka sesi sayfasından Geri ile dönülünce (bfcache) form satırı güncel profili yeniden okur; form yerinde olduğundan
+       sekme deposundaki form taslağı silinir (inceleme 1) */
+    if (typeof w.addEventListener === 'function') w.addEventListener('pageshow', e => { if (e && e.persisted) { taslakSil(); if (G && typeof G.markaYenile === 'function') G.markaYenile(); } });
     /* vpux29 (N4.2): o = { istem, pasif } → "Aynı istemle başka biçim": istem ve süre korunur, ilk seçilebilir somut biçim seçili; önceki
        biçimin ve Otomatik'in kartı seçilemez (form ops.pasifBicim), biçim satırı açık, üstünde rolsüz bilgi kutusu (biçim grubunun
        açıklaması), odak seçili kartta. Maliyet satırı formda aynı. */
@@ -2654,7 +2703,9 @@
        ile okunur: süren iş sürer; hepsi bitmişse en yeni sonuç bekleme ekranı kurulmadan "Son videon" olarak açılır; silinmiş (404)
        kayıt sessizce düşer, kayıt kalmazsa form. Okuma sürerken tek satır durum (aria-busy). Eski sürücüde (acilis yok) eski yol. */
     const kayitVar = (() => { try { return typeof surucu.bekleyenler === 'function' ? surucu.bekleyenler().length > 0 : !!surucu.bekleyen(); } catch (e) { return false; } })();
-    if (!kayitVar) form();
+    /* vpux219 inceleme 1: kişi formdan Marka sesi sayfasına gidip döndüyse (sayfa yeniden yüklendi) form istemi ve seçimleriyle açılır;
+       kayıtlı işler yerinde kalır (Projeler'den açılır, sonraki açılış onları okur) */
+    if (taslakOku() || !kayitVar) form();
     else if (typeof surucu.acilis !== 'function') devamEt();
     else {
       temizle();
