@@ -138,6 +138,15 @@ function metinDenetle(h, yol, v, max, bos = false) {
   if (KACIS_RE.test(v) || KOD_RE.test(v)) return h.push({ yol, kod: "kod" });
   if (BAGLANTI_RE.test(v)) return h.push({ yol, kod: "baglanti" });
 }
+// vpux213: Projeler listesinde denetim taslağının başlığı /pro/is ile aynı kuralla gider (denetimOzeti: başlık yalnız kendisi denetlenip
+// geçtiyse ve kök düzey hata yoksa). Liste projeyi ayrıştırmaz: başlık SQL json_extract ile, boyut kayıtlı JSON'un bayt sayısıyla gelir.
+// Kök düzey hatalardan yalnız veri_buyuk olabilir (kayıtlı proje her zaman JSON nesnesi; json_extract nesne değilse NULL verir).
+export function proBaslikGecer(baslik, boy) {
+  if (Number(boy) > PRO_SINIR.VERI_MAX) return false;
+  const h = [];
+  metinDenetle(h, "baslik", baslik, PRO_SINIR.BASLIK_MAX);
+  return h.length === 0;
+}
 function idDenetle(h, yol, v) {
   if (typeof v !== "string" || !ID_RE.test(v)) return h.push({ yol, kod: "id" });
   if (YASAK_KUCUK.has(v)) return h.push({ yol, kod: "yasak_id" });

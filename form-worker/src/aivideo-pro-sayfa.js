@@ -121,6 +121,8 @@ export function durgunMu(puanlar) {
 
 async function tekrarYanit(c, pro, isId, uid, tur) {
   const { is } = await isYukle(c, uid, isId);
+  // vpux213: iş bu arada silindiyse (/pro/sil) öteki uçlar gibi 404
+  if (!is) return { durum: 404, govde: { ok: false, error: "not_found", charged: false } };
   const e = elestiriTemizle(await adimOku(c, isId, tur, "elestiri"));
   const yama = await adimOku(c, isId, tur, "yama");
   return { durum: 200, govde: sayfaGovde(is, pro, tur, is.durum, e, yama, await sahneKodlari(c, isId, projeOku(is)), true) };

@@ -7,6 +7,11 @@
 // Bağımsız modül: hiçbir şey içe aktarmaz, Worker'a bağlanmaz (F19-5'te istem modülü içe aktarır).
 
 export const PRO_KABUK = "kp1";
+// vpux213 (Y6): kabuk sürümü. İstemci kabuğu https://smc-sahne.pages.dev/kp1?v=2 adresinden yükler (assets/aivideo-pro.js KAYNAK; parite
+// testi aivideo-pro-liste.test.mjs). Yeni iş girdi.kabuk = PRO_KABUK_KAYIT yazar; kp1 değişen faz bu sayıyı da artırır, eski işin kaydı
+// eski sürümü gösterir (Projeler açılışında "yeniden çizilemiyor" kararı istemcide).
+export const PRO_KABUK_V = "2";
+export const PRO_KABUK_KAYIT = `${PRO_KABUK}?v=${PRO_KABUK_V}`;
 export const PRO_KUTUPHANE_SURUM = "pro1";
 
 // y.pro işlevleri (kp1 PRO nesnesindeki sırayla)
