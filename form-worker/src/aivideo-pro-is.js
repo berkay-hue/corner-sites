@@ -18,7 +18,7 @@ import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
   turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti,
 } from "./aivideo-pro.js";
-import { proDenetle } from "./aivideo-pro-sema.js";
+import { proDenetle, proOtoIzinli } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 
 const SMC_APP = "app.socialmediacorner.co";
@@ -161,7 +161,9 @@ export async function proIsRoute(c) {
     // sürmede de insan dili kurulabilsin diye ihlal kodları kayıtlı projeden yeniden hesaplanır (deterministik, doğrusal, ≤ 24 sahne)
     let g = null;
     try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
-    const o = denetimOzeti(proje, proje ? proDenetle(proje, { bicim: g?.bicim, dil: g?.dil }) : null);
+    // vpux25: "oto" işinde izinli biçim listesi de (bugünkü pro.oto_beta ayarıyla) yeniden kurulur; bicim_izinsiz kodu kaybolmasın
+    const izinli = g?.bicim === "oto" ? proOtoIzinli(pro, g?.sure_sn) : null;
+    const o = denetimOzeti(proje, proje ? proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli }) }) : null);
     proje = o.proje; denetimKod = o.kodlar;
   } else {
     const satir = await sahneSatir(c, is.is_id);

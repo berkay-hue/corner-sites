@@ -10,6 +10,7 @@
      çağrısı DIŞARIDAN verilir; bu dosya ağ isteği yapmaz), sayfaOzet (F19-6 iş imzası için SHA-256 onaltılık).
    - F19-11: BICIMLER (id, tr, en, beta; sunucu PRO_BICIM_BILGI ile aynı) + bicimBilgi(id): Pro arayüzü beta biçimlere "beta" çipi koyar
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
+   - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -30,12 +31,14 @@
   const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
   const YER_TUTUCU = '#3a3d44', ZEMIN = '#16181d';
   // F19-11: biçim üst verisi (sunucu PRO_BICIM_BILGI ile aynı; parite testi). beta=true → arayüzde "beta" etiketi gösterilir.
+  // vpux25: sure = o biçimde izinli hedef süreler (sn, artan; sunucu süreyi en yakın izinliye çeker). Burç ≥ 30, mum seç ≤ 45 sn.
+  const SURE_HEPSI = Object.freeze([15, 30, 45, 60]);
   const BICIMLER = Object.freeze([
-    Object.freeze({ id: 'ikili_sec', tr: 'İkili SEÇ', en: 'Pick one', beta: false }),
-    Object.freeze({ id: 'sohbet', tr: 'Sohbet', en: 'Chat', beta: false }),
-    Object.freeze({ id: 'burc_izgara', tr: 'Burç ızgarası', en: 'Zodiac grid', beta: true }),
-    Object.freeze({ id: 'ilk_ne_gordun', tr: 'İlk ne gördün', en: 'What did you see first', beta: true }),
-    Object.freeze({ id: 'test', tr: 'Mum seç testi', en: 'Candle pick quiz', beta: true }),
+    Object.freeze({ id: 'ikili_sec', tr: 'İkili SEÇ', en: 'Pick one', beta: false, sure: SURE_HEPSI }),
+    Object.freeze({ id: 'sohbet', tr: 'Sohbet', en: 'Chat', beta: false, sure: SURE_HEPSI }),
+    Object.freeze({ id: 'burc_izgara', tr: 'Burç ızgarası', en: 'Zodiac grid', beta: true, sure: Object.freeze([30, 45, 60]) }),
+    Object.freeze({ id: 'ilk_ne_gordun', tr: 'İlk ne gördün', en: 'What did you see first', beta: true, sure: SURE_HEPSI }),
+    Object.freeze({ id: 'test', tr: 'Mum seç testi', en: 'Candle pick quiz', beta: true, sure: Object.freeze([15, 30, 45]) }),
   ]);
   const bicimBilgi = id => BICIMLER.find(b => b.id === id) || null;
 

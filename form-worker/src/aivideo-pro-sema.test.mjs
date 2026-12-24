@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { PRO_SEMA, PRO_SEMA_SURUM, PRO_BICIM, PRO_SINIR, proDenetle } = await import("./aivideo-pro-sema.js");
+const { PRO_SEMA, PRO_SEMA_SURUM, PRO_BICIM, PRO_SINIR, proDenetle, PRO_BICIM_BILGI, PRO_BICIM_BETA, PRO_SURE_SN, proSureUydur, proOtoBeta, proOtoIzinli } = await import("./aivideo-pro-sema.js");
 const { PRO_SISTEM_BLOK, PRO_ISTEM_SURUM, proIstem, istemTemizle } = await import("./aivideo-pro-istem.js");
 const { YASAK } = await import("./aivideo-sahne-kontrol.js");
 
@@ -263,4 +263,59 @@ test("istemTemizle: kontrol/yön karakteri silinir, boşluk sadeleşir, 2000 kod
   assert.equal([...istemTemizle("ğ".repeat(2500))].length, 2000);
   assert.equal(istemTemizle(42), "");
   assert.equal(istemTemizle("<>&"), "&lt;&gt;&amp;");
+});
+
+// ---- vpux25: güvenli oto (izinli liste, oto_beta kapalı başlar), bicim_izinsiz, biçim–süre matrisi ----
+test("vpux25 matris: PRO_BICIM_BILGI.sure — artan, PRO_SURE_SN alt kümesi, donuk; burç 30/45/60, test 15/30/45 (≤ TEST_SURE_MAX_MS), öteki hepsi", () => {
+  const m = Object.fromEntries(PRO_BICIM_BILGI.map(b => [b.id, [...b.sure]]));
+  assert.deepEqual(m, { ikili_sec: [15, 30, 45, 60], sohbet: [15, 30, 45, 60], burc_izgara: [30, 45, 60], ilk_ne_gordun: [15, 30, 45, 60], test: [15, 30, 45] });
+  assert.deepEqual([...PRO_SURE_SN], [15, 30, 45, 60]);
+  for (const b of PRO_BICIM_BILGI) {
+    assert.ok(Object.isFrozen(b.sure) && b.sure.length > 0, b.id);
+    assert.ok(b.sure.every((s, i) => PRO_SURE_SN.includes(s) && (i === 0 || s > b.sure[i - 1])), b.id);
+  }
+  assert.ok(m.test.every(s => s * 1000 <= PRO_SINIR.TEST_SURE_MAX_MS) && !m.test.includes(60));
+});
+
+test("vpux25 proSureUydur: uymayan süre en yakın izinliye (burç 15 → 30, test 60 → 45); uyan, oto ve bilinmeyen biçim aynen", () => {
+  assert.equal(proSureUydur("burc_izgara", 15), 30);
+  assert.equal(proSureUydur("test", 60), 45);
+  for (const sn of PRO_SURE_SN) for (const b of ["ikili_sec", "sohbet", "ilk_ne_gordun", "oto", "yok"]) assert.equal(proSureUydur(b, sn), sn, `${b} ${sn}`);
+  for (const sn of [30, 45, 60]) assert.equal(proSureUydur("burc_izgara", sn), sn);
+  for (const sn of [15, 30, 45]) assert.equal(proSureUydur("test", sn), sn);
+});
+
+test("vpux25 proOtoBeta / proOtoIzinli: oto_beta yoksa beta YOK (K13); true/1/\"1\" hepsi; liste/dizgi yalnız adı geçen; süre süzgeci", () => {
+  for (const pro of [null, undefined, {}, { acik: "" }, { oto_beta: false }, { oto_beta: 0 }, { oto_beta: "" }, { oto_beta: "0" }, { oto_beta: "evet" }, { oto_beta: {} }])
+    assert.deepEqual(proOtoBeta(pro), [], JSON.stringify(pro));
+  for (const v of [true, 1, "1"]) assert.deepEqual(proOtoBeta({ oto_beta: v }), [...PRO_BICIM_BETA], String(v));
+  assert.deepEqual(proOtoBeta({ oto_beta: ["test", "ikili_sec", "yok", 5] }), ["test"]);
+  assert.deepEqual(proOtoBeta({ oto_beta: " test , burc_izgara" }), ["burc_izgara", "test"]);
+  // varsayılan: yalnız hazır biçimler, her sürede
+  for (const sn of PRO_SURE_SN) assert.deepEqual(proOtoIzinli({}, sn), ["ikili_sec", "sohbet"], String(sn));
+  assert.deepEqual(proOtoIzinli(null, 999), ["ikili_sec", "sohbet"]);
+  // betalar açık: test yalnız ≤ 45 sn, burç yalnız ≥ 30 sn
+  const acik = { oto_beta: true };
+  assert.deepEqual(proOtoIzinli(acik, 15), ["ikili_sec", "sohbet", "ilk_ne_gordun", "test"]);
+  assert.deepEqual(proOtoIzinli(acik, 30), ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+  assert.deepEqual(proOtoIzinli(acik, 45), ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+  assert.deepEqual(proOtoIzinli(acik, 60), ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun"]);
+  assert.deepEqual(proOtoIzinli({ oto_beta: "test" }, 60), ["ikili_sec", "sohbet"]);
+  assert.deepEqual(proOtoIzinli({ oto_beta: ["test"] }, 45), ["ikili_sec", "sohbet", "test"]);
+  for (const pro of [{}, acik]) for (const sn of PRO_SURE_SN) assert.ok(proOtoIzinli(pro, sn).includes("ikili_sec"), "§1 'emin değilsen ikili_sec' hep izinli");
+});
+
+test("vpux25 proDenetle: oto'da proje biçimi izinli listede değilse bicim_izinsiz (izin listesiyle); seçili biçimde izinli yok sayılır; izinli verilmezse eski davranış", () => {
+  const r = proDenetle(ikili(), { bicim: "oto", dil: "tr", izinli: ["sohbet"] });
+  assert.deepEqual(r.hatalar, [{ yol: "bicim", kod: "bicim_izinsiz", izin: ["sohbet"] }]);
+  assert.equal(r.ok, false);
+  assert.deepEqual(kodlar(proDenetle(ikili(), { izinli: ["sohbet"] })), ["bicim_izinsiz"], "bicim verilmezse oto sayılır");
+  assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "oto", izinli: ["ikili_sec", "sohbet"] })), []);
+  assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "oto" })), [], "izinli yok → kısıt yok (eski çağrılar)");
+  assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "ikili_sec", izinli: ["sohbet"] })), [], "kullanıcı seçtiyse izinli liste uygulanmaz");
+  assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "sohbet", izinli: ["ikili_sec"] })), ["secilen_degil"]);
+  // izin listesine yalnız bilinen biçimler yazılır (hata nesnesi metinsiz kalır)
+  assert.deepEqual(proDenetle(ikili(), { bicim: "oto", izinli: ["sohbet", "<x>"] }).hatalar[0].izin, ["sohbet"]);
+  const e = proDenetle(ikili(), { bicim: "oto", dil: "tr", izinli: [] });
+  assert.deepEqual(kodlar(e), ["bicim_izinsiz"]);
 });

@@ -21,7 +21,7 @@ import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
-import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli } from "./aivideo-pro-sema.js";
 import { proIstem, istemTemizle, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
@@ -146,7 +146,8 @@ export const nesne = v => v !== null && typeof v === "object" && !Array.isArray(
 export const LLM_HATA = e => e.kind === "busy" || e.kind === "limit" ? ["llm_busy", 503] : e.kind === "refusal" ? ["refused", 422]
   : e.why === "timeout" || e.why === "idle" ? ["llm_timeout", 503] : ["llm_fail", 502];
 
-// Gövde denetimi → { girdi } ya da { hata: [kod, durum, ek] }
+// Gövde denetimi → { girdi } ya da { hata: [kod, durum, ek] }. vpux25 (B1.2): seçili biçimde izinli olmayan süre en yakın izinli süreye
+// çekilir (burç 15 → 30, test 60 → 45); hata değil, çünkü istemci formu matrisi vpux26'ya dek bilmiyor. "oto"da süre aynen.
 export function proGovde(body) {
   if (!nesne(body)) return { hata: ["bad_input", 400, { field: "json" }] };
   const { istem, bicim = "oto", dil = "tr", sure_sn = 30 } = body;
@@ -158,7 +159,15 @@ export function proGovde(body) {
   if (bicim !== "oto" && !PRO_BICIM.includes(bicim)) return { hata: ["bad_input", 400, { field: "bicim" }] };
   if (dil !== "tr" && dil !== "en") return { hata: ["bad_input", 400, { field: "dil" }] };
   if (!PRO_SURE_SN.includes(sure_sn)) return { hata: ["bad_input", 400, { field: "sure_sn" }] };
-  return { girdi: { istem, bicim, dil, sure_sn } };
+  return { girdi: { istem, bicim, dil, sure_sn: proSureUydur(bicim, sure_sn) } };
+}
+
+// vpux25 (N1.2 c): "oto" ile yapılmış işin revizesi / ücretsiz tekrarı önceki projenin biçiminde kilitlenir (model biçimi değiştirmesin:
+// "kancayı güçlendir" notu Sohbet videosunu İkili seç'e çevirmesin). onceki: denetimden geçmiş kaynak proje (denetim taslağı → null,
+// biçim "oto" kalır ve izinli listeyle yeniden seçilir). Süre kilitlenen biçime uyar (eski kayıtlı girdi: burç 15 → 30).
+export function bicimKilit(girdi, onceki) {
+  if (!nesne(girdi) || girdi.bicim !== "oto" || !nesne(onceki) || !PRO_BICIM.includes(onceki.bicim)) return girdi;
+  return { ...girdi, bicim: onceki.bicim, sure_sn: proSureUydur(onceki.bicim, girdi.sure_sn) };
 }
 
 const tohumUret = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -229,7 +238,9 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
-  const istem = proIstem({ ...g, tohum, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) });
+  // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
+  const izinli = g.bicim === "oto" ? proOtoIzinli(pro, g.sure_sn) : null;
+  const istem = proIstem({ ...g, tohum, izinli, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
   const isKaynak = kaynak || g.revize?.kaynak || null;
   let rez;
@@ -271,7 +282,7 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
     await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
   }
   const proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
-  const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil });
+  const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli }) });
   const usd = musdOf(r.usage, fiyatOf(r.model));
   // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
   if (denetim.ok) await c.db.prepare("UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?").bind(usd, JSON.stringify(proje), isId).run();
@@ -327,7 +338,8 @@ export async function proYonetRoute(c) {
   } else if (body && typeof body === "object" && "tekrar" in body) {
     if (typeof body.tekrar !== "string" || !IS_ID_RE.test(body.tekrar)) return fail("bad_input", 400, origin, { field: "tekrar" });
     let k;
-    try { k = await c.db.prepare("SELECT girdi, deneme_hak FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.tekrar, a.user.id).first(); }
+    // SELECT *: vpux25 biçim kilidi proje + taslak_neden'i de okur (0048 öncesi şemada taslak_neden sütunu yoksa sorgu yine çalışır)
+    try { k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.tekrar, a.user.id).first(); }
     catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
     if (!k) return fail("not_found", 404, origin);
     if (Number(k.deneme_hak) !== 1) return fail("deneme_yok", 409, origin);
@@ -335,6 +347,8 @@ export async function proYonetRoute(c) {
     // vpux22: 30 günlük saklama istemi sildiyse (generate.js PRO_SAKLAMA) aynı istemle deneme yapılamaz
     if (typeof girdi?.istem !== "string") return fail("deneme_yok", 409, origin);
     kaynak = body.tekrar;
+    // vpux25 (N1.2 c): "oto" girdisi kaynak işin (denetimden geçmiş) proje biçiminde kilitlenir; değişmezse girdi bayt bayt aynı kalır
+    girdi = bicimKilit(girdi, denetimTaslagiMi(k) ? null : projeJson(k));
     // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa (ya da denetimden
     // geçmemiş taslaksa) yalnız istem + not gider (vpux23)
     if (girdi?.revize?.kaynak) onceki = await oncekiProje(c, a.user.id, girdi.revize.kaynak);
@@ -365,10 +379,10 @@ export function notDenetle(not, { bos = false } = {}) {
 // vpux23 (Y4): denetimden geçmemiş taslağın projesi önceki proje olarak yönetmene gitmez (null → yalnız istem + not).
 // SELECT *: 0048 öncesi şemada taslak_neden sütunu yoksa sorgu yine çalışır.
 const denetimTaslagiMi = is => is?.durum === "taslak" && is?.taslak_neden === "denetim";
+const projeJson = k => { try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; } };
 async function oncekiProje(c, uid, isId) {
   const k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(isId, uid).first().catch(() => null);
-  if (denetimTaslagiMi(k)) return null;
-  try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; }
+  return denetimTaslagiMi(k) ? null : projeJson(k);
 }
 // → { girdi, onceki } | { hata }. Sahibi olmayan ya da bulunmayan iş 404; bitmemiş ya da projesiz iş 409 durum.
 async function revizeGirdi(c, a, body) {
@@ -383,6 +397,8 @@ async function revizeGirdi(c, a, body) {
   let eski, onceki;
   try { eski = JSON.parse(k.girdi); onceki = JSON.parse(k.proje); } catch { return { hata: ["server", 500] }; }
   if (!nesne(eski) || !nesne(onceki)) return { hata: ["server", 500] };
-  const { istem, bicim, dil, sure_sn } = eski;
-  return { girdi: { istem, bicim, dil, sure_sn, revize: { kaynak: body.revize, not: nd.not } }, onceki: denetimTaslagiMi(k) ? null : onceki };
+  const kaynakProje = denetimTaslagiMi(k) ? null : onceki;
+  // vpux25 (N1.2 c): "oto" ile yapılmış videonun revizesi aynı biçimde kalır (denetim taslağında oto kalır, izinli listeyle seçilir)
+  const { istem, bicim, dil, sure_sn } = bicimKilit(eski, kaynakProje);
+  return { girdi: { istem, bicim, dil, sure_sn, revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
 }

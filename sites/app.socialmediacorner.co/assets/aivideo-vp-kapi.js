@@ -74,10 +74,12 @@
   kutusu rolsüz), V p14→p15 (e-posta, meşgul, ret, geçersiz istem metinleri başlığı tekrar etmez).
   vpux24 inceleme (p39→p40): VA p31→p32 (meşgulde "Süren videoya dön" kalktı — kilidi tutan iş tarayıcı kaydında olamaz; revize notu
   reddinde birincil Sonuca dön; kilitli Başlat'ın açıklaması yalnız başlık + metin; istem dışı alan hatasına ayrı metin), V p15→p16 (son
-  sürüm yeniden; içerik aynı). */
+  sürüm yeniden; içerik aynı).
+  vpux25 (p40→p41): Pro çekirdeği VK p2→p3 (BICIMLER her biçime izinli süre listesi taşır: biçim–süre matrisi, sunucuyla birebir;
+  görünür değişiklik yok, form vpux26'da kullanır). Yönetim sayfası (hesap/admin.html) aynı ?v. */
 (function (w, d) {
   'use strict';
-  var V = 'p16', VC = 'p27', VA = 'p32', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p16', VC = 'p27', VA = 'p32', VK = 'p3', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 const { PRO_BICIM, PRO_BICIM_BILGI, PRO_SINIR, PRO_SEMA, proDenetle } = await import("./aivideo-pro-sema.js");
-const { PRO_SISTEM_BLOK, PRO_ISTEM_SURUM, proIstem } = await import("./aivideo-pro-istem.js");
+const { PRO_SISTEM_BLOK, PRO_ISTEM_SURUM, proIstem, PRO_SURE_SN } = await import("./aivideo-pro-istem.js");
 
 const PALET = { zemin: "#fff7e6", metin: "#1a1a1a", vurgu: "#ffb71b", ikincil: "#3a6ea5" };
 const kodlar = r => r.hatalar.map(h => h.kod);
@@ -68,7 +68,7 @@ test("PRO_BICIM_BILGI: PRO_BICIM ile aynı sıra, TR/EN ad, beta yalnız burç/i
   assert.deepEqual(PRO_BICIM_BILGI.map(b => b.id), [...PRO_BICIM]);
   assert.deepEqual(PRO_BICIM_BILGI.filter(b => b.beta).map(b => b.id), ["burc_izgara", "ilk_ne_gordun", "test"]);
   for (const b of PRO_BICIM_BILGI) {
-    assert.deepEqual(Object.keys(b), ["id", "tr", "en", "beta"]);
+    assert.deepEqual(Object.keys(b), ["id", "tr", "en", "beta", "sure"]);   // vpux25: sure (biçim–süre matrisi) eklendi
     assert.ok(b.tr && b.en && typeof b.beta === "boolean");
     assert.ok(Object.isFrozen(b));
   }
@@ -206,4 +206,33 @@ test("istem avp2: beta satırları — burç simgesi yok, algı resmi motifleri,
   for (const bicim of ["oto", "ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun"])
     assert.match(proIstem({ istem: "konu", bicim, dil: "tr", sure_sn: 60, tohum: 3 }).user, /- hedef_sure_sn: 60 \(sure_ms ≈ 60000\)/, bicim);
   assert.match(c.user, /- bicim: ilk_ne_gordun \(yalnız bu biçim\)/);
+});
+
+// ---- vpux25: sistem bloğu bayt bayt aynı; oto satırı izinli listeyi taşır; süre matrisi istemde ----
+test("vpux25: PRO_SISTEM_BLOK tamamı bayt bayt aynı (sha256, origin/main c7722fe8) ve PRO_ISTEM_SURUM avp2 — izinli liste yalnız kullanıcı mesajında", () => {
+  assert.equal(sha(PRO_SISTEM_BLOK), "7a3bf3b628ef9dea55334e0478168be9be66a34fb5172265414728b8061ae283");
+  assert.equal(PRO_ISTEM_SURUM, "avp2");
+  assert.ok(!PRO_SISTEM_BLOK.includes("yalnız şunlar"), "izinli liste sistem bloğuna girmez");
+  const a = proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1, izinli: ["ikili_sec", "sohbet", "test"] });
+  const b = proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: 60, tohum: 1 });
+  assert.equal(JSON.stringify(a.system), JSON.stringify(b.system), "önbellek öneki izinli listeden bağımsız");
+});
+
+test("vpux25 proIstem oto: '- bicim: oto (…; yalnız şunlar: …)' — verilmezse beta yok; verilen liste aynen (bilinmeyen düşer); seçili biçimde liste yok", () => {
+  const satir = u => u.split("\n").find(x => x.startsWith("- bicim:"));
+  for (const sn of PRO_SURE_SN)
+    assert.equal(satir(proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: sn, tohum: 1 }).user), "- bicim: oto (konuya göre sen seç; §1 sırasıyla; yalnız şunlar: ikili_sec, sohbet)", String(sn));
+  const u60 = proIstem({ istem: "konu", bicim: "oto", dil: "en", sure_sn: 60, tohum: 1 }).user;
+  assert.ok(!/burc_izgara|ilk_ne_gordun|\btest\b/.test(satir(u60)), "60 sn oto satırında beta ve test yok");
+  assert.equal(satir(proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: 45, tohum: 1, izinli: ["ikili_sec", "sohbet", "burc_izgara", "<x>"] }).user),
+    "- bicim: oto (konuya göre sen seç; §1 sırasıyla; yalnız şunlar: ikili_sec, sohbet, burc_izgara)");
+  assert.match(satir(proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1, izinli: [] }).user), /yalnız şunlar: ikili_sec, sohbet\)$/, "boş liste güvenli varsayılana düşer");
+  for (const bicim of PRO_BICIM) assert.equal(satir(proIstem({ istem: "konu", bicim, dil: "tr", sure_sn: 30, tohum: 1, izinli: ["sohbet"] }).user), `- bicim: ${bicim} (yalnız bu biçim)`);
+});
+
+test("vpux25 proIstem matris: burç 15 → 30, test 60 → 45 (eski kayıtlı girdiler için güvenlik ağı); öteki biçimlerde süre aynen", () => {
+  const hd = (bicim, sure_sn) => proIstem({ istem: "konu", bicim, dil: "tr", sure_sn, tohum: 1 }).user.split("\n").find(x => x.startsWith("- hedef_sure_sn:"));
+  assert.equal(hd("burc_izgara", 15), "- hedef_sure_sn: 30 (sure_ms ≈ 30000)");
+  assert.equal(hd("test", 60), "- hedef_sure_sn: 45 (sure_ms ≈ 45000)");
+  for (const b of ["oto", "ikili_sec", "sohbet", "ilk_ne_gordun"]) for (const sn of PRO_SURE_SN) assert.equal(hd(b, sn), `- hedef_sure_sn: ${sn} (sure_ms ≈ ${sn * 1000})`, `${b} ${sn}`);
 });
