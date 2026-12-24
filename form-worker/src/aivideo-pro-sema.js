@@ -133,9 +133,11 @@ const BURC_ISARET_RE = /[\u2648-\u2653\u26ce\ufe0f\u{1F300}-\u{1FAFF}]|\p{Emoji_
 const SONRAKI_RE = /sonrak[iıİI]\s+(video|bölüm|bolum|klip)|yeni\s+videoda|devam\s+videosu|2\.\s?bölüm|ikinci\s+bölüm|next\s+(video|part|episode|clip)|part\s?(2|two)|follow-?up\s+video/i;
 
 // vpux31a (§5-13): konu biçiminin başlığında/kapağında seçim oyunu kalıbı — katlanmış metinde (katla: Türkçe harf → ASCII, küçük harf).
-// Dar desen: yıl aralıkları ("2020–2025 arasında") ve "how to choose a CRM" geçer. "bir … seç" yalnız kelime sonunda ya da -in/-iniz
-// ekiyle (emir kipi): "Bir CRM seçerken 4 hata" geçer. Doğrusal, geri izlemesiz.
-const OYUN_KALIBI_RE = /\b1\s*[–-]\s*\d{1,2}\s*aras|\bbir \S+ sec(?:in|iniz)?\b|\b(?:pick|choose) (?:a|one) (?:card|box|number|cup)\b|\bfrom 1 to \d{1,2}\b|yorumlara (?:yaz|numara)/;
+// Dar desen: yıl aralıkları ("2020–2025 arasında") ve "how to choose a CRM" geçer. "bir … seç" yalnız oyun nesneleriyle (EN koluyla
+// aynı liste) ve kelime sonunda ya da -in/-iniz ekiyle (emir kipi): "Bir CRM seçerken 4 hata", "Doğru bir CRM seç: 4 kriter" geçer
+// (inceleme 2: araç/tedarikçi seçimi meşru B2B kancası). Doğrusal, geri izlemesiz.
+const OYUN_NESNE_TR = "(?:kart|kutu|fincan|bardak|mum|kapi|zarf|sayi|numara|renk)", OYUN_NESNE_EN = "(?:card|box|number|cup|candle|door|envelope|colou?r)";
+const OYUN_KALIBI_RE = new RegExp(`\\b1\\s*[–-]\\s*\\d{1,2}\\s*aras|\\bbir ${OYUN_NESNE_TR} sec(?:in|iniz)?\\b|\\b(?:pick|choose) (?:a|one) ${OYUN_NESNE_EN}\\b|\\bfrom 1 to \\d{1,2}\\b|yorumlara (?:yaz|numara)`);
 export const oyunKalibi = v => typeof v === "string" && OYUN_KALIBI_RE.test(katla(v));
 
 const cp = s => [...s].length;

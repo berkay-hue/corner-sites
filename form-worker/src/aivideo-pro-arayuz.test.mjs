@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p67" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p68" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -149,12 +149,12 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   o.window.smcHak.av({ aivideo_pro: PRO });
   assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p49"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
-    ["script", "/assets/aivideo-pro.js?v=p9", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p30", false],
+    ["script", "/assets/aivideo-pro.js?v=p10", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p31", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
-    ["script", "/assets/aivideo-pro-devam.js?v=p5", false],
-    ["script", "/assets/aivideo-pro-ses.js?v=p3", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p57", false],
+    ["script", "/assets/aivideo-pro-devam.js?v=p6", false],
+    ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p58", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2439,8 +2439,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p49', VA = 'p57'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p67" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p49', VA = 'p58'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p68" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3676,9 +3676,10 @@ test("vpux27 CSS (p32, inceleme p33): Dene çipleri geniş ekranda da görünür
   assert.ok(b.includes("@media (min-width:1024px){.avp-ornek-cipler:not([hidden]){display:flex}}"));
   assert.ok(!/flex-wrap:wrap/.test(b), "iki satıra sarmaz (dikey yer)");
   assert.ok(b.includes("@media (min-width:1024px){.avp-ornek-cipler>.btn.avp-ornek-cip{min-height:var(--ck-h-sm)}}"), "inceleme 4/7 (p33): geniş ekranda kit küçük düğme yüksekliği (dokunmatikte kit 44 px)");
-  // vpux31a: 6. çip (Konu odaklı, başta) 1280'de tek satırı taşırır (ölçüm TR 684/598, EN 718/598 px): satır dar ekrandaki gibi yatay kayar
-  // (kenar solması, odakta scroll-padding). Çip yerleşimi ve ikinci B2B örnek vpux33'ün kapsamı; o zamana dek eski 5 çipin sınırı korunur.
-  for (const lang of ["tr", "en"]) assert.ok(PRO_BICIM.filter(x => x !== "konu").map(x => A.METIN[lang]["cip_" + x]).join("").length <= (lang === "en" ? 65 : 57), "inceleme 4: 5 çip 1280'de tek satıra sığar (ölçüm 598/598 px) " + lang);
+  // vpux31a inceleme 1: 6. çip (Konu odaklı, başta) uzun etiketlerle 1280'de satırı taşırıyordu (TR 684/598, EN 718/598 px; son çip solmanın
+  // altında). Sohbet ve algı testi çipleri kısaldı (Kargo / İlk bakış, Chat / First look): 6 çip TR 585/598, EN 584/598 px ile tek satıra sığar.
+  assert.equal(PRO_BICIM.length, 6, "6 hazır biçim, hepsinin çipi var");
+  for (const lang of ["tr", "en"]) assert.ok(PRO_BICIM.map(x => A.METIN[lang]["cip_" + x]).join("").length <= (lang === "en" ? 57 : 56), "inceleme 4 + vpux31a inceleme 1: 6 çip 1280'de tek satıra sığar (ölçüm TR 585, EN 584 / 598 px) " + lang);
   for (const lang of ["tr", "en"]) assert.ok(A.METIN[lang].cip_konu.length <= 14, "konu çipi kısa etiket " + lang);
   assert.ok(b.includes(".avp-niyet[hidden]{display:none}"));
   assert.ok(!/z-index|!important|url\(|accent|amber|#ffb71b/i.test(b));
@@ -3829,14 +3830,14 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux219 inceleme ?v: vp-kapi V p29 / VC p49 / VA p56 / VK p8 / VJ p3 / VD p4 / VS p2 (Projeler, devam ve ses arayüzden önce), HTML p66; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux31a inceleme ?v: vp-kapi V p31 / VC p49 / VA p58 / VK p10 / VJ p3 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p68; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p30', VC = 'p49', VA = 'p57', VK = 'p9', VJ = 'p3', VD = 'p5', VS = 'p3'"));
+  assert.ok(kapi.includes("var V = 'p31', VC = 'p49', VA = 'p58', VK = 'p10', VJ = 'p3', VD = 'p6', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -5508,7 +5509,9 @@ test("vpux31a AR: denetim taslağında konu kodları insan diliyle (TR/EN), kod 
   const K = { konu_secenek: "dnt_konu_secenek", madde_sayisi: "dnt_madde_sayisi", madde_baslik: "dnt_madde_baslik", kanit_cok: "dnt_kanit", oyun_kalibi: "dnt_oyun" };
   for (const [kod, a] of Object.entries(K)) assert.equal(A.DENETIM_KOD[kod], a, kod);
   assert.equal(A.METIN.tr.dnt_madde_sayisi, "Konu odaklı videoda 3 ile 6 arası madde olur; plan bu sayıyı tutturamadı.");
-  assert.equal(A.METIN.en.dnt_oyun, "The headline read like a pick-one game; topic-led videos get straight to the topic.");
+  // inceleme 3: kural başlıkta da kapak metinlerinde de tetiklenir; cümle "başlık" değil "açılış" der
+  assert.equal(A.METIN.tr.dnt_oyun, "Videonun açılışı bir seçim oyunu gibi yazılmıştı; konu odaklı videoda konu doğrudan anlatılır.");
+  assert.equal(A.METIN.en.dnt_oyun, "The opening read like a pick-one game; topic-led videos get straight to the topic.");
   for (const dil of ["tr", "en"]) {
     const M = A.METIN[dil], kodlar = Object.keys(K);
     // taslakta en çok DENETIM_GOSTER (2) cümle görünür; her kod tek başına kendi cümlesini verir

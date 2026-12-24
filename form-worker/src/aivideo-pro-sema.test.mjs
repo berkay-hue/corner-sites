@@ -508,15 +508,15 @@ test("vpux31a konu kuralları: konu_secenek, madde_sayisi (2 / 7; kapak ve kapan
   assert.deepEqual(kodlar(proDenetle(o)), ["kapanis_cta"]);
 });
 
-test("vpux31a konu oyun_kalibi (§5-13 dar desen): başlık ve kapak metninde seçim oyunu kalıbı; yıl aralığı, 'how to choose a CRM', 'Bir CRM seçerken' ve kapanış CTA'sı geçer", () => {
-  const red = ["1–6 arası bir kart seç: Day trader'ın gününü değiştirecek alışkanlık", "1-8 ARASI BİR KUTU SEÇ", "Bir fincan seç: bu hafta hangi tipsin?", "Birini değil bir kart seçin", "Pick a card: your Monday habit", "Choose one box to see your tip", "Pick a number from 1 to 6", "Yorumlara numaranı yaz", "Yorumlara yaz: hangisi sensin?"];
+test("vpux31a konu oyun_kalibi (§5-13 dar desen, inceleme 2: 'bir … seç' yalnız oyun nesneleriyle, TR/EN aynı liste): başlık ve kapak metninde seçim oyunu kalıbı; yıl aralığı, 'how to choose a CRM', 'Bir CRM seçerken', 'Doğru bir CRM seç' ve kapanış CTA'sı geçer", () => {
+  const red = ["1–6 arası bir kart seç: Day trader'ın gününü değiştirecek alışkanlık", "1-8 ARASI BİR KUTU SEÇ", "Bir fincan seç: bu hafta hangi tipsin?", "Birini değil bir kart seçin", "Pick a card: your Monday habit", "Choose one box to see your tip", "Pick a number from 1 to 6", "Yorumlara numaranı yaz", "Yorumlara yaz: hangisi sensin?", "Bir kapı seç, arkasında ipucu var", "Pick a candle: what is your Monday mood?"];
   for (const t of red) {
     const o = konu(); o.baslik = t;
     assert.deepEqual(yollar(proDenetle(o)), ["baslik:oyun_kalibi"], t);
     const k = konu(); k.sahneler[0].metinler[1].metin = t;
     assert.deepEqual(yollar(proDenetle(k)), ["sahneler.0.metinler.1.metin:oyun_kalibi"], "kapak " + t);
   }
-  const gec = ["2020–2025 arasında SaaS fiyatları", "2021-2024 arası satış verisi", "How to choose a CRM", "Pick the right pricing model", "Bir CRM seçerken 4 hata", "Doğru aracı seçmenin 5 yolu", "10–15 arası çalışanı olan ekipler", "Day trader'ın gününü değiştirecek 4 alışkanlık", "Excel mi Notion mı?"];
+  const gec = ["2020–2025 arasında SaaS fiyatları", "2021-2024 arası satış verisi", "How to choose a CRM", "Pick the right pricing model", "Bir CRM seçerken 4 hata", "Doğru aracı seçmenin 5 yolu", "10–15 arası çalışanı olan ekipler", "Day trader'ın gününü değiştirecek 4 alışkanlık", "Excel mi Notion mı?", "Doğru bir CRM seç: 4 kriter", "İyi bir tedarikçi seç, 3 soruyla", "Bir ajans seçin ama önce bunu sorun"];
   for (const t of gec) {
     const o = konu(); o.baslik = t; o.sahneler[0].metinler[0].metin = t.slice(0, 60);
     assert.deepEqual(kodlar(proDenetle(o)), [], t);

@@ -142,10 +142,12 @@
   vpux219 inceleme (p65→p66): V p28→p29 (ara sürüm yenilemesi), VA p55→p56 (Düzenle öncesi istem taslağı sekme deposunda, yeniden çizimde
   odak korunur, yalnız yasak kelimede başlık marka sesi + Forma dön), VC p48→p49 (Düzenle bağlantısı alt satırda meta ile hizalı).
   vpux31a (p66→p67): yeni hazır biçim "Konu odaklı" (konu). VK p8→p9 (BICIMLER'e konu), V p29→p30 (MESAJ_BICIM.konu, yedekKod madde),
-  VD p4→p5 (düzen adı Madde), VS p2→p3 (TARZ.konu), VA p56→p57 (konu hazırların başında, Otomatik örneği konu, denetim kodları). */
+  VD p4→p5 (düzen adı Madde), VS p2→p3 (TARZ.konu), VA p56→p57 (konu hazırların başında, Otomatik örneği konu, denetim kodları).
+  vpux31a inceleme (p67→p68): VA p57→p58 (6 çip 1280'de tek satıra sığar: Kargo / İlk bakış; dnt_oyun "açılış"); son commit'te V p31,
+  VK p10, VD p6, VS p4 de bir kez daha arttı (ölçümde ara sürüm çağrılmış olabilir). */
 (function (w, d) {
   'use strict';
-  var V = 'p30', VC = 'p49', VA = 'p57', VK = 'p9', VJ = 'p3', VD = 'p5', VS = 'p3', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p31', VC = 'p49', VA = 'p58', VK = 'p10', VJ = 'p3', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
