@@ -1068,3 +1068,248 @@ test("vpux214 GX5.1: liste(imlec) ve sil — bağımsız istek (iptal sonrası d
   silYanit = () => js({ ok: false, error: "server" }, 500);
   await assert.rejects(s.sil(IS), e => e.kod === "server");
 });
+
+// ---- vpux212 (B2.5): yedek kod biçim dalları — deneme biçimlerinin imzası yedek sahnede de kalır; sabit "Sohbet"/"..." yok ----
+const { proSahneVeri } = await import("./aivideo-pro-sahne.js");
+const { PRO_BICIM_BETA, PRO_DUZEN } = await import("./aivideo-pro-sema.js");
+const { PRO_BURC, PRO_MOTIF } = await import("./aivideo-pro-kutuphane-doc.js");
+const { readFileSync } = await import("node:fs");
+const vm = await import("node:vm");
+const { execFileSync } = await import("node:child_process");
+/* kp1 kabuğu (seyrek checkout'ta dosya yoksa depodaki HEAD sürümü; kp1 bu fazda değişmez) */
+const KP1 = (() => {
+  try { return readFileSync(new URL("../../apps/smc-sahne/public/kp1.html", import.meta.url), "utf8"); } catch (e) {
+    return execFileSync("git", ["show", "HEAD:apps/smc-sahne/public/kp1.html"], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8", maxBuffer: 8 << 20 });
+  }
+})();
+/* Yedek kodu node:vm'de çalıştırır: tuval ve y.pro saplama, çağrılar kaydedilir. pro: { ad: dönüş } ile işlevin dönüşü değiştirilir
+   (kp1 yanlış argümanda undefined döner). Dönen: [{ ad, a }] (ad 'P.burc', 'c.fillText' …) */
+function ykCiz(kod, veri, o = {}) {
+  let fn = null;
+  vm.runInNewContext(kod, { sahne: f => { fn = f; } });
+  assert.equal(typeof fn, "function");
+  const cagri = [], kutu = Object.freeze({ x: 0, y: 0, w: 100, h: 100, agizX: 540, agizY: 1100 });
+  const duz = a => JSON.parse(JSON.stringify(a, (k, v) => (v === undefined ? null : v)));   // vm dizileri bu alemin dizisine (deepEqual)
+  const c = new Proxy({}, {
+    get: (h, k) => (k === "measureText" ? s => ({ width: String(s).length * 30 }) : k in h ? h[k] : (...a) => { cagri.push({ ad: "c." + String(k), a }); }),
+    set: (h, k, v) => { h[k] = v; if (k === "font") cagri.push({ ad: "c.font", a: [v] }); return true; },
+  });
+  const ozel = o.pro || {};
+  const P = new Proxy({ ifadeler: ["notr", "mutlu"], burclar: [...PRO_BURC], motifler: [...PRO_MOTIF] }, {
+    get: (h, k) => (k in h ? h[k] : (...a) => { cagri.push({ ad: "P." + String(k), a: duz(a) }); return k in ozel ? ozel[k] : kutu; }),
+  });
+  const r = (o.w || 1080) / 1080;   // kp1 önizleme/temas küçük tuvalde çizer: ölçüler w ile orantılı
+  const y = { veri, palet: { bg: "#000000", fg: "#ffffff" }, pro: P, w: 1080 * r, h: 1920 * r, guvenli: { x: 80 * r, y: 200 * r, w: 920 * r, h: 1520 * r }, font: o.font,
+    sure: o.sure || 4, aralik: (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a || 1))) };
+  fn(c, o.t == null ? 1.5 : o.t, y);
+  return cagri;
+}
+const ykP = l => l.filter(x => x.ad.startsWith("P.")).map(x => x.ad);
+const ykYazi = l => l.filter(x => x.ad === "c.fillText").map(x => x.a[0]);
+const ykVeri = (p, id) => proSahneVeri(p, id).veri;
+// sahnenin kendi biçim + düzeniyle seçilen yedek kod (sürücünün sahneListe/tur yolu: sahneYedek)
+const ykCizB = (b, v, o) => ykCiz(S.yedekKod(b, v && v.pro && v.pro.duzen), v, o);
+const YK_PAL = { zemin: "#fff7e6", metin: "#1a1a1a", vurgu: "#ffb71b", ikincil: "#3a6ea5" };
+const ykBos = { karakterler: [], yonerge: "", seslendirme: "" };
+// aivideo-pro-beta.test.mjs örnekleri; olcek: sahne süreleri çarpanı (2 süre)
+function ykBurc(olcek = 1, ad = ["Koç", "Boğa", "İkizler", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Oğlak", "Kova", "Balık"]) {
+  const k = ad.map((_, i) => `b${i + 1}`);
+  const sahneler = [
+    { id: "kapak", duzen: "izgara", sure_ms: 3000, ...ykBos, metinler: [{ rol: "baslik", metin: "Burcun ne alır?" }], karakterler: [...k], secenekler: k.map((_, i) => `s${i + 1}`) },
+    ...[0, 1, 2, 3, 4, 5].map(j => ({ id: `ikili_${j + 1}`, duzen: "karakter", sure_ms: 1000, ...ykBos, metinler: [{ rol: "alt", metin: "Sepet doldu." }], karakterler: k.slice(j * 2, j * 2 + 2), secenekler: [`s${j * 2 + 1}`, `s${j * 2 + 2}`] })),
+    { id: "son", duzen: "kapanis", sure_ms: 3000, ...ykBos, metinler: [{ rol: "cta", metin: "Burcunu yorumlara yaz." }], secenekler: [] },
+  ].map(s => ({ ...s, sure_ms: s.sure_ms * olcek }));
+  return { sema: "pro1", bicim: "burc_izgara", dil: "tr", baslik: "Burçlar indirim gününde", sure_ms: 12000 * olcek, tohum: 1, palet: { ...YK_PAL },
+    karakterler: k.map((id, i) => ({ id, ad: ad[i], rol: "", ifade: "" })), secenekler: k.map((id, i) => ({ id: `s${i + 1}`, etiket: ad[i], karakter: id })),
+    sahneler, kapanis: "Takip et.", aciklama: "", etiketler: [] };
+}
+function ykIlk(olcek = 1, sec = [["kus", "Kuş"], ["yuz", "Yüz"], ["agac", "Ağaç"]]) {
+  return { sema: "pro1", bicim: "ilk_ne_gordun", dil: "tr", baslik: "İlk ne gördün?", sure_ms: 27000 * olcek, tohum: 4242, palet: { ...YK_PAL }, karakterler: [],
+    secenekler: sec.map(([id, etiket]) => ({ id, etiket, karakter: "" })),
+    sahneler: [
+      { id: "kapak", duzen: "kapak", sure_ms: 4000, ...ykBos, metinler: [{ rol: "baslik", metin: "İlk ne gördün? Yorumlara yaz" }, ...sec.map(([, e]) => ({ rol: "secenek", metin: e }))], secenekler: sec.map(([id]) => id) },
+      ...sec.map(([id, e], i) => ({ id: `cevap_${i + 1}`, duzen: "cevap", sure_ms: 6000, ...ykBos, metinler: [{ rol: "baslik", metin: `Önce ${e} gördüysen` }, { rol: "cevap", metin: "Ayrıntıları yakalarsın." }], secenekler: [id] })),
+      { id: "son", duzen: "kapanis", sure_ms: 5000, ...ykBos, metinler: [{ rol: "cta", metin: "Sen ne gördün? Yorumla, kaydet." }], secenekler: [] },
+    ].map(s => ({ ...s, sure_ms: s.sure_ms * olcek })), kapanis: "Takip et.", aciklama: "", etiketler: [] };
+}
+function ykMum(olcek = 1, n = 4, dil = "tr") {
+  const sec = Array.from({ length: n }, (_, i) => `mum_${i + 1}`);
+  return { sema: "pro1", bicim: "test", dil, baslik: "Bir mum seç", sure_ms: 14000 * olcek, tohum: 8, palet: { ...YK_PAL }, karakterler: [],
+    secenekler: sec.map((id, i) => ({ id, etiket: `${i + 1}`, karakter: "" })),
+    sahneler: [
+      { id: "kapak", duzen: "kapak", sure_ms: 5000, ...ykBos, metinler: [{ rol: "baslik", metin: "Bir mum seç, yorumlara yaz" }], secenekler: [...sec] },
+      { id: "sayac", duzen: "sayac", sure_ms: 4000, ...ykBos, metinler: [{ rol: "alt", metin: "3… 2… 1…" }], secenekler: [...sec] },
+      { id: "son", duzen: "kapanis", sure_ms: 5000, ...ykBos, metinler: [{ rol: "cta", metin: "Cevaplar sonraki videoda, takip et." }], secenekler: [] },
+    ].map(s => ({ ...s, sure_ms: s.sure_ms * olcek })), kapanis: "Takip et.", aciklama: "", etiketler: [] };
+}
+
+test("vpux212 B2.5: yedekKod her biçim × düzende sunucu denetiminden onarımsız geçer, kp1 YASAK_SOZ/YASAK_BICIM'e takılmaz; deneme biçiminde sahne kodu eski tek koddan küçük (temas 40 KB bütçesi); her deneme biçiminin dalı var (Y7 parite)", () => {
+  const blok = KP1.match(/var YASAK_SOZ = \[([\s\S]*?)\];/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  const yasak = [...blok.matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.ok(yasak.length > 60);
+  const kRe = new RegExp(`\\b(${yasak.join("|")})\\b`);
+  const kBicim = new Function(`return ${KP1.match(/var YASAK_BICIM = (\/.*\/);\n/)[1]}`)();
+  for (const b of ["", "bilinmeyen", ...VP28_BICIM]) for (const d of ["", "bilinmeyen", ...PRO_DUZEN]) {
+    const kod = S.yedekKod(b, d), r = denetleOnar(kod), ad = b + "/" + d;
+    assert.equal(r.ok, true, ad + " " + JSON.stringify(r).slice(0, 200));
+    assert.equal(r.onarim, undefined, ad);
+    assert.equal(r.kod, kod, ad);
+    assert.equal(kRe.exec(kod), null, "kp1 yasak söz " + ad);
+    assert.equal(kBicim.exec(kod), null, "kp1 yasak biçim " + ad);
+    assert.ok(!/^\s/m.test(kod), "girinti atıldı (kod bütçesi) " + ad);
+    assert.equal(S.yedekKod(b, d), kod, "aynı girdi aynı kod " + ad);
+    if (PRO_BICIM_BETA.includes(b) && PRO_DUZEN.includes(d)) assert.ok(Buffer.byteLength(kod) <= 3002, ad + " " + Buffer.byteLength(kod));
+    else if (!PRO_BICIM_BETA.includes(b)) assert.equal(kod, S.YEDEK_KOD, "deneme biçimi değil: bugünkü genel kod " + ad);
+  }
+  assert.ok(Buffer.byteLength(S.YEDEK_KOD) <= 3300, "genel kod büyümedi: " + Buffer.byteLength(S.YEDEK_KOD));
+  for (const b of ["", "bilinmeyen", "ikili_sec", "sohbet", null, 7]) assert.equal(S.yedekKod(b, "kapak"), S.YEDEK_KOD, String(b));
+  const imza = { burc_izgara: [["izgara", "P.burcIzgara("], ["karakter", "P.burc("]], ilk_ne_gordun: [["kapak", "P.ilkGor("], ["cevap", "P.ilkGor("]], test: [["kapak", "P.mum("], ["sayac", "P.mum("]] };
+  assert.deepEqual(Object.keys(imza), [...PRO_BICIM_BETA], "her deneme biçiminin bir dalı var");
+  for (const [b, l] of Object.entries(imza)) for (const [d, x] of l) {
+    assert.ok(S.yedekKod(b, d).includes(x), b + " " + d + " " + x);
+    assert.equal(S.YEDEK_KOD.includes(x), false, "genelde yok: " + x);
+    assert.equal(S.yedekKod(b, "kapanis").includes(x), false, "kapanışta dal yok: " + b);
+  }
+  // düzene göre yalnız gereken genel dal: burç karakter sahnesinde sohbet/kafes kodu yok
+  assert.equal(/P\.sohbet|P\.kafes|P\.skor/.test(S.yedekKod("burc_izgara", "karakter")), false);
+  assert.ok(S.yedekKod("burc_izgara", "izgara").includes("P.kafes("), "ızgara çizilemezse kafes yedeği");
+  assert.equal(S.yedekKod("hasOwnProperty", "kapak"), S.YEDEK_KOD, "nesne anahtarı biçim sayılmaz");
+  assert.equal(S.yedekKod("test", "hasOwnProperty"), S.yedekKod("test", ""), "nesne anahtarı düzen sayılmaz");
+});
+
+test("vpux212 B2.5: sahneListe ve tur sonucu yedek kodu sahnenin biçim ve düzenine göre seçer (veri.pro.bicim, veri.pro.duzen); kodlu sahne değişmez", () => {
+  const L = S.sahneListe([
+    { id: "a", sure: 4, kod: null, veri: { pro: { bicim: "test", duzen: "kapak" } } },
+    { id: "b", sure: 4, kod: null, veri: { pro: { bicim: "burc_izgara", duzen: "karakter" } } },
+    { id: "c", sure: 4, kod: null, veri: { pro: { bicim: "ikili_sec", duzen: "secim" } } },
+    { id: "d", sure: 4, kod: null, veri: {} },
+    { id: "e", sure: 4, kod: "sahne(function(){})", veri: { pro: { bicim: "test" } } },
+  ]);
+  assert.deepEqual(L.map(s => s.kod === S.yedekKod(s.veri.pro && s.veri.pro.bicim, s.veri.pro && s.veri.pro.duzen)), [true, true, true, true, false]);
+  assert.deepEqual([L[0].kod.includes("P.mum("), L[1].kod.includes("P.burc("), L[2].kod], [true, true, S.YEDEK_KOD]);
+  assert.deepEqual(L.map(s => s.yedek), [true, true, true, true, false]);
+  assert.equal(L[3].kod, S.YEDEK_KOD);
+  assert.equal(L[4].kod, "sahne(function(){})");
+  const src = readFileSync(YOL, "utf8");
+  assert.ok(src.includes("return Object.assign({}, s, { kod: kod || sahneYedek(s), yedek: !kod });"), "tur sonucunda da biçim + düzene göre");
+  assert.equal((src.match(/kod \|\| YEDEK_KOD|: YEDEK_KOD,/g) || []).length, 0, "doğrudan genel koda düşen yol kalmadı");
+});
+
+test("vpux212 B2.5: burç ızgarası — kapakta P.burcIzgara (etiket kendi işaretinin hücresinde, sıra karışık gelse de), karakter sahnesinde iki karakter + P.burc rozeti ve adı (2 süre)", () => {
+  for (const olcek of [1, 2.5]) {
+    const p = ykBurc(olcek), kod = "burc_izgara";
+    const k = ykCizB(kod, ykVeri(p, "kapak"), { sure: 3 * olcek });
+    assert.deepEqual(ykP(k), ["P.burcIzgara"], "kafes değil " + olcek);
+    const oz = k.find(x => x.ad === "P.burcIzgara").a[1];
+    assert.deepEqual(oz.etiketler, p.secenekler.map(s => s.etiket));
+    assert.ok(oz.alan.y > 200 && oz.alan.y + oz.alan.h <= 1720 + 1, "güvenli alanda");
+    assert.ok(ykYazi(k).includes("Burcun ne alır?"), "başlık y.veri'den");
+    const s1 = ykCizB(kod, ykVeri(p, "ikili_1"), { sure: olcek });
+    assert.deepEqual(ykP(s1), ["P.karakter", "P.burc", "P.karakter", "P.burc", "P.balon"], olcek);
+    assert.deepEqual(s1.filter(x => x.ad === "P.burc").map(x => x.a[1]), [0, 1], "Koç, Boğa");
+    assert.deepEqual(ykYazi(s1), ["Koç", "Boğa"], "işaretin altında ad");
+    assert.equal(s1.find(x => x.ad === "P.balon").a[1], "Sepet doldu.", "balonda sahnenin kendi metni (proje başlığı değil)");
+    assert.equal(s1.filter(x => x.ad === "P.karakter")[1].a[5].ayna, true, "ikinci karakter karşıya bakar");
+  }
+  // sıra karışık: Balık ilk seçenekse de balik hücresine (11) gider; burç adı olmayan etiketler boş hücrelere sırayla
+  const ad = ["Balık", "Koç", "Müşteri", "Boğa", "İkizler", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Kova"];
+  const k = ykCizB("burc_izgara", ykVeri(ykBurc(1, ad), "kapak"));
+  assert.deepEqual(k.find(x => x.ad === "P.burcIzgara").a[1].etiketler, ["Koç", "Boğa", "İkizler", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Müşteri", "Kova", "Balık"]);
+  // İngilizce adlar da eşlenir
+  const en = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"].reverse();
+  assert.deepEqual(ykCizB("burc_izgara", ykVeri(ykBurc(1, en), "kapak")).find(x => x.ad === "P.burcIzgara").a[1].etiketler, [...en].reverse());
+  const s6 = ykCizB("burc_izgara", ykVeri(ykBurc(1, en), "ikili_1"));
+  assert.deepEqual(s6.filter(x => x.ad === "P.burc").map(x => x.a[1]), [11, 10], "Pisces, Aquarius");
+  // burç adı olmayan karakterde rozet yok, ad yine yazılır
+  const tip = ["Fırsatçı", "Sepetçi", "Kararsız", "Hızlı", "Yavaş", "Kuponcu", "Sadık", "Meraklı", "Tasarrufçu", "Gösterişçi", "Planlı", "Son dakikacı"];
+  const t1 = ykCizB("burc_izgara", ykVeri(ykBurc(1, tip), "ikili_1"));
+  assert.deepEqual([ykP(t1).includes("P.burc"), ykYazi(t1)], [false, ["Fırsatçı", "Sepetçi"]]);
+  // kp1 ızgarayı çizemezse (undefined) genel düzen: kafes
+  const g = ykCizB("burc_izgara", ykVeri(ykBurc(), "kapak"), { pro: { burcIzgara: undefined } });
+  assert.deepEqual(ykP(g), ["P.burcIzgara", "P.kafes"]);
+  // kapanış bugünkü kapak kartı
+  assert.deepEqual(ykP(ykCizB("burc_izgara", ykVeri(ykBurc(), "son"))), ["P.kapak"]);
+});
+
+test("vpux212 B2.5: İlk ne gördün — kapakta seçeneklerin motifleriyle P.ilkGor (id ya da etiket, TR/EN), seçenekler altta; cevapta o okumanın motifi vurgulu; eşleşme yoksa kus·yuz·agac (2 süre)", () => {
+  const kod = "ilk_ne_gordun";
+  for (const olcek of [0.5, 1]) {
+    const p = ykIlk(olcek), k = ykCizB(kod, ykVeri(p, "kapak"), { sure: 4 * olcek });
+    assert.deepEqual(ykP(k), ["P.ilkGor"], "düz kapak değil " + olcek);
+    const ig = k.find(x => x.ad === "P.ilkGor");
+    assert.deepEqual(ig.a[1].map(i => PRO_MOTIF[i]), ["kus", "yuz", "agac"]);
+    assert.equal(ig.a[3].vurgu, -1, "kapakta vurgu yok");
+    assert.equal(ig.a[3].alan.w, ig.a[3].alan.h, "kare alan");
+    assert.deepEqual(ykYazi(k), ["İlk ne gördün? Yorumlara yaz", "Kuş · Yüz · Ağaç"]);
+    const c2 = ykCizB(kod, ykVeri(p, "cevap_2"), { sure: 6 * olcek });
+    assert.deepEqual(ykP(c2), ["P.ilkGor"]);
+    assert.deepEqual([c2[c2.findIndex(x => x.ad === "P.ilkGor")].a[1].map(i => PRO_MOTIF[i]), c2.find(x => x.ad === "P.ilkGor").a[3].vurgu], [["yuz"], 0]);
+    assert.deepEqual(ykYazi(c2), ["Önce Yüz gördüysen", "Ayrıntıları yakalarsın."], "rastgele karakter çizilmez");
+    assert.deepEqual(ykP(ykCizB(kod, ykVeri(p, "son"))), ["P.kapak"]);
+  }
+  // etiketle (id eşleşmezse) ve İngilizce
+  const en = ykCizB(kod, ykVeri(ykIlk(1, [["o1", "A bird"], ["o2", "Two faces"], ["o3", "Tree"], ["o4", "Kediler"]]), "kapak"));
+  assert.deepEqual(en.find(x => x.ad === "P.ilkGor").a[1].map(i => PRO_MOTIF[i]), ["kus", "yuz", "agac", "kedi"]);
+  // hiçbiri eşleşmezse algı resmi yine kurulur (en çok 3 motif), cevap sahnesinde resim yok, metin var
+  const yok = ykIlk(1, [["o1", "Vazo"], ["o2", "Dalga"]]);
+  assert.deepEqual(ykCizB(kod, ykVeri(yok, "kapak")).find(x => x.ad === "P.ilkGor").a[1].map(i => PRO_MOTIF[i]), ["kus", "yuz"]);
+  const yc = ykCizB(kod, ykVeri(yok, "cevap_1"));
+  assert.deepEqual([ykP(yc), ykYazi(yc)], [[], ["Önce Vazo gördüysen", "Ayrıntıları yakalarsın."]]);
+  // "ay" / "ev" gibi kısa adlar yalnız tam kelimede (aynı, evet eşleşmez)
+  assert.deepEqual(ykCizB(kod, ykVeri(ykIlk(1, [["o1", "Aynı şekil"], ["o2", "Evet ev"]]), "kapak")).find(x => x.ad === "P.ilkGor").a[1].map(i => PRO_MOTIF[i]), ["ev"]);
+});
+
+test("vpux212 B2.5: Mum seç — kapak ve sayaç sahnesinde seçenek sayısı kadar P.mum (1–2 satır, güvenli alanda), altında etiketi; sayaçta 'alt' metni; kapanış kapak kartı (2 süre)", () => {
+  const kod = "test";
+  for (const olcek of [1, 2]) {
+    const p = ykMum(olcek), k = ykCizB(kod, ykVeri(p, "kapak"), { sure: 5 * olcek });
+    assert.deepEqual(ykP(k), ["P.mum", "P.mum", "P.mum", "P.mum"], "kafes ya da düz metin değil " + olcek);
+    const mm = k.filter(x => x.ad === "P.mum").map(x => x.a);
+    assert.deepEqual(mm.map(a => a[4].tohum), [1, 2, 3, 4], "her mumun alevi ayrı");
+    assert.ok(mm.every(a => a[1] > 80 && a[1] < 1000 && a[2] - a[3] / 2 > 200 && a[2] + a[3] / 2 < 1720), "güvenli alanda");
+    assert.equal(new Set(mm.map(a => a[2])).size, 1, "4 mum tek satır");
+    assert.deepEqual(ykYazi(k), ["1", "2", "3", "4", "Bir mum seç, yorumlara yaz"]);
+    const sy = ykCizB(kod, ykVeri(p, "sayac"), { sure: 4 * olcek });
+    assert.equal(ykP(sy).filter(x => x === "P.mum").length, 4);
+    assert.equal(ykP(sy).includes("P.skor"), false, "sayacta anlamsız 100 skoru yok");
+    assert.ok(ykYazi(sy).includes("3… 2… 1…"));
+    assert.deepEqual(ykP(ykCizB(kod, ykVeri(p, "son"))), ["P.kapak"]);
+  }
+  const s8 = ykCizB(kod, ykVeri(ykMum(1, 8), "kapak")).filter(x => x.ad === "P.mum").map(x => x.a);
+  assert.deepEqual([s8.length, new Set(s8.map(a => a[2])).size], [8, 2], "8 mum iki satır");
+});
+
+test("vpux212 GX0: yedek kodda sabit kullanıcı metni yok ('Sohbet', '...'); sohbet mesajsızsa telefon ekranı yok, başlık yazılır; başlık karakter adından; kapak metinsizse boş kalır", () => {
+  for (const b of ["", ...VP28_BICIM]) for (const d of ["", ...PRO_DUZEN]) {
+    const kod = S.yedekKod(b, d);
+    assert.equal(/"Sohbet"|"\.\.\."|"Chat"/.test(kod), false, b + "/" + d);
+  }
+  const kod = S.YEDEK_KOD, pro = (ek) => ({ baslik: "Proje", metinler: [], etiketler: [], sayilar: [], pro: { duzen: "sohbet", sira: 1, bicim: "sohbet", metinler: [], secenekler: [], karakterler: [], ...ek } });
+  const a = ykCiz(kod, pro({ metinler: [{ rol: "baslik", metin: "Pazartesi" }] }));
+  assert.deepEqual([ykP(a), ykYazi(a)], [[], ["Pazartesi"]], "mesaj yoksa sohbet ekranı ve '...' yok");
+  const b = ykCiz(kod, pro({ metinler: [{ rol: "gelen", metin: "Rapor hazır mı?" }, { rol: "giden", metin: "Beş dakika" }], karakterler: [{ id: "k1", ad: "Selin", rol: "", ifade: "" }] }));
+  const so = b.find(x => x.ad === "P.sohbet");
+  assert.deepEqual([so.a[1].map(m => [m.yazi, m.ben]), so.a[3].baslik], [[["Rapor hazır mı?", false], ["Beş dakika", true]], "Selin"]);
+  const b2 = ykCiz(kod, pro({ metinler: [{ rol: "gelen", metin: "Selam" }] }));
+  assert.equal(b2.find(x => x.ad === "P.sohbet").a[3].baslik, "Proje", "karakter yoksa başlık y.veri.baslik");
+  const b3 = ykCiz(kod, { pro: { duzen: "sohbet", metinler: [{ rol: "gelen", metin: "Selam" }] } });
+  assert.equal(b3.find(x => x.ad === "P.sohbet").a[3].baslik, null, "hiç başlık yoksa sabit 'Sohbet' değil boş");
+  const c = ykCiz(kod, { pro: { duzen: "kapak", metinler: [] } });
+  assert.deepEqual([ykP(c), ykYazi(c)], [[], []], "metinsiz kapakta '...' yok");
+  const e = ykCiz(kod, { etiketler: ["Kahve"], pro: { duzen: "kapak", metinler: [] } });
+  assert.deepEqual(e.filter(x => x.ad === "P.kapak").map(x => x.a[1]), ["Kahve"], "kapak yazısı y.veri'den");
+});
+
+test("vpux212 B2.5: yedek kod yazı boyu ve elle ölçüler tuval genişliğiyle ölçeklenir (kp1 önizleme/temas küçük tuval); yazı ailesi y.font", () => {
+  const p = ykBurc(), yazi = l => l.filter(x => x.ad === "c.font").map(x => x.a[0]);
+  const b = ykCizB("burc_izgara", ykVeri(p, "kapak")), k = ykCizB("burc_izgara", ykVeri(p, "kapak"), { w: 360, font: "Inter" });
+  assert.deepEqual([yazi(b)[0], yazi(k)[0]], ["700 64px sans-serif", "700 21px Inter"], "64 px × 360/1080");
+  const s1 = ykCizB("burc_izgara", ykVeri(p, "ikili_1"), { w: 360 });
+  assert.deepEqual(s1.filter(x => x.ad === "P.burc").map(x => x.a[4]), [50, 50], "rozet 150 × 1/3");
+  const m = ykCizB("test", ykVeri(ykMum(), "kapak"), { w: 540 }).filter(x => x.ad === "P.mum").map(x => x.a);
+  assert.ok(m.every(a => a[1] > 40 && a[1] < 500 && a[2] + a[3] / 2 < 860), "mumlar küçük tuvalin güvenli alanında");
+  for (const [bc, d] of [["", "kapak"], ["ilk_ne_gordun", "cevap"], ["test", "sayac"]]) {
+    const kod = S.yedekKod(bc, d);
+    assert.equal(/c\.font = "700 " \+ bo \+/.test(kod), false, "ölçeksiz yazı boyu kalmadı " + bc);
+  }
+});

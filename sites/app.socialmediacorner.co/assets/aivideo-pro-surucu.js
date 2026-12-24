@@ -21,7 +21,9 @@
    { tur: 'son', sonuc } (bekleme ekranı kurulmadan doğrudan sonuç), hiçbiri yoksa { tur: 'yok' }; 404 (başka cihazda silinmiş) kayıt
    sessizce düşer. sonuc(is_id): Projeler'den açılan işin sonucu (bitmemişse { bitmedi: true }). liste(imlec) / sil(is_id): vpux213 uçları;
    silmede 404 başarı sayılır (iş zaten yok), keepalive sayfadan çıkışta. Sonuç nesnesi girdi_bicim ("oto"/biçim) ve kabuk_surum
-   ("kp1?v=2" | null; Projeler yeniden çizim uyumu) taşır. */
+   ("kp1?v=2" | null; Projeler yeniden çizim uyumu) taşır.
+   vpux212 (?v=p24; B2.5): yedek sahne kodu biçime göre (yedekKod(bicim); biçim sahne verisinin pro.bicim alanı): burç ızgarası/burç rozeti,
+   ilk ne gördün algı resmi, mum dizisi; öteki biçimler bugünkü genel düzen (YEDEK_KOD). Sabit "Sohbet"/"..." metinleri kalktı. kp1 değişmez. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -93,51 +95,166 @@
   const KABUK = { w: 1080, h: 1920, fps: 30, guvenli: { x: 80, y: 200, w: 920, h: 1520 } };
 
   /* Sunucu kod üretemeyip yedek=true dediği sahne için deterministik kp1 kodu (LLM yok). Sunucu denetimi
-     (aivideo-sahne-kontrol.js denetleOnar) bu metni kabul eder: test aivideo-pro-surucu.test.mjs. */
-  const YEDEK_KOD = [
+     (aivideo-sahne-kontrol.js denetleOnar) bu metni kabul eder: test aivideo-pro-surucu.test.mjs.
+     vpux212 (B2.5): deneme biçimlerinin imzası yedek sahnede de kalır. yedekKod(bicim, duzen): biçim sahnenin kendi verisinden (y.veri.pro.bicim
+     ve .duzen, sunucu proSahneVeri). Deneme biçiminde (burc_izgara, ilk_ne_gordun, test) o sahneye gereken parçalar birleşir: ortak baş +
+     biçim dalı + o düzenin genel dalı (düzen PRO_DUZEN'de değilse bütün genel dallar). Öbür biçimlerde (ikili_sec, sohbet, biçimsiz/eski
+     veri) bugünkü gibi tek genel kod YEDEK_KOD.
+     burc_izgara: ızgara/kapak sahnesi P.burcIzgara (etiket burç adıysa kendi işaretinin hücresine), karakter/cevap sahnesi en çok iki karakter,
+     üstte P.burc rozeti ve adı; ilk_ne_gordun: kapakta seçeneklerin motifleri P.ilkGor ile iç içe (id ya da etiket kp1 motif adı ya da
+     İngilizcesi; hiçbiri eşleşmezse kus·yuz·agac), cevap sahnesinde o okumanın motifi vurgulu; test: seçenek sayısı kadar P.mum, altında
+     etiketi. Dalın çizemediği sahne (kp1 işlevi undefined, seçeneksiz mum sahnesi) genel düzene düşer. GX0: sabit "Sohbet" ve "..." yok;
+     ekrandaki her yazı y.veri'den, yazı yoksa o öğe çizilmez. Yazı boyları ve elle verilen ölçüler 1080 genişliğe göredir ve y.w / 1080 ile
+     ölçeklenir (kp1 önizleme ve temas karelerini küçük tuvalde çizer; eski kodda 64 px başlık 360 px karede üç kat iri çıkıyordu); yazı
+     ailesi kabuğun y.font'u. Kod bütçesi: temas sayfasının toplam kodu 40 KB (SmcAvPro TOPLAM_MAX) ve yedek sahneler bunu paylaşır;
+     deneme biçiminde sahne başına yalnız gereken dal + girintisiz satır → o sahnelerin kodu eski tek koddan (3,0 KB) küçük kalır (test). */
+  const YK_BAS = [
     'sahne(function (c, t, y) {',
     '  var v = y.veri || {}, p = v.pro || {}, m = p.metinler || [], d = p.duzen || "metin", k = y.palet || {}, P = y.pro;',
-    '  var g = y.guvenli || {x: 0, y: 0, w: y.w, h: y.h}, s = y.sure > 0 ? y.sure : 1;',
+    '  var sc = (p.secenekler || []).filter(function (x) { return x; }), g = y.guvenli || {x: 0, y: 0, w: y.w, h: y.h}, s = y.sure > 0 ? y.sure : 1;',
+    '  var A = y.aralik(t, 0, s * 0.6), u = y.w / 1080, z = 0, et = [], i, j, n, kb;',
+    '  function H(f) { return g.y + g.h * f; }',
     '  function al(r) { for (var i = 0; i < m.length; i++) { if (m[i] && m[i].rol === r && m[i].metin) return m[i].metin; } return ""; }',
+    '  function yaz(z, x, yy, bo, mw) { c.fillStyle = k.fg || "white"; c.font = "700 " + Math.round(bo * u) + "px " + (y.font || "sans-serif"); c.textAlign = "center"; c.textBaseline = "middle"; if (z) c.fillText(String(z), x, yy, mw); }',
     '  function yazi(z, yy, bo) {',
     '    if (!z) return;',
-    '    c.fillStyle = k.fg || "white"; c.font = "700 " + bo + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";',
+    '    yaz("", 0, 0, bo);',
     '    var sz = String(z).split(" "), sat = [], cur = "";',
     '    for (var i = 0; i < sz.length; i++) { var dn = cur ? cur + " " + sz[i] : sz[i]; if (c.measureText(dn).width > g.w && cur) { sat.push(cur); cur = sz[i]; } else cur = dn; }',
     '    if (cur) sat.push(cur);',
-    '    for (var j = 0; j < sat.length && j < 5; j++) c.fillText(sat[j], y.w / 2, yy + j * bo * 1.2);',
+    '    for (var j = 0; j < sat.length && j < 5; j++) c.fillText(sat[j], y.w / 2, yy + j * bo * u * 1.2);',
     '  }',
     '  var bas = al("baslik") || v.baslik || "", alt = al("alt") || al("not") || al("cta");',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
     '  c.fillStyle = k.bg || "black"; c.fillRect(0, 0, y.w, y.h);',
-    '  if (d === "sohbet") {',
-    '    var ms = [];',
-    '    for (var i = 0; i < m.length && ms.length < 12; i++) { var r = m[i] && m[i].rol; if ((r === "gelen" || r === "giden") && m[i].metin) ms.push({yazi: m[i].metin, ben: r === "giden", zaman: 0.3 + ms.length * 0.9}); }',
-    '    P.sohbet(c, ms.length ? ms : [bas || "..."], t, {baslik: bas || "Sohbet"});',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
-    '  } else if (d === "izgara" || d === "secim") {',
-    '    var sc = p.secenekler || [], et = [];',
-    '    for (var a = 0; a < sc.length && et.length < 16; a++) if (sc[a] && sc[a].etiket) et.push(sc[a].etiket);',
-    '    for (var b = 0; b < m.length && !et.length; b++) if (m[b] && m[b].rol === "secenek") et.push(m[b].metin);',
-    '    var n = Math.max(1, Math.min(16, et.length || 2)), su = n <= 2 ? n : n <= 4 ? 2 : n <= 9 ? 3 : 4, sa = Math.max(1, Math.min(4, Math.ceil(n / su)));',
-    '    P.kafes(c, su, sa, {etiketler: et, ilerleme: y.aralik(t, 0, s * 0.5), alan: {x: g.x, y: g.y + g.h * 0.24, w: g.w, h: g.h * 0.7}});',
-    '    yazi(bas, g.y + g.h * 0.08, 64);',
-    '  } else if (d === "karakter" || d === "cevap") {',
-    '    var kr = p.karakterler || [], ki = kr[0] || {}, o = {t: t, konus: true, ifade: P.ifadeler.indexOf(ki.ifade) >= 0 ? ki.ifade : "mutlu"};',
-    '    var kb = P.karakter(c, ki.id, y.w / 2, g.y + g.h, g.h * 0.55, o) || P.karakter(c, (p.sira || 0) % 16, y.w / 2, g.y + g.h, g.h * 0.55, o);',
-    '    var soz = al("balon") || al("cevap") || bas;',
-    '    if (kb && soz) P.balon(c, soz, kb.agizX, kb.agizY, {ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
-    '    else yazi(soz, g.y + g.h * 0.2, 64);',
-    '  } else if (d === "sayac") {',
-    '    var sy = (v.sayilar || [])[0];',
-    '    P.skor(c, typeof sy === "number" ? sy : 100, y.aralik(t, 0, s * 0.7), {etiket: alt || undefined});',
-    '    yazi(bas, g.y + g.h * 0.15, 64);',
-    '  } else if (d === "kapak" || d === "kapanis") {',
-    '    P.kapak(c, bas || alt || "...", t, {alt: d === "kapanis" ? al("cta") || alt || undefined : alt || undefined});',
-    '  } else {',
-    '    yazi(bas, g.y + g.h * 0.36, 84);',
-    '    yazi(alt, g.y + g.h * 0.6, 52);',
+  ];
+  const YK_BUL = [
+    '  function bul(z, L) {',
+    '    var a = "çÇğĞıİöÖşŞüÜâÂîÎ", b = "ccggiioossuuaaii", o = "", i, j, h; z = String(z || "");',
+    '    for (i = 0; i < z.length; i++) { h = z.charAt(i); j = a.indexOf(h); o += j >= 0 ? b.charAt(j) : h; }',
+    '    o = o.toLowerCase().split(/[^a-z0-9]+/);',   // lint-izin: Türkçe harfler önce ASCII'ye eşlendi; ASCII anahtar (kp1 burç/motif adı)
+    '    for (i = 0; i < o.length; i++) for (j = 0; j < L.length; j++) if (o[i] && (o[i] === L[j] || (L[j].length > 2 && o[i].indexOf(L[j]) === 0))) return j;',
+    '    return -1;',
     '  }',
-    '});',
-  ].join('\n');
+    '  function no(z, L, E) { var i = bul(z, L); return i < 0 ? bul(z, E.split(" ")) : i; }',
+  ];
+  const YK_BE = '  var BE = "aries taurus gemini cancer leo virgo libra scorpio sagittarius capricorn aquarius pisces";';
+  /* biçim dalları: kosul(d) → dal bu düzende var mı; tam → dal her zaman çizer (genel dal eklenmez) */
+  const YK_DAL = {
+    burc_izgara: [
+      { kosul: d => d === 'izgara' || d === 'secim' || d === 'kapak', tam: false, satir: YK_BUL.concat([YK_BE,
+        '  if (d === "izgara" || d === "secim" || d === "kapak") {',
+        '    var kal = [];',
+        '    for (i = 0; i < sc.length && i < 12; i++) { var e = sc[i].etiket || ""; j = no(e, P.burclar, BE); if (j >= 0 && !et[j]) et[j] = e; else kal.push(e); }',
+        '    for (i = 0; i < 12; i++) if (!et[i]) et[i] = kal.shift() || "";',
+        '    z = P.burcIzgara(c, {alan: {x: g.x, y: H(0.14), w: g.w, h: g.h * 0.84}, etiketler: et, ilerleme: A});',
+        '    if (z) yazi(bas, H(0.05), 64);',
+        '    et = [];',
+        '  }',
+      ]) },
+      { kosul: d => d === 'karakter' || d === 'cevap', tam: true, satir: YK_BUL.concat([YK_BE,
+        '  var kr = p.karakterler || [];',
+        '  n = Math.max(1, Math.min(2, kr.length));',
+        '  for (i = 0; i < n; i++) {',
+        '    var ki = kr[i] || {}, x = y.w * (i + 1) / (n + 1), o = {t: t, konus: !i, ayna: i === 1, ifade: P.ifadeler.indexOf(ki.ifade) >= 0 ? ki.ifade : "mutlu"};',
+        '    var kk = P.karakter(c, ki.id, x, H(1), g.h * 0.5, o) || P.karakter(c, ((p.sira || 0) * 2 + i) % 16, x, H(1), g.h * 0.5, o), ad = ki.ad || "";',
+        '    for (var q = 0; q < sc.length; q++) if (ki.id && sc[q].karakter === ki.id) ad = sc[q].etiket || ad;',
+        '    j = no(ad, P.burclar, BE);',
+        '    if (j >= 0) P.burc(c, j, x, H(0.08), 150 * u, {zemin: true, t: t, ilerleme: A});',
+        '    yaz(ad, x, H(j >= 0 ? 0.16 : 0.1), 48, y.w / (n + 1));',
+        '    if (!i) kb = kk;',
+        '  }',
+        '  var soz = al("balon") || al("cevap") || al("alt") || bas;',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
+        '  if (kb && soz) P.balon(c, soz, kb.agizX, kb.agizY, {ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
+        '  else yazi(soz, H(0.3), 64);',
+      ]) },
+    ],
+    ilk_ne_gordun: [
+      { kosul: d => d !== 'kapanis', tam: true, satir: YK_BUL.concat([
+        '  var ME = "bird fish heart moon star eye tree house cat face", pr = [], kap = d === "kapak" || !p.sira;',
+        '  for (i = 0; i < sc.length && pr.length < 4; i++) { j = no(sc[i].id, P.motifler, ME); if (j < 0) j = no(sc[i].etiket, P.motifler, ME); if (j >= 0 && pr.indexOf(j) < 0) pr.push(j); }',
+        '  if (!pr.length && kap) pr = [0, 9, 6].slice(0, Math.max(2, Math.min(3, sc.length)));',
+        '  var R = kap ? g.w * 0.92 : g.w * 0.6;',
+        '  if (pr.length) P.ilkGor(c, pr, t, {alan: {x: (y.w - R) / 2, y: H(kap ? 0.22 : 0.18), w: R, h: R}, zemin: true, vurgu: kap ? -1 : 0, ilerleme: A});',
+        '  yazi(bas, H(0.06), kap ? 72 : 64);',
+        '  if (kap) { for (i = 0; i < sc.length; i++) if (sc[i].etiket) et.push(sc[i].etiket); yazi(et.join(" · "), H(0.88), 48); }',
+        '  else yazi(al("cevap") || alt, H(pr.length ? 0.64 : 0.4), 52);',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
+      ]) },
+    ],
+    test: [
+      { kosul: d => d !== 'kapanis', tam: false, satir: [
+        '  if (sc.length) {',
+        '    n = Math.min(8, sc.length);',
+        '    var sr = n > 4 ? 2 : 1, su = Math.ceil(n / sr), cw = g.w / su, rh = g.h * 0.62 / sr, by = Math.min(cw * 1.4, rh * 0.72);',
+        '    for (i = 0; i < n; i++) {',
+        '      var mx = g.x + cw * (i % su + 0.5), my = H(0.2) + rh * (Math.floor(i / su) + 0.45);',
+        '      P.mum(c, mx, my, by, {t: t, tohum: i + 1, ilerleme: y.aralik(t, s * 0.05 * i, s * 0.05 * i + s * 0.4)});',
+        '      yaz(sc[i].etiket || String(i + 1), mx, my + by * 0.5 + 44 * u, 48, cw * 0.9);',
+        '    }',
+        '    yazi(bas, H(0.05), 64);',
+        '    if (d !== "kapak") yazi(alt, H(0.9), 56);',
+        '    z = 1;',
+        '  }',
+      ] },
+    ],
+  };
+  /* genel dallar (düzen grubuna göre); sırayla else if zinciri, sonda düz metin */
+  const YK_GENEL = {
+    sohbet: ['if (d === "sohbet") {',
+      '  var ms = [], kn = ((p.karakterler || [])[0] || {}).ad;',
+      '  for (i = 0; i < m.length && ms.length < 12; i++) { var r = m[i] && m[i].rol; if ((r === "gelen" || r === "giden") && m[i].metin) ms.push({yazi: m[i].metin, ben: r === "giden", zaman: 0.3 + ms.length * 0.9}); }',
+      '  if (!(ms.length && P.sohbet(c, ms, t, {baslik: kn || bas || undefined}))) { yazi(bas, H(0.36), 84); yazi(alt, H(0.6), 52); }',   // lint-izin: üretilen kodda kp1 seçenek adı, kullanıcı metni değil
+      '}'],
+    izgara: ['if (d === "izgara" || d === "secim") {',
+      '  for (i = 0; i < sc.length && et.length < 16; i++) if (sc[i].etiket) et.push(sc[i].etiket);',
+      '  for (i = 0; i < m.length && !et.length; i++) if (m[i] && m[i].rol === "secenek") et.push(m[i].metin);',
+      '  n = Math.max(1, Math.min(16, et.length || 2));',
+      '  var su2 = n <= 2 ? n : n <= 4 ? 2 : n <= 9 ? 3 : 4, sa = Math.max(1, Math.min(4, Math.ceil(n / su2)));',
+      '  P.kafes(c, su2, sa, {etiketler: et, ilerleme: y.aralik(t, 0, s * 0.5), alan: {x: g.x, y: H(0.24), w: g.w, h: g.h * 0.7}});',
+      '  yazi(bas, H(0.08), 64);',
+      '}'],
+    karakter: ['if (d === "karakter" || d === "cevap") {',
+      '  var k0 = (p.karakterler || [])[0] || {}, o2 = {t: t, konus: true, ifade: P.ifadeler.indexOf(k0.ifade) >= 0 ? k0.ifade : "mutlu"};',
+      '  kb = P.karakter(c, k0.id, y.w / 2, H(1), g.h * 0.55, o2) || P.karakter(c, (p.sira || 0) % 16, y.w / 2, H(1), g.h * 0.55, o2);',
+      '  var sz2 = al("balon") || al("cevap") || bas;',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
+      '  if (kb && sz2) P.balon(c, sz2, kb.agizX, kb.agizY, {ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
+      '  else yazi(sz2, H(0.2), 64);',
+      '}'],
+    sayac: ['if (d === "sayac") {',
+      '  var sy = (v.sayilar || [])[0];',
+      '  P.skor(c, typeof sy === "number" ? sy : 100, y.aralik(t, 0, s * 0.7), {etiket: alt || undefined});',
+      '  yazi(bas, H(0.15), 64);',
+      '}'],
+    kapak: ['if (d === "kapak" || d === "kapanis") {',
+      '  var kt = bas || alt || (v.etiketler || [])[0];',
+      '  if (kt) P.kapak(c, kt, t, {alt: d === "kapanis" ? al("cta") || alt || undefined : alt || undefined});',
+      '}'],
+  };
+  const YK_SON = ['{', '  yazi(bas, H(0.36), 84);', '  yazi(alt, H(0.6), 52);', '}'];
+  const YK_GRUP = { sohbet: 'sohbet', izgara: 'izgara', secim: 'izgara', karakter: 'karakter', cevap: 'karakter', sayac: 'sayac', kapak: 'kapak', kapanis: 'kapak', metin: '' };
+  const ykZincir = l => l.reduce((o, g, i) => o.concat(i ? ['else ' + YK_GENEL[g][0]] : [YK_GENEL[g][0]], YK_GENEL[g].slice(1)), [])
+    .concat(l.length ? ['else ' + YK_SON[0]] : [YK_SON[0]], YK_SON.slice(1));
+  const ykKur = l => YK_BAS.concat(l, ['});']).map(x => x.trim()).join('\n');   // girinti yalnız kaynakta (kod bütçesi)
+  const YEDEK_KOD = ykKur(ykZincir(Object.keys(YK_GENEL)));
+  const ykOnbellek = new Map();
+  /* yedekKod(bicim, duzen) → o sahne için kod (aynı girdi aynı dizgi; önbellekli). Deneme biçimi değilse YEDEK_KOD */
+  function yedekKod(b, d) {
+    const has = (o, x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(o, x);
+    const bc = has(YK_DAL, b) ? b : '', dz = has(YK_GRUP, d) ? d : '';
+    const an = bc + '|' + dz;
+    if (ykOnbellek.has(an)) return ykOnbellek.get(an);
+    const dal = bc ? YK_DAL[bc].find(x => x.kosul(dz || '?')) : null;
+    let kod;
+    if (!bc || (!dz && !dal)) kod = YEDEK_KOD;
+    else {
+      const genel = dal && dal.tam ? [] : ykZincir(dz ? (YK_GRUP[dz] ? [YK_GRUP[dz]] : []) : Object.keys(YK_GENEL));
+      kod = ykKur((dal ? dal.satir.concat(genel.length ? ['if (z) return;'] : []) : []).concat(genel));
+    }
+    ykOnbellek.set(an, kod);
+    return kod;
+  }
+  /* sahne verisinden biçim ve düzen (sunucu proSahneVeri: veri.pro.bicim, veri.pro.duzen) */
+  const sahnePro = s => { const p = s && s.veri && s.veri.pro; return p && typeof p === 'object' ? p : {}; };
+  const sahneYedek = s => { const p = sahnePro(s); return yedekKod(typeof p.bicim === 'string' ? p.bicim : '', typeof p.duzen === 'string' ? p.duzen : ''); };
 
   /* ---- TR/EN metinler (aynı anahtarlar; parite testi). vpux24: email_unverified, pro_mesgul, refused, bad_input arayüzde koda göre
      başlık alır (aivideo-pro-arayuz.js BASLIK_KOD); metin başlığı tekrar etmez ---- */
@@ -322,7 +439,7 @@
   function sahneListe(L) {
     return (Array.isArray(L) ? L : []).filter(s => s && typeof s.id === 'string').map(s => ({
       id: s.id, sure: Number(s.sure) > 0 ? Number(s.sure) : 3, veri: s.veri && typeof s.veri === 'object' ? s.veri : {},
-      kod: typeof s.kod === 'string' && s.kod ? s.kod : YEDEK_KOD, yedek: !(typeof s.kod === 'string' && s.kod),
+      kod: typeof s.kod === 'string' && s.kod ? s.kod : sahneYedek(s), yedek: !(typeof s.kod === 'string' && s.kod),
     }));
   }
 
@@ -578,7 +695,7 @@
           const y = yeni.get(s.id);
           if (!y) return s;
           const kod = typeof y.kod === 'string' && y.kod ? y.kod : null;
-          return Object.assign({}, s, { kod: kod || YEDEK_KOD, yedek: !kod });
+          return Object.assign({}, s, { kod: kod || sahneYedek(s), yedek: !kod });
         });
         if (SON_DURUM.indexOf(r.durum) >= 0 || r.bitti === true) {
           return sonYap(is_id, SON_DURUM.indexOf(r.durum) >= 0 ? r.durum : 'bitti', proje, L,
@@ -727,6 +844,6 @@
     });
   }
 
-  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
+  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, yedekKod, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
     sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe });
 });

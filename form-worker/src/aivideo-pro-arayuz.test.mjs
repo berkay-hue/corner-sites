@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p58" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p59" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,13 +145,13 @@ test("yükleyici: aivideo_pro varsa 1 stil + 5 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p41"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p42"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p23", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p24", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p48", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p49", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2433,8 +2433,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p41', VA = 'p48'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p58" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p42', VA = 'p49'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p59" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3818,13 +3818,13 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux215 ?v: vp-kapi V p23 / VC p41 / VA p48 / VK p8 / VJ p3 / VD p2 (Projeler ve devam arayüzden önce), HTML p58; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux212 ?v: vp-kapi V p24 / VC p42 / VA p49 / VK p8 / VJ p3 / VD p2 (Projeler ve devam arayüzden önce), HTML p59; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p23', VC = 'p41', VA = 'p48', VK = 'p8', VJ = 'p3', VD = 'p2'"));
+  assert.ok(kapi.includes("var V = 'p24', VC = 'p42', VA = 'p49', VK = 'p8', VJ = 'p3', VD = 'p2'"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4696,4 +4696,37 @@ test("vpux215 CSS (p40): bölüm dosya sonunda; grup 'Bu video nasıl?' bölüm 
   const kod = b.replace(/\/\*[^]*?\*\//g, "");
   assert.equal(/amber|brand|accent|#[0-9a-fA-F]{3,8}\b|z-index|!important/i.test(kod), false);
   assert.ok(oku("assets/aivideo.css").includes(".av-ed{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}"), "Editör düğmesi AI Video stilinden");
+});
+
+// ---- vpux212 (B2.5, §2-5): yedek çizim oranı yüksekse sonuç meta satırında nötr not ----
+test("vpux212 B2.5: sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırının sonunda nötr not (Ayrıntılar'daki adla aynı), yarı ve altında yok; taslakta da; noktasız, TR/EN", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.equal(M.yedekNot, lang === "tr" ? "Bazı sahneler yedek çizimle tamamlandı" : "Some scenes were finished with a backup drawing");
+    assert.ok(!/[.!]$/.test(M.yedekNot), "meta satırı noktasız " + lang);
+    assert.ok(/yedek çizim|backup drawing/i.test(M.aYedek) && /yedek çizim|backup drawing/i.test(M.yedekNot), "Ayrıntılar satırıyla aynı ad " + lang);
+    assert.equal(/fallback|basit düzen|yedek düzen/i.test(M.yedekNot), false, lang);
+    const not = D => sinifli(D.panel, "avp-sonuc-yedek");
+    for (const [yedek, var_] of [[3, true], [4, true], [2, false], [0, false]]) {
+      const D = canliDom(lang);
+      D.olay("son", V29({ sahneler: V29().sahneler.map((s, i) => ({ ...s, yedek: i < yedek })) }));
+      assert.equal(not(D).length, var_ ? 1 : 0, `${yedek}/4 yedek ${lang}`);
+      if (var_) {
+        const mt = sinifli(D.panel, "avp-sonuc-meta")[0];
+        assert.equal(mt.children.at(-1), not(D)[0], "meta satırının sonunda " + lang);
+        assert.equal(not(D)[0].textContent, M.yedekNot);
+        assert.equal(not(D)[0].tag, "span", "rozet/uyarı değil, düz meta parçası " + lang);
+        const dts = bul(ayrinti(D), x => x.tag === "dt"), dds = bul(ayrinti(D), x => x.tag === "dd");
+        assert.equal(dds[dts.findIndex(x => x.textContent === M.aYedek)].textContent, String(yedek), "sayı Ayrıntılar'da kalır " + lang);
+      }
+    }
+    const T = canliDom(lang);
+    T.olay("son", V29({ durum: "taslak", taslak_neden: "tur", sahneler: v29Sahne(3, 5).map(s => ({ ...s, yedek: true })) }));
+    assert.equal(not(T).length, 1, "taslakta da " + lang);
+    const Y = canliDom(lang);
+    Y.olay("son", V29({ sahneler: [] }));
+    assert.equal(not(Y).length, 0, "sahnesiz sonuçta not yok " + lang);
+  }
+  const css = oku("assets/aivideo-pro.css");
+  assert.equal(css.includes("avp-sonuc-yedek"), false, "yeni stil yok: meta satırının ayracı ve rengi yeter");
 });
