@@ -19,7 +19,9 @@
    dördüncü alanı yazmıştır). Yedinci alan "0" ise ya da hiç ipucu yoksa yazılmaz; karar smc-hesap.js'te (gbBasla).
    gbux5 inceleme: yedinci alan boşken yalnız Genel bakış bu cihazda hiç açılmamışsa (birinci ve ikinci alan boş) — sahipBak her sayfada
    4. ve 6. alanı yazar; dağıtımdan sonra süren denemedeki eski kullanıcının ilk açılışında liste gelmez.
-   gbux5: son açılışta taslak yoksa (birinci alan 0) data-gb-t="0": taslak kartı tek satır boyunda (kompakt boş durum, altında boşluk yok). */
+   gbux5: son açılışta taslak yoksa (birinci alan 0) data-gb-t="0": taslak kartı tek satır boyunda (kompakt boş durum, altında boşluk yok).
+   gbux8: sekizinci alan Bekleyenler kartının son satır sayısı (1–3). Yalnız aynı sahipte kökte data-gb-k: smc-hesap.css kartı o kadar iskelet
+   satırıyla ilk boyamada açar (dolu kart geç gelince alttaki kartlar itilmez). Alan boşsa kart ilk boyamada yoktur (hepsi sıfır: kayma yok). */
 (function(){
   var v=[],ayni=false;
   try{
@@ -29,6 +31,7 @@
     if(v[2]==='1'||v[2]==='2'){r.setAttribute('data-gb-adim',v[2]);var y=document.querySelector('.gb-yeni');
       if(y){y.classList.remove('btn-ana');y.classList.add('btn-cizgi');y.removeAttribute('data-birincil')}}
     var sh=String(window.localStorage.getItem('smc-yerel-sahip')||'').replace(/[^\w-]/g,'').slice(0,64);ayni=!!v[5]&&v[5]===sh;
+    if(ayni&&/^[123]$/.test(v[7]||''))r.setAttribute('data-gb-k',v[7]);
     var bitti=v[3]==='0'||(/^\d{10,15}$/.test(v[3]||'')&&Date.now()>=+v[3]),suruyor=/^\d{10,15}$/.test(v[3]||'')&&!bitti;
     if(ayni&&bitti)r.setAttribute('data-gb-olustur','0');
     if(ayni&&!bitti&&!window.localStorage.getItem('smc-gb-basla')&&(v[6]==='1'||(!v[6]&&suruyor&&!v[0]&&!v[1]))){r.setAttribute('data-gb-basla','1');var y2=document.querySelector('.gb-yeni');

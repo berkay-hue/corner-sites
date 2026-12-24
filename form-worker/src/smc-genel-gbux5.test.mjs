@@ -67,9 +67,9 @@ test("gbux5 HTML: EN terim — 'content' tek terim ('Create your first post' yok
   const tr = oku(SAYFA.tr.p), en = oku(SAYFA.en.p);
   for (const h of [tr, en]) {
     assert.doesNotMatch(h, /your first post/i);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f51" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f8"></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f33">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f52" defer></script>'));
   }
   assert.ok(en.includes("Create new content") && en.includes("Create your first content"));
   assert.doesNotMatch(HESAP, /Create your first post/);

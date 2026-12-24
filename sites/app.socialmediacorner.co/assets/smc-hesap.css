@@ -232,6 +232,36 @@ html:not([data-gb-adim]) body[data-sayfa="genel"] #gb-adim:empty{position:absolu
   body[data-sayfa="genel"] #gb-adim .ck-uyari__metin{flex:0 100 auto;min-width:0}
 }
 /* 3) Kapalı ekranı (kol > ekran-bas h2 + sheet ck-durum; yakında/hata ailesi) için ek kural gerekmez: kit ck-durum + studyo-hesap .sheet. */
+/* ===== gbux8 (24.12): "Bekleyenler" kartı (.gb-bekle, smc-hesap.js gbBekleCiz) =====
+   Kart ilk boyamada yoktur (data-gb-ilk; hepsi sıfırken hiç çizilmez, kayma olmaz). Son açılışta satır vardıysa (smc-gb-n 8. alan →
+   gb-iskelet.js → html[data-gb-k]) o kadar iskelet satırıyla yerinde açılır; iskelet satırı bağlantı kartındakiyle aynı boyda (44 + 2 × 4 px).
+   Satır: platform ikonu, ad (Yayın kuyruğundaki durum adı) + meta (gidilen sayfa), sağda sayı (tabular-nums, 14 px) ve ›; satırın tamamı
+   tıklanır (gbux6 kalıbı). Renk nötr: amber ve durum rengi yok (uyarı Sıradaki adım şeridinde).
+   Yer: dar alanda (tek sütun) DOM sırası — Başlarken ve Oluştur'dan sonra, Son taslaklar'dan önce. İki sütunda (ızgara ≥ 616 px: kit
+   ck-izgara--2 iki sütuna o genişlikte geçer, .kol.gb kabı ile ızgara aynı genişlikte) sağ yığının en üstü: kart 2. sütun 1. satır, Son
+   taslaklar iki satıra yayılır, yığın 2. sütun 2. satır. Satırlar auto 1fr: uzun taslak kartı fazlalığı yalnız 2. satıra verir (kartla yığın
+   arasında boşluk açılmaz). Başlarken kipinde taslak kartı gizliyse kart tam satırdır. */
+body[data-sayfa="genel"] .gb-bekle[data-gb-ilk]{display:none}
+html[data-gb-k] body[data-sayfa="genel"] .gb-bekle[data-gb-ilk]{display:flex}
+html:not([data-gb-k="2"]):not([data-gb-k="3"]) body[data-sayfa="genel"] #gb-bekle>.ck-iskelet--satir:nth-child(n+2),
+html[data-gb-k="2"] body[data-sayfa="genel"] #gb-bekle>.ck-iskelet--satir:nth-child(n+3){display:none}
+body[data-sayfa="genel"] #gb-bekle .rw-i{color:var(--ink2)}
+body[data-sayfa="genel"] #gb-bekle .gb-say{gap:var(--s1);color:var(--ink);font:var(--t-14-o);font-variant-numeric:tabular-nums}
+body[data-sayfa="genel"] #gb-bekle .gb-say::after{content:"›";content:"›" / "";color:var(--ink3);font:var(--t-14-o)}
+body[data-sayfa="genel"] #gb-bekle>.gb-uyari:not(:first-child){margin-top:var(--s2)}
+@container gb-kol (min-width:616px){
+  body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]):not([data-gb-ilk])),
+  html[data-gb-k] body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden])){grid-template-rows:auto 1fr}
+  body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]):not([data-gb-ilk]))>.gb-bekle,
+  html[data-gb-k] body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]))>.gb-bekle{grid-column:2;grid-row:1}
+  body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]):not([data-gb-ilk]))>.gb-taslak-k,
+  html[data-gb-k] body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]))>.gb-taslak-k{grid-column:1;grid-row:1/span 2}
+  body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]):not([data-gb-ilk]))>.gb-yigin,
+  html[data-gb-k] body[data-sayfa="genel"] .gb-izgara:has(>.gb-bekle:not([hidden]))>.gb-yigin{grid-column:2;grid-row:2}
+  html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-bekle{grid-column:1/-1}
+  html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-bekle .gb-rows{max-inline-size:var(--olcu)}
+  html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin{grid-column:1/-1}
+}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}
