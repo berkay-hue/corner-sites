@@ -12,17 +12,25 @@
    bilinmez: smc-hesap.css kutunun yerini görünmez ayırır. smc-hesap.js durumu kurunca kökteki ipuçlarını kaldırır.
    gbux4 inceleme: dördüncü alan rakamsa (sürmekte olan denemenin bitiş anı, ms) ve o an geçtiyse de data-gb-olustur="0" — deneme cihazdan
    uzaktayken bittiyse dönüşte ızgara kartları itmez. Dördüncü ve beşinci alan yalnız altıncı alan (ipucunun sahibi) bu cihazın sahip etiketiyle
-   (localStorage smc-yerel-sahip, yalnız [\w-]) aynıysa kullanılır: paylaşılan cihazda önceki hesabın ipucu sonrakine geçmez. */
+   (localStorage smc-yerel-sahip, yalnız [\w-]) aynıysa kullanılır: paylaşılan cihazda önceki hesabın ipucu sonrakine geçmez.
+   gbux5: Başlarken listesi ilk boyamada yerinde olsun diye kökte data-gb-basla="1" (smc-hesap.css: kart görünür, giriş cümlesinin boş-hesap
+   biçimi, boş kartlar gizli) ve başlıktaki .gb-yeni .btn-cizgi olur. Koşul: aynı sahip, deneme bitmemiş, smc-gb-basla bayrağı ("Gizle" ya da
+   4/4) yok ve yedinci alan "1" (son açılışta liste vardı) ya da yedinci alan boşken deneme sürüyor (yeni hesap: kurulumdan gelen /auth/me
+   dördüncü alanı yazmıştır). Yedinci alan "0" ise ya da hiç ipucu yoksa yazılmaz; karar smc-hesap.js'te (gbBasla).
+   gbux5: son açılışta taslak yoksa (birinci alan 0) data-gb-t="0": taslak kartı tek satır boyunda (kompakt boş durum, altında boşluk yok). */
 (function(){
   var v=[],ayni=false;
   try{
     v=String(window.localStorage.getItem('smc-gb-n')||'').split(',');var r=document.documentElement,a=parseInt(v[0],10),b=parseInt(v[1],10);
-    if(!isNaN(a))r.setAttribute('data-gb-t',String(Math.max(2,Math.min(5,a))));
+    if(!isNaN(a))r.setAttribute('data-gb-t',a===0?'0':String(Math.max(2,Math.min(5,a))));
     if(!isNaN(b))r.setAttribute('data-gb-b',String(Math.max(2,Math.min(4,b))));
     if(v[2]==='1'||v[2]==='2'){r.setAttribute('data-gb-adim',v[2]);var y=document.querySelector('.gb-yeni');
       if(y){y.classList.remove('btn-ana');y.classList.add('btn-cizgi');y.removeAttribute('data-birincil')}}
     var sh=String(window.localStorage.getItem('smc-yerel-sahip')||'').replace(/[^\w-]/g,'').slice(0,64);ayni=!!v[5]&&v[5]===sh;
-    if(ayni&&(v[3]==='0'||(/^\d{10,15}$/.test(v[3]||'')&&Date.now()>=+v[3])))r.setAttribute('data-gb-olustur','0');
+    var bitti=v[3]==='0'||(/^\d{10,15}$/.test(v[3]||'')&&Date.now()>=+v[3]),suruyor=/^\d{10,15}$/.test(v[3]||'')&&!bitti;
+    if(ayni&&bitti)r.setAttribute('data-gb-olustur','0');
+    if(ayni&&!bitti&&!window.localStorage.getItem('smc-gb-basla')&&(v[6]==='1'||(!v[6]&&suruyor))){r.setAttribute('data-gb-basla','1');var y2=document.querySelector('.gb-yeni');
+      if(y2){y2.classList.remove('btn-ana');y2.classList.add('btn-cizgi');y2.removeAttribute('data-birincil')}}
   }catch(e){}
   try{
     var s=window.sessionStorage,k=document.documentElement,ed=s.getItem('smc-editor'),yok=ayni?String(v[4]||''):'';

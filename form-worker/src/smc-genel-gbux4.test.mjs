@@ -45,7 +45,8 @@ const ray = (h) => { const g = h.match(/<div class="st-grup" data-grup="olustur"
 for (const [dil, S] of Object.entries(SAYFA)) {
   test(`gbux4 HTML ${dil}: ızgara şeritle kartlar arasında; ray sırası, adları, yolları ve ikonları birebir; K2 açıklamaları; Diğer araçlar satırı`, () => {
     const h = oku(S.p), z = izgara(h), R = ray(h);
-    assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="gb-olustur" id="olustur" aria-labelledby="gb-h-olustur">'), "şeridin hemen altında");
+    assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      <section class="ck-kart gb-basla" id="gb-basla"'), "şeridin hemen altında Başlarken (gbux5)");
+    assert.ok(h.includes('          </ol>\n        </div>\n      </section>\n      <section class="gb-olustur" id="olustur" aria-labelledby="gb-h-olustur">'), "ızgara Başlarken'in hemen altında");
     assert.ok(h.includes('      </section>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'), "kartlardan önce");
     assert.ok(z.includes(`<h2 class="ck-kart__baslik" id="gb-h-olustur">${S.bas}</h2>`));
     assert.ok(h.includes(`<p class="st-grup-ad" id="ray-g-olustur">${S.bas}</p>`), "başlık raydaki grup adıyla aynı");
@@ -65,9 +66,9 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.deepEqual(S.ek, R.diger.map((r) => [r[0], r[1]]), "Diğer araçlar raydakiyle aynı");
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f5"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f26">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f45" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f6"></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f27">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f46" defer></script>'));
   });
 }
 
@@ -123,7 +124,7 @@ test("gbux4 gb-iskelet.js: sessionStorage bayrakları → data-gb-av / data-gb-e
   assert.deepEqual(calis("3,2,,x,,42", { "smc-editor": "0" }), { "data-gb-t": "3", "data-gb-b": "2" }, "yalnız bilinen değerler");
   /* gbux4 inceleme: deneme bitiş anı (ms) geçtiyse ilk boyamada gizli; gelecekteyse dokunulmaz */
   assert.deepEqual(calis(`3,2,,${Date.now() - 864e5},,42`), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-olustur": "0" }, "deneme cihazdan uzaktayken bitti");
-  assert.deepEqual(calis(`3,2,,${Date.now() + 864e5},,42`), { "data-gb-t": "3", "data-gb-b": "2" }, "deneme sürüyor");
+  assert.deepEqual(calis(`3,2,,${Date.now() + 864e5},,42`), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-basla": "1" }, "deneme sürüyor (gbux5: yeni hesap ipucu → Başlarken yeri)");
   /* paylaşılan cihaz: sahip yoksa ya da başka hesabınsa 4. ve 5. alan yok sayılır (1–3. alan gbux1/gbux2 kuralıyla kalır) */
   assert.deepEqual(calis("3,2,1,0,ae,7"), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-adim": "1" }, "başka hesabın ipucu");
   assert.deepEqual(calis("3,2,,0,ae"), { "data-gb-t": "3", "data-gb-b": "2" }, "sahipsiz ipucu");
@@ -307,7 +308,7 @@ test("gbux4 deneme bitti: hak 0 + trial_ended iken ızgara gizli, şeritle aynı
   assert.equal(S.D.olustur.hidden, true); assert.ok(S.$("#gb-adim .ck-uyari"), "şerit aynı çizimde");
   assert.equal(S.depoV["smc-gb-n"], "0,1,1,0");
   /* gbux4 inceleme: ızgara gizliyken de boş kartta düğme yok (Planları gör tek yol şeritte; hakkı olmayan forma götürmez) */
-  assert.equal(S.$("#gb-taslak .gb-bos > a"), null); assert.equal(S.$("#gb-taslak .gb-bos").textContent, "Henüz taslak yok.");
+  assert.equal(S.$("#gb-taslak .gb-bos > a"), null); assert.equal(S.$("#gb-taslak .gb-bos .ck-durum__baslik").textContent, "Henüz taslak yok.");
   /* dönüş: ipucu ilk boyamada gizliyor; plan yükseltildiyse hak gelince ızgara geri gelir, kök ipucu kalkar */
   const D2 = kur({ kok: { "data-gb-olustur": "0" }, gbn: "0,1,,0" }); D2.ctx.genelYukle(); await D2.coz();
   D2.hak(PRO, "2", "Bu ay 56/60 kaldı");
@@ -331,7 +332,7 @@ test("gbux4 deneme bitti kuralı: trial_ended ama hak 0 değilse (ek hak) ızgar
 
 test("gbux4 HZ-1.2: boş taslak kartında 'İlk içeriğini oluştur' çizilmez (araçlar ızgarada); metin kalır; dize sözlükte de yok", async () => {
   const S = kur(); S.ctx.genelYukle(); await S.coz(); S.hak(PRO, "2", "Bu ay 56/60 kaldı");
-  assert.equal(S.$("#gb-taslak .gb-bos").textContent, "Henüz taslak yok.");
+  assert.equal(S.$("#gb-taslak .gb-bos .ck-durum__baslik").textContent, "Henüz taslak yok.");
   assert.equal(S.$("#gb-taslak .gb-bos > a"), null);
   assert.equal(S.D.olustur.hidden, false);
   assert.doesNotMatch(HESAP, /t\('İlk içeriğini oluştur'\)|"İlk içeriğini oluştur":|Create your first post/);

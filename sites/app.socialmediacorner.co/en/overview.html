@@ -30,8 +30,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f34">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f26">
-<script src="/assets/smc-hesap.js?v=f45" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f27">
+<script src="/assets/smc-hesap.js?v=f46" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -68,12 +68,24 @@
     <div class="kol gb">
       <div class="ekran-bas">
         <h1 id="h-genel" tabindex="-1">Overview</h1>
-        <p class="giris-p">Your latest drafts and connected accounts in one place.</p>
+        <p class="giris-p"><span class="gb-giris-dolu">Your drafts, accounts and competitors at a glance.</span><span class="gb-giris-bos">Let’s get your first content ready in a few steps.</span></p>
         <a class="btn btn-ana gb-yeni" data-birincil href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Create new content</span></a>
       </div>
       <p class="ck-gizli" id="gb-durum" role="status">Loading…</p>
-      <script src="/assets/gb-iskelet.js?v=f5"></script>
+      <script src="/assets/gb-iskelet.js?v=f6"></script>
       <div class="gb-adim" id="gb-adim" role="status"></div>
+      <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">
+        <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-basla">Getting started</h2><button type="button" class="btn btn-metin btn-kucuk" id="gb-basla-gizle" aria-label="Hide getting started">Hide</button></div>
+        <div class="ck-kart__govde">
+          <div class="gb-basla-ilerleme"><span class="ck-ilerleme-metin" id="gb-basla-say"></span><progress class="ck-ilerleme" id="gb-basla-cubuk" max="4" value="0" aria-labelledby="gb-basla-say"></progress></div>
+          <ol class="rows gb-basla-adimlar">
+            <li class="rw gb-basla-adim" data-adim="ses"><span class="rw-i gb-basla-no" aria-hidden="true">1</span><span class="rw-t gb-basla-ad">Set up your brand voice</span><span class="rw-x gb-basla-sag"><span class="ck-rozet ck-rozet--ok">Done</span><a class="gb-basla-git" href="/en/hesap/setup" aria-label="Set up your brand voice"><span class="gb-basla-fiil">Set up</span><svg class="ikon gb-basla-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></a></span></li>
+            <li class="rw gb-basla-adim" data-adim="bag"><span class="rw-i gb-basla-no" aria-hidden="true">2</span><span class="rw-t gb-basla-ad">Connect an account</span><span class="rw-x gb-basla-sag"><span class="ck-rozet ck-rozet--ok">Done</span><a class="gb-basla-git" href="/en/hesap/connections" aria-label="Connect an account"><span class="gb-basla-fiil">Connect</span><svg class="ikon gb-basla-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></a></span></li>
+            <li class="rw gb-basla-adim" data-adim="icerik"><span class="rw-i gb-basla-no" aria-hidden="true">3</span><span class="rw-t gb-basla-ad">Create your first content</span><span class="rw-x gb-basla-sag"><span class="ck-rozet ck-rozet--ok">Done</span><a class="gb-basla-git" href="/en/" aria-label="Create your first content"><span class="gb-basla-fiil">Create</span><svg class="ikon gb-basla-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></a></span></li>
+            <li class="rw gb-basla-adim" data-adim="radar"><span class="rw-i gb-basla-no" aria-hidden="true">4</span><span class="rw-t gb-basla-ad">Add a competitor</span><span class="rw-x gb-basla-sag"><span class="ck-rozet ck-rozet--ok">Done</span><a class="gb-basla-git" href="/en/competitor-radar" aria-label="Add a competitor"><span class="gb-basla-fiil">Add</span><svg class="ikon gb-basla-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></a></span></li>
+          </ol>
+        </div>
+      </section>
       <section class="gb-olustur" id="olustur" aria-labelledby="gb-h-olustur">
         <h2 class="ck-kart__baslik" id="gb-h-olustur">Create</h2>
         <ul class="gb-araclar">

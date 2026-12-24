@@ -54,7 +54,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f32, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f45'), edi = h.indexOf('/assets/editor.js?v=f44');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f46'), edi = h.indexOf('/assets/editor.js?v=f44');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f32 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
     // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)

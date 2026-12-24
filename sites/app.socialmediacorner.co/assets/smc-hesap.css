@@ -33,6 +33,9 @@ html[data-gb-t="3"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-c
 html[data-gb-t="4"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+5),
 html:not([data-gb-b="2"]):not([data-gb-b="4"]) body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+4),
 html[data-gb-b="2"] body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+3){display:none}
+/* gbux5: son açılışta taslak yoktu (data-gb-t="0"): tek iskelet satırı ve tek satır boyu — kompakt boş durum (başlık + bir cümle) altında boşluk bırakmaz */
+html[data-gb-t="0"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+2){display:none}
+html[data-gb-t="0"] body[data-sayfa="genel"] .gb-kart>#gb-taslak{min-height:calc(var(--gb-sh,var(--dokunma)) + 2 * var(--s1) + 2 * var(--ck-s16))}
 body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + 2 * var(--ck-s16))}
 body[data-sayfa="genel"] #gb-taslak .gb-konu{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:var(--dokunma)}
 /* Taslak satırı kart genişliğine göre iki kalıptan biri, içerikten bağımsız: geniş kartta tek satır (başlık + tür · tarih),
@@ -75,7 +78,7 @@ html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(m
    data-gb-ed "1" ("k" kilitli) açık, "0" kapalı; smc-hesap.js durumu kurunca kaldırır.
    Deneme bittiyse (data-gb-olustur="0") ızgara ilk boyamada gizli. */
 body[data-sayfa="genel"] .gb-olustur{display:grid;gap:var(--s3)}
-body[data-sayfa="genel"] #gb-adim:not(:empty)+.gb-olustur,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim+.gb-olustur{margin-top:var(--s4)}
+body[data-sayfa="genel"] #gb-adim:not(:empty)~.gb-olustur,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim~.gb-olustur{margin-top:var(--s4)}
 html[data-gb-olustur="0"] body[data-sayfa="genel"] .gb-olustur{display:none}
 body[data-sayfa="genel"] .gb-araclar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:0;padding:0;list-style:none}
 body[data-sayfa="genel"] .gb-araclar>li{display:flex;min-width:0}
@@ -110,6 +113,50 @@ body[data-sayfa="genel"] .gb-diger>.bag{font:var(--t-13-o)}
   body[data-sayfa="genel"] .gb-diger>.gb-diger-ad{grid-column:1/-1}
 }
 @media (forced-colors:active){body[data-sayfa="genel"] .gb-arac{border-color:CanvasText}}
+/* gbux5 (24.12): İlk kullanım — "Başlarken" listesi (#gb-basla, smc-hesap.js gbBasla) şerit ile Oluştur ızgarası arasında; kit ck-kart +
+   ck-ilerleme + satır ailesi (.rows/.rw). Görünürlük tek kök özniteliğiyle: html[data-gb-basla="1"] (gb-iskelet.js ilk boyamada ipucuyla yazar,
+   smc-hesap.js kararla günceller). Aynı öznitelik giriş cümlesinin boş-hesap biçimini seçer ve boş kartları gizler (liste o adımları zaten
+   gösteriyor): boş taslak / bağlantısız hesaplar / takipsiz radar kartı [data-gb-bos] çizilmez; kartlar üçü de gelince birlikte açılır
+   (.gb-izgara[data-gb-hazir]; tek tek açılsalar iki sütunda yer değiştirirlerdi). Satır boyu her durumda aynı (sağ sütun 44 px): durum
+   değişince kart boyu değişmez. Satır durumu data-durum: tamam (ck-rozet--ok), sira (ilk eksik adım; tek birincil ya da şerit varken
+   btn-cizgi), bekliyor (satırın tamamı bağlantı, sağda ok). Karar gelmeden (data-gb-hazir yok) sağ sütun boş ve görünmez. İlerleme dolgusu
+   amber değil başarı rengi: sayfada tek amber birincil düğmede kalır. */
+body[data-sayfa="genel"] .gb-giris-bos,body[data-sayfa="genel"] .gb-basla{display:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-giris-bos{display:inline}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-giris-dolu{display:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla{display:block}
+body[data-sayfa="genel"] #gb-adim:not(:empty)+.gb-basla,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim+.gb-basla{margin-top:var(--s4)}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla+.gb-olustur{margin-top:var(--s5)}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-kart[data-gb-bos],
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not([data-gb-hazir]),
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}
+body[data-sayfa="genel"] .gb-basla>.ck-kart__govde{gap:var(--s2);padding-top:var(--s2)}
+body[data-sayfa="genel"] .gb-basla-ilerleme{display:flex;align-items:center;gap:var(--s3);min-height:var(--s5);color:var(--ink2);font:var(--t-13-o)}
+body[data-sayfa="genel"] .gb-basla-ilerleme>.ck-ilerleme-metin{flex:none;min-width:8ch}
+body[data-sayfa="genel"] .gb-basla-ilerleme>.ck-ilerleme{flex:1 1 auto;max-inline-size:var(--s-px320)}
+body[data-sayfa="genel"] .gb-basla .ck-ilerleme::-webkit-progress-value{background:var(--ok)}
+body[data-sayfa="genel"] .gb-basla .ck-ilerleme::-moz-progress-bar{background:var(--ok)}
+body[data-sayfa="genel"] .gb-basla-adim{position:relative;min-height:calc(var(--dokunma) + 2 * var(--s1));padding-block:var(--s1)}
+body[data-sayfa="genel"] .gb-basla-no{display:grid;place-items:center;width:var(--s6);height:var(--s6);border:1px solid var(--line);border-radius:var(--ck-r-full);color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums}
+body[data-sayfa="genel"] .gb-basla-sag{display:flex;align-items:center;justify-content:flex-end;min-height:var(--dokunma)}
+body[data-sayfa="genel"] .gb-basla:not([data-gb-hazir]) .gb-basla-sag{visibility:hidden}
+body[data-sayfa="genel"] .gb-basla-adim:not([data-durum="tamam"]) .ck-rozet,body[data-sayfa="genel"] .gb-basla-adim[data-durum="tamam"] .gb-basla-git{display:none}
+body[data-sayfa="genel"] .gb-basla-adim[data-durum="tamam"] .gb-basla-ad{color:var(--ink2)}
+body[data-sayfa="genel"] .gb-basla-adim[data-durum="sira"] .gb-basla-no{border-color:var(--ink);color:var(--ink);font:var(--t-12-o)}
+body[data-sayfa="genel"] .gb-basla-adim:not([data-durum="sira"]) .gb-basla-fiil,body[data-sayfa="genel"] .gb-basla-adim[data-durum="sira"] .gb-basla-ok{display:none}
+body[data-sayfa="genel"] .gb-basla-git:not(.btn){display:inline-flex;align-items:center;justify-content:center;width:var(--dokunma);min-height:var(--dokunma);color:var(--ink3);text-decoration:none}
+body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"] .gb-basla-git::after{content:"";position:absolute;inset:0;border-radius:var(--ck-r-md)}
+body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"] .gb-basla-git:focus-visible{outline:0}
+body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"] .gb-basla-git:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}
+@media (hover:hover) and (pointer:fine){body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"]:hover{background:var(--yuzey-hover)}body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"]:hover .gb-basla-git{color:var(--ink)}}
+@media (forced-colors:active){body[data-sayfa="genel"] .gb-basla-no{border-color:CanvasText}body[data-sayfa="genel"] .gb-basla .ck-ilerleme::-webkit-progress-value{background:Highlight}}
+/* gbux5 (Y6): "Tümünü gör" gizliyken kart başlığı aynı boyda kalır (yan karttaki "Yönet" ile hizalı; gövde kaymaz) */
+body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--dokunma)}
+/* gbux5: boş kart (liste görünmüyorken) — kart gövdesinde çerçevesiz, sola yaslı kompakt ck-durum: neden boş + ne olur + en çok 1 ikincil eylem */
+body[data-sayfa="genel"] .gb-kart .gb-bos{align-items:flex-start;gap:var(--s1);padding:0;text-align:start}
+body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__baslik{font:var(--t-14-o)}
+body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__metin{max-width:none;color:var(--ink2);font:var(--t-13)}
+body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__eylem{justify-content:flex-start;margin-top:var(--s2)}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}
