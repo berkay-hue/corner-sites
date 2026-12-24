@@ -607,9 +607,17 @@ test("vpux32a brif denetimi: brifli konu geçer; alansız eski proje (her biçim
   assert.deepEqual(kodlar(proDenetle(ik2)), [], "eksik alan konu dışında hata değil");
   const ik3 = brifli(sohbet()); ik3.brif.sorun = 7;
   assert.deepEqual(yollar(proDenetle(ik3)), ["brif.sorun:tur"]);
-  // brif_bos biçim kurallarından önce raporlanır (onarım turunda öteki ihlallerle birlikte gider)
+  // inceleme: brif hatası biçim kurallarını gizlemez — biçim kuralları önce koşar, brif hatası onlarla birlikte raporlanır (tek onarım turu ikisini alır)
   o = brifli(konu(2)); o.brif.kitle = "";
-  assert.deepEqual(kodlar(proDenetle(o)), ["brif_bos"], "biçim kuralı öteki hata varken koşmaz (bugünkü düzen)");
+  assert.deepEqual(yollar(proDenetle(o)), ["sahneler:madde_sayisi", "brif.kitle:brif_bos"], "brif_bos ile madde_sayisi birlikte");
+  o = brifli(ikili()); o.brif.vaat = "Ş".repeat(125); o.sahneler[1].metinler = o.sahneler[1].metinler.filter(m => m.rol !== "cevap");
+  const ikh = kodlar(proDenetle(o));
+  assert.ok(ikh.includes("cevap_yok") && ikh.includes("uzun"), "brif'teki uzun metin cevap_yok'u gizlemez: " + ikh);
+  o = brifli(konu(2)); o.brif.aci = "x => y";
+  assert.deepEqual(kodlar(proDenetle(o)), ["madde_sayisi", "kod"], "brif'teki kod da biçim kuralını gizlemez");
+  // yasak kelime yine en sonda (brif hatasından sonra)
+  o = brifli(konu(2)); o.brif.kitle = ""; o.baslik = "En ucuz yol";
+  assert.deepEqual(kodlar(proDenetle(o, { yasak: ["ucuz"] })), ["madde_sayisi", "brif_bos", "yasak_kelime"]);
 });
 
 test("vpux32a brif güvenliği: bağlantı, kod, etiket/istem yankısı, kontrol karakteri, uzunluk (kod noktası: 60/80/80/120) ve marka sesi yasak kelimesi reddedilir", () => {
@@ -651,6 +659,8 @@ test("vpux32a ONARIM_ACIKLAMA: brif_bos insan diliyle tarif edilir (kod + yol + 
     "- brif_bos (brif.sorun, 3 yerde): brif'in dört alanı (kitle, sorun, aci, vaat) dolu olmalı; istemden kitleyi, en sık sorununu, tek açıyı ve somut vaadi çıkarıp kısa yaz",
   ]);
   assert.ok(!s.join("\n").includes("gizli"));
+  // inceleme: yasak_kelime tarifi brif'i de sayar (brif görünür metin değil; model hatayı doğru yerde arasın)
+  assert.match(onarimSatirlari([{ yol: "brif.vaat", kod: "yasak_kelime" }])[0], /^- yasak_kelime \(brif\.vaat\): [^\n]*hiçbir görünür metinde ve brif'te kullanma$/);
 });
 
 test("vpux32a proIstem: kısa istem (≤ 15 kelime) konu etiketinin altında sabit 'İstem kısa' satırı; 16+ kelimede yok; sistem bloğu aynı; kullanıcı metni parametre satırlarına girmez", async () => {
@@ -690,8 +700,9 @@ test("vpux32a proIstem: kısa istem (≤ 15 kelime) konu etiketinin altında sab
 test("vpux32a marka sesi: blokta brif'in de sese uyması istenir (ton varken), yasak kelime cümlesi brif'i sayar; sistem bloğu aynı", async () => {
   const { markaSatirlari } = await import("./aivideo-pro-istem.js");
   const t = markaSatirlari({ tonlar: ["samimi"], yasak: [] });
-  assert.ok(t.includes("brif'i de bu markanın sesine göre yaz: kitle ve vaat markanın konuştuğu kişiye uysun."));
-  assert.ok(t.indexOf("Bu tonu bütün görünür metinlere ve seslendirmeye yansıt.") < t.indexOf("brif'i de bu markanın sesine göre yaz: kitle ve vaat markanın konuştuğu kişiye uysun."));
+  assert.ok(t.includes("brif'i de bu tona göre yaz."));
+  assert.ok(t.indexOf("Bu tonu bütün görünür metinlere ve seslendirmeye yansıt.") < t.indexOf("brif'i de bu tona göre yaz."));
+  assert.ok(!t.some(x => x.includes("konuştuğu kişi")), "marka sesinde kitle bilgisi yok; kitle bağı netleştirme bloğunda (NIYET_BRIF_KITLE)");
   const y = markaSatirlari({ tonlar: [], yasak: ["ucuz"] });
   assert.ok(!y.some(x => x.startsWith("brif'i de")), "ton yoksa ses cümlesi yok");
   assert.ok(y.some(x => x.startsWith("Yasak kelimelerin hiçbirini, ek almış hâlleri dahil, brif'te, başlıkta,")));

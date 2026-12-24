@@ -1012,9 +1012,9 @@ test("vpux220 uç: niyet cevapları yönetmen kullanıcı mesajında ayrı blokt
   assert.equal(r.status, 200);
   const m = s.istekler[0].body.messages[0].content, m0 = s0.istekler[0].body.messages[0].content;
   assert.deepEqual(s.istekler[0].body.system, s0.istekler[0].body.system, "sistem bloğu bayt bayt aynı");
-  assert.match(m, /- tohum: \d+\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\n\nVideonun konusu/);
+  assert.match(m, /- tohum: \d+\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
   assert.equal(m0.includes("netleştirme"), false, "cevapsız istek eskisi gibi");
-  assert.equal(m.replace(/- tohum: \d+/, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\n\n/, ""), m0.replace(/- tohum: \d+/, ""));
+  assert.equal(m.replace(/- tohum: \d+/, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle [^\n]*\n\n/, ""), m0.replace(/- tohum: \d+/, ""));
   const k = db.prepare("SELECT is_id, girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
   assert.deepEqual(JSON.parse(k.girdi).niyet, niyet);
   // ücretsiz tekrar: kaynak girdisiyle aynı cevaplar
@@ -1208,6 +1208,21 @@ test("vpux32a uç: konu'da boş brif → onarım turunda brif_bos (DÜZELTME, si
   r = await call(db, GOVDE, { f: s.f });
   assert.deepEqual(r.body.denetim, { ok: false, hatalar: [{ yol: "brif.sorun", kod: "brif_bos" }] });
   assert.deepEqual({ ...db.prepare("SELECT durum, taslak_neden FROM aivideo_pro_is").get() }, { durum: "taslak", taslak_neden: "denetim" });
+});
+
+test("vpux32a uç (inceleme): boş brif biçim kuralını gizlemez — 2 maddeli konu + boş kitle tek onarım turunda madde_sayisi ile brif_bos'u birlikte alır, onarılmış proje geçer", async () => {
+  const db = freshDb();
+  const iki = brifliKonu({ ...BRIF, kitle: "" }); iki.sahneler.splice(1, 2); iki.sahneler[0].sure_ms += 5500; iki.sahneler.at(-1).sure_ms += 5500;
+  const s = siraliFetch([akis(iki), akis(brifliKonu())]);
+  const r = await call(db, GOVDE, { f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 2, "ek çağrı yok: yönetmen + bir onarım");
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  const d = mesajMetni(s.istekler[1]);
+  const blok = d.slice(d.indexOf("<denetim_hatalari>"), d.indexOf("</denetim_hatalari>"));
+  assert.match(blok, /- madde_sayisi \(sahneler/);
+  assert.match(blok, /- brif_bos \(brif\.kitle\)/);
+  assert.equal(db.prepare("SELECT durum FROM aivideo_pro_is").get().durum, "sahne");
 });
 
 test("vpux32a uç: alansız eski proje (avp3 konu ve ikili_sec) yönetmenden de /pro/is'ten de geçer; ikili_sec'te boş brif serbest", async () => {

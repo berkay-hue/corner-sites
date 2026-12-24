@@ -133,7 +133,7 @@ const ONARIM_ACIKLAMA = Object.freeze({
   uzun: "metin karakter sınırını aşmamalı; kısa yaz",
   baglanti: "metinde bağlantı ya da alan adı olmamalı",
   // vpux219: kelimenin kendisi yazılmaz; liste aynı mesajın <marka_sesi> bloğunda
-  yasak_kelime: "metin marka sesinin yasak kelimelerinden birini içeriyor; <marka_sesi> bloğundaki yasak kelimeleri ve ek almış hâllerini hiçbir görünür metinde kullanma",
+  yasak_kelime: "metin marka sesinin yasak kelimelerinden birini içeriyor; <marka_sesi> bloğundaki yasak kelimeleri ve ek almış hâllerini hiçbir görünür metinde ve brif'te kullanma",
   // vpux31a: konu biçimi
   konu_secenek: "bu biçimde seçenek yok; secenekler boş dizi olmalı ve hiçbir sahne seçenek taşımamalı",
   madde_sayisi: "kapak ile kapanış arasında duzen değeri \"madde\" olan yeterli sahne olmalı; her madde ayrı sahnede",
@@ -195,6 +195,9 @@ export function niyetCevapSuz(v) {
   }
   return { cevaplar };
 }
+// vpux32a (inceleme): Kitle cevabı varsa netleştirme bloğunun sonunda sabit satır; brif.kitle seçime bağlanır, §0'daki "meslek ya da rol"
+// kuralı seçimin içinde somutlaşır ("Genel izleyici" ile çelişmez). Sabit metin, kullanıcı metni girmez; sistem bloğu ve sha aynı.
+export const NIYET_BRIF_KITLE = "brif.kitle bu Kitle seçimine uysun; o kitlenin içinde istemin konuştuğu kişiyi meslek ya da rol adıyla somutlaştır.";
 // Kullanıcı mesajı satırları ("- Kitle: Müşteriler"); geçersiz ya da boş niyet → [] (mesaj bayt bayt eskisi)
 export function niyetSatirlari(niyet) {
   const n = niyet == null ? null : niyetCevapSuz(niyet);
@@ -237,7 +240,7 @@ export function markaSatirlari(marka) {
     ...(m.tonlar.length ? [`- ton: ${m.tonlar.map(t => PRO_MARKA_TON[t]).join(", ")}`] : []),
     ...(m.yasak.length ? [`- yasak_kelimeler: ${m.yasak.map(kacis).join(" | ")}`] : []),
     "</marka_sesi>",
-    ...(m.tonlar.length ? ["Bu tonu bütün görünür metinlere ve seslendirmeye yansıt.", "brif'i de bu markanın sesine göre yaz: kitle ve vaat markanın konuştuğu kişiye uysun."] : []),
+    ...(m.tonlar.length ? ["Bu tonu bütün görünür metinlere ve seslendirmeye yansıt.", "brif'i de bu tona göre yaz."] : []),
     ...(m.yasak.length ? ["Yasak kelimelerin hiçbirini, ek almış hâlleri dahil, brif'te, başlıkta, metinlerde, seçenek ve karakter adlarında, seslendirmede, kapanışta, açıklamada ve etiketlerde kullanma; sunucu bunu denetler."] : []),
     "Biçim kuralları önce gelir.",
     "",
@@ -255,7 +258,8 @@ export function markaSatirlari(marka) {
 // vpux220 (NX3): niyet = başlatma gövdesindeki netleştirme cevapları; parametrelerin hemen altında ayrı blok ("- Kitle: Müşteriler"),
 // değerler yalnız PRO_NIYET_SORU tablosundan (kullanıcı metni girmez). Yoksa, boşsa ya da geçersizse kullanıcı mesajı bayt bayt eskisi.
 // vpux219 (GX4.1): marka = { tonlar, yasak } (markaSesiSuz; girdi.marka_sesi açıksa aivideo-pro.js hesaptan okur); netleştirme bloğunun
-// altında <marka_sesi> veri bloğu. Yoksa ya da boşsa kullanıcı mesajı bayt bayt eskisi. vpux32a: blokta brif'in de bu sese uyması istenir.
+// altında <marka_sesi> veri bloğu. Yoksa ya da boşsa kullanıcı mesajı bayt bayt eskisi. vpux32a: blokta brif'in de bu tona uyması istenir;
+// netleştirmede Kitle cevabı varsa blok sonunda NIYET_BRIF_KITLE satırı.
 // vpux32a: kısa istemde (istemKisaMi) konu etiketinin altında sabit "İstem kısa: §0'a göre geliştir." satırı; sistem bloğu ve sha aynı.
 export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null, onarim = null, niyet = null, marka = null }) {
   const b = PRO_BICIM.includes(bicim) ? bicim : "oto";
@@ -276,6 +280,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
     "",
   ] : [];
   const niy = niyetSatirlari(niyet);
+  const niyKitle = niy.length > 0 && niyetCevapSuz(niyet).cevaplar.some(c => c.id === "kitle");
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
     `- bicim: ${b}${b === "oto" ? ` (konuya göre sen seç; §1'e göre; yalnız şunlar: ${izin.join(", ")})` : " (yalnız bu biçim)"}`,
@@ -286,6 +291,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
     ...(niy.length ? [
       "Kullanıcının netleştirme seçimleri (formda sabit seçeneklerden seçti; biçim kuralları önce gelir, kurala uymayan seçimi kurala göre uyarla):",
       ...niy,
+      ...(niyKitle ? [NIYET_BRIF_KITLE] : []),
       "",
     ] : []),
     ...markaSatirlari(marka),

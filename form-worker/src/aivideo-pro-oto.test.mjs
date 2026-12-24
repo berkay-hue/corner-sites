@@ -239,7 +239,7 @@ test("vpux31b değişmezler: liste ⊆ proOtoIzinli(pro, süre), konu hep var, t
   // büyük harf / Türkçe harf / aksan farkı sonucu değiştirmez
   assert.deepEqual(liste("BURÇLAR PAZARTESİ", ACIK), liste("burclar pazartesi", ACIK));
   assert.deepEqual(liste("İLK NE GÖRDÜN?", ACIK), ["ilk_ne_gordun", "konu"]);
-  assert.equal(PRO_ISTEM_SURUM, "avp3", "sistem bloğu değişmez (bekçi yalnız izinli listeyi daraltır)");
+  assert.equal(PRO_ISTEM_SURUM, "avp4", "sistem bloğunu bekçi değiştirmez (yalnız izinli listeyi daraltır); avp4 vpux32a brif");
 });
 
 test("vpux31b parite: her sunucu güçlü işareti istemcinin aynı biçimdeki (güçlü ∪ zayıf) işaretine de uyar; katlama aynı", () => {

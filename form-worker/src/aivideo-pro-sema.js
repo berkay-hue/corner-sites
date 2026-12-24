@@ -221,6 +221,19 @@ export function yasakVar(metin, kat) {
   }
   return false;
 }
+// vpux32a: brif. Alan hiç yoksa kural yok (avp4 öncesi kayıtlı projeler: isDenetle, /pro/is, /pro/metin geri uyum). Varsa her alan metin
+// güvenliğinden geçer (bağlantı, kod, etiket yankısı, kontrol, uzunluk); konu biçiminde dört alan da dolu olmalı (brif_bos), öteki biçimlerde
+// boş serbest. Biçim kurallarından SONRA koşar (yasakDenetle gibi): brif görünmez, hatası biçim kurallarını gizlemesin; onarım turu ikisini
+// birlikte alır (inceleme: brif_bos tek başına madde_sayisi'ni saklıyordu → ikinci denetimde taslak).
+function brifDenetle(h, obj) {
+  if (obj.brif === undefined) return;
+  if (!nesne(obj.brif)) return h.push({ yol: "brif", kod: "tur" });
+  for (const k of PRO_BRIF_ALAN) {
+    const v = obj.brif[k], y = `brif.${k}`;
+    if (obj.bicim === "konu" && (v === undefined || (typeof v === "string" && v.trim() === ""))) h.push({ yol: y, kod: "brif_bos" });
+    else if (v !== undefined) metinDenetle(h, y, v, BRIF_MAX[k], true);
+  }
+}
 function yasakDenetle(h, obj, kat) {
   const bak = (yol, v) => { if (yasakVar(v, kat)) h.push({ yol, kod: "yasak_kelime" }); };
   const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
@@ -263,16 +276,6 @@ export function proDenetle(obj, opt = {}) {
   metinDenetle(h, "baslik", obj.baslik, PRO_SINIR.BASLIK_MAX);
   metinDenetle(h, "kapanis", obj.kapanis, PRO_SINIR.KAPANIS_MAX);
   metinDenetle(h, "aciklama", obj.aciklama, PRO_SINIR.ACIKLAMA_MAX, true);
-  // vpux32a: brif. Alan hiç yoksa kural yok (avp4 öncesi kayıtlı projeler: isDenetle, /pro/is, /pro/metin geri uyum). Varsa her alan metin
-  // güvenliğinden geçer (bağlantı, kod, etiket yankısı, uzunluk); konu biçiminde dört alan da dolu olmalı (brif_bos), öteki biçimlerde boş serbest.
-  if (obj.brif !== undefined) {
-    if (!nesne(obj.brif)) h.push({ yol: "brif", kod: "tur" });
-    else for (const k of PRO_BRIF_ALAN) {
-      const v = obj.brif[k], y = `brif.${k}`;
-      if (obj.bicim === "konu" && (v === undefined || (typeof v === "string" && v.trim() === ""))) h.push({ yol: y, kod: "brif_bos" });
-      else if (v !== undefined) metinDenetle(h, y, v, BRIF_MAX[k], true);
-    }
-  }
   if (!Number.isInteger(obj.tohum) || obj.tohum < 0 || obj.tohum > 0xffffffff) h.push({ yol: "tohum", kod: "aralik" });
 
   if (!nesne(obj.palet)) h.push({ yol: "palet", kod: "tur" });
@@ -360,6 +363,7 @@ export function proDenetle(obj, opt = {}) {
 
   // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
   if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
+  brifDenetle(h, obj);
   const kat = yasakKatla(opt.yasak);
   if (kat.length) yasakDenetle(h, obj, kat);
   return sonuc();
