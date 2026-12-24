@@ -8,7 +8,7 @@ import {
 } from "./aivideo-pro-test-ortam.mjs";
 
 const SAHNE = "/gen/aivideo/pro/sahne", YONET = "/gen/aivideo/pro/yonet";
-const GOVDE = { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 };
+const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
 const adimlar = (db, isId) => db.prepare("SELECT tur_no, adim, sonuc IS NOT NULL AS dolu, musd FROM aivideo_pro_adim WHERE is_id = ? ORDER BY adim").all(isId).map(r => ({ ...r }));
 const iadeler = (db, uid) => db.prepare("SELECT * FROM aivideo_pro_iade WHERE kullanici = ? ORDER BY zaman").all(uid).map(r => ({ ...r }));
 const acikRezerv = db => db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_rezerv WHERE bitti = 0").get().n;
@@ -403,7 +403,7 @@ test("vpux23 Y4: denetim taslağından revize önceki projeyi taşımaz (yalnız
   assert.equal(/onceki_proje/.test(u), false, "önceki proje bloğu yok");
   assert.equal(/ornek\.com|Linke tıkla/.test(u), false, "denetimden geçmeyen metin yönetmene dönmez");
   assert.match(u, /<kullanici_notu>\nBağlantı olmasın, kapanış daha net\n<\/kullanici_notu>/);
-  assert.match(u, /<kullanici_istemi>\nPazarlama için 4 kutulu seç videosu\n<\/kullanici_istemi>/);
+  assert.match(u, /<kullanici_istemi>\n1–4 arası bir kutu seç: pazarlama taktiği\n<\/kullanici_istemi>/);
   // revize işi tavanla taslağa düşerse ücretsiz tekrarı da önceki projeyi okumaz, notu yine taşır
   const rv = r.body.is_id;
   const env = { AIVIDEO_F18: F18({ acik: "", tavan: 0.000001 }) };
@@ -469,7 +469,8 @@ test("vpux25 tekrar: oto + tur taslağı → kaynak projenin biçimi; denetim ta
   const r2 = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: s2.f });
   assert.equal(r2.status, 200);
   assert.equal(JSON.parse(isOku(db, r2.body.is_id).girdi).bicim, "oto");
-  assert.equal(bicimSatiri(s2), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, sohbet, konu)");
+  // vpux31b: istem "1–4 arası bir kutu seç" güçlü ikili seç işareti → liste [ikili_sec, konu] (bekçi, aivideo-pro-oto.js)
+  assert.equal(bicimSatiri(s2), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, konu)");
   // seçili biçimle açılmış iş: girdi değişmez
   const yb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
   db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', deneme_hak = 1 WHERE is_id = ?").run(yb.body.is_id);
@@ -507,12 +508,13 @@ test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kur
   const db = freshDb();
   const p = ikili(); p.bicim = "test";
   // açılışta oto_beta açık: test izinli → biçim geçer, yalnız yapı kuralları kalır
+  // vpux31b: istem mum testinin kalıbını anlatıyor (güçlü test işareti, ikili seçi kapsar) → oto_beta açıkken liste [test, konu]
   const ac = { AIVIDEO_F18: F18({ acik: "", oto_beta: true }) };
-  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(p)).f, env: ac });
+  const y = await call(db, { ...GOVDE, istem: "Bir kart seç, cevabı sonraki videoda" }, { path: YONET, f: sahteFetch(akis(p)).f, env: ac });
   const kod0 = y.body.denetim.hatalar.map(h => h.kod);
   assert.ok(kod0.length && !kod0.includes("bicim_izinsiz"), kod0.join());
   const g = JSON.parse(isOku(db, y.body.is_id).girdi);
-  assert.deepEqual(g.oto_izinli, ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test", "konu"]);
+  assert.deepEqual(g.oto_izinli, ["test", "konu"]);
   // ayar kapandıktan sonra da /pro/is aynı kodları kurar (bicim_izinsiz eklenmez)
   const r = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
   assert.equal(r.status, 200);
@@ -520,7 +522,8 @@ test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kur
   // tekrar: eski liste taşınmaz, yeni işin listesi bugünkü ayarla yazılır; seçili biçimli işte liste hiç yok
   const t = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal(t.status, 200);
-  assert.deepEqual(JSON.parse(isOku(db, t.body.is_id).girdi).oto_izinli, ["ikili_sec", "sohbet", "konu"]);
+  // bugünkü ayar kapalı: beta test izinli değil, kapsanan ikili seç güçlü işaretiyle geri gelir
+  assert.deepEqual(JSON.parse(isOku(db, t.body.is_id).girdi).oto_izinli, ["ikili_sec", "konu"]);
   const sb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal("oto_izinli" in JSON.parse(isOku(db, sb.body.is_id).girdi), false);
   // listesiz eski iş (vpux25 öncesi girdi): bugünkü ayar (kapalı) → bicim_izinsiz

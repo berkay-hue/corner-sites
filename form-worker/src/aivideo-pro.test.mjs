@@ -18,7 +18,7 @@ registerHooks({
 globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 
 const { generate } = await import("./generate.js");
-const { proAyar, proGovde, proTavan, rezervAl, rezervKapat, musdOf, PRO_OZELLIK, PRO_VARSAYILAN, PRO_KILIT_MS } = await import("./aivideo-pro.js");
+const { proAyar, proGovde, proTavan, rezervAl, rezervKapat, musdOf, isDenetle, PRO_OZELLIK, PRO_VARSAYILAN, PRO_KILIT_MS } = await import("./aivideo-pro.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -132,7 +132,7 @@ async function call(db, body, { who = "B", env = {}, f = HATA_YOK, path = "/gen/
   if (ham) return { status: res.status, type: res.headers.get("content-type"), metin };
   return { status: res.status, body: JSON.parse(metin) };
 }
-const GOVDE = { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 };
+const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
 const kullanim = db => db.prepare("SELECT * FROM llm_usage WHERE feature = ?").all(PRO_OZELLIK).map(r => ({ ...r }));
 
 // ---- kapı ----
@@ -257,7 +257,8 @@ test("gövde: 2000 kod noktası emoji (8 KB üstü gövde) 413 almaz → 200", a
   const db = freshDb();
   const istem = "\u{1F3AC}".repeat(2000);
   const { istekler, f } = sahteFetch();
-  const r = await call(db, { ...GOVDE, istem, not: "ğ".repeat(1500) }, { f });
+  // vpux31b: işaretsiz istem oto'da [konu, sohbet] alır; bu test gövde boyunu ölçer, biçim seçili (ikili proje tek çağrıda geçer)
+  const r = await call(db, { ...GOVDE, bicim: "ikili_sec", istem, not: "ğ".repeat(1500) }, { f });
   assert.equal(r.status, 200);
   assert.equal(istekler.length, 1);
   assert.equal((await call(db, { ...GOVDE, istem: istem + "\u{1F3AC}" })).status, 400);   // 2001 kod noktası
@@ -286,7 +287,7 @@ test("yönetici: akışlı yönetmen → 200 proje + denetim, tohum sunucunun, i
   assert.equal(b.output_config.format.type, "json_schema");
   assert.equal(b.thinking, undefined);
   assert.deepEqual(b.system[0].cache_control, { type: "ephemeral" });
-  assert.ok(JSON.stringify(b.messages).includes("Pazarlama için 4 kutulu seç videosu"));
+  assert.ok(JSON.stringify(b.messages).includes("1–4 arası bir kutu seç: pazarlama taktiği"));
   assert.ok(JSON.stringify(b.messages).includes(String(r.body.proje.tohum)));
   // ölçüm: avpro_yonet satırı, düşünme token'ı ayrı sütunda
   const k = kullanim(db);
@@ -632,11 +633,12 @@ test("vpux25 uç: burç + 15 sn isteği yönetmene 30 sn hedefle gider ve iş gi
 test("vpux25 uç: oto + beta proje (oto_beta yok) → denetim bicim_izinsiz, iş taslak/denetim (sahneye geçmez), metin gitmez; istem satırı yalnız hazır biçimler", async () => {
   const db = freshDb();
   const s = sahteFetch(akis(burcProje()));
-  const r = await call(db, GOVDE, { f: s.f });
+  // vpux31b: burç güçlü işareti beta kapalıyken oyun açmaz (K13) → [konu, sohbet]
+  const r = await call(db, { ...GOVDE, istem: "Burçlar indirim gününde ne alır?" }, { f: s.f });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.denetim, { ok: false, hatalar: [{ yol: "bicim", kod: "bicim_izinsiz", izin: ["ikili_sec", "sohbet", "konu"] }] });
+  assert.deepEqual(r.body.denetim, { ok: false, hatalar: [{ yol: "bicim", kod: "bicim_izinsiz", izin: ["konu", "sohbet"] }] });
   assert.deepEqual(r.body.proje, { baslik: "Burçlar indirim gününde", bicim: "burc_izgara" }, "yalnız özet (vpux23)");
-  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, sohbet, konu)");
+  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: konu, sohbet)");
   const is = db.prepare("SELECT durum, taslak_neden, deneme_hak FROM aivideo_pro_is").get();
   assert.deepEqual({ ...is }, { durum: "taslak", taslak_neden: "denetim", deneme_hak: 1 });
   // hazır biçim oto'da aynen geçer
@@ -662,10 +664,11 @@ test("vpux31a uç: oto'da konu projesi denetimden geçer, iş sahneye geçer, ka
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
   assert.equal(r.body.proje.bicim, "konu");
-  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, sohbet, konu)");
+  // vpux31b: D1'deki gerçek istem güçlü oyun işareti taşımaz → bekçi listesi [konu, sohbet]; ikili seç listede yok
+  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: konu, sohbet)");
   let is = db.prepare("SELECT durum, girdi FROM aivideo_pro_is").get();
   assert.equal(is.durum, "sahne");
-  assert.deepEqual(JSON.parse(is.girdi).oto_izinli, ["ikili_sec", "sohbet", "konu"]);
+  assert.deepEqual(JSON.parse(is.girdi).oto_izinli, ["konu", "sohbet"]);
   db = freshDb();
   s = sahteFetch(akis(konuProje()));
   r = await call(db, { ...GOVDE, bicim: "konu" }, { f: s.f });
@@ -679,22 +682,59 @@ test("vpux31a uç: oto'da konu projesi denetimden geçer, iş sahneye geçer, ka
   assert.deepEqual({ ...is }, { durum: "taslak", taslak_neden: "denetim" });
 });
 
+test("vpux31b uç: B2B tuzak istemde (DM) model ikili seç yazarsa bicim_izinsiz → onarım turu konu yazar → iş sahne; kayıtlı liste [konu, sohbet]; açık oyun istemi [ikili_sec, konu]", async () => {
+  const db = freshDb();
+  const s = siraliFetch([akis(ikili()), akis(konuProje())]);
+  const r = await call(db, { ...GOVDE, istem: "LinkedIn'de DM ile müşteri bulmanın 5 yolu" }, { f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 2, "tek onarım çağrısı");
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  assert.equal(r.body.proje.bicim, "konu");
+  assert.ok(mesajMetni(s.istekler[0]).includes("- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: konu, sohbet)"));
+  assert.match(mesajMetni(s.istekler[1]), /<denetim_hatalari>\n- bicim_izinsiz \(bicim; izin: konu, sohbet\)/);
+  assert.deepEqual(s.istekler[1].body.system, s.istekler[0].body.system, "sistem bloğu (avp3) aynı");
+  const is = db.prepare("SELECT durum, girdi FROM aivideo_pro_is").get();
+  assert.equal(is.durum, "sahne");
+  assert.deepEqual(JSON.parse(is.girdi).oto_izinli, ["konu", "sohbet"]);
+  // açık oyun istemi: kendi biçimi + konu (ikili proje tek çağrıda geçer)
+  const db2 = freshDb();
+  const s2 = sahteFetch(akis());
+  const r2 = await call(db2, GOVDE, { f: s2.f });
+  assert.deepEqual(r2.body.denetim, { ok: true, hatalar: [] });
+  assert.equal(bicimSatir(s2), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, konu)");
+  assert.deepEqual(JSON.parse(db2.prepare("SELECT girdi FROM aivideo_pro_is").get().girdi).oto_izinli, ["ikili_sec", "konu"]);
+});
+
+test("vpux31b isDenetle: kayıtlı oto_izinli öncelikli (eski [ikili_sec, sohbet] listeli iş ikili projeyle yine geçer); listesiz eski iş bugünkü proOtoIzinli ile", () => {
+  const g = { istem: "Day trader bir günde nasıl işlemler almalıdır?", bicim: "oto", dil: "tr", sure_sn: 30 };
+  assert.deepEqual(isDenetle(ikili(), { ...g, oto_izinli: ["ikili_sec", "sohbet"] }, {}).hatalar, [], "D1 186d5f93 kayıtlı listesi");
+  assert.deepEqual(isDenetle(ikili(), g, {}).hatalar, [], "listesiz eski iş: bekçi uygulanmaz, bugünkü tam liste");
+  assert.deepEqual(isDenetle(ikili(), { ...g, oto_izinli: ["konu", "sohbet"] }, {}).hatalar.map(h => h.kod), ["bicim_izinsiz"]);
+});
+
 test("vpux25 uç: pro.oto_beta açıkken beta oto'da geçer (süre izinliyse); test 60 sn'de yine izinsiz; kısmi liste yalnız adı geçeni açar", async () => {
   let db = freshDb();
+  // vpux31b: liste bekçiden gelir — beta yalnız açıkken VE istemde kendi güçlü işareti varken [biçim, konu]
+  const BURC = { ...GOVDE, istem: "Burçlar indirim gününde ne alır?" };
   let s = sahteFetch(akis(burcProje()));
-  let r = await call(db, GOVDE, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: true }) } });
+  let r = await call(db, BURC, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: true }) } });
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, sohbet, burc_izgara, ilk_ne_gordun, test, konu)");
+  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: burc_izgara, konu)");
   db = freshDb();
   s = sahteFetch(akis(burcProje(60000)));
-  r = await call(db, { ...GOVDE, sure_sn: 60 }, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: "1" }) } });
+  r = await call(db, { ...BURC, sure_sn: 60 }, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: "1" }) } });
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, sohbet, burc_izgara, ilk_ne_gordun, konu)", "60 sn: test yok");
+  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: burc_izgara, konu)");
+  // mum testi 60 sn'de izinsiz: güçlü test işareti yok sayılır (kapsadığı ikili seç de işaretsiz) → [konu, sohbet]
+  db = freshDb();
+  s = sahteFetch(akis(burcProje(60000)));
+  r = await call(db, { ...GOVDE, istem: "Bir mum seç, anlamı sonraki videoda", sure_sn: 60 }, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: "1" }) } });
+  assert.equal(bicimSatir(s), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: konu, sohbet)", "60 sn: test yok");
   db = freshDb();
   s = sahteFetch(akis(burcProje()));
-  r = await call(db, GOVDE, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: ["test"] }) } });
+  r = await call(db, { ...GOVDE, istem: "Bir mum seç, anlamı sonraki videoda" }, { f: s.f, env: { AIVIDEO_F18: F18({ acik: "", oto_beta: ["test"] }) } });
   assert.deepEqual(r.body.denetim.hatalar.map(h => h.kod), ["bicim_izinsiz"]);
-  assert.deepEqual(r.body.denetim.hatalar[0].izin, ["ikili_sec", "sohbet", "test", "konu"]);
+  assert.deepEqual(r.body.denetim.hatalar[0].izin, ["test", "konu"], "kısmi liste yalnız adı geçeni açar");
 });
 
 // ---- vpux211 (B2.3): yönetmen onarım turu ----

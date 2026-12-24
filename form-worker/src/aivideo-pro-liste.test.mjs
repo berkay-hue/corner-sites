@@ -16,7 +16,7 @@ const { imzala } = await import("./aivideo-pro-sayfa.js");
 const GUN = 864e5;
 const LISTE = "/gen/aivideo/pro/liste", SIL = "/gen/aivideo/pro/sil", IS = "/gen/aivideo/pro/is", YONET = "/gen/aivideo/pro/yonet";
 const SAHNE = "/gen/aivideo/pro/sahne", IMZA = "/gen/aivideo/pro/imza", GERI = "/gen/aivideo/pro/geri";
-const GOVDE = { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 };
+const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
 const yas = (db, isId, ms) => db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(ms, isId);
 const satirlar = (db, tablo, isId) => db.prepare(`SELECT * FROM ${tablo} WHERE is_id = ? ORDER BY 1, 2, 3`).all(isId).map(r => ({ ...r }));
 // İş + bağımlı satırlar (aivideo-pro-saklama.test.mjs dolu() ile aynı kurgu)

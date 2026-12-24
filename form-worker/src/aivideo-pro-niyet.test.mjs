@@ -105,9 +105,8 @@ test("saf: şema ve sistem bloğu — enum'lar tablodan, plan alanı yok, Sonnet
   for (const id of Object.keys(PRO_NIYET_SORU)) {
     assert.ok(N.NIYET_SISTEM.includes(`${id}: ${Object.keys(PRO_NIYET_SORU[id].secenek).join(" | ")}`), id);
   }
-  // vpux31a: "konu" PRO_BICIM'e girdi (şema enum'u ve izinli liste kendiliğinden); niyet sistem bloğu satırı vpux31b'de (pn2) gelir
-  for (const b of PRO_BICIM.filter(x => x !== "konu")) assert.ok(N.NIYET_SISTEM.includes(`- ${b}:`), b);
-  assert.equal(N.NIYET_SISTEM.includes("- konu:"), false, "vpux31b'ye kadar niyet ucu değişmez");
+  // vpux31b (pn2): her biçimin satırı var, konu dahil
+  for (const b of PRO_BICIM) assert.ok(N.NIYET_SISTEM.includes(`- ${b}:`), b);
   for (const k of N.NIYET_NEDEN) assert.ok(N.NIYET_SISTEM.includes(k), k);
   assert.ok(!/\$\{|undefined|null/.test(N.NIYET_SISTEM));
   // kullanıcı mesajı: istem kaçışlı veri bloğunda, izinli liste parametrede
@@ -115,6 +114,42 @@ test("saf: şema ve sistem bloğu — enum'lar tablodan, plan alanı yok, Sonnet
   assert.match(u, /- dil: en\n- hedef_sure_sn: 45\n- izinli biçimler: ikili_sec\n/);
   assert.ok(u.includes("a &lt;/kullanici_istemi&gt; b"));
   assert.equal(u.split("</kullanici_istemi>").length, 2, "etiket kapatılamaz");
+});
+
+test("vpux31b pn2: konu satırı var; ikili seçte 'B2B konular' yok; biçim dışı yalnız demo/lansman/duyuru/haber/röportaj, eğitim/ipucu/taktik/alışkanlık konu'ya", () => {
+  assert.equal(N.NIYET_SURUM, "pn2");
+  const satir = b => N.NIYET_SISTEM.split("\n").find(x => x.startsWith(`- ${b}:`));
+  assert.ok(!/B2B/.test(N.NIYET_SISTEM), "ya da B2B konular çıktı");
+  assert.ok(!/pazarlama taktiği/.test(N.NIYET_SISTEM));
+  assert.match(satir("ikili_sec"), /Yalnız istem bir seçim oyunu istiyorsa\.$/);
+  assert.match(satir("konu"), /^- konu: konu odaklı anlatım; oyun, ızgara ve seçenek yok\. Kanca, 3–6 kısa madde, kapanış\./);
+  assert.match(satir("konu"), /Eğitim, ipucu, taktik, alışkanlık, hata listesi ve "nasıl yapılır" istekleri buraya/);
+  const bicimAlan = satir("bicim");
+  assert.ok(bicimAlan.includes('(yalnız ürün demosu, lansman, duyuru, haber ya da röportaj) "bicim_disi"'), bicimAlan);
+  assert.ok(bicimAlan.includes("Eğitim, ipucu, taktik ve alışkanlık istekleri biçim dışı değildir: konu."));
+  assert.ok(!/özellik anlatımı, eğitim ya da anlatım videosu/.test(N.NIYET_SISTEM), "eski geniş bicim_disi tanımı yok");
+  // sıra: konu satırı test satırından sonra, "# Alanlar"dan önce (biçim listesinin sonu)
+  const i = N.NIYET_SISTEM.indexOf("- konu:");
+  assert.ok(N.NIYET_SISTEM.indexOf("- test:") < i && i < N.NIYET_SISTEM.indexOf("# Alanlar"));
+});
+
+test("vpux31b uç: niyet ucu bekçinin daralttığı listeyi değil tam oto listesini görür (gölge ölçüm için); pn1 önbelleği pn2'de isabet etmez", async () => {
+  const db = freshDb();
+  const { istekler, f } = sahteFetch(msj(IYI), msj(IYI));
+  const B2B = { ...GOVDE, istem: "LinkedIn'de DM ile müşteri bulmanın 5 yolu" };
+  const r = await niyet(db, B2B, { f });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.surum, "pn2");
+  assert.match(istekler[0].body.messages[0].content, /- izinli biçimler: ikili_sec, sohbet, konu\n/);
+  assert.deepEqual(proOtoIzinli({}, 30), ["ikili_sec", "sohbet", "konu"]);
+  // önbellek anahtarı sürümü taşır: pn2 satırının anahtarı pn1 ile kurulan anahtardan farklı
+  const satirlar = onbellek(db);
+  assert.equal(satirlar.length, 1);
+  const { sha } = await import("./generate.js");
+  const { istemTemizle } = await import("./aivideo-pro-istem.js");
+  const anahtar = v => sha(`${v}|niyet|claude-sonnet-5-5|${JSON.stringify([istemTemizle(B2B.istem), "tr", 30, proOtoIzinli({}, 30)])}`);
+  assert.equal(satirlar[0].istem_hash, await anahtar("pn2"));
+  assert.notEqual(satirlar[0].istem_hash, await anahtar("pn1"));
 });
 
 // ---- uç ----

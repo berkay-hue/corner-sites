@@ -22,6 +22,7 @@ import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
 import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret } from "./aivideo-pro-sema.js";
+import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
@@ -345,7 +346,8 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
-  const izinli = g.bicim === "oto" ? proOtoIzinli(pro, g.sure_sn) : null;
+  // vpux31b: liste istemin güçlü oyun işaretine göre daralır (aivideo-pro-oto.js; işaret yoksa ["konu","sohbet"], kart oyunu listede yok)
+  const izinli = g.bicim === "oto" ? proOtoIzinliIstem(pro, g.sure_sn, g.istem) : null;
   // vpux219 (GX4.1): marka sesi açıksa ton + yasak kelimeler yalnız kullanıcı mesajında (<marka_sesi>); yasak kelimeler denetimde (onarım dahil)
   const marka = await markaGirdi(c, a, g);
   const istemGir = { ...g, tohum, izinli, marka, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };

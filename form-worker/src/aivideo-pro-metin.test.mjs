@@ -12,7 +12,7 @@ const { proDenetle, PRO_SINIR } = await import("./aivideo-pro-sema.js");
 const { proSahneVeri } = await import("./aivideo-pro-sahne.js");
 
 const METIN = "/gen/aivideo/pro/metin", IS = "/gen/aivideo/pro/is", LISTE = "/gen/aivideo/pro/liste", SIL = "/gen/aivideo/pro/sil", YONET = "/gen/aivideo/pro/yonet";
-const GOVDE = { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 };
+const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
 const metin = (db, is_id, metinler, o = {}) => call(db, { is_id, metinler }, { path: METIN, ...o });
 const proje = (db, id) => JSON.parse(isOku(db, id).proje);
 const girdi = (db, id) => JSON.parse(isOku(db, id).girdi);
