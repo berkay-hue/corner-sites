@@ -23,7 +23,7 @@ import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
 import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret } from "./aivideo-pro-sema.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
-import { proIstem, istemTemizle, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
+import { proIstem, istemTemizle, niyetCevapSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
 // tavan_usd: eski ad (F19-3), havuz yoksa günlük havuz olarak okunur. tavan = video başı sert tavan (USD), tur = eleştiri turu sayısı,
@@ -160,7 +160,14 @@ export function proGovde(body) {
   if (bicim !== "oto" && !PRO_BICIM.includes(bicim)) return { hata: ["bad_input", 400, { field: "bicim" }] };
   if (dil !== "tr" && dil !== "en") return { hata: ["bad_input", 400, { field: "dil" }] };
   if (!PRO_SURE_SN.includes(sure_sn)) return { hata: ["bad_input", 400, { field: "sure_sn" }] };
-  return { girdi: { istem, bicim, dil, sure_sn: proSureUydur(bicim, sure_sn) } };
+  // vpux220 (NX3): netleştirme cevapları (niyet ucu soruları) yalnız PRO_NIYET_SORU tablosundaki çiftler; "fark_etmez" düşer, hiç cevap
+  // kalmazsa alan girdiye yazılmaz (girdi bayt bayt eskisi). Girdiyle saklanır (mevcut girdi sütunu; göç yok), tekrar aynısını taşır.
+  let niyet = null;
+  if (body.niyet !== undefined && body.niyet !== null) {
+    niyet = niyetCevapSuz(body.niyet);
+    if (!niyet) return { hata: ["bad_input", 400, { field: "niyet" }] };
+  }
+  return { girdi: { istem, bicim, dil, sure_sn: proSureUydur(bicim, sure_sn), ...(niyet?.cevaplar.length && { niyet }) } };
 }
 
 // vpux25 (N1.2 c): "oto" ile yapılmış işin revizesi / ücretsiz tekrarı önceki projenin biçiminde kilitlenir (model biçimi değiştirmesin:
@@ -488,5 +495,7 @@ async function revizeGirdi(c, a, body) {
   const kaynakProje = denetimTaslagiMi(k) ? null : onceki;
   // vpux25 (N1.2 c): "oto" ile yapılmış videonun revizesi aynı biçimde kalır (denetim taslağında oto kalır, izinli listeyle seçilir)
   const { istem, bicim, dil, sure_sn } = bicimKilit(eski, kaynakProje);
-  return { girdi: { istem, bicim, dil, sure_sn, revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
+  // vpux220: kaynak işin netleştirme cevapları revizeye geçer (aynı istek; kayıtlı değer yeniden süzülür, geçersizse düşer)
+  const niyet = eski.niyet != null ? niyetCevapSuz(eski.niyet) : null;
+  return { girdi: { istem, bicim, dil, sure_sn, ...(niyet?.cevaplar.length && { niyet }), revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
 }

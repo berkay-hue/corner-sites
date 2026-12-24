@@ -910,3 +910,68 @@ test("vpux211 tekrar: denetim taslağının ücretsiz tekrarı kaynak projenin i
   await call(db2, { tekrar: k2 }, { f: s2.f });
   assert.equal(mesajMetni(s2.istekler[0]).includes("DÜZELTME"), false);
 });
+
+// ---- vpux220 (NX3): başlatma gövdesinde netleştirme cevapları ----
+test("vpux220 proGovde niyet: tablodaki çiftler girdiye; fark_etmez düşer, cevapsız niyet alan yazmaz; biçim dışı niyet 400 field niyet", () => {
+  const g = n => proGovde({ ...GOVDE, niyet: n });
+  assert.deepEqual(g({ cevaplar: [{ id: "kitle", deger: "musteri" }, { id: "ton", deger: "esprili" }] }).girdi,
+    { ...GOVDE, niyet: { cevaplar: [{ id: "kitle", deger: "musteri" }, { id: "ton", deger: "esprili" }] } });
+  assert.deepEqual(g({ cevaplar: [{ id: "kitle", deger: "fark_etmez" }, { id: "secenek_sayisi", deger: "6" }] }).girdi.niyet, { cevaplar: [{ id: "secenek_sayisi", deger: "6" }] });
+  for (const n of [undefined, null, { cevaplar: [] }, { cevaplar: [{ id: "ton", deger: "fark_etmez" }] }]) assert.deepEqual(g(n).girdi, GOVDE, JSON.stringify(n));
+  // fazla alan (ek metin) taşınmaz
+  assert.deepEqual(g({ cevaplar: [{ id: "kitle", deger: "ekip", not: "x" }], plan: "y" }).girdi.niyet, { cevaplar: [{ id: "kitle", deger: "ekip" }] });
+  for (const n of [[], "kitle", 5, {}, { cevaplar: "x" }, { cevaplar: [null] }, { cevaplar: [["kitle", "ekip"]] },
+    { cevaplar: [{ id: "kitle", deger: "ekip" }, { id: "ton", deger: "ciddi" }, { id: "secenek_sayisi", deger: "4" }] },
+    { cevaplar: [{ id: "kitle", deger: "ekip" }, { id: "kitle", deger: "genel" }] },
+    { cevaplar: [{ id: "renk", deger: "mavi" }] }, { cevaplar: [{ id: "kitle", deger: "Müşteriler" }] }, { cevaplar: [{ id: "secenek_sayisi", deger: 6 }] },
+    { cevaplar: [{ id: "kitle", deger: "esprili" }] }, { cevaplar: [{ id: "__proto__", deger: "x" }] }, { cevaplar: [{ id: "kitle", deger: "constructor" }] }])
+    assert.deepEqual(proGovde({ ...GOVDE, niyet: n }).hata, ["bad_input", 400, { field: "niyet" }], JSON.stringify(n));
+});
+
+test("vpux220 uç: niyet cevapları yönetmen kullanıcı mesajında ayrı blokta ('- Kitle: Müşteriler'), sistem bloğu aynı; girdiye yazılır; tekrar ve revize taşır", async () => {
+  const db = freshDb();
+  const s0 = sahteFetch();
+  assert.equal((await call(db, GOVDE, { f: s0.f })).status, 200);
+  const niyet = { cevaplar: [{ id: "kitle", deger: "musteri" }, { id: "ton", deger: "esprili" }] };
+  const s = sahteFetch();
+  const r = await call(db, { ...GOVDE, niyet }, { f: s.f });
+  assert.equal(r.status, 200);
+  const m = s.istekler[0].body.messages[0].content, m0 = s0.istekler[0].body.messages[0].content;
+  assert.deepEqual(s.istekler[0].body.system, s0.istekler[0].body.system, "sistem bloğu bayt bayt aynı");
+  assert.match(m, /- tohum: \d+\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\n\nVideonun konusu/);
+  assert.equal(m0.includes("netleştirme"), false, "cevapsız istek eskisi gibi");
+  assert.equal(m.replace(/- tohum: \d+/, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\n\n/, ""), m0.replace(/- tohum: \d+/, ""));
+  const k = db.prepare("SELECT is_id, girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
+  assert.deepEqual(JSON.parse(k.girdi).niyet, niyet);
+  // ücretsiz tekrar: kaynak girdisiyle aynı cevaplar
+  db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', taslak_neden = 'esik', deneme_hak = 1 WHERE is_id = ?").run(k.is_id);
+  const t = sahteFetch();
+  assert.equal((await call(db, { tekrar: k.is_id }, { f: t.f })).status, 200);
+  assert.ok(t.istekler[0].body.messages[0].content.includes("- Kitle: Müşteriler\n- Ton: Esprili\n"));
+  // revize: aynı istek, cevaplar geçer
+  const v = sahteFetch();
+  const rv = await call(db, { revize: k.is_id, not: "Daha hızlı olsun" }, { f: v.f });
+  assert.equal(rv.status, 200);
+  assert.ok(v.istekler[0].body.messages[0].content.includes("- Kitle: Müşteriler\n- Ton: Esprili\n"));
+  assert.deepEqual(JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(rv.body.is_id).girdi).niyet, niyet);
+  // geçersiz niyet: fetch yok, 400
+  const b = await call(db, { ...GOVDE, niyet: { cevaplar: [{ id: "kitle", deger: "herkes" }] } });
+  assert.equal(b.status, 400);
+  assert.equal(b.body.field, "niyet");
+  // kayıtlı girdide bozulmuş niyet (elle) yönetmene satır olarak gitmez, revizeye geçmez
+  db.prepare("UPDATE aivideo_pro_is SET girdi = json_set(girdi, '$.niyet', json('{\"cevaplar\":[{\"id\":\"kitle\",\"deger\":\"<b>x</b>\"}]}')) WHERE is_id = ?").run(k.is_id);
+  const v2 = sahteFetch();
+  const rv2 = await call(db, { revize: k.is_id, not: "Bir kez daha" }, { f: v2.f });
+  assert.equal(rv2.status, 200);
+  assert.equal(v2.istekler[0].body.messages[0].content.includes("netleştirme"), false);
+  assert.equal(JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(rv2.body.is_id).girdi).niyet, undefined);
+});
+
+test("vpux220 saklama: 30 gün sonra girdi {bicim, dil, sure_sn}'e iner — niyet cevapları da düşer (generate.js PRO_GIRDI)", async () => {
+  const { genCleanup } = await import("./generate.js");
+  const db = freshDb();
+  const r = await call(db, { ...GOVDE, niyet: { cevaplar: [{ id: "kitle", deger: "ekip" }] } }, { f: sahteFetch().f });
+  db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(Date.now() - 31 * 864e5, r.body.is_id);
+  for (let i = 0; i < 6; i++) await genCleanup({ DB: d1(db) }, i);
+  assert.deepEqual(JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id).girdi), { bicim: "oto", dil: "tr", sure_sn: 30 });
+});
