@@ -67,8 +67,8 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f30">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f49" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f31">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f50" defer></script>'));
   });
 }
 
@@ -240,7 +240,7 @@ function kur({ ss = {}, kok: kok0 = {}, gbn = "", yanit, kullanici = {} } = {}) 
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k) => p[k]) : s), ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", kalanGun: () => "Silinmesine 2 gün",
+    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün",
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: () => {}, oturumBitti: () => {}, hataGoster: () => {}, depo: (t) => (t === "l" ? depoL : depoS), SON_HATA: null,
@@ -302,12 +302,16 @@ test("gbux4 hata: olay null getirirse (hak alınamadı) bilinmeyen kutu gizlenir
 const DENEME_BITTI = { plan: "demo", left: 0, trial_ended: true, month: { linkedin_blog: { used: 4, limit: 4 } } };
 const PRO = { plan: "pro", left: 56, month: { linkedin_blog: { used: 4, limit: 60 } } };
 
-test("gbux4 deneme bitti: hak 0 + trial_ended iken ızgara gizli, şeritle aynı anda; ipucu smc-gb-n 4. alan; dönüşte kök ipucu kalkar", async () => {
+test("gbux4 deneme bitti: hak 0 + trial_ended iken ızgara gizli (gbux7 EK: bu açılışta bittiyse yerinde kalır, ipucuyla sonraki açılışta gizli); ipucu smc-gb-n 4. alan; dönüşte kök ipucu kalkar", async () => {
   const S = kur(); S.ctx.genelYukle(); await S.coz();
   assert.equal(S.D.olustur.hidden, false, "hak bilinmeden ızgara durur (kartlar iki kez kaymaz)");
   S.hak(DENEME_BITTI, "0", "Deneme bitti");
-  assert.equal(S.D.olustur.hidden, true); assert.ok(S.$("#gb-adim .ck-uyari"), "şerit aynı çizimde");
+  assert.equal(S.D.olustur.hidden, false, "gbux7 EK: ilk boyamada görünen ızgara bu açılışta kalkmaz (kartlar kaymaz)"); assert.ok(S.$("#gb-adim .ck-uyari"), "şerit aynı çizimde");
   assert.equal(S.depoV["smc-gb-n"], "0,1,1,0");
+  /* sonraki açılış: ipucu "0" ızgarayı ilk boyamada gizler, hak gelince hidden olur */
+  const S2 = kur({ kok: { "data-gb-olustur": "0" }, gbn: "0,1,1,0" }); S2.ctx.genelYukle(); await S2.coz();
+  S2.hak(DENEME_BITTI, "0", "Deneme bitti");
+  assert.equal(S2.D.olustur.hidden, true); assert.equal(S2.kok.hasAttribute("data-gb-olustur"), false);
   /* gbux4 inceleme: ızgara gizliyken de boş kartta düğme yok (Planları gör tek yol şeritte; hakkı olmayan forma götürmez) */
   assert.equal(S.$("#gb-taslak .gb-bos > a"), null); assert.equal(S.$("#gb-taslak .gb-bos .ck-durum__baslik").textContent, "Henüz taslak yok.");
   /* dönüş: ipucu ilk boyamada gizliyor; plan yükseltildiyse hak gelince ızgara geri gelir, kök ipucu kalkar */
@@ -339,13 +343,12 @@ test("gbux4 HZ-1.2: boş taslak kartında 'İlk içeriğini oluştur' çizilmez 
   assert.doesNotMatch(HESAP, /t\('İlk içeriğini oluştur'\)|"İlk içeriğini oluştur":|Create your first post/);
 });
 
-test("gbux4 inceleme odak: ızgaradaki kutuda odak varken deneme bitti kararı ızgarayı gizlerse odak şeridin birincil düğmesine geçer (BODY'ye düşmez)", async () => {
+test("gbux4 inceleme odak (gbux7 EK): deneme bu açılışta bitince ızgara kalktığı için odak ızgaradaki kutuda kalır; şerit odağı çalmaz", async () => {
   const S = kur(); S.ctx.genelYukle(); await S.coz();
   const a = S.$("li a.gb-arac", S.D.olustur); a.focus(); assert.equal(S.D.odak, a);
   S.hak(DENEME_BITTI, "0", "Deneme bitti");
-  assert.equal(S.D.olustur.hidden, true);
-  assert.equal(S.D.odak, S.$("#gb-adim a[data-birincil]"), "odak Planları gör'de");
-  /* odak ızgarada değilse odağa dokunulmaz */
+  assert.equal(S.D.olustur.hidden, false);
+  assert.equal(S.D.odak, a, "odak yerinde");
   const T = kur(); T.ctx.genelYukle(); await T.coz(); T.D.odak = null; T.hak(DENEME_BITTI, "0", "Deneme bitti");
   assert.equal(T.D.odak, null);
 });

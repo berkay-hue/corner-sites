@@ -33,8 +33,8 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f30">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f49" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f31">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f50" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }
@@ -151,7 +151,7 @@ function kur({ dil = "tr", yanit, silinecek = [], ipucu = "" }) {
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k]); return r; },
     ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: (x) => (x.p === "linkedin" ? "" : "/video?taslak=" + x.id), padAd: () => "Video", tarih: () => "21 Aralık 2026",
+    yol: (k) => "/" + k, studyoHref: (x) => (x.p === "linkedin" ? "" : "/video?taslak=" + x.id), padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),
     kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün silinecek") : "Silinmesine 2 gün"),
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
@@ -334,10 +334,12 @@ test("gbux2 .mod--ana kalktı; bağlantı satırı: bağlı değilken rozet yok 
     tek(S); await S.coz();
     assert.equal(S.$("#gb-taslak").closest(".gb-kart").classList.contains("mod--ana"), false);
     const li = S.$("#gb-bag ul").cocuk;
-    const alt = (i) => li[i].cocuk[1].cocuk.map((x) => [x.tagName, x.className, x.textContent, x.getAttribute("aria-label")]);
+    /* gbux7: satır ailesi — [.rw-i ikon, .rw-t ad, .rw-x sağ uç] */
+    assert.deepEqual(li[0].cocuk.map((x) => x.className), ["ikon rw-i", "rw-t", "rw-x"]);
+    const alt = (i) => li[i].cocuk[2].cocuk.map((x) => [x.tagName, x.className, x.textContent, x.getAttribute("aria-label")]);
     assert.deepEqual(alt(0), [["SPAN", "rozet rozet-ok", dil === "tr" ? "Bağlı" : "Connected", null]]);
     assert.deepEqual(alt(1), [["A", "bag", bagla, dil === "tr" ? "Instagram bağla" : "Connect Instagram"]], "rozet yok, yalnız Bağla");
     assert.deepEqual(alt(2), [["SPAN", "rozet rozet-uyari", rozet, null], ["A", "bag", yy, "TikTok: " + yy]]);
-    assert.equal(li[2].cocuk[1].cocuk[1].getAttribute("href"), "/baglantilar");
+    assert.equal(li[2].cocuk[2].cocuk[1].getAttribute("href"), "/baglantilar");
   }
 });
