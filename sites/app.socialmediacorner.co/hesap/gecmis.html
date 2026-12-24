@@ -31,10 +31,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f41">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f42">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f60" defer></script>
+<script src="/assets/smc-hesap.js?v=f61" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -72,12 +72,11 @@
       <div class="ekran-bas">
         <h1 id="h-gecmis" tabindex="-1">İçerik geçmişi</h1>
         <p class="giris-p">Hesabınla ürettiğin taslaklar. Ara, kopyala, gerekmeyeni sil.</p>
-        <p class="ince saklama"><span>Stüdyo taslakları 3 gün saklanır, sonra silinir.</span></p>
       </div>
       <form data-sk-noform class="sheet suzgec" id="f-suzgec" role="search" aria-label="Taslakları süz" novalidate>
         <div class="alan-k">
-          <label class="etiket" for="ara">Taslaklarda ara</label>
-          <input class="kutu" id="ara" type="search" autocomplete="off" placeholder="Konu ya da metin" maxlength="100">
+          <label class="etiket" for="ara">İçeriklerde ara</label>
+          <input class="kutu" id="ara" type="search" autocomplete="off" placeholder="Başlık ya da metin" maxlength="100">
         </div>
         <fieldset class="secim-grup">
           <legend>Platform</legend>
@@ -91,7 +90,10 @@
             <span class="secim"><input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label></span>
           </div>
         </fieldset>
-        <p class="sonuc-say" id="sonuc-say" role="status"></p>
+        <div class="sonuc-satir">
+          <p class="sonuc-say" id="sonuc-say" role="status"></p>
+          <p class="saklama" id="gc-saklama">Taslaklar 3 gün saklanır.</p>
+        </div>
       </form>
       <section class="av-projeler" id="av-projeler" aria-labelledby="h-avp" hidden>
         <div class="avp-bas">
@@ -106,17 +108,18 @@
         </div>
       </section>
       <div class="kayitlar" id="kayitlar" aria-busy="true"><p class="ck-gizli" id="kayitlar-durum" role="status">Yükleniyor…</p><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div></div>
-      <div class="bos" id="bulunamadi" hidden>
-        <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-        <h2>Aramana uyan taslak yok</h2>
-        <p>Başka bir kelime dene ya da süzgeçleri temizle.</p>
-        <button type="button" class="btn btn-cizgi" id="temizle">Süzgeçleri temizle</button>
+      <p class="ince taslak-yok" id="taslak-yok" hidden>Son 3 günde Stüdyo taslağı yok. <a href="/">Stüdyo’yu aç</a></p>
+      <div class="ck-durum gc-bos" id="bulunamadi" hidden>
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <h2 class="ck-durum__baslik" id="bul-b">Aramana uyan taslak yok</h2>
+        <p class="ck-durum__metin" id="bul-m">Başka bir kelime dene ya da süzgeçleri temizle.</p>
+        <div class="ck-durum__eylem"><button type="button" class="btn btn-cizgi" id="temizle">Süzgeçleri temizle</button></div>
       </div>
-      <div class="bos" id="gecmis-bos" hidden>
-        <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        <h2>Henüz taslak yok</h2>
-        <p>Giriş yapmışken Stüdyo’da ürettiğin her taslak buraya kaydedilir ve 3 gün saklanır.</p>
-        <a class="btn btn-ana" href="/">Stüdyo’yu aç</a>
+      <div class="ck-durum gc-bos" id="gecmis-bos" hidden>
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <h2 class="ck-durum__baslik">Henüz taslak yok</h2>
+        <p class="ck-durum__metin">Giriş yapmışken Stüdyo’da ürettiğin her taslak buraya kaydedilir ve 3 gün saklanır.</p>
+        <div class="ck-durum__eylem"><a class="btn btn-ana" href="/">Stüdyo’yu aç</a></div>
       </div>
       <div class="daha" id="daha">
         <button type="button" class="btn btn-cizgi" id="daha-btn">Daha eski taslakları göster</button>

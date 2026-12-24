@@ -135,7 +135,11 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene. (Kod: {k})":"Too many attempts. Try again in a few minutes. (Code: {k})",
 "Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene.":"The server rejected this request. Check what you entered and try again.",
 "Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"The server rejected this request. Check what you entered and try again. (Code: {k})",
-"Bağlantını kontrol edip yeniden dene.":"Check your connection and try again."};
+"Bağlantını kontrol edip yeniden dene.":"Check your connection and try again.",
+"“{q}” için sonuç yok":"No results for “{q}”",
+"Bu türde içerik yok":"No content of this type",
+"Tüm türleri göster":"Show all types",
+"Süzgeçleri temizle":"Clear filters"};
 var dil=root.getAttribute('lang')==='en'?'en':'tr';
 var SAYFA=body.getAttribute('data-sayfa')||'';
 var KORUMALI=body.hasAttribute('data-korumali');
@@ -820,7 +824,8 @@ function platUyar(x){return plat==='hepsi'||(plat==='gorsel'?x.p==='video'&&x.tu
 function suzulmus(){if(!ORNEK)return liste.filter(platUyar);var qq=q.toLocaleLowerCase(LOC());return liste.filter(function(x){return platUyar(x)&&(!qq||(x.konu+'\n'+x.metin).toLocaleLowerCase(LOC()).indexOf(qq)>=0)})}
 function gecmisCiz(){
   var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar');kap.textContent='';kap.removeAttribute('data-durum');
-  $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;$('.saklama').hidden=bos;
+  /* igux3 (saklama 1.3): saklama cümlesi süzgeç satırında; ilk kullanım boşunda süzgeçle birlikte gizli (boş durum metni 3 günü zaten söyler) */
+  $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;
   var say=$('#sonuc-say');
   sonSay=bos?'':(ORNEK&&f.length!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:f.length,m:liste.length}):(f.length===1?t('1 taslak'):t('{n} taslak',{n:f.length}));say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
@@ -869,7 +874,13 @@ function avCiz(){
   var s=$('#av-projeler');if(!s)return;
   var M=avModul(),yalniz=plat==='aivideo',ul=$('#avp-liste'),bosK=$('#avp-bos'),yeni=avHref(dil==='en'?'?new=1':'?yeni=1'),sil=avSilinir(M);
   $('#kayitlar').hidden=yalniz;
-  if(!M||avListe===null){s.hidden=true;if(yalniz){$('#sonuc-say').textContent=M?t('Yükleniyor…'):'';$('#bulunamadi').hidden=true;$('#daha').hidden=true}return}
+  /* igux3 (saklama 1.3, 2.3): süzgeç satırındaki "Taslaklar 3 gün saklanır." AI Video süzgecinde görünmez (orada yalnız bölümün kendi saklama kutusu);
+     öteki her durumda (Tümü, tür süzgeçleri, bulunamadı, liste hatası, yükleniyor) görünür */
+  $('.saklama').hidden=yalniz;
+  /* igux3 (bul 4.1, saklama 3.1, ux 7.1): taslak yok + AI projesi var → AI listesinin altında tek satırlık ince not ve çizgili "Stüdyo’yu aç" bağlantısı
+     (amber değil, §2-B). Yalnız süzgeçsiz Tümü'nde ve sunucu listesi boşken */
+  var ty=$('#taslak-yok');if(ty)ty.hidden=!(!yalniz&&M&&sunucuBos&&plat==='hepsi'&&!q&&Array.isArray(avListe)&&avListe.length>0);
+  if(!M||avListe===null){s.hidden=true;if(yalniz){$('#sonuc-say').textContent=M?t('Yükleniyor…'):'';$('#bulunamadi').hidden=true;$('#daha').hidden=true}avYeniYaz();bulYaz();return}
   var qq=q.toLocaleLowerCase(LOC()),l=avListe.filter(function(x){return x&&AV_ID.test(String(x.id))&&(!qq||String(x.baslik||'').toLocaleLowerCase(LOC()).indexOf(qq)>=0)});
   s.hidden=!(yalniz||(plat==='hepsi'&&(!qq||l.length>0)));
   ul.textContent='';ul.hidden=!l.length;bosK.hidden=l.length>0||!!qq;
@@ -905,14 +916,25 @@ function avCiz(){
     if(qq&&l.length&&!s.hidden)$('#bulunamadi').hidden=true;
   }
   if(yalniz){$('#daha').hidden=true;$('#bulunamadi').hidden=!(qq&&!l.length);$('#sonuc-say').textContent=l.length===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:l.length})}
+  bulYaz();
 }
+/* igux3 (bul 2.3, 4.2; kit bilesenler §14 "Boş (süzme sonucu)"): bulunamadı iki dizede. Arama varsa "“{q}” için sonuç yok" + metin + "Süzgeçleri
+   temizle"; yalnız tür seçiliyse "Bu türde içerik yok" + "Tüm türleri göster" (aynı düğme: arama boşken temizlemek tüm türlere döner). Durum
+   görünürken sayaç gizlenir (ck-gizli; "0 taslak" boş durumu tekrarlamaz) ama durum başlığını duyurur (§2-F: tek duyuru #sonuc-say).
+   avCiz'in her çıkışında çağrılır: sayacı en son o yazar. q kullanıcı metni: yalnız textContent. */
+function bulYaz(){var b=$('#bulunamadi'),s=$('#sonuc-say'),bb=$('#bul-b'),bm=$('#bul-m'),tb=$('#temizle');if(!b||!s)return;var on=!b.hidden;
+  if(on&&bb&&bm&&tb){var ara=!!q;bb.textContent=ara?t('“{q}” için sonuç yok',{q:q}):t('Bu türde içerik yok');bm.hidden=!ara;tb.textContent=t(ara?'Süzgeçleri temizle':'Tüm türleri göster');s.textContent=bb.textContent}
+  s.className='sonuc-say'+(on?' ck-gizli':'')}
 /* igux1 (yeniden 5.2): "Yeni AI Video" / "AI Video oluştur" yalnız raydaki AI Video bağlantısı görünürken (hak-cip.js avLink: /gen/quota aivideo
    bayrağı, yalnız okunur). Var olan projeleri açma ve silme her durumda açık kalır. */
 function avYeniAcik(){var a=typeof d.querySelector==='function'?d.querySelector('.st-rail a.st-link[data-aivideo]'):null;return !!(a&&!a.hidden)}
 /* igux1 inceleme: bayrak olayında (smc:aivideo) liste yeniden çizilmez (odaktaki Sil DOM'dan kopar, #sonuc-say yeniden yazılır);
    yalnız iki bağlantının görünürlüğü ile sayaç/10-10 başlığı güncellenir. avCiz de aynı yolu kullanır. */
 function avYeniYaz(){var y=avYeniAcik(),a=$('#avp-yeni'),o=$('#avp-olustur'),n=Array.isArray(avListe)?avListe.length:0;
-  if(a)a.hidden=!n||!y;if(o)o.hidden=!y;avSayacCiz(n)}
+  if(a)a.hidden=!n||!y;if(o)o.hidden=!y;avSayacCiz(n);
+  /* igux3 (igux1 inceleme 8): AI Video süzgeç seçeneği, yeni proje açamayan (raydaki bağlantı gizli) ve bu tarayıcıda projesi olmayan hesapta
+     gizli: seçilince eylemsiz boş liste kalmasın. Seçiliyken gizlenmez (son proje silinince seçim elden alınmaz); IndexedDB/modül yoksa hep gizli */
+  var pa=$('#p-aivideo'),pc=pa&&pa.parentNode;if(pc)pc.hidden=!avModul()||(!n&&!y&&plat!=='aivideo')}
 /* igux1 (saklama 2.2): başlıkta "n / 10 proje" rozeti (AI Video sayfasındaki aivideo-taslak-liste.js ust() sayacıyla aynı kalıp). Nötr ck-rozet,
    8 ve üstünde --uyari; rozet aria-hidden, sayı h2'nin aria-describedby'ından okunur. 10/10'da saklama kutusu tek uyarıya döner: başlığı
    aivideo-taslak-yaz.js M.dolu (mevcut dize), altında saklama cümlesi. Kutu canlı bölge değil (tek duyuru #sonuc-say).
@@ -1051,7 +1073,8 @@ function gecmisKur(){
   $('#f-suzgec').addEventListener('submit',function(e){e.preventDefault()});
   /* igux2: ilk yükleme sürerken tür seçimi kilitli (aria-disabled; odaklanır ama seçim eski değerine döner) */
   $$('input[name=plat]').forEach(function(r){r.addEventListener('change',function(){if(ilkYuk){var o=$('input[name=plat][value="'+plat+'"]');if(o)o.checked=true;return}plat=r.value;yenile(0)})});
-  $('#temizle').addEventListener('click',function(){q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile(0);$('#ara').focus()});
+  /* igux3: aramadan sonra odak arama kutusuna, yalnız tür süzgecinden sonra ("Tüm türleri göster") seçilen "Tümü"ne */
+  $('#temizle').addEventListener('click',function(){var ara=!!q;q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile(0);$(ara?'#ara':'#p-hepsi').focus()});
   $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;silGonder(false);var bitir=mesgul(b,'Yükleniyor…');
     /* igux2 inceleme: son sayfada gecmisCiz #daha kapsayıcısını gizler; not görünür kalsın, odak sayfa gövdesine düşmesin */
     function son(tr){b.hidden=true;$('#daha').hidden=false;var n=$('#daha-not');n.textContent=t(tr);n.focus()}

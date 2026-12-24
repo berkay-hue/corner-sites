@@ -58,7 +58,7 @@ const sinif = (c) => (x) => (" " + x.className + " ").includes(" " + c + " ");
 /* ---------- 1) Yükleniyor ---------- */
 for (const [dil, yuk] of [["tr", "Yükleniyor…"], ["en", "Loading…"]]) test(`igux2 #1 ${dil}: #kayitlar'da 5 iskelet satırı, aria-busy + gizli role=status; eski boot satırı yok`, () => {
   const h = SAYFA[dil];
-  const k = h.match(/<div class="kayitlar" id="kayitlar"[^>]*>([\s\S]*?)<\/div>\s*<div class="bos" id="bulunamadi"/);
+  const k = h.match(/<div class="kayitlar" id="kayitlar"[^>]*>([\s\S]*?)<\/div>\s*<p class="ince taslak-yok" id="taslak-yok" hidden>/);
   assert.ok(k, "kayitlar");
   assert.ok(h.includes(`<div class="kayitlar" id="kayitlar" aria-busy="true"><p class="ck-gizli" id="kayitlar-durum" role="status">${yuk}</p>`));
   /* inceleme 5: rolü olmayan div üzerindeki aria-describedby bir şey sağlamıyordu */
@@ -322,11 +322,11 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf('body[data-sayfa="gecmis"] .st-icerik .kayit{')).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v: smc-hesap.js f60 ve smc-hesap.css f41 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux3 artırdı): smc-hesap.js f61 ve smc-hesap.css f42 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f60" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f41">'));
-    assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[789]"|smc-hesap\.css\?v=f(3[89]|40)"/);
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f61" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f42">'));
+    assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|60)"|smc-hesap\.css\?v=f(3[89]|4[01])"/);
   }
 });
 test("igux2 kaynak: Viral bayrağı, kilitliMi, fiyat/ödeme metni ve hak-cip.js bu fazın fonksiyonlarında yok", () => {
