@@ -55,7 +55,14 @@
    (ornek_<biçim>, placeholder biçimle değişir) + "Örnekle doldur" (dolu alanda önce sorar); hak 0 cümlesi "AI Video hakkından düşmez."
    (sayaç göndermesi yok); hata kutusunda kit ikon dairesi, uyarı kutusunda .ck-uyari>.ck-ikon; kod satırı "Kod: VP-ARZ" (KOD eşlemi,
    ham iç kod yalnız data-kod'da).
-   Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi } (parite testi). */
+   vpux21 (?v=p27): paylaşım kartı doğru girdiyle açılır: AI beyanı sabit true değil SmcAvPlatform.aiUretimMi({ sahneler }) (yardımcı
+   yoksa güvenli taraf true); açıklama = SmcAvDisa.yayinMetni(proje.aciklama + #etiketler; açıklama boşsa başlık); kare 0.6 sn'den
+   JPEG kapak (ağ yok); dışa aktarım SmcAvDisa.varsayilanKalite kuralıyla 1080×1920 (iOS/düşük bellek kuralında 720×1280);
+   dosya adı başlıktan (ASCII, ≤ 40) + "-viral-pro.mp4"; kart sağ sütunda değil sonuç kartında ızgaranın altında tam genişlik satır.
+   vpux21 inceleme (?v=p28): düşük bellekte kısa filmde de 720×1280 (plan: "iOS ve düşük bellekte 720"); kapak karesi 3 sn içinde
+   gelmezse kart kapaksız açılır (hazırlık %100'de asılı kalmaz), süresi dolan/iptal edilen çizim JPEG'e kodlanmaz.
+   Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
+   disaOlcu, yayinGirdi } (parite + paylaşım testleri). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -207,7 +214,50 @@
     suruyor: 'VP-SRY', adim_suruyor: 'VP-ADM', deneme_yok: 'VP-DNM', sahne_yok: 'VP-SHN', tavan_video: 'VP-TVV', pro_gunluk: 'VP-GUN', tavan: 'VP-TVN' };
   const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
   const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
-  const ONIZ = { w: 360, h: 640 }, DISA = { w: 720, h: 1280, fps: 30, bit: 4e6 };
+  const ONIZ = { w: 360, h: 640 };
+  /* vpux21 (GX1.5): dışa aktarım ölçüsü AI Video'nun kuralıyla (SmcAvDisa.varsayilanKalite: iOS'ta her zaman 720p); Pro ayrıca düşük
+     bellekte film kısa olsa da 720p (1080 kodlama + 1080 kapak tuvali birlikte belleği zorlar; plan: "iOS ve düşük bellekte 720").
+     Yardımcı yoksa bugünkü 720p (güvenli taraf). Kapak 1080×1920 JPEG, 0.6. saniyedeki kare (giriş animasyonu oturmuş). */
+  const DISA_720 = Object.freeze({ w: 720, h: 1280, fps: 30, bit: 4e6 }), DISA_1080 = Object.freeze({ w: 1080, h: 1920, fps: 30, bit: 8e6 });
+  const KAPAK = Object.freeze({ w: 1080, h: 1920, t: 0.6, kalite: 0.9, zaman: 3000 });
+  function disaOlcu(Dx, nav, sureSn) {
+    if (!Dx || typeof Dx.varsayilanKalite !== 'function') return DISA_720;
+    let k = '720';
+    try {
+      const dusuk = typeof Dx.dusukBellek === 'function' ? !!Dx.dusukBellek(nav) : true;
+      k = dusuk ? '720' : Dx.varsayilanKalite({ ios: typeof Dx.ios === 'function' ? Dx.ios(nav) : true, dusuk, sureSn });
+    } catch (e) { k = '720'; }
+    return String(k) === '1080' ? DISA_1080 : DISA_720;
+  }
+  /* vpux21 (G10): indirilen dosyanın adı başlıktan: Türkçe harfler ASCII'ye, boşluk/noktalama "-", en çok 40 karakter, sonu
+     "-viral-pro.<uzantı>"; başlık boşsa "viral-pro.<uzantı>" (bugünkü ad). */
+  const TR_HARF = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' };
+  const AD_MAX = 40;
+  function dosyaAdi(baslik, uzanti) {
+    let s = String(baslik == null ? '' : baslik).replace(/İ/g, 'i').replace(/I/g, 'i').toLocaleLowerCase('en-US');
+    s = s.replace(/[çğıöşüâîû]/g, h => TR_HARF[h]).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, AD_MAX).replace(/-+$/g, '');
+    const u = String(uzanti || '').replace(/[^a-z0-9]/gi, '').slice(0, 5).toLocaleLowerCase('en-US') || 'mp4';
+    return (s ? s + '-' : '') + 'viral-pro.' + u;
+  }
+  /* vpux21 (G1/G2/GX2.1/GX2.2): SmcYayin.ac'a giden metin ve beyan. Açıklama yönetmenin proje.aciklama + etiketler alanından
+     (SmcAvDisa.yayinMetni: sınır + "AI ile üretildi" payı + etiket kırpma orada); açıklama boşsa başlık gövde olur. Yardımcı yoksa
+     bugünkü başlık. AI beyanı sahnelerden hesaplanır (SmcAvPlatform.aiUretimMi; tuval çizimi gerçekçi AI görüntü değil); yardımcı
+     yoksa ya da hata verirse true (beyan eksik kalmaz). */
+  function yayinGirdi(r, ilk, Dx, PL, en) {
+    const pr = r && r.proje && typeof r.proje === 'object' ? r.proje : {};
+    const ac = typeof pr.aciklama === 'string' ? pr.aciklama.trim() : '';
+    const et = Array.isArray(pr.etiketler) ? pr.etiketler.filter(x => typeof x === 'string' && x.trim()) : [];
+    let caption = ilk;
+    if (Dx && typeof Dx.yayinMetni === 'function') {
+      try { caption = Dx.yayinMetni({ aciklama: ac || ilk, etiketler: et, baslik: ilk }, { en: !!en }) || ilk; } catch (e) { caption = ilk; }
+    }
+    let aiUretim = true;
+    if (PL && typeof PL.aiUretimMi === 'function') {
+      try { aiUretim = PL.aiUretimMi({ sahneler: Array.isArray(r && r.sahneler) ? r.sahneler : [] }) === true; } catch (e) { aiUretim = true; }
+    }
+    return { caption, baslik: ilk, aiUretim };
+  }
   const AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42e01f'];
 
   function kur(w) {
@@ -686,7 +736,7 @@
       /* AX9: İndir (tek birincil) + "Paylaş veya planla" (ikincil, indirmesiz yol) + hazırlanırken İptal + Oynat. Süreç alanı
          ("%n" yalnız görsel, değerli çubuk, "sekmeyi açık tut" bilgi kutusu) satırın hemen altında, yalnız hazırlanırken görünür */
       const ey = el('div', 'av-eylem avp-sonuc-arac');
-      const durumP = el('p', 'av-yazi avp-disa'), yayin = el('div', 'avp-yayin'), ilr = el('progress', 'ck-ilerleme avp-disa-ilerleme');
+      const durumP = el('p', 'av-yazi avp-disa'), yayin = el('div', 'avp-yayin av-yy-kart'), ilr = el('progress', 'ck-ilerleme avp-disa-ilerleme');
       const sur = el('div', 'avp-disa-surec'), yz = el('p', 'avp-disa-yuzde'), bant = el('div', 'ck-uyari avp-uyari avp-disa-bant'), bg = el('div', 'ck-uyari__govde');
       /* hazırlanan video: ikinci basışta yeniden kodlanmaz (İndir doğrudan iner, Paylaş karta gider); ip: süren hazırlığın iptal bayrağı */
       const bm = el('p', 'ck-uyari__metin', M.sekmeAcik);
@@ -708,9 +758,12 @@
       sag.appendChild(sur);
       durumP.setAttribute('role', 'status');
       sag.appendChild(durumP);
-      sag.appendChild(yayin);
       if (r.is_id) { gb = geriBildirim(r); sag.appendChild(gb.kok); }
       izg.appendChild(sag); kutu.appendChild(izg);
+      /* vpux21 (U7.1): paylaşım kartı sağ sütunun ~245 px'ine sıkışmaz; önizleme + sağ sütun satırının altında, kartın tam
+         genişliğinde (Ayrıntılar'dan önce). AI Video'nun kart görünümü (aivideo.css .av-yy-kart: çerçeve, 6rem kapak küçük resmi, 16 px
+         alanlar); boşken görünmez (.av-yy-kart:empty). Amber yalnız İndir: kartın gönder düğmesi burada çizgili (aivideo-pro.css) */
+      kutu.appendChild(yayin);
 
       const yedekler = L.map((s, i) => (s && s.yedek ? i + 1 : 0)).filter(Boolean);
       const ay = el('details', 'avp-ayrinti'), dl = el('dl', 'avp-ayrinti-liste');
@@ -996,7 +1049,7 @@
     function durumYaz(p, x) { p.textContent = ''; setTimeout(() => { p.textContent = x; }, 30); }   // aynı metin de yeniden duyurulur (duyur kalıbı)
     function indirBaslat(sonuc) {
       const a = el('a', null);
-      a.href = indirUrl; a.download = 'viral-pro.' + sonuc.uzanti;
+      a.href = indirUrl; a.download = sonuc.ad || dosyaAdi('', sonuc.uzanti);
       a.click();
     }
     function hareketAz() { try { return !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
@@ -1040,6 +1093,13 @@
         }
         if (ip.v) throw IPTAL;
         if (!sonuc) { durumP.textContent = M.disaYok; return; }
+        sonuc.ad = dosyaAdi(r.proje && typeof r.proje.baslik === 'string' ? r.proje.baslik : '', sonuc.uzanti);
+        /* GX1.4: ağ yok. Kare KAPAK.zaman ms içinde gelmezse (host takıldı) ya da İptal'de kart kapaksız açılır; geç kalan çizim toBlob'a geçmez */
+        const kz = { bitti: false };
+        sonuc.kapak = await Promise.race([kapakYap(oniz, zemin, kz).catch(() => null), ip.bekle.then(() => null),
+          new Promise(res => setTimeout(() => res(null), KAPAK.zaman))]);
+        kz.bitti = true;
+        if (ip.v) throw IPTAL;
       } catch (e) { if (e === IPTAL) durumYaz(durumP, M.disaIptalNot); else durumP.textContent = paylas ? M.disaHataPay : M.disaHata; return; } finally {
         const od = d.activeElement === ipB;
         dis.ip = null; if (suren === ip) suren = null;
@@ -1058,21 +1118,41 @@
         u.tabIndex = -1; yayin.appendChild(u); dis.kart = u;
       } else {
         const ilk = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80);
-        const k = Y.ac({ blob: sonuc.blob, mime: 'video/' + sonuc.uzanti, sureSn: Math.round(oniz.Z.toplam), caption: ilk, baslik: ilk,
-          kaynak: 'aivideo', aiEtiketi: true, aiUretim: true, kok: yayin });
+        const yg = yayinGirdi(r, ilk, w.SmcAvDisa, w.SmcAvPlatform, EN);
+        const k = Y.ac({ blob: sonuc.blob, mime: 'video/' + sonuc.uzanti, sureSn: Math.round(oniz.Z.toplam), caption: yg.caption, baslik: yg.baslik,
+          kapak: sonuc.kapak || null, kaynak: 'aivideo', aiEtiketi: true, aiUretim: yg.aiUretim, kok: yayin });
         dis.kart = k && k.kok ? k.kok : null;
       }
       if (paylas) kartaGit(dis);
     }
+    /* vpux21 (GX1.4): paylaşım kartının kapağı: önizleme hostundan 0.6. saniyenin karesi 1080×1920 JPEG (kısa videoda ortası);
+       toBlob yoksa ya da kare çizilemezse kapaksız (kart kapak satırını göstermez) */
+    async function kapakYap(O, zemin, kz) {
+      const cv = el('canvas');
+      if (typeof cv.toBlob !== 'function' || !O || !O.H || !O.Z.z.length) return null;
+      cv.width = KAPAK.w; cv.height = KAPAK.h;
+      const ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+      if (!ctx) return null;
+      await kareCiz(O.H, O.Z, ctx, KAPAK.w, KAPAK.h, Math.min(KAPAK.t, O.Z.toplam / 2), zemin);
+      if (kz && kz.bitti) { cv.width = 0; cv.height = 0; return null; }   // süre doldu ya da İptal: kodlama yapılmaz
+      const bl = await new Promise(res => { try { cv.toBlob(x => res(x || null), 'image/jpeg', KAPAK.kalite); } catch (e) { res(null); } });
+      cv.width = 0; cv.height = 0;   // 8 MB'lık tuval hemen bırakılır
+      return bl && bl.size ? bl : null;
+    }
     async function webcodecs(O, zemin, il, ip) {
       const VE = w.VideoEncoder, VF = w.VideoFrame, MX = w.AivideoMux;
       if (typeof VE !== 'function' || typeof VF !== 'function' || !MX || typeof MX.olustur !== 'function') return null;
-      let codec = null;
-      for (const c of AVC) {
-        try {
-          const s = await VE.isConfigSupported({ codec: c, width: DISA.w, height: DISA.h, bitrate: DISA.bit, framerate: DISA.fps, avc: { format: 'avc' } });
-          if (s && s.supported) { codec = c; break; }
-        } catch (e) { /* sonraki */ }
+      /* vpux21: masaüstünde 1080×1920; iOS/düşük bellek kuralında 720. Kodlayıcı 1080'i desteklemiyorsa 720 denenir (yedek kayda düşmez) */
+      const ilk = disaOlcu(w.SmcAvDisa, w.navigator, O.Z.toplam);
+      let codec = null, DISA = ilk;
+      for (const o of ilk === DISA_720 ? [DISA_720] : [ilk, DISA_720]) {
+        for (const c of AVC) {
+          try {
+            const s = await VE.isConfigSupported({ codec: c, width: o.w, height: o.h, bitrate: o.bit, framerate: o.fps, avc: { format: 'avc' } });
+            if (s && s.supported) { codec = c; break; }
+          } catch (e) { /* sonraki */ }
+        }
+        if (codec) { DISA = o; break; }
       }
       if (!codec) return null;
       const mux = MX.olustur({ video: { codec: 'avc', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps }, ses: null });
@@ -1104,10 +1184,10 @@
         await ve.flush();
         if (hata) throw hata;
       } finally { try { ve.close(); } catch (e) { /* kapalı */ } }
-      return { blob: new Blob([mux.bitir()], { type: 'video/mp4' }), uzanti: 'mp4' };
+      return { blob: new Blob([mux.bitir()], { type: 'video/mp4' }), uzanti: 'mp4', genislik: DISA.w, yukseklik: DISA.h };
     }
     async function kaydedici(O, zemin, il, ip) {
-      const MR = w.MediaRecorder;
+      const MR = w.MediaRecorder, DISA = DISA_720;   // gerçek zamanlı kayıt: kare kaçırmasın diye 720p kalır (WebCodecs'siz tarayıcılar)
       const cv = el('canvas'); cv.width = DISA.w; cv.height = DISA.h;
       if (typeof MR !== 'function' || typeof cv.captureStream !== 'function') return null;
       const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => !MR.isTypeSupported || MR.isTypeSupported(m));
@@ -1129,7 +1209,7 @@
       await bitti;
       if (iz && typeof iz.stop === 'function') iz.stop();   // tuval akışı serbest
       if (ip.v) return null;   // iptal: parçalar atılır, Blob oluşmaz
-      return { blob: new Blob(par, { type: 'video/webm' }), uzanti: 'webm' };
+      return { blob: new Blob(par, { type: 'video/webm' }), uzanti: 'webm', genislik: DISA.w, yukseklik: DISA.h };
     }
 
     /* açılış: yarım kalmış iş varsa (sekme kapandı/yenilendi) D1'deki son turundan sürer (#44 A) */
@@ -1138,5 +1218,5 @@
     w.SmcAvProArayuz = { surucu };
   }
 
-  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, kur });
+  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, kur });
 });
