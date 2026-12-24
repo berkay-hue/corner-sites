@@ -42,7 +42,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(av && av.length > 20);
     assert.equal(avNotAl(H), av, "Geçmiş › AI Video projeleri = aivideo-taslak-liste.js M." + d + ".sakla");
     const st = metinAl(H, "saklama");
-    assert.equal(st, d === "tr" ? "Taslaklar 3 gün saklanır." : "Drafts are kept for 3 days.", "3 günlük kural taslaklara ait (igux3: süzgeç satırında kısa cümle)");
+    assert.equal(st, d === "tr" ? "Stüdyo taslakları 3 gün saklanır." : "Studio drafts are kept for 3 days.", "3 günlük kural Stüdyo taslaklarına ait (igux3: süzgecin altındaki sonuç satırında kısa cümle; AI projeleri kapsamaz)");
     /* AI Video bölümünde 3 gün / sunucu ifadesi yok; 3 gün yalnız süzgeç satırı (.saklama), "taslak yok + AI var" notu ve Stüdyo boş durumunda */
     const bolum = H.slice(H.indexOf('<section class="av-projeler"'), H.indexOf('id="kayitlar"'));
     assert.ok(!/3 gün|3 days|sunucu|server/.test(bolum), "AI Video bölümü çelişkili saklama metni içermez");
@@ -55,7 +55,7 @@ test("AV 14 saklama (igux3): Stüdyo saklama cümlesini yalnız avCiz yönetir �
   assert.ok(kes(HESAP, "function avCiz(").includes("$('.saklama').hidden=yalniz;"));
   assert.equal((HESAP.match(/\$\('\.saklama'\)/g) || []).length, 1, ".saklama tek yerde yönetilir");
   assert.ok(!HESAP.includes("$('.saklama').hidden=bos;"), "sunucu boşken artık gizlenmez");
-  assert.match(CSS, /\.suzgec \.sonuc-satir\{[^}]*min-height:var\(--ck-lh-13\)/, "saklama gizliyken de sonuç satırı yüksekliği ayrılı");
+  assert.match(CSS, /\.st-icerik \.sonuc-satir\{[^}]*min-height:var\(--ck-lh-13\)/, "saklama gizliyken de sonuç satırı yüksekliği ayrılı");
 });
 
 /* ---------- 2) satır tıklaması: avCiz sahte DOM'da ---------- */
@@ -166,6 +166,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f42"') && H.includes('/assets/smc-hesap.js?v=f61" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f43"') && H.includes('/assets/smc-hesap.js?v=f62" defer'));
   });
 }

@@ -283,7 +283,7 @@ body[data-sayfa="genel"] .gb-kart>#gb-radar[aria-busy="true"]>.ck-iskelet--satir
 @media (forced-colors:active){body[data-sayfa="genel"] #gb-radar .gb-rows .rw-m>.rozet{border:1px solid CanvasText}}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
-body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}
+body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s2);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .alan-k{flex:0 1 var(--s-px240);display:block;min-width:0}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .alan-k .etiket,
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim-grup legend{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -298,14 +298,16 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-c
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:var(--ink3);cursor:not-allowed}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .kutu[aria-disabled="true"]{cursor:not-allowed}
 @media (forced-colors:active){body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:GrayText}}
-/* igux3 (saklama 1.3): sonuç satırı süzgecin altında, her genişlikte kendi satırında ve sola yaslı: sonuç sayısı + saklama cümlesi
-   ("Taslaklar 3 gün saklanır."; 13 px --ink2, listeye akan gözün yolunda). Ayraç "·" yalnız görsel (sayaç boşken ya da bulunamadı durumunda
-   gizliyken çizilmez). Satır yüksekliği her durumda ayrılı (igux2: yükleniyorken sayaç boş; AI Video süzgecinde saklama cümlesi gizli) */
-body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-satir{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s0) var(--s2);min-width:0;min-height:var(--ck-lh-13)}
-body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{min-height:var(--ck-lh-12);margin:0;color:var(--ink3);font:var(--t-12-o);font-variant-numeric:tabular-nums;white-space:nowrap}
-body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say:empty{min-height:0}
-body[data-sayfa="gecmis"] .st-icerik .suzgec .saklama{max-width:none;margin:0;color:var(--ink2);font:var(--t-13)}
-body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:"·";content:"·" / "";margin-inline-end:var(--s2);color:var(--ink3)}
+/* igux3 (saklama 1.3): sonuç satırı süzgecin altında, sola yaslı: sonuç sayısı + saklama cümlesi ("Stüdyo taslakları 3 gün saklanır."; 13 px
+   --ink2, listeye akan gözün yolunda). igux3 inceleme 3: satır süzgeç formunun dışında — masaüstünde yapışkan çubuk yalnız arama + tür kadar
+   kalır, sonuç satırı kayar; form gizliyken (ilk kullanım boşu) satır da gizli. Ayraç "·" yalnız görsel (sayaç boşken ya da bulunamadı
+   durumunda gizliyken çizilmez). Satır yüksekliği her durumda ayrılı (igux2: yükleniyorken sayaç boş; AI Video süzgecinde saklama cümlesi gizli) */
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s0) var(--s2);min-width:0;min-height:var(--ck-lh-13);margin:0 0 var(--s3)}
+body[data-sayfa="gecmis"] .st-icerik .suzgec[hidden]+.sonuc-satir{display:none}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say{min-height:var(--ck-lh-12);margin:0;color:var(--ink3);font:var(--t-12-o);font-variant-numeric:tabular-nums;white-space:nowrap}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:empty{min-height:0}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{max-width:none;margin:0;color:var(--ink2);font:var(--t-13)}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:"·";content:"·" / "";margin-inline-end:var(--s2);color:var(--ink3)}
 @media (min-width:769px){
   body[data-sayfa="gecmis"] .st-icerik .suzgec{position:sticky;top:var(--st-ust);z-index:var(--ck-z-ust)}
 }
@@ -330,6 +332,8 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{margin
 }
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]{cursor:progress}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.kayit,.gc-uyari){opacity:.6;transition:opacity var(--ck-t-3)}
+/* igux3 inceleme 1: istek sürerken önceki "sonuç yok" durumu da soluk (yeni yanıt gelene dek eski durum, sayaç sessiz) */
+body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]~.gc-bos{opacity:.6;transition:opacity var(--ck-t-3)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]{overflow:visible;border:0;border-radius:0;background:transparent}
 body[data-sayfa="gecmis"] .st-icerik .daha>.gc-uyari{justify-self:stretch;text-align:left}
 body[data-sayfa="gecmis"] .st-icerik .kayit{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s0) var(--g3);align-content:start;min-width:0;min-height:var(--yg-rw);padding:var(--yg-kart) var(--s4);border:0;border-radius:0;background:transparent}
@@ -420,6 +424,12 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:
 }
 @media (max-width:600px){
   body[data-sayfa="gecmis"] .st-icerik .suzgec .segment{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* igux3 inceleme 4: dar ekranda sayaç ve saklama cümlesi iki sabit satırda — kırılınca satır başında "·" kalmaz; sayaç boşken, gizliyken
+     (bulunamadı) ya da cümle gizliyken (AI Video) satır yüksekliği ve cümlenin yeri değişmez */
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--ck-lh-12),auto) minmax(var(--ck-lh-13),auto);gap:var(--s0) 0}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say{grid-row:1;white-space:normal}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{grid-row:2}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:none}
 }
 
 /* =====================================================================

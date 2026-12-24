@@ -298,17 +298,17 @@ test("gbux7 EK: deneme bu açılışta bittiyse Oluştur ızgarası kalkmaz, ipu
 test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires in 1 day' / 'Expires today'); saklama cümlesi EN eşli (igux3'ten beri Geçmiş süzgeç satırında kısa cümle); başka yeni anahtar yok", () => {
   assert.equal(EN["Bugün silinecek"], "Expires today");
   assert.equal(EN["Silinmesine {n} gün"], "Expires in {n} days"); assert.equal(EN["Silinmesine 1 gün"], "Expires in 1 day");
-  /* igux3 (saklama 1.3): Geçmiş'te cümle süzgeç satırına indi ve kısaldı ("Taslaklar 3 gün saklanır."); Genel bakış listesinin altındaki tam cümle ve EN eşi aynı */
+  /* igux3 (saklama 1.3): Geçmiş'te cümle süzgecin altındaki sonuç satırına indi ve kısaldı ("Stüdyo taslakları 3 gün saklanır."; igux3 inceleme 2: AI projelerine ait okunmasın); Genel bakış listesinin altındaki tam cümle ve EN eşi aynı */
   assert.equal(EN["Stüdyo taslakları 3 gün saklanır, sonra silinir."], "Studio drafts are kept for 3 days, then deleted.");
-  assert.ok(oku("hesap/gecmis.html").includes('<p class="saklama" id="gc-saklama">Taslaklar 3 gün saklanır.</p>'));
-  assert.ok(oku("en/hesap/history.html").includes('<p class="saklama" id="gc-saklama">Drafts are kept for 3 days.</p>'));
+  assert.ok(oku("hesap/gecmis.html").includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
+  assert.ok(oku("en/hesap/history.html").includes('<p class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</p>'));
   assert.ok(GENEL.includes("t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')"));
 });
 
 for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f56, smc-hesap.css f37, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f42">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f61" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f43">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f62" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });
