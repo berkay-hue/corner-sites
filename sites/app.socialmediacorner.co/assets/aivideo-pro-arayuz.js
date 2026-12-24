@@ -132,7 +132,10 @@
    dnt_madde_baslik, dnt_kanit, dnt_oyun). Sunucu konu'yu tanımıyorsa (eski worker) kart ve çip çıkmaz: liste sunucudan gelir.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, ORAN, oranOlcu, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
-   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
+   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri).
+   vpux34 (?v=p59; YOL vpux34-3/6): kapatma uyarısı "bu tarayıcıda / 24 saat" demez (süren iş Projeler'de her cihazdan görünür): "…Viral Pro’yu
+   açınca Projeler’den kaldığı yerden sürer." Projeler'den açılan süren iş (plan/sahne/kalite turları) devam akışıyla sürer (PJ devam kancası
+   → devamEt(is_id)); hak metinleri değişmez. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -187,7 +190,7 @@
       basla: 'Pro videoyu başlat', istemKisa: 'En az 3 karakter yaz.', istemUzun: 'En çok 2000 karakter yazabilirsin.',
       bekleBaslik: 'Pro video hazırlanıyor', tur: 'Tur {n} / {m}', sahneSay: 'Sahne {i} / {n}', sureGecti: '{s} geçti · genelde 4–8 dk', sureUzun: '{s} geçti · bu sefer biraz uzun sürüyor',
       iptal: 'İptal et', iptalNot: 'İptal edildi. Yeni bir istemle yeniden başlayabilirsin.',
-      kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde Viral Pro’yu bu tarayıcıda açınca kaldığı yerden sürer.',
+      kapatUyari: 'Sekmeyi kapatırsan iş duraklar; Viral Pro’yu açınca Projeler’den kaldığı yerden sürer.',
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
       planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planDaha1: '+1 sahne daha', planSahneNo: 'Sahne {i}',
@@ -313,7 +316,7 @@
       basla: 'Start Pro video', istemKisa: 'Write at least 3 characters.', istemUzun: 'You can write up to 2000 characters.',
       bekleBaslik: 'Preparing your Pro video', tur: 'Round {n} / {m}', sahneSay: 'Scene {i} / {n}', sureGecti: '{s} elapsed · usually 4–8 min', sureUzun: '{s} elapsed · taking a bit longer this time',
       iptal: 'Cancel', iptalNot: 'Cancelled. You can start again with a new prompt.',
-      kapatUyari: 'Closing the tab pauses the job; open Viral Pro in this browser within 24 hours and it picks up where it left off.',
+      kapatUyari: 'Closing the tab pauses the job; reopen Viral Pro and pick it up from Projects where it left off.',
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
       planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planDaha1: '+1 more scene', planSahneNo: 'Scene {i}',
@@ -649,7 +652,7 @@
     const PJM = w.SmcAvProProjeler;
     const PJ = PJM && typeof PJM.kur === 'function' && typeof surucu.liste === 'function' ? PJM.kur({ w, d, EN, surucu, kaynak: P.KAYNAK, el, dugme,
       durum: (a, b, c, e, g) => durum(a, b, c, e, g), duyur, kimlik, bicimAdi, govde, temizle: () => { temizle(); sonR = null; },
-      baslikYaz: x => { bas.textContent = x; }, odak: x => { G.odak = x; odakla(); }, ac: r => son(r, { proje: true }),
+      baslikYaz: x => { bas.textContent = x; }, odak: x => { G.odak = x; odakla(); }, ac: r => son(r, { proje: true }), devam: id => devamEt(id),
       forma: odakIstem => { bas.textContent = M.baslik; form(null, odakIstem ? { odakIstem: true } : null); odakla(); } }) : null;
     /* vpux215 (GX1.1/GX5.2/GX5.3): "Bu videoyla devam et" grubu (Editör'de düzenle) + Diğer › Kütüphane'ye kaydet (aivideo-pro-devam.js;
        vp-kapi arayüzden önce yükler). Modül yoksa (eski önbellek) grup ve menü öğesi çıkmaz; AR'de yalnız kancalar (YOL §2-11) */

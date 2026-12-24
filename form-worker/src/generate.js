@@ -1889,12 +1889,13 @@ export const PRO_SAKLAMA = Object.freeze([
 // vpux213 (/pro/sil): kullanıcının sildiği iş saklama süresini beklemeden aynı alanları boşaltır (PRO_SAKLAMA ile aynı parçalar: girdi
 // yalnız {bicim, dil, sure_sn, revize.kaynak}, proje NULL, sahne kodu NULL, adım sonucu tur puanına iner, not NULL). İş satırı ölçüm
 // alanlarıyla 'silindi' durumunda kalır (sütun TEXT, CHECK yok → göç yok). Tek atomik batch (sıra: önce iş, sonra bağımlılar). İlk ifade
-// yalnız sahibin bitti/taslak işini çevirir; bağımlılar yalnız iş bu kullanıcıda 'silindi' ise boşalır (başkasının işine dokunulmaz).
+// yalnız sahibin bitti/taslak işini (vpux34: kalite turlarını bekleyen 'tur' işini de; aivideo-pro-is.js SIL_DURUM ile eş) çevirir;
+// bağımlılar yalnız iş bu kullanıcıda 'silindi' ise boşalır (başkasının işine dokunulmaz).
 // Açık LLM adımı (sonuc NULL, kilidi taze: zaman > now - PRO_KILIT_MS) varken iş çevrilmez: iş bu arada taslağa düşmüş olsa da eski sekmede
 // bekleyen adım bitince sonucunu ve sahne kodunu yeniden yazardı (vpux213 inceleme). Bayat kilit (worker yarıda öldü) silmeyi engellemez.
 const PRO_SILINDI = "EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ? AND durum = 'silindi')";
 export const PRO_SIL = Object.freeze([
-  `UPDATE aivideo_pro_is SET girdi = ${PRO_GIRDI}, proje = NULL, durum = 'silindi' WHERE is_id = ? AND kullanici = ? AND durum IN ('bitti', 'taslak')
+  `UPDATE aivideo_pro_is SET girdi = ${PRO_GIRDI}, proje = NULL, durum = 'silindi' WHERE is_id = ? AND kullanici = ? AND durum IN ('bitti', 'taslak', 'tur')
     AND NOT EXISTS (SELECT 1 FROM aivideo_pro_adim WHERE is_id = ? AND sonuc IS NULL AND zaman > ?)`,
   `UPDATE aivideo_pro_sahne SET kod = NULL WHERE is_id = ? AND kod IS NOT NULL AND ${PRO_SILINDI}`,
   `UPDATE aivideo_pro_adim SET sonuc = ${PRO_ADIM} WHERE is_id = ? AND sonuc IS NOT NULL AND sonuc IS NOT ${PRO_ADIM} AND ${PRO_SILINDI}`,

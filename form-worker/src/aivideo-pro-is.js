@@ -3,8 +3,10 @@
 //                                                              denetim taslağında sahneler [], proje {baslik, bicim}, denetim_kodlari;
 //                                                              vpux213: girdi_bicim ("oto"/biçim, istem dönmez) + kabuk ("kp1?v=2" | null))
 //   POST /gen/aivideo/pro/sahne { is_id, sahne, akis? }      → tek sahnenin kodu (Sonnet; ≤2 yeniden yazım, sonra kütüphane sahnesi)
-//   POST /gen/aivideo/pro/liste { imlec? }                   → vpux213 Projeler: sahibin son 30 günlük bitti/taslak işleri (sayfa 30)
-//   POST /gen/aivideo/pro/sil   { is_id }                    → vpux213: bitti/taslak işi siler (kişisel alanlar boşalır, durum silindi)
+//   POST /gen/aivideo/pro/liste { imlec? }                   → vpux213 Projeler: sahibin son 30 günlük işleri (sayfa 30; vpux34: süren
+//                                                              yonetmen/sahne/tur işleri de, satırda tur_no; gövdede tur_max)
+//   POST /gen/aivideo/pro/sil   { is_id }                    → vpux213: bitti/taslak işi siler (kişisel alanlar boşalır, durum silindi);
+//                                                              vpux34: 'tur' işi de (açık adım korkuluğu aynen)
 //   (vpux216: /pro/metin aivideo-pro-metin.js'te; /pro/is düzeltilmiş işte duzenlendi + metin_ozgun döner)
 // Kapı aivideo-pro.js ile aynı (AIVIDEO_F18.pro; "" = yalnız yönetim); kapalıyken generate() 404 verir. Başkasının işi 404 (varlığı sızmaz).
 // llmAdim: her LLM adımı (sahne, eleştiri) (is_id, tur_no, adim) üzerinde idempotenttir: aynı adımın ikinci isteği kayıtlı sonucu alır,
@@ -21,6 +23,7 @@ import { smtpReady } from "./smtp.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
   turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti, isDenetle, markaGirdi, SAHIP_SQL,
+  yonetmenBayatKapat, yonetmenBayatMi,
 } from "./aivideo-pro.js";
 import { PRO_BICIM, PRO_SURE_SN, proBaslikGecer } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
@@ -49,6 +52,30 @@ export async function isYukle(c, uid, isId) {
   try { is = await c.db.prepare(SAHIP_SQL).bind(isId, uid).first(); }
   catch (e) { if (noTable(e)) return { yanit: fail("migration_pending", 503, c.origin) }; throw e; }
   return is ? { is } : { yanit: fail("not_found", 404, c.origin) };
+}
+
+// ---- vpux34 (YOL vpux34-5): temas ve gorulmedi (göç 0059) ----
+// temas = istemcinin süren işe son teması (ms). /pro/is, /pro/sahne ve /pro/sayfa yazar, en sık TEMAS_ARALIK'ta bir (3 sn'lik yoklama her
+// seferinde yazmaz): JS ön denetimi okunan satırla yazımı atlar, UPDATE'in kendisi de koşullu (yarış). Bitmiş işe yazılmaz. gorulmedi =
+// iş izlenebilir hâle gelip sahibi henüz açmadı (yazımı vpux35b'de sahne → tur geçişinde); sahibi /pro/is ile açınca NULL olur (aynı UPDATE).
+// 0059 uygulanmadıysa (sütun yok) yazım "no such column" → uç 503 migration_pending (mevcut desen). Eski satırda temas NULL: hata yok.
+export const TEMAS_ARALIK = 30000;
+export const ACIK_DURUM = Object.freeze(["yonetmen", "sahne", "tur"]);
+const ACIK_SQL = "durum IN ('yonetmen', 'sahne', 'tur')";
+const TEMAS_SQL = `UPDATE aivideo_pro_is SET temas = ? WHERE is_id = ? AND ${ACIK_SQL} AND (temas IS NULL OR temas < ?)`;
+const TEMAS_GOR_SQL = `UPDATE aivideo_pro_is SET temas = CASE WHEN ${ACIK_SQL} AND (temas IS NULL OR temas < ?) THEN ? ELSE temas END, gorulmedi = NULL
+  WHERE is_id = ? AND ((${ACIK_SQL} AND (temas IS NULL OR temas < ?)) OR gorulmedi IS NOT NULL)`;
+export const temasGerek = (is, now = Date.now()) => ACIK_DURUM.includes(is?.durum) && !(Number(is.temas) >= now - TEMAS_ARALIK);
+// → null (yazıldı ya da gerek yok) | Response (503 migration_pending). gor: sahibin /pro/is okuması (gorulmedi de temizlenir)
+export async function temasYaz(c, is, { gor = false, now = Date.now() } = {}) {
+  const gorKalk = gor && is?.gorulmedi !== null && is?.gorulmedi !== undefined;
+  if (!temasGerek(is, now) && !gorKalk) return null;
+  const sinir = now - TEMAS_ARALIK;
+  try {
+    if (gor) await c.db.prepare(TEMAS_GOR_SQL).bind(sinir, now, is.is_id, sinir).run();
+    else await c.db.prepare(TEMAS_SQL).bind(now, is.is_id, sinir).run();
+  } catch (e) { if (noTable(e)) return fail("migration_pending", 503, c.origin); throw e; }
+  return null;
 }
 
 export const projeOku = is => { try { const p = JSON.parse(is?.proje || "null"); return nesne(p) ? p : null; } catch { return null; } };
@@ -157,9 +184,16 @@ export async function proIsRoute(c) {
   if (on.yanit) return on.yanit;
   const { a, pro } = on, { body, origin } = c;
   if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
-  const y = await isYukle(c, a.user.id, body.is_id);
+  let y = await isYukle(c, a.user.id, body.is_id);
   if (y.yanit) return y.yanit;
+  // vpux34: sekme kapanınca kesilen yönetmen işi burada zaman aşımı arızasıyla kapanır (iade/inceleme kaydı tek kez); güncel satır okunur
+  const now = Date.now();
+  try {
+    if (await yonetmenBayatKapat(c, y.is, a.user.id, now)) { y = await isYukle(c, a.user.id, body.is_id); if (y.yanit) return y.yanit; }
+  } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   const is = y.is;
+  const tm = await temasYaz(c, is, { gor: true, now });
+  if (tm) return tm;
   let proje = projeOku(is), sahneler = [], denetimKod = null;
   let g = null;
   try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
@@ -200,20 +234,25 @@ const girdiBicim = b => b === "oto" || PRO_BICIM.includes(b) ? b : null;
 const KABUK_RE = /^kp[0-9]{1,2}\?v=[0-9]{1,4}$/;
 const kabukOku = k => typeof k === "string" && KABUK_RE.test(k) ? k : null;
 export const LISTE_SAYFA = 30;
+export const LISTE_BAYAT_UST = 3;   // vpux34 inceleme 2: liste isteği başı en çok 3 bayat yönetmen kapanışı
 // İmleç: son satırın "olusturma_isid"i (opak; anahtar kümesi sayfalaması, aynı milisaniyede açılan işler is_id ile ayrılır)
 const IMLEC_RE = /^([0-9]{1,16})_([0-9a-f]{32})$/;
 // JSON yalnız SQL'de (json_extract; Worker'da JSON.parse yok, CPU küçük). json_valid: bozuk satır tüm sorguyu düşürmesin. Saklama süresi
 // vpux22 ile aynı (PRO_SAKLAMA_GUN, açılıştan sayılır): sınırı geçmiş ama saatlik temizliği henüz koşmamış iş de listede görünmez.
 // proje_boy yalnız denetim taslağında (başlık kuralı: proBaslikGecer; ham proje.bicim burç işareti kuralı için). Dizin: idx_aivideo_pro_is_kul.
-const LISTE_SQL = `SELECT is_id, durum, taslak_neden, olusturma, kaynak_is,
+// vpux34: süren işler de (yonetmen/sahne/tur; Projeler rozeti "Hazırlanıyor" / "Kalite turları bekliyor · n/m"); ariza ve silindi yok.
+// Yeni sütun okunmaz: liste 0059'dan bağımsız (bayat yönetmen kapanışı da yeni sütun istemez).
+export const LISTE_DURUM = Object.freeze(["bitti", "taslak", ...ACIK_DURUM]);
+const LISTE_SQL = `SELECT is_id, durum, taslak_neden, olusturma, kaynak_is, tur_no,
     CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.bicim') END AS bicim,
     CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.sure_sn') END AS sure,
     CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.kabuk') END AS kabuk,
     CASE WHEN json_valid(proje) THEN json_extract(proje, '$.baslik') END AS baslik,
     CASE WHEN json_valid(proje) THEN json_extract(proje, '$.bicim') END AS proje_bicim,
-    CASE WHEN taslak_neden = 'denetim' THEN length(CAST(proje AS BLOB)) END AS proje_boy
+    CASE WHEN taslak_neden = 'denetim' THEN length(CAST(proje AS BLOB)) END AS proje_boy,
+    proje IS NULL AS projesiz
   FROM aivideo_pro_is
-  WHERE kullanici = ? AND durum IN ('bitti', 'taslak') AND olusturma >= ?
+  WHERE kullanici = ? AND durum IN ('bitti', 'taslak', 'yonetmen', 'sahne', 'tur') AND olusturma >= ?
     AND (? IS NULL OR olusturma < ? OR (olusturma = ? AND is_id < ?))
   ORDER BY olusturma DESC, is_id DESC LIMIT ?`;
 
@@ -224,14 +263,14 @@ const listeSatir = r => {
   return {
     is_id: r.is_id, durum: r.durum, taslak_neden: r.taslak_neden || null, bicim: girdiBicim(r.bicim),
     proje_bicim: PRO_BICIM.includes(r.proje_bicim) ? r.proje_bicim : null, sure: PRO_SURE_SN.includes(sure) ? sure : null,
-    baslik, olusturma: Number(r.olusturma), kaynak_is: r.kaynak_is || null, kabuk: kabukOku(r.kabuk),
+    baslik, olusturma: Number(r.olusturma), kaynak_is: r.kaynak_is || null, kabuk: kabukOku(r.kabuk), tur_no: Math.max(0, Number(r.tur_no) || 0),
   };
 };
 
 export async function proListeRoute(c) {
   const on = await proOn(c);
   if (on.yanit) return on.yanit;
-  const { a } = on, { origin } = c, body = c.body ?? {};
+  const { a, pro } = on, { origin } = c, body = c.body ?? {};
   if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
   let im = null;
   if (body.imlec !== undefined && body.imlec !== null && body.imlec !== "") {
@@ -245,16 +284,30 @@ export async function proListeRoute(c) {
     ({ results = [] } = await c.db.prepare(LISTE_SQL)
       .bind(a.user.id, sinir, im ? 1 : null, im?.t ?? 0, im?.t ?? 0, im?.id ?? "", LISTE_SAYFA + 1).all());
   } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
-  const isler = results.slice(0, LISTE_SAYFA).map(listeSatir);
-  const son = isler[isler.length - 1];
+  const sayfa = results.slice(0, LISTE_SAYFA), kapanan = new Set(), now = Date.now();
+  // vpux34 inceleme 2: plan aşamasında sekmesi kapanan iş tarayıcı kaydına hiç girmez (kayıt yönetmen yanıtıyla yazılır), açılıştaki devam
+  // onu tetiklemez; liste de onu 30 gün "Hazırlanıyor" göstermesin. Bayat yönetmen satırı /pro/is ile aynı yardımcıyla kapanır (aynı iade,
+  // koşullu UPDATE: tek kez) ve listeden düşer (ariza listelenmez). İstek başı en çok LISTE_BAYAT_UST kapanış (CPU/D1 sınırlı; kalanı
+  // sonraki listede ya da /pro/is'te). Okuma yolu: kapanış hatası listeyi düşürmez, satır süren olarak kalır, /pro/is yeniden dener.
+  let bayatN = 0;
+  for (const r of sayfa) {
+    if (bayatN >= LISTE_BAYAT_UST) break;
+    const is = { is_id: r.is_id, durum: r.durum, proje: Number(r.projesiz) === 1 ? null : true, olusturma: r.olusturma };
+    if (!yonetmenBayatMi(is, now)) continue;
+    bayatN++;
+    try { if (await yonetmenBayatKapat(c, is, a.user.id, now)) kapanan.add(r.is_id); } catch { /* satır kalır */ }
+  }
+  const isler = sayfa.filter(r => !kapanan.has(r.is_id)).map(listeSatir);
+  const son = sayfa[sayfa.length - 1];   // imleç süzülmeden önceki son satırdan: sayfalama kaymaz
   const imlec = results.length > LISTE_SAYFA ? `${son.olusturma}_${son.is_id}` : null;
-  return json({ ok: true, isler, imlec, saklama_gun: PRO_SAKLAMA_GUN }, 200, origin);
+  return json({ ok: true, isler, imlec, saklama_gun: PRO_SAKLAMA_GUN, tur_max: turMax(pro) }, 200, origin);
 }
 
-// Sil: yalnız bitmiş iş (bitti/taslak; süren iş adımlarının yazımı ve arıza/iade kaydı korunur → 409 durum; bitmiş işte eski sekmeden
-// açık kalmış taze adım → 409 suruyor). Silinen iş her uçta 404
-// (SAHIP_SQL); ikinci silme de 404. Kişisel alanlar vpux22 saklamasıyla aynı (generate.js PRO_SIL); ölçüm alanları kalır.
-export const SIL_DURUM = Object.freeze(["bitti", "taslak"]);
+// Sil: bitmiş iş (bitti/taslak) ve vpux34'ten beri kalite turlarını bekleyen iş (tur; D8: tarayıcı dönmezse 30 gün bekler, kullanıcı
+// Projeler'den kaldırabilsin). yonetmen/sahne ve arıza → 409 durum (adımların yazımı ve arıza/iade kaydı korunur); eski sekmeden açık
+// kalmış taze adım (ör. süren eleştiri) → 409 suruyor. Silinen iş her uçta 404 (SAHIP_SQL); ikinci silme de 404. Kişisel alanlar vpux22
+// saklamasıyla aynı (generate.js PRO_SIL; ilk ifadenin durum listesi bununla eş, test); ölçüm alanları kalır.
+export const SIL_DURUM = Object.freeze(["bitti", "taslak", "tur"]);
 export async function proSilRoute(c) {
   const on = await proOn(c);
   if (on.yanit) return on.yanit;
@@ -335,6 +388,8 @@ export async function proSahneRoute(c) {
   if (typeof body.sahne !== "string" || !SAHNE_ID_RE.test(body.sahne)) return fail("bad_input", 400, origin, { field: "sahne" });
   const y = await isYukle(c, a.user.id, body.is_id);
   if (y.yanit) return y.yanit;
+  const tm = await temasYaz(c, y.is);   // vpux34
+  if (tm) return tm;
   const calis = ilerle => sahneYaz(c, a, pro, y.is, body.sahne, ilerle);
   if (body.akis === true) return ndjson(c, calis);
   const s = await calis();

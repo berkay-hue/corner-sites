@@ -225,6 +225,25 @@ export async function arizaYaz(c, isId, uid, kod, now = Date.now()) {
     WHERE is_id = ? AND durum NOT IN ('bitti', 'taslak', 'ariza', 'silindi')`).bind(kod, now, isId).run();
   return Number(r?.meta?.changes) === 1 ? iadeYaz(c, isId, uid, kod, now) : 0;
 }
+// vpux34 (YOL vpux34-2, D7 bilgi satırı; ONAY #39 "zaman aşımı"): sekme kapanınca yarıda kesilen yönetmen işi 'yonetmen'de sonsuza dek
+// kalmasın. Bayat = proje yok + açılıştan PRO_KILIT_MS (300 sn) geçti + kullanıcının son PRO_KILIT_MS içinde açılmış (açık ya da kapanmış)
+// yönetmen rezervi yok. Rezerv koşulu: onarım turu rezervin bas'ını yeniler (kilit onarım başından sayılır) ve rezerv yönetmen yazımından
+// hemen önce kapanır; yani hâlâ yazan ya da az önce bitmiş yönetmen kapanmaz. Kilit kuralı, iade politikası ve hak değişmez: arizaYaz ile
+// aynı yazım (durum 'ariza', bitis) + aynı iade/inceleme kaydı (iadeYaz, ayda 2). Koşullu UPDATE: çift çağrıda iade tek kez yazılır.
+// → iade durumu (1 | 2), kapandı ama kayıt zaten vardı (-1) ya da kapanmadı (0)
+export const ARIZA_ZAMAN = "zaman";
+const YONETMEN_BAYAT_SQL = `UPDATE aivideo_pro_is SET durum = 'ariza', ariza = ?, bitis = ?
+  WHERE is_id = ? AND kullanici = ? AND durum = 'yonetmen' AND proje IS NULL AND olusturma < ?
+    AND NOT EXISTS (SELECT 1 FROM aivideo_pro_rezerv WHERE user_id = ? AND adim = 0 AND bas > ?)`;
+export const yonetmenBayatMi = (is, now = Date.now()) => is?.durum === "yonetmen" && (is.proje === null || is.proje === undefined)
+  && Number(is.olusturma) < now - PRO_KILIT_MS;
+export async function yonetmenBayatKapat(c, is, uid, now = Date.now()) {
+  if (!yonetmenBayatMi(is, now)) return 0;
+  const esik = now - PRO_KILIT_MS;
+  const r = await c.db.prepare(YONETMEN_BAYAT_SQL).bind(ARIZA_ZAMAN, now, is.is_id, uid, esik, uid, esik).run();
+  if (Number(r?.meta?.changes) !== 1) return 0;
+  return (await iadeYaz(c, is.is_id, uid, ARIZA_ZAMAN, now)) || -1;
+}
 // Kalite kapısı geçilmedi / video tavanı doldu / tur bitti: son geçerli sürüm iadesiz teslim; iş ücretsiz denemenin kendisi değilse
 // 1 ücretsiz yeniden deneme hakkı (aynı istem, yeni tohum). Revize işi (girdi.revize.kaynak = kaynak_is) ücretli yeni iştir, o da hak alır;
 // ücretsiz denemenin kendisi (kaynak_is ≠ revize kaynağı) almaz. Bağlanacak tek değer: bitis.
@@ -393,9 +412,13 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
     await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
   }
   // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
-  if (denetim.ok) await c.db.prepare("UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?").bind(usd, JSON.stringify(proje), isId).run();
-  else await taslakYaz("denetim", set => c.db.prepare(`UPDATE aivideo_pro_is SET usd = ?, proje = ?, ${set} WHERE is_id = ?`)
-    .bind(usd, JSON.stringify(proje), Date.now(), isId).run());
+  // vpux34: yazım yalnız iş hâlâ 'yonetmen'deyse (bayat yönetmen kapanışı ya da silme arada işi kapattıysa arıza/iade geri alınmaz;
+  // rezerv koşulu sayesinde pratikte olmaz, savunma). Kapanmış işte yanıt arızanın kendisi: zaman aşımı
+  const yaz = denetim.ok
+    ? await c.db.prepare("UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ? AND durum = 'yonetmen'").bind(usd, JSON.stringify(proje), isId).run()
+    : await taslakYaz("denetim", set => c.db.prepare(`UPDATE aivideo_pro_is SET usd = ?, proje = ?, ${set} WHERE is_id = ? AND durum = 'yonetmen'`)
+      .bind(usd, JSON.stringify(proje), Date.now(), isId).run());
+  if (Number(yaz?.meta?.changes) !== 1) return { durum: 503, govde: { ok: false, error: "llm_timeout", charged: false } };
   const u = r.usage;
   return {
     durum: 200,

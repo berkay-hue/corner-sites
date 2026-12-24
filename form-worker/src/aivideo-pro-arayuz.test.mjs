@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p68" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p69" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -150,11 +150,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p49"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p10", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p31", false],
-    ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p32", false],
+    ["script", "/assets/aivideo-pro-projeler.js?v=p6", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p6", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p58", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p59", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -1645,7 +1645,7 @@ test("AX7 C05-3 → vpux28 G16: sol sütunda (dar ekranda yazıların altında) 
   assert.equal(/amber|accent|#ffb71b|uppercase/i.test(b.replace(/\/\*[^]*?\*\//g, "")), false);
 });
 
-test("AX7 C05-4 → vpux28 U3.3: kapatma uyarısı ayrı satırda, kutu değil tek ck-yardim satırı (rolsüz, duyurulmaz, anlam aynı); 'Hazırlanması 4–8 dakika sürer.' görünür metinde tekrar etmez (TR/EN)", () => {
+test("AX7 C05-4 → vpux28 U3.3 → vpux34: kapatma uyarısı ayrı satırda, kutu değil tek ck-yardim satırı (rolsüz, duyurulmaz, anlam aynı); 'Hazırlanması 4–8 dakika sürer.' görünür metinde tekrar etmez (TR/EN)", () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang);
     const k = sinifli(D.panel, "avp-kapat");
@@ -1654,7 +1654,9 @@ test("AX7 C05-4 → vpux28 U3.3: kapatma uyarısı ayrı satırda, kutu değil t
     assert.ok(cocukSinif(k[0], "ck-yardim") && !/ck-uyari/.test(k[0].className), "kutu değil yardım satırı " + lang);
     assert.equal(bul(k[0], x => "role" in x.attrs).length, 0, "kalıcı bilgi: rol yok " + lang);
     assert.equal(k[0].textContent, M.kapatUyari, lang);
-    assert.ok(/24/.test(M.kapatUyari) && (lang === "en" ? /pauses/.test(M.kapatUyari) && /left off/.test(M.kapatUyari) : /duraklar/.test(M.kapatUyari) && /kaldığı yerden/.test(M.kapatUyari)), "anlam aynı: durur, 24 saat, kaldığı yerden " + lang);
+    /* vpux34 (YOL vpux34-6): "bu tarayıcıda / 24 saat" kalktı — süren iş Projeler'de her cihazdan görünür ve sürer */
+    assert.ok(!/24|tarayıcı|browser/.test(M.kapatUyari) && (lang === "en" ? /pauses/.test(M.kapatUyari) && /left off/.test(M.kapatUyari) && /Projects/.test(M.kapatUyari)
+      : /duraklar/.test(M.kapatUyari) && /kaldığı yerden/.test(M.kapatUyari) && /Projeler’den/.test(M.kapatUyari)), "anlam: durur, Projeler'den kaldığı yerden " + lang);
     assert.ok(M.kapatUyari.length < (lang === "en" ? 121 : 111), "eski cümleden kısa (eski TR 111, EN 121 karakter) " + lang);
     assert.equal(sinifli(D.panel, "avp-not").length, 0, "eski gövde paragrafı kalktı " + lang);
     assert.equal(gorunurMetin(D.panel).join(" ").includes(M.notSure), false, "süre cümlesi süre satırıyla birleşti " + lang);
@@ -2439,8 +2441,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p49', VA = 'p58'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p68" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p49', VA = 'p59'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p69" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3830,14 +3832,14 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux31a inceleme ?v: vp-kapi V p31 / VC p49 / VA p58 / VK p10 / VJ p3 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p68; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux34 ?v: vp-kapi V p32 / VC p49 / VA p59 / VK p10 / VJ p6 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p69; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p31', VC = 'p49', VA = 'p58', VK = 'p10', VJ = 'p3', VD = 'p6', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p32', VC = 'p49', VA = 'p59', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------

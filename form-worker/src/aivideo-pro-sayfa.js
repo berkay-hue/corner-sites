@@ -11,7 +11,7 @@
 
 import { json, fail } from "./generate.js";
 import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, taslakYaz, ilkIsMi, ndjson, PRO_TUR_UST } from "./aivideo-pro.js";
-import { proOn, isYukle, llmAdim, projeOku } from "./aivideo-pro-is.js";
+import { proOn, isYukle, llmAdim, projeOku, temasYaz } from "./aivideo-pro-is.js";
 import { yamaUygula, utf8 } from "./aivideo-pro-yama.js";
 import { elestiriIstem, elestiriTemizle, ELESTIRI_SEMA, ELESTIRI_MAX_TOKENS, KURAL_MAX, PRO_ELESTIRI_SURUM } from "./aivideo-pro-elestir.js";
 
@@ -207,6 +207,8 @@ export async function proSayfaRoute(c) {
   if (!(await crypto.subtle.verify("HMAC", await imzaAnahtar(c.env), hexBayt(imza), imzaMetni(isId, tur, sha)))) return fail("imza", 403, origin);
   const y = await isYukle(c, a.user.id, isId);
   if (y.yanit) return y.yanit;
+  const tm = await temasYaz(c, y.is);   // vpux34: istemcinin son teması (en sık 30 sn'de bir)
+  if (tm) return tm;
   const calis = ilerle => sayfaIsle(c, a, pro, y.is, tur, sha, body, ilerle);
   if (query.get("akis") === "1") return ndjson(c, calis);
   const s = await calis();

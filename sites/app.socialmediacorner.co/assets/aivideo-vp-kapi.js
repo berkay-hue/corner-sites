@@ -144,10 +144,14 @@
   vpux31a (p66→p67): yeni hazır biçim "Konu odaklı" (konu). VK p8→p9 (BICIMLER'e konu), V p29→p30 (MESAJ_BICIM.konu, yedekKod madde),
   VD p4→p5 (düzen adı Madde), VS p2→p3 (TARZ.konu), VA p56→p57 (konu hazırların başında, Otomatik örneği konu, denetim kodları).
   vpux31a inceleme (p67→p68): VA p57→p58 (6 çip 1280'de tek satıra sığar: Kargo / İlk bakış; dnt_oyun "açılış"); son commit'te V p31,
-  VK p10, VD p6, VS p4 de bir kez daha arttı (ölçümde ara sürüm çağrılmış olabilir). */
+  VK p10, VD p6, VS p4 de bir kez daha arttı (ölçümde ara sürüm çağrılmış olabilir).
+  vpux34 (p68→p69; vpux31a'nın üstüne): V p31→p32 (yönetmendeki iş beklenir, devam(is_id) işi ilk okuma sürdüğünü doğrularsa kaydeder —
+  arızalı iş kayda yazılmaz —, projesiz zaman arızasında hak satırı yok, liste tur_max), VJ p3→p6 (süren işler: rozet, Aç → devam, Sil yalnız
+  bitti/taslak/tur), VA p58→p59 (kapatma uyarısı Projeler'i söyler, Projeler devam kancası). Dalın ara sürümleri (p67/p68, V p30/p31, VJ p4/p5,
+  VA p57/p58) yayınlanmadı. */
 (function (w, d) {
   'use strict';
-  var V = 'p31', VC = 'p49', VA = 'p58', VK = 'p10', VJ = 'p3', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p32', VC = 'p49', VA = 'p59', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
