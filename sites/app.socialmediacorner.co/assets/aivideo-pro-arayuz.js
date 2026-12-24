@@ -100,8 +100,8 @@
    vpux215 (?v=p47; GX1.1/GX5.2/GX5.3): sağ sütunda puanla revize arasında "Bu videoyla devam et" (Editör'de düzenle) ve Diğer menüsünün başında
    "Kütüphane'ye kaydet" — ikisi de aivideo-pro-devam.js'te; burada yalnız kancalar. Video İndir'in hazırladığı videodur (disaAktar 'hazirla':
    aynı ilerleme alanı, indirme ve paylaşım kartı yok, hazır video yeniden kodlanmaz). Dışa aktarım sonucu sure + fps taşır (Editör klipleri).
-   vpux212 (?v=p49; B2.5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırının sonunda nötr not "Bazı sahneler yedek çizimle
-   tamamlandı" (Ayrıntılar'daki satırla aynı ad; sayı yine Ayrıntılar'da). Yedek çizimin kendisi biçime göre sürücüde (yedekKod).
+   vpux212 (?v=p50; B2.5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırının sonunda nötr not "Çoğu sahne yedek
+   çizimle tamamlandı" / "Most scenes use a backup drawing" (Ayrıntılar'daki satırla aynı ad; sayı yine Ayrıntılar'da). Yedek çizimin kendisi biçime göre sürücüde (yedekKod).
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
@@ -182,7 +182,7 @@
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
-      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', yedekNot: 'Bazı sahneler yedek çizimle tamamlandı', ozetSure: '{n} sn',
+      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
@@ -288,7 +288,7 @@
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
-      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', yedekNot: 'Some scenes were finished with a backup drawing', ozetSure: '{n} s',
+      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes finished with a backup drawing', aIstem: 'Prompt',
       aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',

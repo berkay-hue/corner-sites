@@ -1279,6 +1279,52 @@ test("vpux212 B2.5: Mum seç — kapak ve sayaç sahnesinde seçenek sayısı ka
   assert.deepEqual([s8.length, new Set(s8.map(a => a[2])).size], [8, 2], "8 mum iki satır");
 });
 
+test("vpux212 inceleme 2/7: ad eşlemesi tam ad ya da bilinen ek — 'Kocaman', 'Yayıncı', 'Boğaz', 'kusursuz', 'yüzde', 'category', 'start' eşleşmez; ekli adlar eşleşir; aynı burç ikinci kez hücre almaz", () => {
+  const tip = ["Fırsatçı", "Kocaman sepet", "Kararsız", "Hızlı", "Yayıncı", "Kuponcu", "Sadık", "Meraklı", "Boğaz dostu", "Gösterişçi", "Planlı", "Son dakikacı"];
+  const p = ykBurc(1, tip);
+  assert.deepEqual(ykCizB("burc_izgara", ykVeri(p, "kapak")).find(x => x.ad === "P.burcIzgara").a[1].etiketler, tip, "burç adı yok: hepsi sırayla");
+  for (const j of [1, 3, 5]) {
+    const s1 = ykCizB("burc_izgara", ykVeri(p, `ikili_${j}`));
+    assert.deepEqual([ykP(s1).includes("P.burc"), ykYazi(s1)], [false, tip.slice(j * 2 - 2, j * 2)], "rozet yok " + j);
+  }
+  const ekli = ["Koçlar", "Boğası", "İkizler'in", "Yengeçler", "Aslanı", "Başak", "Terazi", "Akrep", "Yay'ın", "Oğlak", "Kovanın", "Pisces"];
+  assert.deepEqual(ykCizB("burc_izgara", ykVeri(ykBurc(1, [...ekli].reverse()), "kapak")).find(x => x.ad === "P.burcIzgara").a[1].etiketler, ekli, "ekli adlar kendi hücresinde");
+  const cift = ["Koç", "Boğa", "Koç", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Oğlak", "Kova", "Balık"];
+  assert.deepEqual(ykCizB("burc_izgara", ykVeri(ykBurc(1, cift), "kapak")).find(x => x.ad === "P.burcIzgara").a[1].etiketler,
+    ["Koç", "Boğa", "", "Yengeç", "Aslan", "Başak", "Terazi", "Akrep", "Yay", "Oğlak", "Kova", "Balık"], "ikinci Koç başka burcun hücresine düşmez");
+  const mot = l => ykCizB("ilk_ne_gordun", ykVeri(ykIlk(1, l), "kapak")).find(x => x.ad === "P.ilkGor").a[1].map(i => PRO_MOTIF[i]);
+  assert.deepEqual(mot([["o1", "Kusursuz"], ["o2", "Yüzde 50"], ["o3", "Kuşlar"]]), ["kus"]);
+  assert.deepEqual(mot([["o1", "Category"], ["o2", "Start"], ["o3", "Stars"]]), ["yildiz"]);
+  assert.deepEqual(mot([["o1", "Yüzük"], ["o2", "Yüzme"]]), ["kus", "yuz"], "eşleşme yok: varsayılan resim");
+});
+
+test("vpux212 inceleme 4/8: burç karakter sahnesinde iki karakter ayrık (güvenli alanın 0,24 / 0,76'sı, boy 0,42), ad sütunu kendi yarısında; balon başın üstünde (konum ust)", () => {
+  const kar = { x: 0, y: 0, w: 100, h: 100, basX: 300, basY: 900, r: 60, agizX: 300, agizY: 930 };
+  const s1 = ykCizB("burc_izgara", ykVeri(ykBurc(), "ikili_1"), { pro: { karakter: kar } });
+  const k = s1.filter(x => x.ad === "P.karakter").map(x => x.a);
+  assert.deepEqual(k.map(a => [Math.round(a[2]), Math.round(a[4])]), [[301, 638], [779, 638]]);
+  assert.ok(k[1][2] - k[0][2] > k[0][4] * 0.7, "gövdeler değmez");
+  const b = s1.find(x => x.ad === "P.balon").a;
+  assert.deepEqual([b[2], b[3], b[4].konum], [300, 840, "ust"], "kuyruk başın tepesinde, balon üstte");
+  const t1 = ykCizB("burc_izgara", ykVeri({ ...ykBurc(), sahneler: ykBurc().sahneler.map(s => (s.id === "ikili_1" ? { ...s, karakterler: ["b1"] } : s)) }, "ikili_1"));
+  assert.deepEqual(t1.filter(x => x.ad === "P.karakter").map(x => [x.a[2], Math.round(x.a[4])]), [[540, 760]], "tek karakter ortada, eski boy");
+});
+
+test("vpux212 inceleme 5/6: kp1 mumu ya da algı resmini çizemezse düşüş (mumsuz etiket kalmaz; ilk ne gördün düz metin, rastgele karakter yok); sira yoksa kapak düzene göre", () => {
+  const m = ykCizB("test", ykVeri(ykMum(), "kapak"), { pro: { mum: undefined } });
+  assert.deepEqual([ykP(m), ykYazi(m)], [["P.mum", "P.mum", "P.mum", "P.mum", "P.kapak"], []], "mum çizilmezse genel kapak, etiket yok");
+  const p = ykIlk(), ig = ykCizB("ilk_ne_gordun", ykVeri(p, "kapak"), { pro: { ilkGor: undefined } });
+  assert.deepEqual([ykP(ig), ykYazi(ig)], [["P.ilkGor"], ["İlk ne gördün? Yorumlara yaz", "Kuş · Yüz · Ağaç"]]);
+  assert.ok(ig.find(x => x.ad === "c.fillText").a[2] > 200 + 1520 * 0.3, "resim yoksa başlık ortada (düz metin düzeni)");
+  const v = ykVeri(p, "cevap_2"), pro = { ...v.pro };
+  delete pro.sira;
+  const c2 = ykCizB("ilk_ne_gordun", { ...v, pro }).find(x => x.ad === "P.ilkGor").a;
+  assert.deepEqual([c2[1].map(i => PRO_MOTIF[i]), c2[3].vurgu], [["yuz"], 0], "sira yok: cevap sahnesi kapak sayılmaz");
+  const k0 = ykVeri(p, "kapak"), kp = { ...k0.pro };
+  delete kp.sira;
+  assert.equal(ykCizB("ilk_ne_gordun", { ...k0, pro: kp }).find(x => x.ad === "P.ilkGor").a[3].vurgu, -1, "sira yok: kapak düzeni kapak");
+});
+
 test("vpux212 GX0: yedek kodda sabit kullanıcı metni yok ('Sohbet', '...'); sohbet mesajsızsa telefon ekranı yok, başlık yazılır; başlık karakter adından; kapak metinsizse boş kalır", () => {
   for (const b of ["", ...VP28_BICIM]) for (const d of ["", ...PRO_DUZEN]) {
     const kod = S.yedekKod(b, d);

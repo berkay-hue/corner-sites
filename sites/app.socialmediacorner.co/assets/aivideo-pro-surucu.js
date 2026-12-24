@@ -23,7 +23,9 @@
    silmede 404 başarı sayılır (iş zaten yok), keepalive sayfadan çıkışta. Sonuç nesnesi girdi_bicim ("oto"/biçim) ve kabuk_surum
    ("kp1?v=2" | null; Projeler yeniden çizim uyumu) taşır.
    vpux212 (?v=p24; B2.5): yedek sahne kodu biçime göre (yedekKod(bicim); biçim sahne verisinin pro.bicim alanı): burç ızgarası/burç rozeti,
-   ilk ne gördün algı resmi, mum dizisi; öteki biçimler bugünkü genel düzen (YEDEK_KOD). Sabit "Sohbet"/"..." metinleri kalktı. kp1 değişmez. */
+   ilk ne gördün algı resmi, mum dizisi; öteki biçimler bugünkü genel düzen (YEDEK_KOD). Sabit "Sohbet"/"..." metinleri kalktı. kp1 değişmez.
+   vpux212 inceleme (?v=p25): ad eşlemesi tam ad ya da bilinen ek (önek yanlış pozitifi yok), aynı burç ikinci kez hücre almaz, iki karakter
+   ayrık + balon başın üstünde, mum ve ilk ne gördün çizilemezse düşüş, sira yoksa kapak düzene göre. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -103,7 +105,9 @@
      burc_izgara: ızgara/kapak sahnesi P.burcIzgara (etiket burç adıysa kendi işaretinin hücresine), karakter/cevap sahnesi en çok iki karakter,
      üstte P.burc rozeti ve adı; ilk_ne_gordun: kapakta seçeneklerin motifleri P.ilkGor ile iç içe (id ya da etiket kp1 motif adı ya da
      İngilizcesi; hiçbiri eşleşmezse kus·yuz·agac), cevap sahnesinde o okumanın motifi vurgulu; test: seçenek sayısı kadar P.mum, altında
-     etiketi. Dalın çizemediği sahne (kp1 işlevi undefined, seçeneksiz mum sahnesi) genel düzene düşer. GX0: sabit "Sohbet" ve "..." yok;
+     etiketi. Dalın çizemediği sahne (kp1 işlevi undefined, seçeneksiz mum sahnesi) genel düzene düşer; ilk ne gördün'de resim
+     çizilemezse aynı dalda düz metin düzeni (rastgele karakter yok). Ad eşlemesi tam ad ya da ad + bilinen ek (-lar/-ler, -(s)ı/-(s)u,
+     -nın/-nun, EN -s): "Kocaman" Koç, "Yayıncı" Yay, "kusursuz" kuş sayılmaz; aynı burç adı ikinci kez gelirse hücre almaz. GX0: sabit "Sohbet" ve "..." yok;
      ekrandaki her yazı y.veri'den, yazı yoksa o öğe çizilmez. Yazı boyları ve elle verilen ölçüler 1080 genişliğe göredir ve y.w / 1080 ile
      ölçeklenir (kp1 önizleme ve temas karelerini küçük tuvalde çizer; eski kodda 64 px başlık 360 px karede üç kat iri çıkıyordu); yazı
      ailesi kabuğun y.font'u. Kod bütçesi: temas sayfasının toplam kodu 40 KB (SmcAvPro TOPLAM_MAX) ve yedek sahneler bunu paylaşır;
@@ -129,10 +133,10 @@
   ];
   const YK_BUL = [
     '  function bul(z, L) {',
-    '    var a = "çÇğĞıİöÖşŞüÜâÂîÎ", b = "ccggiioossuuaaii", o = "", i, j, h; z = String(z || "");',
+    '    var a = "çğıöşüâî", b = "cgiosuai", o = "", i, j, h; z = String(z || "").toLocaleLowerCase("tr");',
     '    for (i = 0; i < z.length; i++) { h = z.charAt(i); j = a.indexOf(h); o += j >= 0 ? b.charAt(j) : h; }',
-    '    o = o.toLowerCase().split(/[^a-z0-9]+/);',   // lint-izin: Türkçe harfler önce ASCII'ye eşlendi; ASCII anahtar (kp1 burç/motif adı)
-    '    for (i = 0; i < o.length; i++) for (j = 0; j < L.length; j++) if (o[i] && (o[i] === L[j] || (L[j].length > 2 && o[i].indexOf(L[j]) === 0))) return j;',
+    '    o = o.split(/[^a-z0-9]+/);',   // Türkçe harfler önce ASCII'ye eşlendi (tr küçük harf); ASCII anahtar = kp1 burç/motif adı
+    '    for (i = 0; i < o.length; i++) for (j = 0; j < L.length; j++) { h = o[i].slice(L[j].length); if (!o[i].indexOf(L[j]) && (!h || L[j][2] && /^(s|l[ae]r|s?[iu]|n[iu]n)$/.test(h))) return j; }',
     '    return -1;',
     '  }',
     '  function no(z, L, E) { var i = bul(z, L); return i < 0 ? bul(z, E.split(" ")) : i; }',
@@ -144,7 +148,7 @@
       { kosul: d => d === 'izgara' || d === 'secim' || d === 'kapak', tam: false, satir: YK_BUL.concat([YK_BE,
         '  if (d === "izgara" || d === "secim" || d === "kapak") {',
         '    var kal = [];',
-        '    for (i = 0; i < sc.length && i < 12; i++) { var e = sc[i].etiket || ""; j = no(e, P.burclar, BE); if (j >= 0 && !et[j]) et[j] = e; else kal.push(e); }',
+        '    for (i = 0; i < sc.length && i < 12; i++) { var e = sc[i].etiket || ""; j = no(e, P.burclar, BE); if (j < 0) kal.push(e); else if (!et[j]) et[j] = e; }',
         '    for (i = 0; i < 12; i++) if (!et[i]) et[i] = kal.shift() || "";',
         '    z = P.burcIzgara(c, {alan: {x: g.x, y: H(0.14), w: g.w, h: g.h * 0.84}, etiketler: et, ilerleme: A});',
         '    if (z) yazi(bas, H(0.05), 64);',
@@ -155,29 +159,29 @@
         '  var kr = p.karakterler || [];',
         '  n = Math.max(1, Math.min(2, kr.length));',
         '  for (i = 0; i < n; i++) {',
-        '    var ki = kr[i] || {}, x = y.w * (i + 1) / (n + 1), o = {t: t, konus: !i, ayna: i === 1, ifade: P.ifadeler.indexOf(ki.ifade) >= 0 ? ki.ifade : "mutlu"};',
-        '    var kk = P.karakter(c, ki.id, x, H(1), g.h * 0.5, o) || P.karakter(c, ((p.sira || 0) * 2 + i) % 16, x, H(1), g.h * 0.5, o), ad = ki.ad || "";',
+        '    var ki = kr[i] || {}, x = g.x + g.w * (n > 1 ? 0.24 + i * 0.52 : 0.5), hb = g.h * (n > 1 ? 0.42 : 0.5), o = {t: t, konus: !i, ayna: i === 1, ifade: P.ifadeler.indexOf(ki.ifade) >= 0 ? ki.ifade : "mutlu"};',
+        '    var kk = P.karakter(c, ki.id, x, H(1), hb, o) || P.karakter(c, ((p.sira || 0) * 2 + i) % 16, x, H(1), hb, o), ad = ki.ad || "";',
         '    for (var q = 0; q < sc.length; q++) if (ki.id && sc[q].karakter === ki.id) ad = sc[q].etiket || ad;',
         '    j = no(ad, P.burclar, BE);',
         '    if (j >= 0) P.burc(c, j, x, H(0.08), 150 * u, {zemin: true, t: t, ilerleme: A});',
-        '    yaz(ad, x, H(j >= 0 ? 0.16 : 0.1), 48, y.w / (n + 1));',
+        '    yaz(ad, x, H(j >= 0 ? 0.16 : 0.1), 48, g.w / n * 0.9);',
         '    if (!i) kb = kk;',
         '  }',
         '  var soz = al("balon") || al("cevap") || al("alt") || bas;',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
-        '  if (kb && soz) P.balon(c, soz, kb.agizX, kb.agizY, {ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
+        '  if (kb && soz) P.balon(c, soz, kb.basX, kb.basY - kb.r, {konum: "ust", ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
         '  else yazi(soz, H(0.3), 64);',
       ]) },
     ],
     ilk_ne_gordun: [
       { kosul: d => d !== 'kapanis', tam: true, satir: YK_BUL.concat([
-        '  var ME = "bird fish heart moon star eye tree house cat face", pr = [], kap = d === "kapak" || !p.sira;',
+        '  var ME = "bird fish heart moon star eye tree house cat face", pr = [], kap = typeof p.sira === "number" ? !p.sira : d === "kapak";',
         '  for (i = 0; i < sc.length && pr.length < 4; i++) { j = no(sc[i].id, P.motifler, ME); if (j < 0) j = no(sc[i].etiket, P.motifler, ME); if (j >= 0 && pr.indexOf(j) < 0) pr.push(j); }',
         '  if (!pr.length && kap) pr = [0, 9, 6].slice(0, Math.max(2, Math.min(3, sc.length)));',
         '  var R = kap ? g.w * 0.92 : g.w * 0.6;',
-        '  if (pr.length) P.ilkGor(c, pr, t, {alan: {x: (y.w - R) / 2, y: H(kap ? 0.22 : 0.18), w: R, h: R}, zemin: true, vurgu: kap ? -1 : 0, ilerleme: A});',
-        '  yazi(bas, H(0.06), kap ? 72 : 64);',
-        '  if (kap) { for (i = 0; i < sc.length; i++) if (sc[i].etiket) et.push(sc[i].etiket); yazi(et.join(" · "), H(0.88), 48); }',
-        '  else yazi(al("cevap") || alt, H(pr.length ? 0.64 : 0.4), 52);',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
+        '  if (pr.length) z = P.ilkGor(c, pr, t, {alan: {x: (y.w - R) / 2, y: H(kap ? 0.22 : 0.18), w: R, h: R}, zemin: true, vurgu: kap ? -1 : 0, ilerleme: A});',
+        '  yazi(bas, H(z ? 0.06 : 0.36), kap ? 72 : 64);',
+        '  if (kap) { for (i = 0; i < sc.length; i++) if (sc[i].etiket) et.push(sc[i].etiket); yazi(et.join(" · "), H(z ? 0.88 : 0.6), 48); }',
+        '  else yazi(al("cevap") || alt, H(z ? 0.64 : 0.6), 52);',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
       ]) },
     ],
     test: [
@@ -187,12 +191,9 @@
         '    var sr = n > 4 ? 2 : 1, su = Math.ceil(n / sr), cw = g.w / su, rh = g.h * 0.62 / sr, by = Math.min(cw * 1.4, rh * 0.72);',
         '    for (i = 0; i < n; i++) {',
         '      var mx = g.x + cw * (i % su + 0.5), my = H(0.2) + rh * (Math.floor(i / su) + 0.45);',
-        '      P.mum(c, mx, my, by, {t: t, tohum: i + 1, ilerleme: y.aralik(t, s * 0.05 * i, s * 0.05 * i + s * 0.4)});',
-        '      yaz(sc[i].etiket || String(i + 1), mx, my + by * 0.5 + 44 * u, 48, cw * 0.9);',
+        '      if (P.mum(c, mx, my, by, {t: t, tohum: i + 1, ilerleme: y.aralik(t, s * 0.05 * i, s * 0.05 * i + s * 0.4)})) { z = 1; yaz(sc[i].etiket || String(i + 1), mx, my + by * 0.5 + 44 * u, 48, cw * 0.9); }',
         '    }',
-        '    yazi(bas, H(0.05), 64);',
-        '    if (d !== "kapak") yazi(alt, H(0.9), 56);',
-        '    z = 1;',
+        '    if (z) { yazi(bas, H(0.05), 64); if (d !== "kapak") yazi(alt, H(0.9), 56); }',
         '  }',
       ] },
     ],
@@ -202,7 +203,7 @@
     sohbet: ['if (d === "sohbet") {',
       '  var ms = [], kn = ((p.karakterler || [])[0] || {}).ad;',
       '  for (i = 0; i < m.length && ms.length < 12; i++) { var r = m[i] && m[i].rol; if ((r === "gelen" || r === "giden") && m[i].metin) ms.push({yazi: m[i].metin, ben: r === "giden", zaman: 0.3 + ms.length * 0.9}); }',
-      '  if (!(ms.length && P.sohbet(c, ms, t, {baslik: kn || bas || undefined}))) { yazi(bas, H(0.36), 84); yazi(alt, H(0.6), 52); }',   // lint-izin: üretilen kodda kp1 seçenek adı, kullanıcı metni değil
+      '  if (!(ms.length && P.sohbet(c, ms, t, {baslik: kn || bas || undefined}))) { yazi(bas, H(0.36), 84); yazi(alt, H(0.6), 52); }',   // lint-izin: üretilen kodda alan adı, kullanıcı metni değil
       '}'],
     izgara: ['if (d === "izgara" || d === "secim") {',
       '  for (i = 0; i < sc.length && et.length < 16; i++) if (sc[i].etiket) et.push(sc[i].etiket);',
