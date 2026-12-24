@@ -214,7 +214,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f60" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f62" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     /* AX18 (A 12.1): silme + Geri al sözleşmesi (SmcAvTaslakYaz) projeler modülünden hemen önce yüklenir */
     assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), "taslak-yaz → projeler sırası");
@@ -241,7 +241,7 @@ test("smc-hesap.js: AI Video bölümü yalnız DOM API, ağ yok, filtreyle uyuml
   // sunucu boşken tek boş durum; sonuç sayısı AI eşleşmelerini de söyler
   /* AX18: son AI projesi silinince sunucu listesi de boşsa tek boş durum geri gelir */
   assert.ok(c.includes("if(sunucuBos){var avVar=avListe.length>0;$('#f-suzgec').hidden=!avVar;$('#gecmis-bos').hidden=avVar;if(!avVar)s.hidden=true}"));
-  assert.ok(c.includes("$('#sonuc-say').textContent=[sonSay,ek].filter(Boolean).join(' · ')"));
+  assert.ok(c.includes("sy=[sonSay,ek].filter(Boolean).join(' · ')") && c.includes("bulYaz(sy);"), "sayacı bulYaz yazar (igux3 inceleme 1)");
   assert.ok(kes(HESAP, "function gecmisCiz(").includes("say.textContent=sonSay;sunucuBos=bos;"));
   assert.ok(y.includes("sonSay='';"), "süzgeç değişince eski sayı taşınmaz");
   assert.ok(kes(HESAP, "function avModul(").includes("window.indexedDB"), "IndexedDB yoksa bölüm gizli");

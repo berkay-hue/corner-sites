@@ -30,7 +30,8 @@ function kes(src, bas) {
   }
   throw new Error("kapanmadı: " + bas);
 }
-const metinAl = (H, sinif) => { const m = H.match(new RegExp(`<p class="ince ${sinif}">(?:<span>)?([^<]+)`)); assert.ok(m, sinif); return m[1]; };
+/* igux3: Stüdyo saklama cümlesi süzgeç satırında (p.saklama#gc-saklama, #sonuc-say'ın yanında) */
+const metinAl = (H, sinif) => { const m = H.match(new RegExp(`<p class="${sinif}" id="gc-saklama">([^<]+)`)); assert.ok(m, sinif); return m[1]; };
 /* igux1: AI Video saklama cümlesi kit bilgi kutusunda (div.ck-uyari.avp-not > .ck-uyari__govde > p.ck-uyari__metin) */
 const avNotAl = (H) => { const m = H.match(/<div class="ck-uyari avp-not" id="avp-not"><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="avp-dolu" hidden><\/p><p class="ck-uyari__metin">([^<]+)<\/p><\/div><\/div>/); assert.ok(m, "avp-not kutusu"); return m[1]; };
 
@@ -41,19 +42,20 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(av && av.length > 20);
     assert.equal(avNotAl(H), av, "Geçmiş › AI Video projeleri = aivideo-taslak-liste.js M." + d + ".sakla");
     const st = metinAl(H, "saklama");
-    assert.match(st, d === "tr" ? /^Stüdyo taslakları 3 gün saklanır/ : /^Studio drafts are kept for 3 days/, "3 günlük kural hangi bölüme ait olduğunu söyler");
-    /* AI Video bölümünde 3 gün / sunucu ifadesi yok; 3 gün yalnız sayfa başı (.saklama) ve Stüdyo boş durumunda */
+    assert.equal(st, d === "tr" ? "Stüdyo taslakları 3 gün saklanır." : "Studio drafts are kept for 3 days.", "3 günlük kural Stüdyo taslaklarına ait (igux3: süzgecin altındaki sonuç satırında kısa cümle; AI projeleri kapsamaz)");
+    /* AI Video bölümünde 3 gün / sunucu ifadesi yok; 3 gün yalnız süzgeç satırı (.saklama), "taslak yok + AI var" notu ve Stüdyo boş durumunda */
     const bolum = H.slice(H.indexOf('<section class="av-projeler"'), H.indexOf('id="kayitlar"'));
     assert.ok(!/3 gün|3 days|sunucu|server/.test(bolum), "AI Video bölümü çelişkili saklama metni içermez");
     const uc = (H.match(/3 gün|3 days/g) || []).length;
-    assert.equal(uc, 2, "3 gün: .saklama + Stüdyo boş durumu");
+    assert.equal(uc, 3, "3 gün: .saklama + #taslak-yok notu + Stüdyo boş durumu");
     assert.ok(H.slice(H.indexOf('id="gecmis-bos"')).match(d === "tr" ? /Stüdyo’da ürettiğin her taslak[^<]*3 gün/ : /in Studio[^<]*3 days/));
   });
 }
-test("AV 14 saklama: avCiz Stüdyo saklama notuna dokunmaz (süzgeç değişiminde düzen kayması yok; yalnız gecmisCiz yönetir)", () => {
-  assert.ok(!/saklama/.test(kes(HESAP, "function avCiz(")), "avCiz .saklama'yı gizlemez/açmaz");
-  assert.equal((HESAP.match(/\$\('\.saklama'\)/g) || []).length, 1, ".saklama yalnız gecmisCiz'de (sunucu boşken) gizlenir");
-  assert.ok(HESAP.includes("$('.saklama').hidden=bos;"));
+test("AV 14 saklama (igux3): Stüdyo saklama cümlesini yalnız avCiz yönetir — AI Video süzgecinde gizli, öteki her durumda görünür (satır yüksekliği ayrılı)", () => {
+  assert.ok(kes(HESAP, "function avCiz(").includes("$('.saklama').hidden=yalniz;"));
+  assert.equal((HESAP.match(/\$\('\.saklama'\)/g) || []).length, 1, ".saklama tek yerde yönetilir");
+  assert.ok(!HESAP.includes("$('.saklama').hidden=bos;"), "sunucu boşken artık gizlenmez");
+  assert.match(CSS, /\.st-icerik \.sonuc-satir\{[^}]*min-height:var\(--ck-lh-13\)/, "saklama gizliyken de sonuç satırı yüksekliği ayrılı");
 });
 
 /* ---------- 2) satır tıklaması: avCiz sahte DOM'da ---------- */
@@ -73,7 +75,7 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
   const $ = (s) => S[s];
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
-    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir(")].join("\n");
+    kes(HESAP, "function avSayi("), kes(HESAP, "function avTarih("), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
     "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n" + kaynak + "\navCiz();");
   const window = { SmcAvProjeler: { liste() {} }, indexedDB: {} };
@@ -110,10 +112,10 @@ for (const dil of ["tr", "en"]) {
       assert.ok(!/btn-ana|data-birincil/.test(ac.className + JSON.stringify(ac.attrs)));
       const sr = li.children[0]; assert.equal(sr.className, "avp-serit"); assert.equal(sr.getAttribute("aria-hidden"), "true");
     });
-    assert.equal(S[".saklama"].hidden, false, "AI Video süzgecinde Stüdyo saklama notu yerinde kalır (şerit kaymaz)");
+    assert.equal(S[".saklama"].hidden, true, "igux3: AI Video süzgecinde Stüdyo saklama cümlesi görünmez (yalnız bölümün kendi saklama kutusu)");
   });
 }
-test("AV 14 satır: Tümü süzgecinde Stüdyo saklama notuna avCiz dokunmaz (gecmisCiz yönetir)", () => {
+test("AV 14 satır: Tümü süzgecinde Stüdyo saklama cümlesi görünür (igux3)", () => {
   const S = calistir({ plat: "hepsi", liste: LISTE });
   assert.equal(S[".saklama"].hidden, false);
   assert.equal(S["#avp-liste"].children.length, 2);
@@ -164,6 +166,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f41"') && H.includes('/assets/smc-hesap.js?v=f60" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f43"') && H.includes('/assets/smc-hesap.js?v=f62" defer'));
   });
 }

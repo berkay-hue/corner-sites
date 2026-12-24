@@ -30,10 +30,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f41">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f43">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f60" defer></script>
+<script src="/assets/smc-hesap.js?v=f62" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -71,12 +71,11 @@
       <div class="ekran-bas">
         <h1 id="h-gecmis" tabindex="-1">Content history</h1>
         <p class="giris-p">The drafts you created with your account. Search, copy, delete what you don’t need.</p>
-        <p class="ince saklama"><span>Studio drafts are kept for 3 days, then deleted.</span></p>
       </div>
-      <form data-sk-noform class="sheet suzgec" id="f-suzgec" role="search" aria-label="Filter drafts" novalidate>
+      <form data-sk-noform class="sheet suzgec" id="f-suzgec" role="search" aria-label="Filter content" novalidate>
         <div class="alan-k">
-          <label class="etiket" for="ara">Search drafts</label>
-          <input class="kutu" id="ara" type="search" autocomplete="off" placeholder="Topic or text" maxlength="100">
+          <label class="etiket" for="ara">Search content</label>
+          <input class="kutu" id="ara" type="search" autocomplete="off" placeholder="Title or text" maxlength="100">
         </div>
         <fieldset class="secim-grup">
           <legend>Platform</legend>
@@ -90,8 +89,11 @@
             <span class="secim"><input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label></span>
           </div>
         </fieldset>
-        <p class="sonuc-say" id="sonuc-say" role="status"></p>
       </form>
+      <div class="sonuc-satir">
+        <p class="sonuc-say" id="sonuc-say" role="status"></p>
+        <p class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</p>
+      </div>
       <section class="av-projeler" id="av-projeler" aria-labelledby="h-avp" hidden>
         <div class="avp-bas">
           <h2 id="h-avp" aria-describedby="avp-sayac">AI Video projects <span class="ck-rozet avp-sayac" id="avp-sayac" aria-hidden="true" hidden></span></h2>
@@ -105,17 +107,18 @@
         </div>
       </section>
       <div class="kayitlar" id="kayitlar" aria-busy="true"><p class="ck-gizli" id="kayitlar-durum" role="status">Loading…</p><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40 kayit-iskelet__rozet"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--metin kayit-iskelet__ac"></span><span class="ck-iskelet ck-iskelet--satir kayit-iskelet__eylem"></span></div></div>
-      <div class="bos" id="bulunamadi" hidden>
-        <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-        <h2>No drafts match your search</h2>
-        <p>Try another word or clear the filters.</p>
-        <button type="button" class="btn btn-cizgi" id="temizle">Clear filters</button>
+      <p class="ince taslak-yok" id="taslak-yok" hidden>No Studio drafts in the last 3 days. <a href="/en/">Open Studio</a></p>
+      <div class="ck-durum gc-bos" id="bulunamadi" hidden>
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <h2 class="ck-durum__baslik" id="bul-b">No drafts match your search</h2>
+        <p class="ck-durum__metin" id="bul-m">Try another word or clear the filters.</p>
+        <div class="ck-durum__eylem"><button type="button" class="btn btn-cizgi" id="temizle">Clear filters</button></div>
       </div>
-      <div class="bos" id="gecmis-bos" hidden>
-        <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        <h2>No drafts yet</h2>
-        <p>Every draft you create in Studio while logged in is saved here for 3 days.</p>
-        <a class="btn btn-ana" href="/en/">Open Studio</a>
+      <div class="ck-durum gc-bos" id="gecmis-bos" hidden>
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <h2 class="ck-durum__baslik">No drafts yet</h2>
+        <p class="ck-durum__metin">Every draft you create in Studio while logged in is saved here for 3 days.</p>
+        <div class="ck-durum__eylem"><a class="btn btn-ana" href="/en/">Open Studio</a></div>
       </div>
       <div class="daha" id="daha">
         <button type="button" class="btn btn-cizgi" id="daha-btn">Show older drafts</button>

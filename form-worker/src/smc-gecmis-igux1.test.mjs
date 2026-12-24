@@ -68,7 +68,7 @@ function avCalistir({ dil = "tr", plat = "hepsi", liste, ray = { hidden: false }
   const $ = (s) => S[s];
   const window = { SmcAvProjeler: Object.assign({ liste() {}, silinebilir: () => silinebilir }, M), indexedDB: {}, SmcAvTaslakYaz: TY, ck: silinebilir ? { toast() { return {}; } } : undefined };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir") + "\navCiz();return {avYeniYaz:avYeniYaz};");
+    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz") + "\navCiz();return {avYeniYaz:avYeniYaz};");
   const r = f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   if (api) Object.assign(api, r);
   return S;
@@ -342,16 +342,16 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux2 artırdı): smc-hesap.js f60 (33 sayfa), smc-hesap.css f41 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux3 artırdı): smc-hesap.js f62 (33 sayfa), smc-hesap.css f43 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f5[4-9]"|smc-hesap\.css\?v=f(3[5-9]|40)"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f60" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f41"/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[01])"|smc-hesap\.css\?v=f(3[5-9]|4[012])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f62" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f43"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
