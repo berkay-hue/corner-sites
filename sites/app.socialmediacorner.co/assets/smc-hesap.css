@@ -43,6 +43,24 @@ body[data-sayfa="genel"] .gb-kart[aria-labelledby="gb-h-taslak"]{container:gb-ta
   body[data-sayfa="genel"] #gb-taslak .gb-konu{flex-basis:100%}
   body[data-sayfa="genel"] #gb-taslak .gb-alt{flex-wrap:nowrap;min-height:var(--s5);white-space:nowrap}
 }
+/* gbux2 (24.12): Sıradaki adım şeridi (#gb-adim, smc-hesap.js gbAdimCiz) — başlığın altında tek kit ck-uyari--uyari; geniş ekranda ikon, başlık
+   ve tek birincil aynı satırda, dar ekranda (≤ 560 px) eylem kendi satırında, metinle aynı hizada ve tam genişlikte (44 px hedef). Şerit yokken
+   kap boştur, yer kaplamaz; son açılışta şerit vardıysa (smc-gb-n → gb-iskelet.js → html[data-gb-adim]) boş kap tek satırlık şerit boyunda
+   yer ayırır (düğme --kontrol + iç boşluk + kenar; dar ekranda + başlık satırı ve aralık). gbux2 inceleme: ipucu "2" konu satırlı şerit
+   (Bugün silinecek) — başlık + konu iki satırı (2 × --s5 + --s0) düğmeden uzunsa onu, dar ekranda bir satır daha */
+body[data-sayfa="genel"] #gb-adim>.ck-uyari{flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+body[data-sayfa="genel"] #gb-adim>.ck-uyari>.ck-ikon{flex:none;margin-top:0}
+body[data-sayfa="genel"] #gb-adim .ck-uyari__govde{flex:1 1 12rem;gap:var(--s0)}
+body[data-sayfa="genel"] #gb-adim .ck-uyari__metin{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink2)}
+body[data-sayfa="genel"] #gb-adim .ck-uyari__eylem{flex:none;margin-top:0}
+html[data-gb-adim="1"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(var(--kontrol) + 2 * var(--ck-s12) + 2px)}
+html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(max(var(--kontrol), 2 * var(--s5) + var(--s0)) + 2 * var(--ck-s12) + 2px)}
+@media (max-width:560px){
+  body[data-sayfa="genel"] #gb-adim .ck-uyari__eylem{flex:1 1 100%;margin-inline-start:calc(var(--ikon-m) + var(--s3))}
+  body[data-sayfa="genel"] #gb-adim .ck-uyari__eylem>.btn{flex:1 1 auto}
+  html[data-gb-adim="1"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(var(--kontrol) + 2 * var(--ck-s12) + 2px + var(--s2) + var(--s5))}
+  html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(var(--kontrol) + 2 * var(--ck-s12) + 2px + var(--s2) + 2 * var(--s5) + var(--s0))}
+}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}
