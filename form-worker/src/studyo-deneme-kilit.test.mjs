@@ -95,17 +95,17 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f5",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
-    "editor.css": "f27", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f42",
+    "editor.css": "f27", "editor-cizelge.js": "f7", "editor-oynat.js": "f5", "editor.js": "f43",
     /* E6b: görsel zaman çizelgesi (editor-cizelge sonrası, editor.js öncesi; yalnız Editör sayfalarında) */
-    "editor-iz.js": "f1",
+    "editor-iz.js": "f2",
     /* E1b: Editör MP4 dışa aktarma (mux + video-kodla ortak; editor-disa yalnız Editör sayfalarında) */
     "editor-disa.js": "f8",
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
-    "editor-ses.js": "f2",
+    "editor-ses.js": "f3",
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */
     "editor-sinyal.js": "f1", "editor-ai.js": "f1", "editor-ai-panel.js": "f8", "editor-ai-panel.css": "f5",
     /* E6a: elle kurgu (araç çubuğu, bırakma alanı, çoklu seçim) kuralları; editor.css dokunulmaz */
-    "editor-e6.css": "f7",
+    "editor-e6.css": "f8",
     /* E10 (UX adım 10): güvenli kayıt — otomatik kayıt, ⌘S, Kaydet ve çık, 409 kopya (yalnız Editör sayfalarında, editor.js öncesi) */
     "editor-kayit.js": "f2",
     /* E9 + E8 (UX adım 9): proje listesi 2.0 + Yeni video penceresi (yalnız Editör sayfalarında, editor.js öncesi) */

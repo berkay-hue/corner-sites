@@ -1,4 +1,4 @@
-/* editor-e6.css?v=f7 (UX adım 6 / YOL E6: önizleme kullanılabilir yüksekliğe göre, ayarlar önizlemenin yanında, yüzen silme/bölme notları sayacın sağında (akışta uyarı varken akışta), mıknatıs araç çubuğunda — dosya sonu) — önceki f5: puan turu 2: geniş düzende ≥1100 px önizleme en çok 50vh, denetçi ilk ekranda görünür — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
+/* editor-e6.css?v=f8 (UX adım 7 / YOL E7: denetçi açılır listeleri, ≤320 px alanlar, Seslendirme ayracı, metin şeridi, güvenli alan kılavuzu — dosya sonu) — önceki f7 (UX adım 6 / YOL E6: önizleme kullanılabilir yüksekliğe göre, ayarlar önizlemenin yanında, yüzen silme/bölme notları sayacın sağında (akışta uyarı varken akışta), mıknatıs araç çubuğunda — dosya sonu) — önceki f5: puan turu 2: geniş düzende ≥1100 px önizleme en çok 50vh, denetçi ilk ekranda görünür — SMC Editör E6a elle kurgu: araç çubuğu (Geri al / Yinele / Böl / Sil), klip sayacı ve ekleme anı uyarıları,
    silme sonrası "Geri al" satırı, boş proje bırakma alanı, sayfa düzeyi bırakma kaplaması, yükleme yer tutucuları,
    kütüphane seçicisinde çoklu seçim. E6b: görsel zaman çizelgesi (.iz: cetvel, süreyle orantılı bloklar, kırpma tutamakları,
    oynatma başı, sıralama hayaleti, yakınlaştırma) + seçili klip paneli "Kesin değer". E8: AI ile düzelt bölme notu (.ed6-bol-not) + düzen (.ed8: ≥1100 px iki sütun — solda önizleme ve çizelge, sağda yapışkan denetçi
@@ -271,4 +271,46 @@
 .ed6-miknatis[hidden]{display:none}
 @media (pointer:coarse),(max-width:560px){
   .ed6-miknatis{display:none}
+}
+/* ---- YOL E7 (UX adım 7): denetçi sekmeleri (Metin · Ses · Altyazı · Logo; Klip'teki geçiş) ----
+   1) Açılır listeler (editor-ses f3; kit 1.3.1 .ck-acilir + data-ck-acilir-liste): tetikleyici alan görünümünde (değer solda, ok sağda,
+      16 px yazı), içerik genişliğinde en çok 320 px; panel tetikleyici genişliğinde ve position:fixed (yapışkan denetçinin overflow:auto
+      kabı kesmesin; yer ve yön JS'te, CSS değişkeniyle), uzun ses listesi kendi içinde kayar; seçili öğe ✓ + kalın (aria-pressed),
+      amber yok. Ok ve ✓ CSS çizgisi (currentColor: zorunlu renklerde de görünür).
+   2) Denetçi alanları en çok 320 px (metin kutusu, sürgüler, metin alanları, segmentler). Seslendirme ayracı legend'in üstünde: legend
+      akışa alınır (float: fieldset kenarı legend'i ortadan kesiyordu, ayraç yazıyla hizasızdı).
+   3) Metin şeridi (editor-iz f2): kliplerin altında ince, salt görünür (işaretçi olayı yok), çakışan metinler en çok 3 alt satırda.
+   4) Güvenli alan kılavuzu (editor.js f43): tuvalin kutusunda, kesikli çerçeve + yarı saydam dış perde; giriş solması yalnız hareket
+      azaltılmamışsa; zorunlu renklerde perde yok, çerçeve CanvasText. */
+.ed-e2-acilir{display:flex;inline-size:100%;max-inline-size:320px;min-width:0}
+.ed-e2-acilir-b{justify-content:space-between;inline-size:100%;min-width:0;padding:0 var(--s2b);border-color:var(--edge);border-radius:var(--r-girdi);background:var(--surface);font:var(--t-16);text-align:start}
+.ed-e2-acilir-m{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-e2-acilir-ok{flex:none;inline-size:.5rem;block-size:.5rem;margin-block-start:calc(0px - var(--s1));border-inline-end:2px solid currentColor;border-block-end:2px solid currentColor;transform:rotate(45deg)}
+.ed-e2-acilir-b[aria-expanded="true"] .ed-e2-acilir-ok{margin-block-start:var(--s1);transform:rotate(225deg)}
+.ed-e2-acilir-p{position:fixed;top:var(--ed-ap-y,auto);inset-inline-start:var(--ed-ap-x,auto);inset-inline-end:auto;inline-size:var(--ed-ap-w,auto);min-width:min(240px,calc(100vw - 16px));max-block-size:min(20rem,var(--ed-ap-max,50vh));overflow-y:auto;overscroll-behavior:contain}
+.ed-e2-acilir-p--ust{top:auto;bottom:var(--ed-ap-y,auto);transform-origin:bottom left}
+.ed-e2-acilir-g{margin:0;padding:var(--s1) var(--s3);font:var(--t-12-k);color:var(--ink2)}
+.ed-e2-acilir-oge[aria-pressed="true"]{font-weight:var(--w-600)}
+.ed-e2-isaret{flex:none;inline-size:.375rem;block-size:.625rem;margin-inline:var(--s0) var(--s1);border-inline-end:2px solid currentColor;border-block-end:2px solid currentColor;transform:rotate(45deg);visibility:hidden}
+.ed-e2-acilir-oge[aria-pressed="true"]>.ed-e2-isaret{visibility:visible}
+.ed8-panel :is(.ed-metin-alan,.ed-aralik,.ed-e2-alan,.ed-seg,.ed-e2-seg),.ed8-panel textarea{max-inline-size:320px}
+.ed8-panel .ed-e2-bas:not(.sr){float:inline-start;inline-size:100%}
+.ed8-tut>.ed-e2-grup+.ed-e2-grup{border-radius:0}
+.iz-metin{position:relative;block-size:calc(var(--iz-ms,1) * 1.25rem + var(--s1));border-block-start:1px solid var(--line);pointer-events:none}
+.iz-metin[hidden]{display:none}
+.iz-metin-b{position:absolute;left:var(--iz-x);width:var(--iz-bw);top:calc(var(--s1) + var(--iz-sira,0) * 1.25rem);padding-inline:var(--s1);border:1px solid var(--cizgi-guclu);border-radius:var(--r-s);background:var(--surface);color:var(--ink2);font:var(--t-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-guvenli{position:absolute;left:var(--ed-gx,0);top:var(--ed-gy,0);inline-size:var(--ed-gw,0);block-size:var(--ed-gh,0);overflow:hidden;pointer-events:none;z-index:var(--ck-z-ust)}
+.ed-guvenli[hidden]{display:none}
+.ed-guvenli-ic{position:absolute;inset:14% 6% 20%;border:2px dashed var(--renk-beyaz-90);border-radius:var(--r-s);box-shadow:0 0 0 100vmax var(--renk-perde-45)}
+.ed-guvenli-m{position:absolute;inset-block-start:var(--s1);inset-inline-start:var(--s1);padding:0 var(--s1);border-radius:var(--r-s);background:var(--renk-perde-72);color:var(--renk-beyaz);font:var(--t-12-k)}
+@media (prefers-reduced-motion:no-preference){
+  .ed-e2-acilir-ok{transition:transform var(--sure-hizli) var(--egri)}
+  .ed-guvenli:not([hidden]){animation:ed-guvenli-gir var(--sure-hizli) var(--egri)}
+}
+@keyframes ed-guvenli-gir{from{opacity:0}}
+@media (forced-colors:active){
+  .ed-e2-acilir-b{border-color:CanvasText}
+  .iz-metin-b{border-color:CanvasText}
+  .ed-guvenli-ic{border-color:CanvasText;box-shadow:none}
+  .ed-guvenli-m{border:1px solid CanvasText;background:Canvas;color:CanvasText}
 }

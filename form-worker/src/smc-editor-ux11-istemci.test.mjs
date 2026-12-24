@@ -414,10 +414,10 @@ test('TR/EN: E11 metinleri iki dilde, yer tutucular eşit; EN Türkçe harfsiz, 
 });
 
 test('?v: editor.js f41, editor.css f27 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f42 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f43 '));
   assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
   for (const [dil, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/editor.js?v=f42" defer').length - 1, 1, dil);
+    assert.equal(h.split('/assets/editor.js?v=f43" defer').length - 1, 1, dil);
     assert.equal(h.split('/assets/editor.css?v=f27"').length - 1, 1, dil);
     assert.ok(!h.includes('editor.js?v=f40') && !h.includes('editor.css?v=f26'), dil + ' eski ?v');
   }

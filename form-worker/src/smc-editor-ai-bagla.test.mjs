@@ -41,7 +41,7 @@ function islev(src, ad) {
 // ───────────────────────── sayfalar: betik sırası + ?v ─────────────────────────
 
 const SIRA = ['editor-cizelge.js', 'editor-iz.js', 'editor-oynat.js', 'editor-disa.js', 'editor-disa-pencere.js', 'editor-ses.js', 'editor-sinyal.js', 'editor-ai.js', 'editor-ai-panel.js', 'editor-kayit.js', 'editor-liste.js', 'editor.js'];
-const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f8', 'editor.js': 'f42', 'editor-ses.js': 'f2', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f1', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2', 'editor-liste.js': 'f3' };
+const V = { 'editor-sinyal.js': 'f1', 'editor-ai.js': 'f1', 'editor-ai-panel.js': 'f8', 'editor.js': 'f43', 'editor-ses.js': 'f3', 'editor-cizelge.js': 'f7', 'editor-iz.js': 'f2', 'editor-disa-pencere.js': 'f13', 'editor-kayit.js': 'f2', 'editor-liste.js': 'f3' };
 
 for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
   test(`${sayfa}: AI betikleri doğru sırada, defer, ?v doğru; editor-ai-panel.css?v=f5 editor.css'ten sonra; satır içi betik yok`, () => {
@@ -54,7 +54,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
     for (const a of betik.filter((x) => /src="\/assets\/editor/.test(x))) assert.ok(/\bdefer\b/.test(a), 'defer: ' + a);
     for (const a of betik) assert.ok(/\bsrc="/.test(a), 'satır içi betik yok');
     // smc-hesap.js: ?v f32, tek kez, editör betiklerinden sonra (defer sırası korunur)
-    const hesap = h.indexOf('/assets/smc-hesap.js?v=f39'), edi = h.indexOf('/assets/editor.js?v=f42');
+    const hesap = h.indexOf('/assets/smc-hesap.js?v=f39'), edi = h.indexOf('/assets/editor.js?v=f43');
     assert.ok(edi > 0 && hesap > edi, 'smc-hesap f32 editor.js ardından');
     assert.equal(h.split('/assets/smc-hesap.js').length - 1, 1);
     // CSS: editor.css f16 sonra editor-ai-panel.css f4 (her biri bir kez)
@@ -67,7 +67,7 @@ for (const [sayfa, dil] of [['editor.html', 'tr'], ['en/editor.html', 'en']]) {
 }
 
 test('modül başlıkları sayfadaki ?v ile aynı (editor.js f15, editor-ai-panel.js f7, öteki AI modülleri f1)', () => {
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f42'));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f43'));
   for (const f of ['editor-sinyal.js', 'editor-ai.js']) assert.ok(oku('assets/' + f).startsWith('/* ' + f + '?v=f1'), f);
   assert.ok(oku('assets/editor-ai-panel.js').startsWith('/* editor-ai-panel.js?v=f8'), 'editor-ai-panel.js');
   assert.ok(oku('assets/editor-ai-panel.css').startsWith('/* editor-ai-panel.css?v=f5'));
