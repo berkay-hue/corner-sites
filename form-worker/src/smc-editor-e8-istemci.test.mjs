@@ -104,7 +104,7 @@ test('E8 düzen yalnız taşır: id değişmez, düğümler yeniden yaratılmaz,
 
 test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Seslendir aynı satır; altyazı kaynağı radio grubu', () => {
   for (const ad of ['muzik', 'ses', 'altyazi', 'logo']) assert.ok(SES.includes("setAttribute('data-ed8','" + ad + "')"), ad);
-  assert.match(SES, /^\/\* editor-ses\.js\?v=f2 /);
+  assert.match(SES, /^\/\* editor-ses\.js\?v=f4 /);
   assert.ok(SES.includes("mSat=el('div','ed-e2-sira')") && SES.includes('mSat.appendChild(dA)'), 'müzik seçimi + düzey');
   assert.ok(SES.includes("var sSat=el('div','ed-e2-sira')") && SES.includes('sSat.appendChild(sat)'), 'ses + Seslendir');
   assert.ok(SES.includes("{id:'ed-e2-kip',role:'radiogroup','aria-labelledby':'ed-e2-kip-b','aria-describedby':'ed-e2-kip-i'}"), 'radiogroup');
@@ -116,7 +116,7 @@ test('E8 editor-ses: dört grup data-ed8; müzik seçimi + düzey ve ses + Sesle
 test('E8 CSS: editor.css değişmez; iki sütun, yapışkan denetçi, 320 px seçim, 3 satır metin, azaltılmış hareket, zorunlu renkler', () => {
   assert.ok(CSS.startsWith('/* editor.css?v=f27'), 'editor.css aynı');
   assert.ok(!/ed8-/.test(CSS));
-  assert.ok(CSS6.startsWith('/* editor-e6.css?v=f7'));
+  assert.ok(CSS6.startsWith('/* editor-e6.css?v=f9'));
   assert.ok(CSS6.includes('.ed8-alan.ed8-genis{grid-template-columns:minmax(0,1fr) minmax(22rem,26rem)}'));
   assert.ok(CSS6.includes('.ed8-genis .ed8-denetci{position:sticky;top:calc(var(--st-ust) + var(--s2))'));
   assert.ok(/max-block-size:calc\(100vh[^;]*;max-block-size:calc\(100dvh/.test(CSS6), 'dvh + vh yedeği');
@@ -126,7 +126,9 @@ test('E8 CSS: editor.css değişmez; iki sütun, yapışkan denetçi, 320 px se�
   assert.ok(CSS6.includes('.ed8-alan textarea{min-block-size:calc(3lh + var(--s2));field-sizing:content'));
   const rm = CSS6.slice(CSS6.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
   assert.ok(rm.includes('.ed8-ok{transition:none}'));
-  const fc = CSS6.slice(CSS6.lastIndexOf('@media (forced-colors:active)'));
+  // UX adım 7: E7 bölümü kendi forced-colors bloğunu dosya sonuna ekledi; E8 bloğu E8 bölümü içinde aranır
+  const e8 = CSS6.slice(CSS6.indexOf('/* ---- E8 düzen'), CSS6.indexOf('/* ---- YOL E6 (UX adım 6)'));
+  const fc = e8.slice(e8.lastIndexOf('@media (forced-colors:active)'));
   assert.ok(fc.includes('.ed8-sekme[aria-selected="true"]') && fc.includes('.ed8-akordeon[aria-expanded="true"]'));
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(CSS6.slice(CSS6.indexOf('/* ---- E8 düzen'))), 'yalnız token');
 });
@@ -136,7 +138,7 @@ test('E8 HTML: JS yüklenmezse sayfa başı ve MP4 düğmesi yerinde (düzen JS 
     const H = oku(p);
     assert.match(H, /<div class="ed-bas-eylem">\s*<button[^>]*id="ed-disa"/, p);
     assert.ok(!/ed8-|role="tablist"/.test(H), p + ': düzen HTML’de değil');
-    assert.ok(H.includes('/assets/editor-ses.js?v=f2" defer') && H.includes('/assets/editor.js?v=f42" defer') && H.includes('/assets/editor-e6.css?v=f7"'), p);
+    assert.ok(H.includes('/assets/editor-ses.js?v=f4" defer') && H.includes('/assets/editor.js?v=f44" defer') && H.includes('/assets/editor-e6.css?v=f9"'), p);
   }
 });
 

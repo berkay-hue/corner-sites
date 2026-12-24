@@ -1,4 +1,4 @@
-/* editor.js?v=f42 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f44 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -76,6 +76,13 @@
      düşmez); yanıt beklenirken görünmez yer tutucu (data-bekle, geç yanıtta pencere altlığı kaymaz); okunamazsa yalnız "Kuyrukta
      gör"; Yayınla açıklaması yalnız metin kısmı (#ed-sonuc-kanal-m); 25 MB üstünde boyut uyarıyla aynı sayı (mbYaz); önizleme
      etiketi proje adıyla.
+   f43 (UX adım 7 / YOL E7, I25–I28, O9): metin öğeleri çizelgede salt görünür ince şeritte (editor-iz f2, ciz({metinler}); sürükleme yok,
+     JSON ve sunucu aynı); Metin sekmesinde Konum seçilirken (odak ya da fare segmentte; dokunmada 2,5 sn) 9:16 projede önizlemede güvenli
+     alan kılavuzu (.ed-guvenli, aria-hidden; tuvalin kutusuna oturur, konumu CSS değişkeniyle; açıklaması segmentin aria-describedby'si);
+     metin kutusunun "Metin" etiketi kart başlığı "Metin 1" ile çift olduğu için yalnız ekran okuyucuya. Denetçi select'leri editor-ses f3.
+   f44 (E7 inceleme): kılavuz yalnız kesikli çerçeve (perde yok), sağ pay geniş, açıklama dürüst ("dışına taşarsa … altında kalabilir");
+     odakla açılma yalnız klavyede (:focus-visible), fare çıkınca ve dokunmada 2,5 sn sonra her durumda kapanır; metin listesi yeniden
+     çizilince kılavuz kapanır (Safari/Firefox'ta silinen öğe focusout vermez). Denetçi açılır listeleri editor-ses f4.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -228,6 +235,8 @@ var M={tr:{
   metin_oge:'Metin {n}',
   metin_alan:'Metin',
   metin_konum:'Konum',
+  guvenli_alan:'Güvenli alan',
+  konum_kilavuz:'Seçerken önizlemede güvenli alan çerçevesi çıkar. Metnin çerçevenin dışına taşarsa Reels, TikTok ve Shorts’ta düğmelerin altında kalabilir.',
   ust:'Üst',
   orta:'Orta',
   alt:'Alt',
@@ -439,6 +448,8 @@ var M={tr:{
   metin_oge:'Text {n}',
   metin_alan:'Text',
   metin_konum:'Position',
+  guvenli_alan:'Safe area',
+  konum_kilavuz:'While you choose, the preview shows the safe area frame. If your text goes outside it, Reels, TikTok and Shorts buttons may cover it.',
   ust:'Top',
   orta:'Middle',
   alt:'Bottom',
@@ -1748,6 +1759,9 @@ function basla(a){
       var tNot=el('p','ed-tuval-not',null,{role:'status'});tNot.hidden=true;
       var medya=el('div','ed-medya',null,{'aria-hidden':'true'});
       tk.appendChild(tuval);tk.appendChild(tNot);
+      /* f43 (UX adım 7): 9:16 güvenli alan kılavuzu — yalnız metin konumu seçilirken görünür (kilavuz); tuvalin kutusuna oturur */
+      var kil=el('div','ed-guvenli',null,{'aria-hidden':'true'});kil.hidden=true;
+      var kilIc=el('div','ed-guvenli-ic');kilIc.appendChild(el('span','ed-guvenli-m',T('guvenli_alan')));kil.appendChild(kilIc);tk.appendChild(kil);
       /* f32 (Berkay 22.12): boş projede siyah önizleme alanının kendisi yükleme alanı. Tuval yerinde kalır (oran kutuyu boyutlandırmaya
          devam eder), alan onun üstüne aynı hücreye yığılır. Alanın boş yerine tıklama dosya seçiciyi açar; düğmeler kendi işini yapar
          (çift açılma yok); alan sekme durağı değil, düğmeler odaklanır. Bırakma sayfa düzeyinde (sona ekler); sürüklerken bu alan vurgulanır. */
@@ -1837,6 +1851,7 @@ function basla(a){
       var mEkleB=dugme('btn btn-cizgi btn-kucuk',T('metin_ekle'),{id:'ed-metin-ekle','aria-describedby':'ed-metin-ipucu'});
       mkBas.appendChild(mEkleB);mk.appendChild(mkBas);
       mk.appendChild(el('p','ince ed-ipucu',T('metin_ipucu'),{id:'ed-metin-ipucu'}));
+      mk.appendChild(el('p','sr',T('konum_kilavuz'),{id:'ed-metin-kilavuz-i'}));
       var mUl=el('ul','ed-metin-liste');var mBos=el('p','ince ed-bos',T('metin_bos'));
       mk.appendChild(mUl);mk.appendChild(mBos);bol.appendChild(mk);
       // E2 ses ve görünüm (editor-ses.js; yoksa bölüm yok)
@@ -1847,7 +1862,7 @@ function basla(a){
       if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(ayar);
       U.ol=ol;U.bos=bosP;U.secili=skIc;U.zaman=zaman;U.konum=kI;U.oynat=oynatB;U.tNot=tNot;U.kutB=kutB;U.ad=adI;
       U.metinUl=mUl;U.metinBos=mBos;U.metinEkle=mEkleB;U.arac=arac;U.cb=cb;U.yerK=yerK;U.yer=yerUl;U.pcB=pcB;
-      U.tk=tk;U.oy=oy;U.ekle=ekle;U.bosO=bosO;U.bosPc=bosPc;U.degB=degB;U.degP=degP;U.degN=degN;U.bosY=bosY;U.bosYB=bosYB;
+      U.tk=tk;U.tuval=tuval;U.kil=kil;U.oy=oy;U.ekle=ekle;U.bosO=bosO;U.bosPc=bosPc;U.degB=degB;U.degP=degP;U.degN=degN;U.bosY=bosY;U.bosYB=bosYB;
 
       // olaylar
       geri.addEventListener('click',function(){if(kirliMi()&&terkDlg){terkSor('cik',geri,function(){listeGoster(true)});return}listeGoster(true)});
@@ -2219,7 +2234,7 @@ function basla(a){
     function klipEtiket(x){return x&&typeof x.etiket==='string'?x.etiket.replace(/\s+/g,' ').trim().slice(0,80):''}
     function cizelgeCiz(odakla){
       ekleCiz();
-      if(U.iz){var kz=kl();U.bos.hidden=kz.length>0;U.iz.ciz({klipler:kz,secili:secIndeksler(),aktif:S.sec,t:P?P.t():0,odakla:!!odakla});
+      if(U.iz){var kz=kl();U.bos.hidden=kz.length>0;U.iz.ciz({klipler:kz,metinler:mt(),secili:secIndeksler(),aktif:S.sec,t:P?P.t():0,odakla:!!odakla});
         aiVurguUygula();if(odakla&&!(S.sec>=0&&S.sec<kz.length))ekleOdak();return}
       var ol=U.ol,k=kl();temizle(ol);U.bos.hidden=k.length>0;
       k.forEach(function(x,i){
@@ -2604,7 +2619,9 @@ function basla(a){
       var g=d.getElementById('ed-metin-'+Math.min(i,y.length-1)+'-m')||U.metinEkle;if(g)g.focus();
     }
     function metinlerCiz(){
-      var ul=U.metinUl;if(!ul)return;temizle(ul);
+      var ul=U.metinUl;if(!ul)return;
+      kilavuz(false); // inceleme (E7): segment yeniden çizilince focusout/pointerleave her tarayıcıda gelmez; kılavuz takılı kalmasın
+      temizle(ul);
       var m=mt(),top=Math.max(C.toplamSure(kl()),SB.MIN_SURE);U.metinBos.hidden=m.length>0;
       m.forEach(function(x,i){
         var on='ed-metin-'+i,li=el('li','ed-metin-oge',null,{role:'group','aria-labelledby':on+'-b'});
@@ -2615,7 +2632,8 @@ function basla(a){
         if(AI)bas.appendChild(AI.rozet(x,'metin',i));
         bas.appendChild(silB);li.appendChild(bas);
         var ak=el('div','alan-k ed-metin-alan');
-        ak.appendChild(el('label','etiket',T('metin_alan'),{'for':on+'-m'}));
+        // f43: kart başlığı "Metin 1" zaten adlandırıyor; "Metin" etiketi yalnız ekran okuyucuya (çift başlık yok)
+        ak.appendChild(el('label','etiket sr',T('metin_alan'),{'for':on+'-m'}));
         var gi=el('input','kutu',null,{id:on+'-m',type:'text',maxlength:String(SB.METIN_UZ),autocomplete:'off'});gi.value=x.metin;
         gi.addEventListener('change',function(){
           var a0=mt(),y=C.metinGuncelle(a0,i,{metin:gi.value});
@@ -2623,8 +2641,9 @@ function basla(a){
           if(gi.value.trim()!==a0[i].metin){a.bildir(T('metin_gecersiz'),'uyari');gi.value=a0[i].metin}
         });
         ak.appendChild(gi);li.appendChild(ak);
-        li.appendChild(seg(on+'-k',T('metin_konum'),SB.KONUM.map(function(k){return [k,T(k)]}),x.konum,function(v){
-          var a0=mt(),y=C.metinGuncelle(a0,i,{konum:v});if(y!==a0)metinKur(y,'metin')}));
+        var kS=seg(on+'-k',T('metin_konum'),SB.KONUM.map(function(k){return [k,T(k)]}),x.konum,function(v){
+          var a0=mt(),y=C.metinGuncelle(a0,i,{konum:v});if(y!==a0)metinKur(y,'metin')});
+        li.appendChild(kS);kilavuzBagla(kS.lastChild);
         var tut=el('div','ed-tutamak');
         function zaman(ek){
           var a0=mt(),y=C.metinGuncelle(a0,i,ek);if(y!==a0)metinKur(y,'metin');
@@ -2636,6 +2655,41 @@ function basla(a){
         if(kok.ck&&typeof kok.ck.baslat==='function')kok.ck.baslat(li);
       });
       aiVurguUygula();
+    }
+
+    /* f43 (UX adım 7): güvenli alan kılavuzu. Yalnız 9:16 projede, klip varken ve Konum segmenti etkileşimdeyken görünür: klavye odağı
+       içindeyken (:focus-visible), fare üstündeyken (çıkınca kapanır, tıklayınca kalan odak tutmaz), dokunmada 2,5 sn (odaktan bağımsız
+       kapanır: Android dokunuşta odak verir, iOS vermez — iki platform aynı). Konum/boyut tuvalin kutusundan CSS değişkeniyle. */
+    function kilavuz(ac){
+      var k=U.kil,tv=U.tuval,tk=U.tk;if(!k)return;
+      ac=!!ac&&!!S.proje&&S.proje.json.oran==='9:16'&&kl().length>0;
+      if(ac&&tv&&tk&&typeof tv.getBoundingClientRect==='function'){
+        var a=tv.getBoundingClientRect(),b=tk.getBoundingClientRect(),kx=tk.clientLeft||0,ky=tk.clientTop||0;
+        if(!(a.width>0&&a.height>0))ac=false;
+        else{
+          var px=function(v){return (Math.round(v*100)/100)+'px'};
+          k.style.setProperty('--ed-gx',px(a.left-b.left-kx));k.style.setProperty('--ed-gy',px(a.top-b.top-ky));
+          k.style.setProperty('--ed-gw',px(a.width));k.style.setProperty('--ed-gh',px(a.height));
+        }
+      }
+      k.hidden=!ac;
+    }
+    function kilavuzBagla(g){
+      if(!g||typeof g.addEventListener!=='function')return;
+      if(S.proje&&S.proje.json.oran==='9:16')g.setAttribute('aria-describedby','ed-metin-kilavuz-i');
+      var zam=0;
+      function klavye(x){try{return !!(x&&typeof x.matches==='function'&&x.matches(':focus-visible'))}catch(_){return false}}
+      function icte(){var x=d.activeElement;return !!(x&&typeof g.contains==='function'&&g.contains(x)&&klavye(x))}
+      function kapat(){if(zam){clearTimeout(zam);zam=0}kilavuz(false)}
+      g.addEventListener('focusin',function(ev){if(klavye(ev&&ev.target))kilavuz(true)});
+      g.addEventListener('focusout',function(ev){var r=ev&&ev.relatedTarget;if(!r||typeof g.contains!=='function'||!g.contains(r))kapat()});
+      g.addEventListener('pointerenter',function(ev){if(ev&&ev.pointerType==='mouse')kilavuz(true)});
+      g.addEventListener('pointerleave',function(ev){if(ev&&ev.pointerType==='mouse'&&!icte())kapat()});
+      g.addEventListener('pointerdown',function(ev){
+        if(!ev||ev.pointerType==='mouse')return;
+        kilavuz(true);if(zam)clearTimeout(zam);
+        zam=setTimeout(function(){zam=0;kilavuz(false)},2500);
+      });
     }
 
     /* ---- MP4 dışa aktarma (editor-disa.js) ---- */

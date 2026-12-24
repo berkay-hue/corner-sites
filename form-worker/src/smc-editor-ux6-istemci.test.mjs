@@ -233,7 +233,7 @@ test('B2 mıknatıs: araç çubuğunun (role=toolbar) sonunda, ilk açılışta 
   // iz yüklenirse görünür (eski liste yedeğinde mıknatıs yok)
   assert.match(ED, /if\(iz\)\{ol=iz\.ol;U\.iz=iz;[^}]*arac\.mk\.hidden=false\}/);
   // mıknatıs davranışı değişmedi: 8 px, Alt kapatır
-  assert.ok(IZJS.startsWith('/* editor-iz.js?v=f1 '));
+  assert.ok(IZJS.startsWith('/* editor-iz.js?v=f3 '));
   assert.ok(IZJS.includes('if(!ev.altKey)pxK=C.yapis(pxK,s.hedef,IZ.YAPIS_PX);'));
   assert.equal(Cz.IZ.YAPIS_PX, 8);
 });
@@ -295,8 +295,10 @@ test('B5 düzen: çizelge ipucu çizelgenin altında (iz/boş durumdan sonra), a
 });
 
 test('B6 CSS (editor-e6.css E6 bölümü dosya sonunda): önizleme clamp(14rem, 100dvh − pay, 50vh) + vh yedeği, ayarlar yan sütunda, yüzen notlar, mıknatıs gizleme; yalnız token', () => {
-  const b = E6.slice(E6.indexOf('/* ---- YOL E6 (UX adım 6)'));
-  assert.ok(b.length > 200 && E6.lastIndexOf('/* ----') === E6.indexOf('/* ---- YOL E6 (UX adım 6)'), 'son bölüm');
+  // UX adım 7: E7 bölümü E6'dan sonra dosya sonuna eklendi (yeni kurallar dosya sonuna); E6 bölümü E7'den hemen önceki bölüm
+  const i6 = E6.indexOf('/* ---- YOL E6 (UX adım 6)'), i7 = E6.indexOf('/* ---- YOL E7 (UX adım 7)');
+  const b = E6.slice(i6, i7);
+  assert.ok(b.length > 200 && i7 > i6 && E6.lastIndexOf('/* ----') === i7 && E6.lastIndexOf('/* ----', i7 - 1) === i6, 'E6 bölümü E7 bölümünden hemen önce, E7 son bölüm');
   assert.ok(b.includes('.ed8-alan{--ed6-pay:33rem}'));
   assert.match(b, /@media \(min-width:600px\) and \(max-width:1099\.98px\)\{\.ed8-alan\{--ed6-pay:37rem\}\}/, 'yan sütun editörün 600 px mobil kırılımından başlar');
   assert.ok(!/561px/.test(b), '561 px kırılımı kalmadı');
@@ -320,14 +322,14 @@ test('B6 CSS (editor-e6.css E6 bölümü dosya sonunda): önizleme clamp(14rem, 
 });
 
 test('B7 ?v: editor.js f31, editor-e6.css f7 — başlıklar, TR/EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(ED.startsWith('/* editor.js?v=f42 '));
-  assert.ok(E6.startsWith('/* editor-e6.css?v=f7 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f44 '));
+  assert.ok(E6.startsWith('/* editor-e6.css?v=f9 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    assert.equal(h.split('/assets/editor.js?v=f42" defer').length - 1, 1, f);
-    assert.equal(h.split('/assets/editor-e6.css?v=f7"').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor.js?v=f44" defer').length - 1, 1, f);
+    assert.equal(h.split('/assets/editor-e6.css?v=f9"').length - 1, 1, f);
     assert.ok(!/\/assets\/editor\.js\?v=f(29|30)"|\/assets\/editor-e6\.css\?v=f[56]"/.test(h), f + ' eski ?v');
-    assert.ok(h.includes('/assets/editor-iz.js?v=f1"') && h.includes('/assets/editor.css?v=f27"'), f + ' öbür ?v değişmedi');
+    assert.ok(h.includes('/assets/editor-iz.js?v=f3"') && h.includes('/assets/editor.css?v=f27"'), f + ' öbür ?v değişmedi');
   }
 });
 

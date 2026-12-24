@@ -1,4 +1,4 @@
-/* editor-ses.js?v=f2 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
+/* editor-ses.js?v=f4 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
    (window.smcEditorSes). Önizleme (editor-oynat) ve dışa aktarma (editor-disa) AYNI çizim/miks işlevlerini kullanır.
    - Yeni proje alanları üst düzeyde (metinler gibi): muzik{parca,duzey,giris,cikis}, seslendirme{metin,ses},
      altyazi{acik,kip:'oto'|'elle',metin}, logo{kaynak:'varlik:N',konum,opaklik}; klipte ses{duzey 0..2,sessiz}, gecis:'soluk'.
@@ -10,7 +10,14 @@
    - f2 (E8 düzen): gruplar data-ed8 (muzik/ses/altyazi/logo) ile işaretli — editor.js denetçi sekmelerine dağıtır; müzik seçimi +
      düzey aynı satır, ses seçimi + Seslendir aynı satır, altyazı kaynağı kit segment denetimi (#ed-e2-kip radiogroup).
      "Örneği dinle": seçili sesin ücretsiz örneği (mevcut /gen/tts {ornek:true}; hak/kredi düşmez, günlük sınır sunucuda) —
-     aivideo-seslendir ttsIste + sesCoz, aivideo-ses baglam/oynat; örnek ses+dil başına bellekte (ORNEK_ON). */
+     aivideo-seslendir ttsIste + sesCoz, aivideo-ses baglam/oynat; örnek ses+dil başına bellekte (ORNEK_ON).
+   - f3 (UX adım 7, O9): denetçideki dört yerel <select> (müzik, ses, logo köşesi, geçiş) kit 1.3.1 açılır listesi olur (acilirKur:
+     tetikleyici data-ck-acilir + data-ck-acilir-liste, öğeler .ck-acilir__oge, seçili öğe aria-current="true" (tekli seçim; geçiş
+     düğmesi gibi okunmasın), gruplu ses listesinde başlık + ayraç). Seçili öğede açılır, panelde harfle atlama.
+     Nesne select sözleşmesini korur (value okuma/yazma, change dinleyicisi, yeniden doldurunca ilk öğe seçili, olmayan değer → ''),
+     böylece muzikYaz/sesYaz/logoYaz/geçiş işleyicileri aynen çalışır; change yalnız değer gerçekten değişince ve tek kez gelir.
+     Seçimden sonra odak tetikleyiciye döner (Enter/↓/↑/Home/End/Esc kitte). Etiket <span id> + aria-labelledby "etiket değer".
+     Seslendirme metin kutusunun etiketi görsel olarak gizli (legend "Seslendirme" zaten başlık; çift başlık yok). */
 (function(kok){
   'use strict';
   var M={
@@ -62,6 +69,110 @@
   function metin(dil,k,p){
     var s=M[dil==='en'?'en':'tr'][k];if(s==null)s=M.tr[k];if(s==null)return '';
     if(p)for(var a in p)if(Object.prototype.hasOwnProperty.call(p,a))s=s.split('{'+a+'}').join(String(p[a]));
+    return s;
+  }
+
+  /* UX adım 7 (O9): yerel select yerine kit açılır listesi. liste: [[değer, ad], …] ya da [{baslik, ogeler:[[değer, ad], …]}, …].
+     Dönen nesne select gibi davranır: value (olmayan değer → ''), addEventListener('change'), kur(liste) (ilk öğe seçili).
+     kok: dom (DOM kökü), dugme (tetikleyici), panel. ck verilirse kit bağlar; yoksa tıklama aç/kapa + Esc yedeği. */
+  function acilirKur(d,id,ck,panelAd){
+    function el(tag,cls,txt,ozn){var x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;if(ozn)for(var k in ozn)if(Object.prototype.hasOwnProperty.call(ozn,k))x.setAttribute(k,ozn[k]);return x}
+    var kap=el('div','ck-acilir ed-e2-acilir');
+    var b=el('button','btn btn-cizgi ed-e2-sec ed-e2-acilir-b',null,{type:'button',id:id,'data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':id+'-p','aria-expanded':'false','aria-labelledby':id+'-e '+id+'-d'});
+    var bm=el('span','ed-e2-acilir-m',null,{id:id+'-d'});b.appendChild(bm);b.appendChild(el('span','ed-e2-acilir-ok',null,{'aria-hidden':'true'}));
+    var p=el('div','ck-acilir__panel ck-acilir__panel--sol ed-e2-acilir-p',null,{id:id+'-p'});p.hidden=true;
+    kap.appendChild(b);kap.appendChild(p);
+    var st={v:'',ogeler:[],dinle:[]};
+    function temizle(x){while(x.firstChild)x.removeChild(x.firstChild)}
+    function goster(){
+      var o=null;st.ogeler.forEach(function(x){var on=x.v===st.v;if(on){x.b.setAttribute('aria-current','true');o=x}else x.b.removeAttribute('aria-current')});
+      bm.textContent=o?o.ad:'—';
+    }
+    function sec(v,odak){
+      var eski=st.v;st.v=v;goster();
+      if(odak&&typeof b.focus==='function')b.focus();
+      if(v!==eski)st.dinle.slice().forEach(function(f){f.call(s,{type:'change',target:s})});
+    }
+    function oge(v,ad){
+      var li=el('li'),ob=el('button','ck-acilir__oge ed-e2-acilir-oge',null,{type:'button','data-deger':v});
+      ob.appendChild(el('span','ed-e2-isaret',null,{'aria-hidden':'true'}));ob.appendChild(el('span',null,ad));
+      ob.addEventListener('click',function(){sec(v,true)});
+      li.appendChild(ob);st.ogeler.push({v:v,ad:ad,b:ob});return li;
+    }
+    function kur(liste){
+      var icte=!!(d.activeElement&&p.contains&&p.contains(d.activeElement));
+      temizle(p);st.ogeler=[];
+      var duz=[],gruplar=[];(Array.isArray(liste)?liste:[]).forEach(function(x){if(Array.isArray(x))duz.push(x);else if(x&&Array.isArray(x.ogeler))gruplar.push(x)});
+      if(duz.length){var ul=el('ul','ck-acilir__liste',null,{'aria-label':panelAd||''});duz.forEach(function(x){ul.appendChild(oge(String(x[0]),String(x[1])))});p.appendChild(ul)}
+      gruplar.forEach(function(g,i){
+        if(i||duz.length)p.appendChild(el('hr','ck-acilir__ayrac'));
+        var gid=id+'-g'+i;p.appendChild(el('p','ed-e2-acilir-g',g.baslik,{id:gid}));
+        var ul=el('ul','ck-acilir__liste',null,{'aria-labelledby':gid});g.ogeler.forEach(function(x){ul.appendChild(oge(String(x[0]),String(x[1])))});p.appendChild(ul);
+      });
+      st.v=st.ogeler.length?st.ogeler[0].v:'';goster();
+      if(icte){var h=st.ogeler[0];if(h&&typeof h.b.focus==='function')h.b.focus();else if(typeof b.focus==='function')b.focus()}
+    }
+    var s={dom:kap,dugme:b,panel:p,kur:kur,
+      addEventListener:function(t,f){if(t==='change'&&typeof f==='function')st.dinle.push(f)},
+      setAttribute:function(k,v){b.setAttribute(k,v)}};
+    Object.defineProperty(s,'value',{get:function(){return st.v},set:function(v){v=String(v==null?'':v);st.v=st.ogeler.some(function(x){return x.v===v})?v:'';goster()}});
+    Object.defineProperty(s,'id',{get:function(){return id}});
+    /* açılınca yer: panel position:fixed (yapışkan denetçinin overflow:auto kabı onu kesmesin); tetikleyicinin altına, aşağıda yer
+       yoksa ve yukarıda daha çok yer varsa üstüne açılır. Sınırlar: üst çubuk (.st-ust) ile görünür alan ya da telefondaki alt çubuk
+       (#ed-mb). Yükseklik kalan yere göre; açıkken kaydırma/yeniden boyutlanmada yeniden yerleşir, kapanınca dinleyici kalkar. */
+    var izl=null;
+    function px(v){return (Math.round(v*100)/100)+'px'}
+    function yerlestir(){
+      var w=d.defaultView;if(p.hidden||!w||typeof b.getBoundingClientRect!=='function'||!p.style)return;
+      var r=b.getBoundingClientRect(),vh=w.innerHeight||0,ust=0,alt=vh,mb=d.getElementById('ed-mb'),bar=d.querySelector('.st-ust');
+      if(bar&&bar.getClientRects().length)ust=Math.max(0,bar.getBoundingClientRect().bottom);
+      if(mb&&mb.getClientRects().length){var mr=mb.getBoundingClientRect();if(mr.top>r.bottom)alt=Math.min(alt,mr.top)}
+      var asagi=alt-r.bottom-8,yukari=r.top-ust-8,yuk=p.scrollHeight||0,yukariAc=asagi<Math.min(yuk,160)&&yukari>asagi;
+      p.classList.toggle('ed-e2-acilir-p--ust',yukariAc);
+      p.style.setProperty('--ed-ap-x',px(r.left));p.style.setProperty('--ed-ap-w',px(r.width));
+      p.style.setProperty('--ed-ap-y',px(yukariAc?vh-r.top+4:r.bottom+4));
+      p.style.setProperty('--ed-ap-max',Math.max(120,Math.floor(yukariAc?yukari:asagi))+'px');
+    }
+    function izle(ac){
+      var w=d.defaultView;if(!w||typeof w.addEventListener!=='function')return;
+      if(ac&&!izl){izl=function(){if(p.hidden){izle(false);return}yerlestir()};w.addEventListener('scroll',izl,true);w.addEventListener('resize',izl)}
+      else if(!ac&&izl){w.removeEventListener('scroll',izl,true);w.removeEventListener('resize',izl);izl=null}
+    }
+    if(ck&&typeof ck.baslat==='function')ck.baslat(kap);
+    else{
+      b.addEventListener('click',function(){var ac=p.hidden;p.hidden=!ac;b.setAttribute('aria-expanded',ac?'true':'false')});
+      p.addEventListener('click',function(ev){if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.ck-acilir__oge')){p.hidden=true;b.setAttribute('aria-expanded','false')}});
+      kap.addEventListener('keydown',function(ev){if(ev&&ev.key==='Escape'&&!p.hidden){p.hidden=true;b.setAttribute('aria-expanded','false');b.focus()}});
+    }
+    /* inceleme (E7): yerel select gibi seçili öğede açılır. Panel açılınca seçili öğe görünür alana kaydırılır; klavyeyle açılınca
+       (Enter/Space: e.detail 0; ↓: kit önce ilk öğeye odaklar, aşağıdaki keydown seçiliye taşır) odak seçili öğeye geçer. */
+    function secili(){for(var i=0;i<st.ogeler.length;i++)if(st.ogeler[i].v===st.v)return st.ogeler[i].b;return null}
+    function seciliGoster(odak){
+      var o=secili();if(!o)return;
+      if(typeof o.offsetTop==='number'&&p.clientHeight>0)p.scrollTop=Math.max(0,o.offsetTop-(p.clientHeight-(o.offsetHeight||0))/2);
+      if(odak&&typeof o.focus==='function')o.focus();
+    }
+    var yeniAcik=false;
+    // kit tıklamada (↓ ile kapalıyken de btn.click) açar/kapatır; bu dinleyici kitten sonra bağlı: açıksa yerleştir + izle
+    b.addEventListener('click',function(e){
+      if(p.hidden){izle(false);return}
+      yerlestir();izle(true);
+      var kl=!!(e&&e.detail===0);seciliGoster(kl);
+      if(kl){yeniAcik=true;setTimeout(function(){yeniAcik=false},0)}
+    });
+    b.addEventListener('keydown',function(e){if(e&&e.key==='ArrowDown'&&yeniAcik&&!p.hidden){yeniAcik=false;seciliGoster(true)}});
+    /* harfle atlama (yerel select gibi): panelde yazılan harflerle başlayan sıradaki öğeye odak; 0,7 sn duraksayınca arama sıfırlanır */
+    var ara='',araZ=0;
+    function kucuk(x){var en=!!(d.documentElement&&/^en/i.test(d.documentElement.lang||''));return String(x).toLocaleLowerCase(en?'en':'tr')}
+    p.addEventListener('keydown',function(e){
+      if(!e||typeof e.key!=='string'||e.key.length!==1||/\s/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(araZ)clearTimeout(araZ);araZ=setTimeout(function(){ara='';araZ=0},700);
+      ara+=kucuk(e.key);
+      var l=st.ogeler,n=l.length,i0=-1;if(!n)return;
+      for(var j=0;j<n;j++)if(l[j].b===d.activeElement){i0=j;break}
+      var bas=ara.length===1?i0+1:Math.max(0,i0);
+      for(var k=0;k<n;k++){var x=l[(bas+k)%n];if(kucuk(x.ad).indexOf(ara)===0){if(e.preventDefault)e.preventDefault();x.b.focus();return}}
+    });
     return s;
   }
 
@@ -335,12 +446,14 @@
     /* önizleme sesi yalnız miks anahtarı (müzik, toplam süre, seslendirme) değişince sıfırlanır; altyazı/logo/opaklık değişimi
        sentezlenmiş müziği atmaz */
     function guncelle(ek,kalsin){var a0=miksAnahtar(js());o.kur(ek);if(miksAnahtar(js())!==a0)sesSifirla();o.degisti(kalsin)}
+    // f3: açılır listede (girdi.dom) etiket <span id=…-e>; ad tetikleyicinin aria-labelledby'sinden gelir ("etiket değer")
     function alan(etiket,id,girdi,ipucu){
-      var k=el('div','ed-e2-alan');k.appendChild(el('label','ed-etiket',etiket,{'for':id}));k.appendChild(girdi);
+      var k=el('div','ed-e2-alan'),ac=!!(girdi&&girdi.dom);
+      k.appendChild(ac?el('span','ed-etiket',etiket,{id:id+'-e'}):el('label','ed-etiket',etiket,{'for':id}));k.appendChild(ac?girdi.dom:girdi);
       if(ipucu){var p=el('p','ince ed-ipucu',ipucu,{id:id+'-i'});girdi.setAttribute('aria-describedby',id+'-i');k.appendChild(p)}
       return k;
     }
-    function secim(id,liste,v){var s=el('select','kutu ed-e2-sec',null,{id:id});liste.forEach(function(x){var op=el('option',null,x[1]);op.value=x[0];s.appendChild(op)});s.value=v;return s}
+    function secim(id,liste,v,ad){var s=acilirKur(d,id,kok&&kok.ck,ad);s.kur(liste);s.value=v;return s}
     function kaydirac(id,min,max,adim,v,yaz){
       var r=el('input','ed-aralik-i',null,{id:id,type:'range',min:String(min),max:String(max),step:String(adim)});
       r.value=String(v);r.setAttribute('aria-valuetext',yaz(v));return r;
@@ -416,8 +529,8 @@
     function sesListesi(){
       var V2=SV();if(!V2)return;
       var doldur=function(l){
-        var sel=ui.sesS,v=nesne(js().seslendirme)&&js().seslendirme.ses||'';temizle(sel);
-        V2.sesGrupla(l,dil==='en').forEach(function(g){var og=el('optgroup');og.label=g.baslik;g.sesler.forEach(function(x){var op=el('option',null,x.ad);op.value=x.id;og.appendChild(op)});sel.appendChild(og)});
+        var sel=ui.sesS,v=nesne(js().seslendirme)&&js().seslendirme.ses||'';
+        sel.kur(V2.sesGrupla(l,dil==='en').map(function(g){return {baslik:g.baslik,ogeler:g.sesler.map(function(x){return [x.id,x.ad]})}}));
         if(v&&l.some(function(x){return x.id===v}))sel.value=v;
       };
       doldur(V2.sesFiltre([],dil));
@@ -466,7 +579,7 @@
       var mz=nesne(j.muzik)?j.muzik:null,S=Ses(),g1=el('fieldset','ed-e2-grup');g1.appendChild(el('legend','ed-e2-bas',T('muzik')));
       var pl=[['',T('muzik_yok')]].concat(S?S.PARCALAR.map(function(p){return [p.id,p.ad[dil]]}):[]);
       // E8: seçim + düzey aynı satırda; legend zaten "Arka plan müziği" — etiket yalnız ekran okuyucuya (çift başlık yok)
-      var mS=secim('ed-e2-muzik',pl,mz?mz.parca:''),mSat=el('div','ed-e2-sira'),mA=alan(T('muzik'),'ed-e2-muzik',mS,T('alcalt_not'));
+      var mS=secim('ed-e2-muzik',pl,mz?mz.parca:'',T('muzik')),mSat=el('div','ed-e2-sira'),mA=alan(T('muzik'),'ed-e2-muzik',mS,T('alcalt_not'));
       mA.firstChild.className='ed-etiket sr';mSat.appendChild(mA);g1.appendChild(mSat);
       var mAy=el('div','ed-e2-ay');
       var yz=function(v){return T('yuzde',{n:Math.round(v*100)})},sn=function(v){return T('sn',{n:String(v).replace('.',dil==='en'?'.':',')})};
@@ -485,9 +598,10 @@
       // seslendirme
       var sl=nesne(j.seslendirme)?j.seslendirme:null,g2=el('fieldset','ed-e2-grup');g2.appendChild(el('legend','ed-e2-bas',T('seslendirme')));
       ui.sesM=el('textarea','kutu ed-e2-metin',null,{id:'ed-e2-smetin',rows:'3',maxlength:String(METIN_MAX)});ui.sesM.value=sl?sl.metin:'';
-      g2.appendChild(alan(T('ses_metin'),'ed-e2-smetin',ui.sesM,T('ses_kayit_not')));
+      // f3 (UX adım 7): legend "Seslendirme" başlık; metin kutusunun etiketi yalnız ekran okuyucuya (çift başlık yok)
+      var smA=alan(T('ses_metin'),'ed-e2-smetin',ui.sesM,T('ses_kayit_not'));smA.firstChild.className='ed-etiket sr';g2.appendChild(smA);
       // E8: ses seçimi + Seslendir düğmesi + durum tek satırda (tek grup)
-      var sSat=el('div','ed-e2-sira');ui.sesS=el('select','kutu ed-e2-sec',null,{id:'ed-e2-ses'});sSat.appendChild(alan(T('ses_sec'),'ed-e2-ses',ui.sesS));
+      var sSat=el('div','ed-e2-sira');ui.sesS=secim('ed-e2-ses',[],'',T('ses_sec'));sSat.appendChild(alan(T('ses_sec'),'ed-e2-ses',ui.sesS));
       var sat=el('div','ed-e2-satir');ui.sesB=el('button','btn btn-cizgi btn-kucuk',T('seslendir'),{type:'button'});
       ui.dinB=el('button','btn btn-cizgi btn-kucuk ed-e2-dinle',T('dinle'),{type:'button','aria-describedby':'ed-e2-dinle-n'});
       ui.sesD=el('span','ince ed-e2-durum',null,{role:'status'});sat.appendChild(ui.dinB);sat.appendChild(ui.sesB);sat.appendChild(ui.sesD);sSat.appendChild(sat);g2.appendChild(sSat);
@@ -538,7 +652,7 @@
       ui.logoC=el('input',null,null,{id:'ed-e2-logo',type:'checkbox'});ui.logoC.checked=!!lg;
       var lL=el('label','ed-e2-kutu');lL.appendChild(ui.logoC);lL.appendChild(d.createTextNode(' '+T('logo_ac')));g4.appendChild(lL);
       ui.logoAy=el('div','ed-e2-ay');
-      ui.konS=secim('ed-e2-konum',KONUMLAR.map(function(k){return [k,T(k.replace('-','_'))]}),lg?lg.konum:LOGO_VAR.konum);
+      ui.konS=secim('ed-e2-konum',KONUMLAR.map(function(k){return [k,T(k.replace('-','_'))]}),lg?lg.konum:LOGO_VAR.konum,T('konum'));
       var opV=lg?deger(lg.opaklik,0.1,1,LOGO_VAR.opaklik):LOGO_VAR.opaklik;
       ui.opR=kaydirac('ed-e2-opak',0.1,1,0.05,opV,yz);
       ui.logoAy.appendChild(alan(T('konum'),'ed-e2-konum',ui.konS));ui.logoAy.appendChild(alan(T('opaklik'),'ed-e2-opak',ui.opR));
@@ -571,7 +685,7 @@
         kap.appendChild(ak);kap.appendChild(sl);
       }
       if(i>0){
-        var gS=secim('ed-e2-gecis',[['kes',T('kes')],['soluk',T('soluk')]],k.gecis==='soluk'?'soluk':'kes');
+        var gS=secim('ed-e2-gecis',[['kes',T('kes')],['soluk',T('soluk')]],k.gecis==='soluk'?'soluk':'kes',T('gecis'));
         gS.addEventListener('change',function(){yaz(gecisKur(js().klipler[i],gS.value))});
         kap.appendChild(alan(T('gecis'),'ed-e2-gecis',gS,T('gecis_not')));
       }
@@ -636,7 +750,7 @@
     klipKazanc:klipKazanc,klipSesKur:klipSesKur,gecisKur:gecisKur,gecisNoktalari:gecisNoktalari,gecisAlfa:gecisAlfa,gecisZarf:gecisZarf,
     e2Dogrula:e2Dogrula,KAYMA_SN:KAYMA_SN,sozcukZamanla:sozcukZamanla,seslendirmeHazir:seslendirmeHazir,sesAnahtar:sesAnahtar,altyaziCizelge:altyaziCizelge,
     logoKonum:logoKonum,katman:katman,sesVarMi:sesVarMi,miksGerek:miksGerek,logoEksik:logoEksik,muzikUret:muzikUret,miksUygula:miksUygula,ttsAl:ttsAl,projeDurum:projeDurum,
-    jeton:jeton,apiBase:apiBase,kur:kur};
+    jeton:jeton,apiBase:apiBase,kur:kur,acilirKur:acilirKur};
   if(kok)kok.smcEditorSes=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

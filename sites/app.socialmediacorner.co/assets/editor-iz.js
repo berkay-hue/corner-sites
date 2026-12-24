@@ -1,4 +1,4 @@
-/* editor-iz.js?v=f1 — SMC Editör E6b: görsel zaman çizelgesi (window.smcEditorIz).
+/* editor-iz.js?v=f3 — SMC Editör E6b: görsel zaman çizelgesi (window.smcEditorIz).
    - Süreyle orantılı klip blokları (en dar blok 24 px), küçük resim şeridi ya da tür simgesi, "2 · 7,6 sn" etiketi, AI Video sahne etiketi
    - Etkin klipte kırpma tutamakları (12 px görünür, 44 px dokunma alanı; role=slider; ok ±0,1 sn, Shift ±1 sn, Home/End kaynak sınırı),
      sürüklerken hayalet + balon, oynatma başına ve komşu sınırlara 8 px mıknatıs (Alt kapatır); bir sürükleme = bir geri alma adımı
@@ -7,7 +7,11 @@
    - Sıralama: fareyle sürükle, dokunmada 300 ms basılı tut; bırakma çizgisi
    - Yakınlaştırma: Sığdır (varsayılan), − / +, Ctrl/Cmd + tekerlek, iki parmak
    Proje sözleşmesine alan eklemez; seçim, ölçek ve oynatma başı yalnız istemcide. Ağ isteği, innerHTML, eval yoktur.
-   Bu dosya yüklenmezse editor.js eski liste çizimini (#ed-cizelge düğmeleri) kullanır. Geometri editor-cizelge.js (C.izDuzen vb.). */
+   Bu dosya yüklenmezse editor.js eski liste çizimini (#ed-cizelge düğmeleri) kullanır. Geometri editor-cizelge.js (C.izDuzen vb.).
+   f2 (UX adım 7): metin öğeleri kliplerin altında SALT GÖRÜNÜR ince bir şeritte (başlangıç–bitiş; aria-hidden, işaretçi olayı yok;
+   sürükleme/kırpma Kademe 3). ciz({metinler}) ile gelir; konum klip geometrisiyle aynı (C.izKonum), çakışan metinler en çok 3 alt
+   satıra dağılır (metinSerit, saf); sığmayanlar 4. (taşma) satırına, orada çakışanlar tek "+n" parçasına — parçalar üst üste binmez.
+   Proje sözleşmesi ve sunucu değişmez; ekran okuyucu bilgiyi Metin sekmesindeki sürgülerden alır. */
 (function(kok){
   'use strict';
   var M={
@@ -111,6 +115,35 @@
     }
     return [i];
   }
+  /* f2: metin şeridi — [{i, x, w, sira[, fazla]}] (blok koordinatı). Bitiş toplam süreyle kırpılır, toplamdan sonra başlayan metin çizilmez.
+     Çakışanlar başlangıç sırasıyla ilk boş alt satıra (en çok SERIT_SIRA). Yer kalmayanlar taşma satırına (sira=SERIT_SIRA) iner;
+     orada birbirine binenler tek parçada birleşir: {i: ilk metin, x, w: birleşik aralık, fazla: kaç metin} → "+n". Hiçbir parça
+     başka bir parçanın üstüne binmez. */
+  var SERIT_SIRA=3,SERIT_EN_DAR=6;
+  function metinSerit(duzen,metinler,C,enCok){
+    var n=Array.isArray(duzen)?duzen.length:0;if(!n||!Array.isArray(metinler)||!C||typeof C.izKonum!=='function')return [];
+    var top=duzen[n-1].bas+duzen[n-1].sure,max=enCok>0?enCok:SERIT_SIRA,son=[],r=[],tas=[];
+    var l=metinler.map(function(m,i){return {i:i,bas:m&&sayi(m.bas)?Math.max(0,m.bas):0,bit:m&&sayi(m.bas)&&sayi(m.sure)?Math.max(0,m.bas)+Math.max(0,m.sure):0}})
+      .filter(function(x){return x.bas<top-1e-9&&x.bit>x.bas})
+      .sort(function(a,b){return a.bas-b.bas||a.i-b.i});
+    function parca(i,bas,bit,sira){var x1=C.izKonum(duzen,bas),x2=C.izKonum(duzen,bit);return {i:i,x:x1,w:Math.max(SERIT_EN_DAR,x2-x1),sira:sira}}
+    l.forEach(function(x){
+      var bit=Math.min(x.bit,top),sira=-1;
+      for(var j=0;j<son.length;j++)if(son[j]<=x.bas+1e-9){sira=j;break}
+      if(sira<0&&son.length<max)sira=son.length;
+      if(sira<0){tas.push({i:x.i,bas:x.bas,bit:bit});return}
+      son[sira]=bit;r.push(parca(x.i,x.bas,bit,sira));
+    });
+    // taşma satırı: başlangıç sırasıyla gelir; çakışan ardışıklar tek kümede
+    var k=null;
+    function kapat(){if(!k)return;var p=parca(k.i,k.bas,k.bit,max);if(k.n>1)p.fazla=k.n;r.push(p);k=null}
+    tas.forEach(function(x){
+      if(k&&x.bas<k.bit-1e-9){k.bit=Math.max(k.bit,x.bit);k.n++;if(x.i<k.i)k.i=x.i;return}
+      kapat();k={i:x.i,bas:x.bas,bit:x.bit,n:1};
+    });
+    kapat();
+    return r.sort(function(a,b){return a.i-b.i});
+  }
   /* Bırakma sırası: px (blok koordinatı) hangi iki bloğun arasına düşüyor -> 0..n */
   function araSira(duzen,px){
     if(!Array.isArray(duzen))return 0;
@@ -156,12 +189,13 @@
     var oynatT=el('div','iz-oynat-t',null,{role:'slider',tabindex:'0','aria-label':T('bas_ad'),'aria-orientation':'horizontal','data-ed6-bosluk':'1','aria-valuemin':'0'});
     oynat.appendChild(oynatT);
     var balon=el('div','iz-balon',null,{'aria-hidden':'true'});balon.hidden=true;
-    ic.appendChild(cetvel);ic.appendChild(serit);ic.appendChild(oynat);ic.appendChild(balon);
+    var mSerit=el('div','iz-metin',null,{'aria-hidden':'true'});mSerit.hidden=true;
+    ic.appendChild(cetvel);ic.appendChild(serit);ic.appendChild(mSerit);ic.appendChild(oynat);ic.appendChild(balon);
     kay.appendChild(ic);
     k0.appendChild(ust);k0.appendChild(ipucu);k0.appendChild(kay);
     k0.hidden=true;
 
-    var st={kl:[],sec:[],aktif:-1,t:0,olcek:40,sigdir:true,duzen:[],capa:-1,suruk:null,bekleyen:null,yut:false,kucuk:{}};
+    var st={mt:[],kl:[],sec:[],aktif:-1,t:0,olcek:40,sigdir:true,duzen:[],capa:-1,suruk:null,bekleyen:null,yut:false,kucuk:{}};
     var bloklar=[],cetvelAnahtar='';
 
     function gecerli(i){return Number.isInteger(i)&&i>=0&&i<st.kl.length}
@@ -269,19 +303,35 @@
       var n=st.kl.length;
       while(bloklar.length>n){var z=bloklar.pop();if(z.parentNode)z.parentNode.removeChild(z)}
       for(var i=0;i<n;i++){if(!bloklar[i]){bloklar[i]=blokYap();ol.appendChild(bloklar[i])}blokGuncelle(bloklar[i],i)}
-      cetvelCiz();tutYerlestir();oynatYerlestir();olcekDugmeleri();
+      cetvelCiz();tutYerlestir();oynatYerlestir();olcekDugmeleri();metinCiz();
+    }
+    /* f2: metin şeridi (salt görünür). Span'ler yeniden kullanılır; konum ve genişlik CSS değişkeniyle (CSP: style özniteliği yok) */
+    var mParca=[];
+    function metinCiz(){
+      var l=st.kl.length?metinSerit(st.duzen,st.mt,C):[],sira=0;
+      while(mParca.length>l.length){var z=mParca.pop();if(z.parentNode)z.parentNode.removeChild(z)}
+      l.forEach(function(x,j){
+        var sp=mParca[j];if(!sp){sp=el('span','iz-metin-b');mParca[j]=sp;mSerit.appendChild(sp)}
+        var m=st.mt[x.i],tx=x.fazla?'+'+x.fazla:(m&&typeof m.metin==='string'?m.metin:'');if(sp.textContent!==tx)sp.textContent=tx;
+        sp.classList.toggle('iz-metin-b--fazla',!!x.fazla);
+        sp.style.setProperty('--iz-x',px(PAD+x.x));sp.style.setProperty('--iz-bw',px(x.w));sp.style.setProperty('--iz-sira',String(x.sira));
+        if(x.sira+1>sira)sira=x.sira+1;
+      });
+      mSerit.style.setProperty('--iz-ms',String(Math.max(1,sira)));
+      mSerit.hidden=!l.length;
     }
     function ciz(durum){
       if(st.suruk){st.bekleyen=durum;return}
       durum=durum||{};
       st.kl=Array.isArray(durum.klipler)?durum.klipler:[];
+      st.mt=Array.isArray(durum.metinler)?durum.metinler:[];
       st.sec=(Array.isArray(durum.secili)?durum.secili:[]).filter(gecerli);
       st.aktif=gecerli(durum.aktif)?durum.aktif:-1;
       if(st.aktif>=0&&st.sec.indexOf(st.aktif)<0)st.sec.push(st.aktif);
       if(!gecerli(st.capa)||st.sec.length<=1)st.capa=st.aktif;
       if(sayi(durum.t))st.t=durum.t;
       k0.hidden=!st.kl.length;
-      if(!st.kl.length){while(bloklar.length){var z=bloklar.pop();if(z.parentNode)z.parentNode.removeChild(z)}st.duzen=[];tBas.hidden=true;tBit.hidden=true;return}
+      if(!st.kl.length){while(bloklar.length){var z=bloklar.pop();if(z.parentNode)z.parentNode.removeChild(z)}st.duzen=[];tBas.hidden=true;tBit.hidden=true;metinCiz();return}
       if(st.sigdir)st.olcek=sigdirOlcek();
       duzenle();kucukIste();
       if(durum.odakla)odakla();
@@ -527,7 +577,7 @@
 
   var IzA={kur:kur,M:M,metin:metin,KARE:KARE,PAD:PAD,sayiMetin:sayiMetin,sureMetin:sureMetin,zamanMetin:zamanMetin,etiketKisalt:etiketKisalt,
     blokEtiket:blokEtiket,blokAria:blokAria,tutMetin:tutMetin,balonMetin:balonMetin,cetvelAdim:cetvelAdim,secimGuncelle:secimGuncelle,
-    araSira:araSira,tasimaHedef:tasimaHedef};
+    araSira:araSira,tasimaHedef:tasimaHedef,metinSerit:metinSerit,SERIT_SIRA:SERIT_SIRA};
   if(kok)kok.smcEditorIz=IzA;
   if(typeof module!=='undefined'&&module.exports)module.exports=IzA;
 })(typeof window!=='undefined'?window:null);

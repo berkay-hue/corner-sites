@@ -347,12 +347,12 @@ test('editor.css: kullanılmayan .ed-yukleme kuralı yok ve editor.js bu sınıf
   assert.ok(!/\.ed-yukleme\b/.test(CSS.replace(/\/\*[\s\S]*?\*\//g, '')));
   assert.ok(!/ed-yukleme/.test(ciplak));
   assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
-  assert.ok(ED.startsWith('/* editor.js?v=f42 '));
+  assert.ok(ED.startsWith('/* editor.js?v=f44 '));
   for (const p of ['editor.html', 'en/editor.html']) {
     const H = oku(p);
     assert.equal(H.split('/assets/editor.css?v=f27"').length - 1, 1, p);
-    assert.equal(H.split('/assets/editor.js?v=f42" defer').length - 1, 1, p);
+    assert.equal(H.split('/assets/editor.js?v=f44" defer').length - 1, 1, p);
     assert.ok(!/editor\.css\?v=f6"|editor\.js\?v=f17"/.test(H), p);
-    assert.ok(H.includes('/assets/editor-disa.js?v=f8"') && H.includes('/assets/editor-e6.css?v=f7"') && H.includes('/assets/varlik.js?v=f1"'), p + ' öbür ?v değişmedi');
+    assert.ok(H.includes('/assets/editor-disa.js?v=f8"') && H.includes('/assets/editor-e6.css?v=f9"') && H.includes('/assets/varlik.js?v=f1"'), p + ' öbür ?v değişmedi');
   }
 });
