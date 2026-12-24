@@ -222,7 +222,8 @@ test("igux2 inceleme 4: 429'da kart 'biraz bekle' rehberliğini metin satırı o
 test("igux2 inceleme 3: 'Daha eski' son sayfayı getirince not görünür (#daha açılır), odak BODY'ye düşmez", () => {
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("function son(tr){b.hidden=true;$('#daha').hidden=false;var n=$('#daha-not');n.textContent=t(tr);n.focus()}"));
-  assert.ok(k.includes("silGonder(false);sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';"));
+  /* igux5: liste yenilemesi bekleyen silmeyi göndermez (silme toast kapanınca gider) */
+  assert.ok(k.includes("function yenile(ms){\n    /* igux2 inceleme: yeni liste \"Daha eski\" düğmesini geri getirir, eski \"Başka taslak yok.\" notu kalmaz */\n    sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';"));
 });
 test("igux2 #3: kart içi Yeniden dene yalnız taslak isteğini yineler (location.reload yok); çizilince odak ilk taslakta", async () => {
   const y = kes(HESAP, "function taslakYinele(");
@@ -244,7 +245,7 @@ test("igux2 #4: listeHata eski listeyi ve sayıyı temizler, sayaç 'Sonuçlar a
   D["#kayitlar"].appendChild(el("article", "sheet kayit", "Eski sonuç")); D["#sonuc-say"].textContent = "8 taslak"; D["#f-suzgec"].hidden = true;
   const iz = [];
   const f = new Function("$", "t", "gcUyari", "taslakYinele", "dahaUyariKaldir", "avCiz",
-    "var liste=[1,2],dahaVar=true,sunucuBos=true,sonSay='8 taslak';\n" + F("listeHata") + "\nreturn {h:listeHata,d:function(){return [liste,dahaVar,sunucuBos,sonSay]}};");
+    "var liste=[1,2],dahaVar=true,sunucuBos=true,sonSay='8 taslak',silNesil=0;\n" + F("listeHata") + "\nreturn {h:listeHata,d:function(){return [liste,dahaVar,sunucuBos,sonSay]}};");
   const api = f((s) => D[s], (s) => s, (j, y) => { iz.push("uyari:" + j._s + ":" + (typeof y)); return el("div", "gc-uyari", "U"); }, () => {}, () => iz.push("daha-temiz"), () => iz.push("av"));
   api.h({ _s: 500 });
   assert.deepEqual(api.d(), [[], false, false, "Sonuçlar alınamadı"]);
@@ -291,13 +292,13 @@ test("igux2 #5: istek sürerken liste meşgul; tür seçimi ve temizle 0 ms, yaz
     "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + kes(HESAP, "function yenile(") + "\nreturn {yenile:yenile,plat:function(v){plat=v}};");
   const api = f(null, null, (s) => D[s], (fn, ms) => { gecikme = ms; return 1; }, () => iz.push("ciz"), () => iz.push("av"), () => iz.push("sil"), (on) => iz.push("mesgul:" + on), () => {}, () => Promise.resolve({ _eski: true }));
   api.yenile(0);
-  assert.deepEqual(iz, ["sil", "mesgul:true", "av"], "meşgul işareti istekten önce");
+  assert.deepEqual(iz, ["mesgul:true", "av"], "meşgul işareti istekten önce; igux5: yenileme silmeyi göndermez");
   assert.equal(gecikme, 0);
   assert.equal(D["#daha-btn"].hidden, false, "inceleme 3: yeni liste Daha eski düğmesini geri getirir");
   assert.equal(D["#daha-not"].textContent, "", "eski 'Başka taslak yok.' notu kalmaz");
   api.yenile(300); assert.equal(gecikme, 300);
   iz.length = 0; api.plat("aivideo"); api.yenile(0);
-  assert.deepEqual(iz, ["sil", "mesgul:false", "ciz"]);
+  assert.deepEqual(iz, ["mesgul:false", "ciz"]);
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("q=this.value.trim().slice(0,100);yenile(300)"));
   assert.ok(k.includes("plat=r.value;yenile(0)"));
@@ -322,11 +323,11 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf('body[data-sayfa="gecmis"] .st-icerik .kayit{')).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v (igux4 artırdı): smc-hesap.js f64 ve smc-hesap.css f45 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux5 artırdı): smc-hesap.js f65 ve smc-hesap.css f46 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f64" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f45">'));
-    assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[012])"|smc-hesap\.css\?v=f(3[89]|4[0-3])"/);
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f65" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f46">'));
+    assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-4])"|smc-hesap\.css\?v=f(3[89]|4[0-5])"/);
   }
 });
 test("igux2 kaynak: Viral bayrağı, kilitliMi, fiyat/ödeme metni ve hak-cip.js bu fazın fonksiyonlarında yok", () => {

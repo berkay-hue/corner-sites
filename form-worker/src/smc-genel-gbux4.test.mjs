@@ -67,8 +67,8 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f45">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f64" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f46">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f65" defer></script>'));
   });
 }
 
