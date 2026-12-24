@@ -7,7 +7,7 @@
 // 3) CSS: satır ailesi Genel bakış kapsamında; meta 13 px --ink3; yalnız bugün silinecek --warn; başlık en çok 2 satır; iskelet satırı yeni boyda;
 //    studyo.css .rows/.rw değişmedi.
 // 4) EK: deneme bu açılışta bittiyse Oluştur ızgarası kalkmaz (ipucu "0" yazılır, sonraki açılışta ilk boyamadan gizli); data-gb-alt yok.
-// 5) EN "Bugün silinecek" = "Will be deleted today"; ?v; kapsam dışı dosyalar.
+// 5) EN silinme süresi eşli: "Expires in {n} days" / "Expires in 1 day" / "Expires today" (inceleme B3); ?v; kapsam dışı dosyalar.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -212,7 +212,7 @@ for (const dil of ["tr", "en"]) {
       assert.equal(tur.tagName, "SPAN"); assert.equal(tm.tagName, "TIME"); assert.equal(sil.className, "gb-sil");
       assert.equal(tm.textContent, GT[x.tarih]); assert.equal(tm.getAttribute("datetime"), "iso:" + x.tarih); assert.equal(tm.getAttribute("title"), "tam:" + x.tarih);
       const bugun = x.tarih === "t4";
-      assert.equal(sil.textContent, bugun ? (dil === "en" ? "Will be deleted today" : "Bugün silinecek") : KG[x.tarih]);
+      assert.equal(sil.textContent, bugun ? (dil === "en" ? "Expires today" : "Bugün silinecek") : KG[x.tarih]);
       assert.equal(sil.hasAttribute("data-gb-bugun"), bugun, "yalnız Bugün silinecek işaretli");
     });
     assert.equal(ul.cocuk[1].cocuk[0].cocuk[0].textContent, dil === "en" ? "Untitled draft" : "Başlıksız taslak");
@@ -241,6 +241,8 @@ test("gbux7 hesap ve radar satırları: .rows > .rw — hesapta .rw-i ikon + .rw
   const ru = S.$("#gb-radar ul"); assert.equal(ru.className, "rows gb-rows"); assert.equal(ru.cocuk.length, 2);
   for (const li of ru.cocuk) { assert.equal(li.className, "rw"); assert.deepEqual(li.cocuk.map((x) => x.className), ["rw-t gb-konu", "rw-x"]); }
   assert.deepEqual(ru.cocuk[1].cocuk[1].cocuk.map((x) => x.textContent), ["0 yeni içerik", "Tarama hatası"], "radar içeriği gbux9'a kadar aynı");
+  /* inceleme B6: firma adı 2 satırda kesilebilir; tam ad title'da */
+  assert.deepEqual(ru.cocuk.map((li) => li.cocuk[0].getAttribute("title")), ["Örnek Ajans", "Kuzey"]);
   assert.equal(S.$("#gb-bag .gb-satir") || S.$("#gb-radar .gb-satir") || S.$("#gb-bag .gb-alt") || S.$("#gb-radar .gb-alt"), null);
 });
 
@@ -290,22 +292,23 @@ test("gbux7 EK: deneme bu açılışta bittiyse Oluştur ızgarası kalkmaz, ipu
   assert.doesNotMatch(HESAP, /data-gb-alt'/); assert.doesNotMatch(SH, /data-gb-alt\]/);
 });
 
+
 /* ---------- 5) sözlük, ?v, kapsam ---------- */
-test("gbux7 sözlük: EN 'Bugün silinecek' = 'Will be deleted today'; saklama cümlesi Geçmiş sayfasındakiyle birebir (TR + EN); başka yeni anahtar yok", () => {
-  assert.equal(EN["Bugün silinecek"], "Will be deleted today");
-  assert.equal(EN["Silinmesine {n} gün"], "Deleted in {n} days");
+test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires in 1 day' / 'Expires today'); saklama cümlesi Geçmiş sayfasındakiyle birebir (TR + EN); başka yeni anahtar yok", () => {
+  assert.equal(EN["Bugün silinecek"], "Expires today");
+  assert.equal(EN["Silinmesine {n} gün"], "Expires in {n} days"); assert.equal(EN["Silinmesine 1 gün"], "Expires in 1 day");
   const trS = oku("hesap/gecmis.html").match(/<p class="ince saklama"><span>([^<]+)<\/span><\/p>/)[1];
   const enS = oku("en/hesap/history.html").match(/<p class="ince saklama"><span>([^<]+)<\/span><\/p>/)[1];
   assert.equal(trS, "Stüdyo taslakları 3 gün saklanır, sonra silinir."); assert.equal(EN[trS], enS);
   assert.ok(GENEL.includes("t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')"));
 });
 
-for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f50, smc-hesap.css f31; gb-iskelet.js f7 değişmedi`, () => {
+for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f51, smc-hesap.css f32; gb-iskelet.js f7 değişmedi`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f31">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f50" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f51" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
-  assert.doesNotMatch(h, /smc-hesap\.css\?v=f30|smc-hesap\.js\?v=f49/);
+  assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });
 
 test("gbux7 kaynak: Viral bayrağı, kilitliMi, fiyat/ödeme ve hak metni bu fazın bloklarında yok; hak-cip.js'e dokunulmaz", () => {

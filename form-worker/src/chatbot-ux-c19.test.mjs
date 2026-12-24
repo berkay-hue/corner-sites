@@ -203,6 +203,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f60"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f50" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f51" defer'), p);
   }
 });
