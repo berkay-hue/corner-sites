@@ -165,16 +165,21 @@ body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__eylem{justify-content:flex-
    1) İki sütun + sağ yığın: solda Son taslaklar, sağda .gb-yigin (Bağlı hesaplar üstte, Rakip Radarı altta). Kartlar içerik boyunda
       (align-items:start; eskiden kısa kart uzun kartın boyuna uzayıp içi boş kalıyordu). Radar artık tam satır değil (studyo.css .gb-izgara>.gb-radar
       doğrudan çocuğa bakar, yığında eşleşmez) ve firma listesi --olcu ile daralmaz. Dar ekranda tek sütun: sıra aynı (taslak, hesaplar, radar).
-      Başlarken kipinde taslak kartı gizliyse yığın iki sütuna yayılır (subgrid): hesaplar ve radar yan yana, tek kart yarım sütunda kalmaz. */
+      Başlarken kipinde taslak kartı gizliyse yığın iki sütuna yayılır (subgrid): hesaplar ve radar yan yana; yığında tek kart görünüyorsa
+      o kart tam satırdır (yarım sütunda kalıp sağ yarıyı boş bırakmaz) ve radar listesi gbux5'teki gibi --olcu ile daralır. */
 body[data-sayfa="genel"] .gb-izgara{align-items:start}
 body[data-sayfa="genel"] .gb-yigin{display:flex;flex-direction:column;gap:var(--ck-s16);min-width:0}
 body[data-sayfa="genel"] .gb-radar .gb-liste{max-inline-size:none}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:start;gap:var(--ck-s16)}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-yigin:not(:has(.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-kart{grid-column:1/-1}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-radar .gb-liste{max-inline-size:var(--olcu)}
 /* 2) Bağlantı kalabalığı (STD §1.9: amber yalnız birincil dolguda). Kart başlığındaki "Tümünü gör / Yönet / Radara git" nötr btn-metin (--ink2) + ›;
       sağ kenarı satırların sağ kenarıyla aynı (btn-metin iç boşluğu kadar dışa) ve başlık satırını uzatmaz (negatif dikey boşluk; dokunmatikte
       44 px hedef kart iç boşluğuna taşar). Taslak ve firma başlıkları --ink, alt çizgisiz; satırın tamamı tıklanır (::after inset:0), işaretçide
-      satır zemini --yuzey-hover (Başlarken satırlarıyla aynı), odak halkası satırda. Satır içi "Bağla / Yeniden yetkilendir" ve "Diğer araçlar"
+      satır zemini --yuzey-hover (Başlarken satırlarıyla aynı), odak halkası satırda. Tıklama alanı, halka ve zemin satırdan kart iç boşluğuna
+      --s2 taşar (halka ilk harfin ve sağdaki tarihin üstünden geçmez, zemin metnin kenarında bitmez); satır çizgisi ve yerleşim değişmez
+      (zemin iki yana gölgeyle uzar, kutu boyu aynı). Satır içi "Bağla / Yeniden yetkilendir" ve "Diğer araçlar"
       bağlantıları da nötr: amber ve alt çizgi yok (sayfada tek amber birincil düğme). › ekran okuyucuya okunmaz (content alternatifi boş).
       Bağlantı satırı taslak satırıyla aynı boyda (44 + 2 × 4 px): sağ yığında Bağlı hesaplar kartının boyu iskeletle aynı kalır, altındaki radar kaymaz. */
 body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git{--gb-git-y:calc((var(--ck-lh-16) - var(--kontrol-k)) / 2);flex:none;gap:var(--s1);min-height:var(--kontrol-k);margin-block:var(--gb-git-y);margin-inline-end:calc(0px - var(--s2));color:var(--ink2);font:var(--t-13-o)}
@@ -183,11 +188,11 @@ body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git::after,body[data-sayfa="
 body[data-sayfa="genel"] .gb-kart>.ck-kart__govde{padding-top:var(--s2)}
 body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu){position:relative}
 body[data-sayfa="genel"] .gb-kart .gb-konu{color:var(--ink);text-decoration:none}
-body[data-sayfa="genel"] .gb-kart .gb-konu::after{content:"";position:absolute;inset:0;border-radius:var(--ck-r-sm)}
+body[data-sayfa="genel"] .gb-kart .gb-konu::after{content:"";position:absolute;inset:0 calc(0px - var(--s2));border-radius:var(--ck-r-sm)}
 body[data-sayfa="genel"] .gb-kart .gb-konu:focus-visible{outline:0}
 body[data-sayfa="genel"] .gb-kart .gb-konu:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}
 @media (hover:hover) and (pointer:fine){
-  body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu):hover{background:var(--yuzey-hover)}
+  body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu):hover{background:var(--yuzey-hover);box-shadow:calc(0px - var(--s2)) 0 0 var(--yuzey-hover),var(--s2) 0 0 var(--yuzey-hover)}
   body[data-sayfa="genel"] .gb-kart .gb-konu:hover{color:var(--ink);text-decoration:none}
 }
 body[data-sayfa="genel"] #gb-bag .gb-satir{min-height:calc(var(--dokunma) + 2 * var(--s1))}

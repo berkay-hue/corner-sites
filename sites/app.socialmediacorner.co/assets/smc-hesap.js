@@ -1208,7 +1208,7 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
   var ae=document.activeElement,od=odO||!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
   if(!a){if(od&&y)y.focus();return}
   var u=el('div','ck-uyari ck-uyari--uyari gb-adim-k'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_ADIM_IKON[a.tur]);ik.setAttribute('class','ikon ck-ikon');
-  g.appendChild(el('p','ck-uyari__baslik',a.baslik));
+  g.appendChild(el('p','ck-uyari__baslik',a.baslik,{title:a.baslik}));
   if(a.metin){var m=el('p','ck-uyari__metin',a.metin,{title:a.metin});g.appendChild(m)}
   var ey=el('div','ck-uyari__eylem'),l=el('a','btn btn-ana',a.eylem,{href:a.href,'data-birincil':''});if(a.aria)l.setAttribute('aria-label',a.aria);ey.appendChild(l);
   u.appendChild(ik);u.appendChild(g);u.appendChild(ey);k.appendChild(u);if(od)l.focus()}
