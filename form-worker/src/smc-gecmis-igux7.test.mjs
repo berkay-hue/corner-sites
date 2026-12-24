@@ -84,7 +84,7 @@ function ciz({ dil = "tr", liste = LISTE, dahaVar = false, ornek = false } = {})
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function avCiz(){kayit.av++;kayit.sonSay=sonSay}function sayacYaz(){kayit.say++;kayit.sonSay=sonSay}function avSessiz(){kayit.sessiz++}function seritCiz(){return el('div','gc-serit')}" +
     "function yol(k){return '/'+k}function silAc(){}function kopyala(){}function onizleAc(){}var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
-    F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "platUyar", "suzulmus", "gecmisCiz", "sayacMetin", "satirEkle", "satirKur", "gecmisEkle",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "platUyar", "suzulmus", "gecmisCiz", "suzgecGoster", "sayacMetin", "satirEkle", "satirKur", "gecmisEkle",
       "gunFark", "gunAnahtar", "grupNo", "saatYaz", "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "taslakAd", "taslakMeta", "satirIkon", "turAnahtar",
       "kapakSrc", "tarihNesne", "goreTarih", "kalanGun", "tonAd", "sayi") +
     "\ngecmisCiz();return {ekle:function(l){liste=liste.concat(l);return gecmisEkle(l)},ciz:gecmisCiz,dahaYok:function(){dahaVar=false},gunBoz:function(){gcGun='eski'},sayac:function(){return sonSay},grupNo:grupNo,gunFark:gunFark,saatYaz:saatYaz,goreTarih:goreTarih,sayacMetin:sayacMetin};");
@@ -287,7 +287,7 @@ test("igux7 CSS: grup şeridi 12 px yarı kalın --ink2, gömük zemin, çizgili
 });
 test("igux7: liste üstü dar ekranda sıkı — yalnız boşluk değerleri; metin, sıra ve saklama cümleleri aynı", () => {
   /* inceleme 6: igux3’ün ≤600 bloğunda (tek @media), girintili */
-  const i = CSS.indexOf("@media (max-width:600px){\n  body[data-sayfa=\"gecmis\"] .st-icerik .suzgec .segment{grid-template-columns:repeat(3,minmax(0,1fr))}");
+  const i = CSS.indexOf("@media (max-width:600px){\n  /* igux3 inceleme 4"); /* igux8: bloğun ilk satırı (.segment 3 sütun) kalktı */
   assert.ok(i >= 0);
   const m = CSS.slice(i, CSS.indexOf("\n}", i));
   assert.ok(m.endsWith([
@@ -308,9 +308,9 @@ test("igux7: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   for (const [k, v] of [["Stüdyo taslakları 3 gün saklanır, sonra silinir.", "Studio drafts are kept for 3 days, then deleted."], ["Bugün silinecek", "Expires today"], ["Silinmesine {n} gün", "Expires in {n} days"], ["Başka taslak yok.", "No more drafts."]]) assert.equal(EN[k], v, k);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux7 ?v ${d}: smc-hesap.js f70, smc-hesap.css f51; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f70" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f51">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6\d"|smc-hesap\.css\?v=(f4\d|f50)"/);
+  test(`igux7 ?v ${d}: smc-hesap.js f72, smc-hesap.css f53; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6\d|f7[01])"|smc-hesap\.css\?v=(f4\d|f5[012])"/);
   });
 }

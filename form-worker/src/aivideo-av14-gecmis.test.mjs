@@ -75,7 +75,7 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
   const $ = (s) => S[s];
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
-    kes(HESAP, "function avSayi("), kes(HESAP, "function tarihNesne("), kes(HESAP, "function goreTarih("), kes(HESAP, "var TIKON="), kes(HESAP, "function avCiz("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz("),
+    kes(HESAP, "function avSayi("), kes(HESAP, "function tarihNesne("), kes(HESAP, "function goreTarih("), kes(HESAP, "var TIKON="), kes(HESAP, "function avCiz("), kes(HESAP, "function suzgecGoster("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz("),
     /* igux4: Diğer menüsü yardımcıları (silme kapalıyken menü kurulmaz) */
     kes(HESAP, "function ikonYap("), kes(HESAP, "function digerOge("), kes(HESAP, "function digerKur("), kes(HESAP, "function digerBagla(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
@@ -146,32 +146,24 @@ test("AV 14 satır CSS: başlık bağlantısının ::after'ı satırı kaplar, o
 });
 
 /* ---------- 3) 390 filtre ---------- */
-test("AV 14 filtre CSS: ≤768 px tek satır + yatay kaydırma, eski 6/3 sütun ızgarasını ezer; seçili nötr", () => {
+test("AV 14 filtre CSS (igux8): kaydırmalı 7 seçenekli şerit kalktı; ≤768 px arama + Tür tek satır, sarmaz", () => {
   const bolum = CSS.slice(CSS.indexOf("AV 14 — Geçmiş › AI Video projeleri"));
-  const m = bolum.match(/@media \(max-width:768px\)\{([\s\S]*?)\n\}/);
-  assert.ok(m, "AV 14 ≤768 bloğu");
-  const seg = m[1].match(/\.suzgec \.segment\{([^}]*)\}/)[1];
-  for (const p of ["display:flex", "flex-wrap:nowrap", "overflow-x:auto", "scrollbar-width:none", "width:100%"]) assert.ok(seg.includes(p), p);
-  /* kaydırma ipucu: sağ kenar solar; sondaki boşluk solma payına eşit → kaydırma sonunda son seçenek ("AI Video") solmaz */
-  assert.ok(seg.includes("padding-inline-end:var(--s6)") && seg.includes("mask-image:linear-gradient(to right,var(--ink) calc(100% - var(--s6)),transparent)"));
-  assert.match(m[1], /\.suzgec \.secim label\{[^}]*flex:none[^}]*white-space:nowrap/);
-  /* kaydırmalı şerit (overflow-x:auto) taşanı kırpar: odak halkası seçeneğin içine çizilir, dört kenarı da şerit içinde kalır */
-  assert.match(m[1], /\.suzgec \.secim input:focus-visible\+label\{outline-offset:calc\(var\(--odak-kalin\) \* -1\)\}/);
-  /* sıra: AV 14 bloğu eski ≤768/≤600 ızgara kurallarından sonra (aynı özgüllük, sonraki kazanır) */
-  assert.ok(CSS.indexOf("grid-template-columns:repeat(3,minmax(0,1fr))") < CSS.indexOf("AV 14 — Geçmiş"));
-  assert.ok(CSS.indexOf("grid-template-columns:repeat(6,minmax(0,1fr))") < CSS.indexOf("AV 14 — Geçmiş"));
-  /* O6: seçili tür nötr — mürekkep çerçeve, amber/vurgu yok; zorunlu renklerde Highlight korunur */
-  const secili = [...CSS.matchAll(/\.suzgec \.secim input:checked\+label\{([^}]*)\}/g)].map((x) => x[1]);
-  assert.ok(secili.some((x) => x === "border-color:var(--ink)"));
-  assert.ok(!secili.some((x) => /accent|amber|marka|brand|--ck-brand/.test(x)), "seçili durumda amber yok");
-  const fc = bolum.match(/@media \(forced-colors:active\)\{([\s\S]*?)\n\}/)[1];
-  assert.ok(fc.includes(".suzgec .secim input:checked+label{border-color:Highlight}"));
-  assert.ok(bolum.indexOf("checked+label{border-color:var(--ink)}") < bolum.indexOf("@media (forced-colors:active)"), "Highlight sonra gelir");
+  assert.ok(!/\.suzgec \.segment|\.suzgec \.secim|"gecmis"\] \.st-icerik \.secim/.test(CSS), "eski radyo şeridi kuralı kalmadı");
+  assert.ok(!/@media \(max-width:768px\)\{[^@]*\.suzgec/.test(bolum), "AV 14 bloğunda süzgeç kuralı yok");
+  assert.ok(!CSS.includes("grid-template-columns:repeat(6,minmax(0,1fr))") && !/\.suzgec[^{]*\{[^}]*grid-template-columns/.test(CSS), "6/3 sütun süzgeç ızgarası kalktı");
+  assert.match(CSS, /body\[data-sayfa="gecmis"\] \.st-icerik \.suzgec\{position:sticky;[^}]*display:flex;flex-wrap:nowrap;/);
+  const dar = CSS.slice(CSS.indexOf("igux8: arama kalan genişliği alır"));
+  assert.match(dar, /\.suzgec \.alan-k\{flex:1 1 auto\}/);
+  assert.match(dar, /\.suzgec \.gc-tur-ac\{min-height:var\(--kontrol-b\);max-inline-size:55vw\}/);
+  /* seçili tür nötr: menüde kalın + işaret; amber yok */
+  const sec = CSS.match(/\.gc-tur-p \.ck-acilir__oge\[aria-pressed="true"\]\{([^}]*)\}/)[1];
+  assert.equal(sec, "font-weight:var(--ck-fw-kalin)");
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
-    const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
-    assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f51"') && H.includes('/assets/smc-hesap.js?v=f70" defer'));
+  test(`AV 14 filtre ${d} (igux8): radyo grubu yerine tek "Tür" açılır listesi (kit ck-acilir, liste kipi)`, () => {
+    assert.equal((H.match(/name="plat"/g) || []).length, 0, "radyo yok");
+    assert.ok(!H.includes('<div class="segment">') && !H.includes("<fieldset"));
+    assert.equal((H.match(/data-ck-acilir-liste/g) || []).length, 1);
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f53"') && H.includes('/assets/smc-hesap.js?v=f72" defer'));
   });
 }
