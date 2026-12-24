@@ -1026,7 +1026,10 @@ var GB_KART={taslak:'#gb-taslak',bag:'#gb-bag',radar:'#gb-radar'},GB_DURUM={},GB
    gbux2: üçüncü alan Sıradaki adım şeridinin ipucu ("1" = son açılışta şerit vardı; yalnız bayrak) — gb-iskelet.js kökte data-gb-adim yazar,
    smc-hesap.css boş #gb-adim için şerit boyunda yer ayırır (geç gelen şerit kartları itmesin). */
 var GB_N='smc-gb-n';
-function gbNYaz(i,n){if(ORNEK)return;var s=depo('l'),v=[];try{v=String((s&&s.getItem(GB_N))||'').split(',')}catch(e){}v=[v[0]||'',v[1]||'',v[2]||''];v[i]=String(n);if(!v[2])v.length=2;
+/* gbux4: dördüncü alan Oluştur ızgarasının ipucu ("0" = deneme bitti, ızgara gizli), beşinci alan kapalı görülen kutular ("a" AI Video, "e" Editör);
+   yalnız bayrak. Sondaki boş alanlar yazılmaz ("2,2", "2,2,,0", "2,2,,,ae") */
+function gbNYaz(i,n){if(ORNEK)return;var s=depo('l'),v=[];try{v=String((s&&s.getItem(GB_N))||'').split(',')}catch(e){}v=[v[0]||'',v[1]||'',v[2]||'',v[3]||'',v[4]||''];v[i]=String(n);
+  while(v.length>2&&!v[v.length-1])v.length--;
   try{if(s)s.setItem(GB_N,v.join(','))}catch(e){}}
 /* gbux1 inceleme: kod satırı yalnız bu yanıttan — gövdesiz yanıtta (error boş) "Kod: {HTTP}"; SON_HATA'ya bakılmaz (üç istek aynı anda gider) */
 function gbKod(j){if(j._s===0)return hataKodu('network').metin;var e=typeof j.error==='string'?j.error:'';
@@ -1048,6 +1051,40 @@ function gbKartHata(ad,cumle,j,yinele,b){var k=$(GB_KART[ad]);if(!k)return;kartB
   var ey=el('div','ck-uyari__eylem'),yb=el('button','btn btn-cizgi',t('Yeniden dene'),{type:'button'});
   yb.addEventListener('click',function(e){if(bosMu(yb))return;GB_KB=e.detail===0;yinele(yb,mesgul(yb,'Deneniyor…'))});
   ey.appendChild(yb);g.appendChild(ey);u.appendChild(ik);u.appendChild(g);k.appendChild(u);gbBitti(ad,cumle,b)}
+/* gbux4 (24.12): "Oluştur" ızgarası (#olustur, statik HTML: ray sırası ve adları). Bayrak/kilit dürüstlüğü: hak-cip.js avLink/edLink yalnız
+   .st-rail'e baktığı için kutular burada güncellenir. AI Video: true açık / false kapalı / null bilinmiyor; Editör: '1' açık / 'k' kilitli /
+   false kapalı / null. İlk durum sessionStorage'dan (smc-aivideo '1'; smc-editor '1'/'k'; hak-cip.js ile aynı kural), yoksa kökteki "0"
+   ipucundan (smc-gb-n 5. alanı: son açılışta kapalı görülmüştü), sonra smc:aivideo / smc:editor olayları. Bilinmiyorken kutu data-gb-bek taşır:
+   yeri görünmez ayrılır (smc-hesap.css visibility:hidden — kit :where([hidden]) !important yer ayırmaya izin vermez); açık gelince yerinde
+   belirir (kayma yok), kapalıysa hidden ile yeri de kalkar. Olay null getirirse (hak alınamadı) bilinmeyen kutu 0 olur: kapalı gibi gizlenir ama
+   ipucu yazılmaz (yalnız false yazılır). Editör kilitliyse kutu görünür, adında ck-rozet "Pro" ve erişilebilir adında hak-cip.js'teki
+   " · Pro’da var" eki (statik HTML, [data-gb-pro]). Kutu durumu kurulunca gb-iskelet.js'in kökteki ipuçları kalkar. */
+var GB_ARAC={av:null,ed:null};
+function gbAracCiz(){var s=$('#olustur');if(!s)return;var a=$('li[data-aivideo]',s),e=$('li[data-editor]',s),g=GB_ARAC,r=document.documentElement;
+  var bek=function(x,on){if(on)x.setAttribute('data-gb-bek','');else x.removeAttribute('data-gb-bek')};
+  if(a){a.hidden=g.av!==true&&g.av!==null;bek(a,g.av===null)}
+  if(e){e.hidden=!g.ed&&g.ed!==null;bek(e,g.ed===null);$$('[data-gb-pro]',e).forEach(function(x){x.hidden=g.ed!=='k'})}
+  r.removeAttribute('data-gb-av');r.removeAttribute('data-gb-ed')}
+/* yalnız kesin yanıt ipucu yazar: kapalı görülen kutu bir sonraki açılışta ilk boyamada yer kaplamaz */
+function gbAracIpucu(){var g=GB_ARAC;gbNYaz(4,(g.av===false?'a':'')+(g.ed===false?'e':''))}
+function gbAracKur(){if(SAYFA!=='genel'||!$('#olustur'))return;var ss=depo('s'),g=GB_ARAC,r=document.documentElement,v=null,w=null;
+  try{if(ss){v=ss.getItem('smc-aivideo');w=ss.getItem('smc-editor')}}catch(e){}
+  g.av=v==='1'?true:r.getAttribute('data-gb-av')==='0'?false:null;
+  g.ed=w==='1'||w==='k'?w:r.getAttribute('data-gb-ed')==='0'?false:null;
+  document.addEventListener('smc:aivideo',function(ev){var x=ev&&ev.detail;if(!x)return;
+    if(x.acik==null){if(g.av===null){g.av=0;gbAracCiz()}return}
+    g.av=x.acik===true;gbAracCiz();gbAracIpucu()});
+  document.addEventListener('smc:editor',function(ev){var x=ev&&ev.detail;if(!x)return;
+    if(x.acik==null){if(g.ed===null){g.ed=0;gbAracCiz()}return}
+    g.ed=x.acik===true?'1':x.kilit===true?'k':false;gbAracCiz();gbAracIpucu()});
+  gbAracCiz()}
+/* gbux4 deneme bitti (Ç4; YOL §2.8): hak hapı 0 ve /gen/quota trial_ended iken ızgara gizli, tek yol Sıradaki adım şeridinin hak eylemi.
+   Karar şeritle aynı anda verilir (gbAdimCiz, hak kesinleşince): şerit girerken ızgara çıkar, kartlar iki kez kaymaz. Hak alınamadıysa ızgara
+   görünür kalır. Karar smc-gb-n 4. alanına yazılır (gb-iskelet.js → data-gb-olustur: dönüşte ilk boyamada gizli). Izgara görünürken boş taslak
+   kartındaki "İlk içeriğini oluştur" gizlidir (HZ-1.2). */
+function gbOlusturAcik(){var s=$('#olustur');return !!s&&!s.hidden}
+function gbOlustur(gizli){var s=$('#olustur');if(!s)return;s.hidden=!!gizli;document.documentElement.removeAttribute('data-gb-olustur');gbNYaz(3,gizli?'0':'');
+  var b=$('#gb-taslak .gb-bos>a.btn');if(b)b.hidden=!gizli}
 function genelYukle(){
   GB_DURUM={};gbAdimBasla();
   if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');gbTaslakCiz();gbBagCiz();gbBitti('taslak');gbBitti('bag');gbAdimVeri('t',1);gbAdimVeri('b',1);radarKart();return}
@@ -1072,7 +1109,9 @@ function gbBagYukle(b,bitir){
 }
 function gbTaslakCiz(){
   var k=kartBitir($('#gb-taslak')),son=liste.slice(0,5);gbNYaz(0,son.length);
-  if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(el('a',$('.gb-yeni')?'btn btn-cizgi':'btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'}));k.appendChild(bs)}
+  /* gbux4 (HZ-1.2): Oluştur ızgarası görünürken "İlk içeriğini oluştur" çizilmez (araçlar hemen üstte); ızgara gizliyse (deneme bitti) eski düğme */
+  if(!son.length){var bs=el('div','bos gb-bos'),ib=el('a',$('.gb-yeni')?'btn btn-cizgi':'btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'});ib.hidden=gbOlusturAcik();
+    bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(ib);k.appendChild(bs)}
   else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
     /* gbux1 inceleme: başlık tek satırda kısalır (smc-hesap.css), tam metin title'da; erişilebilir ad zaten tam metin */
     if(x.konu)a.setAttribute('title',x.konu);
@@ -1135,6 +1174,7 @@ function gbAdim(){var g=GB_ADIM;if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-adim'))retur
    koşul yoksa kökteki data-gb-adim kalkar (bayat ipucu kalıcı boşluk bırakmaz). Yeniden çizimde odak şeritteyse yeni birincile geçer. */
 function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.documentElement,kesin=g0.h||g0.son;if(!k)return;
   if(!a&&!kesin&&!k.firstChild&&r.hasAttribute('data-gb-adim'))return;
+  if(kesin)gbOlustur(!!(g0.h&&a&&a.tur==='hak'&&g0.r&&g0.r.trial_ended===true));
   gbNYaz(2,a?(a.metin?2:1):'');
   if(y){y.classList.toggle('btn-ana',!a);y.classList.toggle('btn-cizgi',!!a);if(a)y.removeAttribute('data-birincil');else y.setAttribute('data-birincil','')}
   if(!a)r.removeAttribute('data-gb-adim');
@@ -1264,7 +1304,7 @@ function acikBasla(){
 }
 dilKur();dlgKur();formOrtak();hataTekrarKur();durumIzle();
 if(ORNEK)ornekKur();
-girisKur();cikisKur();baglarKur();gecmisKur();ayarSekmeKur();modBasla();
+girisKur();cikisKur();baglarKur();gecmisKur();ayarSekmeKur();modBasla();gbAracKur();
 notAl();
 // Giriş ↔ kayıt geçişinde ?r= dönüş yolu korunur (stüdyo kapısı kayda ?r= ile yollar).
 (function(){var r=donusR();if(!r)return;[yol('giris'),yol('kayit')].forEach(function(p){var l=document.querySelectorAll('a[href="'+p+'"]');for(var i=0;i<l.length;i++)l[i].setAttribute('href',p+'?r='+encodeURIComponent(r))})})();

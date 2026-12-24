@@ -70,7 +70,7 @@ test(`menü: ${menulu.length} sayfada AI Video'nun hemen ardından tek Editör b
   assert.equal(menulu.length, 41, 'menülü sayfa sayısı ' + menulu.length);
   for (const [ad, H] of menulu) {
     const en = ad.startsWith('en/'), kendi = ad === 'editor.html' || ad === 'en/editor.html';
-    assert.equal((H.match(/\sdata-editor[\s>]/g) || []).length, 1, ad + ': tek data-editor');
+    assert.equal((H.replace(/<section class="gb-olustur"[^]*?<\/section>/, '').match(/\sdata-editor[\s>]/g) || []).length, 1, ad + ': tek data-editor'); /* gbux4: Genel bakış Oluştur ızgarasındaki kutu (smc-genel-gbux4) ayrı */
     const beklenen = link(en, kendi, AV_GORUNUR.test(ad));
     assert.equal(H.split(beklenen).length - 1, 1, ad + ': bağlantı biçimi');
     const i = H.indexOf(`<a class="st-link" href="${en ? '/en/ai-video' : '/ai-video'}"`);
@@ -336,7 +336,7 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f7" defer', '/assets/editor-iz.js?v=f3" defer', '/assets/editor-oynat.js?v=f5" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f8" defer',
       '/assets/aivideo-ses.js?v=f5" defer', '/assets/aivideo-seslendir.js?v=f6" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f4" defer',
-      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f44" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f43" defer',
+      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f44" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f44" defer',
       '/assets/ust-hesap.js?v=f28" defer', '/assets/hak-cip.js?v=f29" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, (E6b) editor-iz, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');

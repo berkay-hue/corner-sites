@@ -5,7 +5,11 @@
    gbux2: üçüncü alan "1" ise (son açılışta Sıradaki adım şeridi vardı) data-gb-adim="1" yazılır; smc-hesap.css boş #gb-adim için şerit boyunda
    yer ayırır. Betik #gb-adim'den önce durur: ayrılan yer ilk boyamada hazırdır.
    gbux2 inceleme: "2" konu satırlı şerit (Bugün silinecek) için daha uzun yer; ipucu varken başlıktaki .gb-yeni (betikten önce ayrıştırılmış)
-   ilk boyamada .btn-cizgi olur ve data-birincil'i bırakır — şerit gelince amberden çizgiye dönüş görünmez; ipucu bayatsa smc-hesap.js geri verir. */
+   ilk boyamada .btn-cizgi olur ve data-birincil'i bırakır — şerit gelince amberden çizgiye dönüş görünmez; ipucu bayatsa smc-hesap.js geri verir.
+   gbux4: dördüncü alan "0" ise (son açılışta deneme bitmişti, Oluştur ızgarası gizliydi) data-gb-olustur="0". AI Video / Editör kutuları:
+   hak-cip.js'in sessionStorage bayrakları (smc-aivideo '1', smc-editor '1'/'k'; hak-cip.js'teki kuralla aynı) kökte data-gb-av / data-gb-ed
+   olur (açık; kilitliyse Pro rozeti), yoksa beşinci alan ("a" AI Video, "e" Editör kapalı görülmüştü) "0" yazar. İkisi de yoksa durum
+   bilinmez: smc-hesap.css kutunun yerini görünmez ayırır. smc-hesap.js durumu kurunca kökteki ipuçlarını kaldırır. */
 (function(){
   try{
     var v=String(window.localStorage.getItem('smc-gb-n')||'').split(','),r=document.documentElement,a=parseInt(v[0],10),b=parseInt(v[1],10);
@@ -13,5 +17,11 @@
     if(!isNaN(b))r.setAttribute('data-gb-b',String(Math.max(2,Math.min(4,b))));
     if(v[2]==='1'||v[2]==='2'){r.setAttribute('data-gb-adim',v[2]);var y=document.querySelector('.gb-yeni');
       if(y){y.classList.remove('btn-ana');y.classList.add('btn-cizgi');y.removeAttribute('data-birincil')}}
+    if(v[3]==='0')r.setAttribute('data-gb-olustur','0');
+  }catch(e){}
+  try{
+    var s=window.sessionStorage,k=document.documentElement,ed=s.getItem('smc-editor'),yok=String((v&&v[4])||'');
+    if(s.getItem('smc-aivideo')==='1')k.setAttribute('data-gb-av','1');else if(yok.indexOf('a')>=0)k.setAttribute('data-gb-av','0');
+    if(ed==='1'||ed==='k')k.setAttribute('data-gb-ed',ed);else if(yok.indexOf('e')>=0)k.setAttribute('data-gb-ed','0');
   }catch(e){}
 })();

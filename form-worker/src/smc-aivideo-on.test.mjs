@@ -93,7 +93,7 @@ test(`menü: ${menulu.length} sayfada Kısa video'nun hemen ardından tek AI Vid
   for (const [ad, H] of menulu) {
     const EN = ad.startsWith('en/'), kendi = ad === 'ai-video.html' || ad === 'en/ai-video.html';
     const yol = EN ? '/en/ai-video' : '/ai-video';
-    assert.equal((H.match(/\sdata-aivideo[\s>]/g) || []).length, 1, ad + ': tek data-aivideo');
+    assert.equal((H.replace(/<section class="gb-olustur"[^]*?<\/section>/, '').match(/\sdata-aivideo[\s>]/g) || []).length, 1, ad + ': tek data-aivideo'); /* gbux4: Genel bakış Oluştur ızgarasındaki kutu (smc-genel-gbux4) ayrı */
     const ac = kendi
       ? `<a class="st-link" href="${yol}" aria-current="page" data-aivideo data-ipucu="AI Video" aria-label="AI Video">`
       : `<a class="st-link" href="${yol}" hidden data-aivideo data-ipucu="AI Video" aria-label="AI Video">`;
