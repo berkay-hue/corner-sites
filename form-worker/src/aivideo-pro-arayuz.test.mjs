@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p57" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p58" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,13 +145,13 @@ test("yükleyici: aivideo_pro varsa 1 stil + 5 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p40"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p41"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p23", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
-    ["script", "/assets/aivideo-pro-devam.js?v=p1", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p47", false],
+    ["script", "/assets/aivideo-pro-devam.js?v=p2", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p48", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2433,8 +2433,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p40', VA = 'p47'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p57" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p41', VA = 'p48'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p58" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3818,13 +3818,13 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux215 ?v: vp-kapi V p23 / VC p40 / VA p47 / VK p8 / VJ p3 / VD p1 (Projeler ve devam arayüzden önce), HTML p57; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux215 ?v: vp-kapi V p23 / VC p41 / VA p48 / VK p8 / VJ p3 / VD p2 (Projeler ve devam arayüzden önce), HTML p58; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p23', VC = 'p40', VA = 'p47', VK = 'p8', VJ = 'p3', VD = 'p1'"));
+  assert.ok(kapi.includes("var V = 'p23', VC = 'p41', VA = 'p48', VK = 'p8', VJ = 'p3', VD = 'p2'"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4644,6 +4644,32 @@ test("vpux215 GX5.3: Diğer › Kütüphane'ye kaydet aynı hazırlıkla yükler
     D.olay("son", { durum: "taslak", taslak_neden: "denetim", is_id: "is-9", deneme_hak: 1, sahneler: [], proje: { bicim: "sohbet" }, denetim_kodlari: [] });
     assert.equal(sinifli(D.panel, "avp-devam").length, 0, "denetim taslağı önizlenmez, devam yok " + lang);
   }
+});
+
+test("vpux215 inceleme 9/10: Editör aktarımında İptal → odak işi başlatan 'Editör’de düzenle'ye döner (İndir'e değil); 'hazirla'da 'Bu sekmeyi açık tut' panelden duyurulmaz", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v215Ortam({ ax9: { kareMs: 5 } }) });
+    D.olay("son", { ...v215Sonuc(), sahneler: [{ id: "s1", sure: 1, veri: {}, kod: "x" }] });
+    const P = parca(D), e = D.eda[0], ed = sinifli(D.panel, "av-ed-dugme")[0];
+    D.w.document.activeElement = ed;
+    e.x.disa(); await tik(); await tik();
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(oku("assets/aivideo-pro-arayuz.js").includes("if (!hazirla) duyur(M.sekmeAcik);"), "iki canlı bölge çakışmaz (çağıranın durum satırı okunur)");
+    D.w.document.activeElement = P.ip;
+    P.ip.click();
+    assert.ok(await bekleKos(() => e.vazgec === 1));
+    assert.equal(D.odak, ed, "odak Editör’de düzenle'de " + lang);
+  }
+});
+
+test("vpux215 inceleme 6: ekran değişince (Yeni Pro video) Kütüphane öğesi bırakılır (smc:kutuphane dinleyicisi hazır videoyu tutmaz)", async () => {
+  const D = canliDom("tr", { ek: (w, X) => { v215Ortam()(w, X); X.kb = 0;
+    w.SmcAvProDevam = { ...DVM, kur: o => { const k = DVM.kur(o); return { ...k, kutuphane: (r, x) => {
+      const sp = k.kutuphane(r, x), b = sp.birak; sp.birak = () => { X.kb++; b(); }; return sp; } }; } }; } });
+  D.olay("son", v215Sonuc());
+  assert.equal(D.kb, 0);
+  dugmeX(D.panel, A.METIN.tr.yeni)[0].click(); await tik();
+  assert.equal(D.kb, 1, "temizle() Kütüphane öğesini bırakır");
 });
 
 test("vpux215: modül yoksa (eski önbellek) grup ve menü öğesi çıkmaz; Editör modülü yoksa yalnız grup çıkmaz; taslak sonuçta grup var", () => {

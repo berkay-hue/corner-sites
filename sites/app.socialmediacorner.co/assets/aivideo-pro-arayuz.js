@@ -549,6 +549,7 @@
       if (G && G.cipRO) G.cipRO.disconnect();   // vpux27: Dene çiplerinin kenar solması gözlemcisi
       if (G && G.niyetT) clearTimeout(G.niyetT);   // vpux27: bekleyen süzgeç turu ekran değişince çalışmaz
       if (G && G.devam) G.devam.birak();   // vpux215: Editör aktarımının olay dinleyicisi ve bekleyen hazırlığı bırakılır
+      if (G && G.kut && typeof G.kut.birak === 'function') G.kut.birak();   // vpux215 inceleme 6: Kütüphane öğesinin dinleyicisi hazır videoyu tutmaz
       govde.textContent = ''; G = {};
       sustur();
       ust.className = 'avp-ust sr';   // AX5 O5: h2 ekran okuyucuda (yalnız bekle() başlığı gösterir)
@@ -565,7 +566,10 @@
     /* vpux215 (GX1.1/GX5.2/GX5.3): "Bu videoyla devam et" grubu (Editör'de düzenle) + Diğer › Kütüphane'ye kaydet (aivideo-pro-devam.js;
        vp-kapi arayüzden önce yükler). Modül yoksa (eski önbellek) grup ve menü öğesi çıkmaz; AR'de yalnız kancalar (YOL §2-11) */
     const DVM = w.SmcAvProDevam;
-    const DV = DVM && typeof DVM.kur === 'function' ? DVM.kur({ w, d, EN, el, dugme, kimlik, durum: (a, b, c, e, g) => durum(a, b, c, e, g), duyur }) : null;
+    /* vpux215 inceleme 4: durum() kutu başlığını G.odak yapar; Kütüphane uyarısı odağı taşımaz (odak Diğer'de kalır) ve geç biten kayıt
+       (sürüm değişmiş olabilir) o ekranın odak hedefini bozmaz */
+    const DV = DVM && typeof DVM.kur === 'function' ? DVM.kur({ w, d, EN, el, dugme, kimlik, duyur,
+      durum: (a, b, c, e, g) => { const o = G && G.odak, k = durum(a, b, c, e, g); if (G) G.odak = o; return k; } }) : null;
     let sonIstem = '', sonBicim = null, sonSure = null, aktif = false, kosu = 0, yenidenB = null;
     /* vpux28: bu oturumda formdan Otomatik'le başlatılan koşu (ve aynı girdiyle ücretsiz tekrarı / yeniden başlatılması): plan kartı
        "(otomatik seçildi)" der. Kaldığı yerden sürmede (plan /pro/is'ten, devam:true; sayfa açılışı ya da "Kaldığı yerden dene") yazılmaz;
@@ -1547,8 +1551,8 @@
       const dl_ = [{ x: M.yeni, sinif: 'avp-diger-yeni-oge', li: 'avp-diger-yeni', fn: () => yeniVideo(r) }];
       /* vpux215 (GX5.3): Kütüphane'ye kaydet seyrek eylemlerin başında (yalnız Kütüphane bu hesapta açıkken görünür); video İndir'le aynı hazırlık */
       const kutK = el('div', 'avp-kut-uyari'), hazirla = () => disaAktar(r, ind, dis, 'hazirla');
-      const ks = DV ? DV.kutuphane(r, { hazirla, hazir: () => !!(dis.sonuc && indirUrl), ad, yer: kutK, durumYaz: x => durumYaz(durumP, x) }) : null;
-      if (ks) dl_.push(ks);
+      const ks = DV ? DV.kutuphane(r, { hazirla, hazir: () => !!(dis.sonuc && indirUrl), neden: () => dis.neden || '', ad, yer: kutK, durumYaz: x => durumYaz(durumP, x) }) : null;
+      if (ks) { dl_.push(ks); G.kut = ks; }
       if (w.SmcAvSahne && typeof w.SmcAvSahne.olustur === 'function') dl_.push({ x: M.kapakIndir, sinif: 'avp-diger-kapak', fn: b => kapakIndir(r, dis, b), not: M.kapakOnizYok });
       if (!disIs.has(r) && sonIstem.trim() && mb && bicimSay > 1) dl_.push({ x: M.baskaBicim, sinif: 'avp-diger-bicim', fn: () => yeniVideo(r, { istem: sonIstem, pasif: mb }) });
       if (PJ && !projeIs.has(r)) dl_.push({ x: M.projeler, sinif: 'avp-diger-projeler', fn: () => PJ.goster() });
@@ -2158,8 +2162,13 @@
         if (n === onceki) return;
         onceki = n; ilr.value = n; yz.textContent = f(M.yuzde, { n });   // odaklı düğmenin adı her adımda değişmez
       };
+      /* vpux215 inceleme 9: 'hazirla'da işi başlatan öğe (Editör’de düzenle / Diğer) İptal sonrası odağı geri alır */
+      const geri = hazirla && d.activeElement && d.activeElement !== d.body ? d.activeElement : null;
+      dis.neden = '';
       durumP.textContent = ''; b.textContent = M.hazirlaniyor; bm.textContent = M.sekmeAcik; diger.hidden = true; ipB.hidden = false; sur.hidden = false; il(0);
-      duyur(M.sekmeAcik);   // bilgi kutusu rolsüz: başlangıçta bir kez okunur ("Hazırlanıyor…" odaklı düğmenin adından okunur, tekrar edilmez)
+      /* bilgi kutusu rolsüz: başlangıçta bir kez okunur ("Hazırlanıyor…" odaklı düğmenin adından okunur, tekrar edilmez). vpux215 inceleme 10:
+         'hazirla'da duyurulmaz; çağıranın durum satırı (Kütüphane / Editör) aynı anda okunur, iki canlı bölge çakışmaz */
+      if (!hazirla) duyur(M.sekmeAcik);
       gorunurYap(sur, 'nearest');
       let sonuc = null;
       try {
@@ -2174,7 +2183,9 @@
           sonuc = await kaydedici(oniz, zemin, il, ip);
         }
         if (ip.v) throw IPTAL;
-        if (!sonuc) { durumP.textContent = M.disaYok; return null; }
+        if (!sonuc) {   // vpux215 inceleme 7: neden çağırana da verilir (Kütüphane "kaydedilmedi" ile üstüne yazmaz); durumYaz bekleyen yazıdan sonra gelir
+          dis.neden = M.disaYok; durumYaz(durumP, M.disaYok); return null;
+        }
         /* vpux215: Editör klipleri için videonun gerçek süresi (kare sayısı / fps; aivideo-editore.js editorJson sureSn) */
         sonuc.fps = sonuc.fps || DISA_720.fps;
         sonuc.sure = Math.max(1, Math.round(oniz.Z.toplam * sonuc.fps)) / sonuc.fps;
@@ -2193,7 +2204,7 @@
         dis.ip = null; if (suren === ip) suren = null;
         b.removeAttribute('aria-disabled'); b.removeAttribute('aria-busy'); b.textContent = b === ind ? M.indir : M.paylas;
         diger.hidden = false; ipB.hidden = true; sur.hidden = true; ilr.value = 0; yz.textContent = '';
-        if (od) b.focus();   // gizlenen İptal'deki odak basılan düğmeye döner (gövdeye düşmez)
+        if (od) (geri && geri.isConnected !== false && geri !== ipB ? geri : b).focus();   // gizlenen İptal'deki odak basılan düğmeye döner (gövdeye düşmez)
       }
       yayin.textContent = '';
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } }

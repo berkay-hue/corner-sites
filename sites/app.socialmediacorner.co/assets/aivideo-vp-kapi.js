@@ -118,10 +118,13 @@
   kaybolmaz; Notumu kullan yazılanı silmez; not geçersizken puan yine kaydedilir; sayfadan çıkarken bekleyen kayıt gider), VC p38→p39
   (dar ekranda sürüm seçici sarılır, üst üste binmez), V p22→p23 (geri kaydı keepalive alabilir), VJ p2→p3 (Aç sürüm numarasını taşır).
   vpux215 (p56→p57): VD p1 (yeni: Pro devam dosyası -devam.js — "Bu videoyla devam et" grubu, Editör'de düzenle, Kütüphane'ye kaydet; arayüzden
-  önce yüklenir), VA p46→p47 (grubun yeri puanla revize arasında, Diğer › Kütüphane'ye kaydet, İndir'le ortak hazırlık), VC p39→p40. */
+  önce yüklenir), VA p46→p47 (grubun yeri puanla revize arasında, Diğer › Kütüphane'ye kaydet, İndir'le ortak hazırlık), VC p39→p40.
+  vpux215 inceleme (p57→p58): VD p1→p2 (Kütüphane hatası bağlam başlıklı, dosya sınırında Yeniden dene yok, ağ/genel hata samimi, kutu rolsüz
+  + tek duyuru, birak()), VA p47→p48 (G.odak korunur, Kütüphane öğesi temizle()'de bırakılır, 'hazirla' nedeni ve İptal odağı, tek canlı bölge),
+  VC p40→p41 (yeniden sürüm). */
 (function (w, d) {
   'use strict';
-  var V = 'p23', VC = 'p40', VA = 'p47', VK = 'p8', VJ = 'p3', VD = 'p1', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p23', VC = 'p41', VA = 'p48', VK = 'p8', VJ = 'p3', VD = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

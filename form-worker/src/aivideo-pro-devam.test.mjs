@@ -86,7 +86,7 @@ function pencere({ EN = false, editor = { acik: true, kilit: false }, kutuphane 
     location: { assign: u => D.git.push(u) },
     ckModulAl: () => Promise.resolve(),
     smcVarlik: {
-      hataMesaj: VAR.hataMesaj,
+      hataMesaj: VAR.hataMesaj, metin: VAR.metin,
       yukle: (file, opts, ilerle) => { D.yuklenen.push({ file, opts }); if (ilerle) { ilerle("hazirlik", 0); ilerle("dosya", 0.3); ilerle("dosya", 0.6); ilerle("dosya", 1); } return Promise.resolve(yukle ? yukle(file, opts) : { ok: true, id: 9 }); },
     },
     ck: { toast: o => { D.toast.push(o); return { kapat() {} }; } },
@@ -97,11 +97,12 @@ function pencere({ EN = false, editor = { acik: true, kilit: false }, kutuphane 
   let uid = 0;
   const el = (t, c, x) => { const e = doc.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const dugme = (x, c, fn) => { const b = el("button", "btn " + c, x); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; };
-  /* AR durum() kopyası (yalnız yapı): uyarı = ck-uyari + p başlık + eylemler (href → bağlantı) */
-  const durum = (tur, m, kod, eylem) => {
-    D.durumlar.push({ tur, m, eylem });
+  /* AR durum() kopyası (yalnız yapı): uyarı = ck-uyari + p başlık + p metin + eylemler (href → bağlantı); rolsuz → role yok */
+  const durum = (tur, m, kod, eylem, rolsuz) => {
+    D.durumlar.push({ tur, m, eylem, rolsuz });
     const k = el("div", "ck-uyari ck-uyari--uyari avp-uyari"), ic = el("div", "ck-uyari__govde");
-    ic.setAttribute("role", "status"); ic.appendChild(el("p", "ck-uyari__baslik", m.baslik)); k.appendChild(ic);
+    if (!rolsuz) ic.setAttribute("role", "status");
+    ic.appendChild(el("p", "ck-uyari__baslik", m.baslik)); if (m.metin) ic.appendChild(el("p", "ck-uyari__metin", m.metin)); k.appendChild(ic);
     const ey = el("div", "ck-uyari__eylem");
     (eylem || []).forEach(a => { let b; if (a.href) { b = el("a", "btn " + (a.sinif || "btn-cizgi"), a.x); b.href = a.href; } else b = dugme(a.x, a.sinif || "btn-cizgi", a.fn); ey.appendChild(b); });
     k.appendChild(ey);
@@ -260,10 +261,10 @@ test("GX5.2 aktarım: hazırlık iptal/hata (null) → Editör'ün kendi 'aktar�
 
 /* Diğer menüsü öğesi: AR digerMenu yapısı (li > button.ck-acilir__oge) */
 const HAZIR_VIDEO = { blob: blob(), uzanti: "mp4", sure: SURE };   // AR hazır videoyu (dis.sonuc) aynı nesneyle döndürür
-function kutKur(P, { video = () => HAZIR_VIDEO, hazir = () => false } = {}) {
+function kutKur(P, { video = () => HAZIR_VIDEO, hazir = () => false, neden } = {}) {
   const ul = P.el("ul", "ck-acilir__liste"), yer = P.el("div", "avp-kut-uyari"), tetik = P.el("button", "btn btn-cizgi avp-sonuc-diger-ac");
   P.doc.body.appendChild(tetik); P.doc.body.appendChild(ul); P.doc.body.appendChild(yer);
-  const ks = P.X.kutuphane({ is_id: "is-1" }, { hazirla: () => { P.D.hazirla++; return Promise.resolve(video()); }, hazir, ad: PROJE.baslik, yer, durumYaz: x => P.D.durumYaz.push(x) });
+  const ks = P.X.kutuphane({ is_id: "is-1" }, { hazirla: () => { P.D.hazirla++; return Promise.resolve(video()); }, hazir, neden, ad: PROJE.baslik, yer, durumYaz: x => P.D.durumYaz.push(x) });
   const li = P.el("li"), o = P.el("button", "ck-acilir__oge " + ks.sinif);
   o.appendChild(P.el("span", "avp-diger-ad", ks.x)); o.addEventListener("click", () => ks.fn(tetik));
   li.appendChild(o); ul.appendChild(li); ks.oge = o; ks.bagla();
@@ -310,7 +311,7 @@ test("GX5.3 hazır video: hazırlık cümlesi yazılmaz; sürerken ikinci bası�
   assert.deepEqual(Q.D.duyur, [Q.M.kutTamam]);
 });
 
-test("GX5.3 kota dolu: ck-uyari'da Kütüphane'nin kendi metni (aynen) + 'Kütüphane’yi aç'; ağ hatasında Kütüphane'nin ağ metni + Yeniden dene (yeniden yükler); hazırlık yoksa 'kaydedilmedi' (TR/EN)", async () => {
+test("GX5.3 kota dolu: ck-uyari 'Kütüphane’ye kaydedilemedi' + altında Kütüphane'nin kendi metni (aynen) + 'Kütüphane’yi aç'; ağ hatasında samimi ağ cümlesi + Yeniden dene (yeniden yükler); hazırlık yoksa 'kaydedilmedi' (TR/EN)", async () => {
   for (const EN of [false, true]) {
     const dil = EN ? "en" : "tr";
     for (const [hata, beklenen] of [[{ _s: 413, error: "kota_adet", max: 250 }, VAR.HATA[dil].kota_adet.replace("{max}", "250")], [{ _s: 413, error: "kota_boyut", max: 5e8 }, VAR.HATA[dil].kota_boyut.replace("{max}", "500 MB")]]) {
@@ -320,7 +321,10 @@ test("GX5.3 kota dolu: ck-uyari'da Kütüphane'nin kendi metni (aynen) + 'Kütü
       assert.equal(P.D.toast.length, 0);
       const k = K.yer.children[0];
       assert.ok(k && /\bck-uyari\b/.test(k.className) && /\bavp-kut-kutu\b/.test(k.className));
-      assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, beklenen, "Kütüphane'nin kota metni aynen " + dil);
+      assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, P.M.kutHata, "bağlam başlığı " + dil);
+      assert.equal(sinifli(k, "ck-uyari__metin")[0].textContent, beklenen, "Kütüphane'nin kota metni aynen " + dil);
+      assert.equal(sinifli(k, "ck-uyari__govde")[0].attrs.role, undefined, "kutu rolsüz (inceleme 5)");
+      assert.deepEqual(P.D.duyur, [P.M.kutHataDuyur.replace("{m}", beklenen)], "panelin canlı bölgesinden bir kez");
       const a = bul(k, x => x.tag === "A")[0];
       assert.equal(a.textContent, P.M.kutAc); assert.equal(a.href, EN ? "/en/library" : "/kutuphane");
       assert.equal(P.D.durumYaz.at(-1), "", "durum satırı boş");
@@ -330,7 +334,8 @@ test("GX5.3 kota dolu: ck-uyari'da Kütüphane'nin kendi metni (aynen) + 'Kütü
     const K = kutKur(N);
     await K.ks.kaydet(K.tetik);
     const k = K.yer.children[0];
-    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, VAR.HATA[dil].network);
+    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, N.M.kutHata);
+    assert.equal(sinifli(k, "ck-uyari__metin")[0].textContent, N.M.ag, "ağ hatası modülün samimi cümlesi (Kütüphane sözlüğü 'siz' der)");
     const yd = bul(k, x => x.tag === "BUTTON")[0];
     assert.equal(yd.textContent, N.M.yenidenDene);
     yd.click(); await bekle(20);
@@ -344,6 +349,39 @@ test("GX5.3 kota dolu: ck-uyari'da Kütüphane'nin kendi metni (aynen) + 'Kütü
     assert.equal(Z.D.yuklenen.length, 0); assert.equal(Z.D.durumYaz.at(-1), Z.M.kutVazgecti);
     assert.equal(KZ.o.attrs["aria-busy"], undefined);
   }
+});
+
+test("GX5.3 inceleme 1/7/8: dosya sınırı (413 size) Kütüphane'nin metniyle, Yeniden dene yok; genel hata samimi; arayüz nedeni yazdıysa 'kaydedilmedi' üstüne yazılmaz (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const dil = EN ? "en" : "tr";
+    const P = pencere({ EN, yukle: () => ({ ok: false, hata: { _s: 413, error: "size", max: 50 * 1024 * 1024 } }) });
+    const K = kutKur(P);
+    assert.equal(await K.ks.kaydet(K.tetik), false);
+    const k = K.yer.children[0];
+    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, P.M.kutHata);
+    assert.equal(sinifli(k, "ck-uyari__metin")[0].textContent, VAR.hataMesaj({ _s: 413, error: "size", max: 50 * 1024 * 1024 }, dil), "Kütüphane'nin dosya sınırı metni aynen");
+    assert.equal(bul(k, x => x.tag === "BUTTON" || x.tag === "A").length, 0, "aynı dosya yine aşar: eylem yok");
+    assert.equal(DV.boyutMu({ _s: 413, error: "size" }), true); assert.equal(DV.boyutMu({ _s: 413, error: "kota_adet" }), false); assert.equal(DV.boyutMu({ _s: 0 }), false);
+    const G = pencere({ EN, yukle: () => ({ ok: false, hata: { _s: 500, error: "x" } }) });
+    const KG = kutKur(G);
+    await KG.ks.kaydet(KG.tetik);
+    assert.equal(sinifli(KG.yer.children[0], "ck-uyari__metin")[0].textContent, G.M.genel);
+    assert.equal(bul(KG.yer.children[0], x => x.tag === "BUTTON")[0].textContent, G.M.yenidenDene);
+    const Z = pencere({ EN });
+    const KZ = kutKur(Z, { video: () => null, neden: () => "Bu tarayıcı videoyu dışa aktaramıyor." });
+    assert.equal(await KZ.ks.kaydet(KZ.tetik), false);
+    assert.equal(Z.D.durumYaz.includes(Z.M.kutVazgecti), false, "nedeni söyleyen cümle ezilmez");
+  }
+});
+
+test("GX5.3 inceleme 6: birak() smc:kutuphane dinleyicisini hemen kaldırır (ekran değişince hazır video tutulmaz); ikinci bagla tek dinleyici", () => {
+  const P = pencere();
+  const K = kutKur(P);
+  assert.equal((P.doc._dinle["smc:kutuphane"] || []).length, 1);
+  K.ks.bagla();
+  assert.equal((P.doc._dinle["smc:kutuphane"] || []).length, 1, "yeniden bağlama dinleyici biriktirmez");
+  K.ks.birak();
+  assert.equal((P.doc._dinle["smc:kutuphane"] || []).length, 0);
 });
 
 test("GX5.3 görünürlük: öğe yalnız Kütüphane açıkken (smcHak.kutuphane / smc-kutuphane '1'); kilitli ya da kapalıyken gizli; smc:kutuphane olayıyla güncellenir", () => {
