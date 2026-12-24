@@ -141,7 +141,7 @@ test("taslak nedeni: denetimden geçmeyen proje 'denetim'; /pro/is taslak_neden 
   const db = freshDb();
   const kotu = ikili();
   kotu.baslik = "<script>alert(1)</script>";
-  const r = await call(db, { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 }, { path: YONET, f: sahteFetch(akis(kotu)).f });
+  const r = await call(db, { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 }, { path: YONET, f: sahteFetch(akis(kotu)).f });
   assert.equal(r.status, 200);
   assert.equal(r.body.denetim.ok, false);
   const is = isOku(db, r.body.is_id);
@@ -168,7 +168,7 @@ test("0048 uygulanmadan yayın: taslak_neden sütunu yoksa tavan / denetim / kal
   assert.equal(isOku(db, a).deneme_hak, 1);
   const kotu = ikili();
   kotu.baslik = "<script>alert(1)</script>";
-  const r = await call(db, { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 }, { path: YONET, f: sahteFetch(akis(kotu)).f });
+  const r = await call(db, { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 }, { path: YONET, f: sahteFetch(akis(kotu)).f });
   assert.equal(r.status, 200);
   assert.equal(isOku(db, r.body.is_id).durum, "taslak");
   assert.equal(isOku(db, r.body.is_id).deneme_hak, 1);

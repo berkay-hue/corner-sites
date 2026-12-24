@@ -169,7 +169,7 @@ export function isEkle(db, { kullanici = 2, durum = "sahne", tur_no = 0, usd = 0
   const isId = (++sayac).toString(16).padStart(32, "a");
   db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, tur_no, usd, son_hash, olusturma, girdi, tohum, proje, deneme_hak, kaynak_is)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 7, ?, ?, ?)`)
-    .run(isId, kullanici, durum, tur_no, usd, son_hash, Date.now(), JSON.stringify({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 }),
+    .run(isId, kullanici, durum, tur_no, usd, son_hash, Date.now(), JSON.stringify({ istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 }),
       JSON.stringify(proje), deneme_hak, kaynak_is);
   if (kodlar) for (const [sahne, kod] of Object.entries(kodlar)) {
     db.prepare("INSERT INTO aivideo_pro_sahne (is_id, sahne, kod, deneme, yedek, guncelleme) VALUES (?, ?, ?, 1, ?, ?)")
