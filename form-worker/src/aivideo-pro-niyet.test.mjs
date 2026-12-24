@@ -16,7 +16,10 @@ const { keyOf, genDay, ipPrefix } = await import("./generate.js");
 const YOL = "/gen/aivideo/pro/niyet";
 const GOVDE = { istem: "Müşteri tipleri indirim gününde ne yapar", dil: "tr", sure_sn: 30 };
 const IZIN = ["ikili_sec", "sohbet"];   // varsayılan oto listesi (beta kapalı, 30 sn)
-const IYI = { bicim: "oto", guven: 0.42, aday: ["sohbet", "ikili_sec"], sorular: [{ id: "kitle", secenekler: ["musteri", "ekip", "genel"] }], neden_kod: "coklu_bicim" };
+// model biçimi: sorular soru kimliği başına dizi (boş = sorulmadı); yanıt biçimi: [{ id, secenekler }] tablo sırasıyla
+const S = (o = {}) => ({ kitle: [], ton: [], secenek_sayisi: [], ...o });
+const IYI = { bicim: "oto", guven: 0.42, aday: ["sohbet", "ikili_sec"], sorular: S({ kitle: ["musteri", "ekip", "genel"] }), neden_kod: "coklu_bicim" };
+const YANIT = { ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", "ekip", "genel"] }] };
 // Anthropic Messages (akışsız) yanıtı; usage Sonnet: 1500×2 + 120×10 = 4200 µUSD
 const msj = (obj, o = {}) => ({ status: 200, govde: { id: "msg_niyet", type: "message", role: "assistant", model: "claude-sonnet-5-5", stop_reason: "end_turn",
   content: [{ type: "text", text: typeof obj === "string" ? obj : JSON.stringify(obj) }], usage: { input_tokens: 1500, output_tokens: 120 }, ...o } });
@@ -27,15 +30,33 @@ const onbellek = db => db.prepare("SELECT * FROM aivideo_sonuc WHERE proje_id = 
 const UYE = { AIVIDEO_F18: F18({ acik: "3" }) };   // kullanıcı 3 (P) gölge listede, yönetici değil
 
 // ---- saf ----
-test("saf: niyetTemizle geçerli yanıtı aynen verir; aday'dan bicim ve tekrar düşer; bicim_disi → neden_kod bicim_disi; guven 2 basamak", () => {
-  assert.deepEqual(N.niyetTemizle(IYI, IZIN), { ok: true, niyet: { ...IYI, guven: 0.42 } });
-  assert.deepEqual(N.niyetTemizle({ ...IYI, bicim: "sohbet", aday: ["sohbet", "ikili_sec", "ikili_sec"], guven: 0.876 }, IZIN).niyet,
-    { ...IYI, bicim: "sohbet", aday: ["ikili_sec"], guven: 0.88 });
+test("saf: niyetTemizle geçerli yanıtı istemci biçiminde verir; aday'dan bicim ve tekrar düşer; bicim_disi → neden_kod bicim_disi; guven 2 basamak", () => {
+  assert.deepEqual(N.niyetTemizle(IYI, IZIN), { ok: true, niyet: YANIT });
+  assert.deepEqual(N.niyetTemizle({ ...IYI, bicim: "ikili_sec", aday: ["ikili_sec", "sohbet", "sohbet"], guven: 0.876 }, IZIN).niyet,
+    { ...YANIT, bicim: "ikili_sec", aday: ["sohbet"], guven: 0.88 });
   assert.equal(N.niyetTemizle({ ...IYI, bicim: "bicim_disi", neden_kod: "genel" }, IZIN).niyet.neden_kod, "bicim_disi");
-  assert.deepEqual(N.niyetTemizle({ ...IYI, sorular: [], aday: [] }, IZIN).niyet.sorular, []);
-  const iki = [{ id: "kitle", secenekler: ["musteri", "genel"] }, { id: "secenek_sayisi", secenekler: ["4", "6", "8"] }];
-  assert.deepEqual(N.niyetTemizle({ ...IYI, sorular: iki }, IZIN).niyet.sorular, iki);
+  assert.deepEqual(N.niyetTemizle({ ...IYI, sorular: S(), aday: [] }, IZIN).niyet.sorular, []);
+  // tablo sırası (kitle, ton, secenek_sayisi); 16'lı ızgara seçilebilir
+  const iki = S({ secenek_sayisi: ["4", "6", "8", "16"], kitle: ["musteri", "genel"] });
+  assert.deepEqual(N.niyetTemizle({ ...IYI, sorular: iki }, IZIN).niyet.sorular,
+    [{ id: "kitle", secenekler: ["musteri", "genel"] }, { id: "secenek_sayisi", secenekler: ["4", "6", "8", "16"] }]);
   for (const g of [0, 1]) assert.equal(N.niyetTemizle({ ...IYI, guven: g }, IZIN).ok, true, String(g));
+  // eksik soru kimliği boş sayılır; önbellek biçimi (niyetHam) yeniden temizlenince aynı sonuç (eşgüçlü)
+  assert.deepEqual(N.niyetTemizle({ ...IYI, sorular: { kitle: ["musteri", "ekip", "genel"] } }, IZIN).niyet, YANIT);
+  const t = N.niyetTemizle({ ...IYI, bicim: "sohbet", neden_kod: "bicim_disi", sorular: iki }, IZIN).niyet;
+  assert.deepEqual(N.niyetTemizle(N.niyetHam(t), IZIN).niyet, t);
+});
+
+test("saf: biçim–soru uyumu — gerçek biçimde neden_kod bicim_disi → genel; seçeneksiz biçimde seçenek sayısı sorusu, test'te 8'den büyük sayı düşer", () => {
+  const iz = proOtoIzinli({ oto_beta: true }, 30);
+  const t = o => N.niyetTemizle({ ...IYI, ...o }, iz).niyet;
+  for (const b of ["sohbet", "ikili_sec", "oto"]) assert.equal(t({ bicim: b, neden_kod: "bicim_disi" }).neden_kod, "genel", b);
+  assert.equal(t({ bicim: "sohbet", neden_kod: "ton_eksik" }).neden_kod, "ton_eksik");
+  const sayi = S({ secenek_sayisi: ["4", "8", "16"], ton: ["esprili", "ciddi"] });
+  for (const b of ["sohbet", "burc_izgara", "ilk_ne_gordun"]) assert.deepEqual(t({ bicim: b, sorular: sayi }).sorular, [{ id: "ton", secenekler: ["esprili", "ciddi"] }], b);
+  assert.deepEqual(t({ bicim: "test", sorular: sayi }).sorular, [{ id: "ton", secenekler: ["esprili", "ciddi"] }, { id: "secenek_sayisi", secenekler: ["4", "8"] }]);
+  assert.deepEqual(t({ bicim: "test", sorular: S({ secenek_sayisi: ["8", "16"] }) }).sorular, [], "≥ 2 kalmazsa soru düşer");
+  for (const b of ["ikili_sec", "oto", "bicim_disi"]) assert.deepEqual(t({ bicim: b, sorular: sayi }).sorular.at(-1).secenekler, ["4", "8", "16"], b);
 });
 
 test("saf: enum dışı / izinli liste dışı / sınır aşan yanıt reddedilir (yanıtın tamamı)", () => {
@@ -47,16 +68,18 @@ test("saf: enum dışı / izinli liste dışı / sınır aşan yanıt reddedilir
   red({ ...IYI, guven: 1.5 }, "guven"); red({ ...IYI, guven: -0.1 }, "guven"); red({ ...IYI, guven: "0.5" }, "guven"); red({ ...IYI, guven: NaN }, "guven"); red({ ...IYI, guven: 80 }, "guven");
   red({ ...IYI, aday: ["test"] }, "aday"); red({ ...IYI, aday: ["serbest"] }, "aday"); red({ ...IYI, aday: "sohbet" }, "aday");
   red({ ...IYI, aday: ["sohbet", "ikili_sec", "sohbet", "ikili_sec"] }, "aday");
-  red({ ...IYI, sorular: [IYI.sorular[0], { id: "ton", secenekler: ["esprili", "ciddi"] }, { id: "secenek_sayisi", secenekler: ["4", "6"] }] }, "sorular");
-  red({ ...IYI, sorular: {} }, "sorular");
-  red({ ...IYI, sorular: [{ id: "renk", secenekler: ["kirmizi", "mavi"] }] }, "soru");
-  red({ ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", "ekip"] }, { id: "kitle", secenekler: ["genel", "ekip"] }] }, "soru");
-  red({ ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri"] }] }, "secenek");
-  red({ ...IYI, sorular: [{ id: "secenek_sayisi", secenekler: ["4", "6", "8", "16", "4"] }] }, "secenek");
-  red({ ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", "esprili"] }] }, "secenek");   // başka sorunun seçeneği
-  red({ ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", "musteri"] }] }, "secenek");
-  red({ ...IYI, sorular: [{ id: "ton", secenekler: ["esprili", "Esprili ve sıcak"] }] }, "secenek");   // serbest metin
-  red({ ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", NIYET_FARK_ETMEZ] }] }, "secenek");   // "Fark etmez" istemcinin
+  red({ ...IYI, sorular: S({ kitle: ["musteri", "ekip"], ton: ["esprili", "ciddi"], secenek_sayisi: ["4", "6"] }) }, "sorular");
+  red({ ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", "ekip"] }] }, "sorular");   // eski dizi biçimi
+  red({ ...IYI, sorular: null }, "sorular");
+  red({ ...IYI, sorular: S({ renk: ["kirmizi", "mavi"] }) }, "soru");
+  red({ ...IYI, sorular: S({ kitle: "musteri" }) }, "secenek");
+  red({ ...IYI, sorular: S({ kitle: ["musteri"] }) }, "secenek");
+  red({ ...IYI, sorular: S({ secenek_sayisi: ["4", "6", "8", "16", "4"] }) }, "secenek");
+  red({ ...IYI, sorular: S({ kitle: ["musteri", "esprili"] }) }, "secenek");   // başka sorunun seçeneği (şema zaten engeller)
+  red({ ...IYI, sorular: S({ kitle: ["musteri", "musteri"] }) }, "secenek");
+  red({ ...IYI, sorular: S({ ton: ["esprili", "Esprili ve sıcak"] }) }, "secenek");   // serbest metin
+  red({ ...IYI, sorular: S({ kitle: ["musteri", NIYET_FARK_ETMEZ] }) }, "secenek");   // "Fark etmez" istemcinin
+  red({ ...IYI, sorular: S({ secenek_sayisi: [4, 6] }) }, "secenek");   // değerler metin
   red({ ...IYI, neden_kod: "belirsiz" }, "neden_kod"); red({ ...IYI, neden_kod: undefined }, "neden_kod");
   // oto_beta açıkken beta biçim izinli listede: geçer
   assert.equal(N.niyetTemizle({ ...IYI, bicim: "burc_izgara" }, proOtoIzinli({ oto_beta: true }, 30)).ok, true);
@@ -69,7 +92,11 @@ test("saf: şema ve sistem bloğu — enum'lar tablodan, plan alanı yok, Sonnet
   assert.equal(N.NIYET_SEMA.additionalProperties, false);
   assert.deepEqual(p.bicim.enum, [...PRO_BICIM, "oto", "bicim_disi"]);
   assert.deepEqual(p.aday.items.enum, [...PRO_BICIM]);
-  assert.deepEqual(p.sorular.items.properties.id.enum, Object.keys(PRO_NIYET_SORU));
+  // her soru kimliğinin dizisi yalnız o sorunun seçenekleri (başka sorunun seçeneği çözümlemede engellenir; anyOf yok)
+  assert.deepEqual(p.sorular.required, Object.keys(PRO_NIYET_SORU));
+  assert.equal(p.sorular.additionalProperties, false);
+  for (const id of Object.keys(PRO_NIYET_SORU)) assert.deepEqual(p.sorular.properties[id].items.enum, Object.keys(PRO_NIYET_SORU[id].secenek), id);
+  assert.ok(!/anyOf|oneOf|allOf|min|max|pattern/.test(JSON.stringify(N.NIYET_SEMA)), "desteklenmeyen kısıt yok");
   assert.deepEqual(p.neden_kod.enum, [...N.NIYET_NEDEN]);
   assert.ok(!JSON.stringify(N.NIYET_SEMA).includes("plan"), "plan özeti dönmez");
   assert.equal(N.NIYET_MODEL, "claude-sonnet-5-5");
@@ -94,7 +121,7 @@ test("uç: yönetici → 200 öneri; istek Sonnet/low/600/akışsız/json_schema
   const { istekler, f } = sahteFetch(msj(IYI));
   const r = await niyet(db, GOVDE, { f });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(r.body, { ok: true, ...IYI, surum: N.NIYET_SURUM, charged: false });
+  assert.deepEqual(r.body, { ok: true, ...YANIT, surum: N.NIYET_SURUM, charged: false });
   assert.equal(istekler.length, 1);
   const b = istekler[0].body;
   assert.equal(b.model, "claude-sonnet-5-5");
@@ -130,7 +157,7 @@ test("uç: önbellek isabeti LLM'e gitmez, sayaç artmaz, onbellek:true; boşluk
   assert.equal((await niyet(db, GOVDE, { f: sahteFetch(msj(IYI)).f })).status, 200);
   const r = await niyet(db, GOVDE, { f: HATA_YOK });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { ok: true, ...IYI, surum: N.NIYET_SURUM, charged: false, onbellek: true });
+  assert.deepEqual(r.body, { ok: true, ...YANIT, surum: N.NIYET_SURUM, charged: false, onbellek: true });
   assert.equal((await niyet(db, { ...GOVDE, istem: `  ${GOVDE.istem.replace(/ /g, "   ")}\n` }, { f: HATA_YOK })).body.onbellek, true);
   assert.equal(sayac(db, "avpn"), 1);
   assert.equal(kullanim(db, "avpro_niyet")[0].n, 1);
@@ -165,7 +192,7 @@ test("uç: bozulmuş önbellek satırı (enum dışı) isabet sayılmaz → mode
 
 test("uç: enum dışı model yanıtı → 422 invalid_output, faturalı ölçüm (n_fail 1), önbelleğe yazılmaz, sayaç kalır", async () => {
   const db = freshDb();
-  for (const [i, bozuk] of [{ ...IYI, bicim: "liste" }, { ...IYI, sorular: [{ id: "renk", secenekler: ["a", "b"] }] }, { ...IYI, guven: 2 }, "{bozuk json", { ...IYI, plan: { baslik: "x" }, bicim: "burc_izgara" }].entries()) {
+  for (const [i, bozuk] of [{ ...IYI, bicim: "liste" }, { ...IYI, sorular: S({ renk: ["a", "b"] }) }, { ...IYI, guven: 2 }, "{bozuk json", { ...IYI, plan: { baslik: "x" }, bicim: "burc_izgara" }].entries()) {
     const r = await niyet(db, { ...GOVDE, istem: `${GOVDE.istem} ${i}` }, { f: sahteFetch(msj(bozuk)).f });
     assert.equal(r.status, 422, JSON.stringify(bozuk));
     assert.deepEqual(r.body, { ok: false, error: "invalid_output", charged: false });
@@ -327,18 +354,22 @@ test("uç: izinli liste süreye ve oto_beta'ya göre (test ≤ 45 sn, burç ≥ 
   assert.equal(r60.status, 422, "60 sn'de test izinsiz");
 });
 
-test("sahte sağlayıcı (GEN_PROVIDER fake + DEV_ORIGINS): model çağrılmaz, sabit belirsiz yanıt; ölçüm yazılmaz", async () => {
+test("sahte sağlayıcı (GEN_PROVIDER fake + DEV_ORIGINS): model çağrılmaz, sabit belirsiz yanıt; ölçüm yazılmaz; önbellek anahtarı gerçekten ayrı", async () => {
   const db = freshDb();
   const r = await niyet(db, GOVDE, { env: { GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8788" }, f: HATA_YOK });
   assert.equal(r.status, 200);
   assert.deepEqual([r.body.bicim, r.body.aday, r.body.sorular.map(s => s.id)], ["oto", IZIN, ["kitle"]]);
   assert.equal(kullanim(db, "avpro_niyet").length, 0);
+  // aynı veritabanında gerçek sağlayıcıya geçince sahte yanıt önbellekten dönmez
+  const { istekler, f } = sahteFetch(msj({ ...IYI, bicim: "sohbet" }));
+  const g = await niyet(db, GOVDE, { f });
+  assert.deepEqual([g.body.bicim, g.body.onbellek, istekler.length], ["sohbet", undefined, 1]);
 });
 
 test("CPU: 2000 kod noktası istem + iki soru — istek başına medyan ≤ 10 ms (ısınmadan sonra; ağ/D1 dahil)", async () => {
   const db = freshDb();
   const xs = [];
-  const iki = { ...IYI, sorular: [{ id: "kitle", secenekler: ["musteri", "ekip", "genel"] }, { id: "secenek_sayisi", secenekler: ["4", "6", "8"] }] };
+  const iki = { ...IYI, sorular: S({ kitle: ["musteri", "ekip", "genel"], secenek_sayisi: ["4", "6", "8"] }) };
   for (let i = 0; i < 40; i++) {
     const istem = `${i} ` + "Müşteri tipleri indirim gününde ne yapar? ".repeat(48).slice(0, 1990);
     const { f } = sahteFetch(msj(iki));

@@ -305,11 +305,14 @@ test("vpux220: niyet cevapları yalnız kullanıcı mesajında — PRO_SISTEM_BL
   assert.ok(ek.startsWith("Kullanıcının netleştirme seçimleri"));
   assert.ok(ek.includes("\n- Seçenek sayısı: 8\n- Kitle: Genel izleyici\n\nVideonun konusu"), "sıra gövdedeki gibi");
   assert.equal(n.user.replace(/Kullanıcının netleştirme[^\n]*\n(- [^\n]*\n)+\n/, ""), duz.user);
-  // tablo: her soru 3 seçenek, satır metinleri sabit (kullanıcı metni girmez), kimlikler küçük harf
+  // tablo: her soru 2–4 seçenek (niyet ucu sınırı), satır metinleri sabit (kullanıcı metni girmez), kimlikler küçük harf
   for (const [id, s] of Object.entries(PRO_NIYET_SORU)) {
     assert.match(id, /^[a-z_]+$/);
-    assert.equal(Object.keys(s.secenek).length, 3, id);
+    const n = Object.keys(s.secenek).length;
+    assert.ok(n >= 2 && n <= 4, `${id}: ${n}`);
     assert.ok(Object.isFrozen(s) && Object.isFrozen(s.secenek), id);
   }
   assert.deepEqual(niyetSatirlari({ cevaplar: [{ id: "kitle", deger: "musteri" }] }), ["- Kitle: Müşteriler"]);
+  // seçenek sayısı İkili SEÇ ızgarasının bütün sayıları (4/6/8/16)
+  assert.deepEqual(Object.keys(PRO_NIYET_SORU.secenek_sayisi.secenek).map(Number), [4, 6, 8, 16]);
 });

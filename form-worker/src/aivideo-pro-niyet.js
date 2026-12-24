@@ -23,7 +23,7 @@ import { llmJson, LlmError } from "./llm.js";
 import { AV, yonetimMi, sahteMi, SINIRSIZ } from "./aivideo.js";
 import { proGovde, proTavan, nesne } from "./aivideo-pro.js";
 import { proOn } from "./aivideo-pro-is.js";
-import { PRO_BICIM, proOtoIzinli } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SINIR, proOtoIzinli } from "./aivideo-pro-sema.js";
 import { istemTemizle, PRO_NIYET_SORU, NIYET_CEVAP_MAX } from "./aivideo-pro-istem.js";
 
 // İstem/şema/tablo değişince artırılır (önbellek anahtarına girer)
@@ -38,9 +38,15 @@ export const NIYET_OTO = "oto", NIYET_BICIM_DISI = "bicim_disi";
 // hiçbir biçime uymuyor
 export const NIYET_NEDEN = Object.freeze(["net", "genel", "coklu_bicim", "kitle_eksik", "ton_eksik", "sayi_eksik", "bicim_disi"]);
 const SORU_ID = Object.freeze(Object.keys(PRO_NIYET_SORU));
-const SORU_DEGER = Object.freeze([...new Set(SORU_ID.flatMap(id => Object.keys(PRO_NIYET_SORU[id].secenek)))]);
+// Seçenek sayısı sorusu yalnız seçenekli biçimde anlamlı; izinli sayılar biçim denetimiyle aynı (aivideo-pro-sema.js PRO_SINIR)
+const SAYI_UYAR = Object.freeze({
+  ikili_sec: n => PRO_SINIR.IKILI_SECENEK.includes(n),
+  test: n => n >= PRO_SINIR.TEST_SECENEK_MIN && n <= PRO_SINIR.TEST_SECENEK_MAX,
+});
 
 // ---- şema (yapılandırılmış çıktı; sayı/uzunluk sınırı şemada değil niyetTemizle'de) ----
+// sorular: soru kimliği başına ayrı dizi (boş = sorulmadı). Her dizinin enum'u yalnız o sorunun seçenekleri → başka sorunun seçeneği
+// çözümleme sırasında engellenir (oneOf/anyOf kullanılmaz: aivideo.js şema kuralı). Yanıtta istemciye { id, secenekler } dizisi döner.
 const E = l => ({ type: "string", enum: [...l] });
 const A = items => ({ type: "array", items });
 const O = p => ({ type: "object", properties: p, required: Object.keys(p), additionalProperties: false });
@@ -48,7 +54,7 @@ export const NIYET_SEMA = Object.freeze(O({
   bicim: E([...PRO_BICIM, NIYET_OTO, NIYET_BICIM_DISI]),
   guven: { type: "number" },
   aday: A(E(PRO_BICIM)),
-  sorular: A(O({ id: E(SORU_ID), secenekler: A(E(SORU_DEGER)) })),
+  sorular: O(Object.fromEntries(SORU_ID.map(id => [id, A(E(Object.keys(PRO_NIYET_SORU[id].secenek)))]))),
   neden_kod: E(NIYET_NEDEN),
 }));
 
@@ -68,7 +74,7 @@ Kullanıcı mesajındaki izinli listede olmayan biçimi bicim ya da aday alanın
 - bicim: istek izinli biçimlerden birine açıkça uyuyorsa o biçim. Birden çok biçime aynı ölçüde uyuyorsa ya da konu çok genelse "${NIYET_OTO}" (biçimi yönetmen seçer). İstek bu biçimlerin hiçbirine uymuyorsa (ürün tanıtımı, özellik anlatımı, eğitim ya da anlatım videosu, haber, röportaj) "${NIYET_BICIM_DISI}".
 - guven: 0 ile 1 arası sayı; seçimin ne kadar açık olduğu. İstem biçimi adıyla söylüyor ya da açıkça tarif ediyorsa 0,8 üstü; tahminse 0,6 altı.
 - aday: bicim dışında en çok ${NIYET_ADAY_MAX} izinli biçim, en uygundan başlayarak. bicim "${NIYET_BICIM_DISI}" ise isteğe en yakın ${NIYET_ADAY_MAX} izinli biçim. Uygun aday yoksa boş dizi.
-- sorular: videoyu belirgin biçimde değiştirecek bir bilgi istemde yoksa en çok ${NIYET_CEVAP_MAX} soru; istem yeterliyse boş dizi. Her soruda yalnız aşağıdaki seçenekler, ${NIYET_SECENEK_MIN}–${NIYET_SECENEK_MAX} tane, aynı seçenek iki kez yok. Aynı soru iki kez sorulmaz.
+- sorular: her soru kimliği için bir dizi. Videoyu belirgin biçimde değiştirecek bir bilgi istemde yoksa o sorunun dizisine ${NIYET_SECENEK_MIN}–${NIYET_SECENEK_MAX} seçenek yaz (yalnız o sorunun aşağıdaki seçenekleri, aynı seçenek iki kez yok); sorulmayan sorunun dizisi boş. En çok ${NIYET_CEVAP_MAX} dizi dolu olur; istem yeterliyse hepsi boş.
 ${SORU_ID.map(soruSatir).join("\n")}
   kitle: video kime konuşuyor belli değilse. ton: ton belli değilse ve sonucu değiştirecekse. secenek_sayisi: yalnız seçenekli biçimde (ikili_sec, test) seçenek sayısı belli değilse.
 - neden_kod: ${NIYET_NEDEN.join(" | ")}. net = istem açık; genel = konu çok genel; coklu_bicim = birden çok biçime uyuyor; kitle_eksik, ton_eksik, sayi_eksik = o bilgi yok; bicim_disi = hiçbir biçime uymuyor.
@@ -94,9 +100,12 @@ export function niyetMesaji({ istem, dil, sure_sn, izinli }) {
   ].join("\n");
 }
 
-// Model yanıtı → { ok: true, niyet } | { ok: false, neden }. Enum dışı değer, izinli liste dışı biçim, sınır aşan dizi, aynı soru/seçenek
-// iki kez → red (yanıtın tamamı; yarım düzeltme yok). Yalnız iki zararsız normalleştirme: aday listesinden bicim'in kendisi ve tekrarlar
-// düşer; bicim "bicim_disi" ise neden_kod "bicim_disi" olur. guven 2 basamağa yuvarlanır. Doğrusal (≤ 2 + 2 × 4 öğe).
+// Model yanıtı (sorular: { kimlik: [seçenek] }) → { ok: true, niyet } | { ok: false, neden }; niyet.sorular istemci biçiminde [{ id, secenekler }]
+// (tablo sırasıyla). Enum dışı değer, izinli liste dışı biçim, sınır aşan dizi, aynı seçenek iki kez → red (yanıtın tamamı; yarım düzeltme
+// yok). Yalnız zararsız normalleştirmeler: aday listesinden bicim'in kendisi ve tekrarlar düşer; bicim "bicim_disi" ise neden_kod
+// "bicim_disi", bicim gerçek biçim ya da "oto" iken neden_kod "bicim_disi" ise "genel" (çelişen ileti gitmez); seçeneksiz biçimde
+// (sohbet, burç, ilk ne gördün) seçenek sayısı sorusu, seçenekli biçimde o biçime uymayan sayı düşer (≥ 2 kalmazsa soru düşer). guven 2
+// basamağa yuvarlanır. Doğrusal (≤ 3 + 3 × 4 öğe). Önbellekten okunan niyetHam çıktısında da aynı sonucu verir (eşgüçlü).
 export function niyetTemizle(o, izinli) {
   if (!nesne(o)) return { ok: false, neden: "shape" };
   const izin = Array.isArray(izinli) ? izinli : [];
@@ -106,26 +115,40 @@ export function niyetTemizle(o, izinli) {
   if (!Array.isArray(aday) || aday.length > NIYET_ADAY_MAX + 1 || aday.some(x => typeof x !== "string" || !izin.includes(x))) return { ok: false, neden: "aday" };
   const ad = [...new Set(aday)].filter(x => x !== bicim);
   if (ad.length > NIYET_ADAY_MAX) return { ok: false, neden: "aday" };
-  if (!Array.isArray(sorular) || sorular.length > NIYET_CEVAP_MAX) return { ok: false, neden: "sorular" };
-  const gorulen = new Set(), so = [];
-  for (const s of sorular) {
-    if (!nesne(s) || typeof s.id !== "string" || !Object.hasOwn(PRO_NIYET_SORU, s.id) || gorulen.has(s.id)) return { ok: false, neden: "soru" };
-    gorulen.add(s.id);
-    const l = s.secenekler, tablo = PRO_NIYET_SORU[s.id].secenek;
-    if (!Array.isArray(l) || l.length < NIYET_SECENEK_MIN || l.length > NIYET_SECENEK_MAX) return { ok: false, neden: "secenek" };
+  if (!nesne(sorular)) return { ok: false, neden: "sorular" };
+  if (Object.keys(sorular).some(id => !Object.hasOwn(PRO_NIYET_SORU, id))) return { ok: false, neden: "soru" };
+  const so = [];
+  for (const id of SORU_ID) {
+    const l = sorular[id] ?? [], tablo = PRO_NIYET_SORU[id].secenek;
+    if (!Array.isArray(l)) return { ok: false, neden: "secenek" };
+    if (!l.length) continue;
+    if (l.length < NIYET_SECENEK_MIN || l.length > NIYET_SECENEK_MAX) return { ok: false, neden: "secenek" };
     if (l.some(x => typeof x !== "string" || !Object.hasOwn(tablo, x)) || new Set(l).size !== l.length) return { ok: false, neden: "secenek" };
-    so.push({ id: s.id, secenekler: [...l] });
+    so.push({ id, secenekler: [...l] });
   }
+  if (so.length > NIYET_CEVAP_MAX) return { ok: false, neden: "sorular" };
   if (typeof neden_kod !== "string" || !NIYET_NEDEN.includes(neden_kod)) return { ok: false, neden: "neden_kod" };
-  return {
-    ok: true,
-    niyet: { bicim, guven: Math.round(guven * 100) / 100, aday: ad, sorular: so, neden_kod: bicim === NIYET_BICIM_DISI ? NIYET_BICIM_DISI : neden_kod },
-  };
+  // seçenek sayısı sorusu biçime uyar: "oto"/"bicim_disi" iken biçim belli değil, soru aynen kalır
+  const uyar = PRO_BICIM.includes(bicim) ? (SAYI_UYAR[bicim] ?? (() => false)) : null;
+  const sorularT = uyar ? so.flatMap(s => {
+    if (s.id !== "secenek_sayisi") return [s];
+    const l = s.secenekler.filter(x => uyar(Number(x)));
+    return l.length >= NIYET_SECENEK_MIN ? [{ id: s.id, secenekler: l }] : [];
+  }) : so;
+  const neden = bicim === NIYET_BICIM_DISI ? NIYET_BICIM_DISI : neden_kod === NIYET_BICIM_DISI ? "genel" : neden_kod;
+  return { ok: true, niyet: { bicim, guven: Math.round(guven * 100) / 100, aday: ad, sorular: sorularT, neden_kod: neden } };
+}
+
+// Temiz niyet → model biçimi (önbellekte bu durur; okurken niyetTemizle'den yeniden geçer)
+export function niyetHam(n) {
+  const sorular = Object.fromEntries(SORU_ID.map(id => [id, n.sorular.find(s => s.id === id)?.secenekler ?? []]));
+  return { bicim: n.bicim, guven: n.guven, aday: n.aday, sorular, neden_kod: n.neden_kod };
 }
 
 // Yerel geliştirme (sahteMi: GEN_PROVIDER fake + DEV_ORIGINS; canlıda yok): model çağrılmaz, sabit belirsiz yanıt (vpux221 istemcisi için)
 function sahte(izinli) {
-  return { obj: { bicim: NIYET_OTO, guven: 0.4, aday: izinli.slice(0, NIYET_ADAY_MAX), sorular: [{ id: "kitle", secenekler: Object.keys(PRO_NIYET_SORU.kitle.secenek) }], neden_kod: "genel" },
+  const sorular = Object.fromEntries(SORU_ID.map(id => [id, id === "kitle" ? Object.keys(PRO_NIYET_SORU.kitle.secenek) : []]));
+  return { obj: { bicim: NIYET_OTO, guven: 0.4, aday: izinli.slice(0, NIYET_ADAY_MAX), sorular, neden_kod: "genel" },
     usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
 }
 
@@ -170,7 +193,8 @@ export async function proNiyetRoute(c) {
   const izinli = proOtoIzinli(pro, sure_sn);
   const tamam = (n, ek = {}) => json({ ok: true, ...n, surum: NIYET_SURUM, charged: false, ...ek }, 200, origin);
 
-  const hash = await sha(`${NIYET_SURUM}|niyet|${NIYET_MODEL}|${JSON.stringify([istemTemizle(istem), dil, sure_sn, izinli])}`);
+  // sahte sağlayıcı (yalnız yerel) ayrı anahtar: aynı yerel veritabanında gerçek sağlayıcıya geçince sahte yanıt dönmez
+  const hash = await sha(`${NIYET_SURUM}|niyet|${sahteMi(env) ? "fake" : NIYET_MODEL}|${JSON.stringify([istemTemizle(istem), dil, sure_sn, izinli])}`);
   const onb = await onbellekOku(c, uid, hash);
   if (onb) {
     const t = niyetTemizle(onb, izinli);
@@ -207,7 +231,7 @@ export async function proNiyetRoute(c) {
   // ölçüm (generate.js olcum → kaydet): başarı ve faturalı hata (enum dışı yanıt dahil, n_fail) yazılır; faturasız hata yazılmaz
   await olcum(c, NIYET_OZELLIK, uid, o, err);
   if (!err) {
-    await onbellekYaz(c, uid, hash, t.niyet);
+    await onbellekYaz(c, uid, hash, niyetHam(t.niyet));
     return tamam(t.niyet);
   }
   const [kod, durum, sinif] = hataSinifi(err);

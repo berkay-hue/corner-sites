@@ -152,7 +152,8 @@ const sabit = o => Object.freeze(Object.fromEntries(Object.entries(o).map(([k, v
 export const PRO_NIYET_SORU = sabit({
   kitle: { ad: "Kitle", secenek: { musteri: "Müşteriler", ekip: "Ekip", genel: "Genel izleyici" } },
   ton: { ad: "Ton", secenek: { esprili: "Esprili", samimi: "Samimi", ciddi: "Ciddi" } },
-  secenek_sayisi: { ad: "Seçenek sayısı", secenek: { 4: "4", 6: "6", 8: "8" } },
+  // 4/6/8/16 = İkili SEÇ ızgarası (PRO_SINIR.IKILI_SECENEK); test biçiminde 16 niyet ucunda düşer, başlatmada kurala göre uyarlanır
+  secenek_sayisi: { ad: "Seçenek sayısı", secenek: { 4: "4", 6: "6", 8: "8", 16: "16" } },
 });
 const soruVar = (id, deger) => typeof id === "string" && Object.hasOwn(PRO_NIYET_SORU, id)
   && typeof deger === "string" && (deger === NIYET_FARK_ETMEZ || Object.hasOwn(PRO_NIYET_SORU[id].secenek, deger));
