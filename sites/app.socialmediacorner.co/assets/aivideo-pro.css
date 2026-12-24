@@ -83,23 +83,18 @@
 @media (forced-colors:active){.avp-yildiz-dolu,.avp-yildiz[aria-checked="true"]{border-color:Highlight;color:Highlight}.avp-asama[data-durum="bitti"]::before{background:CanvasText}.avp-asama[data-durum="etkin"]::before{border-color:Highlight}.ck-rozet.avp-durum{border:1px solid CanvasText}.avp-geri-revize .btn-ink.avp-revize{border-width:2px;border-color:ButtonText}}
 /* D03: revize onayı kit diyaloğunda (ck.onayla) — studyo.css katmansız color:inherit birincil düğme yazısını dolguyla aynı renge çekiyordu (ölçüm: açık 18,18,17 / 24,24,27; varlik.css f7 emsali) */
 body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
-/* YOL §16 (p11) form: O5 başlık yalnız ekran okuyucuda (.sr), odak açıklama satırında; O6 seçili biçim çipi nötr (studyo.css 5+ çip
-   amber kuralı #avp-panel kapsamıyla ezilir: --ck-surface-3 + 2 px --ink çerçeve); O7 beta nötr ck-rozet, büyük harf yok;
+/* YOL §16 (p11) form: O5 başlık yalnız ekran okuyucuda (.sr), odak açıklama satırında; O6 seçili biçim nötr (vpux26: .avp-secenek listesi dosya sonunda)
+   O7 beta nötr .avp-beta rozeti (ck-rozet) ve büyük harf yok;
    O11 maliyet satırı (.avp-maliyet 14 px --ink2) birincil düğmenin hemen üstünde; istem sayacı D03 .avp-sayac deseni */
 .avp-aciklama{margin:0}
 .avp-aciklama:focus{outline:none}
 .avp-aciklama:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-#avp-panel .avp-bicim .cip input:checked+label{background:var(--ck-surface-3);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:var(--w-600)}
-#avp-panel .avp-bicim .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--ink),var(--odak-halka)}
 .avp-beta{margin-inline-start:var(--s1);box-shadow:inset 0 0 0 1px var(--line)}
-.avp-bicim-yardim{margin-block-start:var(--s2)}
 .avp-istem-sayac{max-width:none}
 .avp-bicim-yardim[hidden]{display:none}
-@media (forced-colors:active){#avp-panel .avp-bicim .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}.avp-beta{border:1px solid CanvasText}}
-/* YOL §16 inceleme (p12): .avp-beta seçili çipin --ck-surface-3 zemininde --surface ile ayrışır; forced-colors'ta çipin forced-color-adjust:none'ı rozete geçmez; .avp-istem-sayac sınırda kalın */
-#avp-panel .avp-bicim .cip input:checked+label .avp-beta{background:var(--surface)}
+@media (forced-colors:active){.avp-beta{border:1px solid CanvasText}}
+/* YOL §16 inceleme (p12): .avp-istem-sayac sınırda kalın (seçili çipteki beta rozeti kuralları vpux26'da çiplerle birlikte kalktı) */
 .avp-istem-sayac[data-tam]{font-weight:var(--w-600)}
-@media (forced-colors:active){#avp-panel .avp-bicim .cip input:checked+label .avp-beta{forced-color-adjust:auto;background:Canvas;color:CanvasText}}
 /* AX1 inceleme (p13): günlük sınırdan sonra formdaki pasif başlat düğmesi soluklaştırılmaz; kabuğun pasif stili (studyo.css .btn[aria-disabled]) tek başına yeter, yazı okunur kalır */
 .avp-form .av-eylem .btn[data-birincil][aria-disabled="true"]{opacity:1}
 /* ---------- AX3 (p14): tek ölçü sütunu, 390'da yapışkan birincil (2. tur YOL AX3: C08-1, D03-1, C06-2, D01-1, C03-3, D01-6, C03-6) ---------- */
@@ -232,3 +227,41 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* p27 (inceleme 7): taslak kutusunda iki ikincil düğme ("Notunla geliştir", "Ücretsiz yeniden dene") ≤560'ta sığmayınca ayrı satırlara iner; */
 /* farklı genişlikte kalmasınlar diye satırı doldururlar (yan yana sığarlarsa yeri paylaşırlar), iki kenar da metin hizasında. Tek düğme bugünkü genişliğinde kalır. */
 @media (max-width:560px){.avp-uyari.avp-taslak>.ck-uyari__eylem>.btn:not(:only-child){flex:1 1 auto}}
+/* ---------- vpux26 (p28): biçim ve süre açılır satırları, biçim kart listesi (U2.2/U2.3/B1.4/N1.1) ---------- */
+/* AI Video "Akış · Otomatik ›" satırının eşi: studyo.css .st-acilir (üst çizgi, sağda özet, kapalıyken ›, açıkken ⌄). Özet satırı her ekranda */
+/* 44 px dokunma hedefi; satır adı alan etiketi ölçüsünde, özet (seçili değer) --ink2. Kapalı biçim satırının altında seçili biçimin tek satır */
+/* yardımı; satır açılınca kartlar yardımı kendisi söylediği için gizlenir. */
+.avp-secim>summary{min-height:var(--dokunma);font:var(--f-etiket);color:var(--ink)}
+.avp-secim>summary .st-ozet{display:inline-flex;align-items:center;gap:var(--s1);font:var(--t-13);color:var(--ink2)}
+.avp-secim>summary .st-ozet>.avp-beta{margin-inline-start:0}
+.avp-secim>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.avp-secim>.st-acilir-ic{padding-block:var(--s1) var(--s2)}
+.avp-bicim-ac+.avp-bicim-yardim{margin-block-start:calc(0px - var(--s2))}
+.avp-bicim-ac[open]+.avp-bicim-yardim{display:none}
+/* Kart listesi: yerel radyolar (aynı ad: oklar seçer), kart tıklanır alan (label). Gruplar: Otomatik tek kart, "Hazır biçimler", "Deneme aşamasında" */
+/* (beta rozeti başlıkta bir kez). Geniş ekranda kartlar iki sütun (16rem altına inmez), dar ekranda tek sütun. Seçili kart nötr: --ck-surface-3 */
+/* + 2 px --sel-mark (eski seçili çip ve AI Video seçim çipiyle aynı biçim; amber yalnız birincil düğmede). Radyo dairesi çizimle: halka --edge, */
+/* seçiliyken --sel-mark dolu nokta (tarayıcının mavi radyosu temada yabancı durmasın); forced-colors'ta Highlight. */
+.avp-secenekler{display:grid;gap:var(--s3);min-width:0;margin:0;padding:0;border:0}
+.avp-grup{display:grid;gap:var(--s2);min-width:0}
+.avp-grup-baslik{display:flex;align-items:center;gap:var(--s2);margin:0;font:var(--t-12);font-weight:var(--w-600);color:var(--ink2)}
+.avp-grup-baslik>.avp-beta{margin-inline-start:0}
+.avp-grup-kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:var(--s2);min-width:0}
+.avp-grup-oto{grid-template-columns:minmax(0,1fr)}   /* önerilen seçenek tek başına tam satır: listeden ayrışır */
+#avp-panel .avp-sure-sec>legend.sr{float:none;width:1px;margin:-1px}   /* .cipler legend{width:100%} .sr'yi ezip yatay taşma yapıyordu */
+.avp-secenek{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s2);row-gap:var(--s0);align-content:start;min-width:0;min-height:var(--dokunma);padding:var(--s2) var(--s3);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer}
+.avp-secenek>input{grid-row:1/span 3;align-self:start;flex:none;width:var(--s4);height:var(--s4);margin:var(--s-px3) 0 0;border:2px solid var(--edge);border-radius:var(--ck-r-full);background:var(--surface);appearance:none;cursor:pointer}
+.avp-secenek>input:checked{border-color:var(--sel-mark);background:var(--sel-mark);box-shadow:inset 0 0 0 3px var(--surface)}
+.avp-secenek>input:focus-visible{outline:none}
+.avp-secenek>span{grid-column:2;min-width:0;overflow-wrap:anywhere}
+.avp-secenek-ad{font:var(--t-14);font-weight:var(--w-600)}
+.avp-secenek-yardim{font:var(--t-13);color:var(--ink2)}
+.avp-secenek-sure{font:var(--t-12);color:var(--ink2);font-variant-numeric:tabular-nums}
+@media (hover:hover) and (pointer:fine){.avp-secenek:hover{background:var(--yuzey-hover)}}
+.avp-secenek:has(>input:checked){border-color:var(--sel-mark);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+.avp-secenek:has(>input:focus-visible){box-shadow:var(--odak-halka)}
+.avp-secenek:has(>input:checked:focus-visible){box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
+/* Süre: biçimin izinli olmadığı seçenek aria-disabled (studyo.css .cip input[aria-disabled] solukluğu); gerekçe ray altında tek satır */
+.avp-sure-neden{margin-block-start:var(--s2)}
+.avp-sure-neden[hidden]{display:none}
+@media (forced-colors:active){.avp-secenek{border-color:CanvasText}.avp-secenek>input{forced-color-adjust:none;border-color:CanvasText;background:Canvas}.avp-secenek>input:checked{border-color:Highlight;background:Highlight;box-shadow:inset 0 0 0 3px Canvas}.avp-secenek:has(>input:checked){border-color:Highlight;box-shadow:inset 0 0 0 1px Highlight}.avp-secenek:has(>input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}
