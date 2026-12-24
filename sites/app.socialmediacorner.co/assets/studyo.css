@@ -972,7 +972,8 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 /* Faz 12 (A7): #toast kit .ck-toast-bolge ile aynı alt pay; ≤560 alt çubuk + 8 + çerez + güvenli alan */
 @media (max-width:560px){.st-toast{bottom:calc(var(--ck-alt-bar) + var(--ck-s8) + var(--cerez-h,0px) + env(safe-area-inset-bottom,0px))}}
 @media (forced-colors:active){
-  .not,.st-toast{border:1px solid CanvasText}
+  /* gbux10: hak balonu kartların üstüne binince (alt/yan yer) zorunlu renklerde kenarıyla ayrışır */
+  .not,.st-toast,.st-balon{border:1px solid CanvasText}
   .st-link[aria-current="page"]{outline:2px solid CanvasText;outline-offset:-2px}
   /* L11 N4/C1-5: seçili çip/segment (bölmeli ray, .st-bolum, ≥5 hap) sistem vurgusu; seçilmemiş seçenek düğme kenarıyla ayrışır.
      Dosya sonunda: yukarıdaki .cip input:checked+label zemini (--segment-secili → Canvas) önceki forced kuralını eziyordu. */
@@ -1154,7 +1155,9 @@ body[data-li-kopru][data-studyo=gorsel] main#icerik #brif-yeniden{border-color:v
    panel.js (smcBalonYer) balonu açılmadan varsayılan yerinde ölçer; sayfanın [data-ck-birincil] düğmesiyle kesişirse #hak-k'ya
    data-balon-yer yazar. "yan" (≥521): hapın başında, üst kenarı hapla hizalı. "alt" (≤520): alt çubuğun ve çerez bandının üstünde, tam
    genişlik. Yeni yer de örterse ya da ekrana sığmazsa öznitelik yazılmaz (varsayılan). Metin, aç/kapa ve Esc hak-cip.js'te aynen. */
-@media (min-width:521px){.st-hak-k[data-balon-yer="yan"] .st-balon{top:0;inset-inline-end:calc(100% + var(--s2))}}
+@media (min-width:521px){.st-hak-k[data-balon-yer="yan"] .st-balon{top:0;inset-inline-end:calc(100% + var(--s2))}
+  /* yan balonla hap arasındaki --s2 boşluğu köprü: fare boşluktan geçerken :hover düşmez (hareket azaltmada geçiş gecikmesi yok, WCAG 1.4.13) */
+  .st-hak-k[data-balon-yer="yan"] .st-balon::after{content:"";position:absolute;inset-block:0;inset-inline-start:100%;inline-size:var(--s2)}}
 @media (max-width:520px){.st-hak-k[data-balon-yer="alt"] .st-balon{position:fixed;top:auto;bottom:calc(var(--alt-bar) + var(--g2) + var(--cerez-h,0px) + env(safe-area-inset-bottom,0px));inset-inline:var(--g2);width:auto;max-width:none}}
 /* ---------- AX17 (YOL av2ux A-1 + B-2, A 1.2): hak hapı kısa tür eki ve yükleme iskeleti ----------
    Tür eki (hak-cip.js turEk): geniş hapta tam ad (.hak-tur-uzun); dar hapta (≤520 ve 861–1180) görünür kısa ek "LI+Blog" (.hak-tur-kisa)

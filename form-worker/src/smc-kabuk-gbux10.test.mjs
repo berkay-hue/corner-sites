@@ -6,7 +6,7 @@
 //    ekrana sığmıyorsa varsayılan; birincil yoksa dokunmaz; dokunma/tıklama/odak/fare ile ölçülür.
 // 3) studyo.css: ≤560 hap sınırı kapsayıcının kalan yeri (46vw yok), A3 kırılma yedeği yerinde; balon inset-inline-end + ekrana sığan
 //    genişlik; data-balon-yer kuralları medya kapsamlı. hak-cip.js'e dokunulmadı (metin/mantık; ?v f29).
-// 4) ?v: panel.js f19, theme.js f19 (ve theme.js'in yedek yüklediği panel.js?v=f19), studyo.css f35 tüm sayfalarda; eski sürüm yok.
+// 4) ?v: panel.js f20, theme.js f20 (ve theme.js'in yedek yüklediği panel.js?v=f20), studyo.css f36 tüm sayfalarda; eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -41,14 +41,16 @@ function perdeKur({ korumali = true, oturumGizli = true, mesgul = true, icerik =
   const sinif = new Set();
   const r = { classList: { add: (c) => sinif.add(c), contains: (c) => sinif.has(c) } };
   const body = oge(korumali ? { "data-korumali": "" } : {});
+  const tuslar = new Set();
   const d = { body, getElementById: (id) => (id === "icerik" ? ic : null),
+    addEventListener: (t, f, c) => { if (t === "keydown" && c === true) tuslar.add(f); }, removeEventListener: (t, f, c) => { if (t === "keydown" && c === true) tuslar.delete(f); },
     querySelector: (s) => (s === ".st-ust [data-oturum]" || s === "[data-oturum]" ? oturum : s === ".pn-acilis" ? (perde ? acl : null) : null) };
   class MO { constructor(f) { this.f = f; this.h = []; gozcu.push(this); } observe(n, o) { this.h.push([n, o.attributeFilter]); } disconnect() { this.h = []; }
     tetik(n, k) { if (this.h.some(([x, a]) => x === n && a.includes(k))) this.f([]); } }
   const window = { performance: { now: () => saat }, ...(mo ? { MutationObserver: MO } : {}) };
   const ctx = vm.createContext({ d, r, window, performance: window.performance, ...(mo ? { MutationObserver: MO } : {}), ...T });
   vm.runInContext(PERDE + "\nthis.perdeBekle=perdeBekle;", ctx);
-  return { bekle: () => ctx.perdeBekle(), kalkti: () => sinif.has("pn-hazir"), acl, oturum, ic, ilerle, saatAyarla: (t) => { saat = t; }, zam };
+  return { bekle: () => ctx.perdeBekle(), kalkti: () => sinif.has("pn-hazir"), acl, oturum, ic, ilerle, saatAyarla: (t) => { saat = t; }, zam, tuslar, tus: () => [...tuslar].forEach((f) => f({ key: "Tab" })) };
 }
 
 test("perde: korumalı sayfada oturum çözülene kadar kalır; hesap düğmesi açılınca hemen kalkar", () => {
@@ -61,6 +63,17 @@ test("perde: korumalı sayfada oturum çözülene kadar kalır; hesap düğmesi 
   assert.equal(P.acl.getAttribute("aria-busy"), "false");
   P.ilerle(200); assert.equal(P.acl.hidden, true, "150 ms solma sonrası hidden");
   assert.equal(P.zam.length, 0, "zamanlayıcılar temizlendi");
+  assert.equal(P.tuslar.size, 0, "keydown dinleyicisi kaldırıldı");
+});
+
+test("perde: perde dururken ilk tuş (Tab) perdeyi kaldırır; odak perdenin arkasında kalmaz (WCAG 2.4.11)", () => {
+  const P = perdeKur({ icerik: false });
+  P.ilerle(120); P.bekle();
+  assert.equal(P.tuslar.size, 1, "yakalama evresinde keydown dinler");
+  P.ilerle(780); assert.equal(P.kalkti(), false, "0,9 sn: tuş yok, perde yerinde");
+  P.tus(); assert.equal(P.kalkti(), true, "ilk tuş perdeyi kaldırdı");
+  P.ilerle(200); assert.equal(P.tuslar.size, 0); assert.equal(P.zam.length, 0);
+  const Q = perdeKur({ korumali: false }); Q.bekle(); assert.equal(Q.tuslar.size, 0, "hemen kalkan sayfada dinleyici eklenmez");
 });
 
 test("perde: bir durum ekranı çizilince (#icerik aria-busy kalkar: kapalı, hata) kalkar", () => {
@@ -119,10 +132,12 @@ function balonKur({ dar = true, birincil = { left: 16, top: 128, right: 173, bot
   const b = { getBoundingClientRect: () => Y[k.ozn["data-balon-yer"] || ""] };
   const x = birincil && { getClientRects: () => [1], getBoundingClientRect: () => birincil };
   const document = { readyState: "complete", getElementById: (id) => ({ "hak-k": k, "hak-balon": b, hak: p })[id] || null, querySelector: (s) => (s === "main#icerik [data-ck-birincil]" ? x : null), addEventListener() {} };
-  const window = { matchMedia: (q) => ({ matches: q === "(max-width:520px)" && dar }), innerWidth: vw, innerHeight: vh, addEventListener: (t, f) => { dinle["w:" + t] = f; } };
+  const kare = [];
+  const window = { matchMedia: (q) => ({ matches: q === "(max-width:520px)" && dar }), innerWidth: vw, innerHeight: vh, addEventListener: (t, f) => { dinle["w:" + t] = f; },
+    requestAnimationFrame: (f) => kare.push(f) };
   const ctx = vm.createContext({ window, document });
   vm.runInContext(BALON, ctx);
-  return { yer: () => window.smcBalonYer(), k, dinle };
+  return { yer: () => window.smcBalonYer(), k, dinle, Y, kare: () => { while (kare.length) kare.shift()(); }, ac: () => { k.classList.contains = (c) => c === "acik"; }, birincilAyarla: (r) => { Object.assign(birincil, r); } };
 }
 
 test("balon: birincili örtmüyorsa varsayılan (öznitelik yok); birincil yoksa dokunmaz", () => {
@@ -153,6 +168,21 @@ test("balon: dokunma, tıklama, odak ve fare ile ölçülür; boyut/kaydırma ya
   assert.match(BALON, /function acik\(\)\{[^}]*classList\.contains\('acik'\)\|\|k\.matches\(':hover,:focus-within'\)/);
 });
 
+test("balon: açıkken kaydırmada seçilen yer korunur (alt↔üst zıplamaz); yalnız artık örtüyor ya da sığmıyorsa yeniden ölçülür", () => {
+  const A = balonKur(); A.ac(); assert.equal(A.yer(), "alt");
+  A.birincilAyarla({ top: -122, bottom: -78 }); // 250 px kaydırma: birincil ekrandan çıktı
+  A.dinle["w:scroll"](); A.kare();
+  assert.equal(A.k.getAttribute("data-balon-yer"), "alt", "birincil görünmese de alt yerinde kalır");
+  A.birincilAyarla({ top: 128, bottom: 172 }); A.dinle["w:scroll"](); A.kare();
+  assert.equal(A.k.getAttribute("data-balon-yer"), "alt", "başa dönünce de aynı yer");
+  A.Y.alt = { left: 16, top: 660, right: 374, bottom: 900 }; A.dinle["w:scroll"](); A.kare();
+  assert.equal(A.k.getAttribute("data-balon-yer"), null, "alt ekrana sığmaz olunca yeniden ölçülür (varsayılan)");
+  const B = balonKur(); B.ac(); B.birincilAyarla({ top: 600, bottom: 640 }); assert.equal(B.yer(), "");
+  B.birincilAyarla({ top: 128, bottom: 172 }); B.dinle["w:scroll"](); B.kare();
+  assert.equal(B.k.getAttribute("data-balon-yer"), "alt", "varsayılan yer birincili örtmeye başlarsa yeniden ölçülür");
+  assert.match(BALON, /new ResizeObserver\(sonra\(koru\)\)\.observe\(b\)/, "açıkken metin değişince yer denetlenir");
+});
+
 /* ---------- 3) studyo.css ---------- */
 test("studyo.css: ≤560 hap sınırı kapsayıcının kalan yeri (46vw yok), A3 kırılma yedeği ve kısa ek yerinde", () => {
   assert.ok(SC.includes("@media (max-width:560px){.st-hak{max-width:100%}}"));
@@ -166,8 +196,10 @@ test("studyo.css: balon inset-inline-end'e hizalı ve ekrana sığar; data-balon
   assert.match(SC, /\.st-balon\{position:absolute;inset-inline-end:0;top:calc\(100% \+ var\(--s2\)\);[^}]*max-width:min\(var\(--s-px280\),calc\(100vw - 2 \* var\(--g2\)\)\)/);
   assert.ok(SC.includes(".st-balon{position:absolute;inset-inline:auto var(--g2);top:calc(100% + var(--s2));width:max-content;max-width:calc(100% - 2 * var(--g2))}"), "≤520 bitiş kenarı");
   assert.ok(!/\.st-balon\{[^}]*\bright:0/.test(SC) && !SC.includes("left:var(--g2);right:var(--g2)"), "fiziksel right/left kalmadı");
-  assert.ok(SC.includes('@media (min-width:521px){.st-hak-k[data-balon-yer="yan"] .st-balon{top:0;inset-inline-end:calc(100% + var(--s2))}}'));
+  assert.ok(SC.includes('@media (min-width:521px){.st-hak-k[data-balon-yer="yan"] .st-balon{top:0;inset-inline-end:calc(100% + var(--s2))}\n'));
   assert.ok(SC.includes('@media (max-width:520px){.st-hak-k[data-balon-yer="alt"] .st-balon{position:fixed;top:auto;bottom:calc(var(--alt-bar) + var(--g2) + var(--cerez-h,0px) + env(safe-area-inset-bottom,0px));inset-inline:var(--g2);width:auto;max-width:none}}'));
+  assert.ok(SC.includes('.st-hak-k[data-balon-yer="yan"] .st-balon::after{content:"";position:absolute;inset-block:0;inset-inline-start:100%;inline-size:var(--s2)}'), "yan balon köprüsü (WCAG 1.4.13)");
+  assert.ok(SC.includes(".not,.st-toast,.st-balon{border:1px solid CanvasText}"), "zorunlu renklerde balon kenarı");
   assert.equal(/amber|accent|#[0-9a-fA-F]{3,8}\b/i.test(kes(SC, "/* ---------- gbux10", "/* ---------- AX17").replace(/\/\*[^]*?\*\//g, "")), false, "ham renk yok");
 });
 
@@ -178,11 +210,11 @@ test("hak-cip.js değişmedi: yer bilgisi yok, metin kalıpları aynı, ?v f29",
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v: panel.js f19, theme.js f19, studyo.css f35 tüm sayfalarda; theme.js yedeği panel.js?v=f19; eski sürüm yok; hak-cip.js f29", () => {
+test("?v: panel.js f20, theme.js f20, studyo.css f36 tüm sayfalarda; theme.js yedeği panel.js?v=f20; eski sürüm yok; hak-cip.js f29", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.js": "f19", "theme.js": "f19", "studyo.css": "f35", "hak-cip.js": "f29" };
+  const V = { "panel.js": "f20", "theme.js": "f20", "studyo.css": "f36", "hak-cip.js": "f29" };
   const say = {};
   for (const p of html) {
     const h = oku(p);
@@ -194,5 +226,5 @@ test("?v: panel.js f19, theme.js f19, studyo.css f35 tüm sayfalarda; theme.js y
     }
   }
   assert.ok(say["panel.js"] >= 58 && say["theme.js"] >= 58 && say["studyo.css"] >= 53 && say["hak-cip.js"] >= 40, JSON.stringify(say));
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f19"]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=f20"]);
 });
