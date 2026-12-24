@@ -341,9 +341,9 @@ test("AX18 CSS: Sil ::after katmanının üstünde, hayalet, dokunmatikte 44 px,
 /* ---------- 4) sayfa ---------- */
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`AX18 sayfa ${d}: taslak-yaz → projeler → smc-hesap sırası, güncel ?v; süzgeç radyoları aynen`, () => {
-    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f53" defer></script>');
+    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f54" defer></script>');
     assert.ok(a > 0 && b > a && c > b);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f35">'));
     assert.ok(!/\/assets\/aivideo\.js|aivideo-taslak-db/.test(H), "motor ve taslak deposu modülü yüklenmez");
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7, "ok tuşu davranışı: yerel radyo grubu değişmedi");
