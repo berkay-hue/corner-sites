@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { PRO_SEMA, PRO_SEMA_SURUM, PRO_BICIM, PRO_SINIR, proDenetle, PRO_BICIM_BILGI, PRO_BICIM_BETA, PRO_SURE_SN, proSureUydur, proOtoBeta, proOtoIzinli } = await import("./aivideo-pro-sema.js");
+const { PRO_SEMA, PRO_SEMA_SURUM, PRO_BICIM, PRO_SINIR, proDenetle, PRO_BICIM_BILGI, PRO_BICIM_BETA, PRO_SURE_SN, proSureUydur, proOtoBeta, proOtoIzinli, proIzinliSuz } = await import("./aivideo-pro-sema.js");
 const { PRO_SISTEM_BLOK, PRO_ISTEM_SURUM, proIstem, istemTemizle } = await import("./aivideo-pro-istem.js");
 const { YASAK } = await import("./aivideo-sahne-kontrol.js");
 
@@ -316,6 +316,21 @@ test("vpux25 proDenetle: oto'da proje biçimi izinli listede değilse bicim_izin
   assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "sohbet", izinli: ["ikili_sec"] })), ["secilen_degil"]);
   // izin listesine yalnız bilinen biçimler yazılır (hata nesnesi metinsiz kalır)
   assert.deepEqual(proDenetle(ikili(), { bicim: "oto", izinli: ["sohbet", "<x>"] }).hatalar[0].izin, ["sohbet"]);
-  const e = proDenetle(ikili(), { bicim: "oto", dil: "tr", izinli: [] });
-  assert.deepEqual(kodlar(e), ["bicim_izinsiz"]);
+  // inceleme: boş/geçersiz liste proIstem'deki gibi güvenli varsayılana düşer (hazır biçim geçer, beta kapalı)
+  assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "oto", dil: "tr", izinli: [] })), []);
+  assert.deepEqual(kodlar(proDenetle(ikili(), { bicim: "oto", dil: "tr", izinli: ["<x>"] })), []);
+  assert.deepEqual(proDenetle(burc(), { bicim: "oto", izinli: [], sure_sn: 30 }).hatalar.find(h => h.kod === "bicim_izinsiz")?.izin, ["ikili_sec", "sohbet"]);
+});
+
+test("vpux25 inceleme: proIzinliSuz istem ile denetimin ortak süzgeci — bilinmeyen biçim düşer, boş/dizi değil → proOtoIzinli(null, süre)", () => {
+  assert.deepEqual(proIzinliSuz(["sohbet", "<x>", "test"], 30), ["sohbet", "test"]);
+  for (const v of [[], ["<x>"], null, undefined, "ikili_sec", {}]) {
+    assert.deepEqual(proIzinliSuz(v, 30), proOtoIzinli(null, 30));
+    assert.deepEqual(proIzinliSuz(v, 30), ["ikili_sec", "sohbet"]);
+  }
+  // proIstem aynı listeyi yazar: boş liste ile verilmemiş liste bayt bayt aynı mesaj
+  const a = { istem: "konu", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1 };
+  assert.equal(proIstem({ ...a, izinli: [] }).user, proIstem(a).user);
+  assert.equal(proIstem({ ...a, izinli: ["<x>"] }).user, proIstem(a).user);
+  assert.match(proIstem({ ...a, izinli: ["sohbet", "<x>"] }).user, /yalnız şunlar: sohbet\)/);
 });

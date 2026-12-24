@@ -161,9 +161,10 @@ export async function proIsRoute(c) {
     // sürmede de insan dili kurulabilsin diye ihlal kodları kayıtlı projeden yeniden hesaplanır (deterministik, doğrusal, ≤ 24 sahne)
     let g = null;
     try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
-    // vpux25: "oto" işinde izinli biçim listesi de (bugünkü pro.oto_beta ayarıyla) yeniden kurulur; bicim_izinsiz kodu kaybolmasın
-    const izinli = g?.bicim === "oto" ? proOtoIzinli(pro, g?.sure_sn) : null;
-    const o = denetimOzeti(proje, proje ? proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli }) }) : null);
+    // vpux25: "oto" işinde izinli biçim listesi açılışta girdiyle saklanan listedir (oto_izinli; ayar sonradan değişse de kodlar aynı
+    // kalır). Listesiz eski işte (vpux25 öncesi) bugünkü pro.oto_beta ayarıyla kurulur; bicim_izinsiz kodu kaybolmasın
+    const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
+    const o = denetimOzeti(proje, proje ? proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) }) : null);
     proje = o.proje; denetimKod = o.kodlar;
   } else {
     const satir = await sahneSatir(c, is.is_id);

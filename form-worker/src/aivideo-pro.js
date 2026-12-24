@@ -234,7 +234,8 @@ export function ilkIsMi(is) {
 // ölçüm yazıldıktan sonra düşer. kaynak: ücretsiz yeniden denemede kaynak iş (girdi onun girdisidir; hak rezerv alındıktan sonra atomik düşer).
 // Revize (g.revize = {kaynak, not}): ücretli yeni iş, kaynak_is = revize kaynağı; önceki proje + kullanıcı notu yönetmene ayrı veri bloğunda
 // gider. Tavan, rezerv, tek açık iş ve günlük adet kuralları aynen geçerlidir. onceki: proYonetRoute'un sahip denetimiyle okuduğu proje.
-async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
+async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null) {
+  const { oto_izinli: _eskiIzin, ...g } = g0 || {};   // tekrar girdisindeki eski liste taşınmaz; bu işin listesi aşağıda yeniden kurulur
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
@@ -256,8 +257,9 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
       const h = await c.db.prepare("UPDATE aivideo_pro_is SET deneme_hak = 2 WHERE is_id = ? AND kullanici = ? AND deneme_hak = 1").bind(kaynak, uid).run();
       if (Number(h?.meta?.changes) !== 1) { kalan = 0; return { durum: 409, govde: { ok: false, error: "deneme_yok", charged: false } }; }
     }
+    // vpux25 (inceleme): "oto" işinin izinli listesi girdiyle saklanır; /pro/is denetim kodlarını açılıştaki listeyle yeniden kurar
     await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
-      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now, JSON.stringify(g), tohum, isKaynak).run();
+      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now, JSON.stringify(izinli ? { ...g, oto_izinli: izinli } : g), tohum, isKaynak).run();
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
     } catch (e) {
@@ -282,7 +284,7 @@ async function yonet(c, a, pro, g, ilerle, kaynak = null, onceki = null) {
     await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
   }
   const proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
-  const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli }) });
+  const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
   const usd = musdOf(r.usage, fiyatOf(r.model));
   // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
   if (denetim.ok) await c.db.prepare("UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?").bind(usd, JSON.stringify(proje), isId).run();

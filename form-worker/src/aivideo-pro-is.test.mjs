@@ -501,3 +501,30 @@ test("vpux25 /pro/is: oto denetim taslağının ihlal kodları izinli listeyle y
   assert.deepEqual(r.body.proje, { baslik: "1–4 arası bir kutu seç", bicim: "test" });
   assert.deepEqual(r.body.sahneler, []);
 });
+
+test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kurar (ayar sonradan değişse de kodlar aynı); listesiz eski iş bugünkü ayarla", async () => {
+  const db = freshDb();
+  const p = ikili(); p.bicim = "test";
+  // açılışta oto_beta açık: test izinli → biçim geçer, yalnız yapı kuralları kalır
+  const ac = { AIVIDEO_F18: F18({ acik: "", oto_beta: true }) };
+  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis(p)).f, env: ac });
+  const kod0 = y.body.denetim.hatalar.map(h => h.kod);
+  assert.ok(kod0.length && !kod0.includes("bicim_izinsiz"), kod0.join());
+  const g = JSON.parse(isOku(db, y.body.is_id).girdi);
+  assert.deepEqual(g.oto_izinli, ["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+  // ayar kapandıktan sonra da /pro/is aynı kodları kurar (bicim_izinsiz eklenmez)
+  const r = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(r.status, 200);
+  assert.ok(!r.body.denetim_kodlari.includes("bicim_izinsiz"), r.body.denetim_kodlari.join());
+  // tekrar: eski liste taşınmaz, yeni işin listesi bugünkü ayarla yazılır; seçili biçimli işte liste hiç yok
+  const t = await call(db, { tekrar: y.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
+  assert.equal(t.status, 200);
+  assert.deepEqual(JSON.parse(isOku(db, t.body.is_id).girdi).oto_izinli, ["ikili_sec", "sohbet"]);
+  const sb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
+  assert.equal("oto_izinli" in JSON.parse(isOku(db, sb.body.is_id).girdi), false);
+  // listesiz eski iş (vpux25 öncesi girdi): bugünkü ayar (kapalı) → bicim_izinsiz
+  const { oto_izinli: _x, ...eski } = g;
+  db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?").run(JSON.stringify(eski), y.body.is_id);
+  const r2 = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.deepEqual(r2.body.denetim_kodlari, ["bicim_izinsiz"]);
+});

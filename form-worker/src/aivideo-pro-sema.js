@@ -48,6 +48,12 @@ export function proOtoIzinli(pro, sure_sn) {
   const sn = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30, beta = proOtoBeta(pro);
   return PRO_BICIM_BILGI.filter(b => (!b.beta || beta.includes(b.id)) && b.sure.includes(sn)).map(b => b.id);
 }
+// vpux25 (inceleme): proIstem ile proDenetle'nin ORTAK süzgeci — verilen listeden yalnız bilinen biçimler; liste dizi değilse ya da
+// süzgeçten boş çıkarsa güvenli varsayılan proOtoIzinli(null, süre) (beta kapalı). Böylece istem ile denetim aynı listeyi görür.
+export function proIzinliSuz(izinli, sure_sn) {
+  const l = Array.isArray(izinli) ? izinli.filter(x => PRO_BICIM.includes(x)) : [];
+  return l.length ? l : proOtoIzinli(null, sure_sn);
+}
 export const PRO_DIL = Object.freeze(["tr", "en"]);
 export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis"]);
 export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
@@ -138,6 +144,7 @@ function idDenetle(h, yol, v) {
 
 // obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
 // modelin seçebileceği biçimler (proOtoIzinli); proje biçimi listede değilse bicim_izinsiz. Verilmezse biçim kısıtı yok (eski çağrılar).
+// Liste proIstem ile aynı süzgeçten geçer (proIzinliSuz; boş/geçersiz → güvenli varsayılan, opt.sure_sn ile süzülür).
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -150,8 +157,10 @@ export function proDenetle(obj, opt = {}) {
   if (obj.sema !== PRO_SEMA_SURUM) h.push({ yol: "sema", kod: "surum" });
   if (!PRO_BICIM.includes(obj.bicim)) h.push({ yol: "bicim", kod: "enum" });
   else if (opt.bicim && opt.bicim !== "oto" && opt.bicim !== obj.bicim) h.push({ yol: "bicim", kod: "secilen_degil", beklenen: opt.bicim });
-  else if ((!opt.bicim || opt.bicim === "oto") && Array.isArray(opt.izinli) && !opt.izinli.includes(obj.bicim))
-    h.push({ yol: "bicim", kod: "bicim_izinsiz", izin: opt.izinli.filter(b => PRO_BICIM.includes(b)) });
+  else if ((!opt.bicim || opt.bicim === "oto") && Array.isArray(opt.izinli)) {
+    const izin = proIzinliSuz(opt.izinli, opt.sure_sn);
+    if (!izin.includes(obj.bicim)) h.push({ yol: "bicim", kod: "bicim_izinsiz", izin });
+  }
   if (!PRO_DIL.includes(obj.dil)) h.push({ yol: "dil", kod: "enum" });
   else if (opt.dil && opt.dil !== obj.dil) h.push({ yol: "dil", kod: "secilen_degil", beklenen: opt.dil });
   metinDenetle(h, "baslik", obj.baslik, PRO_SINIR.BASLIK_MAX);

@@ -6,7 +6,7 @@
 // Kullanıcı istemi VERİDİR: <kullanici_istemi> içine kaçışlı girer, < ve > dönüştürülür (etiket kapatılamaz); çıktıda etiket yankısı
 // aivideo-pro-sema.js proDenetle'de reddedilir.
 
-import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, proSureUydur, proOtoIzinli } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, proSureUydur, proIzinliSuz } from "./aivideo-pro-sema.js";
 
 // avp2 (F19-11): 3–5. biçim satırları beta (burç ızgarası, ilk ne gördün, mum seç → cevap sonraki videoda) ve §6 sahne sayısı satırı;
 // 1) ikili_sec ve 2) sohbet satırları bayt bayt aynı (sha256 testle sabit: aivideo-pro-beta.test.mjs)
@@ -90,7 +90,8 @@ export const projeVeri = p => JSON.stringify(p ?? {}).replace(/</g, "\\u003c").r
 
 // { istem, bicim ("oto" | PRO_BICIM), dil, sure_sn, tohum, revize? {onceki, not}, izinli? } → llmJsonAkis girdisi { system, user }
 // vpux25 (N1.2): "oto"da izinli biçim listesi YALNIZ kullanıcı mesajının bicim satırında gider (sistem bloğu ve sha aynı, önbellek bozulmaz);
-// izinli verilmezse güvenli varsayılan proOtoIzinli(null, süre) = beta kapalı. Hedef süre biçimin izinli süresine çekilir (proSureUydur).
+// izinli verilmezse ya da boşsa güvenli varsayılan proOtoIzinli(null, süre) = beta kapalı (proIzinliSuz, denetimle ortak).
+// Hedef süre biçimin izinli süresine çekilir (proSureUydur).
 // revize (F19-8): önceki proje ve kullanıcı notu ayrı, VERİ olarak işaretli etiketlerde; sistem bloğu ve revizesiz istem bayt bayt aynı.
 // vpux23: revize.onceki yoksa (null) yalnız not bloğu gider; sistem bloğu yine aynı (PRO_ISTEM_SURUM değişmez).
 export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null }) {
@@ -100,8 +101,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
   // vpux25 (B1.2): biçim–süre matrisi (F19-11'in test kırpmasının genel hâli): test 60 → 45 (sema test_sure ile eş), burç 15 → 30.
   // proGovde yeni işte aynı çekimi yapar; bu satır eski kayıtlı girdilerin (tekrar/revize) güvenlik ağı.
   const sn = proSureUydur(b, sn0);
-  const izin0 = b === "oto" && Array.isArray(izinli) ? izinli.filter(x => PRO_BICIM.includes(x)) : [];
-  const izin = b !== "oto" ? null : izin0.length ? izin0 : proOtoIzinli(null, sn);
+  const izin = b === "oto" ? proIzinliSuz(izinli, sn) : null;   // proDenetle ile aynı süzgeç ve varsayılan
   const t = Number.isInteger(tohum) && tohum >= 0 && tohum <= 0xffffffff ? tohum : 0;
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
