@@ -349,7 +349,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-sonuc-ust{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
 .avp-acilis{margin:0}
 @media (forced-colors:active){.avp-proje{border-color:CanvasText}.avp-proje-kapak{forced-color-adjust:none;border-color:CanvasText;background:Canvas;color:CanvasText}.avp-proje .avp-proje-ac{border-width:2px;border-color:ButtonText}}
-/* ---------- vpux29 (p36): sonuç düzeni — "Yeni Pro video" başlıkta, Diğer menüsü, Oynat önizlemede, Ayrıntılar sağda (U5.1–U5.3, GX1.2, GX1.6, G17, N4.2) ---------- */
+/* ---------- vpux29 (p37): sonuç düzeni — "Yeni Pro video" başlıkta, Diğer menüsü, Oynat önizlemede, Ayrıntılar sağda (U5.1–U5.3, GX1.2, GX1.6, G17, N4.2) ---------- */
 /* U5.3: başlık satırı iki sütun: ad + meta solda, "Yeni Pro video" (btn-cizgi btn-kucuk) sağ üstte; ≤560'ta düğme gizlenir (sütun ve aralık da), */
 /* Diğer menüsünün ilk öğesi görünür. */
 .avp-sonuc-bas{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3)}
@@ -359,16 +359,27 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (max-width:560px){.avp-sonuc-bas{grid-template-columns:minmax(0,1fr)}.avp-sonuc-bas>.avp-sonuc-yeni{display:none}.avp-diger-yeni{display:block}}
 /* GX1.2: Oynat her genişlikte önizlemenin ortasında 56 px yuvarlak düğme; satırda yerine Diğer (geniş ekranda sağ sütun ~245 px, üç ikincil sığmıyordu). */
 /* Şekil renk değil biçim: oynatırken üçgen iki çubuğa döner (data-oynuyor). Düğme dolu kart yüzeyinde, gölgeli (her renkteki karenin üstünde ayrışır). */
+/* İnceleme 4: oynarken düğme sağ alt köşeye çekilir (44 px; viral kalıpların ana metni ortada); tuvale tık da oynatır/durdurur. Önizleme açılmazsa gizli. */
 .avp-onizleme{position:relative}
 .btn.avp-oynat-ust{position:absolute;inset-block-start:50%;inset-inline-start:50%;translate:-50% -50%;width:3.5rem;min-width:0;height:3.5rem;min-height:0;padding:0;border-color:var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-2)}
 @media (hover:hover) and (pointer:fine){.btn.avp-oynat-ust:hover{background:var(--surface);color:var(--ink);border-color:var(--edge)}}
 .avp-oynat-ikon{display:block;width:1.25rem;height:1.25rem;margin-inline-start:var(--s-px3);background:currentColor;clip-path:polygon(15% 8%,92% 50%,15% 92%)}
 .avp-oynat-ust[data-oynuyor] .avp-oynat-ikon{width:1rem;margin-inline-start:0;border-inline:.3125rem solid currentColor;background:transparent;clip-path:none}
-/* Diğer ▾: kit ck-acilir; ok işareti CSS'te (açıkken yukarı). ≤860'ta satır ekranın altına yapışık: panel yukarı açılır (aşağıda yer yok). */
+.btn.avp-oynat-ust[data-oynuyor]{inset-block:auto var(--s2);inset-inline:auto var(--s2);translate:none;width:2.75rem;height:2.75rem}
+.btn.avp-oynat-ust[hidden]{display:none}
+.avp-onizleme:has(>.avp-oynat-ust:not([hidden]))>.avp-tuval{cursor:pointer}
+/* Diğer ▾: kit ck-acilir; ok işareti CSS'te (açıkken yukarı). İnceleme 2: panel yalnız aşağıda yer yoksa yukarı açılır (JS ölçer, data-yon); */
+/* satır yapışıkken (≤860) yukarı, kaydırılıp ekranın üst yarısındayken aşağı. Pasif kapak öğesinde ikinci satır gerekçe. */
 .btn.avp-sonuc-diger-ac{gap:var(--s2)}
 .avp-sonuc-diger-ac::after{content:"";flex:none;width:var(--s2);height:var(--s2);margin-block-end:var(--s-px3);border-inline-end:2px solid currentColor;border-block-end:2px solid currentColor;transform:rotate(45deg)}
 .avp-sonuc-diger-ac[aria-expanded="true"]::after{margin-block:var(--s-px3) 0;transform:rotate(-135deg)}
-@media (max-width:860px){.avp-sonuc-diger>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--ck-s4));transform-origin:bottom right}}
+.avp-sonuc-diger[data-yon="yukari"]>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--ck-s4));transform-origin:bottom right}
+.ck-acilir__oge.avp-diger-kapak{flex-wrap:wrap}
+.avp-diger-ad{min-width:0}
+.avp-diger-not{flex-basis:100%;color:var(--ink2);font:var(--t-12)}
+.avp-diger-not[hidden]{display:none}
+.ck-acilir__oge.avp-diger-kapak[aria-disabled="true"]{row-gap:0;padding-block:var(--s2);cursor:not-allowed}
+.avp-diger-kapak[aria-disabled="true"]>.avp-diger-ad{color:var(--ink2)}
 /* U5.1/U5.2: Ayrıntılar AI Video deseninde (studyo.css .st-acilir: üst çizgi, sağda özet, ›/⌄); özet --ink2 (biçim satırı gibi), ayraç okunmaz. */
 .avp-ayrinti>summary .st-ozet{flex:0 1 auto;max-width:none;min-width:0;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:normal}   /* dar sağ sütunda kesilmez, ayraçtan sarar */
 .avp-ayrinti>summary .avp-ayrac{color:var(--ink2)}
@@ -376,6 +387,12 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* GX1.6: İş no kısaltılmış + "Kopyala" (btn-metin) aynı satırda; dokunmatikte 44 px. */
 .avp-ayrinti-is{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2)}
 .avp-is-kisa{font-variant-numeric:tabular-nums}
+/* İnceleme 3: İstem listenin sonunda tam genişlikte, en çok 3 satır; kesiliyorsa "Tamamını göster" (btn-metin). */
+.avp-ayrinti-liste>.avp-ayrinti-istem-ad,.avp-ayrinti-liste>.avp-ayrinti-istem{grid-column:1/-1}
+.avp-ayrinti-istem{display:grid;justify-items:start;gap:var(--s1)}
+.avp-istem-metin{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.avp-ayrinti-istem[data-acik]>.avp-istem-metin{display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible}
+.avp-ayrinti-istem>.avp-istem-tam{padding-inline-start:0}   /* metin düğmesinin yazısı istemin sol kenarıyla hizalı */
 @media (pointer:coarse){.avp-ayrinti .btn{min-height:var(--dokunma)}}
 /* G17: sahne kareleri — 9:16 küçük resimler, en az 3,25rem (dar sağ sütunda dört, 390’da beş), satırı eşit paylaşır; çizilene kadar nötr yüzey. */
 .avp-kareler{display:grid;gap:var(--s2);min-width:0}
@@ -385,6 +402,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-kare-yok{margin:0}
 /* N4.2: "Aynı istemle başka biçim" dönüşünde önceki biçimin kartı seçilemez: soluk, imleç yasak, üzerine gelme yok (gerekçe yardım satırında). */
 .avp-secenek[data-pasif]{cursor:not-allowed}
-.avp-secenek[data-pasif]>input,.avp-secenek[data-pasif]>.avp-secenek-ad{opacity:.55}
+.avp-secenek[data-pasif]>input{opacity:.55}
+.avp-secenek[data-pasif]>.avp-secenek-ad{color:var(--ink2)}   /* inceleme: soluk ad 4,16:1'di; --ink2 okunur kalır, pasiflik imleç + gerekçe satırıyla */
 @media (hover:hover) and (pointer:fine){.avp-secenek[data-pasif]:hover{background:var(--surface)}}
 @media (forced-colors:active){.avp-oynat-ikon{forced-color-adjust:none;color:ButtonText}.avp-kare-tuval{border:1px solid CanvasText}.avp-secenek[data-pasif]{border-color:GrayText;color:GrayText}}
