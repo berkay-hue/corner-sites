@@ -280,50 +280,49 @@ test("igux5 #1: eski #not Geri al/Kapat yolu ve dizeleri kalktı; AI silme (avBi
 });
 
 /* ---------- 2) kopyalama ---------- */
-function kopyaKur({ dil = "tr", ok = true, acik = false, gizli = false, secimYok = false } = {}) {
-  const K = sahteKit(), kayit = { duyur: [], aralik: [] };
-  const metinDugum = { nodeType: 3, nodeValue: "Sahne 1\nSahne 2\n\nCumartesi gel." };
-  const m = new E("p"); m.firstChild = metinDugum;
-  const tb = new E("button"); tb.hidden = gizli; tb.setAttribute("aria-expanded", acik ? "true" : "false");
-  tb.addEventListener("click", () => tb.setAttribute("aria-expanded", "true"));
-  const a = new E("article");
-  const $ = (s, kok) => { assert.equal(kok, a); return s === ".metin" ? m : s === ".kayit-ac" ? tb : null; };
+/* igux6: gövde satırda yok; kopyalama hatasında satırın "Önizle" alanı açılır (onizleAc) ve kopyalanacak blok seçilir:
+   açıklama (Açıklamayı kopyala) .gc-aciklama, tam gövde (Kopyala) .gc-govde */
+function kopyaKur({ dil = "tr", ok = true, onizleYok = false, aciklamaYok = false, secimYok = false } = {}) {
+  const K = sahteKit(), kayit = { duyur: [], aralik: [], acilan: [] };
+  const a = new E("li"), P = new E("div"), govde = new E("div"), ack = new E("div");
+  const $ = (s, kok) => { assert.equal(kok, P); return s === ".gc-govde" ? govde : s === ".gc-aciklama" ? (aciklamaYok ? null : ack) : null; };
   const secim = { removeAllRanges() { kayit.aralik.length = 0; }, addRange(r) { kayit.aralik.push(r); } };
   const window = { ck: K.ck, getSelection: () => (secimYok ? null : secim) };
-  const d = { createRange: () => ({ selectNodeContents(n) { this.tum = n; }, setStart(n, i) { this.n = n; this.bas = i; }, setEnd(n, i) { this.son = i; } }) };
+  const d = { createRange: () => ({ selectNodeContents(n) { this.tum = n; } }) };
   const navigator = { clipboard: { writeText: () => ({ then: (y, n) => (ok ? y() : n()) }) } };
-  const f = new Function("d", "$", "EN", "dil", "window", "navigator", "kayit",
-    "var kopyaT=null;function mesgulDuyur(tr){kayit.duyur.push(tr)}\n" + F("t", "kopyaBildir", "metinSec", "kopyala") + "\nreturn kopyala;");
-  return { kopyala: f(d, $, EN, dil, window, navigator, kayit), K, kayit, a, m, tb, metinDugum };
+  const f = new Function("d", "$", "EN", "dil", "window", "navigator", "kayit", "P", "onizleYok",
+    "var kopyaT=null;function mesgulDuyur(tr){kayit.duyur.push(tr)}function onizleAc(li,ac){kayit.acilan.push([li,ac]);return onizleYok?null:P}\n" + F("t", "kopyaBildir", "metinSec", "kopyala") + "\nreturn kopyala;");
+  return { kopyala: f(d, $, EN, dil, window, navigator, kayit, P, onizleYok), K, kayit, a, govde, ack };
 }
 test("igux5 #2: başarıda ck.toast basari ('Kopyalandı.' / 'Açıklama kopyalandı.'); önizleme açılmaz, seçim yok; yenisi öncekini kapatır", () => {
   const r = kopyaKur();
   r.kopyala("tam metin", r.a);
   assert.deepEqual(r.K.toastlar.map((x) => [x.o.metin, x.o.tur]), [["Kopyalandı.", "basari"]]);
-  assert.equal(r.tb.getAttribute("aria-expanded"), "false"); assert.equal(r.kayit.aralik.length, 0);
+  assert.equal(r.kayit.acilan.length, 0, "igux6: Önizle açılmaz"); assert.equal(r.kayit.aralik.length, 0);
   r.kopyala("Cumartesi gel.", r.a, "Açıklama kopyalandı.");
   assert.equal(r.K.toastlar[0].kapandi, true, "önceki kopyalama toast'u kapandı");
   assert.deepEqual(r.K.acik().map((x) => x.o.metin), ["Açıklama kopyalandı."]);
   const e = kopyaKur({ dil: "en" }); e.kopyala("x", e.a);
   assert.equal(e.K.toastlar[0].o.metin, "Copied.");
 });
-test("igux5 #2: hatada ck.toast hata + önizleme açılır + kopyalanacak metin seçili (açıklama gövdenin sonundaki parça)", () => {
+test("igux5 #2 (igux6): hatada ck.toast hata + satırın Önizle alanı açılır + kopyalanacak blok seçili (açıklama ayrı blokta)", () => {
   const r = kopyaKur({ ok: false });
   r.kopyala("Cumartesi gel.", r.a, "Açıklama kopyalandı.");
-  assert.equal(r.tb.getAttribute("aria-expanded"), "true", "Tamamını göster açıldı");
+  assert.deepEqual(r.kayit.acilan, [[r.a, true]], "Önizle açıldı (kapalıysa açar, açıksa açık kalır)");
   assert.equal(r.kayit.aralik.length, 1);
-  const g = r.kayit.aralik[0], v = r.metinDugum.nodeValue;
-  assert.equal(v.slice(g.bas, g.son), "Cumartesi gel.", "yalnız açıklama seçili");
+  assert.equal(r.kayit.aralik[0].tum, r.ack, "yalnız açıklama bloğu seçili");
   assert.deepEqual(r.K.toastlar.map((x) => [x.o.metin, x.o.tur]), [["Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.", "hata"]]);
-  /* tam gövde: parça baştan sona */
-  const t2 = kopyaKur({ ok: false, acik: true }); t2.kopyala(t2.metinDugum.nodeValue, t2.a);
-  assert.equal(t2.kayit.aralik[0].bas, 0); assert.equal(t2.kayit.aralik[0].son, t2.metinDugum.nodeValue.length);
-  /* önizleme kısa (Tamamını göster gizli) → tıklanmaz */
-  const t3 = kopyaKur({ ok: false, gizli: true }); t3.kopyala("x", t3.a);
-  assert.equal(t3.tb.getAttribute("aria-expanded"), "false");
-  /* seçim kurulamazsa eski "elle kopyala" cümlesi (yanlış vaat yok) */
+  /* tam gövde (Kopyala): gövde bloğu */
+  const t2 = kopyaKur({ ok: false }); t2.kopyala("tam", t2.a);
+  assert.equal(t2.kayit.aralik[0].tum, t2.govde);
+  /* açıklama bloğu yoksa (beklenmez) gövde seçilir */
+  const t3 = kopyaKur({ ok: false, aciklamaYok: true }); t3.kopyala("x", t3.a, "Açıklama kopyalandı.");
+  assert.equal(t3.kayit.aralik[0].tum, t3.govde);
+  /* seçim kurulamazsa ya da önizleme yoksa eski "elle kopyala" cümlesi (yanlış vaat yok) */
   const t4 = kopyaKur({ ok: false, secimYok: true }); t4.kopyala("x", t4.a);
   assert.equal(t4.K.toastlar[0].o.metin, "Kopyalanamadı. Metni seçip elle kopyala.");
+  const t5 = kopyaKur({ ok: false, onizleYok: true }); t5.kopyala("x", t5.a);
+  assert.equal(t5.K.toastlar[0].o.metin, "Kopyalanamadı. Metni seçip elle kopyala.");
   /* yeni hata toast'u eskisini kapatır (kalıcı toast'lar birikmez) */
   r.kopyala("Cumartesi gel.", r.a);
   assert.equal(r.K.acik().length, 1);
@@ -333,10 +332,11 @@ test("igux5 #2: hatada ck.toast hata + önizleme açılır + kopyalanacak metin 
 test("igux5 #2: kart içi p.kart-durum[role=status] kalktı (JS + CSS); Diğer dar ekranda da sağda; liste içinde role=status yok", () => {
   assert.ok(!/kart-durum/.test(HESAP), "J'de kart-durum yok");
   assert.ok(!/kart-durum/.test(CSS), "C'de kart-durum kuralı yok");
-  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.kayit-diger{margin-inline-start:auto}'));
+  /* igux6: Diğer satır ailesinin eylem kutusunda (.rw-a, sağ sütun) sonda; kutu tek satır */
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-a{flex-wrap:nowrap;gap:var(--s1);margin:0}'));
   const c = kes(HESAP, "function gecmisCiz(");
   assert.ok(!/role:'status'/.test(c));
-  assert.ok(c.includes("kopyala(x.metin,a)") && c.includes("digerMenu(x,konu,tid,sh,a)"));
+  assert.ok(c.includes("kopyala(x.metin,li)") && c.includes("digerMenu(x,konu,tid,sh,li)"));
   assert.ok(kes(HESAP, "function digerMenu(").includes("kopyala(ac,a,'Açıklama kopyalandı.')"));
   /* sayfa düzeyi #not yerinde (yalnız sayfa iletileri) */
   for (const H of Object.values(SAYFA)) assert.ok(H.includes('<div id="not" class="bildirim" role="status" aria-live="polite"></div>'));
@@ -348,9 +348,9 @@ test("igux5: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|smcHak|innerHTML|insertAdjacentHTML|\.style\b/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux5 ?v ${d}: smc-hesap.js f66, smc-hesap.css f47; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f66" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f47">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[45]"|smc-hesap\.css\?v=f4[56]"/);
+  test(`igux5 ?v ${d} (igux6 inceleme artırdı): smc-hesap.js f68, smc-hesap.css f49; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f68" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f49">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[4567]"|smc-hesap\.css\?v=f4[5678]"/);
   });
 }

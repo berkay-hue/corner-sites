@@ -68,7 +68,7 @@ function avCalistir({ dil = "tr", plat = "hepsi", liste, ray = { hidden: false }
   const $ = (s) => S[s];
   const window = { SmcAvProjeler: Object.assign({ liste() {}, silinebilir: () => silinebilir }, M), indexedDB: {}, SmcAvTaslakYaz: TY, ck: silinebilir ? { toast() { return {}; } } : undefined };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") + "\navCiz();return {avYeniYaz:avYeniYaz};");
+    AV_ON + "var TIKON=" + kesVar("var TIKON=") + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") + "\navCiz();return {avYeniYaz:avYeniYaz};");
   const r = f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   if (api) Object.assign(api, r);
   return S;
@@ -228,14 +228,18 @@ function planlaCiz(plan, { sonraPlan, geldi = true, sahip = null, depo = {} } = 
   ].map((x) => ({ ...x, tarih: "2026-12-24 10:00:00", ton: "", konu: "Konu " + x.id, metin: "Metin", medya: null }));
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "gecmisPlan", "planGeldi", "SAHIP_ID", "sessionStorage",
     "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
-    "function btn(c,tr){return el('button','btn '+c,t(tr),{type:'button'})}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function kisaOlc(){}function avCiz(){}function seritCiz(){}function kopyala(){}function silAc(){}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}\n" +
+    "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
+    "function btn(c,tr){return el('button','btn '+c,t(tr),{type:'button'})}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function avCiz(){}function seritCiz(){}function kopyala(){}function silAc(){}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}\n" +
     F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
+      /* igux6: satır ailesi yardımcıları (ad, meta, tür kutusu) */
+      "taslakAd", "taslakMeta", "satirIkon", "turAnahtar", "kapakSrc", "tarihNesne", "goreTarih",
       /* igux4: Planla artık satırın Diğer menüsünde (li[data-planla]) */
       "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla") + "\ngecmisCiz();return {planlaYaz:planlaYaz};");
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v); } };
   const api = f(d, $, $$, EN, "tr", false, false, { smcHak: { avpt: () => true } }, liste, plan, geldi, sahip, ss);
   if (sonraPlan !== undefined) api.planlaYaz(sonraPlan);
-  const satir = S["#kayitlar"].children.map((a) => ({ id: a.getAttribute("aria-labelledby"), planla: a.hepsi().filter((x) => x.hasAttribute("data-planla")) }));
+  /* igux6: satırlar #kayitlar > ul.rows > li.rw; satır kimliği başlığın (h3.rw-t) id'si */
+  const satir = S["#kayitlar"].children[0].children.map((a) => ({ id: a.hepsi().find((x) => /\bkayit-ad\b/.test(x.className)).getAttribute("id"), planla: a.hepsi().filter((x) => x.hasAttribute("data-planla")) }));
   return { satir, gorunur: satir.filter((s) => s.planla.some((x) => !x.hidden)).map((s) => s.id.replace("kt-", "")) };
 }
 test("igux1 #7: Ücretsiz, Basic ve plan bilinmezken Planla 0; Pro/Enterprise'da LinkedIn, Instagram, video ve karusel satırında 1, blogda yok", () => {
@@ -292,7 +296,7 @@ for (const dil of ["tr", "en"]) {
   test(`igux1 #9 ${dil}: türev proje etiketi meta satırının başında (aivideo-projeler.js etiket)`, () => {
     const l = [proje(1, { tur: "gelistir", ebeveyn_id: "avtest0009", ebeveyn_ad: "Kış kampanyası" }), proje(2, { tur: "benzer", ebeveyn_id: "avtest0009", ebeveyn_ad: "" }), proje(3)];
     const S = avCalistir({ dil, liste: l, M: { etiket: AP.etiket } });
-    const ust = S["#avp-liste"].children.map((li) => li.hepsi().find((e) => e.className === "avp-ust"));
+    const ust = S["#avp-liste"].children.map((li) => li.hepsi().find((e) => /\bavp-ust\b/.test(e.className)));
     assert.equal(ust[0].children[0].className, "avp-etiket");
     assert.equal(ust[0].children[0].textContent, dil === "en" ? "Improved · Kış kampanyası" : "Geliştirilmiş · Kış kampanyası");
     assert.equal(ust[1].children[0].textContent, dil === "en" ? "Similar" : "Benzeri");
@@ -311,16 +315,16 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux5 artırdı): smc-hesap.js f66 (33 sayfa), smc-hesap.css f47 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux6 inceleme artırdı): smc-hesap.js f68 (33 sayfa), smc-hesap.css f49 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-5])"|smc-hesap\.css\?v=f(3[5-9]|4[0-6])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f66" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f47"/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f68" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f49"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
@@ -413,9 +417,10 @@ test("igux1 inceleme 3: plan önbelleği yalnız aynı hesapta okunur; yanıt do
 });
 /* İnceleme 6: türev etiketi kendi satırında, ayırıcı almaz */
 test("igux1 inceleme 6: .avp-etiket tam satır; ayırıcı etiketten sonraki parçaya eklenmez", () => {
-  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .avp-ust>span:not(.avp-etiket)+span::before{content:"·";'));
-  assert.ok(!CSS.includes('.avp-ust>span+span::before'));
-  assert.match(CSS, /\.avp-etiket\{flex-basis:100%;min-width:0;overflow-wrap:anywhere\}/);
+  /* igux6: ayraç önceki parçanın sonunda (::after) ve okunmaz; etiket ayraç almaz, alt satır "·" ile başlamaz */
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-m>:not(:last-child,.avp-etiket)::after{content:"·";content:"·" / "";'));
+  assert.ok(!CSS.includes('.avp-ust>span+span::before') && !CSS.includes('.avp-ust>span:not(.avp-etiket)+span::before'));
+  assert.match(CSS, /\.avp-etiket\{flex-basis:100%;min-width:0;white-space:normal;overflow-wrap:anywhere\}/);
 });
 /* İnceleme 4 (kısmi): Geçmiş'in kendi boş durumu da "tarayıcı" der (M.dolu paralel hattın dosyası, sonraki iş) */
 test("igux1 inceleme 4: AI boş durumu 'bu tarayıcıda' (TR/EN); 'cihaz' Geçmiş'in AI bölümünde yalnız M.dolu'dan gelir", () => {
