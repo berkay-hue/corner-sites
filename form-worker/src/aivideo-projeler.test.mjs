@@ -214,7 +214,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f39" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f40" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     /* AX18 (A 12.1): silme + Geri al sözleşmesi (SmcAvTaslakYaz) projeler modülünden hemen önce yüklenir */
     assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), "taslak-yaz → projeler sırası");

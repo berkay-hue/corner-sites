@@ -176,7 +176,9 @@ test("smc-hesap.js bağlantıları: istek son başarısız yanıtı tutar, çağ
   assert.ok(HESAP.includes(".then(function(j){if(z)clearTimeout(z);if(!(j._s>=200&&j._s<300))SON_HATA={s:j._s,e:typeof j.error==='string'?j.error:''};return j});"));
   assert.ok(HESAP.includes("return {d:'hata',kod:j.error||String(j._s),s:j._s};"));
   assert.equal(HESAP.split("if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}").length - 1, 2);
-  assert.equal(HESAP.split("hataGoster(j.error||String(j._s),0,j._s)").length - 1, 3);
+  /* gbux1: Genel bakış taslak 5xx/ağ hatası artık kart içi (gbKartHata); tam sayfa yalnız sınır kodunda hataGoster(j.error,0,j._s) */
+  assert.equal(HESAP.split("hataGoster(j.error||String(j._s),0,j._s)").length - 1, 2);
+  assert.ok(HESAP.includes("if(SINIR_KOD.test(j.error||'')){hataGoster(j.error,0,j._s);return}"));
   assert.doesNotMatch(HESAP, /hataGoster\(j\.error\|\|String\(j\._s\)\)/);
   assert.ok(HESAP.includes("function hataGoster(kod,odak,s){hataSun(kod,s);ekran('hata',odak)}"));
   /* yalnız ck-durum kartlı yakında/hata bölümlerinin hidden özniteliği; görünür olunca sayfa başlığı h1, kod satırı biçimli */
@@ -199,6 +201,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f60"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f39" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f40" defer'), p);
   }
 });
