@@ -59,6 +59,8 @@
    yoksa güvenli taraf true); açıklama = SmcAvDisa.yayinMetni(proje.aciklama + #etiketler; açıklama boşsa başlık); kare 0.6 sn'den
    JPEG kapak (ağ yok); dışa aktarım SmcAvDisa.varsayilanKalite kuralıyla 1080×1920 (iOS/düşük bellek kuralında 720×1280);
    dosya adı başlıktan (ASCII, ≤ 40) + "-viral-pro.mp4"; kart sağ sütunda değil sonuç kartında ızgaranın altında tam genişlik satır.
+   vpux21 inceleme (?v=p28): düşük bellekte kısa filmde de 720×1280 (plan: "iOS ve düşük bellekte 720"); kapak karesi 3 sn içinde
+   gelmezse kart kapaksız açılır (hazırlık %100'de asılı kalmaz), süresi dolan/iptal edilen çizim JPEG'e kodlanmaz.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi } (parite + paylaşım testleri). */
 (function (kok, fab) {
@@ -213,16 +215,17 @@
   const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
   const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
   const ONIZ = { w: 360, h: 640 };
-  /* vpux21 (GX1.5): dışa aktarım ölçüsü AI Video'nun kuralıyla (SmcAvDisa.varsayilanKalite: iOS'ta her zaman, düşük bellekte uzun
-     filmde 720p); yardımcı yoksa bugünkü 720p (güvenli taraf). Kapak 1080×1920 JPEG, 0.6. saniyedeki kare (giriş animasyonu oturmuş). */
+  /* vpux21 (GX1.5): dışa aktarım ölçüsü AI Video'nun kuralıyla (SmcAvDisa.varsayilanKalite: iOS'ta her zaman 720p); Pro ayrıca düşük
+     bellekte film kısa olsa da 720p (1080 kodlama + 1080 kapak tuvali birlikte belleği zorlar; plan: "iOS ve düşük bellekte 720").
+     Yardımcı yoksa bugünkü 720p (güvenli taraf). Kapak 1080×1920 JPEG, 0.6. saniyedeki kare (giriş animasyonu oturmuş). */
   const DISA_720 = Object.freeze({ w: 720, h: 1280, fps: 30, bit: 4e6 }), DISA_1080 = Object.freeze({ w: 1080, h: 1920, fps: 30, bit: 8e6 });
-  const KAPAK = Object.freeze({ w: 1080, h: 1920, t: 0.6, kalite: 0.9 });
+  const KAPAK = Object.freeze({ w: 1080, h: 1920, t: 0.6, kalite: 0.9, zaman: 3000 });
   function disaOlcu(Dx, nav, sureSn) {
     if (!Dx || typeof Dx.varsayilanKalite !== 'function') return DISA_720;
     let k = '720';
     try {
-      k = Dx.varsayilanKalite({ ios: typeof Dx.ios === 'function' ? Dx.ios(nav) : true,
-        dusuk: typeof Dx.dusukBellek === 'function' ? Dx.dusukBellek(nav) : true, sureSn });
+      const dusuk = typeof Dx.dusukBellek === 'function' ? !!Dx.dusukBellek(nav) : true;
+      k = dusuk ? '720' : Dx.varsayilanKalite({ ios: typeof Dx.ios === 'function' ? Dx.ios(nav) : true, dusuk, sureSn });
     } catch (e) { k = '720'; }
     return String(k) === '1080' ? DISA_1080 : DISA_720;
   }
@@ -1091,7 +1094,11 @@
         if (ip.v) throw IPTAL;
         if (!sonuc) { durumP.textContent = M.disaYok; return; }
         sonuc.ad = dosyaAdi(r.proje && typeof r.proje.baslik === 'string' ? r.proje.baslik : '', sonuc.uzanti);
-        sonuc.kapak = await Promise.race([kapakYap(oniz, zemin).catch(() => null), ip.bekle.then(() => null)]);   // GX1.4: ağ yok
+        /* GX1.4: ağ yok. Kare KAPAK.zaman ms içinde gelmezse (host takıldı) ya da İptal'de kart kapaksız açılır; geç kalan çizim toBlob'a geçmez */
+        const kz = { bitti: false };
+        sonuc.kapak = await Promise.race([kapakYap(oniz, zemin, kz).catch(() => null), ip.bekle.then(() => null),
+          new Promise(res => setTimeout(() => res(null), KAPAK.zaman))]);
+        kz.bitti = true;
         if (ip.v) throw IPTAL;
       } catch (e) { if (e === IPTAL) durumYaz(durumP, M.disaIptalNot); else durumP.textContent = paylas ? M.disaHataPay : M.disaHata; return; } finally {
         const od = d.activeElement === ipB;
@@ -1120,13 +1127,14 @@
     }
     /* vpux21 (GX1.4): paylaşım kartının kapağı: önizleme hostundan 0.6. saniyenin karesi 1080×1920 JPEG (kısa videoda ortası);
        toBlob yoksa ya da kare çizilemezse kapaksız (kart kapak satırını göstermez) */
-    async function kapakYap(O, zemin) {
+    async function kapakYap(O, zemin, kz) {
       const cv = el('canvas');
       if (typeof cv.toBlob !== 'function' || !O || !O.H || !O.Z.z.length) return null;
       cv.width = KAPAK.w; cv.height = KAPAK.h;
       const ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
       if (!ctx) return null;
       await kareCiz(O.H, O.Z, ctx, KAPAK.w, KAPAK.h, Math.min(KAPAK.t, O.Z.toplam / 2), zemin);
+      if (kz && kz.bitti) { cv.width = 0; cv.height = 0; return null; }   // süre doldu ya da İptal: kodlama yapılmaz
       const bl = await new Promise(res => { try { cv.toBlob(x => res(x || null), 'image/jpeg', KAPAK.kalite); } catch (e) { res(null); } });
       cv.width = 0; cv.height = 0;   // 8 MB'lık tuval hemen bırakılır
       return bl && bl.size ? bl : null;

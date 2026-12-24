@@ -219,4 +219,6 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-yayin.av-yy-kart>.kr-yayin{border-top-width:1px;border-top-color:var(--line);box-shadow:none}
 .avp-yayin.av-yy-kart>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]){background:transparent;border-color:var(--line);color:var(--ink)}
 @media (hover:hover) and (pointer:fine){.avp-yayin.av-yy-kart>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);border-color:var(--line);color:var(--ink)}}
+/* Kart başlığındaki adım dairesi nötr: amber yalnız sayfadaki tek birincil düğmede (İndir) */
+.avp-yayin.av-yy-kart>.kr-yayin .kr-yy-rozet{background:var(--sunken);color:var(--ink)}
 @media (forced-colors:active){.avp-yayin.av-yy-kart>.kr-yayin{border-color:CanvasText}}
