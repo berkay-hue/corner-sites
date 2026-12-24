@@ -493,4 +493,4 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
   .avp-metin-dlg .ck-modal__ayak>.btn{min-height:var(--dokunma)}
 }
 @media (max-width:560px){.avp-metin-dlg .ck-modal__ayak{flex-direction:column-reverse}.avp-metin-dlg .ck-modal__ayak>.btn{inline-size:100%}}
-@media (forced-colors:active){.ck-durum.avp-metin-hata{border-color:CanvasText}.avp-sayac[data-asim]{color:CanvasText}}
+@media (forced-colors:active){.ck-durum.avp-metin-hata{border-color:CanvasText}.avp-sayac[data-asim]{color:CanvasText}.avp-metin-alan [aria-invalid="true"]{border-style:dashed;border-color:CanvasText}}   /* hatalı alan rengsiz kipte de ayrışır (kesik kenar; boyut değişmez) */

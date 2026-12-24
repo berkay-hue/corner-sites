@@ -675,3 +675,69 @@ test("vpux216 kapsam: düzenlenecek alan yoksa (proje yok, is_id yok, hepsi pasi
   assert.deepEqual(Object.keys(DV.AD.tr.rol), ["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
   assert.deepEqual(Object.keys(DV.AD.tr.rol), Object.keys(DV.AD.en.rol)); assert.deepEqual(Object.keys(DV.AD.tr.duzen), Object.keys(DV.AD.en.duzen));
 });
+
+test("vpux216 inceleme 1/2/5/6: kayıt sürerken alanlar salt okunur, Önizle/Değişiklikleri at/nottaki düğmeler pasif (Kaydet meşgul); kart gönderilen metinle kurulur; yeni kayıt önceki Geri al toast'unu kapatır; Geri al açık taslağı silmez (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const P = pencere({ EN }), M = P.M;
+    let coz;
+    const kapanan = [];
+    P.W.ck.toast = o => { P.D.toast.push(o); const t = { kapat() { kapanan.push(o); } }; return t; };
+    const K = mdKur(P, { kaydet: l => new Promise(r => { coz = () => r({ duzenlendi: true, metin_duzen: { ozgun: Object.fromEntries(l.map(x => [x.yol, 5])) } }); }) });
+    const b = alan(K.md, "baslik");
+    yaz(b, "Bir: kaydedilen metin");
+    await K.md.onizle();   // not açık: nottaki düğmeler de meşgul/pasif olmalı
+    const p = K.md.kaydet();
+    await bekle();
+    assert.ok(K.md.alanlar.every(o => o.g.readOnly === true), "kayıt sürerken alanlar salt okunur " + EN);
+    const btn = sinifli(K.rb, "btn"), nb = sinifli(K.notYer, "btn");
+    const kyB = btn.find(x => x.className.includes("avp-metin-kaydet")), onB = btn.find(x => x.className.includes("avp-metin-onizle")), vzB = btn.find(x => x.className.includes("avp-metin-vazgec"));
+    assert.equal(kyB.getAttribute("aria-busy"), "true");
+    for (const x of [onB, vzB, nb[1]]) { assert.equal(x.getAttribute("aria-disabled"), "true"); assert.equal(x.getAttribute("aria-busy"), null); }
+    assert.equal(nb[0].getAttribute("aria-busy"), "true", "nottaki Kaydet de meşgul");
+    yaz(b, "Iki: kayıt sürerken yazılan");   // readOnly'yi atlatan betik/eklenti: kart yine gönderilenle kurulur
+    K.md.vazgec();
+    assert.equal(K.D.onizle.filter(x => x.L2 === null).length, 0, "kayıt sürerken Değişiklikleri at çalışmaz");
+    const n0 = K.D.onizle.length;
+    await K.md.onizle();
+    assert.equal(K.D.onizle.length, n0, "kayıt sürerken önizleme yok");
+    coz(); assert.equal(await p, true);
+    assert.equal(K.D.kaydet[0][0].metin, "Bir: kaydedilen metin");
+    assert.equal(K.D.yenile.at(-1).p2.baslik, "Bir: kaydedilen metin", "kart sunucuya gidenle kurulur " + EN);
+    assert.ok(K.md.alanlar.every(o => o.g.readOnly === false), "kayıt bitince salt okunur kalkar");
+    /* ikinci kayıt (kart yeniden kuruldu: yeni panel aynı iş kimliğiyle) → önceki Geri al toast'u kapanır */
+    const md2 = P.X.duzelt(K.r, { L: K.r.sahneler, proje: K.r.proje, notYer: K.notYer, kaydet: l => { K.D.kaydet.push(l); return Promise.resolve({ duzenlendi: true }); },
+      onizle: () => Promise.resolve(true), yenile: (p2, L2) => { K.r.proje = p2; K.r.sahneler = L2; return P.el("button", "btn"); } });
+    yaz(alan(md2, "secenekler.0.etiket"), "Kutu A");
+    assert.equal(await md2.kaydet(), true);
+    assert.equal(kapanan.length, 1, "önceki Geri al toast'u kapandı " + EN);
+    assert.equal(kapanan[0].metin, M.mdTamam);
+    /* Geri al sırasında yeni panelde yazılmış taslak kalır */
+    const md3 = P.X.duzelt(K.r, { L: K.r.sahneler, proje: K.r.proje, notYer: K.notYer, kaydet: l => { K.D.kaydet.push(l); return Promise.resolve({}); },
+      onizle: () => Promise.resolve(true), yenile: (p2, L2) => { K.r.proje = p2; K.r.sahneler = L2; return P.el("button", "btn"); } });
+    yaz(alan(md3, "karakterler.0.ad"), "Deniz");
+    await P.D.toast.at(-1).eylemFn();
+    const md4 = P.X.duzelt(K.r, { L: K.r.sahneler, proje: K.r.proje, notYer: K.notYer, kaydet: () => Promise.resolve({}), onizle: () => Promise.resolve(true), yenile: () => null });
+    assert.equal(alan(md4, "karakterler.0.ad").g.value, "Deniz", "açık taslak Geri al ile silinmez " + EN);
+  }
+});
+
+test("vpux216 inceleme 4/7/12: aynı yazı birden çok alanda → her alanda 'şurada da geçiyor' yardımı (aria-describedby); tek harfli işaretler sayılmaz; seçenek adı etiketi yerini söyler; satır sonlu metin textarea; TR 'Değişiklikleri at' (TR/EN)", () => {
+  for (const EN of [false, true]) {
+    const P = pencere({ EN }), M = P.M, K = mdKur(P);
+    const sb = alan(K.md, "sahneler.1.metinler.0.metin"), se = alan(K.md, "secenekler.0.etiket");
+    assert.deepEqual(sb.a.esler, [M.mdSecenek.replace("{n}", "1")]);
+    assert.deepEqual(se.a.esler, [M.mdSahneKisa.replace("{n}", "2") + " · " + DV.AD[EN ? "en" : "tr"].rol.baslik]);
+    const yd = sinifli(K.rb, "avp-metin-ayni");
+    assert.equal(yd.length, 2);
+    assert.ok(se.g.getAttribute("aria-describedby").split(" ").includes(bul(K.rb, n => n.textContent === M.mdAyni.replace("{l}", se.a.esler[0]) && n.tag === "P")[0].id));
+    assert.deepEqual(alan(K.md, "sahneler.0.metinler.1.metin").a.esler, [], "tek harfli işaret yardım almaz");
+    const pj = mdProje();
+    pj.sahneler[1].metinler[1].metin = "Bugün\nteşekkür et";
+    pj.sahneler[1].metinler[0].metin = "Kısa\nbaşlık";
+    const G = DV.metinAlanlar(pj, mdL(pj), null, EN);
+    const a = G.flatMap(g => g.alanlar).find(x => x.yol === "sahneler.1.metinler.0.metin");
+    assert.ok(a.max <= 40 && a.cok, "satır sonlu kısa metin de textarea " + EN);
+  }
+  assert.equal(DV.METIN.tr.mdVazgec, "Değişiklikleri at");
+  assert.equal(DV.METIN.en.mdVazgec, "Discard changes");
+});

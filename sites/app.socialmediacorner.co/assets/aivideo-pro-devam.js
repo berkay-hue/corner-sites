@@ -13,7 +13,7 @@
    kit ck-uyari, başlık "Kütüphane’ye kaydedilemedi", altında Kütüphane'nin kendi metni (varlik.js hataMesaj; kota dolu ve dosya sınırı metinleri
    aynen; ağ ve genel hatada bu modülün samimi cümlesi), kotada "Kütüphane’yi aç", dosya sınırında eylem yok (aynı dosya yine aşar), diğerinde
    "Yeniden dene". Kutu rolsüz; başlık + metin panelin canlı bölgesinden (duyur) bir kez okunur. Aynı video ikinci kez yüklenmez. Öğe yalnız Kütüphane bu hesapta açıkken görünür (smcHak.kutuphane / smc-kutuphane '1').
-   vpux216 (?v=p3; GX3.4, G13b'nin kısıta uyan yolu): "Değiştirmek ister misin?" içinde ilk yol "Metni düzelt · Ücretsiz" (duzelt()). Geniş
+   vpux216 (?v=p3→p4; GX3.4, G13b'nin kısıta uyan yolu): "Değiştirmek ister misin?" içinde ilk yol "Metni düzelt · Ücretsiz" (duzelt()). Geniş
    ekranda (≥861) satır içi st-acilir panel (önizleme yanında görünür), dar ekranda kit ck-modal (≤560'ta alttan açılan tam genişlik sayfa).
    Sahne başına metinler rol etiketiyle ayrı st-girdi'lerde ("Sahne 2 · Cevap" › "Cevap"), üstte video adı, altta seçenek ve karakter
    adları; sınır = min(şema, ⌈özgün × 1,15⌉) (sunucu metinSinir ile aynı; özgün = ilk düzeltmeden önceki uzunluk, metin_duzen.ozgun), sayaç
@@ -40,9 +40,10 @@
       ag: 'Bağlantı kurulamadı; tekrar dene.', genel: 'Bir sorun çıktı; biraz sonra tekrar dene.', kutHata: 'Kütüphane’ye kaydedilemedi',
       kutHataDuyur: 'Kütüphane’ye kaydedilemedi. {m}', etiket: 'Viral Pro', adYok: 'Viral Pro videosu',
       mdAc: 'Metni düzelt', mdOzet: 'Ücretsiz', mdOzetTaslak: 'Kaydedilmedi', mdGiris: 'Videodaki yazıları düzelt. Çizim, süre ve sahne sırası aynı kalır.',
-      mdAd: 'Video adı', mdAdYardim: 'Projeler’de ve paylaşımda da bu ad görünür.', mdSahne: 'Sahne {n} · {d}', mdSecenekler: 'Seçenekler',
-      mdKarakterler: 'Karakterler', mdSecenek: 'Seçenek {n}', mdKarakter: 'Karakter {n}', mdPasif: 'Bu sahnenin yazısı kodda; düzenlenemiyor.',
-      mdPasifGrup: 'Bu yazılar kodda; düzenlenemiyor.', mdOnizle: 'Önizlemede gör', mdKaydet: 'Kaydet', mdVazgec: 'Vazgeç', mdKapat: 'Kapat',
+      mdAd: 'Video adı', mdAdYardim: 'Projeler’de ve paylaşımda da bu ad görünür.', mdSahne: 'Sahne {n} · {d}', mdSecenekler: 'Seçenek adları',
+      mdKarakterler: 'Karakterler', mdSecenek: 'Seçenek {n} adı', mdKarakter: 'Karakter {n}', mdSahneKisa: 'Sahne {n}',
+      mdAyni: 'Aynı yazı şurada da geçiyor: {l}.', mdPasif: 'Bu sahnenin yazısı kodda; düzenlenemiyor.',
+      mdPasifGrup: 'Bu yazılar kodda; düzenlenemiyor.', mdOnizle: 'Önizlemede gör', mdKaydet: 'Kaydet', mdVazgec: 'Değişiklikleri at', mdKapat: 'Kapat',
       mdSayac: '{n} / {m}', mdBos: 'Bu alanı boş bırakamazsın.', mdUzun: 'En çok {m} karakter yazabilirsin; yazı sahneye sığsın.',
       mdBaglanti: 'Bağlantı ekleyemezsin; videoda tıklanmaz.', mdKod: 'Kod ya da etiket gibi görünen kısmı kaldır.',
       mdKontrol: 'Görünmeyen bir karakter var; bu kısmı yeniden yaz.', mdBurc: 'Burç işareti ya da emoji kullanma; işaretler çizimde zaten var.',
@@ -51,7 +52,7 @@
       mdOnizlendi: 'Önizleme düzeltilmiş metinle açıldı.', mdNot: 'Önizlemede kaydedilmemiş düzeltme var; indirmeden önce kaydet.',
       mdDon: 'Düzeltmeye dön', mdKaydediliyor: 'Kaydediliyor…', mdTamam: 'Metin güncellendi.', mdGeriAl: 'Geri al',
       mdGeriAlindi: 'Metin eski hâline döndü.', mdGeriHata: 'Metin eski hâline döndürülemedi; yeniden dene.', mdHata: 'Metin kaydedilemedi',
-      mdHataDegisti: 'Bu video başka bir sekmede değişti. Sayfayı yenileyip yeniden dene.', mdHataYok: 'Bu video artık yok; Projeler’den başka birini açabilirsin.',
+      mdHataDegisti: 'Bu video şu an güncellenemiyor. Sayfayı yenileyip yeniden dene.', mdHataYok: 'Bu video artık yok; Projeler’den başka birini açabilirsin.',
       mdOnizHata: 'Önizleme açılamadı; yine de kaydedebilirsin.',
     },
     en: {
@@ -61,9 +62,10 @@
       ag: 'Could not connect; try again.', genel: 'Something went wrong; try again in a moment.', kutHata: 'Couldn’t save to your Library',
       kutHataDuyur: 'Couldn’t save to your Library. {m}', etiket: 'Viral Pro', adYok: 'Viral Pro video',
       mdAc: 'Fix the text', mdOzet: 'Free', mdOzetTaslak: 'Not saved', mdGiris: 'Fix the words in your video. Drawings, timing and scene order stay the same.',
-      mdAd: 'Video name', mdAdYardim: 'This name also shows in Projects and when you share.', mdSahne: 'Scene {n} · {d}', mdSecenekler: 'Options',
-      mdKarakterler: 'Characters', mdSecenek: 'Option {n}', mdKarakter: 'Character {n}', mdPasif: 'This scene’s text is in its code; it can’t be edited.',
-      mdPasifGrup: 'These words are in the code; they can’t be edited.', mdOnizle: 'See in preview', mdKaydet: 'Save', mdVazgec: 'Discard', mdKapat: 'Close',
+      mdAd: 'Video name', mdAdYardim: 'This name also shows in Projects and when you share.', mdSahne: 'Scene {n} · {d}', mdSecenekler: 'Option names',
+      mdKarakterler: 'Characters', mdSecenek: 'Option {n} name', mdKarakter: 'Character {n}', mdSahneKisa: 'Scene {n}',
+      mdAyni: 'The same text also appears in {l}.', mdPasif: 'This scene’s text is in its code; it can’t be edited.',
+      mdPasifGrup: 'These words are in the code; they can’t be edited.', mdOnizle: 'See in preview', mdKaydet: 'Save', mdVazgec: 'Discard changes', mdKapat: 'Close',
       mdSayac: '{n} / {m}', mdBos: 'This field can’t be empty.', mdUzun: 'Use at most {m} characters so the text fits the scene.',
       mdBaglanti: 'You can’t add links; they aren’t clickable in a video.', mdKod: 'Remove the part that looks like code or a tag.',
       mdKontrol: 'There’s an invisible character; retype this part.', mdBurc: 'Don’t use zodiac signs or emoji; the drawing already shows the signs.',
@@ -72,7 +74,7 @@
       mdOnizlendi: 'The preview now shows the fixed text.', mdNot: 'The preview shows unsaved changes; save before you download.',
       mdDon: 'Back to editing', mdKaydediliyor: 'Saving…', mdTamam: 'Text updated.', mdGeriAl: 'Undo',
       mdGeriAlindi: 'The text is back to how it was.', mdGeriHata: 'Couldn’t restore the text; try again.', mdHata: 'Couldn’t save the text',
-      mdHataDegisti: 'This video changed in another tab. Reload the page and try again.', mdHataYok: 'This video no longer exists; you can open another one from Projects.',
+      mdHataDegisti: 'This video can’t be updated right now. Reload the page and try again.', mdHataYok: 'This video no longer exists; you can open another one from Projects.',
       mdOnizHata: 'The preview couldn’t open; you can still save.',
     },
   };
@@ -127,9 +129,9 @@
 
   /* vpux216: Metni düzelt alan adları (sahnenin rolü, düzeni); METIN düz kalır */
   const AD = {
-    tr: { rol: { baslik: 'Başlık', alt: 'Alt yazı', balon: 'Konuşma balonu', secenek: 'Seçenek', cevap: 'Cevap', gelen: 'Gelen mesaj', giden: 'Giden mesaj', cta: 'Kapanış çağrısı', not: 'Küçük not' },
+    tr: { rol: { baslik: 'Başlık', alt: 'Alt yazı', balon: 'Konuşma balonu', secenek: 'Seçenek yazısı', cevap: 'Cevap', gelen: 'Gelen mesaj', giden: 'Giden mesaj', cta: 'Kapanış çağrısı', not: 'Küçük not' },
       duzen: { kapak: 'Kapak', izgara: 'Izgara', secim: 'Seçim', cevap: 'Cevap', sohbet: 'Sohbet', karakter: 'Karakter', metin: 'Metin', sayac: 'Sayaç', kapanis: 'Kapanış' } },
-    en: { rol: { baslik: 'Title', alt: 'Subtitle', balon: 'Speech bubble', secenek: 'Option', cevap: 'Answer', gelen: 'Incoming message', giden: 'Outgoing message', cta: 'Closing call to action', not: 'Small note' },
+    en: { rol: { baslik: 'Title', alt: 'Subtitle', balon: 'Speech bubble', secenek: 'Option text', cevap: 'Answer', gelen: 'Incoming message', giden: 'Outgoing message', cta: 'Closing call to action', not: 'Small note' },
       duzen: { kapak: 'Cover', izgara: 'Grid', secim: 'Choice', cevap: 'Answer', sohbet: 'Chat', karakter: 'Character', metin: 'Text', sayac: 'Countdown', kapanis: 'Closing' } },
   };
 
@@ -185,7 +187,8 @@
     const alan = (yol, etiket, tur) => {
       const deger = yolOku(p, yol), n = Number.isInteger(oz[yol]) && oz[yol] > 0 ? oz[yol] : harf(deger);
       const max = metinSinir(n, MD_MAX[tur]);
-      return { yol, etiket, deger, tur, max, cok: tur === 'metin' && max > 40 };   // kısa sınırlı alan tek satır
+      /* kısa sınırlı alan tek satır; satır sonu taşıyan metin çok satırlı (input satır sonunu sessizce siler) */
+      return { yol, etiket, deger, tur, max, cok: (tur === 'metin' && max > 40) || /[\r\n]/.test(String(deger || '')), esler: [] };
     };
     const G = [];
     if (typeof p.baslik === 'string') G.push({ tur: 'ad', baslik: M.mdAd, okunur: true, alanlar: [alan('baslik', M.mdAd, 'baslik')] });
@@ -216,6 +219,12 @@
     const KR = dizi(p.karakterler);
     if (KR.some(x => x && typeof x.ad === 'string')) G.push({ tur: 'karakter', baslik: M.mdKarakterler, okunur: okurMu('karakterler', 'karakter'),
       alanlar: KR.map((x, i) => (x && typeof x.ad === 'string' ? alan('karakterler.' + i + '.ad', f(M.mdKarakter, { n: i + 1 }), 'ad') : null)).filter(Boolean) });
+    /* aynı yazı birden çok düzenlenebilir alanda (ör. sahne başlığı "Kutu 1" ile seçenek adı "Kutu 1"): her alan öbürlerini adıyla söyler,
+       biri düzeltilip öbürü unutulmasın. Tek harfli yazılar (kapak işaretleri "1", "2") sayılmaz */
+    const yer = (g, a) => (g.tur === 'sahne' ? f(M.mdSahneKisa, { n: g.no }) + ' · ' + a.etiket : a.etiket);
+    const hep = [];
+    G.forEach(g => { if (g.okunur) g.alanlar.forEach(a => { const k = nfc(a.deger).replace(/\s+/g, ' ').trim().toLocaleLowerCase(en ? 'en' : 'tr'); if (harf(k) > 1) hep.push({ k, a, y: yer(g, a) }); }); });
+    hep.forEach(x => { x.a.esler = hep.filter(z => z !== x && z.k === x.k).map(z => z.y).slice(0, 3); });
     return G;
   }
   /* farklar(proje, deg) → [{ yol, metin }] yalnız değişenler (NFC; sunucu ile aynı karşılaştırma) */
@@ -424,13 +433,14 @@
        onizle(L2|null, t) → Promise<bool> (null: kayıtlı hâline döner), yenile(proje2, L2, metinDuzen) → yeni "Metni düzelt" tetikleyicisi (kart
        yeniden kurulur), notYer (önizlemenin altındaki not yeri), durum (arayüzün durum kutusu) } → { kok, tetik, birak() } | null (alan yoksa) */
     const TASLAK = new Map();   // iş başına yazılan metinler ({ deg, onizlendi }); kart yeniden kurulsa da kaybolmaz
+    const TOAST = new Map();    // iş başına son "Geri al" toast'u: yeni kayıtta kapanır (eski Geri al sonraki düzeltmeyi ezmesin)
     function duzelt(r, x) {
       const id = r && r.is_id;
       const G0 = typeof id === 'string' && id ? metinAlanlar(x.proje, x.L, x.ozgun, EN) : [];
       if (!G0.some(g => g.okunur && g.alanlar.length)) return null;
       let tk = TASLAK.get(id);
       if (!tk) { tk = { deg: {}, onizlendi: false }; TASLAK.set(id, tk); }
-      const alanlar = [];   // { a, g (girdi), hata (p), sy (p) }
+      const alanlar = [], notB = [];   // alanlar: { a, g (girdi), hata (p), sy (p) }; notB: önizleme notundaki düğmeler
       let mesgul = false, dlg = null, birakildi = false;
 
       /* --- form gövdesi (iki kipte aynı) --- */
@@ -453,18 +463,21 @@
           hp.id = kimlik('mh'); sy.id = kimlik('ms'); hp.hidden = true;
           const yd = a.tur === 'baslik' ? el('p', 'ck-yardim avp-metin-yardim', M.mdAdYardim) : null;
           if (yd) yd.id = kimlik('my');
-          const tanim = () => [yd && yd.id, sy.id].filter(Boolean).join(' ');
+          const ay = a.esler && a.esler.length ? el('p', 'ck-yardim avp-metin-yardim avp-metin-ayni', f(M.mdAyni, { l: a.esler.join(', ') })) : null;
+          if (ay) ay.id = kimlik('ma');
+          const tanim = () => [yd && yd.id, ay && ay.id, sy.id].filter(Boolean).join(' ');
           gi.setAttribute('aria-describedby', tanim());
           const o = { a, g: gi, hp, sy, tanim, say: null };
           const say = o.say = () => { sy.textContent = f(M.mdSayac, { n: harf(gi.value), m: a.max }); if (harf(gi.value) > a.max) sy.setAttribute('data-asim', ''); else sy.removeAttribute('data-asim'); };
           gi.addEventListener('input', () => {
             if (gi.value === a.deger) delete tk.deg[a.yol]; else tk.deg[a.yol] = gi.value;
             say();
+            if (dp.textContent === M.mdOnizlendi || dp.textContent === M.mdYok) dp.textContent = '';   // yazınca eski bilgi satırı kalkar
             if (!hp.hidden) { const h = yerelHata(o); hataYaz(o, h ? hataKod(h, a.max, M) : ''); }   // hata yazarken kalkar
             ozetYaz();
           });
           say();
-          k.appendChild(lb); if (yd) k.appendChild(yd); k.appendChild(gi);
+          k.appendChild(lb); if (yd) k.appendChild(yd); if (ay) k.appendChild(ay); k.appendChild(gi);
           alt.appendChild(hp); alt.appendChild(sy); k.appendChild(alt);
           fs.appendChild(k);
           alanlar.push(o);
@@ -558,6 +571,7 @@
       function sayfaAc() {
         if (!dlg) return;
         const ck = w.ck;
+        if (ck && typeof ck.baslat === 'function') { try { ck.baslat(kok); } catch (e) { /* yok */ } }   // kit modalBagla (bir kez): data-ck-disari-kapat geçerli olur
         if (ck && ck.modal && typeof ck.modal.ac === 'function') ck.modal.ac(dlg, tetik);
         else if (typeof dlg.showModal === 'function') { dlg.showModal(); if (alanlar[0]) alanlar[0].g.focus(); }
       }
@@ -585,17 +599,21 @@
         const yer = x.notYer;
         if (!yer) return;
         yer.textContent = '';
+        notB.length = 0;
         if (!on) return;
         const k = el('div', 'ck-uyari avp-uyari avp-metin-not'), g = el('div', 'ck-uyari__govde'), p = el('p', 'ck-uyari__metin', M.mdNot), ey = el('div', 'ck-uyari__eylem');
         p.tabIndex = -1;
         g.appendChild(p); k.appendChild(g);
-        ey.appendChild(dugme(M.mdKaydet, 'btn-cizgi btn-kucuk avp-metin-not-kaydet', () => kaydet()));
-        ey.appendChild(dugme(M.mdDon, 'btn-metin btn-kucuk avp-metin-not-don', () => ac()));
+        notB.push(dugme(M.mdKaydet, 'btn-cizgi btn-kucuk avp-metin-not-kaydet', () => kaydet()));
+        notB.push(dugme(M.mdDon, 'btn-metin btn-kucuk avp-metin-not-don', () => { if (!mesgul) ac(); }));
+        notB.forEach(b => ey.appendChild(b));
         k.appendChild(ey);
+        if (mesgul) mesgulYaz(true);
         yer.appendChild(k);
         return p;
       }
       function onizle() {
+        if (mesgul || birakildi) return Promise.resolve(false);
         const l = yerelKontrol();
         if (hatalaraGit(l)) return Promise.resolve(false);
         const u = uygula(x.proje, x.L, tk.deg);
@@ -604,14 +622,19 @@
         tk.onizlendi = true; ozetYaz();
         const np = notYaz(true);
         return kapat().then(() => {
-          if (dlg && np) np.focus();   // dar: sayfa kapandı, odak önizlemenin altındaki notta (ne gördüğünü söyler)
+          /* iki kipte de odak İndir'in altındaki notta (ne gördüğünü söyler; Kaydet / Düzeltmeye dön orada). Kaydırmayı arayüz yapar:
+             geniş ekranda panel uzunsa önizleme görünür alanın dışında kalır */
+          if (np) { try { np.focus({ preventScroll: true }); } catch (e) { np.focus(); } }
           return x.onizle(u.L, u.t);
         }).then(ok => {
-          o.duyur(ok === false ? M.mdOnizHata : M.mdOnizlendi);
+          const m = ok === false ? M.mdOnizHata : M.mdOnizlendi;
+          if (!dlg) dp.textContent = m;   // panele dönünce de görünür
+          o.duyur(m);
           return ok !== false;
         });
       }
       function vazgec() {
+        if (mesgul) return;   // kayıt sürüyor: sunucu yazarken taslak atılmaz (kart kaydedilenle kurulur)
         const onc = tk.onizlendi;
         tk.deg = {}; tk.onizlendi = false;
         alanlar.forEach(z => { z.g.value = z.a.deger; z.say(); hataYaz(z, ''); });
@@ -620,9 +643,16 @@
         if (onc) x.onizle(null, 0);
         if (dlg) kapat(); else { kok.open = false; tk.acik = false; tetik.focus(); }   // dar: kit odağı satır düğmesine verir
       }
+      /* kayıt sürerken: Kaydet düğmeleri meşgul, öbür eylemler pasif, alanlar salt okunur (gönderilen metinle ekrandaki ayrışmasın) */
       function mesgulYaz(on) {
         mesgul = on;
-        [kyB].forEach(b => { if (on) { b.setAttribute('aria-busy', 'true'); b.setAttribute('aria-disabled', 'true'); } else { b.removeAttribute('aria-busy'); b.removeAttribute('aria-disabled'); } });
+        const kd = [kyB, notB[0]].filter(Boolean), pa = [onB, vzB, notB[1]].filter(Boolean);
+        kd.concat(pa).forEach(b => {
+          if (!on) { b.removeAttribute('aria-busy'); b.removeAttribute('aria-disabled'); return; }
+          b.setAttribute('aria-disabled', 'true');
+          if (kd.indexOf(b) >= 0) b.setAttribute('aria-busy', 'true');
+        });
+        alanlar.forEach(z => { z.g.readOnly = on; });
       }
       /* sunucu reddi: yol alanına (sahne düzeyindeki kural o sahnenin ilk değişen alanına), yoksa genel kutu */
       function sunucuHata(h, fl) {
@@ -649,15 +679,22 @@
         const l = yerelKontrol();
         if (l.length) { if (dlg && !dlg.open) sayfaAc(); else if (!dlg && !kok.open) { kok.open = true; tk.acik = true; } hatalaraGit(l); return Promise.resolve(false); }
         const geri = fl.map(z => ({ yol: z.yol, metin: yolOku(x.proje, z.yol) }));
+        const gonder = {};
+        fl.forEach(z => { gonder[z.yol] = z.metin; });   // kart sunucuya giden metinle kurulur (ekrandaki son hâlle değil)
         mesgulYaz(true); dp.textContent = M.mdKaydediliyor;
+        if (dlg ? !dlg.open : !kok.open) o.duyur(M.mdKaydediliyor);   // form kapalıyken (nottaki Kaydet) durum satırı okunmaz
         return Promise.resolve().then(() => x.kaydet(fl)).then(s => {
           mesgulYaz(false);
-          const u = uygula(x.proje, x.L, tk.deg);
+          const u = uygula(x.proje, x.L, gonder);
           TASLAK.delete(id);
           birakildi = true;   // bu panel eski metne bağlı: kart yeni metinle yeniden kurulur
+          const es = TOAST.get(id);
+          if (es && typeof es.kapat === 'function') { try { es.kapat(); } catch (e) { /* yok */ } }
+          TOAST.delete(id);
           return kapat().then(() => {
             const yeni = x.yenile(u.proje, u.L, s && s.metin_duzen);
-            toast(M.mdTamam, yeni, () => geriAl(geri));
+            const t = toast(M.mdTamam, yeni, () => geriAl(geri));
+            if (t) TOAST.set(id, t);
             return true;
           });
         }, h => { mesgulYaz(false); dp.textContent = ''; sunucuHata(h, fl); return false; });
@@ -668,7 +705,9 @@
           const deg = {};
           geri.forEach(z => { deg[z.yol] = z.metin; });
           const u = uygula(r.proje, r.sahneler, deg);
-          TASLAK.delete(id);
+          TOAST.delete(id);
+          const ta = TASLAK.get(id);
+          if (!ta || !farklar(u.proje, ta.deg).length) TASLAK.delete(id);   // o sırada açılmış taslak (yeni yazılan) silinmez
           const yeni = x.yenile(u.proje, u.L, s && s.metin_duzen);
           if (yeni && typeof yeni.focus === 'function') yeni.focus();
           o.duyur(M.mdGeriAlindi);
@@ -676,11 +715,11 @@
       }
       function toast(metin, odak, fn, tur) {
         const ck = w.ck;
-        if (!ck || typeof ck.toast !== 'function') { o.duyur(metin); return; }
+        if (!ck || typeof ck.toast !== 'function') { o.duyur(metin); return null; }
         const t = { metin, tur: tur || 'basari' };
         if (fn) { t.eylem = M.mdGeriAl; t.eylemFn = fn; }
         if (odak) t.odakGeri = odak;
-        try { ck.toast(t); } catch (e) { o.duyur(metin); }
+        try { return ck.toast(t) || null; } catch (e) { o.duyur(metin); return null; }
       }
       if (tk.onizlendi && farklar(x.proje, tk.deg).length) notYaz(true);   // kart yeniden kuruldu, taslak sürüyor
       return {

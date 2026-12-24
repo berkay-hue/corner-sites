@@ -102,7 +102,7 @@
    aynı ilerleme alanı, indirme ve paylaşım kartı yok, hazır video yeniden kodlanmaz). Dışa aktarım sonucu sure + fps taşır (Editör klipleri).
    vpux212 (?v=p50; B2.5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırının sonunda nötr not "Çoğu sahne yedek
    çizimle tamamlandı" / "Most scenes use a backup drawing" (Ayrıntılar'daki satırla aynı ad; sayı yine Ayrıntılar'da). Yedek çizimin kendisi biçime göre sürücüde (yedekKod).
-   vpux216 (?v=p51; GX3.4): "Değiştirmek ister misin?" içinde ilk yol "Metni düzelt · Ücretsiz" (aivideo-pro-devam.js duzelt(); burada yalnız
+   vpux216 (?v=p51→p52; GX3.4): "Değiştirmek ister misin?" içinde ilk yol "Metni düzelt · Ücretsiz" (aivideo-pro-devam.js duzelt(); burada yalnız
    kancalar): bölümün ilk satırı (geriBildirim ilkYol), önizlemeyi düzeltilmiş veriyle yeniden kurma (onizleme(…, t0): o anın karesi), sağ
    sütunun başında kaydedilmemiş önizleme notu, kaydedince r.proje/r.sahneler güncellenip kart yeniden kurulur (sonuç nesnesi aynı: sürüm
    zinciri, puan ve geri bildirim durumu korunur; hazır video bırakılır, İndir yeni metinle yeniden hazırlar). Düzeltilmiş işte (r.metin_duzen;
@@ -189,7 +189,7 @@
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
-      aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metnin', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
+      aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metne ait', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
@@ -1595,11 +1595,13 @@
       if (dv) { sag.appendChild(dv.kok); G.devam = dv; }
       if (gb) sag.appendChild(gb.revize);
       /* vpux216 (GX3.4): "Metni düzelt" bölümün ilk yolu (ucuzdan pahalıya). Sürücünün ucu yoksa (eski önbellek) çıkmaz */
+      const mdDar = !!(w.matchMedia && w.matchMedia('(max-width: 860px)').matches);
       const md = gb && DV && typeof DV.duzelt === 'function' && typeof surucu.metin === 'function' ? DV.duzelt(r, {
-        L, proje: r.proje, ozgun: r.metin_duzen && r.metin_duzen.ozgun, notYer: mdNot,
-        dar: !!(w.matchMedia && w.matchMedia('(max-width: 860px)').matches),
+        L, proje: r.proje, ozgun: r.metin_duzen && r.metin_duzen.ozgun, notYer: mdNot, dar: mdDar,
         kaydet: l => surucu.metin(r.is_id, l),
-        onizle: (L2, t) => onizKur(L2 ? Object.assign({}, r, { sahneler: L2 }) : r, t),
+        /* geniş ekranda panel uzunsa önizleme görünür alanın üstünde kalır: "Önizlemede gör" sonrası önizleme göz önüne gelir (az hareket
+           tercihinde kaydırma anlık); odak devam.js'de İndir'in altındaki notta. Yerleşim değişmez (sütun sabitlenmez) */
+        onizle: (L2, t) => { const p = onizKur(L2 ? Object.assign({}, r, { sahneler: L2 }) : r, t); if (L2 && !mdDar) gorunurYap(ob, 'nearest'); return p; },
         yenile: (p2, L2, md2) => metinYenile(r, p2, L2, md2),
       }) : null;
       if (md) { gb.ilkYol(md.kok); G.md = md; }

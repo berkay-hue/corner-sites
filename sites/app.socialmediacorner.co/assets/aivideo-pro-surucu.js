@@ -26,7 +26,7 @@
    ilk ne gördün algı resmi, mum dizisi; öteki biçimler bugünkü genel düzen (YEDEK_KOD). Sabit "Sohbet"/"..." metinleri kalktı. kp1 değişmez.
    vpux212 inceleme (?v=p25): ad eşlemesi tam ad ya da bilinen ek (önek yanlış pozitifi yok), aynı burç ikinci kez hücre almaz, iki karakter
    ayrık + balon başın üstünde, mum ve ilk ne gördün çizilemezse düşüş, sira yoksa kapak düzene göre.
-   vpux216 (?v=p26; GX3.4): metin(is_id, metinler) → POST /pro/metin (ücretsiz, LLM'siz "Metni düzelt"; koşudan bağımsız). /pro/is
+   vpux216 (?v=p26→p27; GX3.4): metin(is_id, metinler) → POST /pro/metin (ücretsiz, LLM'siz "Metni düzelt"; koşudan bağımsız). /pro/is
    duzenlendi + metin_ozgun döndürdüyse sonuç nesnesi metin_duzen: { ozgun: { yol: n } } taşır (düzeltilmemiş işte alan yok). */
 (function (kok, fab) {
   const api = fab(kok);
