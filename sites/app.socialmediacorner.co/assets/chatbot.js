@@ -1145,7 +1145,10 @@ window.smcBotBasla=function(api){
     });
     yeni.surum=b.surum;yeni.ig=kopyala(b.ig||{});yeni.ozet=kopyala(b.ozet||{});yeni.updated_at=b.updated_at;
     if(!yeni.web)yeni.web={};yeni.web.anahtar=b.web&&b.web.anahtar;
+    /* C21 inceleme: görülen alan adı izinli listeden çıkınca sunucu görülmeyi sıfırlar → "Sitende görüldü" satırı yedeğe döner */
+    var gd=S.bot&&(S.bot.web_son_gorulme!==b.web_son_gorulme||S.bot.web_son_alan!==b.web_son_alan);
     S.bot=kopyala(b);
+    if(gd&&R.kurSon&&R.kurSon.isConnected)kurSonYukle();
     return yeniden;
   }
   function degisti(){
@@ -2640,6 +2643,22 @@ window.smcBotBasla=function(api){
       if(S.bot&&S.bot.id===id)kurSonYaz(z);
     });
   }
+  /* C21 inceleme: kullanıcı kodu ekleyip siteyi başka sekmede açar, panele döner → Kanallar açıksa yalnız iki görülme alanı tazelenir
+     (sayfa yenilemeden "Sitende görüldü"). Görünür sekme/pencere dönüşünde, en çok 30 sn'de bir; taslak ve kayıt durumu etkilenmez */
+  var kurTazeT=0;
+  function kurGorulmeTazele(){
+    if(d.visibilityState!=='visible'||!S.bot||S.sekme!=='kanallar'||!R.kurSon||!R.kurSon.isConnected)return;
+    if(Date.now()-kurTazeT<30000)return;kurTazeT=Date.now();
+    var id=S.bot.id;
+    istek('/gen/bot/'+id,'GET').then(function(j){
+      var b=j&&j.ok&&j.bot;if(!b||!S.bot||S.bot.id!==id||!('web_son_gorulme' in b))return;
+      if(b.web_son_gorulme===S.bot.web_son_gorulme&&b.web_son_alan===S.bot.web_son_alan){if(!b.web_son_gorulme)kurSonYukle();return}
+      S.bot.web_son_gorulme=b.web_son_gorulme;S.bot.web_son_alan=b.web_son_alan;
+      if(R.kurSon&&R.kurSon.isConnected)kurSonYukle();
+    });
+  }
+  d.addEventListener('visibilitychange',kurGorulmeTazele);
+  window.addEventListener('focus',kurGorulmeTazele);
   /* İnceleme: updated_at'i ekip cevabı ve devir de günceller. Ziyaretçinin izi: her konuşmanın created_at'i (konuşmayı hep ziyaretçi
      açar) ve son sözü ziyaretçide/botta kalan konuşmanın updated_at'i; en yenisi. Kesin alan C20'de (web_son_gorulme) */
   function kurSonZaman(l){
@@ -2655,11 +2674,12 @@ window.smcBotBasla=function(api){
     else{p.appendChild(ikon('web'));p.appendChild(h('span',{text:T('Sitende henüz konuşma yok','No conversations on your site yet')}));p.removeAttribute('title')}
     p.hidden=false;
   }
-  /* C21: "Sitende görüldü: 5 dk önce · magazam.com" — z: web_son_gorulme (UTC), alan: web_son_alan (yalnız alan adı; yoksa nokta yok) */
+  /* C21: "Sitende görüldü: 5 dk önce · magazam.com" — z: web_son_gorulme (UTC), alan: web_son_alan (yalnız alan adı; yoksa nokta yok).
+     İnceleme: 7 günden eski görülme ✓ ile "her şey yolunda" demez; ikon nötr web, metin aynı (tarih zaten görünür) */
   function kurGorulmeYaz(z,alan){
     var p=R.kurSon;if(!p)return;bosalt(p);
-    var a=typeof alan==='string'?alan.trim():'';
-    p.appendChild(ikon('tamam'));
+    var a=typeof alan==='string'?alan.trim():'',x=utc(z),taze=x&&Date.now()-x.getTime()<7*864e5;
+    p.appendChild(ikon(taze?'tamam':'web'));
     p.appendChild(h('span',{text:f(T('Sitende görüldü: {z}','Seen on your site: {z}'),{z:onceYaz(z)})+(a?' · '+a:'')}));
     p.title=zaman(z,true);p.hidden=false;
   }

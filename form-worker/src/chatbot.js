@@ -240,6 +240,10 @@ async function botGuncelle(req, env, origin, h, id) {
   if (d.web?.aktif === true && d.web.alanlar === undefined && !botJsonAl(row.web_alanlar, []).length)
     return botFail(origin, 400, "invalid", { alan: "web.alanlar", neden: "bos" });
   const { set, arg } = botSetler(d, row);
+  // C20 inceleme: görülen alan adı yeni izinli listeden çıktıysa "Sitende görüldü" o alanı göstermeye devam etmesin — aynı UPDATE'te
+  // sıfırlanır (ek yazım yok). 0057 öncesi sütun yok → dokunulmaz
+  if (d.web?.alanlar !== undefined && row.web_son_alan && !botOriginIzinli("https://" + row.web_son_alan, d.web.alanlar))
+    set.push("web_son_gorulme = NULL", "web_son_alan = NULL");
   const yeni = await env.DB.prepare(
     `UPDATE chatbots SET ${set.map(s => s + ", ").join("")}surum = surum + 1, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND surum = ? RETURNING *`
   ).bind(...arg, id, h.user.id, Number(row.surum)).first();
@@ -1276,8 +1280,10 @@ export function botOriginIzinli(origin, alanlar) {
 // sonra yarışa karşı SQL koşulunda. localhost/127.0.0.1/IP, panelin kendi alanı (önizleme/test) ve göç öncesi (sütun yok) yazmaz.
 // Yazım /config yanıtını beklemez ve bozmaz (waitUntil + catch).
 export const GORULME_DK = 10;
+// Eşik SQL'e GORULME_DK'den hesaplanıp bağlanır (iki yerde ayrı sabit yok). web_anahtar koşulu: anahtar yenilenirken okunmuş eski
+// anahtarlı bir istek, sıfırlamadan sonra görülmeyi geri yazamaz
 const GORULME_YAZ = `UPDATE chatbots SET web_son_gorulme = datetime(?, 'unixepoch'), web_son_alan = ?
-  WHERE id = ? AND (web_son_gorulme IS NULL OR web_son_gorulme < datetime(?, 'unixepoch', '-10 minutes'))`;
+  WHERE id = ? AND web_anahtar = ? AND (web_son_gorulme IS NULL OR web_son_gorulme < datetime(?, 'unixepoch'))`;
 const GORULME_DISI = new Set(["app.socialmediacorner.co"]);
 // izinli (botOriginIzinli geçmiş) Origin → yazılacak alan adı; yazılmayacaksa null
 export function gorulmeAlani(origin) {
@@ -1296,7 +1302,7 @@ function botGorulmeYaz(env, ctx, bot, origin, now) {
   const son = bot.web_son_gorulme ? Date.parse(String(bot.web_son_gorulme).replace(" ", "T") + "Z") : NaN;
   if (Number.isFinite(son) && now - son < GORULME_DK * 60e3) return;
   const sn = Math.floor(now / 1000);
-  const p = env.DB.prepare(GORULME_YAZ).bind(sn, alan, bot.id, sn).run()
+  const p = env.DB.prepare(GORULME_YAZ).bind(sn, alan, bot.id, bot.web_anahtar, sn - GORULME_DK * 60).run()
     .catch(e => console.log(`bot gorulme ${bot.id} ${String(e?.message || e).slice(0, 120)}`));
   if (ctx?.waitUntil) ctx.waitUntil(p);
   else return p;

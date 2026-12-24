@@ -92,11 +92,68 @@ test("C21: alan adı metin olarak yazılır (HTML dizesi / satır içi stil yok)
   assert.ok(!/web_son_gorulme:/.test(JS));
 });
 
-test("?v: chatbot.js f59 TR + EN, eski f56/f57/f58 yok; studyo-deneme-kilit V tablosu", () => {
+test("?v: chatbot.js f60 TR + EN, eski f56–f59 yok; studyo-deneme-kilit V tablosu", () => {
   for (const [ad, h] of [["TR", TR], ["EN", EN]]) {
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f59" defer'), ad);
-    for (const v of ["f56", "f57", "f58"]) assert.ok(!h.includes("chatbot.js?v=" + v), ad + " eski " + v);
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f60" defer'), ad);
+    for (const v of ["f56", "f57", "f58", "f59"]) assert.ok(!h.includes("chatbot.js?v=" + v), ad + " eski " + v);
   }
   const kilit = readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8");
-  assert.match(kilit, /"chatbot\.js": "f59"/);
+  assert.match(kilit, /"chatbot\.js": "f60"/);
+});
+
+test("C21 inceleme: 7 günden eski görülme ✓ göstermez (nötr web ikonu), metin aynı; 7 günden yenisi ✓", async () => {
+  const a = kur({ web_son_gorulme: sqlZaman(8 * 1440), web_son_alan: "magazam.com" });
+  a.kurSonYukle(); await bekle();
+  assert.equal(ikonu(a.R.kurSon), "web");
+  assert.match(a.R.kurSon.textContent, /^Sitende görüldü: .+ · magazam\.com$/);
+  const b = kur({ web_son_gorulme: sqlZaman(6 * 1440), web_son_alan: "magazam.com" });
+  b.kurSonYukle(); await bekle();
+  assert.equal(ikonu(b.R.kurSon), "tamam");
+});
+
+function tazeKur({ sekme = "kanallar", gorunur = "visible", bot = { web_son_gorulme: null, web_son_alan: null }, yanit } = {}) {
+  const D = sahteDom(), cagri = [], dinle = {};
+  const R = { kurSon: D.h("p", { class: "cb-kur-son", hidden: true }) };
+  R.kurSon.isConnected = true;
+  const S = { bot: { id: 7, ...bot }, sekme };
+  const d = { visibilityState: gorunur, addEventListener: (t, fn) => { dinle["d:" + t] = fn; } };
+  const w = { addEventListener: (t, fn) => { dinle["w:" + t] = fn; } };
+  const istek = (yol, y) => { cagri.push(yol + " " + y); return Promise.resolve(yol.endsWith("/konusmalar?kanal=web") ? { ok: true, konusmalar: [] } : yanit); };
+  const kaynak = fonk("utc") + fonk("goreli") + fonk("kurSonYukle") + fonk("kurSonZaman") + fonk("kurSonYaz") + fonk("kurGorulmeYaz") + fonk("onceYaz") + fonk("kurGorulmeTazele");
+  const o = new Function("R", "S", "h", "bosalt", "ikon", "T", "f", "istek", "zaman", "LOC", "d", "window",
+    `var kurTazeT=0;${kaynak}; return {kurGorulmeTazele};`)(R, S, D.h, D.bosalt, D.ikon, Tf(false), fF, istek, () => "tam", "tr-TR", d, w);
+  return { ...o, R, S, d, cagri, dinle };
+}
+
+test("C21 inceleme: Kanallar açıkken panele dönünce görülme tazelenir (sayfa yenilemeden); 30 sn kısma; başka sekme/gizli istek atmaz", async () => {
+  const yanit = { ok: true, bot: { id: 7, web_son_gorulme: sqlZaman(1), web_son_alan: "magazam.com" } };
+  const a = tazeKur({ yanit });
+  assert.ok(JS.includes("d.addEventListener('visibilitychange',kurGorulmeTazele);"), "görünür sekme dönüşü dinlenir");
+  assert.ok(JS.includes("window.addEventListener('focus',kurGorulmeTazele);"), "pencere odağı dinlenir");
+  a.kurGorulmeTazele(); await bekle();
+  assert.deepEqual(a.cagri, ["/gen/bot/7 GET"]);
+  assert.equal(a.R.kurSon.textContent, "Sitende görüldü: 1 dk önce · magazam.com");
+  assert.equal(a.S.bot.web_son_alan, "magazam.com");
+  a.kurGorulmeTazele(); await bekle();
+  assert.equal(a.cagri.length, 1, "30 sn içinde ikinci istek yok");
+  for (const o of [{ sekme: "gelen" }, { gorunur: "hidden" }]) {
+    const b = tazeKur({ ...o, yanit });
+    b.kurGorulmeTazele(); await bekle();
+    assert.deepEqual(b.cagri, [], JSON.stringify(o));
+  }
+  // başka bota geçildiyse yanıt yok sayılır; göç öncesi (alan yok) dokunulmaz
+  const c = tazeKur({ yanit: { ok: true, bot: { id: 7 } } });
+  c.kurGorulmeTazele(); await bekle();
+  assert.equal(c.R.kurSon.hidden, true);
+  // görülme hâlâ yoksa yedek satır (konuşma) çizilir
+  const e = tazeKur({ yanit: { ok: true, bot: { id: 7, web_son_gorulme: null, web_son_alan: null } } });
+  e.kurGorulmeTazele(); await bekle(); await bekle();
+  assert.equal(e.R.kurSon.textContent, "Sitende henüz konuşma yok");
+  // tazeleme yalnız iki alanı yazar: taslak (S.tas) ve kayıt durumuna dokunmaz
+  assert.doesNotMatch(fonk("kurGorulmeTazele"), /S\.tas|kaydet\(|surum/);
+});
+
+test("C21 inceleme: kayıt yanıtında görülme değiştiyse (alan listeden çıktı, sunucu sıfırladı) satır yeniden çizilir", () => {
+  const b = fonk("birlestir");
+  assert.match(b, /var gd=S\.bot&&\(S\.bot\.web_son_gorulme!==b\.web_son_gorulme\|\|S\.bot\.web_son_alan!==b\.web_son_alan\);\s*S\.bot=kopyala\(b\);\s*if\(gd&&R\.kurSon&&R\.kurSon\.isConnected\)kurSonYukle\(\);/);
 });

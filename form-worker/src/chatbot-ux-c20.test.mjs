@@ -200,7 +200,10 @@ test("kısma SQL koşulunda da: satır bayat okunsa (eşzamanlı istek) son 10 d
   s.now = NOW + 8 * DK; // son yazımdan 11 dk sonra
   await s.config(key);
   assert.deepEqual(s.gor(id), { g: sqlT(NOW + 8 * DK), a: "ornek.com" });
-  assert.match(KAYNAK, /WHERE id = \? AND \(web_son_gorulme IS NULL OR web_son_gorulme < datetime\(\?, 'unixepoch', '-10 minutes'\)\)/);
+  assert.match(KAYNAK, /WHERE id = \? AND web_anahtar = \? AND \(web_son_gorulme IS NULL OR web_son_gorulme < datetime\(\?, 'unixepoch'\)\)/);
+  // eşik tek yerden: SQL'e GORULME_DK'den hesaplanıp bağlanır (ayrı '-10 minutes' sabiti yok)
+  assert.ok(!/-10 minutes/.test(KAYNAK.slice(KAYNAK.indexOf("const GORULME_YAZ"), KAYNAK.indexOf("const W_BOT_SEC"))));
+  assert.match(KAYNAK, /sn - GORULME_DK \* 60\)/);
 });
 
 test("yalnız izinli alan adı: sahte / izinsiz / Origin'siz / http istek yazmaz (403 aynı)", async () => {
@@ -333,4 +336,51 @@ test("anahtar yenileme: eski kod artık çalışmaz → görülme sıfırlanır;
   assert.equal((await s.config(key)).status, 404, "eski anahtar");
   await s.config(y.body.anahtar);
   assert.deepEqual(s.gor(id), { g: sqlT(NOW), a: "ornek.com" });
+});
+
+test("inceleme 4: anahtar yenilenirken okunmuş eski anahtarlı istek, sıfırlamadan sonra görülmeyi geri yazamaz (WHERE web_anahtar)", async () => {
+  const s = setup();
+  const { id, key } = await botKur(s);
+  // sıra: eski anahtarlı /config satırı okudu → anahtar yenilendi + görülme sıfırlandı → bekleyen yazım şimdi çalışıyor
+  const y = await s.call("POST", `/gen/bot/${id}/anahtar`, { body: {} });
+  assert.equal(y.status, 200);
+  // geciken yazımı eski anahtarla doğrudan GORULME_YAZ ile canlandır: satır yeni anahtarı taşıdığı için 0 satır değişir
+  const sql = /const GORULME_YAZ = `([^`]+)`/.exec(KAYNAK)[1];
+  const sn = Math.floor(NOW / 1000);
+  const ch = s.db.prepare(sql).run(sn, "ornek.com", id, key, sn - GORULME_DK * 60).changes;
+  assert.equal(Number(ch), 0);
+  assert.deepEqual(s.gor(id), { g: null, a: null });
+  // yeni anahtarla yazılır
+  assert.equal(Number(s.db.prepare(sql).run(sn, "ornek.com", id, y.body.anahtar, sn - GORULME_DK * 60).changes), 1);
+});
+
+test("inceleme 6: görülen alan adı izinli listeden çıkınca kayıt aynı UPDATE'te görülmeyi sıfırlar; listede kalırsa (www/*. dahil) dokunmaz", async () => {
+  const s = setup();
+  const { id, key } = await botKur(s, { alanlar: ["ornek.com", "diger.com"] });
+  await s.config(key, { origin: "https://www.ornek.com" });
+  assert.deepEqual(s.gor(id), { g: sqlT(NOW), a: "www.ornek.com" });
+  const sur = () => s.db.prepare("SELECT surum FROM chatbots WHERE id = ?").get(id).surum;
+  // listede kalıyor (www. eşleşmesi) → dokunulmaz
+  let u = await s.call("POST", `/gen/bot/${id}`, { body: { surum: sur(), web: { alanlar: ["ornek.com"] } } });
+  assert.equal(u.status, 200, JSON.stringify(u.body));
+  assert.equal(u.body.bot.web_son_alan, "www.ornek.com");
+  // *. kuralı da kapsar
+  u = await s.call("POST", `/gen/bot/${id}`, { body: { surum: sur(), web: { alanlar: ["*.ornek.com"] } } });
+  assert.equal(u.status, 200, JSON.stringify(u.body));
+  assert.equal(u.body.bot.web_son_alan, "www.ornek.com");
+  // alanlar dışı kayıt dokunmaz
+  u = await s.call("POST", `/gen/bot/${id}`, { body: { surum: sur(), ad: "Yeni" } });
+  assert.equal(u.body.bot.web_son_alan, "www.ornek.com");
+  // listeden çıktı → sıfır, yanıt da null taşır
+  u = await s.call("POST", `/gen/bot/${id}`, { body: { surum: sur(), web: { alanlar: ["diger.com"] } } });
+  assert.equal(u.status, 200, JSON.stringify(u.body));
+  assert.equal(u.body.bot.web_son_gorulme, null);
+  assert.equal(u.body.bot.web_son_alan, null);
+  assert.deepEqual(s.gor(id), { g: null, a: null });
+  assert.deepEqual(u.body.bot.web.alanlar, ["diger.com"]);
+  // göç öncesi: alan değişikliği kaydı bozulmaz
+  const s2 = setup({ on0057: true });
+  const b2 = await botKur(s2);
+  const u2 = await s2.call("POST", `/gen/bot/${b2.id}`, { body: { surum: s2.db.prepare("SELECT surum FROM chatbots WHERE id = ?").get(b2.id).surum, web: { alanlar: ["diger.com"] } } });
+  assert.equal(u2.status, 200, JSON.stringify(u2.body));
 });
