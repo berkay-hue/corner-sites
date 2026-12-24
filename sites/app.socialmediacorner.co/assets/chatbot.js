@@ -3720,7 +3720,7 @@ window.smcBotBasla=function(api){
       eylem:{ad:T('Kodu sitene ekle','Add the code to your site'),ik:'web',fn:function(){sekmeSec('kanallar',true)}},
       ikincil:S.ist.gun<90?{ad:T('Son 90 güne bak','Look at the last 90 days'),fn:istDoksan}:{ad:T('Test et','Test'),ek:'cb-durum-test',fn:function(b){testCekmeceAc(b)}}});return}
     /* C18 C4-1: kit ck-kpi-grup — 4 ana KPI (Konuşma, Eşleşme oranı, Lead, Ziyaretçi puanı; puan yoksa 3) + tek satır ikincil metin.
-       Amber ana işaret (ck-kpi--ana) yok: sayfada amber yalnız tek birincil düğmede. Önceki dönem kıyası kpiDegisim'de (C8) */
+       Amber ana işaret (ck-kpi--ana) yok: sayfada amber yalnız tek birincil düğmede. Önceki dönem kıyası kpiDegisim'de (C8 sunucusu) */
     var po=puanOrt(j);
     var kpi=[['konusma',T('Konuşma','Conversations'),sayi(t.konusma)],['eslesme_orani',T('Eşleşme oranı','Match rate'),yuzde(t.eslesme_orani)],['lead','Lead',sayi(t.lead)]];
     if(po)kpi.push(['puan',T('Ziyaretçi puanı','Visitor rating'),po.ort+'/5',cogul(po.n,'{n} puan','1 rating','{n} ratings')]);
@@ -3764,18 +3764,22 @@ window.smcBotBasla=function(api){
   /* EN tekil/çoğul (TR tek biçim): cogul(n,'{n} soru','1 question','{n} questions') */
   function cogul(n,tr,en1,en){n=Number(n)||0;return f(EN?(n===1?en1:en):tr,{n:sayi(n)})}
   var ESLESMEYEN_SINIR=20;
-  /* C18 C4-1 → C8: önceki dönem kıyası tek noktadan açılır. C8 (sunucu, isteğe bağlı j.onceki.toplam) canlı olunca ONCEKI_SUNUCU=true;
-     kapalıyken ck-kpi__degisim çizilmez. Yön yalnız renkle verilmez: ok + işaret + metin; oranda fark yüzde puanı */
-  var ONCEKI_SUNUCU=false;
+  /* C18 C4-1 → C8: önceki dönem kıyası tek noktadan. Sunucu (C8) isteğe bağlı j.onceki.toplam verir: aynı uzunlukta, hemen önceki
+     aralık. Alan yoksa (eski worker) ck-kpi__degisim çizilmez, görünüm bugünküyle aynı. Önceki dönemde hiç veri yoksa (yeni bot) kıyas
+     yok: "+96" gibi anlamsız artış gösterilmez; oranda önceki dönemde bot cevabı yoksa oran kıyaslanmaz. Ziyaretçi puanı az örnekle
+     oynak olduğu için kıyaslanmaz. Yön yalnız renkle verilmez: ok + işaret + metin; oranda fark yüzde puanı */
   function kpiDegisim(j,k){
-    var o=ONCEKI_SUNUCU&&j&&j.onceki&&j.onceki.toplam,t=(j&&j.toplam)||{};
+    var o=j&&j.onceki&&j.onceki.toplam,t=(j&&j.toplam)||{};
     if(!o||k==='puan'||o[k]==null||t[k]==null)return null;
-    var a=Number(t[k])||0,b=Number(o[k])||0,fark=a-b,oran=k==='eslesme_orani',deger;
-    if(!fark)return h('dd',{class:'ck-kpi__degisim',text:T('Önceki dönemle aynı','Same as previous period')});
+    if(!(Number(o.konusma)||Number(o.gelen)||Number(o.lead)))return null;
+    var oran=k==='eslesme_orani';
+    if(oran&&!((Number(o.hazir)||0)+(Number(o.ai)||0)+(Number(o.geri)||0)+(Number(o.kota)||0)))return null;
+    var a=Number(t[k])||0,b=Number(o[k])||0,fark=a-b,g={n:sayi(j.gun)},deger;
+    if(!fark)return h('dd',{class:'ck-kpi__degisim',text:f(T('Önceki {n} günle aynı','Same as the previous {n} days'),g)});
     if(oran){var p=Math.round(Math.abs(fark)*1000)/10;deger=f(T('{n} yüzde puan','{n} pts'),{n:p.toLocaleString(LOC)})}
     else if(b>0)deger=yuzde(Math.abs(fark)/b);else deger=sayi(Math.abs(fark));
     return h('dd',{class:'ck-kpi__degisim'},h('span',{class:'ck-kpi__yon ck-kpi__yon--'+(fark>0?'artis':'azalis'),text:(fark>0?'↑ +':'↓ −')+deger}),
-      T('önceki döneme göre','vs previous period'))}
+      f(T('önceki {n} güne göre','vs previous {n} days'),g))}
   /* ortalama ziyaretçi puanı: worker botIstatistik üst düzeyde puan:{ortalama,puanlanan,dagilim} verir (göç öncesi null); puan yoksa kart çıkmaz */
   function puanOrt(j){var p=j.puan||{},o=p.ortalama,n=Number(p.puanlanan)||0,x=Number(o);
     if(o==null||!(x>0)||!n)return null;x=Math.round(x*10)/10;
@@ -4021,7 +4025,10 @@ window.smcBotBasla=function(api){
       g.push({gun:x.toISOString().slice(0,10),gelen:4+s,hazir:2+(s%6),ai:1+(s%3),geri:s%4===0?2:s%2,lead:s%5===0?1:0})}
     var top=function(k){return g.reduce(function(a,x){return a+x[k]},0)};
     var h_=top('hazir'),a=top('ai'),r=top('geri');
-    return {ok:true,gun:gun,gunluk:g,toplam:{konusma:Math.round(top('gelen')/3),gelen:top('gelen'),hazir:h_,ai:a,geri:r,kota:0,devir:Math.max(1,Math.round(gun/10)),lead:top('lead'),
+    /* C8: sunucunun önceki dönem nesnesi (aynı anahtarlar) — örnekte biraz daha az konuşma, aynı lead, daha düşük eşleşme */
+    var onceki={toplam:{konusma:Math.round(top('gelen')/3*0.8),gelen:Math.round(top('gelen')*0.8),hazir:Math.round(h_*0.7),ai:a,geri:r*2,kota:0,devir:1,lead:top('lead'),
+      eslesme_orani:Math.round((Math.round(h_*0.7)+a)/(Math.round(h_*0.7)+a+r*2)*1000)/1000},puan:{ortalama:4,puanlanan:3,dagilim:{1:0,2:0,3:1,4:1,5:1}}};
+    return {ok:true,gun:gun,gunluk:g,onceki:onceki,toplam:{konusma:Math.round(top('gelen')/3),gelen:top('gelen'),hazir:h_,ai:a,geri:r,kota:0,devir:Math.max(1,Math.round(gun/10)),lead:top('lead'),
       eslesme_orani:Math.round((h_+a)/(h_+a+r)*1000)/1000},puan:{ortalama:4.5,puanlanan:2,dagilim:{1:0,2:0,3:0,4:1,5:1}},
       niyetler:[{k:'kargo',ad:T('Kargo','Shipping'),n:Math.round(h_*0.45)},{k:'fiyat',ad:T('Fiyatlar','Pricing'),n:Math.round(h_*0.3)},{k:'iade',ad:T('İade ve değişim','Returns'),n:Math.round(h_*0.15)},{k:'iletisim',ad:T('İletişim','Contact'),n:Math.round(h_*0.1)}],
       eslesmeyen:[{metin:T('toptan alımda indirim var mı','do you offer bulk discounts'),created_at:new Date(t0-20*60000).toISOString().slice(0,19).replace('T',' ')},

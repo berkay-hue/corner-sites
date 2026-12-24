@@ -382,6 +382,9 @@ test("0035 öncesi şema: /puan 503 not_ready (çökmez); liste/ayrıntı/tüm p
   assert.equal(ist.status, 200);
   assert.equal(ist.body.puan, null);
   assert.ok(ist.body.toplam.gelen >= 1, "istatistiğin geri kalanı döner");
+  // C8: önceki dönemin puanı da null; önceki toplamlar yine döner
+  assert.equal(ist.body.onceki.puan, null);
+  assert.equal(ist.body.onceki.toplam.gelen, 0);
   // göç uygulanır → aynı oturum puanlanır, var olan konuşmalar NULL başlar
   s.db.exec(PUAN);
   assert.equal(s.konusma(kid).puan, null);

@@ -269,7 +269,7 @@ test("A-08/2: 3. adım kanal notu — Instagram kapalıyken 'yakında', açıkke
 test("?v: chatbot.css f42, chatbot.js f45 ve paket p3 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f56"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f57"'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7"'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h) && !/chatbot-paket\.js\?v=p[12]"/.test(h));
   }

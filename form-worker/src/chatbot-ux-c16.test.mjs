@@ -375,9 +375,9 @@ test("değişmeyenler: gömme kodu biçimi, data-api yok, CSP metni ve alan adı
 test("?v: chatbot.css f46, chatbot.js f49, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f56" defer'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f57" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     for (const [d, l] of [["chatbot.css", ["f44", "f45"]], ["chatbot.js", ["f47", "f48"]], ["chatbot-paket.js", ["p5", "p6"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
-    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f56"), "paket önce yüklenir");
+    assert.ok(h.indexOf("chatbot-paket.js?v=p7") < h.indexOf("chatbot.js?v=f57"), "paket önce yüklenir");
   }
 });
