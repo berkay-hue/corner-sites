@@ -231,14 +231,24 @@ test("gbux8 401 (iki uçtan biri) oturumu bitirir", async () => {
   assert.equal(S.ctx.oturum, true);
 });
 
-test("gbux8 Kontrol et ayrı satır (başarısız diye sayılmaz); şerit kuyruktaki notun cümlesiyle: '{n} gönderi ilgini bekliyor'", async () => {
+test("gbux8 kontrol başarısız satırına eklenir (YOL; kart en çok 3 satır): içinde kontrol varsa 'İlgini bekliyor' (Başarısız demez), yalnız başarısızsa 'Başarısız'; şerit kuyruktaki notun cümlesiyle", async () => {
   const S = kur({ kuyruk: { ...PRO0, ozet: { onay_bekliyor: 0, basarisiz: 1, kontrol: 1, planlandi: 0 } }, bot: botO(0) }); S.ctx.genelYukle(); await S.coz();
   S.hak(PRO_HAK, "2", "Bu ay 56/60 kaldı");
-  assert.deepEqual(satirlar(S).map((x) => x.ad), ["Başarısız: 1", "Kontrol et: 1"]);
+  assert.deepEqual(satirlar(S), [{ ad: "İlgini bekliyor: 2", href: "/kuyruk", m: "Yayın kuyruğu", n: "2" }]);
   assert.equal(S.$("#gb-adim .ck-uyari__baslik").textContent, "2 gönderi ilgini bekliyor");
   const E = kur({ dil: "en", kuyruk: { ...PRO0, ozet: { onay_bekliyor: 0, basarisiz: 0, kontrol: 1, planlandi: 0 } }, bot: botO(0) }); E.ctx.genelYukle(); await E.coz();
   E.hak(PRO_HAK, "2", "56/60 left");
+  assert.deepEqual(satirlar(E).map((x) => x.ad), ["Needs your attention: 1"]);
   assert.equal(E.$("#gb-adim .ck-uyari__baslik").textContent, "1 post needs your attention");
+  const F = kur({ kuyruk: { ...PRO0, ozet: { onay_bekliyor: 0, basarisiz: 2, kontrol: 0, planlandi: 0 } }, bot: botO(0) }); F.ctx.genelYukle(); await F.coz();
+  assert.deepEqual(satirlar(F).map((x) => x.ad), ["Başarısız: 2"]);
+});
+
+test("gbux8 her durum doluyken kart 3 satırı aşmaz (onay + başarısız/kontrol + cevap); 8. alan 3 — iskelet ipucu (1–3) her zaman karşılanır", async () => {
+  const S = kur({ kuyruk: { ...PRO0, ozet: { onay_bekliyor: 4, basarisiz: 2, kontrol: 1, planlandi: 9 } }, bot: botO(5) }); S.ctx.genelYukle(); await S.coz();
+  assert.deepEqual(satirlar(S).map((x) => x.ad), ["Onay bekliyor: 4", "İlgini bekliyor: 3", "Cevap bekliyor: 5"]);
+  assert.equal(S.ipucu8(), "3");
+  assert.doesNotMatch(S.D.bekle.textContent, /Kontrol et/);
 });
 
 test("gbux8 Sıradaki adım 2. sıra: başarısız yayın yetkiden önce, hak yokluğundan sonra; eylem 'Yayın kuyruğuna git' (sıfırlama vaadi yok), tek amber", async () => {
@@ -344,12 +354,12 @@ test("gbux8 CSS: ilk boyamada kart yok, ipucuyla yerinde (iskelet sayısı); iki
 });
 
 test("gbux8 EN sözlük: yeni dizeler eşli; var olan durum adları (Yayın kuyruğu / Chatbot) ile aynı", () => {
-  const E = { "Bekleyenler": "Waiting on you", "Onay bekliyor": "Awaiting approval", "Başarısız": "Failed", "Kontrol et": "Needs check", "Cevap bekliyor": "Awaiting reply",
+  const E = { "Bekleyenler": "Waiting on you", "Onay bekliyor": "Awaiting approval", "Başarısız": "Failed", "İlgini bekliyor": "Needs your attention", "Cevap bekliyor": "Awaiting reply",
     "Yayın kuyruğu": "Publishing queue", "1 yayın başarısız": "1 post failed to publish", "{n} yayın başarısız": "{n} posts failed to publish",
     "1 gönderi ilgini bekliyor": "1 post needs your attention", "{n} gönderi ilgini bekliyor": "{n} posts need your attention", "Yayın kuyruğuna git": "Open publishing queue",
     "Yayın kuyruğu durumu alınamadı.": "Couldn’t load the publishing queue status.", "Chatbot durumu alınamadı.": "Couldn’t load the chatbot status.", "{n} taslak bugün silinecek": "{n} drafts expire today" };
   for (const [tr, en] of Object.entries(E)) assert.equal(EN[tr], en, tr);
   const KQ = oku("assets/studyo-kuyruk.js"), CB = oku("assets/chatbot.js");
-  for (const s of ["L('Onay bekliyor', 'Awaiting approval')", "L('Başarısız', 'Failed')", "L('Kontrol et', 'Needs check')", "'1 gönderi ilgini bekliyor', '1 post needs your attention'"]) assert.ok(KQ.includes(s), s);
+  for (const s of ["L('Onay bekliyor', 'Awaiting approval')", "L('Başarısız', 'Failed')", "'1 gönderi ilgini bekliyor', '1 post needs your attention'"]) assert.ok(KQ.includes(s), s);
   assert.ok(CB.includes("T('Cevap bekliyor','Awaiting reply')"));
 });
