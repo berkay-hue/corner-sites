@@ -39,7 +39,7 @@ import { zamanliYanit } from "./aivideo-altyazi.js";
 import { proYonetRoute, proGorunur, proAyar, turMax, sayiAyar, PRO_VARSAYILAN } from "./aivideo-pro.js";
 import { PRO_BICIM, PRO_BICIM_BETA } from "./aivideo-pro-sema.js";
 import { PRO_SURE_SN } from "./aivideo-pro-istem.js";
-import { proIsRoute, proSahneRoute } from "./aivideo-pro-is.js";
+import { proIsRoute, proSahneRoute, proListeRoute, proSilRoute } from "./aivideo-pro-is.js";
 import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
 import { proGeriRoute } from "./aivideo-pro-geri.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
@@ -60,7 +60,7 @@ const DAILY = new Set(["ok", "fail", "refused", "busy", "refine_ok", "tok_in", "
 export const GEN_UNITS = 3, REFINE_UNITS = 1, MIN_T = 1500, EV_PER_DAY = 30;
 // ISTEM-IG §3.2 madde 1: /gen/instagram gövdesi 8 KB (marka sesi)
 // A8: linkedin/blog/video 12 KB (3000 karakterlik style, Türkçe 2 bayt/karakter + öbür alanlar sığsın)
-const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384, aivideo_pro: 16384, aivideo_pro_is: 4096, aivideo_pro_sahne: 4096, aivideo_pro_imza: 16384, aivideo_pro_sayfa: 1572864, aivideo_pro_geri: 4096, hakem: 512 };
+const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384, aivideo_pro: 16384, aivideo_pro_is: 4096, aivideo_pro_sahne: 4096, aivideo_pro_imza: 16384, aivideo_pro_sayfa: 1572864, aivideo_pro_geri: 4096, aivideo_pro_liste: 1024, aivideo_pro_sil: 1024, hakem: 512 };
 const LLM_ERR = { busy: ["llm_busy", 503], limit: ["llm_limit", 503], fail: ["llm_fail", 502], refusal: ["refused", 422] };
 
 const json = (body, status, origin) => new Response(status === 204 ? null : JSON.stringify(body), {
@@ -1822,7 +1822,7 @@ const aivideoOn = (env, req, origin) => ({ env, db: env.DB, origin, token: beare
 export const aivideoGizli = async (env, req, origin) => !(await aivideoGorunur(aivideoOn(env, req, origin)).catch(() => false));
 
 // [ad, işleyici, yöntem (yoksa POST), görünürlük kapısı (varsa kapalıyken kökten/gövde/oturum kapılarından önce 404), "ham" (gövde JSON değil ikili)]
-const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute], "/gen/aivideo/pro/yonet": ["aivideo_pro", proYonetRoute, "POST", proGorunur], "/gen/aivideo/pro/is": ["aivideo_pro_is", proIsRoute, "POST", proGorunur], "/gen/aivideo/pro/sahne": ["aivideo_pro_sahne", proSahneRoute, "POST", proGorunur], "/gen/aivideo/pro/imza": ["aivideo_pro_imza", proImzaRoute, "POST", proGorunur], "/gen/aivideo/pro/sayfa": ["aivideo_pro_sayfa", proSayfaRoute, "POST", proGorunur, "ham"], "/gen/aivideo/pro/geri": ["aivideo_pro_geri", proGeriRoute, "POST", proGorunur], "/gen/hakem": ["hakem", hakemRoute] };
+const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute], "/gen/aivideo/pro/yonet": ["aivideo_pro", proYonetRoute, "POST", proGorunur], "/gen/aivideo/pro/is": ["aivideo_pro_is", proIsRoute, "POST", proGorunur], "/gen/aivideo/pro/sahne": ["aivideo_pro_sahne", proSahneRoute, "POST", proGorunur], "/gen/aivideo/pro/imza": ["aivideo_pro_imza", proImzaRoute, "POST", proGorunur], "/gen/aivideo/pro/sayfa": ["aivideo_pro_sayfa", proSayfaRoute, "POST", proGorunur, "ham"], "/gen/aivideo/pro/geri": ["aivideo_pro_geri", proGeriRoute, "POST", proGorunur], "/gen/aivideo/pro/liste": ["aivideo_pro_liste", proListeRoute, "POST", proGorunur], "/gen/aivideo/pro/sil": ["aivideo_pro_sil", proSilRoute, "POST", proGorunur], "/gen/hakem": ["hakem", hakemRoute] };
 
 export async function generate(req, url, env, origin, ctx, io = {}) {
   const route = ROUTES[url.pathname];
@@ -1884,6 +1884,24 @@ export const PRO_SAKLAMA = Object.freeze([
   `UPDATE aivideo_pro_adim SET sonuc = ${PRO_ADIM} WHERE sonuc IS NOT NULL AND sonuc IS NOT ${PRO_ADIM} AND is_id IN (${PRO_ESKI})`,
   `UPDATE aivideo_pro_geri SET notu = NULL WHERE notu IS NOT NULL AND is_id IN (${PRO_ESKI})`,
 ]);
+// vpux213 (/pro/sil): kullanıcının sildiği iş saklama süresini beklemeden aynı alanları boşaltır (PRO_SAKLAMA ile aynı parçalar: girdi
+// yalnız {bicim, dil, sure_sn, revize.kaynak}, proje NULL, sahne kodu NULL, adım sonucu tur puanına iner, not NULL). İş satırı ölçüm
+// alanlarıyla 'silindi' durumunda kalır (sütun TEXT, CHECK yok → göç yok). Tek atomik batch (sıra: önce iş, sonra bağımlılar). İlk ifade
+// yalnız sahibin bitti/taslak işini çevirir; bağımlılar yalnız iş bu kullanıcıda 'silindi' ise boşalır (başkasının işine dokunulmaz).
+// Açık LLM adımı (sonuc NULL, kilidi taze: zaman > now - PRO_KILIT_MS) varken iş çevrilmez: iş bu arada taslağa düşmüş olsa da eski sekmede
+// bekleyen adım bitince sonucunu ve sahne kodunu yeniden yazardı (vpux213 inceleme). Bayat kilit (worker yarıda öldü) silmeyi engellemez.
+const PRO_SILINDI = "EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ? AND durum = 'silindi')";
+export const PRO_SIL = Object.freeze([
+  `UPDATE aivideo_pro_is SET girdi = ${PRO_GIRDI}, proje = NULL, durum = 'silindi' WHERE is_id = ? AND kullanici = ? AND durum IN ('bitti', 'taslak')
+    AND NOT EXISTS (SELECT 1 FROM aivideo_pro_adim WHERE is_id = ? AND sonuc IS NULL AND zaman > ?)`,
+  `UPDATE aivideo_pro_sahne SET kod = NULL WHERE is_id = ? AND kod IS NOT NULL AND ${PRO_SILINDI}`,
+  `UPDATE aivideo_pro_adim SET sonuc = ${PRO_ADIM} WHERE is_id = ? AND sonuc IS NOT NULL AND sonuc IS NOT ${PRO_ADIM} AND ${PRO_SILINDI}`,
+  `UPDATE aivideo_pro_geri SET notu = NULL WHERE is_id = ? AND notu IS NOT NULL AND ${PRO_SILINDI}`,
+]);
+// → D1 batch'e verilecek bağlı ifadeler. kilitSinir: now - PRO_KILIT_MS (bu andan yeni açık adım silmeyi bekletir). İlk sonucun değişikliği
+// 1 değilse iş çevrilmedi (durum bu arada değişti ya da adım sürüyor); bağımlılar da yazmaz
+export const proSilIfadeleri = (db, isId, uid, kilitSinir) =>
+  PRO_SIL.map((sql, i) => db.prepare(sql).bind(...(i === 0 ? [isId, uid, isId, kilitSinir] : [isId, isId, uid])));
 // genCleanup'in 30 günlük sırası (saat % 6): F3 (0037) AI Video proje revize sayacı son değişiklikten 30 gün; F18-2 (0043) "Posttan
 // videoya" kaynak kopyası 30 gün; vpux22 Viral Pro içeriği (iş, sahne, adım, geri). Sıra: 0 aivideo_proje (eski çift saat), 1 aivideo_kaynak.
 export const SAKLAMA_30 = Object.freeze([

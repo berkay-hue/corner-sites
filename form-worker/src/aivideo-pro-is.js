@@ -1,7 +1,10 @@
 // AI Video Pro (F19-5 + F19-6, plan ~/smc-ai-video/F19-YONETMEN-PLAN.md §2.1 e, §2.2 d–e, §2.4, §3) — iş durumu ve sahne yazarı.
 //   POST /gen/aivideo/pro/is    { is_id }                    → iş durumu (proje, sahneler: sunucunun kurduğu veri + kod/yedek;
-//                                                              denetim taslağında sahneler [], proje {baslik, bicim}, denetim_kodlari)
+//                                                              denetim taslağında sahneler [], proje {baslik, bicim}, denetim_kodlari;
+//                                                              vpux213: girdi_bicim ("oto"/biçim, istem dönmez) + kabuk ("kp1?v=2" | null))
 //   POST /gen/aivideo/pro/sahne { is_id, sahne, akis? }      → tek sahnenin kodu (Sonnet; ≤2 yeniden yazım, sonra kütüphane sahnesi)
+//   POST /gen/aivideo/pro/liste { imlec? }                   → vpux213 Projeler: sahibin son 30 günlük bitti/taslak işleri (sayfa 30)
+//   POST /gen/aivideo/pro/sil   { is_id }                    → vpux213: bitti/taslak işi siler (kişisel alanlar boşalır, durum silindi)
 // Kapı aivideo-pro.js ile aynı (AIVIDEO_F18.pro; "" = yalnız yönetim); kapalıyken generate() 404 verir. Başkasının işi 404 (varlığı sızmaz).
 // llmAdim: her LLM adımı (sahne, eleştiri) (is_id, tur_no, adim) üzerinde idempotenttir: aynı adımın ikinci isteği kayıtlı sonucu alır,
 // yeniden ücretlenmez. Harcama iki kapıdan geçer: iş başı sert tavan (aivideo_pro_is.usd, µUSD; azami tahmin çağrıdan önce koşullu
@@ -9,15 +12,16 @@
 // (aivideo_pro_rezerv adim = 1). Video tavanı dolunca iş 'taslak'a düşer (iadesiz; 1 ücretsiz deneme hakkı).
 // Arıza (ONAY #39): model reddi ya da işte 3. geçici LLM arızası (API hatası, meşgul, zaman aşımı) → iş 'ariza' + iade/inceleme kaydı.
 
-import { json, fail, account } from "./generate.js";
+import { json, fail, account, PRO_SAKLAMA_GUN, proSilIfadeleri } from "./generate.js";
 import { yonetimMi } from "./aivideo.js";
 import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import {
   proAyar, proGorunur, noTable, nesne, IS_ID_RE, LLM_HATA, rezervTahmin, rezervAdim, rezervKapat, fiyatOf, musdOf, videoTavanMusd,
-  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti, isDenetle,
+  turMax, sahneModel, taslakYaz, arizaYaz, PRO_KILIT_MS, ndjson, kaliteEsik, denetimOzeti, isDenetle, SAHIP_SQL,
 } from "./aivideo-pro.js";
+import { PRO_BICIM, PRO_SURE_SN, proBaslikGecer } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 
 const SMC_APP = "app.socialmediacorner.co";
@@ -40,7 +44,7 @@ export async function proOn(c) {
 export async function isYukle(c, uid, isId) {
   if (typeof isId !== "string" || !IS_ID_RE.test(isId)) return { yanit: fail("bad_input", 400, c.origin, { field: "is_id" }) };
   let is;
-  try { is = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(isId, uid).first(); }
+  try { is = await c.db.prepare(SAHIP_SQL).bind(isId, uid).first(); }
   catch (e) { if (noTable(e)) return { yanit: fail("migration_pending", 503, c.origin) }; throw e; }
   return is ? { is } : { yanit: fail("not_found", 404, c.origin) };
 }
@@ -155,11 +159,11 @@ export async function proIsRoute(c) {
   if (y.yanit) return y.yanit;
   const is = y.is;
   let proje = projeOku(is), sahneler = [], denetimKod = null;
+  let g = null;
+  try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
   if (is.durum === "taslak" && is.taslak_neden === "denetim") {
     // vpux23 (Y4): denetimden geçmeyen proje sahneye hiç geçmedi; metni istemciye gitmez (önizleme/indirme/paylaşım yok). Kaldığı yerden
     // sürmede de insan dili kurulabilsin diye ihlal kodları kayıtlı projeden yeniden hesaplanır (deterministik, doğrusal, ≤ 24 sahne)
-    let g = null;
-    try { g = JSON.parse(is.girdi || "null"); } catch { g = null; }
     // vpux25: "oto" işinde izinli biçim listesi açılışta girdiyle saklanan listedir (oto_izinli; ayar sonradan değişse de kodlar aynı
     // kalır). Listesiz eski işte (vpux25 öncesi) bugünkü pro.oto_beta ayarıyla kurulur; bicim_izinsiz kodu kaybolmasın
     // (vpux211: kural aivideo-pro.js isDenetle'de; ücretsiz tekrar da aynısını kullanır)
@@ -176,10 +180,93 @@ export async function proIsRoute(c) {
     ok: true, is_id: is.is_id, durum: is.durum, tur_no: Number(is.tur_no), tur_max: turMax(pro), proje, sahneler,
     deneme_hak: Number(is.deneme_hak), iade: Number(is.iade), ariza: is.ariza || null,
     taslak_neden: is.taslak_neden || null, esik: kaliteEsik(pro), puan: await sonPuan(c, is),
+    // vpux213 (N4.1 kalıcı, Y6): kullanıcının seçtiği biçim ("oto" ya da biçim; istem dönmez) ve işin çizildiği kabuk sürümü
+    girdi_bicim: girdiBicim(g?.bicim), kabuk: kabukOku(g?.kabuk),
     ...(denetimKod && { denetim_kodlari: denetimKod }),
   };
   if (await yonetimMi(c, a.user.id)) Object.assign(govde, { usd: Number(is.usd) / 1e6, tavan_usd: videoTavanMusd(pro) / 1e6 });
   return json(govde, 200, origin);
+}
+
+// ---- vpux213: Projeler listesi ve silme ----
+// Girdi alanları yalnız bilinen değerlerle döner (kayıtlı JSON'daki başka bir şey istemciye sızmaz)
+const girdiBicim = b => b === "oto" || PRO_BICIM.includes(b) ? b : null;
+const KABUK_RE = /^kp[0-9]{1,2}\?v=[0-9]{1,4}$/;
+const kabukOku = k => typeof k === "string" && KABUK_RE.test(k) ? k : null;
+export const LISTE_SAYFA = 30;
+// İmleç: son satırın "olusturma_isid"i (opak; anahtar kümesi sayfalaması, aynı milisaniyede açılan işler is_id ile ayrılır)
+const IMLEC_RE = /^([0-9]{1,16})_([0-9a-f]{32})$/;
+// JSON yalnız SQL'de (json_extract; Worker'da JSON.parse yok, CPU küçük). json_valid: bozuk satır tüm sorguyu düşürmesin. Saklama süresi
+// vpux22 ile aynı (PRO_SAKLAMA_GUN, açılıştan sayılır): sınırı geçmiş ama saatlik temizliği henüz koşmamış iş de listede görünmez.
+// proje_boy yalnız denetim taslağında (başlık kuralı: proBaslikGecer; ham proje.bicim burç işareti kuralı için). Dizin: idx_aivideo_pro_is_kul.
+const LISTE_SQL = `SELECT is_id, durum, taslak_neden, olusturma, kaynak_is,
+    CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.bicim') END AS bicim,
+    CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.sure_sn') END AS sure,
+    CASE WHEN json_valid(girdi) THEN json_extract(girdi, '$.kabuk') END AS kabuk,
+    CASE WHEN json_valid(proje) THEN json_extract(proje, '$.baslik') END AS baslik,
+    CASE WHEN json_valid(proje) THEN json_extract(proje, '$.bicim') END AS proje_bicim,
+    CASE WHEN taslak_neden = 'denetim' THEN length(CAST(proje AS BLOB)) END AS proje_boy
+  FROM aivideo_pro_is
+  WHERE kullanici = ? AND durum IN ('bitti', 'taslak') AND olusturma >= ?
+    AND (? IS NULL OR olusturma < ? OR (olusturma = ? AND is_id < ?))
+  ORDER BY olusturma DESC, is_id DESC LIMIT ?`;
+
+const listeSatir = r => {
+  const denetim = r.durum === "taslak" && r.taslak_neden === "denetim";
+  const baslik = typeof r.baslik === "string" && r.baslik && (!denetim || proBaslikGecer(r.baslik, r.proje_boy, r.proje_bicim)) ? r.baslik : null;
+  const sure = Number(r.sure);
+  return {
+    is_id: r.is_id, durum: r.durum, taslak_neden: r.taslak_neden || null, bicim: girdiBicim(r.bicim),
+    proje_bicim: PRO_BICIM.includes(r.proje_bicim) ? r.proje_bicim : null, sure: PRO_SURE_SN.includes(sure) ? sure : null,
+    baslik, olusturma: Number(r.olusturma), kaynak_is: r.kaynak_is || null, kabuk: kabukOku(r.kabuk),
+  };
+};
+
+export async function proListeRoute(c) {
+  const on = await proOn(c);
+  if (on.yanit) return on.yanit;
+  const { a } = on, { origin } = c, body = c.body ?? {};
+  if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
+  let im = null;
+  if (body.imlec !== undefined && body.imlec !== null && body.imlec !== "") {
+    const m = typeof body.imlec === "string" && IMLEC_RE.exec(body.imlec);
+    if (!m) return fail("bad_input", 400, origin, { field: "imlec" });
+    im = { t: Number(m[1]), id: m[2] };
+  }
+  const sinir = Date.now() - PRO_SAKLAMA_GUN * 864e5;
+  let results;
+  try {
+    ({ results = [] } = await c.db.prepare(LISTE_SQL)
+      .bind(a.user.id, sinir, im ? 1 : null, im?.t ?? 0, im?.t ?? 0, im?.id ?? "", LISTE_SAYFA + 1).all());
+  } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  const isler = results.slice(0, LISTE_SAYFA).map(listeSatir);
+  const son = isler[isler.length - 1];
+  const imlec = results.length > LISTE_SAYFA ? `${son.olusturma}_${son.is_id}` : null;
+  return json({ ok: true, isler, imlec, saklama_gun: PRO_SAKLAMA_GUN }, 200, origin);
+}
+
+// Sil: yalnız bitmiş iş (bitti/taslak; süren iş adımlarının yazımı ve arıza/iade kaydı korunur → 409 durum; bitmiş işte eski sekmeden
+// açık kalmış taze adım → 409 suruyor). Silinen iş her uçta 404
+// (SAHIP_SQL); ikinci silme de 404. Kişisel alanlar vpux22 saklamasıyla aynı (generate.js PRO_SIL); ölçüm alanları kalır.
+export const SIL_DURUM = Object.freeze(["bitti", "taslak"]);
+export async function proSilRoute(c) {
+  const on = await proOn(c);
+  if (on.yanit) return on.yanit;
+  const { a } = on, { body, origin } = c;
+  if (!nesne(body)) return fail("bad_input", 400, origin, { field: "json" });
+  const y = await isYukle(c, a.user.id, body.is_id);
+  if (y.yanit) return y.yanit;
+  if (!SIL_DURUM.includes(y.is.durum)) return fail("durum", 409, origin, { durum: y.is.durum });
+  const isId = y.is.is_id, kilitSinir = Date.now() - PRO_KILIT_MS;
+  let r;
+  try { r = await c.db.batch(proSilIfadeleri(c.db, isId, a.user.id, kilitSinir)); }
+  catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  if (Number(r?.[0]?.meta?.changes) !== 1) {
+    // eski sekmede bir adım hâlâ sürüyorsa (≤ PRO_KILIT_MS) 409 suruyor: istemci biraz sonra yeniden dener; değilse durum değişti
+    const acik = await c.db.prepare("SELECT 1 AS x FROM aivideo_pro_adim WHERE is_id = ? AND sonuc IS NULL AND zaman > ? LIMIT 1").bind(isId, kilitSinir).first();
+    return acik ? fail("suruyor", 409, origin) : fail("durum", 409, origin);
+  }
+  return json({ ok: true, is_id: isId, silindi: true }, 200, origin);
 }
 
 // ---- /pro/sahne ----
@@ -219,10 +306,12 @@ async function sahneYaz(c, a, pro, is, sahneId, ilerle) {
   // ücretli yeniden yazımdan önce ücretsiz yerel onarım (sahneOnar: denetleOnar + top → ustY)
   const d = obj?.red ? { ok: false, hata: "red" } : sahneOnar(obj?.kod);
   const yeni = deneme + 1, yedek = !d.ok && yeni >= SAHNE_DENEME_MAX ? 1 : 0, now = Date.now();
-  await c.db.prepare(`INSERT INTO aivideo_pro_sahne (is_id, sahne, kod, deneme, yedek, guncelleme) VALUES (?, ?, ?, ?, ?, ?)
+  // vpux213: iş bu arada silindiyse (/pro/sil) kod yazılmaz (adım sonucu ile bu yazım arasındaki dar aralık; silinen işin içeriği geri gelmez)
+  await c.db.prepare(`INSERT INTO aivideo_pro_sahne (is_id, sahne, kod, deneme, yedek, guncelleme) SELECT ?, ?, ?, ?, ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND durum = 'silindi')
     ON CONFLICT(is_id, sahne) DO UPDATE SET kod = excluded.kod, deneme = excluded.deneme, yedek = excluded.yedek, guncelleme = excluded.guncelleme
     WHERE aivideo_pro_sahne.deneme = ? AND aivideo_pro_sahne.kod IS NULL AND aivideo_pro_sahne.yedek = 0`)
-    .bind(isId, sahneId, d.ok ? d.kod : null, yeni, yedek, now, deneme).run();
+    .bind(isId, sahneId, d.ok ? d.kod : null, yeni, yedek, now, isId, deneme).run();
   // her sahnenin kodu ya da yedeği varsa iş eleştiri turlarına geçer
   const n = proje.sahneler.length;
   await c.db.prepare(`UPDATE aivideo_pro_is SET durum = 'tur' WHERE is_id = ? AND durum = 'sahne'

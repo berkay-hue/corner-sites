@@ -21,7 +21,8 @@ import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
-import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret } from "./aivideo-pro-sema.js";
+import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
@@ -171,6 +172,9 @@ export function bicimKilit(girdi, onceki) {
 }
 
 const tohumUret = () => crypto.getRandomValues(new Uint32Array(1))[0];
+// vpux213: sahibin işi; 'silindi' (/pro/sil) işler hiçbir uçta görünmez (başkasının işi ve olmayan iş gibi 404). /pro/is, /pro/sahne,
+// /pro/imza, /pro/sayfa, /pro/geri (isYukle), tekrar ve revize kaynağı aynı sorguyu kullanır. SELECT *: 0048 öncesi şemada da çalışır.
+export const SAHIP_SQL = "SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ? AND durum != 'silindi'";
 export const isIdUret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
 export const IS_ID_RE = /^[0-9a-f]{32}$/;
 
@@ -190,10 +194,11 @@ export async function iadeYaz(c, isId, uid, neden, now = Date.now()) {
   const d = await c.db.prepare("SELECT durum FROM aivideo_pro_iade WHERE is_id = ?").bind(isId).first();
   return Number(d?.durum) || 0;
 }
-// Sunucu doğrulamalı arıza: iş durur ('ariza', bitis) ve iade/inceleme kaydı açılır. Bitmiş iş (bitti/taslak/ariza) değişmez.
+// Sunucu doğrulamalı arıza: iş durur ('ariza', bitis) ve iade/inceleme kaydı açılır. Bitmiş iş (bitti/taslak/ariza) ve kullanıcının sildiği
+// iş (silindi, vpux213: eski sekmede bekleyen adım sonradan arızayla bitse de iş geri gelmez, iade kaydı açılmaz) değişmez.
 export async function arizaYaz(c, isId, uid, kod, now = Date.now()) {
   const r = await c.db.prepare(`UPDATE aivideo_pro_is SET durum = 'ariza', ariza = ?, bitis = ?
-    WHERE is_id = ? AND durum NOT IN ('bitti', 'taslak', 'ariza')`).bind(kod, now, isId).run();
+    WHERE is_id = ? AND durum NOT IN ('bitti', 'taslak', 'ariza', 'silindi')`).bind(kod, now, isId).run();
   return Number(r?.meta?.changes) === 1 ? iadeYaz(c, isId, uid, kod, now) : 0;
 }
 // Kalite kapısı geçilmedi / video tavanı doldu / tur bitti: son geçerli sürüm iadesiz teslim; iş ücretsiz denemenin kendisi değilse
@@ -220,7 +225,9 @@ export function denetimOzeti(proje, denetim) {
   const h = Array.isArray(denetim?.hatalar) ? denetim.hatalar.filter(nesne) : [];
   const kodlar = [...new Set(h.map(x => x.kod).filter(k => typeof k === "string" && k))].slice(0, DENETIM_KOD_MAX);
   if (!nesne(proje)) return { proje: null, kodlar };
-  const baslik = typeof proje.baslik === "string" && !h.some(x => x.yol === "" || x.yol === "baslik") ? proje.baslik : "";
+  // vpux213 (inceleme): burç ızgarasında başlıktaki burç işareti, kural öteki hatalar yüzünden koşmamış olsa da başlığı düşürür (liste ile eş)
+  const baslik = typeof proje.baslik === "string" && !h.some(x => x.yol === "" || x.yol === "baslik") && !burcBaslikIsaret(proje.bicim, proje.baslik)
+    ? proje.baslik : "";
   return { proje: { baslik, bicim: PRO_BICIM.includes(proje.bicim) ? proje.bicim : null }, kodlar };
 }
 // TASLAK_SET CASE'inin JS karşılığı: iş ücretsiz deneme hakkı alabilir mi (ücretsiz denemenin kendisi değil)
@@ -287,7 +294,8 @@ async function onarimTuru(c, pro, o) {
 // gider. Tavan, rezerv, tek açık iş ve günlük adet kuralları aynen geçerlidir. onceki: proYonetRoute'un sahip denetimiyle okuduğu proje.
 // kaynakHata (vpux211): denetim taslağının ücretsiz tekrarında kaynak projenin denetim hataları; ilk çağrının kullanıcı mesajına gider.
 async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null) {
-  const { oto_izinli: _eskiIzin, ...g } = g0 || {};   // tekrar girdisindeki eski liste taşınmaz; bu işin listesi aşağıda yeniden kurulur
+  // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
+  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, ...g } = g0 || {};
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
@@ -311,9 +319,11 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
       const h = await c.db.prepare("UPDATE aivideo_pro_is SET deneme_hak = 2 WHERE is_id = ? AND kullanici = ? AND deneme_hak = 1").bind(kaynak, uid).run();
       if (Number(h?.meta?.changes) !== 1) { kalan = 0; return { durum: 409, govde: { ok: false, error: "deneme_yok", charged: false } }; }
     }
-    // vpux25 (inceleme): "oto" işinin izinli listesi girdiyle saklanır; /pro/is denetim kodlarını açılıştaki listeyle yeniden kurar
+    // vpux25 (inceleme): "oto" işinin izinli listesi girdiyle saklanır; /pro/is denetim kodlarını açılıştaki listeyle yeniden kurar.
+    // vpux213 (Y6): işin çizildiği kabuk sürümü (kp1?v=2) girdiyle saklanır; Projeler eski işi yeniden çizmeden önce karşılaştırır
     await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
-      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now, JSON.stringify(izinli ? { ...g, oto_izinli: izinli } : g), tohum, isKaynak).run();
+      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now,
+      JSON.stringify({ ...g, ...(izinli && { oto_izinli: izinli }), kabuk: PRO_KABUK_KAYIT }), tohum, isKaynak).run();
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
     } catch (e) {
@@ -413,7 +423,7 @@ export async function proYonetRoute(c) {
     if (typeof body.tekrar !== "string" || !IS_ID_RE.test(body.tekrar)) return fail("bad_input", 400, origin, { field: "tekrar" });
     let k;
     // SELECT *: vpux25 biçim kilidi proje + taslak_neden'i de okur (0048 öncesi şemada taslak_neden sütunu yoksa sorgu yine çalışır)
-    try { k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.tekrar, a.user.id).first(); }
+    try { k = await c.db.prepare(SAHIP_SQL).bind(body.tekrar, a.user.id).first(); }
     catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
     if (!k) return fail("not_found", 404, origin);
     if (Number(k.deneme_hak) !== 1) return fail("deneme_yok", 409, origin);
@@ -458,7 +468,7 @@ export function notDenetle(not, { bos = false } = {}) {
 const denetimTaslagiMi = is => is?.durum === "taslak" && is?.taslak_neden === "denetim";
 const projeJson = k => { try { const p = k?.proje ? JSON.parse(k.proje) : null; return nesne(p) ? p : null; } catch { return null; } };
 async function oncekiProje(c, uid, isId) {
-  const k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(isId, uid).first().catch(() => null);
+  const k = await c.db.prepare(SAHIP_SQL).bind(isId, uid).first().catch(() => null);
   return denetimTaslagiMi(k) ? null : projeJson(k);
 }
 // → { girdi, onceki } | { hata }. Sahibi olmayan ya da bulunmayan iş 404; bitmemiş ya da projesiz iş 409 durum.
@@ -467,7 +477,7 @@ async function revizeGirdi(c, a, body) {
   const nd = notDenetle(body.not);
   if (nd.hata) return nd;
   let k;
-  try { k = await c.db.prepare("SELECT * FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.revize, a.user.id).first(); }
+  try { k = await c.db.prepare(SAHIP_SQL).bind(body.revize, a.user.id).first(); }
   catch (e) { if (noTable(e)) return { hata: ["migration_pending", 503] }; throw e; }
   if (!k) return { hata: ["not_found", 404] };
   if ((k.durum !== "bitti" && k.durum !== "taslak") || !k.proje) return { hata: ["durum", 409] };
