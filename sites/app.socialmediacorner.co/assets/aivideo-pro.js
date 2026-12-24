@@ -12,6 +12,8 @@
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
    - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
    - vpux27: niyetIpucu(istem) yerel niyet süzgeci (TR/EN anahtar kelime tablosu, ağsız); Pro formu biçim önerisi ve AI Video yönlendirmesi için kullanır.
+   - vpux31a: BICIMLER'e "konu" (Konu odaklı / Topic-led, hazır, her süre; sunucu PRO_BICIM_BILGI ile aynı sırada, sonda). Yerel süzgeç
+     (niyetIpucu) konuyu vpux33'te tanır; bugün işaret yoksa null döner ve Otomatik'te sunucu konuyu varsayılan seçer.
    - vpux29: gorulmeyen(sureler) temas örneklemesinin dışında kalan sahne sayısı (Y5 ara çözüm; arayüz "Kalite kontrolünden geçti" etiketini buna göre yazar).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
@@ -41,6 +43,7 @@
     Object.freeze({ id: 'burc_izgara', tr: 'Burç ızgarası', en: 'Zodiac grid', beta: true, sure: Object.freeze([30, 45, 60]) }),
     Object.freeze({ id: 'ilk_ne_gordun', tr: 'İlk ne gördün', en: 'What did you see first', beta: true, sure: SURE_HEPSI }),
     Object.freeze({ id: 'test', tr: 'Mum seç testi', en: 'Candle pick quiz', beta: true, sure: Object.freeze([15, 30, 45]) }),
+    Object.freeze({ id: 'konu', tr: 'Konu odaklı', en: 'Topic-led', beta: false, sure: SURE_HEPSI }),   // vpux31a: hazır, oyunsuz; sunucuda sona eklendi
   ]);
   const bicimBilgi = id => BICIMLER.find(b => b.id === id) || null;
 

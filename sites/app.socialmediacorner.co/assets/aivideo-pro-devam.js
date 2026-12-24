@@ -127,12 +127,12 @@
     return blob.type === t ? blob : blob.slice(0, blob.size, t);
   }
 
-  /* vpux216: Metni düzelt alan adları (sahnenin rolü, düzeni); METIN düz kalır */
+  /* vpux216: Metni düzelt alan adları (sahnenin rolü, düzeni); METIN düz kalır. vpux31a: konu biçiminin değer sahnesi düzeni "madde" (Madde / Point) */
   const AD = {
     tr: { rol: { baslik: 'Başlık', alt: 'Alt yazı', balon: 'Konuşma balonu', secenek: 'Seçenek yazısı', cevap: 'Cevap', gelen: 'Gelen mesaj', giden: 'Giden mesaj', cta: 'Kapanış çağrısı', not: 'Küçük not' },
-      duzen: { kapak: 'Kapak', izgara: 'Izgara', secim: 'Seçim', cevap: 'Cevap', sohbet: 'Sohbet', karakter: 'Karakter', metin: 'Metin', sayac: 'Sayaç', kapanis: 'Kapanış' } },
+      duzen: { kapak: 'Kapak', izgara: 'Izgara', secim: 'Seçim', cevap: 'Cevap', sohbet: 'Sohbet', karakter: 'Karakter', metin: 'Metin', sayac: 'Sayaç', kapanis: 'Kapanış', madde: 'Madde' } },
     en: { rol: { baslik: 'Title', alt: 'Subtitle', balon: 'Speech bubble', secenek: 'Option text', cevap: 'Answer', gelen: 'Incoming message', giden: 'Outgoing message', cta: 'Closing call to action', not: 'Small note' },
-      duzen: { kapak: 'Cover', izgara: 'Grid', secim: 'Choice', cevap: 'Answer', sohbet: 'Chat', karakter: 'Character', metin: 'Text', sayac: 'Countdown', kapanis: 'Closing' } },
+      duzen: { kapak: 'Cover', izgara: 'Grid', secim: 'Choice', cevap: 'Answer', sohbet: 'Chat', karakter: 'Character', metin: 'Text', sayac: 'Countdown', kapanis: 'Closing', madde: 'Point' } },
   };
 
   /* ---------- vpux216 (GX3.4): Metni düzelt — saf yardımcılar (sunucu aivideo-pro-metin.js / proSahneVeri ile eş) ---------- */

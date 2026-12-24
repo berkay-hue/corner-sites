@@ -741,3 +741,9 @@ test("vpux216 inceleme 4/7/12: aynı yazı birden çok alanda → her alanda 'ş
   assert.equal(DV.METIN.tr.mdVazgec, "Değişiklikleri at");
   assert.equal(DV.METIN.en.mdVazgec, "Discard changes");
 });
+
+test("vpux31a DV: madde düzeninin adı (TR 'Madde', EN 'Point'); düzen anahtarları TR/EN eş", () => {
+  assert.equal(DV.AD.tr.duzen.madde, "Madde");
+  assert.equal(DV.AD.en.duzen.madde, "Point");
+  assert.deepEqual(Object.keys(DV.AD.tr.duzen), Object.keys(DV.AD.en.duzen));
+});

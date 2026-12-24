@@ -105,7 +105,9 @@ test("saf: şema ve sistem bloğu — enum'lar tablodan, plan alanı yok, Sonnet
   for (const id of Object.keys(PRO_NIYET_SORU)) {
     assert.ok(N.NIYET_SISTEM.includes(`${id}: ${Object.keys(PRO_NIYET_SORU[id].secenek).join(" | ")}`), id);
   }
-  for (const b of PRO_BICIM) assert.ok(N.NIYET_SISTEM.includes(`- ${b}:`), b);
+  // vpux31a: "konu" PRO_BICIM'e girdi (şema enum'u ve izinli liste kendiliğinden); niyet sistem bloğu satırı vpux31b'de (pn2) gelir
+  for (const b of PRO_BICIM.filter(x => x !== "konu")) assert.ok(N.NIYET_SISTEM.includes(`- ${b}:`), b);
+  assert.equal(N.NIYET_SISTEM.includes("- konu:"), false, "vpux31b'ye kadar niyet ucu değişmez");
   for (const k of N.NIYET_NEDEN) assert.ok(N.NIYET_SISTEM.includes(k), k);
   assert.ok(!/\$\{|undefined|null/.test(N.NIYET_SISTEM));
   // kullanıcı mesajı: istem kaçışlı veri bloğunda, izinli liste parametrede
@@ -335,7 +337,7 @@ test("kapı ve gövde: pro kapalı / üye / oturumsuz 404, e-posta doğrulanmam�
   // dil/süre verilmezse tr/30 (proGovde varsayılanı); biçim alanı yok sayılır
   const { istekler, f } = sahteFetch(msj(IYI));
   assert.equal((await niyet(db, { istem: "Varsayılan dil ve süre", bicim: "test" }, { f })).status, 200);
-  assert.match(istekler[0].body.messages[0].content, /- dil: tr\n- hedef_sure_sn: 30\n- izinli biçimler: ikili_sec, sohbet\n/);
+  assert.match(istekler[0].body.messages[0].content, /- dil: tr\n- hedef_sure_sn: 30\n- izinli biçimler: ikili_sec, sohbet, konu\n/);
   const dv = freshDb();
   dv.exec(readFileSync(new URL("../migrations/0023_email_verify.sql", import.meta.url), "utf8"));
   dv.prepare("UPDATE users SET email_verified = 0 WHERE id = 2").run();
@@ -349,7 +351,7 @@ test("uç: izinli liste süreye ve oto_beta'ya göre (test ≤ 45 sn, burç ≥ 
   const env = { AIVIDEO_F18: F18({ acik: "", oto_beta: true }) };
   const s15 = sahteFetch(msj({ ...IYI, bicim: "test", aday: ["ikili_sec"] }));
   assert.equal((await niyet(db, { ...GOVDE, sure_sn: 15 }, { env, f: s15.f })).body.bicim, "test");
-  assert.match(s15.istekler[0].body.messages[0].content, /- izinli biçimler: ikili_sec, sohbet, ilk_ne_gordun, test\n/);
+  assert.match(s15.istekler[0].body.messages[0].content, /- izinli biçimler: ikili_sec, sohbet, ilk_ne_gordun, test, konu\n/);
   const r60 = await niyet(db, { ...GOVDE, sure_sn: 60 }, { env, f: sahteFetch(msj({ ...IYI, bicim: "test" })).f });
   assert.equal(r60.status, 422, "60 sn'de test izinsiz");
 });
