@@ -45,18 +45,42 @@
 
   /* vpux27 (N1.3/N3.3): yerel niyet süzgeci — LLM yok, ağ yok, ücretsiz; yalnız öneri (sunucu Otomatik'te kendi seçer).
      niyetIpucu(istem) → { bicim, neden: bicim } | { bicim_disi: true, neden: 'anlatim' } | null.
-     İstem küçük harfe ve ASCII'ye indirilir (İ/I → i, ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u; aksanlar atılır), kurallar sırayla denenir, ilk eşleşen
-     kazanır: önce biçimlerin açık işaretleri (ilk ne gördün → burç → cevap sonraki videoda → yazışma → seçim ızgarası), hiçbiri yoksa biçim
-     dışı (tanıtım / anlatım / eğitim videosu). Yeni biçim eklenince satırı burada açılır (YOL §2-2 kontrol listesi); tablo testi
-     aivideo-pro-istemci.test.mjs (20 TR + 20 EN istem). */
+     İstem küçük harfe ve ASCII'ye indirilir (İ/I → i, ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u; aksanlar atılır). Her biçimin iki işaret listesi var:
+     re (güçlü: biçimin kendisini anlatır — whatsapp, yazışma, burç, ilk ne gördün, "1–6 arası", cevap sonraki videoda) ve zayif (tek başına
+     belirsiz — "mi … mi", "X or Y?", candle, sms, conversation, part 2, 12 farklı). Sıra: 1) güçlü işaretler (ilk ne gördün → burç → cevap
+     sonraki videoda → yazışma → seçim ızgarası), 2) biçim dışı (tanıtım / anlatım / eğitim videosu), 3) zayıf işaretler. İnceleme 1: zayıf
+     işaret biçim dışını ezmez ("Promo video for our candle shop", "SMS kampanyamızı duyuran video" → biçim dışı). Yeni biçim eklenince
+     satırı burada açılır (YOL §2-2 kontrol listesi); tablo testi aivideo-pro-istemci.test.mjs (TR/EN istem + yanlış pozitif listesi). */
+  const kalip = l => new RegExp(l.join('|'));
   const NIYET = Object.freeze([
-    Object.freeze({ bicim: 'ilk_ne_gordun', re: /\bilk (ne|neyi|hangisini|hangi \w+) gor|\bilk gordug|\bne goruyorsun|\bgozune ilk|\balgi (testi|resmi|yanilsamasi)|\bgoz yanilsamasi|\billuzyon|\bwhat (did|do) you (see|notice) first|\bfirst (thing )?you (see|saw|notice)|\billusion|\bperception test|\bsee first\b/ }),
-    Object.freeze({ bicim: 'burc_izgara', re: /\bburc|\bzodiac|\bhoroscope|\bastrolog|\bstar signs?\b|\b12 (karakter|tip|kisilik|farkli)|\b(12|twelve) (characters|types|personalities)\b/ }),
-    Object.freeze({ bicim: 'test', re: /\b(cevap|yanit|anlam)\w* (da |de )?(bir )?sonraki (video|bolum)|\bsonraki videoda\b|\bikinci bolumde\b|\banswers? (is |are |come |comes |will come |will be )?(in|on) (the |my |our )?next (video|post|part)|\b(in|on) the next video\b|\bpart 2\b|\bmum (sec|yak)|\bbir mum\b|\bmumlar\b|\bcandles?\b/ }),
-    Object.freeze({ bicim: 'sohbet', re: /\byazism|\bmesajlas|\bmesaj (balon|ekran)|\bwhatsapp|\bsohbet|\bchat\b|\bchats\b|\bchatting\b|\btext(ing)? (thread|conversation|messages?)\b|\btexting\b|\bconversation|\bmessage bubbles?\b|\bmessaging\b|\bimessage|\bsms\b|\bdm\b|\bdms\b|\bdiyalog|\bdialog(ue)?\b|\byazisiyor|\byazistig/ }),
-    Object.freeze({ bicim: 'ikili_sec', re: /\b\d{1,2} ?[-–] ?\d{1,2} arasi|\bbir (kutu|kart|kapi|zarf|bardak|fincan|sayi|renk|numara|hediye|anahtar|sandik|kupa)\w* sec|\bbirini sec|\bhangisini sec|\bhangi tipsin|\bhangisisin|\bpick (a|one|your)\b|\bchoose (a|one|your)\b|\bfrom 1 to \d|\bwhich one are you|\bwhich (one )?would you (pick|choose)|\bm[iu]\b[^?.!]{1,60}\bm[iu]\?|\b\w+ or \w+[^?.!,;]{0,30}\?/ }),
+    Object.freeze({ bicim: 'ilk_ne_gordun', re: kalip([
+      '\\bilk (ne|neyi|hangisini|hangi \\w+) gor', '\\bilk gordug', '\\bne goruyorsun', '\\bgozune ilk', '\\balgi (testi|resmi|yanilsamasi)',
+      '\\bgoz yanilsamasi', '\\billuzyon', '\\bwhat (did|do) you (see|notice) first', '\\bfirst (thing )?you (see|saw|notice)', '\\billusion',
+      '\\bperception test', '\\bsee first\\b']), zayif: null }),
+    Object.freeze({ bicim: 'burc_izgara', re: kalip(['\\bburc', '\\bzodiac', '\\bhoroscope', '\\bastrolog', '\\bstar signs?\\b']),
+      zayif: kalip(['\\b12 (karakter|tip|kisilik|farkli)', '\\b(12|twelve) (characters|types|personalities)\\b']) }),
+    Object.freeze({ bicim: 'test', re: kalip([
+      '\\b(cevap|yanit|anlam)\\w* (da |de )?(bir )?sonraki (video|bolum)', '\\bsonraki videoda\\b',
+      '\\banswers? (is |are |come |comes |will come |will be )?(in|on) (the |my |our )?next (video|post|part)', '\\b(in|on) the next video\\b',
+      '\\bmum (sec|yak)', '\\bbir mum\\b', '\\b(pick|choose) a candle\\b']),
+      zayif: kalip(['\\bikinci bolumde\\b', '\\bpart 2\\b', '\\bmumlar\\b', '\\bcandles?\\b']) }),
+    Object.freeze({ bicim: 'sohbet', re: kalip([
+      '\\byazism', '\\bmesajlas', '\\bmesaj (balon|ekran)', '\\bwhatsapp', '\\btext(ing)? (thread|conversation|messages?)\\b', '\\btexting\\b',
+      '\\bmessage bubbles?\\b', '\\bimessage', '\\bdm\\b', '\\bdms\\b', '\\byazisiyor', '\\byazistig']),
+      zayif: kalip(['\\bsohbet', '\\bchat\\b', '\\bchats\\b', '\\bchatting\\b', '\\bconversation', '\\bmessaging\\b', '\\bsms\\b', '\\bdiyalog', '\\bdialog(ue)?\\b']) }),
+    Object.freeze({ bicim: 'ikili_sec', re: kalip([
+      '\\b\\d{1,2} ?[-–] ?\\d{1,2} arasi',
+      '\\bbir (kutu|kart|kapi|zarf|bardak|fincan|sayi|renk|numara|hediye|anahtar|sandik|kupa)\\w* sec', '\\bbirini sec', '\\bhangisini sec',
+      '\\bhangi tipsin', '\\bhangisisin', '\\bpick (a|one|your)\\b', '\\bchoose (a|one|your)\\b', '\\bfrom 1 to \\d', '\\bwhich one are you',
+      '\\bwhich (one )?would you (pick|choose)']),
+      zayif: kalip(['\\bm[iu]\\b[^?.!]{1,60}\\bm[iu]\\b', '\\b\\w+ or \\w+[^?.!,;]{0,30}\\?']) }),
   ]);
-  const NIYET_DISI = /\btanit|\blansman|\bozelli[kg]|\bnasil kullanilir|\badim adim|\begitim videosu|\bkampanya|\bduyuru|\bdemo\b|\bvaka (calismasi|analizi)|\bmusteri (yorumu|hikayesi)|\breferans video|\bwebinar|\bkurumsal (video|film)|\bhakkimizda|\bmarka (hikayesi|filmi)|\bexplainer|\bproduct (launch|demo|tour|video|overview)|\bfeatures?\b|\bhow to\b|\btutorial|\bstep[- ]by[- ]step|\bwalkthrough|\bannounce|\bpromo(tional)?\b|\btestimonial|\bcase study|\bonboarding|\babout us\b|\bbrand (story|film)|\blaunch/;
+  const NIYET_DISI = kalip([
+    '\\btanit', '\\blansman', '\\bozelli[kg]', '\\bnasil kullanilir', '\\badim adim', '\\begitim videosu', '\\bkampanya', '\\bduyuru', '\\bdemo\\b',
+    '\\bvaka (calismasi|analizi)', '\\bmusteri (yorumu|hikayesi)', '\\breferans video', '\\bwebinar', '\\bkurumsal (video|film)', '\\bhakkimizda',
+    '\\bmarka (hikayesi|filmi)', '\\bexplainer', '\\bproduct (launch|demo|tour|video|overview)', '\\bfeatures?\\b', '\\bhow to\\b', '\\btutorial',
+    '\\bstep[- ]by[- ]step', '\\bwalkthrough', '\\bannounce', '\\bpromo(tional)?\\b', '\\btestimonial', '\\bcase study', '\\bonboarding',
+    '\\babout us\\b', '\\bbrand (story|film)', '\\blaunch']);
   const ASCII = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
   const niyetMetni = s => String(s == null ? '' : s).replace(/[İI]/g, 'i').toLocaleLowerCase('tr').replace(/[çğıöşü]/g, h => ASCII[h])
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '\'').replace(/\s+/g, ' ');
@@ -64,7 +88,9 @@
     const s = niyetMetni(istem);
     if (s.replace(/[^a-z0-9]/g, '').length < 3) return null;
     for (const k of NIYET) if (k.re.test(s)) return { bicim: k.bicim, neden: k.bicim };
-    return NIYET_DISI.test(s) ? { bicim_disi: true, neden: 'anlatim' } : null;
+    if (NIYET_DISI.test(s)) return { bicim_disi: true, neden: 'anlatim' };
+    for (const k of NIYET) if (k.zayif && k.zayif.test(s)) return { bicim: k.bicim, neden: k.bicim };
+    return null;
   }
 
   const sayi = x => typeof x === 'number' && Number.isFinite(x);

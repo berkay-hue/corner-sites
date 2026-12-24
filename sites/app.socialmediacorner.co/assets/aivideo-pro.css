@@ -300,6 +300,9 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* kalır (dar ekrandaki gibi yatay kayar + kenar solması): iki satıra sarınca 1280×800'de form kaydırma istiyordu (ölçüm 825 px). Gizli */
 /* çip satırı (hidden) yine gizli kalır. Çipler odaklanınca görünür alana kayar (scroll-padding, aivideo.css). */
 @media (min-width:1024px){.avp-ornek-cipler:not([hidden]){display:flex}}
+/* inceleme 4/7 (vpux27): geniş ekranda 5 çip satıra sığar (kısa etiketler; 1280'de son çip solmanın altında kalıyordu, yatay tekerleksiz fare */
+/* ulaşamıyordu) ve yükseklik formun öteki küçük düğmeleriyle aynı (kit --ck-h-sm: ince işaretçide 32 px, dokunmatikte kit 44 px'e çeker). */
+@media (min-width:1024px){.avp-ornek-cipler>.btn.avp-ornek-cip{min-height:var(--ck-h-sm)}}
 /* Niyet kutusu nötr ck-uyari (bilgi tonu, ikonsuz); boşken yer tutmaz. Düğmeler kutunun kendi eylem satırında (kit). */
 .avp-niyet[hidden]{display:none}
 .avp-niyet{min-width:0}

@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p5" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p6" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -375,14 +375,30 @@ const NIYET_EN = [
   ["A dashboard that puts weekly sales reports on one screen", null],
 ];
 const niyetSonuc = s => { const r = P.niyetIpucu(s); return r ? (r.bicim_disi ? "bicim_disi" : r.bicim) : null; };
+/* inceleme 1-2 (vpux27): kuralın kendi örnekleri dışında gerçek tanıtım istekleri — zayıf biçim işareti (or…?, candle, sms, part 2, 12 farklı)
+   biçim dışını ezmemeli; "mi … mi" soru işaretsiz de seçim oyunudur. Hepsi doğru olmalı (eşik yok). */
+const NIYET_YANLIS_POZITIF = [
+  ["Promo video for our candle shop", "bicim_disi"],
+  ["Should we do a product demo or a tutorial?", "bicim_disi"],
+  ["Which launch video for our app or website?", "bicim_disi"],
+  ["SMS kampanyamızı duyuran video", "bicim_disi"],
+  ["12 farklı ürün özelliğini anlatan video", "bicim_disi"],
+  ["Part 2 of our brand story", "bicim_disi"],
+  ["A conversation-style explainer about our new features", "bicim_disi"],
+  ["Sohbet botumuzun tanıtım videosu", "bicim_disi"],
+  ["Kediler mi köpekler mi daha iyi?", "ikili_sec"],
+  ["Mumlarımızın yeni koleksiyon lansmanı", "bicim_disi"],
+];
 
-test("vpux27 niyetIpucu: 20 TR + 20 EN istemde doğru biçim ≥ 18/20 (biçim, biçim dışı, öneri yok); yanıt biçimi { bicim, neden } | { bicim_disi, neden }", () => {
+test("vpux27 niyetIpucu: 20 TR + 20 EN istemde doğru biçim ≥ 18/20 (biçim, biçim dışı, öneri yok) + yanlış pozitif listesi tam; yanıt biçimi { bicim, neden } | { bicim_disi, neden }", () => {
   for (const [dil, L] of [["tr", NIYET_TR], ["en", NIYET_EN]]) {
     assert.equal(L.length, 20, dil);
     for (const b of [...P.BICIMLER.map(x => x.id), "bicim_disi", null]) assert.ok(L.some(x => x[1] === b), "her sonuç türü tabloda " + dil + " " + b);
     const yanlis = L.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
     assert.ok(L.length - yanlis.length >= 18, dil + " doğru " + (L.length - yanlis.length) + "/20: " + yanlis.join(" | "));
   }
+  const yp = NIYET_YANLIS_POZITIF.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
+  assert.deepEqual(yp, [], "yanlış pozitif listesi (inceleme 1)");
   assert.deepEqual(P.niyetIpucu("Müşteriyle WhatsApp yazışması"), { bicim: "sohbet", neden: "sohbet" });
   assert.deepEqual(P.niyetIpucu("Yeni ürünümüzün tanıtım videosu"), { bicim_disi: true, neden: "anlatim" });
 });
@@ -403,6 +419,9 @@ test("vpux27 niyetIpucu tablosu: her BICIMLER biçiminin kuralı var, tablo biç
   const ids = P.BICIMLER.map(b => b.id);
   assert.deepEqual([...new Set(P.NIYET.map(k => k.bicim))].sort(), [...ids].sort(), "yeni biçim eklenince süzgeç satırı da açılır (YOL §2-2)");
   assert.ok(Object.isFrozen(P.NIYET) && P.NIYET.every(k => Object.isFrozen(k) && k.re instanceof RegExp && !k.re.global), "dondurulmuş, g bayrağısız (lastIndex yok)");
+  assert.ok(P.NIYET.every(k => k.zayif === null || (k.zayif instanceof RegExp && !k.zayif.global)), "zayıf işaret listesi: RegExp ya da null, g bayrağısız");
+  assert.equal(niyetSonuc("Yeni ürün tanıtımı: kahve mi çay mı?"), "bicim_disi", "zayıf işaret (mi … mi) biçim dışından sonra");
+  assert.equal(niyetSonuc("WhatsApp yazışmasıyla ürün tanıtımı"), "sohbet", "güçlü işaret biçim dışından önce");
   const blok = KAYNAK_METIN.slice(KAYNAK_METIN.indexOf("vpux27 (N1.3/N3.3)"), KAYNAK_METIN.indexOf("function niyetIpucu"));
   assert.ok(blok.length > 0 && !/fetch|XMLHttpRequest|sendBeacon/.test(blok), "süzgeç ağ isteği yapmaz");
 });

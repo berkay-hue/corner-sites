@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p49" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p50" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,11 +145,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p32"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p33"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
-    ["script", "/assets/aivideo-pro.js?v=p5", false],
+    ["script", "/assets/aivideo-pro.js?v=p6", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p20", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p39", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p40", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2028,7 +2028,7 @@ test("AX11 C03-5: her biçimin kendi örneği (TR/EN); placeholder biçimle değ
   }
 });
 
-test("AX11 C03-5 → vpux27 U2.1: 'Örnekle doldur' yerine Dene çipleri — alanın altında, her biçimden bir örnek (kısa etiket), btn-cizgi, amber değil; boş alanı sormadan doldurur, sayaç + duyuru + alan hatası temizlenir, biçim değişmez (TR/EN)", async () => {
+test("AX11 C03-5 → vpux27 U2.1: 'Örnekle doldur' yerine Dene çipleri — alanın altında, her biçimden bir örnek (kısa etiket), btn-cizgi, amber değil; boş alanı sormadan doldurur, sayaç + duyuru + alan hatası temizlenir; hazır biçimde Otomatik kalır, deneme biçimi çipi biçimi seçer (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang, { bekleyen: false, onay: () => true }), ta = istemAlan(D), fm = formu(D);
     assert.equal(dugmeX(D.panel, "Örnekle doldur").length + dugmeX(D.panel, "Fill with example").length, 0, "eski düğme yok " + lang);
@@ -2049,10 +2049,10 @@ test("AX11 C03-5 → vpux27 U2.1: 'Örnekle doldur' yerine Dene çipleri — ala
     assert.equal(cs.hidden, false, "boş alanda görünür " + lang);
     gonderForm(D, "");   // boş istem: alan hatası
     assert.equal(ta.attrs["aria-invalid"], "true");
-    ornekDugme(D, "burc_izgara").click();
+    ornekDugme(D, "sohbet").click();
     assert.equal(D.sorular.length, 0, "boş alanda soru yok " + lang);
-    assert.equal(ta.value, M.ornek_burc_izgara, "çipin biçiminin tam örneği " + lang);
-    assert.deepEqual(secili(D, "avp-bicim"), ["oto"], "çip biçimi değiştirmez: Otomatik kalır " + lang);
+    assert.equal(ta.value, M.ornek_sohbet, "çipin biçiminin tam örneği " + lang);
+    assert.deepEqual(secili(D, "avp-bicim"), ["oto"], "hazır biçim çipi biçimi değiştirmez: Otomatik kalır " + lang);
     assert.equal(sinifli(D.panel, "avp-istem-sayac")[0].textContent, M.sayac.replace("{n}", String(ta.value.length)).replace("{m}", "2000"), "sayaç güncel");
     assert.equal(ta.attrs["aria-invalid"], undefined, "alan hatası kalktı " + lang);
     assert.equal(sinifli(D.panel, "alan-hata")[0].hidden, true);
@@ -2060,9 +2060,10 @@ test("AX11 C03-5 → vpux27 U2.1: 'Örnekle doldur' yerine Dene çipleri — ala
     assert.equal(cs.hidden, false, "alanda dokunulmamış örnek varken çipler kalır (başka örnek denenebilir) " + lang);
     await new Promise(r => setTimeout(r, 50));
     assert.ok(canliMetin(D).startsWith(M.ornekYazildi), "yazıldığı duyurulur " + lang);
-    ornekDugme(D, "sohbet").click();
+    ornekDugme(D, "burc_izgara").click();
     assert.equal(D.sorular.length, 0, "alanda örnek varsa sormaz " + lang);
-    assert.equal(ta.value, M.ornek_sohbet, lang);
+    assert.equal(ta.value, M.ornek_burc_izgara, lang);
+    assert.deepEqual(secili(D, "avp-bicim"), ["burc_izgara"], "deneme biçimi çipi o biçimi seçer (inceleme 3, §4-K13) " + lang);
     const yaz = v => { ta.value = v; for (const fn of ta._d.input || []) fn({}); };
     yaz("Kendi istemim");
     assert.equal(cs.hidden, true, "kullanıcının kendi metni varken gizli " + lang);
@@ -2396,8 +2397,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p32', VA = 'p39'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p49" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p33', VA = 'p40'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p50" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3431,7 +3432,7 @@ test("vpux27 N1.3: elle seçilen biçim öneriyle çelişirse nötr kutu + 'Sohb
     assert.ok(cocukSinif(u, "ck-uyari") && !cocukSinif(u, "ck-uyari--uyari") && !cocukSinif(u, "ck-uyari--hata"), "nötr bilgi kutusu " + lang);
     assert.equal(bul(u, x => x.attrs.role === "status" || x.attrs.role === "alert").length, 0, "rolsüz (duyuru tek kaynaktan) " + lang);
     assert.equal(sinifli(u, "ck-uyari__baslik")[0].textContent, bas, lang);
-    assert.ok(bas.startsWith(lang === "en" ? "Your prompt sounds like a chat; Chat may fit better." : "İstemin bir yazışmaya benziyor; Sohbet daha uygun olabilir."), bas);
+    assert.ok(bas.startsWith(lang === "en" ? "Your prompt sounds like a text conversation; Chat may fit better." : "İstemin bir yazışmaya benziyor; Sohbet daha uygun olabilir."), bas);
     const dg = bul(u, x => x.tag === "button");
     assert.deepEqual(dg.map(x => [x.textContent, cocukSinif(x, "btn-cizgi"), "data-birincil" in x.attrs]), [[M.gec_sohbet, true, false]], "tek çizgi düğme, amber değil " + lang);
     assert.equal(canliMetin(D), bas, "bir kez duyurulur " + lang);
@@ -3456,14 +3457,29 @@ test("vpux27 N1.3: öneri deneme aşamasındaki bir biçimse Otomatik'te de kutu
     assert.equal(niyetK(D).hidden, false, lang);
     assert.deepEqual(bul(niyetK(D), x => x.tag === "button").map(x => x.textContent), [M.gec_burc_izgara], lang);
     assert.equal(yardim27(D).textContent, M.y_oto, "beta önerisi 'Önerimiz' satırına yazılmaz " + lang);
+    // inceleme 3: deneme biçiminin Dene çipi o biçimi seçer (Otomatik deneme biçimini seçmez, §4-K13) — kendi örneğimiz "geç" kutusu almaz
     const C = v26(lang);
     ornekDugme(C, "ilk_ne_gordun").click(); await new Promise(r => setTimeout(r, 40));
-    const bas = sinifli(niyetK(C), "ck-uyari__baslik")[0].textContent;
-    assert.equal(canliMetin(C), M.ornekYazildi + " " + bas, "örnek + öneri tek duyuruda " + lang);
+    assert.deepEqual(secili(C, "avp-bicim"), ["ilk_ne_gordun"], "deneme biçimi çipi biçimi seçer " + lang);
+    assert.equal(niyetK(C).hidden, true, "kendi örneğimiz 'geç' kutusu almaz " + lang);
+    assert.equal(canliMetin(C), M.ornekYazildi + " " + M.bicimGecti.replace("{b}", M.b_ilk_ne_gordun), "örnek + biçim tek duyuruda " + lang);
     ornekDugme(C, "sohbet").click(); await new Promise(r => setTimeout(r, 40));
-    assert.equal(niyetK(C).hidden, true, "hazır biçim örneğinde kutu kalkar " + lang);
-    assert.equal(canliMetin(C), M.ornekYazildi, lang);
+    assert.deepEqual(secili(C, "avp-bicim"), ["oto"], "çipin seçtiği biçim hazır biçim çipinde Otomatik'e döner " + lang);
+    assert.equal(niyetK(C).hidden, true, "hazır biçim örneğinde kutu yok " + lang);
+    assert.equal(canliMetin(C), M.ornekYazildi + " " + M.bicimGecti.replace("{b}", M.bicimOtoKisa), lang);
     assert.ok(yardim27(C).textContent.startsWith(M.niyetOneri.split("{b}")[0]), "Önerimiz satırı " + lang);
+    assert.ok(yardim27(C).textContent.endsWith(lang === "en" ? "; final pick in the plan." : "; kesin seçim planda."), "inceleme 6: söz verilmez " + lang);
+    // elle seçilen biçime hazır biçim çipi dokunmaz (yalnız çipin kendi seçimi geri alınır)
+    const E = v26(lang), elle = v => { bul(sinifli(E.panel, "avp-bicim")[0], n => n.tag === "input").forEach(i => { i.checked = false; }); radyoSec(E, v); };   // tarayıcı radyo grubu gibi
+    elle("ikili_sec");
+    ornekDugme(E, "sohbet").click(); await new Promise(r => setTimeout(r, 40));
+    assert.deepEqual(secili(E, "avp-bicim"), ["ikili_sec"], "elle seçim korunur " + lang);
+    assert.equal(niyetK(E).hidden, false, "çelişki kutusu " + lang);
+    ornekDugme(E, "test").click(); await new Promise(r => setTimeout(r, 40));
+    assert.deepEqual(secili(E, "avp-bicim"), ["test"], "deneme çipi seçer " + lang);
+    elle("test");   // kişi elle aynı biçimi seçti: artık çipin seçimi değil
+    ornekDugme(E, "ikili_sec").click(); await new Promise(r => setTimeout(r, 40));
+    assert.deepEqual(secili(E, "avp-bicim"), ["test"], "elle dokunulan biçim hazır çiple geri alınmaz " + lang);
   }
 });
 
@@ -3538,11 +3554,23 @@ test("vpux27 N3.3 'AI Video’da aç': istem AI Video alanına yazılır (input 
       assert.equal(D.sekmeTik, cevap ? 1 : 0, "Vazgeç: sekme değişmez " + lang);
     }
   }
-  // alan yoksa (AI Video başka ekranda): yalnız sekme değişir, toast yok
-  const D = canliDom("tr", { bekleyen: false, bilgi: { sure_sn: SURE4 }, ek: w => { w.ck = { toast: () => { throw new Error("toast olmamalı"); } }; } });
-  yaz27(D, DISI27.tr); await bekle27();
-  dugmeX(D.panel, A.METIN.tr.avAc)[0].click();
-  assert.equal(D.sekmeTik, 1);
+  // inceleme 5: alan yoksa (AI Video başka ekranda) sekme değişir, istem panoya kopyalanır ve toast söyler; pano yoksa/izin vermezse "taşıyamadık"
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const pano of ["ok", "red", "yok"]) {
+      const toastlar = [], kopya = [];
+      const D = canliDom(lang, { bekleyen: false, bilgi: { sure_sn: SURE4 }, ek: w => {
+        w.ck = { toast: o => { toastlar.push(o); return { kapat() {} }; } };
+        w.navigator = pano === "yok" ? {} : { clipboard: { writeText: x => { kopya.push(x); return pano === "ok" ? Promise.resolve() : Promise.reject(new Error("izin")); } } };
+      } });
+      yaz27(D, DISI27[lang]); await bekle27();
+      dugmeX(D.panel, M.avAc)[0].click(); await tik(); await tik();
+      assert.equal(D.sekmeTik, 1, "sekme değişir " + lang + " " + pano);
+      assert.deepEqual(kopya, pano === "yok" ? [] : [DISI27[lang]], "istem panoda " + lang + " " + pano);
+      assert.deepEqual(toastlar.map(x => [x.metin, x.tur]), [[pano === "ok" ? M.avKopya : M.avTasinmadi, "bilgi"]], "sessiz kalmaz " + lang + " " + pano);
+    }
+    for (const k of ["avKopya", "avTasinmadi"]) assert.ok(M[k] && !M[k].includes("'") && M[k].length <= 110, k + " " + lang);
+  }
 });
 
 test("vpux27 avIstem: sığarsa aynen (kırpılmış); sığmazsa ≤ max, vekil çift bölünmez, son %20'de boşluk varsa kelime sınırı, sondaki boşluk/noktalama yok; AV_ISTEM_MAX 300 = aivideo.js alanı", () => {
@@ -3605,12 +3633,14 @@ test("vpux27 N4.1: sonuç meta satırında biçim; bu oturumda Otomatik'le başl
   }
 });
 
-test("vpux27 CSS (p32): Dene çipleri geniş ekranda da görünür, tek satır (AI Video'nun kayan satırı; 1280×800'de form kaydırmasız), gizli olan gizli kalır; niyet kutusu boşken yer tutmaz; 'Örnekle doldur' kuralı kalktı; bölüm dosya sonunda, amber/z-index/important/url yok", () => {
+test("vpux27 CSS (p32, inceleme p33): Dene çipleri geniş ekranda da görünür, tek satır ve sığar (kısa etiket, kit --ck-h-sm) (AI Video'nun kayan satırı; 1280×800'de form kaydırmasız), gizli olan gizli kalır; niyet kutusu boşken yer tutmaz; 'Örnekle doldur' kuralı kalktı; bölüm dosya sonunda, amber/z-index/important/url yok", () => {
   const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- vpux27 (p32)");
   assert.ok(i > 0 && css.trimEnd().endsWith(css.slice(i).trimEnd()), "bölüm dosya sonunda");
   const b = css.slice(i);
   assert.ok(b.includes("@media (min-width:1024px){.avp-ornek-cipler:not([hidden]){display:flex}}"));
   assert.ok(!/flex-wrap:wrap/.test(b), "iki satıra sarmaz (dikey yer)");
+  assert.ok(b.includes("@media (min-width:1024px){.avp-ornek-cipler>.btn.avp-ornek-cip{min-height:var(--ck-h-sm)}}"), "inceleme 4/7 (p33): geniş ekranda kit küçük düğme yüksekliği (dokunmatikte kit 44 px)");
+  for (const lang of ["tr", "en"]) assert.ok(PRO_BICIM.map(x => A.METIN[lang]["cip_" + x]).join("").length <= (lang === "en" ? 65 : 57), "inceleme 4: 5 çip 1280'de tek satıra sığar (ölçüm 598/598 px) " + lang);
   assert.ok(b.includes(".avp-niyet[hidden]{display:none}"));
   assert.ok(!/z-index|!important|url\(|accent|amber|#ffb71b/i.test(b));
   assert.equal(css.includes(".avp-istem-alt>.avp-ornek"), false, "ölü kural kalktı");

@@ -82,9 +82,9 @@
    Onarım turunun bekleme cümlesi sürücüde (ADIM/MESAJ 'onarim'); aşama listesi değişmez (Plan etkin kalır).
    vpux211 inceleme (?v=p38): dnt_cevap (İkili seç + İlk ne gördün; birkaç seçenek aynı sahnede açılabilir) ve dnt_karakter_eksik "bazı
    seçenekler" diliyle; "her/kendi" yanlış okunmaz.
-   vpux27 (?v=p39; U2.1/N1.3/N1.5/N3.3/N4.1/B1.1/B1.5/B1.6): açıklama ve etiket Otomatik'e göre ("Ne istediğini yaz; uygun viral kalıbı biz
-   seçelim ya da sen seç…", "Nasıl bir video istiyorsun?"); "Örnekle doldur" yerine istemin altında "Dene:" çipleri (her biçimden bir örnek, biçim
-   Otomatik'te kalır, kullanıcı metni varken gizli); yerel niyet süzgeci (SmcAvPro.niyetIpucu, 400 ms): Otomatik'te "Önerimiz: …" yardım satırı,
+   vpux27 (?v=p39, inceleme p40; U2.1/N1.3/N1.5/N3.3/N4.1/B1.1/B1.5/B1.6): açıklama ve etiket Otomatik'e göre ("Ne istediğini yaz; uygun viral kalıbı biz
+   seçelim ya da sen seç…", "Nasıl bir video istiyorsun?"); "Örnekle doldur" yerine istemin altında "Dene:" çipleri (her biçimden bir örnek; hazır
+   biçimde Otomatik kalır, deneme biçiminin çipi o biçimi seçer; kullanıcı metni varken gizli); yerel niyet süzgeci (SmcAvPro.niyetIpucu, 400 ms): Otomatik'te "Önerimiz: …" yardım satırı,
    çelişen ya da deneme aşamasındaki öneride nötr kutu + "Sohbet’e geç", biçim dışı istekte "AI Video’da aç" (300 karakter, kısaltırsa söyler) +
    "Yine de Viral Pro ile yap"; sonuç meta satırında biçim ("(otomatik)" yalnız bu oturumda biliniyorsa). Örnekler sunucu kuralına uyar (İkili seç
    1–6 arası fincan, İlk ne gördün kuş/ağaç/yüz); y_test cevap videosunun ayrıca başlatıldığını söyler. Biçim adları (§4-K1/K2) aynı.
@@ -112,13 +112,14 @@
       ornekTamam: 'Örnekle değiştir', ornekVazgec: 'Vazgeç', ornekYazildi: 'Örnek alana yazıldı; istersen düzenleyebilirsin.', ornekGuncel: 'Alandaki örnek seçtiğin biçime göre güncellendi.',
       bicim: 'Biçim', sure: 'Süre',
       b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
-      cip_ikili_sec: '1–6 arası fincan seç', cip_sohbet: 'Kargo yazışması', cip_burc_izgara: 'Burçlar pazartesi', cip_ilk_ne_gordun: 'İlk ne gördün?', cip_test: 'Bir mum seç',
-      niyetOneri: 'Önerimiz: {b} · {n}', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
+      cip_ikili_sec: 'Fincan seç', cip_sohbet: 'Kargo yazışması', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk ne gördün?', cip_test: 'Bir mum seç',
+      niyetOneri: 'Önerimiz: {b} · {n}; kesin seçim planda.', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
       n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
       n_ilk_ne_gordun: 'istemin bir algı testine benziyor', n_test: 'istemin cevabı sonraki videoya bırakıyor',
       gec_ikili_sec: 'İkili seç’e geç', gec_sohbet: 'Sohbet’e geç', gec_burc_izgara: 'Burç ızgarası’na geç', gec_ilk_ne_gordun: 'İlk ne gördün’e geç', gec_test: 'Mum seç testi’ne geç',
       disiBaslik: 'Bu istek bir tanıtım ya da anlatım videosuna benziyor; AI Video bunu daha iyi yapar.', avAc: 'AI Video’da aç', yineDe: 'Yine de Viral Pro ile yap',
       avTasindi: 'İstemin AI Video’ya taşındı.', avKisaldi: 'İstemin AI Video’nun {n} karakter sınırına göre kısaltıldı; sonunu kontrol et.',
+      avKopya: 'AI Video şu an başka bir videoda açık; istemini panoya kopyaladık, alana yapıştırabilirsin.', avTasinmadi: 'AI Video şu an başka bir videoda açık; istemini taşıyamadık, buradan kopyalayabilirsin.',
       avSoru: 'AI Video’daki metin bu istemle değişsin mi?', avMetin: 'AI Video alanındaki metin silinir.', avTamam: 'İstemi taşı', metaOto: '{b} (otomatik)',
       notSure: 'Hazırlanması 4–8 dakika sürer.', notHak: 'Her Pro video {n} AI Video hakkı kullanır.',
       notHakYok: 'AI Video hakkından düşmez.',
@@ -204,13 +205,14 @@
       ornekTamam: 'Replace with example', ornekVazgec: 'Cancel', ornekYazildi: 'The example is in the field; edit it if you like.', ornekGuncel: 'The example in the field now matches the format you picked.',
       bicim: 'Format', sure: 'Length',
       b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
-      cip_ikili_sec: 'Pick a cup, 1–6', cip_sohbet: 'Delivery chat', cip_burc_izgara: 'Zodiac Monday', cip_ilk_ne_gordun: 'What did you see first?', cip_test: 'Pick a candle',
-      niyetOneri: 'Our suggestion: {b} · {n}', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
-      n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a chat', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
+      cip_ikili_sec: 'Pick a cup', cip_sohbet: 'Delivery chat', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'What did you see first?', cip_test: 'Pick a candle',
+      niyetOneri: 'Our suggestion: {b} · {n}; final pick in the plan.', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
+      n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
       n_ilk_ne_gordun: 'your prompt sounds like a perception test', n_test: 'your prompt saves the answer for the next video',
       gec_ikili_sec: 'Switch to Pick one', gec_sohbet: 'Switch to Chat', gec_burc_izgara: 'Switch to Zodiac grid', gec_ilk_ne_gordun: 'Switch to What did you see first', gec_test: 'Switch to Candle pick quiz',
       disiBaslik: 'This sounds like a promo or explainer video; AI Video does that better.', avAc: 'Open in AI Video', yineDe: 'Use Viral Pro anyway',
       avTasindi: 'Your prompt is now in AI Video.', avKisaldi: 'Your prompt was shortened to AI Video’s {n}-character limit; check the ending.',
+      avKopya: 'AI Video is busy with another video; we copied your prompt, paste it into the field.', avTasinmadi: 'AI Video is busy with another video; we couldn’t move your prompt, copy it from here.',
       avSoru: 'Replace the text in AI Video with this prompt?', avMetin: 'The text in the AI Video field will be removed.', avTamam: 'Move prompt', metaOto: '{b} (automatic)',
       notSure: 'It takes 4–8 minutes.', notHak: 'Each Pro video uses {n} AI Video credits.',
       notHakYok: 'It doesn’t use your AI Video credits.',
@@ -567,7 +569,7 @@
       /* AX11 C03-5: örnek seçili biçimden (placeholder biçimle değişir). vpux27 (U2.1): "Örnekle doldur" yerine istemin altında AX15 "Dene:"
          çipleri (aivideo.css .av-ornek-cipler görünümü; VP'nin kendi METIN.ornek_* tablosu, ortak SmcAvArayuz.ornekCip değişmez). Sunucunun her
          biçiminden bir örnek (plan #49 sırası); görünür etiket kısa (cip_<biçim>, erişilebilir ad aynı), alana o biçimin tam örneği yazılır. Çip
-         biçimi değiştirmez (Otomatik'te kalır; süzgeç önerisini gösterir). Yalnız alan boşken ya da dokunulmamış bir örnek dururken görünür;
+         hazır biçimi değiştirmez (Otomatik'te kalır; süzgeç önerisini gösterir), deneme biçiminin çipi o biçimi seçer (inceleme 3). Yalnız alan boşken ya da dokunulmamış bir örnek dururken görünür;
          kullanıcının kendi metni varsa gizlenir, yine de tıklanırsa bugünkü onay sorulur (kit diyaloğu, yoksa tarayıcı onayı). Odak çipte kalır
          (dokunmatikte klavye açılmaz), yazıldığı canlı bölgeden duyurulur; alan hatası varsa kalkar. */
       let bSec = null, sSec = null;
@@ -578,9 +580,20 @@
       cs.setAttribute('role', 'group'); cs.setAttribute('aria-label', M.ornekGrup);
       const cipGoster = () => { cs.hidden = !!ta.value.trim() && !ornekMi(ta.value); };
       let niyetYaz = () => '';   // aşağıda biçim satırı kurulunca gerçek süzgece bağlanır (çip ve biçim değişikliği hemen çalıştırır)
+      /* inceleme 3 (vpux27): deneme aşamasındaki biçimin çipi o biçimi de seçer — Otomatik deneme biçimlerini seçmez (§4-K13), Otomatik'te
+         kalsa kendi örneğimiz hemen "geç" kutusu alır ve hazır bir biçimle üretilirdi. Hazır biçimin çipi biçime dokunmaz; yalnız bir önceki
+         çipin seçtiği biçim (kişi elle değiştirmediyse) Otomatik'e döner. Biçim değişikliği örnekle aynı duyuruda söylenir. */
+      let cipSecti = '';
       const doldur = b => {
         ta.value = ornek(b); say(); cipGoster();
         ah.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
+        const hedef = bicimVar && bicimler.indexOf(b) >= 0 && betaMi(b, B, P) ? b : cipSecti && bSec === cipSecti ? OTO : '';
+        if (hedef && hedef !== bSec) {
+          radyolar.forEach(i => { i.checked = i.value === hedef; });
+          cipSecti = hedef === OTO ? '' : hedef;
+          bicimSecildi(hedef, [M.ornekYazildi, f(M.bicimGecti, { b: bAd(hedef) })]);
+          return;
+        }
         const n = niyetYaz();
         duyur(M.ornekYazildi + (n ? ' ' + n : ''));   // tek duyuru: örnek + (varsa) öneri kutusu
       };
@@ -647,7 +660,7 @@
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); i.checked = b === varsay;
         ka.id = kimlik('ka'); ky.id = kimlik('ky'); ks.id = kimlik('ks');
         i.setAttribute('aria-labelledby', ka.id); i.setAttribute('aria-describedby', ky.id + (ks.textContent ? ' ' + ks.id : ''));
-        i.addEventListener('change', () => { if (i.checked) bicimSecildi(b); });
+        i.addEventListener('change', () => { if (i.checked) { cipSecti = ''; bicimSecildi(b); } });
         k.appendChild(i); k.appendChild(ka); k.appendChild(ky); if (ks.textContent) k.appendChild(ks);
         kap.appendChild(k); radyolar.push(i);
       };
@@ -729,7 +742,8 @@
 
       /* vpux27 (N1.3/N3.3): yerel niyet süzgeci (SmcAvPro.niyetIpucu; ağ yok, ücretsiz, yalnız öneri). Yazma durunca 400 ms sonra; çip, biçim
          değişikliği ve form açılışı hemen çalıştırır.
-         - Otomatik + hazır biçim önerisi: biçim satırının yardımı "Önerimiz: Sohbet · istemin bir yazışmaya benziyor" (özetin açıklaması; duyurulmaz).
+         - Otomatik + hazır biçim önerisi: biçim satırının yardımı "Önerimiz: Sohbet · istemin bir yazışmaya benziyor; kesin seçim planda."
+           (özetin açıklaması; duyurulmaz; inceleme 6: sunucu Otomatik'te başka biçim seçebilir, söz verilmez).
          - Elle seçilen biçim öneriyle çelişirse ya da öneri deneme aşamasındaki bir biçimse (Otomatik onu seçmeyebilir): istemin altında nötr
            ck-uyari "İstemin bir yazışmaya benziyor; Sohbet daha uygun olabilir." + btn-cizgi "Sohbet’e geç" (biçimi seçer, odak biçim satırında).
          - Biçim dışı (tanıtım/anlatım): nötr ck-uyari + btn-cizgi "AI Video’da aç" (istemi taşır; 300'ü aşarsa kısaltır ve söyler) + btn-metin
@@ -768,12 +782,13 @@
          (basılan düğme kutuyla birlikte kalkar) */
       function bicimeGec(b) {
         radyolar.forEach(i => { i.checked = i.value === b; });
+        cipSecti = '';
         bicimSecildi(b, [f(M.bicimGecti, { b: bAd(b) })]);
         try { bsm.focus(); } catch (e) { /* yok */ }
       }
       /* "AI Video’da aç": istem AI Video alanına (300 karakter; uzunsa kelime sınırında kısaltılır ve söylenir) yazılır, sekme değişir, odak
-         o alanda. Alanda başka metin varsa önce sorar (Dene çipinin onayıyla aynı desen). Alan yoksa (AI Video başka ekranda) yalnız sekme
-         değişir. Bildiri kit toast'unda (VP paneli gizlenince canlı bölgesi okunmaz). */
+         o alanda. Alanda başka metin varsa önce sorar (Dene çipinin onayıyla aynı desen). Alan yoksa (AI Video başka ekranda) sekme değişir,
+         istem panoya kopyalanır ve toast söyler (inceleme 5). Bildiri kit toast'unda (VP paneli gizlenince canlı bölgesi okunmaz). */
       function avAc(e) {
         const t = d.querySelector('#aivideo-kok textarea.av-istem'), dg = e && (e.currentTarget || e.target);
         const x = avIstem(ta.value, t && t.maxLength > 0 ? t.maxLength : AV_ISTEM_MAX);
@@ -783,11 +798,18 @@
             t.value = x.metin;
             try { t.dispatchEvent(new w.Event('input', { bubbles: true })); } catch (er) { /* eski tarayıcı */ }
           }
+          const ck = w.ck, bildir = m => { if (ck && typeof ck.toast === 'function') ck.toast({ metin: m, tur: 'bilgi' }); };
+          if (!yaz) {   // inceleme 5: AI Video başka ekranda (alan yok) — istem panoya kopyalanır ve söylenir; sessizce kaybolmaz
+            const pano = w.navigator && w.navigator.clipboard;
+            let p = null;
+            try { p = pano && typeof pano.writeText === 'function' ? pano.writeText(x.metin) : null; } catch (er) { p = null; }
+            aiVideoyaGec();
+            if (p && typeof p.then === 'function') p.then(() => bildir(M.avKopya), () => bildir(M.avTasinmadi)); else bildir(M.avTasinmadi);
+            return;
+          }
           aiVideoyaGec();
-          if (!yaz) return;
           try { t.focus(); } catch (er) { /* yok */ }
-          const ck = w.ck;
-          if (ck && typeof ck.toast === 'function') ck.toast({ metin: x.kisaldi ? f(M.avKisaldi, { n: x.max }) : M.avTasindi, tur: 'bilgi' });
+          bildir(x.kisaldi ? f(M.avKisaldi, { n: x.max }) : M.avTasindi);
         };
         const eski = t && typeof t.value === 'string' ? t.value.trim() : '';
         if (!eski || eski === x.metin) { tasi(); return; }
