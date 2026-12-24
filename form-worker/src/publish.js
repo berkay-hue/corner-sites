@@ -459,24 +459,28 @@ async function own(c, id) {
   return job;
 }
 
+// Kuyruk ekranı kullanıcının son LIST_LIMIT işini görür; özet de aynı aralığı sayar (ekranla birebir tutar)
+const LIST_LIMIT = 100;
 async function list(c) {
-  const { results } = await c.env.DB.prepare("SELECT * FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(c.user.id).all();
+  const { results } = await c.env.DB.prepare(`SELECT * FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT ${LIST_LIMIT}`).bind(c.user.id).all();
   // platforms: arayüz yalnız bunları gösterir (eski worker bu alanı vermez → arayüzde TikTok yok)
   const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
   // media_upload: POST /publish/media açık mı (MEDYA bağlaması); false ise istemci videoyu indirip medyasız taslak ekler
   return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
-// GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler"): yalnız eylem bekleyen durumların sayısı; gövde, medya ve platform
-// listesi gönderilmez. Kimlik ve kapılar liste ile aynı (bölüm kapalıysa 503 not_ready, 0 D1). Plan kapalıysa (SMC basic/deneme)
-// sorgu çalışmaz: { plan_required: "pro", ozet: null } — istemci kilitli aracı "boş" gibi göstermesin. Tek sorgu, create()'teki
-// açık iş sayımının kalıbı; (user_id, state) dizini yok, publish_user (user_id, id) ile kullanıcının satırları okunur (göç yok).
+// GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler"): eylem bekleyen (onay_bekliyor, basarisiz, kontrol) ve planlanmış
+// durumların sayısı; gövde, medya ve platform listesi gönderilmez. Kimlik ve kapılar liste ile aynı (bölüm kapalıysa 503
+// not_ready, 0 D1). Plan kapalıysa (SMC basic/deneme) sorgu çalışmaz: { plan_required: "pro", ozet: null } — istemci kilitli
+// aracı "boş" gibi göstermesin. Sayım listenin aralığında (son LIST_LIMIT iş): Genel bakış "2 başarısız" derse kuyruk ekranı
+// o iki işi gösterir. (user_id, state) dizini yok; publish_user (user_id, id) ile son LIST_LIMIT iş okunur;
+// okunan satır kullanıcının iş geçmişinden bağımsız sabit kalır (göç yok).
 export const OZET_STATES = ["onay_bekliyor", "basarisiz", "kontrol", "planlandi"];
 async function summary(c) {
   const plan = PLAN_SITES.includes(c.site) ? { plan_required: planGated(c) ? UPGRADE_PLAN : null } : {};
   if (plan.plan_required) return ok(c, { ...plan, ozet: null });
   const { results } = await c.env.DB.prepare(
-    `SELECT state, count(*) AS n FROM publish_jobs WHERE user_id = ? AND state IN (${OZET_STATES.map(() => "?").join(", ")}) GROUP BY state`,
+    `SELECT state, count(*) AS n FROM (SELECT state FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT ${LIST_LIMIT}) WHERE state IN (${OZET_STATES.map(() => "?").join(", ")}) GROUP BY state`,
   ).bind(c.user.id, ...OZET_STATES).all();
   const ozet = Object.fromEntries(OZET_STATES.map(s => [s, 0]));
   for (const r of results || []) if (r.state in ozet) ozet[r.state] = Number(r.n) || 0;

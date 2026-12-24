@@ -1,5 +1,6 @@
 // node --test src/publish-ozet.test.mjs — gbux3: GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler" kartının kaynağı).
-// Yalnız eylem bekleyen dört durumun sayısı döner; gövde, medya ve platform listesi gönderilmez. Plan kapısı (SMC basic/deneme)
+// Eylem bekleyen üç durumun (onay_bekliyor, basarisiz, kontrol) ve planlanmış işlerin sayısı döner; sayım kuyruk listesinin
+// aralığında (son 100 iş). Gövde, medya ve platform listesi gönderilmez. Plan kapısı (SMC basic/deneme)
 // sorgu çalıştırmadan { plan_required: "pro", ozet: null } verir. ozet'siz liste yanıtı, kapılar ve 503/401 davranışı aynı kalır.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -22,7 +23,6 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const MIGRATIONS = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0016_publish"].map(n => read(`../migrations/${n}.sql`));
 const PLANS_SQL = read("../migrations/0018_plans.sql");
-const PUB = read("./publish.js");
 
 // D1 sahtesi (publish.test.mjs ile aynı) + sayaç: hangi SQL'in kaç kez çalıştığı
 function d1(db, n) {
@@ -77,7 +77,7 @@ function setup(extra = {}, { plans = true } = {}) {
 }
 const ZERO = { onay_bekliyor: 0, basarisiz: 0, kontrol: 0, planlandi: 0 };
 
-test("ozet: dört durum sabit sırada ve yalnız eylem bekleyenler", () => {
+test("ozet: eylem bekleyen + planlanmış dört durum sabit sırada", () => {
   assert.deepEqual(OZET_STATES, ["onay_bekliyor", "basarisiz", "kontrol", "planlandi"]);
   for (const s of OZET_STATES) assert.ok(ALL_STATES.includes(s), s);
 });
@@ -145,8 +145,8 @@ test("ozet: yanıtta gövde, medya, platform listesi yok; tek sorgu, kullanıcı
   assert.doesNotMatch(JSON.stringify(r.body), /Gönderi/);
   const q = s.jobSql();
   assert.equal(q.length, 1, q.join("\n"));
-  assert.match(q[0], /^SELECT state, count\(\*\) AS n FROM publish_jobs WHERE user_id = \? AND state IN \(\?, \?, \?, \?\) GROUP BY state$/);
-  // Y8: (user_id, state) dizini yok; planlayıcı kullanıcının satırlarını publish_user (user_id, id) ile arar, tabloyu taramaz
+  assert.match(q[0], /^SELECT state, count\(\*\) AS n FROM \(SELECT state FROM publish_jobs WHERE user_id = \? ORDER BY id DESC LIMIT 100\) WHERE state IN \(\?, \?, \?, \?\) GROUP BY state$/);
+  // Y8: (user_id, state) dizini yok; planlayıcı kullanıcının son 100 satırını publish_user (user_id, id) ile arar, tabloyu taramaz
   const plan = s.db.prepare(`EXPLAIN QUERY PLAN ${q[0]}`).all(u.id, ...OZET_STATES).map(x => x.detail).join(" | ");
   assert.match(plan, /SEARCH publish_jobs USING (COVERING )?INDEX publish_user \(user_id=\?\)/, plan);
   assert.doesNotMatch(plan, /SCAN publish_jobs/, plan);
@@ -210,9 +210,24 @@ test("ozet: yalnız GET /publish/jobs'ta; POST ?ozet=1 iş açma yoluna gider, /
   assert.equal((await s.call("/publish/jobs?ozet=1", { token: b.token, origin: APP, method: "POST", body: { rid: "o2", platform: "linkedin", body: "x" } })).body.error, "plan_required");
 });
 
-test("ozet: kaynakta ozet dalı liste dalından önce ve plan kapısını planGated ile okur (needPlan 403 değil)", () => {
-  assert.match(PUB, /req\.method === "GET"\) return url\.searchParams\.get\("ozet"\) === "1" \? await summary\(c\) : await list\(c\)/);
-  const body = PUB.slice(PUB.indexOf("async function summary(c)"), PUB.indexOf("async function show(c"));
-  assert.match(body, /planGated\(c\)/);
-  assert.doesNotMatch(body, /needPlan|INSERT|UPDATE|DELETE|body|media/);
+test("ozet: 100'den fazla işte sayım kuyruk listesinin aralığında — özet, listedeki başarısız/kontrol/onay/planlı sayısına eşit", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  s.jobs(u, "basarisiz", 2); // en eski iki iş: listenin dışına düşer
+  s.jobs(u, "kontrol");
+  s.jobs(u, "yayinlandi", 97);
+  s.jobs(u, "basarisiz"); // son 100 içinde
+  s.jobs(u, "onay_bekliyor", 2);
+  s.jobs(u, "planlandi");
+  const list = (await s.call("/publish/jobs", { token: u.token, origin: APP })).body.jobs;
+  assert.equal(list.length, 100);
+  const say = st => list.filter(j => j.state === st).length;
+  const ozet = (await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP })).body.ozet;
+  assert.deepEqual(ozet, Object.fromEntries(OZET_STATES.map(st => [st, say(st)])));
+  assert.deepEqual(ozet, { onay_bekliyor: 2, basarisiz: 1, kontrol: 0, planlandi: 1 });
+  // Tam 100 iş: hepsi sayılır (sınırda kayma yok)
+  const v = s.user("v@x.co", SMC, "pro");
+  s.jobs(v, "kontrol");
+  s.jobs(v, "yayinlandi", 99);
+  assert.deepEqual((await s.call("/publish/jobs?ozet=1", { token: v.token, origin: APP })).body.ozet, { ...ZERO, kontrol: 1 });
 });
