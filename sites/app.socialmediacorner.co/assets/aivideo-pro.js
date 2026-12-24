@@ -12,6 +12,7 @@
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
    - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
    - vpux27: niyetIpucu(istem) yerel niyet süzgeci (TR/EN anahtar kelime tablosu, ağsız); Pro formu biçim önerisi ve AI Video yönlendirmesi için kullanır.
+   - vpux29: gorulmeyen(sureler) temas örneklemesinin dışında kalan sahne sayısı (Y5 ara çözüm; arayüz "Kalite kontrolünden geçti" etiketini buna göre yazar).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -147,6 +148,15 @@
     }
     return out;
   }
+  /* vpux29 (Y5 ara çözüm): gorulmeyen(sureler, n = 12) → temas sayfasının n anının hiçbirine düşmeyen sahne sayısı (zamanlar ile aynı
+     örnekleme; süre kuralı sahnelerDenetle ile aynı: geçersiz ya da 120 sn'yi aşan süre 4 sn sayılır). Eleştirmen o sahneleri görmedi:
+     arayüz sıfırdan büyükse "Kalite kontrolünden geçti" yazmaz. Örnekleme ve sunucuya giden ölçüm değişmez. Boş liste → 0. */
+  function gorulmeyen(sureler, n) {
+    if (!Array.isArray(sureler) || !sureler.length) return 0;
+    const L = sureler.map(s => (sayi(s) && s > 0 && s <= 120 ? s : 4));
+    const gor = new Set(zamanlar(L, n).map(z => z.sahne));
+    return L.length - gor.size;
+  }
   /* hucre(k) → temas sayfasında k. karenin yeri (satır satır, soldan sağa) */
   function hucre(k) {
     return { x: (k % SAYFA.sutun) * SAYFA.kw, y: Math.floor(k / SAYFA.sutun) * SAYFA.kh, w: SAYFA.kw, h: SAYFA.kh };
@@ -257,5 +267,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, NIYET, niyetIpucu, sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, niyetIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });

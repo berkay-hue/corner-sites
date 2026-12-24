@@ -104,10 +104,17 @@
   VJ p1 (yeni: Projeler ekranı, arayüzden önce yüklenir).
   vpux214 inceleme (p51→p52): V p21→p22 (tekrar/revize hatası kaynak_is taşır; yalnız not_found silinmiş), VA p41→p42 (silinmiş kaynak
   tekrar/Geliştir'de yumuşak bilgi), VC p34→p35 (Sürüm rozeti hizası, eski sürüm ekranında video adı başlık), VJ p1→p2 (Projeler'den
-  çıkınca geç yanıt formu ezmez, hata tek duyuru + duruma göre metin, eski sürümde tek dönüş + "Pro video başlat", EN tekil). */
+  çıkınca geç yanıt formu ezmez, hata tek duyuru + duruma göre metin, eski sürümde tek dönüş + "Pro video başlat", EN tekil).
+  vpux29 (p52→p53): VA p42→p43 (sonuç düzeni: "Yeni Pro video" başlıkta, Diğer ▾ menüsü — kapak görseli, aynı istemle başka biçim, Projeler,
+  iş numarası; ≤860'ta Oynat önizlemede; Ayrıntılar sağ sütunda st-acilir + özet, kısaltılmış iş no + Kopyala, sahne kareleri; görülmeyen
+  sahne varsa "Kalite kontrolünden geçti" yazılmaz), VC p35→p36 (sonuç düzeni stilleri), VK p6→p7 (gorulmeyen: temas örneklemesi dışında
+  kalan sahne sayısı; yönetim sayfası aynı ?v).
+  vpux29 inceleme (p53→p54): VA p43→p44 (aynı istemle başka biçimde Otomatik de seçilemez, varsayılan ilk somut biçim; Diğer paneli yeri
+  ölçülerek yukarı/aşağı; İstem 3 satır + Tamamını göster; oynarken Oynat köşede, tuvale tık; kopyalanamazsa kalıcı toast; kapak toast'ta,
+  önizleme yoksa pasif + gerekçe, bekleme süre yarışında), VC p36→p37 (bu düzenin stilleri), VK p7→p8 (ölçümde ara sürüm çağrılmış olabilir). */
 (function (w, d) {
   'use strict';
-  var V = 'p22', VC = 'p35', VA = 'p42', VK = 'p6', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p22', VC = 'p37', VA = 'p44', VK = 'p8', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

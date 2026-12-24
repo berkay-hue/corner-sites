@@ -170,7 +170,7 @@
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
-      aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
+      aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
       gbBaslik: 'Bu video nasıl?', gbYildiz: 'Video puanı', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
       gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı notlar',
@@ -188,6 +188,13 @@
       ilerlemeAd: 'Video indirmeye hazırlanıyor', indirBasladi: 'İndirme başladı. Başlamadıysa İndir’e yeniden bas.',
       disaYok: 'Bu tarayıcı videoyu dışa aktaramıyor. Chrome ya da Edge ile dene.', disaHata: 'Video hazırlanamadı. İndir’e yeniden basıp tekrar dene.', disaHataPay: 'Video hazırlanamadı. Paylaş veya planla’ya yeniden basıp tekrar dene.',
       yayinYok: 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.', yeni: 'Yeni Pro video',
+      diger: 'Diğer', digerAd: 'Diğer işlemler', kapakIndir: 'Kapak görselini indir', kapakIndi: 'Kapak görseli indirildi.',
+      kapakYok: 'Kapak görseli hazırlanamadı. Biraz sonra yeniden dene.', kapakOnizYok: 'Önizleme açılmadığı için kapak hazırlanamadı.', baskaBicim: 'Aynı istemle başka biçim',
+      baskaBicimForm: 'İstemin yerinde; listeden başka bir biçim seç.', oncekiBicim: 'Bu videonun biçimi; başka bir biçim seç.',
+      otoPasif: 'Otomatik aynı biçimi yeniden seçebilir; biçimi sen seç.', istemTam: 'Tamamını göster', istemAz: 'Daha az göster',
+      isKopyala: 'İş numarasını kopyala', kopyala: 'Kopyala', kopyalandi: 'İş numarası kopyalandı.', kopyalanmadi: 'Kopyalanamadı. İş numaran: {id}',
+      ayKalite: 'Kalite {p}', ayTur: '{n} tur', ayTur1: '1 tur', aySahne: '{n} sahne', aySahne1: '1 sahne',
+      kareler: 'Sahne kareleri', kareAd: 'Sahne {i}', kareYok: 'Sahne kareleri çizilemedi; önizleme açılmadı.',
       kapatildi: 'Önceki video Projeler’e kaydedildi.', geriAl: 'Geri al', projeler: 'Projeler', sonVideon: 'Son videon',
       silinmis: 'Bu video artık yok; başka bir cihazda silinmiş olabilir.', acilisYukleniyor: 'Kaldığın yer yükleniyor…', yenidenBaslat: 'Yeniden başlat', yenidenNot: 'Yeniden başlatmak günlük Pro sayından düşer.',
       onizlemeAd: 'Pro video önizlemesi', onizlemeHata: 'Önizleme açılamadı. Sayfayı yenileyip tekrar dene.',
@@ -263,7 +270,7 @@
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
-      aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
+      aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes finished with a backup drawing', aIstem: 'Prompt',
       aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',
       gbBaslik: 'How is this video?', gbYildiz: 'Video rating', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
       gbNotYer: 'What did you like, and what should change?', gbCip: 'Quick notes',
@@ -281,6 +288,13 @@
       ilerlemeAd: 'Preparing the video for download', indirBasladi: 'Download started. If it did not, press Download again.',
       disaYok: 'This browser cannot export the video. Try Chrome or Edge.', disaHata: 'The video could not be prepared. Press Download to try again.', disaHataPay: 'The video could not be prepared. Press Share or schedule to try again.',
       yayinYok: 'The sharing component did not load; download the video and share it manually.', yeni: 'New Pro video',
+      diger: 'More', digerAd: 'More actions', kapakIndir: 'Download cover image', kapakIndi: 'Cover image downloaded.',
+      kapakYok: 'The cover image could not be prepared. Try again in a moment.', kapakOnizYok: 'The cover image could not be prepared because the preview did not open.', baskaBicim: 'Same prompt, another format',
+      baskaBicimForm: 'Your prompt is kept; pick another format from the list.', oncekiBicim: 'This video’s format; pick another one.',
+      otoPasif: 'Automatic might pick the same format again; choose one yourself.', istemTam: 'Show all', istemAz: 'Show less',
+      isKopyala: 'Copy job ID', kopyala: 'Copy', kopyalandi: 'Job ID copied.', kopyalanmadi: 'Couldn’t copy. Your job ID: {id}',
+      ayKalite: 'Quality {p}', ayTur: '{n} rounds', ayTur1: '1 round', aySahne: '{n} scenes', aySahne1: '1 scene',
+      kareler: 'Scene frames', kareAd: 'Scene {i}', kareYok: 'The scene frames could not be drawn; the preview did not open.',
       kapatildi: 'Previous video saved to Projects.', geriAl: 'Undo', projeler: 'Projects', sonVideon: 'Your last video',
       silinmis: 'This video no longer exists; it may have been deleted on another device.', acilisYukleniyor: 'Loading where you left off…', yenidenBaslat: 'Start again', yenidenNot: 'Starting again counts toward your daily Pro limit.',
       onizlemeAd: 'Pro video preview', onizlemeHata: 'The preview could not open. Reload the page and try again.',
@@ -382,6 +396,7 @@
     return { metin: x.replace(/[\s,;:–-]+$/, ''), kisaldi: true, max: m };
   }
   const ONIZ = { w: 360, h: 640 };
+  const KARE = Object.freeze({ w: 144, h: 256 });   // vpux29 (G17): Ayrıntılar'daki sahne karesi (CSS 4,5rem; 2× keskin)
   /* vpux21 (GX1.5): dışa aktarım ölçüsü AI Video'nun kuralıyla (SmcAvDisa.varsayilanKalite: iOS'ta her zaman 720p); Pro ayrıca düşük
      bellekte film kısa olsa da 720p (1080 kodlama + 1080 kapak tuvali birlikte belleği zorlar; plan: "iOS ve düşük bellekte 720").
      Yardımcı yoksa bugünkü 720p (güvenli taraf). Kapak 1080×1920 JPEG, 0.6. saniyedeki kare (giriş animasyonu oturmuş). */
@@ -400,12 +415,33 @@
      "-viral-pro.<uzantı>"; başlık boşsa "viral-pro.<uzantı>" (bugünkü ad). */
   const TR_HARF = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' };
   const AD_MAX = 40;
-  function dosyaAdi(baslik, uzanti) {
+  function dosyaAdi(baslik, uzanti, ek) {
     let s = String(baslik == null ? '' : baslik).replace(/İ/g, 'i').replace(/I/g, 'i').toLocaleLowerCase('en-US');
     s = s.replace(/[çğıöşüâîû]/g, h => TR_HARF[h]).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
     s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, AD_MAX).replace(/-+$/g, '');
     const u = String(uzanti || '').replace(/[^a-z0-9]/gi, '').slice(0, 5).toLocaleLowerCase('en-US') || 'mp4';
-    return (s ? s + '-' : '') + 'viral-pro.' + u;
+    const e = String(ek || '').replace(/[^a-z0-9-]/g, '').slice(0, 12);   // vpux29: kapak görseli "-viral-pro-kapak.jpg"
+    return (s ? s + '-' : '') + 'viral-pro' + (e ? '-' + e : '') + '.' + u;
+  }
+  /* vpux29 (U5.2): Ayrıntılar özetinin sağ yazısı "Kalite 8,4 · 2 tur · 4 sahne" — yalnız verisi olan parçalar (dizi; ayraç DOM'da, ekran
+     okuyucuya okunmaz). Sayı TR'de ondalık virgülle, en çok bir hane (sayiYaz). kisaIs: Ayrıntılar'daki İş no satırı ilk 8 hane + "…" */
+  const sayiYaz = (x, en) => Number(x).toLocaleString(en ? 'en-US' : 'tr-TR', { maximumFractionDigits: 1 });
+  function ayrintiOzet(r, n, M, en) {
+    const x = [], t = r && r.tur_max > 0 && r.tur > 0 ? Math.min(r.tur, r.tur_max) : 0;
+    if (r && typeof r.puan === 'number' && Number.isFinite(r.puan)) x.push(M.ayKalite.replace('{p}', sayiYaz(r.puan, en)));
+    if (t) x.push(t === 1 ? M.ayTur1 : M.ayTur.replace('{n}', t));
+    if (n > 0) x.push(n === 1 ? M.aySahne1 : M.aySahne.replace('{n}', n));
+    return x;
+  }
+  const kisaIs = id => (typeof id === 'string' && id.length > 12 ? id.slice(0, 8) + '…' : typeof id === 'string' ? id : '');
+  /* vpux29 inceleme 2: Diğer paneli yönü. o = { ust, alt (tetikleyicinin üst/alt kenarı), ph (panel boyu), vh (görünür yükseklik), altPay
+     (yapışık satırın alt ofseti), ustPay (sabit üst çubuğun altı) } → aşağıda sığmıyor ve yukarıda daha çok yer varsa 'yukari', yoksa ''.
+     Ölçü yoksa (ph ya da vh 0) varsayılan aşağı. Aralık kitteki --ck-s4 (4 px) + 8 px pay */
+  function menuYonu(o) {
+    const x = o || {}, ph = Number(x.ph) || 0, vh = Number(x.vh) || 0;
+    if (!ph || !vh) return '';
+    const asagi = vh - (Number(x.altPay) || 0) - (Number(x.alt) || 0) - 12, yukari = (Number(x.ust) || 0) - (Number(x.ustPay) || 0) - 12;
+    return ph > asagi && yukari > asagi ? 'yukari' : '';
   }
   /* vpux21 (G1/G2/GX2.1/GX2.2): SmcYayin.ac'a giden metin ve beyan. Açıklama yönetmenin proje.aciklama + etiketler alanından
      (SmcAvDisa.yayinMetni: sınır + "AI ile üretildi" payı + etiket kırpma orada); açıklama boşsa başlık gövde olur. Yardımcı yoksa
@@ -536,6 +572,7 @@
        AX1 C03-8: bildiri = { tur: 'uyari'|'bilgi', baslik, metin, kilit } → birincil düğmenin üstünde durum() kutusu (eski .not yok);
        kilit (son hata pro_gunluk): başlat aria-disabled + gerekçe aria-describedby (AI Video hakNot kalıbı); tavan sonrası etkin. */
     /* vpux23: ops = { bicim, odakBicim }: "Biçimi değiştir" dönüşünde ops.bicim seçili gelir (vpux26: Otomatik), biçim satırı açık, odak seçili kartta.
+       vpux29: ops.pasifBicim: o biçimin ve Otomatik'in kartı aria-disabled ("Aynı istemle başka biçim"; varsayılan ilk somut biçim).
        vpux24: ops.odakIstem: ret/geçersiz istem dönüşünde odak istem alanında, imleç metnin sonunda */
     function form(bildiri, ops) {
       temizle();
@@ -604,7 +641,7 @@
       const doldur = b => {
         ta.value = ornek(b); say(); cipGoster();
         ah.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
-        const hedef = bicimVar && bicimler.indexOf(b) >= 0 && betaMi(b, B, P) ? b : cipSecti && bSec === cipSecti ? OTO : '';
+        const hedef = bicimVar && bicimler.indexOf(b) >= 0 && betaMi(b, B, P) && secilebilir(b) ? b : cipSecti && bSec === cipSecti && secilebilir(OTO) ? OTO : '';
         if (hedef && hedef !== bSec) {
           radyolar.forEach(i => { i.checked = i.value === hedef; });
           cipSecti = hedef === OTO ? '' : hedef;
@@ -654,8 +691,14 @@
          B1.7: son biçim/süre sonIstem gibi bellekte; Yeni Pro video sıfırlar; listede yoksa Otomatik. */
       const bicimler = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
       const bicimVar = bicimler.length > 1;
+      /* vpux29 (N4.2) + inceleme 1: "Aynı istemle başka biçim" dönüşünde önceki biçim VE Otomatik seçilemez (sunucu 'oto'da biçimleri sabit
+         sırayla dener; aynı istem büyük ihtimalle yine önceki biçime düşer ve günlük Pro hakkı gider). Varsayılan ilk seçilebilir somut biçim
+         (önce hazır biçimler, sonra deneme aşamasındakiler: kartların sırası); başlat yalnız başka bir somut biçimle gider. */
+      const pasifB = bicimVar && ops && typeof ops.pasifBicim === 'string' ? ops.pasifBicim : '';
+      const secilebilir = b => !pasifB || (b !== pasifB && b !== OTO);
       const iste = ops && typeof ops.bicim === 'string' ? ops.bicim : sonBicim;
-      const varsay = bicimVar ? baslangicBicim(iste, bicimler) : OTO;
+      const ilkSomut = () => bicimler.filter(b => !betaMi(b, B, P)).concat(bicimler.filter(b => betaMi(b, B, P))).find(secilebilir) || OTO;
+      const varsay = !bicimVar ? OTO : pasifB ? ilkSomut() : baslangicBicim(iste, bicimler);
       const bAd = bicimAdi;
       const sureler = (Array.isArray(B.sure_sn) ? B.sure_sn : []).filter(n => Number.isInteger(n) && n > 0);
       const sureYaz = l => (l.length ? (l.length === 1 ? f(M.ozetSure, { n: l[0] }) : f(M.sureAralik, { a: l[0], b: l[l.length - 1] })) : '');
@@ -677,7 +720,14 @@
         i.type = 'radio'; i.name = ad; i.value = b; i.id = kimlik('b'); i.checked = b === varsay;
         ka.id = kimlik('ka'); ky.id = kimlik('ky'); ks.id = kimlik('ks');
         i.setAttribute('aria-labelledby', ka.id); i.setAttribute('aria-describedby', ky.id + (ks.textContent ? ' ' + ks.id : ''));
-        i.addEventListener('change', () => { if (i.checked) { cipSecti = ''; bicimSecildi(b); } });
+        /* vpux29 (N4.2): "Aynı istemle başka biçim" dönüşünde önceki videonun biçimi ve Otomatik seçilemez — süre seçeneklerindeki gibi
+           aria-disabled (odaklanır, gerekçe yardım satırında okunur; kit tıkı yakalamada durdurur, bu dinleyici yedek) */
+        const pasif = !secilebilir(b);
+        if (pasif) {
+          i.setAttribute('aria-disabled', 'true'); ky.textContent = b === OTO ? M.otoPasif : M.oncekiBicim; k.setAttribute('data-pasif', '');
+          i.addEventListener('click', e => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); });
+        }
+        i.addEventListener('change', () => { if (i.checked && !pasif) { cipSecti = ''; bicimSecildi(b); } });
         k.appendChild(i); k.appendChild(ka); k.appendChild(ky); if (ks.textContent) k.appendChild(ks);
         kap.appendChild(k); radyolar.push(i);
       };
@@ -705,6 +755,7 @@
          formun sonunda yapışkan eylem çubuğunun altında ya da ekran dışında kalıyordu. Öteki bildiriler yerinde (birincil düğmenin üstü). */
       const bkUst = !kilitUst && !!(bildiri && ops && ops.odakBicim && bicimVar);
       if (bkUst) bildiriKur();
+      if (bkUst && pasifB && bkAcik) bs.setAttribute('aria-describedby', bkAcik);   // inceleme 7: "başka biçim seç" grupla birlikte okunur (odak kartta)
       if (bicimVar) { bd.open = !!(ops && ops.odakBicim); fm.appendChild(bd); fm.appendChild(by); }
 
       /* vpux26 (U2.3/B1.2 istemci yarısı): "Süre · 30 sn ›" aynı satır deseni. Seçili biçimin izinli süreleri (SmcAvPro.bicimBilgi(b).sure,
@@ -779,7 +830,7 @@
         let ip = null;
         try { ip = typeof P.niyetIpucu === 'function' ? P.niyetIpucu(ta.value) : null; } catch (e) { ip = null; }
         if (!ta.value.trim()) disiKapali = false;
-        const b = ip && ip.bicim && bicimVar && bicimler.indexOf(ip.bicim) >= 0 ? ip.bicim : '';
+        const b = ip && ip.bicim && bicimVar && bicimler.indexOf(ip.bicim) >= 0 && ip.bicim !== pasifB ? ip.bicim : '';   // vpux29: önceki biçim önerilmez
         let tur = '';
         otoOneri = '';
         if (b && bSec === OTO && !betaMi(b, B, P)) otoOneri = f(M.niyetOneri, { b: bAd(b), n: M['n_' + b] });
@@ -1272,7 +1323,8 @@
     /* ---- son (D01–D03): sabit sonuç kartı (section; açılır panel yok). AX5 D01-2: tam genişlikte ad (h3), altında tek meta
        satırı: nötr durum rozeti (ck-rozet) · süre · kalite notu; h2 ekran okuyucuda (durumu rozet söyler). D01-3: taslakta tek
        cümlelik ck-uyari + "Notunla geliştir" (birincil değil) yanında; neden Ayrıntılar'da. Önizleme | İndir (tek data-birincil)
-       + değerli ilerleme çubuğu + geri bildirim. Puan, eşik, tur ve basit düzen sahneleri yalnız "Ayrıntılar"da ---- */
+       + değerli ilerleme çubuğu + geri bildirim. Puan, eşik, tur ve yedek çizim sahneleri yalnız "Ayrıntılar"da. vpux29: "Yeni Pro video"
+       başlığın sağında, seyrek eylemler "Diğer ▾" menüsünde, Ayrıntılar sağ sütunda (st-acilir, özetli), Oynat önizlemenin ortasında ---- */
     const NEDEN = { tavan: 'taslakTavan', tur: 'taslakTur', esik: 'taslakEsik', denetim: 'taslakDenetim' };
     const CIPLER = ['cipTempo', 'cipKisa', 'cipRenk', 'cipKanca'];
     const NOT_MAX = 500, NOT_MIN = 3;   // sunucu REVIZE_NOT_MAX / REVIZE_NOT_MIN (aivideo-pro.js)
@@ -1282,7 +1334,11 @@
     const indirilen = new WeakSet();   // AX1: indirilmiş sonuçlar (vpux214: Yeni Pro video artık hiç sormaz; küme indirme durumunu tutar)
     function nedenMetni(r) {
       if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || '';   // eski sunucu: neden yok (kutu cümlesi yeter)
-      return typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik ? M.hazirNeden : '';
+      if (!(typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik)) return '';
+      /* vpux29 (Y5 ara çözüm, §2-5): temas sayfasının 12 anına düşmeyen sahne varsa eleştirmen onu görmedi; "Kalite kontrolünden geçti"
+         yazılmaz (SmcAvPro.gorulmeyen; sunucuya giden ölçüm değişmez). Yardımcı yoksa (eski çekirdek) iddia edilmez */
+      const L = Array.isArray(r.sahneler) ? r.sahneler : [];
+      return typeof P.gorulmeyen === 'function' && P.gorulmeyen(L.map(s => (s ? s.sure : 0))) === 0 ? M.hazirNeden : '';
     }
     /* vpux23 (Y4/B2.1): denetimden geçmemiş plan hiçbir zaman önizlenmez, indirilmez, paylaşılmaz. Video kartı yerine uyarı tonunda
        durum kutusu: başlık + ilk 2 ihlal (insan dili) + hak bitti satırı (yalnız hak yoksa) + eylemler + "Kod: VP-DNT". Odak kutu başlığında
@@ -1344,7 +1400,11 @@
       const oto = typeof r.girdi_bicim === 'string' && r.girdi_bicim ? r.girdi_bicim === 'oto' : kosuOto && !kosuDevam;
       if (mb) mt.appendChild(el('span', 'avp-sonuc-bicim', oto ? f(M.metaOto, { b: bicimAdi(mb) }) : bicimAdi(mb)));
       if (!taslak && neden) mt.appendChild(el('span', 'avp-sonuc-neden', neden));
-      ub.appendChild(sa); ub.appendChild(mt); kutu.appendChild(ub);
+      ub.appendChild(sa); ub.appendChild(mt);
+      /* vpux29 (U5.3): "Yeni Pro video" kart başlığının sağında (btn-cizgi btn-kucuk; amber yalnız İndir), vpux214'ten beri onaysız (toast +
+         Geri al). ≤560'ta başlıkta gizlenir, Diğer menüsünün ilk öğesi olur (CSS kırılımı; kit yalnız görünür öğeye odaklanır) */
+      ub.appendChild(dugme(M.yeni, 'btn-cizgi btn-kucuk avp-sonuc-yeni', () => yeniVideo(r)));
+      kutu.appendChild(ub);
       let gb = null;
       if (taslak) {
         const ey = r.is_id ? [{ x: M.gelistir, sinif: 'btn-cizgi', fn: () => { if (gb) gb.ac(true); } }] : [];
@@ -1357,8 +1417,14 @@
       const ob = el('div', 'av-onizleme avp-onizleme'), cv = el('canvas', 'av-tuval avp-tuval');
       cv.width = ONIZ.w; cv.height = ONIZ.h;
       cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.onizlemeAd);
-      ob.appendChild(cv); izg.appendChild(ob);
-      /* AX9: İndir (tek birincil) + "Paylaş veya planla" (ikincil, indirmesiz yol) + hazırlanırken İptal + Oynat. Süreç alanı
+      /* vpux29 (GX1.2): Oynat önizlemenin ortasında 56 px yuvarlak düğme (ad aria-label Oynat/Durdur; şekil CSS'te, renk değil biçim). Plan
+         1280'de satırda Oynat + yanında Diğer diyordu; ölçüm: geniş ekranda sağ sütun ~245 px, "Paylaş veya planla · Oynat · Diğer" sığmıyor,
+         Diğer üçüncü satıra iniyordu. Her genişlikte aynı yer: satırda İndir · Paylaş veya planla · Diğer */
+      const oyU = dugme('', 'btn-cizgi avp-oynat-ust', () => { if (oniz) oniz.oynat(oynatYaz); }), oyI = el('span', 'avp-oynat-ikon');
+      oyI.setAttribute('aria-hidden', 'true'); oyU.appendChild(oyI); oyU.setAttribute('aria-label', M.oynat);
+      cv.addEventListener('click', () => { if (oniz && !oyU.hidden) oniz.oynat(oynatYaz); });   // inceleme 4: tuvale tık da oynat/durdur (düğme klavye yolu)
+      ob.appendChild(cv); ob.appendChild(oyU); izg.appendChild(ob);
+      /* AX9: İndir (tek birincil) + "Paylaş veya planla" (ikincil, indirmesiz yol) + hazırlanırken İptal + (vpux29) Diğer ▾. Süreç alanı
          ("%n" yalnız görsel, değerli çubuk, "sekmeyi açık tut" bilgi kutusu) satırın hemen altında, yalnız hazırlanırken görünür */
       const ey = el('div', 'av-eylem avp-sonuc-arac');
       const durumP = el('p', 'av-yazi avp-disa'), yayin = el('div', 'avp-yayin av-yy-kart'), ilr = el('progress', 'ck-ilerleme avp-disa-ilerleme');
@@ -1371,9 +1437,21 @@
       const pay = dugme(M.paylas, 'btn-cizgi avp-paylas', () => disaAktar(r, pay, dis, true));
       const ipB = dugme(M.disaIptal, 'btn-cizgi avp-disa-iptal', () => { if (dis.ip) iptalEt(dis.ip); });
       ipB.hidden = true;
-      const oy = dugme(M.oynat, 'btn-cizgi', () => { if (oniz) oniz.oynat(oy); });
+      const oynatYaz = x => {
+        oyU.setAttribute('aria-label', x ? M.durdur : M.oynat);
+        if (x) oyU.setAttribute('data-oynuyor', ''); else oyU.removeAttribute('data-oynuyor');
+      };
+      /* vpux29 (GX1.2): seyrek eylemler Diğer menüsünde. "Aynı istemle başka biçim" (N4.2) yalnız istemi bu oturumda bilinen işte (Projeler'den
+         ya da açılışta gelen işin istemi tarayıcıda yok) ve birden çok biçim varken; "Projeler" yalnız Projeler'den açılmamış sonuçta (orada
+         üstte "‹ Projeler" var); kapak yalnız sahne çizicisi yüklüyse */
+      const bicimSay = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0).length;
+      const dl_ = [{ x: M.yeni, sinif: 'avp-diger-yeni-oge', li: 'avp-diger-yeni', fn: () => yeniVideo(r) }];
+      if (w.SmcAvSahne && typeof w.SmcAvSahne.olustur === 'function') dl_.push({ x: M.kapakIndir, sinif: 'avp-diger-kapak', fn: b => kapakIndir(r, dis, b), not: M.kapakOnizYok });
+      if (!disIs.has(r) && sonIstem.trim() && mb && bicimSay > 1) dl_.push({ x: M.baskaBicim, sinif: 'avp-diger-bicim', fn: () => yeniVideo(r, { istem: sonIstem, pasif: mb }) });
+      if (PJ && !projeIs.has(r)) dl_.push({ x: M.projeler, sinif: 'avp-diger-projeler', fn: () => PJ.goster() });
+      if (typeof r.is_id === 'string' && r.is_id) dl_.push({ x: M.isKopyala, sinif: 'avp-diger-kopya', fn: b => isKopyala(r.is_id, b) });
       Object.assign(dis, { ind, pay, ipB });
-      ey.appendChild(ind); ey.appendChild(pay); ey.appendChild(ipB); ey.appendChild(oy); sag.appendChild(ey);
+      ey.appendChild(ind); ey.appendChild(pay); ey.appendChild(ipB); ey.appendChild(digerMenu(dl_)); sag.appendChild(ey);
       ilr.max = 100; ilr.value = 0;
       ilr.setAttribute('aria-label', M.ilerlemeAd);
       yz.setAttribute('aria-hidden', 'true');   // çubuk zaten değerli (ekran okuyucu yüzdeyi oradan okur)
@@ -1384,39 +1462,186 @@
       durumP.setAttribute('role', 'status');
       sag.appendChild(durumP);
       if (r.is_id) { gb = geriBildirim(r); sag.appendChild(gb.kok); }
-      izg.appendChild(sag); kutu.appendChild(izg);
-      /* vpux21 (U7.1): paylaşım kartı sağ sütunun ~245 px'ine sıkışmaz; önizleme + sağ sütun satırının altında, kartın tam
-         genişliğinde (Ayrıntılar'dan önce). AI Video'nun kart görünümü (aivideo.css .av-yy-kart: çerçeve, 6rem kapak küçük resmi, 16 px
-         alanlar); boşken görünmez (.av-yy-kart:empty). Amber yalnız İndir: kartın gönder düğmesi burada çizgili (aivideo-pro.css) */
-      kutu.appendChild(yayin);
 
-      const yedekler = L.map((s, i) => (s && s.yedek ? i + 1 : 0)).filter(Boolean);
-      const ay = el('details', 'avp-ayrinti'), dl = el('dl', 'avp-ayrinti-liste');
-      ay.appendChild(el('summary', null, M.ayrinti));
+      /* vpux29 (U5.1/U5.2): Ayrıntılar sağ sütunda yıldızların altında (≤860'ta aynı sıra, tek sütun); AI Video deseni details.st-acilir —
+         sağda özet "Kalite 8,4 · 2 tur · 4 sahne" (verisi olan parçalar), kapalıyken ›, açıkken ⌄. Geniş ekranda (≥861) açık başlar: sağ
+         sütun önizlemenin boyunda boş kalmaz, ayrıntı ve sahne kareleri göz hizasında; dar ekranda kapalı. GX1.6: İş no kısaltılmış +
+         "Kopyala" (btn-metin, toast); yedek çizim satırı sayı. G17: "Sahne kareleri" açılınca bir kez, önizleme hostundan (ağ yok) */
+      const yedekSay = L.filter(s => s && s.yedek).length;
+      const ay = el('details', 'st-acilir avp-ayrinti'), asm = el('summary'), aoz = el('span', 'st-ozet');
+      asm.appendChild(el('span', 'avp-ayrinti-ad', M.ayrinti));
+      ayrintiOzet(r, L.length, M, EN).forEach((x, i) => {
+        if (i) aoz.appendChild(el('span', 'avp-ayrac', ' · ')).setAttribute('aria-hidden', 'true');
+        aoz.appendChild(el('span', null, x));
+      });
+      if (aoz.firstChild) asm.appendChild(aoz);
+      ay.appendChild(asm);
+      const aic = el('div', 'st-acilir-ic'), dl = el('dl', 'avp-ayrinti-liste');
       const satir = (k, v) => { if (v === '' || v == null) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, String(v))); };
       const bc = r.proje && typeof r.proje.bicim === 'string' ? r.proje.bicim : '';
+      const sayiVar = x => typeof x === 'number' && Number.isFinite(x);
       satir(M.aNeden, taslak ? neden : '');   // D01-3: taslak nedeni kutudan buraya
-      satir(M.aPuan, typeof r.puan !== 'number' ? '' : typeof r.esik === 'number' ? f(M.puanDeger, { p: r.puan, e: r.esik }) : r.puan);
+      satir(M.aPuan, !sayiVar(r.puan) ? '' : sayiVar(r.esik) ? f(M.puanDeger, { p: sayiYaz(r.puan, EN), e: sayiYaz(r.esik, EN) }) : sayiYaz(r.puan, EN));
       satir(M.aTur, r.tur_max > 0 && r.tur > 0 ? f(M.turDeger, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }) : '');
       satir(M.aGeriTur, Number(r.geri_tur) > 0 ? f(M.geriTurNot, { n: r.geri_tur }) : '');
-      satir(M.aYedek, yedekler.join(', '));
+      satir(M.aYedek, yedekSay || '');
       satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
       satir(M.aSahne, L.length || '');
       satir(M.aSure, toplam > 0 ? f(M.ozetSure, { n: Math.round(toplam) }) : '');
-      satir(M.aIstem, disIs.has(r) ? '' : sonIstem);
-      satir(M.aIs, typeof r.is_id === 'string' ? r.is_id : '');
-      ay.appendChild(dl); kutu.appendChild(ay);
+      if (typeof r.is_id === 'string' && r.is_id) {
+        const idd = el('dd', 'avp-ayrinti-is'), kp = dugme(M.kopyala, 'btn-metin btn-kucuk avp-is-kopyala', () => isKopyala(r.is_id, null));
+        kp.setAttribute('aria-label', M.isKopyala);
+        idd.appendChild(el('span', 'avp-is-kisa', kisaIs(r.is_id))); idd.appendChild(kp);
+        dl.appendChild(el('dt', null, M.aIs)); dl.appendChild(idd);
+      }
+      /* inceleme 3: İstem listenin sonunda, tam genişlikte, en çok 3 satır (2000 karakterlik istem sağ sütunu önizlemenin iki katına
+         uzatıyordu). Metin kesiliyorsa btn-metin "Tamamını göster" ↔ "Daha az göster" (aria-expanded); ölçüm açılınca ve boyut değişince */
+      let istemOlc = () => {};
+      const ist = disIs.has(r) ? '' : sonIstem;
+      if (ist) {
+        const idd = el('dd', 'avp-ayrinti-istem'), sp = el('span', 'avp-istem-metin', ist), tg = dugme(M.istemTam, 'btn-metin btn-kucuk avp-istem-tam');
+        sp.id = kimlik('ai'); tg.setAttribute('aria-controls', sp.id); tg.setAttribute('aria-expanded', 'false'); tg.hidden = true;
+        tg.addEventListener('click', () => {
+          const ac_ = tg.getAttribute('aria-expanded') !== 'true';
+          tg.setAttribute('aria-expanded', String(ac_)); tg.textContent = ac_ ? M.istemAz : M.istemTam;
+          if (ac_) idd.setAttribute('data-acik', ''); else idd.removeAttribute('data-acik');
+        });
+        istemOlc = () => {
+          if (!ay.open || tg.getAttribute('aria-expanded') === 'true') return;
+          tg.hidden = !(Number(sp.scrollHeight) > Number(sp.clientHeight) + 1);
+        };
+        idd.appendChild(sp); idd.appendChild(tg);
+        dl.appendChild(el('dt', 'avp-ayrinti-istem-ad', M.aIstem)); dl.appendChild(idd);
+        if (typeof w.ResizeObserver === 'function') { try { new w.ResizeObserver(() => istemOlc()).observe(sp); } catch (e) { /* yok */ } }
+      }
+      aic.appendChild(dl);
+      const kb = el('div', 'avp-kareler'), kbb = el('p', 'avp-kareler-baslik', M.kareler), kol = el('ol', 'avp-kare-liste');
+      kbb.id = kimlik('kb'); kol.setAttribute('aria-labelledby', kbb.id);
+      kb.appendChild(kbb); kb.appendChild(kol);
+      if (L.length) aic.appendChild(kb);
+      ay.appendChild(aic);
+      let kareKur = false;
+      const kareler = async () => {
+        if (kareKur || !L.length) return;
+        kareKur = true;
+        const O = oniz, tv = L.map((s, i) => {
+          const li = el('li', 'avp-kare'), c = el('canvas', 'avp-kare-tuval');
+          c.width = KARE.w; c.height = KARE.h; c.setAttribute('role', 'img'); c.setAttribute('aria-label', f(M.kareAd, { i: i + 1 }));
+          li.appendChild(c); kol.appendChild(li); return c;
+        });
+        const hz = O && O.H ? await O.hazir : false;
+        if (oniz !== O) return;   // sonuçtan çıkıldı
+        if (!hz) { kol.textContent = ''; kb.appendChild(el('p', 'ck-yardim avp-kare-yok', M.kareYok)); return; }
+        const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
+        for (let i = 0; i < tv.length && i < O.Z.z.length; i++) {
+          if (oniz !== O) return;
+          const z = O.Z.z[i], ctx = tv[i].getContext('2d');
+          if (ctx) await kareCiz(O.H, O.Z, ctx, KARE.w, KARE.h, z.bas + Math.max(0.1, Number(z.s.sure) || 3) / 2, zemin);   // sahnenin ortası
+        }
+      };
+      ay.addEventListener('toggle', () => { if (ay.open) { kareler(); istemOlc(); } });
+      ay.open = !!(w.matchMedia && w.matchMedia('(min-width: 861px)').matches);
+      sag.appendChild(ay);
+      izg.appendChild(sag); kutu.appendChild(izg);
+      /* vpux21 (U7.1): paylaşım kartı sağ sütunun ~245 px'ine sıkışmaz; önizleme + sağ sütun satırının altında, kartın tam
+         genişliğinde. AI Video'nun kart görünümü (aivideo.css .av-yy-kart: çerçeve, 6rem kapak küçük resmi, 16 px
+         alanlar); boşken görünmez (.av-yy-kart:empty). Amber yalnız İndir: kartın gönder düğmesi burada çizgili (aivideo-pro.css) */
+      kutu.appendChild(yayin);
       govde.appendChild(kutu);
+      if (w.ck && typeof w.ck.baslat === 'function') { try { w.ck.baslat(kutu); } catch (e) { /* kit */ } }   // Diğer menüsü (ck-acilir)
 
-      const alt = el('div', 'av-eylem avp-sonuc-alt');
-      const yv = dugme(M.yeni, 'btn-cizgi', () => yeniVideo(r));
-      alt.appendChild(yv);
-      govde.appendChild(alt);
       oniz = onizleme(r, cv, durumP);
+      /* inceleme 8: önizleme açılmadıysa Oynat gizlenir, kapak öğesi aria-disabled + gerekçe (yeniden denemek işe yaramaz) */
+      const O_ = oniz;
+      Promise.resolve(O_.hazir).then(h => {
+        if (h || oniz !== O_) return;
+        oyU.hidden = true;
+        const ka = dl_.find(a => a.sinif === 'avp-diger-kapak');
+        if (ka && ka.oge) { ka.oge.setAttribute('aria-disabled', 'true'); if (ka.notEl) ka.notEl.hidden = false; }
+      });
+      if (ay.open) { kareler(); istemOlc(); }
       G.odak = sa; odakla();   // h2 görünmüyor: odak kartın başlığında (taslak kutusunun başlığında değil)
       const ozet = taslak ? M.taslakKutu : neden;
       const nokta = x => (/[.!?…]$/.test(x) ? x : x + '.');   // meta satırı noktasız; duyuru cümle olarak biter
       duyur(nokta(bas.textContent) + (ozet ? ' ' + nokta(ozet) : ''));   // taslak kutusu dolu eklendi (canlı bölge duyurmaz): durum buradan bir kez okunur
+    }
+    /* vpux29 (GX1.2): sonuç "Diğer ▾" — kit ck-acilir + data-ck-acilir-liste (salt eylem listesi: klavyeyle açılınca odak ilk görünür öğede,
+       oklar gezer, Esc kapatır ve odağı tetikleyiciye verir). l = [{ x, sinif, li, fn(tetikleyici) }]; öğe kit menü öğesi (SMC .btn değil) */
+    function digerMenu(l) {
+      const k = el('div', 'ck-acilir avp-sonuc-diger'), b = dugme(M.diger, 'btn-cizgi avp-sonuc-diger-ac');
+      const p = el('div', 'ck-acilir__panel'), ul = el('ul', 'ck-acilir__liste');
+      p.id = kimlik('sd'); p.hidden = true;
+      b.setAttribute('data-ck-acilir', ''); b.setAttribute('data-ck-acilir-liste', ''); b.setAttribute('aria-controls', p.id);
+      b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', M.digerAd);
+      l.forEach(a => {
+        const li = el('li', a.li || null), o = el('button', 'ck-acilir__oge ' + a.sinif);
+        o.type = 'button'; o.addEventListener('click', () => a.fn(b));
+        o.appendChild(el('span', 'avp-diger-ad', a.x));
+        /* a.not: pasifken görünen gerekçe (ikinci satır; ad aria-label'da kalır, gerekçe açıklama). Kit aria-disabled öğenin tıkını durdurur */
+        if (a.not) {
+          const n = el('span', 'avp-diger-not', a.not);
+          n.id = kimlik('dn'); n.hidden = true; o.setAttribute('aria-label', a.x); o.setAttribute('aria-describedby', n.id); o.appendChild(n);
+          a.notEl = n;
+        }
+        a.oge = o;
+        li.appendChild(o); ul.appendChild(li);
+      });
+      p.appendChild(ul); k.appendChild(b); k.appendChild(p);
+      /* inceleme 2: panel aşağıda yer yoksa ve yukarıda daha çok yer varsa yukarı açılır (data-yon="yukari"). Alt pay: satır yapışıksa
+         (≤860) onun bottom ofseti (alt menü + çerez bandı + toast); üst pay: sabit üst çubuk. Kit dosyası değişmez; açılınca bir kez ölçülür */
+      const yonYaz = () => {
+        if (b.getAttribute('aria-expanded') !== 'true') { k.removeAttribute('data-yon'); return; }
+        if (typeof b.getBoundingClientRect !== 'function') return;
+        const rc = b.getBoundingClientRect(), ey = k.parentNode, cs = ey && w.getComputedStyle ? w.getComputedStyle(ey) : null;
+        const ust = d.querySelector ? d.querySelector('.st-ust') : null;
+        const y = menuYonu({ ust: rc.top, alt: rc.bottom, ph: p.offsetHeight || 0, vh: w.innerHeight || 0,
+          altPay: cs && cs.position === 'sticky' ? parseFloat(cs.bottom) || 0 : 0,
+          ustPay: ust && typeof ust.getBoundingClientRect === 'function' ? Math.max(0, ust.getBoundingClientRect().bottom) : 0 });
+        if (y) k.setAttribute('data-yon', y); else k.removeAttribute('data-yon');
+      };
+      if (typeof w.MutationObserver === 'function') { try { new w.MutationObserver(yonYaz).observe(b, { attributes: true, attributeFilter: ['aria-expanded'] }); } catch (e) { /* yok */ } }
+      return k;
+    }
+    /* vpux29: menü öğesi ekranı değiştirmiyorsa odak tetikleyiciye döner (kit paneli kapatır; gizlenen öğede odak kalmaz). Sonuç durum
+       satırında (role=status, İndir'in bildirdiği yer) ya da kit toast'unda bildirilir */
+    function bildir(x, tur, sure) {
+      const ck = w.ck, o = { metin: x, tur };
+      if (typeof sure === 'number') o.sure = sure;
+      if (ck && typeof ck.toast === 'function') ck.toast(o); else duyur(x);
+    }
+    function isKopyala(id, b) {
+      if (b && typeof b.focus === 'function') b.focus();
+      /* inceleme 5: kopyalanamazsa tam numara kalıcı toast'ta (sure 0; kullanıcı kapatır), 6 sn'de kaybolmaz */
+      const cb = w.navigator && w.navigator.clipboard, olmadi = () => bildir(f(M.kopyalanmadi, { id }), 'bilgi', 0);
+      if (!cb || typeof cb.writeText !== 'function') { olmadi(); return Promise.resolve(false); }
+      return Promise.resolve().then(() => cb.writeText(id)).then(() => { bildir(M.kopyalandi, 'basari'); return true; }, () => { olmadi(); return false; });
+    }
+    /* vpux29 (GX1.4 Diğer): kapak görseli — paylaşım kartının kapağıyla aynı kare (kapakYap: 1080×1920 JPEG, ağ yok), "-viral-pro-kapak.jpg".
+       Sonuç toast'ta (inceleme 6: Kopyala ile aynı yer; 390'da durum satırı yapışık satırın altında görünmüyordu). Önizleme açılmadıysa
+       "önizleme açılmadığı için" (öğe zaten pasif), KAPAK.zaman içinde çıkmazsa "biraz sonra yeniden dene". inceleme 9: önizlemenin
+       hazır olmasını beklemek de aynı süre yarışında (host yanıt vermezse düğme ölü kalmaz). Basılıyken ikinci basış yeni iş başlatmaz */
+    async function kapakIndir(r, dis, b) {
+      if (b && typeof b.focus === 'function') b.focus();
+      if (dis.kapakSurer) return;
+      dis.kapakSurer = true;
+      const O = oniz, kz = { bitti: false }, zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
+      try {
+        let onizYok = !(O && O.H);
+        const is = onizYok ? Promise.resolve(null) : Promise.resolve(O.hazir).then(hz => {
+          if (!hz) { onizYok = true; return null; }
+          if (oniz !== O || kz.bitti) return null;
+          return kapakYap(O, zemin, kz);
+        }).catch(() => null);
+        const bl = await Promise.race([is, new Promise(res => setTimeout(() => res(null), KAPAK.zaman))]);
+        kz.bitti = true;
+        if (oniz !== O) return;   // sonuçtan çıkıldı: indirme başlamaz
+        if (!bl) { bildir(onizYok ? M.kapakOnizYok : M.kapakYok, 'bilgi'); return; }
+        const u = URL.createObjectURL(bl), a = el('a', null);
+        a.href = u; a.download = dosyaAdi(r.proje && typeof r.proje.baslik === 'string' ? r.proje.baslik : '', 'jpg', 'kapak');
+        a.click();
+        setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) { /* yok */ } }, 4000);
+        bildir(M.kapakIndi, 'basari');
+      } finally { dis.kapakSurer = false; }
     }
 
     /* AX1 D01-4 → vpux214 (GX1.3): "Yeni Pro video" hiç sormaz (indirilmiş olsun olmasın; tehlike diyaloğu kalktı): sonuç sunucuda kalır
@@ -1433,12 +1658,20 @@
       try { surucu.temizle(g.is_id); } catch (e) { /* yok */ }   // yalnız o işin kaydı; bu arada başlayan işin kaydına dokunulmaz
     }
     if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', eskiyiBirak);
-    function yeniForm() { sonIstem = ''; sonBicim = null; sonSure = null; yenidenB = null; kosuOto = false; bas.textContent = M.baslik; form(); odakla(); }
-    function yeniVideo(r) {
+    /* vpux29 (N4.2): o = { istem, pasif } → "Aynı istemle başka biçim": istem ve süre korunur, ilk seçilebilir somut biçim seçili; önceki
+       biçimin ve Otomatik'in kartı seçilemez (form ops.pasifBicim), biçim satırı açık, üstünde rolsüz bilgi kutusu (biçim grubunun
+       açıklaması), odak seçili kartta. Maliyet satırı formda aynı. */
+    function yeniForm(o) {
+      sonIstem = o && o.istem ? o.istem : ''; sonBicim = null; if (!o) sonSure = null; yenidenB = null; kosuOto = false; bas.textContent = M.baslik;
+      if (o && o.pasif) form({ tur: 'bilgi', baslik: M.baskaBicimForm }, { odakBicim: true, pasifBicim: o.pasif });
+      else form();
+      odakla();
+    }
+    function yeniVideo(r, o) {
       const ck = w.ck;
-      if (!ck || typeof ck.toast !== 'function' || !r.is_id) { surucu.temizle(r.is_id || undefined); yeniForm(); return; }
+      if (!ck || typeof ck.toast !== 'function' || !r.is_id) { surucu.temizle(r.is_id || undefined); yeniForm(o); return; }
       const ist = sonIstem;
-      yeniForm();
+      yeniForm(o);
       const g = { is_id: r.is_id, mo: null, t: null };
       g.t = ck.toast({ metin: M.kapatildi, eylem: M.geriAl, odakGeri: G.odak || bas, eylemFn: () => {
         if (geriAl !== g) return;
@@ -1628,10 +1861,11 @@
       })().catch(() => { if (!kapali) durumP.textContent = M.onizlemeHata; return false; });
       return {
         H, Z, hazir,
-        async oynat(b) {
+        /* yaz(oynuyor): düğmenin adını ve şeklini yazar (vpux29: önizlemedeki yuvarlak düğme, aria-label Oynat/Durdur) */
+        async oynat(yaz) {
           if (oynuyor) { oynuyor = false; return; }
           if (!(await hazir)) return;
-          oynuyor = true; b.textContent = M.durdur;
+          oynuyor = true; yaz(true);
           const t0 = (w.performance || Date).now();
           while (oynuyor && !kapali) {
             const t = ((w.performance || Date).now() - t0) / 1000;
@@ -1640,7 +1874,7 @@
             await new Promise(res => (w.requestAnimationFrame || setTimeout)(res));
           }
           oynuyor = false;
-          if (!kapali) b.textContent = M.oynat;
+          if (!kapali) yaz(false);
         },
         kapat() { kapali = true; oynuyor = false; try { H.kapat(); } catch (e) { /* yok */ } },
       };
@@ -1845,6 +2079,6 @@
     w.SmcAvProArayuz = { surucu };
   }
 
-  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, DENETIM_KOD,
+  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, kur });
 });

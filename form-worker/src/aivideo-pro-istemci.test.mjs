@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p6" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p8" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -424,4 +424,18 @@ test("vpux27 niyetIpucu tablosu: her BICIMLER biçiminin kuralı var, tablo biç
   assert.equal(niyetSonuc("WhatsApp yazışmasıyla ürün tanıtımı"), "sohbet", "güçlü işaret biçim dışından önce");
   const blok = KAYNAK_METIN.slice(KAYNAK_METIN.indexOf("vpux27 (N1.3/N3.3)"), KAYNAK_METIN.indexOf("function niyetIpucu"));
   assert.ok(blok.length > 0 && !/fetch|XMLHttpRequest|sendBeacon/.test(blok), "süzgeç ağ isteği yapmaz");
+});
+
+test("vpux29 Y5: gorulmeyen — temas sayfasının 12 anına düşmeyen sahne sayısı (sahnelerDenetle gibi süre normalize); 18×1,5 sn → 6, 14×2 sn → 2, 4 sahne → 0", () => {
+  assert.equal(typeof P.gorulmeyen, "function");
+  assert.equal(P.gorulmeyen(Array(18).fill(1.5)), 6, "18 sahneli İkili seç: 6 sahne eleştirmene hiç gösterilmez");
+  assert.equal(P.gorulmeyen(Array(14).fill(2)), 2, "14 sahneli burç ızgarası");
+  assert.equal(P.gorulmeyen([4, 5, 5, 4]), 0);
+  assert.equal(P.gorulmeyen(Array(12).fill(2)), 0, "12 sahne eşit: her biri bir an");
+  assert.equal(P.gorulmeyen([]), 0);
+  assert.equal(P.gorulmeyen([-1, 500, "x", 4]), 0, "geçersiz/120 üstü süre 4 sn sayılır (sunucudaki ölçümle aynı)");
+  // her sahne en az bir ana düşüyorsa 0; sayı zamanlar()'ın örneklemesinden türetilir (aynı kaynak)
+  const L = Array(18).fill(1.5), Z = P.zamanlar(L), gor = new Set(Z.map(z => z.sahne));
+  assert.equal(P.gorulmeyen(L), L.length - gor.size);
+  assert.ok(/gorulmeyen/.test(KAYNAK_METIN.slice(0, KAYNAK_METIN.indexOf("(function"))) || KAYNAK_METIN.includes("zamanlar, gorulmeyen"), "dışa açık");
 });
