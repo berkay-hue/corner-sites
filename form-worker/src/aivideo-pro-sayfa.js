@@ -77,6 +77,8 @@ export async function proImzaRoute(c) {
   if (y.yanit) return y.yanit;
   const is = y.is;
   if (is.durum !== "tur") return fail("durum", 409, origin, { durum: is.durum });
+  // vpux22: 30 günlük saklama projeyi boşalttıysa (generate.js PRO_SAKLAMA) imza verilmez, istemcinin kuralları yazılmaz
+  if (!projeOku(is)) return fail("sahne_yok", 404, origin);
   if (tur !== Number(is.tur_no) + 1 || tur > turMax(pro)) return fail("tur_sira", 409, origin, { tur_no: Number(is.tur_no), tur_max: turMax(pro) });
   if (kural !== null) {
     await c.db.prepare("INSERT OR REPLACE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, ?, 'kurallar', ?, 0, ?)")
@@ -131,6 +133,8 @@ async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   if (is.durum !== "tur") return { durum: 409, govde: { ok: false, error: "durum", charged: false, durum: is.durum } };
   if (Number(is.tur_no) !== tur - 1 || tur > tm) return { durum: 409, govde: { ok: false, error: "tur_sira", charged: false, tur_no: Number(is.tur_no), tur_max: tm } };
   const proje = projeOku(is);
+  // vpux22: 30 günlük saklama projeyi boşalttıysa (generate.js PRO_SAKLAMA) eleştiri çağrısı yapılmaz (kesin hata, istemci döngüye girmez)
+  if (!proje) return { durum: 404, govde: { ok: false, error: "sahne_yok", charged: false } };
   const sahneler = await sahneKodlari(c, isId, proje);
   const kurallar = await adimOku(c, isId, tur, "kurallar");
   const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm });
