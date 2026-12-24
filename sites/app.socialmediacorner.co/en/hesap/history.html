@@ -30,10 +30,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f38">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f39">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f57" defer></script>
+<script src="/assets/smc-hesap.js?v=f58" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -104,7 +104,7 @@
           <a class="btn btn-cizgi btn-kucuk" id="avp-olustur" href="/en/ai-video?new=1">Create an AI Video</a>
         </div>
       </section>
-      <div class="kayitlar" id="kayitlar"><p class="boot-m" role="status" data-boot>Loading…</p></div>
+      <div class="kayitlar" id="kayitlar" aria-busy="true" aria-describedby="kayitlar-durum"><p class="ck-gizli" id="kayitlar-durum" role="status">Loading…</p><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span></div><div class="kayit-iskelet" aria-hidden="true"><span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--metin"></span><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span></div></div>
       <div class="bos" id="bulunamadi" hidden>
         <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
         <h2>No drafts match your search</h2>
@@ -148,14 +148,17 @@
   </section>
 
   <section data-ekran="hata" aria-labelledby="h-hata" hidden>
-    <div class="sheet sheet-hata hata" role="alert">
-      <p class="ust-etiket">Connection problem</p>
-      <h2 id="h-hata" tabindex="-1">We can’t reach your account right now</h2>
-      <p>The server did not respond. Your drafts and connections are safe; try again in a few minutes.</p>
-      <p class="kod" id="hata-kod"></p>
-      <div class="alt-sira">
-        <button type="button" class="btn btn-ana" id="hata-tekrar">Try again</button>
-        <a class="bag" href="https://socialmediacorner.co/en/">Back to the main site</a>
+    <div class="kol">
+      <div class="ekran-bas"><h2>Content history</h2></div>
+      <div class="sheet ck-durum ck-durum--hata" role="alert">
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+        <h2 class="ck-durum__baslik" id="h-hata" tabindex="-1">Content history couldn’t load right now</h2>
+        <p class="ck-durum__metin">The server did not respond. Your drafts and connections are safe; try again in a few minutes.</p>
+        <div class="ck-durum__eylem">
+          <button type="button" class="btn btn-ana" id="hata-tekrar">Try again</button>
+          <a class="btn btn-cizgi" href="/en/" data-birincil-yedek>Open Studio</a>
+        </div>
+        <p class="ck-durum__kod" id="hata-kod"></p>
       </div>
     </div>
   </section>

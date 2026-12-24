@@ -200,7 +200,7 @@ test("igux1 #4: odak Geri al'daysa sayfa başlığına geçer; pagehide (kalıc�
   assert.equal(b.not.hepsi().filter((x) => x.tagName === "BUTTON").length, 2, "sayfadan çıkarken bildirim olduğu gibi");
 });
 test("igux1 #4: liste yenilemeleri (arama/süzgeç, Daha eski, yeni silme) önce silGonder(false) çağırır; Geri al düğmesi işaretli", () => {
-  assert.ok(kes(HESAP, "function yenile(").startsWith("function yenile(){\n    silGonder(false);"));
+  assert.ok(kes(HESAP, "function yenile(").startsWith("function yenile(ms){\n    silGonder(false);"), "igux2: yenile(ms) — gecikme parametresi");
   assert.ok(kes(HESAP, "function gecmisKur(").includes("if(bosMu(b))return;silGonder(false);"));
   assert.ok(kes(HESAP, "function silAc(").includes("silGonder(false);"));
   assert.ok(kes(HESAP, "function geriAlKur(").includes("{type:'button','data-geri-al':''}"));
@@ -244,7 +244,8 @@ test("igux1 #6: geç gelen 'kı' yanıtı 'kış' listesini ezmez; eski yanıt {
   assert.deepEqual(await r1, { _eski: true }); await r2;
 });
 test("igux1 #6: çağıranlar eski yanıtı yok sayar (yenile, Daha eski, ilk yükleme)", () => {
-  assert.ok(kes(HESAP, "function yenile(").includes("taslakGetir(false).then(function(j){if(j._eski)return;if(j._s===200)gecmisCiz();else genelHata(j)})"));
+  /* igux2: yanıt gecmisSonuc'a gider (200 → çizim, hata → listenin yerinde kart içi uyarı) */
+  assert.ok(kes(HESAP, "function yenile(").includes("taslakGetir(false).then(function(j){if(j._eski)return;gecmisSonuc(j,1)})"));
   assert.ok(kes(HESAP, "function gecmisKur(").includes("taslakGetir(true).then(function(j){bitir();if(j._eski)return;"));
   assert.ok(kes(HESAP, "function gecmisYukle(").includes("if(j._eski)return;"));
 });
@@ -341,16 +342,16 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v: smc-hesap.js f57 (33 sayfa), smc-hesap.css f38 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux2 artırdı): smc-hesap.js f58 (33 sayfa), smc-hesap.css f39 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f5[456]"|smc-hesap\.css\?v=f3[567]"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f57" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f38"/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f5[4567]"|smc-hesap\.css\?v=f3[5678]"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f58" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f39"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
@@ -362,11 +363,12 @@ test("igux1 ?v: smc-hesap.js f57 (33 sayfa), smc-hesap.css f38 (12 sayfa), aivid
 function yenileKur() {
   const bek = [], S = { "#daha": new E("div") }, olay = { ciz: 0, hata: 0 };
   let zz = null;
-  const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "genelHata", "avCiz", "silGonder",
+  const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "genelHata", "avCiz", "silGonder", "listeMesgul", "gecmisSonuc",
     "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + F("taslakGetir") + "\n" + kes(HESAP, "function yenile(") +
     "\nreturn {yenile:yenile,getir:taslakGetir,q:function(v){q=v},plat:function(v){plat=v},liste:function(){return liste},daha:function(){return dahaVar}};");
   const api = f((u) => new Promise((ok) => bek.push({ u, ok })), (x) => ({ id: String(x.id), konu: x.topic || "" }), (s) => S[s],
-    (fn) => { zz = fn; return 1; }, () => { olay.ciz++; S["#daha"].hidden = !api.daha(); }, () => { olay.hata++; }, () => {}, () => {});
+    (fn) => { zz = fn; return 1; }, () => { olay.ciz++; S["#daha"].hidden = !api.daha(); }, () => { olay.hata++; }, () => {}, () => {},
+    () => {}, (j) => { if (j._s === 200) { olay.ciz++; S["#daha"].hidden = !api.daha(); } else olay.hata++; });
   return { api, bek, S, olay, zamanla: () => { const z = zz; zz = null; if (z) z(); } };
 }
 test("igux1 inceleme 1: aramada 'Daha eski' yeni liste gelene dek gizli; geç gelen arama yanıtı listeyi kurar", async () => {

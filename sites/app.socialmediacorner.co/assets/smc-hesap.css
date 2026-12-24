@@ -298,7 +298,11 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .secim{flex:none}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim label{min-height:var(--kontrol-k);padding:0 var(--s2b);border:1px solid transparent;border-radius:var(--ck-r);background:transparent;color:var(--ink2);font:var(--t-13);font-weight:var(--ck-fw-kalin)}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:hover+label{color:var(--ink)}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-color:var(--line);background:var(--segment-secili);color:var(--ink);box-shadow:var(--yuk-1)}
-body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{margin:0 0 0 auto;color:var(--ink3);font:var(--t-12-o);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* igux2: ilk yükleme sürerken süzgeç kilitli (aria-disabled; arama kutusu salt okunur) */
+body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input[aria-disabled="true"]+label{color:var(--ink3);cursor:not-allowed}
+body[data-sayfa="gecmis"] .st-icerik .suzgec .kutu[aria-disabled="true"]{cursor:not-allowed}
+/* igux2: sayaç boşken de satır yüksekliği ayrılı (yükleniyorken boş; 390'da yanıt gelince alttaki bölümler kaymaz) */
+body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{min-height:var(--ck-lh-12);margin:0 0 0 auto;color:var(--ink3);font:var(--t-12-o);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (min-width:769px){
   body[data-sayfa="gecmis"] .st-icerik .suzgec{position:sticky;top:var(--st-ust);z-index:var(--ck-z-ust)}
 }
@@ -306,6 +310,15 @@ body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{margin:0 0 0 auto;color:
 /* liste: TEK kart; satırlar 1 px çizgiyle ayrılır */
 body[data-sayfa="gecmis"] .st-icerik .kayitlar{display:block;grid-template-columns:none;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar:empty{display:none}
+/* igux2 (bul 6.1): yükleniyor iskeleti — HTML'de 5 satır, taslak satırı boyunda (başlık, meta, iki satır önizleme; kit ck-iskelet).
+   İstek sürerken (arama/süzgeç, kart içi Yeniden dene) liste aria-busy: satırlar soluk, imleç bekliyor. Kart içi hata (data-durum="hata")
+   çerçevesiz: uyarı kutusu kart içinde kart olmasın. "Daha eski" hatası düğmenin üstünde tam genişlikte. */
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{display:grid;gap:var(--s2);align-content:start;padding:var(--yg-kart) var(--s4)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet+.kayit-iskelet{border-top:1px solid var(--line)}
+body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]{cursor:progress}
+body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.kayit,.gc-uyari){opacity:.6;transition:opacity var(--ck-t-3)}
+body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]{overflow:visible;border:0;border-radius:0;background:transparent}
+body[data-sayfa="gecmis"] .st-icerik .daha>.gc-uyari{justify-self:stretch;text-align:left}
 body[data-sayfa="gecmis"] .st-icerik .kayit{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s0) var(--g3);align-content:start;min-width:0;min-height:var(--yg-rw);padding:var(--yg-kart) var(--s4);border:0;border-radius:0;background:transparent}
 body[data-sayfa="gecmis"] .st-icerik .kayit+.kayit{border-top:1px solid var(--line)}
 body[data-sayfa="gecmis"] .st-icerik .kayit:hover{background:var(--yuzey-2)}
@@ -388,6 +401,7 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:
   body[data-sayfa="gecmis"] .st-icerik .suzgec .secim label{flex:1;justify-content:center;min-height:var(--s-px36);padding:0 var(--s1)}
   body[data-sayfa="gecmis"] .st-icerik .suzgec .sonuc-say{margin-left:0}
   body[data-sayfa="gecmis"] .st-icerik .kayit{padding:var(--yg-kart) var(--s3)}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{padding:var(--yg-kart) var(--s3)}
   body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler .btn{min-height:var(--s-px36)}
   body[data-sayfa="gecmis"] .st-icerik .kayit-ac{min-height:var(--s7)}
   body[data-sayfa="gecmis"] .st-icerik .bos{padding:var(--s7) var(--s4)}
