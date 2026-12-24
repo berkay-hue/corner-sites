@@ -383,9 +383,9 @@ test("igux8 kapsam: yeni kodda Viral bayrağı, kilitliMi, hak/fiyat, innerHTML,
   for (const H of Object.values(SAYFA)) assert.doesNotMatch(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), /style=|<script>(?!<)/);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux8 ?v ${d}: smc-hesap.js f71, smc-hesap.css f52; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f71" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f52">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f70"|smc-hesap\.css\?v=f51"/);
+  test(`igux8 ?v ${d}: smc-hesap.js f72, smc-hesap.css f53; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[01]"|smc-hesap\.css\?v=f5[12]"/);
   });
 }

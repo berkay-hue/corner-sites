@@ -393,9 +393,9 @@ test("igux6: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satı
   assert.ok(SAYFA.tr.includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux6 ?v ${d} (igux8 artırdı): smc-hesap.js f71, smc-hesap.css f52; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f71" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f52">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6[6-9]|f70)"|smc-hesap\.css\?v=(f4[7-9]|f5[01])"/);
+  test(`igux6 ?v ${d} (igux8 artırdı): smc-hesap.js f72, smc-hesap.css f53; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f72" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6[6-9]|f7[01])"|smc-hesap\.css\?v=(f4[7-9]|f5[012])"/);
   });
 }
