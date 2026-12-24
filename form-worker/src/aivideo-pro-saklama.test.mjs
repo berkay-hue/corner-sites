@@ -9,13 +9,14 @@ import { freshDb, d1, call, callHam, isEkle, isOku, hepsiKod, png, ozet, tok, KO
 const { genCleanup, PRO_SAKLAMA, PRO_SAKLAMA_GUN, SAKLAMA_30 } = await import("./generate.js");
 const { platform } = await import("./platform.js");
 
-const GUN = 864e5, YONET = "/gen/aivideo/pro/yonet";
+const GUN = 864e5, YONET = "/gen/aivideo/pro/yonet", ENV_IMZA = { GEN_SALT: "s" };  // ortam ENV ile aynı tuz
 const yaslandir = (db, isId, gun) => db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(Date.now() - gun * GUN, isId);
 // İş + bağımlı satırlar (sahne kodu, iki adım sonucu, geri bildirim notu)
 function dolu(db, { kullanici = 2, gun = 0, durum = "bitti", ...o } = {}) {
   const isId = isEkle(db, { kullanici, durum, tur_no: 2, usd: 41000, kodlar: { ...hepsiKod(), kapanis: null }, ...o });
   db.prepare("UPDATE aivideo_pro_is SET taslak_neden = 'esik' WHERE is_id = ?").run(isId);
-  for (const [tur, adim, sonuc, musd] of [[1, "elestiri", { puan: 7, notlar: "Halka küçük." }, 12000], [0, "sahne:kapak:0", { kod: KOD }, 3000]])
+  for (const [tur, adim, sonuc, musd] of [[2, "elestiri", { puan: 7, notlar: "Halka küçük." }, 12000], [0, "sahne:kapak:0", { kod: KOD }, 3000],
+    [2, "yama", { uygulanan: [0], hatalar: ["kapak: Halka küçük."], teslim: 7, geri: 0 }, 0], [2, "kurallar", { kareler: ["kapak"] }, 0]])
     db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, ?, ?, ?, ?, ?)").run(isId, tur, adim, JSON.stringify(sonuc), musd, Date.now());
   db.prepare("INSERT INTO aivideo_pro_geri (is_id, kullanici, puan, notu, zaman, guncelleme) VALUES (?, ?, 4, 'Kapak çok kalabalık, Ayşe Hanım beğenmedi', ?, ?)")
     .run(isId, kullanici, Date.now(), Date.now());
@@ -40,9 +41,18 @@ test("saklama: 31 günlük işte istem, proje, sahne kodu, adım sonucu ve not b
   assert.equal(sahne.length, 6);
   assert.ok(sahne.every(s => s.kod === null), "sahne kodları boşaldı");
   for (const s of sahne) assert.equal(s.yedek, s.sahne === "kapanis" ? 1 : 0, `yedek ölçümü kalır: ${s.sahne}`);
-  const adim = satirlar(db, "aivideo_pro_adim", eski);
-  assert.ok(adim.every(a => a.sonuc === null), "eleştiri ve sahne yazımı metni boşaldı");
-  assert.deepEqual(adim.map(a => a.musd).sort(), [12000, 3000].sort(), "adım maliyeti kalır");
+  const adim = Object.fromEntries(satirlar(db, "aivideo_pro_adim", eski).map(a => [a.adim, a]));
+  // eleştiri/yama yalnız tur puanını tutar (metin gider); öbür adımlar '{}': NULL "adım sürüyor" kilidi olurdu
+  assert.deepEqual(JSON.parse(adim.elestiri.sonuc), { puan: 7 }, "eleştiri notu gider, puan kalır");
+  assert.deepEqual(JSON.parse(adim.yama.sonuc), { teslim: 7, geri: 0 }, "yama hataları gider, teslim puanı kalır");
+  assert.equal(adim["sahne:kapak:0"].sonuc, "{}", "sahne yazımı kodu gider");
+  assert.equal(adim.kurallar.sonuc, "{}");
+  assert.ok(Object.values(adim).every(a => a.sonuc !== null), "tamamlanmış adım kilide (NULL) dönmez");
+  assert.deepEqual(Object.values(adim).map(a => a.musd).sort(), [0, 0, 12000, 3000].sort(), "adım maliyeti kalır");
+  // /pro/is puanı boşalmış işte de okunur
+  const o = await call(db, { is_id: eski });
+  assert.equal(o.status, 200);
+  assert.equal(o.body.puan, 7);
   const [geri] = satirlar(db, "aivideo_pro_geri", eski);
   assert.equal(geri.notu, null);
   assert.equal(geri.puan, 4, "puan kalır");
@@ -59,14 +69,14 @@ test("saklama: 30 günlük 6 ifadelik sırada her saat yalnız biri (D1 bütçes
   // saat 3–5 (sahne, adım, geri) iş ifadesinden (saat 2) önce koşarsa bağımlılara dokunulmaz: yarım temizlenmiş iş yeniden üretime girmez
   for (const s of [3, 4, 5]) await genCleanup({ DB: d1(db) }, s);
   assert.ok(satirlar(db, "aivideo_pro_sahne", eski).some(r => r.kod !== null));
-  assert.ok(satirlar(db, "aivideo_pro_adim", eski).every(r => r.sonuc !== null));
+  assert.ok(satirlar(db, "aivideo_pro_adim", eski).every(r => /Halka|kod|kareler/.test(r.sonuc ?? "")), "adım sonuçları henüz dolu");
   assert.notEqual(satirlar(db, "aivideo_pro_geri", eski)[0].notu, null);
   await genCleanup({ DB: d1(db) }, 8);  // 8 % 6 = 2 → iş
   assert.equal(isOku(db, eski).proje, null);
   assert.ok(satirlar(db, "aivideo_pro_sahne", eski).some(r => r.kod !== null), "sahne ifadesi henüz koşmadı");
   for (const s of [9, 10, 11]) await genCleanup({ DB: d1(db) }, s);
   assert.ok(satirlar(db, "aivideo_pro_sahne", eski).every(r => r.kod === null));
-  assert.ok(satirlar(db, "aivideo_pro_adim", eski).every(r => r.sonuc === null));
+  assert.ok(satirlar(db, "aivideo_pro_adim", eski).every(r => r.sonuc !== null && !/Halka|"kod"|kareler|hatalar/.test(r.sonuc)));
   assert.equal(satirlar(db, "aivideo_pro_geri", eski)[0].notu, null);
   // kendiliğinden durur: ikinci koşuda 0 satır
   for (const sql of PRO_SAKLAMA) assert.equal(Number(db.prepare(sql).run().changes), 0, sql.slice(0, 40));
@@ -83,17 +93,23 @@ test("saklama: 30 günlük 6 ifadelik sırada her saat yalnız biri (D1 bütçes
   assert.deepEqual([...kac.values()], [4, 4, 4, 4, 4, 4]);
 });
 
-test("saklama: revize işinde revize.kaynak kalır (ücretsiz deneme kuralı), not silinir; bozuk girdi '{}' olur; girdiye eklenen yeni alanlar düşer", async () => {
+test("saklama: revize işinde revize.kaynak kalır (ücretsiz deneme kuralı), not silinir; bozuk girdi '{}' olur ve ikinci turda değişmez; girdiye eklenen yeni alanlar düşer", async () => {
   const db = freshDb();
   const kaynak = dolu(db, { gun: 40 });
   const rv = dolu(db, { gun: 31, kaynak_is: kaynak });
   db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?")
     .run(JSON.stringify({ istem: "gizli istem", bicim: "ikili_sec", dil: "en", sure_sn: 45, marka: "Ayşe Kozmetik", revize: { kaynak, not: "Ayşe'nin adı geçsin" } }), rv);
-  const bozuk = dolu(db, { gun: 31 });
+  const bozuk = dolu(db, { gun: 31 }), dizi = dolu(db, { gun: 31 }), kaynaksiz = dolu(db, { gun: 31 });
   db.prepare("UPDATE aivideo_pro_is SET girdi = '{bozuk' WHERE is_id = ?").run(bozuk);
+  db.prepare("UPDATE aivideo_pro_is SET girdi = '[1,2]' WHERE is_id = ?").run(dizi);
+  db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?").run(JSON.stringify({ istem: "x", bicim: "test", revize: { not: "y" } }), kaynaksiz);
   await turla(db);
   assert.deepEqual(JSON.parse(isOku(db, rv).girdi), { bicim: "ikili_sec", dil: "en", sure_sn: 45, revize: { kaynak } });
   assert.equal(isOku(db, bozuk).girdi, "{}");
+  assert.equal(isOku(db, dizi).girdi, "{}", "nesne olmayan girdi");
+  assert.deepEqual(JSON.parse(isOku(db, kaynaksiz).girdi), { bicim: "test" }, "boş alanlar ve kaynaksız revize atılır");
+  // uç durumlar dahil ikinci tur 0 satır yazar
+  for (const sql of PRO_SAKLAMA) assert.equal(Number(db.prepare(sql).run().changes), 0, sql.slice(0, 40));
   const { ilkIsMi } = await import("./aivideo-pro.js");
   assert.equal(ilkIsMi(isOku(db, rv)), true, "revize işi hâlâ ilk iş sayılır (TASLAK_SET aynı karar)");
 });
@@ -103,7 +119,7 @@ test("saklama: Pro tabloları yoksa (0047/0048 öncesi) genCleanup atmaz; öbür
   await turla(db);
 });
 
-test("boşalmış iş: {tekrar} 409 deneme_yok, eleştiri sayfası 404 sahne_yok — LLM çağrısı yok, kredi yok", async () => {
+test("boşalmış iş: {tekrar} 409 deneme_yok, imza ve eleştiri sayfası 404 sahne_yok — LLM çağrısı yok, kredi yok", async () => {
   const db = freshDb();
   const k = dolu(db, { gun: 31, durum: "taslak", deneme_hak: 1 });
   const t = dolu(db, { gun: 31, durum: "tur", tur_no: 0, kodlar: hepsiKod() });
@@ -113,9 +129,14 @@ test("boşalmış iş: {tekrar} 409 deneme_yok, eleştiri sayfası 404 sahne_yok
   assert.equal(r.body.error, "deneme_yok");
   assert.equal(isOku(db, k).deneme_hak, 1, "hak düşmez");
   const p = png();
-  const im = await call(db, { is_id: t, tur_no: 1, sha256: ozet(p) }, { path: "/gen/aivideo/pro/imza" });
-  assert.equal(im.status, 200);
-  const s = await callHam(db, p, { is: t, tur: "1", imza: im.body.imza }, { f: HATA_YOK });
+  // imza: istemcinin kuralları boşalmış işe yazılmaz
+  const im = await call(db, { is_id: t, tur_no: 1, sha256: ozet(p), kurallar: { kareler: ["kapak"] } }, { path: "/gen/aivideo/pro/imza" });
+  assert.equal(im.status, 404);
+  assert.equal(im.body.error, "sahne_yok");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM aivideo_pro_adim WHERE is_id = ? AND adim = 'kurallar' AND tur_no = 1").get(t).n, 0);
+  // eski bir imzayla gelen sayfa da LLM'e gitmez (imza sunucuda üretilir: boşalmadan önce alınmış olabilir)
+  const { imzala } = await import("./aivideo-pro-sayfa.js");
+  const s = await callHam(db, p, { is: t, tur: "1", imza: await imzala(ENV_IMZA, t, 1, ozet(p)) }, { f: HATA_YOK });
   assert.equal(s.status, 404);
   assert.equal(s.body.error, "sahne_yok");
   assert.equal(isOku(db, t).tur_no, 0);

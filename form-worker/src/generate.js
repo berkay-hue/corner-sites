@@ -1864,20 +1864,24 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
 // vpux22 (Y1, §4-K10) Viral Pro içeriği AI Video aivideo_proje ile aynı süre (30 gün) saklanır; iş satırları ve ölçüm alanları (usd, durum,
 // puan, taslak_neden, tur_no, yedek, deneme_hak, musd) kalır, kullanıcı metni ve üretilen içerik boşaltılır. Süre işin açılışından
 // (olusturma) sayılır. Göç yok. Sıra: önce iş (istem + yönetmen projesi), bağımlılar (sahne kodu, adım sonucu, geri bildirim notu) ancak
-// işin projesi boşaldıktan sonra: yarım temizlenmiş iş yeniden üretime girmez (proje yoksa /pro/sahne ve /pro/sayfa sahne_yok,
+// işin projesi boşaldıktan sonra: yarım temizlenmiş iş yeniden üretime girmez (proje yoksa /pro/sahne, /pro/imza ve /pro/sayfa sahne_yok,
 // /pro/yonet tekrar deneme_yok verir). girdi yalnız {bicim, dil, sure_sn} (+ revize işinde revize.kaynak: ücretsiz deneme kuralı
-// TASLAK_SET/ilkIsMi bunu okur) olarak yeniden kurulur; ileride girdiye eklenecek alanlar da kendiliğinden düşer. Her ifade
-// kendiliğinden durur (ikinci koşu 0 satır yazar). Tablo yoksa (0047/0048 öncesi) sessiz.
+// TASLAK_SET/ilkIsMi bunu okur) olarak yeniden kurulur; ileride girdiye eklenecek alanlar da kendiliğinden düşer, boş alanlar
+// json_patch ile atılır (bozuk girdi '{}'). Adım sonucunda eleştiri/yama satırı yalnız tur puanını tutar ({puan} / {teslim, geri}:
+// /pro/is puanı ve tur kalitesi ölçümü), öbür adımlar '{}' olur: NULL "adım sürüyor" kilidi demek, tamamlanmış adım kilide dönmez.
+// Her ifade kendiliğinden durur (ikinci koşu 0 satır yazar). Tablo yoksa (0047/0048 öncesi) sessiz.
 export const PRO_SAKLAMA_GUN = 30;
 const PRO_SINIR = `CAST(strftime('%s', 'now', '-${PRO_SAKLAMA_GUN} days') AS INTEGER) * 1000`;
-const PRO_GIRDI = `CASE WHEN json_valid(girdi) THEN json_remove(json_object('bicim', json_extract(girdi, '$.bicim'),
-  'dil', json_extract(girdi, '$.dil'), 'sure_sn', json_extract(girdi, '$.sure_sn'), 'revize', json_object('kaynak', json_extract(girdi, '$.revize.kaynak'))),
-  CASE WHEN json_type(girdi, '$.revize.kaynak') = 'text' THEN '$.yok' ELSE '$.revize' END) ELSE '{}' END`;
+const PRO_GIRDI = `CASE WHEN json_valid(girdi) THEN json_patch('{}', json_object('bicim', json_extract(girdi, '$.bicim'),
+  'dil', json_extract(girdi, '$.dil'), 'sure_sn', json_extract(girdi, '$.sure_sn'),
+  'revize', CASE WHEN json_type(girdi, '$.revize.kaynak') = 'text' THEN json_object('kaynak', json_extract(girdi, '$.revize.kaynak')) END)) ELSE '{}' END`;
+const PRO_ADIM = `CASE WHEN adim IN ('elestiri', 'yama') AND json_valid(sonuc) THEN json_patch('{}', json_object('puan', json_extract(sonuc, '$.puan'),
+  'teslim', json_extract(sonuc, '$.teslim'), 'geri', json_extract(sonuc, '$.geri'))) ELSE '{}' END`;
 const PRO_ESKI = `SELECT is_id FROM aivideo_pro_is WHERE olusturma < ${PRO_SINIR} AND proje IS NULL`;
 export const PRO_SAKLAMA = Object.freeze([
   `UPDATE aivideo_pro_is SET girdi = ${PRO_GIRDI}, proje = NULL WHERE olusturma < ${PRO_SINIR} AND (proje IS NOT NULL OR girdi IS NOT ${PRO_GIRDI})`,
   `UPDATE aivideo_pro_sahne SET kod = NULL WHERE kod IS NOT NULL AND is_id IN (${PRO_ESKI})`,
-  `UPDATE aivideo_pro_adim SET sonuc = NULL WHERE sonuc IS NOT NULL AND is_id IN (${PRO_ESKI})`,
+  `UPDATE aivideo_pro_adim SET sonuc = ${PRO_ADIM} WHERE sonuc IS NOT NULL AND sonuc IS NOT ${PRO_ADIM} AND is_id IN (${PRO_ESKI})`,
   `UPDATE aivideo_pro_geri SET notu = NULL WHERE notu IS NOT NULL AND is_id IN (${PRO_ESKI})`,
 ]);
 // genCleanup'in 30 günlük sırası (saat % 6): F3 (0037) AI Video proje revize sayacı son değişiklikten 30 gün; F18-2 (0043) "Posttan

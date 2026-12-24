@@ -77,6 +77,8 @@ export async function proImzaRoute(c) {
   if (y.yanit) return y.yanit;
   const is = y.is;
   if (is.durum !== "tur") return fail("durum", 409, origin, { durum: is.durum });
+  // vpux22: 30 günlük saklama projeyi boşalttıysa (generate.js PRO_SAKLAMA) imza verilmez, istemcinin kuralları yazılmaz
+  if (!projeOku(is)) return fail("sahne_yok", 404, origin);
   if (tur !== Number(is.tur_no) + 1 || tur > turMax(pro)) return fail("tur_sira", 409, origin, { tur_no: Number(is.tur_no), tur_max: turMax(pro) });
   if (kural !== null) {
     await c.db.prepare("INSERT OR REPLACE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, ?, 'kurallar', ?, 0, ?)")
