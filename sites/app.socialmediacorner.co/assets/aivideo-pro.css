@@ -513,3 +513,12 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .ck-acilir__oge.avp-diger-oran{flex-wrap:wrap}
 .ck-acilir__oge.avp-diger-oran[aria-disabled="true"]{row-gap:0;padding-block:var(--s2);cursor:not-allowed}
 .avp-diger-oran[aria-disabled="true"]>.avp-diger-ad{color:var(--ink2)}
+/* ---------- vpux219 (p48): formda "Ayrıntılar · Marka sesi açık ›" (GX4.1 / G11) ---------- */
+/* Süre satırının hemen altında (iki ayar satırı tek liste: arada yalnız üst çizgi; 1280'de form ilk ekranda kalır). İçeride kit ck-onay, altında */
+/* ck-meta özet + "Düzenle" / "Tanımla" (btn-metin, Marka sesi sayfasına bağlantı) aynı satırda; dar ekranda bağlantı alta sarılır. */
+.avp-sure-ac+.avp-marka-ac{margin-block-start:calc(0px - var(--s3))}
+.avp-marka-ic{display:grid;gap:var(--s1);min-width:0}
+.avp-marka-onay{align-self:start;font:var(--t-14);color:var(--ink)}
+.avp-marka-satir{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s2);row-gap:0;min-width:0}
+.avp-marka-meta{margin:0;min-width:0;overflow-wrap:anywhere}
+.avp-marka-satir>.avp-marka-bag.btn-metin{margin-inline-start:calc(0px - var(--s2) - 1px)}/* vpux219 inceleme 6: metin bağlantı görünümünde; alt satıra inince yazısı meta satırıyla aynı hizada, yan yanayken arada --s2 */

@@ -136,10 +136,14 @@
   AAC ses izi; arayüzden önce yüklenir), VA p52→p53 (önizlemenin altında ses segmenti, Oynat'ta müzik, müzikli MP4 / WebM, Diğer › Kare (1:1)
   ve Yatay (16:9) indir · kenarlıklı), VC p45→p46 (sol sütun, segment, oran öğeleri).
   vpux217 inceleme (p63→p64): VA p53→p54 (AAC önceden öğrenilir, kesin değilse İndir jesti ses bağlamını kurar; ses değişince kart açıklaması
-  korunur, gönderim sürerken ses değişmez; önizleme yoksa ses satırı gizli; ses notu cümlenin başında), VC p46→p47 (.avp-ses[hidden]), VS p1→p2. */
+  korunur, gönderim sürerken ses değişmez; önizleme yoksa ses satırı gizli; ses notu cümlenin başında), VC p46→p47 (.avp-ses[hidden]), VS p1→p2.
+  vpux219 (p64→p65): V p27→p28 (surucu.markaSesi: GET /app/voice özeti; baslat marka_sesi), VA p54→p55 (formda "Ayrıntılar · Marka sesi
+  açık ›" satırı, denetimde yasak kelime cümlesi), VC p47→p48 (satır yerleşimi).
+  vpux219 inceleme (p65→p66): V p28→p29 (ara sürüm yenilemesi), VA p55→p56 (Düzenle öncesi istem taslağı sekme deposunda, yeniden çizimde
+  odak korunur, yalnız yasak kelimede başlık marka sesi + Forma dön), VC p48→p49 (Düzenle bağlantısı alt satırda meta ile hizalı). */
 (function (w, d) {
   'use strict';
-  var V = 'p27', VC = 'p47', VA = 'p54', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p29', VC = 'p49', VA = 'p56', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

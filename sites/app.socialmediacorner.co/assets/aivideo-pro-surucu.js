@@ -27,7 +27,11 @@
    vpux212 inceleme (?v=p25): ad eşlemesi tam ad ya da bilinen ek (önek yanlış pozitifi yok), aynı burç ikinci kez hücre almaz, iki karakter
    ayrık + balon başın üstünde, mum ve ilk ne gördün çizilemezse düşüş, sira yoksa kapak düzene göre.
    vpux216 (?v=p26→p27; GX3.4): metin(is_id, metinler) → POST /pro/metin (ücretsiz, LLM'siz "Metni düzelt"; koşudan bağımsız). /pro/is
-   duzenlendi + metin_ozgun döndürdüyse sonuç nesnesi metin_duzen: { ozgun: { yol: n } } taşır (düzeltilmemiş işte alan yok). */
+   duzenlendi + metin_ozgun döndürdüyse sonuç nesnesi metin_duzen: { ozgun: { yol: n } } taşır (düzeltilmemiş işte alan yok).
+   vpux219 (?v=p28, inceleme p29; GX4.1 / G11): baslat(g) g.marka_sesi boolean ise gövdeye taşır (yoksa alan gitmez). markaSesi({ yenile }) → hesabın marka
+   sesi ÖZETİ (GET /app/voice, Marka sesi sayfasının ucu; LLM yok, ücret yok): { durum: 'var'|'kismi'|'yok', tonlar, yasak_n }. Yalnız
+   bilinen ton kimlikleri ve yasak kelime SAYISI arayüze geçer (örnek gönderi ve kelimelerin kendisi tutulmaz). Başarılı yanıt sayfa boyunca
+   önbellekte (yenile: true yeniden okur); hata önbelleğe girmez; 10 sn'de yanıt yoksa 'ag'. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -54,6 +58,19 @@
     liste: '/gen/aivideo/pro/liste', sil: '/gen/aivideo/pro/sil', metin: '/gen/aivideo/pro/metin',
   };
   const NOT_MAX = 500;             // sunucu REVIZE_NOT_MAX (aivideo-pro.js)
+  /* vpux219: Marka sesi ucu (platform.js /app/voice) ve ton kimlikleri (platform.js VOICE_TONES = sunucu PRO_MARKA_TON, parite testi) */
+  const SES_YOL = '/app/voice', SES_SURE = 10000;
+  const MARKA_TON = ['samimi', 'kurumsal', 'esprili', 'ogretici', 'ilham', 'net', 'veri'];
+  /* /app/voice voice nesnesi → { durum, tonlar (≤3, bilinen), yasak_n (≤30) }. var: ton ya da yasak kelime var (Pro bunları kullanır);
+     kismi: profil var ama yalnız sektör/örnek (Pro'ya geçecek bir şey yok); yok: profil yok ya da boş */
+  function markaOzet(v) {
+    if (!v || typeof v !== 'object') return { durum: 'yok', tonlar: [], yasak_n: 0 };
+    const tonlar = [];
+    (Array.isArray(v.tones) ? v.tones : []).forEach(t => { if (MARKA_TON.indexOf(t) >= 0 && tonlar.indexOf(t) < 0 && tonlar.length < 3) tonlar.push(t); });
+    const yasak_n = Math.min(30, (Array.isArray(v.banned) ? v.banned : []).filter(x => typeof x === 'string' && x.trim()).length);
+    const diger = (typeof v.sector === 'string' && v.sector) || (Array.isArray(v.samples) && v.samples.some(x => typeof x === 'string' && x.trim()));
+    return { durum: tonlar.length || yasak_n ? 'var' : diger ? 'kismi' : 'yok', tonlar, yasak_n };
+  }
   const TASLAK_NEDEN = ['tavan', 'tur', 'esik', 'denetim'];
 
   /* kuralOlc(ts) → temas sayfasının deterministik ölçümü (/pro/imza 'kurallar', ≤ 8 KB): çizilemeyen kareler ve reddedilen sahneler.
@@ -570,6 +587,26 @@
     }
 
     async function isOku(is_id) { return istek(YOL.is, { is_id }); }
+    /* vpux219: koşudan bağımsız GET (iptal sinyali yok); 10 sn zaman aşımı */
+    let markaP = null;
+    function markaOku() {
+      return (async () => {
+        if (!getir || !api0) throw ProHata('ag', 0, null, en);
+        const h = { accept: 'application/json' }, tk = jeton();
+        if (tk) h.authorization = 'Bearer ' + tk;
+        const init = { method: 'GET', headers: h, credentials: 'omit', cache: 'no-store' };
+        let ac = null, z = null;
+        if (typeof AbortController === 'function') { ac = new AbortController(); init.signal = ac.signal; z = setTimeout(() => { try { ac.abort(); } catch (e) { /* yok */ } }, SES_SURE); }
+        try {
+          let y;
+          try { y = await getir(api0 + SES_YOL, init); } catch (e) { throw ProHata('ag', 0, null, en); }
+          let j = null;
+          try { j = await y.json(); } catch (e) { j = null; }
+          if (!y.ok || !j || j.ok === false) throw ProHata((j && j.error) || (y.status === 401 ? 'login_required' : 'server'), y.status, null, en);
+          return markaOzet('voice' in j ? j.voice : null);
+        } finally { if (z) clearTimeout(z); }
+      })();
+    }
     const yokMu = e => !!e && e.kod === 'not_found';   // gövdesiz 404 istek()'te zaten not_found; başka kodlu 404 silinmiş sayılmaz
     /* vpux214: koşudan bağımsız okuma (açılış, Projeler); boşta ise sonuç ve iş kimliği temizle/yeniVideo için tutulur */
     async function sonucOku(is_id) {
@@ -784,7 +821,16 @@
         g = g || {};
         const govde = { istem: String(g.istem || ''), bicim: typeof g.bicim === 'string' ? g.bicim : 'oto', dil: g.dil === 'en' ? 'en' : 'tr' };
         if (Number.isInteger(g.sure_sn)) govde.sure_sn = g.sure_sn;
+        if (typeof g.marka_sesi === 'boolean') govde.marka_sesi = g.marka_sesi;   // vpux219
         return yonetBasla(govde);
+      },
+      /* vpux219 (GX4.1): hesabın marka sesi özeti; başarılı yanıt önbellekte, hata değil */
+      markaSesi(s) {
+        if (markaP && !(s && s.yenile)) return markaP;
+        const p = markaOku();
+        markaP = p;
+        p.catch(() => { if (markaP === p) markaP = null; });
+        return p;
       },
       tekrar(is_id) { return yonetBasla({ tekrar: String(is_id || '') }, String(is_id || '')); },
       /* önceki işin projesi + kullanıcı notu → yeni ücretli iş (kaynak_is = önceki; tavan/rezerv/günlük adet aynı) */
@@ -864,5 +910,5 @@
   }
 
   return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, yedekKod, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
-    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe, metinDuzen });
+    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe, metinDuzen, MARKA_TON, markaOzet });
 });
