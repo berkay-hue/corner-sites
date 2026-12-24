@@ -449,3 +449,48 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-devam .av-ed-durum{margin-top:0}
 /* Kütüphane hatası (kota dahil): kit ck-uyari sağ sütunda durum satırının altında; boşken yer tutmaz */
 .avp-kut-uyari:empty{display:none}
+/* ---------- vpux216 (p44): "Metni düzelt · Ücretsiz" (GX3.4) — "Değiştirmek ister misin?" bölümünün ilk satırı ---------- */
+/* Geniş (≥861): revize satırının deseninde satır içi st-acilir; dar (≤860): aynı görünümlü satır düğmesi kit ck-modal'ı açar, */
+/* ≤860'ta alttan açılan tam genişlik sayfa (kitin 560 eşiği 860'a çekilir; chatbot paket diyaloğu deseni). Düğmeler çizgili/metin (amber yalnız İndir). */
+.avp-metin-yuva{display:grid;min-width:0}
+.avp-metin-yuva:empty{display:none}
+.avp-metin-yuva>.avp-metin-ac{border-top:0;padding-top:0}
+.avp-metin-ac>summary{min-height:var(--dokunma);font:var(--t-14);color:var(--ink)}
+.avp-metin-ac>summary:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.avp-metin-ac>.st-acilir-ic{padding-block:var(--s1) 0}
+.btn.avp-metin-ac-dugme{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);inline-size:100%;min-height:var(--dokunma);font:var(--t-14);text-align:start}
+.avp-metin-ac-dugme>.st-ozet{color:var(--ink3);font:var(--t-13)}
+.avp-metin-giris{margin:0}
+.avp-metin-gruplar{display:grid;gap:var(--s3);min-width:0}
+.avp-metin-grup{display:grid;gap:var(--s2);min-width:0;margin:0;padding:0;border:0}
+.avp-metin-grup-ad{padding:0;font:var(--t-13-k);color:var(--ink2)}
+.avp-metin-grup-pasif .avp-metin-grup-ad{color:var(--ink3)}
+.avp-metin-pasif{margin:0}
+.avp-metin-alan{min-width:0}
+.avp-metin-alan textarea{min-height:4rem;resize:vertical}
+.avp-metin-yardim{margin:0}
+.avp-metin-alt{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s2);min-width:0}
+.avp-metin-alt>.alan-hata{margin:0;flex:1 1 12rem;min-width:0}
+.avp-metin-alt>.alan-hata[hidden]{display:none}
+.avp-metin-alt>.avp-sayac{margin-inline-start:auto}
+.avp-sayac[data-asim]{color:var(--danger)}
+.avp-metin-hata-kap:empty{display:none}
+.ck-durum.avp-metin-hata{align-items:flex-start;gap:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);text-align:start}
+.avp-metin-hata .ck-durum__eylem{justify-content:flex-start;margin-top:0}
+.avp-metin-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+.avp-metin-durum{margin:0}
+.avp-metin-durum:empty{display:none}
+.avp-metin-not-yer:empty{display:none}
+.avp-metin-not .ck-uyari__eylem{flex-wrap:wrap}
+.avp-metin-not .ck-uyari__metin:focus{outline:none}
+.avp-metin-not .ck-uyari__metin:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.avp-sonuc-duzen{color:var(--ink2)}
+.avp-metin-dlg{width:min(560px,calc(100vw - 32px))}
+.avp-metin-dlg .ck-modal__govde{gap:var(--s3)}
+.btn.avp-metin-kapat{min-width:var(--dokunma);min-height:var(--dokunma);padding:0;justify-content:center;font-size:var(--fs-20)}
+@media (max-width:860px){
+  .avp-metin-dlg{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--ck-r-lg) var(--ck-r-lg) 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .avp-metin-dlg .ck-modal__ayak>.btn{min-height:var(--dokunma)}
+}
+@media (max-width:560px){.avp-metin-dlg .ck-modal__ayak{flex-direction:column-reverse}.avp-metin-dlg .ck-modal__ayak>.btn{inline-size:100%}}
+@media (forced-colors:active){.ck-durum.avp-metin-hata{border-color:CanvasText}.avp-sayac[data-asim]{color:CanvasText}}

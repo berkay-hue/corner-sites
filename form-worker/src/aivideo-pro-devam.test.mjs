@@ -412,3 +412,266 @@ test("dosya: satır içi stil/olay özniteliği/innerHTML yok; TR/EN anahtarlar�
   assert.ok(EDA_SRC.startsWith("/* aivideo-editore.js?v=f5 "), "Editör aktarım modülü değişmedi");
   assert.equal(/kilitliMi|viral_?bayrak|aivideo_viral/i.test(s.replace(/\/\*[^]*?\*\//g, "")), false, "Viral bayrağı / kilitliMi'ye dokunulmaz");
 });
+
+/* ---------- vpux216 (GX3.4): "Metni düzelt · Ücretsiz" ---------- */
+const { proSahneVeri } = await import("./aivideo-pro-sahne.js");
+const { metinSinir: sunucuSinir, metinAlan } = await import("./aivideo-pro-metin.js");
+/* kayıtlı örnek proje (İkili seç): sahneler sunucunun proSahneVeri'si ile; kapanış kodu y.veri okumaz (GX0 pasif) */
+function mdProje() {
+  const sec = ["k1", "k2"];
+  return { sema: "pro1", bicim: "ikili_sec", dil: "tr", baslik: "1–2 arası bir kutu seç", sure_ms: 12000, tohum: 3, palet: {}, karakterler: [{ id: "anlatici", ad: "Ece", rol: "", ifade: "" }],
+    secenekler: sec.map((id, i) => ({ id, etiket: `Kutu ${i + 1}`, karakter: "" })),
+    sahneler: [
+      { id: "kapak", duzen: "kapak", sure_ms: 3000, metinler: [{ rol: "baslik", metin: "Bir kutu seç" }, { rol: "secenek", metin: "1" }, { rol: "secenek", metin: "2" }], karakterler: ["anlatici"], secenekler: [...sec], yonerge: "", seslendirme: "" },
+      { id: "cevap_1", duzen: "cevap", sure_ms: 4000, metinler: [{ rol: "baslik", metin: "Kutu 1" }, { rol: "cevap", metin: "Bugün bir müşteriye teşekkür et." }], karakterler: [], secenekler: ["k1"], yonerge: "", seslendirme: "" },
+      { id: "kapanis", duzen: "kapanis", sure_ms: 5000, metinler: [{ rol: "cta", metin: "Takip et" }], karakterler: [], secenekler: [], yonerge: "", seslendirme: "" },
+    ], kapanis: "", aciklama: "", etiketler: [] };
+}
+const KOD_OKUR = "const v = y.veri || {}; ctx.fillText((v.metinler || [])[0] || '', 10, 10); (v.etiketler || []).forEach(x => x); (v.pro && v.pro.karakterler || []).forEach(k => k.ad);";
+const KOD_SABIT = "ctx.fillText('Takip et', 10, 10);";
+function mdL(p) {
+  return p.sahneler.map(s => ({ id: s.id, duzen: s.duzen, sure: s.sure_ms / 1000, kod: s.id === "kapanis" ? KOD_SABIT : KOD_OKUR, veri: proSahneVeri(p, s.id).veri }));
+}
+/* sonuç kartının revize bölümü + not yeri; kaydet/önizle sahte; dar = kit ck-modal (sahte showModal/close + close olayı) */
+function mdKur(P, { dar = false, kaydet, onizle, ozgun } = {}) {
+  const proje = mdProje(), L0 = mdL(proje), r = { is_id: "is-md-" + Math.random().toString(36).slice(2), durum: "bitti", proje, sahneler: L0 };
+  const D = { kaydet: [], onizle: [], yenile: [] };
+  P.W.ck.modal = {
+    ac(dlg, t) { dlg.open = true; P.D.modalAc = (P.D.modalAc || 0) + 1; P.D.modalTetik = t; const g = bul(dlg, n => n.tag === "INPUT" || n.tag === "TEXTAREA")[0]; if (g) g.focus(); },
+    kapat(dlg) { dlg.open = false; (dlg._d.close || []).splice(0).forEach(fn => fn({})); },
+  };
+  const notYer = P.el("div", "avp-metin-not-yer"), rb = P.el("section", "avp-revize-bolum");
+  P.doc.body.appendChild(rb); P.doc.body.appendChild(notYer);
+  const md = P.X.duzelt(r, { L: L0, proje, ozgun, notYer, dar,
+    kaydet: l => { D.kaydet.push(l); return kaydet ? kaydet(l) : Promise.resolve({ duzenlendi: true, metin_duzen: { ozgun: Object.fromEntries(l.map(x => [x.yol, 5])) } }); },
+    onizle: (L2, t) => { D.onizle.push({ L2, t }); return Promise.resolve(onizle ? onizle(L2, t) : true); },
+    yenile: (p2, L2, m2) => { D.yenile.push({ p2, L2, m2 }); r.proje = p2; r.sahneler = L2; const b = P.el("button", "btn yeni-tetik"); P.doc.body.appendChild(b); return b; },
+  });
+  if (md) rb.appendChild(md.kok);
+  return { md, r, D, proje, L0, notYer, rb };
+}
+const girdiler = md => md.alanlar.map(o => o.g);
+const yaz = (o, v) => { o.g.value = v; for (const fn of o.g._d.input || []) fn({ target: o.g }); };
+const alan = (md, yol) => md.alanlar.find(o => o.a.yol === yol);
+
+test("vpux216 saf: metinSinir sunucuyla aynı (⌈n × 1,15⌉, şema tavanı); yol okuma/yazma sunucu metinAlan ile aynı yollar", () => {
+  for (const [n, max] of [[1, 120], [5, 120], [6, 120], [7, 40], [20, 120], [100, 120], [110, 120], [35, 40], [70, 80]]) assert.equal(DV.metinSinir(n, max), sunucuSinir(n, max), n + "/" + max);
+  assert.equal(DV.metinSinir(6, 120), 7); assert.equal(DV.metinSinir(110, 120), 120);
+  const p = mdProje();
+  for (const y of ["baslik", "secenekler.1.etiket", "karakterler.0.ad", "sahneler.1.metinler.1.metin"]) assert.equal(DV.yolOku(p, y), metinAlan(y).oku(p), y);
+  for (const y of ["sahneler.1.metinler.9.metin", "sahneler.1.duzen", "kod", "sahneler.x.metinler.0.metin"]) assert.equal(DV.yolOku(p, y), undefined, y);
+  assert.deepEqual(DV.MD_MAX, { baslik: 80, metin: 120, etiket: 40, ad: 40 });
+});
+
+test("vpux216 GX0 kodOkur: kod y.veri'den metinler/etiketler/karakterler okuyorsa açık; sabit yazılı kod pasif; kod yoksa (yedek çizim) açık", () => {
+  assert.deepEqual(DV.kodOkur(KOD_OKUR), { metin: true, secenek: true, karakter: true });
+  assert.deepEqual(DV.kodOkur(KOD_SABIT), { metin: false, secenek: false, karakter: false });
+  assert.deepEqual(DV.kodOkur("const m = metinler[0];"), { metin: false, secenek: false, karakter: false }, "veri erişimi yoksa okumaz");
+  assert.deepEqual(DV.kodOkur("const v = y.veri; v.metinler;"), { metin: true, secenek: false, karakter: false });
+  assert.deepEqual(DV.kodOkur(""), { metin: true, secenek: true, karakter: true });
+  assert.deepEqual(DV.kodOkur(null), { metin: true, secenek: true, karakter: true });
+});
+
+test("vpux216 metinAlanlar: video adı + sahne başına rol etiketli alanlar (tekrarlanan rol numaralı) + seçenek/karakter adları; sınır = özgün × 1,15; pasif sahne (TR/EN)", () => {
+  for (const EN of [false, true]) {
+    const p = mdProje(), G = DV.metinAlanlar(p, mdL(p), null, EN), M = DV.METIN[EN ? "en" : "tr"], A = DV.AD[EN ? "en" : "tr"];
+    assert.deepEqual(G.map(g => g.tur), ["ad", "sahne", "sahne", "sahne", "secenek", "karakter"]);
+    assert.equal(G[0].alanlar[0].yol, "baslik"); assert.equal(G[0].alanlar[0].max, DV.metinSinir(Array.from(p.baslik).length, 80));
+    assert.equal(G[1].baslik, M.mdSahne.replace("{n}", 1).replace("{d}", A.duzen.kapak));
+    assert.deepEqual(G[1].alanlar.map(a => a.etiket), [A.rol.baslik, A.rol.secenek + " 1", A.rol.secenek + " 2"]);
+    assert.deepEqual(G[2].alanlar.map(a => [a.yol, a.etiket, a.max, a.cok]), [["sahneler.1.metinler.0.metin", A.rol.baslik, 7, false], ["sahneler.1.metinler.1.metin", A.rol.cevap, DV.metinSinir(32, 120), false]]);
+    assert.equal(G[3].okunur, false, "kapanış kodu sabit yazılı");
+    assert.equal(G[1].okunur && G[2].okunur, true);
+    assert.deepEqual(G[4].alanlar.map(a => [a.yol, a.max]), [["secenekler.0.etiket", 7], ["secenekler.1.etiket", 7]]);
+    assert.deepEqual(G[5].alanlar.map(a => a.yol), ["karakterler.0.ad"]);
+    const G2 = DV.metinAlanlar(p, mdL(p), { "sahneler.1.metinler.0.metin": 20 }, EN);
+    assert.equal(G2[2].alanlar[0].max, 23, "düzeltilmiş işte sınır ilk özgün uzunluktan (metin_duzen.ozgun)");
+    const G3 = DV.metinAlanlar(p, mdL(p), { "sahneler.1.metinler.1.metin": 100 }, EN);
+    assert.equal(G3[2].alanlar[1].cok, true, "uzun sınırlı sahne metni çok satırlı (textarea)");
+  }
+});
+
+test("vpux216 uygula: düzeltilen veri sunucu proSahneVeri ile birebir (5 alan türü); kod ve öbür alanlar aynı; önizleme anı ilk değişen sahnenin ortası", () => {
+  const p = mdProje(), L = mdL(p);
+  const deg = { baslik: "Bir kutu seç!", "sahneler.1.metinler.1.metin": "Bugün iki müşteriye teşekkür et.", "secenekler.0.etiket": "Kutu A", "karakterler.0.ad": "Ela", "sahneler.0.metinler.0.metin": "Bir kutu seç" };
+  const u = DV.uygula(p, L, deg);
+  assert.equal(u.n, 4, "değişmeyen alan sayılmaz");
+  const bek = JSON.parse(JSON.stringify(p));
+  bek.baslik = "Bir kutu seç!"; bek.sahneler[1].metinler[1].metin = "Bugün iki müşteriye teşekkür et."; bek.secenekler[0].etiket = "Kutu A"; bek.karakterler[0].ad = "Ela";
+  assert.deepEqual(u.proje, bek);
+  for (const s of u.L) assert.deepEqual(s.veri, proSahneVeri(bek, s.id).veri, s.id);
+  u.L.forEach((s, i) => { assert.equal(s.kod, L[i].kod); assert.equal(s.sure, L[i].sure); });
+  assert.equal(p.baslik, "1–2 arası bir kutu seç", "girdi proje değişmez");
+  assert.equal(DV.uygula(p, L, { "sahneler.1.metinler.1.metin": "Bugün x." }).t, 3 + 2, "cevap_1 ortası");
+  assert.equal(DV.uygula(p, L, { "secenekler.1.etiket": "B" }).t, 1.5, "seçenek: onu taşıyan ilk sahne (kapak)");
+  assert.equal(DV.uygula(p, L, { "sahneler.1.metinler.1.metin": "a\nb" }).L[1].veri.metinler[1], "a b", "satır sonu sunucudaki gibi boşluk");
+  assert.deepEqual(DV.farklar(p, { baslik: p.baslik, "kod": "x", "sahneler.1.metinler.0.metin": "Kutu 1" }), []);
+});
+
+test("vpux216 panel (1280): 'Metni düzelt' satır içi st-acilir + 'Ücretsiz'; sahne grupları legend'lı, girdiler etiketli st-girdi, sayaç 'n / m'; pasif sahne cümlesi; amber yok (TR/EN)", () => {
+  for (const EN of [false, true]) {
+    const P = pencere({ EN }), K = mdKur(P), M = P.M;
+    const k = K.md.kok;
+    assert.equal(k.tag, "DETAILS"); assert.ok(k.className.includes("st-acilir"));
+    const sm = k.children[0];
+    assert.equal(sm.tag, "SUMMARY"); assert.equal(sm.textContent, M.mdAc + M.mdOzet);
+    const fs = bul(k, n => n.tag === "FIELDSET");
+    assert.equal(fs.length, 5, "video adı tek alan: fieldset/legend yok (etiket tekrar etmez)");
+    assert.equal(bul(k, n => n.tag === "LEGEND").some(n => n.textContent === M.mdAd), false);
+    const pasif = sinifli(k, "avp-metin-pasif");
+    assert.equal(pasif.length, 1); assert.equal(pasif[0].textContent, M.mdPasif);
+    assert.equal(K.md.alanlar.some(o => o.a.yol.startsWith("sahneler.2.")), false, "pasif sahnenin girdisi yok");
+    for (const o of K.md.alanlar) {
+      assert.ok(o.g.className.includes("st-girdi"));
+      const lb = bul(k, n => n.tag === "LABEL" && n.htmlFor === o.g.id);
+      assert.equal(lb.length, 1, o.a.yol);
+      assert.ok(o.g.getAttribute("aria-describedby").includes(o.sy.id));
+      assert.equal(o.sy.textContent, Array.from(o.a.deger).length + " / " + o.a.max);
+    }
+    assert.equal(sinifli(k, "btn-ana").length, 0, "amber yalnız İndir");
+    assert.deepEqual(sinifli(k, "btn").map(b => b.textContent), [M.mdOnizle, M.mdKaydet, M.mdVazgec]);
+    const o = alan(K.md, "sahneler.1.metinler.0.metin");
+    yaz(o, "Kutu 12345");
+    assert.equal(o.sy.textContent, "10 / 7"); assert.equal(o.sy.hasAttribute("data-asim"), true);
+    assert.equal(sm.textContent, M.mdAc + M.mdOzetTaslak, "değişiklik varken özet 'Kaydedilmedi'");
+  }
+});
+
+test("vpux216 Önizlemede gör: düzeltilmiş L ile önizleme kancası (veri = proSahneVeri), an = değişen sahnenin ortası; altta not + Kaydet / Düzeltmeye dön; hatalı alanda önizleme yok (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const P = pencere({ EN }), K = mdKur(P), M = P.M;
+    const o = alan(K.md, "sahneler.1.metinler.1.metin");
+    assert.equal(await K.md.onizle(), false); assert.equal(K.D.onizle.length, 0, "değişiklik yoksa önizleme kurulmaz");
+    yaz(o, "Bugün iki müşteriye teşekkür et.");
+    const t0 = performance.now();
+    assert.equal(await K.md.onizle(), true);
+    assert.ok(performance.now() - t0 < 300);
+    assert.equal(K.D.onizle.length, 1); assert.equal(K.D.onizle[0].t, 5);
+    const bek = mdProje(); bek.sahneler[1].metinler[1].metin = "Bugün iki müşteriye teşekkür et.";
+    assert.deepEqual(K.D.onizle[0].L2[1].veri, proSahneVeri(bek, "cevap_1").veri);
+    const not = sinifli(K.notYer, "avp-metin-not");
+    assert.equal(not.length, 1); assert.ok(not[0].className.includes("ck-uyari"));
+    assert.equal(sinifli(not[0], "ck-uyari__metin")[0].textContent, M.mdNot);
+    assert.deepEqual(sinifli(not[0], "btn").map(b => b.textContent), [M.mdKaydet, M.mdDon]);
+    assert.equal(P.D.duyur.at(-1), M.mdOnizlendi);
+    assert.equal(K.D.kaydet.length, 0, "önizleme kaydetmez");
+    yaz(o, "");
+    assert.equal(await K.md.onizle(), false);
+    assert.equal(o.g.getAttribute("aria-invalid"), "true"); assert.equal(o.hp.textContent, M.mdBos); assert.equal(o.hp.hidden, false);
+    assert.equal(P.doc.activeElement, o.g, "odak hatalı alanda");
+    assert.equal(K.D.onizle.length, 1);
+    K.md.vazgec();
+    assert.equal(K.D.onizle.at(-1).L2, null, "Vazgeç önizlemeyi kayıtlı hâline döndürür");
+    assert.equal(K.notYer.children.length, 0); assert.equal(o.g.value, o.a.deger);
+  }
+});
+
+test("vpux216 Kaydet: yalnız değişen yollar { yol, metin } (NFC); başarıda kart yenilenir (proje + L), toast 'Metin güncellendi.' + 'Geri al' (önceki metinler aynı uçla); taslak silinir (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const P = pencere({ EN }), K = mdKur(P), M = P.M;
+    yaz(alan(K.md, "baslik"), "Bir kutu seç");
+    yaz(alan(K.md, "secenekler.0.etiket"), "Kutu A");
+    assert.equal(await K.md.kaydet(), true);
+    assert.deepEqual(K.D.kaydet[0], [{ yol: "baslik", metin: "Bir kutu seç" }, { yol: "secenekler.0.etiket", metin: "Kutu A" }]);
+    assert.equal(K.D.yenile.length, 1);
+    assert.equal(K.D.yenile[0].p2.baslik, "Bir kutu seç");
+    for (const s of K.D.yenile[0].L2) assert.deepEqual(s.veri, proSahneVeri(K.D.yenile[0].p2, s.id).veri, s.id);
+    assert.deepEqual(K.D.yenile[0].m2, { ozgun: { baslik: 5, "secenekler.0.etiket": 5 } });
+    const t = P.D.toast.at(-1);
+    assert.equal(t.metin, M.mdTamam); assert.equal(t.tur, "basari"); assert.equal(t.eylem, M.mdGeriAl); assert.ok(t.odakGeri.className.includes("yeni-tetik"));
+    await t.eylemFn();
+    assert.deepEqual(K.D.kaydet[1], [{ yol: "baslik", metin: "1–2 arası bir kutu seç" }, { yol: "secenekler.0.etiket", metin: "Kutu 1" }]);
+    assert.equal(K.D.yenile[1].p2.baslik, "1–2 arası bir kutu seç");
+    assert.equal(P.D.duyur.at(-1), M.mdGeriAlindi);
+    assert.equal(await K.md.kaydet(), false, "değişiklik yokken istek yok");
+    assert.equal(K.D.kaydet.length, 2);
+    const nfd = "Kutu C\u0327";   // "Kutu Ç" ayrışık
+    const K2 = mdKur(pencere({ EN }));
+    yaz(alan(K2.md, "secenekler.1.etiket"), nfd);
+    await K2.md.kaydet();
+    assert.equal(K2.D.kaydet[0][0].metin, "Kutu Ç");
+  }
+});
+
+test("vpux216 sunucu reddi: bağlantı/kod/biçim kuralı ilgili alanın altında insan diliyle (sahne düzeyi kural ilk değişen alana); ağ hatası formun altında ck-durum + Yeniden dene; uzunluk yerelde (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const red = ek => Promise.reject(Object.assign(new Error("x"), { kod: "bad_input", http: 400, ek }));
+    let sira = [];
+    const P = pencere({ EN }), M = P.M;
+    const K = mdKur(P, { kaydet: () => sira.shift()() });
+    const o = alan(K.md, "sahneler.1.metinler.1.metin");
+    yaz(o, "Bak: x.co");
+    sira = [() => red({ field: "metin", yol: "sahneler.1.metinler.1.metin", kod: "baglanti" })];
+    assert.equal(await K.md.kaydet(), false);
+    assert.equal(o.hp.textContent, M.mdBaglanti); assert.equal(o.g.getAttribute("aria-invalid"), "true"); assert.equal(P.doc.activeElement, o.g);
+    assert.ok(o.g.getAttribute("aria-describedby").includes(o.hp.id));
+    yaz(o, "Bak: <b>");
+    sira = [() => red({ field: "metin", yol: "sahneler.1", kod: "sonraki_video_cta" })];
+    await K.md.kaydet();
+    assert.equal(o.hp.textContent, M.mdSonraki, "sahne düzeyi kural değişen alana yazılır");
+    for (const [kod, m] of [["kod", M.mdKod], ["etiket", M.mdKod], ["kontrol", M.mdKontrol], ["burc_isaret", M.mdBurc], ["bos", M.mdBos], ["bilinmez", M.mdKural]]) assert.equal(DV.hataKod(kod, 7, M), m, kod);
+    assert.equal(DV.hataKod("uzun", 7, M), M.mdUzun.replace("{m}", 7));
+    sira = [() => Promise.reject(Object.assign(new Error("ag"), { kod: "ag", http: 0 }))];
+    yaz(o, "Bugün bir müşteriyi ara.");
+    assert.equal(o.hp.hidden, true, "yazınca hata kalkar");
+    await K.md.kaydet();
+    const kutu = sinifli(K.md.kok, "avp-metin-hata");
+    assert.equal(kutu.length, 1);
+    assert.equal(P.D.durumlar.at(-1).tur, "hata"); assert.equal(P.D.durumlar.at(-1).m.baslik, M.mdHata); assert.equal(P.D.durumlar.at(-1).m.metin, M.ag);
+    assert.equal(P.D.durumlar.at(-1).eylem[0].x, M.yenidenDene);
+    sira = [() => Promise.resolve({ duzenlendi: true, metin_duzen: { ozgun: {} } })];
+    P.D.durumlar.at(-1).eylem[0].fn();
+    await bekle();
+    assert.equal(K.D.kaydet.length, 4); assert.equal(K.D.yenile.length, 1);
+    const K3 = mdKur(pencere({ EN }));
+    yaz(alan(K3.md, "sahneler.1.metinler.0.metin"), "Kutu 12345");
+    assert.equal(await K3.md.kaydet(), false); assert.equal(K3.D.kaydet.length, 0, "sınır aşımı sunucuya gitmez");
+    assert.equal(alan(K3.md, "sahneler.1.metinler.0.metin").hp.textContent, DV.METIN[EN ? "en" : "tr"].mdUzun.replace("{m}", 7));
+  }
+});
+
+test("vpux216 dar (≤860): satır düğmesi (btn-cizgi, aria-haspopup=dialog) kit ck-modal açar (alttan sayfa); Önizlemede gör sayfayı kapatır, odak nottaki cümlede; reddedilince sayfa yeniden açılır; taslak kart yenilense de kalır (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const P = pencere({ EN }), M = P.M;
+    let red = false;
+    const K = mdKur(P, { dar: true, kaydet: () => (red ? Promise.reject(Object.assign(new Error("x"), { kod: "bad_input", http: 400, ek: { field: "metin", yol: "baslik", kod: "kod" } })) : Promise.resolve({ duzenlendi: true, metin_duzen: { ozgun: {} } })) });
+    const k = K.md.kok, tet = K.md.tetik;
+    assert.equal(tet.tag, "BUTTON"); assert.ok(tet.className.includes("btn-cizgi")); assert.equal(tet.getAttribute("aria-haspopup"), "dialog");
+    assert.equal(tet.textContent, M.mdAc + M.mdOzet);
+    const dlg = bul(k, n => n.tag === "DIALOG")[0];
+    assert.ok(dlg.className.includes("ck-modal") && dlg.className.includes("avp-metin-dlg"));
+    assert.ok(sinifli(dlg, "ck-modal__bas").length && sinifli(dlg, "ck-modal__govde").length && sinifli(dlg, "ck-modal__ayak").length);
+    assert.equal(dlg.getAttribute("data-ck-disari-kapat"), "hayir", "zemin tıklaması yazılanı kaybettirmez");
+    assert.deepEqual(sinifli(sinifli(dlg, "ck-modal__ayak")[0], "btn").map(b => b.textContent), [M.mdVazgec, M.mdOnizle, M.mdKaydet]);
+    tet.click();
+    assert.equal(dlg.open, true); assert.equal(P.D.modalTetik, tet); assert.equal(P.doc.activeElement, girdiler(K.md)[0]);
+    yaz(alan(K.md, "baslik"), "Yeni ad");
+    await K.md.onizle();
+    assert.equal(dlg.open, false);
+    assert.equal(P.doc.activeElement, sinifli(K.notYer, "ck-uyari__metin")[0], "odak önizlemenin altındaki notta");
+    red = true;
+    await K.md.kaydet();
+    assert.equal(dlg.open, true, "ret sayfayı yeniden açar");
+    assert.equal(alan(K.md, "baslik").hp.textContent, M.mdKod);
+    /* kart yeniden kurulur (ör. sürüm geçişi): yazılan taslak iş başına bellekte */
+    const md2 = P.X.duzelt(K.r, { L: K.L0, proje: K.proje, notYer: K.notYer, dar: true, kaydet: () => Promise.resolve({}), onizle: () => Promise.resolve(true), yenile: () => null });
+    assert.equal(alan(md2, "baslik").g.value, "Yeni ad");
+    assert.equal(sinifli(K.notYer, "avp-metin-not").length, 1, "önizlenen taslağın notu da geri gelir");
+    md2.birak(); K.md.birak();
+  }
+});
+
+test("vpux216 kapsam: düzenlenecek alan yoksa (proje yok, is_id yok, hepsi pasif) satır yok; dosya ve kurallar (satır içi stil yok, amber yok, revize/ücret metnine dokunulmaz)", () => {
+  const P = pencere({});
+  assert.equal(P.X.duzelt({ is_id: "a" }, { L: [], proje: null }), null);
+  assert.equal(P.X.duzelt({}, { L: mdL(mdProje()), proje: mdProje() }), null);
+  const p = mdProje(), L = mdL(p).map(s => Object.assign({}, s, { kod: KOD_SABIT }));
+  const g = P.X.duzelt({ is_id: "b" }, { L, proje: p, notYer: P.el("div"), kaydet() {}, onizle() {}, yenile() {} });
+  assert.ok(g, "video adı her zaman düzenlenir (Projeler ve paylaşım)");
+  assert.deepEqual(g.alanlar.map(o => o.a.yol), ["baslik"]);
+  const s = oku("assets/aivideo-pro-devam.js");
+  assert.equal(/btn-ana/.test(s.slice(s.indexOf("vpux216 (GX3.4): Metni düzelt ----------"))), false);
+  assert.equal(/kredi|credit|₺|\$/.test(JSON.stringify(Object.fromEntries(Object.entries(DV.METIN.tr).filter(([k]) => k.startsWith("md"))))), false, "ücret metni yok (ücretsiz)");
+  assert.deepEqual(Object.keys(DV.AD.tr.rol), ["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
+  assert.deepEqual(Object.keys(DV.AD.tr.rol), Object.keys(DV.AD.en.rol)); assert.deepEqual(Object.keys(DV.AD.tr.duzen), Object.keys(DV.AD.en.duzen));
+});

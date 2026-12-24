@@ -25,7 +25,9 @@
    vpux212 (?v=p24; B2.5): yedek sahne kodu biçime göre (yedekKod(bicim); biçim sahne verisinin pro.bicim alanı): burç ızgarası/burç rozeti,
    ilk ne gördün algı resmi, mum dizisi; öteki biçimler bugünkü genel düzen (YEDEK_KOD). Sabit "Sohbet"/"..." metinleri kalktı. kp1 değişmez.
    vpux212 inceleme (?v=p25): ad eşlemesi tam ad ya da bilinen ek (önek yanlış pozitifi yok), aynı burç ikinci kez hücre almaz, iki karakter
-   ayrık + balon başın üstünde, mum ve ilk ne gördün çizilemezse düşüş, sira yoksa kapak düzene göre. */
+   ayrık + balon başın üstünde, mum ve ilk ne gördün çizilemezse düşüş, sira yoksa kapak düzene göre.
+   vpux216 (?v=p26; GX3.4): metin(is_id, metinler) → POST /pro/metin (ücretsiz, LLM'siz "Metni düzelt"; koşudan bağımsız). /pro/is
+   duzenlendi + metin_ozgun döndürdüyse sonuç nesnesi metin_duzen: { ozgun: { yol: n } } taşır (düzeltilmemiş işte alan yok). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -49,7 +51,7 @@
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
     imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa', geri: '/gen/aivideo/pro/geri',
-    liste: '/gen/aivideo/pro/liste', sil: '/gen/aivideo/pro/sil',
+    liste: '/gen/aivideo/pro/liste', sil: '/gen/aivideo/pro/sil', metin: '/gen/aivideo/pro/metin',
   };
   const NOT_MAX = 500;             // sunucu REVIZE_NOT_MAX (aivideo-pro.js)
   const TASLAK_NEDEN = ['tavan', 'tur', 'esik', 'denetim'];
@@ -90,6 +92,14 @@
   const SON_DURUM = ['bitti', 'taslak'];
   /* vpux214: /pro/is'in girdi alanları yalnız bilinen biçimde taşınır (sunucu girdiBicim / kabukOku ile aynı desen) */
   const KABUK_RE = /^kp[0-9]{1,2}\?v=[0-9]{1,4}$/;
+  /* vpux216: düzeltilmiş işin özgün metin uzunlukları (yalnız bilinen yol + pozitif tamsayı); düzeltilmemiş işte null */
+  const METIN_YOL_RE = /^(?:baslik|secenekler\.\d{1,2}\.etiket|karakterler\.\d{1,2}\.ad|sahneler\.\d{1,2}\.metinler\.\d{1,2}\.metin)$/;
+  function metinDuzen(d) {
+    if (!d || d.duzenlendi !== true || !d.metin_ozgun || typeof d.metin_ozgun !== 'object') return null;
+    const ozgun = {};
+    Object.keys(d.metin_ozgun).forEach(k => { const n = d.metin_ozgun[k]; if (METIN_YOL_RE.test(k) && Number.isInteger(n) && n > 0 && n <= 400) ozgun[k] = n; });
+    return Object.keys(ozgun).length ? { ozgun } : null;
+  }
   function girdiEk(d) {
     const b = d && d.girdi_bicim, k = d && d.kabuk;
     return { girdi_bicim: typeof b === 'string' && (b === 'oto' || KOD_RE.test(b)) ? b : null, kabuk_surum: typeof k === 'string' && KABUK_RE.test(k) ? k : null };
@@ -454,7 +464,8 @@
       return Object.assign({ is_id, durum: d.durum, proje: { bicim: bc }, kabuk: kabukProje({ bicim: bc }), sahneler: [], tur, tur_max }, ek,
         { denetim_kodlari: denetimKodlari(Array.isArray(d.denetim_kodlari) ? d.denetim_kodlari : dntYedek) });
     }
-    return Object.assign({ is_id, durum: d.durum, proje, kabuk: kabukProje(proje), sahneler: sahneListe(d.sahneler), tur, tur_max }, ek);
+    const md = metinDuzen(d);
+    return Object.assign({ is_id, durum: d.durum, proje, kabuk: kabukProje(proje), sahneler: sahneListe(d.sahneler), tur, tur_max }, ek, md ? { metin_duzen: md } : {});
   }
 
   function olustur(o) {
@@ -785,6 +796,13 @@
         if (typeof not === 'string' && not.trim()) g.not = Array.from(not).slice(0, NOT_MAX).join('');
         return istek(YOL.geri, g, { bagimsiz: true, keepalive: !!(s && s.keepalive) });
       },
+      /* vpux216 (GX3.4): ücretsiz metin düzeltmesi (LLM yok, hak yok); çalışan koşudan bağımsız. metinler = [{ yol, metin }] →
+         { duzenlendi, metin_ozgun, metinler } (hata ProHata: bad_input + ek { field, yol, kod, max }) */
+      metin(is_id, metinler) {
+        const l = (Array.isArray(metinler) ? metinler : []).map(x => ({ yol: String(x && x.yol || ''), metin: String(x && x.metin != null ? x.metin : '') }));
+        return istek(YOL.metin, { is_id: String(is_id || ''), metinler: l }, { bagimsiz: true }).then(r => ({
+          duzenlendi: r.duzenlendi === true, metin_duzen: metinDuzen(r), metinler: Array.isArray(r.metinler) ? r.metinler : [] }));
+      },
       /* vpux214 (Y2): kayıt listesi (en yeni başta, ≤3, 24 sa); bekleyen() en yeni işi verir (eski arayüz sözleşmesi) */
       bekleyen() { return depoOku(); },
       bekleyenler() { return depoListe().map(x => x.is_id); },
@@ -846,5 +864,5 @@
   }
 
   return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, yedekKod, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
-    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe });
+    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe, metinDuzen });
 });

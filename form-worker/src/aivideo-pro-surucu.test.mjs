@@ -95,7 +95,7 @@ test("sürücü: sabitler — p1, 90 sn mesaj aralığı, Pro uçları, dondurul
   assert.equal(S.SURUM, "p1");
   assert.equal(S.MESAJ_ARALIK, 90000);
   assert.equal(S.DEPO_ANAHTAR, "smc-avpro-is");
-  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa", "geri", "liste", "sil"].map(x => "/gen/aivideo/pro/" + x));
+  assert.deepEqual(Object.values(S.YOL), ["yonet", "is", "sahne", "imza", "sayfa", "geri", "liste", "sil", "metin"].map(x => "/gen/aivideo/pro/" + x));
   assert.ok(Object.isFrozen(S));
 });
 
@@ -1358,4 +1358,25 @@ test("vpux212 B2.5: yedek kod yazı boyu ve elle ölçüler tuval genişliğiyle
     const kod = S.yedekKod(bc, d);
     assert.equal(/c\.font = "700 " \+ bo \+/.test(kod), false, "ölçeksiz yazı boyu kalmadı " + bc);
   }
+});
+
+test("vpux216 GX3.4 sürücü: metin(is_id, [{yol, metin}]) → POST /pro/metin bağımsız istek; ret ProHata bad_input + ek { field, yol, kod }; /pro/is duzenlendi → sonuç metin_duzen (yalnız bilinen yol, tamsayı)", async () => {
+  const sv = sunucu({ ozel: (yol, g) => {
+    if (yol === S.YOL.metin) return g.metinler[0].metin.includes("x.co") ? js({ ok: false, error: "bad_input", field: "metin", yol: g.metinler[0].yol, kod: "baglanti" }, 400)
+      : js({ ok: true, is_id: g.is_id, duzenlendi: true, metin_ozgun: { baslik: 12, "sahneler.0.metinler.0.metin": 9, kod: 4, "sahneler.1.metinler.0.metin": 0.5 }, metinler: g.metinler });
+    if (yol === S.YOL.is) return js({ ok: true, is_id: IS, durum: "bitti", tur_no: 1, tur_max: 3, proje: PROJE, sahneler: sahneler("k"), duzenlendi: true, metin_ozgun: { baslik: 12 } });
+    return null;
+  } });
+  const { s } = kur({ f: sv.f });
+  const r = await s.metin(IS, [{ yol: "baslik", metin: "Yeni ad" }]);
+  assert.deepEqual(r, { duzenlendi: true, metin_duzen: { ozgun: { baslik: 12, "sahneler.0.metinler.0.metin": 9 } }, metinler: [{ yol: "baslik", metin: "Yeni ad" }] });
+  const ist = sv.st.istekler.filter(x => x.yol === S.YOL.metin);
+  assert.deepEqual(ist[0].govde, { is_id: IS, metinler: [{ yol: "baslik", metin: "Yeni ad" }] });
+  assert.equal(ist[0].init.signal, undefined, "koşudan bağımsız (iptal edilmez)");
+  await assert.rejects(s.metin(IS, [{ yol: "baslik", metin: "x.co" }]), e => e.kod === "bad_input" && e.ek && e.ek.field === "metin" && e.ek.yol === "baslik" && e.ek.kod === "baglanti");
+  const so = await s.sonuc(IS);
+  assert.deepEqual(so.metin_duzen, { ozgun: { baslik: 12 } });
+  assert.equal(S.metinDuzen({ duzenlendi: false, metin_ozgun: { baslik: 3 } }), null);
+  assert.equal(S.metinDuzen({ duzenlendi: true, metin_ozgun: {} }), null);
+  assert.equal(S.metinDuzen({ duzenlendi: true, metin_ozgun: { baslik: 401 } }), null);
 });

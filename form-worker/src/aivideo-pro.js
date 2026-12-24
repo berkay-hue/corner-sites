@@ -295,7 +295,8 @@ async function onarimTuru(c, pro, o) {
 // kaynakHata (vpux211): denetim taslağının ücretsiz tekrarında kaynak projenin denetim hataları; ilk çağrının kullanıcı mesajına gider.
 async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null) {
   // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
-  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, ...g } = g0 || {};
+  // vpux216: kaynağın metin düzeltme kaydı (girdi.metin) yeni işe geçmez: yeni işin metni yönetmenden gelir
+  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, ...g } = g0 || {};
   const { model, effort } = elestiriModel(pro);
   const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)

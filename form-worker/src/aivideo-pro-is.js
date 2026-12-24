@@ -5,6 +5,7 @@
 //   POST /gen/aivideo/pro/sahne { is_id, sahne, akis? }      → tek sahnenin kodu (Sonnet; ≤2 yeniden yazım, sonra kütüphane sahnesi)
 //   POST /gen/aivideo/pro/liste { imlec? }                   → vpux213 Projeler: sahibin son 30 günlük bitti/taslak işleri (sayfa 30)
 //   POST /gen/aivideo/pro/sil   { is_id }                    → vpux213: bitti/taslak işi siler (kişisel alanlar boşalır, durum silindi)
+//   (vpux216: /pro/metin aivideo-pro-metin.js'te; /pro/is düzeltilmiş işte duzenlendi + metin_ozgun döner)
 // Kapı aivideo-pro.js ile aynı (AIVIDEO_F18.pro; "" = yalnız yönetim); kapalıyken generate() 404 verir. Başkasının işi 404 (varlığı sızmaz).
 // llmAdim: her LLM adımı (sahne, eleştiri) (is_id, tur_no, adim) üzerinde idempotenttir: aynı adımın ikinci isteği kayıtlı sonucu alır,
 // yeniden ücretlenmez. Harcama iki kapıdan geçer: iş başı sert tavan (aivideo_pro_is.usd, µUSD; azami tahmin çağrıdan önce koşullu
@@ -23,6 +24,7 @@ import {
 } from "./aivideo-pro.js";
 import { PRO_BICIM, PRO_SURE_SN, proBaslikGecer } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
+import { ozgunBoy } from "./aivideo-pro-metin.js";
 
 const SMC_APP = "app.socialmediacorner.co";
 export const HATA_SINIR = 3;                 // işte bu kadar geçici LLM arızası → arıza + iade
@@ -183,6 +185,8 @@ export async function proIsRoute(c) {
     // vpux213 (N4.1 kalıcı, Y6): kullanıcının seçtiği biçim ("oto" ya da biçim; istem dönmez) ve işin çizildiği kabuk sürümü
     girdi_bicim: girdiBicim(g?.bicim), kabuk: kabukOku(g?.kabuk),
     ...(denetimKod && { denetim_kodlari: denetimKod }),
+    // vpux216: "Metni düzelt" ile düzeltilmiş iş (girdi.metin.ozgun; özgün metin dönmez, yalnız uzunluğu: istemci sınırı aynı kuralla kurar)
+    ...(!denetimKod && metinOzgun(g) && { duzenlendi: true, metin_ozgun: metinOzgun(g) }),
   };
   if (await yonetimMi(c, a.user.id)) Object.assign(govde, { usd: Number(is.usd) / 1e6, tavan_usd: videoTavanMusd(pro) / 1e6 });
   return json(govde, 200, origin);
@@ -190,6 +194,7 @@ export async function proIsRoute(c) {
 
 // ---- vpux213: Projeler listesi ve silme ----
 // Girdi alanları yalnız bilinen değerlerle döner (kayıtlı JSON'daki başka bir şey istemciye sızmaz)
+const metinOzgun = g => { const o = ozgunBoy(g?.metin?.ozgun); return Object.keys(o).length ? o : null; };
 const girdiBicim = b => b === "oto" || PRO_BICIM.includes(b) ? b : null;
 const KABUK_RE = /^kp[0-9]{1,2}\?v=[0-9]{1,4}$/;
 const kabukOku = k => typeof k === "string" && KABUK_RE.test(k) ? k : null;

@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p60" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p61" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,13 +145,13 @@ test("yükleyici: aivideo_pro varsa 1 stil + 5 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p43"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p44"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p25", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p26", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
-    ["script", "/assets/aivideo-pro-devam.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p50", false],
+    ["script", "/assets/aivideo-pro-devam.js?v=p3", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p51", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2433,8 +2433,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p43', VA = 'p50'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p60" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p44', VA = 'p51'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p61" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3818,13 +3818,13 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux212 ?v: vp-kapi V p25 / VC p43 / VA p50 / VK p8 / VJ p3 / VD p2 (Projeler ve devam arayüzden önce), HTML p60; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux216 ?v: vp-kapi V p26 / VC p44 / VA p51 / VK p8 / VJ p3 / VD p3 (Projeler ve devam arayüzden önce), HTML p61; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p25', VC = 'p43', VA = 'p50', VK = 'p8', VJ = 'p3', VD = 'p2'"));
+  assert.ok(kapi.includes("var V = 'p26', VC = 'p44', VA = 'p51', VK = 'p8', VJ = 'p3', VD = 'p3'"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4729,4 +4729,117 @@ test("vpux212 B2.5: sahnelerin yarısından çoğu yedek çizimle tamamlandıysa
   }
   const css = oku("assets/aivideo-pro.css");
   assert.equal(css.includes("avp-sonuc-yedek"), false, "yeni stil yok: meta satırının ayracı ve rengi yeter");
+});
+
+/* ---------- vpux216 (GX3.4): "Metni düzelt" kancaları ---------- */
+const v216Sonuc = () => ({ ...SONUC, is_id: "is-216-" + Math.random().toString(36).slice(2),
+  proje: { baslik: "Kahve mi çay mı", bicim: "ikili_sec", secenekler: [], karakterler: [], sahneler: [{ id: "s1", duzen: "kapak", metinler: [{ rol: "baslik", metin: "Kahve mi?" }] }, { id: "s2", duzen: "kapanis", metinler: [{ rol: "cta", metin: "Takip et" }] }] },
+  sahneler: [{ id: "s1", sure: 2, veri: { baslik: "Kahve mi çay mı", metinler: ["Kahve mi?"], sayilar: [], etiketler: [] }, kod: "const v = y.veri; v.metinler;" }, { id: "s2", sure: 1, veri: { baslik: "Kahve mi çay mı", metinler: ["Takip et"], sayilar: [], etiketler: [] }, kod: "ctx.fillText('Takip et')" }] });
+const mdGirdi = k => bul(k, x => x.attrs && x.attrs["data-yol"] === "sahneler.0.metinler.0.metin")[0];
+const v216Ortam = (o = {}) => (w, D) => {
+  v215Ortam()(w, D);
+  D.kareler = []; D.metinIstek = [];
+  w.SmcAvSahne = { olustur: () => ({ ac: async () => {}, yukle: async l => { D.yuklenen = l; }, kare: (id, t) => { D.kareler.push([id, t]); return Promise.resolve(null); }, kapat() {} }) };
+  const ol = w.SmcAvProSurucu.olustur;
+  w.SmcAvProSurucu.olustur = x => Object.assign(ol(x), { metin: (id, l) => { D.metinIstek.push([id, l]); return o.metin ? o.metin(id, l) : Promise.resolve({ duzenlendi: true, metin_duzen: { ozgun: { "sahneler.0.metinler.0.metin": 9 } }, metinler: l }); } });
+};
+
+test("vpux216 GX3.4: 'Değiştirmek ister misin?' bölümünün ilk yolu 'Metni düzelt · Ücretsiz' (Notunla yeni sürüm iste'nin üstünde); sürücü ucu yoksa satır yok; revize metni aynen (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], DM = DVM.METIN[lang];
+    const D = canliDom(lang, { ek: v216Ortam() });
+    D.olay("son", v216Sonuc());
+    const rb = sinifli(D.panel, "avp-revize-bolum")[0];
+    assert.deepEqual(rb.children.map(c => c.tag + "." + c.className.split(" ").find(x => x.startsWith("avp-"))), ["h3.avp-geri-baslik", "div.avp-metin-yuva", "details.avp-revize-ac"], lang);
+    const ac = rb.children[1].children[0];
+    assert.equal(ac.tag, "details"); assert.equal(ac.children[0].textContent, DM.mdAc + DM.mdOzet);
+    assert.equal(rb.children[2].children[0].textContent, M.rvAc, "revize satırı aynen " + lang);
+    assert.equal(birincilX(D.panel).length, 1, "tek birincil İndir " + lang);
+    const D2 = canliDom(lang, { ek: v215Ortam() });
+    D2.olay("son", v216Sonuc());
+    assert.equal(sinifli(D2.panel, "avp-metin-ac").length, 0, "eski sürücü (metin ucu yok): satır çıkmaz " + lang);
+    assert.equal(sinifli(D2.panel, "avp-metin-yuva")[0].children.length, 0);
+  }
+});
+
+test("vpux216 Önizlemede gör: önizleme düzeltilmiş veriyle yeniden kurulur (host'a yeni veri, değişen sahnenin ortası çizilir) ≤300 ms; İndir kayıtlı videoda kalır; not İndir satırının altında (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const DM = DVM.METIN[lang];
+    const D = canliDom(lang, { ek: v216Ortam() });
+    const r = v216Sonuc();
+    D.olay("son", r);
+    await tik(); await tik();
+    const md = sinifli(D.panel, "avp-metin-ac")[0];
+    const g = mdGirdi(md);
+    yazT(g, "Çay mı?");
+    D.kareler = [];
+    const t0 = performance.now();
+    dugmeBul(md, DM.mdOnizle)[0].click();
+    await bekleKos(() => D.kareler.length > 0);
+    assert.ok(performance.now() - t0 < 300, "önizleme ≤300 ms " + lang);
+    assert.deepEqual(D.kareler, [["s1", 1]], "s1'in ortası (2 sn / 2) " + lang);
+    assert.deepEqual(D.yuklenen.map(x => x.veri.metinler), [["Çay mı?"], ["Takip et"]], "host'a düzeltilmiş veri " + lang);
+    assert.equal(r.sahneler[0].veri.metinler[0], "Kahve mi?", "kaydedilmeden sonuç değişmez " + lang);
+    assert.equal(D.metinIstek.length, 0);
+    const s = sagSira(D);
+    assert.equal(s[0], "avp-sonuc-arac"); assert.equal(s[1], "avp-metin-not-yer", s.join(" "));
+    assert.equal(sinifli(D.panel, "avp-metin-not").length, 1);
+  }
+});
+
+test("vpux216 Kaydet: surucu.metin(is_id, değişenler) → kart yeni metinle yeniden kurulur; meta 'Düzenlendi', 'Kalite kontrolünden geçti' yok; Ayrıntılar 'Metin'; toast + Geri al; odak düzelt satırında (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], DM = DVM.METIN[lang];
+    const D = canliDom(lang, { ek: v216Ortam() });
+    const r = v216Sonuc();
+    D.olay("son", r);
+    const ub0 = sinifli(D.panel, "avp-sonuc-meta")[0];
+    assert.ok(ub0.children.some(c => c.textContent === M.hazirNeden), lang);
+    const md = sinifli(D.panel, "avp-metin-ac")[0];
+    yazT(mdGirdi(md), "Çay mı?");
+    dugmeBul(md, DM.mdKaydet)[0].click();
+    await bekleKos(() => D.toastlar.length > 0);
+    assert.deepEqual(D.metinIstek, [[r.is_id, [{ yol: "sahneler.0.metinler.0.metin", metin: "Çay mı?" }]]]);
+    assert.equal(r.proje.sahneler[0].metinler[0].metin, "Çay mı?"); assert.equal(r.sahneler[0].veri.metinler[0], "Çay mı?");
+    assert.deepEqual(r.metin_duzen, { ozgun: { "sahneler.0.metinler.0.metin": 9 } });
+    const mt = sinifli(D.panel, "avp-sonuc-meta")[0];
+    assert.deepEqual(mt.children.map(c => c.textContent), [M.durumHazir, M.ozetSure.replace("{n}", "3"), M.b_ikili_sec, M.duzenlendi], lang);
+    assert.equal(sinifli(D.panel, "avp-sonuc-neden").length, 0, "'Kalite kontrolünden geçti' yazılmaz " + lang);
+    assert.ok(ayrinti(D).textContent.includes(M.aMetin) && ayrinti(D).textContent.includes(M.aMetinDuzen), lang);
+    const t = D.toastlar[0].o;
+    assert.equal(t.metin, DM.mdTamam); assert.equal(t.eylem, DM.mdGeriAl);
+    const yeni = sinifli(D.panel, "avp-metin-ac")[0];
+    assert.notEqual(yeni, md, "kart yeniden kuruldu " + lang);
+    assert.equal(D.odak, yeni.children[0], "odak yeni 'Metni düzelt' satırında " + lang);
+    assert.equal(t.odakGeri, yeni.children[0]);
+    assert.equal(birincilX(D.panel).length, 1);
+    /* Geri al: önceki metin aynı uçla; düzeltme kalkınca 'Düzenlendi' de kalkar */
+    D.w.SmcAvProSurucu.__geri = true;
+    const D3 = canliDom(lang, { ek: v216Ortam({ metin: (id, l) => Promise.resolve({ duzenlendi: l[0].metin !== "Kahve mi?", metin_duzen: l[0].metin !== "Kahve mi?" ? { ozgun: {} } : null }) }) });
+    const r3 = v216Sonuc();
+    D3.olay("son", r3);
+    yazT(mdGirdi(sinifli(D3.panel, "avp-metin-ac")[0]), "Çay mı?");
+    dugmeBul(sinifli(D3.panel, "avp-metin-ac")[0], DM.mdKaydet)[0].click();
+    await bekleKos(() => D3.toastlar.length > 0);
+    await D3.toastlar[0].o.eylemFn();
+    assert.deepEqual(D3.metinIstek[1][1], [{ yol: "sahneler.0.metinler.0.metin", metin: "Kahve mi?" }]);
+    assert.equal(r3.metin_duzen, undefined);
+    assert.ok(sinifli(D3.panel, "avp-sonuc-meta")[0].children.every(c => c.textContent !== M.duzenlendi), lang);
+  }
+});
+
+test("vpux216 Projeler'den açılan düzeltilmiş iş (/pro/is duzenlendi → metin_duzen): meta 'Düzenlendi', kalite notu yok; sınır özgün uzunluktan (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { ek: v216Ortam() });
+    D.olay("son", { ...v216Sonuc(), metin_duzen: { ozgun: { "sahneler.0.metinler.0.metin": 20 } } });
+    const mt = sinifli(D.panel, "avp-sonuc-meta")[0];
+    assert.equal(mt.children.at(-1).textContent, M.duzenlendi); assert.equal(sinifli(D.panel, "avp-sonuc-neden").length, 0);
+    const sy = sinifli(sinifli(D.panel, "avp-metin-ac")[0], "avp-sayac")[1];
+    assert.equal(sy.textContent, "9 / 23", "sınır ⌈20 × 1,15⌉ " + lang);
+  }
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes(".avp-metin-yuva:empty{display:none}") && css.includes("@media (max-width:860px){\n  .avp-metin-dlg{width:100%"), "dar ekranda alttan açılan sayfa");
+  const AR = oku("assets/aivideo-pro-arayuz.js");
+  assert.ok(AR.includes("if (r.metin_duzen) return '';"), "nedenMetni düzeltilmiş işte boş");
 });
