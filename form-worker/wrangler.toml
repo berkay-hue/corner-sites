@@ -143,7 +143,9 @@ BOT_ENABLED = "1"
 BOT_IG_ENABLED = "1"
 # App Review öncesi önizleme (src/oauth.js igOnizleme): doluysa IG paylaşım/DM izni seçenekleri ve IG bot kanalı yalnız bu
 # kullanıcı id'lerine (virgüllü) açılır. 02.12.2026 Meta App Review'a GÖNDERİLDİ, inceleme sürüyor; inceleyici düğmeleri görebilsin diye boş = herkese açık.
-IG_ONIZLEME = ""
+# IG_ONIZLEME yazılmaz: boş değer ile tanımsız aynı (oauth.js String(env.IG_ONIZLEME ?? "")); 64 secret+var sınırı için yer açıldı (25.12).
+# RADAR_LI = "1": Rakip Radarı LinkedIn şirket sayfası okuması herkese açık (Berkay 25.12 "düzelt"; radar.js liListe).
+RADAR_LI = "1"
 # A14 otomatik blog yazarı (src/cms.js: /app/cms*, /oauth/cms/<p>/callback, */5 cron'da publishTick'ten sonra cmsTick).
 # 0019_cms.sql uygulanmadan önce de güvenli: tablo yoksa uçlar 503 not_ready, cron sessiz. "0" iken uçlar 503 ve cron 0 D1.
 CMS_ENABLED = "1"
