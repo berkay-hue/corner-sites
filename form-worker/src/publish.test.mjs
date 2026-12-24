@@ -173,7 +173,8 @@ test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC
   assert.equal(v("PUBLISH_PLATFORMS"), "instagram,tiktok,youtube");
   assert.equal(v("PUBLISH_PER_RUN"), "3");
   // 02.12.2026 Meta App Review onaylandı: IG paylaşım/DM izni herkese açık (boş liste)
-  assert.equal(v("IG_ONIZLEME"), "");
+  // 25.12: 64 var sınırı için satır kaldırıldı; tanımsız ile boş aynı (oauth.js `?? ""`) — tanımlıysa boş olmalı
+  assert.ok(v("IG_ONIZLEME") === undefined || v("IG_ONIZLEME") === "");
   // TikTok denetimi bitene kadar önizleme dolu; sandbox listesi önizlemenin içinde kalır
   assert.match(v("TT_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
   for (const id of (v("TT_SANDBOX") ?? "").split(",").filter(Boolean)) assert.ok(v("TT_ONIZLEME").split(",").includes(id));
