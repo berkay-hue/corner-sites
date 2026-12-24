@@ -86,10 +86,11 @@ test('E7 acilirKur: select sözleşmesi — doldurunca ilk öğe; value yaz/oku;
   const { s, olay, oge } = liste(null);
   assert.equal(s.value, '');
   assert.equal(s.dugme.textContent, 'Müzik yok');
-  assert.deepEqual(oge().map((x) => x.getAttribute('aria-pressed')), ['true', 'false', 'false']);
+  assert.deepEqual(oge().map((x) => x.getAttribute('aria-current')), ['true', null, null]);
+  assert.ok(oge().every((x) => x.getAttribute('aria-pressed') === null), 'tekli seçim: geçiş düğmesi gibi okunmaz');
   s.value = 'ufuk';
   assert.equal(s.value, 'ufuk'); assert.equal(s.dugme.textContent, 'Ambient Ufuk');
-  assert.deepEqual(oge().map((x) => x.getAttribute('aria-pressed')), ['false', 'false', 'true']);
+  assert.deepEqual(oge().map((x) => x.getAttribute('aria-current')), [null, null, 'true']);
   assert.deepEqual(olay, [], 'programla yazmak change tetiklemez (select gibi)');
   s.value = 'yok-boyle'; assert.equal(s.value, ''); s.value = null; assert.equal(s.value, '');
   oge()[1].click();
@@ -110,6 +111,31 @@ test('E7 acilirKur: seçimden sonra odak tetikleyiciye döner; kit yokken yedek 
   s.dugme.click(); oge()[0].focus();
   s.dom.dispatchEvent({ type: 'keydown', key: 'Escape' });
   assert.equal(s.panel.hidden, true); assert.equal(d.activeElement, s.dugme);
+});
+
+test('E7 acilirKur (inceleme): klavyeyle açılınca odak seçili öğede; fareyle açılınca tetikleyicide kalır; ↓ kitten sonra seçiliye', () => {
+  const { d, s, oge } = liste(null);
+  s.value = 'ufuk'; s.dugme.focus();
+  s.dugme.dispatchEvent({ type: 'click', detail: 0, stopPropagation() {} });
+  assert.equal(s.panel.hidden, false);
+  assert.equal(d.activeElement, oge()[2], 'yerel select gibi seçili öğede açılır');
+  s.dugme.click(); s.dugme.focus();
+  s.dugme.dispatchEvent({ type: 'click', detail: 1, stopPropagation() {} });
+  assert.equal(s.panel.hidden, false); assert.equal(d.activeElement, s.dugme, 'fareyle disclosure: odak tetikleyicide');
+  assert.match(SES_KOD, /e\.key==='ArrowDown'&&yeniAcik&&!p\.hidden/);
+  assert.match(SES_KOD, /e\.detail===0/);
+});
+
+test('E7 acilirKur (inceleme): panelde harfle atlama (Türkçe küçük harf), boşluk/kısayol yok sayılır', () => {
+  const { d, s, oge } = liste(null);
+  s.dugme.click(); oge()[0].focus();
+  const tus = (key, ek) => { let dur = false; s.panel.dispatchEvent({ type: 'keydown', key, preventDefault() { dur = true; }, ...ek }); return dur; };
+  assert.equal(tus('a'), true); assert.equal(d.activeElement, oge()[2]);
+  assert.equal(tus(' '), false); assert.equal(d.activeElement, oge()[2]);
+  assert.equal(tus('l', { ctrlKey: true }), false); assert.equal(d.activeElement, oge()[2]);
+  const b = liste(null); b.s.dugme.click(); b.oge()[2].focus();
+  b.s.panel.dispatchEvent({ type: 'keydown', key: 'M', preventDefault() {} });
+  assert.equal(b.d.activeElement, b.oge()[0], 'baştan sarar, büyük harf de eşleşir');
 });
 
 test('E7 acilirKur: kit varsa davranış kite bırakılır (ck.baslat kapla çağrılır, yedek dinleyici yok)', () => {
@@ -175,8 +201,21 @@ test('E7 metinSerit: toplam süreye kırpma, dışarıdaki/sıfır süreli atlan
   assert.deepEqual(I.metinSerit(d, [{ bas: 11, sure: 2 }, { bas: 3, sure: 0 }, { bas: 'x', sure: 2 }], C), []);
   assert.equal(I.metinSerit(d, [{ bas: 1, sure: 0.01 }], C)[0].w, 6);
   const dort = I.metinSerit(d, [0, 0.1, 0.2, 0.3].map((b) => ({ bas: b, sure: 5 })), C);
-  assert.deepEqual(dort.map((x) => x.sira), [0, 1, 2, 0]);
+  assert.deepEqual(dort.map((x) => x.sira), [0, 1, 2, 3], '4. metin taşma satırına iner, 1. satırın üstüne binmez');
+  assert.equal(dort[3].fazla, undefined, 'tek taşan metin kendi adıyla');
   assert.equal(I.SERIT_SIRA, 3);
+});
+
+test('E7 metinSerit (inceleme): taşma satırında çakışanlar tek "+n" parçası; hiçbir parça üst üste binmez', () => {
+  const d = DUZEN();
+  const r = I.metinSerit(d, [0, 0.1, 0.2, 0.3, 0.4, 8].map((b) => ({ bas: b, sure: 5 })), C);
+  assert.deepEqual(r, [{ i: 0, x: 0, w: 200, sira: 0 }, { i: 1, x: 4, w: 200, sira: 1 }, { i: 2, x: 8, w: 200, sira: 2 },
+    { i: 3, x: 12, w: 204, sira: 3, fazla: 2 }, { i: 5, x: 320, w: 120, sira: 0 }]);
+  const yirmi = I.metinSerit(d, Array.from({ length: 20 }, (_, i) => ({ bas: i * 0.05, sure: 3 })), C);
+  for (const a of yirmi) for (const b of yirmi) if (a !== b && a.sira === b.sira) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x, 'üst üste binme');
+  assert.ok(Math.max(...yirmi.map((x) => x.sira)) <= I.SERIT_SIRA, 'en çok 4 satır');
+  assert.match(IZ_KOD, /'\+'\+x\.fazla/);
+  assert.match(IZ_KOD, /classList\.toggle\('iz-metin-b--fazla'/);
 });
 
 test('E7 editor-iz: şerit salt görünür (aria-hidden, sürükleme yok), CSS değişkeniyle konum; şema değişmez', () => {
@@ -201,12 +240,22 @@ test('E7 editor.js: kılavuz yalnız 9:16 ve klip varken; konum segmentine odak/
   assert.doesNotMatch(ED_KOD, /innerHTML|insertAdjacentHTML/);
 });
 
+test('E7 editor.js (inceleme): odakla açılma yalnız klavyede, dokunma sayacı odaktan bağımsız kapatır, yeniden çizimde kapanır', () => {
+  assert.match(ED_KOD, /matches\(':focus-visible'\)/);
+  assert.match(ED_KOD, /g\.addEventListener\('focusin',function\(ev\)\{if\(klavye\(ev&&ev\.target\)\)kilavuz\(true\)\}\)/);
+  assert.match(ED_KOD, /zam=setTimeout\(function\(\)\{zam=0;kilavuz\(false\)\},2500\)/);
+  const i = ED_KOD.indexOf('function metinlerCiz(){'), j = ED_KOD.indexOf('temizle(ul)', i);
+  assert.ok(i > 0 && j > i && ED_KOD.slice(i, j).includes('kilavuz(false)'), 'metin listesi temizlenmeden önce kılavuz kapanır');
+});
+
 test('E7 metinler TR/EN: güvenli alan adı ve açıklaması, TR "sen" dili', () => {
   assert.equal(E.M.tr.guvenli_alan, 'Güvenli alan');
   assert.equal(E.M.en.guvenli_alan, 'Safe area');
-  assert.match(E.M.tr.konum_kilavuz, /tutarsan/);
-  assert.doesNotMatch(E.M.tr.konum_kilavuz, /\b(tutarsanız|siz)\b/);
-  assert.match(E.M.en.konum_kilavuz, /safe area/);
+  // inceleme (E7): Üst/Alt metni %8 payla çizilir, çerçevenin dışında kalabilir → söz verilmez, uyarılır
+  assert.match(E.M.tr.konum_kilavuz, /dışına taşarsa[\s\S]*altında kalabilir/);
+  assert.doesNotMatch(E.M.tr.konum_kilavuz, /binmez|tutarsan|\b(siz|sizin)\b/);
+  assert.match(E.M.en.konum_kilavuz, /safe area[\s\S]*may cover it/);
+  assert.doesNotMatch(E.M.en.konum_kilavuz, /don.t cover/);
   for (const k of ['guvenli_alan', 'konum_kilavuz']) assert.ok(E.M.tr[k] && E.M.en[k], k);
 });
 
@@ -221,16 +270,22 @@ test('E7 CSS: bölüm dosya sonunda; ≤320 px alanlar; Seslendirme başlığı 
   assert.match(B, /\.ed-e2-acilir-p\{[^}]*position:fixed[^}]*max-block-size:min\(20rem,var\(--ed-ap-max,50vh\)\)/);
   assert.match(B, /@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*ed-guvenli-gir/);
   assert.match(B, /@media \(forced-colors:active\)\{[\s\S]*\.ed-guvenli-ic\{border-color:CanvasText;box-shadow:none\}/);
+  // inceleme (E7): perde yok (Üst/Alt metni karartılmaz), sağ pay düğme sütunu için geniş; seçili öğe aria-current
+  assert.match(B, /\.ed-guvenli-ic\{[^}]*inset:14% 12% 20% 6%/);
+  assert.doesNotMatch(B, /100vmax/);
+  assert.match(B, /\.ed-e2-acilir-oge\[aria-current="true"\]>\.ed-e2-isaret\{visibility:visible\}/);
+  assert.doesNotMatch(B, /acilir-oge\[aria-pressed/);
+  assert.match(B, /\.iz-metin-b--fazla\{/);
   const BK = B.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(BK, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'renkler belirteçten');
   assert.doesNotMatch(BK, /--accent|amber/i, 'açılır listede amber yok');
 });
 
-test('E7 sayfalar TR/EN: kit bilesenler.js 1.3.1, editor ?v (js f43, iz f2, ses f3, e6.css f8)', () => {
+test('E7 sayfalar TR/EN: kit bilesenler.js 1.3.1, editor ?v (js f44, iz f3, ses f4, e6.css f9)', () => {
   for (const [dil, h] of Object.entries(SAYFA)) {
     assert.match(h, /bilesenler\.js\?v=1\.3\.1"/, dil);
     assert.doesNotMatch(h, /bilesenler\.js\?v=1\.3\.0/, dil);
-    for (const p of ['editor\\.js\\?v=f43"', 'editor-iz\\.js\\?v=f2"', 'editor-ses\\.js\\?v=f3"', 'editor-e6\\.css\\?v=f8"']) assert.match(h, new RegExp(p), dil + ' ' + p);
+    for (const p of ['editor\\.js\\?v=f44"', 'editor-iz\\.js\\?v=f3"', 'editor-ses\\.js\\?v=f4"', 'editor-e6\\.css\\?v=f9"']) assert.match(h, new RegExp(p), dil + ' ' + p);
     assert.doesNotMatch(h, /<select\b/, dil);
   }
 });

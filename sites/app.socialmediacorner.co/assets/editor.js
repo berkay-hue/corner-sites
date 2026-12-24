@@ -1,4 +1,4 @@
-/* editor.js?v=f43 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
+/* editor.js?v=f44 — SMC Editör (E1a + E1b + E5 + E2 + E3/E4 bağlama + E6a elle kurgu + E6b görsel iz + E8 düzen + UX E4 dışa aktarma penceresi + E6c-ek WebM süre/uzun klip uyarısı + E4-ek bitti birincili altlıkta + E6c-ek-3 süresiz WebM kaydına süre onarımı + E6c-ek-4 geçici hatada sınırlı yeniden deneme ve eklerken WebM ön uyarısı + puan turu 2: WebM süre okuma en çok 3 paralel, hata durumlarında "Kod: …", liste hatasında yerinde Yeniden dene, yüklenirken iskelet, kapalı/kilitte başlık dışa aktar düğmesi gizli) sayfası: /editor, /en/editor. window.smcEditorBasla(a) smc-hesap.js çağırır
    f20 (UX adım 1 / E1): "Kaydedildi · SS:DD" editörün kendi durum alanında (tek aria-live=polite, kabuk #not bandı kullanılmaz), Kaydet temizken
      ikincil kirliyken birincil (tek data-birincil, smcBirincil yeniden çalışır), liste görünümünde "MP4 dışa aktar" gizli, 0 klipte dışa aktarma pasif
      ve nedeni yazılı (aria-describedby=ed-disa-neden), bırakma notunda WebP, Kütüphaneden ekle alt bilgisinde birincil "N öğeyi ekle" (0 seçimde pasif + neden).
@@ -80,6 +80,9 @@
      JSON ve sunucu aynı); Metin sekmesinde Konum seçilirken (odak ya da fare segmentte; dokunmada 2,5 sn) 9:16 projede önizlemede güvenli
      alan kılavuzu (.ed-guvenli, aria-hidden; tuvalin kutusuna oturur, konumu CSS değişkeniyle; açıklaması segmentin aria-describedby'si);
      metin kutusunun "Metin" etiketi kart başlığı "Metin 1" ile çift olduğu için yalnız ekran okuyucuya. Denetçi select'leri editor-ses f3.
+   f44 (E7 inceleme): kılavuz yalnız kesikli çerçeve (perde yok), sağ pay geniş, açıklama dürüst ("dışına taşarsa … altında kalabilir");
+     odakla açılma yalnız klavyede (:focus-visible), fare çıkınca ve dokunmada 2,5 sn sonra her durumda kapanır; metin listesi yeniden
+     çizilince kılavuz kapanır (Safari/Firefox'ta silinen öğe focusout vermez). Denetçi açılır listeleri editor-ses f4.
    (a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}).
    - Bayrak: window.smcHak.editor (hak-cip.js; {acik:true|false|null, kilit:bool}). Kapalıysa boş durum (#ed-kapali) gösterilir ve HİÇBİR istek
      atılmaz. S fazı: bayrak açık ama plan Pro/Enterprise değilse (kilit:true) #ed-kilit ("Pro’da var" + Planını yükselt) gösterilir, yine
@@ -233,7 +236,7 @@ var M={tr:{
   metin_alan:'Metin',
   metin_konum:'Konum',
   guvenli_alan:'Güvenli alan',
-  konum_kilavuz:'Seçerken önizlemede güvenli alan çıkar: yazıyı bu çerçevenin içinde tutarsan Reels, TikTok ve Shorts düğmeleri üstüne binmez.',
+  konum_kilavuz:'Seçerken önizlemede güvenli alan çerçevesi çıkar. Metnin çerçevenin dışına taşarsa Reels, TikTok ve Shorts’ta düğmelerin altında kalabilir.',
   ust:'Üst',
   orta:'Orta',
   alt:'Alt',
@@ -446,7 +449,7 @@ var M={tr:{
   metin_alan:'Text',
   metin_konum:'Position',
   guvenli_alan:'Safe area',
-  konum_kilavuz:'While you choose, the preview shows the safe area: keep the text inside this frame so Reels, TikTok and Shorts buttons don’t cover it.',
+  konum_kilavuz:'While you choose, the preview shows the safe area frame. If your text goes outside it, Reels, TikTok and Shorts buttons may cover it.',
   ust:'Top',
   orta:'Middle',
   alt:'Bottom',
@@ -2616,7 +2619,9 @@ function basla(a){
       var g=d.getElementById('ed-metin-'+Math.min(i,y.length-1)+'-m')||U.metinEkle;if(g)g.focus();
     }
     function metinlerCiz(){
-      var ul=U.metinUl;if(!ul)return;temizle(ul);
+      var ul=U.metinUl;if(!ul)return;
+      kilavuz(false); // inceleme (E7): segment yeniden çizilince focusout/pointerleave her tarayıcıda gelmez; kılavuz takılı kalmasın
+      temizle(ul);
       var m=mt(),top=Math.max(C.toplamSure(kl()),SB.MIN_SURE);U.metinBos.hidden=m.length>0;
       m.forEach(function(x,i){
         var on='ed-metin-'+i,li=el('li','ed-metin-oge',null,{role:'group','aria-labelledby':on+'-b'});
@@ -2652,8 +2657,9 @@ function basla(a){
       aiVurguUygula();
     }
 
-    /* f43 (UX adım 7): güvenli alan kılavuzu. Yalnız 9:16 projede, klip varken ve Konum segmenti etkileşimdeyken (odak içinde ya da
-       fare üstünde; dokunmada 2,5 sn) görünür. Konum/boyut tuvalin kutusundan CSS değişkeniyle (style özniteliği yok). */
+    /* f43 (UX adım 7): güvenli alan kılavuzu. Yalnız 9:16 projede, klip varken ve Konum segmenti etkileşimdeyken görünür: klavye odağı
+       içindeyken (:focus-visible), fare üstündeyken (çıkınca kapanır, tıklayınca kalan odak tutmaz), dokunmada 2,5 sn (odaktan bağımsız
+       kapanır: Android dokunuşta odak verir, iOS vermez — iki platform aynı). Konum/boyut tuvalin kutusundan CSS değişkeniyle. */
     function kilavuz(ac){
       var k=U.kil,tv=U.tuval,tk=U.tk;if(!k)return;
       ac=!!ac&&!!S.proje&&S.proje.json.oran==='9:16'&&kl().length>0;
@@ -2672,16 +2678,17 @@ function basla(a){
       if(!g||typeof g.addEventListener!=='function')return;
       if(S.proje&&S.proje.json.oran==='9:16')g.setAttribute('aria-describedby','ed-metin-kilavuz-i');
       var zam=0;
-      function icte(){return !!(d.activeElement&&typeof g.contains==='function'&&g.contains(d.activeElement))}
+      function klavye(x){try{return !!(x&&typeof x.matches==='function'&&x.matches(':focus-visible'))}catch(_){return false}}
+      function icte(){var x=d.activeElement;return !!(x&&typeof g.contains==='function'&&g.contains(x)&&klavye(x))}
       function kapat(){if(zam){clearTimeout(zam);zam=0}kilavuz(false)}
-      g.addEventListener('focusin',function(){kilavuz(true)});
+      g.addEventListener('focusin',function(ev){if(klavye(ev&&ev.target))kilavuz(true)});
       g.addEventListener('focusout',function(ev){var r=ev&&ev.relatedTarget;if(!r||typeof g.contains!=='function'||!g.contains(r))kapat()});
       g.addEventListener('pointerenter',function(ev){if(ev&&ev.pointerType==='mouse')kilavuz(true)});
       g.addEventListener('pointerleave',function(ev){if(ev&&ev.pointerType==='mouse'&&!icte())kapat()});
       g.addEventListener('pointerdown',function(ev){
         if(!ev||ev.pointerType==='mouse')return;
         kilavuz(true);if(zam)clearTimeout(zam);
-        zam=setTimeout(function(){zam=0;if(!icte())kilavuz(false)},2500);
+        zam=setTimeout(function(){zam=0;kilavuz(false)},2500);
       });
     }
 

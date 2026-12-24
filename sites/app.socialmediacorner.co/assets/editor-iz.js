@@ -1,4 +1,4 @@
-/* editor-iz.js?v=f2 — SMC Editör E6b: görsel zaman çizelgesi (window.smcEditorIz).
+/* editor-iz.js?v=f3 — SMC Editör E6b: görsel zaman çizelgesi (window.smcEditorIz).
    - Süreyle orantılı klip blokları (en dar blok 24 px), küçük resim şeridi ya da tür simgesi, "2 · 7,6 sn" etiketi, AI Video sahne etiketi
    - Etkin klipte kırpma tutamakları (12 px görünür, 44 px dokunma alanı; role=slider; ok ±0,1 sn, Shift ±1 sn, Home/End kaynak sınırı),
      sürüklerken hayalet + balon, oynatma başına ve komşu sınırlara 8 px mıknatıs (Alt kapatır); bir sürükleme = bir geri alma adımı
@@ -10,7 +10,8 @@
    Bu dosya yüklenmezse editor.js eski liste çizimini (#ed-cizelge düğmeleri) kullanır. Geometri editor-cizelge.js (C.izDuzen vb.).
    f2 (UX adım 7): metin öğeleri kliplerin altında SALT GÖRÜNÜR ince bir şeritte (başlangıç–bitiş; aria-hidden, işaretçi olayı yok;
    sürükleme/kırpma Kademe 3). ciz({metinler}) ile gelir; konum klip geometrisiyle aynı (C.izKonum), çakışan metinler en çok 3 alt
-   satıra dağılır (metinSerit, saf). Proje sözleşmesi ve sunucu değişmez; ekran okuyucu bilgiyi Metin sekmesindeki sürgülerden alır. */
+   satıra dağılır (metinSerit, saf); sığmayanlar 4. (taşma) satırına, orada çakışanlar tek "+n" parçasına — parçalar üst üste binmez.
+   Proje sözleşmesi ve sunucu değişmez; ekran okuyucu bilgiyi Metin sekmesindeki sürgülerden alır. */
 (function(kok){
   'use strict';
   var M={
@@ -114,23 +115,33 @@
     }
     return [i];
   }
-  /* f2: metin şeridi — [{i, x, w, sira}] (blok koordinatı). Bitiş toplam süreyle kırpılır, toplamdan sonra başlayan metin çizilmez.
-     Çakışanlar başlangıç sırasıyla ilk boş alt satıra (en çok SERIT_SIRA); yer yoksa en erken biten satıra (üst üste biner). */
+  /* f2: metin şeridi — [{i, x, w, sira[, fazla]}] (blok koordinatı). Bitiş toplam süreyle kırpılır, toplamdan sonra başlayan metin çizilmez.
+     Çakışanlar başlangıç sırasıyla ilk boş alt satıra (en çok SERIT_SIRA). Yer kalmayanlar taşma satırına (sira=SERIT_SIRA) iner;
+     orada birbirine binenler tek parçada birleşir: {i: ilk metin, x, w: birleşik aralık, fazla: kaç metin} → "+n". Hiçbir parça
+     başka bir parçanın üstüne binmez. */
   var SERIT_SIRA=3,SERIT_EN_DAR=6;
   function metinSerit(duzen,metinler,C,enCok){
     var n=Array.isArray(duzen)?duzen.length:0;if(!n||!Array.isArray(metinler)||!C||typeof C.izKonum!=='function')return [];
-    var top=duzen[n-1].bas+duzen[n-1].sure,max=enCok>0?enCok:SERIT_SIRA,son=[],r=[];
+    var top=duzen[n-1].bas+duzen[n-1].sure,max=enCok>0?enCok:SERIT_SIRA,son=[],r=[],tas=[];
     var l=metinler.map(function(m,i){return {i:i,bas:m&&sayi(m.bas)?Math.max(0,m.bas):0,bit:m&&sayi(m.bas)&&sayi(m.sure)?Math.max(0,m.bas)+Math.max(0,m.sure):0}})
       .filter(function(x){return x.bas<top-1e-9&&x.bit>x.bas})
       .sort(function(a,b){return a.bas-b.bas||a.i-b.i});
+    function parca(i,bas,bit,sira){var x1=C.izKonum(duzen,bas),x2=C.izKonum(duzen,bit);return {i:i,x:x1,w:Math.max(SERIT_EN_DAR,x2-x1),sira:sira}}
     l.forEach(function(x){
       var bit=Math.min(x.bit,top),sira=-1;
       for(var j=0;j<son.length;j++)if(son[j]<=x.bas+1e-9){sira=j;break}
-      if(sira<0){if(son.length<max)sira=son.length;else{sira=0;for(var k=1;k<son.length;k++)if(son[k]<son[sira])sira=k}}
-      son[sira]=Math.max(son[sira]||0,bit);
-      var x1=C.izKonum(duzen,x.bas),x2=C.izKonum(duzen,bit);
-      r.push({i:x.i,x:x1,w:Math.max(SERIT_EN_DAR,x2-x1),sira:sira});
+      if(sira<0&&son.length<max)sira=son.length;
+      if(sira<0){tas.push({i:x.i,bas:x.bas,bit:bit});return}
+      son[sira]=bit;r.push(parca(x.i,x.bas,bit,sira));
     });
+    // taşma satırı: başlangıç sırasıyla gelir; çakışan ardışıklar tek kümede
+    var k=null;
+    function kapat(){if(!k)return;var p=parca(k.i,k.bas,k.bit,max);if(k.n>1)p.fazla=k.n;r.push(p);k=null}
+    tas.forEach(function(x){
+      if(k&&x.bas<k.bit-1e-9){k.bit=Math.max(k.bit,x.bit);k.n++;if(x.i<k.i)k.i=x.i;return}
+      kapat();k={i:x.i,bas:x.bas,bit:x.bit,n:1};
+    });
+    kapat();
     return r.sort(function(a,b){return a.i-b.i});
   }
   /* Bırakma sırası: px (blok koordinatı) hangi iki bloğun arasına düşüyor -> 0..n */
@@ -301,7 +312,8 @@
       while(mParca.length>l.length){var z=mParca.pop();if(z.parentNode)z.parentNode.removeChild(z)}
       l.forEach(function(x,j){
         var sp=mParca[j];if(!sp){sp=el('span','iz-metin-b');mParca[j]=sp;mSerit.appendChild(sp)}
-        var m=st.mt[x.i],tx=m&&typeof m.metin==='string'?m.metin:'';if(sp.textContent!==tx)sp.textContent=tx;
+        var m=st.mt[x.i],tx=x.fazla?'+'+x.fazla:(m&&typeof m.metin==='string'?m.metin:'');if(sp.textContent!==tx)sp.textContent=tx;
+        sp.classList.toggle('iz-metin-b--fazla',!!x.fazla);
         sp.style.setProperty('--iz-x',px(PAD+x.x));sp.style.setProperty('--iz-bw',px(x.w));sp.style.setProperty('--iz-sira',String(x.sira));
         if(x.sira+1>sira)sira=x.sira+1;
       });

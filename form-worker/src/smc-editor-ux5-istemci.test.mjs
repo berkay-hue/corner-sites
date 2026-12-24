@@ -245,7 +245,7 @@ test('B6 kaynak: Yeni proje düğmesiyle aynı akış (yeniProje(yeniB): düğme
   const k = yorumsuz(ED_SRC);
   // UX adım 9 (E8): üç yol da önce "Yeni video" penceresini açar (yeniAc → LS.yeniAc; modül yoksa doğrudan yeniProje)
   assert.equal((k.match(/yeniAc\(yeniB\)/g) || []).length, 3, 'düğme + liste + ÖRNEK');
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f43 '));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f44 '));
   assert.ok(ED_SRC.includes('   f28 (UX adım 5 / E5, D07): ?yeni=1'));
   assert.ok(ED_SRC.includes('   f29 (UX adım 5 inceleme)'));
 });
@@ -259,7 +259,7 @@ test('C ?v: studyo-kuyruk.js f26 / .css f23 (yayın kuyruğu TR + EN), editor.js
   }
   for (const s of ['editor.html', 'en/editor.html']) {
     const h = oku(s);
-    assert.equal(h.split('/assets/editor.js?v=f43"').length - 1, 1, s);
+    assert.equal(h.split('/assets/editor.js?v=f44"').length - 1, 1, s);
     assert.ok(!/\/editor\.js\?v=f2[0-8]"/.test(h), s);
   }
 });

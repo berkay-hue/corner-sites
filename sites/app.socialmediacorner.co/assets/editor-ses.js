@@ -1,4 +1,4 @@
-/* editor-ses.js?v=f3 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
+/* editor-ses.js?v=f4 — SMC Editör E2 (istemci): klip ses düzeyi/sessiz, arka plan müziği, seslendirme, altyazı, geçiş, logo
    (window.smcEditorSes). Önizleme (editor-oynat) ve dışa aktarma (editor-disa) AYNI çizim/miks işlevlerini kullanır.
    - Yeni proje alanları üst düzeyde (metinler gibi): muzik{parca,duzey,giris,cikis}, seslendirme{metin,ses},
      altyazi{acik,kip:'oto'|'elle',metin}, logo{kaynak:'varlik:N',konum,opaklik}; klipte ses{duzey 0..2,sessiz}, gecis:'soluk'.
@@ -12,7 +12,8 @@
      "Örneği dinle": seçili sesin ücretsiz örneği (mevcut /gen/tts {ornek:true}; hak/kredi düşmez, günlük sınır sunucuda) —
      aivideo-seslendir ttsIste + sesCoz, aivideo-ses baglam/oynat; örnek ses+dil başına bellekte (ORNEK_ON).
    - f3 (UX adım 7, O9): denetçideki dört yerel <select> (müzik, ses, logo köşesi, geçiş) kit 1.3.1 açılır listesi olur (acilirKur:
-     tetikleyici data-ck-acilir + data-ck-acilir-liste, öğeler .ck-acilir__oge + aria-pressed, gruplu ses listesinde başlık + ayraç).
+     tetikleyici data-ck-acilir + data-ck-acilir-liste, öğeler .ck-acilir__oge, seçili öğe aria-current="true" (tekli seçim; geçiş
+     düğmesi gibi okunmasın), gruplu ses listesinde başlık + ayraç). Seçili öğede açılır, panelde harfle atlama.
      Nesne select sözleşmesini korur (value okuma/yazma, change dinleyicisi, yeniden doldurunca ilk öğe seçili, olmayan değer → ''),
      böylece muzikYaz/sesYaz/logoYaz/geçiş işleyicileri aynen çalışır; change yalnız değer gerçekten değişince ve tek kez gelir.
      Seçimden sonra odak tetikleyiciye döner (Enter/↓/↑/Home/End/Esc kitte). Etiket <span id> + aria-labelledby "etiket değer".
@@ -84,7 +85,7 @@
     var st={v:'',ogeler:[],dinle:[]};
     function temizle(x){while(x.firstChild)x.removeChild(x.firstChild)}
     function goster(){
-      var o=null;st.ogeler.forEach(function(x){var on=x.v===st.v;x.b.setAttribute('aria-pressed',on?'true':'false');if(on)o=x});
+      var o=null;st.ogeler.forEach(function(x){var on=x.v===st.v;if(on){x.b.setAttribute('aria-current','true');o=x}else x.b.removeAttribute('aria-current')});
       bm.textContent=o?o.ad:'—';
     }
     function sec(v,odak){
@@ -93,7 +94,7 @@
       if(v!==eski)st.dinle.slice().forEach(function(f){f.call(s,{type:'change',target:s})});
     }
     function oge(v,ad){
-      var li=el('li'),ob=el('button','ck-acilir__oge ed-e2-acilir-oge',null,{type:'button','aria-pressed':'false','data-deger':v});
+      var li=el('li'),ob=el('button','ck-acilir__oge ed-e2-acilir-oge',null,{type:'button','data-deger':v});
       ob.appendChild(el('span','ed-e2-isaret',null,{'aria-hidden':'true'}));ob.appendChild(el('span',null,ad));
       ob.addEventListener('click',function(){sec(v,true)});
       li.appendChild(ob);st.ogeler.push({v:v,ad:ad,b:ob});return li;
@@ -143,8 +144,35 @@
       p.addEventListener('click',function(ev){if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.ck-acilir__oge')){p.hidden=true;b.setAttribute('aria-expanded','false')}});
       kap.addEventListener('keydown',function(ev){if(ev&&ev.key==='Escape'&&!p.hidden){p.hidden=true;b.setAttribute('aria-expanded','false');b.focus()}});
     }
+    /* inceleme (E7): yerel select gibi seçili öğede açılır. Panel açılınca seçili öğe görünür alana kaydırılır; klavyeyle açılınca
+       (Enter/Space: e.detail 0; ↓: kit önce ilk öğeye odaklar, aşağıdaki keydown seçiliye taşır) odak seçili öğeye geçer. */
+    function secili(){for(var i=0;i<st.ogeler.length;i++)if(st.ogeler[i].v===st.v)return st.ogeler[i].b;return null}
+    function seciliGoster(odak){
+      var o=secili();if(!o)return;
+      if(typeof o.offsetTop==='number'&&p.clientHeight>0)p.scrollTop=Math.max(0,o.offsetTop-(p.clientHeight-(o.offsetHeight||0))/2);
+      if(odak&&typeof o.focus==='function')o.focus();
+    }
+    var yeniAcik=false;
     // kit tıklamada (↓ ile kapalıyken de btn.click) açar/kapatır; bu dinleyici kitten sonra bağlı: açıksa yerleştir + izle
-    b.addEventListener('click',function(){if(p.hidden){izle(false);return}yerlestir();izle(true)});
+    b.addEventListener('click',function(e){
+      if(p.hidden){izle(false);return}
+      yerlestir();izle(true);
+      var kl=!!(e&&e.detail===0);seciliGoster(kl);
+      if(kl){yeniAcik=true;setTimeout(function(){yeniAcik=false},0)}
+    });
+    b.addEventListener('keydown',function(e){if(e&&e.key==='ArrowDown'&&yeniAcik&&!p.hidden){yeniAcik=false;seciliGoster(true)}});
+    /* harfle atlama (yerel select gibi): panelde yazılan harflerle başlayan sıradaki öğeye odak; 0,7 sn duraksayınca arama sıfırlanır */
+    var ara='',araZ=0;
+    function kucuk(x){var en=!!(d.documentElement&&/^en/i.test(d.documentElement.lang||''));return String(x).toLocaleLowerCase(en?'en':'tr')}
+    p.addEventListener('keydown',function(e){
+      if(!e||typeof e.key!=='string'||e.key.length!==1||/\s/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(araZ)clearTimeout(araZ);araZ=setTimeout(function(){ara='';araZ=0},700);
+      ara+=kucuk(e.key);
+      var l=st.ogeler,n=l.length,i0=-1;if(!n)return;
+      for(var j=0;j<n;j++)if(l[j].b===d.activeElement){i0=j;break}
+      var bas=ara.length===1?i0+1:Math.max(0,i0);
+      for(var k=0;k<n;k++){var x=l[(bas+k)%n];if(kucuk(x.ad).indexOf(ara)===0){if(e.preventDefault)e.preventDefault();x.b.focus();return}}
+    });
     return s;
   }
 

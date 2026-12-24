@@ -710,12 +710,12 @@ test('F2 CSS: E9 bölümü dosya sonunda; genişletilmiş hedef (::after inset 0
 
 test('F3 ?v: editor-liste.js f3 (yeni, defer, editor.js\'ten önce), editor.js f41, editor.css f27 — TR + EN tek, başlıklar eş, eski sürüm yok', () => {
   assert.ok(LS_SRC.startsWith('/* editor-liste.js?v=f3 '));
-  assert.ok(ED_SRC.startsWith('/* editor.js?v=f43 '));
+  assert.ok(ED_SRC.startsWith('/* editor.js?v=f44 '));
   assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
   for (const f of ['editor.html', 'en/editor.html']) {
     const h = oku(f);
-    for (const v of ['/assets/editor-liste.js?v=f3" defer', '/assets/editor.js?v=f43" defer', '/assets/editor.css?v=f27"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
-    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f3') && h.indexOf('/assets/editor-liste.js?v=f3') < h.indexOf('/assets/editor.js?v=f43'), f + ' sıra');
+    for (const v of ['/assets/editor-liste.js?v=f3" defer', '/assets/editor.js?v=f44" defer', '/assets/editor.css?v=f27"']) assert.equal(h.split(v).length - 1, 1, f + ' ' + v);
+    assert.ok(h.indexOf('/assets/editor-kayit.js?v=') < h.indexOf('/assets/editor-liste.js?v=f3') && h.indexOf('/assets/editor-liste.js?v=f3') < h.indexOf('/assets/editor.js?v=f44'), f + ' sıra');
     assert.ok(!/\/assets\/editor\.js\?v=f3[0-8]"|\/assets\/editor\.css\?v=f(1\d|2[0-4])"|\/assets\/editor-liste\.js\?v=f[12]"/.test(h), f + ' eski ?v');
   }
 });
