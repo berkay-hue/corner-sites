@@ -72,15 +72,15 @@ function ciz({ dil = "tr", liste = LISTE, plan = "pro", avpt = true, ornek = fal
     querySelector: (s) => { assert.equal(s, "main#icerik [data-birincil]"); return birincil ? new E("a") : kok.hepsi().find((e) => e.hasAttribute("data-birincil")) || null; } };
   const $ = (s) => { const m = s.match(/^#kayitlar \[data-diger="(.+)"\]$/); return m ? kok.hepsi().find((e) => e.getAttribute("data-diger") === m[1]) || null : D[s]; };
   const $$ = (s) => { if (s === "#kayitlar .kart-durum") return kok.hepsi().filter((e) => /\bkart-durum\b/.test(e.className)); if (s === "#kayitlar [data-planla]") return kok.hepsi().filter((e) => e.hasAttribute("data-planla")); return []; };
-  const kayit = { sil: [], odak: [], kopya: [] };
+  const kayit = { sil: [], odak: [], kopya: [], toast: [] };
   const navigator = { clipboard: { writeText: (m) => { kayit.kopya.push(m); return { then: (ok) => ok() }; } } };
-  const window = { smcHak: { avpt: () => avpt } };
+  const window = { smcHak: { avpt: () => avpt }, ck: { toast: (o) => { kayit.toast.push(o); return { kapat() {} }; } } };
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "gecmisPlan", "planGeldi", "SAHIP_ID", "navigator", "kayit", "CSS",
     "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "function btn(c,tr,p,f){var b=el('button','btn '+c,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){f(b)});return b}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function kisaOlc(){}function avCiz(){}function seritCiz(){}function yol(k){return k==='kuyruk'?(dil==='en'?'/en/publishing-queue':'/yayin-kuyrugu'):k==='aivideo'?(dil==='en'?'/en/ai-video':'/ai-video'):'/'}\n" +
-    "function silAc(x){kayit.sil.push(x.id)}function odakVer(l){kayit.odak.push(l)}var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
+    "function silAc(x){kayit.sil.push(x.id)}function odakVer(l){kayit.odak.push(l)}function mesgulDuyur(){}var kopyaT=null;var sessionStorage={getItem:function(){return null},setItem:function(){}};\n" +
     F("el", "t", "LOC", "padAd", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz",
-      "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "digerSec") + "\ngecmisCiz();return {digerSec:digerSec};");
+      "ikonYap", "aciklama", "benzerHref", "digerOge", "digerKur", "digerMenu", "digerBagla", "kopyala", "kopyaBildir", "metinSec", "digerSec") + "\ngecmisCiz();return {digerSec:digerSec};");
   const api = f(d, $, $$, EN, dil, ornek, ornek, window, liste, plan, true, null, navigator, kayit, { escape: (x) => x });
   const satir = kok.children.map((a) => {
     const tum = a.hepsi(), ey = tum.find((e) => e.className === "eylemler"), h2 = tum.find((e) => e.className === "kayit-ad");
@@ -134,7 +134,7 @@ for (const dil of ["tr", "en"]) {
       const ust = s.ey.children.filter((e) => e.tagName === "BUTTON" || e.tagName === "A" || /ck-acilir/.test(e.className));
       assert.deepEqual(ust.map((e) => e.className), ["btn btn-cizgi btn-kucuk kayit-kopyala", "ck-acilir kayit-diger"], "eylem kutusunda iki kontrol");
       assert.equal(ust[0].textContent, L.kop);
-      assert.equal(s.ey.children[1].className, "kart-durum ince", "durum satırı iki kontrolün arasında (Diğer sağda kalır)");
+      assert.equal(s.ey.children.length, 2, "igux5: kart içi durum satırı yok (geri bildirim kit toast'unda); Diğer sağda (CSS margin-inline-start:auto)");
       const tg = s.tetik;
       assert.equal(tg.className, "btn btn-hafif btn-kucuk kayit-diger-ac");
       assert.equal(tg.getAttribute("type"), "button");
@@ -188,7 +188,7 @@ test("igux4 #2: Sil menüden silAc'ı çağırır; silmede ve geri almada odak s
   assert.equal(r.api.digerSec("7"), '#kayitlar [data-diger="7"]');
   const sa = kes(HESAP, "function silAc(");
   assert.ok(sa.includes("odakVer([h&&$(digerSec(h.id)),'#h-gecmis'])"));
-  assert.ok(kes(HESAP, "function geriAlKur(").includes("odakVer([$(digerSec(p.x.id)),'#h-gecmis'])"));
+  assert.ok(kes(HESAP, "function geriAl(").includes("$(digerSec(l[0].x.id))||$('#h-gecmis')"), "igux5: geri alınca ilk geri gelen taslağın Diğer'i");
   assert.ok(!/function silSec\(/.test(HESAP), "eski Sil düğmesi seçicisi kalktı");
 });
 
@@ -222,11 +222,11 @@ test("igux4 #4: Açıklamayı kopyala yalnız video/karuselde; yayın kuyruğu t
   s.ogeler.find((o) => o.textContent === "Açıklamayı kopyala").tikla();
   assert.deepEqual(r.kayit.kopya, ["Cumartesi gel, ilk kahve bizden."]);
   assert.equal(E.odak, s.tetik, "kopyalayınca odak tetiğe döner (gizlenen öğede kalmaz)");
-  const durum = s.ey.children[1];
-  assert.equal(durum.textContent, "Açıklama kopyalandı."); assert.equal(durum.getAttribute("role"), "status");
+  /* igux5: geri bildirim kit toast'unda (kart içi role=status yok) */
+  assert.deepEqual(r.kayit.toast.map((o) => [o.metin, o.tur]), [["Açıklama kopyalandı.", "basari"]]);
   s.ey.children[0].tikla();
   assert.equal(r.kayit.kopya[1], LISTE.find((x) => x.id === "4").metin, "Kopyala tam gövdeyi (sahne satırlarıyla) kopyalar");
-  assert.equal(durum.textContent, "Kopyalandı.");
+  assert.deepEqual(r.kayit.toast[1].metin, "Kopyalandı.");
   assert.equal(satirBul(r, "2").ogeler.filter((o) => o.textContent === "Açıklamayı kopyala").length, 0, "ayraçsız video");
   assert.equal(EN["Açıklama kopyalandı."], "Caption copied.");
 });
@@ -354,9 +354,9 @@ test("igux4: yeni dizeler EN sözlükte; Viral bayrağı, kilitliMi, fiyat/ödem
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|innerHTML|insertAdjacentHTML|style\.|\.style/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux4 ?v ${d}: smc-hesap.js f64, smc-hesap.css f45`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f64" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f45">'));
+  test(`igux4 ?v ${d} (igux5 artırdı): smc-hesap.js f66, smc-hesap.css f47`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f66" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f47">'));
     assert.ok(H.includes('<script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>'), "kit 1.3.1 (data-ck-acilir-liste)");
   });
 }

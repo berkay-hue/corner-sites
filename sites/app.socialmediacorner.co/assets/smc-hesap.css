@@ -354,12 +354,11 @@ body[data-sayfa="gecmis"] .st-icerik .kayit .gc-yazi{-webkit-line-clamp:3;font-s
 body[data-sayfa="gecmis"] .st-icerik .kayit .gc-oynat{width:var(--s5);height:var(--s5);margin:calc(0px - var(--s2b)) 0 0 calc(0px - var(--s2b))}
 body[data-sayfa="gecmis"] .st-icerik .kayit .gc-oynat::after{top:var(--s-px5);left:var(--s2);border-width:5px 0 5px 7px}
 body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler{grid-row:6;grid-column:1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b);margin:var(--s2) 0 0}
-body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.kart-durum{flex:1 1 0;min-width:0;margin:0;color:var(--ink3);font:var(--t-12)}
+/* igux5: kart içi durum satırı kalktı (geri bildirim kit toast'unda); "Diğer" dar ekranda da satırın sağında kalır */
+body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.kayit-diger{margin-inline-start:auto}
 @media (min-width:900px){
   body[data-sayfa="gecmis"] .st-icerik .kayit{grid-template-columns:minmax(0,1fr) auto}
   body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler{grid-row:1/span 2;grid-column:2;align-self:start;justify-content:flex-end;max-width:var(--s-px420);margin:0}
-  body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.kart-durum{flex:1 1 100%;order:9;text-align:right}
-  body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.kart-durum:empty{display:none}
 }
 /* Faz 5 B: Sık yoğunlukta geçmiş kartı sıkışır (yalnız ince imleç; dokunmatikte hedefler aynı kalır). Varsayılan (Rahat) değişmez.
    Önizleme tek satır, küçük kare şerit, aralar --yg-ara. Tam metin "Tamamını göster" ile açılır (davranış aynı). */

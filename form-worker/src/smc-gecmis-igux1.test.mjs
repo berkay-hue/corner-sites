@@ -164,54 +164,20 @@ test("igux1 #3: Genel bakış satırı ve gbux8 şeridi aynı studyoHref'ten (Li
 });
 
 /* ---------- 4) ölü Geri al ---------- */
-function silKur({ ornek = true, odakGeride = false } = {}) {
-  const not = new E("div"), p = new E("p"), g = new E("button"), k = new E("button"), h = new E("h1");
-  p.appendChild(Object.assign(new E("span"), { _t: "Taslak silindi." })); g.setAttribute("data-geri-al", ""); g._t = "Geri al"; k._t = "Kapat"; p.appendChild(g); p.appendChild(k); not.appendChild(p);
-  const kayit = { odak: [], istek: [], fetch: 0 };
-  const d = { createElement: (t) => new E(t), body: new E("body"), activeElement: odakGeride ? g : null };
-  const $ = (s) => (s === "#not" ? not : s === "#h-gecmis" ? h : null);
-  const $$ = (s) => { assert.equal(s, "#not [data-geri-al]"); return not.hepsi().filter((x) => x.hasAttribute("data-geri-al")); };
-  const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "API", "istek", "tokenAl", "fetch", "odakVer", "koru", "gecmisCiz", "genelHata", "kodluBildir", "kodTemiz", "liste",
-    "var bekleyen={x:{id:'9'},i:0};\n" + F("el", "t", "bildir", "geriAlKaldir", "silGonder") + "\nreturn {silGonder:silGonder,bekleyen:function(){return bekleyen}};");
-  const api = f(d, $, $$, EN, "tr", ornek, "https://api.x", (u, y) => { kayit.istek.push(u); return Promise.resolve({ _s: 200 }); }, () => null,
-    () => { kayit.fetch++; return Promise.resolve(); }, (l) => { kayit.odak.push(l); }, () => {}, () => {}, () => {}, () => {}, () => "", []);
-  return { api, not, kayit, g, d };
-}
-test("igux1 #4: bekleyen silme gönderilince bildirimdeki Geri al/Kapat kalkar, bildirim boşalır (ölü düğme yok)", async () => {
-  for (const ornek of [true, false]) {
-    const { api, not, kayit } = silKur({ ornek });
-    assert.equal(not.hepsi().filter((x) => x.tagName === "BUTTON").length, 2);
-    const ok = await api.silGonder(false);
-    assert.equal(ok, true);
-    assert.equal(api.bekleyen(), null);
-    assert.equal(not.hepsi().filter((x) => x.tagName === "BUTTON").length, 0, "Geri al/Kapat kalmadı");
-    assert.equal(not.textContent, "", "bayat 'Taslak silindi.' satırı da gitti");
-    assert.deepEqual(kayit.odak, [], "odak bildirimde değilken odak taşınmaz");
-    if (!ornek) assert.deepEqual(kayit.istek, ["/app/drafts/9/delete"], "silme isteği gitti");
-  }
-});
-test("igux1 #4: odak Geri al'daysa sayfa başlığına geçer; pagehide (kalıcı) yolu DOM'a dokunmaz", async () => {
-  const a = silKur({ ornek: false, odakGeride: true });
-  await a.api.silGonder(false);
-  assert.deepEqual(a.kayit.odak, [["#h-gecmis"]]);
-  const b = silKur({ ornek: false });
-  b.api.silGonder(true);
-  assert.equal(b.kayit.fetch, 1, "keepalive isteği");
-  assert.equal(b.not.hepsi().filter((x) => x.tagName === "BUTTON").length, 2, "sayfadan çıkarken bildirim olduğu gibi");
-});
-test("igux1 #4: liste yenilemeleri (arama/süzgeç, Daha eski, yeni silme) önce silGonder(false) çağırır; Geri al düğmesi işaretli", () => {
-  assert.match(kes(HESAP, "function yenile("), /^function yenile\(ms\)\{\n(?:\s*\/\*[^*]*\*\/\n)?\s*silGonder\(false\);/, "igux2: yenile(ms) — gecikme parametresi, ilk iş silGonder(false)");
-  assert.ok(kes(HESAP, "function gecmisKur(").includes("if(bosMu(b))return;silGonder(false);"));
-  assert.ok(kes(HESAP, "function silAc(").includes("silGonder(false);"));
-  assert.ok(kes(HESAP, "function geriAlKur(").includes("{type:'button','data-geri-al':''}"));
-  assert.ok(kes(HESAP, "function silGonder(").includes("bekleyen=null;if(!kalici)geriAlKaldir();"));
+/* igux5 asıl çözümü getirdi: Geri al artık kit toast'unda (#not'ta düğme kurulmaz), liste yenilemesi silmeyi göndermez; Geri al toast
+   kapanana dek çalışır. Akış testleri smc-gecmis-igux5.test.mjs'te; burada yalnız eski yolun kalmadığı doğrulanır. */
+test("igux1 #4 → igux5: #not'ta Geri al/Kapat kurulmaz; liste yenilemeleri (arama/süzgeç, Daha eski) silGonder çağırmaz", () => {
+  assert.ok(!/function geriAlKur\(|function geriAlKaldir\(|data-geri-al/.test(HESAP), "eski #not Geri al yolu kalktı");
+  assert.ok(!kes(HESAP, "function yenile(").includes("silGonder("));
+  assert.ok(!/if\(bosMu\(b\)\)return;silGonder\(false\);/.test(kes(HESAP, "function gecmisKur(")));
+  assert.ok(kes(HESAP, "function gecmisKur(").includes("window.addEventListener('pagehide',silCikis);"), "sayfadan çıkarken gider (keepalive, igux5 silCikis)");
 });
 
 /* ---------- 5 + 6) Daha eski ve arama yarışı ---------- */
 function getirKur() {
   const bek = [];
   const f = new Function("istek", "taslakCevir",
-    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0;\n" + F("taslakGetir") +
+    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0;\n" + F("taslakGetir", "bekleyenMi") +
     "\nreturn {getir:taslakGetir,q:function(v){q=v},liste:function(){return liste},daha:function(){return dahaVar}};");
   const api = f((u) => new Promise((ok) => bek.push({ u, ok })), (x) => ({ id: String(x.id), konu: x.topic || "" }));
   return { api, bek };
@@ -345,16 +311,16 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux4 artırdı): smc-hesap.js f64 (33 sayfa), smc-hesap.css f45 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux5 artırdı): smc-hesap.js f66 (33 sayfa), smc-hesap.css f47 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { js: 0, css: 0, atl: 0 };
   for (const p of html) {
     const h = oku(p);
-    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[012])"|smc-hesap\.css\?v=f(3[5-9]|4[0-3])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f64" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f45"/g) || []).length;
+    assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-5])"|smc-hesap\.css\?v=f(3[5-9]|4[0-6])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f66" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f47"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
@@ -367,7 +333,7 @@ function yenileKur() {
   const bek = [], S = { "#daha": new E("div"), "#daha-btn": new E("button"), "#daha-not": new E("p") }, olay = { ciz: 0, hata: 0 };
   let zz = null;
   const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "genelHata", "avCiz", "silGonder", "listeMesgul", "gecmisSonuc",
-    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='';\n" + F("taslakGetir") + "\n" + kes(HESAP, "function yenile(") +
+    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='',bekleyen=[],silNesil=0;\n" + F("taslakGetir", "bekleyenMi") + "\n" + kes(HESAP, "function yenile(") +
     "\nreturn {yenile:yenile,getir:taslakGetir,q:function(v){q=v},plat:function(v){plat=v},liste:function(){return liste},daha:function(){return dahaVar}};");
   const api = f((u) => new Promise((ok) => bek.push({ u, ok })), (x) => ({ id: String(x.id), konu: x.topic || "" }), (s) => S[s],
     (fn) => { zz = fn; return 1; }, () => { olay.ciz++; S["#daha"].hidden = !api.daha(); }, () => { olay.hata++; }, () => {}, () => {},
