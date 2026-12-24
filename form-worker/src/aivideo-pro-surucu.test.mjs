@@ -1380,3 +1380,60 @@ test("vpux216 GX3.4 sürücü: metin(is_id, [{yol, metin}]) → POST /pro/metin 
   assert.equal(S.metinDuzen({ duzenlendi: true, metin_ozgun: {} }), null);
   assert.equal(S.metinDuzen({ duzenlendi: true, metin_ozgun: { baslik: 401 } }), null);
 });
+
+// ---------------------------------------------------------------- vpux219: marka sesi özeti + marka_sesi bayrağı ----------------------------------------------------------------
+test("vpux219 SR: markaOzet — yalnız bilinen ton kimlikleri (≤ 3, tekrar düşer) ve yasak kelime SAYISI; örnek ve kelimeler özetten çıkmaz; var/kismi/yok", () => {
+  assert.deepEqual(S.MARKA_TON, ["samimi", "kurumsal", "esprili", "ogretici", "ilham", "net", "veri"]);
+  const o = S.markaOzet({ sector: "SaaS", tones: ["net", "uydurma", "net", "samimi", "veri", "ilham"], samples: ["gizli örnek"], banned: ["ucuz", " ", "bedava", 3] });
+  assert.deepEqual(o, { durum: "var", tonlar: ["net", "samimi", "veri"], yasak_n: 2 });
+  assert.ok(!JSON.stringify(o).includes("ucuz") && !JSON.stringify(o).includes("gizli"));
+  assert.deepEqual(S.markaOzet({ tones: [], banned: ["x"] }), { durum: "var", tonlar: [], yasak_n: 1 });
+  assert.equal(S.markaOzet({ tones: [], banned: Array.from({ length: 40 }, (_, i) => "k" + i) }).yasak_n, 30);
+  assert.deepEqual(S.markaOzet({ sector: "SaaS", tones: [], samples: [], banned: [] }), { durum: "kismi", tonlar: [], yasak_n: 0 });
+  assert.equal(S.markaOzet({ sector: "", tones: [], samples: ["örnek"], banned: [] }).durum, "kismi");
+  for (const v of [null, undefined, "x", {}, { tones: "samimi", banned: "ucuz" }, { sector: "", tones: [], samples: [" "], banned: [] }]) assert.equal(S.markaOzet(v).durum, "yok", JSON.stringify(v));
+  // sunucu ton tablosuyla aynı kimlikler
+  return import("./aivideo-pro-istem.js").then(m => assert.deepEqual(Object.keys(m.PRO_MARKA_TON), S.MARKA_TON));
+});
+
+test("vpux219 SR: markaSesi() → GET /app/voice (Bearer, credentials omit, gövdesiz); başarılı yanıt önbellekte, yenile:true yeniden okur; hata önbelleğe girmez; 401/ağ/bozuk JSON ProHata", async () => {
+  const istek = [];
+  let cevap = () => js({ ok: true, voice: { sector: "", tones: ["samimi"], samples: ["ö"], banned: ["ucuz", "bedava"], updated_at: 1 } });
+  const f = async (u, init) => { istek.push({ u, init }); return cevap(); };
+  const { s } = kur({ f });
+  const o = await s.markaSesi();
+  assert.deepEqual(o, { durum: "var", tonlar: ["samimi"], yasak_n: 2 });
+  assert.equal(istek[0].u, API + "/app/voice");
+  assert.equal(istek[0].init.method, "GET");
+  assert.equal(istek[0].init.body, undefined);
+  assert.equal(istek[0].init.credentials, "omit");
+  assert.equal(istek[0].init.headers.authorization, "Bearer " + "J".repeat(43));
+  assert.ok(istek[0].init.signal, "zaman aşımı sinyali");
+  assert.equal(await s.markaSesi(), o, "aynı söz");
+  assert.equal(istek.length, 1);
+  cevap = () => js({ ok: true, voice: null });
+  assert.deepEqual(await s.markaSesi({ yenile: true }), { durum: "yok", tonlar: [], yasak_n: 0 });
+  assert.equal(istek.length, 2);
+  // hata önbelleğe girmez
+  cevap = () => js({ ok: false, error: "login_required" }, 401);
+  await assert.rejects(s.markaSesi({ yenile: true }), e => e.name === "ProHata" && e.kod === "login_required" && e.http === 401);
+  cevap = () => js({ ok: true, voice: { tones: ["net"], banned: [] } });
+  assert.deepEqual((await s.markaSesi()).tonlar, ["net"], "hatadan sonra yeniden okur");
+  assert.equal(istek.length, 4);
+  // ağ hatası ve bozuk yanıt
+  const { s: s2 } = kur({ f: async () => { throw new TypeError("ağ"); } });
+  await assert.rejects(s2.markaSesi(), e => e.kod === "ag");
+  const { s: s3 } = kur({ f: async () => new Response("<html>", { status: 502 }) });
+  await assert.rejects(s3.markaSesi(), e => e.kod === "server" && e.http === 502);
+});
+
+test("vpux219 SR: baslat marka_sesi yalnız boolean ise gövdede (true/false); yoksa ya da başka tipse alan gitmez", async () => {
+  for (const [ms, bek] of [[true, true], [false, false], [undefined, undefined], ["true", undefined], [1, undefined]]) {
+    const { st, f } = sunucu();
+    const { s } = kur({ f });
+    await s.baslat({ istem: "Pazarlama için kutu seç", bicim: "ikili_sec", dil: "tr", sure_sn: 30, ...(ms !== undefined && { marka_sesi: ms }) });
+    const g = st.istekler[0].govde;
+    assert.equal(g.marka_sesi, bek, String(ms));
+    assert.equal("marka_sesi" in g, bek !== undefined);
+  }
+});

@@ -6,6 +6,7 @@
 // CPU: girdi en çok VERI_MAX (16 KB); tüm taramalar doğrusal düzenli ifade, döngüler ≤24 sahne × ≤8 metin.
 
 import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
+import { fold } from "./gen-prompt.js";
 
 export const PRO_SEMA_SURUM = "pro1";
 // Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta
@@ -157,9 +158,49 @@ function idDenetle(h, yol, v) {
   if (YASAK_KUCUK.has(v)) return h.push({ yol, kod: "yasak_id" });
 }
 
+// ---- vpux219 (GX4.1 / G11): marka sesinin yasak kelimeleri ----
+// Eşleşme katlanmış metinde (gen-prompt fold: Türkçe harf, büyük/küçük, tam genişlik, görünmez karakter; AI içerik araçlarının banMatch'i ile
+// aynı katlama). Kelime başında aranır (önünde harf/rakam yok): 4+ karakterli kelimenin ardından ek gelebilir ("ucuz" → "ucuza",
+// "ucuzluk"); daha kısa kelime tam kelime olmalı ("en" → "enerji" yakalanmaz). Kelime öbeği de aynı kural. Görünür metinler denetlenir
+// (sahne yazarına giden yonerge hariç). Hata yalnız yol + kod taşır; kelimenin kendisi yanıta ve onarım bloğuna girmez (onarım turu
+// kullanıcı mesajındaki <marka_sesi> listesine bakar). CPU: ≤16 KB metin, alan başına bir katlama + ≤30 indexOf taraması.
+export const YASAK_EK_MIN = 4;
+const HARF_RE = /[\p{L}\p{N}]/u;
+export const yasakKatla = l => (Array.isArray(l) ? l : []).map(k => (typeof k === "string" ? fold(k).f.replace(/\s+/g, " ").trim() : "")).filter(Boolean);
+// metin içinde (katlanmış) yasak kelime var mı; kat = yasakKatla çıktısı
+export function yasakVar(metin, kat) {
+  if (typeof metin !== "string" || !metin || !kat.length) return false;
+  const t = fold(metin).f.replace(/\s+/g, " ");
+  for (const k of kat) {
+    const tam = [...k].length < YASAK_EK_MIN;
+    for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) {
+      if (i > 0 && HARF_RE.test(t[i - 1])) continue;
+      const j = i + k.length;
+      if (tam && j < t.length && HARF_RE.test(t[j])) continue;
+      return true;
+    }
+  }
+  return false;
+}
+function yasakDenetle(h, obj, kat) {
+  const bak = (yol, v) => { if (yasakVar(v, kat)) h.push({ yol, kod: "yasak_kelime" }); };
+  const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+  bak("baslik", obj.baslik); bak("kapanis", obj.kapanis); bak("aciklama", obj.aciklama);
+  liste(obj.etiketler, PRO_SINIR.ETIKET_SAY).forEach((e, i) => bak(`etiketler.${i}`, e));
+  liste(obj.karakterler, PRO_SINIR.KARAKTER_MAX).forEach((k, i) => { if (nesne(k)) { bak(`karakterler.${i}.ad`, k.ad); bak(`karakterler.${i}.rol`, k.rol); bak(`karakterler.${i}.ifade`, k.ifade); } });
+  liste(obj.secenekler, PRO_SINIR.SECENEK_MAX).forEach((x, i) => { if (nesne(x)) bak(`secenekler.${i}.etiket`, x.etiket); });
+  liste(obj.sahneler, PRO_SINIR.SAHNE_MAX).forEach((sh, i) => {
+    if (!nesne(sh)) return;
+    bak(`sahneler.${i}.seslendirme`, sh.seslendirme);
+    liste(sh.metinler, PRO_SINIR.METIN_SAHNE_MAX).forEach((m, j) => { if (nesne(m)) bak(`sahneler.${i}.metinler.${j}.metin`, m.metin); });
+  });
+}
+
 // obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
 // modelin seçebileceği biçimler (proOtoIzinli); proje biçimi listede değilse bicim_izinsiz. Verilmezse biçim kısıtı yok (eski çağrılar).
 // Liste proIstem ile aynı süzgeçten geçer (proIzinliSuz; boş/geçersiz → güvenli varsayılan, opt.sure_sn ile süzülür).
+// opt.yasak (vpux219): marka sesinin yasak kelimeleri; yönetmen çıktısında görünür metinde geçerse yasak_kelime (biçim kurallarından sonra,
+// onlarla birlikte raporlanır). Verilmezse ya da boşsa kural yok (metin düzeltme ve eski çağrılar).
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -268,6 +309,8 @@ export function proDenetle(obj, opt = {}) {
 
   // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
   if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
+  const kat = yasakKatla(opt.yasak);
+  if (kat.length) yasakDenetle(h, obj, kat);
   return sonuc();
 }
 

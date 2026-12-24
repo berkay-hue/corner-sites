@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p64" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p65" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,14 +145,14 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p47"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p48"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p27", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p28", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p4", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p54", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p55", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2435,8 +2435,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p47', VA = 'p54'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p64" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p48', VA = 'p55'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p65" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3820,14 +3820,14 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux217 inceleme ?v: vp-kapi V p27 / VC p47 / VA p54 / VK p8 / VJ p3 / VD p4 / VS p2 (Projeler, devam ve ses arayüzden önce), HTML p64; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux219 ?v: vp-kapi V p28 / VC p48 / VA p55 / VK p8 / VJ p3 / VD p4 / VS p2 (Projeler, devam ve ses arayüzden önce), HTML p65; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p27', VC = 'p47', VA = 'p54', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p2'"));
+  assert.ok(kapi.includes("var V = 'p28', VC = 'p48', VA = 'p55', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p2'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -5195,4 +5195,142 @@ test("vpux217 kaynak: AI Video ses modülü ve sahne kodları değişmez; Pro se
   assert.ok(b.includes('.ck-seg.avp-ses-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}'), "seçim çizgisi nötr (tek amber İndir)");
   assert.ok(b.includes('.ck-acilir__oge.avp-diger-oran[aria-disabled="true"]'));
   assert.ok(!/z-index|!important|url\(|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, "")));
+});
+
+// ---------------------------------------------------------------- vpux219 (GX4.1 / G11): formda "Ayrıntılar · Marka sesi" ----------------------------------------------------------------
+/* Sürücü taklidine markaSesi eklenir: o = özet nesnesi | 'hata' (reddeder) | 'tut' (hiç bitmez); D.markaCagri her çağrının argümanı */
+const v219 = (lang, o, ek) => canliDom(lang, { bekleyen: false, bilgi: { sure_sn: SURE4 }, ek: (w, D) => {
+  D.markaCagri = [];
+  const olustur = w.SmcAvProSurucu.olustur;
+  w.SmcAvProSurucu.olustur = x => Object.assign(olustur(x), { markaSesi: s => { D.markaCagri.push(s); return o === "hata" ? Promise.reject(new Error("x")) : o === "tut" ? new Promise(() => {}) : Promise.resolve(o); } });
+  if (ek) ek(w, D);
+} });
+const markaSatir = D => sinifli(D.panel, "avp-marka-ac")[0];
+const markaOzetX = D => sinifli(markaSatir(D).children[0], "st-ozet")[0].textContent;
+const MK_VAR = { durum: "var", tonlar: ["samimi", "net"], yasak_n: 3 };
+
+test("vpux219 AR: 'Ayrıntılar · Marka sesi açık ›' Süre'nin hemen altında, kapalı details.st-acilir; profil varsa ck-onay varsayılan açık + ck-meta ton/yasak sayısı + Düzenle bağlantısı; gönderimde marka_sesi true, kapatınca false (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = v219(lang, MK_VAR), fm = formu(D);
+    const sira = fm.children.map(n => ["avp-istem", "avp-ornek-cipler", "avp-niyet", "avp-bicim-ac", "avp-bicim-yardim", "avp-sure-ac", "avp-marka-ac", "avp-form-bilgi", "avp-form-maliyet", "av-eylem"].find(c => cocukSinif(n, c)) || n.tag);
+    assert.deepEqual(sira, ["avp-istem", "avp-ornek-cipler", "avp-niyet", "avp-bicim-ac", "avp-bicim-yardim", "avp-sure-ac", "avp-marka-ac", "avp-form-bilgi", "avp-form-maliyet", "av-eylem"], lang);
+    const md = markaSatir(D);
+    assert.equal(md.tag, "details"); assert.ok(cocukSinif(md, "st-acilir") && cocukSinif(md, "avp-secim"));
+    assert.equal(!!md.open, false, "satır kapalı " + lang);
+    assert.equal(sinifli(md.children[0], "avp-secim-ad")[0].textContent, M.ayrinti);
+    assert.equal(markaOzetX(D), "", "okunurken özet boş " + lang);
+    assert.equal(sinifli(md, "avp-marka-meta")[0].textContent, M.markaOkunuyor);
+    await tik();
+    assert.equal(markaOzetX(D), M.markaAcik, lang);
+    const lb = sinifli(md, "avp-marka-onay")[0], cb = lb.children[0], mt = sinifli(md, "avp-marka-meta")[0], a = sinifli(md, "avp-marka-bag")[0];
+    assert.equal(lb.tag, "label"); assert.ok(cocukSinif(lb, "ck-onay"));
+    assert.equal(cb.tag, "input"); assert.equal(cb.type, "checkbox"); assert.equal(cb.checked, true, "varsayılan açık " + lang);
+    assert.equal(lb.children[1].textContent, M.markaKullan);
+    assert.ok(cocukSinif(mt, "ck-meta"));
+    assert.equal(cb.attrs["aria-describedby"], mt.id);
+    assert.equal(mt.textContent, lang === "tr" ? "Ton: Samimi, Net ve kısa · 3 yasak kelime" : "Tone: Friendly, Short and clear · 3 banned words");
+    assert.equal(a.tag, "a"); assert.ok(cocukSinif(a, "btn") && cocukSinif(a, "btn-metin"));
+    assert.equal(a.href, lang === "tr" ? "/hesap/kurulum" : "/en/hesap/setup");
+    assert.equal(a.textContent, M.markaDuzenle); assert.equal(a.attrs["aria-label"], M.markaDuzenleAd);
+    assert.equal(birincilX(D.panel).length, 1, "tek amber " + lang);
+    assert.ok(!bul(md, x => "data-birincil" in x.attrs).length);
+    assert.deepEqual(D.markaCagri, [undefined], "bir kez, önbellekli okuma " + lang);
+    gonderForm(D);
+    assert.equal(D.baslat[0].marka_sesi, true, lang);
+    // kapatınca: özet "kapalı", gövde false
+    const D2 = v219(lang, MK_VAR);
+    await tik();
+    const cb2 = sinifli(markaSatir(D2), "avp-marka-onay")[0].children[0];
+    cb2.checked = false; for (const fn of cb2._d.change || []) fn({});
+    assert.equal(markaOzetX(D2), M.markaKapali, lang);
+    gonderForm(D2);
+    assert.equal(D2.baslat[0].marka_sesi, false, lang);
+  }
+});
+
+test("vpux219 AR: ton/yasak çeşitleri — tek yasak kelime, ton seçilmemiş, yasak kelime yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const metin = async o => { const D = v219(lang, o); await tik(); return sinifli(markaSatir(D), "avp-marka-meta")[0].textContent; };
+    assert.equal(await metin({ durum: "var", tonlar: [], yasak_n: 1 }), M.markaTonYok + " · " + M.markaYasakBir);
+    assert.equal(await metin({ durum: "var", tonlar: ["veri"], yasak_n: 0 }), M.markaTon.replace("{t}", M.ton_veri) + " · " + M.markaYasakYok);
+  }
+  for (const t of ["samimi", "kurumsal", "esprili", "ogretici", "ilham", "net", "veri"]) for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil]["ton_" + t], dil + " " + t);
+  assert.deepEqual(["samimi", "kurumsal", "esprili", "ogretici", "ilham", "net", "veri"].map(t => A.METIN.tr["ton_" + t]), ["Samimi", "Kurumsal", "Esprili", "Öğretici", "İlham verici", "Net ve kısa", "Veri odaklı"], "Marka sesi sayfasının etiketleri");
+});
+
+test("vpux219 AR: profil yok → 'Marka sesi tanımlı değil.' + Tanımla; eksik → 'ton ya da yasak kelime seçilmemiş' + Düzenle; ikisinde onay kutusu yok ve marka_sesi gövdeye girmez (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    for (const [o, ozet, x, bag, ad] of [[{ durum: "yok", tonlar: [], yasak_n: 0 }, M.markaYokOzet, M.markaYok, M.markaTanimla, M.markaTanimlaAd], [null, M.markaYokOzet, M.markaYok, M.markaTanimla, M.markaTanimlaAd],
+      [{ durum: "kismi", tonlar: [], yasak_n: 0 }, M.markaEksikOzet, M.markaEksik, M.markaDuzenle, M.markaDuzenleAd]]) {
+      const D = v219(lang, o);
+      await tik();
+      const md = markaSatir(D);
+      assert.equal(markaOzetX(D), ozet, lang);
+      assert.equal(sinifli(md, "avp-marka-meta")[0].textContent, x);
+      assert.equal(bul(md, n => n.tag === "input").length, 0, "onay kutusu yok " + lang);
+      const a = sinifli(md, "avp-marka-bag")[0];
+      assert.equal(a.textContent, bag); assert.equal(a.attrs["aria-label"], ad);
+      assert.equal(a.href, M.markaYol);
+      gonderForm(D);
+      assert.equal("marka_sesi" in D.baslat[0], false, lang + " " + JSON.stringify(o));
+    }
+  }
+  assert.equal(A.METIN.tr.markaYok, "Marka sesi tanımlı değil.");
+});
+
+test("vpux219 AR: okunamadı → onay kutusu yine var + 'tanımlıysa yine kullanılır' (sunucu profili kendisi okur), gövdede true; okunuyor → yalnız 'okunuyor', gövdede true (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = v219(lang, "hata");
+    await tik(); await tik();
+    const md = markaSatir(D);
+    assert.equal(markaOzetX(D), M.markaAcik);
+    assert.equal(sinifli(md, "avp-marka-onay")[0].children[0].checked, true);
+    assert.equal(sinifli(md, "avp-marka-meta")[0].textContent, M.markaOkunamadi);
+    gonderForm(D);
+    assert.equal(D.baslat[0].marka_sesi, true);
+    const D2 = v219(lang, "tut");
+    await tik();
+    assert.equal(markaOzetX(D2), "");
+    assert.equal(bul(markaSatir(D2), n => n.tag === "input").length, 0);
+    assert.equal(sinifli(markaSatir(D2), "avp-marka-meta")[0].textContent, M.markaOkunuyor);
+    gonderForm(D2);
+    assert.equal(D2.baslat[0].marka_sesi, true, "seçim varsayılan açık; profil yoksa sunucu blok koymaz " + lang);
+  }
+});
+
+test("vpux219 AR: sürücüde markaSesi yoksa (eski önbellek) satır çıkmaz, gövdede alan yok; sayfa bfcache'ten dönünce özet yenile:true ile yeniden okunur", async () => {
+  const D = v26("tr");
+  assert.equal(sinifli(D.panel, "avp-marka-ac").length, 0);
+  gonderForm(D);
+  assert.equal("marka_sesi" in D.baslat[0], false);
+  const dn = {};
+  const D2 = v219("tr", MK_VAR, w => { w.addEventListener = (t, fn) => { (dn[t] = dn[t] || []).push(fn); }; });
+  await tik();
+  assert.equal(dn.pageshow.length, 1);
+  dn.pageshow[0]({ persisted: false });
+  assert.equal(D2.markaCagri.length, 1, "ilk yükleme sayılmaz");
+  dn.pageshow[0]({ persisted: true });
+  assert.deepEqual(D2.markaCagri, [undefined, { yenile: true }]);
+});
+
+test("vpux219 AR: denetim taslağında yasak_kelime insan diliyle (TR/EN), kod metinde yok", () => {
+  assert.equal(A.DENETIM_KOD.yasak_kelime, "dnt_yasak");
+  assert.equal(A.METIN.tr.dnt_yasak, "Metinde marka sesindeki yasak kelimelerden biri geçti.");
+  assert.equal(A.METIN.en.dnt_yasak, "The text used one of your brand voice’s banned words.");
+  for (const dil of ["tr", "en"]) assert.deepEqual(A.denetimMetinleri(["yasak_kelime"], A.METIN[dil]), [A.METIN[dil].dnt_yasak]);
+});
+
+test("vpux219 CSS: Ayrıntılar satırı Süre'ye bitişik, iç düzen yerel avp-marka-* (amber/z-index/!important yok); yeni METIN anahtarları TR/EN eşli", () => {
+  const css = oku("assets/aivideo-pro.css");
+  const i = css.indexOf("vpux219 (p48)");
+  assert.ok(i > 0);
+  const b = css.slice(i).replace(/\/\*[^]*?\*\//g, "");
+  assert.ok(b.includes(".avp-sure-ac+.avp-marka-ac{margin-block-start:calc(0px - var(--s3))}"));
+  assert.ok(b.includes(".avp-marka-satir{display:flex;flex-wrap:wrap"));
+  assert.ok(!/z-index|!important|url\(|accent|#[0-9a-f]{3,6}\b/i.test(b));
+  for (const k of Object.keys(A.METIN.tr).filter(k => /^marka|^ton_|^dnt_yasak$/.test(k))) assert.ok(typeof A.METIN.en[k] === "string" && A.METIN.en[k].trim(), k);
+  assert.ok(!/<|style=/.test(oku("assets/aivideo-pro-arayuz.js").slice(oku("assets/aivideo-pro-arayuz.js").indexOf("function markaSatiri"), oku("assets/aivideo-pro-arayuz.js").indexOf("/* ---- durum sözleşmesi"))), "HTML dizgisi / satır içi stil yok");
 });

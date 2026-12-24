@@ -23,7 +23,7 @@ import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
 import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret } from "./aivideo-pro-sema.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
-import { proIstem, istemTemizle, niyetCevapSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
+import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
 // tavan_usd: eski ad (F19-3), havuz yoksa günlük havuz olarak okunur. tavan = video başı sert tavan (USD), tur = eleştiri turu sayısı,
@@ -167,8 +167,25 @@ export function proGovde(body) {
     niyet = niyetCevapSuz(body.niyet);
     if (!niyet) return { hata: ["bad_input", 400, { field: "niyet" }] };
   }
-  return { girdi: { istem, bicim, dil, sure_sn: proSureUydur(bicim, sure_sn), ...(niyet?.cevaplar.length && { niyet }) } };
+  // vpux219 (GX4.1): marka_sesi boolean (yoksa kapalı). Girdiye YALNIZ bayrak yazılır, o da açıkken (kapalı/yok → girdi bayt bayt eskisi);
+  // profilin kendisi her çağrıda hesaptan okunur (yeni kişisel alan yok)
+  if (body.marka_sesi !== undefined && typeof body.marka_sesi !== "boolean") return { hata: ["bad_input", 400, { field: "marka_sesi" }] };
+  return { girdi: { istem, bicim, dil, sure_sn: proSureUydur(bicim, sure_sn), ...(niyet?.cevaplar.length && { niyet }), ...(body.marka_sesi === true && { marka_sesi: true }) } };
 }
+
+// vpux219 (GX4.1 / G11): hesabın marka sesi (brand_voice, platform.js /app/voice ile aynı satır) → { tonlar, yasak } | null. Yalnız tones +
+// banned okunur (samples ve sector okunmaz). Tablo yoksa ya da okuma düşerse null: marka sesi işi durdurmaz, video marka sesisiz hazırlanır.
+export async function markaSesiOku(c, uid, site) {
+  try {
+    const r = await c.db.prepare("SELECT tones, banned FROM brand_voice WHERE user_id = ? AND site = ?").bind(uid, site).first();
+    return r ? markaSesiSuz(r) : null;
+  } catch (e) {
+    if (!noTable(e)) console.log("avpro marka", String(e?.message || e).slice(0, 80));
+    return null;
+  }
+}
+// girdi bayrağı açıksa okur; kapalıysa okuma yok (null)
+export const markaGirdi = (c, a, g) => (g?.marka_sesi === true ? markaSesiOku(c, a.user.id, a.site) : Promise.resolve(null));
 
 // vpux25 (N1.2 c): "oto" ile yapılmış işin revizesi / ücretsiz tekrarı önceki projenin biçiminde kilitlenir (model biçimi değiştirmesin:
 // "kancayı güçlendir" notu Sohbet videosunu İkili seç'e çevirmesin). onceki: denetimden geçmiş kaynak proje (denetim taslağı → null,
@@ -245,9 +262,10 @@ export function ilkIsMi(is) {
 
 // vpux211: iş girdisine göre proje denetimi (oto işinde açılışta saklanan izinli listeyle; listesiz eski işte bugünkü ayarla). /pro/is
 // (aivideo-pro-is.js) ve denetim taslağının ücretsiz tekrarı aynı kuralı kullanır. Doğrusal, LLM yok.
-export function isDenetle(proje, g, pro) {
+// vpux219: marka = girdi.marka_sesi açık işte hesabın bugünkü marka sesi (markaGirdi); yasak kelimeler aynı kuralla denetlenir.
+export function isDenetle(proje, g, pro, marka = null) {
   const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
-  return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
+  return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }) });
 }
 
 // ---- vpux211 (B2.3): yönetmen onarım turu ----
@@ -309,7 +327,9 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
   const izinli = g.bicim === "oto" ? proOtoIzinli(pro, g.sure_sn) : null;
-  const istemGir = { ...g, tohum, izinli, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
+  // vpux219 (GX4.1): marka sesi açıksa ton + yasak kelimeler yalnız kullanıcı mesajında (<marka_sesi>); yasak kelimeler denetimde (onarım dahil)
+  const marka = await markaGirdi(c, a, g);
+  const istemGir = { ...g, tohum, izinli, marka, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
   const istem = proIstem({ ...istemGir, onarim: kaynakHata });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
   const isKaynak = kaynak || g.revize?.kaynak || null;
@@ -319,7 +339,7 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
   if (rez.hata) return { durum: rez.hata[1], govde: { ok: false, error: rez.hata[0], charged: false } };
   const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
   const tahmin = rezervTahmin(istem, maxTokens, F);
-  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }) });
+  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }) });
   let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
   let r, proje, denetim, usd, onarim = 0;
   try {
@@ -441,7 +461,7 @@ export async function proYonetRoute(c) {
     kaynak = body.tekrar;
     // vpux211 (B2.3): denetim taslağının ücretsiz tekrarı kaynak projenin denetim hatalarını ilk çağrıda taşır (onarım turuyla aynı blok;
     // kodlar kayıtlı projeden, kaynak işin girdisi ve izinli listesiyle yeniden hesaplanır — ek LLM yok)
-    if (denetimTaslagiMi(k)) { const p = projeJson(k); if (p) kaynakHata = isDenetle(p, girdi, proAyar(env)).hatalar; }
+    if (denetimTaslagiMi(k)) { const p = projeJson(k); if (p) kaynakHata = isDenetle(p, girdi, proAyar(env), await markaGirdi(c, a, girdi)).hatalar; }
     // vpux25 (N1.2 c): "oto" girdisi kaynak işin (denetimden geçmiş) proje biçiminde kilitlenir; değişmezse girdi bayt bayt aynı kalır
     girdi = bicimKilit(girdi, denetimTaslagiMi(k) ? null : projeJson(k));
     // revize işinin ücretsiz denemesi: aynı revize (önceki proje + not) yeniden okunur; kaynak proje artık yoksa (ya da denetimden
@@ -497,5 +517,6 @@ async function revizeGirdi(c, a, body) {
   const { istem, bicim, dil, sure_sn } = bicimKilit(eski, kaynakProje);
   // vpux220: kaynak işin netleştirme cevapları revizeye geçer (aynı istek; kayıtlı değer yeniden süzülür, geçersizse düşer)
   const niyet = eski.niyet != null ? niyetCevapSuz(eski.niyet) : null;
-  return { girdi: { istem, bicim, dil, sure_sn, ...(niyet?.cevaplar.length && { niyet }), revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
+  // vpux219: kaynak işin marka sesi bayrağı revizeye geçer (profil yine hesaptan okunur)
+  return { girdi: { istem, bicim, dil, sure_sn, ...(niyet?.cevaplar.length && { niyet }), ...(eski.marka_sesi === true && { marka_sesi: true }), revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
 }
