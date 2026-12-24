@@ -58,7 +58,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Videoya çevir":"Turn into video",
 "Videoya çevir: {k}":"Turn into video: {k}",
 "Kopyalanamadı. Metni seçip elle kopyala.":"Couldn’t copy. Select the text and copy it manually.",
-"Kopyalandı.":"Copied.",
+"Kopyalandı.":"Copied.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in Publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption",
 "Kurumsal":"Corporate",
 "Kısalt":"Show less",
 "Net ve kısa":"Short and clear",
@@ -822,6 +822,42 @@ function taslakCevir(x){var m=x.meta&&typeof x.meta==='object'?x.meta:{},id=Stri
 /* Görsel/Karusel süzgeci: karusel video satırıdır (meta.kind=carousel); süzme istemcide de yapılır, W'nin kind süzgeci gelmeden önce de doğru çalışsın */
 function platUyar(x){return plat==='hepsi'||(plat==='gorsel'?x.p==='video'&&x.tur==='carousel':plat==='video'?x.p==='video'&&x.tur!=='carousel':x.p===plat)}
 function suzulmus(){if(!ORNEK)return liste.filter(platUyar);var qq=q.toLocaleLowerCase(LOC());return liste.filter(function(x){return platUyar(x)&&(!qq||(x.konu+'\n'+x.metin).toLocaleLowerCase(LOC()).indexOf(qq)>=0)})}
+/* igux4 (yeniden 1.6): video/karusel taslağının gövdesi "sahne satırları\n\naçıklama" (sunucunun taslak gövdesi); "Açıklamayı kopyala" yalnız
+   açıklamayı alır — yayın kuyruğu taslakOn (studyo-kuyruk.js) ile aynı ayrım. Ayraç yoksa ya da açıklama boşsa öğe yok. Tam gövde "Kopyala"da */
+function aciklama(x){if(!x||x.p!=='video')return '';var b=String(x.metin||''),i=b.indexOf('\n\n');if(i<0)return '';b=b.slice(i+2);return b.trim()?b:''}
+/* igux4 (yeniden 1.5): "Benzerini üret" = taslağın aracını ?konu=<konu> ile açar (yol studyoHref ile aynı). Kabuk (studyo-kabuk.js urlKonu) yalnız
+   konu alanını doldurur ve kendi notunu yazar; üretim kendiliğinden başlamaz, hak harcanmaz. Konu boşsa ya da tür bir araca bağlanmıyorsa öğe yok */
+function benzerHref(sh,konu){var c=String(konu||'').trim();if(!sh||!c)return '';return sh.split('?')[0]+'?konu='+encodeURIComponent(c.slice(0,300))+(ORNEK&&MOCKHOST?'#ornek':'')}
+/* igux4: satırın "Diğer" menüsü — kit ck-acilir + data-ck-acilir-liste (bilesenler.js 1.3.1; VPP digerMenu kalıbı): Enter/↓ ilk öğe, Esc tetiğe
+   döner. Öğeler kit menü öğesi (ck-acilir__oge, SMC .btn değil). Planla (li[data-planla], planlaAcik) ve Videoya çevir (li[data-avpt], hak-cip)
+   li düzeyinde gizlenir; bağlantılar ve kurallar igux1 / F18-2 ile aynı. Sil ayraçtan sonra, tehlike renginde (silme akışı aynı; igux5) */
+function digerOge(ul,tag,metin,ozn,f,ek){var li=el('li'),o=el(tag,'ck-acilir__oge'+(ek?' '+ek:''),t(metin),ozn);if(tag==='button')o.setAttribute('type','button');if(f)o.addEventListener('click',f);li.appendChild(o);ul.appendChild(li);return li}
+function digerKur(cls,id,ad,veri){var k=el('div','ck-acilir '+cls),b=el('button','btn btn-hafif btn-kucuk '+cls+'-ac',null,{type:'button',id:id,'data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':id+'-p','aria-expanded':'false','aria-label':t('Diğer işlemler: {k}',{k:ad})}),p=el('div','ck-acilir__panel',null,{id:id+'-p'});
+  b.setAttribute(veri[0],veri[1]);b.appendChild(ikonYap([['circle',{cx:5,cy:12,r:1}],['circle',{cx:12,cy:12,r:1}],['circle',{cx:19,cy:12,r:1}]]));p.hidden=true;k.appendChild(b);k.appendChild(p);return {k:k,b:b,p:p}}
+function digerMenu(x,konu,tid,sh,durumP){
+  var m=digerKur('kayit-diger','kd-'+tid,konu,['data-diger',String(x.id)]),ul=el('ul','ck-acilir__liste'),li,ac=aciklama(x),bz=benzerHref(sh,x.konu),H=window.smcHak;
+  if(sh)digerOge(ul,'a','Stüdyo’da aç',{href:sh});
+  // Planla: kuyruk sayfası ?taslak=<id> (EN ?draft=<id>) ile taslağı forma doldurur; tür ve plan kuralı planlaTur/planlaAcik (igux1)
+  if(planlaTur(x)&&KIMLIK.test(String(x.id))){li=digerOge(ul,'a','Yayın kuyruğunda planla',{href:yol('kuyruk')+(dil==='en'?'?draft=':'?taslak=')+x.id+(ORNEK&&MOCKHOST?'#ornek':'')});li.setAttribute('data-planla','');li.hidden=!planlaAcik()}
+  // F18-2 Videoya çevir: AI Video brifi bu taslaktan (?kaynak=d:<id>, EN ?source=); yalnız /gen/quota aivideo_posttan:true iken görünür (hak-cip [data-avpt])
+  if(!ORNEK&&KIMLIK.test(String(x.id))){li=digerOge(ul,'a','Videoya çevir',{href:yol('aivideo')+(dil==='en'?'?source=d:':'?kaynak=d:')+x.id});li.setAttribute('data-avpt','');li.hidden=!(H&&typeof H.avpt==='function'&&H.avpt())}
+  if(bz)digerOge(ul,'a','Benzerini üret',{href:bz});
+  /* kopyalayınca panel kapanır (kit); odak önce tetiğe döner, gizlenen öğede (BODY’ye) kalmaz */
+  if(ac)digerOge(ul,'button','Açıklamayı kopyala',null,function(){m.b.focus();kopyala(ac,durumP,'Açıklama kopyalandı.')});
+  if(ul.children.length){m.p.appendChild(ul);m.p.appendChild(el('hr','ck-acilir__ayrac'))}
+  var u2=el('ul','ck-acilir__liste');digerOge(u2,'button','Sil',{'data-sil':String(x.id)},function(){silAc(x)},'ck-acilir__oge--tehlike');m.p.appendChild(u2);
+  return m.k}
+/* kit bağlaması (ck.baslat) yeni satırlar çizildikten sonra; yön dinleyicisi kitinkinden SONRA eklenir (panel açılmış ve ölçülebilir olur) */
+function digerBagla(kok){var C=window.ck;if(!kok||!C||typeof C.baslat!=='function')return;try{C.baslat(kok)}catch(e){return}
+  $$('.kayit-diger-ac,.avp-diger-ac',kok).forEach(function(b){if(b._yon)return;b._yon=1;b.addEventListener('click',function(){digerYon(b)})})}
+/* panel aşağıda sığmıyorsa ve yukarıda daha çok yer varsa yukarı açılır (data-yon; VPP inceleme 2 kalıbı). Alt sınır pencerenin altı ya da
+   ≤860 genişlikteki alt sekme çubuğu; üst sınır yapışkan üst çubuk ve masaüstünde yapışkan süzgeç */
+function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)return;k.removeAttribute('data-yon');if(b.getAttribute('aria-expanded')!=='true'||p.hidden)return;
+  var r=b.getBoundingClientRect(),alt=window.innerHeight,ust=0,s=$('.st-sekme'),u=$('.st-ust'),f=$('#f-suzgec'),z;
+  if(s){z=s.getBoundingClientRect();if(z.height&&z.top<alt)alt=z.top}
+  if(u){z=u.getBoundingClientRect();if(z.bottom>ust)ust=z.bottom}
+  if(f&&!f.hidden&&getComputedStyle(f).position==='sticky'){z=f.getBoundingClientRect();if(z.top<=ust+1&&z.bottom>ust)ust=z.bottom}
+  var ph=p.offsetHeight,as=alt-r.bottom-12,yu=r.top-ust-12;if(ph>as&&yu>as)k.setAttribute('data-yon','yukari')}
 function gecmisCiz(){
   var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar');kap.textContent='';kap.removeAttribute('data-durum');
   /* igux3 (saklama 1.3): saklama cümlesi süzgecin altındaki sonuç satırında; ilk kullanım boşunda süzgeçle birlikte gizli (boş durum metni 3 günü zaten söyler) */
@@ -834,29 +870,27 @@ function gecmisCiz(){
     u.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)u.appendChild(el('span',null,tt));
     var kg=ORNEK?'':kalanGun(x.tarih);if(kg)u.appendChild(el('span',null,kg));
     if(x.ton)u.appendChild(el('span',null,t('Ton: {t}',{t:tonAd(x.ton)})));u.appendChild(el('span',null,t('{n} karakter',{n:sayi(x.metin.length)})));a.appendChild(u);
-    var konu=x.konu||t('Başlıksız taslak');
-    a.appendChild(el('h2','kayit-ad',konu,{id:'kt-'+tid,tabindex:'-1'}));
+    var konu=x.konu||t('Başlıksız taslak'),sh=studyoHref(x);
+    /* igux4 (yeniden 1.2, ux 1.1): başlık Stüdyo’da açan bağlantı; ::after satırı kaplar (AI satırı .avp-bag ile aynı kural). Açılamayan türde
+       başlık düz kalır (tabindex -1: liste yenilenince odak hedefi). E1 işareti (data-birincil) sayfada başka yoksa ilk bağlantılı başlıkta, dolgusuz */
+    var h2=el('h2','kayit-ad',null,{id:'kt-'+tid});a.appendChild(h2);
+    if(sh){var bg=el('a','kayit-bag',konu,{href:sh});if(!d.querySelector('main#icerik [data-birincil]'))bg.setAttribute('data-birincil','');h2.appendChild(bg)}
+    else{h2.textContent=konu;h2.setAttribute('tabindex','-1')}
     var m=el('p','metin kisa',x.metin,{id:'km-'+tid});a.appendChild(m);
-    if(ORNEK){a.querySelector('.kayit-ad').setAttribute('lang','tr');m.setAttribute('lang','tr')}
+    if(ORNEK){h2.setAttribute('lang','tr');m.setAttribute('lang','tr')}
     var tb=btn('btn-metin kayit-ac','Tamamını göster');tb.setAttribute('aria-expanded','false');tb.setAttribute('aria-controls','km-'+tid);tb.id='ka-'+tid;
-    /* Faz 6: açıkken ckOdak.aciklik'e kaydolur (Esc kapatır, odak tetikte kalır) */
+    /* Faz 6: açıkken ckOdak.aciklik’e kaydolur (Esc kapatır, odak tetikte kalır) */
     var tbSet=function(ac){tb.setAttribute('aria-expanded',ac?'true':'false');m.classList.toggle('kisa',!ac);tb.textContent=t(ac?'Kısalt':'Tamamını göster')};
     tb.addEventListener('click',function(){var ac=tb.getAttribute('aria-expanded')!=='true';tbSet(ac);var O=window.ckOdak;if(ac&&O&&O.aciklik)O.aciklik(tb,m,{kapat:function(){if(tb.getAttribute('aria-expanded')==='true')tbSet(false)}})});a.appendChild(tb);
     if(x.medya)a.appendChild(seritCiz(x.medya));
+    /* igux4 (ux 1.1, yeniden 1.2/1.5/1.6): görünür en çok 2 kontrol — "Kopyala" (hayalet, tam metin) ve "Diğer" (⋯, kit ck-acilir menüsü).
+       Menü sırası (YOL §2-C): Stüdyo’da aç · Yayın kuyruğunda planla · Videoya çevir · Benzerini üret · Açıklamayı kopyala | Sil (tehlike) */
     var ey=el('div','eylemler'),durumP=el('p','kart-durum ince',null,{role:'status'});
-    var kb=btn('btn-ink btn-kucuk','Kopyala',null,function(){kopyala(x,durumP)});kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
-    // Stüdyo'da aç: karusel /gorsel, video /video, blog /blog; kabuk ?taslak=<id> ile GET /app/drafts/:id okuyup geri yükler (B)
-    var sh=studyoHref(x);if(sh){var sa=el('a','btn btn-cizgi btn-kucuk',t('Stüdyo’da aç'),{href:sh,'aria-label':t('Stüdyo’da aç: {k}',{k:konu})});
-      /* Faz 8: sayfada başka birincil ipucu yoksa ilk Stüdyo’da aç birincil olur; Kopyala (.btn-ink) yalnız görünüşte hayalet */
-      if(!d.querySelector('main#icerik [data-birincil]'))sa.setAttribute('data-birincil','');ey.appendChild(sa)}
-    // Planla: kuyruk sayfası ?taslak=<id> (EN ?draft=<id>) ile taslağı forma doldurur; tür ve plan kuralı planlaTur/planlaAcik (igux1)
-    if(planlaTur(x)&&KIMLIK.test(String(x.id))){var pa=el('a','btn btn-cizgi btn-kucuk',t('Planla'),{href:yol('kuyruk')+(dil==='en'?'?draft=':'?taslak=')+x.id+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('Planla: {k}',{k:konu}),'data-planla':''});pa.hidden=!planlaAcik();ey.appendChild(pa)}
-    // F18-2 Videoya çevir: AI Video brifi bu taslaktan (?kaynak=d:<id>, EN ?source=); yalnız /gen/quota aivideo_posttan:true iken görünür (hak-cip [data-avpt])
-    if(!ORNEK&&/^[1-9]\d{0,14}$/.test(String(x.id))){var H=window.smcHak,va=el('a','btn btn-cizgi btn-kucuk',t('Videoya çevir'),{href:yol('aivideo')+(dil==='en'?'?source=d:':'?kaynak=d:')+x.id,'aria-label':t('Videoya çevir: {k}',{k:konu}),'data-avpt':''});va.hidden=!(H&&typeof H.avpt==='function'&&H.avpt());ey.appendChild(va)}
-    ey.appendChild(durumP);
-    var sb=btn('btn-cizgi btn-kucuk','Sil',null,function(b){silAc(x,b)});sb.setAttribute('aria-label',t('Sil: {k}',{k:konu}));sb.setAttribute('data-sil',String(x.id));ey.appendChild(sb);
+    var kb=btn('btn-cizgi btn-kucuk kayit-kopyala','Kopyala',null,function(){kopyala(x.metin,durumP)});kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
+    ey.appendChild(durumP);ey.appendChild(digerMenu(x,konu,tid,sh,durumP));
     a.appendChild(ey);kap.appendChild(a);
   });
+  digerBagla(kap);
   $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar);
   avCiz();kisaOlc();
 }
@@ -878,7 +912,7 @@ function avCiz(){
      öteki her durumda (Tümü, tür süzgeçleri, bulunamadı, liste hatası, yükleniyor) görünür */
   $('.saklama').hidden=yalniz;
   /* igux3 (bul 4.1, saklama 3.1, ux 7.1): taslak yok + AI projesi var → AI listesinin altında tek satırlık ince not ve çizgili "Stüdyo’yu aç" bağlantısı
-     (amber değil, §2-B). Yalnız süzgeçsiz Tümü'nde ve sunucu listesi boşken */
+     (amber değil, §2-B). Yalnız süzgeçsiz Tümü’nde ve sunucu listesi boşken */
   var ty=$('#taslak-yok');if(ty)ty.hidden=!(!yalniz&&M&&sunucuBos&&plat==='hepsi'&&!q&&Array.isArray(avListe)&&avListe.length>0);
   if(!M||avListe===null){s.hidden=true;if(yalniz){sy=M?t('Yükleniyor…'):'';$('#bulunamadi').hidden=true;$('#daha').hidden=true}avYeniYaz();bulYaz(sy);return}
   var qq=q.toLocaleLowerCase(LOC()),l=avListe.filter(function(x){return x&&AV_ID.test(String(x.id))&&(!qq||String(x.baslik||'').toLocaleLowerCase(LOC()).indexOf(qq)>=0)});
@@ -899,11 +933,14 @@ function avCiz(){
     if(typeof x.oran==='string'&&AV_ORAN.test(x.oran))u.appendChild(el('span',null,x.oran));
     if(su)u.appendChild(el('span',null,t('{n} sn',{n:su})));if(tt)u.appendChild(el('span',null,tt));
     b.appendChild(u);li.appendChild(b);
-    /* AX18 (A 12.1): "Aç" görsel ipucu + hayalet "Sil" aynı eylem kutusunda; Sil bağlantının ::after katmanının üstünde (konumlu, DOM’da sonra) */
+    /* AX18 → igux4 (ux 2.3): "Aç" görsel ipucu + "Diğer" (⋯; taslak satırıyla aynı kit menüsü, içinde tehlike renginde Sil). Diğer bağlantının
+       ::after katmanının üstünde (konumlu, DOM’da sonra). 390 genişlikte de iki öğe görünür: satırın tek görünen etiketi artık "Sil" değil */
     var ey=el('div','avp-eylem');ey.appendChild(el('span','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{'aria-hidden':'true'}));
-    if(sil){var sb=el('button','btn btn-hafif btn-kucuk avp-sil',t('Sil'),{type:'button','aria-label':t('Sil: {k}',{k:ad}),'data-avp-sil':x.id});sb.addEventListener('click',function(){avSil(x)});ey.appendChild(sb)}
+    if(sil){var m=digerKur('avp-diger','ad-'+x.id,ad,['data-avp-diger',x.id]),u2=el('ul','ck-acilir__liste');
+      digerOge(u2,'button','Sil',{'data-avp-sil':x.id},function(){avSil(x)},'ck-acilir__oge--tehlike avp-sil');m.p.appendChild(u2);ey.appendChild(m.k)}
     li.appendChild(ey);ul.appendChild(li);
   });
+  digerBagla(ul);
   /* Tümü: sunucu listesi boşken tek boş durum kalsın (AI proje yoksa bölüm gizli; varsa "Henüz taslak yok" gizli, süzgeç açık);
      sonuç sayısı AI Video eşleşmelerini de söyler; arama AI’da eşleşirse "bulunamadı" iletisi çelişmesin */
   if(!yalniz){
@@ -950,19 +987,19 @@ function avSayacCiz(n){var r=$('#avp-sayac'),k=$('#avp-not'),b=$('#avp-dolu');if
   if(k)k.className='ck-uyari avp-not'+(dm?' ck-uyari--uyari':'');if(b){b.textContent=dm;b.hidden=!dm}}
 /* AX18 (A 12.1): AI Video projesini sil — yalnız bu cihaz (IndexedDB), sunucuya istek yok. Onaysız; ham kayıt (logo dahil) bellekte,
    kitin eylemli toast'u "Geri al" aynen geri yazar (kendiliğinden kapanmaz, WCAG 2.2.1; Esc kapatır). Sözleşme AI Video proje listesiyle
-   aynı (SmcAvProjeler.sil/geriYaz → SmcAvTaslakYaz). Odak: sonraki projenin Sil'i, yoksa öncekinin, yoksa bölüm/sayfa başlığı (body'ye asla).
+   aynı (SmcAvProjeler.sil/geriYaz → SmcAvTaslakYaz). Odak (igux4): sonraki projenin "Diğer" tetiği (Sil o menüde), yoksa öncekinin, yoksa bölüm/sayfa başlığı (body'ye asla).
    İnceleme: odak son çizimden SONRA verilir (bekleyen yazıldıysa ya da kayıt başka sekmede silinmişse liste cihazdan yeniden okunur);
    art arda silmeler TEK bildirimde birikir ("2 proje silindi · Geri al" hepsini geri yazar; açık bildirim kapatılınca birikim sıfırlanır);
    silme ve geri alma sırasında sonuç sayısı sessiz güncellenir (bildirimle çifte duyuru olmasın). */
 var avMesgul=false,avGeri=null;
 function avSilinir(M){var C=window.ck;return !!(M&&typeof M.silinebilir==='function'&&M.silinebilir()&&C&&typeof C.toast==='function')}
-function avSilSec(id){return '#avp-liste [data-avp-sil="'+CSS.escape(String(id))+'"]'}
+function avDigerSec(id){return '#avp-liste [data-avp-diger="'+CSS.escape(String(id))+'"]'}
 function avSessiz(){var s=$('#sonuc-say');if(!s)return;s.setAttribute('aria-live','off');clearTimeout(avSessiz.z);avSessiz.z=setTimeout(function(){s.setAttribute('aria-live','polite')},1500)}
 function avSil(x){var M=avModul(),C=window.ck;if(avMesgul||!avSilinir(M))return;avMesgul=true;
-  var j=$$('#avp-liste .avp-sil').indexOf($(avSilSec(x.id)));
+  var j=$$('#avp-liste .avp-diger-ac').indexOf($(avDigerSec(x.id)));
   M.sil(x.id).then(function(r){avMesgul=false;avSessiz();
     var ham=r&&r.ham,yaz=r&&r.yazilan;avListe=(avListe||[]).filter(function(z){return z&&z.id!==x.id});
-    var bitti=function(){var l=$$('#avp-liste .avp-sil'),og=odakVer([j>=0&&(l[j]||l[j-1]),'#h-avp','#h-gecmis']);
+    var bitti=function(){var l=$$('#avp-liste .avp-diger-ac'),og=odakVer([j>=0&&(l[j]||l[j-1]),'#h-avp','#h-gecmis']);
       if(ham)avBildir(M,ham,yaz?t('Kaydedilmemiş proje kaydedildi'):'',og);else C.toast({metin:t('Proje silindi.'),tur:'basari'})};
     if(yaz||!ham)avYukle().then(bitti);else{avCiz();bitti()}
   },function(){avMesgul=false;avYukle();C.toast({metin:t('Proje silinemedi; sayfayı yenileyip yeniden dene.'),tur:'hata'})});
@@ -976,7 +1013,7 @@ function avGeriYaz(M,hamlar){var C=window.ck,s=[];avSessiz();
   hamlar.reduce(function(p,h){return p.then(function(){return M.geriYaz(h).then(function(y){s.push({id:h.id,y:y})},function(){s.push({id:h&&h.id,y:null})})})},Promise.resolve())
   .then(avYukle).then(function(){
     var say=function(v){return s.filter(function(z){return z.y===v}).length},ok=s.filter(function(z){return z.y===true}),n=ok.length;
-    odakVer([n&&$(avSilSec(ok[0].id)),'#h-avp','#h-gecmis']);
+    odakVer([n&&$(avDigerSec(ok[0].id)),'#h-avp','#h-gecmis']);
     if(say('dolu'))C.toast({metin:t('Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.'),tur:'bilgi',sure:0});
     else if(say(null))C.toast({metin:t('Proje geri alınamadı.'),tur:'hata'});
     else if(say(false))C.toast({metin:t('Bu projenin daha yeni bir sürümü kayıtlı; o korundu.'),tur:'bilgi'});
@@ -986,10 +1023,11 @@ function avGeriYaz(M,hamlar){var C=window.ck,s=[];avSessiz();
 function kisaOlc(){$$('#kayitlar .kayit').forEach(function(a){
   var m=$('.metin',a),tb=$('.kayit-ac',a);if(!m.getClientRects().length||tb.getAttribute('aria-expanded')==='true')return;
   m.classList.add('kisa');var tas=m.scrollHeight>m.clientHeight*1.3;m.classList.toggle('kisa',tas);tb.hidden=!tas})}
-function kopyala(x,p){
+/* igux4: metin = tam gövde ("Kopyala") ya da yalnız açıklama (Diğer › Açıklamayı kopyala; okM "Açıklama kopyalandı."). Geri bildirim kalıbı igux5’e dek aynı */
+function kopyala(metin,p,okM){
   $$('#kayitlar .kart-durum').forEach(function(e){if(e!==p)e.textContent=''});
-  var ok=function(){p.textContent=t('Kopyalandı.')},no=function(){p.textContent=t('Kopyalanamadı. Metni seçip elle kopyala.')};
-  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x.metin).then(ok,no);else no()}catch(e){no()}
+  var ok=function(){p.textContent=t(okM||'Kopyalandı.')},no=function(){p.textContent=t('Kopyalanamadı. Metni seçip elle kopyala.')};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(String(metin)).then(ok,no);else no()}catch(e){no()}
 }
 /* Faz 4: taslak silme = iyimser kaldırma + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1; onay diyaloğu yok).
    Sunucuya silme isteği yalnız şu anlarda gider: bildirim kapatılınca, yeni bir silmede, liste yenilenince (süzgeç/arama/daha fazla), sayfadan çıkarken (pagehide, keepalive). */
@@ -997,7 +1035,7 @@ function geriAlKur(odakla){
   var ps=$$('#not p'),n=ps[ps.length-1];if(!n)return;
   var g=el('button','btn btn-cizgi btn-kucuk',t('Geri al'),{type:'button','data-geri-al':''}),k=el('button','btn btn-metin btn-kucuk',t('Kapat'),{type:'button','aria-label':t('Bildirimi kapat ve silmeyi onayla')});
   g.addEventListener('click',function(){var p=bekleyen;if(!p)return;bekleyen=null;liste.splice(Math.min(p.i,liste.length),0,p.x);gecmisCiz();bildir('Taslak geri alındı.','ok');
-    odakVer([$(silSec(p.x.id)),'#h-gecmis'])});
+    odakVer([$(digerSec(p.x.id)),'#h-gecmis'])});
   /* Faz 12 B8: Kapat → silme isteği bitene dek "Siliniyor…"; başarıda bildirim boşalır, hatada silGonder'in mevcut "geri eklendi" yolu */
   k.addEventListener('click',function(){var sil=t('Siliniyor…');bildir('Siliniyor…','bilgi');mesgulDuyur('Siliniyor…');odakVer(['#h-gecmis']);
     silGonder(false).then(function(ok){var nt=$('#not');if(ok&&nt&&nt.textContent===sil)bildir('');
@@ -1012,14 +1050,14 @@ function geriAlKaldir(){var nt=$('#not');if(!nt)return;var g=$$('#not [data-geri
   var od=!!(d.activeElement&&nt.contains(d.activeElement));
   g.forEach(function(b){var p=b.parentNode;if(p&&p.parentNode===nt)nt.removeChild(p)});
   if(!nt.textContent.trim())bildir('');if(od)odakVer(['#h-gecmis'])}
-/* Faz 6: silinince odak sonraki taslağın Sil düğmesine, yoksa öncekine, yoksa #h-gecmis'e (body'ye asla).
-   "Geri al" bildirimde kalır ve canlı bölge duyurur. */
-function silSec(id){return '#kayitlar [data-sil="'+CSS.escape(String(id))+'"]'}
+/* Faz 6 → igux4: silinince odak sonraki taslağın "Diğer" tetiğine (Sil artık o menüde, gizli panelde), yoksa öncekine, yoksa #h-gecmis'e
+   (body'ye asla). Geri alınca da geri gelen taslağın "Diğer"ine. "Geri al" bildirimde kalır ve canlı bölge duyurur. */
+function digerSec(id){return '#kayitlar [data-diger="'+CSS.escape(String(id))+'"]'}
 function silAc(x){
   silGonder(false);
   var i=liste.indexOf(x);if(i<0)return;var f0=suzulmus(),j=f0.indexOf(x);liste.splice(i,1);bekleyen={x:x,i:i};gecmisCiz();
   bildir('Taslak silindi.','ok');geriAlKur(false);
-  var f=suzulmus(),h=j>=0?(f[j]||f[j-1]):null;odakVer([h&&$(silSec(h.id)),'#h-gecmis']);
+  var f=suzulmus(),h=j>=0?(f[j]||f[j-1]):null;odakVer([h&&$(digerSec(h.id)),'#h-gecmis']);
 }
 /* kalici değilse Promise<boolean> döner: true = silindi (ya da bekleyen yoktu), false = hata yolu (taslak listeye geri eklendi) */
 function silGonder(kalici){
@@ -1128,7 +1166,7 @@ function listeHata(j){var k=$('#kayitlar');liste=[];dahaVar=false;sunucuBos=fals
   $('#sonuc-say').textContent=sonSay;avCiz()}
 /* kart içi Yeniden dene: yalnız taslak isteği (sayfa yenilenmez); çizilirse odak ilk taslağa, yine hata ise yeni Yeniden dene'ye */
 function taslakYinele(yb,bitir){listeMesgul(true);taslakGetir(false).then(function(j){bitir();if(j._eski)return;
-  if(gecmisSonuc(j,1)){odakVer(['#kayitlar .kayit-ad','#h-gecmis']);return}var b=$('#kayitlar .gc-uyari button');if(b)b.focus()})}
+  if(gecmisSonuc(j,1)){odakVer(['#kayitlar .kayit:first-child :is(.kayit-bag,.kayit-ad[tabindex])','#h-gecmis']);return}var b=$('#kayitlar .gc-uyari button');if(b)b.focus()})}
 /* "Daha eski" hatası: düğmenin üstünde aynı uyarı (kendi düğmesi yok — "Daha eski taslakları göster" yeniden dener); liste yerinde kalır */
 function dahaUyariKaldir(){var u=$('#daha .gc-uyari'),b=$('#daha-btn');if(u)u.remove();if(b)b.removeAttribute('aria-describedby')}
 function dahaHata(j,b){dahaUyariKaldir();var u=gcUyari(j,null);b.parentNode.insertBefore(u,b);

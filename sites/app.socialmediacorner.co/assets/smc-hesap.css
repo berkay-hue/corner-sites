@@ -313,7 +313,7 @@ body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck
 }
 
 /* liste: TEK kart; satırlar 1 px çizgiyle ayrılır */
-body[data-sayfa="gecmis"] .st-icerik .kayitlar{display:block;grid-template-columns:none;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
+body[data-sayfa="gecmis"] .st-icerik .kayitlar{display:block;grid-template-columns:none;gap:0;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar:empty{display:none}
 /* igux2 (bul 6.1): yükleniyor iskeleti — HTML'de 5 satır, taslak satırı boyunda: başlık, rozet boyunda meta, iki satır önizleme,
    "Tamamını göster" (kayit-ac boyu: 20 px satır + dikey boşluk = s6, ≤768 genişlikte s7) ve eylem satırı (kit ck-iskelet); ≥900 genişlikte eylemler taslak
@@ -328,7 +328,7 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{margin
 @media (min-width:900px){
   body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--g3)}
   body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>*{grid-column:1}
-  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{grid-row:1/span 2;grid-column:2;width:calc(var(--s9) * 4);margin-top:0}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__eylem{grid-row:1/span 2;grid-column:2;width:calc(var(--s9) * 2 + var(--s2));margin-top:0}
 }
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]{cursor:progress}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.kayit,.gc-uyari){opacity:.6;transition:opacity var(--ck-t-3)}
@@ -355,9 +355,6 @@ body[data-sayfa="gecmis"] .st-icerik .kayit .gc-oynat{width:var(--s5);height:var
 body[data-sayfa="gecmis"] .st-icerik .kayit .gc-oynat::after{top:var(--s-px5);left:var(--s2);border-width:5px 0 5px 7px}
 body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler{grid-row:6;grid-column:1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b);margin:var(--s2) 0 0}
 body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.kart-durum{flex:1 1 0;min-width:0;margin:0;color:var(--ink3);font:var(--t-12)}
-/* Faz 8: Kopyala (.btn-ink) yalnız görünüşte hayalet; metin, sıra, işleyici ve disabled mantığı aynı */
-body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.btn-ink{background:transparent;border-color:var(--edge);color:var(--ink)}
-body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler>.btn-ink:hover{background:var(--sunken);color:var(--ink)}
 @media (min-width:900px){
   body[data-sayfa="gecmis"] .st-icerik .kayit{grid-template-columns:minmax(0,1fr) auto}
   body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler{grid-row:1/span 2;grid-column:2;align-self:start;justify-content:flex-end;max-width:var(--s-px420);margin:0}
@@ -389,7 +386,7 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bas h2{margin:0;font:var(--t-14-k);let
    "n / 10 proje" rozeti (kit ck-rozet, tabular-nums kitten; 8+ --uyari). Renk ve kenar kitten gelir; burada yalnız boyut ve hizalama. */
 body[data-sayfa="gecmis"] .st-icerik .avp-not{margin:0;font:var(--t-13)}
 body[data-sayfa="gecmis"] .st-icerik .avp-sayac{margin-inline-start:var(--s2);vertical-align:middle}
-body[data-sayfa="gecmis"] .st-icerik .avp-liste{display:block;margin:0;padding:0;list-style:none;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
+body[data-sayfa="gecmis"] .st-icerik .avp-liste{display:block;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-sayfa="gecmis"] .st-icerik .avp-liste:empty{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s3);min-width:0;padding:var(--s2b) var(--s4)}
 body[data-sayfa="gecmis"] .st-icerik .avp+.avp{border-top:1px solid var(--line)}
@@ -667,7 +664,8 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bag{color:inherit;text-decoration:none
 body[data-sayfa="gecmis"] .st-icerik .avp-bag::after{content:"";position:absolute;inset:0;cursor:pointer}
 body[data-sayfa="gecmis"] .st-icerik .avp-bag:focus-visible{outline:none}
 body[data-sayfa="gecmis"] .st-icerik .avp-bag:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}
-body[data-sayfa="gecmis"] .st-icerik .avp-ac{pointer-events:none;border-color:var(--ink);font-weight:var(--w-600)}
+/* igux4 (ux 8.1): "Aç" ipucu düz btn-cizgi (koyu çerçeve ezmesi kalktı); tıklamayı satır bağlantısına geçirir */
+body[data-sayfa="gecmis"] .st-icerik .avp-ac{pointer-events:none}
 @media (hover:hover) and (pointer:fine){
 body[data-sayfa="gecmis"] .st-icerik .avp:hover{background:var(--yuzey-hover)}
 body[data-sayfa="gecmis"] .st-icerik .avp:hover .avp-bag{text-decoration:underline;text-underline-offset:0.2em}
@@ -675,7 +673,6 @@ body[data-sayfa="gecmis"] .st-icerik .avp:hover .avp-bag{text-decoration:underli
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-color:var(--ink)}
 @media (forced-colors:active){
 body[data-sayfa="gecmis"] .st-icerik .avp-bag:focus-visible::after{outline-color:Highlight}
-body[data-sayfa="gecmis"] .st-icerik .avp-ac{border-color:ButtonText}
 body[data-sayfa="gecmis"] .st-icerik .suzgec .secim input:checked+label{border-color:Highlight}
 }
 @media (max-width:768px){
@@ -692,28 +689,42 @@ body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-bag:active){background:var(--
 }
 
 /* =====================================================================
-   AX18 — Geçmiş › AI Video projeleri: hayalet "Sil" + "Geri al" (YOL AX18, A 12.1; O10 kaybı önleme)
-   "Aç" (görsel ipucu, aria-hidden) ile "Sil" tek eylem kutusunda. Satırın tamamı hâlâ başlık bağlantısıdır (::after inset:0);
-   Sil konumlu ve DOM'da bağlantıdan sonra geldiği için ::after katmanının üstünde boyanır, basınca bağlantı tetiklenmez
-   (yığın sırası sayısı gerekmez; kit lint yalnız --ck-z-* belirteci ister). Sil hayalet: yalnız üstüne gelince ya da odakta tehlike
-   rengi; Sil'in üstündeyken satır vurgusu ve başlık alt çizgisi kalkar (tıklamanın ne yapacağı belli olsun). Dokunmatikte 44 px.
-   ≤480 px (inceleme #5): satır tek satırlı kalır (~64 px); yalnız görsel ipucu olan "Aç" gizlenir (satırın tamamı zaten açar), sağda
-   yalnız gerçek eylem "Sil" durur (Sil yoksa Aç kalır). Geçmiş sıkı bir liste: başlık tek satır kısalır, iki satıra inmek yer kazandırmazdı.
+   AX18 → igux4 — Geçmiş › satır eylem modeli: başlık açar, görünür en çok 2 kontrol (YOL igux4; ux 1.1/2.3/8.1, yeniden 1.2)
+   Taslak satırı: başlık bağlantısı (.kayit-bag) ::after ile satırı kaplar (AI satırının başlık bağlantısıyla aynı kural); sağda "Kopyala" (hayalet
+   btn-cizgi) + "Diğer" (⋯, btn-hafif, kit ck-acilir menüsü). AI satırı: "Aç" görsel ipucu + "Diğer" (içinde Sil). Önizleme metni, Tamamını
+   göster, küçük resim şeridi (yatay kaydırılır) ve eylemler konumlu: DOM'da bağlantıdan sonra geldikleri için ::after'ın üstünde boyanır,
+   tıklanır/seçilir (metin elle seçilip kopyalanabilir); meta satırı ve boşluk açar. Yığın sırası sayısı yok (kit lint yalnız --ck-z-*).
+   Liste kartları overflow:hidden taşımaz (açılan menü kırpılmasın); satır vurgusu ilk/son satırda kartın iç köşesine uyar.
+   Eylemlerin üstündeyken satır vurgusu ve başlık alt çizgisi kalkar (tıklamanın ne yapacağı belli olsun). AX18 #5'in ≤480 "Aç" gizleme kuralı
+   kalktı: 390'da da "Aç" + "Diğer" görünür, satırın tek görünen etiketi "Sil" değil. Panel aşağıda sığmazsa yukarı açılır (data-yon, JS ölçer).
    ===================================================================== */
-body[data-sayfa="gecmis"] .st-icerik .avp-eylem{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s2)}
-body[data-sayfa="gecmis"] .st-icerik .avp-sil{position:relative;color:var(--ink2)}
-body[data-sayfa="gecmis"] .st-icerik .avp-sil:focus-visible{color:var(--danger)}
+body[data-sayfa="gecmis"] .st-icerik .kayit{position:relative}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit,.avp):first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit,.avp):last-child{border-end-start-radius:calc(var(--ck-r-lg) - 1px);border-end-end-radius:calc(var(--ck-r-lg) - 1px)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-bag{color:inherit;text-decoration:none;border-radius:var(--ck-r)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-bag::after{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer}
+body[data-sayfa="gecmis"] .st-icerik .kayit-bag:focus-visible{outline:none}
+body[data-sayfa="gecmis"] .st-icerik .kayit-bag:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}
+body[data-sayfa="gecmis"] .st-icerik .kayit :is(.metin,.kayit-ac,.gc-serit,.eylemler){position:relative}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac){width:var(--s-px36);min-width:var(--s-px36);padding:0;justify-content:center;color:var(--ink2)}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac)[aria-expanded="true"]{background:var(--yuzey-hover);color:var(--ink)}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger,.avp-diger)[data-yon="yukari"]>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--ck-s4));transform-origin:bottom right}
+body[data-sayfa="gecmis"] .st-icerik .avp-eylem{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s1b)}
+/* menü öğeleri nötr mürekkep: içerik alanının bağlantı rengi (amber tonlu) menüye taşmaz — amber yalnız sayfanın tek birincilinde; Sil tehlike rengi */
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger,.avp-diger) .ck-acilir__oge{color:var(--ink);font:var(--t-14);text-decoration:none}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger,.avp-diger) .ck-acilir__oge--tehlike{color:var(--danger)}
 @media (hover:hover) and (pointer:fine){
-body[data-sayfa="gecmis"] .st-icerik .avp-sil:hover{background:var(--danger-soft);color:var(--danger)}
-body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-sil:hover){background:transparent}
-body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-sil:hover) .avp-bag{text-decoration:none}
+body[data-sayfa="gecmis"] .st-icerik .kayit:hover .kayit-bag{text-decoration:underline;text-underline-offset:0.2em}
+body[data-sayfa="gecmis"] .st-icerik .kayit:has(:is(.metin,.kayit-ac,.gc-serit,.eylemler):hover){background:transparent}
+body[data-sayfa="gecmis"] .st-icerik .kayit:has(:is(.metin,.kayit-ac,.gc-serit,.eylemler):hover) .kayit-bag{text-decoration:none}
+body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-diger:hover){background:transparent}
+body[data-sayfa="gecmis"] .st-icerik .avp:has(.avp-diger:hover) .avp-bag{text-decoration:none}
 }
 @media (pointer:coarse){
-body[data-sayfa="gecmis"] .st-icerik .avp-sil{min-width:var(--dokunma);min-height:var(--dokunma)}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac){width:var(--dokunma);min-width:var(--dokunma);min-height:var(--dokunma)}
+body[data-sayfa="gecmis"] .st-icerik .kayit:has(.kayit-bag:active){background:var(--yuzey-hover)}
 }
 @media (forced-colors:active){
-body[data-sayfa="gecmis"] .st-icerik .avp-sil,body[data-sayfa="gecmis"] .st-icerik .avp-sil:is(:hover,:focus-visible){background:transparent;color:ButtonText}
-}
-@media (max-width:480px){
-body[data-sayfa="gecmis"] .st-icerik .avp-eylem:has(.avp-sil)>.avp-ac{display:none}
+body[data-sayfa="gecmis"] .st-icerik .kayit-bag:focus-visible::after{outline-color:Highlight}
+body[data-sayfa="gecmis"] .st-icerik :is(.kayit-diger-ac,.avp-diger-ac)[aria-expanded="true"]{background:transparent;color:ButtonText;border-color:ButtonText}
 }

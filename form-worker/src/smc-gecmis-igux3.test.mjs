@@ -53,7 +53,7 @@ class E {
   set textContent(v) { this._t = String(v); this.children = []; this.yazim = (this.yazim || 0) + 1; }
   get textContent() { return this._t + this.children.map((c) => c.textContent).join(""); }
 }
-const AV_ON = "var AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n";
+const AV_ON = "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n";
 const SEC = ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#bul-b", "#bul-m", "#temizle", "#daha", "#f-suzgec",
   "#gecmis-bos", ".saklama", "#taslak-yok", "#p-aivideo", "#avp-sayac", "#avp-not", "#avp-dolu", "#h-avp", "#h-gecmis"];
 /* avCiz sahte DOM'da: bul = gecmisCiz'in #bulunamadi için verdiği karar (true = görünür); ray = raydaki AI Video bağlantısı; modul = IndexedDB/modül var */
@@ -65,11 +65,11 @@ function calistir({ dil = "tr", plat = "hepsi", q = "", liste = [], sunucuBos = 
   if (eskiB) { D["#bul-b"].textContent = eskiB; D["#temizle"].textContent = "Süzgeçleri temizle"; }
   if (eskiSay !== null) D["#sonuc-say"].textContent = eskiSay;
   const cip = new E("span"); cip.appendChild(D["#p-aivideo"]); D.cip = cip;
-  const d = { createElement: (t) => new E(t), querySelector: (s) => (s === ".st-rail a.st-link[data-aivideo]" ? ray : null) };
+  const d = { createElement: (t) => new E(t), createElementNS: (n, t) => new E(t), querySelector: (s) => (s === ".st-rail a.st-link[data-aivideo]" ? ray : null) };
   const $ = (s) => D[s];
   const window = modul ? { SmcAvProjeler: { liste() {}, silinebilir: () => false }, indexedDB: {}, SmcAvTaslakYaz: TY } : { SmcAvTaslakYaz: TY };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz") +
+    AV_ON + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "avTarih", "avCiz", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") +
     "\navCiz();return {avYeniYaz:avYeniYaz,plat:function(p){plat=p},liste:function(l){avListe=l}};");
   const r = f(d, $, EN, dil, plat, q, liste, sonSay, sunucuBos, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   if (api) Object.assign(api, r);
