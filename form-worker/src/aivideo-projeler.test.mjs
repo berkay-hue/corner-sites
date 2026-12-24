@@ -214,7 +214,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f57" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f60" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     /* AX18 (A 12.1): silme + Geri al sözleşmesi (SmcAvTaslakYaz) projeler modülünden hemen önce yüklenir */
     assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), "taslak-yaz → projeler sırası");
@@ -231,7 +231,8 @@ test("smc-hesap.js: AI Video bölümü yalnız DOM API, ağ yok, filtreyle uyuml
   assert.ok(c.includes("'?draft=':'?taslak='"));
   assert.ok(c.includes("plat==='aivideo'"));
   const y = kes(HESAP, "function yenile(");
-  assert.ok(/if\(ORNEK\|\|plat==='aivideo'\)\{clearTimeout\(araZ\);gecmisIstek\+\+;gecmisCiz\(\);return\}[\s\S]*?avCiz\(\);/.test(y), "AI Video süzgeci sunucuya gitmez (uçuştaki yanıt bayat, igux1 inceleme)");
+  /* igux2: AI Video kipine geçiş liste meşguliyetini de kaldırır (listeMesgul(false)) */
+  assert.ok(/if\(ORNEK\|\|plat==='aivideo'\)\{clearTimeout\(araZ\);gecmisIstek\+\+;listeMesgul\(false\);gecmisCiz\(\);return\}[\s\S]*?avCiz\(\);/.test(y), "AI Video süzgeci sunucuya gitmez (uçuştaki yanıt bayat, igux1 inceleme)");
   assert.ok(y.indexOf("plat==='aivideo'") < y.indexOf("taslakGetir("));
   // AI listesi açılışta değil, oturum + sahip etiketi (sahipBak) sonrası gecmisYukle'de okunur
   assert.ok(!kes(HESAP, "function gecmisKur(").includes("avYukle()"), "oturumdan önce yerel liste okunmaz");

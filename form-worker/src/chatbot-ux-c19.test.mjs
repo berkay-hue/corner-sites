@@ -179,7 +179,9 @@ test("smc-hesap.js bağlantıları: istek son başarısız yanıtı tutar, çağ
   assert.equal(HESAP.split("if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod,0,r.s);return}").length - 1, 2);
   /* gbux1: Genel bakış taslak 5xx/ağ hatası artık kart içi (gbKartHata); tam sayfa yalnız sınır kodunda hataGoster(j.error,o,j._s)
      (açılışta o=0; kart içi Yeniden dene'den gelirse o=1, odak yeni ekranın başlığına) */
-  assert.equal(HESAP.split("hataGoster(j.error||String(j._s),0,j._s)").length - 1, 2);
+  /* igux2: İçerik geçmişi de taslak 5xx/ağ hatasında kart içi uyarıya geçti (listeHata); tam sayfa yalnız tamSayfa'daki sınır kodu yolu */
+  assert.equal(HESAP.split("hataGoster(j.error||String(j._s),0,j._s)").length - 1, 1);
+  assert.ok(HESAP.includes("if(SINIR_KOD.test(j.error||'')){gcAcik=true;hataGoster(j.error,o,j._s);return true}"));
   assert.ok(HESAP.includes("if(SINIR_KOD.test(j.error||'')){hataGoster(j.error,o,j._s);return}"));
   assert.doesNotMatch(HESAP, /hataGoster\(j\.error\|\|String\(j\._s\)\)/);
   assert.ok(HESAP.includes("function hataGoster(kod,odak,s){hataSun(kod,s);ekran('hata',odak)}"));
@@ -203,6 +205,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f60"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f57" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f60" defer'), p);
   }
 });

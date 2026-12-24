@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
+var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
 "Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bekleyenler":"Waiting on you","Onay bekliyor":"Awaiting approval","Başarısız":"Failed","İlgini bekliyor":"Needs your attention","Cevap bekliyor":"Awaiting reply","Yayın kuyruğu":"Publishing queue","Chatbot":"Chatbot","1 yayın başarısız":"1 post failed to publish","{n} yayın başarısız":"{n} posts failed to publish","1 gönderi ilgini bekliyor":"1 post needs your attention","{n} gönderi ilgini bekliyor":"{n} posts need your attention","Yayın kuyruğuna git":"Open publishing queue","Bekleyen işler alınamadı.":"Couldn’t load what’s waiting on you.","Yayın kuyruğu durumu alınamadı.":"Couldn’t load the publishing queue status.","Chatbot durumu alınamadı.":"Couldn’t load the chatbot status.","{n} taslak bugün silinecek":"{n} drafts expire today",
 "Bağla":"Connect",
@@ -755,7 +755,7 @@ var TASLAK=[
  {id:2,p:'linkedin',tarih:'2026-11-10',ton:'Net ve kısa',konu:'Uzaktan çalışmada toplantıları azalttık',metin:'Haftalık toplantı saatimizi 9’dan 4’e indirdik.\n\nTek kural koyduk: gündem yoksa toplantı yok. Kararlar yazılı, durum güncellemeleri belge üzerinden.\n\nKazandığımız beş saat ürüne gitti.'},
  {id:1,p:'linkedin',tarih:'2026-11-04',ton:'Veri odaklı',konu:'KOBİ’lerde dijital pazarlama: görüşme notları',metin:'Görüştüğümüz 40 KOBİ’den 31’i sosyal medyayı satış kanalı olarak görüyor, ama yalnız 9’u düzenli ölçüm yapıyor.\n\nEn sık duyduğumuz engel zaman. İkinci sırada ne paylaşacağını bilmemek geliyor.\n\nGörüşme notlarının tamamını önümüzdeki hafta paylaşacağız.'}
 ];
-var liste=[],q='',plat='hepsi',dahaVar=false,bekleyen=null,araZ=null,gecmisIstek=0,gecmisPlan=null,planGeldi=false;
+var liste=[],q='',plat='hepsi',dahaVar=false,bekleyen=null,araZ=null,gecmisIstek=0,gecmisPlan=null,planGeldi=false,ilkYuk=true,gcAcik=false;
 /* igux1 (yeniden 1.4): Planla, kuyruğun kabul ettiği türlerde (LinkedIn, Instagram açıklaması/Reels, kısa video, karusel; blog değil:
    studyo-kuyruk.js taslakOn) ve yalnız kuyruk planında (studyo-kabuk.js KUYRUK_PLAN ile aynı: Pro/Enterprise) görünür. Plan /gen/quota
    yanıtından (kotaAl; hak-cip.js tek istek) yalnız okunur; bilinene kadar gizli. Hak/fiyat metni yok. */
@@ -819,7 +819,7 @@ function taslakCevir(x){var m=x.meta&&typeof x.meta==='object'?x.meta:{},id=Stri
 function platUyar(x){return plat==='hepsi'||(plat==='gorsel'?x.p==='video'&&x.tur==='carousel':plat==='video'?x.p==='video'&&x.tur!=='carousel':x.p===plat)}
 function suzulmus(){if(!ORNEK)return liste.filter(platUyar);var qq=q.toLocaleLowerCase(LOC());return liste.filter(function(x){return platUyar(x)&&(!qq||(x.konu+'\n'+x.metin).toLocaleLowerCase(LOC()).indexOf(qq)>=0)})}
 function gecmisCiz(){
-  var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar');kap.textContent='';
+  var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar');kap.textContent='';kap.removeAttribute('data-durum');
   $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;$('.saklama').hidden=bos;
   var say=$('#sonuc-say');
   sonSay=bos?'':(ORNEK&&f.length!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:f.length,m:liste.length}):(f.length===1?t('1 taslak'):t('{n} taslak',{n:f.length}));say.textContent=sonSay;sunucuBos=bos;
@@ -899,7 +899,9 @@ function avCiz(){
     /* AX18: son AI projesi silinince sunucu listesi de boşsa tek boş durum geri gelir (süzgeç/boş kuralı gecmisCiz ile aynı) */
     if(sunucuBos){var avVar=avListe.length>0;$('#f-suzgec').hidden=!avVar;$('#gecmis-bos').hidden=avVar;if(!avVar)s.hidden=true}
     var ek=!s.hidden&&l.length?(l.length===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:l.length})):'';
-    $('#sonuc-say').textContent=[sonSay,ek].filter(Boolean).join(' · ');
+    /* igux2: ilk taslak yanıtı gelene dek (iskeletin gizli durum satırı #kayitlar-durum duruyorken) sayaç boş kalır: AI sayısı tek başına
+       "sonuç" gibi okunmasın, tek duyuru yanıt gelince */
+    if(!$('#kayitlar-durum'))$('#sonuc-say').textContent=[sonSay,ek].filter(Boolean).join(' · ');
     if(qq&&l.length&&!s.hidden)$('#bulunamadi').hidden=true;
   }
   if(yalniz){$('#daha').hidden=true;$('#bulunamadi').hidden=!(qq&&!l.length);$('#sonuc-say').textContent=l.length===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:l.length})}
@@ -1033,36 +1035,88 @@ function gecmisKur(){
   kotaAl(planlaYaz);
   /* igux1 (yeniden 5.2): "Yeni AI Video" raydaki AI Video bağlantısını izler (hak-cip.js avLink); bayrak değişince yalnız görünürlük güncellenir */
   d.addEventListener('smc:aivideo',function(){avYeniYaz()});
-  function yenile(){
-    silGonder(false);sonSay='';
+  /* igux2 (bul 2.2): ms = istek gecikmesi — yalnız yazarken 300 ms, tür seçimi ve "Süzgeçleri temizle"de 0. İstek sürerken liste meşgul
+     (#kayitlar[aria-busy], soluk satırlar); yanıt (gecmisSonuc) ya da AI Video kipi meşguliyeti kaldırır. Hata listenin yerinde (gecmisSonuc → listeHata) */
+  function yenile(ms){
+    /* igux2 inceleme: yeni liste "Daha eski" düğmesini geri getirir, eski "Başka taslak yok." notu kalmaz */
+    silGonder(false);sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';
     /* AI Video süzgeci yalnız bu cihazdaki projeleri gösterir: sunucuya istek yok; uçuştaki sunucu yanıtı da bayat sayılır (igux1 inceleme) */
-    if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisIstek++;gecmisCiz();return}
+    if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisIstek++;listeMesgul(false);gecmisCiz();return}
     /* igux1 inceleme: yeni liste gelene dek "Daha eski" gizli; bekleyen aramanın yanıtı bir "Daha eski" isteğiyle atılmasın */
-    dahaVar=false;$('#daha').hidden=true;avCiz();
-    clearTimeout(araZ);araZ=zaman(function(){taslakGetir(false).then(function(j){if(j._eski)return;if(j._s===200)gecmisCiz();else genelHata(j)})},ORNEK?0:300);
+    dahaVar=false;$('#daha').hidden=true;listeMesgul(true);avCiz();
+    clearTimeout(araZ);araZ=zaman(function(){taslakGetir(false).then(function(j){if(j._eski)return;gecmisSonuc(j,1)})},ORNEK?0:(ms||0));
   }
   var pa=$('#p-aivideo');if(pa&&!avModul()&&pa.parentNode)pa.parentNode.hidden=true;
-  $('#ara').addEventListener('input',function(){q=this.value.trim().slice(0,100);yenile()});
+  $('#ara').addEventListener('input',function(){q=this.value.trim().slice(0,100);yenile(300)});
   $('#f-suzgec').addEventListener('submit',function(e){e.preventDefault()});
-  $$('input[name=plat]').forEach(function(r){r.addEventListener('change',function(){plat=r.value;yenile()})});
-  $('#temizle').addEventListener('click',function(){q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile();$('#ara').focus()});
+  /* igux2: ilk yükleme sürerken tür seçimi kilitli (aria-disabled; odaklanır ama seçim eski değerine döner) */
+  $$('input[name=plat]').forEach(function(r){r.addEventListener('change',function(){if(ilkYuk){var o=$('input[name=plat][value="'+plat+'"]');if(o)o.checked=true;return}plat=r.value;yenile(0)})});
+  $('#temizle').addEventListener('click',function(){q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile(0);$('#ara').focus()});
   $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;silGonder(false);var bitir=mesgul(b,'Yükleniyor…');
-    function son(tr){b.hidden=true;var n=$('#daha-not');n.textContent=t(tr);n.focus()}
+    /* igux2 inceleme: son sayfada gecmisCiz #daha kapsayıcısını gizler; not görünür kalsın, odak sayfa gövdesine düşmesin */
+    function son(tr){b.hidden=true;$('#daha').hidden=false;var n=$('#daha-not');n.textContent=t(tr);n.focus()}
     if(ORNEK){zaman(function(){bitir();son('ÖRNEK: Başka taslak yok.')},500);return}
-    taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){genelHata(j);return}gecmisCiz();if(!dahaVar)son('Başka taslak yok.')});
+    /* igux2 (ux 4.3): hata düğmenin hemen üstünde (dahaHata); liste yerinde kalır, aynı düğme yeniden dener */
+    taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();gecmisCiz();if(!dahaVar)son('Başka taslak yok.')});
   });
 }
 function ornekListe(){return TASLAK.map(function(x){return {id:String(x.id),p:x.p,tur:x.tur||'',tarih:x.tarih,ton:x.ton,konu:x.konu,metin:x.metin,medya:medyaDuz(x.medya)||medyaDuz(medyaYerel(x.id))}})}
+/* igux2 (bul 6.1, ux 3.1): ana ekran yanıt beklenmeden açılır — h1, açıklama, saklama cümlesi ve süzgeç ilk karede (süzgeç aria-disabled),
+   #kayitlar'da HTML'deki 5 iskelet satırı (aria-busy + gizli role=status "Yükleniyor…"). AI Video bölümü iskeletin üstünde olduğundan ekran
+   AI listesi (IndexedDB) okununca, en geç 150 ms sonra açılır: bölüm sonradan gelip iskeleti itmez (CLS). gcAcik ekranın bir kez açıldığını tutar;
+   tam sayfa durum (yakında, kapalı, sınır) seçilince geç kalan açılış onu ezmez. */
+function gecmisAc(){if(gcAcik)return;gcAcik=true;ekran('ana')}
+function listeMesgul(on){var k=$('#kayitlar');if(!k)return;if(on){k.setAttribute('aria-busy','true');return}k.removeAttribute('aria-busy')}
+function suzgecKilit(on){var a=$('#ara');if(a)a.readOnly=!!on;$$('#f-suzgec input').forEach(function(i){if(on)i.setAttribute('aria-disabled','true');else i.removeAttribute('aria-disabled')})}
+/* igux2 (ux 4.2, saklama 4.1): tam sayfa yalnız oturum (401), bölüm yok (404/not_ready), kapalı (403 origin) ve sınır kodlarında
+   (gbTaslakYukle ile aynı dallanma); true = sayfa durumu değişti */
+function tamSayfa(j,o){
+  if(j._s===401){oturumBitti();return true}
+  if(bolumYok(j)){gcAcik=true;ekran('yakinda',o);return true}
+  if(j._s===403&&j.error==='origin'){gcAcik=true;ekran('kapali',o);return true}
+  if(SINIR_KOD.test(j.error||'')){gcAcik=true;hataGoster(j.error,o,j._s);return true}
+  return false}
+/* taslak isteği sonucu (ilk yükleme, arama/süzgeç, kart içi Yeniden dene): true = liste çizildi */
+function gecmisSonuc(j,o){ilkYuk=false;suzgecKilit(false);listeMesgul(false);
+  if(j._s===200){gecmisAc();dahaUyariKaldir();gecmisCiz();return true}
+  if(tamSayfa(j,o))return false;
+  gecmisAc();listeHata(j);return false}
+/* igux2: kart içi kısmi hata — Genel bakış gbUyari kalıbı (kit ck-uyari--uyari): "Taslaklar alınamadı." (mevcut dize), ağda tek "Bağlantını kontrol
+   edip yeniden dene.", ck-durum__kod (gbKod: yalnız bu yanıttan), yinele verilirse yenilemesiz btn-cizgi "Yeniden dene". Canlı bölge değil
+   (§2-F: tek duyuru #sonuc-say; "Daha eski"de ckDuyur); düğmenin aria-describedby'ı başlık, varsa metin ve kod satırı. */
+var GC_UYARI_N=0;
+function gcUyari(j,yinele){var n=++GC_UYARI_N,u=el('div','ck-uyari ck-uyari--uyari gc-uyari'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_UYARI_IKON);ik.setAttribute('class','ikon ck-ikon');
+  g.appendChild(el('p','ck-uyari__baslik',t('Taslaklar alınamadı.'),{id:'gc-uyari-b'+n}));
+  /* igux2 inceleme: 429 yanıtında hemen yeniden denemesin diye eski rehberlik metni (mevcut dize) metin satırı olur; metin satırı da düğmeyi tanımlar */
+  var mt=j._s===0?t('Bağlantını kontrol edip yeniden dene.'):(j._s===429||j.error==='rate_limited')?t('Çok fazla deneme. Biraz bekleyip yeniden dene.'):'',ds='gc-uyari-b'+n+(mt?' gc-uyari-m'+n:'')+' gc-uyari-k'+n;
+  if(mt)g.appendChild(el('p','ck-uyari__metin',mt,{id:'gc-uyari-m'+n}));u.gcDs=ds;
+  g.appendChild(el('p','ck-durum__kod',gbKod(j),{id:'gc-uyari-k'+n}));
+  if(yinele){var ey=el('div','ck-uyari__eylem'),yb=el('button','btn btn-cizgi',t('Yeniden dene'),{type:'button','aria-describedby':ds});
+    yb.addEventListener('click',function(){if(bosMu(yb))return;yinele(yb,mesgul(yb,'Deneniyor…'))});ey.appendChild(yb);g.appendChild(ey)}
+  u.appendChild(ik);u.appendChild(g);return u}
+/* listenin yerinde hata (Y6): eski liste ve sonuç sayısı temizlenir, sayaç "Sonuçlar alınamadı"; AI Video bölümü ve süzgeç çalışmaya devam eder */
+function listeHata(j){var k=$('#kayitlar');liste=[];dahaVar=false;sunucuBos=false;sonSay=t('Sonuçlar alınamadı');dahaUyariKaldir();
+  k.textContent='';k.setAttribute('data-durum','hata');k.appendChild(gcUyari(j,taslakYinele));
+  $('#f-suzgec').hidden=false;$('#gecmis-bos').hidden=true;$('#bulunamadi').hidden=true;$('#daha').hidden=true;
+  $('#sonuc-say').textContent=sonSay;avCiz()}
+/* kart içi Yeniden dene: yalnız taslak isteği (sayfa yenilenmez); çizilirse odak ilk taslağa, yine hata ise yeni Yeniden dene'ye */
+function taslakYinele(yb,bitir){listeMesgul(true);taslakGetir(false).then(function(j){bitir();if(j._eski)return;
+  if(gecmisSonuc(j,1)){odakVer(['#kayitlar .kayit-ad','#h-gecmis']);return}var b=$('#kayitlar .gc-uyari button');if(b)b.focus()})}
+/* "Daha eski" hatası: düğmenin üstünde aynı uyarı (kendi düğmesi yok — "Daha eski taslakları göster" yeniden dener); liste yerinde kalır */
+function dahaUyariKaldir(){var u=$('#daha .gc-uyari'),b=$('#daha-btn');if(u)u.remove();if(b)b.removeAttribute('aria-describedby')}
+function dahaHata(j,b){dahaUyariKaldir();var u=gcUyari(j,null);b.parentNode.insertBefore(u,b);
+  b.setAttribute('aria-describedby',u.gcDs);mesgulDuyur('Taslaklar alınamadı.')}
 function gecmisYukle(){
   /* AI Video listesi oturum ve sahip etiketi (sahipBak) kesinleştikten sonra okunur: başka hesabın yerel projeleri bir an bile görünmez */
-  avYukle();
-  if(ORNEK){liste=ornekListe();ekran('ana');gecmisCiz();return}
+  var av=avYukle();
+  if(ORNEK){ilkYuk=false;gcAcik=true;liste=ornekListe();listeMesgul(false);ekran('ana');gecmisCiz();return}
+  suzgecKilit(true);$('#daha').hidden=true;
+  /* igux2 inceleme ölçümü: taslak yanıtı AI listesinden önce gelirse de liste aynı kapıdan (AI okundu ya da 150 ms) çizilir; AI bölümü sonradan
+     gelip çizilmiş taslakları aşağı itmez (1280 genişlikte ölçülen kayma 0,15). İlk yüklemede süzgeç kilitli: arada yeni istek yok. */
+  var acik=new Promise(function(r){av.then(r,r);zaman(r,150)});acik.then(gecmisAc);
   taslakGetir(false).then(function(j){
     if(j._eski)return;
-    if(j._s===200){ekran('ana');gecmisCiz();return}
-    if(bolumYok(j)){ekran('yakinda');return}
-    if(j._s===401){oturumBitti();return}
-    hataGoster(j.error||String(j._s),0,j._s);
+    acik.then(function(){gecmisSonuc(j,0)});
   });
 }
 
