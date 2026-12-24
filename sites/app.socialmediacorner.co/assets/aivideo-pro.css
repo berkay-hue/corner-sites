@@ -306,3 +306,51 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* Niyet kutusu nötr ck-uyari (bilgi tonu, ikonsuz); boşken yer tutmaz. Düğmeler kutunun kendi eylem satırında (kit). */
 .avp-niyet[hidden]{display:none}
 .avp-niyet{min-width:0}
+/* ---------- vpux214 (p34): Projeler (GX5.1/GX3.5), Son videon (Y9), Yeni Pro video onaysız (GX1.3) ---------- */
+/* Formun üstündeki "Projeler" (btn-cizgi btn-kucuk; amber yalnız Başlat) açıklama satırının altında, başa yaslı. */
+.avp-form-arac{display:flex;flex-wrap:wrap;gap:var(--s2);min-width:0}
+/* Dönüş bağlantısı (Forma dön / Projeler / Projelere dön): AI Video .av-geri-git'in eşi (dosya paylaşılmaz), ‹ CSS'te. */
+.btn.avp-geri-git{justify-self:start;gap:var(--s1);margin-inline-start:calc(0% - var(--s2) - 1px)}
+.avp-geri-git::before{content:"‹";content:"‹"/"";font-size:var(--fs-16);line-height:1}
+.avp-projeler{display:grid;gap:var(--s3);min-width:0}
+.avp-projeler-bas{display:grid;gap:var(--s1);min-width:0}
+.avp-projeler-baslik{margin:0;font:var(--t-16);font-weight:var(--w-600);color:var(--ink)}
+.avp-projeler-yardim{margin:0;max-width:72ch}
+/* Satır listesi her genişlikte tek sütun (gövde ölçüsü --olcu): ölçüm 1280'de iki sütunda başlık 3 satıra, meta 2 satıra sıkışıyordu. */
+.avp-projeler-liste{display:grid;gap:var(--s2);margin:0;padding:0;list-style:none;min-width:0}
+.avp-proje{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.avp-proje[hidden]{display:none}
+/* Kapak küçük resmi: 9:16, nötr yüzey + başlığın baş harfi (liste palet taşımaz; süs, aria-hidden). */
+.avp-proje-kapak{display:flex;align-items:center;justify-content:center;width:var(--s6);aspect-ratio:9/16;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r);background:var(--sunken);color:var(--ink2)}
+.avp-proje-harf{font:var(--t-16);font-weight:var(--w-600);line-height:1}
+.avp-proje-bilgi{display:grid;gap:var(--s1);min-width:0}
+.avp-proje-ad{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;margin:0;color:var(--ink);font:var(--t-13);font-weight:var(--w-600);overflow-wrap:anywhere}
+.avp-proje-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);margin:0;min-width:0;color:var(--ink2);font:var(--t-12)}
+.avp-proje-ayrac{color:var(--ink2)}
+.avp-proje-surum{margin-inline-start:var(--s1)}
+.avp-proje-eylem{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s1)}
+/* "Aç" bütün satırı kaplar (AI Video .av-proje-ac kalıbı); Diğer menüsü ağaçta sonra geldiği için üstte boyanır, tıklanır. */
+.avp-proje .avp-proje-ac{position:static;border-color:var(--ink);font-weight:var(--w-600)}
+.avp-proje .avp-proje-ac::after{content:"";position:absolute;inset:0;border-radius:var(--r-m)}
+.avp-proje .avp-proje-ac[aria-busy="true"]{cursor:progress}
+.avp-proje-diger{position:relative}
+.avp-proje .avp-proje-diger-ac{color:var(--ink2)}
+@media (hover:hover){.avp-proje:hover{border-color:var(--edge)}}
+@media (pointer:coarse){.avp-proje .btn{min-height:var(--dokunma)}}
+/* Dar ekran: kapak iki satır boyunca solda, eylemler bilginin altında (başlık daralmaz). */
+@media (max-width:560px){.avp-proje{grid-template-columns:auto minmax(0,1fr);align-items:start}.avp-proje>.avp-proje-kapak{grid-row:1/span 2}.avp-proje>.avp-proje-eylem,.avp-proje>.avp-proje-isk-dugme{grid-column:2}}
+/* İskelet (nihai boyutta, CLS 0). */
+.avp-proje-isk .avp-proje-kapak{border:0}
+.avp-proje-isk .avp-proje-bilgi{gap:var(--s2)}
+.avp-proje-isk-dugme{width:6rem;height:var(--kontrol-k)}
+.avp-proje-durum[hidden]{display:none}
+.avp-proje-durum.ck-durum{padding:var(--s6) var(--s4);border:1px dashed var(--line);border-radius:var(--r-m)}
+.avp-proje-daha{justify-self:start}
+.avp-proje-daha[hidden]{display:none}
+.avp-proje-eski{justify-items:start}
+.avp-proje-surum-kutu{justify-self:stretch;max-width:var(--olcu)}
+.avp-proje-eski-ad{margin:0;overflow-wrap:anywhere}
+/* Y9: açılışta biten iş — görünür üst satır "Son videon" (başlığın üstünde, küçük, nötr). Açılış okuması sürerken tek satır durum. */
+.avp-sonuc-ust{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
+.avp-acilis{margin:0}
+@media (forced-colors:active){.avp-proje{border-color:CanvasText}.avp-proje-kapak{forced-color-adjust:none;border-color:CanvasText;background:Canvas;color:CanvasText}.avp-proje .avp-proje-ac{border-width:2px;border-color:ButtonText}}

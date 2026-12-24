@@ -14,7 +14,14 @@
    koyar; sürücü yönetmen adımındayken bir kez 'onarim' adımına geçer ("Plan biçimin kurallarına göre düzeltiliyor" + MESAJ.onarim). Aşama
    listesinde Plan etkin kalır (arayüz ASAMA_NO'da 'onarim' yok).
    vpux211 inceleme (?v=p20): onarım cümleleri çok ihlale uyar ("kurallarına tam uymadı"); ikinci cümle onarımın da kalabileceği için söz
-   vermez ("kontrol edilecek; uyarsa sahnelere geçilir"). */
+   vermez ("kontrol edilecek; uyarsa sahnelere geçilir").
+   vpux214 (?v=p21; Y2/Y9/GX5.1): tarayıcı kaydı tek iş değil, en çok 3 işlik liste (DEPO_MAX; her biri 24 sa, en yeni başta; eski tek
+   nesne biçimi okunur): iki sekmede başlatılan iki iş birbirinin kaydını ezmez; iptal/temizle yalnız o işi siler (temizle(is_id), unut).
+   acilis(): kayıtlı işleri yeniden eskiye /pro/is ile okur; süren (bitmemiş) ilk iş { tur: 'devam', is_id }, yoksa en yeni biten iş
+   { tur: 'son', sonuc } (bekleme ekranı kurulmadan doğrudan sonuç), hiçbiri yoksa { tur: 'yok' }; 404 (başka cihazda silinmiş) kayıt
+   sessizce düşer. sonuc(is_id): Projeler'den açılan işin sonucu (bitmemişse { bitmedi: true }). liste(imlec) / sil(is_id): vpux213 uçları;
+   silmede 404 başarı sayılır (iş zaten yok), keepalive sayfadan çıkışta. Sonuç nesnesi girdi_bicim ("oto"/biçim) ve kabuk_surum
+   ("kp1?v=2" | null; Projeler yeniden çizim uyumu) taşır. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -24,6 +31,7 @@
   const SURUM = 'p1';
   const DEPO_ANAHTAR = 'smc-avpro-is';
   const DEPO_OMUR = 24 * 3600 * 1000;
+  const DEPO_MAX = 3;              // vpux214 (Y2): en çok 3 iş kaydı (iki sekmede iki iş birbirini ezmez)
   const MESAJ_ARALIK = 90 * 1000;
   const SAHNE_DENEME = 4;          // sunucu 3 başarısız denemede yedek=true der; 4. çağrı kayıtlı sonucu okur
   const DONGU_UST = 40;            // savunma: sunucu durumu ilerlemezse sonsuz döngü yok
@@ -37,6 +45,7 @@
   const YOL = {
     yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
     imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa', geri: '/gen/aivideo/pro/geri',
+    liste: '/gen/aivideo/pro/liste', sil: '/gen/aivideo/pro/sil',
   };
   const NOT_MAX = 500;             // sunucu REVIZE_NOT_MAX (aivideo-pro.js)
   const TASLAK_NEDEN = ['tavan', 'tur', 'esik', 'denetim'];
@@ -75,6 +84,12 @@
   }
   const denetimMi = (durum, ek) => durum === 'taslak' && !!ek && ek.taslak_neden === 'denetim';
   const SON_DURUM = ['bitti', 'taslak'];
+  /* vpux214: /pro/is'in girdi alanları yalnız bilinen biçimde taşınır (sunucu girdiBicim / kabukOku ile aynı desen) */
+  const KABUK_RE = /^kp[0-9]{1,2}\?v=[0-9]{1,4}$/;
+  function girdiEk(d) {
+    const b = d && d.girdi_bicim, k = d && d.kabuk;
+    return { girdi_bicim: typeof b === 'string' && (b === 'oto' || KOD_RE.test(b)) ? b : null, kabuk_surum: typeof k === 'string' && KABUK_RE.test(k) ? k : null };
+  }
   const KABUK = { w: 1080, h: 1920, fps: 30, guvenli: { x: 80, y: 200, w: 920, h: 1520 } };
 
   /* Sunucu kod üretemeyip yedek=true dediği sahne için deterministik kp1 kodu (LLM yok). Sunucu denetimi
@@ -311,6 +326,19 @@
     }));
   }
 
+  /* vpux214: /pro/is okumasından sonuç nesnesi (ilerlet'in bitti/taslak dalıyla aynı alanlar; acilis ve Projeler açılışı). Denetim taslağında
+     proje metni ve sahne taşınmaz (vpux23). dntYedek: bu koşunun yönetmen yanıtındaki kodlar (eski sunucu) */
+  function sonucKur(is_id, d, dntYedek) {
+    const ek = Object.assign(sonucEk(d), girdiEk(d)), tur = Number(d && d.tur_no) || 0, tur_max = Number(d && d.tur_max) || 0;
+    const proje = d && d.proje;
+    if (denetimMi(d && d.durum, ek)) {
+      const bc = proje && typeof proje.bicim === 'string' && KOD_RE.test(proje.bicim) ? proje.bicim : null;
+      return Object.assign({ is_id, durum: d.durum, proje: { bicim: bc }, kabuk: kabukProje({ bicim: bc }), sahneler: [], tur, tur_max }, ek,
+        { denetim_kodlari: denetimKodlari(Array.isArray(d.denetim_kodlari) ? d.denetim_kodlari : dntYedek) });
+    }
+    return Object.assign({ is_id, durum: d.durum, proje, kabuk: kabukProje(proje), sahneler: sahneListe(d.sahneler), tur, tur_max }, ek);
+  }
+
   function olustur(o) {
     o = o || {};
     const en = !!o.en;
@@ -353,18 +381,29 @@
         sahne_i: D.sahneI, sahne_n: D.sahneN }, ek || {}));
       mesajDene(a);
     }
-    function depoYaz(is_id) {
+    /* vpux214 (Y2): kayıt = [{ is_id, zaman }] en yeni başta, en çok DEPO_MAX; geçersiz/24 saati geçen satır okurken düşer (kalan yeniden
+       yazılır). Eski tek nesne biçimi ({ is_id, zaman }) tek satırlık liste sayılır. */
+    function depoListe() {
+      if (!depo) return [];
+      let v = null, ham = null;
+      try { ham = depo.getItem(DEPO_ANAHTAR); v = JSON.parse(ham || 'null'); } catch (e) { v = null; }
+      const l = (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []).filter((x, i, a) => x && typeof x.is_id === 'string' && IS_RE.test(x.is_id)
+        && simdi() - Number(x.zaman) < DEPO_OMUR && a.findIndex(y => y && y.is_id === x.is_id) === i)
+        .sort((a, b) => Number(b.zaman) - Number(a.zaman)).slice(0, DEPO_MAX).map(x => ({ is_id: x.is_id, zaman: Number(x.zaman) }));
+      if (ham != null && (!Array.isArray(v) || l.length !== v.length)) depoYazL(l);
+      return l;
+    }
+    function depoYazL(l) {
       if (!depo) return;
-      try { depo.setItem(DEPO_ANAHTAR, JSON.stringify({ is_id, zaman: simdi() })); } catch (e) { /* özel kip */ }
+      try { if (l.length) depo.setItem(DEPO_ANAHTAR, JSON.stringify(l)); else depo.removeItem(DEPO_ANAHTAR); } catch (e) { /* özel kip */ }
     }
-    function depoSil() { if (depo) { try { depo.removeItem(DEPO_ANAHTAR); } catch (e) { /* yok */ } } }
-    function depoOku() {
-      if (!depo) return null;
-      let v = null;
-      try { v = JSON.parse(depo.getItem(DEPO_ANAHTAR) || 'null'); } catch (e) { v = null; }
-      if (!v || typeof v.is_id !== 'string' || !IS_RE.test(v.is_id) || !(simdi() - Number(v.zaman) < DEPO_OMUR)) { if (v) depoSil(); return null; }
-      return v.is_id;
+    function depoYaz(is_id) { depoYazL([{ is_id, zaman: simdi() }].concat(depoListe().filter(x => x.is_id !== is_id)).slice(0, DEPO_MAX)); }
+    function depoSil(is_id) {   // yalnız o iş; öteki sekmenin işi kalır
+      if (!depo || !is_id) return;
+      const l = depoListe();
+      if (l.some(x => x.is_id === is_id)) depoYazL(l.filter(x => x.is_id !== is_id));
     }
+    function depoOku() { const l = depoListe(); return l.length ? l[0].is_id : null; }
     function kontrol() { if (D.iptal) throw ProHata('iptal', 0, null, en); }
 
     async function istek(yol, govde, s) {
@@ -377,6 +416,7 @@
       h['content-type'] = s.ham ? 'image/png' : 'application/json';
       const init = { method: 'POST', headers: h, body: s.ham ? govde : JSON.stringify(govde), credentials: 'omit', cache: 'no-store' };
       if (D.ac && !s.bagimsiz) init.signal = D.ac.signal;
+      if (s.keepalive) init.keepalive = true;   // vpux214: sayfadan çıkarken bekleyen silme gider
       let yanit;
       try { yanit = await getir(api0 + yol, init); } catch (e) { throw ProHata(D.iptal && !s.bagimsiz ? 'iptal' : 'ag', 0, null, en); }
       if (!s.bagimsiz) kontrol();
@@ -401,6 +441,15 @@
     }
 
     async function isOku(is_id) { return istek(YOL.is, { is_id }); }
+    const yokMu = e => !!e && (e.kod === 'not_found' || e.http === 404);
+    /* vpux214: koşudan bağımsız okuma (açılış, Projeler); boşta ise sonuç ve iş kimliği temizle/yeniVideo için tutulur */
+    async function sonucOku(is_id) {
+      const d = await istek(YOL.is, { is_id }, { bagimsiz: true });
+      if (SON_DURUM.indexOf(d && d.durum) < 0) return { is_id, bitmedi: true, durum: d && typeof d.durum === 'string' ? d.durum : '' };
+      const r = sonucKur(is_id, d);
+      if (!D.calisiyor) { D.is_id = is_id; D.sonuc = r; D.hata = null; }
+      return r;
+    }
 
     /* 'suruyor' sonrası sınırlı bekleme: hak kaldıysa ayrı adım iletisi + uyku; hak bittiyse 'adim_suruyor' */
     async function suruyorBekle(is_id) {
@@ -486,14 +535,15 @@
 
     async function ilerlet(is_id) {
       D.is_id = is_id;
-      let d = null, L = null, proje = null;
+      let d = null, L = null, proje = null, gEk = {};
       for (let dongu = 0; dongu < DONGU_UST; dongu++) {
         kontrol();
         if (!d) {
           try { d = await isOku(is_id); } catch (e) {
-            if (e.kod === 'not_found') depoSil();
+            if (e.kod === 'not_found') depoSil(is_id);
             throw e;
           }
+          gEk = girdiEk(d);
           D.tur_max = Number(d.tur_max) || D.tur_max;
           D.tur = Number(d.tur_no) || 0;
           proje = d.proje;
@@ -508,12 +558,9 @@
         }
         const durum = d.durum;
         if (SON_DURUM.indexOf(durum) >= 0) {
-          const ek = sonucEk(d);
-          if (denetimMi(durum, ek)) {   // vpux23: eski sunucu tam proje + sahne gönderse de çizilmez
-            const bc = proje && typeof proje.bicim === 'string' && KOD_RE.test(proje.bicim) ? proje.bicim : null;
-            return sonYap(is_id, durum, { bicim: bc }, [], Object.assign(ek, { denetim_kodlari: denetimKodlari(Array.isArray(d.denetim_kodlari) ? d.denetim_kodlari : D.dntKod) }));
-          }
-          return sonYap(is_id, durum, proje, L, ek);
+          /* vpux23: denetim taslağında eski sunucu tam proje + sahne gönderse de çizilmez (sonucKur); vpux214: aynı kurucu acilis'te de */
+          const r = sonucKur(is_id, d, D.dntKod);
+          return sonYap(is_id, durum, r.proje, r.sahneler, r);
         }
         if (durum === 'ariza') throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, { is_id, deneme_hak: d.deneme_hak }, en);
         if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
@@ -535,7 +582,7 @@
         });
         if (SON_DURUM.indexOf(r.durum) >= 0 || r.bitti === true) {
           return sonYap(is_id, SON_DURUM.indexOf(r.durum) >= 0 ? r.durum : 'bitti', proje, L,
-            Object.assign(sonucEk(r), { notlar: r.notlar }));
+            Object.assign(sonucEk(r), gEk, { notlar: r.notlar }));
         }
         if (r.durum === 'ariza') throw ProHata('ariza', 0, { is_id, deneme_hak: r.deneme_hak }, en);
         d = { durum: r.durum || 'tur', tur_no: D.tur, tur_max: D.tur_max, deneme_hak: r.deneme_hak };
@@ -614,19 +661,59 @@
         if (typeof not === 'string' && not.trim()) g.not = Array.from(not).slice(0, NOT_MAX).join('');
         return istek(YOL.geri, g, { bagimsiz: true });
       },
+      /* vpux214 (Y2): kayıt listesi (en yeni başta, ≤3, 24 sa); bekleyen() en yeni işi verir (eski arayüz sözleşmesi) */
       bekleyen() { return depoOku(); },
-      devam() {
-        const is_id = depoOku();
-        if (!is_id) return Promise.resolve(null);
-        return calistir(async () => { adim('devam'); return ilerlet(is_id); });
+      bekleyenler() { return depoListe().map(x => x.is_id); },
+      devam(is_id) {
+        const id = typeof is_id === 'string' && IS_RE.test(is_id) ? is_id : depoOku();
+        if (!id) return Promise.resolve(null);
+        return calistir(async () => { adim('devam'); return ilerlet(id); });
       },
       iptal() {
         if (D.sira) D.siraIptal = true;
         D.iptal = true;
-        depoSil();
+        depoSil(D.is_id);   // yalnız bu koşunun işi; öteki sekmenin kaydı kalır
         if (D.ac) { try { D.ac.abort(); } catch (e) { /* yok */ } }
       },
-      temizle() { if (!D.calisiyor) { depoSil(); D.sonuc = null; D.hata = null; } },
+      /* is_id verilirse yalnız o kayıt düşer (koşu sürse de; başka işin kaydı); verilmezse boştayken bu koşunun işi */
+      temizle(is_id) {
+        if (typeof is_id === 'string' && is_id) { depoSil(is_id); if (!D.calisiyor && D.is_id === is_id) { D.sonuc = null; D.hata = null; } return; }
+        if (!D.calisiyor) { depoSil(D.is_id); D.sonuc = null; D.hata = null; }
+      },
+      unut(is_id) { depoSil(String(is_id || '')); },
+      /* vpux214 (Y9): açılışta kayıtlı işler yeniden eskiye okunur. Süren ilk iş → devam; hepsi bitmişse en yeni sonuç doğrudan (bekleme
+         ekranı yok); 404 (başka cihazda silinmiş) kayıt sessizce düşer; okunamayan (ağ) iş eski yol gibi devam ekranına (hata orada) */
+      async acilis() {
+        let son = null;
+        for (const x of depoListe()) {
+          let r;
+          try { r = await sonucOku(x.is_id); } catch (e) {
+            if (yokMu(e)) { depoSil(x.is_id); continue; }
+            return { tur: 'devam', is_id: x.is_id };
+          }
+          if (r.bitmedi) return { tur: 'devam', is_id: x.is_id };
+          if (!son) son = r;
+        }
+        if (son && !D.calisiyor) { D.is_id = son.is_id; D.sonuc = son; }
+        return son ? { tur: 'son', sonuc: son } : { tur: 'yok' };
+      },
+      /* vpux214 (GX5.1): Projeler'den açılan işin sonucu (bitmemişse { bitmedi: true }); 404 → ProHata not_found */
+      sonuc(is_id) {
+        if (typeof is_id !== 'string' || !IS_RE.test(is_id)) return Promise.reject(ProHata('not_found', 404, null, en));
+        return sonucOku(is_id);
+      },
+      /* vpux213 uçları: liste (bitti/taslak, son 30 gün, sayfa 30) ve sil. Silmede 404 başarı: iş zaten yok (vpux213 a) */
+      async liste(imlec) {
+        const r = await istek(YOL.liste, typeof imlec === 'string' && imlec ? { imlec } : {}, { bagimsiz: true });
+        const isler = (Array.isArray(r.isler) ? r.isler : []).filter(x => x && typeof x.is_id === 'string' && IS_RE.test(x.is_id));
+        return { isler, imlec: typeof r.imlec === 'string' && r.imlec ? r.imlec : null, saklama_gun: Number(r.saklama_gun) || 30 };
+      },
+      async sil(is_id, s) {
+        const id = String(is_id || '');
+        try { await istek(YOL.sil, { is_id: id }, { bagimsiz: true, keepalive: !!(s && s.keepalive) }); } catch (e) { if (!yokMu(e)) throw e; }
+        depoSil(id);
+        return { is_id: id, silindi: true };
+      },
       durum() {
         return { calisiyor: D.calisiyor, adim: D.adim, tur: D.tur, tur_max: D.tur_max, is_id: D.is_id, sahne_i: D.sahneI,
           sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null };

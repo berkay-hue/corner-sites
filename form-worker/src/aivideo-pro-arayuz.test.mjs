@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p50" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p51" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -140,16 +140,17 @@ test("yükleyici: smcHak.av sarılır; aivideo_pro yoksa hiçbir şey eklenmez v
   assert.equal(o.window.SmcAvProBilgi, undefined);
 });
 
-test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir kez", () => {
+test("yükleyici: aivideo_pro varsa 1 stil + 4 betik sırayla (async=false), bir kez", () => {
   const hak = { av: () => 0 };
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p33"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p34"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p6", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p20", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p40", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p21", false],
+    ["script", "/assets/aivideo-pro-projeler.js?v=p1", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p41", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -168,7 +169,7 @@ test("yükleyici: #avp-panel (E2 Viral Pro sekmesi) yoksa veya biçim listesi bo
 test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/api yoksa istek yok", async () => {
   // smcHak.son zaten varsa doğrudan kullanılır
   const s = ortam({ hak: { son: { aivideo_pro: PRO } } });
-  assert.equal(s.body.length, 3);
+  assert.equal(s.body.length, 4);
   assert.equal(s.istek.length, 0);
   // açık AI Video, yanıt görülmemiş → tek istek, yanıttaki aivideo_pro yüklenir
   const o = ortam({ hak: { aivideo: { acik: true } }, yanit: { ok: true, aivideo_pro: PRO } });
@@ -178,7 +179,7 @@ test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/a
   assert.equal(o.istek[0].o.method, "POST");
   assert.equal(o.istek[0].o.headers.Authorization, "Bearer " + "J".repeat(43));
   assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
-  assert.equal(o.body.length, 3);
+  assert.equal(o.body.length, 4);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "ikinci istek yok");
   // yanıt aivideo_pro içermiyor → yükleme yok, olay tekrarında yeni istek yok
@@ -206,7 +207,7 @@ test("yükleyici: anon ilk soruda yoksa 'soruldu' kilitlenmez; anon sonra gelinc
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "anon geldi: sonraki olayda sorulur");
   assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
-  assert.equal(o.body.length, 3);
+  assert.equal(o.body.length, 4);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "bir kez");
 });
@@ -344,7 +345,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
     });
     return n;
   };
-  const durum = { olay: null, iptal: 0, temizle: 0, devam: 0, sorular: [], odak: null, sekmeTik: 0, baslat: [], revize: [], toastlar: [], kaydir: [], geriler: [] };
+  const durum = { olay: null, iptal: 0, temizle: 0, temizleId: [], devam: 0, sorular: [], odak: null, sekmeTik: 0, baslat: [], revize: [], toastlar: [], kaydir: [], geriler: [] };
   const panel = dugum("section");
   panel.id = "avp-panel";
   const avSekme = dugum("a");
@@ -361,7 +362,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
     SmcAvProBilgi: Object.freeze({ bicim: [...PRO_BICIM], beta: ["test"], sure_sn: [15, 30], tur_max: 4, gunluk: 10, hak: 0, ...(bilgi || {}) }),
     SmcAvProSurucu: {
       olustur: o => { durum.olay = o.olay; return { bekleyen: () => (typeof bekleyen === "function" ? bekleyen() : bekleyen), devam: () => { durum.devam++; return (devam || (() => new Promise(() => {})))(); },
-        iptal: () => { durum.iptal++; }, temizle: () => { durum.temizle++; }, tekrar: () => new Promise(() => {}),
+        iptal: () => { durum.iptal++; }, temizle: id => { durum.temizle++; durum.temizleId.push(id); }, tekrar: () => new Promise(() => {}),
         baslat: g => { durum.baslat.push(g); return (baslat || (() => new Promise(() => {})))(g); },
         revize: (id, not) => { durum.revize.push([id, not]); return (revize || (() => new Promise(() => {})))(id, not); }, geri: (...a) => { durum.geriler.push(a); return Promise.resolve({}); } }; },
       ADIM: { tr: { devam: "Kaldığın yerden sürüyor" }, en: { devam: "Picking up where it left off" } }, MESAJ: SUR.MESAJ, hataMetni: () => "",
@@ -917,37 +918,35 @@ async function indir(D) {
   assert.ok(sinifli(D.panel, "avp-yayin")[0].children.length, "dışa aktarım bitti (paylaşım satırı kuruldu)");
 }
 
-test("AX1 D01-4: indirilmemiş sonuçta 'Yeni Pro video' ck.onayla ile sorar; Vazgeç → sonuç ve kayıt yerinde, Yeni video → form (TR/EN)", async () => {
+test("vpux214 GX1.3 (eski AX1 D01-4 onayı): indirilmemiş sonuçta da 'Yeni Pro video' sormaz; form + 'Önceki video Projeler’e kaydedildi · Geri al', kayıt silme toast kapanana dek ertelenir (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
-    let cevap = false;
-    const D = canliDom(lang, { onay: () => cevap });   // açılışta saklı iş sürer (aktif koşu) → son olayı sonucu kurar
+    const D = canliDom(lang, { onay: () => true, ek: indirOrtam });   // kit diyaloğu olsa da sorulmaz
     D.olay("son", SONUC);
     const yv = dugmeX(D.panel, M.yeni)[0];
     yv.click(); await tik();
-    assert.equal(D.sorular.length, 1, lang);
-    const s = D.sorular[0];
-    assert.equal(s.baslik, M.yeniSoru); assert.equal(s.metin, M.yeniMetin);
-    assert.equal(s.tamam, M.yeniTamam); assert.equal(s.iptal, M.yeniVazgec); assert.equal(s.tehlike, true);
-    assert.equal(s.donus[0], yv, "Vazgeç'te odak düğmeye döner " + lang);
-    assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, "vazgeç: sonuç yerinde " + lang);
-    assert.equal(D.temizle, 0, "vazgeç: saklı kayıt silinmez " + lang);
-    cevap = true;
-    yv.click(); await tik();
+    assert.equal(D.sorular.length, 0, "S11 diyaloğu yok " + lang);
     assert.equal(sinifli(D.panel, "avp-sonuc").length, 0, lang);
     assert.equal(sinifli(D.panel, "avp-form").length, 1, "form açıldı " + lang);
-    assert.equal(D.temizle, 1, "onay: kayıt silindi " + lang);
-    assert.equal(D.toastlar.length, 0, "indirilmemişte toast yok " + lang);
+    assert.equal(D.temizle, 0, "kayıt silme ertelendi " + lang);
+    assert.equal(D.toastlar.length, 1, lang);
+    assert.equal(D.toastlar[0].o.metin, M.kapatildi); assert.equal(D.toastlar[0].o.eylem, M.geriAl);
+    D.toastlar[0].o.eylemFn();
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, SONUC.proje.baslik, "Geri al sonucu getirir " + lang);
   }
-  // kit yoksa yine sorulur (tarayıcı onayı); reddedilirse sonuç kalır
-  let evet = false;
-  const K = canliDom("tr", { ek: w => { w.confirm = () => evet; } });
+  assert.equal(A.METIN.tr.kapatildi, "Önceki video Projeler’e kaydedildi.");
+  assert.equal(A.METIN.en.kapatildi, "Previous video saved to Projects.");
+  for (const k of ["yeniSoru", "yeniMetin", "yeniTamam", "yeniVazgec"]) for (const dil of ["tr", "en"]) assert.equal(A.METIN[dil][k], undefined, "tehlike diyaloğu metni kalktı: " + dil + "." + k);
+  // kit yoksa tarayıcı onayı da yok: sormadan form, yalnız o işin kaydı silinir
+  let soruldu = 0;
+  const K = canliDom("tr", { ek: w => { w.confirm = () => { soruldu++; return false; }; } });
   K.olay("son", SONUC);
   dugmeX(K.panel, A.METIN.tr.yeni)[0].click();
-  assert.equal(sinifli(K.panel, "avp-sonuc").length, 1); assert.equal(K.temizle, 0);
-  evet = true;
-  dugmeX(K.panel, A.METIN.tr.yeni)[0].click();
+  assert.equal(soruldu, 0);
   assert.equal(sinifli(K.panel, "avp-form").length, 1); assert.equal(K.temizle, 1);
+  assert.deepEqual(K.temizleId, ["is-1"], "temizle(is_id): öteki sekmenin işi kalır");
+  const AR = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-pro-arayuz.js", import.meta.url), "utf8");
+  assert.ok(!/yeniSoru|yeniMetin|yeniTamam|yeniVazgec/.test(AR), "yeniSoru/yeniMetin ve tehlike diyaloğu kalktı (AR:126, :792)");
 });
 
 test("AX1 D01-4: indirilmiş sonuçta onay yok; 'Önceki video kapatıldı · Geri al' toast'u, kayıt silme ertelenir, Geri al sonucu geri getirir (TR/EN)", async () => {
@@ -999,7 +998,7 @@ test("AX1 D01-4: toast açıkken sayfadan çıkış ya da yeni koşu ertelenen s
   gonderForm(Y);
   assert.equal(Y.baslat.length, 1, "yeni koşu başladı");
   assert.equal(Y.toastlar[0].kapali, 1, "yeni koşu Geri al toast'unu kapatır");
-  assert.equal(Y.temizle, 0, "başka işin kaydı silinmez");
+  assert.deepEqual(Y.temizleId, ["is-1"], "vpux214 (Y2): yalnız o işin kaydı silinir (sürücü temizle(is_id)); başka işin kaydına dokunulmaz");
   kayit = "is-1";
   const Z = canliDom("tr", { bekleyen: () => kayit, ek: indirOrtam });
   Z.M = M;
@@ -1138,10 +1137,9 @@ test("AX1 C03-8: forma dönüşte eski .not yok; günlük sınırda başlat aria
 });
 
 test("AX1: düz kesme işareti yok, yeni metinler TR/EN eşli; durum kutusu SVG/satır içi stil kullanmaz", () => {
-  for (const k of ["yeniSoru", "yeniMetin", "yeniTamam", "yeniVazgec", "kapatildi", "geriAl", "yenidenBaslat", "yenidenNot"]) {
+  for (const k of ["kapatildi", "geriAl", "yenidenBaslat", "yenidenNot", "projeler", "sonVideon", "silinmis", "acilisYukleniyor"]) {
     for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k] && !A.METIN[dil][k].includes("'"), dil + "." + k);
   }
-  assert.equal(A.METIN.tr.yeniTamam, "Yeni video");
   assert.equal(A.METIN.tr.yenidenNot, "Yeniden başlatmak günlük Pro sayından düşer.");
   assert.equal(A.METIN.en.yenidenNot, "Starting again counts toward your daily Pro limit.");
   const css = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-pro.css", import.meta.url), "utf8");
@@ -1737,9 +1735,8 @@ test("AX9 D06-1: İptal MediaRecorder döngüsünü durdurur; düğme, çubuk ve
       assert.equal(D.indirme + D.yayinAc.length, 0, "indirme ve kart yok " + lang);
       await new Promise(r => setTimeout(r, 40));
       assert.equal(P.dp.textContent, M.disaIptalNot, "iptal bildirimi durum satırında " + lang);
-      // iptalden sonra video indirilmiş sayılmaz: Yeni Pro video onay sorar
-      dugmeX(D.panel, M.yeni)[0].click(); await tik();
-      assert.equal(D.sorular.length, 1, lang);
+      // vpux214 (GX1.3): Yeni Pro video artık hiç sormaz (indirilmiş/indirilmemiş ayrımı yok); burada sonuçta kalınır
+      assert.equal(D.sorular.length, 0, lang);
       // yeniden İndir baştan hazırlar ve bu kez indirir
       P.ind.click();
       await bekleKos(() => D.indirme === 1, 6000);
@@ -1770,7 +1767,7 @@ test("AX9 D06-1: İptal WebCodecs döngüsünü de durdurur (kodlayıcı kapanı
   });
 });
 
-test("AX9 D01-5: 'Paylaş veya planla' baştan İndir'in yanında (ikincil); aynı hazırlık, indirme yok, kart açılır ve odak kart başlığına; ikinci basış yeniden hazırlamaz; indirmeden Yeni Pro video onay sorar (TR/EN)", async () => {
+test("AX9 D01-5: 'Paylaş veya planla' baştan İndir'in yanında (ikincil); aynı hazırlık, indirme yok, kart açılır ve odak kart başlığına; ikinci basış yeniden hazırlamaz; Yeni Pro video sormaz (vpux214) (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang, { onay: () => false, ek: ax9Ortam() });
     D.olay("son", SONUC);
@@ -1795,14 +1792,12 @@ test("AX9 D01-5: 'Paylaş veya planla' baştan İndir'in yanında (ikincil); ayn
       D.odak = null;
       P.pay.click();
       assert.equal(D.mr, 1); assert.equal(D.yayinAc.length, 1); assert.equal(D.odak, D.kartBaslik, lang);
-      // indirilmedi: Yeni Pro video onay sorar
-      dugmeX(D.panel, M.yeni)[0].click(); await tik();
-      assert.equal(D.sorular.length, 1, "paylaşım kartı açılması indirme sayılmaz " + lang);
-      // İndir aynı videoyu yeniden kodlamadan indirir; artık onay sorulmaz
+      // İndir aynı videoyu yeniden kodlamadan indirir
       P.ind.click();
       assert.equal(D.indirme, 1); assert.equal(D.mr, 1); assert.equal(D.url.olustur, 1, lang);
+      // vpux214 (GX1.3): Yeni Pro video hiç sormaz; toast + Geri al
       dugmeX(D.panel, M.yeni)[0].click(); await tik();
-      assert.equal(D.sorular.length, 1, "indirildikten sonra onay yok " + lang);
+      assert.equal(D.sorular.length, 0, "onay yok " + lang);
       assert.equal(D.toastlar.length, 1, lang);
     });
   }
@@ -2397,8 +2392,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p33', VA = 'p40'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p50" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p34', VA = 'p41'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p51" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -2537,26 +2532,18 @@ test("vpux23 → vpux26 N3.2: 'Biçimi değiştir' forma döner — istem korunu
   assert.equal(bul(sinifli(K.panel, "avp-bicim")[0], x => x.tag === "input" && x.checked)[0].value, "oto");
 });
 
-test("vpux23 B2.2: tur/eşik/tavan taslağında hak varsa kutuda ikincil 'Ücretsiz yeniden dene' (amber değil, 'Notunla geliştir'den sonra); indirilmemişse sorar (TR/EN)", async () => {
+test("vpux23 B2.2: tur/eşik/tavan taslağında hak varsa kutuda ikincil 'Ücretsiz yeniden dene' (amber değil, 'Notunla geliştir'den sonra); vpux214 GX1.3: sormaz, taslak Projeler'de kalır (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
     for (const neden of ["tur", "esik", "tavan"]) {
-      let cevap = false;
-      const D = canliDom(lang, { onay: () => cevap, ek: tekrarYakala });
+      const D = canliDom(lang, { onay: () => true, ek: tekrarYakala });
       sonuc(D, { durum: "taslak", taslak_neden: neden, puan: 6, deneme_hak: 1 });
       const ey = sinifli(sinifli(D.panel, "avp-taslak")[0], "ck-uyari__eylem")[0].children;
       assert.deepEqual(ey.map(b => b.textContent), [M.gelistir, M.tekrar], `${lang} ${neden}`);
       assert.ok(ey[1].className.includes("btn-cizgi") && !("data-birincil" in ey[1].attrs), "ikincil " + lang);
       assert.equal(birincilX(D.panel).length, 1, "tek amber İndir " + lang);
       ey[1].click(); await tik();
-      assert.equal(D.sorular.length, 1, "indirilmemiş taslak: önce sorar " + lang);
-      const o = D.sorular[0];
-      assert.deepEqual([o.baslik, o.metin, o.tamam, o.iptal, o.tehlike], [M.yeniSoru, M.yeniMetin, M.tekrar, M.yeniVazgec, true]);
-      assert.equal(o.donus[0], ey[1], "odak düğmeye döner " + lang);
-      assert.deepEqual(D.tekrarlar, [], "Vazgeç: iş başlamaz " + lang);
-      assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, "taslak yerinde " + lang);
-      cevap = true;
-      ey[1].click(); await tik();
+      assert.equal(D.sorular.length, 0, "soru yok (taslak sunucuda kalır) " + lang);
       assert.deepEqual(D.tekrarlar, ["is-1"], lang);
       assert.equal(sinifli(D.panel, "avp-bekle").length, 1, lang);
     }
@@ -2572,14 +2559,14 @@ test("vpux23 B2.2: tur/eşik/tavan taslağında hak varsa kutuda ikincil 'Ücret
   }
 });
 
-test("vpux23 B2.2: kit diyaloğu yoksa tarayıcı onayı; reddedilirse iş başlamaz; indirilmiş taslakta sormadan başlar", async () => {
+test("vpux23 B2.2 + vpux214: kit diyaloğu yoksa tarayıcı onayı da yok (sormadan başlar); indirilmiş taslakta da sormadan başlar", async () => {
   const M = A.METIN.tr;
   let soru = null;
   const D = canliDom("tr", { ek: (w, d) => { tekrarYakala(w, d); w.confirm = m => { soru = m; return false; }; } });
   sonuc(D, { durum: "taslak", taslak_neden: "tur", deneme_hak: 1 });
   dugmeX(D.panel, M.tekrar)[0].click();
-  assert.equal(soru, M.yeniSoru + "\n\n" + M.yeniMetin);
-  assert.deepEqual(D.tekrarlar, []);
+  assert.equal(soru, null);
+  assert.deepEqual(D.tekrarlar, ["is-1"]);
   const X = canliDom("tr", { bekleyen: () => "is-1", onay: () => true, ek: (w, d) => { indirOrtam(w, d); tekrarYakala(w, d); } });
   X.M = M;
   X.olay("son", { ...SONUC, durum: "taslak", taslak_neden: "esik", deneme_hak: 1 });
@@ -3634,9 +3621,9 @@ test("vpux27 N4.1: sonuç meta satırında biçim; bu oturumda Otomatik'le başl
 });
 
 test("vpux27 CSS (p32, inceleme p33): Dene çipleri geniş ekranda da görünür, tek satır ve sığar (kısa etiket, kit --ck-h-sm) (AI Video'nun kayan satırı; 1280×800'de form kaydırmasız), gizli olan gizli kalır; niyet kutusu boşken yer tutmaz; 'Örnekle doldur' kuralı kalktı; bölüm dosya sonunda, amber/z-index/important/url yok", () => {
-  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- vpux27 (p32)");
-  assert.ok(i > 0 && css.trimEnd().endsWith(css.slice(i).trimEnd()), "bölüm dosya sonunda");
-  const b = css.slice(i);
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- vpux27 (p32)"), j = css.indexOf("/* ---------- vpux214 (p34)");
+  assert.ok(i > 0 && j > i, "bölüm vpux214 (Projeler) bölümünden hemen önce");
+  const b = css.slice(i, j);
   assert.ok(b.includes("@media (min-width:1024px){.avp-ornek-cipler:not([hidden]){display:flex}}"));
   assert.ok(!/flex-wrap:wrap/.test(b), "iki satıra sarmaz (dikey yer)");
   assert.ok(b.includes("@media (min-width:1024px){.avp-ornek-cipler>.btn.avp-ornek-cip{min-height:var(--ck-h-sm)}}"), "inceleme 4/7 (p33): geniş ekranda kit küçük düğme yüksekliği (dokunmatikte kit 44 px)");
@@ -3646,4 +3633,138 @@ test("vpux27 CSS (p32, inceleme p33): Dene çipleri geniş ekranda da görünür
   assert.equal(css.includes(".avp-istem-alt>.avp-ornek"), false, "ölü kural kalktı");
   const av = oku("assets/aivideo.css");
   assert.ok(av.includes("@media (min-width:1024px){.av-ornek-cipler{display:none}}") && av.includes(".av-ornek-cipler[hidden]{display:none}"), "AI Video kuralları aynı (dosya değişmedi)");
+});
+
+/* ---------- vpux214: açılışta biten iş (Y9), kayıt listesi (Y2), Projeler girişi ve açılan sonuç (GX5.1), silinmiş iş (vpux213 b) ---------- */
+/* sahte sürücüye vpux214 yüzeyi: bekleyenler / acilis / devam(is_id) / liste; Projeler modülü yerine kur() seçeneklerini yakalayan saplama */
+const v214 = (o = {}) => (w, D) => {
+  const eski = w.SmcAvProSurucu.olustur;
+  D.devamId = []; D.pj = { goster: 0, o: null };
+  w.SmcAvProSurucu.olustur = x => Object.assign(eski(x), {
+    bekleyenler: () => (typeof o.kayit === "function" ? o.kayit() : o.kayit || []).slice(),
+    acilis: o.acilis ? () => o.acilis() : undefined,
+    devam: id => { D.devam++; D.devamId.push(id); return new Promise(() => {}); },
+    liste: () => new Promise(() => {}),
+  });
+  if (o.pj !== false) w.SmcAvProProjeler = { kur: k => { D.pj.o = k; return { goster: () => { D.pj.goster++; } }; } };
+  if (o.ek) o.ek(w, D);
+};
+
+test("vpux214 Y9: açılışta kayıtlı iş bitmişse bekleme ekranı kurulmadan sonuç; görünür üst satır 'Son videon', h2 aynı; İstem satırı yok; devam çağrılmaz (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    let coz;
+    const D = canliDom(lang, { ek: v214({ kayit: ["is-1"], acilis: () => new Promise(r => { coz = r; }) }) });
+    await tik();
+    assert.equal(sinifli(D.panel, "avp-bekle").length, 0, "okuma sürerken bekleme ekranı yok " + lang);
+    const yk = sinifli(D.panel, "avp-acilis")[0];
+    assert.equal(yk.textContent, M.acilisYukleniyor); assert.equal(yk.attrs.role, "status");
+    coz({ tur: "son", sonuc: { ...SONUC, girdi_bicim: "oto", proje: { ...SONUC.proje, bicim: "ikili_sec" } } }); await tik(); await tik();
+    assert.equal(sinifli(D.panel, "avp-sonuc").length, 1, lang);
+    assert.equal(sinifli(D.panel, "avp-bekle").length, 0, lang);
+    assert.equal(D.devam, 0);
+    assert.equal(sinifli(D.panel, "avp-sonuc-ust")[0].textContent, M.sonVideon);
+    assert.equal(bul(D.panel, x => x.id === "avp-baslik")[0].textContent, M.sonVideon);
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, SONUC.proje.baslik);
+    assert.ok(sinifli(D.panel, "avp-sonuc-bicim")[0].textContent.includes(lang === "tr" ? "otomatik" : "auto"), "N4.1 kalıcı: girdi_bicim oto → (otomatik) " + lang);
+    assert.equal(bul(D.panel, x => x.tag === "dt" && x.textContent === M.aIstem).length, 0, "bu oturumun istemi bu işin değil");
+    assert.equal(birincilX(D.panel).length, 1, "tek amber İndir " + lang);
+  }
+});
+
+test("vpux214 Y9/Y2: süren iş varsa devam(o iş), kayıt kalmadıysa sessizce form; eski sürücüde (acilis yok) eski yol; hata 'Kaldığı yerden dene' hatadaki işi sürdürür", async () => {
+  const D = canliDom("tr", { ek: v214({ kayit: ["is-9", "is-2"], acilis: () => Promise.resolve({ tur: "devam", is_id: "is-2" }) }) });
+  await tik(); await tik();
+  assert.deepEqual(D.devamId, ["is-2"]);
+  assert.equal(sinifli(D.panel, "avp-bekle").length, 1);
+  const Y = canliDom("tr", { ek: v214({ kayit: ["is-3"], acilis: () => Promise.resolve({ tur: "yok" }) }) });
+  await tik(); await tik();
+  assert.equal(sinifli(Y.panel, "avp-form").length, 1); assert.equal(Y.devam, 0);
+  assert.equal(bul(Y.panel, x => x.tag === "p" && /ck-uyari/.test(x.className)).length, 0, "silinen kayıt için uyarı yok");
+  const K = canliDom("tr", { ek: v214({ kayit: [] }) });
+  assert.equal(sinifli(K.panel, "avp-form").length, 1, "kayıt yoksa hemen form (okuma yok)");
+  /* hata: kayıt listesinde olan iş → Kaldığı yerden dene o işi sürdürür */
+  let kayit = [];
+  const H = canliDom("tr", { bekleyen: false, ek: v214({ kayit: () => kayit }), baslat: () => { kayit = ["is-7", "is-1"]; return Promise.reject({ kod: "ag", metin: "x", is_id: "is-1" }); } });
+  gonderForm(H); await tik();
+  const k = sinifli(H.panel, "ck-durum--hata")[0];
+  assert.equal(birincilX(k)[0].textContent, A.METIN.tr.devamDene);
+  birincilX(k)[0].click();
+  assert.deepEqual(H.devamId, ["is-1"], "en yeni değil, hatadaki iş");
+});
+
+test("vpux213 b: kayıtlı iş başka cihazda silinmişse (iş kimlikli not_found) VP-404 'bu hesapta açık değil' değil, formda yumuşak bilgi (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { bekleyen: false, baslat: () => Promise.reject({ kod: "not_found", metin: "Viral Pro bu hesapta açık değil.", is_id: "is-1" }) });
+    gonderForm(D); await tik();
+    assert.equal(sinifli(D.panel, "ck-durum--hata").length, 0, lang);
+    assert.equal(sinifli(D.panel, "avp-form").length, 1, lang);
+    assert.ok(D.panel.textContent.includes(M.silinmis), lang);
+    assert.ok(!D.panel.textContent.includes("VP-404"), lang);
+    /* iş kimliksiz not_found (Pro kapalı) eskisi gibi hata */
+    const K = canliDom(lang, { bekleyen: false, baslat: () => Promise.reject({ kod: "not_found", metin: "x" }) });
+    gonderForm(K); await tik();
+    assert.equal(sinifli(K.panel, "ck-durum--hata").length, 1, lang);
+  }
+});
+
+test("vpux214 GX5.1: formun üstünde 'Projeler' (btn-cizgi btn-kucuk, amber değil, tek birincil Başlat); basınca istem bellekte kalır ve Projeler açılır; modül/uç yoksa düğme yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { bekleyen: false, ek: v214() });
+    const pb = sinifli(D.panel, "avp-projeler-git");
+    assert.equal(pb.length, 1, lang);
+    assert.equal(pb[0].textContent, M.projeler);
+    assert.ok(/\bbtn-cizgi\b/.test(pb[0].className) && /\bbtn-kucuk\b/.test(pb[0].className) && !("data-birincil" in pb[0].attrs));
+    assert.equal(birincilX(D.panel).length, 1, "tek amber Başlat " + lang);
+    const gv = sinifli(D.panel, "avp-govde")[0];
+    const sira = gv.children.map(x => x.className);
+    assert.ok(sira.indexOf("avp-form-arac") === sira.indexOf("av-yazi avp-aciklama") + 1 && sira.indexOf("avp-form-arac") < sira.indexOf("avp-form"), "açıklamanın altında, formun üstünde " + lang);
+    const ta = bul(D.panel, x => x.tag === "textarea")[0];
+    ta.value = "yarım istem";
+    pb[0].click();
+    assert.equal(D.pj.goster, 1);
+    D.pj.o.forma(false);
+    assert.equal(bul(D.panel, x => x.tag === "textarea")[0].value, "yarım istem", "Forma dön: istem yerinde " + lang);
+    assert.equal(D.pj.o.kaynak, PRO_CEKIRDEK.KAYNAK);
+    const Y = canliDom(lang, { bekleyen: false, ek: v214({ pj: false }) });
+    assert.equal(sinifli(Y.panel, "avp-projeler-git").length, 0, "modül yoksa giriş yok " + lang);
+  }
+});
+
+test("vpux214 GX5.1: Projeler'den açılan iş sonuç ekranında '‹ Projeler' dönüşüyle; başlık yedeği liste başlığı (istem değil), İstem satırı yok; Yeni Pro video → Geri al dönüşü korur; denetim taslağında da dönüş (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { bekleyen: false, ek: (w, X) => { v214()(w, X); indirOrtam(w, X); } });
+    sonIstemYaz(D, "formda yarım istem");
+    D.pj.o.ac({ ...SONUC, proje: { bicim: "ikili_sec" }, liste_baslik: "Listedeki ad" });
+    const g = sinifli(D.panel, "avp-projelere");
+    assert.equal(g.length, 1, lang); assert.equal(g[0].textContent, M.projeler); assert.ok(/\bbtn-metin\b/.test(g[0].className));
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, "Listedeki ad");
+    assert.equal(bul(D.panel, x => x.tag === "dt" && x.textContent === M.aIstem).length, 0);
+    assert.equal(sinifli(D.panel, "avp-sonuc-ust").length, 0, "'Son videon' yalnız açılışta");
+    g[0].click(); assert.equal(D.pj.goster, 2, "1: formdaki giriş, 2: sonuçtaki dönüş");
+    D.pj.o.ac({ ...SONUC });
+    dugmeX(D.panel, M.yeni)[0].click(); await tik();
+    D.toastlar[0].o.eylemFn();
+    assert.equal(sinifli(D.panel, "avp-projelere").length, 1, "Geri al sonrası da Projeler dönüşü " + lang);
+    D.pj.o.ac({ durum: "taslak", taslak_neden: "denetim", is_id: "is-4", proje: { bicim: "burc_izgara" }, sahneler: [], denetim_kodlari: ["burc_isaret"] });
+    assert.equal(sinifli(D.panel, "avp-dnt").length, 1);
+    assert.equal(sinifli(D.panel, "avp-projelere").length, 1, "denetim taslağında da dönüş " + lang);
+  }
+});
+/* form üzerinden sonIstem yazar (gönderim olmadan): Projeler düğmesi istemi belleğe alır */
+function sonIstemYaz(D, x) {
+  const ta = bul(D.panel, y => y.tag === "textarea")[0];
+  ta.value = x;
+  sinifli(D.panel, "avp-projeler-git")[0].click();
+}
+
+test("vpux214 ?v: vp-kapi V p21 / VC p34 / VA p41 / VJ p1 (Projeler arayüzden önce), HTML p51; KP'de dosya adı birleştirilerek kalır", () => {
+  const kapi = oku("assets/aivideo-vp-kapi.js");
+  assert.ok(kapi.includes("var V = 'p21', VC = 'p34', VA = 'p41', VK = 'p6', VJ = 'p1'"));
+  assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
+  assert.equal(kapi.includes("aivideo-pro"), false);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=p50\""), h);
 });

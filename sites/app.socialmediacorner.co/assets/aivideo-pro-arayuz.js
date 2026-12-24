@@ -188,8 +188,8 @@
       ilerlemeAd: 'Video indirmeye hazırlanıyor', indirBasladi: 'İndirme başladı. Başlamadıysa İndir’e yeniden bas.',
       disaYok: 'Bu tarayıcı videoyu dışa aktaramıyor. Chrome ya da Edge ile dene.', disaHata: 'Video hazırlanamadı. İndir’e yeniden basıp tekrar dene.', disaHataPay: 'Video hazırlanamadı. Paylaş veya planla’ya yeniden basıp tekrar dene.',
       yayinYok: 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.', yeni: 'Yeni Pro video',
-      yeniSoru: 'Bu video indirilmedi', yeniMetin: 'Yeni videoya geçersen bu sonuç kaybolur.', yeniTamam: 'Yeni video', yeniVazgec: 'Vazgeç',
-      kapatildi: 'Önceki video kapatıldı.', geriAl: 'Geri al', yenidenBaslat: 'Yeniden başlat', yenidenNot: 'Yeniden başlatmak günlük Pro sayından düşer.',
+      kapatildi: 'Önceki video Projeler’e kaydedildi.', geriAl: 'Geri al', projeler: 'Projeler', sonVideon: 'Son videon',
+      silinmis: 'Bu video artık yok; başka bir cihazda silinmiş olabilir.', acilisYukleniyor: 'Kaldığın yer yükleniyor…', yenidenBaslat: 'Yeniden başlat', yenidenNot: 'Yeniden başlatmak günlük Pro sayından düşer.',
       onizlemeAd: 'Pro video önizlemesi', onizlemeHata: 'Önizleme açılamadı. Sayfayı yenileyip tekrar dene.',
     },
     en: {
@@ -281,8 +281,8 @@
       ilerlemeAd: 'Preparing the video for download', indirBasladi: 'Download started. If it did not, press Download again.',
       disaYok: 'This browser cannot export the video. Try Chrome or Edge.', disaHata: 'The video could not be prepared. Press Download to try again.', disaHataPay: 'The video could not be prepared. Press Share or schedule to try again.',
       yayinYok: 'The sharing component did not load; download the video and share it manually.', yeni: 'New Pro video',
-      yeniSoru: 'This video hasn’t been downloaded', yeniMetin: 'If you start a new video, this result will be lost.', yeniTamam: 'New video', yeniVazgec: 'Cancel',
-      kapatildi: 'Previous video closed.', geriAl: 'Undo', yenidenBaslat: 'Start again', yenidenNot: 'Starting again counts toward your daily Pro limit.',
+      kapatildi: 'Previous video saved to Projects.', geriAl: 'Undo', projeler: 'Projects', sonVideon: 'Your last video',
+      silinmis: 'This video no longer exists; it may have been deleted on another device.', acilisYukleniyor: 'Loading where you left off…', yenidenBaslat: 'Start again', yenidenNot: 'Starting again counts toward your daily Pro limit.',
       onizlemeAd: 'Pro video preview', onizlemeHata: 'The preview could not open. Reload the page and try again.',
     },
   };
@@ -300,7 +300,7 @@
     email_unverified: 'VP-403', not_found: 'VP-404', pro_mesgul: 'VP-409', kilit: 'VP-423', migration_pending: 'VP-503', llm_busy: 'VP-M01',
     llm_timeout: 'VP-M02', llm_fail: 'VP-M03', refused: 'VP-M04', imza: 'VP-IMZ', temas: 'VP-CIZ', durum: 'VP-DRM', tur_sira: 'VP-TUR',
     suruyor: 'VP-SRY', adim_suruyor: 'VP-ADM', deneme_yok: 'VP-DNM', sahne_yok: 'VP-SHN', tavan_video: 'VP-TVV', pro_gunluk: 'VP-GUN', tavan: 'VP-TVN',
-    denetim: 'VP-DNT' };
+    denetim: 'VP-DNT', liste: 'VP-LST' };
   const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
   /* vpux23 (Y4): denetim ihlal kodu (sunucu proDenetle, aivideo-pro-sema.js) → insan dili METIN anahtarı. Aynı cümleye düşen kodlar bir
      kez yazılır, en çok 2 cümle. Önce tabloda karşılığı olan (somut) cümleler toplanır: sunucu şema düzeyi kodları (enum, renk…) biçim
@@ -494,6 +494,13 @@
     }
 
     const surucu = S.olustur({ api: meta('api-base'), jeton, depo, en: EN, olay: olayAl });
+    /* vpux214 (GX5.1): Projeler ekranı (aivideo-pro-projeler.js; vp-kapi arayüzden önce yükler). Modül ya da sürücünün liste ucu yoksa
+       giriş düğmesi çıkmaz (eski önbellek). Açılan iş son(r, { proje }) ile yeniden çizilir */
+    const PJM = w.SmcAvProProjeler;
+    const PJ = PJM && typeof PJM.kur === 'function' && typeof surucu.liste === 'function' ? PJM.kur({ w, d, EN, surucu, kaynak: P.KAYNAK, el, dugme,
+      durum: (a, b, c, e, g) => durum(a, b, c, e, g), duyur, kimlik, bicimAdi, govde, temizle: () => { temizle(); sonR = null; },
+      baslikYaz: x => { bas.textContent = x; }, odak: x => { G.odak = x; odakla(); }, ac: r => son(r, { proje: true }),
+      forma: odakIstem => { bas.textContent = M.baslik; form(null, odakIstem ? { odakIstem: true } : null); odakla(); } }) : null;
     let sonIstem = '', sonBicim = null, sonSure = null, aktif = false, kosu = 0, yenidenB = null;
     /* vpux28: bu oturumda formdan Otomatik'le başlatılan koşu (ve aynı girdiyle ücretsiz tekrarı / yeniden başlatılması): plan kartı
        "(otomatik seçildi)" der. Kaldığı yerden sürmede (plan /pro/is'ten, devam:true; sayfa açılışı ya da "Kaldığı yerden dene") yazılmaz;
@@ -536,6 +543,16 @@
       const ac = el('p', 'av-yazi avp-aciklama', M.aciklama);
       ac.tabIndex = -1; G.odak = ac;   // görünmeyen başlık yerine odak buraya (odakla)
       govde.appendChild(ac);
+      /* vpux214 (GX5.1): "Projeler" formun üstünde (AV AX16 araç satırı kalıbı: btn-cizgi btn-kucuk; amber yalnız Başlat). Yazılan istem ve
+         seçimler bellekte kalır: Projeler'den "Forma dön" aynı formu kurar */
+      if (PJ) {
+        const pa = el('div', 'avp-form-arac');
+        pa.appendChild(dugme(M.projeler, 'btn-cizgi btn-kucuk avp-projeler-git', () => {
+          if (G.ta === ta) { sonIstem = ta.value; sonBicim = bicimVar ? bSec : null; sonSure = sSec; }
+          PJ.goster();
+        }));
+        govde.appendChild(pa);
+      }
       const fm = el('form', 'avp-form');
       fm.noValidate = true;
       /* vpux24 (U2.4/F12): günlük sınır kilidinde kutu formun başında, açıklama satırının hemen altında (390'da sondaydı ve alt menünün
@@ -1168,18 +1185,26 @@
       try { o.focus(); } catch (e) { bas.focus(); return; }
       if (o === (G && G.ta) && typeof o.setSelectionRange === 'function') { const n = String(o.value || '').length; try { o.setSelectionRange(n, n); } catch (e) { /* yok */ } }   // U4.5: imleç sonda
     }
+    /* vpux214 (Y2): iş tarayıcı kaydında mı (kayıt listesi; eski sürücüde tek kayıt) */
+    function kayitta(is_id) {
+      try { return typeof surucu.bekleyenler === 'function' ? surucu.bekleyenler().indexOf(is_id) >= 0 : !!surucu.bekleyen(); } catch (e) { return false; }
+    }
+    const devamEt = is_id => calis(() => surucu.devam(is_id), S.ADIM[EN ? 'en' : 'tr'].devam);
     function hata(h) {
       bas.textContent = M.baslik;
       if (h.kod === 'iptal') { form({ tur: 'bilgi', baslik: M.iptalNot }); odakla(); return; }
+      /* vpux213 (b): kayıtlı iş başka cihazda silinmiş (/pro/is 404, iş kimliği belli): "Viral Pro bu hesapta açık değil" (VP-404) değil,
+         formda yumuşak bilgi; kayıt sürücüde zaten düştü */
+      if (h.kod === 'not_found' && h.is_id) { form({ tur: 'bilgi', baslik: M.silinmis }); odakla(); return; }
       temizle();
       const sinir = SINIR[h.kod];
       if (sinir) {   // C08: hata değil uyarı; birincil eylem AI Video sekmesine geçiş
         const tavan = sinir === 'tavan';
         let yarim = false;   // işin ortasında (sahne/inceleme adımı) havuz doldu: iş tarayıcıda saklı, sonra sürer
-        try { yarim = !!h.is_id && !!surucu.bekleyen(); } catch (e) { yarim = false; }
+        yarim = !!h.is_id && kayitta(h.is_id);
         const baslik = tavan ? M.tavanBaslik : M.sinirBaslik, saat = tavan ? M.tavanSaat : M.sinirSaat;
         const ey = [{ x: M.avGec, sinif: 'btn-ana', fn: aiVideoyaGec, birincil: true }];
-        if (yarim) ey.push({ x: M.devamDene, fn: () => calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam) });
+        if (yarim) ey.push({ x: M.devamDene, fn: () => devamEt(h.is_id) });
         if (sonR) { const x = sonR; ey.push({ x: M.sonucaDon, fn: () => son(x) }); }   // revize sınıra takıldı: önceki sonuç kaybolmaz
         ey.push({ x: M.geri, fn: () => { if (!yarim) surucu.temizle(); yenidenB = null; form({ tur: 'uyari', baslik, metin: saat, kilit: !tavan }); odakla(); } });   // tavan: havuz gün içinde boşalabilir, başlat etkin
         const metin = (tavan ? M.tavanMetin : M.sinirMetin) + ' ' + saat, ek = yarim ? M.yarim : M.sinirNot;
@@ -1193,7 +1218,7 @@
          → son girdiyle yeniden başlat (yeni iş, günlük Pro sayısına sayılır; not düğmenin altında). Sınır/tavan yolu yukarıda aynı. */
       const gecici = YENIDEN.indexOf(S.HATA && S.HATA.tr && !S.HATA.tr[h.kod] ? 'genel' : h.kod) >= 0;
       let sakli = false;
-      try { sakli = gecici && !!h.is_id && !!surucu.bekleyen(); } catch (e) { sakli = false; }
+      sakli = gecici && !!h.is_id && kayitta(h.is_id);
       const yb = yenidenB;
       /* vpux24 (U4.1–U4.5, §2-6 hata durum sözleşmesi): başlık koda göre (başlamamış işe "tamamlanamadı" denmez); birincil eylem çare:
          Hesap sayfası (e-posta), İstemi düzenle (ret/geçersiz istem). Hak düşüren "Yeniden başlat" llm_busy'de birincil değil (yoğunlukta
@@ -1210,7 +1235,7 @@
       const ey = [];
       let pahali = null;
       if (hak > 0) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(h.is_id)), birincil: true });
-      else if (sakli) ey.push({ x: M.devamDene, sinif: 'btn-ana', fn: () => calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam), birincil: true });
+      else if (sakli) ey.push({ x: M.devamDene, sinif: 'btn-ana', fn: () => devamEt(h.is_id), birincil: true });
       else if (gecici && yb) {
         const a = { x: M.yenidenBaslat, fn: () => calis(yb.baslat, yb.baslik, true), not: M.yenidenNot };
         if (h.kod === 'llm_busy') pahali = a; else ey.push(Object.assign(a, { sinif: 'btn-ana', birincil: true }));
@@ -1247,7 +1272,8 @@
     const NOT_MAX = 500, NOT_MIN = 3;   // sunucu REVIZE_NOT_MAX / REVIZE_NOT_MIN (aivideo-pro.js)
     const harf = s => Array.from(String(s || '')).length;
     let sonR = null, indirUrl = null, suren = null;   // sonR: revize hatasında "Sonuca dön" için son sonuç; suren: süren indirme hazırlığının iptal bayrağı
-    const indirilen = new WeakSet();   // AX1: indirilmiş sonuçlar; Geri al ile dönen sonuç (yeni dis) yine "indirildi" sayılır, onay sorulmaz
+    const projeIs = new WeakSet();   // vpux214: Projeler'den açılan sonuçlar (Geri al ile dönünce de "‹ Projeler" kalır)
+    const indirilen = new WeakSet();   // AX1: indirilmiş sonuçlar (vpux214: Yeni Pro video artık hiç sormaz; küme indirme durumunu tutar)
     function nedenMetni(r) {
       if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || '';   // eski sunucu: neden yok (kutu cümlesi yeter)
       return typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik ? M.hazirNeden : '';
@@ -1272,45 +1298,51 @@
       const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? '' : M.hakYok;
       const k = durum('uyari', { baslik: M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
       k.className += ' avp-dnt';
+      if (PJ && projeIs.has(r)) govde.appendChild(dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster()));   // vpux214: Projeler'den açıldı
       govde.appendChild(k);
       odakla();
       duyur(liste.join(' ') + (ek ? ' ' + ek : ''));
     }
-    /* vpux23 (B2.2): tur/eşik/tavan taslağında ücretsiz deneme. Yeni iş başlar, bu taslak ekrandan gider: indirilmemişse "Yeni Pro
-       video" ile aynı soru (kit diyaloğu; yoksa tarayıcı onayı), indirildiyse sormadan */
-    function taslakTekrar(r, b) {
-      const yap = () => calis(() => surucu.tekrar(r.is_id));
-      if (indirilen.has(r)) { yap(); return; }
-      const ck = w.ck, O = w.ckOdak;
-      if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') {
-        if (typeof w.confirm !== 'function' || w.confirm(M.yeniSoru + '\n\n' + M.yeniMetin)) yap();
-        return;
-      }
-      O.onayDialog({ baslik: M.yeniSoru, metin: M.yeniMetin, tamam: M.tekrar, iptal: M.yeniVazgec, tehlike: true, donus: [b, '#avp-panel .avp-aciklama', bas].filter(Boolean) })
-        .then(ok => { if (ok) yap(); }, () => {});
-    }
-    function son(r) {
+    /* vpux23 (B2.2): tur/eşik/tavan taslağında ücretsiz deneme. Yeni iş başlar, bu taslak ekrandan gider. vpux214 (GX1.3): soru yok —
+       taslak sunucuda kalır ve Projeler'den açılır (kaybolmaz) */
+    function taslakTekrar(r) { calis(() => surucu.tekrar(r.is_id)); }
+    /* vpux214: o = { acilis } (Y9: sayfa açılışında biten iş doğrudan; görünür üst satır "Son videon") | { proje } (GX5.1: Projeler'den açıldı;
+       üstte "‹ Projeler" dönüşü). İkisinde de bu oturumun istemi bu işin değildir: başlık yedeği ve Ayrıntılar'daki İstem satırı istemden
+       alınmaz (disIs) */
+    const disIs = new WeakSet();
+    const istemYedek = r => (disIs.has(r) ? (typeof r.liste_baslik === 'string' ? r.liste_baslik : '') : sonIstem).slice(0, 80);
+    function son(r, o) {
+      o = o || {};
+      if (o.acilis || o.proje) disIs.add(r);
+      if (o.proje) projeIs.add(r);
       if (denetimMi(r)) { denetimTaslak(r); return; }
       temizle();
       sonR = r;
       const taslak = r.durum === 'taslak', L = r.sahneler || [], toplam = zamanla(L).toplam;
-      bas.textContent = taslak ? M.taslakBaslik : M.sonBaslik;
-      const ad = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80) || M.baslik;
+      bas.textContent = o.acilis ? M.sonVideon : taslak ? M.taslakBaslik : M.sonBaslik;
+      const ad = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || istemYedek(r) || M.baslik;
+      if (PJ && projeIs.has(r)) {   // Projeler'den açılan iş: dönüş kartın üstünde (AV "‹ Yeni video" kalıbı, btn-metin)
+        const pg = dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster());
+        govde.appendChild(pg);
+      }
       const neden = nedenMetni(r);
       const kutu = el('section', 'avp-sonuc'), ub = el('div', 'avp-sonuc-bas'), sa = el('h3', 'avp-sonuc-ad', ad), mt = el('p', 'avp-sonuc-meta');
       sa.id = kimlik('sa'); sa.tabIndex = -1; kutu.setAttribute('aria-labelledby', sa.id);
+      if (o.acilis) ub.appendChild(el('p', 'avp-sonuc-ust', M.sonVideon));   // Y9: görünür üst satır (h2 ekran okuyucuda aynı adı söyler)
       mt.appendChild(el('span', 'ck-rozet avp-durum', taslak ? M.durumTaslak : M.durumHazir));
       if (toplam > 0) mt.appendChild(el('span', 'avp-sonuc-ek', f(M.ozetSure, { n: Math.round(toplam) })));
       /* vpux27 (N4.1): biçim meta satırında (Ayrıntılar'daki satır da kalır); "(otomatik)" yalnız bu oturumda Otomatik'le başlatılıp kaldığı
          yerden sürmeden biten işte (kalıcısı vpux213 girdi.bicim) */
       const mb = r.proje && typeof r.proje.bicim === 'string' ? r.proje.bicim : '';
-      if (mb) mt.appendChild(el('span', 'avp-sonuc-bicim', kosuOto && !kosuDevam ? f(M.metaOto, { b: bicimAdi(mb) }) : bicimAdi(mb)));
+      /* vpux214: kalıcı kaynak sunucunun girdi.bicim'i (girdi_bicim "oto"); yoksa (eski sunucu) bu oturumun bayrağı */
+      const oto = typeof r.girdi_bicim === 'string' && r.girdi_bicim ? r.girdi_bicim === 'oto' : kosuOto && !kosuDevam;
+      if (mb) mt.appendChild(el('span', 'avp-sonuc-bicim', oto ? f(M.metaOto, { b: bicimAdi(mb) }) : bicimAdi(mb)));
       if (!taslak && neden) mt.appendChild(el('span', 'avp-sonuc-neden', neden));
       ub.appendChild(sa); ub.appendChild(mt); kutu.appendChild(ub);
       let gb = null;
       if (taslak) {
         const ey = r.is_id ? [{ x: M.gelistir, sinif: 'btn-cizgi', fn: () => { if (gb) gb.ac(true); } }] : [];
-        if (r.is_id && Number(r.deneme_hak) === 1) ey.push({ x: M.tekrar, sinif: 'btn-cizgi avp-taslak-tekrar', fn: e => taslakTekrar(r, e && (e.currentTarget || e.target)) });   // B2.2
+        if (r.is_id && Number(r.deneme_hak) === 1) ey.push({ x: M.tekrar, sinif: 'btn-cizgi avp-taslak-tekrar', fn: () => taslakTekrar(r) });   // B2.2
         const tk = durum('uyari', { baslik: M.taslakKutu }, null, ey);
         tk.className += ' avp-taslak'; kutu.appendChild(tk);
       }
@@ -1365,13 +1397,13 @@
       satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
       satir(M.aSahne, L.length || '');
       satir(M.aSure, toplam > 0 ? f(M.ozetSure, { n: Math.round(toplam) }) : '');
-      satir(M.aIstem, sonIstem);
+      satir(M.aIstem, disIs.has(r) ? '' : sonIstem);
       satir(M.aIs, typeof r.is_id === 'string' ? r.is_id : '');
       ay.appendChild(dl); kutu.appendChild(ay);
       govde.appendChild(kutu);
 
       const alt = el('div', 'av-eylem avp-sonuc-alt');
-      const yv = dugme(M.yeni, 'btn-cizgi', () => yeniVideo(r, yv));
+      const yv = dugme(M.yeni, 'btn-cizgi', () => yeniVideo(r));
       alt.appendChild(yv);
       govde.appendChild(alt);
       oniz = onizleme(r, cv, durumP);
@@ -1381,9 +1413,10 @@
       duyur(nokta(bas.textContent) + (ozet ? ' ' + nokta(ozet) : ''));   // taslak kutusu dolu eklendi (canlı bölge duyurmaz): durum buradan bir kez okunur
     }
 
-    /* AX1 D01-4: "Yeni Pro video" sonucu sessizce silmez. İndirilmemişse ck.onayla sorar (Vazgeç / Yeni video). İndirildiyse onay yok:
-       form açılır, CK.toast "Önceki video kapatıldı · Geri al"; saklı iş kaydı (sürücü depoSil) toast kapanana dek ertelenir,
-       Geri al son(önceki sonuç) çağırır. Toast kapanınca (Kapat, Esc, yeni koşu, sayfadan çıkış) kayıt yalnız hâlâ o işe aitse silinir. */
+    /* AX1 D01-4 → vpux214 (GX1.3): "Yeni Pro video" hiç sormaz (indirilmiş olsun olmasın; tehlike diyaloğu kalktı): sonuç sunucuda kalır
+       ve Projeler'den yeniden açılır. Form açılır, CK.toast "Önceki video Projeler'e kaydedildi · Geri al"; saklı iş kaydı (sürücü kayıt
+       listesindeki o iş) toast kapanana dek ertelenir, Geri al son(önceki sonuç) çağırır. Toast kapanınca (Kapat, Esc, yeni koşu, sayfadan
+       çıkış) yalnız o işin kaydı düşer (öteki sekmenin işi kalır). */
     let geriAl = null;
     function eskiyiBirak() {
       const g = geriAl;
@@ -1391,46 +1424,31 @@
       geriAl = null;
       if (g.mo) g.mo.disconnect();
       try { g.t.kapat(); } catch (e) { /* kapalı */ }
-      let k = null;
-      try { k = surucu.bekleyen(); } catch (e) { k = null; }
-      if (k && k === g.is_id) surucu.temizle();   // bu arada yeni iş başladıysa onun kaydına dokunulmaz
+      try { surucu.temizle(g.is_id); } catch (e) { /* yok */ }   // yalnız o işin kaydı; bu arada başlayan işin kaydına dokunulmaz
     }
     if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', eskiyiBirak);
     function yeniForm() { sonIstem = ''; sonBicim = null; sonSure = null; yenidenB = null; kosuOto = false; bas.textContent = M.baslik; form(); odakla(); }
-    function yeniVideo(r, yv) {
-      const ck = w.ck, O = w.ckOdak;
-      if (indirilen.has(r)) {   // indirildi (Geri al sonrası da): onay yok, Geri al. AX9: yalnız paylaşım kartı açıldıysa (indirme yok) sorulur
-        if (!ck || typeof ck.toast !== 'function' || !r.is_id) { surucu.temizle(); yeniForm(); return; }
-        const ist = sonIstem;
-        yeniForm();
-        const g = { is_id: r.is_id, mo: null, t: null };
-        g.t = ck.toast({ metin: M.kapatildi, eylem: M.geriAl, odakGeri: G.odak || bas, eylemFn: () => {
-          if (geriAl !== g) return;
-          geriAl = null;
-          if (g.mo) g.mo.disconnect();
-          if (aktif) return;
-          if (kart.hidden && sekme && !sekme.hidden && typeof sekme.click === 'function') sekme.click();   // AI Video sekmesindeyken: önce Viral Pro'ya geçer, sonuç görünür
-          sonIstem = ist; son(r);
-        } });
-        geriAl = g;
-        const te = g.t && g.t.el, MO = w.MutationObserver;
-        if (te && typeof MO === 'function') {   // kit toast'u kapanırken data-cikis koyar ve öğeyi kaldırır: o an kayıt silinir
-          g.mo = new MO(() => { if (geriAl === g && (!te.isConnected || te.hasAttribute('data-cikis'))) eskiyiBirak(); });
-          g.mo.observe(te, { attributes: true, attributeFilter: ['data-cikis'] });
-          if (te.parentNode) g.mo.observe(te.parentNode, { childList: true });
-        }
-        return;
+    function yeniVideo(r) {
+      const ck = w.ck;
+      if (!ck || typeof ck.toast !== 'function' || !r.is_id) { surucu.temizle(r.is_id || undefined); yeniForm(); return; }
+      const ist = sonIstem;
+      yeniForm();
+      const g = { is_id: r.is_id, mo: null, t: null };
+      g.t = ck.toast({ metin: M.kapatildi, eylem: M.geriAl, odakGeri: G.odak || bas, eylemFn: () => {
+        if (geriAl !== g) return;
+        geriAl = null;
+        if (g.mo) g.mo.disconnect();
+        if (aktif) return;
+        if (kart.hidden && sekme && !sekme.hidden && typeof sekme.click === 'function') sekme.click();   // AI Video sekmesindeyken: önce Viral Pro'ya geçer, sonuç görünür
+        sonIstem = ist; son(r, projeIs.has(r) ? { proje: true } : null);
+      } });
+      geriAl = g;
+      const te = g.t && g.t.el, MO = w.MutationObserver;
+      if (te && typeof MO === 'function') {   // kit toast'u kapanırken data-cikis koyar ve öğeyi kaldırır: o an kayıt silinir
+        g.mo = new MO(() => { if (geriAl === g && (!te.isConnected || te.hasAttribute('data-cikis'))) eskiyiBirak(); });
+        g.mo.observe(te, { attributes: true, attributeFilter: ['data-cikis'] });
+        if (te.parentNode) g.mo.observe(te.parentNode, { childList: true });
       }
-      const yap = () => {
-        surucu.temizle(); yeniForm();
-        w.setTimeout(() => { const a = d.activeElement; if (G.odak && (!a || a === d.body || a === bas || !a.isConnected)) odakla(); }, 0);   // kit odağı kalkan düğmeye vermeye çalışırsa
-      };
-      if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') {   // kit yoksa yine sorulur (tarayıcı onayı)
-        if (typeof w.confirm !== 'function' || w.confirm(M.yeniSoru + '\n\n' + M.yeniMetin)) yap();
-        return;
-      }
-      O.onayDialog({ baslik: M.yeniSoru, metin: M.yeniMetin, tamam: M.yeniTamam, iptal: M.yeniVazgec, tehlike: true, donus: [yv, '#avp-panel .avp-aciklama', bas] })
-        .then(ok => { if (ok) yap(); }, () => {});
     }
 
     /* geri bildirim (D02, kademeli): önce yalnız yıldızlar; yıldız seçilince (ya da taslak kutusundaki "Notunla geliştir")
@@ -1629,7 +1647,7 @@
        indirme bağlantısı oluşmaz, düğme + çubuk ilk hâline döner), altında AI Video B07'deki "Bu sekmeyi açık tut" bilgi kutusu.
        Süreç alanı basınca görünür alana kayar (390'da yapışkan satırın altında kalıyordu; hareket azaltılmışsa anlık).
        D01-5: "Paylaş veya planla" aynı hazırlığı yapar ama indirmez: SmcYayin kartı açılır ve odak kartın başlığına gider; hazır
-       videoda doğrudan karta gider. Yalnız gerçekten indirilen sonuç "indirildi" sayılır (AX1 Yeni Pro video onayı). */
+       videoda doğrudan karta gider. Yalnız gerçekten indirilen sonuç "indirildi" sayılır. */
     const IPTAL = { iptal: true };   // iptal edilen hazırlığın ret değeri
     /* bayrak + bekleyen söz: önizleme hostu beklenirken basılan İptal de hemen döner (inceleme) */
     function iptalBayragi() { const ip = { v: false, coz: null }; ip.bekle = new Promise(res => { ip.coz = res; }); return ip; }
@@ -1705,7 +1723,7 @@
         const u = el('p', 'not not-uyari', M.yayinYok);
         u.tabIndex = -1; yayin.appendChild(u); dis.kart = u;
       } else {
-        const ilk = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || sonIstem.slice(0, 80);
+        const ilk = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || istemYedek(r);
         const yg = yayinGirdi(r, ilk, w.SmcAvDisa, w.SmcAvPlatform, EN);
         const k = Y.ac({ blob: sonuc.blob, mime: 'video/' + sonuc.uzanti, sureSn: Math.round(oniz.Z.toplam), caption: yg.caption, baslik: yg.baslik,
           kapak: sonuc.kapak || null, kaynak: 'aivideo', aiEtiketi: true, aiUretim: yg.aiUretim, kok: yayin });
@@ -1800,9 +1818,24 @@
       return { blob: new Blob(par, { type: 'video/webm' }), uzanti: 'webm', genislik: DISA.w, yukseklik: DISA.h };
     }
 
-    /* açılış: yarım kalmış iş varsa (sekme kapandı/yenilendi) D1'deki son turundan sürer (#44 A) */
-    if (surucu.bekleyen()) calis(() => surucu.devam(), S.ADIM[EN ? 'en' : 'tr'].devam);
-    else form();
+    /* açılış: yarım kalmış iş varsa (sekme kapandı/yenilendi) D1'deki son turundan sürer (#44 A). vpux214 (Y9/Y2): kayıt listesi acilis()
+       ile okunur: süren iş sürer; hepsi bitmişse en yeni sonuç bekleme ekranı kurulmadan "Son videon" olarak açılır; silinmiş (404)
+       kayıt sessizce düşer, kayıt kalmazsa form. Okuma sürerken tek satır durum (aria-busy). Eski sürücüde (acilis yok) eski yol. */
+    const kayitVar = (() => { try { return typeof surucu.bekleyenler === 'function' ? surucu.bekleyenler().length > 0 : !!surucu.bekleyen(); } catch (e) { return false; } })();
+    if (!kayitVar) form();
+    else if (typeof surucu.acilis !== 'function') devamEt();
+    else {
+      temizle();
+      const yk = el('p', 'ck-yardim avp-acilis', M.acilisYukleniyor);
+      yk.setAttribute('role', 'status'); govde.appendChild(yk); govde.setAttribute('aria-busy', 'true');
+      const no = kosu, hazir = () => { govde.removeAttribute('aria-busy'); return no === kosu && !aktif && yk.isConnected !== false; };
+      Promise.resolve().then(() => surucu.acilis()).then(a => {
+        if (!hazir()) return;   // bu arada başka ekrana geçildi
+        if (a && a.tur === 'son' && a.sonuc) son(a.sonuc, { acilis: true });
+        else if (a && a.tur === 'devam') devamEt(a.is_id);
+        else form();
+      }, () => { if (hazir()) form(); });
+    }
     w.SmcAvProArayuz = { surucu };
   }
 
