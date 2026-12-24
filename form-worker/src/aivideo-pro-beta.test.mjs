@@ -288,3 +288,31 @@ test("vpux211 onarimSatirlari: kod başına tek satır (ilk yol + kaç yerde), �
   for (const k of new Set([...sema.slice(sema.indexOf("function cevapDenetle")).matchAll(/kod: "([a-z_]+)"/g)].map(m => m[1])))
     assert.match(onarimSatirlari([{ yol: "", kod: k }])[0], /\): \S/, k);
 });
+
+test("vpux220: niyet cevapları yalnız kullanıcı mesajında — PRO_SISTEM_BLOK sha256 aynı, cevapsız/boş/geçersiz niyette kullanıcı mesajı bayt bayt eskisi", async () => {
+  const { niyetSatirlari, PRO_NIYET_SORU } = await import("./aivideo-pro-istem.js");
+  assert.equal(sha(PRO_SISTEM_BLOK), "7a3bf3b628ef9dea55334e0478168be9be66a34fb5172265414728b8061ae283");
+  assert.equal(PRO_ISTEM_SURUM, "avp2");
+  const g = { istem: "Müşteri tipleri", bicim: "oto", dil: "en", sure_sn: 30, tohum: 4 };
+  const duz = proIstem(g);
+  for (const niyet of [undefined, null, { cevaplar: [] }, { cevaplar: [{ id: "ton", deger: "fark_etmez" }] }, { cevaplar: [{ id: "kitle", deger: "hepsi" }] }, "kitle", { cevaplar: "x" }])
+    assert.deepEqual(proIstem({ ...g, niyet }), duz, JSON.stringify(niyet));
+  const n = proIstem({ ...g, niyet: { cevaplar: [{ id: "secenek_sayisi", deger: "8" }, { id: "kitle", deger: "genel" }] } });
+  assert.deepEqual(n.system, duz.system);
+  assert.equal(n.system[0].text, PRO_SISTEM_BLOK);
+  const ek = n.user.replace(duz.user.split("Videonun konusu")[0], "");
+  assert.ok(n.user.startsWith(duz.user.split("Videonun konusu")[0]), "parametre bloğu aynı");
+  assert.ok(ek.startsWith("Kullanıcının netleştirme seçimleri"));
+  assert.ok(ek.includes("\n- Seçenek sayısı: 8\n- Kitle: Genel izleyici\n\nVideonun konusu"), "sıra gövdedeki gibi");
+  assert.equal(n.user.replace(/Kullanıcının netleştirme[^\n]*\n(- [^\n]*\n)+\n/, ""), duz.user);
+  // tablo: her soru 2–4 seçenek (niyet ucu sınırı), satır metinleri sabit (kullanıcı metni girmez), kimlikler küçük harf
+  for (const [id, s] of Object.entries(PRO_NIYET_SORU)) {
+    assert.match(id, /^[a-z_]+$/);
+    const n = Object.keys(s.secenek).length;
+    assert.ok(n >= 2 && n <= 4, `${id}: ${n}`);
+    assert.ok(Object.isFrozen(s) && Object.isFrozen(s.secenek), id);
+  }
+  assert.deepEqual(niyetSatirlari({ cevaplar: [{ id: "kitle", deger: "musteri" }] }), ["- Kitle: Müşteriler"]);
+  // seçenek sayısı İkili SEÇ ızgarasının bütün sayıları (4/6/8/16)
+  assert.deepEqual(Object.keys(PRO_NIYET_SORU.secenek_sayisi.secenek).map(Number), [4, 6, 8, 16]);
+});
