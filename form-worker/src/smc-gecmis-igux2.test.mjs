@@ -263,7 +263,9 @@ test("igux2 #4: listeHata eski listeyi ve sayıyı temizler, sayaç 'Sonuçlar a
 test("igux2 #4: arama/süzgeç ve Daha eski hataları sayfa tepesindeki bildirime gitmez (genelHata yok)", () => {
   const k = kes(HESAP, "function gecmisKur(");
   assert.doesNotMatch(k, /genelHata/);
-  assert.ok(k.includes("taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();gecmisCiz();"));
+  /* igux7: başarılı sayfa artık listeye eklenir (gecmisEkle); hata dalı aynı */
+  assert.ok(k.includes("taslakGetir(true).then(function(j){bitir();if(j._eski)return;if(j._s!==200){if(!tamSayfa(j,1))dahaHata(j,b);return}dahaUyariKaldir();"));
+  assert.ok(k.includes("var y=gecmisEkle(j._gelen);"));
   assert.doesNotMatch(kes(HESAP, "function gecmisYukle("), /genelHata|hataGoster\(j\.error\|\|String/);
 });
 test("igux2 #4: Daha eski hatası düğmenin hemen üstünde, düğme describedby ile bağlı, duyuru ckDuyur; yeniden denemede tek uyarı", () => {
@@ -309,7 +311,8 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   /* igux6: iskelet satır ailesinin ızgarasında ("i t a" / "i m a"; ≤480 "i t a" / "i m m") */
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet'), 'display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"i t a" "i m a";align-items:center;gap:var(--s0) var(--s3);padding:var(--s2) var(--s4)');
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet+.kayit-iskelet'), "border-top:1px solid var(--line)");
-  assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.gc-rows,.gc-uyari)'), "opacity:.6;transition:opacity var(--ck-t-3)");
+  /* igux7: tarih grubu başlıkları da soluk */
+  assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.gc-rows,.gc-uyari,.gc-grup)'), "opacity:.6;transition:opacity var(--ck-t-3)");
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]'), "cursor:progress");
   assert.equal(kur('body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]'), "overflow:visible;border:0;border-radius:0;background:transparent");
   assert.ok(kur('body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say').startsWith("min-height:var(--ck-lh-12);"));
@@ -324,10 +327,10 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf("/* igux6 (bul 1.1/1.4")).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v (igux6 inceleme artırdı): smc-hesap.js f68 ve smc-hesap.css f49 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux7 artırdı): smc-hesap.js f69 ve smc-hesap.css f50 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f68" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f49">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f69" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f50">'));
     assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-6])"|smc-hesap\.css\?v=f(3[89]|4[0-7])"/);
   }
 });

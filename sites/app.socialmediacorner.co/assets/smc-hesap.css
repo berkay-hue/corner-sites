@@ -326,7 +326,7 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__t{grid-area:
 body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__m{grid-area:m;align-self:start}
 body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__a{grid-area:a;width:calc(var(--s9) + var(--s4) + var(--s1) + var(--kontrol-k));height:var(--kontrol-k)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]{cursor:progress}
-body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.gc-rows,.gc-uyari){opacity:.6;transition:opacity var(--ck-t-3)}
+body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]>:is(.gc-rows,.gc-uyari,.gc-grup){opacity:.6;transition:opacity var(--ck-t-3)}
 /* igux3 inceleme 1: istek sürerken önceki "sonuç yok" durumu da soluk (yeni yanıt gelene dek eski durum, sayaç sessiz) */
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[aria-busy="true"]~.gc-bos{opacity:.6;transition:opacity var(--ck-t-3)}
 body[data-sayfa="gecmis"] .st-icerik .kayitlar[data-durum="hata"]{overflow:visible;border:0;border-radius:0;background:transparent}
@@ -447,6 +447,16 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bos{display:flex;flex-wrap:wrap;align-
 body[data-sayfa="gecmis"] .st-icerik .avp-bos[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:var(--t-13)}
 
+/* igux7 (bul 1.3; YOL §2-E): tarih grubu başlıkları (h3.gc-grup "Bugün" / "Dün" / "Önceki günler") tek kartın içinde ince şerit — 12 px yarı kalın
+   --ink2, gömük zemin, alt çizgi; sonraki grubun başlığının üstünde de çizgi (önceki listenin son satırında çizgi yok). İlk başlık kartın üst
+   köşelerini izler (kart overflow:hidden değil: Diğer menüsü kesilmez). Boy 4 + 16 + 4 + 1 = 25 px. İskelet aynı boyda bir şeritle başlar (kayma yok). */
+body[data-sayfa="gecmis"] .st-icerik .gc-grup{margin:0;padding:var(--s1) var(--s4);border-bottom:1px solid var(--line);background:var(--sunken);color:var(--ink2);font:var(--t-12-k);letter-spacing:0}
+body[data-sayfa="gecmis"] .st-icerik .gc-rows+.gc-grup{border-top:1px solid var(--line)}
+body[data-sayfa="gecmis"] .st-icerik .kayitlar>.gc-grup:first-child,
+body[data-sayfa="gecmis"] .st-icerik .kayitlar>.kayit-iskelet-grup:first-of-type{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet-grup{display:flex;align-items:center;min-height:calc(var(--ck-lh-12) + 2 * var(--s1));padding:var(--s1) var(--s4);border-bottom:1px solid var(--line);background:var(--sunken)}
+body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet-grup>.ck-iskelet{width:var(--s10);height:var(--ck-lh-12)}
+
 @media (max-width:768px){
   body[data-sayfa="gecmis"] .st-icerik .ekran-bas{grid-template-columns:minmax(0,1fr)}
   body[data-sayfa="genel"] .st-icerik .ekran-bas{grid-template-columns:minmax(0,1fr)}
@@ -459,7 +469,8 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:
   body[data-sayfa="gecmis"] .st-icerik .suzgec .secim{display:flex}
   body[data-sayfa="gecmis"] .st-icerik .suzgec .secim label{flex:1;justify-content:center;min-height:var(--s-px36);padding:0 var(--s1)}
   body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw,
-  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet{padding-inline:var(--s3)}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet,
+  body[data-sayfa="gecmis"] .st-icerik :is(.gc-grup,.kayit-iskelet-grup){padding-inline:var(--s3)}
 }
 @media (max-width:600px){
   body[data-sayfa="gecmis"] .st-icerik .suzgec .segment{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -469,6 +480,14 @@ body[data-sayfa="gecmis"] .st-icerik .avp-bos p{margin:0;color:var(--ink3);font:
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say{grid-row:1;white-space:normal}
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{grid-row:2}
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:none}
+}
+/* igux7: liste üstü dar ekranda sıkı (metin, sıra ve yer aynı) — başlık bloğu altı s3, sonuç satırı altı s2, AI bilgi kutusu iç boşluğu s2b·s3,
+   AI bölümü altı s4. Gün başlığı şeridi liste ile AI bölümünü zaten ayırır */
+@media (max-width:600px){
+body[data-sayfa="gecmis"] .st-icerik .ekran-bas{margin-bottom:var(--s3)}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir{margin-bottom:var(--s2)}
+body[data-sayfa="gecmis"] .st-icerik .avp-not{padding:var(--s2b) var(--s3)}
+body[data-sayfa="gecmis"] .st-icerik .av-projeler{margin-bottom:var(--s4)}
 }
 
 /* =====================================================================
@@ -734,8 +753,10 @@ body[data-sayfa="gecmis"] .st-icerik .avp-liste>.rw:has(.avp-bag:active){backgro
    vurgu yok: satır tıklanmaz. AX18 #5'in ≤480 "Aç" gizleme kuralı
    kalktı: 390'da da "Aç" + "Diğer" görünür, satırın tek görünen etiketi "Sil" değil. Panel aşağıda sığmazsa yukarı açılır (data-yon, JS ölçer).
    ===================================================================== */
-body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}
-body[data-sayfa="gecmis"] .st-icerik .gc-rows>.rw:last-child{border-end-start-radius:calc(var(--ck-r-lg) - 1px);border-end-end-radius:calc(var(--ck-r-lg) - 1px)}
+/* igux7: taslak kartında tarih grupları — kartın üst köşesi ilk grup başlığında; satır vurgusu yalnız kartın son listesinin son satırında alt köşeye
+   uyar (ara grupların ilk/son satırı köşesiz). AI listesi tek liste: ilk ve son satır */
+body[data-sayfa="gecmis"] .st-icerik :is(.avp-liste,.kayitlar>.gc-rows:first-child)>.rw:first-child{border-start-start-radius:calc(var(--ck-r-lg) - 1px);border-start-end-radius:calc(var(--ck-r-lg) - 1px)}
+body[data-sayfa="gecmis"] .st-icerik :is(.avp-liste,.kayitlar>.gc-rows:last-child)>.rw:last-child{border-end-start-radius:calc(var(--ck-r-lg) - 1px);border-end-end-radius:calc(var(--ck-r-lg) - 1px)}
 body[data-sayfa="gecmis"] .st-icerik .kayit-bag{color:inherit;text-decoration:none;border-radius:var(--ck-r)}
 body[data-sayfa="gecmis"] .st-icerik .kayit-bag::after{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer}
 body[data-sayfa="gecmis"] .st-icerik .kayit-bag:focus-visible{outline:none}
