@@ -1,6 +1,6 @@
 /* Rakip Radarı v2 (Faz 14; Sales Corner takip yapısı + SMC ekleri): /rakip-radari, /en/competitor-radar.
    Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te). Amber dolgu yalnız --accent-soft zemin; amber metin yok.
-   Liste tam genişlik (kolon sınırı kaldırılır). RR1: .rr-sosyal (kazınmayan kanallar için açıklama + Gönderi ekle). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0). */
+   Liste tam genişlik (kolon sınırı kaldırılır). RR1: .rr-sosyal (kazınmayan kanallar için açıklama + Gönderi ekle); RR2: kanal başına bir satır (.rr-sosyal__metin>p). Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0). */
 body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 #rr-kok{display:grid;gap:var(--g2);min-width:0}
 
@@ -80,6 +80,8 @@ body[data-sayfa="rakip-radar"] .st-icerik .kol{max-width:none}
 /* RR1: LinkedIn/Instagram kazınmaz — sosyal bağlantılı rakipte sakin açıklama + görünür (birincil olmayan) Gönderi ekle */
 .rr-sosyal{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .rr-sosyal__metin{flex:1 1 20rem;min-width:0;font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
+.rr-sosyal__metin>p{margin:0}
+.rr-sosyal__metin>p+p{margin-top:var(--s1)}
 .rr-sosyal .btn-cizgi{background:var(--surface)}
 @media (hover:hover) and (pointer:fine){.rr-sosyal .btn-cizgi:hover{background:var(--yuzey-hover)}}
 
