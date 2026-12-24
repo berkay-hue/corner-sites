@@ -102,6 +102,12 @@
    aynı ilerleme alanı, indirme ve paylaşım kartı yok, hazır video yeniden kodlanmaz). Dışa aktarım sonucu sure + fps taşır (Editör klipleri).
    vpux212 (?v=p50; B2.5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırının sonunda nötr not "Çoğu sahne yedek
    çizimle tamamlandı" / "Most scenes use a backup drawing" (Ayrıntılar'daki satırla aynı ad; sayı yine Ayrıntılar'da). Yedek çizimin kendisi biçime göre sürücüde (yedekKod).
+   vpux216 (?v=p51→p52; GX3.4): "Değiştirmek ister misin?" içinde ilk yol "Metni düzelt · Ücretsiz" (aivideo-pro-devam.js duzelt(); burada yalnız
+   kancalar): bölümün ilk satırı (geriBildirim ilkYol), önizlemeyi düzeltilmiş veriyle yeniden kurma (onizleme(…, t0): o anın karesi), sağ
+   sütunun başında kaydedilmemiş önizleme notu, kaydedince r.proje/r.sahneler güncellenip kart yeniden kurulur (sonuç nesnesi aynı: sürüm
+   zinciri, puan ve geri bildirim durumu korunur; hazır video bırakılır, İndir yeni metinle yeniden hazırlar). Düzeltilmiş işte (r.metin_duzen;
+   Projeler'den açılınca /pro/is duzenlendi) meta satırında "Düzenlendi", "Kalite kontrolünden geçti" yazılmaz; Ayrıntılar'da "Metin: Elle
+   düzeltildi; kalite puanı özgün metnin".
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
@@ -182,7 +188,8 @@
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
-      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
+      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
+      aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metne ait', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
@@ -288,7 +295,8 @@
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
-      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
+      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', duzenlendi: 'Edited',
+      aMetin: 'Text', aMetinDuzen: 'Edited by hand; the quality score is for the original text', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes finished with a backup drawing', aIstem: 'Prompt',
       aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',
@@ -552,6 +560,7 @@
       if (G && G.niyetT) clearTimeout(G.niyetT);   // vpux27: bekleyen süzgeç turu ekran değişince çalışmaz
       if (G && G.devam) G.devam.birak();   // vpux215: Editör aktarımının olay dinleyicisi ve bekleyen hazırlığı bırakılır
       if (G && G.kut && typeof G.kut.birak === 'function') G.kut.birak();   // vpux215 inceleme 6: Kütüphane öğesinin dinleyicisi hazır videoyu tutmaz
+      if (G && G.md) G.md.birak();   // vpux216: Metni düzelt sayfası açıksa kapanır (taslak bellekte kalır)
       govde.textContent = ''; G = {};
       sustur();
       ust.className = 'avp-ust sr';   // AX5 O5: h2 ekran okuyucuda (yalnız bekle() başlığı gösterir)
@@ -1417,6 +1426,7 @@
     function nedenMetni(r) {
       if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || '';   // eski sunucu: neden yok (kutu cümlesi yeter)
       if (!(typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik)) return '';
+      if (r.metin_duzen) return '';   // vpux216 (§2-5): elle düzeltilen metin eleştiriden geçmedi; meta "Düzenlendi" der
       /* vpux29 (Y5 ara çözüm, §2-5): temas sayfasının 12 anına düşmeyen sahne varsa eleştirmen onu görmedi; "Kalite kontrolünden geçti"
          yazılmaz (SmcAvPro.gorulmeyen; sunucuya giden ölçüm değişmez). Yardımcı yoksa (eski çekirdek) iddia edilmez */
       const L = Array.isArray(r.sahneler) ? r.sahneler : [];
@@ -1503,6 +1513,7 @@
       const oto = typeof r.girdi_bicim === 'string' && r.girdi_bicim ? r.girdi_bicim === 'oto' : kosuOto && !kosuDevam;
       if (mb) mt.appendChild(el('span', 'avp-sonuc-bicim', oto ? f(M.metaOto, { b: bicimAdi(mb) }) : bicimAdi(mb)));
       if (!taslak && neden) mt.appendChild(el('span', 'avp-sonuc-neden', neden));
+      if (r.metin_duzen) mt.appendChild(el('span', 'avp-sonuc-duzen', M.duzenlendi));   // vpux216: dürüstlük etiketi (taslakta da)
       /* vpux212 (B2.5, §2-5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırında nötr not (taslakta da; sayı Ayrıntılar'da) */
       const yedekSay = L.filter(s => s && s.yedek).length;
       if (yedekSay * 2 > L.length) mt.appendChild(el('span', 'avp-sonuc-yedek', M.yedekNot));
@@ -1564,6 +1575,9 @@
       if (typeof r.is_id === 'string' && r.is_id) dl_.push({ x: M.isKopyala, sinif: 'avp-diger-kopya', fn: b => isKopyala(r.is_id, b) });
       Object.assign(dis, { ind, pay, ipB });
       ey.appendChild(ind); ey.appendChild(pay); ey.appendChild(ipB); ey.appendChild(digerMenu(dl_)); sag.appendChild(ey);
+      /* vpux216: kaydedilmemiş düzeltme önizlenirken not, İndir satırının hemen altında (İndir kayıtlı videoyu indirir) */
+      const mdNot = el('div', 'avp-metin-not-yer');
+      sag.appendChild(mdNot);
       if (ks) ks.bagla();
       ilr.max = 100; ilr.value = 0;
       ilr.setAttribute('aria-label', M.ilerlemeAd);
@@ -1580,6 +1594,17 @@
       const dv = DV ? DV.grup(r, { hazirla, L, proje: r.proje, ad }) : null;
       if (dv) { sag.appendChild(dv.kok); G.devam = dv; }
       if (gb) sag.appendChild(gb.revize);
+      /* vpux216 (GX3.4): "Metni düzelt" bölümün ilk yolu (ucuzdan pahalıya). Sürücünün ucu yoksa (eski önbellek) çıkmaz */
+      const mdDar = !!(w.matchMedia && w.matchMedia('(max-width: 860px)').matches);
+      const md = gb && DV && typeof DV.duzelt === 'function' && typeof surucu.metin === 'function' ? DV.duzelt(r, {
+        L, proje: r.proje, ozgun: r.metin_duzen && r.metin_duzen.ozgun, notYer: mdNot, dar: mdDar,
+        kaydet: l => surucu.metin(r.is_id, l),
+        /* geniş ekranda panel uzunsa önizleme görünür alanın üstünde kalır: "Önizlemede gör" sonrası önizleme göz önüne gelir (az hareket
+           tercihinde kaydırma anlık); odak devam.js'de İndir'in altındaki notta. Yerleşim değişmez (sütun sabitlenmez) */
+        onizle: (L2, t) => { const p = onizKur(L2 ? Object.assign({}, r, { sahneler: L2 }) : r, t); if (L2 && !mdDar) gorunurYap(ob, 'nearest'); return p; },
+        yenile: (p2, L2, md2) => metinYenile(r, p2, L2, md2),
+      }) : null;
+      if (md) { gb.ilkYol(md.kok); G.md = md; }
 
       /* vpux29 (U5.1/U5.2): Ayrıntılar sağ sütunda yıldızların altında (≤860'ta aynı sıra, tek sütun); AI Video deseni details.st-acilir —
          sağda özet "Kalite 8,4 · 2 tur · 4 sahne" (verisi olan parçalar), kapalıyken ›, açıkken ⌄. Geniş ekranda (≥861) açık başlar: sağ
@@ -1602,6 +1627,7 @@
       satir(M.aTur, r.tur_max > 0 && r.tur > 0 ? f(M.turDeger, { n: Math.min(r.tur, r.tur_max), m: r.tur_max }) : '');
       satir(M.aGeriTur, Number(r.geri_tur) > 0 ? f(M.geriTurNot, { n: r.geri_tur }) : '');
       satir(M.aYedek, yedekSay || '');
+      satir(M.aMetin, r.metin_duzen ? M.aMetinDuzen : '');
       satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
       satir(M.aSahne, L.length || '');
       satir(M.aSure, toplam > 0 ? f(M.ozetSure, { n: Math.round(toplam) }) : '');
@@ -1678,9 +1704,19 @@
         const ka = dl_.find(a => a.sinif === 'avp-diger-kapak');
         if (ka && ka.oge) { ka.oge.setAttribute('aria-disabled', 'true'); if (ka.notEl) ka.notEl.hidden = false; }
       });
+      /* vpux216: "Önizlemede gör" — önizleme düzeltilmiş veriyle (ya da kayıtlı hâliyle) yeniden kurulur, t anının karesi çizilir; oynatma
+         sürüyorsa durur. Kart ve İndir değişmez (kaydedilene dek kayıtlı video) */
+      function onizKur(rx, t) {
+        const O0 = oniz;
+        if (!O0 || sonR !== r) return Promise.resolve(false);
+        O0.kapat(); oynatYaz(false);
+        oniz = onizleme(rx, cv, durumP, t);
+        return Promise.resolve(oniz.hazir).then(h => { if (h) oyU.hidden = false; return !!h; });
+      }
       if (ay.open) { kareler(); istemOlc(); }
       /* vpux210 (GX3.5): sürüm değişiminde odak seçili segment öğesinde kalır, tek duyuru "Sürüm n gösteriliyor." */
       if (o.surum && sg) { G.odak = sg.secili; odakla(); duyur(f(M.surumGoster, { n: sg.no })); return; }
+      if (o.metin) { G.odak = md ? md.tetik : sa; odakla(); return; }   // vpux216: kayıt/Geri al sonrası odak düzelt satırında; duyuruyu toast yapar
       G.odak = sa; odakla();   // h2 görünmüyor: odak kartın başlığında (taslak kutusunun başlığında değil)
       const ozet = taslak ? M.taslakKutu : neden;
       const nokta = x => (/[.!?…]$/.test(x) ? x : x + '.');   // meta satırı noktasız; duyuru cümle olarak biter
@@ -1957,6 +1993,7 @@
       /* (b) Değiştirmek ister misin? */
       const rb = el('section', 'avp-revize-bolum'), rh = el('h3', 'avp-geri-baslik', M.rvBaslik);
       rh.id = kimlik('rh'); rb.setAttribute('aria-labelledby', rh.id); rb.appendChild(rh);
+      const ry = el('div', 'avp-metin-yuva'); rb.appendChild(ry);   // vpux216: "Metni düzelt" yeri (bölümün ilk yolu; boşken yer tutmaz)
       const ra = el('details', 'st-acilir avp-revize-ac'), rs = el('summary'), ric = el('div', 'st-acilir-ic avp-geri-revize');
       rs.appendChild(el('span', 'avp-revize-ad', M.rvAc));
       ra.appendChild(rs);
@@ -2056,7 +2093,18 @@
       }
       /* taslak kutusundaki "Notunla geliştir": (b) açılır, odak revize notunda */
       function ac() { ra.open = true; st.rAcik = true; rta.focus(); }
-      return { kok: b, revize: rb, ac };
+      /* vpux216: "Metni düzelt" bölümün ilk yolu (Notunla yeni sürüm iste'nin üstünde) */
+      const ilkYol = n => { ry.textContent = ''; ry.appendChild(n); };
+      return { kok: b, revize: rb, ac, ilkYol };
+    }
+    /* vpux216: kaydedilen metin sonuç nesnesine yazılır (nesne aynı: sürüm zinciri, Projeler ve geri bildirim durumu bağlı kalır) ve kart
+       ekrandaysa yeniden kurulur (hazır video temizle()'de bırakılır). Dönüş: yeni "Metni düzelt" tetikleyicisi (toast odak dönüşü) */
+    function metinYenile(r, p2, L2, md2) {
+      r.proje = p2; r.sahneler = L2;
+      if (md2) r.metin_duzen = md2; else delete r.metin_duzen;
+      if (sonR !== r) return null;
+      son(r, { metin: true });
+      return G && G.md ? G.md.tetik : null;
     }
     function zamanla(L) {
       let t = 0;
@@ -2078,7 +2126,7 @@
       if (bmp) ctx.drawImage(bmp, 0, 0, w0, h0);
       else { ctx.fillStyle = zemin; ctx.fillRect(0, 0, w0, h0); }
     }
-    function onizleme(r, cv, durumP) {
+    function onizleme(r, cv, durumP, t0) {
       const H = hostAc(), ctx = cv.getContext('2d'), Z = zamanla(r.sahneler || []);
       const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
       let hazir = null, kapali = false, oynuyor = false;
@@ -2087,7 +2135,8 @@
       hazir = (async () => {
         await H.ac({ proje: r.kabuk });
         await H.yukle(Z.z.map(x => ({ id: x.s.id, sure: x.s.sure, veri: x.s.veri, kod: x.s.kod })));
-        if (!kapali) await kareCiz(H, Z, ctx, cv.width, cv.height, Math.min(1, Z.toplam / 2), zemin);
+        const t = typeof t0 === 'number' && t0 > 0 ? Math.min(t0, Math.max(0, Z.toplam - 0.05)) : Math.min(1, Z.toplam / 2);   // vpux216: düzeltilen sahnenin anı
+        if (!kapali) await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
         return true;
       })().catch(() => { if (!kapali) durumP.textContent = M.onizlemeHata; return false; });
       return {

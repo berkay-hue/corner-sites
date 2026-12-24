@@ -127,10 +127,14 @@
   çizim etiketi değer sütununu ezmez).
   vpux212 inceleme (p59→p60): V p24→p25 (ad eşlemesi tam ad ya da bilinen ek: "Kocaman" Koç, "Yayıncı" Yay değil; aynı burç ikinci kez hücre
   almaz; iki karakter ayrık, balon başın üstünde; mum/ilk ne gördün çizilemezse düşüş; sira yoksa düzene bakılır), VA p49→p50 (not "Çoğu
-  sahne yedek çizimle tamamlandı" / "Most scenes use a backup drawing"), VC p42→p43 (yeniden sürüm). */
+  sahne yedek çizimle tamamlandı" / "Most scenes use a backup drawing"), VC p42→p43 (yeniden sürüm).
+  vpux216 (p60→p61): V p25→p26 (surucu.metin: POST /pro/metin; /pro/is metin_duzen), VD p2→p3 ("Metni düzelt · Ücretsiz": satır içi
+  panel / alttan sayfa, önizleme, kaydet + Geri al), VA p50→p51 (kancalar: önizleme anı, "Düzenlendi" meta, kart yeniden kurulur), VC p43→p44.
+  vpux216 inceleme (p61→p62): VD p3→p4 (kayıt sürerken alanlar salt okunur, kart gönderilenle kurulur, eski Geri al toast'u kapanır, aynı yazı
+  yardımı), VA p51→p52 (geniş ekranda önizleme göz önüne gelir), VC p44→p45 (rengsiz kipte hatalı alan), V p26→p27 (içerik aynı). */
 (function (w, d) {
   'use strict';
-  var V = 'p25', VC = 'p43', VA = 'p50', VK = 'p8', VJ = 'p3', VD = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p27', VC = 'p45', VA = 'p52', VK = 'p8', VJ = 'p3', VD = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
