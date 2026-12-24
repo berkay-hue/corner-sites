@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { denetleOnar } from "./aivideo-sahne-kontrol.js";
+import { PRO_BICIM as VP28_BICIM } from "./aivideo-pro-sema.js";
 import {
   generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER,
 } from "./aivideo-pro-test-ortam.mjs";
@@ -768,4 +769,89 @@ test("vpux23 denetimKodlari: dizi değilse boş; yalnız küçük harf/rakam/alt
   assert.deepEqual(S.denetimKodlari(null), []);
   assert.deepEqual(S.denetimKodlari("baglanti"), []);
   assert.deepEqual(S.denetimKodlari(["a", "a", "B", "1x", "c_2", null, 3, "<b>", "d", "e", "f", "g", "h", "i", "j"]), ["a", "c_2", "d", "e", "f", "g", "h", "i"]);
+});
+
+// ---- vpux28 (G16/N2.1/N2.3): plan olayı ('is') koşu başına bir kez, kaldığı yerden sürmede /pro/is'ten; biçime göre sahne mesajları ----
+
+test("vpux28 N2.3: MESAJ_BICIM her biçimde 3 cümle, TR/EN eş, boş yok; mesajListe sahne + biçim → tablo, bilinmeyen biçim/biçimsiz/öteki aşama → genel liste", () => {
+  assert.deepEqual(Object.keys(S.MESAJ_BICIM.tr).sort(), [...VP28_BICIM].sort(), "her sunucu biçiminin tablosu var");
+  assert.deepEqual(Object.keys(S.MESAJ_BICIM.en).sort(), Object.keys(S.MESAJ_BICIM.tr).sort());
+  for (const b of VP28_BICIM) for (const dil of ["tr", "en"]) {
+    const l = S.MESAJ_BICIM[dil][b];
+    assert.equal(l.length, S.MESAJ.tr.sahne.length, `${dil}.${b}: genel sahne listesiyle aynı sayıda`);
+    l.forEach(x => assert.ok(typeof x === "string" && x.trim() && /[.]$/.test(x) && x.length <= 80, `${dil}.${b}: ${x}`));
+    assert.equal(new Set(l).size, l.length, "tekrar yok");
+  }
+  assert.ok(Object.isFrozen(S));
+  assert.deepEqual(S.mesajListe("sahne", "sohbet", false), S.MESAJ_BICIM.tr.sohbet);
+  assert.deepEqual(S.mesajListe("sahne", "sohbet", true), S.MESAJ_BICIM.en.sohbet);
+  assert.deepEqual(S.mesajListe("sahne", "yok_boyle", false), S.MESAJ.tr.sahne);
+  assert.deepEqual(S.mesajListe("sahne", null, true), S.MESAJ.en.sahne);
+  assert.deepEqual(S.mesajListe("sahne", "constructor", false), S.MESAJ.tr.sahne, "nesne öz anahtarı biçim sayılmaz");
+  assert.deepEqual(S.mesajListe("yonet", "sohbet", false), S.MESAJ.tr.yonet, "biçim yalnız sahne aşamasını etkiler");
+  assert.deepEqual(S.mesajListe("bitti", "sohbet", false), [], "mesajı olmayan aşama boş");
+});
+
+test("vpux28 G16/N2.3: yönetmen yanıtı → tek 'is' olayı (proje, devam:false, hazir:0); planın biçimi sahne mesajını seçer; /pro/is okuması ikinci olay üretmez", async () => {
+  const proje = { ...PROJE, bicim: "sohbet", baslik: "Kargom nerede?" };
+  for (const en of [false, true]) {
+    const { st, f } = sunucu({ ozel: (yol) => (yol === S.YOL.yonet ? ndj({ t: "son", durum: 200, is_id: IS, proje, denetim: { ok: true, hatalar: [] } }) : null) });
+    const k = kur({ f, en, simdi: () => 1 });
+    await k.s.baslat({ istem: "abc", bicim: "oto" });
+    const is = k.tip("is");
+    assert.equal(is.length, 1, "koşu başına bir kez");
+    assert.deepEqual([is[0].is_id, is[0].proje.baslik, is[0].devam, is[0].hazir], [IS, "Kargom nerede?", false, 0]);
+    const sira = k.olaylar.map(x => x[0] + (x[1] && x[1].adim ? ":" + x[1].adim : ""));
+    assert.ok(sira.indexOf("is") > sira.indexOf("adim:yonet") && sira.indexOf("is") < sira.indexOf("adim:sahne"), "plan yönetmenden sonra, sahnelerden önce");
+    const sm = k.tip("mesaj").filter(m => m.adim === "sahne");
+    assert.equal(sm[0].metin, S.MESAJ_BICIM[en ? "en" : "tr"].sohbet[0], "sahne mesajı biçime göre");
+    assert.ok(k.tip("mesaj").filter(m => m.adim === "yonet").every(m => S.MESAJ[en ? "en" : "tr"].yonet.includes(m.metin)), "öteki aşamalar genel");
+    assert.ok(st.istekler.filter(i => i.yol === S.YOL.is).length >= 2, "/pro/is birden çok okundu");
+  }
+  // biçimsiz (eski) proje → genel sahne mesajı; yeni koşu biçimi sıfırlar
+  const k2 = kur({ f: sunucu().f, simdi: () => 1 });
+  await k2.s.baslat({ istem: "abc" });
+  assert.equal(k2.tip("mesaj").find(m => m.adim === "sahne").metin, S.MESAJ.tr.sahne[0]);
+});
+
+test("vpux28 G16: kaldığı yerden sürmede 'is' olayı /pro/is'teki kayıtlı projeden (devam:true, hazir = biten sahne); sahne/tur dışında olay yok", async () => {
+  const depoIs = () => depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify({ is_id: IS, zaman: 0 }) });
+  // sahne aşamasında, 1 sahne bitmiş
+  const a = sunucu(); a.st.kodlar.kapak = "sahne(function (c, t, y) { });";
+  const k = kur({ f: a.f, depo: depoIs(), simdi: () => 1000 });
+  await k.s.devam();
+  const is = k.tip("is");
+  assert.equal(is.length, 1, "tek olay (sonraki /pro/is okumaları üretmez)");
+  assert.deepEqual([is[0].is_id, is[0].devam, is[0].hazir, is[0].proje.tohum], [IS, true, 1, 77]);
+  const sira = k.olaylar.map(x => x[0] + (x[1] && x[1].adim ? ":" + x[1].adim : ""));
+  assert.ok(sira.indexOf("adim:devam") < sira.indexOf("is") && sira.indexOf("is") < sira.indexOf("adim:sahne"), sira.join());
+  // tur aşamasında: hepsi bitmiş
+  const b = sunucu(); b.st.durum = "tur"; b.st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) b.st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const k2 = kur({ f: b.f, depo: depoIs(), simdi: () => 1000 });
+  await k2.s.devam();
+  assert.deepEqual(k2.tip("is").map(x => [x.devam, x.hazir]), [[true, 3]]);
+  // iş zaten bitmiş (sonuç yeniden gösterilir) → plan olayı yok
+  const c = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "bitti", tur_no: 2, tur_max: 3, proje: PROJE, sahneler: sahneler("sahne(function(){})"), deneme_hak: 0 }) : null) });
+  const k3 = kur({ f: c.f, depo: depoIs(), simdi: () => 1000 });
+  await k3.s.devam();
+  assert.equal(k3.tip("is").length, 0);
+  assert.equal(k3.tip("son").length, 1);
+});
+
+test("vpux28 Y4: denetimden geçmeyen yönetmen yanıtında 'is' olayı proje null (metin arayüze gitmez)", async () => {
+  const sv = dntSunucu();
+  const { s, tip } = kur({ f: sv.f });
+  await s.baslat({ istem: "Kahve mi çay mı", bicim: "ikili_sec" });
+  assert.deepEqual(tip("is").map(x => [x.is_id, x.proje, x.devam]), [[IS, null, false]]);
+  assert.equal(JSON.stringify(tip("is")).includes("ornek.com"), false);
+});
+
+test("vpux28 inceleme 6: biçim mesajları doğal dil — EN 'call to follow/comment' (follow call/comment call yok), TR 'okuma' jargonu yok", () => {
+  const en = Object.values(S.MESAJ_BICIM.en).flat().join(" "), tr = Object.values(S.MESAJ_BICIM.tr).flat().join(" ");
+  assert.ok(!/follow call|comment call|each reading/.test(en), en);
+  assert.ok(en.includes("the call to follow") && en.includes("the call to comment"));
+  assert.ok(!/okuma/i.test(tr), tr);
+  assert.equal(S.MESAJ_BICIM.tr.ilk_ne_gordun[1], "Her olası cevabın sahnesi hazırlanıyor.");
+  assert.equal(S.MESAJ_BICIM.en.ilk_ne_gordun[1], "Preparing a scene for each possible answer.");
 });

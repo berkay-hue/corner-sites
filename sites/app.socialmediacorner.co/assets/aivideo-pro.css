@@ -11,9 +11,8 @@
 .avp-istem textarea{width:100%;min-height:7rem;resize:vertical}
 .avp-istem .alan-hata:empty,.avp-istem .alan-hata[hidden]{display:none}
 .avp-bekle{display:grid;gap:var(--s2);min-width:0}
-.avp-tur{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}   /* AX5 Y3 (O7): büyük harf yok, yalnız tur > 0 */
 /* Aşama listesi (p7): Plan › Sahneler › Çizim › İnceleme; durum data-durum ile, etkin aşamada aria-current="step" */
-/* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (hidden) */
+/* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (vpux28: data-bos, yeri korunur) */
 .avp-asamalar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin:0;padding:0;list-style:none;color:var(--ink2);font:var(--t-13)}
 .avp-asama{display:inline-flex;align-items:center;gap:var(--s1);min-width:0}
 .avp-asama::before{content:"";flex:none;width:.625rem;height:.625rem;border:2px solid var(--edge);border-radius:var(--r-hap)}
@@ -23,7 +22,6 @@
 .avp-asama-ek{font-weight:var(--w-400);color:var(--ink2);font-variant-numeric:tabular-nums}
 .avp-asama-ek:empty{display:none}
 @keyframes avp-nabiz{50%{opacity:.35}}
-.avp-ilerleme[hidden]{display:none}
 .avp-mesaj{margin:0}
 /* Hata (ck-durum--hata) ve günlük sınır (ck-uyari--uyari) kutuları: kit bileşeni, panelde tam genişlik; dar ekranda düğmeler alta iner */
 .avp-durum-kutu{justify-self:stretch}
@@ -146,22 +144,11 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* Bekleme sonuç ekranının ızgarasını (.avp-sonuc-izgara) kullanır: geniş ekranda iskelet önizlemenin sütununda (solda), yazılar sağda; */
 /* ≤860 tek sütun, iskelet yazıların altında (390'da ilk ekranın alt yarısı boş kalmaz). İskelet önizlemeyle aynı ölçüde: 9:16, yükseklik */
 /* sonuç tuvalinin sınırı (≤860 min(60vh,32rem), geniş min(70vh,36rem)), köşe .av-tuval ile aynı; sonuç gelince önizleme aynı yerde açılır. */
-/* C05-4: kapatma uyarısı .avp-uyari (kit ck-uyari bilgi tonu, tam genişlik); eski gövde paragrafının .avp-not kuralı kalktı. */
+/* C05-4: kapatma uyarısı ayrı satır (vpux28 U3.3: kutu değil kit .ck-yardim satırı); eski gövde paragrafının .avp-not kuralı kalktı. */
 .avp-bekle-sag{display:grid;gap:var(--s2);min-width:0;align-content:start}
-.avp-bekle-isk{flex:none;align-self:center;justify-self:center;width:auto;max-width:100%;height:min(60vh,32rem);aspect-ratio:9/16;border-radius:var(--r-m)}
-@media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{grid-column:1;grid-row:1;height:min(70vh,36rem)}.avp-bekle-izgara>.avp-bekle-sag{grid-column:2;grid-row:1}}
-/* C05-3: geçen süre yalnız görsel (aria-hidden), rakamlar sabit genişlikte: saniye değişirken satır oynamaz */
-.avp-sure{margin:0;color:var(--ink2);font:var(--t-13);font-variant-numeric:tabular-nums}
-/* ---------- AX7 inceleme (p19): iskelet genişliği önizlemeyle eş, forced-colors levhası, parıltı sınırı ---------- */
-/* Önizleme tuvali kartın içindedir (.avp-sonuc iç boşluğu --s3 + 1 px çerçeve, iki yanda): dar ekranda (320) tuval kartın iç genişliğine */
-/* iner (262×466). İskelet de aynı sınırı alır, yükseklik genişlikten (9:16) gelir: 320'de 262×466, 390'da 285×506; geniş ekranda sütun */
-/* genişliği (min(70vh,36rem) × 9/16) ile 315×560. Geniş ekranda sonuç kartının başlık satırı ve iç boşluğu önizlemeyi aşağı/sağa alır; */
-/* başlık uzunluğa göre 1–2 satır olduğundan sabit pay verilmez (sonuç ayrı ekran, iskelet ölçüsü ve sütunu aynı). 4–8 dk süren beklemede */
-/* büyük alanda sürekli parıltı her karede yeniden boyar (mobilde pil): üç geçişten sonra durağan; canlılığı süre satırı verir. */
-.avp-bekle-isk{width:min(100% - 2*var(--s3) - 2px,calc(min(60vh,32rem) * 9 / 16));max-width:none;height:auto;animation-iteration-count:3}
-@media (min-width:861px){.avp-bekle-izgara>.avp-bekle-isk{width:min(100%,calc(min(70vh,36rem) * 9 / 16));height:auto}}
-/* forced-colors: kitin GrayText dolgusu küçük satırlar için; 9:16 levhada ekranı kaplamasın, çerçeveli boş alan kalsın */
-@media (forced-colors:active){.avp-bekle-isk{background:Canvas;border:1px solid GrayText}}
+/* C05-3: geçen süre yalnız görsel (aria-hidden), rakamlar sabit genişlikte: saniye değişirken satır oynamaz. vpux28 (U3.3): 14 px --ink */
+.avp-sure{margin:0;color:var(--ink);font:var(--t-14);font-variant-numeric:tabular-nums}
+/* AX7 inceleme (p19) 9:16 iskelet levhası vpux28'de kalktı: yerinde plan kartı (dosya sonundaki vpux28 bölümü) */
 /* ---------- AX9 (p20): indirme AI Video ile eş, paylaşım baştan görünür, puan kutusu tek görünüm (2. tur YOL AX9: D06-1, D01-5, D03-2) ---------- */
 /* D01-5: satır İndir · Paylaş veya planla · (hazırlanırken İptal) · Oynat. Sabit 9rem İndir (eski F7 kuralı) üç düğmeyi 390'da iki satıra */
 /* itiyordu: ≤860 (yapışkan çubuk) İndir kalan yeri doldurur, ikinciller doğal genişlikte, satır tek kalır; hazırlanırken Paylaş'ın yerini */
@@ -266,3 +253,46 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-sure-neden{margin-block-start:var(--s2)}
 .avp-sure-neden[hidden]{display:none}
 @media (forced-colors:active){.avp-secenek{border-color:CanvasText}.avp-secenek>input{forced-color-adjust:none;border-color:CanvasText;background:Canvas}.avp-secenek>input:checked{border-color:Highlight;background:Highlight;box-shadow:inset 0 0 0 3px Canvas}.avp-secenek:has(>input:checked){border-color:Highlight;box-shadow:inset 0 0 0 1px Highlight}.avp-secenek:has(>input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}
+/* ---------- vpux28 (p30): bekleme — plan kartı, dikey aşama listesi, ✓ işaretleri (G16/N2.1/U3.1/U3.2) ---------- */
+/* Plan kartı eski 9:16 iskeletin yerinde: geniş ekranda sol sütun (önizleme sütunu genişliği), dar ekranda yazıların altında tam genişlik. */
+/* Kutu yüksekliği sabit (yönetmen planı gelince iskelet aynı kutuda karta döner, CLS 0): iç boşluk + çerçeve, 2 satır başlık, 2 satır meta, */
+/* 6 sahne satırı + "+n sahne daha", 4 aralık ve "Planı değiştir" (--kontrol). Başlık en çok 2 satır, sahne satırı tek satır (…); satır */
+/* başında sıra numarası, hazırlanan sahnede ✓ (renk değil biçim; ekran okuyucuya "(tamamlandı)" metinle). Düğme kutunun dibinde sabit. */
+.avp-plan{display:flex;flex-direction:column;gap:var(--s2);box-sizing:border-box;width:100%;min-width:0;block-size:calc(2*var(--s3) + 2px + 2*var(--ck-lh-16) + 2*var(--ck-lh-13) + 7*var(--ck-lh-14) + 5*var(--s1) + 4*var(--s2) + var(--kontrol));padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
+.avp-plan--bekliyor{gap:var(--s3)}
+.avp-plan-isk{flex:none;animation-iteration-count:3}   /* 4–8 dk beklemede sürekli parıltı yok (AX7 inceleme kararı): üç geçiş */
+.avp-plan-ad{flex:none;display:-webkit-box;margin:0;min-width:0;overflow:hidden;overflow-wrap:anywhere;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* inceleme 3 (vpux28): meta iki satır — 1. biçim [(otomatik seçildi)] [beta], 2. "n sahne · süre"; sarılan satır ayraçla başlamaz (ayraç öğenin sonunda) */
+.avp-plan-meta{flex:none;display:flex;flex-direction:column;margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
+.avp-plan-bicim{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);min-width:0;color:var(--ink)}
+.avp-plan-say{display:flex;flex-wrap:wrap;gap:0 var(--s2);min-width:0}
+.avp-plan-say>:not(:last-child)::after{content:"·"/", ";margin-inline-start:var(--s2);color:var(--ink2)}
+.avp-plan-bicim>.avp-beta{margin-inline-start:0}
+.avp-plan-sahne{flex:0 1 auto;display:grid;align-content:start;gap:var(--s1);min-height:0;margin:0;padding:0;overflow:hidden;list-style:none;counter-reset:avp-sahne;font:var(--t-14);color:var(--ink)}
+/* inceleme 2 (vpux28): kutuya sığmayan satır yarım görünmez — arayüz tam satır gizler, "+n sahne daha" sayısına katar (200 % yazı, uzun meta) */
+.avp-plan-sahne>li[hidden],.avp-plan-daha[hidden]{display:none}
+.avp-plan-sahne>li{display:flex;align-items:baseline;gap:var(--s2);min-width:0;counter-increment:avp-sahne}
+.avp-plan-sahne>li::before{content:counter(avp-sahne);flex:none;min-width:var(--s4);color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums;text-align:end}
+.avp-plan-sahne>li[data-durum="bitti"]::before{content:"✓"/"";color:var(--ink);font-weight:var(--w-600)}
+.avp-plan-metin{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avp-plan-daha{flex:none;margin:0;padding-inline-start:calc(var(--s4) + var(--s2));color:var(--ink2);font:var(--t-13)}
+.avp-plan-degistir{flex:none;align-self:flex-start;margin-block-start:auto}
+@media (min-width:861px){.avp-bekle-izgara>.avp-plan{grid-column:1;grid-row:1}.avp-bekle-izgara>.avp-bekle-sag{grid-column:2;grid-row:1}}
+/* U3.2: geniş ekranda aşama listesi dikey (dar sağ sütunda "İnceleme" ikinci satıra düşmüyor; "Sahne 2 / 4", "Tur 2 / 3" satırın ekinde). */
+/* Bitmiş aşamanın noktası ✓ (her genişlikte; nokta kutusunun ölçüsünde, hiza kaymaz). */
+@media (min-width:861px){.avp-asamalar{flex-direction:column;flex-wrap:nowrap;gap:var(--s2)}}
+/* Dar ekranda 2 × 2 eşit sütun: "Sahne 2 / 4" eki geldiğinde yan satırlar sağa kaymaz (tek satırlı akışta Çizim/İnceleme kayıyordu, CLS 0,001). */
+/* inceleme 1: ad kelime içinden kırılmaz, ek tek parça; hücreye "Sahneler Sahne 10 / 12" sığmayan genişlikte (≤359 px; em: yazı büyütülünce eşik de büyür) tek sütun — satır uzamaz, alt kaymaz (ölçüm: 340 TR, 320 EN taşıyordu) */
+@media (max-width:860px){.avp-asamalar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:22.4375em){.avp-asamalar{grid-template-columns:minmax(0,1fr)}}
+.avp-asama-ad{overflow-wrap:normal}
+.avp-asama-ek{white-space:nowrap}
+.avp-asama[data-durum="bitti"]::before{content:"✓"/"";display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
+/* CLS 0: ilerleme çubuğu sahne aşamasında görünür olur; hidden (kitin :where([hidden]) kuralı) yerini kaldırdığından altındaki satırlar ve */
+/* dar ekranda plan kartı aşağı kayıyordu (ölçüm: plan kartından sonra 0,05). inceleme 10: çubuk hidden değil data-bos ile gizlenir — */
+/* visibility yerini kendi ölçüsünde korur (kit yüksekliğine bağlı sabit pay yok), ekran okuyucuda da yok. */
+.avp-ilerleme[data-bos]{visibility:hidden}
+/* inceleme turu ölçümü (1280 EN, Çizim/İnceleme): dar sağ sütunda uzun insan mesajı ikinci satıra inince altındaki süre/kapatma/İptal satırları */
+/* kayıyordu (2 × 0,0006). Geniş ekranda durum satırına iki satırlık yer ayrılır (sol sütundaki plan kartı zaten daha uzun: sayfa uzamaz). */
+@media (min-width:861px){.avp-bekle-sag>.avp-mesaj{min-block-size:calc(2*var(--ck-lh-13))}}
+@media (forced-colors:active){.avp-plan{border-color:CanvasText}.avp-plan--bekliyor>.avp-plan-isk{background:GrayText}.avp-asama[data-durum="bitti"]::before{background:transparent;color:CanvasText}.avp-plan-sahne>li[data-durum="bitti"]::before{color:CanvasText}}
