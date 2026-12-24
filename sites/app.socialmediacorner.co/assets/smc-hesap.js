@@ -7,6 +7,7 @@
 var d=document,root=d.documentElement,body=d.body;
 var EN={"AI Video projeleri":"AI Video projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
 "Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
+"Bekleyenler":"Waiting on you","Onay bekliyor":"Awaiting approval","Başarısız":"Failed","İlgini bekliyor":"Needs your attention","Cevap bekliyor":"Awaiting reply","Yayın kuyruğu":"Publishing queue","Chatbot":"Chatbot","1 yayın başarısız":"1 post failed to publish","{n} yayın başarısız":"{n} posts failed to publish","1 gönderi ilgini bekliyor":"1 post needs your attention","{n} gönderi ilgini bekliyor":"{n} posts need your attention","Yayın kuyruğuna git":"Open publishing queue","Bekleyen işler alınamadı.":"Couldn’t load what’s waiting on you.","Yayın kuyruğu durumu alınamadı.":"Couldn’t load the publishing queue status.","Chatbot durumu alınamadı.":"Couldn’t load the chatbot status.","{n} taslak bugün silinecek":"{n} drafts expire today",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
 "Bağlantılar ya da Panel sayfasında bu hesabın bağlantısını kaldır.":"Remove this account’s connection on the Connections or Panel page.",
@@ -1032,7 +1033,7 @@ function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
    yakında, 403 origin kapalı, sınır kodu (limit/trial_ended/plan_required) bugünkü kilit kartı. Taslak 5xx/ağ hatası ve öteki kartların
    hatası kart içi kısmi uyarıdır (gbKartHata). Ekran okuyucu duyurusu tek: kartlar bitince #gb-durum (gizli role=status) yalnız
    alınamayanları söyler; hepsi geldiyse boşalır. */
-var GB_KART={taslak:'#gb-taslak',bag:'#gb-bag',radar:'#gb-radar'},GB_DURUM={},GB_KB=false;
+var GB_KART={bekle:'#gb-bekle',taslak:'#gb-taslak',bag:'#gb-bag',radar:'#gb-radar'},GB_DURUM={},GB_KB=false;
 /* gbux1 inceleme: iskelet son görülen satır sayısıyla boyanır — kart çizilince sayı localStorage smc-gb-n'ye ("taslak,bağlantı", yalnız iki
    sayı) yazılır; bir sonraki açılışta gb-iskelet.js (eşzamanlı, ızgaradan önce) kökte data-gb-t/data-gb-b yazar, smc-hesap.css fazla satırları
    gizler. İlk ziyarette taslak 2, bağlantı 3 satır; taslak ve bağlantı gövdesi en az 2 satır boyunda (0/1 taslak ve kart içi uyarı sığar).
@@ -1046,10 +1047,12 @@ var GB_N='smc-gb-n';
    sahip değişince eski alanlar silinir (sahipsiz eski değer gbux2'den kalmadır, korunur). Sondaki boş alanlar yazılmaz ("2,2", "2,2,,0", "2,2,,,ae").
    gbux5: yedinci alan Başlarken listesinin ipucu ("1" son açılışta görünüyordu, "0" görünmüyordu; gb-iskelet.js → html[data-gb-basla]).
    Sahip değişince Başlarken bayrağı (smc-gb-basla, yalnız "1") da silinir: paylaşılan cihazda önceki hesabın "Gizle"si sonrakine geçmez
-   (smc-gb-n çıkışta silinmez, sahip etiketi smc-yerel-sahip silinir; ayrımı bu alan yapar). */
+   (smc-gb-n çıkışta silinmez, sahip etiketi smc-yerel-sahip silinir; ayrımı bu alan yapar).
+   gbux8: sekizinci alan Bekleyenler kartının son görülen satır sayısı (1–3; kart yoksa boş). gb-iskelet.js yalnız aynı sahipte kökte
+   data-gb-k yazar; smc-hesap.css kartı o kadar iskelet satırıyla ilk boyamada açar (dolu kart geç gelince alttaki kartları itmesin). */
 function gbSahip(x){return String(x==null?'':x).replace(/[^\w-]/g,'').slice(0,64)}
 function gbNYaz(i,n){if(ORNEK)return;var s=depo('l'),v=[],sh=gbSahip(SAHIP_ID);try{v=String((s&&s.getItem(GB_N))||'').split(',')}catch(e){}
-  v=[v[0]||'',v[1]||'',v[2]||'',v[3]||'',v[4]||'',v[5]||'',v[6]||''];if(sh){if(v[5]&&v[5]!==sh){v=['','','','','','',''];try{if(s)s.removeItem('smc-gb-basla')}catch(e){}}v[5]=sh}v[i]=String(n);
+  v=[v[0]||'',v[1]||'',v[2]||'',v[3]||'',v[4]||'',v[5]||'',v[6]||'',v[7]||''];if(sh){if(v[5]&&v[5]!==sh){v=['','','','','','','',''];try{if(s)s.removeItem('smc-gb-basla')}catch(e){}}v[5]=sh}v[i]=String(n);
   while(v.length>2&&!v[v.length-1])v.length--;
   try{if(s)s.setItem(GB_N,v.join(','))}catch(e){}}
 /* deneme sürüyorsa bitiş anı (ms), değilse boş — 4. alan */
@@ -1071,13 +1074,16 @@ function gbBitti(ad,cumle,b){GB_DURUM[ad]=cumle||'ok';gbHazir();
    ck-durum__kod (hataKodu; 2xx'te kod satırı yok) ve yalnız o kartın isteğini yineleyen btn-cizgi "Yeniden dene" */
 var GB_UYARI_IKON=[['path',{d:'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'}]];
 function gbKartHata(ad,cumle,j,yinele,b){var k=$(GB_KART[ad]);if(!k)return;kartBitir(k);gbBosIsaret(k.closest('.gb-kart'),false);
+  k.appendChild(gbUyari(cumle,j,yinele));gbBitti(ad,cumle,b)}
+/* gbux8: uyarı öğesi ayrı — Bekleyenler kartı gelen satırların altına ekler (kısmi hata: bir kaynak geldi, öteki gelmedi) */
+function gbUyari(cumle,j,yinele){
   var u=el('div','ck-uyari ck-uyari--uyari gb-uyari',null,{role:'status'}),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_UYARI_IKON);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',t(cumle)));
   if(j._s===0)g.appendChild(el('p','ck-uyari__metin',t('Bağlantını kontrol edip yeniden dene.')));
   if(!(j._s>=200&&j._s<300))g.appendChild(el('p','ck-durum__kod',gbKod(j)));
   var ey=el('div','ck-uyari__eylem'),yb=el('button','btn btn-cizgi',t('Yeniden dene'),{type:'button'});
   yb.addEventListener('click',function(e){if(bosMu(yb))return;GB_KB=e.detail===0;yinele(yb,mesgul(yb,'Deneniyor…'))});
-  ey.appendChild(yb);g.appendChild(ey);u.appendChild(ik);u.appendChild(g);k.appendChild(u);gbBitti(ad,cumle,b)}
+  ey.appendChild(yb);g.appendChild(ey);u.appendChild(ik);u.appendChild(g);return u}
 /* gbux4 (24.12): "Oluştur" ızgarası (#olustur, statik HTML: ray sırası ve adları). Bayrak/kilit dürüstlüğü: hak-cip.js avLink/edLink yalnız
    .st-rail'e baktığı için kutular burada güncellenir. AI Video: true açık / false kapalı / null bilinmiyor; Editör: '1' açık / 'k' kilitli /
    false kapalı / null. İlk durum sessionStorage'dan (smc-aivideo '1'; smc-editor '1'/'k'; hak-cip.js ile aynı kural), yoksa kökteki "0"
@@ -1121,8 +1127,8 @@ function gbOlustur(gizli,r){var s=$('#olustur'),k=document.documentElement;if(!s
   s.hidden=!!gizli&&(s.hidden||k.getAttribute('data-gb-olustur')==='0');k.removeAttribute('data-gb-olustur');gbNYaz(3,gizli?'0':gbDenemeSon(r))}
 function genelYukle(){
   GB_DURUM={};GB_BS={b0:!!$('#gb-basla')&&gbBaslaBayrak()};gbBaslaKur();gbAdimBasla();
-  if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');gbTaslakCiz();gbBagCiz();gbBitti('taslak');gbBitti('bag');gbAdimVeri('t',1);gbAdimVeri('b',1);radarKart();gbSesYukle();return}
-  ekran('ana');gbTaslakYukle();gbBagYukle();radarKart();gbSesYukle();
+  if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');gbTaslakCiz();gbBagCiz();gbBitti('taslak');gbBitti('bag');gbAdimVeri('t',1);gbAdimVeri('b',1);radarKart();gbSesYukle();gbBekleYukle();return}
+  ekran('ana');gbTaslakYukle();gbBagYukle();radarKart();gbSesYukle();gbBekleYukle();
 }
 function gbTaslakYukle(b,bitir){
   taslakGetir(false).then(function(j){if(bitir)bitir();var o=b?1:0;
@@ -1177,6 +1183,63 @@ function gbBagCiz(){
     else if(b.s==='yenile')sag.appendChild(el('a','bag',t('Yeniden yetkilendir'),{href:hd,'aria-label':BAGAD[p]+': '+t('Yeniden yetkilendir')}));
     li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu);gbBosIsaret(bk.closest('.gb-kart'),!gbBagVar());
 }
+/* gbux8 (24.12): "Bekleyenler" kartı (Ç1: KPI satırı yerine; YOL gbux8). Yalnız eylem bekleyen sayılar, iki uçtan, açılışın ilk dalgasında
+   (öteki kartlarla aynı anda başlar; kart iki yanıtı bekleyip tek kez çizilir, iç kayma olmaz):
+   - GET /publish/jobs?ozet=1 (gbux3; kuyruk listesiyle aynı aralık, son 100 iş): en çok iki satır — "Onay bekliyor" ve başarısız satırı.
+     YOL gbux8: kontrol durumu başarısız satırına eklenir (kart en çok 3 satır; iskelet ipucu 1–3). Kontrol et yayınlanmış olabilir, o yüzden
+     içinde kontrol varsa satır "Başarısız" demez: Yayın kuyruğunun üstündeki notun dili ("İlgini bekliyor"); yalnız başarısızsa "Başarısız".
+     plan_required doluysa (Basic/deneme: Yayın kuyruğu Pro'da, Y1) kuyruk satırı hiç çizilmez: kilitli araç boş ya da dolu gibi gösterilmez.
+   - GET /gen/bot/konusmalar?ozet=yalniz (chatbot.js'in sekme rozetiyle aynı uç): "Cevap bekliyor". Bot yoksa (botlar boş) satır yok.
+   Sıfır olan satır çizilmez; hepsi sıfırsa kart hiç yok ("Bekleyen işin yok." satırı alınmadı: veri yoksa kart yok). 404/not_ready sessizdir.
+   Başka hata kart içi uyarıdır (gbux1 sözleşmesi; gelen satırların altında, Yeniden dene iki ucu yineler). Satırın tamamı ilgili sayfaya
+   gider; sayı sağda (tabular-nums), erişilebilir adda da var. Hak sayısı bu karta konmaz (VR-E8-2). Başarısız/kontrol sayısı Sıradaki adım
+   şeridine 2. sıra olarak geçer (GB_ADIM.y). Berkay kararı (24.12): başarısız iş bu fazda iptal edilemez/gizlenemez; metin "çözünce
+   kaybolur" gibi bir vaat vermez, yalnız kuyruğa götürür. */
+var GB_BEK_IKON={kuyruk:[['rect',{x:'3',y:'5',width:'18',height:'16',rx:'2'}],['path',{d:'M3 10h18M8 3v4M16 3v4'}]],bot:[['path',{d:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'}]]};
+function gbBekleOrnek(){return [{_s:200,ok:true,plan_required:null,ozet:{onay_bekliyor:2,basarisiz:0,kontrol:0,planlandi:1}},
+  {_s:200,ok:true,konusmalar:[],devam:null,ozet:{bekleyen:1,okunmamis:1,botlar:[{bot_id:1,ad:'Örnek bot',bekleyen:1,okunmamis:1}]}}]}
+function gbSay(x){return typeof x==='number'&&isFinite(x)&&x>0?Math.floor(x):0}
+/* kuyruk yanıtından Sıradaki adım verisi (başarısız f, kontrol c); kilitli plan ya da ozet yoksa null */
+function gbBekleY(jk){var oz=jk._s===200&&!jk.plan_required&&jk.ozet&&typeof jk.ozet==='object'?jk.ozet:null;
+  return oz?{f:gbSay(oz.basarisiz),c:gbSay(oz.kontrol)}:null}
+/* gbux8 inceleme B4: Sıradaki adım şeridi kuyruk yanıtı gelir gelmez beslenir (Chatbot ucu yavaşsa 3 sn'lik son sınırdan sonra şerit başarısız
+   yayını bilmeden çizilip ikinci kez değişmesin); kart yine iki yanıtı bekleyip tek kez çizilir */
+function gbBekleYukle(b,bitir){if(!$('#gb-bekle')){gbBitti('bekle');gbAdimVeri('k',1);return}
+  var p;if(ORNEK)p=Promise.resolve(gbBekleOrnek());
+  else{var pk=istek('/publish/jobs?ozet=1','GET');
+    pk.then(function(jk){if(jk._s===401||!$('#gb-bekle'))return;GB_ADIM.y=gbBekleY(jk);gbAdimVeri('k',1)});
+    p=Promise.all([pk,istek('/gen/bot/konusmalar?ozet=yalniz','GET')])}
+  p.then(function(r){if(bitir)bitir();gbBekleCiz(r[0],r[1],b)})}
+/* gbux8 inceleme B1: kart kalkınca odak görünen ilk başlığa (Başlarken kipinde boş kartlar ve ızgara display:none olabilir) */
+function gbGorunurBaslik(){var l=['#gb-h-taslak','#gb-h-bag','#gb-radar-b','#h-genel'];
+  for(var i=0;i<l.length;i++){var h=$(l[i]);if(h&&h.getClientRects().length)return h}return $('#h-genel')}
+function gbBekleCiz(jk,jb,b){var k=$('#gb-bekle');if(!k)return;var gk=k.closest('.gb-kart')||k,sx=ORNEK&&MOCKHOST?'#ornek':'',satir=[],hk0=null,hb0=null,y=null;
+  if(jk._s===401||jb._s===401){oturumBitti();return}
+  var kilit=jk._s===200&&!!jk.plan_required;y=gbBekleY(jk);
+  if(y){var hk=yol('kuyruk')+sx;
+    [['Onay bekliyor',gbSay(jk.ozet.onay_bekliyor)],[y.c?'İlgini bekliyor':'Başarısız',y.f+y.c]].forEach(function(x){if(x[1])satir.push({ad:x[0],m:'Yayın kuyruğu',n:x[1],href:hk,ik:'kuyruk'})})}
+  /* gbux8 inceleme B3: ozet'siz 200 (gbux3 öncesi worker ya da beklenmeyen gövde) Chatbot kolu gibi sessiz; 404/not_ready sessiz */
+  else if(!kilit&&jk._s!==200&&!bolumYok(jk))hk0=jk;
+  var bo=jb._s===200&&jb.ozet&&typeof jb.ozet==='object'?jb.ozet:null;
+  if(bo){var nb=Array.isArray(bo.botlar)&&bo.botlar.length?gbSay(bo.bekleyen):0;if(nb)satir.push({ad:'Cevap bekliyor',m:'Chatbot',n:nb,href:yol('chatbot')+sx,ik:'bot'})}
+  /* ozet'siz 200 (0034 öncesi göç) sessiz; 404/not_ready sessiz */
+  else if(jb._s!==200&&!bolumYok(jb))hb0=jb;
+  /* uyarı cümlesi hangi kaynağın gelmediğini söyler: gelen satırlar yanında "hiçbiri alınamadı" sanılmasın */
+  var hata=hk0||hb0,hc=hk0&&hb0?'Bekleyen işler alınamadı.':hk0?'Yayın kuyruğu durumu alınamadı.':'Chatbot durumu alınamadı.';
+  GB_ADIM.y=y;kartBitir(k);gk.removeAttribute('data-gb-ilk');
+  /* gbux8 inceleme B2: yalnız uyarıyla çizilen kart da ipucu bırakır (1 iskelet satırı; hata sürerse sonraki açılışta alttakiler daha az itilir) */
+  gbNYaz(7,satir.length||(hata?1:''));
+  gk.hidden=!satir.length&&!hata;
+  if(satir.length){var ul=el('ul','rows gb-rows');satir.forEach(function(x,i){var li=el('li','rw'),gv=el('div','rw-b'),mid='gb-bm-'+i,ik=ikonYap(GB_BEK_IKON[x.ik]);
+      ik.setAttribute('class','ikon rw-i');li.appendChild(ik);
+      var a=el('a','rw-t gb-konu',t(x.ad),{href:x.href,'aria-describedby':mid});a.appendChild(el('span','ck-gizli',': '+x.n));
+      gv.appendChild(a);gv.appendChild(el('span','rw-m',t(x.m),{id:mid}));li.appendChild(gv);li.appendChild(el('span','rw-x gb-say',String(x.n),{'aria-hidden':'true'}));ul.appendChild(li)});
+    k.appendChild(ul)}
+  if(hata)k.appendChild(gbUyari(hc,hata,gbBekleYukle));
+  gbAdimVeri('k',1);
+  /* Yeniden dene sonrası kart kalktıysa (hepsi sıfır) odak sonraki kartın başlığına geçer (BODY'ye düşmez) */
+  if(gk.hidden){if(b){var h=gbGorunurBaslik();if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:GB_KB})}}gbBitti('bekle');return}
+  gbBitti('bekle',hata?hc:null,b)}
 /* gbux2 (24.12): Sıradaki adım şeridi — başlığın altında tek ck-uyari--uyari, içinde sayfanın tek birincili (data-birincil). Öncelik yalnız
    eldeki veriyle (YOL §2.2): 1) hak yok (#hak[data-hak="0"]; başlık haptaki metnin aynısı, eylem var olan "Planları gör"), 2) bağlantı yetkisi
    (yenile/taken; başlık "{Platform}: " + rozet metni, eylem "Yeniden yetkilendir" → Bağlı hesaplar), 3) bugün silinecek taslak (kalanGun; eylem
@@ -1185,10 +1248,10 @@ function gbBagCiz(){
    beklenir, geç gelirse şerit yeniden hesaplanır. Aynı şerit yeniden yazılmaz (#gb-adim role=status: açılışta tek duyuru). Hak metni yazılmaz:
    hap sayı taşıyorsa ("Bu ay 0/8 kaldı") hapın sayısız var olan metni ("Bu ay doldu" / "Deneme hakkı doldu") kullanılır (hak sayfada iki kez yazılmaz). */
 var GB_ADIM={},GB_ADIM_K='';
-var GB_ADIM_IKON={hak:GB_UYARI_IKON,yetki:[['path',{d:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'}],['path',{d:'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'}]],
+var GB_ADIM_IKON={hak:GB_UYARI_IKON,yayin:[['rect',{x:'3',y:'5',width:'18',height:'16',rx:'2'}],['path',{d:'M3 10h18M8 3v4M16 3v4'}]],yetki:[['path',{d:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'}],['path',{d:'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'}]],
   sil:[['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M12 7v5l3 2'}]]};
 /* gbux2 inceleme: hak yanıtı hiç gelmezse 3 sn sonra hak kesin sayılır (g.son) — bayat ipucunun ayırdığı yer ancak o zaman kalkar */
-function gbAdimBasla(){GB_ADIM={t:0,b:0,h:0,z:0,son:0,r:null};var g=GB_ADIM;
+function gbAdimBasla(){GB_ADIM={t:0,b:0,h:0,z:0,k:0,son:0,r:null,y:null};var g=GB_ADIM;
   kotaAl(function(r){if(GB_ADIM!==g)return;g.h=1;g.r=r;gbAdim()});
   zaman(function(){if(GB_ADIM!==g)return;g.z=1;gbAdim()},ORNEK?0:800);
   zaman(function(){if(GB_ADIM!==g)return;g.son=1;gbAdim()},ORNEK?0:3000)}
@@ -1206,14 +1269,23 @@ function gbHakBaslik(r){var p=$('#hak'),y=$('#hak-yazi');if(!p||!y||p.getAttribu
   return /\d/.test(b)?(t(r.plan==='demo'?'Deneme hakkı doldu':'Bu ay doldu')+te).trim():s}
 function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#ornek':'';
   if(h)return {tur:'hak',baslik:h,eylem:t('Planları gör'),href:dil==='en'?'/en/pricing':'/fiyatlar'};
+  /* gbux8 (YOL §2.2 sıra 2): başarısız yayın — Bekleyenler kartındaki kuyruk sayısı (plan_required iken y yok). Kontrol et de kuyrukta ilgi
+     bekler: o varsa Yayın kuyruğundaki notun cümlesi ("{n} gönderi ilgini bekliyor"), yoksa "{n} yayın başarısız". Eylem yalnız kuyruğa götürür. */
+  var y=g.y,yn=y?y.f+y.c:0;
+  if(yn>0)return {tur:'yayin',baslik:y.c?(yn===1?t('1 gönderi ilgini bekliyor'):t('{n} gönderi ilgini bekliyor',{n:yn})):(yn===1?t('1 yayın başarısız'):t('{n} yayın başarısız',{n:yn})),
+    eylem:t('Yayın kuyruğuna git'),href:yol('kuyruk')+sx};
   /* gbux2 inceleme: yalnız yenile — taken yalnız Bağlı hesaplar'daki OAuth dönüşünde yerelde oluşur, buraya gelmez; gelse de fiili "Yeniden yetkilendir" değil */
   if(g.b===1){var yp=bagP.filter(function(p){return (bag[p]||{}).s==='yenile'});
     if(yp.length)return {tur:'yetki',baslik:yp.map(function(p){return BAGAD[p]}).join(', ')+': '+t(ROZET.yenile[1]),eylem:t('Yeniden yetkilendir'),href:yol('baglantilar')+sx}}
-  if(g.t===1&&!ORNEK){var bs=t('Bugün silinecek'),x=null;liste.forEach(function(y){if(kalanGun(y.tarih)===bs)x=y});
+  /* gbux8 (gbux7 inceleme B4): birden çok taslak bugün siliniyorsa şerit tek birini seçmez ("{n} taslak bugün silinecek" → İçerik geçmişi;
+     şeritteki taslak görünen 5 satırda olmayabiliyordu). Tek taslaksa adıyla ve Stüdyo’da aç. */
+  if(g.t===1&&!ORNEK){var bs=t('Bugün silinecek'),xs=liste.filter(function(z){return kalanGun(z.tarih)===bs}),x=xs.length===1?xs[0]:null;
+    if(xs.length>1)return {tur:'sil',baslik:t('{n} taslak bugün silinecek',{n:xs.length}),eylem:t('İçerik geçmişi'),href:yol('gecmis')};
     if(x){var hr=studyoHref(x),konu=x.konu||t('Başlıksız taslak');
       return {tur:'sil',baslik:bs,metin:konu,eylem:hr?t('Stüdyo’da aç'):t('İçerik geçmişi'),aria:hr?t('Stüdyo’da aç: {k}',{k:konu}):'',href:hr||yol('gecmis')}}}
   return null}
-function gbAdim(){var g=GB_ADIM;gbBasla();if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-adim'))return;gbAdimCiz(gbAdimSec())}
+/* gbux8: Bekleyenler yanıtı da beklenir (k; 2. sıra başarısız yayın) — en geç 3 sn (son), şerit iki kez değişmesin */
+function gbAdim(){var g=GB_ADIM;gbBasla();if(!g.t||!g.b||!(g.h||g.z)||!(g.k||g.son)||!$('#gb-adim'))return;gbAdimCiz(gbAdimSec())}
 /* gbux2 inceleme: ipucu türü yazılır ("1" tek satır, "2" konu satırlı) — ayrılan yer şerit boyunda. İpucu varken (gb-iskelet.js düğmeyi ilk
    boyamada .btn-cizgi yapar) ve hak henüz kesin değilken şerit yoksa beklenir: düğme amber↔çizgi yanıp sönmez, ayrılan yer durur. Hak kesinleşip
    koşul yoksa kökteki data-gb-adim kalkar (bayat ipucu kalıcı boşluk bırakmaz). Yeniden çizimde odak şeritteyse yeni birincile geçer. */

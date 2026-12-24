@@ -30,8 +30,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f34">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">
-<script src="/assets/smc-hesap.js?v=f51" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">
+<script src="/assets/smc-hesap.js?v=f53" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -70,7 +70,7 @@
         <h1 id="h-genel" tabindex="-1">Overview</h1>
         <p class="giris-p"><span class="gb-giris-dolu">Your drafts, accounts and competitors at a glance.</span><span class="gb-giris-bos">Let’s get your first content ready in a few steps.</span></p>
         <a class="btn btn-ana gb-yeni" data-birincil href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Create new content</span></a>
-        <script src="/assets/gb-iskelet.js?v=f7"></script>
+        <script src="/assets/gb-iskelet.js?v=f9"></script>
         <div class="gb-adim" id="gb-adim" role="status"></div>
       </div>
       <p class="ck-gizli" id="gb-durum" role="status">Loading…</p>
@@ -99,7 +99,11 @@
         <div class="gb-diger"><span class="gb-diger-ad">More tools:</span><a class="bag" href="/en/instagram-caption-generator">Instagram caption</a><a class="bag" href="/en/reels-hook-generator">Reels hook</a><a class="bag" href="/en/seo-analysis">SEO analysis</a></div>
       </section>
       <div class="ck-izgara ck-izgara--2 gb-izgara">
-        <section class="ck-kart gb-kart" aria-labelledby="gb-h-taslak">
+        <section class="ck-kart gb-kart gb-bekle" aria-labelledby="gb-h-bekle" data-gb-ilk>
+          <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-bekle">Waiting on you</h2></div>
+          <div class="ck-kart__govde" id="gb-bekle" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
+        </section>
+        <section class="ck-kart gb-kart gb-taslak-k" aria-labelledby="gb-h-taslak">
           <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-taslak">Latest drafts</h2><a class="btn btn-metin btn-kucuk gb-git" href="/en/hesap/history">View all</a></div>
           <div class="ck-kart__govde" id="gb-taslak" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
         </section>

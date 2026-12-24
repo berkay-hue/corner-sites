@@ -25,7 +25,7 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
   test(`gbux2 HTML ${dil}: boş #gb-adim kabı (role=status) iskelet betiğinden sonra, ızgaradan önce; başlıkta tek birincil; güncel ?v`, () => {
     const h = oku(p);
     /* gbux6: kap ve betik başlık bloğunun (.ekran-bas) içinde, başlık düğmesinden sonra — betik .gb-yeni'yi ve kabı ilk boyamadan önce görür */
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n'),
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>\n        <div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n'),
       "ayrılan yer ilk boyamada hazır olsun diye kap eşzamanlı ipucu betiğinden sonra");
     assert.ok(h.indexOf('class="btn btn-ana gb-yeni"') < h.indexOf('gb-iskelet.js') && h.indexOf('id="gb-adim"') < h.indexOf('id="gb-basla"'));
     /* gbux4: Oluştur ızgarası şeritle kartlar arasında (smc-genel-gbux4) */
@@ -33,8 +33,8 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f51" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }
@@ -78,7 +78,7 @@ test("gbux2 gb-iskelet.js: smc-gb-n üçüncü alanı '1' / '2' ise kökte data-
 /* ---------- 2) smc-hesap.js: gerçek fonksiyonlar vm'de ---------- */
 const EN = { "Planları gör": "See plans", "Bu ay doldu": "Used up this month", "Deneme hakkı doldu": "Trial allowance used", "Yeniden yetkilendir": "Re-authorise",
   "Yetki yenilenmeli": "Needs re-authorisation", "Bağlanamadı": "Couldn’t connect", "Bugün silinecek": "Deleted today", "Stüdyo’da aç": "Open in Studio",
-  "Stüdyo’da aç: {k}": "Open in Studio: {k}", "İçerik geçmişi": "Content history", "Bağla": "Connect", "{p} bağla": "Connect {p}", "Bağlı": "Connected", "Başlıksız taslak": "Untitled draft" };
+  "Stüdyo’da aç: {k}": "Open in Studio: {k}", "İçerik geçmişi": "Content history", "Bağla": "Connect", "{p} bağla": "Connect {p}", "Bağlı": "Connected", "Başlıksız taslak": "Untitled draft", "{n} taslak bugün silinecek": "{n} drafts expire today" };
 
 function sahteDom() {
   const D = {};
@@ -243,7 +243,8 @@ test("gbux2 bugün silinecek: başlık 'Bugün silinecek', metin konu, eylem tas
   assert.equal(S.$("#gb-adim .ck-uyari__metin").getAttribute("title"), "Ürün videosu", "tek satırda kısalan konu title'da");
   const L = kur({ dil: "en", yanit: { ...OK, drafts: () => ({ _s: 200, drafts: [T2, T3] }) }, silinecek: ["b", "c"] }); tek(L); await L.coz(); L.sure();
   s = L.serit();
-  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["Deleted today", "Untitled draft", "Content history", "/gecmis", null], "liste yeniden eskiye: son eşleşen ilk silinecek");
+  /* gbux8 (gbux7 inceleme B4): iki taslak bugün siliniyorsa şerit birini seçmez — sayılı başlık, İçerik geçmişi */
+  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["2 drafts expire today", undefined, "Content history", "/gecmis", null], "birden çok: sayılı başlık, Geçmiş");
 });
 
 test("gbux2 hiçbir koşul yok: şerit çizilmez, kap boş, Yeni içerik oluştur birincil kalır, ipucu yazılmaz", async () => {

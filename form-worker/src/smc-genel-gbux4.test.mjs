@@ -66,9 +66,9 @@ for (const [dil, S] of Object.entries(SAYFA)) {
     assert.deepEqual(S.ek, R.diger.map((r) => [r[0], r[1]]), "Diğer araçlar raydakiyle aynı");
     /* tek amber başlıkta (ya da şeritte): ızgarada birincil/dolgu yok; satır içi stil yok; Viral Pro ayrı kutu değil, Kütüphane yok */
     assert.doesNotMatch(z, /data-birincil|btn-ana|btn|style=|role=|viral|kutuphane|library/i);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f51" defer></script>'));
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f53" defer></script>'));
   });
 }
 

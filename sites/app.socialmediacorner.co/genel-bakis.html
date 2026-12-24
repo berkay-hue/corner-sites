@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f34">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f32">
-<script src="/assets/smc-hesap.js?v=f51" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f34">
+<script src="/assets/smc-hesap.js?v=f53" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -71,7 +71,7 @@
         <h1 id="h-genel" tabindex="-1">Genel bakış</h1>
         <p class="giris-p"><span class="gb-giris-dolu">Taslakların, hesapların ve rakiplerin tek bakışta.</span><span class="gb-giris-bos">Birkaç adımda ilk içeriğini hazırlayalım.</span></p>
         <a class="btn btn-ana gb-yeni" data-birincil href="/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni içerik oluştur</span></a>
-        <script src="/assets/gb-iskelet.js?v=f7"></script>
+        <script src="/assets/gb-iskelet.js?v=f9"></script>
         <div class="gb-adim" id="gb-adim" role="status"></div>
       </div>
       <p class="ck-gizli" id="gb-durum" role="status">Yükleniyor…</p>
@@ -100,7 +100,11 @@
         <div class="gb-diger"><span class="gb-diger-ad">Diğer araçlar:</span><a class="bag" href="/instagram-aciklama-uretici">Instagram açıklaması</a><a class="bag" href="/reels-kanca-uretici">Reels kancası</a><a class="bag" href="/seo-analizi">SEO analizi</a></div>
       </section>
       <div class="ck-izgara ck-izgara--2 gb-izgara">
-        <section class="ck-kart gb-kart" aria-labelledby="gb-h-taslak">
+        <section class="ck-kart gb-kart gb-bekle" aria-labelledby="gb-h-bekle" data-gb-ilk>
+          <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-bekle">Bekleyenler</h2></div>
+          <div class="ck-kart__govde" id="gb-bekle" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
+        </section>
+        <section class="ck-kart gb-kart gb-taslak-k" aria-labelledby="gb-h-taslak">
           <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-taslak">Son taslaklar</h2><a class="btn btn-metin btn-kucuk gb-git" href="/hesap/gecmis">Tümünü gör</a></div>
           <div class="ck-kart__govde" id="gb-taslak" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
         </section>
