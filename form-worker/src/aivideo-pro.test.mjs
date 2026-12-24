@@ -272,7 +272,7 @@ test("yönetici: akışlı yönetmen → 200 proje + denetim, tohum sunucunun, i
   assert.equal(r.status, 200);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.sema, "pro1");
-  assert.equal(r.body.istem_surum, "avp3");
+  assert.equal(r.body.istem_surum, "avp4");
   assert.equal(r.body.proje.baslik, "1–4 arası bir kutu seç");
   assert.notEqual(r.body.proje.tohum, 999);          // model tohumu ezilir
   assert.ok(Number.isInteger(r.body.proje.tohum) && r.body.proje.tohum >= 0);
@@ -1165,4 +1165,69 @@ test("vpux219 /pro/is + tekrar + revize: denetim taslağında yasak_kelime kodu 
   const is2 = await call(db, { is_id: k }, { path: "/gen/aivideo/pro/is" });
   assert.equal(is2.status, 200);
   assert.deepEqual(is2.body.denetim_kodlari, []);
+});
+
+// ---- vpux32a: brif (istemi geliştir) — aynı yönetmen çağrısında, ek LLM çağrısı yok ----
+const BRIF = { kitle: "Gün içi işlem yapan bireysel trader'lar", sorun: "Açılışta plansız ve duygusal işleme girmek", aci: "Piyasa açılmadan önceki 30 dakikanın alışkanlıkları", vaat: "Ertesi işlem gününe uygulanabilir 4 alışkanlık" };
+const brifliKonu = (brif = BRIF) => { const { sema, ...g } = konuProje(); return { sema, brif: { ...brif }, ...g }; };
+
+test("vpux32a uç: kısa istemde tek çağrı — şema brif'i sema'dan hemen sonra ister, kullanıcı mesajında 'İstem kısa', brifli konu geçer, kayıtlı proje ve yanıt brif'i taşır", async () => {
+  const db = freshDb();
+  const s = sahteFetch(akis(brifliKonu()));
+  const r = await call(db, { ...GOVDE, istem: "Day trader bir günde nasıl işlemler almalıdır?" }, { f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 1, "ek LLM çağrısı yok");
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  assert.equal(r.body.istem_surum, "avp4");
+  assert.deepEqual(r.body.proje.brif, BRIF);
+  const b = s.istekler[0].body;
+  assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 3), ["sema", "brif", "bicim"]);
+  assert.ok(b.system[0].text.includes("# 0. Konuyu geliştir"));
+  assert.match(mesajMetni(s.istekler[0]), /<kullanici_istemi>\nDay trader bir günde nasıl işlemler almalıdır\?\n<\/kullanici_istemi>\nİstem kısa: §0'a göre geliştir\.\n\nŞimdi "pro1"/);
+  const is = db.prepare("SELECT durum, proje FROM aivideo_pro_is").get();
+  assert.equal(is.durum, "sahne");
+  assert.deepEqual(JSON.parse(is.proje).brif, BRIF);
+  // 16+ kelimelik istemde satır yok
+  const s2 = sahteFetch(akis(brifliKonu()));
+  await call(freshDb(), { ...GOVDE, istem: "Gün içi işlem yapan bireysel trader'lar piyasa açılmadan önceki otuz dakikayı nasıl planlamalı ve hangi hatalardan kaçınmalı, kısa anlat" }, { f: s2.f });
+  assert.ok(!mesajMetni(s2.istekler[0]).includes("İstem kısa"));
+});
+
+test("vpux32a uç: konu'da boş brif → onarım turunda brif_bos (DÜZELTME, sistem bloğu aynı) → onarılmış proje geçer; ikinci de boşsa denetim taslağı", async () => {
+  let db = freshDb();
+  let s = siraliFetch([akis(brifliKonu({ ...BRIF, kitle: "", vaat: " " })), akis(brifliKonu())]);
+  let r = await call(db, GOVDE, { f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 2);
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  assert.deepEqual(s.istekler[1].body.system, s.istekler[0].body.system);
+  assert.match(mesajMetni(s.istekler[1]), /<denetim_hatalari>\n- brif_bos \(brif\.kitle, 2 yerde\): brif'in dört alanı \(kitle, sorun, aci, vaat\) dolu olmalı/);
+  assert.equal(db.prepare("SELECT durum FROM aivideo_pro_is").get().durum, "sahne");
+  db = freshDb();
+  s = siraliFetch([akis(brifliKonu({ ...BRIF, sorun: "" })), akis(brifliKonu({ ...BRIF, sorun: "" }))]);
+  r = await call(db, GOVDE, { f: s.f });
+  assert.deepEqual(r.body.denetim, { ok: false, hatalar: [{ yol: "brif.sorun", kod: "brif_bos" }] });
+  assert.deepEqual({ ...db.prepare("SELECT durum, taslak_neden FROM aivideo_pro_is").get() }, { durum: "taslak", taslak_neden: "denetim" });
+});
+
+test("vpux32a uç: alansız eski proje (avp3 konu ve ikili_sec) yönetmenden de /pro/is'ten de geçer; ikili_sec'te boş brif serbest", async () => {
+  const db = freshDb();
+  db.exec(M("0059_avpro_arka"));   // /pro/is süren işte temas yazar (vpux34)
+  let r = await call(db, GOVDE, { f: sahteFetch(akis(konuProje())).f });
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] }, "brif'siz konu (avp4 öncesi kayıt) geçer");
+  const is = await call(db, { is_id: r.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(is.status, 200);
+  assert.equal(is.body.durum, "sahne");
+  assert.equal(is.body.proje.brif, undefined);
+  // brif'siz konu denetim taslağı (2 madde): /pro/is yeniden denetimi (isDenetle) yalnız eski ihlali verir, brif_bos eklenmez
+  const iki = konuProje(); iki.sahneler.splice(1, 2); iki.sahneler[0].sure_ms += 5500; iki.sahneler.at(-1).sure_ms += 5500;
+  const db2 = freshDb();
+  const r2 = await call(db2, GOVDE, { f: siraliFetch([akis(iki), akis(iki)]).f });
+  assert.deepEqual(r2.body.denetim.hatalar.map(h => h.kod), ["madde_sayisi"]);
+  const is2 = await call(db2, { is_id: r2.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(is2.status, 200);
+  assert.deepEqual(is2.body.denetim_kodlari, ["madde_sayisi"]);
+  const ik = ikili(); ik.brif = { kitle: "", sorun: "", aci: "", vaat: "" };
+  r = await call(freshDb(), GOVDE, { f: sahteFetch(akis(ik)).f });
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
 });

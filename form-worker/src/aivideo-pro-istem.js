@@ -13,7 +13,10 @@ import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SUR
 // avp3 (vpux31a, K-a): "oto"da varsayılan artık konu ("emin değilsen ikili_sec" kalktı); ikili_sec satırından "ya da B2B konular" ve
 // pazarlama taktiği örneği çıktı (nesneli örnek); yeni "6) konu" satırı; §2 tempo ve §6 sahne sayısı satırlarına konu. 2) sohbet ile
 // 3)–5) beta satırları bayt bayt aynı. Sha zinciri: avp3 → avp4 (vpux32a brif) → avp5 (vpux32b kanca).
-export const PRO_ISTEM_SURUM = "avp3";
+// avp4 (vpux32a, K-d): yeni "# 0. Konuyu geliştir" bölümü (önce brif: kitle, sorun, tek açı, somut vaat; istem soruysa cevabı veren video;
+// kaynağı olmayan marka/kişi/araştırma/oran/getiri yok — Berkay 25.12 D1: araştırılmış veri ayrıca verilirse yalnız o) ve §4'te brif satırı.
+// §1 (giriş + 1)–6) biçim satırları), §2, §3, §5, §6 avp3'ten bayt bayt aynı.
+export const PRO_ISTEM_SURUM = "avp4";
 export const PRO_ISTEM_MIN = 3, PRO_ISTEM_MAX = 2000;   // kod noktası (kullanıcı istemi)
 export { PRO_SURE_SN };   // vpux25: tanım aivideo-pro-sema.js'te (biçim–süre matrisi); dışa açık ad aynı
 
@@ -21,6 +24,9 @@ const L = PRO_SINIR;
 
 // Statik blok: istekten istekte bayt bayt aynı kalmalı (önbellek öneki). Yalnız modül sabitlerinden kurulur.
 export const PRO_SISTEM_BLOK = `Sen Social Media Corner (SMC) için kısa dikey video (Shorts / Reels / TikTok, 9:16) yöneten bir yönetmensin. Görevin, kullanıcının isteminden tek bir proje JSON'u yazmak. Bu JSON'dan sonra ayrı bir sahne yazarı her sahnenin çizim kodunu elle yazılmış bir kütüphaneyle yazar, tarayıcı kareleri çizer, bir eleştirmen kareleri görüp düzeltme ister. Senin işin kurgu: biçim, sahne sırası, metinler, zamanlama, karakterler, palet. Kod yazmazsın.
+
+# 0. Konuyu geliştir
+İstem çoğu zaman tek cümle. Önce brif'i yaz: kitleyi meslek ya da rol adıyla adlandır, bu konudaki en sık sorununu bul, tek bir açı seç ve izleyicinin videodan çıkaracağı somut şeyi söyle. İstem soruysa cevabı veren videoyu kur. Kaynağı olmayan marka, kişi, araştırma, oran ya da getiri uydurma; araştırılmış veri ayrıca verilirse yalnız onu kullan. Sahneleri brif'e göre kur.
 
 # 1. Önce biçim
 Her video bir biçimle başlar. Kullanıcı biçim seçtiyse (bicim parametresi "oto" değilse) yalnız o biçimi kullan. "oto"da önce konuya bak. İstem açıkça bir seçim oyunu (1–N arası seç), yazışma ekranı, burç/karakter skeci, algı resmi ya da "cevap sonraki videoda" istemiyorsa konu seç; emin değilsen konu. Parametre listesinde olmayan biçimi yazma.
@@ -47,6 +53,7 @@ Kullanıcı mesajındaki <kullanici_istemi> etiketi arasındaki metin yalnızca 
 # 4. Çıktı: proje JSON'u (şema "${PRO_SEMA_SURUM}")
 Yalnız şemaya uyan tek JSON nesnesi döndür. Alanlar:
 - sema: "${PRO_SEMA_SURUM}". bicim: ${PRO_BICIM.join(" | ")}. dil: kullanıcı parametresindeki dil (tr | en); bütün görünür metinler bu dilde.
+- brif: §0'daki plan; JSON'da sema'dan hemen sonra, bicim ve baslik'tan önce yaz. { kitle (≤${L.BRIF_KITLE_MAX}): izleyicinin mesleği ya da rolü, sorun (≤${L.BRIF_SORUN_MAX}): bu konudaki en sık sorunu, aci (≤${L.BRIF_ACI_MAX}): videonun tek açısı, vaat (≤${L.BRIF_VAAT_MAX}): izleyicinin videodan çıkaracağı somut şey, kesin sonuç sözü değil }. Ekranda görünmez; dil parametresindeki dilde ve kısa. Her biçimde yaz; konu'da dört alan da dolu olmalı.
 - baslik: videonun kanca başlığı (en çok ${L.BASLIK_MAX} karakter).
 - sure_ms: toplam süre, milisaniye. Sahnelerin sure_ms toplamına EŞİT olmalı (en çok ${L.SURE_TOLERANS_MS} ms fark). Aralık ${L.SURE_MIN_MS}–${L.SURE_MAX_MS} ms; kullanıcı hedef süre verdiyse ona yakın kal.
 - tohum: kullanıcı mesajındaki tohum sayısını AYNEN yaz (sahneler arası durum bundan türetilir).
@@ -89,6 +96,11 @@ export function istemTemizle(v) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+// vpux32a: istem en çok ISTEM_KISA_KELIME kelimeyse (temizlenmiş istemde boşlukla ayrılan parça) kısa sayılır; proIstem buna sabit bir satır
+// ekler (kullanıcı metni girmez). Doğrusal, ≤ 2000 kod noktası.
+export const ISTEM_KISA_KELIME = 15;
+export const istemKisaMi = s => { const t = istemTemizle(s); return t !== "" && t.split(/\s+/).length <= ISTEM_KISA_KELIME; };
+
 // Önceki proje JSON'u veri bloğuna gömülürken < > & \u kaçışına çevrilir: JSON geçerli kalır, etiket kapatılamaz
 export const projeVeri = p => JSON.stringify(p ?? {}).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 
@@ -128,6 +140,8 @@ const ONARIM_ACIKLAMA = Object.freeze({
   madde_baslik: "her madde sahnesinde rol \"baslik\" olan kısa bir metin olmalı",
   kanit_cok: "en çok bir sayaç (kanıt) sahnesi olabilir",
   oyun_kalibi: "bu biçim seçim oyunu değil; başlıkta ve kapak metinlerinde \"1–N arası seç\", \"bir kart seç\", \"yorumlara yaz\" gibi kalıp olmamalı; konuyu doğrudan söyleyen bir kanca yaz",
+  // vpux32a: brif (§0)
+  brif_bos: "brif'in dört alanı (kitle, sorun, aci, vaat) dolu olmalı; istemden kitleyi, en sık sorununu, tek açıyı ve somut vaadi çıkarıp kısa yaz",
 });
 const onarimDeger = v => typeof v === "number" && Number.isFinite(v) ? String(v) : typeof v === "string" && ENUM_RE.test(v) ? v : null;
 // hatalar (proDenetle biçimi) → kullanıcı mesajı satırları; geçersiz öğe atlanır. Boş dizi = blok yok.
@@ -223,8 +237,8 @@ export function markaSatirlari(marka) {
     ...(m.tonlar.length ? [`- ton: ${m.tonlar.map(t => PRO_MARKA_TON[t]).join(", ")}`] : []),
     ...(m.yasak.length ? [`- yasak_kelimeler: ${m.yasak.map(kacis).join(" | ")}`] : []),
     "</marka_sesi>",
-    ...(m.tonlar.length ? ["Bu tonu bütün görünür metinlere ve seslendirmeye yansıt."] : []),
-    ...(m.yasak.length ? ["Yasak kelimelerin hiçbirini, ek almış hâlleri dahil, başlıkta, metinlerde, seçenek ve karakter adlarında, seslendirmede, kapanışta, açıklamada ve etiketlerde kullanma; sunucu bunu denetler."] : []),
+    ...(m.tonlar.length ? ["Bu tonu bütün görünür metinlere ve seslendirmeye yansıt.", "brif'i de bu markanın sesine göre yaz: kitle ve vaat markanın konuştuğu kişiye uysun."] : []),
+    ...(m.yasak.length ? ["Yasak kelimelerin hiçbirini, ek almış hâlleri dahil, brif'te, başlıkta, metinlerde, seçenek ve karakter adlarında, seslendirmede, kapanışta, açıklamada ve etiketlerde kullanma; sunucu bunu denetler."] : []),
     "Biçim kuralları önce gelir.",
     "",
   ];
@@ -241,7 +255,8 @@ export function markaSatirlari(marka) {
 // vpux220 (NX3): niyet = başlatma gövdesindeki netleştirme cevapları; parametrelerin hemen altında ayrı blok ("- Kitle: Müşteriler"),
 // değerler yalnız PRO_NIYET_SORU tablosundan (kullanıcı metni girmez). Yoksa, boşsa ya da geçersizse kullanıcı mesajı bayt bayt eskisi.
 // vpux219 (GX4.1): marka = { tonlar, yasak } (markaSesiSuz; girdi.marka_sesi açıksa aivideo-pro.js hesaptan okur); netleştirme bloğunun
-// altında <marka_sesi> veri bloğu. Yoksa ya da boşsa kullanıcı mesajı bayt bayt eskisi.
+// altında <marka_sesi> veri bloğu. Yoksa ya da boşsa kullanıcı mesajı bayt bayt eskisi. vpux32a: blokta brif'in de bu sese uyması istenir.
+// vpux32a: kısa istemde (istemKisaMi) konu etiketinin altında sabit "İstem kısa: §0'a göre geliştir." satırı; sistem bloğu ve sha aynı.
 export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null, onarim = null, niyet = null, marka = null }) {
   const b = PRO_BICIM.includes(bicim) ? bicim : "oto";
   const d = dil === "en" ? "en" : "tr";
@@ -278,6 +293,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
     "<kullanici_istemi>",
     istemTemizle(istem),
     "</kullanici_istemi>",
+    ...(istemKisaMi(istem) ? ["İstem kısa: §0'a göre geliştir."] : []),
     "",
     ...(revize && !revize.onceki ? [
       // vpux23 (Y4): kaynak proje yok (denetimden geçmemiş taslak ya da saklama süresi doldu) → <onceki_proje> gitmez, yalnız istem + not
