@@ -84,7 +84,7 @@ function kur({ dil = "tr", ornek = false, yanit = () => ({ _s: 200, ok: true }),
     "function fetch(u,o){kayit.fetch.push([u,o]);return Promise.resolve()}function istek(u,y,g){kayit.istek.push([u,y]);return Promise.resolve(u.indexOf('/app/drafts?')===0||u==='/app/drafts'?Object.assign({_s:200},sunucu):yanit(u))}\n" +
     "function taslakCevir(x){return {id:String(x.id),p:x.platform,tur:x.kind||'',konu:x.topic||'',metin:x.body||''}}\n" +
     "var silT=null,silNesil=0;\n" +
-    F("t", "LOC", "platUyar", "suzulmus", "digerSec", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriAl", "geriKoy", "silYol", "silGonder", "taslakGetir") +
+    F("t", "LOC", "platUyar", "suzulmus", "digerSec", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriYok", "geriAl", "geriKoy", "silYol", "silGonder", "taslakGetir") +
     "\nreturn {silAc:silAc,silGonder:silGonder,silCikis:silCikis,getir:taslakGetir,liste:function(){return liste},bekleyen:function(){return bekleyen},q:function(v){q=v},plat:function(v){plat=v},bul:function(id){return liste.filter(function(x){return x.id===id})[0]}};");
   const api = f({ activeElement: null }, $, EN, dil, ornek, "https://api.x", window, { escape: (x) => x }, kayit, satir, E, yanit, sunucu, LISTE, dahaVar);
   return { api, K, kayit, satir, h1, sunucu };
@@ -212,6 +212,56 @@ test("igux5 #1: silme hatası — satır listeye döner, tek hata toast'u (kod y
   assert.equal(EN["{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene."], "{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.");
   assert.equal(EN["Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene."], "The draft couldn’t be deleted and is back in the list. Check your connection and try again.");
 });
+test("igux5 inceleme: silme isteği sürerken gelen liste aynı taslağı getirirse hata yolu çift satır kurmaz (kimlikle bakılır); sayaç sessiz", async () => {
+  let coz; const r = kur({ yanit: () => new Promise((y) => { coz = y; }) });
+  r.api.silAc(r.api.bul("9108")); r.K.acik()[0].kapat(true); await bekle();
+  const once = r.kayit.sessiz;
+  r.sunucu.drafts = [{ id: 9108, platform: "linkedin", kind: "li", topic: "Kış kampanyası", body: "LinkedIn metni" }, { id: 9101, platform: "blog", topic: "Kış", body: "" }];
+  r.api.q("kış"); await r.api.getir(false);
+  assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9101"], "sunucu henüz silmedi; bekleyen boş olduğundan taslak listede");
+  coz({ _s: 500, error: "internal" }); await bekle(); await bekle();
+  assert.deepEqual(r.api.liste().map((x) => x.id), ["9108", "9101"], "aynı taslak ikinci kez eklenmedi");
+  assert.equal(r.kayit.sessiz, once + 1, "hata yolunda da sayaç sessiz (tek duyuru hata toast'unun)");
+  assert.equal(r.K.toastlar[r.K.toastlar.length - 1].o.metin, "Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.");
+});
+for (const dil of ["tr", "en"]) {
+  const L = dil === "en"
+    ? { s1: "Draft restored; clear the filters to see it.", s2: "2 drafts restored; clear the filters to see them.", d1: "Draft restored; use “Show older drafts” to see it.",
+        h1: "The draft couldn’t be deleted; clear the filters to see it in the list. Try again in a moment.", h2: "2 drafts couldn’t be deleted; clear the filters to see them in the list. Check your connection and try again.",
+        hd: "The draft couldn’t be deleted; use “Show older drafts” to see it in the list. Try again in a moment." }
+    : { s1: "Taslak geri alındı; süzgeçleri temizleyince görünür.", s2: "2 taslak geri alındı; süzgeçleri temizleyince görünür.", d1: "Taslak geri alındı; “Daha eski taslakları göster” ile görünür.",
+        h1: "Taslak silinemedi; süzgeçleri temizleyince listede görünür. Birazdan yeniden dene.", h2: "2 taslak silinemedi; süzgeçleri temizleyince listede görünür. Bağlantını kontrol edip yeniden dene.",
+        hd: "Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür. Birazdan yeniden dene." };
+  test(`igux5 inceleme ${dil}: listeye girmeyen taslakta toast nerede görüneceğini söyler (Geri al ve silme hatası; süzgeç / Daha eski)`, async () => {
+    const son = (K) => K.toastlar[K.toastlar.length - 1].o.metin;
+    let r = kur({ dil });
+    r.api.silAc(r.api.bul("9107")); r.api.q("kış"); r.sunucu.drafts = [{ id: 9001, platform: "blog", topic: "Kış", body: "" }]; await r.api.getir(false);
+    r.K.acik()[0].eylem(); assert.equal(son(r.K), L.s1);
+    r = kur({ dil });
+    r.api.silAc(r.api.bul("9107")); r.api.silAc(r.api.bul("9106")); r.api.q("kış"); r.sunucu.drafts = [{ id: 9001, platform: "blog", topic: "Kış", body: "" }]; await r.api.getir(false);
+    r.K.acik()[0].eylem(); assert.equal(son(r.K), L.s2);
+    r = kur({ dil, dahaVar: true });
+    r.api.silAc(r.api.bul("9105")); r.api.q("a"); r.sunucu.drafts = [{ id: 9108, platform: "linkedin", topic: "Kış kampanyası", body: "a" }]; r.sunucu.next = 9108; await r.api.getir(false);
+    r.K.acik()[0].eylem(); assert.equal(son(r.K), L.d1);
+    /* hata yolu: istek sürerken uymayan arama */
+    let coz; r = kur({ dil, yanit: () => new Promise((y) => { coz = y; }) });
+    r.api.silAc(r.api.bul("9107")); r.K.acik()[0].kapat(true); await bekle();
+    r.api.q("kurabiyesiz"); r.sunucu.drafts = []; await r.api.getir(false);
+    coz({ _s: 500 }); await bekle(); await bekle();
+    assert.deepEqual(r.api.liste().map((x) => x.id), []); assert.equal(son(r.K), L.h1);
+    r = kur({ dil, yanit: () => ({ _s: 0 }) });
+    r.api.silAc(r.api.bul("9107")); r.api.silAc(r.api.bul("9106")); r.api.q("zzz"); r.sunucu.drafts = []; await r.api.getir(false);
+    r.K.acik()[0].kapat(true); await bekle(); await bekle();
+    assert.equal(son(r.K), L.h2);
+    r = kur({ dil, dahaVar: true, yanit: () => ({ _s: 500 }) });
+    r.api.silAc(r.api.bul("9105")); r.api.q("a"); r.sunucu.drafts = [{ id: 9108, platform: "linkedin", topic: "Kış kampanyası", body: "a" }]; r.sunucu.next = 9108; await r.api.getir(false);
+    r.K.acik()[0].kapat(true); await bekle(); await bekle();
+    assert.equal(son(r.K), L.hd);
+    /* görünürse eski dize aynen */
+    r = kur({ dil });
+    r.api.silAc(r.api.bul("9108")); r.K.acik()[0].eylem(); assert.equal(son(r.K), dil === "en" ? "Draft restored." : "Taslak geri alındı.");
+  });
+}
 test("igux5 #1: kit yoksa silme hemen gider ve #not'a yazılır (Geri al vaadi yok)", async () => {
   const { api, kayit } = kur({ kit: false });
   api.silAc(api.bul("9108")); await bekle();
@@ -294,13 +344,13 @@ test("igux5 #2: kart içi p.kart-durum[role=status] kalktı (JS + CSS); Diğer d
 
 /* ---------- kapsam, ?v ---------- */
 test("igux5: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satır içi stil ya da HTML dizesi yok; hak-cip.js'e dokunulmaz", () => {
-  const js = F("kopyaBildir", "metinSec", "kopyala", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriAl", "geriKoy", "silYol", "silGonder");
+  const js = F("kopyaBildir", "metinSec", "kopyala", "bekleyenMi", "silAcik", "silAc", "silBildir", "silBitir", "silCikis", "geriYok", "geriAl", "geriKoy", "silYol", "silGonder");
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|smcHak|innerHTML|insertAdjacentHTML|\.style\b/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux5 ?v ${d}: smc-hesap.js f65, smc-hesap.css f46; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f65" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f46">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f64"|smc-hesap\.css\?v=f45"/);
+  test(`igux5 ?v ${d}: smc-hesap.js f66, smc-hesap.css f47; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f66" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f47">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f6[45]"|smc-hesap\.css\?v=f4[56]"/);
   });
 }

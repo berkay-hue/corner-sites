@@ -69,7 +69,7 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Bağlanma tarihi: {t}":"Connected on: {t}",
 "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.":"We couldn’t reach the server. Check your connection and try again.",
 "Tamamını göster":"Show all",
-"Taslak silindi.":"Draft deleted.","{n} taslak silindi.":"{n} drafts deleted.","{n} taslak geri alındı.":"{n} drafts restored.","Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"The draft couldn’t be deleted and is back in the list. Try again in a moment.","{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"The draft couldn’t be deleted and is back in the list. Check your connection and try again.","{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Check your connection and try again.",
+"Taslak silindi.":"Draft deleted.","{n} taslak silindi.":"{n} drafts deleted.","{n} taslak geri alındı.":"{n} drafts restored.","Taslak geri alındı; süzgeçleri temizleyince görünür.":"Draft restored; clear the filters to see it.","{n} taslak geri alındı; süzgeçleri temizleyince görünür.":"{n} drafts restored; clear the filters to see them.","Taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"Draft restored; use “Show older drafts” to see it.","{n} taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"{n} drafts restored; use “Show older drafts” to see them.","Taslak silinemedi; süzgeçleri temizleyince listede görünür.":"The draft couldn’t be deleted; clear the filters to see it in the list.","{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.":"{n} drafts couldn’t be deleted; clear the filters to see them in the list.","Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"The draft couldn’t be deleted; use “Show older drafts” to see it in the list.","{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"{n} drafts couldn’t be deleted; use “Show older drafts” to see them in the list.","Birazdan yeniden dene.":"Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"The draft couldn’t be deleted and is back in the list. Try again in a moment.","{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"The draft couldn’t be deleted and is back in the list. Check your connection and try again.","{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Check your connection and try again.",
 "Ton":"Tone",
 "Ton: {t}":"Tone: {t}",
 "Tüm cihazlardan çıkış yap":"Log out of all devices",
@@ -1083,19 +1083,26 @@ function silBildir(hid){var C=window.ck,G=silT,n=bekleyen.length;
 function silBitir(g){g.eski=true;if(g.mo){g.mo.disconnect();g.mo=null}if(silT===g)silT=null}
 /* sayfadan çıkış: bekleyenler keepalive ile gider; toast da kapanır (sayfa geri önbellekten dönerse işe yaramayan Geri al kalmaz) */
 function silCikis(){var g=silT;silGonder(true);if(g){silBitir(g);if(g.api&&typeof g.api.kapat==='function')g.api.kapat()}}
-/* Geri al: bekleyenlerin hepsi listeye döner (sondan başa: aynı nesilde yerler kaymaz); odak ilk silinenin "Diğer"ine (süzgeç dışındaysa başlığa) */
-function geriAl(){var l=bekleyen,C=window.ck;bekleyen=[];if(!l.length)return null;
-  for(var k=l.length-1;k>=0;k--)geriKoy(l[k]);avSessiz();gecmisCiz();
-  if(C&&typeof C.toast==='function')C.toast({metin:l.length>1?t('{n} taslak geri alındı.',{n:l.length}):t('Taslak geri alındı.'),tur:'basari'});
+/* Geri al: bekleyenlerin hepsi listeye döner (sondan başa: aynı nesilde yerler kaymaz); odak ilk silinenin "Diğer"ine (süzgeç dışındaysa başlığa).
+   igux5 inceleme: o anki listeye girmeyen taslak varsa toast nerede görüneceğini söyler (süzgeç ya da "Daha eski") */
+function geriYok(r){for(var k=0;k<r.length;k++)if(r[k]==='s')return 's';for(k=0;k<r.length;k++)if(r[k]==='d')return 'd';return ''}
+function geriAl(){var l=bekleyen,C=window.ck,r=[];bekleyen=[];if(!l.length)return null;
+  for(var k=l.length-1;k>=0;k--)r.push(geriKoy(l[k]));avSessiz();gecmisCiz();
+  var y=geriYok(r),n=l.length,m=y==='s'?(n>1?'{n} taslak geri alındı; süzgeçleri temizleyince görünür.':'Taslak geri alındı; süzgeçleri temizleyince görünür.')
+    :y==='d'?(n>1?'{n} taslak geri alındı; “Daha eski taslakları göster” ile görünür.':'Taslak geri alındı; “Daha eski taslakları göster” ile görünür.')
+    :(n>1?'{n} taslak geri alındı.':'Taslak geri alındı.');
+  if(C&&typeof C.toast==='function')C.toast({metin:t(m,{n:n}),tur:'basari'});
   var e=$(digerSec(l[0].x.id))||$('#h-gecmis');if(e&&typeof e.focus==='function')e.focus();return e}
 /* liste silindiğinden beri değişmediyse eski yerine; değiştiyse (arama, tür, yeni sayfa) yalnız o anki süzgece uyuyor ve yüklü aralıktaysa
-   kimlik sırasıyla (liste yeniden eskiye). Uymayan taslak sunucuda duruyor: süzgeç temizlenince ya da "Daha eski" ile gelir */
-function geriKoy(p){var x=p.x;if(liste.indexOf(x)>=0)return;
-  if(p.n===silNesil){liste.splice(Math.min(p.i,liste.length),0,x);return}
-  var qq=q.toLocaleLowerCase(LOC());if(!platUyar(x)||(qq&&(x.konu+'\n'+x.metin).toLocaleLowerCase(LOC()).indexOf(qq)<0))return;
+   kimlik sırasıyla (liste yeniden eskiye). Uymayan taslak sunucuda duruyor: süzgeç temizlenince ya da "Daha eski" ile gelir.
+   igux5 inceleme: liste kimlikle bakılır (silme isteği sürerken gelen sunucu yanıtı aynı taslağı yeni nesneyle getirmiş olabilir; çift satır olmaz).
+   Döner: true = listede, 's' = süzgece uymadı, 'd' = yüklü aralığın dışında ("Daha eski" getirir) */
+function geriKoy(p){var x=p.x,sx=String(x.id);if(liste.some(function(z){return String(z.id)===sx}))return true;
+  if(p.n===silNesil){liste.splice(Math.min(p.i,liste.length),0,x);return true}
+  var qq=q.toLocaleLowerCase(LOC());if(!platUyar(x)||(qq&&(x.konu+'\n'+x.metin).toLocaleLowerCase(LOC()).indexOf(qq)<0))return 's';
   var id=+x.id,k=0;while(k<liste.length&&+liste[k].id>id)k++;
-  if(k>=liste.length&&dahaVar)return;
-  liste.splice(k,0,x)}
+  if(k>=liste.length&&dahaVar)return 'd';
+  liste.splice(k,0,x);return true}
 /* kalici değilse Promise<boolean> döner: true = hepsi silindi (ya da bekleyen yoktu), false = hata yolu (başarısızlar listeye geri eklendi).
    Her taslak kendi isteğiyle (sözleşme aynı); 404 = zaten silinmiş = başarı. Oturum/izin hatası sayfa düzeyinde (genelHata, #not), öteki
    hatalar tek hata toast’unda (kapanmaz); kod gösterilmez, satır listeye döner. */
@@ -1106,12 +1113,16 @@ function silGonder(kalici){
     l.forEach(function(p){try{fetch(API+silYol(p),{method:'POST',headers:h,body:'{}',credentials:'omit',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}});return}
   return Promise.all(l.map(function(p){return istek(silYol(p),'POST',{}).then(function(j){return {p:p,j:j}})})).then(function(r){
     var hata=r.filter(function(z){return z.j._s!==200&&z.j._s!==404});if(!hata.length)return true;
-    for(var k=hata.length-1;k>=0;k--){hata[k].p.n=-1;geriKoy(hata[k].p)}koru($('#kayitlar'),gecmisCiz);
-    var j=hata[0].j,C=window.ck,n=hata.length,ag=hata.some(function(z){return z.j._s===0});
+    /* igux5 inceleme: sayaç burada da sessiz (tek duyuru hata toast’unun); listeye girmeyen taslak için toast nerede görüneceğini söyler */
+    var gr=[];for(var k=hata.length-1;k>=0;k--){hata[k].p.n=-1;gr.push(geriKoy(hata[k].p))}avSessiz();koru($('#kayitlar'),gecmisCiz);
+    var j=hata[0].j,C=window.ck,n=hata.length,ag=hata.some(function(z){return z.j._s===0}),y=geriYok(gr);
     if(j._s===401||j._s===403){genelHata(j);return false}
     var m=ag?(n>1?'{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.':'Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.')
       :(n>1?'{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.':'Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.');
-    if(C&&typeof C.toast==='function')C.toast({metin:t(m,{n:n}),tur:'hata'});else bildir(m,'hata',{n:n});
+    var mt=t(m,{n:n});
+    if(y)mt=t(y==='s'?(n>1?'{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.':'Taslak silinemedi; süzgeçleri temizleyince listede görünür.')
+      :(n>1?'{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.':'Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.'),{n:n})+' '+t(ag?'Bağlantını kontrol edip yeniden dene.':'Birazdan yeniden dene.');
+    if(C&&typeof C.toast==='function')C.toast({metin:mt,tur:'hata'});else bildir(mt,'hata');
     return false;
   });
 }

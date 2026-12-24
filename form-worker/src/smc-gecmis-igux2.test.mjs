@@ -323,11 +323,11 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf('body[data-sayfa="gecmis"] .st-icerik .kayit{')).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v (igux5 artırdı): smc-hesap.js f65 ve smc-hesap.css f46 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux5 artırdı): smc-hesap.js f66 ve smc-hesap.css f47 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f65" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f46">'));
-    assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-4])"|smc-hesap\.css\?v=f(3[89]|4[0-5])"/);
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f66" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f47">'));
+    assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-5])"|smc-hesap\.css\?v=f(3[89]|4[0-6])"/);
   }
 });
 test("igux2 kaynak: Viral bayrağı, kilitliMi, fiyat/ödeme metni ve hak-cip.js bu fazın fonksiyonlarında yok", () => {
