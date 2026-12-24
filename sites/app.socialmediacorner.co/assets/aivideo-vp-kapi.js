@@ -92,10 +92,13 @@
   vpux211 (p46→p47): V p18→p19 (yönetmen onarım turu: bekle satırındaki onarim: 1 → 'onarim' adımı, "Plan biçimin kurallarına göre
   düzeltiliyor"), VA p36→p37 (burç ızgarasının yeni denetim kodları insan diliyle).
   vpux211 inceleme (p47→p48): V p19→p20 (onarım bekleme cümleleri: "kurallarına tam uymadı", ikinci cümle söz vermez), VA p37→p38
-  (cevap_yok / karakter_eksik cümleleri "bazı seçenekler" diliyle). */
+  (cevap_yok / karakter_eksik cümleleri "bazı seçenekler" diliyle).
+  vpux27 (p48→p49): VA p38→p39 (istem alanı: Otomatik'e göre açıklama/etiket, "Dene:" çipleri, yerel niyet süzgeci önerisi + "Sohbet’e geç",
+  biçim dışı istekte "AI Video’da aç", sonuç meta satırında biçim, örnekler sunucu kuralına uygun), VC p31→p32 (çip satırı, niyet kutusu),
+  VK p4→p5 (Pro çekirdeğinde niyetIpucu yerel süzgeç tablosu; yönetim sayfası aynı ?v). */
 (function (w, d) {
   'use strict';
-  var V = 'p20', VC = 'p31', VA = 'p38', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
+  var V = 'p20', VC = 'p32', VA = 'p39', VK = 'p5', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 p5); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

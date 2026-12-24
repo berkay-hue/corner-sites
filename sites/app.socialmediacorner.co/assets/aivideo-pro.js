@@ -11,6 +11,7 @@
    - F19-11: BICIMLER (id, tr, en, beta; sunucu PRO_BICIM_BILGI ile aynı) + bicimBilgi(id): Pro arayüzü beta biçimlere "beta" çipi koyar
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
    - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
+   - vpux27: niyetIpucu(istem) yerel niyet süzgeci (TR/EN anahtar kelime tablosu, ağsız); Pro formu biçim önerisi ve AI Video yönlendirmesi için kullanır.
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -41,6 +42,30 @@
     Object.freeze({ id: 'test', tr: 'Mum seç testi', en: 'Candle pick quiz', beta: true, sure: Object.freeze([15, 30, 45]) }),
   ]);
   const bicimBilgi = id => BICIMLER.find(b => b.id === id) || null;
+
+  /* vpux27 (N1.3/N3.3): yerel niyet süzgeci — LLM yok, ağ yok, ücretsiz; yalnız öneri (sunucu Otomatik'te kendi seçer).
+     niyetIpucu(istem) → { bicim, neden: bicim } | { bicim_disi: true, neden: 'anlatim' } | null.
+     İstem küçük harfe ve ASCII'ye indirilir (İ/I → i, ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u; aksanlar atılır), kurallar sırayla denenir, ilk eşleşen
+     kazanır: önce biçimlerin açık işaretleri (ilk ne gördün → burç → cevap sonraki videoda → yazışma → seçim ızgarası), hiçbiri yoksa biçim
+     dışı (tanıtım / anlatım / eğitim videosu). Yeni biçim eklenince satırı burada açılır (YOL §2-2 kontrol listesi); tablo testi
+     aivideo-pro-istemci.test.mjs (20 TR + 20 EN istem). */
+  const NIYET = Object.freeze([
+    Object.freeze({ bicim: 'ilk_ne_gordun', re: /\bilk (ne|neyi|hangisini|hangi \w+) gor|\bilk gordug|\bne goruyorsun|\bgozune ilk|\balgi (testi|resmi|yanilsamasi)|\bgoz yanilsamasi|\billuzyon|\bwhat (did|do) you (see|notice) first|\bfirst (thing )?you (see|saw|notice)|\billusion|\bperception test|\bsee first\b/ }),
+    Object.freeze({ bicim: 'burc_izgara', re: /\bburc|\bzodiac|\bhoroscope|\bastrolog|\bstar signs?\b|\b12 (karakter|tip|kisilik|farkli)|\b(12|twelve) (characters|types|personalities)\b/ }),
+    Object.freeze({ bicim: 'test', re: /\b(cevap|yanit|anlam)\w* (da |de )?(bir )?sonraki (video|bolum)|\bsonraki videoda\b|\bikinci bolumde\b|\banswers? (is |are |come |comes |will come |will be )?(in|on) (the |my |our )?next (video|post|part)|\b(in|on) the next video\b|\bpart 2\b|\bmum (sec|yak)|\bbir mum\b|\bmumlar\b|\bcandles?\b/ }),
+    Object.freeze({ bicim: 'sohbet', re: /\byazism|\bmesajlas|\bmesaj (balon|ekran)|\bwhatsapp|\bsohbet|\bchat\b|\bchats\b|\bchatting\b|\btext(ing)? (thread|conversation|messages?)\b|\btexting\b|\bconversation|\bmessage bubbles?\b|\bmessaging\b|\bimessage|\bsms\b|\bdm\b|\bdms\b|\bdiyalog|\bdialog(ue)?\b|\byazisiyor|\byazistig/ }),
+    Object.freeze({ bicim: 'ikili_sec', re: /\b\d{1,2} ?[-–] ?\d{1,2} arasi|\bbir (kutu|kart|kapi|zarf|bardak|fincan|sayi|renk|numara|hediye|anahtar|sandik|kupa)\w* sec|\bbirini sec|\bhangisini sec|\bhangi tipsin|\bhangisisin|\bpick (a|one|your)\b|\bchoose (a|one|your)\b|\bfrom 1 to \d|\bwhich one are you|\bwhich (one )?would you (pick|choose)|\bm[iu]\b[^?.!]{1,60}\bm[iu]\?|\b\w+ or \w+[^?.!,;]{0,30}\?/ }),
+  ]);
+  const NIYET_DISI = /\btanit|\blansman|\bozelli[kg]|\bnasil kullanilir|\badim adim|\begitim videosu|\bkampanya|\bduyuru|\bdemo\b|\bvaka (calismasi|analizi)|\bmusteri (yorumu|hikayesi)|\breferans video|\bwebinar|\bkurumsal (video|film)|\bhakkimizda|\bmarka (hikayesi|filmi)|\bexplainer|\bproduct (launch|demo|tour|video|overview)|\bfeatures?\b|\bhow to\b|\btutorial|\bstep[- ]by[- ]step|\bwalkthrough|\bannounce|\bpromo(tional)?\b|\btestimonial|\bcase study|\bonboarding|\babout us\b|\bbrand (story|film)|\blaunch/;
+  const ASCII = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
+  const niyetMetni = s => String(s == null ? '' : s).replace(/[İI]/g, 'i').toLocaleLowerCase('tr').replace(/[çğıöşü]/g, h => ASCII[h])
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '\'').replace(/\s+/g, ' ');
+  function niyetIpucu(istem) {
+    const s = niyetMetni(istem);
+    if (s.replace(/[^a-z0-9]/g, '').length < 3) return null;
+    for (const k of NIYET) if (k.re.test(s)) return { bicim: k.bicim, neden: k.bicim };
+    return NIYET_DISI.test(s) ? { bicim_disi: true, neden: 'anlatim' } : null;
+  }
 
   const sayi = x => typeof x === 'number' && Number.isFinite(x);
   const duzNesne = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -206,5 +231,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, niyetIpucu, sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });
