@@ -68,10 +68,16 @@
   vpux23 (p36→p37): V p12→p13 (denetim taslağı sahnesiz sonuçlanır, ihlal kodları), VA p28→p29 (denetim taslağı ekranı: video kartı yok,
   ilk 2 ihlal insan diliyle, Kod: VP-DNT, Ücretsiz yeniden dene / Biçimi değiştir; taslak kutusunda ücretsiz deneme), VC p25→p26.
   vpux23 inceleme (p37→p38): VA p29→p30 (genel cümle somut nedeni kapmaz, "Biçimi değiştir" bilgi kutusu biçim seçiminin üstünde, denetim
-  kutusu rolsüz), VC p26→p27 (taslak kutusunda iki düğme dar ekranda eşit genişlik), V p13→p14 (son sürüm yeniden; içerik aynı). */
+  kutusu rolsüz), VC p26→p27 (taslak kutusunda iki düğme dar ekranda eşit genişlik), V p13→p14 (son sürüm yeniden; içerik aynı).
+  vpux24 (p38→p39): VA p30→p31 (hata/sınır: koda göre başlık, çare eylemleri — Süren videoya dön, Hesap sayfasına git, İstemi düzenle;
+  llm_busy'de Yeniden başlat ikincil; günlük sınır kilidi formun başında + AI Video'ya geç; ekran değişince canlı bölge boşalır, sınır
+  kutusu rolsüz), V p14→p15 (e-posta, meşgul, ret, geçersiz istem metinleri başlığı tekrar etmez).
+  vpux24 inceleme (p39→p40): VA p31→p32 (meşgulde "Süren videoya dön" kalktı — kilidi tutan iş tarayıcı kaydında olamaz; revize notu
+  reddinde birincil Sonuca dön; kilitli Başlat'ın açıklaması yalnız başlık + metin; istem dışı alan hatasına ayrı metin), V p15→p16 (son
+  sürüm yeniden; içerik aynı). */
 (function (w, d) {
   'use strict';
-  var V = 'p14', VC = 'p27', VA = 'p30', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p16', VC = 'p27', VA = 'p32', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

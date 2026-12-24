@@ -115,15 +115,16 @@
     '});',
   ].join('\n');
 
-  /* ---- TR/EN metinler (aynı anahtarlar; parite testi) ---- */
+  /* ---- TR/EN metinler (aynı anahtarlar; parite testi). vpux24: email_unverified, pro_mesgul, refused, bad_input arayüzde koda göre
+     başlık alır (aivideo-pro-arayuz.js BASLIK_KOD); metin başlığı tekrar etmez ---- */
   const HATA = {
     tr: {
       not_found: 'Viral Pro bu hesapta açık değil.',
       login_required: 'Viral Pro için giriş yapman gerekiyor.',
-      email_unverified: 'Önce e-posta adresini doğrula; sonra Pro video hazırlayabilirsin.',
-      bad_input: 'İstem geçersiz. 3 ile 2000 karakter arasında bir anlatım yaz.',
+      email_unverified: 'Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.',
+      bad_input: '3 ile 2000 karakter arasında bir anlatım yaz.',
       migration_pending: 'Pro altyapısı henüz hazır değil. Biraz sonra tekrar dene.',
-      pro_mesgul: 'Şu anda başka bir Pro işin sürüyor. O bitince yenisini başlatabilirsin.',
+      pro_mesgul: 'Aynı anda tek Pro video hazırlanabilir.',
       pro_gunluk: 'Bugünkü Pro video sınırına ulaştın. Sınırın her gece 00:00’da (Türkiye saati) sıfırlanır.',
       tavan: 'Viral Pro bugünlük dolu; bu senin kişisel sınırın değil. Kapasite her gece 00:00’da (Türkiye saati) yenilenir.',
       tavan_video: 'Bu video için bütçe tavanı doldu; elimizdeki en iyi sürüm gösteriliyor.',
@@ -139,7 +140,7 @@
       llm_busy: 'Model şu anda yoğun. Birkaç dakika sonra tekrar dene.',
       llm_timeout: 'Model zamanında yanıt vermedi. Tekrar dene.',
       llm_fail: 'Model yanıtı alınamadı. Tekrar dene.',
-      refused: 'Bu istemle video hazırlanamıyor. Anlatımı değiştirip tekrar dene.',
+      refused: 'Anlatımı değiştirip tekrar dene.',
       server: 'Sunucu hatası. Biraz sonra tekrar dene.',
       ag: 'Bağlantı koptu. İnternetini kontrol edip tekrar dene.',
       iptal: 'Pro video iptal edildi.',
@@ -149,10 +150,10 @@
     en: {
       not_found: 'Viral Pro is not enabled for this account.',
       login_required: 'Please sign in to use Viral Pro.',
-      email_unverified: 'Verify your email address first, then you can create a Pro video.',
-      bad_input: 'Invalid prompt. Write a description between 3 and 2000 characters.',
+      email_unverified: 'You can resend the verification email from the Account page.',
+      bad_input: 'Write a description between 3 and 2000 characters.',
       migration_pending: 'Pro is not ready yet. Please try again shortly.',
-      pro_mesgul: 'Another Pro job is already running. You can start a new one when it finishes.',
+      pro_mesgul: 'Only one Pro video can be prepared at a time.',
       pro_gunluk: 'You have reached today’s Pro video limit. It resets every night at midnight Turkey time (21:00 UTC).',
       tavan: 'Viral Pro is full for today; this is not your personal limit. Capacity renews every night at midnight Turkey time (21:00 UTC).',
       tavan_video: 'This video reached its budget cap; showing the best version so far.',
@@ -168,7 +169,7 @@
       llm_busy: 'The model is busy right now. Try again in a few minutes.',
       llm_timeout: 'The model did not respond in time. Please try again.',
       llm_fail: 'Could not get a model response. Please try again.',
-      refused: 'A video cannot be made from this prompt. Change the description and try again.',
+      refused: 'Change the description and try again.',
       server: 'Server error. Please try again shortly.',
       ag: 'Connection lost. Check your internet and try again.',
       iptal: 'Pro video cancelled.',
