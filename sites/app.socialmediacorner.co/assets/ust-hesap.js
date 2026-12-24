@@ -328,7 +328,7 @@ function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
 /* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
    birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});

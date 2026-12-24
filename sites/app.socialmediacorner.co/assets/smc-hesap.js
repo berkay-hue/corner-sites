@@ -524,7 +524,7 @@ function oturumKur(u){
    yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,
    çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi.
    ust-hesap.js aynı listeyi kullanır; ikisi birlikte değişir. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer','smc-aivideo','smc-kutuphane','smc-editor','smc-viralpro'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});

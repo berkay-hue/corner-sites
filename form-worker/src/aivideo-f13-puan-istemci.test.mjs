@@ -384,7 +384,7 @@ test("?v: ai-video (TR+en) puan-etiket f1 → puan f11 → aivideo f79, css f60 
     const h = oku(f);
     const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f11" defer'), c = h.indexOf('/assets/aivideo.js?v=f84" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f65"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f67"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");

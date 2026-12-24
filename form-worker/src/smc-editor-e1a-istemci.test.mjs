@@ -121,7 +121,7 @@ test('palet-veri: Oluştur/Create Editör satırı AI Video\'nun ardından, yaln
 
 /* ---- vm: hak-cip.js ed() ---- */
 /* menü bağlantısı taklidi: hidden + href (edLink E1'de href yazar) */
-const lk = (kendi) => { const o = { hidden: true, href: null, getAttribute: (k) => (k === 'aria-current' && kendi ? 'page' : k === 'href' ? o.href : null), setAttribute: (k, v) => { if (k === 'href') o.href = v } }; return o };
+const lk = (kendi) => { const o = { hidden: true, href: null, getAttribute: (k) => (k === 'aria-current' && kendi ? 'page' : k === 'href' ? o.href : null), setAttribute: (k, v) => { if (k === 'href') o.href = v }, hasAttribute: () => false }; return o };
 function edBaglam(depo, linkler, en) {
   const olaylar = [];
   const d = {
@@ -200,11 +200,13 @@ function vpBaglam(depo, ogeler) {
   };
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
   class CustomEvent { constructor(type, o) { this.type = type; this.detail = o && o.detail } }
-  const c = { d, H: {}, sessionStorage: ss, CustomEvent, olaylar };
+  /* AX19: vp() kalıcı bayrağı localStorage'a da yazar (ayrı depo; ayrıntı smc-aivideo-ax19.test.mjs) */
+  const ls = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null }, setItem(k, v) { this.m[k] = String(v) }, removeItem(k) { delete this.m[k] } };
+  const c = { d, H: {}, sessionStorage: ss, localStorage: ls, CustomEvent, olaylar };
   vm.createContext(c);
   const vpk = HAK.match(/^var VPK='smc-viralpro';$/m);
   assert.ok(vpk, 'VPK satırı');
-  vm.runInContext([vpk[0], kes(HAK, 'function vpLink('), kes(HAK, 'function vp(')].join('\n'), c);
+  vm.runInContext([vpk[0], kes(HAK, 'function vpLink('), kes(HAK, 'function vpOn('), kes(HAK, 'function vp(')].join('\n'), c);
   return c;
 }
 
@@ -215,6 +217,7 @@ test('hak-cip vp(): aivideo_pro alanı → [data-viralpro] görünür + smc-vira
   assert.ok(ogeler.every((a) => a.hidden === false));
   assert.equal(depo['smc-viralpro'], '1');
   assert.equal(c.H.viralpro.acik, true);
+  assert.equal(c.localStorage.m['smc-viralpro'], '1', 'AX19: yeni sekme için kalıcı bayrak');
   assert.equal(c.olaylar.at(-1).type, 'smc:viralpro');
   c.vp(null);
   assert.ok(ogeler.every((a) => a.hidden === false));
@@ -333,8 +336,8 @@ for (const [dil, H] of Object.entries(SAYFA)) {
     const sira = ['/assets/varlik.js?v=f1" defer', '/assets/editor-cizelge.js?v=f7" defer', '/assets/editor-iz.js?v=f1" defer', '/assets/editor-oynat.js?v=f5" defer',
       '/assets/aivideo-mux.js?v=f2" defer', '/assets/video-kodla.js?v=f2" defer', '/assets/editor-disa.js?v=f8" defer',
       '/assets/aivideo-ses.js?v=f5" defer', '/assets/aivideo-seslendir.js?v=f6" defer', '/assets/aivideo-altyazi.js?v=f1" defer', '/assets/editor-ses.js?v=f2" defer',
-      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f42" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f37" defer',
-      '/assets/ust-hesap.js?v=f26" defer', '/assets/hak-cip.js?v=f27" defer'].map((s) => H.indexOf(s));
+      '/assets/editor-sinyal.js?v=f1" defer', '/assets/editor-ai.js?v=f1" defer', '/assets/editor-ai-panel.js?v=f8" defer', '/assets/editor.js?v=f42" defer', '/assets/aivideo-platform.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f14" defer', '/assets/smc-hesap.js?v=f39" defer',
+      '/assets/ust-hesap.js?v=f28" defer', '/assets/hak-cip.js?v=f29" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((i) => i > 0), 'betikler: ' + sira);
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: varlik, editor-cizelge, (E6b) editor-iz, editor-oynat, aivideo-mux, video-kodla, editor-disa, (E2) aivideo-ses, aivideo-seslendir, aivideo-altyazi, editor-ses, (E3/E4) editor-sinyal, editor-ai, editor-ai-panel, editor, (E5) aivideo-platform, studyo-kurgu-yayin, smc-hesap, ust-hesap, hak-cip');
     for (const b of ['editor.js', 'editor-oynat.js', 'editor-cizelge.js', 'editor-iz.js', 'aivideo-mux.js', 'video-kodla.js', 'editor-disa.js', 'aivideo-ses.js', 'aivideo-seslendir.js', 'aivideo-altyazi.js', 'editor-ses.js', 'aivideo-platform.js', 'studyo-kurgu-yayin.js']) assert.equal(H.split('/assets/' + b + '?v=').length - 1, 1, 'tek etiket: ' + b);

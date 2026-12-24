@@ -228,16 +228,23 @@ function ed(r){var o=!!r&&typeof r==='object',acik=o?r.editor===true:null,kilit=
   H.editor={acik:acik,kilit:kilit};try{d.dispatchEvent(new CustomEvent('smc:editor',{detail:H.editor}))}catch(e){}if(typeof H.vp==='function')H.vp(r)}
 /* E1 Viral Pro: [data-viralpro] öğeleri (/ai-video sekme şeridi) yalnız /gen/quota aivideo_pro alanı varken görünür (sunucu alanı yalnız
    proGorunur iken ekler; ed() ile aynı desen). Son durum sessionStorage smc-viralpro'da ('1'): /ai-video, Pro betiğini
-   yüklemeden sekmeyi doğru gösterir. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:viralpro' {acik}. */
+   yüklemeden sekmeyi doğru gösterir. Hata (r null) görünürlüğü değiştirmez. Olay: document 'smc:viralpro' {acik}.
+   AX19: son bilinen Pro durumu localStorage smc-viralpro'da da tutulur (yalnız '1' bayrağı; kişisel veri yok; çıkışta, oturum bitince ve
+   hesap değişince YEREL_TAM siler). Yeni sekmede oturum ipucu yokken bu bayrak + oturum varsa şerit iskelet kipinde açılır (vpOn:
+   [data-vp-on] + inert + aria-hidden; aivideo.css içeriği iskelete çevirir): gerçek şeridin yerini her dilde ve genişlikte birebir tutar,
+   Pro işlevi tıklanamaz. Yanıt (hata dahil) kipi kaldırır: Pro varsa şerit açılır, yoksa gizlenir ve bayrak silinir. */
 var VPK='smc-viralpro';
 function vpLink(acik){[].forEach.call(d.querySelectorAll('[data-viralpro]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})}
-function vp(r){var acik=r&&typeof r==='object'?!!r.aivideo_pro&&typeof r.aivideo_pro==='object':null;
-  if(acik!==null){vpLink(acik);try{if(acik)sessionStorage.setItem(VPK,'1');else sessionStorage.removeItem(VPK)}catch(e){}}
+function vpOn(on){[].forEach.call(d.querySelectorAll('[data-viralpro]'),function(a){if(on){a.setAttribute('data-vp-on','');a.setAttribute('aria-hidden','true');a.setAttribute('inert','');a.hidden=false}
+  else if(a.hasAttribute('data-vp-on')){a.removeAttribute('data-vp-on');a.removeAttribute('aria-hidden');a.removeAttribute('inert');a.hidden=true}})}
+function vp(r){var acik=r&&typeof r==='object'?!!r.aivideo_pro&&typeof r.aivideo_pro==='object':null;vpOn(false);
+  if(acik!==null){vpLink(acik);try{if(acik)sessionStorage.setItem(VPK,'1');else sessionStorage.removeItem(VPK)}catch(e){}try{if(acik)localStorage.setItem(VPK,'1');else localStorage.removeItem(VPK)}catch(e){}}
   H.viralpro={acik:acik};try{d.dispatchEvent(new CustomEvent('smc:viralpro',{detail:H.viralpro}))}catch(e){}}
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 try{var kv=sessionStorage.getItem(KUK);if(kv==='1'||kv==='k')kuLink(kv==='1',kv==='k')}catch(e){}
 try{var ev=sessionStorage.getItem(EDK);if(ev==='1'||ev==='k')edLink(ev==='1',ev==='k')}catch(e){}
-try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){} /* çıkışta smc-aivideo silinir, smc-viralpro silinmez: ikisi birden ister */
+try{if(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')vpLink(true)}catch(e){} /* ikisi birden ister (AX19 öncesi çıkış smc-viralpro'yu silmiyordu; bayat tek anahtar şerit açmaz) */
+try{if(!(sessionStorage.getItem(VPK)==='1'&&sessionStorage.getItem(AVK)==='1')&&localStorage.getItem(VPK)==='1'&&tok())vpOn(true)}catch(e){} /* AX19: yeni sekme, yalnız yer tutar */
 /* AX17: ilk çizim beklerken hap iskelet (statik "Hak" yazısı görünmez); yanıt gelince yaz() yerine koyar */
 if(p&&y&&!SON){y.textContent=YUK;bekleCiz(true)}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
