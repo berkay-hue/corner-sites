@@ -1,0 +1,218 @@
+// node --test src/publish-ozet.test.mjs — gbux3: GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler" kartının kaynağı).
+// Yalnız eylem bekleyen dört durumun sayısı döner; gövde, medya ve platform listesi gönderilmez. Plan kapısı (SMC basic/deneme)
+// sorgu çalıştırmadan { plan_required: "pro", ozet: null } verir. ozet'siz liste yanıtı, kapılar ve 503/401 davranışı aynı kalır.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (spec === "cloudflare:sockets") return { url: "data:text/javascript,export const connect=()=>{throw new Error('sockets')}", shortCircuit: true };
+    if (spec === "cloudflare:email") return { url: "data:text/javascript,export class EmailMessage{}", shortCircuit: true };
+    return next(spec, ctx);
+  },
+});
+
+const { publish, OZET_STATES } = await import("./publish.js");
+
+const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const SCHEMA = read("../schema.sql");
+const MIGRATIONS = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0016_publish"].map(n => read(`../migrations/${n}.sql`));
+const PLANS_SQL = read("../migrations/0018_plans.sql");
+const PUB = read("./publish.js");
+
+// D1 sahtesi (publish.test.mjs ile aynı) + sayaç: hangi SQL'in kaç kez çalıştığı
+function d1(db, n) {
+  const stmt = (sql, args = []) => ({
+    sql, args,
+    bind: (...a) => stmt(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map(r => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { const i = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(i.changes), last_row_id: Number(i.lastInsertRowid) } }; },
+  });
+  return { prepare: sql => { n.sql.push(sql); return stmt(sql); }, batch: async () => { throw new Error("batch beklenmiyor"); } };
+}
+
+const ORIGIN = "http://localhost:8788", BC = "brandcorner.co", SMC = "app.socialmediacorner.co", APP = "https://app.socialmediacorner.co";
+const ON = { PUBLISH_ENABLED: "1", PUBLISH_SITES: `${BC},${SMC}`, PUBLISH_PLATFORMS: "linkedin,instagram", PUBLISH_PER_RUN: "3" };
+const ALL_STATES = ["taslak", "onay_bekliyor", "planlandi", "yayinlaniyor", "yayinlandi", "basarisiz", "kontrol", "iptal"];
+
+function setup(extra = {}, { plans = true } = {}) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA);
+  for (const m of MIGRATIONS) db.exec(m);
+  if (plans) db.exec(PLANS_SQL);
+  const n = { sql: [] };
+  const env = { DB: d1(db, n), DEV_ORIGINS: ORIGIN, ALLOWED_HOSTS: `${BC},${SMC}`, ACCOUNTS_ENABLED: "1", ...ON, ...extra };
+  const call = async (path, { token, origin = ORIGIN, method = "GET", body, e = env } = {}) => {
+    const headers = { "content-type": "application/json" };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const req = new Request(`https://forms.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await publish(req, new URL(req.url), e, origin);
+    return { status: res.status, body: await res.json() };
+  };
+  const user = (email, site = BC, plan = null) => {
+    const id = Number(db.prepare("INSERT INTO users (site, email, name, role, pass) VALUES (?, ?, ?, 'brand', 'x')").run(site, email, email.split("@")[0]).lastInsertRowid);
+    if (plan) db.prepare("UPDATE users SET plan = ? WHERE id = ?").run(plan, id);
+    const token = randomBytes(32).toString("base64url");
+    db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+1 day'))")
+      .run(createHash("sha256").update(token).digest("hex"), id);
+    const acc = Number(db.prepare("INSERT INTO social_accounts (user_id, platform, handle, external_id, status) VALUES (?, 'linkedin', 'hesap', ?, 'connected')")
+      .run(id, `li-${id}`).lastInsertRowid);
+    return { id, token, acc, site };
+  };
+  let seq = 0;
+  // Doğrudan satır: durum makinesinden bağımsız, sayım için yeterli sütunlar
+  const jobs = (u, state, k = 1) => {
+    for (let i = 0; i < k; i++) {
+      db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state, rid)
+        VALUES (?, ?, ?, ?, 'linkedin', 'Gönderi', 'h', ?, ?)`).run(u.id, u.site, u.acc, `li-${u.id}`, state, `r-${++seq}`);
+    }
+  };
+  const jobSql = () => n.sql.filter(s => /publish_jobs/.test(s));
+  return { db, env, n, call, user, jobs, jobSql };
+}
+const ZERO = { onay_bekliyor: 0, basarisiz: 0, kontrol: 0, planlandi: 0 };
+
+test("ozet: dört durum sabit sırada ve yalnız eylem bekleyenler", () => {
+  assert.deepEqual(OZET_STATES, ["onay_bekliyor", "basarisiz", "kontrol", "planlandi"]);
+  for (const s of OZET_STATES) assert.ok(ALL_STATES.includes(s), s);
+});
+
+test("ozet: plan kapısı (SMC demo/basic/bilinmeyen/plan sütunu yok) → plan_required 'pro', ozet null; iş sorgusu hiç çalışmaz", async () => {
+  for (const plan of ["demo", "basic", "bilinmeyen"]) {
+    const s = setup();
+    const u = s.user(`${plan}@x.co`, SMC, plan);
+    s.jobs(u, "onay_bekliyor", 2); // eskiden kalan işler bile sayılmaz (kilitli araç boş ya da dolu gibi görünmez)
+    s.jobs(u, "basarisiz");
+    s.n.sql.length = 0;
+    const r = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(r.body, { ok: true, plan_required: "pro", ozet: null }, plan);
+    assert.deepEqual(s.jobSql(), [], `${plan}: publish_jobs'a dokunulmamalı`);
+  }
+  const s0 = setup({}, { plans: false }); // 0018 yok: planOf null → kapalı
+  const z = s0.user("z@x.co", SMC);
+  assert.deepEqual((await s0.call("/publish/jobs?ozet=1", { token: z.token, origin: APP })).body, { ok: true, plan_required: "pro", ozet: null });
+});
+
+test("ozet: boş kullanıcı → dört durum da 0; SMC pro/enterprise'ta plan_required null", async () => {
+  const s = setup();
+  for (const plan of ["pro", "enterprise"]) {
+    const u = s.user(`${plan}@x.co`, SMC, plan);
+    const r = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { ok: true, plan_required: null, ozet: ZERO });
+  }
+});
+
+test("ozet: her durum ayrı sayılır; taslak, yayinlaniyor, yayinlandi ve iptal sayılmaz", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  const want = { onay_bekliyor: 2, basarisiz: 3, kontrol: 1, planlandi: 4 };
+  for (const [st, k] of Object.entries(want)) s.jobs(u, st, k);
+  for (const st of ["taslak", "yayinlaniyor", "yayinlandi", "iptal"]) s.jobs(u, st, 5);
+  const r = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP });
+  assert.deepEqual(r.body.ozet, want);
+  // Yalnız biri dolu: öteki üçü 0 olarak gelir (eksik anahtar yok)
+  const v = s.user("v@x.co", SMC, "pro");
+  s.jobs(v, "kontrol", 2);
+  assert.deepEqual((await s.call("/publish/jobs?ozet=1", { token: v.token, origin: APP })).body.ozet, { ...ZERO, kontrol: 2 });
+});
+
+test("ozet: başka kullanıcının işi sayılmaz (aynı site ve başka site)", async () => {
+  const s = setup();
+  const a = s.user("a@x.co", SMC, "pro"), b = s.user("b@x.co", SMC, "pro"), c = s.user("c@x.co", BC);
+  s.jobs(b, "onay_bekliyor", 3);
+  s.jobs(b, "basarisiz", 2);
+  s.jobs(c, "planlandi", 4);
+  s.jobs(a, "planlandi");
+  assert.deepEqual((await s.call("/publish/jobs?ozet=1", { token: a.token, origin: APP })).body.ozet, { ...ZERO, planlandi: 1 });
+  assert.deepEqual((await s.call("/publish/jobs?ozet=1", { token: b.token, origin: APP })).body.ozet, { ...ZERO, onay_bekliyor: 3, basarisiz: 2 });
+});
+
+test("ozet: yanıtta gövde, medya, platform listesi yok; tek sorgu, kullanıcı bağlı ve publish_user diziniyle", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  s.jobs(u, "onay_bekliyor");
+  s.n.sql.length = 0;
+  const r = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP });
+  assert.deepEqual(Object.keys(r.body).sort(), ["ok", "ozet", "plan_required"]);
+  for (const k of ["jobs", "platforms", "media_types", "media_mimes", "li_formats", "media_upload", "enabled"]) assert.equal(k in r.body, false, k);
+  assert.doesNotMatch(JSON.stringify(r.body), /Gönderi/);
+  const q = s.jobSql();
+  assert.equal(q.length, 1, q.join("\n"));
+  assert.match(q[0], /^SELECT state, count\(\*\) AS n FROM publish_jobs WHERE user_id = \? AND state IN \(\?, \?, \?, \?\) GROUP BY state$/);
+  // Y8: (user_id, state) dizini yok; planlayıcı kullanıcının satırlarını publish_user (user_id, id) ile arar, tabloyu taramaz
+  const plan = s.db.prepare(`EXPLAIN QUERY PLAN ${q[0]}`).all(u.id, ...OZET_STATES).map(x => x.detail).join(" | ");
+  assert.match(plan, /SEARCH publish_jobs USING (COVERING )?INDEX publish_user \(user_id=\?\)/, plan);
+  assert.doesNotMatch(plan, /SCAN publish_jobs/, plan);
+});
+
+test("ozet: brandcorner.co'da plan kapısı yok, yanıtta plan_required alanı yok (liste ile aynı kural)", async () => {
+  const s = setup();
+  const u = s.user("bc@x.co", BC); // 0018 varsayılanı basic: brandcorner'da kapı yok
+  s.jobs(u, "basarisiz", 2);
+  const r = await s.call("/publish/jobs?ozet=1", { token: u.token });
+  assert.deepEqual(r.body, { ok: true, ozet: { ...ZERO, basarisiz: 2 } });
+});
+
+test("ozet: ozet olmadan (ya da ozet=0/true/boş) liste yanıtı aynen; plan kapılı listede de değişmez", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro"), b = s.user("basic@x.co", SMC, "basic");
+  s.jobs(u, "onay_bekliyor");
+  s.jobs(u, "yayinlandi");
+  const base = (await s.call("/publish/jobs", { token: u.token, origin: APP })).body;
+  assert.equal(base.ok, true);
+  assert.equal(base.jobs.length, 2);
+  assert.equal(base.plan_required, null);
+  assert.equal("ozet" in base, false);
+  assert.deepEqual(Object.keys(base).sort(), ["enabled", "jobs", "li_formats", "media_mimes", "media_types", "media_upload", "ok", "plan_required", "platforms"]);
+  for (const q of ["?ozet=0", "?ozet=true", "?ozet=", "?ozet=1x", "?OZET=1"]) {
+    assert.deepEqual((await s.call(`/publish/jobs${q}`, { token: u.token, origin: APP })).body, base, q);
+  }
+  const lb = (await s.call("/publish/jobs", { token: b.token, origin: APP })).body;
+  assert.deepEqual([lb.jobs, lb.plan_required, "ozet" in lb], [[], "pro", false]);
+});
+
+test("ozet: kapılar aynı — bölüm kapalı/site listede yok 503 not_ready (0 D1), oturumsuz 401, izinsiz origin 403", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  for (const e of [{ ...s.env, PUBLISH_ENABLED: "0" }, { ...s.env, PUBLISH_SITES: BC }, { ...s.env, PUBLISH_PLATFORMS: "" }]) {
+    s.n.sql.length = 0;
+    const r = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP, e });
+    assert.deepEqual([r.status, r.body], [503, { ok: false, error: "not_ready" }]);
+    assert.equal(s.n.sql.length, 0);
+  }
+  const r401 = await s.call("/publish/jobs?ozet=1", { origin: APP });
+  assert.deepEqual([r401.status, r401.body.error], [401, "auth"]);
+  const r403 = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: "https://kotu.example" });
+  assert.equal(r403.status, 403);
+  // MEDYA (KV) bağlaması sayımı etkilemez: liste gibi çalışır (media_upload yalnız listede)
+  s.jobs(u, "planlandi");
+  const withKv = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP, e: { ...s.env, MEDYA: {} } });
+  assert.deepEqual(withKv.body.ozet, { ...ZERO, planlandi: 1 });
+});
+
+test("ozet: yalnız GET /publish/jobs'ta; POST ?ozet=1 iş açma yoluna gider, /publish/jobs/:id?ozet=1 tek işi gösterir", async () => {
+  const s = setup();
+  const u = s.user("pro@x.co", SMC, "pro");
+  const p = await s.call("/publish/jobs?ozet=1", { token: u.token, origin: APP, method: "POST", body: { rid: "o1", platform: "linkedin", body: "Merhaba" } });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  assert.equal(p.body.job.state, "taslak");
+  const one = await s.call(`/publish/jobs/${p.body.job.id}?ozet=1`, { token: u.token, origin: APP });
+  assert.equal(one.body.job.id, p.body.job.id);
+  assert.equal("ozet" in one.body, false);
+  const b = s.user("basic@x.co", SMC, "basic");
+  assert.equal((await s.call("/publish/jobs?ozet=1", { token: b.token, origin: APP, method: "POST", body: { rid: "o2", platform: "linkedin", body: "x" } })).body.error, "plan_required");
+});
+
+test("ozet: kaynakta ozet dalı liste dalından önce ve plan kapısını planGated ile okur (needPlan 403 değil)", () => {
+  assert.match(PUB, /req\.method === "GET"\) return url\.searchParams\.get\("ozet"\) === "1" \? await summary\(c\) : await list\(c\)/);
+  const body = PUB.slice(PUB.indexOf("async function summary(c)"), PUB.indexOf("async function show(c"));
+  assert.match(body, /planGated\(c\)/);
+  assert.doesNotMatch(body, /needPlan|INSERT|UPDATE|DELETE|body|media/);
+});

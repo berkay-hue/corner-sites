@@ -404,7 +404,7 @@ export async function publish(req, url, env, origin, f = fetch) {
     const id = m[1] ? Number(m[1]) : null, act = m[2];
     if (!id) {
       if (act) throw new Bad("not_found", 404);
-      if (req.method === "GET") return await list(c);
+      if (req.method === "GET") return url.searchParams.get("ozet") === "1" ? await summary(c) : await list(c);
       if (req.method === "POST") { needPlan(c); return await create(c); }
       throw new Bad("not_found", 404);
     }
@@ -465,6 +465,22 @@ async function list(c) {
   const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
   // media_upload: POST /publish/media açık mı (MEDYA bağlaması); false ise istemci videoyu indirip medyasız taslak ekler
   return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+}
+
+// GET /publish/jobs?ozet=1 (Genel bakış "Bekleyenler"): yalnız eylem bekleyen durumların sayısı; gövde, medya ve platform
+// listesi gönderilmez. Kimlik ve kapılar liste ile aynı (bölüm kapalıysa 503 not_ready, 0 D1). Plan kapalıysa (SMC basic/deneme)
+// sorgu çalışmaz: { plan_required: "pro", ozet: null } — istemci kilitli aracı "boş" gibi göstermesin. Tek sorgu, create()'teki
+// açık iş sayımının kalıbı; (user_id, state) dizini yok, publish_user (user_id, id) ile kullanıcının satırları okunur (göç yok).
+export const OZET_STATES = ["onay_bekliyor", "basarisiz", "kontrol", "planlandi"];
+async function summary(c) {
+  const plan = PLAN_SITES.includes(c.site) ? { plan_required: planGated(c) ? UPGRADE_PLAN : null } : {};
+  if (plan.plan_required) return ok(c, { ...plan, ozet: null });
+  const { results } = await c.env.DB.prepare(
+    `SELECT state, count(*) AS n FROM publish_jobs WHERE user_id = ? AND state IN (${OZET_STATES.map(() => "?").join(", ")}) GROUP BY state`,
+  ).bind(c.user.id, ...OZET_STATES).all();
+  const ozet = Object.fromEntries(OZET_STATES.map(s => [s, 0]));
+  for (const r of results || []) if (r.state in ozet) ozet[r.state] = Number(r.n) || 0;
+  return ok(c, { ...plan, ozet });
 }
 
 async function show(c, job) {
