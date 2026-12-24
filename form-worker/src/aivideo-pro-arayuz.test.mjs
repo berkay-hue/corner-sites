@@ -1645,7 +1645,7 @@ test("AX7 C05-3 → vpux28 G16: sol sütunda (dar ekranda yazıların altında) 
   assert.equal(/amber|accent|#ffb71b|uppercase/i.test(b.replace(/\/\*[^]*?\*\//g, "")), false);
 });
 
-test("AX7 C05-4 → vpux28 U3.3: kapatma uyarısı ayrı satırda, kutu değil tek ck-yardim satırı (rolsüz, duyurulmaz, anlam aynı); 'Hazırlanması 4–8 dakika sürer.' görünür metinde tekrar etmez (TR/EN)", () => {
+test("AX7 C05-4 → vpux28 U3.3 → vpux34: kapatma uyarısı ayrı satırda, kutu değil tek ck-yardim satırı (rolsüz, duyurulmaz, anlam aynı); 'Hazırlanması 4–8 dakika sürer.' görünür metinde tekrar etmez (TR/EN)", () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang], D = canliDom(lang);
     const k = sinifli(D.panel, "avp-kapat");
@@ -1654,7 +1654,9 @@ test("AX7 C05-4 → vpux28 U3.3: kapatma uyarısı ayrı satırda, kutu değil t
     assert.ok(cocukSinif(k[0], "ck-yardim") && !/ck-uyari/.test(k[0].className), "kutu değil yardım satırı " + lang);
     assert.equal(bul(k[0], x => "role" in x.attrs).length, 0, "kalıcı bilgi: rol yok " + lang);
     assert.equal(k[0].textContent, M.kapatUyari, lang);
-    assert.ok(/24/.test(M.kapatUyari) && (lang === "en" ? /pauses/.test(M.kapatUyari) && /left off/.test(M.kapatUyari) : /duraklar/.test(M.kapatUyari) && /kaldığı yerden/.test(M.kapatUyari)), "anlam aynı: durur, 24 saat, kaldığı yerden " + lang);
+    /* vpux34 (YOL vpux34-6): "bu tarayıcıda / 24 saat" kalktı — süren iş Projeler'de her cihazdan görünür ve sürer */
+    assert.ok(!/24|tarayıcı|browser/.test(M.kapatUyari) && (lang === "en" ? /pauses/.test(M.kapatUyari) && /left off/.test(M.kapatUyari) && /Projects/.test(M.kapatUyari)
+      : /duraklar/.test(M.kapatUyari) && /kaldığı yerden/.test(M.kapatUyari) && /Projeler’den/.test(M.kapatUyari)), "anlam: durur, Projeler'den kaldığı yerden " + lang);
     assert.ok(M.kapatUyari.length < (lang === "en" ? 121 : 111), "eski cümleden kısa (eski TR 111, EN 121 karakter) " + lang);
     assert.equal(sinifli(D.panel, "avp-not").length, 0, "eski gövde paragrafı kalktı " + lang);
     assert.equal(gorunurMetin(D.panel).join(" ").includes(M.notSure), false, "süre cümlesi süre satırıyla birleşti " + lang);

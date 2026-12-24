@@ -9,7 +9,12 @@
    (Kapat/Esc, yeni toast'un eskiyi atması, sayfadan çıkış: keepalive). Kit eylemli toast'u kendiliğinden kapatmaz (bilesenler.js 1.3.1):
    süre sayacı yok, Geri al kullanıcı kapatana dek durur. /pro/sil 404 = zaten silinmiş = başarı; 409 suruyor (adım kilidi) 60 sn arayla
    en çok 6 kez yeniden denenir; başka hatada satır geri gelir. Başka cihazda silinmiş iş açılırsa satır düşer, VP-404 yerine yumuşak
-   bilgi cümlesi. Ekran ve sonuç yerleşimi Viral Pro arayüzünde (aivideo-pro-arayuz.js); bu dosya yalnız Projeler ekranını kurar. */
+   bilgi cümlesi. Ekran ve sonuç yerleşimi Viral Pro arayüzünde (aivideo-pro-arayuz.js); bu dosya yalnız Projeler ekranını kurar.
+   vpux34 (?v=p4; YOL vpux34-3/4): süren işler de listede (sunucu yonetmen/sahne/tur). Meta satırının başında bilgi rozeti (kit ck-rozet--bilgi):
+   "Hazırlanıyor" (plan ya da sahneler) / "Kalite turları bekliyor · 2/4" (tur_no / sunucunun tur_max'ı). "Aç" sürmekte olan işi tarayıcı
+   kaydından bağımsız sürdürür (o.devam(is_id) → sürücü devam; başka cihazda başlamış iş de). Diğer › Sil yalnız silinebilen işte
+   (bitti/taslak/tur; sunucu SIL_DURUM): plan ya da sahneler hazırlanırken menü yok (sunucu 409 durum verirdi). Yönetmendeki işin
+   başlığı henüz yok: "Yeni Pro video". */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -30,6 +35,7 @@
       eskiB: 'Bu video eski bir sürümle yapıldı; yeniden çizilemiyor', eskiM: 'Aynı konuyla yeni bir Pro video başlatabilirsin.', eskiEylem: 'Pro video başlat',
       yeniB: 'Bu video daha yeni bir sürümle yapıldı', yeniM: 'Sayfayı yenileyince açabilirsin.', yenile: 'Sayfayı yenile',
       projelereDon: 'Projelere dön', dahaFazla: 'Daha fazla göster', dahaHata: 'Diğer videolar yüklenemedi. Tekrar dene.',
+      durumHazirlik: 'Hazırlanıyor', durumTur: 'Kalite turları bekliyor · {n}/{m}', durumTurSayisiz: 'Kalite turları bekliyor', adPlan: 'Yeni Pro video',
     },
     en: {
       projeler: 'Projects', ekranAd: 'Viral Pro · Projects', yardim: 'Pro videos from the last 30 days. Video files aren’t stored; they’re redrawn when you open them.', formaDon: 'Back to the form',
@@ -44,6 +50,7 @@
       eskiB: 'This video was made with an older version and can’t be redrawn', eskiM: 'You can start a new Pro video on the same topic.', eskiEylem: 'Start a Pro video',
       yeniB: 'This video was made with a newer version', yeniM: 'Reload the page to open it.', yenile: 'Reload page',
       projelereDon: 'Back to projects', dahaFazla: 'Show more', dahaHata: 'More videos could not load. Try again.',
+      durumHazirlik: 'Preparing', durumTur: 'Quality rounds pending · {n}/{m}', durumTurSayisiz: 'Quality rounds pending', adPlan: 'New Pro video',
     },
   };
   const AY = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -87,9 +94,20 @@
     if (x && typeof x.proje_bicim === 'string' && KOD_RE.test(x.proje_bicim)) return x.proje_bicim;
     return x && typeof x.bicim === 'string' && x.bicim !== 'oto' && KOD_RE.test(x.bicim) ? x.bicim : '';
   }
+  /* vpux34: süren iş (sunucu ACIK_DURUM) ve silinebilen iş (sunucu SIL_DURUM; parite testi) */
+  const SUREN = ['yonetmen', 'sahne', 'tur'], SILINIR = ['bitti', 'taslak', 'tur'];
+  const surenMi = x => !!x && SUREN.indexOf(x.durum) >= 0;
+  /* süren işin rozeti: tur → "Kalite turları bekliyor · n/m" (m sunucudan; yoksa sayısız), plan/sahne → "Hazırlanıyor" */
+  function surenEtiket(x, EN, turMax) {
+    const M = METIN[EN ? 'en' : 'tr'];
+    if (!surenMi(x)) return '';
+    if (x.durum !== 'tur') return M.durumHazirlik;
+    const m = Number(turMax), n = Math.max(0, Math.min(Number(x.tur_no) || 0, m || 0));
+    return Number.isInteger(m) && m > 0 ? f(M.durumTur, { n, m }) : M.durumTurSayisiz;
+  }
   function metaParca(x, EN, bicimAdi, simdi) {
     const M = METIN[EN ? 'en' : 'tr'], p = [];
-    p.push(x.durum === 'taslak' ? (x.taslak_neden === 'denetim' ? M.durumDnt : M.durumTaslak) : M.durumHazir);
+    if (!surenMi(x)) p.push(x.durum === 'taslak' ? (x.taslak_neden === 'denetim' ? M.durumDnt : M.durumTaslak) : M.durumHazir);   // süren: rozet ayrı (surenEtiket)
     const b = satirBicim(x);
     if (b) p.push(typeof bicimAdi === 'function' ? bicimAdi(b) : b);
     if (Number(x.sure) > 0) p.push(f(M.sure, { n: Math.round(Number(x.sure)) }));
@@ -97,10 +115,11 @@
     if (t) p.push(t);
     return p;
   }
-  const adYaz = (x, EN) => (x && typeof x.baslik === 'string' && x.baslik.trim() ? x.baslik.trim() : METIN[EN ? 'en' : 'tr'].adYok);
+  const adYaz = (x, EN) => (x && typeof x.baslik === 'string' && x.baslik.trim() ? x.baslik.trim()
+    : METIN[EN ? 'en' : 'tr'][x && x.durum === 'yonetmen' ? 'adPlan' : 'adYok']);
 
   /* o = { w, d, EN, surucu, kaynak, el, dugme, durum, duyur, odak(el), kimlik, bicimAdi, temizle, govde, baslikYaz(x), ac(sonuc), forma(),
-           yeni() }: arayüz (aivideo-pro-arayuz.js) yardımcıları; ekranı arayüzün temizle()'sinden sonra govde'ye kurar */
+           yeni(), devam(is_id) (vpux34) }: arayüz (aivideo-pro-arayuz.js) yardımcıları; ekranı arayüzün temizle()'sinden sonra govde'ye kurar */
   function kur(o) {
     const { w, d, EN, surucu } = o;
     const M = METIN[EN ? 'en' : 'tr'];
@@ -188,14 +207,18 @@
       kp.setAttribute('aria-hidden', 'true'); kp.appendChild(hf); li.appendChild(kp);
       const bi = o.el('div', 'avp-proje-bilgi'), ap = o.el('p', 'avp-proje-ad', ad), mt = o.el('p', 'avp-proje-meta');
       ap.id = o.kimlik('pa'); mt.id = o.kimlik('pm');
-      metaParca(x, EN, o.bicimAdi, simdi()).forEach((t, i) => { if (i) mt.appendChild(o.el('span', 'avp-proje-ayrac', ' · ')).setAttribute('aria-hidden', 'true'); mt.appendChild(o.el('span', null, t)); });
+      const se = surenEtiket(x, EN, ekran && ekran.turMax);
+      if (se) mt.appendChild(o.el('span', 'ck-rozet ck-rozet--bilgi avp-proje-suren', se));   // vpux34: süren işin durumu
+      metaParca(x, EN, o.bicimAdi, simdi()).forEach((t, i) => { if (i || se) mt.appendChild(o.el('span', 'avp-proje-ayrac', ' · ')).setAttribute('aria-hidden', 'true'); mt.appendChild(o.el('span', null, t)); });
       const n = surumNo(x, harita);
       if (n > 1) mt.appendChild(o.el('span', 'ck-rozet avp-proje-surum', f(M.surum, { n })));
       bi.appendChild(ap); bi.appendChild(mt); li.appendChild(bi);
       const ey = o.el('div', 'avp-proje-eylem');
       const ac = o.dugme(M.ac, 'btn-cizgi btn-kucuk avp-proje-ac', () => projeAc(x, ac));
       ac.setAttribute('aria-label', f(M.acAd, { ad })); ac.setAttribute('aria-describedby', mt.id);
-      ey.appendChild(ac); ey.appendChild(digerMenu(x, ad, li, ac)); li.appendChild(ey);
+      ey.appendChild(ac);
+      if (SILINIR.indexOf(x.durum) >= 0) ey.appendChild(digerMenu(x, ad, li, ac));   // vpux34: plan/sahne hazırlanırken silinmez
+      li.appendChild(ey);
       return li;
     }
     function iskelet(ul) {
@@ -263,6 +286,7 @@
         e.daha.removeAttribute('aria-disabled'); e.daha.removeAttribute('aria-busy');
         const isler = r.isler.filter(x => !bekleyen.has(x.is_id));
         e.imlec = r.imlec;
+        if (Number(r.tur_max) > 0) e.turMax = Number(r.tur_max);   // vpux34: rozetteki n/m
         ekle(isler, daha);
         e.daha.hidden = !r.imlec;
         if (!daha && !e.ul.querySelector('.avp-proje')) { bosGoster(); return; }
@@ -298,7 +322,7 @@
       daha.hidden = true;
       k.appendChild(ul); k.appendChild(dk); k.appendChild(daha);
       o.govde.appendChild(k);
-      ekran = { kok: k, ul, durumK: dk, daha, baslik: h, harita: {}, imlec: null, no: 0 };
+      ekran = { kok: k, ul, durumK: dk, daha, baslik: h, harita: {}, imlec: null, no: 0, turMax: 0 };
       o.odak(h);
       yukle(null, false);
     }
@@ -334,6 +358,8 @@
       Promise.resolve().then(() => surucu.sonuc(x.is_id)).then(r => {
         if (!etkin(e) || !b.isConnected) return;
         birak();
+        /* vpux34: süren iş (plan/sahne/kalite turları) → sürücü devam akışı (bekleme ekranı; tarayıcı kaydından bağımsız). Eski arayüzde kanca yok */
+        if (r && r.bitmedi && typeof o.devam === 'function') { ekran = null; o.devam(x.is_id); return; }
         if (!r || r.bitmedi) { toastAc(M.acHata, { tur: 'hata' }); return; }
         const u = kabukUyum(r.kabuk_surum !== undefined ? r.kabuk_surum : x.kabuk, o.kaynak);
         if (u !== 'uyumlu') { surumEkrani(x, u); return; }
@@ -364,5 +390,5 @@
     };
   }
 
-  return Object.freeze({ METIN, kabukUyum, surumNo, tarihYaz, satirBicim, metaParca, adYaz, SIL_DENE, SIL_ARA, kur });
+  return Object.freeze({ METIN, kabukUyum, surumNo, tarihYaz, satirBicim, metaParca, adYaz, surenMi, surenEtiket, SUREN, SILINIR, SIL_DENE, SIL_ARA, kur });
 });

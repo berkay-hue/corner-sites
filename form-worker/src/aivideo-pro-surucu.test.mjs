@@ -1053,7 +1053,7 @@ test("vpux214 GX5.1: liste(imlec) ve sil — bağımsız istek (iptal sonrası d
   const { s } = kur({ f, depo, simdi: () => 10 });
   s.iptal();   // D.iptal açıkken de liste/sil çalışır (bağımsız)
   const l = await s.liste();
-  assert.deepEqual(l, { isler: [{ is_id: IS, durum: "bitti" }], imlec: "1_" + IS, saklama_gun: 30 });
+  assert.deepEqual(l, { isler: [{ is_id: IS, durum: "bitti" }], imlec: "1_" + IS, saklama_gun: 30, tur_max: 0 }, "vpux34: eski sunucu tur_max göndermez → 0");
   assert.deepEqual(ist[0].g, {});
   assert.equal((await s.liste("1_" + IS)).imlec, null);
   assert.deepEqual(ist[1].g, { imlec: "1_" + IS });
@@ -1443,4 +1443,93 @@ test("vpux31a SR: MESAJ_BICIM.konu kanca → madde → kapanış (TR/EN); yedekK
   assert.deepEqual(S.MESAJ_BICIM.en.konu, ["Building the hook and the opening frame.", "Placing each point on its own scene.", "Placing the ending and the call to follow."]);
   assert.equal(S.yedekKod("konu", "madde"), S.yedekKod("konu", "metin"), "madde = metin dalı (büyük sıra numaralı konu dalı vpux33)");
   assert.ok(S.yedekKod("konu", "madde").length > 0);
+});
+
+// ---- vpux34 (YOL vpux34-2/3): yönetmendeki iş beklenir (çıkmaz yok), Projeler'den devam kaydeder, liste tur_max ----
+test("vpux34 SR: kaldığı yerden sürmede iş 'yonetmen'de → 'yonet' adımı + 25 sn uyku + /pro/is; yönetmen bitince sahneler ve turlar (hata yok)", async () => {
+  let oku = 0;
+  const srv = sunucu({ ozel: (yol, g, st) => {
+    if (yol !== S.YOL.is) return null;
+    if (++oku <= 3) return js({ ok: true, is_id: IS, durum: "yonetmen", tur_no: 0, tur_max: 3, proje: null, sahneler: [], deneme_hak: 0 });
+    return null;
+  } });
+  const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1 });
+  const r = await k.s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.deepEqual(k.uykular, [25000, 25000, 25000], "üç yönetmen okumasında üç bekleme");
+  const adimlar = k.tip("adim").map(x => x.adim);
+  assert.equal(adimlar[0], "devam");
+  assert.equal(adimlar.filter(a => a === "yonet").length, 1, "yonet adımı bir kez (her okumada yeniden değil)");
+  assert.ok(adimlar.indexOf("sahne") > adimlar.indexOf("yonet"));
+  assert.equal(k.tip("hata").length, 0);
+  assert.equal(k.tip("is").length, 1, "plan kartı yönetmen bitince bir kez (devam:true)");
+  assert.equal(k.tip("is")[0].devam, true);
+});
+
+test("vpux34 SR: sunucu kesilen yönetmeni zaman aşımı arızasıyla kapatırsa 'ariza' (vpux24 hata sözleşmesi; is_id + deneme_hak); 24 beklemeden sonra hâlâ yönetmendeyse eski 'suruyor' (sonsuz bekleme yok)", async () => {
+  let oku = 0;
+  const kapanan = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: ++oku < 3 ? "yonetmen" : "ariza", ariza: "zaman", iade: 1, tur_no: 0, tur_max: 4, proje: null, sahneler: [], deneme_hak: 0 }) : null) });
+  const k = kur({ f: kapanan.f, depo: depoIs(), simdi: () => 1 });
+  await assert.rejects(k.s.devam(), e => e.kod === "ariza" && e.is_id === IS && e.metin === S.HATA.tr.ariza);
+  assert.equal(k.uykular.length, 2);
+  const sonsuz = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "yonetmen", tur_no: 0, tur_max: 4, proje: null, sahneler: [] }) : null) });
+  const k2 = kur({ f: sonsuz.f, depo: depoIs(), simdi: () => 1, en: true });
+  await assert.rejects(k2.s.devam(), e => e.kod === "suruyor" && e.metin === S.HATA.en.suruyor);
+  assert.equal(k2.uykular.length, 24);
+  assert.ok(24 * 25000 >= 2 * 300000, "bekleme yönetmen + onarım turunun kilit süresini aşar (sunucu kapatmış olur)");
+  assert.equal(sonsuz.st.istekler.filter(i => i.yol === S.YOL.is).length, 25);
+});
+
+test("vpux34 SR: yönetmen beklemesinde iptal → 'iptal', yeni istek yok", async () => {
+  let ac;
+  const srv = sunucu({ ozel: (yol) => (yol === S.YOL.is ? js({ ok: true, is_id: IS, durum: "yonetmen", tur_no: 0, tur_max: 4, proje: null, sahneler: [] }) : null) });
+  const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1, uyku: () => new Promise(r => { ac = r; }) });
+  const p = k.s.devam();
+  await new Promise(r => setTimeout(r, 0));
+  const n = srv.st.istekler.length;
+  k.s.iptal(); ac();
+  await assert.rejects(p, e => e.kod === "iptal");
+  assert.equal(srv.st.istekler.length, n);
+});
+
+test("vpux34 SR: devam(is_id) tarayıcı kaydından bağımsız (başka cihazda başlamış iş) ve kayıtta yoksa ekler; kayıttaki işin zamanı yenilenmez; kayıtsız devam() eski yol", async () => {
+  const { st, f } = sunucu();
+  st.durum = "tur"; st.tur_no = 1;
+  for (const id of ["kapak", "cevap_1", "kapanis"]) st.kodlar[id] = "sahne(function (c, t, y) { });";
+  const depo = depoYap();
+  const k = kur({ f, depo, simdi: () => 5000 });
+  assert.equal(k.s.bekleyen(), null);
+  const r = await k.s.devam(IS);
+  assert.equal(r.durum, "bitti");
+  assert.equal(st.istekler[0].yol, S.YOL.is);
+  assert.deepEqual(JSON.parse(depo.m.get(S.DEPO_ANAHTAR)), [{ is_id: IS, zaman: 5000 }]);
+  // kayıtta olan iş: zaman aynı kalır (24 saatlik ömür açılıştan)
+  const d2 = depoYap({ [S.DEPO_ANAHTAR]: JSON.stringify([{ is_id: IS, zaman: 100 }]) });
+  st.durum = "tur"; st.tur_no = 1;
+  await kur({ f, depo: d2, simdi: () => 9000 }).s.devam(IS);
+  assert.deepEqual(JSON.parse(d2.m.get(S.DEPO_ANAHTAR)), [{ is_id: IS, zaman: 100 }]);
+  // geçersiz kimlik → kayıttaki iş (yoksa null)
+  assert.equal(await kur({ f, depo: depoYap(), simdi: () => 1 }).s.devam("../x"), null);
+});
+
+test("vpux34 SR: liste() sunucunun tur_max'ını taşır (1–9 tamsayı; yoksa ya da bozuksa 0); süren satırlar süzülmez", async () => {
+  for (const [tm, bek] of [[4, 4], [undefined, 0], ["4", 4], [0, 0], [12, 0], [2.5, 0], [-1, 0]]) {
+    const f = async () => js({ ok: true, isler: [{ is_id: IS, durum: "tur", tur_no: 2 }, { is_id: IS2, durum: "yonetmen", tur_no: 0 }], imlec: null, saklama_gun: 30, tur_max: tm });
+    const l = await kur({ f }).s.liste();
+    assert.equal(l.tur_max, bek, String(tm));
+    assert.deepEqual(l.isler.map(x => x.durum), ["tur", "yonetmen"]);
+  }
+});
+
+test("vpux34 sözleşme: gerçek worker — yönetmen iş bayatlayınca /pro/is 'ariza' (zaman) → sürücü 'ariza' (ilk okumada, bekleme yok); iade 1", async () => {
+  const db = freshDb();
+  const id = "9".repeat(32);
+  db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, tur_no, usd, olusturma, girdi, tohum, proje) VALUES (?, 2, 'yonetmen', 0, 0, ?, '{"istem":"x","bicim":"oto","dil":"tr","sure_sn":30}', 7, NULL)`)
+    .run(id, Date.now() - 301000);
+  const { f } = workerFetch(db, async () => { throw new Error("LLM yok"); });
+  const k = kur({ f, jeton: () => tok("B") });
+  await assert.rejects(k.s.devam(id), e => e.kod === "ariza" && e.is_id === id);
+  assert.equal(k.uykular.length, 0);
+  assert.equal(db.prepare("SELECT iade, ariza FROM aivideo_pro_is WHERE is_id = ?").get(id).ariza, "zaman");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_iade WHERE is_id = ?").get(id).n, 1);
 });

@@ -529,3 +529,162 @@ test("vpux25 inceleme: /pro/is izinli listeyi açılışta saklanan listeyle kur
   const r2 = await call(db, { is_id: y.body.is_id }, { path: "/gen/aivideo/pro/is" });
   assert.deepEqual(r2.body.denetim_kodlari, ["bicim_izinsiz"]);
 });
+
+// ---- vpux34 (YOL vpux34-2/5): bayat yönetmen → zaman aşımı arızası + iade (tek kez), temas yazımı (en sık 30 sn), göç 0059 ----
+const { PRO_KILIT_MS, yonetmenBayatKapat, yonetmenBayatMi, ARIZA_ZAMAN } = await import("./aivideo-pro.js");
+const { TEMAS_ARALIK, ACIK_DURUM, temasGerek } = await import("./aivideo-pro-is.js");
+const { imzala } = await import("./aivideo-pro-sayfa.js");
+const { d1, callHam, png, ozet } = await import("./aivideo-pro-test-ortam.mjs");
+// kesilen yönetmen işi: proje NULL, açılıştan ms önce
+const yonetmenIs = (db, ms, kullanici = 2) => {
+  const id = isEkle(db, { durum: "yonetmen", kullanici });
+  db.prepare("UPDATE aivideo_pro_is SET proje = NULL, olusturma = ? WHERE is_id = ?").run(Date.now() - ms, id);
+  return id;
+};
+const rezervEkle = (db, { uid = 2, basOnce, bitti = 0, adim = 0 }) => db.prepare("INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti, adim) VALUES (?, '2026-12-25', ?, 0, ?, ?)")
+  .run(uid, Date.now() - basOnce, bitti, adim);
+
+test("vpux34 bayat yönetmen: 300 sn'yi aşan, projesiz, rezervsiz iş /pro/is'te 'ariza' (zaman) + iade 1; ikinci ve eşzamanlı çağrıda iade tek kez", async () => {
+  assert.equal(PRO_KILIT_MS, 300000, "kilit süresi değişmez");
+  const db = freshDb();
+  const id = yonetmenIs(db, PRO_KILIT_MS + 1000);
+  rezervEkle(db, { basOnce: PRO_KILIT_MS + 1000 });   // yarıda ölen worker'ın açık kalan rezervi (bas eski): kilit düşmüş
+  const [r1, r2] = await Promise.all([call(db, { is_id: id }), call(db, { is_id: id })]);
+  for (const r of [r1, r2]) { assert.equal(r.status, 200); assert.equal(r.body.durum, "ariza"); assert.equal(r.body.ariza, ARIZA_ZAMAN); assert.equal(r.body.iade, 1); }
+  const r3 = await call(db, { is_id: id });
+  assert.equal(r3.body.durum, "ariza");
+  const is = isOku(db, id);
+  assert.equal(is.durum, "ariza"); assert.equal(is.ariza, "zaman"); assert.equal(is.iade, 1); assert.ok(is.bitis > 0);
+  assert.deepEqual(iadeler(db, 2).map(x => [x.is_id, x.neden, x.durum]), [[id, "zaman", 1]], "iade/inceleme kaydı tam bir kez");
+  // yardımcı doğrudan: kapanmış işte 0 (koşullu UPDATE)
+  assert.equal(await yonetmenBayatKapat({ db: d1(db) }, { ...is, durum: "yonetmen", proje: null }, 2), 0);
+  assert.equal(iadeler(db, 2).length, 1);
+});
+
+test("vpux34 bayat yönetmen: kapanmayanlar — 300 sn dolmadı, son 300 sn'de yönetmen rezervi açıldı (açık ya da kapanmış: onarım/az önce bitti), projeli iş, sahne aşaması; başka kullanıcının rezervi engellemez", async () => {
+  const db = freshDb();
+  const taze = yonetmenIs(db, PRO_KILIT_MS - 5000);
+  assert.equal((await call(db, { is_id: taze })).body.durum, "yonetmen");
+  const onarim = yonetmenIs(db, PRO_KILIT_MS + 200000);
+  rezervEkle(db, { basOnce: 60000 });   // onarım turu bas'ı yeniledi (kilit onarım başından)
+  assert.equal((await call(db, { is_id: onarim })).body.durum, "yonetmen");
+  db.prepare("UPDATE aivideo_pro_rezerv SET bitti = 1").run();   // rezerv az önce kapandı, yönetmen yazımı birazdan
+  assert.equal((await call(db, { is_id: onarim })).body.durum, "yonetmen");
+  db.prepare("UPDATE aivideo_pro_rezerv SET bas = ?").run(Date.now() - PRO_KILIT_MS - 1);
+  rezervEkle(db, { basOnce: 1000, adim: 1 });   // adım rezervi (sahne/eleştiri) yönetmen kilidi değil
+  rezervEkle(db, { uid: 3, basOnce: 1000 });    // başkasının yönetmeni
+  assert.equal((await call(db, { is_id: onarim })).body.durum, "ariza");
+  const projeli = isEkle(db, { durum: "yonetmen" });
+  db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(Date.now() - PRO_KILIT_MS - 9000, projeli);
+  assert.equal(yonetmenBayatMi(isOku(db, projeli)), false);
+  assert.equal((await call(db, { is_id: projeli })).body.durum, "yonetmen");
+  const sahne = isEkle(db, { durum: "sahne" });
+  db.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(Date.now() - 2 * PRO_KILIT_MS, sahne);
+  assert.equal((await call(db, { is_id: sahne })).body.durum, "sahne");
+  assert.deepEqual(iadeler(db, 2).map(x => x.is_id), [onarim]);
+});
+
+test("vpux34 bayat yönetmen: aylık 2 iade sınırı aynen (üçüncüsü yönetim incelemesi, durum 2); hak/iade politikası değişmez", async () => {
+  const db = freshDb();
+  const l = [];
+  for (let i = 0; i < 3; i++) { const id = yonetmenIs(db, PRO_KILIT_MS + 1000 + i); l.push(id); await call(db, { is_id: id }); }
+  assert.deepEqual(l.map(id => isOku(db, id).iade), [1, 1, 2]);
+});
+
+test("vpux34 yonet: yönetmen yanıtı geldiğinde iş bu arada kapatıldıysa (bayat/silme) yazılmaz, arıza geri alınmaz; yanıt llm_timeout", async () => {
+  const db = freshDb();
+  const { f: f0 } = sahteFetch(akis());
+  const f = async (u, i) => { db.prepare("UPDATE aivideo_pro_is SET durum = 'ariza', ariza = 'zaman'").run(); return f0(u, i); };
+  const r = await call(db, GOVDE, { path: YONET, f });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "llm_timeout");
+  const is = db.prepare("SELECT * FROM aivideo_pro_is").get();
+  assert.equal(is.durum, "ariza"); assert.equal(is.proje, null);
+  assert.equal(acikRezerv(db), 0);
+  // normal akış: yazım aynen (durum sahne)
+  const db2 = freshDb();
+  const y = await call(db2, GOVDE, { path: YONET, f: sahteFetch(akis()).f });
+  assert.equal(y.status, 200); assert.equal(isOku(db2, y.body.is_id).durum, "sahne");
+});
+
+test("vpux34 temas: /pro/is, /pro/sahne, /pro/sayfa süren işe temas yazar; eski satırda NULL hata vermez; bitmiş işe yazılmaz", async () => {
+  assert.equal(TEMAS_ARALIK, 30000);
+  assert.deepEqual(ACIK_DURUM, ["yonetmen", "sahne", "tur"]);
+  const db = freshDb();
+  const sahne = isEkle(db, { durum: "sahne", kodlar: { kapak: KOD } }), bitti = isEkle(db, { durum: "bitti" });
+  assert.equal(isOku(db, sahne).temas, null, "0059 sonrası eski satır: NULL");
+  assert.equal(isOku(db, sahne).arka, 0);
+  const t0 = Date.now();
+  assert.equal((await call(db, { is_id: sahne })).status, 200);
+  assert.ok(isOku(db, sahne).temas >= t0);
+  assert.equal((await call(db, { is_id: bitti })).status, 200);
+  assert.equal(isOku(db, bitti).temas, null, "bitmiş işe temas yazılmaz");
+  // /pro/sahne (kayıtlı kod, LLM yok)
+  db.prepare("UPDATE aivideo_pro_is SET temas = NULL WHERE is_id = ?").run(sahne);
+  assert.equal((await call(db, { is_id: sahne, sahne: "kapak" }, { path: SAHNE })).status, 200);
+  assert.ok(isOku(db, sahne).temas >= t0);
+  // /pro/sayfa: iş henüz turda değil → 409 durum; temas yine yazılır (LLM yok)
+  db.prepare("UPDATE aivideo_pro_is SET temas = NULL WHERE is_id = ?").run(sahne);
+  const p = png(512);
+  const s = await callHam(db, p, { is: sahne, tur: "1", imza: await imzala({ GEN_SALT: "s" }, sahne, 1, ozet(p)) });
+  assert.equal(s.status, 409);
+  assert.ok(isOku(db, sahne).temas >= t0);
+  assert.equal(temasGerek({ durum: "tur", temas: null }), true);
+  assert.equal(temasGerek({ durum: "tur", temas: Date.now() - 1000 }), false);
+  assert.equal(temasGerek({ durum: "bitti", temas: null }), false);
+});
+
+test("vpux34 temas: 3 sn'lik yoklamada en çok 1 yazım / 30 sn (sahte saat; 0–60 sn arası 21 okuma → 2 yazım: 0 ve 33. sn, UPDATE sayısıyla)", async () => {
+  const db = freshDb();
+  const id = isEkle(db, { durum: "tur", kodlar: hepsiKod() });
+  const D = d1(db), yazimlar = [];
+  const sayan = { prepare: sql => { const st = D.prepare(sql); return /^UPDATE aivideo_pro_is SET temas/.test(sql) ? { ...st, bind: (...a) => { const b = st.bind(...a); return { ...b, run: () => { yazimlar.push(a[0]); return b.run(); } }; } } : st; }, batch: D.batch };
+  const gercek = Date.now;
+  let t = gercek();
+  Date.now = () => t;
+  try {
+    for (let i = 0; i <= 20; i++) { const r = await call(db, { is_id: id }, { env: { DB: sayan } }); assert.equal(r.status, 200); t += 3000; }
+  } finally { Date.now = gercek; }
+  assert.equal(yazimlar.length, 2, "21 okumada yazım sayısı");
+  assert.equal(yazimlar[1] - yazimlar[0], 33000, "ikinci yazım ilk yazımdan 30 sn sonraki ilk okumada");
+});
+
+test("vpux34 gorulmedi: sahibi /pro/is ile açınca NULL (bitmiş işte de); temas taze olsa da temizlenir; NULL'da yazım yok", async () => {
+  const db = freshDb();
+  const bitti = isEkle(db, { durum: "bitti" }), tur = isEkle(db, { durum: "tur", kodlar: hepsiKod() });
+  db.prepare("UPDATE aivideo_pro_is SET gorulmedi = 123, temas = ?").run(Date.now());
+  await call(db, { is_id: bitti }); await call(db, { is_id: tur });
+  assert.equal(isOku(db, bitti).gorulmedi, null); assert.equal(isOku(db, tur).gorulmedi, null);
+  assert.equal(isOku(db, bitti).temas > 0, true, "temas elle konuldu; bitmiş işte değişmez");
+  // başkasının işi okunamaz → onunki kalır
+  const onun = isEkle(db, { kullanici: 3, durum: "bitti" });
+  db.prepare("UPDATE aivideo_pro_is SET gorulmedi = 5 WHERE is_id = ?").run(onun);
+  assert.equal((await call(db, { is_id: onun })).status, 404);
+  assert.equal(isOku(db, onun).gorulmedi, 5);
+});
+
+test("vpux34 göç öncesi (0059 yok): süren işte /pro/is ve /pro/sahne 503 migration_pending; bitmiş işte /pro/is, liste ve silme çalışır", async () => {
+  const db = freshDb({ arka: false });
+  const sahne = isEkle(db, { durum: "sahne", kodlar: { kapak: KOD } }), bitti = isEkle(db, { durum: "bitti" });
+  for (const r of [await call(db, { is_id: sahne }), await call(db, { is_id: sahne, sahne: "kapak" }, { path: SAHNE })]) {
+    assert.equal(r.status, 503); assert.equal(r.body.error, "migration_pending");
+  }
+  assert.equal((await call(db, { is_id: bitti })).status, 200);
+  const l = await call(db, {}, { path: "/gen/aivideo/pro/liste" });
+  assert.equal(l.status, 200); assert.equal(l.body.isler.length, 2);
+  assert.equal((await call(db, { is_id: bitti }, { path: "/gen/aivideo/pro/sil" })).status, 200);
+  // bayat yönetmen kapanışı yeni sütun istemez
+  const y = yonetmenIs(db, PRO_KILIT_MS + 1000);
+  const r = await call(db, { is_id: y });
+  assert.equal(r.status, 200); assert.equal(r.body.durum, "ariza");
+});
+
+test("vpux34 CPU: /pro/is (süren iş, temas yazımı) ve bayat yönetmen kapanışı medyanı ≤ 10 ms (D1 sahtesi dahil, ısınmadan sonra)", async () => {
+  const db = freshDb();
+  const olc = async f => { const s = []; for (let i = 0; i < 25; i++) { const t = performance.now(); await f(i); s.push(performance.now() - t); } return s.slice(5).sort((a, b) => a - b)[10]; };
+  const tur = isEkle(db, { durum: "tur", kodlar: hepsiKod() });
+  const m1 = await olc(() => { db.prepare("UPDATE aivideo_pro_is SET temas = NULL WHERE is_id = ?").run(tur); return call(db, { is_id: tur }); });
+  const idler = Array.from({ length: 25 }, (_, i) => yonetmenIs(db, PRO_KILIT_MS + 1000 + i));
+  const m2 = await olc(i => call(db, { is_id: idler[i] }));
+  assert.ok(m1 <= 10, "is " + m1); assert.ok(m2 <= 10, "bayat " + m2);
+});

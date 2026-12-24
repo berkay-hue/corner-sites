@@ -74,7 +74,7 @@ function kur(o = {}) {
   const { doc } = domYap();
   const govde = doc.createElement("div");
   doc.body.appendChild(govde);
-  const D = { duyurlar: [], toastlar: [], silinen: [], listeCagri: [], sonucCagri: [], acilan: [], forma: [], zaman: [], unutulan: [], dinle: {}, mo: [], durumlar: [], baslik: [] };
+  const D = { duyurlar: [], toastlar: [], silinen: [], listeCagri: [], sonucCagri: [], acilan: [], forma: [], zaman: [], unutulan: [], dinle: {}, mo: [], durumlar: [], baslik: [], devam: [] };
   let uid = 0;
   const el = (t, c, x) => { const e = doc.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const dugme = (x, c, fn) => { const b = el("button", "btn " + c, x); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; };
@@ -110,7 +110,8 @@ function kur(o = {}) {
   };
   const bicimAdi = b => ({ ikili_sec: o.EN ? "Pick one of two" : "İkili seç", sohbet: o.EN ? "Chat" : "Sohbet" })[b] || b;
   const P = PJ.kur({ w, d: doc, EN: !!o.EN, surucu, kaynak: KAYNAK, el, dugme, durum, duyur: x => D.duyurlar.push(x), kimlik: on => "avp-" + on + "-" + (++uid),
-    bicimAdi, govde, temizle: () => { govde.textContent = ""; }, baslikYaz: x => D.baslik.push(x), odak: x => x.focus(), ac: r => D.acilan.push(r), forma: x => D.forma.push(x) });
+    bicimAdi, govde, temizle: () => { govde.textContent = ""; }, baslikYaz: x => D.baslik.push(x), odak: x => x.focus(), ac: r => D.acilan.push(r), forma: x => D.forma.push(x),
+    ...(o.devamYok ? {} : { devam: id => D.devam.push(id) }) });
   P._saat(() => SIMDI);
   return { P, D, doc, govde, w };
 }
@@ -468,4 +469,96 @@ test("vpux210 inceleme 4: Aç, satırdaki 'Sürüm n' rozetiyle aynı numarayı 
   assert.equal(D.acilan[0].is_id, IS(3));
   assert.equal(D.acilan[0].liste_surum, 3);
   assert.equal(PJ.surumNo(isler[0], { [IS(2)]: isler[1], [IS(1)]: isler[2] }), 3, "rozetle aynı kural");
+});
+
+// ---- vpux34 (YOL vpux34-3/4): süren işler — rozet, Aç → devam, Sil yalnız bitti/taslak/tur ----
+test("vpux34 saf: surenEtiket — tur 'Kalite turları bekliyor · 2/4' (tur_max yoksa sayısız, taşma kırpılır), yonetmen/sahne 'Hazırlanıyor', bitmiş iş ''; meta süren işte durum yazmaz; yönetmendeki işin adı 'Yeni Pro video' (TR/EN)", () => {
+  for (const EN of [false, true]) {
+    const M = PJ.METIN[EN ? "en" : "tr"];
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 2 }, EN, 4), EN ? "Quality rounds pending · 2/4" : "Kalite turları bekliyor · 2/4");
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 0 }, EN, 4), EN ? "Quality rounds pending · 0/4" : "Kalite turları bekliyor · 0/4");
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 9 }, EN, 4), EN ? "Quality rounds pending · 4/4" : "Kalite turları bekliyor · 4/4");
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 2 }, EN, 0), M.durumTurSayisiz);
+    for (const durum of ["yonetmen", "sahne"]) assert.equal(PJ.surenEtiket({ durum }, EN, 4), M.durumHazirlik);
+    for (const durum of ["bitti", "taslak", "ariza"]) assert.equal(PJ.surenEtiket({ durum }, EN, 4), "");
+    const mt = PJ.metaParca(satir(1, { durum: "tur" }), EN, null, SIMDI);
+    assert.ok(!mt.includes(M.durumHazir) && mt[0] === "ikili_sec", "süren işte 'Hazır' yazılmaz: " + mt.join(" · "));
+    assert.equal(PJ.adYaz({ durum: "yonetmen", baslik: null }, EN), M.adPlan);
+    assert.equal(PJ.adYaz({ durum: "sahne", baslik: "" }, EN), M.adYok);
+    assert.ok(!/[{}]/.test(M.durumHazirlik + M.durumTurSayisiz + M.adPlan));
+  }
+  assert.deepEqual(Object.keys(PJ.METIN.tr).sort(), Object.keys(PJ.METIN.en).sort(), "TR/EN anahtar paritesi");
+  assert.deepEqual([...PJ.SUREN], ["yonetmen", "sahne", "tur"]);
+  assert.deepEqual([...PJ.SILINIR], ["bitti", "taslak", "tur"]);
+});
+
+test("vpux34 parite: istemci SUREN/SILINIR = sunucu ACIK_DURUM/SIL_DURUM (aivideo-pro-is.js kaynağından)", () => {
+  const W = readFileSync(new URL("./aivideo-pro-is.js", import.meta.url), "utf8");
+  const dizi = ad => JSON.parse(new RegExp("export const " + ad + " = Object\\.freeze\\((\\[[^\\]]*\\])\\)").exec(W)[1]);
+  assert.deepEqual([...PJ.SUREN], dizi("ACIK_DURUM"));
+  assert.deepEqual([...PJ.SILINIR], dizi("SIL_DURUM"));
+});
+
+test("vpux34 dolu: süren satırda meta başında kit bilgi rozeti (ck-rozet--bilgi), Aç aynı (btn-cizgi, amber yok); plan/sahne satırında Diğer › Sil yok, 'tur' satırında var (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const isler = [satir(1, { durum: "yonetmen", baslik: null, proje_bicim: null, tur_no: 0 }), satir(2, { durum: "sahne", tur_no: 0 }), satir(3, { durum: "tur", tur_no: 2 }), satir(4)];
+    const { P, govde } = kur({ EN, liste: () => Promise.resolve({ isler, imlec: null, saklama_gun: 30, tur_max: 4 }) });
+    P.goster(); await bekle();
+    const L = satirlar(govde), M = PJ.METIN[EN ? "en" : "tr"];
+    assert.equal(L.length, 4);
+    const rz = L.map(li => li.querySelector(".avp-proje-suren"));
+    assert.equal(metin(rz[0]), M.durumHazirlik); assert.equal(metin(rz[1]), M.durumHazirlik);
+    assert.equal(metin(rz[2]), EN ? "Quality rounds pending · 2/4" : "Kalite turları bekliyor · 2/4");
+    assert.equal(rz[3], null, "bitmiş işte rozet yok");
+    assert.equal(rz[2].className, "ck-rozet ck-rozet--bilgi avp-proje-suren");
+    assert.equal(rz[2].parentNode.className, "avp-proje-meta", "rozet meta satırında (Aç'ın aria-describedby'ı okur)");
+    assert.ok(metin(L[2].querySelector(".avp-proje-meta")).startsWith(metin(rz[2]) + " · "), metin(L[2].querySelector(".avp-proje-meta")));
+    assert.equal(metin(L[0].querySelector(".avp-proje-ad")), M.adPlan);
+    assert.deepEqual(L.map(li => !!li.querySelector(".avp-proje-diger-ac")), [false, false, true, true]);
+    assert.deepEqual(L.map(li => !!li.querySelector(".avp-proje-ac")), [true, true, true, true]);
+    assert.equal(govde.querySelectorAll("[data-birincil]").length, 0, "amber yok");
+  }
+});
+
+test("vpux34 Aç: süren iş (sonuc bitmedi) → o.devam(is_id) (bekleme ekranı arayüzde; tarayıcı kaydı gerekmez), hata toast'u yok; devam kancası yoksa (eski arayüz) eski toast", async () => {
+  const x = satir(1, { durum: "tur", tur_no: 2 });
+  const k = kur({ liste: () => Promise.resolve({ isler: [x], imlec: null, tur_max: 4 }), sonuc: id => Promise.resolve({ is_id: id, bitmedi: true, durum: "tur" }) });
+  k.P.goster(); await bekle();
+  satirlar(k.govde)[0].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
+  assert.deepEqual(k.D.sonucCagri, [x.is_id]);
+  assert.deepEqual(k.D.devam, [x.is_id]);
+  assert.equal(k.D.acilan.length, 0);
+  assert.equal(k.D.toastlar.length, 0);
+  const e = kur({ devamYok: true, liste: () => Promise.resolve({ isler: [x], imlec: null }), sonuc: id => Promise.resolve({ is_id: id, bitmedi: true }) });
+  e.P.goster(); await bekle();
+  satirlar(e.govde)[0].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
+  assert.equal(e.D.toastlar.length, 1);
+  assert.equal(e.D.toastlar[0].o.metin, PJ.METIN.tr.acHata);
+  // eski sürüm kabuklu süren iş: devam yok, eski sürüm durumu (çizilemez)
+  const s = kur({ liste: () => Promise.resolve({ isler: [{ ...x, kabuk: "kp0?v=1" }], imlec: null }) });
+  s.P.goster(); await bekle();
+  satirlar(s.govde)[0].querySelector(".avp-proje-ac").click(); await bekle();
+  assert.deepEqual(s.D.devam, []); assert.deepEqual(s.D.sonucCagri, []);
+});
+
+test("vpux34 Sil: 'tur' satırı Diğer › Sil ile silinir (Geri al toast'u, /pro/sil toast kapanınca)", async () => {
+  const x = satir(1, { durum: "tur", tur_no: 1 });
+  const { P, D, govde } = kur({ liste: () => Promise.resolve({ isler: [x, satir(2)], imlec: null, tur_max: 4 }) });
+  P.goster(); await bekle();
+  const li = satirlar(govde)[0];
+  li.querySelector(".avp-proje-sil").click();
+  assert.equal(li.hidden, true);
+  assert.equal(D.toastlar.at(-1).o.metin, PJ.METIN.tr.silindi);
+  D.toastlar.at(-1).el.setAttribute("data-cikis", ""); D.mo.at(-1).cb();
+  await bekle();
+  assert.deepEqual(D.silinen.map(z => z[0]), [x.is_id]);
+});
+
+test("vpux34 dosya: AR devam kancası ve sürücü devam(is_id) birbirine bağlı; Projeler satırı yeni kit sınıfı kitte var", () => {
+  const A = oku("assets/aivideo-pro-arayuz.js"), J = oku("assets/aivideo-pro-projeler.js");
+  assert.ok(A.includes("devam: id => devamEt(id)"));
+  assert.ok(A.includes("const devamEt = is_id => calis(() => surucu.devam(is_id)"));
+  assert.ok(J.includes("typeof o.devam === 'function'"));
+  const KD = oku("../../kit/panel/bilesenler.md") + oku("../../kit/panel/bilesenler.css");
+  for (const k of ["ck-rozet--bilgi"]) { assert.ok(J.includes(k)); assert.ok(KD.includes(k), "kitte var: " + k); }
 });

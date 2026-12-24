@@ -438,9 +438,12 @@ test("kredi değişmez: kütüphaneli plan kapalıyla aynı aylık vg ve günlü
   assert.equal(vgAy(d1_), vgAy(d0));
   // K5 göç eklemez: 0051 sonrası göçler (E1a 0052 editor_proje …) marka_varlik / aivideo tablolarına dokunmaz. İstisna 0054
   // (Kütüphane şifresi: marka_varlik.sifre sütunu; K5 akışı bu sütunu okumaz) ve 0055 (çöp kutusu: silindi_at sütunu;
-  // K5 varlık okumaları çöptekileri yok sayar — varlik-cop.test.mjs)
+  // K5 varlık okumaları çöptekileri yok sayar — varlik-cop.test.mjs). vpux34: 0059 (Viral Pro iş satırı: aivideo_pro_is temas/arka/gorulmedi
+  // + açık iş dizini; kredi/sayaç tablolarına ve K5 akışına dokunmaz — aşağıda ayrıca doğrulanır)
   const fs = await import("node:fs"), dir = new URL("../migrations/", import.meta.url);
-  for (const g of fs.readdirSync(dir).filter(n => /^\d{4}_/.test(n) && n > "0051_marka_kit.sql" && n !== "0054_varlik_sifre.sql" && n !== "0055_varlik_cop.sql")) {
+  const g59 = fs.readFileSync(new URL("0059_avpro_arka.sql", dir), "utf8").replace(/--[^\n]*/g, "");
+  assert.ok(!/marka_varlik|gen_usage|aivideo_(?!pro_is)/i.test(g59), "0059 yalnız aivideo_pro_is");
+  for (const g of fs.readdirSync(dir).filter(n => /^\d{4}_/.test(n) && n > "0051_marka_kit.sql" && n !== "0054_varlik_sifre.sql" && n !== "0055_varlik_cop.sql" && n !== "0059_avpro_arka.sql")) {
     const sql = fs.readFileSync(new URL(g, dir), "utf8").replace(/--[^\n]*/g, "");
     assert.ok(!/marka_varlik|aivideo_|gen_usage/i.test(sql), "K5 yeni göç eklemez: " + g);
   }

@@ -194,3 +194,15 @@ function d1Say(db, c) {
   const d = d1(db);
   return { ...d, prepare: sql => { c.n++; return d.prepare(sql); } };
 }
+
+test("vpux34: göç 0059 sütunları (temas, arka, gorulmedi) kişisel değil — PRO_SAKLAMA onlara dokunmaz, ifade sayısı aynı; 31 günlük işte değerler kalır, içerik boşalır", async () => {
+  assert.equal(PRO_SAKLAMA.length, 4);
+  assert.ok(PRO_SAKLAMA.every(s => !/temas|gorulmedi|\barka\b/.test(s)));
+  const db = freshDb();
+  const id = dolu(db, { gun: 31, durum: "tur" });
+  db.prepare("UPDATE aivideo_pro_is SET temas = 111, arka = 2, gorulmedi = 222 WHERE is_id = ?").run(id);
+  await turla(db);
+  const is = isOku(db, id);
+  assert.equal(is.proje, null);
+  assert.deepEqual([is.temas, is.arka, is.gorulmedi], [111, 2, 222]);
+});

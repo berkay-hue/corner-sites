@@ -33,24 +33,28 @@ function dolu(db, { kullanici = 2, durum = "bitti", neden = "esik", ...o } = {})
 const liste = (db, body = {}, o = {}) => call(db, body, { path: LISTE, ...o });
 
 // ---- /pro/liste ----
-test("liste: yalnız sahibin bitti/taslak işleri, yeniden eskiye; süren, arızalı, silinmiş ve başkasının işi yok; satır alanları", async () => {
+test("liste: sahibin bitti/taslak işleri + vpux34 süren işler (yonetmen/sahne/tur), yeniden eskiye; arızalı, silinmiş ve başkasının işi yok; satır alanları", async () => {
   const db = freshDb();
   const now = Date.now();
   const bitti = dolu(db), taslak = dolu(db, { durum: "taslak", neden: "tur", kaynak_is: "f".repeat(32) });
   yas(db, bitti, now - 2 * GUN); yas(db, taslak, now - GUN);
-  for (const durum of ["yonetmen", "sahne", "tur", "ariza", "silindi"]) yas(db, isEkle(db, { durum }), now);
+  const suren = {};
+  for (const [i, durum] of ["yonetmen", "sahne", "tur", "ariza", "silindi"].entries()) { const id = isEkle(db, { durum, tur_no: durum === "tur" ? 2 : 0 }); yas(db, id, now - i * 1000); suren[durum] = id; }
   yas(db, isEkle(db, { kullanici: 3, durum: "bitti" }), now);   // başkasının
   const r = await liste(db);
   assert.equal(r.status, 200);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.imlec, null);
   assert.equal(r.body.saklama_gun, PRO_SAKLAMA_GUN);
-  assert.deepEqual(r.body.isler.map(x => x.is_id), [taslak, bitti], "yeniden eskiye");
-  assert.deepEqual(r.body.isler[0], {
+  assert.equal(r.body.tur_max, 4, "vpux34: rozet 'n/m' için tur sınırı (sunucu ayarı)");
+  assert.deepEqual(r.body.isler.map(x => x.is_id), [suren.yonetmen, suren.sahne, suren.tur, taslak, bitti], "yeniden eskiye; ariza/silindi yok");
+  assert.deepEqual(r.body.isler.slice(0, 3).map(x => [x.durum, x.tur_no]), [["yonetmen", 0], ["sahne", 0], ["tur", 2]]);
+  assert.deepEqual(r.body.isler[3], {
     is_id: taslak, durum: "taslak", taslak_neden: "tur", bicim: "oto", proje_bicim: "ikili_sec", sure: 30, baslik: "1–4 arası bir kutu seç",
-    olusturma: now - GUN, kaynak_is: "f".repeat(32), kabuk: null,
+    olusturma: now - GUN, kaynak_is: "f".repeat(32), kabuk: null, tur_no: 2,
   });
-  assert.equal(r.body.isler[1].taslak_neden, null);
+  assert.equal((await liste(db, {}, { env: { AIVIDEO_F18: F18({ acik: "", tur: 2 }) } })).body.tur_max, 2);
+  assert.equal(r.body.isler[4].taslak_neden, null);
   // istem, proje metni, sahne kodu listeye sızmaz
   const metin = JSON.stringify(r.body);
   for (const yok of ["Pazarlama için", "Kutu 1", "seslendirme", "palet", KOD.slice(0, 40)]) assert.ok(!metin.includes(yok), yok);
@@ -67,7 +71,7 @@ test("liste: 30 günlük saklama ile aynı sınır — 31 günlük iş (temizlik
 
 test("liste: sayfa 30, imleçle ikinci/üçüncü sayfa; aynı milisaniyedeki işler is_id ile ayrılır, tekrar/atlama yok; boş liste", async () => {
   const db = freshDb();
-  assert.deepEqual((await liste(db)).body, { ok: true, isler: [], imlec: null, saklama_gun: 30 });
+  assert.deepEqual((await liste(db)).body, { ok: true, isler: [], imlec: null, saklama_gun: 30, tur_max: 4 });
   assert.equal(LISTE_SAYFA, 30);
   const t0 = Date.now() - 5 * GUN, idler = [];
   for (let i = 0; i < 65; i++) { const id = isEkle(db, { durum: i % 3 ? "bitti" : "taslak" }); yas(db, id, t0 + Math.floor(i / 4) * 1000); idler.push(id); }
@@ -289,15 +293,15 @@ test("sil: silinen iş her uçta 404 (is, sahne, imza, sayfa, geri, revize, tekr
   assert.match(SAHIP_SQL, /durum != 'silindi'/);
 });
 
-test("sil: başkasının işi 404 ve dokunulmaz; süren/arızalı iş 409 durum; bozuk is_id 400; üye 404; 0047 yoksa 503", async () => {
+test("sil: başkasının işi 404 ve dokunulmaz; yonetmen/sahne/arızalı iş 409 durum; bozuk is_id 400; üye 404; 0047 yoksa 503", async () => {
   const db = freshDb();
-  assert.deepEqual(SIL_DURUM, ["bitti", "taslak"]);
+  assert.deepEqual(SIL_DURUM, ["bitti", "taslak", "tur"], "vpux34: kalite turlarını bekleyen iş de silinir");
   const onun = dolu(db, { kullanici: 3 });
   const once = { is: isOku(db, onun), sahne: satirlar(db, "aivideo_pro_sahne", onun), adim: satirlar(db, "aivideo_pro_adim", onun), geri: satirlar(db, "aivideo_pro_geri", onun) };
   const r = await call(db, { is_id: onun }, { path: SIL });
   assert.equal(r.status, 404);
   assert.deepEqual({ is: isOku(db, onun), sahne: satirlar(db, "aivideo_pro_sahne", onun), adim: satirlar(db, "aivideo_pro_adim", onun), geri: satirlar(db, "aivideo_pro_geri", onun) }, once);
-  for (const durum of ["yonetmen", "sahne", "tur", "ariza"]) {
+  for (const durum of ["yonetmen", "sahne", "ariza"]) {
     const id = isEkle(db, { durum });
     const s = await call(db, { is_id: id }, { path: SIL });
     assert.equal(s.status, 409, durum);
@@ -446,4 +450,52 @@ test("Y6: kabuk yönetmen istemine girmez (önbellek öneki ve kullanıcı mesaj
   const [a, b] = [await istek(k1), await istek(k2)];
   assert.equal(JSON.stringify(a.system), JSON.stringify(b.system));
   for (const x of [a, b]) assert.equal(JSON.stringify(x).includes("kp1?v"), false, "kabuk istemde yok");
+});
+
+// ---- vpux34 (YOL vpux34-3/4): süren işler listede, 'tur' işi silinir ----
+const { LISTE_DURUM, ACIK_DURUM } = await import("./aivideo-pro-is.js");
+const { PRO_SIL } = await import("./generate.js");
+
+test("vpux34 sil: kalite turlarını bekleyen 'tur' işi silinir (vpux22 alanları boşalır, durum silindi, listede yok); açık eleştiri adımı varken 409 suruyor, bayat adımda silinir", async () => {
+  const db = freshDb();
+  const id = dolu(db, { durum: "tur" });
+  const r = await call(db, { is_id: id }, { path: SIL });
+  assert.equal(r.status, 200); assert.equal(r.body.silindi, true);
+  const is = isOku(db, id);
+  assert.equal(is.durum, "silindi"); assert.equal(is.proje, null); assert.equal(JSON.parse(is.girdi).istem, undefined);
+  assert.deepEqual(satirlar(db, "aivideo_pro_sahne", id).map(x => x.kod), Array(satirlar(db, "aivideo_pro_sahne", id).length).fill(null));
+  assert.equal(satirlar(db, "aivideo_pro_geri", id)[0].notu, null);
+  assert.equal((await liste(db)).body.isler.some(x => x.is_id === id), false);
+  assert.equal((await call(db, { is_id: id })).status, 404);
+  // eleştiri sürüyor (sonuc NULL, taze kilit) → 409 suruyor; kilit bayatlayınca silinir
+  const acik = dolu(db, { durum: "tur" });
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 3, 'elestiri', NULL, 0, ?)").run(acik, Date.now());
+  const s1 = await call(db, { is_id: acik }, { path: SIL });
+  assert.equal(s1.status, 409); assert.equal(s1.body.error, "suruyor");
+  assert.equal(isOku(db, acik).durum, "tur");
+  db.prepare("UPDATE aivideo_pro_adim SET zaman = ? WHERE is_id = ? AND sonuc IS NULL").run(Date.now() - PRO_KILIT_MS - 1, acik);
+  assert.equal((await call(db, { is_id: acik }, { path: SIL })).status, 200);
+});
+
+test("vpux34 parite: PRO_SIL ilk ifadesinin durum listesi = SIL_DURUM; LISTE_SQL durumları = LISTE_DURUM (bitti, taslak + süren üçlü)", () => {
+  const m = /durum IN \(([^)]*)\)/.exec(PRO_SIL[0]);
+  assert.deepEqual(m[1].split(",").map(x => x.trim().replace(/'/g, "")), [...SIL_DURUM]);
+  assert.deepEqual([...LISTE_DURUM], ["bitti", "taslak", ...ACIK_DURUM]);
+  const src = readFileSync(new URL("./aivideo-pro-is.js", import.meta.url), "utf8");
+  const l = /WHERE kullanici = \? AND durum IN \(([^)]*)\)/.exec(src);
+  assert.deepEqual(l[1].split(",").map(x => x.trim().replace(/'/g, "")), [...LISTE_DURUM]);
+});
+
+test("vpux34 liste: süren işin satırı da yalnız bilinen alanlarla (tur_no ≥ 0 tamsayı; istem/proje metni yok); yönetmendeki işin başlığı null", async () => {
+  const db = freshDb();
+  const y = isEkle(db, { durum: "yonetmen" });
+  db.prepare("UPDATE aivideo_pro_is SET proje = NULL WHERE is_id = ?").run(y);
+  const t = isEkle(db, { durum: "tur", tur_no: 3 });
+  db.prepare("UPDATE aivideo_pro_is SET tur_no = -4 WHERE is_id = ?").run(isEkle(db, { durum: "sahne" }));
+  const r = await liste(db);
+  const h = Object.fromEntries(r.body.isler.map(x => [x.is_id, x]));
+  assert.equal(h[y].baslik, null); assert.equal(h[y].proje_bicim, null); assert.equal(h[y].tur_no, 0);
+  assert.equal(h[t].tur_no, 3); assert.equal(h[t].baslik, "1–4 arası bir kutu seç");
+  assert.ok(r.body.isler.every(x => Number.isInteger(x.tur_no) && x.tur_no >= 0));
+  assert.ok(!JSON.stringify(r.body).includes("Pazarlama için"));
 });
