@@ -441,7 +441,7 @@
     }
 
     async function isOku(is_id) { return istek(YOL.is, { is_id }); }
-    const yokMu = e => !!e && (e.kod === 'not_found' || e.http === 404);
+    const yokMu = e => !!e && e.kod === 'not_found';   // gövdesiz 404 istek()'te zaten not_found; başka kodlu 404 silinmiş sayılmaz
     /* vpux214: koşudan bağımsız okuma (açılış, Projeler); boşta ise sonuç ve iş kimliği temizle/yeniVideo için tutulur */
     async function sonucOku(is_id) {
       const d = await istek(YOL.is, { is_id }, { bagimsiz: true });
@@ -625,11 +625,17 @@
       return p;
     }
 
-    function yonetBasla(govde) {
+    /* kaynak: tekrar/revize edilen iş. yonet hatası bu işi kaynak_is olarak taşır: kaynak başka cihazda silindiyse (404 not_found)
+       arayüz VP-404 "bu hesapta açık değil" yerine yumuşak "silinmiş" bilgisi gösterir (vpux214 inceleme 2) */
+    function yonetBasla(govde, kaynak) {
       return calistir(async () => {
         D.is_id = null;
         adim('yonet');
-        const r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true }));
+        let r;
+        try { r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true })); } catch (e) {
+          if (e && e.name === 'ProHata' && kaynak && IS_RE.test(kaynak)) e.kaynak_is = kaynak;
+          throw e;
+        }
         if (typeof r.is_id !== 'string' || !IS_RE.test(r.is_id)) throw ProHata('server', 0, null, en);
         D.is_id = r.is_id;
         if (r.denetim && r.denetim.ok === false && Array.isArray(r.denetim.hatalar)) D.dntKod = denetimKodlari(r.denetim.hatalar.map(h => h && h.kod));
@@ -651,9 +657,9 @@
         if (Number.isInteger(g.sure_sn)) govde.sure_sn = g.sure_sn;
         return yonetBasla(govde);
       },
-      tekrar(is_id) { return yonetBasla({ tekrar: String(is_id || '') }); },
+      tekrar(is_id) { return yonetBasla({ tekrar: String(is_id || '') }, String(is_id || '')); },
       /* önceki işin projesi + kullanıcı notu → yeni ücretli iş (kaynak_is = önceki; tavan/rezerv/günlük adet aynı) */
-      revize(is_id, not) { return yonetBasla({ revize: String(is_id || ''), not: Array.from(String(not || '')).slice(0, NOT_MAX).join('') }); },
+      revize(is_id, not) { return yonetBasla({ revize: String(is_id || ''), not: Array.from(String(not || '')).slice(0, NOT_MAX).join('') }, String(is_id || '')); },
       /* yalnız kaydeder (LLM yok, ücret yok); çalışan koşudan bağımsız */
       geri(is_id, puan, not) {
         const g = { is_id: String(is_id || '') };

@@ -80,11 +80,11 @@ function kur(o = {}) {
   const dugme = (x, c, fn) => { const b = el("button", "btn " + c, x); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; };
   /* AR durum() kopyası (yalnız yapı): hata = ck-durum--hata + h3 başlık + eylemler + Kod satırı; uyarı = ck-uyari + p başlık */
   const KOD = { liste: "VP-LST" };
-  const durum = (tur, m, kod, eylem) => {
-    D.durumlar.push({ tur, m, kod });
+  const durum = (tur, m, kod, eylem, rolsuz) => {
+    D.durumlar.push({ tur, m, kod }); if (rolsuz) D.rolsuz = (D.rolsuz || 0) + 1;
     const uy = tur !== "hata", on = uy ? "ck-uyari" : "ck-durum", k = el("div", uy ? "ck-uyari ck-uyari--uyari avp-uyari" : "ck-durum ck-durum--hata avp-durum-kutu");
     if (kod) k.setAttribute("data-kod", kod);
-    const ic = el("div", uy ? "ck-uyari__govde" : "avp-durum-ic"); ic.setAttribute("role", uy ? "status" : "alert");
+    const ic = el("div", uy ? "ck-uyari__govde" : "avp-durum-ic"); if (!rolsuz) ic.setAttribute("role", uy ? "status" : "alert");
     ic.appendChild(el(uy ? "p" : "h3", on + "__baslik", m.baslik)); if (m.metin) ic.appendChild(el("p", on + "__metin", m.metin)); k.appendChild(ic);
     const ey = el("div", on + "__eylem");
     (eylem || []).forEach(a => { const b = dugme(a.x, a.sinif || "btn-cizgi", a.fn); if (a.birincil) b.setAttribute("data-birincil", ""); ey.appendChild(b); });
@@ -171,7 +171,8 @@ test("yükleniyor: 3 satır iskelet (nihai boyutta, aria-busy, aria-hidden), giz
     assert.deepEqual(D.duyurlar, [M.yukleniyor]);
     const h = govde.querySelector(".avp-projeler-baslik");
     assert.equal(h.tag, "H3"); assert.equal(metin(h), M.projeler); assert.equal(doc.activeElement, h);
-    assert.deepEqual(D.baslik, [M.projeler]);
+    assert.deepEqual(D.baslik, [M.ekranAd], "gizli h2 ekran adı: görünür h3 'Projeler' ile aynı ad iki kez okunmaz (inceleme 7)");
+    assert.notEqual(M.ekranAd, M.projeler);
     assert.equal(metin(govde.querySelector(".avp-geri-git")), M.formaDon);
     assert.ok(govde.querySelector(".avp-geri-git").className.includes("btn-metin"));
     assert.equal(metin(govde.querySelector(".avp-projeler-yardim")), M.yardim);
@@ -232,6 +233,8 @@ test("boş: ck-durum 'Henüz Pro videon yok' + tek birincil 'Pro video başlat' 
     assert.ok(h && h.classList.contains("avp-proje-durum"));
     assert.deepEqual(H.D.durumlar[0], { tur: "hata", m: { baslik: M.hataB, metin: M.hataM, http: 0 }, kod: "liste" });
     assert.equal(metin(h.querySelector(".ck-durum__kod")), "Kod: VP-LST");
+    assert.equal(h.querySelectorAll("[role]").length, 0, "kutu rolsüz: cümle iki canlı bölgeden okunmaz (inceleme 3)");
+    assert.equal(H.D.duyurlar.filter(x => x.startsWith(M.hataB)).length, 1, "hata bir kez duyurulur");
     assert.equal(H.govde.querySelector(".avp-projeler-liste").getAttribute("aria-busy"), null, "iskelet asılı kalmaz");
     h.querySelector(".ck-durum__eylem .btn").click(); await bekle();
     assert.equal(satirlar(H.govde).length, 1, "Yeniden dene listeyi getirdi");
@@ -338,9 +341,15 @@ test("Aç: uyumlu kabuk → /pro/is → yerel yeniden çizim (ac(r), liste başl
     const u = govde.querySelector(".avp-proje-surum-kutu");
     assert.equal(metin(u.querySelector(".ck-uyari__baslik")), M.eskiB);
     assert.equal(doc.activeElement, u.querySelector(".ck-uyari__baslik"));
-    assert.equal(govde.querySelectorAll("[data-birincil]").length, 0, "eski sürümde amber yok (tek nötr eylem)");
-    assert.equal(metin(govde.querySelector(".avp-proje-eski-ad")), "Eski video");
-    u.querySelector(".ck-uyari__eylem .btn").click(); await bekle();
+    /* inceleme 4: dönüş tek (üstte btn-metin), video adı kutunun üstünde, kutunun eylemi metnin söylediği çare: "Pro video başlat" */
+    assert.equal(govde.querySelectorAll(".btn").filter(b => metin(b) === M.projelereDon).length, 1, "tek 'Projelere dön'");
+    const ad = govde.querySelector(".avp-proje-eski-ad");
+    assert.equal(metin(ad), "Eski video");
+    assert.ok(ad.compareDocumentPosition(u) & 4, "ad kutunun üstünde");
+    const eb = govde.querySelectorAll("[data-birincil]");
+    assert.equal(eb.length, 1); assert.equal(metin(eb[0]), M.eskiEylem); assert.ok(eb[0].className.includes("btn-ana"));
+    eb[0].click(); assert.deepEqual(D.forma, [true], "form, odak istemde");
+    govde.querySelector(".avp-geri-git").click(); await bekle();
     assert.ok(govde.querySelector(".avp-projeler-liste"), "Projelere dön");
     assert.equal(doc.activeElement, satirlar(govde)[1].querySelector(".avp-proje-ac"), "dönüşte odak açılan satırda");
     /* yeni kabuk: Sayfayı yenile birincil */
@@ -349,6 +358,7 @@ test("Aç: uyumlu kabuk → /pro/is → yerel yeniden çizim (ac(r), liste başl
     assert.equal(metin(y.querySelector(".ck-uyari__baslik")), M.yeniB);
     const yb = govde.querySelectorAll("[data-birincil]");
     assert.equal(yb.length, 1); assert.equal(metin(yb[0]), M.yenile);
+    assert.equal(govde.querySelectorAll(".btn").filter(b => metin(b) === M.projelereDon).length, 1, "yeni sürümde de tek dönüş");
     yb[0].click(); assert.equal(D.yenilendi, 1);
   }
   /* /pro/is'ten dönen kabuk da denetlenir */
@@ -374,6 +384,51 @@ test("Aç: başka cihazda silinmiş iş (404) → satır düşer, kayıt unutulu
   b.click(); await bekle(); await bekle();
   assert.equal(satirlar(govde).length, 1); assert.equal(D.toastlar[1].o.metin, M.acHata);
   assert.equal(b.getAttribute("aria-busy"), null, "düğme eski hâline döner"); assert.equal(metin(b), M.ac);
+});
+
+test("vpux214 inceleme 1: Projeler'den çıkıldıktan sonra gelen liste/açma yanıtı formda duyuru yapmaz, durum kutusu kurmaz, odağı almaz", async () => {
+  for (const sonucu of ["hata", "dolu"]) {
+    let coz, red;
+    const { P, D, govde, doc } = kur({ liste: () => new Promise((a, b) => { coz = a; red = b; }) });
+    P.goster(); await bekle();
+    govde.textContent = "";   // arayüz forma() → temizle(): Projeler kökü DOM'dan kalkar (PJ.kapat çağrılmasa da)
+    const f = doc.createElement("p"); govde.appendChild(f); f.focus();
+    const n = D.duyurlar.length;
+    if (sonucu === "hata") red({ kod: "ag", http: 0 }); else coz({ isler: [satir(1)], imlec: null });
+    await bekle();
+    assert.equal(D.duyurlar.length, n, sonucu + ": duyuru yok");
+    assert.equal(D.durumlar.length, 0, sonucu + ": durum kutusu kurulmaz (formun odak hedefi ezilmez)");
+    assert.equal(doc.activeElement, f, sonucu);
+  }
+  /* Aç'tan sonra ekrandan çıkıldı: geç 404/hata toast'u yok */
+  let red2;
+  const A = kur({ sonuc: () => new Promise((a, b) => { red2 = b; }) });
+  A.P.goster(); await bekle();
+  satirlar(A.govde)[0].querySelector(".avp-proje-ac").click(); await bekle();
+  A.govde.textContent = "";
+  red2({ kod: "not_found", http: 404 }); await bekle();
+  assert.equal(A.D.toastlar.length, 0); assert.equal(A.D.unutulan.length, 0);
+});
+
+test("vpux214 inceleme 5/9: EN tekil 'Projects loaded: 1 video.'; liste hatası metni duruma göre (ağ → bağlantı, 401 → oturum, 5xx/migration_pending → şu an); yalnız not_found kodu silinmiş sayılır", async () => {
+  for (const EN of [false, true]) {
+    const M = PJ.METIN[EN ? "en" : "tr"];
+    const T = kur({ EN, liste: () => Promise.resolve({ isler: [satir(1)], imlec: null }) });
+    T.P.goster(); await bekle();
+    assert.equal(T.D.duyurlar.slice(-1)[0], M.yuklendi1);
+    for (const [h, m] of [[{ kod: "ag", http: 0 }, M.hataM], [{ kod: "login_required", http: 401 }, M.hataOturum], [{ kod: "migration_pending", http: 503 }, M.hataSunucu], [{ kod: "server", http: 500 }, M.hataSunucu]]) {
+      const H = kur({ EN, liste: () => Promise.reject(h) });
+      H.P.goster(); await bekle();
+      assert.equal(H.D.durumlar[0].m.metin, m, h.kod);
+      assert.equal(H.D.duyurlar.slice(-1)[0], M.hataB + ". " + m, h.kod);
+    }
+  }
+  assert.equal(PJ.METIN.en.yuklendi1, "Projects loaded: 1 video.");
+  /* 404 ama başka kod (ör. kapı/eski uç): satır düşmez, hata toast'u */
+  const K = kur({ sonuc: () => Promise.reject({ kod: "server", http: 404 }) });
+  K.P.goster(); await bekle();
+  satirlar(K.govde)[0].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
+  assert.equal(satirlar(K.govde).length, 2); assert.equal(K.D.toastlar[0].o.metin, PJ.METIN.tr.acHata);
 });
 
 test("Daha fazla göster: imleç varsa görünür; basınca liste(imlec), yeni satırlar eklenir, odak ilk yenide; imleç bitince gizlenir", async () => {

@@ -1027,6 +1027,15 @@ test("vpux214 Y9: acilis() — biten iş doğrudan sonuç (bekleme yok), süren 
   await assert.rejects(kur({ f, depo: depoYap() }).s.sonuc("../x"), e => e.kod === "not_found");
 });
 
+test("vpux214 inceleme 2: tekrar/revize yonet hatası kaynak işi kaynak_is olarak taşır (silinmiş kaynak 404 not_found); baslat taşımaz", async () => {
+  const f = async () => js({ ok: false, error: "not_found" }, 404);
+  const { s } = kur({ f, depo: depoYap(), simdi: () => 1 });
+  await assert.rejects(s.tekrar(IS), e => e.kod === "not_found" && e.kaynak_is === IS && !e.is_id);
+  await assert.rejects(s.revize(IS2, "daha kısa"), e => e.kod === "not_found" && e.kaynak_is === IS2);
+  await assert.rejects(s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" }), e => e.kod === "not_found" && e.kaynak_is === undefined);
+  await assert.rejects(s.tekrar("../x"), e => e.kod === "not_found" && e.kaynak_is === undefined, "geçersiz kimlik taşınmaz");
+});
+
 test("vpux214 GX5.1: liste(imlec) ve sil — bağımsız istek (iptal sonrası da), 404 silmede başarı, 409 suruyor hata, keepalive", async () => {
   const ist = [];
   let silYanit = () => js({ ok: true, is_id: IS, silindi: true });

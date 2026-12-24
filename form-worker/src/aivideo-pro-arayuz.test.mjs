@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p51" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p52" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,12 +145,12 @@ test("yükleyici: aivideo_pro varsa 1 stil + 4 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p34"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p35"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p6", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p21", false],
-    ["script", "/assets/aivideo-pro-projeler.js?v=p1", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p41", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p22", false],
+    ["script", "/assets/aivideo-pro-projeler.js?v=p2", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p42", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2392,8 +2392,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p34', VA = 'p41'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p51" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p35', VA = 'p42'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p52" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3709,6 +3709,22 @@ test("vpux213 b: kayıtlı iş başka cihazda silinmişse (iş kimlikli not_foun
   }
 });
 
+test("vpux214 inceleme 2: ücretsiz tekrar / Geliştir'in kaynağı başka cihazda silinmişse (yonet not_found + kaynak_is) VP-404 değil, formda yumuşak bilgi; kayıt unutulur (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], unutulan = [];
+    const ek = w => { const o = w.SmcAvProSurucu.olustur; w.SmcAvProSurucu.olustur = x => Object.assign(o(x), {
+      tekrar: id => Promise.reject({ kod: "not_found", metin: "Viral Pro bu hesapta açık değil.", http: 404, kaynak_is: id }), unut: id => { unutulan.push(id); } }); };
+    const D = canliDom(lang, { bekleyen: false, ek, baslat: () => Promise.reject({ kod: "ariza", metin: "x", is_id: "is-1", ek: { deneme_hak: 1 } }) });
+    gonderForm(D); await tik();
+    birincilX(sinifli(D.panel, "ck-durum--hata")[0])[0].click(); await tik();   // ücretsiz tekrar → kaynak silinmiş
+    assert.equal(sinifli(D.panel, "ck-durum--hata").length, 0, lang);
+    assert.equal(sinifli(D.panel, "avp-form").length, 1, lang);
+    assert.ok(D.panel.textContent.includes(M.silinmis), lang);
+    assert.ok(!D.panel.textContent.includes("VP-404"), lang);
+    assert.deepEqual(unutulan, ["is-1"], lang);
+  }
+});
+
 test("vpux214 GX5.1: formun üstünde 'Projeler' (btn-cizgi btn-kucuk, amber değil, tek birincil Başlat); basınca istem bellekte kalır ve Projeler açılır; modül/uç yoksa düğme yok (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
@@ -3761,10 +3777,10 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 ?v: vp-kapi V p21 / VC p34 / VA p41 / VJ p1 (Projeler arayüzden önce), HTML p51; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 ?v (inceleme sonrası): vp-kapi V p22 / VC p35 / VA p42 / VJ p2 (Projeler arayüzden önce), HTML p52; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p21', VC = 'p34', VA = 'p41', VK = 'p6', VJ = 'p1'"));
+  assert.ok(kapi.includes("var V = 'p22', VC = 'p35', VA = 'p42', VK = 'p6', VJ = 'p2'"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=p50\""), h);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });

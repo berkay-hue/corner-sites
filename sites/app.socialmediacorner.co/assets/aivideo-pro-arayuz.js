@@ -1196,6 +1196,12 @@
       /* vpux213 (b): kayıtlı iş başka cihazda silinmiş (/pro/is 404, iş kimliği belli): "Viral Pro bu hesapta açık değil" (VP-404) değil,
          formda yumuşak bilgi; kayıt sürücüde zaten düştü */
       if (h.kod === 'not_found' && h.is_id) { form({ tur: 'bilgi', baslik: M.silinmis }); odakla(); return; }
+      /* vpux214 inceleme 2: ücretsiz tekrar / Geliştir'in kaynağı başka cihazda silinmiş (yonet 404, kaynak_is): aynı yumuşak bilgi;
+         önceki sonuç artık yok (Sonuca dön yok), kaydı düşer */
+      if (h.kod === 'not_found' && typeof h.kaynak_is === 'string' && h.kaynak_is) {
+        if (typeof surucu.unut === 'function') surucu.unut(h.kaynak_is);
+        yenidenB = null; form({ tur: 'bilgi', baslik: M.silinmis }); odakla(); return;
+      }
       temizle();
       const sinir = SINIR[h.kod];
       if (sinir) {   // C08: hata değil uyarı; birincil eylem AI Video sekmesine geçiş

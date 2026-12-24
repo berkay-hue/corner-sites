@@ -101,10 +101,13 @@
   zayıf işaret biçim dışını ezmez).
   vpux214 (p50→p51): V p20→p21 (kayıt listesi ≤3 iş / 24 sa, iki sekmede iki iş; acilis, liste, sil, sonuc), VA p40→p41 (Projeler girişi,
   açılışta biten iş "Son videon", Yeni Pro video onaysız + Geri al, silinmiş iş yumuşak bilgi), VC p33→p34 (Projeler satırları, durumlar),
-  VJ p1 (yeni: Projeler ekranı, arayüzden önce yüklenir). */
+  VJ p1 (yeni: Projeler ekranı, arayüzden önce yüklenir).
+  vpux214 inceleme (p51→p52): V p21→p22 (tekrar/revize hatası kaynak_is taşır; yalnız not_found silinmiş), VA p41→p42 (silinmiş kaynak
+  tekrar/Geliştir'de yumuşak bilgi), VC p34→p35 (Sürüm rozeti hizası, eski sürüm ekranında video adı başlık), VJ p1→p2 (Projeler'den
+  çıkınca geç yanıt formu ezmez, hata tek duyuru + duruma göre metin, eski sürümde tek dönüş + "Pro video başlat", EN tekil). */
 (function (w, d) {
   'use strict';
-  var V = 'p21', VC = 'p34', VA = 'p41', VK = 'p6', VJ = 'p1', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p22', VC = 'p35', VA = 'p42', VK = 'p6', VJ = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

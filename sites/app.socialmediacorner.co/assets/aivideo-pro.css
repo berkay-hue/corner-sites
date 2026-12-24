@@ -327,7 +327,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-proje-ad{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;margin:0;color:var(--ink);font:var(--t-13);font-weight:var(--w-600);overflow-wrap:anywhere}
 .avp-proje-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);margin:0;min-width:0;color:var(--ink2);font:var(--t-12)}
 .avp-proje-ayrac{color:var(--ink2)}
-.avp-proje-surum{margin-inline-start:var(--s1)}
+.avp-proje-surum{margin-inline-start:0}
 .avp-proje-eylem{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s1)}
 /* "Aç" bütün satırı kaplar (AI Video .av-proje-ac kalıbı); Diğer menüsü ağaçta sonra geldiği için üstte boyanır, tıklanır. */
 .avp-proje .avp-proje-ac{position:static;border-color:var(--ink);font-weight:var(--w-600)}
@@ -349,7 +349,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-proje-daha[hidden]{display:none}
 .avp-proje-eski{justify-items:start}
 .avp-proje-surum-kutu{justify-self:stretch;max-width:var(--olcu)}
-.avp-proje-eski-ad{margin:0;overflow-wrap:anywhere}
+.avp-proje-eski-ad{margin:0;max-width:var(--olcu);color:var(--ink);font:var(--t-14);font-weight:var(--w-600);overflow-wrap:anywhere}
 /* Y9: açılışta biten iş — görünür üst satır "Son videon" (başlığın üstünde, küçük, nötr). Açılış okuması sürerken tek satır durum. */
 .avp-sonuc-ust{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
 .avp-acilis{margin:0}
