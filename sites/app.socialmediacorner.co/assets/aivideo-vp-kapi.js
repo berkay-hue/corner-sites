@@ -77,10 +77,14 @@
   sürüm yeniden; içerik aynı).
   vpux25 (p40→p41): Pro çekirdeği VK p2→p3 (BICIMLER her biçime izinli süre listesi taşır: biçim–süre matrisi, sunucuyla birebir;
   görünür değişiklik yok, form vpux26'da kullanır). Yönetim sayfası (hesap/admin.html) aynı ?v.
-  vpux25 inceleme (p41→p42): VK p3→p4 (ölçümde ara sürüm çağrılmış olabilir; içerik aynı, yorum güncellendi). */
+  vpux25 inceleme (p41→p42): VK p3→p4 (ölçümde ara sürüm çağrılmış olabilir; içerik aynı, yorum güncellendi).
+  vpux26 (p42→p43): VA p32→p33 (biçim ve süre açılır satırlarda: "Biçim · Otomatik ›" radyo kart listesi, Otomatik varsayılan, gruplar,
+  biçime uymayan süre aria-disabled + gerekçe, son biçim/süre hatırlanır, bicim_izinsiz insan diliyle), VC p27→p28 (kart listesi, satırlar).
+  vpux26 inceleme (p43→p44): VA p33→p34 ("Biçimi değiştir" bilgi kutusu Otomatik'le uyumlu, Otomatik yardımı "sonuçta Ayrıntılar'da",
+  bicim_izinsiz cümlesi sadeleşti, pasif süre tık yorumu), VC p28→p29 (izinli süre kartta ad satırının sağında, tabular-nums kalktı). */
 (function (w, d) {
   'use strict';
-  var V = 'p16', VC = 'p27', VA = 'p32', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
+  var V = 'p16', VC = 'p29', VA = 'p34', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
