@@ -338,7 +338,7 @@
         const u = kabukUyum(r.kabuk_surum !== undefined ? r.kabuk_surum : x.kabuk, o.kaynak);
         if (u !== 'uyumlu') { surumEkrani(x, u); return; }
         ekran = null;
-        o.ac(Object.assign({}, r, { liste_baslik: x.baslik }));
+        o.ac(Object.assign({}, r, { liste_baslik: x.baslik, liste_surum: surumNo(x, e.harita) }));   // vpux210 inceleme 4: sonuçtaki sürüm seçici aynı numarayla sürer
       }, h => {
         if (!etkin(e)) return;
         birak();

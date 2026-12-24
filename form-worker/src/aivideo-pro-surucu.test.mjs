@@ -707,6 +707,9 @@ test("sürücü: revize → yonet {revize, not ≤500 kod noktası, akis}; geri 
   assert.equal(geriler[2].puan, undefined);
   assert.equal(geriler[2].not.length, 500);
   assert.equal(sv.st.istekler.filter(x => x.yol === S.YOL.geri).every(x => !x.init.signal), true);
+  assert.equal(sv.st.istekler.filter(x => x.yol === S.YOL.geri).every(x => x.init.keepalive === undefined), true, "olağan kayıtta keepalive yok");
+  await s.geri(IS, 3, "çıkarken", { keepalive: true });   // vpux210 inceleme 7: sayfadan çıkarken bekleyen kayıt
+  assert.equal(sv.st.istekler.filter(x => x.yol === S.YOL.geri).at(-1).init.keepalive, true);
 });
 
 test("sürücü: taslak sonucunda taslak_neden/puan/esik aktarılır; imza isteğinde kurallar var", async () => {

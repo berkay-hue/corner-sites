@@ -93,6 +93,10 @@
    ("Değiştirmek ister misin?" h3, kapalı "Notunla yeni sürüm iste ›", kendi not alanı, "Notumu kullan", maliyet ve onay metni aynen).
    Revize onayında bekleyen puan/not bir kez yazılır. Revize sonucu gelince kart başlığının altında kit segment "Sürüm 1 · Sürüm 2 (notunla)";
    revize beklemesinde önceki sürümün soluk karesi + "Sürüm 1 hazır kalıyor". Geri bildirim durumu iş başına bellekte (sürüm geçişinde kalır).
+   vpux210 inceleme (?v=p46): sürüm numarası Projeler rozetiyle aynı kural (liste_surum + kaynak zinciri), ücretsiz tekrar da zincirde,
+   "(notunla)" yalnız revizede; Yeniden dene istek bitene dek yerinde, odak düğmede ya da bölüm başlığında; Notumu kullan yazılanı silmez
+   (sona ekler); not geçersizken puan son geçerli notla kaydedilir; ikisi boşa çekilince "Önceki geri bildirimin kayıtlı kalıyor";
+   sekme gizlenince / sayfadan çıkarken bekleyen kayıt keepalive ile gider.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
@@ -181,8 +185,10 @@
       gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı notlar',
       cipTempo: 'Daha hızlı tempo', cipKisa: 'Metinleri kısalt', cipRenk: 'Renkler daha canlı', cipKanca: 'Kancayı güçlendir',
       gbTamam: 'Kaydedildi.', gbHata: 'Geri bildirimin kaydedilemedi', gbYeniden: 'Yeniden dene',
+      gbPuanKisa: 'Puanın kaydedildi. Not en az 3 karakter olunca o da kaydedilir.', gbPuanUzun: 'Puanın kaydedildi. Not 500 karakteri geçtiği için kaydedilmedi.',
+      gbKalir: 'Önceki geri bildirimin kayıtlı kalıyor.', notKisaKayit: 'Not en az 3 karakter olmalı; bu hâliyle kaydetmedik.',
       rvBaslik: 'Değiştirmek ister misin?', rvAc: 'Notunla yeni sürüm iste', rvNot: 'Neyi değiştirelim?',
-      rvNotYer: 'Örn. Kancayı hızlandır, son karede takip çağrısı büyük olsun.', notumuKullan: 'Notumu kullan',
+      rvNotYer: 'Örn. Kancayı hızlandır, son karede ‘Takip et’ çağrısı daha büyük olsun.', notumuKullan: 'Notumu kullan',
       surumGrup: 'Sürüm', surum: 'Sürüm {n}', surumNotlu: 'Sürüm {n} (notunla)', surumGoster: 'Sürüm {n} gösteriliyor.',
       surumKalir: 'Sürüm {n} hazır kalıyor; yenisi gelince ikisini karşılaştırabilirsin.',
       notKisa: 'Revize için en az 3 karakterlik not yaz.', notUzun: 'Not en çok 500 karakter olabilir.', notUzunCip: 'Seçtiğin hızlı notlarla birlikte not en çok 500 karakter olabilir.',
@@ -285,9 +291,11 @@
       gbNotYer: 'What did you like, and what should change?', gbCip: 'Quick notes',
       cipTempo: 'Faster pacing', cipKisa: 'Shorten the text', cipRenk: 'More vivid colors', cipKanca: 'Stronger hook',
       gbTamam: 'Saved.', gbHata: 'Your feedback couldn’t be saved', gbYeniden: 'Try again',
+      gbPuanKisa: 'Your rating is saved. The note will be saved once it has at least 3 characters.', gbPuanUzun: 'Your rating is saved. The note is over 500 characters, so it wasn’t saved.',
+      gbKalir: 'Your earlier feedback stays saved.', notKisaKayit: 'The note needs at least 3 characters; we haven’t saved it like this.',
       rvBaslik: 'Want to change something?', rvAc: 'Ask for a new version with your note', rvNot: 'What should we change?',
-      rvNotYer: 'E.g. Speed up the hook and make the follow call on the last frame bigger.', notumuKullan: 'Use my note',
-      surumGrup: 'Version', surum: 'Version {n}', surumNotlu: 'Version {n} (your note)', surumGoster: 'Showing version {n}.',
+      rvNotYer: 'E.g. Speed up the hook and make the follow prompt on the last frame bigger.', notumuKullan: 'Use my note',
+      surumGrup: 'Version', surum: 'Version {n}', surumNotlu: 'Version {n} (with your note)', surumGoster: 'Showing version {n}.',
       surumKalir: 'Version {n} stays ready; you can compare both when the new one arrives.',
       notKisa: 'Write a note of at least 3 characters to revise.', notUzun: 'The note can be up to 500 characters.', notUzunCip: 'Together with the quick notes you picked, the note can be up to 500 characters.',
       notGecersiz: 'The note is not valid. Write between 3 and 500 characters.', puanGecersiz: 'The rating must be between 1 and 5.',
@@ -558,15 +566,35 @@
     /* vpux27 (N4.1): bu koşunun planı kaldığı yerden sürmeden ('is' olayı devam:true) geldiyse sonuç meta satırı da "(otomatik)" demez
        (plan kartıyla aynı kural); her calis() sıfırlar */
     let kosuDevam = false;
-    /* vpux210 (GX3.5): sürüm zinciri bu oturumda bellekte. Revize sonucu gelince kaynak sonuçla aynı diziye eklenir (dizi her üyede aynı nesne);
-       kart başlığının altındaki segment bu diziden kurulur. Denetim taslağı (önizlenmez) sürüm olmaz. */
+    /* vpux210 (GX3.5): sürüm zinciri bu oturumda bellekte. Revize ya da ücretsiz tekrar sonucu gelince kaynak sonuçla aynı diziye eklenir
+       (dizi her üyede aynı nesne); kart başlığının altındaki segment bu diziden kurulur. Denetim taslağı (önizlenmez) segmentte yer almaz,
+       ama numarada sayılır. inceleme 4: numara Projeler'deki rozetle aynı kural (kaynak_is zinciri + 1; aivideo-pro-projeler.js surumNo):
+       Projeler'den açılan işin numarası liste_surum ile gelir, sonraki sürümler kaynağın numarası + 1. "(notunla)" yalnız revize sonucunda. */
     let kosuKaynak = null;
-    const surumZincir = new WeakMap();
-    function zincirEkle(k, v) {
-      let z = surumZincir.get(k);
-      if (!z) { z = [k]; surumZincir.set(k, z); }
+    const surumZincir = new WeakMap(), surumNoH = new WeakMap(), oncul = new WeakMap(), notlu = new WeakSet();
+    function surumNo(r) {
+      const n = surumNoH.get(r);
+      if (n) return n;
+      const l = r ? Number(r.liste_surum) : 0;
+      return Number.isInteger(l) && l >= 1 && l < 99 ? l : 1;
+    }
+    function zincirEkle(k, v, revize) {
+      surumNoH.set(v, surumNo(k) + 1); oncul.set(v, k);
+      if (revize) notlu.add(v);
+      if (denetimMi(v)) return;
+      let a = k;   // kaynak denetim taslağıysa zincir onun önizlenebilir öncülüne bağlanır
+      for (let i = 0; a && denetimMi(a) && i < 99; i++) a = oncul.get(a);
+      if (!a || denetimMi(a)) return;
+      let z = surumZincir.get(a);
+      if (!z) { z = [a]; surumZincir.set(a, z); }
       if (z.indexOf(v) < 0) z.push(v);
       surumZincir.set(v, z);
+    }
+    /* başlatıcıya kaynak sonucu bağlar (Yeniden başlat aynı işlevi çağırır, zincir kopmaz). cv/hazir: kaynağın önizleme tuvali (revize
+       beklemesindeki soluk kare; yalnız kaynak ekrandaki sonuçsa) */
+    function kaynakli(bf, r, revize) {
+      bf.kaynak = { r, cv: sonR === r ? sonCv : null, hazir: sonR === r && sonHazir, revize: !!revize };
+      return bf;
     }
     /* her başlatma kendi numarasını alır: reddedilen söz yalnız hâlâ güncel koşuysa ve hata olayı ekranı kurmadıysa
        hata ekranını kurar (sessiz kayıp yok); iptal kosu'yu ilerletir, eski koşunun geç reddi ekranı ezmez.
@@ -576,7 +604,7 @@
     function calis(baslat, baslik, yeniden) {
       eskiyiBirak();
       if (yeniden) yenidenB = { baslat, baslik };
-      kosuKaynak = baslat && baslat.kaynak ? baslat.kaynak : null;   // vpux210 (GX3.5): revize koşusunun önceki sonucu
+      kosuKaynak = baslat && baslat.kaynak ? baslat.kaynak : null;   // vpux210 (GX3.5): revize / ücretsiz tekrar koşusunun önceki sonucu
       kosuDevam = false;
       const no = ++kosu;
       bekle(baslik);
@@ -1072,7 +1100,7 @@
          kopya, ağ yok) + "Sürüm n hazır kalıyor". Görsel süs (aria-hidden), cümle yardım satırı */
       const kk = rev && kosuKaynak && kosuKaynak.r ? kosuKaynak : null;
       if (kk) {
-        const z = surumZincir.get(kk.r), n = z ? z.indexOf(kk.r) + 1 : 1;
+        const n = surumNo(kk.r);
         const fg = el('figure', 'avp-onceki');
         if (kk.hazir && kk.cv) {
           const c = el('canvas', 'avp-onceki-tuval');
@@ -1248,7 +1276,7 @@
         if (!G || !G.asamalar) bekle();
         planKur(v);
       } else if (tip === 'son') {
-        if (kosuKaynak && kosuKaynak.r && v && !denetimMi(v)) zincirEkle(kosuKaynak.r, v);
+        if (kosuKaynak && kosuKaynak.r && v && v !== kosuKaynak.r) zincirEkle(kosuKaynak.r, v, kosuKaynak.revize);
         kosuKaynak = null;
         son(v);
         /* AX7 C05-3: iş bitti; sekme başlığını yöneten kapı (aivideo-vp-kapi.js) sekme arka plandaysa başa "Hazır · " koyar.
@@ -1369,7 +1397,7 @@
     const CIPLER = ['cipTempo', 'cipKisa', 'cipRenk', 'cipKanca'];
     const NOT_MAX = 500, NOT_MIN = 3;   // sunucu REVIZE_NOT_MAX / REVIZE_NOT_MIN (aivideo-pro.js)
     const harf = s => Array.from(String(s || '')).length;
-    let sonR = null, indirUrl = null, suren = null, sonCv = null, sonHazir = false;   // sonCv/sonHazir: son sonucun önizleme tuvali ve açıldı mı (vpux210 revize beklemesindeki soluk kare)   // sonR: revize hatasında "Sonuca dön" için son sonuç; suren: süren indirme hazırlığının iptal bayrağı
+    let sonR = null, indirUrl = null, suren = null, sonCv = null, sonHazir = false;   // sonR: revize hatasında "Sonuca dön" için son sonuç; suren: süren indirme hazırlığının iptal bayrağı; sonCv/sonHazir: son sonucun önizleme tuvali ve açıldı mı (vpux210 revize beklemesindeki soluk kare)
     const projeIs = new WeakSet();   // vpux214: Projeler'den açılan sonuçlar (Geri al ile dönünce de "‹ Projeler" kalır)
     const indirilen = new WeakSet();   // AX1: indirilmiş sonuçlar (vpux214: Yeni Pro video artık hiç sormaz; küme indirme durumunu tutar)
     function nedenMetni(r) {
@@ -1395,7 +1423,7 @@
         form({ tur: 'bilgi', baslik: M.dntForm, metin: sonIstem ? M.dntFormIstem : '' }, { bicim: OTO, odakBicim: true }); odakla();
       };
       const ey = [];
-      if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(r.is_id)), birincil: true });
+      if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(kaynakli(() => surucu.tekrar(r.is_id), r)), birincil: true });
       ey.push({ x: M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana', fn: degistir, birincil: !hak });
       const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? '' : M.hakYok;
       const k = durum('uyari', { baslik: M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
@@ -1407,7 +1435,7 @@
     }
     /* vpux23 (B2.2): tur/eşik/tavan taslağında ücretsiz deneme. Yeni iş başlar, bu taslak ekrandan gider. vpux214 (GX1.3): soru yok —
        taslak sunucuda kalır ve Projeler'den açılır (kaybolmaz) */
-    function taslakTekrar(r) { calis(() => surucu.tekrar(r.is_id)); }
+    function taslakTekrar(r) { calis(kaynakli(() => surucu.tekrar(r.is_id), r)); }   // vpux210 inceleme 4: tekrar da sürüm zincirine girer
     /* vpux214: o = { acilis } (Y9: sayfa açılışında biten iş doğrudan; görünür üst satır "Son videon") | { proje } (GX5.1: Projeler'den açıldı;
        üstte "‹ Projeler" dönüşü). İkisinde de bu oturumun istemi bu işin değildir: başlık yedeği ve Ayrıntılar'daki İstem satırı istemden
        alınmaz (disIs) */
@@ -1424,7 +1452,7 @@
       let secili = null;
       const sec = x => { if (x && x !== sonR && z.indexOf(x) >= 0) son(x, { surum: true }); };
       z.forEach((x, i) => {
-        const b = el('button', 'avp-surum-oge', i ? f(M.surumNotlu, { n: i + 1 }) : f(M.surum, { n: 1 }));
+        const b = el('button', 'avp-surum-oge', f(notlu.has(x) ? M.surumNotlu : M.surum, { n: surumNo(x) }));
         b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', x === r ? 'true' : 'false');
         b.setAttribute('data-deger', String(i + 1)); b.tabIndex = x === r ? 0 : -1;
         b.addEventListener('click', () => sec(x));
@@ -1432,7 +1460,7 @@
         k.appendChild(b);
       });
       k.addEventListener('ck-secim', e => { const i = Number(e && e.detail && e.detail.deger) - 1; sec(z[i]); });
-      return { kok: k, secili, no: z.indexOf(r) + 1 };
+      return { kok: k, secili, no: surumNo(r) };
     }
     function son(r, o) {
       o = o || {};
@@ -1724,7 +1752,7 @@
       try { g.t.kapat(); } catch (e) { /* kapalı */ }
       try { surucu.temizle(g.is_id); } catch (e) { /* yok */ }   // yalnız o işin kaydı; bu arada başlayan işin kaydına dokunulmaz
     }
-    if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', eskiyiBirak);
+    if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', () => { geriBosalt(); eskiyiBirak(); });   // vpux210 inceleme 7: önce bekleyen geri bildirim kaydı
     /* vpux29 (N4.2): o = { istem, pasif } → "Aynı istemle başka biçim": istem ve süre korunur, ilk seçilebilir somut biçim seçili; önceki
        biçimin ve Otomatik'in kartı seçilemez (form ops.pasifBicim), biçim satırı açık, üstünde rolsüz bilgi kutusu (biçim grubunun
        açıklaması), odak seçili kartta. Maliyet satırı formda aynı. */
@@ -1779,12 +1807,15 @@
     const KAYIT = Object.freeze({ secim: 700, yazi: 1500 });
     const geriDurum = new Map();
     const zamSil = z => { if (!z) return; if (typeof w.clearTimeout === 'function') w.clearTimeout(z); else clearTimeout(z); };
+    /* inceleme 7: sekme gizlenince ya da sayfadan çıkarken bekleyen otomatik kayıtlar hemen gider (keepalive: sayfa kapansa da istek tamamlanır) */
+    function geriBosalt() { geriDurum.forEach(st => { if (st.zam && typeof st.kaydet === 'function') st.kaydet({ keepalive: true }); }); }
+    if (d && typeof d.addEventListener === 'function') d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'hidden') geriBosalt(); });
     function geriBildirim(r) {
       const id = r.is_id;
       let st = geriDurum.get(id);
-      if (!st) { st = { puan: 0, cip: [], not: '', rnot: '', rAcik: false, kayitli: '', zam: null, gidiyor: false, tekrar: false, ui: null }; geriDurum.set(id, st); }
+      if (!st) { st = { puan: 0, cip: [], not: '', rnot: '', rAcik: false, kayitli: '', kayitliNot: '', zam: null, gidiyor: false, tekrar: false, ui: null, kaydet: null }; geriDurum.set(id, st); }
       const b = el('section', 'avp-geri'), hb = el('h3', 'avp-geri-baslik', M.gbBaslik);
-      hb.id = kimlik('gb'); b.setAttribute('aria-labelledby', hb.id); b.appendChild(hb);
+      hb.id = kimlik('gb'); hb.tabIndex = -1; b.setAttribute('aria-labelledby', hb.id); b.appendChild(hb);   // tabIndex: hata kutusu kalkınca odak buraya (inceleme 2)
       const ys = el('div', 'avp-yildizlar'), yb = [];
       const ek = el('div', 'avp-geri-ek');
       ek.id = kimlik('ge'); ek.hidden = !(st.puan || st.not || st.cip.length);   // yıldız seçilene kadar kapalı (yazılmış not varsa açık)
@@ -1858,7 +1889,7 @@
       ta.addEventListener('input', () => { st.not = ta.value; say(); uzunUyar(); degisti(KAYIT.yazi); });
       ta.addEventListener('blur', () => {
         const v = notMetni();
-        if (v && harf(v) < NOT_MIN) { notUyar(M.notGecersiz); return; }   // 1–2 karakter: sunucu reddeder; gönderilmez, nedeni söylenir
+        if (v && harf(v) < NOT_MIN) notUyar(M.notKisaKayit);   // 1–2 karakter: not gönderilmez (puan yine yazılır, kaydet), nedeni söylenir
         if (st.zam) kaydet();   // duraklama beklenmez
       });
       alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); ek.appendChild(alan);
@@ -1870,21 +1901,32 @@
       ga.appendChild(dp); ga.appendChild(sy); ek.appendChild(ga);
       b.appendChild(ek); b.appendChild(hk);
       const dpYaz = (x, tamam) => { dp.className = 'av-yazi avp-geri-durum' + (tamam ? ' avp-geri-tamam' : ''); dp.textContent = x; };
+      /* inceleme 2: kutu istek bitene dek kalır (Yeniden dene aria-disabled + aria-busy); odak kutudaysa yeni kutunun düğmesine ya da (kutu
+         kalkınca) bölüm başlığına geçer, body'ye düşmez */
+      let yd = null;
+      function mesgul(on) {
+        if (!yd) return;
+        if (on) { yd.setAttribute('aria-disabled', 'true'); yd.setAttribute('aria-busy', 'true'); }
+        else { yd.removeAttribute('aria-disabled'); yd.removeAttribute('aria-busy'); }
+      }
       function hataYaz(h) {
-        hk.textContent = '';
-        if (!h) return;
+        const ae = d && d.activeElement, odakta = !!ae && typeof hk.contains === 'function' && hk.contains(ae);
+        hk.textContent = ''; yd = null;
+        if (!h) { if (odakta) hb.focus(); return; }
         const k = el('div', 'ck-durum ck-durum--hata avp-geri-hata'), ic = el('div', 'avp-geri-hata-ic');
         ic.setAttribute('role', 'alert');
         ic.appendChild(el('p', 'ck-durum__baslik', M.gbHata));
         ic.appendChild(el('p', 'ck-durum__metin', alanHata(h)));
         k.appendChild(ic);
         const ey = el('div', 'ck-durum__eylem');
-        ey.appendChild(dugme(M.gbYeniden, 'btn-cizgi btn-kucuk avp-geri-yeniden', () => { st.kayitli = ''; kaydet(); }));
+        const yb_ = dugme(M.gbYeniden, 'btn-cizgi btn-kucuk avp-geri-yeniden', () => { if (yb_.getAttribute('aria-disabled') === 'true') return; st.kayitli = ''; kaydet(); });
+        ey.appendChild(yb_); yd = yb_;
         k.appendChild(ey);
         k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kodGor(h.kod || 'genel', h.http) })));
         hk.appendChild(k);
+        if (odakta) yb_.focus();
       }
-      st.ui = { dpYaz, hataYaz, notUyar };
+      st.ui = { dpYaz, hataYaz, notUyar, mesgul };
 
       /* (b) Değiştirmek ister misin? */
       const rb = el('section', 'avp-revize-bolum'), rh = el('h3', 'avp-geri-baslik', M.rvBaslik);
@@ -1907,8 +1949,11 @@
         else { rta.removeAttribute('aria-invalid'); rta.setAttribute('aria-describedby', rsy.id); }
       }
       rta.addEventListener('input', () => { st.rnot = rta.value; rsay(); rUyar(harf(rta.value.trim()) > NOT_MAX ? M.notUzun : ''); });
+      /* inceleme 3: revize alanı boşsa (a)'nın notu kopyalanır; doluysa yazılan silinmez, not sonuna eklenir (zaten içindeyse eklenmez) */
       const nk = dugme(M.notumuKullan, 'btn-metin btn-kucuk avp-notumu-kullan', () => {
-        rta.value = notMetni(); st.rnot = rta.value; rsay(); rUyar(harf(rta.value) > NOT_MAX ? M.notUzun : '');
+        const eski = rta.value.trim(), yeni = notMetni();
+        rta.value = !eski ? yeni : eski.indexOf(yeni) >= 0 ? eski : eski + (/[.!?…]$/.test(eski) ? ' ' : '. ') + yeni;
+        st.rnot = rta.value; rsay(); rUyar(harf(rta.value) > NOT_MAX ? M.notUzun : '');
         rta.focus();
         const n = rta.value.length; if (typeof rta.setSelectionRange === 'function') { try { rta.setSelectionRange(n, n); } catch (e) { /* yok */ } }
       });
@@ -1931,46 +1976,49 @@
         zamSil(st.zam);
         st.zam = w.setTimeout(kaydet, ms);
       }
-      /* tek kayıt yolu; süren istek varken gelen değişiklik bittiğinde bir kez daha yazılır (son durum kazanır) */
-      function kaydet() {
+      /* tek kayıt yolu; süren istek varken gelen değişiklik bittiğinde bir kez daha yazılır (son durum kazanır). inceleme 5: not geçersizken
+         (1–2 karakter ya da 500'ü aşan) puan yine yazılır, yanında son kaydedilen geçerli not gider (sunucudaki not ezilmez); durum satırı
+         notun neden kaydedilmediğini söyler. inceleme 6: puan ve not ikisi de boşa çekilince istek yok (sunucu 400), önceki kaydın durduğu
+         söylenir. s = { keepalive } yalnız sayfadan çıkarken (geriBosalt) */
+      function kaydet(s) {
         zamSil(st.zam); st.zam = null;
         const v = notMetni(), n = harf(v);
-        if (!st.puan && !v) return;
-        if (v && (n < NOT_MIN || n > NOT_MAX)) return;   // alan uyarısı yerinde; geçersiz not gönderilmez
-        const imza = st.puan + '|' + v;
+        const gecerli = !v || (n >= NOT_MIN && n <= NOT_MAX), giden = gecerli ? v : st.kayitliNot;
+        if (!st.puan && !giden) { if (st.kayitli && gecerli && st.ui) st.ui.dpYaz(M.gbKalir, false); return; }
+        const imza = st.puan + '|' + giden;
         if (imza === st.kayitli) return;
         if (st.gidiyor) { st.tekrar = true; return; }
         st.gidiyor = true;
-        if (st.ui) st.ui.hataYaz(null);
+        if (st.ui) st.ui.mesgul(true);
+        const tamam = gecerli ? M.gbTamam : n < NOT_MIN ? M.gbPuanKisa : M.gbPuanUzun;
         let p;
-        try { p = surucu.geri(id, st.puan || null, v); } catch (e) { p = Promise.reject(e); }
+        try { p = s && s.keepalive ? surucu.geri(id, st.puan || null, giden, { keepalive: true }) : surucu.geri(id, st.puan || null, giden); } catch (e) { p = Promise.reject(e); }
         Promise.resolve(p).then(() => {
-          st.kayitli = imza;
-          if (!st.tekrar && st.ui) st.ui.dpYaz(M.gbTamam, true);
+          st.kayitli = imza; st.kayitliNot = giden;
+          if (!st.ui) return;
+          st.ui.hataYaz(null);
+          if (!st.tekrar) st.ui.dpYaz(tamam, gecerli);
         }, h => {
           if (!st.ui) return;
           const fl = h && h.ek && h.ek.field;
-          if (h && h.kod === 'bad_input' && fl === 'not') st.ui.notUyar(M.notGecersiz);
+          if (h && h.kod === 'bad_input' && fl === 'not') { st.ui.hataYaz(null); st.ui.notUyar(M.notGecersiz); }
           else st.ui.hataYaz(h || { kod: 'genel' });
         }).then(() => {
           st.gidiyor = false;
+          if (st.ui) st.ui.mesgul(false);
           if (st.tekrar) { st.tekrar = false; kaydet(); }
         });
       }
-      /* GX3.3: revize onaylanınca bekleyen (gönderilmemiş) puan/not bir kez yazılır; değişiklik yoksa istek yok */
-      function yaz() { kaydet(); }
+      st.kaydet = kaydet;
       function revizeEt() {
         const v = rta.value.trim(), n = harf(v);
         const uyari = n < NOT_MIN ? M.notKisa : n > NOT_MAX ? M.notUzun : '';
         rUyar(uyari);
         if (uyari) { rta.focus(); return; }
         const yap = () => {
-          yaz();
-          /* GX3.5: başlatıcı kaynak sonucu taşır (Yeniden başlat aynı işlevi çağırır, zincir kopmaz): bekleme ekranı özgün kareyi soluk gösterir,
-             sonuç gelince iki sürüm arasında seçilir */
-          const bf = () => surucu.revize(r.is_id, v);
-          bf.kaynak = { r, cv: sonCv, hazir: sonHazir };
-          kosuOto = false; calis(bf, M.revizeBaslik, true);
+          kaydet();   // GX3.3: bekleyen (gönderilmemiş) puan/not bir kez yazılır; değişiklik yoksa istek yok
+          /* GX3.5: başlatıcı kaynak sonucu taşır (kaynakli): bekleme ekranı özgün kareyi soluk gösterir, sonuç gelince sürümler arasında seçilir */
+          kosuOto = false; calis(kaynakli(() => surucu.revize(r.is_id, v), r, true), M.revizeBaslik, true);
         };
         const O = w.ckOdak, ck = w.ck;
         if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') {   // kit yoksa ücretli iş yine sorulur (tarayıcı onayı)
@@ -1982,7 +2030,7 @@
       }
       /* taslak kutusundaki "Notunla geliştir": (b) açılır, odak revize notunda */
       function ac() { ra.open = true; st.rAcik = true; rta.focus(); }
-      return { kok: b, revize: rb, ac, yaz };
+      return { kok: b, revize: rb, ac };
     }
     function zamanla(L) {
       let t = 0;

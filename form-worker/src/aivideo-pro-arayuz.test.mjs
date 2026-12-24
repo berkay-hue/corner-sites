@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p55" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p56" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -145,12 +145,12 @@ test("yükleyici: aivideo_pro varsa 1 stil + 4 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p38"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p39"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p22", false],
-    ["script", "/assets/aivideo-pro-projeler.js?v=p2", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p45", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p23", false],
+    ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p46", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -334,6 +334,7 @@ function canliDom(lang, { devam, onay, sekme = true, bekleyen = true, revize, bi
       appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
       getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
       addEventListener(t, fn) { (this._d[t] = this._d[t] || []).push(fn); }, querySelector() { return null; }, focus() { durum.odak = this; },
+      contains(x) { return x === this || this.children.some(c => c && typeof c.contains === "function" && c.contains(x)); },   // vpux210 inceleme 2
       scrollIntoView(o) { durum.kaydir.push({ n: this, o }); },   // AX9: süreç alanı / paylaşım kartı görünür alana
       click() { for (const fn of this._d.click || []) fn({ preventDefault() {}, target: this }); },
       getContext() { return { fillRect() {}, drawImage() {} }; },   // son(): önizleme tuvali (host yok → yedek metin)
@@ -2431,8 +2432,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p38', VA = 'p45'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p55" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p39', VA = 'p46'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p56" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3816,12 +3817,12 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux210 ?v: vp-kapi V p22 / VC p38 / VA p45 / VK p8 / VJ p2 (Projeler arayüzden önce), HTML p55; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux210 inceleme ?v: vp-kapi V p23 / VC p39 / VA p46 / VK p8 / VJ p3 (Projeler arayüzden önce), HTML p56; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p22', VC = 'p38', VA = 'p45', VK = 'p8', VJ = 'p2'"));
+  assert.ok(kapi.includes("var V = 'p23', VC = 'p39', VA = 'p46', VK = 'p8', VJ = 'p3'"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4220,7 +4221,7 @@ test("vpux210 GX3.2 + Y8: yıldız/çip 700 ms, not 1,5 sn duraklamada ya da oda
     await tik();
     assert.equal(D.geriler.length, 4, "1–2 karakterlik not gönderilmez " + lang);
     const ah = sinifli(sinifli(D.panel, "avp-geri-not")[0], "alan-hata")[0];
-    assert.equal(ah.textContent, M.notGecersiz, "nedeni alanın altında " + lang);
+    assert.equal(ah.textContent, M.notKisaKayit, "nedeni alanın altında " + lang);
   }
 });
 
@@ -4376,4 +4377,157 @@ test("vpux210: önizleme açıldıysa revize beklemesindeki kare özgün tuvalde
   const c = bul(sinifli(D.panel, "avp-onceki")[0], x => x.tag === "canvas")[0];
   assert.ok(c && c.attrs["aria-hidden"] === "true", "kare var, süs");
   assert.equal(c.className, "avp-onceki-tuval");
+});
+
+// ---------------------------------------------------------------- vpux210 inceleme ----------------------------------------------------------------
+/* inceleme 2: odağı izlemek için sahte document.activeElement (yalnız bu testlerde) + pagehide/visibilitychange yakalayıcı */
+const incOrtam = (w, D) => {
+  kayitSaati(w, D);
+  Object.defineProperty(w.document, "activeElement", { get: () => D.odak, configurable: true });
+  D.dinle = {};
+  w.addEventListener = (ad, fn) => { (D.dinle[ad] = D.dinle[ad] || []).push(fn); };
+  w.document.addEventListener = (ad, fn) => { (D.dinle["d:" + ad] = D.dinle["d:" + ad] || []).push(fn); };
+};
+const yildizlar = D => bul(D.panel, x => x.attrs.role === "radio" && /avp-yildiz/.test(x.className));
+const gbDurum = D => sinifli(D.panel, "avp-geri-durum")[0].textContent;
+
+test("vpux210 inceleme 1+4: sürüm numarası Projeler rozetiyle aynı (liste_surum + zincir); ücretsiz tekrar da zincirde, '(notunla)' yalnız revizede; dar ekranda segment sarılır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true, ek: kayitSaati });
+    sonuc(D, { liste_surum: 2 });   // Projeler'den "Sürüm 2" rozetli iş
+    revNot(D.panel).value = "Kancayı hızlandır";
+    dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
+    D.olay("son", { durum: "taslak", taslak_neden: "tur", deneme_hak: 1, is_id: "is-2", sahneler: [], proje: { baslik: "Yeni kanca" }, puan: 6, esik: 8 });
+    const ad = () => bul(sinifli(D.panel, "avp-surum")[0], x => x.attrs.role === "radio").map(x => x.textContent);
+    assert.deepEqual(ad(), [M.surum.replace("{n}", "2"), M.surumNotlu.replace("{n}", "3")], "Projeler numarasıyla sürer " + lang);
+    dugmeX(D.panel, M.tekrar)[0].click();   // taslakta ücretsiz tekrar
+    D.olay("son", { durum: "hazir", is_id: "is-3", sahneler: [], proje: { baslik: "Üçüncü" }, puan: 9, esik: 8 });
+    assert.deepEqual(ad(), [M.surum.replace("{n}", "2"), M.surumNotlu.replace("{n}", "3"), M.surum.replace("{n}", "4")], "tekrar zincirde, notsuz " + lang);
+    const r = bul(sinifli(D.panel, "avp-surum")[0], x => x.attrs.role === "radio");
+    r[0].click();
+    assert.equal(sinifli(D.panel, "avp-sonuc-ad")[0].textContent, "Kahve mi çay mı", "üç sürümde de dönülür " + lang);
+    await new Promise(z => setTimeout(z, 40));
+    assert.ok(bul(D.panel, x => x.attrs && x.attrs["aria-live"]).map(x => x.textContent).join("|").includes(M.surumGoster.replace("{n}", "2")), lang);
+    // kaynak denetim taslağıysa tekrar sonucu öncülün zincirine bağlanır, numara denetimi de sayar
+    const T = canliDom(lang, { onay: () => true, ek: kayitSaati });
+    sonuc(T);
+    revNot(T.panel).value = "Kancayı hızlandır";
+    dugmeX(T.panel, M.revize)[0].click(); await tik(); await tik();
+    T.olay("son", { durum: "taslak", taslak_neden: "denetim", deneme_hak: 1, is_id: "is-d", sahneler: [], denetim_kodlari: ["secenek_sayisi"] });
+    dugmeX(T.panel, M.tekrar)[0].click();
+    T.olay("son", { durum: "hazir", is_id: "is-4", sahneler: [], proje: { baslik: "Dördüncü" }, puan: 9, esik: 8 });
+    assert.deepEqual(bul(sinifli(T.panel, "avp-surum")[0], x => x.attrs.role === "radio").map(x => x.textContent),
+      [M.surum.replace("{n}", "1"), M.surum.replace("{n}", "3")], "denetim taslağı segmentte yok, numarada sayılır " + lang);
+  }
+  assert.equal(A.METIN.en.surumNotlu, "Version {n} (with your note)");
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes('@media (max-width:560px){.ck-seg.avp-surum{display:flex;justify-self:stretch}.ck-seg.avp-surum>[role="radio"]{flex:1 1 auto}}'), "dar ekranda sarılır");
+  assert.equal(/avp-surum\{[^}]*grid-auto-columns/.test(css), false, "daralan 1fr sütun yok (yazı taşmaz)");
+  assert.equal(css.includes(".avp-geri-eylem"), false, "kullanılmayan kural kalktı");
+});
+
+test("vpux210 inceleme 2: 'Yeniden dene' istek bitene dek yerinde (aria-disabled + aria-busy); yine hata → odak yeni düğmede; başarı → odak 'Bu video nasıl?' başlığında, body'ye düşmez (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], coz = [];
+    const D = canliDom(lang, { ek: (w, d) => { incOrtam(w, d); w.__geri = () => new Promise((ok, red) => coz.push({ ok, red })); } });
+    sonuc(D);
+    yildizlar(D)[3].click(); D.ilerlet();
+    coz.shift().red({ kod: "server", http: 500, metin: "x" }); await tik(); await tik(); await tik();
+    let yd = dugmeX(sinifli(D.panel, "avp-geri-hata")[0], M.gbYeniden)[0];
+    yd.focus(); yd.click();
+    assert.equal(yd.attrs["aria-disabled"], "true", "istek sürerken pasif " + lang);
+    assert.equal(yd.attrs["aria-busy"], "true", lang);
+    assert.equal(sinifli(D.panel, "avp-geri-hata").length, 1, "kutu yerinde " + lang);
+    yd.click();
+    assert.equal(D.geriler.length, 2, "pasifken ikinci istek yok " + lang);
+    coz.shift().red({ kod: "server", http: 500, metin: "x" }); await tik(); await tik(); await tik();
+    const yd2 = dugmeX(sinifli(D.panel, "avp-geri-hata")[0], M.gbYeniden)[0];
+    assert.notEqual(yd2, yd, lang);
+    assert.equal(D.odak, yd2, "yine hata: odak yeni Yeniden dene'de " + lang);
+    assert.equal(yd2.attrs["aria-disabled"], undefined, lang);
+    yd2.click();
+    coz.shift().ok({}); await tik(); await tik(); await tik();
+    assert.equal(sinifli(D.panel, "avp-geri-hata").length, 0, lang);
+    const hb = sinifli(sinifli(D.panel, "avp-geri")[0], "avp-geri-baslik")[0];
+    assert.equal(D.odak, hb, "başarı: odak bölüm başlığında " + lang);
+    assert.equal(hb.tabIndex, -1, lang);
+    assert.equal(gbDurum(D), M.gbTamam, lang);
+    // odak kutuda değilse çalınmaz
+    const K = canliDom(lang, { ek: (w, d) => { incOrtam(w, d); let n = 0; w.__geri = () => (n++ ? Promise.resolve({}) : Promise.reject({ kod: "server", http: 500 })); } });
+    sonuc(K);
+    yildizlar(K)[1].click(); K.ilerlet(); await tik(); await tik(); await tik();
+    const ta = gbAlan(K); ta.focus();
+    dugmeX(sinifli(K.panel, "avp-geri-hata")[0], M.gbYeniden)[0].click(); await tik(); await tik(); await tik();
+    assert.equal(K.odak, ta, "odak başka yerdeyse yerinde kalır " + lang);
+  }
+});
+
+test("vpux210 inceleme 3: 'Notumu kullan' revize alanı boşsa kopyalar, doluysa yazılanın sonuna ekler, zaten içindeyse eklemez (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: kayitSaati });
+    sonuc(D);
+    yildizlar(D)[3].click();
+    yazT(gbAlan(D), "İkinci sahne uzun.");
+    const rt = revNot(D.panel), nk = dugmeX(D.panel, M.notumuKullan)[0];
+    nk.click();
+    assert.equal(rt.value, "İkinci sahne uzun.", "boş alana kopya " + lang);
+    yazT(rt, "Benim yazdığım uzun revize notu");
+    nk.click();
+    assert.equal(rt.value, "Benim yazdığım uzun revize notu. İkinci sahne uzun.", "yazılan silinmez, sona eklenir " + lang);
+    nk.click();
+    assert.equal(rt.value, "Benim yazdığım uzun revize notu. İkinci sahne uzun.", "ikinci basış tekrar eklemez " + lang);
+    yazT(rt, "Kancayı hızlandır!");
+    nk.click();
+    assert.equal(rt.value, "Kancayı hızlandır! İkinci sahne uzun.", "noktalamadan sonra boşlukla " + lang);
+  }
+});
+
+test("vpux210 inceleme 5+6: not 1–2 karakterken puan yine kaydedilir (son geçerli notla, sunucudaki not ezilmez) ve nedeni söylenir; puan ve not boşa çekilince istek yok, önceki kaydın durduğu söylenir (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: kayitSaati });
+    sonuc(D);
+    const yb = yildizlar(D);
+    yb[2].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 3, ""], lang);
+    const ta = gbAlan(D);
+    yazT(ta, "ok");
+    yb[4].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, ""], "puan gitti, kısa not gitmedi " + lang);
+    assert.equal(gbDurum(D), M.gbPuanKisa, lang);
+    yazT(ta, "Güzel olmuş"); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, "Güzel olmuş"], lang);
+    yazT(ta, "ok"); yb[3].click(); D.ilerlet(); await tik(); await tik();
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 4, "Güzel olmuş"], "son kaydedilen geçerli not korunur " + lang);
+    for (const fn of ta._d.blur) fn({});
+    assert.equal(sinifli(sinifli(D.panel, "avp-geri-not")[0], "alan-hata")[0].textContent, M.notKisaKayit, lang);
+    // inceleme 6
+    const K = canliDom(lang, { ek: kayitSaati });
+    sonuc(K);
+    const kb = yildizlar(K);
+    kb[2].click(); K.ilerlet(); await tik(); await tik();
+    assert.equal(K.geriler.length, 1, lang);
+    kb[2].click(); K.ilerlet(); await tik(); await tik();   // seçili yıldıza tekrar: 0
+    assert.equal(K.geriler.length, 1, "puan ve not boş: istek yok (sunucu 400) " + lang);
+    assert.equal(gbDurum(K), M.gbKalir, "önceki kayıt duruyor " + lang);
+  }
+});
+
+test("vpux210 inceleme 7: sekme gizlenince ya da sayfadan çıkarken bekleyen otomatik kayıt keepalive ile hemen gider; bekleyen yoksa istek yok (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const D = canliDom(lang, { ek: incOrtam });
+    sonuc(D);
+    assert.equal(D.dinle.pagehide.length, 1, "tek pagehide dinleyicisi " + lang);
+    yazT(gbAlan(D), "Son kare güzel");
+    assert.equal(D.zam.length, 1, lang);
+    D.w.document.visibilityState = "hidden";
+    for (const fn of D.dinle["d:visibilitychange"]) fn({});
+    assert.deepEqual(D.geriler, [["is-1", null, "Son kare güzel", { keepalive: true }]], "gizlenince gitti " + lang);
+    assert.equal(D.zam.length, 0, lang);
+    await tik(); await tik();
+    D.dinle.pagehide[0]({});
+    assert.equal(D.geriler.length, 1, "bekleyen yok: ikinci istek yok " + lang);
+    yildizlar(D)[4].click();
+    D.dinle.pagehide[0]({});
+    assert.deepEqual(D.geriler.at(-1), ["is-1", 5, "Son kare güzel", { keepalive: true }], "sayfadan çıkarken gitti " + lang);
+  }
 });

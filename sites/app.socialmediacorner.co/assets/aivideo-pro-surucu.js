@@ -660,12 +660,12 @@
       tekrar(is_id) { return yonetBasla({ tekrar: String(is_id || '') }, String(is_id || '')); },
       /* önceki işin projesi + kullanıcı notu → yeni ücretli iş (kaynak_is = önceki; tavan/rezerv/günlük adet aynı) */
       revize(is_id, not) { return yonetBasla({ revize: String(is_id || ''), not: Array.from(String(not || '')).slice(0, NOT_MAX).join('') }, String(is_id || '')); },
-      /* yalnız kaydeder (LLM yok, ücret yok); çalışan koşudan bağımsız */
-      geri(is_id, puan, not) {
+      /* yalnız kaydeder (LLM yok, ücret yok); çalışan koşudan bağımsız. vpux210 inceleme: s = { keepalive } sayfadan çıkarken bekleyen kayıt */
+      geri(is_id, puan, not, s) {
         const g = { is_id: String(is_id || '') };
         if (Number.isInteger(puan) && puan >= 1 && puan <= 5) g.puan = puan;
         if (typeof not === 'string' && not.trim()) g.not = Array.from(not).slice(0, NOT_MAX).join('');
-        return istek(YOL.geri, g, { bagimsiz: true });
+        return istek(YOL.geri, g, { bagimsiz: true, keepalive: !!(s && s.keepalive) });
       },
       /* vpux214 (Y2): kayıt listesi (en yeni başta, ≤3, 24 sa); bekleyen() en yeni işi verir (eski arayüz sözleşmesi) */
       bekleyen() { return depoOku(); },

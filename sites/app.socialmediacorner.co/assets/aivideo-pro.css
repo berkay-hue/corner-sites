@@ -58,7 +58,6 @@
 .avp-cip{font:var(--t-13)}
 .avp-geri-ek{display:grid;gap:var(--s2);min-width:0}
 .avp-geri-ek[hidden]{display:none}
-.avp-geri-eylem{margin:0;align-items:center}
 /* vpux210: revize ücretli; kendi bölümünde kapalı açılır satırın içinde, maliyet notu düğmeden önce (O11: 14 px, --ink-2) */
 .avp-geri-revize{display:grid;gap:var(--s2);justify-items:start;min-width:0}
 .avp-maliyet{margin:0;color:var(--ink2);font:var(--t-14)}
@@ -403,7 +402,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-secenek[data-pasif]>.avp-secenek-ad{color:var(--ink2)}   /* inceleme: soluk ad 4,16:1'di; --ink2 okunur kalır, pasiflik imleç + gerekçe satırıyla */
 @media (hover:hover) and (pointer:fine){.avp-secenek[data-pasif]:hover{background:var(--surface)}}
 @media (forced-colors:active){.avp-oynat-ikon{forced-color-adjust:none;color:ButtonText}.avp-kare-tuval{border:1px solid CanvasText}.avp-secenek[data-pasif]{border-color:GrayText;color:GrayText}}
-/* ---------- vpux210 (p38): geri bildirim ve revize ayrımı, otomatik kayıt, sürüm seçici (GX3.1–GX3.5, U6.1/U6.2) ---------- */
+/* ---------- vpux210 (p38, inceleme p39): geri bildirim ve revize ayrımı, otomatik kayıt, sürüm seçici (GX3.1–GX3.5, U6.1/U6.2) ---------- */
 /* (a) "Bu video nasıl?" düğmesiz (otomatik kayıt); (b) "Değiştirmek ister misin?" ayrı bölüm, içinde AI Video deseninde kapalı açılır satır */
 /* (studyo.css .st-acilir). Satırın üst çizgisi bölüm çizgisiyle çift olmasın diye kalkar; özet satırı 44 px. Revize düğmesi çizgili + ↻. */
 .avp-revize-bolum{display:grid;gap:var(--s1);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
@@ -428,11 +427,12 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-geri-hata-ic{display:grid;gap:var(--s0)}
 .avp-geri-hata .ck-durum__baslik{font:var(--t-14);font-weight:var(--w-600)}
 .avp-geri-hata .ck-durum__eylem{justify-content:flex-start;margin-top:0}
-/* GX3.5: sürüm seçici kart başlığının altında, içeriği kadar geniş (dar ekranda satırı doldurur) */
-.ck-seg.avp-surum{justify-self:start;max-width:100%}
+/* GX3.5: sürüm seçici kart başlığının altında, içeriği kadar geniş. inceleme 1: kitin sarılan düzeni korunur (öğe yazısı nowrap) */
+/* üç ve daha çok sürümde dar ekranda öğe alt satıra geçer: üst üste binmez, kartı aşmaz; dar ekranda öğeler satırı paylaşır */
+.ck-seg.avp-surum{justify-self:start;max-width:100%;min-width:0}
 /* Seçili sürümün alt çizgisi nötr (kitte marka işareti): sayfada amber yalnız İndir */
 .ck-seg.avp-surum>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
-@media (max-width:560px){.ck-seg.avp-surum{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;justify-self:stretch}}
+@media (max-width:560px){.ck-seg.avp-surum{display:flex;justify-self:stretch}.ck-seg.avp-surum>[role="radio"]{flex:1 1 auto}}
 /* Revize beklemesi: önceki sürümün karesi soluk küçük resim + yardım cümlesi */
 .avp-onceki{display:flex;align-items:center;gap:var(--s2);margin:0;min-width:0}
 .avp-onceki-tuval{flex:none;width:2.5rem;height:auto;aspect-ratio:9/16;border-radius:var(--ck-r);background:var(--sunken);opacity:.5}

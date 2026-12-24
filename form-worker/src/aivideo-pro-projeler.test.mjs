@@ -330,6 +330,7 @@ test("Aç: uyumlu kabuk → /pro/is → yerel yeniden çizim (ac(r), liste başl
     await bekle(); await bekle();
     assert.deepEqual(D.sonucCagri, [IS(1)]);
     assert.equal(D.acilan.length, 1); assert.equal(D.acilan[0].is_id, IS(1)); assert.equal(D.acilan[0].liste_baslik, "Kahve mi çay mı 1");
+    assert.equal(D.acilan[0].liste_surum, 1, "vpux210 inceleme 4: Aç sürüm numarasını taşır (zincirsiz iş 1)");
     /* kabuk null (eski iş) uyumlu */
     P.goster(); await bekle();
     satirlar(govde)[3].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
@@ -456,4 +457,15 @@ test("dosya: satır içi stil / HTML dizgisi yok, kit sınıfları belgeyle ayn�
   const b = C.slice(i).replace(/\/\*[^]*?\*\//g, "");
   assert.ok(!/z-index|!important|url\(|accent|amber|#ffb71b/i.test(b));
   for (const r of b.split("}").map(x => x.split("{")[0].trim()).filter(x => x && !x.startsWith("@"))) for (const s of r.replace(/^@media[^{]*\{/, "").split(",")) assert.ok(/\.avp-|#avp-/.test(s), "seçici .avp-: " + s);
+});
+
+test("vpux210 inceleme 4: Aç, satırdaki 'Sürüm n' rozetiyle aynı numarayı (kaynak_is zinciri + 1) liste_surum olarak sonuca taşır", async () => {
+  const isler = [satir(3, { kaynak_is: IS(2) }), satir(2, { kaynak_is: IS(1) }), satir(1)];
+  const { P, D, govde } = kur({ liste: () => Promise.resolve({ isler, imlec: null }) });
+  P.goster(); await bekle();
+  satirlar(govde)[0].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
+  assert.equal(D.acilan.length, 1);
+  assert.equal(D.acilan[0].is_id, IS(3));
+  assert.equal(D.acilan[0].liste_surum, 3);
+  assert.equal(PJ.surumNo(isler[0], { [IS(2)]: isler[1], [IS(1)]: isler[2] }), 3, "rozetle aynı kural");
 });
