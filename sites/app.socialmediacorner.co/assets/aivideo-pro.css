@@ -494,3 +494,20 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 }
 @media (max-width:560px){.avp-metin-dlg .ck-modal__ayak{flex-direction:column-reverse}.avp-metin-dlg .ck-modal__ayak>.btn{inline-size:100%}}
 @media (forced-colors:active){.ck-durum.avp-metin-hata{border-color:CanvasText}.avp-sayac[data-asim]{color:CanvasText}.avp-metin-alan [aria-invalid="true"]{border-style:dashed;border-color:CanvasText}}   /* hatalı alan rengsiz kipte de ayrışır (kesik kenar; boyut değişmez) */
+/* ---------- vpux217 (p46): "Ses: Yok · Müzik" önizlemenin altında + kenarlıklı 1:1 / 16:9 (Diğer) ---------- */
+/* Sol sütun önizleme + ses satırı (≤860'ta ızgara tek sütunlu akış: önizlemenin hemen altı, yapışık İndir satırından önce). */
+/* aivideo.css ≥1024 .av-onizleme{grid-area:on} bu sütunda da yok sayılır (örtük satır açmasın). */
+.avp-sonuc-sol{display:grid;gap:var(--s2);min-width:0;align-content:start}
+.avp-sonuc-sol>.avp-onizleme{grid-area:auto}
+.avp-ses{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--s1) var(--s2);min-width:0}
+.avp-ses-ad{color:var(--ink2)}
+.ck-seg.avp-ses-seg{min-width:0}
+/* seçili alt çizgi nötr (sürüm seçiciyle aynı kural): sayfada amber yalnız İndir */
+.ck-seg.avp-ses-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}
+.ck-seg.avp-ses-seg>[role="radio"][aria-disabled="true"]{cursor:not-allowed}
+.avp-ses-not{flex-basis:100%;margin:0;text-align:center}
+@media (max-width:860px){.avp-ses{justify-content:flex-start}.avp-ses-not{text-align:start}}
+/* Diğer menüsünde kenarlıklı oranlar: kapak öğesiyle aynı pasif + gerekçe düzeni */
+.ck-acilir__oge.avp-diger-oran{flex-wrap:wrap}
+.ck-acilir__oge.avp-diger-oran[aria-disabled="true"]{row-gap:0;padding-block:var(--s2);cursor:not-allowed}
+.avp-diger-oran[aria-disabled="true"]>.avp-diger-ad{color:var(--ink2)}

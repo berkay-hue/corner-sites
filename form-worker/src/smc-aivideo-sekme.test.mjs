@@ -61,7 +61,7 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f84'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p62');
+    const av = H.indexOf('/assets/aivideo.js?v=f84'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p63');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f67">'));
   });
@@ -100,7 +100,7 @@ test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-pan
   const A = oku('assets/aivideo-pro-arayuz.js');
   assert.ok(A.includes("d.getElementById('avp-panel')"));
   assert.ok(!A.includes('insertBefore') && !A.includes("'avp-kart'"));
-  assert.ok(KAPI_JS.includes("var V = 'p27', VC = 'p45', VA = 'p52'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
+  assert.ok(KAPI_JS.includes("var V = 'p27', VC = 'p46', VA = 'p53'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
   assert.ok(KAPI_JS.includes("!d.getElementById('avp-panel')"));
   assert.equal(KAPI_JS.includes('aivideo-pro'), false);
   assert.ok(KAPI_JS.includes("'.av-serit [role=\"tab\"][data-av-sekme]'") && KAPI_JS.includes("d.querySelector('.av-serit')"));
@@ -241,7 +241,7 @@ test('vp-kapi: Pro yanıtı → şerit görünür; ?sekme=viral-pro → sayfa i�
   assert.equal(etkinAd(S), 'viral-pro');
   assert.equal(S.ids.icerik.attrs['data-av-sekme'], 'viral-pro', 'paylaş kartı CSS ile gizlenir');
   assert.equal(S.adres.length, 0, 'zaten doğru URL: replaceState yok');
-  assert.equal(S.head.length + S.body.length, 6, 'Pro stili + 5 betik (vpux214: Projeler, vpux215: devam)');
+  assert.equal(S.head.length + S.body.length, 7, 'Pro stili + 6 betik (vpux214: Projeler, vpux215: devam, vpux217: ses)');
   const yk = S.ids['avp-panel'].children[0];
   assert.equal(yk.attrs['data-vp-yukle'], '', 'yüklenirken tek bekleme bloğu');
   assert.equal(yk.children[0].attrs.role, undefined, 'meşgul panelde rol yok (#durum\'dan duyurulur)'); assert.equal(yk.children[0].textContent, 'Viral Pro yükleniyor…', 'tek metin');
@@ -354,7 +354,7 @@ test('vp-kapi (E1r inceleme): Pro betiği yüklenemezse bekleme satırı yerine 
   const panel = S.ids['avp-panel'];
   assert.equal(panel.children[0].attrs['data-vp-yukle'], '', 'yükleme satırı işaretli');
   S.window.smcHak.av({ aivideo_pro: PRO });
-  assert.equal(S.body.length, 5);
+  assert.equal(S.body.length, 6);
   assert.equal(typeof S.body[2].onerror, 'function', 'betik hatası dinlenir');
   S.body[2].onerror();
   const k = panel.children[0];
@@ -607,7 +607,7 @@ test('§15 C02-1/2: derin bağlantı + oturum, yanıt yok → AI Video iskeleti 
     assert.equal(S.nav.hidden, false); assert.equal(etkinAd(S), 'viral-pro');
     assert.equal(p.getAttribute('role'), 'tabpanel'); assert.equal(p.getAttribute('aria-labelledby'), 'avs-viral-pro'); assert.equal(p.getAttribute('aria-label'), null);
     assert.equal(p.children[0].attrs['data-vp-yukle'], '');
-    assert.equal(S.head.length + S.body.length, 6);
+    assert.equal(S.head.length + S.body.length, 7);
   }
   // hak yoksa: AI Video'ya düşülür + bilgi satırı
   const H = sayfa({ arama: '?sekme=viral-pro', depo: { 'smc-oturum': TOK } });
@@ -697,9 +697,9 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p62" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p63" defer></script>').length - 1, 1, h);
     assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f67">').length - 1, 1, h);
-    for (const e of ['aivideo-vp-kapi.js?v=p61"', 'aivideo-vp-kapi.js?v=p60"', 'aivideo-vp-kapi.js?v=p59"', 'aivideo-vp-kapi.js?v=p58"', 'aivideo-vp-kapi.js?v=p57"', 'aivideo-vp-kapi.js?v=p56"', 'aivideo-vp-kapi.js?v=p55"', 'aivideo-vp-kapi.js?v=p54"', 'aivideo-vp-kapi.js?v=p53"', 'aivideo-vp-kapi.js?v=p52"', 'aivideo-vp-kapi.js?v=p51"', 'aivideo-vp-kapi.js?v=p50"', 'aivideo-vp-kapi.js?v=p49"', 'aivideo-vp-kapi.js?v=p48"', 'aivideo-vp-kapi.js?v=p47"', 'aivideo-vp-kapi.js?v=p46"', 'aivideo-vp-kapi.js?v=p45"', 'aivideo-vp-kapi.js?v=p44"', 'aivideo-vp-kapi.js?v=p43"', 'aivideo-vp-kapi.js?v=p42"', 'aivideo-vp-kapi.js?v=p41"', 'aivideo-vp-kapi.js?v=p40"', 'aivideo-vp-kapi.js?v=p39"', 'aivideo-vp-kapi.js?v=p38"', 'aivideo-vp-kapi.js?v=p37"', 'aivideo-vp-kapi.js?v=p36"', 'aivideo-vp-kapi.js?v=p35"', 'aivideo-vp-kapi.js?v=p34"', 'aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
+    for (const e of ['aivideo-vp-kapi.js?v=p62"', 'aivideo-vp-kapi.js?v=p61"', 'aivideo-vp-kapi.js?v=p60"', 'aivideo-vp-kapi.js?v=p59"', 'aivideo-vp-kapi.js?v=p58"', 'aivideo-vp-kapi.js?v=p57"', 'aivideo-vp-kapi.js?v=p56"', 'aivideo-vp-kapi.js?v=p55"', 'aivideo-vp-kapi.js?v=p54"', 'aivideo-vp-kapi.js?v=p53"', 'aivideo-vp-kapi.js?v=p52"', 'aivideo-vp-kapi.js?v=p51"', 'aivideo-vp-kapi.js?v=p50"', 'aivideo-vp-kapi.js?v=p49"', 'aivideo-vp-kapi.js?v=p48"', 'aivideo-vp-kapi.js?v=p47"', 'aivideo-vp-kapi.js?v=p46"', 'aivideo-vp-kapi.js?v=p45"', 'aivideo-vp-kapi.js?v=p44"', 'aivideo-vp-kapi.js?v=p43"', 'aivideo-vp-kapi.js?v=p42"', 'aivideo-vp-kapi.js?v=p41"', 'aivideo-vp-kapi.js?v=p40"', 'aivideo-vp-kapi.js?v=p39"', 'aivideo-vp-kapi.js?v=p38"', 'aivideo-vp-kapi.js?v=p37"', 'aivideo-vp-kapi.js?v=p36"', 'aivideo-vp-kapi.js?v=p35"', 'aivideo-vp-kapi.js?v=p34"', 'aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });
 

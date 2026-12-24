@@ -131,10 +131,13 @@
   vpux216 (p60→p61): V p25→p26 (surucu.metin: POST /pro/metin; /pro/is metin_duzen), VD p2→p3 ("Metni düzelt · Ücretsiz": satır içi
   panel / alttan sayfa, önizleme, kaydet + Geri al), VA p50→p51 (kancalar: önizleme anı, "Düzenlendi" meta, kart yeniden kurulur), VC p43→p44.
   vpux216 inceleme (p61→p62): VD p3→p4 (kayıt sürerken alanlar salt okunur, kart gönderilenle kurulur, eski Geri al toast'u kapanır, aynı yazı
-  yardımı), VA p51→p52 (geniş ekranda önizleme göz önüne gelir), VC p44→p45 (rengsiz kipte hatalı alan), V p26→p27 (içerik aynı). */
+  yardımı), VA p51→p52 (geniş ekranda önizleme göz önüne gelir), VC p44→p45 (rengsiz kipte hatalı alan), V p26→p27 (içerik aynı).
+  vpux217 (p62→p63): VS p1 (yeni: Pro ses dosyası -ses.js — "Ses: Yok · Müzik" segmenti, biçime göre sabit tarz/tempo müzik uyarlayıcısı,
+  AAC ses izi; arayüzden önce yüklenir), VA p52→p53 (önizlemenin altında ses segmenti, Oynat'ta müzik, müzikli MP4 / WebM, Diğer › Kare (1:1)
+  ve Yatay (16:9) indir · kenarlıklı), VC p45→p46 (sol sütun, segment, oran öğeleri). */
 (function (w, d) {
   'use strict';
-  var V = 'p27', VC = 'p45', VA = 'p52', VK = 'p8', VJ = 'p3', VD = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p27', VC = 'p46', VA = 'p53', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p1', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -159,7 +162,7 @@
     var l = d.createElement('link');
     l.rel = 'stylesheet'; l.href = ON + '.css?v=' + VC;   // VC: stil kendi ?v'siyle (YOL §16 p11), sürücü V ile
     d.head.appendChild(l);
-    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-projeler.js?v=' + VJ, ON + '-devam.js?v=' + VD, ON + '-arayuz.js?v=' + VA].forEach(function (s) {   // VJ: Projeler (vpux214); VD: devam grubu (vpux215)
+    [ON + '.js?v=' + VK, ON + '-surucu.js?v=' + V, ON + '-projeler.js?v=' + VJ, ON + '-devam.js?v=' + VD, ON + '-ses.js?v=' + VS, ON + '-arayuz.js?v=' + VA].forEach(function (s) {   // VJ: Projeler (vpux214); VD: devam grubu (vpux215); VS: ses (vpux217)
       var e = d.createElement('script');   // lint-izin: yalnız yerel /assets src, CSP script-src 'self' içinde
       e.src = s; e.async = false; e.onerror = function () { hata('vp_betik'); };
       d.body.appendChild(e);

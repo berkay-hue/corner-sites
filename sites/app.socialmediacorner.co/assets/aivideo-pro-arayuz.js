@@ -108,8 +108,15 @@
    zinciri, puan ve geri bildirim durumu korunur; hazır video bırakılır, İndir yeni metinle yeniden hazırlar). Düzeltilmiş işte (r.metin_duzen;
    Projeler'den açılınca /pro/is duzenlendi) meta satırında "Düzenlendi", "Kalite kontrolünden geçti" yazılmaz; Ayrıntılar'da "Metin: Elle
    düzeltildi; kalite puanı özgün metnin".
+   vpux217 (?v=p53; GX6.1a, GX6.3a): önizlemenin altında "Ses: Yok · Müzik" (aivideo-pro-ses.js segment(); seçim bu tarayıcıda hatırlanır,
+   varsayılan Yok; Seslendirme YOL §4-K5 kararına kadar yok). Müzik AI Video'nun SmcAvSes sentezi, biçime göre sabit tarz/tempo; AudioContext
+   yalnız jestte (Oynat, segment, İndir/Paylaş/Diğer). Oynat müziği önizlemeyle birlikte çalar, çalarken segment değişirse anında. MP4'te AAC
+   ses izi (WebCodecs), WebM gerçek zamanlı kayıtta AudioContext izi; ikisi de olmazsa video sessiz iner ve tek cümleyle söylenir. Ses değişince
+   hazır videolar ve paylaşım kartı bırakılır (sonuc.ses eşleşmesi); hazırlık sürerken segment kilitli. Diğer › "Kare (1:1) indir · kenarlıklı"
+   ve "Yatay (16:9) indir · kenarlıklı": 9:16 kare ortada tam yükseklikte, kenarlar kabuk.palet.bg (oranOlcu, kareCiz iç dikdörtgen); İndir'in
+   süreç alanında hazırlanır, "-viral-pro-kare/-yatay" adıyla iner; önizleme açılmadıysa kapak gibi pasif + gerekçe.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
-   disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
+   disaOlcu, yayinGirdi, ORAN, oranOlcu, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
 (function (kok, fab) {
   const api = fab(kok);
@@ -217,6 +224,10 @@
       yayinYok: 'Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.', yeni: 'Yeni Pro video',
       diger: 'Diğer', digerAd: 'Diğer işlemler', kapakIndir: 'Kapak görselini indir', kapakIndi: 'Kapak görseli indirildi.',
       kapakYok: 'Kapak görseli hazırlanamadı. Biraz sonra yeniden dene.', kapakOnizYok: 'Önizleme açılmadığı için kapak hazırlanamadı.', baskaBicim: 'Aynı istemle başka biçim',
+      kareIndir: 'Kare (1:1) indir · kenarlıklı', yatayIndir: 'Yatay (16:9) indir · kenarlıklı', oranOnizYok: 'Önizleme açılmadığı için bu video hazırlanamadı.',
+      oranBasladi: 'İndirme başladı. Başlamadıysa Diğer menüsünden yeniden seç.', disaHataOran: 'Video hazırlanamadı. Diğer menüsünden yeniden seçip tekrar dene.',
+      disaSurer: 'Önce süren hazırlık bitsin; sonra yeniden seç.', sesDegisti: 'Ses değişti; video yeni sesle yeniden hazırlanacak.',
+      sesEklenemedi: 'Bu tarayıcı videoya müzik ekleyemedi; video sessiz hazırlandı.',
       baskaBicimForm: 'İstemin yerinde; listeden başka bir biçim seç.', oncekiBicim: 'Bu videonun biçimi; başka bir biçim seç.',
       otoPasif: 'Otomatik aynı biçimi yeniden seçebilir; biçimi sen seç.', istemTam: 'Tamamını göster', istemAz: 'Daha az göster',
       isKopyala: 'İş numarasını kopyala', kopyala: 'Kopyala', kopyalandi: 'İş numarası kopyalandı.', kopyalanmadi: 'Kopyalanamadı. İş numaran: {id}',
@@ -324,6 +335,10 @@
       yayinYok: 'The sharing component did not load; download the video and share it manually.', yeni: 'New Pro video',
       diger: 'More', digerAd: 'More actions', kapakIndir: 'Download cover image', kapakIndi: 'Cover image downloaded.',
       kapakYok: 'The cover image could not be prepared. Try again in a moment.', kapakOnizYok: 'The cover image could not be prepared because the preview did not open.', baskaBicim: 'Same prompt, another format',
+      kareIndir: 'Download square (1:1) · with borders', yatayIndir: 'Download landscape (16:9) · with borders', oranOnizYok: 'This video can’t be prepared because the preview didn’t open.',
+      oranBasladi: 'Download started. If it didn’t, pick it again from More.', disaHataOran: 'The video couldn’t be prepared. Pick it again from More to retry.',
+      disaSurer: 'Let the current preparation finish, then pick it again.', sesDegisti: 'Sound changed; the video will be prepared again with it.',
+      sesEklenemedi: 'This browser couldn’t add music, so the video is silent.',
       baskaBicimForm: 'Your prompt is kept; pick another format from the list.', oncekiBicim: 'This video’s format; pick another one.',
       otoPasif: 'Automatic might pick the same format again; choose one yourself.', istemTam: 'Show all', istemAz: 'Show less',
       isKopyala: 'Copy job ID', kopyala: 'Copy', kopyalandi: 'Job ID copied.', kopyalanmadi: 'Couldn’t copy. Your job ID: {id}',
@@ -436,6 +451,16 @@
      Yardımcı yoksa bugünkü 720p (güvenli taraf). Kapak 1080×1920 JPEG, 0.6. saniyedeki kare (giriş animasyonu oturmuş). */
   const DISA_720 = Object.freeze({ w: 720, h: 1280, fps: 30, bit: 4e6 }), DISA_1080 = Object.freeze({ w: 1080, h: 1920, fps: 30, bit: 8e6 });
   const KAPAK = Object.freeze({ w: 1080, h: 1920, t: 0.6, kalite: 0.9, zaman: 3000 });
+  /* vpux217 (GX6.3a): kenarlıklı oranlar. 9:16 kare tuvalin ortasına tam yükseklikte çizilir, kenarlar palet zemini (kabuk.palet.bg).
+     Ölçü dikey taban ölçüsünden (1080×1920 ya da 720×1280): kare = kısa kenar², yatay = uzun × kısa; iç dikey kare kısa kenar
+     yüksekliğinde, genişliği ×9/16 (yuvarlanmış). Bit hızı tabanla aynı. Bilinmeyen oran dikey. */
+  const ORAN = Object.freeze(['dikey', 'kare', 'yatay']);
+  function oranOlcu(oran, taban) {
+    const t = taban && taban.w > 0 && taban.h > 0 ? taban : DISA_720;
+    if (oran !== 'kare' && oran !== 'yatay') return Object.freeze({ w: t.w, h: t.h, fps: t.fps, bit: t.bit, ic: null });
+    const kisa = Math.min(t.w, t.h), uzun = Math.max(t.w, t.h), W = oran === 'kare' ? kisa : uzun, iw = Math.round(kisa * 9 / 16);
+    return Object.freeze({ w: W, h: kisa, fps: t.fps, bit: t.bit, ic: Object.freeze({ x: Math.floor((W - iw) / 2), y: 0, w: iw, h: kisa }) });
+  }
   function disaOlcu(Dx, nav, sureSn) {
     if (!Dx || typeof Dx.varsayilanKalite !== 'function') return DISA_720;
     let k = '720';
@@ -550,9 +575,12 @@
 
     let G = null;   // görünür bölümün öğeleri
     let oniz = null;
+    const ekUrl = new Set();   // vpux217: kenarlıklı 1:1 / 16:9 videoların Blob URL'leri (İndir'in 9:16 videosu indirUrl'de)
+    function ekBirak() { ekUrl.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { /* yok */ } }); ekUrl.clear(); }
     function temizle() {
       if (oniz) { oniz.kapat(); oniz = null; }
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
+      ekBirak();
       if (suren) { iptalEt(suren); suren = null; }   // AX9: sonuçtan çıkınca süren hazırlık durur (sonradan indirme başlamaz)
       if (G && G.sayac && typeof w.clearInterval === 'function') w.clearInterval(G.sayac);   // AX7: bekleme ekranından çıkınca süre sayacı durur
       if (G && G.planRO) G.planRO.disconnect();   // vpux28 inceleme 2: plan kartının sığdırma gözlemcisi
@@ -581,6 +609,11 @@
        (sürüm değişmiş olabilir) o ekranın odak hedefini bozmaz */
     const DV = DVM && typeof DVM.kur === 'function' ? DVM.kur({ w, d, EN, el, dugme, kimlik, duyur,
       durum: (a, b, c, e, g) => { const o = G && G.odak, k = durum(a, b, c, e, g); if (G) G.odak = o; return k; } }) : null;
+    /* vpux217 (GX6.1a): "Ses: Yok · Müzik" (aivideo-pro-ses.js; vp-kapi arayüzden önce yükler). Modül ya da AI Video'nun ses modülü
+       (SmcAvSes) yoksa segment çıkmaz, video bugünkü gibi sessiz. AudioContext yalnız jestte (Oynat, segment, İndir/Paylaş/Diğer) */
+    const PS = w.SmcAvProSes && typeof w.SmcAvProSes.segment === 'function' && w.SmcAvSes && typeof w.SmcAvSes.sentezKanallarDilimli === 'function' ? w.SmcAvProSes : null;
+    let depoY = null;
+    try { depoY = w.localStorage || null; } catch (e) { depoY = null; }
     let sonIstem = '', sonBicim = null, sonSure = null, aktif = false, kosu = 0, yenidenB = null;
     /* vpux28: bu oturumda formdan Otomatik'le başlatılan koşu (ve aynı girdiyle ücretsiz tekrarı / yeniden başlatılması): plan kartı
        "(otomatik seçildi)" der. Kaldığı yerden sürmede (plan /pro/is'ten, devam:true; sayfa açılışı ya da "Kaldığı yerden dene") yazılmaz;
@@ -1539,10 +1572,14 @@
       /* vpux29 (GX1.2): Oynat önizlemenin ortasında 56 px yuvarlak düğme (ad aria-label Oynat/Durdur; şekil CSS'te, renk değil biçim). Plan
          1280'de satırda Oynat + yanında Diğer diyordu; ölçüm: geniş ekranda sağ sütun ~245 px, "Paylaş veya planla · Oynat · Diğer" sığmıyor,
          Diğer üçüncü satıra iniyordu. Her genişlikte aynı yer: satırda İndir · Paylaş veya planla · Diğer */
-      const oyU = dugme('', 'btn-cizgi avp-oynat-ust', () => { if (oniz) oniz.oynat(oynatYaz); }), oyI = el('span', 'avp-oynat-ikon');
+      /* vpux217: Oynat jestinde müzik seçiliyse AudioContext eşzamanlı kurulur (sesJest), müzik önizlemeyle aynı andan çalar */
+      const oynatJ = () => { if (oniz) oniz.oynat(oynatYaz, sesJest(r)); };
+      const oyU = dugme('', 'btn-cizgi avp-oynat-ust', oynatJ), oyI = el('span', 'avp-oynat-ikon');
       oyI.setAttribute('aria-hidden', 'true'); oyU.appendChild(oyI); oyU.setAttribute('aria-label', M.oynat);
-      cv.addEventListener('click', () => { if (oniz && !oyU.hidden) oniz.oynat(oynatYaz); });   // inceleme 4: tuvale tık da oynat/durdur (düğme klavye yolu)
-      ob.appendChild(cv); ob.appendChild(oyU); izg.appendChild(ob);
+      cv.addEventListener('click', () => { if (oniz && !oyU.hidden) oynatJ(); });   // inceleme 4: tuvale tık da oynat/durdur (düğme klavye yolu)
+      /* vpux217: sol sütun = önizleme + altında "Ses: Yok · Müzik" (≤860'ta önizlemenin hemen altı, İndir satırından önce) */
+      const sol = el('div', 'avp-sonuc-sol');
+      ob.appendChild(cv); ob.appendChild(oyU); sol.appendChild(ob); izg.appendChild(sol);
       /* AX9: İndir (tek birincil) + "Paylaş veya planla" (ikincil, indirmesiz yol) + hazırlanırken İptal + (vpux29) Diğer ▾. Süreç alanı
          ("%n" yalnız görsel, değerli çubuk, "sekmeyi açık tut" bilgi kutusu) satırın hemen altında, yalnız hazırlanırken görünür */
       const ey = el('div', 'av-eylem avp-sonuc-arac');
@@ -1550,7 +1587,9 @@
       const sur = el('div', 'avp-disa-surec'), yz = el('p', 'avp-disa-yuzde'), bant = el('div', 'ck-uyari avp-uyari avp-disa-bant'), bg = el('div', 'ck-uyari__govde');
       /* hazırlanan video: ikinci basışta yeniden kodlanmaz (İndir doğrudan iner, Paylaş karta gider); ip: süren hazırlığın iptal bayrağı */
       const bm = el('p', 'ck-uyari__metin', M.sekmeAcik);
-      const dis = { sonuc: null, ip: null, kart: null, ilr, sur, yz, bm, durumP, yayin };
+      const dis = { sonuc: null, ip: null, kart: null, ek: {}, ilr, sur, yz, bm, durumP, yayin };
+      const sesS = PS ? PS.segment({ el, kimlik, en: EN, depo: depoY, degisti: v => sesDegisti(r, dis, v) }) : null;
+      if (sesS) { sol.appendChild(sesS.kok); G.ses = sesS; }
       const ind = dugme(M.indir, 'btn-ana avp-indir', () => disaAktar(r, ind, dis, false));
       ind.setAttribute('data-birincil', '');
       const pay = dugme(M.paylas, 'btn-cizgi avp-paylas', () => disaAktar(r, pay, dis, true));
@@ -1567,9 +1606,14 @@
       const dl_ = [{ x: M.yeni, sinif: 'avp-diger-yeni-oge', li: 'avp-diger-yeni', fn: () => yeniVideo(r) }];
       /* vpux215 (GX5.3): Kütüphane'ye kaydet seyrek eylemlerin başında (yalnız Kütüphane bu hesapta açıkken görünür); video İndir'le aynı hazırlık */
       const kutK = el('div', 'avp-kut-uyari'), hazirla = () => disaAktar(r, ind, dis, 'hazirla');
-      const ks = DV ? DV.kutuphane(r, { hazirla, hazir: () => !!(dis.sonuc && indirUrl), neden: () => dis.neden || '', ad, yer: kutK, durumYaz: x => durumYaz(durumP, x) }) : null;
+      const ks = DV ? DV.kutuphane(r, { hazirla, hazir: () => !!(dis.sonuc && indirUrl && dis.sonuc.ses === sesNe()), neden: () => dis.neden || '', ad, yer: kutK, durumYaz: x => durumYaz(durumP, x) }) : null;
       if (ks) { dl_.push(ks); G.kut = ks; }
-      if (w.SmcAvSahne && typeof w.SmcAvSahne.olustur === 'function') dl_.push({ x: M.kapakIndir, sinif: 'avp-diger-kapak', fn: b => kapakIndir(r, dis, b), not: M.kapakOnizYok });
+      if (w.SmcAvSahne && typeof w.SmcAvSahne.olustur === 'function') {
+        dl_.push({ x: M.kapakIndir, sinif: 'avp-diger-kapak', fn: b => kapakIndir(r, dis, b), not: M.kapakOnizYok });
+        /* vpux217 (GX6.3a): kenarlıklı 1:1 / 16:9 — İndir'in hazırlık alanında hazırlanır, kendi adıyla iner ("-viral-pro-kare.mp4") */
+        dl_.push({ x: M.kareIndir, sinif: 'avp-diger-oran avp-diger-kare', fn: b => oranIndir(r, dis, 'kare', b), not: M.oranOnizYok });
+        dl_.push({ x: M.yatayIndir, sinif: 'avp-diger-oran avp-diger-yatay', fn: b => oranIndir(r, dis, 'yatay', b), not: M.oranOnizYok });
+      }
       if (!disIs.has(r) && sonIstem.trim() && mb && bicimSay > 1) dl_.push({ x: M.baskaBicim, sinif: 'avp-diger-bicim', fn: () => yeniVideo(r, { istem: sonIstem, pasif: mb }) });
       if (PJ && !projeIs.has(r)) dl_.push({ x: M.projeler, sinif: 'avp-diger-projeler', fn: () => PJ.goster() });
       if (typeof r.is_id === 'string' && r.is_id) dl_.push({ x: M.isKopyala, sinif: 'avp-diger-kopya', fn: b => isKopyala(r.is_id, b) });
@@ -1699,10 +1743,11 @@
       const O_ = oniz;
       Promise.resolve(O_.hazir).then(h => {
         if (oniz === O_) sonHazir = !!h;
+        if (h && oniz === O_ && PS && sesNe() === 'muzik') PS.hazirla(r, { S: w.SmcAvSes });   // vpux217: hatırlanan Müzik — ön hazırlık (AudioContext kurulmaz)
         if (h || oniz !== O_) return;
         oyU.hidden = true;
-        const ka = dl_.find(a => a.sinif === 'avp-diger-kapak');
-        if (ka && ka.oge) { ka.oge.setAttribute('aria-disabled', 'true'); if (ka.notEl) ka.notEl.hidden = false; }
+        /* vpux217: kenarlıklı oranlar da önizleme hostundan çizilir: kapakla aynı pasif + gerekçe */
+        dl_.filter(a => /\bavp-diger-(kapak|oran)\b/.test(a.sinif)).forEach(ka => { if (ka.oge) { ka.oge.setAttribute('aria-disabled', 'true'); if (ka.notEl) ka.notEl.hidden = false; } });
       });
       /* vpux216: "Önizlemede gör" — önizleme düzeltilmiş veriyle (ya da kayıtlı hâliyle) yeniden kurulur, t anının karesi çizilir; oynatma
          sürüyorsa durur. Kart ve İndir değişmez (kaydedilene dek kayıtlı video) */
@@ -1772,6 +1817,31 @@
       const cb = w.navigator && w.navigator.clipboard, olmadi = () => bildir(f(M.kopyalanmadi, { id }), 'bilgi', 0);
       if (!cb || typeof cb.writeText !== 'function') { olmadi(); return Promise.resolve(false); }
       return Promise.resolve().then(() => cb.writeText(id)).then(() => { bildir(M.kopyalandi, 'basari'); return true; }, () => { olmadi(); return false; });
+    }
+    /* vpux217 (GX6.1a): görünür sonucun ses seçimi ('yok' | 'muzik'; segment yoksa 'yok'). sesJest(r) YALNIZ kullanıcı jestinin
+       eşzamanlı bölümünde çağrılır: Müzik seçiliyse AudioContext'i kurar/sürdürür (SmcAvSes.baglam) ve sentezi başlatır. */
+    function sesNe() { return G && G.ses ? G.ses.deger() : 'yok'; }
+    function sesJest(r) {
+      if (!PS || sesNe() !== 'muzik') return null;
+      const c = PS.baglam(w.SmcAvSes);
+      return c ? { baglam: c, soz: PS.hazirla(r, { S: w.SmcAvSes }) } : null;
+    }
+    /* ses değişince: çalan önizleme anında yeni sesle sürer; hazır videolar (9:16, kenarlıklı) ve paylaşım kartı eski sesi taşıdığı için
+       bırakılır, sonraki İndir/Paylaş yeni sesle hazırlar (tek duyuru, yalnız hazır video varsa). Müzik seçilince sentez önden başlar */
+    function sesDegisti(r, dis, v) {
+      if (oniz && typeof oniz.caliyor === 'function' && oniz.caliyor()) oniz.ses(v === 'muzik' ? sesJest(r) : null);
+      else if (v === 'muzik' && PS) PS.hazirla(r, { S: w.SmcAvSes });
+      const vardi = !!(dis.sonuc || dis.kart || Object.keys(dis.ek).length);
+      if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }
+      ekBirak(); dis.ek = {}; dis.sonuc = null; dis.kart = null; dis.yayin.textContent = '';
+      if (vardi) durumYaz(dis.durumP, M.sesDegisti);
+    }
+    function ekIndir(e) { const a = el('a', null); a.href = e.url; a.download = e.sonuc.ad; a.click(); }
+    /* vpux217 (GX6.3a): Diğer › Kare (1:1) / Yatay (16:9) indir · kenarlıklı. Odak Diğer'e döner (menü kapanır); hazırlık İndir'in süreç
+       alanında (İndir "Hazırlanıyor…", İptal, %n), bitince kendi adıyla iner. Aynı oran + ses ikinci kez kodlanmaz */
+    function oranIndir(r, dis, oran, b) {
+      if (b && typeof b.focus === 'function') b.focus();
+      return disaAktar(r, dis.ind, dis, { oran });
     }
     /* vpux29 (GX1.4 Diğer): kapak görseli — paylaşım kartının kapağıyla aynı kare (kapakYap: 1080×1920 JPEG, ağ yok), "-viral-pro-kapak.jpg".
        Sonuç toast'ta (inceleme 6: Kopyala ile aynı yer; 390'da durum satırı yapışık satırın altında görünmüyordu). Önizleme açılmadıysa
@@ -2116,22 +2186,37 @@
       if (!HS || typeof HS.olustur !== 'function') return null;
       return HS.olustur({ kaynak: P.KAYNAK, motor: () => null, sahneMax: P.PRO_SAHNE_MAX || 24 });
     }
-    /* t anını tuvale çizer: sahnenin yerel zamanı host.kare'ye; yedek/gelmeyen kare zemin rengine boyanır */
-    async function kareCiz(H, Z, ctx, w0, h0, t, zemin) {
+    /* t anını tuvale çizer: sahnenin yerel zamanı host.kare'ye; yedek/gelmeyen kare zemin rengine boyanır. vpux217: ic = { x, y, w, h }
+       verilirse (kenarlıklı oran) tuvalin tamamı zemin rengine boyanır, 9:16 kare yalnız iç dikdörtgene çizilir */
+    async function kareCiz(H, Z, ctx, w0, h0, t, zemin, ic) {
       let i = Z.z.length - 1;
       while (i > 0 && Z.z[i].bas > t) i--;
-      const s = Z.z[i].s;
+      const s = Z.z[i].s, k = ic || { x: 0, y: 0, w: w0, h: h0 };
       let bmp = null;
-      try { bmp = await H.kare(s.id, Math.max(0, t - Z.z[i].bas), w0, h0); } catch (e) { bmp = null; }
-      if (bmp) ctx.drawImage(bmp, 0, 0, w0, h0);
-      else { ctx.fillStyle = zemin; ctx.fillRect(0, 0, w0, h0); }
+      if (ic) { ctx.fillStyle = zemin; ctx.fillRect(0, 0, w0, h0); }
+      try { bmp = await H.kare(s.id, Math.max(0, t - Z.z[i].bas), k.w, k.h); } catch (e) { bmp = null; }
+      if (bmp) ctx.drawImage(bmp, k.x, k.y, k.w, k.h);
+      else { ctx.fillStyle = zemin; ctx.fillRect(k.x, k.y, k.w, k.h); }
     }
     function onizleme(r, cv, durumP, t0) {
       const H = hostAc(), ctx = cv.getContext('2d'), Z = zamanla(r.sahneler || []);
       const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
-      let hazir = null, kapali = false, oynuyor = false;
+      let hazir = null, kapali = false, oynuyor = false, calan = null, sesNo = 0, basT = 0;
       ctx.fillStyle = zemin; ctx.fillRect(0, 0, cv.width, cv.height);
-      if (!H || !Z.z.length) { durumP.textContent = M.onizlemeHata; return { kapat() {}, oynat() {}, H: null, Z, hazir: Promise.resolve(false) }; }
+      if (!H || !Z.z.length) { durumP.textContent = M.onizlemeHata; return { kapat() {}, oynat() {}, ses() {}, caliyor: () => false, H: null, Z, hazir: Promise.resolve(false) }; }
+      /* vpux217: önizleme müziği. sx = { baglam, soz } jestte kuruldu (sesJest); müzik oynatmanın o anından başlar (bas = geçen süre),
+         null susturur. Eski istek (sesNo) geç çözülürse çalmaz; durunca, bitince ve kapanınca kaynak durur */
+      const sesDur = () => { sesNo++; if (calan) { try { calan.durdur(); } catch (e) { /* durdu */ } calan = null; } };
+      const sesBas = sx => {
+        sesDur();
+        const SA = w.SmcAvSes, n = sesNo;
+        if (!sx || !sx.baglam || !SA || typeof SA.oynat !== 'function') return;
+        Promise.resolve(sx.soz).then(v => {
+          if (n !== sesNo || !oynuyor || kapali || !v) return;
+          const t = ((w.performance || Date).now() - basT) / 1000;
+          if (t < Z.toplam - 0.05) { try { calan = SA.oynat(v.K, { baglam: sx.baglam, ornekHizi: v.sr, bas: t }) || null; } catch (e) { calan = null; } }
+        }, () => {});
+      };
       hazir = (async () => {
         await H.ac({ proje: r.kabuk });
         await H.yukle(Z.z.map(x => ({ id: x.s.id, sure: x.s.sure, veri: x.s.veri, kod: x.s.kod })));
@@ -2142,21 +2227,24 @@
       return {
         H, Z, hazir,
         /* yaz(oynuyor): düğmenin adını ve şeklini yazar (vpux29: önizlemedeki yuvarlak düğme, aria-label Oynat/Durdur) */
-        async oynat(yaz) {
+        async oynat(yaz, sx) {
           if (oynuyor) { oynuyor = false; return; }
           if (!(await hazir)) return;
           oynuyor = true; yaz(true);
           const t0 = (w.performance || Date).now();
+          basT = t0; sesBas(sx);
           while (oynuyor && !kapali) {
             const t = ((w.performance || Date).now() - t0) / 1000;
             if (t >= Z.toplam) break;
             await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
             await new Promise(res => (w.requestAnimationFrame || setTimeout)(res));
           }
-          oynuyor = false;
+          oynuyor = false; sesDur();
           if (!kapali) yaz(false);
         },
-        kapat() { kapali = true; oynuyor = false; try { H.kapat(); } catch (e) { /* yok */ } },
+        ses(sx) { if (oynuyor) sesBas(sx); },
+        caliyor: () => oynuyor,
+        kapat() { kapali = true; oynuyor = false; sesDur(); try { H.kapat(); } catch (e) { /* yok */ } },
       };
     }
 
@@ -2190,21 +2278,27 @@
        'hazirla' aynı videoyu aynı ilerleme alanında (İndir düğmesi "Hazırlanıyor…", İptal, %n) hazırlar ama indirmez ve paylaşım kartını
        kurmaz; söz hazır videoyla (ya da iptal/hata/olmayan önizlemede null) çözülür. Hazır video yeniden kodlanmaz; süren hazırlık varsa
        (İndir ya da Paylaş basılmış) aynı söz döner. İptal ve hata cümlesini çağıran kendi durum satırında yazar (iki kez duyurulmaz). */
+    /* vpux217: mod = { oran: 'kare' | 'yatay' } — kenarlıklı video (Diğer); hazırlık aynı alanda, sonuç dis.ek[oran]'da (9:16 video,
+       paylaşım kartı, Editör ve Kütüphane onu kullanmaz). Hazır video yalnız o anki ses seçimiyle (sonuc.ses) eşleşiyorsa yeniden kullanılır. */
     async function disaAktar(r, b, dis, mod) {
-      const hazirla = mod === 'hazirla';
-      if (hazirla && dis.sonuc && indirUrl) return dis.sonuc;
+      const hazirla = mod === 'hazirla', oran = mod && typeof mod === 'object' && (mod.oran === 'kare' || mod.oran === 'yatay') ? mod.oran : null;
+      const ses = sesNe(), tam = x => !!(x && x.ses === ses);
+      if (hazirla && tam(dis.sonuc) && indirUrl) return dis.sonuc;
       if (hazirla && dis.surer) return dis.surer;
+      if (hazirla && dis.surerEk) await dis.surerEk.catch(() => null);   // kenarlıklı hazırlık bitsin (İndir o sürede meşgul)
+      if (oran && dis.ek[oran] && tam(dis.ek[oran].sonuc)) { ekIndir(dis.ek[oran]); durumYaz(dis.durumP, M.oranBasladi); return dis.ek[oran].sonuc; }
+      if (oran && (dis.surer || dis.surerEk)) { bildir(M.disaSurer, 'bilgi'); return null; }
       if (b.getAttribute('aria-disabled') === 'true' || !oniz || !oniz.H) return null;
-      if (dis.sonuc && indirUrl) {   // hazır video: yeniden kodlanmaz (vpux215: önce 'hazirla' ile hazırlandıysa kart ilk İndir/Paylaş'ta kurulur)
+      if (!oran && tam(dis.sonuc) && indirUrl) {   // hazır video: yeniden kodlanmaz (vpux215: önce 'hazirla' ile hazırlandıysa kart ilk İndir/Paylaş'ta kurulur)
         if (!dis.kart) kartKur(r, dis, dis.sonuc);
         if (mod === true) { kartaGit(dis); return dis.sonuc; }
         indirBaslat(dis.sonuc); indirilen.add(r); durumYaz(dis.durumP, M.indirBasladi); return dis.sonuc;
       }
-      const p = disaKos(r, b, dis, mod === true, hazirla);
-      dis.surer = p;
-      try { return await p; } finally { if (dis.surer === p) dis.surer = null; }
+      const p = disaKos(r, b, dis, mod === true, hazirla, oran, ses);
+      if (oran) dis.surerEk = p; else dis.surer = p;
+      try { return await p; } finally { if (dis.surer === p) dis.surer = null; if (dis.surerEk === p) dis.surerEk = null; }
     }
-    async function disaKos(r, b, dis, paylas, hazirla) {
+    async function disaKos(r, b, dis, paylas, hazirla, oran, ses) {
       const { ind, pay, ipB, sur, yz, bm, ilr, durumP, yayin } = dis, diger = b === ind ? pay : ind;
       const ip = iptalBayragi();
       dis.ip = ip; suren = ip;
@@ -2218,6 +2312,11 @@
       /* vpux215 inceleme 9: 'hazirla'da işi başlatan öğe (Editör’de düzenle / Diğer) İptal sonrası odağı geri alır */
       const geri = hazirla && d.activeElement && d.activeElement !== d.body ? d.activeElement : null;
       dis.neden = '';
+      /* vpux217: Müzik + WebCodecs AAC yolu yoksa ses gerçek zamanlı kayda AudioContext'le girer: bağlam bu eşzamanlı (jest) bölümde.
+         Hazırlık sürerken ses seçimi kilitli (aynı videoyu iki sesle yarışa sokmaz) */
+      const SA = w.SmcAvSes, sg = G && G.ses ? G.ses : null;
+      const acJ = PS && ses === 'muzik' && !(typeof w.VideoEncoder === 'function' && typeof w.AudioEncoder === 'function' && typeof w.AudioData === 'function') ? PS.baglam(SA) : null;
+      if (sg) sg.kilit(true);
       durumP.textContent = ''; b.textContent = M.hazirlaniyor; bm.textContent = M.sekmeAcik; diger.hidden = true; ipB.hidden = false; sur.hidden = false; il(0);
       /* bilgi kutusu rolsüz: başlangıçta bir kez okunur ("Hazırlanıyor…" odaklı düğmenin adından okunur, tekrar edilmez). vpux215 inceleme 10:
          'hazirla'da duyurulmaz; çağıranın durum satırı (Kütüphane / Editör) aynı anda okunur, iki canlı bölge çakışmaz */
@@ -2229,11 +2328,14 @@
         if (ip.v) throw IPTAL;
         if (!hz) throw new Error('host');
         const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
-        sonuc = await webcodecs(oniz, zemin, il, ip).catch(() => null);
+        let sv = null;
+        if (PS && ses === 'muzik') { sv = await Promise.race([PS.hazirla(r, { S: SA }), ip.bekle.then(() => null)]); if (ip.v) throw IPTAL; }
+        const olc = { oran: oran || 'dikey', ses: sv, ac: sv ? acJ || PS.mevcutBaglam(SA) : null };
+        sonuc = await webcodecs(oniz, zemin, il, ip, olc).catch(() => null);
         if (ip.v) throw IPTAL;
         if (!sonuc) {   // gerçek zamanlı kayıt: AI Video B07 gibi süre söylenir
           bm.textContent = f(M.sekmeKayit, { s: f(M.ozetSure, { n: Math.round(oniz.Z.toplam) }) }); duyur(bm.textContent);
-          sonuc = await kaydedici(oniz, zemin, il, ip);
+          sonuc = await kaydedici(oniz, zemin, il, ip, olc);
         }
         if (ip.v) throw IPTAL;
         if (!sonuc) {   // vpux215 inceleme 7: neden çağırana da verilir (Kütüphane "kaydedilmedi" ile üstüne yazmaz); durumYaz bekleyen yazıdan sonra gelir
@@ -2242,31 +2344,46 @@
         /* vpux215: Editör klipleri için videonun gerçek süresi (kare sayısı / fps; aivideo-editore.js editorJson sureSn) */
         sonuc.fps = sonuc.fps || DISA_720.fps;
         sonuc.sure = Math.max(1, Math.round(oniz.Z.toplam * sonuc.fps)) / sonuc.fps;
-        sonuc.ad = dosyaAdi(r.proje && typeof r.proje.baslik === 'string' ? r.proje.baslik : '', sonuc.uzanti);
-        /* GX1.4: ağ yok. Kare KAPAK.zaman ms içinde gelmezse (host takıldı) ya da İptal'de kart kapaksız açılır; geç kalan çizim toBlob'a geçmez */
-        const kz = { bitti: false };
-        sonuc.kapak = await Promise.race([kapakYap(oniz, zemin, kz).catch(() => null), ip.bekle.then(() => null),
-          new Promise(res => setTimeout(() => res(null), KAPAK.zaman))]);
-        kz.bitti = true;
+        sonuc.ad = dosyaAdi(r.proje && typeof r.proje.baslik === 'string' ? r.proje.baslik : '', sonuc.uzanti, oran || '');
+        sonuc.ses = ses; sonuc.sesVar = !!sonuc.sesVar;   // vpux217: istenen ses (hazır video eşleşmesi) ve videoda gerçekten ses izi var mı
+        /* GX1.4: ağ yok. Kare KAPAK.zaman ms içinde gelmezse (host takıldı) ya da İptal'de kart kapaksız açılır; geç kalan çizim toBlob'a geçmez.
+           vpux217: kenarlıklı videonun kartı yok, kapak da hazırlanmaz */
+        if (!oran) {
+          const kz = { bitti: false };
+          sonuc.kapak = await Promise.race([kapakYap(oniz, zemin, kz).catch(() => null), ip.bekle.then(() => null),
+            new Promise(res => setTimeout(() => res(null), KAPAK.zaman))]);
+          kz.bitti = true;
+        }
         if (ip.v) throw IPTAL;
       } catch (e) {
-        if (!hazirla) { if (e === IPTAL) durumYaz(durumP, M.disaIptalNot); else durumP.textContent = paylas ? M.disaHataPay : M.disaHata; }
+        if (!hazirla) { if (e === IPTAL) durumYaz(durumP, M.disaIptalNot); else durumP.textContent = paylas ? M.disaHataPay : oran ? M.disaHataOran : M.disaHata; }
         return null;
       } finally {
+        if (sg) sg.kilit(false);
         const od = d.activeElement === ipB;
         dis.ip = null; if (suren === ip) suren = null;
         b.removeAttribute('aria-disabled'); b.removeAttribute('aria-busy'); b.textContent = b === ind ? M.indir : M.paylas;
         diger.hidden = false; ipB.hidden = true; sur.hidden = true; ilr.value = 0; yz.textContent = '';
         if (od) (geri && geri.isConnected !== false && geri !== ipB ? geri : b).focus();   // gizlenen İptal'deki odak basılan düğmeye döner (gövdeye düşmez)
       }
+      /* vpux217: Müzik istendi ama ses izi eklenemedi (AAC kodlayıcı ve ses bağlamı yok, sentez düştü): video sessiz iner, tek cümleyle söylenir */
+      const sesNot = ses === 'muzik' && !sonuc.sesVar ? M.sesEklenemedi : '';
+      if (oran) {
+        const e0 = dis.ek[oran];
+        if (e0) { try { URL.revokeObjectURL(e0.url); } catch (e) { /* yok */ } ekUrl.delete(e0.url); }
+        const u = URL.createObjectURL(sonuc.blob);
+        ekUrl.add(u); dis.ek[oran] = { sonuc, url: u };
+        ekIndir(dis.ek[oran]); durumYaz(durumP, M.oranBasladi + (sesNot ? ' ' + sesNot : ''));
+        return sonuc;
+      }
       yayin.textContent = '';
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } }
       indirUrl = URL.createObjectURL(sonuc.blob);
       dis.sonuc = sonuc; dis.kart = null;
       if (hazirla) return sonuc;   // vpux215: indirme ve paylaşım kartı yok (Editör / Kütüphane kendi durumunu yazar)
-      if (!paylas) { indirilen.add(r); indirBaslat(sonuc); durumYaz(durumP, M.indirBasladi); }
+      if (!paylas) { indirilen.add(r); indirBaslat(sonuc); durumYaz(durumP, M.indirBasladi + (sesNot ? ' ' + sesNot : '')); }
       kartKur(r, dis, sonuc);
-      if (paylas) kartaGit(dis);
+      if (paylas) { kartaGit(dis); if (sesNot) durumYaz(durumP, sesNot); }
       return sonuc;
     }
     /* paylaşım kartı (SmcYayin) sonuç kartının altındaki tam genişlik satırda; yoksa uyarı satırı */
@@ -2298,24 +2415,37 @@
       cv.width = 0; cv.height = 0;   // 8 MB'lık tuval hemen bırakılır
       return bl && bl.size ? bl : null;
     }
-    async function webcodecs(O, zemin, il, ip) {
+    /* o = { oran, ses: {K, sr, sure} | null, ac } (vpux217). Ses: WebCodecs AAC (aivideo-pro-ses.js kodla; AI Video video-kodla.js ile aynı
+       ayar) önce ses izine yazılır, sonra kareler. AAC yoksa ve ses bağlamı varsa null döner (gerçek zamanlı kayıt sesi taşır); bağlam da
+       yoksa ya da AAC kodlaması düşerse video sessiz yazılır (sesVar false: arayüz tek cümleyle söyler) */
+    async function webcodecs(O, zemin, il, ip, o) {
       const VE = w.VideoEncoder, VF = w.VideoFrame, MX = w.AivideoMux;
       if (typeof VE !== 'function' || typeof VF !== 'function' || !MX || typeof MX.olustur !== 'function') return null;
-      /* vpux21: masaüstünde 1080×1920; iOS/düşük bellek kuralında 720. Kodlayıcı 1080'i desteklemiyorsa 720 denenir (yedek kayda düşmez) */
-      const ilk = disaOlcu(w.SmcAvDisa, w.navigator, O.Z.toplam);
-      let codec = null, DISA = ilk;
-      for (const o of ilk === DISA_720 ? [DISA_720] : [ilk, DISA_720]) {
+      /* vpux21: masaüstünde 1080×1920; iOS/düşük bellek kuralında 720. Kodlayıcı 1080'i desteklemiyorsa 720 denenir (yedek kayda düşmez).
+         vpux217: kenarlıklı oranda ölçü dikey tabandan (oranOlcu) */
+      const ilk = disaOlcu(w.SmcAvDisa, w.navigator, O.Z.toplam), oran = o && o.oran;
+      let codec = null, DISA = null;
+      for (const t of ilk === DISA_720 ? [DISA_720] : [ilk, DISA_720]) {
+        const x = oranOlcu(oran, t);
         for (const c of AVC) {
           try {
-            const s = await VE.isConfigSupported({ codec: c, width: o.w, height: o.h, bitrate: o.bit, framerate: o.fps, avc: { format: 'avc' } });
+            const s = await VE.isConfigSupported({ codec: c, width: x.w, height: x.h, bitrate: x.bit, framerate: x.fps, avc: { format: 'avc' } });
             if (s && s.supported) { codec = c; break; }
           } catch (e) { /* sonraki */ }
         }
-        if (codec) { DISA = o; break; }
+        if (codec) { DISA = x; break; }
       }
       if (!codec) return null;
-      const mux = MX.olustur({ video: { codec: 'avc', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps }, ses: null });
       const kareUs = 1e6 / DISA.fps, toplam = Math.max(1, Math.round(O.Z.toplam * DISA.fps));
+      const sv = o && o.ses && PS ? o.ses : null;
+      const aac = !!sv && typeof w.AudioData === 'function' && await PS.aacVar(w.AudioEncoder, sv.sr);
+      if (sv && !aac && o.ac) return null;
+      const muxKur = x => MX.olustur({ video: { codec: 'avc', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps }, ses: x ? PS.muxSes(sv) : null });
+      let mux = muxKur(aac), sesVar = aac;
+      if (aac) {
+        try { await PS.kodla(mux, sv, { AE: w.AudioEncoder, AD: w.AudioData, kareSn: toplam / DISA.fps, iptal: () => ip.v, iptalHata: IPTAL }); }
+        catch (e) { if (e === IPTAL || ip.v) throw IPTAL; mux = muxKur(false); sesVar = false; }   // ses kodlaması düştü: sessiz video
+      }
       let hata = null;
       const ve = new VE({
         output: (c, meta) => {
@@ -2334,7 +2464,7 @@
         for (let k = 0; k < toplam; k++) {
           if (ip.v) throw IPTAL;
           if (hata) throw hata;
-          await kareCiz(O.H, O.Z, ctx, DISA.w, DISA.h, k / DISA.fps, zemin);
+          await kareCiz(O.H, O.Z, ctx, DISA.w, DISA.h, k / DISA.fps, zemin, DISA.ic);
           const vf = new VF(cv, { timestamp: Math.round(k * kareUs), duration: Math.round(kareUs) });
           try { ve.encode(vf, { keyFrame: k % (DISA.fps * 2) === 0 }); } finally { vf.close(); }
           while (ve.encodeQueueSize > 6) await new Promise(res => setTimeout(res, 4));
@@ -2343,22 +2473,36 @@
         await ve.flush();
         if (hata) throw hata;
       } finally { try { ve.close(); } catch (e) { /* kapalı */ } }
-      return { blob: new Blob([mux.bitir()], { type: 'video/mp4' }), uzanti: 'mp4', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps };
+      return { blob: new Blob([mux.bitir()], { type: 'video/mp4' }), uzanti: 'mp4', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps, sesVar };
     }
-    async function kaydedici(O, zemin, il, ip) {
-      const MR = w.MediaRecorder, DISA = DISA_720;   // gerçek zamanlı kayıt: kare kaçırmasın diye 720p kalır (WebCodecs'siz tarayıcılar)
+    /* vpux217: müzik varsa (o.ses + o.ac) AudioBuffer → MediaStreamDestination izi kayda eklenir (WebM Opus), kayıtla aynı anda başlar */
+    async function kaydedici(O, zemin, il, ip, o) {
+      const MR = w.MediaRecorder, DISA = oranOlcu(o && o.oran, DISA_720);   // gerçek zamanlı kayıt: kare kaçırmasın diye 720p kalır (WebCodecs'siz tarayıcılar)
       const cv = el('canvas'); cv.width = DISA.w; cv.height = DISA.h;
       if (typeof MR !== 'function' || typeof cv.captureStream !== 'function') return null;
-      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => !MR.isTypeSupported || MR.isTypeSupported(m));
-      if (!mime) return null;
       const ctx = cv.getContext('2d'), st = cv.captureStream(0), iz = st.getVideoTracks()[0], par = [];
-      const kay = new MR(st, { mimeType: mime, videoBitsPerSecond: DISA.bit });
+      const sv = o && o.ses, ac = sv && o.ac;
+      let kaynak = null;
+      if (ac && typeof ac.createMediaStreamDestination === 'function' && typeof st.addTrack === 'function') {
+        try {
+          const hedef = ac.createMediaStreamDestination(), buf = ac.createBuffer(sv.K.length, sv.K[0].length, sv.sr);
+          sv.K.forEach((k, i) => buf.getChannelData(i).set(k));
+          kaynak = ac.createBufferSource(); kaynak.buffer = buf; kaynak.connect(hedef);
+          hedef.stream.getAudioTracks().forEach(t => st.addTrack(t));
+          if (ac.state !== 'running' && typeof ac.resume === 'function') { const p = ac.resume(); if (p && typeof p.catch === 'function') p.catch(() => {}); }
+        } catch (e) { kaynak = null; }
+      }
+      const mime = (kaynak ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'])
+        .find(m => !MR.isTypeSupported || MR.isTypeSupported(m));
+      if (!mime) return null;
+      const kay = new MR(st, kaynak ? { mimeType: mime, videoBitsPerSecond: DISA.bit, audioBitsPerSecond: PS.SES_BIT } : { mimeType: mime, videoBitsPerSecond: DISA.bit });
       const bitti = new Promise((res, rej) => { kay.onstop = res; kay.onerror = rej; });
       kay.ondataavailable = e => { if (e.data && e.data.size) par.push(e.data); };
       kay.start(1000);
+      if (kaynak) { try { kaynak.start(); } catch (e) { /* başlamadı: sessiz */ } }
       const toplam = Math.max(1, Math.round(O.Z.toplam * DISA.fps)), t0 = (w.performance || Date).now();
       for (let k = 0; k < toplam && !ip.v; k++) {
-        await kareCiz(O.H, O.Z, ctx, DISA.w, DISA.h, k / DISA.fps, zemin);
+        await kareCiz(O.H, O.Z, ctx, DISA.w, DISA.h, k / DISA.fps, zemin, DISA.ic);
         if (iz && typeof iz.requestFrame === 'function') iz.requestFrame();
         const bek = t0 + ((k + 1) * 1000) / DISA.fps - (w.performance || Date).now();   // kayıt gerçek zamanlı
         if (bek > 0) await new Promise(res => setTimeout(res, bek));
@@ -2366,9 +2510,11 @@
       }
       kay.stop();
       await bitti;
+      if (kaynak) { try { kaynak.stop(); kaynak.disconnect(); } catch (e) { /* durdu */ } }
       if (iz && typeof iz.stop === 'function') iz.stop();   // tuval akışı serbest
+      if (kaynak && typeof st.getAudioTracks === 'function') st.getAudioTracks().forEach(t => { try { t.stop(); } catch (e) { /* durdu */ } });
       if (ip.v) return null;   // iptal: parçalar atılır, Blob oluşmaz
-      return { blob: new Blob(par, { type: 'video/webm' }), uzanti: 'webm', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps };
+      return { blob: new Blob(par, { type: 'video/webm' }), uzanti: 'webm', genislik: DISA.w, yukseklik: DISA.h, fps: DISA.fps, sesVar: !!kaynak };
     }
 
     /* açılış: yarım kalmış iş varsa (sekme kapandı/yenilendi) D1'deki son turundan sürer (#44 A). vpux214 (Y9/Y2): kayıt listesi acilis()
@@ -2392,6 +2538,6 @@
     w.SmcAvProArayuz = { surucu };
   }
 
-  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, DENETIM_KOD,
+  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, kur });
 });

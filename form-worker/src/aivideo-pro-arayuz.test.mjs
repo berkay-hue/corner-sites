@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p62" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p63" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -140,18 +140,19 @@ test("yükleyici: smcHak.av sarılır; aivideo_pro yoksa hiçbir şey eklenmez v
   assert.equal(o.window.SmcAvProBilgi, undefined);
 });
 
-test("yükleyici: aivideo_pro varsa 1 stil + 5 betik sırayla (async=false), bir kez (vpux215: devam arayüzden önce)", () => {
+test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir kez (vpux215: devam, vpux217: ses arayüzden önce)", () => {
   const hak = { av: () => 0 };
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p45"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p46"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p27", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p52", false],
+    ["script", "/assets/aivideo-pro-ses.js?v=p1", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p53", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -170,7 +171,7 @@ test("yükleyici: #avp-panel (E2 Viral Pro sekmesi) yoksa veya biçim listesi bo
 test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/api yoksa istek yok", async () => {
   // smcHak.son zaten varsa doğrudan kullanılır
   const s = ortam({ hak: { son: { aivideo_pro: PRO } } });
-  assert.equal(s.body.length, 5);
+  assert.equal(s.body.length, 6);   // vpux217: ses betiği arayüzden önce
   assert.equal(s.istek.length, 0);
   // açık AI Video, yanıt görülmemiş → tek istek, yanıttaki aivideo_pro yüklenir
   const o = ortam({ hak: { aivideo: { acik: true } }, yanit: { ok: true, aivideo_pro: PRO } });
@@ -180,7 +181,7 @@ test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/a
   assert.equal(o.istek[0].o.method, "POST");
   assert.equal(o.istek[0].o.headers.Authorization, "Bearer " + "J".repeat(43));
   assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
-  assert.equal(o.body.length, 5);
+  assert.equal(o.body.length, 6);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "ikinci istek yok");
   // yanıt aivideo_pro içermiyor → yükleme yok, olay tekrarında yeni istek yok
@@ -208,7 +209,7 @@ test("yükleyici: anon ilk soruda yoksa 'soruldu' kilitlenmez; anon sonra gelinc
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "anon geldi: sonraki olayda sorulur");
   assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
-  assert.equal(o.body.length, 5);
+  assert.equal(o.body.length, 6);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "bir kez");
 });
@@ -1273,7 +1274,8 @@ test("AX3 D03-1: geniş ekranda önizleme sütunu önizlemenin kendi 9:16 geniş
   assert.ok(css.includes(".avp-sonuc .avp-tuval{max-height:min(60vh,32rem)}") && css.includes(".avp-sonuc .avp-tuval{max-height:min(70vh,36rem)}"), "önizleme yüksekliği aynı (sütun bu sınırdan türer)");
   const D = canliDom("tr"); D.olay("son", SONUC);
   const izg = sinifli(D.panel, "avp-sonuc-izgara")[0];
-  assert.deepEqual(izg.children.map(c => c.className), ["av-onizleme avp-onizleme", "avp-sonuc-sag"], "önizleme | sağ sütun");
+  assert.deepEqual(izg.children.map(c => c.className), ["avp-sonuc-sol", "avp-sonuc-sag"], "önizleme (vpux217: sol sütun, altında ses) | sağ sütun");
+  assert.equal(sinifli(izg.children[0], "avp-onizleme").length, 1, "önizleme sol sütunda");
   assert.ok(cocukSinif(izg.children[1].children[0], "avp-sonuc-arac"), "İndir + Oynat sağ sütunun başında");
 });
 
@@ -2433,8 +2435,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p45', VA = 'p52'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p62" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p46', VA = 'p53'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p63" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3818,13 +3820,14 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux216 inceleme ?v: vp-kapi V p27 / VC p45 / VA p52 / VK p8 / VJ p3 / VD p4 (Projeler ve devam arayüzden önce), HTML p62; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux217 ?v: vp-kapi V p27 / VC p46 / VA p53 / VK p8 / VJ p3 / VD p4 / VS p1 (Projeler, devam ve ses arayüzden önce), HTML p63; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p27', VC = 'p45', VA = 'p52', VK = 'p8', VJ = 'p3', VD = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p27', VC = 'p46', VA = 'p53', VK = 'p8', VJ = 'p3', VD = 'p4', VS = 'p1'"));
+  assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -3964,7 +3967,7 @@ test("vpux29 GX1.2: Diğer ▾ — kit ck-acilir + data-ck-acilir-liste (1.3.1),
     assert.equal(p.className, "ck-acilir__panel"); assert.equal(p.hidden, true);
     assert.equal(cocukSinif(b, "btn-cizgi") && !("data-birincil" in b.attrs), true, "ikincil " + lang);
     assert.deepEqual(D.bas, [sinifli(D.panel, "avp-sonuc")[0]], "ck.baslat(kart) " + lang);
-    assert.deepEqual(digerOge(D).map(ogeAd), [M.yeni, M.kapakIndir, M.baskaBicim, M.projeler, M.isKopyala], lang);
+    assert.deepEqual(digerOge(D).map(ogeAd), [M.yeni, M.kapakIndir, M.kareIndir, M.yatayIndir, M.baskaBicim, M.projeler, M.isKopyala], lang + " (vpux217: kenarlıklı oranlar kapaktan sonra)");
     const arac = sinifli(D.panel, "avp-sonuc-arac")[0];
     assert.deepEqual(arac.children.filter(c => !c.hidden).map(c => c.className.split(" ").pop()), ["avp-indir", "avp-paylas", "avp-sonuc-diger"], "satır: İndir · Paylaş veya planla · Diğer " + lang);
     // Projeler öğesi Projeler ekranını açar
@@ -4847,4 +4850,269 @@ test("vpux216 Projeler'den açılan düzeltilmiş iş (/pro/is duzenlendi → me
   assert.ok(css.includes(".avp-metin-yuva:empty{display:none}") && css.includes("@media (max-width:860px){\n  .avp-metin-dlg{width:100%"), "dar ekranda alttan açılan sayfa");
   const AR = oku("assets/aivideo-pro-arayuz.js");
   assert.ok(AR.includes("if (r.metin_duzen) return '';"), "nedenMetni düzeltilmiş işte boş");
+});
+
+// ---------------------------------------------------------------- vpux217 (GX6.1a + GX6.3a): Ses: Yok · Müzik + kenarlıklı 1:1 / 16:9 ----------------------------------------------------------------
+const PSES = require(new URL("assets/aivideo-pro-ses.js", SITE).pathname);
+const SESM = require(new URL("assets/aivideo-ses.js", SITE).pathname);
+/* vpux21Ortam + Pro ses: SmcAvSes gerçek sentez (Node'da belirlenimli), baglam/oynat sayılır (AudioContext yalnız jestte);
+   aac: sahte AudioEncoder + AudioData; ac: ses bağlamı (MediaStreamDestination) var mı; kare: host bitmap döner, tuval çizimi kaydedilir */
+function v217Ortam({ aac = true, ac = false, webcodecs = true, sesYok = false, nav = MAC } = {}) {
+  return (w, D) => {
+    vpux21Ortam({ nav })(w, D);
+    if (!webcodecs) { delete w.VideoEncoder; delete w.VideoFrame; delete w.AivideoMux; }
+    D.bag = 0; D.calan = []; D.durdu = 0; D.muxCfg = []; D.sesEkle = 0; D.aeCfg = []; D.cizim = []; D.hostKare = []; D.ve = 0; D.mrOpt = []; D.iz = 0; D.depo = new Map();
+    const ctx = { state: "running", resume() {}, createBuffer: (n, len, sr) => ({ n, len, sr, k: Array.from({ length: n }, () => ({ set() {} })), getChannelData(i) { return this.k[i]; } }),
+      createMediaStreamDestination: () => ({ stream: { getAudioTracks: () => [{ tur: "ses", stop() {} }] } }),
+      createBufferSource: () => ({ connect() {}, start() { D.sesBasla = (D.sesBasla || 0) + 1; }, stop() {}, disconnect() {} }) };
+    if (!sesYok) {
+      w.SmcAvProSes = PSES;
+      w.SmcAvSes = { ...SESM, baglam: () => { D.bag++; return ac ? ctx : { state: "running" }; }, mevcutBaglam: () => (D.bag && ac ? ctx : null),
+        oynat: (K, o) => { D.calan.push({ n: K.length, bas: o.bas, sr: o.ornekHizi }); return { durdur() { D.durdu++; } }; } };
+    }
+    w.localStorage = { getItem: k => (D.depo.has(k) ? D.depo.get(k) : null), setItem: (k, v) => D.depo.set(k, String(v)), removeItem: k => D.depo.delete(k) };
+    w.SmcAvSahne = { olustur: () => ({ ac: async () => {}, yukle: async () => {}, kare: async (id, t, kw, kh) => { D.hostKare.push([kw, kh]); return { bmp: id }; }, kapat() {} }) };
+    if (webcodecs) {
+      const VE0 = w.VideoEncoder;
+      w.VideoEncoder = class extends VE0 { constructor(o) { super(o); D.ve++; } };
+      w.AivideoMux = { olustur: c => { D.muxCfg.push(c); return { videoEkle() {}, sesEkle() { D.sesEkle++; }, bitir: () => new Uint8Array(4) }; } };
+    }
+    if (aac) {
+      w.AudioEncoder = class { static async isConfigSupported(c) { return { supported: c.codec === "mp4a.40.2" }; }
+        constructor(o) { this.o = o; this.encodeQueueSize = 0; } configure(c) { D.aeCfg.push(c); }
+        encode(ad) { this.o.output({ byteLength: 2, copyTo() {}, timestamp: ad.timestamp, duration: 0 }, { decoderConfig: { description: new Uint8Array([0x11, 0x90]) } }); }
+        async flush() {} close() {} };
+      w.AudioData = class { constructor(o) { Object.assign(this, o); } close() {} };
+    }
+    w.MediaRecorder = class { static isTypeSupported() { return true; } constructor(st, o) { D.mr++; D.mrOpt.push(o); D.izler = st.izler || []; } start() {}
+      stop() { this.ondataavailable({ data: new Blob(["v"]) }); setTimeout(() => this.onstop(), 0); } };
+    const ce = w.document.createElement;
+    w.document.createElement = t => {
+      const n = ce(t);
+      if (t === "canvas") {
+        n.getContext = () => { const c = { fillStyle: "", fillRect: (x, y, a, b) => D.cizim.push(["dolgu", n.width, n.height, x, y, a, b, c.fillStyle]), drawImage: (bm, x, y, a, b) => D.cizim.push(["kare", n.width, n.height, x, y, a, b]) }; return c; };
+        n.captureStream = () => { const izler = [{ requestFrame() {}, stop() {} }]; return { izler, getVideoTracks: () => izler.slice(0, 1), addTrack: z => { izler.push(z); D.iz++; }, getAudioTracks: () => izler.slice(1) }; };
+      }
+      return n;
+    };
+  };
+}
+const V217 = (ek = {}) => ({ ...V29(), kabuk: { palet: { bg: "#102030" } }, sahneler: [{ id: "s1", sure: 0.1, veri: {}, kod: "sahne(function(){})" }, { id: "s2", sure: 0.1, veri: {}, kod: "sahne(function(){})" }], ...ek });
+const sesSeg = D => sinifli(D.panel, "avp-ses-seg")[0];
+const sesSec = (D, v) => bul(sesSeg(D), x => x.attrs["data-deger"] === v)[0].click();
+const oranOge = (D, o) => bul(sinifli(D.panel, "avp-sonuc-diger")[0], x => cocukSinif(x, "avp-diger-" + o))[0];
+
+test("vpux217 GX6.3a oranOlcu: 1:1 kısa kenar², 16:9 uzun × kısa; iç 9:16 kare tam yükseklikte ortada; dikey ve bilinmeyen oran iç yok; bit hızı tabanla aynı", () => {
+  const D1080 = { w: 1080, h: 1920, fps: 30, bit: 8e6 }, D720 = { w: 720, h: 1280, fps: 30, bit: 4e6 };
+  assert.deepEqual([...A.ORAN], ["dikey", "kare", "yatay"]);
+  const j = x => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(j(A.oranOlcu("kare", D1080)), { w: 1080, h: 1080, fps: 30, bit: 8e6, ic: { x: 236, y: 0, w: 608, h: 1080 } });
+  assert.deepEqual(j(A.oranOlcu("yatay", D1080)), { w: 1920, h: 1080, fps: 30, bit: 8e6, ic: { x: 656, y: 0, w: 608, h: 1080 } });
+  assert.deepEqual(j(A.oranOlcu("kare", D720)), { w: 720, h: 720, fps: 30, bit: 4e6, ic: { x: 157, y: 0, w: 405, h: 720 } });
+  assert.deepEqual(j(A.oranOlcu("yatay", D720)), { w: 1280, h: 720, fps: 30, bit: 4e6, ic: { x: 437, y: 0, w: 405, h: 720 } });
+  assert.deepEqual(j(A.oranOlcu("dikey", D1080)), { ...D1080, ic: null });
+  assert.deepEqual(j(A.oranOlcu("kare-degil", D1080)), { ...D1080, ic: null });
+  assert.equal(A.oranOlcu("kare").w, 720, "taban yoksa 720");
+  for (const o of ["kare", "yatay"]) for (const t of [D1080, D720]) {
+    const x = A.oranOlcu(o, t);
+    assert.ok(Math.abs(x.ic.w / x.ic.h - 9 / 16) < 0.002, "9:16 korunur");
+    assert.ok(Math.abs(x.ic.x * 2 + x.ic.w - x.w) <= 1, "ortada");
+    assert.ok(x.ic.x + x.ic.w <= x.w && x.ic.h === x.h);
+  }
+});
+
+test("vpux217 GX6.1a: önizlemenin altında 'Ses: Yok · Müzik' segmenti (sol sütun, Seslendirme yok), varsayılan Yok; seçim hatırlanır; SmcAvProSes yoksa segment yok (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const P = PSES.METIN[lang], D = canliDom(lang, { ek: v217Ortam() });
+    D.olay("son", V217());
+    const sol = sinifli(D.panel, "avp-sonuc-sol")[0];
+    assert.deepEqual(sol.children.map(c => c.className), ["av-onizleme avp-onizleme", "avp-ses"], "önizleme, hemen altında ses " + lang);
+    const g = sesSeg(D);
+    assert.equal(g.attrs.role, "radiogroup");
+    assert.equal(bul(D.panel, x => x.id === g.attrs["aria-labelledby"])[0].textContent, P.ad, lang);
+    assert.deepEqual(g.children.map(b => [b.textContent, b.attrs["aria-checked"]]), [[P.yok, "true"], [P.muzik, "false"]], lang);
+    assert.equal(sinifli(sol, "avp-ses-not")[0].textContent, P.notYok);
+    sesSec(D, "muzik");
+    assert.equal(D.depo.get(PSES.DEPO), "muzik", "tercih yazıldı " + lang);
+    assert.equal(D.bag, 0, "seçim (oynamıyorken) AudioContext kurmaz " + lang);
+    const D2 = canliDom(lang, { ek: (w, X) => { v217Ortam()(w, X); X.depo.set(PSES.DEPO, "muzik"); } });
+    D2.olay("son", V217());
+    assert.equal(sesSeg(D2).children[1].attrs["aria-checked"], "true", "hatırlanan Müzik " + lang);
+    assert.equal(birincilX(D.panel).length, 1, "tek amber İndir " + lang);
+    const Y = canliDom(lang, { ek: v217Ortam({ sesYok: true }) });
+    Y.olay("son", V217());
+    assert.equal(sinifli(Y.panel, "avp-ses").length, 0, "ses modülü yoksa segment yok " + lang);
+    assert.equal(sinifli(Y.panel, "avp-sonuc-sol")[0].children.length, 1);
+  }
+});
+
+test("vpux217 GX6.1a: AudioContext jest öncesi kurulmaz; Oynat (Müzik) kurar ve müziği önizlemeyle çalar, Yok'ta çalmaz; durunca durur (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: (w, X) => { v217Ortam()(w, X); X.depo.set(PSES.DEPO, "muzik"); } });
+    D.olay("son", V217({ sahneler: [{ id: "s1", sure: 0.4, veri: {}, kod: "sahne(function(){})" }] }));
+    await tik(); await tik();
+    assert.equal(D.bag, 0, "açılışta ve önizleme hazırken AudioContext yok " + lang);
+    const b = sinifli(D.panel, "avp-oynat-ust")[0];
+    b.click();
+    assert.equal(D.bag, 1, "Oynat jestinde kuruldu " + lang);
+    assert.ok(await bekleKos(() => D.calan.length === 1), "müzik çaldı " + lang);
+    assert.equal(D.calan[0].n, 2); assert.equal(D.calan[0].sr, PSES.ORNEK_HIZI); assert.ok(D.calan[0].bas >= 0 && D.calan[0].bas < 0.4);
+    assert.ok(await bekleKos(() => b.attrs["aria-label"] === M.oynat), "bitti " + lang);
+    assert.ok(D.durdu >= 1, "bitince müzik durdu " + lang);
+    const Y = canliDom(lang, { ek: v217Ortam() });
+    Y.olay("son", V217({ sahneler: [{ id: "s1", sure: 0.2, veri: {}, kod: "sahne(function(){})" }] }));
+    sinifli(Y.panel, "avp-oynat-ust")[0].click();
+    assert.ok(await bekleKos(() => sinifli(Y.panel, "avp-oynat-ust")[0].attrs["aria-label"] === M.durdur));
+    assert.equal(Y.bag, 0, "Yok: bağlam kurulmaz " + lang); assert.equal(Y.calan.length, 0);
+    // çalarken Müzik seçilince anında
+    sesSec(Y, "muzik");
+    assert.equal(Y.bag, 1, "segment jesti bağlamı kurar " + lang);
+    assert.ok(await bekleKos(() => Y.calan.length === 1), "çalarken anında müzik " + lang);
+    sesSec(Y, "yok");
+    assert.ok(Y.durdu >= 1, "Yok'a dönünce susar " + lang);
+  }
+});
+
+test("vpux217 GX6.1a: Müzik + WebCodecs → MP4'te AAC ses izi (mux ses yapılandırması, sesEkle), AudioContext kurulmaz; Yok → sessiz MP4 (bugünkü yol) (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: (w, X) => { v217Ortam()(w, X); X.depo.set(PSES.DEPO, "muzik"); } });
+    D.olay("son", V217());
+    await urlSay(D, async () => { parca(D).ind.click(); await bekleKos(() => D.indirAd.length === 1); });
+    assert.deepEqual(D.indirAd, ["kahve-mi-cay-mi-viral-pro.mp4"], lang);
+    assert.equal(D.muxCfg.length, 1);
+    assert.deepEqual(D.muxCfg[0].ses, { codec: "aac", ornekHizi: 48000, kanal: 2, oncu: 1024 }, "ses izi " + lang);
+    assert.ok(D.sesEkle >= 1, "AAC parçaları mux'a " + lang);
+    assert.equal(D.aeCfg[0].codec, "mp4a.40.2"); assert.equal(D.aeCfg[0].bitrate, 128000);
+    assert.equal(D.bag, 0, "WebCodecs yolunda AudioContext gerekmez " + lang);
+    assert.equal(D.mr, 0, "kayda düşmedi");
+    assert.ok(await bekleKos(() => parca(D).dp.textContent === M.indirBasladi), "ek not yok " + lang);
+    assert.equal(sesSeg(D).children.some(b => "aria-disabled" in b.attrs), false, "hazırlık bitince segment açık " + lang);
+    const Y = canliDom(lang, { ek: v217Ortam() });
+    Y.olay("son", V217());
+    await urlSay(Y, async () => { parca(Y).ind.click(); await bekleKos(() => Y.indirAd.length === 1); });
+    assert.equal(Y.muxCfg[0].ses, null, "Yok: ses izi yok " + lang); assert.equal(Y.sesEkle, 0); assert.equal(Y.aeCfg.length, 0);
+  }
+});
+
+test("vpux217 GX6.1a: WebCodecs var AAC yok → WebM kaydında AudioContext ses izi (Opus); hiçbiri yoksa video sessiz iner ve tek cümleyle söylenir (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const D = canliDom(lang, { ek: (w, X) => { v217Ortam({ aac: false, ac: true })(w, X); X.depo.set(PSES.DEPO, "muzik"); } });
+    D.olay("son", V217());
+    await urlSay(D, async () => { parca(D).ind.click(); await bekleKos(() => D.indirAd.length === 1); });
+    assert.equal(D.bag, 1, "İndir jestinde bağlam " + lang);
+    assert.equal(D.mr, 1, "gerçek zamanlı kayıt " + lang);
+    assert.match(D.mrOpt[0].mimeType, /opus/); assert.equal(D.mrOpt[0].audioBitsPerSecond, 128000);
+    assert.equal(D.iz, 1, "ses izi akışa eklendi " + lang); assert.equal(D.sesBasla, 1);
+    assert.deepEqual(D.indirAd, ["kahve-mi-cay-mi-viral-pro.webm"]);
+    assert.ok(await bekleKos(() => parca(D).dp.textContent === M.indirBasladi), lang);
+    const S = canliDom(lang, { ek: (w, X) => { v217Ortam({ aac: false, webcodecs: false, ac: false })(w, X); X.depo.set(PSES.DEPO, "muzik"); } });
+    S.olay("son", V217());
+    await urlSay(S, async () => { parca(S).ind.click(); await bekleKos(() => S.indirAd.length === 1); });
+    assert.equal(S.iz, 0); assert.equal(S.mrOpt[0].mimeType.includes("opus"), false);
+    assert.ok(await bekleKos(() => parca(S).dp.textContent === M.indirBasladi + " " + M.sesEklenemedi), "sessiz: tek cümle " + lang);
+  }
+});
+
+test("vpux217 GX6.1a: ses değişince hazır video ve paylaşım kartı bırakılır, durum söyler; sonraki İndir yeni sesle kodlar; hazırlıkta segment kilitli (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v217Ortam() });
+    D.olay("son", V217());
+    await urlSay(D, async () => {
+      parca(D).ind.click();
+      assert.ok(sesSeg(D).children.every(b => b.attrs["aria-disabled"] === "true"), "hazırlanırken kilitli " + lang);
+      await bekleKos(() => D.indirAd.length === 1);
+      assert.equal(sinifli(D.panel, "avp-yayin")[0].children.length > 0, true, "kart kuruldu");
+      parca(D).ind.click();
+      assert.equal(D.ve, 1, "aynı ses: yeniden kodlanmaz " + lang);
+      sesSec(D, "muzik");
+      assert.equal(sinifli(D.panel, "avp-yayin")[0].children.length, 0, "eski sesli kart kalktı " + lang);
+      assert.ok(await bekleKos(() => parca(D).dp.textContent === M.sesDegisti), lang);
+      parca(D).ind.click();
+      await bekleKos(() => D.indirAd.length === 3);
+      assert.equal(D.ve, 2, "yeni sesle yeniden kodlandı " + lang);
+      assert.ok(D.muxCfg[1].ses, "ikinci videoda ses izi " + lang);
+    });
+    const Y = canliDom(lang, { ek: v217Ortam() });
+    Y.olay("son", V217()); sesSec(Y, "muzik");
+    assert.ok(await bekleKos(() => true));
+    assert.equal(parca(Y).dp.textContent, "", "hazır video yokken duyuru yok " + lang);
+  }
+});
+
+test("vpux217 GX6.3a: Diğer › Kare (1:1) / Yatay (16:9) indir · kenarlıklı — 720×720 / 1280×720 MP4, 9:16 kare ortada tam yükseklikte, kenarlar palet.bg; '-viral-pro-kare/-yatay'; kart açılmaz; ikinci seçim yeniden kodlamaz (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v217Ortam({ nav: IPHONE }) });
+    D.olay("son", V217());
+    await tik(); await tik();
+    for (const [o, W, H, x] of [["kare", 720, 720, 157], ["yatay", 1280, 720, 437]]) {
+      const oge = oranOge(D, o === "kare" ? "kare" : "yatay");
+      assert.equal(ogeAd(oge), o === "kare" ? M.kareIndir : M.yatayIndir, lang);
+      assert.equal("aria-disabled" in oge.attrs, false, "önizleme açık: etkin " + lang);
+      D.cizim.length = 0; D.hostKare.length = 0;
+      const n0 = D.indirAd.length;
+      await urlSay(D, async () => { oge.click(); await bekleKos(() => D.indirAd.length === n0 + 1); });
+      assert.equal(D.indirAd.at(-1), "kahve-mi-cay-mi-viral-pro-" + o + ".mp4", lang);
+      const c = D.cfg.at(-1);
+      assert.deepEqual([c.width, c.height], [W, H], o + " " + lang);
+      const kareler = D.cizim.filter(z => z[0] === "kare" && z[1] === W && z[2] === H);
+      assert.ok(kareler.length >= 1);
+      assert.ok(kareler.every(z => z[3] === x && z[4] === 0 && z[5] === 405 && z[6] === 720), "iç kare ortada " + o);
+      assert.ok(D.cizim.some(z => z[0] === "dolgu" && z[1] === W && z[3] === 0 && z[4] === 0 && z[5] === W && z[6] === H && z[7] === "#102030"), "kenarlar palet zemini (kabuk.palet.bg) " + o);
+      assert.ok(D.hostKare.every(([kw, kh]) => kw === 405 && kh === 720), "sahne 9:16 boyutunda çizilir " + o);
+      assert.ok(await bekleKos(() => parca(D).dp.textContent === M.oranBasladi), lang);
+    }
+    assert.equal(D.yayinAc.length, 0, "kenarlıklı videonun paylaşım kartı yok " + lang);
+    assert.equal(D.kapakIstek.length, 0, "kapak hazırlanmaz " + lang);
+    const ve0 = D.ve;
+    oranOge(D, "kare").click();
+    await bekleKos(() => D.indirAd.length === 3);
+    assert.equal(D.ve, ve0, "aynı oran + ses yeniden kodlanmaz " + lang);
+    // 9:16 İndir ayrı kalır: kenarlıklı video onun yerine geçmez
+    await urlSay(D, async () => { parca(D).ind.click(); await bekleKos(() => D.indirAd.length === 4); });
+    assert.equal(D.indirAd.at(-1), "kahve-mi-cay-mi-viral-pro.mp4"); assert.deepEqual([D.cfg.at(-1).width, D.cfg.at(-1).height], [720, 1280]);
+  }
+});
+
+test("vpux217 GX6.3a: 3 biçim × 3 oran çıktı ölçüsü (masaüstü 1080 tabanı); kenarlıklı videoda Müzik ses izi; önizleme açılmadıysa oran öğeleri pasif + gerekçe (TR/EN)", async () => {
+  const bicimler = ["ikili_sec", "sohbet", "test"];
+  for (const b of bicimler) {
+    const D = canliDom("tr", { ek: (w, X) => { v217Ortam()(w, X); X.depo.set(PSES.DEPO, "muzik"); } });
+    D.olay("son", V217({ proje: { baslik: "Kahve mi çay mı", bicim: b } }));
+    await tik(); await tik();
+    await urlSay(D, async () => {
+      parca(D).ind.click(); await bekleKos(() => D.indirAd.length === 1);
+      oranOge(D, "kare").click(); await bekleKos(() => D.indirAd.length === 2);
+      oranOge(D, "yatay").click(); await bekleKos(() => D.indirAd.length === 3);
+    });
+    assert.deepEqual(D.cfg.map(c => [c.width, c.height]), [[1080, 1920], [1080, 1080], [1920, 1080]], b);
+    assert.ok(D.muxCfg.every(c => c.ses && c.ses.codec === "aac"), "üç çıktıda da ses izi " + b);
+    assert.deepEqual(D.muxCfg.map(c => [c.video.genislik, c.video.yukseklik]), [[1080, 1920], [1080, 1080], [1920, 1080]]);
+  }
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], N = canliDom(lang, { ek: v217Ortam() });
+    N.olay("son", V217({ sahneler: [] }));
+    await tik(); await tik();
+    for (const o of ["kare", "yatay"]) {
+      const x = oranOge(N, o), not = sinifli(x, "avp-diger-not")[0];
+      assert.equal(x.attrs["aria-disabled"], "true", o + " " + lang);
+      assert.equal(not.hidden, false); assert.equal(not.textContent, M.oranOnizYok);
+    }
+  }
+});
+
+test("vpux217 kaynak: AI Video ses modülü ve sahne kodları değişmez; Pro ses yalnız aivideo-pro-ses.js'te; satır içi stil yok; CSS bölümü (sol sütun, nötr seçim çizgisi, oran öğeleri)", () => {
+  const AR = oku("assets/aivideo-pro-arayuz.js");
+  assert.ok(AR.includes("PS.segment({ el, kimlik, en: EN, depo: depoY, degisti: v => sesDegisti(r, dis, v) })"));
+  assert.ok(AR.includes("x: M.kareIndir") && AR.includes("x: M.yatayIndir"));
+  assert.ok(!/new (window\.)?AudioContext|webkitAudioContext/.test(AR), "AudioContext yalnız SmcAvSes.baglam ile");
+  assert.ok(!/\.style\.|innerHTML/.test(AR.replace(/\/\*[^]*?\*\//g, "")));
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- vpux217 (p46)");
+  assert.ok(i > 0);
+  const b = css.slice(i);
+  assert.ok(b.includes(".avp-sonuc-sol{display:grid;gap:var(--s2);min-width:0;align-content:start}"));
+  assert.ok(b.includes(".avp-sonuc-sol>.avp-onizleme{grid-area:auto}"));
+  assert.ok(b.includes('.ck-seg.avp-ses-seg>[role="radio"][aria-checked="true"]{box-shadow:var(--ck-sh-1),var(--ck-seg-ic),inset 0 -2px 0 var(--ink)}'), "seçim çizgisi nötr (tek amber İndir)");
+  assert.ok(b.includes('.ck-acilir__oge.avp-diger-oran[aria-disabled="true"]'));
+  assert.ok(!/z-index|!important|url\(|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, "")));
 });
