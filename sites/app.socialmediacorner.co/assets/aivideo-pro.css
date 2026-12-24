@@ -64,7 +64,8 @@
 .avp-geri-durum{margin:0;min-height:1.5em;color:var(--ink2)}
 .avp-geri-durum:empty{min-height:0}
 .avp-geri-tamam{color:var(--ink);font-weight:var(--w-600)}
-.avp-ayrinti-liste{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:var(--s1) var(--s3);margin:0;font:var(--t-13)}
+/* vpux212: etiket sütunu en çok yarı genişlik (uzun "Yedek çizimle tamamlanan sahneler" etiketi dar sağ sütunda değeri ~20 px'e eziyordu) */
+.avp-ayrinti-liste{display:grid;grid-template-columns:fit-content(50%) minmax(0,1fr);align-items:baseline;gap:var(--s1) var(--s3);margin:0;font:var(--t-13)}
 .avp-ayrinti-liste dt{color:var(--ink2)}
 .avp-ayrinti-liste dd{margin:0;overflow-wrap:anywhere}
 @media (min-width:860px){

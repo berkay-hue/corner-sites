@@ -19,7 +19,7 @@
    Tek birincil "İndir": ayrı hazırlama adımı yok; basınca değerli ck-ilerleme (%) ve video hazır olunca indirme kendiliğinden başlar.
    Geri bildirim kademeli: önce yalnız 1–5 yıldız; yıldız seçilince ≤ 500 karakter not + hızlı not çipleri + ücretsiz Gönder
    (/pro/geri → "Kaydedildi.", role=status). Revize (/pro/yonet {revize, not}) hak harcar: maliyet notu düğmeden önce, ck.onayla ile
-   sorulur, Gönder'den görsel olarak ayrı. Puan, hedef, tur ve basit düzen sahneleri yalnız Ayrıntılar'da.
+   sorulur, Gönder'den görsel olarak ayrı. Puan, hedef, tur ve yedek çizim sahneleri yalnız Ayrıntılar'da (vpux212: yarıdan çoğuysa meta notu).
    YOL §16 (?v=p12) form: "Viral Pro" sekmede yazdığından formda başlık + rozet yalnız ekran okuyucuya (O5; odak açıklama satırına);
    süre + tur ck-yardim satırında, maliyet + günlük sınır ayrı satırda birincil düğmenin hemen üstünde (O11, .avp-maliyet 14 px,
    düğmenin aria-describedby'ı); hak 0'da üstteki sayacın LinkedIn ve blog hakkını saydığı aynı cümlede (O16); seçili biçim çipi nötr,
@@ -100,6 +100,8 @@
    vpux215 (?v=p47; GX1.1/GX5.2/GX5.3): sağ sütunda puanla revize arasında "Bu videoyla devam et" (Editör'de düzenle) ve Diğer menüsünün başında
    "Kütüphane'ye kaydet" — ikisi de aivideo-pro-devam.js'te; burada yalnız kancalar. Video İndir'in hazırladığı videodur (disaAktar 'hazirla':
    aynı ilerleme alanı, indirme ve paylaşım kartı yok, hazır video yeniden kodlanmaz). Dışa aktarım sonucu sure + fps taşır (Editör klipleri).
+   vpux212 (?v=p50; B2.5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırının sonunda nötr not "Çoğu sahne yedek
+   çizimle tamamlandı" / "Most scenes use a backup drawing" (Ayrıntılar'daki satırla aynı ad; sayı yine Ayrıntılar'da). Yedek çizimin kendisi biçime göre sürücüde (yedekKod).
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
    PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri). */
@@ -180,7 +182,7 @@
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
       dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       dnt_karakter_eksik: 'Bazı seçeneklere karakter bağlanmamıştı.', dnt_karakter_sahne: 'Karakterlerin tepki verdiği sahne sayısı yetmedi.',
-      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
+      durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
@@ -286,7 +288,7 @@
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
       dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       dnt_karakter_eksik: 'Some choices weren’t tied to a character.', dnt_karakter_sahne: 'There weren’t enough scenes where the characters react.',
-      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
+      durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes finished with a backup drawing', aIstem: 'Prompt',
       aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',
@@ -1501,6 +1503,9 @@
       const oto = typeof r.girdi_bicim === 'string' && r.girdi_bicim ? r.girdi_bicim === 'oto' : kosuOto && !kosuDevam;
       if (mb) mt.appendChild(el('span', 'avp-sonuc-bicim', oto ? f(M.metaOto, { b: bicimAdi(mb) }) : bicimAdi(mb)));
       if (!taslak && neden) mt.appendChild(el('span', 'avp-sonuc-neden', neden));
+      /* vpux212 (B2.5, §2-5): sahnelerin yarısından çoğu yedek çizimle tamamlandıysa meta satırında nötr not (taslakta da; sayı Ayrıntılar'da) */
+      const yedekSay = L.filter(s => s && s.yedek).length;
+      if (yedekSay * 2 > L.length) mt.appendChild(el('span', 'avp-sonuc-yedek', M.yedekNot));
       ub.appendChild(sa); ub.appendChild(mt);
       /* vpux29 (U5.3): "Yeni Pro video" kart başlığının sağında (btn-cizgi btn-kucuk; amber yalnız İndir), vpux214'ten beri onaysız (toast +
          Geri al). ≤560'ta başlıkta gizlenir, Diğer menüsünün ilk öğesi olur (CSS kırılımı; kit yalnız görünür öğeye odaklanır) */
@@ -1580,7 +1585,6 @@
          sağda özet "Kalite 8,4 · 2 tur · 4 sahne" (verisi olan parçalar), kapalıyken ›, açıkken ⌄. Geniş ekranda (≥861) açık başlar: sağ
          sütun önizlemenin boyunda boş kalmaz, ayrıntı ve sahne kareleri göz hizasında; dar ekranda kapalı. GX1.6: İş no kısaltılmış +
          "Kopyala" (btn-metin, toast); yedek çizim satırı sayı. G17: "Sahne kareleri" açılınca bir kez, önizleme hostundan (ağ yok) */
-      const yedekSay = L.filter(s => s && s.yedek).length;
       const ay = el('details', 'st-acilir avp-ayrinti'), asm = el('summary'), aoz = el('span', 'st-ozet');
       asm.appendChild(el('span', 'avp-ayrinti-ad', M.ayrinti));
       ayrintiOzet(r, L.length, M, EN).forEach((x, i) => {
