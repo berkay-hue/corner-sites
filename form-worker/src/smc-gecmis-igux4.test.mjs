@@ -362,9 +362,9 @@ test("igux4: yeni dizeler EN sözlükte; Viral bayrağı, kilitliMi, fiyat/ödem
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|innerHTML|insertAdjacentHTML|style\.|\.style/i);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux4 ?v ${d} (igux6 artırdı): smc-hesap.js f67, smc-hesap.css f48`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f67" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f48">'));
+  test(`igux4 ?v ${d} (igux6 inceleme artırdı): smc-hesap.js f68, smc-hesap.css f49`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f68" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f49">'));
     assert.ok(H.includes('<script src="/kit/js/bilesenler.js?v=1.3.1" defer></script>'), "kit 1.3.1 (data-ck-acilir-liste)");
   });
 }
