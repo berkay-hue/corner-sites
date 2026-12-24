@@ -63,11 +63,15 @@ html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(m
 }
 /* gbux4 (24.12): "Oluştur" ızgarası (#olustur) — Sıradaki adım şeridinin altında, kartlardan önce; ray sırası ve adlarıyla tek dokunuşta araç.
    Kutu tamamı bağlantı: kenar --line, köşe --ck-r-md, hover --yuzey-hover, odak --focus; amber ve alt çizgi yok (tek amber şeritte ya da başlıkta).
-   Geniş ekranda (≥ 861 px, ray açık) ikon üstte, ad, altında açıklama (K2; iki satır yeri hep ayrılır, kutu boyu içerikten bağımsız).
-   Daha dar ekranda açıklama gizli, ikon + ad yan yana 56 px kutu; ≤ 560 px iki sütun. auto-fit: AI Video ya da Editör yoksa boş sütun kalmaz.
+   Geniş ekranda (≥ 1100 px; 1280'de tek satır) ikon üstte, ad, altında açıklama (K2; iki satır yeri hep ayrılır, kutu boyu içerikten bağımsız;
+   açıklama aria-describedby ile bağlı, adın parçası değil). auto-fit: AI Video ya da Editör yoksa boş sütun kalmaz.
+   gbux4 inceleme: 561–1099 px'te sütun sayısı sabit 3 (auto-fit orada 4+2 / 5+1 dengesiz satır veriyordu), açıklama gizli, ikon + ad yan yana
+   56 px kutu; ≤ 560 px iki sütun; ≤ 359 px "Diğer araçlar" bağlantıları iki sütunlu ızgara (TR 320'de "SEO analizi" satırda yalnız kalıyordu;
+   360 px ve üstünde üçü bir satıra sığar, orada akış kalır).
    AI Video / Editör (bayrak/kilit, smc-hesap.js gbAracCiz): durum bilinmiyorken (data-gb-bek) kutunun yeri ayrılır ama görünmez
    (visibility:hidden — ekran okuyucuda ve odakta yok; kit :where([hidden]) !important olduğundan hidden yer ayıramaz); açık gelince yerinde
-   belirir, kartlar ve öteki kutular kaymaz. Kapalıysa hidden: yer de kalkar. İlk boyama ipuçları gb-iskelet.js'ten kökte: data-gb-av /
+   belirir, kartlar ve öteki kutular kaymaz. Kapalıysa hidden: yer de kalkar. gbux4 inceleme: yere iskelet konmadı — görünür yer tutucu,
+   kutu kapanınca yanındaki kutuyu "kayan öğe" yapıyor (ölçüm: AI Video kapalı ilk açılış 1280 CLS 0,03 → 0,08, hak alınamadı 0,01 → 0,04). İlk boyama ipuçları gb-iskelet.js'ten kökte: data-gb-av /
    data-gb-ed "1" ("k" kilitli) açık, "0" kapalı; smc-hesap.js durumu kurunca kaldırır.
    Deneme bittiyse (data-gb-olustur="0") ızgara ilk boyamada gizli. */
 body[data-sayfa="genel"] .gb-olustur{display:grid;gap:var(--s3)}
@@ -90,15 +94,20 @@ body[data-sayfa="genel"] .gb-arac:focus-visible{outline:var(--odak-kalin) solid 
 body[data-sayfa="genel"] .gb-diger{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4);color:var(--ink3);font:var(--t-13)}
 body[data-sayfa="genel"] .gb-diger>.gb-diger-ad{margin-inline-end:calc(0px - var(--s2))}
 body[data-sayfa="genel"] .gb-diger>.bag{font:var(--t-13-o)}
-@media (max-width:860px){
+@media (max-width:1099px){
   body[data-sayfa="genel"] .gb-arac{grid-template-columns:auto minmax(0,1fr);align-items:center;align-content:center;gap:var(--s2);min-height:var(--s9);padding:var(--s2) var(--s3)}
   body[data-sayfa="genel"] .gb-arac>.ikon{margin-bottom:0}
   body[data-sayfa="genel"] .gb-arac-not{display:none}
 }
+@media (min-width:561px) and (max-width:1099px){body[data-sayfa="genel"] .gb-araclar{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){
   body[data-sayfa="genel"] .gb-araclar{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
-  /* "Diğer araçlar:" kendi satırında, üç bağlantı alt satırda yan yana (tek bağlantı yalnız kalmaz) */
+  /* "Diğer araçlar:" kendi satırında, üç bağlantı alt satırda yan yana */
   body[data-sayfa="genel"] .gb-diger>.gb-diger-ad{flex-basis:100%;margin-inline-end:0}
+}
+@media (max-width:359px){
+  body[data-sayfa="genel"] .gb-diger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s3)}
+  body[data-sayfa="genel"] .gb-diger>.gb-diger-ad{grid-column:1/-1}
 }
 @media (forced-colors:active){body[data-sayfa="genel"] .gb-arac{border-color:CanvasText}}
 
