@@ -1,6 +1,8 @@
 // node --test src/smc-genel-gbux1.test.mjs — gbux1 Genel bakış temel durumları (gbux/YOL.md §1 gbux1). Ağ yok.
 // 1) Yükleniyor görünür: ana bölüm HTML'de hidden değil; kart içi gizli "Yükleniyor…" metinleri tek role=status (#gb-durum) öğesine indi;
-//    iskelet nihai satır boyunda (taslak 5, bağlantı 2, radar özet + 2), smc-hesap.css body[data-sayfa="genel"] kapsamında.
+//    iskelet nihai satır boyunda, smc-hesap.css body[data-sayfa="genel"] kapsamında. İnceleme düzeltmesi: satır sayısı son ziyaretten
+//    (smc-gb-n → gb-iskelet.js eşzamanlı, ızgaradan önce; ilk ziyarette taslak 2, bağlantı 3), taslak satırı kart genişliğine göre
+//    iki sabit kalıptan biri (başlık tek satırda kısalır), taslak/bağlantı gövdesi en az 2 satır boyunda.
 // 2) Kartlar bağımsız dolar: smc-hesap.js'ten çıkarılan gerçek Genel bakış fonksiyonları vm'de küçük sahte DOM'la çalışır —
 //    üç istek aynı dalgada başlar, her yanıt kendi kartını çizer; tam sayfa geçişler yalnız taslak ucunda (401, 404, origin, sınır kodu).
 // 3) Kısmi hata sözleşmesi: kart içi ck-uyari--uyari (role=status) + var olan cümle + ck-durum__kod + o kartı yineleyen btn-cizgi
@@ -24,26 +26,38 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const ad of ["kapali", "yakinda", "hata"]) assert.match(bolum(h, ad), new RegExp(`^<section data-ekran="${ad}" aria-labelledby="h-${ad}" hidden>`), ad + " gizli başlar");
     /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok */
     assert.equal((s.match(/role="status"/g) || []).length, 1);
-    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">`));
+    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f1"></script>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">`),
+      "gb-iskelet.js eşzamanlı (defer/async yok) ve ızgaradan hemen önce");
     assert.equal((s.match(/class="ck-gizli"/g) || []).length, 1);
     const govde = (id) => { const m = s.match(new RegExp(`<div class="ck-kart__govde" id="${id}" aria-busy="true">([^\\n]*?)</div>\\n`)); assert.ok(m, id); return m[1]; };
     const say = (g, re) => (g.match(re) || []).length;
-    assert.equal(say(govde("gb-taslak"), /ck-iskelet--satir/g), 5);
-    assert.equal(say(govde("gb-bag"), /ck-iskelet--satir/g), 2);
+    assert.equal(say(govde("gb-taslak"), /ck-iskelet--satir/g), 5, "en çok 5 taslak; fazlası CSS'le gizlenir");
+    assert.equal(say(govde("gb-bag"), /ck-iskelet--satir/g), 4, "en çok 4 bağlantı (LinkedIn, Instagram, TikTok, YouTube)");
     assert.equal(say(govde("gb-radar"), /ck-iskelet--satir/g), 2);
     assert.equal(say(govde("gb-radar"), /ck-iskelet--metin/g), 1);
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f21">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f40" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f22">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f41" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
 
 test("gbux1 CSS: iskelet satırı .gb-satir boyunda (44 px + 2 × 4 px dolgu + 1 px çizgi), yalnız Genel bakış kapsamında", () => {
   assert.ok(SH.includes('body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--ck-s16) + var(--s1))}'));
-  assert.ok(SH.includes('body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]>.ck-iskelet--satir{height:var(--dokunma)}'));
+  assert.ok(SH.includes('body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]>.ck-iskelet--satir{height:var(--gb-sh,var(--dokunma))}'));
+  /* satır sayısı kökteki data-gb-t / data-gb-b'den; öznitelik yoksa taslak 2, bağlantı 3 */
+  for (const k of ['html:not([data-gb-t="3"]):not([data-gb-t="4"]):not([data-gb-t="5"]) body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+3),',
+    'html[data-gb-t="3"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+4),', 'html[data-gb-t="4"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+5),',
+    'html:not([data-gb-b="2"]):not([data-gb-b="4"]) body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+4),',
+    'html[data-gb-b="2"] body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+3){display:none}',
+    /* 0/1 taslak, boş durum ve kart içi uyarı iskeletin en küçük boyuna sığar */
+    'body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + 2 * var(--ck-s16))}',
+    /* başlık tek satırda kısalır; satır kalıbı içerikten değil kart genişliğinden */
+    'body[data-sayfa="genel"] #gb-taslak .gb-konu{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:var(--dokunma)}',
+    'body[data-sayfa="genel"] .gb-kart[aria-labelledby="gb-h-taslak"]{container:gb-taslak/inline-size}', '@container gb-taslak (max-width:26rem){',
+    '  body[data-sayfa="genel"] #gb-taslak{--gb-sh:calc(var(--dokunma) + var(--s1) + var(--s5))}']) assert.ok(SH.includes(k), k);
   /* studyo.css gb-* kuralları korunur (Ayarlar kotaCiz kullanıyor) */
   const SC = oku("assets/studyo.css");
   for (const k of [".gb-satir{", ".gb-liste{", ".gb-kota{", ".gb-alt{"]) assert.ok(SC.includes(k), k);
@@ -75,8 +89,8 @@ function sahteDom() {
       closest(sec) { for (let x = this; x; x = x.parentNode) if (uy(x, sec)) return x; return null; },
       querySelector(sec) { return bul(sec, this); },
       addEventListener(t, f) { (this.olay[t] = this.olay[t] || []).push(f); },
-      click() { (this.olay.click || []).forEach((f) => f({ preventDefault() {} })); },
-      focus() { odak = this; } };
+      click(detail = 1) { (this.olay.click || []).forEach((f) => f({ preventDefault() {}, detail })); },
+      focus(o) { odak = this; this.fv = !!(o && o.focusVisible); } };
     return e;
   };
   const basit = (e, s) => { const m = s.match(/^([a-z0-9]*)((?:[#.][\w-]+)*)$/i); if (!m) throw new Error("seçici: " + s);
@@ -101,7 +115,8 @@ function sahteDom() {
 
 function kur({ dil = "tr", yanit }) {
   const { D, yeni, $, odak } = sahteDom();
-  const log = { istek: [], ekran: [], oturum: 0, hata: [] };
+  const log = { istek: [], ekran: [], oturum: 0, hata: [], odak: [] };
+  const depoV = {}, depoS = { getItem: (k) => (k in depoV ? depoV[k] : null), setItem: (k, v) => { depoV[k] = String(v); } };
   let bekleyen = [];
   const sozVer = (ad, j) => new Promise((ok) => bekleyen.push(() => ok({ ...j })));
   const ctx = {
@@ -114,7 +129,8 @@ function kur({ dil = "tr", yanit }) {
     yol: (k) => "/" + k, studyoHref: () => "/", padAd: () => "LinkedIn", tarih: () => "24 Aralık 2026",
     bosMu: (b) => b.getAttribute("aria-busy") === "true",
     mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
-    ekran: (ad) => log.ekran.push(ad), oturumBitti: () => { log.oturum++; }, hataGoster: (k, o, s) => log.hata.push([k, s]),
+    ekran: (ad, o) => { log.ekran.push(ad); log.odak.push(o ? 1 : 0); }, oturumBitti: () => { log.oturum++; }, hataGoster: (k, o, s) => { log.hata.push([k, s]); log.odak.push(o ? 1 : 0); },
+    depo: (t) => (t === "l" ? depoS : null), SON_HATA: null,
     ornekListe: () => [], ornekBag: () => {}, radarOrnek: () => ({}),
     taslakGetir: () => { log.istek.push("drafts"); return sozVer("drafts", yanit.drafts()).then((j) => { if (j._s === 200) ctx.liste = j.drafts || []; return j; }); },
     baglarGetir: () => { log.istek.push("connections"); return sozVer("connections", yanit.connections()); },
@@ -122,7 +138,7 @@ function kur({ dil = "tr", yanit }) {
   };
   vm.runInNewContext(BOLUM + "\n" + KOD + "\n" + GENEL + "\nthis.genelYukle=genelYukle;", ctx);
   const coz = async () => { while (bekleyen.length) { const b = bekleyen; bekleyen = []; b.forEach((f) => f()); await new Promise((r) => setTimeout(r, 120)); } };
-  return { ctx, D, $, log, coz, odak, bekleyenSay: () => bekleyen.length };
+  return { ctx, D, $, log, coz, odak, depoV, bekleyenSay: () => bekleyen.length };
 }
 const OK = { drafts: () => ({ _s: 200, drafts: [{ id: 1, konu: "A", p: "linkedin" }] }), connections: () => ({ _s: 200 }), radar: () => ({ _s: 200, ozet: { firma: 1, yeni7: 2, firmalar: [{ id: 1, ad: "X", yeni7: 2 }] } }) };
 const uyari = ($, id) => { const u = $(`#${id} .ck-uyari`); if (!u) return null;
@@ -253,4 +269,61 @@ test("gbux1 hataSun: ağ hatasında kartın 'sunucu yanıt vermedi' cümlesi giz
   assert.equal(tb.hidden, false, "Yeniden dene ağda kalır");
   ctx.hataSun("internal", 500);
   assert.equal(m.hidden, false); assert.equal(kart.cocuk.filter((x) => x.classList.contains("hata-ag")).length, 0);
+});
+
+/* ---------- inceleme düzeltmeleri ---------- */
+test("gbux1 inceleme: iskelet satır sayısı — çizimde smc-gb-n yazılır, gb-iskelet.js kökte data-gb-t/data-gb-b yazar (2–5 / 2–4)", async () => {
+  const S = kur({ yanit: { ...OK, drafts: () => ({ _s: 200, drafts: [{ id: 1, konu: "A" }, { id: 2, konu: "B" }, { id: 3, konu: "C" }] }) } });
+  S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.depoV["smc-gb-n"], "3,2", "taslak 3, bağlantı 2 (bagP uzunluğu)");
+  const H = kur({ yanit: { ...OK, drafts: () => ({ _s: 500, error: "server" }) } });
+  H.ctx.genelYukle(); await H.coz();
+  assert.equal(H.depoV["smc-gb-n"], ",2", "hata sayıyı yazmaz");
+  /* uzun başlık: tam metin title'da */
+  assert.equal(S.$("#gb-taslak a.gb-konu").getAttribute("title"), "A");
+  const GI = oku("assets/gb-iskelet.js");
+  assert.doesNotMatch(GI, /createElement|innerHTML|style\./);
+  const calis = (deger) => { const oz = {}; const ctx = { window: { localStorage: { getItem: (k) => (k === "smc-gb-n" ? deger : null) } },
+    document: { documentElement: { setAttribute: (k, v) => { oz[k] = v; } } }, String, parseInt, isNaN, Math };
+    vm.runInNewContext(GI, ctx); return oz; };
+  assert.deepEqual(calis(null), {}, "ilk ziyaret: öznitelik yok (taslak 2, bağlantı 3)");
+  assert.deepEqual(calis("5,3"), { "data-gb-t": "5", "data-gb-b": "3" });
+  assert.deepEqual(calis("0,9"), { "data-gb-t": "2", "data-gb-b": "4" }, "sınırlar: taslak en az 2, bağlantı en çok 4");
+  assert.deepEqual(calis(",2"), { "data-gb-b": "2" });
+  assert.deepEqual(calis("x<y,z"), {}, "sayı olmayan değer yok sayılır");
+  const tut = (() => { const ctx = { window: { get localStorage() { throw new Error("engelli"); } }, document: {}, String, parseInt, isNaN, Math }; vm.runInNewContext(GI, ctx); return true; })();
+  assert.equal(tut, true, "depolama kapalıysa sessizce geçer");
+});
+
+test("gbux1 inceleme: kod satırı yalnız bu yanıttan — gövdesiz 502'de başka isteğin iç kodu (SON_HATA) yazılmaz", async () => {
+  const S = kur({ yanit: { ...OK, drafts: () => ({ _s: 502 }), connections: () => ({ _s: 502, error: "bad_gateway" }) } });
+  S.ctx.genelYukle();
+  vm.runInContext("SON_HATA={s:502,e:'bad_gateway'}", S.ctx);
+  await S.coz();
+  assert.deepEqual(uyari(S.$, "gb-taslak").p, [["ck-uyari__baslik", "Taslaklar alınamadı."], ["ck-durum__kod", "Kod: 502"]]);
+  assert.deepEqual(uyari(S.$, "gb-bag").p, [["ck-uyari__baslik", "Bağlantı durumu alınamadı."], ["ck-durum__kod", "Kod: 502 · bad_gateway"]]);
+});
+
+test("gbux1 inceleme: Yeniden dene tam sayfa geçişe dönerse odak yeni ekrana taşınır; açılışta taşınmaz", async () => {
+  for (const [son, ekr] of [[{ _s: 404, error: "not_found" }, "yakinda"], [{ _s: 403, error: "origin" }, "kapali"], [{ _s: 403, error: "trial_ended" }, null]]) {
+    let ilk = true;
+    const S = kur({ yanit: { ...OK, drafts: () => (ilk ? { _s: 500, error: "server" } : son) } });
+    S.ctx.genelYukle(); await S.coz(); ilk = false;
+    assert.deepEqual(S.log.odak, [0], "açılışta ekran('ana') odak taşımaz");
+    uyari(S.$, "gb-taslak").dugme.click(); await S.coz();
+    if (ekr) assert.deepEqual(S.log.ekran.slice(-1), [ekr]); else assert.deepEqual(S.log.hata, [["trial_ended", 403]]);
+    assert.deepEqual(S.log.odak.slice(-1), [1], (ekr || "sınır") + ": odak yeni ekranın başlığına");
+  }
+  const A = kur({ yanit: { ...OK, drafts: () => ({ _s: 404, error: "not_found" }) } });
+  A.ctx.genelYukle(); await A.coz(); assert.deepEqual(A.log.odak, [0, 0]);
+});
+
+test("gbux1 inceleme: klavyeyle başarılı Yeniden dene odak halkasını gösterir (focusVisible), fareyle göstermez", async () => {
+  for (const [detail, fv] of [[0, true], [1, false]]) {
+    let bagS = 500;
+    const S = kur({ yanit: { ...OK, connections: () => (bagS === 200 ? { _s: 200 } : { _s: 500, error: "server" }) } });
+    S.ctx.genelYukle(); await S.coz(); bagS = 200;
+    uyari(S.$, "gb-bag").dugme.click(detail); await S.coz();
+    const h = S.$("#gb-h-bag"); assert.equal(S.odak(), h); assert.equal(h.fv, fv, "detail=" + detail);
+  }
 });

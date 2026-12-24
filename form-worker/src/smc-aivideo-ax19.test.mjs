@@ -191,7 +191,7 @@ test("AX19 aivideo.css: iskelet kipi kit .ck-iskelet görünümünde, seçili ç
 });
 
 test("AX19 ?v: hak-cip.js, ust-hesap.js, smc-hesap.js tüm sayfalarda; aivideo.css + aivideo-vp-kapi.js ai-video TR + EN; eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f29", "f28", "f27"], "ust-hesap.js": ["f28", "f27", "f26"], "smc-hesap.js": ["f40", "f39", "f38"], "aivideo.css": ["f67", "f66", "f65"], "aivideo-vp-kapi.js": ["p34", "p33"] };
+  const V = { "hak-cip.js": ["f29", "f28", "f27"], "ust-hesap.js": ["f28", "f27", "f26"], "smc-hesap.js": ["f41", "f40", "f39"], "aivideo.css": ["f67", "f66", "f65"], "aivideo-vp-kapi.js": ["p34", "p33"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");

@@ -1019,12 +1019,21 @@ function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
    yakında, 403 origin kapalı, sınır kodu (limit/trial_ended/plan_required) bugünkü kilit kartı. Taslak 5xx/ağ hatası ve öteki kartların
    hatası kart içi kısmi uyarıdır (gbKartHata). Ekran okuyucu duyurusu tek: kartlar bitince #gb-durum (gizli role=status) yalnız
    alınamayanları söyler; hepsi geldiyse boşalır. */
-var GB_KART={taslak:'#gb-taslak',bag:'#gb-bag',radar:'#gb-radar'},GB_DURUM={};
+var GB_KART={taslak:'#gb-taslak',bag:'#gb-bag',radar:'#gb-radar'},GB_DURUM={},GB_KB=false;
+/* gbux1 inceleme: iskelet son görülen satır sayısıyla boyanır — kart çizilince sayı localStorage smc-gb-n'ye ("taslak,bağlantı", yalnız iki
+   sayı) yazılır; bir sonraki açılışta gb-iskelet.js (eşzamanlı, ızgaradan önce) kökte data-gb-t/data-gb-b yazar, smc-hesap.css fazla satırları
+   gizler. İlk ziyarette taslak 2, bağlantı 3 satır; taslak ve bağlantı gövdesi en az 2 satır boyunda (0/1 taslak ve kart içi uyarı sığar). */
+var GB_N='smc-gb-n';
+function gbNYaz(i,n){if(ORNEK)return;var s=depo('l'),v=[];try{v=String((s&&s.getItem(GB_N))||'').split(',')}catch(e){}v=[v[0]||'',v[1]||''];v[i]=String(n);
+  try{if(s)s.setItem(GB_N,v.join(','))}catch(e){}}
+/* gbux1 inceleme: kod satırı yalnız bu yanıttan — gövdesiz yanıtta (error boş) "Kod: {HTTP}"; SON_HATA'ya bakılmaz (üç istek aynı anda gider) */
+function gbKod(j){if(j._s===0)return hataKodu('network').metin;var e=typeof j.error==='string'?j.error:'';
+  return e?hataKodu(e,j._s).metin:t('Kod: {k}',{k:String(j._s)})}
 function gbDuyur(m){var s=$('#gb-durum');if(!s)return;s.textContent='';if(m)zaman(function(){s.textContent=m},60)}
 function gbBitti(ad,cumle,b){GB_DURUM[ad]=cumle||'ok';
   if(b){var k=$(GB_KART[ad]),h=k&&k.closest('.gb-kart');h=h&&$('.ck-kart__baslik',h);
     if(cumle){var nb=k&&$('.ck-uyari button',k);if(nb)nb.focus();gbDuyur(t(cumle))}
-    else{if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:false})}gbDuyur('')}return}
+    else{if(h){h.setAttribute('tabindex','-1');h.focus({focusVisible:GB_KB})}gbDuyur('')}return}
   var acik=[];for(var x in GB_KART){var v=GB_DURUM[x];if(!v)return;if(v!=='ok')acik.push(t(v))}gbDuyur(acik.join(' '))}
 /* gbux1: kart içi kısmi hata — kit ck-uyari--uyari (role=status, alert değil): var olan cümle, ağda tek "Bağlantını kontrol edip yeniden dene.",
    ck-durum__kod (hataKodu; 2xx'te kod satırı yok) ve yalnız o kartın isteğini yineleyen btn-cizgi "Yeniden dene" */
@@ -1033,9 +1042,9 @@ function gbKartHata(ad,cumle,j,yinele,b){var k=$(GB_KART[ad]);if(!k)return;kartB
   var u=el('div','ck-uyari ck-uyari--uyari gb-uyari',null,{role:'status'}),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_UYARI_IKON);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',t(cumle)));
   if(j._s===0)g.appendChild(el('p','ck-uyari__metin',t('Bağlantını kontrol edip yeniden dene.')));
-  if(!(j._s>=200&&j._s<300))g.appendChild(el('p','ck-durum__kod',hataKodu(j._s===0?'network':(j.error||String(j._s)),j._s).metin));
+  if(!(j._s>=200&&j._s<300))g.appendChild(el('p','ck-durum__kod',gbKod(j)));
   var ey=el('div','ck-uyari__eylem'),yb=el('button','btn btn-cizgi',t('Yeniden dene'),{type:'button'});
-  yb.addEventListener('click',function(){if(bosMu(yb))return;yinele(yb,mesgul(yb,'Deneniyor…'))});
+  yb.addEventListener('click',function(e){if(bosMu(yb))return;GB_KB=e.detail===0;yinele(yb,mesgul(yb,'Deneniyor…'))});
   ey.appendChild(yb);g.appendChild(ey);u.appendChild(ik);u.appendChild(g);k.appendChild(u);gbBitti(ad,cumle,b)}
 function genelYukle(){
   GB_DURUM={};
@@ -1043,12 +1052,12 @@ function genelYukle(){
   ekran('ana');gbTaslakYukle();gbBagYukle();radarKart();
 }
 function gbTaslakYukle(b,bitir){
-  taslakGetir(false).then(function(j){if(bitir)bitir();
+  taslakGetir(false).then(function(j){if(bitir)bitir();var o=b?1:0;
     if(j._s===200){gbTaslakCiz();gbBitti('taslak',null,b);return}
     if(j._s===401){oturumBitti();return}
-    if(bolumYok(j)){ekran('yakinda');return}
-    if(j._s===403&&j.error==='origin'){ekran('kapali');return}
-    if(SINIR_KOD.test(j.error||'')){hataGoster(j.error,0,j._s);return}
+    if(bolumYok(j)){ekran('yakinda',o);return}
+    if(j._s===403&&j.error==='origin'){ekran('kapali',o);return}
+    if(SINIR_KOD.test(j.error||'')){hataGoster(j.error,o,j._s);return}
     gbKartHata('taslak','Taslaklar alınamadı.',j,gbTaslakYukle,b);
   });
 }
@@ -1060,9 +1069,11 @@ function gbBagYukle(b,bitir){
   });
 }
 function gbTaslakCiz(){
-  var k=kartBitir($('#gb-taslak')),son=liste.slice(0,5);
+  var k=kartBitir($('#gb-taslak')),son=liste.slice(0,5);gbNYaz(0,son.length);
   if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(el('a',$('.gb-yeni')?'btn btn-cizgi':'btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'}));k.appendChild(bs)}
   else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
+    /* gbux1 inceleme: başlık tek satırda kısalır (smc-hesap.css), tam metin title'da; erişilebilir ad zaten tam metin */
+    if(x.konu)a.setAttribute('title',x.konu);
     if(ORNEK&&x.konu)a.setAttribute('lang','tr');
     li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
   /* Faz 8: birincil hedef kartı (.mod--ana) taslak kartı; taslak varsa Tümünü gör birincil ipucu alır, yoksa İlk içeriğini oluştur (.btn-ana; başlıkta .gb-yeni varsa .btn-cizgi — ekranda tek dolgulu birincil) */
@@ -1071,7 +1082,7 @@ function gbTaslakCiz(){
   var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
 }
 function gbBagCiz(){
-  var bk=kartBitir($('#gb-bag')),bu=el('ul','gb-liste');bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
+  var bk=kartBitir($('#gb-bag')),bu=el('ul','gb-liste');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
     var sol=el('span','gb-bag-ad');sol.appendChild(ikonYap(PIKON[p]));sol.appendChild(el('span',null,BAGAD[p]));li.appendChild(sol);
     var sag=el('span','gb-alt');sag.appendChild(el('span',r[0],t(r[1])));
     if(b.s==='yok'||b.s==='yenile')sag.appendChild(el('a','bag',t('Bağla'),{href:yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
