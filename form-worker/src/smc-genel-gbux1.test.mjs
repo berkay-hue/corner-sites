@@ -24,9 +24,10 @@ for (const [p, dil, yuk] of SAYFA) {
     const h = oku(p), s = bolum(h, "ana");
     assert.match(s, /^<section data-ekran="ana" aria-labelledby="h-genel">/, "ana bölümde hidden yok");
     for (const ad of ["kapali", "yakinda", "hata"]) assert.match(bolum(h, ad), new RegExp(`^<section data-ekran="${ad}" aria-labelledby="h-${ad}" hidden>`), ad + " gizli başlar");
-    /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok */
-    assert.equal((s.match(/role="status"/g) || []).length, 1);
-    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f1"></script>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">`),
+    /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok; gbux2: ikinci role=status boş Sıradaki adım şeridi kabı (#gb-adim) */
+    assert.equal((s.match(/role="status"/g) || []).length, 2);
+    assert.equal((s.match(/<div class="gb-adim" id="gb-adim" role="status"><\/div>/g) || []).length, 1);
+    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f2"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">`),
       "gb-iskelet.js eşzamanlı (defer/async yok) ve ızgaradan hemen önce");
     assert.equal((s.match(/class="ck-gizli"/g) || []).length, 1);
     const govde = (id) => { const m = s.match(new RegExp(`<div class="ck-kart__govde" id="${id}" aria-busy="true">([^\\n]*?)</div>\\n`)); assert.ok(m, id); return m[1]; };
@@ -38,8 +39,8 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f22">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f41" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f23">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f42" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
@@ -130,7 +131,7 @@ function kur({ dil = "tr", yanit }) {
     bosMu: (b) => b.getAttribute("aria-busy") === "true",
     mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: (ad, o) => { log.ekran.push(ad); log.odak.push(o ? 1 : 0); }, oturumBitti: () => { log.oturum++; }, hataGoster: (k, o, s) => { log.hata.push([k, s]); log.odak.push(o ? 1 : 0); },
-    depo: (t) => (t === "l" ? depoS : null), SON_HATA: null,
+    depo: (t) => (t === "l" ? depoS : null), SON_HATA: null, kotaAl: () => {} /* gbux2: hak bekleme; bu dosyada şerit kabı yok */,
     ornekListe: () => [], ornekBag: () => {}, radarOrnek: () => ({}),
     taslakGetir: () => { log.istek.push("drafts"); return sozVer("drafts", yanit.drafts()).then((j) => { if (j._s === 200) ctx.liste = j.drafts || []; return j; }); },
     baglarGetir: () => { log.istek.push("connections"); return sozVer("connections", yanit.connections()); },
@@ -241,8 +242,9 @@ test("gbux1 kaynak: eski p.ince hata satırları ve ölü radar red dalı yok; y
   assert.doesNotMatch(HESAP, /el\('p','ince',t\('(Bağlantı|Rakip) durumu alınamadı\.'\)\)/);
   assert.doesNotMatch(HESAP, /\},function\(\)\{var k2=\$\('#gb-radar'\)/);
   assert.ok(HESAP.includes('"Taslaklar alınamadı.":"Couldn’t load drafts."'));
-  /* hak/fiyat/Viral dokunulmaz: kart uyarısı Planları gör ya da hak metni yazmaz */
-  assert.doesNotMatch(GENEL, /Planları gör|fiyatlar|viral/i);
+  /* hak/fiyat/Viral dokunulmaz: kart uyarısı Planları gör ya da hak metni yazmaz (gbux2: "Planları gör" yalnız Sıradaki adım şeridinde, smc-genel-gbux2) */
+  assert.doesNotMatch(kes("function gbKartHata(", "function genelYukle("), /Planları gör|fiyatlar|viral/i);
+  assert.doesNotMatch(GENEL, /viral/i);
 });
 
 /* ---------- 4) hataSun: ağda tek cümle ---------- */
