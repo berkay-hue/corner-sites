@@ -5,7 +5,11 @@
    Sekme kapanır/yenilenirse is_id localStorage'dan okunur, D1'deki iş /pro/is ile son turundan sürer (plan #44 seçenek A).
    İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test).
    vpux23 (?v=p13→p14, Y4): denetim taslağı (taslak + taslak_neden 'denetim') sahnesiz sonuçlanır: proje yalnız { bicim }, sahneler [],
-   denetim_kodlari (sunucu /pro/is; yoksa bu koşunun yönetmen yanıtı) — denetimden geçmemiş metin YEDEK_KOD ile çizilmez. */
+   denetim_kodlari (sunucu /pro/is; yoksa bu koşunun yönetmen yanıtı) — denetimden geçmemiş metin YEDEK_KOD ile çizilmez.
+   vpux28 (?v=p17; G16/N2.1/N2.3): 'is' olayı koşu başına bir kez: yönetmen yanıtında { is_id, proje, devam: false, hazir: 0 } (denetimden
+   geçmeyen projede proje null: metin gösterilmez), kaldığı yerden sürmede /pro/is okumasından { proje, devam: true, hazir: biten sahne sayısı }
+   (iş sahne/tur aşamasındaysa). Sahne aşamasının insan mesajı biçime göre (MESAJ_BICIM; biçim yoksa ya da tabloda yoksa genel MESAJ.sahne);
+   mesajListe(adim, bicim, en) arayüzle ortak. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -206,6 +210,31 @@
     },
   };
 
+  /* vpux28 (N2.3): sahne aşamasında biçime göre insan mesajı (biçim yönetmenin planından gelir; Otomatik'te modelin seçtiği). Her biçimde
+     genel listeyle aynı sayıda (3) cümle, TR/EN eş; jargon yok. Diğer aşamalar biçimden bağımsız (genel MESAJ). */
+  const MESAJ_BICIM = {
+    tr: {
+      ikili_sec: ['Seçenek kartları tek tek kuruluyor.', 'Her seçeneğin cevap sahnesi hazırlanıyor.', 'Kapanış ve takip çağrısı yerleşiyor.'],
+      sohbet: ['Mesaj balonları sırayla yerleşiyor.', 'Yazışmanın temposu ayarlanıyor.', 'Sohbetin kapanışı hazırlanıyor.'],
+      burc_izgara: ['12 burç ızgaraya yerleşiyor.', 'Her burcun tepkisi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
+      ilk_ne_gordun: ['Algı resmi kuruluyor.', 'Her okumanın cevap sahnesi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
+      test: ['Seçenekler kuruluyor.', 'Merak sahnesi hazırlanıyor.', 'Cevabın sonraki videoda geleceğini söyleyen kapanış yerleşiyor.'],
+    },
+    en: {
+      ikili_sec: ['Building the choice cards one by one.', 'Preparing an answer scene for each choice.', 'Placing the ending and the follow call.'],
+      sohbet: ['Placing the chat bubbles in order.', 'Tuning the pace of the conversation.', 'Preparing how the chat ends.'],
+      burc_izgara: ['Placing the 12 signs on the grid.', 'Preparing each sign’s reaction.', 'Placing the ending and the comment call.'],
+      ilk_ne_gordun: ['Building the illusion image.', 'Preparing an answer scene for each reading.', 'Placing the ending and the comment call.'],
+      test: ['Setting up the choices.', 'Preparing the suspense scene.', 'Placing the ending that says the answer comes in the next video.'],
+    },
+  };
+  function mesajListe(adim, bicim, en) {
+    const b = adim === 'sahne' && typeof bicim === 'string' ? MESAJ_BICIM[en ? 'en' : 'tr'][bicim] : null;
+    if (Array.isArray(b) && b.length && Object.prototype.hasOwnProperty.call(MESAJ_BICIM.tr, bicim)) return b;
+    const l = MESAJ[en ? 'en' : 'tr'][adim];
+    return Array.isArray(l) ? l : [];
+  }
+  const planBicim = p => (p && typeof p === 'object' && typeof p.bicim === 'string' && KOD_RE.test(p.bicim) ? p.bicim : null);
   function metin(tablo, en, k) { const t = tablo[en ? 'en' : 'tr']; return t[k] || t.genel || ''; }
   function hataMetni(kod, en) { return metin(HATA, en, HATA.tr[kod] ? kod : 'genel'); }
 
@@ -290,7 +319,7 @@
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
       mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false,
-      dntKod: null };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği)
+      dntKod: null, bicim: null, planOlay: false };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
       const t = setTimeout(coz, ms);
@@ -304,8 +333,8 @@
     function mesajDene(adim) {
       const t = simdi();
       if (adim === D.mesajAdim && t - D.mesajSon < aralik) return;
-      const liste = metin(MESAJ, en, adim);
-      if (!Array.isArray(liste) || !liste.length) return;
+      const liste = mesajListe(adim, D.bicim, en);
+      if (!liste.length) return;
       const n = D.mesajSay[adim] || 0;
       D.mesajSay[adim] = n + 1;
       D.mesajSon = t; D.mesajAdim = adim;
@@ -461,6 +490,13 @@
           D.tur = Number(d.tur_no) || 0;
           proje = d.proje;
           L = sahneListe(d.sahneler);
+          if (planBicim(proje)) D.bicim = planBicim(proje);
+          /* vpux28 (G16): kaldığı yerden sürmede plan kartı kayıtlı projeden kurulur (yönetmen yanıtı bu koşuda yok); biten sahneler işaretli */
+          if (!D.planOlay && (d.durum === 'sahne' || d.durum === 'tur')) {
+            D.planOlay = true;
+            const hazir = (Array.isArray(d.sahneler) ? d.sahneler : []).filter(x => x && (x.kod || x.yedek)).length;
+            olay('is', { is_id, proje, devam: true, hazir });
+          }
         }
         const durum = d.durum;
         if (SON_DURUM.indexOf(durum) >= 0) {
@@ -519,7 +555,7 @@
         }
       }
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
-      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null;
+      D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null; D.bicim = null; D.planOlay = false;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
       const p = (async () => {
         try { return await f(); } catch (e) {
@@ -543,7 +579,11 @@
         D.is_id = r.is_id;
         if (r.denetim && r.denetim.ok === false && Array.isArray(r.denetim.hatalar)) D.dntKod = denetimKodlari(r.denetim.hatalar.map(h => h && h.kod));
         depoYaz(r.is_id);
-        olay('is', { is_id: r.is_id, proje: r.proje });
+        /* vpux28 (G16): plan kartı. Denetimden geçmeyen projenin metni gösterilmez (Y4): proje null */
+        const gecti = !(r.denetim && r.denetim.ok === false);
+        if (gecti && planBicim(r.proje)) D.bicim = planBicim(r.proje);
+        D.planOlay = true;
+        olay('is', { is_id: r.is_id, proje: gecti ? r.proje : null, devam: false, hazir: 0 });
         return ilerlet(r.is_id);
       });
     }
@@ -586,6 +626,6 @@
     });
   }
 
-  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
-    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari });
+  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
+    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe });
 });
