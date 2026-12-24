@@ -64,10 +64,12 @@
   AX17 inceleme (p32→p33): şerit yeri iki sekme biçiminde iki ck-iskelet + alt çizgi (gerçek şeride benzer).
   vpux21 (p34→p35): Pro arayüz VA p26→p27 (paylaşım kartı doğru girdiyle: AI beyanı, açıklama + etiketler, kapak, 1080p, dosya adı,
   tam genişlik kart) ve Pro stili VC p23→p24 (kart görünümü, amber yalnız İndir).
-  vpux21 inceleme (p35→p36): VA p27→p28 (düşük bellekte 720, kapak 3 sn zaman aşımı), VC p24→p25 (kart adım dairesi nötr; tek amber). */
+  vpux21 inceleme (p35→p36): VA p27→p28 (düşük bellekte 720, kapak 3 sn zaman aşımı), VC p24→p25 (kart adım dairesi nötr; tek amber).
+  vpux23 (p36→p37): V p12→p13 (denetim taslağı sahnesiz sonuçlanır, ihlal kodları), VA p28→p29 (denetim taslağı ekranı: video kartı yok,
+  ilk 2 ihlal insan diliyle, Kod: VP-DNT, Ücretsiz yeniden dene / Biçimi değiştir; taslak kutusunda ücretsiz deneme), VC p25→p26. */
 (function (w, d) {
   'use strict';
-  var V = 'p12', VC = 'p25', VA = 'p28', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
+  var V = 'p13', VC = 'p26', VA = 'p29', VK = 'p2', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; F19-11 p2); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

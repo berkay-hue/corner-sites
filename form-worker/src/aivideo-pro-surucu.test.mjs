@@ -702,3 +702,53 @@ test("sürücü: taslak sonucunda taslak_neden/puan/esik aktarılır; imza iste�
   assert.equal(typeof im.kurallar, "object");
   assert.equal(typeof im.kurallar.kare, "number");
 });
+
+// ---- vpux23 (Y4/B2.1): denetim taslağı sahnesiz sonuçlanır; denetimden geçmemiş metin YEDEK_KOD ile çizilmez ----
+const DNT_PROJE = { ...PROJE, baslik: "Detaylar için www.ornek.com", bicim: "ikili_sec", sahneler: [{ id: "kapak" }] };
+function dntSunucu({ yeni = true, kodlar = ["kapanis_cta"], hak = 1, yonetHata = [{ yol: "baslik", kod: "baglanti" }, { yol: "baslik", kod: "baglanti" }, { yol: "secenekler", kod: "secenek_sayisi" }] } = {}) {
+  return sunucu({
+    ozel: (yol) => {
+      if (yol === S.YOL.yonet) return ndj({ t: "bekle" }, { t: "son", durum: 200, is_id: IS, proje: DNT_PROJE, denetim: { ok: false, hatalar: yonetHata } });
+      if (yol === S.YOL.is) return js(yeni
+        ? { ok: true, is_id: IS, durum: "taslak", taslak_neden: "denetim", tur_no: 0, tur_max: 3, proje: { baslik: "", bicim: "ikili_sec" }, sahneler: [], deneme_hak: hak, denetim_kodlari: kodlar }
+        : { ok: true, is_id: IS, durum: "taslak", taslak_neden: "denetim", tur_no: 0, tur_max: 3, proje: DNT_PROJE, sahneler: sahneler(), deneme_hak: hak });
+      return null;
+    },
+  });
+}
+
+test("vpux23 Y4: denetim taslağı — sahneler [], proje yalnız {bicim}, kodlar sunucudan; sahne/temas/imza isteği yok; deneme_hak taşınır", async () => {
+  const sv = dntSunucu({ kodlar: ["kapanis_cta", "Kötü kod", "x".repeat(40), "kapanis_cta", "cevap_yok"] });
+  const { s, Pro, tip } = kur({ f: sv.f });
+  const r = await s.baslat({ istem: "Kahve mi çay mı", bicim: "ikili_sec" });
+  assert.deepEqual([r.durum, r.taslak_neden, r.deneme_hak], ["taslak", "denetim", 1]);
+  assert.deepEqual(r.sahneler, []);
+  assert.deepEqual(r.proje, { bicim: "ikili_sec" });
+  assert.deepEqual(r.denetim_kodlari, ["kapanis_cta", "cevap_yok"], "sunucu kodları yönetmen yedeğinden önce; yalnız [a-z0-9_], tekil");
+  assert.equal(sv.st.istekler.some(i => i.yol === S.YOL.sahne || i.yol === S.YOL.imza || i.yol.startsWith(S.YOL.sayfa)), false);
+  assert.equal(Pro.cagri.length, 0, "temas sayfası çizilmez");
+  assert.equal(tip("hata").length, 0);
+  assert.equal(JSON.stringify(tip("son")).includes("ornek.com"), false);
+});
+
+test("vpux23 Y4: eski sunucu (tam proje + sahneler, kod yok) — yine sahnesiz; kodlar bu koşunun yönetmen yanıtından; kaldığı yerden sürmede yedek yok", async () => {
+  const sv = dntSunucu({ yeni: false });
+  const { s, Pro } = kur({ f: sv.f });
+  const r = await s.baslat({ istem: "Kahve mi çay mı" });
+  assert.deepEqual(r.sahneler, []);
+  assert.deepEqual(r.proje, { bicim: "ikili_sec" });
+  assert.deepEqual(r.denetim_kodlari, ["baglanti", "secenek_sayisi"]);
+  assert.equal(Pro.cagri.length, 0);
+  assert.equal(JSON.stringify(r).includes("ornek.com"), false);
+  // aynı tarayıcıda sonradan kaldığı yerden: önceki koşunun kodları taşınmaz (eski sunucuda kod yok → boş, arayüz genel cümle)
+  const depo = depoYap({ "smc-avpro-is": JSON.stringify({ is_id: IS, zaman: Date.now() }) });
+  const k2 = kur({ f: dntSunucu({ yeni: false, hak: 0 }).f, depo });
+  const r2 = await k2.s.devam();
+  assert.deepEqual([r2.durum, r2.deneme_hak, r2.denetim_kodlari, r2.sahneler], ["taslak", 0, [], []]);
+});
+
+test("vpux23 denetimKodlari: dizi değilse boş; yalnız küçük harf/rakam/alt çizgi, tekil, en çok 8", () => {
+  assert.deepEqual(S.denetimKodlari(null), []);
+  assert.deepEqual(S.denetimKodlari("baglanti"), []);
+  assert.deepEqual(S.denetimKodlari(["a", "a", "B", "1x", "c_2", null, 3, "<b>", "d", "e", "f", "g", "h", "i", "j"]), ["a", "c_2", "d", "e", "f", "g", "h", "i"]);
+});

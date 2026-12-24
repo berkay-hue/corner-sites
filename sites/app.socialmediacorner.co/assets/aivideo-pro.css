@@ -222,3 +222,10 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 /* Kart başlığındaki adım dairesi nötr: amber yalnız sayfadaki tek birincil düğmede (İndir) */
 .avp-yayin.av-yy-kart>.kr-yayin .kr-yy-rozet{background:var(--sunken);color:var(--ink)}
 @media (forced-colors:active){.avp-yayin.av-yy-kart>.kr-yayin{border-color:CanvasText}}
+/* ---------- vpux23 (p26): denetim taslağı ekranı (Y4/B2.1) ve taslakta ücretsiz deneme (B2.2) ---------- */
+/* İhlal cümleleri kit ck-uyari__metin ölçüsünde madde listesi (en çok 2); kod satırı (ck-durum__kod, kit stili) düğme satırının altında, */
+/* uyarı ikonunun yanındaki metin hizasında (AX11 girintisi). Taslak kutusunda iki ikincil düğme dar ekranda alt satıra birlikte iner. */
+.avp-dnt-liste{margin:0;padding-inline-start:var(--s4)}
+.avp-dnt-liste>li+li{margin-block-start:var(--s1)}
+.avp-uyari>.ck-ikon~.ck-durum__kod{flex-basis:100%;margin-inline-start:calc(var(--ck-s20) + var(--ck-s12))}
+.avp-dnt-liste+.avp-durum-ek{margin-block-start:var(--s1)}

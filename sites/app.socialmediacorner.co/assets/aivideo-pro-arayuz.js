@@ -61,8 +61,13 @@
    dosya adı başlıktan (ASCII, ≤ 40) + "-viral-pro.mp4"; kart sağ sütunda değil sonuç kartında ızgaranın altında tam genişlik satır.
    vpux21 inceleme (?v=p28): düşük bellekte kısa filmde de 720×1280 (plan: "iOS ve düşük bellekte 720"); kapak karesi 3 sn içinde
    gelmezse kart kapaksız açılır (hazırlık %100'de asılı kalmaz), süresi dolan/iptal edilen çizim JPEG'e kodlanmaz.
+   vpux23 (?v=p29, Y4/B2.1/B2.2): denetim taslağında (taslak_neden 'denetim') video kartı kurulmaz: uyarı tonunda durum kutusu
+   "Video planı bu biçimin kurallarına uymadı" + ilk 2 ihlal insan diliyle (DENETIM_KOD tablosu; bilinmeyen kod genel cümle) + "Kod: VP-DNT";
+   önizleme, İndir, Paylaş ve puan kutusu yok. Birincil "Ücretsiz yeniden dene" (deneme_hak 1) ya da "Biçimi değiştir" (forma döner, istem
+   ve son biçim korunur, odak biçim seçiminde). Tur/eşik/tavan taslağında hak varsa kutuda ikincil "Ücretsiz yeniden dene" (indirilmemiş
+   taslakta önce sorar). Denetim ekranı 'avp-hazir' olayı göndermez (hazır video yok).
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
-   disaOlcu, yayinGirdi } (parite + paylaşım testleri). */
+   disaOlcu, yayinGirdi, DENETIM_KOD, denetimMetinleri, denetimMi } (parite + paylaşım + denetim testleri). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -110,6 +115,17 @@
       taslakTavan: 'Bu videonun hazırlama sınırı doldu.', taslakTur: 'Video birkaç kez düzeltildi ama hedef kaliteye ulaşmadı.',
       taslakEsik: 'Video hedef kaliteye ulaşmadı.', taslakDenetim: 'Video planı kontrolden geçmedi.',
       gelistir: 'Notunla geliştir',
+      dntBaslik: 'Video planı bu biçimin kurallarına uymadı', dntGenel: 'Plan, biçimin yapı kurallarından birine uymadı.',
+      bicimDegistir: 'Biçimi değiştir', dntForm: 'Başka bir biçim seçip yeniden başlatabilirsin', dntFormIstem: 'İstemin yerinde duruyor.',
+      dnt_secenek: 'Seçenek sayısı bu biçime uymadı.', dnt_kapak_secenek: 'Açılış karesi seçeneklerin hepsini göstermedi.',
+      dnt_kapak_baslik: 'Açılış karesinde büyük bir başlık yoktu.', dnt_kapanis: 'Kapanışta takip et ya da yorum yaz çağrısı yoktu.',
+      dnt_sonraki: 'Kapanış, cevabın sonraki videoda geleceğini söylemedi.', dnt_cevap: 'Her seçeneğin kendi cevap sahnesi yoktu.',
+      dnt_test_cevap: 'Bu biçimde cevap sonraki videoya kalır ama bu videoda verildi.', dnt_test_sure: 'Video bu biçim için fazla uzun oldu.',
+      dnt_burc: 'Metinde burç işareti ya da emoji vardı; videoda bunlar çizimle gösterilir.', dnt_sohbet: 'Yazışma sahnesi yoktu.',
+      dnt_mesaj: 'Yazışmadaki mesaj sayısı bu biçime uymadı.', dnt_baglanti: 'Metinde bağlantı vardı; videoda bağlantı yer almaz.',
+      dnt_karakter: 'Metinde videoya giremeyen işaretler vardı.', dnt_uzun: 'Metinlerden biri bu biçim için fazla uzundu.',
+      dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
+      dnt_sure: 'Sahne süreleri videonun süresini tutmadı.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
@@ -173,6 +189,17 @@
       taslakTavan: 'This video reached its preparation limit.', taslakTur: 'The video was revised several times but did not reach the target quality.',
       taslakEsik: 'The video did not reach the target quality.', taslakDenetim: 'The video plan did not pass our checks.',
       gelistir: 'Improve with a note',
+      dntBaslik: 'The video plan didn’t follow this format’s rules', dntGenel: 'The plan broke one of the format’s structure rules.',
+      bicimDegistir: 'Change format', dntForm: 'Pick another format and start again', dntFormIstem: 'Your prompt is still here.',
+      dnt_secenek: 'The number of choices didn’t fit this format.', dnt_kapak_secenek: 'The opening frame didn’t show every choice.',
+      dnt_kapak_baslik: 'The opening frame had no big headline.', dnt_kapanis: 'The ending had no call to follow or comment.',
+      dnt_sonraki: 'The ending didn’t say the answer comes in the next video.', dnt_cevap: 'Not every choice had its own answer scene.',
+      dnt_test_cevap: 'This format saves the answer for the next video, but it was given here.', dnt_test_sure: 'The video was too long for this format.',
+      dnt_burc: 'The text had zodiac signs or emoji; the video draws these instead.', dnt_sohbet: 'There was no chat scene.',
+      dnt_mesaj: 'The number of chat messages didn’t fit this format.', dnt_baglanti: 'The text had a link; videos don’t include links.',
+      dnt_karakter: 'The text had characters that can’t go in a video.', dnt_uzun: 'One of the texts was too long for this format.',
+      dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
+      dnt_sure: 'The scene lengths didn’t add up to the video length.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
@@ -211,8 +238,27 @@
   const KOD = { genel: 'VP-000', ariza: 'VP-ARZ', server: 'VP-500', ag: 'VP-AG', quota: 'VP-429', bad_input: 'VP-400', login_required: 'VP-401',
     email_unverified: 'VP-403', not_found: 'VP-404', pro_mesgul: 'VP-409', kilit: 'VP-423', migration_pending: 'VP-503', llm_busy: 'VP-M01',
     llm_timeout: 'VP-M02', llm_fail: 'VP-M03', refused: 'VP-M04', imza: 'VP-IMZ', temas: 'VP-CIZ', durum: 'VP-DRM', tur_sira: 'VP-TUR',
-    suruyor: 'VP-SRY', adim_suruyor: 'VP-ADM', deneme_yok: 'VP-DNM', sahne_yok: 'VP-SHN', tavan_video: 'VP-TVV', pro_gunluk: 'VP-GUN', tavan: 'VP-TVN' };
+    suruyor: 'VP-SRY', adim_suruyor: 'VP-ADM', deneme_yok: 'VP-DNM', sahne_yok: 'VP-SHN', tavan_video: 'VP-TVV', pro_gunluk: 'VP-GUN', tavan: 'VP-TVN',
+    denetim: 'VP-DNT' };
   const kodGor = (k, http) => (Object.prototype.hasOwnProperty.call(KOD, k) ? KOD[k] : Number.isInteger(http) && http >= 400 && http <= 599 ? 'VP-' + http : KOD.genel);
+  /* vpux23 (Y4): denetim ihlal kodu (sunucu proDenetle, aivideo-pro-sema.js) → insan dili METIN anahtarı. Aynı cümleye düşen kodlar bir
+     kez yazılır, en çok 2 cümle; tabloda olmayan kod (ya da hiç kod yoksa) genel cümle. Ham kod hiç görünmez. */
+  const DENETIM_KOD = { secenek_sayisi: 'dnt_secenek', kapak_tum_secenek: 'dnt_kapak_secenek', kapak_baslik: 'dnt_kapak_baslik',
+    kapanis_cta: 'dnt_kapanis', sonraki_video_cta: 'dnt_sonraki', cevap_yok: 'dnt_cevap', test_cevap_var: 'dnt_test_cevap',
+    test_sure: 'dnt_test_sure', burc_isaret: 'dnt_burc', sohbet_sahnesi_yok: 'dnt_sohbet', mesaj_sayisi: 'dnt_mesaj',
+    baglanti: 'dnt_baglanti', etiket: 'dnt_karakter', kod: 'dnt_karakter', kontrol: 'dnt_karakter', uzun: 'dnt_uzun',
+    secilen_degil: 'dnt_secilen', sahne_sayisi: 'dnt_sahne', toplam: 'dnt_sure' };
+  const DENETIM_GOSTER = 2;
+  function denetimMetinleri(kodlar, M) {
+    const o = [];
+    (Array.isArray(kodlar) ? kodlar : []).forEach(k => {
+      const a = typeof k === 'string' && Object.prototype.hasOwnProperty.call(DENETIM_KOD, k) ? DENETIM_KOD[k] : 'dntGenel';
+      const x = M[a] || M.dntGenel;
+      if (o.indexOf(x) < 0 && o.length < DENETIM_GOSTER) o.push(x);
+    });
+    return o.length ? o : [M.dntGenel];
+  }
+  const denetimMi = r => !!r && r.durum === 'taslak' && r.taslak_neden === 'denetim';
   const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
   const ONIZ = { w: 360, h: 640 };
   /* vpux21 (GX1.5): dışa aktarım ölçüsü AI Video'nun kuralıyla (SmcAvDisa.varsayilanKalite: iOS'ta her zaman 720p); Pro ayrıca düşük
@@ -344,7 +390,8 @@
     /* ---- giriş formu ----
        AX1 C03-8: bildiri = { tur: 'uyari'|'bilgi', baslik, metin, kilit } → birincil düğmenin üstünde durum() kutusu (eski .not yok);
        kilit (son hata pro_gunluk): başlat aria-disabled + gerekçe aria-describedby (AI Video hakNot kalıbı); tavan sonrası etkin. */
-    function form(bildiri) {
+    /* vpux23: ops = { bicim, odakBicim }: "Biçimi değiştir" dönüşünde son biçim seçili gelir ve odak seçili biçim radyosuna verilir */
+    function form(bildiri, ops) {
       temizle();
       sonR = null;
       const ac = el('p', 'av-yazi avp-aciklama', M.aciklama);
@@ -397,7 +444,7 @@
       alan.appendChild(lb); alan.appendChild(ta); alan.appendChild(ah); alan.appendChild(ia); fm.appendChild(alan);   // girdi → hata → örnek + sayaç
 
       const bicimler = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
-      const varsay = bicimler.indexOf('ikili_sec') >= 0 ? 'ikili_sec' : bicimler[0];
+      const varsay = ops && bicimler.indexOf(ops.bicim) >= 0 ? ops.bicim : bicimler.indexOf('ikili_sec') >= 0 ? 'ikili_sec' : bicimler[0];
       const bs = el('fieldset', 'cipler avp-bicim'), bsira = el('div', 'cip-sira'), by = el('p', 'ck-yardim avp-bicim-yardim');
       bs.appendChild(el('legend', null, M.bicim)); bs.appendChild(bsira); bs.appendChild(by);
       by.id = kimlik('by');
@@ -442,6 +489,7 @@
         fm.appendChild(bk);
         duyur(bildiri.baslik + (bildiri.metin ? '. ' + bildiri.metin : ''));
       }
+      if (ops && ops.odakBicim && bicimler.length > 1) G.odak = radyolar.filter(r => r.checked)[0] || G.odak;
       const mal = Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok;
       const ml = el('p', 'avp-maliyet avp-form-maliyet', B.sinirsiz === true ? mal + ' ' + M.notSinirsiz : Number(B.gunluk) > 0 ? mal + ' ' + f(M.notGunluk, { n: B.gunluk }) : mal);  // 23.12 yönetici: gunluk null + sinirsiz
       ml.id = kimlik('fm'); fm.appendChild(ml);
@@ -501,6 +549,11 @@
       if (G) G.odak = hb;
       ic.appendChild(hb);
       if (metin.metin) ic.appendChild(el('p', on + '__metin', metin.metin));
+      if (Array.isArray(metin.liste) && metin.liste.length) {   // vpux23: ihlal cümleleri (en çok 2) madde listesi
+        const ul = el('ul', on + '__metin avp-dnt-liste');
+        metin.liste.forEach(x => ul.appendChild(el('li', null, x)));
+        ic.appendChild(ul);
+      }
       if (metin.ek) ic.appendChild(el('p', on + '__metin avp-durum-ek', metin.ek));
       k.appendChild(ic);
       const ey = el('div', on + '__eylem');
@@ -513,7 +566,7 @@
       });
       if (ey.firstChild) k.appendChild(ey);
       if (notP) k.appendChild(notP);
-      if (kod && !uyari) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kodGor(kod, metin.http) })));
+      if (kod && (!uyari || metin.kodGor)) k.appendChild(el('p', 'ck-durum__kod', f(M.kod, { k: kodGor(kod, metin.http) })));   // vpux23: uyarıda yalnız istenirse (VP-DNT)
       return k;
     }
 
@@ -636,8 +689,9 @@
         turYaz(v);
       } else if (tip === 'son') {
         son(v);
-        /* AX7 C05-3: iş bitti; sekme başlığını yöneten kapı (aivideo-vp-kapi.js) sekme arka plandaysa başa "Hazır · " koyar */
-        try { if (typeof w.CustomEvent === 'function' && typeof d.dispatchEvent === 'function') d.dispatchEvent(new w.CustomEvent('avp-hazir')); } catch (e) { /* eski tarayıcı */ }
+        /* AX7 C05-3: iş bitti; sekme başlığını yöneten kapı (aivideo-vp-kapi.js) sekme arka plandaysa başa "Hazır · " koyar.
+           vpux23: denetim taslağında hazır video yok, "Hazır" denmez (hata ekranı gibi olay gitmez) */
+        if (!denetimMi(v)) try { if (typeof w.CustomEvent === 'function' && typeof d.dispatchEvent === 'function') d.dispatchEvent(new w.CustomEvent('avp-hazir')); } catch (e) { /* eski tarayıcı */ }
       } else if (tip === 'hata') {
         hata(v);
       }
@@ -708,7 +762,44 @@
       if (r.durum === 'taslak') return M[NEDEN[r.taslak_neden]] || '';   // eski sunucu: neden yok (kutu cümlesi yeter)
       return typeof r.puan === 'number' && typeof r.esik === 'number' && r.puan >= r.esik ? M.hazirNeden : '';
     }
+    /* vpux23 (Y4/B2.1): denetimden geçmemiş plan hiçbir zaman önizlenmez, indirilmez, paylaşılmaz. Video kartı yerine uyarı tonunda
+       durum kutusu: başlık + ilk 2 ihlal (insan dili) + hak bitti satırı (yalnız hak yoksa) + eylemler + "Kod: VP-DNT". Odak kutu başlığında
+       (bekleme ekranı kalktı; son()/hata() ile aynı), gövde canlı bölgeden bir kez duyurulur. */
+    function denetimTaslak(r) {
+      temizle();
+      sonR = null;   // revize/tekrar hatasında "Sonuca dön" bu ekrana dönmez (tekrar hakkı harcanmış olabilir)
+      bas.textContent = M.baslik;
+      const hak = Number(r.deneme_hak) === 1 && typeof r.is_id === 'string';
+      const bicim = r.proje && typeof r.proje.bicim === 'string' ? r.proje.bicim : null;
+      const degistir = () => {
+        surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
+        form({ tur: 'bilgi', baslik: M.dntForm, metin: sonIstem ? M.dntFormIstem : '' }, { bicim, odakBicim: true }); odakla();
+      };
+      const ey = [];
+      if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(() => surucu.tekrar(r.is_id)), birincil: true });
+      ey.push({ x: M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana', fn: degistir, birincil: !hak });
+      const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? '' : M.hakYok;
+      const k = durum('uyari', { baslik: M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey);
+      k.className += ' avp-dnt';
+      govde.appendChild(k);
+      odakla();
+      duyur(liste.join(' ') + (ek ? ' ' + ek : ''));
+    }
+    /* vpux23 (B2.2): tur/eşik/tavan taslağında ücretsiz deneme. Yeni iş başlar, bu taslak ekrandan gider: indirilmemişse "Yeni Pro
+       video" ile aynı soru (kit diyaloğu; yoksa tarayıcı onayı), indirildiyse sormadan */
+    function taslakTekrar(r, b) {
+      const yap = () => calis(() => surucu.tekrar(r.is_id));
+      if (indirilen.has(r)) { yap(); return; }
+      const ck = w.ck, O = w.ckOdak;
+      if (!O || typeof O.onayDialog !== 'function' || !ck || typeof ck.onayla !== 'function') {
+        if (typeof w.confirm !== 'function' || w.confirm(M.yeniSoru + '\n\n' + M.yeniMetin)) yap();
+        return;
+      }
+      O.onayDialog({ baslik: M.yeniSoru, metin: M.yeniMetin, tamam: M.tekrar, iptal: M.yeniVazgec, tehlike: true, donus: [b, '#avp-panel .avp-aciklama', bas].filter(Boolean) })
+        .then(ok => { if (ok) yap(); }, () => {});
+    }
     function son(r) {
+      if (denetimMi(r)) { denetimTaslak(r); return; }
       temizle();
       sonR = r;
       const taslak = r.durum === 'taslak', L = r.sahneler || [], toplam = zamanla(L).toplam;
@@ -724,6 +815,7 @@
       let gb = null;
       if (taslak) {
         const ey = r.is_id ? [{ x: M.gelistir, sinif: 'btn-cizgi', fn: () => { if (gb) gb.ac(true); } }] : [];
+        if (r.is_id && Number(r.deneme_hak) === 1) ey.push({ x: M.tekrar, sinif: 'btn-cizgi avp-taslak-tekrar', fn: e => taslakTekrar(r, e && (e.currentTarget || e.target)) });   // B2.2
         const tk = durum('uyari', { baslik: M.taslakKutu }, null, ey);
         tk.className += ' avp-taslak'; kutu.appendChild(tk);
       }
@@ -1218,5 +1310,6 @@
     w.SmcAvProArayuz = { surucu };
   }
 
-  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, kur });
+  return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, DENETIM_KOD,
+    denetimMetinleri, denetimMi, kur });
 });
