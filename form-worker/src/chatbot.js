@@ -352,6 +352,8 @@ export async function chatbotRoute(req, env, ctx, io = {}) {
 }
 
 // ---------- §3.1 saklama temizliği (saatlik cron) ----------
+// Mesaj + konuşma saklama süresi (gün): TEMIZLIK'teki '-90 days' ile aynı; istatistik önceki dönemi (C8) buna göre kısılır.
+const BOT_SAKLAMA_GUN = 90;
 const TEMIZLIK = [
   "DELETE FROM bot_messages WHERE id IN (SELECT id FROM bot_messages WHERE created_at < datetime('now', '-90 days') ORDER BY id LIMIT 2000)",
   "DELETE FROM bot_conversations WHERE id IN (SELECT id FROM bot_conversations WHERE updated_at < datetime('now', '-90 days') LIMIT 500)",
@@ -1160,7 +1162,14 @@ async function botIstatistik(env, origin, h, id, url, now) {
   if (![7, 30, 90].includes(gun) || (gs && !/^\d+$/.test(gs))) return gecersiz(origin, "gun");
   const row = await botSahip(env, h, id);
   if (!row) return bulunamadi(origin);
-  const { gunler, alt, oncekiAlt } = istatGunler(now, gun);
+  const { gunler, alt, oncekiAlt: oAlt } = istatGunler(now, gun);
+  // C8 inceleme: önceki dönem eksiksiz değilse onceki hiç gönderilmez (istemci bugünkü görünüme düşer), sahte artış çizilmez:
+  //  (1) saklama — mesajlar ve konuşmalar BOT_SAKLAMA_GUN (90) günde silinir, lead'ler 365 günde; oncekiAlt bu sınırdan eskiyse
+  //      (pratikte gun=90: önceki dönem 90–180 gün önce) mesaj sayıları ~0, lead gerçek olur → "Konuşma +%9.833" gibi yanlış kıyas;
+  //  (2) bot önceki dönemin ortasında kurulmuşsa (chatbots.created_at > oncekiAlt) önceki dönem kısa kalır, kıyas şişer.
+  // Kıyas yoksa ?3 = alt: önceki aralık boş, sorgular C8 öncesiyle aynı satırları tarar (90 günde ek D1 okuması yok).
+  const oncekiVar = Date.parse(oAlt.replace(" ", "T") + "Z") >= now - BOT_SAKLAMA_GUN * 864e5 && !(row.created_at && String(row.created_at) > oAlt);
+  const oncekiAlt = oncekiVar ? oAlt : alt;
   // C8: aynı sorgu iki aralığı birden sayar (ek sorgu yok). o=1 → önceki dönem [?3, ?2): günlere bölünmez (g NULL), tek öbek;
   // o=0 → şimdiki dönem, eskisi gibi gün gün. Aralık bot_msg_istat (bot_id, created_at) indeksinde tek tarama.
   const [say, niy, esl] = await env.DB.batch([
@@ -1201,8 +1210,9 @@ async function botIstatistik(env, origin, h, id, url, now) {
   const kota = await botKota(env, h.user, h.limits, now);
   const puan = await botPuanIstat(env, id, alt, oncekiAlt);
   // C8: isteğe bağlı onceki — şimdiki alanlarla aynı anahtarlar (toplam, puan); mevcut alanlar birebir aynı kalır
-  return botOk(origin, { gun, gunluk: [...gunluk.values()], toplam, niyetler, eslesmeyen, kota, puan: puan && puan.simdi,
-    onceki: { toplam: oTop, puan: puan && puan.onceki } });
+  const govde = { gun, gunluk: [...gunluk.values()], toplam, niyetler, eslesmeyen, kota, puan: puan && puan.simdi };
+  if (oncekiVar) govde.onceki = { toplam: oTop, puan: puan && puan.onceki };
+  return botOk(origin, govde);
 }
 
 // 0035: dönemde (puan_at ≥ alt) puanlanan konuşmalar → { ortalama (1 ondalık; yoksa null), puanlanan, dagilim {"1".."5"} }.

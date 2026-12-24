@@ -3767,19 +3767,23 @@ window.smcBotBasla=function(api){
   /* C18 C4-1 → C8: önceki dönem kıyası tek noktadan. Sunucu (C8) isteğe bağlı j.onceki.toplam verir: aynı uzunlukta, hemen önceki
      aralık. Alan yoksa (eski worker) ck-kpi__degisim çizilmez, görünüm bugünküyle aynı. Önceki dönemde hiç veri yoksa (yeni bot) kıyas
      yok: "+96" gibi anlamsız artış gösterilmez; oranda önceki dönemde bot cevabı yoksa oran kıyaslanmaz. Ziyaretçi puanı az örnekle
-     oynak olduğu için kıyaslanmaz. Yön yalnız renkle verilmez: ok + işaret + metin; oranda fark yüzde puanı */
+     oynak olduğu için kıyaslanmaz. Yön yalnız renkle verilmez: ok + işaret + metin; oranda fark yüzde puanı.
+     İnceleme: oranda iki dönemin ikisinde de bot cevabı olmalı (bu dönem hepsi devirse "%0 ↓" anlamsız); küçük tabanda (önceki < 10)
+     ya da 10 katı aşan değişimde yüzde gürültü olur ("+%9.500") → sayı farkı. Metnin başındaki boşluk kopyada/okuyucuda kelimeleri ayırır */
+  var KIYAS_TABAN=10;
+  function cevapSay(x){return (Number(x.hazir)||0)+(Number(x.ai)||0)+(Number(x.geri)||0)+(Number(x.kota)||0)}
   function kpiDegisim(j,k){
     var o=j&&j.onceki&&j.onceki.toplam,t=(j&&j.toplam)||{};
     if(!o||k==='puan'||o[k]==null||t[k]==null)return null;
     if(!(Number(o.konusma)||Number(o.gelen)||Number(o.lead)))return null;
     var oran=k==='eslesme_orani';
-    if(oran&&!((Number(o.hazir)||0)+(Number(o.ai)||0)+(Number(o.geri)||0)+(Number(o.kota)||0)))return null;
+    if(oran&&!(cevapSay(o)&&cevapSay(t)))return null;
     var a=Number(t[k])||0,b=Number(o[k])||0,fark=a-b,g={n:sayi(j.gun)},deger;
     if(!fark)return h('dd',{class:'ck-kpi__degisim',text:f(T('Önceki {n} günle aynı','Same as the previous {n} days'),g)});
     if(oran){var p=Math.round(Math.abs(fark)*1000)/10;deger=f(T('{n} yüzde puan','{n} pts'),{n:p.toLocaleString(LOC)})}
-    else if(b>0)deger=yuzde(Math.abs(fark)/b);else deger=sayi(Math.abs(fark));
+    else if(b>=KIYAS_TABAN&&Math.abs(fark)/b<=10)deger=yuzde(Math.abs(fark)/b);else deger=sayi(Math.abs(fark));
     return h('dd',{class:'ck-kpi__degisim'},h('span',{class:'ck-kpi__yon ck-kpi__yon--'+(fark>0?'artis':'azalis'),text:(fark>0?'↑ +':'↓ −')+deger}),
-      f(T('önceki {n} güne göre','vs previous {n} days'),g))}
+      ' '+f(T('önceki {n} güne göre','vs previous {n} days'),g))}
   /* ortalama ziyaretçi puanı: worker botIstatistik üst düzeyde puan:{ortalama,puanlanan,dagilim} verir (göç öncesi null); puan yoksa kart çıkmaz */
   function puanOrt(j){var p=j.puan||{},o=p.ortalama,n=Number(p.puanlanan)||0,x=Number(o);
     if(o==null||!(x>0)||!n)return null;x=Math.round(x*10)/10;
@@ -4028,7 +4032,8 @@ window.smcBotBasla=function(api){
     /* C8: sunucunun önceki dönem nesnesi (aynı anahtarlar) — örnekte biraz daha az konuşma, aynı lead, daha düşük eşleşme */
     var onceki={toplam:{konusma:Math.round(top('gelen')/3*0.8),gelen:Math.round(top('gelen')*0.8),hazir:Math.round(h_*0.7),ai:a,geri:r*2,kota:0,devir:1,lead:top('lead'),
       eslesme_orani:Math.round((Math.round(h_*0.7)+a)/(Math.round(h_*0.7)+a+r*2)*1000)/1000},puan:{ortalama:4,puanlanan:3,dagilim:{1:0,2:0,3:1,4:1,5:1}}};
-    return {ok:true,gun:gun,gunluk:g,onceki:onceki,toplam:{konusma:Math.round(top('gelen')/3),gelen:top('gelen'),hazir:h_,ai:a,geri:r,kota:0,devir:Math.max(1,Math.round(gun/10)),lead:top('lead'),
+    /* sunucu gibi: 90 günde önceki dönem saklama süresinin (90 gün) dışında kalır, onceki gelmez */
+    return {ok:true,gun:gun,gunluk:g,onceki:gun<90?onceki:undefined,toplam:{konusma:Math.round(top('gelen')/3),gelen:top('gelen'),hazir:h_,ai:a,geri:r,kota:0,devir:Math.max(1,Math.round(gun/10)),lead:top('lead'),
       eslesme_orani:Math.round((h_+a)/(h_+a+r)*1000)/1000},puan:{ortalama:4.5,puanlanan:2,dagilim:{1:0,2:0,3:0,4:1,5:1}},
       niyetler:[{k:'kargo',ad:T('Kargo','Shipping'),n:Math.round(h_*0.45)},{k:'fiyat',ad:T('Fiyatlar','Pricing'),n:Math.round(h_*0.3)},{k:'iade',ad:T('İade ve değişim','Returns'),n:Math.round(h_*0.15)},{k:'iletisim',ad:T('İletişim','Contact'),n:Math.round(h_*0.1)}],
       eslesmeyen:[{metin:T('toptan alımda indirim var mı','do you offer bulk discounts'),created_at:new Date(t0-20*60000).toISOString().slice(0,19).replace('T',' ')},

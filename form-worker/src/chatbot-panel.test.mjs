@@ -335,6 +335,10 @@ const zMesaj = (db, kid, botId, rol, kaynak, at, niyet = null) =>
   db.prepare("INSERT INTO bot_messages (konusma_id, bot_id, rol, metin, kaynak, niyet, created_at) VALUES (?, ?, ?, 'm', ?, ?, ?)").run(kid, botId, rol, kaynak, niyet, at);
 const zLead = (db, botId, kid, at) => db.prepare("UPDATE bot_leads SET created_at = ? WHERE id = ?").run(at, leadEkle(db, botId, kid));
 const zPuan = (db, kid, p, at) => db.prepare("UPDATE bot_conversations SET puan = ?, puan_at = ? WHERE id = ?").run(p, at, kid);
+// İnceleme 2: onceki yalnız bot önceki dönemin başında varsa gelir; testlerde bot C8_NOW'dan çok önce kurulmuş sayılır
+const KURULUS = "2026-01-01 00:00:00";
+const botTarih = (db, id, at = KURULUS) => db.prepare("UPDATE chatbots SET created_at = ? WHERE id = ?").run(at, id);
+async function c8Bot(s) { const b = await botKur(s); botTarih(s.db, b.id); return b; }
 const SIFIR = { konusma: 0, gelen: 0, hazir: 0, ai: 0, geri: 0, kota: 0, devir: 0, lead: 0, eslesme_orani: 0 };
 const PUAN_BOS = { ortalama: null, puanlanan: 0, dagilim: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
 
@@ -355,10 +359,10 @@ test("C8 istatGunler: 7/30/90 — önceki dönem [oncekiAlt, alt), bitişi şimd
   assert.deepEqual([g7.alt, g7.oncekiAlt], ["2026-11-21 21:00:00", "2026-11-15 21:00:00"]);
 });
 
-test("C8 istatistik: 7/30/90 sınırları — alt anı şimdiki, alt − 1 sn ve oncekiAlt önceki, oncekiAlt − 1 sn hiçbirinde; çakışma yok", async () => {
+test("C8 istatistik: 7/30/90 sınırları — alt anı şimdiki, alt − 1 sn ve oncekiAlt önceki, oncekiAlt − 1 sn hiçbirinde; çakışma yok (90'da onceki yok)", async () => {
   for (const gun of [7, 30, 90]) {
     const s = setup();
-    const b = await botKur(s);
+    const b = await c8Bot(s);
     const { alt, oncekiAlt } = istatGunler(C8_NOW, gun);
     const kDis = zKonusma(s.db, b.id, sn(oncekiAlt, -1)); // dönem dışı konuşma (mesajların sahibi)
     zKonusma(s.db, b.id, sn(alt, -1)); // önceki
@@ -378,7 +382,8 @@ test("C8 istatistik: 7/30/90 sınırları — alt anı şimdiki, alt − 1 sn ve
     const r = await istAl(s, b.id, gun);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.deepEqual(r.body.toplam, { ...SIFIR, konusma: 1, gelen: 1, hazir: 1, lead: 1, eslesme_orani: 1 }, "şimdiki " + gun);
-    assert.deepEqual(r.body.onceki.toplam, { ...SIFIR, konusma: 1, gelen: 2, hazir: 1, geri: 1, devir: 1, lead: 1, eslesme_orani: 0.5 }, "önceki " + gun);
+    if (gun === 90) assert.ok(!("onceki" in r.body), "90: önceki dönem saklama süresinin dışında");
+    else assert.deepEqual(r.body.onceki.toplam, { ...SIFIR, konusma: 1, gelen: 2, hazir: 1, geri: 1, devir: 1, lead: 1, eslesme_orani: 0.5 }, "önceki " + gun);
     // günlük dizi yalnız şimdiki dönem: alt anındaki mesaj ilk güne düşer, önceki dönem hiçbir güne karışmaz
     assert.equal(r.body.gunluk.length, gun);
     assert.equal(r.body.gunluk[0].gelen, 1);
@@ -428,7 +433,7 @@ function eskiIstat(db, id, gunler, alt, adlar) {
 
 test("C8 istatistik: mevcut alanlar (gunluk, toplam, niyetler, eslesmeyen, puan) C8 öncesi hesapla birebir aynı; yalnız onceki eklenir", async () => {
   const s = setup();
-  const b = await botKur(s);
+  const b = await c8Bot(s);
   // 200 gün boyunca sözde rastgele (sabit tohumlu) veri: her kaynak, sistem/insan rolleri, lead, puan
   let tohum = 7;
   const rnd = n => { tohum = (tohum * 1103515245 + 12345) % 2147483648; return tohum % n; };
@@ -444,13 +449,14 @@ test("C8 istatistik: mevcut alanlar (gunluk, toplam, niyetler, eslesmeyen, puan)
     const { gunler, alt } = istatGunler(C8_NOW, gun);
     const r = await istAl(s, b.id, gun);
     assert.equal(r.status, 200);
-    assert.deepEqual(Object.keys(r.body).sort(), ["eslesmeyen", "gun", "gunluk", "kota", "niyetler", "ok", "onceki", "puan", "toplam"]);
+    assert.deepEqual(Object.keys(r.body).sort(), ["eslesmeyen", "gun", "gunluk", "kota", "niyetler", "ok", ...(gun === 90 ? [] : ["onceki"]), "puan", "toplam"]);
     const eski = eskiIstat(s.db, b.id, gunler, alt, { kargo: "Kargo" });
     assert.deepEqual(r.body.gunluk, eski.gunluk, "gunluk " + gun);
     assert.deepEqual(r.body.toplam, eski.toplam, "toplam " + gun);
     assert.deepEqual(r.body.niyetler, eski.niyetler, "niyetler " + gun);
     assert.deepEqual(r.body.eslesmeyen, eski.eslesmeyen, "eslesmeyen " + gun);
     assert.deepEqual(r.body.puan, eski.puan, "puan " + gun);
+    if (gun === 90) continue; // saklama: 90'da onceki yok (ayrı test)
     assert.ok(r.body.toplam.gelen > 0 && r.body.onceki.toplam.gelen > 0, "iki dönemde de veri var " + gun);
     // onceki: aynı anahtarlar; aynı hesap önceki aralıkta (başvuru: [oncekiAlt, alt) için eski hesabın farkı)
     assert.deepEqual(Object.keys(r.body.onceki).sort(), ["puan", "toplam"]);
@@ -461,7 +467,7 @@ test("C8 istatistik: mevcut alanlar (gunluk, toplam, niyetler, eslesmeyen, puan)
 
 test("C8 istatistik: önceki dönem toplamı = [oncekiAlt, alt) aralığındaki satırlar (bağımsız sayım); oran ve puan ortalaması aynı formülle", async () => {
   const s = setup();
-  const b = await botKur(s);
+  const b = await c8Bot(s);
   const { alt, oncekiAlt } = istatGunler(C8_NOW, 30);
   const k = zKonusma(s.db, b.id, sn(alt, -86400));
   for (const [r, kn] of [["kullanici", null], ["bot", "hazir"], ["bot", "hazir"], ["bot", "ai"], ["bot", "geri"], ["bot", "kota"], ["kullanici", "eslesmedi"]]) zMesaj(s.db, k, b.id, r, kn, sn(alt, -7200));
@@ -478,7 +484,7 @@ test("C8 istatistik: önceki dönem toplamı = [oncekiAlt, alt) aralığındaki 
 
 test("C8 istatistik: önceki dönem boşsa onceki sıfırlar + puan ortalaması null (alan yine döner); hiç veri yoksa iki dönem de boş", async () => {
   const s = setup();
-  const b = await botKur(s);
+  const b = await c8Bot(s);
   const bos = await istAl(s, b.id, 7);
   assert.deepEqual(bos.body.onceki, { toplam: SIFIR, puan: PUAN_BOS });
   assert.deepEqual(bos.body.toplam, SIFIR);
@@ -489,7 +495,8 @@ test("C8 istatistik: önceki dönem boşsa onceki sıfırlar + puan ortalaması 
   zPuan(s.db, k, 5, sqlT(C8_NOW - 3000e3));
   for (const gun of [7, 30, 90]) {
     const r = await istAl(s, b.id, gun);
-    assert.deepEqual(r.body.onceki, { toplam: SIFIR, puan: PUAN_BOS }, String(gun));
+    if (gun === 90) assert.ok(!("onceki" in r.body));
+    else assert.deepEqual(r.body.onceki, { toplam: SIFIR, puan: PUAN_BOS }, String(gun));
     assert.equal(r.body.toplam.konusma, 1);
     assert.equal(r.body.puan.ortalama, 5);
   }
@@ -497,8 +504,9 @@ test("C8 istatistik: önceki dönem boşsa onceki sıfırlar + puan ortalaması 
 
 test("C8 istatistik: sahiplik — başkasının botu 404 (onceki sızmaz); başka botun önceki dönem satırları sayılmaz", async () => {
   const s = setup();
-  const a = await botKur(s);
+  const a = await c8Bot(s);
   const bb = (await s.call("POST", "/gen/bot", { token: tok("B"), body: { ad: "B", sablon: "bos" } })).body.bot;
+  botTarih(s.db, bb.id);
   const { alt } = istatGunler(C8_NOW, 7);
   const kb = zKonusma(s.db, bb.id, sn(alt, -60));
   zMesaj(s.db, kb, bb.id, "kullanici", null, sn(alt, -60));
@@ -516,12 +524,12 @@ test("C8 istatistik: sahiplik — başkasının botu 404 (onceki sızmaz); başk
 
 test("C8 istatistik: ek sorgu yok (aynı 4 istatistik ifadesi), hepsi SELECT, D1'e yazma yok; sorgular aralık sınırlı", async () => {
   const s = setup();
-  const b = await botKur(s);
+  const b = await c8Bot(s);
   const sqller = [];
   const db = s.env.DB;
   const izle = { prepare: sql => { sqller.push(sql); return db.prepare(sql); }, batch: ss => db.batch(ss) };
   const once = Number(s.db.prepare("SELECT total_changes() AS n").get().n);
-  const r = await istAl(s, b.id, 90, { env: { ...s.env, DB: izle } });
+  const r = await istAl(s, b.id, 30, { env: { ...s.env, DB: izle } });
   assert.equal(r.status, 200);
   assert.equal(Number(s.db.prepare("SELECT total_changes() AS n").get().n), once, "yazma yok");
   for (const q of sqller) assert.match(q.trim(), /^SELECT\b/i, q.slice(0, 60));
@@ -532,6 +540,65 @@ test("C8 istatistik: ek sorgu yok (aynı 4 istatistik ifadesi), hepsi SELECT, D1
   assert.match(say, /bot_messages WHERE bot_id = \?1 AND created_at >= \?3/);
   assert.equal((say.match(/created_at >= \?3/g) || []).length, 3, "üç tablo da aralıkla sınırlı");
   assert.match(puan, /puan_at >= \?3/);
+});
+
+// İnceleme 1 + 2: istatistik ifadelerinin bağlanan parametreleri (?3 = önceki dönemin başı ya da kıyas yoksa alt)
+function bagIzle(s) {
+  const binds = [], db = s.env.DB;
+  const DB = { prepare: sql => { const st = db.prepare(sql); return { bind: (...a) => { binds.push({ sql, a }); return st.bind(...a); }, first: (...a) => st.first(...a), all: (...a) => st.all(...a), run: (...a) => st.run(...a) }; },
+    batch: ss => db.batch(ss) };
+  return { binds, env: { ...s.env, DB } };
+}
+const ucuncu = (binds, re) => binds.find(x => re.test(x.sql))?.a[2];
+
+test("C8 inceleme 1: 90 günde onceki yok — önceki dönem (90–180 gün önce) mesaj/konuşma saklama süresinin (90 gün) dışında; önceki aralık taranmaz", async () => {
+  const s = setup();
+  const b = await c8Bot(s);
+  const g90 = istatGunler(C8_NOW, 90), g30 = istatGunler(C8_NOW, 30);
+  // önceki 90 günlük dönemde yalnız lead kalmış (365 gün saklanır), mesajlar silinmiş: eskiden "Konuşma +%9.833" gibi sahte kıyas çıkardı
+  const k = zKonusma(s.db, b.id, sn(g90.alt, -86400));
+  zLead(s.db, b.id, k, sn(g90.alt, -86400));
+  zMesaj(s.db, k, b.id, "kullanici", null, sqlT(C8_NOW - 3600e3));
+  const iz = bagIzle(s);
+  const r = await istAl(s, b.id, 90, { env: iz.env });
+  assert.equal(r.status, 200);
+  assert.ok(!("onceki" in r.body));
+  assert.deepEqual(r.body.toplam, { ...SIFIR, gelen: 1 }, "şimdiki dönem aynen");
+  // kıyas yoksa ?3 = alt: önceki aralık boş, C8 öncesiyle aynı satırlar okunur
+  assert.equal(ucuncu(iz.binds, /'konusma'/), g90.alt);
+  assert.equal(ucuncu(iz.binds, /puan_at/), g90.alt);
+  // 30 günde önceki dönem (≈ 30–60 gün önce) saklama içinde: ?3 = oncekiAlt, onceki gelir
+  const iz30 = bagIzle(s);
+  const r30 = await istAl(s, b.id, 30, { env: iz30.env });
+  assert.ok("onceki" in r30.body);
+  assert.equal(ucuncu(iz30.binds, /'konusma'/), g30.oncekiAlt);
+  assert.equal(ucuncu(iz30.binds, /puan_at/), g30.oncekiAlt);
+  // saklama süresi sabiti temizlik sorgularıyla eş (biri değişirse kıyas sınırı da değişmeli)
+  const kaynak = readFileSync(new URL("./chatbot.js", import.meta.url), "utf8");
+  assert.match(kaynak, /const BOT_SAKLAMA_GUN = 90;/);
+  assert.match(kaynak, /bot_messages WHERE created_at < datetime\('now', '-90 days'\)/);
+  assert.match(kaynak, /bot_conversations WHERE updated_at < datetime\('now', '-90 days'\)/);
+});
+
+test("C8 inceleme 2: bot önceki dönemin ortasında kurulduysa onceki yok (kısa dönem kıyası şişirmesin); dönemin başında ya da önce kurulduysa var", async () => {
+  const s = setup();
+  const b = await c8Bot(s);
+  const g30 = istatGunler(C8_NOW, 30), g7 = istatGunler(C8_NOW, 7);
+  const k = zKonusma(s.db, b.id, sn(g30.alt, -3600));
+  zMesaj(s.db, k, b.id, "kullanici", null, sn(g30.alt, -3600));
+  // 35 gün önce kurulmuş bot: önceki 30 günün yalnız ~5 gününde vardı
+  botTarih(s.db, b.id, sn(g30.oncekiAlt, 1));
+  const r = await istAl(s, b.id, 30);
+  assert.equal(r.status, 200);
+  assert.ok(!("onceki" in r.body), "kuruluş oncekiAlt'tan 1 sn sonra → yok");
+  assert.equal(r.body.toplam.konusma, 0, "şimdiki dönem aynen");
+  // aynı bot 7 günde: önceki 7 günün tamamında vardı → kıyas var
+  assert.ok("onceki" in (await istAl(s, b.id, 7)).body);
+  assert.ok(g7.oncekiAlt > sn(g30.oncekiAlt, 1));
+  // tam oncekiAlt anında kurulmuş → önceki dönem eksiksiz, kıyas var
+  botTarih(s.db, b.id, g30.oncekiAlt);
+  const r2 = await istAl(s, b.id, 30);
+  assert.deepEqual(r2.body.onceki.toplam, { ...SIFIR, konusma: 1, gelen: 1 });
 });
 
 test("yol: bilinmeyen alt yollar → 404 not_found", async () => {
