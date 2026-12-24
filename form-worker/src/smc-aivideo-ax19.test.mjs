@@ -7,7 +7,9 @@
 // - Çıkış/oturum bitişi/hesap değişimi: smc-viralpro smc-hesap.js + ust-hesap.js YEREL_TAM'da (iki depodan da silinir).
 // - aivideo.css AX19 bölümü: iskelet kipi kit .ck-iskelet görünümü (token'lar + ck-parilti), seçili çizgi yok, hareket azaltma, forced-colors.
 // - Viral bayrağı, kilitliMi, vp-kapi geçiş kuralları değişmez: vp-kapi ipucu yalnız sessionStorage'dan okunur.
-// ?v: hak-cip.js f27→f28, ust-hesap.js f26→f27, smc-hesap.js f37→f38 (TR + EN, tüm sayfalar), aivideo.css f65→f66 (ai-video TR + EN).
+// - İnceleme: vp-kapi kokRol iskelet şeridi ([data-vp-on]) sekme saymaz + smc:viralpro olayında yenilenir (hata yanıtında sahipsiz
+//   tabpanel yok); forced-colors iskelette sekme alt çizgisi Canvas.
+// ?v: hak-cip.js f27→f29, ust-hesap.js f26→f28, smc-hesap.js f37→f39 (TR + EN, tüm sayfalar), aivideo.css f65→f67, aivideo-vp-kapi.js p33→p34 (ai-video TR + EN).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -188,21 +190,22 @@ test("AX19 aivideo.css: iskelet kipi kit .ck-iskelet görünümünde, seçili ç
   for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(oku(p), /<div class="ck-sekmeler av-serit" data-viralpro hidden>/, p);
 });
 
-test("AX19 ?v: hak-cip.js, ust-hesap.js, smc-hesap.js tüm sayfalarda; aivideo.css ai-video TR + EN; eski sürüm yok", () => {
-  const V = { "hak-cip.js": ["f28", "f27"], "ust-hesap.js": ["f27", "f26"], "smc-hesap.js": ["f38", "f37"], "aivideo.css": ["f66", "f65"] };
+test("AX19 ?v: hak-cip.js, ust-hesap.js, smc-hesap.js tüm sayfalarda; aivideo.css + aivideo-vp-kapi.js ai-video TR + EN; eski sürüm yok", () => {
+  const V = { "hak-cip.js": ["f29", "f28", "f27"], "ust-hesap.js": ["f28", "f27", "f26"], "smc-hesap.js": ["f39", "f38", "f37"], "aivideo.css": ["f67", "f66", "f65"], "aivideo-vp-kapi.js": ["p34", "p33"] };
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = {};
   for (const p of html) {
     const h = oku(p);
-    for (const [f, [yeni, eski]] of Object.entries(V)) {
+    for (const [f, [yeni, ...eskiler]] of Object.entries(V)) {
       const re = (v) => new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=${v}"`, "g");
-      assert.equal((h.match(re(eski)) || []).length, 0, `${p}: ${f}?v=${eski}`);
+      for (const eski of eskiler) assert.equal((h.match(re(eski)) || []).length, 0, `${p}: ${f}?v=${eski}`);
       assert.equal((h.match(new RegExp(`/assets/${f.replace(/\./g, "\\.")}\\?v=`, "g")) || []).length, (h.match(re(yeni)) || []).length, `${p}: ${f} tek sürüm`);
       say[f] = (say[f] || 0) + (h.match(re(yeni)) || []).length;
     }
   }
   assert.ok(say["hak-cip.js"] >= 40 && say["ust-hesap.js"] >= 40 && say["smc-hesap.js"] >= 30, JSON.stringify(say));
   assert.equal(say["aivideo.css"], 2, "aivideo.css yalnız ai-video TR + EN");
+  assert.equal(say["aivideo-vp-kapi.js"], 2, "aivideo-vp-kapi.js yalnız ai-video TR + EN");
 });

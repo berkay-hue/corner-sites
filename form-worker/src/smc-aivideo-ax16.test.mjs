@@ -212,7 +212,7 @@ test('A 11.4: alttaki Geri kalktı; kartın üstünde "‹ Yeni video" (btn-meti
 });
 
 test('?v: aivideo.js f84, aivideo-arayuz.js f30, aivideo-taslak-liste.js f4, aivideo-taslak-yaz.js f5, aivideo-editore.js f5, aivideo.css f65 (TR + EN); eski (main ve ara sürüm) yok', () => {
-  const Y = [['aivideo.js', 'f84', 'f81', 'f82', 'f83'], ['aivideo-arayuz.js', 'f30', 'f28', 'f29'], ['aivideo-taslak-liste.js', 'f4', 'f2', 'f3'], ['aivideo-taslak-yaz.js', 'f5', 'f3', 'f4'], ['aivideo-editore.js', 'f5', 'f3', 'f4'], ['aivideo.css', 'f66', 'f62', 'f63', 'f64', 'f65']];
+  const Y = [['aivideo.js', 'f84', 'f81', 'f82', 'f83'], ['aivideo-arayuz.js', 'f30', 'f28', 'f29'], ['aivideo-taslak-liste.js', 'f4', 'f2', 'f3'], ['aivideo-taslak-yaz.js', 'f5', 'f3', 'f4'], ['aivideo-editore.js', 'f5', 'f3', 'f4'], ['aivideo.css', 'f67', 'f62', 'f63', 'f64', 'f65', 'f66']];
   for (const [ad, H] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
     for (const [f, yeni, ...eski] of Y) {
       assert.equal(H.split('/assets/' + f + '?v=' + yeni + '"').length - 1, 1, ad + ' ' + f + ' ' + yeni);
