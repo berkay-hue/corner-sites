@@ -103,7 +103,7 @@
       y_burc_izgara: '12 karakter tek ızgarada; sonra her biri kısa bir tepki verir.',
       y_ilk_ne_gordun: 'Tek algı resmi; cevap ilk görülen şeye göre açılır.',
       y_test: 'İzleyici seçimini yoruma yazar; cevap sonraki videoda gelir.',
-      bicimOto: 'Otomatik (önerilen)', bicimOtoKisa: 'Otomatik', y_oto: 'Konuna en uygun biçimi biz seçeriz; hangisini seçtiğimizi sonuç ekranında görürsün.',
+      bicimOto: 'Otomatik (önerilen)', bicimOtoKisa: 'Otomatik', y_oto: 'Konuna en uygun biçimi biz seçeriz; hangisini seçtiğimizi sonuçta Ayrıntılar’da görürsün.',
       grupHazir: 'Hazır biçimler', grupBeta: 'Deneme aşamasında', sureAralik: '{a}–{b} sn',
       sureEnCok: 'Bu biçim en çok {n} sn.', sureEnAz: 'Bu biçim en az {n} sn.', sureArasi: 'Bu biçim {a} ile {b} sn arası.', sureCekildi: 'Süre {n} sn’ye ayarlandı.',
       sayacSinir: 'Sınıra {n} karakter kaldı.', sayacTam: 'Sınıra ulaştın.',
@@ -129,7 +129,7 @@
       taslakEsik: 'Video hedef kaliteye ulaşmadı.', taslakDenetim: 'Video planı kontrolden geçmedi.',
       gelistir: 'Notunla geliştir',
       dntBaslik: 'Video planı bu biçimin kurallarına uymadı', dntGenel: 'Plan, biçimin yapı kurallarından birine uymadı.',
-      bicimDegistir: 'Biçimi değiştir', dntForm: 'Başka bir biçim seçip yeniden başlatabilirsin', dntFormIstem: 'İstemin yerinde duruyor.',
+      bicimDegistir: 'Biçimi değiştir', dntForm: 'Otomatik’le yeniden dene ya da listeden bir biçim seç', dntFormIstem: 'İstemin yerinde duruyor.',
       dnt_secenek: 'Seçenek sayısı bu biçime uymadı.', dnt_kapak_secenek: 'Açılış karesi seçeneklerin hepsini göstermedi.',
       dnt_kapak_baslik: 'Açılış karesinde büyük bir başlık yoktu.', dnt_kapanis: 'Kapanışta takip et ya da yorum yaz çağrısı yoktu.',
       dnt_sonraki: 'Kapanış, cevabın sonraki videoda geleceğini söylemedi.', dnt_cevap: 'Her seçeneğin kendi cevap sahnesi yoktu.',
@@ -138,7 +138,7 @@
       dnt_mesaj: 'Yazışmadaki mesaj sayısı bu biçime uymadı.', dnt_baglanti: 'Metinde bağlantı vardı; videoda bağlantı yer almaz.',
       dnt_karakter: 'Metinde videoya giremeyen işaretler vardı.', dnt_uzun: 'Metinlerden biri bu biçim için fazla uzundu.',
       dnt_secilen: 'Plan seçtiğin biçimde ya da dilde hazırlanmadı.', dnt_sahne: 'Sahne sayısı sınırların dışında kaldı.',
-      dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Plan, otomatik seçimin kullanamadığı bir biçimle hazırlandı.',
+      dnt_sure: 'Sahne süreleri videonun süresini tutmadı.', dnt_bicim_izinsiz: 'Otomatik seçim, henüz kullanamadığı bir biçimi seçti.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
       aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Basit düzenle çizilen sahneler', aIstem: 'İstem',
@@ -184,7 +184,7 @@
       y_burc_izgara: '12 characters in one grid, then a reaction from each.',
       y_ilk_ne_gordun: 'One illusion image; the answer depends on what viewers see first.',
       y_test: 'Viewers comment their pick; the answer is in the next video.',
-      bicimOto: 'Automatic (recommended)', bicimOtoKisa: 'Automatic', y_oto: 'We pick the format that best fits your topic; you’ll see which one on the result screen.',
+      bicimOto: 'Automatic (recommended)', bicimOtoKisa: 'Automatic', y_oto: 'We pick the format that best fits your topic; you’ll see which one under Details on the result.',
       grupHazir: 'Ready formats', grupBeta: 'In beta', sureAralik: '{a}–{b} s',
       sureEnCok: 'This format allows up to {n} s.', sureEnAz: 'This format needs at least {n} s.', sureArasi: 'This format allows {a} to {b} s.', sureCekildi: 'Length set to {n} s.',
       sayacSinir: '{n} characters left.', sayacTam: 'You’ve reached the limit.',
@@ -210,7 +210,7 @@
       taslakEsik: 'The video did not reach the target quality.', taslakDenetim: 'The video plan did not pass our checks.',
       gelistir: 'Improve with a note',
       dntBaslik: 'The video plan didn’t follow this format’s rules', dntGenel: 'The plan broke one of the format’s structure rules.',
-      bicimDegistir: 'Change format', dntForm: 'Pick another format and start again', dntFormIstem: 'Your prompt is still here.',
+      bicimDegistir: 'Change format', dntForm: 'Try Automatic again or pick a format from the list', dntFormIstem: 'Your prompt is still here.',
       dnt_secenek: 'The number of choices didn’t fit this format.', dnt_kapak_secenek: 'The opening frame didn’t show every choice.',
       dnt_kapak_baslik: 'The opening frame had no big headline.', dnt_kapanis: 'The ending had no call to follow or comment.',
       dnt_sonraki: 'The ending didn’t say the answer comes in the next video.', dnt_cevap: 'Not every choice had its own answer scene.',
@@ -219,7 +219,7 @@
       dnt_mesaj: 'The number of chat messages didn’t fit this format.', dnt_baglanti: 'The text had a link; videos don’t include links.',
       dnt_karakter: 'The text had characters that can’t go in a video.', dnt_uzun: 'One of the texts was too long for this format.',
       dnt_secilen: 'The plan wasn’t in the format or language you picked.', dnt_sahne: 'The number of scenes was outside the limits.',
-      dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'The plan used a format that Automatic can’t pick.',
+      dnt_sure: 'The scene lengths didn’t add up to the video length.', dnt_bicim_izinsiz: 'Automatic picked a format it can’t use yet.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
       aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes drawn with the simple layout', aIstem: 'Prompt',
@@ -578,8 +578,9 @@
       sureler.forEach(n => {
         const c = el('div', 'cip'), i = el('input'), l = el('label', null, f(M.ozetSure, { n }));
         i.type = 'radio'; i.name = sad; i.value = String(n); i.id = kimlik('s'); l.htmlFor = i.id; i.checked = n === sSec;
-        /* aria-disabled seçenek seçilmez: tık (oklarla gezinme de tık olayı üretir) iptal edilir, önceki seçim kalır, gerekçe duyurulur */
-        i.addEventListener('click', e => { if (i.getAttribute('aria-disabled') === 'true') { if (e && typeof e.preventDefault === 'function') e.preventDefault(); duyur(sn_.textContent); } });
+        /* aria-disabled seçenek seçilmez. Tarayıcıda kit (bilesenler.js) tıkı (oklarla gezinme de tık üretir) yakalama aşamasında zaten durdurur;
+           bu dinleyici yalnız kit yüklenmezse yedek: tık iptal, önceki seçim kalır. Gerekçe duyurulmaz, aria-describedby ile okunur (inceleme 2, vpux26). */
+        i.addEventListener('click', e => { if (i.getAttribute('aria-disabled') === 'true' && e && typeof e.preventDefault === 'function') e.preventDefault(); });
         i.addEventListener('change', () => { if (i.checked && i.getAttribute('aria-disabled') !== 'true') { sSec = n; soz.textContent = f(M.ozetSure, { n }); } });
         c.appendChild(i); c.appendChild(l); ssira.appendChild(c); sRadyo.push(i);
       });

@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p43" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p44" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p28"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p29"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p4", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p16", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p33", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p34", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2370,8 +2370,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p28', VA = 'p33'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p43" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p29', VA = 'p34'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p44" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -2493,6 +2493,7 @@ test("vpux23 → vpux26 N3.2: 'Biçimi değiştir' forma döner — istem korunu
     assert.ok(b && !cocukSinif(b, "ck-uyari--uyari"), "nötr bilgi kutusu " + lang);
     assert.equal(bul(b, x => x.attrs.role).length, 0, "rolsüz " + lang);
     assert.equal(sinifli(b, "ck-uyari__baslik")[0].textContent, M.dntForm);
+    assert.ok(M.dntForm.includes(M.bicimOtoKisa), "bilgi kutusu Otomatik seçimiyle çelişmez (inceleme 1) " + lang);
     assert.equal(sinifli(b, "ck-uyari__metin")[0].textContent, M.dntFormIstem);
     // inceleme 3: kutu biçim satırının hemen üstünde (dar ekranda yapışkan eylem çubuğunun altında kalmaz), tek kutu
     assert.equal(fm.children.indexOf(b) + 1, fm.children.indexOf(bd), "bilgi kutusu biçim satırından hemen önce " + lang);
@@ -2882,7 +2883,7 @@ test("vpux26 U2.2/N1.1: 'Biçim · Otomatik ›' details.st-acilir (kapalı), ka
     assert.equal(D.baslat[0].bicim, "oto", "gönderimde bicim 'oto' " + lang);
     assert.equal(D.baslat[0].sure_sn, 30, "süre varsayılanı 30 " + lang);
   }
-  assert.equal(A.METIN.tr.y_oto, "Konuna en uygun biçimi biz seçeriz; hangisini seçtiğimizi sonuç ekranında görürsün.");
+  assert.equal(A.METIN.tr.y_oto, "Konuna en uygun biçimi biz seçeriz; hangisini seçtiğimizi sonuçta Ayrıntılar’da görürsün.");
 });
 
 test("vpux26 B1.4: seçili beta biçim özette rozetle bir kez; hazır biçim ve Otomatik rozetsiz; seçim özeti ve yardımı günceller (TR/EN)", () => {
@@ -2923,7 +2924,7 @@ test("vpux26 U2.3/B1.2: 'Süre · 30 sn ›' satırı; biçimin izinli olmadığ
     assert.equal(sureSec(D, 60), true, "pasif seçenek tıklanınca seçim iptal " + lang);
     assert.deepEqual(secili(D, "avp-sure-sec"), ["45"]);
     await new Promise(r => setTimeout(r, 40));
-    assert.equal(canliMetin(D), M.sureEnCok.replace("{n}", "45"), "gerekçe duyurulur " + lang);
+    assert.equal(canliMetin(D), M.sureCekildi.replace("{n}", "45") + " " + M.sureEnCok.replace("{n}", "45"), "pasif tıkta yeni duyuru yok (gerekçe describedby'dan okunur) " + lang);
     gonderForm(D);
     assert.deepEqual([D.baslat[0].bicim, D.baslat[0].sure_sn], ["test", 45], lang);
     // burç: 15 → 30, en az; sohbet'e dönünce kısıt kalkar, seçim yerinde kalır
@@ -2993,7 +2994,7 @@ test("vpux25 devri: denetim kodu bicim_izinsiz insan diliyle (TR/EN), ham kod g�
     assert.deepEqual(A.denetimMetinleri(["bicim_izinsiz"], M), [M.dnt_bicim_izinsiz], lang);
     assert.ok(!/bicim_izinsiz|oto\b/.test(M.dnt_bicim_izinsiz), lang);
   }
-  assert.equal(A.METIN.tr.dnt_bicim_izinsiz, "Plan, otomatik seçimin kullanamadığı bir biçimle hazırlandı.");
+  assert.equal(A.METIN.tr.dnt_bicim_izinsiz, "Otomatik seçim, henüz kullanamadığı bir biçimi seçti.");
 });
 
 test("vpux26 CSS (p28): satır özeti 44 px, kart listesi nötr (amber yok), liste açıkken yardım gizli, forced-colors; bölüm dosya sonunda, sayısal z-index/satır içi stil yok", () => {
@@ -3005,6 +3006,9 @@ test("vpux26 CSS (p28): satır özeti 44 px, kart listesi nötr (amber yok), lis
   assert.ok(b.includes(".avp-sure-neden[hidden]{display:none}"));
   assert.ok(b.includes("#avp-panel .avp-sure-sec>legend.sr{float:none;width:1px;margin:-1px}"), "ölçüm: .cipler legend{width:100%} .sr legend'ı ezip yatay taşma yapıyordu (F06 tasma 279 px)");
   assert.ok(b.includes(".avp-grup-oto{grid-template-columns:minmax(0,1fr)}"), "Otomatik kartı tek başına tam satır");
+  assert.ok(b.includes(".avp-secenek-sure{grid-column:3;grid-row:1;align-self:baseline;white-space:nowrap;"), "inceleme 3: izinli süre ad satırının sağında");
+  assert.ok(b.includes(".avp-secenek-yardim{grid-column:2/span 2;grid-row:2;"), "yardım ikinci satırda tam genişlik");
+  assert.equal(/tabular-nums/.test(b), false, "inceleme 6: süre etiketi yardımla aynı hizadan başlar");
   assert.ok(/@media \(forced-colors:active\)\{\.avp-secenek\{border-color:CanvasText\}/.test(b));
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.equal(/\.avp-sure\{/.test(b), false, "bekleme ekranının .avp-sure satırına dokunulmaz (form alanı .avp-sure-sec)");

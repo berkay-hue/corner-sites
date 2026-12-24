@@ -249,14 +249,15 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-grup-kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:var(--s2);min-width:0}
 .avp-grup-oto{grid-template-columns:minmax(0,1fr)}   /* önerilen seçenek tek başına tam satır: listeden ayrışır */
 #avp-panel .avp-sure-sec>legend.sr{float:none;width:1px;margin:-1px}   /* .cipler legend{width:100%} .sr'yi ezip yatay taşma yapıyordu */
-.avp-secenek{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s2);row-gap:var(--s0);align-content:start;min-width:0;min-height:var(--dokunma);padding:var(--s2) var(--s3);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer}
-.avp-secenek>input{grid-row:1/span 3;align-self:start;flex:none;width:var(--s4);height:var(--s4);margin:var(--s-px3) 0 0;border:2px solid var(--edge);border-radius:var(--ck-r-full);background:var(--surface);appearance:none;cursor:pointer}
+.avp-secenek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:var(--s2);row-gap:var(--s0);align-content:start;min-width:0;min-height:var(--dokunma);padding:var(--s2) var(--s3);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer}
+.avp-secenek>input{grid-row:1/span 2;align-self:start;flex:none;width:var(--s4);height:var(--s4);margin:var(--s-px3) 0 0;border:2px solid var(--edge);border-radius:var(--ck-r-full);background:var(--surface);appearance:none;cursor:pointer}
 .avp-secenek>input:checked{border-color:var(--sel-mark);background:var(--sel-mark);box-shadow:inset 0 0 0 3px var(--surface)}
 .avp-secenek>input:focus-visible{outline:none}
-.avp-secenek>span{grid-column:2;min-width:0;overflow-wrap:anywhere}
-.avp-secenek-ad{font:var(--t-14);font-weight:var(--w-600)}
-.avp-secenek-yardim{font:var(--t-13);color:var(--ink2)}
-.avp-secenek-sure{font:var(--t-12);color:var(--ink2);font-variant-numeric:tabular-nums}
+/* inceleme 3/6 (vpux26): izinli süre ad satırının sağında (kart başına bir satır kısa; liste açıkken 390'da form daha az uzar), sola yaslı sayı */
+.avp-secenek>span{min-width:0;overflow-wrap:anywhere}
+.avp-secenek-ad{grid-column:2;grid-row:1;align-self:baseline;font:var(--t-14);font-weight:var(--w-600)}
+.avp-secenek-yardim{grid-column:2/span 2;grid-row:2;font:var(--t-13);color:var(--ink2)}
+.avp-secenek-sure{grid-column:3;grid-row:1;align-self:baseline;white-space:nowrap;font:var(--t-12);color:var(--ink2)}
 @media (hover:hover) and (pointer:fine){.avp-secenek:hover{background:var(--yuzey-hover)}}
 .avp-secenek:has(>input:checked){border-color:var(--sel-mark);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 .avp-secenek:has(>input:focus-visible){box-shadow:var(--odak-halka)}
