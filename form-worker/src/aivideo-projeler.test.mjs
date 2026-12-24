@@ -207,14 +207,14 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(s > 0);
     assert.ok(s < H.indexOf('id="kayitlar"'), "sunucu kayıtlarından önce");
     assert.ok(H.includes(`<h2 id="h-avp" aria-describedby="avp-sayac">${TR ? "AI Video projeleri" : "AI Video projects"} <span class="ck-rozet avp-sayac" id="avp-sayac" aria-hidden="true" hidden></span></h2>`), "igux1: başlıkta n / 10 rozeti");
-    assert.ok(H.includes('<ul class="avp-liste" id="avp-liste">'));
+    assert.ok(H.includes('<ul class="rows gc-rows avp-liste" id="avp-liste">'), "igux6: satır ailesi (studyo.css .rows)");
     assert.ok(H.includes(`id="avp-yeni" href="${TR ? "/ai-video?yeni=1" : "/en/ai-video?new=1"}"`));
     assert.ok(H.includes(`id="avp-olustur" href="${TR ? "/ai-video?yeni=1" : "/en/ai-video?new=1"}"`));
     assert.ok(H.includes(TR ? "AI Video projelerin yalnız bu tarayıcıda durur" : "live only in this browser"), "AV 14: saklama cümlesi AI Video sayfasıyla aynı (ayrıntı: aivideo-av14-gecmis.test.mjs)");
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f66" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f5" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f67" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     /* AX18 (A 12.1): silme + Geri al sözleşmesi (SmcAvTaslakYaz) projeler modülünden hemen önce yüklenir */
     assert.ok(H.includes('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>\n<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), "taslak-yaz → projeler sırası");

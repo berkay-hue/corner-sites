@@ -166,7 +166,7 @@ function kur({ dil = "tr", liste, plat = "aivideo", sunucuBos = false, silSonuc 
     const el = { isConnected: true, hasAttribute: () => false }, h = { el, kapat() { kayit.kapat++; el.isConnected = false; } }; kayit.tutamac.push(h); return h; } } };
   const odakVer = (l) => { kayit.odak.push(l); const x = l.find((v) => v && typeof v !== "string"); return x || S[l.find((v) => typeof v === "string")]; };
   const EN = JSON.parse(kes(HESAP, "var EN=").slice("var EN=".length));
-  const ad = ["function el(", "function t(", "function LOC(", "function avModul(", "function avHref(", "function avSayi(", "function avTarih(", "function avYukle(", "function avCiz(", "function avYeniAcik(", "function avYeniYaz(", "function avSayacCiz(",
+  const ad = ["function el(", "function t(", "function LOC(", "function avModul(", "function avHref(", "function avSayi(", "function tarihNesne(", "function goreTarih(", "var TIKON=", "function avYukle(", "function avCiz(", "function avYeniAcik(", "function avYeniYaz(", "function avSayacCiz(",
     "function avSilinir(", "function bulYaz(", "function avDigerSec(", "function ikonYap(", "function digerOge(", "function digerKur(", "function digerBagla(", "function avSessiz(", "function avSil(", "function avBildir(", "function avGeriYaz("];
   const f = new Function("d", "$", "$$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window", "odakVer", "CSS",
     "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,avMesgul=false,avGeri=null,AV_SINIR=10;\n" + ad.map((a) => kes(HESAP, a)).join("\n") +
@@ -208,7 +208,7 @@ for (const dil of ["tr", "en"]) {
       assert.ok(p.hepsi().includes(b), "Sil panelin içinde");
       assert.ok(!tum.some((e) => e.getAttribute("data-birincil") != null || e.getAttribute("data-ck-birincil") != null || /btn-ana/.test(e.className)), "amber/birincil yok");
       const ey = li.children[li.children.length - 1];
-      assert.equal(ey.className, "avp-eylem");
+      assert.equal(ey.className, "rw-a avp-eylem", "igux6: satır ailesinin eylem kutusu");
       assert.deepEqual(ey.children.map((e) => e.className), ["btn btn-cizgi btn-kucuk avp-ac", "ck-acilir avp-diger"], "önce Aç ipucu, sonra Diğer");
       assert.equal(ey.children[0].getAttribute("aria-hidden"), "true");
       assert.equal(a.getAttribute("aria-label"), (EN ? "Open: " : "Aç: ") + x.baslik, "satır bağlantısı aynen");
@@ -340,7 +340,7 @@ test("AX18 → igux4 CSS: Diğer ::after katmanının üstünde (kit ck-acilir k
   assert.ok(!/max-width:480px/.test(b) && !/\.avp-eylem:has\(\.avp-sil\)>\.avp-ac\{display:none\}/.test(CSS), "AX18 #5 gizleme kuralı kalktı: 390'da da Aç + Diğer");
   assert.ok(!/\.avp-sil[{:]/.test(CSS), "eski hayalet Sil düğme kuralları kalktı (Sil artık kit menü öğesi)");
   assert.match(b, /\.avp-eylem\{display:flex;flex-wrap:nowrap;align-items:center;gap:var\(--s1b\)\}/);
-  assert.match(b, /\.avp:has\(\.avp-diger:hover\)\{background:transparent\}/, "Diğer üstündeyken satır 'Aç' gibi görünmez");
+  assert.match(b, /\.gc-rows>\.rw:has\(:is\(\.rw-a,\.kayit-onizle\):hover\)\{background:transparent\}/, "Diğer üstündeyken satır 'Aç' gibi görünmez (igux6: satır ailesi, .rw-a)");
   assert.match(b, /@media \(pointer:coarse\)\{\n[^\n]*:is\(\.kayit-diger-ac,\.avp-diger-ac\)\{width:var\(--dokunma\);min-width:var\(--dokunma\);min-height:var\(--dokunma\)\}/);
   assert.match(b, /:is\(\.kayit-diger,\.avp-diger\) \.ck-acilir__oge--tehlike\{color:var\(--danger\)\}/);
   for (const l of b.split("\n").filter((x) => /\.avp/.test(x))) assert.ok(l.startsWith('body[data-sayfa="gecmis"] .st-icerik '), l);
@@ -351,9 +351,9 @@ test("AX18 → igux4 CSS: Diğer ::after katmanının üstünde (kit ck-acilir k
 /* ---------- 4) sayfa ---------- */
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`AX18 sayfa ${d}: taslak-yaz → projeler → smc-hesap sırası, güncel ?v; süzgeç radyoları aynen`, () => {
-    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f66" defer></script>');
+    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f67" defer></script>');
     assert.ok(a > 0 && b > a && c > b);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f47">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f48">'));
     assert.ok(!/\/assets\/aivideo\.js|aivideo-taslak-db/.test(H), "motor ve taslak deposu modülü yüklenmez");
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7, "ok tuşu davranışı: yerel radyo grubu değişmedi");

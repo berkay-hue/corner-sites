@@ -30,6 +30,13 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Bağlı olduğu Corner hesabında oturum aç.":"Log in to the Corner account it is linked to.",
 "Başka taslak yok.":"No more drafts.",
 "Başlıksız taslak":"Untitled draft",
+"Düzenlenmiş taslak":"Edited draft",
+"Kısaltıldı":"Shortened",
+"Uzatıldı":"Lengthened",
+"Ton değişti":"Tone changed",
+"Önizle":"Preview",
+"Önizlemeyi kapat":"Close preview",
+"Önizleme: {k}":"Preview: {k}",
 "Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})":"Something went wrong. Try again in a little while. (Code: {k})",
 "Bir sorun oldu. Biraz sonra yeniden dene.":"Something went wrong. Try again in a little while.","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene.":"We couldn’t process the request. Check what you entered and try again.","Taslak silinemedi, listeye geri eklendi.":"The draft couldn’t be deleted and is back in the list.",
 "Bu bağlantı başka bir oturumda başlatıldı. Buradan yeniden bağlanmayı dene.":"This connection was started in another session. Try connecting again from here.",
@@ -57,7 +64,6 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Kopyalanamadı. Metni seçip elle kopyala.":"Couldn’t copy. Select the text and copy it manually.",
 "Kopyalandı.":"Copied.","Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.":"Couldn’t copy; the text is selected, press Ctrl/⌘+C to copy it.","Açıklama kopyalandı.":"Caption copied.","Diğer işlemler: {k}":"More actions: {k}","Yayın kuyruğunda planla":"Schedule in publishing queue","Benzerini üret":"Create something similar","Açıklamayı kopyala":"Copy caption",
 "Kurumsal":"Corporate",
-"Kısalt":"Show less",
 "Net ve kısa":"Short and clear",
 "Oturumun sona erdi. Yeniden giriş yap.":"Your session has ended. Log in again.",
 "Samimi":"Friendly",
@@ -68,7 +74,6 @@ var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"
 "Son güncelleme: {t}":"Last updated: {t}",
 "Bağlanma tarihi: {t}":"Connected on: {t}",
 "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.":"We couldn’t reach the server. Check your connection and try again.",
-"Tamamını göster":"Show all",
 "Taslak silindi.":"Draft deleted.","{n} taslak silindi.":"{n} drafts deleted.","{n} taslak geri alındı.":"{n} drafts restored.","Taslak geri alındı; süzgeçleri temizleyince görünür.":"Draft restored; clear the filters to see it.","{n} taslak geri alındı; süzgeçleri temizleyince görünür.":"{n} drafts restored; clear the filters to see them.","Taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"Draft restored; use “Show older drafts” to see it.","{n} taslak geri alındı; “Daha eski taslakları göster” ile görünür.":"{n} drafts restored; use “Show older drafts” to see them.","Taslak silinemedi; süzgeçleri temizleyince listede görünür.":"The draft couldn’t be deleted; clear the filters to see it in the list.","{n} taslak silinemedi; süzgeçleri temizleyince listede görünür.":"{n} drafts couldn’t be deleted; clear the filters to see them in the list.","Taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"The draft couldn’t be deleted; use “Show older drafts” to see it in the list.","{n} taslak silinemedi; “Daha eski taslakları göster” ile listede görünür.":"{n} drafts couldn’t be deleted; use “Show older drafts” to see them in the list.","Birazdan yeniden dene.":"Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"The draft couldn’t be deleted and is back in the list. Try again in a moment.","{n} taslak silinemedi, listeye geri eklendi. Birazdan yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Try again in a moment.","Taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"The draft couldn’t be deleted and is back in the list. Check your connection and try again.","{n} taslak silinemedi, listeye geri eklendi. Bağlantını kontrol edip yeniden dene.":"{n} drafts couldn’t be deleted and are back in the list. Check your connection and try again.",
 "Ton":"Tone",
 "Ton: {t}":"Tone: {t}",
@@ -814,7 +819,12 @@ function seritCiz(md){
   if(n>g)sr.appendChild(el('span','gc-kare gc-fazla','+'+(n-g)));
   return sr;
 }
-function taslakCevir(x){var m=x.meta&&typeof x.meta==='object'?x.meta:{},id=String(x.id);return {id:id,p:x.platform,tur:typeof m.kind==='string'?m.kind:'',tarih:x.created_at,ton:m.tone||'',konu:String(x.topic||''),metin:String(x.body||''),medya:medyaDuz(m.media)||medyaDuz(medyaYerel(id))}}
+/* igux6 (Y2, istemci): "Metni ayarla" (refine) sonucu sunucuda konusuz kaydedilir (topic boş); meta.op (shorten/lengthen/tone) taşınır, satır adı taslakAd */
+function taslakCevir(x){var m=x.meta&&typeof x.meta==='object'?x.meta:{},id=String(x.id);return {id:id,p:x.platform,tur:typeof m.kind==='string'?m.kind:'',op:typeof m.op==='string'?m.op:'',tarih:x.created_at,ton:m.tone||'',konu:String(x.topic||''),metin:String(x.body||''),medya:medyaDuz(m.media)||medyaDuz(medyaYerel(id))}}
+/* igux6 (Y2): konusuz taslağın adı — refine işlemi biliniyorsa "Düzenlenmiş taslak · Kısaltıldı" (Uzatıldı / Ton değişti), bilinmeyen işlemde
+   "Düzenlenmiş taslak", işlem yoksa eski "Başlıksız taslak". Konu araması değişmez (sunucu konu + gövdede arar) */
+var OP_AD={shorten:'Kısaltıldı',lengthen:'Uzatıldı',tone:'Ton değişti'};
+function taslakAd(x){if(x.konu)return x.konu;if(!x.op)return t('Başlıksız taslak');var o=Object.prototype.hasOwnProperty.call(OP_AD,x.op)?OP_AD[x.op]:'';return t('Düzenlenmiş taslak')+(o?' · '+t(o):'')}
 /* Görsel/Karusel süzgeci: karusel video satırıdır (meta.kind=carousel); süzme istemcide de yapılır, W'nin kind süzgeci gelmeden önce de doğru çalışsın */
 function platUyar(x){return plat==='hepsi'||(plat==='gorsel'?x.p==='video'&&x.tur==='carousel':plat==='video'?x.p==='video'&&x.tur!=='carousel':x.p===plat)}
 function suzulmus(){if(!ORNEK)return liste.filter(platUyar);var qq=q.toLocaleLowerCase(LOC());return liste.filter(function(x){return platUyar(x)&&(!qq||(x.konu+'\n'+x.metin).toLocaleLowerCase(LOC()).indexOf(qq)>=0)})}
@@ -826,12 +836,15 @@ function aciklama(x){if(!x||x.p!=='video')return '';var b=String(x.metin||''),i=
 function benzerHref(sh,konu){var c=String(konu||'').trim();if(!sh||!c)return '';return sh.split('?')[0]+'?konu='+encodeURIComponent(c.slice(0,300))+(ORNEK&&MOCKHOST?'#ornek':'')}
 /* igux4: satırın "Diğer" menüsü — kit ck-acilir + data-ck-acilir-liste (bilesenler.js 1.3.1; VPP digerMenu kalıbı): Enter/↓ ilk öğe, Esc tetiğe
    döner. Öğeler kit menü öğesi (ck-acilir__oge, SMC .btn değil). Planla (li[data-planla], planlaAcik) ve Videoya çevir (li[data-avpt], hak-cip)
-   li düzeyinde gizlenir; bağlantılar ve kurallar igux1 / F18-2 ile aynı. Sil ayraçtan sonra, tehlike renginde (silme akışı aynı; igux5) */
+   li düzeyinde gizlenir; bağlantılar ve kurallar igux1 / F18-2 ile aynı. Sil ayraçtan sonra, tehlike renginde (silme akışı aynı; igux5).
+   igux6 (ux 2.2): ilk öğe "Önizle" — satırın altındaki önizleme alanını açar/kapatır (aria-expanded, aria-controls; açıkken "Önizlemeyi kapat").
+   Satırda görünür kontrol yine iki (Kopyala + Diğer); 390 genişlikte satır tek blok kalır */
 function digerOge(ul,tag,metin,ozn,f,ek){var li=el('li'),o=el(tag,'ck-acilir__oge'+(ek?' '+ek:''),t(metin),ozn);if(tag==='button')o.setAttribute('type','button');if(f)o.addEventListener('click',f);li.appendChild(o);ul.appendChild(li);return li}
 function digerKur(cls,id,ad,veri){var k=el('div','ck-acilir '+cls),b=el('button','btn btn-hafif btn-kucuk '+cls+'-ac',null,{type:'button',id:id,'data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':id+'-p','aria-expanded':'false','aria-label':t('Diğer işlemler: {k}',{k:ad})}),p=el('div','ck-acilir__panel',null,{id:id+'-p'});
   b.setAttribute(veri[0],veri[1]);b.appendChild(ikonYap([['circle',{cx:5,cy:12,r:1}],['circle',{cx:12,cy:12,r:1}],['circle',{cx:19,cy:12,r:1}]]));p.hidden=true;k.appendChild(b);k.appendChild(p);return {k:k,b:b,p:p}}
 function digerMenu(x,konu,tid,sh,a){
   var m=digerKur('kayit-diger','kd-'+tid,konu,['data-diger',String(x.id)]),ul=el('ul','ck-acilir__liste'),li,ac=aciklama(x),bz=benzerHref(sh,x.konu),H=window.smcHak;
+  digerOge(ul,'button','Önizle',{'data-onizle':'','aria-expanded':'false','aria-controls':'kp-'+tid},function(){onizleAc(a,null,true)});
   if(sh)digerOge(ul,'a','Stüdyo’da aç',{href:sh});
   // Planla: kuyruk sayfası ?taslak=<id> (EN ?draft=<id>) ile taslağı forma doldurur; tür ve plan kuralı planlaTur/planlaAcik (igux1)
   if(planlaTur(x)&&KIMLIK.test(String(x.id))){li=digerOge(ul,'a','Yayın kuyruğunda planla',{href:yol('kuyruk')+(dil==='en'?'?draft=':'?taslak=')+x.id+(ORNEK&&MOCKHOST?'#ornek':'')});li.setAttribute('data-planla','');li.hidden=!planlaAcik()}
@@ -862,43 +875,89 @@ function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)retu
   if(u){z=u.getBoundingClientRect();if(z.bottom>ust)ust=z.bottom}
   if(f&&!f.hidden&&getComputedStyle(f).position==='sticky'){z=f.getBoundingClientRect();if(z.top<=ust+1&&z.bottom>ust)ust=z.bottom}
   var ph=p.offsetHeight,as=alt-r.bottom-12,yu=r.top-ust-12;if(ph>as&&yu>as)k.setAttribute('data-yon','yukari')}
+/* igux6 (bul 1.1/1.4, ux 1.2/1.3/1.4/1.6/2.2; YOL §2-A): satır ailesi .rows > .rw (studyo.css; değişmez) — Genel bakış gbux7 ile aynı kalıp.
+   li.rw.kayit: .rw-i (32 px kutu: tür ikonu, raydaki SVG; görselli video/karuselde ilk görsel karenin küçük resmi, yüklenemezse ikon),
+   .rw-b (h3.rw-t başlık = Stüdyo’da açan bağlantı, en çok 2 satır, tam metin title’da; altında p.rw-m "Tür · göreli tarih · silinme süresi"),
+   .rw-a (igux4: Kopyala + Diğer). DOM’da başlık önce, meta sonra; bağlantının (açılamayan türde başlığın) aria-describedby’ı meta. Tarih goreTarih
+   + <time datetime title>; yalnız "Bugün silinecek" data-sil-bugun alır (--warn). Gövde, ton ve karakter sayısı satırda yok: "Önizle"de (onizleAc).
+   Liste görünmez h2 "Stüdyo taslakları"nın (#h-taslak) altında: satır başlıkları AI satırlarıyla aynı düzeyde (h1 > h2 > h3) */
 function gecmisCiz(){
-  var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar');kap.textContent='';kap.removeAttribute('data-durum');
+  var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar'),ht=$('#h-taslak');kap.textContent='';kap.removeAttribute('data-durum');
   /* igux3 (saklama 1.3): saklama cümlesi süzgecin altındaki sonuç satırında; ilk kullanım boşunda süzgeçle birlikte gizli (boş durum metni 3 günü zaten söyler) */
-  $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;
+  $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;if(ht)ht.hidden=!f.length;
   var say=$('#sonuc-say');
   sonSay=bos?'':(ORNEK&&f.length!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:f.length,m:liste.length}):(f.length===1?t('1 taslak'):t('{n} taslak',{n:f.length}));say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
+  /* liste çizimden önce belgede: E1 işareti (data-birincil) sorgusu önceki satırları görür, yalnız ilk bağlantılı başlık alır */
+  var ul=el('ul','rows gc-rows',null,{'aria-labelledby':'h-taslak'});if(f.length)kap.appendChild(ul);
   f.forEach(function(x){
-    var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),a=el('article','sheet kayit',null,{'aria-labelledby':'kt-'+tid}),u=el('p','kayit-ust');
-    u.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)u.appendChild(el('span',null,tt));
-    var kg=ORNEK?'':kalanGun(x.tarih);if(kg)u.appendChild(el('span',null,kg));
-    if(x.ton)u.appendChild(el('span',null,t('Ton: {t}',{t:tonAd(x.ton)})));u.appendChild(el('span',null,t('{n} karakter',{n:sayi(x.metin.length)})));a.appendChild(u);
-    var konu=x.konu||t('Başlıksız taslak'),sh=studyoHref(x);
+    var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),li=el('li','rw kayit'),konu=taslakAd(x),sh=studyoHref(x),mid='km-'+tid;
+    li.appendChild(satirIkon(x));
     /* igux4 (yeniden 1.2, ux 1.1): başlık Stüdyo’da açan bağlantı; ::after satırı kaplar (AI satırı .avp-bag ile aynı kural). Açılamayan türde
        başlık düz kalır (tabindex -1: liste yenilenince odak hedefi). E1 işareti (data-birincil) sayfada başka yoksa ilk bağlantılı başlıkta, dolgusuz */
-    var h2=el('h2','kayit-ad',null,{id:'kt-'+tid});a.appendChild(h2);
-    if(sh){var bg=el('a','kayit-bag',konu,{href:sh});if(!d.querySelector('main#icerik [data-birincil]'))bg.setAttribute('data-birincil','');h2.appendChild(bg)}
-    else{h2.textContent=konu;h2.setAttribute('tabindex','-1')}
-    var m=el('p','metin kisa',x.metin,{id:'km-'+tid});a.appendChild(m);
-    if(ORNEK){h2.setAttribute('lang','tr');m.setAttribute('lang','tr')}
-    var tb=btn('btn-metin kayit-ac','Tamamını göster');tb.setAttribute('aria-expanded','false');tb.setAttribute('aria-controls','km-'+tid);tb.id='ka-'+tid;
-    /* Faz 6: açıkken ckOdak.aciklik’e kaydolur (Esc kapatır, odak tetikte kalır) */
-    var tbSet=function(ac){tb.setAttribute('aria-expanded',ac?'true':'false');m.classList.toggle('kisa',!ac);tb.textContent=t(ac?'Kısalt':'Tamamını göster')};
-    tb.addEventListener('click',function(){var ac=tb.getAttribute('aria-expanded')!=='true';tbSet(ac);var O=window.ckOdak;if(ac&&O&&O.aciklik)O.aciklik(tb,m,{kapat:function(){if(tb.getAttribute('aria-expanded')==='true')tbSet(false)}})});a.appendChild(tb);
-    if(x.medya)a.appendChild(seritCiz(x.medya));
+    var gv=el('div','rw-b'),h=el('h3','rw-t kayit-ad',null,{id:'kt-'+tid,title:konu});gv.appendChild(h);
+    if(sh){var bg=el('a','kayit-bag',konu,{href:sh,'aria-describedby':mid});if(!d.querySelector('main#icerik [data-birincil]'))bg.setAttribute('data-birincil','');h.appendChild(bg)}
+    else{h.textContent=konu;h.setAttribute('tabindex','-1');h.setAttribute('aria-describedby',mid)}
+    if(ORNEK&&x.konu)h.setAttribute('lang','tr');
+    gv.appendChild(taslakMeta(x,mid));li.appendChild(gv);
     /* igux4 (ux 1.1, yeniden 1.2/1.5/1.6): görünür en çok 2 kontrol — "Kopyala" (hayalet, tam metin) ve "Diğer" (⋯, kit ck-acilir menüsü).
-       Menü sırası (YOL §2-C): Stüdyo’da aç · Yayın kuyruğunda planla · Videoya çevir · Benzerini üret · Açıklamayı kopyala | Sil (tehlike).
-       igux5: geri bildirim kit toast’unda (kart içi durum satırı yok; satır yüksekliği kopyalayınca değişmez) */
-    var ey=el('div','eylemler');
-    var kb=btn('btn-cizgi btn-kucuk kayit-kopyala','Kopyala',null,function(){kopyala(x.metin,a)});kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
-    ey.appendChild(digerMenu(x,konu,tid,sh,a));
-    a.appendChild(ey);kap.appendChild(a);
+       Menü sırası (YOL §2-C, igux6 başına Önizle): Önizle · Stüdyo’da aç · Yayın kuyruğunda planla · Videoya çevir · Benzerini üret · Açıklamayı kopyala | Sil.
+       igux5: geri bildirim kit toast’unda (satır içi durum satırı yok; satır yüksekliği kopyalayınca değişmez) */
+    var ey=el('div','rw-a eylemler');
+    var kb=btn('btn-cizgi btn-kucuk kayit-kopyala','Kopyala',null,function(){kopyala(x.metin,li)});kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
+    ey.appendChild(digerMenu(x,konu,tid,sh,li));li.appendChild(ey);
+    /* önizleme alanı boş ve gizli çizilir (aria-controls geçerli kalsın); içerik ilk açılışta kurulur (50 satırda DOM şişmez) */
+    var p=el('div','kayit-onizle',null,{id:'kp-'+tid,role:'region','aria-label':t('Önizleme: {k}',{k:konu}),tabindex:'-1'});p.hidden=true;li.appendChild(p);
+    li._x=x;li._konu=konu;ul.appendChild(li);
   });
   digerBagla(kap);
   $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar);
-  avCiz();kisaOlc();
+  avCiz();
 }
+/* igux6 (ux 1.4, saklama 1.1; YOL §2-E): meta "Tür · göreli tarih · silinme süresi" — gbux7 sözleşmesi (yeni dize yok). Ayraç "·" CSS’te, okunmaz */
+function taslakMeta(x,id){var m=el('p','rw-m kayit-ust',null,{id:id}),g=goreTarih(x.tarih),kg=ORNEK?'':kalanGun(x.tarih);
+  m.appendChild(el('span',null,padAd(x)));
+  if(g)m.appendChild(el('time',null,g.metin,{datetime:g.iso,title:g.tam}));
+  if(kg){var s=el('span','gc-sil',kg);if(kg===t('Bugün silinecek'))s.setAttribute('data-sil-bugun','');m.appendChild(s)}
+  return m}
+/* igux6 (bul 1.4; K/STANDART 1.8 "ya hepsi ikonlu ya hiçbiri"): .rw-i — raydaki tür ikonları (H menüsüyle aynı çizim; yeni ikon yok) 32 px kutuda.
+   Görselli video/karuselde ilk görsel karenin (Pexels küçük resmi; medyaDuz süzmüş) 32 px kapağı ikonun üstüne gelir; resim yüklenemezse kalkar,
+   ikon görünür. Kutu dekoratif (aria-hidden): tür meta metninde yazılı */
+var TIKON={linkedin:[['rect',{x:3,y:3,width:18,height:18,rx:3}],['path',{d:'M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7'}]],
+  ig:[['rect',{x:3,y:3,width:18,height:18,rx:5}],['circle',{cx:12,cy:12,r:4}],['path',{d:'M17.5 6.5v.01'}]],
+  reels:[['rect',{x:6,y:2,width:12,height:20,rx:3}],['path',{d:'m10.5 9 4 3-4 3z'}]],
+  blog:[['path',{d:'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'}],['path',{d:'M14 3v6h6M8 13h8M8 17h5'}]],
+  video:[['rect',{x:3,y:5,width:13,height:14,rx:2}],['path',{d:'m16 10 5-3v10l-5-3'}]],
+  gorsel:[['rect',{x:3,y:3,width:18,height:18,rx:2}],['circle',{cx:9,cy:9,r:2}],['path',{d:'m21 15-5-5L5 21'}]],
+  aivideo:[['rect',{x:3,y:6,width:13,height:13,rx:2}],['path',{d:'m16 11 5-3v9l-5-3'}],['path',{d:'M19 2.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z'}]]};
+function turAnahtar(x){return x.p==='linkedin'?'linkedin':x.p==='blog'?'blog':x.p==='video'?(x.tur==='carousel'?'gorsel':'video'):x.p==='instagram'?(x.tur==='reels'?'reels':'ig'):'blog'}
+function kapakSrc(md){if(!md||!Array.isArray(md.kar))return '';for(var i=0;i<md.kar.length;i++){var k=md.kar[i];if(k&&(k.t==='f'||k.t==='v')&&k.src)return k.src}return ''}
+function satirIkon(x){var s=el('span','rw-i gc-tur',null,{'aria-hidden':'true'}),src=kapakSrc(x.medya);s.appendChild(ikonYap(TIKON[turAnahtar(x)]));
+  if(src){var i=el('img','gc-kapak',null,{src:src,alt:'',width:'32',height:'32',loading:'lazy',decoding:'async',referrerpolicy:'no-referrer'});
+    i.addEventListener('error',function(){if(i.parentNode)i.parentNode.removeChild(i)});s.appendChild(i)}
+  return s}
+/* igux6 (ux 2.2): "Önizle" — satırın altında açılır alan (Diğer › Önizle; öğe aria-expanded + aria-controls). Tam gövde düz metin: boş satır
+   paragrafı ayırır, satır sonları korunur (pre-line); "## Başlık" satırı işaretsiz kalın satır olur (yalnız textContent, HTML yok). Video/karuselde
+   sahne satırları ile açıklama (aciklama(), "Açıklamayı kopyala" ile aynı ayrım) ayrı bloklar. Üstte ton ve karakter sayısı, altta görsel şeridi
+   (seritCiz) ve "Önizlemeyi kapat". Açılınca odak alana geçer (bölge adı okunur); ckOdak.aciklik’e kaydolur: Esc kapatır, odak Diğer tetiğine döner.
+   ac: true aç, false kapat, null tersine çevir; odak: açılınca alana odaklan. Döner: önizleme alanı (yoksa null) */
+function govdeCiz(kap,metin){String(metin||'').replace(/\r\n?/g,'\n').split(/\n[ \t]*\n+/).forEach(function(b){var buf=[];
+  var bosalt=function(){if(buf.length){kap.appendChild(el('p','gc-p',buf.join('\n')));buf=[]}};
+  b.split('\n').forEach(function(s){var m=/^ {0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/.exec(s);if(m){bosalt();kap.appendChild(el('p','gc-p gc-p--baslik',m[1]))}else if(s.trim()||buf.length)buf.push(s)});
+  bosalt()})}
+function onizleKur(p,x){var bi=el('p','gc-bilgi');if(x.ton)bi.appendChild(el('span',null,t('Ton: {t}',{t:tonAd(x.ton)})));bi.appendChild(el('span',null,t('{n} karakter',{n:sayi(x.metin.length)})));p.appendChild(bi);
+  var g=el('div','gc-govde'),ac=aciklama(x);if(ORNEK)g.setAttribute('lang','tr');
+  if(ac){govdeCiz(g,x.metin.slice(0,x.metin.length-ac.length));var a2=el('div','gc-aciklama');govdeCiz(a2,ac);g.appendChild(a2)}else govdeCiz(g,x.metin);
+  p.appendChild(g);if(x.medya)p.appendChild(seritCiz(x.medya));
+  var li=p.parentNode;p.appendChild(btn('btn-metin kayit-onizle-kapat','Önizlemeyi kapat',null,function(){onizleAc(li,false);var b=$('.kayit-diger-ac',li);if(b)b.focus()}));p._kuruldu=1}
+function onizleAc(li,ac,odak){var p=li&&$('.kayit-onizle',li);if(!p)return null;var o=$('[data-onizle]',li);if(ac==null)ac=p.hidden;
+  if(ac&&!p._kuruldu)onizleKur(p,li._x);
+  p.hidden=!ac;if(o){o.setAttribute('aria-expanded',ac?'true':'false');o.textContent=t(ac?'Önizlemeyi kapat':'Önizle')}
+  if(p._esc){p._esc();p._esc=null}
+  if(ac){var O=window.ckOdak,b=$('.kayit-diger-ac',li);
+    if(O&&typeof O.aciklik==='function'&&b)p._esc=O.aciklik(b,p,{kapat:function(){onizleAc(li,false)},acikMi:function(){return li.isConnected&&!p.hidden}})||null;
+    if(odak&&typeof p.focus==='function')p.focus()}
+  return p}
 /* F8b: AI Video projeleri = bu cihazdaki IndexedDB taslakları (aivideo-projeler.js; motor yüklenmez, sunucu isteği yok).
    "Tümü"nde sunucu listesinin üstünde, "AI Video" süzgecinde tek başına görünür. Kayıtlar güvenilmez: yalnız textContent,
    id deseni, renk deseni ve sayı sınırları burada da uygulanır. IndexedDB ya da modül yoksa bölüm ve süzgeç seçeneği gizlidir. */
@@ -907,12 +966,11 @@ var sonSay='',sunucuBos=false,avListe=null,AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=
 function avModul(){var M=window.SmcAvProjeler;return M&&typeof M.liste==='function'&&window.indexedDB?M:null}
 function avHref(ek){return yol('aivideo')+ek+(ORNEK&&MOCKHOST?'#ornek':'')}
 function avSayi(v,a,b){return typeof v==='number'&&isFinite(v)&&v>=a&&v<=b?Math.round(v):0}
-function avTarih(ms){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(ms))}catch(e){return ''}}
 function avYukle(){var M=avModul();if(!M)return Promise.resolve();return M.liste().then(function(l){avListe=Array.isArray(l)?l.slice(0,10):[];avCiz()},function(){avListe=[];avCiz()})}
 function avCiz(){
   var s=$('#av-projeler');if(!s)return;
   var M=avModul(),yalniz=plat==='aivideo',ul=$('#avp-liste'),bosK=$('#avp-bos'),yeni=avHref(dil==='en'?'?new=1':'?yeni=1'),sil=avSilinir(M),sy;
-  $('#kayitlar').hidden=yalniz;
+  $('#kayitlar').hidden=yalniz;var ht=$('#h-taslak');if(ht&&yalniz)ht.hidden=true;
   /* igux3 (saklama 1.3, 2.3): sonuç satırındaki "Stüdyo taslakları 3 gün saklanır." AI Video süzgecinde görünmez (orada yalnız bölümün kendi saklama kutusu);
      öteki her durumda (Tümü, tür süzgeçleri, bulunamadı, liste hatası, yükleniyor) görünür */
   $('.saklama').hidden=yalniz;
@@ -924,23 +982,29 @@ function avCiz(){
   s.hidden=!(yalniz||(plat==='hepsi'&&(!qq||l.length>0)));
   ul.textContent='';ul.hidden=!l.length;bosK.hidden=l.length>0||!!qq;
   $('#avp-yeni').setAttribute('href',yeni);$('#avp-olustur').setAttribute('href',yeni);avYeniYaz();
+  /* igux6 (ux 1.2/1.6, 9.2; YOL §2-A): AI satırı da satır ailesinde (li.rw.avp): .rw-i AI Video ikonu + renk şeridi küçük kapak olarak üstünde
+     (forced-colors’ta kapak gizli, ikon görünür), .rw-t başlık (en çok 2 satır), .rw-m "göreli tarih · sahne · oran · süre" (<time datetime title>;
+     türev etiketi kendi satırında başta), .rw-a "Aç" ipucu + Diğer. Bölüm başlığı "AI Video projeleri" tür adını söyler: meta tekrar etmez */
   l.forEach(function(x){
-    var ad=String(x.baslik||'').slice(0,60)||'AI video',li=el('li','avp'),sr=el('span','avp-serit',null,{'aria-hidden':'true'});
+    var ad=String(x.baslik||'').slice(0,60)||'AI video',li=el('li','rw avp'),ic=el('span','rw-i gc-tur gc-av',null,{'aria-hidden':'true'}),sr=el('span','avp-serit gc-renk');
+    ic.appendChild(ikonYap(TIKON.aivideo));
     (Array.isArray(x.renkler)?x.renkler.slice(0,3):[]).forEach(function(h){if(typeof h==='string'&&AV_HEX.test(h)){var r=el('span','avp-renk');r.style.setProperty('--avp-r',h);sr.appendChild(r)}});
+    if(sr.children.length)ic.appendChild(sr);li.appendChild(ic);
     /* AV 14 (O13): satırın tamamı tıklanır = başlık bağlantısı (::after satırı kaplar); "Aç" yalnız görsel ipucu (aria-hidden, odaklanmaz):
-       satırda tek etkileşimli öğe, iç içe etkileşim yok. Ekran okuyucu adı "Aç: <başlık>", ayrıntı (sahne · oran · süre · tarih) aria-describedby ile */
+       satırda tek etkileşimli öğe, iç içe etkileşim yok. Ekran okuyucu adı "Aç: <başlık>", ayrıntı (tarih · sahne · oran · süre) aria-describedby ile */
     var h=avHref((dil==='en'?'?draft=':'?taslak=')+x.id),uid='avp-u-'+x.id;
-    li.appendChild(sr);var b=el('div','avp-bilgi'),hb=el('h3','avp-ad');hb.appendChild(el('a','avp-bag',ad,{href:h,'aria-label':t('Aç: {k}',{k:ad}),'aria-describedby':uid}));b.appendChild(hb);
-    var u=el('p','avp-ust',null,{id:uid}),n=avSayi(x.sahne,0,99),su=avSayi(x.sure,1,600),tt=avSayi(x.tarih,1,8.64e15)?avTarih(x.tarih):'';
+    var b=el('div','rw-b'),hb=el('h3','rw-t avp-ad',null,{title:ad});hb.appendChild(el('a','avp-bag',ad,{href:h,'aria-label':t('Aç: {k}',{k:ad}),'aria-describedby':uid}));b.appendChild(hb);
+    var u=el('p','rw-m avp-ust',null,{id:uid}),n=avSayi(x.sahne,0,99),su=avSayi(x.sure,1,600),g=avSayi(x.tarih,1,8.64e15)?goreTarih(x.tarih):null;
     /* igux1 (Y7): türev proje etiketi ("Geliştirilmiş · <ebeveyn>", "Benzeri · …"; aivideo-projeler.js etiket, AI Video listesiyle aynı dize) meta satırının başında */
     var et=M&&typeof M.etiket==='function'?M.etiket(x,dil==='en'):'';if(et)u.appendChild(el('span','avp-etiket',et));
+    if(g)u.appendChild(el('time',null,g.metin,{datetime:g.iso,title:g.tam}));
     u.appendChild(el('span',null,n===1?t('1 sahne'):t('{n} sahne',{n:n})));
     if(typeof x.oran==='string'&&AV_ORAN.test(x.oran))u.appendChild(el('span',null,x.oran));
-    if(su)u.appendChild(el('span',null,t('{n} sn',{n:su})));if(tt)u.appendChild(el('span',null,tt));
+    if(su)u.appendChild(el('span',null,t('{n} sn',{n:su})));
     b.appendChild(u);li.appendChild(b);
     /* AX18 → igux4 (ux 2.3): "Aç" görsel ipucu + "Diğer" (⋯; taslak satırıyla aynı kit menüsü, içinde tehlike renginde Sil). Diğer bağlantının
        ::after katmanının üstünde (konumlu, DOM’da sonra). 390 genişlikte de iki öğe görünür: satırın tek görünen etiketi artık "Sil" değil */
-    var ey=el('div','avp-eylem');ey.appendChild(el('span','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{'aria-hidden':'true'}));
+    var ey=el('div','rw-a avp-eylem');ey.appendChild(el('span','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{'aria-hidden':'true'}));
     if(sil){var m=digerKur('avp-diger','ad-'+x.id,ad,['data-avp-diger',x.id]),u2=el('ul','ck-acilir__liste');
       digerOge(u2,'button','Sil',{'data-avp-sil':x.id},function(){avSil(x)},'ck-acilir__oge--tehlike avp-sil');m.p.appendChild(u2);ey.appendChild(m.k)}
     li.appendChild(ey);ul.appendChild(li);
@@ -1025,25 +1089,20 @@ function avGeriYaz(M,hamlar){var C=window.ck,s=[];avSessiz();
     else C.toast({metin:n>1?t('{n} proje geri alındı.',{n:n}):t('Proje geri alındı.'),tur:'basari'});
   });
 }
-function kisaOlc(){$$('#kayitlar .kayit').forEach(function(a){
-  var m=$('.metin',a),tb=$('.kayit-ac',a);if(!m.getClientRects().length||tb.getAttribute('aria-expanded')==='true')return;
-  m.classList.add('kisa');var tas=m.scrollHeight>m.clientHeight*1.3;m.classList.toggle('kisa',tas);tb.hidden=!tas})}
 /* igux5 (ux 6.1, yeniden 4.1/4.2; YOL §2-F): kopyalama geri bildirimi kit toast’unda — kart içi role=status yok, satırın yüksekliği değişmez.
-   metin = tam gövde ("Kopyala") ya da yalnız açıklama (Diğer › Açıklamayı kopyala; okM "Açıklama kopyalandı."); a = satır (article).
+   metin = tam gövde ("Kopyala") ya da yalnız açıklama (Diğer › Açıklamayı kopyala; okM "Açıklama kopyalandı."); a = satır (li.rw.kayit).
    Başarı: ck.toast basari (6 sn, kitin tek polite bölgesi). Hata: ck.toast hata (kapanmaz, role=alert) + satırın önizlemesi açılır ve
    kopyalanacak metin Range ile seçili gelir (Ctrl/⌘+C ile kopyalanır); seçim kurulamazsa eski "elle kopyala" cümlesi. Aynı anda tek
    kopyalama bildirimi: yenisi öncekini kapatır (hata toast’ları birikip odak alanını örtmez). Kit yoksa ortak duyuru bölgesi. */
 var kopyaT=null;
 function kopyaBildir(tr,tur){var C=window.ck;if(kopyaT&&typeof kopyaT.kapat==='function')kopyaT.kapat();kopyaT=null;
   if(!C||typeof C.toast!=='function'){mesgulDuyur(tr);return}kopyaT=C.toast({metin:t(tr),tur:tur})||null}
-/* m’nin tek metin düğümünde metin parçasını seçer (açıklama gövdenin sonunda: lastIndexOf); bulunamazsa bütün önizleme. true = seçildi */
-function metinSec(m,metin){try{var tn=m&&m.firstChild,s=window.getSelection&&window.getSelection();if(!tn||tn.nodeType!==3||!s||!d.createRange)return false;
-  var i=metin?tn.nodeValue.lastIndexOf(metin):-1,r=d.createRange();if(i<0)r.selectNodeContents(m);else{r.setStart(tn,i);r.setEnd(tn,i+metin.length)}
-  s.removeAllRanges();s.addRange(r);return true}catch(e){return false}}
+/* igux6: önizlemede kopyalanacak bölümü seçer — açıklama (video/karusel) ayrı blokta (.gc-aciklama), tam gövde .gc-govde. true = seçildi */
+function metinSec(m){try{var s=window.getSelection&&window.getSelection();if(!m||!s||!d.createRange)return false;
+  var r=d.createRange();r.selectNodeContents(m);s.removeAllRanges();s.addRange(r);return true}catch(e){return false}}
 function kopyala(metin,a,okM){
-  var ok=function(){kopyaBildir(okM||'Kopyalandı.','basari')},no=function(){var m=a&&$('.metin',a),tb=a&&$('.kayit-ac',a);
-    if(tb&&!tb.hidden&&tb.getAttribute('aria-expanded')!=='true')tb.click();
-    kopyaBildir(metinSec(m,String(metin))?'Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.':'Kopyalanamadı. Metni seçip elle kopyala.','hata')};
+  var ok=function(){kopyaBildir(okM||'Kopyalandı.','basari')},no=function(){var p=onizleAc(a,true),m=p&&(okM&&$('.gc-aciklama',p)||$('.gc-govde',p));
+    kopyaBildir(metinSec(m)?'Kopyalanamadı; metin seçildi, Ctrl/⌘+C ile kopyala.':'Kopyalanamadı. Metni seçip elle kopyala.','hata')};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(String(metin)).then(ok,no);else no()}catch(e){no()}
 }
 /* igux5 (saklama 5.1, ux 5.1, yeniden 3.1/3.2; YOL §2-F): taslak silme = iyimser kaldırma + kit "Geri al" toast’u — AI Video silmesi (avBildir)
@@ -1143,8 +1202,6 @@ function taslakGetir(ekle){
 }
 function gecmisKur(){
   if(!$('#kayitlar'))return;
-  window.addEventListener('resize',kisaOlc);
-  if(d.fonts&&d.fonts.ready)d.fonts.ready.then(kisaOlc);
   window.addEventListener('pagehide',silCikis);
   kotaAl(planlaYaz);
   /* igux1 (yeniden 5.2): "Yeni AI Video" raydaki AI Video bağlantısını izler (hak-cip.js avLink); bayrak değişince yalnız görünürlük güncellenir */
@@ -1211,7 +1268,7 @@ function gcUyari(j,yinele){var n=++GC_UYARI_N,u=el('div','ck-uyari ck-uyari--uya
   u.appendChild(ik);u.appendChild(g);return u}
 /* listenin yerinde hata (Y6): eski liste ve sonuç sayısı temizlenir, sayaç "Sonuçlar alınamadı"; AI Video bölümü ve süzgeç çalışmaya devam eder */
 function listeHata(j){var k=$('#kayitlar');liste=[];silNesil++;dahaVar=false;sunucuBos=false;sonSay=t('Sonuçlar alınamadı');dahaUyariKaldir();
-  k.textContent='';k.setAttribute('data-durum','hata');k.appendChild(gcUyari(j,taslakYinele));
+  k.textContent='';k.setAttribute('data-durum','hata');k.appendChild(gcUyari(j,taslakYinele));var ht=$('#h-taslak');if(ht)ht.hidden=false;
   $('#f-suzgec').hidden=false;$('#gecmis-bos').hidden=true;$('#bulunamadi').hidden=true;$('#daha').hidden=true;
   $('#sonuc-say').textContent=sonSay;avCiz()}
 /* kart içi Yeniden dene: yalnız taslak isteği (sayfa yenilenmez); çizilirse odak ilk taslağa, yine hata ise yeni Yeniden dene'ye */
