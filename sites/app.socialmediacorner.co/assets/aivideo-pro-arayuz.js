@@ -71,7 +71,7 @@
    grupları (beta rozeti grup başlığında + seçiliyse özette), kartta ad + yardım + izinli süre. Biçimin izinli olmadığı süre aria-disabled + gerekçe;
    uymaz hâle gelen süre en yakına geçer (tek duyuru). Son biçim/süre forma dönüşte gelir, Yeni Pro video sıfırlar. "Biçimi değiştir" (N3.2)
    Otomatik'i seçer, biçim satırını açar, odak seçili kartta. Denetim kodu bicim_izinsiz insan diliyle.
-   vpux28 (?v=p35; G16/N2.1/N2.2/U3.1–U3.3): bekleme ekranında 9:16 iskeletin yerinde plan kartı (aynı yerde, sabit yükseklik: önce kartın
+   vpux28 (?v=p35, inceleme p36; G16/N2.1/N2.2/U3.1–U3.3): bekleme ekranında 9:16 iskeletin yerinde plan kartı (aynı yerde, sabit yükseklik: önce kartın
    iskeleti, yönetmen planı gelince 'is' olayıyla kart): h3 başlık, meta "biçim · n sahne · süre" (bu oturumda Otomatik'le başlatıldıysa
    "(otomatik seçildi)", beta biçimde nötr rozet), en çok 6 sahne satırı (+n), sahneler hazırlandıkça satır ✓ alır; tek duyuru "Plan hazır: …"
    (kaldığı yerden sürmede kart sessiz kurulur). "Planı değiştir" iptal onayının aynısıyla işi durdurur, forma döner: istem yerinde, planın
@@ -120,8 +120,8 @@
       kapatUyari: 'Sekmeyi kapatırsan iş duraklar; 24 saat içinde Viral Pro’yu bu tarayıcıda açınca kaldığı yerden sürer.',
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
-      planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planSahneNo: 'Sahne {i}',
-      planHazir: 'Plan hazır: {ad}, {b}, {n} sahne.', planDegistir: 'Planı değiştir', oncekiPlan: 'Önceki plan: {ad} · {b}',
+      planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planDaha1: '+1 sahne daha', planSahneNo: 'Sahne {i}',
+      planHazir: 'Plan hazır: {b}, {n} sahne.', planDegistir: 'Planı değiştir', oncekiPlan: 'Önceki plan: {ad} · {b}',
       kod: 'Kod: {k}', hakVar: '{n} ücretsiz yeniden deneme hakkın var.', hakYok: 'Ücretsiz yeniden deneme hakkın bitti; formdan yeni bir video başlatabilirsin.',
       sinirBaslik: 'Bugünkü Pro video sınırı doldu', sinirMetin: 'Bugün başlatabileceğin Pro videoların hepsini kullandın.',
       sinirSaat: 'Sınırın her gece 00:00’da (Türkiye saati) sıfırlanır.', sinirNot: 'O zamana kadar AI Video ile devam edebilirsin.', avGec: 'AI Video’ya geç',
@@ -203,8 +203,8 @@
       kapatUyari: 'Closing the tab pauses the job; open Viral Pro in this browser within 24 hours and it picks up where it left off.',
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
-      planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planSahneNo: 'Scene {i}',
-      planHazir: 'Plan ready: {ad}, {b}, {n} scenes.', planDegistir: 'Change plan', oncekiPlan: 'Previous plan: {ad} · {b}',
+      planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planDaha1: '+1 more scene', planSahneNo: 'Scene {i}',
+      planHazir: 'Plan ready: {b}, {n} scenes.', planDegistir: 'Change plan', oncekiPlan: 'Previous plan: {ad} · {b}',
       kod: 'Code: {k}', hakVar: 'You have {n} free retry left.', hakYok: 'No free retries are left; you can start a new video from the form.',
       sinirBaslik: 'Today’s Pro video limit is reached', sinirMetin: 'You have used all the Pro videos you can start today.',
       sinirSaat: 'Your limit resets every night at midnight Turkey time (21:00 UTC).', sinirNot: 'Until then, you can keep going with AI Video.', avGec: 'Switch to AI Video',
@@ -440,6 +440,7 @@
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
       if (suren) { iptalEt(suren); suren = null; }   // AX9: sonuçtan çıkınca süren hazırlık durur (sonradan indirme başlamaz)
       if (G && G.sayac && typeof w.clearInterval === 'function') w.clearInterval(G.sayac);   // AX7: bekleme ekranından çıkınca süre sayacı durur
+      if (G && G.planRO) G.planRO.disconnect();   // vpux28 inceleme 2: plan kartının sığdırma gözlemcisi
       govde.textContent = ''; G = {};
       sustur();
       ust.className = 'avp-ust sr';   // AX5 O5: h2 ekran okuyucuda (yalnız bekle() başlığı gösterir)
@@ -447,8 +448,9 @@
 
     const surucu = S.olustur({ api: meta('api-base'), jeton, depo, en: EN, olay: olayAl });
     let sonIstem = '', sonBicim = null, sonSure = null, aktif = false, kosu = 0, yenidenB = null;
-    /* vpux28: bu oturumda formdan Otomatik'le başlatılan koşu (ve aynı girdiyle ücretsiz tekrarı / yeniden başlatılması / sürdürülmesi): plan
-       kartı "(otomatik seçildi)" der. Revize (biçim önceki sonuçtan), Yeni Pro video ve sayfa açılışında sürdürülen iş bilinmez: yazılmaz. */
+    /* vpux28: bu oturumda formdan Otomatik'le başlatılan koşu (ve aynı girdiyle ücretsiz tekrarı / yeniden başlatılması): plan kartı
+       "(otomatik seçildi)" der. Kaldığı yerden sürmede (plan /pro/is'ten, devam:true; sayfa açılışı ya da "Kaldığı yerden dene") yazılmaz;
+       revizede (biçim önceki sonuçtan) ve Yeni Pro video'da bayrak sıfırlanır. */
     let kosuOto = false;
     /* her başlatma kendi numarasını alır: reddedilen söz yalnız hâlâ güncel koşuysa ve hata olayı ekranı kurmadıysa
        hata ekranını kurar (sessiz kayıp yok); iptal kosu'yu ilerletir, eski koşunun geç reddi ekranı ezmez.
@@ -768,7 +770,7 @@
       pk.setAttribute('aria-hidden', 'true');
       ['ck-iskelet--baslik ck-iskelet--w80', 'ck-iskelet--metin ck-iskelet--w40', 'ck-iskelet--metin', 'ck-iskelet--metin ck-iskelet--w80', 'ck-iskelet--metin ck-iskelet--w60', 'ck-iskelet--metin ck-iskelet--w80']
         .forEach(c => pk.appendChild(el('div', 'ck-iskelet avp-plan-isk ' + c)));
-      G.plan = pk; G.planSatir = []; G.sahneBitti = 0; G.planSus = false; G.turMetin = '';
+      G.plan = pk; G.planSatir = []; G.sahneBitti = 0; G.planSus = false; G.turMetin = ''; G.rev = rev;
       G.asamalar = el('ol', 'avp-asamalar');
       G.asamalar.setAttribute('aria-label', M.asamaListe);
       G.asama = ASAMA.map(a => {
@@ -780,7 +782,7 @@
       });
       G.asamaNo = -1;
       G.ilerleme = el('progress', 'ck-ilerleme av-ilerleme avp-ilerleme');
-      G.ilerleme.hidden = true;
+      G.ilerleme.setAttribute('data-bos', '');   // inceleme 10: hidden değil (kit :where([hidden]) yerini kaldırır); visibility ile yer korunur
       G.mesaj = el('p', 'av-yazi avp-mesaj', rev ? '' : baslik || '');   // tek durum satırı: aşamanın insan mesajı ya da listede olmayan durum
       G.mesajAdim = null; G.sonAdim = null; G.mesajlar = {};   // mesajlar: aşamaya dönülünce son gösterilen insan mesajı geri gelir
       sag.appendChild(G.asamalar); sag.appendChild(G.ilerleme); sag.appendChild(G.mesaj);
@@ -805,24 +807,26 @@
       govde.appendChild(b);
       bas.textContent = rev ? baslik : M.bekleBaslik;
     }
-    /* vpux28 (G16/N2.1/U3.1): plan kartı. İskeletin kutusunda (aynı öğe, sınıf değişir) section: h3 başlık, meta satırı (biçim [+ "(otomatik
-       seçildi)"] [+ beta rozeti] · n sahne · süre), ol en çok 6 sahne satırı (+n sahne daha), "Planı değiştir". Satırlar sahneler hazırlandıkça
-       ✓ alır (planIsaretle). Duyuru tek: yeni planda "Plan hazır: …" (sıradaki adım cümlesi bir kez susar, aynı anda iki duyuru yok); kaldığı
-       yerden sürmede sessiz (devam cümlesi zaten duyuruldu). Sahne listesi yoksa (denetimden geçmeyen proje: metin gösterilmez) iskelet kalır. */
+    /* vpux28 (G16/N2.1/U3.1): plan kartı. İskeletin kutusunda (aynı öğe, sınıf değişir; rol yok, h3 adı yeter — inceleme 8): h3 başlık, meta
+       iki satır (biçim [+ "(otomatik seçildi)"] [+ beta rozeti] / n sahne · süre), ol en çok 6 sahne satırı (+n sahne daha), "Planı değiştir"
+       (revizede yok: onay notu ve önceki sonucu silip boş forma götürürdü — inceleme 5). Satırlar sahneler hazırlandıkça ✓ alır (planIsaretle).
+       Duyuru tek: yeni planda "Plan hazır: biçim, n sahne. Başlık" (başlık sonda: kendi noktalaması cümleyi bozmaz; sıradaki adım cümlesi bir
+       kez susar); kaldığı yerden sürmede sessiz. Sahne listesi yoksa (denetimden geçmeyen proje: metin gösterilmez) iskelet kalır. */
     function planKur(v) {
       if (!G || !G.plan) return;
       const o = planOzeti(v && v.proje);
       if (!o) return;
       const k = G.plan;
       k.textContent = ''; k.className = 'avp-plan'; k.removeAttribute('aria-hidden');
-      const h = el('h3', 'avp-plan-ad', o.baslik || M.a_plan), mt = el('p', 'avp-plan-meta'), bc = el('span', 'avp-plan-bicim');
-      h.id = kimlik('pa'); k.setAttribute('role', 'group'); k.setAttribute('aria-labelledby', h.id);
+      if (G.planRO) { G.planRO.disconnect(); G.planRO = null; }
+      const h = el('h3', 'avp-plan-ad', o.baslik || M.a_plan), mt = el('p', 'avp-plan-meta'), bc = el('span', 'avp-plan-bicim'), sy = el('span', 'avp-plan-say');
       const oto = kosuOto && !v.devam;
       bc.textContent = bicimAdi(o.bicim) + (oto ? ' ' + M.planOto : '');
       if (o.bicim && betaMi(o.bicim, B, P)) bc.appendChild(el('span', 'ck-rozet avp-beta', M.beta));
       if (o.bicim) mt.appendChild(bc);   // sunucu biçimi her zaman yazar (enum); eski/eksik veride boş ad ve fazladan ayraç yok
-      mt.appendChild(el('span', null, f(M.planSahne, { n: o.n })));
-      if (o.sn > 0) mt.appendChild(el('span', null, f(M.ozetSure, { n: o.sn })));
+      sy.appendChild(el('span', null, f(M.planSahne, { n: o.n })));
+      if (o.sn > 0) sy.appendChild(el('span', null, f(M.ozetSure, { n: o.sn })));
+      mt.appendChild(sy);
       const ol = el('ol', 'avp-plan-sahne');
       ol.setAttribute('aria-label', M.planListe);
       G.planSatir = o.satirlar.map((x, i) => {
@@ -832,15 +836,40 @@
         ol.appendChild(li);
         return { li, sr };
       });
-      k.appendChild(h); k.appendChild(mt); k.appendChild(ol);
-      if (o.daha > 0) k.appendChild(el('p', 'avp-plan-daha', f(M.planDaha, { n: o.daha })));
-      const no = kosu, eski = { baslik: o.baslik, bicim: o.bicim };
-      const pd = dugme(M.planDegistir, 'btn-cizgi avp-plan-degistir', () => iptalSor(no, pd, () => planiDegistir(eski)));
-      k.appendChild(pd);
+      const dh = el('p', 'avp-plan-daha');
+      k.appendChild(h); k.appendChild(mt); k.appendChild(ol); k.appendChild(dh);
+      G.planSig = { ol, daha: dh, satir: G.planSatir, toplam: o.n };
+      dahaYaz(G.planSatir.length);
+      if (!G.rev) {
+        const no = kosu, eski = { baslik: o.baslik, bicim: o.bicim };
+        const pd = dugme(M.planDegistir, 'btn-cizgi avp-plan-degistir', () => iptalSor(no, pd, () => planiDegistir(eski)));
+        k.appendChild(pd);
+      }
       G.planBicim = o.bicim;
       if (Number(v.hazir) > G.sahneBitti) G.sahneBitti = Number(v.hazir);
       planIsaretle();
-      if (!v.devam) { duyur(f(M.planHazir, { ad: o.baslik || M.a_plan, b: bicimAdi(o.bicim), n: o.n })); G.planSus = true; }
+      planSigdir();
+      /* yazı büyütme / genişlik değişince yeniden sığdır; yalnız ölçüsü satırlardan bağımsız öğeler izlenir (kart sabit, başlık, meta): döngü yok */
+      if (typeof w.ResizeObserver === 'function') { G.planRO = new w.ResizeObserver(() => planSigdir()); [k, h, mt].forEach(x => G.planRO.observe(x)); }
+      if (!v.devam) { duyur(f(M.planHazir, { b: bicimAdi(o.bicim), n: o.n }) + (o.baslik ? ' ' + o.baslik : '')); G.planSus = true; }
+    }
+    /* inceleme 2/4: "+n sahne daha" görünen satır sayısından (tekil EN "+1 more scene"); kalan yoksa gizli */
+    function dahaYaz(gor) {
+      const P = G && G.planSig;
+      if (!P) return;
+      const n = P.toplam - gor;
+      P.daha.hidden = n <= 0;
+      P.daha.textContent = n > 0 ? f(n === 1 ? M.planDaha1 : M.planDaha, { n }) : '';
+    }
+    /* inceleme 2 (WCAG 1.4.4): kart yüksekliği sabit (CLS 0); meta uzun sarılırsa ya da yazı büyütülünce sığmayan sahne satırı yarım kesilmez:
+       sondan tam satır gizlenir, "+n sahne daha" onları da sayar (ilk satır hep kalır). Ölçü yoksa (eski tarayıcı) dokunulmaz. */
+    function planSigdir() {
+      const P = G && G.planSig;
+      if (!P || !P.ol.isConnected || typeof P.ol.scrollHeight !== 'number') return;
+      P.satir.forEach(x => { x.li.hidden = false; });
+      let gor = P.satir.length;
+      dahaYaz(gor);
+      while (gor > 1 && P.ol.scrollHeight > P.ol.clientHeight + 1) { P.satir[--gor].li.hidden = true; dahaYaz(gor); }
     }
     /* N2.2: iş durdu (iptal onayıyla); form: istem yerinde (sonIstem), planın biçimi seçili (listede yoksa Otomatik), odak istem alanında,
        bilgi kutusu önceki planı söyler. Günlük sınır varsa mevcut "Yeniden başlatmak günlük Pro sayından düşer." cümlesi (hak metni aynı,
@@ -876,10 +905,10 @@
     function cubuk(max, deger) {
       if (!G || !G.ilerleme) return;
       if (max > 0) {
-        G.ilerleme.hidden = false; G.ilerleme.max = max; G.ilerleme.value = Math.max(0, Math.min(max, deger));
+        G.ilerleme.removeAttribute('data-bos'); G.ilerleme.max = max; G.ilerleme.value = Math.max(0, Math.min(max, deger));
         const a = G.asamaNo >= 0 && G.asamaNo < ASAMA.length ? M['a_' + ASAMA[G.asamaNo]] : M.asamaListe;
         G.ilerleme.setAttribute('aria-label', a);
-      } else { G.ilerleme.hidden = true; G.ilerleme.removeAttribute('value'); }
+      } else { G.ilerleme.setAttribute('data-bos', ''); G.ilerleme.removeAttribute('value'); }
     }
     /* vpux28 (U3.2): "Tur 2 / 3" ayrı satır değil, turun etkin satırının (Çizim ya da İnceleme) ekinde; yalnız tur > 0 iken (AX5 Y3) */
     function turYaz(v) {

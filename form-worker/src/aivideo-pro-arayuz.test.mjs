@@ -75,7 +75,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p45" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p46" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -143,11 +143,11 @@ test("yükleyici: aivideo_pro varsa 1 stil + 3 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p30"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p31"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p17", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p35", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p18", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p36", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -391,27 +391,27 @@ test("YOL §17 C05: bekleme ekranı aşama listesi (ol, etkin aşamada aria-curr
     assert.ok(li.every(x => x.attrs["data-durum"] === "bekliyor" && !("aria-current" in x.attrs)), "devam: henüz aşama yok " + lang);
     const cubuk = sinifli(D.panel, "avp-ilerleme")[0];
     assert.equal(cubuk.tag, "progress");
-    assert.equal(cubuk.hidden, true, "değer yokken çubuk gizli " + lang);
+    assert.equal("data-bos" in cubuk.attrs, true, "değer yokken çubuk gizli " + lang);
     assert.ok(sinifli(D.panel, "avp-kapat")[0].textContent.includes(M.kapatUyari), "kaldığı yerden sürer notu (AX7: ayrı ck-uyari) " + lang);
 
     D.olay("adim", { adim: "yonet", metin: "x" });
     assert.equal(li[0].attrs["aria-current"], "step");
-    assert.equal(cubuk.hidden, true);
+    assert.equal("data-bos" in cubuk.attrs, true);
     D.olay("adim", { adim: "sahne", metin: "y", sahne_i: 1, sahne_n: 4 });
     assert.deepEqual(li.map(x => x.attrs["data-durum"]), ["bitti", "etkin", "bekliyor", "bekliyor"]);
     assert.deepEqual(li.map(x => x.attrs["aria-current"] || ""), ["", "step", "", ""], "tek aria-current " + lang);
     assert.ok(li[0].textContent.includes(M.asamaBitti), "bitti aşamasında ekran okuyucu eki " + lang);
     assert.ok(/2\D+4/.test(sinifli(li[1], "avp-asama-ek")[0].textContent), "sahne sayacı " + lang);
-    assert.equal(cubuk.hidden, false);
+    assert.equal("data-bos" in cubuk.attrs, false);
     assert.equal(cubuk.max, 4); assert.equal(cubuk.value, 1);
     assert.equal(cubuk.attrs["aria-label"], M.a_sahne);
     D.olay("adim", { adim: "temas", metin: "z" });
-    assert.equal(cubuk.hidden, true, "oran gelene kadar gizli " + lang);
+    assert.equal("data-bos" in cubuk.attrs, true, "oran gelene kadar gizli " + lang);
     assert.equal(sinifli(li[1], "avp-asama-ek")[0].textContent, "", "geçen aşamada sayaç silinir " + lang);
     D.olay("ilerleme", { adim: "temas", oran: 0.5 });
-    assert.equal(cubuk.hidden, false); assert.equal(cubuk.value, 0.5);
+    assert.equal("data-bos" in cubuk.attrs, false); assert.equal(cubuk.value, 0.5);
     D.olay("adim", { adim: "bekle", metin: "w" });
-    assert.equal(cubuk.hidden, false, "bekle olayı çubuğu ve aşamayı değiştirmez " + lang);
+    assert.equal("data-bos" in cubuk.attrs, false, "bekle olayı çubuğu ve aşamayı değiştirmez " + lang);
     assert.equal(li[2].attrs["aria-current"], "step");
     D.olay("adim", { adim: "elestiri", metin: "v" });
     assert.deepEqual(li.map(x => x.attrs["data-durum"]), ["bitti", "bitti", "bitti", "etkin"]);
@@ -2373,8 +2373,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p30', VA = 'p35'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p45" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p31', VA = 'p36'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p46" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3052,18 +3052,20 @@ test("vpux28 G16/U3.1: 'is' olayı iskeletin kutusunda plan kartını kurar — 
     const k = planKutu(D);
     assert.equal(k, k0, "aynı kutu (yer değişmez, CLS 0) " + lang);
     assert.ok(!cocukSinif(k, "avp-plan--bekliyor") && !("aria-hidden" in k.attrs), "iskelet kalktı, kart okunur " + lang);
-    assert.deepEqual(k.children.map(c => c.tag + "." + c.className.split(" ").pop()), ["h3.avp-plan-ad", "p.avp-plan-meta", "ol.avp-plan-sahne", "button.avp-plan-degistir"], lang);
-    const [h, mt, ol, pd] = k.children;
+    assert.deepEqual(k.children.map(c => c.tag + "." + c.className.split(" ").pop()), ["h3.avp-plan-ad", "p.avp-plan-meta", "ol.avp-plan-sahne", "p.avp-plan-daha", "button.avp-plan-degistir"], lang);
+    const [h, mt, ol, dh, pd] = k.children;
     assert.equal(h.textContent, "“Kargom nerede?” — destekle yazışma");
-    assert.equal(k.attrs["aria-labelledby"], h.id, "kartın adı başlıktan " + lang);
-    assert.deepEqual(mt.children.map(c => c.textContent), [M.b_sohbet + " " + M.planOto, M.planSahne.replace("{n}", "4"), M.ozetSure.replace("{n}", "40")], "formdan Otomatik: '(otomatik seçildi)' " + lang);
+    assert.ok(!("role" in k.attrs) && !("aria-labelledby" in k.attrs), "inceleme 8: rol yok, h3 adı yeter (başlık iki kez okunmaz) " + lang);
+    assert.ok(dh.hidden && dh.textContent === "", "kalan sahne yok: '+n' gizli " + lang);
+    assert.deepEqual(mt.children.map(c => c.className), ["avp-plan-bicim", "avp-plan-say"], "inceleme 3: meta iki satır " + lang);
+    assert.deepEqual([mt.children[0].textContent, ...mt.children[1].children.map(c => c.textContent)], [M.b_sohbet + " " + M.planOto, M.planSahne.replace("{n}", "4"), M.ozetSure.replace("{n}", "40")], "formdan Otomatik: '(otomatik seçildi)' " + lang);
     assert.equal(ol.attrs["aria-label"], M.planListe);
     assert.deepEqual(ol.children.map(li => sinifli(li, "avp-plan-metin")[0].textContent), ["Kargom nerede?", "Siparişim 3 gündür gelmedi", "Hemen bakıyorum", "Takip et"]);
     assert.ok(cocukSinif(pd, "btn-cizgi") && !("data-birincil" in pd.attrs) && pd.textContent === M.planDegistir, "ikincil, amber değil " + lang);
     assert.equal(birincilX(D.panel).length, 0, "beklemede amber yok " + lang);
     await new Promise(r => setTimeout(r, 40));
     const canli = bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
-    const hazir = M.planHazir.replace("{ad}", "“Kargom nerede?” — destekle yazışma").replace("{b}", M.b_sohbet).replace("{n}", "4");
+    const hazir = M.planHazir.replace("{b}", M.b_sohbet).replace("{n}", "4") + " “Kargom nerede?” — destekle yazışma";   // inceleme 7: başlık sonda
     assert.equal(canli.textContent, hazir, lang);
     D.olay("adim", { adim: "sahne", metin: "Sahneler hazırlanıyor", sahne_i: 0, sahne_n: 4 });
     await new Promise(r => setTimeout(r, 40));
@@ -3223,8 +3225,82 @@ test("vpux28 CSS (p30): plan kartı sabit yükseklik (iskelet ve kart aynı kutu
   assert.ok(/@media \(forced-colors:active\)\{\.avp-plan\{border-color:CanvasText\}/.test(b));
   assert.ok(!/z-index|!important|url\(|accent|#ffb71b|uppercase/i.test(kod));
   assert.ok(/\.avp-plan-isk\{[^}]*animation-iteration-count:3/.test(b), "iskelet parıltısı üç geçiş");
-  // CLS 0 (ölçüm): gizli ilerleme çubuğunun payı (kit 6 px + aralık) durum satırının üstünde ayrılır; dar ekranda aşamalar 2 × 2 eşit sütun
-  assert.ok(b.includes(".avp-bekle-sag>.avp-ilerleme[hidden]+.avp-mesaj{margin-block-start:calc(var(--s1) + var(--ck-s2) + var(--s2))}"), "çubuk görününce satırlar kaymaz");
-  assert.ok(oku("../../kit/panel/bilesenler.css").includes(".ck-ilerleme { appearance: none; width: 100%; height: 6px;"), "pay kitin çubuk yüksekliğiyle eş (6 px)");
+  // CLS 0 (ölçüm): gizli ilerleme çubuğu yerini kendi ölçüsünde korur (inceleme 10: visibility, kit yüksekliğine bağlı sabit pay yok); dar ekranda aşamalar 2 × 2 eşit sütun
+  assert.ok(b.includes(".avp-ilerleme[data-bos]{visibility:hidden}"), "çubuk görününce satırlar kaymaz");
+  assert.ok(!css.includes(".avp-ilerleme[hidden]") && !b.includes("margin-block-start:calc(var(--s1) + var(--ck-s2) + var(--s2))"), "eski hidden kuralı ve sabit pay kalktı");
   assert.ok(b.includes("@media (max-width:860px){.avp-asamalar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}"), "dar: ek gelince yan satır kaymaz");
+});
+
+/* ---- vpux28 inceleme: sığdırma (2), tekil '+1' (4), revizede Planı değiştir yok (5), çubuk data-bos (10), dar aşama listesi (1) ---- */
+test("vpux28 inceleme 2/4: sığmayan sahne satırı yarım kesilmez — sondan tam satır gizlenir, '+n sahne daha' gizlenenleri sayar (tekil EN '+1 more scene'); gözlemci yalnız kart/başlık/meta, ekran değişince kapanır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const ro = [];
+    const D = canliDom(lang, { bekleyen: false, ek: w => { w.ResizeObserver = class { constructor(fn) { this.fn = fn; this.izlenen = []; this.kapali = false; ro.push(this); } observe(x) { this.izlenen.push(x); } disconnect() { this.kapali = true; } }; } });
+    gonderForm(D);
+    const sh = n => Array.from({ length: n }, (_, i) => VP28_SH("s" + i, [{ rol: "cevap", metin: "Sahne metni " + i }], 3000));
+    D.olay("is", { proje: VP28_PLAN({ sahneler: sh(7) }), devam: false });
+    const dh = () => sinifli(planKutu(D), "avp-plan-daha")[0], gor = () => planSatirlar(D).filter(li => !li.hidden).length;
+    assert.equal(dh().textContent, M.planDaha1, "7 sahne: tekil '+1' " + lang);
+    assert.equal(M.planDaha1, lang === "en" ? "+1 more scene" : "+1 sahne daha");
+    assert.equal(ro.length, 1, lang);
+    assert.deepEqual(ro[0].izlenen.map(x => x.className), ["avp-plan", "avp-plan-ad", "avp-plan-meta"], "satırlara bağlı öğe izlenmez (döngü yok) " + lang);
+    // ölçü: satır 20 px; ol yüksekliği '+n' görünürken 18 px daralır
+    const olc = (bos, dolu) => { const ol = sinifli(planKutu(D), "avp-plan-sahne")[0]; ol.isConnected = true; Object.defineProperty(ol, "scrollHeight", { configurable: true, get: () => 20 * gor() }); Object.defineProperty(ol, "clientHeight", { configurable: true, get: () => dh().hidden ? bos : dolu }); };
+    olc(100, 82);
+    ro[0].fn();
+    assert.equal(gor(), 4, "kesik satır yok: 4 tam satır " + lang);
+    assert.equal(dh().textContent, M.planDaha.replace("{n}", "3"), "gizlenenler sayıda (7 − 4) " + lang);
+    olc(140, 122); ro[0].fn();
+    assert.equal(gor(), 6, "yer açılınca satırlar geri gelir " + lang);
+    assert.equal(dh().textContent, M.planDaha1, lang);
+    // 4 sahne: '+n' önce gizli; ilk gizlenen satırla görünür ve yerinden bir satır daha düşebilir
+    D.olay("is", { proje: VP28_PLAN(), devam: true });
+    assert.ok(ro[0].kapali, "yeni kart: eski gözlemci kapandı " + lang);
+    olc(70, 52); ro[1].fn();
+    assert.equal(gor(), 2, lang);
+    assert.ok(!dh().hidden && dh().textContent === M.planDaha.replace("{n}", "2"), lang);
+    olc(10, 0); ro[1].fn();
+    assert.equal(gor(), 1, "ilk satır hep kalır " + lang);
+    D.olay("son", { durum: "hazir", is_id: "is-1", sahneler: [], proje: { baslik: "x" } });
+    assert.ok(ro[1].kapali, "ekran değişti: gözlemci kapandı " + lang);
+  }
+});
+
+test("vpux28 inceleme 5: revize koşusunda 'Planı değiştir' yok (not ve önceki sonuç kaybolmaz); İptal et yerinde (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const R = canliDom(lang, { onay: () => true });
+    sonuc(R);
+    bul(R.panel, x => x.attrs.role === "radio")[2].click();
+    bul(R.panel, x => x.tag === "textarea")[0].value = "Daha hızlı olsun";
+    dugmeBul(R.panel, M.revize)[0].click(); await tik();
+    R.olay("is", { proje: VP28_PLAN(), devam: false });
+    assert.ok(planKutu(R) && !cocukSinif(planKutu(R), "avp-plan--bekliyor"), "kart kuruldu " + lang);
+    assert.equal(dugmeX(R.panel, M.planDegistir).length, 0, lang);
+    assert.equal(dugmeX(R.panel, M.iptal).length, 1, lang);
+  }
+});
+
+test("vpux28 inceleme 10: ilerleme çubuğu hidden değil data-bos ile gizlenir (yer korunur), görününce kalkar; hidden hiç kullanılmaz (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const D = canliDom(lang), c = sinifli(D.panel, "avp-ilerleme")[0];
+    assert.ok("data-bos" in c.attrs && c.hidden === false, lang);
+    D.olay("adim", { adim: "sahne", metin: "s", sahne_i: 1, sahne_n: 4 });
+    assert.ok(!("data-bos" in c.attrs) && c.hidden === false, lang);
+    D.olay("adim", { adim: "temas", metin: "t" });
+    assert.ok("data-bos" in c.attrs && c.hidden === false && !("value" in c.attrs), lang);
+  }
+});
+
+test("vpux28 inceleme 1/3/7/9 CSS + metin: aşama adı kelime içinden kırılmaz, ek tek parça, dar ekranda tek sütun; meta iki satır, ayraç öğe sonunda; ölü :focus kuralı yok; duyuruda başlık sonda", () => {
+  const css = oku("assets/aivideo-pro.css"), b = css.slice(css.indexOf("/* ---------- vpux28 (p30)"));
+  assert.ok(b.includes(".avp-asama-ad{overflow-wrap:normal}") && b.includes(".avp-asama-ek{white-space:nowrap}"));
+  assert.ok(/@media \(max-width:22\.4375em\)\{\.avp-asamalar\{grid-template-columns:minmax\(0,1fr\)\}\}/.test(b), "dar ekranda tek sütun");
+  assert.ok(b.includes(".avp-plan-meta{flex:none;display:flex;flex-direction:column;"), "meta iki satır");
+  assert.ok(b.includes('.avp-plan-say>:not(:last-child)::after{content:"·"/", ";') && !b.includes(".avp-plan-meta>*+*::before"), "satır ayraçla başlamaz");
+  assert.ok(b.includes(".avp-plan-sahne>li[hidden],.avp-plan-daha[hidden]{display:none}"), "gizlenen satır yer kaplamaz (li display:flex hidden'ı ezmez)");
+  assert.ok(!css.includes(".avp-plan-ad:focus"), "ölü kural yok");
+  for (const lang of ["tr", "en"]) assert.ok(!A.METIN[lang].planHazir.includes("{ad}") && A.METIN[lang].planHazir.endsWith("."), lang);
+  for (const k of ["planDaha1"]) for (const lang of ["tr", "en"]) assert.ok(A.METIN[lang][k] && !/VP-|_|\{/.test(A.METIN[lang][k]), k + " " + lang);
 });

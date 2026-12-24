@@ -85,10 +85,13 @@
   vpux28 (p44→p45): VA p34→p35 (bekleme: 9:16 iskeletin yerinde plan kartı — başlık, biçim · sahne · süre, ≤ 6 sahne satırı ✓ ile, "Planı
   değiştir"; tur etkin aşama satırının ekinde; kapatma uyarısı tek satır; Otomatik yardımı plan kartına göre), V p16→p17 ('is' olayı kaldığı
   yerden sürmede de, denetimden geçmeyen projede proje null; sahne mesajları biçime göre), VC p29→p30 (plan kartı sabit yükseklik, ≥861 dikey
-  aşama listesi, bitmiş aşama ✓, süre satırı 14 px). */
+  aşama listesi, bitmiş aşama ✓, süre satırı 14 px).
+  vpux28 inceleme (p45→p46): VA p35→p36 (sığmayan sahne satırı gizlenir, '+n' onu sayar; meta iki satır; revizede Planı değiştir yok; çubuk
+  data-bos), V p17→p18 (EN sahne mesajları doğal dil), VC p30→p31 (≤359 px / em tek sütun aşama listesi, ek tek parça, geniş ekranda durum
+  satırına iki satır yer). */
 (function (w, d) {
   'use strict';
-  var V = 'p17', VC = 'p30', VA = 'p35', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
+  var V = 'p18', VC = 'p31', VA = 'p36', VK = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux25 p4); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

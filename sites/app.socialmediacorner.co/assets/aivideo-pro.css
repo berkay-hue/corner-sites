@@ -12,7 +12,7 @@
 .avp-istem .alan-hata:empty,.avp-istem .alan-hata[hidden]{display:none}
 .avp-bekle{display:grid;gap:var(--s2);min-width:0}
 /* Aşama listesi (p7): Plan › Sahneler › Çizim › İnceleme; durum data-durum ile, etkin aşamada aria-current="step" */
-/* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (hidden) */
+/* Renk değil biçim: bitti = dolu nokta, etkin = kalın yazı + nabız, bekliyor = boş halka; çubuk yalnız ölçülebilir ilerlemede (vpux28: data-bos, yeri korunur) */
 .avp-asamalar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin:0;padding:0;list-style:none;color:var(--ink2);font:var(--t-13)}
 .avp-asama{display:inline-flex;align-items:center;gap:var(--s1);min-width:0}
 .avp-asama::before{content:"";flex:none;width:.625rem;height:.625rem;border:2px solid var(--edge);border-radius:var(--r-hap)}
@@ -22,7 +22,6 @@
 .avp-asama-ek{font-weight:var(--w-400);color:var(--ink2);font-variant-numeric:tabular-nums}
 .avp-asama-ek:empty{display:none}
 @keyframes avp-nabiz{50%{opacity:.35}}
-.avp-ilerleme[hidden]{display:none}
 .avp-mesaj{margin:0}
 /* Hata (ck-durum--hata) ve günlük sınır (ck-uyari--uyari) kutuları: kit bileşeni, panelde tam genişlik; dar ekranda düğmeler alta iner */
 .avp-durum-kutu{justify-self:stretch}
@@ -263,27 +262,37 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-plan--bekliyor{gap:var(--s3)}
 .avp-plan-isk{flex:none;animation-iteration-count:3}   /* 4–8 dk beklemede sürekli parıltı yok (AX7 inceleme kararı): üç geçiş */
 .avp-plan-ad{flex:none;display:-webkit-box;margin:0;min-width:0;overflow:hidden;overflow-wrap:anywhere;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.avp-plan-meta{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
-.avp-plan-meta>*+*::before{content:"·"/", ";margin-inline-end:var(--s2);color:var(--ink2)}
-.avp-plan-bicim{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s1);color:var(--ink)}
+/* inceleme 3 (vpux28): meta iki satır — 1. biçim [(otomatik seçildi)] [beta], 2. "n sahne · süre"; sarılan satır ayraçla başlamaz (ayraç öğenin sonunda) */
+.avp-plan-meta{flex:none;display:flex;flex-direction:column;margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
+.avp-plan-bicim{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);min-width:0;color:var(--ink)}
+.avp-plan-say{display:flex;flex-wrap:wrap;gap:0 var(--s2);min-width:0}
+.avp-plan-say>:not(:last-child)::after{content:"·"/", ";margin-inline-start:var(--s2);color:var(--ink2)}
 .avp-plan-bicim>.avp-beta{margin-inline-start:0}
 .avp-plan-sahne{flex:0 1 auto;display:grid;align-content:start;gap:var(--s1);min-height:0;margin:0;padding:0;overflow:hidden;list-style:none;counter-reset:avp-sahne;font:var(--t-14);color:var(--ink)}
+/* inceleme 2 (vpux28): kutuya sığmayan satır yarım görünmez — arayüz tam satır gizler, "+n sahne daha" sayısına katar (200 % yazı, uzun meta) */
+.avp-plan-sahne>li[hidden],.avp-plan-daha[hidden]{display:none}
 .avp-plan-sahne>li{display:flex;align-items:baseline;gap:var(--s2);min-width:0;counter-increment:avp-sahne}
 .avp-plan-sahne>li::before{content:counter(avp-sahne);flex:none;min-width:var(--s4);color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums;text-align:end}
 .avp-plan-sahne>li[data-durum="bitti"]::before{content:"✓"/"";color:var(--ink);font-weight:var(--w-600)}
 .avp-plan-metin{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avp-plan-daha{flex:none;margin:0;padding-inline-start:calc(var(--s4) + var(--s2));color:var(--ink2);font:var(--t-13)}
 .avp-plan-degistir{flex:none;align-self:flex-start;margin-block-start:auto}
-.avp-plan-ad:focus{outline:none}
 @media (min-width:861px){.avp-bekle-izgara>.avp-plan{grid-column:1;grid-row:1}.avp-bekle-izgara>.avp-bekle-sag{grid-column:2;grid-row:1}}
 /* U3.2: geniş ekranda aşama listesi dikey (dar sağ sütunda "İnceleme" ikinci satıra düşmüyor; "Sahne 2 / 4", "Tur 2 / 3" satırın ekinde). */
 /* Bitmiş aşamanın noktası ✓ (her genişlikte; nokta kutusunun ölçüsünde, hiza kaymaz). */
 @media (min-width:861px){.avp-asamalar{flex-direction:column;flex-wrap:nowrap;gap:var(--s2)}}
 /* Dar ekranda 2 × 2 eşit sütun: "Sahne 2 / 4" eki geldiğinde yan satırlar sağa kaymaz (tek satırlı akışta Çizim/İnceleme kayıyordu, CLS 0,001). */
+/* inceleme 1: ad kelime içinden kırılmaz, ek tek parça; hücreye "Sahneler Sahne 10 / 12" sığmayan genişlikte (≤359 px; em: yazı büyütülünce eşik de büyür) tek sütun — satır uzamaz, alt kaymaz (ölçüm: 340 TR, 320 EN taşıyordu) */
 @media (max-width:860px){.avp-asamalar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:22.4375em){.avp-asamalar{grid-template-columns:minmax(0,1fr)}}
+.avp-asama-ad{overflow-wrap:normal}
+.avp-asama-ek{white-space:nowrap}
 .avp-asama[data-durum="bitti"]::before{content:"✓"/"";display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
-/* CLS 0: ilerleme çubuğu (kit .ck-ilerleme 6 px) sahne aşamasında görünür olur; kitin :where([hidden]) kuralı gizliyken yerini kaldırdığından */
-/* altındaki satırlar ve dar ekranda plan kartı 14 px (6 px + aralık) aşağı kayıyordu (ölçüm: plan kartından sonra 0,05). Gizliyken o pay */
-/* durum satırının üstünde boşluk olarak kalır; çubuk görününce boşluk kalkar, satırlar yerinde durur. */
-.avp-bekle-sag>.avp-ilerleme[hidden]+.avp-mesaj{margin-block-start:calc(var(--s1) + var(--ck-s2) + var(--s2))}   /* çubuk 6 px (4 + 2) + --s2 */
+/* CLS 0: ilerleme çubuğu sahne aşamasında görünür olur; hidden (kitin :where([hidden]) kuralı) yerini kaldırdığından altındaki satırlar ve */
+/* dar ekranda plan kartı aşağı kayıyordu (ölçüm: plan kartından sonra 0,05). inceleme 10: çubuk hidden değil data-bos ile gizlenir — */
+/* visibility yerini kendi ölçüsünde korur (kit yüksekliğine bağlı sabit pay yok), ekran okuyucuda da yok. */
+.avp-ilerleme[data-bos]{visibility:hidden}
+/* inceleme turu ölçümü (1280 EN, Çizim/İnceleme): dar sağ sütunda uzun insan mesajı ikinci satıra inince altındaki süre/kapatma/İptal satırları */
+/* kayıyordu (2 × 0,0006). Geniş ekranda durum satırına iki satırlık yer ayrılır (sol sütundaki plan kartı zaten daha uzun: sayfa uzamaz). */
+@media (min-width:861px){.avp-bekle-sag>.avp-mesaj{min-block-size:calc(2*var(--ck-lh-13))}}
 @media (forced-colors:active){.avp-plan{border-color:CanvasText}.avp-plan--bekliyor>.avp-plan-isk{background:GrayText}.avp-asama[data-durum="bitti"]::before{background:transparent;color:CanvasText}.avp-plan-sahne>li[data-durum="bitti"]::before{color:CanvasText}}

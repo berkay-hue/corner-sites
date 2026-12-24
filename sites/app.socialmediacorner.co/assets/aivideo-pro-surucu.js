@@ -6,7 +6,7 @@
    İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test).
    vpux23 (?v=p13→p14, Y4): denetim taslağı (taslak + taslak_neden 'denetim') sahnesiz sonuçlanır: proje yalnız { bicim }, sahneler [],
    denetim_kodlari (sunucu /pro/is; yoksa bu koşunun yönetmen yanıtı) — denetimden geçmemiş metin YEDEK_KOD ile çizilmez.
-   vpux28 (?v=p17; G16/N2.1/N2.3): 'is' olayı koşu başına bir kez: yönetmen yanıtında { is_id, proje, devam: false, hazir: 0 } (denetimden
+   vpux28 (?v=p17, inceleme p18; G16/N2.1/N2.3): 'is' olayı koşu başına bir kez: yönetmen yanıtında { is_id, proje, devam: false, hazir: 0 } (denetimden
    geçmeyen projede proje null: metin gösterilmez), kaldığı yerden sürmede /pro/is okumasından { proje, devam: true, hazir: biten sahne sayısı }
    (iş sahne/tur aşamasındaysa). Sahne aşamasının insan mesajı biçime göre (MESAJ_BICIM; biçim yoksa ya da tabloda yoksa genel MESAJ.sahne);
    mesajListe(adim, bicim, en) arayüzle ortak. */
@@ -217,14 +217,14 @@
       ikili_sec: ['Seçenek kartları tek tek kuruluyor.', 'Her seçeneğin cevap sahnesi hazırlanıyor.', 'Kapanış ve takip çağrısı yerleşiyor.'],
       sohbet: ['Mesaj balonları sırayla yerleşiyor.', 'Yazışmanın temposu ayarlanıyor.', 'Sohbetin kapanışı hazırlanıyor.'],
       burc_izgara: ['12 burç ızgaraya yerleşiyor.', 'Her burcun tepkisi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
-      ilk_ne_gordun: ['Algı resmi kuruluyor.', 'Her okumanın cevap sahnesi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
+      ilk_ne_gordun: ['Algı resmi kuruluyor.', 'Her olası cevabın sahnesi hazırlanıyor.', 'Kapanış ve yorum çağrısı yerleşiyor.'],
       test: ['Seçenekler kuruluyor.', 'Merak sahnesi hazırlanıyor.', 'Cevabın sonraki videoda geleceğini söyleyen kapanış yerleşiyor.'],
     },
     en: {
-      ikili_sec: ['Building the choice cards one by one.', 'Preparing an answer scene for each choice.', 'Placing the ending and the follow call.'],
+      ikili_sec: ['Building the choice cards one by one.', 'Preparing an answer scene for each choice.', 'Placing the ending and the call to follow.'],
       sohbet: ['Placing the chat bubbles in order.', 'Tuning the pace of the conversation.', 'Preparing how the chat ends.'],
-      burc_izgara: ['Placing the 12 signs on the grid.', 'Preparing each sign’s reaction.', 'Placing the ending and the comment call.'],
-      ilk_ne_gordun: ['Building the illusion image.', 'Preparing an answer scene for each reading.', 'Placing the ending and the comment call.'],
+      burc_izgara: ['Placing the 12 signs on the grid.', 'Preparing each sign’s reaction.', 'Placing the ending and the call to comment.'],
+      ilk_ne_gordun: ['Building the illusion image.', 'Preparing a scene for each possible answer.', 'Placing the ending and the call to comment.'],
       test: ['Setting up the choices.', 'Preparing the suspense scene.', 'Placing the ending that says the answer comes in the next video.'],
     },
   };

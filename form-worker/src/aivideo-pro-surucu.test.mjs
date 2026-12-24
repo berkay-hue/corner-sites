@@ -846,3 +846,12 @@ test("vpux28 Y4: denetimden geçmeyen yönetmen yanıtında 'is' olayı proje nu
   assert.deepEqual(tip("is").map(x => [x.is_id, x.proje, x.devam]), [[IS, null, false]]);
   assert.equal(JSON.stringify(tip("is")).includes("ornek.com"), false);
 });
+
+test("vpux28 inceleme 6: biçim mesajları doğal dil — EN 'call to follow/comment' (follow call/comment call yok), TR 'okuma' jargonu yok", () => {
+  const en = Object.values(S.MESAJ_BICIM.en).flat().join(" "), tr = Object.values(S.MESAJ_BICIM.tr).flat().join(" ");
+  assert.ok(!/follow call|comment call|each reading/.test(en), en);
+  assert.ok(en.includes("the call to follow") && en.includes("the call to comment"));
+  assert.ok(!/okuma/i.test(tr), tr);
+  assert.equal(S.MESAJ_BICIM.tr.ilk_ne_gordun[1], "Her olası cevabın sahnesi hazırlanıyor.");
+  assert.equal(S.MESAJ_BICIM.en.ilk_ne_gordun[1], "Preparing a scene for each possible answer.");
+});
