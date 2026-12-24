@@ -5,6 +5,8 @@
 //    Hak metni yazılmaz: hap sayı taşıyorsa hapın sayısız var olan metni ("Bu ay doldu" / "Deneme hakkı doldu").
 // 2) CLS: şerit taslak + bağlantı yanıtından sonra, hak en çok 800 ms beklenir; geç hak yeniden hesaplar; ipucu smc-gb-n 3. alanı →
 //    gb-iskelet.js html[data-gb-adim] → smc-hesap.css boş kapta şerit boyunda yer.
+// İnceleme: bayat ipucu hak kesinleşince (yanıt ya da 3 sn) kökten kalkar; ipucu "2" konu satırlı şerit; ipucu varken düğme ilk boyamada çizgi;
+//    sayılı hak dalında da tür eki; yetki yalnız yenile (taken değil); yeniden çizimde odak yeni birincile.
 // 3) .mod--ana kalktı (taslak kartı üst çizgisi). 4) Bağlantı satırı: bağlı değilken rozet yok yalnız "Bağla"; yenile'de "Yeniden yetkilendir".
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -22,13 +24,13 @@ const BOLUM = kes("function bolumYok(j)", "\n");
 for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]]) {
   test(`gbux2 HTML ${dil}: boş #gb-adim kabı (role=status) iskelet betiğinden sonra, ızgaradan önce; başlıkta tek birincil; güncel ?v`, () => {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f2"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'),
+    assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f3"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">'),
       "ayrılan yer ilk boyamada hazır olsun diye kap eşzamanlı ipucu betiğinden sonra");
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f23">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f42" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f24">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f43" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }
@@ -40,8 +42,10 @@ test("gbux2 CSS: şerit kuralları yalnız Genel bakış kapsamında; yer ayırm
     'body[data-sayfa="genel"] #gb-adim .ck-uyari__metin{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink2)}',
     'body[data-sayfa="genel"] #gb-adim .ck-uyari__eylem{flex:none;margin-top:0}',
     'html[data-gb-adim="1"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(var(--kontrol) + 2 * var(--ck-s12) + 2px)}',
+    'html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(max(var(--kontrol), 2 * var(--s5) + var(--s0)) + 2 * var(--ck-s12) + 2px)}',
     '  body[data-sayfa="genel"] #gb-adim .ck-uyari__eylem{flex:1 1 100%;margin-inline-start:calc(var(--ikon-m) + var(--s3))}',
     '  html[data-gb-adim="1"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(var(--kontrol) + 2 * var(--ck-s12) + 2px + var(--s2) + var(--s5))}',
+    '  html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(var(--kontrol) + 2 * var(--ck-s12) + 2px + var(--s2) + 2 * var(--s5) + var(--s0))}',
   ]) assert.ok(SH.includes(k), k);
   /* her gb-adim kuralı sayfa kapsamında */
   for (const satir of SH.split("\n").filter((x) => x.includes("#gb-adim") && x.includes("{") && !x.trim().startsWith("/*"))) assert.match(satir, /body\[data-sayfa="genel"\] #gb-adim/, satir);
@@ -49,15 +53,22 @@ test("gbux2 CSS: şerit kuralları yalnız Genel bakış kapsamında; yer ayırm
   assert.ok(oku("assets/studyo.css").includes(".mod--ana{box-shadow:inset 0 2px 0 var(--sel-mark)}"));
 });
 
-test("gbux2 gb-iskelet.js: smc-gb-n üçüncü alanı '1' ise kökte data-gb-adim; değilse yazılmaz", () => {
+test("gbux2 gb-iskelet.js: smc-gb-n üçüncü alanı '1' / '2' ise kökte data-gb-adim ve başlık düğmesi ilk boyamada çizgi; değilse yazılmaz", () => {
   const GI = oku("assets/gb-iskelet.js");
-  const calis = (deger) => { const oz = {}; const ctx = { window: { localStorage: { getItem: (k) => (k === "smc-gb-n" ? deger : null) } },
-    document: { documentElement: { setAttribute: (k, v) => { oz[k] = v; } } }, String, parseInt, isNaN, Math };
+  const calis = (deger, dugme) => { const oz = {}; const ctx = { window: { localStorage: { getItem: (k) => (k === "smc-gb-n" ? deger : null) } },
+    document: { documentElement: { setAttribute: (k, v) => { oz[k] = v; } }, querySelector: (q) => (q === ".gb-yeni" ? dugme || null : null) }, String, parseInt, isNaN, Math };
     vm.runInNewContext(GI, ctx); return oz; };
   assert.deepEqual(calis("3,2,1"), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-adim": "1" });
+  assert.deepEqual(calis("3,2,2"), { "data-gb-t": "3", "data-gb-b": "2", "data-gb-adim": "2" }, "konu satırlı şerit");
   assert.deepEqual(calis("3,2"), { "data-gb-t": "3", "data-gb-b": "2" });
   assert.deepEqual(calis(",,1"), { "data-gb-adim": "1" });
   assert.deepEqual(calis("3,2,x"), { "data-gb-t": "3", "data-gb-b": "2" }, "yalnız bayrak; başka değer yok sayılır");
+  const dugme = () => { const s = new Set(["btn", "btn-ana", "gb-yeni"]), o = { "data-birincil": "" };
+    return { s, o, classList: { add: (c) => s.add(c), remove: (c) => s.delete(c) }, removeAttribute: (k) => { delete o[k]; } }; };
+  const d1 = dugme(); calis("3,2,1", d1);
+  assert.deepEqual([...d1.s].sort(), ["btn", "btn-cizgi", "gb-yeni"]); assert.equal("data-birincil" in d1.o, false, "şerit gelince amberden çizgiye dönüş görünmez");
+  const d0 = dugme(); calis("3,2", d0);
+  assert.deepEqual([...d0.s].sort(), ["btn", "btn-ana", "gb-yeni"]); assert.equal("data-birincil" in d0.o, true, "ipucu yoksa düğmeye dokunulmaz");
 });
 
 /* ---------- 2) smc-hesap.js: gerçek fonksiyonlar vm'de ---------- */
@@ -81,7 +92,8 @@ function sahteDom() {
       closest(sec) { for (let x = this; x; x = x.parentNode) if (uy(x, sec)) return x; return null; },
       querySelector(sec) { return bul(sec, this); },
       addEventListener(t, f) { (this.olay[t] = this.olay[t] || []).push(f); },
-      focus() {} };
+      contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; },
+      focus() { D.odak = this; } };
     return e;
   };
   const basit = (e, s) => { const m = s.match(/^([a-z0-9]*)((?:[#.][\w-]+)*)$/i); if (!m) throw new Error("seçici: " + s);
@@ -118,16 +130,20 @@ function sahteDom() {
 const ROZET = { bagli: ["rozet rozet-ok", "Bağlı"], yok: ["rozet rozet-notr", "Bağlı değil"], yenile: ["rozet rozet-uyari", "Yetki yenilenmeli"], hazir: ["rozet rozet-uyari", "Yakında"],
   izin: ["rozet rozet-uyari", "Yakında"], kapali: ["rozet rozet-notr", "Yakında"], taken: ["rozet rozet-uyari", "Bağlanamadı"], bekliyor: ["rozet rozet-bilgi", "Bağlanıyor"] };
 
-function kur({ dil = "tr", yanit, silinecek = [] }) {
+function kur({ dil = "tr", yanit, silinecek = [], ipucu = "" }) {
   const { D, yeni, $ } = sahteDom();
   const log = { istek: [], ekran: [] };
   const depoV = {}, depoS = { getItem: (k) => (k in depoV ? depoV[k] : null), setItem: (k, v) => { depoV[k] = String(v); } };
-  let bekleyen = [], hakCb = [], sayac = [];
+  let bekleyen = [], hakCb = [], sayac = [], sayac3 = [];
+  /* kök (document.documentElement): gb-iskelet.js'in yazdığı data-gb-adim ipucu */
+  const kok = { ozn: {}, setAttribute(k, v) { this.ozn[k] = String(v); }, removeAttribute(k) { delete this.ozn[k]; }, hasAttribute(k) { return k in this.ozn; } };
+  if (ipucu) kok.ozn["data-gb-adim"] = ipucu;
+  const belge = { documentElement: kok, get activeElement() { return D.odak || D.govde; } };
   const sozVer = (j) => new Promise((ok) => bekleyen.push(() => ok({ ...j })));
   const ctx = {
     dil, ORNEK: false, MOCKHOST: false, liste: [], bag: {}, bagP: ["linkedin", "instagram"], BAGAD: { linkedin: "LinkedIn", instagram: "Instagram", tiktok: "TikTok" },
-    ROZET, PIKON: { linkedin: [], instagram: [], tiktok: [] }, $, setTimeout,
-    zaman: (f, ms) => { if (ms === 800) sayac.push(f); else setTimeout(f, ms); },
+    ROZET, PIKON: { linkedin: [], instagram: [], tiktok: [] }, $, setTimeout, document: belge,
+    zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k]); return r; },
     ikonYap: () => yeni("svg", "ikon"),
@@ -146,10 +162,11 @@ function kur({ dil = "tr", yanit, silinecek = [] }) {
   /* hak yanıtı: hak-cip.js bitir() önce hapı yazar, sonra smcHakCb kuyruğunu çağırır */
   const hak = (r, veri, ust, tur) => { D.hapYaz(veri, ust, tur); hakCb.splice(0).forEach((f) => f(r)); };
   const sure = () => sayac.splice(0).forEach((f) => f());
+  const sure3 = () => sayac3.splice(0).forEach((f) => f());
   const serit = () => { const u = $("#gb-adim .ck-uyari"); if (!u) return null; const l = $("#gb-adim a.btn", u);
     return { sinif: u.className, baslik: $(".ck-uyari__baslik", u).textContent, metin: ($(".ck-uyari__metin", u) || {}).textContent, eylem: l.textContent, href: l.getAttribute("href"),
       birincil: l.hasAttribute("data-birincil"), btn: l.className, aria: l.getAttribute("aria-label"), dugum: u }; };
-  return { ctx, D, $, log, coz, hak, sure, serit, depoV };
+  return { ctx, D, $, log, coz, hak, sure, sure3, serit, depoV, kok };
 }
 const T1 = { id: 11, konu: "Yıl sonu", p: "linkedin", tarih: "a" }, T2 = { id: 12, konu: "Ürün videosu", p: "video", tarih: "b" }, T3 = { id: 13, konu: "", p: "linkedin", tarih: "c" };
 const OK = { drafts: () => ({ _s: 200, drafts: [T1, T2] }), connections: () => ({ _s: 200, bag: { linkedin: { s: "bagli" }, instagram: { s: "yok" } } }) };
@@ -175,10 +192,13 @@ test("gbux2 hak yok (trial_ended): başlık haptaki metin aynen, tek birincil 'P
 test("gbux2 ay / deneme hakkı bitti: hap sayı taşıyor → hapın sayısız var olan metni; plana dahil değil → hap metni + tür; günlük sınır ve giriş istemi şerit açmaz", async () => {
   const dur = async (dil, r, veri, ust, tur) => { const S = kur({ dil, yanit: OK }); tek(S); await S.coz(); S.hak(r, veri, ust, tur); return S; };
   const ay = { plan: "basic", left: 0, month: { linkedin_blog: { used: 8, limit: 8 } } }, demo = { plan: "demo", left: 0, month: { linkedin_blog: { used: 4, limit: 4 } } };
-  assert.equal((await dur("tr", ay, "0", "Bu ay 0/8 kaldı", "LinkedIn+Blog")).serit().baslik, "Bu ay doldu");
-  assert.equal((await dur("en", ay, "0", "0/8 left this month", "LinkedIn+Blog")).serit().baslik, "Used up this month");
-  assert.equal((await dur("tr", demo, "0", "Deneme: 0/4 kaldı", "LinkedIn+Blog")).serit().baslik, "Deneme hakkı doldu");
-  assert.equal((await dur("en", demo, "0", "Trial: 0/4 left", "LinkedIn+Blog")).serit().baslik, "Trial allowance used");
+  /* inceleme: haptaki tür eki sayılı dalda da kalır — öteki türde (Video+Görsel) hak sürerken her şey bitti sanılmaz */
+  assert.equal((await dur("tr", ay, "0", "Bu ay 0/8 kaldı", "LinkedIn+Blog")).serit().baslik, "Bu ay doldu · LinkedIn+Blog");
+  assert.equal((await dur("en", ay, "0", "0/8 left this month", "LinkedIn+Blog")).serit().baslik, "Used up this month · LinkedIn+Blog");
+  assert.equal((await dur("tr", demo, "0", "Deneme: 0/4 kaldı", "LinkedIn+Blog")).serit().baslik, "Deneme hakkı doldu · LinkedIn+Blog");
+  assert.equal((await dur("en", demo, "0", "Trial: 0/4 left", "LinkedIn+Blog")).serit().baslik, "Trial allowance used · LinkedIn+Blog");
+  assert.equal((await dur("tr", ay, "0", "Bu ay 0/8 kaldı")).serit().baslik, "Bu ay doldu", "tür eki yoksa yalnız sayısız eş");
+  assert.doesNotMatch((await dur("tr", ay, "0", "Bu ay 0/8 kaldı", "LinkedIn+Blog")).D.adim.textContent, /\d/, "hak sayısı ikinci kez yazılmaz");
   /* ek hakla birlikte biten ay: ek hak varsa şerit yok */
   assert.equal((await dur("tr", { plan: "basic", left: 3, month: { linkedin_blog: { used: 8, limit: 8, ek: 3 } } }, "2", "Bu ay 0/8 · +3 ek", "LinkedIn+Blog")).serit(), null);
   const dahil = await dur("tr", { plan: "basic", left: 0, month: { linkedin_blog: { used: 0, limit: 0 } } }, "0", "Planınıza dahil değil", "LinkedIn+Blog");
@@ -205,8 +225,11 @@ test("gbux2 öncelik: hak yok > bağlantı yetkisi > bugün silinecek; yetki ba�
   Y.hak({ plan: "pro", left: 50, month: { linkedin_blog: { used: 1, limit: 60 } } }, "2", "Bu ay 59/60 kaldı", "LinkedIn+Blog");
   let s = Y.serit();
   assert.deepEqual([s.baslik, s.eylem, s.href, s.birincil], ["LinkedIn, Instagram: Yetki yenilenmeli", "Yeniden yetkilendir", "/baglantilar", true]);
-  const E = kur({ dil: "en", yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "bagli" }, instagram: { s: "taken" } } }) } }); tek(E); await E.coz(); E.sure();
-  s = E.serit(); assert.deepEqual([s.baslik, s.eylem], ["Instagram: Couldn’t connect", "Re-authorise"]);
+  const E = kur({ dil: "en", yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "bagli" }, instagram: { s: "yenile" } } }) } }); tek(E); await E.coz(); E.sure();
+  s = E.serit(); assert.deepEqual([s.baslik, s.eylem], ["Instagram: Needs re-authorisation", "Re-authorise"]);
+  /* inceleme: taken (yalnız Bağlı hesaplar'daki OAuth dönüşünde) yetki adımı açmaz — fiili "Yeniden yetkilendir" değil */
+  const K = kur({ yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "bagli" }, instagram: { s: "taken" } } }) } }); tek(K); await K.coz(); K.sure();
+  assert.equal(K.serit(), null);
 });
 
 test("gbux2 bugün silinecek: başlık 'Bugün silinecek', metin konu, eylem taslağı açar (Stüdyo’da aç; LinkedIn taslağında İçerik geçmişi) — en eski taslak", async () => {
@@ -258,6 +281,45 @@ test("gbux2 kart hatası: taslak düşerse silinecek adımı yok, bağlantı dü
   assert.equal(Y.serit(), null); assert.equal(Y.D.adim.cocuk.length, 0);
   assert.deepEqual([...Y.D.yeniBtn.classList.s].sort(), ["btn", "btn-ana", "gb-yeni"]); assert.equal(Y.D.yeniBtn.hasAttribute("data-birincil"), true);
   assert.equal(Y.depoV["smc-gb-n"], ",2");
+});
+
+test("gbux2 inceleme: bayat ipucu — koşul kalkınca hak kesinleşince kökteki data-gb-adim kalkar (yanıt ya da 3 sn); beklerken düğme ve ayrılan yer durur", async () => {
+  /* önceki açılışta şerit vardı, şimdi koşul yok: 800 ms dolsa da hak gelene kadar yer ve çizgi düğme durur, hak gelince ikisi de geri döner */
+  const S = kur({ yanit: OK, ipucu: "1" }); S.D.yeniBtn.className = "btn gb-yeni btn-cizgi"; S.D.yeniBtn.removeAttribute("data-birincil"); tek(S); await S.coz(); S.sure();
+  assert.equal(S.kok.ozn["data-gb-adim"], "1", "hak kesin değil: ayrılan yer durur");
+  assert.equal(S.D.yeniBtn.hasAttribute("data-birincil"), false, "beklerken amber↔çizgi yanıp sönmez");
+  S.hak({ plan: "pro", left: 56, month: { linkedin_blog: { used: 4, limit: 60 } } }, "2", "Bu ay 56/60 kaldı", "LinkedIn+Blog");
+  assert.equal(S.kok.hasAttribute("data-gb-adim"), false, "koşul yok: kalıcı boşluk kalmaz");
+  assert.deepEqual([...S.D.yeniBtn.classList.s].sort(), ["btn", "btn-ana", "gb-yeni"]); assert.equal(S.D.yeniBtn.hasAttribute("data-birincil"), true);
+  assert.equal(S.D.adim.cocuk.length, 0); assert.equal(S.depoV["smc-gb-n"], "2,2");
+  /* hak hiç gelmez: 3 sn sonra kesin sayılır */
+  const Z = kur({ yanit: OK, ipucu: "2" }); tek(Z); await Z.coz(); Z.sure();
+  assert.equal(Z.kok.ozn["data-gb-adim"], "2"); Z.sure3();
+  assert.equal(Z.kok.hasAttribute("data-gb-adim"), false); assert.equal(Z.D.yeniBtn.hasAttribute("data-birincil"), true);
+  /* ipucu doğru çıktı (geç hak yok): ayrılan yere şerit oturur */
+  const H = kur({ yanit: OK, ipucu: "1" }); tek(H); await H.coz(); H.sure();
+  assert.equal(H.serit(), null); H.hak(DENEME_BITTI, "0", "Deneme bitti");
+  assert.equal(H.serit().baslik, "Deneme bitti"); assert.equal(H.D.yeniBtn.hasAttribute("data-birincil"), false);
+});
+
+test("gbux2 inceleme: ipucu türü — tek satırlık şerit '1', konu satırlı (Bugün silinecek) '2'", async () => {
+  const S = kur({ yanit: OK, silinecek: ["b"] }); tek(S); await S.coz(); S.sure();
+  assert.equal(S.serit().baslik, "Bugün silinecek"); assert.equal(S.depoV["smc-gb-n"], "2,2,2");
+  const Y = kur({ yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "yenile" } } }) } }); tek(Y); await Y.coz(); Y.sure();
+  assert.equal(Y.depoV["smc-gb-n"], "2,2,1");
+});
+
+test("gbux2 inceleme: şerit yeniden çizilince odak şeritteyse yeni birincile geçer; şerit kalkarsa başlık düğmesine; dışarıdaysa dokunulmaz", async () => {
+  const S = kur({ yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "yenile" } } }) } }); tek(S); await S.coz(); S.sure();
+  S.$("#gb-adim a.btn").focus();
+  S.hak(DENEME_BITTI, "0", "Deneme bitti");
+  assert.equal(S.D.odak, S.$("#gb-adim a.btn")); assert.equal(S.D.odak.textContent, "Planları gör");
+  const O = kur({ yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "yenile" } } }) } }); tek(O); await O.coz(); O.sure();
+  O.$("#gb-adim a.btn").focus(); O.ctx.bag = { linkedin: { s: "bagli" } }; vm.runInContext("gbAdim()", O.ctx);
+  assert.equal(O.serit(), null); assert.equal(O.D.odak, O.D.yeniBtn, "odak kaybolmaz");
+  const D = kur({ yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "yenile" } } }) } }); tek(D); await D.coz(); D.sure();
+  D.D.yeniBtn.focus(); D.hak(DENEME_BITTI, "0", "Deneme bitti");
+  assert.equal(D.D.odak, D.D.yeniBtn, "odak şerit dışındaysa yerinde kalır");
 });
 
 /* ---------- 3–4) .mod--ana ve bağlantı satırı fiilleri ---------- */

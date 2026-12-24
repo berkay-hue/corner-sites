@@ -1103,39 +1103,49 @@ function gbBagCiz(){
 var GB_ADIM={},GB_ADIM_K='';
 var GB_ADIM_IKON={hak:GB_UYARI_IKON,yetki:[['path',{d:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'}],['path',{d:'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'}]],
   sil:[['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M12 7v5l3 2'}]]};
-function gbAdimBasla(){GB_ADIM={t:0,b:0,h:0,z:0,r:null};var g=GB_ADIM;
+/* gbux2 inceleme: hak yanıtı hiç gelmezse 3 sn sonra hak kesin sayılır (g.son) — bayat ipucunun ayırdığı yer ancak o zaman kalkar */
+function gbAdimBasla(){GB_ADIM={t:0,b:0,h:0,z:0,son:0,r:null};var g=GB_ADIM;
   kotaAl(function(r){if(GB_ADIM!==g)return;g.h=1;g.r=r;gbAdim()});
-  zaman(function(){if(GB_ADIM!==g)return;g.z=1;gbAdim()},ORNEK?0:800)}
+  zaman(function(){if(GB_ADIM!==g)return;g.z=1;gbAdim()},ORNEK?0:800);
+  zaman(function(){if(GB_ADIM!==g)return;g.son=1;gbAdim()},ORNEK?0:3000)}
 function gbAdimVeri(k,v){GB_ADIM[k]=v;gbAdim()}
 /* hak yok başlığı: hap #hak[data-hak="0"] iken haptaki metin (tür eki "· LinkedIn+Blog" dahil; kısa ve parantezli eşi hariç). Giriş istemi ve
-   yalnız günlük sınır (ay hakkı duruyor) şerit açmaz: "Planları gör" o durumların çözümü değil */
+   yalnız günlük sınır (ay hakkı duruyor) şerit açmaz: "Planları gör" o durumların çözümü değil.
+   gbux2 inceleme: sayılı dalda da haptaki tür eki korunur ("Bu ay doldu · LinkedIn+Blog") — öteki türde hak sürerken her şey bitti sanılmasın */
 function gbHakBaslik(r){var p=$('#hak'),y=$('#hak-yazi');if(!p||!y||p.getAttribute('data-hak')!=='0'||!r||typeof r!=='object'||r.login_required===true)return '';
-  var n=y.firstChild,s=n&&n.nodeType===3?n.nodeValue:'',u=$('.hak-tur-uzun',y);if(u)s+=u.textContent;s=s.trim();
+  var n=y.firstChild,b=n&&n.nodeType===3?n.nodeValue:'',u=$('.hak-tur-uzun',y),te=u?u.textContent:'',s=(b+te).trim();
   if(r.trial_ended===true)return s;
   var a=r.month&&r.month.linkedin_blog;if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return '';
   var ek=typeof a.ek==='number'&&a.ek>0?a.ek:0;
   if(a.limit===0&&!ek)return s;
   if(Math.max(0,a.limit-a.used)+ek>0)return '';
-  return /\d/.test(s)?t(r.plan==='demo'?'Deneme hakkı doldu':'Bu ay doldu'):s}
+  return /\d/.test(b)?(t(r.plan==='demo'?'Deneme hakkı doldu':'Bu ay doldu')+te).trim():s}
 function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#ornek':'';
   if(h)return {tur:'hak',baslik:h,eylem:t('Planları gör'),href:dil==='en'?'/en/pricing':'/fiyatlar'};
-  if(g.b===1){var yp=bagP.filter(function(p){var s=(bag[p]||{}).s;return s==='yenile'||s==='taken'});
-    if(yp.length){var s0=bag[yp[0]].s,ay=yp.filter(function(p){return bag[p].s===s0});
-      return {tur:'yetki',baslik:ay.map(function(p){return BAGAD[p]}).join(', ')+': '+t(ROZET[s0][1]),eylem:t('Yeniden yetkilendir'),href:yol('baglantilar')+sx}}}
+  /* gbux2 inceleme: yalnız yenile — taken yalnız Bağlı hesaplar'daki OAuth dönüşünde yerelde oluşur, buraya gelmez; gelse de fiili "Yeniden yetkilendir" değil */
+  if(g.b===1){var yp=bagP.filter(function(p){return (bag[p]||{}).s==='yenile'});
+    if(yp.length)return {tur:'yetki',baslik:yp.map(function(p){return BAGAD[p]}).join(', ')+': '+t(ROZET.yenile[1]),eylem:t('Yeniden yetkilendir'),href:yol('baglantilar')+sx}}
   if(g.t===1&&!ORNEK){var bs=t('Bugün silinecek'),x=null;liste.forEach(function(y){if(kalanGun(y.tarih)===bs)x=y});
     if(x){var hr=studyoHref(x),konu=x.konu||t('Başlıksız taslak');
       return {tur:'sil',baslik:bs,metin:konu,eylem:hr?t('Stüdyo’da aç'):t('İçerik geçmişi'),aria:hr?t('Stüdyo’da aç: {k}',{k:konu}):'',href:hr||yol('gecmis')}}}
   return null}
 function gbAdim(){var g=GB_ADIM;if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-adim'))return;gbAdimCiz(gbAdimSec())}
-function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni');if(!k)return;gbNYaz(2,a?1:'');
-  var key=a?[a.tur,a.baslik,a.metin||'',a.href].join('\n'):'';if(key===GB_ADIM_K)return;GB_ADIM_K=key;k.textContent='';
+/* gbux2 inceleme: ipucu türü yazılır ("1" tek satır, "2" konu satırlı) — ayrılan yer şerit boyunda. İpucu varken (gb-iskelet.js düğmeyi ilk
+   boyamada .btn-cizgi yapar) ve hak henüz kesin değilken şerit yoksa beklenir: düğme amber↔çizgi yanıp sönmez, ayrılan yer durur. Hak kesinleşip
+   koşul yoksa kökteki data-gb-adim kalkar (bayat ipucu kalıcı boşluk bırakmaz). Yeniden çizimde odak şeritteyse yeni birincile geçer. */
+function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.documentElement,kesin=g0.h||g0.son;if(!k)return;
+  if(!a&&!kesin&&!k.firstChild&&r.hasAttribute('data-gb-adim'))return;
+  gbNYaz(2,a?(a.metin?2:1):'');
   if(y){y.classList.toggle('btn-ana',!a);y.classList.toggle('btn-cizgi',!!a);if(a)y.removeAttribute('data-birincil');else y.setAttribute('data-birincil','')}
-  if(!a)return;
+  if(!a)r.removeAttribute('data-gb-adim');
+  var key=a?[a.tur,a.baslik,a.metin||'',a.href].join('\n'):'';if(key===GB_ADIM_K)return;GB_ADIM_K=key;
+  var ae=document.activeElement,od=!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
+  if(!a){if(od&&y)y.focus();return}
   var u=el('div','ck-uyari ck-uyari--uyari gb-adim-k'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_ADIM_IKON[a.tur]);ik.setAttribute('class','ikon ck-ikon');
   g.appendChild(el('p','ck-uyari__baslik',a.baslik));
   if(a.metin){var m=el('p','ck-uyari__metin',a.metin,{title:a.metin});g.appendChild(m)}
   var ey=el('div','ck-uyari__eylem'),l=el('a','btn btn-ana',a.eylem,{href:a.href,'data-birincil':''});if(a.aria)l.setAttribute('aria-label',a.aria);ey.appendChild(l);
-  u.appendChild(ik);u.appendChild(g);u.appendChild(ey);k.appendChild(u)}
+  u.appendChild(ik);u.appendChild(g);u.appendChild(ey);k.appendChild(u);if(od)l.focus()}
 /* Faz 13/14: GET /app/radar?ozet=1 → "Son 7 gün" toplamı + en çok 3 takip edilen firma (Faz 14: ozet.firmalar = takipler); 404/503 (bölüm yok) → kart gizli; ÖRNEK ağsız.
    gbux1: taslak ve bağlantı istekleriyle aynı dalgada başlar; hata kart içi uyarıdır (Yeniden dene yalnız bu ucu yineler) */
 function radarOrnek(){return {_s:200,ok:true,limits:{max:5,used:2,plan:'pro',plan_required:null},ozet:{firma:2,yeni7:3,firmalar:[{id:1,ad:'Örnek Ajans',yeni7:3,son_tarama:Date.now()-2*36e5,son_hata:''},{id:2,ad:'Kuzey Dijital',yeni7:0,son_tarama:Date.now()-5*36e5,son_hata:'bos'}]}}}

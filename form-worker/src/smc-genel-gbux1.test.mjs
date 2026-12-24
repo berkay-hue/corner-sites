@@ -27,7 +27,7 @@ for (const [p, dil, yuk] of SAYFA) {
     /* tek gizli durum öğesi (BL §14), kart gövdelerinde ayrı gizli metin yok; gbux2: ikinci role=status boş Sıradaki adım şeridi kabı (#gb-adim) */
     assert.equal((s.match(/role="status"/g) || []).length, 2);
     assert.equal((s.match(/<div class="gb-adim" id="gb-adim" role="status"><\/div>/g) || []).length, 1);
-    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f2"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">`),
+    assert.ok(s.includes(`<p class="ck-gizli" id="gb-durum" role="status">${yuk}</p>\n      <script src="/assets/gb-iskelet.js?v=f3"></script>\n      <div class="gb-adim" id="gb-adim" role="status"></div>\n      <div class="ck-izgara ck-izgara--2 gb-izgara">`),
       "gb-iskelet.js eşzamanlı (defer/async yok) ve ızgaradan hemen önce");
     assert.equal((s.match(/class="ck-gizli"/g) || []).length, 1);
     const govde = (id) => { const m = s.match(new RegExp(`<div class="ck-kart__govde" id="${id}" aria-busy="true">([^\\n]*?)</div>\\n`)); assert.ok(m, id); return m[1]; };
@@ -39,8 +39,8 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f23">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f42" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f24">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f43" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
