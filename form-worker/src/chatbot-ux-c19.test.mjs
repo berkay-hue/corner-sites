@@ -67,7 +67,8 @@ test("A-12/3 yakında bölümü: göz başlığı ve 'henüz açılmadı' tekrar
 });
 
 test("kapalı (A14) bölümü bu fazda değişmez", () => {
-  for (const [p] of SAYFA) assert.match(bolum(oku(p), "kapali"), /<div class="sheet hata acilis">\s*<p class="ust-etiket">(Hesap|Account)<\/p>\s*<h2 id="h-kapali" tabindex="-1">/, p);
+  /* gbux6: Genel bakış kapalı ekranı ck-durum ailesine geçti (smc-genel-gbux6); öteki sayfalar aynı */
+  for (const [p] of SAYFA.filter(([p]) => !/genel-bakis|overview/.test(p))) assert.match(bolum(oku(p), "kapali"), /<div class="sheet hata acilis">\s*<p class="ust-etiket">(Hesap|Account)<\/p>\s*<h2 id="h-kapali" tabindex="-1">/, p);
 });
 
 /* ---- smc-hesap.js: gerçek fonksiyonlar vm'de ---- */
@@ -202,6 +203,6 @@ test("değişmeyenler: chatbot.js hata yolu aynı biçimde yazar (izleyicinin ç
   for (const p of ["chatbot.html", "en/chatbot.html"]) {
     const h = oku(p);
     assert.ok(h.includes('/assets/chatbot.js?v=f60"') && h.includes('/assets/chatbot.css?v=f50"'), p);
-    assert.ok(h.includes('/assets/smc-hesap.js?v=f47" defer'), p);
+    assert.ok(h.includes('/assets/smc-hesap.js?v=f49" defer'), p);
   }
 });

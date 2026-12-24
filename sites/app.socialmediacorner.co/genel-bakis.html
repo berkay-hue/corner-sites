@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f34">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">
-<script src="/assets/smc-hesap.js?v=f47" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f30">
+<script src="/assets/smc-hesap.js?v=f49" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -71,10 +71,10 @@
         <h1 id="h-genel" tabindex="-1">Genel bakış</h1>
         <p class="giris-p"><span class="gb-giris-dolu">Taslakların, hesapların ve rakiplerin tek bakışta.</span><span class="gb-giris-bos">Birkaç adımda ilk içeriğini hazırlayalım.</span></p>
         <a class="btn btn-ana gb-yeni" data-birincil href="/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni içerik oluştur</span></a>
+        <script src="/assets/gb-iskelet.js?v=f7"></script>
+        <div class="gb-adim" id="gb-adim" role="status"></div>
       </div>
       <p class="ck-gizli" id="gb-durum" role="status">Yükleniyor…</p>
-      <script src="/assets/gb-iskelet.js?v=f7"></script>
-      <div class="gb-adim" id="gb-adim" role="status"></div>
       <section class="ck-kart gb-basla" id="gb-basla" aria-labelledby="gb-h-basla">
         <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-basla">Başlarken</h2><button type="button" class="btn btn-metin btn-kucuk" id="gb-basla-gizle" aria-label="Başlarken listesini gizle">Gizle</button></div>
         <div class="ck-kart__govde">
@@ -101,28 +101,34 @@
       </section>
       <div class="ck-izgara ck-izgara--2 gb-izgara">
         <section class="ck-kart gb-kart" aria-labelledby="gb-h-taslak">
-          <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-taslak">Son taslaklar</h2><a class="bag" href="/hesap/gecmis">Tümünü gör</a></div>
+          <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-taslak">Son taslaklar</h2><a class="btn btn-metin btn-kucuk gb-git" href="/hesap/gecmis">Tümünü gör</a></div>
           <div class="ck-kart__govde" id="gb-taslak" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
         </section>
-        <section class="ck-kart gb-kart" aria-labelledby="gb-h-bag">
-          <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-bag">Bağlı hesaplar</h2><a class="bag" href="/hesap/baglantilar">Yönet</a></div>
-          <div class="ck-kart__govde" id="gb-bag" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span></div>
-        </section>
-        <section class="ck-kart gb-kart gb-radar" aria-labelledby="gb-radar-b">
-          <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-radar-b">Rakip Radarı · son 7 gün</h2><a class="bag" href="/rakip-radari">Radara git</a></div>
-          <div class="ck-kart__govde" id="gb-radar" aria-busy="true"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
-        </section>
+        <div class="gb-yigin">
+          <section class="ck-kart gb-kart" aria-labelledby="gb-h-bag">
+            <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-bag">Bağlı hesaplar</h2><a class="btn btn-metin btn-kucuk gb-git" href="/hesap/baglantilar">Yönet</a></div>
+            <div class="ck-kart__govde" id="gb-bag" aria-busy="true"><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span><span class="ck-iskelet ck-iskelet--satir"></span></div>
+          </section>
+          <section class="ck-kart gb-kart gb-radar" aria-labelledby="gb-radar-b">
+            <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-radar-b">Rakip Radarı · son 7 gün</h2><a class="btn btn-metin btn-kucuk gb-git" href="/rakip-radari">Radara git</a></div>
+            <div class="ck-kart__govde" id="gb-radar" aria-busy="true"><span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span></div>
+          </section>
+        </div>
       </div>
     </div>
   </section>
 
   <section data-ekran="kapali" aria-labelledby="h-kapali" hidden>
-    <div class="sheet hata acilis">
-      <p class="ust-etiket">Hesap</p>
-      <h2 id="h-kapali" tabindex="-1">Şu an ulaşılamıyor. Biraz sonra yeniden dene.</h2>
-      <p>Giriş, kayıt ve bağlantılar şu an kapalı. Açıldığında bu sayfa çalışacak; bu arada Stüdyo’yu kullanabilirsin.</p>
-      <div class="alt-sira">
-        <a class="btn btn-ana" href="/">Stüdyo’yu aç</a>
+    <div class="kol">
+      <div class="ekran-bas"><h2>Genel bakış</h2></div>
+      <div class="sheet ck-durum">
+        <span class="ck-durum__ikon" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg></span>
+        <h2 class="ck-durum__baslik" id="h-kapali" tabindex="-1">Şu an ulaşılamıyor. Biraz sonra yeniden dene.</h2>
+        <p class="ck-durum__metin">Giriş, kayıt ve bağlantılar şu an kapalı. Açıldığında bu sayfa çalışacak; bu arada Stüdyo’yu kullanabilirsin.</p>
+        <div class="ck-durum__eylem">
+          <a class="btn btn-ana" href="/">Stüdyo’yu aç</a>
+          <button type="button" class="btn btn-cizgi" id="kapali-tekrar">Yeniden dene</button>
+        </div>
       </div>
     </div>
   </section>

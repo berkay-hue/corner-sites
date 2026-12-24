@@ -25,7 +25,7 @@ body[data-sayfa="genel"] .st-icerik .ekran-bas>.gb-yeni{grid-column:2;grid-row:1
    aralarında 1 px çizgi). Satır sayısı son ziyaretten (smc-gb-n → gb-iskelet.js; ilk ziyarette taslak 2, bağlantı 3), radar özet + 2 satır.
    Taslak ve bağlantı gövdesi en az 2 satır boyunda: 0/1 taslak, boş durum ve kart içi uyarı bu boya sığar. Başlık tek satırda kısalır
    (uzun başlık satırı ikiye bölmez). Kart dolunca alttaki kartlar kaymaz (CLS) */
-body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--ck-s16) + var(--s1))}
+body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]{gap:calc(var(--s2) + 1px);padding-block:calc(var(--s2) + var(--s1)) calc(var(--ck-s16) + var(--s1))}
 body[data-sayfa="genel"] .gb-kart>.ck-kart__govde[aria-busy="true"]>.ck-iskelet--satir{height:var(--gb-sh,var(--dokunma))}
 /* HTML'de taslak 5, bağlantı 4 iskelet satırı; gb-iskelet.js'in kökte yazdığı sayıdan fazlası çizilmez (öznitelik yoksa taslak 2, bağlantı 3) */
 html:not([data-gb-t="3"]):not([data-gb-t="4"]):not([data-gb-t="5"]) body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+3),
@@ -35,8 +35,8 @@ html:not([data-gb-b="2"]):not([data-gb-b="4"]) body[data-sayfa="genel"] #gb-bag>
 html[data-gb-b="2"] body[data-sayfa="genel"] #gb-bag>.ck-iskelet--satir:nth-child(n+3){display:none}
 /* gbux5: son açılışta taslak yoktu (data-gb-t="0"): tek iskelet satırı ve tek satır boyu — kompakt boş durum (başlık + bir cümle) altında boşluk bırakmaz */
 html[data-gb-t="0"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+2){display:none}
-html[data-gb-t="0"] body[data-sayfa="genel"] .gb-kart>#gb-taslak{min-height:calc(var(--gb-sh,var(--dokunma)) + 2 * var(--s1) + 2 * var(--ck-s16))}
-body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + 2 * var(--ck-s16))}
+html[data-gb-t="0"] body[data-sayfa="genel"] .gb-kart>#gb-taslak{min-height:calc(var(--gb-sh,var(--dokunma)) + 2 * var(--s1) + var(--s2) + var(--ck-s16))}
+body[data-sayfa="genel"] .gb-kart>:is(#gb-taslak,#gb-bag){min-height:calc(2 * var(--gb-sh,var(--dokunma)) + 4 * var(--s1) + 1px + var(--s2) + var(--ck-s16))}
 body[data-sayfa="genel"] #gb-taslak .gb-konu{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:var(--dokunma)}
 /* Taslak satırı kart genişliğine göre iki kalıptan biri, içerikten bağımsız: geniş kartta tek satır (başlık + tür · tarih),
    dar kartta (≤ 26rem; 390/320 telefon) başlık üstte, tür · tarih altta. İskelet satırı aynı boyu alır (--gb-sh) */
@@ -78,7 +78,6 @@ html[data-gb-adim="2"] body[data-sayfa="genel"] #gb-adim:empty{min-height:calc(m
    data-gb-ed "1" ("k" kilitli) açık, "0" kapalı; smc-hesap.js durumu kurunca kaldırır.
    Deneme bittiyse (data-gb-olustur="0") ızgara ilk boyamada gizli. */
 body[data-sayfa="genel"] .gb-olustur{display:grid;gap:var(--s3)}
-body[data-sayfa="genel"] #gb-adim:not(:empty)~.gb-olustur,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim~.gb-olustur{margin-top:var(--s4)}
 html[data-gb-olustur="0"] body[data-sayfa="genel"] .gb-olustur{display:none}
 body[data-sayfa="genel"] .gb-araclar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:0;padding:0;list-style:none}
 body[data-sayfa="genel"] .gb-araclar>li{display:flex;min-width:0}
@@ -128,11 +127,10 @@ html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla{display:block}
 /* gbux5 inceleme: liste 4/4 tamamken hesap dolu — giriş cümlesi dolu biçime döner (smc-hesap.js gbBaslaCiz → #gb-basla[data-gb-tam]) */
 html[data-gb-basla="1"] body[data-sayfa="genel"]:has(#gb-basla[data-gb-tam]) .gb-giris-bos{display:none}
 html[data-gb-basla="1"] body[data-sayfa="genel"]:has(#gb-basla[data-gb-tam]) .gb-giris-dolu{display:inline}
-body[data-sayfa="genel"] #gb-adim:not(:empty)+.gb-basla,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim+.gb-basla{margin-top:var(--s4)}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla+.gb-olustur{margin-top:var(--s5)}
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-kart[data-gb-bos],
 html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not([data-gb-hazir]),
-html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not(:has(.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}
 body[data-sayfa="genel"] .gb-basla>.ck-kart__govde{gap:var(--s2);padding-top:var(--s2)}
 body[data-sayfa="genel"] .gb-basla-ilerleme{display:flex;align-items:center;gap:var(--s3);min-height:var(--s5);color:var(--ink2);font:var(--t-13-o)}
 body[data-sayfa="genel"] .gb-basla-ilerleme>.ck-ilerleme-metin{flex:none;min-width:8ch}
@@ -155,13 +153,78 @@ body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"] .gb-basla-git:foc
 body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"] .gb-basla-git:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}
 @media (hover:hover) and (pointer:fine){body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"]:hover{background:var(--yuzey-hover)}body[data-sayfa="genel"] .gb-basla-adim[data-durum="bekliyor"]:hover .gb-basla-git{color:var(--ink)}}
 @media (forced-colors:active){body[data-sayfa="genel"] .gb-basla-no{border-color:CanvasText}body[data-sayfa="genel"] .gb-basla .ck-ilerleme::-webkit-progress-value{background:Highlight}}
-/* gbux5 (Y6): "Tümünü gör" gizliyken kart başlığı aynı boyda kalır (yan karttaki "Yönet" ile hizalı; gövde kaymaz) */
-body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--dokunma)}
+/* gbux5 (Y6): "Tümünü gör" gizliyken kart başlığı aynı boyda kalır — gbux6: başlık satırı başlığın satır yüksekliği (--ck-lh-16); bağlantı bu satıra
+   negatif dikey boşlukla oturur, varlığı ya da yokluğu başlık boyunu değiştirmez (yan karttaki "Yönet" ile hizalı; gövde kaymaz) */
+body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--ck-lh-16)}
 /* gbux5: boş kart (liste görünmüyorken) — kart gövdesinde çerçevesiz, sola yaslı kompakt ck-durum: neden boş + ne olur + en çok 1 ikincil eylem */
 body[data-sayfa="genel"] .gb-kart .gb-bos{align-items:flex-start;gap:var(--s1);padding:0;text-align:start}
 body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__baslik{font:var(--t-14-o)}
 body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__metin{max-width:none;color:var(--ink2);font:var(--t-13)}
 body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__eylem{justify-content:flex-start;margin-top:var(--s2)}
+/* ===== gbux6 (24.12): Genel bakış yerleşimi ve görsel gürültü =====
+   1) İki sütun + sağ yığın: solda Son taslaklar, sağda .gb-yigin (Bağlı hesaplar üstte, Rakip Radarı altta). Kartlar içerik boyunda
+      (align-items:start; eskiden kısa kart uzun kartın boyuna uzayıp içi boş kalıyordu). Radar artık tam satır değil (studyo.css .gb-izgara>.gb-radar
+      doğrudan çocuğa bakar, yığında eşleşmez) ve firma listesi --olcu ile daralmaz. Dar ekranda tek sütun: sıra aynı (taslak, hesaplar, radar).
+      Başlarken kipinde taslak kartı gizliyse yığın iki sütuna yayılır (subgrid): hesaplar ve radar yan yana; yığında tek kart görünüyorsa
+      o kart tam satırdır (yarım sütunda kalıp sağ yarıyı boş bırakmaz) ve radar listesi gbux5'teki gibi --olcu ile daralır. */
+body[data-sayfa="genel"] .gb-izgara{align-items:start}
+body[data-sayfa="genel"] .gb-yigin{display:flex;flex-direction:column;gap:var(--ck-s16);min-width:0}
+body[data-sayfa="genel"] .gb-radar .gb-liste{max-inline-size:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:start;gap:var(--ck-s16)}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-yigin:not(:has(.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-kart{grid-column:1/-1}
+html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:has(>.gb-kart[data-gb-bos])>.gb-yigin:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden])~.gb-kart:not([data-gb-bos]):not([hidden])))>.gb-radar .gb-liste{max-inline-size:var(--olcu)}
+/* 2) Bağlantı kalabalığı (STD §1.9: amber yalnız birincil dolguda). Kart başlığındaki "Tümünü gör / Yönet / Radara git" nötr btn-metin (--ink2) + ›;
+      sağ kenarı satırların sağ kenarıyla aynı (btn-metin iç boşluğu kadar dışa) ve başlık satırını uzatmaz (negatif dikey boşluk; dokunmatikte
+      44 px hedef kart iç boşluğuna taşar). Taslak ve firma başlıkları --ink, alt çizgisiz; satırın tamamı tıklanır (::after inset:0), işaretçide
+      satır zemini --yuzey-hover (Başlarken satırlarıyla aynı), odak halkası satırda. Tıklama alanı, halka ve zemin satırdan kart iç boşluğuna
+      --s2 taşar (halka ilk harfin ve sağdaki tarihin üstünden geçmez, zemin metnin kenarında bitmez); satır çizgisi ve yerleşim değişmez
+      (zemin iki yana gölgeyle uzar, kutu boyu aynı). Satır içi "Bağla / Yeniden yetkilendir" ve "Diğer araçlar"
+      bağlantıları da nötr: amber ve alt çizgi yok (sayfada tek amber birincil düğme). › ekran okuyucuya okunmaz (content alternatifi boş).
+      Bağlantı satırı taslak satırıyla aynı boyda (44 + 2 × 4 px): sağ yığında Bağlı hesaplar kartının boyu iskeletle aynı kalır, altındaki radar kaymaz. */
+body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git{--gb-git-y:calc((var(--ck-lh-16) - var(--kontrol-k)) / 2);flex:none;gap:var(--s1);min-height:var(--kontrol-k);margin-block:var(--gb-git-y);margin-inline-end:calc(0px - var(--s2));color:var(--ink2);font:var(--t-13-o)}
+body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git:hover{color:var(--ink);text-decoration:none}
+body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git::after,body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag::after{content:"›";content:"›" / "";font:var(--t-14-o)}
+body[data-sayfa="genel"] .gb-kart>.ck-kart__govde{padding-top:var(--s2)}
+body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu){position:relative}
+body[data-sayfa="genel"] .gb-kart .gb-konu{color:var(--ink);text-decoration:none}
+body[data-sayfa="genel"] .gb-kart .gb-konu::after{content:"";position:absolute;inset:0 calc(0px - var(--s2));border-radius:var(--ck-r-sm)}
+body[data-sayfa="genel"] .gb-kart .gb-konu:focus-visible{outline:0}
+body[data-sayfa="genel"] .gb-kart .gb-konu:focus-visible::after{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(0px - var(--odak-kalin))}
+@media (hover:hover) and (pointer:fine){
+  body[data-sayfa="genel"] .gb-kart .gb-satir:has(>.gb-konu):hover{background:var(--yuzey-hover);box-shadow:calc(0px - var(--s2)) 0 0 var(--yuzey-hover),var(--s2) 0 0 var(--yuzey-hover)}
+  body[data-sayfa="genel"] .gb-kart .gb-konu:hover{color:var(--ink);text-decoration:none}
+}
+body[data-sayfa="genel"] #gb-bag .gb-satir{min-height:calc(var(--dokunma) + 2 * var(--s1))}
+body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag{justify-content:flex-end;gap:var(--s1);min-height:var(--kontrol-k);margin-inline-end:calc(0px - var(--s2));padding:0 var(--s2);border-radius:var(--r-dugme);color:var(--ink2);font:var(--t-13-o);text-decoration:none}
+body[data-sayfa="genel"] .gb-diger>.bag{color:var(--ink2);text-decoration:none}
+@media (hover:hover) and (pointer:fine){
+  body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag:hover{background:var(--yuzey-hover);color:var(--ink)}
+  body[data-sayfa="genel"] .gb-diger>.bag:hover{color:var(--ink);text-decoration:underline}
+}
+@media (forced-colors:active){body[data-sayfa="genel"] .gb-kart .gb-konu,body[data-sayfa="genel"] .gb-diger>.bag,body[data-sayfa="genel"] #gb-bag .gb-alt>a.bag,body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.gb-git{color:LinkText}}
+/* 4) EK: Sıradaki adım şeridi başlık bloğunun (.ekran-bas) içinde, başlık düğmesinden sonra. Dar alanda (< 56rem; 390 telefon ve 768–1199 px)
+      tam satır, düğmenin altında: yeri ve aralığı gbux2'deki gibi (sıra değişmez). Şerit yokken kap boştur ve akışta yer tutmaz (position:absolute;
+      boş kap ızgarada satır ve satır aralığı açmaz; role=status erişilebilirlik ağacında kalır); ipucu varken (html[data-gb-adim]) gbux2 yeri ayrılır.
+      Geniş alanda (≥ 56rem; 1280) şerit başlık satırının sağında, düğmenin solunda, tek satır ve kompakt: başlık satırı şeridin boyunda
+      (min-height) ayrılmıştır, şerit sonradan gelse de altındaki hiçbir şey kaymaz (ilk ziyarette CLS kaynağıydı). Sütun genişliği sabit
+      (30rem): şerit gelince başlık metninin sarması değişmez. Uzun başlık ve konu tek satırda kısalır (konu önce). Geçiş: deneme bu açılışta
+      bitti ve Oluştur ızgarası şimdi kalkıyorsa (smc-hesap.js #gb-adim[data-gb-alt]) şerit başlığın altında açılır — ızgaranın boşalttığı yerin
+      bir kısmını doldurur, kayma gbux5'teki kadar kalır; sonraki açılışta (ipucu "0") şerit başlıkta. */
+body[data-sayfa="genel"] .kol.gb{container:gb-kol/inline-size}
+body[data-sayfa="genel"] #gb-adim{grid-column:1/-1;justify-self:stretch;margin-top:calc(var(--s4) - var(--s0))}
+html:not([data-gb-adim]) body[data-sayfa="genel"] #gb-adim:empty{position:absolute}
+@container gb-kol (min-width:56rem){
+  body[data-sayfa="genel"] [data-ekran="ana"] .ekran-bas{grid-template-columns:minmax(0,1fr) minmax(0,30rem) auto;min-height:calc(var(--kontrol) + 2 * var(--s2) + 2px)}
+  body[data-sayfa="genel"] .st-icerik [data-ekran="ana"] .ekran-bas>.gb-yeni{grid-column:3}
+  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt]){grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end;max-width:100%;margin-top:0}
+  body[data-sayfa="genel"] #gb-adim:empty{position:absolute}
+  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt])>.ck-uyari{flex-wrap:nowrap;padding:var(--s2) var(--s3)}
+  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt]) .ck-uyari__govde{flex:0 1 auto;flex-direction:row;align-items:baseline;gap:var(--s2);min-width:0}
+  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt]) .ck-uyari__baslik{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  body[data-sayfa="genel"] #gb-adim:not([data-gb-alt]) .ck-uyari__metin{flex:0 100 auto;min-width:0}
+}
+/* 3) Kapalı ekranı (kol > ekran-bas h2 + sheet ck-durum; yakında/hata ailesi) için ek kural gerekmez: kit ck-durum + studyo-hesap .sheet. */
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}

@@ -1011,7 +1011,9 @@ function gecmisYukle(){
 /* ---- başlangıç ---- */
 /* Yeniden dene: TEKRAR doluysa (adresten belleğe alınmış bilet/jeton olan akışlar) sayfa yenilenmeden yinelenir, yoksa yenilenir */
 var TEKRAR=null;
-function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.setAttribute('data-odak-yenile','');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()})}
+function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.setAttribute('data-odak-yenile','');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()});
+  /* gbux6: Genel bakış kapalı ekranı (ck-durum ailesi) ikincil "Yeniden dene" — kapalılık sunucuda; sayfa yeniden yüklenir (oturum ve adres aynı) */
+  var k=$('#kapali-tekrar');if(k){k.setAttribute('data-odak-yenile','');k.addEventListener('click',function(){if(bosMu(k))return;mesgul(k,'Deneniyor…');location.reload()})}}
 /* ---- Genel bakış (08.12): yalnız var olan uçlar — /app/drafts (son 5), /app/connections, /app/radar?ozet=1. Hak bilgisi üst çubuktaki hak hapında (hak-cip.js) ---- */
 function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
 /* gbux1 (24.12): bölüm ilk karede görünür (HTML'de hidden yok; iskelet nihai satır boyunda, smc-hesap.css). Üç istek aynı dalgada başlar,
@@ -1139,7 +1141,8 @@ function gbTaslakCiz(){
      onay 09.12 (madde 8): başlıkta Yeni içerik oluştur (.gb-yeni) varsa birincil odur; Tümünü gör ikincil bağlantı kalır */
   var gk=k.closest('.gb-kart');gbBosIsaret(gk,!son.length);
   /* gbux5 (Y6): taslak yokken "Tümünü gör" gizli — boş geçmişe götürmez (geçmiş de aynı 3 günlük taslakları gösterir) */
-  var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){tg.hidden=!son.length;if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
+  /* gbux6: başlık bağlantısı nötr btn-metin (.gb-git); kart başlığında tek bağlantı */
+  var tg=gk&&gk.querySelector('.ck-kart__bas a');if(tg){tg.hidden=!son.length;if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
 }
 function gbBagCiz(){
   var bk=kartBitir($('#gb-bag')),bu=el('ul','gb-liste');gbNYaz(1,bagP.length);bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
@@ -1192,6 +1195,11 @@ function gbAdim(){var g=GB_ADIM;gbBasla();if(!g.t||!g.b||!(g.h||g.z)||!$('#gb-ad
    koşul yoksa kökteki data-gb-adim kalkar (bayat ipucu kalıcı boşluk bırakmaz). Yeniden çizimde odak şeritteyse yeni birincile geçer. */
 function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.documentElement,kesin=g0.h||g0.son;if(!k)return;
   if(!a&&!kesin&&!k.firstChild&&r.hasAttribute('data-gb-adim'))return;
+  /* gbux6: geniş alanda şerit başlık satırının sağında (smc-hesap.css). Deneme bu açılışta bitti ve Oluştur ızgarası şimdi kalkıyorsa (ilk
+     boyamada görünüyordu) şerit başlığın altında açılır (data-gb-alt): ızgaranın boşalttığı yerin bir kısmını doldurur. Açılış boyunca yeri
+     değişmez; şerit kalkınca öznitelik de kalkar. */
+  var oz=$('#olustur');if(a&&a.tur==='hak'&&kesin&&g0.h&&g0.r&&g0.r.trial_ended===true&&oz&&!oz.hidden&&r.getAttribute('data-gb-olustur')!=='0')k.setAttribute('data-gb-alt','');
+  if(!a)k.removeAttribute('data-gb-alt');
   var odO=kesin&&gbOlustur(!!(g0.h&&a&&a.tur==='hak'&&g0.r&&g0.r.trial_ended===true),g0.h?g0.r:null);
   gbNYaz(2,a?(a.metin?2:1):'');
   GB_SERIT=!!a;gbBirincil();
@@ -1200,7 +1208,7 @@ function gbAdimCiz(a){var k=$('#gb-adim'),y=$('.gb-yeni'),g0=GB_ADIM,r=document.
   var ae=document.activeElement,od=odO||!!(ae&&ae!==k&&k.contains(ae));k.textContent='';
   if(!a){if(od&&y)y.focus();return}
   var u=el('div','ck-uyari ck-uyari--uyari gb-adim-k'),g=el('div','ck-uyari__govde'),ik=ikonYap(GB_ADIM_IKON[a.tur]);ik.setAttribute('class','ikon ck-ikon');
-  g.appendChild(el('p','ck-uyari__baslik',a.baslik));
+  g.appendChild(el('p','ck-uyari__baslik',a.baslik,{title:a.baslik}));
   if(a.metin){var m=el('p','ck-uyari__metin',a.metin,{title:a.metin});g.appendChild(m)}
   var ey=el('div','ck-uyari__eylem'),l=el('a','btn btn-ana',a.eylem,{href:a.href,'data-birincil':''});if(a.aria)l.setAttribute('aria-label',a.aria);ey.appendChild(l);
   u.appendChild(ik);u.appendChild(g);u.appendChild(ey);k.appendChild(u);if(od)l.focus()}

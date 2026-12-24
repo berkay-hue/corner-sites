@@ -36,7 +36,8 @@ const basla = (h) => { const m = h.match(/<section class="ck-kart gb-basla" id="
 for (const [dil, S] of Object.entries(SAYFA)) {
   test(`gbux5 HTML ${dil}: Başlarken şerit ile Oluştur ızgarası arasında; ck-kart + ck-ilerleme + ol.rows; dört adım, yollar, adlar, fiiller; amber/stil yok`, () => {
     const h = oku(S.p), b = basla(h);
-    assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      ' + b + '      <section class="gb-olustur" id="olustur"'), "yer: şerit ile ızgara arası");
+    /* gbux6: şerit başlık bloğunun içinde; Başlarken başlık bloğundan (ve gizli durum metninden) hemen sonra, ızgaradan önce */
+    assert.ok(h.includes('<div class="gb-adim" id="gb-adim" role="status"></div>\n      </div>\n      <p class="ck-gizli" id="gb-durum" role="status">' + (dil === "tr" ? "Yükleniyor…" : "Loading…") + '</p>\n      ' + b + '      <section class="gb-olustur" id="olustur"'), "yer: şerit ile ızgara arası");
     assert.ok(b.includes(`<div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="gb-h-basla">${S.bas}</h2><button type="button" class="btn btn-metin btn-kucuk" id="gb-basla-gizle" aria-label="${S.gizleA}">${S.gizle}</button></div>`));
     assert.ok(S.gizleA.toLowerCase().includes(S.gizle.toLowerCase()), "görünür ad erişilebilir adın içinde");
     /* gbux5 inceleme: ilerleme çubuğunun adı karar gelmeden de var (boş sayaca bağlı değil) */
@@ -67,8 +68,8 @@ test("gbux5 HTML: EN terim — 'content' tek terim ('Create your first post' yok
   for (const h of [tr, en]) {
     assert.doesNotMatch(h, /your first post/i);
     assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f7"></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f28">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f47" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f30">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f49" defer></script>'));
   }
   assert.ok(en.includes("Create new content") && en.includes("Create your first content"));
   assert.doesNotMatch(HESAP, /Create your first post/);
@@ -82,8 +83,8 @@ test("gbux5 CSS: görünürlük tek kök özniteliğiyle; boş kartlar ve hazır
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-giris-bos{display:inline}',
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-giris-dolu{display:none}',
     'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-basla{display:block}',
-    'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-kart[data-gb-bos],\nhtml[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not([data-gb-hazir]),\nhtml[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not(:has(>.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}',
-    'body[data-sayfa="genel"] #gb-adim:not(:empty)~.gb-olustur,html[data-gb-adim] body[data-sayfa="genel"] #gb-adim~.gb-olustur{margin-top:var(--s4)}',
+    'html[data-gb-basla="1"] body[data-sayfa="genel"] .gb-kart[data-gb-bos],\nhtml[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not([data-gb-hazir]),\nhtml[data-gb-basla="1"] body[data-sayfa="genel"] .gb-izgara:not(:has(.gb-kart:not([data-gb-bos]):not([hidden]))){display:none}',
+    /* gbux6: şerit başlık bloğunun içinde; Başlarken/Oluştur üst boşluğunu .ekran-bas alt boşluğu verir (kardeş seçicili kural kalktı) */
     'body[data-sayfa="genel"] .gb-basla-adim{position:relative;min-height:calc(var(--dokunma) + 2 * var(--s1));padding-block:var(--s1)}',
     'body[data-sayfa="genel"] .gb-basla-sag{display:flex;align-items:center;justify-content:flex-end;min-height:var(--dokunma)}',
     'body[data-sayfa="genel"] .gb-basla:not([data-gb-hazir]) .gb-basla-sag{visibility:hidden}',
@@ -96,12 +97,12 @@ test("gbux5 CSS: görünürlük tek kök özniteliğiyle; boş kartlar ve hazır
     /* boş durum: çerçevesiz kompakt ck-durum */
     'body[data-sayfa="genel"] .gb-kart .gb-bos{align-items:flex-start;gap:var(--s1);padding:0;text-align:start}',
     'body[data-sayfa="genel"] .gb-kart .gb-bos>.ck-durum__eylem{justify-content:flex-start;margin-top:var(--s2)}',
-    /* Y6: Tümünü gör gizliyken kart başlığı aynı boyda */
-    'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--dokunma)}',
+    /* Y6: Tümünü gör gizliyken kart başlığı aynı boyda (gbux6: satır yüksekliği; bağlantı negatif dikey boşlukla oturur) */
+    'body[data-sayfa="genel"] .gb-kart>.ck-kart__bas>.ck-kart__baslik{display:flex;align-items:center;min-height:var(--ck-lh-16)}',
     /* son açılışta taslak yoksa tek satır boyu */
     'html[data-gb-t="0"] body[data-sayfa="genel"] #gb-taslak>.ck-iskelet--satir:nth-child(n+2){display:none}',
     'body[data-sayfa="genel"] .gb-basla-adim:not(:has(~ .gb-basla-adim:not([hidden]))){border-block-end:0}',
-    'html[data-gb-t="0"] body[data-sayfa="genel"] .gb-kart>#gb-taslak{min-height:calc(var(--gb-sh,var(--dokunma)) + 2 * var(--s1) + 2 * var(--ck-s16))}',
+    'html[data-gb-t="0"] body[data-sayfa="genel"] .gb-kart>#gb-taslak{min-height:calc(var(--gb-sh,var(--dokunma)) + 2 * var(--s1) + var(--s2) + var(--ck-s16))}',
   ]) assert.ok(SH.includes(k), k);
   const satirlar = SH.split("\n").filter((x) => /gb-(basla|giris|bos)\b|data-gb-basla/.test(x) && x.includes("{") && !x.trim().startsWith("/*"));
   assert.ok(satirlar.length >= 20);
