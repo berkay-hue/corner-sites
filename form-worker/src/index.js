@@ -251,7 +251,7 @@ export default {
     try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
     // YouTube saklama kuralı (oauth modülü ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
     try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
-    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje ve F18-2 aivideo_kaynak (30 gün, saat çift/tek sırayla) ve K1 yarım kalmış varlık yüklemeleri (1 gün) + 30 günlük çöp (R2 nesnesi de silinir, kit başvurusu NULL): her saat 9 ifade
+    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje, F18-2 aivideo_kaynak ve vpux22 Viral Pro içeriği (30 gün, 6 ifadelik sırada her saat biri) ve K1 yarım kalmış varlık yüklemeleri (1 gün) + 30 günlük çöp (R2 nesnesi de silinir, kit başvurusu NULL): her saat 9 ifade
     try { await genCleanup(env, new Date(event?.scheduledTime || Date.now()).getUTCHours()); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
     // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
@@ -261,7 +261,7 @@ export default {
     // smc form kayıtları saklama (platform modülü smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
     try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
     // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu): bekleyen listesi (1), e-posta başına işaret (1),
-    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası + K1 yarım varlık/çöp (9 ifade; proje/kaynak saat sırayla), 3 gün saklama
+    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası + vpux22 Pro saklama + K1 yarım varlık/çöp (9 ifade; 30 günlük 6 temizlikten her saat biri), 3 gün saklama
     // (2 ifade), chatbot saklama (4 ifade), smc form saklama (1 ifade) düşülür; kalan d1 sırayla puan saklamaya, ödemeye, senkrona,
     // radara ve haftalık rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş
     // o saat atlanır, sonraki saat dener. (Bekleyen e-posta > 26 ise sabit işler yine çalışır: önceden var olan sınır, LIMIT 50.)

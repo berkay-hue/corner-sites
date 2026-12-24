@@ -413,11 +413,11 @@ test("0043 yoksa 503 migration_pending; genCleanup 30 günden eskiyi siler (tabl
     db.prepare("INSERT INTO aivideo_kaynak (user_id, tur, kaynak_id, platform, topic, body, meta, created_at) VALUES (3, 'd', ?, 'video', '', 'b', '{}', ?)").run(kid, t);
   const c = { n: 0 };
   await genCleanup({ DB: d1(db, c) }, 4);
-  assert.equal(c.n, 6, "çift saat: 6 ifade, aivideo_kaynak dokunulmaz");
+  assert.equal(c.n, 6, "saat 4 (vpux22 Pro adım sırası): 6 ifade, aivideo_kaynak dokunulmaz");
   assert.equal(db.prepare("SELECT count(*) n FROM aivideo_kaynak").get().n, 2);
   c.n = 0;
-  await genCleanup({ DB: d1(db, c) }, 5);
-  assert.equal(c.n, 6, "tek saat: 6 ifade (aivideo_proje yerine aivideo_kaynak) → saatlik D1 bütçesi 23 kalır");
+  await genCleanup({ DB: d1(db, c) }, 7);
+  assert.equal(c.n, 6, "saat 7 (7 % 6 = 1): 6 ifade (aivideo_proje yerine aivideo_kaynak) → saatlik D1 bütçesi 23 kalır");
   assert.deepEqual(db.prepare("SELECT kaynak_id FROM aivideo_kaynak").all().map(x => x.kaynak_id), [2]);
   const src = (await import("node:fs")).readFileSync(new URL("./index.js", import.meta.url), "utf8");
   assert.match(src, /genCleanup\(env, new Date\(event\?\.scheduledTime \|\| Date\.now\(\)\)\.getUTCHours\(\)\)/);

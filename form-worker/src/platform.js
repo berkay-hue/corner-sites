@@ -1181,6 +1181,15 @@ async function purgeUser(env, site, user) {
   // F3 AI Video (0037): plan önbelleği ve proje revize sayacı
   add(["aivideo_sonuc"], q("DELETE FROM aivideo_sonuc WHERE user_id = ?", id));
   add(["aivideo_proje"], q("DELETE FROM aivideo_proje WHERE user_id = ?", id));
+  // vpux22 (Y1) Viral Pro (0046–0048): bağımlılar (sahne kodu, adım sonucu) işler silinmeden önce iş üzerinden; geri bildirim, iade
+  // kaydı (kullanici NOT NULL: NULL'lamak yerine silinir) ve harcama rezervi kullanıcı üzerinden; en son işler. llm_usage avpro
+  // satırları aşağıda öbür özellikler gibi user 0'a toplanır.
+  add(["aivideo_pro_sahne", "aivideo_pro_is"], q("DELETE FROM aivideo_pro_sahne WHERE is_id IN (SELECT is_id FROM aivideo_pro_is WHERE kullanici = ?)", id));
+  add(["aivideo_pro_adim", "aivideo_pro_is"], q("DELETE FROM aivideo_pro_adim WHERE is_id IN (SELECT is_id FROM aivideo_pro_is WHERE kullanici = ?)", id));
+  add(["aivideo_pro_geri"], q("DELETE FROM aivideo_pro_geri WHERE kullanici = ?", id));
+  add(["aivideo_pro_iade"], q("DELETE FROM aivideo_pro_iade WHERE kullanici = ?", id));
+  add(["aivideo_pro_rezerv"], q("DELETE FROM aivideo_pro_rezerv WHERE user_id = ?", id));
+  add(["aivideo_pro_is"], q("DELETE FROM aivideo_pro_is WHERE kullanici = ?", id));
   // F11 yaratıcı kip (0039): kullanıcının satırları silinir; kütüphaneye geçmiş (müşteri metni taşımayan) kod kalır, kaynağı koparılır
   add(["aivideo_yaratici"], q("DELETE FROM aivideo_yaratici WHERE user_id = ?", id));
   // F13-2a (0042): bu hesabın kodlarından çıkan örnekler ve kod özetleri (sahne_kod silinmeden önce), örnekli üretim izi; karar veren kopar

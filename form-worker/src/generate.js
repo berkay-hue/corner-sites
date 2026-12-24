@@ -1861,11 +1861,39 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
   }
 }
 
+// vpux22 (Y1, §4-K10) Viral Pro içeriği AI Video aivideo_proje ile aynı süre (30 gün) saklanır; iş satırları ve ölçüm alanları (usd, durum,
+// puan, taslak_neden, tur_no, yedek, deneme_hak, musd) kalır, kullanıcı metni ve üretilen içerik boşaltılır. Süre işin açılışından
+// (olusturma) sayılır. Göç yok. Sıra: önce iş (istem + yönetmen projesi), bağımlılar (sahne kodu, adım sonucu, geri bildirim notu) ancak
+// işin projesi boşaldıktan sonra: yarım temizlenmiş iş yeniden üretime girmez (proje yoksa /pro/sahne ve /pro/sayfa sahne_yok,
+// /pro/yonet tekrar deneme_yok verir). girdi yalnız {bicim, dil, sure_sn} (+ revize işinde revize.kaynak: ücretsiz deneme kuralı
+// TASLAK_SET/ilkIsMi bunu okur) olarak yeniden kurulur; ileride girdiye eklenecek alanlar da kendiliğinden düşer. Her ifade
+// kendiliğinden durur (ikinci koşu 0 satır yazar). Tablo yoksa (0047/0048 öncesi) sessiz.
+export const PRO_SAKLAMA_GUN = 30;
+const PRO_SINIR = `CAST(strftime('%s', 'now', '-${PRO_SAKLAMA_GUN} days') AS INTEGER) * 1000`;
+const PRO_GIRDI = `CASE WHEN json_valid(girdi) THEN json_remove(json_object('bicim', json_extract(girdi, '$.bicim'),
+  'dil', json_extract(girdi, '$.dil'), 'sure_sn', json_extract(girdi, '$.sure_sn'), 'revize', json_object('kaynak', json_extract(girdi, '$.revize.kaynak'))),
+  CASE WHEN json_type(girdi, '$.revize.kaynak') = 'text' THEN '$.yok' ELSE '$.revize' END) ELSE '{}' END`;
+const PRO_ESKI = `SELECT is_id FROM aivideo_pro_is WHERE olusturma < ${PRO_SINIR} AND proje IS NULL`;
+export const PRO_SAKLAMA = Object.freeze([
+  `UPDATE aivideo_pro_is SET girdi = ${PRO_GIRDI}, proje = NULL WHERE olusturma < ${PRO_SINIR} AND (proje IS NOT NULL OR girdi IS NOT ${PRO_GIRDI})`,
+  `UPDATE aivideo_pro_sahne SET kod = NULL WHERE kod IS NOT NULL AND is_id IN (${PRO_ESKI})`,
+  `UPDATE aivideo_pro_adim SET sonuc = NULL WHERE sonuc IS NOT NULL AND is_id IN (${PRO_ESKI})`,
+  `UPDATE aivideo_pro_geri SET notu = NULL WHERE notu IS NOT NULL AND is_id IN (${PRO_ESKI})`,
+]);
+// genCleanup'in 30 günlük sırası (saat % 6): F3 (0037) AI Video proje revize sayacı son değişiklikten 30 gün; F18-2 (0043) "Posttan
+// videoya" kaynak kopyası 30 gün; vpux22 Viral Pro içeriği (iş, sahne, adım, geri). Sıra: 0 aivideo_proje (eski çift saat), 1 aivideo_kaynak.
+export const SAKLAMA_30 = Object.freeze([
+  "DELETE FROM aivideo_proje WHERE updated_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000",
+  "DELETE FROM aivideo_kaynak WHERE created_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000",
+  ...PRO_SAKLAMA,
+]);
+
 // Saatlik cron (index.js scheduled): 2 günden eski sayaç satırları ve 13 aydan eski aylık plan sayaçları (0018 gen_month)
 // silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi) + K1 (0050) bekleyen varlık ve 0055 çöp temizliği (3 ifade, varlikCleanup:
 // 1 günden eski yarım yükleme ve 30 günden eski çöpün R2 nesnesi tek delete çağrısıyla, satırı + kit başvurusu tek batch'te; toplam 9); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
-// ömür boyu kalır: yalnız tarih biçimli günler silinir. 30 günlük iki temizlik (aivideo_proje, F18-2 aivideo_kaynak) saat tek/çift
-// sırayla döner (saat: UTC saat, verilmezse şimdiki): saatlik D1 bütçesi değişmez, 30 güne en çok 1 saat eklenir.
+// ömür boyu kalır: yalnız tarih biçimli günler silinir. 30 günlük altı temizlik (aivideo_proje, F18-2 aivideo_kaynak, vpux22 PRO_SAKLAMA'nın
+// 4 ifadesi) SAKLAMA_30 sırasıyla her saat yalnız biri (saat % 6; saat: UTC saat, verilmezse şimdiki) çalışır: saatlik D1 bütçesi
+// değişmez (index.js düşümü 9 kalır, bekleyen e-posta sınırı 26), her ifade günde 4 kez koşar, 30 güne en çok 6 saat eklenir.
 export async function genCleanup(env, saat = new Date().getUTCHours()) {
   if (!env?.DB) return;
   for (const sql of [
@@ -1874,11 +1902,9 @@ export async function genCleanup(env, saat = new Date().getUTCHours()) {
     // F1 (0036): token ölçümü ve tavan değişiklik kaydı 13 ay saklanır
     "DELETE FROM llm_usage WHERE day < date('now', '-13 months')",
     "DELETE FROM llm_ayar_log WHERE ts < CAST(strftime('%s', 'now', '-13 months') AS INTEGER) * 1000",
-    // F3 (0037): AI Video sonuç önbelleği 24 saat, proje revize sayacı son değişiklikten 30 gün
+    // F3 (0037): AI Video sonuç önbelleği 24 saat (proje revize sayacı 30 gün: SAKLAMA_30)
     "DELETE FROM aivideo_sonuc WHERE created_at < CAST(strftime('%s', 'now', '-1 day') AS INTEGER) * 1000",
-    ...(saat % 2 === 0 ? ["DELETE FROM aivideo_proje WHERE updated_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000"] : []),
-    // F18-2 (0043): "Posttan videoya" kaynak kopyası 30 gün (tek saatlerde)
-    ...(saat % 2 === 1 ? ["DELETE FROM aivideo_kaynak WHERE created_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000"] : []),
+    SAKLAMA_30[((saat % SAKLAMA_30.length) + SAKLAMA_30.length) % SAKLAMA_30.length],
   ]) {
     try {
       await env.DB.prepare(sql).run();

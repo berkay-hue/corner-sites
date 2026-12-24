@@ -131,6 +131,8 @@ async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   if (is.durum !== "tur") return { durum: 409, govde: { ok: false, error: "durum", charged: false, durum: is.durum } };
   if (Number(is.tur_no) !== tur - 1 || tur > tm) return { durum: 409, govde: { ok: false, error: "tur_sira", charged: false, tur_no: Number(is.tur_no), tur_max: tm } };
   const proje = projeOku(is);
+  // vpux22: 30 günlük saklama projeyi boşalttıysa (generate.js PRO_SAKLAMA) eleştiri çağrısı yapılmaz (kesin hata, istemci döngüye girmez)
+  if (!proje) return { durum: 404, govde: { ok: false, error: "sahne_yok", charged: false } };
   const sahneler = await sahneKodlari(c, isId, proje);
   const kurallar = await adimOku(c, isId, tur, "kurallar");
   const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm });
