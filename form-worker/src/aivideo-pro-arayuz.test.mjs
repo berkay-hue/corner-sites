@@ -77,7 +77,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p56" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p58" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -140,17 +140,18 @@ test("yükleyici: smcHak.av sarılır; aivideo_pro yoksa hiçbir şey eklenmez v
   assert.equal(o.window.SmcAvProBilgi, undefined);
 });
 
-test("yükleyici: aivideo_pro varsa 1 stil + 4 betik sırayla (async=false), bir kez", () => {
+test("yükleyici: aivideo_pro varsa 1 stil + 5 betik sırayla (async=false), bir kez (vpux215: devam arayüzden önce)", () => {
   const hak = { av: () => 0 };
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p39"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p41"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p8", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p23", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p3", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p46", false],
+    ["script", "/assets/aivideo-pro-devam.js?v=p2", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p48", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -169,7 +170,7 @@ test("yükleyici: #avp-panel (E2 Viral Pro sekmesi) yoksa veya biçim listesi bo
 test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/api yoksa istek yok", async () => {
   // smcHak.son zaten varsa doğrudan kullanılır
   const s = ortam({ hak: { son: { aivideo_pro: PRO } } });
-  assert.equal(s.body.length, 4);
+  assert.equal(s.body.length, 5);
   assert.equal(s.istek.length, 0);
   // açık AI Video, yanıt görülmemiş → tek istek, yanıttaki aivideo_pro yüklenir
   const o = ortam({ hak: { aivideo: { acik: true } }, yanit: { ok: true, aivideo_pro: PRO } });
@@ -179,7 +180,7 @@ test("yükleyici: yanıt sarmadan önce geldiyse tek quota isteği; jeton/anon/a
   assert.equal(o.istek[0].o.method, "POST");
   assert.equal(o.istek[0].o.headers.Authorization, "Bearer " + "J".repeat(43));
   assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
-  assert.equal(o.body.length, 4);
+  assert.equal(o.body.length, 5);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "ikinci istek yok");
   // yanıt aivideo_pro içermiyor → yükleme yok, olay tekrarında yeni istek yok
@@ -207,7 +208,7 @@ test("yükleyici: anon ilk soruda yoksa 'soruldu' kilitlenmez; anon sonra gelinc
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "anon geldi: sonraki olayda sorulur");
   assert.deepEqual(JSON.parse(o.istek[0].o.body), { anon: ANON });
-  assert.equal(o.body.length, 4);
+  assert.equal(o.body.length, 5);
   await o.olay({ acik: true });
   assert.equal(o.istek.length, 1, "bir kez");
 });
@@ -2432,8 +2433,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p39', VA = 'p46'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p56" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p41', VA = 'p48'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p58" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3817,12 +3818,13 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux210 inceleme ?v: vp-kapi V p23 / VC p39 / VA p46 / VK p8 / VJ p3 (Projeler arayüzden önce), HTML p56; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux215 ?v: vp-kapi V p23 / VC p41 / VA p48 / VK p8 / VJ p3 / VD p2 (Projeler ve devam arayüzden önce), HTML p58; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p23', VC = 'p39', VA = 'p46', VK = 'p8', VJ = 'p3'"));
+  assert.ok(kapi.includes("var V = 'p23', VC = 'p41', VA = 'p48', VK = 'p8', VJ = 'p3', VD = 'p2'"));
+  assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4530,4 +4532,168 @@ test("vpux210 inceleme 7: sekme gizlenince ya da sayfadan çıkarken bekleyen ot
     D.dinle.pagehide[0]({});
     assert.deepEqual(D.geriler.at(-1), ["is-1", 5, "Son kare güzel", { keepalive: true }], "sayfadan çıkarken gitti " + lang);
   }
+});
+
+// ---------------------------------------------------------------- vpux215: "Bu videoyla devam et" + Kütüphane'ye kaydet (kancalar) ----------------------------------------------------------------
+// Grup ve menü öğesi aivideo-pro-devam.js'te (kendi testi aivideo-pro-devam.test.mjs, gerçek Editör aktarımıyla). Burada AR kancaları:
+// sağ sütun sırası, Diğer menüsündeki yer, tek amber, İndir'le ortak hazırlık ('hazirla': indirme/kart yok, hazır video yeniden kodlanmaz),
+// iptalde AR'nin kendi iptal cümlesi yazılmaz, ekran değişince Editör aktarımı bırakılır, modül yoksa (eski önbellek) hiçbir şey çıkmaz.
+const DVM = require(new URL("assets/aivideo-pro-devam.js", SITE).pathname);
+const v215Ortam = (o = {}) => (w, D) => {
+  ax9Ortam(o.ax9 || { kareMs: 1 })(w, D);
+  if (!o.devamYok) w.SmcAvProDevam = DVM;
+  D.eda = []; D.yuk = [];
+  if (!o.edaYok) w.SmcAvEditore = { kur: x => {   // aivideo-editore.js kur() yüzeyi: seçenekleri yakalar
+    const k = w.document.createElement("span"), b = w.document.createElement("button");
+    k.className = "av-ed"; b.className = "btn btn-cizgi av-ed-dugme"; b.textContent = "Editör’de düzenle"; k.appendChild(b); x.yer.appendChild(k);
+    const e = { x, sonuclar: [], vazgec: 0, birak: 0 }; D.eda.push(e);
+    return { kok: k, sonuc: (r, a) => e.sonuclar.push([r, a]), vazgec: () => { e.vazgec++; }, birak: () => { e.birak++; } };
+  } };
+  w.smcHak = { kutuphane: { acik: true, kilit: false }, editor: { acik: true, kilit: false } };
+  w.smcVarlik = { hataMesaj: () => "x", yukle: (f, op) => { D.yuk.push({ f, op }); return Promise.resolve({ ok: true, id: 5 }); } };
+};
+const v215Sonuc = () => ({ ...SONUC, proje: { baslik: "Kahve mi çay mı", bicim: "ikili_sec", sahneler: [{ id: "s1", metinler: [{ rol: "baslik", metin: "Kahve mi?" }] }, { id: "s2", metinler: [{ rol: "cta", metin: "Takip et" }] }] },
+  sahneler: [{ id: "s1", sure: 0.2, veri: {}, kod: "sahne(function(){})" }, { id: "s2", sure: 0.1, veri: {}, kod: "sahne(function(){})" }] });
+const sagSira = D => sinifli(D.panel, "avp-sonuc-sag")[0].children.filter(c => !c.hidden).map(c => c.className.split(" ").find(x => x.startsWith("avp-")) || c.className);
+
+test("vpux215 GX1.1: sağ sütun sırası puan → 'Bu videoyla devam et' → 'Değiştirmek ister misin?' → Ayrıntılar; Kütüphane'ye kaydet Diğer'in başında; amber yalnız İndir (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], DM = DVM.METIN[lang], D = canliDom(lang, { ek: v215Ortam() });
+    D.olay("son", v215Sonuc());
+    const s = sagSira(D), i = x => s.indexOf(x);
+    assert.ok(i("avp-geri") >= 0 && i("avp-geri") < i("avp-devam") && i("avp-devam") < i("avp-revize-bolum") && i("avp-revize-bolum") < i("avp-ayrinti"), s.join(" ") + " " + lang);
+    assert.ok(i("avp-kut-uyari") > i("avp-disa") && i("avp-kut-uyari") < i("avp-geri"), "Kütüphane uyarısının yeri durum satırının altında " + lang);
+    const dv = sinifli(D.panel, "avp-devam")[0];
+    assert.equal(bul(dv, x => x.tag === "h3")[0].textContent, DM.devamBaslik);
+    assert.equal(sinifli(dv, "av-ed-dugme").length, 1, "Editör'de düzenle grubun içinde " + lang);
+    const ogeler = digerOge(D).map(x => x.className.split(" ").find(c => c.startsWith("avp-diger-")));
+    assert.deepEqual(ogeler.slice(0, 3), ["avp-diger-yeni-oge", "avp-diger-kutuphane", "avp-diger-kapak"], lang);
+    assert.equal(ogeAd(digerOge(D)[1]), DM.kutuphane);
+    assert.equal(birincilX(D.panel).length, 1); assert.equal(birincilX(D.panel)[0].textContent, M.indir, "tek birincil İndir " + lang);
+    const e = D.eda[0].x;
+    assert.equal(e.EN, lang === "en"); assert.equal(e.oran(), "9:16"); assert.equal(e.fps, 30);
+    assert.deepEqual(e.film(), { baslik: "Kahve mi çay mı", sahneler: [{ satirlar: ["Kahve mi?"] }, { satirlar: ["Takip et"] }] });
+    assert.deepEqual(e.kareler(e.film()), [{ bas: 0, kare: 6 }, { bas: 6, kare: 3 }], "zamanla() ile aynı süreler");
+    assert.ok(Math.abs(e.sure(e.film()) - 0.3) < 1e-9);
+  }
+});
+
+test("vpux215 GX5.2: Editör aktarımı İndir'in hazırlığını kullanır ('hazirla': aynı ilerleme alanı, indirme ve paylaşım kartı yok); sonra İndir yeniden kodlamadan iner, kart o an kurulur", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v215Ortam() });
+    D.olay("son", v215Sonuc());
+    const P = parca(D), e = D.eda[0];
+    assert.equal(e.x.disa(), true, "dışa aktarma başladı");
+    await tik();
+    assert.equal(P.ind.textContent, M.hazirlaniyor, "İndir'in ilerleme alanı " + lang);
+    assert.equal(P.ip.hidden, false); assert.equal(P.sur.hidden, false);
+    assert.ok(await bekleKos(() => e.sonuclar.length === 1), "Editör'e video verildi " + lang);
+    const [r, anl] = e.sonuclar[0];
+    assert.ok(r.blob instanceof Blob); assert.equal(r.uzanti, "webm", "WebCodecs'siz ortam: MediaRecorder yedeği");
+    assert.equal(r.sure, 0.3, "süre = kare sayısı / fps");
+    assert.equal(anl.oran, "9:16"); assert.equal(anl.film.sahneler.length, 2);
+    assert.equal(D.indirme, 0, "indirme yok " + lang); assert.equal(D.yayinAc.length, 0, "paylaşım kartı yok " + lang);
+    assert.equal(P.ind.textContent, M.indir); assert.equal(P.sur.hidden, true);
+    assert.equal(P.dp.textContent, "", "AR durum satırına 'İndirme başladı' yazılmaz " + lang);
+    assert.equal(D.mr, 1);
+    P.ind.click(); await tik();
+    assert.equal(D.mr, 1, "hazır video yeniden kodlanmadı " + lang);
+    assert.equal(D.indirme, 1); assert.equal(D.yayinAc.length, 1, "kart ilk İndir'de kuruldu " + lang);
+    e.x.disa();
+    assert.ok(await bekleKos(() => e.sonuclar.length === 2));
+    assert.equal(e.sonuclar[1][0].blob, r.blob, "ikinci aktarım aynı videoyu alır");
+    assert.equal(D.mr, 1);
+  }
+});
+
+test("vpux215: İndir sürerken Editör aktarımı aynı hazırlığı bekler (ikinci kodlama yok); İptal'de Editör vazgeç alır, AR'nin iptal cümlesi yazılmaz", async () => {
+  const D = canliDom("tr", { ek: v215Ortam({ ax9: { kareMs: 3 } }) });
+  D.olay("son", { ...v215Sonuc(), sahneler: [{ id: "s1", sure: 0.5, veri: {}, kod: "x" }] });
+  const P = parca(D), e = D.eda[0];
+  P.ind.click(); await tik();
+  e.x.disa();
+  assert.ok(await bekleKos(() => e.sonuclar.length === 1));
+  assert.equal(D.mr, 1, "tek kodlama"); assert.equal(D.indirme, 1, "İndir kendi indirmesini yaptı");
+  const D2 = canliDom("tr", { ek: v215Ortam({ ax9: { kareMs: 5 } }) });
+  D2.olay("son", { ...v215Sonuc(), sahneler: [{ id: "s1", sure: 1, veri: {}, kod: "x" }] });
+  const P2 = parca(D2), e2 = D2.eda[0];
+  e2.x.disa(); await tik(); await tik();
+  P2.ip.click();
+  assert.ok(await bekleKos(() => e2.vazgec === 1), "Editör vazgeç");
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(P2.dp.textContent, "", "AR iptal cümlesi yok (Editör kendi cümlesini yazar)");
+  assert.equal(e2.sonuclar.length, 0); assert.equal(D2.indirme, 0);
+});
+
+test("vpux215 GX5.3: Diğer › Kütüphane'ye kaydet aynı hazırlıkla yükler (ad + Viral Pro etiketi), toast + Aç; ekran değişince Editör aktarımı bırakılır; denetim taslağında grup yok", async () => {
+  for (const lang of ["tr", "en"]) {
+    const DM = DVM.METIN[lang], D = canliDom(lang, { ek: v215Ortam() });
+    D.olay("son", v215Sonuc());
+    const o = digerOge(D)[1];
+    o.click(); await tik();
+    assert.equal(o.attrs["aria-busy"], "true", "sürerken meşgul " + lang);
+    assert.ok(await bekleKos(() => D.toastlar.length === 1), lang);
+    assert.equal(D.yuk.length, 1);
+    assert.deepEqual(D.yuk[0].op, { ad: "Kahve mi çay mı.webm", etiket: "Viral Pro" });
+    assert.equal(D.toastlar[0].o.metin, DM.kutTamam); assert.equal(D.toastlar[0].o.eylem, DM.ac);
+    assert.equal(o.attrs["aria-busy"], undefined);
+    assert.equal(D.indirme, 0, "Kütüphane'ye kaydet indirmez " + lang);
+    assert.equal(sinifli(D.panel, "avp-disa")[0].textContent, "", "durum satırı temizlendi " + lang);
+    dugmeX(D.panel, A.METIN[lang].yeni)[0].click(); await tik();
+    assert.equal(D.eda[0].birak, 1, "Yeni Pro video: Editör aktarımı bırakıldı " + lang);
+    D.olay("son", { durum: "taslak", taslak_neden: "denetim", is_id: "is-9", deneme_hak: 1, sahneler: [], proje: { bicim: "sohbet" }, denetim_kodlari: [] });
+    assert.equal(sinifli(D.panel, "avp-devam").length, 0, "denetim taslağı önizlenmez, devam yok " + lang);
+  }
+});
+
+test("vpux215 inceleme 9/10: Editör aktarımında İptal → odak işi başlatan 'Editör’de düzenle'ye döner (İndir'e değil); 'hazirla'da 'Bu sekmeyi açık tut' panelden duyurulmaz", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v215Ortam({ ax9: { kareMs: 5 } }) });
+    D.olay("son", { ...v215Sonuc(), sahneler: [{ id: "s1", sure: 1, veri: {}, kod: "x" }] });
+    const P = parca(D), e = D.eda[0], ed = sinifli(D.panel, "av-ed-dugme")[0];
+    D.w.document.activeElement = ed;
+    e.x.disa(); await tik(); await tik();
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(oku("assets/aivideo-pro-arayuz.js").includes("if (!hazirla) duyur(M.sekmeAcik);"), "iki canlı bölge çakışmaz (çağıranın durum satırı okunur)");
+    D.w.document.activeElement = P.ip;
+    P.ip.click();
+    assert.ok(await bekleKos(() => e.vazgec === 1));
+    assert.equal(D.odak, ed, "odak Editör’de düzenle'de " + lang);
+  }
+});
+
+test("vpux215 inceleme 6: ekran değişince (Yeni Pro video) Kütüphane öğesi bırakılır (smc:kutuphane dinleyicisi hazır videoyu tutmaz)", async () => {
+  const D = canliDom("tr", { ek: (w, X) => { v215Ortam()(w, X); X.kb = 0;
+    w.SmcAvProDevam = { ...DVM, kur: o => { const k = DVM.kur(o); return { ...k, kutuphane: (r, x) => {
+      const sp = k.kutuphane(r, x), b = sp.birak; sp.birak = () => { X.kb++; b(); }; return sp; } }; } }; } });
+  D.olay("son", v215Sonuc());
+  assert.equal(D.kb, 0);
+  dugmeX(D.panel, A.METIN.tr.yeni)[0].click(); await tik();
+  assert.equal(D.kb, 1, "temizle() Kütüphane öğesini bırakır");
+});
+
+test("vpux215: modül yoksa (eski önbellek) grup ve menü öğesi çıkmaz; Editör modülü yoksa yalnız grup çıkmaz; taslak sonuçta grup var", () => {
+  const D = canliDom("tr", { ek: v215Ortam({ devamYok: true }) });
+  D.olay("son", v215Sonuc());
+  assert.equal(sinifli(D.panel, "avp-devam").length, 0);
+  assert.equal(sinifli(D.panel, "avp-diger-kutuphane").length, 0);
+  const E = canliDom("tr", { ek: v215Ortam({ edaYok: true }) });
+  E.olay("son", v215Sonuc());
+  assert.equal(sinifli(E.panel, "avp-devam").length, 0);
+  assert.equal(sinifli(E.panel, "avp-diger-kutuphane").length, 1, "Kütüphane'ye kaydet Editör'den bağımsız");
+  const T = canliDom("tr", { ek: v215Ortam() });
+  T.olay("son", { ...v215Sonuc(), durum: "taslak", taslak_neden: "esik", deneme_hak: 0 });
+  assert.equal(sinifli(T.panel, "avp-devam").length, 1, "taslak video da indirilebilir: devam grubu var");
+});
+
+test("vpux215 CSS (p40): bölüm dosya sonunda; grup 'Bu video nasıl?' bölüm dilinde (üst çizgi), gizliyken yer tutmaz, düğme içeriği kadar; boş Kütüphane uyarısı yer tutmaz; amber/satır içi stil/sayısal z-index yok", () => {
+  const css = oku("assets/aivideo-pro.css"), i = css.indexOf("/* ---------- vpux215 (p40)");
+  assert.ok(i > 0);
+  const b = css.slice(i);
+  assert.ok(css.trimEnd().endsWith(b.trimEnd()), "bölüm dosya sonunda");
+  for (const x of [".avp-devam{display:grid;gap:var(--s2);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}", ".avp-devam[hidden]{display:none}",
+    ".avp-devam-sira{display:grid;gap:var(--s1);justify-items:start;min-width:0}", ".avp-kut-uyari:empty{display:none}"]) assert.ok(b.includes(x), x);
+  const kod = b.replace(/\/\*[^]*?\*\//g, "");
+  assert.equal(/amber|brand|accent|#[0-9a-fA-F]{3,8}\b|z-index|!important/i.test(kod), false);
+  assert.ok(oku("assets/aivideo.css").includes(".av-ed{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}"), "Editör düğmesi AI Video stilinden");
 });

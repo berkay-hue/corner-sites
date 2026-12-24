@@ -438,3 +438,13 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-onceki-tuval{flex:none;width:2.5rem;height:auto;aspect-ratio:9/16;border-radius:var(--ck-r);background:var(--sunken);opacity:.5}
 .avp-onceki-not{margin:0;min-width:0}
 @media (forced-colors:active){.avp-onceki-tuval{border:1px solid CanvasText;opacity:1}.ck-durum.avp-geri-hata{border-color:CanvasText}}
+/* ---------- vpux215 (p40): "Bu videoyla devam et" (GX1.1/GX5.2) + Kütüphane'ye kaydet uyarısı (GX5.3) ---------- */
+/* Grup "Bu video nasıl?" ile aynı bölüm dili (üst çizgi + 14 px kalın h3); satır AI Video'nun Editör düğmesi (aivideo-editore.js) */
+/* + altında tek satır açıklama; düğme içeriği kadar geniş, sola hizalı (amber yalnız İndir). Erişim yoksa grup gizli. */
+.avp-devam{display:grid;gap:var(--s2);min-width:0;padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
+.avp-devam[hidden]{display:none}
+.avp-devam-sira{display:grid;gap:var(--s1);justify-items:start;min-width:0}
+.avp-devam-sira>.av-ed{max-width:100%}
+.avp-devam .av-ed-durum{margin-top:0}
+/* Kütüphane hatası (kota dahil): kit ck-uyari sağ sütunda durum satırının altında; boşken yer tutmaz */
+.avp-kut-uyari:empty{display:none}
