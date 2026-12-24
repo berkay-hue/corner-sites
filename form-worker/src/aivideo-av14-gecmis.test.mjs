@@ -162,6 +162,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
   test(`AV 14 filtre ${d}: yedi tür yerel radyo olarak kalır (klavye okları, tek sekme durağı)`, () => {
     const seg = H.slice(H.indexOf('<div class="segment">'), H.indexOf("</fieldset>"));
     assert.equal((seg.match(/<input type="radio" id="p-[a-z]+" name="plat"/g) || []).length, 7);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f35"') && H.includes('/assets/smc-hesap.js?v=f54" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f36"') && H.includes('/assets/smc-hesap.js?v=f55" defer'));
   });
 }

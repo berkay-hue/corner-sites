@@ -3,7 +3,7 @@
 // satır firma + "{n} rakip" (sunucunun rakip alanı), sağda düz metin "Rakiplerinden {n} yeni" / "Yeni içerik yok" (0 rozeti yok); tek durum rozeti
 // "Kaynak bulunamadı" ("Tarama hatası" yok); satırlar bağlantı değil (tek bağlantı başlıkta "Radara git"); 3'ten çok firmada "+{n} firma daha";
 // tazelik "Son tarama {göreli}" (en yeni son_tarama; hiç taranmadıysa "Henüz taranmadı"); iskelet metin w60 + kpi w40 + 2 satır; .rw iki sütun;
-// EN eşli; kart LinkedIn/Instagram otomatik taramasından söz etmez (RADAR_LI kapalı olabilir); ?v f54 / f35.
+// EN eşli; kart LinkedIn/Instagram otomatik taramasından söz etmez (RADAR_LI kapalı olabilir); ?v f55 / f36.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -211,16 +211,56 @@ test("gbux9 4 firma: sırayla en çok yeni olan 3 firma, '+1 firma daha'; tek du
   assert.equal(metin(X.$("#gb-radar > p.gb-radar-alt").cocuk[0]), "+3 firma daha");
 });
 
-test("gbux9 hepsi sıfır: KPI 0, her satır 'Yeni içerik yok' (rozet yok); hiç taranmadıysa 'Henüz taranmadı' (goreTarih çağrılmaz); rakip alanı yoksa meta yok", async () => {
-  const S = radarKur(RADAR([F({ id: 1, ad: "A", rakip: 2, yeni7: 0, son_tarama: 0 }), F({ id: 2, ad: "B", yeni7: 0, son_tarama: 0 })]));
+test("gbux9 hepsi sıfır (taranmış): KPI 0, her satır 'Yeni içerik yok' (rozet yok); rakip alanı yoksa meta yok", async () => {
+  const S = radarKur(RADAR([F({ id: 1, ad: "A", rakip: 2, yeni7: 0 }), F({ id: 2, ad: "B", yeni7: 0 })]));
   S.ctx.genelYukle(); await S.coz();
   assert.equal(metin(S.$(".ck-kpi__deger")), "0");
   assert.deepEqual(satirlar(S).map((li) => metin(li.cocuk[1])), ["Yeni içerik yok", "Yeni içerik yok"]);
+  assert.deepEqual(satirlar(S).map((li) => li.cocuk[1].hasAttribute("data-gb-sifir")), [true, true]);
   assert.deepEqual(rozetler(S.$("#gb-radar")), []);
-  assert.equal(metin(S.$("#gb-radar > p.gb-radar-alt")), "Henüz taranmadı"); assert.deepEqual(S.tarihler, []);
+  assert.equal(metin(S.$("#gb-radar > p.gb-radar-alt")), "Son tarama bugün 14:20");
   assert.equal(S.$(".rw-m", satirlar(S)[1]), null, "rakip sayısı bilinmiyorsa '0 rakip' yazılmaz");
+});
+
+test("gbux9 inceleme 1: hiç taranmamış firma satırında 'Henüz taranmadı' (sıfır görünümü); hiçbiri taranmadıysa KPI '0' çizilmez, alt satırda tekrar yok", async () => {
+  const S = radarKur(RADAR([F({ id: 1, ad: "A", rakip: 2, yeni7: 0, son_tarama: 0 }), F({ id: 2, ad: "B", rakip: 0, yeni7: 0, son_tarama: 0 })]));
+  S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.$("#gb-radar .ck-kpi"), null, "taranmamışken '0' toplamı yok");
+  assert.deepEqual(satirlar(S).map((li) => metin(li.cocuk[1])), ["Henüz taranmadı", "Henüz taranmadı"]);
+  assert.deepEqual(satirlar(S).map((li) => li.cocuk[1].hasAttribute("data-gb-sifir")), [true, true]);
+  assert.equal(S.$("#gb-radar > p.gb-radar-alt"), null, "satırlar söylüyor; alt satır boşsa eklenmez"); assert.deepEqual(S.tarihler, []);
+  assert.doesNotMatch(S.$("#gb-radar").textContent, /Yeni içerik yok/);
+  /* karışık: biri taranmış, biri değil → satırlar ayrı ayrı doğru, alt satır en yeni taramayı söyler */
+  const K = radarKur(RADAR([F({ id: 1, ad: "A", rakip: 2, yeni7: 0 }), F({ id: 2, ad: "B", rakip: 1, yeni7: 0, son_tarama: 0 })]));
+  K.ctx.genelYukle(); await K.coz();
+  assert.equal(metin(K.$(".ck-kpi__deger")), "0");
+  assert.deepEqual(satirlar(K).map((li) => metin(li.cocuk[1])), ["Yeni içerik yok", "Henüz taranmadı"]);
+  assert.equal(metin(K.$("#gb-radar > p.gb-radar-alt")), "Son tarama bugün 14:20");
+  /* 4 firma hiç taranmamış: alt satırda yalnız '+1 firma daha' */
+  const D4 = radarKur(RADAR(["A", "B", "C", "D"].map((ad, i) => F({ id: i + 1, ad, rakip: 1, yeni7: 0, son_tarama: 0 }))));
+  D4.ctx.genelYukle(); await D4.coz();
+  assert.equal(metin(D4.$("#gb-radar > p.gb-radar-alt")), "+1 firma daha");
+  /* firma listesi boş ama firma sayısı var: alt satır yine 'Henüz taranmadı' */
+  const L = radarKur(RADAR([], { firma: 2 })); L.ctx.genelYukle(); await L.coz();
+  assert.equal(metin(L.$("#gb-radar > p.gb-radar-alt")), "Henüz taranmadı");
+  /* EN */
   const E = radarKur(RADAR([F({ id: 1, ad: "A", rakip: 1, yeni7: 0, son_tarama: 0 })]), "en"); E.ctx.genelYukle(); await E.coz();
-  assert.equal(metin(E.$("#gb-radar > p.gb-radar-alt")), "Not scanned yet");
+  assert.equal(metin(satirlar(E)[0].cocuk[1]), "Not scanned yet"); assert.equal(E.$("#gb-radar .ck-kpi"), null);
+});
+
+test("gbux9 inceleme 2: eşit yenide kaynağı bulunamayan firma önce; ilk 3'te hatalı yoksa 3. satırın yerini alır ('+n firma daha' aynı kalır)", async () => {
+  const esit = RADAR([F({ id: 1, ad: "A", rakip: 1, yeni7: 0 }), F({ id: 2, ad: "B", rakip: 1, yeni7: 0, son_hata: "bos" })]);
+  const S = radarKur(esit); S.ctx.genelYukle(); await S.coz();
+  assert.deepEqual(satirlar(S).map((li) => metin(li.cocuk[0].cocuk[0])), ["B", "A"]);
+  const dort = RADAR([F({ id: 1, ad: "A", rakip: 1, yeni7: 9 }), F({ id: 2, ad: "B", rakip: 1, yeni7: 5 }), F({ id: 3, ad: "C", rakip: 1, yeni7: 2 }), F({ id: 4, ad: "D", rakip: 2, yeni7: 0, son_hata: "bos" })]);
+  const D4 = radarKur(dort); D4.ctx.genelYukle(); await D4.coz();
+  assert.deepEqual(satirlar(D4).map((li) => metin(li.cocuk[0].cocuk[0])), ["A", "B", "D"]);
+  assert.equal(metin(rozetler(D4.$("#gb-radar"))[0]), "Kaynak bulunamadı");
+  assert.equal(metin(D4.$("#gb-radar > p.gb-radar-alt").cocuk[0]), "+1 firma daha");
+  assert.equal(metin(D4.$(".ck-kpi__deger")), "16", "KPI toplamı sunucudan; satır seçimi değiştirmez");
+  /* hatalı zaten ilk 3'teyse sıra yalnız yeniye göre (DORT) */
+  const N = radarKur(DORT); N.ctx.genelYukle(); await N.coz();
+  assert.deepEqual(satirlar(N).map((li) => metin(li.cocuk[0].cocuk[0])), ["Anadolu Kurumsal Danışmanlık", "Kuzey Dijital", "Güney Medya"]);
 });
 
 test("gbux9 sayılar yerel biçimde (TR 1.204 / EN 1,204); LOC yoksa düz sayı", async () => {
@@ -257,7 +297,7 @@ test("gbux9 ÖRNEK verisi rakip alanını taşır; satır biçimi gerçek yanıt
 });
 
 /* ---------- HTML, CSS, sözlük ---------- */
-for (const [p, bas, git] of [["genel-bakis.html", "Rakip Radarı", "Radara git"], ["en/overview.html", "Competitor Radar", "Open radar"]]) test(`gbux9 HTML ${p}: başlık yalnız '${bas}', tek bağlantı '${git}'; iskelet metin w60 + kpi w40 + 2 satır; ?v f54 / f35`, () => {
+for (const [p, bas, git] of [["genel-bakis.html", "Rakip Radarı", "Radara git"], ["en/overview.html", "Competitor Radar", "Open radar"]]) test(`gbux9 HTML ${p}: başlık yalnız '${bas}', tek bağlantı '${git}'; iskelet metin w60 + kpi w40 + 2 satır; ?v f55 / f36`, () => {
   const h = oku(p);
   const kart = h.slice(h.indexOf('<section class="ck-kart gb-kart gb-radar"'), h.indexOf("</section>", h.indexOf('<section class="ck-kart gb-kart gb-radar"')));
   assert.ok(kart.includes(`<h2 class="ck-kart__baslik" id="gb-radar-b">${bas}</h2>`));
@@ -266,9 +306,9 @@ for (const [p, bas, git] of [["genel-bakis.html", "Rakip Radarı", "Radara git"]
   const g = kart.match(/<div class="ck-kart__govde" id="gb-radar" aria-busy="true">([\s\S]*?)<\/div>/)[1];
   assert.deepEqual([...g.matchAll(/class="([^"]+)"/g)].map((m) => m[1]),
     ["ck-iskelet ck-iskelet--metin ck-iskelet--w60", "ck-iskelet ck-iskelet--kpi ck-iskelet--w40", "ck-iskelet ck-iskelet--satir", "ck-iskelet ck-iskelet--satir ck-iskelet--w80"]);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f35">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f54" defer></script>'));
-  assert.doesNotMatch(h, /smc-hesap\.js\?v=f53"|smc-hesap\.css\?v=f34"/);
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f36">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f55" defer></script>'));
+  assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[34]"|smc-hesap\.css\?v=f3[45]"/);
 });
 
 test("gbux9 CSS: KPI'nın kendi kutusu kalkar; satır iki sütun (minmax(0,1fr) auto); sağ metin tabular-nums, sağa yaslı, dengeli kırılır; sıfır --ink3; alt satır --ck-mute; amber yok", () => {
@@ -280,6 +320,8 @@ test("gbux9 CSS: KPI'nın kendi kutusu kalkar; satır iki sütun (minmax(0,1fr) 
     'body[data-sayfa="genel"] #gb-radar>.gb-radar-alt{display:flex;flex-wrap:wrap;column-gap:var(--s1);margin:0;color:var(--ck-mute);font:var(--t-12)}',
     'body[data-sayfa="genel"] #gb-radar>.gb-radar-alt>*+*::before{content:"·";content:"·" / "";margin-inline-end:var(--s1)}',
     '@media (max-width:480px){body[data-sayfa="genel"] #gb-radar .gb-rows .rw-x{max-inline-size:8em}}',
+    /* inceleme 4: forced-colors'ta rozet kenarı (ayraç yok) */
+    '@media (forced-colors:active){body[data-sayfa="genel"] #gb-radar .gb-rows .rw-m>.rozet{border:1px solid CanvasText}}',
     /* VR-E5-3: iskelet nihai boyda (2 satırlı kartla aynı yükseklik; ölçüm 277 = 277 px) */
     'body[data-sayfa="genel"] .gb-kart>#gb-radar[aria-busy="true"]{gap:1px;padding-block:var(--s2) calc(var(--ck-s16) + var(--ck-s12) + var(--ck-lh-12))}',
     'body[data-sayfa="genel"] .gb-kart>#gb-radar[aria-busy="true"]>.ck-iskelet--kpi{height:var(--ck-lh-24);margin-block-start:calc(var(--s0) - 1px)}',

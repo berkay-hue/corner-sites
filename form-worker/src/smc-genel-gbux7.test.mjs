@@ -178,7 +178,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
 
 const OK7 = [{ id: 11, konu: "Yıl sonu", p: "linkedin", tarih: "a" }];
 
-const RADAR_IKI = { _s: 200, ok: true, limits: { max: 5, used: 2 }, ozet: { firma: 2, yeni7: 3, firmalar: [{ id: 1, ad: "Örnek Ajans", yeni7: 3 }, { id: 2, ad: "Kuzey", yeni7: 0, son_hata: "bos" }] } };
+const RADAR_IKI = { _s: 200, ok: true, limits: { max: 5, used: 2 }, ozet: { firma: 2, yeni7: 3, firmalar: [{ id: 1, ad: "Örnek Ajans", yeni7: 3, son_tarama: 1766575200000 }, { id: 2, ad: "Kuzey", yeni7: 0, son_tarama: 1766575200000, son_hata: "bos" }] } };
 const TASLAK5 = [
   { id: 5, konu: "Yıl sonu", p: "linkedin", tarih: "t0" }, { id: 4, konu: "", p: "video", tur: "carousel", tarih: "t1" },
   { id: 3, konu: "KPI", p: "blog", tarih: "t2" }, { id: 2, konu: "Reels", p: "instagram", tur: "reels", tarih: "t3" }, { id: 1, konu: "Video", p: "video", tarih: "t4" }];
@@ -304,10 +304,10 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires
   assert.ok(GENEL.includes("t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')"));
 });
 
-for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f54, smc-hesap.css f35, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
+for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f55, smc-hesap.css f36, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f35">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f54" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f36">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f55" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });

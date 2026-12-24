@@ -283,6 +283,8 @@ body[data-sayfa="genel"] .gb-kart>#gb-radar[aria-busy="true"]>.ck-iskelet--kpi{h
 body[data-sayfa="genel"] .gb-kart>#gb-radar[aria-busy="true"]>.ck-iskelet--kpi+.ck-iskelet--satir{margin-block-start:calc(var(--ck-s12) - 1px)}
 body[data-sayfa="genel"] .gb-kart>#gb-radar[aria-busy="true"]>.ck-iskelet--satir{height:calc(var(--ck-lh-14) + var(--s0) + var(--ck-lh-13) + 2 * var(--s2))}
 @media (max-width:480px){body[data-sayfa="genel"] #gb-radar .gb-rows .rw-x{max-inline-size:8em}}
+/* inceleme 4: ayraç kalktığı için forced-colors'ta rozet zeminsiz düz meta metni gibi okunmasın; kenar durum işaretini korur */
+@media (forced-colors:active){body[data-sayfa="genel"] #gb-radar .gb-rows .rw-m>.rozet{border:1px solid CanvasText}}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}

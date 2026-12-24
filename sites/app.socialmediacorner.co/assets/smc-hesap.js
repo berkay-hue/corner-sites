@@ -1380,7 +1380,8 @@ function gbBaslaCiz(a){var k=$('#gb-basla'),ilk=null,n=0,top=0,ae=document.activ
    satır "{Firma}" + meta "{n} rakip" (sunucunun rakip alanı), sağda düz metin "Rakiplerinden {n} yeni" ya da "Yeni içerik yok" (sıfır
    rozeti yok); tek durum rozeti "Kaynak bulunamadı" (rakip-radar sayfasındaki terim, metada); satırlar bağlantı değil — tek bağlantı
    başlıktaki "Radara git"; 3'ten çok firma varsa "+{n} firma daha"; kart altında tazelik "Son tarama {göreli}" (en yeni son_tarama;
-   hiç taranmadıysa "Henüz taranmadı"). Kart LinkedIn/Instagram otomatik taramasından söz etmez (RR2 RADAR_LI bayrağı kapalı olabilir). */
+   hiç taranmadıysa "Henüz taranmadı"). İnceleme: firma kendi son_tarama'sı yoksa satırda "Henüz taranmadı" (sıfır görünümü); hiçbir şey
+   taranmadıysa ve yeni yoksa KPI çizilmez; kaynağı bulunamayan firma ilk 3'te değilse 3. satırın yerini alır. Kart LinkedIn/Instagram otomatik taramasından söz etmez (RR2 RADAR_LI bayrağı kapalı olabilir). */
 function radarOrnek(){var n=Date.now();return {_s:200,ok:true,limits:{max:5,used:2,plan:'pro',plan_required:null},ozet:{firma:2,rakip:5,yeni7:3,firmalar:[{id:1,ad:'Örnek Ajans',rakip:3,yeni7:3,son_tarama:n-2*36e5,son_hata:''},{id:2,ad:'Kuzey Dijital',rakip:2,yeni7:0,son_tarama:n-5*36e5,son_hata:'bos'}]}}}
 function gbSayi(n){try{return new Intl.NumberFormat(LOC()).format(n)}catch(e){return String(n)}}
 function gbKucukBas(m){m=String(m||'');var L;try{L=LOC()}catch(e){L=dil==='en'?'en':'tr'}return m.charAt(0).toLocaleLowerCase(L)+m.slice(1)}
@@ -1396,23 +1397,28 @@ function radarKart(b,bitir){if(!$('#gb-radar')){gbBitti('radar');return}
     /* gbux5: çerçevesiz kompakt boş durum; "Firma ekle" yalnız firma eklenebiliyorsa (Y5: deneme bitmişse radar yazma kapalı; plan sınırı 0) */
     if(!(o.firma>0)){gbBos(k,'Henüz takip edilen firma yok.','Firma ekleyince rakiplerinin yeni içerikleri burada görünür.',kapali||gbDenemeBitti()?null:el('a','btn btn-cizgi',t('Firma ekle'),{href:yol('radar')+sufx}));gbBitti('radar',null,b);gbBasla();return}
     gbBasla();
-    var n=Math.max(0,o.yeni7|0),kpi=el('dl','ck-kpi gb-radar-kpi');
-    kpi.appendChild(el('dt','ck-kpi__etiket',t('Son 7 günde yeni içerik')));kpi.appendChild(el('dd','ck-kpi__deger',gbSayi(n)));k.appendChild(kpi);
-    var tum=Array.isArray(o.firmalar)?o.firmalar:[],fl=tum.slice().sort(function(a,b){return (b.yeni7|0)-(a.yeni7|0)}).slice(0,3),
-      son=tum.reduce(function(a,f){var v=Number(f&&f.son_tarama)||0;return v>a?v:a},0);
+    var n=Math.max(0,o.yeni7|0),tum=Array.isArray(o.firmalar)?o.firmalar.filter(function(f){return f&&typeof f==='object'}):[],
+      son=tum.reduce(function(a,f){var v=Number(f.son_tarama)||0;return v>a?v:a},0),
+      sir=tum.slice().sort(function(a,b){return (b.yeni7|0)-(a.yeni7|0)||(b.son_hata?1:0)-(a.son_hata?1:0)}),fl=sir.slice(0,3),hf;
+    /* inceleme 2: kaynağı bulunamayan firma ilk 3'e girmezse son satırın yerini alır (rozet genel bakışta görünür kalır) */
+    if(fl.length===3&&!fl.some(function(f){return f.son_hata})&&(hf=sir.filter(function(f){return f.son_hata})[0]))fl[2]=hf;
+    /* inceleme 1: hiçbir firma taranmadıysa ve yeni içerik yoksa "0" KPI'sı çizilmez (taranmış ama boş gibi okunmasın) */
+    if(son>0||n>0){var kpi=el('dl','ck-kpi gb-radar-kpi');
+      kpi.appendChild(el('dt','ck-kpi__etiket',t('Son 7 günde yeni içerik')));kpi.appendChild(el('dd','ck-kpi__deger',gbSayi(n)));k.appendChild(kpi)}
     if(fl.length){var ul=el('ul','rows gb-rows');fl.forEach(function(f){var li=el('li','rw'),gv=el('div','rw-b'),fa=String(f.ad||'').slice(0,80),ad=el('span','rw-t',fa,{title:fa});
       if(ORNEK)ad.setAttribute('lang','tr');gv.appendChild(ad);
       var m=el('span','rw-m'),r=Math.max(0,f.rakip|0),y=Math.max(0,f.yeni7|0);
       if(r)m.appendChild(el('span',null,r===1?t('1 rakip'):t('{n} rakip',{n:gbSayi(r)})));
       if(f.son_hata)m.appendChild(el('span','rozet rozet-hata',t('Kaynak bulunamadı')));
       if(m.firstChild)gv.appendChild(m);li.appendChild(gv);
-      var x=el('span','rw-x',y?t('Rakiplerinden {n} yeni',{n:gbSayi(y)}):t('Yeni içerik yok'));if(!y)x.setAttribute('data-gb-sifir','');
+      var x=el('span','rw-x',y?t('Rakiplerinden {n} yeni',{n:gbSayi(y)}):Number(f.son_tarama)>0?t('Yeni içerik yok'):t('Henüz taranmadı'));if(!y)x.setAttribute('data-gb-sifir','');
       li.appendChild(x);ul.appendChild(li)});k.appendChild(ul)}
     var alt=el('p','gb-radar-alt'),fazla=(o.firma|0)-fl.length;
     if(fl.length&&fazla>0)alt.appendChild(el('span',null,fazla===1?t('+1 firma daha'):t('+{n} firma daha',{n:gbSayi(fazla)})));
-    var g=son>0?goreTarih(son):null,ts=el('span',null,g?t('Son tarama')+' ':t('Henüz taranmadı'));
+    /* tazelik: en yeni son_tarama; hiç taranmadıysa satırlar zaten "Henüz taranmadı" der, alt satırda tekrarlanmaz (liste boşsa yazılır) */
+    var g=son>0?goreTarih(son):null,ts=g||!fl.length?el('span',null,g?t('Son tarama')+' ':t('Henüz taranmadı')):null;
     if(g)ts.appendChild(el('time',null,gbKucukBas(g.metin),{datetime:g.iso,title:g.tam}));
-    alt.appendChild(ts);k.appendChild(alt);
+    if(ts)alt.appendChild(ts);if(alt.firstChild)k.appendChild(alt);
     gbBitti('radar',null,b);
   });
 }
