@@ -354,7 +354,10 @@ body[data-sayfa="gecmis"] .st-icerik .av-projeler{display:grid;gap:var(--s2);min
 body[data-sayfa="gecmis"] .st-icerik .av-projeler[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0}
 body[data-sayfa="gecmis"] .st-icerik .avp-bas h2{margin:0;font:var(--t-14-k);letter-spacing:0}
-body[data-sayfa="gecmis"] .st-icerik .avp-not{margin:0;color:var(--ink3);font:var(--t-12)}
+/* igux1 (saklama 2.1/2.2): saklama cümlesi kit bilgi kutusunda (ck-uyari; 10/10'da --uyari, başlığı "bir proje sil" uyarısı); başlıkta
+   "n / 10 proje" rozeti (kit ck-rozet, tabular-nums kitten; 8+ --uyari). Renk ve kenar kitten gelir; burada yalnız boyut ve hizalama. */
+body[data-sayfa="gecmis"] .st-icerik .avp-not{margin:0;font:var(--t-13)}
+body[data-sayfa="gecmis"] .st-icerik .avp-sayac{margin-inline-start:var(--s2);vertical-align:middle}
 body[data-sayfa="gecmis"] .st-icerik .avp-liste{display:block;margin:0;padding:0;list-style:none;overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-sayfa="gecmis"] .st-icerik .avp-liste:empty{display:none}
 body[data-sayfa="gecmis"] .st-icerik .avp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s3);min-width:0;padding:var(--s2b) var(--s4)}
