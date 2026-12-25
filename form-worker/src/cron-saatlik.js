@@ -32,6 +32,7 @@ import { varlikTemizSec } from "./varlik.js";
 import { botCleanupDeyim } from "./chatbot.js";
 import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { metricsEnabled } from "./metrics.js";
+import { liListe } from "./radar.js";
 
 export const SAATLIK_DONUS = 3;
 // Senkron (oauth.js syncDue) saatlik turda en çok bu kadar hesap: bir hesabın senkronu 7–30 dış istek + yanıt JSON'u (CPU); 25.12 öncesi
@@ -64,9 +65,17 @@ const CLEANUP_KALAN_SQL = CLEANUP_SQL.filter(sql => !denemeMi(sql));
 // okumaları/yazmaları, 1'i radar seçimi, 1'i senkron vade listesi; soğuk yalıtımda bu kodun ilk çalışması (derleme) da CPU'ya sayılır.
 // odeme: odemeCron'un (odeme.js) ve paketCron'un (odeme-paket.js) bir satıra dokunacağı ya da iyzico'ya soracağı her koşulun EXISTS'i
 // (koşullar oradaki WHERE'lerin aynısı; cron-saatlik.test.mjs kaynaktan karşılaştırır ve davranışla eşdeğerliğini sınar). 0 → odemeCron
-// bu saat hiçbir şey yapmazdı: atlanır. radar: radarTick seçiminin (radar.js) zaman koşulu (üst küme: 0 → seçim boş): 0 → atlanır ve
+// bu saat hiçbir şey yapmazdı: atlanır. radar: radarTick seçiminin (radar.js) WHERE'i (RADAR_KOSUL; 0 ⇔ seçim boş): 0 → atlanır ve
 // radar payı senkrondan ayrılmaz. Sonuç gelmezse (batch düştü, tablo yok) iki adım da eskisi gibi koşar.
+// Şema bağımlılığı (inceleme 2): yoklama tek SELECT'te abonelik, users, paket_siparis, radar_durum (li_bul sütunu dahil), radar_firma
+// tablolarına bakar (göçler 0029 radar, 0031 abonelik, 0049 paket_siparis, 0058 li_bul). Biri yoksa bütün temizlik batch'i her saat düşer ve her saat tek tek yola (1 + ifade
+// sayısı çağrı) geçilir: çalışır ama pahalıdır. Canlı D1'de beşi de var (26.12 COUNT); yeni/yerel ortamda önce göçleri uygula.
 const IZSIZ = "iyz_odeme_ref IS NULL AND odenen IS NULL";
+// radarTick seçiminin (radar.js) WHERE'inin aynısı, JOIN'leri dahil (inceleme 1: yalnız zaman koşulu, site/RSS'siz yalnız IG'li rakipte ya da
+// RADAR_LI kapalıyken yalnız LinkedIn'li rakipte her saat 1 dönüyordu; seçim o satırı hiç almadığı için sonraki ilerlemiyor, radar payı her
+// saat ayrılıyor ve YouTube yeniden aç kalıyordu). ?2/?3 = liListe(env) bağlaması radarTick'teki gibi; test kaynaktan karşılaştırır.
+export const RADAR_KOSUL = "d.sonraki <= ?1 AND d.kilit < ?1 AND (f.web <> '' OR f.feed <> '' OR ((?2 = 1 OR f.user_id IN (SELECT value FROM json_each(?3))) "
+  + "AND (f.li LIKE 'https://www.linkedin.com/company/%' OR (f.li = '' AND d.li_bul <> ''))))";
 export const YOKLAMA_SQL = `SELECT (
   EXISTS (SELECT 1 FROM abonelik WHERE durum IN ('iptal', 'odenmedi') AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now'))
   OR EXISTS (SELECT 1 FROM abonelik WHERE durum = 'bekliyor' AND created_at < datetime('now', '-7 days'))
@@ -78,7 +87,8 @@ export const YOKLAMA_SQL = `SELECT (
   OR EXISTS (SELECT 1 FROM paket_siparis WHERE durum IN ('bekliyor', 'hata') AND ${IZSIZ} AND created_at < datetime('now', '-30 days'))
   OR EXISTS (SELECT 1 FROM paket_siparis WHERE durum = 'bekliyor' AND token_hash IS NOT NULL
       AND created_at < datetime('now', '-10 minutes') AND (created_at > datetime('now', '-2 days') OR NOT (${IZSIZ})))
-) AS odeme, EXISTS (SELECT 1 FROM radar_durum WHERE sonraki <= ?1 AND kilit < ?1) AS radar`;
+) AS odeme, EXISTS (SELECT 1 FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id JOIN users u ON u.id = f.user_id
+  WHERE ${RADAR_KOSUL}) AS radar`;
 
 // ad → { okur (SELECT: sonucu kullanılır), deyim(db, saat, now, env) → hazırlanmış ifadeler }
 const IS = {
@@ -93,7 +103,7 @@ const IS = {
   genSayac: { deyim: db => GEN_SAYAC_SQL.map(sql => db.prepare(sql)) },
   botCleanup: { deyim: db => botCleanupDeyim(db) },
   puanSaklama: { deyim: (db, saat, now) => puanTemizlikDeyim(db, now) },
-  yoklama: { okur: true, deyim: (db, saat, now) => [db.prepare(YOKLAMA_SQL).bind(now)] },
+  yoklama: { okur: true, deyim: (db, saat, now, env) => { const L = liListe(env); return [db.prepare(YOKLAMA_SQL).bind(now, L.hepsi ? 1 : 0, JSON.stringify(L.ids))]; } },
   // senkron kapalıysa (METRICS_ENABLED) ya da hazır platform yoksa ifade yok; index.js o durumda syncDue'yu zaten çağırmaz
   senkron: { okur: true, deyim: (db, saat, now, env) => { const st = metricsEnabled(env) ? syncDueDeyim(env, db) : null; return st ? [st] : []; } },
 };

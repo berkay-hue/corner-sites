@@ -260,7 +260,7 @@ test("cron17 senkron: boş saatte hesap sorgusu yine yapılır (D1 payı ≥ 1 +
   const f = globalThis.fetch;
   globalThis.fetch = async () => new Response("{}", { status: 500 });
   try { await kos(env, 0); } finally { globalThis.fetch = f; }
-  assert.ok(c.sql.some(s => s.includes("SELECT id, user_id, platform, next_sync_at FROM social_accounts")), "senkron sorgusu (cron17b: batch'te)");
+  assert.ok(c.sql.some(s => s.includes("SELECT id, user_id, platform, next_sync_at, COALESCE(next_sync_at, connected_at, created_at) AS vade FROM social_accounts")), "senkron sorgusu (cron17b: batch'te)");
   assert.equal(c.sql.filter(s => s.includes("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')")).length, 1, "tek hesap kiralandı");
   assert.ok(SYNC_D1 + 1 <= 50 - C.SAATLIK_EN_COK - 14 - 5, "en kötü temizlik batch'i (19) + ödeme tavanı (14) + radar payı (5) sonrası tek hesaba pay kalır");
   const src = read("./index.js");
@@ -330,7 +330,7 @@ const PAKET_KOSUL = [
 ];
 const govde = (src, bas) => { const i = src.indexOf(bas); assert.ok(i >= 0, bas); return src.slice(i, src.indexOf("\n}\n", i)); };
 
-test("cron17b yoklama kaynağı: ödeme/paket koşulları odemeCron ve paketCron'daki WHERE'lerin aynısı; radar koşulu radarTick seçiminin zaman koşulu; yeni ifade eklenirse test uyarır", () => {
+test("cron17b yoklama kaynağı: ödeme/paket koşulları odemeCron ve paketCron'daki WHERE'lerin aynısı; radar koşulu radarTick seçiminin JOIN + WHERE'inin tamamı (inceleme 1); yeni ifade eklenirse test uyarır", () => {
   const Y = tek(C.YOKLAMA_SQL);
   const od = tek(govde(read("./odeme.js"), "export async function odemeCron(")), pk = tek(govde(read("./odeme-paket.js"), "export async function paketCron("));
   for (const k of ODEME_KOSUL) { assert.ok(od.includes(tek(k)), `odeme.js: ${k}`); assert.ok(Y.includes(tek(k)), `yoklama: ${k}`); }
@@ -339,9 +339,15 @@ test("cron17b yoklama kaynağı: ödeme/paket koşulları odemeCron ve paketCron
   // işin bütün ifadeleri sayılı: ilk okumalar (4 + 3) dışında kalanlar yalnız bu okumaların satırı varken koşar; sayı değişirse yoklamayı gözden geçir
   assert.equal(govde(read("./odeme.js"), "export async function odemeCron(").split("env.DB.prepare(").length - 1, 11);
   assert.equal(govde(read("./odeme-paket.js"), "export async function paketCron(").split("env.DB.prepare(").length - 1, 4);
-  // radar: seçimin zaman koşulu (üst küme)
-  assert.ok(tek(read("./radar.js")).includes("WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND "));
-  assert.ok(Y.endsWith("AS odeme, EXISTS (SELECT 1 FROM radar_durum WHERE sonraki <= ?1 AND kilit < ?1) AS radar"));
+  // radar (inceleme 1): radarTick seçiminin JOIN'leri ve WHERE'inin tamamı (zaman + kaynak koşulu), radar.js'teki dize parçaları birleştirilerek
+  const rs = read("./radar.js"), bas = rs.indexOf("const secim = yon => DB.prepare(");
+  assert.ok(bas >= 0);
+  const secimSql = [...rs.slice(bas, rs.indexOf(").bind(", bas)).matchAll(/"((?:[^"\\]|\\.)*)"|`([^`]*)`/g)].map(m => m[1] ?? m[2]).join("");
+  const w = secimSql.slice(secimSql.indexOf("WHERE ") + 6, secimSql.indexOf(" ORDER BY"));
+  assert.equal(w, C.RADAR_KOSUL);
+  assert.ok(secimSql.includes("FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id JOIN users u ON u.id = f.user_id WHERE "));
+  assert.ok(Y.endsWith(tek(`AS odeme, EXISTS (SELECT 1 FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id JOIN users u ON u.id = f.user_id WHERE ${C.RADAR_KOSUL}) AS radar`)));
+  assert.match(rs, /\)\.bind\(t, LL\.hepsi \? 1 : 0, JSON\.stringify\(LL\.ids\)\)\.all\(\);/);
 });
 
 const IYZ = JSON.stringify({ k: "sandbox-yerel", s: "yerel", m: "1", planlar: { basic_aylik_try: "a1", basic_yillik_try: "a2", pro_aylik_try: "a3", pro_yillik_try: "a4" } });
@@ -395,7 +401,8 @@ const radarVadeli = db => {
 const hesap = (db, id, p, sonraki = null) =>
   db.prepare("INSERT INTO social_accounts (id, user_id, platform, external_id, status, next_sync_at) VALUES (?, 1, ?, 'e', 'connected', ?)").run(id, p, sonraki);
 const KIRA = "UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')";
-const RADAR_SECIM = "FROM radar_durum d JOIN radar_firma f";
+// radarTick seçimi (yoklamanın radar EXISTS'i de "FROM radar_durum d JOIN radar_firma f" içerir; ayırt edici baş kullanılır)
+const RADAR_SECIM = "SELECT f.id, f.user_id, f.site, f.web, f.feed, f.li, f.takip_id";
 const kosFetch = async (env, saat) => {
   const f = globalThis.fetch;
   globalThis.fetch = async () => new Response("{}", { status: 500 });
@@ -434,7 +441,7 @@ test("cron17b senkron: radar boşken YouTube (COST 35) sığar ve kiralanır (25
   let c = { cagri: 0, ifade: 0, sql: [] };
   let log = await kosFetch({ ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2() }, 4);
   assert.equal(c.sql.filter(s => s.startsWith(KIRA)).length, 1, "YouTube kiralandı");
-  assert.equal(c.sql.filter(s => s.startsWith("SELECT id, user_id, platform, next_sync_at FROM social_accounts")).length, 1, "vade listesi yalnız batch'te (syncDue ikinci kez sormaz)");
+  assert.equal(c.sql.filter(s => s.startsWith("SELECT id, user_id, platform, next_sync_at, COALESCE(next_sync_at, connected_at, created_at) AS vade FROM social_accounts")).length, 1, "vade listesi yalnız batch'te (syncDue ikinci kez sormaz)");
   assert.equal(c.batch >= 1 && c.sql.indexOf(c.sql.find(s => s.startsWith("SELECT id, user_id, platform, next_sync_at"))) < c.sql.indexOf(c.sql.find(s => s.startsWith(KIRA))), true, "liste kiradan önce, batch'te");
   assert.ok(!log.some(x => x.startsWith("sync deferred")), log.join("\n"));
   // radar vadeli: radar payı (RD_ALT 8) ayrılır → 32 < 35, YouTube ertelenir; vade 6 saatten eski → açlık kaydı
@@ -469,6 +476,13 @@ test("cron17b syncDue adaylar: önceden alınan liste boşsa D1'e hiç gitmez; d
       assert.deepEqual([r.deferred, r.d1], [1, 0]);
       assert.deepEqual(satir, kayit ? ["sync deferred 1 gecikmis 1"] : [], String(vade));
     }
+    // inceleme 3: next_sync_at NULL (yeni/yeniden bağlanmış) → vade = bağlanma anı (sorgunun vade sütunu); 6 saatten eskiyse kayıt
+    for (const [bag, kayit] of [[now - SYNC_GECIKME_MS - 6e4, true], [now - 36e5, false]]) {
+      satir.length = 0;
+      const r = await syncDue(env, fetch, { budget: 20, d1: SYNC_D1, max: 1, adaylar: [{ id: 3, user_id: 1, platform: "youtube", next_sync_at: null, vade: iso(bag) }], now });
+      assert.equal(r.deferred, 1);
+      assert.deepEqual(satir, kayit ? ["sync deferred 1 gecikmis 1"] : [], "NULL vade, bağlanma " + iso(bag));
+    }
   } finally { console.log = log; }
   // adaylarla d1 payı SYNC_D1 yeter (vade sorgusu batch'te sayıldı); eski yolda 1 + SYNC_D1 gerekir
   const db = tamDb(); hesap(db, 1, "tiktok");
@@ -499,4 +513,65 @@ test("cron17b batch düşer ve yoklama da okunamazsa (abonelik tablosu yok) adı
   assert.ok(c2.sql.some(s => s.startsWith("SELECT id, tur FROM abonelik")), "odemeCron denendi (tablo yok → sessiz)");
   assert.ok(c2.sql.some(s => s.includes(RADAR_SECIM)), "radarTick denendi");
   assert.ok(log.some(x => x.startsWith("saatlik toplu")), log.join("\n"));
+});
+
+// ---- 8. inceleme 1: radar yoklaması radarTick seçimiyle birebir (kaynak koşulu dahil) ----
+test("cron17b inceleme 1: yoklamanın radar biti ⇔ radarTick seçimi boş değil (site/RSS, yalnız IG, LinkedIn bayrağı, zaman, kilit); yalnız IG'li rakipte YouTube aç kalmaz", async () => {
+  const { radarTick } = await import("./radar.js");
+  const simdi = Date.now();
+  const DURUM = [
+    // [ad, radar_firma alanları, radar_durum alanları, RADAR_LI, beklenen]
+    ["site", { web: "https://ornek.test/" }, {}, "", 1],
+    ["yalniz RSS", { feed: "https://ornek.test/rss" }, {}, "", 1],
+    ["yalniz IG", { ig: "https://www.instagram.com/ornek/" }, {}, "", 0],
+    ["yalniz IG, LinkedIn herkese acik", { ig: "https://www.instagram.com/ornek/" }, {}, "1", 0],
+    ["yalniz LinkedIn sirket, bayrak kapali", { li: "https://www.linkedin.com/company/ornek/" }, {}, "", 0],
+    ["yalniz LinkedIn sirket, bayrak 0", { li: "https://www.linkedin.com/company/ornek/" }, {}, "0", 0],
+    ["yalniz LinkedIn sirket, bayrak herkes", { li: "https://www.linkedin.com/company/ornek/" }, {}, "1", 1],
+    ["yalniz LinkedIn sirket, pilot listesinde", { li: "https://www.linkedin.com/company/ornek/" }, {}, "5,1", 1],
+    ["yalniz LinkedIn sirket, pilot disinda", { li: "https://www.linkedin.com/company/ornek/" }, {}, "5,6", 0],
+    ["LinkedIn kisi sayfasi", { li: "https://www.linkedin.com/in/ornek/" }, {}, "1", 0],
+    ["sitede bulunan sirket sayfasi", {}, { li_bul: "https://www.linkedin.com/company/ornek/" }, "1", 1],
+    ["sitede bulunan, bayrak kapali", {}, { li_bul: "https://www.linkedin.com/company/ornek/" }, "", 0],
+    ["site, vadesi gelmemis", { web: "https://ornek.test/" }, { sonraki: simdi + 36e5 }, "", 0],
+    ["site, kilitli", { web: "https://ornek.test/" }, { kilit: simdi + 36e5 }, "", 0],
+  ];
+  const log = console.log, f = globalThis.fetch;
+  console.log = () => {};
+  globalThis.fetch = async () => new Response("", { status: 500 });
+  try {
+    for (const [ad, firma, durum, li, beklenen] of DURUM) {
+      const db = tamDb();
+      const fa = { web: "", feed: "", ig: "", li: "", ...firma };
+      db.prepare("INSERT INTO radar_firma (id, user_id, site, ad, web, feed, ig, li, created_at) VALUES (1, 1, ?, 'Örnek', ?, ?, ?, ?, 0)").run(SMC, fa.web, fa.feed, fa.ig, fa.li);
+      db.exec("UPDATE radar_firma SET takip_id = id");
+      const da = { sonraki: simdi - 60e3, kilit: 0, li_bul: "", ...durum };
+      db.prepare("INSERT INTO radar_durum (firma_id, sonraki, kilit, li_bul) VALUES (1, ?, ?, ?)").run(da.sonraki, da.kilit, da.li_bul);
+      const env = { DB: d1(db), VARLIK: r2(), ...(li ? { RADAR_LI: li } : {}) };
+      const tm = await C.saatlikTemizlik(env, 4, simdi);
+      assert.equal(tm.toplu, true, ad);
+      assert.equal(tm.yoklama?.radar, beklenen, `${ad}: yoklama`);
+      // radarTick'in kendi seçimi (aynı veri, aynı bayrak): satır sayısı
+      let secilen = null;
+      const yakala = { ...env.DB, prepare: sql => {
+        const st = env.DB.prepare(sql);
+        if (!sql.includes(RADAR_SECIM)) return st;
+        return { ...st, bind: (...a) => { const b = st.bind(...a); return { ...b, all: async () => { const r = await b.all(); secilen = r.results.length; return r; } }; } };
+      } };
+      await radarTick({ ...env, DB: yakala }, globalThis.fetch, { sub: 40, d1: 50, now: () => simdi });
+      assert.equal(secilen === null ? null : Math.min(1, secilen), beklenen, `${ad}: radarTick seçimi ${secilen}`);
+    }
+  } finally { console.log = log; globalThis.fetch = f; }
+  // yalnız IG'li rakip (sonraki hiç ilerlemez) + vadesi 6 saati geçmiş YouTube: radar payı ayrılmaz, YouTube kiralanır, kayıt yok; ardışık saatler
+  const db = tamDb(); hesap(db, 3, "youtube", "2026-12-25 02:12:50");
+  db.prepare("INSERT INTO radar_firma (id, user_id, site, ad, web, ig, created_at, takip_id) VALUES (1, 1, ?, 'Örnek', '', 'https://www.instagram.com/ornek/', 0, 1)").run(SMC);
+  db.prepare("INSERT INTO radar_durum (firma_id, sonraki) VALUES (1, 0)").run();
+  for (const saat of [4, 5]) {
+    const c = { cagri: 0, ifade: 0, sql: [] };
+    const satir = await kosFetch({ ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2() }, saat);
+    assert.ok(!c.sql.some(s => s.includes(RADAR_SECIM)), `saat ${saat}: radarTick çağrılmadı`);
+    assert.ok(!satir.some(x => x.startsWith("sync deferred")), satir.join("\n"));
+    if (saat === 4) assert.equal(c.sql.filter(s => s.startsWith(KIRA)).length, 1, "YouTube kiralandı");
+    db.exec("UPDATE social_accounts SET next_sync_at = '2026-12-25 02:12:50'");
+  }
 });
