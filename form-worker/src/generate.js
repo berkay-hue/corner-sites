@@ -44,7 +44,7 @@ import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
 import { proGeriRoute } from "./aivideo-pro-geri.js";
 import { proMetinRoute } from "./aivideo-pro-metin.js";
 import { proNiyetRoute } from "./aivideo-pro-niyet.js";
-import { platformSite, bearerToken, sessionUser } from "./platform.js";
+import { platformSite, bearerToken, sessionUser, DRAFT_KEEP_DAYS } from "./platform.js";
 import { siteConf } from "./sites.js";
 // K1 Kütüphane: bekleyen (yüklenmemiş) varlık temizliği genCleanup sonunda (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
 import { varlikCleanup, kutuphaneListe, kutuphaneBlok, kutuphaneSema, varlikIdSuz } from "./varlik.js";
@@ -601,6 +601,19 @@ async function instagram(c) {
 // ton, dil, sektör, biçim, işaretler); jeton, IP, e-posta, anon kimliği ve marka sesi metni girmez. Yazım hatası (0017 yok,
 // D1) yutulur, konsola tek satır; üretim yanıtı yine 200.
 const DRAFT_SQL = "INSERT INTO drafts (user_id, site, platform, topic, body, meta) VALUES (?, ?, ?, ?, ?, ?) RETURNING id";
+// igux10 (DENETIM Y2): refine satırı konusunu kaynak taslaktan alır. İstemci gövdede draft_id (düzelttiği metnin geçmişteki id'si)
+// gönderirse konu aynı INSERT içinde alt sorguyla kopyalanır (ek D1 ifadesi yok): yalnız aynı kullanıcının, aynı sitenin, süresi
+// dolmamış (listDrafts/getDraft süzgeci) taslağı. Başkasının, başka sitenin, eski ya da olmayan id → konu boş (hata yok, varlık sızmaz).
+const DRAFT_KAYNAK_SQL = `INSERT INTO drafts (user_id, site, platform, topic, body, meta) VALUES (?, ?, ?, COALESCE((SELECT k.topic FROM drafts k
+  WHERE k.id = ? AND k.user_id = ? AND k.site = ? AND k.created_at >= datetime('now', ?)), ''), ?, ?) RETURNING id`;
+// platform.js ↔ generate.js döngüsel içe aktarım: süre modül yüklenirken değil, çağrıda okunur
+const kaynakKeep = () => `-${DRAFT_KEEP_DAYS} days`;
+// draft_id: pozitif güvenli tam sayı ya da onun ondalık yazımı; başka her şey (eksik, 0, kesirli, çok büyük, biçim dışı) yok sayılır
+// (refine eski istemcilerde olduğu gibi konusuz yazar; üretim yanıtı değişmez, alan LLM'e gitmez)
+const kaynakId = x => {
+  const n = typeof x === "number" ? x : typeof x === "string" && /^[1-9]\d{0,15}$/.test(x) ? Number(x) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+};
 // CHECK migrations/0020_drafts_3gun.sql ile blog/video'yu da kabul eder (karusel video, reels instagram satırı; ayrım meta.kind).
 // 0020 uygulanmadan blog/video INSERT'i CHECK'e takılır, aşağıdaki catch yutar (draft_ids yok). Liste platform.js DRAFT_PLATFORMS ile aynı.
 // Satırlar 3 gün saklanır (platform.js DRAFT_KEEP_DAYS; saatlik cron siler).
@@ -636,8 +649,10 @@ async function saveDrafts(c, save, drafts) {
     if (!a) return null;
     const { user, site } = a;
     const topic = String(save.topic || "").slice(0, save.max);
-    const res = await db.batch(drafts.map(d => db.prepare(DRAFT_SQL).bind(user.id, site, save.platform, topic, draftBody(d),
-      JSON.stringify({ ...save.meta, angle: d.angle, ...(d.flags && { flags: d.flags }) }))));
+    const meta = d => JSON.stringify({ ...save.meta, angle: d.angle, ...(d.flags && { flags: d.flags }) });
+    const res = await db.batch(drafts.map(d => save.kaynak
+      ? db.prepare(DRAFT_KAYNAK_SQL).bind(user.id, site, save.platform, save.kaynak, user.id, site, kaynakKeep(), draftBody(d), meta(d))
+      : db.prepare(DRAFT_SQL).bind(user.id, site, save.platform, topic, draftBody(d), meta(d))));
     return res.map(r => Number(r.results[0].id));
   } catch (e) {
     console.log("gen drafts", e?.message?.slice(0, 80));
@@ -898,9 +913,10 @@ async function refine(c) {
     const inc = { refine_ok: 1, tok_in: out.usage.input_tokens, tok_out: out.usage.output_tokens };
     if (L.cap - (after.all - REFINE_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
     await batchLater(ctx, db, [daily(db, day, inc)]);
-    // Refine sonucu da geçmişe yeni satır olur (kullanıcının kopyaladığı çoğu zaman son hâli); konu gövdede yok, boş kalır
+    // Refine sonucu da geçmişe yeni satır olur (kullanıcının kopyaladığı çoğu zaman son hâli); konu gövdede yok: igux10 draft_id
+    // verilmişse kaynak taslağın konusu (aynı kullanıcı), yoksa boş
     const ids = await saveDrafts(c, {
-      platform: v.kind === "li" ? "linkedin" : "instagram", topic: "", max: 0,
+      platform: v.kind === "li" ? "linkedin" : "instagram", topic: "", max: 0, kaynak: kaynakId(c.body.draft_id),
       meta: pickMeta({ kind: v.kind, op: v.op, tone: v.tone, format: v.format, lang: v.lang }),
     }, out.drafts);
     return json({ ok: true, drafts: out.drafts, charged: false, ...quota(L, after), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, v.kind === "li" ? "linkedin" : "instagram", ids)) }) }, 200, origin);
@@ -959,7 +975,7 @@ async function refinePlan(c, v, a) {
     if (L.cap - (after.all - REFINE_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
     await batchLater(ctx, db, [daily(db, day, inc)]);
     const ids = await saveDrafts(c, {
-      platform: v.kind === "li" ? "linkedin" : "instagram", topic: "", max: 0,
+      platform: v.kind === "li" ? "linkedin" : "instagram", topic: "", max: 0, kaynak: kaynakId(c.body.draft_id),
       meta: pickMeta({ kind: v.kind, op: v.op, tone: v.tone, format: v.format, lang: v.lang }),
     }, out.drafts);
     return json({ ok: true, drafts: out.drafts, charged: false, ...pq(after), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, v.kind === "li" ? "linkedin" : "instagram", ids)) }) }, 200, origin);

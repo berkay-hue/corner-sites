@@ -882,14 +882,23 @@ const foldTerm = s => [...s].map(ch => TR_FOLD[ch] || ch).join("").replace(/[A-Z
 // ?q= (konu/metin arama, en çok 100), ?platform=linkedin|instagram|blog|video, ?kind=li|blog|video|carousel|caption|reels
 // (meta.kind; "linkedin" = li, kind'ı olmayan eski LinkedIn satırları li sayılır), ?before=<son id> (id imleci). 50'lik sayfa,
 // next = sonraki before. DRAFT_KEEP_DAYS'ten eski satır cron silmeden de görünmez.
+// igux10 ?bitiyor=1: yalnız silinmesine ≤ 24 saat kalanlar (created_at < now - BITIYOR; DRAFT_KEEP_DAYS'ten türer, 3 gün → 48 saat),
+// en acil önce (id ASC), aynı 50 tavanı. İstemci (smc-hesap.js gcUyar) kendi takvim gününe göre "bugün silinir" ile yeniden süzer;
+// sunucu kullanıcının saat dilimini bilmediği için geniş kümeyi döndürür. Sıra ASC olduğundan next burada yalnız "daha var" işaretidir
+// (istemci "Daha eski"yi bitiyor'suz, kendi son id'siyle ister); bitiyor ile before'a verilirse aynı satırlar döner, imleç değildir.
+// Bilinen sınır: 50'den çok taslak bitiyorsa yalnız en acil 50 gelir, kalanı (daha yeni) için id > ? imleci istemci fazıyla gelir.
+// Öteki süzgeçlerle birleşir; başka değer 400 bitiyor. Yalnız SELECT.
+const BITIYOR = `-${(DRAFT_KEEP_DAYS - 1) * 24} hours`;
 async function listDrafts(c) {
-  const { q = "", platform = "", before = "" } = c.query;
+  const { q = "", platform = "", before = "", bitiyor = "" } = c.query;
   const kind = c.query.kind === "linkedin" ? "li" : c.query.kind || "";
   if (platform && !DRAFT_PLATFORMS.includes(platform)) throw new Bad("platform");
   if (kind && !DRAFT_KINDS.includes(kind)) throw new Bad("kind");
   if (before && !/^[1-9]\d{0,15}$/.test(before)) throw new Bad("before");
+  if (bitiyor && bitiyor !== "1") throw new Bad("bitiyor");
   const term = String(q).trim().slice(0, 100);
   const where = ["user_id = ?", "site = ?", "created_at >= datetime('now', ?)"], args = [c.user.id, c.site, KEEP];
+  if (bitiyor) { where.push("created_at < datetime('now', ?)"); args.push(BITIYOR); }
   if (platform) { where.push("platform = ?"); args.push(platform); }
   if (kind === "li") where.push("(json_extract(meta, '$.kind') = 'li' OR (platform = 'linkedin' AND json_extract(meta, '$.kind') IS NULL))");
   else if (kind) { where.push("json_extract(meta, '$.kind') = ?"); args.push(kind); }
@@ -900,7 +909,7 @@ async function listDrafts(c) {
     args.push(like, like);
   }
   const rows = await listAll(c.env, `SELECT id, platform, created_at, topic, body, meta FROM drafts WHERE ${where.join(" AND ")}
-    ORDER BY id DESC LIMIT ${DRAFT_PAGE + 1}`, ...args);
+    ORDER BY id ${bitiyor ? "ASC" : "DESC"} LIMIT ${DRAFT_PAGE + 1}`, ...args);
   const page = rows.slice(0, DRAFT_PAGE);
   return ok(c, { drafts: page.map(draftOut), next: rows.length > DRAFT_PAGE ? page[page.length - 1].id : null });
 }
