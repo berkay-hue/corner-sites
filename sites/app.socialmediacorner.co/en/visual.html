@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>Images &amp; carousels · Social Media Corner</title>
-<meta name="description" content="Describe your topic and get a card-by-card carousel draft and caption for Instagram and LinkedIn.">
+<meta name="description" content="Describe your topic and get a slide-by-slide carousel draft and caption for Instagram and LinkedIn.">
 <link rel="canonical" href="/en/visual">
 <link rel="alternate" hreflang="tr" href="/gorsel">
 <link rel="alternate" hreflang="en" href="/en/visual">
@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/studyo-kurgu.css?v=f4">
-<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f14">
+<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f16">
 </head>
 <body data-studyo="gorsel">
 <script src="/assets/panel.js?v=f20" async></script>
@@ -57,7 +57,7 @@
     <div class="st-grup" data-grup="marka" role="group" aria-labelledby="ray-g-marka"><p class="st-grup-ad" id="ray-g-marka">Brand</p><a class="st-link" href="/en/hesap/setup" data-ipucu="Brand voice" aria-label="Brand voice"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="st-link-ad ck-yan__metin">Brand voice</span></a><a class="st-link" href="/en/hesap/connections" data-ipucu="Connected accounts" aria-label="Connected accounts"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="st-link-ad ck-yan__metin">Connected accounts</span></a><a class="st-link" href="/en/library" hidden data-kutuphane data-ipucu="Library" aria-label="Library"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m15 5.2 3.7-1 3 14.6-3.7 1z"/></svg><span class="st-link-ad ck-yan__metin">Library</span></a></div>
   </nav>
   <main class="st-icerik" id="icerik" tabindex="-1" aria-labelledby="h-gorsel">
-    <div class="st-bas"><div><h1 id="h-gorsel" tabindex="-1">Images &amp; carousels</h1><p>Describe your topic; we write the cards and the caption.</p></div></div>
+    <div class="st-bas"><div><h1 id="h-gorsel" tabindex="-1">Images &amp; carousels</h1><p>Describe your topic; we write the slides and the caption. Each slide also downloads as a separate PNG.</p></div></div>
     <noscript><p class="not not-uyari">This tool needs JavaScript.</p></noscript>
     <div class="st-izgara">
       <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
@@ -68,16 +68,24 @@
           <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
           <p class="not" id="aktarim-not" hidden></p>
         </div>
+        <div class="gs-ornek-serit" role="group" aria-labelledby="gs-ornek-ad">
+          <p class="gs-ornek-ad" id="gs-ornek-ad">Example topics</p>
+          <div class="gs-ornek-kay">
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="7 ways to reduce cart abandonment in an online store">Cut cart abandonment</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="Steps to build a personal budget for beginners">Personal budget steps</button>
+            <button type="button" class="btn btn-cizgi btn-kucuk" data-konu="A checklist for an ergonomic office setup">Ergonomic office setup</button>
+          </div>
+        </div>
         <fieldset class="cipler">
-          <legend class="st-etiket">Number of cards</legend>
+          <legend class="st-etiket">Number of slides</legend>
           <div class="cip-sira st-bolum">
-            <span class="cip"><input type="radio" name="length" id="u-5" value="5"><label for="u-5">5 cards<small>quick</small></label></span>
-            <span class="cip"><input type="radio" name="length" id="u-7" value="7" checked><label for="u-7">7 cards<small>balanced</small></label></span>
-            <span class="cip"><input type="radio" name="length" id="u-10" value="10"><label for="u-10">10 cards<small>guide</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-5" value="5"><label for="u-5">5 slides<small>quick</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-7" value="7" checked><label for="u-7">7 slides<small>balanced</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-10" value="10"><label for="u-10">10 slides<small>guide</small></label></span>
           </div>
         </fieldset>
         <fieldset class="cipler st-gorsel" id="gorsel-secim" data-durum="bekle" aria-describedby="gorsel-not">
-          <legend class="st-etiket">Card images</legend>
+          <legend class="st-etiket">Slide images</legend>
           <div class="cip-sira st-bolum">
             <span class="cip"><input type="radio" name="scene_images" id="g-yok" value="yok" checked><label for="g-yok">No images<small>text and color</small></label></span>
             <span class="cip"><input type="radio" name="scene_images" id="g-stok" value="stok" aria-disabled="true" aria-describedby="gorsel-not"><label for="g-stok"><span class="st-gorsel-ad"><svg class="ikon st-gorsel-kilit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2"/></svg>With images</span><small>Pexels stock photos</small></label></span>
@@ -112,7 +120,7 @@
           </div>
         </details>
         <details class="st-acilir" id="stil-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Write like an example<span class="st-ozet" id="stil-ozet"></span></summary>
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Match a sample’s style<span class="st-ozet" id="stil-ozet"></span></summary>
           <div class="st-acilir-ic">
             <p class="st-ornek-acik">Paste a piece you like or one of your own posts; we match its voice, sentence length and structure. The content itself is not copied.</p>
             <div class="st-alan">
@@ -126,17 +134,22 @@
         <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Brand voice</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">None</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Browser profile:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Edit</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
         <div class="sr" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" aria-label="Leave this field empty" tabindex="-1" autocomplete="off"></label></div>
         <div class="st-gonder">
+          <div class="gs-bant">
           <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Write carousel</span><span class="st-bedel">1 credit</span></button>
-          <div id="turnstile"></div>
           <p class="not" id="form-not" role="alert"></p>
+          </div>
+          <div class="gs-akis">
+          <p class="st-form-alt ipucu" id="st-form-alt" aria-live="polite" hidden></p>
+          <div id="turnstile"></div>
           <p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">KVKK privacy notice</a></p>
+          </div>
         </div>
       </form>
       <div class="st-onizle" aria-label="Preview">
         <div class="st-yuzey st-durum-k" id="d-bos">
           <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></span>
           <h2>Your carousel takes shape here</h2>
-          <p>Type your topic; we write every card from cover to close, plus the post caption.</p>
+          <p>Type your topic; we write every slide from cover to close, plus the post caption.</p>
           <div class="st-ornekler">
             <p class="st-ornekler-ad">Example topics</p>
             <button type="button" class="st-ornek" data-konu="7 ways to reduce cart abandonment in an online store"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>7 ways to reduce cart abandonment in an online store</span></button>
@@ -152,13 +165,13 @@
           <button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Cancel</button>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
-          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your carousel draft</h2><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>New draft</span></button></div>
+          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your carousel draft</h2><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New draft</span></button></div>
             <section class="st-medya" id="studyo-medya" data-mod="gorsel" aria-label="Carousel draft">
-              <p class="st-motor-yer">The cards are below. Visual preview and PNG export open in this area.</p>
+              <p class="st-motor-yer">The slides are below. Visual preview and PNG export open in this area.</p>
               <div id="sb-yer" hidden></div>
               <div class="st-arac" role="group" aria-label="Draft tools">
                 <button type="button" class="btn btn-ana" id="sb-kopya-aciklama"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy caption</span></button>
-                <button type="button" class="btn btn-cizgi" id="sb-kopya-sahne"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy card text</span></button>
+                <button type="button" class="btn btn-cizgi" id="sb-kopya-sahne"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy slide text</span></button>
               </div>
             </section>
           <p class="st-cubuk-not not" id="cubuk-not" role="status"></p>
