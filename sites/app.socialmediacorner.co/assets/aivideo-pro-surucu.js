@@ -62,7 +62,17 @@
    yanıttaki elestiri.sonuc'tan (sayfa yanıtıyla aynı gövde) okunur; 'tur' olayı ve sonraki akış aynı. Sunucuda süren adım (elestiri.acik)
    beklemeyi sürdürür; açık adım görülmeden ELESTIRI_DURGUN_MS geçerse ya da toplam KUYRUK_UST_MS dolarsa aynı sayfa bugünkü yoldan (NDJSON,
    arka yok) gönderilir: llmAdim idempotent (süren adım 409 suruyor, bitmiş adım ücretsiz tekrar). İş başka yere geçtiyse 'durum' → ilerlet
-   yeniden okur. Kuyruk gelmezse bugünkü akış. */
+   yeniden okur. Kuyruk gelmezse bugünkü akış.
+   vpux37 (?v=p42; YOL vpux3 vpux37): 'ara' olayı — video izlenebilir (bütün sahnelerin kodu var) ve bu koşu sahneleri kendisi yazmadıysa
+   (kaldığı yerden sürmede ilk okuma 'tur': Projeler'den, açılışta ya da Kaldığı yerden dene; ya da sahneler sunucuda kuyruktayken iş
+   'tur'a geçti) ilk turdan önce bir kez { is_id, durum: 'tur', proje, kabuk, sahneler, tur (biten tur), tur_max, puan, esik, …, ara: true,
+   arkadan } gider; arkadan = sahneler sunucuda bitti, kullanıcı o an bakmıyor olabilir (arayüz kapıya 'avp-izlenebilir' bildirir). Her tur
+   bitip iş sürerken aynı olay o ana kadarki en iyi turun kodlarıyla yeniden gider (inceleme 2: puanı düşmediyse o turda puanlanan sürüm,
+   düştüyse sunucunun döndürdüğü en iyi tur; yamalı ama henüz puanlanmamış kodlar önizlemeye girmez); son durum yine 'son'. Sahneleri tarayıcının
+   kendisinin yazdığı canlı koşuda (kuyruk yok) olay yok: bekleme ekranı turlarda da bugünkü gibi. 'elestiri' olayı { kuyruk } — turun
+   eleştirisi sunucuda kuyrukta mı (kapatma uyarısı: bu tur sunucuda biter, sonraki turlar sekme ister); durum() ara ve elestiriArka taşır.
+   durdur(): koşu durur, kayıt kalır (iptal()'den farkı; izlenebilir sonuçtan başka ekrana geçince).
+   Ağ akışı ve gövdeler değişmez. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -606,7 +616,8 @@
        geç olayları (ör. 'iptal' hatası) susturulur, yeni koşunun ekranını ezmez. */
     const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
       mesajSon: -Infinity, mesajAdim: '', mesajSay: {}, sonuc: null, hata: null, bekleSay: 0, onceki: null, sira: false, siraIptal: false, sus: false,
-      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0, arka: false, arkaMs: 0, arkaDurgun: false, arkaIz: 0, arkaDon: 0, arkaYok: 0 };   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
+      dntKod: null, bicim: null, planOlay: false, yonetBekle: 0, kuyruk: false, kuyrukMs: 0, arka: false, arkaMs: 0, arkaDurgun: false, arkaIz: 0, arkaDon: 0, arkaYok: 0,
+      ara: false, ilkDurum: null, elestiriArka: false };   // vpux37: ara = 'ara' olayı bu koşuda gitti; ilkDurum = koşunun ilk /pro/is durumu; elestiriArka = turun eleştirisi kuyrukta   // dntKod: bu koşunun yönetmen yanıtındaki denetim kodları (eski sunucu yedeği); bicim: planın biçimi (mesaj tablosu); planOlay: bu koşuda 'is' gitti
     const uyku = typeof o.uyku === 'function' ? o.uyku : ms => new Promise(coz => {
       const sinyal = D.ac && D.ac.signal;
       const t = setTimeout(coz, ms);
@@ -857,7 +868,14 @@
       for (;;) {
         try {
           r = await istek(YOL.sayfa + q + (arka ? '&arka=1' : ''), ts.blob, { ham: true });
-          if (r && r.kuyrukta === true) { const k = await elestiriBekle(is_id, D.tur); if (k) { r = k; break; } arka = false; continue; }
+          if (r && r.kuyrukta === true) {
+            /* vpux37: eleştiri sunucuda kuyrukta (sekme kapansa da bu tur biter); arayüz kapatma uyarısını buna göre seçer */
+            D.elestiriArka = true; olay('elestiri', { kuyruk: true });
+            let k;
+            try { k = await elestiriBekle(is_id, D.tur); } finally { D.elestiriArka = false; olay('elestiri', { kuyruk: false }); }
+            if (k) { r = k; break; }
+            arka = false; continue;
+          }
           break;
         } catch (e) {
           if (e.kod !== 'suruyor') throw e;
@@ -882,6 +900,12 @@
       return D.sonuc;
     }
 
+    /* vpux37: izlenebilir ara sonuç (sonuç nesnesinin alanları; durum 'tur', tur = biten tur). x: puan/eşik/hak kaynağı (/pro/is ya da tur yanıtı) */
+    function araKur(is_id, proje, L, x, gEk, arkadan) {
+      return Object.assign({ is_id, durum: 'tur', proje, kabuk: kabukProje(proje), sahneler: L, tur: D.tur, tur_max: D.tur_max }, sonucEk(x), gEk,
+        { taslak_neden: null, ara: true, arkadan: !!arkadan });
+    }
+
     /* kaydet (vpux34 inceleme 1): Projeler'den açılan, kayıtta olmayan iş ilk okumada süren üçlüdeyse (yonetmen/sahne/tur) kayda yazılır;
        arızalı/bitmiş iş yazılmaz (yoksa hata ekranı 24 saat her açılışta geri gelir) */
     async function ilerlet(is_id, kaydet) {
@@ -895,6 +919,7 @@
             throw e;
           }
           if (kaydet) { kaydet = false; if (SUREN_DURUM.indexOf(d && d.durum) >= 0) depoYaz(is_id); }
+          if (D.ilkDurum === null) D.ilkDurum = d && typeof d.durum === 'string' ? d.durum : '';
           if (d && d.arka === true && !D.arka) { D.arka = true; olay('arka', { arka: true }); }   // vpux35b: adımlar sunucuda kuyrukta (yalnız true; alan yoksa bugünkü yol)
           gEk = girdiEk(d);
           D.tur_max = Number(d.tur_max) || D.tur_max;
@@ -938,7 +963,13 @@
         if (durum === 'yonetmen') { await (D.kuyruk || D.arka ? kuyrukBekle(is_id) : yonetmenBekle(is_id)); d = null; dongu--; continue; }   // bekleme döngü sınırına sayılmaz (YONET_BEKLE_UST / KUYRUK_UST_MS)
         if (durum !== 'tur') throw ProHata('suruyor', 0, { is_id }, en);
         if (D.tur >= D.tur_max) { d = null; throw ProHata('tur_sira', 409, { is_id }, en); }
+        /* vpux37: video izlenebilir; sahneleri bu koşu yazmadıysa (kaldığı yerden ya da sunucu kuyruğu) arayüz sonucu hemen açar, turlar sürer */
+        if (!D.ara && (D.ilkDurum === 'tur' || (D.arka && !D.arkaDurgun))) {
+          D.ara = true;
+          olay('ara', araKur(is_id, proje, L, d, gEk, D.ilkDurum !== 'tur'));
+        }
         let r;
+        const Lonce = L;   // vpux37 inceleme 2: bu turda puanlanan sürüm (yamalar uygulanmadan önceki kodlar)
         try { r = await turYap(is_id, proje, L, D.tur); } catch (e) {
           if (YENIDEN_OKU.indexOf(e.kod) >= 0) { d = null; continue; }   // başka sekme ilerletti ya da tavan → taslak: durumu yeniden oku
           throw e;
@@ -957,6 +988,10 @@
             Object.assign(sonucEk(r), gEk, { notlar: r.notlar }));
         }
         if (r.durum === 'ariza') throw ProHata('ariza', 0, { is_id, deneme_hak: r.deneme_hak }, en);
+        /* vpux37: tur bitti, iş sürüyor: önizleme o ana kadarki en iyi turu gösterir (inceleme 2). Puan en iyinin altına düştüyse sunucu
+           kodları en iyi turun görüntüsüne döndürdü (geri_tur > 0): yeni kodlar en iyi sürüm. Düşmediyse en iyi = bu turda puanlanan sürüm
+           (Lonce); yamalı yeni kodlar henüz puanlanmadı, önizlemeye girmez (sonraki tur onları puanlar) */
+        if (D.ara) olay('ara', araKur(is_id, proje, Number(r.geri_tur) > 0 ? L : Lonce, r, gEk, false));
         d = { durum: r.durum || 'tur', tur_no: D.tur, tur_max: D.tur_max, deneme_hak: r.deneme_hak };
       }
       throw ProHata('server', 0, { is_id }, en);
@@ -984,6 +1019,7 @@
       D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
       D.mesajSon = -Infinity; D.mesajAdim = ''; D.mesajSay = {}; D.bekleSay = 0; D.dntKod = null; D.bicim = null; D.planOlay = false; D.yonetBekle = 0;
       D.kuyruk = false; D.kuyrukMs = 0; D.arka = false; D.arkaMs = 0; D.arkaDurgun = false; D.arkaIz = 0; D.arkaDon = 0; D.arkaYok = 0;
+      D.ara = false; D.ilkDurum = null; D.elestiriArka = false;
       D.ac = typeof AbortController === 'function' ? new AbortController() : null;
       const p = (async () => {
         try { return await f(); } catch (e) {
@@ -1082,6 +1118,13 @@
         depoSil(D.is_id);   // yalnız bu koşunun işi; öteki sekmenin kaydı kalır
         if (D.ac) { try { D.ac.abort(); } catch (e) { /* yok */ } }
       },
+      /* vpux37: koşuyu durdurur ama kaydı silmez (izlenebilir sonuçtan başka ekrana geçildi): iş Projeler'de ve sonraki açılışta kaldığı
+         yerden sürer. Söz iptal hatasıyla düşer (arayüz o koşuyu artık dinlemiyor) */
+      durdur() {
+        if (D.sira) D.siraIptal = true;
+        D.iptal = true;
+        if (D.ac) { try { D.ac.abort(); } catch (e) { /* yok */ } }
+      },
       /* is_id verilirse yalnız o kayıt düşer (koşu sürse de; başka işin kaydı); verilmezse boştayken bu koşunun işi */
       temizle(is_id) {
         if (typeof is_id === 'string' && is_id) { depoSil(is_id); if (!D.calisiyor && D.is_id === is_id) { D.sonuc = null; D.hata = null; } return; }
@@ -1127,7 +1170,8 @@
         /* vpux35a inceleme 2: kuyruk = bu koşunun yönetmeni sunucuda kuyrukta (iptal planı durdurmaz; arayüz onay metnini buna göre seçer) */
         return { calisiyor: D.calisiyor, adim: D.adim, tur: D.tur, tur_max: D.tur_max, is_id: D.is_id, sahne_i: D.sahneI,
           sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null, kuyruk: D.kuyruk,
-          arka: D.arka && !D.arkaDurgun };   // vpux35b: bu koşunun adımları sunucuda kuyrukta (durgunlukta tarayıcıya geçtiyse false)
+          arka: D.arka && !D.arkaDurgun,   // vpux35b: bu koşunun adımları sunucuda kuyrukta (durgunlukta tarayıcıya geçtiyse false)
+          ara: D.ara, elestiriArka: D.elestiriArka };   // vpux37: izlenebilir ara sonuç gitti; turun eleştirisi sunucuda kuyrukta
       },
     });
   }

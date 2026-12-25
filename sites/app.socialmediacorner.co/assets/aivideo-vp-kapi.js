@@ -164,10 +164,19 @@
   "Sekmeyi kapatabilirsin…", sahneler kuyruktayken İptal onayı ve "Planı değiştir" metni).
   vpux36 (p78→p79): V p38→p39 (eleştiri kuyrukta: /pro/sayfa arka=1; kuyrukta yanıtında /pro/is { tur } yoklaması, sonuç elestiri.sonuc'tan;
   90 sn açık adımsız durgunlukta bugünkü yol). İnceleme (p79→p80; ara sürüm p79 ölçümde çağrılmış olabilir): V p39→p40 (yoklamada art arda
-  2 geçici /pro/is hatası yutulur, 3.'sü gösterilir). */
+  2 geçici /pro/is hatası yutulur, 3.'sü gösterilir).
+  vpux37 (p80→p81): dönüşte hazır. Arayüz 'avp-izlenebilir' olayını sahneler sunucuda bitip video izlenebilir olunca (sahne → tur anı,
+  sunucunun gorulmedi'yi yazdığı an) bir kez gönderir: sekme arka plandaysa başlığa "Hazır · " (avp-hazir ile aynı işaret), Viral Pro
+  paneli görünmüyorsa (kişi AI Video sekmesinde) kit eylemli toast "Viral Pro videon izlenmeye hazır. · Aç": Aç Viral Pro sekmesine
+  geçer (geçmişe yazılır) ve odağı sonuç kartının başlığına verir; kişi sekmeye kendisi geçerse toast kapanır. "Kalite kontrolünden
+  geçti" denmez (dürüstlük kuralı: turlar sürüyor). V p40→p41 (sürücü 'ara' olayı, durdur()), VA p67→p68 (izlenebilir sonuç kartı),
+  VJ p6→p7 (Projeler rozeti "İzlenebilir · kalite turları n/m"), VC p54→p55 (üst satır). İnceleme (p81→p82; ara sürümler ölçümde
+  çağrılmış olabilir): V p41→p42 (önizleme o ana kadarki en iyi tur), VA p68→p69 (sınıfsız öğede odak dönüşü, duran turda neden + kod,
+  Ayrıntılar'da tek sayım, Projeler'den açılan kartta "‹ Projeler", son hâl notu), VJ p7→p8 (rozet "İzlenebilir · kalite turu 2/3 bekliyor"),
+  VC p55→p56 (durma satırı, kesik halka). */
 (function (w, d) {
   'use strict';
-  var V = 'p40', VC = 'p54', VA = 'p67', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p42', VC = 'p56', VA = 'p69', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
@@ -241,6 +250,26 @@
     if (hazirOnce !== null || d.visibilityState !== 'hidden' || typeof d.title !== 'string') return;
     hazirOnce = d.title;
     d.title = HAZIR + hazirOnce;
+  }
+  /* vpux37: video izlenebilir (sahneler sunucuda bitti). Toast yalnız Viral Pro görünmüyorken; eylemli kit toast'u kendiliğinden kapanmaz.
+     Aç: sekmeye geçiş + odak sonuç başlığında (kit toast kapanırken odağı odakGeri'ye verir: eylemde güncellenir) */
+  var izToast = null;
+  var IZ = EN ? { metin: 'Your Viral Pro video is ready to watch.', eylem: 'Open' } : { metin: 'Viral Pro videon izlenmeye hazır.', eylem: 'Aç' };
+  function izKapat() { var t = izToast; izToast = null; if (t && typeof t.kapat === 'function') { try { t.kapat(); } catch (e) { /* kapalı */ } } }
+  function izlenebilir() {
+    hazirIsaret();
+    if (vpEtkin() || hak === false) return;
+    var ck = w.ck;
+    if (!ck || typeof ck.toast !== 'function') return;
+    izKapat();
+    var o = { metin: IZ.metin, eylem: IZ.eylem };
+    o.eylemFn = function () {
+      izToast = null;
+      if (!vpEtkin()) sec(SEKME, 'it');
+      var h = typeof d.querySelector === 'function' ? d.querySelector('#avp-panel .avp-sonuc-ad') : null;
+      if (h) { o.odakGeri = h; try { h.focus(); } catch (e) { /* yok */ } }
+    };
+    izToast = ck.toast(o);
   }
   function yukleniyor(p) { var f = p && p.firstChild; return !!f && !f.nextSibling && typeof f.getAttribute === 'function' && f.getAttribute('data-vp-yukle') !== null; }
   var zaman = 0, gecikti = false, simdi = 'ai-video', ipucu = false;   // zaman: bekleme süresi; gecikti: sekme gizliyken süre doldu/betik düştü
@@ -353,6 +382,7 @@
     if (!kok || !panel) return;
     simdi = vp ? SEKME : 'ai-video';
     hazirOnce = null;   // başlık yeniden yazılıyor: eski "Hazır" işareti geri alınmaz
+    if (vp) izKapat();   // vpux37: Viral Pro açıldı, "izlenmeye hazır" toast'u işini gördü
     if (BASLIK) d.title = vp ? 'Viral Pro · ' + BASLIK : BASLIK;
     kok.hidden = vp;
     panel.hidden = !vp;
@@ -413,6 +443,7 @@
     d.addEventListener('DOMContentLoaded', kokRol);   // kit bağlamasından sonra (kit dinleyicisi önce kuruldu)
     d.addEventListener('smc:viralpro', kokRol);   // AX19: hak-cip iskeleti kaldırınca (hata yanıtı dahil) kök rolü şeride uyar
     d.addEventListener('avp-hazir', hazirIsaret);
+    d.addEventListener('avp-izlenebilir', izlenebilir);   // vpux37
     d.addEventListener('visibilitychange', function () { if (d.visibilityState !== 'hidden') hazirKaldir(); });
   }
   if (typeof w.addEventListener === 'function') {   // Geri/İleri: adres hangi sekmeyi söylüyorsa o (hak yoksa AI Video); yeni kayıt yazılmaz
