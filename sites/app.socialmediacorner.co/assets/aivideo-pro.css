@@ -245,10 +245,11 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 @media (forced-colors:active){.avp-secenek{border-color:CanvasText}.avp-secenek>input{forced-color-adjust:none;border-color:CanvasText;background:Canvas}.avp-secenek>input:checked{border-color:Highlight;background:Highlight;box-shadow:inset 0 0 0 3px Canvas}.avp-secenek:has(>input:checked){border-color:Highlight;box-shadow:inset 0 0 0 1px Highlight}.avp-secenek:has(>input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}
 /* ---------- vpux28 (p30): bekleme — plan kartı, dikey aşama listesi, ✓ işaretleri (G16/N2.1/U3.1/U3.2) ---------- */
 /* Plan kartı eski 9:16 iskeletin yerinde: geniş ekranda sol sütun (önizleme sütunu genişliği), dar ekranda yazıların altında tam genişlik. */
-/* Kutu yüksekliği sabit (yönetmen planı gelince iskelet aynı kutuda karta döner, CLS 0): iç boşluk + çerçeve, 2 satır başlık, 2 satır meta, */
-/* 6 sahne satırı + "+n sahne daha", 4 aralık ve "Planı değiştir" (--kontrol). Başlık en çok 2 satır, sahne satırı tek satır (…); satır */
+/* Kutu yüksekliği sabit (yönetmen planı gelince iskelet aynı kutuda karta döner, CLS 0): iç boşluk + çerçeve, 2 satır başlık, 3 satır meta, */
+/* 2 satır yorum (vpux33), 6 sahne satırı + "+n sahne daha", 5 aralık ve "Planı değiştir" (--kontrol). Başlık en çok 2 satır, */
+/* sahne satırı tek satır (…); satır */
 /* başında sıra numarası, hazırlanan sahnede ✓ (renk değil biçim; ekran okuyucuya "(tamamlandı)" metinle). Düğme kutunun dibinde sabit. */
-.avp-plan{display:flex;flex-direction:column;gap:var(--s2);box-sizing:border-box;width:100%;min-width:0;block-size:calc(2*var(--s3) + 2px + 2*var(--ck-lh-16) + 2*var(--ck-lh-13) + 7*var(--ck-lh-14) + 5*var(--s1) + 4*var(--s2) + var(--kontrol));padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
+.avp-plan{display:flex;flex-direction:column;gap:var(--s2);box-sizing:border-box;width:100%;min-width:0;block-size:calc(2*var(--s3) + 2px + 2*var(--ck-lh-16) + 5*var(--ck-lh-13) + 7*var(--ck-lh-14) + 5*var(--s1) + 5*var(--s2) + var(--kontrol));padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
 .avp-plan--bekliyor{gap:var(--s3)}
 .avp-plan-isk{flex:none;animation-iteration-count:3}   /* 4–8 dk beklemede sürekli parıltı yok (AX7 inceleme kararı): üç geçiş */
 .avp-plan-ad{flex:none;display:-webkit-box;margin:0;min-width:0;overflow:hidden;overflow-wrap:anywhere;font:var(--t-16);font-weight:var(--w-600);color:var(--ink);-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -535,3 +536,9 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-yz-not{margin:0}
 .avp-yz[hidden]{display:none}
 @media (max-width:860px){.avp-yz{justify-items:start;text-align:start}}
+/* ---------- vpux33 (p54): plan kartında atanan kanca meta'nın üçüncü satırı (ayraçsız; dar ekranda boşta "·" kalmaz). Yönetmenin */
+/* yorumu "Kitle: …" ve "Açı: …" ayrı satırda; her biri tek satır (…) ve ekran okuyucu tam metni okur. Kartın sabit yüksekliği üç satır */
+/* ve bir aralık büyüdü; iskelet ve kart aynı ölçü (CLS 0). Yorumsuz eski projede satır yok ve sahne listesi aynı yerde başlar ---------- */
+.avp-plan-kanca{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avp-plan-yorum{flex:none;display:grid;grid-template-columns:minmax(0,1fr);margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
+.avp-plan-yorum>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

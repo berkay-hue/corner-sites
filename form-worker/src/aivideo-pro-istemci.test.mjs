@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p10" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p12" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -335,7 +335,7 @@ test("vpux25 Y7 yeni biçim kontrol listesi: PRO_BICIM = PRO_BICIM_BILGI (sure d
 const NIYET_TR = [
   ["1–8 arası bir kutu seç: bu hafta işine yarayacak pazarlama taktiği", "ikili_sec"],
   ["1–6 arası bir fincan seç: bu hafta ofiste hangi tipsin?", "ikili_sec"],
-  ["Ofiste kahve mi çay mı? Ekip ikiye bölünüyor.", "ikili_sec"],
+  ["Satış ekibinin pazartesi sabahı yaptığı 3 hata", "konu"],
   ["Bir kapı seç, arkasında hangi satış hatası var?", "ikili_sec"],
   ["Müşteriyle destek ekibi arasında komik bir yazışma: “Kargom nerede?”", "sohbet"],
   ["Satış müdürüyle stajyer arasında WhatsApp mesajlaşması", "sohbet"],
@@ -372,7 +372,7 @@ const NIYET_EN = [
   ["Pick a candle: red, blue or green. The meaning comes in the next video.", "test"],
   ["Choose a card; the answers are in the next video", "test"],
   ["A product launch video explaining the 3 key features of our new CRM", "bicim_disi"],
-  ["How to set up your account, step by step", "bicim_disi"],
+  ["How to set up your account, step by step", "konu"],   // vpux33: genel anlatım konuya (biçim dışı yalnız kendi ürün/marka tanıtımı)
   ["Announce our holiday sale with a short promo", "bicim_disi"],
   ["A dashboard that puts weekly sales reports on one screen", null],
 ];
@@ -381,7 +381,7 @@ const niyetSonuc = s => { const r = P.niyetIpucu(s); return r ? (r.bicim_disi ? 
    biçim dışını ezmemeli; "mi … mi" soru işaretsiz de seçim oyunudur. Hepsi doğru olmalı (eşik yok). */
 const NIYET_YANLIS_POZITIF = [
   ["Promo video for our candle shop", "bicim_disi"],
-  ["Should we do a product demo or a tutorial?", "bicim_disi"],
+  ["Should we do a product demo or a tutorial?", "konu"],   // vpux33 inceleme 3: konu işareti (tutorial) + iyeliksiz demo → konu (zayıf "or…?" yine kazanmaz)
   ["Which launch video for our app or website?", "bicim_disi"],
   ["SMS kampanyamızı duyuran video", "bicim_disi"],
   ["12 farklı ürün özelliğini anlatan video", "bicim_disi"],
@@ -395,14 +395,15 @@ const NIYET_YANLIS_POZITIF = [
 test("vpux27 niyetIpucu: 20 TR + 20 EN istemde doğru biçim ≥ 18/20 (biçim, biçim dışı, öneri yok) + yanlış pozitif listesi tam; yanıt biçimi { bicim, neden } | { bicim_disi, neden }", () => {
   for (const [dil, L] of [["tr", NIYET_TR], ["en", NIYET_EN]]) {
     assert.equal(L.length, 20, dil);
-    // vpux31a: konu biçimi yerel süzgece vpux33'te girer (YOL vpux3 §1 vpux33-2); o zamana dek niyetIpucu konu döndürmez
-    for (const b of [...P.BICIMLER.map(x => x.id).filter(x => x !== "konu"), "bicim_disi", null]) assert.ok(L.some(x => x[1] === b), "her sonuç türü tabloda " + dil + " " + b);
+    // vpux33: konu biçimi yerel süzgeçte (YOL vpux3 §1 vpux33-2); tabloda her sonuç türü, konu dahil
+    for (const b of [...P.BICIMLER.map(x => x.id), "bicim_disi", null]) assert.ok(L.some(x => x[1] === b), "her sonuç türü tabloda " + dil + " " + b);
     const yanlis = L.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
     assert.ok(L.length - yanlis.length >= 18, dil + " doğru " + (L.length - yanlis.length) + "/20: " + yanlis.join(" | "));
   }
   const yp = NIYET_YANLIS_POZITIF.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b]) => `${s} → ${niyetSonuc(s)} (beklenen ${b})`);
   assert.deepEqual(yp, [], "yanlış pozitif listesi (inceleme 1)");
-  assert.deepEqual(P.niyetIpucu("Müşteriyle WhatsApp yazışması"), { bicim: "sohbet", neden: "sohbet" });
+  assert.deepEqual(P.niyetIpucu("Müşteriyle WhatsApp yazışması"), { bicim: "sohbet", neden: "sohbet", guclu: false, celiski: false }, "vpux33: çıplak 'whatsapp' + 'yazışma' zayıf");
+  assert.deepEqual(P.niyetIpucu("Müşteriyle destek arasında WhatsApp mesajlaşması"), { bicim: "sohbet", neden: "sohbet", guclu: true, celiski: false });
   assert.deepEqual(P.niyetIpucu("Yeni ürünümüzün tanıtım videosu"), { bicim_disi: true, neden: "anlatim" });
 });
 
@@ -412,22 +413,105 @@ test("vpux27 niyetIpucu: büyük harf / Türkçe harf / aksan farkı sonucu değ
   assert.equal(niyetSonuc("ilk ne gordun"), "ilk_ne_gordun", "Türkçe harfsiz yazım");
   assert.equal(niyetSonuc("Müşteri yazışması"), niyetSonuc("Musteri yazismasi"));
   for (const x of [null, undefined, "", "   ", "ab", "!!", 42, {}, []]) assert.equal(P.niyetIpucu(x), null, String(x));
-  assert.equal(niyetSonuc("Ürün tanıtımı ama WhatsApp yazışması gibi"), "sohbet", "biçim işareti biçim dışından önce");
+  assert.equal(niyetSonuc("Ürün tanıtımı ama WhatsApp yazışması gibi"), "bicim_disi", "vpux33: zayıf işaret (whatsapp, çıplak yazışma) biçim dışını ezmez");
+  assert.equal(niyetSonuc("Ürün tanıtımı ama komik bir yazışma ekranı gibi"), "sohbet", "güçlü biçim işareti biçim dışından önce");
   assert.equal(niyetSonuc("Bir kart seç, cevap sonraki videoda"), "test", "cevap sonraki videoda → test (ikili seçten önce)");
   assert.equal(niyetSonuc("Bir mum seç"), "test");
   assert.equal(niyetSonuc("Annem için hediye fikri: pick a gift for your mum"), "ikili_sec", "İngilizce 'mum' (anne) mum seç testi sayılmaz");
 });
 
 test("vpux27 niyetIpucu tablosu: her BICIMLER biçiminin kuralı var, tablo biçim dışı kimlik taşımaz; dondurulmuş, ağ/LLM yok", () => {
-  const ids = P.BICIMLER.map(b => b.id).filter(b => b !== "konu");   // vpux31a: konu satırı vpux33'te (sunucu bekçisiyle hizalı) açılır
+  const ids = P.BICIMLER.map(b => b.id).filter(b => b !== "konu");   // vpux33: konu oyun tablosunda değil, kendi listesi (NIYET_KONU)
   assert.deepEqual([...new Set(P.NIYET.map(k => k.bicim))].sort(), [...ids].sort(), "yeni biçim eklenince süzgeç satırı da açılır (YOL §2-2)");
-  assert.equal(P.NIYET.some(k => k.bicim === "konu"), false, "vpux33'e kadar süzgeç konu önermez");
+  assert.equal(P.NIYET.some(k => k.bicim === "konu"), false, "konu oyun işaret tablosunda yok (sıra: güçlü oyun → biçim dışı → konu → zayıf)");
+  assert.ok(P.NIYET_KONU instanceof RegExp && !P.NIYET_KONU.global && P.NIYET_DISI instanceof RegExp && !P.NIYET_DISI.global, "konu ve biçim dışı RegExp, g bayrağısız");
   assert.ok(Object.isFrozen(P.NIYET) && P.NIYET.every(k => Object.isFrozen(k) && k.re instanceof RegExp && !k.re.global), "dondurulmuş, g bayrağısız (lastIndex yok)");
   assert.ok(P.NIYET.every(k => k.zayif === null || (k.zayif instanceof RegExp && !k.zayif.global)), "zayıf işaret listesi: RegExp ya da null, g bayrağısız");
   assert.equal(niyetSonuc("Yeni ürün tanıtımı: kahve mi çay mı?"), "bicim_disi", "zayıf işaret (mi … mi) biçim dışından sonra");
-  assert.equal(niyetSonuc("WhatsApp yazışmasıyla ürün tanıtımı"), "sohbet", "güçlü işaret biçim dışından önce");
+  assert.equal(niyetSonuc("WhatsApp yazışmasıyla ürün tanıtımı"), "bicim_disi", "vpux33: zayıf işaret biçim dışından sonra");
+  assert.deepEqual(P.niyetIpucu("Ürün tanıtımı: patronla çalışan arasında komik bir sohbet ekranı"), { bicim: "sohbet", neden: "sohbet", guclu: true, celiski: true }, "güçlü işaret biçim dışından önce (çelişki işaretli)");
   const blok = KAYNAK_METIN.slice(KAYNAK_METIN.indexOf("vpux27 (N1.3/N3.3)"), KAYNAK_METIN.indexOf("function niyetIpucu"));
   assert.ok(blok.length > 0 && !/fetch|XMLHttpRequest|sendBeacon/.test(blok), "süzgeç ağ isteği yapmaz");
+});
+
+/* ---------- vpux33 (YOL vpux3 §1 vpux33-2): süzgeç konuyu tanır, oyun işaretleri sunucu bekçisinin birebir kopyası, biçim dışı dar ---------- */
+const NIYET_33 = [
+  ["Day trader bir günde nasıl işlemler almalıdır?", "konu", "D1 gerçek istem"],
+  ["day trader'ın gününü değiştirecek şeyler", "konu", "Berkay ifadesi"],
+  ["Ürün demomuz için kısa bir video", "bicim_disi", "kendi ürün demosu (vpux33 öncesi kutu çıkmıyordu)"],
+  ["Our product tour in 30 seconds", "bicim_disi", "ürün turu"],
+  ["Yeni webinarımızı duyuran video", "bicim_disi", "webinar duyurusu"],
+  ["1–6 arası bir fincan seç", "ikili_sec", "1–N arası güçlü"],
+  ["LinkedIn DM stratejisi", "konu", "dm zayıf, strateji konu"],
+  ["LinkedIn'de DM ile müşteri bulmanın 5 yolu", "konu", "sayı + yol"],
+  ["How to choose your CRM", "konu", "choose your zayıf, how to konu"],
+  ["How to set up your account, step by step", "konu", "eğitim anlatımı konuya geçti"],
+  ["Google Ads kampanyasında en sık yapılan 5 hata", "konu", "kampanya kelimesi tek başına biçim dışı değil"],
+  ["Remote teams: 4 meeting habits that save hours", "konu", "habits"],
+  ["Soğuk e-postada en sık 3 hata", "konu", "vpux33 Dene çipi"],
+  ["Satış ekibinin pazartesi hataları", "konu", "vpux33 Dene çipi"],
+  ["Uygulamamız nasıl kullanılır, adım adım anlat", "bicim_disi", "kendi uygulaması (iyelik) tanıtım sayılır"],
+  // vpux33 inceleme 3: biçim dışı kökü + konu işareti → konu; yalnız iyelikli ürün işareti (NIYET_URUN) biçim dışında kalır
+  ["Duyuru e-postalarında 3 hata", "konu", "duyuru + hata"],
+  ["Lansmanda yapılan 3 hata", "konu", "lansman + hata"],
+  ["Tanıtım videolarında en sık yapılan 5 hata", "konu", "tanıtım + hata"],
+  ["Marka hikayesi nasıl yazılır? 5 adım", "konu", "marka hikayesi + nasıl"],
+  ["Ürün demosunda en sık yapılan 3 hata", "konu", "iyeliksiz ürün demosu + hata"],
+  ["Webinarımıza katılım için 3 ipucu", "konu", "webinarımız + ipucu"],
+  ["Google Ads kampanyamızda yaptığımız 5 hata", "konu", "kampanyamız + hata"],
+  ["Announcement emails: 3 mistakes", "konu", "EN eşi"],
+  ["5 mistakes in product launch videos", "konu", "product launch + mistakes"],
+  ["Brand story: 5 steps", "konu", "brand story + steps"],
+  ["Ürünümüzün 5 özelliği", "bicim_disi", "iyelikli ürün + konu işareti: biçim dışı kalır"],
+  ["Our app: 5 tips for faster onboarding", "bicim_disi", "our app + tips"],
+  ["Mumlarımızın yeni koleksiyon lansmanı", "bicim_disi", "konu işaretsiz lansman"],
+];
+test("vpux33 niyetIpucu tablosu: day trader → konu; 'ürün demomuz' → biçim dışı; '1–6 arası fincan' → ikili seç; 'LinkedIn DM stratejisi' → konu; konu ve zayıf oyun önerisi guclu:false", () => {
+  const yanlis = NIYET_33.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b, n]) => `${s} → ${niyetSonuc(s)} (beklenen ${b}; ${n})`);
+  assert.deepEqual(yanlis, []);
+  assert.deepEqual(P.niyetIpucu("LinkedIn DM stratejisi"), { bicim: "konu", neden: "konu", guclu: false, celiski: false });
+  assert.deepEqual(P.niyetIpucu("1–6 arası bir fincan seç"), { bicim: "ikili_sec", neden: "ikili_sec", guclu: true, celiski: false });
+  assert.deepEqual(P.niyetIpucu("Excel mi Notion mı? Küçük ekipler için"), { bicim: "ikili_sec", neden: "ikili_sec", guclu: false, celiski: false }, "mi … mi zayıf: Otomatik'te söz verilmez");
+  assert.deepEqual(P.niyetIpucu("Yeni CRM ürünümüzün tanıtımı, 1-6 arası bir kart seç"), { bicim: "ikili_sec", neden: "ikili_sec", guclu: true, celiski: true }, "güçlü oyun + biçim dışı = çelişki");
+  assert.deepEqual(P.niyetIpucu("Bir kart seç, cevabı bir sonraki videoda vereceğiz"), { bicim: "test", neden: "test", guclu: true, celiski: false }, "kapsanan biçim (ikili seç) çelişki sayılmaz");
+  // sıra: güçlü oyun → biçim dışı → konu → zayıf oyun
+  assert.equal(niyetSonuc("Ürün demomuzda en sık yapılan 3 hata"), "bicim_disi", "biçim dışı konudan önce");
+  assert.equal(niyetSonuc("Müşteri DM'lerine yanıt verirken 3 hata"), "konu", "konu zayıf oyundan önce");
+  assert.equal(niyetSonuc("Burçlara göre satış taktikleri"), "burc_izgara", "güçlü oyun konudan önce");
+  // inceleme 1: zayıf sohbet işareti söz vermez (guclu:false; arayüz Otomatik'te "Önerimiz: Sohbet" yazmaz)
+  for (const s of ["LinkedIn DM ile müşteri bulmak", "Finding clients through LinkedIn DMs", "WhatsApp Business ile müşteri hizmeti", "Müşteriyle sohbet"])
+    assert.equal(P.niyetIpucu(s).guclu, false, s);
+});
+
+test("vpux33 inceleme 2: güçlü oyun işaretinin çelişkisi sunucunun listesiyle (NIYET_CELISKI = OTO_DISI); istemci celiski ile sunucunun 'konu başa' kararı aynı", async () => {
+  const S = await import("./aivideo-pro-oto.js");
+  const L = ["Kampanya fikri: 1–6 arası bir kutu seç, her kutuya bir indirim", "How to: pick a card from 1 to 6", "Adım adım: bir kart seç, her karta bir ipucu",
+    "Ürünümüzü tanıtan komik bir yazışma ekranı", "1–6 arası bir fincan seç", "Müşteriyle destek arasında WhatsApp mesajlaşması", "Bir kart seç, cevabı bir sonraki videoda vereceğiz",
+    "Pick a cup from 1 to 6: what kind of office type are you this week?", "Yeni CRM ürünümüzün tanıtımı, 1-6 arası bir kart seç", "Burçlara göre satış taktikleri"];
+  for (const s of L) {
+    const ip = P.niyetIpucu(s), l = S.proOtoIzinliIstem({ acik: true, oto_beta: true }, 30, s);
+    assert.equal(ip.guclu, true, s);
+    assert.equal(ip.celiski, l[0] === "konu", s + " → " + l.join(","));
+  }
+  for (const s of L.slice(0, 4)) assert.equal(P.niyetIpucu(s).celiski, true, "çelişki: " + s);
+});
+
+test("vpux33 parite (kaynak düzeyi): istemci NIYET satırları sunucu OTO_ISARET ile aynı sırada, aynı kapsar, güçlü ve zayıf desenleri birebir; biçim dışı listesi sunucu OTO_DISI'nin alt kümesi değil, dar küme (eğitim/how to/adım adım yok)", async () => {
+  const S = await import("./aivideo-pro-oto.js");
+  assert.deepEqual(P.NIYET.map(k => k.bicim), S.OTO_ISARET.map(k => k.bicim), "aynı biçim sırası");
+  P.NIYET.forEach((k, i) => {
+    const o = S.OTO_ISARET[i];
+    assert.deepEqual([...k.kapsar], [...o.kapsar], k.bicim + " kapsar");
+    assert.equal(k.re.source, o.guclu.source, k.bicim + " güçlü desen birebir");
+    assert.equal(k.zayif && k.zayif.source, o.zayif.source, k.bicim + " zayıf desen birebir");
+  });
+  for (const s of ["eğitim videosu", "how to set up", "adım adım anlat", "tutorial for beginners", "step-by-step guide", "5 features every CRM needs"])
+    assert.equal(P.NIYET_DISI.test(P.niyetMetni ? P.niyetMetni(s) : s.toLowerCase()), false, "biçim dışı değil: " + s);
+  for (const s of ["urun demosu", "lansman", "urun turu", "marka filmi", "duyuru", "kampanyamiz", "webinarimiz", "product demo", "brand film", "our webinar"])
+    assert.ok(P.NIYET_DISI.test(s), "biçim dışı: " + s);
+  assert.equal(P.NIYET_CELISKI.source, S.OTO_DISI.source, "çelişki listesi sunucu OTO_DISI'nin birebir kopyası (inceleme 2)");
+  assert.ok(P.NIYET_URUN instanceof RegExp && !P.NIYET_URUN.global && !P.NIYET_CELISKI.global);
+  for (const s of ["urun ozellikleri", "demomuz", "urunumuz", "uygulamamiz", "our app", "our new product", "demo of our"]) assert.ok(P.NIYET_URUN.test(s) && P.NIYET_DISI.test(s), "iyelikli ürün: " + s);
 });
 
 test("vpux29 Y5: gorulmeyen — temas sayfasının 12 anına düşmeyen sahne sayısı (sahnelerDenetle gibi süre normalize); 18×1,5 sn → 6, 14×2 sn → 2, 4 sahne → 0", () => {

@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { denetleOnar } from "./aivideo-sahne-kontrol.js";
-import { PRO_BICIM as VP28_BICIM } from "./aivideo-pro-sema.js";
+import { PRO_BICIM as VP28_BICIM, PRO_KANCA_ID, PRO_SINIR } from "./aivideo-pro-sema.js";
 import {
   generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER, ikili,
 } from "./aivideo-pro-test-ortam.mjs";
@@ -1159,6 +1159,7 @@ test("vpux212 B2.5: yedekKod her biçim × düzende sunucu denetiminden onarıms
     assert.ok(!/^\s/m.test(kod), "girinti atıldı (kod bütçesi) " + ad);
     assert.equal(S.yedekKod(b, d), kod, "aynı girdi aynı kod " + ad);
     if (PRO_BICIM_BETA.includes(b) && PRO_DUZEN.includes(d)) assert.ok(Buffer.byteLength(kod) <= 3002, ad + " " + Buffer.byteLength(kod));
+    else if (b === "konu" && d === "madde") assert.ok(kod !== S.YEDEK_KOD && Buffer.byteLength(kod) <= 3002, "vpux33: konu × madde kendi dalı " + Buffer.byteLength(kod));
     else if (!PRO_BICIM_BETA.includes(b)) assert.equal(kod, S.YEDEK_KOD, "deneme biçimi değil: bugünkü genel kod " + ad);
   }
   assert.ok(Buffer.byteLength(S.YEDEK_KOD) <= 3300, "genel kod büyümedi: " + Buffer.byteLength(S.YEDEK_KOD));
@@ -1191,7 +1192,7 @@ test("vpux212 B2.5: sahneListe ve tur sonucu yedek kodu sahnenin biçim ve düze
   assert.equal(L[3].kod, S.YEDEK_KOD);
   assert.equal(L[4].kod, "sahne(function(){})");
   const src = readFileSync(YOL, "utf8");
-  assert.ok(src.includes("return Object.assign({}, s, { kod: kod || sahneYedek(s), yedek: !kod });"), "tur sonucunda da biçim + düzene göre");
+  assert.ok(src.includes("return Object.assign({}, s, { kod: kod || sahneYedek(s, no.get(s.id)), yedek: !kod });"), "tur sonucunda da biçim + düzene göre (vpux33: madde sırası)");
   assert.equal((src.match(/kod \|\| YEDEK_KOD|: YEDEK_KOD,/g) || []).length, 0, "doğrudan genel koda düşen yol kalmadı");
 });
 
@@ -1438,11 +1439,88 @@ test("vpux219 SR: baslat marka_sesi yalnız boolean ise gövdede (true/false); y
   }
 });
 
-test("vpux31a SR: MESAJ_BICIM.konu kanca → madde → kapanış (TR/EN); yedekKod konu × madde genel düz yazı dalına düşer (YK_GRUP.madde)", () => {
+test("vpux31a SR: MESAJ_BICIM.konu kanca → madde → kapanış (TR/EN); vpux33: yedekKod konu × madde kendi dalı (sıra numaralı), konu'nun öteki düzenleri genel kod", () => {
   assert.deepEqual(S.MESAJ_BICIM.tr.konu, ["Kanca ve açılış karesi kuruluyor.", "Her madde kendi sahnesine yerleşiyor.", "Kapanış ve takip çağrısı yerleşiyor."]);
   assert.deepEqual(S.MESAJ_BICIM.en.konu, ["Building the hook and the opening frame.", "Placing each point on its own scene.", "Placing the ending and the call to follow."]);
-  assert.equal(S.yedekKod("konu", "madde"), S.yedekKod("konu", "metin"), "madde = metin dalı (büyük sıra numaralı konu dalı vpux33)");
-  assert.ok(S.yedekKod("konu", "madde").length > 0);
+  assert.notEqual(S.yedekKod("konu", "madde"), S.yedekKod("konu", "metin"), "vpux33: madde kendi dalı");
+  for (const d of ["kapak", "metin", "sayac", "kapanis", ""]) assert.equal(S.yedekKod("konu", d), S.YEDEK_KOD, "konu " + d + ": genel kod");
+  assert.equal(S.yedekKod("sohbet", "madde"), S.YEDEK_KOD, "madde dalı yalnız konu biçiminde");
+});
+
+// ---- vpux33 (YOL vpux3 vpux33-3/4): yönetmenin yorumu (kanca + brif) ve yedek kodda konu × madde dalı ----
+const KONU33 = (ek = {}) => ({
+  bicim: "konu", baslik: "Satış ekibinin pazartesi hataları", kanca_tur: "hata",
+  brif: { kitle: "B2B satış ekipleri", sorun: "Pazartesi toplantısı verimsiz geçiyor", aci: "Üç küçük alışkanlık haftayı kurtarır", vaat: "Toplantıyı yarıya indir" }, ...ek,
+});
+test("vpux33 SR yorum(proje): kanca yalnız bilinen B2B ailesi ('oyun' ve bilinmeyen gösterilmez), kitle ≤ 60 / açı ≤ 80 kod noktası, kontrol ve yön karakterleri atılır, tek satır; alan yoksa null (eski proje)", () => {
+  assert.deepEqual(S.yorum(KONU33()), { kanca: "hata", kitle: "B2B satış ekipleri", aci: "Üç küçük alışkanlık haftayı kurtarır" });
+  assert.deepEqual([...S.KANCA_ID], PRO_KANCA_ID.filter(k => k !== "oyun"), "sunucu PRO_KANCA_ID ile parite (oyun hariç)");
+  assert.deepEqual(S.BRIF_MAX, { kitle: PRO_SINIR.BRIF_KITLE_MAX, aci: PRO_SINIR.BRIF_ACI_MAX }, "sunucu sınırı");
+  assert.equal(S.yorum(KONU33({ kanca_tur: "oyun" })).kanca, null, "oyun kancası gösterilmez");
+  assert.equal(S.yorum(KONU33({ kanca_tur: "bilinmeyen" })).kanca, null);
+  assert.equal(S.yorum(KONU33({ kanca_tur: "hasOwnProperty" })).kanca, null, "nesne anahtarı kanca sayılmaz");
+  assert.equal(S.yorum(KONU33({ brif: { kitle: "  B2B\n satış\u202e ekipleri\u0007 ", aci: "x" } })).kitle, "B2B satış ekipleri", "tek satır, kontrol ve yön karakteri yok");
+  assert.equal(S.yorum(KONU33({ brif: { kitle: "ç".repeat(60), aci: "a".repeat(81) } })).kitle, "ç".repeat(60), "60 kod noktası sınırda geçer");
+  assert.equal(S.yorum(KONU33({ brif: { kitle: "ç".repeat(61), aci: "a".repeat(81) } })).aci, "", "sınırı aşan alan gösterilmez");
+  assert.deepEqual(S.yorum(KONU33({ brif: { kitle: 5, aci: ["x"] } })), { kanca: "hata", kitle: "", aci: "" }, "metin olmayan alan boş");
+  for (const x of [null, undefined, "x", [], {}, { bicim: "sohbet" }, { brif: "x" }, { kanca_tur: "oyun", brif: {} }]) assert.equal(S.yorum(x), null, JSON.stringify(x));
+  assert.deepEqual(S.yorum({ bicim: "ikili_sec", kanca_tur: "soru" }), { kanca: "soru", kitle: "", aci: "" }, "brif'siz proje: yalnız kanca");
+});
+
+const KONU33_L = () => [["kapak", 0], ["metin", 1], ["madde", 2], ["madde", 3], ["madde", 4], ["kapanis", 5]]
+  .map(([duzen, sira]) => ({ id: "s" + sira, sure: 4, kod: null, veri: { pro: { bicim: "konu", duzen, sira, toplam: 6 } } }));
+test("vpux33 SR: sahneListe konu madde sahnelerine sırayla 1, 2, 3 numaralı yedek verir (maddeNo; ilk/son sahne sayılmaz); tur sonucu aynı numara; numara koda sayı olarak gömülür", () => {
+  const L = S.sahneListe(KONU33_L());
+  assert.deepEqual(L.map(x => x.kod === S.YEDEK_KOD), [true, true, false, false, false, true]);
+  assert.deepEqual(L.slice(2, 5).map(x => x.kod), [1, 2, 3].map(n => S.yedekKod("konu", "madde", n)));
+  assert.deepEqual(L.slice(2, 5).map(x => /var no = (\d+),/.exec(x.kod)[1]), ["1", "2", "3"]);
+  assert.deepEqual([...S.maddeNo(KONU33_L()).entries()], [["s2", 1], ["s3", 2], ["s4", 3]]);
+  const ters = KONU33_L(); ters[5].veri.pro.duzen = "madde";
+  assert.equal(S.maddeNo(ters).has("s5"), false, "son sahne madde yazılsa da sayılmaz (sunucu kuralı)");
+  assert.equal(S.maddeNo([{ id: "a", veri: { pro: { bicim: "sohbet", duzen: "madde", sira: 1, toplam: 3 } } }]).size, 0, "yalnız konu");
+  for (const n of [0, -1, 100, 1.5, "2", null]) assert.ok(S.yedekKod("konu", "madde", n).includes("var no = 0,"), "geçersiz numara 0: " + n);
+  for (const n of [0, 1, 7, 99]) {
+    const kod = S.yedekKod("konu", "madde", n), r = denetleOnar(kod);
+    assert.equal(r.ok, true, n + " " + JSON.stringify(r).slice(0, 160));
+    assert.equal(r.kod, kod, "onarımsız " + n);
+    assert.equal(S.yedekKod("konu", "madde", n), kod, "önbellekli " + n);
+  }
+});
+
+test("vpux33 SR: konu × madde yedek çizimi taşmasız — büyük numara vurgu renginde, çizgi, başlık (sıra eki tekrar çizilmez) ve alt yazı güvenli alanın içinde, satırlar birbirine binmez (1080 ve 360 px; numarasız da)", () => {
+  const veri = (bas, alt) => ({ pro: { bicim: "konu", duzen: "madde", sira: 2, toplam: 6, metinler: [{ rol: "baslik", metin: bas }, { rol: "alt", metin: alt }] } });
+  const uzun = "Pazartesi toplantısını gündemsiz başlatmak ekibin bütün haftasını yavaşlatır ve kimse neyin öncelik olduğunu bilmez ".repeat(2);
+  for (const w of [1080, 360]) for (const no of [3, 0]) {
+    const r = w / 1080, gy = 200 * r, gb = gy + 1520 * r;
+    const L = ykCiz(S.yedekKod("konu", "madde", no), veri((no || 2) + ". " + uzun, uzun), { w });
+    const yz = L.filter(x => x.ad === "c.fillText");
+    const fontlar = L.filter(x => x.ad === "c.font").map(x => Number(/(\d+)px/.exec(x.a[0])[1]));
+    if (no) {
+      assert.equal(yz[0].a[0], String(no), "önce numara " + w);
+      assert.equal(fontlar[0], Math.round(220 * r));
+      assert.ok(yz[0].a[2] - 110 * r >= gy, "numaranın üstü güvenli alanda " + w);
+    } else assert.equal(yz.some(x => /^\d+$/.test(x.a[0])), false, "numarasız: sayı çizilmez");
+    const bas = yz.filter(x => x.a[0] !== String(no) || !no).filter(x => x.a[0] !== String(no));
+    assert.ok(!bas.some(x => x.a[0].startsWith((no || 2) + ".")), "başlığın sıra eki atıldı " + no);
+    const ys = bas.map(x => x.a[2]);
+    assert.ok(ys.length >= 6, "başlık ve alt yazı satırları " + ys.length);
+    for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 44 * r * 1.2 - 0.01, "satırlar binmez " + w + " " + i);
+    assert.ok(Math.min(...ys) - 32 * r >= gy && Math.max(...ys) + 22 * r <= gb, "güvenli alan içinde " + w + " " + no);
+  }
+  assert.ok(S.yedekKod("konu", "madde", 1).includes('k.vurgu || k.fg || "white"'), "numara vurgu renginde (yoksa yazı rengi)");
+});
+
+test("vpux33 inceleme 4 SR: yedek çizim başlıktaki rakamı bozmaz — yalnız madde numarası + '.'/':' + boşluk atılır ('5–10 dakikalık', '1.5 saatlik', '3-5 kişilik' aynen; başka numara atılmaz)", () => {
+  const veri = bas => ({ pro: { bicim: "konu", duzen: "madde", sira: 2, toplam: 6, metinler: [{ rol: "baslik", metin: bas }, { rol: "alt", metin: "Kısa" }] } });
+  const ilk = (no, bas) => ykCiz(S.yedekKod("konu", "madde", no), veri(bas), { w: 1080 }).filter(x => x.ad === "c.fillText").map(x => x.a[0])
+    .filter((x, i) => !(i === 0 && no && x === String(no)) && x !== "Kısa").join(" ");   // başlık satırları (sarılmış olabilir)
+  for (const no of [1, 3, 5, 0]) for (const b of ["5–10 dakikalık toplantı kuralı", "1.5 saatlik demo yerine 20 dakika", "3-5 kişilik ekip yeter", "10 dakikada teklif"])
+    assert.equal(ilk(no, b), b, no + " " + b);
+  assert.equal(ilk(3, "3. Gündemi önceden gönder"), "Gündemi önceden gönder");
+  assert.equal(ilk(3, "3: Gündemi önceden gönder"), "Gündemi önceden gönder");
+  assert.equal(ilk(3, "2. Gündemi önceden gönder"), "2. Gündemi önceden gönder", "başka madde numarası atılmaz");
+  assert.equal(ilk(0, "4. Gündemi önceden gönder"), "Gündemi önceden gönder", "numarasız: 1–2 basamak + nokta + boşluk");
+  for (const n of [1, 42, 0]) assert.equal(denetleOnar(S.yedekKod("konu", "madde", n)).ok, true, "sunucu denetimi " + n);
 });
 
 // ---- vpux34 (YOL vpux34-2/3): yönetmendeki iş beklenir (çıkmaz yok), Projeler'den devam kaydeder, liste tur_max ----

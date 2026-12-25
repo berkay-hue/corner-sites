@@ -61,7 +61,7 @@ const OYUN = [
 // aivideo-pro-istemci.test.mjs NIYET_YANLIS_POZITIF (vpux27 inceleme 1) — aynen; sunucuda hiçbiri oyun biçimini açmaz
 const NIYET_YANLIS_POZITIF = [
   ["Promo video for our candle shop", "bicim_disi"],
-  ["Should we do a product demo or a tutorial?", "bicim_disi"],
+  ["Should we do a product demo or a tutorial?", "konu"],   // vpux33 inceleme 3: konu işareti + iyeliksiz demo → konu
   ["Which launch video for our app or website?", "bicim_disi"],
   ["SMS kampanyamızı duyuran video", "bicim_disi"],
   ["12 farklı ürün özelliğini anlatan video", "bicim_disi"],

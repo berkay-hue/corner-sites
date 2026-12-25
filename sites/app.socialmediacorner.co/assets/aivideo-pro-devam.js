@@ -127,7 +127,8 @@
     return blob.type === t ? blob : blob.slice(0, blob.size, t);
   }
 
-  /* vpux216: Metni düzelt alan adları (sahnenin rolü, düzeni); METIN düz kalır. vpux31a: konu biçiminin değer sahnesi düzeni "madde" (Madde / Point) */
+  /* vpux216: Metni düzelt alan adları (sahnenin rolü, düzeni); METIN düz kalır. vpux31a: konu biçiminin değer sahnesi düzeni "madde" (Madde / Point).
+     vpux33: madde grupları sırasıyla numaralı ("Sahne 3 · Madde 1", yedek çizimdeki büyük numarayla aynı sıra) */
   const AD = {
     tr: { rol: { baslik: 'Başlık', alt: 'Alt yazı', balon: 'Konuşma balonu', secenek: 'Seçenek yazısı', cevap: 'Cevap', gelen: 'Gelen mesaj', giden: 'Giden mesaj', cta: 'Kapanış çağrısı', not: 'Küçük not' },
       duzen: { kapak: 'Kapak', izgara: 'Izgara', secim: 'Seçim', cevap: 'Cevap', sohbet: 'Sohbet', karakter: 'Karakter', metin: 'Metin', sayac: 'Sayaç', kapanis: 'Kapanış', madde: 'Madde' } },
@@ -193,7 +194,9 @@
     const G = [];
     if (typeof p.baslik === 'string') G.push({ tur: 'ad', baslik: M.mdAd, okunur: true, alanlar: [alan('baslik', M.mdAd, 'baslik')] });
     const PS = dizi(p.sahneler);
+    let mn = 0;   // vpux33: konu biçiminde madde sırası (sunucu kuralı: ilk ve son sahne madde sayılmaz) → "Sahne 3 · Madde 1"
     PS.forEach((s, i) => {
+      const md = p.bicim === 'konu' && s && s.duzen === 'madde' && i > 0 && i < PS.length - 1 ? ++mn : 0;
       const ms = dizi(s && s.metinler);
       if (!ms.some(m => m && typeof m.metin === 'string')) return;
       const say = {}, top = {};
@@ -206,7 +209,8 @@
         alanlar.push(alan('sahneler.' + i + '.metinler.' + j + '.metin', top[m.rol] > 1 ? ad + ' ' + say[m.rol] : ad, 'metin'));
       });
       const k = kodlar.get(s.id);
-      G.push({ tur: 'sahne', no: i + 1, baslik: f(M.mdSahne, { n: i + 1, d: A.duzen[s.duzen] || A.duzen.metin }), okunur: !k || k.metin, alanlar });
+      const dz = (A.duzen[s.duzen] || A.duzen.metin) + (md ? ' ' + md : '');
+      G.push({ tur: 'sahne', no: i + 1, baslik: f(M.mdSahne, { n: i + 1, d: dz }), okunur: !k || k.metin, alanlar });
     });
     /* seçenek ve karakter adları: onları taşıyan sahnelerden en az birinin kodu okuyorsa düzenlenir (hiçbir sahne taşımıyorsa açık) */
     const okurMu = (alanAd, ozellik) => {
