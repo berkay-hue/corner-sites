@@ -504,8 +504,11 @@ test('İnceleme 2 (editor.js, vm): metinGoster Metin bölümünü hatırlamadan 
 });
 
 test('İnceleme 4: pencere kapalıyken gelen kurgu hatası önce AI bölümünü açar, sonra yazılır (gizli sekmede role=alert okunmaz)', () => {
-  const b = yorumsuz(islev(AP, 'bitir'));
-  assert.ok(b.includes("if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,A.hataMetin(h,dil))}"));
+  // f10 inceleme: sunucu hatası ve uygulanamayan yanıt aynı hataGoster yolundan (durum satırı temizlenir, kapalı pencerede bölüm açılır)
+  const b = yorumsuz(islev(AP, 'bitir')), hg = yorumsuz(islev(AP, 'hataGoster'));
+  assert.ok(hg.includes("if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,m)}"));
+  assert.ok(hg.includes("yaz(durumP,'');") && hg.includes('var m=A.hataMetin(h,dil,kip);'));
+  assert.equal(b.split('hataGoster(kip,').length - 1, 2, 'iki hata yolu da hataGoster');
 });
 
 test('İnceleme 6–7: EN kurgu açıklaması tek anlamlı; Tümünün kilidini aç ayrıca açıklanmaz; Düzelt açıklaması hepsi kilitliyken yalnız kilitli cümlesi', () => {
@@ -527,12 +530,12 @@ test('İnceleme 2 CSS: özet kutusu + bağlantı ai-panel.css sonunda, yalnız n
 });
 
 test('E4 ?v: editor-ai-panel.js f8 / .css f5, editor.js f29, editor.css f17 — başlıklar, TR + EN sayfada tek, eski sürüm yok', () => {
-  assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f9 '));
+  assert.ok(AP.startsWith('/* editor-ai-panel.js?v=f10 '));
   assert.ok(APC.startsWith('/* editor-ai-panel.css?v=f5 '));
   assert.ok(ED.startsWith('/* editor.js?v=f44 '));
   assert.ok(ECSS.startsWith('/* editor.css?v=f27 '));
   for (const s of [oku('editor.html'), oku('en/editor.html')]) {
-    for (const v of ['/assets/editor-ai-panel.js?v=f9"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f44"', '/assets/editor.css?v=f27"']) assert.equal(s.split(v).length - 1, 1, v);
+    for (const v of ['/assets/editor-ai-panel.js?v=f10"', '/assets/editor-ai-panel.css?v=f5"', '/assets/editor.js?v=f44"', '/assets/editor.css?v=f27"']) assert.equal(s.split(v).length - 1, 1, v);
     assert.ok(!/editor-ai-panel\.js\?v=f[67]"|editor-ai-panel\.css\?v=f[34]"|\/editor\.js\?v=f2[5678]"|\/editor\.css\?v=f1[56]"/.test(s));
   }
 });

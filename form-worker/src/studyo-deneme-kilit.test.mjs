@@ -103,7 +103,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* E2: ses düzeyi, müzik, seslendirme, altyazı, geçiş, logo (yalnız Editör sayfalarında; aivideo-ses/seslendir/altyazı ortak) */
     "editor-ses.js": "f4",
     /* E3/E4 bağlama: AI ile kurgula / düzelt (yalnız Editör sayfalarında) */
-    "editor-sinyal.js": "f1", "editor-ai.js": "f2", "editor-ai-panel.js": "f9", "editor-ai-panel.css": "f5",
+    "editor-sinyal.js": "f1", "editor-ai.js": "f3", "editor-ai-panel.js": "f10", "editor-ai-panel.css": "f5",
     /* E6a: elle kurgu (araç çubuğu, bırakma alanı, çoklu seçim) kuralları; editor.css dokunulmaz */
     "editor-e6.css": "f9",
     /* E10 (UX adım 10): güvenli kayıt — otomatik kayıt, ⌘S, Kaydet ve çık, 409 kopya (yalnız Editör sayfalarında, editor.js öncesi) */

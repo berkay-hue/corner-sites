@@ -1,4 +1,4 @@
-/* editor-ai-panel.js?v=f9 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f10 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
@@ -656,7 +656,12 @@ function kur(kap,o){
     mesgul(kip,false);
     if(r.durum==='tamam'){
       var once=json(),u=A.uygula(once,r.yanit,{kip:kip,ozet:r.ozet.klipler,tur:turHarita(L)});
-      if(u.hata){yaz(hataKutusu,A.hataMetin(u.hata,dil));return}
+      // f10 inceleme: sunucu başarılı döndü (kredi düştü) ama yanıt uygulanamadı: bakiye yenilenir, hata öbür hatalar gibi gösterilir
+      if(u.hata){
+        if(nesne(r.yanit.kredi)&&typeof o.krediYenile==='function')o.krediYenile(r.yanit.kredi);
+        hataGoster(kip,u.hata,hataKutusu);
+        return;
+      }
       adim(once);
       yazProje(u.proje,kip==='kurgu'?'ai_kurgu':'ai_revize');
       // UX adım 4 (E4): editörün yazdığı son hâl (e2 alanları korunmuş) ile AI öncesi karşılaştırılır
@@ -680,11 +685,15 @@ function kur(kap,o){
     var h=r.durum==='hata'?r.hata:{error:r.durum};
     if(nesne(h)&&h._s===402&&typeof h.error!=='string'){var c={error:'kredi'};for(var k in h)if(has.call(h,k)&&k!=='error')c[k]=h[k];h=c}
     if(nesne(h)&&h.error==='kredi'&&typeof o.krediYenile==='function')o.krediYenile(null);
+    hataGoster(kip,h,hataKutusu);
+  }
+  function hataGoster(kip,h,hataKutusu){
     // f9 (25.12): istek sürerken yazılan "AI düzeltmeyi hazırlıyor…" durum satırı hata gelince kalmaz (hata ile çelişiyordu)
     yaz(durumP,'');
-    yaz(hataKutusu,A.hataMetin(h,dil));
+    var m=A.hataMetin(h,dil,kip);
+    yaz(hataKutusu,m);
     // f7 inceleme: pencere kapalıyken gelen kurgu hatası gizli sekmede kalmaz: önce AI bölümü açılır, sonra (görünürken) yazılır
-    if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,A.hataMetin(h,dil))}
+    if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,m)}
   }
 
   /* ---- E3: AI ile kurgula ---- */

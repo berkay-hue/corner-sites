@@ -734,7 +734,7 @@ test("kapsam: bu dal mevcut hiçbir dosyayı değiştirmez (yalnız 3 yeni dosya
   assert.ok(durum.every(s => s.startsWith("A")), durum.join(" | "));
 });
 
-// 25.12 ai_bos düzeltmesi (editor-ai.js f2): sunucu nedeni doğru iletiyi seçer; sunucu başarılıyken yerel uygulama hatası "iade" demez
+// 25.12 ai_bos düzeltmesi (editor-ai.js f2, inceleme f3): sunucu nedeni doğru iletiyi seçer; sunucu başarılıyken yerel uygulama hatası "iade" demez
 test("ai f2: ai_bos { neden: degismedi | suzgec } ayrı TR+EN ileti; bilinmeyen neden genel ai_bos iletisi; uygulanamadi iade demez", () => {
   const genelTr = AI.hataMetin({ error: "ai_bos", _s: 502 }, "tr"), genelEn = AI.hataMetin({ error: "ai_bos", _s: 502 }, "en");
   assert.equal(genelTr, AI.M.tr.ai_bos);
@@ -753,7 +753,17 @@ test("ai f2: ai_bos { neden: degismedi | suzgec } ayrı TR+EN ileti; bilinmeyen 
   assert.equal(ue, AI.M.en.uygulanamadi);
   assert.doesNotMatch(ut, /iade/);
   assert.doesNotMatch(ue, /refund/);
-  for (const k of ["ai_degismedi", "ai_suzgec", "uygulanamadi"]) { assert.ok(AI.M.tr[k] && AI.M.en[k], k); assert.notEqual(AI.M.tr[k], AI.M.en[k], k); }
+  for (const k of ["ai_degismedi", "ai_suzgec", "uygulanamadi", "ai_bos_revize"]) { assert.ok(AI.M.tr[k] && AI.M.en[k], k); assert.notEqual(AI.M.tr[k], AI.M.en[k], k); }
+  // f3 inceleme: düzeltmede (kip revize) genel ai_bos "isteğini" der; nedenli ileti kipten bağımsız; uygulanamadi kredinin düştüğünü söyler
+  assert.equal(AI.hataMetin({ error: "ai_bos" }, "tr", "revize"), AI.M.tr.ai_bos_revize);
+  assert.match(AI.M.tr.ai_bos_revize, /İsteğini değiştir/);
+  assert.match(AI.M.en.ai_bos_revize, /Change your request/);
+  assert.equal(AI.hataMetin({ error: "ai_bos" }, "tr", "kurgu"), genelTr);
+  assert.equal(AI.hataMetin({ error: "ai_bos", neden: "degismedi" }, "en", "revize"), AI.M.en.ai_degismedi);
+  assert.match(AI.M.tr.uygulanamadi, /kredinden düşüldü/);
+  assert.match(AI.M.en.uygulanamadi, /used credits/);
+  assert.match(AI.M.tr.ai_degismedi, /^İsteğine göre AI/);
+  assert.match(AI.M.tr.ai_suzgec, /rakamı ya da ifadeyi/);
   // uygula: kurgu nesnesi yok / klip kalmadı → yerel uygulanamadi
   assert.deepEqual(AI.uygula(C.yeniProje("9:16"), { kurgu: 5 }, { kip: "kurgu", ozet: OZET }).hata, { error: "uygulanamadi", yerel: true });
 });

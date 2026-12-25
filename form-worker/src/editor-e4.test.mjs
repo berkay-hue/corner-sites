@@ -317,11 +317,12 @@ test("boş: klip kalmadı / kilitsiz adayların hiçbiri geçmedi / girdiyle ayn
   const izA = {};
   assert.equal(editorRevizeTemizle({ klipler: [{ id: "k1", kaynak: "varlik:9", araliklar: [] }] }, g, izA), null);
   assert.equal(izA.neden, "adaylar_gecmedi");
-  // 25.12 onarım: id'si tanınan klibin bozuk kaynağı o klibin kaynağına döner (iz.on_id)
+  // 25.12 onarım: id'si tanınan klibin tanınmayan kaynağı o klibin kaynağına döner (ayrı sayılır: iz.on_id_geri)
   const izI = {};
   const onarim = editorRevizeTemizle({ klipler: [{ id: "k1", kaynak: "varlik:9", araliklar: [[0, 3]] }] }, g, izI);
   assert.deepEqual(onarim.kurgu.klipler.find(k => k.id === "k1"), { id: "k1", kaynak: "varlik:2", araliklar: [[0, 3]] });
-  assert.equal(izI.on_id, 1);
+  assert.equal(izI.on_id_geri, 1);
+  assert.equal(izI.on_id, 0);
   // modelin çıktısı girdiyle aynı (metin boşluğu düzleştirilmiş olsa da)
   const ayni = { ...rKurgu([1, 2, 3]), muzik_onerisi: { ruh_hali: "", tempo: "orta" } };
   assert.equal(editorRevizeTemizle(ayni, g), null);

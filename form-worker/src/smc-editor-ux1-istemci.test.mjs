@@ -176,11 +176,11 @@ test('AI paneli: ikinci Geri al (.eap-geri) yok, geriAl() API ve durum().geri du
 test('?v: editor.css f16, editor.js f24, editor-ai-panel.js f7 — başlıklar ve TR/EN sayfalarda tek', () => {
   assert.ok(CSS.startsWith('/* editor.css?v=f27 '));
   assert.ok(ED.startsWith('/* editor.js?v=f44 '));
-  assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f9 '));
+  assert.ok(AIP.startsWith('/* editor-ai-panel.js?v=f10 '));
   for (const [dil, H] of Object.entries(SAYFA)) {
     assert.equal(H.split('/assets/editor.css?v=f27"').length - 1, 1, dil);
     assert.equal(H.split('/assets/editor.js?v=f44" defer').length - 1, 1, dil);
-    assert.equal(H.split('/assets/editor-ai-panel.js?v=f9" defer').length - 1, 1, dil);
+    assert.equal(H.split('/assets/editor-ai-panel.js?v=f10" defer').length - 1, 1, dil);
     assert.ok(!/editor\.css\?v=f1[23]"|editor\.js\?v=f(19|20)"|editor-ai-panel\.js\?v=f[45]"/.test(H), dil + ' eski ?v yok');
   }
 });

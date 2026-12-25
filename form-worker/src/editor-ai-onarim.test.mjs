@@ -96,22 +96,42 @@ test("kurgu onarımı: kaynak yazımı (Varlık: 8, varlik_9, 7) ve sıra adı (
   assert.deepEqual(ayni.klipler, [{ kaynak: "varlik:7", araliklar: [[0, 3]] }]);
 });
 
-test("kurgu onarımı: milisaniye aralık ve metin zamanı saniyeye çevrilir; saniye taşması (≤ 2×süre+1 ya da < 100) kıstırılır", () => {
+test("kurgu onarımı: milisaniye yalnız saniye olarak hiç klip / metin kalmıyorsa saniyeye çevrilir; saniye taşması kıstırılır", () => {
   const g = g3();
   const iz = {};
   const k = editorAiTemizle({
-    ...kurguCikti([{ kaynak: "varlik:7", araliklar: [[1500, 6500]] }, { kaynak: "varlik:9", araliklar: [[0, 4000]] }]),
-    metinler: [{ t_bas: 0, t_bit: 3000, metin: "Yeni ürün" }],
+    ...kurguCikti([{ kaynak: "varlik:7", araliklar: [[1500, 6500]] }, { kaynak: "varlik:8", araliklar: [[8000, 12000]] }]),
+    metinler: [{ t_bas: 500, t_bit: 3000, metin: "Yeni ürün" }, { t_bas: 4000, t_bit: 7000, metin: "Hemen dene" }],
   }, g, iz);
-  assert.deepEqual(k.klipler.map(x => x.araliklar), [[[1.5, 6.5]], [[0, 4]]]);
-  assert.deepEqual(k.metinler, [{ t_bas: 0, t_bit: 3, metin: "Yeni ürün" }]);
+  assert.deepEqual(k.klipler.map(x => x.araliklar), [[[1.5, 6.5]], [[8, 12]]]);
+  assert.deepEqual(k.metinler, [{ t_bas: 0.5, t_bit: 3, metin: "Yeni ürün" }, { t_bas: 4, t_bit: 7, metin: "Hemen dene" }]);
   assert.equal(iz.on_ms, 2);
   assert.equal(iz.on_metin_ms, 1);
+  // başka geçerli klip varken milisaniye görünen klip onarılmaz (atılır; eski davranış)
+  const karma = editorAiTemizle(kurguCikti([{ kaynak: "varlik:7", araliklar: [[1500, 6500]] }, { kaynak: "varlik:9", araliklar: [[0, 4]] }]), g, {});
+  assert.deepEqual(karma.klipler, [{ kaynak: "varlik:9", araliklar: [[0, 4]] }]);
   // 8,5 sn'lik klipte [0, 15] saniye taşmasıdır (ms değil): kıstırılır
   const t = editorAiTemizle(kurguCikti([{ kaynak: "varlik:9", araliklar: [[0, 15]] }]), g, {});
   assert.deepEqual(t.klipler[0].araliklar, [[0, 8.5]]);
   const t2 = editorAiTemizle(kurguCikti([{ kaynak: "varlik:7", araliklar: [[15, 99]] }]), g, {});
   assert.deepEqual(t2.klipler[0].araliklar, [[15, 20]]);
+});
+
+// İnceleme B1: süreyi taşan saniye ya da "sona kadar" 999 milisaniye sayılmaz (eskisi gibi kıstırılır; aralıklar 1000'e bölünmez)
+test("kurgu B1: taşan saniye / 999 kıstırılır — [[30,120]] 45 sn, [[0,5],[10,15],[40,999]] 60 sn, metin t_bit 999", () => {
+  const g = editorAiGirdi({ surum: 1, not: { amac: "Yeni ürün", hedef_sn: 60, ton: "samimi", platform: "instagram" }, klipler: [ozetKlip(7, 45), ozetKlip(8, 60)] });
+  const iz1 = {};
+  assert.deepEqual(editorAiTemizle(kurguCikti([{ kaynak: "varlik:7", araliklar: [[30, 120]] }]), g, iz1).klipler, [{ kaynak: "varlik:7", araliklar: [[30, 45]] }]);
+  assert.equal(iz1.on_ms, 0);
+  const iz2 = {};
+  const k2 = editorAiTemizle({
+    ...kurguCikti([{ kaynak: "varlik:8", araliklar: [[0, 5], [10, 15], [40, 999]] }]),
+    metinler: [{ t_bas: 0, t_bit: 4, metin: "Bir" }, { t_bas: 4, t_bit: 8, metin: "İki" }, { t_bas: 20, t_bit: 999, metin: "Üç" }],
+  }, g, iz2);
+  assert.deepEqual(k2.klipler[0].araliklar, [[0, 5], [10, 15], [40, 60]]);
+  assert.deepEqual(k2.metinler, [{ t_bas: 0, t_bit: 4, metin: "Bir" }, { t_bas: 4, t_bit: 8, metin: "İki" }, { t_bas: 20, t_bit: 30, metin: "Üç" }]);
+  assert.equal(iz2.on_ms, 0);
+  assert.equal(iz2.on_metin_ms, 0);
 });
 
 // ---- E3 kurgu: tahmini onarım yalnız aksi hâlde boşken ----
@@ -194,8 +214,8 @@ test("revize onarımı: id'si tanınan klibin bozuk kaynağı, sıra adı, milis
   assert.deepEqual(r6.kurgu.klipler, [{ id: "ai1", kaynak: "varlik:7", araliklar: [[1, 5]] }]);
   assert.equal(idk.on_id, 1);
   const ms = {};
-  const r3 = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 6000]] }] }, g2(), ms);
-  assert.deepEqual(r3.kurgu.klipler[0].araliklar, [[0, 6]]);
+  const r3 = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", kaynak: "varlik:7", araliklar: [[1000, 6000]] }] }, g2(), ms);
+  assert.deepEqual(r3.kurgu.klipler[0].araliklar, [[1, 6]]);
   assert.equal(ms.on_ms, 1);
   const sira = {};
   const r4 = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "", kaynak: "varlik:999", araliklar: [[0, 4]] }] }, g2(), sira);
@@ -214,10 +234,53 @@ test("revize: kilit kuralı onarımla da delinmez (kilitli klibin kaynağı/aral
   }));
   const r = editorRevizeTemizle({
     ...ayniCikti(),
-    klipler: [{ id: "k1", kaynak: "varlik:8", araliklar: [[0, 1]] }, { id: "", kaynak: "7", araliklar: [[0, 8.5]] }, { id: "k5", kaynak: "k2", araliklar: [[1000, 3000]] }],
+    klipler: [{ id: "k1", kaynak: "varlik:8", araliklar: [[0, 1]] }, { id: "", kaynak: "7", araliklar: [[0, 8.5]] }, { id: "k5", kaynak: "k2", araliklar: [[1, 3]] }],
   }, g, {});
   assert.deepEqual(r.kurgu.klipler, [
     { id: "k1", kaynak: "varlik:7", araliklar: [[0, 8.5]], kilit: true },
     { id: "k5", kaynak: "varlik:8", araliklar: [[1, 3]] },
   ]);
+});
+
+// İnceleme B1 (revize): 20 sn'lik klipte k2 [[6,150]] eskisi gibi [6,20] (sessizce silinmez)
+test("revize B1: taşan saniye kıstırılır, milisaniye sayılmaz", () => {
+  const g = editorRevizeGirdi(rgovde({
+    klipler: [ozetKlip(7, 8.53), ozetKlip(8, 20)],
+    kurgu: { ...rgovde().kurgu, klipler: [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 8.5]] }, { id: "k5", kaynak: "varlik:8", araliklar: [[0, 10]] }] },
+  }));
+  const iz = {};
+  const r = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 8.5]] }, { id: "k5", kaynak: "varlik:8", araliklar: [[6, 150]] }] }, g, iz);
+  assert.deepEqual(r.kurgu.klipler[1], { id: "k5", kaynak: "varlik:8", araliklar: [[6, 20]] });
+  assert.equal(iz.on_ms, 0);
+});
+
+// İnceleme B4: id'si tanınan klipte modelin yazdığı varlık adı eski kaynaktan önce; tanınmayan kaynak "kaynak_geri" (degismedi değil)
+test("revize B4: {id:k1, kaynak:'Varlık: 8'} klibi 8'e geçirir; uydurma kaynak eski kaynağa döner ve neden kaynak_geri", () => {
+  const g = editorRevizeGirdi(rgovde({ klipler: [ozetKlip(7, 8.53), ozetKlip(8, 10)] }));
+  const iz = {};
+  const r = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", kaynak: "Varlık: 8", araliklar: [[0, 4]] }] }, g, iz);
+  assert.deepEqual(r.kurgu.klipler, [{ id: "k1", kaynak: "varlik:8", araliklar: [[0, 4]] }]);
+  assert.equal(iz.on_ad, 1);
+  assert.equal(iz.on_id_geri, 0);
+  const iz2 = {};
+  assert.equal(editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", kaynak: "varlik:99", araliklar: [[0, 8.5]] }] }, g, iz2), null);
+  assert.equal(iz2.neden, "kaynak_geri");
+  assert.equal(iz2.on_id_geri, 1);
+  // kaynak boşsa id'nin kaynağı sessizce kullanılır (on_id), aralık değişikliği uygulanır
+  const iz3 = {};
+  const r3 = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", araliklar: [[0, 5]] }] }, g, iz3);
+  assert.deepEqual(r3.kurgu.klipler, [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 5]] }]);
+  assert.equal(iz3.on_id, 1);
+});
+
+// İnceleme B5: kilitli klip varken tahmini onarım açılmaz ("kilitsizleri sil" + bozuk klip silinmesi istenen klibi geri getirmez)
+test("revize B5: kilitli klip varken bozuk kaynaklı aday tahminle eşlenmez", () => {
+  const g = editorRevizeGirdi(rgovde({
+    klipler: [ozetKlip(7, 8.53), ozetKlip(8, 10)],
+    kurgu: { ...rgovde().kurgu, klipler: [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 8.5]], kilit: true }, { id: "k5", kaynak: "varlik:8", araliklar: [[0, 4]] }] },
+  }));
+  const iz = {};
+  const r = editorRevizeTemizle({ ...ayniCikti(), klipler: [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 8.5]] }, { id: "", kaynak: "varlik:1001", araliklar: [[0, 3]] }] }, g, iz);
+  assert.deepEqual(r.kurgu.klipler, [{ id: "k1", kaynak: "varlik:7", araliklar: [[0, 8.5]], kilit: true }]);
+  assert.equal(iz.on_sira, 0);
 });

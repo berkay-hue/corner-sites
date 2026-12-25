@@ -1,4 +1,4 @@
-/* editor-ai.js?v=f2 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
+/* editor-ai.js?v=f3 — SMC Editör E3 (AI kurgu) + E4 (elle düzeltme, AI ile düzelt, geri al) istemci çekirdeği (window.smcEditorAI).
    Bu fazda DOM'a dokunmaz ve kendiliğinden ağ isteği atmaz: istek kurucular gövde döndürür; ağ çağrısı yapan yardımcılar E1a'nın API
    sarmalayıcısını parametre olarak alır: istek(yol, yontem, govde, secenek{signal}) → Promise<JSON + _s (HTTP durum)> (smc-hesap.js
    istek kalıbı; ağ hatasında {error:"network", _s:0}). Kullanıcı ve AI metni yalnız veridir.
@@ -42,9 +42,10 @@ var M={
     geri_siniri:'Bu proje için bugün yeterince geri bildirim gönderdin. Teşekkürler!',
     cok_istek:'Çok fazla deneme. Biraz bekleyip yeniden dene.',
     ai_bos:'AI kullanılabilir bir kurgu çıkaramadı; kredin iade edildi. Notunu değiştirip yeniden dene.',
-    ai_degismedi:'AI isteğine göre kurguda değiştirecek bir şey bulamadı; kredin iade edildi. Kesim, sıra, metin, geçiş ya da başlıkla ilgili bir değişiklik isteyip yeniden dene.',
-    ai_suzgec:'AI’nın önerisi senin yazmadığın bir rakam ya da iddia içerdiği için uygulanmadı; kredin iade edildi. Kullanmak istediğin rakamı isteğine yazıp yeniden dene.',
-    uygulanamadi:'AI önerisi projene uygulanamadı; kurgun değişmedi. Yeniden dene.',
+    ai_bos_revize:'AI kullanılabilir bir düzeltme çıkaramadı; kredin iade edildi. İsteğini değiştirip yeniden dene.',
+    ai_degismedi:'İsteğine göre AI kurguda değiştirecek bir şey bulamadı; kredin iade edildi. Kesim, sıra, metin, geçiş, başlık ya da müzikle ilgili bir değişiklik isteyip yeniden dene.',
+    ai_suzgec:'AI’nın önerisi senin yazmadığın bir rakam ya da iddia içerdiği için uygulanmadı; kredin iade edildi. Kullanmak istediğin rakamı ya da ifadeyi isteğine yazıp yeniden dene.',
+    uygulanamadi:'AI önerisi projene uygulanamadı; kurgun değişmedi. Bu deneme kredinden düşüldü; yeniden denemek yine kredi harcar.',
     llm_hata:'AI yanıtı tamamlanamadı; kredin iade edildi. Yeniden dene.',
     llm_yogun:'AI şu an yoğun; kredin iade edildi. Biraz sonra yeniden dene.',
     llm_gecikti:'AI yanıtı gecikti; kredin iade edildi. Yeniden dene.',
@@ -101,9 +102,10 @@ var M={
     geri_siniri:'You’ve sent enough feedback for this project today. Thank you!',
     cok_istek:'Too many attempts. Wait a moment and try again.',
     ai_bos:'AI couldn’t produce a usable edit; your credits were refunded. Change your note and try again.',
-    ai_degismedi:'AI found nothing to change in your edit for this request; your credits were refunded. Ask for a change to cuts, order, text, transitions or the title and try again.',
-    ai_suzgec:'AI’s suggestion included a number or claim you didn’t write, so it wasn’t applied; your credits were refunded. Add the figure you want to use to your request and try again.',
-    uygulanamadi:'The AI suggestion couldn’t be applied to your project; your edit is unchanged. Try again.',
+    ai_bos_revize:'AI couldn’t produce a usable revision; your credits were refunded. Change your request and try again.',
+    ai_degismedi:'For your request, AI found nothing to change in your edit; your credits were refunded. Ask for a change to cuts, order, text, transitions, the title or music and try again.',
+    ai_suzgec:'AI’s suggestion included a number or claim you didn’t write, so it wasn’t applied; your credits were refunded. Add the figure or wording you want to use to your request and try again.',
+    uygulanamadi:'The AI suggestion couldn’t be applied to your project; your edit is unchanged. This attempt used credits, and trying again will use credits again.',
     llm_hata:'The AI response didn’t complete; your credits were refunded. Try again.',
     llm_yogun:'AI is busy right now; your credits were refunded. Try again shortly.',
     llm_gecikti:'The AI response took too long; your credits were refunded. Try again.',
@@ -840,13 +842,15 @@ function krediMetin(j,dil){
   if(sayi(j.bakiye))s+=metin(dil,'kredi_bakiye',{bakiye:j.bakiye});
   return s+'.';
 }
-/* j: sunucu yanıtı (error, _s, alanlar) ya da yerel hata nesnesi → kullanıcıya gösterilecek TR/EN metin (textContent ile yazılır) */
-function hataMetin(j,dil){
+/* j: sunucu yanıtı (error, _s, alanlar) ya da yerel hata nesnesi → kullanıcıya gösterilecek TR/EN metin (textContent ile yazılır).
+   kip (isteğe bağlı, f3): "revize" ise genel ai_bos iletisi "isteğini" der ("notunu" E3 kurgu alanıdır). */
+function hataMetin(j,dil,kip){
   if(!nesne(j))return metin(dil,'genel');
   var kod=typeof j.error==='string'?j.error:'';
   if(!kod&&j._s===0)return metin(dil,'ag');
   if(kod==='kredi')return krediMetin(j,dil);
   if(kod==='ai_bos'&&typeof j.neden==='string'&&has.call(AI_BOS_NEDEN,j.neden))return metin(dil,AI_BOS_NEDEN[j.neden]);
+  if(kod==='ai_bos'&&kip==='revize')return metin(dil,'ai_bos_revize');
   if(kod==='daily_limit')return metin(dil,'gun_siniri',{max:sayi(j.max)?j.max:S.GUN});
   if(kod==='bad_input'){
     var f=typeof j.field==='string'?j.field:'';

@@ -241,10 +241,13 @@ const topla = kl => r2(kl.reduce((t, k) => t + k.araliklar.reduce((u, x) => u + 
 // ---- deterministik onarım (25.12 ai_bos düzeltmesi; ek LLM çağrısı YOK) ----
 // Model çıktısının onarılabilir sapmaları ai_bos'a düşmeden düzeltilir; gerçekten boşsa ai_bos kalır. İki tür:
 // - Kesin onarım (her yanıtta): kaynak yazım farkı ("Varlık: 7", "varlik_7", "7" → girdide "varlik:7" varsa), sıra adı ("k1", "klip 2"
-//   → girdideki 1./2. klip; modelde "k0" geçiyorsa sıfırdan sayılır), revize'de id'si tanınan klibin bozuk kaynağı (→ o klibin kaynağı),
-//   milisaniye ("[[0, 4500]]" 8,5 sn'lik klipte → [[0, 4.5]]; metin zamanlarında da).
-// - Tahmini onarım (yalnız kesin onarımdan sonra hiç klip kalmıyorsa): kaynağı hiç eşlenmeyen klip sıradaki girdi klibine (revize'de
-//   aynı konumdaki kurgu klibinin kaynağına) atanır; tamamen süre dışındaki aralık uzunluğu korunarak klibin içine (sona) kaydırılır.
+//   → girdideki 1./2. klip; modelde "k0" geçiyorsa sıfırdan sayılır), revize'de kaynak yerine yazılmış kurgu klibi id'si ve id'si tanınan
+//   klibin tanınmayan kaynağı (→ o klibin kaynağı; ayrı sayılır: on_id_geri).
+// - Tahmini onarım (yalnız kesin onarımdan sonra hiç klip kalmıyorsa; revize'de ayrıca kilitli klip yoksa): kaynağı hiç eşlenmeyen klip
+//   sıradaki girdi klibine (revize'de aynı konumdaki kurgu klibinin kaynağına) atanır; saniye olarak hiç geçerli aralığı kalmayan klipte
+//   milisaniye ("[[1500, 6500]]" 20 sn'lik klipte → [[1.5, 6.5]]), o da olmazsa tamamen süre dışındaki aralık uzunluğu korunarak klibin
+//   içine (sona) kaydırılır. Süreyi taşan saniye ya da "sona kadar" 999 milisaniye sayılmaz: eskisi gibi süreye kıstırılır.
+// - Metin zamanları: milisaniye yalnız saniye olarak hiçbir metin geçerli kalmıyorsa ve /1000 ile en az biri geçerliyse.
 // Kilit kuralları ve kredi/iade/sayaç akışı değişmez. Onarım sayıları ve ai_bos nedeni iz nesnesine yazılır (aiKurgu olayLog).
 const SIRA_RE = /^(?:k|klip|clip|c|kaynak|source)\s*[-_#:]?\s*(\d{1,3})$/;
 const VARLIK_RE = /^(?:varlik|varlık|asset|id)?\s*[-_#:]?\s*0*(\d{1,16})$/;
@@ -254,24 +257,26 @@ function siraTaban(kaynaklar) {
   for (const v of kaynaklar) { const m = kaynakNorm(v).match(SIRA_RE); if (m && Number(m[1]) === 0) return 0; }
   return 1;
 }
-// → { kaynak, yol: "tam" | "ad" } | null (girdi: kaynak → klip, liste: girdi klipleri sırasıyla)
-function kaynakBul(v, girdi, liste, taban) {
+// → { kaynak, yol: "tam" | "ad" } | null (girdi: kaynak → klip, liste: girdi klipleri sırasıyla; yalnizVarlik: sıra adına bakılmaz)
+function kaynakBul(v, girdi, liste, taban, yalnizVarlik = false) {
   if (typeof v === "string" && girdi.has(v)) return { kaynak: v, yol: "tam" };
   const s = kaynakNorm(v);
   if (!s) return null;
   const m = s.match(VARLIK_RE);
   if (m && girdi.has(`varlik:${m[1]}`)) return { kaynak: `varlik:${m[1]}`, yol: "ad" };
+  if (yalnizVarlik) return null;
   const n = s.match(SIRA_RE);
   if (n) { const i = Number(n[1]) - taban; if (i >= 0 && i < liste.length) return { kaynak: liste[i].kaynak, yol: "ad" }; }
   return null;
 }
-// Milisaniye: en büyük değer ≥ 100, sürenin 2 katı + 1 sn'yi aşıyor ve /1000'i süreye sığıyorsa tüm aralıklar /1000
+// Milisaniye (yalnız tahmini kipte, saniye olarak geçerli aralık kalmamışken): en büyük değer ≥ 100, uç noktaların en az yarısı süreyi
+// aşıyor ve en büyük /1000 süreye sığıyorsa tüm aralıklar /1000; değilse null
 function birimOnar(v, sure) {
-  if (!Array.isArray(v)) return { v, ms: false };
-  let max = -Infinity;
-  for (const x of v.slice(0, 200)) if (Array.isArray(x)) for (const y of x.slice(0, 2)) if (sayi(y) && y > max) max = y;
-  if (!(max >= 100 && max > sure * 2 + 1 && max / 1000 <= sure + 0.05)) return { v, ms: false };
-  return { v: v.map(x => (Array.isArray(x) ? x.map(y => (sayi(y) ? y / 1000 : y)) : x)), ms: true };
+  if (!Array.isArray(v)) return null;
+  let max = -Infinity, n = 0, dis = 0;
+  for (const x of v.slice(0, 200)) if (Array.isArray(x)) for (const y of x.slice(0, 2)) if (sayi(y)) { n++; if (y > sure) dis++; if (y > max) max = y; }
+  if (!(n > 0 && max >= 100 && dis * 2 >= n && max / 1000 <= sure + 0.05)) return null;
+  return v.map(x => (Array.isArray(x) ? x.map(y => (sayi(y) ? y / 1000 : y)) : x));
 }
 // Tamamen süre dışındaki ilk geçerli aralık, uzunluğu korunarak klibin sonuna (başlangıcı < 0 olan sonu ≤ 0 aralık başına) kaydırılır
 function disariKaydir(v, sure) {
@@ -283,20 +288,25 @@ function disariKaydir(v, sure) {
   }
   return [];
 }
-// Metin zamanları milisaniye görünüyorsa (en büyük t_bit ≥ 100, toplamın 2 katı + 1 sn'yi aşıyor, /1000'i toplama sığıyor) çarpan 0.001
+// Metin zamanları: saniye olarak (kıstırmadan sonra ≥ 0.3 sn) hiçbir metin geçerli değilse, en büyük t_bit ≥ 100 ve /1000 ile en az biri
+// geçerliyse çarpan 0.001; aksi hâlde 1 (tek "sona kadar" 999 ya da taşan saniye eskisi gibi kıstırılır)
 function metinCarpan(liste, toplam) {
-  let max = -Infinity;
-  for (const m of liste) if (nesne(m) && sayi(m.t_bit) && m.t_bit > max) max = m.t_bit;
-  return max >= 100 && max > toplam * 2 + 1 && max / 1000 <= toplam + 0.05 ? 0.001 : 1;
+  const zaman = liste.filter(m => nesne(m) && sayi(m.t_bas) && sayi(m.t_bit));
+  const gecer = c => zaman.some(m => r2(Math.min(toplam, m.t_bit * c)) - r2(Math.max(0, m.t_bas * c)) >= EDITOR_AI_SINIR.aralik_min - 1e-9);
+  if (!zaman.length || gecer(1)) return 1;
+  return Math.max(...zaman.map(m => m.t_bit)) >= 100 && gecer(0.001) ? 0.001 : 1;
 }
-// Klip aralıkları: ms onarımı + temizlik; tahmini kipte boş kalırsa süre dışı kaydırma. → { araliklar, ms, kaydir }
+// Klip aralıkları: temizlik; tahmini kipte boş kalırsa önce milisaniye, o da olmazsa süre dışı kaydırma. → { araliklar, ms, kaydir }
 function klipAraliklari(v, sure, gevsek) {
-  const bo = birimOnar(v, sure);
-  let araliklar = araliklarTemizle(bo.v, sure), kaydir = false;
-  if (!araliklar.length && gevsek) { araliklar = araliklarTemizle(disariKaydir(bo.v, sure), sure); kaydir = araliklar.length > 0; }
-  return { araliklar, ms: bo.ms, kaydir };
+  let araliklar = araliklarTemizle(v, sure), ms = false, kaydir = false;
+  if (!araliklar.length && gevsek) {
+    const bv = birimOnar(v, sure);
+    if (bv) { araliklar = araliklarTemizle(bv, sure); ms = araliklar.length > 0; }
+    if (!araliklar.length) { araliklar = araliklarTemizle(disariKaydir(v, sure), sure); kaydir = araliklar.length > 0; }
+  }
+  return { araliklar, ms, kaydir };
 }
-const onarimSifir = () => ({ on_ad: 0, on_id: 0, on_sira: 0, on_ms: 0, on_kaydir: 0, on_metin_ms: 0, on_metin_geri: 0 });
+const onarimSifir = () => ({ on_ad: 0, on_id: 0, on_id_geri: 0, on_sira: 0, on_ms: 0, on_kaydir: 0, on_metin_ms: 0, on_metin_geri: 0 });
 const onarimVar = iz => Object.keys(onarimSifir()).some(k => iz[k] > 0);
 
 // obj: model çıktısı; g: editorAiGirdi sonucu; iz (isteğe bağlı): onarım sayıları ve null'da neden buraya yazılır. → { klipler, metinler,
@@ -575,11 +585,13 @@ function yerlestir(girdi, serbest) {
 //   sonrası, eşlenmeyen ve dolu nokta atılır. Kilitli geçiş girdideki sonra_i ile aynen kalır; son klip sırasının dışına düştüyse uyari
 //   "kilit_gecis_disi". Dizi sonra_i'ye göre sıralıdır (E3 gibi).
 // - baslik: model başlığı uygunsa o, değilse girdideki; muzik_onerisi: modelinki geçerliyse o, değilse girdideki.
-// 25.12 onarım (yukarıdaki "deterministik onarım"): kaynak yazım/sıra adı ve id'si tanınan klibin bozuk kaynağı onarılır, milisaniye
-// saniyeye çevrilir; hiç kilitsiz klip kalmazsa tahmini onarım (aynı konumdaki kurgu klibinin kaynağı, süre dışı kaydırma). Kilitsiz bir
-// metnin modeldeki yeni hâli uydurma süzgecine takılırsa metin silinmez, girdideki hâli kalır (başlık kuralı gibi).
+// 25.12 onarım (yukarıdaki "deterministik onarım"): kaynak yazım/sıra adı, kaynak yerine yazılmış kurgu klibi id'si ve id'si tanınan
+// klibin tanınmayan kaynağı onarılır; hiç klip kalmayacaksa (kilitli klip yok, kilitsiz aday geçmedi) tahmini onarım (aynı konumdaki
+// kurgu klibinin kaynağı, milisaniye, süre dışı kaydırma). Kilitsiz bir metnin modeldeki yeni hâli uydurma süzgecine takılırsa metin
+// silinmez, girdideki hâli kalır (başlık kuralı gibi; eskiden silinirdi: yalnız süzgece takılan metin değişiklikleri artık "suzgec").
 // iz (isteğe bağlı): onarım sayıları; null'da iz.neden: "nesne_degil", "klip_kalmadi", "adaylar_gecmedi", "suzgec" (modelin
-// değişiklikleri uydurma sayı/iddia süzgecine takıldığı için sonuç girdiyle aynı kaldı), "degismedi" (model kurguyu aynen döndürdü).
+// değişiklikleri uydurma sayı/iddia süzgecine takıldığı için sonuç girdiyle aynı kaldı), "kaynak_geri" (modelin yazdığı kaynak
+// tanınmadı, klibin eski kaynağı kaldı ve sonuç girdiyle aynı), "degismedi" (model kurguyu aynen döndürdü).
 export function editorRevizeTemizle(obj, g, iz = {}) {
   Object.assign(iz, onarimSifir());
   if (!nesne(obj)) { iz.neden = "nesne_degil"; return null; } // boş dizi ise "kilitsizleri sil" geçerli bir düzeltmedir
@@ -615,12 +627,15 @@ export function editorRevizeTemizle(obj, g, iz = {}) {
       const es = esle(ku.klipler, k.id, alinan);
       if (es?.kilit) { sira.set(i, { kilitli: es }); return; }
       ad++;
-      // kaynak: aynen → id'si tanınan klibin kaynağı → kaynak yerine bir kurgu klibinin id'si yazılmışsa o klibin kaynağı → yazım / sıra
-      // adı → (tahmini) aynı konumdaki kilitsiz kurgu klibi ya da ham klip
-      const idKaynak = typeof k.kaynak === "string" ? ku.klipler.find(x => x.id === k.kaynak) : null;
-      let b = typeof k.kaynak === "string" && girdi.has(k.kaynak) ? { kaynak: k.kaynak, yol: "tam" }
-        : es && girdi.has(es.kaynak) ? { kaynak: es.kaynak, yol: "id" }
-          : idKaynak && girdi.has(idKaynak.kaynak) ? { kaynak: idKaynak.kaynak, yol: "id" } : kaynakBul(k.kaynak, girdi, g.klipler, taban);
+      // kaynak: aynen → kaynak yerine bir kurgu klibinin id'si yazılmışsa o klibin kaynağı → varlık adı yazımı ("Varlık: 8") → id'si
+      // tanınan klibin kaynağı (model başka bir kaynak yazdıysa on_id_geri) → sıra adı → (tahmini) aynı konumdaki kurgu klibi ya da ham klip
+      const ks = typeof k.kaynak === "string" ? k.kaynak : "";
+      const idKaynak = ks ? ku.klipler.find(x => x.id === ks) : null;
+      let b = ks && girdi.has(ks) ? { kaynak: ks, yol: "tam" }
+        : idKaynak && girdi.has(idKaynak.kaynak) ? { kaynak: idKaynak.kaynak, yol: "id" }
+          : kaynakBul(ks, girdi, g.klipler, taban, true)
+            || (es && girdi.has(es.kaynak) ? { kaynak: es.kaynak, yol: kaynakNorm(ks) ? "id_geri" : "id" } : null)
+            || kaynakBul(ks, girdi, g.klipler, taban);
       if (!b && gevsek) {
         const x = ku.klipler[i] && !ku.klipler[i].kilit ? ku.klipler[i] : g.klipler[i];
         if (x && girdi.has(x.kaynak)) b = { kaynak: x.kaynak, yol: "sira" };
@@ -641,7 +656,7 @@ export function editorRevizeTemizle(obj, g, iz = {}) {
     return { sira, serbest, on, ad, kr, ar };
   };
   let kd = klipDene(false);
-  if (!kd.serbest.length && kd.kr + kd.ar > 0) kd = klipDene(true);
+  if (!kd.serbest.length && !kilitKlip.length && kd.kr + kd.ar > 0) kd = klipDene(true); // tahmini yalnız hiç klip kalmayacaksa
   Object.assign(iz, kd.on, { mk: hamK.length, ek: kd.serbest.length, kr: kd.kr, ar: kd.ar });
   aday += kd.ad; kalan += kd.serbest.length;
   const serbestKlip = [], modelSira = new Map(); // model dizin → serbest öğe ya da kilitli girdi öğesi
@@ -719,7 +734,7 @@ export function editorRevizeTemizle(obj, g, iz = {}) {
     k.baslik,
     k.muzik_onerisi ?? { ruh_hali: "", tempo: "orta" },
   ]);
-  if (ozet(kurgu) === ozet(ku)) { iz.neden = suzulen > 0 ? "suzgec" : "degismedi"; return null; }
+  if (ozet(kurgu) === ozet(ku)) { iz.neden = suzulen > 0 ? "suzgec" : iz.on_id_geri > 0 ? "kaynak_geri" : "degismedi"; return null; }
   return { kurgu, uyari };
 }
 
