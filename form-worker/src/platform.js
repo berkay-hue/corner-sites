@@ -1249,7 +1249,7 @@ async function purgeUser(env, site, user) {
   // Başka hesabın herkese açık adresini kendi işine koymuş olabilir: yalnız meta.user bu hesap olan nesne silinir. En iyi çaba,
   // son 8 günde güncellenen işlerden en çok PURGE_MEDYA_MAX anahtar (süresi dolmuş anahtar boş döner).
   const medya = have.has("publish_jobs") && env.MEDYA ? await purgeMedyaKeys(env, id) : [];
-  // vpux36 (D4): Viral Pro eleştiri kuyruğunun geçici temas sayfaları (R2 gecici/avpro/<is>/<tur>.png, ≤ 1 sa; saatlik temizlik siler).
+  // vpux36 (D4): Viral Pro eleştiri kuyruğunun geçici temas sayfaları (R2 gecici/avpro/<is>/<tur>.png, ≤ 1 sa; cron temizliği siler).
   // Nesne yalnız /pro/sayfa'nın yazdığı işte olur ve o uç temas'ı da yazar (en sık 30 sn'de bir): son 3 saatte teması olan işlerin
   // anahtarları (iş başı PRO_TUR_UST) işler silinmeden önce toplanır, R2 silme en iyi çaba (düşerse cron ≤ 1 sa'te siler). 0059 öncesi sessiz.
   if (have.has("aivideo_pro_is") && env.VARLIK) {

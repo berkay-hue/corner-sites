@@ -343,7 +343,7 @@ export async function proSilRoute(c) {
     const acik = await c.db.prepare("SELECT 1 AS x FROM aivideo_pro_adim WHERE is_id = ? AND sonuc IS NULL AND zaman > ? LIMIT 1").bind(isId, kilitSinir).first();
     return acik ? fail("suruyor", 409, origin) : fail("durum", 409, origin);
   }
-  // vpux36 (D4): eleştiri kuyruğunun geçici temas sayfaları (R2 gecici/avpro/<is>/<tur>.png) da gider; düşerse saatlik temizlik ≤ 1 sa'te siler
+  // vpux36 (D4): eleştiri kuyruğunun geçici temas sayfaları (R2 gecici/avpro/<is>/<tur>.png) da gider; düşerse cron temizliği (45 dk eşik, 5 dk'da bir) ≤ 1 sa'te siler
   await geciciSil(c.env, geciciAnahtarlar(isId)).catch(e => console.log("avpro sil gecici", String(e?.message || e).slice(0, 80)));
   return json({ ok: true, is_id: isId, silindi: true }, 200, origin);
 }

@@ -417,3 +417,49 @@ test("vpux36 HTTP: LLM gerektirmeyen durumlar bugünkü yoldan (kayıtlı tekrar
   assert.deepEqual(R2.ops.map(x => x[0]), ["put"]);
   assert.equal(Q.mesajlar.length, 1);
 });
+
+test("vpux36 inceleme 1: günlük Pro havuzu bu eleştiriye yetmiyorsa kuyruk yok — dolu havuzda 'tavan' anında (bugünkü yol, LLM yok), payın altında kalan havuzda bugünkü yol; yeterli havuzda 202", async () => {
+  const { gun } = await import("./aivideo-pro.js");
+  const { ELESTIRI_ON_PAY } = await import("./aivideo-pro-sayfa.js");
+  assert.ok(ELESTIRI_ON_PAY > 500000 && ELESTIRI_ON_PAY < 700000, "temkinli pay ≈ 0,57 $");
+  const rezerv = (db, musd) => db.prepare("INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti, adim) VALUES (9, ?, ?, ?, 1, 1)").run(gun(), Date.now(), musd);
+  const havuz = 20 * 1e6;   // PRO_VARSAYILAN havuz (tavan_usd 20)
+  // dolu havuz: 'tavan' 503 anında, R2/kuyruk/LLM yok
+  {
+    const db = freshDb();
+    const isId = turIs(db), p = png(5000, 31);
+    const { R2, Q, env } = arkaEnv();
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+    rezerv(db, havuz);
+    const s = sahteFetch(elestiri());
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: s.f });
+    assert.equal(r.status, 503);
+    assert.equal(r.body.error, "tavan");
+    assert.equal(s.istekler.length, 0);
+    assert.equal(R2.ops.length + Q.mesajlar.length, 0);
+  }
+  // kalan havuz payın altında ama bu çağrıya yetiyor: bugünkü yol (LLM 1, 200), kuyruk yok
+  {
+    const db = freshDb();
+    const isId = turIs(db), p = png(5000, 32);
+    const { R2, Q, env } = arkaEnv();
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+    rezerv(db, havuz - ELESTIRI_ON_PAY + 1);
+    const s = sahteFetch(elestiri());
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: s.f });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(s.istekler.length, 1);
+    assert.equal(R2.ops.length + Q.mesajlar.length, 0);
+  }
+  // tam pay kadar yer: kuyruk (sınır dahil)
+  {
+    const db = freshDb();
+    const isId = turIs(db), p = png(5000, 33);
+    const { Q, env } = arkaEnv();
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+    rezerv(db, havuz - ELESTIRI_ON_PAY);
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: HATA_YOK });
+    assert.equal(r.status, 202);
+    assert.equal(Q.mesajlar.length, 1);
+  }
+});

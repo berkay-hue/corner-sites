@@ -1019,7 +1019,7 @@ test("vpux36 tüketici: iş artık beklemiyor (silindi / taslak / arıza) ya da 
   assert.equal(kb.R2.m.size, 1);
 });
 
-test("vpux36 tüketici: geçici LLM hatası → 30 sn sonra yeniden (nesne kalır, kilit bırakılır); 3. hatada iş arıza + iade → atla, nesne silinir; model reddi → arıza (bugünkü gibi); havuz dolu → atla", async () => {
+test("vpux36 tüketici: geçici LLM hatası → 30 sn sonra yeniden (nesne kalır, kilit bırakılır); 3. hatada iş arıza + iade → atla, nesne silinir; model reddi → arıza (bugünkü gibi); havuz kuyruktayken dolarsa → atla", async () => {
   const db = freshDb();
   const isId = turIs36(db), p = png(5000, 43);
   const { R2, mesaj, env } = await kuyrukla(db, isId, p);
@@ -1040,10 +1040,11 @@ test("vpux36 tüketici: geçici LLM hatası → 30 sn sonra yeniden (nesne kalı
   assert.deepEqual(await ARKA.proArkaAdim(kb.env, kb.mesaj, { fetch: sahteFetch(RED()).f }), { sonuc: "atla", neden: "refused" });
   assert.equal(isOku(db, b).durum, "ariza");
   assert.equal(kb.R2.m.size, 0);
-  // günlük havuz dolu → atla (istemci durgunlukta bugünkü yoldan aynı hatayı görür)
+  // günlük havuz kuyruğa girdikten sonra doldu (inceleme 1: dolu havuzda HTTP kuyruğa hiç almaz, aivideo-pro-sayfa.test) → atla
+  // (istemci durgunlukta bugünkü yoldan aynı hatayı görür)
   const c = turIs36(db), pc = png(5000, 45);
-  const kc = await kuyrukla(db, c, pc, { env: { AIVIDEO_F18: F18({ acik: "", arka: "", havuz: 0 }) } });
-  const rc = await ARKA.proArkaAdim(kc.env, kc.mesaj, { fetch: HATA_YOK });
+  const kc = await kuyrukla(db, c, pc);
+  const rc = await ARKA.proArkaAdim({ ...kc.env, AIVIDEO_F18: F18({ acik: "", arka: "", havuz: 0 }) }, kc.mesaj, { fetch: HATA_YOK });
   assert.equal(rc.sonuc, "atla");
   assert.equal(isOku(db, c).durum, "tur");
   assert.equal(kc.R2.m.size, 0);

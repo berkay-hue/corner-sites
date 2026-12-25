@@ -2098,7 +2098,7 @@ test("vpux36 sözleşme: gerçek worker + kuyruk + şifreli R2 — tur sayfalar�
   assert.deepEqual(k.tip("tur").map(t => t.puan), [6, 9]);
 });
 
-test("vpux36 sözleşme: eleştiri mesajı kaybolursa (tüketici hiç çalışmaz) sürücü 90 sn sonra aynı sayfayı bugünkü yoldan gönderir → bitti; LLM sayısı aynı (çift eleştiri yok); kalan geçici nesneyi saatlik temizlik siler", async () => {
+test("vpux36 sözleşme: eleştiri mesajı kaybolursa (tüketici hiç çalışmaz) sürücü 90 sn sonra aynı sayfayı bugünkü yoldan gönderir → bitti; LLM sayısı aynı (çift eleştiri yok); kalan geçici nesneyi cron temizliği siler", async () => {
   const ARKA = await import("./aivideo-pro-arka.js");
   const { geciciTemizle } = await import("./aivideo-pro-gecici.js");
   const db = freshDb();
@@ -2122,6 +2122,37 @@ test("vpux36 sözleşme: eleştiri mesajı kaybolursa (tüketici hiç çalışma
   assert.deepEqual(await ARKA.proArkaAdim(ENVK, kayip[0], { fetch: async () => { throw new Error("LLM yok"); } }), { sonuc: "atla", neden: "durum" });
   assert.equal(R2.m.size, 1);
   const sonra = Date.now() + 2 * 3600 * 1000;
-  assert.deepEqual(await geciciTemizle({ VARLIK: R2 }, sonra), { liste: 1, silinen: 1 });
+  assert.deepEqual(await geciciTemizle({ VARLIK: R2 }, sonra), { liste: 1, silinen: 1, sil: 1 });
   assert.equal(R2.m.size, 0);
+});
+
+test("vpux36 inceleme 3: kuyruktaki eleştiri yoklamasında art arda en çok 2 geçici /pro/is hatası (5xx, ağ) yutulur, 3.'sü kullanıcıya gider; geçici olmayan hata (401) hemen; başarılı okuma sayacı sıfırlar", async () => {
+  const hatali = (sira, yanit) => {
+    let n = 0;
+    return (yol, g) => {
+      if (yol !== S.YOL.is || !Number.isInteger(g.tur)) return null;
+      n++;
+      if (!sira.has(n)) return null;
+      if (yanit === "ag") throw new TypeError("Failed to fetch");
+      return js({ ok: false, error: yanit === 401 ? "auth" : "server" }, yanit === 401 ? 401 : 500);
+    };
+  };
+  // 2 ardışık 500 + aradaki başarılı okumadan sonra 2 ardışık ağ hatası: koşu biter
+  const a = elestiriSunucu({ ozel2: hatali(new Set([2, 3])) });
+  const ka = kur({ f: a.f, simdi: () => 1 });
+  const ra = await ka.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(ka.tip("hata").length, 0, JSON.stringify(ka.tip("hata")[0]));
+  assert.equal(ra.durum, "bitti");
+  assert.equal(sayfaIst(a.st).length, 2, "yutulan hata yeniden yükleme yapmaz");
+  const b = elestiriSunucu({ ozel2: hatali(new Set([1, 2, 4, 5]), "ag") });
+  assert.equal((await kur({ f: b.f, simdi: () => 1 }).s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
+  // 3 ardışık 500 → 'server' hatası (iş kimliğiyle sürdürülebilir)
+  const c = elestiriSunucu({ ozel2: hatali(new Set([2, 3, 4])) });
+  const kc = kur({ f: c.f, simdi: () => 1 });
+  await assert.rejects(kc.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.kod === "server" && e.http === 500);
+  assert.equal(turIs(c.st).length, 4);
+  // 401 geçici değil: ilk hatada
+  const d = elestiriSunucu({ ozel2: hatali(new Set([1]), 401) });
+  await assert.rejects(kur({ f: d.f, simdi: () => 1 }).s.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.http === 401);
+  assert.equal(turIs(d.st).length, 1);
 });

@@ -163,10 +163,11 @@
   durgunlukta tarayıcı yolu, sunucu hâlâ yazıyorsa yoklamaya dönüş; arka_sahne: 1; 'arka' olayı), VA p65→p67 (kapatma uyarısı kuyruktayken
   "Sekmeyi kapatabilirsin…", sahneler kuyruktayken İptal onayı ve "Planı değiştir" metni).
   vpux36 (p78→p79): V p38→p39 (eleştiri kuyrukta: /pro/sayfa arka=1; kuyrukta yanıtında /pro/is { tur } yoklaması, sonuç elestiri.sonuc'tan;
-  90 sn açık adımsız durgunlukta bugünkü yol). */
+  90 sn açık adımsız durgunlukta bugünkü yol). İnceleme (p79→p80; ara sürüm p79 ölçümde çağrılmış olabilir): V p39→p40 (yoklamada art arda
+  2 geçici /pro/is hatası yutulur, 3.'sü gösterilir). */
 (function (w, d) {
   'use strict';
-  var V = 'p39', VC = 'p54', VA = 'p67', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p40', VC = 'p54', VA = 'p67', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

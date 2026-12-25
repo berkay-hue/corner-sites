@@ -6,14 +6,17 @@
 //   Kütüphane'nin şifreleme davranışı değişmez. Ana sır yoksa yazım yok (geciciHazir false) → bugünkü yol.
 // - Nesnenin customMetadata.sha'sı yüklemenin SHA-256'sı (imzayla doğrulanmış): aynı tur için yeni yükleme eskisinin üstüne yazarsa eski mesaj
 //   onu kendi sonucu sanmaz (tüketici "eski" der, yeni mesaj işler).
-// - Temizlik: tüketici iş bitince siler; /pro/sil ve hesap silme işin anahtarlarını siler; saatlik cron (index.js 17 * * * *) 1 saatten eski
-//   nesneleri siler (R2 yaşam döngüsü kuralı gün bazlı, 1 saate yetmez). Listeleme sınırlı: GECICI_LISTE × GECICI_SAYFA_UST; D1 yok.
+// - Temizlik: tüketici iş bitince siler; /pro/sil ve hesap silme işin anahtarlarını siler; cron GECICI_OMUR_MS'ten (45 dk) eski nesneleri
+//   siler (R2 yaşam döngüsü kuralı gün bazlı, 1 saate yetmez). İnceleme 2: yalnız saatlik cron 1 sa eşiğiyle ~2 sa'e dek bıraktığından
+//   D4'ün "en çok 1 saat"i tutmuyordu → 5 dakikalık cron da tek sayfa temizler (index.js), eşik 45 dk: nesne en çok ≈ 50 dk kalır.
+//   Tüketicinin yeniden denemeleri (max_retries 3, en uzun 310 sn arayla) ≈ 25 dk içinde biter; eşik onları kesmez. Listeleme sınırlı:
+//   GECICI_LISTE × sayfa (saatlikte GECICI_SAYFA_UST, 5 dk'da 1); D1 yok.
 // - KV MEDYA kullanılmaz (günde 1000 yazımlık ücretsiz kotayı yayın kuyruğuyla paylaşıyor, publish-media.js).
 import { depoYaz, depoOku, depoSil, depoListe, hesapAnahtar, sifreHazir } from "./varlik-depo.js";
 import { PRO_TUR_UST } from "./aivideo-pro.js";
 
 export const GECICI_ONEK = "gecici/avpro/";
-export const GECICI_OMUR_MS = 3600 * 1000;
+export const GECICI_OMUR_MS = 45 * 60 * 1000;   // D4 ≤ 1 sa: eşik 45 dk + 5 dk'lık cron aralığı
 export const GECICI_LISTE = 500, GECICI_SAYFA_UST = 2;
 const SITE = "app.socialmediacorner.co";   // Viral Pro yalnız SMC uygulamasında; HTTP ve tüketici aynı hesap anahtarını türetir
 
@@ -39,19 +42,19 @@ export async function geciciSil(env, keys) {
   for (let i = 0; i < keys.length; i += 1000) await depoSil(env, keys.slice(i, i + 1000));
 }
 
-// Saatlik cron: 1 saatten eski geçici nesneler. En çok GECICI_SAYFA_UST listeleme + o kadar toplu silme (D1 yok, CPU küçük).
-// → { liste, silinen }
-export async function geciciTemizle(env, now = Date.now()) {
-  if (!env?.VARLIK) return { liste: 0, silinen: 0 };
-  let cursor, liste = 0, silinen = 0;
-  for (let i = 0; i < GECICI_SAYFA_UST; i++) {
+// Cron: GECICI_OMUR_MS'ten eski geçici nesneler. En çok `sayfa` listeleme + o kadar toplu silme (D1 yok, CPU küçük).
+// → { liste, silinen, sil } (sil: yapılan toplu silme sayısı; 5 dk'lık cron alt istek bütçesinden düşer)
+export async function geciciTemizle(env, now = Date.now(), sayfa = GECICI_SAYFA_UST) {
+  if (!env?.VARLIK) return { liste: 0, silinen: 0, sil: 0 };
+  let cursor, liste = 0, silinen = 0, sil = 0;
+  for (let i = 0; i < sayfa; i++) {
     const r = await depoListe(env, { prefix: GECICI_ONEK, limit: GECICI_LISTE, ...(cursor && { cursor }) });
     liste++;
     const eski = (Array.isArray(r?.objects) ? r.objects : [])
       .filter(o => typeof o?.key === "string" && o.key.startsWith(GECICI_ONEK) && now - new Date(o.uploaded).getTime() >= GECICI_OMUR_MS).map(o => o.key);
-    if (eski.length) { await depoSil(env, eski); silinen += eski.length; }
+    if (eski.length) { await depoSil(env, eski); silinen += eski.length; sil++; }
     if (!r?.truncated || !r.cursor) break;
     cursor = r.cursor;
   }
-  return { liste, silinen };
+  return { liste, silinen, sil };
 }

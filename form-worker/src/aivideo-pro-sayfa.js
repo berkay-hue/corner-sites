@@ -16,7 +16,8 @@
 // yol. Şartlardan biri yoksa bugünkü yol bayt bayt aynı. İstemci /pro/is { is_id, tur } yoklar: elestiri { tur, acik, sonuc? } (elestiriDurum).
 
 import { json, fail } from "./generate.js";
-import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, taslakYaz, ilkIsMi, ndjson, PRO_TUR_UST, PRO_KILIT_MS, arkaAcik } from "./aivideo-pro.js";
+import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, taslakYaz, ilkIsMi, ndjson, PRO_TUR_UST, PRO_KILIT_MS, arkaAcik, proTavan, rezervTahmin,
+  YEDEK_FIYAT, noTable } from "./aivideo-pro.js";
 import { geciciHazir, geciciYaz, geciciSil, geciciAnahtar } from "./aivideo-pro-gecici.js";
 import { proOn, isYukle, llmAdim, projeOku, temasYaz } from "./aivideo-pro-is.js";
 import { yamaUygula, utf8 } from "./aivideo-pro-yama.js";
@@ -204,6 +205,14 @@ export const ARKA_ELESTIRI = "elestiri";
 const ADIM_ACIK_SQL = "SELECT sonuc IS NULL AS acik, zaman FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = ? AND adim = 'elestiri'";
 const acikMi = (r, now) => !!r && Number(r.acik) === 1 && now - Number(r.zaman) < PRO_KILIT_MS;
 const log = (ne, e) => console.log("avpro sayfa " + ne, String(e?.message || e).slice(0, 80));
+// İnceleme 1: günlük Pro havuzu bu eleştiriye yetmiyorsa kuyruk yok (tüketici 'tavan'ı kimseye gösteremez; istemci 90 sn yanlış bekliyordu):
+// bugünkü yol 'tavan'ı anında verir. Pay temkinli üst tahmin (rezervAdim'in rezervTahmin'i: görsel + max_tokens çıktı + ≤ 60 bin token metin
+// = Opus yedek fiyatıyla ≈ 0,57 $); havuzun son ≈ 0,57 $'ında bugünkü yol çalışır (sonuç aynı, yalnız kuyruk yok). Okuma proTavan (salt okuma).
+export const ELESTIRI_ON_PAY = rezervTahmin({ system: "", user: [{ type: "image" }] }, ELESTIRI_MAX_TOKENS) + 60000 * YEDEK_FIYAT.cw5;
+async function havuzYeter(c, pro) {
+  try { const t = await proTavan(c, pro); return Math.round(t.usd * 1e6) + ELESTIRI_ON_PAY <= Math.floor(t.tavan * 1e6); }
+  catch (e) { if (!noTable(e)) log("havuz", e); return false; }
+}
 // → Response (202 kuyrukta) | null (bugünkü yol)
 async function sayfaKuyruk(c, a, pro, is, tur, sha, png) {
   const { env, origin } = c;
@@ -217,6 +226,7 @@ async function sayfaKuyruk(c, a, pro, is, tur, sha, png) {
   const r = await c.db.prepare(ADIM_ACIK_SQL).bind(is.is_id, tur).first();
   if (acikMi(r, Date.now())) return kuyrukta();
   if (r && Number(r.acik) !== 1) return null;
+  if (!(await havuzYeter(c, pro))) return null;
   try { await geciciYaz(env, is.is_id, tur, a.user.id, png, sha); } catch (e) { log("yaz", e); return null; }
   try { await env.AVPRO_Q.send({ v: 1, adim: ARKA_ELESTIRI, is_id: is.is_id, tur, sha }); return kuyrukta(); }
   catch (e) {

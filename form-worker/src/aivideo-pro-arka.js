@@ -296,6 +296,8 @@ async function arkaBekci(c, m, now) {
 // LLM yok. Nesne yoksa (send hatasında HTTP sildi, cron sildi) atla; özeti mesajınkinden farklıysa (aynı tura yeni yükleme) atla ve nesneye
 // dokunma: yeni mesaj işler. Geçici LLM hatasında 30 sn sonra yeniden (3. hatada iş HATA_SINIR ile arızaya düşer); adım başka çağrıda
 // sürüyorsa 310 sn sonra (kilit o zaman devralınır). İstemci /pro/is { tur } yoklar; mesaj kaybolursa durgunlukta bugünkü yoldan gönderir.
+// İnceleme 1: günlük havuz kuyruğa girmeden önce denetlenir (sayfaKuyruk havuzYeter, temkinli pay); yalnız arada dolarsa burada 'tavan'
+// atla olur ve istemci durgunlukta (90 sn) bugünkü yoldan gönderip hatayı görür. Kapı da HTTP'de geçilmişti (arada kapanması aynı yol).
 const HEX64 = /^[0-9a-f]{64}$/;
 async function arkaElestiri(c, m) {
   if (typeof m.is_id !== "string" || !IS_ID_RE.test(m.is_id) || !Number.isInteger(m.tur) || m.tur < 1 || m.tur > PRO_TUR_UST
