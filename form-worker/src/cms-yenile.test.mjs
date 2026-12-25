@@ -69,10 +69,9 @@ test("kart notu yeniden çizimde kalır (kartNot, süre sınırlı)", () => {
   assert.match(k, /Date\.now\(\)-kn\.t<NOT_OMUR\)not\(sn,kn\.m,kn\.tur,kn\.bag\)/);
 });
 
-test("Durumu yenile düğmesi: L() metni, mevcut sınıflar, bosMu + mesgul", () => {
+test("Durumu yenile: obux5'ten beri Diğer menüsünde (L() metni), tetikleyici meşgul olur; bosMu + mesgul", () => {
   const k = govde("siteKart");
-  assert.match(k, /el\('button','btn btn-metin btn-kucuk',L\('Durumu yenile','Refresh status'\),\{type:'button','data-eylem':'tazele'\}\)/);
-  assert.match(k, /tazeleTik\(s,tb\)/);
+  assert.match(k, /menu\.push\(\{x:L\('Durumu yenile','Refresh status'\),eylem:'tazele',fn:function\(b\)\{tazeleTik\(s,b\)\}\}\);/);
   const t = govde("tazeleTik");
   assert.match(t, /if\(api\.bosMu\(b\)\)return;/);
   assert.match(t, /api\.mesgul\(b,L\('Yenileniyor…','Refreshing…'\)\)/);

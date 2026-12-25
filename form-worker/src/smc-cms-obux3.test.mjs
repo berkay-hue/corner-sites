@@ -235,8 +235,11 @@ test("2b çağrı yerleri: probe ve connect kaynaklı (true), kart/yazı eylemle
   for (const f of ["kartHata", "yenidenGonder", "yakinHata"]) assert.doesNotMatch(govde(f), /,true\)/, f);
   assert.match(govde("hataMetni"), /var b=HATA\[kod\]/);
   assert.doesNotMatch(govde("hataMetni"), /hataYardim/, "hataMetni sunucu metnine bakmaz");
-  const sk = govde("siteKart");
-  assert.equal((sk.match(/kaynakMetni\(s\.last_error\)/g) || []).length, 2);
+  const sk = govde("siteKart"), ss = govde("siteSorun");
+  /* obux5: durum uyarıları siteSorun'da (hata, e-posta, etkin + not), kilitli kartın hata satırı siteKart'ta */
+  assert.equal((sk.match(/kaynakMetni\(s\.last_error\)/g) || []).length, 1);
+  assert.equal((ss.match(/kaynakMetni\(s\.last_error\)/g) || []).length, 3);
+  assert.doesNotMatch(ss, /hataMetni\(s\.last_error\)/);
   assert.doesNotMatch(sk, /hataMetni\(s\.last_error\)/);
   assert.match(sk, /rozetEl\(gorunenDurum\(null,s\)\)/);
   assert.doesNotMatch(JS, /YAZI_DURUM|SITE_DURUM/, "eski iki tablo kalktı (tek eşleme)");
@@ -354,12 +357,12 @@ test("4 değişmeyenler: hak/kota/kilit dizeleri ve PRO_CAGRI aynen; B3 dizeleri
   assert.doesNotMatch(JS, /hakkın iade edildi|O gün yazı sınırına|O ayın blog yazısı hakkı/, "B3 dizeleri bu turda yok");
 });
 
-test("?v: cms.js f21 (obux4) TR + EN sayfada, eski f19/f20 hiçbir HTML'de yok", () => {
+test("?v: cms.js f23 (obux5) TR + EN sayfada, eski f19/f20/f21/f22 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f21"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f23"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f21" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f23" defer></script>'), p);
 });

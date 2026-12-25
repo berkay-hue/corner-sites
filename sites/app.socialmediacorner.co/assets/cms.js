@@ -344,10 +344,12 @@ function kartYenile(id){
   var eski=kartBul(id);if(!eski||eski.contains(acik))return;
   var s=siteBul(id);
   if(s)K.siteler.replaceChild(siteKart(s),eski);else K.siteler.removeChild(eski);
+  toastSuz();
 }
 function odakAl(){
   var a=d.activeElement;if(!a||a===d.body||!K.siteler||!K.siteler.contains(a))return null;
-  var k=a.closest('.cms-site');return k?{id:k.getAttribute('data-site'),e:a.getAttribute('data-eylem')}:null;
+  /* obux5: Diğer menüsündeki öğede odak varken yeniden çizimde odak menünün tetikleyicisine döner (panel kapalı çizilir) */
+  var k=a.closest('.cms-site');return k?{id:k.getAttribute('data-site'),e:a.getAttribute('data-eylem')||(a.closest('.cms-diger')?'diger':null)}:null;
 }
 function odakVer(o){
   if(!o)return;var a=d.activeElement;if(a&&a!==d.body&&d.contains(a))return;
@@ -366,7 +368,8 @@ function ciz(){
   K.siteler=el('div','cms-siteler',null,{'data-gm-list':''});
   K.ekleB=el('h3','cms-h3',L('Site bağla','Connect a site'));
   K.platform=el('div','cms-pl-izgara');
-  K.dolu=el('div','bildirim',null,{hidden:''});
+  /* obux5 A4.6 / G5.4: sınır doluyken "Site bağla" başlığı ve platform kartları çizilmez; açıklama kartların altında ince satır */
+  K.dolu=el('p','ince cms-dolu',null,{hidden:''});
   K.form=el('div','cms-form-k');
   K.siraB=el('h3','cms-h3',L('Sıradaki yazılar','Upcoming posts'));
   K.sira=el('div','cms-sira');
@@ -382,7 +385,7 @@ function ciz(){
     sitelerCiz();yazilarCiz();
     return;
   }
-  ekle(g,K.ozet,K.not,K.sitelerB,K.siteler,K.siraB,K.sira,K.yakinB,K.yakin,K.ekleB,K.dolu,K.platform,K.form,K.yazilarB,K.yazilar);
+  ekle(g,K.ozet,K.not,K.sitelerB,K.siteler,K.dolu,K.siraB,K.sira,K.yakinB,K.yakin,K.ekleB,K.platform,K.form,K.yazilarB,K.yazilar);
   ozetCiz();sitelerCiz();platformCiz();doluCiz();yakinCiz();yazilarCiz();
 }
 function kilitKutu(){
@@ -430,22 +433,22 @@ function ozetCiz0(){
   ekle(s1,el('span','ince',L('Bağlı site','Connected sites')),el('strong','cms-sayi',lim.sinirsiz?used+' · '+L('Sınırsız · yönetici','Unlimited · admin'):used+' / '+lim.sites));
   /* aylık blog hakkı üst çubuktaki hak hapında (hak-cip.js); burada yalnız site sayısı */
   ekle(o,s1);
-  /* sınır doluysa açıklama K.dolu kutusunda (Site bağla başlığı altında) */
+  /* sınır doluysa açıklama K.dolu satırında (bağlı sitelerin altında) */
   if(!lim.sinirsiz&&lim.sites>0&&used<lim.sites){
     var u=el('p','ince cms-tam');
     u.textContent=L('Planında '+siteSayisi(lim.sites)+' bağlanabilir. Ek site için ','Your plan includes '+siteSayisi(lim.sites)+'. Need more sites? ');
     u.appendChild(el('a','bag',L('bizimle iletişime geç','Contact us'),{href:ILETISIM}));u.appendChild(d.createTextNode('.'));o.appendChild(u);
   }
 }
-/* sınır doluysa: platform kartları ve form gizli, yerine iletişim kutusu (K.dolu); bağlı site kaldırılınca kartlar geri gelir */
+/* sınır doluysa: "Site bağla" başlığı, platform kartları ve form gizli; açıklama bağlı sitelerin altında ince satır (K.dolu, metin aynen).
+   Bağlı site kaldırılınca başlık ve kartlar geri gelir */
 function doluCiz(){return koru(K.dolu,doluCiz0)}
 function doluCiz0(){
-  var t=dolu();K.dolu.textContent='';K.dolu.hidden=!t;K.platform.hidden=t;
+  var t=dolu();K.dolu.textContent='';K.dolu.hidden=!t;K.platform.hidden=t;if(K.ekleB)K.ekleB.hidden=t;
   if(!t)return;
   if(akis)formKapat();
-  var lim=veri.limits,p=el('p',null,L('Planındaki '+siteSayisi(lim.sites)+' hakkını kullanıyorsun. Başka bir site bağlamak için bağlı siteyi kaldır ya da ek site için ','Your plan’s site allowance ('+siteSayisi(lim.sites)+') is in use. To connect a different site, remove the connected one; for extra sites, '));
+  var lim=veri.limits,p=K.dolu;p.appendChild(d.createTextNode(L('Planındaki '+siteSayisi(lim.sites)+' hakkını kullanıyorsun. Başka bir site bağlamak için bağlı siteyi kaldır ya da ek site için ','Your plan’s site allowance ('+siteSayisi(lim.sites)+') is in use. To connect a different site, remove the connected one; for extra sites, ')));
   p.appendChild(el('a','bag',L('bizimle iletişime geç','contact us'),{href:ILETISIM}));p.appendChild(d.createTextNode('.'));
-  K.dolu.appendChild(p);
 }
 
 /* ---- platform kartları ---- */
@@ -783,6 +786,7 @@ function sitelerCiz0(){
   var liste=veri.sites.slice().sort(function(a,b){return (a.state==='kaldirildi')-(b.state==='kaldirildi')});
   K.sitelerB.hidden=!liste.length;k.hidden=!liste.length;
   liste.forEach(function(s){k.appendChild(siteKart(s))});
+  toastSuz();
   siraCiz();
 }
 
@@ -858,6 +862,59 @@ function siraCiz0(){
   });
   k.appendChild(el('p','ipucu',L('Saatler İstanbul saatidir. Her yazı yayın saatinden bir gün önce hazırlanır; hazır olunca e-posta gelir. Aşağıdan önizleyip düzenleyebilir, erteleyebilir ya da atlayabilirsin.','Times are Istanbul time. Each post is prepared a day before it goes out and you get an email when it is ready. Below you can preview, edit, reschedule or skip it.')));
 }
+/* obux5 A5.3 / G5.3 (O4 tablosu): sitenin durumundan kart üstündeki uyarı ve tek birincil. G5.1 ton: elle duraklatma nötr (ck-uyari),
+   plan düşmesi ve e-posta uyarı, bağlantı hatası hata tonunda. Dönüş null (etkin ve sorunsuz site, kaldırılmış site) ya da
+   {kod, ton ('' | 'uyari' | 'hata'), baslik, metin, bag ([ad, href] metnin sonunda), eylem ('devam' | 'tekrar' | 'ayar' | 'hesap' | null), ipucu}.
+   Plan kilidindeki kart bu tabloyu kullanmaz (siteKart, kilit dalı). Hak ve plan cümleleri değişmez (B3). */
+function siteSorun(s){
+  var st=str(s&&s.state),le=str(s&&s.last_error);
+  if(st==='hata')return {kod:'hata',ton:'hata',baslik:L('Siteye gönderilemiyor','We can’t send to your site'),metin:kaynakMetni(s.last_error),eylem:'tekrar',
+    /* A5.1 / E1.1 ara çözümü (B1 kararı bekliyor): bağlı sitenin anahtarını yenileyen uç yok */
+    ipucu:SITE_FATAL[le]?L('Anahtar değiştiyse siteyi kaldırıp yeni anahtarla bağlaman gerekir.','If the key changed, you’ll need to remove the site and connect it again with the new key.'):''};
+  if(st==='duraklatildi'){
+    if(le==='email_unverified')return {kod:'eposta',ton:'uyari',baslik:L('E-posta adresin doğrulanmadı','Your email isn’t verified'),metin:kaynakMetni(s.last_error),eylem:'hesap'};
+    if(le==='plan_frequency'){
+      /* sıklık plana indirildiyse (ayarlar kaydedildi) sıradaki adım devam ettirmek */
+      if((+s.per_week||1)<=siklikMax())return {kod:'plan-hazir',ton:'',baslik:L('Sıklık artık planına uygun','The frequency now fits your plan'),metin:L('Yeni yazılar için siteyi devam ettir.','Resume the site to get new posts.'),eylem:'devam',devamAd:L('Şimdi devam ettir','Resume now')};
+      return {kod:'plan',ton:'uyari',baslik:L('Sıklığı düşürüp devam ettir','Lower the frequency to resume'),metin:planDustuMetni(),bag:[L('Planları gör','See plans'),PLANLAR],eylem:'ayar'};
+    }
+    if(le==='plan_required')return {kod:'plan-acildi',ton:'',baslik:L('Devam ettirmeye hazır','Ready to resume'),metin:L(PLAN_ACILDI_SITE[0],PLAN_ACILDI_SITE[1]),eylem:'devam'};
+    return {kod:'duraklatildi',ton:'',baslik:L('Duraklatıldı: yeni yazı hazırlanmaz.','Paused: no new posts are prepared.'),metin:L('Hazır yazılar bekler; devam ettirince saati geçenler sıradaki boş güne kayar.','Ready posts wait; when you resume, any whose time has passed move to the next free day.'),eylem:'devam'};
+  }
+  if(st==='aktif'&&le&&le!=='plan_required')return {kod:'aktif-not',ton:'uyari',baslik:'',metin:kaynakMetni(s.last_error),eylem:null};
+  return null;
+}
+/* kit uyarı kutusu (ck-uyari: __govde içinde başlık + metin + ipucu, __eylem kardeş; dar ekranda eylem alta iner, studyo-blog.css).
+   İlk çizimde role=status (O6; yoklama yeniden çizimi duyurulmaz) */
+function uyariKutu(o){
+  var u=el('div','ck-uyari'+(o.ton?' ck-uyari--'+o.ton:'')+' cms-durum-k',null,{role:'status'}),g=el('div','ck-uyari__govde');
+  if(o.baslik)g.appendChild(el('p','ck-uyari__baslik',o.baslik));
+  var m=el('p','ck-uyari__metin',o.metin,{id:uid('du')});
+  if(o.bag){m.appendChild(d.createTextNode(' '));m.appendChild(el('a','bag',o.bag[0],{href:o.bag[1]}))}
+  g.appendChild(m);
+  if(o.ipucu)g.appendChild(el('p','ipucu',o.ipucu));
+  u.appendChild(g);u._metin=m;
+  return u;
+}
+/* obux5 G3.4 / G3.5: kart eylem satırında "Diğer" menüsü (kit ck-acilir + data-ck-acilir-liste: klavyeyle açılınca odak ilk öğede,
+   oklar gezer, Esc kapatır ve odağı tetikleyiciye verir). Durumun birincili menüye girmez (O4). l = [{x, eylem, tehlike, fn(tetik)}];
+   tehlikeli öğe ayraçtan sonra. Öğe kit menü öğesi (SMC .btn değil). Menü öğesi odağı önce tetikleyiciye verir (panel kapanınca odak düşmez).
+   Kit yüklenmediyse (ck.baslat yok) aynı düğme paneli kendisi açıp kapatır. */
+function digerMenu(s,l){
+  var k=el('div','ck-acilir cms-diger'),pid=uid('dg'),ad=str(s.label||sitePlat(s));
+  var b=el('button','btn btn-cizgi btn-kucuk cms-diger-ac',L('Diğer','More'),{type:'button','data-ck-acilir':'','data-ck-acilir-liste':'','aria-controls':pid,'aria-expanded':'false','aria-label':L('Diğer eylemler: ','More actions: ')+ad,'data-eylem':'diger'});
+  var p=el('div','ck-acilir__panel',null,{id:pid,hidden:''}),ul=null;
+  l.forEach(function(a){
+    if(a.tehlike||!ul){if(ul)p.appendChild(el('hr','ck-acilir__ayrac'));ul=el('ul','ck-acilir__liste');p.appendChild(ul)}
+    var o=el('button','ck-acilir__oge'+(a.tehlike?' ck-acilir__oge--tehlike':''),a.x,{type:'button','data-menu':a.eylem});
+    o.addEventListener('click',function(){if(b.isConnected)b.focus();a.fn(b)});
+    var li=el('li');li.appendChild(o);ul.appendChild(li);
+  });
+  ekle(k,b,p);
+  var C=window.ck;
+  if(!(C&&typeof C.baslat==='function'))b.addEventListener('click',function(){var ac=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',ac?'true':'false');p.hidden=!ac});
+  return k;
+}
 function siteKart(s){
   var kart=el('article','sheet bag-kart cms-site',null,{'data-site':String(s.id)});
   var adk=el('div','bag-ad-k');
@@ -868,47 +925,59 @@ function siteKart(s){
   else if(s.base_url)kart.appendChild(el('p','ince cms-url',str(s.base_url)));
   if(s.state==='kaldirildi'){kart.appendChild(el('p','ince',L('Bağlantı kaldırıldı; anahtar silindi. Eski yazıların aşağıda kalır.','Connection removed; the key was deleted. Earlier posts stay listed below.')));return kart}
   if(s.hint)kart.appendChild(el('p','ince',L('Anahtar: ','Key: ')+'••••'+str(s.hint)));
-  var kl=kilitli();
+  var kl=kilitli(),sr0=kl?null:siteSorun(s),uk=null,birincil=null;
   if(kl){
     /* kilit: etkin site → yakında duraklar; plan nedeniyle duraklatılmış → yükselt + devam ettir; öteki (elle duraklatılmış/hata) → kısa not, hata metni korunur */
     var pm=s.state==='aktif'?PLAN_KILIT_AKTIF:(s.last_error==='plan_required'?PLAN_KILIT_SITE:PLAN_KILIT_NOT);
-    /* Faz 11 C3: kilitte sayfanın tek yükseltme çağrısı üstteki kilitKutu; kartta ikinci "Planları gör" bağlantısı yok */
-    var pk=el('div','bildirim bildirim-uyari');pk.appendChild(el('p',null,L(pm[0],pm[1])));kart.appendChild(pk);
-    if(s.state==='hata'&&s.last_error&&s.last_error!=='plan_required'){var kh=el('div','bildirim bildirim-hata');kh.appendChild(el('p',null,kaynakMetni(s.last_error)));kart.appendChild(kh)}
-  }else if(s.last_error==='plan_required'){
-    if(s.state!=='aktif'){var pa=el('div','bildirim bildirim-uyari');pa.appendChild(el('p',null,L(PLAN_ACILDI_SITE[0],PLAN_ACILDI_SITE[1])));kart.appendChild(pa)}
-  }else if(s.last_error==='plan_frequency'&&s.state!=='aktif'){
-    var pf=el('div','bildirim bildirim-uyari'),pp=el('p',null,planDustuMetni()+' ');pp.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));pf.appendChild(pp);kart.appendChild(pf);
-  }else if(s.last_error&&(s.state==='hata'||s.state==='aktif'||s.last_error==='email_unverified')){
-    var hb=el('div','bildirim '+(s.state==='hata'?'bildirim-hata':'bildirim-uyari'));hb.appendChild(el('p',null,kaynakMetni(s.last_error)));kart.appendChild(hb);
+    /* Faz 11 C3: kilitte sayfanın tek yükseltme çağrısı üstteki kilitKutu; kartta ikinci "Planları gör" bağlantısı yok. G5.1: kit uyarı kutusu, metin aynen */
+    kart.appendChild(uyariKutu({ton:'uyari',metin:L(pm[0],pm[1])}));
+    if(s.state==='hata'&&s.last_error&&s.last_error!=='plan_required')kart.appendChild(uyariKutu({ton:'hata',metin:kaynakMetni(s.last_error)}));
+  }else if(sr0){
+    uk=uyariKutu(sr0);kart.appendChild(uk);
   }
   /* obux4 A4.1 (O9): "Sonraki yazı" çiplerle aynı kaynaktan (siradaki); hazırlanan ya da hazır yazı next_run_at'tan önce gelir */
   if(!kl&&s.state==='aktif'){var sr=siradaki(s);kart.appendChild(el('p','bag-kim',sr?L('Sonraki yazı: ','Next post: ')+siraMetni(sr,s,true):L('Sonraki yazı zamanı hesaplanıyor.','Next post time is being scheduled.')))}
-  else if(!kl&&s.state==='duraklatildi')kart.appendChild(el('p','ince',L('Duraklatıldı: yeni yazı hazırlanmaz.','Paused: no new posts are prepared.')));
   kart.appendChild(el('p','ince',plan(s)));
-
-  /* plan kilidinde: yalnız Duraklat (etkin ya da hatalıysa) ve Kaldır; doğrudan yayın, Şimdi yaz, Ayarlar, Devam ettir yok (sunucu 403 plan_required döner) */
+  var duz=el('form','cms-duzen',null,{hidden:'',novalidate:''}),acanlar=[];
+  /* obux5 A4.5: kart düzeyindeki "Yazıları doğrudan yayınla" kutusu kalktı; salt okunur satır, "Değiştir" ayar formunu açar (tercih yalnız formda) */
   if(!kl){
-  var ok=el('div','onay-k'),oid=uid('ap'),ol=el('label','onay',null,{'for':oid}),oi=el('input',null,null,{type:'checkbox',id:oid,'aria-describedby':oid+'-i'});
-  oi.checked=!!(+s.auto_publish||s.auto_publish===true);
-  ekle(ol,oi,el('span',null,L('Yazıları doğrudan yayınla','Publish posts directly')));
-  ekle(ok,ol,el('p','ipucu',L('Kapalıyken taslak olarak gönderilir.','When off, posts are sent as drafts.'),{id:oid+'-i'}));
-  oi.addEventListener('change',function(){otoDegis(s,oi)});
-  kart.appendChild(ok);
+    var yp=el('p','ince cms-yayin');
+    yp.appendChild(d.createTextNode(L('Yayın biçimi: ','Publishing: ')+((+s.auto_publish||s.auto_publish===true)?L('Doğrudan yayınlanır','Published directly'):L('Taslak olarak gider','Sent as a draft'))+' · '));
+    var yd=el('button','bag cms-yayin-degis',L('Değiştir','Change'),{type:'button','aria-expanded':'false','aria-label':L('Yayın biçimini değiştir','Change publishing')});
+    /* e-posta doğrulanmadan ayar kaydı 403 alır: "Değiştir" de pasif, neden uyarının metni (Ayarları düzenle ile aynı) */
+    if(sr0&&sr0.kod==='eposta'){yd.setAttribute('aria-disabled','true');dby(yd,uk._metin.getAttribute('id'),true)}
+    yp.appendChild(yd);kart.appendChild(yp);acanlar.push(yd);
+  }
+  /* durumun birincili uyarının __eylem'inde (tek birincil; data-birincil panel.js'te amber) */
+  if(uk&&sr0.eylem){
+    var ue=el('div','ck-uyari__eylem');
+    if(sr0.eylem==='hesap')birincil=el('a','btn btn-ana btn-kucuk',L('Hesap sayfasına git','Go to your Account page'),{href:HESAP,'data-birincil':'','data-eylem':'hesap'});
+    else if(sr0.eylem==='ayar'){birincil=el('button','btn btn-ana btn-kucuk',L('Ayarları düzenle','Edit settings'),{type:'button','aria-expanded':'false','data-birincil':'','data-eylem':'ayar'});acanlar.push(birincil)}
+    else{var rb=birincil=el('button','btn btn-ana btn-kucuk',sr0.eylem==='tekrar'?L('Tekrar dene','Try again'):(sr0.devamAd||L('Devam ettir','Resume')),{type:'button','data-birincil':'','data-eylem':'devam'});
+      rb.addEventListener('click',function(){durum(s,'resume',rb)})}
+    ue.appendChild(birincil);uk.appendChild(ue);
   }
 
-  var ey=el('div','eylemler'),db=null;
-  var yn=null;
-  if(!kl&&s.state==='aktif'){var yb=el('button','btn btn-ink btn-kucuk',L('Şimdi bir yazı yaz','Write a post now'),{type:'button','data-eylem':'yaz'});
-    /* obux4 E1.5 / E5.2: hak yoksa düğme odaklanabilir pasif (aria-disabled, birincil değil); neden aria-describedby ile okunur, tık istek atmaz */
+  var ey=el('div','eylemler'),db=null,yn=null,menu=[];
+  if(!kl&&s.state==='aktif'){
+    /* obux5 A4.4: hak harcayan elle yazı ikincil ve önce onay (odak Vazgeç'te). Onay metninde hak cümlesi yok (B3) */
+    var yb=el('button','btn btn-cizgi btn-kucuk',L('Şimdi bir yazı yaz','Write a post now'),{type:'button','data-eylem':'yaz','aria-haspopup':'dialog'});
+    /* obux4 E1.5 / E5.2: hak yoksa düğme odaklanabilir pasif (aria-disabled); neden aria-describedby ile okunur, tık istek atmaz */
     yn=yazNeden(s);
-    if(yn){yb.setAttribute('aria-disabled','true');if(yn.kod==='daily_limit')yn.id=uid('elle');dby(yb,yn.id,true)}else yb.setAttribute('data-birincil-yedek','');
-    yb.addEventListener('click',function(){if(yb.getAttribute('aria-disabled')==='true')return;simdiYaz(s,yb)});ey.appendChild(yb)}
-  if(!kl){db=el('button','btn btn-cizgi btn-kucuk',L('Ayarları düzenle','Edit settings'),{type:'button','aria-expanded':'false'});ey.appendChild(db)}
-  if(s.state==='aktif'||(kl&&s.state==='hata')){var pb=el('button','btn btn-cizgi btn-kucuk',L('Duraklat','Pause'),{type:'button'});pb.addEventListener('click',function(){durum(s,'pause',pb)});ey.appendChild(pb)}
-  else if(!kl){var rb=el('button','btn btn-cizgi btn-kucuk',L('Devam ettir','Resume'),{type:'button'});rb.addEventListener('click',function(){durum(s,'resume',rb)});ey.appendChild(rb)}
-  var tb=el('button','btn btn-metin btn-kucuk',L('Durumu yenile','Refresh status'),{type:'button','data-eylem':'tazele'});tb.addEventListener('click',function(){tazeleTik(s,tb)});ey.appendChild(tb);
-  var kb=el('button','btn btn-metin btn-kucuk cms-kaldir',L('Kaldır','Remove'),{type:'button'});kb.addEventListener('click',function(){kaldirAc(s,kb)});ey.appendChild(kb);
+    if(yn){yb.setAttribute('aria-disabled','true');if(yn.kod==='daily_limit')yn.id=uid('elle');dby(yb,yn.id,true)}
+    yb.addEventListener('click',function(){if(yb.getAttribute('aria-disabled')==='true'||api.bosMu(yb))return;yazOnay(s,yb)});ey.appendChild(yb)}
+  /* E1.3 / A5.2: e-posta doğrulanmadan devam ettirme sunucuda 403 alır; düğme açık kalır (doğruladıktan sonraki tek yol), adı sırayı söyler */
+  if(sr0&&sr0.kod==='eposta'){var eb=el('button','btn btn-cizgi btn-kucuk',L('Doğruladım, devam ettir','I’ve verified, resume'),{type:'button','data-eylem':'devam'});
+    eb.addEventListener('click',function(){durum(s,'resume',eb)});ey.appendChild(eb)}
+  if(!kl&&!(sr0&&sr0.eylem==='ayar')){db=el('button','btn btn-cizgi btn-kucuk',L('Ayarları düzenle','Edit settings'),{type:'button','aria-expanded':'false','data-eylem':'ayar'});
+    /* e-posta doğrulanmadan ayar kaydı 403 alır (sunucu CMS_FREE dışı): pasif, neden uyarının metni */
+    if(sr0&&sr0.kod==='eposta'){db.setAttribute('aria-disabled','true');dby(db,uk._metin.getAttribute('id'),true)}
+    ey.appendChild(db);acanlar.push(db)}
+  if(kl&&(s.state==='aktif'||s.state==='hata')){var pb=el('button','btn btn-cizgi btn-kucuk',L('Duraklat','Pause'),{type:'button','data-eylem':'duraklat'});pb.addEventListener('click',function(){durum(s,'pause',pb)});ey.appendChild(pb)}
+  menu.push({x:L('Durumu yenile','Refresh status'),eylem:'tazele',fn:function(b){tazeleTik(s,b)}});
+  if(!kl&&s.state==='aktif')menu.push({x:L('Duraklat','Pause'),eylem:'duraklat',fn:function(b){durum(s,'pause',b)}});
+  menu.push({x:L('Kaldır','Remove'),eylem:'kaldir',tehlike:true,fn:function(b){kaldirAc(s,b)}});
+  ey.appendChild(digerMenu(s,menu));
   kart.appendChild(ey);
   /* günlük elle yazı nedeni kartta (site başına); kota nedeni sayfada tek yerde, Sıradaki yazılar'daki uyarıda (KOTA_NEDEN) */
   if(yn&&yn.kod==='daily_limit'){kart.appendChild(el('p','ipucu',hataMetni('daily_limit'),{id:yn.id}));elleZamanla(s.id,yn.bitis)}
@@ -916,44 +985,76 @@ function siteKart(s){
   var sn=el('div','bildirim',null,{role:'status','aria-live':'polite'});kart.appendChild(sn);
   var kn=kartNot[String(s.id)];
   if(kn&&Date.now()-kn.t<NOT_OMUR)not(sn,kn.m,kn.tur,kn.bag);else if(kn)delete kartNot[String(s.id)];
-  var duz=el('form','cms-duzen',null,{hidden:'',novalidate:''});kart.appendChild(duz);
-  if(db)db.addEventListener('click',function(){
-    if(!duz.hidden){duz.hidden=true;duz.textContent='';db.setAttribute('aria-expanded','false');return}
+  kart.appendChild(duz);
+  /* ayar formu: "Ayarları düzenle", durum birincili (plan düştü) ve "Değiştir" aynı formu açar; açanların hepsi aria-expanded taşır.
+     Form açıkken durumun birincili data-birincil bırakır, formun "Ayarları kaydet"i alır (btn-ink panel.js'te yalnız data-birincil-yedek ile aday):
+     sayfanın tek amber'i kayıt düğmesi olur (O4) */
+  function acik(v){acanlar.forEach(function(x){x.setAttribute('aria-expanded',v?'true':'false')});if(birincil&&birincil!==db){if(v)birincil.removeAttribute('data-birincil');else birincil.setAttribute('data-birincil','')}}
+  function kapat(don){duz.hidden=true;duz.textContent='';acik(false);if(don&&don.isConnected)don.focus()}
+  function ac(tetik){
+    if(!duz.hidden){kapat(null);return}
     duz.textContent='';var ab=ayarBlok(s,'');
-    var kay=el('button','btn btn-ink btn-kucuk',L('Ayarları kaydet','Save settings'),{type:'submit'}),vz=el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button'});
-    vz.addEventListener('click',function(){duz.hidden=true;duz.textContent='';db.setAttribute('aria-expanded','false');db.focus()});
+    var kay=el('button','btn btn-ink btn-kucuk',L('Ayarları kaydet','Save settings'),{type:'submit','data-birincil':'','data-birincil-yedek':''}),vz=el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button'});
+    vz.addEventListener('click',function(){kapat(tetik)});
     ekle(duz,el('h5','cms-h4',L('Yazı ayarları','Post settings'),{tabindex:'-1'}),ab.kok,ekle(el('div','eylemler'),kay,vz));
     duz.onsubmit=function(e){e.preventDefault();ayarKaydet(s,ab,kay)};
-    duz.hidden=false;db.setAttribute('aria-expanded','true');duz.querySelector('h5').focus();
-    /* Faz 6: Esc, Vazgeç yolunu izler (gizle, boşalt, odak Ayarları düzenle'ye) */
-    var O=window.ckOdak;if(O&&O.aciklik)O.aciklik(db,duz,{kapat:function(){if(vz.isConnected)vz.click()}});
-  });
+    /* "Değiştir" (yayın biçimi) açtıysa odak doğrudan "Yazıları doğrudan yayınla" kutusunda; öteki açanlarda form başlığında */
+    duz.hidden=false;acik(true);if(tetik===yd&&ab.oi)ab.oi.focus();else duz.querySelector('h5').focus();
+    /* Faz 6: Esc, Vazgeç yolunu izler (gizle, boşalt, odak formu açan düğmeye) */
+    var O=window.ckOdak;if(O&&O.aciklik)O.aciklik(tetik,duz,{kapat:function(){if(vz.isConnected)vz.click()}});
+  }
+  acanlar.forEach(function(x){x.addEventListener('click',function(){if(x.getAttribute('aria-disabled')==='true')return;ac(x)})});
   duz.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented||duz.hidden||(window.ckOdak&&window.ckOdak.aciklik))return;var v=duz.querySelector('.eylemler .btn-cizgi[type=button]');if(v){e.preventDefault();v.click()}});
   kart._not=sn;
+  var C=window.ck;if(C&&typeof C.baslat==='function'){try{C.baslat(kart)}catch(e){}}
   return kart;
 }
-function ayarGovde(s){return {label:str(s.label).slice(0,80),auto_publish:!!(+s.auto_publish||s.auto_publish===true),per_week:+s.per_week||1,days:gunDizi(s.days),hour:(s.hour!=null&&s.hour!=='')?+s.hour:10,lang:s.lang||'tr',length:s.length||'medium',tone:s.tone||'samimi',brief:str(s.brief),topics:konuDizi(s.topics)}}
+/* obux5 A4.5: taslaktan doğrudan yayına geçiş yalnız onayla kaydedilir (kit onayı, odak Vazgeç'te; kit yoksa formun içinde satır içi onay) */
 function ayarKaydet(s,ab,b){
   if(api.bosMu(b))return;var ay=ab.oku();if(!ay.ok)return;
+  var eski=!!(+s.auto_publish||s.auto_publish===true);
+  if(!eski&&ay.settings.auto_publish){
+    var o={baslik:L('Yazılar doğrudan yayınlansın mı?','Publish posts directly?'),metin:L('Yazılar artık sen okumadan sitende yayınlanacak. Emin misin?','Posts will now go live on your site without you reading them first. Are you sure?'),tamam:L('Doğrudan yayınla','Publish directly')};
+    var O=window.ckOdak;
+    if(O&&O.onayDialog&&window.ck&&window.ck.onayla){O.onayDialog({baslik:o.baslik,metin:o.metin,tamam:o.tamam,iptal:L('Vazgeç','Cancel'),donus:b}).then(function(ok){if(ok&&b.isConnected)ayarGit(s,ay,b)});return}
+    var f=b.form||b.parentNode,sn=f&&f.querySelector('.bildirim');
+    if(!sn){sn=el('div','bildirim',null,{role:'status','aria-live':'polite'});if(b.parentNode)b.parentNode.parentNode.insertBefore(sn,b.parentNode)}
+    not(sn,o.metin,'uyari');var e=el('button','btn btn-cizgi btn-kucuk',o.tamam,{type:'button'});
+    e.addEventListener('click',function(){if(b.isConnected)b.focus();not(sn,'');ayarGit(s,ay,b)});sn.appendChild(e);e.focus();return;
+  }
+  ayarGit(s,ay,b);
+}
+function ayarGit(s,ay,b){
+  if(api.bosMu(b))return;
+  var planliydi=s.last_error==='plan_frequency'&&s.state==='duraklatildi';
   var bitti=api.mesgul(b,L('Kaydediliyor…','Saving…'));
   cagir('/app/cms/'+encodeURIComponent(s.id)+'/settings','POST',ay.settings).then(function(j){
     bitti();
     if(j._s===200&&j.ok!==false){
       var yeni=j.site||Object.assign({},s,ay.settings);siteKoy(yeni);sitelerCiz();
-      kartNotu(s.id,L('Ayarlar kaydedildi.','Settings saved.'),'ok');odakSite(s.id);return;
+      kartNotu(s.id,L('Ayarlar kaydedildi.','Settings saved.'),'ok');
+      /* plan düşmüşken sıklık plana indiyse odak uyarıdaki "Şimdi devam ettir"de (sıradaki adım) */
+      var k=kartBul(s.id),dv=planliydi&&k?k.querySelector('[data-eylem="devam"]'):null;
+      if(dv)dv.focus();else odakSite(s.id);return;
     }
     kartHata(s.id,j);
   });
 }
-function otoDegis(s,oi){
-  var yeni=oi.checked,g=ayarGovde(s);g.auto_publish=yeni;oi.disabled=true;oi.setAttribute('aria-busy','true');
-  kartNotu(s.id,L('Kaydediliyor…','Saving…'));
-  cagir('/app/cms/'+encodeURIComponent(s.id)+'/settings','POST',g).then(function(j){
-    oi.disabled=false;oi.removeAttribute('aria-busy');kartNotu(s.id,'');
-    if(j._s===200&&j.ok!==false){var y=j.site||Object.assign({},s,{auto_publish:yeni?1:0});siteKoy(y);s.auto_publish=y.auto_publish;
-      kartNotu(s.id,yeni?L('Yazılar artık doğrudan yayınlanacak.','Posts will now be published directly.'):L('Yazılar artık taslak olarak gönderilecek.','Posts will now be sent as drafts.'),'ok');return}
-    oi.checked=!yeni;kartHata(s.id,j);
-  });
+/* obux5 A4.4: "Şimdi bir yazı yaz" onayı. Elle yazı önizlemesiz gönderilir (E5.1); metin kipe göre. Hak cümlesi yok (B3).
+   Onay açıkken kart yeniden çizildiyse istek yeni karttaki aynı düğmeyle gider; düğme artık pasifse gitmez */
+function yazOnay(s,b){
+  var yay=+s.auto_publish||s.auto_publish===true;
+  var o={baslik:L('Şimdi bir yazı yazılsın mı?','Write a post now?'),metin:yay?L('Yazı hemen sıraya alınır ve hazır olunca beklemeden sitende yayınlanır.','The post is queued right away and published on your site as soon as it’s ready.'):L('Yazı hemen sıraya alınır ve hazır olunca beklemeden sitene taslak olarak gönderilir.','The post is queued right away and sent to your site as a draft as soon as it’s ready.'),tamam:L('Yazıyı yaz','Write the post')};
+  function git(){
+    var x=b.isConnected?b:(kartBul(s.id)?kartBul(s.id).querySelector('[data-eylem="yaz"]'):null),s2=siteBul(s.id)||s;
+    if(x&&x.getAttribute('aria-disabled')!=='true'&&s2.state==='aktif')simdiYaz(s2,x);
+  }
+  var O=window.ckOdak;
+  if(O&&O.onayDialog&&window.ck&&window.ck.onayla){O.onayDialog({baslik:o.baslik,metin:o.metin,tamam:o.tamam,iptal:L('Vazgeç','Cancel'),donus:b}).then(function(ok){if(ok)git()});return}
+  /* kit yoksa satır içi onay: kart notunda metin + ayrı onay düğmesi (ilk tık istek atmaz) */
+  var k=kartBul(s.id),sn=k&&k._not;if(!sn)return;not(sn,o.metin,'uyari');
+  var e=el('button','btn btn-cizgi btn-kucuk',o.tamam,{type:'button'});e.addEventListener('click',function(){if(b.isConnected)b.focus();not(sn,'');git()});
+  sn.appendChild(e);e.focus();
 }
 /* "Şimdi bir yazı yaz": aynı rid ağ hatasında saklanır (yeniden basınca sunucu aynı yazıyı döner, hak iki kez düşmez).
    TAZELE_HATA kodlarında (site etkin değil, deneme bitti, kota, günlük sınır, plan, site yok) site durumu sunucudan yeniden
@@ -1032,16 +1133,45 @@ function tazeleTik(s,b){
 }
 function durum(s,ne,b){
   if(api.bosMu(b))return;
+  /* A5.1 ara çözümü: anahtar hatasında "Tekrar dene" yalnız devam ettirir; başarı notu, yine reddedilirse yapılacağı söyler */
+  var anahtarHata=ne==='resume'&&s.state==='hata'&&!!SITE_FATAL[str(s.last_error)],epostaBekl=ne==='resume'&&s.state==='duraklatildi'&&s.last_error==='email_unverified';
   var bitti=api.mesgul(b,ne==='pause'?L('Duraklatılıyor…','Pausing…'):L('Açılıyor…','Resuming…'));
   cagir('/app/cms/'+encodeURIComponent(s.id)+'/'+ne,'POST',{}).then(function(j){
     if(j._s===200&&j.site){bitti();siteKoy(j.site);sitelerCiz();
-      var kn=ne==='pause'?L('Duraklatıldı.','Paused.'):L('Yeniden etkin.','Active again.'),km=Number(j.moved)||0;
+      /* kilitte devam ettirme plan ister (403 plan_required): Geri al'lı toast ve "devam ettirince" cümlesi yok, kısa kart notu */
+      if(ne==='pause'&&!kilitli()&&duraklatToast(s.id)){odakSite(s.id);yakinTazele();return}
+      if(ne==='resume')toastKapat(s.id);
+      var kn=ne==='pause'?(kilitli()?L('Duraklatıldı.','Paused.'):DURAKLAT_NOT()):L('Yeniden etkin.','Active again.'),km=Number(j.moved)||0;
+      if(anahtarHata)kn+=' '+L('Yine reddedilirse siteyi kaldırıp yeni anahtarla bağla.','If it’s rejected again, remove the site and connect it with a new key.');
       if(ne==='resume'&&km>0){var ilk=yakinZaman(j.moved_first);kn+=' '+L('Yayın saati geçen '+km+' yazı sıradaki boş günlere kaydırıldı'+(ilk?'; ilki '+ilk.charAt(0).toLocaleLowerCase('tr')+ilk.slice(1):'')+'.',km+(km===1?' post whose time had passed was':' posts whose time had passed were')+' moved to the next free days'+(ilk?'; the first goes out '+ilk:'')+'.')}
       kartNotu(s.id,kn,'ok');odakSite(s.id);yakinTazele();if(ne==='resume'&&km>0){var y=yukle(true);if(y&&y.then)y.then(function(){yakinTazele()})}return}
     var h=hataBilgi(j);if(!h){bitti();return}
     if(TAZELE_HATA[h.k]){hataTazele(String(s.id),h,bitti);return}
+    /* e-posta kutusu zaten nedeni ve "Hesap sayfasına git"i gösteriyor: notta aynı cümle ve ikinci bağlantı yok */
+    if(epostaBekl&&h.k==='email_unverified'){bitti();kartNotu(s.id,L('E-posta adresin hâlâ doğrulanmamış görünüyor.','Your email still doesn’t look verified.'),'uyari');return}
     bitti();kartNotu(s.id,h.m,'hata',h.bag);
   });
+}
+
+/* obux5 A5.4: duraklatınca ne olacağı + Geri al (kit eylemli toast; kendiliğinden kapanmaz). Geri al karttaki "Devam ettir" yolunu kullanır.
+   Kit yoksa false: aynı cümle kart notuna yazılır (geri alma kartın birincili "Devam ettir") */
+function DURAKLAT_NOT(){return L('Duraklatıldı. Hazır yazılar bekletilir; devam ettirince sıradaki boş güne kayar.','Paused. Ready posts are held and move to the next free day when you resume.')}
+function duraklatToast(id){
+  var C=window.ck;if(!(C&&typeof C.toast==='function'))return false;
+  kartNotu(id,'');
+  var k=kartBul(id),h=k&&k.querySelector('.bag-ad');
+  toastKapat(id);
+  try{durakToast[String(id)]=C.toast({metin:DURAKLAT_NOT(),tur:'bilgi',eylem:L('Geri al','Undo'),eylemFn:function(){delete durakToast[String(id)];geriAl(id)},odakGeri:h||undefined})}catch(e){return false}
+  return true;
+}
+/* Geri al toast'u site artık duraklatılmış değilse (karttan devam, kaldırma, kilit, listeden düşme) kapanır; bayat "Geri al" kalmaz */
+var durakToast={};
+function toastKapat(id){var t=durakToast[String(id)];delete durakToast[String(id)];if(t&&typeof t.kapat==='function'){try{t.kapat()}catch(e){}}}
+function toastSuz(){Object.keys(durakToast).forEach(function(id){var s=siteBul(id);if(!s||s.state!=='duraklatildi'||kilitli())toastKapat(id)})}
+function geriAl(id){
+  var s=siteBul(id);if(!s||s.state!=='duraklatildi'||kilitli())return;
+  var k=kartBul(id),b=k&&k.querySelector('[data-eylem="devam"]');
+  durum(s,'resume',b||el('button'));
 }
 
 /* ---- kaldırma (sayfa içi onay; window.confirm yok) ---- */
@@ -1060,7 +1190,10 @@ function kaldirKur(){
 function kaldirAc(s,tetik){
   var x=$('#dlg-cms-kaldir'),a=$('#dlg-cms-kaldir-a');if(!x)return;
   kaldirHedef=s;
-  if(a)a.textContent=(EN?'“'+str(s.label||sitePlat(s))+'” will be disconnected and its key deleted. Posts already on your site stay there.':'“'+str(s.label||sitePlat(s))+'” bağlantısı kaldırılır ve anahtarı silinir. Sitene gönderilmiş yazılar orada kalır.');
+  /* obux5 E6.1: kaldırınca sitenin hazır ('hazir') yazıları iptal olur (W disconnect); sayı diyalogda. Hak yan cümlesi B3'e bağlı */
+  var n=veri?veri.posts.filter(function(p){return String(p.cms_site_id)===String(s.id)&&p.state==='hazir'}).length:0;
+  var ek=n?(EN?' '+n+' prepared post'+(n>1?'s':'')+' won’t be sent.':' Hazırlanmış '+n+' yazı gönderilmeyecek.'):'';
+  if(a)a.textContent=(EN?'“'+str(s.label||sitePlat(s))+'” will be disconnected and its key deleted. Posts already on your site stay there.':'“'+str(s.label||sitePlat(s))+'” bağlantısı kaldırılır ve anahtarı silinir. Sitene gönderilmiş yazılar orada kalır.')+ek;
   api.dlgAc(x,tetik);
 }
 
