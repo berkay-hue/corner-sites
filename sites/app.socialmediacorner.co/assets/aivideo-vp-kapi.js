@@ -170,10 +170,13 @@
   paneli görünmüyorsa (kişi AI Video sekmesinde) kit eylemli toast "Viral Pro videon izlenmeye hazır. · Aç": Aç Viral Pro sekmesine
   geçer (geçmişe yazılır) ve odağı sonuç kartının başlığına verir; kişi sekmeye kendisi geçerse toast kapanır. "Kalite kontrolünden
   geçti" denmez (dürüstlük kuralı: turlar sürüyor). V p40→p41 (sürücü 'ara' olayı, durdur()), VA p67→p68 (izlenebilir sonuç kartı),
-  VJ p6→p7 (Projeler rozeti "İzlenebilir · kalite turları n/m"), VC p54→p55 (üst satır). */
+  VJ p6→p7 (Projeler rozeti "İzlenebilir · kalite turları n/m"), VC p54→p55 (üst satır). İnceleme (p81→p82; ara sürümler ölçümde
+  çağrılmış olabilir): V p41→p42 (önizleme o ana kadarki en iyi tur), VA p68→p69 (sınıfsız öğede odak dönüşü, duran turda neden + kod,
+  Ayrıntılar'da tek sayım, Projeler'den açılan kartta "‹ Projeler", son hâl notu), VJ p7→p8 (rozet "İzlenebilir · kalite turu 2/3 bekliyor"),
+  VC p55→p56 (durma satırı, kesik halka). */
 (function (w, d) {
   'use strict';
-  var V = 'p41', VC = 'p55', VA = 'p68', VK = 'p12', VJ = 'p7', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p42', VC = 'p56', VA = 'p69', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

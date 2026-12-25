@@ -2166,7 +2166,7 @@ const turdaSunucu = (o = {}) => {
 };
 const sira = (k, tip, kosul = () => true) => k.olaylar.findIndex(([t, v]) => t === tip && kosul(v));
 
-test("vpux37 SR: kaldığı yerden süren 'tur' işi — ilk turdan önce 'ara' { durum 'tur', biten tur, tur_max, proje, kabuk, sahne kodları, ara, arkadan:false }; her tur bitip iş sürerken yeni kodlarla yeniden; son durum 'son' (ara yok); ağ akışı aynı", async () => {
+test("vpux37 SR: kaldığı yerden süren 'tur' işi — ilk turdan önce 'ara' { durum 'tur', biten tur, tur_max, proje, kabuk, sahne kodları, ara, arkadan:false }; her tur bitip iş sürerken o ana kadarki en iyi turun kodlarıyla yeniden (inceleme 2); son durum 'son' (ara yok); ağ akışı aynı", async () => {
   const srv = turdaSunucu();
   const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1 });
   const r = await k.s.devam();
@@ -2182,8 +2182,10 @@ test("vpux37 SR: kaldığı yerden süren 'tur' işi — ilk turdan önce 'ara' 
   assert.equal(a1.taslak_neden, null);
   assert.ok(sira(k, "ara") < sira(k, "adim", v => v.adim === "temas"), "önce izlenebilir, sonra tur");
   assert.equal(a2.tur, 2); assert.equal(a2.arkadan, false);
-  assert.equal(a2.sahneler[0].kod, "sahne(function (c, t, y) { /* tur 2 */ });", "tur 2'nin kodu önizlemeye");
-  assert.equal(a2.sahneler[1].kod, a1.sahneler[1].kod, "değişmeyen sahne aynı");
+  /* inceleme 2: tur 2 ilk kodları puanladı (6, en iyinin altında değil) → en iyi = puanlanan sürüm; yamalı "tur 2" kodları henüz
+     puanlanmadı, önizlemeye girmez (tur 3 onları çizer) */
+  assert.deepEqual(a2.sahneler.map(s => s.kod), a1.sahneler.map(s => s.kod), "önizleme puanlanan (en iyi) sürüm");
+  assert.equal(k.Pro.cagri[1].sahneler[0].kod, "sahne(function (c, t, y) { /* tur 2 */ });", "yamalı kodlar sonraki turda çizilir");
   assert.ok(sira(k, "ara", v => v.tur === 2) > sira(k, "tur", v => v.tur === 2) && sira(k, "ara", v => v.tur === 2) < sira(k, "adim", v => v.adim === "temas" && v.tur === 3));
   assert.ok(sira(k, "son") > sira(k, "ara", v => v.tur === 2));
   assert.equal(k.s.durum().ara, true, "durum().ara");
@@ -2254,9 +2256,40 @@ test("vpux37 SR: durdur() koşuyu durdurur ama kaydı silmez (izlenebilir sonuç
   assert.deepEqual(k3.s.bekleyenler(), [], "iptal kaydı siler");
 });
 
-test("vpux37 SR dosya: başlık notu ?v=p41; 'ara' yalnız ilk okuma 'tur' ya da sunucu kuyruğu; tur sonrası yalnız süren işte; durdur() depoSil çağırmaz", () => {
+test("vpux37 inceleme 2 SR: önizleme o ana kadarki en iyi tur — puanı yükselen sürüm önizlemeye girer; puan düşünce sunucu en iyi turun kodlarına döner (geri_tur) ve önizleme onu gösterir; düşük puanlı ve henüz puanlanmamış yamalı kodlar hiç önizlenmez", async () => {
+  const kd = n => `sahne(function (c, t, y) { /* tur ${n} */ });`;
+  // tur 2: ilk kodlar 6 → yama "tur 2"; tur 3: "tur 2" 7 → yama "tur 3"; tur 4: "tur 3" 5 < 7 → geri: kodlar tur 3'te puanlanan "tur 2"; tur 5 son
+  const puan = { 2: 6, 3: 7, 4: 5, 5: 6 };
+  const srv = turdaSunucu({ tur_max: 5, ozel: (yol, g, st) => {
+    if (!yol.startsWith(S.YOL.sayfa)) return null;
+    const tur = Number(new URL(API + yol).searchParams.get("tur"));
+    st.tur_no = tur;
+    const geri = tur === 4;
+    st.durum = tur >= st.tur_max ? "taslak" : "tur";
+    const kod = geri ? kd(2) : kd(tur);
+    st.kodlar.kapak = kod;
+    return ndj({ t: "bekle" }, { t: "son", durum: st.durum, tur, tur_max: st.tur_max, puan: puan[tur], teslim_puan: geri ? 7 : puan[tur], geri_tur: geri ? 3 : 0,
+      esik: 8, bitti: false, notlar: "", uygulanan: geri ? 0 : 1, deneme_hak: 0, sahneler: [{ id: "kapak", kod, yedek: false }] });
+  } });
+  const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1 });
+  const r = await k.s.devam();
+  assert.equal(r.durum, "taslak");
+  const ara = k.tip("ara");
+  assert.deepEqual(ara.map(a => a.tur), [1, 2, 3, 4], "ilk okuma + tur 2, 3, 4 (tur 5 son)");
+  const kapak = ara.map(a => a.sahneler[0].kod);
+  assert.equal(kapak[0], "sahne(function (c, t, y) { /* ilk kapak */ });");
+  assert.equal(kapak[1], kapak[0], "tur 2: puanlanan ilk sürüm en iyi");
+  assert.equal(kapak[2], kd(2), "tur 3: 'tur 2' sürümü 7 aldı, önizlemeye girdi");
+  assert.equal(kapak[3], kd(2), "tur 4: 'tur 3' sürümü 5 aldı; sunucunun döndürdüğü en iyi tur");
+  assert.ok(!kapak.includes(kd(3)), "düşük puanlı sürüm hiç önizlenmedi");
+  assert.equal(ara[3].geri_tur, 3);
+  assert.equal(ara[3].puan, 7, "teslim puanı (en iyi)");
+  assert.deepEqual(k.Pro.cagri.map(c => c.sahneler[0].kod), ["sahne(function (c, t, y) { /* ilk kapak */ });", kd(2), kd(3), kd(2)], "çizim akışı değişmedi");
+});
+
+test("vpux37 SR dosya: başlık notu ?v=p42; 'ara' yalnız ilk okuma 'tur' ya da sunucu kuyruğu; tur sonrası yalnız süren işte; durdur() depoSil çağırmaz", () => {
   const SR = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-pro-surucu.js", import.meta.url), "utf8");
-  assert.ok(SR.includes("vpux37 (?v=p41"));
+  assert.ok(SR.includes("vpux37 (?v=p42"));
   assert.ok(SR.includes("if (!D.ara && (D.ilkDurum === 'tur' || (D.arka && !D.arkaDurgun)))"));
   const i = SR.indexOf("durdur() {"), j = SR.indexOf("},", i);
   assert.ok(i > 0 && !SR.slice(i, j).includes("depoSil"));

@@ -542,7 +542,7 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-plan-kanca{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avp-plan-yorum{flex:none;display:grid;grid-template-columns:minmax(0,1fr);margin:0;min-width:0;color:var(--ink2);font:var(--t-13)}
 .avp-plan-yorum>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* ---------- vpux37 (p55): dönüşte hazır — izlenebilir sonucun tek üst satırı (aivideo-pro-arayuz.js araBlok) ---------- */
+/* ---------- vpux37 (p56): dönüşte hazır — izlenebilir sonucun tek üst satırı (aivideo-pro-arayuz.js araBlok) ---------- */
 /* Kart başlığının üstünde "Kalite turları sürüyor · 2/3" (13 px --ink, 600) + altında sekme notu (ck-yardim). Süren turda satırın başında */
 /* aşama listesindeki nabız noktası (renk değil biçim; az hareket tercihinde durur), bitince dolu nokta, durunca boş halka. Düğme */
 /* ("Turları sürdür" / "Yeni hâlini göster", btn-cizgi btn-kucuk; amber yalnız İndir) satırın altında, sola yaslı. Kart her tur aynı */
@@ -555,6 +555,12 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-ara-satir:focus{outline:none}
 .avp-ara-satir:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .avp-ara-not{margin:0;max-width:var(--olcu)}
-.avp-ara-not[hidden],.avp-ara-eylem:empty{display:none}
+/* vpux37 inceleme 4: turlar durunca neden düğmenin üstünde ve okunur renkte; eylem satırı [düğme][Kod: …] tek satırda (sarılabilir) */
+.avp-ara[data-durum="durdu"] .avp-ara-not{color:var(--ink)}
+.avp-ara-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.avp-ara-dugme{display:contents}
+.avp-ara-not[hidden],.avp-ara-eylem[hidden],.avp-ara-kod[hidden]{display:none}
+/* inceleme 7: durunca halka kesik kenarlı (az hareket tercihinde süren halkadan renk dışında da ayrılır) */
+.avp-ara[data-durum="durdu"] .avp-ara-satir::before{border-style:dashed}
 @media (prefers-reduced-motion:reduce){.avp-ara[data-durum="surer"] .avp-ara-satir::before{animation:none}}
 @media (forced-colors:active){.avp-ara[data-durum="surer"] .avp-ara-satir::before{border-color:Highlight}.avp-ara[data-durum="bitti"] .avp-ara-satir::before{background:CanvasText;border-color:CanvasText}}

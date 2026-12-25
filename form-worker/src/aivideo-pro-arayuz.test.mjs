@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p81" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p82" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -147,14 +147,14 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p55"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p56"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p12", false],
-    ["script", "/assets/aivideo-pro-surucu.js?v=p41", false],
-    ["script", "/assets/aivideo-pro-projeler.js?v=p7", false],
+    ["script", "/assets/aivideo-pro-surucu.js?v=p42", false],
+    ["script", "/assets/aivideo-pro-projeler.js?v=p8", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p8", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p68", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p69", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2469,8 +2469,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p55', VA = 'p68'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p81" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p56', VA = 'p69'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p82" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3863,12 +3863,12 @@ function sonIstemYaz(D, x) {
 
 test("vpux214 → vpux33 ?v: vp-kapi V p35 / VC p53 / VA p64 / VK p11 / VJ p6 / VD p7 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p75; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p41', VC = 'p55', VA = 'p68', VK = 'p12', VJ = 'p7', VD = 'p8', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p42', VC = 'p56', VA = 'p69', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p81", "p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -6211,7 +6211,7 @@ test("vpux37 AR: kişi videoyla bir şey yaparken (açık Diğer menüsü, oynat
   for (const k of ["suren || (dis && (dis.surer || dis.surerEk))", "oniz.caliyor()", "/^(INPUT|TEXTAREA|SELECT)$/i"]) assert.ok(AR.includes(k), k);
 });
 
-test("vpux37 AR: turlar durursa kart kalır — 'Kalite turları durdu; video izlenebilir.' + insan dilinde neden + 'Turları sürdür' (btn-cizgi btn-kucuk); sürdür bekleme ekranı kurmadan devam eder; sürücünün reddi de aynı yol (TR/EN)", async () => {
+test("vpux37 AR: turlar durursa kart kalır — 'Kalite turları durdu; video izlenebilir.' + insan dilinde neden (düğmenin üstünde, duyuruda da) + 'Turları sürdür' (btn-cizgi btn-kucuk) + kod ck-durum__kod satırında (inceleme 4); sürdür bekleme ekranı kurmadan devam eder; sürücünün reddi de aynı yol (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
     let red = null;
@@ -6226,13 +6226,27 @@ test("vpux37 AR: turlar durursa kart kalır — 'Kalite turları durdu; video iz
     const sb = dugmeBul(D.panel, M.araSurdur);
     assert.equal(sb.length, 1);
     assert.ok(/\bbtn-cizgi\b/.test(sb[0].className) && /\bbtn-kucuk\b/.test(sb[0].className) && !("data-birincil" in sb[0].attrs));
-    assert.equal(sinifli(D.panel, "ck-durum__kod").length, 0, "kod görünür değil");
+    // inceleme 4: okuma sırası satır → neden → [Turları sürdür][Kod: …]; kod yalnız ck-durum__kod satırında
+    const ak = sinifli(D.panel, "avp-ara")[0];
+    assert.deepEqual(ak.children.map(x => x.className), ["avp-ara-satir", "ck-yardim avp-ara-not", "avp-ara-eylem"], "neden düğmenin üstünde " + lang);
+    const ey = ak.children[2], kd = sinifli(ey, "ck-durum__kod");
+    assert.equal(ey.hidden, false);
+    assert.equal(kd.length, 1);
+    assert.equal(kd[0].hidden, false);
+    assert.equal(kd[0].textContent, fm(M.kod, { k: A.kodGor("ag") }), "kod satırı " + lang);
+    assert.equal(sinifli(ey, "avp-ara-dugme")[0].children[0], sb[0], "düğme kodun önünde " + lang);
+    assert.equal(sinifli(D.panel, "avp-ara-not")[0].textContent.includes("VP-"), false, "neden metninde kod yok");
+    await new Promise(r => setTimeout(r, 60));
+    const canli = bul(D.panel, x => x.attrs.role === "status" && cocukSinif(x, "sr"))[0];
+    assert.equal(canli.textContent, M.araDurdu + " Bağlantı koptu.", "duyuru nedeni de söyler (kod okunmaz) " + lang);
     const n0 = D.devam;
     sb[0].focus(); sb[0].click();
     assert.equal(D.devam, n0 + 1, "sürücü devam " + lang);
     assert.equal(sinifli(D.panel, "avp-asamalar").length, 0, "bekleme ekranı yok " + lang);
     assert.equal(sinifli(D.panel, "avp-ara-satir")[0].textContent, fm(M.araSurer, { n: 2, m: 3 }));
     assert.equal(dugmeBul(D.panel, M.araSurdur).length, 0);
+    assert.equal(sinifli(D.panel, "avp-ara-kod")[0].hidden, true, "sürünce kod satırı gizli " + lang);
+    assert.equal(sinifli(D.panel, "avp-ara-eylem")[0].hidden, true, "eylem satırı boşken yer tutmaz " + lang);
     assert.ok(/\bavp-ara-satir\b/.test(D.odak.className), "düğme kalkınca odak satıra " + lang);
     red({ kod: "server", metin: "Sunucu yanıt vermedi." }); await tik();
     assert.equal(sinifli(D.panel, "avp-ara-satir")[0].textContent, M.araDurdu, "reddedilen söz de durdu satırı " + lang);
@@ -6294,7 +6308,7 @@ test("vpux37 AR: bekleme ekranında kalite turunun incelemesi kuyruktaysa kapatm
   }
 });
 
-test("vpux37 AR metin + dosya: yeni anahtarlar TR/EN eş ve dolu; izlenebilir metinlerinde kalite iddiası yok; kapatUyariArka dürüst (sahneler bitince Projeler'de izlenebilir, turlar sayfa açıkken); başlık notu ?v=p68; HTML dizesi ve satır içi stil yok", () => {
+test("vpux37 AR metin + dosya: yeni anahtarlar TR/EN eş ve dolu; izlenebilir metinlerinde kalite iddiası yok; kapatUyariArka dürüst (sahneler bitince Projeler'de izlenebilir, turlar sayfa açıkken); başlık notu ?v=p69; HTML dizesi ve satır içi stil yok", () => {
   const K = ["kapatUyariTur", "araBaslik", "durumAra", "araSurer", "araSurerSayisiz", "araNot", "araAcildi", "araYenilendi", "araDurdu", "araSurdur", "araBitti", "araSonHazir", "araSonGoster", "araGoster", "araSonNot"];
   for (const lang of ["tr", "en"]) {
     const M = A.METIN[lang];
@@ -6305,9 +6319,114 @@ test("vpux37 AR metin + dosya: yeni anahtarlar TR/EN eş ve dolu; izlenebilir me
   assert.ok(/Sahneler bitince|sahneler bitince/.test(A.METIN.tr.kapatUyariArka) || /Projeler’de izlenebilir/.test(A.METIN.tr.kapatUyariArka));
   assert.equal(/Viral Pro’yu açınca tamamlanır/.test(A.METIN.tr.kapatUyariArka), false, "eski (yanıltıcı) son cümle kalktı");
   const AR = oku("assets/aivideo-pro-arayuz.js");
-  assert.ok(AR.includes("vpux37 (?v=p68"));
+  assert.ok(AR.includes("vpux37 (?v=p69"));
   assert.ok(AR.includes("const neden = ara ? '' : nedenMetni(r);"));
   const i = AR.indexOf("/* ---- vpux37: dönüşte hazır"), j = AR.indexOf("/* ---- hata (C06)", i);
   assert.ok(i > 0 && j > i);
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.|insertBefore/.test(AR.slice(i, j)));
+});
+
+/* ---------- vpux37 inceleme: odak dönüşü (sınıfsız öğe), en iyi tur, tek sayım, durma, Projeler dönüşü, son hâl notu ---------- */
+const kodlu = n => ARA({ tur: n, sahneler: [{ ...SONUC.sahneler[0], kod: `sahne(function(){ /* tur ${n} */ })` }] });
+
+test("vpux37 inceleme 1 AR: tur yenilenince odak, kendi avp-* sınıfı olmayan öğeye de döner — Ayrıntılar özeti, YZ notu kutusu, Editör'de düzenle düğmesi (en yakın avp-* atası + sıra); öğe yoksa satıra (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const { D } = araDom(lang, { ek2: (w, X) => v215Ortam()(w, X) });
+    D.olay("ara", ARA());
+    const ozet = () => bul(sinifli(D.panel, "avp-ayrinti")[0], x => x.tag === "summary")[0];
+    const editor = () => bul(D.panel, x => cocukSinif(x, "av-ed-dugme"))[0];
+    const adaylar = [["Ayrıntılar özeti", ozet], ["YZ notu kutusu", () => yzKutu(D)], ["Editör düğmesi", editor]];
+    let n = 2;
+    for (const [ad, al] of adaylar) {
+      const once = al();
+      assert.ok(once, ad + " var " + lang);
+      assert.equal(/\bavp-/.test(String(once.className || "")), false, ad + " kendi avp-* sınıfı yok (sınama anlamlı) " + lang);
+      once.focus();
+      const k1 = sinifli(D.panel, "avp-sonuc")[0];
+      D.olay("ara", kodlu(n++));
+      assert.notEqual(sinifli(D.panel, "avp-sonuc")[0], k1, "kart yeniden kuruldu " + lang);
+      const sonra = al();
+      assert.notEqual(sonra, once);
+      assert.equal(D.odak, sonra, ad + ": odak yeni kartta aynı öğede " + lang);
+    }
+    // son hâlde de (Ayrıntılar özeti)
+    ozet().focus();
+    D.olay("son", { ...SONUC, tur: 4, tur_max: 4 });
+    assert.equal(D.odak, ozet(), "son hâlde de özet " + lang);
+  }
+});
+
+test("vpux37 inceleme 2 AR: aynı kodlarla gelen tur (en iyi tur değişmedi) kartı yeniden kurmaz, yalnız satır ilerler; bekleyen yeni hâl düşer (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], { D } = araDom(lang, { ek2: (w, durum) => kayitSaati(w, durum) });
+    D.olay("ara", ARA({ tur_max: 4 }));
+    const k1 = sinifli(D.panel, "avp-sonuc")[0];
+    D.olay("ara", ARA({ tur: 2, tur_max: 4 }));
+    assert.equal(sinifli(D.panel, "avp-sonuc")[0], k1, "aynı kodlar, yeni tur: kart yerinde " + lang);
+    assert.equal(sinifli(D.panel, "avp-ara-satir")[0].textContent, fm(M.araSurer, { n: 3, m: 4 }), "satır ilerledi " + lang);
+    // menü açıkken yeni kodlar bekler; ardından en iyi tur yine eskisi (aynı kodlar) → bekleyen düşer, kart kurulmaz
+    const pn = sinifli(D.panel, "ck-acilir__panel")[0];
+    pn.hidden = false;
+    D.olay("ara", kodlu(3));
+    assert.equal(sinifli(D.panel, "avp-sonuc")[0], k1);
+    D.olay("ara", ARA({ tur: 3, tur_max: 4 }));
+    pn.hidden = true;
+    D.ilerlet();
+    assert.equal(sinifli(D.panel, "avp-sonuc")[0], k1, "bekleyen düştü: gösterilen yine en iyisi " + lang);
+  }
+});
+
+test("vpux37 inceleme 3 AR: turlar sürerken Ayrıntılar'da puan, düzeltme turu ve geri dönüş satırı yok, özette de puan/tur yok (tek sayım üst satırda); son hâlde geri gelir (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], { D } = araDom(lang);
+    D.olay("ara", ARA({ puan: 7, geri_tur: 1 }));
+    const dt = () => bul(D.panel, x => x.tag === "dt").map(x => x.textContent);
+    for (const k of [M.aPuan, M.aTur, M.aGeriTur]) assert.equal(dt().includes(k), false, k + " ara kartta yok " + lang);
+    const oz = () => sinifli(sinifli(D.panel, "avp-ayrinti")[0], "st-ozet")[0];
+    const ozMetin = oz() ? oz().textContent : "";
+    assert.equal(ozMetin.includes(M.ayKalite.split("{p}")[0].trim()), false, "özette kalite yok " + lang);
+    assert.equal(/\d+ (tur|rounds?)/.test(ozMetin), false, "özette tur yok " + lang);
+    D.olay("son", { ...SONUC, tur: 4, tur_max: 4 });
+    assert.ok(dt().includes(M.aPuan) && dt().includes(M.aTur), "son hâlde puan ve tur " + lang);
+  }
+});
+
+test("vpux37 inceleme 5 AR: Projeler'in Aç'ıyla süren 'tur' işi izlenebilir kartta '‹ Projeler' dönüşünü üstte taşır (Diğer'de tekrarlanmaz), yenilemede ve son hâlde kalır; açılıştaki devamda yok (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    const { D } = araDom(lang, { bekleyen: false, ek2: (w, X) => v214()(w, X) });
+    D.pj.o.devam("is-1");
+    assert.deepEqual(D.devamId, ["is-1"]);
+    D.olay("ara", ARA());
+    const g = sinifli(D.panel, "avp-projelere");
+    assert.equal(g.length, 1, "üstte dönüş " + lang);
+    assert.equal(g[0].textContent, M.projeler);
+    assert.equal(bul(D.panel, x => cocukSinif(x, "avp-diger-projeler")).length, 0, "Diğer'de tekrar yok " + lang);
+    D.olay("ara", kodlu(2));
+    assert.equal(sinifli(D.panel, "avp-projelere").length, 1, "yenilemede kalır " + lang);
+    D.olay("son", { ...SONUC, tur: 4, tur_max: 4 });
+    assert.equal(sinifli(D.panel, "avp-projelere").length, 1, "son hâlde kalır " + lang);
+    const Y = araDom(lang).D;   // açılışta kaldığı yerden (Projeler'den değil)
+    Y.olay("ara", ARA());
+    assert.equal(sinifli(Y.panel, "avp-projelere").length, 0, "açılış devamında üst dönüş yok " + lang);
+  }
+});
+
+test("vpux37 inceleme 6 AR: son hâlin notu 'Önizleme teslim edilen sürümü gösteriyor.' (geri_tur'la dönen en iyi turla da doğru; taslak kutusuyla çelişmez) (TR/EN)", () => {
+  assert.equal(A.METIN.tr.araSonNot, "Önizleme teslim edilen sürümü gösteriyor.");
+  assert.equal(A.METIN.en.araSonNot, "The preview shows the delivered version.");
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], { D } = araDom(lang);
+    D.olay("ara", ARA());
+    D.olay("son", { ...SONUC, durum: "taslak", taslak_neden: "tur", puan: 7, tur: 3, tur_max: 3, geri_tur: 2 });
+    assert.equal(sinifli(D.panel, "avp-ara-not")[0].textContent, M.araSonNot, lang);
+  }
+});
+
+test("vpux37 inceleme CSS: durma satırı (neden okunur renkte, eylem satırı düğme + kod), kesik halka; gizli öğeler yer tutmaz; kod kit ck-durum__kod", () => {
+  const C = oku("assets/aivideo-pro.css"), K = oku("../../kit/panel/bilesenler.css");
+  assert.ok(C.includes('.avp-ara[data-durum="durdu"] .avp-ara-satir::before{border-style:dashed}'));
+  assert.ok(C.includes('.avp-ara[data-durum="durdu"] .avp-ara-not{color:var(--ink)}'));
+  assert.ok(C.includes(".avp-ara-not[hidden],.avp-ara-eylem[hidden],.avp-ara-kod[hidden]{display:none}"));
+  assert.ok(K.includes(".ck-durum__kod"), "kitte var");
 });

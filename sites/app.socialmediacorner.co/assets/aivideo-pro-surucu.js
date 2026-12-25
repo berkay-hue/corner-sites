@@ -63,11 +63,12 @@
    beklemeyi sürdürür; açık adım görülmeden ELESTIRI_DURGUN_MS geçerse ya da toplam KUYRUK_UST_MS dolarsa aynı sayfa bugünkü yoldan (NDJSON,
    arka yok) gönderilir: llmAdim idempotent (süren adım 409 suruyor, bitmiş adım ücretsiz tekrar). İş başka yere geçtiyse 'durum' → ilerlet
    yeniden okur. Kuyruk gelmezse bugünkü akış.
-   vpux37 (?v=p41; YOL vpux3 vpux37): 'ara' olayı — video izlenebilir (bütün sahnelerin kodu var) ve bu koşu sahneleri kendisi yazmadıysa
+   vpux37 (?v=p42; YOL vpux3 vpux37): 'ara' olayı — video izlenebilir (bütün sahnelerin kodu var) ve bu koşu sahneleri kendisi yazmadıysa
    (kaldığı yerden sürmede ilk okuma 'tur': Projeler'den, açılışta ya da Kaldığı yerden dene; ya da sahneler sunucuda kuyruktayken iş
    'tur'a geçti) ilk turdan önce bir kez { is_id, durum: 'tur', proje, kabuk, sahneler, tur (biten tur), tur_max, puan, esik, …, ara: true,
    arkadan } gider; arkadan = sahneler sunucuda bitti, kullanıcı o an bakmıyor olabilir (arayüz kapıya 'avp-izlenebilir' bildirir). Her tur
-   bitip iş sürerken aynı olay yeni sahne kodlarıyla yeniden gider (önizleme yenilenir); son durum yine 'son'. Sahneleri tarayıcının
+   bitip iş sürerken aynı olay o ana kadarki en iyi turun kodlarıyla yeniden gider (inceleme 2: puanı düşmediyse o turda puanlanan sürüm,
+   düştüyse sunucunun döndürdüğü en iyi tur; yamalı ama henüz puanlanmamış kodlar önizlemeye girmez); son durum yine 'son'. Sahneleri tarayıcının
    kendisinin yazdığı canlı koşuda (kuyruk yok) olay yok: bekleme ekranı turlarda da bugünkü gibi. 'elestiri' olayı { kuyruk } — turun
    eleştirisi sunucuda kuyrukta mı (kapatma uyarısı: bu tur sunucuda biter, sonraki turlar sekme ister); durum() ara ve elestiriArka taşır.
    durdur(): koşu durur, kayıt kalır (iptal()'den farkı; izlenebilir sonuçtan başka ekrana geçince).
@@ -968,6 +969,7 @@
           olay('ara', araKur(is_id, proje, L, d, gEk, D.ilkDurum !== 'tur'));
         }
         let r;
+        const Lonce = L;   // vpux37 inceleme 2: bu turda puanlanan sürüm (yamalar uygulanmadan önceki kodlar)
         try { r = await turYap(is_id, proje, L, D.tur); } catch (e) {
           if (YENIDEN_OKU.indexOf(e.kod) >= 0) { d = null; continue; }   // başka sekme ilerletti ya da tavan → taslak: durumu yeniden oku
           throw e;
@@ -986,7 +988,10 @@
             Object.assign(sonucEk(r), gEk, { notlar: r.notlar }));
         }
         if (r.durum === 'ariza') throw ProHata('ariza', 0, { is_id, deneme_hak: r.deneme_hak }, en);
-        if (D.ara) olay('ara', araKur(is_id, proje, L, r, gEk, false));   // vpux37: tur bitti, iş sürüyor: önizleme yeni kodlarla yenilenir
+        /* vpux37: tur bitti, iş sürüyor: önizleme o ana kadarki en iyi turu gösterir (inceleme 2). Puan en iyinin altına düştüyse sunucu
+           kodları en iyi turun görüntüsüne döndürdü (geri_tur > 0): yeni kodlar en iyi sürüm. Düşmediyse en iyi = bu turda puanlanan sürüm
+           (Lonce); yamalı yeni kodlar henüz puanlanmadı, önizlemeye girmez (sonraki tur onları puanlar) */
+        if (D.ara) olay('ara', araKur(is_id, proje, Number(r.geri_tur) > 0 ? L : Lonce, r, gEk, false));
         d = { durum: r.durum || 'tur', tur_no: D.tur, tur_max: D.tur_max, deneme_hak: r.deneme_hak };
       }
       throw ProHata('server', 0, { is_id }, en);
