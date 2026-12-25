@@ -421,3 +421,49 @@ test("vpux219: marka sesi yalnız kullanıcı mesajında — PRO_SISTEM_BLOK sha
   assert.deepEqual(Object.keys(PRO_MARKA_TON), vt);
   assert.ok(Object.isFrozen(PRO_MARKA_TON));
 });
+
+// ---- vpux310: palet ailesi yalnız kullanıcı mesajında (sistem sha'sı avp5 aynı) ----
+test("vpux310 palet ailesi: sistem bloğu sha256 avp5 aynı; satır yalnız yeni işte (kural ≥ 2), tohumdan 1–8, aynı tohum aynı aile, 8 aile de çıkar; revizede önceki proje varken yok; aileler §4 kontrast kuralına uyar", async () => {
+  const { PRO_PALET_AILE, paletAilesi, paletSatiri } = await import("./aivideo-pro-istem.js");
+  const gir = { istem: "Muhasebe ekiplerinin ay sonu hataları", bicim: "konu", dil: "tr", sure_sn: 30 };
+  const yeni = proIstem({ ...gir, tohum: 123456789, kural: 2 }), eski = proIstem({ ...gir, tohum: 123456789 });
+  assert.equal(sha(yeni.system[0].text), "872d6d3ccbb58179d5eae3a7f07bf562a6d6e8fb653df2e58664592d6cf9e84b", "sistem bloğu avp5 (sha DEĞİŞMEZ)");
+  assert.deepEqual(yeni.system, eski.system);
+  assert.equal(PRO_ISTEM_SURUM, "avp5");
+  const n = paletAilesi(123456789), a = PRO_PALET_AILE[n - 1];
+  assert.ok(yeni.user.includes(`\n- palet_ailesi: ${n} (${a.ad}; örnek zemin ${a.zemin}, metin ${a.metin}, vurgu ${a.vurgu}, ikincil ${a.ikincil}; `), yeni.user.slice(0, 1200));
+  assert.match(yeni.user, /\n- metin_siniri: [^\n]*\n- palet_ailesi: [^\n]*§4'teki palet kuralı aynen geçerli[^\n]*\n\nVideonun konusu/);
+  assert.equal(eski.user.includes("palet_ailesi"), false, "eski iş: kullanıcı mesajı bayt bayt eskisi");
+  // aynı tohum → aynı satır (onarım turu, kuyruk yeniden kurulumu); farklı tohumlar bütün aileleri kapsar
+  assert.equal(proIstem({ ...gir, tohum: 123456789, kural: 2 }).user, yeni.user);
+  const goruldu = new Set();
+  for (let t = 0; t < 4000; t++) { const k = paletAilesi((t * 2654435761) >>> 0); assert.ok(Number.isInteger(k) && k >= 1 && k <= 8); goruldu.add(k); }
+  assert.equal(goruldu.size, 8);
+  const dagilim = new Array(8).fill(0);
+  for (let t = 0; t < 8000; t++) dagilim[paletAilesi(t) - 1]++;
+  assert.ok(Math.min(...dagilim) > 700 && Math.max(...dagilim) < 1300, "ardışık tohumlarda da dengeli: " + dagilim);
+  for (const t of [-1, 1.5, 2 ** 32, "7", null]) assert.equal(paletAilesi(t), paletAilesi(0), String(t));
+  // revize: önceki proje gidiyorsa satır yok (önceki paleti koru); önceki proje yoksa (yalnız not) satır var
+  const onceki = { sema: "pro1", baslik: "x", palet: { zemin: "#FFFFFF", metin: "#000000", vurgu: "#FF0000", ikincil: "#00FF00" } };
+  assert.equal(proIstem({ ...gir, tohum: 5, kural: 2, revize: { onceki, not: "Daha kısa olsun" } }).user.includes("palet_ailesi"), false);
+  assert.equal(proIstem({ ...gir, tohum: 5, kural: 2, revize: { onceki: null, not: "Daha kısa olsun" } }).user.includes("palet_ailesi"), true);
+  assert.equal(paletSatiri(1, 5, null), null); assert.equal(paletSatiri(undefined, 5, null), null);
+  // seçim oyunu biçiminde de (görünüm çeşitliliği biçimden bağımsız); kullanıcı metni satıra girmez
+  const oyun = proIstem({ ...gir, istem: "Hangi kutu? <b>", bicim: "ikili_sec", tohum: 9, kural: 2 }).user.match(/- palet_ailesi: [^\n]*/)[0];
+  assert.ok(!oyun.includes("kutu") && !oyun.includes("<"));
+  // aileler: zemin açık ve parlak, metin/zemin ≥ 7, vurgu/zemin ≥ 4,5, metin/ikincil ≥ 7 (WCAG); 8 farklı zemin/vurgu/ikincil; eski tekdüze ikincil yok
+  const kanal = c => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const L = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return 0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b); };
+  const K = (x, y) => { const p = L(x), q = L(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
+  assert.equal(PRO_PALET_AILE.length, 8);
+  for (const f of PRO_PALET_AILE) {
+    for (const k of ["zemin", "metin", "vurgu", "ikincil"]) assert.match(f[k], /^#[0-9A-F]{6}$/, f.ad + " " + k);
+    assert.ok(L(f.zemin) >= 0.8, f.ad + " zemin açık");
+    assert.ok(K(f.metin, f.zemin) >= 7, f.ad + " metin/zemin");
+    assert.ok(K(f.vurgu, f.zemin) >= 4.5, f.ad + " vurgu/zemin");
+    assert.ok(K(f.metin, f.ikincil) >= 7, f.ad + " metin/ikincil");
+    assert.ok(!/[<>&]/.test(f.ad));
+  }
+  for (const k of ["zemin", "vurgu", "ikincil"]) assert.equal(new Set(PRO_PALET_AILE.map(f => f[k])).size, 8, k);
+  assert.ok(!PRO_PALET_AILE.some(f => f.ikincil === "#2EC4B6"), "D1'deki 4/4 ikincil renk aile örneği değil");
+});

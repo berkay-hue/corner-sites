@@ -317,7 +317,7 @@ test("vpux32c uç (HTTP): oyun biçimi / iş dışı konu araştırma çağırma
   const kapali = async (body, proje) => {
     const db = freshDb(), s = sahteFetch(akis(proje));
     await call(db, body, { path: YONET, env: { AIVIDEO_F18: F18({ acik: "" }) }, f: s.f });
-    return mesaj(s.istekler[0]).replace(/- tohum: \d+(\n- kanca_aday: [^\n]*)?/, "");
+    return mesaj(s.istekler[0]).replace(/- tohum: \d+(\n- kanca_aday: [^\n]*)?/, "").replace(/\n- palet_ailesi: [^\n]*/, "");
   };
   // ikili_sec: araştırma yok (tek çağrı)
   const ik = (await import("./aivideo-pro-test-ortam.mjs")).ikili();
@@ -334,7 +334,7 @@ test("vpux32c uç (HTTP): oyun biçimi / iş dışı konu araştırma çağırma
     assert.equal(r.status, 200, ad);
     assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] }, ad);
     assert.equal(s.istekler.length, 2, ad);
-    const m = mesaj(s.istekler[1]).replace(/- tohum: \d+(\n- kanca_aday: [^\n]*)?/, "");
+    const m = mesaj(s.istekler[1]).replace(/- tohum: \d+(\n- kanca_aday: [^\n]*)?/, "").replace(/\n- palet_ailesi: [^\n]*/, "");
     assert.equal(m, await kapali(GOVDE, konu({ baslik: "Alıcıların çoğu önce araştırıyor" })), ad + ": mesaj bayrak kapalıyla aynı");
     assert.equal("kaynaklar" in JSON.parse(isOku(db, r.body.is_id).proje), false, ad);
   }

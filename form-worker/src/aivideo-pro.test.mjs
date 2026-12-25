@@ -135,8 +135,8 @@ async function call(db, body, { who = "B", env = {}, f = HATA_YOK, path = "/gen/
 const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
 // vpux32b: tohum ve ondan türeyen kanca_aday satırı iş başına değişir; mesaj karşılaştırmaları ikisini birlikte atar
 // vpux32c: tohumun altında sırayla kanca_aday, istemdeki_rakamlar (konu / oto-konu), kapanis_notu (finans/sağlık/hukuk) satırları
-// vpux39 (inceleme 2): yeni işte (girdi.kural 2) parametrelerin sonunda metin_siniri satırı
-const TOHUM_SATIR = /- tohum: \d+(?:\n- kanca_aday: [^\n]*)?(?:\n- istemdeki_rakamlar: [^\n]*)?(?:\n- kapanis_notu: [^\n]*)?(?:\n- metin_siniri: [^\n]*)?/;
+// vpux39 (inceleme 2): yeni işte (girdi.kural 2) parametrelerin sonunda metin_siniri satırı; vpux310: altında palet_ailesi (tohumdan)
+const TOHUM_SATIR = /- tohum: \d+(?:\n- kanca_aday: [^\n]*)?(?:\n- istemdeki_rakamlar: [^\n]*)?(?:\n- kapanis_notu: [^\n]*)?(?:\n- metin_siniri: [^\n]*)?(?:\n- palet_ailesi: [^\n]*)?/;
 const kullanim = db => db.prepare("SELECT * FROM llm_usage WHERE feature = ?").all(PRO_OZELLIK).map(r => ({ ...r }));
 
 // ---- kapı ----
@@ -1020,7 +1020,7 @@ test("vpux220 uç: niyet cevapları yönetmen kullanıcı mesajında ayrı blokt
   assert.equal(r.status, 200);
   const m = s.istekler[0].body.messages[0].content, m0 = s0.istekler[0].body.messages[0].content;
   assert.deepEqual(s.istekler[0].body.system, s0.istekler[0].body.system, "sistem bloğu bayt bayt aynı");
-  assert.match(m, /- tohum: \d+\n- kanca_aday: [^\n]*\n- istemdeki_rakamlar: [^\n]*\n- metin_siniri: [^\n]*\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
+  assert.match(m, /- tohum: \d+\n- kanca_aday: [^\n]*\n- istemdeki_rakamlar: [^\n]*\n- metin_siniri: [^\n]*\n- palet_ailesi: [1-8] [^\n]*\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
   assert.equal(m0.includes("netleştirme"), false, "cevapsız istek eskisi gibi");
   assert.equal(m.replace(TOHUM_SATIR, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle [^\n]*\n\n/, ""), m0.replace(TOHUM_SATIR, ""));
   const k = db.prepare("SELECT is_id, girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
@@ -1290,7 +1290,7 @@ test("vpux32b uç: yeni işte kanca adayları tohumdan (kancaAday) — kullanıc
   assert.deepEqual(kancaSatir(s.istekler[0]), aday);
   assert.ok(aday.every(x => ["liste", "tek_degisiklik", "kimlik", "senaryo"].includes(x)), aday.join());
   const m = mesajMetni(s.istekler[0]);
-  assert.match(m, new RegExp(`- tohum: ${tohum}\\n- kanca_aday: ${aday.join(", ")} \\(birini seç; kanca_tur'a yaz\\)\\n- istemdeki_rakamlar: yok [^\\n]*\\n- kapanis_notu: Yatırım tavsiyesi değildir\\. [^\\n]*\\n- metin_siniri: [^\\n]*\\n\\n`));
+  assert.match(m, new RegExp(`- tohum: ${tohum}\\n- kanca_aday: ${aday.join(", ")} \\(birini seç; kanca_tur'a yaz\\)\\n- istemdeki_rakamlar: yok [^\\n]*\\n- kapanis_notu: Yatırım tavsiyesi değildir\\. [^\\n]*\\n- metin_siniri: [^\\n]*\\n- palet_ailesi: [1-8] [^\\n]*\\n\\n`));
   const b = s.istekler[0].body;
   assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 4), ["sema", "brif", "kanca_tur", "bicim"]);
   assert.ok(b.system[0].text.includes("# 7. Kanca kütüphanesi"));
@@ -1400,7 +1400,7 @@ test("vpux32b uç: seçili oyun biçiminde aday satırı yalnız oyun; proje oyu
   let s = sahteFetch(akis(ik("oyun")));
   let r = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { f: s.f });
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.match(mesajMetni(s.istekler[0]), /- tohum: \d+\n- kanca_aday: oyun \(seçim oyunu biçimi; kanca_tur'a oyun yaz\)\n- metin_siniri: [^\n]*\n\n/);
+  assert.match(mesajMetni(s.istekler[0]), /- tohum: \d+\n- kanca_aday: oyun \(seçim oyunu biçimi; kanca_tur'a oyun yaz\)\n- metin_siniri: [^\n]*\n- palet_ailesi: [1-8] [^\n]*\n\n/);
   assert.equal(isGirdi(db, r.body.is_id).kanca_aday.length, 3, "liste yine saklanır (revize oto ise B2B adayı gerekebilir)");
   s = siraliFetch([akis(ik("liste")), akis(ik("liste"))]);
   r = await call(freshDb(), { ...GOVDE, bicim: "ikili_sec" }, { f: s.f });
@@ -1484,11 +1484,34 @@ test("vpux39 inceleme 2/3: yeni işin (kural 2) kullanıcı mesajında metin_sin
   const gir = { istem: "Satış ekiplerinin pazartesi hataları", bicim: "konu", dil: "tr", sure_sn: 30, tohum: 7 };
   const yeni = proIstem({ ...gir, kural: 2 }), eski = proIstem(gir);
   assert.deepEqual(yeni.system, eski.system, "sistem bloğu bayt bayt aynı");
-  assert.match(yeni.user, /\n- metin_siniri: başlık en çok 60 karakter ve 9 kelime; cevap metinleri ve konu maddeleri \(rol "baslik"\) en çok 60 karakter[^\n]*\n\n/);
+  assert.match(yeni.user, /\n- metin_siniri: başlık en çok 60 karakter ve 9 kelime; cevap metinleri ve konu maddeleri \(rol "baslik"\) en çok 60 karakter[^\n]*\n- palet_ailesi: [1-8] [^\n]*\n\n/);
   assert.equal(eski.user.includes("metin_siniri"), false);
-  assert.equal(eski.user, yeni.user.replace(/- metin_siniri: [^\n]*\n/, ""), "satır dışında aynı");
+  assert.equal(eski.user, yeni.user.replace(/- metin_siniri: [^\n]*\n- palet_ailesi: [^\n]*\n/, ""), "satırlar dışında aynı (vpux310: palet_ailesi de yalnız yeni işte)");
   assert.equal(kaliteSatiri(1), null); assert.equal(kaliteSatiri(undefined), null);
   assert.deepEqual(kaliteOpt({ istem: "x", kural: 2, revize: { kaynak: "a", not: "Fiyatlandırmaya odaklan" } }), { kalite: { istem: "x", not: "Fiyatlandırmaya odaklan" } });
   assert.deepEqual(kaliteOpt({ istem: "x", kural: 2 }), { kalite: { istem: "x", not: "" } });
   assert.deepEqual(kaliteOpt({ istem: "x" }), {});
+});
+
+// ---- vpux310: palet ailesi (görünüm çeşitliliği) ----
+test("vpux310 uç: yeni işin yönetmen mesajında tohumdan palet_ailesi (iş satırındaki tohumla aynı aile); onarım turu aynı satırı görür; sistem bloğu aynı; kuralsız eski iş girdisiyle satır yok", async () => {
+  const { paletAilesi, PRO_PALET_AILE, proIstem } = await import("./aivideo-pro-istem.js");
+  const kotu = () => { const p = ikili(); p.baslik = "Merhaba! 1–4 arası bir kutu seç"; return p; };
+  const db = freshDb();
+  const s = siraliFetch([akis(kotu()), akis(ikili())]);
+  const r = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { f: s.f });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(s.istekler.length, 2, "ilk plan + onarım");
+  const is = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
+  const n = paletAilesi(Number(is.tohum));
+  const satir = m => (mesajMetni(m).match(/\n- palet_ailesi: [^\n]*/) || [""])[0];
+  assert.ok(satir(s.istekler[0]).startsWith(`\n- palet_ailesi: ${n} (${PRO_PALET_AILE[n - 1].ad}; `), satir(s.istekler[0]));
+  assert.equal(satir(s.istekler[1]), satir(s.istekler[0]), "onarım turu aynı tohum → aynı aile");
+  assert.deepEqual(s.istekler[1].body.system, s.istekler[0].body.system);
+  assert.equal("palet_ailesi" in JSON.parse(is.girdi), false, "girdiye yeni alan yazılmaz (tohumdan türetilir; göç yok)");
+  // girdi.kural yoksa (eski iş: kuyruk tüketicisi kayıtlı girdiden kurar) satır yok
+  const g = JSON.parse(is.girdi);
+  const { kural: _k, ...eskiG } = g;
+  assert.equal(proIstem({ ...eskiG, tohum: Number(is.tohum) }).user.includes("palet_ailesi"), false);
+  assert.equal(proIstem({ ...g, tohum: Number(is.tohum) }).user.includes(`- palet_ailesi: ${n} `), true);
 });
