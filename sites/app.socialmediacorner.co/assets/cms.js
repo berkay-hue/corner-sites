@@ -39,8 +39,10 @@ function siklikOk(n){return n===1||n===2||n===3||n===7}
 var UZUNLUK=[['short','Kısa','Short'],['medium','Orta','Medium'],['long','Uzun','Long']];
 var TON=[['samimi','Samimi','Friendly'],['profesyonel','Profesyonel','Professional'],['ogretici','Öğretici','Educational'],['cesur','Cesur','Bold']];
 var DIL=[['tr','Türkçe','Turkish'],['en','İngilizce','English']];
-var SITE_DURUM={aktif:['Etkin','Active','rozet-ok'],duraklatildi:['Duraklatıldı','Paused','rozet-uyari'],hata:['Sorun var','Needs attention','rozet-hata'],kaldirildi:['Kaldırıldı','Removed','rozet-sessiz']};
-var YAZI_DURUM={uretiliyor:['Yazılıyor','Being written','rozet-bilgi'],hazir:['Hazır, gönderilecek','Ready to send','rozet-bilgi'],gonderiliyor:['Gönderiliyor','Sending','rozet-bilgi'],gonderildi:['Sitene gönderildi','Sent to your site','rozet-ok'],yayinlandi:['Yayınlandı','Published','rozet-ok'],basarisiz:['Gönderilemedi','Failed','rozet-hata'],kota:['Kota doldu','Quota reached','rozet-uyari'],iptal:['İptal edildi','Cancelled','rozet-sessiz']};
+/* obux3 O1: durum tonu → rozet sınıfı (görünen durum gorunenDurum'dan; sunucu durumu değişmez, yalnız sunum) */
+var TON_SINIF={ok:'rozet-ok',uyari:'rozet-uyari',hata:'rozet-hata',bilgi:'rozet-bilgi',notr:'rozet-notr',sessiz:'rozet-sessiz'};
+/* üretim hatası (W produceErr): yazı hiç yazılmadı, hak iade edildi; "Gönderilemedi" değil "Yazılamadı" */
+var YAZILAMADI={llm_fail:1,refused:1};
 var SURUYOR={uretiliyor:1,hazir:1,gonderiliyor:1};
 var HATA={
   auth:['Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene.','The key or user details were not accepted. Copy them again and retry.'],
@@ -96,18 +98,32 @@ var TAZELE_HATA={site_state:1,trial_ended:1,quota:1,daily_limit:1,plan_required:
 var SITE_YOK=['Bu site artık bağlı değil; liste yenilendi.','This site is no longer connected; the list has been refreshed.'];
 
 /* ---- yardımcılar ---- */
+/* obux3 O2/N1: kendi uçlarımızın taşıma ve durum kodları (network, server, rate, not_found, bad_input…) yerel HATA metniyle;
+   sunucunun ERROR_HELP metni yalnız kaynakMetni'nde (probe ve push kaynaklı kodlar) kullanılır */
 function hataMetni(kod){
-  kod=str(kod);var h=hataYardim[kod];
-  if(h&&typeof h==='object'){var m=str(EN?(h.en||h.tr):(h.tr||h.en));if(m)return m}
+  kod=str(kod);
   var b=HATA[kod];if(b)return L(b[0],b[1]);
   var t=L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.'),H=window.ckHata;
   /* Faz 10: sayısal HTTP kodunda ortak ckHata.metin (0 → kodsuz); yoksa ya da kod adıysa yerel "(Kod: x)" */
   if(/^\d+$/.test(kod)){if(H&&H.metin)return H.metin(+kod,t,EN?'en':'tr');return +kod>0?t+' ('+L('Kod','Code')+': '+kod+')':t}
   return t+(kod?' ('+L('Kod','Code')+': '+kod+')':'');
 }
+/* Probe ve push kaynaklı kod (sitenin/yazının last_error'u, probe ve connect'in 4xx yanıtı): sunucunun ERROR_HELP metni.
+   ERROR_HELP'te "yeniden denenecek" diyen dört kod (W RETRYABLE: timeout, rate, server, network) kesin bitmiş durumda ve
+   formda yerel metne düşer (otomatik deneme yok); unknown_result yerel HATA (E3.6). ERROR_HELP'te olmayan kod hataMetni'ne. */
+function kaynakMetni(kod){
+  kod=str(kod);
+  if(kod==='timeout'||kod==='unknown_result')return L(HATA[kod][0],HATA[kod][1]);
+  if(kod==='rate')return hizMetni({_s:0});
+  if(kod==='server')return L('Platform bir hata döndürdü. Biraz sonra yeniden dene.','The platform returned an error. Try again shortly.');
+  if(kod==='network')return L('Siteye bağlanılamadı. Adresi kontrol edip biraz sonra yeniden dene.','Couldn’t reach the site. Check the address and try again shortly.');
+  var h=hataYardim[kod];
+  if(h&&typeof h==='object'){var m=str(EN?(h.en||h.tr):(h.tr||h.en));if(m)return m}
+  return hataMetni(kod);
+}
 function nedenMetni(r){
   r=str(r);if(!r)return L('Yakında açılıyor.','Opening soon.');
-  if(/^[a-z_]+$/.test(r))return (hataYardim[r]||HATA[r])?hataMetni(r):L('Yakında açılıyor.','Opening soon.');
+  if(/^[a-z_]+$/.test(r))return (hataYardim[r]||HATA[r])?kaynakMetni(r):L('Yakında açılıyor.','Opening soon.');
   return r;
 }
 function zamanCoz(v){
@@ -151,13 +167,14 @@ function not(kutu,metin,tur,bag){
   if(bag){p.appendChild(d.createTextNode(' '));p.appendChild(el('a','bag',bag[0],{href:bag[1]}))}
   kutu.appendChild(p);
 }
-/* hata yanıtı → {k,m,bag}; oturum/köken hatasında genel akışa verilir ve null döner */
-function hataBilgi(j){
+/* hata yanıtı → {k,m,bag}; oturum/köken hatasında genel akışa verilir ve null döner.
+   kaynak: probe/connect yanıtı; 4xx + error kodu sitenin ya da platformun yanıtıdır (kaynakMetni). Ağ (0) ve 5xx her zaman bizim. */
+function hataBilgi(j,kaynak){
   var k=j.error||(j._s===0?'network':j._s===429?'rate':j._s>=500?'server':'');
   if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return null}
   /* 403 email_unverified: CMS'te değişiklik yapan uçlar (probe, connect, settings, run, resume, cmsposts, cmsoauth) doğrulama ister */
   var bag=k==='email_unverified'?[L('Hesap sayfasına git','Go to your Account page'),HESAP]:k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
-  var m=k==='rate'?hizMetni(j):hataMetni(k||String(j._s));
+  var m=k==='rate'?hizMetni(j):(kaynak&&j.error&&j._s>=400&&j._s<500)?kaynakMetni(k):hataMetni(k||String(j._s));
   if(k==='plan_frequency'&&siklikOk(+j.max)&&+j.max<7)m=(EN?'Your plan allows up to '+j.max+' post'+(+j.max>1?'s':'')+' a week. Daily posts are on the Enterprise plan.':'Planın haftada en çok '+j.max+' yazıya izin veriyor. Günde 1 yazı Enterprise planda.');
   return {k:k,m:m,bag:bag};
 }
@@ -171,7 +188,7 @@ function hizMetni(j){
     return ag?L('Bu ağdan bugünkü bağlantı denemesi sınırı doldu. Yarın yeniden dene.','Today’s connection-check limit for this network is used up. Try again tomorrow.'):L('Bugünkü bağlantı denemesi sınırın doldu. Yarın yeniden dene.','You’ve used up today’s connection checks. Try again tomorrow.')}
   return L(HATA.rate[0],HATA.rate[1]);
 }
-function hataNot(kutu,j){var h=hataBilgi(j);if(h)not(kutu,h.m,'hata',h.bag)}
+function hataNot(kutu,j,kaynak){var h=hataBilgi(j,kaynak);if(h)not(kutu,h.m,'hata',h.bag)}
 /* kart bildirimi: saklanır (siteKart yeniden çizerken geri yazar); kart ya da bildirim alanı yoksa (kaldırılmış site) sayfa notuna */
 function kartBul(id){return K.siteler?K.siteler.querySelector('[data-site="'+String(id).replace(/"/g,'')+'"]'):null}
 function kartNotu(id,m,tur,bag){
@@ -637,7 +654,7 @@ function probe(b){
     bitti();if(akis!==a)return;
     if(j._s===200&&j.ok!==false){a.inputs=inp;a.probe=j;adim2Ciz(j);return}
     if(bolumYok(j)){not(a.fnot,hataMetni('not_ready'),'uyari');return}
-    hataNot(a.fnot,j);
+    hataNot(a.fnot,j,true);
   });
 }
 function ebeveynler(opts){
@@ -723,7 +740,7 @@ function kaydet(b){
       odakSite(s.id);return;
     }
     if(bolumYok(j)){not(a.fnot,hataMetni('not_ready'),'uyari');return}
-    hataNot(a.fnot,j);
+    hataNot(a.fnot,j,true);
   });
 }
 /* OAuth dönüşü bu sayfaya: worker izin listesi /blog-otomatik, /en/blog-autopilot, /hesap/baglantilar, /en/hesap/connections */
@@ -785,7 +802,10 @@ function siraCiz0(){
   var k=K.sira;if(!k)return;k.textContent='';
   var aktif=veri.sites.filter(function(s){return s.state==='aktif'});
   if(!aktif.length){
-    k.appendChild(el('p','ince',veri.sites.some(function(s){return s.state!=='kaldirildi'})?L('Etkin site yok. Duraklatılmış bir siteyi devam ettirince sıradaki yazılar burada görünür.','No active sites. Resume a paused site to see upcoming posts here.'):L('Site bağladığında sıradaki yazıların tarihi ve saati burada görünür.','Once you connect a site, the dates and times of upcoming posts appear here.')));
+    /* obux3 N4: hatalı (bağlantısı bozuk) sitede "devam ettir" önerilmez; devam ettirmek bozuk anahtarla hak yakar */
+    var hatali=veri.sites.some(function(s){return s.state==='hata'});
+    k.appendChild(el('p','ince',hatali?L('Bağlantıda sorun var; düzelince sıradaki yazılar burada görünür.','There’s a problem with the connection; once it’s fixed, upcoming posts appear here.')
+      :veri.sites.some(function(s){return s.state!=='kaldirildi'})?L('Etkin site yok. Duraklatılmış bir siteyi devam ettirince sıradaki yazılar burada görünür.','No active sites. Resume a paused site to see upcoming posts here.'):L('Site bağladığında sıradaki yazıların tarihi ve saati burada görünür.','Once you connect a site, the dates and times of upcoming posts appear here.')));
     return;
   }
   var q=veri.quota;
@@ -803,10 +823,10 @@ function siraCiz0(){
   k.appendChild(el('p','ipucu',L('Saatler İstanbul saatidir. Her yazı yayın saatinden bir gün önce hazırlanır; hazır olunca e-posta gelir. Aşağıdan önizleyip düzenleyebilir, erteleyebilir ya da atlayabilirsin.','Times are Istanbul time. Each post is prepared a day before it goes out and you get an email when it is ready. Below you can preview, edit, reschedule or skip it.')));
 }
 function siteKart(s){
-  var kart=el('article','sheet bag-kart cms-site',null,{'data-site':String(s.id)}),dur=SITE_DURUM[s.state]||[str(s.state),str(s.state),'rozet-notr'];
+  var kart=el('article','sheet bag-kart cms-site',null,{'data-site':String(s.id)});
   var adk=el('div','bag-ad-k');
   ekle(adk,el('h4','bag-ad',str(s.label||sitePlat(s)),{tabindex:'-1'}),el('span','ince cms-pl-et',sitePlat(s)));
-  kart.appendChild(ekle(el('div','bag-bas'),adk,el('span','rozet '+dur[2],L(dur[0],dur[1]))));
+  kart.appendChild(ekle(el('div','bag-bas'),adk,rozetEl(gorunenDurum(null,s))));
   var bu=guvenliUrl(s.base_url);
   if(bu)kart.appendChild(ekle(el('p','cms-url'),disBag(bu,bu.replace(/^https?:\/\//i,'').replace(/\/$/,''))));
   else if(s.base_url)kart.appendChild(el('p','ince cms-url',str(s.base_url)));
@@ -818,13 +838,13 @@ function siteKart(s){
     var pm=s.state==='aktif'?PLAN_KILIT_AKTIF:(s.last_error==='plan_required'?PLAN_KILIT_SITE:PLAN_KILIT_NOT);
     /* Faz 11 C3: kilitte sayfanın tek yükseltme çağrısı üstteki kilitKutu; kartta ikinci "Planları gör" bağlantısı yok */
     var pk=el('div','bildirim bildirim-uyari');pk.appendChild(el('p',null,L(pm[0],pm[1])));kart.appendChild(pk);
-    if(s.state==='hata'&&s.last_error&&s.last_error!=='plan_required'){var kh=el('div','bildirim bildirim-hata');kh.appendChild(el('p',null,hataMetni(s.last_error)));kart.appendChild(kh)}
+    if(s.state==='hata'&&s.last_error&&s.last_error!=='plan_required'){var kh=el('div','bildirim bildirim-hata');kh.appendChild(el('p',null,kaynakMetni(s.last_error)));kart.appendChild(kh)}
   }else if(s.last_error==='plan_required'){
     if(s.state!=='aktif'){var pa=el('div','bildirim bildirim-uyari');pa.appendChild(el('p',null,L(PLAN_ACILDI_SITE[0],PLAN_ACILDI_SITE[1])));kart.appendChild(pa)}
   }else if(s.last_error==='plan_frequency'&&s.state!=='aktif'){
     var pf=el('div','bildirim bildirim-uyari'),pp=el('p',null,planDustuMetni()+' ');pp.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));pf.appendChild(pp);kart.appendChild(pf);
   }else if(s.last_error&&(s.state==='hata'||s.state==='aktif'||s.last_error==='email_unverified')){
-    var hb=el('div','bildirim '+(s.state==='hata'?'bildirim-hata':'bildirim-uyari'));hb.appendChild(el('p',null,hataMetni(s.last_error)));kart.appendChild(hb);
+    var hb=el('div','bildirim '+(s.state==='hata'?'bildirim-hata':'bildirim-uyari'));hb.appendChild(el('p',null,kaynakMetni(s.last_error)));kart.appendChild(hb);
   }
   if(!kl&&s.state==='aktif'){var ne=ist(s.next_run_at);kart.appendChild(el('p','bag-kim',ne?L('Sonraki yazı: ','Next post: ')+ne+' '+L('(İstanbul)','(Istanbul)'):L('Sonraki yazı zamanı hesaplanıyor.','Next post time is being scheduled.')))}
   else if(!kl&&s.state==='duraklatildi')kart.appendChild(el('p','ince',L('Duraklatıldı: yeni yazı hazırlanmaz.','Paused: no new posts are prepared.')));
@@ -970,6 +990,105 @@ function kaldirAc(s,tetik){
   api.dlgAc(x,tetik);
 }
 
+/* ---- görünen durum (obux3 O1: tek eşleme; site kartı, Yaklaşan ve geçmiş listesi aynı kaynaktan) ----
+   gorunenDurum(null,s) → site; gorunenDurum(p,s) → yazı (s verilmezse siteBul). Dönüş: kod, ad (rozet), ton, sinif (rozet sınıfı),
+   nokta (süren iş), metin (neden satırı; hata=true ise hata tonunda), bag ({m,href,dis}), zaman (Yaklaşan'daki zaman cümlesi),
+   ek (Yaklaşan'da zamanın altındaki bilgi satırı), tekrar (geçmişte "Yeniden gönder" çizilir mi). Hak cümleleri burada değişmez (B3). */
+function gorunenDurum(p,s){
+  function r(o,kod,tr,en,ton){o.kod=kod;o.ad=L(tr,en);o.ton=ton;o.sinif=TON_SINIF[ton];return o}
+  if(!p){
+    var ss=str(s&&s.state),se=str(s&&s.last_error),so={kod:ss,ad:ss,ton:'notr',sinif:TON_SINIF.notr};
+    if(ss==='aktif')return r(so,'aktif','Etkin','Active','ok');
+    if(ss==='hata')return r(so,'hata','Sorun var','Needs attention','hata');
+    if(ss==='kaldirildi')return r(so,'kaldirildi','Kaldırıldı','Removed','sessiz');
+    if(ss==='duraklatildi'){
+      if(se==='email_unverified')return r(so,'eposta','E-posta doğrulanmadı','Email not verified','uyari');
+      if(se==='plan_frequency'||(se==='plan_required'&&kilitli()))return r(so,'plan','Plan düştü','Plan changed','uyari');
+      return r(so,'duraklatildi','Duraklatıldı','Paused','notr');
+    }
+    return so;
+  }
+  if(s===undefined)s=siteBul(p.cms_site_id);
+  var st=str(p.state),le=str(p.last_error),yayin=p.mode==='publish',o={kod:st,ad:st,ton:'notr',sinif:TON_SINIF.notr,nokta:false,metin:'',hata:false,bag:null,zaman:'',ek:'',tekrar:false};
+  /* O9: kip "taslak olarak gönderilir" ya da "sitende yayınlanır"; "taslak olarak yayınlanır" yazılmaz */
+  var fiil=yayin?L('sitende yayınlanacak','directly'):L('sitene taslak olarak gönderilecek','as a draft');
+  var sirada=L('Sırada: birkaç dakika içinde '+fiil,'Queued: goes out '+fiil+' within a few minutes');
+  function kucuk(x){return EN?x:x.charAt(0).toLocaleLowerCase('tr')+x.slice(1)}
+  function gidis(zm){return L(zm+' '+fiil,'Goes out '+zm+' '+fiil)}
+  if(st==='uretiliyor'){
+    r(o,'yaziliyor','Yazılıyor','Being written','bilgi');o.nokta=true;
+    var zu=yakinZaman(p.publish_at);if(zu)o.zaman=gidis(zu);
+    /* E2.2: üretim servisi yoğun (W last_error 'busy' + geri çekilme); bilgi tonunda bekleme nedeni */
+    if(le==='busy')o.ek=o.metin=L('Yazma servisi şu an yoğun. Yazın sırada; birkaç dakika içinde hazırlanmaya devam eder.','The writing service is busy right now. Your post is in line and continues within a few minutes.');
+    return o;
+  }
+  if(st==='hazir'){
+    var pm=zamanCoz(p.publish_at),su=Date.now(),gec=!!pm&&pm.getTime()<=su,zm=yakinZaman(p.publish_at);
+    /* elle planlanan (stüdyodan saatli gönderim) send_now taşır ama saati ileride: planlı saati göster */
+    var ileri=!!pm&&pm.getTime()>su+5*60e3;
+    /* E3.5: duraklatılmış ya da hatalı sitede planlı hazır yazı gönderilmez (W tick: s.state aktif ya da send_now) */
+    var bek=!!s&&(s.state==='duraklatildi'||s.state==='hata')&&!p.send_now;
+    if(bek){
+      r(o,'bekliyor','Bekliyor','Waiting','notr');
+      if(s.state==='hata'){o.metin=L('Bağlantıda sorun olduğu için bekliyor.','Waiting because of a connection problem.');
+        o.zaman=L('Bağlantıda sorun olduğu için bekliyor; bağlantı düzelince gönderilir.','It’s waiting because of a connection problem; it goes out once the connection is fixed.')}
+      else{o.metin=L('Site duraklatıldığı için bekliyor.','Waiting because the site is paused.');
+        o.zaman=gec?L('Yayın saati geçti. Site duraklatıldığı için bekliyor; devam ettirince sıradaki boş güne kaydırılır.','Its time has passed. It’s waiting because the site is paused; when you resume, it moves to the next free day.')
+          :L('Site duraklatıldığı için bekliyor. Devam ettirirsen '+kucuk(zm)+' '+fiil+'.','It’s waiting because the site is paused. If you resume, it goes out '+zm+' '+fiil+'.')}
+      return o;
+    }
+    /* E2.1: geçici gönderim hatası → sunucu yazıyı hazir + last_error + next_try_at ile geri koyar (publish_at = sıradaki deneme) */
+    if(le){
+      r(o,'yeniden','Yeniden denenecek','Retrying','uyari');
+      o.zaman=o.metin=gec||!zm?L('Bir gönderim denemesi olmadı; birkaç dakika içinde yeniden denenecek.','A send attempt didn’t go through; it will be retried within a few minutes.')
+        :L('Bir gönderim denemesi olmadı; sıradaki deneme '+kucuk(zm)+'.','A send attempt didn’t go through; next try '+zm+'.');
+      return o;
+    }
+    r(o,'hazir','Hazır','Ready','notr');
+    /* E2.4: saati geçmiş hazır yazı etkin sitede birkaç dakika içinde gider (gönderim cron'u) */
+    o.zaman=(p.send_now&&!ileri)||gec?sirada:gidis(zm);
+    return o;
+  }
+  if(st==='gonderiliyor'){r(o,'gonderiliyor','Gönderiliyor','Sending','bilgi');o.nokta=true;return o}
+  if(st==='gonderildi'){r(o,'gonderildi','Sitene gönderildi','Sent to your site','ok');if(p.mode==='draft')o.ad+=L(' (taslak)',' (draft)');return o}
+  if(st==='yayinlandi')return r(o,'yayinlandi','Yayınlandı','Published','ok');
+  if(st==='basarisiz'){
+    /* E3.1: üretim hatası; yazı yok, "İçerik silindi" ve "Yeniden gönder" yok. refused: e-postadaki öneri (W MAIL_TEXT err.refused) */
+    if(YAZILAMADI[le]){r(o,'yazilamadi','Yazılamadı','Not written','hata');o.hata=true;
+      o.metin=L('Bu yazı yazılamadı.','This post couldn’t be written.')+(le==='refused'?' '+L('Konuyu ya da açıklamayı değiştirmeyi dene.','Try changing the topic or the brief.'):'');return o}
+    var tek=!p.content_deleted&&p.has_content!==false&&!kilitli();
+    /* E3.6: sonucu belli değil; yerel metin + sitende kontrol bağlantısı */
+    if(le==='unknown_result'){r(o,'belirsiz','Sonuç belirsiz','Unconfirmed','uyari');o.metin=kaynakMetni(le);o.tekrar=tek;
+      var bu=guvenliUrl(s&&s.base_url);if(bu)o.bag={m:L('Sitende aç','Open your site'),href:bu,dis:true};return o}
+    r(o,'gonderilemedi','Gönderilemedi','Failed','hata');o.hata=true;o.tekrar=tek;
+    if(le)o.metin=kaynakMetni(le);
+    return o;
+  }
+  if(st==='kota'){
+    r(o,'kota','Kota doldu','Quota reached','uyari');
+    /* E3.2: deneme bittiyse var olan HATA.trial_ended; öteki nedenlerde var olan metin (rate ve geçmiş ay dizeleri B3'te) */
+    o.metin=le==='trial_ended'?hataMetni('trial_ended'):hataMetni('quota');o.bag={m:L('Planları gör','See plans'),href:PLANLAR};
+    return o;
+  }
+  if(st==='iptal'){
+    if(le==='skipped')return r(o,'atlandi','Atlandı','Skipped','sessiz');
+    r(o,'iptal','İptal edildi','Cancelled','sessiz');
+    if(le==='site_removed'||(!le&&s&&s.state==='kaldirildi'))o.metin=L('Site kaldırıldığı için iptal edildi.','Cancelled because the site was removed.');
+    return o;
+  }
+  return o;
+}
+function rozetEl(g){
+  var e=el('span','rozet '+g.sinif);
+  if(g.nokta)e.appendChild(el('span','ck-rozet__nokta',null,{'aria-hidden':'true'}));
+  e.appendChild(d.createTextNode(g.ad));return e;
+}
+/* obux3 N2: geçmiş meta tarihi etiketli; planlı yazıda gönderim anı (slot), elle yazıda hazırlanma anı (created_at) */
+function tarihEtiket(p){
+  if(zamanCoz(p.slot))return L('Gönderim: ','Send time: ')+ist(p.slot);
+  var c=ist(p.created_at);return c?L('Hazırlandı: ','Prepared: ')+c:'';
+}
+
 /* ---- yazılar ---- */
 function yazilarCiz(){return koru(K.yazilar,yazilarCiz0)}
 function yazilarCiz0(){
@@ -978,21 +1097,20 @@ function yazilarCiz0(){
   /* Faz 8 C8: satır ailesi (.rows/.rw); li yerine role=listitem, metin sütunu ≤80ch */
   var ul=el('div','cms-yazi-liste rows',null,{role:'list'});
   veri.posts.forEach(function(p){
-    var li=el('div','sheet cms-yazi rw',null,{role:'listitem'}),dur=YAZI_DURUM[p.state]||[str(p.state),str(p.state),'rozet-notr'];
-    var et=L(dur[0],dur[1]);if(p.state==='gonderildi'&&p.mode==='draft')et+=L(' (taslak)',' (draft)');
-    var s=siteBul(p.cms_site_id);
-    ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',str(p.title)||L('(başlıksız)','(untitled)')),el('span','rozet '+dur[2],et)));
-    var meta=[s?str(s.label||sitePlat(s)):'',ist(p.created_at)].filter(Boolean).join(' · ');
+    var li=el('div','sheet cms-yazi rw',null,{role:'listitem'}),s=siteBul(p.cms_site_id),gd=gorunenDurum(p,s);
+    ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',str(p.title)||L('(başlıksız)','(untitled)')),rozetEl(gd)));
+    var meta=[s?str(s.label||sitePlat(s)):'',tarihEtiket(p)].filter(Boolean).join(' · ');
     if(meta)li.appendChild(el('p','ince rw-m',meta));
-    if(p.state==='kota'){var kp=el('p','ince cms-yazi-acik',hataMetni('quota')+' ');kp.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));li.appendChild(kp)}
-    else if(p.state==='basarisiz'&&p.last_error)li.appendChild(el('p','alan-hata cms-yazi-acik',hataMetni(p.last_error)));
-    if(p.content_deleted)li.appendChild(el('p','ince cms-yazi-acik',L('İçerik 3 gün sonra silindi.','Content deleted after 3 days.')));
+    if(gd.metin){var mp=el('p',(gd.hata?'alan-hata':'ince')+' cms-yazi-acik',gd.metin+(gd.bag?' ':''));
+      if(gd.bag)mp.appendChild(gd.bag.dis?disBag(gd.bag.href,gd.bag.m):el('a','bag',gd.bag.m,{href:gd.bag.href}));li.appendChild(mp)}
+    /* E3.1: "İçerik silindi" yalnız yazılmış (başlıklı) yazıda; yazılamayan yazıda içerik hiç olmadı */
+    if(p.content_deleted&&gd.kod!=='yazilamadi'&&str(p.title).trim())li.appendChild(el('p','ince cms-yazi-acik',L('İçerik 3 gün sonra silindi.','Content deleted after 3 days.')));
     var ey=el('div','eylemler rw-a'),u=guvenliUrl(p.remote_url);
     if(u)ey.appendChild(disBag(u,L('Sitede aç','Open on site')));
     if((p.state==='gonderildi'||p.state==='yayinlandi')&&str(p.title).trim()){var kq='?konu='+encodeURIComponent(uyarlaKonu(p));
       ey.appendChild(el('a','bag',L('LinkedIn\'e uyarla','Adapt for LinkedIn'),{href:(EN?'/en/':'/')+kq}));
       ey.appendChild(el('a','bag',L('Instagram\'a uyarla','Adapt for Instagram'),{href:(EN?'/en/visual':'/gorsel')+kq}))}
-    if(p.state==='basarisiz'&&!p.content_deleted&&!kilitli()){var rb=el('button','btn btn-cizgi btn-kucuk',L('Yeniden gönder','Send again'),{type:'button'});rb.addEventListener('click',function(){yenidenGonder(p,rb,li)});ey.appendChild(rb)}
+    if(gd.tekrar){var rb=el('button','btn btn-cizgi btn-kucuk',L('Yeniden gönder','Send again'),{type:'button'});rb.addEventListener('click',function(){yenidenGonder(p,rb,li)});ey.appendChild(rb)}
     if(ey.childNodes.length)li.appendChild(ey);
     li.appendChild(el('div','bildirim',null,{role:'status','aria-live':'polite'}));
     ul.appendChild(li);
@@ -1042,15 +1160,10 @@ function yakinCiz0(){
   k.appendChild(ul);
 }
 function yakinOge(p){
-  var li=el('div','sheet cms-yazi cms-yakin-o rw',null,{role:'listitem','data-yazi':String(p.id)}),hazir=p.state==='hazir',s=siteBul(p.cms_site_id);
-  var zm=yakinZaman(p.publish_at),kip=p.mode==='publish'?L('doğrudan','directly'):L('taslak olarak','as a draft');
-  ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',hazir?(str(p.title)||L('(başlıksız)','(untitled)')):L('Hazırlanıyor…','Being written…')),el('span','rozet '+(hazir?'rozet-ok':'rozet-bilgi'),hazir?L('Hazır','Ready'):L('Yazılıyor','Being written'))));
-  var dur=s&&s.state!=='aktif',gec=hazir&&!p.send_now&&zamanCoz(p.publish_at)&&zamanCoz(p.publish_at).getTime()<=Date.now();
-  /* elle planlanan (stüdyodan saatli gönderim) send_now taşır ama saati ileride: planlı saati göster */
-  var ileri=hazir&&p.send_now&&zamanCoz(p.publish_at)&&zamanCoz(p.publish_at).getTime()>Date.now()+5*60e3;
-  li.appendChild(el('p','cms-yakin-zaman',hazir&&p.send_now&&!ileri?L('Sırada: birkaç dakika içinde '+kip+' yayınlanacak','Queued: goes out '+kip+' within a few minutes')
-    :dur&&gec?L('Yayın saati geçti. Site duraklatıldığı için bekliyor; devam ettirince sıradaki boş güne kaydırılır.','Its time has passed. It’s waiting because the site is paused; when you resume, it moves to the next free day.')
-    :L(zm+' '+kip+' yayınlanacak','Goes out '+zm+' '+kip)));
+  var li=el('div','sheet cms-yazi cms-yakin-o rw',null,{role:'listitem','data-yazi':String(p.id)}),hazir=p.state==='hazir',s=siteBul(p.cms_site_id),gd=gorunenDurum(p,s);
+  ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',hazir?(str(p.title)||L('(başlıksız)','(untitled)')):L('Hazırlanıyor…','Being written…')),rozetEl(gd)));
+  li.appendChild(el('p','cms-yakin-zaman',gd.zaman));
+  if(gd.ek)li.appendChild(el('p','ince',gd.ek));
   if(s)li.appendChild(el('p','ince',str(s.label||sitePlat(s))));
   var sn=el('div','bildirim',null,{role:'status','aria-live':'polite'});
   var ey=el('div','eylemler rw-a'),panel=el('div','cms-duzen cms-yakin-panel',null,{hidden:''});
