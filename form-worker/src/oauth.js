@@ -426,28 +426,23 @@ export async function disconnectOAuth(env, userId, p, f = fetch) {
 // Saatlik cron ve senkron gecikmesi için 30 güne bir gün pay bırakılır. Tablo ya da sütun yoksa (0001, 0006, 0007
 // uygulanmamış) o adımda silinecek veri yoktur, diğer adım yine çalışır.
 export const YT_RETAIN_DAYS = 29;
-export async function ytRetention(env) {
+// cron17: beş ifade ytRetentionDeyim'de; saatlik dal (cron-saatlik.js) bunları 3 saatte bir tek D1 batch'inde koşar (29 gün + en çok
+// 3 saat, bir tur atlanırsa 6 saat < 30 gün). ytRetention() batch başarısızsa ve testlerde: ifade grupları eskisi gibi (0001/0006/0007 yoksa
+// o grup atlanır)
+export function ytRetentionDeyim(db) {
   const age = `-${YT_RETAIN_DAYS} days`;
   const stale = `SELECT id FROM posts p WHERE p.platform = 'youtube' AND p.account_id IS NOT NULL
     AND COALESCE((SELECT MAX(at) FROM post_snaps s WHERE s.post_id = p.id) < date('now', ?1), p.created_at < datetime('now', ?1))`;
-  const skip = e => { if (!/no such (table|column)/i.test(e?.message || "")) throw e; };
-  try {
-    await env.DB.batch([
-      env.DB.prepare(`DELETE FROM post_snaps WHERE post_id IN (${stale})`).bind(age),
-      env.DB.prepare(`DELETE FROM posts WHERE id IN (${stale})`).bind(age),
-    ]);
-  } catch (e) { skip(e); }
-  try {
-    await env.DB.prepare(
+  return [
+    db.prepare(`DELETE FROM post_snaps WHERE post_id IN (${stale})`).bind(age),
+    db.prepare(`DELETE FROM posts WHERE id IN (${stale})`).bind(age),
+    db.prepare(
       `DELETE FROM metric_snapshots WHERE account_id IN (SELECT id FROM social_accounts WHERE platform = 'youtube')
          AND account_id NOT IN (SELECT account_id FROM metric_snapshots WHERE taken_at >= datetime('now', ?1))`,
-    ).bind(age).run();
-  } catch (e) { skip(e); }
-  // Gönderi başına kitle (posts.audience): ölçüm günü (at) YT_RETAIN_DAYS günden eski izlenme özeti, kaynak ve kırılım
-  // silinir (sonraki senkron ya da gönderi açılınca yenilenir); demo kaydı olmayan eski kırılım da. Kanal kaynakları da öyle.
-  try {
-    await env.DB.batch([
-      env.DB.prepare(`UPDATE posts SET audience = json_remove(audience,
+    ).bind(age),
+    // Gönderi başına kitle (posts.audience): ölçüm günü (at) YT_RETAIN_DAYS günden eski izlenme özeti, kaynak ve kırılım
+    // silinir (sonraki senkron ya da gönderi açılınca yenilenir); demo kaydı olmayan eski kırılım da. Kanal kaynakları da öyle.
+    db.prepare(`UPDATE posts SET audience = json_remove(audience,
          CASE WHEN json_extract(audience, '$.watch.at') < date('now', ?1) THEN '$.watch' ELSE '$.__keep' END,
          CASE WHEN json_extract(audience, '$.sources.at') < date('now', ?1) THEN '$.sources' ELSE '$.__keep' END,
          CASE WHEN json_extract(audience, '$.demo.at') < date('now', ?1) THEN '$.demo' ELSE '$.__keep' END,
@@ -455,11 +450,17 @@ export async function ytRetention(env) {
        WHERE platform = 'youtube' AND json_valid(audience) AND (json_extract(audience, '$.watch.at') < date('now', ?1)
          OR json_extract(audience, '$.sources.at') < date('now', ?1) OR json_extract(audience, '$.demo.at') < date('now', ?1)
          OR (json_type(audience, '$.viewers') IS NOT NULL AND COALESCE(json_extract(audience, '$.demo.at') < date('now', ?1), 1)))`).bind(age),
-      env.DB.prepare(`UPDATE metric_snapshots SET audience = json_remove(audience, '$.sources')
+    db.prepare(`UPDATE metric_snapshots SET audience = json_remove(audience, '$.sources')
        WHERE taken_at < datetime('now', ?1) AND json_valid(audience) AND json_type(audience, '$.sources') IS NOT NULL
          AND account_id IN (SELECT id FROM social_accounts WHERE platform = 'youtube')`).bind(age),
-    ]);
-  } catch (e) { skip(e); }
+  ];
+}
+export async function ytRetention(env) {
+  const skip = e => { if (!/no such (table|column)/i.test(e?.message || "")) throw e; };
+  const [snaps, posts, olcum, kitle, kaynak] = ytRetentionDeyim(env.DB);
+  try { await env.DB.batch([snaps, posts]); } catch (e) { skip(e); }
+  try { await olcum.run(); } catch (e) { skip(e); }
+  try { await env.DB.batch([kitle, kaynak]); } catch (e) { skip(e); }
 }
 
 // Sağlayıcıda izni geri alma. Google'da refresh token iptali uygulamanın bu hesaptaki tüm iznini kaldırır.

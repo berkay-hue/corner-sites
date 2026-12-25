@@ -665,20 +665,27 @@ const canEdit = async c => { const p = await perms(c); return !p || p.includes("
 
 // cron'dan: süresi dolan oturumlar ve sıfırlama linkleri, eski deneme kayıtları, süresi dolan OAuth state'leri.
 // oauth_states OAuth göçünde; ayrı ifade, tablo yoksa ya da hata verirse diğer temizlik yine yapılır.
+// cron17: ifadeler CLEANUP_SQL'de; saatlik dal (cron-saatlik.js) bunları 3 saatte bir tek D1 batch'inde koşar, cleanup() o batch
+// başarısızsa ve testlerde kullanılır (okuyan her sorgu süreyi zaten kendisi süzer: silme yalnız temizlik)
+export const CLEANUP_SQL = Object.freeze([
+  "DELETE FROM sessions WHERE expires_at < datetime('now')",
+  "DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')",
+  "DELETE FROM password_resets WHERE expires_at < datetime('now')",
+  "DELETE FROM oauth_states WHERE expires_at <= datetime('now')",
+  "DELETE FROM email_verifications WHERE expires_at < datetime('now')",
+]);
+export const cleanupDeyim = db => CLEANUP_SQL.map(sql => db.prepare(sql));
 export async function cleanup(env) {
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
-    env.DB.prepare("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')"),
-    env.DB.prepare("DELETE FROM password_resets WHERE expires_at < datetime('now')"),
-  ]);
+  const [ses, den, sif, oau, dog] = cleanupDeyim(env.DB);
+  await env.DB.batch([ses, den, sif]);
   try {
-    await env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= datetime('now')").run();
+    await oau.run();
   } catch (e) {
     console.log("cleanup oauth_states", e?.message?.slice(0, 80));
   }
   // E-posta doğrulama bağlantıları; tablo yoksa sessiz geçilir
   try {
-    await env.DB.prepare("DELETE FROM email_verifications WHERE expires_at < datetime('now')").run();
+    await dog.run();
   } catch (e) {
     if (!noTable(e)) console.log("cleanup email_verifications", e?.message?.slice(0, 80));
   }
@@ -687,10 +694,11 @@ export async function cleanup(env) {
 // app.socialmediacorner.co form kayıtlarının saklama süresi: 12 aydan eski submissions satırları (pazarlama sitesi + uygulama,
 // sites.js submitSites) saatlik cron'da silinir. Tek D1 ifadesi (index.js bütçesi). Öbür sitelerin kayıtlarına dokunulmaz.
 export const SMC_SUBMIT_KEEP = "-12 months";
+export const smcRetentionDeyim = db => [db.prepare(
+  "DELETE FROM submissions WHERE site IN ('socialmediacorner.co', 'app.socialmediacorner.co') AND created_at < datetime('now', ?)",
+).bind(SMC_SUBMIT_KEEP)];
 export async function smcRetention(env) {
-  const r = await env.DB.prepare(
-    "DELETE FROM submissions WHERE site IN ('socialmediacorner.co', 'app.socialmediacorner.co') AND created_at < datetime('now', ?)",
-  ).bind(SMC_SUBMIT_KEEP).run();
+  const r = await smcRetentionDeyim(env.DB)[0].run();
   return Number(r?.meta?.changes) || 0;
 }
 
@@ -701,15 +709,21 @@ export async function smcRetention(env) {
 export const DRAFT_KEEP_DAYS = 3;
 const KEEP = `-${DRAFT_KEEP_DAYS} days`;
 export const CMS_DONE_STATES = ["gonderildi", "yayinlandi", "basarisiz", "kota", "iptal"];
+// cron17: saatlik dal bu iki ifadeyi her saat, öbür temizliklerle aynı D1 batch'inde koşar (keepDaysDeyim); keepDays() batch başarısızsa
+export const keepDaysDeyim = db => [
+  db.prepare("DELETE FROM drafts WHERE created_at < datetime('now', ?)").bind(KEEP),
+  db.prepare(`UPDATE cms_posts SET markdown = NULL WHERE markdown IS NOT NULL
+      AND state IN (${CMS_DONE_STATES.map(x => `'${x}'`).join(", ")}) AND updated_at < datetime('now', ?)`).bind(KEEP),
+];
 export async function keepDays(env) {
   const out = { drafts: 0, cms_posts: 0 };
+  const [dr, cms] = keepDaysDeyim(env.DB);
   try {
-    const r = await env.DB.prepare("DELETE FROM drafts WHERE created_at < datetime('now', ?)").bind(KEEP).run();
+    const r = await dr.run();
     out.drafts = Number(r?.meta?.changes) || 0;
   } catch (e) { if (!noTable(e)) console.log("keep drafts", e?.message?.slice(0, 80)); }
   try {
-    const r = await env.DB.prepare(`UPDATE cms_posts SET markdown = NULL WHERE markdown IS NOT NULL
-      AND state IN (${CMS_DONE_STATES.map(x => `'${x}'`).join(", ")}) AND updated_at < datetime('now', ?)`).bind(KEEP).run();
+    const r = await cms.run();
     out.cms_posts = Number(r?.meta?.changes) || 0;
   } catch (e) { if (!noTable(e)) console.log("keep cms_posts", e?.message?.slice(0, 80)); }
   return out;

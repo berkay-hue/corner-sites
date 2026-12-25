@@ -81,9 +81,13 @@ export function gates(env) {
 export const backoff = (attempts, id) => Math.min(60 * 2 ** attempts, 21600) + (Number(id) * 37) % 60;
 
 // ---- saat ----
-const IST = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+// cron17: biçimleyici ilk kullanımda kurulur (tembel). Saat dilimli Intl.DateTimeFormat kurmak ICU saat dilimi verisini yükler: modül üst
+// düzeyinde paketli worker'ın açılışına ≈ 9 ms ekliyordu (Node ölçümü, açılıştaki en büyük tek kalem). Yalnız parseRunAt (yerel saatli
+// run_at) kullanır; cron yolları hiç kurmaz
+let IST = null;
+const ist = () => (IST ??= new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
 const wall = ms => {
-  const p = Object.fromEntries(IST.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  const p = Object.fromEntries(ist().formatToParts(new Date(ms)).map(x => [x.type, x.value]));
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
 };
 export const toSql = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");

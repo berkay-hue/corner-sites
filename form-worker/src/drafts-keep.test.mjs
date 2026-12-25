@@ -128,24 +128,31 @@ test("A15: 0020 0017 tablosunu yeniden kurar: satırlar ve kimlikler korunur, bl
   assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
 });
 
-test("A15: saatlik cron D1 bütçesi: sabit ifadeler index.js'deki düşümle aynı, toplam 50'yi aşmaz", async () => {
+test("A15 + cron17: saatlik cron D1 bütçesi: temizlik batch'inin ifadeleri modüllerin ifadeleriyle aynı, en kötü saatte de toplam 50'yi aşmaz", async () => {
   const src = read("./index.js");
-  // F13-2b düzeltme: sabit temizlikler başta düşülür; puan saklama, ödeme, senkron, radar ve rapor kalan d1'den (kalan()) harcar
-  const m = src.match(/let d1 = Math\.max\(0, 50 - 1 - results\.length((?: - \d+)+)\);/);
-  assert.ok(m, "index.js d1 bütçe satırı");
-  assert.match(src, /if \(d1 >= pt\.length\) \{\s*kalan\(pt\.length\);/, "puan saklama yalnız bütçe yetiyorsa");
-  const dusum = m[1].match(/\d+/g).map(Number);
+  // cron17: sabit temizlikler tek batch'te (cron-saatlik.js saatlikTemizlik); harcadığı (tm.d1), e-posta işaretleri ve varlık silmesi (vd1)
+  // baştan düşülür; ödeme, senkron, radar ve rapor kalan d1'den (kalan()) harcar
+  assert.match(src, /let d1 = Math\.max\(0, 50 - tm\.d1 - results\.length - vd1\);/, "index.js d1 bütçe satırı");
+  const { saatlikPlan, SAATLIK_GRUP } = await import("./cron-saatlik.js");
   const db = freshDb();
   const say = async fn => { const c = { n: 0 }; await fn({ DB: d1(db, c) }); return c.n; };
-  const gercek = [await say(cleanup), await say(ytRetention), await say(genCleanup), await say(keepDays), await say(botCleanup), await say(smcRetention),
-    await say(async env => { puanTemizlikDeyim(env.DB, Date.now()); })];  // F13-2a puan saklama: tek batch, ifadeler hazırlanınca sayılır
-  assert.deepEqual(dusum, gercek.slice(0, 6), "index.js düşümü: cleanup, ytRetention, genCleanup, keepDays, botCleanup, smcRetention");
-  assert.equal(gercek[6], 3, "puanTemizlik (pt.length)");
-  const sabit = 1 + gercek.reduce((a, b) => a + b, 0);
-  assert.equal(sabit, 30); // 0055 çöp kutusu: genCleanup 8 → 9 (varlikCleanup kit NULL ifadesi); K1 (0050): genCleanup 6 → 8 (varlikCleanup seçim + silme); F13-2a: puan saklama +3 (ip_iz boşaltma, eski/sahipsiz puan, örnek izi); F1 (0036): genCleanup 2 → 4 ifade (llm_usage, llm_ayar_log); F3 (0037): 4 → 6 (aivideo_sonuc, aivideo_proje)
-  // bekleyen e-posta yokken senkrona kalan pay + sabitler = 50
-  assert.equal(sabit + (50 - sabit), 50);
-  assert.ok(50 - sabit > 0);
+  // modüllerin kendi fonksiyonlarının koştuğu ifade sayısı (boş tablolar; varlık temizliği seçim + en çok 2)
+  const tek = { cleanup: await say(cleanup), ytRetention: await say(ytRetention), keepDays: await say(keepDays), botCleanup: await say(botCleanup),
+    smcRetention: await say(smcRetention), puanSaklama: 3 };
+  assert.deepEqual(tek, { cleanup: 5, ytRetention: 5, keepDays: 2, botCleanup: 4, smcRetention: 1, puanSaklama: puanTemizlikDeyim(d1(db), Date.now()).length });
+  const plan = h => Object.fromEntries(saatlikPlan(d1(db), h).map(p => [p.ad, p.st.length]));
+  for (let h = 0; h < 3; h++) {
+    const p = plan(h);
+    for (const ad of SAATLIK_GRUP[h]) if (ad in tek) assert.equal(p[ad], tek[ad], `${ad} (saat ${h})`);
+    assert.deepEqual([p.bekleyen, p.keepDays, p.genSaatlik, p.varlikSec], [1, 2, 2, 1]);
+  }
+  assert.equal(plan(1).genSayac, 4);
+  const toplam = [0, 1, 2].map(h => Object.values(plan(h)).reduce((a, b) => a + b, 0));
+  assert.deepEqual(toplam, [12, 15, 13], "UTC saat % 3 = 0, 1, 2");
+  // en kötü saat: 15 + varlık silmesi 2 = 17 (eskiden her saat 1 + 26 + puan 3 = 30); bekleyen e-posta ≤ 33 iken 50'yi aşmaz
+  const sabit = Math.max(...toplam) + 2;
+  assert.equal(sabit, 17);
+  assert.equal(50 - sabit, 33);
   // F13-2b: rapor adımı en çok PUAN_RAPOR_D1_MAX ifade; en kötü durumda da senkrona pay kalır
   const { PUAN_RAPOR_D1_MAX } = await import("./aivideo-puan-rapor.js");
   assert.equal(PUAN_RAPOR_D1_MAX, 10);

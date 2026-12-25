@@ -42,8 +42,6 @@ const split = s => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 // Prototipsiz sözlük: "constructor", "__proto__" gibi etiketler konuya dönüşmesin
 const lookup = pairs => Object.assign(Object.create(null), Object.fromEntries(pairs));
-const KEY = lookup(NICHES.map(n => [fold(n), n]));
-const EN = lookup(NICHES.map(n => [fold(DICT[n].en), n]));
 
 // Yalnızca kendisi eşleşir: kökü sık kelimelere karışır (cars→çarşı/çarşamba, style→styles, araç→araçlar "aletler", gebe→geber-)
 const EXACT = new Set(["cars", "style", "arac", "gebe"]);
@@ -58,28 +56,36 @@ const TAG_ONLY = new Set(["tatli", "dogal", "natural", "naturel", "gunluk"]);
 const NOT_STEM = ["takip", "takib", "takim", "takild", "takili", "takilm", "takint", "kampanya", "kampus", "kosul", "kosun", "yogurt",
   "tarife", "carsamba", "carsi", "orgut", "rotasyon", "aracil", "oyuncu", "krema", "kremlin", "dogalgaz", "karbonhid", "karbonat"];
 
-// Sözlük: tek kelimelik terimler (çok kelimeli ifadeler bitişik yazımıyla da) + ifadeler (ilk kelimeye göre)
-const TERMS = new Map(), PHRASES = new Map();
-for (const n of NICHES) {
-  for (const t of DICT[n].terms) {
-    const words = split(fold(t));
-    TERMS.set(words.join(""), n);
-    if (words.length > 1) PHRASES.set(words[0], [...(PHRASES.get(words[0]) || []), [words, n]]);
+// cron17: sözlük yapıları ilk kullanımda bir kez kurulur (tembel). Her terimin fold/split'i (toLocaleLowerCase("tr") + normalize + Unicode
+// düzenli ifade) modül üst düzeyinde worker'ın açılışına ≈ 2 ms ekliyordu; sınıflandırma yalnız panel/eşleşme isteklerinde gerekir.
+let SOZLUK = null;
+function sozluk() {
+  if (SOZLUK) return SOZLUK;
+  const KEY = lookup(NICHES.map(n => [fold(n), n]));
+  const EN = lookup(NICHES.map(n => [fold(DICT[n].en), n]));
+  // Sözlük: tek kelimelik terimler (çok kelimeli ifadeler bitişik yazımıyla da) + ifadeler (ilk kelimeye göre)
+  const TERMS = new Map(), PHRASES = new Map();
+  for (const n of NICHES) {
+    for (const t of DICT[n].terms) {
+      const words = split(fold(t));
+      TERMS.set(words.join(""), n);
+      if (words.length > 1) PHRASES.set(words[0], [...(PHRASES.get(words[0]) || []), [words, n]]);
+    }
   }
+  for (const list of PHRASES.values()) list.sort((a, b) => b[0].length - a[0].length || b[0].join("").length - a[0].join("").length);
+  // Kökler en uzundan kısaya denenir (oyuncağı → oyun değil oyuncak). [kök, konu, yumuşamış mı, terim]
+  const STEMS = [];
+  for (const [w, n] of TERMS) {
+    if (EXACT.has(w) || (w.length < 4 && !SHORT.has(w))) continue;
+    STEMS.push([w, n, false, w]);
+    // Ünsüz yumuşaması (bebek→bebeğim, yemek→yemeği, ahşap→ahşabı, cilt→cildi): yalnızca ünlüyle başlayan ekle
+    if ((w.length >= 5 || w === "cilt") && /[ktp]$/.test(w)) STEMS.push([w.slice(0, -1) + { k: "g", t: "d", p: "b" }[w.at(-1)], n, true, w]);
+  }
+  STEMS.sort((a, b) => b[0].length - a[0].length);
+  // Birleşik hashtag'lerde aranacak 5+ harfli terimler (#sabahrutinim, #yemektarifleri, #streetstyle)
+  const INNER = [...TERMS].filter(([w]) => w.length >= 5).sort((a, b) => b[0].length - a[0].length);
+  return (SOZLUK = { KEY, EN, TERMS, PHRASES, STEMS, INNER });
 }
-for (const list of PHRASES.values()) list.sort((a, b) => b[0].length - a[0].length || b[0].join("").length - a[0].join("").length);
-
-// Kökler en uzundan kısaya denenir (oyuncağı → oyun değil oyuncak). [kök, konu, yumuşamış mı, terim]
-const STEMS = [];
-for (const [w, n] of TERMS) {
-  if (EXACT.has(w) || (w.length < 4 && !SHORT.has(w))) continue;
-  STEMS.push([w, n, false, w]);
-  // Ünsüz yumuşaması (bebek→bebeğim, yemek→yemeği, ahşap→ahşabı, cilt→cildi): yalnızca ünlüyle başlayan ekle
-  if ((w.length >= 5 || w === "cilt") && /[ktp]$/.test(w)) STEMS.push([w.slice(0, -1) + { k: "g", t: "d", p: "b" }[w.at(-1)], n, true, w]);
-}
-STEMS.sort((a, b) => b[0].length - a[0].length);
-// Birleşik hashtag'lerde aranacak 5+ harfli terimler (#sabahrutinim, #yemektarifleri, #streetstyle)
-const INNER = [...TERMS].filter(([w]) => w.length >= 5).sort((a, b) => b[0].length - a[0].length);
 // İç aramadan önce silinen kelimeler: terimi içerir ama o konu değildir (#plastiksizhayat → lastik, #filmmaker → maker)
 const INNER_NOT = ["plastik", "elastik", "filmmaker", "moviemaker", "playmaker", "moneymaker", "matchmaker", "newsmaker",
   "troublemaker", "peacemaker", "beatmaker", "hitmaker", "kingmaker"];
@@ -92,6 +98,7 @@ const sim = (a, b) => (a === b ? 1 : REL.get(`${a}|${b}`) || 0);
 const suffixOk = rest => rest.length <= 4 || (rest.length <= 7 && /^l[ae]r/.test(rest));
 
 function wordNiche(w, hashtag) {
+  const { TERMS, STEMS, INNER } = sozluk();
   const n = TERMS.get(w);
   if (n) return !hashtag && TAG_ONLY.has(w) ? null : n;
   if (NOT_STEM.some(p => w.startsWith(p))) return null;
@@ -110,7 +117,7 @@ function wordNiche(w, hashtag) {
 
 // words[i]'den başlayan en uzun ifade; son kelime ekli olabilir ("güneş kremini", "doğal ürünler", "spor salonunda")
 function phraseAt(words, i) {
-  for (const [p, n] of PHRASES.get(words[i]) || []) {
+  for (const [p, n] of sozluk().PHRASES.get(words[i]) || []) {
     const ok = p.every((x, j) => {
       const w = words[i + j];
       if (w === x) return true;
@@ -159,6 +166,7 @@ export function classify(input) {
 export function resolveNiches(tag) {
   const f = fold(tag).replace(/#/g, " ").replace(/\s+/g, " ").trim();
   if (!f) return [];
+  const { KEY, EN, TERMS } = sozluk();
   const known = KEY[f] || EN[f];
   if (known) return [known];
   if (f.includes("-")) { const j = TERMS.get(f.replace(/[\s-]+/g, "")); if (j) return [j]; }

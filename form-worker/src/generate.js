@@ -1936,18 +1936,23 @@ export const SAKLAMA_30 = Object.freeze([
 // ömür boyu kalır: yalnız tarih biçimli günler silinir. 30 günlük altı temizlik (aivideo_proje, F18-2 aivideo_kaynak, vpux22 PRO_SAKLAMA'nın
 // 4 ifadesi) SAKLAMA_30 sırasıyla her saat yalnız biri (saat % 6; saat: UTC saat, verilmezse şimdiki) çalışır: saatlik D1 bütçesi
 // değişmez (index.js düşümü 9 kalır, bekleyen e-posta sınırı 26), her ifade günde 4 kez koşar, 30 güne en çok 6 saat eklenir.
+// cron17: saatlik dal (cron-saatlik.js) ifadeleri iki parçada alır ve öbür temizliklerle tek D1 batch'inde koşar: GEN_SAYAC_SQL (sayaçlar,
+// 2 gün / 13 ay) 3 saatte bir; genSaatlikSql (24 saatlik sonuç önbelleği + SAKLAMA_30'un saat % 6 sırası) her saat. genCleanup() batch
+// başarısızsa ve testlerde: altı ifade + varlikCleanup her çağrıda (davranışı aynı).
+export const GEN_SAYAC_SQL = Object.freeze([
+  "DELETE FROM gen_usage WHERE day GLOB '[0-9]*' AND day < date('now', '-2 days')",
+  "DELETE FROM gen_month WHERE month < strftime('%Y-%m', 'now', '-13 months')",
+  // F1 (0036): token ölçümü ve tavan değişiklik kaydı 13 ay saklanır
+  "DELETE FROM llm_usage WHERE day < date('now', '-13 months')",
+  "DELETE FROM llm_ayar_log WHERE ts < CAST(strftime('%s', 'now', '-13 months') AS INTEGER) * 1000",
+]);
+// F3 (0037): AI Video sonuç önbelleği 24 saat (okuyan sorgular created_at'i kendisi süzer; proje revize sayacı 30 gün: SAKLAMA_30)
+const SONUC_SQL = "DELETE FROM aivideo_sonuc WHERE created_at < CAST(strftime('%s', 'now', '-1 day') AS INTEGER) * 1000";
+const saklama30 = saat => SAKLAMA_30[((saat % SAKLAMA_30.length) + SAKLAMA_30.length) % SAKLAMA_30.length];
+export const genSaatlikSql = saat => [SONUC_SQL, saklama30(saat)];
 export async function genCleanup(env, saat = new Date().getUTCHours()) {
   if (!env?.DB) return;
-  for (const sql of [
-    "DELETE FROM gen_usage WHERE day GLOB '[0-9]*' AND day < date('now', '-2 days')",
-    "DELETE FROM gen_month WHERE month < strftime('%Y-%m', 'now', '-13 months')",
-    // F1 (0036): token ölçümü ve tavan değişiklik kaydı 13 ay saklanır
-    "DELETE FROM llm_usage WHERE day < date('now', '-13 months')",
-    "DELETE FROM llm_ayar_log WHERE ts < CAST(strftime('%s', 'now', '-13 months') AS INTEGER) * 1000",
-    // F3 (0037): AI Video sonuç önbelleği 24 saat (proje revize sayacı 30 gün: SAKLAMA_30)
-    "DELETE FROM aivideo_sonuc WHERE created_at < CAST(strftime('%s', 'now', '-1 day') AS INTEGER) * 1000",
-    SAKLAMA_30[((saat % SAKLAMA_30.length) + SAKLAMA_30.length) % SAKLAMA_30.length],
-  ]) {
+  for (const sql of [...GEN_SAYAC_SQL, ...genSaatlikSql(saat)]) {
     try {
       await env.DB.prepare(sql).run();
     } catch (e) {

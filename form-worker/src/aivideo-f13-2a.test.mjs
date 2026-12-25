@@ -382,7 +382,11 @@ test("puanTemizlikDeyim: ip_iz 92 gün sonra NULL, 365 gün ve yetim puan silini
   const eski = freshDb({ og: false });
   const e = await d1(eski).batch(OG.puanTemizlikDeyim(d1(eski), now)).then(() => null, x => x);
   assert.ok(e && /no such (table|column)|ip_iz/.test(String(e.message)), String(e?.message));
-  assert.match(read("./index.js"), /puanTemizlikDeyim\(env\.DB, Date\.now\(\)\)[\s\S]{0,200}no such \(table\|column\)\|ip_iz/);
+  // cron17: puan saklama saatlik temizlik batch'inde (cron-saatlik.js, UTC saat % 3 = 2); batch düşerse tek tek koşuda bu hata sessiz geçer
+  const cs = read("./cron-saatlik.js");
+  assert.match(cs, /puanSaklama: \{ deyim: \(db, saat, now\) => puanTemizlikDeyim\(db, now\) \}/);
+  assert.match(cs, /const semaYok = e => \/no such \(table\|column\)\/i\.test/);
+  assert.ok(/no such (table|column)/i.test(String(e.message)), "eski şema hatası semaYok süzgecine uyar");
 });
 
 // ---- export + hesap silme ----
@@ -431,7 +435,8 @@ test("statik: not_metin sızmaz, satır sınırları, D1 bütçe satırı, yöne
   const satir = p => read(p).split("\n").length - (read(p).endsWith("\n") ? 1 : 0);
   assert.ok(satir("./aivideo.js") <= 1663, `aivideo.js ${satir("./aivideo.js")} > 1663`);  // 23.12 inceleme +4: ek kilidi yarışında bir kez yeniden okuma, iade lim (taşma ek'e); 23.12 +7: yönetici kısa devresi (yonetimMi), ek hak kalemleri/iadesi (mantık hak-ek.js içinde), yönetici gösterim alanları; F18-2 +2: posttan yönlendirici + durum alanı (kapı ve mantık aivideo-posttan.js içinde); F18-6 +2: planGirdi platform alanı + plan bayrak kapısı; F18-3 +16: viral kip kapısı/hak/kanca/iade çağrıları (istem, hakem ve hak mantığı aivideo-viral-kanca.js içinde); Yaratıcı + Viral +11: kip/şema/istem seçimi, maliyet ve kanca çağrıları (ek istem aivideo-viral-kanca.js içinde); K5 +7: kütüphane kapısı/süzgeç/şema çağrıları (mantık varlik.js + varlik-blok.js içinde)
   assert.ok(satir("../../sites/app.socialmediacorner.co/assets/aivideo.js") <= 889, "istemci aivideo.js > 889 (F15 bütçesi 872+15; F18-1 +2: kelimeAl çizelgesi + yorumu)");
-  assert.match(read("./index.js"), /let d1 = Math\.max\(0, 50 - 1 - results\.length - 5 - 5 - 9 - 2 - 4 - 1\);[\s\S]*const pt = puanTemizlikDeyim\(env\.DB, Date\.now\(\)\);\s*if \(d1 >= pt\.length\) \{/);
+  // cron17: sabit temizlikler (puan saklama dahil) tek batch'te; bütçe batch'in harcadığından (tm.d1) hesaplanır
+  assert.match(read("./index.js"), /const tm = await saatlikTemizlik\(env, saat\);[\s\S]*let d1 = Math\.max\(0, 50 - tm\.d1 - results\.length - vd1\);/);
   const admin = read("../../sites/app.socialmediacorner.co/hesap/admin.html");
   const alanlar = [...admin.matchAll(/<[^>]*class="[^"]*\bad-m-bayrak\b[^"]*"[^>]*>/g)].map(m => m[0]);
   assert.equal(alanlar.length, 5);
