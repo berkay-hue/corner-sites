@@ -69,7 +69,7 @@ function calistir({ dil = "tr", plat = "hepsi", q = "", liste = [], sunucuBos = 
   const $ = (s) => D[s];
   const window = modul ? { SmcAvProjeler: { liste() {}, silinebilir: () => false }, indexedDB: {}, SmcAvTaslakYaz: TY } : { SmcAvTaslakYaz: TY };
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    AV_ON + "var TIKON=" + kes(HESAP, "var TIKON=").slice(10) + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "suzgecGoster", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla") +
+    AV_ON + "var TIKON=" + kes(HESAP, "var TIKON=").slice(10) + ";\n" + F("el", "t", "LOC", "avModul", "avHref", "avSayi", "tarihNesne", "goreTarih", "avCiz", "suzgecGoster", "avYeniAcik", "avYeniYaz", "avSayacCiz", "avSilinir", "bulYaz", "ikonYap", "digerOge", "digerKur", "digerBagla", "avEdDurum", "avEdOge") +
     "\navCiz();return {avYeniYaz:avYeniYaz,plat:function(p){plat=p},liste:function(l){avListe=l}};");
   const r = f(d, $, EN, dil, plat, q, liste, sonSay, sunucuBos, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   if (api) Object.assign(api, r);
@@ -110,7 +110,7 @@ for (const [dil, B] of Object.entries(BOS)) {
 test("igux3 #1 CSS: eski .bos ve .hs-simge kuralları kalktı; ck-durum yalnız boyut/kırılma ile ayarlı, sabit renk yok", () => {
   assert.doesNotMatch(CSS, /\.st-icerik \.bos\b|hs-simge/);
   const r = CSS.match(/body\[data-sayfa="gecmis"\] \.st-icerik \.gc-bos[^{]*\{[^}]*\}/g) || [];
-  assert.equal(r.length, 2);
+  assert.equal(r.length, 4, "başlık + metin (igux3) ve igux11 'başka yerler' satırı + [hidden]");
   assert.ok(r[0].includes("overflow-wrap:anywhere"), "uzun arama metni başlıkta kırılır");
   for (const x of r) assert.doesNotMatch(x, /#[0-9a-f]{3,6}\b|rgb\(|px/i);
 });
@@ -190,7 +190,8 @@ test("igux3 inceleme 1: istek sürerken (#kayitlar[aria-busy]) bulunamadı yazı
 for (const [dil, metin, ad] of [["tr", "Stüdyo taslakları 3 gün saklanır.", "İçerikleri süz"], ["en", "Studio drafts are kept for 3 days.", "Filter content"]]) {
   test(`igux3 #3 ${dil}: saklama cümlesi #sonuc-say'ın yanında, süzgeç formunun hemen altında (yapışkan bölgenin dışında); başlık bloğunda yok; sayı 3 gün`, () => {
     const h = SAYFA[dil];
-    assert.ok(h.includes(`</div>\n        </div>\n      </form>\n      <div class="sonuc-satir">\n        <p class="sonuc-say" id="sonuc-say" role="status"></p>\n        <p class="saklama" id="gc-saklama">${metin}</p>\n      </div>\n      <div class="ck-uyari ck-uyari--uyari gc-bitiyor" id="gc-bitiyor" hidden>`), "igux9: silinecekler uyarısı sonuç satırının hemen altında");
+    assert.ok(h.includes(`</div>\n        </div>\n      </form>\n      <div class="sonuc-satir">\n        <p class="sonuc-say" id="sonuc-say" role="status"></p>\n        <details class="gc-sakla-d" id="gc-sakla-d">\n          <summary class="gc-sakla-ozet"><span class="saklama" id="gc-saklama">${metin}</span>`), "igux11: cümle sayaçtan sonra, saklama açıklamasının özetinde");
+    assert.ok(/<\/details>\n      <\/div>\n      <div class="ck-uyari ck-uyari--uyari gc-bitiyor" id="gc-bitiyor" hidden>/.test(h), "igux9: silinecekler uyarısı sonuç satırının hemen altında");
     assert.ok(h.includes(`role="search" aria-label="${ad}" novalidate>`), "form adı arama kapsamını söyler (inceleme 5)");
     assert.doesNotMatch(h, /Taslakları süz|Filter drafts|>Taslaklar 3 gün|>Drafts are kept/);
     const bas = h.slice(h.indexOf('<div class="ekran-bas">'), h.indexOf("</div>", h.indexOf('<div class="ekran-bas">')));
@@ -210,9 +211,10 @@ test("igux3 #3: saklama AI Video süzgecinde gizli; Tümü, tür süzgeci, bulun
 test("igux3 #3 CSS: sonuç satırı süzgecin altında kendi satırında, saklama 13 px --ink2; ayraç yalnız görsel ve sayaç görünürken", () => {
   const k = (s) => { const i = CSS.indexOf(s); assert.ok(i >= 0, s); return CSS.slice(i, CSS.indexOf("}", i) + 1); };
   assert.match(k('body[data-sayfa="gecmis"] .st-icerik .sonuc-satir{'), /display:flex;[^}]*min-height:var\(--ck-lh-13\);margin:0 0 var\(--s3\)/);
-  const s = k('body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{');
+  /* igux11: cümle açıklamanın özetinde (summary > .saklama); ayraç özetin ::before'unda */
+  const s = k('body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet>.saklama{');
   assert.match(s, /color:var\(--ink2\)/); assert.match(s, /font:var\(--t-13\)/);
-  assert.match(k('body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{'), /content:"·" \/ ""/);
+  assert.match(k('body[data-sayfa="gecmis"] .st-icerik .sonuc-say:not(:empty):not(.ck-gizli)+.gc-sakla-d>.gc-sakla-ozet::before{'), /content:"·" \/ ""/);
   assert.doesNotMatch(CSS, /\.ekran-bas>\.saklama/, "eski sağ üst yerleşim kalktı");
   assert.doesNotMatch(CSS, /\.suzgec \.(sonuc-satir|sonuc-say|saklama)\b/, "sonuç satırı artık formun içinde değil");
 });
@@ -228,8 +230,9 @@ test("igux3 inceleme 4: ≤600 sayaç ve saklama iki sabit satırda, ayraç çiz
   const m = CSS.slice(i, CSS.indexOf("\n}", i));
   assert.ok(m.includes('.sonuc-satir{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--ck-lh-12),auto) minmax(var(--ck-lh-13),auto);gap:var(--s0) 0}'));
   assert.ok(m.includes('.sonuc-satir>.sonuc-say{grid-row:1;white-space:normal}'));
-  assert.ok(m.includes('.sonuc-satir>.saklama{grid-row:2}'), "sayaç gizlense de (ck-gizli) cümle yerinde kalır");
-  assert.ok(m.includes('.sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:none}'));
+  /* igux11: cümle açıklamanın (details) özetinde; satır yine iki sabit satır */
+  assert.ok(m.includes('.sonuc-satir>.gc-sakla-d{grid-row:2}'), "sayaç gizlense de (ck-gizli) cümle yerinde kalır");
+  assert.ok(m.includes('.sonuc-say:not(:empty):not(.ck-gizli)+.gc-sakla-d>.gc-sakla-ozet::before{content:none}'));
 });
 
 /* ---------- 4) taslak yok + AI var ---------- */
@@ -299,6 +302,6 @@ test("igux3 kapsam: Viral bayrağı, kilitliMi, hak/fiyat metni ve hak-cip bu fa
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|hak-cip|smcHak/i);
   for (const h of Object.values(SAYFA)) {
     assert.ok(/en çok 10|up to 10/.test(h) && /en geç 30 gün|30 days at most/.test(h), "AI Video saklama cümlesi (igux1) aynı");
-    assert.equal((h.match(/3 gün|3 days/g) || []).length, 3, "3 gün: saklama satırı, taslak-yok notu, ilk kullanım boşu");
+    assert.equal((h.match(/3 gün|3 days/g) || []).length, 4, "3 gün: saklama satırı, igux11 açıklamasındaki taslak satırı, taslak-yok notu, ilk kullanım boşu");
   }
 });

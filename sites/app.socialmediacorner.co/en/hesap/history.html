@@ -30,10 +30,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f38">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f74" defer></script>
+<script src="/assets/smc-hesap.js?v=f76" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -85,7 +85,19 @@
       </form>
       <div class="sonuc-satir">
         <p class="sonuc-say" id="sonuc-say" role="status"></p>
-        <p class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</p>
+        <details class="gc-sakla-d" id="gc-sakla-d">
+          <summary class="gc-sakla-ozet"><span class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</span> <span class="gc-sakla-ac">Retention periods</span></summary>
+          <div class="gc-sakla-ic">
+            <ul class="gc-sakla-l">
+              <li><b class="gc-sakla-ad">Studio drafts</b><span class="gc-sakla-m">3 days, then deleted automatically.</span></li>
+              <li><b class="gc-sakla-ad">AI Video projects</b><span class="gc-sakla-m">Only in this browser, up to 10; deleted when you log out or your session ends (30 days at most).</span><a class="gc-sakla-bag" href="/en/ai-video" data-gc-erisim="av" hidden>Open AI Video</a></li>
+              <li><b class="gc-sakla-ad">Viral Pro videos</b><span class="gc-sakla-m">30 days, in Viral Pro › Projects.</span><a class="gc-sakla-bag" href="/en/ai-video?tab=viral-pro" data-gc-erisim="vp" hidden>Open Viral Pro</a></li>
+              <li><b class="gc-sakla-ad">Editor projects</b><span class="gc-sakla-m">Kept until you delete them; up to 50 projects.</span><a class="gc-sakla-bag" href="/en/editor" data-gc-erisim="ed" hidden>Open Editor</a></li>
+              <li><b class="gc-sakla-ad">Library</b><span class="gc-sakla-m">Kept until you delete it; deleted files stay in the trash for 30 days.</span><a class="gc-sakla-bag" href="/en/library" data-gc-erisim="ku" hidden>Open Library</a></li>
+            </ul>
+            <p class="gc-sakla-indir">Download all your drafts in one file: <a href="/en/hesap/settings?sekme=veriler">Settings › Data</a></p>
+          </div>
+        </details>
       </div>
       <div class="ck-uyari ck-uyari--uyari gc-bitiyor" id="gc-bitiyor" hidden>
         <svg class="ikon ck-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -100,7 +112,7 @@
           <h2 id="h-avp" aria-describedby="avp-sayac">AI Video projects <span class="ck-rozet avp-sayac" id="avp-sayac" aria-hidden="true" hidden></span></h2>
           <a class="btn btn-cizgi btn-kucuk" id="avp-yeni" href="/en/ai-video?new=1">New AI Video</a>
         </div>
-        <div class="ck-uyari avp-not" id="avp-not"><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="avp-dolu" hidden></p><p class="ck-uyari__metin">Your AI Video projects live only in this browser (up to 10). They’re deleted when you log out or your session ends (30 days at most).</p></div></div>
+        <div class="ck-uyari avp-not" id="avp-not"><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="avp-dolu" hidden></p><p class="ck-uyari__metin">Your AI Video projects live only in this browser (up to 10). They’re deleted when you log out or your session ends (30 days at most). For a permanent copy, send it to Editor or download the video.</p></div></div>
         <ul class="rows gc-rows avp-liste" id="avp-liste"></ul>
         <div class="avp-bos" id="avp-bos" hidden>
           <p>No AI Video projects in this browser yet.</p>
@@ -121,6 +133,7 @@
         <h2 class="ck-durum__baslik">No drafts yet</h2>
         <p class="ck-durum__metin">Every draft you create in Studio while logged in is saved here for 3 days.</p>
         <div class="ck-durum__eylem"><a class="btn btn-ana" href="/en/">Open Studio</a></div>
+        <p class="ck-durum__metin gc-baska" id="gc-baska" hidden><span data-gc-erisim="vp" hidden>Your Viral Pro videos stay in <a href="/en/ai-video?tab=viral-pro">Viral Pro</a> › Projects for 30 days.</span> <span data-gc-erisim="ed" hidden>Your Editor projects stay in <a href="/en/editor">Editor</a> until you delete them.</span></p>
       </div>
       <div class="daha" id="daha">
         <button type="button" class="btn btn-cizgi" id="daha-btn">Show older drafts</button>

@@ -346,7 +346,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     const blok = H.slice(H.indexOf('id="gc-bitiyor"'), H.indexOf('<section class="av-projeler"'));
     assert.doesNotMatch(blok, /role=|aria-live|btn-ana|data-birincil|style=/);
     /* saklama metni değişmedi */
-    assert.ok(H.includes(d === "tr" ? '<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>' : '<p class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</p>'));
+    assert.ok(H.includes(d === "tr" ? '<span class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</span>' : '<span class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</span>'));
   });
 }
 test("igux9 CSS: uyarı Geçmiş kapsamında sıkı biçim; metin en az 12rem, sığmazsa düğme alt satırda sağa; renkler kit belirteçlerinden", () => {
@@ -391,9 +391,9 @@ test("igux9 kapsam: saklama süresi (3 gün) ve sunucu değişmedi; yeni kodda V
   for (const H of Object.values(SAYFA)) assert.doesNotMatch(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), /style=|<script>(?!<)/);
 });
 for (const [d, H] of [...Object.entries(SAYFA), ...Object.entries(GENEL).map(([k, v]) => ["genel-" + k, v])]) {
-  test(`igux9 ?v ${d}: smc-hesap.js f74, smc-hesap.css f55; eski sürüm (f73 / f54 ve öncesi) yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[0-3]"|smc-hesap\.css\?v=f5[0-4]"/);
+  test(`igux9 ?v ${d}: smc-hesap.js f76, smc-hesap.css f57 (igux11 artırdı); eski sürüm (f74 / f55 ve öncesi) yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f76" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[0-4]"|smc-hesap\.css\?v=f5[0-5]"/);
   });
 }

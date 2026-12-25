@@ -1,4 +1,4 @@
-/* aivideo-taslak-liste.js?v=f6 — AI Video "Projeler" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15; AX16 A 11.1–11.4). aivideo.js'ten ÖNCE yüklenir.
+/* aivideo-taslak-liste.js?v=f8 — AI Video "Projeler" ekranının görünümü (UX bölüm 7; YOL O2, O3, O13, O15; AX16 A 11.1–11.4). aivideo.js'ten ÖNCE yüklenir.
    Davranış (açma, silme + Geri al, 10/10 sınırı) aivideo.js ve aivideo-taslak-yaz.js'te kalır; bu dosya yalnız DOM kurar:
    - AX16 (A 11.3, ortak dil §2.9): nesnenin adı "proje" ("Projeler", "1 / 10 proje"); "taslak" yalnız kayıt durumunda (aivideo-taslak-db).
    - ust(): saklama cümlesi (O15; igux1: dürüst metin — projeler yalnız bu tarayıcıda, çıkışta ve oturum bitince silinir; Geçmiş ile birebir) + "n / 10 proje" sayacı (ck-rozet; 10/10'da --uyari ve "bir proje sil" uyarısı).
@@ -27,13 +27,13 @@
   var IKON = { film: ['M4 5h16v14H4z', 'M8 5v14', 'M16 5v14', 'M4 9.5h4', 'M4 14.5h4', 'M16 9.5h4', 'M16 14.5h4'],
     uyari: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'M12 8v5', 'M12 16h.01'] };
   var M = {
-    tr: { sakla: 'AI Video projelerin yalnız bu tarayıcıda durur (en çok 10). Çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir.',
+    tr: { sakla: 'AI Video projelerin yalnız bu tarayıcıda durur (en çok 10). Çıkış yaptığında ya da oturumun sona erdiğinde (en geç 30 gün) silinir. Kalıcı kopya için Editör’e aktar ya da videoyu indir.',
       sayac: ' proje', yukleniyor: 'Projeler yükleniyor…',
       bosB: 'Henüz proje yok', bosM: 'Oluşturduğun her video burada proje olarak durur; istediğin zaman açıp düzenlemeye devam edersin.',
       bosE: 'Yeni video başlat',
       hataB: 'Projeler açılamadı', hataM: 'Gizli pencerede ya da tarayıcı depolaması kapalıyken projeler okunamaz. Normal pencerede yeniden dene.',
       tekrar: 'Tekrar dene', ac: 'Aç', acE: 'Aç: ', sil: 'Sil', silE: 'Sil: ', geri: 'Yeni video', geriE: 'Yeni video formuna dön' },
-    en: { sakla: 'Your AI Video projects live only in this browser (up to 10). They’re deleted when you log out or your session ends (30 days at most).',
+    en: { sakla: 'Your AI Video projects live only in this browser (up to 10). They’re deleted when you log out or your session ends (30 days at most). For a permanent copy, send it to Editor or download the video.',
       sayac: ' projects', yukleniyor: 'Loading projects…',
       bosB: 'No projects yet', bosM: 'Every video you create is kept here as a project, so you can open it and keep editing any time.',
       bosE: 'Start a new video',

@@ -31,7 +31,8 @@ function kes(src, bas) {
   throw new Error("kapanmadı: " + bas);
 }
 /* igux3: Stüdyo saklama cümlesi süzgeç satırında (p.saklama#gc-saklama, #sonuc-say'ın yanında) */
-const metinAl = (H, sinif) => { const m = H.match(new RegExp(`<p class="${sinif}" id="gc-saklama">([^<]+)`)); assert.ok(m, sinif); return m[1]; };
+/* igux11: cümle "Ne ne kadar saklanır?" açıklamasının özetinde (summary > span.saklama#gc-saklama) */
+const metinAl = (H, sinif) => { const m = H.match(new RegExp(`<summary class="gc-sakla-ozet"><span class="${sinif}" id="gc-saklama">([^<]+)</span>`)); assert.ok(m, sinif); return m[1]; };
 /* igux1: AI Video saklama cümlesi kit bilgi kutusunda (div.ck-uyari.avp-not > .ck-uyari__govde > p.ck-uyari__metin) */
 const avNotAl = (H) => { const m = H.match(/<div class="ck-uyari avp-not" id="avp-not"><div class="ck-uyari__govde"><p class="ck-uyari__baslik" id="avp-dolu" hidden><\/p><p class="ck-uyari__metin">([^<]+)<\/p><\/div><\/div>/); assert.ok(m, "avp-not kutusu"); return m[1]; };
 
@@ -47,7 +48,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     const bolum = H.slice(H.indexOf('<section class="av-projeler"'), H.indexOf('id="kayitlar"'));
     assert.ok(!/3 gün|3 days|sunucu|server/.test(bolum), "AI Video bölümü çelişkili saklama metni içermez");
     const uc = (H.match(/3 gün|3 days/g) || []).length;
-    assert.equal(uc, 3, "3 gün: .saklama + #taslak-yok notu + Stüdyo boş durumu");
+    assert.equal(uc, 4, "3 gün: .saklama + igux11 açıklamasındaki taslak satırı + #taslak-yok notu + Stüdyo boş durumu");
     assert.ok(H.slice(H.indexOf('id="gecmis-bos"')).match(d === "tr" ? /Stüdyo’da ürettiğin her taslak[^<]*3 gün/ : /in Studio[^<]*3 days/));
   });
 }
@@ -77,7 +78,9 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
   const kaynak = [kes(HESAP, "function el("), kes(HESAP, "function t("), kes(HESAP, "function LOC("), kes(HESAP, "function avModul("), kes(HESAP, "function avHref("),
     kes(HESAP, "function avSayi("), kes(HESAP, "function tarihNesne("), kes(HESAP, "function goreTarih("), kes(HESAP, "var TIKON="), kes(HESAP, "function avCiz("), kes(HESAP, "function suzgecGoster("), kes(HESAP, "function avYeniAcik("), kes(HESAP, "function avYeniYaz("), kes(HESAP, "function avSayacCiz("), kes(HESAP, "function avSilinir("), kes(HESAP, "function bulYaz("),
     /* igux4: Diğer menüsü yardımcıları (silme kapalıyken menü kurulmaz) */
-    kes(HESAP, "function ikonYap("), kes(HESAP, "function digerOge("), kes(HESAP, "function digerKur("), kes(HESAP, "function digerBagla(")].join("\n");
+    kes(HESAP, "function ikonYap("), kes(HESAP, "function digerOge("), kes(HESAP, "function digerKur("), kes(HESAP, "function digerBagla("),
+    /* igux11: "Editör’de düzenle" (Editör durumu yok → menü kurulmaz) */
+    kes(HESAP, "function avEdDurum("), kes(HESAP, "function avEdOge(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
     "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10,bitiyor=false;\n" + kaynak + "\navCiz();");
   const window = { SmcAvProjeler: { liste() {} }, indexedDB: {} };
@@ -164,6 +167,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.equal((H.match(/name="plat"/g) || []).length, 0, "radyo yok");
     assert.ok(!H.includes('<div class="segment">') && !H.includes("<fieldset"));
     assert.equal((H.match(/data-ck-acilir-liste/g) || []).length, 1);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f55"') && H.includes('/assets/smc-hesap.js?v=f74" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f57"') && H.includes('/assets/smc-hesap.js?v=f76" defer'));
   });
 }

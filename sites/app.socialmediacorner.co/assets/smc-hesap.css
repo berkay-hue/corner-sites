@@ -339,8 +339,38 @@ body[data-sayfa="gecmis"] .st-icerik .sonuc-satir{display:flex;flex-wrap:wrap;al
 body[data-sayfa="gecmis"] .st-icerik .suzgec[hidden]+.sonuc-satir{display:none}
 body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say{min-height:var(--ck-lh-12);margin:0;color:var(--ink3);font:var(--t-12-o);font-variant-numeric:tabular-nums;white-space:nowrap}
 body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:empty{min-height:0}
-body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{max-width:none;margin:0;color:var(--ink2);font:var(--t-13)}
-body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:"·";content:"·" / "";margin-inline-end:var(--s2);color:var(--ink3)}
+/* igux11 (saklama 1.3/1.4; YOL §2-H): saklama cümlesi "Ne ne kadar saklanır?" açıklamasının (details) özet satırında. Kapalıyken satır eskisiyle
+   aynı yükseklikte: geniş ekranda sayaç solda yüzer (float), özet satır içi akar; açılınca liste sayaç ve özetin ALTINDA tam genişlikte açılır
+   (clear), özet yerinden oynamaz. Dar ekranda (≤600) iki sabit satır kalır: 1 sayaç, 2 özet. Ayraç "·" özetin önünde, okunmaz. */
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir:has(>.gc-sakla-d){display:flow-root}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-satir:has(>.gc-sakla-d)>.sonuc-say:not(:empty):not(.ck-gizli){float:left;margin-inline-end:var(--s2);line-height:var(--ck-lh-13)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-d{display:block;min-width:0;margin:0;color:var(--ink2);font:var(--t-13)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet{display:inline;list-style:none;cursor:pointer;border-radius:var(--r-s)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet::-webkit-details-marker{display:none}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--s0)}
+body[data-sayfa="gecmis"] .st-icerik .sonuc-say:not(:empty):not(.ck-gizli)+.gc-sakla-d>.gc-sakla-ozet::before{content:"·";content:"·" / "";margin-inline-end:var(--s2);color:var(--ink3)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet>.saklama{max-width:none;margin:0;color:var(--ink2);font:var(--t-13)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac{margin-inline-start:var(--s1);color:var(--ink);text-decoration:underline;text-decoration-color:var(--cizgi-guclu);text-underline-offset:var(--s-px3);white-space:nowrap}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet>.saklama[hidden]+.gc-sakla-ac{margin-inline-start:0}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ozet:hover>.gc-sakla-ac{text-decoration-color:currentColor}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac::after{content:"";display:inline-block;width:var(--s1b);height:var(--s1b);margin:0 var(--s1) var(--s-px3) var(--s2);border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform var(--sure-hizli) var(--egri)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-d[open] .gc-sakla-ac::after{margin-bottom:0;transform:rotate(-135deg)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ic{clear:both;display:grid;gap:var(--s2);margin-top:var(--s2);padding:var(--s2) var(--s4) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-l{display:grid;margin:0;padding:0;list-style:none}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-l>li{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr) auto;align-items:baseline;gap:var(--s0) var(--s3);padding-block:var(--s2);border-bottom:1px solid var(--line)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ad{color:var(--ink);font:var(--t-13-k)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-m{color:var(--ink2)}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-bag{grid-column:3;justify-self:end;white-space:nowrap}
+body[data-sayfa="gecmis"] .st-icerik .gc-sakla-indir{margin:0;color:var(--ink2)}
+/* dokunmatikte özetin ve satır bağlantılarının vurulabilir alanı 44 px (dolgu eksi payla dengelenir: satır yüksekliği değişmez) */
+@media (pointer:coarse){body[data-sayfa="gecmis"] .st-icerik :is(.gc-sakla-ozet,.gc-sakla-bag){padding-block:var(--s3);margin-block:calc(0px - var(--s3))}}
+@media (forced-colors:active){
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac{color:ButtonText}
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ic{border-color:CanvasText}
+}
+/* igux11: AI satırının Diğer menüsü yalnız görünür öğesi varken (Sil yok + Editör kapalı → gizli); kilitli "Editör’de düzenle"de kitin Pro rozeti */
+body[data-sayfa="gecmis"] .st-icerik .avp-diger[hidden]{display:none}
+body[data-sayfa="gecmis"] .st-icerik .avp-diger .ck-acilir__oge>.ck-rozet{margin-inline-start:var(--s2);vertical-align:middle}
 /* igux9 (saklama 1.2): silinecekler uyarısı sonuç satırının altında, AI Video bölümünün ve listenin üstünde (390'da ilk ekranda) — kit
    ck-uyari--uyari tek satırlık sıkı biçimde: ikon, başlık (+ "Yüklenen {m} taslağa göre…" notu, 13 px --ink2) ve sağda "Göster" / "Tüm taslakları
    göster". Metin en az 12rem; sığmazsa düğme alt satıra, sağa iner (390'da uzun "Tüm taslakları göster" metni dar sütuna sıkıştırmaz);
@@ -474,6 +504,9 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet>.kayit-iskelet__a{width:calc
    notu (#taslak-yok) AI listesinin altında tek satır, 13 px --ink2; bağlantı kitin alt çizgili bağlantısı (amber değil) */
 body[data-sayfa="gecmis"] .st-icerik .gc-bos>.ck-durum__baslik{max-width:100%;overflow-wrap:anywhere}
 body[data-sayfa="gecmis"] .st-icerik .gc-bos>.ck-durum__metin{font:var(--t-13)}
+/* igux11 (saklama 3.2): ilk kullanım boşunda "başka yerler" satırı — eylemin altında ikincil not (13 px --ink3); bağlantılar sayfanın genel a rengi (--accent-strong metin, dolgu değil; tek birincil sayılmaz) */
+body[data-sayfa="gecmis"] .st-icerik .gc-bos>.gc-baska{margin-top:var(--s2);color:var(--ink3)}
+body[data-sayfa="gecmis"] .st-icerik .gc-bos>.gc-baska[hidden]{display:none}
 body[data-sayfa="gecmis"] .st-icerik .taslak-yok{margin:0;color:var(--ink2);font:var(--t-13)}
 body[data-sayfa="gecmis"] .st-icerik .daha{display:grid;justify-items:center;gap:var(--s2);margin-top:var(--s4)}
 body[data-sayfa="gecmis"] .st-icerik .daha .ince{color:var(--ink3);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
@@ -537,8 +570,17 @@ body[data-sayfa="gecmis"] .st-icerik .kayit-iskelet-grup>.ck-iskelet{width:var(-
      (bulunamadı) ya da cümle gizliyken (AI Video) satır yüksekliği ve cümlenin yeri değişmez */
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--ck-lh-12),auto) minmax(var(--ck-lh-13),auto);gap:var(--s0) 0}
   body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say{grid-row:1;white-space:normal}
-  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.saklama{grid-row:2}
-  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.sonuc-say:not(:empty):not(.ck-gizli)+.saklama::before{content:none}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir>.gc-sakla-d{grid-row:2}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir:has(>.gc-sakla-d){display:grid}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-satir:has(>.gc-sakla-d)>.sonuc-say:not(:empty):not(.ck-gizli){float:none;margin:0;line-height:var(--ck-lh-12)}
+  body[data-sayfa="gecmis"] .st-icerik .sonuc-say:not(:empty):not(.ck-gizli)+.gc-sakla-d>.gc-sakla-ozet::before{content:none}
+  /* igux11 inceleme 1: ≤360'ta (TR+EN) özet iki satıra kırılır (cümle + ipucu sığmaz); kırılınca ipucu satır başından başlasın — aradaki boşluk
+     satır sonunda düşer, ek pay yok. 390'da tek satır, ayrım yalnız boşluk */
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ac{margin-inline-start:0}
+  /* igux11: dar ekranda satır başına ad, altında açıklama ve bağlantı (iki sütun sığmaz) */
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-ic{padding:var(--s1) var(--s3) var(--s3)}
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-l>li{grid-template-columns:minmax(0,1fr)}
+  body[data-sayfa="gecmis"] .st-icerik .gc-sakla-bag{grid-column:1;justify-self:start}
   /* igux7: liste üstü dar ekranda sıkı (metin, sıra ve yer aynı) — başlık bloğu altı s3, sonuç satırı altı s2, AI bilgi kutusu iç boşluğu s2b·s3,
      AI bölümü altı s4. Gün başlığı şeridi liste ile AI bölümünü zaten ayırır */
   body[data-sayfa="gecmis"] .st-icerik .ekran-bas{margin-bottom:var(--s3)}

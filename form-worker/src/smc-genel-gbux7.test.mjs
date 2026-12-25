@@ -306,15 +306,15 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days'; igux9: 'E
   assert.equal(EN["Bugün silinecek"], undefined); assert.equal(EN["Silinmesine 1 gün"], undefined);
   /* igux3 (saklama 1.3): Geçmiş'te cümle süzgecin altındaki sonuç satırına indi ve kısaldı ("Stüdyo taslakları 3 gün saklanır."; igux3 inceleme 2: AI projelerine ait okunmasın); Genel bakış listesinin altındaki tam cümle ve EN eşi aynı */
   assert.equal(EN["Stüdyo taslakları 3 gün saklanır, sonra silinir."], "Studio drafts are kept for 3 days, then deleted.");
-  assert.ok(oku("hesap/gecmis.html").includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
-  assert.ok(oku("en/hesap/history.html").includes('<p class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</p>'));
+  assert.ok(oku("hesap/gecmis.html").includes('<span class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</span>'));
+  assert.ok(oku("en/hesap/history.html").includes('<span class="saklama" id="gc-saklama">Studio drafts are kept for 3 days.</span>'));
   assert.ok(GENEL.includes("t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')"));
 });
 
 for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f56, smc-hesap.css f37, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f76" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });
