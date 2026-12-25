@@ -21,8 +21,9 @@ import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
-import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret, kancaAdaySuz } from "./aivideo-pro-sema.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
+import { kancaAday } from "./aivideo-pro-kanca.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
@@ -306,9 +307,11 @@ export function ilkIsMi(is) {
 // vpux211: iş girdisine göre proje denetimi (oto işinde açılışta saklanan izinli listeyle; listesiz eski işte bugünkü ayarla). /pro/is
 // (aivideo-pro-is.js) ve denetim taslağının ücretsiz tekrarı aynı kuralı kullanır. Doğrusal, LLM yok.
 // vpux219: marka = girdi.marka_sesi açık işte hesabın bugünkü marka sesi (markaGirdi); yasak kelimeler aynı kuralla denetlenir.
+// vpux32b: kanca adayları açılışta girdiyle saklanan listedir (girdi.kanca_aday); listesiz eski işte kanca_tur yalnız kimlik olarak denetlenir.
 export function isDenetle(proje, g, pro, marka = null) {
   const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
-  return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }) });
+  return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }),
+    ...(Array.isArray(g?.kanca_aday) && { kanca: g.kanca_aday }) });
 }
 
 // ---- vpux211 (B2.3): yönetmen onarım turu ----
@@ -371,27 +374,31 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
 
 // yonetKos'un girdisi (ac) — HTTP'de yonetAc kurar, kuyrukta aivideo-pro-arka.js iş satırından yeniden kurar (aynı istem: girdi + kayıtlı
 // tohum + izinli liste + marka sesi + revize önceki projesi + kaynak hataları). Saf; D1 yok.
-export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki = null, kaynakHata = null }) {
+// vpux32b: kanca = sunucunun kanca adayları (yonetAc'ta kancaAday ya da revizede kaynağın listesi; kuyrukta iş satırındaki girdi.kanca_aday)
+export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki = null, kaynakHata = null, kanca = null }) {
   const { model, effort } = elestiriModel(pro);
   const maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux219 (GX4.1): marka sesi açıksa ton + yasak kelimeler yalnız kullanıcı mesajında (<marka_sesi>); yasak kelimeler denetimde (onarım dahil)
-  const istemGir = { ...g, tohum, izinli, marka, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
+  const istemGir = { ...g, tohum, izinli, marka, kanca, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
   const istem = proIstem({ ...istemGir, onarim: kaynakHata });
-  return { g, tohum, izinli, marka, istemGir, istem, model, effort, maxTokens, F };
+  return { g, tohum, izinli, marka, kanca, istemGir, istem, model, effort, maxTokens, F };
 }
 
 // → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
 export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null) {
   // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
   // vpux216: kaynağın metin düzeltme kaydı (girdi.metin) yeni işe geçmez: yeni işin metni yönetmenden gelir
-  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, ...g } = g0 || {};
+  // vpux32b: kanca adayları da taşınmaz — ücretsiz tekrar (kaynak) yeni tohumla yeni aday üretir; revize (revizeGirdi) kaynağın listesini taşır
+  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, kanca_aday: eskiKanca, ...g } = g0 || {};
   const tohum = tohumUret();
+  // vpux32b: kanca aileleri kullanıcıya sorulmaz; sunucu istemden 3 aday çıkarır, yönetmen seçer, denetim kanca_tur ∈ aday ister
+  const kanca = (!kaynak && g.revize && kancaAdaySuz(eskiKanca)) || kancaAday(g.istem, tohum, g.dil);
   // vpux23: revize notu kaynak proje olmadan da gider (kaynak denetimden geçmemiş taslaksa ya da projesi silindiyse yalnız istem + not)
   // vpux25 (N1.2): "oto"da izinli biçimler (beta yalnız pro.oto_beta ile, süreye göre süzülür) yalnız kullanıcı mesajında ve denetimde
   // vpux31b: liste istemin güçlü oyun işaretine göre daralır (aivideo-pro-oto.js; işaret yoksa ["konu","sohbet"], kart oyunu listede yok)
   const izinli = g.bicim === "oto" ? proOtoIzinliIstem(pro, g.sure_sn, g.istem) : null;
   const marka = await markaGirdi(c, a, g);
-  const ac = yonetIstem(pro, g, { tohum, izinli, marka, onceki, kaynakHata });
+  const ac = yonetIstem(pro, g, { tohum, izinli, marka, onceki, kaynakHata, kanca });
   const uid = a.user.id, isId = isIdUret(), now = Date.now();
   const isKaynak = kaynak || g.revize?.kaynak || null;
   let rez;
@@ -409,7 +416,7 @@ export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kayna
     // vpux213 (Y6): işin çizildiği kabuk sürümü (kp1?v=2) girdiyle saklanır; Projeler eski işi yeniden çizmeden önce karşılaştırır
     await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
       VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now,
-      JSON.stringify({ ...g, ...(izinli && { oto_izinli: izinli }), kabuk: PRO_KABUK_KAYIT }), tohum, isKaynak).run();
+      JSON.stringify({ ...g, ...(izinli && { oto_izinli: izinli }), kanca_aday: kanca, kabuk: PRO_KABUK_KAYIT }), tohum, isKaynak).run();
     acildi = true;
   } finally {
     if (!acildi) await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
@@ -419,10 +426,10 @@ export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kayna
 
 // ac: yonetAc'ın (ya da kuyrukta aivideo-pro-arka.js'in) kurduğu nesne. Rezerv her yolda burada (finally) kapanır.
 export async function yonetKos(c, a, pro, ac, ilerle) {
-  const { g, tohum, izinli, marka, istemGir, istem, model, effort, maxTokens, F, uid, isId, rez } = ac;
+  const { g, tohum, izinli, marka, kanca, istemGir, istem, model, effort, maxTokens, F, uid, isId, rez } = ac;
   const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
   const tahmin = rezervTahmin(istem, maxTokens, F);
-  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }) });
+  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }), kanca });
   let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
   let r, proje, denetim, usd, onarim = 0;
   try {
@@ -639,5 +646,8 @@ async function revizeGirdi(c, a, body) {
   // vpux220: kaynak işin netleştirme cevapları revizeye geçer (aynı istek; kayıtlı değer yeniden süzülür, geçersizse düşer)
   const niyet = eski.niyet != null ? niyetCevapSuz(eski.niyet) : null;
   // vpux219: kaynak işin marka sesi bayrağı revizeye geçer (profil yine hesaptan okunur)
-  return { girdi: { istem, bicim, dil, sure_sn, ...(niyet?.cevaplar.length && { niyet }), ...(eski.marka_sesi === true && { marka_sesi: true }), revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
+  // vpux32b: revize kaynağın kanca adaylarını kullanır (aynı video, aynı açılar; kayıtlı liste yeniden süzülür, geçersizse yönet yenisini üretir)
+  const kanca = kancaAdaySuz(eski.kanca_aday);
+  return { girdi: { istem, bicim, dil, sure_sn, ...(niyet?.cevaplar.length && { niyet }), ...(eski.marka_sesi === true && { marka_sesi: true }), ...(kanca && { kanca_aday: kanca }),
+    revize: { kaynak: body.revize, not: nd.not } }, onceki: kaynakProje };
 }

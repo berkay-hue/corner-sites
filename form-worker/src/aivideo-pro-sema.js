@@ -91,6 +91,25 @@ export const PRO_SINIR = Object.freeze({
 export const PRO_BRIF_ALAN = Object.freeze(["kitle", "sorun", "aci", "vaat"]);
 const BRIF_MAX = Object.freeze({ kitle: PRO_SINIR.BRIF_KITLE_MAX, sorun: PRO_SINIR.BRIF_SORUN_MAX, aci: PRO_SINIR.BRIF_ACI_MAX, vaat: PRO_SINIR.BRIF_VAAT_MAX });
 
+// vpux32b: kanca aileleri. Tablo (kalıp, uygunluk, işaretler) aivideo-pro-kanca.js'te; kimlik listesi burada, çünkü şema enum'u ve denetim
+// bunu kullanır (kanca modülü bu modülü içe aktarır, tersi değil: döngü yok; test iki listeyi birebir karşılaştırır). Sıra tablo sırası.
+// "oyun" yalnız seçim oyunu biçimlerinin kancasıdır (PRO_OYUN_BICIM); sunucu onu hiçbir zaman aday olarak önermez.
+export const PRO_KANCA_OYUN = "oyun";
+export const PRO_KANCA_ID = Object.freeze(["liste", "hata", "atliyor", "keske", "karsi_sezgi", "gizli_bedel", "kimlik", "senaryo", "once_sonra",
+  "tek_degisiklik", "soru", "kontrol", "perde_arkasi", "karsilastirma", "rakam", "uyari", PRO_KANCA_OYUN]);
+export const PRO_OYUN_BICIM = Object.freeze(["ikili_sec", "burc_izgara", "ilk_ne_gordun", "test"]);
+export const PRO_KANCA_ADAY_MAX = 3;
+// girdi.kanca_aday (ya da proIstem/proDenetle kanca) → bilinen, oyun dışı, tekrarsız en çok 3 kimlik; dizi değilse ya da süzgeçten boş çıkarsa
+// null (kural yok / satır yok). istem ile denetimin ORTAK süzgeci (proIzinliSuz deseni): ikisi aynı listeyi görür.
+export function kancaAdaySuz(v) {
+  if (!Array.isArray(v)) return null;
+  const l = [];
+  for (const x of v.slice(0, 8)) if (typeof x === "string" && x !== PRO_KANCA_OYUN && PRO_KANCA_ID.includes(x) && !l.includes(x) && l.length < PRO_KANCA_ADAY_MAX) l.push(x);
+  return l.length ? l : null;
+}
+// Projenin biçimine göre izinli kanca aileleri: seçim oyunu biçiminde yalnız "oyun", öteki biçimlerde sunucunun adayları
+export const kancaIzin = (bicim, aday) => (PRO_OYUN_BICIM.includes(bicim) ? [PRO_KANCA_OYUN] : aday);
+
 // ---- yapılandırılmış çıktı şeması (aivideo.js:106-109 yardımcılarıyla aynı biçim) ----
 const S = { type: "string" }, I = { type: "integer" };
 const E = list => ({ type: "string", enum: [...list] });
@@ -106,6 +125,8 @@ const SAHNE_SEMA = O({
 export const PRO_SEMA = O({
   sema: E([PRO_SEMA_SURUM]),
   brif: O(Object.fromEntries(PRO_BRIF_ALAN.map(k => [k, S]))),
+  // vpux32b: kanca ailesi brif'ten hemen sonra, biçimden önce (sıra = yazım sırası: önce plan, sonra açı, sonra biçim)
+  kanca_tur: E(PRO_KANCA_ID),
   bicim: E(PRO_BICIM),
   dil: E(PRO_DIL),
   baslik: S,
@@ -195,7 +216,8 @@ const HARF_RE = /[\p{L}\p{N}]/u;
 const OLUMSUZ_EK = ["siz", "suz", "less"];
 const ASCII_RE = /^[\x09\x0a\x0d\x20-\x7e]*$/;
 const KAT_ON = new Map();
-function katla(s) {
+// vpux32b: kanca sınıflandırıcısı (aivideo-pro-kanca.js) aynı katlamayı kullanır
+export function katla(s) {
   if (ASCII_RE.test(s)) return s.toLowerCase();
   let f = "";
   for (const c of s) {
@@ -234,6 +256,17 @@ function brifDenetle(h, obj) {
     else if (v !== undefined) metinDenetle(h, y, v, BRIF_MAX[k], true);
   }
 }
+// vpux32b: kanca ailesi. Alan hiç yoksa kural yok (avp5 öncesi kayıtlı projeler). Varsa kimlik listede olmalı (enum); aday listesi verildiyse
+// (opt.kanca = girdi.kanca_aday) seçim oyunu biçiminde yalnız "oyun", öteki biçimlerde yalnız adaylardan biri (kanca_aday_disi; izin = izinli
+// aileler, onarım satırına sayı/enum olarak gider). Biçim kurallarından ve brif'ten sonra koşar: onarım turu hepsini birlikte alır.
+function kancaDenetle(h, obj, kanca) {
+  if (obj.kanca_tur === undefined) return;
+  if (typeof obj.kanca_tur !== "string" || !PRO_KANCA_ID.includes(obj.kanca_tur)) return h.push({ yol: "kanca_tur", kod: "enum" });
+  const aday = kancaAdaySuz(kanca);
+  if (!aday) return;
+  const izin = kancaIzin(obj.bicim, aday);
+  if (!izin.includes(obj.kanca_tur)) h.push({ yol: "kanca_tur", kod: "kanca_aday_disi", izin: [...izin] });
+}
 function yasakDenetle(h, obj, kat) {
   const bak = (yol, v) => { if (yasakVar(v, kat)) h.push({ yol, kod: "yasak_kelime" }); };
   const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
@@ -255,6 +288,8 @@ function yasakDenetle(h, obj, kat) {
 // Liste proIstem ile aynı süzgeçten geçer (proIzinliSuz; boş/geçersiz → güvenli varsayılan, opt.sure_sn ile süzülür).
 // opt.yasak (vpux219): marka sesinin yasak kelimeleri; yönetmen çıktısında görünür metinde (vpux32a: ve brif'te) geçerse yasak_kelime (biçim
 // kurallarından sonra, onlarla birlikte raporlanır). Verilmezse ya da boşsa kural yok (metin düzeltme ve eski çağrılar).
+// opt.kanca (vpux32b): sunucunun bu iş için seçtiği kanca adayları (girdi.kanca_aday); proje kanca_tur'u bunların dışındaysa kanca_aday_disi.
+// Verilmezse yalnız kimlik (enum) denetlenir.
 // Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
 export function proDenetle(obj, opt = {}) {
   const h = [];
@@ -364,6 +399,7 @@ export function proDenetle(obj, opt = {}) {
   // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
   if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
   brifDenetle(h, obj);
+  kancaDenetle(h, obj, opt.kanca);
   const kat = yasakKatla(opt.yasak);
   if (kat.length) yasakDenetle(h, obj, kat);
   return sonuc();

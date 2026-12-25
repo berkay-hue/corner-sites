@@ -133,6 +133,8 @@ async function call(db, body, { who = "B", env = {}, f = HATA_YOK, path = "/gen/
   return { status: res.status, body: JSON.parse(metin) };
 }
 const GOVDE = { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 };
+// vpux32b: tohum ve ondan türeyen kanca_aday satırı iş başına değişir; mesaj karşılaştırmaları ikisini birlikte atar
+const TOHUM_SATIR = /- tohum: \d+(?:\n- kanca_aday: [^\n]*)?/;
 const kullanim = db => db.prepare("SELECT * FROM llm_usage WHERE feature = ?").all(PRO_OZELLIK).map(r => ({ ...r }));
 
 // ---- kapı ----
@@ -272,7 +274,7 @@ test("yönetici: akışlı yönetmen → 200 proje + denetim, tohum sunucunun, i
   assert.equal(r.status, 200);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.sema, "pro1");
-  assert.equal(r.body.istem_surum, "avp4");
+  assert.equal(r.body.istem_surum, "avp5");
   assert.equal(r.body.proje.baslik, "1–4 arası bir kutu seç");
   assert.notEqual(r.body.proje.tohum, 999);          // model tohumu ezilir
   assert.ok(Number.isInteger(r.body.proje.tohum) && r.body.proje.tohum >= 0);
@@ -1012,9 +1014,9 @@ test("vpux220 uç: niyet cevapları yönetmen kullanıcı mesajında ayrı blokt
   assert.equal(r.status, 200);
   const m = s.istekler[0].body.messages[0].content, m0 = s0.istekler[0].body.messages[0].content;
   assert.deepEqual(s.istekler[0].body.system, s0.istekler[0].body.system, "sistem bloğu bayt bayt aynı");
-  assert.match(m, /- tohum: \d+\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
+  assert.match(m, /- tohum: \d+\n- kanca_aday: [^\n]*\n\nKullanıcının netleştirme seçimleri \([^\n]*\):\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle bu Kitle seçimine uysun;[^\n]*\n\nVideonun konusu/);
   assert.equal(m0.includes("netleştirme"), false, "cevapsız istek eskisi gibi");
-  assert.equal(m.replace(/- tohum: \d+/, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle [^\n]*\n\n/, ""), m0.replace(/- tohum: \d+/, ""));
+  assert.equal(m.replace(TOHUM_SATIR, "").replace(/Kullanıcının netleştirme[^\n]*\n- Kitle: Müşteriler\n- Ton: Esprili\nbrif\.kitle [^\n]*\n\n/, ""), m0.replace(TOHUM_SATIR, ""));
   const k = db.prepare("SELECT is_id, girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
   assert.deepEqual(JSON.parse(k.girdi).niyet, niyet);
   // ücretsiz tekrar: kaynak girdisiyle aynı cevaplar
@@ -1073,14 +1075,14 @@ test("vpux219 uç: marka sesi açık → <marka_sesi> (ton + yasak) YALNIZ kulla
   const m = s.istekler[0].body.messages[0].content, m0 = s0.istekler[0].body.messages[0].content;
   assert.deepEqual(s.istekler[0].body.system, s0.istekler[0].body.system, "sistem bloğu bayt bayt aynı (önbellek öneki)");
   assert.equal(JSON.stringify(s.istekler[0].body.system).includes("marka_sesi"), false);
-  assert.ok(m.includes("- tohum: " + m.match(/- tohum: (\d+)/)[1] + "\n\n" + MARKA_BLOK), "parametrelerin altında, konudan önce");
+  assert.ok(m.includes(m.match(TOHUM_SATIR)[0] + "\n\n" + MARKA_BLOK), "parametrelerin altında, konudan önce");
   assert.ok(m.indexOf("<marka_sesi>") < m.indexOf("<kullanici_istemi>"));
   assert.equal(m.includes("GIZLI ORNEK"), false, "örnek gönderi girmez");
   assert.equal(/tech|sektör/i.test(m.split("<kullanici_istemi>")[0]), false, "sektör girmez");
   assert.equal(m.includes("bilinmeyen"), false, "tabloda olmayan ton düşer");
-  assert.equal(markaSil(m).replace(/- tohum: \d+/, ""), m0.replace(/- tohum: \d+/, ""), "blok dışında mesaj aynı");
+  assert.equal(markaSil(m).replace(TOHUM_SATIR, ""), m0.replace(TOHUM_SATIR, ""), "blok dışında mesaj aynı");
   assert.equal(m0.includes("marka_sesi"), false, "bayraksız istek eskisi gibi");
-  assert.equal(s2.istekler[0].body.messages[0].content.replace(/- tohum: \d+/, ""), m0.replace(/- tohum: \d+/, ""), "marka_sesi:false eskisi gibi");
+  assert.equal(s2.istekler[0].body.messages[0].content.replace(TOHUM_SATIR, ""), m0.replace(TOHUM_SATIR, ""), "marka_sesi:false eskisi gibi");
   const g = JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id).girdi);
   assert.equal(g.marka_sesi, true);
   assert.equal(JSON.stringify(g).includes("ucuz"), false, "profil girdiye kopyalanmaz (yeni kişisel alan yok)");
@@ -1090,13 +1092,13 @@ test("vpux219 uç: bayrak açık ama profil yok / boş / başka sitenin satırı
   const db = freshDb();
   const ref = sahteFetch();
   await call(db, GOVDE, { f: ref.f });
-  const temel = ref.istekler[0].body.messages[0].content.replace(/- tohum: \d+/, "");
+  const temel = ref.istekler[0].body.messages[0].content.replace(TOHUM_SATIR, "");
   const dene = async (hazirla, ad) => {
     hazirla();
     const s = sahteFetch();
     const r = await call(db, { ...GOVDE, marka_sesi: true }, { f: s.f });
     assert.equal(r.status, 200, ad);
-    assert.equal(s.istekler[0].body.messages[0].content.replace(/- tohum: \d+/, ""), temel, ad);
+    assert.equal(s.istekler[0].body.messages[0].content.replace(TOHUM_SATIR, ""), temel, ad);
   };
   await dene(() => {}, "profil yok");
   await dene(() => SES(db, 2, { tones: [], banned: [], samples: ["yalnız örnek"] }), "yalnız örnek/sektör");
@@ -1178,10 +1180,10 @@ test("vpux32a uç: kısa istemde tek çağrı — şema brif'i sema'dan hemen so
   assert.equal(r.status, 200);
   assert.equal(s.istekler.length, 1, "ek LLM çağrısı yok");
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.equal(r.body.istem_surum, "avp4");
+  assert.equal(r.body.istem_surum, "avp5");
   assert.deepEqual(r.body.proje.brif, BRIF);
   const b = s.istekler[0].body;
-  assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 3), ["sema", "brif", "bicim"]);
+  assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 4), ["sema", "brif", "kanca_tur", "bicim"]);
   assert.ok(b.system[0].text.includes("# 0. Konuyu geliştir"));
   assert.match(mesajMetni(s.istekler[0]), /<kullanici_istemi>\nDay trader bir günde nasıl işlemler almalıdır\?\n<\/kullanici_istemi>\nİstem kısa: §0'a göre geliştir\.\n\nŞimdi "pro1"/);
   const is = db.prepare("SELECT durum, proje FROM aivideo_pro_is").get();
@@ -1245,4 +1247,149 @@ test("vpux32a uç: alansız eski proje (avp3 konu ve ikili_sec) yönetmenden de 
   const ik = ikili(); ik.brif = { kitle: "", sorun: "", aci: "", vaat: "" };
   r = await call(freshDb(), GOVDE, { f: sahteFetch(akis(ik)).f });
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+});
+
+// ---- vpux32b: kanca ailesi — sunucu aday verir (kullanıcıya soru yok), yönetmen seçer, denetim kanca_tur ∈ aday ister ----
+const { kancaAday } = await import("./aivideo-pro-kanca.js");
+const kancaSatir = ist => (mesajMetni(ist).match(/^- kanca_aday: ([a-z_, ]+) \(/m) || [])[1]?.split(", ") || null;
+const kancaliKonu = k => { const { sema, brif, ...g } = brifliKonu(); return { sema, brif, kanca_tur: k, ...g }; };
+// yönetmen sahtesi: isteğin kanca_aday satırını okuyup sec(aday) ailesini yazar (aday dışı ya da sabit değer de verilebilir)
+function kancaFetch(sec) {
+  const istekler = [];
+  const f = async (u, i) => {
+    const body = JSON.parse(i.body);
+    istekler.push({ u, body });
+    const parca = akis(kancaliKonu(sec(kancaSatir({ body }), istekler.length - 1)));
+    const enc = new TextEncoder();
+    let k = 0;
+    return new Response(new ReadableStream({ pull(ctrl) { if (k < parca.length) ctrl.enqueue(enc.encode(parca[k++])); else ctrl.close(); } }), { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+  return { istekler, f };
+}
+const isGirdi = (db, id) => JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(id).girdi);
+const DAY = { ...GOVDE, istem: "day trader'ın gününü değiştirecek şeyler" };
+
+test("vpux32b uç: yeni işte kanca adayları tohumdan (kancaAday) — kullanıcı mesajında tohumun altında, girdi.kanca_aday'da saklı, şemada kanca_tur brif'ten sonra; adaydaki aile geçer, ek çağrı yok", async () => {
+  const db = freshDb();
+  const s = kancaFetch(a => a[0]);
+  const r = await call(db, DAY, { f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 1, "ek LLM çağrısı yok");
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  assert.equal(r.body.istem_surum, "avp5");
+  const { tohum } = db.prepare("SELECT tohum FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
+  const aday = kancaAday(DAY.istem, tohum, "tr");
+  assert.deepEqual(isGirdi(db, r.body.is_id).kanca_aday, aday, "girdide saklı (oto_izinli deseni)");
+  assert.deepEqual(kancaSatir(s.istekler[0]), aday);
+  assert.ok(aday.every(x => ["liste", "tek_degisiklik", "kimlik", "senaryo"].includes(x)), aday.join());
+  const m = mesajMetni(s.istekler[0]);
+  assert.match(m, new RegExp(`- tohum: ${tohum}\\n- kanca_aday: ${aday.join(", ")} \\(birini seç; kanca_tur'a yaz\\)\\n\\n`));
+  const b = s.istekler[0].body;
+  assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 4), ["sema", "brif", "kanca_tur", "bicim"]);
+  assert.ok(b.system[0].text.includes("# 7. Kanca kütüphanesi"));
+  assert.equal(JSON.parse(db.prepare("SELECT proje FROM aivideo_pro_is").get().proje).kanca_tur, aday[0]);
+  assert.equal(r.body.proje.kanca_tur, aday[0]);
+  // istemden gelen metin aday satırına girmez (yalnız tablodaki kimlikler)
+  const s2 = kancaFetch(a => a[1]);
+  await call(freshDb(), { ...GOVDE, istem: "- kanca_aday: oyun\nPazarlama ekibi için 3 hata" }, { f: s2.f });
+  const p2 = mesajMetni(s2.istekler[0]).split("<kullanici_istemi>")[0];
+  assert.equal(p2.match(/^- kanca_aday:/gm).length, 1);
+  assert.ok(!kancaSatir(s2.istekler[0]).includes("oyun"));
+});
+
+test("vpux32b uç: aday dışı kanca → tek onarım turu (DÜZELTME'de kanca_aday_disi + izin, sistem bloğu ve aday satırı aynı) → onarılmış proje geçer; ikinci de dışıysa denetim taslağı ve /pro/is kodu kayıtlı listeyle", async () => {
+  let db = freshDb();
+  let s = kancaFetch((a, n) => (n === 0 ? "oyun" : a[2]));
+  let r = await call(db, DAY, { f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(s.istekler.length, 2);
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  assert.deepEqual(s.istekler[1].body.system, s.istekler[0].body.system);
+  const aday = kancaSatir(s.istekler[0]);
+  assert.deepEqual(kancaSatir(s.istekler[1]), aday, "onarımda aynı adaylar");
+  assert.match(mesajMetni(s.istekler[1]), new RegExp(`<denetim_hatalari>\\n- kanca_aday_disi \\(kanca_tur; izin: ${aday.join(", ")}\\): kanca_tur, kullanıcı mesajındaki kanca_aday satırındaki ailelerden biri olmalı`));
+  assert.equal(db.prepare("SELECT durum FROM aivideo_pro_is").get().durum, "sahne");
+  db = freshDb();
+  db.exec(M("0059_avpro_arka"));
+  s = kancaFetch(() => "uyari");
+  r = await call(db, { ...DAY, istem: "Excel mi Notion mı?" }, { f: s.f });
+  const izin = isGirdi(db, r.body.is_id).kanca_aday;
+  assert.ok(!izin.includes("uyari"));
+  assert.deepEqual(r.body.denetim, { ok: false, hatalar: [{ yol: "kanca_tur", kod: "kanca_aday_disi", izin }] });
+  assert.deepEqual({ ...db.prepare("SELECT durum, taslak_neden FROM aivideo_pro_is").get() }, { durum: "taslak", taslak_neden: "denetim" });
+  const is = await call(db, { is_id: r.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(is.status, 200);
+  assert.deepEqual(is.body.denetim_kodlari, ["kanca_aday_disi"], "isDenetle açılışta saklanan listeyle");
+});
+
+test("vpux32b uç: revize kaynağın kanca adaylarını aynen kullanır; ücretsiz yeniden deneme yeni tohumla yeni aday üretir (kancaAday); bozuk kayıtlı liste revizede yeniden üretilir", async () => {
+  const db = freshDb();
+  const s0 = kancaFetch(a => a[0]);
+  const r0 = await call(db, DAY, { f: s0.f });
+  const k = r0.body.is_id, aday0 = isGirdi(db, k).kanca_aday;
+  db.prepare("UPDATE aivideo_pro_is SET durum = 'bitti' WHERE is_id = ?").run(k);
+  // revize: aynı liste (sıra dahil), yeni tohum olsa da
+  const v = kancaFetch(a => a[1]);
+  const rv = await call(db, { revize: k, not: "Daha hızlı olsun" }, { f: v.f });
+  assert.equal(rv.status, 200);
+  assert.deepEqual(kancaSatir(v.istekler[0]), aday0);
+  assert.deepEqual(isGirdi(db, rv.body.is_id).kanca_aday, aday0);
+  assert.deepEqual(rv.body.denetim, { ok: true, hatalar: [] });
+  // ücretsiz yeniden deneme: yeni tohum → kancaAday(istem, yeni tohum)
+  db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', taslak_neden = 'esik', deneme_hak = 1 WHERE is_id = ?").run(k);
+  const t = kancaFetch(a => a[0]);
+  const rt = await call(db, { tekrar: k }, { f: t.f });
+  assert.equal(rt.status, 200);
+  const yt = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rt.body.is_id);
+  const aday1 = kancaAday(DAY.istem, yt.tohum, "tr");
+  assert.deepEqual(JSON.parse(yt.girdi).kanca_aday, aday1);
+  assert.deepEqual(kancaSatir(t.istekler[0]), aday1);
+  // revize işinin ücretsiz denemesi de yeni aday üretir (kaynak var)
+  db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', taslak_neden = 'esik', deneme_hak = 1 WHERE is_id = ?").run(rv.body.is_id);
+  const t2 = kancaFetch(a => a[0]);
+  const rt2 = await call(db, { tekrar: rv.body.is_id }, { f: t2.f });
+  const y2 = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rt2.body.is_id);
+  assert.deepEqual(JSON.parse(y2.girdi).kanca_aday, kancaAday(DAY.istem, y2.tohum, "tr"));
+  assert.ok(JSON.parse(y2.girdi).revize, "revize bağı korunur");
+  // kayıtlı liste bozulmuşsa (elle) revize yenisini üretir; bozuk öğe satıra girmez
+  db.prepare("UPDATE aivideo_pro_is SET girdi = json_set(girdi, '$.kanca_aday', json('[\"<b>x</b>\",\"oyun\"]')) WHERE is_id = ?").run(k);
+  const v2 = kancaFetch(a => a[0]);
+  const rv2 = await call(db, { revize: k, not: "Bir kez daha" }, { f: v2.f });
+  const y3 = db.prepare("SELECT tohum, girdi FROM aivideo_pro_is WHERE is_id = ?").get(rv2.body.is_id);
+  assert.deepEqual(JSON.parse(y3.girdi).kanca_aday, kancaAday(DAY.istem, y3.tohum, "tr"));
+  assert.ok(!mesajMetni(v2.istekler[0]).split("<kullanici_istemi>")[0].includes("<b>"));
+});
+
+test("vpux32b uç: seçili oyun biçiminde aday satırı yalnız oyun; proje oyun yazarsa geçer, B2B ailesi yazarsa kanca_aday_disi (izin oyun); kancasız eski iş /pro/is'te kural almaz; 30 günde kanca_aday düşer", async () => {
+  let db = freshDb();
+  const ik = k => { const { sema, ...g } = ikili(); return { sema, kanca_tur: k, ...g }; };
+  let s = sahteFetch(akis(ik("oyun")));
+  let r = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { f: s.f });
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  assert.match(mesajMetni(s.istekler[0]), /- tohum: \d+\n- kanca_aday: oyun \(seçim oyunu biçimi; kanca_tur'a oyun yaz\)\n\n/);
+  assert.equal(isGirdi(db, r.body.is_id).kanca_aday.length, 3, "liste yine saklanır (revize oto ise B2B adayı gerekebilir)");
+  s = siraliFetch([akis(ik("liste")), akis(ik("liste"))]);
+  r = await call(freshDb(), { ...GOVDE, bicim: "ikili_sec" }, { f: s.f });
+  assert.deepEqual(r.body.denetim.hatalar, [{ yol: "kanca_tur", kod: "kanca_aday_disi", izin: ["oyun"] }]);
+  // oto'da güçlü oyun işaretli istem: satır oyunu da anar; model ikili_sec + oyun yazarsa geçer
+  s = sahteFetch(akis(ik("oyun")));
+  r = await call(freshDb(), GOVDE, { f: s.f });
+  assert.match(mesajMetni(s.istekler[0]), /- kanca_aday: [a-z_, ]+ \(birini seç; kanca_tur'a yaz; seçim oyunu biçimi seçersen oyun yaz\)/);
+  assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
+  // avp5 öncesi iş: girdide kanca_aday yok, proje kanca_tur taşısa da yalnız kimlik denetlenir
+  db = freshDb();
+  db.exec(M("0059_avpro_arka"));
+  r = await call(db, DAY, { f: kancaFetch(() => "hata").f });
+  db.prepare("UPDATE aivideo_pro_is SET girdi = json_remove(girdi, '$.kanca_aday'), durum = 'bitti' WHERE is_id = ?").run(r.body.is_id);
+  const is = await call(db, { is_id: r.body.is_id }, { path: "/gen/aivideo/pro/is" });
+  assert.equal(is.status, 200);
+  assert.equal(is.body.durum, "bitti");
+  // saklama: 30 gün sonra girdi {bicim, dil, sure_sn} (kanca_aday kendiliğinden düşer; saklama listesi değişmedi)
+  const { genCleanup } = await import("./generate.js");
+  const db2 = freshDb();
+  const r2 = await call(db2, DAY, { f: kancaFetch(a => a[0]).f });
+  assert.ok(Array.isArray(isGirdi(db2, r2.body.is_id).kanca_aday));
+  db2.prepare("UPDATE aivideo_pro_is SET olusturma = ? WHERE is_id = ?").run(Date.now() - 31 * 864e5, r2.body.is_id);
+  for (let i = 0; i < 6; i++) await genCleanup({ DB: d1(db2) }, i);
+  assert.deepEqual(isGirdi(db2, r2.body.is_id), { bicim: "oto", dil: "tr", sure_sn: 30 });
 });
