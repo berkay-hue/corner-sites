@@ -843,6 +843,8 @@ textarea.st-konu{min-height:var(--s-px120);padding:var(--s2b);font-size:var(--fs
 .cipler legend{margin-bottom:var(--etiket-ara)}
 .ipucu,.st-alt,.sayac{font-size:var(--fs-12);color:var(--ink3)}
 .sayac-uyari,.sayac.sayac-uyari{color:var(--danger)}
+/* gkux5 O9: konu sınıra yaklaşınca (280+) uyarı tonu; aşınca .sayac-uyari hata tonu (studyo-kabuk.js konuSayacYaz) */
+.sayac.sayac-yakin{color:var(--warn)}
 .alan-hata{font:var(--t-12-k);color:var(--danger)}
 .onay>span{font:var(--t-13)}
 .onay input{width:var(--s4);height:var(--s4);margin-top:var(--s0)}

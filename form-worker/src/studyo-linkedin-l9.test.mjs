@@ -363,7 +363,7 @@ test('B8-1 SAF.hataKodAyir: kabuğun "Kod: x · İstek no: uuid" metni parçalan
   assert.deepEqual({ ...SAF.hataKodAyir('Code: timeout') }, { kodAd: 'Code', kod: 'timeout', istekAd: '', istek: '', kisa: '' });
   for (const x of ['', null, 'kodsuz metin']) assert.equal(SAF.hataKodAyir(x), null, String(x));
   // kaynak biçim kabukta aynen
-  assert.ok(KABUK.includes("$('#hata-kod').textContent=h.e==='istemci'?T('Kod: ','Code: ')+(k==='zaman'?'timeout':'network'):T('Kod: ','Code: ')+k+(D.rid?T(' · İstek no: ',' · Request ID: ')+D.rid:'');"));
+  assert.ok(KABUK.includes("$('#hata-kod').textContent=h.e==='istemci'?T('Kod: ','Code: ')+(k==='zaman'?'timeout':'network'):T('Kod: ','Code: ')+(h.kod||k)+(D.rid?T(' · İstek no: ',' · Request ID: ')+D.rid:'');"));
 });
 
 function hataOrtam(en) {

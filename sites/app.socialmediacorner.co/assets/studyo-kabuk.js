@@ -18,6 +18,8 @@ var cfg=null,uretEsitle=function(){};
 /* ---- metinler (EN karşılıkları smc-en.js sözlüğünden) ---- */
 var HATA={
   bad_input:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Konuyu kontrol edip tekrar dene.','Check the topic and try again.'),e:'duzenle'},
+  /* gkux5 DG-A6-2: field konu/amaç/örnek metin dışında (length, kind, sector, tone, lang…): kullanıcının düzelteceği alan yok, sayfa yenilenir (origin yolu) */
+  bad_input_alan:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Sayfayı yenileyip tekrar dene.','Refresh the page and try again.'),e:'yenile',kod:'bad_input'},
   origin:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Sayfayı yenileyip tekrar dene.','Refresh the page and try again.'),e:'yenile'},
   bot:{b:T('Doğrulama tamamlanamadı.','The check couldn’t be completed.'),m:T('Doğrulamayı yeniledik; tekrar dene. Bir uygulamanın içindeki tarayıcıdaysan sayfayı Safari ya da Chrome’da aç.','We’ve reset it; try again. If you’re in a browser inside another app, open the page in Safari or Chrome.'),e:'sunucu'},
   refused:{b:T('Bu konuyla taslak üretilemedi, konuyu değiştir.','No drafts could be written for this topic; change the topic.'),m:T('Konuyu başka sözcüklerle ya da başka bir açıdan yaz.','Put it in other words or take another angle.'),e:'duzenle'},
@@ -370,7 +372,26 @@ function alanHata(inp,hEl,m){if(!hEl)return;hEl.textContent=m||'';hEl.hidden=!m;
 function formNot(m,tur){if(!formNotEl)return;formNotEl.textContent=m||'';formNotEl.className='not'+(m&&tur?' not-'+tur:'')}
 function cp(s){return Array.from(s).length}
 function sayacYaz(inp,say,max){if(!inp||!say)return;var n=inp.value.length;say.textContent=n+' / '+max;say.classList.toggle('sayac-uyari',n>max)}
-function konuDeger(){return konu.value.replace(/\s+/g,' ').trim()}
+/* gkux5 O9 (D4, DG-A1-1): konu ölçüsü sunucunun temizliğiyle aynı: NFC, kontrol ve görünmez karakterler atılır, boşluklar tek boşluk;
+   uzunluk UTF-16 .length (Array.from değil: sunucu UTF-16 sayar). Sonuç sunucu temizliği için sabit noktadır: sunucu aynı sayıyı ölçer.
+   \r atılmaz (sunucu satır sonuna çevirir, burada boşluk olur); U+E0000-E007F etiket karakterleri vekil çift olarak eşlenir. */
+var KONU_ATILAN=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0]|\uDB40[\uDC00-\uDC7F]/g;
+function konuDeger(){var v=konu.value;try{v=v.normalize('NFC')}catch(e){}return v.replace(KONU_ATILAN,'').replace(/\s+/g,' ').trim()}
+/* gkux5 O9 (AK-A1-4): konu sayacı doğrulama ve sunucuyla tek ölçü. KONU_YAKIN'dan sonra uyarı tonu (.sayac-yakin); KONU_MAX aşılınca hata tonu,
+   alan aria-invalid ve #konu-hata "N karakter fazla; kısalt.". #konu-hata role=alert: metin durum değişince hemen yazılır; aşım sürerken sayı
+   her tuşta değil, yazmaya ara verince (KONU_ASIM_MS) güncellenir. maxlength 350 yapıştırma payı kalır: metin kesilmez, veri kaybolmaz. */
+var KONU_YAKIN=280,KONU_ASIM_MS=900,konuAsim=0,konuAsimZ=null;
+function konuFazlaMetin(n){return T(n+' karakter fazla; kısalt.',n+(n===1?' character':' characters')+' too many; shorten it.')}
+function asimGosteriliyor(){return !!(konuAsim&&konuHataEl&&!konuHataEl.hidden&&konuHataEl.textContent===konuFazlaMetin(konuAsim))}
+function konuAsimYaz(f){konuAsim=f;alanHata(konu,konuHataEl,konuFazlaMetin(f))}
+function konuSayacYaz(){
+  if(!konu)return;var n=konuDeger().length,fazla=Math.max(0,n-KONU_MAX),gos=asimGosteriliyor();
+  if(konuSay){konuSay.textContent=n+' / '+KONU_MAX;konuSay.classList.toggle('sayac-uyari',fazla>0);konuSay.classList.toggle('sayac-yakin',!fazla&&n>KONU_YAKIN)}
+  clearTimeout(konuAsimZ);konuAsimZ=null;
+  if(!fazla){konuAsim=0;if(gos)alanHata(konu,konuHataEl,'');return}
+  if(!gos){konuAsimYaz(fazla);return}
+  if(fazla!==konuAsim)konuAsimZ=setTimeout(function(){konuAsimZ=null;var f=Math.max(0,konuDeger().length-KONU_MAX);if(f&&asimGosteriliyor())konuAsimYaz(f)},KONU_ASIM_MS);
+}
 function secili(ad){var i=form&&$('input[name="'+ad+'"]:checked',form);return i?i.value:''}
 function ozetYaz(){
   $$('[data-ozet]',form).forEach(function(o){
@@ -400,7 +421,7 @@ function dogrula(){
   var ilk=null,k=konuDeger();
   alanHata(konu,konuHataEl,'');if(hedef)alanHata(hedef,hedefHataEl,'');if(stil)alanHata(stil,stilHataEl,'');formNot('');
   if(!k){alanHata(konu,konuHataEl,T('Konu boş. Ne hakkında yazacağını bir cümleyle anlat.','The topic is empty. Describe what to write about in one sentence.'));ilk=konu}
-  else if(k.length>KONU_MAX){alanHata(konu,konuHataEl,T('Konu en çok '+KONU_MAX+' karakter olabilir.','The topic can be at most '+KONU_MAX+' characters.'));ilk=konu}
+  else if(k.length>KONU_MAX){konuAsimYaz(k.length-KONU_MAX);ilk=konu}
   if(hedef&&cfg.hedefMax&&hedef.value.replace(/\s+/g,' ').trim().length>cfg.hedefMax){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' en çok '+cfg.hedefMax+' karakter olabilir.',ha[1]+' can be at most '+cfg.hedefMax+' characters.'));ilk=ilk||hedef}
   if(stil&&stil.value.trim().length>STIL_MAX){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin en çok '+STIL_MAX+' karakter olabilir; kısalt.','The example can be at most '+STIL_MAX+' characters; shorten it.'));ilk=ilk||stil}
   if(ilk){formAc(ilk);return false}
@@ -440,7 +461,9 @@ function uret(){
 function yukle(q){
   q=q||D.sonGovde;if(!q)return;D.sonGovde=q;
   var no=++D.istek,gi=secili('scene_images');D.vazgec=false;D.ac=window.AbortController?new AbortController():null;
-  sonBekBitir(false);gecBekBitir();uretMesgul(true);goster('yuk',false);yukGoster();yukBasla();durum(T(cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][1]:'Yazılıyor…',cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][2]:'Writing…'));
+  sonBekBitir(false);gecBekBitir();uretMesgul(true);goster('yuk',false);yukGoster();yukBasla();
+  /* gkux5 AK-A2-4: ilk adımı yalnız #yuk-metin (role=status) duyurur; o bölge olmayan sayfada eski genel duyuru kalır */
+  var ym=$('#yuk-metin');if(!ym||ym.getAttribute('role')!=='status')durum(T(cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][1]:'Yazılıyor…',cfg.yuk&&cfg.yuk[0]?cfg.yuk[0][2]:'Writing…'));
   tsAl().then(function(tok){if(no!==D.istek)throw {kod:'vazgec'};q.ts=tok;q.t=Date.now()-T0;return post(cfg.yol,q,cfg.ms,false,D.ac)}).then(function(r){
     if(no!==D.istek)return;
     durdur();tsSifirla();hakAl(r);D.acik=true;depo('smc-acik','1');var g=gunAl();if(g)depo('smc-son',g);
@@ -551,6 +574,7 @@ function hataIsle(h){
     if(h.field==='goal'&&hedef){var ha=hedefAd();alanHata(hedef,hedefHataEl,T(ha[0]+' kabul edilmedi; kısaltıp tekrar dene.',ha[1]+' wasn’t accepted; shorten it and try again.'));formAc(hedef);return}
     if((h.field==='style'||k==='too_large')&&stil&&stil.value.trim()){var dt=$('#stil-acilir');if(dt)dt.open=true;alanHata(stil,stilHataEl,T('Örnek metin kabul edilmedi; kısaltıp tekrar dene.','The example text wasn’t accepted; shorten it and try again.'));formAc(stil);return}
     alanHata(konu,konuHataEl,k==='too_large'?T('Metin çok uzun. Konuyu kısalt.','The text is too long. Shorten the topic.'):HATA.bad_input.b+' '+HATA.bad_input.m);formAc(konu);return}
+  if(k==='bad_input'){hataGoster('bad_input_alan'+(h.charged?'-charged':''),true,s);return}
   hataGoster(k+(h.charged?'-charged':''),true,s);
 }
 function hataGoster(kod,odak,hakBilgi){
@@ -565,7 +589,7 @@ function hataGoster(kod,odak,hakBilgi){
   else if(h.e==='yenile')b.textContent=T('Sayfayı yenile','Refresh page');
   else if(h.e==='istemci'&&D.deneme<1)b.textContent=T('Tekrar dene','Try again');
   else{b.textContent=T('Tekrar dene · 1 hak','Try again · 1 credit');b.setAttribute('aria-label',T('Tekrar dene, 1 hak','Try again, 1 credit'))}
-  $('#hata-kod').textContent=h.e==='istemci'?T('Kod: ','Code: ')+(k==='zaman'?'timeout':'network'):T('Kod: ','Code: ')+k+(D.rid?T(' · İstek no: ',' · Request ID: ')+D.rid:'');
+  $('#hata-kod').textContent=h.e==='istemci'?T('Kod: ','Code: ')+(k==='zaman'?'timeout':'network'):T('Kod: ','Code: ')+(h.kod||k)+(D.rid?T(' · İstek no: ',' · Request ID: ')+D.rid:'');
   goster('hata',odak);durum(h.b);
 }
 function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('click',function(){
@@ -609,7 +633,8 @@ function duvarHazirla(sc){
   if(cb)cb.textContent=D.yakinda?T('Açılış için bekleme listesi','Waitlist for the launch'):T('Hesaplı sürüm için bekleme listesi','Waitlist for the account version');
   if(bv)bv.textContent=D.yakinda?T('Araç açılınca ilk sen haber al.','Be the first to hear when the tool opens.'):T('Hesaplı sürüm açılınca ilk sen haber al: marka sesi, takvim, ekip onayı.','Be the first to hear when the account version opens: brand voice, calendar, team approval.');
   if(br)br.textContent=D.yakinda?T('E-posta adresimin açılış duyurusu için işlenmesini kabul ediyorum.','I agree to my e-mail address being processed for the launch announcement.'):T('E-posta adresimin hesaplı sürüm duyurusu için işlenmesini kabul ediyorum.','I agree to my e-mail address being processed for the account-version announcement.');
-  var bk=$('#bekleme');if(bk)bk.hidden=/^(plan|user|giris|deneme|demo)$/.test(sc); /* A9b: hesabı olan kullanıcıya hesaplı sürüm bekleme listesi gösterilmez; A15: giriş/deneme duvarında da */
+  var bk=$('#bekleme');if(bk)bk.hidden=/^(plan|user|giris|deneme|demo)$/.test(sc)||(/^(global|kapasite)$/.test(sc)&&!girisGerek()); /* A9b: hesabı olan kullanıcıya hesaplı sürüm bekleme listesi gösterilmez; A15: giriş/deneme duvarında da;
+     gkux5 DG-A6-1: girişliyken genel kapasite ve kapasite duvarında da (yalnız Teklif al ve süre bilgisi kalır); oturumsuz misafirde aynen */
   var cz=$('#c-biz'),czs=cz&&cz.closest('section');if(czs)czs.hidden=D.yakinda||sc==='giris'; /* A15: deneme bitti → mevcut Teklif al kalır */
   var tb=czs&&$('[data-teklif]',czs);if(tb)tb.setAttribute('data-teklif',sc==='kapasite'?'cap':'limit');
   /* L12 A6-1/B9-1: duvar görünürken #uret aria-disabled + nötr (sayfanın birincili duvarın eylemi); görünüm değişince goster() geri açar
@@ -764,10 +789,10 @@ function urlKonu(){
 }
 function aktarimAl(){
   var anah=cfg&&cfg.aktarim||['studyo-konu','studyo-kanca','smc-konu'],v='',uk=konu?urlKonu():'',n=$('#aktarim-not');
-  if(uk){if(!konu.value.trim()){konu.value=uk;sayacYaz(konu,konuSay,KONU_MAX);if(n){n.textContent=blogdanMi()?T('Blog yazından aktarıldı; istersen düzenle. Yazdırana kadar hakkından bir şey düşmez.','Carried over from your blog post; edit it if you like. Nothing is used from your allowance until you start writing.'):T('Konu açtığın bağlantıdan geldi; yazdırmadan önce kontrol et, istersen düzenle. Yazdırana kadar hakkından bir şey düşmez.','This topic came from the link you opened; check it before you start writing and edit it if you like. Nothing is used from your allowance until you start writing.');n.hidden=false}aktarildi=true}return}
+  if(uk){if(!konu.value.trim()){konu.value=uk;konuSayacYaz();if(n){n.textContent=blogdanMi()?T('Blog yazından aktarıldı; istersen düzenle. Yazdırana kadar hakkından bir şey düşmez.','Carried over from your blog post; edit it if you like. Nothing is used from your allowance until you start writing.'):T('Konu açtığın bağlantıdan geldi; yazdırmadan önce kontrol et, istersen düzenle. Yazdırana kadar hakkından bir şey düşmez.','This topic came from the link you opened; check it before you start writing and edit it if you like. Nothing is used from your allowance until you start writing.');n.hidden=false}aktarildi=true}return}
   if(konu&&benzerAl())return;
   anah.concat(['smc-konu']).some(function(k){var x=oturumDepo(k);if(x){oturumDepo(k,null);v=x;return true}return false});
-  if(v&&konu&&!konu.value.trim()){aktarildi=true;konu.value=v.slice(0,KONU_MAX+50);sayacYaz(konu,konuSay,KONU_MAX);if(n){n.textContent=T('Önceki taslaktan aktarıldı; istersen düzenle.','Carried over from your previous draft; edit it if you like.');n.hidden=false}}
+  if(v&&konu&&!konu.value.trim()){aktarildi=true;konu.value=v.slice(0,KONU_MAX+50);konuSayacYaz();if(n){n.textContent=T('Önceki taslaktan aktarıldı; istersen düzenle.','Carried over from your previous draft; edit it if you like.');n.hidden=false}}
 }
 
 /* Faz 13: Rakip Radarı "Benzerini oluştur" → sessionStorage smc-benzer {tur,kaynak:{firma,kanal,baslik,link,metin},ts}.
@@ -791,7 +816,7 @@ function benzerAl(){var ham=oturumDepo('smc-benzer');if(!ham)return false;var k;
   if(!gecerli){oturumDepo('smc-benzer',null);return false}
   if(!tur||k.tur!==tur)return false;
   oturumDepo('smc-benzer',null);
-  konu.value=benzerKonu(k);sayacYaz(konu,konuSay,KONU_MAX);aktarildi=true;benzerNot(k);benzerSonK=k;
+  konu.value=benzerKonu(k);konuSayacYaz();aktarildi=true;benzerNot(k);benzerSonK=k;
   try{if(cfg&&typeof cfg.benzerUygula==='function')cfg.benzerUygula(k,{T:T})}catch(e){}
   return true}
 
@@ -828,19 +853,19 @@ function formKur(){
      çalışır; tıklama yine kit'te durur. L13 A2-1: plan bilgisi alınamadıysa odak uyarının Tekrar dene düğmesine. L13 inceleme #1: kompakt
      kipte kilitli brif "Yeniden üret" de çıkışsız kalmaz (kotaOdak çekmeceyi açar, odak Tekrar dene'ye). */
   window.addEventListener('click',function(e){var t=e.target,by;if(D.mesgul||!t||!t.closest)return;if(uretB&&pasif(uretB)&&t.closest('#uret')===uretB){if(D.view==='duvar')goster('duvar',true);else if(D.hakHata)kotaOdak();return}by=t.closest('#brif-yeniden');if(by&&pasif(by)&&D.hakHata)kotaOdak(by)},true);
-  konu.addEventListener('input',function(){sayacYaz(konu,konuSay,KONU_MAX);if(konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
+  konu.addEventListener('input',function(){konuSayacYaz();if(!asimGosteriliyor()&&konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
   if(stil)stil.addEventListener('input',function(){sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();if(stilHataEl&&!stilHataEl.hidden&&stil.value.trim().length<=STIL_MAX)alanHata(stil,stilHataEl,'')});
   if(hedef)hedef.addEventListener('input',function(){var s=$('#hedef-sayac');if(s)sayacYaz(hedef,s,cfg&&cfg.hedefMax||200)});
   form.addEventListener('change',ozetYaz);
   /* Turnstile ilk etkileşimde yüklenir (araç açık bilinmiyorsa bile; görünmez kip) */
   var tsIlk=function(){if(D.acik)tsYukle();form.removeEventListener('focusin',tsIlk)};form.addEventListener('focusin',tsIlk);
-  $$('[data-konu]').forEach(function(b){b.addEventListener('click',function(){konu.value=b.getAttribute('data-konu');sayacYaz(konu,konuSay,KONU_MAX);alanHata(konu,konuHataEl,'');konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(e){}})});
+  $$('[data-konu]').forEach(function(b){b.addEventListener('click',function(){konu.value=b.getAttribute('data-konu');konuSayacYaz();alanHata(konu,konuHataEl,'');konu.focus();var s=konu.value.length;try{konu.setSelectionRange(s,s)}catch(e){}})});
   var vz=$('#yuk-vazgec');if(vz)vz.addEventListener('click',vazgec);
   var yd=$('#yeni-taslak');if(yd)yd.addEventListener('click',function(){gecBekBitir();formAc(konu,yd);konu.select()});
   /* gkux1: sonuçta elle düzenleme başlayınca Geçmiş açılışının Geri al bildirimi kapanır (düzenleme uyarısız silinmesin) */
   var ds=$('#d-sonuc');if(ds)ds.addEventListener('input',gecBekBitir,true);
-  sayacYaz(konu,konuSay,KONU_MAX);if(stil)sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();
+  konuSayacYaz();if(stil)sayacYaz(stil,stilSay,STIL_MAX);ozetYaz();
   brifKur();
 }
 /* ---- B (madde 3): son sonuç kalır. Sayfa modülü cfg.sonVer verirse (opt-in) son sonuç studyo-son-<kind>'a yazılır,
@@ -976,7 +1001,7 @@ function geriYukle(){if(!sonAcik()||!form)return;var id=urlTaslak();if(id){tasla
 /* sessiz: duyuruyu çağıran yapar (Geri al bildirimi kendi canlı bölgesidir, O5; yerel kopya yedeğinde kendi metni) */
 function sonUygula(k,tarih,sessiz,notMetin){
   var r=k.r,q=k.q||{};D.kartVar=true;D.son={r:r,q:q};D.sonKayit=k;
-  if(konu&&!konu.value.trim()&&typeof q.topic==='string'){konu.value=q.topic.slice(0,KONU_MAX);sayacYaz(konu,konuSay,KONU_MAX)}
+  if(konu&&!konu.value.trim()&&typeof q.topic==='string'){konu.value=q.topic.slice(0,KONU_MAX);konuSayacYaz()}
   try{cfg.goster(r,q,{geri:true})}catch(e){D.kartVar=false;D.son=null;D.sonKayit=null;return false}
   goster('sonuc',false);kayitNot(r);
   try{cfg.sonVer(k.media||null)}catch(e){}

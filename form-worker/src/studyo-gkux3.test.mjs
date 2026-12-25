@@ -190,7 +190,7 @@ test("yukle: q.scene_images D.son.q ve sonKaydet'e girer; POST gövdesine ve cfg
       D, T: (a) => a, T0: 0, Date, window: {},
       cfg: { yol: "/gen/video", ms: 1, goster: (rr, q) => { kayit.goster = JSON.parse(JSON.stringify(q)); } },
       secili: (ad) => (ad === "scene_images" ? secim : ""),
-      sonBekBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster() {}, yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, hakAl() {}, depo() {}, gunAl: () => "", uretBitti() {},
+      sonBekBitir() {}, gecBekBitir() {}, uretMesgul() {}, goster() {}, yukGoster() {}, yukBasla() {}, durum() {}, durdur() {}, tsSifirla() {}, $: () => null, hakAl() {}, depo() {}, gunAl: () => "", uretBitti() {},
       hataGoster() {}, hataIsle() {}, sonKoru() {}, kayitNot() {},
       tsAl: () => Promise.resolve("tok"), post: (yol, q) => { kayit.post = JSON.parse(JSON.stringify(q)); return Promise.resolve(r); },
       sonKaydet: (rr, q) => { kayit.sonKaydet = JSON.parse(JSON.stringify(q)); },
@@ -219,7 +219,7 @@ test("AK-A4-1: sonKaydet q.scene_images'ı saklar (yalnız metin); sonUygula cfg
     D, JSON, Date, Array, Number, String, KONU_MAX: 300, konu: { value: "" },
     cfg: { kind: "carousel", sonVer: () => sira.push("sonVer"), goster: () => sira.push("goster"), sonAl: () => null },
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
-    dilAl: () => "tr", konuSay: null, T: (a) => a, sonNotKaldir() {}, sonNot: () => sira.push("sonNot"), sonKoru() {}, sonTarih: () => "", durum() {}, sayacYaz() {},
+    dilAl: () => "tr", konuSay: null, T: (a) => a, sonNotKaldir() {}, sonNot: () => sira.push("sonNot"), sonKoru() {}, sonTarih: () => "", durum() {}, sayacYaz() {}, konuSayacYaz() {},
     goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"),
   };
   const kod = ["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
@@ -394,7 +394,7 @@ test("K7: EN Görsel'de bağlantı metni 'Privacy notice (KVKK)' (4 yer), eski m
   assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'), "hak metni aynı (K8)");
 });
 
-test("?v: studyo-kabuk.js f36 her stüdyo HTML'sinde (20), studyo-kurgu.js f26 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f37 her stüdyo HTML'sinde (20), studyo-kurgu.js f26 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const say = { kabuk: 0, kurgu: 0 };
   const gez = (dir, rel = "") => {
     for (const ad of readdirSync(new URL(dir, S))) {
@@ -402,7 +402,7 @@ test("?v: studyo-kabuk.js f36 her stüdyo HTML'sinde (20), studyo-kurgu.js f26 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f36", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f37", p); say.kabuk++; }
       for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f26", p); say.kurgu++; }
     }
   };
