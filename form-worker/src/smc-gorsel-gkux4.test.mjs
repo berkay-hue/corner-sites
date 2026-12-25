@@ -105,6 +105,17 @@ test("GR-A3-9: forced-colors'ta brif çipleri CanvasText sınırlı", () => {
   assert.ok(fc.includes("body[data-studyo=gorsel] main#icerik .st-brif-c{border:1px solid CanvasText}"), fc);
 });
 
+test("İnceleme: forced-colors'ta iskelet kutuları dolgusuz, çerçeveli (kabuk .isk GrayText dolgusu ezilir)", () => {
+  const fc = medya(GC, "@media (forced-colors:active)");
+  assert.ok(fc.includes("body[data-studyo=gorsel] #d-yuk .isk-kutu{background:Canvas;border:1px solid GrayText}"), fc);
+});
+
+test("İnceleme: kapalı kanal çipi (cip-kapali) üstüne gelince zemin değiştirmez", () => {
+  const K = KART + " .kr-yy-kanal";
+  assert.equal(kural(GC, K + " .cip:not(.cip-kapali) input:hover+label"), "background:var(--yuzey-hover)");
+  assert.ok(!temiz(GC).includes(K + " .cip input:hover+label{"), "eski hover seçicisi kalmadı");
+});
+
 test("GR-A5-2: kanal çipleri çoklu seçim gibi — ray yok, saran haplar, seçili nötr + ✓; Hemen/Planla segmentte kalır", () => {
   const K = KART + " .kr-yy-kanal";
   const sira = kural(GC, K + " .cip-sira");
@@ -137,10 +148,10 @@ test("08/15 tam sayfa: GC'den gelen dolgulu amber 0 — yalnız koyu sahne deği
   assert.ok(!/var\(--accent-isaret\)/.test(c), "GC'de amber işaret kenarı yok");
 });
 
-test("Video sayfası değişmedi; ?v studyo-gorsel.css f17 her iki sayfada tek", () => {
+test("Video sayfası değişmedi; ?v studyo-gorsel.css f18 her iki sayfada tek", () => {
   for (const [ad, h] of SAYFA) {
     assert.equal((h.match(/studyo-gorsel\.css\?v=/g) || []).length, 1, ad);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f17">'), ad);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f18">'), ad);
   }
   // GC yalnız Görsel sayfalarında yüklenir: Video etkilenmez
   for (const p of ["video.html", "en/video.html", "ai-video.html", "editor.html"]) assert.ok(!oku(p).includes("studyo-gorsel.css"), p);

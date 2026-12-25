@@ -159,6 +159,10 @@ body[data-studyo=gorsel] #d-yuk .isk-izgara.kare{grid-template-columns:repeat(4,
 body[data-studyo=gorsel] #d-yuk .isk-kutu{border-radius:var(--ck-r-md)}
 body[data-studyo=gorsel] #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}
 body[data-studyo=gorsel] #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto}
+/* yüksek karşıtlıkta kabuk .isk GrayText dolgusu 4 büyük kutuda sayfanın en ağır öğesi olur: çerçeveli boş kutu yeter */
+@media (forced-colors:active){
+  body[data-studyo=gorsel] #d-yuk .isk-kutu{background:Canvas;border:1px solid GrayText}
+}
 
 /* 3c) hata + duvar: tuval üstünde tek kart */
 body[data-studyo=gorsel] main#icerik #d-hata{max-width:480px;gap:var(--s2b);padding:var(--s6);align-items:flex-start;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);text-align:left}
@@ -291,7 +295,7 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-sira{display:flex;fl
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip-sira{gap:var(--s2);padding:0;border-radius:0;background:transparent}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip-sira>.cip{flex:0 0 auto}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip label{gap:var(--s1b);padding:0 var(--s3);border-color:var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink)}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:hover+label{background:var(--yuzey-hover)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip:not(.cip-kapali) input:hover+label{background:var(--yuzey-hover)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);font-weight:var(--w-600);box-shadow:inset 0 0 0 1px var(--sel-mark)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip:has(>input:checked)>label::before{content:"";flex:none;width:var(--s1b);height:var(--s2b);margin:0 var(--s0) var(--s0) 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
