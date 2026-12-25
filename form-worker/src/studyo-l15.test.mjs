@@ -110,8 +110,8 @@ test("C9-1: panel.js sırası — [data-birincil] .btn-ana'dan önce: özet çub
   assert.ok(m);
   const sira = m[1].split(",").map((x) => x.trim().replace(/^'|'$/g, ""));
   assert.ok(sira.indexOf("[data-birincil]") >= 0 && sira.indexOf("[data-birincil]") < sira.indexOf(".btn-ana"), m[1]);
-  // Görsel'de #brif-yeniden hep dolgulu (studyo-gorsel.css); köprü kipinde studyo.css daha özgül kuralla hayalet yapar
-  assert.match(oku("assets/studyo-gorsel.css"), /body\[data-studyo=gorsel\] main#icerik #brif-yeniden\{[^}]*background:var\(--accent\)/);
+  // gkux4 (O3): Görsel'de #brif-yeniden'e sayfa amberi yok (dolguyu yalnız panel.js birincil seçimi verir); köprü kipinde studyo.css yine hayalet yapar
+  assert.ok(!/#brif-yeniden\{/.test(oku("assets/studyo-gorsel.css")), "studyo-gorsel.css #brif-yeniden'i boyamaz");
   assert.ok(CSS.includes("body[data-li-kopru][data-studyo=gorsel] main#icerik #brif-yeniden{border-color:var(--line);background:transparent;color:var(--ink)}"));
   // yayın kartının gönder düğmesi (studyo-gorsel/video.css hep amber) köprü kipinde dolgusuz; devre dışı görünümü dokunulmaz
   assert.ok(CSS.includes('body[data-li-kopru]:is([data-studyo=video],[data-studyo=gorsel]) #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:not(:disabled):not([aria-disabled="true"]){background:transparent;border-color:var(--line);color:var(--ink)}'));
