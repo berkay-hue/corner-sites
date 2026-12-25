@@ -1,6 +1,7 @@
 /* F19-9 Viral Pro istemci sürücüsü (yalnız yönetim hesabı; aivideo-vp-kapi.js /gen/quota aivideo_pro alanı gelince yükler).
    Akış: /pro/yonet (NDJSON) → sahne sahne /pro/sahne → /pro/is → tur döngüsü: kp1 temas sayfası (SmcAvPro.temasSayfasi) →
-   sayfaOzet → /pro/imza → /pro/sayfa (ham PNG, NDJSON) → sunucunun döndürdüğü sahne kodu → sunucu bitti/taslak deyince son.
+   sayfaOzet → /pro/imza → /pro/sayfa (ham PNG, NDJSON; vpux36: kuyruktaysa /pro/is yoklaması) → sunucunun döndürdüğü sahne kodu →
+   sunucu bitti/taslak deyince son.
    Tur sayısı, harcama ve kalite eşiği SUNUCUDADIR: istemci bunları hiç göndermez, yalnız gösterir.
    Sekme kapanır/yenilenirse is_id localStorage'dan okunur, D1'deki iş /pro/is ile son turundan sürer (plan #44 seçenek A).
    İnsan mesajı aynı aşamada en çok 90 sn'de bir (#47); aşama değişince hemen (AX7 C05-2). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test).
@@ -55,7 +56,13 @@
    arka alanı yoksa bugünkü yol. Kaldığı yerden sürmede 'yonetmen'deki iş arka: true ise 25 sn değil 3 sn'lik yoklama. durum().arka: bu
    koşunun adımları sunucuda (arayüz kapatma uyarısı ve iptal onayı); kuyruğa girilince ve durgunlukta tarayıcıya dönülünce 'arka' olayı
    ({ arka: true|false }) gider. İnceleme (aynı ?v): yeni deneme de ilerleme sayılır; durgunlukta sunucu sahneyi hâlâ yazıyorsa (409) yoklamaya
-   dönülür; 'sahne'de arka alanı art arda 2 okumada yoksa tarayıcı yolu. */
+   dönülür; 'sahne'de arka alanı art arda 2 okumada yoksa tarayıcı yolu.
+   vpux36 (?v=p39, inceleme p40; YOL vpux3 vpux36): /pro/sayfa sorgusu arka=1 taşır (eski sunucu alanı yok sayar). Sunucu eleştiriyi kuyruğa aldıysa yanıt
+   NDJSON değil JSON { kuyrukta: true } olur: /pro/is { is_id, tur } yoklanır (görünürken 3 sn, gizliyken 15 sn) ve tur işlenince sonuç
+   yanıttaki elestiri.sonuc'tan (sayfa yanıtıyla aynı gövde) okunur; 'tur' olayı ve sonraki akış aynı. Sunucuda süren adım (elestiri.acik)
+   beklemeyi sürdürür; açık adım görülmeden ELESTIRI_DURGUN_MS geçerse ya da toplam KUYRUK_UST_MS dolarsa aynı sayfa bugünkü yoldan (NDJSON,
+   arka yok) gönderilir: llmAdim idempotent (süren adım 409 suruyor, bitmiş adım ücretsiz tekrar). İş başka yere geçtiyse 'durum' → ilerlet
+   yeniden okur. Kuyruk gelmezse bugünkü akış. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -86,6 +93,13 @@
      yoklamaya döner (en çok ARKA_DON_UST kez; sonra bugünkü bekleme). İnceleme 6: 'sahne'de /pro/is arka alanı art arda 2 okumada yoksa
      (35a işi, geri alınan worker) hemen tarayıcı yolu (tek okumalık pay: yönetmenin iş durumu ile adım sonucu arasındaki an) */
   const ARKA_DURGUN_MS = 150 * 1000, ARKA_DON_UST = 3, ARKA_YOK_UST = 2;
+  /* vpux36: kuyruktaki eleştiride sunucunun adımı açmadığı (ya da kapatıp yeniden açmadığı) en uzun süre (uyku toplamı); kuyruk teslimi
+     saniyeler, geçici LLM hatasında yeniden deneme 30 sn. Aşılırsa bugünkü yol (mesaj kayboldu, havuz doldu: hata kullanıcıya görünür) */
+  const ELESTIRI_DURGUN_MS = 90 * 1000;
+  /* vpux36 inceleme 3: yoklamada art arda en çok bu kadar geçici /pro/is hatası (ağ, sunucu, 5xx) yutulur; bekleme durgunluğa sayılır,
+     bir sonraki hata kullanıcıya gider (NDJSON yolundaki tek bağlantıya göre 15–20 ek istek tek hatayla koşuyu düşürmesin) */
+  const YOKLAMA_HATA_UST = 2;
+  const yoklamaGecici = e => !!e && e.kod !== 'iptal' && (e.kod === 'ag' || e.kod === 'server' || e.http >= 500);
   /* vpux35a inceleme 1: yönetmenin LLM hata kodları → HTTP durumu (sunucu LLM_HATA ile eş; NDJSON hata satırındaki durum) */
   const LLM_ARIZA = Object.freeze({ llm_busy: 503, refused: 422, llm_timeout: 503, llm_fail: 502 });
   const YOL = {
@@ -791,6 +805,36 @@
       }
     }
 
+    /* vpux36: eleştiri kuyrukta. /pro/is { is_id, tur } yoklanır; tur işlendiyse elestiri.sonuc (= /pro/sayfa gövdesi) döner. Sunucu adımı açık
+       tutarken (elestiri.acik) durgunluk sayılmaz. Durgunlukta ya da üst sınırda null (çağıran bugünkü yoldan gönderir); iş bu turu artık
+       beklemiyorsa (başka sekme ilerletti, taslak, arıza, silindi) 'durum' → ilerlet yeniden okur. İnceleme 3: art arda ≤ YOKLAMA_HATA_UST
+       geçici yoklama hatası yutulur (3.'sü atılır) */
+    async function elestiriBekle(is_id, tur) {
+      let durgun = 0, top = 0, hata = 0;
+      for (;;) {
+        const ms = await yokla();
+        durgun += ms; top += ms;
+        let g;
+        try { g = await istek(YOL.is, { is_id, tur }); } catch (e) {
+          if (!yoklamaGecici(e) || ++hata > YOKLAMA_HATA_UST) throw e;
+          if (durgun >= ELESTIRI_DURGUN_MS || top >= KUYRUK_UST_MS) return null;
+          continue;
+        }
+        hata = 0;
+        const e = g && g.elestiri && typeof g.elestiri === 'object' ? g.elestiri : null;
+        const n = Number(g && g.tur_no);
+        if (n >= tur) {
+          const so = e && e.sonuc && typeof e.sonuc === 'object' ? e.sonuc : null;
+          if (n === tur && so && so.ok !== false && Number(so.tur) === tur) return so;
+          throw ProHata('durum', 409, { is_id }, en);
+        }
+        if (!g || g.durum !== 'tur') throw ProHata('durum', 409, { is_id }, en);
+        if (e && e.acik === true) durgun = 0;
+        if (durgun >= ELESTIRI_DURGUN_MS || top >= KUYRUK_UST_MS) return null;
+        mesajDene(D.adim);
+      }
+    }
+
     async function turYap(is_id, proje, L, tur_no) {
       const P = Pro();
       if (!P || typeof P.temasSayfasi !== 'function' || typeof P.sayfaOzet !== 'function') throw ProHata('temas', 0, null, en);
@@ -809,9 +853,13 @@
       const im = await istek(YOL.imza, { is_id, tur_no: D.tur, sha256: sha, kurallar: kuralOlc(ts) });
       adim('elestiri');
       const q = '?is=' + encodeURIComponent(is_id) + '&tur=' + D.tur + '&imza=' + encodeURIComponent(im.imza) + '&akis=1';
-      let r;
+      let r, arka = true;   // vpux36: ilk gönderim arka=1 (sunucu eleştiriyi kuyruğa alabilir); kuyruk sonuçsuz kalırsa bugünkü yol
       for (;;) {
-        try { r = await istek(YOL.sayfa + q, ts.blob, { ham: true }); break; } catch (e) {
+        try {
+          r = await istek(YOL.sayfa + q + (arka ? '&arka=1' : ''), ts.blob, { ham: true });
+          if (r && r.kuyrukta === true) { const k = await elestiriBekle(is_id, D.tur); if (k) { r = k; break; } arka = false; continue; }
+          break;
+        } catch (e) {
           if (e.kod !== 'suruyor') throw e;
           /* aynı turun eleştirisini başka çağrı yürütüyor: bekle → /pro/is; iş hâlâ bu turu bekliyorsa aynı sayfa + imza
              yeniden gönderilir (imza süresiz, yeniden çizim/yeni imza yok); iş ilerlediyse 'durum' → ilerlet yeniden okur */

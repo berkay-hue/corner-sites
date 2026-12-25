@@ -8,9 +8,17 @@
 // Erken çıkış (F19-8): her turda değerlendirilen kodlar 'kod' adımına yazılır (anlık görüntü). Puan önceki en iyi turun altına düşerse
 // o turun yamaları uygulanmaz, kodlar en iyi turun görüntüsüne döner (teslim puanı = en iyi). Art arda iki tur en iyi puanı
 // geçemezse döngü durur. Tavan/tur/eşik değerleri değişmez; yalnız gereksiz turlar kesilir.
+// vpux36 (vpux3/YOL.md §1(b) vpux36): eleştiri kuyrukta. /pro/sayfa?…&arka=1 + kuyruk bağlaması (AVPRO_Q) + bayrak (pro.arka, arkaAcik) +
+// şifreli depo (VARLIK + VARLIK_ANAHTAR) birlikteyse ve tur LLM gerektiriyorsa (tekrar, sıra, durum, boşalmış proje bugünkü yoldan anında):
+// imza doğrulanmış PNG R2'ye geçici yazılır (aivideo-pro-gecici.js), kuyruğa { v, adim: 'elestiri', is_id, tur, sha } gider ve uç hemen 202
+// { kuyrukta } döner. Tüketici (aivideo-pro-arka.js) aynı sayfaIsle'yi çalıştırır: eleştirmen istemi/şeması, eşik ve tur sayısı aynen. Bu
+// turun eleştirisi zaten sürüyorsa (açık, taze adım kilidi) yükleme ve mesaj yok, yine 202. Yazım ya da send düşerse nesne silinir, bugünkü
+// yol. Şartlardan biri yoksa bugünkü yol bayt bayt aynı. İstemci /pro/is { is_id, tur } yoklar: elestiri { tur, acik, sonuc? } (elestiriDurum).
 
 import { json, fail } from "./generate.js";
-import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, taslakYaz, ilkIsMi, ndjson, PRO_TUR_UST } from "./aivideo-pro.js";
+import { nesne, IS_ID_RE, turMax, kaliteEsik, elestiriModel, taslakYaz, ilkIsMi, ndjson, PRO_TUR_UST, PRO_KILIT_MS, arkaAcik, proTavan, rezervTahmin,
+  YEDEK_FIYAT, noTable } from "./aivideo-pro.js";
+import { geciciHazir, geciciYaz, geciciSil, geciciAnahtar } from "./aivideo-pro-gecici.js";
 import { proOn, isYukle, llmAdim, projeOku, temasYaz } from "./aivideo-pro-is.js";
 import { yamaUygula, utf8 } from "./aivideo-pro-yama.js";
 import { elestiriIstem, elestiriTemizle, ELESTIRI_SEMA, ELESTIRI_MAX_TOKENS, KURAL_MAX, PRO_ELESTIRI_SURUM } from "./aivideo-pro-elestir.js";
@@ -128,7 +136,8 @@ async function tekrarYanit(c, pro, isId, uid, tur) {
   return { durum: 200, govde: sayfaGovde(is, pro, tur, is.durum, e, yama, await sahneKodlari(c, isId, projeOku(is)), true) };
 }
 
-async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
+// vpux36: kuyruk tüketicisi de çağırır (aivideo-pro-arka.js; a = { user: { id } }, ilerle yok)
+export async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   const isId = is.is_id, uid = a.user.id;
   if (Number(is.tur_no) === tur && is.son_hash === sha) return tekrarYanit(c, pro, isId, uid, tur);
   const tm = turMax(pro);
@@ -191,6 +200,58 @@ async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   return { durum: 200, govde: sayfaGovde(guncel, pro, tur, yeni, e, yamaKayit, y.sahneler.map(s => ({ id: s.id, kod: s.kod, yedek: s.yedek })), r.tekrar === true) };
 }
 
+// ---- vpux36: eleştiri kuyrukta ----
+export const ARKA_ELESTIRI = "elestiri";
+const ADIM_ACIK_SQL = "SELECT sonuc IS NULL AS acik, zaman FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = ? AND adim = 'elestiri'";
+const acikMi = (r, now) => !!r && Number(r.acik) === 1 && now - Number(r.zaman) < PRO_KILIT_MS;
+const log = (ne, e) => console.log("avpro sayfa " + ne, String(e?.message || e).slice(0, 80));
+// İnceleme 1: günlük Pro havuzu bu eleştiriye yetmiyorsa kuyruk yok (tüketici 'tavan'ı kimseye gösteremez; istemci 90 sn yanlış bekliyordu):
+// bugünkü yol 'tavan'ı anında verir. Pay temkinli üst tahmin (rezervAdim'in rezervTahmin'i: görsel + max_tokens çıktı + ≤ 60 bin token metin
+// = Opus yedek fiyatıyla ≈ 0,57 $); havuzun son ≈ 0,57 $'ında bugünkü yol çalışır (sonuç aynı, yalnız kuyruk yok). Okuma proTavan (salt okuma).
+export const ELESTIRI_ON_PAY = rezervTahmin({ system: "", user: [{ type: "image" }] }, ELESTIRI_MAX_TOKENS) + 60000 * YEDEK_FIYAT.cw5;
+async function havuzYeter(c, pro) {
+  try { const t = await proTavan(c, pro); return Math.round(t.usd * 1e6) + ELESTIRI_ON_PAY <= Math.floor(t.tavan * 1e6); }
+  catch (e) { if (!noTable(e)) log("havuz", e); return false; }
+}
+// → Response (202 kuyrukta) | null (bugünkü yol)
+async function sayfaKuyruk(c, a, pro, is, tur, sha, png) {
+  const { env, origin } = c;
+  if (typeof env.AVPRO_Q?.send !== "function" || !geciciHazir(env)) return null;
+  // LLM gerektirmeyen her durum bugünkü yoldan (kayıtlı tekrar, 409 durum/sıra, 404 sahne_yok): yükleme yok
+  if (Number(is.tur_no) === tur && is.son_hash === sha) return null;
+  if (is.durum !== "tur" || Number(is.tur_no) !== tur - 1 || tur > turMax(pro) || !projeOku(is)) return null;
+  if (!(await arkaAcik(c, pro, a.user.id))) return null;
+  const kuyrukta = () => json({ ok: true, is_id: is.is_id, tur, kuyrukta: true, charged: false }, 202, origin);
+  // bu turun eleştirisi sürüyor (kuyrukta ya da başka sekmede): yeniden yükleme ve ikinci mesaj yok; kayıtlı sonuç varsa bugünkü yol (ücretsiz)
+  const r = await c.db.prepare(ADIM_ACIK_SQL).bind(is.is_id, tur).first();
+  if (acikMi(r, Date.now())) return kuyrukta();
+  if (r && Number(r.acik) !== 1) return null;
+  if (!(await havuzYeter(c, pro))) return null;
+  try { await geciciYaz(env, is.is_id, tur, a.user.id, png, sha); } catch (e) { log("yaz", e); return null; }
+  try { await env.AVPRO_Q.send({ v: 1, adim: ARKA_ELESTIRI, is_id: is.is_id, tur, sha }); return kuyrukta(); }
+  catch (e) {
+    // belirsiz send hatasında mesaj kuyruğa girmiş olabilir: nesne silinir, tüketici "png_yok" ile bırakır; bugünkü yol llmAdim kilidini alır
+    log("send", e);
+    await geciciSil(env, [geciciAnahtar(is.is_id, tur)]).catch(x => log("sil", x));
+    return null;
+  }
+}
+
+// /pro/is { is_id, tur } (vpux36): kuyruktaki eleştirinin durumu → { tur, acik, sonuc? }. sonuc yalnız tur işlendiyse (tur_no === tur ve
+// kayıtlı eleştiri) ve /pro/sayfa yanıtıyla aynı gövde (tekrar: true; sahne kodları işin bugünkü kodları). acik = bu turun adımı sunucuda
+// sürüyor (taze kilit). tur verilmezse /pro/is bu işlevi çağırmaz (yanıt bayt bayt eskisi).
+export async function elestiriDurum(c, pro, is, tur) {
+  if (Number(is.tur_no) === tur) {
+    const ham = await adimOku(c, is.is_id, tur, "elestiri");
+    if (nesne(ham)) {
+      const yama = await adimOku(c, is.is_id, tur, "yama");
+      return { tur, acik: false, sonuc: sayfaGovde(is, pro, tur, is.durum, elestiriTemizle(ham), yama, await sahneKodlari(c, is.is_id, projeOku(is)), true) };
+    }
+  }
+  const r = await c.db.prepare(ADIM_ACIK_SQL).bind(is.is_id, tur).first();
+  return { tur, acik: acikMi(r, Date.now()) };
+}
+
 export async function proSayfaRoute(c) {
   const { origin, query, body } = c;
   // oturum önce: kimliksiz istek gövde özeti (CPU) harcatamaz
@@ -209,6 +270,8 @@ export async function proSayfaRoute(c) {
   if (y.yanit) return y.yanit;
   const tm = await temasYaz(c, y.is);   // vpux34: istemcinin son teması (en sık 30 sn'de bir)
   if (tm) return tm;
+  // vpux36: arka=1 (yeni istemci) → eleştiri kuyrukta; şartlardan biri yoksa aşağıdaki yol bayt bayt eskisi
+  if (query.get("arka") === "1") { const k = await sayfaKuyruk(c, a, pro, y.is, tur, sha, body); if (k) return k; }
   const calis = ilerle => sayfaIsle(c, a, pro, y.is, tur, sha, body, ilerle);
   if (query.get("akis") === "1") return ndjson(c, calis);
   const s = await calis();

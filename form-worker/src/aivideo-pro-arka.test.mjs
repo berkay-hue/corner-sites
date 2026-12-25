@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { freshDb, call, d1, sahteFetch, akis, ikili, F18, HATA_YOK, isOku, kullanim, OPUS_MUSD, sahneAkis, isEkle, SAHNE_IDLER, KOD, RED, SONNET_MUSD } from "./aivideo-pro-test-ortam.mjs";
+import { freshDb, call, d1, sahteFetch, akis, ikili, F18, HATA_YOK, isOku, kullanim, OPUS_MUSD, sahneAkis, isEkle, SAHNE_IDLER, KOD, RED, SONNET_MUSD,
+  callHam, png, ozet, hepsiKod, r2Sahte, VARLIK_ANAHTAR } from "./aivideo-pro-test-ortam.mjs";
 // cloudflare:* saplaması test-ortam'da kurulur: worker modülleri ondan sonra (dinamik) yüklenir
 const ARKA = await import("./aivideo-pro-arka.js");
 const { arkaAcik, proAyar, PRO_KILIT_MS, ARKA_MESAJ_MAX } = await import("./aivideo-pro.js");
@@ -892,4 +893,189 @@ test("vpux35b ölçüt: tek sahne mesajında D1 sorgusu ≤ 30 (başarısız den
   const g = await call(db, { is_id: isId });
   assert.equal("arka" in g.body, false);
   assert.ok(!k.sql.some(x => x.includes("adim = 'yonet'")), "arka sayacı 0: ek sorgu yok");
+});
+
+// ---------------------------------------------------------------- vpux36: eleştiri kuyrukta (tüketici) ----------------------------------------------------------------
+const GEC = await import("./aivideo-pro-gecici.js");
+const elestiriA = (o = {}) => akis({ bitti: false, puan: 6, notlar: "Halka küçük; sayı artsın.", yamalar: [{ sahne: "kapak", eski: "var n=12", yeni: "var n=16" }], ...o });
+const turIs36 = (db, o = {}) => isEkle(db, { durum: "tur", kodlar: hepsiKod(), ...o });
+// iş satırı ve sahneleri aynı is_id ile başka bir D1'e (iki yolu bayt bayt karşılaştırmak için)
+function kopyala(src, dst, isId) {
+  for (const t of ["aivideo_pro_is", "aivideo_pro_sahne"]) for (const r of src.prepare(`SELECT * FROM ${t} WHERE is_id = ?`).all(isId)) {
+    const k = Object.keys(r);
+    dst.prepare(`INSERT INTO ${t} (${k.join(", ")}) VALUES (${k.map(() => "?").join(", ")})`).run(...k.map(x => r[x]));
+  }
+}
+const ENV36 = (db, o = {}) => { const R2 = o.R2 || r2Sahte(), Q = o.Q || kuyrukB(); return { R2, Q, env: ENVK(db, { AVPRO_Q: Q, VARLIK: R2, VARLIK_ANAHTAR, ...(o.env || {}) }) }; };
+// HTTP: imza + arka=1 yükleme → { mesaj, R2, Q, env }
+async function kuyrukla(db, isId, p, o = {}) {
+  const k = ENV36(db, o);
+  const imza = (await call(db, { is_id: isId, tur_no: o.tur || 1, sha256: ozet(p) }, { path: "/gen/aivideo/pro/imza", env: k.env })).body.imza;
+  const r = await callHam(db, p, { is: isId, tur: String(o.tur || 1), imza, akis: "1", arka: "1" }, { env: k.env, f: HATA_YOK });
+  assert.equal(r.status, 202, JSON.stringify(r.body));
+  return { ...k, imza, mesaj: k.Q.k.at(-1)?.body };
+}
+const satirsiz = (rows, at = []) => rows.map(r => { const x = { ...r }; for (const a of ["zaman", "guncelleme", ...at]) delete x[a]; return x; });
+
+test("vpux36 tüketici: PNG'yi R2'den okur, eleştiri + yama bugünkü yolla aynı (LLM gövdesi, sahne kodları, adım satırları, ücret), sonra nesneyi siler; /pro/is { tur } elestiri.sonuc = /pro/sayfa gövdesi", async () => {
+  const dbA = freshDb(), dbB = freshDb();
+  const isId = turIs36(dbA);
+  kopyala(dbA, dbB, isId);
+  const p = png(40000, 31);
+  // A: bugünkü yol (HTTP, NDJSON değil JSON)
+  const sA = sahteFetch(elestiriA());
+  const iA = (await call(dbA, { is_id: isId, tur_no: 1, sha256: ozet(p) }, { path: "/gen/aivideo/pro/imza" })).body.imza;
+  const yA = await callHam(dbA, p, { is: isId, tur: "1", imza: iA }, { f: sA.f });
+  assert.equal(yA.status, 200);
+  // B: kuyruk yolu
+  const { R2, mesaj, env } = await kuyrukla(dbB, isId, p);
+  assert.equal(R2.m.size, 1);
+  const sB = sahteFetch(elestiriA());
+  const r = await ARKA.proArkaAdim(env, mesaj, { fetch: sB.f });
+  assert.deepEqual(r, { sonuc: "tamam", durum: "tur", tur: 1 });
+  assert.deepEqual(sB.istekler[0].body, sA.istekler[0].body, "eleştirmen istemi ve görsel bloğu aynı (istem/şema değişmez)");
+  assert.equal(R2.m.size, 0, "nesne silindi");
+  assert.deepEqual(R2.ops.map(x => x[0]), ["put", "get", "delete"]);
+  const tablo = (db, t) => satirsiz(db.prepare(`SELECT * FROM ${t} WHERE is_id = ? ORDER BY 1, 2, 3`).all(isId).map(x => ({ ...x })));
+  assert.deepEqual(tablo(dbB, "aivideo_pro_sahne"), tablo(dbA, "aivideo_pro_sahne"));
+  assert.deepEqual(tablo(dbB, "aivideo_pro_adim"), tablo(dbA, "aivideo_pro_adim"));
+  const isA = isOku(dbA, isId), isB = isOku(dbB, isId);
+  for (const a of ["tur_no", "son_hash", "durum", "usd", "deneme_hak", "hata_say"]) assert.equal(isB[a], isA[a], a);
+  assert.equal(isB.arka, 1, "teşhis sayacı");
+  assert.equal(kullanim(dbB, "avpro_elestiri").length, 1);
+  // /pro/is { tur }: sonuç sayfa gövdesiyle aynı (tekrar: true)
+  const g = await call(dbB, { is_id: isId, tur: 1 }, { env });
+  assert.deepEqual(g.body.elestiri, { tur: 1, acik: false, sonuc: { ...yA.body, tekrar: true } });
+  // tur verilmezse alan yok; geçersiz tur yok sayılır
+  assert.equal("elestiri" in (await call(dbB, { is_id: isId }, { env })).body, false);
+  for (const t of [0, 7, "1", 1.5]) assert.equal("elestiri" in (await call(dbB, { is_id: isId, tur: t }, { env })).body, false, String(t));
+  // sıradaki tur henüz işlenmedi: acik false, sonuç yok
+  assert.deepEqual((await call(dbB, { is_id: isId, tur: 2 }, { env })).body.elestiri, { tur: 2, acik: false });
+});
+
+test("vpux36 tüketici çift teslim ve yarışlar: işlenmiş tur → LLM 0, nesne silinir; adım başka çağrıda taze → 310 sn, nesne kalır; nesne yok → atla; özet farklı (yeni yükleme) → atla, nesneye dokunulmaz", async () => {
+  const db = freshDb();
+  const isId = turIs36(db), p = png(9000, 32);
+  const { R2, mesaj, env } = await kuyrukla(db, isId, p);
+  // eşzamanlı: adım kilidi taze (başka teslim/sekme yürütüyor)
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 1, 'elestiri', NULL, 0, ?)").run(isId, Date.now());
+  assert.deepEqual(await ARKA.proArkaAdim(env, mesaj, { fetch: HATA_YOK }), { tekrar: 310 });
+  assert.equal(R2.m.size, 1);
+  // /pro/is { tur } acik: true
+  assert.deepEqual((await call(db, { is_id: isId, tur: 1 }, { env })).body.elestiri, { tur: 1, acik: true });
+  db.prepare("DELETE FROM aivideo_pro_adim WHERE is_id = ?").run(isId);
+  // birinci teslim işler, ikinci LLM'siz biter
+  const s = sahteFetch(elestiriA());
+  assert.equal((await ARKA.proArkaAdim(env, mesaj, { fetch: s.f })).sonuc, "tamam");
+  await R2.put(GEC.geciciAnahtar(isId, 1), p, { customMetadata: { sha: ozet(p) } });   // (ör. ikinci sekmenin yüklemesi)
+  assert.deepEqual(await ARKA.proArkaAdim(env, mesaj, { fetch: HATA_YOK }), { sonuc: "atla", neden: "durum" });
+  assert.equal(R2.m.size, 0, "işlenmiş turun nesnesi silinir");
+  assert.equal(s.istekler.length, 1);
+  // nesne yok (send hatasında HTTP sildi / cron sildi) → atla, LLM yok
+  const b = turIs36(db), pb = png(9000, 33);
+  const k2 = await kuyrukla(db, b, pb);
+  k2.R2.m.clear();
+  assert.deepEqual(await ARKA.proArkaAdim(k2.env, k2.mesaj, { fetch: HATA_YOK }), { sonuc: "atla", neden: "png_yok" });
+  // aynı tura yeni yükleme (başka PNG) nesnenin üstüne yazdı: eski mesaj atlar ve nesneye dokunmaz; yeni mesaj işler
+  const c = turIs36(db), p1 = png(9000, 34), p2 = png(9000, 35);
+  const k3 = await kuyrukla(db, c, p1);
+  const imza2 = (await call(db, { is_id: c, tur_no: 1, sha256: ozet(p2) }, { path: "/gen/aivideo/pro/imza", env: k3.env })).body.imza;
+  assert.equal((await callHam(db, p2, { is: c, tur: "1", imza: imza2, arka: "1" }, { env: k3.env })).status, 202);
+  const [m1, m2] = k3.Q.k.map(x => x.body);
+  assert.notEqual(m1.sha, m2.sha);
+  assert.deepEqual(await ARKA.proArkaAdim(k3.env, m1, { fetch: HATA_YOK }), { sonuc: "atla", neden: "eski" });
+  assert.equal(k3.R2.m.size, 1);
+  const s3 = sahteFetch(elestiriA());
+  assert.equal((await ARKA.proArkaAdim(k3.env, m2, { fetch: s3.f })).sonuc, "tamam");
+  assert.equal(isOku(db, c).son_hash, ozet(p2));
+  assert.equal(k3.R2.m.size, 0);
+});
+
+test("vpux36 tüketici: iş artık beklemiyor (silindi / taslak / arıza) ya da kapı kapalı → nesne silinir, LLM yok; bozuk mesaj atla; SSE-C anahtarı tutmazsa 30 sn sonra yeniden", async () => {
+  const db = freshDb();
+  for (const durum of ["silindi", "taslak", "ariza"]) {
+    const isId = turIs36(db), p = png(5000, 40);
+    const k = await kuyrukla(db, isId, p);
+    db.prepare("UPDATE aivideo_pro_is SET durum = ? WHERE is_id = ?").run(durum, isId);
+    assert.deepEqual(await ARKA.proArkaAdim(k.env, k.mesaj, { fetch: HATA_YOK }), { sonuc: "atla", neden: "durum" }, durum);
+    assert.equal(k.R2.m.size, 0, durum);
+  }
+  const isId = turIs36(db), p = png(5000, 41);
+  const k = await kuyrukla(db, isId, p);
+  const kapali = ENVK(db, { VARLIK: k.R2, VARLIK_ANAHTAR, AIVIDEO_F18: F18({ acik: "7" }) });
+  db.prepare("DELETE FROM user_perms WHERE user_id = 2").run();
+  assert.deepEqual(await ARKA.proArkaAdim(kapali, k.mesaj, { fetch: HATA_YOK }), { sonuc: "atla", neden: "kapi" });
+  assert.equal(k.R2.m.size, 0);
+  db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (2, 'admin')").run();
+  for (const m of [{ adim: "elestiri" }, { adim: "elestiri", is_id: isId, tur: 0, sha: ozet(p) }, { adim: "elestiri", is_id: isId, tur: 7, sha: ozet(p) },
+    { adim: "elestiri", is_id: isId, tur: 1, sha: "x" }, { adim: "elestiri", is_id: "../x", tur: 1, sha: ozet(p) }]) {
+    assert.deepEqual(await ARKA.proArkaAdim(k.env, m, { fetch: HATA_YOK }), { sonuc: "atla", neden: "mesaj" }, JSON.stringify(m));
+  }
+  // ana sır değişti (SSE-C okuma hatası) → kısa yeniden deneme, nesne kalır (cron ≤ 1 sa'te siler)
+  const b = turIs36(db), pb = png(5000, 42);
+  const kb = await kuyrukla(db, b, pb);
+  const baskaSir = { ...kb.env, VARLIK_ANAHTAR: "cd".repeat(32) };
+  assert.deepEqual(await ARKA.proArkaAdim(baskaSir, kb.mesaj, { fetch: HATA_YOK }), { tekrar: 30 });
+  assert.equal(kb.R2.m.size, 1);
+});
+
+test("vpux36 tüketici: geçici LLM hatası → 30 sn sonra yeniden (nesne kalır, kilit bırakılır); 3. hatada iş arıza + iade → atla, nesne silinir; model reddi → arıza (bugünkü gibi); havuz kuyruktayken dolarsa → atla", async () => {
+  const db = freshDb();
+  const isId = turIs36(db), p = png(5000, 43);
+  const { R2, mesaj, env } = await kuyrukla(db, isId, p);
+  const mesgul = { status: 529, govde: { type: "error", error: { type: "overloaded_error", message: "x" } } };
+  for (let i = 1; i <= 2; i++) {
+    assert.deepEqual(await ARKA.proArkaAdim(env, mesaj, { fetch: sahteFetch(mesgul).f }), { tekrar: 30 }, "deneme " + i);
+    assert.equal(R2.m.size, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_adim WHERE is_id = ? AND adim = 'elestiri'").get(isId).n, 0, "kilit bırakıldı");
+  }
+  const r3 = await ARKA.proArkaAdim(env, mesaj, { fetch: sahteFetch(mesgul).f });
+  assert.equal(r3.sonuc, "atla");
+  assert.equal(isOku(db, isId).durum, "ariza");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_iade WHERE is_id = ?").get(isId).n, 1);
+  assert.equal(R2.m.size, 0);
+  // red
+  const b = turIs36(db), pb = png(5000, 44);
+  const kb = await kuyrukla(db, b, pb);
+  assert.deepEqual(await ARKA.proArkaAdim(kb.env, kb.mesaj, { fetch: sahteFetch(RED()).f }), { sonuc: "atla", neden: "refused" });
+  assert.equal(isOku(db, b).durum, "ariza");
+  assert.equal(kb.R2.m.size, 0);
+  // günlük havuz kuyruğa girdikten sonra doldu (inceleme 1: dolu havuzda HTTP kuyruğa hiç almaz, aivideo-pro-sayfa.test) → atla
+  // (istemci durgunlukta bugünkü yoldan aynı hatayı görür)
+  const c = turIs36(db), pc = png(5000, 45);
+  const kc = await kuyrukla(db, c, pc);
+  const rc = await ARKA.proArkaAdim({ ...kc.env, AIVIDEO_F18: F18({ acik: "", arka: "", havuz: 0 }) }, kc.mesaj, { fetch: HATA_YOK });
+  assert.equal(rc.sonuc, "atla");
+  assert.equal(isOku(db, c).durum, "tur");
+  assert.equal(kc.R2.m.size, 0);
+});
+
+test("vpux36 ölçüt: tek eleştiri mesajında D1 sorgusu ≤ 30 (8 sahne yamalı tur dahil); HTTP arka yüklemesi ≤ 12; kuyruk sarmalayıcısı retry/ack", async () => {
+  const db = freshDb(), k = kayitliD1(db);
+  const isId = turIs36(db), p = png(60000, 46);
+  const q = await kuyrukla(db, isId, p);
+  const n0 = k.sql.length;
+  const env = { ...q.env, DB: k.d };
+  const r = await ARKA.proArkaAdim(env, q.mesaj, { fetch: sahteFetch(elestiriA()).f });
+  assert.equal(r.sonuc, "tamam");
+  const n = k.sql.length - n0;
+  assert.ok(n <= 30, "eleştiri mesajı D1 " + n);
+  // HTTP yüklemesi (oturum + imza + iş + temas + adım + kapı)
+  const db2 = freshDb(), k2 = kayitliD1(db2);
+  const b = turIs36(db2), pb = png(6000, 47);
+  const e2 = ENV36(db2);
+  const imza = (await call(db2, { is_id: b, tur_no: 1, sha256: ozet(pb) }, { path: "/gen/aivideo/pro/imza", env: e2.env })).body.imza;
+  const r2 = await callHam(db2, pb, { is: b, tur: "1", imza, arka: "1" }, { env: { ...e2.env, DB: k2.d } });
+  assert.equal(r2.status, 202);
+  assert.ok(k2.sql.length <= 12, "HTTP arka yüklemesi D1 " + k2.sql.length);
+  // sarmalayıcı: geçici hata → retry 30, başarı → ack
+  const db3 = freshDb();
+  const c = turIs36(db3), pc = png(5000, 48);
+  const q3 = await kuyrukla(db3, c, pc);
+  const b1 = batch(q3.mesaj);
+  await ARKA.proArkaKuyruk(b1.b, q3.env, {}, { fetch: sahteFetch({ status: 529, govde: { type: "error", error: { type: "overloaded_error", message: "x" } } }).f });
+  assert.deepEqual(b1.k, [["retry", 0, 30]]);
+  const b2 = batch(q3.mesaj);
+  await ARKA.proArkaKuyruk(b2.b, q3.env, {}, { fetch: sahteFetch(elestiriA()).f });
+  assert.deepEqual(b2.k, [["ack", 0]]);
 });

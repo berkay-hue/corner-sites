@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   freshDb, d1, call, callHam, sahteFetch, HATA_YOK, akis, RED, F18, isEkle, isOku, kullanim, hepsiKod, png, ozet, KOD, OPUS_MUSD,
+  r2Sahte, VARLIK_ANAHTAR, SMC,
 } from "./aivideo-pro-test-ortam.mjs";
 // ortam cloudflare:* saplarını kurduktan sonra (statik içe aktarma bağlamada çözülürdü)
 const { b64, pngMi, imzala } = await import("./aivideo-pro-sayfa.js");
@@ -259,4 +260,206 @@ test("b64: yerel toBase64 ile parçalı btoa aynı; pngMi yalnız 8 baytlık imz
   assert.equal(pngMi(png(8)), true);
   assert.equal(pngMi(png(8).subarray(0, 7)), false);
   assert.equal(pngMi("\x89PNG\r\n\x1a\n"), false);
+});
+
+// ---------------------------------------------------------------- vpux36: eleştiri kuyrukta (HTTP tarafı) ----------------------------------------------------------------
+const { hesapAnahtar } = await import("./varlik-depo.js");
+const { geciciAnahtar, GECICI_ONEK } = await import("./aivideo-pro-gecici.js");
+const ARKA_F18 = F18({ acik: "", arka: "" });
+function kuyruk36({ hata = false } = {}) {
+  const mesajlar = [];
+  return { mesajlar, send: async m => { if (hata) throw new Error("Queue send failed"); mesajlar.push(JSON.parse(JSON.stringify(m))); } };
+}
+const arkaEnv = (o = {}) => { const R2 = o.R2 || r2Sahte(), Q = o.Q || kuyruk36(); return { R2, Q, env: { AIVIDEO_F18: ARKA_F18, AVPRO_Q: Q, VARLIK: R2, VARLIK_ANAHTAR, ...(o.env || {}) } }; };
+
+test("vpux36 HTTP: arka=1 + kuyruk + bayrak + şifreli depo → 202 kuyrukta, LLM yok; PNG R2'de gecici/avpro/<is>/<tur>.png (SSE-C hesap anahtarı, özet customMetadata'da); mesajda PNG ve kullanıcı metni yok", async () => {
+  const db = freshDb();
+  const isId = turIs(db), p = png(30000, 21);
+  const { R2, Q, env } = arkaEnv();
+  const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+  const r = await callHam(db, p, { is: isId, tur: "1", imza, akis: "1", arka: "1" }, { env, f: HATA_YOK });
+  assert.equal(r.status, 202);
+  assert.deepEqual(r.body, { ok: true, is_id: isId, tur: 1, kuyrukta: true, charged: false });
+  const k = geciciAnahtar(isId, 1);
+  assert.equal(k, `gecici/avpro/${isId}/1.png`);
+  assert.equal(k.startsWith(GECICI_ONEK), true);
+  const x = R2.m.get(k);
+  assert.deepEqual(Buffer.from(x.bayt), Buffer.from(p));
+  assert.equal(x.o.ssecKey, await hesapAnahtar({ VARLIK_ANAHTAR }, 2, SMC), "Kütüphane'nin hesap anahtarı (SSE-C)");
+  assert.deepEqual(x.o.customMetadata, { sha: ozet(p) });
+  assert.equal(x.o.httpMetadata.contentType, "image/png");
+  assert.deepEqual(Q.mesajlar, [{ v: 1, adim: "elestiri", is_id: isId, tur: 1, sha: ozet(p) }]);
+  assert.ok(JSON.stringify(Q.mesajlar[0]).length < 200, "mesaj küçük (PNG R2'de)");
+  // iş ilerlemedi, ücret ve LLM yok; temas yazıldı (vpux34)
+  const is = isOku(db, isId);
+  assert.equal(is.tur_no, 0);
+  assert.equal(is.usd, 0);
+  assert.ok(is.temas > 0);
+  assert.equal(kullanim(db, "avpro_elestiri").length, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_adim WHERE adim = 'elestiri'").get().n, 0);
+});
+
+test("vpux36 HTTP: imzasız / başka PNG / PNG imzası yok / 1,5 MB üstü gövde arka=1'de de reddedilir — R2'ye yazım ve mesaj yok", async () => {
+  const db = freshDb();
+  const isId = turIs(db), p = png(4096, 22);
+  const { R2, Q, env } = arkaEnv();
+  const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+  const q = { is: isId, tur: "1", imza, arka: "1" };
+  assert.equal((await callHam(db, p, { ...q, imza: "0".repeat(64) }, { env })).status, 403);
+  assert.equal((await callHam(db, png(4096, 23), q, { env })).status, 403);
+  const duz = p.slice(); duz[1] = 0;
+  assert.equal((await callHam(db, duz, q, { env })).body.field, "png");
+  assert.equal((await callHam(db, png(1572864 + 1), q, { env })).status, 413);
+  assert.equal((await callHam(db, p, q, { env, who: "A" })).status, 404);
+  assert.equal(R2.ops.length, 0);
+  assert.equal(Q.mesajlar.length, 0);
+});
+
+test("vpux36 eski yol bayt bayt: bayrak kapalı / arka yok / bağlama yok / VARLIK ya da VARLIK_ANAHTAR yok / pro.arka listesinde değil → NDJSON metni arka'sız istekle aynı; R2 ve kuyruk boş", async () => {
+  const kos = async (q, env, who = "B") => {
+    const db = freshDb();
+    const isId = turIs(db, { kullanici: who === "P" ? 3 : 2 }), p = png(9000, 24);
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env, who });
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, akis: "1", ...q }, { env, who, f: sahteFetch(elestiri({ yamalar: [YAMALAR[0]] })).f, ham: true });
+    return { metin: r.metin.split(isId).join("<is>"), status: r.status, is: { ...isOku(db, isId), is_id: "", yazim: "", temas: 0, olusturma: 0, son_hash: isOku(db, isId).son_hash } };
+  };
+  const once = await kos({}, {});
+  assert.equal(once.status, 200);
+  const durumlar = [
+    ["arka yok", {}, arkaEnv()],
+    ["bayrak kapalı", { arka: "1" }, arkaEnv({ env: { AIVIDEO_F18: F18({ acik: "" }) } })],
+    ["bayrak false", { arka: "1" }, arkaEnv({ env: { AIVIDEO_F18: F18({ acik: "", arka: false }) } })],
+    ["bağlama yok", { arka: "1" }, arkaEnv({ env: { AVPRO_Q: undefined } })],
+    ["VARLIK yok", { arka: "1" }, arkaEnv({ env: { VARLIK: undefined } })],
+    ["ana sır yok", { arka: "1" }, arkaEnv({ env: { VARLIK_ANAHTAR: "" } })],
+    ["arka=0", { arka: "0" }, arkaEnv()],
+  ];
+  for (const [ad, q, { R2, Q, env }] of durumlar) {
+    const r = await kos(q, env);
+    // yalnız yönetimde olmayan durumda (acik "1") eşik/tur ayarı aynı; NDJSON gövdesi ve iş satırı aynı
+    assert.equal(r.metin, once.metin, ad);
+    assert.deepEqual(r.is, once.is, ad);
+    assert.equal(R2.ops.length, 0, ad);
+    assert.equal(Q.mesajlar.length, 0, ad);
+  }
+  // pro.arka listesinde olmayan üye (Pro herkese açık, arka yalnız 7 + yönetim): eski yol; aynı üye arka'sız istekle bayt bayt aynı
+  const uyeOnce = await kos({}, { AIVIDEO_F18: F18({ acik: "1" }) }, "P");
+  assert.equal(uyeOnce.status, 200);
+  const u = arkaEnv({ env: { AIVIDEO_F18: F18({ acik: "1", arka: "7" }) } });
+  const uye = await kos({ arka: "1" }, u.env, "P");
+  assert.equal(uye.metin, uyeOnce.metin);
+  assert.deepEqual(uye.is, uyeOnce.is);
+  assert.equal(u.R2.ops.length + u.Q.mesajlar.length, 0);
+  // aynı ayarda listedeki kullanıcı ("3") kuyruğa girer
+  const l = arkaEnv({ env: { AIVIDEO_F18: F18({ acik: "1", arka: "3" }) } });
+  assert.equal((await kos({ arka: "1" }, l.env, "P")).status, 202);
+  assert.equal(l.Q.mesajlar.length, 1);
+});
+
+test("vpux36 HTTP: send hatası → nesne silinir, aynı istekte bugünkü yol (LLM 1); R2 yazımı düşerse de bugünkü yol", async () => {
+  const db = freshDb();
+  const isId = turIs(db), p = png(6000, 25);
+  const { R2, env } = arkaEnv({ Q: kuyruk36({ hata: true }) });
+  const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+  const s = sahteFetch(elestiri());
+  const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: s.f });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.tur, 1);
+  assert.equal(s.istekler.length, 1);
+  assert.deepEqual(R2.ops.map(x => x[0]), ["put", "delete"]);
+  assert.equal(R2.m.size, 0);
+  // R2 put hata atar → bugünkü yol, mesaj yok
+  const b = turIs(db), pb = png(6000, 26);
+  const bozuk = { ...r2Sahte(), put: async () => { throw new Error("R2 put failed"); } };
+  const k2 = arkaEnv({ R2: bozuk });
+  const ib = (await imzaAl(db, b, 1, pb, { env: k2.env })).body.imza;
+  const s2 = sahteFetch(elestiri());
+  const r2 = await callHam(db, pb, { is: b, tur: "1", imza: ib, arka: "1" }, { env: k2.env, f: s2.f });
+  assert.equal(r2.status, 200);
+  assert.equal(s2.istekler.length, 1);
+  assert.equal(k2.Q.mesajlar.length, 0);
+});
+
+test("vpux36 HTTP: LLM gerektirmeyen durumlar bugünkü yoldan (kayıtlı tekrar ücretsiz, sıra 409, boşalmış proje 404) — yükleme yok; adım açık ve tazeyse 202 yüklemesiz/mesajsız; bayat açık adımda yükleme + mesaj", async () => {
+  const db = freshDb();
+  const { R2, Q, env } = arkaEnv();
+  // işlenmiş tur: aynı PNG tekrar → kayıtlı sonuç (200, tekrar), R2 yok
+  const a = turIs(db), pa = png(5000, 27);
+  const ia = (await imzaAl(db, a, 1, pa)).body.imza;
+  await callHam(db, pa, { is: a, tur: "1", imza: ia }, { f: sahteFetch(elestiri()).f });
+  const t = await callHam(db, pa, { is: a, tur: "1", imza: ia, arka: "1" }, { env, f: HATA_YOK });
+  assert.equal(t.status, 200);
+  assert.equal(t.body.tekrar, true);
+  // sıra dışı tur → 409 tur_sira (bugünkü)
+  const pz = png(5000, 28);
+  const iz = await imzala({ GEN_SALT: "s" }, a, 1, ozet(pz));
+  assert.equal((await callHam(db, pz, { is: a, tur: "1", imza: iz, arka: "1" }, { env })).body.error, "tur_sira");
+  // boşalmış proje → 404 sahne_yok
+  const b = turIs(db), pb = png(5000, 29);
+  const ib = (await imzaAl(db, b, 1, pb)).body.imza;
+  db.prepare("UPDATE aivideo_pro_is SET proje = NULL WHERE is_id = ?").run(b);
+  assert.equal((await callHam(db, pb, { is: b, tur: "1", imza: ib, arka: "1" }, { env })).body.error, "sahne_yok");
+  assert.equal(R2.ops.length, 0);
+  assert.equal(Q.mesajlar.length, 0);
+  // adım açık ve taze (tüketici ya da başka sekme yürütüyor) → 202, yükleme ve mesaj yok
+  const c = turIs(db), pc = png(5000, 30);
+  const ic = (await imzaAl(db, c, 1, pc)).body.imza;
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 1, 'elestiri', NULL, 0, ?)").run(c, Date.now());
+  const k = await callHam(db, pc, { is: c, tur: "1", imza: ic, arka: "1" }, { env });
+  assert.equal(k.status, 202);
+  assert.equal(k.body.kuyrukta, true);
+  assert.equal(R2.ops.length, 0);
+  assert.equal(Q.mesajlar.length, 0);
+  // bayat açık adım (yarıda ölen çağrı) → yükleme + mesaj (tüketici kilidi devralır)
+  db.prepare("UPDATE aivideo_pro_adim SET zaman = ? WHERE is_id = ?").run(Date.now() - 400000, c);
+  const k2 = await callHam(db, pc, { is: c, tur: "1", imza: ic, arka: "1" }, { env });
+  assert.equal(k2.status, 202);
+  assert.deepEqual(R2.ops.map(x => x[0]), ["put"]);
+  assert.equal(Q.mesajlar.length, 1);
+});
+
+test("vpux36 inceleme 1: günlük Pro havuzu bu eleştiriye yetmiyorsa kuyruk yok — dolu havuzda 'tavan' anında (bugünkü yol, LLM yok), payın altında kalan havuzda bugünkü yol; yeterli havuzda 202", async () => {
+  const { gun } = await import("./aivideo-pro.js");
+  const { ELESTIRI_ON_PAY } = await import("./aivideo-pro-sayfa.js");
+  assert.ok(ELESTIRI_ON_PAY > 500000 && ELESTIRI_ON_PAY < 700000, "temkinli pay ≈ 0,57 $");
+  const rezerv = (db, musd) => db.prepare("INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti, adim) VALUES (9, ?, ?, ?, 1, 1)").run(gun(), Date.now(), musd);
+  const havuz = 20 * 1e6;   // PRO_VARSAYILAN havuz (tavan_usd 20)
+  // dolu havuz: 'tavan' 503 anında, R2/kuyruk/LLM yok
+  {
+    const db = freshDb();
+    const isId = turIs(db), p = png(5000, 31);
+    const { R2, Q, env } = arkaEnv();
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+    rezerv(db, havuz);
+    const s = sahteFetch(elestiri());
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: s.f });
+    assert.equal(r.status, 503);
+    assert.equal(r.body.error, "tavan");
+    assert.equal(s.istekler.length, 0);
+    assert.equal(R2.ops.length + Q.mesajlar.length, 0);
+  }
+  // kalan havuz payın altında ama bu çağrıya yetiyor: bugünkü yol (LLM 1, 200), kuyruk yok
+  {
+    const db = freshDb();
+    const isId = turIs(db), p = png(5000, 32);
+    const { R2, Q, env } = arkaEnv();
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+    rezerv(db, havuz - ELESTIRI_ON_PAY + 1);
+    const s = sahteFetch(elestiri());
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: s.f });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(s.istekler.length, 1);
+    assert.equal(R2.ops.length + Q.mesajlar.length, 0);
+  }
+  // tam pay kadar yer: kuyruk (sınır dahil)
+  {
+    const db = freshDb();
+    const isId = turIs(db), p = png(5000, 33);
+    const { Q, env } = arkaEnv();
+    const { body: { imza } } = await imzaAl(db, isId, 1, p, { env });
+    rezerv(db, havuz - ELESTIRI_ON_PAY);
+    const r = await callHam(db, p, { is: isId, tur: "1", imza, arka: "1" }, { env, f: HATA_YOK });
+    assert.equal(r.status, 202);
+    assert.equal(Q.mesajlar.length, 1);
+  }
 });

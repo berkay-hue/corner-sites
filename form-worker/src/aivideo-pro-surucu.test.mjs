@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { denetleOnar } from "./aivideo-sahne-kontrol.js";
 import { PRO_BICIM as VP28_BICIM, PRO_KANCA_ID, PRO_SINIR } from "./aivideo-pro-sema.js";
 import {
-  generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER, ikili,
+  generate, d1, APP, freshDb, sahteFetch, akis, sahneAkis, F18, IP, tok, png, isOku, SAHNE_IDLER, ikili, r2Sahte, VARLIK_ANAHTAR,
 } from "./aivideo-pro-test-ortam.mjs";
 
 const require = createRequire(import.meta.url);
@@ -1955,4 +1955,204 @@ test("vpux35b inceleme 6: 'yonetmen'de arka: true görülen iş 'sahne'de arka a
   assert.equal((await k2.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
   assert.equal(n, 1);
   assert.equal(srv2.st.istekler.filter(i => i.yol === S.YOL.sahne).length, 0, "arka geri geldi: sahneleri sunucu yazdı");
+});
+
+// ---- vpux36: eleştiri kuyrukta (/pro/sayfa arka=1 → 202 { kuyrukta: true }; /pro/is { is_id, tur } yoklaması; durgunlukta bugünkü yol) ----
+/* Sahte sunucu: sayfa arka=1 → kuyrukta (o.kuyrukYok ise bugünkü NDJSON). /pro/is { tur } okuması (oku sayacı tur başına) o.adim(oku) → "acik" | "kapali" |
+   "bitti" | yanıt nesnesi. "bitti" turu sunucu() ile aynı puan kuralıyla işler ve elestiri.sonuc'u (sayfa yanıtıyla aynı gövde, tekrar: true) verir */
+const elestiriSunucu = (o = {}) => {
+  let oku = 0;
+  const puanlar = o.puanlar || [6, 9];
+  const isGovde = (st, ek) => js({ ok: true, is_id: IS, durum: st.durum, tur_no: st.tur_no, tur_max: st.tur_max, proje: PROJE, deneme_hak: st.deneme_hak,
+    sahneler: sahneler().map(x => ({ ...x, kod: st.kodlar[x.id] ?? null, yedek: false })), ...ek });
+  const srv = sunucu({ ...o, ozel: (yol, g, st) => {
+    if (o.ozel2) { const r = o.ozel2(yol, g, st, oku); if (r) return r; }
+    if (yol.startsWith(S.YOL.sayfa)) {
+      const q = new URL(API + yol).searchParams;
+      if (q.get("arka") === "1" && !o.kuyrukYok) { oku = 0; return js({ ok: true, is_id: IS, tur: Number(q.get("tur")), kuyrukta: true, charged: false }, 202); }
+      return null;
+    }
+    if (yol === S.YOL.is && Number.isInteger(g.tur)) {
+      const a = (o.adim || (n => (n <= 2 ? "acik" : "bitti")))(++oku, st, g.tur);
+      if (a && typeof a === "object") return a;
+      if (a === "acik" || a === "kapali") return isGovde(st, { elestiri: { tur: g.tur, acik: a === "acik" } });
+      st.tur_no = g.tur;
+      const puan = puanlar[g.tur - 1] ?? 5, bitti = puan >= 8;
+      st.durum = bitti ? "bitti" : st.tur_no >= st.tur_max ? "taslak" : "tur";
+      const sonuc = { ok: true, is_id: IS, durum: st.durum, tur: g.tur, tur_max: st.tur_max, puan, esik: 8, bitti, notlar: "not " + g.tur, uygulanan: 1,
+        deneme_hak: st.deneme_hak, sahneler: [{ id: "kapak", kod: `sahne(function (c, t, y) { /* tur ${g.tur} */ });`, yedek: false }], tekrar: true };
+      return isGovde(st, { elestiri: { tur: g.tur, acik: false, sonuc } });
+    }
+    return null;
+  } });
+  return srv;
+};
+const sayfaIst = st => st.istekler.filter(i => i.yol.startsWith(S.YOL.sayfa));
+const turIs = st => st.istekler.filter(i => i.yol === S.YOL.is && "tur" in i.govde);
+
+test("vpux36 SR: sayfa arka=1 → kuyrukta → /pro/is { is_id, tur } 3 sn'lik yoklama → sonuç elestiri.sonuc'tan; 'tur' olayları NDJSON yoluyla aynı; sayfa tur başına bir kez, yeniden çizim/imza yok", async () => {
+  const bugun = sunucu();
+  const k0 = kur({ f: bugun.f, simdi: () => 1 });
+  const r0 = await k0.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  // eski sunucu arka'yı yok sayar: aynı istek NDJSON döner, akış bugünkü gibi
+  assert.ok(sayfaIst(bugun.st).every(i => new URL(API + i.yol).searchParams.get("arka") === "1"), "ilk gönderim arka=1");
+  assert.equal(k0.uykular.length, 0);
+  const srv = elestiriSunucu();
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
+  assert.equal(r.durum, "bitti");
+  assert.equal(r.tur, 2);
+  assert.deepEqual(k.tip("tur"), k0.tip("tur"), "tur olayları (puan, eşik, notlar, uygulanan) aynı");
+  assert.deepEqual(r.sahneler, r0.sahneler);
+  assert.equal(sayfaIst(srv.st).length, 2, "tur başına tek yükleme");
+  assert.equal(srv.st.istekler.filter(i => i.yol === S.YOL.imza).length, 2);
+  assert.equal(k.Pro.cagri.length, 2);
+  assert.deepEqual(turIs(srv.st).map(i => i.govde), [{ is_id: IS, tur: 1 }, { is_id: IS, tur: 1 }, { is_id: IS, tur: 1 }, { is_id: IS, tur: 2 }, { is_id: IS, tur: 2 }, { is_id: IS, tur: 2 }]);
+  assert.deepEqual(k.uykular, Array(6).fill(3000));
+  const ad = k.tip("adim").map(a => a.adim);
+  assert.equal(ad.filter(a => a === "elestiri").length, 2, "eleştiri adımı tur başına bir kez (yoklama adım değiştirmez)");
+  assert.ok(!ad.includes("bekle"));
+});
+
+test("vpux36 SR: sunucu adımı açmazsa 90 sn (30 × 3 sn) sonra aynı sayfa + aynı imza bugünkü yoldan (arka'sız NDJSON); açık adım beklemeyi uzatır; toplam üst sınır 10 dk", async () => {
+  const srv = elestiriSunucu({ adim: () => "kapali" });
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  const sy = sayfaIst(srv.st);
+  assert.equal(sy.length, 4, "tur başına: kuyruk denemesi + bugünkü yol");
+  assert.deepEqual(sy.map(i => new URL(API + i.yol).searchParams.get("arka")), ["1", null, "1", null]);
+  assert.equal(sy[0].yol.replace("&arka=1", ""), sy[1].yol, "aynı tur + imza");
+  assert.equal(sy[0].govde, sy[1].govde, "aynı PNG (yeniden çizim yok)");
+  assert.equal(k.Pro.cagri.length, 2);
+  assert.equal(k.uykular.length, 60);
+  // açık adım (tüketici yürütüyor) durgunluk saymaz: 40 açık okuma (120 sn) sonra sonuç → bugünkü yola düşülmez
+  const srv2 = elestiriSunucu({ adim: n => (n <= 40 ? "acik" : "bitti") });
+  const k2 = kur({ f: srv2.f, simdi: () => 1 });
+  assert.equal((await k2.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
+  assert.equal(sayfaIst(srv2.st).length, 2);
+  // hep açık: üst sınırda (≤ 10 dk uyku) bugünkü yol; orada süren adım 409 suruyor → bugünkü bekleme
+  const srv3 = elestiriSunucu({ adim: () => "acik", tur_max: 1, puanlar: [9] });
+  const k3 = kur({ f: srv3.f, simdi: () => 1 });
+  assert.equal((await k3.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
+  const top = k3.uykular.reduce((a, b) => a + b, 0);
+  assert.ok(top <= 600000 && top >= 590000, String(top));
+  assert.deepEqual(sayfaIst(srv3.st).map(i => new URL(API + i.yol).searchParams.get("arka")), ["1", null]);
+});
+
+test("vpux36 SR: yoklamada iş bu turu artık beklemiyorsa 'durum' → /pro/is yeniden okunur (başka sekme bitirdi → sonuç; arıza → 'ariza'); kuyruk yoksa bugünkü akış; iptal → yeni istek yok", async () => {
+  // başka sekme turu işledi ve iş bitti (elestiri.sonuc yok: tur_no ilerledi) → hata değil, sonuç
+  const a = elestiriSunucu({ adim: (n, st) => { if (n < 2) return "acik"; st.tur_no = 1; st.durum = "taslak"; return js({ ok: true, is_id: IS, durum: "taslak", tur_no: 1, tur_max: 3, proje: PROJE, deneme_hak: 1, sahneler: sahneler("sahne(function (c, t, y) { });") }); } });
+  const ka = kur({ f: a.f, simdi: () => 1 });
+  const ra = await ka.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(ra.durum, "taslak");
+  assert.equal(ka.tip("hata").length, 0);
+  assert.equal(sayfaIst(a.st).length, 1);
+  // arıza (ör. 3. geçici LLM hatası iade ile kapattı)
+  const b = elestiriSunucu({ adim: (n, st) => { st.durum = "ariza"; return js({ ok: true, is_id: IS, durum: "ariza", ariza: "llm_fail", tur_no: 0, tur_max: 3, proje: PROJE, deneme_hak: 0, sahneler: [] }); },
+    ozel2: (yol, g, st) => (yol === S.YOL.is && st.durum === "ariza" ? js({ ok: true, is_id: IS, durum: "ariza", ariza: "llm_fail", tur_no: 0, tur_max: 3, proje: PROJE, deneme_hak: 0, sahneler: [] }) : null) });
+  await assert.rejects(kur({ f: b.f, simdi: () => 1 }).s.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.kod === "ariza" && e.is_id === IS);
+  // kuyruk yok (bayrak kapalı / eski worker): bugünkü NDJSON, tur yoklaması yok
+  const c = elestiriSunucu({ kuyrukYok: true });
+  const kc = kur({ f: c.f, simdi: () => 1 });
+  assert.equal((await kc.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
+  assert.equal(turIs(c.st).length, 0, "kuyruk yoksa tur yoklaması yok");
+  // iptal: yoklama uykusunda iptal → 'iptal', yeni istek yok
+  const d = elestiriSunucu({ adim: () => "acik" });
+  let uyudu;
+  const kd = kur({ f: d.f, uyku: () => new Promise(r => { uyudu = r; }) });
+  const p = kd.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  for (let i = 0; i < 200 && !uyudu; i++) await new Promise(r => setTimeout(r, 1));
+  assert.ok(uyudu);
+  const n = d.st.istekler.length;
+  assert.ok(sayfaIst(d.st).length === 1);
+  kd.s.iptal(); uyudu();
+  await assert.rejects(p, e => e.kod === "iptal");
+  assert.equal(d.st.istekler.length, n);
+});
+
+test("vpux36 sözleşme: gerçek worker + kuyruk + şifreli R2 — tur sayfaları kuyrukta eleştirilir (HTTP 202, tüketici okur-çalıştırır-siler), sürücü /pro/is { tur } yoklar → 2 tur → bitti; LLM 1 + 6 + 2, R2 boş", async () => {
+  const ARKA = await import("./aivideo-pro-arka.js");
+  const db = freshDb();
+  const mesajlar = [], R2 = r2Sahte();
+  const ARKA_F18 = F18({ acik: "", arka: "" });
+  const llm = sahteFetch(akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
+  const Q = { send: async m => { mesajlar.push(JSON.parse(JSON.stringify(m))); }, sendBatch: async l => { for (const x of l) mesajlar.push(JSON.parse(JSON.stringify(x.body))); } };
+  const ek = { AIVIDEO_F18: ARKA_F18, AVPRO_Q: Q, VARLIK: R2, VARLIK_ANAHTAR };
+  const w = workerFetch(db, llm.f, ek);
+  const ENVK = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "claude-sonnet-5-5", AIVIDEO_ENABLED: "1", ...ek };
+  const tuketilen = [];
+  const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); const r = await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); tuketilen.push([m.adim, r.sonuc]); } };
+  const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
+  assert.equal(r.durum, "bitti");
+  assert.equal(r.tur, 2);
+  assert.deepEqual(tuketilen.filter(x => x[0] === "elestiri"), [["elestiri", "tamam"], ["elestiri", "tamam"]]);
+  assert.deepEqual(w.kayit.filter(x => x.yol === S.YOL.sayfa).map(x => x.status), [202, 202]);
+  assert.equal(llm.istekler.length, 1 + 6 + 2);
+  assert.equal(R2.m.size, 0, "geçici sayfalar silindi");
+  assert.equal(R2.ops.filter(x => x[0] === "put").length, 2);
+  assert.equal(isOku(db, r.is_id).durum, "bitti");
+  assert.deepEqual(k.tip("tur").map(t => t.puan), [6, 9]);
+});
+
+test("vpux36 sözleşme: eleştiri mesajı kaybolursa (tüketici hiç çalışmaz) sürücü 90 sn sonra aynı sayfayı bugünkü yoldan gönderir → bitti; LLM sayısı aynı (çift eleştiri yok); kalan geçici nesneyi cron temizliği siler", async () => {
+  const ARKA = await import("./aivideo-pro-arka.js");
+  const { geciciTemizle } = await import("./aivideo-pro-gecici.js");
+  const db = freshDb();
+  const mesajlar = [], R2 = r2Sahte();
+  const ARKA_F18 = F18({ acik: "", arka: "" });
+  const llm = sahteFetch(akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
+  const Q = { send: async m => { mesajlar.push(JSON.parse(JSON.stringify(m))); }, sendBatch: async l => { for (const x of l) mesajlar.push(JSON.parse(JSON.stringify(x.body))); } };
+  const ek = { AIVIDEO_F18: ARKA_F18, AVPRO_Q: Q, VARLIK: R2, VARLIK_ANAHTAR };
+  const w = workerFetch(db, llm.f, ek);
+  const ENVK = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "claude-sonnet-5-5", AIVIDEO_ENABLED: "1", ...ek };
+  const kayip = [];
+  const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); if (m.adim === "elestiri") { kayip.push(m); continue; } await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); } };
+  const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
+  assert.equal(r.durum, "bitti");
+  assert.equal(kayip.length, 2);
+  assert.deepEqual(w.kayit.filter(x => x.yol === S.YOL.sayfa).map(x => x.status), [202, 200, 202, 200]);
+  assert.equal(llm.istekler.length, 1 + 6 + 2);
+  // geç gelen kayıp mesaj LLM'siz biter ve nesnesini siler
+  assert.deepEqual(await ARKA.proArkaAdim(ENVK, kayip[0], { fetch: async () => { throw new Error("LLM yok"); } }), { sonuc: "atla", neden: "durum" });
+  assert.equal(R2.m.size, 1);
+  const sonra = Date.now() + 2 * 3600 * 1000;
+  assert.deepEqual(await geciciTemizle({ VARLIK: R2 }, sonra), { liste: 1, silinen: 1, sil: 1 });
+  assert.equal(R2.m.size, 0);
+});
+
+test("vpux36 inceleme 3: kuyruktaki eleştiri yoklamasında art arda en çok 2 geçici /pro/is hatası (5xx, ağ) yutulur, 3.'sü kullanıcıya gider; geçici olmayan hata (401) hemen; başarılı okuma sayacı sıfırlar", async () => {
+  const hatali = (sira, yanit) => {
+    let n = 0;
+    return (yol, g) => {
+      if (yol !== S.YOL.is || !Number.isInteger(g.tur)) return null;
+      n++;
+      if (!sira.has(n)) return null;
+      if (yanit === "ag") throw new TypeError("Failed to fetch");
+      return js({ ok: false, error: yanit === 401 ? "auth" : "server" }, yanit === 401 ? 401 : 500);
+    };
+  };
+  // 2 ardışık 500 + aradaki başarılı okumadan sonra 2 ardışık ağ hatası: koşu biter
+  const a = elestiriSunucu({ ozel2: hatali(new Set([2, 3])) });
+  const ka = kur({ f: a.f, simdi: () => 1 });
+  const ra = await ka.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(ka.tip("hata").length, 0, JSON.stringify(ka.tip("hata")[0]));
+  assert.equal(ra.durum, "bitti");
+  assert.equal(sayfaIst(a.st).length, 2, "yutulan hata yeniden yükleme yapmaz");
+  const b = elestiriSunucu({ ozel2: hatali(new Set([1, 2, 4, 5]), "ag") });
+  assert.equal((await kur({ f: b.f, simdi: () => 1 }).s.baslat({ istem: "Soğuk e-postada en sık 3 hata" })).durum, "bitti");
+  // 3 ardışık 500 → 'server' hatası (iş kimliğiyle sürdürülebilir)
+  const c = elestiriSunucu({ ozel2: hatali(new Set([2, 3, 4])) });
+  const kc = kur({ f: c.f, simdi: () => 1 });
+  await assert.rejects(kc.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.kod === "server" && e.http === 500);
+  assert.equal(turIs(c.st).length, 4);
+  // 401 geçici değil: ilk hatada
+  const d = elestiriSunucu({ ozel2: hatali(new Set([1]), 401) });
+  await assert.rejects(kur({ f: d.f, simdi: () => 1 }).s.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.http === 401);
+  assert.equal(turIs(d.st).length, 1);
 });

@@ -41,9 +41,10 @@ export async function hesapAnahtar(env, uid, site) {
 // Satırın nesneleri için anahtar: sifre = 1 → sahibinin (satırın user_id + site) anahtarı; 0 → undefined (eski düz nesne)
 export const satirAnahtar = (env, uid, site, sifre) => (Number(sifre) === 1 ? hesapAnahtar(env, uid, site) : Promise.resolve(undefined));
 
-// put: sk varsa SSE-C ile şifreli yazılır
-export const depoYaz = (env, key, body, mime, sk) =>
-  env.VARLIK.put(key, body, { httpMetadata: { contentType: mime }, ...(sk && { ssecKey: sk }) });
+// put: sk varsa SSE-C ile şifreli yazılır. meta (vpux36, isteğe bağlı): R2 customMetadata (yalnız Viral Pro geçici temas sayfası özeti;
+// Kütüphane çağrıları vermez, onların yazımı aynen)
+export const depoYaz = (env, key, body, mime, sk, meta) =>
+  env.VARLIK.put(key, body, { httpMetadata: { contentType: mime }, ...(sk && { ssecKey: sk }), ...(meta && { customMetadata: meta }) });
 
 // get: range { offset, length } isteğe bağlı; sk şifreli nesne için zorunlu, düz nesnede verilmemeli
 export const depoOku = (env, key, { range, sk } = {}) => {
@@ -53,3 +54,7 @@ export const depoOku = (env, key, { range, sk } = {}) => {
 
 // delete: tek anahtar ya da dizi (≤1000); SSE-C anahtarı gerekmez
 export const depoSil = (env, keys) => env.VARLIK.delete(keys);
+
+// list (vpux36): ön ekli listeleme { prefix, limit, cursor } — yalnız Viral Pro geçici temas sayfası temizliği (gecici/avpro/; Kütüphane
+// anahtarları v/<uid>/… bu ön eke girmez). SSE-C anahtarı gerekmez (yalnız anahtar ve yükleme zamanı okunur).
+export const depoListe = (env, o) => env.VARLIK.list(o);
