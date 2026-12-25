@@ -177,10 +177,11 @@
    yeniden kurmaz); (3) turlar sürerken Ayrıntılar'da puan/tur sayısı yok, tek sayım üst satırda (Projeler rozeti de sıradaki turu sayar);
    (4) turlar durunca neden düğmenin üstünde, duyuruda da; kod ck-durum__kod satırında; (5) Projeler'in Aç'ıyla açılan izlenebilir
    kartın üstünde "‹ Projeler"; (6) son hâlin notu "Önizleme teslim edilen sürümü gösteriyor."
-   vpux39 (?v=p70; YOL vpux3 vpux39): sunucunun yeni kalite kodları (kanca_giris, kanca_yem, baslik_uzun, deger_uzun, konu_kopuk; yalnız
+   vpux39 (?v=p71; YOL vpux3 vpux39): sunucunun yeni kalite kodları (kanca_giris, kanca_yem, baslik_uzun, deger_uzun, konu_kopuk; yalnız
    yeni işlerde) denetim taslağında insan diliyle (dnt_*, TR/EN). Plan yalnız metin kalitesine takıldıysa (yanında kaynaksız rakam olabilir;
    yalnizMetinMi) başlık "Video planının metni kalite kurallarına uymadı", hak varken ek satır "Ücretsiz yeniden denemede plan bu kurallara
-   göre yeniden yazılır.", ikinci düğme "Forma dön" (odak istemde, konuyu netleştirme ipucu); "Biçimi değiştir" önerilmez (sorun biçimde değil). */
+   göre yeniden yazılır.", ikinci düğme "Forma dön" (odak istemde); "Biçimi değiştir" önerilmez (sorun biçimde değil). Formdaki ipucu
+   konu_kopuk varken "Konuyu ve kimin için olduğunu tek cümlede yaz", yoksa "Sorun istemde değil, planın metnindeydi" (inceleme 4). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -314,6 +315,7 @@
       dnt_konu_kopuk: 'Plan yazdığın konudan uzaklaştı; istemindeki anahtar kelimeler videoda yeterince geçmedi.',
       dntBaslikMetin: 'Video planının metni kalite kurallarına uymadı', dntMetinEk: 'Ücretsiz yeniden denemede plan bu kurallara göre yeniden yazılır.',
       dntFormMetin: 'İstemini netleştirip yeniden başlatabilirsin', dntFormMetinAcik: 'Konuyu ve kimin için olduğunu tek cümlede yazarsan plan konudan kopmaz.',
+      dntFormKalite: 'Formdan yeniden başlatabilirsin', dntFormKaliteMetin: 'Sorun istemde değil, planın metnindeydi; yeni planda başlık ve metinler bu kurallara göre yazılır.',
       aKaynak: 'Kaynaklar', kaynakYeni: ' (yeni sekmede açılır)', kaynakAd: 'Kaynak {n}',
       yzEtiket: 'Videoya “Yapay zekâ verisidir” notu ekle', yzYardim: 'Not, kapanış sahnesinde küçük yazıyla görünür.', yzNot: 'Yapay zekâ verisidir',
       yzAcildi: 'Not eklendi; önizleme kapanış sahnesini gösteriyor.', yzAcildiSonra: 'Not eklendi; kapanış sahnesinde görünecek.', yzKapandi: 'Not kaldırıldı.', yzDegisti: 'Not değişti; video yeniden hazırlanacak.',
@@ -475,6 +477,7 @@
       dnt_konu_kopuk: 'The plan drifted from your topic; the key words from your prompt barely appeared in the video.',
       dntBaslikMetin: 'The video plan’s text didn’t meet our quality rules', dntMetinEk: 'On the free retry, the plan is rewritten to follow these rules.',
       dntFormMetin: 'Make your prompt clearer and start again', dntFormMetinAcik: 'Say the topic and who it’s for in one sentence, and the plan stays on topic.',
+      dntFormKalite: 'You can start again from the form', dntFormKaliteMetin: 'The issue was in the plan’s text, not your prompt; the new plan writes the title and texts to these rules.',
       aKaynak: 'Sources', kaynakYeni: ' (opens in a new tab)', kaynakAd: 'Source {n}',
       yzEtiket: 'Add an “AI-generated data” note to the video', yzYardim: 'The note appears in small type on the closing scene.', yzNot: 'AI-generated data',
       yzAcildi: 'Note added; the preview shows the closing scene.', yzAcildiSonra: 'Note added; it’ll show on the closing scene.', yzKapandi: 'Note removed.', yzDegisti: 'The note changed; the video will be prepared again.',
@@ -2209,11 +2212,13 @@
         surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
         form({ tur: 'bilgi', baslik: M.dntFormRakam, metin: M.dntFormRakamMetin }, { odakIstem: true }); odakla();
       };
-      /* vpux39: yalnız metin kalitesi (yanında kaynaksız rakam olabilir) → başlık metni söyler, "Forma dön" istemde; konuyu netleştirme ipucu */
-      const yalnizMetin = yalnizMetinMi(kodlar);
+      /* vpux39: yalnız metin kalitesi (yanında kaynaksız rakam olabilir) → başlık metni söyler, "Forma dön" istemde. Konuyu netleştirme
+         ipucu yalnız konu_kopuk varken; uzunluk/kanca kodlarında sorun istemde değil (inceleme 4) */
+      const yalnizMetin = yalnizMetinMi(kodlar), konuKopuk = kodlar.indexOf('konu_kopuk') >= 0;
       const metneDon = () => {
         surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
-        form({ tur: 'bilgi', baslik: M.dntFormMetin, metin: M.dntFormMetinAcik }, { odakIstem: true }); odakla();
+        form({ tur: 'bilgi', baslik: konuKopuk ? M.dntFormMetin : M.dntFormKalite, metin: konuKopuk ? M.dntFormMetinAcik : M.dntFormKaliteMetin },
+          { odakIstem: true }); odakla();
       };
       const ey = [];
       if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(kaynakli(() => surucu.tekrar(r.is_id), r)), birincil: true });

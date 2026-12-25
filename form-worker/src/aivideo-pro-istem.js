@@ -6,7 +6,8 @@
 // Kullanıcı istemi VERİDİR: <kullanici_istemi> içine kaçışlı girer, < ve > dönüştürülür (etiket kapatılamaz); çıktıda etiket yankısı
 // aivideo-pro-sema.js proDenetle'de reddedilir.
 
-import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, PRO_OYUN_BICIM, PRO_KANCA_OYUN, proSureUydur, proIzinliSuz, kancaAdaySuz } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, PRO_OYUN_BICIM, PRO_KANCA_OYUN, PRO_KURAL_SURUM, proSureUydur,
+  proIzinliSuz, kancaAdaySuz } from "./aivideo-pro-sema.js";
 import { kancaSatirlari } from "./aivideo-pro-kanca.js";
 import { istemSayilari, uyariNotu } from "./aivideo-pro-olgu.js";
 
@@ -182,7 +183,7 @@ export function onarimSatirlari(hatalar) {
   return [...kodlar.entries()].map(([kod, { x, n }]) => {
     const yol = typeof x.yol === "string" && YOL_RE.test(x.yol) ? x.yol || "proje" : "proje";
     const ek = [];
-    for (const [ad, alan] of [["izin", "izin"], ["en az", "min"], ["en çok", "max"], ["beklenen", "beklenen"], ["bulunan", "n"]]) {
+    for (const [ad, alan] of [["izin", "izin"], ["en az", "min"], ["en çok", "max"], ["beklenen", "beklenen"], ["bulunan", "n"], ["birim", "birim"]]) {
       const v = x[alan];
       const d = Array.isArray(v) ? v.slice(0, 8).map(onarimDeger).filter(Boolean).join(", ") : onarimDeger(v);
       if (d) ek.push(`${ad}: ${d}`);
@@ -312,6 +313,12 @@ export function uyariSatiri(istem, dil) {
   const u = uyariNotu(istem, dil);
   return u ? `- kapanis_notu: ${u.metin} (kapanış sahnesine rol "not" olan kısa bir metin olarak aynen ekle; sunucu aynı cümleyi paylaşım açıklamasının sonuna ekler)` : null;
 }
+// vpux39 (inceleme 2): sistem bloğu "başlık ≤ 80, metin ≤ 120" der (sha avp5 değişmez); yeni işin (girdi.kural ≥ PRO_KURAL_SURUM) kalite
+// sınırları ilk geçişte de bilinsin diye kullanıcı mesajında tek satır. Eski işte satır yok (kullanıcı mesajı bayt bayt eskisi).
+export function kaliteSatiri(kural) {
+  if (!(Number(kural) >= PRO_KURAL_SURUM)) return null;
+  return `- metin_siniri: başlık en çok ${L.KANCA_BASLIK_MAX} karakter ve ${L.KANCA_KELIME_MAX} kelime; cevap metinleri ve konu maddeleri (rol "baslik") en çok ${L.DEGER_MAX} karakter, ayrıntı seslendirmede; başlık ve kapak seslendirmesi selamlama ya da "bu videoda" ile açılmaz; etkileşim çağrısı yalnız kapanışta (seçim oyunu kapağındaki "seç, yorumlara yaz" serbest); bu sınırlar §4'teki üst sınırlardan önce gelir`;
+}
 // olgular (aivideo-pro-arastir.js arastirAyikla) → veri bloğu satırları; geçersiz ya da boş → [] (kullanıcı mesajı bayt bayt eskisi)
 export function arastirmaSatirlari(olgular) {
   const l = (Array.isArray(olgular) ? olgular : []).filter(o => o && typeof o === "object" && typeof o.metin === "string" && Number.isFinite(o.sayi))
@@ -327,7 +334,7 @@ export function arastirmaSatirlari(olgular) {
     "",
   ];
 }
-export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null, onarim = null, niyet = null, marka = null, kanca = null, arastirma = null }) {
+export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null, onarim = null, niyet = null, marka = null, kanca = null, arastirma = null, kural = 0 }) {
   const b = PRO_BICIM.includes(bicim) ? bicim : "oto";
   const d = dil === "en" ? "en" : "tr";
   const sn0 = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30;
@@ -351,6 +358,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
   const arS = arastirmaSatirlari(arastirma);
   const rakamS = rakamSatiri(b, izin, istem, revize?.not, arS.length > 0);
   const uyariS = uyariSatiri(istem, d);
+  const kaliteS = kaliteSatiri(kural);
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
     `- bicim: ${b}${b === "oto" ? ` (konuya göre sen seç; §1'e göre; yalnız şunlar: ${izin.join(", ")})` : " (yalnız bu biçim)"}`,
@@ -360,6 +368,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
     ...(kancaS ? [kancaS] : []),
     ...(rakamS ? [rakamS] : []),
     ...(uyariS ? [uyariS] : []),
+    ...(kaliteS ? [kaliteS] : []),
     "",
     ...(niy.length ? [
       "Kullanıcının netleştirme seçimleri (formda sabit seçeneklerden seçti; biçim kuralları önce gelir, kurala uymayan seçimi kurala göre uyarla):",

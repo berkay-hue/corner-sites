@@ -319,7 +319,9 @@ export const rakamOpt = (g, olgular) => (typeof g?.istem === "string"
   ? { rakam: { istem: g.istem, not: typeof g.revize?.not === "string" ? g.revize.not : "", olgular: olgular || [], sure_sn: g.sure_sn } } : {});
 // vpux39: kanca ve metin kalite kuralları yalnız girdi.kural ≥ PRO_KURAL_SURUM olan işte (yonetAc yeni işe yazar). Alansız eski iş kural almaz:
 // kayıtlı projelerin /pro/is denetim kodları ve ücretsiz tekrarın onarım satırları değişmez. İstem saklamayla silindiyse konu_kopuk koşmaz.
-export const kaliteOpt = g => (Number(g?.kural) >= PRO_KURAL_SURUM ? { kalite: { istem: typeof g.istem === "string" ? g.istem : "" } } : {});
+// İnceleme 3: revize notu da gider (rakamOpt ile eş); konu_kopuk notun köklerini de sayar.
+export const kaliteOpt = g => (Number(g?.kural) >= PRO_KURAL_SURUM ? { kalite: { istem: typeof g.istem === "string" ? g.istem : "",
+  not: typeof g.revize?.not === "string" ? g.revize.not : "" } } : {});
 export function isDenetle(proje, g, pro, marka = null) {
   const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
   return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }),
