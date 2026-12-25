@@ -92,11 +92,16 @@ function brifOrtam({ vg = true, en = false, form, ozet, view = "sonuc", kartVar 
     secili: (ad) => { const i = form.querySelector('input[name="' + ad + '"]:checked'); return i ? i.value : ""; },
     kotaBaslik: () => "Plan bilgisi alınamadı",
   };
-  const kod = ["function brifEtiket(", "function kurguOzet(", "function gorselOzet(", "function gorselDegisti(", "function brifYaz0("].map((b) => kes(KABUK, b)).join("\n");
+  const kod = ["function brifEtiket(", "function kurguOzet(", "function gorselOzet(", "var GORSEL_SEC=", "function gorselDegisti(", "function brifYaz0("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={brifYaz0:brifYaz0};", ctx);
-  const cipler = () => { ctx.f.brifYaz0(); return cl.cocuk.map((li) => li.textContent); };
-  return { ctx, D, f: ctx.f, cipler, dg, fs, Studyo };
+  /* görünen: "Etiket: görünen metin" (ekran okuyucu metni ayrıysa yalnız aria-hidden kısa biçim); okunan: aria-hidden olmayan her şey */
+  const gizli = (c) => typeof c === "object" && c.attrs && c.attrs["aria-hidden"] === "true";
+  const metin = (c) => (typeof c === "string" ? c : c.textContent);
+  const gorunen = (li) => { const gz = li.cocuk.find(gizli); return gz ? metin(li.cocuk[0]).split(": ")[0] + ": " + gz.textContent : li.textContent; };
+  const cipler = () => { ctx.f.brifYaz0(); return cl.cocuk.map(gorunen); };
+  const okunan = () => { ctx.f.brifYaz0(); return cl.cocuk.map((li) => li.cocuk.filter((c) => !gizli(c)).map(metin).join("")); };
+  return { ctx, D, f: ctx.f, cipler, okunan, dg, fs, Studyo };
 }
 const KART_G = (secili = "7") => ["length", [["5", "5 slayt"], ["7", "7 slayt"], ["10", "10 slayt"]], secili];
 const SEKTOR_G = ["sector", [["Genel", "Genel"], ["E-ticaret", "E-ticaret"]], "Genel"];
@@ -135,10 +140,11 @@ test("üretim sürerken (yuk), sonuç yokken ya da kurgu yokken çipler eskisi g
   assert.equal(s.cipler()[0], "Slayt: 10 slayt", "boş özet sayılmaz");
 });
 
-test("Video: süre ve oran istekten; görsel çipi sonuçtan ('Videolu · 5/7' klip varsa, 'Görselli · 7/7', 'Görselsiz')", () => {
+test("Video: süre ve oran istekten; görsel çipi sonuçtan ('Videolu · 5/7 (3 klip)' karışıksa, 'Videolu · 7/7', 'Görselli · 7/7', 'Görselsiz')", () => {
   const f = sahteForm([["length", [["30", "30 sn"]], "30"], ["kr_oran", [["9:16", "9:16"]], "9:16"], GORSEL_G("yok", true)]);
   const q = { topic: "V", length: "30" };
-  assert.deepEqual(brifOrtam({ vg: false, form: f, q, ozet: { sahne: 7, gorselli: 5, video: 3 } }).cipler(), ["Süre: 30 sn", "Oran: 9:16", "Görsel: Videolu · 5/7"]);
+  assert.deepEqual(brifOrtam({ vg: false, form: f, q, ozet: { sahne: 7, gorselli: 5, video: 3 } }).cipler(), ["Süre: 30 sn", "Oran: 9:16", "Görsel: Videolu · 5/7 (3 klip)"], "inceleme #4: karışık sonuç klip sayısını söyler");
+  assert.equal(brifOrtam({ vg: false, form: f, q, ozet: { sahne: 7, gorselli: 7, video: 7 } }).cipler()[2], "Görsel: Videolu · 7/7", "hepsi klip: ek yok");
   assert.deepEqual(brifOrtam({ vg: false, form: f, q, ozet: { sahne: 7, gorselli: 7, video: 0 } }).cipler(), ["Süre: 30 sn", "Oran: 9:16", "Görsel: Görselli · 7/7"]);
   assert.deepEqual(brifOrtam({ vg: false, form: f, q, ozet: { sahne: 7, gorselli: 0, video: 0 } }).cipler(), ["Süre: 30 sn", "Oran: 9:16", "Görsel: Görselsiz"]);
 });
@@ -216,7 +222,7 @@ test("AK-A4-1: sonKaydet q.scene_images'ı saklar (yalnız metin); sonUygula cfg
     dilAl: () => "tr", konuSay: null, T: (a) => a, sonNotKaldir() {}, sonNot: () => sira.push("sonNot"), sonKoru() {}, sonTarih: () => "", durum() {}, sayacYaz() {},
     goster: () => sira.push("gosterGorunum"), kayitNot() {}, brifYaz: () => sira.push("brif"),
   };
-  const kod = ["function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
+  const kod = ["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet(", "function sonUygula("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={sonKaydet:sonKaydet,sonUygula:sonUygula};", ctx);
   ctx.f.sonKaydet({ drafts: [{ a: 1 }], draft_ids: [9] }, { topic: "K", length: "7", sector: "Genel", tone: "samimi", scene_images: "stok", anon: "x", rid: "y" });
@@ -306,6 +312,65 @@ test("kanca yerleri: guncelle ve gorselYenile sonunda brifTazele; S.kurguOzet d�
   assert.ok(KURGU.includes("if(GS&&(m.mode==='video'||m.mode==='stok'||m.mode==='yok')&&(m.mode!=='video'||gVid)){try{S.depo(GTK,m.mode)}catch(e){}gSec(m.mode)}"));
 });
 
+/* ---- inceleme düzeltmeleri ---- */
+test("inceleme #4: görsel çipi ekran okuyucuda cümle ('7 slaytın 7 tanesinde görsel var'); kısa biçim aria-hidden (TR/EN, Video klip)", () => {
+  const f = sahteForm([KART_G("7"), SEKTOR_G, GORSEL_G("stok")]);
+  const q = { topic: "K", length: "7", sector: "Genel", scene_images: "stok" };
+  assert.deepEqual(brifOrtam({ form: f, q, ozet: { sahne: 7, gorselli: 7, video: 0 } }).okunan(), ["Slayt: 7 slayt", "Sektör: Genel", "Görsel: Görselli, 7 slaytın 7 tanesinde görsel var"]);
+  assert.equal(brifOrtam({ form: f, q, ozet: { sahne: 7, gorselli: 0, video: 0 } }).okunan()[2], "Görsel: Görselsiz", "görselsiz: kısa biçim yok, düz metin");
+  const e = sahteForm([["length", [["7", "7 slides"]], "7"], ["sector", [["Genel", "General"]], "Genel"], GORSEL_G_EN("stok")]);
+  assert.equal(brifOrtam({ en: true, form: e, q, ozet: { sahne: 7, gorselli: 1, video: 0 } }).okunan()[2], "Visuals: With images, 1 of 7 slides has visuals");
+  assert.equal(brifOrtam({ en: true, form: e, q, ozet: { sahne: 1, gorselli: 1, video: 0 } }).okunan()[2], "Visuals: With images, 1 of 1 slide has visuals");
+  const v = sahteForm([["length", [["30", "30 sn"]], "30"], ["kr_oran", [["9:16", "9:16"]], "9:16"], GORSEL_G("video", true)]);
+  assert.equal(brifOrtam({ vg: false, form: v, q: { topic: "V" }, ozet: { sahne: 7, gorselli: 7, video: 4 } }).okunan()[2], "Görsel: Videolu, 7 sahnenin 7 tanesinde görsel var, 4 tanesi video klibi");
+  const ve = sahteForm([["length", [["30", "30 s"]], "30"], ["kr_oran", [["9:16", "9:16"]], "9:16"], ["scene_images", [["yok", "No images"], ["video", "", { gorselAd: "With video" }]], "video"]]);
+  const o = brifOrtam({ vg: false, en: true, form: ve, q: { topic: "V" }, ozet: { sahne: 7, gorselli: 7, video: 1 } });
+  assert.equal(o.cipler()[2], "Visuals: With video · 7/7 (1 clip)");
+  assert.equal(o.okunan()[2], "Visuals: With video, 7 of 7 scenes have visuals, 1 is a video clip");
+});
+
+test("inceleme #3: bozuk kayıttaki scene_images seçiciye girmez (hata yok, uyarı yok); sonKaydet yalnız yok|stok|video saklar", () => {
+  const f = sahteForm([KART_G("7"), SEKTOR_G, GORSEL_G("stok")]);
+  for (const kotu of ['a"b', "stok]", "", "VIDEO", 5]) {
+    const o = brifOrtam({ form: f, konu: "K", q: { topic: "K", length: "7", sector: "Genel", scene_images: kotu }, ozet: { sahne: 7, gorselli: 7, video: 0 } });
+    assert.doesNotThrow(() => o.cipler(), String(kotu));
+    assert.equal(o.dg.hidden, true, String(kotu));
+  }
+  const ls = new Map();
+  const ctx = { D: { sonKayit: null }, JSON, Date, Array, cfg: { kind: "carousel", sonVer() {}, sonAl: () => null }, dilAl: () => "tr", sonNotKaldir() {},
+    localStorage: { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) } };
+  vm.createContext(ctx);
+  vm.runInContext(["var GORSEL_SEC=", "function sonAnah(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(", "function sonKaydet("].map((b) => kes(KABUK, b)).join("\n") + "\nthis.k=sonKaydet;", ctx);
+  for (const [v, var_] of [['a"b', false], ["stok", true], ["video", true], ["yok", true], ["foo", false]]) {
+    ctx.k({ drafts: [{}] }, { topic: "K", scene_images: v });
+    assert.equal("scene_images" in JSON.parse(ls.get("studyo-son-carousel")).q, var_, v);
+  }
+});
+
+test("inceleme #1: plan bilgisi beklenirken ara kayıt (medyaAl) bekleyen seçimi yazar; bekleyen yoksa radyo/erişim kuralı aynı", () => {
+  const kos = (gBek, tercih) => {
+    const ctx = { st: { sahneler: [{ text: "a", sub: "" }], t: { template: "t", aspect: "4:5", ad: "", kulp: "", vurgu: "" }, aciklama: "" }, GS: {}, gBek, gTercih: () => tercih,
+      VID: false, PX: "https://www.pexels.com", marka: {}, kirp: (x, n) => String(x == null ? "" : x).slice(0, n), kutDurum: () => false, varlikId: () => 0, varlikRef: () => 0,
+      altTemiz: () => "", pxVid: () => false, pxSrc: () => false, pxSayfa: () => false, paletId: () => "p", sesVarsayilan: () => "", ridGecerli: () => false, boyutB: (o) => JSON.stringify(o).length, MB_HEDEF: 1e6, JSON, Number, Math, String, window: {} };
+    vm.createContext(ctx); vm.runInContext(fn(KURGU, "function medyaAl(") + "\nthis.m=medyaAl;", ctx);
+    return ctx.m().mode;
+  };
+  assert.equal(kos("stok", "yok"), "stok", "kayıtlı Görselli korunur (stokVar false iken gTercih 'yok')");
+  assert.equal(kos("", "yok"), "yok");
+  assert.equal(kos("", "stok"), "stok");
+});
+
+test("inceleme #2: yeni taslak (geri yükleme değil) eski kaydın bekleyen görsel seçimini düşürür; geri yüklemede kalır", () => {
+  const i = KURGU.indexOf("kok.addEventListener('studyo:taslak'");
+  const blok = KURGU.slice(i, KURGU.indexOf("\n});", i));
+  assert.match(blok, /sonDet=det;\n[^\n]*\n  if\(!det\.geri\)gBek='';\n  try\{kur\(det\);/);
+  const o = kurguOrtam({ durum: "bekle" });
+  o.f.gSec("stok"); assert.equal(o.f.gBek(), "stok");
+  vm.runInContext("(function(det){if(!det.geri)gBek=''})({geri:true})", o.ctx); assert.equal(o.f.gBek(), "stok");
+  vm.runInContext("(function(det){if(!det.geri)gBek=''})({})", o.ctx); assert.equal(o.f.gBek(), "");
+  o.ortam.durum = "acik"; o.f.gYaz(); assert.equal(o.gYok.checked, true, "plan gelince eski seçim uygulanmaz");
+});
+
 test("K6: karusel kipinde kilit ipucu 'Slaytlara…', Video'da 'Sahnelere…' aynen; plan çağrısı aynı", () => {
   const ipucu = (vid, en) => {
     const el = (t, c, m) => { const e = { t, c, m: m == null ? "" : String(m), cocuk: [], appendChild(x) { this.cocuk.push(x); return x; }, setAttribute() {} }; return e; };
@@ -329,7 +394,7 @@ test("K7: EN Görsel'de bağlantı metni 'Privacy notice (KVKK)' (4 yer), eski m
   assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'), "hak metni aynı (K8)");
 });
 
-test("?v: studyo-kabuk.js f35 her stüdyo HTML'sinde (20), studyo-kurgu.js f25 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f36 her stüdyo HTML'sinde (20), studyo-kurgu.js f26 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const say = { kabuk: 0, kurgu: 0 };
   const gez = (dir, rel = "") => {
     for (const ad of readdirSync(new URL(dir, S))) {
@@ -337,8 +402,8 @@ test("?v: studyo-kabuk.js f35 her stüdyo HTML'sinde (20), studyo-kurgu.js f25 G
       if (statSync(u).isDirectory()) { if (!ad.startsWith(".")) gez(dir + ad + "/", p + "/"); continue; }
       if (!ad.endsWith(".html")) continue;
       const h = readFileSync(u, "utf8");
-      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f35", p); say.kabuk++; }
-      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f25", p); say.kurgu++; }
+      for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f36", p); say.kabuk++; }
+      for (const x of h.match(/\/assets\/studyo-kurgu\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kurgu.js?v=f26", p); say.kurgu++; }
     }
   };
   gez("");

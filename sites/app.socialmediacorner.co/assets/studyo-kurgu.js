@@ -862,7 +862,8 @@ function medyaAl(){
   var m={template:st.t.template,aspect:st.t.aspect,palette:paletId(),vurgu:st.t.vurgu||'',brand:{name:kirp(st.t.ad,60),handle:kirp(st.t.kulp,40)},
     caption:kirp(st.aciklama,2000),scenes:sah,photos:foto};
   /* C2: üç seçenek (yok | stok | video); videolar yalnız klip varsa yazılır (eski kayıt şeması aynı kalır) */
-  if(GS)m.mode=gTercih();
+  /* gkux3 inceleme #1: plan bilgisi beklenirken kayıtlı seçim (gBek) korunur; yoksa ara kayıt Görselsiz'e döner */
+  if(GS)m.mode=gBek||gTercih();
   if(vid.length)m.videos=vid;
   var lv=kd&&marka.logo&&varlikId(marka.logoVarlik),av=kd&&marka.arka&&varlikId(marka.arkaVarlik),ly=!!marka.logo&&!lv,ay=!!marka.arka&&!av;
   if(ly||ay)m.yerel={logo:ly,arka:ay};
@@ -1957,6 +1958,8 @@ kok.addEventListener('studyo:taslak',function(e){
   var det=e.detail||{};
   if(!window.SmcMotor||!det.draft)return;
   var tm=false;sonDet=det;
+  /* gkux3 inceleme #2: yeni taslakta (geri yükleme değil) eski kaydın bekleyen görsel seçimi düşer */
+  if(!det.geri)gBek='';
   try{kur(det);e.preventDefault();tm=true;taslakVarlik(det.draft,!!det.geri)}
   catch(x){otoDur();
     var kr=kok.querySelector('.kr');if(kr)kr.remove();

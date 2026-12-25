@@ -295,12 +295,19 @@ function brifKur(){
 /* gkux3: kurgunun özeti {sahne, gorselli, video} (studyo-kurgu.js S.kurguOzet); kurgu yoksa (yedek liste, başka sayfa) null: çip formdan okunur */
 function kurguOzet(){var f=window.Studyo&&window.Studyo.kurguOzet;if(typeof f!=='function')return null;
   try{var o=f();return o&&o.sahne>0?o:null}catch(e){return null}}
-/* görsel çipi: "Görselli · 7/7" (Video'da klip varsa "Videolu · n/m"), görselli slayt yoksa "Görselsiz"; adlar formdaki seçenek adlarıyla aynı */
+/* görsel çipi: "Görselli · 7/7" (Video'da klip varsa "Videolu · n/m", karışıksa "(4 klip)"), görselli slayt yoksa "Görselsiz"; adlar formdaki
+   seçenek adlarıyla aynı. İnceleme #4: kısa biçim ekran okuyucuda "yedi bölü yedi" okunmasın diye [görünen, ekran okuyucu metni] döner */
 function gorselOzet(o){if(!(o.gorselli>0))return brifEtiket('scene_images','yok')||T('Görselsiz','No images');
-  return (o.video>0&&!VG?brifEtiket('scene_images','video')||T('Videolu','With video'):brifEtiket('scene_images','stok')||T('Görselli','With images'))+' · '+o.gorselli+'/'+o.sahne}
+  var kl=o.video>0&&!VG,ad=kl?brifEtiket('scene_images','video')||T('Videolu','With video'):brifEtiket('scene_images','stok')||T('Görselli','With images'),
+    n=o.gorselli,m=o.sahne,v=o.video,g=ad+' · '+n+'/'+m+(kl&&v<n?T(' ('+v+' klip)',' ('+v+(v===1?' clip)':' clips)')):''),
+    sr=ad+', '+(VG?T(m+' slaytın '+n+' tanesinde görsel var',n+' of '+m+(m===1?' slide ':' slides ')+(n===1?'has':'have')+' visuals')
+      :T(m+' sahnenin '+n+' tanesinde görsel var',n+' of '+m+(m===1?' scene ':' scenes ')+(n===1?'has':'have')+' visuals'))
+      +(kl?T(', '+v+' tanesi video klibi',', '+v+(v===1?' is a video clip':' are video clips')):'');
+  return [g,sr]}
 /* gkux3 (Y1): sonuçtaki istekte görsel seçimi (q.scene_images) formdakinden farklıysa "Ayarları değiştirdin". Plan bilgisi beklenirken,
    seçim kilitliyken ya da görsel eklenirken (aria-busy) karşılaştırılmaz: radyo kullanıcının seçimi değil, kayıtlı seçim sonradan uygulanır */
-function gorselDegisti(q){var gi=q&&typeof q.scene_images==='string'?q.scene_images:'',gf=secili('scene_images');if(!gi||!gf||gi===gf)return false;
+var GORSEL_SEC=/^(yok|stok|video)$/;
+function gorselDegisti(q){var gi=q&&GORSEL_SEC.test(q.scene_images)?q.scene_images:'',gf=secili('scene_images');if(!gi||!gf||gi===gf)return false;
   var fs=$('#gorsel-secim');if(!fs||fs.getAttribute('data-durum')==='bekle'||fs.getAttribute('aria-busy')==='true')return false;
   var r=$('input[name="scene_images"][value="'+gi+'"]',form);return !!r&&r.getAttribute('aria-disabled')!=='true'}
 function brifYaz(){if(brifEl)koruK(brifEl,brifYaz0)}
@@ -312,7 +319,10 @@ function brifYaz0(){
   var oz=yuk||!D.kartVar?null:kurguOzet();
   (VG?[[T('Slayt','Slides'),oz?T(oz.sahne+' slayt',oz.sahne+(oz.sahne===1?' slide':' slides')):brifEtiket('length',q&&q.length)],[T('Sektör','Sector'),brifEtiket('sector',q&&q.sector)],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]
      :[[T('Süre','Length'),brifEtiket('length',q&&q.length)],[T('Oran','Ratio'),brifEtiket('kr_oran')],[T('Görsel','Visuals'),oz?gorselOzet(oz):brifEtiket('scene_images')]]).forEach(function(c){
-    if(!c[1])return;var li=el('li','st-brif-c');li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]));cl.appendChild(li)});
+    if(!c[1])return;var li=el('li','st-brif-c');
+    if(Array.isArray(c[1])){li.appendChild(el('span','sr',c[0]+': '+c[1][1]));var gz=el('span','',c[1][0]);gz.setAttribute('aria-hidden','true');li.appendChild(gz)}
+    else{li.appendChild(el('span','sr',c[0]+': '));li.appendChild(d.createTextNode(c[1]))}
+    cl.appendChild(li)});
   var dg=$('#brif-degisti');if(dg)dg.hidden=!(q&&!yuk&&((typeof q.topic==='string'&&konuDeger()&&konuDeger()!==q.topic)||(q.length!=null&&secili('length')&&secili('length')!==String(q.length))||(typeof q.sector==='string'&&secili('sector')&&secili('sector')!==q.sector)||gorselDegisti(q)));
   var kt=$('#brif-kota'),kh=!!(D.hakHata&&!D.mesgul);if(kt){kt.hidden=!kh;kt.textContent=kh?kotaBaslik()+T('. Düzenle’yi açıp tekrar dene.','. Open Edit to try again.'):''}
   var yu=$('#brif-yeniden');if(yu){if(D.mesgul||D.hakHata)yu.setAttribute('aria-disabled','true');else yu.removeAttribute('aria-disabled');
@@ -849,6 +859,7 @@ function sonYaz(){var k=D.sonKayit;if(!k||!sonAcik())return;if(!sonDonuk)k.media
   try{localStorage.setItem(sonAnah(),JSON.stringify(k))}catch(e){try{var y={};for(var a in k)y[a]=k[a];y.media=null;localStorage.setItem(sonAnah(),JSON.stringify(y))}catch(e2){}}}
 function sonKaydet(r,q){if(!sonAcik()||!r||!Array.isArray(r.drafts)||!r.drafts.length)return;sonNotKaldir();q=q||{};var qq={};
   ['topic','sector','tone','goal','length','scene_images'].forEach(function(a){if(typeof q[a]==='string'||typeof q[a]==='number')qq[a]=q[a]});
+  if('scene_images' in qq&&!GORSEL_SEC.test(qq.scene_images))delete qq.scene_images;
   D.sonKayit={v:1,ts:Date.now(),lang:dilAl(),r:{drafts:r.drafts,draft_ids:Array.isArray(r.draft_ids)?r.draft_ids:[]},q:qq,media:null};sonYaz()}
 function sonOku(){var an=sonAnah(),ham=depo(an);if(!ham)return null;var k=jsonOku(an);
   if(!k||k.v!==1||typeof k.ts!=='number'||!k.r||!Array.isArray(k.r.drafts)||!k.r.drafts.length){depo(an,null);return null}
