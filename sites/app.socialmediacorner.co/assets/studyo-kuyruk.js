@@ -82,10 +82,16 @@
     yayinlaniyor: L('Yayınlanıyor', 'Publishing'), yayinlandi: L('Yayınlandı', 'Published'), basarisiz: L('Başarısız', 'Failed'),
     kontrol: L('Kontrol et', 'Needs check'), iptal: L('İptal edildi', 'Cancelled')
   };
-  var DURUM_ROZET = {
-    taslak: 'rozet-notr', onay_bekliyor: 'rozet-uyari', planlandi: 'rozet-bilgi', yayinlaniyor: 'rozet-bilgi',
-    yayinlandi: 'rozet-ok', basarisiz: 'rozet-hata', kontrol: 'rozet-uyari', iptal: 'rozet-sessiz'
+  /* ykux1 (§2-O1/O2): görünen durum. Sunucu durumu değişmez, yalnız sunum: planlandi işi işleniyorsa "Yayınlanıyor", bir denemesi
+     olmadıysa "Yeniden denenecek", saati geldiyse "Sırada". Ton tek tablodan; renk tek başına anlam taşımaz (metin hep var). */
+  var GORUNEN_AD = { sirada: L('Sırada', 'Queued'), yeniden: L('Yeniden denenecek', 'Retrying') };
+  var DURUM_TON = {
+    taslak: 'notr', onay_bekliyor: 'uyari', planlandi: 'notr', sirada: 'bilgi', yayinlaniyor: 'bilgi', yeniden: 'uyari',
+    yayinlandi: 'ok', kontrol: 'uyari', basarisiz: 'hata', iptal: 'sessiz'
   };
+  var TON_SINIF = { notr: 'rozet-notr', uyari: 'rozet-uyari', bilgi: 'kq-rozet-bilgi', ok: 'rozet-ok', hata: 'rozet-hata', sessiz: 'rozet-sessiz' };
+  var TERMINAL = { yayinlandi: 1, basarisiz: 1, kontrol: 1, iptal: 1 };
+  var DK_MS = 60000, GECIS_MS = 10 * DK_MS;
   var KANAL = { linkedin: 'LinkedIn', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
   var TUR_AD = { image: L('Görsel', 'Image'), video: L('Video (Reels)', 'Video (Reels)') };
   // LinkedIn medya türü (platform_opts.format; 'yok' = yalnız metin, opts gönderilmez)
@@ -174,7 +180,34 @@
   // YouTube açıklaması UTF-8 bayt sayar (ş/ğ 2, emoji 4 bayt) ve < > kabul etmez: publish.js cleanBody ile aynı
   function bayt(s) { return new TextEncoder().encode(String(s == null ? '' : s)).length; }
   function ytAciklamaKod(s) { return bayt(s) > LIMITS.youtube ? 'too_long' : /[<>]/.test(String(s || '')) ? 'yt_description' : null; }
-  function rozet(state) { return h('span', { class: 'rozet ' + (DURUM_ROZET[state] || ''), text: DURUM_AD[state] || state }); }
+  // Platform medyayı işliyor (IG konteyneri, TikTok işleme, yüklenmiş TikTok videosu, LinkedIn medya yükleme/işleme; sunucuda
+  // attempt:false, deneme sayılmaz): iş planlandi'da bekler, hata değil
+  var ISLEME_KOD = { ig_in_progress: 1, tt_processing: 1, li_processing: 1, li_uploading: 1 };
+  function isleniyor(j) { return !!j && j.state === 'planlandi' && (ISLEME_KOD[j.last_error] === 1 || (j.platform === 'tiktok' && !!j.uploaded)); }
+  /* ykux1 §2-O2: gorunenDurum(j, an) → { kod, ad, ton, nokta, gecikti }. Sıra: işleniyor > yeniden denenecek > saati geldi (Sırada).
+     Yeniden denenecek: bir deneme olmadı (attempts > 0) ya da sunucu denemeyi saymadan erteledi (hata kodu: ig_quota, *_429,
+     *_auth_budget, token_changed; attempts 0) ve next_try_at var. Sırada yalnız hata yokken. Öteki planlandi "Planlandı".
+     gecikti: Sırada ya da Yeniden denenecek + etkin saatin (hedefMs) üstünden 10 dk'dan çok geçti (uyarı kutusu; "Yayınlanıyor" denmez). */
+  function gorunenDurum(j, an) {
+    var s = j && j.state, kod = s, r = msAl(j && j.run_at);
+    if (s === 'planlandi') {
+      if (isleniyor(j)) kod = 'yayinlaniyor';
+      else if ((j.attempts > 0 || j.last_error) && isFinite(msAl(j.next_try_at))) kod = 'yeniden';
+      else if (!j.last_error && isFinite(r) && r <= an) kod = 'sirada';
+    }
+    var gecikti = (kod === 'sirada' || kod === 'yeniden') && an > hedefMs(j) + GECIS_MS;
+    return {
+      kod: kod, ad: GORUNEN_AD[kod] || DURUM_AD[kod] || String(s || ''), ton: DURUM_TON[kod] || 'notr',
+      // saati geçmiş iş "şu an işleniyor" izlenimi vermesin: noktasız
+      nokta: (kod === 'sirada' && !gecikti) || kod === 'yayinlaniyor', gecikti: gecikti
+    };
+  }
+  // Liste, takvim, ayrıntı başlığı ve Bilgiler aynı rozeti kullanır (tek kaynak); kontrol rozeti ikonlu (belirsizlik).
+  // noktasiz: ayrıntıda nabız noktası yalnız başlıkta atar (Bilgiler'deki aynı rozet noktasız)
+  function durumRozet(j, noktasiz) {
+    var g = gorunenDurum(j, simdi());
+    return h('span', { class: 'rozet ' + TON_SINIF[g.ton] + (g.nokta && !noktasiz ? ' kq-rozet-nokta' : ''), 'data-durum': g.kod, text: g.ad });
+  }
   function ornekRozet() { return ORNEK ? h('span', { class: 'rozet rozet-sessiz', text: L('örnek', 'sample') }) : null; }
   function videoRozet(j) {
     // Instagram Hikâye/Karusel listede biçim adıyla işaretlenir; Gönderi/Reels eskisi gibi (video → Video)
@@ -693,6 +726,7 @@
       durumNavYaz();
     }
     odakYakala();
+    tazeleDur(); // ykux1: sayfa değişince ayrıntı tazelemesi biter
     var my = ++tur;
     var gorunum = 'yeni' in p || p.duzenle || p.is || 'takvim' in p || 'gecmis' in p;
     // Bekleyen ?taslak / ?ek "Yeni gönderi" formunu zaten açar: #yeni ile gelinse de önce onlar tüketilir
@@ -792,7 +826,7 @@
       h('span', { class: 'kq-saat', text: isFinite(ms) ? (tarihli ? kisaTarih(ms) : ist(ms).saat) : '—' }),
       h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] || j.platform }),
       h('span', { class: 'kq-ozet rw-t', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
-      h('span', { class: 'kq-satir-son rw-x' }, [ornekRozet(), aiRozet(j), videoRozet(j), rozet(j.state)])
+      h('span', { class: 'kq-satir-son rw-x' }, [ornekRozet(), aiRozet(j), videoRozet(j), durumRozet(j)])
     ]));
   }
 
@@ -933,7 +967,7 @@
           ul.appendChild(h('li', null, h('a', { class: 'kq-cip', href: lnk('is=' + j.id) }, [
             h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] }), aiRozet(j), videoRozet(j)]),
             h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: isAdi(j) }),
-            rozet(j.state)
+            durumRozet(j)
           ])));
         });
         li.appendChild(ul);
@@ -1915,6 +1949,236 @@
   }
   function yenile(id) { git('is=' + id); }
 
+  /* ---- ykux1: ayrıntıda canlı durum (sessiz tazeleme, §2-O9) ----
+     Geçişteki iş (planlandi ve saati ≤ 10 dk, yayinlaniyor, platform işliyor) açıkken GET /publish/jobs/:id 20 sn'de bir sorulur;
+     yalnız sekme görünürken. Saat 1 dk'dan uzaksa istek atılmaz, saatin 1 dk öncesine tek zamanlayıcı kurulur (yeniden denemede
+     next_try_at). Tavan: bir geçiş penceresi 10 dk, ayrıntı başına 30 otomatik istek. Terminal durumda (yayinlandi, basarisiz,
+     kontrol, iptal) durur; sayfa değişince (tur) temizlenir. Görünen durum yalnız saatle değişince (Planlandı → Sırada, saati geçti)
+     istek atılmaz, o ana ayrı bir yerel zamanlayıcı kurulur (pencere ya da tavan dolsa da "saati geçti" uyarısı açık sayfada çıkar).
+     Anlamlı değişiklik (görünen durum ya da saati geçti): kullanıcı bir şeyle uğraşıyorsa (iptal grubu açık, onay kutusu işaretli, odak
+     eylem kartında, video oynuyor) yeniden çizilmez, "Durum değişti: … [Göster]" uyarısı çıkar; uğraşmıyorsa yerinde çizilir (odak
+     ve kaydırma korunur). Her iki yolda tek duyuru. Yalnız sunucu imzası (updated_at, attempts) değiştiyse duyurusuz yerinde çizim,
+     uğraşı varken çizim yok. Hata sessiz geçer (sayfaHata yok), sonraki tura kalır. Saatler sabit +03:00 (İstanbul; yaz saati yok). */
+  var TAZE_MS = 20000, TAZE_SURE = 10 * DK_MS, TAZE_N = 30, ZAMAN_TAVAN = 2147483647;
+  function gecisteMi(j, an) {
+    if (!j) return false;
+    if (j.state === 'yayinlaniyor' || isleniyor(j)) return true;
+    var r = msAl(j.run_at);
+    return j.state === 'planlandi' && isFinite(r) && r <= an + GECIS_MS;
+  }
+  // Etkin zaman: yeniden denemede next_try_at (cron COALESCE(next_try_at, run_at) ile alır)
+  function hedefMs(j) { var r = msAl(j && j.run_at), t = msAl(j && j.next_try_at); return isFinite(t) && !(t <= r) ? t : r; }
+  function isImza(j) { return [j.state, j.last_error || '', j.updated_at || '', j.attempts || 0].join('|'); }
+  // Anlamlı değişikliğin anahtarı: görünen durum (+ saati geçti). Cron'un işleme döngüsü (planlandi → yayinlaniyor → planlandi) ve
+  // yalnız hata kodunun değişmesi bunu değiştirmez (duyurusuz yerinde çizim)
+  function gorunenAnahtar(j, an) { var g = gorunenDurum(j, an); return g.kod + (g.gecikti ? '!' : ''); }
+  /* Saf kural: sonraki bakışa kalan ms; -1 = dur. n: bu ayrıntıda atılan otomatik istek, bas: geçiş penceresinin ilk isteği (0 = yok). */
+  function tazeleGecikme(j, an, n, bas) {
+    if (!j || (j.state !== 'planlandi' && j.state !== 'yayinlaniyor')) return -1;
+    if (n >= TAZE_N) return -1;
+    if (j.state === 'planlandi' && !isleniyor(j)) {
+      var hd = hedefMs(j);
+      if (!isFinite(hd)) return -1;
+      if (hd - an > DK_MS) return Math.min(hd - DK_MS - an, ZAMAN_TAVAN);
+    }
+    if (bas && an - bas >= TAZE_SURE) return -1;
+    return TAZE_MS;
+  }
+  /* Saf kural: görünen durumun yalnız saatle değişeceği ana kalan ms (Planlandı → Sırada; Sırada/Yeniden denenecek → saati geçti);
+     -1 = yok. Bu bakış istek atmaz. */
+  function saatSiniri(j, an) {
+    if (!j || j.state !== 'planlandi') return -1;
+    var g = gorunenDurum(j, an), r = msAl(j.run_at), hd = hedefMs(j);
+    if (g.gecikti || !isFinite(hd)) return -1;
+    if (g.kod === 'planlandi') return !j.last_error && isFinite(r) && r > an ? r - an : -1;
+    if (g.kod === 'sirada' || g.kod === 'yeniden') return hd + GECIS_MS + 1000 - an;
+    return -1;
+  }
+  var TAZE = null;
+  function tazeleDur() { if (TAZE) { if (TAZE.zam) clearTimeout(TAZE.zam); if (TAZE.saatZam) clearTimeout(TAZE.saatZam); } TAZE = null; }
+  function gorunurMu() { return document.visibilityState !== 'hidden'; }
+  function tazeleKur(j, events) {
+    var t = TAZE && TAZE.id === j.id && TAZE.my === tur ? TAZE : null;
+    if (!t) { tazeleDur(); t = TAZE = { id: j.id, my: tur, n: 0, bas: 0, zam: 0, saatZam: 0, ucus: false, son: simdi(), zorla: false, dugmeler: [] }; }
+    t.j = j; t.ev = events; t.imza = isImza(j); t.cizili = gorunenAnahtar(j, simdi()); t.uyarilan = ''; t.bekleyen = false;
+    tazelePlan();
+  }
+  function tazelePlan() {
+    var t = TAZE;
+    if (!t) return;
+    if (t.zam) { clearTimeout(t.zam); t.zam = 0; }
+    if (t.saatZam) { clearTimeout(t.saatZam); t.saatZam = 0; }
+    if (ORNEK || !gorunurMu()) return;
+    var an = simdi(), ms = tazeleGecikme(t.j, an, t.n, t.bas), sn = saatSiniri(t.j, an), anl = gorunenAnahtar(t.j, an);
+    // çizilen görünüm saatle şimdiden eskidiyse (sekme dönüşü, uzun uyku) hemen bakılır; işlenmiş değişiklik yeniden ele alınmaz
+    if (anl !== t.cizili && anl !== t.uyarilan) sn = 0;
+    if (sn >= 0) {
+      t.saatZam = setTimeout(function () {
+        t.saatZam = 0;
+        if (TAZE !== t || t.my !== tur || !gorunurMu() || t.ucus) return;
+        degisimUygula(t, false, false);
+      }, Math.min(sn, ZAMAN_TAVAN));
+    }
+    if (ms < 0) return;
+    if (ms > TAZE_MS) t.bas = 0; // uzun bekleme: saat gelince yeni geçiş penceresi
+    t.zam = setTimeout(function () {
+      t.zam = 0;
+      if (TAZE !== t || t.my !== tur || !gorunurMu()) return;
+      var an = simdi();
+      // uzun zamanlayıcı tavandan erken uyandıysa istek atmadan yeniden kurulur
+      if (t.j.state === 'planlandi' && !isleniyor(t.j) && hedefMs(t.j) - an > DK_MS) { tazelePlan(); return; }
+      if (!t.bas) t.bas = an;
+      sessizTazele(false);
+    }, ms);
+  }
+  // Uğraşıyor mu: iptal/reddet grubu ya da "yeniden dene" bloğu açık, onay kutusu işaretli, odak eylem kartında (Yenile hariç),
+  // önizlemedeki video/ses oynuyor ya da odakta (yeniden çizim oynatmayı keserdi)
+  function ugrasiyor() {
+    var a = document.activeElement;
+    if (kok.querySelector('.kq-iptal [role="group"]:not([hidden]), div.kq-tekrar:not([hidden]), .kq-onay-kutu:checked')) return true;
+    var oy = kok.querySelectorAll('video, audio');
+    for (var i = 0; i < oy.length; i++) if (!oy[i].paused && !oy[i].ended) return true;
+    if (a && a.closest && a.closest('video, audio')) return true;
+    return !!(a && a.closest && a.closest('.kq-eylem') && !a.hasAttribute('data-kq-yenile'));
+  }
+  // Sessiz yeniden çizim: odak aynı öğeye (anahtar ya da aynı tür + metin) döner; kökteki odak kaybolursa başlığa; kaydırma yerinde
+  function yerindeCiz(j, events) {
+    var a = document.activeElement, kokte = !!(a && a !== kok && kok.contains(a));
+    var es = kokte ? { tag: a.tagName, metin: (a.textContent || '').trim(), anahtar: a.getAttribute('data-odak-anahtar') } : null;
+    var y = window.scrollY;
+    ayrintiGoster(j, events, { sessiz: true });
+    if (es) {
+      var hedef = es.anahtar ? kok.querySelector('[data-odak-anahtar="' + es.anahtar + '"]') : null;
+      if (!hedef) hedef = Array.prototype.filter.call(kok.querySelectorAll(es.tag), function (e) { return (e.textContent || '').trim() === es.metin && !e.closest('[hidden]'); })[0];
+      if (hedef) { try { hedef.focus({ preventScroll: true }); } catch (x) { hedef.focus(); } } else odakla(kok.querySelector('.kq-ayrinti-bas .kq-h2'));
+    }
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+  }
+  function degisimUyari(metin) {
+    var u = kok.querySelector('.kq-degisti');
+    if (!u) {
+      u = h('div', { class: 'ck-uyari kq-degisti' }, [
+        h('div', { class: 'ck-uyari__govde' }, h('p', { class: 'ck-uyari__metin' })),
+        h('div', { class: 'ck-uyari__eylem' }, h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk', text: L('Göster', 'Show'), onclick: degisikligiGoster }))
+      ]);
+      var bas = kok.querySelector('.kq-ayrinti-bas');
+      if (bas && bas.parentNode) bas.parentNode.insertBefore(u, bas.nextSibling); else kok.insertBefore(u, kok.firstChild);
+    }
+    u.querySelector('.ck-uyari__metin').textContent = metin;
+  }
+  function degisikligiGoster() {
+    var t = TAZE;
+    if (!t || t.my !== tur) return;
+    ayrintiGoster(t.j, t.ev, { sessiz: true });
+    odakla(kok.querySelector('.kq-ayrinti-bas .kq-h2'));
+  }
+  function degisimMetni(j, an) { return L('Durum değişti: ', 'Status changed: ') + gorunenDurum(j, an).ad + '.'; }
+  // kontrol'e geçiş (D-2.2) ve saati geçti ayrı duyurulur; öteki geçişler "Durum değişti: …"
+  function degisimDuyurusu(j, an) {
+    if (j.state === 'kontrol') return L('Sonuç belirsiz, kontrol et.', 'The result is unclear; please check.');
+    var g = gorunenDurum(j, an);
+    if (g.gecikti) return g.kod === 'yeniden' ? L('Sıradaki deneme gecikti.', 'The next attempt is overdue.') : L('Saati geçti ama henüz yayınlanmadı.', 'The time has passed but it has not been published yet.');
+    return degisimMetni(j, an);
+  }
+  function guncelMetni(j, an) { return L('Durum güncel: ', 'Status is up to date: ') + gorunenDurum(j, an).ad + '.'; }
+  /* Son veriyi (t.j) ekrana uygular. zorla: Yenile (uğraşı beklenmez, sonuç her durumda duyurulur). imzaDegisti: sunucu satırı değişti.
+     Anlamlı değişiklik: uğraşı ya da bekleyen [Göster] varsa uyarı + tek duyuru (aynı değişiklik ikinci kez duyurulmaz), yoksa yerinde
+     çizim + tek duyuru. Planlandı → Sırada yalnız saatle olduysa duyurusuz. Yalnız imza değiştiyse duyurusuz yerinde çizim. */
+  function degisimUygula(t, zorla, imzaDegisti) {
+    var an = simdi(), j = t.j, anl = gorunenAnahtar(j, an);
+    if (anl !== t.cizili) {
+      var sessiz = !imzaDegisti && t.cizili === 'planlandi' && anl === 'sirada';
+      if (!zorla && (t.bekleyen || ugrasiyor())) {
+        if (anl !== t.uyarilan) {
+          t.uyarilan = anl;
+          if (!sessiz) { t.bekleyen = true; degisimUyari(gorunenDurum(j, an).gecikti ? degisimDuyurusu(j, an) : degisimMetni(j, an)); duyur(degisimDuyurusu(j, an)); }
+        }
+        tazelePlan();
+        return;
+      }
+      yerindeCiz(j, t.ev);
+      if (zorla || !sessiz) duyur(degisimDuyurusu(j, an));
+      return;
+    }
+    if (zorla ? (t.bekleyen || imzaDegisti) : (imzaDegisti && !t.bekleyen && !ugrasiyor())) {
+      yerindeCiz(j, t.ev);
+      if (zorla) duyur(guncelMetni(j, an));
+      return;
+    }
+    if (zorla) duyur(guncelMetni(j, an));
+    tazelePlan();
+  }
+  /* zorla: Yenile düğmesi (sayılmaz); dugme istek sürerken aria-busy taşır. Uçuşta bir okuma varsa Yenile ona bağlanır
+     (düğme meşgul görünür, sonuç gelince duyurulur); ikinci istek atılmaz. */
+  function sessizTazele(zorla, dugme) {
+    var t = TAZE;
+    if (!t) return;
+    if (zorla) { t.zorla = true; if (dugme) { dugme.setAttribute('aria-busy', 'true'); t.dugmeler.push(dugme); } }
+    if (t.ucus) return;
+    if (!zorla) t.n++;
+    t.ucus = true;
+    api('GET', '/publish/jobs/' + t.id).then(function (res) {
+      var z = t.zorla, dl = t.dugmeler;
+      t.ucus = false; t.zorla = false; t.dugmeler = [];
+      dl.forEach(function (b) { b.removeAttribute('aria-busy'); });
+      if (TAZE !== t || t.my !== tur) return;
+      t.son = simdi();
+      if (!res || !res.data || !res.data.ok || !res.data.job) {
+        if (z) duyur(hataMetni(hataKodu(res), res && res.status));
+        tazelePlan();
+        return;
+      }
+      var j = res.data.job, imzaDegisti = isImza(j) !== t.imza;
+      t.j = j; t.ev = Array.isArray(res.data.events) ? res.data.events : []; t.imza = isImza(j);
+      degisimUygula(t, z, imzaDegisti);
+    });
+  }
+  // Görünürlük dönüşünde (sekme ya da geri/ileri önbelleği) bitmemiş işte tek okuma; yeni geçiş penceresi. Gizlenince zamanlayıcı durur.
+  function tazeleDonus() {
+    var t = TAZE;
+    if (!t || ORNEK || t.my !== tur || !gorunurMu()) return;
+    if (!t.j || TERMINAL[t.j.state] || t.n >= TAZE_N || simdi() - t.son < 5000) { tazelePlan(); return; }
+    t.bas = 0;
+    sessizTazele(false);
+  }
+  function tazeleUyut() {
+    if (!TAZE) return;
+    if (TAZE.zam) { clearTimeout(TAZE.zam); TAZE.zam = 0; }
+    if (TAZE.saatZam) { clearTimeout(TAZE.saatZam); TAZE.saatZam = 0; }
+  }
+  /* §2-O2 eylem metni: planlandi işin geçiş kutusu (kit ck-uyari; bilgi = varsayılan ton). Olağan planda null.
+     Kod yalnız ayrı satırda (ck-durum__kod); deneme tavanı sabit sayı olarak yazılmaz. */
+  function gecisKutusu(j, gd) {
+    var ton = '', metin = [], kod = '';
+    if (gd.kod === 'yayinlaniyor') {
+      metin.push(j.platform === 'tiktok'
+        ? L('TikTok videoyu işliyor; hazır olunca kendiliğinden yayınlanır.', 'TikTok is processing the video; it will be published automatically when ready.')
+        : j.platform === 'linkedin' && ISLEME_KOD[j.last_error] ? sonHata(j.last_error)
+        : L('Instagram medyayı işliyor; hazır olunca kendiliğinden yayınlanır.', 'Instagram is processing the media; it will be published automatically when ready.'));
+    } else if (gd.kod === 'yeniden') {
+      var t = msAl(j.next_try_at), st = ist(t), sa = st.gun === ist(simdi()).gun ? st.saat : kisaTarih(t);
+      ton = ' ck-uyari--uyari';
+      metin.push((j.last_error ? L('Bir deneme olmadı: ', 'One attempt did not go through: ') + sonHata(j.last_error) : L('Bir deneme olmadı.', 'One attempt did not go through.')) + ' ');
+      if (gd.gecikti) metin.push(L('Sıradaki deneme gecikti. Hesap bağlantını kontrol et: ', 'The next attempt is overdue. Check your account connection: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.');
+      else if (t <= simdi()) metin.push(L('Sıradaki deneme birkaç dakika içinde.', 'The next attempt will happen within a few minutes.'));
+      else metin.push(L('Sıradaki deneme ' + sa + saatEk(st.saat) + '.', 'The next attempt is at ' + sa + '.'));
+      kod = j.last_error ? String(j.last_error) : '';
+    } else if (gd.kod === 'sirada' && gd.gecikti) {
+      ton = ' ck-uyari--uyari';
+      metin.push(L('Saati geçti ama henüz yayınlanmadı. Hesap bağlantını kontrol et: ', 'The time has passed but it has not been published yet. Check your account connection: '), bagLink('Bağlı hesaplar', 'Connected accounts'), '.');
+    } else if (gd.kod === 'sirada') {
+      metin.push(L('Saati geldi; birkaç dakika içinde yayınlanır.', 'It\'s time to post; it will be published within a few minutes.'));
+    } else return null;
+    var govde = h('div', { class: 'ck-uyari__govde' }, h('p', { class: 'ck-uyari__metin' }, metin));
+    if (kod && /^[a-z0-9_:]{1,80}$/i.test(kod)) govde.appendChild(h('p', { class: 'ck-durum__kod', text: L('Kod: ', 'Code: ') + kod }));
+    return h('div', { class: 'ck-uyari kq-gecis' + ton, 'data-gecis': gd.kod + (gd.gecikti ? '-gecikti' : '') }, govde);
+  }
+  function yenileDugmesi() {
+    var b = h('button', { type: 'button', class: 'btn btn-cizgi', 'data-kq-yenile': '', 'data-odak-anahtar': 'kq-yenile', text: L('Yenile', 'Refresh') });
+    b.addEventListener('click', function () { if (b.getAttribute('aria-busy') !== 'true') sessizTazele(true, b); });
+    return b;
+  }
+
   function onizleme(j) {
     var lim = LIMITS[j.platform] || 3000, n = uzunluk(j.body);
     var ust = h('div', { class: 'kq-kimlik' }, [
@@ -2229,7 +2493,10 @@
         btn.removeAttribute('aria-busy');
         if (res.data && res.data.ok && res.data.job) {
           var ms2 = msAl(res.data.job.run_at);
-          bekleyenNot = { tur: 'ok', metin: L('Onaylandı. Gönderi ', 'Approved. The post is scheduled for ') + zamanMetni(ms2) + L(' (İstanbul) için planlandı.', ' (Istanbul).') };
+          // ykux1 (D-1.6): saati 5 dk içindeyse (Hemen dahil) cron aralığı söylenir; sayfa kendini günceller (sessiz tazeleme)
+          bekleyenNot = { tur: 'ok', metin: isFinite(ms2) && ms2 <= simdi() + PAY_MS
+            ? L('Onaylandı. Birkaç dakika içinde yayınlanır; bu sayfa kendini günceller.', 'Approved. It will be published within a few minutes; this page updates itself.')
+            : L('Onaylandı. Gönderi ', 'Approved. The post is scheduled for ') + zamanMetni(ms2) + L(' (İstanbul) için planlandı.', ' (Istanbul).') };
           return yenile(j.id);
         }
         var kod = hataKodu(res);
@@ -2253,12 +2520,14 @@
     return kap;
   }
 
-  function ayrintiGoster(j, events) {
+  // o.sessiz (ykux1): yerinde çizim — odak ve yükleme işaretine dokunulmaz (yerindeCiz yönetir)
+  function ayrintiGoster(j, events, o) {
+    var sessiz = !!(o && o.sessiz);
     bosalt(kok);
-    var ms = isMs(j), kanal = KANAL[j.platform] || j.platform;
-    kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), text: L('← Kuyruğa dön', '← Back to the queue') })));
+    var ms = isMs(j), kanal = KANAL[j.platform] || j.platform, gd = gorunenDurum(j, simdi());
+    kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), 'data-odak-anahtar': 'kq-geri', text: L('← Kuyruğa dön', '← Back to the queue') })));
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: (j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : j.platform === 'youtube' ? L('YouTube gönderisi', 'YouTube post') : L('LinkedIn gönderisi', 'LinkedIn post')) + ' · ' + zamanMetni(ms) });
-    kok.appendChild(h('div', { class: 'kq-ayrinti-bas' }, [b, h('span', { class: 'kq-satir-son' }, [ornekRozet(), rozet(j.state)])]));
+    kok.appendChild(h('div', { class: 'kq-ayrinti-bas' }, [b, h('span', { class: 'kq-satir-son' }, [ornekRozet(), durumRozet(j)])]));
     var not = null;
     if (bekleyenNot) {
       not = h('p', { class: 'bildirim bildirim-' + bekleyenNot.tur, tabindex: '-1', text: bekleyenNot.metin });
@@ -2318,20 +2587,22 @@
     } else if (j.state === 'planlandi' && tiktok && j.uploaded) {
       add(eylem, [
         h('p', { class: 'bildirim bildirim-ok', text: L('Onaylandı: ', 'Approved: ') + kisaTarih(msAl(j.approved_at)) + '. ' + hataMetni('tt_uploading') }),
-        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Yenile', 'Refresh'), onclick: function () { yenile(j.id); } })])
+        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), yenileDugmesi()])
       ]);
     } else if (j.state === 'planlandi') {
+      // ykux1: geçişte (Sırada / Yayınlanıyor / Yeniden denenecek) durum kutusu O2 eylem metniyle; olağan planda eski satır
+      var gKutu = gecisKutusu(j, gd), olagan = gd.kod === 'planlandi';
       add(eylem, [
-        h('p', { class: 'bildirim bildirim-ok', text: L('Planlandı: ', 'Scheduled: ') + zamanMetni(ms) + L(' (İstanbul). Onaylandı: ', ' (Istanbul). Approved: ') + kisaTarih(msAl(j.approved_at)) + '.' }),
-        tiktok ? h('p', { class: 'ipucu', text: L('TikTok videoyu yükledikten sonra işler; paylaşım birkaç dakika sürebilir.', 'TikTok processes the video after upload; posting can take a few minutes.') }) : null,
-        youtube ? h('p', { class: 'ipucu', text: L('Video seçilen saatte YouTube kanalına Shorts olarak yüklenir; YouTube işlerken görünmesi birkaç dakika sürebilir.', 'The video is uploaded to the YouTube channel as a Short at the chosen time; it can take a few minutes to appear while YouTube processes it.') }) : null,
-        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), duzenleLink(L('Düzenle (onay düşer)', 'Edit (removes approval)'))]),
+        gKutu || h('p', { class: 'bildirim bildirim-ok', text: L('Planlandı: ', 'Scheduled: ') + zamanMetni(ms) + L(' (İstanbul). Onaylandı: ', ' (Istanbul). Approved: ') + kisaTarih(msAl(j.approved_at)) + '.' }),
+        tiktok && olagan ? h('p', { class: 'ipucu', text: L('TikTok videoyu yükledikten sonra işler; paylaşım birkaç dakika sürebilir.', 'TikTok processes the video after upload; posting can take a few minutes.') }) : null,
+        youtube && olagan ? h('p', { class: 'ipucu', text: L('Video seçilen saatte YouTube kanalına Shorts olarak yüklenir; YouTube işlerken görünmesi birkaç dakika sürebilir.', 'The video is uploaded to the YouTube channel as a Short at the chosen time; it can take a few minutes to appear while YouTube processes it.') }) : null,
+        h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), duzenleLink(L('Düzenle (onay düşer)', 'Edit (removes approval)')), gecisteMi(j, simdi()) ? yenileDugmesi() : null]),
         iptalAkis(j, L('Planı iptal et', 'Cancel schedule'), L('Bu plan iptal edilsin mi? Gönderi yayınlanmaz; yeniden planlamak için yeni gönderi eklemen gerekir.', 'Cancel this schedule? The post will not be published; to schedule it again you need to add a new post.'), L('İptal et', 'Cancel schedule'))
       ]);
     } else if (j.state === 'yayinlaniyor') {
       add(eylem, [
         h('p', { class: 'bildirim', text: L('Şu an yayınlanıyor. Sonuç birkaç dakika içinde burada görünür.', 'Publishing now. The result appears here within a few minutes.') + (tiktok ? ' ' + L('TikTok videoyu işlerken paylaşım birkaç dakika sürebilir.', 'While TikTok processes the video, posting can take a few minutes.') : '') }),
-        h('div', { class: 'kq-dugmeler' }, h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Yenile', 'Refresh'), onclick: function () { yenile(j.id); } }))
+        h('div', { class: 'kq-dugmeler' }, yenileDugmesi())
       ]);
     } else if (j.state === 'yayinlandi') {
       var urn = /^urn:li:(share|ugcPost|activity):\d+$/.test(j.remote_id || '') ? j.remote_id : null;
@@ -2417,7 +2688,7 @@
     // Bilgiler
     var dl = h('dl', { class: 'dokum' });
     function satirEkle(dt, dd) { dl.appendChild(h('div', null, [h('dt', { text: dt }), typeof dd === 'string' ? h('dd', { text: dd }) : h('dd', null, dd)])); }
-    satirEkle(L('Durum', 'Status'), rozet(j.state));
+    satirEkle(L('Durum', 'Status'), durumRozet(j, true));
     satirEkle(L('Kanal', 'Channel'), kanal);
     if (j.platform === 'instagram') satirEkle(L('Biçim', 'Format'), igBicimAd(j));
     if (j.platform === 'linkedin') {
@@ -2455,6 +2726,8 @@
     satirEkle(L('Gün ve saat', 'Day and time'), isFinite(ms) ? zamanMetni(ms) + L(' (İstanbul)', ' (Istanbul)') : L('Seçilmedi', 'Not chosen'));
     if (j.approved_at) satirEkle(L('Onaylandı', 'Approved'), kisaTarih(msAl(j.approved_at)));
     if (j.attempts) satirEkle(L('Deneme', 'Attempts'), String(j.attempts));
+    // ykux1 (D-1.3): yeniden denenecek işte sıradaki deneme zamanı (tavan sayısı yazılmaz)
+    if (gd.kod === 'yeniden') satirEkle(L('Sıradaki deneme', 'Next attempt'), kisaTarih(msAl(j.next_try_at)));
     // IG medyası / TikTok videosu işlenirken iş planlandi'da bekler: hata değil, bilgi
     if (j.last_error) satirEkle(((j.last_error === 'ig_in_progress' || j.last_error === 'tt_processing') && j.state === 'planlandi') || (j.last_error === 'yt_private_locked' && j.state === 'yayinlandi') ? L('Durum notu', 'Status note') : L('Son hata', 'Last error'), sonHata(j.last_error));
     if (j.remote_id) satirEkle(L('Gönderi kimliği', 'Post ID'), String(j.remote_id));
@@ -2486,8 +2759,10 @@
       h('div', { class: 'kq-sol' }, [onizleme(j)]),
       h('div', { class: 'kq-sag' }, [eylem, bilgi, gecmisKap])
     ]));
-    if (not) { bootKaldir(); kok.removeAttribute('aria-busy'); ilkGorunum = false; odakla(not); duyur(not.textContent); }
+    if (sessiz) { kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); }
+    else if (not) { bootKaldir(); kok.removeAttribute('aria-busy'); ilkGorunum = false; odakla(not); duyur(not.textContent); }
     else bitti(b);
+    tazeleKur(j, events);
   }
 
   /* ---- Taslaktan planla (?taslak=<id>) ---- */
@@ -2836,5 +3111,8 @@
   var yuk = $('#kq-yukleniyor');
   if (yuk) yuk.textContent = L('Kuyruk yükleniyor…', 'Loading the queue…');
   window.addEventListener('hashchange', function () { rota(false); });
+  // ykux1: görünürlük dönüşünde (sekme ya da geri/ileri önbelleği) ayrıntı okunur; gizlenince tazeleme uyur
+  document.addEventListener('visibilitychange', function () { if (gorunurMu()) tazeleDonus(); else tazeleUyut(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) tazeleDonus(); });
   rota(true);
 })();
