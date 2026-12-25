@@ -1,10 +1,14 @@
 // node --test src/smc-kuyruk-ykux1.test.mjs — Yayın kuyruğu ykux1: ayrıntıda canlı durum (YOL ykux1, §2-O1/O2/O9; bilinen hata 1).
-// 1) gorunenDurum tablosu (O2): işleniyor → Yayınlanıyor, attempts>0 + next_try_at → Yeniden denenecek, saati geldi → Sırada,
-//    +10 dk ve hata yok → Sırada + gecikti; ton tablosu (O1): planlandi nötr, Sırada/Yayınlanıyor bilgi + nokta, kontrol uyarı.
-// 2) Zamanlayıcı kuralı (tazeleGecikme, saf): geçişte 20 sn, saat uzaksa saatin 1 dk öncesine tek zamanlayıcı (tavanlı),
-//    terminalde ve taslak/onayda dur, 10 dk pencere ve 30 istek tavanı; imza state|last_error|updated_at|attempts.
-// 3) Motor (gerçek tazeleKur/tazelePlan/sessizTazele/tazeleDonus vm'de, sahte saat): gizli sekmede 0 istek, değişince tek duyuru +
-//    yerinde çizim, uğraşıdayken çizim yok + [Göster] uyarısı, hata sessiz (sayfaHata yok), terminalde durur, ≤ 30 istek.
+// 1) gorunenDurum tablosu (O2): işleniyor (IG, TikTok, LinkedIn) → Yayınlanıyor, (attempts>0 ya da ertelenmiş hata) + next_try_at →
+//    Yeniden denenecek, saati geldi + hata yok → Sırada, +10 dk → gecikti (noktasız); ton tablosu (O1): planlandi nötr,
+//    Sırada/Yayınlanıyor bilgi + nokta, kontrol uyarı.
+// 2) Zamanlayıcı kuralları (saf): tazeleGecikme geçişte 20 sn, saat uzaksa saatin 1 dk öncesine tek zamanlayıcı (tavanlı), terminalde
+//    ve taslak/onayda dur, 10 dk pencere ve 30 istek tavanı; saatSiniri (istek yok) Planlandı → Sırada ve saati geçti anları;
+//    imza state|last_error|updated_at|attempts, anlamlı değişiklik anahtarı görünen durum (+ saati geçti).
+// 3) Motor (gerçek tazeleKur/tazelePlan/degisimUygula/sessizTazele/tazeleDonus vm'de, sahte saat): gizli sekmede 0 istek, değişince
+//    tek duyuru + yerinde çizim, uğraşıdayken çizim yok + [Göster] uyarısı, hata sessiz (sayfaHata yok), terminalde durur, ≤ 30 istek;
+//    pencere dolduktan sonra da saati geçti uyarısı (istek yok), işleme döngüsünde (yalnız updated_at) duyuru yok, uyarıdan sonra
+//    Yenile yerinde çizer, uçuştaki okumaya bağlanan Yenile meşgul görünür ve sonucu duyurur.
 // 4) Bağlantılar: rozet tek kaynak (liste, takvim, başlık, Bilgiler), Yenile düğmeleri sessizTazele + aria-busy, visibilitychange +
 //    pageshow, rota tazeleDur, onay sonrası "birkaç dakika" metni, Sıradaki deneme satırı, CSS ton + azaltılmış hareket, ?v.
 import { test } from "node:test";
@@ -34,12 +38,12 @@ function kes(src, bas) {
 }
 const F = (...adlar) => adlar.map((a) => kes(K, "function " + a + "(")).join("\n");
 const V = (ad) => { const m = new RegExp("var " + ad + " = (\\{[\\s\\S]*?\\}|[^;]*);").exec(K); assert.ok(m, "var " + ad); return m[0]; };
-const SABIT = [V("DURUM_AD"), V("GORUNEN_AD"), V("DURUM_TON"), V("TON_SINIF"), V("TERMINAL"), V("DK_MS"), V("TAZE_MS")].join("\n");
-const SAF = F("msAl", "isleniyor", "gorunenDurum", "gecisteMi", "hedefMs", "isImza", "gorunenAnahtar", "tazeleGecikme");
+const SABIT = [V("ISLEME_KOD"), V("DURUM_AD"), V("GORUNEN_AD"), V("DURUM_TON"), V("TON_SINIF"), V("TERMINAL"), V("DK_MS"), V("TAZE_MS")].join("\n");
+const SAF = F("msAl", "isleniyor", "gorunenDurum", "gecisteMi", "hedefMs", "isImza", "gorunenAnahtar", "tazeleGecikme", "saatSiniri");
 
 function saf(en = false) {
   const c = { EN: en };
-  vm.runInNewContext("function L(tr, en) { return EN ? en : tr; }\n" + SABIT + "\n" + SAF + "\nthis.f = { gorunenDurum, gecisteMi, isImza, gorunenAnahtar, tazeleGecikme, hedefMs, TON_SINIF, TAZE_MS, TAZE_SURE, TAZE_N };", c);
+  vm.runInNewContext("function L(tr, en) { return EN ? en : tr; }\n" + SABIT + "\n" + SAF + "\nthis.f = { gorunenDurum, gecisteMi, isImza, gorunenAnahtar, tazeleGecikme, saatSiniri, hedefMs, TON_SINIF, TAZE_MS, TAZE_SURE, TAZE_N };", c);
   return c.f;
 }
 const AN = Date.parse("2026-12-25T12:00:00Z");
@@ -63,6 +67,18 @@ test("1 gorunenDurum: §2-O2 tablosu (TR + EN)", () => {
   assert.equal(g({ run_at: Z(dk(-10)) }).gecikti, false, "tam 10 dk: henüz uyarı yok");
   assert.equal(g({ run_at: Z(dk(-11)) }).gecikti, true, "10 dk'dan çok geçti + hata yok → uyarı");
   assert.equal(g({ run_at: Z(dk(-30)), last_error: "ig_auth_budget" }).gecikti, false, "hata varsa saati geçti uyarısı yok");
+  assert.equal(g({ run_at: Z(dk(-30)), last_error: "ig_auth_budget" }).kod, "planlandi", "hata var, sıradaki deneme yok: Sırada denmez (O2)");
+  // sunucu denemeyi saymadan erteledi (attempt:false; attempts 0 + next_try_at): Sırada değil Yeniden denenecek
+  for (const k of ["ig_quota", "ig_429", "tt_429", "ig_auth_budget", "token_changed"]) {
+    const x = g({ run_at: Z(dk(-5)), last_error: k, next_try_at: Z(dk(40)) });
+    assert.deepEqual([x.kod, x.ton, x.nokta, x.gecikti], ["yeniden", "uyari", false, false], k);
+  }
+  // LinkedIn medya yükleme/işleme (attempt:false) → Yayınlanıyor
+  for (const k of ["li_processing", "li_uploading"]) assert.equal(g({ platform: "linkedin", run_at: Z(dk(-3)), last_error: k, next_try_at: Z(dk(1)) }).kod, "yayinlaniyor", k);
+  // saati geçmiş iş noktasız (şu an işleniyor izlenimi yok); yeniden denemede etkin saat next_try_at
+  assert.equal(g({ run_at: Z(dk(-11)) }).nokta, false);
+  assert.equal(g({ attempts: 1, last_error: "error", run_at: Z(dk(-40)), next_try_at: Z(dk(-11)) }).gecikti, true, "sıradaki deneme gecikti");
+  assert.equal(g({ attempts: 1, last_error: "error", run_at: Z(dk(-40)), next_try_at: Z(dk(-9)) }).gecikti, false);
   assert.equal(g({ run_at: Z(dk(1)) }).kod, "planlandi");
   for (const [st, ton] of [["taslak", "notr"], ["onay_bekliyor", "uyari"], ["yayinlaniyor", "bilgi"], ["yayinlandi", "ok"], ["kontrol", "uyari"], ["basarisiz", "hata"], ["iptal", "sessiz"]]) {
     const x = f.gorunenDurum(is({ state: st, run_at: Z(dk(-3)) }), AN);
@@ -117,11 +133,26 @@ test("2 zamanlayıcı kuralı: geçişte 20 sn, uzaksa tek zamanlayıcı, termin
   assert.notEqual(f.isImza(is({})), f.isImza(is({ updated_at: Z(dk(-1)) })));
   assert.equal(f.gorunenAnahtar(is({ run_at: Z(dk(-20)) }), AN), "sirada!");
   assert.equal(f.gorunenAnahtar(is({ run_at: Z(dk(-3)) }), AN), "sirada");
+  assert.equal(f.gorunenAnahtar(is({ last_error: "ig_in_progress", run_at: Z(dk(-3)) }), AN), "yayinlaniyor");
+  for (const le of ["ig_in_progress", null]) assert.equal(f.gorunenAnahtar(is({ state: "yayinlaniyor", last_error: le }), AN), "yayinlaniyor",
+    "cron'un işleme döngüsü (planlandi ↔ yayinlaniyor) anahtarı değiştirmez");
+  assert.equal(f.gorunenAnahtar(is({ attempts: 1, last_error: "error", next_try_at: Z(dk(8)) }), AN), f.gorunenAnahtar(is({ attempts: 2, last_error: "ig_429", next_try_at: Z(dk(9)) }), AN),
+    "yalnız hata kodu değişti: anlamlı değil");
+  // saatSiniri: istek atmadan görünenin saatle değişeceği an
+  const S2 = (ek, an = AN) => f.saatSiniri(is(ek), an);
+  assert.equal(S2({ run_at: Z(dk(30)) }), 30 * 60000, "Planlandı → Sırada saatin kendisinde");
+  assert.equal(S2({ run_at: Z(dk(-3)) }), 7 * 60000 + 1000, "Sırada → saati geçti (+10 dk + 1 sn)");
+  assert.equal(S2({ run_at: Z(dk(-11)) }), -1, "zaten gecikti");
+  assert.equal(S2({ attempts: 1, last_error: "error", run_at: Z(dk(-40)), next_try_at: Z(dk(5)) }), 15 * 60000 + 1000, "yeniden: next_try_at + 10 dk");
+  assert.equal(S2({ last_error: "ig_in_progress", run_at: Z(dk(-3)) }), -1, "işlenirken saat sınırı yok");
+  assert.equal(S2({ last_error: "ig_auth_budget", run_at: Z(dk(5)) }), -1, "hatalı planlandı Sırada'ya geçmez");
+  for (const st of ["yayinlaniyor", "yayinlandi", "kontrol", "taslak"]) assert.equal(S2({ state: st, run_at: Z(dk(-3)) }), -1, st);
 });
 
 /* ---- 3) motor: gerçek fonksiyonlar, sahte saat + sahte kök ---- */
-const MOTOR = F("tazeleDur", "gorunurMu", "tazeleKur", "tazelePlan", "sessizTazele", "tazeleDonus", "tazeleUyut", "degisimMetni", "degisimDuyurusu");
+const MOTOR = F("tazeleDur", "gorunurMu", "tazeleKur", "tazelePlan", "degisimUygula", "sessizTazele", "tazeleDonus", "tazeleUyut", "degisimMetni", "degisimDuyurusu", "guncelMetni");
 function motor({ gizli = false, uğraş = false } = {}) {
+  let ugr = uğraş;
   let saat = AN, sira = 1;
   const zam = new Map();
   const kayit = { istek: 0, duyuru: [], cizim: 0, uyari: [], sayfaHata: 0, yanit: null };
@@ -131,8 +162,12 @@ function motor({ gizli = false, uğraş = false } = {}) {
     setTimeout: (fn, ms) => { const id = sira++; zam.set(id, { fn, t: saat + ms }); return id; },
     clearTimeout: (id) => { zam.delete(id); },
     simdi: () => saat,
-    api: (m, yol) => { kayit.istek++; assert.equal(m, "GET"); assert.match(yol, /^\/publish\/jobs\/\d+$/); const y = kayit.yanit; return { then: (cb) => cb(typeof y === "function" ? y() : y) }; },
-    ugrasiyor: () => uğraş,
+    api: (m, yol) => {
+      kayit.istek++; assert.equal(m, "GET"); assert.match(yol, /^\/publish\/jobs\/\d+$/);
+      const y = kayit.yanit;
+      return { then: (cb) => { const v = () => cb(typeof y === "function" ? y() : y); if (kayit.ertele) kayit.ertelenen = v; else v(); } };
+    },
+    ugrasiyor: () => ugr,
     yerindeCiz: (j, ev) => { kayit.cizim++; ctx.tazeleKur(j, ev); },
     degisimUyari: (m) => kayit.uyari.push(m),
     duyur: (m) => kayit.duyuru.push(m),
@@ -152,7 +187,7 @@ function motor({ gizli = false, uğraş = false } = {}) {
     }
     saat = son;
   };
-  return { ctx, kayit, ilerle, zam, setGizli: (v) => { ctx.__gizli = v; } };
+  return { ctx, kayit, ilerle, zam, setGizli: (v) => { ctx.__gizli = v; }, setUgras: (v) => { ugr = v; } };
 }
 const yanit = (j) => ({ status: 200, data: { ok: true, job: j, events: [] } });
 
@@ -239,16 +274,91 @@ test("3e motor: tavan — ayrıntı başına ≤ 30 otomatik istek, 10 dk pencer
   u.kayit.yanit = yanit(p); u.ctx.tazeleKur(p, []);
   u.ilerle(29 * 60000 - 1); assert.equal(u.kayit.istek, 0, "saat uzak: 0 istek");
   u.ilerle(1); assert.equal(u.kayit.istek, 1, "saatin 1 dk öncesinde ilk okuma");
-  u.ilerle(60000); assert.equal(u.kayit.istek, 4);
-  // saat ilerleyince (Planlandı → Sırada) imza aynı ama görünen değişti: duyurusuz yerinde çizim
+  u.ilerle(60000 - 1); assert.equal(u.kayit.cizim, 0);
+  // saat gelince (Planlandı → Sırada) imza aynı ama görünen değişti: istek atmadan, duyurusuz yerinde çizim
+  u.ilerle(1);
+  assert.equal(u.kayit.istek, 3, "saat sınırı yerel zamanlayıcıyla, istek değil");
   assert.equal(u.kayit.cizim, 1, "Planlandı → Sırada yerinde çizildi");
-  assert.equal(u.kayit.duyuru.length, 0, "saat geçişi duyurulmaz");
+  assert.equal(u.kayit.duyuru.length, 0, "Planlandı → Sırada duyurulmaz");
   // sayfa değişince temizlenir
-  u.ctx.tazeleDur(); u.ilerle(10 * 60000); assert.equal(u.kayit.istek, 4);
+  u.ctx.tazeleDur(); u.ilerle(10 * 60000); assert.equal(u.kayit.istek, 3); assert.equal(u.zam.size, 0);
+});
+
+test("3f motor: pencere ve tavan dolduktan sonra da saati geçti uyarısı açık sayfada çıkar (istek yok, tek duyuru)", () => {
+  const m = motor();
+  const j = is({ id: 40, run_at: Z(dk(2)) });
+  m.kayit.yanit = yanit(j); m.ctx.tazeleKur(j, []);
+  m.ilerle(11 * 60000);
+  const istek = m.kayit.istek;
+  assert.ok(istek > 0 && istek <= 30);
+  assert.equal(m.kayit.duyuru.length, 0, "saat geldi (Planlandı → Sırada): duyuru yok");
+  const once = m.kayit.cizim;
+  m.ilerle(60000 + 1000); // run_at + 10 dk + 1 sn
+  assert.equal(m.kayit.istek, istek, "uyarı için istek atılmaz");
+  assert.equal(m.kayit.cizim, once + 1, "saati geçti: yerinde çizim");
+  assert.deepEqual(m.kayit.duyuru, ["Saati geçti ama henüz yayınlanmadı."], "tek duyuru");
+  assert.equal(m.ctx.durum().cizili, "sirada!");
+  m.ilerle(60 * 60000);
+  assert.equal(m.kayit.duyuru.length, 1, "ikinci kez duyurulmaz"); assert.equal(m.zam.size, 0, "sonra zamanlayıcı kalmaz");
+  // uğraşırken: çizim yok, [Göster] uyarısı saati geçti metniyle
+  const u = motor({ uğraş: true });
+  const p = is({ id: 41, run_at: Z(dk(-9)) });
+  u.kayit.yanit = yanit(p); u.ctx.tazeleKur(p, []);
+  u.ilerle(2 * 60000);
+  assert.equal(u.kayit.cizim, 0);
+  assert.deepEqual(u.kayit.uyari, ["Saati geçti ama henüz yayınlanmadı."]);
+  assert.deepEqual(u.kayit.duyuru, ["Saati geçti ama henüz yayınlanmadı."]);
+});
+
+test("3g motor: işleme döngüsünde yalnız updated_at değişince duyuru ve [Göster] yok; uğraşırken çizim de yok", () => {
+  const m = motor();
+  const j = is({ id: 50, last_error: "ig_in_progress", run_at: Z(dk(-3)) });
+  m.kayit.yanit = yanit(j); m.ctx.tazeleKur(j, []);
+  m.kayit.yanit = yanit({ ...j, state: "yayinlaniyor", last_error: null }); m.ilerle(20000);
+  m.kayit.yanit = yanit({ ...j, updated_at: Z(dk(1)) }); m.ilerle(20000);
+  assert.equal(m.kayit.duyuru.length, 0, "Yayınlanıyor → Yayınlanıyor duyurulmaz");
+  assert.equal(m.kayit.cizim, 2, "imza değişti: duyurusuz yerinde çizim (geçmiş güncel)");
+  m.setUgras(true);
+  m.kayit.yanit = yanit({ ...j, updated_at: Z(dk(2)), attempts: 0 }); m.ilerle(20000);
+  assert.equal(m.kayit.cizim, 2, "uğraşırken çizim yok");
+  assert.deepEqual(m.kayit.uyari, [], "uyarı yok");
+  assert.equal(m.kayit.duyuru.length, 0);
+});
+
+test("3h motor: uyarıdan sonra Yenile yerinde çizer ve doğru durumu duyurur", () => {
+  const m = motor({ uğraş: true });
+  const j = is({ id: 60, run_at: Z(dk(-3)) });
+  m.kayit.yanit = yanit(j); m.ctx.tazeleKur(j, []);
+  const y = { ...j, state: "yayinlandi", updated_at: Z(dk(0)), remote_id: "1" };
+  m.kayit.yanit = yanit(y); m.ilerle(20000);
+  assert.deepEqual(m.kayit.uyari, ["Durum değişti: Yayınlandı."]);
+  assert.equal(m.kayit.cizim, 0);
+  m.ctx.sessizTazele(true, null);
+  assert.equal(m.kayit.cizim, 1, "Yenile: bekleyen değişiklik çizilir");
+  assert.deepEqual(m.kayit.duyuru, ["Durum değişti: Yayınlandı.", "Durum değişti: Yayınlandı."], "duyuru ekranla aynı (Durum güncel değil)");
+  assert.equal(m.ctx.durum().bekleyen, false);
+});
+
+test("3i motor: uçuştaki otomatik okumaya bağlanan Yenile meşgul görünür, ikinci istek atmaz, sonucu duyurur", () => {
+  const m = motor();
+  const j = is({ id: 70, last_error: "ig_in_progress", run_at: Z(dk(-3)) });
+  m.kayit.yanit = yanit(j); m.ctx.tazeleKur(j, []);
+  m.kayit.ertele = true;
+  m.ilerle(20000);
+  assert.equal(m.kayit.istek, 1);
+  const b = { a: {}, setAttribute(k, v) { this.a[k] = v; }, removeAttribute(k) { delete this.a[k]; } };
+  m.ctx.sessizTazele(true, b);
+  assert.equal(m.kayit.istek, 1, "ikinci istek yok");
+  assert.equal(b.a["aria-busy"], "true", "düğme meşgul");
+  m.kayit.ertele = false; m.kayit.ertelenen();
+  assert.equal(b.a["aria-busy"], undefined);
+  assert.deepEqual(m.kayit.duyuru, ["Durum güncel: Yayınlanıyor."], "sonuç duyurulur");
+  assert.equal(m.ctx.durum().n, 1, "otomatik sayaç bir kez");
 });
 
 test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinler, CSS, ?v", () => {
-  assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 5, "tanım + liste, takvim, başlık, Bilgiler");
+  assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 3, "liste, takvim, başlık");
+  assert.equal((K.match(/durumRozet\(j, true\)/g) || []).length, 1, "Bilgiler: noktasız (nabız yalnız başlıkta)");
   assert.doesNotMatch(K, /\brozet\(j\.state\)|DURUM_ROZET/);
   assert.match(K, /document\.addEventListener\('visibilitychange', function \(\) \{ if \(gorunurMu\(\)\) tazeleDonus\(\); else tazeleUyut\(\); \}\);/);
   assert.match(K, /window\.addEventListener\('pageshow', function \(e\) \{ if \(e\.persisted\) tazeleDonus\(\); \}\);/);
@@ -265,7 +375,9 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   const gk = kes(K, "function gecisKutusu(");
   for (const s of ["Instagram medyayı işliyor; hazır olunca kendiliğinden yayınlanır.", "TikTok videoyu işliyor; hazır olunca kendiliğinden yayınlanır.",
     "Saati geldi; birkaç dakika içinde yayınlanır.", "Saati geçti ama henüz yayınlanmadı. Hesap bağlantını kontrol et: ", "Bir deneme olmadı: ", "'Sıradaki deneme ' + sa + saatEk(st.saat)",
-    "Its time has come; it will be published within a few minutes.", "The time has passed but it has not been published yet."]) assert.ok(gk.includes(s), s);
+    "It\\'s time to post; it will be published within a few minutes.", "The time has passed but it has not been published yet.",
+    "Sıradaki deneme gecikti. Hesap bağlantını kontrol et: ", "Sıradaki deneme birkaç dakika içinde.", "sonHata(j.last_error)"]) assert.ok(gk.includes(s), s);
+  assert.ok(kes(K, "function degisimDuyurusu(").includes("'The result is unclear; please check.'"));
   assert.match(gk, /bagLink\('Bağlı hesaplar', 'Connected accounts'\)/);
   assert.match(gk, /class: 'ck-durum__kod'/, "kod yalnız ayrı satırda");
   assert.doesNotMatch(gk, /MAX_ATTEMPTS|\b5\b deneme|\/ ?5/, "deneme tavanı yazılmaz");
@@ -274,10 +386,11 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.match(K, /isFinite\(ms2\) && ms2 <= simdi\(\) \+ PAY_MS/);
   // uğraşı tanımı ve [Göster]
   const ug = kes(K, "function ugrasiyor(");
-  for (const s of ['.kq-iptal [role="group"]:not([hidden])', "div.kq-tekrar:not([hidden])", ".kq-onay-kutu:checked", "closest('.kq-eylem')"]) assert.ok(ug.includes(s), s);
+  for (const s of ['.kq-iptal [role="group"]:not([hidden])', "div.kq-tekrar:not([hidden])", ".kq-onay-kutu:checked", "closest('.kq-eylem')",
+    "querySelectorAll('video, audio')", "!oy[i].paused && !oy[i].ended", "a.closest('video, audio')"]) assert.ok(ug.includes(s), s);
   assert.match(kes(K, "function degisimUyari("), /class: 'ck-uyari kq-degisti'[\s\S]*text: L\('Göster', 'Show'\)/);
   // satır içi stil ve HTML dizesi yok
-  for (const a of ["gecisKutusu", "degisimUyari", "yerindeCiz", "sessizTazele"]) assert.doesNotMatch(kes(K, "function " + a + "("), /innerHTML|\.style\.|insertAdjacentHTML/);
+  for (const a of ["gecisKutusu", "degisimUyari", "yerindeCiz", "sessizTazele", "degisimUygula"]) assert.doesNotMatch(kes(K, "function " + a + "("), /innerHTML|\.style\.|insertAdjacentHTML/);
   // CSS: yalnız .kq-kok kapsamında ton + nokta; azaltılmış harekette durur; fc'de görünür
   assert.match(KC, /\.kq-kok \.rozet\.kq-rozet-bilgi\{background:var\(--ck-info-soft\);color:var\(--ck-info-on-soft\)\}/);
   assert.match(KC, /\.kq-kok \.rozet\.kq-rozet-nokta::before\{[^}]*animation:kq-nabiz var\(--sure-1600\)/);
@@ -287,8 +400,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f27"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f24"').length - 1, 1, d);
-    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f26"|studyo-kuyruk\.css\?v=f23"/, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f28"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f25"').length - 1, 1, d);
+    assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[67]"|studyo-kuyruk\.css\?v=f2[34]"/, d);
   }
 });
