@@ -132,13 +132,22 @@
    dnt_madde_baslik, dnt_kanit, dnt_oyun). Sunucu konu'yu tanımıyorsa (eski worker) kart ve çip çıkmaz: liste sunucudan gelir.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, ORAN, oranOlcu, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
-   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS } (parite + paylaşım + denetim + biçim/süre + plan kartı + istem alanı testleri).
+   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz } (parite + paylaşım +
+   denetim + biçim/süre + plan kartı + istem alanı + kaynak/not testleri).
    vpux34 (?v=p59; YOL vpux34-3/6): kapatma uyarısı "bu tarayıcıda / 24 saat" demez (süren iş Projeler'de her cihazdan görünür): "…Viral Pro’yu
    açınca Projeler’den kaldığı yerden sürer." Projeler'den açılan süren iş (plan/sahne/kalite turları) devam akışıyla sürer (PJ devam kancası
    → devamEt(is_id)); hak metinleri değişmez.
    vpux35a inceleme 2 (?v=p60): plan kuyrukta yazılırken (surucu.durum().kuyruk, adım 'yonet') "İptal et" onayı işin durduğunu söylemez:
    "Beklemeyi bırakıyor musun?" — plan sunucuda sürer, bitince Projeler'de durur, o sürede yeni Pro video başlamaz (tek açık iş kilidi);
-   tehlike tonu yok, onaydan sonraki bilgi satırı da buna göre. Kuyruk dışında metinler ve ton aynen. */
+   tehlike tonu yok, onaydan sonraki bilgi satırı da buna göre. Kuyruk dışında metinler ve ton aynen.
+   vpux32d (?v=p61; YOL §6 D1, vpux32c PR "Sonraki iş"): (1) sonuç Ayrıntılar'ında "Kaynaklar" — proje.kaynaklar'ın adı + dış bağlantı (yeni
+   sekme, rel noopener noreferrer, yalnız https; URL metin olarak görünmez), altında olgu cümlesi; Metni düzelt ile rakamı silinen kaynak
+   süzülür (kaynaklar()). (2) önizlemenin altında, sesin altında kit ck-onay "Videoya “Yapay zekâ verisidir” notu ekle" (varsayılan kapalı;
+   seçim iş başına bu tarayıcıda, smc-vp-yz; revize/tekrar kaynağın seçimini alır): açıkken not kapanış sahnesinde küçük hap olarak
+   çizilir (kareCiz → notCiz; önizleme, kareler, İndir, Paylaş, Editör/Kütüphane, kenarlıklı aynı yol), değişince hazır video bırakılır.
+   Sunucu alanı yok: not tarayıcıda çizilir. (3) denetim taslağında uydurma_oran / uydurma_rakam insan diliyle (ikisi birlikteyse tek
+   cümle); yalnız bunlarsa başlık "kaynaksız bir rakam", öneri "Ücretsiz yeniden dene" + ne olacağı, ikinci yol "Forma dön" (Biçimi
+   değiştir değil; istemde rakam ipucu). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -232,6 +241,17 @@
       dnt_konu_secenek: 'Konu odaklı videoda seçenek olmaz ama plan seçenek ekledi.', dnt_madde_sayisi: 'Konu odaklı videoda 3 ile 6 arası madde olur; plan bu sayıyı tutturamadı.',
       dnt_madde_baslik: 'Bazı maddelerin ekranda başlığı yoktu.', dnt_kanit: 'Planda birden fazla sayı sahnesi vardı; bu biçimde en çok bir tane olur.',
       dnt_oyun: 'Videonun açılışı bir seçim oyunu gibi yazılmıştı; konu odaklı videoda konu doğrudan anlatılır.',
+      dnt_uydurma_oran: 'Planda kaynağını gösteremediğimiz bir oran vardı; kaynaksız oranı videoya koymuyoruz.',
+      dnt_uydurma_rakam: 'Planda kaynağını gösteremediğimiz bir rakam vardı; kaynaksız rakamı videoya koymuyoruz.',
+      dnt_uydurma_ikisi: 'Planda kaynağını gösteremediğimiz oran ve rakamlar vardı; kaynaksız rakamı videoya koymuyoruz.',
+      dntBaslikRakam: 'Video planında kaynaksız bir rakam vardı',
+      dntRakamEk: 'Ücretsiz yeniden denemede rakamlar yalnız kaynağı varsa yazılır; yoksa “çoğu ekip” gibi bir ifade kullanılır.',
+      dntFormRakam: 'İstemini düzenleyip yeniden başlatabilirsin', dntFormRakamMetin: 'Videoda geçmesini istediğin bir rakam varsa istemine kendin yaz; istemdeki rakamlar kullanılabilir.',
+      aKaynak: 'Kaynaklar', kaynakYeni: ' (yeni sekmede açılır)', kaynakAd: 'Kaynak {n}',
+      yzEtiket: 'Videoya “Yapay zekâ verisidir” notu ekle', yzYardim: 'Not, kapanış sahnesinde küçük yazıyla görünür.', yzNot: 'Yapay zekâ verisidir',
+      yzAcildi: 'Not eklendi; önizleme kapanış sahnesini gösteriyor.', yzKapandi: 'Not kaldırıldı.', yzDegisti: 'Not değişti; video yeniden hazırlanacak.',
+      yzDegistiKart: 'Not değişti; video yeniden hazırlanacak. Paylaşım kartı kapandı: “Paylaş veya planla” ile yeniden aç, yazdığın açıklama yerinde.',
+      yzPaylasimSurer: 'Paylaşım gönderiliyor; bitince notu değiştirebilirsin.',
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
       aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metne ait', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
@@ -360,6 +380,17 @@
       dnt_konu_secenek: 'Topic-led videos have no choices, but the plan added some.', dnt_madde_sayisi: 'Topic-led videos have 3 to 6 points; the plan didn’t hit that number.',
       dnt_madde_baslik: 'Some points had no on-screen heading.', dnt_kanit: 'The plan had more than one number scene; this format allows one.',
       dnt_oyun: 'The opening read like a pick-one game; topic-led videos get straight to the topic.',
+      dnt_uydurma_oran: 'The plan had a percentage we couldn’t back with a source; we don’t put unsourced figures in a video.',
+      dnt_uydurma_rakam: 'The plan had a number we couldn’t back with a source; we don’t put unsourced figures in a video.',
+      dnt_uydurma_ikisi: 'The plan had percentages and numbers we couldn’t back with a source; we don’t put unsourced figures in a video.',
+      dntBaslikRakam: 'The video plan had an unsourced figure',
+      dntRakamEk: 'On the free retry, figures are only written when they have a source; otherwise it uses wording like “most teams”.',
+      dntFormRakam: 'Edit your prompt and start again', dntFormRakamMetin: 'If you want a figure in the video, write it in your prompt yourself; figures in your prompt can be used.',
+      aKaynak: 'Sources', kaynakYeni: ' (opens in a new tab)', kaynakAd: 'Source {n}',
+      yzEtiket: 'Add an “AI-generated data” note to the video', yzYardim: 'The note appears in small type on the closing scene.', yzNot: 'AI-generated data',
+      yzAcildi: 'Note added; the preview shows the closing scene.', yzKapandi: 'Note removed.', yzDegisti: 'The note changed; the video will be prepared again.',
+      yzDegistiKart: 'The note changed; the video will be prepared again. The share card closed: open it again with “Share or schedule”, your caption is kept.',
+      yzPaylasimSurer: 'Your post is being sent; you can change the note once it’s done.',
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', duzenlendi: 'Edited',
       aMetin: 'Text', aMetinDuzen: 'Edited by hand; the quality score is for the original text', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
@@ -432,17 +463,144 @@
     secilen_degil: 'dnt_secilen', sahne_sayisi: 'dnt_sahne', toplam: 'dnt_sure', bicim_izinsiz: 'dnt_bicim_izinsiz',
     karakter_eksik: 'dnt_karakter_eksik', karakter_sahne_sayisi: 'dnt_karakter_sahne',   // vpux211 (B2.4b): burç ızgarası kuralları
     yasak_kelime: 'dnt_yasak',   // vpux219: marka sesinin yasak kelimesi
-    konu_secenek: 'dnt_konu_secenek', madde_sayisi: 'dnt_madde_sayisi', madde_baslik: 'dnt_madde_baslik', kanit_cok: 'dnt_kanit', oyun_kalibi: 'dnt_oyun' };   // vpux31a: konu biçimi
+    konu_secenek: 'dnt_konu_secenek', madde_sayisi: 'dnt_madde_sayisi', madde_baslik: 'dnt_madde_baslik', kanit_cok: 'dnt_kanit', oyun_kalibi: 'dnt_oyun',   // vpux31a: konu biçimi
+    uydurma_oran: 'dnt_uydurma_oran', uydurma_rakam: 'dnt_uydurma_rakam' };   // vpux32c/32d: kaynaksız oran / rakam (D1)
   const DENETIM_GOSTER = 2;
+  /* vpux32d: iki rakam kodu birlikteyse birbirine çok benzeyen iki cümle yerine tek birleşik cümle (ilkinin yerinde) */
+  const RAKAM_KOD = ['uydurma_oran', 'uydurma_rakam'];
   function denetimMetinleri(kodlar, M) {
+    const L = Array.isArray(kodlar) ? kodlar : [];
+    const ikisi = RAKAM_KOD.every(k => L.indexOf(k) >= 0);
     const o = [];
-    (Array.isArray(kodlar) ? kodlar : []).forEach(k => {
-      const x = typeof k === 'string' && Object.prototype.hasOwnProperty.call(DENETIM_KOD, k) ? M[DENETIM_KOD[k]] : '';
+    L.forEach(k => {
+      let x = typeof k === 'string' && Object.prototype.hasOwnProperty.call(DENETIM_KOD, k) ? M[DENETIM_KOD[k]] : '';
+      if (x && ikisi && RAKAM_KOD.indexOf(k) >= 0) x = M.dnt_uydurma_ikisi;
       if (x && o.indexOf(x) < 0 && o.length < DENETIM_GOSTER) o.push(x);
     });
     return o.length ? o : [M.dntGenel];
   }
+  /* vpux32d: plan yalnız kaynaksız rakama takıldıysa sorun biçimde değil: başlık rakamı söyler, öneri "Ücretsiz yeniden dene" (yeni denemede
+     rakam kuralı yine çalışır), ikinci yol "Forma dön" ("Biçimi değiştir" değil) */
+  const yalnizRakamMi = kodlar => Array.isArray(kodlar) && kodlar.length > 0 && kodlar.every(k => RAKAM_KOD.indexOf(k) >= 0);
   const denetimMi = r => !!r && r.durum === 'taslak' && r.taslak_neden === 'denetim';
+  /* vpux32d (YOL §6 D1): sonuç Ayrıntılar'ındaki "Kaynaklar". proje.kaynaklar [{ metin, sayi, kaynak_url, kaynak_ad }] sunucunun alanı
+     (aivideo-pro-olgu.js kaynakKur). Gösterilen: yalnız https bağlantısı (kimlik bilgisiz, ≤ 2048), ad kaynak_ad (boşsa "Kaynak n"); URL
+     metin olarak hiç görünmez. Metni Düzelt (/pro/metin) ile rakamı videodan silinen kaynak süzülür: olgunun sayısı (ve metnindeki 10'dan
+     büyük, yıl olmayan sayılar; sunucu olguSayilari) görünür metinde (başlık, sahne metinleri, seçenek etiketleri, kapanış) geçmeli; sıra
+     bağlamındaki 1…madde sayısı sayılmaz (sunucu kaynakKur ile aynı kural; seslendirme videoda duyulmadığı için sayılmaz). En çok 8. */
+  const KAYNAK_MAX = 8, KAYNAK_URL_MAX = 2048;
+  function httpsAdres(u) {
+    if (typeof u !== 'string' || !u || u.length > KAYNAK_URL_MAX || typeof URL !== 'function') return '';
+    let x = null;
+    try { x = new URL(u); } catch (e) { return ''; }
+    return x.protocol === 'https:' && x.hostname && !x.username && !x.password ? x.href : '';
+  }
+  const SAAT_RE = /(?<![\p{L}\d])\d{1,2}:\d{2}(?!\d)/gu;
+  const SABIT_RE = /(?<![\p{L}\d])(?:7\/24|24\/7|1:1|80\/20|1[- ]on[- ]1)(?![\d\p{L}])/giu;
+  const SAYI_RE = /(?<![\p{L}\d.,])\d+(?:[.,]\d+)*/gu;
+  const SIRA_ON_RE = /(?:#|\b(?:ad[ıi]m|madde|step|tip|no\.?))\s*$/iu;
+  const SIRA_ARD_RE = /^(?:[.)](?!\d)|\/\d|['’]?(?:inci|[ıi]nc[ıi]|uncu|üncü|nc[ıiuü]|st|nd|rd|th)(?!\p{L}))/iu;
+  const sayiAnahtar = n => String(Math.round(n * 1e6) / 1e6);
+  function sayiYorum(t) {   // "10.000" → [10000, 10]; "4,5" → [4.5]; "12" → [12]
+    const ay = t.match(/[.,]/g);
+    if (!ay) return [Number(t)];
+    const d = [], g = t.split(/[.,]/);
+    if (g[0].length <= 3 && g.slice(1).every(x => x.length === 3)) d.push(Number(g.join('')));
+    if (ay.length === 1) d.push(Number(t.replace(',', '.')));
+    return d.filter(Number.isFinite);
+  }
+  function metinSayilari(s) {
+    if (typeof s !== 'string' || !/\d/.test(s)) return [];
+    const t = s.replace(SAAT_RE, ' ').replace(SABIT_RE, ' '), l = [];
+    for (const m of t.matchAll(SAYI_RE)) {
+      const d = sayiYorum(m[0]);
+      if (!d.length) continue;
+      const on = t.slice(Math.max(0, m.index - 8), m.index), ard = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      l.push({ d, sira: SIRA_ON_RE.test(on) || SIRA_ARD_RE.test(ard) || t.trim() === m[0], yil: d.length === 1 && /^(?:19|20)\d\d$/.test(m[0]) });
+      if (l.length >= 64) break;
+    }
+    return l;
+  }
+  function kaynaklar(proje) {
+    const p = proje && typeof proje === 'object' ? proje : null;
+    const K = p && Array.isArray(p.kaynaklar) ? p.kaynaklar.filter(x => x && typeof x === 'object').slice(0, KAYNAK_MAX) : [];
+    if (!K.length) return [];
+    const S = Array.isArray(p.sahneler) ? p.sahneler.filter(x => x && typeof x === 'object').slice(0, 24) : [];
+    const ust = Math.max(1, S.filter((x, i) => x.duzen === 'madde' && i > 0 && i < S.length - 1).length);
+    const metin = [p.baslik, p.kapanis];
+    (Array.isArray(p.secenekler) ? p.secenekler : []).forEach(x => { if (x && typeof x === 'object') metin.push(x.etiket); });
+    S.forEach(x => (Array.isArray(x.metinler) ? x.metinler.slice(0, 16) : []).forEach(m => { if (m && typeof m === 'object') metin.push(m.metin); }));
+    const gecen = new Set();
+    metin.forEach(x => metinSayilari(x).forEach(n => {
+      if (n.sira && n.d.length === 1 && Number.isInteger(n.d[0]) && n.d[0] >= 1 && n.d[0] <= ust) return;
+      n.d.forEach(v => gecen.add(sayiAnahtar(v)));
+    }));
+    const olguSayi = o => [sayiAnahtar(o.sayi)].concat(...metinSayilari(typeof o.metin === 'string' ? o.metin : '')
+      .filter(n => !n.yil && n.d[0] > 10).map(n => n.d.map(sayiAnahtar)));
+    const o = [];
+    K.forEach(x => {
+      if (!(typeof x.sayi === 'number' && Number.isFinite(x.sayi)) || !olguSayi(x).some(k => gecen.has(k))) return;
+      const url = httpsAdres(x.kaynak_url);
+      if (!url) return;
+      o.push({ ad: typeof x.kaynak_ad === 'string' ? x.kaynak_ad.replace(/\s+/g, ' ').trim().slice(0, 120) : '', url,
+        metin: typeof x.metin === 'string' ? x.metin.replace(/\s+/g, ' ').trim().slice(0, 300) : '' });
+    });
+    return o;
+  }
+  /* vpux32d (YOL §6 D1): "Yapay zekâ verisidir" notu. Varsayılan kapalı; seçim iş başına bu tarayıcıda (localStorage smc-vp-yz: [[is_id, 0|1]],
+     en yenisi sonda, en çok YZ_MAX iş). Not tarayıcıda çizilir (önizleme, sahne kareleri, İndir, Paylaş, Editör/Kütüphane'ye giden video,
+     kenarlıklı oranlar): sunucu alanı gerekmez. Revize / ücretsiz tekrar sonucunda kayıt yoksa kaynağın seçimi geçer. */
+  const YZ_DEPO = 'smc-vp-yz', YZ_MAX = 60, YZ_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  function yzListe(depo) {
+    let l = null;
+    try { l = depo ? JSON.parse(depo.getItem(YZ_DEPO) || '[]') : []; } catch (e) { l = []; }
+    return (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && typeof x[0] === 'string' && YZ_ID_RE.test(x[0]) && (x[1] === 0 || x[1] === 1)).slice(-YZ_MAX);
+  }
+  /* → true | false | null (kayıt yok) */
+  function yzOku(depo, id) {
+    if (typeof id !== 'string' || !YZ_ID_RE.test(id)) return null;
+    const x = yzListe(depo).filter(y => y[0] === id).pop();
+    return x ? x[1] === 1 : null;
+  }
+  function yzYaz(depo, id, acik) {
+    if (!depo || typeof id !== 'string' || !YZ_ID_RE.test(id)) return;
+    const l = yzListe(depo).filter(y => y[0] !== id);
+    l.push([id, acik ? 1 : 0]);
+    try { depo.setItem(YZ_DEPO, JSON.stringify(l.slice(-YZ_MAX))); } catch (e) { /* dolu ya da kapalı */ }
+  }
+  /* notCiz(ctx, k, metin, zemin): kapanış sahnesinin üstüne küçük not. k = 9:16 karenin dikdörtgeni (kenarlıklıda iç kare). Güvenli alanın
+     alt kenarına (1670/1920) oturan hap: zemin rengi %85, ince çerçeve, yazı zeminle kontrastlı (göreli parlaklık < 0,19 ise beyaz, değilse
+     #111; ikisinin kontrastı bu noktada eşit); boy kısa
+     kenarın %2,8'i (1080'de 30 px), en geniş güvenli alan (yanlarda 72/1080). AI Video'nun "Temsili veri" rozetiyle aynı dil. */
+  const NOT_ALT = 1670 / 1920, NOT_YAN = 72 / 1080, NOT_PX = 0.028;
+  function renkRgb(c) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '').trim());
+    if (!m) return [22, 24, 29];
+    const h = m[1].length === 3 ? m[1].split('').map(x => x + x).join('') : m[1];
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  }
+  const parlak = c => { const v = renkRgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  function notCiz(ctx, k, metin, zemin) {
+    if (!ctx || !k || !(k.w > 0) || !(k.h > 0) || typeof metin !== 'string' || !metin) return false;
+    const z = renkRgb(zemin), koyu = parlak(zemin) < 0.19, yazi = koyu ? '#ffffff' : '#111111';
+    const px = Math.max(4, Math.round(Math.min(k.w, k.h * 9 / 16) * NOT_PX)), ic = px * 0.6, yh = Math.round(px * 1.9);
+    ctx.save();
+    ctx.font = '600 ' + px + 'px "Manrope", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const enG = k.w * (1 - 2 * NOT_YAN), gw = Math.min(enG, ctx.measureText(metin).width + ic * 2);
+    const x = k.x + (k.w - gw) / 2, y = k.y + k.h * NOT_ALT - yh;
+    ctx.fillStyle = 'rgba(' + z.join(',') + ',0.85)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, gw, yh, yh / 2); else ctx.rect(x, y, gw, yh);
+    ctx.fill();
+    ctx.strokeStyle = koyu ? 'rgba(255,255,255,0.35)' : 'rgba(17,17,17,0.35)';
+    ctx.lineWidth = Math.max(1, px * 0.06);
+    ctx.stroke();
+    ctx.fillStyle = yazi;
+    ctx.fillText(metin, x + gw / 2, y + yh / 2, gw - ic * 2);
+    ctx.restore();
+    return true;
+  }
   /* vpux26: biçim "Otomatik" = sunucuya bicim 'oto' (model izinli listeden seçer, vpux25). Açılış seçimi: istenen (dönüş ya da son biçim)
      listedeyse o, değilse Otomatik (B1.7: listede yoksa varsayılana düşer). */
   const OTO = 'oto';
@@ -1670,11 +1828,19 @@
         surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
         form({ tur: 'bilgi', baslik: M.dntFormMarka, metin: sonIstem ? M.dntFormIstem : '' }, { odakMarka: true }); odakla();
       };
+      /* vpux32d: plan yalnız kaynaksız oran/rakama takıldıysa (uydurma_oran / uydurma_rakam) başlık rakamı söyler, hak varken ek satır ücretsiz
+         denemenin ne yapacağını söyler (öneri o), ikinci düğme "Forma dön": istem yerinde, odak istemde, rakamı isteme kendin yazma ipucu */
+      const yalnizRakam = yalnizRakamMi(kodlar);
+      const rakamaDon = () => {
+        surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
+        form({ tur: 'bilgi', baslik: M.dntFormRakam, metin: M.dntFormRakamMetin }, { odakIstem: true }); odakla();
+      };
       const ey = [];
       if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(kaynakli(() => surucu.tekrar(r.is_id), r)), birincil: true });
-      ey.push({ x: yalnizMarka ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana', fn: yalnizMarka ? markayaDon : degistir, birincil: !hak });
-      const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? '' : M.hakYok;
-      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
+      ey.push({ x: yalnizMarka || yalnizRakam ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana',
+        fn: yalnizMarka ? markayaDon : yalnizRakam ? rakamaDon : degistir, birincil: !hak });
+      const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? (yalnizRakam ? M.dntRakamEk : '') : M.hakYok;
+      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : yalnizRakam ? M.dntBaslikRakam : M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
       k.className += ' avp-dnt';
       if (PJ && projeIs.has(r)) govde.appendChild(dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster()));   // vpux214: Projeler'den açıldı
       govde.appendChild(k);
@@ -1782,6 +1948,8 @@
       const dis = { sonuc: null, ip: null, kart: null, ek: {}, ilr, sur, yz, bm, durumP, yayin };
       const sesS = PS ? PS.segment({ el, kimlik, en: EN, depo: depoY, degisti: v => sesDegisti(r, dis, v) }) : null;
       if (sesS) { sol.appendChild(sesS.kok); G.ses = sesS; aacOgren(); }
+      const yzS = yzKur(r, dis);   // vpux32d (D1): "Yapay zekâ verisidir" notu (varsayılan kapalı), sesin altında
+      if (yzS) { sol.appendChild(yzS.kok); G.yz = yzS; }
       const ind = dugme(M.indir, 'btn-ana avp-indir', () => disaAktar(r, ind, dis, false));
       ind.setAttribute('data-birincil', '');
       const pay = dugme(M.paylas, 'btn-cizgi avp-paylas', () => disaAktar(r, pay, dis, true));
@@ -1798,7 +1966,7 @@
       const dl_ = [{ x: M.yeni, sinif: 'avp-diger-yeni-oge', li: 'avp-diger-yeni', fn: () => yeniVideo(r) }];
       /* vpux215 (GX5.3): Kütüphane'ye kaydet seyrek eylemlerin başında (yalnız Kütüphane bu hesapta açıkken görünür); video İndir'le aynı hazırlık */
       const kutK = el('div', 'avp-kut-uyari'), hazirla = () => disaAktar(r, ind, dis, 'hazirla');
-      const ks = DV ? DV.kutuphane(r, { hazirla, hazir: () => !!(dis.sonuc && indirUrl && dis.sonuc.ses === sesNe()), neden: () => dis.neden || '', ad, yer: kutK, durumYaz: x => durumYaz(durumP, x) }) : null;
+      const ks = DV ? DV.kutuphane(r, { hazirla, hazir: () => !!(dis.sonuc && indirUrl && dis.sonuc.ses === sesNe() && !!dis.sonuc.yz === yzSu()), neden: () => dis.neden || '', ad, yer: kutK, durumYaz: x => durumYaz(durumP, x) }) : null;
       if (ks) { dl_.push(ks); G.kut = ks; }
       if (w.SmcAvSahne && typeof w.SmcAvSahne.olustur === 'function') {
         dl_.push({ x: M.kapakIndir, sinif: 'avp-diger-kapak', fn: b => kapakIndir(r, dis, b), not: M.kapakOnizYok });
@@ -1873,6 +2041,22 @@
         idd.appendChild(el('span', 'avp-is-kisa', kisaIs(r.is_id))); idd.appendChild(kp);
         dl.appendChild(el('dt', null, M.aIs)); dl.appendChild(idd);
       }
+      /* vpux32d (D1): "Kaynaklar" — videodaki rakamların kaynakları; ad + dış bağlantı (yeni sekme, noopener noreferrer, yalnız https). URL
+         metin olarak görünmez; rakamı Metni düzelt ile silinen kaynak süzülür (kaynaklar()). Tam genişlikte, İstem'den önce */
+      const KL = kaynaklar(r.proje);
+      if (KL.length) {
+        const kd = el('dd', 'avp-ayrinti-kaynak'), ul = el('ul', 'avp-kaynak-liste');
+        KL.forEach((x, i) => {
+          const li = el('li', 'avp-kaynak'), a = el('a', 'avp-kaynak-bag', x.ad || f(M.kaynakAd, { n: i + 1 })), ok = el('span', 'avp-kaynak-ok', '↗');
+          a.setAttribute('href', x.url); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
+          ok.setAttribute('aria-hidden', 'true'); a.appendChild(ok); a.appendChild(el('span', 'sr', M.kaynakYeni));
+          li.appendChild(a);
+          if (x.metin) li.appendChild(el('span', 'avp-kaynak-metin', x.metin));
+          ul.appendChild(li);
+        });
+        kd.appendChild(ul);
+        dl.appendChild(el('dt', 'avp-ayrinti-kaynak-ad', M.aKaynak)); dl.appendChild(kd);
+      }
       /* inceleme 3: İstem listenin sonunda, tam genişlikte, en çok 3 satır (2000 karakterlik istem sağ sütunu önizlemenin iki katına
          uzatıyordu). Metin kesiliyorsa btn-metin "Tamamını göster" ↔ "Daha az göster" (aria-expanded); ölçüm açılınca ve boyut değişince */
       let istemOlc = () => {};
@@ -1899,7 +2083,7 @@
       kb.appendChild(kbb); kb.appendChild(kol);
       if (L.length) aic.appendChild(kb);
       ay.appendChild(aic);
-      let kareKur = false;
+      let kareKur = false, kareTv = null;
       const kareler = async () => {
         if (kareKur || !L.length) return;
         kareKur = true;
@@ -1908,6 +2092,7 @@
           c.width = KARE.w; c.height = KARE.h; c.setAttribute('role', 'img'); c.setAttribute('aria-label', f(M.kareAd, { i: i + 1 }));
           li.appendChild(c); kol.appendChild(li); return c;
         });
+        kareTv = tv;
         const hz = O && O.H ? await O.hazir : false;
         if (oniz !== O) return;   // sonuçtan çıkıldı
         if (!hz) { kol.textContent = ''; kb.appendChild(el('p', 'ck-yardim avp-kare-yok', M.kareYok)); return; }
@@ -1917,6 +2102,13 @@
           const z = O.Z.z[i], ctx = tv[i].getContext('2d');
           if (ctx) await kareCiz(O.H, O.Z, ctx, KARE.w, KARE.h, z.bas + Math.max(0.1, Number(z.s.sure) || 3) / 2, zemin);   // sahnenin ortası
         }
+      };
+      /* vpux32d: not açılıp kapanınca son sahnenin karesi yeniden çizilir (kareler kurulmadıysa açılınca zaten güncel çizilir) */
+      G.kareSon = async () => {
+        const O = oniz;
+        if (!kareTv || !O || !O.H || !(await O.hazir) || oniz !== O) return;
+        const i = Math.min(kareTv.length, O.Z.z.length) - 1, z = i >= 0 ? O.Z.z[i] : null, ctx = z ? kareTv[i].getContext('2d') : null;
+        if (ctx) await kareCiz(O.H, O.Z, ctx, KARE.w, KARE.h, z.bas + Math.max(0.1, Number(z.s.sure) || 3) / 2, (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d');
       };
       ay.addEventListener('toggle', () => { if (ay.open) { kareler(); istemOlc(); } });
       ay.open = !!(w.matchMedia && w.matchMedia('(min-width: 861px)').matches);
@@ -1939,6 +2131,7 @@
         if (h || oniz !== O_) return;
         oyU.hidden = true;
         if (sesS) sesS.kok.hidden = true;   // inceleme 5: önizleme yoksa ses seçimi de yok (seçilebilir görünüp işe yaramazdı)
+        if (yzS) yzS.kok.hidden = true;   // vpux32d: not da önizleme hostundan çizilir
         /* vpux217: kenarlıklı oranlar da önizleme hostundan çizilir: kapakla aynı pasif + gerekçe */
         dl_.filter(a => /\bavp-diger-(kapak|oran)\b/.test(a.sinif)).forEach(ka => { if (ka.oge) { ka.oge.setAttribute('aria-disabled', 'true'); if (ka.notEl) ka.notEl.hidden = false; } });
       });
@@ -2035,12 +2228,65 @@
       if (oniz && typeof oniz.caliyor === 'function' && oniz.caliyor()) oniz.ses(v === 'muzik' ? sesJest(r) : null);
       else if (v === 'muzik' && PS) PS.hazirla(r, { S: w.SmcAvSes });
       if (v === 'muzik') aacOgren();
+      const b = hazirBirak(dis, yk);
+      if (b.vardi) durumYaz(dis.durumP, b.kartVardi ? M.sesDegistiKart : M.sesDegisti);
+    }
+    /* ses ya da not değişince hazır videolar (9:16, kenarlıklı) ve paylaşım kartı bırakılır; karta yazılan açıklama saklanır */
+    function hazirBirak(dis, yk) {
       const ta = yk ? yk.querySelector('textarea') : null;
       if (ta && typeof ta.value === 'string' && ta.value !== dis.kartAciklama) dis.aciklama = ta.value;
       const vardi = !!(dis.sonuc || dis.kart || Object.keys(dis.ek).length), kartVardi = !!dis.kart;
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }
       ekBirak(); dis.ek = {}; dis.sonuc = null; dis.kart = null; dis.yayin.textContent = '';
-      if (vardi) durumYaz(dis.durumP, kartVardi ? M.sesDegistiKart : M.sesDegisti);
+      return { vardi, kartVardi };
+    }
+    /* vpux32d (YOL §6 D1): "Yapay zekâ verisidir" notu. yzAcik(r): bu işin kaydı; yoksa sürüm zincirindeki kaynağın seçimi (revize / ücretsiz
+       tekrar; açıksa yeni işe yazılır), o da yoksa kapalı. Not videonun dilinde (kabuk.dil), arayüzün değil. yzSu(): önizlemenin şu an çizdiği
+       not (İndir/Paylaş/Kütüphane'nin hazır video eşleşmesi; hazırlık sürerken onay kutusu kilitli olduğu için değişmez) */
+    function yzAcik(r) {
+      const id = r && r.is_id;
+      if (typeof id !== 'string' || !id) return false;
+      const v = yzOku(depoY, id);
+      if (v !== null) return v;
+      for (let a = oncul.get(r), i = 0; a && i < 99; a = oncul.get(a), i++) {
+        const x = yzOku(depoY, a.is_id);
+        if (x !== null) { if (x) yzYaz(depoY, id, true); return x; }
+      }
+      return false;
+    }
+    const yzMetin = r => (yzAcik(r) ? METIN[r && r.kabuk && r.kabuk.dil === 'en' ? 'en' : 'tr'].yzNot : '');
+    const yzSu = () => !!(oniz && oniz.Z && oniz.Z.not);
+    /* kit ck-onay + altında tek satır yardım (aria-describedby). Video hazırlanırken kilitli (ses seçimi gibi) */
+    function yzKur(r, dis) {
+      if (typeof r.is_id !== 'string' || !r.is_id) return null;
+      const k = el('div', 'avp-yz'), lb = el('label', 'ck-onay avp-yz-onay'), cb = el('input'), y = el('p', 'ck-yardim avp-yz-not', M.yzYardim);
+      cb.type = 'checkbox'; cb.checked = yzAcik(r); y.id = kimlik('yz'); cb.setAttribute('aria-describedby', y.id);
+      lb.appendChild(cb); lb.appendChild(el('span', null, M.yzEtiket));
+      k.appendChild(lb); k.appendChild(y);
+      cb.addEventListener('change', () => yzDegisti(r, dis, cb));
+      return { kok: k, cb, kilit: x => { cb.disabled = !!x; } };
+    }
+    /* değişince: seçim kaydedilir, önizleme notla/notsuz yeniden çizilir (açılınca notun göründüğü kapanış sahnesine gider; çalıyorsa sonraki
+       kare zaten yeni hâliyle), açıksa sahne karelerinin sonuncusu da; hazır video ve paylaşım kartı bırakılır (ses değişimiyle aynı kural).
+       Paylaşım gönderilirken değişmez: seçim geri alınır, toast söyler */
+    function yzDegisti(r, dis, cb) {
+      const acik = !!cb.checked, yk = dis.kart && typeof dis.yayin.querySelector === 'function' ? dis.yayin : null;
+      if ((yk && yk.querySelector('[aria-busy="true"]')) || dis.surer || dis.surerEk) {
+        cb.checked = !acik; bildir(dis.surer || dis.surerEk ? M.disaSurer : M.yzPaylasimSurer, 'bilgi');
+        return;
+      }
+      yzYaz(depoY, r.is_id, acik);
+      const O = oniz;
+      if (O && O.Z) {
+        O.Z.not = acik ? yzMetin(r) : '';
+        if (typeof O.ciz === 'function') {
+          const zs = O.Z.z[O.Z.z.length - 1];
+          O.ciz(acik && zs ? Math.min(O.Z.toplam - 0.05, zs.bas + Math.max(0.1, Number(zs.s.sure) || 3) * 0.7) : null);
+        }
+      }
+      if (G && typeof G.kareSon === 'function') G.kareSon();
+      const b = hazirBirak(dis, yk);
+      durumYaz(dis.durumP, b.vardi ? (b.kartVardi ? M.yzDegistiKart : M.yzDegisti) : acik ? M.yzAcildi : M.yzKapandi);
     }
     /* Müzik istendi ama videoda ses izi yok: tek cümle, indirme cümlesinden ÖNCE (inceleme 8: önemli bilgi başta okunur) */
     const sesNotu = s => (s && s.ses === 'muzik' && !s.sesVar ? M.sesEklenemedi : '');
@@ -2409,11 +2655,13 @@
       try { bmp = await H.kare(s.id, Math.max(0, t - Z.z[i].bas), k.w, k.h); } catch (e) { bmp = null; }
       if (bmp) ctx.drawImage(bmp, k.x, k.y, k.w, k.h);
       else { ctx.fillStyle = zemin; ctx.fillRect(k.x, k.y, k.w, k.h); }
+      if (Z.not && i === Z.z.length - 1) notCiz(ctx, k, Z.not, zemin);   // vpux32d (D1): "Yapay zekâ verisidir" yalnız kapanış (son) sahnesinde
     }
     function onizleme(r, cv, durumP, t0) {
       const H = hostAc(), ctx = cv.getContext('2d'), Z = zamanla(r.sahneler || []);
       const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
-      let hazir = null, kapali = false, oynuyor = false, calan = null, sesNo = 0, basT = 0;
+      Z.not = yzMetin(r);   // vpux32d: kareCiz son sahneye çizer (önizleme, kareler, kapak, dışa aktarım aynı Z)
+      let hazir = null, kapali = false, oynuyor = false, calan = null, sesNo = 0, basT = 0, anT = 0;
       ctx.fillStyle = zemin; ctx.fillRect(0, 0, cv.width, cv.height);
       if (!H || !Z.z.length) { durumP.textContent = M.onizlemeHata; return { kapat() {}, oynat() {}, ses() {}, caliyor: () => false, H: null, Z, hazir: Promise.resolve(false) }; }
       /* vpux217: önizleme müziği. sx = { baglam, soz } jestte kuruldu (sesJest); müzik oynatmanın o anından başlar (bas = geçen süre),
@@ -2433,6 +2681,7 @@
         await H.ac({ proje: r.kabuk });
         await H.yukle(Z.z.map(x => ({ id: x.s.id, sure: x.s.sure, veri: x.s.veri, kod: x.s.kod })));
         const t = typeof t0 === 'number' && t0 > 0 ? Math.min(t0, Math.max(0, Z.toplam - 0.05)) : Math.min(1, Z.toplam / 2);   // vpux216: düzeltilen sahnenin anı
+        anT = t;
         if (!kapali) await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
         return true;
       })().catch(() => { if (!kapali) durumP.textContent = M.onizlemeHata; return false; });
@@ -2448,6 +2697,7 @@
           while (oynuyor && !kapali) {
             const t = ((w.performance || Date).now() - t0) / 1000;
             if (t >= Z.toplam) break;
+            anT = t;
             await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
             await new Promise(res => (w.requestAnimationFrame || setTimeout)(res));
           }
@@ -2455,6 +2705,13 @@
           if (!kapali) yaz(false);
         },
         ses(sx) { if (oynuyor) sesBas(sx); },
+        /* vpux32d: durağan önizlemede t anını (null: o anki kareyi) yeniden çizer; çalarken bir şey yapmaz (sonraki kare zaten güncel) */
+        async ciz(t) {
+          if (oynuyor || kapali || !(await hazir) || oynuyor || kapali) return false;
+          if (typeof t === 'number' && t >= 0) anT = Math.min(t, Math.max(0, Z.toplam - 0.05));
+          await kareCiz(H, Z, ctx, cv.width, cv.height, anT, zemin);
+          return true;
+        },
         caliyor: () => oynuyor,
         kapat() { kapali = true; oynuyor = false; sesDur(); try { H.kapat(); } catch (e) { /* yok */ } },
       };
@@ -2494,7 +2751,7 @@
        paylaşım kartı, Editör ve Kütüphane onu kullanmaz). Hazır video yalnız o anki ses seçimiyle (sonuc.ses) eşleşiyorsa yeniden kullanılır. */
     async function disaAktar(r, b, dis, mod) {
       const hazirla = mod === 'hazirla', oran = mod && typeof mod === 'object' && (mod.oran === 'kare' || mod.oran === 'yatay') ? mod.oran : null;
-      const ses = sesNe(), tam = x => !!(x && x.ses === ses);
+      const ses = sesNe(), yz = yzSu(), tam = x => !!(x && x.ses === ses && !!x.yz === yz);   // vpux32d: not da eşleşmeli
       if (hazirla && tam(dis.sonuc) && indirUrl) return dis.sonuc;
       if (hazirla && dis.surer) return dis.surer;
       if (hazirla && dis.surerEk) await dis.surerEk.catch(() => null);   // kenarlıklı hazırlık bitsin (İndir o sürede meşgul)
@@ -2530,6 +2787,8 @@
       const wc = typeof w.VideoEncoder === 'function' && typeof w.AudioEncoder === 'function' && typeof w.AudioData === 'function';
       const acJ = PS && ses === 'muzik' && !(wc && aacK === true) ? PS.baglam(SA) : null;
       if (sg) sg.kilit(true);
+      const yzG = G && G.yz ? G.yz : null, yzV = yzSu();
+      if (yzG) yzG.kilit(true);
       durumP.textContent = ''; b.textContent = M.hazirlaniyor; bm.textContent = M.sekmeAcik; diger.hidden = true; ipB.hidden = false; sur.hidden = false; il(0);
       /* bilgi kutusu rolsüz: başlangıçta bir kez okunur ("Hazırlanıyor…" odaklı düğmenin adından okunur, tekrar edilmez). vpux215 inceleme 10:
          'hazirla'da duyurulmaz; çağıranın durum satırı (Kütüphane / Editör) aynı anda okunur, iki canlı bölge çakışmaz */
@@ -2558,7 +2817,7 @@
         sonuc.fps = sonuc.fps || DISA_720.fps;
         sonuc.sure = Math.max(1, Math.round(oniz.Z.toplam * sonuc.fps)) / sonuc.fps;
         sonuc.ad = dosyaAdi(r.proje && typeof r.proje.baslik === 'string' ? r.proje.baslik : '', sonuc.uzanti, oran || '');
-        sonuc.ses = ses; sonuc.sesVar = !!sonuc.sesVar;   // vpux217: istenen ses (hazır video eşleşmesi) ve videoda gerçekten ses izi var mı
+        sonuc.ses = ses; sonuc.sesVar = !!sonuc.sesVar; sonuc.yz = yzV;   // vpux217: istenen ses (hazır video eşleşmesi) ve videoda gerçekten ses izi var mı
         /* GX1.4: ağ yok. Kare KAPAK.zaman ms içinde gelmezse (host takıldı) ya da İptal'de kart kapaksız açılır; geç kalan çizim toBlob'a geçmez.
            vpux217: kenarlıklı videonun kartı yok, kapak da hazırlanmaz */
         if (!oran) {
@@ -2573,6 +2832,7 @@
         return null;
       } finally {
         if (sg) sg.kilit(false);
+        if (yzG) yzG.kilit(false);
         const od = d.activeElement === ipB;
         dis.ip = null; if (suren === ip) suren = null;
         b.removeAttribute('aria-disabled'); b.removeAttribute('aria-busy'); b.textContent = b === ind ? M.indir : M.paylas;
@@ -2759,5 +3019,6 @@
   }
 
   return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
-    denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, kur });
+    denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS,
+    yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, kur });
 });
