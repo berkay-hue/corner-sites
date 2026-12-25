@@ -132,7 +132,7 @@
    dnt_madde_baslik, dnt_kanit, dnt_oyun). Sunucu konu'yu tanımıyorsa (eski worker) kart ve çip çıkmaz: liste sunucudan gelir.
    Satır içi stil/betik yok (CSP); metinler textContent. Node'da module.exports = { METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi,
    disaOlcu, yayinGirdi, ORAN, oranOlcu, DENETIM_KOD, denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti,
-   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz } (parite + paylaşım +
+   PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS, yalnizRakamMi, yalnizMetinMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz } (parite + paylaşım +
    denetim + biçim/süre + plan kartı + istem alanı + kaynak/not testleri).
    vpux34 (?v=p59; YOL vpux34-3/6): kapatma uyarısı "bu tarayıcıda / 24 saat" demez (süren iş Projeler'de her cihazdan görünür): "…Viral Pro’yu
    açınca Projeler’den kaldığı yerden sürer." Projeler'den açılan süren iş (plan/sahne/kalite turları) devam akışıyla sürer (PJ devam kancası
@@ -176,7 +176,11 @@
    avp-* atası + atadaki sırasıyla geri bulunur; (2) önizleme o ana kadarki en iyi turu gösterir (sürücü; aynı kodlarla gelen tur kartı
    yeniden kurmaz); (3) turlar sürerken Ayrıntılar'da puan/tur sayısı yok, tek sayım üst satırda (Projeler rozeti de sıradaki turu sayar);
    (4) turlar durunca neden düğmenin üstünde, duyuruda da; kod ck-durum__kod satırında; (5) Projeler'in Aç'ıyla açılan izlenebilir
-   kartın üstünde "‹ Projeler"; (6) son hâlin notu "Önizleme teslim edilen sürümü gösteriyor." */
+   kartın üstünde "‹ Projeler"; (6) son hâlin notu "Önizleme teslim edilen sürümü gösteriyor."
+   vpux39 (?v=p70; YOL vpux3 vpux39): sunucunun yeni kalite kodları (kanca_giris, kanca_yem, baslik_uzun, deger_uzun, konu_kopuk; yalnız
+   yeni işlerde) denetim taslağında insan diliyle (dnt_*, TR/EN). Plan yalnız metin kalitesine takıldıysa (yanında kaynaksız rakam olabilir;
+   yalnizMetinMi) başlık "Video planının metni kalite kurallarına uymadı", hak varken ek satır "Ücretsiz yeniden denemede plan bu kurallara
+   göre yeniden yazılır.", ikinci düğme "Forma dön" (odak istemde, konuyu netleştirme ipucu); "Biçimi değiştir" önerilmez (sorun biçimde değil). */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -303,6 +307,13 @@
       dntBaslikRakam: 'Video planında kaynaksız bir rakam vardı',
       dntRakamEk: 'Ücretsiz yeniden denemede kaynağı olmayan rakam yerine “çoğu ekip” gibi bir ifade istenir; istemindeki rakamlar kullanılabilir.',
       dntFormRakam: 'İstemini düzenleyip yeniden başlatabilirsin', dntFormRakamMetin: 'Videoda geçmesini istediğin bir rakam varsa istemine kendin yaz; istemdeki rakamlar kullanılabilir.',
+      dnt_kanca_giris: 'Video selamlamayla ya da “bu videoda” diye açılıyordu; ilk saniyede doğrudan konuya girmeli.',
+      dnt_kanca_yem: 'Başlıkta ya da açılışta “beğen, takip et” gibi bir çağrı ya da viral garantisi vardı; çağrı kapanışa aittir.',
+      dnt_baslik_uzun: 'Başlık bir bakışta okunamayacak kadar uzundu; en çok 9 kelime ve 60 karakter olmalı.',
+      dnt_deger_uzun: 'Madde ya da cevap metinlerinden biri ekranda okunamayacak kadar uzundu; en çok 60 karakter olmalı.',
+      dnt_konu_kopuk: 'Plan yazdığın konudan uzaklaştı; istemindeki anahtar kelimeler videoda yeterince geçmedi.',
+      dntBaslikMetin: 'Video planının metni kalite kurallarına uymadı', dntMetinEk: 'Ücretsiz yeniden denemede plan bu kurallara göre yeniden yazılır.',
+      dntFormMetin: 'İstemini netleştirip yeniden başlatabilirsin', dntFormMetinAcik: 'Konuyu ve kimin için olduğunu tek cümlede yazarsan plan konudan kopmaz.',
       aKaynak: 'Kaynaklar', kaynakYeni: ' (yeni sekmede açılır)', kaynakAd: 'Kaynak {n}',
       yzEtiket: 'Videoya “Yapay zekâ verisidir” notu ekle', yzYardim: 'Not, kapanış sahnesinde küçük yazıyla görünür.', yzNot: 'Yapay zekâ verisidir',
       yzAcildi: 'Not eklendi; önizleme kapanış sahnesini gösteriyor.', yzAcildiSonra: 'Not eklendi; kapanış sahnesinde görünecek.', yzKapandi: 'Not kaldırıldı.', yzDegisti: 'Not değişti; video yeniden hazırlanacak.',
@@ -457,6 +468,13 @@
       dntBaslikRakam: 'The video plan had an unsourced figure',
       dntRakamEk: 'On the free retry, we ask for wording like “most teams” instead of figures without a source; figures in your prompt can be used.',
       dntFormRakam: 'Edit your prompt and start again', dntFormRakamMetin: 'If you want a figure in the video, write it in your prompt yourself; figures in your prompt can be used.',
+      dnt_kanca_giris: 'The video opened with a greeting or “in this video”; the first second should get straight to the point.',
+      dnt_kanca_yem: 'The title or opening asked viewers to like or follow, or promised going viral; calls to action belong in the ending.',
+      dnt_baslik_uzun: 'The title was too long to read at a glance; it should be 9 words and 60 characters at most.',
+      dnt_deger_uzun: 'One of the point or answer texts was too long to read on screen; it should be 60 characters at most.',
+      dnt_konu_kopuk: 'The plan drifted from your topic; the key words from your prompt barely appeared in the video.',
+      dntBaslikMetin: 'The video plan’s text didn’t meet our quality rules', dntMetinEk: 'On the free retry, the plan is rewritten to follow these rules.',
+      dntFormMetin: 'Make your prompt clearer and start again', dntFormMetinAcik: 'Say the topic and who it’s for in one sentence, and the plan stays on topic.',
       aKaynak: 'Sources', kaynakYeni: ' (opens in a new tab)', kaynakAd: 'Source {n}',
       yzEtiket: 'Add an “AI-generated data” note to the video', yzYardim: 'The note appears in small type on the closing scene.', yzNot: 'AI-generated data',
       yzAcildi: 'Note added; the preview shows the closing scene.', yzAcildiSonra: 'Note added; it’ll show on the closing scene.', yzKapandi: 'Note removed.', yzDegisti: 'The note changed; the video will be prepared again.',
@@ -535,7 +553,9 @@
     karakter_eksik: 'dnt_karakter_eksik', karakter_sahne_sayisi: 'dnt_karakter_sahne',   // vpux211 (B2.4b): burç ızgarası kuralları
     yasak_kelime: 'dnt_yasak',   // vpux219: marka sesinin yasak kelimesi
     konu_secenek: 'dnt_konu_secenek', madde_sayisi: 'dnt_madde_sayisi', madde_baslik: 'dnt_madde_baslik', kanit_cok: 'dnt_kanit', oyun_kalibi: 'dnt_oyun',   // vpux31a: konu biçimi
-    uydurma_oran: 'dnt_uydurma_oran', uydurma_rakam: 'dnt_uydurma_rakam' };   // vpux32c/32d: kaynaksız oran / rakam (D1)
+    uydurma_oran: 'dnt_uydurma_oran', uydurma_rakam: 'dnt_uydurma_rakam',   // vpux32c/32d: kaynaksız oran / rakam (D1)
+    kanca_giris: 'dnt_kanca_giris', kanca_yem: 'dnt_kanca_yem', baslik_uzun: 'dnt_baslik_uzun', deger_uzun: 'dnt_deger_uzun',
+    konu_kopuk: 'dnt_konu_kopuk' };   // vpux39: kanca ve metin kalite kuralları (yalnız yeni işler; sunucu PRO_KALITE_KOD)
   const DENETIM_GOSTER = 2;
   /* vpux32d: iki rakam kodu birlikteyse birbirine çok benzeyen iki cümle yerine tek birleşik cümle (ilkinin yerinde) */
   const RAKAM_KOD = ['uydurma_oran', 'uydurma_rakam'];
@@ -553,6 +573,11 @@
   /* vpux32d: plan yalnız kaynaksız rakama takıldıysa sorun biçimde değil: başlık rakamı söyler, öneri "Ücretsiz yeniden dene" (yeni denemede
      rakam kuralı yine çalışır), ikinci yol "Forma dön" ("Biçimi değiştir" değil) */
   const yalnizRakamMi = kodlar => Array.isArray(kodlar) && kodlar.length > 0 && kodlar.every(k => RAKAM_KOD.indexOf(k) >= 0);
+  /* vpux39: plan yalnız metin kalitesine (kanca, başlık/cevap uzunluğu, konu kopukluğu; yanında kaynaksız rakam da olabilir) takıldıysa sorun
+     biçimde değil: başlık metni söyler, hak varken ek satır ücretsiz denemenin ne yapacağını söyler, ikinci düğme "Forma dön" (odak istemde) */
+  const KALITE_KOD = ['kanca_giris', 'kanca_yem', 'baslik_uzun', 'deger_uzun', 'konu_kopuk'];
+  const yalnizMetinMi = kodlar => Array.isArray(kodlar) && kodlar.some(k => KALITE_KOD.indexOf(k) >= 0) &&
+    kodlar.every(k => KALITE_KOD.indexOf(k) >= 0 || RAKAM_KOD.indexOf(k) >= 0);
   const denetimMi = r => !!r && r.durum === 'taslak' && r.taslak_neden === 'denetim';
   /* vpux32d (YOL §6 D1): sonuç Ayrıntılar'ındaki "Kaynaklar". proje.kaynaklar [{ metin, sayi, kaynak_url, kaynak_ad }] sunucunun alanı
      (aivideo-pro-olgu.js kaynakKur). Gösterilen: yalnız https bağlantısı (kimlik bilgisiz, ≤ 2048), ad kaynak_ad (boşsa "Kaynak n"); URL
@@ -2184,12 +2209,19 @@
         surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
         form({ tur: 'bilgi', baslik: M.dntFormRakam, metin: M.dntFormRakamMetin }, { odakIstem: true }); odakla();
       };
+      /* vpux39: yalnız metin kalitesi (yanında kaynaksız rakam olabilir) → başlık metni söyler, "Forma dön" istemde; konuyu netleştirme ipucu */
+      const yalnizMetin = yalnizMetinMi(kodlar);
+      const metneDon = () => {
+        surucu.temizle(); yenidenB = null; bas.textContent = M.baslik;
+        form({ tur: 'bilgi', baslik: M.dntFormMetin, metin: M.dntFormMetinAcik }, { odakIstem: true }); odakla();
+      };
       const ey = [];
       if (hak) ey.push({ x: M.tekrar, sinif: 'btn-ana', fn: () => calis(kaynakli(() => surucu.tekrar(r.is_id), r)), birincil: true });
-      ey.push({ x: yalnizMarka || yalnizRakam ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana',
-        fn: yalnizMarka ? markayaDon : yalnizRakam ? rakamaDon : degistir, birincil: !hak });
-      const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? (yalnizRakam ? M.dntRakamEk : '') : M.hakYok;
-      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : yalnizRakam ? M.dntBaslikRakam : M.dntBaslik, liste, ek, kodGor: true }, 'denetim', ey, true);
+      ey.push({ x: yalnizMarka || yalnizRakam || yalnizMetin ? M.geri : M.bicimDegistir, sinif: hak ? 'btn-cizgi' : 'btn-ana',
+        fn: yalnizMarka ? markayaDon : yalnizRakam ? rakamaDon : yalnizMetin ? metneDon : degistir, birincil: !hak });
+      const liste = denetimMetinleri(r.denetim_kodlari, M), ek = hak ? (yalnizRakam ? M.dntRakamEk : yalnizMetin ? M.dntMetinEk : '') : M.hakYok;
+      const k = durum('uyari', { baslik: yalnizMarka ? M.dntBaslikMarka : yalnizRakam ? M.dntBaslikRakam : yalnizMetin ? M.dntBaslikMetin : M.dntBaslik,
+        liste, ek, kodGor: true }, 'denetim', ey, true);
       k.className += ' avp-dnt';
       if (PJ && projeIs.has(r)) govde.appendChild(dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster()));   // vpux214: Projeler'den açıldı
       govde.appendChild(k);
@@ -3386,5 +3418,5 @@
 
   return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS,
-    yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, kur });
+    yalnizRakamMi, yalnizMetinMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, kur });
 });

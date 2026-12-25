@@ -161,6 +161,12 @@ export const ONARIM_ACIKLAMA = Object.freeze({
   // vpux32c (D1): kaynaksız rakam / oran; "bulunan" metindeki sayıdır (kullanıcı metni gitmez)
   uydurma_oran: "bu oran istemde ya da araştırma bloğunda yok; oranı kaldır ve nitel ifade kullan (\"çoğu\", \"birçok ekip\") ya da araştırma bloğundaki bir oranı anlamını değiştirmeden kullan",
   uydurma_rakam: "bu rakam istemde, araştırma bloğunda, madde sayısında ya da süresinde yok; rakamı kaldır ve nitel ifade kullan (\"birkaç\", \"ilk günden\") ya da araştırma bloğundaki bir sayıyı kullan",
+  // vpux39: kanca ve metin kalite kuralları (yalnız yeni işler; sistem bloğu aynı, tarifler yalnız onarım satırında)
+  kanca_giris: "başlık ve kapak seslendirmesi \"merhaba\", \"bugün size\", \"bu videoda\", \"hi guys\" gibi bir girişle açılmamalı; ilk kelimeden kancayla başla",
+  kanca_yem: "başlıkta ve kapakta \"beğen\", \"takip et\", \"kaydet\", \"yorumlara yaz\" gibi etkileşim çağrısı ya da \"garanti viral\" sözü olmamalı; çağrı yalnız kapanışta (seçim oyunu biçimlerinde kapaktaki \"seç, yorumlara yaz\" serbest), garanti sözü hiçbir yerde",
+  baslik_uzun: `başlık en çok ${PRO_SINIR.KANCA_BASLIK_MAX} karakter ve ${PRO_SINIR.KANCA_KELIME_MAX} kelime olmalı; bir bakışta okunan tek kanca yaz`,
+  deger_uzun: `madde ve cevap metinleri en çok ${PRO_SINIR.DEGER_MAX} karakter olmalı; ekranda tek kısa fikir bırak, ayrıntıyı seslendirmeye taşı`,
+  konu_kopuk: "görünür metinler istemin konusundan uzaklaştı; başlıkta, kapakta ve maddelerde istemdeki anahtar kavramları (kitle, konu, sorun) kendi kelimeleriyle kullan",
 });
 const onarimDeger = v => typeof v === "number" && Number.isFinite(v) ? String(v) : typeof v === "string" && ENUM_RE.test(v) ? v : null;
 // hatalar (proDenetle biçimi) → kullanıcı mesajı satırları; geçersiz öğe atlanır. Boş dizi = blok yok.

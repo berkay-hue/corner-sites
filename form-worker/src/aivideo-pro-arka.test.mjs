@@ -9,7 +9,8 @@ import { freshDb, call, d1, sahteFetch, akis, ikili, F18, HATA_YOK, isOku, kulla
 const ARKA = await import("./aivideo-pro-arka.js");
 const { arkaAcik, proAyar, PRO_KILIT_MS, ARKA_MESAJ_MAX } = await import("./aivideo-pro.js");
 
-const GOVDE = { istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 };
+// vpux39: istem ikili fikstürünün konusunu taşır (konu_kopuk: "bu hafta", "taktik")
+const GOVDE = { istem: "Satış ekiplerinin bu hafta taktik seçerken yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 };
 const ARKA_F18 = F18({ acik: "", arka: "" });
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 

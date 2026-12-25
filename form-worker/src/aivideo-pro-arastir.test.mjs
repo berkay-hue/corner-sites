@@ -17,7 +17,9 @@ function konu({ baslik = "Alıcıların %75'i önce araştırıyor", aciklama = 
   const bos = { karakterler: [], secenekler: [], yonerge: "", seslendirme: "" };
   return { sema: "pro1", brif: { ...BRIF }, bicim: "konu", dil: "tr", baslik, sure_ms: 30000, tohum: 1, palet: { ...PALET }, karakterler: [], secenekler: [],
     sahneler: [{ id: "kapak", duzen: "kapak", sure_ms: 4000, ...bos, metinler: [{ rol: "baslik", metin: baslik }] },
-      ...["Profilini güncelle", "Haftada bir vaka paylaş", "Yorumlara hızlı dön", "Takibi takvime koy"].map((b, i) => ({ id: `m${i + 1}`, duzen: "madde", sure_ms: 5500, ...bos, metinler: [{ rol: "baslik", metin: b }, { rol: "alt", metin: "Kısa bir nasıl cümlesi." }] })),
+      // vpux39: ilk alt metin istemlerin köklerini taşır (konu_kopuk: satış, müşteri, bulur)
+      ...["Profilini güncelle", "Haftada bir vaka paylaş", "Yorumlara hızlı dön", "Takibi takvime koy"].map((b, i) => ({ id: `m${i + 1}`, duzen: "madde", sure_ms: 5500, ...bos,
+        metinler: [{ rol: "baslik", metin: b }, { rol: "alt", metin: i === 0 ? "Satış ekibi müşteriyi böyle bulur." : "Kısa bir nasıl cümlesi." }] })),
       { id: "son", duzen: "kapanis", sure_ms: 4000, ...bos, metinler: [{ rol: "cta", metin: "Hangisini yapıyorsun? Yorumlara yaz." }] }],
     kapanis: "Takip et.", aciklama, etiketler: [] };
 }
@@ -320,10 +322,10 @@ test("vpux32c uç (HTTP): oyun biçimi / iş dışı konu araştırma çağırma
   // ikili_sec: araştırma yok (tek çağrı)
   const ik = (await import("./aivideo-pro-test-ortam.mjs")).ikili();
   let db = freshDb(), s = sahteFetch(akis(ik));
-  let r = await call(db, { ...GOVDE, bicim: "ikili_sec", istem: "Satış ekibi için 4 pazarlama taktiği" }, { path: YONET, env: { AIVIDEO_F18: AR_F18() }, f: s.f });
+  let r = await call(db, { ...GOVDE, bicim: "ikili_sec", istem: "Bu hafta denenecek 4 pazarlama taktiği" }, { path: YONET, env: { AIVIDEO_F18: AR_F18() }, f: s.f });   // vpux39: ikili fikstürünün konusu
   assert.equal(r.status, 200);
   assert.equal(s.istekler.length, 1);
-  db = freshDb(); s = sahteFetch(akis(konu({ baslik: "Kedimin 4 huyu" })));
+  db = freshDb(); s = sahteFetch(akis(konu({ baslik: "Kedimin en sevdiği 4 oyuncak" })));   // vpux39: konuya bağlı başlık (konu_kopuk değil)
   await call(db, { ...GOVDE, istem: "Kedimin en sevdiği oyuncaklar" }, { path: YONET, env: { AIVIDEO_F18: AR_F18() }, f: s.f });
   assert.equal(s.istekler.length, 1, "iş dışı konu");
   for (const [ad, y] of [["529", { status: 529 }], ["olgusuz", AR({ olgular: [] })], ["pause", AR({ stop: "pause_turn" })]]) {

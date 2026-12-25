@@ -630,7 +630,7 @@ test("sözleşme: gerçek worker uçları — yonet → 6 sahne → tur 1 (puan 
   const w = workerFetch(db, llm.f);
   const Pro = proYap();
   const { s, tip } = kur({ f: w.f, Pro, jeton: () => tok("B") });
-  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const r = await s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   assert.equal(tip("hata").length, 0, JSON.stringify(tip("hata")[0]));
   assert.equal(r.durum, "bitti");
   assert.equal(r.tur, 2);
@@ -648,13 +648,13 @@ test("sözleşme: üye (Pro kapalı) → yonet 404 → not_found; tavan_video �
   const db = freshDb();
   const w = workerFetch(db, async () => { throw new Error("LLM çağrılmamalı"); });
   const S0 = S.olustur({ api: API, fetch: w.f, jeton: () => tok("A"), Pro: proYap() });
-  await assert.rejects(S0.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" }), e => e.kod === "not_found" && e.http === 404);
+  await assert.rejects(S0.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği" }), e => e.kod === "not_found" && e.http === 404);
   // video tavanı çok düşük: yönetmen sonrası ilk sahne tahmini tavanı aşar → sahne 409 tavan_video → /is taslak → sonuç (hata değil)
   const db2 = freshDb();
   const llm = sahteFetch(akis());
   const w2 = workerFetch(db2, llm.f, { AIVIDEO_F18: F18({ acik: "", tavan: 0.2 }) });
   const { s, tip } = kur({ f: w2.f, Pro: proYap(), jeton: () => tok("B") });
-  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec" });
+  const r = await s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği", bicim: "ikili_sec" });
   assert.equal(r.durum, "taslak");
   assert.equal(isOku(db2, r.is_id).durum, "taslak");
   assert.equal(llm.istekler.length, 1);   // tavan sahne çağrısından ÖNCE kesti; ek LLM yok
@@ -715,7 +715,7 @@ test("sürücü: revize → yonet {revize, not ≤500 kod noktası, akis}; geri 
 test("sürücü: taslak sonucunda taslak_neden/puan/esik aktarılır; imza isteğinde kurallar var", async () => {
   const sv = sunucu({ puanlar: [5, 6, 7], tur_max: 3 });
   const { s } = kur({ f: sv.f });
-  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" });
+  const r = await s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği" });
   assert.equal(r.durum, "taslak");
   assert.equal(r.puan, 7);
   assert.equal(r.esik, 8);
@@ -917,7 +917,7 @@ test("vpux211 sözleşme: gerçek worker — ilk plan kuralsız → aynı akış
   const llm = sahteFetch(akis(kotu), akis(), ...SAHNE_IDLER.map(() => sahneAkis()), elestiri(), elestiri({ puan: 9, bitti: true }));
   const w = workerFetch(db, llm.f);
   const { s, tip } = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B") });
-  const r = await s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const r = await s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   assert.equal(tip("hata").length, 0, JSON.stringify(tip("hata")[0]));
   assert.equal(r.durum, "bitti");
   assert.deepEqual(r.sahneler.map(x => x.id), SAHNE_IDLER);
@@ -929,7 +929,7 @@ test("vpux211 sözleşme: gerçek worker — ilk plan kuralsız → aynı akış
   const db2 = freshDb();
   const w2 = workerFetch(db2, sahteFetch(akis(kotu), akis(kotu)).f);
   const k2 = kur({ f: w2.f, Pro: proYap(), jeton: () => tok("B") });
-  const r2 = await k2.s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu", bicim: "ikili_sec" });
+  const r2 = await k2.s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği", bicim: "ikili_sec" });
   assert.equal(r2.durum, "taslak");
   assert.equal(r2.taslak_neden, "denetim");
   assert.deepEqual(r2.denetim_kodlari, ["cevap_yok"]);
@@ -1035,7 +1035,7 @@ test("vpux214 inceleme 2: tekrar/revize yonet hatası kaynak işi kaynak_is olar
   const { s } = kur({ f, depo: depoYap(), simdi: () => 1 });
   await assert.rejects(s.tekrar(IS), e => e.kod === "not_found" && e.kaynak_is === IS && !e.is_id);
   await assert.rejects(s.revize(IS2, "daha kısa"), e => e.kod === "not_found" && e.kaynak_is === IS2);
-  await assert.rejects(s.baslat({ istem: "Pazarlama için 4 kutulu seç videosu" }), e => e.kod === "not_found" && e.kaynak_is === undefined);
+  await assert.rejects(s.baslat({ istem: "Bu hafta denenecek 4 pazarlama taktiği" }), e => e.kod === "not_found" && e.kaynak_is === undefined);
   await assert.rejects(s.tekrar("../x"), e => e.kod === "not_found" && e.kaynak_is === undefined, "geçersiz kimlik taşınmaz");
 });
 
@@ -1785,7 +1785,7 @@ test("vpux35a → vpux35b sözleşme: gerçek worker + kuyruk — baslat → 202
   const tuketilen = [];
   const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); tuketilen.push(m.adim); } };
   const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
-  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin bu hafta taktik seçerken yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
   assert.equal(r.durum, "bitti");
   assert.equal(tuketilen.filter(x => x === "yonet").length, 1);
@@ -2085,7 +2085,7 @@ test("vpux36 sözleşme: gerçek worker + kuyruk + şifreli R2 — tur sayfalar�
   const tuketilen = [];
   const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); const r = await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); tuketilen.push([m.adim, r.sonuc]); } };
   const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
-  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin bu hafta taktik seçerken yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
   assert.equal(r.durum, "bitti");
   assert.equal(r.tur, 2);
@@ -2112,7 +2112,7 @@ test("vpux36 sözleşme: eleştiri mesajı kaybolursa (tüketici hiç çalışma
   const kayip = [];
   const uyku = async () => { while (mesajlar.length) { const m = mesajlar.shift(); if (m.adim === "elestiri") { kayip.push(m); continue; } await ARKA.proArkaAdim(ENVK, m, { fetch: llm.f }); } };
   const k = kur({ f: w.f, Pro: proYap(), jeton: () => tok("B"), uyku, simdi: () => 1 });
-  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin bu hafta taktik seçerken yaptığı 4 hata", bicim: "ikili_sec", dil: "tr", sure_sn: 30 });
   assert.equal(k.tip("hata").length, 0, JSON.stringify(k.tip("hata")[0]));
   assert.equal(r.durum, "bitti");
   assert.equal(kayip.length, 2);

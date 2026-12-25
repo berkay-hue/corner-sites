@@ -173,10 +173,11 @@
   VJ p6→p7 (Projeler rozeti "İzlenebilir · kalite turları n/m"), VC p54→p55 (üst satır). İnceleme (p81→p82; ara sürümler ölçümde
   çağrılmış olabilir): V p41→p42 (önizleme o ana kadarki en iyi tur), VA p68→p69 (sınıfsız öğede odak dönüşü, duran turda neden + kod,
   Ayrıntılar'da tek sayım, Projeler'den açılan kartta "‹ Projeler", son hâl notu), VJ p7→p8 (rozet "İzlenebilir · kalite turu 2/3 bekliyor"),
-  VC p55→p56 (durma satırı, kesik halka). */
+  VC p55→p56 (durma satırı, kesik halka).
+  vpux39 (p82→p83): VA p69→p70 (sunucunun yeni kalite kodları denetim taslağında insan diliyle; yalnız metne takılan planda "Forma dön"). */
 (function (w, d) {
   'use strict';
-  var V = 'p42', VC = 'p56', VA = 'p69', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p42', VC = 'p56', VA = 'p70', VK = 'p12', VJ = 'p8', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

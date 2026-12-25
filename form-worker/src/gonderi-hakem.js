@@ -13,6 +13,7 @@ import { AV, metin, yonetimMi, sahteMi, SINIRSIZ } from "./aivideo.js";
 import { kacir } from "./aivideo-istem.js";
 import { f18Acik } from "./aivideo-posttan.js";
 import { TABLO, yemBul } from "./aivideo-platform.js";
+import { GARANTI_VAR, garantiSil } from "./gonderi-garanti.js";
 
 export const HAKEM_MODEL = "claude-sonnet-5-5";
 // İstem/şema/ağırlık değişince artırılır (önbellek anahtarına girer)
@@ -88,9 +89,8 @@ function hataSinifi(err) {
   if (err.kind === "refusal") return ["refused", 422, "hak"];
   return ["invalid_output", 422, "hak"];
 }
-const GARANTI_RE = /(?:garanti(?:li)?\s+viral(?:\s+(?:olur|olacak|olacaktır))?|viral\s+(?:olması\s+)?garanti(?:si|li|dir)?|guaranteed(?:\s+to\s+go)?\s+viral|viral\s+guarantee(?:d)?)/giu;
-const GARANTI_VAR = new RegExp(GARANTI_RE.source, "iu");
-export const garantiSil = s => String(s).replace(GARANTI_RE, "").replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+// vpux39: "garanti viral" deseni yaprak modülde (gonderi-garanti.js; Viral Pro denetimi de kullanır); dışa açık ad aynı
+export { garantiSil };
 // İlk satır = kanca: ilk \n'e kadar; gövdede satır sonu yoksa ilk cümle (istemci studyo-kabuk.js kancaDegis ile aynı tanım).
 // Reels gövdesi "kanca\n\nsöz" olduğundan Reels'te ilk satır ekran metninin tamamıdır.
 const CUMLE_RE = /^[\s\S]*?[.!?…](?=\s+\S)/;

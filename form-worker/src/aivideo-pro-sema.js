@@ -8,6 +8,8 @@
 import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { fold } from "./gen-prompt.js";
 import { rakamDenetle } from "./aivideo-pro-olgu.js";
+import { yemBul } from "./aivideo-platform.js";      // yaprak modül (etkileşim yemi; AI Video viral kancası ile aynı desen)
+import { garantiSil } from "./gonderi-garanti.js";  // yaprak modül ("garanti viral")
 
 export const PRO_SEMA_SURUM = "pro1";
 // Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta. vpux31a: "konu" (konu odaklı, oyunsuz)
@@ -86,7 +88,15 @@ export const PRO_SINIR = Object.freeze({
   KONU_KANIT_MAX: 1,                        // vpux31a: konu biçiminde en çok bir kanıt (sayac) sahnesi
   BRIF_KITLE_MAX: 60, BRIF_SORUN_MAX: 80, BRIF_ACI_MAX: 80, BRIF_VAAT_MAX: 120,  // vpux32a: brif (istemi geliştir) alanları, kod noktası
   VERI_MAX: 16384,                      // kabuğa veri olarak verilen proje JSON'u (§2.2 c, değişmez)
+  // vpux39: kanca ve metin kalite kuralları (yalnız girdi.kural ≥ PRO_KURAL_SURUM olan yeni işler; şema/istem sınırları aynı kalır)
+  KANCA_BASLIK_MAX: 60, KANCA_KELIME_MAX: 9,  // başlık: kod noktası ve kelime
+  DEGER_MAX: 60,                        // madde ve cevap metni (D1: 65–83 kod noktalık cevaplar ekranda okunmadı)
+  KONU_KOK_MAX: 12, KONU_KOK_HARF: 5, KONU_KELIME_MIN: 4, KONU_KOK_ESIK: 2,  // konu_kopuk: istemin ≥4 harfli kelimelerinin 5 harflik kökleri
 });
+// vpux39: kalite kurallarının sürümü. yonetAc yeni işin girdisine yazar (girdi.kural); isDenetle / yönetmen denetimi yalnız kural ≥ bu değer
+// olan işte opt.kalite verir. Alansız ya da küçük sürümlü kayıtlı projeler eski kurallarla denetlenir (/pro/is, ücretsiz tekrar, Projeler).
+export const PRO_KURAL_SURUM = 2;
+export const PRO_KALITE_KOD = Object.freeze(["kanca_giris", "kanca_yem", "baslik_uzun", "deger_uzun", "konu_kopuk"]);
 
 // vpux32a: brif = yönetmenin istemi geliştirdiği plan (kitle, sorun, tek açı, somut vaat); ekranda görünmez. Alan sırası şemadaki sıra.
 export const PRO_BRIF_ALAN = Object.freeze(["kitle", "sorun", "aci", "vaat"]);
@@ -284,6 +294,97 @@ function yasakDenetle(h, obj, kat) {
   });
 }
 
+// ---- vpux39: kanca ve metin kalite kuralları (deterministik; onarım turuna bağlı) ----
+// Yalnız opt.kalite verildiğinde (girdi.kural ≥ PRO_KURAL_SURUM) ve yapı denetimi temizken (bicimKurallari ile aynı koşul) koşar; biçim, brif,
+// kanca ve rakam kurallarından SONRA, onlarla birlikte raporlanır (onarım turu hepsini birlikte alır). /pro/metin (kullanıcının kendi metni)
+// ve eski işler kural almaz. CPU: alan başına tek doğrusal tarama, katla önbelleği ortak; proje ≤ 16 KB, istem ≤ 2000 kod noktası.
+//   kanca_giris: başlık ya da kapak seslendirmesi selamlama / "bu videoda" girişiyle açılıyor (katlanmış metnin başında; tırnak, tire serbest)
+//   kanca_yem:   başlıkta ya da kapak metinlerinde/seslendirmesinde "garanti viral" (her biçimde) ya da etkileşim yemi (yemBul; yalnız oyun
+//                dışı biçimlerde: seçim oyununun kapağı "seç, yorumlara yaz" der). Kapanış zorunlu CTA olduğu için kapanışa uygulanmaz.
+//   baslik_uzun: başlık > KANCA_BASLIK_MAX kod noktası ya da > KANCA_KELIME_MAX kelime (BASLIK_MAX 80 'uzun' ayrı kalır)
+//   deger_uzun:  rol "cevap" metni (her biçim) ya da konu biçiminde madde sahnesinin metni > DEGER_MAX kod noktası (METIN_MAX 120 'uzun' ayrı)
+//   konu_kopuk:  istemin köklerinin (≥4 harfli, durak kelimesi dışı, ilk 5 harf, en çok 12) min(2, n) tanesi görünür metinde (başlık, sahne
+//                metinleri, seslendirme, kapanış) bir kelimenin başında geçmiyor. Yalnız istemin dili (Türkçe harf ya da TR durak kelimesi →
+//                tr, değilse en) dil parametresiyle aynıysa: TR istem + dil en işinde kökler eşleşemez.
+const GIRIS_RE = /^[\s"'“”‘’«»„\-–—:.,!¡?¿…*]*(?:merhabalar|merhaba|selamlar|selam|bugun (?:size|sizlere|sana|sizinle)|bu videoda|bu videomuzda|hi (?:guys|everyone|all|there)|hey (?:guys|everyone|there)|hello (?:guys|everyone|all|there)|in (?:this|today['’]?s) video|today (?:i|we)(?:['’]ll| will| are going to| am going to|['’]m going to|['’]re going to| want to))(?![\p{L}\p{N}])/u;
+export const kancaGiris = v => typeof v === "string" && GIRIS_RE.test(katla(v));
+const garantiVar = s => garantiSil(s) !== s.replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+export const kancaYem = (v, oyun) => typeof v === "string" && v !== "" && (garantiVar(v) || (!oyun && yemBul(v).length > 0));
+const KELIME_RE = /[\p{L}\p{N}]+/gu, HARF_SAYI_RE = /[\p{L}\p{N}]/u;
+// kelime = boşlukla ayrılan, harf ya da rakam taşıyan parça ("1–8" bir kelime; tek başına "—" sayılmaz)
+const kelimeSay = s => s.trim().split(/\s+/).filter(w => HARF_SAYI_RE.test(w)).length;
+// durak kelimeleri (katlanmış, ≥ 4 harf: daha kısası zaten kök olmaz) — bağlaç/zamir ve video isteme fiilleri ("… hakkında video hazırla")
+const DURAK_TR = ["icin", "gibi", "seyler", "seyleri", "seyi", "sey", "nasil", "neden", "niye", "nedir", "daha", "olan", "olarak", "kadar", "sonra",
+  "once", "gore", "veya", "yada", "hakkinda", "uzerine", "ilgili", "yapmak", "yapan", "yapar", "yapin", "yapalim", "etmek", "olmak", "bunu",
+  "bunlar", "sunu", "sunlar", "onlar", "onun", "bizim", "sizin", "benim", "hangi", "degil", "gerek", "lazim", "istiyorum", "isterim", "hazirla",
+  "hazirlar", "hazirlayin", "olustur", "olusturun", "anlat", "anlatan", "anlatir", "anlatsin", "goster", "gosteren", "video", "videosu", "videoda",
+  "videolar", "videoyu", "icerik", "icerigi", "konu", "konulu", "konusu", "kisa", "viral", "reels", "shorts", "tiktok", "instagram", "linkedin",
+  "olsun", "ederek", "edecek", "eden", "icinde", "arasinda", "boyle", "soyle", "baska", "tane", "biraz", "cok", "hepsi", "herkes", "artik"];
+const DURAK_EN = ["with", "from", "that", "this", "these", "those", "what", "when", "which", "where", "about", "your", "their", "them", "they",
+  "have", "will", "would", "should", "could", "make", "making", "create", "video", "videos", "reel", "reels", "short", "shorts", "tiktok",
+  "content", "post", "posts", "into", "than", "then", "more", "most", "some", "very", "just", "like", "also", "only", "over", "here", "there",
+  "need", "want", "does", "doing", "done", "being", "been", "were", "give", "show", "tell", "explain", "explaining", "showing", "topic",
+  "viral", "instagram", "linkedin", "every", "really", "things", "thing", "stuff", "people", "while", "each", "other"];
+const DURAK = new Set([...DURAK_TR, ...DURAK_EN]);
+// İstemin dili (vpux39, §5-15): "tr" = Türkçe harf, sık TR durak kelimesi ya da belirgin TR eki (-iyor, -ları/-leri, -ması/-mesi); değilse
+// "en" = sık İngilizce durak kelimesi; ikisi de yoksa null (belirsiz → konu_kopuk koşmaz: yanlış red vermektense kural atlanır).
+const TR_HARF_RE = /[çğıöşüÇĞİÖŞÜ]/;
+const TR_DURAK_RE = /(?<![\p{L}\p{N}])(?:ve|bir|bu|ile|icin|gibi|nasil|neden|daha|cok|ne|mi|mu|da|de|ki|olan|hakkinda|degil|nedir)(?![\p{L}\p{N}])/iu;
+const TR_EK_RE = /\p{L}{2}(?:iyor|uyor|lari|leri|larin|lerin|masi|mesi)(?![\p{L}\p{N}])/iu;
+const EN_DURAK_RE = /(?<![\p{L}\p{N}])(?:the|and|for|with|how|to|of|your|my|our|why|what|is|are|a|an|that|this|from|about|should|do|does|you)(?![\p{L}\p{N}])/iu;
+export const istemDili = s => (typeof s !== "string" ? null : TR_HARF_RE.test(s) || TR_DURAK_RE.test(s) || TR_EK_RE.test(s) ? "tr"
+  : EN_DURAK_RE.test(s) ? "en" : null);
+// İstemin kökleri (katlanmış, tekrarsız, sıra korunur, en çok KONU_KOK_MAX)
+export function konuKokleri(istem) {
+  if (typeof istem !== "string" || !istem) return [];
+  const t = katla(istem.slice(0, 4000)), l = [];
+  for (const m of t.matchAll(KELIME_RE)) {
+    const w = m[0];
+    if (w.length < PRO_SINIR.KONU_KELIME_MIN || /^\d+$/.test(w) || DURAK.has(w)) continue;
+    const k = w.slice(0, PRO_SINIR.KONU_KOK_HARF);
+    if (!l.includes(k)) { l.push(k); if (l.length >= PRO_SINIR.KONU_KOK_MAX) break; }
+  }
+  return l;
+}
+// görünür metinlerde kaç kök geçiyor (kelime başında): kelimelerin 4 ve 5 harflik önekleri kümesi, kök buna bakar
+export function konuKokEslesen(kokler, metinler) {
+  const on = new Set();
+  for (const v of metinler) {
+    if (typeof v !== "string" || !v) continue;
+    for (const m of katla(v).matchAll(KELIME_RE)) { const w = m[0]; on.add(w.slice(0, PRO_SINIR.KONU_KELIME_MIN)); on.add(w.slice(0, PRO_SINIR.KONU_KOK_HARF)); }
+  }
+  return kokler.filter(k => on.has(k)).length;
+}
+function kaliteDenetle(h, obj, sahneler, kalite, dil) {
+  const ilk = sahneler[0], oyun = PRO_OYUN_BICIM.includes(obj.bicim), son = sahneler.length - 1;
+  // kanca yüzeyi: başlık + kapak (sahneler[0]) metinleri ve seslendirmesi
+  if (kancaGiris(obj.baslik)) h.push({ yol: "baslik", kod: "kanca_giris" });
+  if (kancaGiris(ilk.seslendirme)) h.push({ yol: "sahneler.0.seslendirme", kod: "kanca_giris" });
+  if (kancaYem(obj.baslik, oyun)) h.push({ yol: "baslik", kod: "kanca_yem" });
+  ilk.metinler.forEach((m, j) => { if (kancaYem(m.metin, oyun)) h.push({ yol: `sahneler.0.metinler.${j}.metin`, kod: "kanca_yem" }); });
+  if (kancaYem(ilk.seslendirme, oyun)) h.push({ yol: "sahneler.0.seslendirme", kod: "kanca_yem" });
+  const bn = cp(obj.baslik), bk = kelimeSay(obj.baslik);
+  if (bn > PRO_SINIR.KANCA_BASLIK_MAX) h.push({ yol: "baslik", kod: "baslik_uzun", max: PRO_SINIR.KANCA_BASLIK_MAX, n: bn });
+  else if (bk > PRO_SINIR.KANCA_KELIME_MAX) h.push({ yol: "baslik", kod: "baslik_uzun", max: PRO_SINIR.KANCA_KELIME_MAX, n: bk });
+  sahneler.forEach((sh, i) => {
+    const madde = obj.bicim === "konu" && sh.duzen === "madde" && i > 0 && i < son;
+    sh.metinler.forEach((m, j) => {
+      if (m.rol !== "cevap" && !madde) return;
+      const n = cp(m.metin);
+      if (n > PRO_SINIR.DEGER_MAX) h.push({ yol: `sahneler.${i}.metinler.${j}.metin`, kod: "deger_uzun", max: PRO_SINIR.DEGER_MAX, n });
+    });
+  });
+  if (dil && istemDili(kalite.istem) === dil) {
+    const kok = konuKokleri(kalite.istem);
+    if (kok.length) {
+      const gor = [obj.baslik, obj.kapanis];
+      sahneler.forEach(sh => { gor.push(sh.seslendirme); sh.metinler.forEach(m => gor.push(m.metin)); });
+      const n = konuKokEslesen(kok, gor), esik = Math.min(PRO_SINIR.KONU_KOK_ESIK, kok.length);
+      if (n < esik) h.push({ yol: "", kod: "konu_kopuk", min: esik, n });
+    }
+  }
+}
+
 // obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer). opt.izinli (vpux25): "oto"da
 // modelin seçebileceği biçimler (proOtoIzinli); proje biçimi listede değilse bicim_izinsiz. Verilmezse biçim kısıtı yok (eski çağrılar).
 // Liste proIstem ile aynı süzgeçten geçer (proIzinliSuz; boş/geçersiz → güvenli varsayılan, opt.sure_sn ile süzülür).
@@ -401,12 +502,15 @@ export function proDenetle(obj, opt = {}) {
   else if (sahneler && Math.abs(toplam - obj.sure_ms) > PRO_SINIR.SURE_TOLERANS_MS) h.push({ yol: "sure_ms", kod: "toplam", n: toplam });
 
   // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
-  if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
+  const yapi = !!(sahneler && sahneler.length && h.length === 0);
+  if (yapi) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
   brifDenetle(h, obj);
   kancaDenetle(h, obj, opt.kanca);
   rakamDenetle(h, obj, opt.rakam);
   const kat = yasakKatla(opt.yasak);
   if (kat.length) yasakDenetle(h, obj, kat);
+  // vpux39: yapı temizken (metinler dizgi, sahneler nesne) kalite kuralları; yalnız yeni işte (opt.kalite)
+  if (yapi && nesne(opt.kalite)) kaliteDenetle(h, obj, sahneler, opt.kalite, PRO_DIL.includes(opt.dil) ? opt.dil : null);
   return sonuc();
 }
 
