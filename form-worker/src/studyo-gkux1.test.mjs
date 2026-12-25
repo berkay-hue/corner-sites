@@ -93,7 +93,7 @@ test("D1 taslakCevir: başka tür null (karusel ≠ video, instagram, kind'sız 
   assert.equal(c.taslakCevir(null), null);
 });
 
-test("D2 taslakCevir (Video): sahneler ayrı ayrı; süre meta.length'ten eşit bölünür; kayıtlı sahne süresi korunur; kind'sız eski satır açılır", () => {
+test("D2 taslakCevir (Video): sahneler ayrı ayrı; süre meta.length'ten bölünür; kayıtlı sahne süresi korunur; kind'sız eski satır açılır", () => {
   const v = medyaCfg("video");
   const t = v.taslakCevir(satir({ id: 556, meta: { kind: "video", length: 30 } }));
   assert.equal(t.scenes.length, 3, "tek sahneye yığılma yok");
@@ -106,6 +106,19 @@ test("D2 taslakCevir (Video): sahneler ayrı ayrı; süre meta.length'ten eşit 
   assert.ok(v.taslakCevir(satir({ meta: { kind: "video", length: 45 } })).scenes.every((s) => s.secs === 0), "bilinmeyen süre: kurgu varsayılanı");
 });
 
+test("D2 süre bölme (inceleme #5): yarım saniyelik adımlar, artan baştaki sahnelere; 7 sahnede toplam tam 15/30/60 sn", () => {
+  const v = medyaCfg("video");
+  const yedi = draftBody({ ...D7, scenes: Array.from({ length: 7 }, (_, i) => ({ text: "Sahne " + (i + 1), sub: "", secs: 0 })) });
+  for (const len of [15, 30, 60]) {
+    const sc = v.taslakCevir(satir({ body: yedi, meta: { kind: "video", length: len } })).scenes;
+    assert.equal(sc.length, 7);
+    assert.equal(sc.reduce((a, s) => a + s.secs, 0), len, len + " sn");
+    assert.ok(sc.every((s) => (s.secs * 2) % 1 === 0), "0,5'in katları (kurgu kis() aynı değeri tutar)");
+    assert.ok(sc[0].secs >= sc[6].secs && sc[0].secs - sc[6].secs <= 0.5);
+  }
+  assert.deepEqual([...v.taslakCevir(satir({ body: yedi, meta: { kind: "video", length: 30 } })).scenes.map((s) => s.secs)], [4.5, 4.5, 4.5, 4.5, 4, 4, 4]);
+});
+
 /* ---- studyo-kabuk.js: taslakAc ---- */
 function eleman(tag) {
   const e = { tagName: tag, className: "", href: "", cocuk: [], attrs: {} };
@@ -115,33 +128,34 @@ function eleman(tag) {
 }
 function kabukOrtam({ kind = "carousel", mod = "gorsel", en = false, toast = true, al, ls: ilk = {}, ornek = "", form = null } = {}) {
   const ls = new Map(Object.entries(ilk));
-  const kayit = { uygula: [], durum: [], toast: [], odak: 0, sina: 0, yaz: 0 };
+  const kayit = { uygula: [], durum: [], toast: [], kapat: 0, konuOlay: 0, odak: 0, sina: 0, yaz: 0 };
   const not = eleman("p"); not.hidden = true; not.id = "aktarim-not";
   const baslik = { focus() { kayit.odak++; belge.activeElement = baslik; } };
   const belge = { activeElement: null, createElement: eleman, createTextNode: (t) => ({ metinDugumu: t }) };
   const D = { mesgul: false, kartVar: false, view: "bos", sonKayit: null };
   const mcfg = medyaCfg(mod, en);
   const cfg = { kind, sonVer() {}, sonAl: () => ({ m: "sayfa" }), taslakCevir: mcfg.taslakCevir };
-  const ck = toast ? { toast(o) { kayit.toast.push(o); return { el: {} }; } } : undefined;
+  const ck = toast ? { toast(o) { kayit.toast.push(o); const el = { isConnected: true }; return { el, kapat() { kayit.kapat++; el.isConnected = false; } }; } } : undefined;
+  const konu = { value: "", focus() {}, dispatchEvent(e) { if (e.type === "input") kayit.konuOlay++; return true; } };
   const ctx = {
     D, cfg, EN: en, d: belge, form, Event: class { constructor(t, o) { this.type = t; this.bubbles = !!(o && o.bubbles); } }, ORNEK_KIP: !!ornek, location: { hash: ornek, pathname: "/gorsel", search: "" }, JSON, Number, String, Array, Date, Math, isFinite,
-    T: (tr, e) => (en ? e : tr), azHareket: () => true, konu: { focus() {} }, hesapYol: () => "/hesap/giris",
+    T: (tr, e) => (en ? e : tr), azHareket: () => true, konu, KONU_MAX: 300, hesapYol: () => "/hesap/giris",
     localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     window: { ck, ckOdak: null, innerWidth: 1280 },
     $: (s) => (s === "#aktarim-not" ? not : s === "#sonuc-baslik" ? baslik : null),
     al: al || (() => Promise.reject({ kod: "genel" })), oturumJeton: () => "tok", oturumSina: () => { kayit.sina++; },
     durum: (m) => kayit.durum.push(m),
-    sonUygula: (k, tarih, sessiz) => { kayit.uygula.push({ k: JSON.parse(JSON.stringify(k)), sessiz: !!sessiz }); D.sonKayit = k; D.kartVar = true; D.view = "sonuc"; return true; },
+    sonUygula: (k, tarih, sessiz, notMetin) => { kayit.uygula.push({ k: JSON.parse(JSON.stringify(k)), sessiz: !!sessiz, not: notMetin || "" }); D.sonKayit = k; D.kartVar = true; D.view = "sonuc"; return true; },
   };
   const kod = ["function el(", "function depo(", "function dilAl(", "var SON_GUN=", "function sonAnah(", "function jsonOku(", "function sonAcik(", "function sonMedya(",
-    "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function sonYedek(",
-    "function taslakAcilamadi(", "function sonFarkli(", "function baslikOdak(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
+    "var sonDonuk=", "function sonYaz(", "function sonOku(", "function aktarimNot(", "var ARAC=", "function aracKind(", "function taslakMetaAl(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(",
+    "function taslakAcilamadi(", "function sonFarkli(", "function baslikOdak(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function medyaYerel("].map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
-  vm.runInContext(kod + "\nthis.f={taslakAc:taslakAc,taslakArac:taslakArac,ARAC:ARAC};", ctx);
+  vm.runInContext(kod + "\nthis.f={taslakAc:taslakAc,taslakArac:taslakArac,ARAC:ARAC,gecBekBitir:gecBekBitir};", ctx);
   const ac = async (id) => { ctx.f.taslakAc(id); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
   const notMetin = () => not.cocuk.filter((c) => typeof c === "string").join("").trim();
   const notOgeler = () => not.cocuk.filter((c) => typeof c === "object").map((c) => ({ tag: c.tagName, cls: c.className, metin: c.textContent, href: c.href }));
-  return { ctx, D, f: ctx.f, ls, kayit, not, ac, notMetin, notOgeler, son: () => JSON.parse(ls.get("studyo-son-" + kind) || "null") };
+  return { ctx, D, f: ctx.f, ls, kayit, not, konu, baslik, ac, notMetin, notOgeler, son: () => JSON.parse(ls.get("studyo-son-" + kind) || "null") };
 }
 /* sahte form: radyo grupları (length / sector / tone) */
 function sahteForm(gruplar) {
@@ -170,6 +184,8 @@ test("D1 kabuk: karusel taslağı Görsel'de açılır; medya meta.media'dan, q 
   assert.equal(o.not.hidden, true, "hata notu yok");
   assert.equal(o.son().r.draft_ids[0], 555, "sonYaz");
   assert.equal(o.kayit.toast.length, 0);
+  assert.equal(o.konu.value, "Sepet terki", "konu formda da yazılır (brif ile form aynı konu)");
+  assert.equal(o.kayit.konuOlay, 1, "input olayı: sayaç + brif yenilenir");
   // medyasız: gövdeden; yerel medya kopyası (studyo-medya-<id>) yedek
   const p = kabukOrtam({ al: tamam(satir()), ls: { "studyo-medya-555": JSON.stringify({ yerelMedya: 1 }) } });
   await p.ac("555");
@@ -213,6 +229,8 @@ test("D1 başka araç: not + o aracın bağlantısı (studyoHref eşlemesi, TR/E
   assert.equal(o.not.hidden, false);
   assert.equal(o.notMetin(), "Bu taslak başka bir araçta üretildi.");
   assert.deepEqual(o.notOgeler(), [{ tag: "a", cls: "", metin: "Kısa video aracında aç", href: "/video?taslak=556" }]);
+  assert.deepEqual(o.kayit.durum, ["Bu taslak başka bir araçta üretildi. Kısa video aracında aç."], "ekran okuyucuya da duyurulur (inceleme #6)");
+  assert.equal(o.konu.value, "", "açılmayan taslak formu değiştirmez");
   const v = kabukOrtam({ kind: "video", mod: "video", en: true, ornek: "#ornek", al: tamam(satir()) });
   await v.ac("555");
   assert.equal(v.notMetin(), "This draft was made with another tool.");
@@ -240,11 +258,12 @@ test("D1 açılamadı: bu sayfanın türü ama çözülemiyor ya da gövde yok �
   const o = kabukOrtam({ al: tamam(satir({ body: "" })) });
   await o.ac("555");
   assert.equal(o.notMetin(), "Taslak bu sayfada açılamadı.");
-  assert.deepEqual(o.notOgeler(), [{ tag: "span", cls: "ck-durum__kod", metin: "Kod: format", href: "" }]);
+  assert.deepEqual(o.notOgeler(), [{ tag: "a", cls: "", metin: "Geçmişi aç", href: "/hesap/gecmis" }, { tag: "span", cls: "ck-durum__kod", metin: "Kod: format", href: "" }], "yol Geçmiş'e (inceleme #8), kod en sonda");
+  assert.deepEqual(o.kayit.durum, ["Taslak bu sayfada açılamadı."]);
   const e = kabukOrtam({ en: true, al: () => Promise.resolve({ ok: true, draft: { id: 555 } }) });
   await e.ac("555");
   assert.equal(e.notMetin(), "The draft couldn’t be opened on this page.");
-  assert.equal(e.notOgeler()[0].metin, "Code: format");
+  assert.deepEqual(e.notOgeler().map((x) => x.metin + "|" + x.href), ["Open History|/en/hesap/history", "Code: format|"]);
 });
 
 test("Y2 yedek: bulunamadı / ağ hatası / çözülemedi → aynı kimlikli yerel son kopya açılır (sessiz + kendi notu); başka kimlik açılmaz", async () => {
@@ -255,8 +274,10 @@ test("Y2 yedek: bulunamadı / ağ hatası / çözülemedi → aynı kimlikli yer
     assert.equal(o.kayit.uygula.length, 1);
     assert.equal(o.kayit.uygula[0].sessiz, true);
     assert.equal(o.kayit.uygula[0].k.r.drafts[0].title, "Yerel");
-    assert.equal(o.notMetin(), YN);
+    assert.equal(o.kayit.uygula[0].not, YN, "not sonuç başlığının altındaki satırda (sonNot): gören kullanıcı da okur (inceleme #3)");
+    assert.equal(o.not.hidden, true, "kapalı çekmecedeki #aktarim-not kullanılmaz");
     assert.deepEqual(o.kayit.durum, [YN], "tek duyuru");
+    assert.equal(o.konu.value, "Yerel konu", "yerel kopyanın konusu formda");
   }
   const b = kabukOrtam({ al: () => Promise.reject({ kod: "not_found" }), ls: { "studyo-son-carousel": yerel(777, Date.now() - 3600e3) } });
   await b.ac("555");
@@ -278,7 +299,7 @@ test("Y2 yedek: bulunamadı / ağ hatası / çözülemedi → aynı kimlikli yer
   // EN
   const e = kabukOrtam({ en: true, al: () => Promise.reject({ kod: "not_found" }), ls: { "studyo-son-carousel": yerel(555, Date.now() - 3600e3).replace('"lang":"tr"', '"lang":"en"') } });
   await e.ac("555");
-  assert.equal(e.notMetin(), "The draft from your History couldn’t be opened; the last copy in this browser was opened instead.");
+  assert.equal(e.kayit.uygula[0].not, "The draft from your History couldn’t be opened; the last copy in this browser was opened instead.");
 });
 
 test("Y3: yerelde daha yeni ve farklı son taslak → Geçmiş'teki açılır + 'Geri al' bildirimi (sessiz); Geri al yereli ekrana ve kayda koyar", async () => {
@@ -297,11 +318,46 @@ test("Y3: yerelde daha yeni ve farklı son taslak → Geçmiş'teki açılır + 
   assert.deepEqual(o.son().r.draft_ids, [777], "kayıt yerel taslağa döner");
   assert.deepEqual(o.son().media, { yer: 1 }, "yerel medya sayfadan yeniden okunmaz");
   assert.equal(o.kayit.odak, 1, "odak sonuç başlığına");
+  assert.equal(o.kayit.toast[0].odakGeri, o.baslik, "kapatınca odak sonuç başlığına (inceleme #4; #konu kapalı çekmecede)");
+  assert.equal(o.konu.value, "Yerel konu", "Geri al konuyu da geri yazar (inceleme #2)");
   // Geri al üretim sürerken bir şey yapmaz
   const p = kabukOrtam({ al: tamam(satir()), ls: { "studyo-son-carousel": yerel(777, Date.now() - 6e4) } });
   await p.ac("555"); p.D.mesgul = true; p.kayit.toast[0].eylemFn();
   assert.equal(p.kayit.uygula.length, 1);
   assert.deepEqual(p.son().r.draft_ids, [555]);
+});
+
+test("Y3 eski Geri al (inceleme #1): sonra gelen sonucun üstüne yazmaz; yeni üretim / Temizle / düzenleme bildirimi kapatır", async () => {
+  // bildirim açıkken yeni sonuç geldi (D.sonKayit değişti): Geri al hiçbir şey yapmaz
+  const o = kabukOrtam({ al: tamam(satir()), ls: { "studyo-son-carousel": yerel(777, Date.now() - 6e4) } });
+  await o.ac("555");
+  const yeni = { v: 1, ts: Date.now(), lang: "tr", r: { drafts: [{ title: "Yeni" }], draft_ids: [999] }, q: { topic: "Yeni" }, media: null };
+  o.D.sonKayit = yeni; o.ls.set("studyo-son-carousel", JSON.stringify(yeni));
+  o.kayit.toast[0].eylemFn();
+  assert.equal(o.kayit.uygula.length, 1, "yerel taslak geri gelmez");
+  assert.deepEqual(o.son().r.draft_ids, [999], "yeni sonucun kaydı durur");
+  // gecBekBitir (yeni üretim, Temizle, Yeni taslak, sonuçta düzenleme, sayfadan çıkış) bildirimi kapatır; sonra Geri al etkisiz
+  const p = kabukOrtam({ al: tamam(satir()), ls: { "studyo-son-carousel": yerel(777, Date.now() - 6e4) } });
+  await p.ac("555");
+  p.f.gecBekBitir();
+  assert.equal(p.kayit.kapat, 1);
+  p.kayit.toast[0].eylemFn();
+  assert.equal(p.kayit.uygula.length, 1);
+  assert.deepEqual(p.son().r.draft_ids, [555]);
+  // ikinci açılış öncekini kapatır
+  const z = kabukOrtam({ al: tamam(satir()), ls: { "studyo-son-carousel": yerel(777, Date.now() - 6e4) } });
+  await z.ac("555");
+  z.D.kartVar = false; z.ctx.f.taslakAc("555", true); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+  assert.equal(z.kayit.kapat, 1, "zorla açılış önceki bildirimi kapatır");
+});
+
+test("kaynak (inceleme #1): bildirim yeni üretimde, Temizle'de, Yeni taslak'ta, sonuçta düzenlemede ve sayfadan çıkışta kapanır", () => {
+  assert.ok(/sonBekBitir\(false\);gecBekBitir\(\);uretMesgul\(true\)/.test(KABUK), "yukle başı");
+  assert.ok(/pagehide',function\(\)\{sonBekBitir\(false\);gecBekBitir\(\)\}/.test(KABUK), "pagehide");
+  assert.ok(/function sonTemizle\(\)\{[\s\S]{0,200}gecBekBitir\(\)/.test(KABUK), "Temizle");
+  assert.ok(/\$\('#yeni-taslak'\);if\(yd\)yd\.addEventListener\('click',function\(\)\{gecBekBitir\(\);/.test(KABUK), "Yeni taslak");
+  assert.ok(/\$\('#d-sonuc'\);if\(ds\)ds\.addEventListener\('input',gecBekBitir,true\)/.test(KABUK), "sonuçta düzenleme");
+  assert.ok(/function sonUygula\(k,tarih,sessiz,notMetin\)[\s\S]{0,600}sonNot\(sonTarih\(tarih\),notMetin\)/.test(KABUK), "Y2 notu sonNot satırına");
 });
 
 test("Y3 bildirim yok: yerel daha eski, aynı taslak aynı kurgu, kit bildirimi yok (eski davranış), zorla açılış", async () => {
@@ -323,22 +379,22 @@ test("Y3 bildirim yok: yerel daha eski, aynı taslak aynı kurgu, kit bildirimi 
 });
 
 test("kaynak: gkux1 bölümlerinde satır içi stil, HTML dizesi ve innerHTML yok; Geri al kalıbı sonTemizle ile aynı (ck.toast eylem)", () => {
-  const k = ["var ARAC=", "function aracKind(", "function taslakArac(", "function formMeta(", "function sonYedek(", "function taslakAcilamadi(", "function sonFarkli(", "function gecmisGeriAl(", "function taslakAc(", "function aktarimNot("].map((b) => kes(KABUK, b)).join("\n");
+  const k = ["var ARAC=", "function aracKind(", "function taslakArac(", "function formMeta(", "function konuYaz(", "function formAyar(", "function sonYedek(", "function taslakAcilamadi(", "function sonFarkli(", "var gecBek=", "function gecBekBitir(", "function gecmisGeriAl(", "function taslakAc(", "function aktarimNot("].map((b) => kes(KABUK, b)).join("\n");
   const m = kes(MEDYA, "function taslakCevir(");
   for (const s of [k, m]) { assert.ok(!/\.style\b|innerHTML|insertAdjacentHTML|<[a-z]+[\s>]/i.test(s), "stil/HTML"); }
   assert.ok(/ck\.toast\(\{metin:T\('Geçmiş’teki taslak açıldı\.'.*eylem:T\('Geri al','Undo'\)/.test(k));
   assert.ok(/taslakCevir:taslakCevir/.test(MEDYA));
 });
 
-test("?v: studyo-kabuk.js f33 her stüdyo HTML'sinde (TR + en/), studyo-medya.js ap12 Görsel + Video (TR + EN); eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f34 her stüdyo HTML'sinde (TR + en/), studyo-medya.js ap13 Görsel + Video (TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { kabuk: 0, medya: 0 }, medyaSayfa = [];
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f33", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap12", p); say.medya++; medyaSayfa.push(p); }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f34", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-medya\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-medya.js?v=ap13", p); say.medya++; medyaSayfa.push(p); }
   }
   assert.deepEqual(say, { kabuk: 20, medya: 4 });
   assert.deepEqual(medyaSayfa.sort(), ["en/video.html", "en/visual.html", "gorsel.html", "video.html"]);

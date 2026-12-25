@@ -82,7 +82,7 @@ function sahneMetni(t){return t.scenes.map(function(s,i){return (i+1)+'. '+s.tex
    türü değilse null döner (kabuk "başka araç" notunu verir); kind'sız eski video satırı Video sayfasınındır (smc-hesap.js studyoHref
    ile aynı). Sahneler önce kayıtlı kurgudan (meta.media.scenes), yoksa gövdeden çözülür: sunucunun taslak gövdesi = sahne satırları
    + ilk "\n\n" + açıklama; satırdaki ilk " — " metni alt satırdan ayırır. Gövdede süre yok: Video'da seçilen süre
-   (meta.length 15/30/60) sahnelere eşit bölünür. Sahnesiz gövde null (kabuk "açılamadı" der). Medya kabukta meta.media ile sonVer'e gider. */
+   (meta.length 15/30/60) sahnelere bölünür. Sahnesiz gövde null (kabuk "açılamadı" der). Medya kabukta meta.media ile sonVer'e gider. */
 function taslakMeta(x){var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}return m&&typeof m==='object'&&!Array.isArray(m)?m:{}}
 function taslakCevir(x){
   if(!x||x.platform!=='video'||typeof x.body!=='string')return null;
@@ -95,7 +95,9 @@ function taslakCevir(x){
   var t=temizle({angle:KIND,title:'',caption:cap||(md&&typeof md.caption==='string'?md.caption:''),scenes:sc});
   if(!t.scenes.length)return null;
   var len=Number(m.length);
-  if(KIND==='video'&&(len===15||len===30||len===60)&&!t.scenes.some(function(s){return s.secs>0})){var p=Math.round(len/t.scenes.length*10)/10;t.scenes.forEach(function(s){s.secs=p})}
+  /* süre yarım saniyelik adımlarla bölünür (kurgu kis() de 0,5'e yuvarlar), artan adımlar baştaki sahnelere: toplam tam seçilen süre */
+  if(KIND==='video'&&(len===15||len===30||len===60)&&!t.scenes.some(function(s){return s.secs>0})){var n=t.scenes.length,ad=len*2,taban=Math.floor(ad/n),art=ad-taban*n;
+    t.scenes.forEach(function(s,j){s.secs=(taban+(j<art?1:0))/2})}
   return t;
 }
 function kur(){
