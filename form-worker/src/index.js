@@ -9,7 +9,7 @@ import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGi
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { isMediaGet, mediaGet } from "./publish-media.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
-import { radarTick } from "./radar.js";
+import { radarTick, RD_ALT } from "./radar.js";
 import { odeme, odemeCron } from "./odeme.js";
 import { chatbot, botCleanup } from "./chatbot.js";
 import { SITES } from "./sites.js";
@@ -291,9 +291,12 @@ export default {
     kalan(o.d1);
     // Günlük metrik senkronu (oauth modülü syncDue), METRICS_ENABLED "1" ise. Gönderilen her e-postayı bir alt istek sayıp kalanı
     // senkrona bırakıyoruz. syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır.
+    // 25.12 radar payı: senkron her saat kalan bütçenin tamamını harcadığı için radar cron'da hiç çalışamıyordu (radarTick girişte
+    // sub < RD_ALT ya da d1 < 5 → sessiz dönüş; LinkedIn okuması hiç denenmedi). Senkrona giden bütçeden radarın en küçük payı
+    // (RD_ALT alt istek + 5 D1) ayrılır; senkron kalan işini sonraki saatte sürdürür.
     let s = { sub: 0, d1: 0 };
     if (metricsEnabled(env)) {
-      try { s = (await syncDue(env, fetch, { budget: Math.max(0, 40 - results.length - o.sub), d1 })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
+      try { s = (await syncDue(env, fetch, { budget: Math.max(0, 40 - results.length - o.sub - RD_ALT), d1: Math.max(0, d1 - 5) })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
     }
     kalan(s.d1);
     // Faz 13 Rakip Radarı (radar modülü radarTick): senkrondan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
