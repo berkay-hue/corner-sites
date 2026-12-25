@@ -80,7 +80,7 @@ test("e) stüdyo login_required: tek /auth/me sınaması, 401'de jeton silinir",
   assert.match(KABUK, /if\(!r\|\|r\.status!==401\)return;/);
   assert.match(KABUK, /window\.smcYerelTemizle\(\)/);
   assert.match(KABUK, /if\(k==='login_required'\)\{oturumSina\(\);[^}]*duvarGoster\('giris',true\)/);
-  assert.match(KABUK, /c==='login_required'\|\|c==='invalid'\)\{oturumSina\(\);aktarimNot\(/);
+  assert.match(KABUK, /c==='login_required'\|\|c==='invalid'\)\{oturumSina\(\);aktarimDuyur\(/);
   assert.doesNotMatch(KABUK, /tokenSil/);
   assert.match(APPJS, /login_required:root\.lang==='en'\?\{[^}]*e:'giris'\}:\{[^}]*e:'giris'\}/);
 });
