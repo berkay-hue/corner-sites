@@ -212,7 +212,7 @@ test('A 11.4: alttaki Geri kalktı; kartın üstünde "‹ Yeni video" (btn-meti
 });
 
 test('?v: aivideo.js f84, aivideo-arayuz.js f30, aivideo-taslak-liste.js f6, aivideo-taslak-yaz.js f5, aivideo-editore.js f5, aivideo.css f65 (TR + EN); eski (main ve ara sürüm) yok', () => {
-  const Y = [['aivideo.js', 'f84', 'f81', 'f82', 'f83'], ['aivideo-arayuz.js', 'f30', 'f28', 'f29'], ['aivideo-taslak-liste.js', 'f6', 'f2', 'f3', 'f4', 'f5'], ['aivideo-taslak-yaz.js', 'f5', 'f3', 'f4'], ['aivideo-editore.js', 'f5', 'f3', 'f4'], ['aivideo.css', 'f67', 'f62', 'f63', 'f64', 'f65', 'f66']];
+  const Y = [['aivideo.js', 'f86', 'f81', 'f82', 'f83', 'f84', 'f85'], ['aivideo-arayuz.js', 'f30', 'f28', 'f29'], ['aivideo-taslak-liste.js', 'f6', 'f2', 'f3', 'f4', 'f5'], ['aivideo-taslak-yaz.js', 'f5', 'f3', 'f4'], ['aivideo-editore.js', 'f5', 'f3', 'f4'], ['aivideo.css', 'f67', 'f62', 'f63', 'f64', 'f65', 'f66']];
   for (const [ad, H] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
     for (const [f, yeni, ...eski] of Y) {
       assert.equal(H.split('/assets/' + f + '?v=' + yeni + '"').length - 1, 1, ad + ' ' + f + ' ' + yeni);
@@ -221,7 +221,7 @@ test('?v: aivideo.js f84, aivideo-arayuz.js f30, aivideo-taslak-liste.js f6, aiv
   }
   assert.ok(TLS.startsWith('/* aivideo-taslak-liste.js?v=f6 ') && oku('assets/aivideo-taslak-yaz.js').startsWith('/* aivideo-taslak-yaz.js?v=f5 ') && oku('assets/aivideo-editore.js').startsWith('/* aivideo-editore.js?v=f5 '));
   const HY = readFileSync(new URL('./hak-yonetici-istemci.test.mjs', import.meta.url), 'utf8');
-  assert.ok(HY.includes('"aivideo.js": ["f84", "f83"]'), 'hak-yonetici V tablosu');
+  assert.ok(HY.includes('"aivideo.js": ["f86", "f85"]'), 'hak-yonetici V tablosu');
   const DK = readFileSync(new URL('./studyo-deneme-kilit.test.mjs', import.meta.url), 'utf8');
   for (const [f, yeni] of Y) assert.ok(DK.includes('"' + f + '": "' + yeni + '"'), 'deneme-kilit V ' + f);
   assert.ok(JS.split('\n').length <= 889, 'aivideo.js satır bütçesi');
