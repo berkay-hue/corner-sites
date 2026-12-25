@@ -66,7 +66,8 @@ test("vpux35a kapı: pro.arka '' = yalnız yönetim, '3,7' = liste + yönetim, '
   const m = W.match(/^AIVIDEO_F18\s*=\s*'([^']*)'/m);
   const f18 = JSON.parse(m[1]);
   // inceleme 5: ilk yayında arka kapalı (false); 25.12 canlı dene geçti (40 sorgu 6 ms CPU) → "" (yalnız yönetim)
-  assert.deepEqual(f18.pro, { arka: "" });
+  // vpux32c: pro.arastir "" (araştırma adımı yalnız yönetimde, ilk yayın); öteki anahtarlar aynı
+  assert.deepEqual(f18.pro, { arka: "", arastir: "" });
   assert.equal(f18.viral, "", "Viral bayrağı korunur");
   assert.equal(String(proAyar({ AIVIDEO_F18: m[1] }).acik ?? ""), "", "Pro yine yalnız yönetim");
   assert.equal(proAyar({ AIVIDEO_F18: m[1] }).arka, "");

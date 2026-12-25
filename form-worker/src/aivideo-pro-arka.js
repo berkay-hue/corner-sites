@@ -21,6 +21,7 @@ import { proAyar, proGorunurUid, yonetIstem, yonetKos, yonetmenBayatKapat, oncek
   IS_ID_RE, PRO_KILIT_MS, ARKA_ADIM, ARKA_ADIM_AL, arkaAdimBitir as adimBitir, arkaAdimSonuc } from "./aivideo-pro.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAdaySuz } from "./aivideo-pro-sema.js";
+import { ARASTIR_KUYRUK_MS } from "./aivideo-pro-arastir.js";
 
 export const ARKA_KUYRUK = "smc-avpro";
 export const ARKA_TEKRAR_SN = 310;        // PRO_KILIT_MS (300 sn) + 10 sn: bayat adım kilidi devralınabilir
@@ -127,7 +128,9 @@ async function arkaYonet(c, m, now) {
     // canlı tutma: onarım turu başlayınca adım kilidi de yenilenir (rezervin bas'ını yonetKos yeniler); akış satırları yok sayılır
     const ilerle = () => {};
     ilerle.onarim = () => { adimTazele(c, is.is_id, Date.now()); };
-    const s = await yonetKos(c, a, pro, { ...ist, uid, isId: is.is_id, rez: { id: m.rez.id, musd } }, ilerle);
+    // vpux32c: araştırma adımı (kuyrukta duvar süresi sorun değil, daha uzun zaman aşımı) bitince adım kilidi yenilenir
+    ilerle.tazele = () => adimTazele(c, is.is_id, Date.now());
+    const s = await yonetKos(c, a, pro, { ...ist, uid, isId: is.is_id, rez: { id: m.rez.id, musd } }, ilerle, { arastirMs: ARASTIR_KUYRUK_MS });
     await adimBitir(c, is.is_id, arkaAdimSonuc(s));
     return { sonuc: "tamam", durum: s.durum };
   } finally {

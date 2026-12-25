@@ -21,11 +21,13 @@ import { llmJsonAkis, LlmError } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
-import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret, kancaAdaySuz } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, PRO_SINIR, proDenetle, proSureUydur, proOtoIzinli, burcBaslikIsaret, kancaAdaySuz } from "./aivideo-pro-sema.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAday } from "./aivideo-pro-kanca.js";
 import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
+import { proArastir, ARASTIR_HTTP_MS } from "./aivideo-pro-arastir.js";
+import { uyariNotu, aciklamaNotEkle, kaynakKur, kaynakOlgu, kaynakOlguTam, olguBirlestir } from "./aivideo-pro-olgu.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
 // tavan_usd: eski ad (F19-3), havuz yoksa günlük havuz olarak okunur. tavan = video başı sert tavan (USD), tur = eleştiri turu sayısı,
@@ -308,10 +310,14 @@ export function ilkIsMi(is) {
 // (aivideo-pro-is.js) ve denetim taslağının ücretsiz tekrarı aynı kuralı kullanır. Doğrusal, LLM yok.
 // vpux219: marka = girdi.marka_sesi açık işte hesabın bugünkü marka sesi (markaGirdi); yasak kelimeler aynı kuralla denetlenir.
 // vpux32b: kanca adayları açılışta girdiyle saklanan listedir (girdi.kanca_aday); listesiz eski işte kanca_tur yalnız kimlik olarak denetlenir.
+// vpux32c: rakam kuralı istem + revize notu + projede saklanan kaynakların (proje.kaynaklar, sunucunun yazdığı) sayılarıyla yeniden kurulur;
+// yönetmen denetimiyle aynı sonuç (kaynakKur kullanılan olgunun bütün sayılarını tutar). Saklama istemi sildiyse (istem yok) kural yok.
+export const rakamOpt = (g, olgular) => (typeof g?.istem === "string"
+  ? { rakam: { istem: g.istem, not: typeof g.revize?.not === "string" ? g.revize.not : "", olgular: olgular || [], sure_sn: g.sure_sn } } : {});
 export function isDenetle(proje, g, pro, marka = null) {
   const izinli = g?.bicim !== "oto" ? null : Array.isArray(g.oto_izinli) ? g.oto_izinli : proOtoIzinli(pro, g.sure_sn);
   return proDenetle(proje, { bicim: g?.bicim, dil: g?.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }),
-    ...(Array.isArray(g?.kanca_aday) && { kanca: g.kanca_aday }) });
+    ...(Array.isArray(g?.kanca_aday) && { kanca: g.kanca_aday }), ...rakamOpt(g, kaynakOlgu(proje)) });
 }
 
 // ---- vpux211 (B2.3): yönetmen onarım turu ----
@@ -376,13 +382,20 @@ async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynak
 // yonetKos'un girdisi (ac) — HTTP'de yonetAc kurar, kuyrukta aivideo-pro-arka.js iş satırından yeniden kurar (aynı istem: girdi + kayıtlı
 // tohum + izinli liste + marka sesi + revize önceki projesi + kaynak hataları). Saf; D1 yok.
 // vpux32b: kanca = sunucunun kanca adayları (yonetAc'ta kancaAday ya da revizede kaynağın listesi; kuyrukta iş satırındaki girdi.kanca_aday)
+// vpux32c: revize önceki projesinin kaynakları (URL'li, sunucunun alanı) proje verisinde yönetmene gitmez; kaynakHata ac'de saklanır (araştırma
+// olguları gelince yonetKos istemi aynı hatalarla yeniden kurar). İnceleme 6: revizede önceki kaynaklar (oncekiOlgu) <arastirma> veri
+// bloğunda URL'siz gider ve denetimde kaynak sayılır; araştırma bu sefer gelmese de (önbellek süresi, tavan, zaman aşımı, bayrak) önceki
+// metindeki kaynaklı rakam uydurma sayılmaz ve kullanıldıysa kaynaklar'da kalır.
+export const oncekiTemiz = p => { if (!nesne(p) || !("kaynaklar" in p)) return p; const { kaynaklar: _k, ...q } = p; return q; };
 export function yonetIstem(pro, g, { tohum, izinli = null, marka = null, onceki = null, kaynakHata = null, kanca = null }) {
   const { model, effort } = elestiriModel(pro);
   const maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   // vpux219 (GX4.1): marka sesi açıksa ton + yasak kelimeler yalnız kullanıcı mesajında (<marka_sesi>); yasak kelimeler denetimde (onarım dahil)
-  const istemGir = { ...g, tohum, izinli, marka, kanca, ...(g.revize && { revize: { onceki: onceki || null, not: g.revize.not } }) };
+  const oncekiOlgu = g.revize ? kaynakOlguTam(onceki) : [];
+  const istemGir = { ...g, tohum, izinli, marka, kanca, ...(g.revize && { revize: { onceki: oncekiTemiz(onceki) || null, not: g.revize.not } }),
+    ...(oncekiOlgu.length && { arastirma: oncekiOlgu }) };
   const istem = proIstem({ ...istemGir, onarim: kaynakHata });
-  return { g, tohum, izinli, marka, kanca, istemGir, istem, model, effort, maxTokens, F };
+  return { g, tohum, izinli, marka, kanca, istemGir, istem, model, effort, maxTokens, F, kaynakHata, oncekiOlgu };
 }
 
 // → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
@@ -426,14 +439,56 @@ export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kayna
   return { ac: { ...ac, uid, isId, rez } };
 }
 
+// vpux32c (Berkay 25.12 D1): araştırma adımı yönetmenden ÖNCE (aivideo-pro-arastir.js; kapı, ön süzgeç, önbellek, günlük tavan ve havuz
+// rezervi orada). Olgu gelirse istem aynı girdiyle + <arastirma> bloğuyla yeniden kurulur (sistem bloğu avp5 aynı). Araştırma beklemesi
+// yönetmen kilidini yemesin diye ana rezervin bas'ı araştırmadan sonra yenilenir (onarım turu deseni) ve ilerle.tazele (kuyruk: adım kilidi)
+// çağrılır. Araştırma maliyeti işin usd'sine (video tavanı) eklenir. o.arastirMs: HTTP 45 sn, kuyruk ARASTIR_KUYRUK_MS.
+// Bayrak kapalıyken (pro.arastir yok) ya da süzgeç dışında yol, istem ve D1 yazımları önceki gibi (yalnız D2 notu ve rakam satırı/kuralı yeni).
+async function arastirAdim(c, pro, ac, ilerle, ms) {
+  const { g, izinli, uid } = ac;
+  const ar = await proArastir(c, pro, { uid, istem: g.istem, dil: g.dil, bicim: g.bicim, izinli, zaman: ms, ilerle,
+    tavanKalan: videoTavanMusd(pro) - rezervTahmin(ac.istem, ac.maxTokens, ac.F),
+    rezerv: { al: musd => rezervAdim(c, pro, uid, musd), kapat: (id, kalan) => rezervKapat(c, id, kalan) } })
+    .catch(e => { console.log("avpro arastir", String(e?.message || e).slice(0, 80)); return null; });
+  if (!ar) return { olgular: [], musd: 0 };
+  // araştırma yönetmen kilidinin süresini yemesin: rezerv açık kalır, bas yenilenir; kuyrukta adım kilidi de
+  await c.db.prepare("UPDATE aivideo_pro_rezerv SET bas = ? WHERE id = ? AND bitti = 0").bind(Date.now(), ac.rez.id).run()
+    .catch(e => console.log("avpro arastir kilit", String(e?.message || e).slice(0, 80)));
+  if (typeof ilerle?.tazele === "function") { try { await ilerle.tazele(); } catch {} }
+  return { olgular: Array.isArray(ar.olgular) ? ar.olgular : [], musd: Number(ar.musd) || 0 };
+}
+// Saklanan projeye sunucu ekleri: D2 notu açıklamanın sonunda (finans/sağlık/hukuk işareti), kullanılan araştırma olguları kaynaklar'da.
+// Proje VERI_MAX (16 KB) içinde kalır: sığmazsa kaynaklar sondan düşer. Olgu yoksa alan yazılmaz (proje önceki gibi).
+const boyU8 = v => new TextEncoder().encode(JSON.stringify(v)).length;
+export function projeEk(proje, g, olgular) {
+  const not = uyariNotu(g?.istem, g?.dil);
+  let p = not && typeof proje.aciklama === "string" ? { ...proje, aciklama: aciklamaNotEkle(proje.aciklama, not.metin, PRO_SINIR.ACIKLAMA_MAX) } : proje;
+  const k = kaynakKur(p, olgular);
+  if (k.length) {
+    p = { ...p, kaynaklar: k };
+    while (p.kaynaklar.length && boyU8(p) > PRO_SINIR.VERI_MAX) p = { ...p, kaynaklar: p.kaynaklar.slice(0, -1) };
+    if (!p.kaynaklar.length) { const { kaynaklar: _k, ...q } = p; p = q; }
+  }
+  return p;
+}
+
 // ac: yonetAc'ın (ya da kuyrukta aivideo-pro-arka.js'in) kurduğu nesne. Rezerv her yolda burada (finally) kapanır.
-export async function yonetKos(c, a, pro, ac, ilerle) {
-  const { g, tohum, izinli, marka, kanca, istemGir, istem, model, effort, maxTokens, F, uid, isId, rez } = ac;
+export async function yonetKos(c, a, pro, ac, ilerle, o = {}) {
+  const { g, tohum, izinli, marka, kanca, istemGir, model, effort, maxTokens, F, uid, isId, rez } = ac;
+  const oncekiOlgu = Array.isArray(ac.oncekiOlgu) ? ac.oncekiOlgu : [];
   const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
-  const tahmin = rezervTahmin(istem, maxTokens, F);
-  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }), kanca });
+  let istem = ac.istem;
   let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
-  let r, proje, denetim, usd, onarim = 0;
+  let r, proje, denetim, usd, onarim = 0, ar = { olgular: [], musd: 0 };
+  try {
+    ar = await arastirAdim(c, pro, ac, ilerle, o.arastirMs ?? ARASTIR_HTTP_MS);
+    if (ar.olgular.length) istem = proIstem({ ...istemGir, arastirma: olguBirlestir(oncekiOlgu, ar.olgular), onarim: ac.kaynakHata ?? null });
+  } catch (e) { console.log("avpro arastir", String(e?.message || e).slice(0, 80)); }
+  const tahmin = rezervTahmin(istem, maxTokens, F);
+  const olgular = olguBirlestir(oncekiOlgu, ar.olgular);   // revize: önceki kaynaklar önce (önceki metin onları kullanıyor), sonra yeni olgular
+  const istemGirA = olgular.length ? { ...istemGir, arastirma: olgular } : istemGir;
+  const denetle = p => proDenetle(p, { bicim: g.bicim, dil: g.dil, ...(izinli && { izinli, sure_sn: g.sure_sn }), ...(marka?.yasak.length && { yasak: marka.yasak }), kanca,
+    ...rakamOpt(g, olgular) });
   try {
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
@@ -449,7 +504,7 @@ export async function yonetKos(c, a, pro, ac, ilerle) {
       }
       const [kod, durum] = LLM_HATA(e);
       // yönetmen arızası iş kaydına yazılır (usd = faturalanan) ve iade/inceleme açılır; yanıt biçimi değişmez
-      await c.db.prepare("UPDATE aivideo_pro_is SET usd = ? WHERE is_id = ?").bind(fatura, isId).run();
+      await c.db.prepare("UPDATE aivideo_pro_is SET usd = ? WHERE is_id = ?").bind(fatura + ar.musd, isId).run();
       await arizaYaz(c, isId, uid, kod);
       return { durum, govde: { ok: false, error: kod, charged: false } };
     }
@@ -457,24 +512,26 @@ export async function yonetKos(c, a, pro, ac, ilerle) {
     kalan = 0;
     proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
     denetim = denetle(proje);
-    usd = musdOf(r.usage, fiyatOf(r.model));
+    usd = musdOf(r.usage, fiyatOf(r.model)) + ar.musd;
     if (!denetim.ok) {
       // vpux211: onarım boyunca iş hâlâ yönetmen aşamasında: açık iş kilidi sürer (ilk rezerv tutarı 0'a iner — ölçüm llm_usage'da —
       // ama açık kalır, kilit penceresi onarım başından sayılır); rezerv aşağıdaki finally'de kapanır
       // (inceleme) bu yazım olmazsa onarım atlanır, ilk proje denetim taslağı olur (ölçüm yazıldı; rezerv finally'de 0 ile kapanır)
       const kilit = await c.db.prepare("UPDATE aivideo_pro_rezerv SET musd = 0, bas = ? WHERE id = ?").bind(Date.now(), rez.id).run()
         .then(() => true, e => { console.log("avpro onarim kilit", String(e?.message || e).slice(0, 80)); return false; });
-      const o = kilit ? await onarimTuru(c, pro, { istem: proIstem({ ...istemGir, onarim: denetim.hatalar }), model, effort, maxTokens, uid, isId,
+      const on = kilit ? await onarimTuru(c, pro, { istem: proIstem({ ...istemGirA, onarim: denetim.hatalar }), model, effort, maxTokens, uid, isId,
         olc, usd0: usd, ilerle }) : null;
-      if (o) {
+      if (on) {
         onarim = 1;
-        usd += o.usd;
-        if (o.r) { r = o.r; proje = { ...r.obj, tohum }; denetim = denetle(proje); }
+        usd += on.usd;
+        if (on.r) { r = on.r; proje = { ...r.obj, tohum }; denetim = denetle(proje); }
       }
     }
   } finally {
     await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
   }
+  // vpux32c: D2 notu + kaynaklar (denetimden sonra; sunucunun eki, model metni değişmez)
+  proje = projeEk(proje, g, olgular);
   // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
   // vpux34: yazım yalnız iş hâlâ 'yonetmen'deyse (bayat yönetmen kapanışı ya da silme arada işi kapattıysa arıza/iade geri alınmaz;
   // rezerv koşulu sayesinde pratikte olmaz, savunma). Kapanmış işte yanıt arızanın kendisi: zaman aşımı
