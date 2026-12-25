@@ -100,15 +100,15 @@ const DEMO = { plan: "demo", left: 4, month: { linkedin_blog: { used: 0, limit: 
 const DEMO_KUL = { plan: "demo", left: 3, month: { linkedin_blog: { used: 1, limit: 4 }, video_gorsel: { used: 0, limit: 1 } } };
 const BITTI = { plan: "demo", left: 0, trial_ended: true, month: { linkedin_blog: { used: 4, limit: 4 } } };
 
-function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_YOK, ses = SES_YOK, radar = RADAR_BOS, kullanici = {}, sahip = "42", dil = "tr", kuyruk = { _s: 404 }, bot = { _s: 404 }, silinecek = [] } = {}) {
+function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_YOK, ses = SES_YOK, radar = RADAR_BOS, kullanici = {}, sahip = "42", dil = "tr", kuyruk = { _s: 404 }, bot = { _s: 404 }, silinecek = [], pro = { _s: 404 }, avp = null, bil = null } = {}) {
   const { D, yeni, $, $$ } = sahteDom();
-  const depoV = {}; if (gbn) depoV["smc-gb-n"] = gbn; if (bayrak) depoV["smc-gb-basla"] = bayrak;
+  const depoV = {}; if (gbn) depoV["smc-gb-n"] = gbn; if (bayrak) depoV["smc-gb-basla"] = bayrak; if (avp) depoV["smc-avpro-is"] = avp; if (bil) depoV["smc-avpro-bil"] = bil;
   const depoL = { getItem: (k) => (k in depoV ? depoV[k] : null), setItem: (k, v) => { depoV[k] = String(v); }, removeItem: (k) => { delete depoV[k]; } };
   const kok = { ozn: { ...kok0 }, setAttribute(k, v) { this.ozn[k] = String(v); }, removeAttribute(k) { delete this.ozn[k]; }, hasAttribute(k) { return k in this.ozn; }, getAttribute(k) { return this.ozn[k] ?? null; } };
   D.basla1 = () => kok.getAttribute("data-gb-basla") === "1";
   const belge = { documentElement: kok, get activeElement() { return D.odak || D.govde; }, addEventListener: () => {} };
   let bekleyen = [], hakCb = [], sayac = [], sayac3 = [];
-  const istekler = [], tostlar = [];
+  const istekler = [], tostlar = [], govdeler = {}, betikler = [];
   const sozVer = (j) => new Promise((ok) => bekleyen.push(() => ok(typeof j === "function" ? j() : { ...j })));
   const ctx = {
     window: { ck: { toast: (o) => { tostlar.push(o); return { kapat() {}, el: null }; } } },
@@ -124,9 +124,10 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
     ornekListe: () => [], ornekBag: () => {}, radarOrnek: () => ({}),
     taslakGetir: () => sozVer({ _s: 200, drafts: taslak }).then((j) => { ctx.liste = j.drafts || []; return j; }),
     baglarGetir: () => sozVer({ _s: 200 }).then((j) => { ctx.bag = { ...bag }; return j; }),
-    istek: (yol) => { istekler.push(yol); return sozVer(yol === "/app/voice" ? ses : yol === "/app/radar?ozet=1" ? radar : yol === "/publish/jobs?ozet=1" ? (typeof kuyruk === "function" ? kuyruk : () => ({ ...kuyruk })) : yol === "/gen/bot/konusmalar?ozet=yalniz" ? (typeof bot === "function" ? bot : () => ({ ...bot })) : { _s: 404 }); },
+    d: { createElement: (tag) => ({ tagName: tag.toUpperCase() }), head: { appendChild: (x) => { betikler.push(x); return x; } } },
+    istek: (yol, yontem, govde) => { istekler.push(yol); if (govde !== undefined) govdeler[yol] = [yontem, govde]; if (yol === "/gen/aivideo/pro/liste") return sozVer(typeof pro === "function" ? pro : () => ({ ...pro })); return sozVer(yol === "/app/voice" ? ses : yol === "/app/radar?ozet=1" ? radar : yol === "/publish/jobs?ozet=1" ? (typeof kuyruk === "function" ? kuyruk : () => ({ ...kuyruk })) : yol === "/gen/bot/konusmalar?ozet=yalniz" ? (typeof bot === "function" ? bot : () => ({ ...bot })) : { _s: 404 }); },
   };
-  vm.runInNewContext(BOLUM + "\n" + KOD + "\n" + GENEL + "\nthis.genelYukle=genelYukle;this.gbNYaz=gbNYaz;this.gbAdimCiz=gbAdimCiz;", ctx);
+  vm.runInNewContext(BOLUM + "\n" + KOD + "\n" + GENEL + "\nthis.genelYukle=genelYukle;this.gbNYaz=gbNYaz;this.gbAdimCiz=gbAdimCiz;this.gbBekleCanli=gbBekleCanli;this.avpBildirim=avpBildirim;this.avpSonra=avpSonra;", ctx);
   const coz = async () => { while (bekleyen.length) { const b = bekleyen; bekleyen = []; b.forEach((f) => f()); await new Promise((r) => setTimeout(r, 5)); } };
   const hak = (r, veri, ust) => { D.hapYaz(veri, ust); hakCb.splice(0).forEach((f) => f(r)); };
   const durum = () => Object.fromEntries(Object.entries(D.satir).filter(([, li]) => !li.hidden && li.getAttribute("data-durum")).map(([ad, li]) => [ad, li.getAttribute("data-durum")]));
@@ -134,7 +135,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
   const acik = () => kok.getAttribute("data-gb-basla") === "1";
   const ipucu = () => (depoV["smc-gb-n"] || "").split(",")[6] || "";
   const ipucu8 = () => (depoV["smc-gb-n"] || "").split(",")[7] || "";
-  return { ctx, D, $, $$, coz, hak, durum, birincil, acik, ipucu, ipucu8, depoV, kok, istekler, tostlar, sure3: () => sayac3.splice(0).forEach((f) => f()) };
+  return { ctx, D, $, $$, coz, hak, durum, birincil, acik, ipucu, ipucu8, depoV, kok, istekler, tostlar, govdeler, betikler, sure3: () => sayac3.splice(0).forEach((f) => f()) };
 }
 
 const PRO3 = { _s: 200, ok: true, plan_required: null, ozet: { onay_bekliyor: 2, basarisiz: 1, kontrol: 0, planlandi: 4 } };
@@ -222,7 +223,7 @@ test("gbux8 Yeniden dene iki ucu yineler; hepsi 0 gelirse kart kalkar ve odak So
   let n = 0; const kuyruk = () => (n++ ? { ...PRO0 } : { _s: 500, error: "server" });
   const S = kur({ kuyruk, bot: botO(0) }); S.ctx.genelYukle(); await S.coz();
   const once = S.istekler.length; S.$("#gb-bekle button").tikla(); await S.coz();
-  assert.deepEqual(S.istekler.slice(once), ["/publish/jobs?ozet=1", "/gen/bot/konusmalar?ozet=yalniz"]);
+  assert.deepEqual(S.istekler.slice(once), ["/publish/jobs?ozet=1", "/gen/bot/konusmalar?ozet=yalniz", "/gen/aivideo/pro/liste"], "vpux38: üç kaynak birlikte yinelenir");
   assert.equal(S.D.bekle.hidden, true); assert.equal(S.D.odak && S.D.odak.getAttribute("id"), "gb-h-taslak");
   let m = 0; const R = kur({ kuyruk: () => (m++ ? { ...PRO3 } : { _s: 500, error: "server" }), bot: botO(0) }); R.ctx.genelYukle(); await R.coz();
   R.$("#gb-bekle button").tikla(); await R.coz();
@@ -380,7 +381,7 @@ for (const [p, bas] of [["genel-bakis.html", "Bekleyenler"], ["en/overview.html"
   assert.equal((g.match(/ck-iskelet--satir/g) || []).length, 3); assert.ok(g.includes('aria-busy="true"'));
   assert.doesNotMatch(h.slice(k, t), /style=|btn-ana|data-birincil/);
   assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f57">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f76" defer></script>'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f77" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.js\?v=f5[12]"|smc-hesap\.css\?v=f3[23]"|gb-iskelet\.js\?v=f[78]"/);
 });
@@ -408,4 +409,107 @@ test("gbux8 EN sözlük: yeni dizeler eşli; var olan durum adları (Yayın kuyr
   const KQ = oku("assets/studyo-kuyruk.js"), CB = oku("assets/chatbot.js");
   for (const s of ["L('Onay bekliyor', 'Awaiting approval')", "L('Başarısız', 'Failed')", "'1 gönderi ilgini bekliyor', '1 post needs your attention'"]) assert.ok(KQ.includes(s), s);
   assert.ok(CB.includes("T('Cevap bekliyor','Awaiting reply')"));
+});
+
+/* ---------- vpux38: üçüncü kaynak Viral Pro + kabuk bildirimi yükleyicisi ---------- */
+const PRO_OZ = (suruyor, hazir, hazir_son = hazir ? 1767000000000 : null) => ({ _s: 200, ok: true, suruyor, hazir, hazir_son });
+const DEPO_AVP = (zaman = Date.now() - 60000) => JSON.stringify([{ is_id: "a".repeat(32), zaman }]);
+
+for (const dil of ["tr", "en"]) test(`vpux38 Bekleyenler (${dil}): Viral Pro satırları kuyruk ve Chatbot'un ardından — izlenmeye hazır + hazırlanıyor; Viral Pro sekmesine götürür; hak yok`, async () => {
+  const S = kur({ dil, kuyruk: PRO3, bot: botO(3), pro: PRO_OZ(1, 2) }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(JSON.stringify(S.govdeler["/gen/aivideo/pro/liste"]), '["POST",{"ozet":1}]', "yalnız özet ister");
+  const L = satirlar(S);
+  assert.equal(L.length, 5);
+  const tab = dil === "en" ? "/aivideo?tab=viral-pro" : "/aivideo?sekme=viral-pro";
+  assert.deepEqual(L.slice(3), dil === "en"
+    ? [{ ad: "Ready to watch: 2", href: tab, m: "Viral Pro", n: "2" }, { ad: "Preparing: 1", href: tab, m: "Viral Pro", n: "1" }]
+    : [{ ad: "İzlenmeye hazır: 2", href: tab, m: "Viral Pro", n: "2" }, { ad: "Hazırlanıyor: 1", href: tab, m: "Viral Pro", n: "1" }]);
+  assert.deepEqual(L.slice(0, 3).map((x) => x.m), dil === "en" ? ["Publishing queue", "Publishing queue", "Chatbot"] : ["Yayın kuyruğu", "Yayın kuyruğu", "Chatbot"], "var olan sıra değişmez");
+  for (const li of S.$$("#gb-bekle li.rw").slice(3)) assert.ok(S.$("svg.rw-i", li), "video ikonu");
+  assert.equal(S.ipucu8(), "3", "iskelet ipucu gb-iskelet.js'in okuduğu 1–3 aralığında kalır (HTML'de 3 iskelet satırı)");
+  assert.doesNotMatch(S.D.bekle.textContent, /kaldı|left|hak|allowance|kredi|credit/i, "hak sayısı karta konmaz");
+  assert.equal(S.$("#gb-bekle .btn"), null);
+});
+
+test("vpux38 Bekleyenler: yalnız Viral Pro varsa kart yalnız onunla açılır; sıfır olan Pro satırı çizilmez; hepsi 0 ise kart yok", async () => {
+  const S = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(0, 1) }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.D.bekle.hidden, false); assert.deepEqual(satirlar(S).map((x) => x.ad), ["İzlenmeye hazır: 1"]); assert.equal(S.ipucu8(), "1");
+  const H = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(2, 0) }); H.ctx.genelYukle(); await H.coz();
+  assert.deepEqual(satirlar(H).map((x) => x.ad), ["Hazırlanıyor: 2"]);
+  const Z = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(0, 0), gbn: "2,2,,,,42,,1" }); Z.ctx.genelYukle(); await Z.coz();
+  assert.equal(Z.D.bekle.hidden, true); assert.equal(Z.ipucu8(), "");
+});
+
+test("vpux38 Bekleyenler: Pro kapalı (404), not_ready ve özetsiz 200 (vpux38 öncesi worker tam liste döner) sessiz; 5xx/ağ kart içi uyarı, cümle kaynağı söyler", async () => {
+  for (const pro of [{ _s: 404, error: "not_found" }, { _s: 503, error: "not_ready" }, { _s: 200, ok: true, isler: [], imlec: null }]) {
+    const S = kur({ kuyruk: PRO3, bot: botO(0), pro }); S.ctx.genelYukle(); await S.coz();
+    assert.deepEqual(satirlar(S).map((x) => x.m), ["Yayın kuyruğu", "Yayın kuyruğu"], JSON.stringify(pro)); assert.equal(S.$("#gb-bekle .ck-uyari"), null);
+    const B = kur({ kuyruk: PRO0, bot: botO(0), pro }); B.ctx.genelYukle(); await B.coz();
+    assert.equal(B.D.bekle.hidden, true, "Pro kapalı ve başka bekleyen yok: kart yok");
+  }
+  const H = kur({ kuyruk: PRO3, bot: botO(0), pro: { _s: 500, error: "server" } }); H.ctx.genelYukle(); await H.coz();
+  assert.equal(satirlar(H).length, 2); assert.equal(H.$("#gb-bekle .ck-uyari__baslik").textContent, "Viral Pro durumu alınamadı.");
+  const E = kur({ dil: "en", kuyruk: PRO0, bot: botO(0), pro: { _s: 0, error: "network" } }); E.ctx.genelYukle(); await E.coz();
+  assert.equal(E.$("#gb-bekle .ck-uyari__baslik").textContent, "Couldn’t load the Viral Pro status.");
+  assert.equal(E.$("#gb-bekle .ck-uyari__metin").textContent, "Check your connection and try again.");
+  const C = kur({ kuyruk: PRO0, bot: { _s: 500, error: "server" }, pro: { _s: 500, error: "server" } }); C.ctx.genelYukle(); await C.coz();
+  assert.equal(C.$("#gb-bekle .ck-uyari__baslik").textContent, "Bekleyen işler alınamadı.", "iki kaynak gelmedi: genel cümle");
+  /* Yeniden dene üç ucu yineler; Pro gelince satırlar ve uyarı kalkar */
+  let n = 0; const R = kur({ kuyruk: PRO0, bot: botO(0), pro: () => (n++ ? PRO_OZ(1, 0) : { _s: 500, error: "server" }) }); R.ctx.genelYukle(); await R.coz();
+  R.$("#gb-bekle button").tikla(); await R.coz();
+  assert.deepEqual(satirlar(R).map((x) => x.ad), ["Hazırlanıyor: 1"]); assert.equal(R.$("#gb-bekle .ck-uyari"), null);
+  assert.equal(R.D.odak && R.D.odak.getAttribute("id"), "gb-h-bekle");
+});
+
+test("vpux38 yükleyici: süren iş kaydı yoksa bildirim dosyası yüklenmez ve ek istek yok; kayıt varsa kart yanıtından sonra bir kez, ilk özetle", async () => {
+  const S = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(1, 0) }); S.ctx.genelYukle(); await S.coz();
+  assert.equal(S.betikler.length, 0, "kayıt yok: dosya yok");
+  assert.equal(S.istekler.filter((y) => y === "/gen/aivideo/pro/liste").length, 1, "yalnız kartın kendi özeti");
+  const zaman = Date.now() - 60000, P = PRO_OZ(1, 0);
+  const K = kur({ kuyruk: PRO0, bot: botO(0), pro: P, avp: DEPO_AVP(zaman) }); K.ctx.genelYukle(); await K.coz();
+  assert.equal(K.betikler.length, 1); assert.equal(K.betikler[0].src, "/assets/aivideo-pro-bildirim.js?v=f1"); assert.equal(K.betikler[0].async, true);
+  let o = null; K.ctx.window.SmcAvProBildirim = { kur: (x) => { o = x; } }; K.betikler[0].onload();
+  assert.equal(o.imza, String(zaman)); assert.deepEqual({ ...o.ilk }, { ...P }, "kartın özeti ilk yanıt (ikinci istek yok)");
+  assert.equal(o.href, "/aivideo?sekme=viral-pro"); assert.equal(o.dil, "tr"); assert.equal(o.istek, K.ctx.istek); assert.equal(o.degisti, K.ctx.gbBekleCanli);
+  assert.equal(K.istekler.filter((y) => y === "/gen/aivideo/pro/liste").length, 1);
+  /* Yeniden dene dosyayı ikinci kez yüklemez */
+  K.ctx.avpBildirim(null, null); assert.equal(K.betikler.length, 1);
+  /* sakin işaret aynı kayıtla: yüklenmez; yeni iş başlayınca (kayıt değişti) yüklenir */
+  const Q = kur({ kuyruk: PRO0, bot: botO(0), pro: P, avp: DEPO_AVP(zaman), bil: JSON.stringify({ i: String(zaman), s: 0 }) }); Q.ctx.genelYukle(); await Q.coz();
+  assert.equal(Q.betikler.length, 0);
+  const Y = kur({ kuyruk: PRO0, bot: botO(0), pro: P, avp: DEPO_AVP(zaman + 5000), bil: JSON.stringify({ i: String(zaman), s: 0 }) }); Y.ctx.genelYukle(); await Y.coz();
+  assert.equal(Y.betikler.length, 1);
+  /* 24 saati geçmiş, bozuk ya da boş kayıt: yok; eski tek nesne biçimi: var */
+  for (const v of [DEPO_AVP(Date.now() - 864e5 - 1000), "{bozuk", "[]", JSON.stringify([{ zaman: Date.now() }])]) {
+    const X = kur({ kuyruk: PRO0, bot: botO(0), pro: P, avp: v }); X.ctx.genelYukle(); await X.coz(); assert.equal(X.betikler.length, 0, v);
+  }
+  const T = kur({ kuyruk: PRO0, bot: botO(0), pro: P, avp: JSON.stringify({ is_id: "b".repeat(32), zaman }) }); T.ctx.genelYukle(); await T.coz();
+  assert.equal(T.betikler.length, 1);
+  /* ÖRNEK kipinde yok; Genel bakışta avpSonra çalışmaz (kart yükler) */
+  const O = kur({ avp: DEPO_AVP() }); O.ctx.ORNEK = true; O.ctx.ornekListe = () => []; O.ctx.genelYukle(); await O.coz(); O.ctx.avpSonra(); assert.equal(O.betikler.length, 0);
+  const G = kur({ avp: DEPO_AVP() }); G.ctx.avpSonra(); assert.equal(G.betikler.length, 0);
+});
+
+test("vpux38 canlı güncelleme: satır sayısı aynıysa kart yerinde değişir (Hazırlanıyor → İzlenmeye hazır, kayma yok); sayı değişirse, uyarı varken ya da odak karttayken dokunulmaz", async () => {
+  const S = kur({ kuyruk: PRO0, bot: botO(2), pro: PRO_OZ(1, 0) }); S.ctx.genelYukle(); await S.coz();
+  assert.deepEqual(satirlar(S).map((x) => x.ad), ["Cevap bekliyor: 2", "Hazırlanıyor: 1"]);
+  S.ctx.gbBekleCanli(PRO_OZ(0, 1)); assert.deepEqual(satirlar(S).map((x) => x.ad), ["Cevap bekliyor: 2", "İzlenmeye hazır: 1"]);
+  S.ctx.gbBekleCanli(PRO_OZ(1, 1)); assert.equal(satirlar(S).length, 2, "satır sayısı artacaktı: kart açılıştaki hâlinde (CLS 0)");
+  S.ctx.gbBekleCanli(PRO_OZ(0, 0)); assert.equal(S.D.bekle.hidden, false, "kart kalkacaktı: dokunulmaz");
+  S.ctx.gbBekleCanli({ _s: 500 }); assert.deepEqual(satirlar(S).map((x) => x.ad), ["Cevap bekliyor: 2", "İzlenmeye hazır: 1"], "hata yanıtı çizilmez");
+  const F = kur({ kuyruk: PRO0, bot: botO(0), pro: PRO_OZ(1, 0) }); F.ctx.genelYukle(); await F.coz();
+  F.D.odak = F.$("#gb-bekle a.rw-t"); F.ctx.gbBekleCanli(PRO_OZ(0, 1)); assert.deepEqual(satirlar(F).map((x) => x.ad), ["Hazırlanıyor: 1"], "odak satırdayken satır yerinden sökülmez");
+  const H = kur({ kuyruk: { _s: 500, error: "server" }, bot: botO(0), pro: PRO_OZ(1, 0) }); H.ctx.genelYukle(); await H.coz();
+  H.ctx.gbBekleCanli(PRO_OZ(0, 1)); assert.deepEqual(satirlar(H).map((x) => x.ad), ["Hazırlanıyor: 1"], "uyarılı kart yeniden çizilmez");
+  const Y = kur({ kuyruk: PRO0, bot: botO(0), pro: { _s: 404 } }); Y.ctx.genelYukle(); await Y.coz();
+  Y.ctx.gbBekleCanli(PRO_OZ(0, 1)); assert.equal(Y.D.bekle.hidden, true, "gizli kart açılmaz (yeni kart kayma yaratır; toast söyler)");
+});
+
+test("vpux38 EN sözlük + kaynak: Pro satır ve uyarı dizeleri eşli; yükleyici smc-hesap.js'te küçük, Web Notification API yok, ?v pin", () => {
+  for (const [tr, en] of Object.entries({ "İzlenmeye hazır": "Ready to watch", "Hazırlanıyor": "Preparing", "Viral Pro durumu alınamadı.": "Couldn’t load the Viral Pro status." })) assert.equal(EN[tr], en, tr);
+  assert.ok(HESAP.includes("var AVP_V='f1',AVP_D='smc-avpro-is',AVP_I='smc-avpro-bil'"));
+  assert.ok(HESAP.includes("oturumKur(r.user);yukle();avpSonra();"), "korumalı sayfa oturum doğrulanınca");
+  const blok = kes("var AVP_V=", "function avpSonra(");
+  assert.doesNotMatch(blok + oku("assets/aivideo-pro-bildirim.js").replace(/\/\*[\s\S]*?\*\//g, ""), /\bNotification\b|requestPermission|serviceWorker/);
+  assert.ok(blok.length < 1600, "yükleyici küçük: " + blok.length);
 });

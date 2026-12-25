@@ -553,3 +553,79 @@ test("vpux34 inceleme 2: liste bayat kapanışı göç 0059'dan bağımsız (yen
   const r2 = await liste(db2);
   assert.equal(r2.status, 200);
 });
+
+// ---- vpux38: özet ({ ozet: 1 }) — Genel bakış "Bekleyenler" + kabuk bildirimi ----
+const { OZET_TEMAS_MS, OZET_ARKA_MS } = await import("./aivideo-pro-is.js");
+const kolon = (db, isId, o) => { for (const [k, v] of Object.entries(o)) db.prepare(`UPDATE aivideo_pro_is SET ${k} = ? WHERE is_id = ?`).run(v, isId); };
+const ozetAl = (db, o = {}) => liste(db, { ozet: 1 }, o);
+
+test("vpux38 özet: yalnız sayılar — suruyor (taze yönetmen, kuyruktaki ya da tarayıcının dokunduğu sahne) ve hazir (gorulmedi) + hazir_son; liste/başlık/istem yok", async () => {
+  const db = freshDb();
+  const now = Date.now();
+  assert.deepEqual((await ozetAl(db)).body, { ok: true, suruyor: 0, hazir: 0, hazir_son: null }, "iş yokken sıfır");
+  const yon = isEkle(db, { durum: "yonetmen" }); kolon(db, yon, { proje: null, olusturma: now - 60000 });          // taze yönetmen: sayılır
+  const yonP = isEkle(db, { durum: "yonetmen" }); kolon(db, yonP, { olusturma: now - PRO_KILIT_MS - 9000 });        // projeli yönetmen (bayat değil): sayılır
+  const yonB = isEkle(db, { durum: "yonetmen" }); kolon(db, yonB, { proje: null, olusturma: now - PRO_KILIT_MS - 1000 });   // bayat: sayılmaz
+  const sKuy = isEkle(db, { durum: "sahne" }); kolon(db, sKuy, { arka: 2, olusturma: now - 10 * 60000 });            // kuyrukta: sayılır
+  const sKuyE = isEkle(db, { durum: "sahne" }); kolon(db, sKuyE, { arka: 2, olusturma: now - OZET_ARKA_MS - 1000 }); // kuyrukta ama 30 dk geçti: sayılmaz
+  const sTar = isEkle(db, { durum: "sahne" }); kolon(db, sTar, { temas: now - 20000 });                               // tarayıcı yolu, açık sekme: sayılır
+  const sTer = isEkle(db, { durum: "sahne" }); kolon(db, sTer, { temas: now - OZET_TEMAS_MS - 1000 });               // sekme kapandı: sayılmaz
+  isEkle(db, { durum: "sahne" });                                                                                       // hiç temas yok: sayılmaz
+  const turG = isEkle(db, { durum: "tur", tur_no: 1 }); kolon(db, turG, { gorulmedi: now - 5000 });                   // izlenebilir, görülmedi: hazır
+  const turE = isEkle(db, { durum: "tur", tur_no: 1 }); kolon(db, turE, { gorulmedi: now - 90000 });
+  isEkle(db, { durum: "tur", tur_no: 2 });                                                                              // görülmüş tur: hiçbiri
+  const ar = isEkle(db, { durum: "ariza" }); kolon(db, ar, { gorulmedi: now });                                       // arıza/silindi sayılmaz
+  const sl = isEkle(db, { durum: "silindi" }); kolon(db, sl, { gorulmedi: now, temas: now });
+  const eski = isEkle(db, { durum: "tur" }); kolon(db, eski, { gorulmedi: now - 1000, olusturma: now - 31 * GUN });   // saklama dışı
+  const baska = isEkle(db, { kullanici: 3, durum: "tur" }); kolon(db, baska, { gorulmedi: now });                    // başkasının
+  const b3 = isEkle(db, { kullanici: 3, durum: "sahne" }); kolon(db, b3, { arka: 1 });
+  const r = await ozetAl(db);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true, suruyor: 4, hazir: 2, hazir_son: now - 5000 });
+  assert.deepEqual(Object.keys(r.body), ["ok", "suruyor", "hazir", "hazir_son"], "satır, başlık, istem, hak alanı yok");
+  // okuma yolu: hiçbir satır yazılmaz (bayat yönetmen kapanmaz, gorulmedi/temas değişmez)
+  assert.equal(isOku(db, yonB).durum, "yonetmen");
+  assert.equal(isOku(db, turG).gorulmedi, now - 5000);
+  assert.equal(isOku(db, sTer).temas, now - OZET_TEMAS_MS - 1000);
+  // sahibi /pro/is ile açınca hazır düşer
+  await call(db, { is_id: turG });
+  assert.deepEqual((await ozetAl(db)).body, { ok: true, suruyor: 4, hazir: 1, hazir_son: now - 90000 });
+});
+
+test("vpux38 özet: tek ifade (aivideo_pro_is'e bir sorgu, yazım yok); bozuk ozet 400 field ozet; imleç yok sayılır; üye ve oturumsuz 404 (Pro kapalı); 0059 yoksa 503", async () => {
+  const db = freshDb();
+  for (let i = 0; i < 40; i++) dolu(db);
+  const sorgular = [];
+  const DB = d1(db), say = { prepare: sql => { sorgular.push(sql); return DB.prepare(sql); }, batch: DB.batch };
+  const r = await ozetAl(db, { env: { DB: say } });
+  assert.equal(r.status, 200);
+  const is = sorgular.filter(s => /aivideo_pro_is\b/.test(s));
+  assert.equal(is.length, 1, "tek ifade");
+  assert.match(is[0], /^SELECT/, "yazım yok");
+  assert.ok(!sorgular.some(s => /\b(UPDATE|INSERT|DELETE)\b/.test(s)), sorgular.join("\n"));
+  for (const ozet of [0, 2, "1", true, null, {}]) {
+    const b = await liste(db, { ozet });
+    assert.equal(b.status, 400, String(ozet)); assert.equal(b.body.field, "ozet");
+  }
+  assert.deepEqual(Object.keys((await liste(db, { ozet: 1, imlec: "abc" })).body), ["ok", "suruyor", "hazir", "hazir_son"]);
+  for (const who of ["A", null]) {
+    const y = await ozetAl(db, { who });
+    assert.equal(y.status, 404, String(who)); assert.equal(y.body.error, "not_found");
+  }
+  const g = await ozetAl(freshDb({ arka: false }));
+  assert.equal(g.status, 503); assert.equal(g.body.error, "migration_pending");
+  const g2 = await ozetAl(freshDb({ is: false }));
+  assert.equal(g2.status, 503);
+});
+
+test("vpux38 özet CPU (ücretsiz plan 10 ms): 200 işlik hesapta medyan ≤ 5 ms (yanıt yalnız üç sayı)", async () => {
+  const db = freshDb();
+  const now = Date.now();
+  for (let i = 0; i < 200; i++) { const id = dolu(db, { durum: ["bitti", "taslak", "tur"][i % 3] }); if (i % 7 === 0) kolon(db, id, { gorulmedi: now - i }); }
+  for (let i = 0; i < 10; i++) await ozetAl(db);
+  const xs = [];
+  for (let i = 0; i < 30; i++) { const t = process.cpuUsage(); const r = await ozetAl(db); const d = process.cpuUsage(t); assert.equal(r.status, 200); xs.push((d.user + d.system) / 1000); }
+  xs.sort((a, b) => a - b);
+  assert.ok(xs[15] <= 5, `medyan ${xs[15].toFixed(2)} ms`);
+  assert.equal((await ozetAl(db)).body.hazir, 29);
+});
