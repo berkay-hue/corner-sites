@@ -19,6 +19,7 @@ import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
+import { olayLog, yolAnahtar } from "./olay-log.js";   // 25.12 gözlem: 5xx yanıt başına tek satır olay (kişisel veri yok)
 
 // 10 dakikada IP başına en fazla RATE, ağ öneki (IPv4 /24, IPv6 /48) başına NET_RATE gönderim;
 // site başına günde en fazla SUBMIT_MAIL_DAY (varsayılan MAIL_DAY) bildirim e-postası
@@ -231,9 +232,30 @@ async function route(req, env, ctx) {
   return json({ ok: true }, 200, origin);
 }
 
+// 25.12 gözlem (olay-log.js): durum ≥ 500 olan HER yanıt için tek satır { olay: "hata", kod: "http5xx", yontem, yol (kimliksiz rota
+// anahtarı), status, yanit_kod (JSON gövdenin error alanı) }; yakalanmamış istisna da (status 500, yanit_kod "istisna") yazılıp aynen
+// yeniden atılır (yanıt davranışı değişmez). Gövde yalnız 5xx + JSON yanıtta, kopya üzerinden okunur; olağan istekte maliyet yok.
+async function bes5xx(req, r) {
+  let kod = "";
+  try {
+    if ((r.headers.get("content-type") || "").includes("application/json")) {
+      const j = await r.clone().json();
+      if (typeof j?.error === "string") kod = j.error;
+    }
+  } catch { /* gövde okunamazsa kod boş kalır */ }
+  olayLog("http5xx", { yontem: req.method, yol: yolAnahtar(new URL(req.url).pathname), status: r.status, yanit_kod: kod });
+}
+
 export default {
   async fetch(req, env, ctx) {
-    return harden(await route(req, env, ctx));
+    let r;
+    try { r = await route(req, env, ctx); }
+    catch (e) {
+      olayLog("http5xx", { yontem: req.method, yol: yolAnahtar(new URL(req.url).pathname), status: 500, yanit_kod: "istisna" });
+      throw e;
+    }
+    if (r && r.status >= 500) await bes5xx(req, r);
+    return harden(r);
   },
 
   // vpux35a: Viral Pro arka plan kuyruğu (smc-avpro, wrangler.toml queues.consumers; mesaj başına tek adım). Ücretsiz planda tüketici de

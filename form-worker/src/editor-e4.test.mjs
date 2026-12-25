@@ -309,10 +309,19 @@ test("süre: kilitsiz metin yeni toplama kıstırılır; toplamın dışına dü
 
 test("boş: klip kalmadı / kilitsiz adayların hiçbiri geçmedi / girdiyle aynı → null", () => {
   const bos = editorRevizeGirdi(rgovde([1, 2, 3], { kurgu: { klipler: [], metinler: [], gecisler: [] } }));
-  assert.equal(editorRevizeTemizle({ klipler: [{ kaynak: "varlik:9", araliklar: [[0, 3]] }] }, bos), null);
+  const izB = {};
+  assert.equal(editorRevizeTemizle({ klipler: [{ kaynak: "varlik:9", araliklar: [] }] }, bos, izB), null);
+  assert.equal(izB.neden, "klip_kalmadi");
   const g = rg();
-  // tek aday yabancı kaynak: kalan 0
-  assert.equal(editorRevizeTemizle({ klipler: [{ id: "k1", kaynak: "varlik:9", araliklar: [[0, 3]] }] }, g), null);
+  // tek aday kullanılamaz (aralık yok): kalan 0
+  const izA = {};
+  assert.equal(editorRevizeTemizle({ klipler: [{ id: "k1", kaynak: "varlik:9", araliklar: [] }] }, g, izA), null);
+  assert.equal(izA.neden, "adaylar_gecmedi");
+  // 25.12 onarım: id'si tanınan klibin bozuk kaynağı o klibin kaynağına döner (iz.on_id)
+  const izI = {};
+  const onarim = editorRevizeTemizle({ klipler: [{ id: "k1", kaynak: "varlik:9", araliklar: [[0, 3]] }] }, g, izI);
+  assert.deepEqual(onarim.kurgu.klipler.find(k => k.id === "k1"), { id: "k1", kaynak: "varlik:2", araliklar: [[0, 3]] });
+  assert.equal(izI.on_id, 1);
   // modelin çıktısı girdiyle aynı (metin boşluğu düzleştirilmiş olsa da)
   const ayni = { ...rKurgu([1, 2, 3]), muzik_onerisi: { ruh_hali: "", tempo: "orta" } };
   assert.equal(editorRevizeTemizle(ayni, g), null);
@@ -453,10 +462,10 @@ test("revize kredi: LLM hatasında kredi iade (n_fail editor_revize), edai yaln�
   assert.equal(n(s.db, "SELECT COALESCE(SUM(n_fail), 0) AS n FROM llm_usage WHERE feature = 'editor_revize'"), 1);
   // model kurguyu aynen döndürdü → ai_bos + iade
   sahteLlm(mesaj({ ...rKurgu(ids), muzik_onerisi: { ruh_hali: "", tempo: "orta" } }));
-  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) }), { status: 502, body: { ok: false, error: "ai_bos" } });
-  // tek kilitsiz aday kullanılamaz (yabancı kaynak) → ai_bos + iade
-  sahteLlm(mesaj({ klipler: [{ id: "k1", kaynak: "varlik:424242", araliklar: [[0, 3]] }], metinler: [], gecisler: [], baslik: "", muzik_onerisi: { ruh_hali: "", tempo: "orta" } }));
-  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) }), { status: 502, body: { ok: false, error: "ai_bos" } });
+  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) }), { status: 502, body: { ok: false, error: "ai_bos", neden: "degismedi" } });
+  // tek kilitsiz aday kullanılamaz (aralık yok) → ai_bos + iade
+  sahteLlm(mesaj({ klipler: [{ id: "k1", kaynak: "varlik:424242", araliklar: [] }], metinler: [], gecisler: [], baslik: "", muzik_onerisi: { ruh_hali: "", tempo: "orta" } }));
+  assert.deepEqual(await s.call("POST", `/app/editor/${pid}/ai`, { body: rgovde(ids) }), { status: 502, body: { ok: false, error: "ai_bos", neden: "adaylar_gecmedi" } });
   assert.equal(ay(s.db), 0);
   assert.equal(gun(s.db), 3); // max_tokens + 2 ai_bos sayaçta
   assert.equal(n(s.db, "SELECT n FROM llm_usage WHERE feature = 'editor_revize'"), 3); // max_tokens (faturalı) + 2 ai_bos

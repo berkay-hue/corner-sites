@@ -1,4 +1,4 @@
-/* editor-ai-panel.js?v=f8 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
+/* editor-ai-panel.js?v=f9 — SMC Editör E3 (AI ile kurgula) + E4 (AI ile düzelt, kilit rozeti, geri al / yinele, sürüm geçmişi,
    geri bildirim) arayüzü. E8: düzelt kapsam satırı, örnek istek çipleri, görüntü düzenlemesi uyarısı (kredi harcamadan,
    "Yine de gönder"), "Tümünün kilidini aç" (tek geri al adımı; kilit kuralı kilitliMi değişmez), hata afişi ilgili alanın yanında (window.smcEditorAIPanel). Yalnız çekirdekleri çağırır: smcEditorAI (editor-ai.js) ve smcEditorSinyal
    (editor-sinyal.js); kendiliğinden ağ isteği atmaz, sunucu çağrıları "istek" parametresiyle yapılır.
@@ -680,6 +680,8 @@ function kur(kap,o){
     var h=r.durum==='hata'?r.hata:{error:r.durum};
     if(nesne(h)&&h._s===402&&typeof h.error!=='string'){var c={error:'kredi'};for(var k in h)if(has.call(h,k)&&k!=='error')c[k]=h[k];h=c}
     if(nesne(h)&&h.error==='kredi'&&typeof o.krediYenile==='function')o.krediYenile(null);
+    // f9 (25.12): istek sürerken yazılan "AI düzeltmeyi hazırlıyor…" durum satırı hata gelince kalmaz (hata ile çelişiyordu)
+    yaz(durumP,'');
     yaz(hataKutusu,A.hataMetin(h,dil));
     // f7 inceleme: pencere kapalıyken gelen kurgu hatası gizli sekmede kalmaz: önce AI bölümü açılır, sonra (görünürken) yazılır
     if(kip==='kurgu'&&!s.dlgAcik){if(typeof o.sekmeAc==='function')o.sekmeAc();yaz(kurguHataP,A.hataMetin(h,dil))}

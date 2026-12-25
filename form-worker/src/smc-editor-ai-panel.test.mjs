@@ -952,3 +952,20 @@ test("yaşam döngüsü: sifirla tabanı ve yığını sıfırlar; başka proje 
   assert.notEqual(d.d.activeElement, kurgula);
   assert.equal(d.kap.children.length, 0);
 });
+
+test("f9 (25.12): düzelt ai_bos { neden } → nedene göre ileti; 'AI düzeltmeyi hazırlıyor' durum satırı hata gelince temizlenir", async () => {
+  for (const [neden, dil] of [["degismedi", "tr"], ["suzgec", "en"], [undefined, "tr"]]) {
+    const yanit = { ok: false, error: "ai_bos", _s: 502, ...(neden && { neden }) };
+    const b = kurulum({ dil, proje: PROJE_AI(), istek: () => Promise.resolve(yanit) });
+    b.q("eap-revize-not").value = "Metinleri daha enerjik yap";
+    b.q("eap-duzelt").click();
+    assert.ok(b.q("eap-durum").textContent.length > 0, "istek sürerken durum satırı dolu");
+    await bekle();
+    assert.equal(b.st.yazilan.length, 0);
+    const h = b.q("eap-revize").tum("eap-hata")[0];
+    assert.equal(h.hidden, false);
+    assert.equal(h.textContent, AI.hataMetin(yanit, dil));
+    if (neden) assert.notEqual(h.textContent, AI.hataMetin({ error: "ai_bos" }, dil));
+    assert.equal(b.q("eap-durum").textContent, "", "hata sonrası 'hazırlıyor' kalmaz");
+  }
+});

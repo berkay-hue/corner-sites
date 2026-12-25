@@ -169,7 +169,13 @@ test("temizleyici: bilinmeyen / istekte olmayan / tekrar eden kaynak atılır; g
   assert.deepEqual(k.klipler[0].araliklar, [[0, 3]]); // ilk geçerli kayıt kalır
   // model sırası 1 (varlik:2) → temiz 0; sonra_i 0 (atılan) ve 4 (son klip) düşer; aynı noktada ilki
   assert.deepEqual(k.gecisler, [{ sonra_i: 0, tur: "kaydir" }]);
-  assert.equal(editorAiTemizle({ klipler: [{ kaynak: "varlik:9", araliklar: [[0, 3]] }] }, g), null);
+  // 25.12 onarım: hiçbir klibin kaynağı eşlenmezse (yalnız o zaman) sıradaki girdi klibine atanır (tahmini onarım, iz.on_sira)
+  const iz = {};
+  assert.deepEqual(editorAiTemizle({ klipler: [{ kaynak: "varlik:9", araliklar: [[0, 3]] }] }, g, iz).klipler, [{ kaynak: "varlik:1", araliklar: [[0, 3]] }]);
+  assert.equal(iz.on_sira, 1);
+  const iz2 = {};
+  assert.equal(editorAiTemizle({ klipler: [{ kaynak: "varlik:9", araliklar: [] }] }, g, iz2), null);
+  assert.equal(iz2.neden, "aralik_gecersiz");
   assert.equal(editorAiTemizle({ klipler: [{ kaynak: "varlik:1", araliklar: [[3, 1], [0, 0.1]] }] }, g), null);
   assert.equal(editorAiTemizle(null, g), null);
   assert.equal(editorAiTemizle({}, g), null);
@@ -381,7 +387,7 @@ test("kredi: temizlik sonrası boş kurgu → 502 ai_bos + kredi iade, edai saya
   const ids = [s.varlik(1)], pid = s.proje();
   sahteLlm(mesaj({ klipler: [{ kaynak: "varlik:424242", araliklar: [[0, 5]] }, { kaynak: `varlik:${ids[0]}`, araliklar: [[9, 3]] }], metinler: [], gecisler: [], baslik: "x", muzik_onerisi: { ruh_hali: "", tempo: "orta" } }));
   const r = await s.call("POST", `/app/editor/${pid}/ai`, { body: govde(ids) });
-  assert.deepEqual(r, { status: 502, body: { ok: false, error: "ai_bos" } });
+  assert.deepEqual(r, { status: 502, body: { ok: false, error: "ai_bos", neden: "aralik_gecersiz" } });
   assert.equal(ay(s.db), 0);
   assert.equal(gun(s.db), 1);
   assert.equal(n(s.db, "SELECT n FROM llm_usage WHERE feature = 'editor_ai'"), 1);
@@ -521,5 +527,50 @@ test("e-posta kapısı (index.js): doğrulanmamış oturumda POST editor/:id/ai 
   assert.deepEqual({ status: res.status, body: await res.json() }, { status: 403, body: { ok: false, error: "email_unverified" } });
   assert.equal(istekler.length, 0);
   assert.equal(n(s.db, "SELECT COUNT(*) AS n FROM gen_month"), 0);
+  globalThis.fetch = YASAK;
+});
+
+// 25.12 gözlem: ai_bos ve onarım tek satır olay (olay-log.js), 5xx her yanıt için http5xx satırı (index.js); kişisel veri yok
+const satirYakala = async f => {
+  const satir = [], eski = console.log;
+  console.log = (...a) => satir.push(a.join(" "));
+  try { await f(); } finally { console.log = eski; }
+  return satir.filter(s => s.startsWith("{")).map(s => JSON.parse(s));
+};
+test("gözlem: ai_bos → { olay: hata, kod: ai_bos, oz, neden, model, sayılar } + http5xx { yol kimliksiz, status 502, yanit_kod }; e-posta/uid/metin yok", async () => {
+  const s = setup();
+  const v = s.varlik(1), pid = s.proje();
+  sahteLlm(mesaj({ ...kurguCikti([v]), klipler: [{ kaynak: `varlik:${v}`, araliklar: [] }] }));
+  const headers = { origin: APP, authorization: `Bearer ${tok("A")}`, "content-type": "application/json", "cf-connecting-ip": "10.0.0.9" };
+  let res;
+  const olaylar = await satirYakala(async () => {
+    res = await worker.fetch(new Request(`https://forms.test/app/editor/${pid}/ai`, { method: "POST", headers, body: JSON.stringify(govde([v])) }), { ...s.env, ALLOWED_HOSTS: SMC }, { waitUntil() {} });
+  });
+  const govdeJ = await res.json();
+  assert.equal(res.status, 502, JSON.stringify(govdeJ));
+  assert.deepEqual(govdeJ, { ok: false, error: "ai_bos", neden: "aralik_gecersiz" });
+  const bos = olaylar.find(o => o.kod === "ai_bos"), h = olaylar.find(o => o.kod === "http5xx");
+  assert.deepEqual({ olay: bos.olay, oz: bos.oz, neden: bos.neden, model: bos.model, gk: bos.gk, mk: bos.mk, ek: bos.ek, ar: bos.ar },
+    { olay: "hata", oz: "editor_ai", neden: "aralik_gecersiz", model: "claude-sonnet-5-5", gk: 1, mk: 1, ek: 0, ar: 1 });
+  assert.deepEqual(h, { olay: "hata", kod: "http5xx", yontem: "POST", yol: "/app/editor/:id/ai", status: 502, yanit_kod: "ai_bos" });
+  const hepsi = JSON.stringify(olaylar);
+  for (const yasak of ["@", "ornek.test", "10.0.0.9", "Yeni ürünü", "Klip 1", `varlik:${v}`, "user", "uid", "kullanici"]) assert.ok(!hepsi.includes(yasak), yasak);
+  globalThis.fetch = YASAK;
+});
+
+test("gözlem: onarımla kurtarılan kurgu 200 döner, { olay: onarim, kod: editor_ai_onarim } yazılır; 2xx'te http5xx yok", async () => {
+  const s = setup();
+  const v = s.varlik(1), pid = s.proje();
+  sahteLlm(mesaj({ ...kurguCikti([v]), klipler: [{ kaynak: `Varlık: ${v}`, araliklar: [[1500, 6500]] }] }));
+  let r;
+  const olaylar = await satirYakala(async () => { r = await s.call("POST", `/app/editor/${pid}/ai`, { body: govde([v]) }); });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.kurgu.klipler, [{ kaynak: `varlik:${v}`, araliklar: [[1.5, 6.5]] }]);
+  const on = olaylar.find(o => o.kod === "editor_ai_onarim");
+  assert.equal(on.olay, "onarim");
+  assert.equal(on.on_ad, 1);
+  assert.equal(on.on_ms, 1);
+  assert.ok(!olaylar.some(o => o.kod === "http5xx" || o.kod === "ai_bos"));
+  assert.equal(ay(s.db), 2); // kredi düştü (10 kredi = 2 vg), iade yok
   globalThis.fetch = YASAK;
 });
