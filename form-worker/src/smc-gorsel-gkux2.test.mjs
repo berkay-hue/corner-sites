@@ -152,7 +152,8 @@ test("4) Yeni taslak: kalem yerine + (ekle) simgesi; düğme ve davranış aynı
   const ART = '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>';
   assert.ok(TR.includes('<button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak">' + ART + "<span>Yeni taslak</span></button>"));
   assert.ok(EN.includes('<button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak">' + ART + "<span>New draft</span></button>"));
-  assert.ok(K.includes("var yd=$('#yeni-taslak');if(yd)yd.addEventListener('click',function(){formAc(konu,yd);konu.select()});"));
+  // davranış aynı: formu açar ve konuyu seçer (gkux1 araya Geri al bildirimini kapatan gecBekBitir() ekledi)
+  assert.match(K, /var yd=\$\('#yeni-taslak'\);if\(yd\)yd\.addEventListener\('click',function\(\)\{(?:gecBekBitir\(\);)?formAc\(konu,yd\);konu\.select\(\)\}\);/);
 });
 
 test("5) alt başlık: slayt dili + \"Her slayt ayrı PNG olarak da iner.\" (EN eşi)", () => {

@@ -47,7 +47,7 @@ function sonOrtam({ toast = true, en = false, gen = 1280, az = false } = {}) {
     sonUygula: (k) => { kayit.uygula.push(k); D.sonKayit = k; D.kartVar = true; D.view = "sonuc"; return true; },
   };
   const kod = ["function depo(", "function sonAnah(", "function jsonOku(", "function sonAcik(", "function sonMedya(", "var sonDonuk=", "function sonYaz(",
-    "function sonSil(", "function sonGuncelle(", "var TASLAK_RE=", "function sonMetin(", "var sonBek=", "function sonBekBitir(", "function sonTemizle(", "function sonGeriAl("]
+    "function sonSil(", "function sonGuncelle(", "var TASLAK_RE=", "function sonMetin(", "var sonBek=", "function sonBekBitir(", "var gecBek=", "function gecBekBitir(", "function sonTemizle(", "function baslikOdak(", "function sonGeriAl("]
     .map((b) => kes(KABUK, b)).join("\n");
   vm.createContext(ctx);
   vm.runInContext(kod + "\nthis.f={sonMetin:sonMetin,sonTemizle:sonTemizle,sonBekBitir:sonBekBitir,sonGeriAl:sonGeriAl,sonSil:sonSil,bek:function(){return sonBek}};", ctx);
@@ -147,7 +147,7 @@ test("B7-2 kit bildirimi yoksa eski davranış: hemen silinir ve durum satırın
 });
 
 test("B7-2 kaynak: bildirim kapanışı (data-cikis / DOM'dan çıkış) ve pagehide beklemeyi bitirir; yeni üretim önce bekleyeni siler", () => {
-  assert.ok(KABUK.includes("window.addEventListener('pagehide',function(){sonBekBitir(false)});"));
+  assert.ok(KABUK.includes("window.addEventListener('pagehide',function(){sonBekBitir(false);gecBekBitir()});"));
   assert.ok(KABUK.includes("if(sonBek===b&&(!t.isConnected||t.hasAttribute('data-cikis')))sonBekBitir(false)"));
   assert.ok(/sonBekBitir\(false\);[^\n]*goster\('yuk',false\);yukGoster\(\);/.test(KABUK), "yükle: bekleyen silme önce tamamlanır, kart gösterilir");
 });
@@ -268,7 +268,7 @@ test("B7-1 inceleme #8 sonTarih: bugün / dün / '23 Aralık’ta' (ay ekleri), 
   const ekler = { 1: "Ocak’ta", 2: "Şubat’ta", 3: "Mart’ta", 4: "Nisan’da", 5: "Mayıs’ta", 6: "Haziran’da", 7: "Temmuz’da", 8: "Ağustos’ta", 9: "Eylül’de", 10: "Ekim’de", 11: "Kasım’da", 12: "Aralık’ta" };
   for (const [ay, ek] of Object.entries(ekler)) assert.equal(tr(`2026-${String(ay).padStart(2, "0")}-10T10:00:00Z`, simdi + 400 * 864e5), "10 " + ek);
   assert.equal(tr("bozuk", simdi), "");
-  assert.ok(kes(KABUK, "function sonUygula(").includes("sonNot(sonTarih(tarih))"));
+  assert.ok(kes(KABUK, "function sonUygula(").includes("sonNot(sonTarih(tarih),notMetin)"));
 });
 
 test("B7-1 kaynak: satır içi stil ve HTML dizgesi yok", () => {
@@ -373,14 +373,14 @@ test("L3 notu CSS: kalıcı bildirim varken #icerik alt boşluğu bildirim payı
 });
 
 /* ---- ?v ---- */
-test("?v: studyo-kabuk.js f32 her HTML'de; studyo-linkedin.js f36/.css f38 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
+test("?v: studyo-kabuk.js f34 her HTML'de; studyo-linkedin.js f36/.css f38 TR + EN LinkedIn sayfasında; eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const say = { kabuk: 0, li: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f32", p); say.kabuk++; }
+    for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f34", p); say.kabuk++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f36", p); say.li++; }
     for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f38", p); say.licss++; }
   }

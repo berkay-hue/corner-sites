@@ -78,6 +78,28 @@ function kopya(metin,okM){
   S.kopyala(metin,function(){not(okM,'ok');S.toast(okM);S.olay('copy_ok')},function(){var h=T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.');not(h,'hata');S.toast(h);S.olay('copy_fb')});
 }
 function sahneMetni(t){return t.scenes.map(function(s,i){return (i+1)+'. '+s.text+(s.sub?'\n   '+s.sub:'')}).join('\n')}
+/* gkux1 (D1, D2): Geçmiş'ten ?taslak= açılışı. Sunucu karuseli de videoyu da 'video' satırına yazar, ayrım meta.kind. Bu sayfanın
+   türü değilse null döner (kabuk "başka araç" notunu verir); kind'sız eski video satırı Video sayfasınındır (smc-hesap.js studyoHref
+   ile aynı). Sahneler önce kayıtlı kurgudan (meta.media.scenes), yoksa gövdeden çözülür: sunucunun taslak gövdesi = sahne satırları
+   + ilk "\n\n" + açıklama; satırdaki ilk " — " metni alt satırdan ayırır. Gövdede süre yok: Video'da seçilen süre
+   (meta.length 15/30/60) sahnelere bölünür. Sahnesiz gövde null (kabuk "açılamadı" der). Medya kabukta meta.media ile sonVer'e gider. */
+function taslakMeta(x){var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}return m&&typeof m==='object'&&!Array.isArray(m)?m:{}}
+function taslakCevir(x){
+  if(!x||x.platform!=='video'||typeof x.body!=='string')return null;
+  var m=taslakMeta(x),kd=typeof m.kind==='string'?m.kind:'';
+  if(kd!==KIND&&!(KIND==='video'&&!kd))return null;
+  var md=m.media&&typeof m.media==='object'&&!Array.isArray(m.media)?m.media:null,b=x.body.replace(/\r\n?/g,'\n'),i=b.indexOf('\n\n');
+  var bas=i>=0?b.slice(0,i):b,cap=i>=0?b.slice(i+2).trim():'',sc;
+  if(md&&Array.isArray(md.scenes)&&md.scenes.length)sc=md.scenes.map(function(s){s=s&&typeof s==='object'?s:{};return {text:String(s.text||''),sub:String(s.sub||''),secs:Number(s.secs)||0}});
+  else sc=bas.split('\n').map(function(l){var j=l.indexOf(' — ');return j>=0?{text:l.slice(0,j),sub:l.slice(j+3),secs:0}:{text:l,sub:'',secs:0}});
+  var t=temizle({angle:KIND,title:'',caption:cap||(md&&typeof md.caption==='string'?md.caption:''),scenes:sc});
+  if(!t.scenes.length)return null;
+  var len=Number(m.length);
+  /* süre yarım saniyelik adımlarla bölünür (kurgu kis() de 0,5'e yuvarlar), artan adımlar baştaki sahnelere: toplam tam seçilen süre */
+  if(KIND==='video'&&(len===15||len===30||len===60)&&!t.scenes.some(function(s){return s.secs>0})){var n=t.scenes.length,ad=len*2,taban=Math.floor(ad/n),art=ad-taban*n;
+    t.scenes.forEach(function(s,j){s.secs=(taban+(j<art?1:0))/2})}
+  return t;
+}
 function kur(){
   var ka=$('#sb-kopya-aciklama');if(ka)ka.addEventListener('click',function(){if(api.taslak)kopya(api.taslak.caption,T('Açıklama kopyalandı.','Caption copied.'))});
   var ks=$('#sb-kopya-sahne');if(ks)ks.addEventListener('click',function(){if(api.taslak)kopya(sahneMetni(api.taslak),KIND==='video'?T('Sahne metinleri kopyalandı.','Scene text copied.'):T('Kart metinleri kopyalandı.','Card text copied.'))});
@@ -104,6 +126,7 @@ S.kaydet({
   /* tek taslak (draft_ids[0]); Planla kuyrukta açıklamayı Instagram metni yapar (studyo-kuyruk.js taslakOn):
      meta.kind 'video' → medya türü Video (Reels), 'carousel' → Görsel */
   taslakId:function(ids){return ids[0]},
+  taslakCevir:taslakCevir,
   /* C1·3: kabuk (B) son taslağı kaydederken/geri yüklerken; kurgu yoksa no-op */
   sonAl:function(){return typeof api.sonAl==='function'?api.sonAl():null},
   sonVer:function(m){if(typeof api.sonVer==='function')api.sonVer(m)},
