@@ -9,7 +9,7 @@ denemeDurum=ctx.denemeDurum,denemeKalan=ctx.denemeKalan,dis=ctx.dis,dugme=ctx.du
 ikon=ctx.ikon,ilk4=ctx.ilk4,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
 odakHedef=ctx.odakHedef,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,proje=ctx.proje,sahneNo=ctx.sahneNo,sahneyeGit=ctx.sahneyeGit,slaytGit=ctx.slaytGit,slug=ctx.slug,stokHata=ctx.stokHata,stokKilit=ctx.stokKilit,
 stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
-var KE=ctx.KE,aktarNot=KE.aktarNot,hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
+var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
 vidAc=ctx.vidAc,vidGecerli=ctx.vidGecerli,vidKirpilir=ctx.vidKirpilir,vidKoy=ctx.vidKoy,vidSnParam=ctx.vidSnParam,vidSureSinif=ctx.vidSureSinif,pxSrc=ctx.pxSrc;
 /* ---- dışa aktarma (düğmeler studyo-kurgu-ek.js aktarKur'da) ---- */
 function videoAktar(){
@@ -31,23 +31,32 @@ function videoAktar(){
     else{var m=hataMetni(e);aktarNot(m,'hata');S.durum(m)}
   }).then(function(){if(ctx.st&&ctx.st.iptal===ac){ctx.st.iptal=null;ctx.R.kayit.hidden=true;mesgul(false)}});
 }
+/* gkux7 (DG-A5-1/2, AK-A5-2, O5): indirmeyi tarayıcı yapar; sayfa yalnız başlattığını bilir ("indirildi" denmez, izin reddi görünmez).
+   Tek duyuru: başarı yalnız bildirim (S.toast, kendi canlı bölgesi); aktarNot yalnız ilerlemede ("3 / 7…") görünür, bitince boşalır.
+   Hata: kartta tek kutu (aktarHata: başlık + neden + kod + "Yeniden dene"), S.durum bir kez. Kod hep png_fail: motor PNG'yi yalnız bu kodla
+   reddeder (studyo-motor.js canvasBlob); ham hata metni gösterilmez. Motor, PNG boyutu ve dosya adları aynı. */
 function pngAktar(){
   if(ctx.st.mesgul)return;
   var i=VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt;
-  mesgul(true);aktarNot('');
+  mesgul(true);aktarNot('');aktarHata('');
   ctx.M.exportPng(proje(),i).then(function(b){
-    indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png');var m=T(tekil(i)+' PNG olarak indirildi.',tekil(i)+' downloaded as PNG.');aktarNot(m,'ok');S.toast(m);S.durum(m);
-  },function(){aktarNot(T('PNG oluşturulamadı. Tekrar dene.','Couldn’t create the PNG. Try again.'),'hata')}).then(function(){mesgul(false)});
+    indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png');
+    S.toast(VID?T((i+1)+'. sahnenin PNG indirmesi başladı.','Scene '+(i+1)+' PNG download started.'):T((i+1)+'. slaytın PNG indirmesi başladı.','Slide '+(i+1)+' PNG download started.'));
+  },function(){
+    aktarHata(T('PNG oluşturulamadı.','Couldn’t create the PNG.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),'png_fail',pngAktar,ctx.R.pngB);
+  }).then(function(){mesgul(false)});
 }
 function hepsiAktar(){
   if(ctx.st.mesgul)return;
-  mesgul(true);aktarNot('');var s=slug(),n=ctx.st.sahneler.length;
-  S.durum(T(n+' slayt hazırlanıyor…','Preparing '+n+' slides…'));
+  var s=slug(),n=ctx.st.sahneler.length;
+  mesgul(true);aktarHata('');aktarNot(T(n+' slayt hazırlanıyor…','Preparing '+n+(n===1?' slide…':' slides…')));
   ctx.M.exportAllPng(proje()).then(function(bl){
     var z=Promise.resolve();
-    bl.forEach(function(b,i){z=z.then(function(){indir(b,'smc-'+s+'-'+iki(i+1)+'.png');aktarNot(T((i+1)+' / '+bl.length+' indirildi…',(i+1)+' / '+bl.length+' downloaded…'));return i<bl.length-1?bekle(400):null})});
-    return z.then(function(){var m=T(bl.length+' slayt PNG olarak indirildi.',bl.length+' slides downloaded as PNG.');aktarNot(m,'ok');S.toast(m);S.durum(m)});
-  }).catch(function(){aktarNot(T('Slaytlar indirilemedi. Tekrar dene.','Couldn’t download the slides. Try again.'),'hata')}).then(function(){mesgul(false)});
+    bl.forEach(function(b,i){z=z.then(function(){indir(b,'smc-'+s+'-'+iki(i+1)+'.png');aktarNot((i+1)+' / '+bl.length+'…');return i<bl.length-1?bekle(400):null})});
+    return z.then(function(){aktarNot('');S.toast(T(bl.length+' dosyanın indirmesi başlatıldı; tarayıcı izin sorarsa “İzin ver”i seç.','Started downloading '+bl.length+(bl.length===1?' file':' files')+'; if your browser asks, choose “Allow”.'))});
+  }).catch(function(){
+    aktarNot('');aktarHata(T('PNG dosyaları oluşturulamadı.','Couldn’t create the PNG files.'),T('Tarayıcı slaytları dosyaya çeviremedi.','Your browser couldn’t turn the slides into files.'),'png_fail',hepsiAktar,ctx.R.hepsiB);
+  }).then(function(){mesgul(false)});
 }
 /* ---- görsel değiştir penceresi ---- */
 function kisaMetin(z){var m=String(z.text||z.sub||'').replace(/\*/g,'').replace(/\s+/g,' ').trim();return m.length>42?m.slice(0,40)+'…':m}
