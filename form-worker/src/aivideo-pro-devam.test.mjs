@@ -742,6 +742,22 @@ test("vpux216 inceleme 4/7/12: aynı yazı birden çok alanda → her alanda 'ş
   assert.equal(DV.METIN.en.mdVazgec, "Discard changes");
 });
 
+test("vpux33 DV: Metni düzelt'te konu biçiminin madde sahneleri sırayla numaralı ('Sahne 3 · Madde 1' / 'Scene 3 · Point 1'); kapak, sorun ve kapanış numarasız; öteki biçimlerde numara yok (TR/EN)", () => {
+  const sh = (id, duzen, metin) => ({ id, duzen, sure_ms: 4000, metinler: [{ rol: "baslik", metin }, { rol: "alt", metin: metin + " alt" }], karakterler: [], secenekler: [], yonerge: "", seslendirme: "" });
+  const p = Object.assign(mdProje(), { bicim: "konu", baslik: "Satış ekibinin pazartesi hataları", karakterler: [], secenekler: [],
+    sahneler: [sh("kapak", "kapak", "Pazartesi"), sh("sorun", "metin", "Toplantı uzuyor"), sh("m1", "madde", "Gündemsiz başlamak"), sh("m2", "madde", "Herkesi çağırmak"), sh("m3", "madde", "Kararı yazmamak"), sh("kapanis", "kapanis", "Takip et")] });
+  for (const EN of [false, true]) {
+    const M = DV.METIN[EN ? "en" : "tr"], A = DV.AD[EN ? "en" : "tr"];
+    const G = DV.metinAlanlar(p, mdL(p), null, EN).filter(g => g.tur === "sahne");
+    assert.deepEqual(G.map(g => g.baslik), [
+      M.mdSahne.replace("{n}", 1).replace("{d}", A.duzen.kapak), M.mdSahne.replace("{n}", 2).replace("{d}", A.duzen.metin),
+      ...[1, 2, 3].map(i => M.mdSahne.replace("{n}", i + 2).replace("{d}", A.duzen.madde + " " + i)), M.mdSahne.replace("{n}", 6).replace("{d}", A.duzen.kapanis)]);
+    assert.equal(G[2].baslik, EN ? "Scene 3 · Point 1" : "Sahne 3 · Madde 1");
+    const o = Object.assign(mdProje(), { sahneler: mdProje().sahneler.map(x => Object.assign({}, x, { duzen: x.id === "cevap_1" ? "madde" : x.duzen })) });
+    assert.ok(!/\d$/.test(DV.metinAlanlar(o, mdL(o), null, EN).filter(g => g.tur === "sahne")[1].baslik), "konu dışı biçimde madde numarasız " + EN);
+  }
+});
+
 test("vpux31a DV: madde düzeninin adı (TR 'Madde', EN 'Point'); düzen anahtarları TR/EN eş", () => {
   assert.equal(DV.AD.tr.duzen.madde, "Madde");
   assert.equal(DV.AD.en.duzen.madde, "Point");

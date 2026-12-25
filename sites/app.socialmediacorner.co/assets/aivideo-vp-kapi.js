@@ -155,10 +155,13 @@
   vpux32d (p71→p72): VA p60→p61 (sonuç Ayrıntılar'ında "Kaynaklar", "Yapay zekâ verisidir" notu, kaynaksız rakam taslağı insan diliyle),
   VC p49→p50 (kaynak listesi ve not onayı); V aynı.
   vpux32d inceleme (p72→p74): VA p61→p63 (kaynak sayı okuma sunucuyla eş: yıl/saat/oran; çalarken not durumu "görünecek"; rakam metinleri),
-  VC p50→p52 (son sürüm artışı); V aynı. */
+  VC p50→p52 (son sürüm artışı); V aynı.
+  vpux33 (p74→p75): VK p10→p11 (yerel süzgeç konuyu tanır, oyun işaretleri sunucu bekçisiyle birebir, biçim dışı dar; yönetim sayfası aynı
+  ?v), V p34→p35 (yorum(proje): kanca + kitle + açı; yedek kodda konu × madde dalı), VA p63→p64 (iki B2B Dene çipi önce, öneri kuralları,
+  plan kartında Kanca + Kitle · Açı, Ayrıntılar'da Kanca), VD p6→p7 (Metni düzelt'te "Madde n"), VC p52→p53 (kart yüksekliği, yorum satırı). */
 (function (w, d) {
   'use strict';
-  var V = 'p34', VC = 'p52', VA = 'p63', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p35', VC = 'p53', VA = 'p64', VK = 'p11', VJ = 'p6', VD = 'p7', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

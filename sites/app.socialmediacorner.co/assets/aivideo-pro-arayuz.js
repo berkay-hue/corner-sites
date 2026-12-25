@@ -147,7 +147,13 @@
    çizilir (kareCiz → notCiz; önizleme, kareler, İndir, Paylaş, Editör/Kütüphane, kenarlıklı aynı yol), değişince hazır video bırakılır.
    Sunucu alanı yok: not tarayıcıda çizilir. (3) denetim taslağında uydurma_oran / uydurma_rakam insan diliyle (ikisi birlikteyse tek
    cümle); yalnız bunlarsa başlık "kaynaksız bir rakam", öneri "Ücretsiz yeniden dene" + ne olacağı, ikinci yol "Forma dön" (Biçimi
-   değiştir değil; istemde rakam ipucu). */
+   değiştir değil; istemde rakam ipucu).
+   vpux33 (?v=p64; YOL vpux3 vpux33): (1) "Dene:" çipleri örnek kimliğiyle (ORNEK_SIRA): iki B2B konu örneği önce (Satış hataları, Soğuk
+   e-posta), oyun örnekleri sonra; Burç çipi satırdan kalktı (biçim listesinde kalır). (2) Yerel süzgeç (SmcAvPro.niyetIpucu) konuyu tanır;
+   Otomatik'te "Önerimiz" yalnız konu ya da çelişkisiz güçlü oyun işaretinde (sunucu bekçisiyle aynı), zayıf işaret söz vermez; "AI Video’da
+   aç" kutusu yalnız kendi ürün/marka/etkinlik tanıtımında. (3) Plan kartında atanan kanca ("· Kanca: Sık hata", meta ikinci satırının
+   sonunda) ve yönetmenin brif'inden "Kitle: … · Açı: …" (sürücü yorum(proje) süzer; soru yok, düzenlenmez); sonuç Ayrıntılar'ında "Kanca"
+   satırı. Kanca adları METIN k_<aile> (sunucu PRO_KANCA_ID ile parite; "oyun" gösterilmez). Hak, maliyet ve Başlat düğmesi değişmez. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -156,12 +162,25 @@
   'use strict';
   /* plan #49; vpux31a: "Konu odaklı" hazır biçimlerin başında (Otomatik'in varsayılanı; sunucu PRO_BICIM'de sonda, sıra yalnız formun) */
   const BICIM_SIRA = ['konu', 'ikili_sec', 'sohbet', 'burc_izgara', 'ilk_ne_gordun', 'test'];
+  /* vpux33 (YOL vpux3 vpux33-1): "Dene:" çipleri örnek kimliğiyle. İlk ikisi finans dışı B2B konu örneği (Satış hataları, Soğuk e-posta),
+     oyun örnekleri sonra. Burç çipi satırdan kalktı (Berkay 24.12: "burç vb. değil, B2B"); biçim listesinde "Deneme aşamasında" kalır, Burç
+     ızgarası seçilince alana kendi örneği yine yazılır. 6 çip 1280'de tek satıra sığar (mum çipi kısaldı: Mum seç / Candle). */
+  const OTO_HEP = Object.freeze(['konu', 'sohbet']);   // vpux33: sunucu aivideo-pro-oto OTO_VARSAYILAN (Otomatik listesinde her zaman)
+  const ORNEK_SIRA = Object.freeze([['konu', 'konu'], ['konu2', 'konu'], ['ikili_sec', 'ikili_sec'], ['sohbet', 'sohbet'], ['ilk_ne_gordun', 'ilk_ne_gordun'], ['test', 'test']]
+    .map(([id, bicim]) => Object.freeze({ id, bicim })));
+  /* ornekBicim(M, metin) → alandaki metin bir örneğin aynısıysa o örneğin biçimi, değilse '' */
+  function ornekBicim(M, v) {
+    if (typeof v !== 'string' || !v) return '';
+    const o = ORNEK_SIRA.find(x => M['ornek_' + x.id] === v);
+    return o ? o.bicim : BICIM_SIRA.find(b => M['ornek_' + b] === v) || '';
+  }
   const METIN = {
     tr: {
       baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'Ne istediğini yaz; uygun viral kalıbı biz seçelim ya da sen seç. AI 15–60 sn’lik dikey videoyu çizer, kontrol eder ve gerekirse düzeltir.',
       istem: 'Nasıl bir video istiyorsun?', istemYer: 'Örnek: {x}',
       ornek_konu: 'Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata ve her birinin kısa çözümü; sonda takip et çağrısı.',
+      ornek_konu2: 'Soğuk e-postada en sık yapılan 3 hata ve her birinin kısa düzeltmesi; sonda takip et çağrısı.',
       ornek_ikili_sec: '1–6 arası bir fincan seç: bu hafta ofiste hangi tipsin? Her fincana kısa, esprili bir cevap; sonda takip et çağrısı.',
       ornek_sohbet: 'Müşteriyle destek ekibi arasında komik bir yazışma: “Kargom nerede?” Sonunda çözüm ve takip et çağrısı.',
       ornek_burc_izgara: 'Burçlar pazartesi sabahı ofise gelince ne yapar? Her burç için kısa, esprili bir tepki.',
@@ -177,7 +196,10 @@
       markaDuzenle: 'Düzenle', markaDuzenleAd: 'Marka sesini düzenle', markaTanimla: 'Tanımla', markaTanimlaAd: 'Marka sesini tanımla', markaYol: '/hesap/kurulum',
       ton_samimi: 'Samimi', ton_kurumsal: 'Kurumsal', ton_esprili: 'Esprili', ton_ogretici: 'Öğretici', ton_ilham: 'İlham verici', ton_net: 'Net ve kısa', ton_veri: 'Veri odaklı',
       b_konu: 'Konu odaklı', b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
-      cip_konu: 'Satış hataları', cip_ikili_sec: 'Fincan seç', cip_sohbet: 'Kargo', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk bakış', cip_test: 'Bir mum seç',
+      k_liste: 'Liste', k_hata: 'Sık hata', k_atliyor: 'Atlanan adım', k_keske: 'Keşke bilseydim', k_karsi_sezgi: 'Ters köşe', k_gizli_bedel: 'Gizli bedel',
+      k_kimlik: 'Kitleye seslenme', k_senaryo: 'Bir an', k_once_sonra: 'Önce ve sonra', k_tek_degisiklik: 'Tek değişiklik', k_soru: 'Soru', k_kontrol: 'Kendini sına',
+      k_perde_arkasi: 'Perde arkası', k_karsilastirma: 'Karşılaştırma', k_rakam: 'Rakam', k_uyari: 'Uyarı',
+      cip_konu: 'Satış hataları', cip_konu2: 'E-posta', cip_ikili_sec: 'Fincan seç', cip_sohbet: 'Kargo', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk bakış', cip_test: 'Mum seç',
       niyetOneri: 'Önerimiz: {b} · {n}; kesin seçim planda.', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
       n_konu: 'istemin bir konu anlatımına benziyor', n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
       n_ilk_ne_gordun: 'istemin bir algı testine benziyor', n_test: 'istemin cevabı sonraki videoya bırakıyor',
@@ -207,6 +229,7 @@
       iptalSoruArka: 'Beklemeyi bırakıyor musun?', iptalMetinArka: 'Plan sunucuda yazılmaya devam eder ve bitince Projeler’de durur; oradan kaldığı yerden sürdürebilirsin. Plan bitene kadar yeni Pro video başlatamazsın.',
       iptalTamamArka: 'Beklemeyi bırak', iptalNotArka: 'Plan arka planda yazılıyor; bitince Projeler’de bulursun.',
       asamaListe: 'Hazırlık aşamaları', asamaBitti: 'tamamlandı', a_plan: 'Plan', a_sahne: 'Sahneler', a_cizim: 'Çizim', a_inceleme: 'İnceleme',
+      planKanca: 'Kanca: {k}', planKitle: 'Kitle: {x}', planAci: 'Açı: {x}',
       planOto: '(otomatik seçildi)', planSahne: '{n} sahne', planListe: 'Sahne planı', planDaha: '+{n} sahne daha', planDaha1: '+1 sahne daha', planSahneNo: 'Sahne {i}',
       planHazir: 'Plan hazır: {b}, {n} sahne.', planDegistir: 'Planı değiştir', oncekiPlan: 'Önceki plan: {ad} · {b}',
       kod: 'Kod: {k}', hakVar: '{n} ücretsiz yeniden deneme hakkın var.', hakYok: 'Ücretsiz yeniden deneme hakkın bitti; formdan yeni bir video başlatabilirsin.',
@@ -255,7 +278,7 @@
       durumHazir: 'Hazır', durumTaslak: 'Taslak', hazirNeden: 'Kalite kontrolünden geçti', duzenlendi: 'Düzenlendi',
       aMetin: 'Metin', aMetinDuzen: 'Elle düzeltildi; kalite puanı özgün metne ait', yedekNot: 'Çoğu sahne yedek çizimle tamamlandı', ozetSure: '{n} sn',
       geriTurNot: 'Tur {n}; sonraki turlar daha düşük puan aldı.', ayrinti: 'Ayrıntılar',
-      aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
+      aNeden: 'Taslak nedeni', aIs: 'İş no', aBicim: 'Biçim', aKanca: 'Kanca', aSahne: 'Sahne sayısı', aSure: 'Süre', aTur: 'Düzeltme turu', aYedek: 'Yedek çizimle tamamlanan sahneler', aIstem: 'İstem',
       aPuan: 'Kalite puanı', puanDeger: '{p} (hedef {e})', turDeger: '{n} / {m}', aGeriTur: 'Gösterilen sürüm',
       gbBaslik: 'Bu video nasıl?', gbYildiz: 'Video puanı', yildiz: '5 üzerinden {n} yıldız', gbNot: 'Notun (isteğe bağlı)', sayac: '{n} / {m}',
       gbNotYer: 'Neyi beğendin, neyi değiştirelim?', gbCip: 'Hızlı notlar',
@@ -301,6 +324,7 @@
       aciklama: 'Describe the video you want; we’ll pick the viral format, or you can. The AI draws a 15–60 s vertical video, checks it and fixes it if needed.',
       istem: 'What kind of video do you want?', istemYer: 'Example: {x}',
       ornek_konu: 'The 4 mistakes sales teams make most on Monday mornings, each with a quick fix; ends with a follow call.',
+      ornek_konu2: 'The 3 most common cold email mistakes, each with a quick fix; ends with a follow call.',
       ornek_ikili_sec: 'Pick a cup from 1 to 6: what kind of office type are you this week? A short, funny answer for each cup, ending with a follow call.',
       ornek_sohbet: 'A funny chat between a customer and support: “Where’s my package?” It ends with the fix and a follow call.',
       ornek_burc_izgara: 'What does each zodiac sign do on Monday morning at the office? A short, funny reaction for each.',
@@ -316,7 +340,10 @@
       markaDuzenle: 'Edit', markaDuzenleAd: 'Edit brand voice', markaTanimla: 'Set up', markaTanimlaAd: 'Set up brand voice', markaYol: '/en/hesap/setup',
       ton_samimi: 'Friendly', ton_kurumsal: 'Corporate', ton_esprili: 'Witty', ton_ogretici: 'Educational', ton_ilham: 'Inspiring', ton_net: 'Short and clear', ton_veri: 'Data-driven',
       b_konu: 'Topic-led', b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
-      cip_konu: 'Sales mistakes', cip_ikili_sec: 'Pick a cup', cip_sohbet: 'Chat', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'First look', cip_test: 'Pick a candle',
+      k_liste: 'List', k_hata: 'Common mistake', k_atliyor: 'Skipped step', k_keske: 'I wish I knew', k_karsi_sezgi: 'Counterintuitive', k_gizli_bedel: 'Hidden cost',
+      k_kimlik: 'Calls out the audience', k_senaryo: 'A moment', k_once_sonra: 'Before and after', k_tek_degisiklik: 'One change', k_soru: 'Question', k_kontrol: 'Self-check',
+      k_perde_arkasi: 'Behind the scenes', k_karsilastirma: 'Comparison', k_rakam: 'Number', k_uyari: 'Warning',
+      cip_konu: 'Sales mistakes', cip_konu2: 'Cold email', cip_ikili_sec: 'Pick a cup', cip_sohbet: 'Chat', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'First look', cip_test: 'Candle',
       niyetOneri: 'Our suggestion: {b} · {n}; final pick in the plan.', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
       n_konu: 'your prompt reads like a topic to explain', n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
       n_ilk_ne_gordun: 'your prompt sounds like a perception test', n_test: 'your prompt saves the answer for the next video',
@@ -346,6 +373,7 @@
       iptalSoruArka: 'Stop waiting here?', iptalMetinArka: 'The plan keeps being written on our server and lands in Projects when it’s done; you can pick it up from there. You can’t start a new Pro video until the plan is finished.',
       iptalTamamArka: 'Stop waiting', iptalNotArka: 'The plan is being written in the background; you’ll find it in Projects when it’s done.',
       asamaListe: 'Preparation steps', asamaBitti: 'done', a_plan: 'Plan', a_sahne: 'Scenes', a_cizim: 'Drawing', a_inceleme: 'Review',
+      planKanca: 'Hook: {k}', planKitle: 'Audience: {x}', planAci: 'Angle: {x}',
       planOto: '(picked automatically)', planSahne: '{n} scenes', planListe: 'Scene plan', planDaha: '+{n} more scenes', planDaha1: '+1 more scene', planSahneNo: 'Scene {i}',
       planHazir: 'Plan ready: {b}, {n} scenes.', planDegistir: 'Change plan', oncekiPlan: 'Previous plan: {ad} · {b}',
       kod: 'Code: {k}', hakVar: 'You have {n} free retry left.', hakYok: 'No free retries are left; you can start a new video from the form.',
@@ -394,7 +422,7 @@
       durumHazir: 'Ready', durumTaslak: 'Draft', hazirNeden: 'Passed the quality check', duzenlendi: 'Edited',
       aMetin: 'Text', aMetinDuzen: 'Edited by hand; the quality score is for the original text', yedekNot: 'Most scenes use a backup drawing', ozetSure: '{n} s',
       geriTurNot: 'Round {n}; later rounds scored lower.', ayrinti: 'Details',
-      aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes finished with a backup drawing', aIstem: 'Prompt',
+      aNeden: 'Why it’s a draft', aIs: 'Job ID', aBicim: 'Format', aKanca: 'Hook', aSahne: 'Scenes', aSure: 'Length', aTur: 'Revision round', aYedek: 'Scenes finished with a backup drawing', aIstem: 'Prompt',
       aPuan: 'Quality score', puanDeger: '{p} (target {e})', turDeger: '{n} / {m}', aGeriTur: 'Version shown',
       gbBaslik: 'How is this video?', gbYildiz: 'Video rating', yildiz: '{n} of 5 stars', gbNot: 'Your note (optional)', sayac: '{n} / {m}',
       gbNotYer: 'What did you like, and what should change?', gbCip: 'Quick notes',
@@ -642,9 +670,11 @@
   /* vpux28 (G16/N2.1): yönetmen planından kartın verisi. Satır metni sahnenin ilk görünür metni (öncelik: başlık, cevap, balon, gelen/giden
      mesaj, seçenek, alt yazı, çağrı), yoksa "Sahne n"; tek satır, en çok PLAN_HARF kod noktası (fazlası …). En çok PLAN_SATIR satır; kalanı
      "+n sahne daha". Süre proje.sure_ms'ten (yoksa sahne sürelerinin toplamı), saniyeye yuvarlı. Sahne listesi yoksa (denetim özeti, eski
-     sunucu) null: kart kurulmaz, iskelet kalır. */
+     sunucu) null: kart kurulmaz, iskelet kalır.
+     vpux33 (YOL vpux3 vpux33-3): yorum (sürücünün yorum(proje) süzgecinden: { kanca, kitle, aci } | null) karta taşınır — yönetmenin istemi
+     nasıl yorumladığı görünür ama soru sorulmaz, düzenlenemez. Yorum yoksa (eski proje, eski sürücü) alanlar boş. */
   const PLAN_SATIR = 6, PLAN_HARF = 60, PLAN_ROL = ['baslik', 'cevap', 'balon', 'gelen', 'giden', 'secenek', 'alt', 'cta'];
-  function planOzeti(proje) {
+  function planOzeti(proje, yorum) {
     const p = proje && typeof proje === 'object' ? proje : null;
     const L = p && Array.isArray(p.sahneler) ? p.sahneler.filter(x => x && typeof x === 'object') : [];
     if (!L.length) return null;
@@ -658,6 +688,8 @@
     return {
       baslik: typeof p.baslik === 'string' ? p.baslik.trim() : '', bicim: typeof p.bicim === 'string' ? p.bicim : '',
       n: L.length, sn: Math.round(ms / 1000), satirlar: L.slice(0, PLAN_SATIR).map(satir), daha: Math.max(0, L.length - PLAN_SATIR),
+      kanca: yorum && typeof yorum.kanca === 'string' ? yorum.kanca : '', kitle: yorum && typeof yorum.kitle === 'string' ? yorum.kitle : '',
+      aci: yorum && typeof yorum.aci === 'string' ? yorum.aci : '',
     };
   }
   const ISTEM_MAX = 2000;   // sunucu istem sınırı (UTF-16; maxLength ile aynı ölçü)
@@ -764,6 +796,8 @@
     function el(t, c, x) { const e = d.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
     function dugme(x, c, fn) { const b = el('button', 'btn ' + c, x); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
     const bicimAdi = b => (b === OTO ? M.bicimOtoKisa : M['b_' + b] || b);
+    /* vpux33: yönetmenin yorumu sürücünün süzgecinden (yorum(proje); eski önbellekte sürücüde yoksa yorum gösterilmez) */
+    const yorumAl = p => { try { return typeof S.yorum === 'function' ? S.yorum(p) : null; } catch (e) { return null; } };
     let uid = 0;
     const kimlik = on => 'avp-' + on + '-' + (++uid);
     function meta(n) { const m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
@@ -1000,8 +1034,10 @@
       /* vpux31a: Otomatik'in örneği (placeholder) konu odaklı — Otomatik'in varsayılanı artık konu; sunucu konu'yu henüz tanımıyorsa
          (Pages önce yayınlanır) eskisi gibi İkili seç örneği */
       const otoOrnek = Array.isArray(B.bicim) && B.bicim.indexOf('konu') >= 0 ? 'konu' : 'ikili_sec';
-      const ornek = b => M['ornek_' + b] || M['ornek_' + otoOrnek], ornekMi = v => BICIM_SIRA.some(b => M['ornek_' + b] === v);
-      const cipBicim = BICIM_SIRA.filter(b => Array.isArray(B.bicim) && B.bicim.indexOf(b) >= 0);
+      /* vpux33: çip örnek kimliğiyle (ORNEK_SIRA; iki B2B konu örneği önce); örneğin biçimi ornekBicimi(metin) ile bulunur (alandaki
+         dokunulmamış örnek o biçimin örneğiyse biçim değişince yerinde kalır: "Soğuk e-posta" yazılıyken Konu odaklı seçmek onu silmez) */
+      const ornek = b => M['ornek_' + b] || M['ornek_' + otoOrnek], ornekBicimi = v => ornekBicim(M, v), ornekMi = v => !!ornekBicimi(v);
+      const cipler = ORNEK_SIRA.filter(o => Array.isArray(B.bicim) && B.bicim.indexOf(o.bicim) >= 0);
       const cs = el('div', 'av-ornek-cipler avp-ornek-cipler'), csb = el('span', 'av-ornek-cip-baslik', M.ornekBaslik);
       csb.setAttribute('aria-hidden', 'true'); cs.appendChild(csb);
       cs.setAttribute('role', 'group'); cs.setAttribute('aria-label', M.ornekGrup);
@@ -1011,8 +1047,9 @@
          kalsa kendi örneğimiz hemen "geç" kutusu alır ve hazır bir biçimle üretilirdi. Hazır biçimin çipi biçime dokunmaz; yalnız bir önceki
          çipin seçtiği biçim (kişi elle değiştirmediyse) Otomatik'e döner. Biçim değişikliği örnekle aynı duyuruda söylenir. */
       let cipSecti = '';
-      const doldur = b => {
-        ta.value = ornek(b); say(); cipGoster();
+      const doldur = o => {
+        const b = o.bicim;
+        ta.value = M['ornek_' + o.id] || ornek(b); say(); cipGoster();
         ah.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
         const hedef = bicimVar && bicimler.indexOf(b) >= 0 && betaMi(b, B, P) && secilebilir(b) ? b : cipSecti && bSec === cipSecti && secilebilir(OTO) ? OTO : '';
         if (hedef && hedef !== bSec) {
@@ -1024,20 +1061,21 @@
         const n = niyetYaz();
         duyur(M.ornekYazildi + (n ? ' ' + n : ''));   // tek duyuru: örnek + (varsa) öneri kutusu
       };
-      (cipBicim.length ? cipBicim : ['ikili_sec']).forEach(b => {
+      (cipler.length ? cipler : [{ id: 'ikili_sec', bicim: 'ikili_sec' }]).forEach(o => {
+        const b = o.bicim;
         const c = dugme('', 'btn-cizgi av-ornek-cip avp-ornek-cip', () => {
-          if (!ta.value.trim() || ornekMi(ta.value)) { doldur(b); return; }
+          if (!ta.value.trim() || ornekMi(ta.value)) { doldur(o); return; }
           const O = w.ckOdak, ck = w.ck;
           if (O && typeof O.onayDialog === 'function' && ck && typeof ck.onayla === 'function') {
             O.onayDialog({ baslik: M.ornekSoru, metin: M.ornekMetin, tamam: M.ornekTamam, iptal: M.ornekVazgec, tehlike: true, donus: [c] })
-              .then(ok => { if (ok && ta.isConnected !== false) doldur(b); }, () => {});
+              .then(ok => { if (ok && ta.isConnected !== false) doldur(o); }, () => {});
             return;
           }
           if (typeof w.confirm === 'function' && !w.confirm(M.ornekSoru + ' ' + M.ornekMetin)) return;
-          doldur(b);
+          doldur(o);
         });
-        c.setAttribute('data-bicim', b);
-        c.appendChild(el('span', 'av-ornek-cip-yazi', M['cip_' + b] || bicimAdi(b)));
+        c.setAttribute('data-bicim', b); c.setAttribute('data-ornek', o.id);
+        c.appendChild(el('span', 'av-ornek-cip-yazi', M['cip_' + o.id] || bicimAdi(b)));
         cs.appendChild(c);
       });
       /* kenar solması (kit sekmeleriyle aynı sözleşme, data-tasma="sag|sol|iki"; AI Video tasmaYaz'ın kopyası, dosya paylaşılmaz): kaydırma + boyut */
@@ -1123,7 +1161,7 @@
       ta.placeholder = f(M.istemYer, { x: ornek(varsay) });
       /* forma dönüşte alandaki dokunulmamış örnek seçili biçime uyar. vpux27: Otomatik'te dokunulmaz (Dene çipi her biçimin örneğini yazar,
          biçim Otomatik'te kalır; dönüşte kişinin seçtiği örnek değişmez) */
-      if (varsay !== OTO && ornekMi(ta.value) && ta.value !== ornek(varsay)) { ta.value = ornek(varsay); say(); cipGoster(); }
+      if (varsay !== OTO && ornekMi(ta.value) && ornekBicimi(ta.value) !== varsay) { ta.value = ornek(varsay); say(); cipGoster(); }
       /* inceleme 3 (vpux23): "Biçimi değiştir" ile dönüşte bilgi kutusu biçim satırının hemen üstünde, satır açık (odak seçili kartta); 390/320'de
          formun sonunda yapışkan eylem çubuğunun altında ya da ekran dışında kalıyordu. Öteki bildiriler yerinde (birincil düğmenin üstü). */
       const bkUst = !kilitUst && !!(bildiri && ops && ops.odakBicim && bicimVar);
@@ -1171,7 +1209,7 @@
       function bicimSecildi(b, on) {
         bSec = b; ozetYaz(); ta.placeholder = f(M.istemYer, { x: ornek(b) });
         const sozler = Array.isArray(on) ? on.slice() : [];
-        if (b !== OTO && ornekMi(ta.value) && ta.value !== ornek(b)) { ta.value = ornek(b); say(); sozler.push(M.ornekGuncel); }   // alandaki dokunulmamış örnek yeni biçime uyar (Otomatik'te değil)
+        if (b !== OTO && ornekMi(ta.value) && ornekBicimi(ta.value) !== b) { ta.value = ornek(b); say(); sozler.push(M.ornekGuncel); }   // alandaki dokunulmamış örnek yeni biçime uyar (Otomatik'te değil)
         const s = sureUyumla();
         if (s) sozler.push(s);
         const n = niyetYaz();
@@ -1208,10 +1246,14 @@
         try { ip = typeof P.niyetIpucu === 'function' ? P.niyetIpucu(ta.value) : null; } catch (e) { ip = null; }
         if (!ta.value.trim()) disiKapali = false;
         const b = ip && ip.bicim && bicimVar && bicimler.indexOf(ip.bicim) >= 0 && ip.bicim !== pasifB ? ip.bicim : '';   // vpux29: önceki biçim önerilmez
+        /* vpux33: "kesin" öneri = Otomatik listesinde her zaman olan biçim (sunucu OTO_VARSAYILAN: konu, sohbet) ya da çelişkisiz güçlü oyun
+           işareti (sunucu bekçisi o biçimi listeye koyar). Zayıf oyun işareti Otomatik'te söz vermez (sunucu açmaz); elle seçilmiş başka bir
+           biçimde yalnız Konu odaklı seçili değilse "geç" önerir. Eski çekirdekte (guclu alanı yok) öneri eskisi gibi kesin sayılır. */
+        const kesin = !!b && (OTO_HEP.indexOf(b) >= 0 || (ip.guclu !== false && ip.celiski !== true));
         let tur = '';
         otoOneri = '';
-        if (b && bSec === OTO && !betaMi(b, B, P)) otoOneri = f(M.niyetOneri, { b: bAd(b), n: M['n_' + b] });
-        else if (b && bSec !== b) tur = 'gec';
+        if (b && bSec === OTO) { if (kesin && !betaMi(b, B, P)) otoOneri = f(M.niyetOneri, { b: bAd(b), n: M['n_' + b] }); else if (kesin) tur = 'gec'; }
+        else if (b && bSec !== b && (kesin || bSec !== 'konu')) tur = 'gec';
         else if (!b && ip && ip.bicim_disi === true && !disiKapali) tur = 'disi';
         if (bicimVar) ozetYaz();
         const anah = tur === 'gec' ? 'gec:' + b : tur;
@@ -1544,7 +1586,7 @@
        kez susar); kaldığı yerden sürmede sessiz. Sahne listesi yoksa (denetimden geçmeyen proje: metin gösterilmez) iskelet kalır. */
     function planKur(v) {
       if (!G || !G.plan) return;
-      const o = planOzeti(v && v.proje);
+      const o = planOzeti(v && v.proje, yorumAl(v && v.proje));
       if (!o) return;
       const k = G.plan;
       k.textContent = ''; k.className = 'avp-plan'; k.removeAttribute('aria-hidden');
@@ -1557,7 +1599,12 @@
       if (o.bicim) mt.appendChild(bc);   // sunucu biçimi her zaman yazar (enum); eski/eksik veride boş ad ve fazladan ayraç yok
       sy.appendChild(el('span', null, f(M.planSahne, { n: o.n })));
       if (o.sn > 0) sy.appendChild(el('span', null, f(M.ozetSure, { n: o.sn })));
+      if (o.kanca && M['k_' + o.kanca]) sy.appendChild(el('span', 'avp-plan-kanca', f(M.planKanca, { k: M['k_' + o.kanca] })));   // vpux33: atanan kanca (soru yok)
       mt.appendChild(sy);
+      /* vpux33: yönetmenin brif'inden "Kitle: … · Açı: …" (tek paragraf, en çok iki satır; kart yüksekliği sabit, CLS 0) */
+      const yr = el('p', 'avp-plan-yorum');
+      if (o.kitle) yr.appendChild(el('span', null, f(M.planKitle, { x: o.kitle })));
+      if (o.aci) yr.appendChild(el('span', null, f(M.planAci, { x: o.aci })));
       const ol = el('ol', 'avp-plan-sahne');
       ol.setAttribute('aria-label', M.planListe);
       G.planSatir = o.satirlar.map((x, i) => {
@@ -1568,7 +1615,7 @@
         return { li, sr };
       });
       const dh = el('p', 'avp-plan-daha');
-      k.appendChild(h); k.appendChild(mt); k.appendChild(ol); k.appendChild(dh);
+      k.appendChild(h); k.appendChild(mt); if (yr.firstChild) k.appendChild(yr); k.appendChild(ol); k.appendChild(dh);
       G.planSig = { ol, daha: dh, satir: G.planSatir, toplam: o.n };
       dahaYaz(G.planSatir.length);
       if (!G.rev) {
@@ -2048,6 +2095,8 @@
       satir(M.aYedek, yedekSay || '');
       satir(M.aMetin, r.metin_duzen ? M.aMetinDuzen : '');
       satir(M.aBicim, bc ? M['b_' + bc] || bc : '');
+      const yo = yorumAl(r.proje);   // vpux33: atanan kanca (Ayrıntılar'da yalnız kanca; kitle ve açı plan kartında)
+      satir(M.aKanca, yo && yo.kanca ? M['k_' + yo.kanca] || '' : '');
       satir(M.aSahne, L.length || '');
       satir(M.aSure, toplam > 0 ? f(M.ozetSure, { n: Math.round(toplam) }) : '');
       if (typeof r.is_id === 'string' && r.is_id) {
@@ -3037,5 +3086,5 @@
 
   return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS,
-    yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, kur });
+    yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, OTO_HEP, kur });
 });

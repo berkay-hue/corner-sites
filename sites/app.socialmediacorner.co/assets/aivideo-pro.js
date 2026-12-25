@@ -12,8 +12,9 @@
      (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
    - vpux25: BICIMLER her biçime izinli süre listesi (sure) taşır (biçim–süre matrisi; sunucuyla birebir). Form vpux26'da kullanır.
    - vpux27: niyetIpucu(istem) yerel niyet süzgeci (TR/EN anahtar kelime tablosu, ağsız); Pro formu biçim önerisi ve AI Video yönlendirmesi için kullanır.
-   - vpux31a: BICIMLER'e "konu" (Konu odaklı / Topic-led, hazır, her süre; sunucu PRO_BICIM_BILGI ile aynı sırada, sonda). Yerel süzgeç
-     (niyetIpucu) konuyu vpux33'te tanır; bugün işaret yoksa null döner ve Otomatik'te sunucu konuyu varsayılan seçer.
+   - vpux31a: BICIMLER'e "konu" (Konu odaklı / Topic-led, hazır, her süre; sunucu PRO_BICIM_BILGI ile aynı sırada, sonda).
+   - vpux33: niyetIpucu konuyu tanır (konu işaretleri), oyun işaretleri sunucu bekçisiyle (aivideo-pro-oto.js) birebir, biçim dışı yalnız
+     kendi ürün/marka/etkinlik tanıtımı; yanıt guclu + celiski taşır (vpux221 WIP'ten). İşaret yoksa null: Otomatik'te sunucu konuyu seçer.
    - vpux29: gorulmeyen(sureler) temas örneklemesinin dışında kalan sahne sayısı (Y5 ara çözüm; arayüz "Kalite kontrolünden geçti" etiketini buna göre yazar).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
@@ -48,52 +49,86 @@
   const bicimBilgi = id => BICIMLER.find(b => b.id === id) || null;
 
   /* vpux27 (N1.3/N3.3): yerel niyet süzgeci — LLM yok, ağ yok, ücretsiz; yalnız öneri (sunucu Otomatik'te kendi seçer).
-     niyetIpucu(istem) → { bicim, neden: bicim } | { bicim_disi: true, neden: 'anlatim' } | null.
-     İstem küçük harfe ve ASCII'ye indirilir (İ/I → i, ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u; aksanlar atılır). Her biçimin iki işaret listesi var:
-     re (güçlü: biçimin kendisini anlatır — whatsapp, yazışma, burç, ilk ne gördün, "1–6 arası", cevap sonraki videoda) ve zayif (tek başına
-     belirsiz — "mi … mi", "X or Y?", candle, sms, conversation, part 2, 12 farklı). Sıra: 1) güçlü işaretler (ilk ne gördün → burç → cevap
-     sonraki videoda → yazışma → seçim ızgarası), 2) biçim dışı (tanıtım / anlatım / eğitim videosu), 3) zayıf işaretler. İnceleme 1: zayıf
-     işaret biçim dışını ezmez ("Promo video for our candle shop", "SMS kampanyamızı duyuran video" → biçim dışı). Yeni biçim eklenince
-     satırı burada açılır (YOL §2-2 kontrol listesi); tablo testi aivideo-pro-istemci.test.mjs (TR/EN istem + yanlış pozitif listesi). */
+     niyetIpucu(istem) → { bicim, neden: bicim, guclu, celiski } | { bicim_disi: true, neden: 'anlatim' } | null.
+     İstem küçük harfe ve ASCII'ye indirilir (İ/I → i, ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u; aksanlar atılır). Her oyun biçiminin iki işaret listesi
+     var: re (güçlü: biçimin KALIBINI anlatır) ve zayif (tek başına belirsiz). Yeni biçim eklenince satırı burada açılır (YOL §2-2 kontrol
+     listesi); tablo testi aivideo-pro-istemci.test.mjs (TR/EN istem + yanlış pozitif listesi).
+     vpux33 (YOL vpux3 §1 vpux33-2): oyun biçimlerinin güçlü ve zayıf işaretleri sunucu bekçisinin (form-worker/src/aivideo-pro-oto.js
+     OTO_ISARET) BİREBİR kopyası (parite testi kaynak düzeyinde): "dm", "whatsapp", "imessage", "pick|choose (a|one|your)", çıplak "yazışma"
+     B2B istemlerde sık geçtiği için zayıf. Zayıf işaret sunucuda Otomatik'te oyun açmaz; arayüz bu yüzden "Önerimiz"i yalnız güçlü işarette
+     (guclu) ya da Otomatik listesinde her zaman olan biçimde (konu, sohbet) yazar. celiski (vpux221 WIP): birden çok güçlü biçim (kapsanan düşer: "bir kart seç, cevabı sonraki videoda" yalnız test) ya da
+     güçlü biçim + biçim dışı işareti; sunucu o zaman konuyu başa alır, arayüz söz vermez.
+     Sıra: 1) güçlü oyun işareti, 2) biçim dışı (yalnız kullanıcının KENDİ ürününü, markasını ya da etkinliğini tanıtan video: ürün demosu,
+     lansman, ürün turu, marka filmi, duyuru, kampanya, webinar; "AI Video’da aç" kutusu yalnız bu dar kümede çıkar), 3) konu (ipucu,
+     taktik, alışkanlık, hata, tavsiye, strateji, nasıl, neden, adım adım, eğitim videosu, how to, tutorial, step-by-step, features…; genel
+     bir konunun anlatımı Viral Pro'da kalır, Otomatik sunucuda da konuyu varsayılan seçer), 4) zayıf oyun işareti. İnceleme 1: zayıf işaret
+     biçim dışını ezmez ("Promo video for our candle shop" → biçim dışı). */
   const kalip = l => new RegExp(l.join('|'));
+  const NESNE_TR = '(kutu|kart|kapi|zarf|bardak|fincan|sandik|kupa)', NESNE_EN = '(box|card|door|envelope|cup|mug|chest)';
+  const NESNE_EN_COK = '(boxes|cards|doors|envelopes|cups|mugs|chests)', SON = '(?=\\s?([,.;:!?"“”()\\[\\]—–-]|$))';
+  const satir = (bicim, kapsar, re, zayif) => Object.freeze({ bicim, kapsar: Object.freeze(kapsar), re: kalip(re), zayif: zayif ? kalip(zayif) : null });
   const NIYET = Object.freeze([
-    Object.freeze({ bicim: 'ilk_ne_gordun', re: kalip([
-      '\\bilk (ne|neyi|hangisini|hangi \\w+) gor', '\\bilk gordug', '\\bne goruyorsun', '\\bgozune ilk', '\\balgi (testi|resmi|yanilsamasi)',
-      '\\bgoz yanilsamasi', '\\billuzyon', '\\bwhat (did|do) you (see|notice) first', '\\bfirst (thing )?you (see|saw|notice)', '\\billusion',
-      '\\bperception test', '\\bsee first\\b']), zayif: null }),
-    Object.freeze({ bicim: 'burc_izgara', re: kalip(['\\bburc', '\\bzodiac', '\\bhoroscope', '\\bastrolog', '\\bstar signs?\\b']),
-      zayif: kalip(['\\b12 (karakter|tip|kisilik|farkli)', '\\b(12|twelve) (characters|types|personalities)\\b']) }),
-    Object.freeze({ bicim: 'test', re: kalip([
-      '\\b(cevap|yanit|anlam)\\w* (da |de )?(bir )?sonraki (video|bolum)', '\\bsonraki videoda\\b',
-      '\\banswers? (is |are |come |comes |will come |will be )?(in|on) (the |my |our )?next (video|post|part)', '\\b(in|on) the next video\\b',
-      '\\bmum (sec|yak)', '\\bbir mum\\b', '\\b(pick|choose) a candle\\b']),
-      zayif: kalip(['\\bikinci bolumde\\b', '\\bpart 2\\b', '\\bmumlar\\b', '\\bcandles?\\b']) }),
-    Object.freeze({ bicim: 'sohbet', re: kalip([
-      '\\byazism', '\\bmesajlas', '\\bmesaj (balon|ekran)', '\\bwhatsapp', '\\btext(ing)? (thread|conversation|messages?)\\b', '\\btexting\\b',
-      '\\bmessage bubbles?\\b', '\\bimessage', '\\bdm\\b', '\\bdms\\b', '\\byazisiyor', '\\byazistig']),
-      zayif: kalip(['\\bsohbet', '\\bchat\\b', '\\bchats\\b', '\\bchatting\\b', '\\bconversation', '\\bmessaging\\b', '\\bsms\\b', '\\bdiyalog', '\\bdialog(ue)?\\b']) }),
-    Object.freeze({ bicim: 'ikili_sec', re: kalip([
-      '\\b\\d{1,2} ?[-–] ?\\d{1,2} arasi',
-      '\\bbir (kutu|kart|kapi|zarf|bardak|fincan|sayi|renk|numara|hediye|anahtar|sandik|kupa)\\w* sec', '\\bbirini sec', '\\bhangisini sec',
-      '\\bhangi tipsin', '\\bhangisisin', '\\bpick (a|one|your)\\b', '\\bchoose (a|one|your)\\b', '\\bfrom 1 to \\d', '\\bwhich one are you',
-      '\\bwhich (one )?would you (pick|choose)']),
-      zayif: kalip(['\\bm[iu]\\b[^?.!]{1,60}\\bm[iu]\\b', '\\b\\w+ or \\w+[^?.!,;]{0,30}\\?']) }),
+    satir('ilk_ne_gordun', [], [
+      '\\bilk (ne|neyi|hangisini|hangi \\w+) gor', '\\bilk gordugun (\\w+ )?(ne|neydi|hangisi)\\b', '\\bgozune ilk (ne|hangisi|hangi)\\b',
+      '\\balgi (testi|resmi|yanilsamasi)', '\\bgoz yanilsamasi', '\\bwhat (did|do) you (see|notice) first',
+      '\\bwhat(\'s| is| was)? (the )?first (thing )?you (see|saw|notice)', '\\boptical illusion', '\\bperception test'],
+    ['\\bne goruyorsun', '\\billuzyon', '\\billusion', '\\bsee first\\b', '\\bilk gordug', '\\bgozune ilk', '\\bfirst (thing )?you (see|saw|notice)']),
+    satir('burc_izgara', [], ['\\bburc(?!u\\b|in\\b)', '\\bzodiac', '\\bhoroscope', '\\bastrolog', '\\bstar signs?\\b'],
+      ['\\b12 (karakter|tip|kisilik|farkli)', '\\b(12|twelve) (characters|types|personalities)\\b']),
+    satir('test', ['ikili_sec'], [
+      '\\b(cevap|yanit|anlam)\\w* (da |de )?(bir )?sonraki video', '\\bcevab\\w* (da |de )?(bir )?sonraki videoda\\b',
+      '\\banswers? (is |are |come |comes |will come |will be )?(in|on) (the |my |our )?next (video|post|part)',
+      '\\bmum (sec|yak)(in|iniz)?\\b', '\\b(pick|choose) a candle\\b'],
+    ['\\bsonraki videoda\\b', '\\bsonraki bolum', '\\bcevab\\w* (da |de )?(bir )?sonraki', '\\b(in|on) the next video\\b', '\\bikinci bolumde\\b',
+      '\\bpart 2\\b', '\\bbir mum\\b', '\\bmumlar\\b', '\\bcandles?\\b']),
+    satir('sohbet', [], [
+      '\\b(yazisma|mesajlasma|sohbet) (ekran|skec|balon|videosu)', '\\bmesaj (balon|ekran)', '\\bkomik (bir )?(yazisma|mesajlasma)',
+      '\\barasinda(ki)? (\\w+ )?(yazismasi|mesajlasmasi)\\b', '\\b\\w+ (ile|ve) \\w+ (arasinda(ki)? )?(whatsapp|imessage) (konusmasi|yazismasi|mesajlasmasi)\\b',
+      '\\b(whatsapp|imessage|chat|dm) screens?\\b', '\\bmessage bubbles?\\b', '\\btext (conversation|messages?|thread) between\\b',
+      '\\bfunny (chats?|texting|whatsapp|dms?|conversation|text (messages?|conversation|thread))\\b', '\\b(chat|conversation|whatsapp|dm) skit\\b'],
+    ['\\byazism', '\\byazisiyor', '\\byazistig', '\\bmesajlas', '\\bwhatsapp', '\\bimessage', '\\bdm\\b', '\\bdms\\b', '\\btexting\\b',
+      '\\btext(ing)? (thread|conversation|messages?)\\b', '\\bsohbet', '\\bchat\\b', '\\bchats\\b', '\\bchatting\\b', '\\bconversation', '\\bmessaging\\b',
+      '\\bsms\\b', '\\bdiyalog', '\\bdialog(ue)?\\b']),
+    satir('ikili_sec', [], [
+      '\\b1 ?[-–] ?\\d{1,2} arasi[^.!?]{0,30}?\\bsec(in|iniz)?\\b', '\\b1 ?[-–] ?\\d{1,2} arasi[^.!?]{0,30}?\\bbirini sec',
+      '\\bbir ' + NESNE_TR + '\\w{0,3} sec(in|iniz)?\\b',
+      '\\b\\d{1,2} (kutu|kart|kapi|zarf|bardak|fincan|sandik|kupa|sayi|numara)\\w{0,6}[^.!?]{0,20}?\\bbirini sec',
+      '\\b(pick|choose) (a|one|your) ' + NESNE_EN + SON, '\\b(pick|choose) (a|one) ' + NESNE_EN + ' from 1 to \\d',
+      '\\b(pick|choose) one of (the |these )?\\d{1,2} ' + NESNE_EN_COK + '\\b'],
+    ['\\b\\d{1,2} ?[-–] ?\\d{1,2} arasi', '\\bfrom 1 to \\d{1,2}\\b', '\\bbirini sec', '\\bhangisini sec', '\\bhangi tipsin', '\\bhangisisin',
+      '\\bbir (sayi|renk|numara|hediye|anahtar)\\w* sec', '\\bpick (a|one|your)\\b', '\\bchoose (a|one|your)\\b', '\\bwhich one are you',
+      '\\bwhich (one )?would you (pick|choose)', '\\bm[iu]\\b[^?.!]{1,60}\\bm[iu]\\b', '\\b\\w+ or \\w+[^?.!,;]{0,30}\\?']),
   ]);
+  /* biçim dışı (vpux33 dar küme): kendi ürünü/markası/etkinliği. "Google Ads kampanyasında 5 hata", "Demo görüşmesinde 3 hata", "Webinar
+     katılımını artırmanın yolları", "How to launch on Product Hunt" konudur; "ürün demomuz", "kampanyamızın duyurusu", "our app" değil. */
   const NIYET_DISI = kalip([
-    '\\btanit', '\\blansman', '\\bozelli[kg]', '\\bnasil kullanilir', '\\badim adim', '\\begitim videosu', '\\bkampanya', '\\bduyuru', '\\bdemo\\b',
-    '\\bvaka (calismasi|analizi)', '\\bmusteri (yorumu|hikayesi)', '\\breferans video', '\\bwebinar', '\\bkurumsal (video|film)', '\\bhakkimizda',
-    '\\bmarka (hikayesi|filmi)', '\\bexplainer', '\\bproduct (launch|demo|tour|video|overview)', '\\bfeatures?\\b', '\\bhow to\\b', '\\btutorial',
-    '\\bstep[- ]by[- ]step', '\\bwalkthrough', '\\bannounce', '\\bpromo(tional)?\\b', '\\btestimonial', '\\bcase study', '\\bonboarding',
-    '\\babout us\\b', '\\bbrand (story|film)', '\\blaunch']);
+    '\\btanitim', '\\btanitan (bir |kisa )?(video|film|reels)', '\\blansman', '\\b(urun|product) (demo|turu|tour|filmi|film|launch|video|overview)',
+    '\\bdemo (video|videosu)', '\\bdemomuz', '\\burun ozelli', '\\bdemo of our\\b', '\\bmarka (hikayesi|filmi)', '\\bbrand (story|film|video)\\b', '\\bkurumsal (video|film|tanitim)',
+    '\\bhakkimizda', '\\babout us\\b', '\\bduyuru', '\\bannounc\\w* (our|my)\\b', '\\bannouncement (video|post)', '\\bkampanyamiz', '\\bour (\\w+ )?(sale|campaign)\\b',
+    '\\bwebinar(imiz|a davet| duyuru| tanitim)', '\\b(our|join our) webinar', '\\bwebinar (invite|invitation|announcement|promo)', '\\bpromo(tional)? (video|clip|film)',
+    '\\b(launch|lansman) (video|videosu)', '\\blaunch(ing)? (of )?our\\b',
+    '\\b(urunumuz|urunlerimiz|uygulamamiz|platformumuz|yazilimimiz|hizmetimiz|hizmetlerimiz)', '\\bour (new )?(app|product|platform|software|tool|service|features?)\\b']);
+  /* konu işareti (vpux33): genel bir konunun anlatımı. Oyun işaretinden sonra, zayıf oyun işaretinden önce (B2B istem "Excel mi Notion mı? 5
+     fark" konu olur). "şey" tek başına değil ("ilk gördüğün şey" algı testidir), "fikir" değil ("hediye fikri: pick a gift" seçimdir). */
+  const NIYET_KONU = kalip([
+    '\\bipucu', '\\bipuclari', '\\btaktik', '\\baliskanlik', '\\bhata', '\\btavsiye', '\\bstrateji', '\\bnasil\\b', '\\bneden\\b', '\\badim adim',
+    '\\begitim videosu', '\\byontem', '\\bkontrol listesi', '\\brehber', '\\bseyler\\b', '\\bozelli[kg]', '\\bdikkat edil', '\\bkacin',
+    '\\b\\d{1,2} (yol|adim|kural|madde|soru|ders|sir|isaret|fark)\\w*',
+    '\\btips?\\b', '\\bhabits?\\b', '\\bmistakes?\\b', '\\bways? to\\b', '\\bhow to\\b', '\\bhow (do|does|can|should)\\b', '\\btutorial', '\\bstep[- ]by[- ]step',
+    '\\bfeatures?\\b', '\\bwhy\\b', '\\bthings\\b', '\\blessons?\\b', '\\bchecklist', '\\bguide\\b', '\\brules\\b', '\\bbest practices', '\\bstrateg',
+    '\\btactics?\\b', '\\badvice\\b', '\\bexplainer', '\\bwalkthrough', '\\b\\d{1,2} (ways|reasons|steps|signs|questions|secrets)\\b']);
   const ASCII = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
   const niyetMetni = s => String(s == null ? '' : s).replace(/[İI]/g, 'i').toLocaleLowerCase('tr').replace(/[çğıöşü]/g, h => ASCII[h])
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '\'').replace(/\s+/g, ' ');
   function niyetIpucu(istem) {
     const s = niyetMetni(istem);
     if (s.replace(/[^a-z0-9]/g, '').length < 3) return null;
-    for (const k of NIYET) if (k.re.test(s)) return { bicim: k.bicim, neden: k.bicim };
-    if (NIYET_DISI.test(s)) return { bicim_disi: true, neden: 'anlatim' };
-    for (const k of NIYET) if (k.zayif && k.zayif.test(s)) return { bicim: k.bicim, neden: k.bicim };
+    const ham = NIYET.filter(k => k.re.test(s)), kapsanan = new Set(ham.flatMap(k => k.kapsar)), guclu = ham.filter(k => !kapsanan.has(k.bicim));
+    const disi = NIYET_DISI.test(s);
+    if (guclu.length) return { bicim: guclu[0].bicim, neden: guclu[0].bicim, guclu: true, celiski: guclu.length > 1 || disi };
+    if (disi) return { bicim_disi: true, neden: 'anlatim' };
+    if (NIYET_KONU.test(s)) return { bicim: 'konu', neden: 'konu', guclu: false, celiski: false };
+    for (const k of NIYET) if (k.zayif && k.zayif.test(s)) return { bicim: k.bicim, neden: k.bicim, guclu: false, celiski: false };
     return null;
   }
 
@@ -270,5 +305,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, NIYET, niyetIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_KONU, niyetIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });

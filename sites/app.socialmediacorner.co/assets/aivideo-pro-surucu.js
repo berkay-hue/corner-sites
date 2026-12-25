@@ -43,7 +43,10 @@
    kurulur (devam: false). Üst sınır 10 dk (sonra eski 'suruyor'); sunucu kesilen işi zaman aşımı arızasıyla kapatır. kuyrukta gelmezse
    (eski sunucu, bayrak kapalı, kuyruk hatası) bugünkü akış.
    vpux35a inceleme (?v=p34): kuyrukta yönetmen LLM hatasıyla biterse (llm_busy/refused/llm_timeout/llm_fail) hata NDJSON yolundakinin
-   aynısı (genel arıza değil); projesiz bu arızalarda hak satırı yok; durum() kuyruk bayrağını verir (iptal onayı). */
+   aynısı (genel arıza değil); projesiz bu arızalarda hak satırı yok; durum() kuyruk bayrağını verir (iptal onayı).
+   vpux33 (?v=p35; YOL vpux3 vpux33-3/4): yorum(proje) → { kanca, kitle, aci } | null (yönetmenin kanca ailesi ve brif'i biçimce süzülür;
+   arayüz plan kartında gösterir, soru sorulmaz). Yedek kodda konu × madde dalı: büyük sıra numarası + başlık + alt (maddeNo: sahne
+   listesindeki madde sırası; sahneListe ve tur sonucu aynı numarayı verir). Ağ akışı ve gövde değişmez. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -277,16 +280,34 @@
       '}'],
   };
   const YK_SON = ['{', '  yazi(bas, H(0.36), 84);', '  yazi(alt, H(0.6), 52);', '}'];
-  /* vpux31a: madde (konu biçiminin değer sahnesi) metin gibi düz yazıya düşer (başlık + alt); büyük sıra numaralı konu dalı vpux33'te */
+  /* vpux31a: madde (konu biçiminin değer sahnesi) düzen grubu yok (genel dallarda düz yazı). vpux33: konu × madde kendi dalını alır
+     (ykMadde: büyük sıra numarası vurgu renginde + kısa çizgi + madde başlığı + alt yazı; numara sahne listesinden, maddeNo) */
   const YK_GRUP = { sohbet: 'sohbet', izgara: 'izgara', secim: 'izgara', karakter: 'karakter', cevap: 'karakter', sayac: 'sayac', kapak: 'kapak', kapanis: 'kapak', metin: '', madde: '' };
   const ykZincir = l => l.reduce((o, g, i) => o.concat(i ? ['else ' + YK_GENEL[g][0]] : [YK_GENEL[g][0]], YK_GENEL[g].slice(1)), [])
     .concat(l.length ? ['else ' + YK_SON[0]] : [YK_SON[0]], YK_SON.slice(1));
   const ykKur = l => YK_BAS.concat(l, ['});']).map(x => x.trim()).join('\n');   // girinti yalnız kaynakta (kod bütçesi)
   const YEDEK_KOD = ykKur(ykZincir(Object.keys(YK_GENEL)));
+  /* vpux33 (YOL vpux3 vpux33-4): konu biçiminin madde sahnesi. Ölçüler 1080 genişliğe göre (× u): numara 220 px merkezi H(0.16) (üstü
+     güvenli alanın içinde), çizgi H(0.25), başlık 64 px H(0.34)'ten en çok 5 satır (son satır ≈ H(0.55)), alt yazı 44 px H(0.68)'den en çok
+     5 satır (güvenli alanın altında biter): satırlar birbirine binmez, yazı g.w'de sarılır. Numara yoksa (sıra bilinmiyor) başlık ve alt
+     yukarı kayar. Numara koda sayı olarak gömülür (kullanıcı metni değil); başlığın başındaki "1." gibi sıra eki tekrar çizilmez ("1)" değil:
+     sunucu tekCagri düzenli ifadedeki dengesiz parantezi, KACIS_RE \x kaçışını reddeder). */
+  const ykMadde = n => [
+    '  var no = ' + (Number.isInteger(n) && n > 0 && n < 100 ? n : 0) + ', bm = String(bas).replace(/^\\s*\\d{1,2}\\s*[.:\\-–]\\s*/, "");',
+    '  if (no) { c.fillStyle = k.vurgu || k.fg || "white"; c.font = "800 " + Math.round(220 * u) + "px " + (y.font || "sans-serif"); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(no), y.w / 2, H(0.16)); c.fillRect(y.w / 2 - 60 * u, H(0.25), 120 * u, 8 * u); }',
+    '  yazi(bm, H(no ? 0.34 : 0.2), 64);',
+    '  yazi(al("alt"), H(no ? 0.68 : 0.56), 44);',
+  ];
   const ykOnbellek = new Map();
-  /* yedekKod(bicim, duzen) → o sahne için kod (aynı girdi aynı dizgi; önbellekli). Deneme biçimi değilse YEDEK_KOD */
-  function yedekKod(b, d) {
+  /* yedekKod(bicim, duzen, no) → o sahne için kod (aynı girdi aynı dizgi; önbellekli). Deneme biçimi değilse YEDEK_KOD. vpux33: konu × madde
+     kendi dalı (no: madde sırası, 1…; yoksa numarasız); konu'nun öteki düzenleri YEDEK_KOD (bugünkü genel düzen) */
+  function yedekKod(b, d, no) {
     const has = (o, x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(o, x);
+    if (b === 'konu' && d === 'madde') {
+      const n = Number.isInteger(no) && no > 0 && no < 100 ? no : 0, an = 'konu|madde|' + n;
+      if (!ykOnbellek.has(an)) ykOnbellek.set(an, ykKur(ykMadde(n)));
+      return ykOnbellek.get(an);
+    }
     const bc = has(YK_DAL, b) ? b : '', dz = has(YK_GRUP, d) ? d : '';
     const an = bc + '|' + dz;
     if (ykOnbellek.has(an)) return ykOnbellek.get(an);
@@ -302,7 +323,36 @@
   }
   /* sahne verisinden biçim ve düzen (sunucu proSahneVeri: veri.pro.bicim, veri.pro.duzen) */
   const sahnePro = s => { const p = s && s.veri && s.veri.pro; return p && typeof p === 'object' ? p : {}; };
-  const sahneYedek = s => { const p = sahnePro(s); return yedekKod(typeof p.bicim === 'string' ? p.bicim : '', typeof p.duzen === 'string' ? p.duzen : ''); };
+  const sahneYedek = (s, no) => { const p = sahnePro(s); return yedekKod(typeof p.bicim === 'string' ? p.bicim : '', typeof p.duzen === 'string' ? p.duzen : '', no); };
+  /* vpux33: konu biçiminde madde sahnelerinin sırası (sunucu kuralıyla aynı: ilk ve son sahne madde sayılmaz) → Map(id → 1…) */
+  function maddeNo(L) {
+    const m = new Map();
+    let n = 0;
+    (Array.isArray(L) ? L : []).forEach(s => {
+      const p = sahnePro(s), son = Number.isInteger(p.toplam) && p.sira === p.toplam - 1;
+      if (s && typeof s.id === 'string' && p.bicim === 'konu' && p.duzen === 'madde' && p.sira !== 0 && !son) m.set(s.id, ++n);
+    });
+    return m;
+  }
+  /* vpux33 (YOL vpux3 vpux33-3): yönetmenin yorumu — proje.kanca_tur (yalnız bilinen B2B aile; "oyun" gösterilmez) ve proje.brif'ten kitle
+     ile açı. Biçimce süzülür: düz metin, kontrol karakteri ve fazla boşluk atılır, sunucu sınırını (kitle 60, açı 80 kod noktası) aşan alan
+     gösterilmez. Arayüz plan kartında ve sonuç Ayrıntılar'ında kullanır; alan yoksa (eski proje) null. */
+  const KANCA_ID = Object.freeze(['liste', 'hata', 'atliyor', 'keske', 'karsi_sezgi', 'gizli_bedel', 'kimlik', 'senaryo', 'once_sonra', 'tek_degisiklik', 'soru',
+    'kontrol', 'perde_arkasi', 'karsilastirma', 'rakam', 'uyari']);
+  const BRIF_MAX = Object.freeze({ kitle: 60, aci: 80 });
+  function yorum(proje) {
+    const p = proje && typeof proje === 'object' && !Array.isArray(proje) ? proje : null;
+    if (!p) return null;
+    const kanca = typeof p.kanca_tur === 'string' && KANCA_ID.indexOf(p.kanca_tur) >= 0 ? p.kanca_tur : null;
+    const b = p.brif && typeof p.brif === 'object' && !Array.isArray(p.brif) ? p.brif : {};
+    const tek = (v, n) => {
+      if (typeof v !== 'string') return '';
+      const t = v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim();
+      return Array.from(t).length <= n ? t : '';
+    };
+    const kitle = tek(b.kitle, BRIF_MAX.kitle), aci = tek(b.aci, BRIF_MAX.aci);
+    return kanca || kitle || aci ? { kanca, kitle, aci } : null;
+  }
 
   /* ---- TR/EN metinler (aynı anahtarlar; parite testi). vpux24: email_unverified, pro_mesgul, refused, bad_input arayüzde koda göre
      başlık alır (aivideo-pro-arayuz.js BASLIK_KOD); metin başlığı tekrar etmez ---- */
@@ -487,9 +537,10 @@
       guvenli: Object.assign({}, KABUK.guvenli), dil: p.dil === 'en' ? 'en' : 'tr' };
   }
   function sahneListe(L) {
-    return (Array.isArray(L) ? L : []).filter(s => s && typeof s.id === 'string').map(s => ({
+    const S = (Array.isArray(L) ? L : []).filter(s => s && typeof s.id === 'string'), no = maddeNo(S);
+    return S.map(s => ({
       id: s.id, sure: Number(s.sure) > 0 ? Number(s.sure) : 3, veri: s.veri && typeof s.veri === 'object' ? s.veri : {},
-      kod: typeof s.kod === 'string' && s.kod ? s.kod : sahneYedek(s), yedek: !(typeof s.kod === 'string' && s.kod),
+      kod: typeof s.kod === 'string' && s.kod ? s.kod : sahneYedek(s, no.get(s.id)), yedek: !(typeof s.kod === 'string' && s.kod),
     }));
   }
 
@@ -801,12 +852,12 @@
         }
         D.tur = Number(r.tur) || D.tur;
         D.tur_max = Number(r.tur_max) || D.tur_max;
-        const yeni = new Map((Array.isArray(r.sahneler) ? r.sahneler : []).map(s => [s.id, s]));
+        const yeni = new Map((Array.isArray(r.sahneler) ? r.sahneler : []).map(s => [s.id, s])), no = maddeNo(L);
         L = L.map(s => {
           const y = yeni.get(s.id);
           if (!y) return s;
           const kod = typeof y.kod === 'string' && y.kod ? y.kod : null;
-          return Object.assign({}, s, { kod: kod || sahneYedek(s), yedek: !kod });
+          return Object.assign({}, s, { kod: kod || sahneYedek(s, no.get(s.id)), yedek: !kod });
         });
         if (SON_DURUM.indexOf(r.durum) >= 0 || r.bitti === true) {
           return sonYap(is_id, SON_DURUM.indexOf(r.durum) >= 0 ? r.durum : 'bitti', proje, L,
@@ -987,5 +1038,5 @@
   }
 
   return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, yedekKod, HATA, ADIM, MESAJ, MESAJ_BICIM, YOL, NOT_MAX, olustur, hataMetni, kabukProje,
-    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe, metinDuzen, MARKA_TON, markaOzet });
+    sahneListe, ndjsonOku, ProHata, kuralOlc, sonucEk, denetimKodlari, mesajListe, metinDuzen, MARKA_TON, markaOzet, maddeNo, yorum, KANCA_ID, BRIF_MAX });
 });
