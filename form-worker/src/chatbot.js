@@ -370,11 +370,14 @@ const TEMIZLIK = [
   "DELETE FROM bot_leads WHERE created_at < datetime('now', '-365 days')",
   "DELETE FROM gen_usage WHERE day GLOB 'bot:*' AND day < 'bot:' || strftime('%Y-%m', 'now', '-13 months')",
 ];
+// cron17: saatlik dal (cron-saatlik.js) dört ifadeyi 3 saatte bir öbür temizliklerle tek D1 batch'inde koşar (90/365 gün + en çok 3 saat);
+// botCleanup() artık yalnız testlerde (batch düşünce cron-saatlik aynı ifadeleri tek tek koşar, bu fonksiyonu çağırmaz)
+export const botCleanupDeyim = db => TEMIZLIK.map(sql => db.prepare(sql));
 export async function botCleanup(env) {
   if (!env?.DB) return 0;
   let toplam = 0;
-  for (const sql of TEMIZLIK) {
-    try { toplam += Number((await env.DB.prepare(sql).run())?.meta?.changes) || 0; }
+  for (const st of botCleanupDeyim(env.DB)) {
+    try { toplam += Number((await st.run())?.meta?.changes) || 0; }
     catch (e) { if (!notReadyErr(e)) console.log(`bot cleanup ${String(e?.message || e).slice(0, 120)}`); }
   }
   return toplam;

@@ -8,7 +8,8 @@
 // 05:17 adım 3 (özet + çarpanlar), 06:17 adım 4 (örnek havuzu sayıları), 07:17 adım 5 (rapor JSON); 08–14 ertelenen/kaçan adımı
 // tamamlar. Adım n en erken UTC saat n+2'de çalışır.
 // Ücretsiz plan: her adım ≤ PUAN_RAPOR_D1_MAX D1 ifadesi (kapı sorgusu dahil), toplama SQL'de (GROUP BY, json_each), JS yalnız
-// birleştirir; CPU hedefi cron turu p99 ≤ 8 ms, tek adım paketli worker'da soğuk ≤ 5 ms (F13-2b düzeltme: eski adım 1 üçe bölündü).
+// birleştirir; tek adım paketli worker'da soğuk ≤ 5 ms (F13-2b düzeltme: eski adım 1 üçe bölündü). Turun toplam CPU'sunu bağlama çağrısı
+// sayısı belirler (cron17: canlıda çağrı başı ≈ 0,5 ms; eski yorumdaki 8 ms tur hedefi tutmuyordu, 25.12 tail 17–32 ms gösterdi).
 // index.js kalan D1 bütçesini ve aynı turda ağır iş (senkron/radar/ödeme alt isteği) çalışıp çalışmadığını verir: bütçe
 // PUAN_RAPOR_D1_MAX'tan azsa ya da ağır iş çalıştıysa adım o saat ertelenir (0 ifade), sonraki saat dener.
 //

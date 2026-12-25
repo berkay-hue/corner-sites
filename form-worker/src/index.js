@@ -2,20 +2,20 @@
 //   { page: "/iletisim", fields: [["Ad", "..."], ["E-posta", "..."]], hp: "" }
 // Kayıt D1'e yazılır; e-posta MAIL binding'i (Email Routing) üzerinden MAIL_TO adresine gider.
 import { EmailMessage } from "cloudflare:email";
-import { platform, cleanup, keepDays, emailUnverified, smcRetention, appKey, smcIpBanned } from "./platform.js";
-import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
+import { platform, emailUnverified, appKey, smcIpBanned } from "./platform.js";
+import { metaCallback, oauthCallback, syncDue } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
-import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGizli } from "./generate.js";
+import { generate, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGizli } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { isMediaGet, mediaGet } from "./publish-media.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
 import { radarTick, RD_ALT } from "./radar.js";
 import { odeme, odemeCron } from "./odeme.js";
-import { chatbot, botCleanup } from "./chatbot.js";
+import { chatbot } from "./chatbot.js";
 import { SITES } from "./sites.js";
 // K1 Kütüphane: imzalı /v/:id okuma (oturumsuz, HMAC + 15 dk; <video src> için)
-import { isVarlikGet, varlikImzaGet } from "./varlik.js";
-import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
+import { isVarlikGet, varlikImzaGet, varlikTemizUygula } from "./varlik.js";
+import { cronSaat, epostaPayi, saatlikTemizlik, SYNC_TUR } from "./cron-saatlik.js";   // cron17: saatlik dalın tek batch temizliği (UTC saat % 3 dönüşümlü)
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
 import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 10 dk)
@@ -285,40 +285,29 @@ export default {
       try { await cmsTick(env, fetch, { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
       return;
     }
-    // Günlük e-posta tavanını aşmış kayıtlar (error 'mail_cap') tekrar denenmez
-    const { results } = await env.DB.prepare("SELECT * FROM submissions WHERE emailed = 0 AND (error IS NULL OR error <> 'mail_cap') ORDER BY id LIMIT 50").all();
+    // cron17 (ücretsiz plan 10 ms CPU; 25.12 canlı tail saatlik turda 17–32 ms): CPU'yu bağlama çağrısı sayısı belirliyor (canlıda çağrı
+    // başı ≈ 0,5 ms; tek D1 batch'i ifade sayısından bağımsız ≈ 1 çağrı). Saklama temizliği (cron-saatlik modülü saatlikTemizlik) her saat
+    // TEK batch: bekleyen e-posta okuması + her saatlik işler (3 gün taslak/blog gövdesi, 24 saat AI Video önbelleği, SAKLAMA_30'un saat % 6
+    // sırası, yarım/çöp varlık seçimi, YouTube 29 gün, 1 günlük giriş denemeleri) + UTC saat % 3 grubu (0: oturum/OAuth/doğrulama temizliği
+    // + 12 ay smc form; 1: üretim sayaçları; 2: chatbot 90/365 gün + puan saklama). Boş tur 30 çağrıdan 10'a iner; plan ve gecikme sınırları
+    // modül başında.
+    const saat = cronSaat(event?.scheduledTime);
+    const tm = await saatlikTemizlik(env, saat);
+    // inceleme 1: işaret payı batch'ten sonra kalandan (bekleyen okuması zaten ≤ BEKLEYEN_EN_COK; batch düştüyse pay daralır, kalan sonraki saat)
+    const results = tm.bekleyen.slice(0, epostaPayi(tm.d1));
     for (const r of results) await deliver(env, { ...r, fields: JSON.parse(r.fields) });
-    try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
-    // YouTube saklama kuralı (oauth modülü ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
-    try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
-    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje, F18-2 aivideo_kaynak ve vpux22 Viral Pro içeriği (30 gün, 6 ifadelik sırada her saat biri) ve K1 yarım kalmış varlık yüklemeleri (1 gün) + 30 günlük çöp (R2 nesnesi de silinir, kit başvurusu NULL): her saat 9 ifade
-    try { await genCleanup(env, new Date(event?.scheduledTime || Date.now()).getUTCHours()); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
+    // K1 yarım kalmış / 30 günlük çöp varlıklar: seçim batch'teydi; satır geldiyse R2 silme + 2 D1 ifadesi (en çok 50 satır, kalanı sonraki saat)
+    let vd1 = 0;
+    if (tm.varlik.length) { try { vd1 = await varlikTemizUygula(env, tm.varlik); } catch (e) { vd1 = 2; console.log("varlik temizlik", e?.message?.slice(0, 80)); } }
     // vpux36 (D4): Viral Pro eleştiri kuyruğunun geçici temas sayfaları (R2 VARLIK gecici/avpro/<is>/<tur>.png): 40 dk'dan eskiler silinir
     // (tüketici zaten siler; bu yalnız yarıda kalanlar için; 5 dk'lık dal da 10 dk'da bir siler). D1 yok; en çok 2 listeleme (500'er) + 2 toplu silme
     try { await geciciTemizle(env, Date.now()); } catch (e) { console.log("avpro gecici", e?.message?.slice(0, 80)); }
-    // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
-    try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
-    // Chatbot saklama (chatbot modülü botCleanup, 4 ifade): 90 günden eski mesaj/konuşma, 365 günden eski lead,
-    // 13 aydan eski bot:YYYY-MM kota satırları. Chatbot tabloları kurulmadan "no such table" sessizce yutulur.
-    try { await botCleanup(env); } catch (e) { console.log("bot cleanup", e?.message?.slice(0, 80)); }
-    // smc form kayıtları saklama (platform modülü smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
-    try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
-    // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu): bekleyen listesi (1), e-posta başına işaret (1),
-    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği + F18-2 kaynak kopyası + vpux22 Pro saklama + K1 yarım varlık/çöp (9 ifade; 30 günlük 6 temizlikten her saat biri), 3 gün saklama
-    // (2 ifade), chatbot saklama (4 ifade), smc form saklama (1 ifade) düşülür; kalan d1 sırayla puan saklamaya, ödemeye, senkrona,
-    // radara ve haftalık rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş
-    // o saat atlanır, sonraki saat dener. (Bekleyen e-posta > 26 ise sabit işler yine çalışır: önceden var olan sınır, LIMIT 50.)
-    let d1 = Math.max(0, 50 - 1 - results.length - 5 - 5 - 9 - 2 - 4 - 1);
+    // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu; batch'teki her ifade ayrı sayılır): temizlik batch'i (bu saatin
+    // ifadeleri, 16–19), e-posta başına işaret (1), varlık silmesi (0 ya da 2) düşülür; kalan d1 sırayla ödemeye, senkrona, radara ve haftalık
+    // rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş o saat atlanır, sonraki saat
+    // dener. Sabit yük + e-posta işaretleri 50'yi aşmaz: bekleyen okuması en çok BEKLEYEN_EN_COK (29) satır, işaret payı epostaPayi.
+    let d1 = Math.max(0, 50 - tm.d1 - results.length - vd1);
     const kalan = n => { d1 = Math.max(0, d1 - (Number(n) || 0)); };
-    // F13-2a puan saklama (aivideo-puan-ogren modülü puanTemizlikDeyim, 3 ifade): 92 günden eski ip_iz boşaltılır,
-    // 365 günden eski ya da kullanıcısı silinmiş puan satırı ve 90 günden eski örnek izi silinir. 0042 yoksa sessiz.
-    // Yalnız kalan bütçe yetiyorsa (saklama günlük değil saatlik; atlanan tur sonraki saatte tamamlanır).
-    const pt = puanTemizlikDeyim(env.DB, Date.now());
-    if (d1 >= pt.length) {
-      kalan(pt.length);
-      try { await env.DB.batch(pt); }
-      catch (e) { if (!/no such (table|column)|ip_iz/.test(String(e?.message ?? e))) console.log("puan saklama", e?.message?.slice(0, 80)); }
-    }
     // iyzico abonelik dönem sonu (odeme modülü odemeCron): iptal/ödenmedi + 3 gün → bitti (plan demo), webhook'u kaçmış aktif
     // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı senkron, radar ve rapor bütçesinden düşülür. 0031 yoksa sessiz.
     let o = { sub: 0, d1: 0 };
@@ -330,9 +319,12 @@ export default {
     // 25.12 radar payı: senkron her saat kalan bütçenin tamamını harcadığı için radar cron'da hiç çalışamıyordu (radarTick girişte
     // sub < RD_ALT ya da d1 < 5 → sessiz dönüş; LinkedIn okuması hiç denenmedi). Senkrona giden bütçeden radarın en küçük payı
     // (RD_ALT alt istek + 5 D1) ayrılır; senkron kalan işini sonraki saatte sürdürür.
+    // cron17: senkron turda en çok 1 hesap (SYNC_TUR). 25.12 radar payından beri temizlik + ödeme sonrası senkrona 8 D1 kalıyordu
+    // (< 1 + SYNC_D1): senkron hiç çalışmıyordu. Temizlik batch'e inince pay yine yeter; hesap sınırı CPU içindir (bir hesabın senkronu
+    // 7–30 dış istek + JSON) ve 25.12 öncesi fiili davranışla aynıdır (o zaman da D1 payı tek hesaba yetiyordu).
     let s = { sub: 0, d1: 0 };
     if (metricsEnabled(env)) {
-      try { s = (await syncDue(env, fetch, { budget: Math.max(0, 40 - results.length - o.sub - RD_ALT), d1: Math.max(0, d1 - 5) })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
+      try { s = (await syncDue(env, fetch, { budget: Math.max(0, 40 - results.length - o.sub - RD_ALT), d1: Math.max(0, d1 - 5), max: SYNC_TUR })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
     }
     kalan(s.d1);
     // Faz 13 Rakip Radarı (radar modülü radarTick): senkrondan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
@@ -343,9 +335,9 @@ export default {
     kalan(r.d1);
     // F13-2b haftalık puan raporu (aivideo-puan-rapor modülü puanRaporTick): yalnız Pazartesi UTC 03–14 ve puan_rapor bayrağı 1 iken,
     // her saat sıradaki tek adım (≤ PUAN_RAPOR_D1_MAX ifade, kapı dahil); başka gün/saatte 0 ifade. Yalnız yönetim raporu yazar,
-    // hiçbir istem ya da seçim bunu okumaz. CPU (cron turu p99 ≤ 8 ms): aynı turda ağır iş çalıştıysa (ödeme/senkron/radar alt isteği
-    // ya da radar taraması) ya da kalan D1 < PUAN_RAPOR_D1_MAX ise adım bu saat ertelenir (0 ifade). En sonda çalışır, kendinden
-    // sonra D1 harcayan iş yok; beklenmedik hata = tavan harcanmış sayılır.
+    // hiçbir istem ya da seçim bunu okumaz. CPU (adım tek başına soğuk ≤ 5 ms; turun toplamını bağlama çağrısı sayısı belirler, cron17):
+    // aynı turda ağır iş çalıştıysa (ödeme/senkron/radar alt isteği ya da radar taraması) ya da kalan D1 < PUAN_RAPOR_D1_MAX ise adım
+    // bu saat ertelenir (0 ifade). En sonda çalışır, kendinden sonra D1 harcayan iş yok; beklenmedik hata = tavan harcanmış sayılır.
     const agir = (o.sub || 0) > 0 || (s.sub || 0) > 0 || (r.sub || 0) > 0 || (r.tarandi || 0) > 0;
     let rp = { d1: 0 };
     try { rp = await puanRaporTick(env, Date.now(), { d1, agir }); if (rp.hata) console.log("puan rapor", rp.hata.slice(0, 80)); }

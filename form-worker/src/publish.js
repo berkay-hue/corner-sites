@@ -81,6 +81,9 @@ export function gates(env) {
 export const backoff = (attempts, id) => Math.min(60 * 2 ** attempts, 21600) + (Number(id) * 37) % 60;
 
 // ---- saat ----
+// cron17 inceleme 2: modül düzeyinde kalır (tembel yapılmadı). Saat dilimli biçimleyicinin ilk kurulumu (≈ 11 ms, Node) aslında isolate
+// başına bir kez ICU tarih/sayı biçimleme verisinin yüklenmesidir; tembel yapılırsa bu yük yerel saatli run_at içeren ilk /publish isteğine
+// biner (ücretsiz planda istek başı 10 ms CPU), cron'a kazancı ise kanıtsız (açılışın olayın cpuTime'ına sayıldığı doğrulanmadı).
 const IST = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const wall = ms => {
   const p = Object.fromEntries(IST.formatToParts(new Date(ms)).map(x => [x.type, x.value]));

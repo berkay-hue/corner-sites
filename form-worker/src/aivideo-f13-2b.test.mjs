@@ -424,14 +424,11 @@ test("index.js: cron puanRaporTick'i saatlik dalda en sonda, kalan bütçe + ağ
   assert.match(src, /import \{[^}]*\bpuanRaporTick\b[^}]*\bPUAN_RAPOR_D1_MAX\b[^}]*\} from "\.\/aivideo-puan-rapor\.js"/);
   assert.match(src, /await puanRaporTick\(env, Date\.now\(\), \{ d1, agir \}\)/);
   assert.match(src, /\{ d1: PUAN_RAPOR_D1_MAX \}/);
-  const m = src.match(/let d1 = Math\.max\(0, 50 - 1 - results\.length((?: - \d+)+)\);/);
-  assert.ok(m, "bütçe satırı");
-  const sabit = m[1].split(" - ").filter(Boolean).reduce((a, x) => a + Number(x), 0);
-  assert.equal(sabit, 26, "cleanup 5 + YouTube 5 + taslak 9 (K1 varlık temizliği +2, 0055 çöp kiti +1) + 3 gün 2 + chatbot 4 + smc 1");
+  // cron17: sabit temizlikler tek batch'te (cron-saatlik.js); harcadığı ifade sayısı (tm.d1), e-posta işaretleri ve varlık silmesi baştan düşülür
+  assert.match(src, /let d1 = Math\.max\(0, 50 - tm\.d1 - results\.length - vd1\);/, "bütçe satırı");
   assert.match(src, /const kalan = n => \{ d1 = Math\.max\(0, d1 - \(Number\(n\) \|\| 0\)\); \};/);
-  assert.match(src, /if \(d1 >= pt\.length\) \{/);
-  // sıra: puan saklama → ödeme → senkron → radar → rapor (rapor en sonda; ondan sonra D1 harcayan iş yok)
-  const sira = ["puanTemizlikDeyim(env.DB", "await odemeCron(", "await syncDue(", "await radarTick(", "await puanRaporTick("].map(x => src.indexOf(x));
+  // sıra: temizlik batch'i (puan saklama dahil) → ödeme → senkron → radar → rapor (rapor en sonda; ondan sonra D1 harcayan iş yok)
+  const sira = ["await saatlikTemizlik(env, saat)", "await odemeCron(", "await syncDue(", "await radarTick(", "await puanRaporTick("].map(x => src.indexOf(x));
   assert.ok(sira.every((x, i) => x > 0 && (i === 0 || x > sira[i - 1])), JSON.stringify(sira));
 });
 
@@ -475,31 +472,52 @@ test("oyPaketle/oyAc: gidiş-dönüş aynı oylar (src, thu, d, gmin, gmax, son 
 });
 
 // ---- ORTA-1 davranış testi: index.js scheduled, çok bekleyen e-posta ----
-test("index.js scheduled (Pazartesi 07:17, bayrak açık, rapor adım 5 sırada): bekleyen e-posta ≤ 26 iken toplam D1 ≤ 50; bütçe yetmezse rapor ve puan saklama atlanır, d1 negatife inmez", async () => {
+// cron17: saatlik temizlik tek D1 batch'i (cron-saatlik.js). Tam şema = schema.sql + bütün göçler (çakışan ifade atlanır, canlı D1 gibi);
+// şema eksikse batch düşer, ifadeler tek tek koşar ve bütçeden 2 × ifade düşülür.
+const tamamla = db => {
+  for (const f of readdirSync(new URL("../migrations/", import.meta.url)).filter(f => f.endsWith(".sql")).sort()) {
+    const sql = read(`../migrations/${f}`);
+    try { db.exec(sql); continue; } catch {}
+    for (const p of sql.split(/;\s*\n/)) { if (p.trim()) try { db.exec(p + ";"); } catch {} }
+  }
+};
+test("index.js scheduled (Pazartesi 07:17 → UTC saat grubu 1, bayrak açık, rapor adım 5 sırada): temizlik tek batch; bekleyen e-posta kaç olursa olsun toplam D1 ≤ 50 (turda en çok 29 e-posta); bütçe yetmezse rapor ertelenir, d1 negatife inmez", async () => {
   const { default: worker } = await import("./index.js");
-  const tur = async n => {
+  const tur = async (n, tam = true) => {
     const db = freshDb();
+    if (tam) tamamla(db);
     ayar(db, "puan_rapor", "1");
     for (const h of [3, 4, 5, 6]) assert.ok((await tick(db, h)).adim, `hazırlık ${h}`);
     const ins = db.prepare("INSERT INTO submissions (site, page, fields, emailed) VALUES (?, '/iletisim', ?, 0)");
     for (let i = 0; i < n; i++) ins.run(SMC, JSON.stringify([["ad", `K${i}`], ["e-posta", `k${i}@ornek.test`]]));
     const c = { n: 0 }, gonderilen = [];
-    const env = { DB: d1(db, c), MAIL: { send: async m => { gonderilen.push(m); } }, MAIL_FROM: "noreply@ornek.test", MAIL_TO: "to@ornek.test" };
+    const ham = d1(db, c);
+    let batch = 0;
+    const env = { DB: { ...ham, batch: async l => { batch++; return ham.batch(l); } }, MAIL: { send: async m => { gonderilen.push(m); } }, MAIL_FROM: "noreply@ornek.test", MAIL_TO: "to@ornek.test" };
     const eski = Date.now, log = console.log;
     Date.now = () => saat(7);
     console.log = () => {};
     try { await worker.scheduled({ cron: "17 * * * *" }, env); } finally { Date.now = eski; console.log = log; }
-    assert.equal(gonderilen.length, n);
-    return { n: c.n, adim: one(db, "SELECT adim FROM aivideo_puan_rapor WHERE hafta = '2026-W51'").adim };
+    assert.equal(gonderilen.length, Math.min(n, 29), `${n} bekleyen → ${gonderilen.length} e-posta`);
+    return { n: c.n, batch, adim: one(db, "SELECT adim FROM aivideo_puan_rapor WHERE hafta = '2026-W51'").adim };
   };
   const sonuc = {};
-  for (const n of [0, 5, 13, 14, 20, 26, 40]) sonuc[n] = await tur(n);
-  for (const n of [0, 5, 13, 14, 20, 26]) assert.ok(sonuc[n].n <= 50, `${n} e-posta → ${sonuc[n].n} ifade`);
-  assert.deepEqual([sonuc[0].adim, sonuc[5].adim], [5, 5], "bütçe yeterken rapor adımı çalışır");
-  assert.deepEqual([sonuc[20].adim, sonuc[26].adim, sonuc[40].adim], [4, 4, 4], "bütçe yetmezse rapor ertelenir");
-  // 40 e-posta: sabit işler (1 + 40 + 23) dışında hiçbir şey çalışmaz (puan saklama 3, ödeme, radar, rapor atlanır)
-  assert.equal(sonuc[40].n, 1 + 40 + 23, JSON.stringify(sonuc));
+  for (const n of [0, 5, 13, 20, 26, 33, 40]) sonuc[n] = await tur(n);
   if (process.env.SONUC_YAZ) process.stderr.write(JSON.stringify(sonuc) + "\n");
+  for (const n of [0, 5, 13, 20, 26, 33, 40]) assert.ok(sonuc[n].n <= 50, `${n} e-posta → ${sonuc[n].n} ifade`);
+  // saat 7: her saatlik 12 ifade (YouTube 5 + giriş denemesi 1 dahil, cron17 inceleme 3) + grup 1 (üretim sayaçları 4) = 16 ifade, tek batch çağrısı (ödemenin temizlik batch'i yok: iyzico anahtarı yok)
+  assert.equal(sonuc[26].batch, 1, "temizlik tek batch (rapor ertelendi)");
+  assert.equal(sonuc[0].batch, 2, "temizlik batch'i + rapor adımının batch'i");
+  assert.deepEqual([sonuc[0].adim, sonuc[5].adim, sonuc[13].adim, sonuc[20].adim], [5, 5, 5, 5], "bütçe yeterken rapor adımı çalışır (eskiden 20 e-postada ertelenirdi)");
+  assert.deepEqual([sonuc[26].adim, sonuc[33].adim, sonuc[40].adim], [4, 4, 4], "bütçe yetmezse rapor ertelenir");
+  // 40 bekleyen (cron17 inceleme 1): bekleyen okuması en çok 29 satır → temizlik (16) + 29 işaret + ödemenin okuması/temizliği (2) = 47;
+  // eskiden 15 + 40 = 55 (> 50: sınırı aşan işaret düşer, e-posta ertesi saat yine giderdi). Kalan 11 sonraki saat. d1 negatife inmez
+  assert.equal(sonuc[40].n, 16 + 29 + 2, JSON.stringify(sonuc));
+  // şema eksik (cms_posts vb. yok): batch düşer, ifadeler tek tek; bütçe 2 × 16 düşer (sayaç da batch'i + tek tekleri sayar), e-postalar
+  // yine gider, toplam 50'yi aşmaz
+  const eksik = await tur(5, false);
+  assert.ok(eksik.n <= 50, JSON.stringify(eksik));
+  assert.equal(eksik.n, 2 * 16 + 5 + 2 + (eksik.adim === 5 ? 10 : 0), JSON.stringify(eksik));
 });
 
 // ---- madde 15: not_metin yalnız rapora ----

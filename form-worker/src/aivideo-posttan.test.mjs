@@ -419,8 +419,11 @@ test("0043 yoksa 503 migration_pending; genCleanup 30 günden eskiyi siler (tabl
   await genCleanup({ DB: d1(db, c) }, 7);
   assert.equal(c.n, 6, "saat 7 (7 % 6 = 1): 6 ifade (aivideo_proje yerine aivideo_kaynak) → saatlik D1 bütçesi 23 kalır");
   assert.deepEqual(db.prepare("SELECT kaynak_id FROM aivideo_kaynak").all().map(x => x.kaynak_id), [2]);
-  const src = (await import("node:fs")).readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.match(src, /genCleanup\(env, new Date\(event\?\.scheduledTime \|\| Date\.now\(\)\)\.getUTCHours\(\)\)/);
+  // cron17: saatlik dal aynı sırayı (saat % 6) scheduledTime'ın UTC saatinden alır; ifadeler temizlik batch'inde (cron-saatlik.js)
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  assert.match(src, /const saat = cronSaat\(event\?\.scheduledTime\);/);
+  assert.match(fs.readFileSync(new URL("./cron-saatlik.js", import.meta.url), "utf8"), /genSaatlik: \{ deyim: \(db, saat\) => genSaatlikSql\(saat\)\.map/);
 });
 
 test("hesap silme: kullanıcının aivideo_kaynak satırları silinir, başkasınınki kalır", async () => {

@@ -838,16 +838,15 @@ export async function varlikImzaGet(req, url, env) {
 // 0055 yoksa (silindi_at sütunu yok) sessiz: göç uygulanınca temizlik sürer.
 const TEMIZ_KOSUL = `((durum = 'yukleniyor' AND created_at < datetime('now', '-1 day'))
   OR (silindi_at IS NOT NULL AND silindi_at < datetime('now', '-${COP_GUN} days')))`;
-export async function varlikCleanup(env) {
+// cron17: saatlik dal (cron-saatlik.js) seçim ifadesini (varlikTemizSec) öbür temizliklerle aynı D1 batch'inde koşar, satır gelirse
+// varlikTemizUygula ile R2 + D1 silmesini yapar (satır yoksa ek çağrı yok). varlikCleanup() ikisini sırayla çağırır (genCleanup, testler).
+export const varlikTemizSec = db => db.prepare(`SELECT id, anahtar, kucuk FROM marka_varlik WHERE ${TEMIZ_KOSUL} ORDER BY id LIMIT 50`);
+// → D1 ifadesi sayısı (0: satır yok; 2: silme + kit batch'i)
+export async function varlikTemizUygula(env, rows) {
   const db = env?.DB;
-  if (!db) return;
-  const sec = db.prepare(`SELECT id, anahtar, kucuk FROM marka_varlik WHERE ${TEMIZ_KOSUL} ORDER BY id LIMIT 50`);
+  if (!db || !env.VARLIK || !rows?.length) return 0;
   const del = db.prepare(`DELETE FROM marka_varlik WHERE ${TEMIZ_KOSUL} AND id IN (SELECT value FROM json_each(?))`);
   const kit = db.prepare(KIT_COK_BIRAK);
-  if (!env.VARLIK) return;
-  let rows;
-  try { rows = (await sec.all()).results || []; } catch (e) { if (semaYok(e)) return; throw e; }
-  if (!rows.length) return;
   const keys = [], ids = [];
   for (const r of rows) {
     const k = [r.anahtar, r.kucuk].filter(Boolean);
@@ -857,6 +856,16 @@ export async function varlikCleanup(env) {
   await depoSil(env, keys);
   const j = JSON.stringify(ids);
   try { await db.batch([del.bind(j), kit.bind(j, j, j, j)]); } catch (e) { if (!noTable(e)) throw e; await del.bind(j).run(); } // marka_kit yok (0051 öncesi)
+  return 2;
+}
+export async function varlikCleanup(env) {
+  const db = env?.DB;
+  if (!db) return;
+  const sec = varlikTemizSec(db);
+  if (!env.VARLIK) return;
+  let rows;
+  try { rows = (await sec.all()).results || []; } catch (e) { if (semaYok(e)) return; throw e; }
+  await varlikTemizUygula(env, rows);
 }
 
 // ---- K3: üretimde kütüphane (yalnız D1 üst verisi + sahiplik; R2'ye dokunulmaz). K5 de bunları kullanır. ----

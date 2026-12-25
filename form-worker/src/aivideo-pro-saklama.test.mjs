@@ -80,13 +80,14 @@ test("saklama: 30 günlük 6 ifadelik sırada her saat yalnız biri (D1 bütçes
   assert.equal(satirlar(db, "aivideo_pro_geri", eski)[0].notu, null);
   // kendiliğinden durur: ikinci koşuda 0 satır
   for (const sql of PRO_SAKLAMA) assert.equal(Number(db.prepare(sql).run().changes), 0, sql.slice(0, 40));
-  // saat başına D1 ifadesi her saatte aynı (5 sabit + sıradan 1): index.js düşümü (genCleanup 9) ve bekleyen e-posta sınırı (26) değişmez
+  // saat başına D1 ifadesi her saatte aynı (5 sabit + sıradan 1 + varlık seçimi; silme ifadeleri yalnız satır varken hazırlanır)
   const say = [];
   for (let s = 0; s < 24; s++) { const c = { n: 0 }; await genCleanup({ DB: d1Say(db, c) }, s); say.push(c.n); }
   assert.equal(new Set(say).size, 1, `saatlik ifade sayısı sabit: ${say}`);
-  assert.equal(say[0], 9, "5 sabit + sıradan 1 + varlikCleanup 3 = index.js düşümü 9");
+  assert.equal(say[0], 7, "4 sayaç + sonuç önbelleği + sıradan 1 + varlık seçimi");
+  // cron17: saatlik dal sıradan ifadeyi her saat temizlik batch'inde koşar (cron-saatlik.js genSaatlik); bütçe batch'in ifade sayısından
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.match(src, /let d1 = Math\.max\(0, 50 - 1 - results\.length - 5 - 5 - 9 - 2 - 4 - 1\);/);
+  assert.match(src, /let d1 = Math\.max\(0, 50 - tm\.d1 - results\.length - vd1\);/);
   // günde 24 saat: her ifade 4 kez koşar (30 güne en çok 6 saat eklenir)
   const kac = new Map();
   for (let s = 0; s < 24; s++) { const sql = SAKLAMA_30[s % 6]; kac.set(sql, (kac.get(sql) || 0) + 1); }
