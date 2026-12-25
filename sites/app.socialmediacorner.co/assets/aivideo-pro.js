@@ -55,14 +55,16 @@
      listesi); tablo testi aivideo-pro-istemci.test.mjs (TR/EN istem + yanlış pozitif listesi).
      vpux33 (YOL vpux3 §1 vpux33-2): oyun biçimlerinin güçlü ve zayıf işaretleri sunucu bekçisinin (form-worker/src/aivideo-pro-oto.js
      OTO_ISARET) BİREBİR kopyası (parite testi kaynak düzeyinde): "dm", "whatsapp", "imessage", "pick|choose (a|one|your)", çıplak "yazışma"
-     B2B istemlerde sık geçtiği için zayıf. Zayıf işaret sunucuda Otomatik'te oyun açmaz; arayüz bu yüzden "Önerimiz"i yalnız güçlü işarette
-     (guclu) ya da Otomatik listesinde her zaman olan biçimde (konu, sohbet) yazar. celiski (vpux221 WIP): birden çok güçlü biçim (kapsanan düşer: "bir kart seç, cevabı sonraki videoda" yalnız test) ya da
-     güçlü biçim + biçim dışı işareti; sunucu o zaman konuyu başa alır, arayüz söz vermez.
+     B2B istemlerde sık geçtiği için zayıf. Zayıf işaret sunucuda Otomatik'te oyun açmaz; arayüz bu yüzden "Önerimiz"i yalnız konuda ya da
+     çelişkisiz güçlü işarette yazar (sohbet de: zayıf sohbet işaretinde sunucu konuyu başa alır). celiski (vpux221 WIP): birden çok güçlü
+     biçim (kapsanan düşer: "bir kart seç, cevabı sonraki videoda" yalnız test) ya da güçlü biçim + sunucunun çelişki listesi (NIYET_CELISKI =
+     sunucu OTO_DISI'nin birebir kopyası, biçim dışı kutusunun dar listesinden geniş); sunucu o zaman konuyu başa alır, arayüz söz vermez.
      Sıra: 1) güçlü oyun işareti, 2) biçim dışı (yalnız kullanıcının KENDİ ürününü, markasını ya da etkinliğini tanıtan video: ürün demosu,
-     lansman, ürün turu, marka filmi, duyuru, kampanya, webinar; "AI Video’da aç" kutusu yalnız bu dar kümede çıkar), 3) konu (ipucu,
-     taktik, alışkanlık, hata, tavsiye, strateji, nasıl, neden, adım adım, eğitim videosu, how to, tutorial, step-by-step, features…; genel
-     bir konunun anlatımı Viral Pro'da kalır, Otomatik sunucuda da konuyu varsayılan seçer), 4) zayıf oyun işareti. İnceleme 1: zayıf işaret
-     biçim dışını ezmez ("Promo video for our candle shop" → biçim dışı). */
+     lansman, ürün turu, marka filmi, duyuru, kampanya, webinar; "AI Video’da aç" kutusu yalnız bu dar kümede çıkar; konu işareti de varsa
+     yalnız iyelikli ürün işareti NIYET_URUN biçim dışı kalır: "Lansmanda yapılan 3 hata" konu, "Ürün demomuzda 3 hata" biçim dışı), 3) konu
+     (ipucu, taktik, alışkanlık, hata, tavsiye, strateji, nasıl, neden, adım adım, eğitim videosu, how to, tutorial, step-by-step,
+     features…; genel bir konunun anlatımı Viral Pro'da kalır, Otomatik sunucuda da konuyu varsayılan seçer), 4) zayıf oyun işareti.
+     İnceleme 1: zayıf işaret biçim dışını ezmez ("Promo video for our candle shop" → biçim dışı). */
   const kalip = l => new RegExp(l.join('|'));
   const NESNE_TR = '(kutu|kart|kapi|zarf|bardak|fincan|sandik|kupa)', NESNE_EN = '(box|card|door|envelope|cup|mug|chest)';
   const NESNE_EN_COK = '(boxes|cards|doors|envelopes|cups|mugs|chests)', SON = '(?=\\s?([,.;:!?"“”()\\[\\]—–-]|$))';
@@ -100,14 +102,28 @@
       '\\bwhich (one )?would you (pick|choose)', '\\bm[iu]\\b[^?.!]{1,60}\\bm[iu]\\b', '\\b\\w+ or \\w+[^?.!,;]{0,30}\\?']),
   ]);
   /* biçim dışı (vpux33 dar küme): kendi ürünü/markası/etkinliği. "Google Ads kampanyasında 5 hata", "Demo görüşmesinde 3 hata", "Webinar
-     katılımını artırmanın yolları", "How to launch on Product Hunt" konudur; "ürün demomuz", "kampanyamızın duyurusu", "our app" değil. */
-  const NIYET_DISI = kalip([
+     katılımını artırmanın yolları", "How to launch on Product Hunt" konudur; "ürün demomuz", "kampanyamızın duyurusu", "our app" değil.
+     NIYET_URUN: iyelikli ürün işareti ya da tekil, açık tanıtım videosu isteği ("tanıtım videosu", "launch video"); konu işaretiyle birlikte
+     de biçim dışı ("Ürünümüzün 5 özelliği"). NIYET_DISI'nin öteki kökleri (tanıtım, lansman, duyuru, kampanyamız, webinarımız…) konu işareti
+     varsa konuya bırakır ("Duyuru e-postalarında 3 hata", "Tanıtım videolarında 5 hata", "5 mistakes in product launch videos"). */
+  const URUN = ['\\burun ozelli', '\\bdemomuz', '\\bdemo of our\\b',
+    '\\b(urunumuz|urunlerimiz|uygulamamiz|platformumuz|yazilimimiz|hizmetimiz|hizmetlerimiz)', '\\bour (new )?(app|product|platform|software|tool|service|features?)\\b',
+    '\\b(tanitim|lansman|duyuru|demo) (videosu|filmi)\\b', '\\bmarka (filmi|videosu)\\b', '\\b(launch|promo(tional)?|demo|announcement|brand) (video|film|clip)\\b'];
+  const NIYET_URUN = kalip(URUN);
+  const NIYET_DISI = kalip(URUN.concat([
     '\\btanitim', '\\btanitan (bir |kisa )?(video|film|reels)', '\\blansman', '\\b(urun|product) (demo|turu|tour|filmi|film|launch|video|overview)',
-    '\\bdemo (video|videosu)', '\\bdemomuz', '\\burun ozelli', '\\bdemo of our\\b', '\\bmarka (hikayesi|filmi)', '\\bbrand (story|film|video)\\b', '\\bkurumsal (video|film|tanitim)',
+    '\\bdemo (video|videosu)', '\\bmarka (hikayesi|filmi)', '\\bbrand (film|video)\\b', '\\bour brand\\b', '\\bkurumsal (video|film|tanitim)',
     '\\bhakkimizda', '\\babout us\\b', '\\bduyuru', '\\bannounc\\w* (our|my)\\b', '\\bannouncement (video|post)', '\\bkampanyamiz', '\\bour (\\w+ )?(sale|campaign)\\b',
     '\\bwebinar(imiz|a davet| duyuru| tanitim)', '\\b(our|join our) webinar', '\\bwebinar (invite|invitation|announcement|promo)', '\\bpromo(tional)? (video|clip|film)',
-    '\\b(launch|lansman) (video|videosu)', '\\blaunch(ing)? (of )?our\\b',
-    '\\b(urunumuz|urunlerimiz|uygulamamiz|platformumuz|yazilimimiz|hizmetimiz|hizmetlerimiz)', '\\bour (new )?(app|product|platform|software|tool|service|features?)\\b']);
+    '\\b(launch|lansman) (video|videosu)', '\\blaunch(ing)? (of )?our\\b']));
+  /* çelişki listesi: sunucu aivideo-pro-oto.js OTO_DISI'nin BİREBİR kopyası (parite testi kaynak düzeyinde). Yalnız güçlü oyun işaretinin
+     çelişkisi için (sunucu bu işarette konuyu başa alır); biçim dışı kutusu dar NIYET_DISI ile kalır. */
+  const NIYET_CELISKI = kalip([
+    '\\btanit', '\\blansman', '\\bozelli[kg]', '\\bnasil kullanilir', '\\badim adim', '\\begitim videosu', '\\bkampanya', '\\bduyuru', '\\bdemo\\b',
+    '\\bvaka (calismasi|analizi)', '\\bmusteri (yorumu|hikayesi)', '\\breferans video', '\\bwebinar', '\\bkurumsal (video|film)', '\\bhakkimizda',
+    '\\bmarka (hikayesi|filmi)', '\\bexplainer', '\\bproduct (launch|demo|tour|video|overview)', '\\bfeatures?\\b', '\\bhow to\\b', '\\btutorial',
+    '\\bstep[- ]by[- ]step', '\\bwalkthrough', '\\bannounce', '\\bpromo(tional)?\\b', '\\btestimonial', '\\bcase study', '\\bonboarding',
+    '\\babout us\\b', '\\bbrand (story|film)', '\\blaunch']);
   /* konu işareti (vpux33): genel bir konunun anlatımı. Oyun işaretinden sonra, zayıf oyun işaretinden önce (B2B istem "Excel mi Notion mı? 5
      fark" konu olur). "şey" tek başına değil ("ilk gördüğün şey" algı testidir), "fikir" değil ("hediye fikri: pick a gift" seçimdir). */
   const NIYET_KONU = kalip([
@@ -124,10 +140,10 @@
     const s = niyetMetni(istem);
     if (s.replace(/[^a-z0-9]/g, '').length < 3) return null;
     const ham = NIYET.filter(k => k.re.test(s)), kapsanan = new Set(ham.flatMap(k => k.kapsar)), guclu = ham.filter(k => !kapsanan.has(k.bicim));
-    const disi = NIYET_DISI.test(s);
-    if (guclu.length) return { bicim: guclu[0].bicim, neden: guclu[0].bicim, guclu: true, celiski: guclu.length > 1 || disi };
-    if (disi) return { bicim_disi: true, neden: 'anlatim' };
-    if (NIYET_KONU.test(s)) return { bicim: 'konu', neden: 'konu', guclu: false, celiski: false };
+    if (guclu.length) return { bicim: guclu[0].bicim, neden: guclu[0].bicim, guclu: true, celiski: guclu.length > 1 || NIYET_CELISKI.test(s) };
+    const konu = NIYET_KONU.test(s);
+    if (konu ? NIYET_URUN.test(s) : NIYET_DISI.test(s)) return { bicim_disi: true, neden: 'anlatim' };
+    if (konu) return { bicim: 'konu', neden: 'konu', guclu: false, celiski: false };
     for (const k of NIYET) if (k.zayif && k.zayif.test(s)) return { bicim: k.bicim, neden: k.bicim, guclu: false, celiski: false };
     return null;
   }
@@ -305,5 +321,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_KONU, niyetIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, NIYET, NIYET_DISI, NIYET_URUN, NIYET_CELISKI, NIYET_KONU, niyetIpucu, sahnelerDenetle, zamanlar, gorulmeyen, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });

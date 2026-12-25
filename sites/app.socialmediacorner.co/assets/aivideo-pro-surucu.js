@@ -291,9 +291,11 @@
      güvenli alanın içinde), çizgi H(0.25), başlık 64 px H(0.34)'ten en çok 5 satır (son satır ≈ H(0.55)), alt yazı 44 px H(0.68)'den en çok
      5 satır (güvenli alanın altında biter): satırlar birbirine binmez, yazı g.w'de sarılır. Numara yoksa (sıra bilinmiyor) başlık ve alt
      yukarı kayar. Numara koda sayı olarak gömülür (kullanıcı metni değil); başlığın başındaki "1." gibi sıra eki tekrar çizilmez ("1)" değil:
-     sunucu tekCagri düzenli ifadedeki dengesiz parantezi, KACIS_RE \x kaçışını reddeder). */
+     sunucu tekCagri düzenli ifadedeki dengesiz parantezi, KACIS_RE \x kaçışını reddeder). İnceleme 4: yalnız madde numarasının kendisi
+     (numarasızda 1–2 basamak) ve ardından "." ya da ":" + boşluk atılır; "5–10 dakikalık", "1.5 saatlik", "3-5 kişilik" rakamı bozulmaz. */
   const ykMadde = n => [
-    '  var no = ' + (Number.isInteger(n) && n > 0 && n < 100 ? n : 0) + ', bm = String(bas).replace(/^\\s*\\d{1,2}\\s*[.:\\-–]\\s*/, "");',
+    '  var no = ' + (Number.isInteger(n) && n > 0 && n < 100 ? n : 0) + ', bm = String(bas).replace(/^\\s*' + (Number.isInteger(n) && n > 0 && n < 100 ? n : '\\d{1,2}')
+      + '\\s*[.:]\\s+/, "");',
     '  if (no) { c.fillStyle = k.vurgu || k.fg || "white"; c.font = "800 " + Math.round(220 * u) + "px " + (y.font || "sans-serif"); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(no), y.w / 2, H(0.16)); c.fillRect(y.w / 2 - 60 * u, H(0.25), 120 * u, 8 * u); }',
     '  yazi(bm, H(no ? 0.34 : 0.2), 64);',
     '  yazi(al("alt"), H(no ? 0.68 : 0.56), 44);',

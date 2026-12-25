@@ -161,7 +161,7 @@
   plan kartında Kanca + Kitle · Açı, Ayrıntılar'da Kanca), VD p6→p7 (Metni düzelt'te "Madde n"), VC p52→p53 (kart yüksekliği, yorum satırı). */
 (function (w, d) {
   'use strict';
-  var V = 'p35', VC = 'p53', VA = 'p64', VK = 'p11', VJ = 'p6', VD = 'p7', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p36', VC = 'p54', VA = 'p65', VK = 'p12', VJ = 'p6', VD = 'p8', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

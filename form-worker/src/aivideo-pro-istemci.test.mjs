@@ -273,7 +273,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p11" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p12" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -381,7 +381,7 @@ const niyetSonuc = s => { const r = P.niyetIpucu(s); return r ? (r.bicim_disi ? 
    biçim dışını ezmemeli; "mi … mi" soru işaretsiz de seçim oyunudur. Hepsi doğru olmalı (eşik yok). */
 const NIYET_YANLIS_POZITIF = [
   ["Promo video for our candle shop", "bicim_disi"],
-  ["Should we do a product demo or a tutorial?", "bicim_disi"],
+  ["Should we do a product demo or a tutorial?", "konu"],   // vpux33 inceleme 3: konu işareti (tutorial) + iyeliksiz demo → konu (zayıf "or…?" yine kazanmaz)
   ["Which launch video for our app or website?", "bicim_disi"],
   ["SMS kampanyamızı duyuran video", "bicim_disi"],
   ["12 farklı ürün özelliğini anlatan video", "bicim_disi"],
@@ -451,6 +451,20 @@ const NIYET_33 = [
   ["Soğuk e-postada en sık 3 hata", "konu", "vpux33 Dene çipi"],
   ["Satış ekibinin pazartesi hataları", "konu", "vpux33 Dene çipi"],
   ["Uygulamamız nasıl kullanılır, adım adım anlat", "bicim_disi", "kendi uygulaması (iyelik) tanıtım sayılır"],
+  // vpux33 inceleme 3: biçim dışı kökü + konu işareti → konu; yalnız iyelikli ürün işareti (NIYET_URUN) biçim dışında kalır
+  ["Duyuru e-postalarında 3 hata", "konu", "duyuru + hata"],
+  ["Lansmanda yapılan 3 hata", "konu", "lansman + hata"],
+  ["Tanıtım videolarında en sık yapılan 5 hata", "konu", "tanıtım + hata"],
+  ["Marka hikayesi nasıl yazılır? 5 adım", "konu", "marka hikayesi + nasıl"],
+  ["Ürün demosunda en sık yapılan 3 hata", "konu", "iyeliksiz ürün demosu + hata"],
+  ["Webinarımıza katılım için 3 ipucu", "konu", "webinarımız + ipucu"],
+  ["Google Ads kampanyamızda yaptığımız 5 hata", "konu", "kampanyamız + hata"],
+  ["Announcement emails: 3 mistakes", "konu", "EN eşi"],
+  ["5 mistakes in product launch videos", "konu", "product launch + mistakes"],
+  ["Brand story: 5 steps", "konu", "brand story + steps"],
+  ["Ürünümüzün 5 özelliği", "bicim_disi", "iyelikli ürün + konu işareti: biçim dışı kalır"],
+  ["Our app: 5 tips for faster onboarding", "bicim_disi", "our app + tips"],
+  ["Mumlarımızın yeni koleksiyon lansmanı", "bicim_disi", "konu işaretsiz lansman"],
 ];
 test("vpux33 niyetIpucu tablosu: day trader → konu; 'ürün demomuz' → biçim dışı; '1–6 arası fincan' → ikili seç; 'LinkedIn DM stratejisi' → konu; konu ve zayıf oyun önerisi guclu:false", () => {
   const yanlis = NIYET_33.filter(([s, b]) => niyetSonuc(s) !== b).map(([s, b, n]) => `${s} → ${niyetSonuc(s)} (beklenen ${b}; ${n})`);
@@ -464,6 +478,22 @@ test("vpux33 niyetIpucu tablosu: day trader → konu; 'ürün demomuz' → biçi
   assert.equal(niyetSonuc("Ürün demomuzda en sık yapılan 3 hata"), "bicim_disi", "biçim dışı konudan önce");
   assert.equal(niyetSonuc("Müşteri DM'lerine yanıt verirken 3 hata"), "konu", "konu zayıf oyundan önce");
   assert.equal(niyetSonuc("Burçlara göre satış taktikleri"), "burc_izgara", "güçlü oyun konudan önce");
+  // inceleme 1: zayıf sohbet işareti söz vermez (guclu:false; arayüz Otomatik'te "Önerimiz: Sohbet" yazmaz)
+  for (const s of ["LinkedIn DM ile müşteri bulmak", "Finding clients through LinkedIn DMs", "WhatsApp Business ile müşteri hizmeti", "Müşteriyle sohbet"])
+    assert.equal(P.niyetIpucu(s).guclu, false, s);
+});
+
+test("vpux33 inceleme 2: güçlü oyun işaretinin çelişkisi sunucunun listesiyle (NIYET_CELISKI = OTO_DISI); istemci celiski ile sunucunun 'konu başa' kararı aynı", async () => {
+  const S = await import("./aivideo-pro-oto.js");
+  const L = ["Kampanya fikri: 1–6 arası bir kutu seç, her kutuya bir indirim", "How to: pick a card from 1 to 6", "Adım adım: bir kart seç, her karta bir ipucu",
+    "Ürünümüzü tanıtan komik bir yazışma ekranı", "1–6 arası bir fincan seç", "Müşteriyle destek arasında WhatsApp mesajlaşması", "Bir kart seç, cevabı bir sonraki videoda vereceğiz",
+    "Pick a cup from 1 to 6: what kind of office type are you this week?", "Yeni CRM ürünümüzün tanıtımı, 1-6 arası bir kart seç", "Burçlara göre satış taktikleri"];
+  for (const s of L) {
+    const ip = P.niyetIpucu(s), l = S.proOtoIzinliIstem({ acik: true, oto_beta: true }, 30, s);
+    assert.equal(ip.guclu, true, s);
+    assert.equal(ip.celiski, l[0] === "konu", s + " → " + l.join(","));
+  }
+  for (const s of L.slice(0, 4)) assert.equal(P.niyetIpucu(s).celiski, true, "çelişki: " + s);
 });
 
 test("vpux33 parite (kaynak düzeyi): istemci NIYET satırları sunucu OTO_ISARET ile aynı sırada, aynı kapsar, güçlü ve zayıf desenleri birebir; biçim dışı listesi sunucu OTO_DISI'nin alt kümesi değil, dar küme (eğitim/how to/adım adım yok)", async () => {
@@ -479,6 +509,9 @@ test("vpux33 parite (kaynak düzeyi): istemci NIYET satırları sunucu OTO_ISARE
     assert.equal(P.NIYET_DISI.test(P.niyetMetni ? P.niyetMetni(s) : s.toLowerCase()), false, "biçim dışı değil: " + s);
   for (const s of ["urun demosu", "lansman", "urun turu", "marka filmi", "duyuru", "kampanyamiz", "webinarimiz", "product demo", "brand film", "our webinar"])
     assert.ok(P.NIYET_DISI.test(s), "biçim dışı: " + s);
+  assert.equal(P.NIYET_CELISKI.source, S.OTO_DISI.source, "çelişki listesi sunucu OTO_DISI'nin birebir kopyası (inceleme 2)");
+  assert.ok(P.NIYET_URUN instanceof RegExp && !P.NIYET_URUN.global && !P.NIYET_CELISKI.global);
+  for (const s of ["urun ozellikleri", "demomuz", "urunumuz", "uygulamamiz", "our app", "our new product", "demo of our"]) assert.ok(P.NIYET_URUN.test(s) && P.NIYET_DISI.test(s), "iyelikli ürün: " + s);
 });
 
 test("vpux29 Y5: gorulmeyen — temas sayfasının 12 anına düşmeyen sahne sayısı (sahnelerDenetle gibi süre normalize); 18×1,5 sn → 6, 14×2 sn → 2, 4 sahne → 0", () => {

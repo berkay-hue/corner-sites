@@ -1492,7 +1492,7 @@ test("vpux33 SR: konu × madde yedek çizimi taşmasız — büyük numara vurgu
   const uzun = "Pazartesi toplantısını gündemsiz başlatmak ekibin bütün haftasını yavaşlatır ve kimse neyin öncelik olduğunu bilmez ".repeat(2);
   for (const w of [1080, 360]) for (const no of [3, 0]) {
     const r = w / 1080, gy = 200 * r, gb = gy + 1520 * r;
-    const L = ykCiz(S.yedekKod("konu", "madde", no), veri("2. " + uzun, uzun), { w });
+    const L = ykCiz(S.yedekKod("konu", "madde", no), veri((no || 2) + ". " + uzun, uzun), { w });
     const yz = L.filter(x => x.ad === "c.fillText");
     const fontlar = L.filter(x => x.ad === "c.font").map(x => Number(/(\d+)px/.exec(x.a[0])[1]));
     if (no) {
@@ -1501,13 +1501,26 @@ test("vpux33 SR: konu × madde yedek çizimi taşmasız — büyük numara vurgu
       assert.ok(yz[0].a[2] - 110 * r >= gy, "numaranın üstü güvenli alanda " + w);
     } else assert.equal(yz.some(x => /^\d+$/.test(x.a[0])), false, "numarasız: sayı çizilmez");
     const bas = yz.filter(x => x.a[0] !== String(no) || !no).filter(x => x.a[0] !== String(no));
-    assert.ok(!bas.some(x => x.a[0].startsWith("2.")), "başlığın '2.' sıra eki atıldı");
+    assert.ok(!bas.some(x => x.a[0].startsWith((no || 2) + ".")), "başlığın sıra eki atıldı " + no);
     const ys = bas.map(x => x.a[2]);
     assert.ok(ys.length >= 6, "başlık ve alt yazı satırları " + ys.length);
     for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 44 * r * 1.2 - 0.01, "satırlar binmez " + w + " " + i);
     assert.ok(Math.min(...ys) - 32 * r >= gy && Math.max(...ys) + 22 * r <= gb, "güvenli alan içinde " + w + " " + no);
   }
   assert.ok(S.yedekKod("konu", "madde", 1).includes('k.vurgu || k.fg || "white"'), "numara vurgu renginde (yoksa yazı rengi)");
+});
+
+test("vpux33 inceleme 4 SR: yedek çizim başlıktaki rakamı bozmaz — yalnız madde numarası + '.'/':' + boşluk atılır ('5–10 dakikalık', '1.5 saatlik', '3-5 kişilik' aynen; başka numara atılmaz)", () => {
+  const veri = bas => ({ pro: { bicim: "konu", duzen: "madde", sira: 2, toplam: 6, metinler: [{ rol: "baslik", metin: bas }, { rol: "alt", metin: "Kısa" }] } });
+  const ilk = (no, bas) => ykCiz(S.yedekKod("konu", "madde", no), veri(bas), { w: 1080 }).filter(x => x.ad === "c.fillText").map(x => x.a[0])
+    .filter((x, i) => !(i === 0 && no && x === String(no)) && x !== "Kısa").join(" ");   // başlık satırları (sarılmış olabilir)
+  for (const no of [1, 3, 5, 0]) for (const b of ["5–10 dakikalık toplantı kuralı", "1.5 saatlik demo yerine 20 dakika", "3-5 kişilik ekip yeter", "10 dakikada teklif"])
+    assert.equal(ilk(no, b), b, no + " " + b);
+  assert.equal(ilk(3, "3. Gündemi önceden gönder"), "Gündemi önceden gönder");
+  assert.equal(ilk(3, "3: Gündemi önceden gönder"), "Gündemi önceden gönder");
+  assert.equal(ilk(3, "2. Gündemi önceden gönder"), "2. Gündemi önceden gönder", "başka madde numarası atılmaz");
+  assert.equal(ilk(0, "4. Gündemi önceden gönder"), "Gündemi önceden gönder", "numarasız: 1–2 basamak + nokta + boşluk");
+  for (const n of [1, 42, 0]) assert.equal(denetleOnar(S.yedekKod("konu", "madde", n)).ok, true, "sunucu denetimi " + n);
 });
 
 // ---- vpux34 (YOL vpux34-2/3): yönetmendeki iş beklenir (çıkmaz yok), Projeler'den devam kaydeder, liste tur_max ----

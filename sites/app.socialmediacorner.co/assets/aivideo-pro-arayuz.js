@@ -148,11 +148,11 @@
    Sunucu alanı yok: not tarayıcıda çizilir. (3) denetim taslağında uydurma_oran / uydurma_rakam insan diliyle (ikisi birlikteyse tek
    cümle); yalnız bunlarsa başlık "kaynaksız bir rakam", öneri "Ücretsiz yeniden dene" + ne olacağı, ikinci yol "Forma dön" (Biçimi
    değiştir değil; istemde rakam ipucu).
-   vpux33 (?v=p64; YOL vpux3 vpux33): (1) "Dene:" çipleri örnek kimliğiyle (ORNEK_SIRA): iki B2B konu örneği önce (Satış hataları, Soğuk
+   vpux33 (?v=p65; YOL vpux3 vpux33): (1) "Dene:" çipleri örnek kimliğiyle (ORNEK_SIRA): iki B2B konu örneği önce (Satış hataları, soğuk
    e-posta), oyun örnekleri sonra; Burç çipi satırdan kalktı (biçim listesinde kalır). (2) Yerel süzgeç (SmcAvPro.niyetIpucu) konuyu tanır;
    Otomatik'te "Önerimiz" yalnız konu ya da çelişkisiz güçlü oyun işaretinde (sunucu bekçisiyle aynı), zayıf işaret söz vermez; "AI Video’da
-   aç" kutusu yalnız kendi ürün/marka/etkinlik tanıtımında. (3) Plan kartında atanan kanca ("· Kanca: Sık hata", meta ikinci satırının
-   sonunda) ve yönetmenin brif'inden "Kitle: … · Açı: …" (sürücü yorum(proje) süzer; soru yok, düzenlenmez); sonuç Ayrıntılar'ında "Kanca"
+   aç" kutusu yalnız kendi ürün/marka/etkinlik tanıtımında. (3) Plan kartında atanan kanca ("Kanca: Sık hata", meta'nın üçüncü
+   satırı) ve yönetmenin brif'inden "Kitle: …" / "Açı: …" (iki satır; sürücü yorum(proje) süzer; soru yok, düzenlenmez); sonuç Ayrıntılar'ında "Kanca"
    satırı. Kanca adları METIN k_<aile> (sunucu PRO_KANCA_ID ile parite; "oyun" gösterilmez). Hak, maliyet ve Başlat düğmesi değişmez. */
 (function (kok, fab) {
   const api = fab(kok);
@@ -162,10 +162,10 @@
   'use strict';
   /* plan #49; vpux31a: "Konu odaklı" hazır biçimlerin başında (Otomatik'in varsayılanı; sunucu PRO_BICIM'de sonda, sıra yalnız formun) */
   const BICIM_SIRA = ['konu', 'ikili_sec', 'sohbet', 'burc_izgara', 'ilk_ne_gordun', 'test'];
-  /* vpux33 (YOL vpux3 vpux33-1): "Dene:" çipleri örnek kimliğiyle. İlk ikisi finans dışı B2B konu örneği (Satış hataları, Soğuk e-posta),
+  /* vpux33 (YOL vpux3 vpux33-1): "Dene:" çipleri örnek kimliğiyle. İlk ikisi finans dışı B2B konu örneği (çip Satış hataları, E-posta: soğuk e-posta),
      oyun örnekleri sonra. Burç çipi satırdan kalktı (Berkay 24.12: "burç vb. değil, B2B"); biçim listesinde "Deneme aşamasında" kalır, Burç
-     ızgarası seçilince alana kendi örneği yine yazılır. 6 çip 1280'de tek satıra sığar (mum çipi kısaldı: Mum seç / Candle). */
-  const OTO_HEP = Object.freeze(['konu', 'sohbet']);   // vpux33: sunucu aivideo-pro-oto OTO_VARSAYILAN (Otomatik listesinde her zaman)
+     ızgarası seçilince alana kendi örneği yine yazılır. 6 çip 1280'de tek satıra sığar (kısa etiketler: E-posta / Cold email, Mum seç / Candle;
+     karakter bütçesi TR ≤ 56, EN ≤ 57, vpux27 CSS testi). */
   const ORNEK_SIRA = Object.freeze([['konu', 'konu'], ['konu2', 'konu'], ['ikili_sec', 'ikili_sec'], ['sohbet', 'sohbet'], ['ilk_ne_gordun', 'ilk_ne_gordun'], ['test', 'test']]
     .map(([id, bicim]) => Object.freeze({ id, bicim })));
   /* ornekBicim(M, metin) → alandaki metin bir örneğin aynısıysa o örneğin biçimi, değilse '' */
@@ -197,14 +197,14 @@
       ton_samimi: 'Samimi', ton_kurumsal: 'Kurumsal', ton_esprili: 'Esprili', ton_ogretici: 'Öğretici', ton_ilham: 'İlham verici', ton_net: 'Net ve kısa', ton_veri: 'Veri odaklı',
       b_konu: 'Konu odaklı', b_ikili_sec: 'İkili seç', b_sohbet: 'Sohbet', b_burc_izgara: 'Burç ızgarası', b_ilk_ne_gordun: 'İlk ne gördün', b_test: 'Mum seç testi',
       k_liste: 'Liste', k_hata: 'Sık hata', k_atliyor: 'Atlanan adım', k_keske: 'Keşke bilseydim', k_karsi_sezgi: 'Ters köşe', k_gizli_bedel: 'Gizli bedel',
-      k_kimlik: 'Kitleye seslenme', k_senaryo: 'Bir an', k_once_sonra: 'Önce ve sonra', k_tek_degisiklik: 'Tek değişiklik', k_soru: 'Soru', k_kontrol: 'Kendini sına',
-      k_perde_arkasi: 'Perde arkası', k_karsilastirma: 'Karşılaştırma', k_rakam: 'Rakam', k_uyari: 'Uyarı',
+      k_kimlik: 'Kitleye seslenme', k_senaryo: 'Bir anla açılış', k_once_sonra: 'Önce ve sonra', k_tek_degisiklik: 'Tek değişiklik', k_soru: 'Soru', k_kontrol: 'Kendini sına',
+      k_perde_arkasi: 'Perde arkası', k_karsilastirma: 'Karşılaştırma', k_rakam: 'Çarpıcı rakam', k_uyari: 'Uyarı',
       cip_konu: 'Satış hataları', cip_konu2: 'E-posta', cip_ikili_sec: 'Fincan seç', cip_sohbet: 'Kargo', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk bakış', cip_test: 'Mum seç',
       niyetOneri: 'Önerimiz: {b} · {n}; kesin seçim planda.', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
       n_konu: 'istemin bir konu anlatımına benziyor', n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
       n_ilk_ne_gordun: 'istemin bir algı testine benziyor', n_test: 'istemin cevabı sonraki videoya bırakıyor',
       gec_konu: 'Konu odaklı’ya geç', gec_ikili_sec: 'İkili seç’e geç', gec_sohbet: 'Sohbet’e geç', gec_burc_izgara: 'Burç ızgarası’na geç', gec_ilk_ne_gordun: 'İlk ne gördün’e geç', gec_test: 'Mum seç testi’ne geç',
-      disiBaslik: 'Bu istek bir tanıtım ya da anlatım videosuna benziyor; AI Video bunu daha iyi yapar.', avAc: 'AI Video’da aç', yineDe: 'Yine de Viral Pro ile yap',
+      disiBaslik: 'Bu istek kendi ürününün ya da markanın tanıtımına benziyor; AI Video bunu daha iyi yapar.', avAc: 'AI Video’da aç', yineDe: 'Yine de Viral Pro ile yap',
       avTasindi: 'İstemin AI Video’ya taşındı.', avKisaldi: 'İstemin AI Video’nun {n} karakter sınırına göre kısaltıldı; sonunu kontrol et.',
       avKopya: 'AI Video şu an başka bir videoda açık; istemini panoya kopyaladık, alana yapıştırabilirsin.', avTasinmadi: 'AI Video şu an başka bir videoda açık; istemini taşıyamadık, buradan kopyalayabilirsin.',
       avSoru: 'AI Video’daki metin bu istemle değişsin mi?', avMetin: 'AI Video alanındaki metin silinir.', avTamam: 'İstemi taşı', metaOto: '{b} (otomatik)',
@@ -341,14 +341,14 @@
       ton_samimi: 'Friendly', ton_kurumsal: 'Corporate', ton_esprili: 'Witty', ton_ogretici: 'Educational', ton_ilham: 'Inspiring', ton_net: 'Short and clear', ton_veri: 'Data-driven',
       b_konu: 'Topic-led', b_ikili_sec: 'Pick one', b_sohbet: 'Chat', b_burc_izgara: 'Zodiac grid', b_ilk_ne_gordun: 'What did you see first', b_test: 'Candle pick quiz',
       k_liste: 'List', k_hata: 'Common mistake', k_atliyor: 'Skipped step', k_keske: 'I wish I knew', k_karsi_sezgi: 'Counterintuitive', k_gizli_bedel: 'Hidden cost',
-      k_kimlik: 'Calls out the audience', k_senaryo: 'A moment', k_once_sonra: 'Before and after', k_tek_degisiklik: 'One change', k_soru: 'Question', k_kontrol: 'Self-check',
-      k_perde_arkasi: 'Behind the scenes', k_karsilastirma: 'Comparison', k_rakam: 'Number', k_uyari: 'Warning',
+      k_kimlik: 'Calls out the audience', k_senaryo: 'Opens on a moment', k_once_sonra: 'Before and after', k_tek_degisiklik: 'One change', k_soru: 'Question', k_kontrol: 'Self-check',
+      k_perde_arkasi: 'Behind the scenes', k_karsilastirma: 'Comparison', k_rakam: 'Striking number', k_uyari: 'Warning',
       cip_konu: 'Sales mistakes', cip_konu2: 'Cold email', cip_ikili_sec: 'Pick a cup', cip_sohbet: 'Chat', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'First look', cip_test: 'Candle',
       niyetOneri: 'Our suggestion: {b} · {n}; final pick in the plan.', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
       n_konu: 'your prompt reads like a topic to explain', n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
       n_ilk_ne_gordun: 'your prompt sounds like a perception test', n_test: 'your prompt saves the answer for the next video',
       gec_konu: 'Switch to Topic-led', gec_ikili_sec: 'Switch to Pick one', gec_sohbet: 'Switch to Chat', gec_burc_izgara: 'Switch to Zodiac grid', gec_ilk_ne_gordun: 'Switch to What did you see first', gec_test: 'Switch to Candle pick quiz',
-      disiBaslik: 'This sounds like a promo or explainer video; AI Video does that better.', avAc: 'Open in AI Video', yineDe: 'Use Viral Pro anyway',
+      disiBaslik: 'This sounds like a promo for your own product or brand; AI Video does that better.', avAc: 'Open in AI Video', yineDe: 'Use Viral Pro anyway',
       avTasindi: 'Your prompt is now in AI Video.', avKisaldi: 'Your prompt was shortened to AI Video’s {n}-character limit; check the ending.',
       avKopya: 'AI Video is busy with another video; we copied your prompt, paste it into the field.', avTasinmadi: 'AI Video is busy with another video; we couldn’t move your prompt, copy it from here.',
       avSoru: 'Replace the text in AI Video with this prompt?', avMetin: 'The text in the AI Video field will be removed.', avTamam: 'Move prompt', metaOto: '{b} (automatic)',
@@ -1246,10 +1246,11 @@
         try { ip = typeof P.niyetIpucu === 'function' ? P.niyetIpucu(ta.value) : null; } catch (e) { ip = null; }
         if (!ta.value.trim()) disiKapali = false;
         const b = ip && ip.bicim && bicimVar && bicimler.indexOf(ip.bicim) >= 0 && ip.bicim !== pasifB ? ip.bicim : '';   // vpux29: önceki biçim önerilmez
-        /* vpux33: "kesin" öneri = Otomatik listesinde her zaman olan biçim (sunucu OTO_VARSAYILAN: konu, sohbet) ya da çelişkisiz güçlü oyun
-           işareti (sunucu bekçisi o biçimi listeye koyar). Zayıf oyun işareti Otomatik'te söz vermez (sunucu açmaz); elle seçilmiş başka bir
-           biçimde yalnız Konu odaklı seçili değilse "geç" önerir. Eski çekirdekte (guclu alanı yok) öneri eskisi gibi kesin sayılır. */
-        const kesin = !!b && (OTO_HEP.indexOf(b) >= 0 || (ip.guclu !== false && ip.celiski !== true));
+        /* vpux33: "kesin" öneri = konu (sunucu güçlü işaret yokken ve çelişkide konuyu başa alır) ya da çelişkisiz güçlü oyun işareti (sunucu
+           bekçisi o biçimi başa koyar). Sohbet de yalnız güçlü ve çelişkisiz işarette: zayıf sohbet işaretinde ("LinkedIn DM ile …") sunucu
+           ["konu","sohbet"] döner, Otomatik söz vermez. Zayıf oyun işareti elle seçilmiş başka bir biçimde yalnız Konu odaklı seçili değilse
+           "geç" önerir. Eski çekirdekte (guclu alanı yok) öneri eskisi gibi kesin sayılır. */
+        const kesin = !!b && (b === 'konu' || (ip.guclu !== false && ip.celiski !== true));
         let tur = '';
         otoOneri = '';
         if (b && bSec === OTO) { if (kesin && !betaMi(b, B, P)) otoOneri = f(M.niyetOneri, { b: bAd(b), n: M['n_' + b] }); else if (kesin) tur = 'gec'; }
@@ -1599,9 +1600,11 @@
       if (o.bicim) mt.appendChild(bc);   // sunucu biçimi her zaman yazar (enum); eski/eksik veride boş ad ve fazladan ayraç yok
       sy.appendChild(el('span', null, f(M.planSahne, { n: o.n })));
       if (o.sn > 0) sy.appendChild(el('span', null, f(M.ozetSure, { n: o.sn })));
-      if (o.kanca && M['k_' + o.kanca]) sy.appendChild(el('span', 'avp-plan-kanca', f(M.planKanca, { k: M['k_' + o.kanca] })));   // vpux33: atanan kanca (soru yok)
       mt.appendChild(sy);
-      /* vpux33: yönetmenin brif'inden "Kitle: … · Açı: …" (tek paragraf, en çok iki satır; kart yüksekliği sabit, CLS 0) */
+      /* vpux33: atanan kanca (soru yok) meta'nın kendi satırında: dar ekranda "n sahne · süre ·" sonunda boşta ayraç kalmaz (inceleme 7) */
+      if (o.kanca && M['k_' + o.kanca]) mt.appendChild(el('span', 'avp-plan-kanca', f(M.planKanca, { k: M['k_' + o.kanca] })));
+      /* vpux33: yönetmenin brif'inden "Kitle: …" ve "Açı: …" ayrı satırda, her biri tek satır (…); Açı uzun Kitle'nin arkasında kaybolmaz
+         (inceleme 6). Kart yüksekliği sabit, CLS 0 */
       const yr = el('p', 'avp-plan-yorum');
       if (o.kitle) yr.appendChild(el('span', null, f(M.planKitle, { x: o.kitle })));
       if (o.aci) yr.appendChild(el('span', null, f(M.planAci, { x: o.aci })));
@@ -3086,5 +3089,5 @@
 
   return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS,
-    yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, OTO_HEP, kur });
+    yalnizRakamMi, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, kur });
 });
