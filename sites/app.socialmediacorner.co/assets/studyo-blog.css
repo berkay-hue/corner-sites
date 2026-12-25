@@ -210,9 +210,10 @@
 .bo-sayfa .cms-ozet-k>.cms-sayi{grid-column:1;grid-row:2;font:var(--t-20-k);font-variant-numeric:tabular-nums;color:var(--ink)}
 .bo-sayfa .cms-ozet>.cms-tam{margin:0;padding:0 var(--s4) var(--s3)}
 
-/* --- bağlı site: tek kart, bilgi solda / yayın tercihi sağda / eylem şeridi altta --- */
+/* --- bağlı site: tek sütunlu kart (obux5 A4.5: sağdaki yayın tercihi sütunu kalktı), durum uyarısı üstte, eylem şeridi altta.
+   overflow görünür: "Diğer" menüsünün paneli kartın dışına taşabilir; alttaki ayar formu köşeyi kendi yarıçapıyla izler --- */
 .bo-sayfa .cms-siteler{display:grid;gap:var(--s3)}
-.bo-sayfa .cms-site{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;border-radius:var(--ck-r-lg);overflow:hidden}
+.bo-sayfa .cms-site{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;border-radius:var(--ck-r-lg)}
 .bo-sayfa .cms-site>*{margin:0;padding-inline:var(--s4);min-width:0}
 .bo-sayfa .cms-site>.bag-bas{padding-block:var(--s3b) var(--s1b);gap:var(--s1b) 0}
 .bo-sayfa .cms-site .bag-ad{font:var(--t-16-k);letter-spacing:0}
@@ -223,24 +224,25 @@
 .bo-sayfa .cms-site>.cms-url{overflow-wrap:anywhere}
 .bo-sayfa .cms-site>.cms-url .bag{display:inline-flex;align-items:center;min-height:var(--hedef)}
 .bo-sayfa .cms-site>.bag-kim{margin-top:var(--s1b);font-weight:var(--w-500);color:var(--ink)}
-.bo-sayfa .cms-site>.onay-k{margin-top:var(--s2b);padding-block:var(--s1b);border-top:1px solid var(--line);background:var(--yuzey-2)}
-.bo-sayfa .cms-site>.eylemler{gap:var(--s1b);margin-top:0;padding-block:var(--s2b);border-top:1px solid var(--line)}
-.bo-sayfa .cms-site>.eylemler .cms-kaldir{margin-left:auto}
-/* obux1 G3.4: "Kaldır" tehlike renginde (0,3,0 → studyo.css .btn.btn-metin ve hover kuralını yener); küçük düğme masaüstünde ≥ 32 px, dokunmatikte/dar ekranda 44 px */
-.bo-sayfa .btn.cms-kaldir{color:var(--danger)}
+.bo-sayfa .cms-site>.eylemler{flex-wrap:nowrap;gap:var(--s1b);margin-top:0;padding-block:var(--s2b);border-top:1px solid var(--line)}
+/* obux5 G3.4 / G3.5: iki görünür kontrol + "Diğer" (kit ck-acilir); Diğer satırın sonunda, panel sağa hizalı açılır */
+.bo-sayfa .cms-site>.eylemler>.cms-diger{flex:none;margin-left:auto}
+/* kit rengi @layer kit içinde; katmansız kabuk düğme kuralı onu ezer: Kaldır tehlike rengini burada geri alır (aivideo .av-sahne-diger ile aynı) */
+.bo-sayfa .cms-diger .ck-acilir__oge--tehlike{color:var(--danger)}
+/* obux1 G3.4: küçük düğme masaüstünde ≥ 32 px, dokunmatikte/dar ekranda 44 px */
 .bo-sayfa .btn.btn-kucuk{min-height:max(var(--ck-h-sm),var(--kontrol-k))}
 .bo-sayfa .cms-site>.bildirim:not(:empty){margin:0 var(--s4) var(--s3);padding-inline:var(--s3)}
-.bo-sayfa .cms-site>.cms-duzen{padding-block:var(--s4);border-top:1px solid var(--line);background:var(--yuzey-2)}
-/* obux1 G3.3: sağ sütun yalnız yayın tercihi (.onay-k) varken; kilitli/kaldırılmış kart tek sütun, rozet kart kenarına hizalı, son satır eylem çizgisine yapışmaz.
-   .onay-k kuralı da :has() altında (0,4,0): :has desteklemeyen tarayıcıda kart zarifçe tek sütun kalır, sıra kırılganlığı yok */
-.bo-sayfa .cms-site:not(:has(>.onay-k))>p:last-of-type{padding-bottom:var(--s3b)}
-@media (min-width:1100px){
-  .bo-sayfa .cms-site:has(>.onay-k){grid-template-columns:minmax(0,1fr) minmax(280px,360px)}
-  .bo-sayfa .cms-site:has(>.onay-k)>*{grid-column:1}
-  .bo-sayfa .cms-site:has(>.onay-k)>.onay-k{grid-column:2;grid-row:1/span 5;align-content:center;margin-top:0;border-top:0;border-left:1px solid var(--line)}
-  .bo-sayfa .cms-site:has(>.onay-k)>p:last-of-type{padding-bottom:var(--s3b)}
-  .bo-sayfa .cms-site:has(>.onay-k)>:is(.eylemler,.bildirim,.cms-duzen){grid-column:1/-1}
-}
+.bo-sayfa .cms-site>.cms-duzen{padding-block:var(--s4);border-top:1px solid var(--line);border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg);background:var(--yuzey-2)}
+/* obux1 G3.3: son satır eylem çizgisine yapışmaz (kart her durumda tek sütun) */
+.bo-sayfa .cms-site>p:last-of-type{padding-bottom:var(--s3b)}
+/* obux5 A4.5: salt okunur "Yayın biçimi: … · Değiştir"; Değiştir bağlantı görünümlü düğme, ayar formunu açar */
+.bo-sayfa .cms-yayin-degis{padding-inline:0;border:0;background:none;font:inherit;cursor:pointer}
+/* obux5 A5.3 / G5.1: durum uyarısı (kit ck-uyari; ton kitten): başlık + metin solda, birincil sağda; dar ekranda birincil metnin altına iner */
+.bo-sayfa .cms-site>.cms-durum-k{flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:var(--s2) var(--s4) var(--s1b);padding:var(--s3) var(--s4)}
+.bo-sayfa .cms-durum-k .ck-uyari__govde{flex:1 1 18rem;gap:var(--s1)}
+.bo-sayfa .cms-durum-k .ck-uyari__baslik{font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);color:var(--ink)}
+.bo-sayfa .cms-durum-k :is(.ck-uyari__metin,.ipucu){margin:0;font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--ink2)}
+.bo-sayfa .cms-durum-k .ck-uyari__eylem{flex:none;margin-top:0}
 
 /* --- sıradaki yazılar: tarih çipleri --- */
 .bo-sayfa .cms-sira{display:grid;gap:var(--s2)}
@@ -293,7 +295,8 @@
 /* obux1 G2.5: "Nereden bulurum?" girdiye bağlı; üst çizgi ve fazla dolgu yok, özet masaüstünde 32 px (dokunmatikte 44) */
 .bo-sayfa .cms .acilir{padding-top:0;border-top:0}
 .bo-sayfa .cms .acilir summary{min-height:var(--kontrol)}
-.bo-sayfa .cms-plan-kilit{border-radius:var(--ck-r-lg)}
+/* obux5 G6.3: kilit kartı bağlı site kartıyla aynı genişlikte (studyo-hesap.css .st-icerik .cms-plan-kilit 784 px sınırı bu sayfada kalkar; metin aynen) */
+.bo-sayfa .cms-plan-kilit{max-width:none;border-radius:var(--ck-r-lg)}
 /* obux1 G6.1: kilit başlığı kutunun üstüne yapışık (bölüm başlığı boşluğu .bo-sayfa .cms-h3 kuralından gelmez) */
 .bo-sayfa .cms-plan-kilit .cms-h3{margin:0}
 
@@ -307,7 +310,7 @@
   .bo-sayfa .ekran-bas{margin-bottom:var(--s3);padding-bottom:var(--s3)}
   .bo-sayfa .cms-h3{margin-top:var(--s6)}
   .bo-sayfa .cms-site>.eylemler .btn,.bo-sayfa .cms-yazi>.eylemler .btn{min-height:44px;flex:1 1 auto;justify-content:center}
-  .bo-sayfa .cms-site>.eylemler .cms-kaldir{margin-left:0}
+  .bo-sayfa .cms-site>.eylemler>.btn{min-width:0;padding-inline:var(--s2b)}
   .bo-sayfa .cms-yazi>.eylemler .btn{flex:0 1 auto}
   .bo-sayfa .cms-yazi>.eylemler .bag{min-height:44px}
   .bo-sayfa .cms-sira-o{min-height:32px}

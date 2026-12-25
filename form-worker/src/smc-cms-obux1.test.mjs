@@ -52,18 +52,13 @@ test('G6.1: kilit kutusunun h3\'ü üstte boşluksuz (bölüm başlığı margin
   assert.ok(SB.indexOf('.bo-sayfa .cms-plan-kilit .cms-h3{') > SB.indexOf('.bo-sayfa .cms-h3{'), 'sonra gelir, aynı/üst özgüllük');
 });
 
-test('G3.3: site kartı iki sütunu yalnız yayın tercihi (.onay-k) varken; kilitli/kaldırılmış kart tek sütun', () => {
+test('G3.3 (obux5 A4.5 ile): site kartı her durumda tek sütun; sağdaki yayın tercihi sütunu ve .onay-k kuralları kalktı', () => {
   const b = genisBlok(SB);
-  assert.match(b, /\.bo-sayfa \.cms-site:has\(>\.onay-k\)\{grid-template-columns:minmax\(0,1fr\) minmax\(280px,360px\)\}/);
-  assert.match(b, /\.bo-sayfa \.cms-site:has\(>\.onay-k\)>\*\{grid-column:1\}/);
-  assert.match(b, /\.bo-sayfa \.cms-site:has\(>\.onay-k\)>:is\(\.eylemler,\.bildirim,\.cms-duzen\)\{grid-column:1\/-1\}/);
-  assert.doesNotMatch(b, /\.bo-sayfa \.cms-site\{grid-template-columns/, 'koşulsuz iki sütun kalmadı');
-  assert.doesNotMatch(b, /\.bo-sayfa \.cms-site>\*\{grid-column:1\}/);
-  // sağ sütun kuralı da :has() altında (0,4,0): :has desteklemeyen tarayıcıda örtük 2. sütun açılmaz, sıraya bağlı özgüllük eşitliği yok
-  assert.match(b, /\.bo-sayfa \.cms-site:has\(>\.onay-k\)>\.onay-k\{grid-column:2;grid-row:1\/span 5;/);
-  assert.doesNotMatch(SB, /\.bo-sayfa \.cms-site>\.onay-k\{grid-column:2/, 'koşulsuz sağ sütun kuralı kalmadı');
-  // tek sütunlu kartta son paragraf eylem çizgisine yapışmaz
-  assert.equal(govde(SB, '.bo-sayfa .cms-site:not(:has(>.onay-k))>p:last-of-type'), 'padding-bottom:var(--s3b)');
+  assert.doesNotMatch(SB, /\.cms-site[^{]*onay-k/, 'kartta yayın tercihi kutusu yok, kuralı da yok');
+  assert.doesNotMatch(b, /\.bo-sayfa \.cms-site[^{]*\{grid-template-columns/, 'geniş ekranda iki sütun yok');
+  assert.match(SB, /\.bo-sayfa \.cms-site\{display:grid;grid-template-columns:minmax\(0,1fr\);/);
+  // son paragraf eylem çizgisine yapışmaz
+  assert.equal(govde(SB, '.bo-sayfa .cms-site>p:last-of-type'), 'padding-bottom:var(--s3b)');
 });
 
 test('G1.3: platform kartında rozet adın altında, girintisiz (ızgara başlık, rozet margin 0)', () => {
@@ -83,11 +78,12 @@ test('G9.3: forced-colors\'ta not/başarı kutusu ve tüm rozet tonları gerçek
   assert.doesNotMatch(fcDisi, /\.bo-sayfa \.rozet\{border/, 'kenar yalnız forced-colors bloğunda (normal temada kutu boyu değişmez)');
 });
 
-test('G3.4: "Kaldır" tehlike renginde, kart küçük düğmeleri masaüstünde ≥ 32 px (kabuk .btn-kucuk değişmez)', () => {
+test('G3.4: "Kaldır" tehlike renginde (obux5: Diğer menüsünde kit tehlike öğesi), kart küçük düğmeleri masaüstünde ≥ 32 px (kabuk .btn-kucuk değişmez)', () => {
   assert.match(ST, /\n\.btn\.btn-metin\{[^}]*color:var\(--ink2\)/, 'kabuk metin düğmesi aynen');
   assert.match(ST, /\n\.btn-kucuk,\.btn-ust\{min-height:var\(--kontrol-k\);/, 'kabuk küçük düğme aynen');
-  // özgüllük 0,3,0: .btn.btn-metin (0,2,0) ve hover (0,3,0, önce yüklenen dosyada) yenilir
-  assert.equal(govde(SB, '.bo-sayfa .btn.cms-kaldir'), 'color:var(--danger)');
+  // tehlike rengi kitten (.ck-acilir__oge--tehlike); sayfa düzeyinde ayrı renk kuralı gerekmez
+  assert.match(oku('assets/cms.js'), /menu\.push\(\{x:L\('Kaldır','Remove'\),eylem:'kaldir',tehlike:true,/);
+  assert.doesNotMatch(SB, /\.btn\.cms-kaldir/, 'eski satır içi Kaldır düğmesi kuralı kalmadı');
   // max(): ince işaretçide 32 px (--ck-h-sm), dokunmatikte/dar ekranda --kontrol-k 44 px korunur; .btn.btn-metin.btn-kucuk (0,3,0) de yenilir
   assert.equal(govde(SB, '.bo-sayfa .btn.btn-kucuk'), 'min-height:max(var(--ck-h-sm),var(--kontrol-k))');
 });
@@ -115,7 +111,7 @@ test('G2.5: "Nereden bulurum?" açılırı girdiye bağlı — üst çizgi ve do
 
 test('kapsam: obux1 kuralları .bo-sayfa altında (blog.html\'in .bl-sayfa kuralları etkilenmez); !important yok', () => {
   const kurallar = SB.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('@') && l.includes('{'));
-  const ilgili = kurallar.filter((l) => /cms-kaldir|\.btn\.btn-kucuk|alan-hata|\.acilir|cms-plan-kilit \.cms-h3|onay-k|cms-yazi-bas|\.ince\{|\.rozet\{/.test(l.split('{')[0]));
+  const ilgili = kurallar.filter((l) => /cms-kaldir|\.btn\.btn-kucuk|alan-hata|\.acilir|cms-plan-kilit|onay-k|cms-yazi-bas|\.ince\{|\.rozet\{|cms-diger|cms-durum-k|cms-yayin|cms-dolu/.test(l.split('{')[0]));
   assert.ok(ilgili.length >= 12, 'obux1 kuralları bulundu: ' + ilgili.length);
   for (const l of ilgili) for (const x of l.split('{')[0].split(/,(?![^(]*\))/)) assert.ok(x.trim().startsWith('.bo-sayfa '), l);
   assert.doesNotMatch(SB + CC, /!important/);

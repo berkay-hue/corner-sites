@@ -209,7 +209,8 @@ test("2 E1.5: aylık hak 0 → 'Şimdi bir yazı yaz' aria-disabled, birincil de
   hazirla(c, [site()], [], { lb_used: 20, lb_limit: 20, lb_ek: 2 });
   let b = yazDugme(c.siteKart(site()));
   assert.equal(b.getAttribute("aria-disabled"), null);
-  assert.equal(b.hasAttribute("data-birincil-yedek"), true);
+  /* obux5 A4.4 (O4): hak harcayan elle yazı hiçbir durumda birincil adayı değil */
+  assert.equal(b.hasAttribute("data-birincil-yedek"), false);
   hazirla(c, [site()], [], { lb_used: 9, lb_limit: 0, sinirsiz: true });
   b = yazDugme(c.siteKart(site()));
   assert.equal(b.getAttribute("aria-disabled"), null);
@@ -419,12 +420,12 @@ test("7 değişmeyenler: hak/kota dizeleri ve PRO_CAGRI aynen; B3 dizeleri eklen
   assert.doesNotMatch(JS, /\.innerHTML\s*=|\.style\./);
 });
 
-test("?v: cms.js f21 TR + EN sayfada, eski f19/f20 hiçbir HTML'de yok", () => {
+test("?v: cms.js f22 TR + EN sayfada, eski f19/f20/f21 hiçbir HTML'de yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   let say = 0;
-  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f21"/g) || []).length; }
+  for (const p of html) { const h = oku(p); assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21)"/, p); say += (h.match(/\/assets\/cms\.js\?v=f22"/g) || []).length; }
   assert.equal(say, 2);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f21" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f22" defer></script>'), p);
 });
