@@ -20,6 +20,7 @@
 import { proAyar, proGorunurUid, yonetIstem, yonetKos, yonetmenBayatKapat, oncekiProje, markaGirdi, rezervAdim, rezervKapat, noTable, nesne,
   IS_ID_RE, PRO_KILIT_MS, ARKA_ADIM, ARKA_ADIM_AL, arkaAdimBitir as adimBitir, arkaAdimSonuc } from "./aivideo-pro.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
+import { kancaAdaySuz } from "./aivideo-pro-sema.js";
 
 export const ARKA_KUYRUK = "smc-avpro";
 export const ARKA_TEKRAR_SN = 310;        // PRO_KILIT_MS (300 sn) + 10 sn: bayat adım kilidi devralınabilir
@@ -79,11 +80,12 @@ export async function arkaIstem(c, pro, is, a, onarim = null) {
   let g0;
   try { g0 = JSON.parse(is.girdi); } catch { return null; }
   if (!nesne(g0) || typeof g0.istem !== "string") return null;
-  const { oto_izinli: izin, kabuk: _kabuk, ...g } = g0;
+  const { oto_izinli: izin, kabuk: _kabuk, kanca_aday: kanca, ...g } = g0;
   const izinli = g.bicim === "oto" ? (Array.isArray(izin) ? izin : proOtoIzinliIstem(pro, g.sure_sn, g.istem)) : null;
   const marka = await markaGirdi(c, a, g);
   const onceki = g.revize?.kaynak ? await oncekiProje(c, a.user.id, g.revize.kaynak) : null;
-  return yonetIstem(pro, g, { tohum: Number(is.tohum), izinli, marka, onceki, kaynakHata: Array.isArray(onarim) && onarim.length ? onarim : null });
+  // vpux32b: kanca adayları yonetAc'ın yazdığı girdi.kanca_aday'dan (kuyruk yeniden üretmez; avp5 öncesi iş: yok → satır ve kural yok)
+  return yonetIstem(pro, g, { tohum: Number(is.tohum), izinli, marka, onceki, kaynakHata: Array.isArray(onarim) && onarim.length ? onarim : null, kanca: kancaAdaySuz(kanca) });
 }
 
 // → { sonuc: "tamam" | "atla", neden?, durum? } ya da { tekrar: saniye }

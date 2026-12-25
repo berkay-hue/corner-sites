@@ -302,8 +302,10 @@ test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi
   assert.equal(r.status, 200);
   const yeni = isOku(db, r.body.is_id);
   assert.equal(yeni.kaynak_is, k);
-  // vpux213 (Y6): yeni iş kabuk sürümünü yazar (kaynak eski iş: kabuksuz)
-  assert.deepEqual(JSON.parse(yeni.girdi), { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec", kabuk: "kp1?v=2" }, "istem/dil/süre aynı, oto → kaynak proje biçimi");
+  // vpux213 (Y6): yeni iş kabuk sürümünü yazar (kaynak eski iş: kabuksuz); vpux32b: ücretsiz tekrar kendi kanca adaylarını yazar (yeni tohum)
+  const { kanca_aday, ...yg } = JSON.parse(yeni.girdi);
+  assert.deepEqual(yg, { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec", kabuk: "kp1?v=2" }, "istem/dil/süre aynı, oto → kaynak proje biçimi");
+  assert.equal(kanca_aday.length, 3);
   assert.equal(isOku(db, k).deneme_hak, 2);
   const r2 = await call(db, { tekrar: k }, { path: YONET, f: HATA_YOK });
   assert.equal(r2.status, 409);
@@ -471,11 +473,13 @@ test("vpux25 tekrar: oto + tur taslağı → kaynak projenin biçimi; denetim ta
   assert.equal(JSON.parse(isOku(db, r2.body.is_id).girdi).bicim, "oto");
   // vpux31b: istem "1–4 arası bir kutu seç" güçlü ikili seç işareti → liste [ikili_sec, konu] (bekçi, aivideo-pro-oto.js)
   assert.equal(bicimSatiri(s2), "- bicim: oto (konuya göre sen seç; §1'e göre; yalnız şunlar: ikili_sec, konu)");
-  // seçili biçimle açılmış iş: girdi değişmez
+  // seçili biçimle açılmış iş: girdi değişmez (vpux32b: kanca adayları hariç — ücretsiz tekrar yeni tohumla yeni aday üretir, sıra aynı yerde)
   const yb = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { path: YONET, f: sahteFetch(akis()).f });
   db.prepare("UPDATE aivideo_pro_is SET durum = 'taslak', deneme_hak = 1 WHERE is_id = ?").run(yb.body.is_id);
   const r3 = await call(db, { tekrar: yb.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
-  assert.equal(isOku(db, r3.body.is_id).girdi, isOku(db, yb.body.is_id).girdi);
+  const kancasiz = g => g.replace(/"kanca_aday":\[[^\]]*\],/, "");
+  assert.equal(kancasiz(isOku(db, r3.body.is_id).girdi), kancasiz(isOku(db, yb.body.is_id).girdi));
+  assert.match(isOku(db, r3.body.is_id).girdi, /"sure_sn":30,"kanca_aday":\["[a-z_]+","[a-z_]+","[a-z_]+"\],"kabuk"/);
 });
 
 test("vpux25 kilit + matris: eski oto girdisi 15 sn, kaynak proje burç → revize girdisi burc_izgara + 30 sn", async () => {
