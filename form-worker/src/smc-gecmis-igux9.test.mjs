@@ -127,12 +127,16 @@ test("igux9 #1: taslakMeta silinme süresini <time class=gc-sil datetime title> 
 });
 test("igux9 #1: Genel bakış satırı ve şeridi aynı hesap — data-gb-bugun bugunSilinir ile; şerit eşleşmesi bugunSilinir, tek taslakta başlık kesin an", () => {
   const g = kes(HESAP, "function gbTaslakCiz(");
-  assert.ok(g.includes("kg=ORNEK?'':kalanGun(x.tarih)"));
-  assert.ok(g.includes("if(kg){var ks=el('span','gb-sil',kg);if(bugunSilinir(x.tarih))ks.setAttribute('data-gb-bugun','');m.appendChild(ks)}"));
+  assert.ok(g.includes("kg=ORNEK?null:silinmeBilgi(x.tarih)"));
+  /* inceleme B8: Genel bakış satırında da <time datetime title> (Geçmiş ile aynı) */
+  assert.ok(g.includes("if(kg){var ks=el('time','gb-sil',kg.metin,{datetime:kg.iso,title:kg.tam});if(kg.bugun)ks.setAttribute('data-gb-bugun','');m.appendChild(ks)}"));
   const s = kes(HESAP, "function gbAdimSec(");
   assert.ok(s.includes("xs=liste.filter(function(z){return bugunSilinir(z.tarih)})"));
   assert.ok(s.includes("gy=yol('gecmis')+(dil==='en'?'?expiring=1':'?bitiyor=1')"));
-  assert.ok(s.includes("if(xs.length>1)return {tur:'sil',baslik:t('{n} taslak bugün silinecek',{n:xs.length}),eylem:t('İçerik geçmişi'),href:gy};"));
+  /* inceleme B9: eylem varılan görünümü söyler */
+  assert.ok(s.includes("if(xs.length>1)return {tur:'sil',baslik:t('{n} taslak bugün silinecek',{n:xs.length}),eylem:t('Silinecekleri göster'),href:gy};"));
+  assert.ok(s.includes("eylem:hr?t('Stüdyo’da aç'):t('Geçmiş’te göster')"));
+  assert.doesNotMatch(s, /t\('İçerik geçmişi'\)/);
   assert.ok(s.includes("baslik:kalanGun(x.tarih),metin:konu"));
   assert.ok(s.includes("href:hr||gy}"), "Stüdyo'da açılamayan tek taslak da süzgece gider");
 });
@@ -212,9 +216,9 @@ test("igux9 #2: sunucuBitiyor — id ASC (igux10) süzülmüş, DESC (eski worke
 });
 function getirKur({ bitiyor = false, yanit }) {
   const istekler = [];
-  const api = new Function("istek", "bitiyor0", PAD_SRC + "var q='',plat='hepsi',bitiyor=bitiyor0,listeBit=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0;\n" +
+  const api = new Function("istek", "bitiyor0", PAD_SRC + "var q='',plat='hepsi',bitiyor=bitiyor0,listeBit=false,listeBitIstek=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0;\n" +
     "function taslakCevir(x){return {id:String(x.id),tarih:x.created_at}}\n" + F("bekleyenMi", "sunucuBitiyor", "taslakGetir") +
-    "\nreturn {getir:taslakGetir,durum:function(){return {liste:liste.map(function(x){return x.id}),listeBit:listeBit,dahaVar:dahaVar}}};")(
+    "\nreturn {getir:taslakGetir,durum:function(){return {liste:liste.map(function(x){return x.id}),listeBit:listeBit,dahaVar:dahaVar}},istekBit:function(){return listeBitIstek},kapat:function(){bitiyor=false}};")(
     (u) => { istekler.push(u); return Promise.resolve({ _s: 200, ...yanit }); }, bitiyor);
   return { api, istekler };
 }
@@ -230,6 +234,26 @@ test("igux9 #2: süzgeç açıkken istek ?bitiyor=1 taşır; eski worker (DESC, 
   await kapali.api.getir(false);
   assert.deepEqual(kapali.istekler, ["/app/drafts"], "süzgeç kapalıyken parametre yok");
   assert.equal(kapali.api.durum().listeBit, false, "süzgeç kapalıyken sıra yorumlanmaz");
+});
+test("igux9 inceleme B1: ilk sayfa ?bitiyor=1 ile istendiyse listeBitIstek (0–1 satırda da); 'Daha eski' isteği parametresiz (iki worker'da da sıradan eski sayfa)", async () => {
+  /* igux10 tek silinecek döndürdü: sıra sezgisi karar veremez, ama liste süzülmüş olabilir → çıkışta yeniden istenir */
+  const tek = getirKur({ bitiyor: true, yanit: { drafts: [{ id: 4 }], next: null } });
+  await tek.api.getir(false);
+  assert.deepEqual([tek.api.durum().listeBit, tek.api.istekBit()], [false, true]);
+  const bos = getirKur({ bitiyor: true, yanit: { drafts: [], next: null } });
+  await bos.api.getir(false); assert.equal(bos.api.istekBit(), true);
+  /* Daha eski: before var, bitiyor yok; listeBitIstek ilk sayfanınki kalır */
+  const e = getirKur({ bitiyor: true, yanit: { drafts: [{ id: 9 }, { id: 8 }], next: 8 } });
+  await e.api.getir(false); await e.api.getir(true);
+  assert.deepEqual(e.istekler, ["/app/drafts?bitiyor=1", "/app/drafts?before=8"]);
+  assert.equal(e.api.istekBit(), true);
+  /* süzgeç kapalıyken istenen liste yeniden istek gerektirmez */
+  const k = getirKur({ yanit: { drafts: [{ id: 9 }], next: null } });
+  await k.api.getir(false); assert.equal(k.api.istekBit(), false);
+  /* çıkış kararı: listeBitIstek ya da liste hatası; listeHata bayrağı sıfırlar */
+  const g = kes(HESAP, "function gecmisKur(");
+  assert.ok(g.includes("function bitYeniden(){var k=$('#kayitlar');return (listeBitIstek&&!bitiyor)||(!!k&&k.getAttribute('data-durum')==='hata')}"));
+  assert.ok(kes(HESAP, "function listeHata(").includes("listeBit=false;listeBitIstek=false;"));
 });
 
 /* ---------- 2) adres durumu ---------- */
@@ -261,12 +285,15 @@ test("igux9 #2: adres ?bitiyor=1 (EN ?expiring=1; iki yazım da okunur); AI Vide
 test("igux9 #2: 'Göster' istemci süzgeci (istek yok) + push + odak ilk satır; 'Tüm taslakları göster' çıkar (sunucuda süzülmüşse yeniden ister); Temizle ve AI Video süzgeci kapatır", () => {
   const k = kes(HESAP, "function gecmisKur(");
   assert.ok(k.includes("turKur();gcAdresOku();turYaz();gcBitOdak=bitiyor;"), "adresten gelince ilk çizimde odak");
-  assert.ok(k.includes("$('#gc-bitiyor-git').addEventListener('click',function(){var b=this;if(ilkYuk)return;\n    if(bitiyor){bitiyor=false;gcAdresYaz(true);if(listeBit)yenile(0);else{gecmisCiz();odakVer([b,'#ara'])}return}\n    bitiyor=true;gcAdresYaz(true);gecmisCiz();bitiyorOdak()});"));
+  assert.ok(k.includes("$('#gc-bitiyor-git').addEventListener('click',function(){var b=this;if(ilkYuk||bosMu(b))return;\n    if(bitiyor){bitiyor=false;gcAdresYaz(true);if(bitYeniden()){yenile(0);gcSonrakiOdak=[b,'#ara','#h-gecmis']}else{gecmisCiz();odakVer([b,'#ara'])}return}\n    bitiyor=true;gcAdresYaz(true);gecmisCiz();bitiyorOdak()});"));
+  assert.ok(k.includes("sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';gcSonrakiOdak=null;"), "yeni bir yenile() bekleyen odak hedefini siler (yazarken odak çalınmaz)");
   assert.ok(k.includes("plat=v;if(v==='aivideo')bitiyor=false;"));
   assert.ok(k.includes("var ara=!!q||(bitiyor&&plat==='hepsi');q='';plat='hepsi';bitiyor=false;"));
-  assert.ok(k.includes("if(q!==q0||plat!==p0||(b0&&!bitiyor&&listeBit))yenile(0);else if(b0!==bitiyor)gecmisCiz()"), "Geri/İleri: yalnız süzgeç değiştiyse istek yok");
+  assert.ok(k.includes("if(q!==q0||plat!==p0||(b0!==bitiyor&&bitYeniden())){var o=b0!==bitiyor&&bitOdakIcte();yenile(0);if(o)gcSonrakiOdak=bitOdakAday()}"), "Geri/İleri: yalnız süzgeç değiştiyse istek yok (çıkışta ?bitiyor=1 listesi ya da hata hariç)");
+  assert.ok(k.includes("else if(b0!==bitiyor){var o2=bitOdakIcte();gecmisCiz();if(o2){if(bitiyor)bitiyorOdak();else odakVer(bitOdakAday())}}};"), "Geri/İleri sonrası odak listedeyse gövdeye düşmez");
+  assert.ok(k.includes("function bitOdakAday(){return bitiyor?['#kayitlar .kayit .kayit-bag','#kayitlar .kayit .kayit-ad[tabindex]','#h-gecmis']:['#gc-bitiyor-git','#ara','#h-gecmis']}"));
   const s = kes(HESAP, "function gecmisSonuc(");
-  assert.ok(s.includes("gecmisCiz();if(gcBitOdak){gcBitOdak=false;if(bitiyor)bitiyorOdak()}"));
+  assert.ok(s.includes("gecmisCiz();if(gcBitOdak){gcBitOdak=false;if(bitiyor)bitiyorOdak()}if(so)odakVer(so);"));
   const o = kes(HESAP, "function bitiyorOdak(");
   assert.ok(o.includes("odakVer([li&&($('.kayit-bag',li)||$('.kayit-ad[tabindex]',li)),'#h-gecmis'])"), "ilk satırın başlığı; yoksa sayfa başlığı (body'ye düşmez)");
 });
@@ -277,6 +304,35 @@ test("igux9 #2: bitiyorOdak ilk satırın Stüdyo bağlantısına, bağlantısı
   assert.deepEqual(odak((s, k) => (s === "#kayitlar .kayit" ? li : s === ".kayit-bag" && k === li ? bag : null)), [bag, "#h-gecmis"]);
   assert.deepEqual(odak((s, k) => (s === "#kayitlar .kayit" ? li : s === ".kayit-ad[tabindex]" && k === li ? ad : null)), [ad, "#h-gecmis"]);
   assert.deepEqual(odak(() => null), [null, "#h-gecmis"]);
+});
+test("igux9 inceleme B3: süzgeçten çıkış isteğinden sonra odak bir kez verilir (düğme, kalktıysa arama); hata kartında Yeniden dene'ye; sonraki yanıtta yok", () => {
+  const iz = [];
+  const api = new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisAc", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir", "odakVer",
+    "var SINIR_KOD=/^(limit)$/,ilkYuk=false,gcAcik=true,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc") +
+    "\nreturn {sonuc:gecmisSonuc,hedef:function(o){gcSonrakiOdak=o}};")(() => {}, () => false, () => {}, () => {}, () => {}, () => iz.push("ciz"), () => iz.push("hata"), () => {}, () => {}, () => {}, (o) => iz.push(o));
+  api.hedef(["B", "#ara", "#h-gecmis"]); api.sonuc({ _s: 200 }, 1);
+  assert.deepEqual(iz, ["ciz", ["B", "#ara", "#h-gecmis"]]);
+  iz.length = 0; api.sonuc({ _s: 200 }, 1); assert.deepEqual(iz, ["ciz"], "bir kez");
+  iz.length = 0; api.hedef(["B", "#ara", "#h-gecmis"]); api.sonuc({ _s: 500, error: "internal" }, 1);
+  assert.deepEqual(iz, ["hata", ["#kayitlar .gc-uyari .btn", "#ara", "#h-gecmis"]]);
+});
+test("igux9 inceleme B4: süzgeçte satırlar silinme sırasında (en acil üstte, odak ona); süzgeç dışında liste sırası; 'Daha eski' süzgeçte tam çizer", () => {
+  const sirala = new Function(F("tarihNesne", "bitSirala") + "\nreturn bitSirala;")();
+  const l = [{ id: "9", tarih: "2026-12-22 13:00:00" }, { id: "7", tarih: "2026-12-22 08:00:00" }, { id: "8", tarih: "2026-12-22 08:00:00" }, { id: "5", tarih: "2026-12-22 06:30:00" }];
+  assert.deepEqual(sirala(l).map((x) => x.id), ["5", "7", "8", "9"]);
+  assert.deepEqual(l.map((x) => x.id), ["9", "7", "8", "5"], "liste yerinde değişmez");
+  assert.ok(kes(HESAP, "function gecmisCiz(").includes("var f=bitiyor?bitSirala(suzulmus()):suzulmus(),"));
+  assert.ok(kes(HESAP, "function gecmisEkle(").includes("gcGun!==gunAnahtar()||bitiyor){gecmisCiz();"));
+});
+test("igux9 inceleme B5: liste yüklenirken (aria-busy) uyarı düğmesi aria-disabled, yanıtla açılır; işleyici bosMu ile durur", () => {
+  const k = new E("div"), g = new E("button");
+  const m = new Function("$", F("bitiyorKilit", "listeMesgul") + "\nreturn listeMesgul;")((s) => (s === "#kayitlar" ? k : s === "#gc-bitiyor-git" ? g : null));
+  m(true); assert.deepEqual([k.getAttribute("aria-busy"), g.getAttribute("aria-disabled")], ["true", "true"]);
+  m(false); assert.deepEqual([k.hasAttribute("aria-busy"), g.hasAttribute("aria-disabled")], [false, false]);
+});
+test("igux9 inceleme B10: süzgeçteyken sayaç '+' kullanmaz (daha eski sayfa varken de); süzgeç dışında '50+ taslak' kalır", () => {
+  const say = (bitiyor, dahaVar, n) => new Function("EN", "dil", "ORNEK", "liste", "bitiyor", "dahaVar", F("t", "sayacMetin") + "\nreturn sayacMetin;")(EN, "tr", false, [], bitiyor, dahaVar)(Array(n).fill({}));
+  assert.equal(say(true, true, 5), "5 taslak"); assert.equal(say(true, true, 1), "1 taslak"); assert.equal(say(false, true, 50), "50+ taslak");
 });
 
 /* ---------- HTML + CSS ---------- */
@@ -304,9 +360,12 @@ test("igux9 CSS: uyarı Geçmiş kapsamında sıkı biçim; metin en az 12rem, s
     'body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__eylem>.btn{white-space:nowrap}',
   ]) assert.ok(CSS.includes(k), k);
   for (const satir of CSS.split("\n").filter((x) => x.includes(".gc-bitiyor") && x.includes("{"))) {
-    assert.match(satir, /^body\[data-sayfa="gecmis"\] \.st-icerik \.gc-bitiyor/, satir);
+    assert.match(satir, /^(@media \(forced-colors:active\)\{)?body\[data-sayfa="gecmis"\] \.st-icerik \.gc-bitiyor/, satir);
     assert.doesNotMatch(satir, /#[0-9a-f]{3,6}\b|rgb\(/i, "renk kit belirteçlerinden");
   }
+  /* inceleme B5: yüklenirken kilitli düğme (Tür tetiği kalıbı) */
+  assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__eylem>.btn[aria-disabled="true"]{color:var(--ink3)}'));
+  assert.ok(CSS.includes('@media (forced-colors:active){body[data-sayfa="gecmis"] .st-icerik .gc-bitiyor .ck-uyari__eylem>.btn[aria-disabled="true"]{color:GrayText}}'));
   /* --warn işareti (igux6) değişmedi */
   assert.ok(CSS.includes('body[data-sayfa="gecmis"] .st-icerik .gc-rows .rw-m>[data-sil-bugun]{color:var(--warn);font:var(--t-13-o)}'));
 });
@@ -317,7 +376,10 @@ test("igux9 EN: yeni dizelerin hepsinin İngilizcesi var", () => {
     ["{n} taslak bugün silinecek", "{n} drafts expire today"], ["Tüm taslakları göster", "Show all drafts"], ["Göster", "Show"],
     ["Yüklenen {m} taslağa göre. Daha eski taslaklarda başkaları da olabilir.", "Based on the {m} drafts loaded. Older drafts may include more."],
     ["Bugün silinecek taslak yok", "No drafts expire today"], ["Yüklenen {m} taslakta bugün silinecek yok", "None of the {m} loaded drafts expire today"],
-    ["Silinmesine {n} gün", "Expires in {n} days"]]) assert.equal(EN[k], v, k);
+    ["Silinmesine {n} gün", "Expires in {n} days"], ["Silinecekleri göster", "Show expiring drafts"], ["Geçmiş’te göster", "Show in History"]]) assert.equal(EN[k], v, k);
+  /* inceleme B7: artık üretilmeyen dizeler kalktı */
+  assert.equal(EN["Bugün silinecek"], undefined); assert.equal(EN["Silinmesine 1 gün"], undefined);
+  assert.doesNotMatch(HESAP, /t\('Bugün silinecek'\)|'Silinmesine 1 gün'/);
 });
 test("igux9 kapsam: saklama süresi (3 gün) ve sunucu değişmedi; yeni kodda Viral bayrağı, kilitliMi, hak/fiyat, innerHTML, satır içi stil yok", () => {
   assert.ok(HESAP.includes("var SAKLA_GUN=3;"));
@@ -329,9 +391,9 @@ test("igux9 kapsam: saklama süresi (3 gün) ve sunucu değişmedi; yeni kodda V
   for (const H of Object.values(SAYFA)) assert.doesNotMatch(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), /style=|<script>(?!<)/);
 });
 for (const [d, H] of [...Object.entries(SAYFA), ...Object.entries(GENEL).map(([k, v]) => ["genel-" + k, v])]) {
-  test(`igux9 ?v ${d}: smc-hesap.js f73, smc-hesap.css f54; eski sürüm (f72 / f53) yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
-    assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[012]"|smc-hesap\.css\?v=f5[123]"/);
+  test(`igux9 ?v ${d}: smc-hesap.js f74, smc-hesap.css f55; eski sürüm (f73 / f54 ve öncesi) yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
+    assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[0-3]"|smc-hesap\.css\?v=f5[0-4]"/);
   });
 }

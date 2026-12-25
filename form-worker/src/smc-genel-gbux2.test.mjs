@@ -33,8 +33,8 @@ for (const [p, dil] of [["genel-bakis.html", "tr"], ["en/overview.html", "en"]])
     assert.equal((h.match(/id="gb-adim"/g) || []).length, 1);
     assert.equal((h.match(/data-birincil/g) || []).length, 2, "başlıktaki Yeni içerik oluştur + hata ekranındaki data-birincil-yedek");
     assert.match(h, /<a class="btn btn-ana gb-yeni" data-birincil href="\/(en\/)?">/);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
     assert.doesNotMatch(h, /mod--ana/);
   });
 }
@@ -77,8 +77,8 @@ test("gbux2 gb-iskelet.js: smc-gb-n üçüncü alanı '1' / '2' ise kökte data-
 
 /* ---------- 2) smc-hesap.js: gerçek fonksiyonlar vm'de ---------- */
 const EN = { "Planları gör": "See plans", "Bu ay doldu": "Used up this month", "Deneme hakkı doldu": "Trial allowance used", "Yeniden yetkilendir": "Re-authorise",
-  "Yetki yenilenmeli": "Needs re-authorisation", "Bağlanamadı": "Couldn’t connect", "Bugün silinecek": "Deleted today", "Stüdyo’da aç": "Open in Studio",
-  "Stüdyo’da aç: {k}": "Open in Studio: {k}", "İçerik geçmişi": "Content history", "Bağla": "Connect", "{p} bağla": "Connect {p}", "Bağlı": "Connected", "Başlıksız taslak": "Untitled draft", "{n} taslak bugün silinecek": "{n} drafts expire today" };
+  "Yetki yenilenmeli": "Needs re-authorisation", "Bağlanamadı": "Couldn’t connect", "Bugün {s} silinir": "Expires today at {s}", "Stüdyo’da aç": "Open in Studio",
+  "Stüdyo’da aç: {k}": "Open in Studio: {k}", "İçerik geçmişi": "Content history", "Silinecekleri göster": "Show expiring drafts", "Geçmiş’te göster": "Show in History", "Bağla": "Connect", "{p} bağla": "Connect {p}", "Bağlı": "Connected", "Başlıksız taslak": "Untitled draft", "{n} taslak bugün silinecek": "{n} drafts expire today" };
 
 function sahteDom() {
   const D = {};
@@ -152,7 +152,7 @@ function kur({ dil = "tr", yanit, silinecek = [], ipucu = "" }) {
     t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k]); return r; },
     ikonYap: () => yeni("svg", "ikon"),
     yol: (k) => "/" + k, studyoHref: (x) => (x.p === "linkedin" ? "" : "/video?taslak=" + x.id), padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),
-    kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün silinecek") : "Silinmesine 2 gün"), bugunSilinir: (s) => silinecek.includes(s),
+    kalanGun: (s) => (silinecek.includes(s) ? ctx.t("Bugün {s} silinir", { s: dil === "en" ? "22:51" : "22:51’de" }) : "Silinmesine 2 gün"), bugunSilinir: (s) => silinecek.includes(s), silinmeBilgi: (s) => ({ metin: ctx.kalanGun(s), tam: "25 Aralık 2026 22:51", iso: "2026-12-25T19:51:00.000Z", bugun: silinecek.includes(s) }),
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: (ad) => log.ekran.push(ad), oturumBitti: () => {}, hataGoster: () => {}, depo: (t) => (t === "l" ? depoS : null), SON_HATA: null, SAHIP_ID: null,
@@ -236,15 +236,15 @@ test("gbux2 öncelik: hak yok > bağlantı yetkisi > bugün silinecek; yetki ba�
   assert.equal(K.serit(), null);
 });
 
-test("gbux2 bugün silinecek: başlık 'Bugün silinecek', metin konu, eylem taslağı açar (Stüdyo’da aç; LinkedIn taslağında İçerik geçmişi) — en eski taslak", async () => {
+test("gbux2 bugün silinecek: başlık kesin an ('Bugün 22:51’de silinir'; igux9), metin konu, eylem taslağı açar (Stüdyo’da aç; açılamayan taslakta Geçmiş’te göster) — en eski taslak", async () => {
   const S = kur({ yanit: { ...OK, drafts: () => ({ _s: 200, drafts: [T1, T2] }) }, silinecek: ["b"] }); tek(S); await S.coz(); S.sure();
   let s = S.serit();
-  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["Bugün silinecek", "Ürün videosu", "Stüdyo’da aç", "/video?taslak=12", "Stüdyo’da aç: Ürün videosu"]);
+  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["Bugün 22:51’de silinir", "Ürün videosu", "Stüdyo’da aç", "/video?taslak=12", "Stüdyo’da aç: Ürün videosu"]);
   assert.equal(S.$("#gb-adim .ck-uyari__metin").getAttribute("title"), "Ürün videosu", "tek satırda kısalan konu title'da");
   const L = kur({ dil: "en", yanit: { ...OK, drafts: () => ({ _s: 200, drafts: [T2, T3] }) }, silinecek: ["b", "c"] }); tek(L); await L.coz(); L.sure();
   s = L.serit();
-  /* gbux8 (gbux7 inceleme B4): iki taslak bugün siliniyorsa şerit birini seçmez — sayılı başlık, İçerik geçmişi */
-  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["2 drafts expire today", undefined, "Content history", "/gecmis?expiring=1", null], "birden çok: sayılı başlık, Geçmiş (igux9: süzgece derin bağlantı)");
+  /* gbux8 (gbux7 inceleme B4): iki taslak bugün siliniyorsa şerit birini seçmez — sayılı başlık; igux9 inceleme B9: eylem "Silinecekleri göster" (süzülmüş Geçmiş) */
+  assert.deepEqual([s.baslik, s.metin, s.eylem, s.href, s.aria], ["2 drafts expire today", undefined, "Show expiring drafts", "/gecmis?expiring=1", null], "birden çok: sayılı başlık, Geçmiş (igux9: süzgece derin bağlantı)");
 });
 
 test("gbux2 hiçbir koşul yok: şerit çizilmez, kap boş, Yeni içerik oluştur birincil kalır, ipucu yazılmaz", async () => {
@@ -307,9 +307,9 @@ test("gbux2 inceleme: bayat ipucu — koşul kalkınca hak kesinleşince köktek
   assert.equal(H.serit().baslik, "Deneme bitti"); assert.equal(H.D.yeniBtn.hasAttribute("data-birincil"), false);
 });
 
-test("gbux2 inceleme: ipucu türü — tek satırlık şerit '1', konu satırlı (Bugün silinecek) '2'", async () => {
+test("gbux2 inceleme: ipucu türü — tek satırlık şerit '1', konu satırlı (bugün silinecek, kesin an) '2'", async () => {
   const S = kur({ yanit: OK, silinecek: ["b"] }); tek(S); await S.coz(); S.sure();
-  assert.equal(S.serit().baslik, "Bugün silinecek"); assert.equal(S.depoV["smc-gb-n"], "2,2,2");
+  assert.equal(S.serit().baslik, "Bugün 22:51’de silinir"); assert.equal(S.depoV["smc-gb-n"], "2,2,2");
   const Y = kur({ yanit: { ...OK, connections: () => ({ _s: 200, bag: { linkedin: { s: "yenile" } } }) } }); tek(Y); await Y.coz(); Y.sure();
   assert.equal(Y.depoV["smc-gb-n"], "2,2,1");
 });

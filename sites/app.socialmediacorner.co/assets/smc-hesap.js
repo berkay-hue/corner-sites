@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Taslak geri alındı.":"Draft restored.","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Tür":"Type","Tür:":"Type:","Tümü":"All","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Silinmesine 1 gün":"Expires in 1 day","Bugün silinecek":"Expires today","Bugün {s} silinir":"Expires today at {s}","Yarın {s} silinir":"Expires tomorrow at {s}","1 taslak bugün silinecek":"1 draft expires today","Tüm taslakları göster":"Show all drafts","Yüklenen {m} taslağa göre. Daha eski taslaklarda başkaları da olabilir.":"Based on the {m} drafts loaded. Older drafts may include more.","Bugün silinecek taslak yok":"No drafts expire today","Yüklenen {m} taslakta bugün silinecek yok":"None of the {m} loaded drafts expire today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
+var EN={"Sonuçlar alınamadı":"Couldn’t load results","AI Video projeleri":"AI Video projects","{n} / {m} proje":"{n} / {m} projects","Proje silindi":"Project deleted","Proje silindi.":"Project deleted.","{n} proje silindi":"{n} projects deleted","Kaydedilmemiş proje kaydedildi":"The unsaved project was saved","Proje silinemedi; sayfayı yenileyip yeniden dene.":"Couldn’t delete the project; refresh the page and try again.","Proje geri alındı.":"Project restored.","{n} proje geri alındı.":"{n} projects restored.","Proje geri alınamadı.":"Could not restore the project.","Bu projenin daha yeni bir sürümü kayıtlı; o korundu.":"A newer version of this project is saved; it was kept.","Proje geri alındı ama cihazda 10/10 proje var; bir projeyi silince kaydedilir, silmeden bu sayfadan çıkarsan kaybolur.":"Project restored, but this device holds 10/10 projects; it’s saved once you delete a project and lost if you leave this page first.","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 günde yeni içerik":"New content in the last 7 days","Rakiplerinden {n} yeni":"{n} new from competitors","{n} rakip":"{n} competitors","1 rakip":"1 competitor","Kaynak bulunamadı":"Source not found","+{n} firma daha":"+{n} more companies","+1 firma daha":"+1 more company","Son tarama":"Last scan","Henüz taranmadı":"Not scanned yet","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Geri al":"Undo","Taslak geri alındı.":"Draft restored.","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Tür":"Type","Tür:":"Type:","Tümü":"All","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Expires in {n} days","Bugün {s} silinir":"Expires today at {s}","Yarın {s} silinir":"Expires tomorrow at {s}","1 taslak bugün silinecek":"1 draft expires today","Tüm taslakları göster":"Show all drafts","Silinecekleri göster":"Show expiring drafts","Geçmiş’te göster":"Show in History","Yüklenen {m} taslağa göre. Daha eski taslaklarda başkaları da olabilir.":"Based on the {m} drafts loaded. Older drafts may include more.","Bugün silinecek taslak yok":"No drafts expire today","Yüklenen {m} taslakta bugün silinecek yok":"None of the {m} loaded drafts expire today","Stüdyo taslakları 3 gün saklanır, sonra silinir.":"Studio drafts are kept for 3 days, then deleted.",
 "Henüz taslak yok.":"No drafts yet.","{n}/{t} tamam":"{n} of {t} done","Başlarken listesi gizlendi.":"Getting started list hidden.","Stüdyo’da ürettiğin taslaklar burada görünür, 3 gün saklanır.":"Drafts you create in Studio appear here and are kept for 3 days.","Firma ekleyince rakiplerinin yeni içerikleri burada görünür.":"Add a company and its competitors’ new content shows up here.","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Taslaklar alınamadı.":"Couldn’t load drafts.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Bu ay doldu":"Used up this month","Deneme hakkı doldu":"Trial allowance used","İçerik geçmişi":"Content history","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra","Sınırsız · yönetici":"Unlimited · admin",
 "Bekleyenler":"Waiting on you","Onay bekliyor":"Awaiting approval","Başarısız":"Failed","İlgini bekliyor":"Needs your attention","Cevap bekliyor":"Awaiting reply","Yayın kuyruğu":"Publishing queue","Chatbot":"Chatbot","1 yayın başarısız":"1 post failed to publish","{n} yayın başarısız":"{n} posts failed to publish","1 gönderi ilgini bekliyor":"1 post needs your attention","{n} gönderi ilgini bekliyor":"{n} posts need your attention","Yayın kuyruğuna git":"Open publishing queue","Bekleyen işler alınamadı.":"Couldn’t load what’s waiting on you.","Yayın kuyruğu durumu alınamadı.":"Couldn’t load the publishing queue status.","Chatbot durumu alınamadı.":"Couldn’t load the chatbot status.","{n} taslak bugün silinecek":"{n} drafts expire today",
 "Bağla":"Connect",
@@ -793,6 +793,10 @@ var liste=[],q='',plat='hepsi',dahaVar=false,bekleyen=[],araZ=null,gecmisIstek=0
 /* igux9: bitiyor = yalnız bugün silinecekler (istemci süzgeci; adres ?bitiyor=1, EN ?expiring=1). listeBit: liste sunucuda süzülmüş geldi (igux10 worker'ı;
    eski worker parametreyi yok sayar, bkz. sunucuBitiyor). gcBitOdak: adresten gelen süzgeçte ilk çizimde odak ilk silinecek satıra */
 var bitiyor=false,listeBit=false,gcBitOdak=false;
+/* igux9 inceleme B1: listeBitIstek = listenin ilk sayfası ?bitiyor=1 ile istendi. Süzgeçten çıkınca liste her zaman yeniden istenir (sıra sezgisi
+   0–1 satırda karar veremez; igux10 worker'ı yalnız silinecekleri döndürmüş olabilir). B3: gcSonrakiOdak = o yeniden istekten sonra odak adayları
+   (bir kez; yeni bir yenile() siler) */
+var listeBitIstek=false,gcSonrakiOdak=null;
 /* igux1 (yeniden 1.4): Planla, kuyruğun kabul ettiği türlerde (LinkedIn, Instagram açıklaması/Reels, kısa video, karusel; blog değil:
    studyo-kuyruk.js taslakOn) ve yalnız kuyruk planında (studyo-kabuk.js KUYRUK_PLAN ile aynı: Pro/Enterprise) görünür. Plan /gen/quota
    yanıtından (kotaAl; hak-cip.js tek istek) yalnız okunur; bilinene kadar gizli. Hak/fiyat metni yok. */
@@ -915,7 +919,7 @@ function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)retu
    li.rw.kayit: .rw-i (32 px kutu: tür ikonu, raydaki SVG; görselli video/karuselde ilk görsel karenin küçük resmi, yüklenemezse ikon),
    .rw-b (başlık .rw-t = Stüdyo’da açan bağlantı, en çok 2 satır, tam metin title’da; altında p.rw-m "Tür · zaman · silinme süresi"),
    .rw-a (igux4: Kopyala + Diğer). DOM’da başlık önce, meta sonra; bağlantının (açılamayan türde başlığın) aria-describedby’ı meta.
-   Yalnız "Bugün silinecek" data-sil-bugun alır (--warn). Gövde, ton ve karakter sayısı satırda yok: "Önizle"de (onizleAc).
+   Yalnız bugün silinecek satırın silinme süresi data-sil-bugun alır (--warn; igux9: bugunSilinir). Gövde, ton ve karakter sayısı satırda yok: "Önizle"de (onizleAc).
    igux7 (bul 1.3; YOL §2-E): satırlar tarih gruplarında — h3.gc-grup "Bugün" / "Dün" / "Önceki günler" (EN Today / Yesterday / Earlier),
    her grup kendi ul.rows’u (aria-labelledby = grup başlığı). Gruplar görünmez h2 "Stüdyo taslakları"nın (#h-taslak) altında: h1 > h2 > h3 grup >
    h4 satır başlığı (AI satırları h2 "AI Video projeleri" > h3). Grup takvim günü farkıyla (goreTarih ile aynı hesap, gunFark) */
@@ -924,7 +928,9 @@ function digerYon(b){var k=b.parentNode,p=k&&$('.ck-acilir__panel',k);if(!p)retu
 function suzgecGoster(acik){var f=$('#f-suzgec');if(!f)return;var a=d.activeElement,ic=!acik&&!f.hidden&&!!a&&f.contains(a);f.hidden=!acik;
   if(ic)odakVer(['#gecmis-bos .ck-durum__eylem .btn','#h-gecmis'])}
 function gecmisCiz(){
-  var f=suzulmus(),suz=!!q||plat!=='hepsi'||bitiyor,bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar'),ht=$('#h-taslak');kap.textContent='';kap.removeAttribute('data-durum');
+  /* igux9 inceleme B4: "bugün silinecek" süzgecinde en acil satır en üstte (oluşturma = silinme sırası, artan); odak (bitiyorOdak) ona gider.
+     Hepsi aynı tarih grubunda (3 takvim günü önce oluşturuldu): gruplar bozulmaz */
+  var f=bitiyor?bitSirala(suzulmus()):suzulmus(),suz=!!q||plat!=='hepsi'||bitiyor,bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar'),ht=$('#h-taslak');kap.textContent='';kap.removeAttribute('data-durum');
   /* igux3 (saklama 1.3): saklama cümlesi süzgecin altındaki sonuç satırında; ilk kullanım boşunda süzgeçle birlikte gizli (boş durum metni 3 günü zaten söyler) */
   $('#gecmis-bos').hidden=!bos;suzgecGoster(!bos);if(ht)ht.hidden=!f.length;
   var say=$('#sonuc-say');
@@ -944,6 +950,7 @@ function gecmisCiz(){
    sunucuda daha eski sayfa varken (dahaVar) metin "Yüklenen {m} taslağa göre…" der: ilk 50'nin ötesini vaat etmez (igux10 worker'ı yokken
    silinecekler en eski, yani yüklenmeyen sayfada olabilir). Canlı bölge değil (§2-F: tek duyuru #sonuc-say). Liste hata/yükleniyor durumunda,
    ÖRNEK'te ve AI Video süzgecinde gizli. f: gecmisCiz'in süzülmüş listesi (yoksa yeniden hesaplanır) */
+function bitSirala(f){return f.slice().sort(function(a,b){return (tarihNesne(a.tarih)-tarihNesne(b.tarih))||(+a.id-+b.id)})}
 function bitiyorYaz(f){var u=$('#gc-bitiyor');if(!u)return;var k=$('#kayitlar'),n=0;
   if(!ORNEK&&plat!=='aivideo'&&k&&!k.hasAttribute('data-durum')){f=f||suzulmus();n=bitiyor?f.length:f.filter(function(x){return bugunSilinir(x.tarih)}).length}
   u.hidden=!n;if(!n)return;
@@ -951,9 +958,11 @@ function bitiyorYaz(f){var u=$('#gc-bitiyor');if(!u)return;var k=$('#kayitlar'),
   b.textContent=n===1?t('1 taslak bugün silinecek'):t('{n} taslak bugün silinecek',{n:n});
   m.textContent=dahaVar?t('Yüklenen {m} taslağa göre. Daha eski taslaklarda başkaları da olabilir.',{m:liste.length}):'';m.hidden=!dahaVar;
   g.textContent=t(bitiyor?'Tüm taslakları göster':'Göster');g.setAttribute('aria-describedby','gc-bitiyor-b'+(dahaVar?' gc-bitiyor-m':''))}
+/* igux9 inceleme B5: liste yüklenirken (aria-busy) uyarıdaki düğme aria-disabled — eski sayıyla süzgece geçilmez; yanıt çizilince açılır */
+function bitiyorKilit(on){var g=$('#gc-bitiyor-git');if(!g)return;if(on)g.setAttribute('aria-disabled','true');else g.removeAttribute('aria-disabled')}
 /* igux9: ilk silinecek satırın başlığı (Stüdyo bağlantısı ya da odaklanabilir başlık); yoksa sayfa başlığı */
 function bitiyorOdak(){var li=$('#kayitlar .kayit');odakVer([li&&($('.kayit-bag',li)||$('.kayit-ad[tabindex]',li)),'#h-gecmis'])}
-function sayacMetin(f){var n=f.length;return (ORNEK&&n!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:n,m:liste.length}):(!ORNEK&&dahaVar&&n)?t('{n}+ taslak',{n:n}):(n===1?t('1 taslak'):t('{n} taslak',{n:n}))}
+function sayacMetin(f){var n=f.length;return (ORNEK&&n!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:n,m:liste.length}):(!ORNEK&&dahaVar&&n&&!bitiyor)?t('{n}+ taslak',{n:n}):(n===1?t('1 taslak'):t('{n} taslak',{n:n}))}
 /* igux7: tarih grubu — 0 Bugün, 1 Dün, 2 Önceki günler. Takvim günü farkı goreTarih’teki hesapla aynı (gelecek = bugün; tarih okunamazsa Önceki günler) */
 var GC_GRUP=['Bugün','Dün','Önceki günler'],gcGrupSira=0,gcGun='';
 /* igux7 inceleme 3: son tam çizimin yerel takvim günü — sayfa gece yarısını geçince "Daha eski" tam çizime döner (gruplar yeni güne göre) */
@@ -995,7 +1004,7 @@ function satirKur(x,gn){
    gelen sayfanın çizilen satırları döner (odak ve tek duyuru aynı kural). Sayaç sayacYaz ile (AI satırları yeniden kurulmaz, inceleme 7).
    Döner: eklenen li’ler (boş olabilir) */
 function gecmisEkle(gelen){var kap=$('#kayitlar'),g=(gelen||[]).filter(gcUyar);
-  if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}
+  if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()||bitiyor){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}
   var yeni=satirEkle(kap,g);
   sonSay=sayacMetin(suzulmus());avSessiz();digerBagla(kap);sayacYaz();bitiyorYaz();
   return yeni}
@@ -1299,7 +1308,8 @@ function taslakGetir(ekle){
   var pk=plat!=='hepsi'&&Object.prototype.hasOwnProperty.call(PAD,plat)?PAD[plat]:null;if(pk&&pk[3]){s.set('platform',pk[3]);if(pk[4])s.set('kind',pk[4])}
   if(ekle&&liste.length)s.set('before',liste[liste.length-1].id);
   /* igux9: süzgeç açıkken worker'a da söylenir (igux10: ?bitiyor=1 yalnız silinecekleri döndürür; eski worker parametreyi yok sayar, istemci süzgeci yine uygulanır) */
-  if(bitiyor)s.set('bitiyor','1');
+  /* inceleme B1: "Daha eski" isteği parametresiz — iki worker'da da sıradan eski sayfa döner, istemci süzer (gcUyar) */
+  if(bitiyor&&!ekle)s.set('bitiyor','1');
   /* igux1 (bul 2.1): yalnız son isteğin yanıtı işlenir (varlik-sayfa.js istekNo kalıbı); geç gelen eski yanıt listeyi ezmez, hata da göstermez → {_eski:true} */
   var qs=s.toString(),no=++gecmisIstek;
   return istek('/app/drafts'+(qs?'?'+qs:'')).then(function(j){
@@ -1308,7 +1318,7 @@ function taslakGetir(ekle){
     /* igux5: Geri al’ı bekleyen (sunucuda henüz silinmemiş) taslaklar gelen sayfadan süzülür; yeni liste nesli Geri al’ın yerleştirme kuralını seçer */
     var gelen=(Array.isArray(j.drafts)?j.drafts:[]).filter(function(x){return x&&x.id!=null&&!bekleyenMi(x.id)}).map(taslakCevir);
     /* igux9: sunucu süzdüyse (id ASC) liste yeniden yeniye çevrilir (tarih grupları ve sıra aynı kalır) */
-    if(!ekle){listeBit=bitiyor&&sunucuBitiyor(gelen);if(listeBit)gelen.reverse()}
+    if(!ekle){listeBitIstek=bitiyor;listeBit=bitiyor&&sunucuBitiyor(gelen);if(listeBit)gelen.reverse()}
     /* igux7: eklenen sayfa (j._gelen) "Daha eski"de satır satır eklenir (gecmisEkle) */
     if(!ekle)silNesil++;liste=ekle?liste.concat(gelen):gelen;dahaVar=!!j.next;j._gelen=gelen;return j;
   });
@@ -1379,7 +1389,7 @@ function gecmisKur(){
      (#kayitlar[aria-busy], soluk satırlar); yanıt (gecmisSonuc) ya da AI Video kipi meşguliyeti kaldırır. Hata listenin yerinde (gecmisSonuc → listeHata) */
   function yenile(ms){
     /* igux2 inceleme: yeni liste "Daha eski" düğmesini geri getirir, eski "Başka taslak yok." notu kalmaz */
-    sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';
+    sonSay='';$('#daha-btn').hidden=false;$('#daha-not').textContent='';gcSonrakiOdak=null;
     /* AI Video süzgeci yalnız bu cihazdaki projeleri gösterir: sunucuya istek yok; uçuştaki sunucu yanıtı da bayat sayılır (igux1 inceleme) */
     if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisIstek++;listeMesgul(false);gecmisCiz();return}
     /* igux1 inceleme: yeni liste gelene dek "Daha eski" gizli; bekleyen aramanın yanıtı bir "Daha eski" isteğiyle atılmasın */
@@ -1405,15 +1415,24 @@ function gecmisKur(){
   /* igux9: "bugün silinecek" süzgeci de temizlenir; yalnız o açıksa (tür seçili değil) odak arama kutusuna */
   $('#temizle').addEventListener('click',function(){var ara=!!q||(bitiyor&&plat==='hepsi');q='';plat='hepsi';bitiyor=false;$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()});
   /* igux9 (saklama 1.2): uyarıdaki "Göster" istemci süzgecidir — istek yok, yalnız bugün silinecekler çizilir, odak ilkine; adres ?bitiyor=1
-     (pushState: Geri tüm listeye döner). "Tüm taslakları göster" süzgeçten çıkar; liste sunucuda süzülmüşse (listeBit) yeniden istenir, odak düğmede */
-  $('#gc-bitiyor-git').addEventListener('click',function(){var b=this;if(ilkYuk)return;
-    if(bitiyor){bitiyor=false;gcAdresYaz(true);if(listeBit)yenile(0);else{gecmisCiz();odakVer([b,'#ara'])}return}
+     (pushState: Geri tüm listeye döner). "Tüm taslakları göster" süzgeçten çıkar */
+  /* inceleme B1/B3: liste ?bitiyor=1 ile istendiyse (listeBitIstek) çıkışta her zaman yeniden istenir; yanıt çizilince odak düğmede (uyarı kalktıysa
+     arama kutusunda; gcSonrakiOdak). B5: liste yüklenirken düğme aria-disabled (bosMu) */
+  $('#gc-bitiyor-git').addEventListener('click',function(){var b=this;if(ilkYuk||bosMu(b))return;
+    if(bitiyor){bitiyor=false;gcAdresYaz(true);if(bitYeniden()){yenile(0);gcSonrakiOdak=[b,'#ara','#h-gecmis']}else{gecmisCiz();odakVer([b,'#ara'])}return}
     bitiyor=true;gcAdresYaz(true);gecmisCiz();bitiyorOdak()});
+  /* süzgeç değişince yeniden istek gerekir mi: sunucuda süzülmüş olabilecek listeden çıkış ya da liste hatası (boş liste süzülmez) */
+  function bitYeniden(){var k=$('#kayitlar');return (listeBitIstek&&!bitiyor)||(!!k&&k.getAttribute('data-durum')==='hata')}
   /* igux8: Geri/İleri adresteki aramayı ve türü geri getirir; değiştiyse liste yeniden istenir. İnceleme 3: ilk yükleme sürerken (süzgeç kilitli)
      gelen Geri/İleri unutulmaz; ilk yanıt çizilince (gecmisSonuc) adres yeniden okunur */
-  /* igux9: yalnız ?bitiyor değiştiyse istek yok (istemci süzgeci); sunucuda süzülmüş listeden çıkılıyorsa yeniden istenir */
+  /* igux9: yalnız ?bitiyor değiştiyse istek yok (istemci süzgeci); ?bitiyor=1 ile istenmiş listeden çıkışta ya da liste hatasında yeniden istenir (bitYeniden) */
   gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat,b0=bitiyor;gcAdresOku();turYaz();
-    if(q!==q0||plat!==p0||(b0&&!bitiyor&&listeBit))yenile(0);else if(b0!==bitiyor)gecmisCiz()};
+    if(q!==q0||plat!==p0||(b0!==bitiyor&&bitYeniden())){var o=b0!==bitiyor&&bitOdakIcte();yenile(0);if(o)gcSonrakiOdak=bitOdakAday()}
+    else if(b0!==bitiyor){var o2=bitOdakIcte();gecmisCiz();if(o2){if(bitiyor)bitiyorOdak();else odakVer(bitOdakAday())}}};
+  /* inceleme ölçümü: Geri/İleri yalnız "bugün silinecek" süzgecini değiştirince liste yeniden çizilir; odak listedeyse (ya da düştüyse) gövdeye
+     düşmez — süzgece girince ilk (en acil) satıra, çıkınca uyarı düğmesine, o yoksa arama kutusuna */
+  function bitOdakIcte(){var a=d.activeElement,k=$('#kayitlar');return odakGitti()||(!!k&&!!a&&k.contains(a))}
+  function bitOdakAday(){return bitiyor?['#kayitlar .kayit .kayit-bag','#kayitlar .kayit .kayit-ad[tabindex]','#h-gecmis']:['#gc-bitiyor-git','#ara','#h-gecmis']}
   window.addEventListener('popstate',function(){gcPop()});
   kisayolKur();
   $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Yükleniyor…');
@@ -1438,7 +1457,7 @@ function ornekListe(){return TASLAK.map(function(x){return {id:String(x.id),p:x.
    AI listesi (IndexedDB) okununca, en geç 150 ms sonra açılır: bölüm sonradan gelip iskeleti itmez (CLS). gcAcik ekranın bir kez açıldığını tutar;
    tam sayfa durum (yakında, kapalı, sınır) seçilince geç kalan açılış onu ezmez. */
 function gecmisAc(){if(gcAcik)return;gcAcik=true;ekran('ana')}
-function listeMesgul(on){var k=$('#kayitlar');if(!k)return;if(on){k.setAttribute('aria-busy','true');return}k.removeAttribute('aria-busy')}
+function listeMesgul(on){var k=$('#kayitlar');bitiyorKilit(on);if(!k)return;if(on){k.setAttribute('aria-busy','true');return}k.removeAttribute('aria-busy')}
 function suzgecKilit(on){var a=$('#ara');if(a)a.readOnly=!!on;$$('#f-suzgec input, #gc-tur-ac').forEach(function(i){if(on)i.setAttribute('aria-disabled','true');else i.removeAttribute('aria-disabled')})}
 /* igux2 (ux 4.2, saklama 4.1): tam sayfa yalnız oturum (401), bölüm yok (404/not_ready), kapalı (403 origin) ve sınır kodlarında
    (gbTaslakYukle ile aynı dallanma); true = sayfa durumu değişti */
@@ -1451,9 +1470,11 @@ function tamSayfa(j,o){
 /* taslak isteği sonucu (ilk yükleme, arama/süzgeç, kart içi Yeniden dene): true = liste çizildi */
 function gecmisSonuc(j,o){ilkYuk=false;suzgecKilit(false);listeMesgul(false);
   /* igux9: Genel bakıştan ?bitiyor=1 ile gelince ilk çizimde odak ilk silinecek satıra (yalnız bir kez) */
-  if(j._s===200){gecmisAc();dahaUyariKaldir();gecmisCiz();if(gcBitOdak){gcBitOdak=false;if(bitiyor)bitiyorOdak()}if(gcPopBekle&&gcPop)gcPop();return true}
+  /* inceleme B3: süzgeçten çıkış isteğinden sonra odak (gcSonrakiOdak, bir kez); hata kartında Yeniden dene'ye */
+  var so=gcSonrakiOdak;gcSonrakiOdak=null;
+  if(j._s===200){gecmisAc();dahaUyariKaldir();gecmisCiz();if(gcBitOdak){gcBitOdak=false;if(bitiyor)bitiyorOdak()}if(so)odakVer(so);if(gcPopBekle&&gcPop)gcPop();return true}
   if(tamSayfa(j,o))return false;
-  gecmisAc();listeHata(j);if(gcPopBekle&&gcPop)gcPop();return false}
+  gecmisAc();listeHata(j);if(so)odakVer(['#kayitlar .gc-uyari .btn'].concat(so.slice(1)));if(gcPopBekle&&gcPop)gcPop();return false}
 /* igux2: kart içi kısmi hata — Genel bakış gbUyari kalıbı (kit ck-uyari--uyari): "Taslaklar alınamadı." (mevcut dize), ağda tek "Bağlantını kontrol
    edip yeniden dene.", ck-durum__kod (gbKod: yalnız bu yanıttan), yinele verilirse yenilemesiz btn-cizgi "Yeniden dene". Canlı bölge değil
    (§2-F: tek duyuru #sonuc-say; "Daha eski"de ckDuyur); düğmenin aria-describedby'ı başlık, varsa metin ve kod satırı. */
@@ -1468,7 +1489,7 @@ function gcUyari(j,yinele){var n=++GC_UYARI_N,u=el('div','ck-uyari ck-uyari--uya
     yb.addEventListener('click',function(){if(bosMu(yb))return;yinele(yb,mesgul(yb,'Deneniyor…'))});ey.appendChild(yb);g.appendChild(ey)}
   u.appendChild(ik);u.appendChild(g);return u}
 /* listenin yerinde hata (Y6): eski liste ve sonuç sayısı temizlenir, sayaç "Sonuçlar alınamadı"; AI Video bölümü ve süzgeç çalışmaya devam eder */
-function listeHata(j){var k=$('#kayitlar');liste=[];silNesil++;dahaVar=false;listeBit=false;sunucuBos=false;sonSay=t('Sonuçlar alınamadı');dahaUyariKaldir();
+function listeHata(j){var k=$('#kayitlar');liste=[];silNesil++;dahaVar=false;listeBit=false;listeBitIstek=false;sunucuBos=false;sonSay=t('Sonuçlar alınamadı');dahaUyariKaldir();
   k.textContent='';k.setAttribute('data-durum','hata');bitiyorYaz();k.appendChild(gcUyari(j,taslakYinele));var ht=$('#h-taslak');if(ht)ht.hidden=false;
   $('#f-suzgec').hidden=false;$('#gecmis-bos').hidden=true;$('#bulunamadi').hidden=true;$('#daha').hidden=true;
   $('#sonuc-say').textContent=sonSay;avCiz()}
@@ -1630,15 +1651,15 @@ function gbTaslakCiz(){
   /* gbux7 (UX-1.2, UX-7.1/7.2): satır ailesi .rows > .rw (studyo.css) — gövdede başlık (.rw-t, en çok 2 satır, tam metin title'da) ve altında
      meta (.rw-m: "Tür · göreli tarih · silinme süresi"); tür artık nötr rozet değil, meta metni (koyu temadaki rozet ayrımı sorunu da kalkar).
      Ayraç "·" smc-hesap.css'te üretilir (ekran okuyucuya okunmaz). Meta bağlantının açıklamasıdır (aria-describedby). Silinme süresi var olan
-     kalanGun dizeleri; yalnız "Bugün silinecek" data-gb-bugun alır (--warn). Liste altında Geçmiş sayfasındaki saklama cümlesi (yeni dize yok). */
+     silinmeBilgi metni (igux9: kesin an); yalnız bugün silinecek satır data-gb-bugun alır (--warn). Liste altında Geçmiş sayfasındaki saklama cümlesi (yeni dize yok). */
   else{var ul=el('ul','rows gb-rows');son.forEach(function(x,i){var li=el('li','rw'),gv=el('div','rw-b'),mid='gb-tm-'+i,
       a=el('a','rw-t gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis'),'aria-describedby':mid});
     if(x.konu)a.setAttribute('title',x.konu);
     if(ORNEK&&x.konu)a.setAttribute('lang','tr');
-    var m=el('span','rw-m',null,{id:mid}),g=goreTarih(x.tarih),kg=ORNEK?'':kalanGun(x.tarih);m.appendChild(el('span',null,padAd(x)));
+    var m=el('span','rw-m',null,{id:mid}),g=goreTarih(x.tarih),kg=ORNEK?null:silinmeBilgi(x.tarih);m.appendChild(el('span',null,padAd(x)));
     if(g)m.appendChild(el('time',null,g.metin,{datetime:g.iso,title:g.tam}));
-    /* igux9: metin ve bugün işareti Geçmiş ile aynı hesap (kalanGun / bugunSilinir) */
-    if(kg){var ks=el('span','gb-sil',kg);if(bugunSilinir(x.tarih))ks.setAttribute('data-gb-bugun','');m.appendChild(ks)}
+    /* igux9: metin ve bugün işareti Geçmiş ile aynı hesap (silinmeBilgi); inceleme B8: Geçmiş gibi <time datetime title> (tam an title'da) */
+    if(kg){var ks=el('time','gb-sil',kg.metin,{datetime:kg.iso,title:kg.tam});if(kg.bugun)ks.setAttribute('data-gb-bugun','');m.appendChild(ks)}
     gv.appendChild(a);gv.appendChild(m);li.appendChild(gv);ul.appendChild(li)});k.appendChild(ul);
     k.appendChild(el('p','ince gb-sakla',t('Stüdyo taslakları 3 gün saklanır, sonra silinir.')))}
   /* gbux2: taslak kartı artık .mod--ana üst çizgisi almaz (birincil yer başlık ya da Sıradaki adım şeridi).
@@ -1757,9 +1778,10 @@ function gbAdimSec(){var g=GB_ADIM,h=g.h&&gbHakBaslik(g.r),sx=ORNEK&&MOCKHOST?'#
   /* igux9 (saklama 1.2): eşleşme bugunSilinir ile (Geçmiş'teki uyarıyla aynı hesap); İçerik geçmişi bağlantısı "bugün silinecek" süzgecine derin
      bağlanır (?bitiyor=1, EN ?expiring=1: uyarı ilk ekranda, odak ilk silinecek satırda). Tek taslakta başlık kesin an ("Bugün 15:19’da silinir") */
   if(g.t===1&&!ORNEK){var xs=liste.filter(function(z){return bugunSilinir(z.tarih)}),x=xs.length===1?xs[0]:null,gy=yol('gecmis')+(dil==='en'?'?expiring=1':'?bitiyor=1');
-    if(xs.length>1)return {tur:'sil',baslik:t('{n} taslak bugün silinecek',{n:xs.length}),eylem:t('İçerik geçmişi'),href:gy};
+    /* inceleme B9: eylem varılan görünümü söyler (süzülmüş Geçmiş) */
+    if(xs.length>1)return {tur:'sil',baslik:t('{n} taslak bugün silinecek',{n:xs.length}),eylem:t('Silinecekleri göster'),href:gy};
     if(x){var hr=studyoHref(x),konu=x.konu||t('Başlıksız taslak');
-      return {tur:'sil',baslik:kalanGun(x.tarih),metin:konu,eylem:hr?t('Stüdyo’da aç'):t('İçerik geçmişi'),aria:hr?t('Stüdyo’da aç: {k}',{k:konu}):'',href:hr||gy}}}
+      return {tur:'sil',baslik:kalanGun(x.tarih),metin:konu,eylem:hr?t('Stüdyo’da aç'):t('Geçmiş’te göster'),aria:hr?t('Stüdyo’da aç: {k}',{k:konu}):'',href:hr||gy}}}
   return null}
 /* gbux8: Bekleyenler yanıtı da beklenir (k; 2. sıra başarısız yayın) — en geç 3 sn (son), şerit iki kez değişmesin */
 function gbAdim(){var g=GB_ADIM;gbBasla();if(!g.t||!g.b||!(g.h||g.z)||!(g.k||g.son)||!$('#gb-adim'))return;gbAdimCiz(gbAdimSec())}

@@ -157,7 +157,7 @@ function kur({ kok: kok0 = {}, gbn = "", bayrak = null, taslak = [], bag = BAG_Y
     zaman: (f, ms) => { if (ms === 800) sayac.push(f); else if (ms === 3000) sayac3.push(f); else setTimeout(f, ms); },
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { const m = dil === "en" ? EN[s] || s : s; return p ? m.replace(/\{(\w+)\}/g, (x, k) => p[k]) : m; }, ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün", bugunSilinir: () => false,
+    yol: (k) => "/" + k, studyoHref: () => "", padAd: () => "Video", tarih: () => "21 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }),  kalanGun: () => "Silinmesine 2 gün", bugunSilinir: () => false, silinmeBilgi: () => ({ metin: "Silinmesine 2 gün", tam: "27 Aralık 2026 14:20", iso: "2026-12-27T11:20:00.000Z", bugun: false }),
     kotaAl: (cb) => hakCb.push(cb),
     bosMu: (b) => b.getAttribute("aria-busy") === "true", mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: () => {}, oturumBitti: () => { ctx.oturum = true; }, hataGoster: () => {}, depo: () => depoL, SON_HATA: null,
@@ -183,10 +183,13 @@ const TASLAK5 = [
   { id: 5, konu: "Yıl sonu", p: "linkedin", tarih: "t0" }, { id: 4, konu: "", p: "video", tur: "carousel", tarih: "t1" },
   { id: 3, konu: "KPI", p: "blog", tarih: "t2" }, { id: 2, konu: "Reels", p: "instagram", tur: "reels", tarih: "t3" }, { id: 1, konu: "Video", p: "video", tarih: "t4" }];
 const GT = { t0: "Bugün 14:20", t1: "Bugün 06:30", t2: "Dün", t3: "2 gün önce", t4: "3 gün önce" };
-const KG = { t0: "Silinmesine 3 gün", t1: "Silinmesine 3 gün", t2: "Silinmesine 2 gün", t3: "Silinmesine 1 gün", t4: "Bugün silinecek" };
+/* igux9: silinme süresi silinmeBilgi ile (kesin an; "Silinmesine 1 gün" artık üretilmez) — [TR, EN] */
+const KG = { t0: ["Silinmesine 3 gün", "Expires in 3 days"], t1: ["Silinmesine 3 gün", "Expires in 3 days"], t2: ["Silinmesine 2 gün", "Expires in 2 days"],
+  t3: ["Yarın 09:00’da silinir", "Expires tomorrow at 09:00"], t4: ["Bugün 14:20’de silinir", "Expires today at 14:20"] };
 function hazirla(S, dil = "tr") {
   S.ctx.goreTarih = (s) => ({ metin: GT[s], tam: "tam:" + s, iso: "iso:" + s });
-  S.ctx.kalanGun = (s) => (KG[s] === "Bugün silinecek" ? S.ctx.t("Bugün silinecek") : KG[s]); S.ctx.bugunSilinir = (s) => KG[s] === "Bugün silinecek";
+  S.ctx.silinmeBilgi = (s) => (KG[s] ? { metin: KG[s][dil === "en" ? 1 : 0], tam: "tamsil:" + s, iso: "isosil:" + s, bugun: s === "t4" } : null);
+  S.ctx.kalanGun = (s) => (KG[s] ? KG[s][dil === "en" ? 1 : 0] : ""); S.ctx.bugunSilinir = (s) => s === "t4";
   S.ctx.padAd = (x) => ({ linkedin: "LinkedIn", video: x.tur === "carousel" ? "Karusel" : "Video", blog: "Blog", instagram: "Reels" })[x.p];
   S.ctx.studyoHref = (x) => (x.p === "linkedin" ? "" : "/st?t=" + x.id);
   return S;
@@ -210,9 +213,11 @@ for (const dil of ["tr", "en"]) {
       assert.equal(m.cocuk.length, 3);
       const [tur, tm, sil] = m.cocuk;
       assert.equal(tur.tagName, "SPAN"); assert.equal(tm.tagName, "TIME"); assert.equal(sil.className, "gb-sil");
+      /* igux9 inceleme B8: silinme süresi de <time> — tam an title'da, makine biçimi datetime (Geçmiş ile aynı) */
+      assert.deepEqual([sil.tagName, sil.getAttribute("datetime"), sil.getAttribute("title")], ["TIME", "isosil:" + x.tarih, "tamsil:" + x.tarih]);
       assert.equal(tm.textContent, GT[x.tarih]); assert.equal(tm.getAttribute("datetime"), "iso:" + x.tarih); assert.equal(tm.getAttribute("title"), "tam:" + x.tarih);
       const bugun = x.tarih === "t4";
-      assert.equal(sil.textContent, bugun ? (dil === "en" ? "Expires today" : "Bugün silinecek") : KG[x.tarih]);
+      assert.equal(sil.textContent, KG[x.tarih][dil === "en" ? 1 : 0]);
       assert.equal(sil.hasAttribute("data-gb-bugun"), bugun, "yalnız Bugün silinecek işaretli");
     });
     assert.equal(ul.cocuk[1].cocuk[0].cocuk[0].textContent, dil === "en" ? "Untitled draft" : "Başlıksız taslak");
@@ -225,11 +230,11 @@ for (const dil of ["tr", "en"]) {
 
 test("gbux7 taslak: tarih okunamazsa <time> çizilmez, süre geçmişse silinme yazılmaz; boş listede saklama cümlesi yok (boş durum zaten söylüyor); ÖRNEK'te süre yok", async () => {
   const S = hazirla(kur({ taslak: [{ id: 9, konu: "A", p: "linkedin", tarih: "x" }], bag: BAG_VAR, ses: SES_VAR, radar: RADAR_IKI }));
-  S.ctx.goreTarih = () => null; S.ctx.kalanGun = () => ""; S.ctx.genelYukle(); await S.coz();
+  S.ctx.goreTarih = () => null; S.ctx.silinmeBilgi = () => null; S.ctx.genelYukle(); await S.coz();
   const m = S.$("#gb-taslak .rw-m"); assert.equal(m.cocuk.length, 1); assert.equal(m.cocuk[0].textContent, "LinkedIn");
   const B = hazirla(kur({ taslak: [], bag: BAG_VAR, ses: SES_VAR, radar: RADAR_IKI })); B.ctx.genelYukle(); await B.coz();
   assert.equal(B.$("#gb-taslak .gb-sakla"), null); assert.ok(B.$("#gb-taslak .gb-bos"));
-  assert.ok(GENEL.includes("kg=ORNEK?'':kalanGun(x.tarih)"), "örnek veride (eski tarihler) silinme süresi yazılmaz");
+  assert.ok(GENEL.includes("kg=ORNEK?null:silinmeBilgi(x.tarih)"), "örnek veride (eski tarihler) silinme süresi yazılmaz");
 });
 
 test("gbux7 hesap ve radar satırları: .rows > .rw — hesapta .rw-i ikon + .rw-t ad + .rw-x (rozet/fiil); radarda .rw-t firma + .rw-x", async () => {
@@ -295,9 +300,10 @@ test("gbux7 EK: deneme bu açılışta bittiyse Oluştur ızgarası kalkmaz, ipu
 
 
 /* ---------- 5) sözlük, ?v, kapsam ---------- */
-test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires in 1 day' / 'Expires today'); saklama cümlesi EN eşli (igux3'ten beri Geçmiş süzgeç satırında kısa cümle); başka yeni anahtar yok", () => {
-  assert.equal(EN["Bugün silinecek"], "Expires today");
-  assert.equal(EN["Silinmesine {n} gün"], "Expires in {n} days"); assert.equal(EN["Silinmesine 1 gün"], "Expires in 1 day");
+test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days'; igux9: 'Expires today at {s}' / 'Expires tomorrow at {s}', eski 'Expires in 1 day' / 'Expires today' kalktı); saklama cümlesi EN eşli (igux3'ten beri Geçmiş süzgeç satırında kısa cümle); başka yeni anahtar yok", () => {
+  assert.equal(EN["Silinmesine {n} gün"], "Expires in {n} days"); assert.equal(EN["Bugün {s} silinir"], "Expires today at {s}"); assert.equal(EN["Yarın {s} silinir"], "Expires tomorrow at {s}");
+  /* igux9 inceleme B7: artık üretilmeyen dizeler sözlükte yok */
+  assert.equal(EN["Bugün silinecek"], undefined); assert.equal(EN["Silinmesine 1 gün"], undefined);
   /* igux3 (saklama 1.3): Geçmiş'te cümle süzgecin altındaki sonuç satırına indi ve kısaldı ("Stüdyo taslakları 3 gün saklanır."; igux3 inceleme 2: AI projelerine ait okunmasın); Genel bakış listesinin altındaki tam cümle ve EN eşi aynı */
   assert.equal(EN["Stüdyo taslakları 3 gün saklanır, sonra silinir."], "Studio drafts are kept for 3 days, then deleted.");
   assert.ok(oku("hesap/gecmis.html").includes('<p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>'));
@@ -307,8 +313,8 @@ test("gbux7 sözlük: EN silinme süresi eşli ('Expires in {n} days' / 'Expires
 
 for (const p of ["genel-bakis.html", "en/overview.html"]) test(`gbux7 ?v ${p}: smc-hesap.js f56, smc-hesap.css f37, gb-iskelet.js f9 (gbux9 artırdı)`, () => {
   const h = oku(p);
-  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
-  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+  assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
+  assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
   assert.ok(h.includes('<script src="/assets/gb-iskelet.js?v=f9"></script>'));
   assert.doesNotMatch(h, /smc-hesap\.css\?v=f3[01]"|smc-hesap\.js\?v=f(49|50)"/);
 });

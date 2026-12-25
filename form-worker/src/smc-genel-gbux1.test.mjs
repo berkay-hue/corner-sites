@@ -42,8 +42,8 @@ for (const [p, dil, yuk] of SAYFA) {
     for (const id of ["gb-taslak", "gb-bag", "gb-radar"]) assert.doesNotMatch(govde(id), /ck-gizli|Yükleniyor|Loading/, id);
     /* tek amber: başlıktaki Yeni içerik oluştur */
     assert.equal((s.match(/data-birincil/g) || []).length, 1);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
     assert.ok(h.includes('<main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true" aria-labelledby="h-genel">'), "#icerik aria-busy ekran('ana') ile kalkar");
   });
 }
@@ -130,7 +130,7 @@ function kur({ dil = "tr", yanit }) {
     el: (tag, cls, txt, ozn) => { const e = yeni(tag, cls); if (txt != null) e.textContent = txt; for (const k in ozn || {}) e.setAttribute(k, ozn[k]); return e; },
     t: (s, p) => { let r = dil === "en" && EN[s] ? EN[s] : s; if (p) r = r.replace(/\{(\w+)\}/g, (m, k) => p[k]); return r; },
     ikonYap: () => yeni("svg", "ikon"),
-    yol: (k) => "/" + k, studyoHref: () => "/", padAd: () => "LinkedIn", tarih: () => "24 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }), kalanGun: () => "Silinmesine 2 gün", bugunSilinir: () => false,
+    yol: (k) => "/" + k, studyoHref: () => "/", padAd: () => "LinkedIn", tarih: () => "24 Aralık 2026", goreTarih: () => ({ metin: "Bugün 14:20", tam: "24 Aralık 2026 14:20", iso: "2026-12-24T11:20:00.000Z" }), kalanGun: () => "Silinmesine 2 gün", bugunSilinir: () => false, silinmeBilgi: () => ({ metin: "Silinmesine 2 gün", tam: "27 Aralık 2026 14:20", iso: "2026-12-27T11:20:00.000Z", bugun: false }),
     bosMu: (b) => b.getAttribute("aria-busy") === "true",
     mesgul: (b) => { b.setAttribute("aria-busy", "true"); return () => b.removeAttribute("aria-busy"); },
     ekran: (ad, o) => { log.ekran.push(ad); log.odak.push(o ? 1 : 0); }, oturumBitti: () => { log.oturum++; }, hataGoster: (k, o, s) => { log.hata.push([k, s]); log.odak.push(o ? 1 : 0); },

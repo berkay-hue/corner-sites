@@ -214,7 +214,8 @@ test("igux8 #3: arama yazılırken adres gecikmeli (300 ms) replace; temizle pus
   assert.ok(k.includes("$('#ara').addEventListener('input',function(){q=this.value.trim().slice(0,100);yenile(300);clearTimeout(adresZ);adresZ=zaman(function(){gcAdresYaz(false)},300)});"));
   /* inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir (gcPopBekle), ilk yanıt çizilince gecmisSonuc işler */
   /* igux9: yalnız ?bitiyor değiştiyse istek yok (istemci süzgeci); sunucuda süzülmüş listeden çıkılıyorsa yeniden istenir */
-  assert.ok(k.includes("gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat,b0=bitiyor;gcAdresOku();turYaz();\n    if(q!==q0||plat!==p0||(b0&&!bitiyor&&listeBit))yenile(0);else if(b0!==bitiyor)gecmisCiz()};\n  window.addEventListener('popstate',function(){gcPop()});"));
+  assert.ok(k.includes("gcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;var q0=q,p0=plat,b0=bitiyor;gcAdresOku();turYaz();\n    if(q!==q0||plat!==p0||(b0!==bitiyor&&bitYeniden())){var o=b0!==bitiyor&&bitOdakIcte();yenile(0);if(o)gcSonrakiOdak=bitOdakAday()}\n    else if(b0!==bitiyor){var o2=bitOdakIcte();gecmisCiz();if(o2){if(bitiyor)bitiyorOdak();else odakVer(bitOdakAday())}}};"));
+  assert.ok(k.includes("window.addEventListener('popstate',function(){gcPop()});"));
   assert.ok(k.includes("q='';plat='hepsi';bitiyor=false;$('#ara').value='';turYaz();gcAdresYaz(true);yenile(0);$(ara?'#ara':'#gc-tur-ac').focus()"));
 });
 
@@ -336,7 +337,7 @@ test("igux8 inceleme 2: süzgeç gizlenirken odak içindeyse boş durumun bağla
 test("igux8 inceleme 3: ilk yükleme sürerken gelen Geri/İleri bekletilir; ilk yanıt (başarı ya da liste hatası) çizilince işlenir", () => {
   const kayit = [];
   /* gerçek gecmisAc (gcAcik=true) ile */
-  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
+  const src = "var SINIR_KOD=/^(limit)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc", "gecmisAc") +
     "\ngcPop=function(){if(ilkYuk||!gcAcik){gcPopBekle=true;return}gcPopBekle=false;kayit.push('pop')};\nreturn {sonuc:gecmisSonuc,pop:function(){gcPop()}};";
   const kur = () => new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir", "kayit", src)(
     () => {}, () => false, () => {}, () => {}, () => kayit.push("ciz"), () => kayit.push("hata"), () => {}, () => {}, () => {}, kayit);
@@ -384,9 +385,9 @@ test("igux8 kapsam: yeni kodda Viral bayrağı, kilitliMi, hak/fiyat, innerHTML,
   for (const H of Object.values(SAYFA)) assert.doesNotMatch(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), /style=|<script>(?!<)/);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux8 ?v ${d}: smc-hesap.js f73, smc-hesap.css f54; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+  test(`igux8 ?v ${d}: smc-hesap.js f74, smc-hesap.css f55; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=f7[01]"|smc-hesap\.css\?v=f5[12]"/);
   });
 }

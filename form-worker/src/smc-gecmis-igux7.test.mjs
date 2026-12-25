@@ -191,7 +191,7 @@ test("igux7 #2: eklenen sayfa yalnız o anki süzgece uyanları ekler; E1 işare
   assert.deepEqual(bos.yapi(), ["H3:Bugün", "UL:1"]);
   assert.equal(yb.length, 1); assert.equal(bul(yb[0], "kayit-ad").getAttribute("id"), "kt-20");
   const c = kes(HESAP, "function gecmisEkle(");
-  assert.ok(c.includes("if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}"), "hata/boş durumda ya da gün değişince tam çizim");
+  assert.ok(c.includes("if(!kap||kap.hasAttribute('data-durum')||!$('.gc-rows',kap)||gcGun!==gunAnahtar()||bitiyor){gecmisCiz();return kap?$$('.kayit',kap).filter(function(li){return g.indexOf(li._x)>=0}):[]}"), "hata/boş durumda, gün değişince ya da (igux9 inceleme B4) 'bugün silinecek' süzgecinde (silinme sırası) tam çizim");
   assert.ok(c.includes("satirEkle(kap,g)") && c.includes("g=(gelen||[]).filter(gcUyar)"));
   assert.doesNotMatch(c, /textContent=''/, "kapsayıcı temizlenmez");
 });
@@ -257,7 +257,7 @@ test("igux7 #3: dahaVar iken sayaç '50+ taslak' (EN '50+ drafts'); son sayfada 
   r.api.dahaYok(); r.api.ekle(Array.from({ length: 12 }, (_, i) => ({ ...LISTE[4], id: String(40 - i) })));
   assert.equal(r.kayit.sonSay, "62 taslak");
   assert.doesNotMatch(kes(HESAP, "function sayacMetin("), /COUNT|fetch|istek\(/, "toplam sorgusu yok");
-  assert.ok(kes(HESAP, "function sayacMetin(").includes("(!ORNEK&&dahaVar&&n)?t('{n}+ taslak',{n:n})"));
+  assert.ok(kes(HESAP, "function sayacMetin(").includes("(!ORNEK&&dahaVar&&n&&!bitiyor)?t('{n}+ taslak',{n:n})"), "igux9 inceleme B10: süzgeçte '+' yok (belirsizliği uyarıdaki not söyler)");
 });
 
 /* ---------- 4) tek tarih dili ---------- */
@@ -305,12 +305,12 @@ test("igux7: liste üstü dar ekranda sıkı — yalnız boşluk değerleri; met
 test("igux7: yeni fonksiyonlarda Viral bayrağı, kilitliMi, fiyat/ödeme, satır içi stil ya da HTML dizesi yok; saklama/hak dizeleri aynen", () => {
   const js = F("gecmisCiz", "sayacMetin", "gunFark", "gunAnahtar", "grupNo", "satirEkle", "satirKur", "gecmisEkle", "sayacYaz", "taslakMeta", "saatYaz");
   assert.doesNotMatch(js, /viral|kilitliMi|fiyat|ödeme|iyzico|innerHTML|insertAdjacentHTML|\.style\b|hak-cip/i);
-  for (const [k, v] of [["Stüdyo taslakları 3 gün saklanır, sonra silinir.", "Studio drafts are kept for 3 days, then deleted."], ["Bugün silinecek", "Expires today"], ["Silinmesine {n} gün", "Expires in {n} days"], ["Başka taslak yok.", "No more drafts."]]) assert.equal(EN[k], v, k);
+  for (const [k, v] of [["Stüdyo taslakları 3 gün saklanır, sonra silinir.", "Studio drafts are kept for 3 days, then deleted."], ["Bugün {s} silinir", "Expires today at {s}"], ["Silinmesine {n} gün", "Expires in {n} days"], ["Başka taslak yok.", "No more drafts."]]) assert.equal(EN[k], v, k);
 });
 for (const [d, H] of Object.entries(SAYFA)) {
-  test(`igux7 ?v ${d}: smc-hesap.js f73, smc-hesap.css f54; eski sürüm yok`, () => {
-    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+  test(`igux7 ?v ${d}: smc-hesap.js f74, smc-hesap.css f55; eski sürüm yok`, () => {
+    assert.ok(H.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
     assert.doesNotMatch(H, /smc-hesap\.js\?v=(f6\d|f7[01])"|smc-hesap\.css\?v=(f4\d|f5[012])"/);
   });
 }

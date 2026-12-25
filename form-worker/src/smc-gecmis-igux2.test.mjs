@@ -101,7 +101,7 @@ test("igux2 #1: ilk yanıt gelene dek sayaç boş (AI sayısı tek başına yaz�
   const c = kes(HESAP, "function avCiz(");
   assert.ok(c.includes("if(!$('#kayitlar-durum'))sy=[sonSay,ek].filter(Boolean).join(' · ');"), "sayaç metni bulYaz(sy) ile yazılır (igux3 inceleme 1)");
   const k = new E("div"); k.setAttribute("aria-busy", "true");
-  const f = new Function("$", F("listeMesgul") + "\nreturn listeMesgul;");
+  const f = new Function("$", F("bitiyorKilit", "listeMesgul") + "\nreturn listeMesgul;");
   const m = f((s) => (s === "#kayitlar" ? k : null));
   m(false); assert.equal(k.hasAttribute("aria-busy"), false);
   m(true); assert.equal(k.getAttribute("aria-busy"), "true");
@@ -151,7 +151,7 @@ test("igux2 #2: ağ hatasında kartta tek cümle (ck-durum kartında 'sunucu yan
 function sonucKur() {
   const iz = [];
   const f = new Function("oturumBitti", "bolumYok", "ekran", "hataGoster", "gecmisAc", "gecmisCiz", "listeHata", "suzgecKilit", "listeMesgul", "dahaUyariKaldir",
-    "var SINIR_KOD=/^(limit|trial_ended|plan_required)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false;\n" + F("tamSayfa", "gecmisSonuc") + "\nreturn {sonuc:gecmisSonuc,ilk:function(){return ilkYuk}};");
+    "var SINIR_KOD=/^(limit|trial_ended|plan_required)$/,ilkYuk=true,gcAcik=false,gcPopBekle=false,gcPop=null,gcBitOdak=false,bitiyor=false,gcSonrakiOdak=null;\n" + F("tamSayfa", "gecmisSonuc") + "\nreturn {sonuc:gecmisSonuc,ilk:function(){return ilkYuk}};");
   const api = f(() => iz.push("oturum"), (j) => j._s === 404 || (j._s === 503 && j.error === "not_ready"), (a, o) => iz.push("ekran:" + a + ":" + (o ? 1 : 0)),
     (k, o, s) => iz.push("tam:" + k + ":" + s), () => iz.push("ac"), () => iz.push("ciz"), (j) => iz.push("kart-ici:" + j._s), (on) => iz.push("kilit:" + on), (on) => iz.push("mesgul:" + on), () => iz.push("daha-temiz"));
   return { api, iz };
@@ -327,10 +327,10 @@ test("igux2 CSS: iskelet satırı, meşgul soluk satırlar, çerçevesiz kart i�
   const blok = CSS.slice(CSS.indexOf("/* igux2 (bul 6.1)"), CSS.indexOf("/* igux6 (bul 1.1/1.4")).replace(/@media \([^)]*\)/g, "");
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|rgb|\d+px(?!\s+solid)/i);
 });
-test("igux2 ?v (igux9 artırdı): smc-hesap.js f73 ve smc-hesap.css f54 Geçmiş TR + EN'de; eski sürüm yok", () => {
+test("igux2 ?v (igux9 artırdı): smc-hesap.js f74 ve smc-hesap.css f55 Geçmiş TR + EN'de; eski sürüm yok", () => {
   for (const h of Object.values(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f73" defer></script>'));
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f54">'));
+    assert.ok(h.includes('<script src="/assets/smc-hesap.js?v=f74" defer></script>'));
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
     assert.doesNotMatch(h, /smc-hesap\.js\?v=f(5[789]|6[0-6])"|smc-hesap\.css\?v=f(3[89]|4[0-7])"/);
   }
 });
