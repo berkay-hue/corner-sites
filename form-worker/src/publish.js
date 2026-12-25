@@ -46,10 +46,10 @@ export function mediaKapi(env, site, user) {
   return null;
 }
 export const MAX_PER_RUN = 6, MAX_ATTEMPTS = 5;
-// Çağrı başına D1 ifadesi (her batch ifadesi ayrı sayılır): hazırlık 9 (batch 7 + plan düşüşü batch'i 2), kira 1, iş başına
-// en çok 6 (token oku, yenileme yazımı ×2 (eskimiş + 401 sonrası), konteyner, sonuç + olay), bırakma batch'i 2.
-// 9 + 1 + 6×6 + 2 = 48 ≤ 50.
-export const PREP_D1 = 9, JOB_D1 = 6, RELEASE_D1 = 2;
+// Çağrı başına D1 ifadesi (her batch ifadesi ayrı sayılır): boşta yoklaması 1 (cron5), hazırlık 9 (batch 7 + plan düşüşü batch'i 2), kira 1,
+// iş başına en çok 6 (token oku, yenileme yazımı ×2 (eskimiş + 401 sonrası), konteyner, sonuç + olay), bırakma batch'i 2.
+// 1 + 9 + 1 + 6×6 + 2 = 49 ≤ 50.
+export const IDLE_D1 = 1, PREP_D1 = 9, JOB_D1 = 6, RELEASE_D1 = 2;
 // Yeni işe yalnız turun ilk 20 sn'sinde başlanır (IG yoklama beklemesi iş başına ~3 sn). DOĞRULANMALI: cron duvar süresi.
 export const DEADLINE_MS = 20000;
 const MAX_BODY = 16000, MAX_OPEN = 100, MAX_MEDIA = 1000, MAX_DAYS = 180, PAST_GRACE_MS = 5 * 60 * 1000;
@@ -757,6 +757,15 @@ const planDropBatch = DB => [
     last_error = 'plan_required', updated_at = datetime('now') WHERE ${PLAN_DROP}`),
 ];
 
+// Boşta yoklaması (cron5, 25.12: */5 cron CPU'su 7 → 9 ms, ücretsiz plan sınırı 10 ms). Workers'ta CPU'yu JS değil bağlama çağrısı
+// sayısı belirliyor (yerel workerd ölçümü: çağrı başına ≈ 0,4–0,7 ms, JS ≈ 0,02 ms): kuyruk boşken hazırlık batch'i, plan düşüşü batch'i ve kira
+// her 5 dakikada boşuna 3 çağrıydı. Tek ifade iki kümeyi sorar: a = planlandi/yayinlaniyor iş (kira, bayatlama, kira süresi, hesap değişimi,
+// plan düşüşü yalnız bunlara dokunur), b = 90 günlük gövde boşaltmasının adayı. İkisi de yoksa tur 1 ifadeyle biter; biri varsa bugünkü
+// yol aynen çalışır. Koşullar hazırlık ifadelerinin üst kümesi (yanlış "boş" yok); satır okunamazsa (beklenmeyen biçim) bugünkü yol.
+export const IDLE_SQL = `SELECT EXISTS (SELECT 1 FROM publish_jobs WHERE state IN ('planlandi', 'yayinlaniyor')) AS a,
+  EXISTS (SELECT 1 FROM publish_jobs WHERE state IN ('yayinlandi', 'iptal') AND body <> '' AND updated_at <= datetime('now', '-90 days')) AS b`;
+const isIdle = row => !!row && Number(row.a) === 0 && Number(row.b) === 0;
+
 // Kira (TEKNIK-PLAN §3 SQL'i + platform eşleşmesi, yazma kapsamı ve art arda 3 başarısızlık kesicisi). Kapılar 4-6 burada;
 // hesap başına turda en çok 1 iş ve hesapta yayinlaniyor iş varken yenisi yok. Kesici: hesabın son 3 sonuçlanmış işi
 // (bayat hariç) basarisiz ise, o son hatadan önce onaylanmış işler beklemede kalır; sahibin yeni onayı/yeniden denemesi açar.
@@ -902,7 +911,8 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
   const g = gates(env);
   if (!g) return { skipped: true };
   const t0 = clock();
-  const st = { sub, used: 0, d1: 0 };
+  const st = { sub, used: 0, d1: IDLE_D1 };
+  if (isIdle(await env.DB.prepare(IDLE_SQL).first())) return { leased: 0, done: [], released: 0, sub: 0, d1: st.d1, idle: true };
   await env.DB.batch(prepBatch(env.DB));
   // Plan düşüşü okunamazsa (0018 yok ya da hata) planlı siteler bu tur kiralanmaz: HTTP kapısı gibi kapalı kalır
   let sites = g.sites;
@@ -913,7 +923,7 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
   st.d1 += PREP_D1;
   // Kira sayısı platform maliyetiyle (karusel daha pahalı: iş başı kontrol jobCost ile, sığmazsa "budget" ile geri bırakılır)
   const maxCost = Math.max(...g.platforms.map(p => COST[p]));
-  const limit = Math.min(g.perRun, Math.floor(sub / maxCost), Math.floor((d1 - PREP_D1 - 1 - RELEASE_D1) / JOB_D1));
+  const limit = Math.min(g.perRun, Math.floor(sub / maxCost), Math.floor((d1 - IDLE_D1 - PREP_D1 - 1 - RELEASE_D1) / JOB_D1));
   if (limit < 1) return { leased: 0, done: [], released: 0, sub: 0, d1: st.d1 };
   st.d1++;
   const tt = JSON.stringify(ttList(env)), yt = JSON.stringify(ytList(env));

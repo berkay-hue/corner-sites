@@ -18,7 +18,7 @@ import { isVarlikGet, varlikImzaGet } from "./varlik.js";
 import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
 import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 import { proArkaKuyruk } from "./aivideo-pro-arka.js";
-import { geciciTemizle } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 5 dk)
+import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";   // vpux36: eleştiri kuyruğunun geçici temas sayfaları (R2, ≤ 1 sa; saatlik + 15 dk)
 
 // 10 dakikada IP başına en fazla RATE, ağ öneki (IPv4 /24, IPv6 /48) başına NET_RATE gönderim;
 // site başına günde en fazla SUBMIT_MAIL_DAY (varsayılan MAIL_DAY) bildirim e-postası
@@ -251,9 +251,12 @@ export default {
       let used = { sub: 50, d1: 50 };
       try { const r = await publishTick(env); used = { sub: r?.sub || 0, d1: r?.d1 || 0 }; } catch (e) { console.log("publish", e?.message?.slice(0, 80)); }
       // vpux36 inceleme 2 (D4 ≤ 1 sa): eleştiri kuyruğunun geçici temas sayfaları burada da (tek listeleme + en çok 1 toplu silme, D1 yok);
-      // yalnız en az 2 alt istek kaldıysa, harcadığı cmsTick'in payından düşer. Atlanırsa saatlik görev aynı işi yapar
-      if (50 - used.sub >= 2) {
-        try { const g = await geciciTemizle(env, Date.now(), 1); used.sub += g.liste + g.sil; }
+      // yalnız en az 2 alt istek kaldıysa, harcadığı cmsTick'in payından düşer. Atlanırsa saatlik görev aynı işi yapar.
+      // cron5: CPU'yu bağlama çağrısı sayısı belirlediği için (R2 listelemesi ≈ 1 D1 çağrısı) her 3. turda (geciciTuru: UTC dakika 5, 20, 35,
+      // 50); 45 dk eşik + en çok 15 dk aralık = ≤ 1 sa; tek sayfa GECICI_LISTE_SEYREK (100) nesne (listeleme CPU'su nesne sayısıyla büyür).
+      // publishTick/cmsTick boşta yoklamayla (1'er ifade) boş turda 3 + 5 çağrı yerine 2 çağrı
+      if (geciciTuru(event.scheduledTime) && 50 - used.sub >= 2) {
+        try { const g = await geciciTemizle(env, Date.now(), 1, GECICI_LISTE_SEYREK); used.sub += g.liste + g.sil; }
         catch (e) { used.sub += 2; console.log("avpro gecici", e?.message?.slice(0, 80)); }
       }
       try { await cmsTick(env, fetch, { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
@@ -268,7 +271,7 @@ export default {
     // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün), aivideo_proje, F18-2 aivideo_kaynak ve vpux22 Viral Pro içeriği (30 gün, 6 ifadelik sırada her saat biri) ve K1 yarım kalmış varlık yüklemeleri (1 gün) + 30 günlük çöp (R2 nesnesi de silinir, kit başvurusu NULL): her saat 9 ifade
     try { await genCleanup(env, new Date(event?.scheduledTime || Date.now()).getUTCHours()); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
     // vpux36 (D4): Viral Pro eleştiri kuyruğunun geçici temas sayfaları (R2 VARLIK gecici/avpro/<is>/<tur>.png): 45 dk'dan eskiler silinir
-    // (tüketici zaten siler; bu yalnız yarıda kalanlar için; 5 dk'lık dal da tek sayfa siler). D1 yok; en çok 2 listeleme (500'er) + 2 toplu silme
+    // (tüketici zaten siler; bu yalnız yarıda kalanlar için; 5 dk'lık dal da 15 dk'da bir tek sayfa siler). D1 yok; en çok 2 listeleme (500'er) + 2 toplu silme
     try { await geciciTemizle(env, Date.now()); } catch (e) { console.log("avpro gecici", e?.message?.slice(0, 80)); }
     // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
