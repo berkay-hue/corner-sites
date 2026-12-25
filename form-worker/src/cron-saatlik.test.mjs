@@ -71,9 +71,11 @@ const kos = async (env, saat, gun = 28) => {
   return satir;
 };
 const n = (db, sql) => db.prepare(sql).get().n;
+// Senkron açık + iki platform hazır (gerçek secret yok; OAuth anahtarı 32 bayt)
+const SENKRON_ENV = { METRICS_ENABLED: "1", TIKTOK_CLIENT_KEY: "x", TIKTOK_CLIENT_SECRET: "x", YOUTUBE_CLIENT_ID: "x", YOUTUBE_CLIENT_SECRET: "x", OAUTH_TOKEN_KEY: "A".repeat(43) };
 
 // ---- 1. Plan: her saat tek batch, ağır temizlikler 3 saatte bir ----
-test("cron17 plan: her saatlik işler 24 saatte 24 kez, gruptakiler 8 kez (UTC saat % 3); saat başına 17/16/19 ifade; bekleyen sınırı + en kötü yük = 50", () => {
+test("cron17 plan: her saatlik işler 24 saatte 24 kez, gruptakiler 8 kez (UTC saat % 3); saat başına 18/17/20 ifade (+ senkron açıkken vade listesi); bekleyen sınırı + en kötü yük = 50", () => {
   const kac = new Map();
   for (let h = 0; h < 24; h++) for (const ad of C.saatlikIsler(h)) kac.set(ad, (kac.get(ad) || 0) + 1);
   for (const ad of C.SAATLIK_HER) assert.equal(kac.get(ad), 24, ad);
@@ -81,12 +83,15 @@ test("cron17 plan: her saatlik işler 24 saatte 24 kez, gruptakiler 8 kez (UTC s
   // her iş tam bir grupta (aynı iş iki kez koşmaz, hiçbiri dışarıda kalmaz)
   const hepsi = [...C.SAATLIK_HER, ...C.SAATLIK_GRUP.flat()];
   assert.equal(new Set(hepsi).size, hepsi.length);
-  assert.deepEqual(new Set(hepsi), new Set(["bekleyen", "keepDays", "genSaatlik", "varlikSec", "girisDeneme", "cleanup", "smcRetention", "ytRetention", "genSayac", "botCleanup", "puanSaklama"]));
+  assert.deepEqual(new Set(hepsi), new Set(["bekleyen", "keepDays", "genSaatlik", "varlikSec", "girisDeneme", "cleanup", "smcRetention", "ytRetention", "genSayac", "botCleanup", "puanSaklama", "yoklama", "senkron"]));
   const db = d1(tamDb());
-  const ifade = h => C.saatlikPlan(db, h).reduce((a, p) => a + p.st.length, 0);
-  assert.deepEqual([0, 1, 2, 3, 23].map(ifade), [17, 16, 19, 17, 19]);
+  const ifade = (h, env) => C.saatlikPlan(db, h, Date.now(), env).reduce((a, p) => a + p.st.length, 0);
+  // cron17b: + yoklama (her saat 1); senkron vade listesi yalnız METRICS_ENABLED + hazır platformda (1)
+  assert.deepEqual([0, 1, 2, 3, 23].map(h => ifade(h)), [18, 17, 20, 18, 20]);
+  assert.deepEqual([0, 1, 2].map(h => ifade(h, SENKRON_ENV)), [19, 18, 21]);
+  assert.deepEqual([0, 1, 2].map(h => ifade(h, { ...SENKRON_ENV, METRICS_ENABLED: "0" })), [18, 17, 20], "senkron kapalı: vade listesi yok");
   // inceleme 1: SAATLIK_EN_COK plandan sayılan en kalabalık saat; bekleyen okuması + en kötü sabit yük (batch + varlık silmesi) = 50
-  assert.equal(Math.max(...Array.from({ length: 24 }, (_, h) => ifade(h))), C.SAATLIK_EN_COK);
+  assert.equal(Math.max(...Array.from({ length: 24 }, (_, h) => ifade(h, SENKRON_ENV))), C.SAATLIK_EN_COK);
   assert.equal(C.BEKLEYEN_EN_COK + C.SAATLIK_EN_COK + C.VARLIK_SIL_D1, 50);
   assert.match(C.BEKLEYEN_SQL, new RegExp(`LIMIT ${C.BEKLEYEN_EN_COK}$`));
   // inceleme 3: gizlilik metnindeki iki süre (YouTube 29 gün, giriş denemeleri 1 gün) her saat
@@ -178,15 +183,16 @@ test("cron17 uçtan uca: saat 0 her saatlik + grup 0'ı siler, grup 1/2'nin eski
   assert.deepEqual([KALAN.her(db), KALAN.g0(db), KALAN.g1(db)], [[1, 1, 1], [1, 1, 1], [1, 1]], "taze satırlar kalır");
 });
 
-test("cron17 boş saat: D1'e tek temizlik batch'i + ödemenin okuması; ayrı temizlik çağrısı yok, ifadeler batch'te", async () => {
-  for (const h of [0, 1, 2]) {
+test("cron17b boş saat: D1'e yalnız temizlik batch'i (1 çağrı); ödeme/radar/senkron işi yoksa hiç çağrılmaz, kayıt satırı yok", async () => {
+  for (const h of [0, 1, 2]) for (const env0 of [{}, SENKRON_ENV]) {
     const c = { cagri: 0, ifade: 0, sql: [] };
-    const env = { DB: d1(tamDb(), c), VARLIK: r2() };
-    await kos(env, h);
-    // temizlik batch'i (1 çağrı) + ödeme (iyzico anahtarı yok: okuma + bekleyen temizliği = 2) + radar okuması (1); senkron kapalı (METRICS_ENABLED yok)
+    const env = { ...env0, DB: d1(tamDb(), c), VARLIK: r2() };
+    const log = await kos(env, h);
+    // eskiden temizlik batch'i + ödeme (okuma + bekleyen temizliği = 2; iyzico anahtarıyla 6) + radar okuması (1) + senkron vade listesi (1)
     assert.equal(c.batch, 1, `saat ${h}: tek batch`);
-    assert.equal(c.cagri, 1 + 2 + 1, `saat ${h}: ${c.cagri} çağrı`);
-    assert.equal(c.ifade, [17, 16, 19][h] + 2 + 1, `saat ${h}: ${c.ifade} ifade`);
+    assert.equal(c.cagri, 1, `saat ${h}: ${c.cagri} çağrı`);
+    assert.equal(c.ifade, [18, 17, 20][h] + (env0.METRICS_ENABLED ? 1 : 0), `saat ${h}: ${c.ifade} ifade`);
+    assert.deepEqual(log, [], "boş turda console.log yok (yalıtımın ilk kaydı soğukta pahalı)");
   }
 });
 
@@ -211,8 +217,10 @@ test("cron17 batch düşerse (eksik tablo) ifadeler tek tek koşar: öbür tablo
   const out = await (async () => { const log = console.log, s = []; console.log = (...a) => s.push(a.join(" ")); try { return [await C.saatlikTemizlik(env, 2), s]; } finally { console.log = log; } })();
   const [tm, log] = out;
   assert.equal(tm.toplu, false);
-  assert.equal(tm.d1, 2 * 19);
-  assert.equal(tm.cagri, 1 + 19);
+  assert.equal(tm.d1, 2 * 20);
+  assert.equal(tm.cagri, 1 + 20);
+  assert.deepEqual(tm.yoklama, { odeme: 0, radar: 0 }, "yoklama tek tek koşuda da okunur");
+  assert.equal(tm.senkron, null, "senkron kapalı: vade listesi yok → bilinmiyor (index.js syncDue'yu zaten çağırmaz)");
   assert.ok(log.some(x => /^saatlik toplu no such table: aivideo_ornek_iz/.test(x)), log.join("\n"));
   assert.ok(!log.some(x => /^saatlik puanSaklama/.test(x)), "tablo yok hatası tek tek koşuda sessiz (eski davranış)");
   assert.deepEqual([KALAN.her(db).slice(0, 2), n(db, "SELECT count(*) n FROM bot_leads")], [[1, 1], 1], "öbür ifadeler koştu");
@@ -221,23 +229,23 @@ test("cron17 batch düşerse (eksik tablo) ifadeler tek tek koşar: öbür tablo
 });
 
 // ---- 3b. inceleme 1: bekleyen e-posta birikmesi D1 sınırını aşmaz (çift e-posta yok, tur yarıda kalmaz) ----
-test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 29'unu gönderir, D1 ≤ 50, kalan 11 sonraki saat; batch düşerse pay daralır", async () => {
+test("cron17 inceleme 1: 40 bekleyen e-postada en kalabalık saat 27'sini gönderir (cron17b: batch'e yoklama + vade listesi), D1 ≤ 50, kalan 13 sonraki saat; batch düşerse pay daralır", async () => {
   const db = tamDb();
   for (let i = 0; i < 40; i++) db.prepare("INSERT INTO submissions (site, page, fields, emailed) VALUES (?, '/iletisim', '[[\"ad\",\"A\"]]', 0)").run(SMC);
   const giden = [];
   const mail = { send: async m => { giden.push(m); } };
-  for (const [h, beklenen] of [[2, 29], [5, 11]]) {
+  for (const [h, beklenen] of [[2, 27], [5, 13]]) {
     const c = { cagri: 0, ifade: 0, sql: [] };
-    const env = { DB: d1(db, c), VARLIK: r2(), MAIL: mail, MAIL_FROM: "form@ornek.test", MAIL_TO: "biz@ornek.test" };
+    const env = { ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2(), MAIL: mail, MAIL_FROM: "form@ornek.test", MAIL_TO: "biz@ornek.test" };
     const log = await kos(env, h);
-    assert.equal(giden.length, h === 2 ? 29 : 40, `saat ${h}: ${giden.length} e-posta`);
+    assert.equal(giden.length, h === 2 ? 27 : 40, `saat ${h}: ${giden.length} e-posta`);
     assert.ok(c.ifade <= 50, `saat ${h}: ${c.ifade} D1 ifadesi ≤ 50`);
     assert.equal(c.sql.filter(x => x.startsWith("UPDATE submissions SET emailed = 1")).length, beklenen);
     assert.deepEqual(log.filter(x => /^(saatlik|odeme cron|sync|radar|puan rapor)/.test(x)), [], log.join("\n"));
   }
   assert.equal(n(db, "SELECT count(*) n FROM submissions WHERE emailed = 0"), 0);
   // batch düştüyse bütçeden 2 × ifade düşülür: işaret payı daralır, seçilen ama gönderilmeyenler sonraki saate kalır
-  assert.deepEqual([C.epostaPayi(C.SAATLIK_EN_COK), C.epostaPayi(2 * C.SAATLIK_EN_COK), C.epostaPayi(60), C.epostaPayi(undefined)], [29, 10, 0, 29]);
+  assert.deepEqual([C.epostaPayi(C.SAATLIK_EN_COK), C.epostaPayi(2 * C.SAATLIK_EN_COK), C.epostaPayi(60), C.epostaPayi(undefined)], [27, 6, 0, 27]);
 });
 
 // ---- 4. Senkron: 25.12 radar payından beri hiç çalışmıyordu; şimdi turda en çok 1 hesap ----
@@ -248,16 +256,16 @@ test("cron17 senkron: boş saatte hesap sorgusu yine yapılır (D1 payı ≥ 1 +
   for (const [id, p] of [[1, "tiktok"], [2, "youtube"]])
     db.prepare("INSERT INTO social_accounts (id, user_id, platform, external_id, status) VALUES (?, 1, ?, 'e', 'connected')").run(id, p);
   const c = { cagri: 0, ifade: 0, sql: [] };
-  const env = { DB: d1(db, c), VARLIK: r2(), METRICS_ENABLED: "1", TIKTOK_CLIENT_KEY: "x", TIKTOK_CLIENT_SECRET: "x", YOUTUBE_CLIENT_ID: "x", YOUTUBE_CLIENT_SECRET: "x",
-    OAUTH_TOKEN_KEY: "A".repeat(43) };
+  const env = { ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2() };
   const f = globalThis.fetch;
   globalThis.fetch = async () => new Response("{}", { status: 500 });
   try { await kos(env, 0); } finally { globalThis.fetch = f; }
-  assert.ok(c.sql.some(s => s.includes("SELECT id, user_id, platform FROM social_accounts")), "senkron sorgusu");
+  assert.ok(c.sql.some(s => s.includes("SELECT id, user_id, platform, next_sync_at FROM social_accounts")), "senkron sorgusu (cron17b: batch'te)");
   assert.equal(c.sql.filter(s => s.includes("UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')")).length, 1, "tek hesap kiralandı");
   assert.ok(SYNC_D1 + 1 <= 50 - C.SAATLIK_EN_COK - 14 - 5, "en kötü temizlik batch'i (19) + ödeme tavanı (14) + radar payı (5) sonrası tek hesaba pay kalır");
   const src = read("./index.js");
-  assert.match(src, /await syncDue\(env, fetch, \{ budget: Math\.max\(0, 40 - results\.length - o\.sub - RD_ALT\), d1: Math\.max\(0, d1 - 5\), max: SYNC_TUR \}\)/);
+  assert.match(src, /await syncDue\(env, fetch, \{ budget: Math\.max\(0, 40 - results\.length - o\.sub - radarPay\.sub\), d1: Math\.max\(0, d1 - radarPay\.d1\), max: SYNC_TUR, adaylar: tm\.senkron \}\)/);
+  assert.match(src, /const radarPay = radarVar \? \{ sub: RD_ALT, d1: 5 \} : \{ sub: 0, d1: 0 \};/);
 });
 
 // ---- 5. index.js saatlik dalı ve yorum düzeltmesi ----
@@ -301,4 +309,194 @@ test("cron17 tembel kurulum: classify.js içe aktarılınca sözlük kurulmaz (t
     assert.ok(beklenen[1].length > 0);
     assert.ok(say - kurulum < 10, "ikinci kullanımda yeniden kurulmaz");
   } finally { String.prototype.toLocaleLowerCase = orj; }
+});
+
+// ---- 7. cron17b: yoklama (ödeme + radar) ve senkron vade listesi batch'te; işi olmayan adım çağrılmaz ----
+// Canlı 26.12: boş saatlik tur 11 ms (*/5 turu p50 3 ms). Yerel workerd + V8 profili: soğuk yalıtımda saatlik yol 12–15 ms, aynı tur sıcak
+// 3 ms; payın çoğu odemeCron'un 6 boş çağrısı, senkron vade listesi, radar seçimi ve yalıtımın ilk console.log'u ("sync deferred 2").
+const tek = s => String(s).replace(/\s+/g, " ").trim();
+const IZSIZ = "iyz_odeme_ref IS NULL AND odenen IS NULL";
+// odemeCron (odeme.js) ve paketCron (odeme-paket.js) işinin koşulları: kaynaktaki WHERE'lerle birebir (değişirse yoklama da güncellenmeli)
+const ODEME_KOSUL = [
+  "durum IN ('iptal', 'odenmedi') AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now')",
+  "durum = 'bekliyor' AND created_at < datetime('now', '-7 days')",
+  "durum = 'aktif' AND iyz_abonelik_ref IS NOT NULL AND donem_bitis IS NOT NULL AND datetime(donem_bitis, '+3 days') < datetime('now')",
+  "a.tur = 'viral' AND a.durum IN ('aktif', 'odenmedi') AND a.iyz_abonelik_ref IS NOT NULL AND COALESCE(u.plan, 'demo') = 'demo'",
+];
+const PAKET_KOSUL = [
+  "durum = 'bekliyor' AND ((${IZSIZ} AND created_at <= datetime('now', '-2 days')) OR created_at <= datetime('now', '-30 days'))",
+  "durum IN ('bekliyor', 'hata') AND ${IZSIZ} AND created_at < datetime('now', '-30 days')",
+  "durum = 'bekliyor' AND token_hash IS NOT NULL AND created_at < datetime('now', '-10 minutes') AND (created_at > datetime('now', '-2 days') OR NOT (${IZSIZ}))",
+];
+const govde = (src, bas) => { const i = src.indexOf(bas); assert.ok(i >= 0, bas); return src.slice(i, src.indexOf("\n}\n", i)); };
+
+test("cron17b yoklama kaynağı: ödeme/paket koşulları odemeCron ve paketCron'daki WHERE'lerin aynısı; radar koşulu radarTick seçiminin zaman koşulu; yeni ifade eklenirse test uyarır", () => {
+  const Y = tek(C.YOKLAMA_SQL);
+  const od = tek(govde(read("./odeme.js"), "export async function odemeCron(")), pk = tek(govde(read("./odeme-paket.js"), "export async function paketCron("));
+  for (const k of ODEME_KOSUL) { assert.ok(od.includes(tek(k)), `odeme.js: ${k}`); assert.ok(Y.includes(tek(k)), `yoklama: ${k}`); }
+  for (const k of PAKET_KOSUL) { assert.ok(pk.includes(tek(k)), `odeme-paket.js: ${k}`); assert.ok(Y.includes(tek(k.replaceAll("${IZSIZ}", IZSIZ))), `yoklama: ${k}`); }
+  assert.match(read("./odeme-paket.js"), new RegExp(`^const IZSIZ = "${IZSIZ}";$`, "m"));
+  // işin bütün ifadeleri sayılı: ilk okumalar (4 + 3) dışında kalanlar yalnız bu okumaların satırı varken koşar; sayı değişirse yoklamayı gözden geçir
+  assert.equal(govde(read("./odeme.js"), "export async function odemeCron(").split("env.DB.prepare(").length - 1, 11);
+  assert.equal(govde(read("./odeme-paket.js"), "export async function paketCron(").split("env.DB.prepare(").length - 1, 4);
+  // radar: seçimin zaman koşulu (üst küme)
+  assert.ok(tek(read("./radar.js")).includes("WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND "));
+  assert.ok(Y.endsWith("AS odeme, EXISTS (SELECT 1 FROM radar_durum WHERE sonraki <= ?1 AND kilit < ?1) AS radar"));
+});
+
+const IYZ = JSON.stringify({ k: "sandbox-yerel", s: "yerel", m: "1", planlar: { basic_aylik_try: "a1", basic_yillik_try: "a2", pro_aylik_try: "a3", pro_yillik_try: "a4" } });
+const ODEME_DURUM = {
+  bos: [],
+  iptalBitti: ["INSERT INTO abonelik (user_id, plan, donem, durum, donem_bitis) VALUES (1, 'pro', 'aylik', 'iptal', datetime('now', '-4 days'))"],
+  iptalSuruyor: ["INSERT INTO abonelik (user_id, plan, donem, durum, donem_bitis) VALUES (1, 'pro', 'aylik', 'iptal', datetime('now', '-2 days'))"],
+  bekliyorEski: ["INSERT INTO abonelik (user_id, plan, donem, durum, created_at) VALUES (1, 'pro', 'aylik', 'bekliyor', datetime('now', '-8 days'))"],
+  bekliyorTaze: ["INSERT INTO abonelik (user_id, plan, donem, durum, created_at) VALUES (1, 'pro', 'aylik', 'bekliyor', datetime('now', '-6 days'))"],
+  aktifGecmis: ["INSERT INTO abonelik (user_id, plan, donem, durum, iyz_abonelik_ref, donem_bitis) VALUES (1, 'pro', 'aylik', 'aktif', 'r1', datetime('now', '-4 days'))"],
+  aktifSuruyor: ["INSERT INTO abonelik (user_id, plan, donem, durum, iyz_abonelik_ref, donem_bitis) VALUES (1, 'pro', 'aylik', 'aktif', 'r1', datetime('now', '+10 days'))"],
+  aktifRefsiz: ["INSERT INTO abonelik (user_id, plan, donem, durum, donem_bitis) VALUES (1, 'pro', 'aylik', 'aktif', datetime('now', '-4 days'))"],
+  viralDemo: ["INSERT INTO users (id, site, email, name, role, pass, plan) VALUES (2, 'app.socialmediacorner.co', 'b@ornek.test', 'B', 'brand', 'x', 'demo')",
+    "INSERT INTO abonelik (user_id, tur, plan, donem, durum, iyz_abonelik_ref, donem_bitis) VALUES (2, 'viral', 'viral', 'aylik', 'aktif', 'v1', datetime('now', '+10 days'))"],
+  viralPro: ["INSERT INTO abonelik (user_id, tur, plan, donem, durum, iyz_abonelik_ref, donem_bitis) VALUES (1, 'viral', 'viral', 'aylik', 'aktif', 'v1', datetime('now', '+10 days'))"],
+  paketIzsizEski: ["INSERT INTO paket_siparis (user_id, paket, tur, adet, tutar, para, conv_id, created_at) VALUES (1, 'vr_tekli', 'vr', 1, 100, 'TRY', 'c1', datetime('now', '-3 days'))"],
+  paketHataEski: ["INSERT INTO paket_siparis (user_id, paket, tur, adet, tutar, para, durum, conv_id, created_at) VALUES (1, 'vr_tekli', 'vr', 1, 100, 'TRY', 'hata', 'c1', datetime('now', '-31 days'))"],
+  paketHataIzli: ["INSERT INTO paket_siparis (user_id, paket, tur, adet, tutar, para, durum, conv_id, iyz_odeme_ref, created_at) VALUES (1, 'vr_tekli', 'vr', 1, 100, 'TRY', 'hata', 'c1', 'p1', datetime('now', '-31 days'))"],
+  paketYoklanacak: ["INSERT INTO paket_siparis (user_id, paket, tur, adet, tutar, para, conv_id, token_hash, created_at) VALUES (1, 'vr_tekli', 'vr', 1, 100, 'TRY', 'c1', 'h', datetime('now', '-20 minutes'))"],
+  paketYeni: ["INSERT INTO paket_siparis (user_id, paket, tur, adet, tutar, para, conv_id, token_hash, created_at) VALUES (1, 'vr_tekli', 'vr', 1, 100, 'TRY', 'c1', 'h', datetime('now', '-5 minutes'))"],
+  paketOdendi: ["INSERT INTO paket_siparis (user_id, paket, tur, adet, tutar, para, durum, conv_id, odenen, created_at) VALUES (1, 'vr_tekli', 'vr', 1, 100, 'TRY', 'odendi', 'c1', 100, datetime('now', '-40 days'))"],
+};
+const ISLI = ["iptalBitti", "bekliyorEski", "aktifGecmis", "viralDemo", "paketIzsizEski", "paketHataEski", "paketYoklanacak"];
+
+test("cron17b yoklama davranışı: odeme 0 ⇔ odemeCron (iyzico açık) hiçbir satıra dokunmaz ve iyzico'ya sormaz; her iş koşulu tek başına yoklamayı 1 yapar", async () => {
+  const { odemeCron } = await import("./odeme.js");
+  const f = globalThis.fetch, log = console.log;
+  let istek = 0;
+  globalThis.fetch = async () => { istek++; return new Response("{}", { status: 500 }); };
+  console.log = () => {};
+  try {
+    for (const [ad, ekle] of Object.entries(ODEME_DURUM)) {
+      const db = tamDb();
+      for (const sql of ekle) db.exec(sql);
+      const y = db.prepare(C.YOKLAMA_SQL).get(Date.now());
+      istek = 0;
+      const once = db.prepare("SELECT total_changes() n").get().n;
+      await odemeCron({ DB: d1(db), IYZICO: IYZ }, { sub: 6, d1: 14 });
+      const degisti = db.prepare("SELECT total_changes() n").get().n - once;
+      assert.equal(y.odeme, ISLI.includes(ad) ? 1 : 0, `${ad}: yoklama`);
+      assert.equal(y.odeme === 0, degisti === 0 && istek === 0, `${ad}: yoklama ${y.odeme}, değişen satır ${degisti}, iyzico isteği ${istek}`);
+      assert.equal(y.radar, 0);
+    }
+  } finally { globalThis.fetch = f; console.log = log; }
+});
+
+const radarVadeli = db => {
+  db.exec("INSERT INTO radar_firma (id, user_id, site, ad, web, created_at) VALUES (1, 1, 'app.socialmediacorner.co', 'Örnek', 'https://ornek.test/', 0)");
+  db.prepare("INSERT INTO radar_durum (firma_id, sonraki) VALUES (1, ?)").run(Date.now() - 60e3);
+};
+const hesap = (db, id, p, sonraki = null) =>
+  db.prepare("INSERT INTO social_accounts (id, user_id, platform, external_id, status, next_sync_at) VALUES (?, 1, ?, 'e', 'connected', ?)").run(id, p, sonraki);
+const KIRA = "UPDATE social_accounts SET next_sync_at = datetime('now', '+15 minutes')";
+const RADAR_SECIM = "FROM radar_durum d JOIN radar_firma f";
+const kosFetch = async (env, saat) => {
+  const f = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 500 });
+  try { return await kos(env, saat); } finally { globalThis.fetch = f; }
+};
+
+test("cron17b index.js: ödeme işi varsa odemeCron koşar, yoksa çağrılmaz; radar vadeliyse radarTick koşar, değilse ne seçim ne pay", async () => {
+  // ödeme işi: dönemi + 3 gün geçmiş iptal → bitti (eskisi gibi)
+  let db = tamDb();
+  for (const sql of ODEME_DURUM.iptalBitti) db.exec(sql);
+  let c = { cagri: 0, ifade: 0, sql: [] };
+  await kosFetch({ DB: d1(db, c), VARLIK: r2() }, 4);
+  assert.equal(db.prepare("SELECT durum FROM abonelik").get().durum, "bitti");
+  assert.ok(c.sql.some(s => s.startsWith("SELECT id, tur FROM abonelik")), "odemeCron koştu");
+  // ödeme işi yok: odemeCron'un hiçbir ifadesi yok
+  db = tamDb();
+  for (const sql of ODEME_DURUM.iptalSuruyor) db.exec(sql);
+  c = { cagri: 0, ifade: 0, sql: [] };
+  await kosFetch({ DB: d1(db, c), VARLIK: r2(), IYZICO: IYZ }, 4);
+  assert.ok(!c.sql.some(s => /FROM abonelik WHERE|FROM paket_siparis WHERE|^DELETE FROM abonelik/.test(s) && !s.startsWith("SELECT (")), c.sql.filter(s => /abonelik|paket/.test(s)).join("\n"));
+  assert.equal(c.cagri, 1);
+  // radar vadeli: seçim koşar; vadeli değil: seçim yok
+  db = tamDb(); radarVadeli(db);
+  c = { cagri: 0, ifade: 0, sql: [] };
+  await kosFetch({ DB: d1(db, c), VARLIK: r2() }, 4);
+  assert.ok(c.sql.some(s => s.includes(RADAR_SECIM)), "radarTick seçimi");
+  db = tamDb(); radarVadeli(db); db.exec(`UPDATE radar_durum SET sonraki = ${Date.now() + 36e5}`);
+  c = { cagri: 0, ifade: 0, sql: [] };
+  await kosFetch({ DB: d1(db, c), VARLIK: r2() }, 4);
+  assert.ok(!c.sql.some(s => s.includes(RADAR_SECIM)), "vadesi gelmemiş radar: seçim yok");
+});
+
+test("cron17b senkron: radar boşken YouTube (COST 35) sığar ve kiralanır (25.12'den beri her saat erteleniyordu); radar vadeliyken pay ayrılır, YouTube sonraki saate kalır", async () => {
+  // radar boş: bütçe 40 → YouTube 35 sığar
+  let db = tamDb(); hesap(db, 3, "youtube", "2026-12-25 02:12:50");
+  let c = { cagri: 0, ifade: 0, sql: [] };
+  let log = await kosFetch({ ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2() }, 4);
+  assert.equal(c.sql.filter(s => s.startsWith(KIRA)).length, 1, "YouTube kiralandı");
+  assert.equal(c.sql.filter(s => s.startsWith("SELECT id, user_id, platform, next_sync_at FROM social_accounts")).length, 1, "vade listesi yalnız batch'te (syncDue ikinci kez sormaz)");
+  assert.equal(c.batch >= 1 && c.sql.indexOf(c.sql.find(s => s.startsWith("SELECT id, user_id, platform, next_sync_at"))) < c.sql.indexOf(c.sql.find(s => s.startsWith(KIRA))), true, "liste kiradan önce, batch'te");
+  assert.ok(!log.some(x => x.startsWith("sync deferred")), log.join("\n"));
+  // radar vadeli: radar payı (RD_ALT 8) ayrılır → 32 < 35, YouTube ertelenir; vade 6 saatten eski → açlık kaydı
+  db = tamDb(); hesap(db, 3, "youtube", "2026-12-25 02:12:50"); radarVadeli(db);
+  c = { cagri: 0, ifade: 0, sql: [] };
+  log = await kosFetch({ ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2() }, 4);
+  assert.equal(c.sql.filter(s => s.startsWith(KIRA)).length, 0, "YouTube ertelendi");
+  assert.ok(c.sql.some(s => s.includes(RADAR_SECIM)), "radar koştu");
+  assert.ok(log.includes("sync deferred 1 gecikmis 1"), log.join("\n"));
+  // vadeli hesap yok: syncDue hiç çağrılmaz (ne sorgu ne kira), kayıt yok
+  db = tamDb(); hesap(db, 3, "youtube", "2099-01-01 00:00:00");
+  c = { cagri: 0, ifade: 0, sql: [] };
+  log = await kosFetch({ ...SENKRON_ENV, DB: d1(db, c), VARLIK: r2() }, 4);
+  assert.equal(c.cagri, 1, "yalnız temizlik batch'i");
+  assert.deepEqual(log, []);
+});
+
+test("cron17b syncDue adaylar: önceden alınan liste boşsa D1'e hiç gitmez; doluysa vade sorgusu yapılmaz ve d1'den düşülmez; olağan erteleme kayıtsız, 6 saatten eski erteleme kayıtlı", async () => {
+  const { syncDue, SYNC_D1, SYNC_GECIKME_MS } = await import("./oauth.js");
+  const yasak = { prepare: () => { throw new Error("D1'e gidilmemeli"); }, batch: () => { throw new Error("D1'e gidilmemeli"); } };
+  const env = { ...SENKRON_ENV, DB: yasak };
+  assert.deepEqual(await syncDue(env, fetch, { adaylar: [] }), { synced: 0, failed: 0, changed: 0, busy: 0, deferred: 0, sub: 0, d1: 0 });
+  const log = console.log, satir = [];
+  console.log = (...a) => satir.push(a.join(" "));
+  try {
+    const now = Date.UTC(2026, 11, 26, 12, 0);
+    const iso = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+    // bütçe YouTube'a yetmez (COST 35 > 20) → ertelenir; D1 yok
+    for (const [vade, kayit] of [[now - SYNC_GECIKME_MS - 6e4, true], [now - 36e5, false], [null, false]]) {
+      satir.length = 0;
+      const r = await syncDue(env, fetch, { budget: 20, d1: SYNC_D1, max: 1, adaylar: [{ id: 3, user_id: 1, platform: "youtube", next_sync_at: vade && iso(vade) }], now });
+      assert.deepEqual([r.deferred, r.d1], [1, 0]);
+      assert.deepEqual(satir, kayit ? ["sync deferred 1 gecikmis 1"] : [], String(vade));
+    }
+  } finally { console.log = log; }
+  // adaylarla d1 payı SYNC_D1 yeter (vade sorgusu batch'te sayıldı); eski yolda 1 + SYNC_D1 gerekir
+  const db = tamDb(); hesap(db, 1, "tiktok");
+  const c = { cagri: 0, ifade: 0, sql: [] };
+  const f = globalThis.fetch; globalThis.fetch = async () => new Response("{}", { status: 500 });
+  console.log = () => {};
+  try {
+    const adaylar = db.prepare("SELECT id, user_id, platform, next_sync_at FROM social_accounts").all().map(r => ({ ...r }));
+    const r = await syncDue({ ...SENKRON_ENV, DB: d1(db, c) }, globalThis.fetch, { budget: 40, d1: SYNC_D1, max: 1, adaylar });
+    assert.ok(!c.sql.some(s => s.startsWith("SELECT id, user_id, platform")), "vade sorgusu yok");
+    assert.equal(c.sql.filter(s => s.startsWith(KIRA)).length, 1);
+    assert.ok(r.d1 <= SYNC_D1);
+    const c2 = { cagri: 0, ifade: 0, sql: [] };
+    assert.equal((await syncDue({ ...SENKRON_ENV, DB: d1(tamDb(), c2) }, globalThis.fetch, { budget: 40, d1: SYNC_D1, max: 1 })).d1, 0, "eski yol: 1 + SYNC_D1 gerekir");
+    assert.equal(c2.cagri, 0);
+  } finally { globalThis.fetch = f; console.log = log; }
+});
+
+test("cron17b batch düşer ve yoklama da okunamazsa (abonelik tablosu yok) adımlar eskisi gibi koşar (temkinli yol)", async () => {
+  const db = tamDb();
+  db.exec("DROP TABLE abonelik");
+  const c = { cagri: 0, ifade: 0, sql: [] };
+  const env = { DB: d1(db, c), VARLIK: r2() };
+  const tm = await (async () => { const log = console.log; console.log = () => {}; try { return await C.saatlikTemizlik(env, 4); } finally { console.log = log; } })();
+  assert.deepEqual([tm.toplu, tm.yoklama], [false, null]);
+  const c2 = { cagri: 0, ifade: 0, sql: [] };
+  const log = await kos({ DB: d1(db, c2), VARLIK: r2() }, 4);
+  assert.ok(c2.sql.some(s => s.startsWith("SELECT id, tur FROM abonelik")), "odemeCron denendi (tablo yok → sessiz)");
+  assert.ok(c2.sql.some(s => s.includes(RADAR_SECIM)), "radarTick denendi");
+  assert.ok(log.some(x => x.startsWith("saatlik toplu")), log.join("\n"));
 });

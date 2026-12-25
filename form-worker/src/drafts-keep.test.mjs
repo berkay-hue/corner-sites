@@ -148,13 +148,16 @@ test("A15 + cron17: saatlik cron D1 bütçesi: temizlik batch'inin ifadeleri mod
     for (const ad of SAATLIK_GRUP[h]) if (ad in tek) assert.equal(p[ad], tek[ad] - (ad === "cleanup" ? 1 : 0), `${ad} (saat ${h})`);
     assert.equal(p.cleanup === undefined ? 0 : p.cleanup + p.girisDeneme, h === 0 ? tek.cleanup : 0, "cleanup'ın beş ifadesi saat 0'da tam");
     assert.deepEqual([p.bekleyen, p.keepDays, p.genSaatlik, p.varlikSec, p.ytRetention, p.girisDeneme], [1, 2, 2, 1, tek.ytRetention, 1]);
+    // cron17b: yoklama (ödeme + radar) her saat 1; senkron vade listesi senkron açıkken 1 (burada env yok → 0)
+    assert.deepEqual([p.yoklama, p.senkron], [1, 0]);
   }
   assert.equal(plan(1).genSayac, 4);
   const toplam = [0, 1, 2].map(h => Object.values(plan(h)).reduce((a, b) => a + b, 0));
-  assert.deepEqual(toplam, [17, 16, 19], "UTC saat % 3 = 0, 1, 2");
-  // en kötü saat: 19 + varlık silmesi 2 = 21 (eskiden her saat 1 + 26 + puan 3 = 30); bekleyen okuması en çok 29 satır → toplam 50'yi aşmaz
-  const sabit = Math.max(...toplam) + 2;
-  assert.equal(sabit, 21);
+  assert.deepEqual(toplam, [18, 17, 20], "UTC saat % 3 = 0, 1, 2");
+  // en kötü saat: 20 + senkron vade listesi 1 + varlık silmesi 2 = 23 (cron17: 19 + 2; eskiden her saat 1 + 26 + puan 3 = 30); bekleyen
+  // okuması en çok 27 satır → toplam 50'yi aşmaz
+  const sabit = Math.max(...toplam) + 1 + 2;
+  assert.equal(sabit, 23);
   const { BEKLEYEN_EN_COK } = await import("./cron-saatlik.js");
   assert.equal(50 - sabit, BEKLEYEN_EN_COK);
   // F13-2b: rapor adımı en çok PUAN_RAPOR_D1_MAX ifade; en kötü durumda da senkrona pay kalır
