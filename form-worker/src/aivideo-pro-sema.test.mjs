@@ -855,3 +855,224 @@ test("vpux32b boyut + CPU: en büyük brifli + kancalı konu projesi VERI_MAX i�
   assert.ok(med <= 2, `medyan ${med.toFixed(3)} ms`);
   assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
 });
+
+// ---- vpux39: kanca ve metin kalite kuralları (yalnız opt.kalite = girdi.kural ≥ 2 olan yeni işler) ----
+const S39 = await import("./aivideo-pro-sema.js");
+const KAL = (istem = "Satış ekiplerinin pazartesi sabahı en sık yaptığı hatalar") => ({ kalite: { istem }, dil: "tr" });
+const kalKod = (o, opt = KAL()) => kodlar(proDenetle(o, opt));
+
+test("vpux39 geri uyum: kalite verilmezse (eski iş, /pro/metin {bicim, dil}) yeni kodların hiçbiri çıkmaz; yapı hatalıysa kalite koşmaz; geçerli örnekler kaliteyle de geçer", () => {
+  const YENI = ["kanca_giris", "kanca_yem", "baslik_uzun", "deger_uzun", "konu_kopuk"];
+  const kotu = konu(); kotu.baslik = "Merhaba! Beğen ve paylaş: satış ekiplerinin pazartesi sabahı en sık hataları";
+  kotu.sahneler[2].metinler[0].metin = "Ş".repeat(70);
+  for (const opt of [{}, { bicim: "konu", dil: "tr" }, { kalite: null }, { kalite: "x" }]) assert.ok(!kodlar(proDenetle(kotu, opt)).some(k => YENI.includes(k)), JSON.stringify(opt));
+  assert.deepEqual(kalKod(kotu), ["kanca_giris", "kanca_yem", "baslik_uzun", "deger_uzun"]);
+  // yapı hatası (bicimKurallari ile aynı koşul): yalnız o hata, kalite yok
+  const yapi = kopya(kotu); yapi.sema = "pro0";
+  assert.deepEqual(kalKod(yapi), ["surum"]);
+  assert.deepEqual(kalKod(konu()), [], "konu örneği kaliteyle geçer");
+  assert.deepEqual(kalKod(ikili(), KAL("1–4 arası bir kutu seç: bu haftanın taktiği")), [], "ikili örneği (oyun kapağı 'yorumlara yaz' serbest)");
+  assert.deepEqual(kalKod(sohbet(), KAL("Müşteri indirim gününde satış ekibine yazıyor")), []);
+});
+
+test("vpux39 kanca_giris: başlık ya da kapak seslendirmesi selamlama / 'bu videoda' ile açılıyor (TR/EN, tırnak ve büyük harf duyarsız); ortadaki 'merhaba' ve öteki sahneler serbest", () => {
+  const b = v => { const o = konu(); o.baslik = v; return proDenetle(o, KAL()).hatalar.filter(h => h.kod === "kanca_giris").map(h => h.yol); };
+  for (const v of ["Merhaba! Satış ekiplerinin 4 hatası", "MERHABALAR, satış ekipleri", "Selam satışçılar", "Bugün size satışın 4 hatasını", "“Bu videoda” satış hataları", "— bu videoda satış"])
+    assert.deepEqual(b(v), ["baslik"], v);
+  for (const v of ["Satış ekiplerine merhaba demeden 4 hata", "Merhabası eksik satış e-postası", "Bugünün 4 satış hatası", "Selamlaşma kuralı: satış"]) assert.deepEqual(b(v), [], v);
+  const s = konu(); s.sahneler[0].seslendirme = "Bugün size satış ekiplerinin pazartesi hatalarını anlatacağım.";
+  assert.deepEqual(proDenetle(s, KAL()).hatalar.map(h => `${h.yol}:${h.kod}`), ["sahneler.0.seslendirme:kanca_giris"]);
+  const ara = konu(); ara.sahneler[2].seslendirme = "Merhaba demek yetmez."; ara.sahneler[0].metinler[1].metin = "Bu videoda değil, işte";
+  assert.deepEqual(kalKod(ara), [], "yalnız başlık + kapak seslendirmesi");
+  const en = konu(); en.dil = "en";
+  for (const v of ["Hi guys, 4 sales mistakes", "Hey everyone: sales mondays", "Hello there sales teams", "In this video: sales", "Today I'll show you sales mistakes", "Today we’re going to fix sales"]) {
+    const o = kopya(en); o.baslik = v;
+    assert.deepEqual(kodlar(proDenetle(o, { kalite: { istem: "Sales team monday mistakes" }, dil: "en" })).filter(k => k === "kanca_giris"), ["kanca_giris"], v);
+  }
+  const ok = kopya(en); ok.baslik = "Highlights of sales mondays";
+  assert.ok(!kodlar(proDenetle(ok, { kalite: { istem: "Sales team monday mistakes" }, dil: "en" })).includes("kanca_giris"));
+});
+
+test("vpux39 kanca_yem: başlıkta ve kapakta etkileşim yemi (yemBul, oyun dışı biçim) ya da 'garanti viral' (her biçim); kapanış CTA'sı ve oyun kapağının 'yorumlara yaz'ı serbest; boşluklu noktalama yanlış red değil", () => {
+  const y = (o, opt = KAL()) => proDenetle(o, opt).hatalar.filter(h => h.kod === "kanca_yem").map(h => h.yol);
+  let o = konu(); o.baslik = "Beğen ve paylaş: satış ekiplerinin 4 hatası";
+  assert.deepEqual(y(o), ["baslik"]);
+  o = konu(); o.sahneler[0].metinler[1].metin = "Takip etmeyi unutma"; o.sahneler[0].seslendirme = "Bu videoyu kaydet, satış ekibi.";
+  assert.deepEqual(y(o), ["sahneler.0.metinler.1.metin", "sahneler.0.seslendirme"]);
+  o = konu(); o.baslik = "Garanti viral satış hatası";
+  assert.deepEqual(y(o), ["baslik"], "garanti viral");
+  o = konu(); o.baslik = "Satış hataları ?"; o.sahneler[0].metinler[0].metin = "Neden , pazartesi ?";
+  assert.deepEqual(y(o), [], "boşluk + noktalama garanti sayılmaz");
+  o = konu(); o.sahneler.at(-1).metinler[0].metin = "Beğen, kaydet, takip et! Yorumlara yaz."; o.kapanis = "Takip etmeyi unutma.";
+  assert.deepEqual(y(o), [], "kapanış CTA'sı zorunlu, kural uygulanmaz");
+  // seçim oyunu: kapaktaki "yorumlara yaz" biçimin kendisi; garanti yine yasak
+  const ik = ikili();
+  assert.deepEqual(y(ik, KAL("Bu haftanın taktiği için kutu seç")), []);
+  ik.baslik = "1–4 arası kutu seç, garanti viral";
+  assert.deepEqual(y(ik, KAL("Bu haftanın taktiği için kutu seç")), ["baslik"]);
+  // inceleme 6: oyunda yalnız yorum çağrısı serbest; beğen / takip et / like yine yem
+  const ik2 = ikili(); ik2.baslik = "Beğen ve paylaş: 1–4 arası kutu seç"; ik2.sahneler[0].seslendirme = "Bir kutu seç, yorumlara yaz!";
+  assert.deepEqual(y(ik2, KAL("Bu haftanın taktiği için kutu seç")), ["baslik"]);
+  const ik3 = ikili(); ik3.dil = "en"; ik3.sahneler[0].seslendirme = "Like if you agree, then comment below with your pick";
+  assert.deepEqual(y(ik3, { kalite: { istem: "Pick a box for this week's tactic" }, dil: "en" }), ["sahneler.0.seslendirme"]);
+  ik3.sahneler[0].seslendirme = "Pick a box and comment below";
+  assert.deepEqual(y(ik3, { kalite: { istem: "Pick a box for this week's tactic" }, dil: "en" }), []);
+  // sohbet oyun değil: kapakta çağrı yasak
+  const so = sohbet(); so.sahneler[0].metinler[0].metin = "Bizi takip edin: indirim mesajları";
+  assert.deepEqual(y(so, KAL("Müşteri indirim gününde satış ekibine yazıyor")), ["sahneler.0.metinler.0.metin"]);
+  // EN
+  const en = konu(); en.dil = "en"; en.baslik = "Like and share: 4 sales mistakes";
+  assert.deepEqual(y(en, { kalite: { istem: "Sales mistakes" }, dil: "en" }), ["baslik"]);
+});
+
+test("vpux39 baslik_uzun: en çok 60 kod noktası ve 9 kelime (boşlukla ayrılan, harf/rakam taşıyan; '1–8' tek kelime, '—' sayılmaz); 61 / 10 kelime red, sınır geçer; 80 üstü yine 'uzun'", () => {
+  const b = v => { const o = konu(); o.baslik = v; return proDenetle(o, KAL()).hatalar.filter(h => /uzun$/.test(h.kod) && h.yol === "baslik").map(h => [h.kod, h.max, h.n]); };
+  assert.equal(PRO_SINIR.KANCA_BASLIK_MAX, 60); assert.equal(PRO_SINIR.KANCA_KELIME_MAX, 9);
+  const s60 = "Satış ekipleri " + "ş".repeat(60 - 15);
+  assert.equal([...s60].length, 60);
+  assert.deepEqual(b(s60), []);
+  assert.deepEqual(b(s60 + "ş"), [["baslik_uzun", 60, 61]]);
+  assert.deepEqual(b("Satış ekipleri bir iki üç dört beş altı yedi"), [], "9 kelime");
+  assert.deepEqual(b("Satış ekipleri bir iki üç dört beş altı yedi sekiz"), [["baslik_uzun", 9, 10]]);
+  assert.deepEqual(b("1–8 arası satış ekipleri — bir iki üç dört beş"), [], "1–8 tek, — sayılmaz: 9");
+  assert.deepEqual(b("Satış " + "ş".repeat(80)), [["uzun", 80, 86]], "şema sınırı (80) önce; kalite kuralı yapı hatasında koşmaz");
+  // D1'deki başlık (186d5f): 68 kod noktası, 10 kelime → kod noktası sınırı önce
+  assert.deepEqual(b("1–6 arası bir kart seç: Day trader'ın gününü değiştirecek alışkanlık"), [["baslik_uzun", 60, 68]]);
+});
+
+test("vpux39 deger_uzun: rol 'cevap' metni (her biçim) ve konu'da madde sahnesinin rol 'baslik' metni en çok 60 kod noktası; maddenin 'alt' satırı, kapak, sorun, sayaç ve kapanış metni bu kurala girmez", () => {
+  assert.equal(PRO_SINIR.DEGER_MAX, 60);
+  const d = (o, opt = KAL()) => proDenetle(o, opt).hatalar.filter(h => h.kod === "deger_uzun").map(h => `${h.yol}:${h.n}`);
+  let o = konu(); o.sahneler[2].metinler[0].metin = "ş".repeat(60); o.sahneler[3].metinler[0].metin = "ş".repeat(61);
+  assert.deepEqual(d(o), ["sahneler.3.metinler.0.metin:61"]);
+  // inceleme 5: maddenin "alt" satırı ("tek cümle nasıl") sınıra girmez
+  o = konu(); o.sahneler[2].metinler[1].metin = "Pazartesi sabahı ilk saatini takvimde kimseye açmadan kendi planına ayır.";
+  assert.ok([...o.sahneler[2].metinler[1].metin].length > 60); assert.deepEqual(d(o), []);
+  o = konu(); o.sahneler[0].metinler[1].metin = "Satış ekipleri için " + "ş".repeat(60); o.sahneler[1].metinler[0].metin = "ş".repeat(70);
+  o.sahneler.at(-2).metinler[0].metin = "Haftada 4 saat " + "ş".repeat(60); o.sahneler.at(-1).metinler[0].metin = "Yorumlara yaz " + "ş".repeat(60);
+  assert.deepEqual(d(o), [], "kapak, sorun, sayaç, kapanış");
+  const ik = ikili(); ik.sahneler[2].metinler[1].metin = "Bu hafta taktiği dene: " + "ş".repeat(40);
+  assert.deepEqual(d(ik, KAL("Bu haftanın taktiği için kutu seç")), ["sahneler.2.metinler.1.metin:63"]);
+  // D1 (186d5f) cevapları 65–83 kod noktası: hepsi red
+  const d1 = ikili(); d1.sahneler.slice(1, 5).forEach((s, i) => { s.metinler[1].metin = "ş".repeat([65, 74, 80, 83][i]); });
+  assert.deepEqual(d(d1, KAL("Bu haftanın taktiği için kutu seç")).map(x => +x.split(":")[1]), [65, 74, 80, 83]);
+});
+
+test("vpux39 istemDili + konuKokleri: TR (Türkçe harf / durak kelimesi / belirgin ek), EN (durak kelimesi), belirsiz null; kökler katlanmış ilk 5 harf, ≥ 4 harf, durak ve sayı dışı, tekrarsız, en çok 12", () => {
+  assert.equal(S39.istemDili("Day trader bir günde nasıl işlemler almalıdır?"), "tr");
+  assert.equal(S39.istemDili("Excel mi Notion mi"), "tr", "durak kelimesi");
+  assert.equal(S39.istemDili("satis ekipleri pazartesi hatalari"), "tr", "-leri / -lari eki");
+  assert.equal(S39.istemDili("How to choose a CRM"), "en");
+  assert.equal(S39.istemDili("Morning routine for a day trader"), "en");
+  assert.equal(S39.istemDili("Ucuz maliyetli emlak tarama sistemi"), null, "belirsiz: kural atlanır");
+  assert.equal(S39.istemDili(7), null);
+  assert.deepEqual(S39.konuKokleri("Day trader bir günde nasıl işlemler almalıdır?"), ["trad", "gund", "isle", "alma"]);
+  assert.deepEqual(S39.konuKokleri("Satış için video hazırla, 2025 ve 10000 kişi: kısa reels olsun"), ["sati", "kisi"]);
+  assert.deepEqual(S39.konuKokleri("Make a video about the sales team"), ["sale", "team"]);
+  // inceleme 1: 2–4 harflik, en az iki büyük harfli kelime kısaltmadır (CRM, KOBİ, İK, SaaS, B2B); büyük harfle yazılmış durak kelimesi değil
+  assert.deepEqual(S39.konuKokleri("KOBİ'ler için CRM seçimi"), ["kobi", "crm", "seci"]);
+  assert.deepEqual(S39.konuKokleri("İK ekipleri için işe alımda yapay zekâ kullanımı"), ["ik", "ekip", "alim", "yapa", "zeka", "kull"]);
+  assert.deepEqual(S39.konuKokleri("SaaS ve B2B: VE BU THE crm"), ["saas", "b2b"], "küçük 'crm' ve büyük durak kelimeleri kök değil");
+  const uzun = Array.from({ length: 30 }, (_, i) => String.fromCharCode(97 + (i % 26)) + "kelime").join(" ");
+  assert.equal(S39.konuKokleri(uzun).length, PRO_SINIR.KONU_KOK_MAX);
+  assert.deepEqual(S39.konuKokleri("satışlar satışçı SATIŞ"), ["sati"], "tekrarsız");
+  assert.deepEqual(S39.konuKokleri(""), []); assert.deepEqual(S39.konuKokleri(null), []);
+  // eşleşme kelime başında: 4 harflik kök kelimenin ilk 4 harfiyle; kısa kök (kısaltma) yalnız aynı kelimeyle; â/î/û katlanır
+  assert.equal(S39.konuKokEslesen(["kutu", "sati", "trad"], ["Kutular hazır", "Ön satış", "retrader"]), 2);
+  assert.equal(S39.konuKokEslesen(["crm", "ik"], ["CRM'ler", "iki ekip"]), 1, "'ik' kökü 'iki' ile eşleşmez");
+  assert.equal(S39.konuKokEslesen(["zeka"], ["Yapay zekâ"]), 1);
+});
+
+test("vpux39 konu_kopuk: istem kökleri görünür metinde yeterince geçmiyorsa (kök ≤ 3 ise 1, değilse 2; uzun istemde konu kayması); yalnız istem dili = dil parametresi; belirsiz dil ve köksüz istem atlanır", () => {
+  // konu() satış ekipleri / pazartesi üzerine: başka konunun uzun istemi kopuk
+  const kayik = "Muhasebe departmanlarının yıl sonu kapanışında fatura mutabakatı ve stok sayımı nasıl planlanır";
+  assert.deepEqual(proDenetle(konu(), KAL(kayik)).hatalar, [{ yol: "", kod: "konu_kopuk", min: 2, n: 1 }], "9 kökten yalnız 'planlanır' geçiyor (Planı cuma yaz)");
+  assert.deepEqual(kalKod(konu(), KAL("Satış ekiplerinin pazartesi sabahı en sık yaptığı hatalar")), []);
+  // tek kök: bir kez yeter
+  assert.deepEqual(kalKod(konu(), KAL("Pazartesileri")), []);
+  assert.deepEqual(proDenetle(konu(), KAL("Muhasebecilerin")).hatalar, [{ yol: "", kod: "konu_kopuk", min: 1, n: 0 }]);
+  // görünür metin: başlık, sahne metinleri, seslendirme, kapanış (yonerge, açıklama, etiket, brif sayılmaz)
+  const g = konu(); g.baslik = "Dört hata"; g.sahneler.forEach(s => { s.metinler.forEach(m => { m.metin = "Kısa"; }); s.seslendirme = ""; }); g.kapanis = "Takip et.";
+  g.sahneler[1].yonerge = "Satış ekipleri pazartesi"; g.aciklama = "Satış ekipleri pazartesi"; g.etiketler = ["satis", "pazartesi"];
+  assert.deepEqual(kalKod(g), ["konu_kopuk"]);
+  g.sahneler[3].seslendirme = "Satış ekipleri"; g.kapanis = "Pazartesi görüşürüz.";
+  assert.deepEqual(kalKod(g), [], "seslendirme + kapanış sayılır");
+  // dil uyumsuzluğu (§5-15): TR istem + dil en → kural yok; EN istem + dil en → kural var
+  const en = konu(); en.dil = "en";
+  assert.ok(!kodlar(proDenetle(en, { kalite: { istem: kayik }, dil: "en" })).includes("konu_kopuk"), "TR istem + EN çıktı");
+  assert.ok(kodlar(proDenetle(en, { kalite: { istem: "How accounting teams reconcile invoices at year end" }, dil: "en" })).includes("konu_kopuk"));
+  assert.ok(!kodlar(proDenetle(konu(), { kalite: { istem: "Ucuz maliyetli emlak tarama sistemi" }, dil: "tr" })).includes("konu_kopuk"), "belirsiz dil");
+  assert.ok(!kodlar(proDenetle(konu(), { kalite: { istem: kayik } })).includes("konu_kopuk"), "dil parametresi yok");
+  assert.deepEqual(kalKod(konu(), KAL("ve bu da ne")), [], "köksüz istem");
+  assert.deepEqual(kalKod(konu(), KAL("")), [], "istem silinmiş (saklama)");
+});
+
+test("vpux39 konu_kopuk inceleme 1: Türkçe ek, 4 harfli gövde ve kısaltma yüzünden konusunda kalan plan reddedilmez (kök ≤ 3 → 1 eşleşme yeter)", () => {
+  const plan = (baslik, ...metin) => { const o = konu(); o.baslik = baslik; o.sahneler.forEach(s => { s.metinler.forEach(m => { m.metin = "Kısa"; }); s.seslendirme = ""; });
+    metin.forEach((t, i) => { o.sahneler[i].metinler[0].metin = t; }); o.kapanis = "Takip et."; return o; };
+  const ok = (o, istem) => assert.ok(!kalKod(o, KAL(istem)).includes("konu_kopuk"), istem);
+  ok(plan("Muhasebe programı seçerken 3 soru"), "Muhasebe yazılımı seçimi");
+  ok(plan("CRM seçerken 4 kriter", "Küçük işletmeye uygun mu?"), "KOBİ'ler için CRM seçimi");
+  ok(plan("İşe alımda YZ: 3 kural", "Ekip neyi kontrol etmeli?"), "İK ekipleri için işe alımda yapay zekâ kullanımı");
+  ok(plan("Bu hafta kutunu seç", "Kutu 1", "Kutu 2"), "Pazarlama için 4 kutulu seç videosu");
+  ok(plan("Yapay zeka ile işe alım"), "İK ekipleri için işe alımda yapay zekâ kullanımı");
+  // gerçekten kopuk plan yine kopuk
+  assert.ok(kalKod(plan("Pazartesi sabahı 4 hata", "Hafta plansız başlıyor"), KAL("KOBİ'ler için CRM seçimi")).includes("konu_kopuk"));
+});
+
+test("vpux39 konu_kopuk inceleme 3: revizede notun kökleri de sayılır (not konuyu bilerek kaydırabilir); notsuz ya da notu da tutmayan kopuk plan yine kopuk", () => {
+  const o = konu(); o.baslik = "CRM fiyatlandırması: 4 tuzak"; o.sahneler.forEach(s => { s.metinler.forEach(m => { m.metin = "Fiyat tablosu"; }); s.seslendirme = ""; }); o.kapanis = "Takip et.";
+  const istem = "Muhasebe departmanlarının yıl sonu kapanışında fatura mutabakatı";
+  assert.ok(kalKod(o, KAL(istem)).includes("konu_kopuk"), "notsuz: ilk istemin kökleri yok");
+  assert.ok(!kalKod(o, { kalite: { istem, not: "Fiyatlandırmaya odaklan" }, dil: "tr" }).includes("konu_kopuk"), "revize notu kökleri geçiyor");
+  assert.ok(kalKod(o, { kalite: { istem, not: "Daha kısa olsun" }, dil: "tr" }).includes("konu_kopuk"), "not da tutmuyor");
+});
+
+test("vpux39 D1 (4 iş, yapı): konu kökleri geçer — 186d5f 'Day trader' projesi (oto → ikili_sec) ve kutu/kart istemleri; kayıtlı (kuralsız) hâlleri hiç değişmez", () => {
+  // 186d5f'in görünür metin yapısı (başlık, kapak seslendirmesi); cevap metinleri kısa tutuldu (deger_uzun ayrı testte)
+  const p = ikili(); p.baslik = "1–6 kart seç: trader'ın gününü değiştiren alışkanlık"; p.sahneler[0].seslendirme = "Bir kart seç! Day trader olarak gününü değiştirecek alışkanlık hangisi?";
+  p.sahneler[1].metinler[1].metin = "İşlem öncesi planını yaz.";
+  assert.ok(!kalKod(p, KAL("Day trader bir günde nasıl işlemler almalıdır?")).includes("konu_kopuk"));
+  assert.equal(S39.konuKokEslesen(S39.konuKokleri("Day trader bir günde nasıl işlemler almalıdır?"), [p.baslik, p.sahneler[0].seslendirme, p.sahneler[1].metinler[1].metin]), 2);
+  const k = ikili(); k.baslik = "1–8 arası bir kart seç: bu haftanın taktiği"; k.sahneler[0].seslendirme = "Bir kart seç! Arkasında bu hafta işine yarayacak bir pazarlama taktiği var.";
+  assert.ok(!kalKod(k, KAL("8 tane kart var hangisini seçersin diceksin sonrasında arkasında ne var göstericeksin.")).includes("konu_kopuk"));
+  // kayıtlı projeler (girdi.kural yok): bugünkü kurallar
+  assert.deepEqual(proDenetle(p, { bicim: "oto", dil: "tr", izinli: ["ikili_sec", "sohbet"] }).hatalar, []);
+});
+
+test("vpux39 sıra: kalite kodları biçim, brif, kanca, rakam ve yasak kelimeden SONRA, onlarla birlikte (tek onarım turu)", () => {
+  const o = konu(2); o.baslik = "Merhaba satış ekipleri, pazartesi sabahı en sık yapılan hatalar ve çözümleri";
+  konuSure(o);
+  assert.deepEqual(kodlar(proDenetle(o, { ...KAL(), yasak: ["pazartesi"] })), ["madde_sayisi", "yasak_kelime", "yasak_kelime", "yasak_kelime", "yasak_kelime", "kanca_giris", "baslik_uzun"]);
+});
+
+test("vpux39 ONARIM_ACIKLAMA: yeni beş kod insan diliyle tarif edilir (sınır sayılarıyla); satırda kod + yol + ayrıntı; model metni girmez; sistem bloğu sürümü aynı (avp5)", async () => {
+  const { onarimSatirlari, ONARIM_ACIKLAMA } = await import("./aivideo-pro-istem.js");
+  for (const k of ["kanca_giris", "kanca_yem", "baslik_uzun", "deger_uzun", "konu_kopuk"]) assert.ok(typeof ONARIM_ACIKLAMA[k] === "string" && ONARIM_ACIKLAMA[k].length > 30, k);
+  assert.ok(ONARIM_ACIKLAMA.baslik_uzun.includes("60 karakter ve 9 kelime"));
+  assert.ok(ONARIM_ACIKLAMA.deger_uzun.includes("60 karakter"));
+  const o = konu(); o.baslik = "Merhaba! Gizli: " + "ş".repeat(50); o.sahneler[2].metinler[0].metin = "Gizli " + "ş".repeat(60);
+  const s = onarimSatirlari(proDenetle(o, KAL()).hatalar);
+  // inceleme 8: kelime aşımında birim yazılır
+  assert.deepEqual(s.map(x => x.split(":")[0]), ["- kanca_giris (baslik)", "- baslik_uzun (baslik; en çok", "- deger_uzun (sahneler.2.metinler.0.metin; en çok"]);
+  assert.ok(s[1].startsWith("- baslik_uzun (baslik; en çok: 60; bulunan: 66; birim: karakter): "), s[1]);
+  const kel = konu(); kel.baslik = "Satış ekipleri bir iki üç dört beş altı yedi sekiz";
+  assert.ok(onarimSatirlari(proDenetle(kel, KAL()).hatalar)[0].startsWith("- baslik_uzun (baslik; en çok: 9; bulunan: 10; birim: kelime): "));
+  assert.ok(!s.join("\n").includes("Gizli"), "model metni yok");
+  assert.match(onarimSatirlari([{ yol: "", kod: "konu_kopuk", min: 2, n: 0 }])[0], /^- konu_kopuk \(proje; en az: 2; bulunan: 0\): görünür metinler istemin konusundan uzaklaştı/);
+  assert.equal(PRO_ISTEM_SURUM, "avp5");
+  assert.ok(!PRO_SISTEM_BLOK.includes("kanca_giris") && !PRO_SISTEM_BLOK.includes("konu_kopuk"), "kodlar sistem bloğuna girmez (sha aynı)");
+});
+
+test("vpux39 CPU: en büyük konu projesi + 2000 kod noktası istemle kalite kurallarının ek maliyeti medyan < 1 ms; toplam proDenetle p99 ≤ 8 ms (ısınmadan sonra)", () => {
+  const o = konu(6); o.sahneler.forEach(s => { s.yonerge = "y".repeat(PRO_SINIR.YONERGE_MAX); s.seslendirme = "Ş".repeat(PRO_SINIR.SESLENDIRME_MAX); s.metinler.forEach(m => { m.metin = ("Ğ".repeat(PRO_SINIR.METIN_MAX - 5)); }); });
+  o.baslik = "Ü".repeat(PRO_SINIR.BASLIK_MAX - 1);
+  const istem = Array.from({ length: 300 }, (_, i) => "çalışanğ" + i).join(" ").slice(0, 2000);
+  const eski = { bicim: "oto", izinli: proOtoIzinli(null, 30), yasak: ["ucuz", "garanti"], dil: "tr" }, yeni = { ...eski, kalite: { istem } };
+  for (let i = 0; i < 50; i++) { proDenetle(o, eski); proDenetle(o, yeni); }
+  const olc = opt => { const xs = []; for (let i = 0; i < 300; i++) { const t = performance.now(); proDenetle(o, opt); xs.push(performance.now() - t); } xs.sort((a, b) => a - b); return [xs[150], xs[297]]; };
+  const r = [0, 1, 2].map(() => [olc(eski), olc(yeni)]);
+  const ek = Math.min(...r.map(([a, b]) => b[0] - a[0])), p99 = Math.min(...r.map(([, b]) => b[1]));
+  assert.ok(ek < 1, `ek medyan ${ek.toFixed(3)} ms`);
+  assert.ok(p99 <= 8, `p99 ${p99.toFixed(3)} ms`);
+});

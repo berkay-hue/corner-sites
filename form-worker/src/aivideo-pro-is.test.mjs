@@ -304,7 +304,8 @@ test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi
   assert.equal(yeni.kaynak_is, k);
   // vpux213 (Y6): yeni iş kabuk sürümünü yazar (kaynak eski iş: kabuksuz); vpux32b: ücretsiz tekrar kendi kanca adaylarını yazar (yeni tohum)
   const { kanca_aday, ...yg } = JSON.parse(yeni.girdi);
-  assert.deepEqual(yg, { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec", kabuk: "kp1?v=2" }, "istem/dil/süre aynı, oto → kaynak proje biçimi");
+  // vpux39: yeni iş bugünkü kural sürümünü yazar (kaynak eski iş: kuralsız) → kalite kuralları yeni işte
+  assert.deepEqual(yg, { ...JSON.parse(isOku(db, k).girdi), bicim: "ikili_sec", kural: 2, kabuk: "kp1?v=2" }, "istem/dil/süre aynı, oto → kaynak proje biçimi");
   assert.equal(kanca_aday.length, 3);
   assert.equal(isOku(db, k).deneme_hak, 2);
   const r2 = await call(db, { tekrar: k }, { path: YONET, f: HATA_YOK });
@@ -479,7 +480,7 @@ test("vpux25 tekrar: oto + tur taslağı → kaynak projenin biçimi; denetim ta
   const r3 = await call(db, { tekrar: yb.body.is_id }, { path: YONET, f: sahteFetch(akis()).f });
   const kancasiz = g => g.replace(/"kanca_aday":\[[^\]]*\],/, "");
   assert.equal(kancasiz(isOku(db, r3.body.is_id).girdi), kancasiz(isOku(db, yb.body.is_id).girdi));
-  assert.match(isOku(db, r3.body.is_id).girdi, /"sure_sn":30,"kanca_aday":\["[a-z_]+","[a-z_]+","[a-z_]+"\],"kabuk"/);
+  assert.match(isOku(db, r3.body.is_id).girdi, /"sure_sn":30,"kural":2,"kanca_aday":\["[a-z_]+","[a-z_]+","[a-z_]+"\],"kabuk"/);
 });
 
 test("vpux25 kilit + matris: eski oto girdisi 15 sn, kaynak proje burç → revize girdisi burc_izgara + 30 sn", async () => {
