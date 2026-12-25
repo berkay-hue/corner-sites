@@ -140,7 +140,7 @@
    vpux35a inceleme 2 (?v=p60): plan kuyrukta yazılırken (surucu.durum().kuyruk, adım 'yonet') "İptal et" onayı işin durduğunu söylemez:
    "Beklemeyi bırakıyor musun?" — plan sunucuda sürer, bitince Projeler'de durur, o sürede yeni Pro video başlamaz (tek açık iş kilidi);
    tehlike tonu yok, onaydan sonraki bilgi satırı da buna göre. Kuyruk dışında metinler ve ton aynen.
-   vpux32d (?v=p62; YOL §6 D1, vpux32c PR "Sonraki iş"): (1) sonuç Ayrıntılar'ında "Kaynaklar" — proje.kaynaklar'ın adı + dış bağlantı (yeni
+   vpux32d (?v=p63; YOL §6 D1, vpux32c PR "Sonraki iş"): (1) sonuç Ayrıntılar'ında "Kaynaklar" — proje.kaynaklar'ın adı + dış bağlantı (yeni
    sekme, rel noopener noreferrer, yalnız https; URL metin olarak görünmez), altında olgu cümlesi; Metni düzelt ile rakamı silinen kaynak
    süzülür (kaynaklar()). (2) önizlemenin altında, sesin altında kit ck-onay "Videoya “Yapay zekâ verisidir” notu ekle" (varsayılan kapalı;
    seçim iş başına bu tarayıcıda, smc-vp-yz; revize/tekrar kaynağın seçimini alır): açıkken not kapanış sahnesinde küçük hap olarak
@@ -501,8 +501,8 @@
   const SABIT_RE = /(?<![\p{L}\d])(?:7\/24|24\/7|1:1|80\/20|1[- ]on[- ]1)(?![\d\p{L}])/giu;
   const NOKTA_SAAT_RE = /(?<![\p{L}\d.,%])(\d{1,2})\.(\d{2})(?![\d.,])/gu;
   const SAAT_ON_RE = /(?:\b(?:saat|sabah|öğle|ogle|öğleden sonra|akşam|aksam|gece|at|by|until|from)\s*|\d{1,2}[.:]\d{2}\s*[-–—]\s*)$/iu;
-  const SAAT_ARD_RE = /^(?:['’](?:d[ae]|t[ae]|d[ae]n|t[ae]n|y?[ae]|e kadar|a kadar)(?!\p{L})|\s+(?:d[ae]|t[ae])(?!\p{L})|\s*(?:am|pm|a\.m\.|p\.m\.)(?!\p{L})|\s*[-–—]\s*\d{1,2}[.:]\d{2}(?!\d))/iu;
-  function noktaSaat(t) {   // Türkçe "10.00'da", "saat 09.30": saat, sayı değil (sunucuyla aynı)
+  const SAAT_ARD_RE = /^(?:[\u0027’](?:d[ae]|t[ae]|d[ae]n|t[ae]n|y?[ae]|e kadar|a kadar)(?!\p{L})|\s+(?:d[ae]|t[ae])(?!\p{L})|\s*(?:am|pm|a\.m\.|p\.m\.)(?!\p{L})|\s*[-–—]\s*\d{1,2}[.:]\d{2}(?!\d))/iu;
+  function noktaSaat(t) {   // Türkçe "10.00'da", "saat 09.30": saat, sayı değil (sunucuyla aynı; \u0027 = kesme, lint dize sayacı için)
     if (t.indexOf('.') < 0) return t;
     return t.replace(NOKTA_SAAT_RE, (m, sa, dk, i) => (Number(sa) <= 23 && Number(dk) <= 59
       && (SAAT_ON_RE.test(t.slice(Math.max(0, i - 24), i)) || SAAT_ARD_RE.test(t.slice(i + m.length, i + m.length + 12))) ? ' '.repeat(m.length) : m));
