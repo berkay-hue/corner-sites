@@ -6,7 +6,7 @@
 //    ekrana sığmıyorsa varsayılan; birincil yoksa dokunmaz; dokunma/tıklama/odak/fare ile ölçülür.
 // 3) studyo.css: ≤560 hap sınırı kapsayıcının kalan yeri (46vw yok), A3 kırılma yedeği yerinde; balon inset-inline-end + ekrana sığan
 //    genişlik; data-balon-yer kuralları medya kapsamlı. hak-cip.js'e dokunulmadı (metin/mantık; ?v f29).
-// 4) ?v: panel.js f20, theme.js f20 (ve theme.js'in yedek yüklediği panel.js?v=f20), studyo.css f37 tüm sayfalarda; eski sürüm yok.
+// 4) ?v: panel.js f20, theme.js f20 (ve theme.js'in yedek yüklediği panel.js?v=f20), studyo.css f38 tüm sayfalarda; eski sürüm yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -210,11 +210,11 @@ test("hak-cip.js değişmedi: yer bilgisi yok, metin kalıpları aynı, ?v f29",
 });
 
 /* ---------- 4) ?v ---------- */
-test("?v: panel.js f20, theme.js f20, studyo.css f37 tüm sayfalarda; theme.js yedeği panel.js?v=f20; eski sürüm yok; hak-cip.js f29", () => {
+test("?v: panel.js f20, theme.js f20, studyo.css f38 tüm sayfalarda; theme.js yedeği panel.js?v=f20; eski sürüm yok; hak-cip.js f29", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.js": "f20", "theme.js": "f20", "studyo.css": "f37", "hak-cip.js": "f29" };
+  const V = { "panel.js": "f20", "theme.js": "f20", "studyo.css": "f38", "hak-cip.js": "f29" };
   const say = {};
   for (const p of html) {
     const h = oku(p);
