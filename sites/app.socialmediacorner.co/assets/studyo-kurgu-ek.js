@@ -1,7 +1,10 @@
 /* Stüdyo · Kurgu — ek bölümler: dışa aktarma düğmeleri, marka alanları, sahne taşı/sil, örnek kurgu
    (Faz 9'da studyo-kurgu.js'ten ayrıldı). Kurgu'dan önce defer yüklenir; kurgu S.kurguEk(ctx) ile çağırır.
    Faz 11: aktarma işi, görsel değiştir penceresi ve stok seçici tembel kurgu-degis.js modülünde (ctx.aktar / degisAc / secici).
-   K4: Marka bölümünde logo boşsa marka kitinden dolar (varlik-kit.js f1, yalnız kutDurum()===true; kapalıysa eski akış). */
+   K4: Marka bölümünde logo boşsa marka kitinden dolar (varlik-kit.js f1, yalnız kutDurum()===true; kapalıysa eski akış).
+   gkux7 (O5/O6): dışa aktarma hatası kartta tek kutu (aktarHata: kit ck-uyari--hata, kod yalnız ck-durum__kod, tek "Yeniden dene"; rol yok,
+   duyuru S.durum'dan bir kez). Kaynak kopyalama tek bildirim. Silme hemen uygulanır + kit "Geri al" bildirimi; silinen öğe ve görseli
+   bildirim kapanana dek bellekte (yerelBirak/vidBirak ertelenir). Sıralamada odak aynı yöndeki düğmede kalır, uçta "Zaten en üstte." (pasif düğmenin açıklaması). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -10,6 +13,7 @@ ipucuVer=ctx.ipucuVer,kaynakMetni=ctx.kaynakMetni,listeKur=ctx.listeKur,nedenP=c
 slaytGit=ctx.slaytGit,stokVar=ctx.stokVar,tekil=ctx.tekil,vidBirak=ctx.vidBirak;
 /* ---- dışa aktarma ---- */
 function aktarKur(){
+  silBitir();
   var k=el('section','kr-aktar');k.setAttribute('aria-labelledby','kr-aktar-h-'+MOD);
   var h=el('h3','kr-aktar-h',T('Diğer indirmeler','More downloads'));h.id='kr-aktar-h-'+MOD;k.appendChild(h);
   var f=ctx.M.videoFormat(),dg=el('div','kr-aktar-d');
@@ -33,7 +37,7 @@ function aktarKur(){
   var kn=el('div','kr-kaynak');kn.hidden=true;ctx.R.kaynak=kn;
   var kb=el('div','kr-kaynak-ust');kb.appendChild(el('p','st-etiket',T('Görsel kaynakları','Image credits')));
   var kc=dugme('btn-cizgi kr-kaynak-kopya',null,T('Kopyala','Copy'),T('Görsel kaynaklarını kopyala','Copy image credits'));
-  kc.addEventListener('click',function(){var m=kaynakMetni();if(!m)return;S.kopyala(m,function(){var mesaj=T('Görsel kaynakları kopyalandı.','Image credits copied.');S.toast(mesaj);S.durum(mesaj)},function(){S.durum(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))})});
+  kc.addEventListener('click',function(){var m=kaynakMetni();if(!m)return;S.kopyala(m,function(){bildir(T('Görsel kaynakları kopyalandı.','Image credits copied.'))},function(){S.durum(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))})});
   kb.appendChild(kc);kn.appendChild(kb);
   ctx.R.kaynakMetin=el('p','kr-kaynak-metin');kn.appendChild(ctx.R.kaynakMetin);
   kn.appendChild(el('p','ipucu',T('Paylaşırken gönderi açıklamasına eklemen iyi olur.','It’s good practice to add this to your post caption.')));
@@ -48,9 +52,30 @@ function aktarKur(){
   ky.appendChild(el('p','ipucu',T('Kayıt gerçek zamanlı; sekmeyi açık tut.','Recording runs in real time; keep this tab open.')));
   k.appendChild(ky);
   ctx.R.aktarNot=el('p','not kr-aktar-not');k.appendChild(ctx.R.aktarNot);
+  /* gkux7: hata kutusu (kit ck-uyari--hata; başlık + kısa neden + kod + tek eylem). Rol yok: duyuru aktarHata'dan S.durum ile bir kez */
+  var hk=el('div','ck-uyari ck-uyari--hata kr-aktar-hata');hk.hidden=true;hk.appendChild(ikon('uyari','ck-ikon'));var hg=el('div','ck-uyari__govde');
+  var hb=el('p','ck-uyari__baslik'),hm=el('p','ck-uyari__metin'),hkod=el('p','ck-durum__kod'),he=el('div','ck-uyari__eylem');
+  var hy=dugme('btn-cizgi btn-kucuk kr-aktar-yeniden','tekrar',T('Yeniden dene','Try again'));
+  hy.addEventListener('click',function(){var f=AH.fn,b=AH.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');f()});
+  he.appendChild(hy);hg.appendChild(hb);hg.appendChild(hm);hg.appendChild(hkod);hg.appendChild(he);hk.appendChild(hg);k.appendChild(hk);
+  AH={k:hk,b:hb,m:hm,kod:hkod,fn:null,odak:null};
   return k;
 }
 function aktarNot(m,tur){ctx.R.aktarNot.textContent=m||'';ctx.R.aktarNot.className='not kr-aktar-not'+(m&&tur?' not-'+tur:'')}
+/* gkux7: aktarHata(baslik, aciklama, kod, yenidenFn, odakDugme) kutuyu gösterir ve bir kez duyurur; aktarHata('') gizler */
+var AH=null;
+function aktarHata(baslik,aciklama,kod,fn,odak){
+  if(!AH)return;var ic=AH.k.contains(d.activeElement);
+  if(!baslik){AH.k.hidden=true;AH.fn=null;AH.odak=null;if(ic&&odak&&odak.focus)odak.focus();return}
+  AH.b.textContent=baslik;AH.m.textContent=aciklama||'';AH.m.hidden=!aciklama;
+  AH.kod.textContent=kod?T('Kod: ','Code: ')+kod:'';AH.kod.hidden=!kod;AH.fn=typeof fn==='function'?fn:null;AH.odak=odak||null;
+  AH.k.querySelector('.ck-uyari__eylem').hidden=!AH.fn;AH.k.hidden=false;
+  /* inceleme: düğme oynatıcıda, kutu kartın altında; görünür alanda değilse kutu yakına kaydırılır (odak düğmede kalır) */
+  if(AH.k.scrollIntoView)try{AH.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
+  S.durum(baslik+(aciklama?' '+aciklama:''));
+}
+/* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
+function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'basari'});else S.toast(m)}
 function mesgul(x){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,ctx.MESGUL_NEDEN,x);
   [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB].forEach(function(b){if(b){pasif(b,x);dby(b,mn,x)}});if(ctx.R.videoB&&!ctx.M.videoFormat())pasif(ctx.R.videoB,true);if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
 function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
@@ -192,19 +217,53 @@ function tasi(i,y,odak){
   listeKur();guncelle({yapi:true});
   if(!VID)slaytGit(j);else sahneyeGit(j);
   var li=ctx.R.liste.querySelector('[data-i="'+j+'"]');
+  /* gkux7 (AK-A3-5): odak aynı yöndeki düğmede kalır; uçta pasif olsa da orada kalır (ikinci Enter öğeyi geri götürmez) */
   var b=li&&li.querySelector(odak==='yukari'?'.kr-so-arac button:nth-child(1)':'.kr-so-arac button:nth-child(2)');
-  if(b&&pasifMi(b))b=li.querySelector(odak==='yukari'?'.kr-so-arac button:nth-child(2)':'.kr-so-arac button:nth-child(1)');
   if(b)b.focus();
+  /* uçta "Zaten en üstte." pasif düğmenin aria-describedby açıklamasında okunur (studyo-kurgu.js listeKur); burada tekrar edilmez */
   S.durum(T(tekil(i)+' artık '+(j+1)+'. sırada.',tekil(i)+' is now number '+(j+1)+'.'));
 }
+/* gkux7 (D7, O6): silme hemen uygulanır, kit bildirimi "N. slayt silindi." + "Geri al" verir. Silinen öğe (görseli, klibi, metni) bildirim
+   kapanana, başka öğe silinene, yeni kurgu kurulana ya da sayfadan çıkılana dek bellekte kalır; ancak o zaman görseli bırakılır.
+   Geri al öğeyi aynı sıraya koyar (liste doluysa ya da kurgu değiştiyse koymaz). Kit toast'u yoksa eski davranış: hemen bırakılır. */
+var SB=null;
+function silBirak(gs){yerelBirak(gs);if(gs&&gs.video){vidBirak(gs.video.el);gs.video=null}}
+function silBitir(){var b=SB;if(!b)return;SB=null;if(b.mo)try{b.mo.disconnect()}catch(e){}silBirak(b.s);
+  if(b.api&&b.api.kapat&&b.api.el&&b.api.el.isConnected&&!b.api.el.hasAttribute('data-cikis'))try{b.api.kapat()}catch(e){}}
+window.addEventListener('pagehide',silBitir);
 function sil(i){
   if(ctx.st.sahneler.length<=1)return;
-  var gs=ctx.st.sahneler.splice(i,1)[0];yerelBirak(gs);if(gs&&gs.video){vidBirak(gs.video.el);gs.video=null}
+  silBitir();
+  var gs=ctx.st.sahneler.splice(i,1)[0];
   if(!VID&&ctx.st.slayt>=ctx.st.sahneler.length)ctx.st.slayt=ctx.st.sahneler.length-1;
   listeKur();guncelle({yapi:true});
   var j=Math.min(i,ctx.st.sahneler.length-1);
   var t=ctx.R.liste.querySelector('[data-i="'+j+'"] textarea');if(t)t.focus({preventScroll:false});
-  S.durum(T(tekil(i)+' silindi.',tekil(i)+' deleted.'));
+  var m=T(tekil(i)+' silindi.',tekil(i)+' deleted.'),ck=window.ck;
+  if(!(ck&&typeof ck.toast==='function')){silBirak(gs);S.durum(m);return}
+  /* klip oynuyorsa durur; öğe yalnız bellekte bekler */
+  if(gs&&gs.video&&gs.video.el)try{gs.video.el.pause()}catch(e){}
+  /* kabuk bildirimi (#toast) açıksa kapanır: kit bildirimiyle aynı yerde üst üste binmesin (sonraki başarılar bildir() ile kit bölgesine) */
+  S.toast('');
+  var b={s:gs,i:i,st:ctx.st,api:null,mo:null,o:null};SB=b;
+  b.o={metin:m,eylem:T('Geri al','Undo'),odakGeri:t||null,eylemFn:function(){silGeriAl(b)}};
+  b.api=ck.toast(b.o);
+  var te=b.api&&b.api.el;
+  if(te&&window.MutationObserver&&te.parentNode){b.mo=new MutationObserver(function(){if(SB===b&&(!te.isConnected||te.hasAttribute('data-cikis')))silBitir()});
+    b.mo.observe(te.parentNode,{childList:true});b.mo.observe(te,{attributes:true,attributeFilter:['data-cikis']})}
+}
+function silGeriAl(b){
+  if(SB!==b)return;SB=null;if(b.mo)try{b.mo.disconnect()}catch(e){}
+  var st=ctx.st;
+  if(!st||st!==b.st||!ctx.R.liste||!ctx.R.liste.isConnected){silBirak(b.s);return}
+  if(ctx.R.ekle&&pasifMi(ctx.R.ekle)){silBirak(b.s);S.toast(T('Liste dolu; '+tekil(b.i).toLocaleLowerCase('tr')+' geri alınamadı.','The list is full; '+tekil(b.i).toLocaleLowerCase('en-US')+' couldn’t be restored.'));return}
+  var k=Math.min(b.i,st.sahneler.length);st.sahneler.splice(k,0,b.s);
+  listeKur();guncelle({yapi:true});
+  if(!VID)slaytGit(k);else sahneyeGit(k);
+  var t=ctx.R.liste.querySelector('[data-i="'+k+'"] textarea');
+  /* kit toast'u eylemden sonra odağı odakGeri'ye taşır: geri gelen öğenin metin alanı */
+  if(t){b.o.odakGeri=t;t.focus({preventScroll:false})}
+  S.durum(T(tekil(k)+' geri geldi.',tekil(k)+' is back.'));
 }
 function yerelBirak(s){if(s&&s.gorsel&&s.gorsel.yerel){try{URL.revokeObjectURL(s.gorsel.src)}catch(e){}}else if(s&&s.gorsel&&s.gorsel.kaynak==='varlik'&&ctx.varlikBirak)ctx.varlikBirak(s.gorsel.varlik)}
 function vidSekmeVar(){return !!(VID&&typeof S.stok==='function'&&stokVar()&&denemeDurum()!=='var')}
@@ -253,7 +312,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,aktarNot:aktarNot,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,aktarNot:aktarNot,aktarHata:aktarHata,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();
