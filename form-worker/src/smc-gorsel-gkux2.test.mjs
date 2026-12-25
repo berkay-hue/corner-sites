@@ -55,7 +55,7 @@ test("1c) hak ve KVKK metinleri, #uret içeriği bayt bayt aynı (TR + EN)", () 
   assert.ok(TR.includes('<span>Karusel yaz</span><span class="st-bedel">1 hak</span></button>'));
   assert.ok(EN.includes('<span>Write carousel</span><span class="st-bedel">1 credit</span></button>'));
   assert.ok(TR.includes('<p class="st-kvkk">Konu metnin taslak için yapay zekâ sağlayıcısına (ABD) iletilir; taslak, konusuyla birlikte hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>'));
-  assert.ok(EN.includes('<p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">KVKK privacy notice</a></p>'));
+  assert.ok(EN.includes('<p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">Privacy notice (KVKK)</a></p>'));
   assert.ok(TR.includes('<span class="st-balon" id="hak-balon" role="tooltip">Her üretim 1 hak kullanır.</span>'));
 });
 
