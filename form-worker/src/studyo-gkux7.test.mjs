@@ -232,9 +232,9 @@ test("b2) Görsel kaynaklarını kopyala: tek bildirim, S.durum yok", () => {
 test("b3) kit 'Geri al' bildirimi açıkken başarı kit bölgesine gider (üst üste binmez); kapanınca yine kabuk bildirimi", () => {
   const o = keOrtam(); const k = o.api.aktarKur(); o.api.sil(5);
   k.querySelector("kr-kaynak-kopya").click();
-  assert.deepEqual(o.K.toast, []); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "Görsel kaynakları kopyalandı.", tur: "basari" })); assert.deepEqual(o.K.durum, []);
+  assert.deepEqual(o.K.toast, [""]); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "Görsel kaynakları kopyalandı.", tur: "basari" })); assert.deepEqual(o.K.durum, []);
   o.api.bildir("3. slaytın PNG indirmesi başladı."); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "3. slaytın PNG indirmesi başladı.", tur: "basari" }));
-  o.sonToast().kapatX(); o.api.bildir("x"); assert.deepEqual(o.K.toast, ["x"]);
+  o.sonToast().kapatX(); o.api.bildir("x"); assert.deepEqual(o.K.toast, ["", "x"]);
   assert.ok(KD.includes("bildir=KE.bildir||S.toast") && !/S\.toast\(/.test(KD.slice(KD.indexOf("function pngAktar("), KD.indexOf("/* ---- görsel değiştir"))));
 });
 
@@ -244,7 +244,7 @@ test("c1) sil: hemen uygulanır, kit bildirimi '6. slayt silindi.' + 'Geri al'; 
   assert.equal(o.st.sahneler.length, 6); assert.ok(!o.st.sahneler.includes(s5));
   assert.equal(o.K.kitToast.length, 1); const t = o.K.kitToast[0];
   assert.equal(t.metin, "6. slayt silindi."); assert.equal(t.eylem, "Geri al"); assert.equal(typeof t.eylemFn, "function");
-  assert.deepEqual(o.K.durum, [], "tek duyuru: bildirim kendi canlı bölgesinden"); assert.deepEqual(o.K.toast, []);
+  assert.deepEqual(o.K.durum, [], "tek duyuru: bildirim kendi canlı bölgesinden"); assert.deepEqual(o.K.toast, [""], "açık kabuk bildirimi kapanır (üst üste binmez)");
   assert.deepEqual(o.K.yerel, [], "blob bildirim açıkken bırakılmaz");
   assert.equal(o.doc.activeElement, o.liste.cocuk[5].ta, "odak aynı yerdeki slaytın metninde"); assert.equal(t.odakGeri, o.liste.cocuk[5].ta);
   /* Geri al: aynı sıraya, aynı görselle */
@@ -273,7 +273,7 @@ test("c3) sil: yeni kurgu kurulunca (aktarKur) bekleyen silme kesinleşir; kurgu
   const b = keOrtam(); b.api.sil(5); const t = b.K.kitToast[0]; b.ctx.st = { sahneler: [] };
   t.eylemFn(); assert.deepEqual(b.K.yerel, ["blob:x/5"]);
   const c = keOrtam(); c.api.sil(5); pasif(c.ekle, true); c.K.kitToast[0].eylemFn();
-  assert.equal(c.st.sahneler.length, 6); assert.deepEqual(c.K.toast, ["Liste dolu; 6. slayt geri alınamadı."]); assert.deepEqual(c.K.yerel, ["blob:x/5"]);
+  assert.equal(c.st.sahneler.length, 6); assert.deepEqual(c.K.toast, ["", "Liste dolu; 6. slayt geri alınamadı."]); assert.deepEqual(c.K.yerel, ["blob:x/5"]);
   const d = keOrtam({ n: 1 }); d.api.sil(0); assert.equal(d.st.sahneler.length, 1, "son öğe silinmez"); assert.equal(d.K.kitToast.length, 0);
 });
 
@@ -327,11 +327,11 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
 });
 
 /* ---------- f) ?v ---------- */
-test("f1) ?v: studyo-kurgu.js f27 + studyo-kurgu-ek.js f8 (Görsel + Video, TR + EN); tembel kurgu-degis.js f3; eski yok", () => {
+test("f1) ?v: studyo-kurgu.js f28 + studyo-kurgu-ek.js f9 (Görsel + Video, TR + EN); tembel kurgu-degis.js f4; eski yok", () => {
   for (const p of ["gorsel.html", "en/visual.html", "video.html", "en/video.html"]) {
     const h = oku(p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f27"], p);
-    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f8"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu.js?v=f28"], p);
+    assert.deepEqual(h.match(/\/assets\/studyo-kurgu-ek\.js\?v=[a-z0-9]+/g), ["/assets/studyo-kurgu-ek.js?v=f9"], p);
   }
-  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f3',/);
+  assert.match(KU, /var MV=\{'kurgu-degis\.js':'f4',/);
 });

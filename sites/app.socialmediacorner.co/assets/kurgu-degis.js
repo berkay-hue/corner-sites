@@ -39,7 +39,7 @@ function videoAktar(){
    canvasBlob) png_fail, öteki düşüşler (kirli tuval SecurityError, ready reddi) png_hata; indirme zinciri yarıda kalırsa indir_hata ve
    kaç dosyanın başladığı yazılır. Ham hata metni gösterilmez. "Yeniden dene" hatadaki slaytı/sahneyi indirir. Başarı bildirimi bildir()
    ile: kit "Geri al" bildirimi açıkken kit bölgesine gider (üst üste binmez). Motor, PNG boyutu ve dosya adları aynı. */
-function pngKod(e){return e&&e.message==='png_fail'?'png_fail':'png_hata'}
+function pngKod(sorun){return sorun&&sorun.message==='png_fail'?'png_fail':'png_hata'}
 function pngAktar(ix){
   if(ctx.st.mesgul)return;
   var n=ctx.st.sahneler.length,i=typeof ix==='number'&&ix>=0&&ix<n?ix:(VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt);

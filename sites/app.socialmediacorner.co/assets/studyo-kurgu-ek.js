@@ -243,6 +243,8 @@ function sil(i){
   if(!(ck&&typeof ck.toast==='function')){silBirak(gs);S.durum(m);return}
   /* klip oynuyorsa durur; öğe yalnız bellekte bekler */
   if(gs&&gs.video&&gs.video.el)try{gs.video.el.pause()}catch(e){}
+  /* kabuk bildirimi (#toast) açıksa kapanır: kit bildirimiyle aynı yerde üst üste binmesin (sonraki başarılar bildir() ile kit bölgesine) */
+  S.toast('');
   var b={s:gs,i:i,st:ctx.st,api:null,mo:null,o:null};SB=b;
   b.o={metin:m,eylem:T('Geri al','Undo'),odakGeri:t||null,eylemFn:function(){silGeriAl(b)}};
   b.api=ck.toast(b.o);
