@@ -2156,3 +2156,108 @@ test("vpux36 inceleme 3: kuyruktaki eleştiri yoklamasında art arda en çok 2 g
   await assert.rejects(kur({ f: d.f, simdi: () => 1 }).s.baslat({ istem: "Soğuk e-postada en sık 3 hata" }), e => e.http === 401);
   assert.equal(turIs(d.st).length, 1);
 });
+
+/* ---------- vpux37: dönüşte hazır — 'ara' olayı (izlenebilir), 'elestiri' olayı, durdur() ---------- */
+const turdaSunucu = (o = {}) => {
+  const srv = sunucu({ puanlar: o.puanlar || [6, 6, 9], ...o });
+  srv.st.durum = "tur"; srv.st.tur_no = o.tur_no ?? 1;
+  for (const s of sahneler()) srv.st.kodlar[s.id] = `sahne(function (c, t, y) { /* ilk ${s.id} */ });`;
+  return srv;
+};
+const sira = (k, tip, kosul = () => true) => k.olaylar.findIndex(([t, v]) => t === tip && kosul(v));
+
+test("vpux37 SR: kaldığı yerden süren 'tur' işi — ilk turdan önce 'ara' { durum 'tur', biten tur, tur_max, proje, kabuk, sahne kodları, ara, arkadan:false }; her tur bitip iş sürerken yeni kodlarla yeniden; son durum 'son' (ara yok); ağ akışı aynı", async () => {
+  const srv = turdaSunucu();
+  const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1 });
+  const r = await k.s.devam();
+  assert.equal(r.durum, "bitti");
+  assert.equal(k.tip("hata").length, 0);
+  const ara = k.tip("ara");
+  assert.equal(ara.length, 2, "ilk okuma + tur 2'den sonra (tur 3 son: 'son')");
+  const [a1, a2] = ara;
+  assert.equal(a1.is_id, IS); assert.equal(a1.durum, "tur"); assert.equal(a1.ara, true); assert.equal(a1.arkadan, false);
+  assert.equal(a1.tur, 1, "biten tur"); assert.equal(a1.tur_max, 3);
+  assert.deepEqual(a1.proje, PROJE); assert.ok(a1.kabuk && typeof a1.kabuk === "object");
+  assert.deepEqual(a1.sahneler.map(s => s.kod), sahneler().map(s => `sahne(function (c, t, y) { /* ilk ${s.id} */ });`));
+  assert.equal(a1.taslak_neden, null);
+  assert.ok(sira(k, "ara") < sira(k, "adim", v => v.adim === "temas"), "önce izlenebilir, sonra tur");
+  assert.equal(a2.tur, 2); assert.equal(a2.arkadan, false);
+  assert.equal(a2.sahneler[0].kod, "sahne(function (c, t, y) { /* tur 2 */ });", "tur 2'nin kodu önizlemeye");
+  assert.equal(a2.sahneler[1].kod, a1.sahneler[1].kod, "değişmeyen sahne aynı");
+  assert.ok(sira(k, "ara", v => v.tur === 2) > sira(k, "tur", v => v.tur === 2) && sira(k, "ara", v => v.tur === 2) < sira(k, "adim", v => v.adim === "temas" && v.tur === 3));
+  assert.ok(sira(k, "son") > sira(k, "ara", v => v.tur === 2));
+  assert.equal(k.s.durum().ara, true, "durum().ara");
+  assert.deepEqual(srv.st.istekler.map(i => i.yol.split("?")[0].replace("/gen/aivideo/pro/", "")), ["is", "imza", "sayfa", "imza", "sayfa"], "ağ akışı değişmedi");
+});
+
+test("vpux37 SR: sahneleri tarayıcının yazdığı canlı koşuda (kuyruk yok) ve sahne aşamasından süren işte 'ara' yok (bekleme ekranı turlarda da bugünkü gibi)", async () => {
+  const a = sunucu();
+  const k = kur({ f: a.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  assert.equal(k.tip("ara").length, 0);
+  assert.equal(k.s.durum().ara, false);
+  const b = sunucu();
+  const k2 = kur({ f: b.f, depo: depoIs(), simdi: () => 1 });
+  assert.equal((await k2.s.devam()).durum, "bitti");
+  assert.equal(k2.tip("ara").length, 0, "ilk okuma 'sahne': sahneleri bu koşu yazdı");
+});
+
+test("vpux37 SR: sahneler sunucuda kuyruktayken iş 'tur'a geçince (sahne → tur anı) 'ara' arkadan:true bir kez; sonraki turdan sonra arkadan:false; durgunlukta tarayıcıya dönen koşuda yok", async () => {
+  const srv = arkaSunucu();
+  const k = kur({ f: srv.f, simdi: () => 1 });
+  const r = await k.s.baslat({ istem: "Satış ekiplerinin pazartesi hataları", bicim: "oto" });
+  assert.equal(r.durum, "bitti");
+  const ara = k.tip("ara");
+  assert.deepEqual(ara.map(a => [a.tur, a.arkadan]), [[0, true], [1, false]]);
+  assert.equal(ara[0].sahneler.length, 3);
+  assert.ok(ara[0].sahneler.every(s => typeof s.kod === "string" && s.kod), "bütün sahnelerin kodu var");
+  assert.ok(sira(k, "ara") > sira(k, "adim", v => v.adim === "sahne" && v.sahne_i === 3) && sira(k, "ara") < sira(k, "adim", v => v.adim === "temas"));
+  // durgunluk: 150 sn yeni sahne yok → tarayıcı yazar → izlenebilir olayı yok (kişi zaten bekleme ekranında)
+  let t = 0;
+  const d = arkaSunucu({ ilerle: () => 0 });
+  const k2 = kur({ f: d.f, simdi: () => (t += 1000), uyku: async ms => { t += ms; } });
+  const r2 = await k2.s.baslat({ istem: "Satış ekiplerinin pazartesi hataları", bicim: "oto" });
+  assert.equal(r2.durum, "bitti");
+  assert.ok(k2.tip("arka").some(x => x.arka === false), "durgunluk oldu");
+  assert.equal(k2.tip("ara").length, 0);
+});
+
+test("vpux37 SR: turun eleştirisi kuyruktayken 'elestiri' { kuyruk: true } → yoklama bitince { kuyruk: false }; durum().elestiriArka yoklama boyunca true; kuyruk yoksa olay yok", async () => {
+  const srv = elestiriSunucu();
+  let k;
+  const anlar = [];
+  k = kur({ f: srv.f, simdi: () => 1, uyku: async ms => { anlar.push(k.s.durum().elestiriArka); k.uykular.push(ms); } });
+  const r = await k.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(r.durum, "bitti");
+  assert.deepEqual(k.tip("elestiri").map(x => x.kuyruk), [true, false, true, false], "tur başına aç/kapa");
+  assert.ok(anlar.length > 0 && anlar.every(x => x === true), "yoklamada elestiriArka");
+  assert.equal(k.s.durum().elestiriArka, false);
+  const b = sunucu();
+  const k2 = kur({ f: b.f, simdi: () => 1 });
+  await k2.s.baslat({ istem: "Soğuk e-postada en sık 3 hata" });
+  assert.equal(k2.tip("elestiri").length, 0);
+});
+
+test("vpux37 SR: durdur() koşuyu durdurur ama kaydı silmez (izlenebilir sonuçtan çıkış); iptal() siler; durdurulan iş devam ile sürer", async () => {
+  const srv = turdaSunucu();
+  let s;
+  const k = kur({ f: srv.f, depo: depoIs(), simdi: () => 1, Pro: { cagri: [], sayfaOzet: sha, temasSayfasi: async () => { s.durdur(); return { blob: new Blob([png(256, 1)], { type: "image/png" }) }; } } });
+  s = k.s;
+  await assert.rejects(s.devam(), e => e.kod === "iptal");
+  assert.deepEqual(s.bekleyenler(), [IS], "kayıt kaldı");
+  assert.equal(k.tip("ara").length, 1, "izlenebilir olayı gitti");
+  const k2 = kur({ f: srv.f, depo: k.depo, simdi: () => 1 });
+  assert.equal((await k2.s.devam()).durum, "bitti", "kaldığı yerden");
+  const k3 = kur({ f: turdaSunucu().f, depo: depoIs(), simdi: () => 1, Pro: { cagri: [], sayfaOzet: sha, temasSayfasi: async () => { k3.s.iptal(); return { blob: new Blob([png(256, 1)], { type: "image/png" }) }; } } });
+  await assert.rejects(k3.s.devam(), e => e.kod === "iptal");
+  assert.deepEqual(k3.s.bekleyenler(), [], "iptal kaydı siler");
+});
+
+test("vpux37 SR dosya: başlık notu ?v=p41; 'ara' yalnız ilk okuma 'tur' ya da sunucu kuyruğu; tur sonrası yalnız süren işte; durdur() depoSil çağırmaz", () => {
+  const SR = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-pro-surucu.js", import.meta.url), "utf8");
+  assert.ok(SR.includes("vpux37 (?v=p41"));
+  assert.ok(SR.includes("if (!D.ara && (D.ilkDurum === 'tur' || (D.arka && !D.arkaDurgun)))"));
+  const i = SR.indexOf("durdur() {"), j = SR.indexOf("},", i);
+  assert.ok(i > 0 && !SR.slice(i, j).includes("depoSil"));
+});

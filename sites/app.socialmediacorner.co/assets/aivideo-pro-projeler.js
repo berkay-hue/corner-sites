@@ -14,7 +14,9 @@
    "Hazırlanıyor" (plan ya da sahneler) / "Kalite turları bekliyor · 2/4" (tur_no / sunucunun tur_max'ı). "Aç" sürmekte olan işi tarayıcı
    kaydından bağımsız sürdürür (o.devam(is_id) → sürücü devam; başka cihazda başlamış iş de). Diğer › Sil yalnız silinebilen işte
    (bitti/taslak/tur; sunucu SIL_DURUM): plan ya da sahneler hazırlanırken menü yok (sunucu 409 durum verirdi). Yönetmendeki işin
-   başlığı henüz yok: "Yeni Pro video". */
+   başlığı henüz yok: "Yeni Pro video".
+   vpux37 (?v=p7; YOL vpux3 vpux37): 'tur' işi izlenebilir (bütün sahnelerin kodu var; "Aç" sonucu hemen kurar, turlar sayfa açıkken sürer):
+   rozet "İzlenebilir · kalite turları 1/3" (tur_no / tur_max). "Kalite kontrolünden geçti" iddiası yok; o yalnız biten işte. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -35,7 +37,7 @@
       eskiB: 'Bu video eski bir sürümle yapıldı; yeniden çizilemiyor', eskiM: 'Aynı konuyla yeni bir Pro video başlatabilirsin.', eskiEylem: 'Pro video başlat',
       yeniB: 'Bu video daha yeni bir sürümle yapıldı', yeniM: 'Sayfayı yenileyince açabilirsin.', yenile: 'Sayfayı yenile',
       projelereDon: 'Projelere dön', dahaFazla: 'Daha fazla göster', dahaHata: 'Diğer videolar yüklenemedi. Tekrar dene.',
-      durumHazirlik: 'Hazırlanıyor', durumTur: 'Kalite turları bekliyor · {n}/{m}', durumTurSayisiz: 'Kalite turları bekliyor', adPlan: 'Yeni Pro video',
+      durumHazirlik: 'Hazırlanıyor', durumTur: 'İzlenebilir · kalite turları {n}/{m}', durumTurSayisiz: 'İzlenebilir · kalite turları bekliyor', adPlan: 'Yeni Pro video',
     },
     en: {
       projeler: 'Projects', ekranAd: 'Viral Pro · Projects', yardim: 'Pro videos from the last 30 days. Video files aren’t stored; they’re redrawn when you open them.', formaDon: 'Back to the form',
@@ -50,7 +52,7 @@
       eskiB: 'This video was made with an older version and can’t be redrawn', eskiM: 'You can start a new Pro video on the same topic.', eskiEylem: 'Start a Pro video',
       yeniB: 'This video was made with a newer version', yeniM: 'Reload the page to open it.', yenile: 'Reload page',
       projelereDon: 'Back to projects', dahaFazla: 'Show more', dahaHata: 'More videos could not load. Try again.',
-      durumHazirlik: 'Preparing', durumTur: 'Quality rounds pending · {n}/{m}', durumTurSayisiz: 'Quality rounds pending', adPlan: 'New Pro video',
+      durumHazirlik: 'Preparing', durumTur: 'Ready to watch · quality rounds {n}/{m}', durumTurSayisiz: 'Ready to watch · quality rounds pending', adPlan: 'New Pro video',
     },
   };
   const AY = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -97,7 +99,7 @@
   /* vpux34: süren iş (sunucu ACIK_DURUM) ve silinebilen iş (sunucu SIL_DURUM; parite testi) */
   const SUREN = ['yonetmen', 'sahne', 'tur'], SILINIR = ['bitti', 'taslak', 'tur'];
   const surenMi = x => !!x && SUREN.indexOf(x.durum) >= 0;
-  /* süren işin rozeti: tur → "Kalite turları bekliyor · n/m" (m sunucudan; yoksa sayısız), plan/sahne → "Hazırlanıyor" */
+  /* süren işin rozeti: tur → "İzlenebilir · kalite turları n/m" (vpux37; m sunucudan, yoksa sayısız), plan/sahne → "Hazırlanıyor" */
   function surenEtiket(x, EN, turMax) {
     const M = METIN[EN ? 'en' : 'tr'];
     if (!surenMi(x)) return '';

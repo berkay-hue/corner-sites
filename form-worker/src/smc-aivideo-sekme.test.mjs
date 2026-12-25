@@ -61,7 +61,7 @@ for (const [ad, en] of [['ai-video.html', false], ['en/ai-video.html', true]]) {
     const k = H.indexOf('<div id="aivideo-kok"></div>'), p = H.indexOf('<section class="avp-panel ck-sekme-panel" id="avp-panel" role="tabpanel" aria-labelledby="avs-viral-pro" tabindex="0" hidden></section>');
     assert.ok(k > 0 && p > k, 'panel kökten sonra');
     assert.ok(!H.includes('id="av-paylas"'), 'AX6: paylaş kartı HTML\'de yok (aivideo-paylas.js düzenleyicide kurar)');
-    const av = H.indexOf('/assets/aivideo.js?v=f84'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p80');
+    const av = H.indexOf('/assets/aivideo.js?v=f84'), es = H.indexOf('/assets/aivideo-sekme.js?v=f1'), vp = H.indexOf('/assets/aivideo-vp-kapi.js?v=p81');
     assert.ok(av > 0 && es > av && vp > es, 'sıra: aivideo.js → aivideo-sekme.js → vp-kapi');
     assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f67">'));
   });
@@ -100,7 +100,7 @@ test('arayüz: kur() #avp-panel içine kurar, insertBefore yok; vp-kapi #avp-pan
   const A = oku('assets/aivideo-pro-arayuz.js');
   assert.ok(A.includes("d.getElementById('avp-panel')"));
   assert.ok(!A.includes('insertBefore') && !A.includes("'avp-kart'"));
-  assert.ok(KAPI_JS.includes("var V = 'p40', VC = 'p54', VA = 'p67'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
+  assert.ok(KAPI_JS.includes("var V = 'p41', VC = 'p55', VA = 'p68'") && KAPI_JS.includes("'-arayuz.js?v=' + VA"));
   assert.ok(KAPI_JS.includes("!d.getElementById('avp-panel')"));
   assert.equal(KAPI_JS.includes('aivideo-pro'), false);
   assert.ok(KAPI_JS.includes("'.av-serit [role=\"tab\"][data-av-sekme]'") && KAPI_JS.includes("d.querySelector('.av-serit')"));
@@ -697,9 +697,9 @@ test('§15 CSS + ?v: aivideo.css sonunda bölüm 15 (bilgi ölçüsü, bekleme, 
   assert.equal(/amber|brand|accent|#ffb71b/i.test(b.replace(/\/\*[^]*?\*\//g, '')), false, 'amber yok');
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p80" defer></script>').length - 1, 1, h);
+    assert.equal(H.split('<script src="/assets/aivideo-vp-kapi.js?v=p81" defer></script>').length - 1, 1, h);
     assert.equal(H.split('<link rel="stylesheet" href="/assets/aivideo.css?v=f67">').length - 1, 1, h);
-    for (const e of ['aivideo-vp-kapi.js?v=p79"', 'aivideo-vp-kapi.js?v=p78"', 'aivideo-vp-kapi.js?v=p77"', 'aivideo-vp-kapi.js?v=p76"', 'aivideo-vp-kapi.js?v=p75"', 'aivideo-vp-kapi.js?v=p74"', 'aivideo-vp-kapi.js?v=p73"', 'aivideo-vp-kapi.js?v=p72"', 'aivideo-vp-kapi.js?v=p71"', 'aivideo-vp-kapi.js?v=p70"', 'aivideo-vp-kapi.js?v=p69"', 'aivideo-vp-kapi.js?v=p68"', 'aivideo-vp-kapi.js?v=p67"', 'aivideo-vp-kapi.js?v=p66"', 'aivideo-vp-kapi.js?v=p65"', 'aivideo-vp-kapi.js?v=p64"', 'aivideo-vp-kapi.js?v=p63"', 'aivideo-vp-kapi.js?v=p62"', 'aivideo-vp-kapi.js?v=p61"', 'aivideo-vp-kapi.js?v=p60"', 'aivideo-vp-kapi.js?v=p59"', 'aivideo-vp-kapi.js?v=p58"', 'aivideo-vp-kapi.js?v=p57"', 'aivideo-vp-kapi.js?v=p56"', 'aivideo-vp-kapi.js?v=p55"', 'aivideo-vp-kapi.js?v=p54"', 'aivideo-vp-kapi.js?v=p53"', 'aivideo-vp-kapi.js?v=p52"', 'aivideo-vp-kapi.js?v=p51"', 'aivideo-vp-kapi.js?v=p50"', 'aivideo-vp-kapi.js?v=p49"', 'aivideo-vp-kapi.js?v=p48"', 'aivideo-vp-kapi.js?v=p47"', 'aivideo-vp-kapi.js?v=p46"', 'aivideo-vp-kapi.js?v=p45"', 'aivideo-vp-kapi.js?v=p44"', 'aivideo-vp-kapi.js?v=p43"', 'aivideo-vp-kapi.js?v=p42"', 'aivideo-vp-kapi.js?v=p41"', 'aivideo-vp-kapi.js?v=p40"', 'aivideo-vp-kapi.js?v=p39"', 'aivideo-vp-kapi.js?v=p38"', 'aivideo-vp-kapi.js?v=p37"', 'aivideo-vp-kapi.js?v=p36"', 'aivideo-vp-kapi.js?v=p35"', 'aivideo-vp-kapi.js?v=p34"', 'aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
+    for (const e of ['aivideo-vp-kapi.js?v=p80"', 'aivideo-vp-kapi.js?v=p79"', 'aivideo-vp-kapi.js?v=p78"', 'aivideo-vp-kapi.js?v=p77"', 'aivideo-vp-kapi.js?v=p76"', 'aivideo-vp-kapi.js?v=p75"', 'aivideo-vp-kapi.js?v=p74"', 'aivideo-vp-kapi.js?v=p73"', 'aivideo-vp-kapi.js?v=p72"', 'aivideo-vp-kapi.js?v=p71"', 'aivideo-vp-kapi.js?v=p70"', 'aivideo-vp-kapi.js?v=p69"', 'aivideo-vp-kapi.js?v=p68"', 'aivideo-vp-kapi.js?v=p67"', 'aivideo-vp-kapi.js?v=p66"', 'aivideo-vp-kapi.js?v=p65"', 'aivideo-vp-kapi.js?v=p64"', 'aivideo-vp-kapi.js?v=p63"', 'aivideo-vp-kapi.js?v=p62"', 'aivideo-vp-kapi.js?v=p61"', 'aivideo-vp-kapi.js?v=p60"', 'aivideo-vp-kapi.js?v=p59"', 'aivideo-vp-kapi.js?v=p58"', 'aivideo-vp-kapi.js?v=p57"', 'aivideo-vp-kapi.js?v=p56"', 'aivideo-vp-kapi.js?v=p55"', 'aivideo-vp-kapi.js?v=p54"', 'aivideo-vp-kapi.js?v=p53"', 'aivideo-vp-kapi.js?v=p52"', 'aivideo-vp-kapi.js?v=p51"', 'aivideo-vp-kapi.js?v=p50"', 'aivideo-vp-kapi.js?v=p49"', 'aivideo-vp-kapi.js?v=p48"', 'aivideo-vp-kapi.js?v=p47"', 'aivideo-vp-kapi.js?v=p46"', 'aivideo-vp-kapi.js?v=p45"', 'aivideo-vp-kapi.js?v=p44"', 'aivideo-vp-kapi.js?v=p43"', 'aivideo-vp-kapi.js?v=p42"', 'aivideo-vp-kapi.js?v=p41"', 'aivideo-vp-kapi.js?v=p40"', 'aivideo-vp-kapi.js?v=p39"', 'aivideo-vp-kapi.js?v=p38"', 'aivideo-vp-kapi.js?v=p37"', 'aivideo-vp-kapi.js?v=p36"', 'aivideo-vp-kapi.js?v=p35"', 'aivideo-vp-kapi.js?v=p34"', 'aivideo-vp-kapi.js?v=p28"', 'aivideo-vp-kapi.js?v=p27"', 'aivideo-vp-kapi.js?v=p26"', 'aivideo-vp-kapi.js?v=p25"', 'aivideo-vp-kapi.js?v=p24"', 'aivideo-vp-kapi.js?v=p23"', 'aivideo-vp-kapi.js?v=p22"', 'aivideo-vp-kapi.js?v=p21"', 'aivideo-vp-kapi.js?v=p20"', 'aivideo-vp-kapi.js?v=p19"', 'aivideo-vp-kapi.js?v=p18"', 'aivideo-vp-kapi.js?v=p17"', 'aivideo-vp-kapi.js?v=p16"', 'aivideo-vp-kapi.js?v=p15"', 'aivideo.css?v=f37"', 'aivideo-vp-kapi.js?v=p14"', 'aivideo.css?v=f36"']) assert.equal(H.includes(e), false, h + ' ' + e);
   }
 });
 
@@ -808,4 +808,44 @@ test('AX17 A 1.2: hak-cip.js yükleme iskeleti çiziliyse (#hak aria-busy="true"
   S.window.smcHak.av({ aivideo_pro: PRO });
   assert.equal(b.attrs['aria-busy'], 'true', 'kendi kurmadığını kaldırmaz (hak-cip.js yanıtla yazar)');
   assert.ok(KAPI_JS.includes("if (on && b.getAttribute('aria-busy') === 'true' && !(typeof b.querySelector === 'function' && b.querySelector('.avp-cip-isk'))) return;"));
+});
+
+test('vpux37 VK: avp-izlenebilir — AI Video sekmesindeyken eylemli kit toast "Viral Pro videon izlenmeye hazır." · Aç (EN "Your Viral Pro video is ready to watch." · Open); Aç Viral Pro\'ya geçer ve geçmişe yazar; Viral Pro görünürken toast yok; sekmeye kendisi geçerse toast kapanır; arka planda "Hazır · "', () => {
+  for (const [lang, metin, eylem, on] of [['tr', 'Viral Pro videon izlenmeye hazır.', 'Aç', 'Hazır · '], ['en', 'Your Viral Pro video is ready to watch.', 'Open', 'Ready · ']]) {
+    const S = sayfa({ lang });
+    const toastlar = [];
+    S.window.ck = { toast: (o) => { const t = { o, kapali: 0, kapat() { t.kapali++; } }; toastlar.push(t); return t; } };
+    S.document.title = 'AI Video · Social Media Corner';
+    S.document.visibilityState = 'visible';
+    S.window.history.pushState = function (s, t, u) { S.adres.push('push:' + u); };
+    S.calistir(SEKME_JS); S.calistir(KAPI_JS);
+    S.window.smcHak.av({ aivideo_pro: PRO });
+    assert.equal(etkinAd(S), 'ai-video', lang);
+    S.olay('avp-izlenebilir', { is_id: 'x' });
+    assert.equal(toastlar.length, 1, lang);
+    const t = toastlar[0];
+    assert.equal(t.o.metin, metin); assert.equal(t.o.eylem, eylem); assert.equal(typeof t.o.eylemFn, 'function');
+    assert.ok(!('tur' in t.o) && !('sure' in t.o), 'kit varsayılanı: eylemli toast kendiliğinden kapanmaz');
+    assert.ok(!/Kalite kontrolünden|quality check|Hazır|Ready(?! to)/.test(metin), 'dürüstlük: izlenebilir, kalite iddiası yok');
+    assert.equal(S.document.title, 'AI Video · Social Media Corner', 'görünürken başlık değişmez');
+    t.o.eylemFn();
+    assert.equal(etkinAd(S), 'viral-pro', 'Aç → Viral Pro ' + lang);
+    assert.equal(S.ids['avp-panel'].hidden, false);
+    S.olay('avp-izlenebilir', { is_id: 'y' });
+    assert.equal(toastlar.length, 1, 'Viral Pro görünürken toast yok ' + lang);
+    // AI Video'ya dönüp yeni olay; kişi sekmeye kendisi geçerse toast kapanır
+    S.kit(S.sekmeler[0]);
+    S.olay('avp-izlenebilir', { is_id: 'z' });
+    assert.equal(toastlar.length, 2);
+    S.kit(S.sekmeler[1]);
+    assert.equal(toastlar[1].kapali, 1, 'sekme açılınca toast kapandı ' + lang);
+    // arka planda: başlık işareti (avp-hazir ile aynı)
+    S.kit(S.sekmeler[0]);
+    const b0 = S.document.title;
+    S.document.visibilityState = 'hidden';
+    S.olay('avp-izlenebilir', { is_id: 'w' });
+    assert.equal(S.document.title, on + b0, lang);
+  }
+  assert.ok(KAPI_JS.includes("d.addEventListener('avp-izlenebilir', izlenebilir)"));
+  assert.ok(KAPI_JS.includes('vpux37 (p80→p81)'));
 });

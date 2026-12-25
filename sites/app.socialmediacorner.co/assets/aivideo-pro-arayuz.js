@@ -160,7 +160,18 @@
    değişir, rol yok, duyurulmaz); sürücünün 'arka' olayı ve her adım olayı yeniden seçer. Sahneler kuyruktayken İptal onayı da işin
    durduğunu söylemez ("Beklemeyi bırak"; sahneler sunucuda sürer, kalite turları Projeler'den) — sunucudaki işi durdurmak ayrı karar.
    İnceleme (aynı ?v): sahneler kuyruktayken "Planı değiştir" yeni planı sorar ("Yeni plan yazılsın mı?" / "Yeni plan yaz"; eski video
-   sunucuda tamamlanıp Projeler'e düşer), bilgi kutusu bunu da söyler. */
+   sunucuda tamamlanıp Projeler'e düşer), bilgi kutusu bunu da söyler.
+   vpux37 (?v=p68; YOL vpux3 vpux37, §5 not 8): dönüşte hazır. Sürücünün 'ara' olayında (kaldığı yerden süren 'tur' işi: Projeler'den,
+   açılışta; ya da sahneleri sunucuda biten kuyruk koşusu) bekleme ekranı yerine izlenebilir sonuç kartı: başlık "Pro videon izlenebilir",
+   rozet "İzlenebilir", kartın tek üst satırı "Kalite turları sürüyor · 2/3" + tek cümle sekme notu (sabit: yükseklik değişmez, CLS 0;
+   bekleme ekranında inceleme kuyruktaysa kapatma uyarısı "Bu turun incelemesi sunucuda tamamlanır; sonraki turlar için sekme açık
+   kalmalı."). Önizleme, İndir (tek amber), Paylaş, Diğer, ses, YZ notu, Ayrıntılar
+   var; puan, revize ve Metni düzelt yok (sunucu yalnız biten işte kabul eder). Her tur bitince kart aynı yerde yeni kodlarla kurulur:
+   odak kart içindeyse aynı öğeye döner, dışındaysa taşınmaz; kişi videoyla iş yaparken bekler (paylaşım kartı açıksa düğmeyle). Son hâl
+   aynı yerde: "Kalite turları bitti." ve "Kalite kontrolünden geçti" yalnız eşik geçildiyse (dürüstlük kuralı). Turlar durursa kart kalır,
+   "Turları sürdür". Karttan çıkınca koşu durdur() ile durur (kayıt kalır). Sahneler sunucuda bitince kapıya 'avp-izlenebilir' (sekme
+   başlığı + Viral Pro görünmüyorsa toast; aivideo-vp-kapi.js). Kapatma uyarısı (kuyruk) son cümlesi dürüstleşti: sahneler bitince video
+   Projeler'de izlenebilir, kalite turları sayfa açıkken sürer. */
 (function (kok, fab) {
   const api = fab(kok);
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -235,7 +246,12 @@
       iptalSoru: 'Pro video iptal edilsin mi?', iptalMetin: 'İş durur ve kaldığı yerden sürdürülemez; yeniden başlatman gerekir.', iptalVazgec: 'Devam et', iptalTamam: 'Videoyu iptal et',
       iptalSoruArka: 'Beklemeyi bırakıyor musun?', iptalMetinArka: 'Plan sunucuda yazılmaya devam eder ve bitince Projeler’de durur; oradan kaldığı yerden sürdürebilirsin. Plan bitene kadar yeni Pro video başlatamazsın.',
       iptalTamamArka: 'Beklemeyi bırak', iptalNotArka: 'Plan arka planda yazılıyor; bitince Projeler’de bulursun.',
-      kapatUyariArka: 'Sekmeyi kapatabilirsin; plan ve sahneler sunucuda sürer. Kalite turları Viral Pro’yu açınca tamamlanır.',
+      kapatUyariArka: 'Sekmeyi kapatabilirsin; plan ve sahneler sunucuda sürer, sahneler bitince video Projeler’de izlenebilir. Kalite turları sayfa açıkken sürer.',
+      kapatUyariTur: 'Bu turun incelemesi sunucuda tamamlanır; sonraki turlar için sekme açık kalmalı.',
+      araBaslik: 'Pro videon izlenebilir', durumAra: 'İzlenebilir', araSurer: 'Kalite turları sürüyor · {n}/{m}', araSurerSayisiz: 'Kalite turları sürüyor',
+      araNot: 'Sekmeyi kapatırsan kalite turları duraklar; video izlenebilir kalır.', araAcildi: 'Pro videon izlenebilir. Kalite turları sürüyor; her tur bitince önizleme yenilenir.',
+      araYenilendi: 'Önizleme {n}. turla yenilendi.', araDurdu: 'Kalite turları durdu; video izlenebilir.', araSurdur: 'Turları sürdür', araBitti: 'Kalite turları bitti.',
+      araSonHazir: 'Kalite turları bitti; son hâli hazır.', araSonGoster: 'Son hâlini göster', araGoster: 'Yeni hâlini göster', araSonNot: 'Önizleme videonun son hâlini gösteriyor.',
       iptalMetinArkaSahne: 'Sahneler sunucuda yazılmaya devam eder ve bitince video Projeler’de durur; kalite turlarını oradan sürdürebilirsin.',
       iptalNotArkaSahne: 'Sahneler arka planda yazılıyor; bitince videoyu Projeler’de bulursun.',
       planDegisSoruArka: 'Yeni plan yazılsın mı?', planDegisMetinArka: 'Bu video sunucuda tamamlanıp Projeler’e düşer; yeni plan yeni bir Pro video olarak başlar.',
@@ -384,7 +400,12 @@
       iptalSoru: 'Cancel this Pro video?', iptalMetin: 'The job stops and cannot pick up where it left off; you would need to start again.', iptalVazgec: 'Keep going', iptalTamam: 'Cancel video',
       iptalSoruArka: 'Stop waiting here?', iptalMetinArka: 'The plan keeps being written on our server and lands in Projects when it’s done; you can pick it up from there. You can’t start a new Pro video until the plan is finished.',
       iptalTamamArka: 'Stop waiting', iptalNotArka: 'The plan is being written in the background; you’ll find it in Projects when it’s done.',
-      kapatUyariArka: 'You can close the tab; the plan and scenes keep going on our server. The quality rounds finish when you reopen Viral Pro.',
+      kapatUyariArka: 'You can close the tab; the plan and scenes keep going on our server, and once the scenes are done the video is ready to watch in Projects. Quality rounds run while the page is open.',
+      kapatUyariTur: 'This round’s review finishes on our server; keep the tab open for the next rounds.',
+      araBaslik: 'Your Pro video is ready to watch', durumAra: 'Ready to watch', araSurer: 'Quality rounds in progress · {n}/{m}', araSurerSayisiz: 'Quality rounds in progress',
+      araNot: 'If you close the tab, the quality rounds pause; the video stays ready to watch.', araAcildi: 'Your Pro video is ready to watch. Quality rounds are in progress; the preview updates after each round.',
+      araYenilendi: 'Preview updated after round {n}.', araDurdu: 'Quality rounds stopped; the video is still ready to watch.', araSurdur: 'Resume rounds', araBitti: 'Quality rounds are done.',
+      araSonHazir: 'Quality rounds are done; the final version is ready.', araSonGoster: 'Show the final version', araGoster: 'Show the updated version', araSonNot: 'The preview shows the final version of the video.',
       iptalMetinArkaSahne: 'The scenes keep being written on our server and the video lands in Projects when they’re done; you can continue the quality rounds from there.',
       iptalNotArkaSahne: 'The scenes are being written in the background; you’ll find the video in Projects when they’re done.',
       planDegisSoruArka: 'Write a new plan?', planDegisMetinArka: 'This video still gets finished on our server and lands in Projects; the new plan starts as a new Pro video.',
@@ -859,7 +880,9 @@
     let oniz = null;
     const ekUrl = new Set();   // vpux217: kenarlıklı 1:1 / 16:9 videoların Blob URL'leri (İndir'in 9:16 videosu indirUrl'de)
     function ekBirak() { ekUrl.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { /* yok */ } }); ekUrl.clear(); }
-    function temizle() {
+    function temizle(araKal) {
+      if (!araKal) araBirak();   // vpux37: izlenebilir sonuçtan başka ekrana geçince süren kalite turları durur (kayıt kalır)
+      if (G && G.ara && G.ara.t) clearTimeout(G.ara.t);
       if (oniz) { oniz.kapat(); oniz = null; }
       if (indirUrl) { try { URL.revokeObjectURL(indirUrl); } catch (e) { /* yok */ } indirUrl = null; }   // sonuç ekranından çıkınca hazır video bellekte kalmaz
       ekBirak();
@@ -985,6 +1008,7 @@
         if (no !== kosu || !aktif) return;
         aktif = false;
         const sonuc = red && typeof red.metin === 'string' && red.kod ? red : { kod: 'genel', metin: S.hataMetni('genel', EN) };
+        if (G && G.ara) { araDurdu(sonuc); return; }   // vpux37: izlenebilir video yerinde kalır
         hata(sonuc);
       });
     }
@@ -1528,10 +1552,15 @@
       } catch (e) { /* eski sürücü */ }
       return null;
     }
-    /* vpux35b: kapatma uyarısı aşamaya göre (aynı öğe, yalnız metin; duyurulmaz) */
+    /* vpux37: turun eleştirisi sunucuda kuyrukta mı (sürücü durum().elestiriArka; eski sürücüde false) */
+    function elestiriKuyrukta() {
+      try { const s = surucu.durum(); return !!(s && s.elestiriArka === true); } catch (e) { return false; }
+    }
+    /* vpux35b: kapatma uyarısı aşamaya göre (aynı öğe, yalnız metin; duyurulmaz). vpux37: kalite turunun incelemesi kuyruktaysa "bu tur
+       sunucuda tamamlanır; sonraki turlar için sekme açık kalmalı" (vpux36 PR "Sonraki iş") */
     function kapatYaz() {
       if (!G || !G.kapat) return;
-      const t = arkaPlan() ? M.kapatUyariArka : M.kapatUyari;
+      const t = arkaPlan() ? M.kapatUyariArka : elestiriKuyrukta() ? M.kapatUyariTur : M.kapatUyari;
       if (G.kapat.textContent !== t) G.kapat.textContent = t;
     }
     /* vpux35b inceleme 2: sahneler kuyruktayken "Planı değiştir" (tip 'plan') beklemeyi bırakmayı değil yeni planı sorar: eski video sunucuda
@@ -1751,6 +1780,12 @@
     function olayAl(tip, v) {
       if (!aktif) return;   // iptal sonrası gelen geç olaylar ekranı değiştirmez
       if (tip === 'son' || tip === 'hata') aktif = false;
+      if (tip === 'ara') { araAl(v); return; }   // vpux37: video izlenebilir (kalite turları sürüyor)
+      /* vpux37: izlenebilir sonuç açıkken turların olayları bekleme ekranını kurmaz; kartın üst satırını günceller */
+      if (G && G.ara && tip !== 'son' && tip !== 'hata') {
+        if (tip === 'adim') araSatir(v);   // 'elestiri' (kuyruk) kartın notunu değiştirmez: not tek cümle, satır yüksekliği sabit (CLS 0)
+        return;
+      }
       if (tip === 'adim') {
         if (!G || !G.asamalar) bekle();
         turYaz(v);
@@ -1766,8 +1801,8 @@
           cubuk(v.sahne_n, v.sahne_i);
         } else if (v.adim !== 'bekle') cubuk(0);   // çizim oranı 'ilerleme' olayıyla gelir; bekle'de çubuk olduğu gibi kalır
         kapatYaz();   // vpux35b: kalite turlarına geçince (tarayıcıda) uyarı vpux34 metnine döner
-      } else if (tip === 'arka') {
-        kapatYaz();   // vpux35b: sürücü adımların sunucuda (kuyruk) sürdüğünü ya da tarayıcıya döndüğünü bildirdi
+      } else if (tip === 'arka' || tip === 'elestiri') {
+        kapatYaz();   // vpux35b: sürücü adımların sunucuda (kuyruk) sürdüğünü ya da tarayıcıya döndüğünü bildirdi; vpux37: turun incelemesi kuyrukta
       } else if (tip === 'ilerleme' && G && G.ilerleme) {
         cubuk(1, Number(v.oran) || 0);
       } else if (tip === 'mesaj' && G && G.mesaj) {
@@ -1780,13 +1815,173 @@
       } else if (tip === 'son') {
         if (kosuKaynak && kosuKaynak.r && v && v !== kosuKaynak.r) zincirEkle(kosuKaynak.r, v, kosuKaynak.revize);
         kosuKaynak = null;
-        son(v);
+        if (G && G.ara) araSon(v); else son(v);   // vpux37: izlenebilir sonuç açıksa son hâl odağı ve yeri koruyarak gelir
         /* AX7 C05-3: iş bitti; sekme başlığını yöneten kapı (aivideo-vp-kapi.js) sekme arka plandaysa başa "Hazır · " koyar.
            vpux23: denetim taslağında hazır video yok, "Hazır" denmez (hata ekranı gibi olay gitmez) */
         if (!denetimMi(v)) try { if (typeof w.CustomEvent === 'function' && typeof d.dispatchEvent === 'function') d.dispatchEvent(new w.CustomEvent('avp-hazir')); } catch (e) { /* eski tarayıcı */ }
       } else if (tip === 'hata') {
-        hata(v);
+        if (G && G.ara) araDurdu(v); else hata(v);
       }
+    }
+
+    /* ---- vpux37: dönüşte hazır — izlenebilir sonuç (YOL vpux3 vpux37, §5 not 8) ----
+       Sürücünün 'ara' olayı: bütün sahnelerin kodu var, kalite turları sürüyor (kaldığı yerden süren 'tur' işi ya da sahneleri sunucuda
+       biten kuyruk koşusu). Sonuç kartı hemen kurulur: önizleme, İndir (tek amber), Paylaş, Diğer, ses, YZ notu, Ayrıntılar. Geri bildirim,
+       revize ve Metni düzelt yok (sunucu yalnız biten işte kabul eder). Başlık "Pro videon izlenebilir", rozet "İzlenebilir"; "Kalite
+       kontrolünden geçti" yalnız son hâlde ve eşik geçildiyse (nedenMetni). Kartın tek üst satırı "Kalite turları sürüyor · 2/3" + sekme
+       notu. Her tur bitince kart aynı yerde yeni kodlarla kurulur: odak kart içindeyse aynı öğeye (avp-* sınıfı + sırası) döner, dışındaysa
+       dokunulmaz; kişi videoyla bir iş yapıyorsa (hazırlık, oynatma, açık menü, yazı alanı) yenileme bekler, paylaşım kartı açıksa
+       kendiliğinden yenilenmez, "Yeni hâlini göster" / "Son hâlini göster" çıkar. Turlar durursa kart kalır: "Turları sürdür". */
+    const araBildirilen = new Set();
+    const araMi = r => !!(r && r.ara === true && r.durum === 'tur');
+    function araBul(kok, c, l) {   // kart içinde sınıfa göre (sahte DOM'da da çalışır)
+      l = l || [];
+      const ch = kok && kok.children ? Array.from(kok.children) : [];
+      ch.forEach(x => { if (x && (' ' + String(x.className || '') + ' ').indexOf(' ' + c + ' ') >= 0) l.push(x); araBul(x, c, l); });
+      return l;
+    }
+    function araAl(v) {
+      if (!v || !Array.isArray(v.sahneler)) return;
+      /* sahneler sunucuda bitti: kapı (aivideo-vp-kapi.js) sekme arka plandaysa başlığa "Hazır · ", Viral Pro görünmüyorsa eylemli toast */
+      if (v.arkadan && typeof v.is_id === 'string' && !araBildirilen.has(v.is_id)) {
+        araBildirilen.add(v.is_id);
+        try { if (typeof w.CustomEvent === 'function' && typeof d.dispatchEvent === 'function') d.dispatchEvent(new w.CustomEvent('avp-izlenebilir', { detail: { is_id: v.is_id } })); } catch (e) { /* eski tarayıcı */ }
+      }
+      const A = G && G.ara;
+      if (A && A.r && A.r.is_id === v.is_id) { araYenile(v); return; }
+      son(v);
+    }
+    function araSatir(v) {
+      const A = G && G.ara;
+      if (!A || A.son || A.durdu || !v) return;
+      if (['temas', 'imza', 'elestiri'].indexOf(v.adim) >= 0 && Number(v.tur) > 0) A.n = Number(v.tur);
+      if (Number(v.tur_max) > 0) A.m = Number(v.tur_max);
+      araYaz();
+    }
+    /* üst satır durumdan çizilir; düğme yalnız amacı değişince yeniden kurulur (odak üstündeyse kaybolmaz) */
+    function araYaz() {
+      const A = G && G.ara;
+      if (!A) return;
+      const n = Math.min(A.n, A.m), bekleyenSon = A.bekleyen && !araMi(A.bekleyen);
+      let t, not, dg = null;
+      if (A.durdu) { t = M.araDurdu; not = A.hataMetin || ''; dg = { x: M.araSurdur, sinif: 'btn-cizgi btn-kucuk avp-ara-surdur', fn: () => araSurdur(A.r) }; }
+      else if (A.son) { t = M.araBitti; not = M.araSonNot; }
+      else if (bekleyenSon) { t = M.araSonHazir; not = ''; }
+      else { t = n > 0 && A.m > 0 ? f(M.araSurer, { n, m: A.m }) : M.araSurerSayisiz; not = M.araNot; }
+      if (!dg && A.bekleyen && A.sert) dg = { x: bekleyenSon ? M.araSonGoster : M.araGoster, sinif: 'btn-cizgi btn-kucuk avp-ara-goster', fn: () => { if (A.bekleyen) araKur(A.bekleyen); } };
+      A.kok.setAttribute('data-durum', A.durdu ? 'durdu' : A.son || bekleyenSon ? 'bitti' : 'surer');   // CSS: süren turda nabız noktası
+      if (A.satir.textContent !== t) A.satir.textContent = t;
+      if (A.not.textContent !== not) A.not.textContent = not;
+      A.not.hidden = !not;
+      const eski = A.dugme;
+      if (eski && (!dg || eski.textContent !== dg.x)) {
+        const odakta = d.activeElement === eski;
+        A.yer.textContent = ''; A.dugme = null;   // yer yalnız bu düğmeyi taşır
+        if (odakta && !dg) { try { A.satir.focus({ preventScroll: true }); } catch (e) { /* yok */ } }
+      }
+      if (dg && !A.dugme) {
+        const b = dugme(dg.x, dg.sinif, dg.fn);
+        A.dugme = b;
+        A.yer.appendChild(b);
+      }
+    }
+    function araBlok(r, o) {
+      const k = el('div', 'avp-ara'), st = el('p', 'avp-ara-satir'), yer = el('div', 'avp-ara-eylem'), nt = el('p', 'ck-yardim avp-ara-not');
+      st.tabIndex = -1;
+      k.appendChild(st); k.appendChild(yer); k.appendChild(nt);   // yer: "Turları sürdür" / "… hâlini göster" (boşken yer tutmaz)
+      const e = o.araDurum || {};   // kart yeniden kurulurken önceki satır durumu (araKur)
+      const m = Number(r.tur_max) > 0 ? Number(r.tur_max) : Number(e.m) || 0;
+      G.ara = { r, kok: k, satir: st, yer, not: nt, dugme: null, son: !araMi(r), durdu: false, hataMetin: '', bekleyen: null, sert: false, t: null,
+        n: araMi(r) ? Math.max(Number(e.n) || 0, Math.min((Number(r.tur) || 0) + 1, m || Infinity)) : 0, m };
+      araYaz();
+      return k;
+    }
+    /* kişi videoyla bir şey yapıyor mu: 'sert' = paylaşım kartı açık (yazdığı açıklama kaybolmasın), 'yumusak' = hazırlık, oynatma,
+       açık menü ya da yazı alanında odak (bitince yenilenir) */
+    function araMesgul() {
+      const g = G || {}, dis = g.dis;
+      if (dis && dis.kart) return 'sert';
+      if (suren || (dis && (dis.surer || dis.surerEk))) return 'yumusak';
+      if (oniz && typeof oniz.caliyor === 'function' && oniz.caliyor()) return 'yumusak';
+      const ae = d.activeElement;
+      if (ae && typeof govde.contains === 'function' && govde.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/i.test(String(ae.tagName || '')) && !/^(radio|checkbox)$/i.test(String(ae.type || ''))) return 'yumusak';
+      if (araBul(govde, 'ck-acilir__panel').some(x => !x.hidden)) return 'yumusak';
+      return '';
+    }
+    function araYenile(v) {
+      const A = G.ara;
+      if (A.durdu) { A.durdu = false; A.hataMetin = ''; }
+      const ayni = araMi(v) && Array.isArray(A.r.sahneler) && A.r.sahneler.length === v.sahneler.length && Number(A.r.tur) === Number(v.tur)
+        && v.sahneler.every((x, i) => x && A.r.sahneler[i] && x.kod === A.r.sahneler[i].kod);
+      if (ayni) { if (araMi(v)) A.n = Math.max(A.n, Math.min(Number(v.tur) + 1, A.m || Infinity)); araYaz(); return; }   // aynı kodlar (sürdürmenin ilk okuması): yalnız satır
+      const ms = araMesgul();
+      if (ms) {
+        A.bekleyen = v; A.sert = ms === 'sert';
+        if (araMi(v)) A.n = Math.max(A.n, Math.min(Number(v.tur) + 1, A.m || Infinity));
+        araYaz();
+        if (!A.sert) { if (A.t) clearTimeout(A.t); A.t = w.setTimeout(() => { A.t = null; if (G && G.ara === A && A.bekleyen) araYenile(A.bekleyen); }, 1000); }
+        return;
+      }
+      araKur(v);
+    }
+    function araSon(v) {
+      if (denetimMi(v)) { son(v); return; }
+      araYenile(v);
+    }
+    /* kart aynı yerde yeni veriyle: Ayrıntılar'ın açık/kapalı hâli ve odak korunur (odak kart dışındaysa taşınmaz); tek duyuru */
+    function araKur(v) {
+      const A = G.ara, ae = d.activeElement;
+      const icinde = !!(ae && ae !== d.body && typeof govde.contains === 'function' && govde.contains(ae));
+      let anahtar = '', sira = 0;
+      if (icinde) {
+        anahtar = String(ae.className || '').split(/\s+/).filter(x => /^avp-/.test(x))[0] || '';
+        if (anahtar) sira = Math.max(0, araBul(govde, anahtar).indexOf(ae));
+      }
+      const sonHal = !araMi(v);
+      son(v, { yenile: true, onceki: A.r, ayAcik: G.ay ? !!G.ay.open : null, araDurum: { n: A.n, m: A.m } });
+      if (icinde && G) {
+        let h = null;
+        if (anahtar) { const l = araBul(govde, anahtar).filter(x => !x.hidden); h = l[sira] || l[0] || null; }
+        if (!h) h = G.ara ? G.ara.satir : G.odak;
+        try { h.focus({ preventScroll: true }); } catch (e) { /* yok */ }
+      }
+      if (sonHal) {
+        const nd = nedenMetni(v), nokta = x => (/[.!?…]$/.test(x) ? x : x + '.');
+        duyur(M.araBitti + ' ' + nokta(bas.textContent) + (v.durum === 'taslak' ? ' ' + nokta(M.taslakKutu) : nd ? ' ' + nokta(nd) : ''));
+      } else duyur(f(M.araYenilendi, { n: Number(v.tur) || 1 }));
+    }
+    function araDurdu(h) {
+      const A = G && G.ara;
+      if (!A) { hata(h); return; }
+      aktif = false;
+      A.durdu = true; A.hataMetin = h && typeof h.metin === 'string' && h.kod !== 'iptal' ? h.metin : '';
+      araYaz();
+      duyur(M.araDurdu);
+    }
+    /* "Turları sürdür" ve Geri al: bekleme ekranı kurulmadan koşu kaldığı yerden sürer (sürücünün ilk okuması 'tur': 'ara' aynı kodlarla gelir) */
+    function araSurdur(r) {
+      if (!r || typeof r.is_id !== 'string') return;
+      const A = G && G.ara;
+      if (A) { A.durdu = false; A.hataMetin = ''; araYaz(); }
+      kosuKaynak = null; kosuDevam = true;
+      const no = ++kosu;
+      aktif = true;
+      let p;
+      try { p = surucu.devam(r.is_id); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).catch(red => {
+        if (no !== kosu || !aktif) return;
+        aktif = false;
+        const h = red && typeof red.metin === 'string' && red.kod ? red : { kod: 'genel', metin: S.hataMetni('genel', EN) };
+        if (G && G.ara) araDurdu(h); else hata(h);
+      });
+    }
+    /* izlenebilir sonuçtan çıkış: süren koşu durur, iş kaydı kalır (Projeler'de ve sonraki açılışta sürer) */
+    function araBirak() {
+      if (!G || !G.ara) return;
+      if (G.ara.t) { clearTimeout(G.ara.t); G.ara.t = null; }
+      if (!aktif) return;
+      aktif = false; kosu++;
+      try { if (typeof surucu.durdur === 'function') surucu.durdur(); else surucu.iptal(); } catch (e) { /* yok */ }
     }
 
     /* ---- hata (C06) ve günlük sınır (C08) ---- */
@@ -1981,25 +2176,33 @@
       k.addEventListener('ck-secim', e => { const i = Number(e && e.detail && e.detail.deger) - 1; sec(z[i]); });
       return { kok: k, secili, no: surumNo(r) };
     }
+    /* vpux37: o.yenile = izlenebilir kart aynı yerde yeniden kuruluyor (araKur: odak ve duyuru orada; süren koşu durmaz), o.onceki = önceki
+       sonuç (Projeler/açılış bayrakları geçer), o.ayAcik = Ayrıntılar'ın hâli, o.araDurum = üst satır durumu. araMi(r): izlenebilir ara sonuç */
     function son(r, o) {
       o = o || {};
+      if (o.onceki && disIs.has(o.onceki)) disIs.add(r);
+      if (o.onceki && projeIs.has(o.onceki)) projeIs.add(r);
+      if (araMi(r) && !r.arkadan && !o.onceki) disIs.add(r);   // kaldığı yerden süren iş: bu oturumun istemi onun değil
       if (o.acilis || o.proje) disIs.add(r);
       if (o.proje) projeIs.add(r);
       if (denetimMi(r)) { denetimTaslak(r); return; }
-      temizle();
+      const araYeni = !!(o.yenile && G && G.ara);   // izlenebilir karttan geliyor (son hâlde de satır kalır: "Kalite turları bitti.")
+      temizle(araYeni);
       sonR = r;
+      const ara = araMi(r);
       const taslak = r.durum === 'taslak', L = r.sahneler || [], toplam = zamanla(L).toplam;
-      bas.textContent = o.acilis ? M.sonVideon : taslak ? M.taslakBaslik : M.sonBaslik;
+      bas.textContent = ara ? M.araBaslik : o.acilis ? M.sonVideon : taslak ? M.taslakBaslik : M.sonBaslik;
       const ad = (r.proje && typeof r.proje.baslik === 'string' && r.proje.baslik) || istemYedek(r) || M.baslik;
       if (PJ && projeIs.has(r)) {   // Projeler'den açılan iş: dönüş kartın üstünde (AV "‹ Yeni video" kalıbı, btn-metin)
         const pg = dugme(M.projeler, 'btn-metin avp-geri-git avp-projelere', () => PJ.goster());
         govde.appendChild(pg);
       }
-      const neden = nedenMetni(r);
+      const neden = ara ? '' : nedenMetni(r);   // vpux37: turlar sürerken kalite iddiası yok
       const kutu = el('section', 'avp-sonuc'), ub = el('div', 'avp-sonuc-bas'), sa = el('h3', 'avp-sonuc-ad', ad), mt = el('p', 'avp-sonuc-meta');
       sa.id = kimlik('sa'); sa.tabIndex = -1; kutu.setAttribute('aria-labelledby', sa.id);
-      if (o.acilis) ub.appendChild(el('p', 'avp-sonuc-ust', M.sonVideon));   // Y9: görünür üst satır (h2 ekran okuyucuda aynı adı söyler)
-      mt.appendChild(el('span', 'ck-rozet avp-durum', taslak ? M.durumTaslak : M.durumHazir));
+      if (ara || araYeni) ub.appendChild(araBlok(r, o));   // vpux37: tek üst satır "Kalite turları sürüyor · 2/3" + sekme notu
+      else if (o.acilis) ub.appendChild(el('p', 'avp-sonuc-ust', M.sonVideon));   // Y9: görünür üst satır (h2 ekran okuyucuda aynı adı söyler)
+      mt.appendChild(el('span', 'ck-rozet avp-durum', ara ? M.durumAra : taslak ? M.durumTaslak : M.durumHazir));
       if (toplam > 0) mt.appendChild(el('span', 'avp-sonuc-ek', f(M.ozetSure, { n: Math.round(toplam) })));
       /* vpux27 (N4.1): biçim meta satırında (Ayrıntılar'daki satır da kalır); "(otomatik)" yalnız bu oturumda Otomatik'le başlatılıp kaldığı
          yerden sürmeden biten işte (kalıcısı vpux213 girdi.bicim) */
@@ -2051,6 +2254,7 @@
       /* hazırlanan video: ikinci basışta yeniden kodlanmaz (İndir doğrudan iner, Paylaş karta gider); ip: süren hazırlığın iptal bayrağı */
       const bm = el('p', 'ck-uyari__metin', M.sekmeAcik);
       const dis = { sonuc: null, ip: null, kart: null, ek: {}, ilr, sur, yz, bm, durumP, yayin };
+      G.dis = dis;   // vpux37: izlenebilir kart yenilenmeden önce hazırlık / paylaşım kartı sorulur (araMesgul)
       const sesS = PS ? PS.segment({ el, kimlik, en: EN, depo: depoY, degisti: v => sesDegisti(r, dis, v) }) : null;
       if (sesS) { sol.appendChild(sesS.kok); G.ses = sesS; aacOgren(); }
       const yzS = yzKur(r, dis);   // vpux32d (D1): "Yapay zekâ verisidir" notu (varsayılan kapalı), sesin altında
@@ -2099,7 +2303,7 @@
       sag.appendChild(durumP);
       sag.appendChild(kutK);
       /* vpux215 (GX1.1, §2-4): sıra puan → "Bu videoyla devam et" → "Değiştirmek ister misin?" → Ayrıntılar */
-      if (r.is_id) { gb = geriBildirim(r); sag.appendChild(gb.kok); }
+      if (r.is_id && !ara) { gb = geriBildirim(r); sag.appendChild(gb.kok); }   // vpux37: puan, revize ve Metni düzelt biten işte (sunucu yalnız onu kabul eder)
       const dv = DV ? DV.grup(r, { hazirla, L, proje: r.proje, ad }) : null;
       if (dv) { sag.appendChild(dv.kok); G.devam = dv; }
       if (gb) sag.appendChild(gb.revize);
@@ -2218,7 +2422,8 @@
         if (ctx) await kareCiz(O.H, O.Z, ctx, KARE.w, KARE.h, z.bas + Math.max(0.1, Number(z.s.sure) || 3) / 2, (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d');
       };
       ay.addEventListener('toggle', () => { if (ay.open) { kareler(); istemOlc(); } });
-      ay.open = !!(w.matchMedia && w.matchMedia('(min-width: 861px)').matches);
+      ay.open = typeof o.ayAcik === 'boolean' ? o.ayAcik : !!(w.matchMedia && w.matchMedia('(min-width: 861px)').matches);
+      G.ay = ay;
       sag.appendChild(ay);
       izg.appendChild(sag); kutu.appendChild(izg);
       /* vpux21 (U7.1): paylaşım kartı sağ sütunun ~245 px'ine sıkışmaz; önizleme + sağ sütun satırının altında, kartın tam
@@ -2252,10 +2457,12 @@
         return Promise.resolve(oniz.hazir).then(h => { if (h) oyU.hidden = false; return !!h; });
       }
       if (ay.open) { kareler(); istemOlc(); }
+      if (o.yenile) { G.odak = sa; return; }   // vpux37: odak ve duyuru araKur'da (kart içindeki öğeye döner; dışarıdaysa dokunulmaz)
       /* vpux210 (GX3.5): sürüm değişiminde odak seçili segment öğesinde kalır, tek duyuru "Sürüm n gösteriliyor." */
       if (o.surum && sg) { G.odak = sg.secili; odakla(); duyur(f(M.surumGoster, { n: sg.no })); return; }
       if (o.metin) { G.odak = md ? md.tetik : sa; odakla(); return; }   // vpux216: kayıt/Geri al sonrası odak düzelt satırında; duyuruyu toast yapar
       G.odak = sa; odakla();   // h2 görünmüyor: odak kartın başlığında (taslak kutusunun başlığında değil)
+      if (ara) { duyur(M.araAcildi); return; }   // vpux37: "Pro videon izlenebilir. Kalite turları sürüyor; …"
       const ozet = taslak ? M.taslakKutu : neden;
       const nokta = x => (/[.!?…]$/.test(x) ? x : x + '.');   // meta satırı noktasız; duyuru cümle olarak biter
       duyur(nokta(bas.textContent) + (ozet ? ' ' + nokta(ozet) : ''));   // taslak kutusu dolu eklendi (canlı bölge duyurmaz): durum buradan bir kez okunur
@@ -2474,6 +2681,7 @@
         if (aktif) return;
         if (kart.hidden && sekme && !sekme.hidden && typeof sekme.click === 'function') sekme.click();   // AI Video sekmesindeyken: önce Viral Pro'ya geçer, sonuç görünür
         sonIstem = ist; son(r, projeIs.has(r) ? { proje: true } : null);
+        if (araMi(r)) araSurdur(r);   // vpux37: izlenebilir işin turları kaldığı yerden sürer (bekleme ekranı yok)
       } });
       geriAl = g;
       const te = g.t && g.t.el, MO = w.MutationObserver;

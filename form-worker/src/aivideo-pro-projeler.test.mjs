@@ -472,12 +472,12 @@ test("vpux210 inceleme 4: Aç, satırdaki 'Sürüm n' rozetiyle aynı numarayı 
 });
 
 // ---- vpux34 (YOL vpux34-3/4): süren işler — rozet, Aç → devam, Sil yalnız bitti/taslak/tur ----
-test("vpux34 saf: surenEtiket — tur 'Kalite turları bekliyor · 2/4' (tur_max yoksa sayısız, taşma kırpılır), yonetmen/sahne 'Hazırlanıyor', bitmiş iş ''; meta süren işte durum yazmaz; yönetmendeki işin adı 'Yeni Pro video' (TR/EN)", () => {
+test("vpux34 saf (vpux37 metni): surenEtiket — tur 'İzlenebilir · kalite turları 2/4' (tur_max yoksa sayısız, taşma kırpılır), yonetmen/sahne 'Hazırlanıyor', bitmiş iş ''; meta süren işte durum yazmaz; yönetmendeki işin adı 'Yeni Pro video' (TR/EN)", () => {
   for (const EN of [false, true]) {
     const M = PJ.METIN[EN ? "en" : "tr"];
-    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 2 }, EN, 4), EN ? "Quality rounds pending · 2/4" : "Kalite turları bekliyor · 2/4");
-    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 0 }, EN, 4), EN ? "Quality rounds pending · 0/4" : "Kalite turları bekliyor · 0/4");
-    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 9 }, EN, 4), EN ? "Quality rounds pending · 4/4" : "Kalite turları bekliyor · 4/4");
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 2 }, EN, 4), EN ? "Ready to watch · quality rounds 2/4" : "İzlenebilir · kalite turları 2/4");
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 0 }, EN, 4), EN ? "Ready to watch · quality rounds 0/4" : "İzlenebilir · kalite turları 0/4");
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 9 }, EN, 4), EN ? "Ready to watch · quality rounds 4/4" : "İzlenebilir · kalite turları 4/4");
     assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 2 }, EN, 0), M.durumTurSayisiz);
     for (const durum of ["yonetmen", "sahne"]) assert.equal(PJ.surenEtiket({ durum }, EN, 4), M.durumHazirlik);
     for (const durum of ["bitti", "taslak", "ariza"]) assert.equal(PJ.surenEtiket({ durum }, EN, 4), "");
@@ -508,7 +508,7 @@ test("vpux34 dolu: süren satırda meta başında kit bilgi rozeti (ck-rozet--bi
     assert.equal(L.length, 4);
     const rz = L.map(li => li.querySelector(".avp-proje-suren"));
     assert.equal(metin(rz[0]), M.durumHazirlik); assert.equal(metin(rz[1]), M.durumHazirlik);
-    assert.equal(metin(rz[2]), EN ? "Quality rounds pending · 2/4" : "Kalite turları bekliyor · 2/4");
+    assert.equal(metin(rz[2]), EN ? "Ready to watch · quality rounds 2/4" : "İzlenebilir · kalite turları 2/4");
     assert.equal(rz[3], null, "bitmiş işte rozet yok");
     assert.equal(rz[2].className, "ck-rozet ck-rozet--bilgi avp-proje-suren");
     assert.equal(rz[2].parentNode.className, "avp-proje-meta", "rozet meta satırında (Aç'ın aria-describedby'ı okur)");
@@ -561,4 +561,25 @@ test("vpux34 dosya: AR devam kancası ve sürücü devam(is_id) birbirine bağl�
   assert.ok(J.includes("typeof o.devam === 'function'"));
   const KD = oku("../../kit/panel/bilesenler.md") + oku("../../kit/panel/bilesenler.css");
   for (const k of ["ck-rozet--bilgi"]) { assert.ok(J.includes(k)); assert.ok(KD.includes(k), "kitte var: " + k); }
+});
+
+test("vpux37 PJ: 'tur' işi izlenebilir — rozet 'İzlenebilir · kalite turları n/m' (sayısızı 'İzlenebilir · kalite turları bekliyor'); kalite iddiası ve süren tur sözü yok; Aç sürdürür (TR/EN)", async () => {
+  for (const EN of [false, true]) {
+    const M = PJ.METIN[EN ? "en" : "tr"];
+    assert.equal(M.durumTur, EN ? "Ready to watch · quality rounds {n}/{m}" : "İzlenebilir · kalite turları {n}/{m}");
+    assert.equal(M.durumTurSayisiz, EN ? "Ready to watch · quality rounds pending" : "İzlenebilir · kalite turları bekliyor");
+    for (const t of [M.durumTur, M.durumTurSayisiz]) assert.ok(!/Kalite kontrolünden|Passed the quality|geçti|passed|Hazır\b|Ready\b(?! to watch)/.test(t), "dürüstlük: " + t);
+    assert.equal(PJ.surenEtiket({ durum: "tur", tur_no: 1 }, EN, 3), EN ? "Ready to watch · quality rounds 1/3" : "İzlenebilir · kalite turları 1/3");
+    assert.equal(PJ.surenEtiket({ durum: "sahne" }, EN, 3), M.durumHazirlik, "sahneler sürerken izlenebilir denmez");
+    assert.equal(PJ.surenEtiket({ durum: "yonetmen" }, EN, 3), M.durumHazirlik);
+  }
+  const J = oku("assets/aivideo-pro-projeler.js");
+  assert.ok(J.includes("vpux37 (?v=p7"), "başlık notu");
+  const x = satir(1, { durum: "tur", tur_no: 1 });
+  const k = kur({ liste: () => Promise.resolve({ isler: [x], imlec: null, tur_max: 3 }), sonuc: id => Promise.resolve({ is_id: id, bitmedi: true, durum: "tur" }) });
+  k.P.goster(); await bekle();
+  const rz = satirlar(k.govde)[0].querySelector(".ck-rozet--bilgi");
+  assert.ok(rz && /İzlenebilir · kalite turları 1\/3/.test(rz.textContent));
+  satirlar(k.govde)[0].querySelector(".avp-proje-ac").click(); await bekle(); await bekle();
+  assert.deepEqual(k.D.devam, [x.is_id], "Aç: sürücü devam (sonuç 'ara' olayıyla hemen açılır)");
 });
