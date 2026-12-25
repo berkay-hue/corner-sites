@@ -31,10 +31,10 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f36">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">
 <script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>
 <script src="/assets/aivideo-projeler.js?v=f5" defer></script>
-<script src="/assets/smc-hesap.js?v=f72" defer></script>
+<script src="/assets/smc-hesap.js?v=f74" defer></script>
 <script src="/assets/ust-hesap.js?v=f28" defer></script>
 <script src="/assets/hak-cip.js?v=f29" defer></script>
 </head>
@@ -87,6 +87,14 @@
       <div class="sonuc-satir">
         <p class="sonuc-say" id="sonuc-say" role="status"></p>
         <p class="saklama" id="gc-saklama">Stüdyo taslakları 3 gün saklanır.</p>
+      </div>
+      <div class="ck-uyari ck-uyari--uyari gc-bitiyor" id="gc-bitiyor" hidden>
+        <svg class="ikon ck-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div class="ck-uyari__govde">
+          <p class="ck-uyari__baslik" id="gc-bitiyor-b"></p>
+          <p class="ck-uyari__metin" id="gc-bitiyor-m" hidden></p>
+        </div>
+        <div class="ck-uyari__eylem"><button type="button" class="btn btn-cizgi btn-kucuk" id="gc-bitiyor-git" aria-describedby="gc-bitiyor-b">Göster</button></div>
       </div>
       <section class="av-projeler" id="av-projeler" aria-labelledby="h-avp" hidden>
         <div class="avp-bas">

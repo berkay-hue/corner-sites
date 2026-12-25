@@ -60,7 +60,7 @@ class E {
   get textContent() { return this._t + this.children.map((c) => c.textContent).join(""); }
   hepsi() { return this.children.flatMap((c) => [c, ...c.hepsi()]); }
 }
-const AV_ON = "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n";
+const AV_ON = "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10,bitiyor=false;\n";
 const SEC = ["#av-projeler", "#avp-liste", "#avp-bos", "#avp-yeni", "#avp-olustur", "#kayitlar", "#sonuc-say", "#bulunamadi", "#daha", "#f-suzgec", "#gecmis-bos", ".saklama", "#avp-sayac", "#avp-not", "#avp-dolu", "#h-avp", "#h-gecmis"];
 /* avCiz: ray = null (bağlantı yok) | {hidden}; M = SmcAvProjeler sahtesi */
 function avCalistir({ dil = "tr", plat = "hepsi", liste, ray = { hidden: false }, M = {}, silinebilir = false, api = null }) {
@@ -179,7 +179,7 @@ test("igux1 #4 → igux5: #not'ta Geri al/Kapat kurulmaz; liste yenilemeleri (ar
 function getirKur() {
   const bek = [];
   const f = new Function("istek", "taslakCevir",
-    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0,PAD=" + kesVar("var PAD=") + "\n" + F("taslakGetir", "bekleyenMi") +
+    "var q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,liste=[],dahaVar=false,gecmisIstek=0,bekleyen=[],silNesil=0,PAD=" + kesVar("var PAD=") + "\n" + F("taslakGetir", "bekleyenMi", "sunucuBitiyor") +
     "\nreturn {getir:taslakGetir,q:function(v){q=v},liste:function(){return liste},daha:function(){return dahaVar}};");
   const api = f((u) => new Promise((ok) => bek.push({ u, ok })), (x) => ({ id: String(x.id), konu: x.topic || "" }));
   return { api, bek };
@@ -229,10 +229,10 @@ function planlaCiz(plan, { sonraPlan, geldi = true, sahip = null, depo = {} } = 
     { id: "4", p: "video", tur: "video" }, { id: "3", p: "video", tur: "carousel" }, { id: "2", p: "linkedin", tur: "" },
   ].map((x) => ({ ...x, tarih: "2026-12-24 10:00:00", ton: "", konu: "Konu " + x.id, metin: "Metin", medya: null }));
   const f = new Function("d", "$", "$$", "EN", "dil", "ORNEK", "MOCKHOST", "window", "liste", "gecmisPlan", "planGeldi", "SAHIP_ID", "sessionStorage",
-    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
+    GC_ON + "var SVGNS='http://www.w3.org/2000/svg',PLAN_K='smc-gecmis-plan',q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,sonSay='',sunucuBos=false,dahaVar=false,KIMLIK=/^[1-9]\\d{0,14}$/,PAD=" + kesVar("var PAD=").replace(/;$/, "") + ",KUYRUK_PLAN=/^(pro|enterprise)$/;var STUDYO=" + kesVar("var STUDYO=").replace(/,SERIT_EN=6;?$/, "") + ";\n" +
     "var OP_AD=" + kesVar("var OP_AD=") + ",TIKON=" + kesVar("var TIKON=") + ";\n" +
     "function btn(c,tr){return el('button','btn '+c,t(tr),{type:'button'})}function tonAd(k){return k}function tarih(){return ''}function kalanGun(){return ''}function sayi(n){return String(n)}function avCiz(){}function seritCiz(){}function kopyala(){}function silAc(){}function yol(k){return k==='kuyruk'?'/yayin-kuyrugu':k==='aivideo'?'/ai-video':'/'}\n" +
-    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "suzulmus", "gecmisCiz", "suzgecGoster",
+    F("el", "t", "LOC", "padAd", "padAnahtar", "studyoHref", "planlaTur", "planOnbellek", "planlaAcik", "planlaYaz", "platUyar", "gcUyar", "bitiyorYaz", "bitiyorOdak", "bugunSilinir", "silinmeBilgi", "saatEk", "suzulmus", "gecmisCiz", "suzgecGoster",
       /* igux7: tarih grupları ve satır kurucu */
       "sayacMetin", "satirEkle", "satirKur", "gunFark", "gunAnahtar", "grupNo", "saatYaz",
       /* igux6: satır ailesi yardımcıları (ad, meta, tür kutusu) */
@@ -319,7 +319,7 @@ test("igux1 CSS: saklama kutusu ve rozet kit bileşeni; yalnız boyut/hizalama, 
   assert.equal(roz, "margin-inline-start:var(--s2);vertical-align:middle");
   assert.ok(!/\.avp-not\{[^}]*color/.test(CSS), "eski gri 12 px not kuralı kalktı");
 });
-test("igux1 ?v (igux8 artırdı): smc-hesap.js f72 (33 sayfa), smc-hesap.css f53 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
+test("igux1 ?v (igux9 artırdı): smc-hesap.js f74 (33 sayfa), smc-hesap.css f55 (12 sayfa), aivideo-taslak-liste.js f6 (ai-video TR + EN); eski sürüm yok", () => {
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -327,8 +327,8 @@ test("igux1 ?v (igux8 artırdı): smc-hesap.js f72 (33 sayfa), smc-hesap.css f53
   for (const p of html) {
     const h = oku(p);
     assert.ok(!/smc-hesap\.js\?v=f(5[4-9]|6[0-6])"|smc-hesap\.css\?v=f(3[5-9]|4[0-7])"|aivideo-taslak-liste\.js\?v=f[345]"/.test(h), p);
-    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f72" defer/g) || []).length;
-    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f53"/g) || []).length;
+    say.js += (h.match(/\/assets\/smc-hesap\.js\?v=f74" defer/g) || []).length;
+    say.css += (h.match(/\/assets\/smc-hesap\.css\?v=f55"/g) || []).length;
     say.atl += (h.match(/\/assets\/aivideo-taslak-liste\.js\?v=f6" defer/g) || []).length;
   }
   assert.deepEqual(say, { js: 33, css: 12, atl: 2 });
@@ -341,7 +341,7 @@ function yenileKur() {
   const bek = [], S = { "#daha": new E("div"), "#daha-btn": new E("button"), "#daha-not": new E("p") }, olay = { ciz: 0, hata: 0 };
   let zz = null;
   const f = new Function("istek", "taslakCevir", "$", "zaman", "gecmisCiz", "genelHata", "avCiz", "silGonder", "listeMesgul", "gecmisSonuc",
-    "var q='',plat='hepsi',liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='',bekleyen=[],silNesil=0,PAD=" + kesVar("var PAD=") + "\n" + F("taslakGetir", "bekleyenMi") + "\n" + kes(HESAP, "function yenile(") +
+    "var q='',plat='hepsi',bitiyor=false,listeBit=false,gcBitOdak=false,liste=[],dahaVar=false,gecmisIstek=0,ORNEK=false,araZ=null,sonSay='',bekleyen=[],silNesil=0,PAD=" + kesVar("var PAD=") + "\n" + F("taslakGetir", "bekleyenMi", "sunucuBitiyor") + "\n" + kes(HESAP, "function yenile(") +
     "\nreturn {yenile:yenile,getir:taslakGetir,q:function(v){q=v},plat:function(v){plat=v},liste:function(){return liste},daha:function(){return dahaVar}};");
   const api = f((u) => new Promise((ok) => bek.push({ u, ok })), (x) => ({ id: String(x.id), konu: x.topic || "" }), (s) => S[s],
     (fn) => { zz = fn; return 1; }, () => { olay.ciz++; S["#daha"].hidden = !api.daha(); }, () => { olay.hata++; }, () => {}, () => {},

@@ -79,7 +79,7 @@ function calistir({ plat = "aivideo", dil = "tr", liste }) {
     /* igux4: Diğer menüsü yardımcıları (silme kapalıyken menü kurulmaz) */
     kes(HESAP, "function ikonYap("), kes(HESAP, "function digerOge("), kes(HESAP, "function digerKur("), kes(HESAP, "function digerBagla(")].join("\n");
   const f = new Function("d", "$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window",
-    "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10;\n" + kaynak + "\navCiz();");
+    "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,AV_SINIR=10,bitiyor=false;\n" + kaynak + "\navCiz();");
   const window = { SmcAvProjeler: { liste() {} }, indexedDB: {} };
   f(d, $, EN, dil, plat, "", liste, "", false, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window);
   return S;
@@ -164,6 +164,6 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.equal((H.match(/name="plat"/g) || []).length, 0, "radyo yok");
     assert.ok(!H.includes('<div class="segment">') && !H.includes("<fieldset"));
     assert.equal((H.match(/data-ck-acilir-liste/g) || []).length, 1);
-    assert.ok(H.includes('/assets/smc-hesap.css?v=f53"') && H.includes('/assets/smc-hesap.js?v=f72" defer'));
+    assert.ok(H.includes('/assets/smc-hesap.css?v=f55"') && H.includes('/assets/smc-hesap.js?v=f74" defer'));
   });
 }

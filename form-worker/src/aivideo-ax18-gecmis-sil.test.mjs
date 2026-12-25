@@ -169,7 +169,7 @@ function kur({ dil = "tr", liste, plat = "aivideo", sunucuBos = false, silSonuc 
   const ad = ["function el(", "function t(", "function LOC(", "function avModul(", "function avHref(", "function avSayi(", "function tarihNesne(", "function goreTarih(", "var TIKON=", "function avYukle(", "function avCiz(", "function suzgecGoster(", "function avYeniAcik(", "function avYeniYaz(", "function avSayacCiz(",
     "function avSilinir(", "function bulYaz(", "function avDigerSec(", "function ikonYap(", "function digerOge(", "function digerKur(", "function digerBagla(", "function avSessiz(", "function avSil(", "function avBildir(", "function avGeriYaz("];
   const f = new Function("d", "$", "$$", "EN", "dil", "plat", "q", "avListe", "sonSay", "sunucuBos", "ORNEK", "MOCKHOST", "yol", "window", "odakVer", "CSS",
-    "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,avMesgul=false,avGeri=null,AV_SINIR=10;\n" + ad.map((a) => kes(HESAP, a)).join("\n") +
+    "var SVGNS='http://www.w3.org/2000/svg',AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\\d{1,2}:\\d{1,2}$/,avMesgul=false,avGeri=null,AV_SINIR=10,bitiyor=false;\n" + ad.map((a) => kes(HESAP, a)).join("\n") +
     "\nreturn {avCiz:avCiz,liste:function(){return avListe}};");
   const api = f(d, $, $$, EN, dil, plat, "", liste.slice(), "", sunucuBos, false, false, (a) => (a === "aivideo" ? (dil === "en" ? "/en/ai-video" : "/ai-video") : "/"), window, odakVer, { escape: (x) => x });
   api.avCiz();
@@ -351,9 +351,9 @@ test("AX18 → igux4 CSS: Diğer ::after katmanının üstünde (kit ck-acilir k
 /* ---------- 4) sayfa ---------- */
 for (const [d, H] of Object.entries(SAYFA)) {
   test(`AX18 sayfa ${d}: taslak-yaz → projeler → smc-hesap sırası, güncel ?v; süzgeç tek Tür listesi (igux8)`, () => {
-    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f72" defer></script>');
+    const a = H.indexOf('<script src="/assets/aivideo-taslak-yaz.js?v=f5" defer></script>'), b = H.indexOf('<script src="/assets/aivideo-projeler.js?v=f5" defer></script>'), c = H.indexOf('<script src="/assets/smc-hesap.js?v=f74" defer></script>');
     assert.ok(a > 0 && b > a && c > b);
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f53">'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/smc-hesap.css?v=f55">'));
     assert.ok(!/\/assets\/aivideo\.js|aivideo-taslak-db/.test(H), "motor ve taslak deposu modülü yüklenmez");
     /* igux8: 7 radyo yerine kit ck-acilir liste kipi (oklar kitte); öğeler betikle kurulur */
     assert.ok(H.includes('<div class="ck-acilir__panel gc-tur-p" id="gc-tur-p" hidden></div>'));
