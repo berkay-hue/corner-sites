@@ -1,4 +1,4 @@
-// vpux36: Viral Pro eleştiri kuyruğunun geçici temas sayfası deposu (aivideo-pro-gecici.js) — cron temizliği (45 dk yaş süzgeci, listeleme
+// vpux36: Viral Pro eleştiri kuyruğunun geçici temas sayfası deposu (aivideo-pro-gecici.js) — cron temizliği (40 dk yaş süzgeci; cron5 inceleme 1 öncesi 45, listeleme
 // sınırı, D1 yok), cron bağlantısı (index.js), /pro/sil ve hesap silmede (platform.js purgeUser) işin anahtarlarının silinmesi,
 // Kütüphane anahtarlarına (v/<uid>/…) dokunulmaması. Sahte R2 (aivideo-pro-test-ortam.mjs r2Sahte); gerçek ağ/LLM yok, göç yok.
 import { test } from "node:test";
@@ -20,12 +20,12 @@ const { GECICI_ONEK, GECICI_OMUR_MS, GECICI_LISTE, GECICI_SAYFA_UST, GECICI_SEYR
 const { PRO_TUR_UST } = await import("./aivideo-pro.js");
 const { platform } = await import("./platform.js");
 const worker = (await import("./index.js")).default;
-const SAAT = 3600 * 1000, OMUR = 45 * 60 * 1000;
+const SAAT = 3600 * 1000, OMUR = 40 * 60 * 1000;
 
 test("vpux36 gecici: anahtar biçimi, işin bütün anahtarları (tur 1…PRO_TUR_UST), hazır kapısı (VARLIK + biçimli ana sır), SSE-C ile yaz/oku ve başka hesabın anahtarıyla okunamaz", async () => {
   assert.equal(geciciAnahtar("abc", 3), "gecici/avpro/abc/3.png");
   assert.equal(GECICI_ONEK, "gecici/avpro/");
-  assert.equal(GECICI_OMUR_MS, OMUR, "inceleme 2: eşik 45 dk + 5 dk'lık cron = D4 'en çok 1 saat'");
+  assert.equal(GECICI_OMUR_MS, OMUR, "cron5 inceleme 1: eşik 40 dk + 10 dk'lık temizlik aralığı (bir tur atlanırsa 20 dk) = D4 'en çok 1 saat'");
   assert.deepEqual(geciciAnahtarlar("x"), Array.from({ length: PRO_TUR_UST }, (_, i) => `gecici/avpro/x/${i + 1}.png`));
   const R2 = r2Sahte();
   assert.equal(geciciHazir({ VARLIK: R2, VARLIK_ANAHTAR }), true);
@@ -41,7 +41,7 @@ test("vpux36 gecici: anahtar biçimi, işin bütün anahtarları (tur 1…PRO_TU
   assert.equal(await geciciOku(env, "is1", 2, 7), null);
 });
 
-test("vpux36 temizlik: yalnız 45 dk'dan eski geçici nesneler silinir; taze olan ve Kütüphane (v/…) nesneleri kalır; listeleme ön ekli ve en çok 2 sayfa; VARLIK yoksa sessiz", async () => {
+test("vpux36 temizlik: yalnız 40 dk'dan eski geçici nesneler silinir; taze olan ve Kütüphane (v/…) nesneleri kalır; listeleme ön ekli ve en çok 2 sayfa; VARLIK yoksa sessiz", async () => {
   let saat = 0;
   const R2 = r2Sahte({ t: () => saat });
   const now = 10 * SAAT;
@@ -72,8 +72,8 @@ test("vpux36 temizlik: yalnız 45 dk'dan eski geçici nesneler silinir; taze ola
   assert.deepEqual(await geciciTemizle({ VARLIK: r2Sahte() }, SAAT, 1), { liste: 1, silinen: 0, sil: 0 });
 });
 
-test("vpux36 cron: saatlik görev (17 * * * *) ve inceleme 2 ile 5 dakikalık cron da geçici temizliği çalıştırır (45 dk eşiği; taze olana ve Kütüphane'ye dokunmaz); 5 dk dalı alt istek payını cmsTick'ten düşer; temizlik hatası öbür işleri durdurmaz", async () => {
-  // cron5: 5 dk dalı geçici temizliği yalnız geciciTuru dakikalarında (5, 20, 35, 50) çalıştırır
+test("vpux36 cron: saatlik görev (17 * * * *) ve inceleme 2 ile 5 dakikalık cron da geçici temizliği çalıştırır (40 dk eşiği; taze olana ve Kütüphane'ye dokunmaz); 5 dk dalı alt istek payını cmsTick'ten düşer; temizlik hatası öbür işleri durdurmaz", async () => {
+  // cron5: 5 dk dalı geçici temizliği yalnız geciciTuru dakikalarında (5, 15, …, 55) çalıştırır
   const kos = async (cron, R2, scheduledTime = Date.UTC(2026, 11, 25, 10, 5)) => {
     const db = freshDb();
     const log = console.log;
@@ -86,7 +86,7 @@ test("vpux36 cron: saatlik görev (17 * * * *) ve inceleme 2 ile 5 dakikalık cr
   const taze = r2Sahte({ t: () => Date.now() - 60000 });
   await taze.put("gecici/avpro/y/1.png", png(10));
   await kos("*/5 * * * *", taze);
-  assert.equal(taze.m.has("gecici/avpro/y/1.png"), true, "45 dk'dan taze: kalır");
+  assert.equal(taze.m.has("gecici/avpro/y/1.png"), true, "40 dk'dan taze: kalır");
   await kos("*/5 * * * *", eski);
   assert.equal(eski.m.has("gecici/avpro/z/1.png"), false, "5 dk'lık cron eskiyi siler");
   assert.equal(eski.m.has("v/9/kalir"), true);
@@ -101,7 +101,8 @@ test("vpux36 cron: saatlik görev (17 * * * *) ve inceleme 2 ile 5 dakikalık cr
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   assert.ok(src.includes('import { geciciTemizle, geciciTuru, GECICI_LISTE_SEYREK } from "./aivideo-pro-gecici.js";'));
   const yayin = src.slice(src.indexOf("if (event?.cron === PUBLISH_CRON)"), src.indexOf("return;\n    }"));
-  assert.ok(yayin.includes("geciciTemizle(env, Date.now(), 1, GECICI_LISTE_SEYREK)"), "5 dk dalı tek sayfa, 100 nesne");
+  assert.ok(yayin.includes("geciciTemizle(env, Date.now(), 50 - used.sub >= 4 ? 2 : 1, GECICI_LISTE_SEYREK, { eskisizse: true })"),
+    "5 dk dalı sayfa başına 100 nesne; 2. sayfa yalnız ilki dolu ve eskisizse ve ≥ 4 alt istek (2 liste + 2 silme) kaldıysa");
   assert.ok(yayin.indexOf("geciciTemizle(") > yayin.indexOf("publishTick(env)") && yayin.indexOf("geciciTemizle(") < yayin.indexOf("cmsTick(env"),
     "yayından sonra, cms'ten önce (payı cms'ten düşer)");
   assert.match(yayin, /if \(geciciTuru\(event\.scheduledTime\) && 50 - used\.sub >= 2\)/);
@@ -164,22 +165,25 @@ test("vpux36 hesap silme: son 3 saatte teması olan işlerin geçici anahtarlar�
   assert.equal(db3.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_is WHERE kullanici = 1").get().n, 0);
 });
 
-test("cron5 seyreltme: 5 dk dalı geçici temizliği her 3. turda (UTC dakika 5, 20, 35, 50) ve tek sayfa 100 nesneyle yapar; öteki turlarda R2'ye hiç gitmez; D4: iki temizlik arası ≤ 15 dk (saatlik :17 dahil), 45 dk eşik + 15 dk ≤ 1 sa", async () => {
-  assert.equal(GECICI_SEYREK, 3);
+test("cron5 seyreltme: 5 dk dalı geçici temizliği her 2. turda (UTC dakika 5, 15, …, 55) ve sayfa başına 100 nesneyle yapar; öteki turlarda R2'ye hiç gitmez; D4: iki temizlik arası ≤ 10 dk, bir tur atlanırsa ≤ 20 dk (saatlik :17 dahil), 40 dk eşik + 20 dk ≤ 1 sa", async () => {
+  assert.equal(GECICI_SEYREK, 2);
   assert.equal(GECICI_LISTE_SEYREK, 100);
   const dk = Array.from({ length: 12 }, (_, i) => i * 5).filter(m => geciciTuru(Date.UTC(2026, 11, 25, 10, m)));
-  assert.deepEqual(dk, [5, 20, 35, 50]);
+  assert.deepEqual(dk, [5, 15, 25, 35, 45, 55]);
   assert.ok(!dk.some(m => m < 5), "cms 90 günlük temizlik turuna (dakika 0–4) denk gelmez");
   // saniyeli/gecikmeli scheduledTime aynı dilime düşer; sayı değilse şimdiki zaman
   assert.equal(geciciTuru(Date.UTC(2026, 11, 25, 10, 9, 59)), true);
   assert.equal(geciciTuru(Date.UTC(2026, 11, 25, 10, 10, 0)), false);
   assert.equal(typeof geciciTuru(undefined), "boolean");
-  // D4: bir saatlik döngüde temizlik dakikaları (5 dk dalı + saatlik 17) arasındaki en uzun boşluk
-  const hepsi = [...dk, 17].sort((a, b) => a - b);
-  const bosluk = Math.max(...hepsi.map((m, i) => (i + 1 < hepsi.length ? hepsi[i + 1] : hepsi[0] + 60) - m));
-  assert.equal(bosluk, 15);
-  assert.ok(GECICI_OMUR_MS + bosluk * 60e3 <= 3600e3, "45 dk eşik + en çok 15 dk = ≤ 1 sa");
-  // gerçek dal: temizlik dışı turda list/delete yok; temizlik turunda tek listeleme, limit 100
+  // D4: bir saatlik döngüde temizlik dakikaları (5 dk dalı + saatlik 17) arasındaki en uzun boşluk; inceleme 1: bir 5 dk temizliği
+  // atlansa da (publishTick hatası → used.sub = 50, ya da yoğun yayında alt istek < 2) eşik + boşluk ≤ 1 sa
+  const enUzun = l => { const h = [...l, 17].sort((a, b) => a - b); return Math.max(...h.map((m, i) => (i + 1 < h.length ? h[i + 1] : h[0] + 60) - m)); };
+  assert.equal(enUzun(dk), 10);
+  assert.ok(GECICI_OMUR_MS + enUzun(dk) * 60e3 <= 50 * 60e3, "40 dk eşik + en çok 10 dk = ≤ 50 dk");
+  const atlamali = Math.max(...dk.map(m => enUzun(dk.filter(x => x !== m))));
+  assert.equal(atlamali, 20);
+  assert.ok(GECICI_OMUR_MS + atlamali * 60e3 <= 3600e3, "bir tur atlansa: 40 dk + 20 dk = ≤ 1 sa");
+  // gerçek dal: temizlik dışı turda list/delete yok; temizlik turunda tek listeleme (sayfa dolu değil), limit 100
   const kos = async (R2, m) => {
     const log = console.log; console.log = () => {};
     try { await worker.scheduled({ cron: "*/5 * * * *", scheduledTime: Date.UTC(2026, 11, 25, 10, m) }, { DB: d1(freshDb()), VARLIK: R2 }); } finally { console.log = log; }
@@ -188,16 +192,32 @@ test("cron5 seyreltme: 5 dk dalı geçici temizliği her 3. turda (UTC dakika 5,
   const limitler = [];
   const sayan = { ...R2, list: async o => { limitler.push(o.limit); return R2.list(o); } };
   await R2.put("gecici/avpro/s/1.png", png(10));
-  for (const m of [0, 10, 15, 25, 30, 40, 45, 55]) await kos(sayan, m);
+  for (const m of [0, 10, 20, 30, 40, 50]) await kos(sayan, m);
   assert.deepEqual(limitler, [], "temizlik dışı turlarda R2 listelemesi yok");
   assert.equal(R2.m.has("gecici/avpro/s/1.png"), true);
-  await kos(sayan, 20);
+  await kos(sayan, 25);
   assert.deepEqual(limitler, [GECICI_LISTE_SEYREK]);
   assert.equal(R2.m.has("gecici/avpro/s/1.png"), false, "eski nesne silindi");
-  // 100'den fazlası: bu tur ilk 100 anahtar; kalanı sonraki temizlik ya da saatlik görev (2 × 500)
+  // inceleme 2: anahtar sırası yaşa göre değil; ilk 100 anahtarın hepsi taze olsa da sayfa dolu geldiği için 2. sayfadaki eskiler bu turda silinir
+  let saat = Date.now();
+  const K = r2Sahte({ t: () => saat });
+  for (let i = 0; i < GECICI_LISTE_SEYREK; i++) await K.put(`gecici/avpro/a${String(i).padStart(4, "0")}/1.png`, png(8));
+  saat = Date.now() - OMUR - 60000;
+  for (let i = 0; i < 3; i++) await K.put(`gecici/avpro/z${i}/1.png`, png(8));
+  const kl = [];
+  await kos({ ...K, list: async o => { kl.push(o.limit); return K.list(o); } }, 35);
+  assert.deepEqual(kl, [GECICI_LISTE_SEYREK, GECICI_LISTE_SEYREK], "1. sayfa dolu → 2. sayfa");
+  assert.deepEqual([0, 1, 2].map(i => K.m.has(`gecici/avpro/z${i}/1.png`)), [false, false, false], "taze ilk 100'ün ardındaki eskiler silindi");
+  assert.equal(K.m.size, GECICI_LISTE_SEYREK, "taze olanlar kalır");
+  // ilk sayfada eski bulunduysa 2. sayfa listelenmez (eskisizse): 205 eski → bu tur 100, sonraki turlar 100 + 5; saatlik görev (2 × 500) hepsini
   const B = r2Sahte({ t: () => 0 });
-  for (let i = 0; i < GECICI_LISTE_SEYREK + 5; i++) await B.put(`gecici/avpro/b${String(i).padStart(4, "0")}/1.png`, png(8));
-  assert.deepEqual(await geciciTemizle({ VARLIK: B }, SAAT, 1, GECICI_LISTE_SEYREK), { liste: 1, silinen: GECICI_LISTE_SEYREK, sil: 1 });
-  assert.deepEqual(await geciciTemizle({ VARLIK: B }, SAAT), { liste: 1, silinen: 5, sil: 1 });
+  for (let i = 0; i < 2 * GECICI_LISTE_SEYREK + 5; i++) await B.put(`gecici/avpro/b${String(i).padStart(4, "0")}/1.png`, png(8));
+  const E = { eskisizse: true };
+  assert.deepEqual(await geciciTemizle({ VARLIK: B }, SAAT, 2, GECICI_LISTE_SEYREK, E), { liste: 1, silinen: GECICI_LISTE_SEYREK, sil: 1 });
+  assert.deepEqual(await geciciTemizle({ VARLIK: B }, SAAT, 2, GECICI_LISTE_SEYREK, E), { liste: 1, silinen: GECICI_LISTE_SEYREK, sil: 1 });
+  assert.deepEqual(await geciciTemizle({ VARLIK: B }, SAAT, 2, GECICI_LISTE_SEYREK, E), { liste: 1, silinen: 5, sil: 1 });
   assert.equal(B.m.size, 0);
+  // seçenek yoksa (saatlik görev) sayfa dolu geldikçe sürer
+  for (let i = 0; i < 2 * GECICI_LISTE_SEYREK + 5; i++) await B.put(`gecici/avpro/c${String(i).padStart(4, "0")}/1.png`, png(8));
+  assert.deepEqual(await geciciTemizle({ VARLIK: B }, SAAT, 2, GECICI_LISTE_SEYREK), { liste: 2, silinen: 2 * GECICI_LISTE_SEYREK, sil: 2 });
 });

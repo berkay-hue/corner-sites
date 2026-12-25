@@ -822,6 +822,9 @@ export const CMS_IDLE_SQL = `SELECT EXISTS (SELECT 1 FROM cms_posts WHERE state 
   EXISTS (SELECT 1 FROM cms_posts WHERE state = 'uretiliyor') AS u,
   EXISTS (SELECT 1 FROM cms_posts p JOIN cms_sites s ON s.id = p.cms_site_id WHERE p.state = 'hazir' AND ${PUSH_SITE}) AS h,
   EXISTS (SELECT 1 FROM cms_sites WHERE state = 'aktif' AND next_run_at IS NOT NULL AND next_run_at <= ?) AS s`;
+// Yoklama yalnız bütçe bol iken (boş yayın turunda cmsTick ≈ 49 D1 alır): yoğun turda (yayın ≥ 21 D1 harcadı) kazancı yok, üstelik dar
+// bütçede yoklamanın 1 ifadesi temizlik/iptal/gönderim adımlarından birini sonraki tike itebilir (cron5 inceleme 4) → bugünkü yol
+export const CMS_IDLE_MIN_D1 = 30;
 const PUSH_MAX = 5, PRODUCE_MAX = 3; // publish.js MAX_ATTEMPTS ile aynı gönderim tavanı; üretim (LLM) 3 deneme
 const TOPIC_MAX = 300, GOAL_MAX = 1500, AVOID_TITLES = 20, EXCERPT_MAX = 160;
 const RETRYABLE = new Set(["rate", "server", "timeout", "network"]);
@@ -994,9 +997,10 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
     }
   });
 
-  // 0) boşta yoklaması (CMS_IDLE_SQL, 1 ifade): adayı olmayan adım atlanır. Tablolar yoksa bugünkü gibi sessizce çıkılır
+  // 0) boşta yoklaması (CMS_IDLE_SQL, 1 ifade): adayı olmayan adım atlanır. Tablolar yoksa bugünkü gibi sessizce çıkılır.
+  // Bütçe CMS_IDLE_MIN_D1'in altındaysa (yayın bu turda ağır iş yaptı) yoklama yok, bugünkü yol: dar bütçede 1 ifade bir adımı ertelemesin
   let idle = null;
-  if (!(await step("idle", async () => {
+  if (B.d1 >= CMS_IDLE_MIN_D1 && !(await step("idle", async () => {
     if (!take(1)) return;
     idle = await db.prepare(CMS_IDLE_SQL).bind(sqlTime(now() + leadMs(env))).first();
   }))) return out;
