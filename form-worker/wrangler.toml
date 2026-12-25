@@ -177,7 +177,7 @@ AIVIDEO_YARATICI = "6"
 # pro (vpux35a): Viral Pro ayarları (aivideo-pro.js proAyar). Yalnız arka anahtarı yazılı: "" = arka plan (yönetmen kuyrukta) yalnız
 # yönetim hesaplarında; "1" herkes; anahtar yoksa ya da false ise kapalı. pro.acik yazılmadığı için Pro yine yalnız yönetimde.
 # İlk yayında arka false (KAPALI): LLM'siz "dene" mesajı canlıda geçince (PR'daki adımlar) "" yapılıp yeniden deploy edilir.
-AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1","pro":{"arka":false}}'
+AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1","pro":{"arka":""}}'
 
 # vpux35a Viral Pro arka plan kuyruğu (Cloudflare Queues, Workers Free; 24.12 D3 onayı). Kuyruk smc-avpro hesapta açıldı (25.12,
 # id ed4d14b8a0814e128e01ff6593a9bf08); tekrar oluşturma. Üretici /gen/aivideo/pro/yonet (istemci arka: 1 + AIVIDEO_F18.pro.arka açık),
