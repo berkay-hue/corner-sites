@@ -1,12 +1,15 @@
 // node --test src/studyo-gkux7.test.mjs — 26.12 Görsel ve karusel gkux7 [ortak: kurgu-degis.js + studyo-kurgu-ek.js + studyo-kurgu.js:443]
 // Dışa aktarma doğruluğu, tek duyuru, silmede Geri al (DG-A5-1, DG-A5-2, AK-A5-2, D7, AK-A3-5, GR-A3-7).
 // a) pngAktar/hepsiAktar: başarı metni dürüst ("indirmesi başladı/başlatıldı", "indirildi" yok), tek duyuru (yalnız toast; S.durum yok),
-//    aktarNot yalnız ilerlemede ("3 / 7…"), bitince boş; dosya adları smc-<slug>-NN.png aynı. Motor png_fail atınca kartta tek hata kutusu
+//    aktarNot yalnız ilerlemede ("3 / 7 dosya…"), bitince boş; başlangıç ("7 slayt hazırlanıyor…") ayrı olay, bir kez S.durum; dosya adları smc-<slug>-NN.png aynı. Motor png_fail atınca kartta tek hata kutusu
 //    (başlık + neden + "Kod: png_fail" + "Yeniden dene"), S.durum bir kez; Yeniden dene işi tekrar başlatır.
 // b) Görsel kaynaklarını kopyala: tek bildirim (S.durum yok).
 // c) sil: hemen uygulanır, kit bildirimi "N. slayt silindi." + "Geri al"; görsel bildirim kapanana dek bırakılmaz; Geri al aynı sıraya
 //    görseliyle koyar; X ile kapanınca görsel bırakılır; ikinci silme öncekini kesinleştirir; Video'da klip aynı kurala uyar.
-// d) tasi: odak aynı yöndeki düğmede kalır (uçta pasif olsa da), "Zaten en üstte." duyurulur; ikinci Enter geri götürmez.
+// d) tasi: odak aynı yöndeki düğmede kalır (uçta pasif olsa da), "Zaten en üstte." pasif düğmenin açıklamasında (S.durum'da tekrar yok);
+//    ikinci Enter geri götürmez.
+// İnceleme ekleri: kit "Geri al" bildirimi açıkken başarı kit bölgesine (bildir); hata kutusu görünür alana kaydırılır + kit hata ikonu;
+//    videoAktar eski PNG hata kutusunu kapatır; kod png_fail / png_hata / indir_hata; Yeniden dene hatadaki slaytı indirir.
 // e) KU: R.sira (slayt sayacı) canlı bölge değil. f) ?v.
 // Dosyalar vm'de küçük sahte DOM ile çalıştırılır (studyo-gkux3.test.mjs / smc-kutuphane-k4-istemci.test.mjs deseni).
 import { test } from "node:test";
@@ -65,10 +68,11 @@ const pasif = (b, x) => { if (!b) return; if (x) b.setAttribute("aria-disabled",
 const pasifMi = (b) => b.getAttribute("aria-disabled") === "true";
 
 /* ---------- a) kurgu-degis: pngAktar / hepsiAktar ---------- */
-function kdOrtam({ vid = false, n = 7, tekRed = null, hepsiRed = null, en = false } = {}) {
+function kdOrtam({ vid = false, n = 7, tekRed = null, hepsiRed = null, en = false, indirKir = 0 } = {}) {
   const doc = belge(), K = { toast: [], durum: [], not: [], hata: [], indir: [], mesgul: [] };
   const st = { mesgul: false, slayt: 2, sahneler: Array.from({ length: n }, (_, i) => ({ text: "s" + i })), oynat: null };
   const M = {
+    exportVideo: () => new Promise(() => {}),
     exportPng: () => (tekRed ? Promise.reject(tekRed) : Promise.resolve({ blob: "png" })),
     exportAllPng: () => (hepsiRed ? Promise.reject(hepsiRed) : Promise.resolve(st.sahneler.map((_, i) => ({ blob: i })))),
     videoFormat: () => null,
@@ -80,7 +84,7 @@ function kdOrtam({ vid = false, n = 7, tekRed = null, hepsiRed = null, en = fals
   };
   const ctx = { T: en ? TEN : T, EN: en, VID: vid, MOD: vid ? "video" : "gorsel", d: doc, st, M, KE: KEapi, R: { pngB: { id: "png" }, hepsiB: { id: "hepsi" } },
     S: { toast: (m) => K.toast.push(m), durum: (m) => K.durum.push(m) },
-    proje: () => ({}), slug: () => "sepet", iki: (x) => ("0" + x).slice(-2), indir: (b, ad) => K.indir.push(ad), bekle: () => Promise.resolve(), sahneNo: () => 0,
+    proje: () => ({}), slug: () => "sepet", iki: (x) => ("0" + x).slice(-2), indir: (b, ad) => { if (indirKir && K.indir.length >= indirKir) throw new Error("x"); K.indir.push(ad); }, bekle: () => Promise.resolve(), sahneNo: () => 0,
     tekil: (i) => (vid ? (i + 1) + ". sahne" : (i + 1) + ". slayt") };
   const window = {};
   vm.runInNewContext(KD, { window, Promise, AbortController, setTimeout, clearTimeout, document: doc });
@@ -92,9 +96,9 @@ test("a1) hepsiAktar: dürüst başarı metni, tek duyuru (toast; S.durum yok), 
   const o = kdOrtam(); o.api.hepsiAktar(); await bekle(5);
   assert.deepEqual(o.K.indir, ["01", "02", "03", "04", "05", "06", "07"].map((x) => "smc-sepet-" + x + ".png"));
   assert.deepEqual(o.K.toast, ["7 dosyanın indirmesi başlatıldı; tarayıcı izin sorarsa “İzin ver”i seç."]);
-  assert.deepEqual(o.K.durum, [], "toast varken S.durum yazılmaz (O5)");
+  assert.deepEqual(o.K.durum, ["7 slayt hazırlanıyor…"], "başlangıç bir kez; başarı yalnız bildirimde (O5)");
   const notlar = o.K.not.map((x) => x[0]);
-  assert.ok(notlar.includes("7 slayt hazırlanıyor…") && notlar.includes("3 / 7…") && notlar.includes("7 / 7…"), notlar.join(","));
+  assert.ok(notlar.includes("7 slayt hazırlanıyor…") && notlar.includes("3 / 7 dosya…") && notlar.includes("7 / 7 dosya…"), notlar.join(","));
   assert.equal(notlar.at(-1), "", "bitince not boşalır");
   assert.ok(!notlar.some((m) => /indirildi/.test(m)), "'indirildi' denmez");
   assert.ok(o.K.not.every((x) => x[1] === ""), "not tonu yok (ok/hata kutusu değil)");
@@ -104,6 +108,7 @@ test("a1) hepsiAktar: dürüst başarı metni, tek duyuru (toast; S.durum yok), 
   assert.deepEqual(e.K.toast, ["Started downloading 7 files; if your browser asks, choose “Allow”."]);
   const t1 = kdOrtam({ en: true, n: 1 }); t1.api.hepsiAktar(); await bekle(5);
   assert.deepEqual(t1.K.toast, ["Started downloading 1 file; if your browser asks, choose “Allow”."]); assert.equal(t1.K.not[0][0], "Preparing 1 slide…");
+  assert.ok(t1.K.not.some((x) => x[0] === "1 / 1 file…")); assert.ok(e.K.not.some((x) => x[0] === "3 / 7 files…"));
 });
 
 test("a2) pngAktar: tek bildirim, dürüst metin, ad smc-<slug>-NN.png; Video'da sahne dili", async () => {
@@ -126,11 +131,28 @@ test("a3) png_fail: kartta tek hata kutusu (başlık + neden + kod + Yeniden den
   assert.deepEqual(o.K.mesgul, [true, false]);
   const t = kdOrtam({ tekRed: new Error("png_fail") }); t.api.pngAktar(); await bekle(5);
   const th = t.K.hata.at(-1);
-  assert.equal(th.b, "PNG oluşturulamadı."); assert.equal(th.kod, "png_fail"); assert.equal(th.fn, t.api.pngAktar); assert.deepEqual(t.K.toast, []);
-  /* bilinmeyen/garip hata → kod yine png_fail (ham mesaj gösterilmez) */
+  assert.equal(th.b, "3. slaytın PNG’si oluşturulamadı."); assert.equal(th.kod, "png_fail"); assert.equal(th.odak.id, "png"); assert.deepEqual(t.K.toast, []);
+  /* Yeniden dene hatadaki slaytı indirir (o an başka slayt seçili olsa da) */
+  t.st.slayt = 0; th.fn(); await bekle(5); assert.ok(t.K.hata.length >= 2);
+  const r2 = kdOrtam(); r2.st.slayt = 4; r2.api.pngAktar(2); await bekle(5); assert.deepEqual(r2.K.indir, ["smc-sepet-03.png"]);
+  const r3 = kdOrtam(); r3.api.pngAktar({ type: "click" }); await bekle(5); assert.deepEqual(r3.K.indir, ["smc-sepet-03.png"], "sayı değilse seçili slayt");
+  const v = kdOrtam({ vid: true, tekRed: new Error("png_fail") }); v.api.pngAktar(); await bekle(5); assert.equal(v.K.hata.at(-1).b, "1. sahnenin PNG’si oluşturulamadı.");
+  const ve = kdOrtam({ en: true, tekRed: new Error("png_fail") }); ve.api.pngAktar(); await bekle(5); assert.equal(ve.K.hata.at(-1).b, "Couldn’t create the PNG for slide 3.");
+  /* motorun png_fail'i dışındaki düşüş (kirli tuval, ready reddi) → png_hata; ham mesaj gösterilmez */
   const g = kdOrtam({ hepsiRed: new Error("Bir şey <b>oldu</b>") }); g.api.hepsiAktar(); await bekle(5);
-  assert.equal(g.K.hata.at(-1).kod, "png_fail");
+  assert.equal(g.K.hata.at(-1).kod, "png_hata"); assert.ok(!/oldu/.test(JSON.stringify(g.K.hata)));
+  const gs = kdOrtam({ tekRed: Object.assign(new Error("tainted"), { name: "SecurityError" }) }); gs.api.pngAktar(); await bekle(5); assert.equal(gs.K.hata.at(-1).kod, "png_hata");
+  /* indirme zinciri yarıda kalırsa: kaç dosyanın başladığı söylenir, "oluşturulamadı" denmez */
+  const y = kdOrtam({ indirKir: 2 }); y.api.hepsiAktar(); await bekle(5);
+  const yh = y.K.hata.at(-1); assert.equal(yh.b, "İndirme yarıda kaldı."); assert.equal(yh.m, "2 / 7 dosyanın indirmesi başladı; gerisi başlatılamadı."); assert.equal(yh.kod, "indir_hata");
+  assert.equal(yh.fn, y.api.hepsiAktar); assert.deepEqual(y.K.toast, []); assert.deepEqual(y.K.mesgul, [true, false]);
   const g2 = kdOrtam({ hepsiRed: null }); g2.api.hepsiAktar(); await bekle(5); assert.equal(g2.K.hata.filter((x) => x.b).length, 0);
+});
+
+test("a4) videoAktar: başlarken eski PNG hata kutusu kapanır (duyurusuna dokunulmaz)", async () => {
+  const o = kdOrtam({ vid: true }); o.api.videoAktar(); await bekle(5);
+  assert.deepEqual(o.K.hata.map((x) => x.b), [""]);
+  assert.ok(/function videoAktar\(\)\{\n  if\(ctx\.st\.mesgul\)return;\n  aktarHata\(''\);/.test(KD));
 });
 
 /* ---------- b, c, d) studyo-kurgu-ek ---------- */
@@ -160,7 +182,7 @@ function keOrtam({ vid = false, n = 7, en = false, kit = true } = {}) {
   class MO { constructor(f) { this.f = f; mos.push(this); } observe() {} disconnect() { this.f = null; } }
   const tetikle = () => mos.forEach((m) => m.f && m.f([]));
   const ck = kit ? { toast(o) {
-    const t = new E("div", doc, "ck-toast"); bolge.appendChild(t); K.kitToast.push(o);
+    const t = new E("div", doc, "ck-toast"); K.kitToast.push(o); if (!o.eylemFn) return { el: t, kapat() {} }; bolge.appendChild(t);
     const api = { el: t, kapandi: false, kapat() { if (api.kapandi) return; api.kapandi = true; t.setAttribute("data-cikis", ""); tetikle(); t.remove(); tetikle(); } };
     t.eylem = () => { o.eylemFn(); api.kapat(); }; t.kapatX = () => api.kapat(); return api;
   } } : undefined;
@@ -170,7 +192,7 @@ function keOrtam({ vid = false, n = 7, en = false, kit = true } = {}) {
     M: { videoFormat: () => (vid ? { ext: "webm" } : null) }, R: { liste, ekle }, listeKur, guncelle() {}, oynatYaz() {},
     slaytGit: (j) => { st.slayt = j; K.git.push(["slayt", j]); }, sahneyeGit: (j) => K.git.push(["sahne", j]),
     tekil: (i) => (vid ? (en ? "Scene " + (i + 1) : (i + 1) + ". sahne") : (en ? "Slide " + (i + 1) : (i + 1) + ". slayt")),
-    kaynakMetni: () => "Foto: Ayşe (Pexels)", vidBirak: (v) => K.vidBirak.push(v), varlikBirak: (id) => K.varlik.push(id), stokVar: () => true, denemeDurum: () => "",
+    kaynakMetni: () => "Foto: Ayşe (Pexels)", AZ: false, vidBirak: (v) => K.vidBirak.push(v), varlikBirak: (id) => K.varlik.push(id), stokVar: () => true, denemeDurum: () => "",
     MESGUL_NEDEN: "", kutDurum: () => false, marka: {}, $: () => null };
   const g = { window, document: doc, MutationObserver: MO, URL: { revokeObjectURL: (u) => K.yerel.push(u) }, Promise, setTimeout, clearTimeout };
   vm.runInNewContext(KE, g);
@@ -182,9 +204,12 @@ test("b1) aktarKur: hata kutusu kit ck-uyari--hata, rolsüz, kod yalnız ck-duru
   const o = keOrtam(); const k = o.api.aktarKur(); o.doc.body.appendChild(k);
   const hk = k.querySelector("kr-aktar-hata");
   assert.ok(hk && hk.sinifVar("ck-uyari") && hk.sinifVar("ck-uyari--hata")); assert.equal(hk.hidden, true); assert.equal(hk.getAttribute("role"), null, "rol yok: tek duyuru S.durum'dan");
+  assert.equal(hk.cocuk[0].tagName, "SVG", "kit hata ikonu (.ck-uyari > .ck-ikon) gövdeden önce");
+  assert.ok(KE.includes("hk.appendChild(ikon('uyari','ck-ikon'))") && /uyari:'M12 3a9 9/.test(KU));
+  const kay = []; hk.scrollIntoView = (x) => kay.push(x);
   let cagri = 0; const odak = o.ctx.R.hepsiB;
   o.api.aktarHata("PNG dosyaları oluşturulamadı.", "Tarayıcı slaytları dosyaya çeviremedi.", "png_fail", () => cagri++, odak);
-  assert.equal(hk.hidden, false);
+  assert.equal(hk.hidden, false); assert.equal(JSON.stringify(kay), JSON.stringify([{ block: "nearest", behavior: "smooth" }]), "kutu görünür alana yakın kaydırılır");
   assert.equal(hk.querySelector("ck-uyari__baslik").textContent, "PNG dosyaları oluşturulamadı.");
   assert.equal(hk.querySelector("ck-durum__kod").textContent, "Kod: png_fail");
   assert.equal(hk.querySelector("ck-uyari__eylem").hidden, false);
@@ -202,6 +227,15 @@ test("b2) Görsel kaynaklarını kopyala: tek bildirim, S.durum yok", () => {
   const o = keOrtam(); const k = o.api.aktarKur();
   k.querySelector("kr-kaynak-kopya").click();
   assert.deepEqual(o.K.kopya, ["Foto: Ayşe (Pexels)"]); assert.deepEqual(o.K.toast, ["Görsel kaynakları kopyalandı."]); assert.deepEqual(o.K.durum, []);
+});
+
+test("b3) kit 'Geri al' bildirimi açıkken başarı kit bölgesine gider (üst üste binmez); kapanınca yine kabuk bildirimi", () => {
+  const o = keOrtam(); const k = o.api.aktarKur(); o.api.sil(5);
+  k.querySelector("kr-kaynak-kopya").click();
+  assert.deepEqual(o.K.toast, []); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "Görsel kaynakları kopyalandı.", tur: "basari" })); assert.deepEqual(o.K.durum, []);
+  o.api.bildir("3. slaytın PNG indirmesi başladı."); assert.equal(JSON.stringify(o.K.kitToast.at(-1)), JSON.stringify({ metin: "3. slaytın PNG indirmesi başladı.", tur: "basari" }));
+  o.sonToast().kapatX(); o.api.bildir("x"); assert.deepEqual(o.K.toast, ["x"]);
+  assert.ok(KD.includes("bildir=KE.bildir||S.toast") && !/S\.toast\(/.test(KD.slice(KD.indexOf("function pngAktar("), KD.indexOf("/* ---- görsel değiştir"))));
 });
 
 test("c1) sil: hemen uygulanır, kit bildirimi '6. slayt silindi.' + 'Geri al'; görsel bildirim kapanana dek bellekte", () => {
@@ -257,20 +291,21 @@ test("c5) Video eşi: sahne silinince klip durur ama bırakılmaz; Geri al klibi
   o.api.sil(3); o.sonToast().kapatX(); assert.deepEqual(o.K.vidBirak, [v]); assert.equal(s3.video, null);
 });
 
-test("d1) tasi: odak aynı yöndeki düğmede kalır; uçta pasif olsa da orada, 'Zaten en üstte.' duyurulur; ikinci Enter geri götürmez", () => {
+test("d1) tasi: odak aynı yöndeki düğmede kalır; uçta pasif olsa da orada, 'Zaten en üstte.' açıklamada (tekrar yok); ikinci Enter geri götürmez", () => {
   const o = keOrtam();
   o.api.tasi(1, -1, "yukari");
   assert.equal(o.st.sahneler[0].text, "s1"); const yu = o.liste.cocuk[0].querySelector(".kr-so-arac button:nth-child(1)");
   assert.equal(o.doc.activeElement, yu, "odak yukarı düğmesinde (pasif)"); assert.ok(pasifMi(yu));
-  assert.deepEqual(o.K.durum, ["2. slayt artık 1. sırada. Zaten en üstte."]); assert.deepEqual(o.K.git, [["slayt", 0]]);
+  assert.deepEqual(o.K.durum, ["2. slayt artık 1. sırada."], "uç açıklaması pasif düğmenin aria-describedby'ında okunur");
+  assert.ok(KU.includes("[yu,i===0,'yu',T('Zaten en üstte.','Already at the top.')]")); assert.deepEqual(o.K.git, [["slayt", 0]]);
   /* ikinci Enter: pasif düğmenin tıklaması kurgu tarafında yutulur (listeCiz: if(!pasifMi(yu))) → sıra aynı */
   assert.ok(KU.includes("yu.addEventListener('click',function(){if(!pasifMi(yu))tasi(i,-1,'yukari')})"));
   o.api.tasi(4, 1, "asagi");
   assert.equal(o.doc.activeElement, o.liste.cocuk[5].querySelector(".kr-so-arac button:nth-child(2)")); assert.equal(o.K.durum.at(-1), "5. slayt artık 6. sırada.");
-  o.api.tasi(5, 1, "asagi"); assert.equal(o.K.durum.at(-1), "6. slayt artık 7. sırada. Zaten en altta.");
+  o.api.tasi(5, 1, "asagi"); assert.equal(o.K.durum.at(-1), "6. slayt artık 7. sırada.");
   assert.equal(o.doc.activeElement, o.liste.cocuk[6].querySelector(".kr-so-arac button:nth-child(2)"));
-  const e = keOrtam({ en: true }); e.api.tasi(1, -1, "yukari"); assert.equal(e.K.durum[0], "Slide 2 is now number 1. Already at the top.");
-  const v = keOrtam({ vid: true, n: 4 }); v.api.tasi(1, -1, "yukari"); assert.deepEqual(v.K.git, [["sahne", 0]]); assert.equal(v.K.durum[0], "2. sahne artık 1. sırada. Zaten en üstte.");
+  const e = keOrtam({ en: true }); e.api.tasi(1, -1, "yukari"); assert.equal(e.K.durum[0], "Slide 2 is now number 1.");
+  const v = keOrtam({ vid: true, n: 4 }); v.api.tasi(1, -1, "yukari"); assert.deepEqual(v.K.git, [["sahne", 0]]); assert.equal(v.K.durum[0], "2. sahne artık 1. sırada.");
 });
 
 /* ---------- e) KU:443 ---------- */
@@ -287,7 +322,7 @@ test("e2) kaynak: CSP uyumu (innerHTML/satır içi stil yok), motor ve PNG adlar
   assert.ok(KD.includes("indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png')") && KD.includes("indir(b,'smc-'+s+'-'+iki(i+1)+'.png')"));
   const basari = KD.slice(KD.indexOf("function pngAktar("), KD.indexOf("/* ---- görsel değiştir"));
   assert.ok(!/indirildi|downloaded as PNG/.test(basari), "PNG yolunda 'indirildi' yok");
-  assert.ok(!/S\.durum\(/.test(basari), "PNG yolunda S.durum yok (hata duyurusu aktarHata'da)");
+  assert.deepEqual(basari.match(/S\.durum\([^)]*\)/g), ["S.durum(hz)"], "PNG yolunda tek S.durum: hepsiAktar başlangıcı (hata duyurusu aktarHata'da)");
   const motor = oku("assets/studyo-motor.js"); assert.ok(motor.includes("rej(new Error('png_fail'))"));
 });
 

@@ -4,7 +4,7 @@
    K4: Marka bölümünde logo boşsa marka kitinden dolar (varlik-kit.js f1, yalnız kutDurum()===true; kapalıysa eski akış).
    gkux7 (O5/O6): dışa aktarma hatası kartta tek kutu (aktarHata: kit ck-uyari--hata, kod yalnız ck-durum__kod, tek "Yeniden dene"; rol yok,
    duyuru S.durum'dan bir kez). Kaynak kopyalama tek bildirim. Silme hemen uygulanır + kit "Geri al" bildirimi; silinen öğe ve görseli
-   bildirim kapanana dek bellekte (yerelBirak/vidBirak ertelenir). Sıralamada odak aynı yöndeki düğmede kalır, uçta "Zaten en üstte." */
+   bildirim kapanana dek bellekte (yerelBirak/vidBirak ertelenir). Sıralamada odak aynı yöndeki düğmede kalır, uçta "Zaten en üstte." (pasif düğmenin açıklaması). */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguEk=function(ctx){
@@ -37,7 +37,7 @@ function aktarKur(){
   var kn=el('div','kr-kaynak');kn.hidden=true;ctx.R.kaynak=kn;
   var kb=el('div','kr-kaynak-ust');kb.appendChild(el('p','st-etiket',T('Görsel kaynakları','Image credits')));
   var kc=dugme('btn-cizgi kr-kaynak-kopya',null,T('Kopyala','Copy'),T('Görsel kaynaklarını kopyala','Copy image credits'));
-  kc.addEventListener('click',function(){var m=kaynakMetni();if(!m)return;S.kopyala(m,function(){S.toast(T('Görsel kaynakları kopyalandı.','Image credits copied.'))},function(){S.durum(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))})});
+  kc.addEventListener('click',function(){var m=kaynakMetni();if(!m)return;S.kopyala(m,function(){bildir(T('Görsel kaynakları kopyalandı.','Image credits copied.'))},function(){S.durum(T('Kopyalanamadı; metni seçip kopyala.','Couldn’t copy; select the text and copy it.'))})});
   kb.appendChild(kc);kn.appendChild(kb);
   ctx.R.kaynakMetin=el('p','kr-kaynak-metin');kn.appendChild(ctx.R.kaynakMetin);
   kn.appendChild(el('p','ipucu',T('Paylaşırken gönderi açıklamasına eklemen iyi olur.','It’s good practice to add this to your post caption.')));
@@ -53,7 +53,7 @@ function aktarKur(){
   k.appendChild(ky);
   ctx.R.aktarNot=el('p','not kr-aktar-not');k.appendChild(ctx.R.aktarNot);
   /* gkux7: hata kutusu (kit ck-uyari--hata; başlık + kısa neden + kod + tek eylem). Rol yok: duyuru aktarHata'dan S.durum ile bir kez */
-  var hk=el('div','ck-uyari ck-uyari--hata kr-aktar-hata');hk.hidden=true;var hg=el('div','ck-uyari__govde');
+  var hk=el('div','ck-uyari ck-uyari--hata kr-aktar-hata');hk.hidden=true;hk.appendChild(ikon('uyari','ck-ikon'));var hg=el('div','ck-uyari__govde');
   var hb=el('p','ck-uyari__baslik'),hm=el('p','ck-uyari__metin'),hkod=el('p','ck-durum__kod'),he=el('div','ck-uyari__eylem');
   var hy=dugme('btn-cizgi btn-kucuk kr-aktar-yeniden','tekrar',T('Yeniden dene','Try again'));
   hy.addEventListener('click',function(){var f=AH.fn,b=AH.odak;if(!f||ctx.st.mesgul)return;if(b&&b.isConnected)b.focus();aktarHata('');f()});
@@ -70,8 +70,12 @@ function aktarHata(baslik,aciklama,kod,fn,odak){
   AH.b.textContent=baslik;AH.m.textContent=aciklama||'';AH.m.hidden=!aciklama;
   AH.kod.textContent=kod?T('Kod: ','Code: ')+kod:'';AH.kod.hidden=!kod;AH.fn=typeof fn==='function'?fn:null;AH.odak=odak||null;
   AH.k.querySelector('.ck-uyari__eylem').hidden=!AH.fn;AH.k.hidden=false;
+  /* inceleme: düğme oynatıcıda, kutu kartın altında; görünür alanda değilse kutu yakına kaydırılır (odak düğmede kalır) */
+  if(AH.k.scrollIntoView)try{AH.k.scrollIntoView({block:'nearest',behavior:AZ?'auto':'smooth'})}catch(e){}
   S.durum(baslik+(aciklama?' '+aciklama:''));
 }
+/* inceleme: kit "Geri al" bildirimi açıkken kabuk bildirimi (#toast) onun altında kalır; o sürede başarı kit bölgesine gider (alt alta dizilir) */
+function bildir(m){var ck=window.ck;if(SB&&ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'basari'});else S.toast(m)}
 function mesgul(x){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,ctx.MESGUL_NEDEN,x);
   [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB].forEach(function(b){if(b){pasif(b,x);dby(b,mn,x)}});if(ctx.R.videoB&&!ctx.M.videoFormat())pasif(ctx.R.videoB,true);if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
 function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
@@ -216,8 +220,8 @@ function tasi(i,y,odak){
   /* gkux7 (AK-A3-5): odak aynı yöndeki düğmede kalır; uçta pasif olsa da orada kalır (ikinci Enter öğeyi geri götürmez) */
   var b=li&&li.querySelector(odak==='yukari'?'.kr-so-arac button:nth-child(1)':'.kr-so-arac button:nth-child(2)');
   if(b)b.focus();
-  var uc=b&&pasifMi(b)?(odak==='yukari'?T(' Zaten en üstte.',' Already at the top.'):T(' Zaten en altta.',' Already at the bottom.')):'';
-  S.durum(T(tekil(i)+' artık '+(j+1)+'. sırada.',tekil(i)+' is now number '+(j+1)+'.')+uc);
+  /* uçta "Zaten en üstte." pasif düğmenin aria-describedby açıklamasında okunur (studyo-kurgu.js listeKur); burada tekrar edilmez */
+  S.durum(T(tekil(i)+' artık '+(j+1)+'. sırada.',tekil(i)+' is now number '+(j+1)+'.'));
 }
 /* gkux7 (D7, O6): silme hemen uygulanır, kit bildirimi "N. slayt silindi." + "Geri al" verir. Silinen öğe (görseli, klibi, metni) bildirim
    kapanana, başka öğe silinene, yeni kurgu kurulana ya da sayfadan çıkılana dek bellekte kalır; ancak o zaman görseli bırakılır.
@@ -306,7 +310,7 @@ function ornekKur(){
   d.addEventListener('visibilitychange',function(){if(d.hidden)dur();else if(calis&&!bos.hidden)bas()});
   void kullanici;
 }
-return {aktarKur:aktarKur,aktarNot:aktarNot,aktarHata:aktarHata,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
+return {aktarKur:aktarKur,aktarNot:aktarNot,aktarHata:aktarHata,bildir:bildir,hataMetni:hataMetni,ilerleYaz:ilerleYaz,markaKur:markaKur,mesgul:mesgul,ornekKur:ornekKur,sil:sil,sure:sure,tasi:tasi,
 vidSekmeVar:vidSekmeVar,yerelBirak:yerelBirak,markaVarlikKoy:markaVarlikKoy};
 };
 })();

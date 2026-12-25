@@ -9,11 +9,12 @@ denemeDurum=ctx.denemeDurum,denemeKalan=ctx.denemeKalan,dis=ctx.dis,dugme=ctx.du
 ikon=ctx.ikon,ilk4=ctx.ilk4,indir=ctx.indir,kilitSatir=ctx.kilitSatir,kunye=ctx.kunye,medyaAd=ctx.medyaAd,medyaTur=ctx.medyaTur,
 odakHedef=ctx.odakHedef,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,proje=ctx.proje,sahneNo=ctx.sahneNo,sahneyeGit=ctx.sahneyeGit,slaytGit=ctx.slaytGit,slug=ctx.slug,stokHata=ctx.stokHata,stokKilit=ctx.stokKilit,
 stokVar=ctx.stokVar,stokYayin=ctx.stokYayin,stokYonu=ctx.stokYonu,sureSoz=ctx.sureSoz,tekil=ctx.tekil,vidBirak=ctx.vidBirak,vidKunye=ctx.vidKunye;
-var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
+var KE=ctx.KE,aktarNot=KE.aktarNot,aktarHata=KE.aktarHata||function(){},bildir=KE.bildir||S.toast,hataMetni=KE.hataMetni,ilerleYaz=KE.ilerleYaz,mesgul=KE.mesgul,sure=KE.sure,yerelBirak=KE.yerelBirak,vidSekmeVar=KE.vidSekmeVar,
 vidAc=ctx.vidAc,vidGecerli=ctx.vidGecerli,vidKirpilir=ctx.vidKirpilir,vidKoy=ctx.vidKoy,vidSnParam=ctx.vidSnParam,vidSureSinif=ctx.vidSureSinif,pxSrc=ctx.pxSrc;
 /* ---- dışa aktarma (düğmeler studyo-kurgu-ek.js aktarKur'da) ---- */
 function videoAktar(){
   if(ctx.st.mesgul)return;
+  aktarHata('');
   if(!ctx.M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}
   /* F2: seslendirme varsa ortak ses bağlamı bu tıklamada (jest içinde) açılır; Safari yeni bağlamı askıda tutarsa motor onu kullanır */
   var sesli=VID&&ctx.st.sahneler.some(function(s){return !!ctx.sesTampon(s)});if(sesli)ctx.sesCtx();
@@ -32,30 +33,37 @@ function videoAktar(){
   }).then(function(){if(ctx.st&&ctx.st.iptal===ac){ctx.st.iptal=null;ctx.R.kayit.hidden=true;mesgul(false)}});
 }
 /* gkux7 (DG-A5-1/2, AK-A5-2, O5): indirmeyi tarayıcı yapar; sayfa yalnız başlattığını bilir ("indirildi" denmez, izin reddi görünmez).
-   Tek duyuru: başarı yalnız bildirim (S.toast, kendi canlı bölgesi); aktarNot yalnız ilerlemede ("3 / 7…") görünür, bitince boşalır.
-   Hata: kartta tek kutu (aktarHata: başlık + neden + kod + "Yeniden dene"), S.durum bir kez. Kod hep png_fail: motor PNG'yi yalnız bu kodla
-   reddeder (studyo-motor.js canvasBlob); ham hata metni gösterilmez. Motor, PNG boyutu ve dosya adları aynı. */
-function pngAktar(){
+   Tek duyuru: başarı yalnız bildirim (bildir(), kendi canlı bölgesi); aktarNot yalnız ilerlemede ("3 / 7 dosya…") görünür, bitince boşalır;
+   hepsiAktar'ın başlangıcı ("7 slayt hazırlanıyor…") ayrı olay olarak bir kez S.durum'la duyurulur.
+   Hata: kartta tek kutu (aktarHata: başlık + neden + kod + "Yeniden dene"), S.durum bir kez. Kod: motorun boş blob reddi (studyo-motor.js
+   canvasBlob) png_fail, öteki düşüşler (kirli tuval SecurityError, ready reddi) png_hata; indirme zinciri yarıda kalırsa indir_hata ve
+   kaç dosyanın başladığı yazılır. Ham hata metni gösterilmez. "Yeniden dene" hatadaki slaytı/sahneyi indirir. Başarı bildirimi bildir()
+   ile: kit "Geri al" bildirimi açıkken kit bölgesine gider (üst üste binmez). Motor, PNG boyutu ve dosya adları aynı. */
+function pngKod(e){return e&&e.message==='png_fail'?'png_fail':'png_hata'}
+function pngAktar(ix){
   if(ctx.st.mesgul)return;
-  var i=VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt;
+  var n=ctx.st.sahneler.length,i=typeof ix==='number'&&ix>=0&&ix<n?ix:(VID?(ctx.st.oynat?sahneNo(ctx.st.oynat.time):0):ctx.st.slayt);
   mesgul(true);aktarNot('');aktarHata('');
   ctx.M.exportPng(proje(),i).then(function(b){
     indir(b,'smc-'+slug()+'-'+iki(i+1)+'.png');
-    S.toast(VID?T((i+1)+'. sahnenin PNG indirmesi başladı.','Scene '+(i+1)+' PNG download started.'):T((i+1)+'. slaytın PNG indirmesi başladı.','Slide '+(i+1)+' PNG download started.'));
-  },function(){
-    aktarHata(T('PNG oluşturulamadı.','Couldn’t create the PNG.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),'png_fail',pngAktar,ctx.R.pngB);
+    bildir(VID?T((i+1)+'. sahnenin PNG indirmesi başladı.','Scene '+(i+1)+' PNG download started.'):T((i+1)+'. slaytın PNG indirmesi başladı.','Slide '+(i+1)+' PNG download started.'));
+  },function(e){
+    aktarHata(VID?T((i+1)+'. sahnenin PNG’si oluşturulamadı.','Couldn’t create the PNG for scene '+(i+1)+'.'):T((i+1)+'. slaytın PNG’si oluşturulamadı.','Couldn’t create the PNG for slide '+(i+1)+'.'),VID?T('Tarayıcı kareyi dosyaya çeviremedi.','Your browser couldn’t turn the frame into a file.'):T('Tarayıcı slaytı dosyaya çeviremedi.','Your browser couldn’t turn the slide into a file.'),pngKod(e),function(){pngAktar(i)},ctx.R.pngB);
   }).then(function(){mesgul(false)});
 }
 function hepsiAktar(){
   if(ctx.st.mesgul)return;
-  var s=slug(),n=ctx.st.sahneler.length;
-  mesgul(true);aktarHata('');aktarNot(T(n+' slayt hazırlanıyor…','Preparing '+n+(n===1?' slide…':' slides…')));
+  var s=slug(),n=ctx.st.sahneler.length,hz=T(n+' slayt hazırlanıyor…','Preparing '+n+(n===1?' slide…':' slides…')),k=0,hazir=false;
+  /* başlangıç ayrı bir olay: bir kez duyurulur (başarı bitişte yalnız bildirimde) */
+  mesgul(true);aktarHata('');aktarNot(hz);S.durum(hz);
   ctx.M.exportAllPng(proje()).then(function(bl){
-    var z=Promise.resolve();
-    bl.forEach(function(b,i){z=z.then(function(){indir(b,'smc-'+s+'-'+iki(i+1)+'.png');aktarNot((i+1)+' / '+bl.length+'…');return i<bl.length-1?bekle(400):null})});
-    return z.then(function(){aktarNot('');S.toast(T(bl.length+' dosyanın indirmesi başlatıldı; tarayıcı izin sorarsa “İzin ver”i seç.','Started downloading '+bl.length+(bl.length===1?' file':' files')+'; if your browser asks, choose “Allow”.'))});
-  }).catch(function(){
-    aktarNot('');aktarHata(T('PNG dosyaları oluşturulamadı.','Couldn’t create the PNG files.'),T('Tarayıcı slaytları dosyaya çeviremedi.','Your browser couldn’t turn the slides into files.'),'png_fail',hepsiAktar,ctx.R.hepsiB);
+    hazir=true;var z=Promise.resolve();
+    bl.forEach(function(b,i){z=z.then(function(){indir(b,'smc-'+s+'-'+iki(i+1)+'.png');k=i+1;aktarNot(T((i+1)+' / '+bl.length+' dosya…',(i+1)+' / '+bl.length+(bl.length===1?' file…':' files…')));return i<bl.length-1?bekle(400):null})});
+    return z.then(function(){aktarNot('');bildir(T(bl.length+' dosyanın indirmesi başlatıldı; tarayıcı izin sorarsa “İzin ver”i seç.','Started downloading '+bl.length+(bl.length===1?' file':' files')+'; if your browser asks, choose “Allow”.'))});
+  }).catch(function(e){
+    aktarNot('');
+    if(hazir)aktarHata(T('İndirme yarıda kaldı.','The download stopped partway.'),T(k+' / '+n+' dosyanın indirmesi başladı; gerisi başlatılamadı.','Started '+k+' of '+n+' downloads; the rest couldn’t start.'),'indir_hata',hepsiAktar,ctx.R.hepsiB);
+    else aktarHata(T('PNG dosyaları oluşturulamadı.','Couldn’t create the PNG files.'),T('Tarayıcı slaytları dosyaya çeviremedi.','Your browser couldn’t turn the slides into files.'),pngKod(e),hepsiAktar,ctx.R.hepsiB);
   }).then(function(){mesgul(false)});
 }
 /* ---- görsel değiştir penceresi ---- */
