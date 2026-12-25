@@ -65,12 +65,11 @@ test("vpux35a kapı: pro.arka '' = yalnız yönetim, '3,7' = liste + yönetim, '
   const W = read("../wrangler.toml");
   const m = W.match(/^AIVIDEO_F18\s*=\s*'([^']*)'/m);
   const f18 = JSON.parse(m[1]);
-  // inceleme 5: ilk yayında arka kapalı (false); dene mesajı geçince "" (yalnız yönetim) yapılır
-  assert.deepEqual(f18.pro, { arka: false });
+  // inceleme 5: ilk yayında arka kapalı (false); 25.12 canlı dene geçti (40 sorgu 6 ms CPU) → "" (yalnız yönetim)
+  assert.deepEqual(f18.pro, { arka: "" });
   assert.equal(f18.viral, "", "Viral bayrağı korunur");
   assert.equal(String(proAyar({ AIVIDEO_F18: m[1] }).acik ?? ""), "", "Pro yine yalnız yönetim");
-  assert.equal(proAyar({ AIVIDEO_F18: m[1] }).arka, false);
-  assert.equal(await arkaAcik(c, proAyar({ AIVIDEO_F18: m[1] }), 2), false, "canlı değerle yönetimde de kapalı");
+  assert.equal(proAyar({ AIVIDEO_F18: m[1] }).arka, "");
 });
 
 test("vpux35a wrangler: kuyruk smc-avpro üretici AVPRO_Q + tüketici (batch 1, timeout 1, retries 3, concurrency 4); index.js queue → proArkaKuyruk", async () => {
