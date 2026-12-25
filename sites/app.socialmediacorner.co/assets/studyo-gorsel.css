@@ -152,11 +152,13 @@ body[data-studyo=gorsel] #d-bos .kr-ornek-alt{font-size:var(--ck-fs-12);line-hei
   body[data-studyo=gorsel] main#icerik #d-bos>h2{font-size:var(--ck-fs-24);line-height:var(--ck-lh-24)}
 }
 
-/* 3b) yükleniyor */
+/* 3b) yükleniyor — gkux4 (D5, AK-A2-3): iskelet kutuları .isk ile çizilir (zemin + parıltı studyo.css), 4:5 oranı studyo.css .isk-izgara.kare .isk'ten;
+   Vazgeç ilerleme satırının sağında (.st-yuk-ust), kartın dibinde yüzmez */
 body[data-studyo=gorsel] main#icerik #d-yuk{max-width:560px;gap:var(--s3);padding:var(--s5);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 body[data-studyo=gorsel] #d-yuk .isk-izgara.kare{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
 body[data-studyo=gorsel] #d-yuk .isk-kutu{border-radius:var(--ck-r-md)}
-body[data-studyo=gorsel] #d-yuk #yuk-vazgec{align-self:flex-start}
+body[data-studyo=gorsel] #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}
+body[data-studyo=gorsel] #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto}
 
 /* 3c) hata + duvar: tuval üstünde tek kart */
 body[data-studyo=gorsel] main#icerik #d-hata{max-width:480px;gap:var(--s2b);padding:var(--s6);align-items:flex-start;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);text-align:left}
@@ -181,11 +183,15 @@ body[data-studyo=gorsel] main#icerik .st-brif-bilgi{flex:1 1 280px;flex-directio
 body[data-studyo=gorsel] main#icerik .st-brif-konu{flex:0 1 auto;min-width:0;max-width:100%;font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde)}
 body[data-studyo=gorsel] main#icerik .st-brif-cip{flex:none;gap:var(--s1)}
 body[data-studyo=gorsel] main#icerik .st-brif-c{padding:1px var(--s1b);border-radius:var(--ck-r-full);background:var(--sunken);color:var(--ink2);font:var(--t-12-o)}
+/* gkux4 GR-A3-9: yüksek karşıtlıkta zemin düşer; çip sınırla okunur */
+@media (forced-colors:active){
+  body[data-studyo=gorsel] main#icerik .st-brif-c{border:1px solid CanvasText}
+}
 body[data-studyo=gorsel] main#icerik .st-brif-degisti{flex:1 1 100%;font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}
 body[data-studyo=gorsel] main#icerik .st-brif-eylem{gap:var(--s1b)}
 body[data-studyo=gorsel] main#icerik .st-brif-d{min-height:var(--kontrol)}
-body[data-studyo=gorsel] main#icerik #brif-yeniden{border-color:var(--accent-isaret);background:var(--accent);color:var(--on-accent)}
-body[data-studyo=gorsel] main#icerik #brif-yeniden:hover{border-color:var(--accent-isaret);background:var(--accent-hover)}
+/* gkux4 GR-A2-2 / GR-A3-2 (O3): Yeniden üret'e sayfa amberi yok; dolguyu yalnız panel.js tek birincil seçimi verir ([data-ck-birincil]),
+   pasif görünüm studyo.css .btn[aria-disabled] (duvardaki pasif düğmeyle aynı) */
 body[data-studyo=gorsel] main#icerik .st-brif-bedel{margin-left:var(--s2);padding:var(--s0) var(--s-px5);border:1px solid currentColor;border-radius:var(--ck-r-full);background:transparent;font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);opacity:.8}
 @media (min-width:769px){
   body[data-studyo=gorsel] main#icerik .st-brif-ic{flex-wrap:nowrap}
@@ -268,11 +274,11 @@ body[data-studyo=gorsel][data-kip=kompakt] #form .st-gonder{position:sticky;bott
   body[data-studyo=gorsel] .st-onizle .kr-sahne-k{color-scheme:light;background:var(--renk-beyaz);color:var(--renk-siyah)}
 }
 /* Yayınla / Paylaş kartı (studyo-kurgu-yayin.js, 10.12 görsel) — studyo-video.css ile aynı; açık düzenleme panelinin sonunda */
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin[hidden],body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin [hidden]{display:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin p{margin:0}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--accent);color:var(--on-accent)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--sunken);color:var(--ink)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-baslik{margin:0;color:var(--ink);font:var(--t-16-k)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-baslik:focus{outline:none}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
@@ -280,6 +286,19 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-form{display:flex;
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
+/* gkux4 GR-A5-2: kanallar çoklu seçim (checkbox): segment rayı yok, saran haplar; seçili nötr (--ck-surface-3 + 2 px mürekkep, studyo.css ≥5 çip
+   kalıbı) + ✓ (O3). "Hemen / Planla" (radyo) segment görünümünde kalır. Yalnız CSS, işaretleme studyo-kurgu-yayin.js'te aynı */
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip-sira{gap:var(--s2);padding:0;border-radius:0;background:transparent}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip-sira>.cip{flex:0 0 auto}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip label{gap:var(--s1b);padding:0 var(--s3);border-color:var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:hover+label{background:var(--yuzey-hover)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{background:var(--ck-surface-3);border-color:var(--sel-mark);color:var(--ink);font-weight:var(--w-600);box-shadow:inset 0 0 0 1px var(--sel-mark)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip:has(>input:checked)>label::before{content:"";flex:none;width:var(--s1b);height:var(--s2b);margin:0 var(--s0) var(--s0) 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
+body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked:focus-visible+label{box-shadow:inset 0 0 0 1px var(--sel-mark),var(--odak-halka)}
+@media (forced-colors:active){
+  body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-kanal .cip input:checked+label{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
+}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali{opacity:.55}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali input,body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .cip-kapali label{cursor:not-allowed}
 body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b)}
@@ -322,7 +341,4 @@ body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-ac{display:inl
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin{padding:var(--s3b)}
   body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .kr-yy-gonder{flex:1 1 100%}
 }
-/* Yayınla düğmesi: sayfanın tek "gönder" eylemi kendi bağlamında — amber dolgu (panel.css birincil ile aynı token) */
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
-@media (hover:hover) and (pointer:fine){body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:not(:disabled):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
-body[data-studyo="gorsel"] #icerik .kr-panel>.kr-yayin .btn.kr-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+/* gkux4 GR-A3-2 / GR-A5-3 (O3): Yayınla düğmesine sayfa amberi yok; dolguyu ve pasif görünümü panel.js birincil seçimi + panel.css / studyo.css verir */
