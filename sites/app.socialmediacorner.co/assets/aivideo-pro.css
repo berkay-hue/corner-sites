@@ -522,3 +522,16 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
 .avp-marka-satir{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s2);row-gap:0;min-width:0}
 .avp-marka-meta{margin:0;min-width:0;overflow-wrap:anywhere}
 .avp-marka-satir>.avp-marka-bag.btn-metin{margin-inline-start:calc(0px - var(--s2) - 1px)}/* vpux219 inceleme 6: metin bağlantı görünümünde; alt satıra inince yazısı meta satırıyla aynı hizada, yan yanayken arada --s2 */
+/* vpux32d (YOL §6 D1): Ayrıntılar › "Kaynaklar" İstem gibi tam genişlikte; her kaynak ad + dış bağlantı oku, altında olgu cümlesi (en çok 2 satır, ikincil renk). "Yapay zekâ verisidir" onayı sesin altında (≥861 ortada, ≤860 sola yaslı; ses satırıyla aynı hiza) */
+.avp-ayrinti-liste>.avp-ayrinti-kaynak-ad,.avp-ayrinti-liste>.avp-ayrinti-kaynak{grid-column:1/-1}
+.avp-kaynak-liste{display:grid;gap:var(--s2);margin:0;padding:0;list-style:none}
+.avp-kaynak{display:grid;justify-items:start;gap:var(--s1);min-width:0}
+.avp-kaynak-bag{display:inline-flex;align-items:center;gap:var(--s1);max-width:100%;color:var(--ink);overflow-wrap:anywhere}   /* nötr: altı çizili + ok bağlantıyı söyler; amber yalnız İndir */
+.avp-kaynak-ok{flex:none}
+.avp-kaynak-metin{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;color:var(--ink2);overflow-wrap:anywhere}
+@media (pointer:coarse){.avp-kaynak-bag{min-height:var(--dokunma)}}
+.avp-yz{display:grid;justify-items:center;gap:var(--s1);min-width:0;text-align:center}
+.avp-yz-onay{font:var(--t-14);color:var(--ink)}
+.avp-yz-not{margin:0}
+.avp-yz[hidden]{display:none}
+@media (max-width:860px){.avp-yz{justify-items:start;text-align:start}}

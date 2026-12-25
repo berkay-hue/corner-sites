@@ -79,7 +79,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
     const i = h.indexOf('<script src="/assets/aivideo.js?v=f84" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p71" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p74" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -147,14 +147,14 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p49"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p52"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p10", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p34", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p6", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p6", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p60", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p63", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2468,8 +2468,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p49', VA = 'p60'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p71" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p52', VA = 'p63'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p74" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3859,14 +3859,14 @@ function sonIstemYaz(D, x) {
   sinifli(D.panel, "avp-projeler-git")[0].click();
 }
 
-test("vpux214 → vpux35a ?v: vp-kapi V p34 / VC p49 / VA p60 / VK p10 / VJ p6 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p71; KP'de dosya adı birleştirilerek kalır", () => {
+test("vpux214 → vpux32d ?v: vp-kapi V p34 / VC p52 / VA p63 / VK p10 / VJ p6 / VD p6 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p74; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p34', VC = 'p49', VA = 'p60', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p34', VC = 'p52', VA = 'p63', VK = 'p10', VJ = 'p6', VD = 'p6', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.equal(kapi.includes("aivideo-pro"), false);
-  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
+  for (const h of ["ai-video.html", "en/ai-video.html"]) for (const e of ["p73", "p72", "p71", "p70", "p69", "p68", "p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57", "p56", "p55", "p54", "p53", "p52", "p51", "p50"]) assert.ok(!oku(h).includes("aivideo-vp-kapi.js?v=" + e + "\""), h + " " + e);
 });
 
 // ---------------------------------------------------------------- vpux29: sonuç düzeni ----------------------------------------------------------------
@@ -4965,7 +4965,7 @@ test("vpux217 GX6.1a: önizlemenin altında 'Ses: Yok · Müzik' segmenti (sol s
     const P = PSES.METIN[lang], D = canliDom(lang, { ek: v217Ortam() });
     D.olay("son", V217());
     const sol = sinifli(D.panel, "avp-sonuc-sol")[0];
-    assert.deepEqual(sol.children.map(c => c.className), ["av-onizleme avp-onizleme", "avp-ses"], "önizleme, hemen altında ses " + lang);
+    assert.deepEqual(sol.children.map(c => c.className), ["av-onizleme avp-onizleme", "avp-ses", "avp-yz"], "önizleme, hemen altında ses (vpux32d: altında YZ notu) " + lang);
     const g = sesSeg(D);
     assert.equal(g.attrs.role, "radiogroup");
     assert.equal(bul(D.panel, x => x.id === g.attrs["aria-labelledby"])[0].textContent, P.ad, lang);
@@ -4981,7 +4981,7 @@ test("vpux217 GX6.1a: önizlemenin altında 'Ses: Yok · Müzik' segmenti (sol s
     const Y = canliDom(lang, { ek: v217Ortam({ sesYok: true }) });
     Y.olay("son", V217());
     assert.equal(sinifli(Y.panel, "avp-ses").length, 0, "ses modülü yoksa segment yok " + lang);
-    assert.equal(sinifli(Y.panel, "avp-sonuc-sol")[0].children.length, 1);
+    assert.deepEqual(sinifli(Y.panel, "avp-sonuc-sol")[0].children.map(c => c.className), ["av-onizleme avp-onizleme", "avp-yz"], "vpux32d: YZ notu ses modülünden bağımsız");
   }
 });
 
@@ -5550,4 +5550,266 @@ test("vpux31a AR: denetim taslağında konu kodları insan diliyle (TR/EN), kod 
     assert.equal(new Set(L).size, 5, "ayrı cümleler " + dil);
     for (const t of L) assert.ok(!/_|\bkonu_|\boyun_kalibi\b/.test(t) && !t.includes("'"), "kod/düz kesme yok " + dil + ": " + t);
   }
+});
+
+// ---------------------------------------------------------------- vpux32d (YOL §6 D1): kaynaklar, "Yapay zekâ verisidir" notu, rakam kodları ----------------------------------------------------------------
+import { kaynakKur } from "./aivideo-pro-olgu.js";
+const K32 = (en = false) => ({ baslik: en ? "75% of buyers research first" : "Alıcıların %75'i önce araştırıyor", bicim: "konu", dil: en ? "en" : "tr", kapanis: en ? "Follow." : "Takip et.",
+  sahneler: [{ id: "k", duzen: "kapak", metinler: [{ rol: "baslik", metin: "3 hata" }] },
+    ...[1, 2, 3].map(i => ({ id: "m" + i, duzen: "madde", metinler: [{ rol: "baslik", metin: i + ". adım" }, { rol: "alt", metin: i === 2 ? (en ? "62% read three posts first." : "Alıcıların %62'si önce üç gönderi okuyor.") : "Kısa" }] })),
+    { id: "s", duzen: "kapanis", metinler: [{ rol: "cta", metin: en ? "Follow for more" : "Takip et" }] }],
+  kaynaklar: [
+    { metin: "B2B alıcıların %75'i önce araştırıyor.", sayi: 75, kaynak_url: "https://www.ornek-arastirma.org/rapor?utm=x", kaynak_ad: "Örnek Araştırma" },
+    { metin: "Alıcıların %62'si en az üç gönderi okuyor.", sayi: 62, kaynak_url: "https://istatistik.ornek.gov/b2b", kaynak_ad: "" },
+    { metin: "Ekiplerin %41'i haftayı cuma planlıyor.", sayi: 41, kaynak_url: "https://silinen.ornek.org/a", kaynak_ad: "Silinen" },
+    { metin: "Sıra numarası kaynağı", sayi: 2, kaynak_url: "https://sira.ornek.org/", kaynak_ad: "Sıra" },
+  ] });
+const yzKutu = D => bul(sinifli(D.panel, "avp-yz-onay")[0], x => x.tag === "input")[0];
+const degistir = cb => { for (const fn of cb._d.change || []) fn({ target: cb }); };
+/* v217Ortam + yazı çizen tuval: fillText kaydedilir (not), ölçüm metin uzunluğuyla */
+const v32Ortam = (o = {}) => (w, D) => {
+  v217Ortam(o)(w, D);
+  D.yazi = [];
+  const ce = w.document.createElement;
+  w.document.createElement = t => {
+    const n = ce(t);
+    if (t === "canvas") {
+      const g0 = n.getContext;
+      n.getContext = () => Object.assign(g0(), { save() {}, restore() {}, beginPath() {}, rect() {}, fill() {}, stroke() {}, font: "",
+        measureText: s => ({ width: String(s).length * 6 }), fillText: (s, x, y) => D.yazi.push([n.width, n.height, s, Math.round(x), Math.round(y)]) });
+    }
+    return n;
+  };
+};
+
+test("vpux32d kaynaklar(): yalnız https (kimlik bilgisiz, ≤ 2048), rakamı görünür metinde geçen kaynak (Metni düzelt ile silinen süzülür), sıra bağlamındaki 1…madde sayılmaz, en çok 8; sunucu kaynakKur ile aynı küme", () => {
+  const p = K32();
+  const L = A.kaynaklar(p);
+  assert.deepEqual(L.map(x => x.url), ["https://www.ornek-arastirma.org/rapor?utm=x", "https://istatistik.ornek.gov/b2b"]);
+  assert.deepEqual(L.map(x => x.ad), ["Örnek Araştırma", ""], "ad boşsa boş (arayüz 'Kaynak n' yazar)");
+  assert.equal(L[0].metin, "B2B alıcıların %75'i önce araştırıyor.");
+  // sunucu kaynakKur (seslendirme yok) aynı kaynakları seçer
+  assert.deepEqual(kaynakKur(p, p.kaynaklar).map(x => x.kaynak_url), L.map(x => x.url), "sunucu paritesi");
+  const en = K32(true);
+  assert.deepEqual(A.kaynaklar(en).map(x => x.url), kaynakKur(en, en.kaynaklar).map(x => x.kaynak_url), "EN paritesi");
+  // Metni düzelt: "%62" metinden silinince kaynağı da görünmez
+  const d = K32(); d.sahneler[2].metinler[1].metin = "Alıcıların çoğu önce birkaç gönderi okuyor.";
+  assert.deepEqual(A.kaynaklar(d).map(x => x.ad), ["Örnek Araştırma"]);
+  d.baslik = "Alıcılar önce araştırıyor";
+  assert.deepEqual(A.kaynaklar(d), [], "rakam kalmadı: satır yok");
+  // https dışı, kimlik bilgili, bozuk, uzun URL bağlantı olmaz (gösterilmez)
+  for (const u of ["http://ornek.org/a", "javascript:alert(1)", "https://kul:sifre@ornek.org/", "//ornek.org/a", "ftp://ornek.org", "https://", "https://ornek.org/" + "a".repeat(2050), 42, null])
+    assert.equal(A.httpsAdres(u), "", String(u).slice(0, 40));
+  assert.equal(A.httpsAdres("https://Ornek.org/a b"), "https://ornek.org/a%20b");
+  const x = K32(); x.kaynaklar = [{ ...x.kaynaklar[0], kaynak_url: "http://www.ornek-arastirma.org/" }, null, "metin", { sayi: "75", kaynak_url: "https://a.org" }];
+  assert.deepEqual(A.kaynaklar(x), []);
+  // en çok 8; bozuk proje
+  const c = K32(); c.kaynaklar = Array.from({ length: 12 }, (_, i) => ({ metin: "m", sayi: 75, kaynak_url: "https://o.org/" + i, kaynak_ad: "K" + i }));
+  assert.equal(A.kaynaklar(c).length, 8);
+  for (const b of [null, undefined, {}, { kaynaklar: "x" }, { kaynaklar: [] }]) assert.deepEqual(A.kaynaklar(b), []);
+  // saat, 7/24 ve yıl kaynağı "kullanılmış" saymaz; 10.000 → 10000
+  const s = K32(); s.baslik = "09:30'da 7/24 destek"; s.sahneler[2].metinler[1].metin = "10.000 müşteri"; s.kaynaklar = [{ metin: "m", sayi: 9, kaynak_url: "https://a.org/", kaynak_ad: "Saat" }, { metin: "m", sayi: 10000, kaynak_url: "https://b.org/", kaynak_ad: "Bin" }];
+  assert.deepEqual(A.kaynaklar(s).map(k => k.ad), ["Bin"]);
+  // inceleme 1a: sayı okuma sunucuyla eş — "2000 müşteriye" yıl değil (olgu metnindeki 2000 kullanılmış sayılır), "1999 TL" yıl değil,
+  // noktalı saat ("saat 10.00'da") sayı değil; düzenlenmemiş projede istemci sunucunun yazdığı kaynağı düşürmez
+  const y = K32(); y.baslik = "2000 müşteriye ulaştık"; y.sahneler[2].metinler[1].metin = "Paket 1999 TL, toplantı saat 10.00'da";
+  y.kaynaklar = [{ metin: "Ajans 2000 müşteriye hizmet veriyor.", sayi: 35, kaynak_url: "https://m.org/", kaynak_ad: "Müşteri" },
+    { metin: "m", sayi: 1999, kaynak_url: "https://f.org/", kaynak_ad: "Fiyat" }, { metin: "m", sayi: 10, kaynak_url: "https://s.org/", kaynak_ad: "Saat" }];
+  assert.deepEqual(A.kaynaklar(y).map(k => k.ad), ["Müşteri", "Fiyat"]);
+  assert.deepEqual(A.kaynaklar(y).map(k => k.url), kaynakKur(y, y.kaynaklar).map(x => x.kaynak_url), "sunucu paritesi (yıl/saat kuralı)");
+  // inceleme 1b (bilinçli fark): yalnız seslendirmede geçen rakam videoda ne görünür ne duyulur; sunucu yazar, istemci göstermez
+  const v = K32(); v.baslik = "Alıcılar önce araştırıyor"; v.sahneler[2].metinler[1].metin = "Kısa"; v.sahneler[1].seslendirme = "Alıcıların yüzde 75'i önce araştırıyor.";
+  assert.deepEqual(kaynakKur(v, v.kaynaklar).map(x => x.kaynak_ad), ["Örnek Araştırma"], "sunucu seslendirmeyi tarar");
+  assert.deepEqual(A.kaynaklar(v), [], "istemci yalnız görünür metni tarar");
+});
+
+const V32 = (ek = {}) => ({ ...V217(), proje: K32(), ...ek });
+test("vpux32d Ayrıntılar › Kaynaklar: ad + dış bağlantı (yeni sekme, noopener noreferrer), ad yoksa 'Kaynak n', URL metinde yok, olgu cümlesi altında; tam genişlik İstem'den önce; kaynaksız projede satır yok (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v32Ortam() });
+    D.olay("son", V32());
+    const dl = sinifli(D.panel, "avp-ayrinti-liste")[0];
+    const dt = sinifli(dl, "avp-ayrinti-kaynak-ad")[0], dd = sinifli(dl, "avp-ayrinti-kaynak")[0];
+    assert.equal(dt.textContent, M.aKaynak, lang);
+    assert.equal(dl.children.indexOf(dd), dl.children.indexOf(dt) + 1);
+    const a = bul(dd, x => x.tag === "a");
+    assert.equal(a.length, 2, "silinen ve sıra kaynağı yok " + lang);
+    assert.deepEqual(a.map(x => [x.attrs.href, x.attrs.target, x.attrs.rel]), [["https://www.ornek-arastirma.org/rapor?utm=x", "_blank", "noopener noreferrer"], ["https://istatistik.ornek.gov/b2b", "_blank", "noopener noreferrer"]]);
+    assert.equal(a[0].textContent, "Örnek Araştırma↗" + M.kaynakYeni);
+    assert.equal(a[1].textContent, M.kaynakAd.replace("{n}", "2") + "↗" + M.kaynakYeni, "ad yoksa Kaynak 2 " + lang);
+    assert.equal(sinifli(a[0], "avp-kaynak-ok")[0].attrs["aria-hidden"], "true");
+    assert.equal(sinifli(a[0], "sr")[0].textContent, M.kaynakYeni, "yeni sekme ekran okuyucuya söylenir " + lang);
+    assert.equal(sinifli(dd, "avp-kaynak-metin")[0].textContent, "B2B alıcıların %75'i önce araştırıyor.");
+    assert.equal(/https?:|ornek-arastirma|\.gov|\.org/.test(gorunurMetin(dd).join ? gorunurMetin(dd).join(" ") : String(gorunurMetin(dd))), false, "URL metin olarak yok " + lang);
+    assert.equal(birincilX(D.panel).length, 1, "tek amber İndir " + lang);
+    const Y = canliDom(lang, { ek: v32Ortam() });
+    Y.olay("son", V217());
+    assert.equal(sinifli(Y.panel, "avp-ayrinti-kaynak").length, 0, "kaynaksız (eski) projede satır yok " + lang);
+  }
+  for (const k of ["aKaynak", "kaynakYeni", "kaynakAd"]) for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k], dil + " " + k);
+  const css = oku("assets/aivideo-pro.css");
+  assert.ok(css.includes(".avp-ayrinti-liste>.avp-ayrinti-kaynak-ad,.avp-ayrinti-liste>.avp-ayrinti-kaynak{grid-column:1/-1}"));
+  assert.ok(css.includes("@media (pointer:coarse){.avp-kaynak-bag{min-height:var(--dokunma)}}"), "dokunmatikte 44 px hedef");
+});
+
+test("vpux32d denetim taslağı: uydurma_oran / uydurma_rakam insan diliyle; ikisi birlikte tek cümle; yalnız bunlarsa başlık rakamı söyler, öneri Ücretsiz yeniden dene + ne olacağı, ikinci yol Forma dön (istem odakta, ipucu); başka kodla Biçimi değiştir; hak yoksa Forma dön birincil (TR/EN)", async () => {
+  assert.equal(A.DENETIM_KOD.uydurma_oran, "dnt_uydurma_oran"); assert.equal(A.DENETIM_KOD.uydurma_rakam, "dnt_uydurma_rakam");
+  assert.equal(A.yalnizRakamMi(["uydurma_oran"]), true); assert.equal(A.yalnizRakamMi(["uydurma_oran", "madde_sayisi"]), false); assert.equal(A.yalnizRakamMi([]), false);
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang];
+    assert.deepEqual(A.denetimMetinleri(["uydurma_oran"], M), [M.dnt_uydurma_oran]);
+    assert.deepEqual(A.denetimMetinleri(["uydurma_rakam"], M), [M.dnt_uydurma_rakam]);
+    assert.deepEqual(A.denetimMetinleri(["uydurma_rakam", "uydurma_oran"], M), [M.dnt_uydurma_ikisi], "tek birleşik cümle " + lang);
+    assert.deepEqual(A.denetimMetinleri(["madde_sayisi", "uydurma_oran", "uydurma_rakam"], M), [M.dnt_madde_sayisi, M.dnt_uydurma_ikisi]);
+    for (const k of ["dnt_uydurma_oran", "dnt_uydurma_rakam", "dnt_uydurma_ikisi", "dntBaslikRakam", "dntRakamEk", "dntFormRakam", "dntFormRakamMetin"])
+      assert.ok(M[k] && !/_|uydurma|\bkod\b/i.test(M[k]), lang + " " + k);
+    assert.ok(M.dntRakamEk.includes(lang === "en" ? "free retry" : "Ücretsiz yeniden deneme"), "öneri ücretsiz deneme " + lang);
+    const D = canliDom(lang, { ek: tekrarYakala });
+    D.olay("son", DNT({ is_id: "is-9", denetim_kodlari: ["uydurma_oran"], proje: { bicim: "konu" } }));
+    const k = sinifli(D.panel, "avp-dnt")[0];
+    assert.equal(sinifli(k, "ck-uyari__baslik")[0].textContent, M.dntBaslikRakam, lang);
+    assert.deepEqual(bul(k, x => x.tag === "li").map(x => x.textContent), [M.dnt_uydurma_oran]);
+    assert.ok(gorunurMetin(k).includes(M.dntRakamEk), "ne olacağı " + lang);
+    assert.equal(/uydurma_|VP-DNT.*uydurma/.test(k.textContent), false, "ham kod yok " + lang);
+    const ey = sinifli(k, "ck-uyari__eylem")[0].children;
+    assert.deepEqual(ey.map(b => b.textContent), [M.tekrar, M.geri], "Biçimi değiştir değil " + lang);
+    assert.ok("data-birincil" in ey[0].attrs && ey[0].className.includes("btn-ana") && ey[1].className.includes("btn-cizgi"));
+    assert.equal(birincilX(D.panel).length, 1);
+    ey[0].click();
+    assert.deepEqual(D.tekrarlar, ["is-9"], "öneri ücretsiz tekrar " + lang);
+    const F = canliDom(lang, { ek: tekrarYakala });
+    F.olay("son", DNT({ denetim_kodlari: ["uydurma_rakam"], proje: { bicim: "konu" } }));
+    sinifli(sinifli(F.panel, "avp-dnt")[0], "ck-uyari__eylem")[0].children[1].click();
+    await tik();
+    assert.ok(gorunurMetin(F.panel).includes(M.dntFormRakam) && gorunurMetin(F.panel).includes(M.dntFormRakamMetin), "form bildirisi " + lang);
+    assert.equal(F.odak, istemAlan(F), "odak istemde " + lang);
+    assert.equal(F.temizle, 1);
+    const H = canliDom(lang, { ek: tekrarYakala });
+    H.olay("son", DNT({ deneme_hak: 0, denetim_kodlari: ["uydurma_rakam", "uydurma_oran"], proje: { bicim: "konu" } }));
+    const kh = sinifli(H.panel, "avp-dnt")[0], eh = sinifli(kh, "ck-uyari__eylem")[0].children;
+    assert.deepEqual(eh.map(b => b.textContent), [M.geri]);
+    assert.ok(eh[0].className.includes("btn-ana") && "data-birincil" in eh[0].attrs);
+    assert.ok(gorunurMetin(kh).includes(M.hakYok) && !gorunurMetin(kh).includes(M.dntRakamEk), "hak yok: deneme vaadi yok " + lang);
+    assert.deepEqual(bul(kh, x => x.tag === "li").map(x => x.textContent), [M.dnt_uydurma_ikisi]);
+    const X = canliDom(lang, { ek: tekrarYakala });
+    X.olay("son", DNT({ denetim_kodlari: ["uydurma_oran", "madde_sayisi"], proje: { bicim: "konu" } }));
+    const kx = sinifli(X.panel, "avp-dnt")[0];
+    assert.equal(sinifli(kx, "ck-uyari__baslik")[0].textContent, M.dntBaslik, "karışık: biçim başlığı " + lang);
+    assert.deepEqual(sinifli(kx, "ck-uyari__eylem")[0].children.map(b => b.textContent), [M.tekrar, M.bicimDegistir]);
+  }
+});
+
+test("vpux32d 'Yapay zekâ verisidir': sesin altında kit ck-onay, varsayılan kapalı, yardım aria-describedby; açınca kayıt (iş başına), önizleme kapanış sahnesinde notu çizer (videonun dilinde), durum söyler; kapatınca kalkar; yeniden açılışta hatırlanır (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: v32Ortam() });
+    D.olay("son", V32());
+    await tik(); await tik();
+    const sol = sinifli(D.panel, "avp-sonuc-sol")[0], yz = sinifli(sol, "avp-yz")[0];
+    assert.equal(sol.children.indexOf(yz), sol.children.indexOf(sinifli(sol, "avp-ses")[0]) + 1, "sesin hemen altında " + lang);
+    const lb = sinifli(yz, "avp-yz-onay")[0], cb = yzKutu(D);
+    assert.ok(lb.tag === "label" && lb.className.includes("ck-onay") && cb.type === "checkbox", lang);
+    assert.equal(cb.checked, false, "varsayılan kapalı " + lang);
+    assert.equal(lb.textContent, M.yzEtiket);
+    assert.equal(bul(D.panel, x => x.id === cb.attrs["aria-describedby"])[0].textContent, M.yzYardim, lang);
+    assert.equal(D.yazi.some(z => z[2] === A.METIN.tr.yzNot || z[2] === A.METIN.en.yzNot), false, "kapalıyken not çizilmez " + lang);
+    cb.checked = true; degistir(cb);
+    assert.deepEqual(JSON.parse(D.depo.get(A.YZ_DEPO)), [[V29_ID, 1]], "iş başına kayıt " + lang);
+    assert.ok(await bekleKos(() => D.yazi.some(z => z[0] === 360 && z[2] === A.METIN.tr.yzNot)), "önizlemede not (proje dili tr) " + lang);
+    assert.ok(await bekleKos(() => parca(D).dp.textContent === M.yzAcildi), lang);
+    const nt = D.yazi.find(z => z[0] === 360 && z[2] === A.METIN.tr.yzNot);
+    assert.equal(nt[3], 180, "ortada"); assert.ok(nt[4] > 640 * 0.8 && nt[4] < 640 * (1670 / 1920), "güvenli alanın alt kenarının hemen üstü " + nt[4]);
+    D.yazi.length = 0;
+    cb.checked = false; degistir(cb);
+    assert.deepEqual(JSON.parse(D.depo.get(A.YZ_DEPO)), [[V29_ID, 0]]);
+    assert.ok(await bekleKos(() => parca(D).dp.textContent === M.yzKapandi), lang);
+    assert.equal(D.yazi.some(z => z[2] === A.METIN.tr.yzNot), false, "kapanınca çizilmez " + lang);
+    // hatırlanır; EN videoda not İngilizce
+    const E = canliDom(lang, { ek: (w, X) => { v32Ortam()(w, X); X.depo.set(A.YZ_DEPO, JSON.stringify([[V29_ID, 1]])); } });
+    E.olay("son", V32({ kabuk: { palet: { bg: "#102030" }, dil: "en" } }));
+    assert.equal(yzKutu(E).checked, true, "hatırlandı " + lang);
+    E.yazi.length = 0;
+    sinifli(E.panel, "avp-oynat-ust")[0].click();
+    assert.ok(await bekleKos(() => E.yazi.some(z => z[2] === A.METIN.en.yzNot)), "çalarken son sahnede EN not " + lang);
+    assert.equal(E.yazi.some(z => z[2] === A.METIN.tr.yzNot), false);
+    assert.equal(birincilX(E.panel).length, 1, "tek amber " + lang);
+    // inceleme 2: çalarken kapatıp açınca durum "gösteriyor" demez (o an kapanış sahnesi gösterilmiyor), "görünecek" der
+    const ecb = yzKutu(E);
+    ecb.checked = false; degistir(ecb);
+    ecb.checked = true; degistir(ecb);
+    assert.ok(await bekleKos(() => parca(E).dp.textContent === M.yzAcildiSonra), "çalarken: görünecek " + lang + " " + parca(E).dp.textContent);
+  }
+  for (const k of ["yzEtiket", "yzYardim", "yzNot", "yzAcildi", "yzAcildiSonra", "yzKapandi", "yzDegisti", "yzDegistiKart", "yzPaylasimSurer"]) for (const dil of ["tr", "en"]) assert.ok(A.METIN[dil][k], dil + " " + k);
+  assert.equal(A.METIN.tr.yzNot, "Yapay zekâ verisidir"); assert.equal(A.METIN.en.yzNot, "AI-generated data");
+});
+
+test("vpux32d not dışa aktarımda: açıkken İndir'in kareleri yalnız son (kapanış) sahnede notu taşır; not değişince hazır video bırakılır ve yeniden kodlanır; hazırlıkta onay kutusu kilitli (TR/EN)", async () => {
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { ek: (w, X) => { v32Ortam()(w, X); X.depo.set(A.YZ_DEPO, JSON.stringify([[V29_ID, 1]])); } });
+    D.olay("son", V32({ sahneler: [{ id: "s1", sure: 0.2, veri: {}, kod: "sahne(function(){})" }, { id: "s2", sure: 0.2, veri: {}, kod: "sahne(function(){})" }] }));
+    await tik(); await tik();
+    D.yazi.length = 0;
+    await urlSay(D, async () => {
+      parca(D).ind.click();
+      assert.equal(yzKutu(D).disabled, true, "hazırlanırken kilitli " + lang);
+      await bekleKos(() => D.indirAd.length === 1);
+    });
+    assert.equal(yzKutu(D).disabled, false, "bitince açık " + lang);
+    const W = D.cfg.at(-1).width, H = D.cfg.at(-1).height, kare = D.yazi.filter(z => z[0] === W && z[1] === H && z[2] === A.METIN.tr.yzNot);
+    const toplam = Math.round(0.4 * 30), son = Math.round(0.2 * 30);
+    assert.ok(kare.length >= son - 1 && kare.length <= toplam - son + 1, "yalnız son sahnenin kareleri: " + kare.length);
+    const ve = D.ve;
+    parca(D).ind.click();
+    assert.equal(D.ve, ve, "aynı not: yeniden kodlanmaz " + lang);
+    const cb = yzKutu(D); cb.checked = false; degistir(cb);
+    assert.ok(await bekleKos(() => parca(D).dp.textContent === M.yzDegistiKart || parca(D).dp.textContent === M.yzDegisti), "hazır video bırakıldı " + lang);
+    D.yazi.length = 0;
+    await urlSay(D, async () => { parca(D).ind.click(); await bekleKos(() => D.indirAd.length === 3); });
+    assert.equal(D.ve, ve + 1, "notsuz yeniden kodlandı " + lang);
+    assert.equal(D.yazi.some(z => z[2] === A.METIN.tr.yzNot), false, "notsuz videoda not yok " + lang);
+  }
+});
+
+test("vpux32d yzOku/yzYaz: kayıt yoksa null, [[id, 0|1]] en çok YZ_MAX, en yenisi sonda, bozuk depo ve geçersiz kimlik yok sayılır; revize sonucu kaynağın açık seçimini alır", async () => {
+  const m = new Map(), depo = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+  assert.equal(A.yzOku(depo, "a1"), null);
+  A.yzYaz(depo, "a1", true); A.yzYaz(depo, "b2", false);
+  assert.equal(A.yzOku(depo, "a1"), true); assert.equal(A.yzOku(depo, "b2"), false);
+  A.yzYaz(depo, "a1", false);
+  assert.deepEqual(JSON.parse(m.get(A.YZ_DEPO)), [["b2", 0], ["a1", 0]], "güncellenen sona geçer");
+  for (let i = 0; i < A.YZ_MAX + 5; i++) A.yzYaz(depo, "x" + i, true);
+  const l = JSON.parse(m.get(A.YZ_DEPO));
+  assert.equal(l.length, A.YZ_MAX); assert.equal(l.at(-1)[0], "x" + (A.YZ_MAX + 4)); assert.equal(A.yzOku(depo, "b2"), null, "en eskisi düştü");
+  for (const id of ["", "a b", "<x>", "a".repeat(65), null, 5]) { A.yzYaz(depo, id, true); assert.equal(A.yzOku(depo, id), null, String(id)); }
+  m.set(A.YZ_DEPO, "{bozuk"); assert.equal(A.yzOku(depo, "x1"), null);
+  m.set(A.YZ_DEPO, JSON.stringify([["ok1", 1], ["kotu", 2], [3, 1], "x"])); assert.equal(A.yzOku(depo, "ok1"), true); assert.equal(A.yzOku(depo, "kotu"), null);
+  assert.equal(A.yzOku(null, "ok1"), null); A.yzYaz(null, "ok1", true);
+  // revize zinciri: kaynakta açık → yeni sürümde açık (kayıt yazılır)
+  for (const lang of ["tr", "en"]) {
+    const M = A.METIN[lang], D = canliDom(lang, { onay: () => true, ek: (w, X) => { kayitSaati(w, X); v32Ortam()(w, X); } });
+    sonuc(D);
+    const cb = yzKutu(D); cb.checked = true; degistir(cb);
+    revNot(D.panel).value = "Kancayı hızlandır";
+    dugmeX(D.panel, M.revize)[0].click(); await tik(); await tik();
+    D.olay("son", { durum: "hazir", is_id: "is-2", sahneler: [], proje: { baslik: "Yeni kanca" }, puan: 9, esik: 8 });
+    assert.equal(yzKutu(D).checked, true, "kaynağın seçimi geçti " + lang);
+    assert.deepEqual(JSON.parse(D.depo.get(A.YZ_DEPO)), [["is-1", 1], ["is-2", 1]]);
+  }
+});
+
+test("vpux32d notCiz: zeminle kontrastlı yazı (koyuda beyaz, açıkta #111), hap güvenli alanın alt kenarında ortada, kenarlıklıda iç karede; boş metin ya da bozuk dikdörtgen çizmez", () => {
+  const kayit = () => { const L = []; return { L, ctx: { save() {}, restore() {}, beginPath() {}, rect: (...a) => L.push(["rect", ...a.map(Math.round)]), fill() {}, stroke() {}, font: "", fillStyle: "", strokeStyle: "",
+    measureText: s => ({ width: s.length * 10 }), fillText(s, x, y) { L.push(["yazi", s, Math.round(x), Math.round(y), this.fillStyle, this.font]); } } }; };
+  const a = kayit();
+  assert.equal(A.notCiz(a.ctx, { x: 0, y: 0, w: 1080, h: 1920 }, "AI-generated data", "#101418"), true);
+  const y = a.L.find(z => z[0] === "yazi"), r = a.L.find(z => z[0] === "rect");
+  assert.equal(y[1], "AI-generated data"); assert.equal(y[2], 540); assert.equal(y[4], "#ffffff", "koyu zemin: beyaz");
+  assert.match(y[5], /^600 30px "Manrope"/, "1080'de 30 px");
+  assert.equal(r[2] + r[4], 1670, "hapın alt kenarı güvenli alanın altında");
+  const b = kayit(); A.notCiz(b.ctx, { x: 0, y: 0, w: 1080, h: 1920 }, "Yapay zekâ verisidir", "#fff7e6");
+  assert.equal(b.L.find(z => z[0] === "yazi")[4], "#111111", "açık zemin: koyu");
+  const c = kayit(); A.notCiz(c.ctx, { x: 236, y: 0, w: 608, h: 1080 }, "AI-generated data", "#101418");
+  assert.equal(c.L.find(z => z[0] === "yazi")[2], 540, "kenarlıklı: iç karenin ortası");
+  assert.equal(c.L.find(z => z[0] === "rect")[2] + c.L.find(z => z[0] === "rect")[4], Math.round(1080 * 1670 / 1920));
+  for (const [k, m] of [[{ x: 0, y: 0, w: 0, h: 10 }, "x"], [null, "x"], [{ x: 0, y: 0, w: 10, h: 10 }, ""]]) assert.equal(A.notCiz(kayit().ctx, k, m, "#000"), false);
+  assert.equal(A.notCiz(null, { x: 0, y: 0, w: 10, h: 10 }, "x", "#000"), false);
 });
