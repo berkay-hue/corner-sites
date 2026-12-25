@@ -2,7 +2,8 @@
    Sayfa sola yaslı, en fazla --st-icerik-orta. Renk/ölçü yalnız çekirdek token'larından gelir.
    Vurgu (--accent) yalnız seçim ve odak içindir; birincil düğmeler mürekkep rengidir.
    İçindekiler: 1 ölçü · 2 örnek şeridi · 3 başlık · 4 kapı / yakında panelleri · 5 ortak parçalar
-   6 araç çubuğu · 6b geçmişten seç · 7 liste · 8 takvim · 9 boş / hata · 10 form · 11 ayrıntı · 12 TikTok · 13 dar ekran · 14 hareket */
+   6 araç çubuğu · 6b geçmişten seç · 7 liste · 8 takvim · 9 boş / hata · 10 form · 11 ayrıntı · 12 TikTok · 13 dar ekran · 14 hareket
+   15 medya · 16 durum tonu ve canlı durum (ykux1) · E5 boş kuyruk Editör yolu (sonda) */
 
 /* ---------- 1 · Sayfa ölçüsü ---------- */
 .kq-bant,.kq-durumlar,.kq-bas,.kq-panel,.kq-kok{max-width:var(--st-icerik-orta)}
@@ -436,6 +437,20 @@
 .ms-kapat{margin-left:auto}
 @media (max-width:768px){.ms-oge-ad{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}}
 @media (prefers-reduced-motion:reduce){.ms-oge{transition:none}}
+
+/* ---------- 16 · ykux1: durum tonu (§2-O1) ve canlı durum — yalnız kuyrukta (.kq-kok); SC .rozet-bilgi genel kuralı değişmez ---------- */
+/* Sırada / Yayınlanıyor: kit bilgi tonu + nokta (azaltılmış harekette durur); planlandi nötr; kontrol uyarı + "!" işareti */
+.kq-kok .rozet.kq-rozet-bilgi{background:var(--ck-info-soft);color:var(--ck-info-on-soft)}
+.kq-kok .rozet.kq-rozet-nokta::before{content:"";flex:none;width:var(--s1b);height:var(--s1b);border-radius:var(--ck-r-full);background:currentColor;animation:kq-nabiz var(--sure-1600) ease-in-out infinite}
+.kq-kok .rozet[data-durum="kontrol"]::before{content:"!"/"";display:inline-grid;place-items:center;flex:none;width:var(--s3);height:var(--s3);border-radius:var(--ck-r-full);background:var(--warn-on-soft);color:var(--warn-soft);font:var(--w-600) var(--ck-fs-12)/var(--s3) var(--govde)}
+@keyframes kq-nabiz{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.kq-kok .rozet.kq-rozet-nokta::before{animation:none}}
+@media (forced-colors:active){.kq-kok .rozet.kq-rozet-nokta::before,.kq-kok .rozet[data-durum="kontrol"]::before{forced-color-adjust:none;background:CanvasText;color:Canvas}}
+/* geçiş kutusu ve "Durum değişti" uyarısı: kit ck-uyari; eylem kartında tam genişlik, metin ölçüsü eylem paragraflarıyla aynı */
+.kq-eylem>.kq-gecis{max-width:64ch}
+.kq-gecis .ck-uyari__metin a{color:inherit;font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
+.kq-degisti .ck-uyari__eylem{margin-top:0}
+.kq-degisti{align-items:center}
 
 /* ---------- E5 · boş kuyruk: Editör yolu ---------- */
 /* Editör bayrağı açıkken kutunun sonunda ince çizgiyle ayrılan satır: kısa cümle (tek sözcük alt satıra düşmez) + ikincil "Editörü aç".

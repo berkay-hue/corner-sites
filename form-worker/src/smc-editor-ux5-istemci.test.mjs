@@ -5,7 +5,7 @@
 //    (smc:editor) yalnız alttaki satır eklenir/kalkar, birincil yerinden oynamaz (inceleme bulgusu 2/3). CSS studyo-kuyruk.css "E5" bölümü.
 // B) editor.js ?yeni=1: açılışta bir kez okunur, adresten hemen silinir (replaceState); ilk liste yanıtı 200 ise "Yeni proje" akışı
 //    (POST /app/editor) bir kez başlar; kapalı / kilitli / liste hatası / ?proje= varken hiçbir şey açılmaz.
-// C) ?v: studyo-kuyruk.js f26 / .css f23, editor.js f29 — TR + EN sayfada tek, eski sürüm yok.
+// C) ?v: studyo-kuyruk.js f27 / .css f24, editor.js f29 — TR + EN sayfada tek, eski sürüm yok.
 // Ağ yok: sahte DOM + vm; gerçek istek, AI üretimi, kredi yok.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -251,11 +251,11 @@ test('B6 kaynak: Yeni proje düğmesiyle aynı akış (yeniProje(yeniB): düğme
 });
 
 /* ---------- C) ?v ---------- */
-test('C ?v: studyo-kuyruk.js f26 / .css f23 (yayın kuyruğu TR + EN), editor.js f29 (Editör TR + EN) — tek, eski sürüm yok', () => {
+test('C ?v: studyo-kuyruk.js f27 / .css f24 (yayın kuyruğu TR + EN), editor.js f29 (Editör TR + EN) — tek, eski sürüm yok', () => {
   for (const s of ['yayin-kuyrugu.html', 'en/publish-queue.html']) {
     const h = oku(s);
-    for (const v of ['/assets/studyo-kuyruk.js?v=f26"', '/assets/studyo-kuyruk.css?v=f23"']) assert.equal(h.split(v).length - 1, 1, s + ' ' + v);
-    assert.ok(!/studyo-kuyruk\.js\?v=f2[0-5]"|studyo-kuyruk\.css\?v=f(1\d|2[0-2])"/.test(h), s);
+    for (const v of ['/assets/studyo-kuyruk.js?v=f27"', '/assets/studyo-kuyruk.css?v=f24"']) assert.equal(h.split(v).length - 1, 1, s + ' ' + v);
+    assert.ok(!/studyo-kuyruk\.js\?v=f2[0-6]"|studyo-kuyruk\.css\?v=f(1\d|2[0-3])"/.test(h), s);
   }
   for (const s of ['editor.html', 'en/editor.html']) {
     const h = oku(s);
