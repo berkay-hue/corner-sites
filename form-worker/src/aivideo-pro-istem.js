@@ -295,12 +295,12 @@ export function kancaSatiri(kanca, b, izin) {
 // Sistem bloğu ve sha (avp5) DEĞİŞMEZ; hepsi kullanıcı mesajında. Yalnız sunucunun ürettiği değerler girer: istemdeki sayılar (yalnız sayı),
 // sabit not cümlesi (aivideo-pro-olgu.js UYARI) ve araştırma olguları (sunucunun doğruladığı web verisi; URL'siz, kaçışlı JSON, VERİ etiketi).
 // Rakam satırı yalnız konu biçiminde ya da Otomatik'in izinli listesinde konu varken (kural yalnız konuda denetlenir).
-export const ARASTIRMA_OLGU_MAX = 5;
+export const ARASTIRMA_OLGU_MAX = 8;   // araştırma ≤ 5 olgu; revizede önceki projenin kaynaklarıyla birlikte ≤ 8 (olguBirlestir)
 const sayiYaz = n => String(n);
 export function rakamSatiri(b, izin, istem, not, olguVar) {
   if (b !== "konu" && !(b === "oto" && Array.isArray(izin) && izin.includes("konu"))) return null;
   const l = istemSayilari(istem, ...(typeof not === "string" ? [not] : []));
-  return `- istemdeki_rakamlar: ${l.length ? l.map(sayiYaz).join(", ") : "yok"} (konu biçiminde görünür metinde oran ya da rakam yalnız bunlar${olguVar ? ", araştırma bloğundaki sayılar" : ""}, sıra numarası, madde sayısı ve süre olabilir; başka sayı yazma, yerine nitel ifade kullan: "çoğu", "birkaç", "ilk günden")`;
+  return `- istemdeki_rakamlar: ${l.length ? l.map(sayiYaz).join(", ") : "yok"} (konu biçiminde görünür metinde, seslendirmede ve açıklamada oran ya da rakam yalnız bunlar${olguVar ? ", araştırma bloğundaki sayılar" : ""}, sıra numarası, madde sayısı ve süre olabilir; başka sayı yazma, yerine nitel ifade kullan: "çoğu", "birkaç", "ilk günden")`;
 }
 export function uyariSatiri(istem, dil) {
   const u = uyariNotu(istem, dil);

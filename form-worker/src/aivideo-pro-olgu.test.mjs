@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const O = await import("./aivideo-pro-olgu.js");
-const { metinSayilari, sayiKumesi, istemSayilari, rakamDenetle, uyariNotu, aciklamaNotEkle, kaynakKur, kaynakOlgu, katlaTr, UYARI } = O;
+const { metinSayilari, sayiKumesi, istemSayilari, rakamDenetle, uyariNotu, aciklamaNotEkle, kaynakKur, kaynakOlgu, kaynakOlguTam, olguBirlestir, katlaTr, UYARI } = O;
 const { proDenetle, PRO_SINIR } = await import("./aivideo-pro-sema.js");
 const { proIstem, rakamSatiri, uyariSatiri, arastirmaSatirlari, ONARIM_ACIKLAMA, PRO_SISTEM_BLOK } = await import("./aivideo-pro-istem.js");
 
@@ -64,6 +64,17 @@ test("vpux32c rakamDenetle: konu biçiminde kaynaksız oran → uydurma_oran, ka
   assert.deepEqual(kodlar(konu({ alt: "Bunu 8 hafta dene." }), R()).map(h => h.yol), [1, 2, 3, 4].map(i => `sahneler.${i}.metinler.1.metin`));
 });
 
+test("vpux32c inceleme 1 + 7: noktalı saat yalnız saat bağlamında, 1:1 / 80/20 sabit terim; yıl yalnız birimsiz ('1999 TL', '$1999', '2000 müşteriye' yıl değil)", () => {
+  for (const t of ["Piyasa 10.00'da açılır", "Saat 09.30 toplantısı", "sabah 8.45 planı", "09.00–18.00 arası", "Meet at 9.30 pm", "17.30 da kapat", "1:1 görüşme", "80/20 kuralı", "1-on-1 meeting"])
+    assert.deepEqual(metinSayilari(t), [], t);
+  assert.deepEqual(metinSayilari("Fiyat 4.50 oldu")[0].d, [4.5], "bağlamsız noktalı sayı saat değil");
+  assert.deepEqual(metinSayilari("Saat 25.30'da")[0].d, [25.3], "geçersiz saat sayıdır");
+  for (const t of ["Piyasa 10.00'da açılır", "Saat 09.30 toplantısı", "1:1 görüşme", "80/20 kuralı", "2026 planı", "2026'da yeni dönem", "In 2025 buyers changed"])
+    assert.deepEqual(kodlar(madde2(t), R()), [], t);
+  for (const t of ["2000 müşteriye ulaş", "1999 TL", "$1999 tasarruf", "2500 lead topla"])
+    assert.deepEqual(kodlar(madde2(t), R()).map(h => h.kod), ["uydurma_rakam"], t);
+});
+
 test("vpux32c proDenetle opt.rakam: kodlar denetim listesine girer (onarım turu alır); opt.rakam yoksa (metin düzeltme, eski çağrı) kural yok", () => {
   const p = konu({ baslik: "Satışçıların %90'ı bunu atlıyor" });
   const d = proDenetle(p, { bicim: "konu", dil: "tr", rakam: R() });
@@ -85,6 +96,12 @@ test("vpux32c D2 uyarıNotu: trader / borsa / hisse / kripto / forex / yatırım
   assert.deepEqual(uyariNotu("Diet for busy founders", "en"), { alan: "saglik", metin: "Not medical advice." });
   assert.deepEqual(uyariNotu("KVKK'ya uygun e-posta listesi", "tr"), { alan: "hukuk", metin: "Hukuki tavsiye değildir." });
   assert.deepEqual(uyariNotu("How to choose a lawyer", "en"), { alan: "hukuk", metin: "Not legal advice." });
+  // inceleme 4: iş dili tuzakları not almaz; gerçek sağlık/finans/hukuk yine alır
+  for (const s of ["Satış pipeline health nasıl ölçülür", "Customer health score rehberi", "Şirketinde sağlıklı büyüme", "Stock fotoğraf siteleri", "Best stock photo sites",
+    "Hukuk bürosu için LinkedIn", "Avukatlar için LinkedIn içeriği", "Law firm marketing", "Out of stock emails", "Account health check"])
+    assert.equal(uyariNotu(s, "tr"), null, s);
+  for (const [s, alan] of [["Sağlık sektöründe satış", "saglik"], ["Sağlıksız beslenme ve verim", "saglik"], ["Health tips for founders", "saglik"], ["Avukat seçerken 3 soru", "hukuk"],
+    ["Hukuki süreçte e-imza", "hukuk"], ["Stock picking", "finans"]]) assert.equal(uyariNotu(s, "tr")?.alan, alan, s);
   for (const s of ["Bu his seni hissettiriyor", "Müşteriyi etkinliğe davet et", "Investigate churn", "Satış ekibinin pazartesi hataları", "", null])
     assert.equal(uyariNotu(s, "tr"), null, String(s));
   assert.equal(uyariNotu("Yatırımcı sunumunda dava riski", "tr").alan, "finans", "birden çok alan: sıra finans → sağlık → hukuk");
@@ -130,6 +147,23 @@ test("vpux32c kaynakKur / kaynakOlgu: yalnız projede sayısı geçen olgular sa
   for (const v of [null, {}, { kaynaklar: "x" }, { kaynaklar: [null, { sayi: "x" }] }]) assert.deepEqual(kaynakOlgu(v), [], JSON.stringify(v));
 });
 
+test("vpux32c inceleme 8 + 6: sıra bağlamındaki küçük sayı ('3. adım') olguyu kullanıldı saymaz, sıra dışı eşleşme sayar; kaynakOlguTam + olguBirlestir", () => {
+  const ol = [{ metin: "Satış ekipleri haftada 3 toplantıyı gereksiz buluyor.", sayi: 3, kaynak_url: "https://ornek.org/t", kaynak_ad: "T" }];
+  assert.deepEqual(kaynakKur(madde2("3. adım: takvimi temizle"), ol), [], "yalnız sıra bağlamı");
+  assert.equal(kaynakKur(madde2("Haftada 3 toplantı gereksiz"), ol).length, 1, "sıra dışı");
+  const ol9 = [{ ...ol[0], metin: "Satış ekipleri haftada 9 toplantıyı gereksiz buluyor.", sayi: 9 }];
+  assert.equal(kaynakKur(madde2("9."), ol9).length, 1, "madde sayısından büyük sıra numarası kaynaklıdır (rakamDenetle de kaynak ister)");
+  // /pro/is yeniden denetimiyle tutarlı: kaynak saklanmayan "3. adım" yapısal geçer
+  assert.deepEqual(kodlar(madde2("3. adım: takvimi temizle"), R({ olgular: [] })), []);
+  const p = { kaynaklar: [{ metin: "a %5", sayi: 5, kaynak_url: "https://a.org", kaynak_ad: "A" }, { metin: "b", sayi: "x", kaynak_url: "https://b.org" }, { sayi: 1, metin: "c" }, null] };
+  assert.deepEqual(kaynakOlguTam(p), [{ metin: "a %5", sayi: 5, kaynak_url: "https://a.org", kaynak_ad: "A" }]);
+  assert.deepEqual(kaynakOlguTam(null), []);
+  const a = { metin: "x", kaynak_url: "u1", sayi: 1 }, b = { metin: "y", kaynak_url: "u2", sayi: 2 };
+  assert.deepEqual(olguBirlestir([a], [a, b]), [a, b], "tekrarsız, önce a");
+  assert.equal(olguBirlestir(Array.from({ length: 6 }, (_, i) => ({ ...a, metin: "m" + i })), Array.from({ length: 6 }, (_, i) => ({ ...b, metin: "n" + i }))).length, 8);
+  assert.deepEqual(olguBirlestir(null, undefined), []);
+});
+
 test("vpux32c kullanıcı mesajı: '- istemdeki_rakamlar' konu / oto-konu'da; '- kapanis_notu' işarette; <arastirma> bloğu olguyla (URL'siz, kaçışlı); yoksa mesaj eskisi; sistem bloğu avp5 aynı", () => {
   const g = { istem: "Satış ekipleri için 3 takip alışkanlığı", dil: "tr", sure_sn: 30, tohum: 4 };
   const satir = (u, on) => u.split("\n").filter(x => x.startsWith(on));
@@ -156,7 +190,7 @@ test("vpux32c kullanıcı mesajı: '- istemdeki_rakamlar' konu / oto-konu'da; '-
   const eski = proIstem({ ...g, bicim: "konu" });
   for (const a of [null, [], [{ metin: 5 }], [{ metin: "x", sayi: "y" }], "x"]) assert.equal(proIstem({ ...g, bicim: "konu", arastirma: a }).user, eski.user, JSON.stringify(a));
   assert.deepEqual(arastirmaSatirlari(Array.from({ length: 9 }, (_, i) => ({ metin: `Olgu ${i} için 1${i} kişi.`, sayi: 10 + i }))).length, 6);
-  assert.equal(JSON.parse(arastirmaSatirlari(Array.from({ length: 9 }, (_, i) => ({ metin: `Olgu ${i}`, sayi: i })))[2].slice("- arastirma: ".length).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")).length, 5, "en çok 5");
+  assert.equal(JSON.parse(arastirmaSatirlari(Array.from({ length: 9 }, (_, i) => ({ metin: `Olgu ${i}`, sayi: i })))[2].slice("- arastirma: ".length).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")).length, 8, "en çok 8 (araştırma ≤ 5 + revizede önceki kaynaklar)");
   // sistem bloğu: araştırma, rakam ve not satırları sistem bloğunu değiştirmez (avp5 önbellek öneki)
   assert.deepEqual(proIstem({ ...g, bicim: "konu", arastirma: ol, istem: "Day trader" }).system, eski.system);
   assert.equal(eski.system[0].text, PRO_SISTEM_BLOK);

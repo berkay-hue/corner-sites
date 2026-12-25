@@ -9,7 +9,7 @@ import { freshDb, call, d1, sahteFetch, akis, F18, HATA_YOK, isOku, kullanim, AP
 const A = await import("./aivideo-pro-arastir.js");
 const ARKA = await import("./aivideo-pro-arka.js");
 const { PRO_SISTEM_BLOK } = await import("./aivideo-pro-istem.js");
-const { arastirAyikla, arastirTahmin, arastirMusd, arastirAcik, arastirUygun, arastirGovde, arastirAnahtar, urlNorm, proArastir, ARASTIR_MODEL, ARASTIR_OZELLIK } = A;
+const { arastirAyikla, arastirTahmin, arastirMusd, arastirAcik, arastirUygun, arastirGovde, arastirAnahtar, urlNorm, proArastir, sayiYazilan, ARASTIR_MODEL, ARASTIR_OZELLIK } = A;
 
 const PALET = { zemin: "#fff7e6", metin: "#1a1a1a", vurgu: "#ffb71b", ikincil: "#3a6ea5" };
 const BRIF = { kitle: "B2B satış ekipleri", sorun: "Alıcı önce araştırıyor", aci: "Önce görünür ol", vaat: "Bu hafta denenecek dört adım" };
@@ -84,6 +84,9 @@ test("vpux32c ön süzgeç: yalnız konu (ya da Otomatik'te liste konu ile başl
   assert.equal(arastirUygun("1–4 arası bir kutu seç: pazarlama", "oto", ["ikili_sec", "konu"]), false, "oyun işaretli liste");
   assert.equal(arastirUygun("Burcuna göre satış tarzın", "burc_izgara", null), false);
   for (const v of ["", "   ", null, 5]) assert.equal(arastirUygun(v, "konu", null), false);
+  // inceleme 11: önek tuzakları iş konusu sayılmaz; gerçek iş kelimeleri yine sayılır
+  for (const t of ["Pazartesi sabahı kahve", "Taxi driver story", "Costume party ideas"]) assert.equal(arastirUygun(t, "konu", null), false, t);
+  for (const t of ["Pazar payı nasıl büyür", "Tax tips for founders", "Cost cutting in teams"]) assert.equal(arastirUygun(t, "konu", null), true, t);
 });
 
 test("vpux32c kapı: pro.arastir '' = yalnız yönetim, '3' = liste + yönetim, '1' = herkes; anahtar yok / false / ANTHROPIC_API_KEY yok / fake → kapalı", async () => {
@@ -130,6 +133,15 @@ test("vpux32c arastirAyikla: URL arama sonuçlarında olmalı + https; sayı met
     assert.equal(r.ok, false, ad);
     assert.deepEqual(r.olgular, [], ad);
   }
+  // inceleme 5: ölçek kelimesi — model "1,5 milyon" için 1500000 ya da 1.5 yazsa da olgu kalır, sayi metindeki yazılış olur
+  const olc = (metin, sayi) => arastirAyikla(arYanit({ olgular: [{ ...OLGU, metin, sayi }] })).olgular.map(o => o.sayi);
+  assert.deepEqual(olc("Türkiye'de 1,5 milyon KOBİ dijital pazarlamaya yatırım yapıyor.", 1500000), [1.5]);
+  assert.deepEqual(olc("Türkiye'de 1,5 milyon KOBİ dijital pazarlamaya yatırım yapıyor.", 1.5), [1.5]);
+  assert.deepEqual(olc("The B2B ad market reached $4.2 billion last year.", 4.2e9), [4.2]);
+  assert.deepEqual(olc("Ekiplerin 12 bin saati toplantıda geçiyor bu yıl.", 12000), [12]);
+  assert.deepEqual(olc("Türkiye'de 1,5 milyon KOBİ dijital pazarlamaya yatırım yapıyor.", 15000000), [], "yanlış ölçek düşer");
+  assert.equal(sayiYazilan("10.000 kişi", 10000), 10000);
+  assert.equal(sayiYazilan("3 kişi", 4), null);
   // birden çok text bloğu: JSON SON blokta
   assert.equal(arastirAyikla(arYanit({ ek: [{ type: "text", text: "Arıyorum…" }] })).ok, true);
   for (const [u, b] of [["https://A.org/x/", "https://a.org/x"], ["http://a.org", null], ["https://u:p@a.org", null], ["javascript:alert(1)", null], ["https://localhost", null], [5, null]])
@@ -171,6 +183,24 @@ test("vpux32c proArastir: başarılı arama → olgular + ölçüm (avpro_arasti
   assert.equal(kullanim(db, ARASTIR_OZELLIK)[0].n, 1, "sayaç artmaz");
   // dil anahtara girer
   assert.notEqual(await arastirAnahtar(GOVDE.istem, "en"), await arastirAnahtar(GOVDE.istem, "tr"));
+});
+
+test("vpux32c proArastir: olgusuz başarılı sonuç önbelleğe 1 gün (7 değil); ölçüm satırı (kar, girdi jetonu) loglanır", async () => {
+  const db = freshDb(), kv = sahteKv(), z = rezervSahte();
+  const log = console.log, satir = [];
+  console.log = (...x) => satir.push(x.join(" "));
+  try {
+    const r = await proArastir(baglam(db, { f: sahteFetch(AR({ olgular: [] })).f, env: { MEDYA: kv } }), { arastir: "" }, AO({ rezerv: z.r }));
+    assert.deepEqual(r.olgular, []);
+    assert.equal(r.kaynak, "arama");
+  } finally { console.log = log; }
+  assert.deepEqual(kv.yaz.map(x => x[1]), [{ expirationTtl: 86400 }]);
+  const o = satir.find(x => x.startsWith("avpro arastir olcu "));
+  assert.ok(o, satir.join("\n"));
+  const j = JSON.parse(o.slice("avpro arastir olcu ".length));
+  assert.equal(j.girdi, 21000);
+  assert.equal(j.arama, 2);
+  assert.ok(j.kar > 100 && j.ok === true && j.olgu === 0, o);
 });
 
 test("vpux32c proArastir: kapı/süzgeç/günlük tavan/video tavanı/rezerv yok → null (çağrı yok); tavan yönetimde de geçerli; başarısız sonuç önbelleğe yazılmaz", async () => {
@@ -342,6 +372,29 @@ test("vpux32c revize: önceki projenin kaynakları (URL) yönetmene gitmez; revi
   assert.ok(!m.includes("https://") && !m.includes("kaynak_url"), "önceki projenin kaynakları yok");
   assert.ok(m.includes("<arastirma>"));
   assert.equal("kaynaklar" in JSON.parse(isOku(db, r2.body.is_id).proje), false, "yeni proje rakamsız: kaynak yok");
+});
+
+test("vpux32c revize (inceleme 6): araştırma bu sefer gelmese de (bayrak kapalı) önceki projenin kaynaklı %75'i uydurma sayılmaz, onarım yok, kaynaklar yeni projede kalır; önceki olgular <arastirma>'da URL'siz", async () => {
+  const db = freshDb(), kv = sahteKv();
+  const r = await call(db, GOVDE, { path: YONET, env: { AIVIDEO_F18: AR_F18(), MEDYA: kv }, f: sahteFetch(AR(), akis(konu())).f });
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(isOku(db, r.body.is_id).proje).kaynaklar.length, 1);
+  db.prepare("UPDATE aivideo_pro_is SET durum = 'bitti' WHERE is_id = ?").run(r.body.is_id);
+  const env = { AIVIDEO_F18: F18({ acik: "" }), MEDYA: kv };   // araştırma kapalı
+  const s = sahteFetch(akis(konu({ aciklama: "Dört adım, yumuşak başlık." })));
+  const r2 = await call(db, { revize: r.body.is_id, not: "Açıklamayı yumuşat" }, { path: YONET, env, f: s.f });
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  assert.equal(s.istekler.length, 1, "araştırma yok, onarım yok");
+  assert.equal(r2.body.denetim.ok, true, JSON.stringify(r2.body.denetim));
+  const m = mesaj(s.istekler[0]);
+  assert.ok(m.includes("<arastirma>") && m.includes("Örnek Araştırma"), "önceki olgu veri bloğunda");
+  assert.ok(!m.includes("https://") && !m.includes("kaynak_url"), "URL yönetmene gitmez");
+  assert.deepEqual(JSON.parse(isOku(db, r2.body.is_id).proje).kaynaklar, [{ metin: OLGU.metin, sayi: 75, kaynak_url: OLGU.kaynak_url, kaynak_ad: OLGU.kaynak_ad }]);
+  // revize olmayan yeni iş önceki kaynakları almaz: kaynaksız %75 → uydurma_oran
+  const s3 = sahteFetch(akis(konu()), akis(konu()));
+  const r3 = await call(db, GOVDE, { path: YONET, env, f: s3.f });
+  assert.equal(r3.body.denetim.ok, false);
+  assert.ok(r3.body.denetim.hatalar.some(h => h.kod === "uydurma_oran"));
 });
 
 // ---------------------------------------------------------------- kuyruk yolu ----------------------------------------------------------------
