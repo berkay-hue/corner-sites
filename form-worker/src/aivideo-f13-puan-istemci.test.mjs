@@ -382,7 +382,7 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
 test("?v: ai-video (TR+en) puan-etiket f1 → puan f11 → aivideo f79, css f60 (AX14); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f11" defer'), c = h.indexOf('/assets/aivideo.js?v=f85" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f11" defer'), c = h.indexOf('/assets/aivideo.js?v=f86" defer');
     assert.ok(a > 0 && b > a && c > b, f);
     assert.ok(h.includes('/assets/aivideo.css?v=f67"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);

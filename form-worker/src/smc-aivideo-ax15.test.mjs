@@ -308,7 +308,7 @@ test('Ek: Viral B-kanca düğmesi SMC btn sisteminde (btn btn-cizgi btn-kucuk); 
 
 test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f12, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
   for (const [ad, h] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f85"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f67"']) assert.ok(h.includes(s), ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f86"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f10"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-viral.js?v=f12"', '/assets/aivideo.css?v=f67"']) assert.ok(h.includes(s), ad + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f60"', '/assets/aivideo.css?v=f61"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
   }
 });

@@ -4,7 +4,7 @@
 //   aktarım yalnız pencerede onaylanınca başlar. Parametre replaceState ile adresten silinir (yenilemede pencere yeniden açılmaz).
 //   Editör kapalı ya da kilitliyse (smcHak.editor) ya da taslak yoksa sessizce yok sayılır. aivideo-editore.js, kabuk, hak değişmez.
 // Ölçütler: pencere 1 kez; Vazgeç'te proje değişmez; Editör kapalıyken hiçbir şey olmaz; yeniden yüklemede tekrar açılmaz.
-// aivideo.js f84 → f85 (TR + EN ai-video.html + pin testleri + V tabloları).
+// aivideo.js f84 → f85 → f86 (inceleme: bildirim atlama) (TR + EN ai-video.html + pin testleri + V tabloları).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -73,7 +73,8 @@ test('yeniden yükleme: ilk okumadan sonra adreste editore kalmaz; ikinci açıl
 
 test('otoAc: edOto yalnız istenen proje bulunup açıldıktan sonra (acTaslak sonra); bulunamazsa, ?yeni / ?kaynak / IndexedDB yoksa çağrılmaz', () => {
   const o = islev('otoAc');
-  assert.ok(o.includes("acTaslak(t,true,function(){otoNot(m,t);if(r.ed)edOto(P)})"), 'proje yüklendikten sonra');
+  assert.ok(/acTaslak\(t,true,function\(\)\{[^}]*r\.ed&&edOto\(P\)[^}]*\}\)/.test(o), 'proje yüklendikten sonra (acTaslak geri çağrısında)');
+  assert.ok(/if\(!\(r\.ed&&edOto\(P\)\)\)otoNot\(m,t\)/.test(o), 'pencere açıldıysa "Proje açıldı" bildirimi yok (inert bölgede duyurulmaz); açılmadıysa bildirim aynen');
   assert.equal(o.split('edOto(').length - 1, 1, 'tek çağrı');
   assert.ok(o.indexOf('if(!t){baslangic();') < o.indexOf('edOto('), 'proje yoksa başlangıç formu, pencere yok');
   assert.ok(/if\(ptBekle\|\|r\.yeni\|\|!r\.var_\|\|!w\.indexedDB\)\{baslangic\(\);/.test(o), 'erken dönüş yolları aynen');
@@ -97,7 +98,8 @@ function edOtoKur({ gizli = false, editor = { acik: true, kilit: false }, ck = t
 
 test('edOto: Editör açıkken pencere düğmesi tam 1 kez tetiklenir; önce Dışa aktar sekmesi seçilir; sonraki smc:editor olayları yeniden açmaz', () => {
   const k = edOtoKur();
-  k.edOto(k.pp);
+  k.b.addEventListener('click', () => { k.d.acik = new Dugum('dialog'); });
+  assert.equal(k.edOto(k.pp), true, 'pencere açıldı: true (bildirim atlanır)');
   assert.equal(k.tik(), 1, 'onay penceresi bir kez');
   assert.deepEqual(k.sekme, [k.b], 'sekme düğmeyi içeren panele');
   assert.equal((k.d.dinle['smc:editor'] || []).length, 0, 'bekleyen dinleyici yok');
@@ -108,14 +110,14 @@ test('edOto: Editör açıkken pencere düğmesi tam 1 kez tetiklenir; önce Dı
 test('edOto: Editör kapalı ya da kilitliyken hiçbir şey olmaz (tık yok, sekme değişmez, dinleyici kalmaz)', () => {
   for (const editor of [{ acik: false, kilit: false }, { acik: false, kilit: true }]) {
     const k = edOtoKur({ gizli: true, editor });
-    k.edOto(k.pp);
+    assert.equal(k.edOto(k.pp), false, 'pencere yok: false (Proje açıldı bildirimi gösterilir)');
     assert.equal(k.tik(), 0, JSON.stringify(editor)); assert.equal(k.sekme.length, 0); assert.equal((k.d.dinle['smc:editor'] || []).length, 0); assert.equal(k.zaman.length, 0);
   }
 });
 
 test('edOto: hak henüz gelmediyse smc:editor beklenir (en çok 10 sn); açık gelirse 1 kez, kapalı gelirse hiç; süre dolunca dinleyici kalkar', () => {
   const k = edOtoKur({ gizli: true, editor: null });
-  k.edOto(k.pp);
+  assert.equal(k.edOto(k.pp), false, 'beklerken false: bildirim gösterilir');
   assert.equal(k.tik(), 0); assert.equal(k.d.dinle['smc:editor'].length, 1); assert.equal(k.zaman[0].ms, 10000);
   k.b.hidden = false; k.w.smcHak = { editor: { acik: true, kilit: false } }; // aivideo-editore.js goster() önce kayıtlı: düğme görünür olur
   k.d.olay('smc:editor'); k.d.olay('smc:editor');
@@ -138,10 +140,10 @@ test('edOto: proje değiştiyse, düğme sayfadan çıktıysa, kit penceresi yok
   p.edOto(p.pp); p.ortam.P = { edB: null }; p.b.hidden = false; p.w.smcHak = { editor: { acik: true } }; p.d.olay('smc:editor');
   assert.equal(p.tik(), 0, 'başka projeye geçildi'); assert.equal(p.d.dinle['smc:editor'].length, 0);
   const c = edOtoKur(); c.b.bagli = false; c.edOto(c.pp); assert.equal(c.tik(), 0, 'düğme sayfada değil');
-  const k = edOtoKur({ ck: false }); k.edOto(k.pp);
+  const k = edOtoKur({ ck: false }); assert.equal(k.edOto(k.pp), false);
   assert.equal(k.tik(), 0, 'ck.modal yoksa aivideo-editore.js onaysız aktarırdı: tıklanmaz'); assert.equal(k.sekme.length, 0);
-  const a = edOtoKur({ acikDialog: new Dugum('dialog') }); a.edOto(a.pp); assert.equal(a.tik(), 0, 'açık pencere üstüne açılmaz');
-  const y = edOtoKur(); y.edOto({ edB: undefined }); y.edOto(null); assert.equal(y.tik(), 0, 'EDA yok (dışa aktarma bileşeni yüklenemedi)');
+  const a = edOtoKur({ acikDialog: new Dugum('dialog') }); assert.equal(a.edOto(a.pp), false, 'başka pencere açık: false'); assert.equal(a.tik(), 0, 'açık pencere üstüne açılmaz');
+  const y = edOtoKur(); assert.equal(y.edOto({ edB: undefined }), false); assert.equal(y.edOto(null), false); assert.equal(y.tik(), 0, 'EDA yok (dışa aktarma bileşeni yüklenemedi)');
 });
 
 /* ---- gerçek aivideo-editore.js + gerçek edOto: Vazgeç'te proje değişmez, dışa aktarma başlamaz ---- */
@@ -161,11 +163,11 @@ test('uçtan uca: editore=1 → gerçek "Editör’de düzenle" penceresi 1 kez 
   const b = EDA.kok.querySelector('.av-ed-dugme'); assert.ok(b && !b.hidden, 'Editör açık: düğme görünür');
   const sekme = []; const pp = { edB: b, sk: { ac: (e) => { sekme.push(e); return true; } } };
   const edOto = new Function('w', 'd', 'P', 'setTimeout', 'clearTimeout', islev('edOto') + '\nreturn edOto;')(w, d, pp, setTimeout, clearTimeout);
-  edOto(pp); await bekle();
+  assert.equal(edOto(pp), true, 'gerçek pencere eşzamanlı açılır: true'); await bekle();
   assert.equal(pencere.length, 1, 'pencere 1 kez'); assert.equal(pencere[0].donus, b, 'kapanınca odak düğmeye');
   assert.deepEqual(sekme, [b]);
   const dlg = pencere[0].dlg; assert.equal(dlg.className, 'ck-modal av-ed-dlg'); assert.ok(dlg.textContent.includes('Editör’de düzenle') && dlg.textContent.includes('AI Video projen değişmez.'));
-  edOto(pp); await bekle(); assert.equal(pencere.length, 1, 'pencere açıkken ikinci çağrı yeni pencere açmaz');
+  assert.equal(edOto(pp), false); await bekle(); assert.equal(pencere.length, 1, 'pencere açıkken ikinci çağrı yeni pencere açmaz');
   dlg.returnValue = 'iptal'; delete dlg.attrs.open; d.acik = null; dlg.olay('close'); await bekle(); await bekle(250);
   assert.equal(disa, 0, 'Vazgeç: dışa aktarma başlamaz'); assert.equal(JSON.stringify(film), ilk, 'Vazgeç: proje değişmez');
   assert.equal(b.getAttribute('aria-busy'), null); const dur = kap.hepsi((x) => x.className.includes('av-ed-durum'))[0]; assert.ok(dur && dur.hidden, 'durum satırı gizli');
@@ -180,12 +182,12 @@ test('uçtan uca: editore=1 → gerçek "Editör’de düzenle" penceresi 1 kez 
 test('kapsam: aivideo-editore.js f5 aynen (içerik ve ?v), hak-cip.js/kabuk dokunulmadı; edOto yalnız aivideo.js açılışında; dize ve satır içi stil yok', () => {
   assert.ok(EDS.startsWith('/* aivideo-editore.js?v=f5 '));
   for (const [ad, H] of [['ai-video.html', oku('ai-video.html')], ['en/ai-video.html', oku('en/ai-video.html')]]) {
-    assert.equal(H.split('<script src="/assets/aivideo.js?v=f85" defer></script>').length - 1, 1, ad);
-    assert.ok(!H.includes('/assets/aivideo.js?v=f84"'), ad + ' eski');
-    assert.ok(H.includes('/assets/aivideo-editore.js?v=f5"') && H.indexOf('/assets/aivideo-editore.js?v=f5"') < H.indexOf('/assets/aivideo.js?v=f85"'), ad + ' sıra');
+    assert.equal(H.split('<script src="/assets/aivideo.js?v=f86" defer></script>').length - 1, 1, ad);
+    assert.ok(!H.includes('/assets/aivideo.js?v=f85"'), ad + ' eski');
+    assert.ok(H.includes('/assets/aivideo-editore.js?v=f5"') && H.indexOf('/assets/aivideo-editore.js?v=f5"') < H.indexOf('/assets/aivideo.js?v=f86"'), ad + ' sıra');
   }
   const e = islev('edOto');
-  assert.ok(!/innerHTML|style\.|T\(|'[^']*\s[^']*'/.test(e.replace("'.av-ed-dugme'", '').replace("'dialog[open]'", '').replace("'smc:editor'", '').replace("'function'", '')), 'kullanıcı metni / stil yok');
+  assert.ok(!/innerHTML|style\.|T\(|'[^']*\s[^']*'/.test(e.replaceAll("'.av-ed-dugme'", '').replaceAll("'dialog[open]'", '').replaceAll("'smc:editor'", '').replaceAll("'function'", '')), 'kullanıcı metni / stil yok');
   assert.equal(JS.split('edOto(').length - 1, 2, 'tanım + otoAc çağrısı');
   assert.ok(JS.split('\n').length <= 900, 'aivideo.js ≤ 900 satır');
 });
